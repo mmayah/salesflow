@@ -85,6 +85,12 @@ window.cloudRepFetch=async tuid=>{if(!cloudIsAdmin())throw new Error('مش مس�
  const m=await getDoc(doc(db,'users',tuid,'state','meta'));if(!m.exists())return null;
  const md=m.data(),ps=[];for(let i=0;i<md.n;i++){const d=await getDoc(doc(db,'users',tuid,'state','c'+i));ps.push(d.exists()?d.data().s:'')}
  return JSON.parse(ps.join(''))};
+/* round 10: الأدمن يكتب نسخة مندوب (إرسال عملاء له، أو تنفيذ طلب حذف عميل بعد الموافقة). */
+window.cloudRepSave=async(tuid,S)=>{if(!cloudIsAdmin())throw new Error('مش مسموح');
+ const raw=JSON.stringify(S),parts=chunks(raw),b=writeBatch(db);
+ parts.forEach((s,i)=>b.set(doc(db,'users',tuid,'state','c'+i),{s}));
+ b.set(doc(db,'users',tuid,'state','meta'),{mt:Date.now(),n:parts.length,by:'admin-write',at:serverTimestamp()});
+ await b.commit()};
 window.lockNow=()=>window.cloudSignOut();
 cgate('load');
 onAuthStateChanged(auth,async u=>{
