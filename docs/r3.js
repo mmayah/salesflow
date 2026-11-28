@@ -151,4 +151,5 @@ window.expAll=k=>{const S=store(),T0=nowDay();let rows=[];
  dlCsv(k+'-'+T0,rows)};
 const _rep3=V.report;V.report=function(){return _rep3()+expPanel()};
 
-if(document.getElementById('app')&&document.getElementById('app').innerHTML)setTimeout(()=>{enhance();updateBell()},60);
+setTimeout(()=>{if(document.querySelector('.gate'))return;
+ if(document.getElementById('app')&&document.getElementById('app').innerHTML)render();else{enhance();updateBell()}},80);
