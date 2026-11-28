@@ -71,3 +71,4 @@ div.al{padding:3px 0}
 .chk{font-size:14px;display:flex;gap:6px;align-items:center}.filebtn{display:inline-block;cursor:pointer}
 @media(max-width:700px){nav{order:3}.fl{flex:1 1 100%}}
 @media print{.hbtns{display:none!important}}
+.gate form input,.gate form button,.gate form select{flex:none!important;width:100%}
