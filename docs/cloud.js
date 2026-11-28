@@ -52,6 +52,12 @@ window.cloudPanel=()=>`<h3>السحابة والحساب</h3><div class=panel><p
 
 /* round 5: multi-rep accounts (admin only). Reps are Firebase Auth users created by the admin; each syncs own users/{uid}/state. */
 window.cloudIsAdmin=()=>uid===ADMIN_UID;
+/* round 11: اسم المستخدم الحالي للترحيب. الأدمن اسمه من cfg.ownername أو "محمد"،
+   والمندوب اسمه من قائمة الفريق، ولو مش متاح (صلاحيات) يرجع لـ cfg.repname في نسخته. */
+window.cloudMyName=async()=>{
+ if(uid===ADMIN_UID){try{const S=store();return (S.cfg&&S.cfg.ownername)||'محمد'}catch(e){return 'محمد'}}
+ try{const s=await getDoc(doc(db,'team',ADMIN_UID));const reps=s.exists()?(s.data().reps||[]):[];const me=reps.find(r=>r.uid===uid);if(me&&me.name)return me.name}catch(e){}
+ try{const S=store();return (S.cfg&&S.cfg.repname)||''}catch(e){return ''}};
 async function teamReps(){const s=await getDoc(doc(db,'team',ADMIN_UID));return s.exists()?(s.data().reps||[]):[]}
 window.cloudTeamList=async()=>{if(!cloudIsAdmin())return[];const reps=await teamReps();
  for(const r of reps){try{const[m,dd]=await Promise.all([getDoc(doc(db,'users',r.uid,'state','meta')),getDoc(doc(db,'disabled',r.uid))]);
@@ -70,7 +76,7 @@ window.cloudCreateRep=async(name,em,pw)=>{if(!cloudIsAdmin())throw new Error('م
  finally{try{await signOut(sa)}catch(e){}}
  const nuid=cred.user.uid,mx=a=>a.reduce((m,x)=>Math.max(m,x.id||0),0);
  let S={};try{S=store()}catch(e){}
- const sk={_id:{products:mx(S.products||[]),ctypes:mx(S.ctypes||[])},reps:[],products:S.products||[],accounts:[],deals:[],targets:[],sales:[],followups:[],ctypes:S.ctypes||[],invoices:[],stockmoves:[],purchases:[],returns:[],payments:[],visits:[],accprices:[],cfg:S.cfg||{}};
+ const sk={_id:{products:mx(S.products||[]),ctypes:mx(S.ctypes||[])},reps:[],products:S.products||[],accounts:[],deals:[],targets:[],sales:[],followups:[],ctypes:S.ctypes||[],invoices:[],stockmoves:[],purchases:[],returns:[],payments:[],visits:[],accprices:[],cfg:Object.assign({},S.cfg||{},{repname:name})};
  const raw=JSON.stringify(sk),parts=chunks(raw),b=writeBatch(db);
  parts.forEach((s2,i)=>b.set(doc(db,'users',nuid,'state','c'+i),{s:s2}));
  b.set(doc(db,'users',nuid,'state','meta'),{mt:Date.now(),n:parts.length,by:'admin-setup',at:serverTimestamp()});
