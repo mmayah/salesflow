@@ -21,14 +21,16 @@ CREATE TABLE IF NOT EXISTS sales(id INTEGER PRIMARY KEY, rep_id INTEGER, product
 CREATE TABLE IF NOT EXISTS followups(id INTEGER PRIMARY KEY, account_id INTEGER, rep_id INTEGER, due TEXT,
   note TEXT, done INTEGER DEFAULT 0);
 """
+CREATE_CT = "CREATE TABLE IF NOT EXISTS ctypes(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)"
 STAGES = ["lead", "visit", "proposal", "negotiation", "won", "lost"]
 TABLES = {
     "reps": ["name", "region", "phone"],
-    "products": ["name", "price"],
+    "products": ["name", "price", "discount"],
     "accounts": ["name", "type", "city", "contact", "phone", "rep_id", "notes"],
     "deals": ["account_id", "product_id", "rep_id", "units", "stage", "created"],
     "targets": ["rep_id", "product_id", "month", "units"],
     "sales": ["rep_id", "product_id", "account_id", "units", "date"],
+    "ctypes": ["name"],
     "followups": ["account_id", "rep_id", "due", "note", "done"],
 }
 
@@ -36,7 +38,9 @@ def db():
     c = sqlite3.connect(DB); c.row_factory = sqlite3.Row; return c
 
 def init():
-    c = db(); c.executescript(SCHEMA)
+    c = db(); c.executescript(SCHEMA); c.execute(CREATE_CT)
+    if 'discount' not in [r[1] for r in c.execute('pragma table_info(products)')]:
+        c.execute('alter table products add column discount REAL DEFAULT 0')
     if not c.execute("select count(*) from reps").fetchone()[0]:
         seed(c)
     c.commit(); c.close()
@@ -71,7 +75,7 @@ def seed(c):
 def report(month):
     c = db()
     rows = c.execute("""
-      select r.id rep_id, r.name rep, p.id product_id, p.name product, p.price,
+      select r.id rep_id, r.name rep, p.id product_id, p.name product, p.price*(1-coalesce(p.discount,0)/100.0) price,
         coalesce((select units from targets t where t.rep_id=r.id and t.product_id=p.id and t.month=?),0) target_units,
         coalesce((select sum(units) from sales s where s.rep_id=r.id and s.product_id=p.id and substr(s.date,1,7)=?),0) ach_units
       from reps r cross join products p order by r.name, p.name""", (month, month)).fetchall()
@@ -82,7 +86,7 @@ def report(month):
         r = reps.setdefault(x["rep_id"], {"rep": x["rep"], "lines": [], "target_value": 0, "ach_value": 0,
                                          "target_units": 0, "ach_units": 0})
         tv, av = x["target_units"] * x["price"], x["ach_units"] * x["price"]
-        r["lines"].append({"product": x["product"], "price": x["price"], "target_units": x["target_units"],
+        r["lines"].append({"product": x["product"], "price": round(x["price"], 2), "target_units": x["target_units"],
             "ach_units": x["ach_units"], "target_value": round(tv, 2), "ach_value": round(av, 2),
             "pct": round(100 * x["ach_units"] / x["target_units"], 2) if x["target_units"] else None})
         r["target_value"] += tv; r["ach_value"] += av
@@ -94,7 +98,7 @@ def report(month):
     tot = {"target_value": round(sum(r["target_value"] for r in out), 2),
            "ach_value": round(sum(r["ach_value"] for r in out), 2)}
     tot["pct"] = round(100 * tot["ach_value"] / tot["target_value"], 2) if tot["target_value"] else None
-    pipe = c.execute("""select d.stage, count(*) n, coalesce(sum(d.units*p.price),0) value
+    pipe = c.execute("""select d.stage, count(*) n, coalesce(sum(d.units*p.price*(1-coalesce(p.discount,0)/100.0)),0) value
         from deals d join products p on p.id=d.product_id group by d.stage""").fetchall()
     od = c.execute("select count(*) from followups where done=0 and due < ?", (datetime.date.today().isoformat(),)).fetchone()[0]
     c.close()
