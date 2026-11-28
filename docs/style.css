@@ -97,3 +97,11 @@ form .sfbar{background:none;padding:0;margin:0}
 .sfbar select{flex:1;min-width:0;padding:8px;border:1px solid #cfd6e6;border-radius:6px;font:inherit}
 .sfbar .add{flex:none;white-space:nowrap}
 .sbar{flex-wrap:wrap}.sbar select{flex:1 1 100%}
+details.sec{background:#fff;border-radius:10px;margin:8px 0;padding:0 12px 6px;box-shadow:0 1px 3px #0001}
+details.sec>summary{font-weight:700;padding:12px 0;cursor:pointer;font-size:16px}
+details.sec[open]>summary{border-bottom:1px solid #e3e7f0;margin-bottom:8px}
+.mapbox{height:300px;border-radius:10px;margin:10px 0;background:#e9edf5;overflow:hidden}
+.pin{background:#14213d;color:#fff;border-radius:50%;width:26px;height:26px;line-height:26px;text-align:center;font-weight:700;border:2px solid #fff}
+.qpre{white-space:pre-wrap;background:#fff;border-radius:10px;padding:12px;font:inherit;box-shadow:0 1px 3px #0001}
+a.lnk{text-decoration:none;display:inline-block}
+textarea{width:100%;padding:8px;border:1px solid #cfd6e6;border-radius:6px;font:inherit;box-sizing:border-box}
