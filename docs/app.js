@@ -108,7 +108,7 @@ stock(){const low=D.products.filter(p=>(p.stock||0)<=10);
  <table><tr><th>المنتج</th><th>المخزون</th><th>الصلاحية</th><th>التشغيلة</th></tr>${rows}</table>`},
 invoices(){const list=D.invoices.slice().sort((a,b)=>b.id-a.id);
  const cfg=store().cfg||{};
- const d=draft=draft||{account_id:D.accounts[0]?D.accounts[0].id:'',rep_id:D.reps[0]?D.reps[0].id:'',dist:cfg.dist||'',date:today,discount:0,items:[],reg:true};
+ const d=draft=draft||{account_id:D.accounts[0]?D.accounts[0].id:'',rep_id:D.reps[0]?D.reps[0].id:'',dist:cfg.dist||'',date:today,discount:0,items:[],reg:true,pend:{}};if(!d.pend)d.pend={};
  const sub=+d.items.reduce((a,i)=>a+i.total,0).toFixed(2),disc=+(sub*(+d.discount||0)/100).toFixed(2),tot=+(sub-disc).toFixed(2);
  const itemRows=d.items.map((it,i)=>`<tr><td>${nm('products',it.product_id)}</td><td>${n(it.qty)}</td><td>${it.expiry||''}</td><td>${it.batch||''}</td><td>${n(it.price)}</td><td>${n(it.total)}</td><td><button class=x onclick="rmItem(${i})">×</button></td></tr>`).join('');
  const draftHtml = d.items.length
@@ -125,10 +125,11 @@ invoices(){const list=D.invoices.slice().sort((a,b)=>b.id-a.id);
  <input type=number step=0.01 min=0 max=100 value="${d.discount}" placeholder="الخصم %" onchange="setDraft('discount',this.value)">
  <select onchange="setDraft('rep_id',this.value)">${opts('reps',d.rep_id)}</select>
  </form>
- <form onsubmit="addItem(event)"><select name=product_id onchange="pickPrice(this.value)">${opts('products')}</select>
- <input name=qty type=number step=1 placeholder="العدد" required>
- <input id=iprice name=price type=number step=0.01 placeholder="سعر الجمهور">
- <input name=expiry type=month placeholder="الصلاحية"><input name=batch placeholder="التشغيلة">
+ <form onsubmit="addItem(event)"><select name=product_id onchange="pickPrice(this.value)">${opts('products',d.pend.product_id)}</select>
+ <input name=qty type=number step=1 placeholder="العدد" value="${d.pend.qty||''}" required oninput="pend('qty',this.value)">
+ <input id=iprice name=price type=number step=0.01 placeholder="سعر الجمهور" value="${d.pend.price||''}" oninput="pend('price',this.value)">
+ <input id=iexp name=expiry type=month placeholder="الصلاحية" value="${d.pend.expiry||''}" oninput="pend('expiry',this.value)">
+ <input id=ibatch name=batch placeholder="التشغيلة" value="${d.pend.batch||''}" oninput="pend('batch',this.value)">
  <button class=add>إضافة صنف</button></form>
  ${draftHtml}
  <h3>الفواتير</h3>
@@ -149,12 +150,14 @@ inv(id){const S=store(),v=S.invoices.find(x=>x.id==id);if(!v)return '<p>الفا
   <div class=inv-note>استلمت البضاعه المذكوره عاليه بحاله جيده وانا مسئول عن سداد قيمتها للشركه</div>
   <div class=inv-sign><div>المستلم<br>.................</div><div>التوقيع<br>.................</div></div>
  </div>`}};
-window.setDraft=(k,v)=>{draft=draft||{};draft[k]=k==='discount'?Number(v)||0:v;render()};
-window.pickPrice=id=>{const p=D.products.find(x=>x.id==id);if(p&&$('#iprice'))$('#iprice').value=p.price};
+window.setDraft=(k,v)=>{draft=draft||{};draft[k]=k==='discount'?Number(v)||0:v;if(k==='discount'&&draft.items.length)render()};
+window.pend=(k,v)=>{if(draft)draft.pend[k]=v};
+window.pickPrice=id=>{if(!draft)return;const p=D.products.find(x=>x.id==id);draft.pend.product_id=id;if(p){draft.pend.price=p.price;if(!draft.pend.expiry)draft.pend.expiry=p.expiry||'';if(!draft.pend.batch)draft.pend.batch=p.batch||''}const a=$('#iprice'),b=$('#iexp'),c=$('#ibatch');if(a)a.value=draft.pend.price;if(b)b.value=draft.pend.expiry||'';if(c)c.value=draft.pend.batch||''};
 window.addItem=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const p=D.products.find(x=>x.id==f.product_id)||{};
  const qty=Number(f.qty)||0,price=f.price===''?(p.price||0):Number(f.price);
+ if(!qty){alert('اكتب العدد');return}
  draft.items.push({product_id:Number(f.product_id),qty,price,expiry:f.expiry||p.expiry||'',batch:f.batch||p.batch||'',total:+(qty*price).toFixed(2)});
- render()};
+ draft.pend={};render()};
 window.rmItem=i=>{draft.items.splice(i,1);render()};
 window.saveInv=()=>{const d=draft;if(!d||!d.items.length){alert('ضيف صنف واحد على الأقل');return}
  const sub=+d.items.reduce((a,i)=>a+i.total,0).toFixed(2),disc=+(sub*(+d.discount||0)/100).toFixed(2),tot=+(sub-disc).toFixed(2);
