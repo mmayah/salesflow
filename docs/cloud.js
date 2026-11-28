@@ -96,3 +96,31 @@ onAuthStateChanged(auth,async u=>{
   if(e&&e.code==='permission-denied'){cgate('err','الحساب ده مش مسموح له يدخل البيانات.');return}
   if(!localStorage.getItem(KEY)||!mtLocal()){cgate('err','مش قادر أوصل للسحابة. اتأكد من الإنترنت وجرب تاني.');return}setSt('⚠ أوفلاين')}
  ensureBadge();boot();listen()});
+
+/* round 7: admin team feed. Each rep's data stays in users/{uid}/state (rules let the admin read all of it).
+   The "live" part is a listener on each rep's small meta doc (mt = last save time): when a rep saves,
+   the admin page is told and re-pulls that rep's data. No continuous location tracking. */
+async function t7repList(){const s=await getDoc(doc(db,'team',ADMIN_UID));const reps=s.exists()?(s.data().reps||[]):[];
+ for(const r of reps){try{const[m,dd]=await Promise.all([getDoc(doc(db,'users',r.uid,'state','meta')),getDoc(doc(db,'disabled',r.uid))]);
+  r.disabled=dd.exists();const md=m.exists()?m.data():{};r.mt=md.mt||0;
+  r.lastSync=md.at&&md.at.toDate?md.at.toDate().toISOString():''}catch(e){r.err=1}}
+ return reps}
+window.cloudTeamFeed=async()=>{if(!cloudIsAdmin())return null;
+ const reps=await t7repList(),data={},errs={};
+ for(const r of reps){try{data[r.uid]=await cloudRepFetch(r.uid)}catch(e){data[r.uid]=null;errs[r.uid]=(e&&e.code)||'err'}}
+ return {reps,data,errs,at:Date.now()}};
+const T7S={unsubs:{},team:null,cb:null};
+function t7subs(reps){const want={};(reps||[]).forEach(r=>{want[r.uid]=1});
+ for(const u in T7S.unsubs){if(!want[u]){try{T7S.unsubs[u]()}catch(e){};delete T7S.unsubs[u]}}
+ for(const u in want){if(T7S.unsubs[u])continue;
+  try{T7S.unsubs[u]=onSnapshot(doc(db,'users',u,'state','meta'),s=>{
+    if(!s.exists()||s.metadata.hasPendingWrites)return;const m=s.data()||{};
+    if(T7S.cb)T7S.cb({reason:'rep',uid:u,mt:m.mt||0})},e=>console.warn(e))}catch(e){console.warn(e)}}}
+window.cloudTeamWatch=cb=>{if(!cloudIsAdmin())return;T7S.cb=cb;
+ if(T7S.team){try{T7S.team()}catch(e){}}
+ T7S.team=onSnapshot(doc(db,'team',ADMIN_UID),s=>{const reps=s.exists()?(s.data().reps||[]):[];t7subs(reps);
+  if(T7S.cb)T7S.cb({reason:'team'})},e=>console.warn(e));
+ t7repList().then(r=>t7subs(r)).catch(()=>{})};
+window.cloudTeamStop=()=>{if(T7S.team){try{T7S.team()}catch(e){};T7S.team=null}
+ for(const u in T7S.unsubs){try{T7S.unsubs[u]()}catch(e){}}
+ T7S.unsubs={};T7S.cb=null};
