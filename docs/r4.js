@@ -104,7 +104,7 @@ V.quote=function(){const S=store();qInit(S);const X=qCalc(S),t=qText(S);
  return `<h3>عرض سعر واتساب</h3><p class=hint>اختار العميل والأصناف والكمية، والرسالة بتتجهز لوحدها. الخصم والأسعار الخاصة بتتاخد من بيانات العميل. نص الرسالة تعدله من الإعدادات.</p>
  <div class=panel><label class=fl>العميل<select onchange="Q.acc=+this.value;Q.disc=null;render()">${accOpts(Q.acc)}</select></label>
  <label class=fl>الخصم %<input type=number min=0 max=100 step=0.01 value="${X.disc}" onchange="Q.disc=Math.max(0,Math.min(100,Number(this.value)||0));render()"></label></div>
- <table><tr><th>الصنف</th><th>السعر</th><th>الكمية</th></tr>${S.products.map(p=>{const sp=specPrice(S,Q.acc,p.id);return `<tr><td>${esc(p.name)}</td><td>${n(sp!=null?sp:p.price)}${sp!=null?' ★':''}</td><td><input type=number min=0 step=1 value="${Q.lines[p.id]||''}" placeholder=0 onchange="Q.lines[${p.id}]=Number(this.value)||0;render()"></td></tr>`}).join('')}</table>
+ <div class=qt><table><tr><th>الصنف</th><th>السعر</th><th>الكمية</th></tr>${S.products.map(p=>{const sp=specPrice(S,Q.acc,p.id);return `<tr><td>${esc(p.name)}</td><td>${n(sp!=null?sp:p.price)}${sp!=null?' ★':''}</td><td><input type=number min=0 step=1 value="${Q.lines[p.id]||''}" placeholder=0 onchange="Q.lines[${p.id}]=Number(this.value)||0;render()"></td></tr>`}).join('')}</table></div>
  ${t?`<h3>الرسالة</h3><pre class=qpre>${esc(t)}</pre><button class=add onclick="quoteSend()">📤 ابعت واتساب للعميل</button> <button class="add grey" onclick="quoteCopy()">نسخ</button>`:'<p class=hint>اختار صنف وكمية</p>'}`};
 window.quoteSend=()=>{const S=store();qInit(S);const t=qText(S),a=S.accounts.find(x=>x.id==Q.acc)||{};if(!t)return;if(a.phone)waTo(a,t);else{if(!confirm('العميل ملوش رقم تليفون. تختار الشخص من واتساب؟'))return;shareText(t)}};
 window.quoteCopy=()=>{const t=qText(store());if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>alert('تم النسخ'),()=>prompt('انسخ الرسالة',t));else prompt('انسخ الرسالة',t)};
@@ -120,4 +120,4 @@ function sec4(){const c=cfg4(),S=store(),fl=(k,l,t='number',st='min=0')=>`<label
  <h3>رسالة العملاء الواقفين</h3><form onsubmit="saveCfg4(event)">${ta('wa_dormant','نص رسالة الواتساب')}${hint}<button class=add>حفظ</button></form>`}
 const _set4=V.settings;
 V.settings=function(){const h=_set4()+sec4(),parts=h.split('<h3>');let out=parts[0];
- parts.slice(1).forEach((p,i)=>{const j=p.indexOf('</h3>');out+=`<details class=sec ${i===0?'open':''}><summary>${p.slice(0,j)}</summary>${p.slice(j+5)}</details>`});return out};
+ parts.slice(1).forEach((p,i)=>{const j=p.indexOf('</h3>');out+=`<details class=sec><summary>${p.slice(0,j)}</summary>${p.slice(j+5)}</details>`});return out};
