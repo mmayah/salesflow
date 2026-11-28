@@ -53,7 +53,7 @@ window.visitLoc=async()=>{const f=document.querySelector('form[onsubmit="visitAd
 window.visitAdd=async e=>{e.preventDefault();const form=e.target;
  if(!form.lat.value){const st=document.getElementById('locst');if(st)st.textContent='جاري تحديد الموقع...';try{const g=await gpsGet();form.lat.value=g.lat;form.lng.value=g.lng;form.acc.value=g.acc;form.gtime.value=new Date().toTimeString().slice(0,5)}catch(x){if(!confirm(gpsErr(x)+'\nتسجل الزيارة من غير موقع؟'))return}}
  const f=Object.fromEntries(new FormData(form)),s=store();
- const v={id:nid(s,'visits'),account_id:Number(f.account_id),rep_id:Number(f.rep_id),date:f.date||nowDay(),purpose:f.purpose,note:f.note||'',next:f.next||'',done:0};
+ const v={id:nid(s,'visits'),account_id:Number(f.account_id),rep_id:Number(f.rep_id),date:f.date||nowDay(),purpose:f.purpose,note:f.note||'',next:f.next||'',done:0,at:new Date().toISOString()};
  if(f.lat){v.lat=+f.lat;v.lng=+f.lng;v.acc=+f.acc||0;v.time=f.gtime||''}
  s.visits.push(v);save(s);render()};
 window.visitSetAcc=id=>{const s=store(),v=s.visits.find(x=>x.id==id);if(!v||!v.lat)return;const a=s.accounts.find(x=>x.id==v.account_id);if(!a)return;
