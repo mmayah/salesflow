@@ -107,3 +107,5 @@ a.lnk{text-decoration:none;display:inline-block}
 textarea{width:100%;padding:8px;border:1px solid #cfd6e6;border-radius:6px;font:inherit;box-sizing:border-box}
 .qt table{width:100%}.qt input{width:78px}
 a.add{background:#14213d;color:#fff;cursor:pointer;border-radius:6px;display:inline-block;text-decoration:none;padding:8px}a.add.sm{padding:4px 8px}
+.tag{display:inline-block;background:#2a9d8f;color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;vertical-align:middle}
+.tag.off{background:#e63946}
