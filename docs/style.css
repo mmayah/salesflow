@@ -45,3 +45,17 @@ form input,form select,form button{flex:1 1 140px;min-height:40px;font-size:16px
 .invrow .no{font-weight:700;color:#14213d;min-width:52px}
 .invrow .m{flex:1;min-width:0;line-height:1.25}.invrow .m small{color:#667}
 .invrow .add.sm{flex:none}
+@media(max-width:700px){
+.inv{padding:12px}
+.inv-tbl{display:table;white-space:normal;table-layout:fixed;width:100%}
+.inv-tbl th,.inv-tbl td{padding:4px 3px;font-size:11px;word-break:break-word}
+.inv-line{font-size:12px;gap:10px}.inv-co b{font-size:17px}.inv-co div{font-size:11px}
+.inv-ttl{font-size:18px}.inv-tot div{min-width:0;width:100%}.inv-note{font-size:11px}}
+@media(max-width:700px){
+.inv-tbl th:nth-child(1),.inv-tbl td:nth-child(1){width:7%}
+.inv-tbl th:nth-child(2),.inv-tbl td:nth-child(2){width:29%}
+.inv-tbl th:nth-child(3),.inv-tbl td:nth-child(3){width:11%}
+.inv-tbl th:nth-child(4),.inv-tbl td:nth-child(4){width:15%}
+.inv-tbl th:nth-child(5),.inv-tbl td:nth-child(5){width:12%}
+.inv-tbl th:nth-child(6),.inv-tbl td:nth-child(6){width:13%}
+.inv-tbl th:nth-child(7),.inv-tbl td:nth-child(7){width:13%}}
