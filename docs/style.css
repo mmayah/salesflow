@@ -105,3 +105,5 @@ details.sec[open]>summary{border-bottom:1px solid #e3e7f0;margin-bottom:8px}
 .qpre{white-space:pre-wrap;background:#fff;border-radius:10px;padding:12px;font:inherit;box-shadow:0 1px 3px #0001}
 a.lnk{text-decoration:none;display:inline-block}
 textarea{width:100%;padding:8px;border:1px solid #cfd6e6;border-radius:6px;font:inherit;box-sizing:border-box}
+.qt table{width:100%}.qt input{width:78px}
+a.add{background:#14213d;color:#fff;cursor:pointer;border-radius:6px;display:inline-block;text-decoration:none;padding:8px}a.add.sm{padding:4px 8px}
