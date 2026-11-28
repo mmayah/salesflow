@@ -94,7 +94,7 @@ settings(){const c=store().cfg||{};
  <form onsubmit="saveCfg(event)"><input name=company_ar placeholder="اسم الشركة (عربي)" value="${c.company_ar||''}"><input name=company_en placeholder="اسم الشركة (إنجليزي)" value="${c.company_en||''}"><input name=cr placeholder="السجل التجاري س.ج" value="${c.cr||''}"><input name=tax placeholder="البطاقة الضريبية ب.ض" value="${c.tax||''}"><input name=dist placeholder="اسم الموزع" value="${c.dist||''}"><input name=invno type=number placeholder="رقم الفاتورة التالي" value="${c.invno||1}"><button class=add>حفظ البيانات</button></form>
  <h3>أنواع العملاء</h3><p>الأنواع الأساسية: ${Object.values(TY).join('، ')}</p>`+form('ctypes',`<input name=name placeholder="نوع عميل جديد" required>`)+`<table><tr><th>الأنواع المضافة</th><th></th></tr>${D.ctypes.map(c=>`<tr><td>${c.name}</td><td><button class=x onclick="del('ctypes',${c.id})">×</button></td></tr>`).join('')}</table>`},
 products(){const net=p=>n(p.price*(1-(p.discount||0)/100));
- return form('products',`<input name=name placeholder="المنتج" required><input name=price type=number step=0.01 placeholder="سعر الجمهور" required><input name=discount type=number step=0.01 min=0 max=100 value=0 placeholder="الخصم %"><input name=stock type=number step=1 placeholder="المخزون"><input name=expiry type=month placeholder="الصلاحية"><input name=batch placeholder="التشغيلة">`)+
+ return form('products',`<input name=name placeholder="المنتج" required><input name=price type=number step=0.01 placeholder="سعر الجمهور" required><input name=discount type=number step=0.01 min=0 max=100 value=0 placeholder="الخصم %"><input name=stock type=number step=1 placeholder="المخزون"><input name=expiry placeholder="الصلاحية (مثال 2029-11)" pattern="[0-9]{4}-[0-9]{2}"><input name=batch placeholder="التشغيلة">`)+
  `<table><tr><th>المنتج</th><th>سعر الجمهور</th><th>الخصم %</th><th>بعد الخصم</th><th>المخزون</th><th>الصلاحية</th><th>التشغيلة</th><th></th></tr>${D.products.map(p=>`<tr><td>${p.name}</td><td>${n(p.price)}</td><td>${n(p.discount||0)}</td><td>${net(p)}</td><td class="${(p.stock||0)<=0?'over':''}">${n(p.stock||0)}</td><td>${p.expiry||''}</td><td>${p.batch||''}</td><td><button class=x onclick="del('products',${p.id})">×</button></td></tr>`).join('')}</table>`},
 stock(){const low=D.products.filter(p=>(p.stock||0)<=10);
  const warn=low.length?'<div class=panel><b class=over>مخزون قليل أو خلص: </b>'+low.map(p=>p.name+' ('+n(p.stock||0)+')').join('، ')+'</div>':'';
@@ -102,7 +102,7 @@ stock(){const low=D.products.filter(p=>(p.stock||0)<=10);
  return `<h3>إضافة مخزون</h3>
  <form onsubmit="stockMove(event)"><select name=product_id>${opts('products')}</select><input name=qty type=number step=1 placeholder="الكمية" required>
  <select name=dir><option value=in>توريد (+)</option><option value=out>صرف (-)</option></select>
- <input name=expiry type=month placeholder="الصلاحية"><input name=batch placeholder="التشغيلة"><input name=note placeholder="ملاحظة"></form>
+ <input name=expiry placeholder="الصلاحية (مثال 2029-11)" pattern="[0-9]{4}-[0-9]{2}"><input name=batch placeholder="التشغيلة"><input name=note placeholder="ملاحظة"><button class=add>حفظ الحركة</button></form>
  ${warn}
  <table><tr><th>المنتج</th><th>المخزون</th><th>الصلاحية</th><th>التشغيلة</th></tr>${rows}</table>`},
 invoices(){const list=D.invoices.slice().sort((a,b)=>b.id-a.id);
@@ -129,7 +129,7 @@ invoices(){const list=D.invoices.slice().sort((a,b)=>b.id-a.id);
  <form onsubmit="addItem(event)"><select name=product_id onchange="pickPrice(this.value)">${opts('products',d.pend.product_id)}</select>
  <input name=qty type=number step=1 placeholder="العدد" value="${d.pend.qty||''}" required oninput="pend('qty',this.value)">
  <input id=iprice name=price type=number step=0.01 placeholder="سعر الجمهور" value="${d.pend.price||''}" oninput="pend('price',this.value)">
- <input id=iexp name=expiry type=month placeholder="الصلاحية" value="${d.pend.expiry||''}" oninput="pend('expiry',this.value)">
+ <input id=iexp name=expiry placeholder="الصلاحية (مثال 2029-11)" pattern="[0-9]{4}-[0-9]{2}" value="${d.pend.expiry||''}" oninput="pend('expiry',this.value)">
  <input id=ibatch name=batch placeholder="التشغيلة" value="${d.pend.batch||''}" oninput="pend('batch',this.value)">
  <button class=add>إضافة صنف</button></form>
  ${draftHtml}
@@ -143,7 +143,7 @@ inv(id){const S=store(),v=S.invoices.find(x=>x.id==id);if(!v)return '<p>الفا
  const ds=dt.length===3?dt[2]+'/'+dt[1]+'/'+dt[0]:v.date;
  return `<div class=noprint><button class=add onclick="window.print()">طباعة الفاتورة</button> <button class="add grey" onclick="go('invoices')">رجوع</button></div>
  <div class=inv>
-  <div class=inv-top><div class=inv-co><b>${cfg.company_ar||''}</b><div>${cfg.company_en||''}</div><div>س . ج : <span dir=ltr>${cfg.cr||''}</span></div><div>ب ض : <span dir=ltr>${cfg.tax||''}</span></div></div><div class=inv-ttl>فاتورة</div></div>
+  <div class=inv-top><div class=inv-co><b>${cfg.company_ar||''}</b><div>${cfg.company_en||''}</div><div>س . ج : <span dir=ltr>${cfg.cr||''}</span></div><div>ب ض : <span dir=ltr>${cfg.tax||''}</span></div>${cfg.address?`<div>العنوان : ${String(cfg.address).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}</div>`:''}</div><div class=inv-ttl>فاتورة</div></div>
   <div class=inv-line><div>فاتوره رقم : <b dir=ltr>${v.number}</b></div><div>التاريخ : ${ds}</div><div>الموزع : ${v.dist||cfg.dist||''}</div></div>
   <div class=inv-line><div>إسم العميل : <b>${a.name||''}</b></div><div>المنطقه : ${a.city||''}</div><div>رقم تليفون : <span dir=ltr>${a.phone||''}</span></div></div>
   <table class=inv-tbl><thead><tr><th>م</th><th>إسم الصنف</th><th>العدد</th><th>تاريخ الصلاحيه</th><th>التشغيله</th><th>سعر الجمهور</th><th>الإجمالي</th></tr></thead><tbody>${rows}</tbody></table>
@@ -175,13 +175,13 @@ window.delInv=id=>{if(!confirm('حذف الفاتورة وإرجاع المخز�
  if(v.sales_ids&&v.sales_ids.length)s.sales=s.sales.filter(x=>!v.sales_ids.includes(x.id));
  s.invoices=s.invoices.filter(x=>x.id!=id);save(s);render()};
 window.stockMove=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const s=store();
- const p=s.products.find(x=>x.id==f.product_id);if(!p)return;const q=Number(f.qty)||0;
+ const p=s.products.find(x=>x.id==f.product_id);if(!p)return;const q=Number(f.qty)||0;if(!q){alert('اكتب الكمية');return}
  p.stock=+(((p.stock||0)+(f.dir==='out'?-q:q)).toFixed(2));
  if(f.expiry)p.expiry=f.expiry;if(f.batch)p.batch=f.batch;
  const id=(s._id.stockmoves=(s._id.stockmoves||0)+1);
  s.stockmoves.push({id,product_id:p.id,qty:f.dir==='out'?-q:q,date:today,note:f.note||''});save(s);render()};
 window.saveCfg=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),s=store();
- Object.assign(s.cfg,{company_ar:f.company_ar||'',company_en:f.company_en||'',cr:f.cr||'',tax:f.tax||'',dist:f.dist||'',invno:Number(f.invno)||1,pinv:Number(f.pinv)||1,terms:f.terms===''?30:Number(f.terms),expdays:f.expdays===''?90:Number(f.expdays),lowstock:f.lowstock===''?10:Number(f.lowstock),backupdays:f.backupdays===''?7:Number(f.backupdays),monthtarget:Number(f.monthtarget)||0});save(s);render()};
+ Object.assign(s.cfg,{company_ar:f.company_ar||'',company_en:f.company_en||'',cr:f.cr||'',tax:f.tax||'',address:f.address||'',dist:f.dist||'',invno:Number(f.invno)||1,pinv:Number(f.pinv)||1,terms:f.terms===''?30:Number(f.terms),expdays:f.expdays===''?90:Number(f.expdays),lowstock:f.lowstock===''?10:Number(f.lowstock),backupdays:f.backupdays===''?7:Number(f.backupdays),monthtarget:Number(f.monthtarget)||0});save(s);render()};
 async function render(){await load();nav();
  $('#app').innerHTML=cur.indexOf('inv-')===0?V.inv(cur.slice(4)):await V[cur]();
  window.scrollTo(0,0)}
