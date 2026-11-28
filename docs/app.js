@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-/* Browser-only storage: data lives in this device's localStorage (key salesflow.v1) */
+/* Local copy in localStorage (key salesflow.v1), synced to Firebase by cloud.js */
 const KEY='salesflow.v1';
 const TB=['reps','products','accounts','deals','targets','sales','followups','ctypes','invoices','stockmoves'];
 const iso=d=>d.toISOString().slice(0,10);
@@ -25,7 +25,7 @@ function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  for(const t of TB)if(!s[t])s[t]=[];
  if(!s._id)s._id={};if(!s.cfg)s.cfg={company_ar:'',company_en:'',cr:'',tax:'',dist:'',invno:1};
  return s}
-const save=s=>localStorage.setItem(KEY,JSON.stringify(s));
+const save=s=>{localStorage.setItem(KEY,JSON.stringify(s));localStorage.setItem('salesflow.mt',String(Date.now()));localStorage.setItem('salesflow.dirty','1');if(window.cloudPush)cloudPush()};
 const NUM=['units','price','discount','rep_id','product_id','account_id','done','stock','qty'];
 const clean=b=>{const o={};for(const k in b){o[k]=NUM.includes(k)&&b[k]!==''?Number(b[k]):b[k]}return o};
 function report(month){const S=store(),reps={};
