@@ -179,18 +179,17 @@ V.settings=function(){const c=store().cfg||{};const fl=(k,l,v,t='text',st='')=>`
  ${fl('invno','رقم فاتورة البيع الجاية',c.invno||1,'number')}${fl('pinv','رقم فاتورة المشتريات الجاية',c.pinv||1,'number')}
  ${fl('terms','مدة السداد الافتراضية (يوم)',c.terms==null?30:c.terms,'number','min=0')}${fl('expdays','تنبيه الصلاحية قبل (يوم)',c.expdays==null?90:c.expdays,'number','min=1')}${fl('lowstock','تنبيه المخزون القليل عند',c.lowstock==null?10:c.lowstock,'number','min=0')}${fl('backupdays','تذكير النسخة الاحتياطية كل (يوم)',c.backupdays==null?7:c.backupdays,'number','min=1')}${fl('monthtarget','الهدف الشهري (جنيه)',c.monthtarget||'','number','min=0')}
  <button class=add>حفظ</button></form>
- <h3>نسخة احتياطية</h3><div class=panel><p class=hint>بياناتك محفوظة على الجهاز ده بس. خد نسخة بشكل دوري وخزنها (واتساب لنفسك أو درايف). آخر نسخة: ${lb?fdate(lb):'لسه'}.</p>
+ <h3>نسخة احتياطية</h3><div class=panel><p class=hint>بياناتك متحفظة على السحابة. ومع ذلك خد نسخة احتياطية من وقت للتاني وخزنها (واتساب لنفسك أو درايف) لأن السحابة المجانية مفيهاش نسخ تلقائي. آخر نسخة: ${lb?fdate(lb):'لسه'}.</p>
  <button class=add onclick="backupDl()">⬇ تنزيل نسخة احتياطية</button> <label class="add filebtn">⬆ استرجاع من ملف<input type=file accept=".json,application/json" onchange="restoreFile(event)" hidden></label> ${prev?'<button class="add grey" onclick="restorePrev()">رجوع للبيانات قبل آخر استرجاع</button>':''}</div>
- <h3>كلمة السر</h3><div class=panel><form onsubmit="changePw(event)"><input name=old type=password placeholder="كلمة السر الحالية" required><input name=nw type=password placeholder="كلمة السر الجديدة" minlength=4 required><button class=add>تغيير</button></form><button class="add grey" onclick="lockNow()">🔒 قفل البرنامج دلوقتي</button>
- <p class=hint>الحماية دي عادية: بتمنع الدخول العادي للصفحة، مش حماية قوية ضد حد فاهم تقنيًا.</p></div>
+ ${window.cloudPanel?cloudPanel():''}
  <h3>أنواع العملاء</h3><p>الأنواع الأساسية: ${Object.values(TY).join('، ')}</p>`+form('ctypes',`<input name=name placeholder="نوع عميل جديد" required>`)+`<table><tr><th>الأنواع المضافة</th><th></th></tr>${D.ctypes.map(c=>`<tr><td>${esc(c.name)}</td><td><button class=x onclick="del('ctypes',${c.id})">×</button></td></tr>`).join('')}</table>`};
 window.backupDl=()=>{const s=store(),o={app:'salesflow',version:2,date:new Date().toISOString(),data:s};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='salesflow-backup-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove();
  localStorage.setItem('salesflow.lastbackup',TODAY());setTimeout(render,300)};
 window.restoreFile=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let d;try{const o=JSON.parse(r.result);d=o.data||o;if(!Array.isArray(d.products)||!Array.isArray(d.accounts))throw 0}catch(x){alert('الملف ده مش نسخة احتياطية صالحة');return}
  if(!confirm('هيتم استبدال كل البيانات الحالية بالنسخة دي. هتتحفظ نسخة من الحالية للرجوع. متابعة؟'))return;
- localStorage.setItem('salesflow.prev',localStorage.getItem(KEY)||'');localStorage.setItem(KEY,JSON.stringify(d));location.reload()};r.readAsText(f)};
-window.restorePrev=()=>{const p=localStorage.getItem('salesflow.prev');if(!p||!confirm('الرجوع للبيانات اللي كانت قبل آخر استرجاع؟'))return;localStorage.setItem(KEY,p);location.reload()};
+ localStorage.setItem('salesflow.prev',localStorage.getItem(KEY)||'');localStorage.setItem(KEY,JSON.stringify(d));localStorage.setItem('salesflow.mt',String(Date.now()));localStorage.setItem('salesflow.dirty','1');location.reload()};r.readAsText(f)};
+window.restorePrev=()=>{const p=localStorage.getItem('salesflow.prev');if(!p||!confirm('الرجوع للبيانات اللي كانت قبل آخر استرجاع؟'))return;localStorage.setItem(KEY,p);localStorage.setItem('salesflow.mt',String(Date.now()));localStorage.setItem('salesflow.dirty','1');location.reload()};
 
 const PWK='salesflow.pw';
 async function sha(s){if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}let h=5381;for(const ch of s)h=((h<<5)+h+ch.charCodeAt(0))>>>0;return 'f'+h}
@@ -219,4 +218,4 @@ let booted=false;
 function boot(){fixCfg();if(!booted){booted=true;if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  setInterval(()=>digest(false),30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateBell();digest(false)}})}
  render().then(()=>digest(false))}
-if(!pwRec())gate('setup');else if(isUnlocked())boot();else gate('login');
+window.boot=boot;
