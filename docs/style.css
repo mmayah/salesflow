@@ -1,0 +1,23 @@
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Tahoma,Arial,sans-serif;background:#f3f5f9;color:#1c2333}
+header{background:#14213d;color:#fff;padding:10px 20px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+h1{margin:0;font-size:20px;color:#fca311}nav button{background:none;border:0;color:#cfd6e6;font-size:15px;padding:8px 12px;cursor:pointer;border-radius:6px}
+nav button.on{background:#fca311;color:#14213d;font-weight:700}main{padding:20px;max-width:1200px;margin:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.card,.panel{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 3px #0001}.card b{font-size:26px;display:block}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;margin-bottom:16px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid #eef0f5;font-size:14px}th{background:#e9edf5}
+.bar{background:#e5e8ef;border-radius:6px;height:12px;overflow:hidden;min-width:90px}.bar i{display:block;height:100%;background:#2a9d8f}
+.bar i.low{background:#e76f51}.bar i.mid{background:#fca311}
+form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;background:#fff;padding:12px;border-radius:10px}
+input,select,button.add{padding:8px;border:1px solid #cfd6e6;border-radius:6px;font:inherit}button.add{background:#14213d;color:#fff;cursor:pointer}
+.kanban{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:10px;overflow-x:auto}
+.col{background:#e9edf5;border-radius:10px;padding:8px}.col h3{margin:4px 0 8px;font-size:14px}
+.deal{background:#fff;border-radius:8px;padding:8px;margin-bottom:8px;font-size:13px;box-shadow:0 1px 2px #0002}
+.deal select{width:100%;margin-top:6px;padding:3px}.x{cursor:pointer;color:#c1121f;border:0;background:none}.over{color:#c1121f;font-weight:700}
+footer{text-align:center;padding:16px}footer .x{color:#667}
+@media(max-width:700px){
+header{padding:8px 10px;gap:6px}nav{display:flex;overflow-x:auto;width:100%;white-space:nowrap;gap:4px}
+nav button{font-size:14px;padding:8px 10px;flex:none}main{padding:10px}
+table{display:block;overflow-x:auto;white-space:nowrap}
+form input,form select,form button{flex:1 1 140px;min-height:40px;font-size:16px}
+.kanban{grid-template-columns:repeat(6,200px)}.cards{grid-template-columns:1fr 1fr}.card b{font-size:22px}}
