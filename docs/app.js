@@ -164,7 +164,7 @@ window.saveInv=()=>{const d=draft;if(!d||!d.items.length){alert('ضيف صنف �
  const sub=+d.items.reduce((a,i)=>a+i.total,0).toFixed(2),disc=+(sub*(+d.discount||0)/100).toFixed(2),tot=+(sub-disc).toFixed(2);
  const s=store(),id=(s._id.invoices=(s._id.invoices||0)+1);
  const num=Number(s.cfg.invno||1);
- const inv={id,number:String(num),date:d.date,account_id:Number(d.account_id),rep_id:Number(d.rep_id),dist:d.dist||'',discount:+d.discount||0,subtotal:sub,total:tot,items:d.items,note:'',sales_ids:[]};
+ const inv={id,number:String(num),date:d.date,at:new Date().toISOString(),account_id:Number(d.account_id),rep_id:Number(d.rep_id),dist:d.dist||'',discount:+d.discount||0,subtotal:sub,total:tot,items:d.items,note:'',sales_ids:[]};
  s.cfg.invno=num+1;
  for(const it of d.items){const p=s.products.find(p=>p.id==it.product_id);if(p)p.stock=+(((p.stock||0)-it.qty).toFixed(2))}
  if(d.reg)for(const it of d.items){const sid=(s._id.sales=(s._id.sales||0)+1);
