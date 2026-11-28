@@ -51,7 +51,6 @@ const api=async(m,u,b)=>{const [path,qs]=u.split('?');const [t,id]=path.split('/
  if(m==='PUT'&&i>=0){Object.assign(S[t][i],clean(b));save(S);return{ok:true}}
  if(m==='DELETE'){S[t]=S[t].filter(x=>x.id!=id);save(S);return{ok:true}}
  return{ok:false}};
-window.resetData=()=>{if(confirm('إعادة الداتا التجريبية؟')){localStorage.removeItem(KEY);location.reload()}};
 const ST={lead:'عميل محتمل',visit:'زيارة',proposal:'عرض سعر',negotiation:'تفاوض',won:'تم البيع',lost:'خسارة'};
 const TY={hospital:'مستشفى',center:'مركز طبي',clinic:'عيادة',pharmacy:'صيدلية',drugstore:'مخزن أدوية'};
 const tabs={dash:'لوحة التحكم',accounts:'العملاء',pipeline:'الصفقات',sales:'المبيعات',invoices:'الفواتير',stock:'المخزون',targets:'التارجت',followups:'المتابعات',reps:'المناديب',products:'المنتجات',settings:'الإعدادات'};
@@ -124,6 +123,8 @@ invoices(){const list=D.invoices.slice().sort((a,b)=>b.id-a.id);
  <input type=date value="${d.date}" onchange="setDraft('date',this.value)">
  <input type=number step=0.01 min=0 max=100 value="${d.discount}" placeholder="الخصم %" onchange="setDraft('discount',this.value)">
  <select onchange="setDraft('rep_id',this.value)">${opts('reps',d.rep_id)}</select>
+ <label class=fl>مدة السداد (يوم)<input type=number min=0 value="${d.terms==null?(cfg.terms==null?30:cfg.terms):d.terms}" onchange="setDraft('terms',this.value)"></label>
+ <label class=fl>المدفوع الآن (اختياري)<input type=number step=0.01 min=0 value="${d.paid||''}" onchange="setDraft('paid',this.value)"></label>
  </form>
  <form onsubmit="addItem(event)"><select name=product_id onchange="pickPrice(this.value)">${opts('products',d.pend.product_id)}</select>
  <input name=qty type=number step=1 placeholder="العدد" value="${d.pend.qty||''}" required oninput="pend('qty',this.value)">
@@ -180,8 +181,7 @@ window.stockMove=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(
  const id=(s._id.stockmoves=(s._id.stockmoves||0)+1);
  s.stockmoves.push({id,product_id:p.id,qty:f.dir==='out'?-q:q,date:today,note:f.note||''});save(s);render()};
 window.saveCfg=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),s=store();
- s.cfg={company_ar:f.company_ar||'',company_en:f.company_en||'',cr:f.cr||'',tax:f.tax||'',dist:f.dist||'',invno:Number(f.invno)||1};save(s);render()};
+ Object.assign(s.cfg,{company_ar:f.company_ar||'',company_en:f.company_en||'',cr:f.cr||'',tax:f.tax||'',dist:f.dist||'',invno:Number(f.invno)||1,pinv:Number(f.pinv)||1,terms:f.terms===''?30:Number(f.terms),expdays:f.expdays===''?90:Number(f.expdays),lowstock:f.lowstock===''?10:Number(f.lowstock),backupdays:f.backupdays===''?7:Number(f.backupdays),monthtarget:Number(f.monthtarget)||0});save(s);render()};
 async function render(){await load();nav();
  $('#app').innerHTML=cur.indexOf('inv-')===0?V.inv(cur.slice(4)):await V[cur]();
  window.scrollTo(0,0)}
-render();
