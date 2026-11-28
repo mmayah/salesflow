@@ -33,14 +33,32 @@ V.visits=function(){const S=store(),T0=nowDay();
  <label class=fl>تاريخ الزيارة<input name=date type=date value="${T0}" required></label>
  <label class=fl>نوع الزيارة<select name=purpose>${Object.entries(PURP).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
  <label class=fl>ميعاد الزيارة الجاية<input name=next type=date></label>
- <input name=note placeholder="ملخص الزيارة / الاتفاق"><button class=add>تسجيل الزيارة</button></form>
+ <input name=note placeholder="ملخص الزيارة / الاتفاق">
+ <input type=hidden name=lat><input type=hidden name=lng><input type=hidden name=acc><input type=hidden name=gtime>
+ <div class=panel id=locbox><button type=button class="add sm" onclick="visitLoc()">📍 تسجيل موقعي الحالي</button> <span id=locst class=hint>لسه ما اتسجلش (هيتسجل تلقائي عند الحفظ لو الموقع مفتوح)</span></div>
+ <button class=add>تسجيل الزيارة</button></form>
  ${upHtml}
  <h3>كل الزيارات (${list.length})</h3>
  ${list.map(v=>{const a=S.accounts.find(x=>x.id==v.account_id)||{};const late=!v.done&&v.next&&v.next<=T0;
-  return `<div class="invrow vcard"><span class=no>🗓️</span><span class=m><b>${esc(a.name||'')}</b> <small>${PURP[v.purpose]||v.purpose||''}</small><br><small>${fdate(v.date)}${v.note?' — '+esc(v.note):''}</small>${v.next?`<br><small class="${late?'over':''}">الزيارة الجاية: ${fdate(v.next)}</small>`:''}</span>
-  <span class=vbtns><button class="add sm" onclick="visitWa(${v.id})">واتساب</button><button class="add sm" onclick="visitNext(${v.id})">ميعاد</button><button class=x onclick="visitDel(${v.id})">×</button></span></div>`}).join('')||'<p class=hint>لسه مفيش زيارات</p>'}`};
-window.visitAdd=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),s=store();
- s.visits.push({id:nid(s,'visits'),account_id:Number(f.account_id),rep_id:Number(f.rep_id),date:f.date||nowDay(),purpose:f.purpose,note:f.note||'',next:f.next||'',done:0});save(s);render()};
+  return `<div class="invrow vcard"><span class=no>🗓️</span><span class=m><b>${esc(a.name||'')}</b> <small>${PURP[v.purpose]||v.purpose||''}</small><br><small>${fdate(v.date)}${v.note?' — '+esc(v.note):''}</small>${v.next?`<br><small class="${late?'over':''}">الزيارة الجاية: ${fdate(v.next)}</small>`:''}${v.time?`<br><small>🕒 ${v.time}</small>`:''}${v.lat?`<br><small>📍 <a href="${mapUrl(v.lat,v.lng)}" target=_blank rel=noopener>افتح الموقع على الخريطة</a>${v.acc?' (دقة '+v.acc+' م)':''}${a.lat?(()=>{const m=distM(a.lat,a.lng,v.lat,v.lng);return ' - '+(m<=300?'✅ في موقع العميل ('+fmtM(m)+')':'⚠️ بعيد عن العميل '+fmtM(m))})():''}</small>`:'<br><small class=hint>من غير موقع</small>'}</span>
+  <span class=vbtns><button class="add sm" onclick="visitWa(${v.id})">واتساب</button><button class="add sm" onclick="visitNext(${v.id})">ميعاد</button>${v.lat?`<button class="add sm" onclick="visitSetAcc(${v.id})">${a.lat?'حدّث موقع العميل':'احفظ كموقع العميل'}</button>`:''}<button class=x onclick="visitDel(${v.id})">×</button></span></div>`}).join('')||'<p class=hint>لسه مفيش زيارات</p>'}`};
+/* ---- visit location (GPS) ---- */
+const gpsGet=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('الجهاز لا يدعم الموقع'));navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy||0)}),e=>no(e),{enableHighAccuracy:true,timeout:15000,maximumAge:0})});
+const gpsErr=e=>e&&e.code===1?'الموقع مرفوض: اسمح للموقع من إعدادات المتصفح':e&&e.code===3?'انتهى الوقت ومقدرش يحدد الموقع، جرب في مكان مفتوح':'تعذر تحديد الموقع';
+const distM=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))};
+const fmtM=m=>m>=1000?(m/1000).toFixed(1)+' كم':m+' م';
+const mapUrl=(la,ln)=>'https://www.google.com/maps?q='+la+','+ln;
+window.visitLoc=async()=>{const f=document.querySelector('form[onsubmit="visitAdd(event)"]'),st=document.getElementById('locst');if(!f)return;st.textContent='جاري تحديد الموقع...';
+ try{const g=await gpsGet();f.lat.value=g.lat;f.lng.value=g.lng;f.acc.value=g.acc;f.gtime.value=new Date().toTimeString().slice(0,5);st.innerHTML='✅ تم تسجيل الموقع (دقة '+g.acc+' م)'}catch(e){st.textContent='⚠️ '+gpsErr(e)}};
+window.visitAdd=async e=>{e.preventDefault();const form=e.target;
+ if(!form.lat.value){const st=document.getElementById('locst');if(st)st.textContent='جاري تحديد الموقع...';try{const g=await gpsGet();form.lat.value=g.lat;form.lng.value=g.lng;form.acc.value=g.acc;form.gtime.value=new Date().toTimeString().slice(0,5)}catch(x){if(!confirm(gpsErr(x)+'\nتسجل الزيارة من غير موقع؟'))return}}
+ const f=Object.fromEntries(new FormData(form)),s=store();
+ const v={id:nid(s,'visits'),account_id:Number(f.account_id),rep_id:Number(f.rep_id),date:f.date||nowDay(),purpose:f.purpose,note:f.note||'',next:f.next||'',done:0};
+ if(f.lat){v.lat=+f.lat;v.lng=+f.lng;v.acc=+f.acc||0;v.time=f.gtime||''}
+ s.visits.push(v);save(s);render()};
+window.visitSetAcc=id=>{const s=store(),v=s.visits.find(x=>x.id==id);if(!v||!v.lat)return;const a=s.accounts.find(x=>x.id==v.account_id);if(!a)return;
+ if(a.lat&&!confirm('العميل له موقع محفوظ. تستبدله بموقع الزيارة دي؟'))return;a.lat=v.lat;a.lng=v.lng;save(s);render()};
+window.visitMapWa=id=>{const s=store(),v=s.visits.find(x=>x.id==id);if(!v||!v.lat)return;window.open('https://wa.me/?text='+encodeURIComponent('موقع الزيارة: '+mapUrl(v.lat,v.lng)),'_blank')};
 window.visitDel=id=>{if(!confirm('حذف الزيارة؟'))return;const s=store();s.visits=s.visits.filter(v=>v.id!=id);save(s);render()};
 window.visitNext=id=>{const s=store(),v=s.visits.find(x=>x.id==id);if(!v)return;const d=prompt('ميعاد الزيارة الجاية (سنة-شهر-يوم)',v.next||nowDay());if(!d)return;
  v.next=d;v.done=0;save(s);render()};
@@ -145,7 +163,7 @@ window.expAll=k=>{const S=store(),T0=nowDay();let rows=[];
  else if(k==='invoices')rows=[['رقم الفاتورة','التاريخ','العميل','الصنف','العدد','السعر','الإجمالي','إجمالي الفاتورة','الخصم %'],...S.invoices.flatMap(v=>(v.items||[]).map(it=>{const p=S.products.find(p=>p.id==it.product_id)||{};return[v.number,v.date,nm('accounts',v.account_id),p.name||'',it.qty,it.price,it.total,v.total,v.discount]}))];
  else if(k==='sales')rows=[['التاريخ','المندوب','المنتج','العميل','الوحدات'],...S.sales.map(s=>[s.date,nm('reps',s.rep_id),nm('products',s.product_id),nm('accounts',s.account_id),s.units])];
  else if(k==='payments')rows=[['التاريخ','العميل','المبلغ','ملاحظة'],...S.payments.map(p=>[p.date,nm('accounts',p.account_id),p.amount,p.note||''])];
- else if(k==='visits')rows=[['التاريخ','العميل','المندوب','النوع','ملاحظات','الزيارة الجاية'],...S.visits.map(v=>[v.date,nm('accounts',v.account_id),nm('reps',v.rep_id),PURP[v.purpose]||v.purpose||'',v.note||'',v.next||''])];
+ else if(k==='visits')rows=[['التاريخ','العميل','المندوب','النوع','ملاحظات','الزيارة الجاية','الوقت','الموقع'],...S.visits.map(v=>[v.date,nm('accounts',v.account_id),nm('reps',v.rep_id),PURP[v.purpose]||v.purpose||'',v.note||'',v.next||'',v.time||'',v.lat?mapUrl(v.lat,v.lng):''])];
  else if(k==='purchases')rows=[['رقم','التاريخ','المورد','الصنف','الكمية','الصلاحية','التشغيلة'],...S.purchases.flatMap(v=>(v.items||[]).map(it=>[v.number,v.date,v.supplier||'',nm('products',it.product_id),it.qty,it.expiry||'',it.batch||'']))];
  else if(k==='returns')rows=[['التاريخ','النوع','الطرف','المنتج','الكمية','القيمة'],...S.returns.map(r=>[r.date,r.type==='customer'?'من عميل':'لمورد',r.type==='customer'?nm('accounts',r.account_id):(r.supplier||''),nm('products',r.product_id),r.qty,r.amount])];
  dlCsv(k+'-'+T0,rows)};
