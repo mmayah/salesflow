@@ -1,0 +1,36 @@
+name: build-cafe-exe
+on:
+  workflow_dispatch:
+  push:
+    paths: ['desktop/**']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Assemble app (web files + local firebase)
+        run: |
+          cp docs/cafe/app.js docs/cafe/style.css docs/cafe/manifest.json desktop/app/
+          mkdir -p desktop/app/vendor
+          for f in firebase-app-compat.js firebase-auth-compat.js firebase-firestore-compat.js; do
+            curl -sSfL "https://www.gstatic.com/firebasejs/10.14.1/$f" -o desktop/app/vendor/$f
+          done
+      - name: Build installer
+        working-directory: desktop
+        run: |
+          npm install
+          npx electron-builder --win --x64 --publish never
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: cafe-v${{ github.run_number }}
+          name: Cafe Cashier ${{ github.run_number }}
+          files: desktop/dist/Cafe-Cashier-Setup.exe
