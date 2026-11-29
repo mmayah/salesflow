@@ -67,20 +67,25 @@ window.loadOrder=id=>{const s=store(),o=s.orders.find(x=>x.id===id);if(!o)return
  editId=id;draft={type:o.type,table:o.table||1,items:{}};for(const it of o.items){const m=(s.menu||[]).find(x=>x.name===it.name);if(m)draft.items[m.id]=it.qty}
  render()};
 window.cancelEdit=()=>{editId=null;draft=null;render()};
+function findOpenFor(s,type,table){return type==='table'?(s.orders||[]).find(o=>o.status==='open'&&o.type==='table'&&String(o.table)===String(table)):null}
+function mergeItems(o,items){for(const it of items){const ex=o.items.find(x=>x.name===it.name&&x.price===it.price);if(ex)ex.qty+=it.qty;else o.items.push(it)}}
 function buildItems(s,d){return Object.entries(d.items).filter(([,q])=>q>0).map(([id,q])=>{const m=(s.menu||[]).find(x=>x.id===+id);return m?{name:m.name,price:m.price,qty:q}:null}).filter(Boolean)}
 window.parkOrder=()=>{const s=store(),d=draft;const items=buildItems(s,d);
  if(!items.length)return alert('الطلب فاضي');
  if(d.type==='table'&&!d.table)return alert('اختار رقم الطاولة الأول (أو حوّل لتيك أواي)');
  if(editId){const o=s.orders.find(x=>x.id===editId);if(o){o.items=items;o.type=d.type;o.table=d.type==='table'?d.table:''}}
- else s.orders.push({id:nid(s,'orders'),n:+s.cfg.orderno||1,type:d.type,table:d.type==='table'?d.table:'',items,status:'open',d:TODAY(),t:NOWT()});
- if(!editId)s.cfg.orderno=(+s.cfg.orderno||1)+1;
+ else{const ex=findOpenFor(s,d.type,d.table);
+  if(ex)mergeItems(ex,items);
+  else{s.orders.push({id:nid(s,'orders'),n:+s.cfg.orderno||1,type:d.type,table:d.type==='table'?d.table:'',items,status:'open',d:TODAY(),t:NOWT()});s.cfg.orderno=(+s.cfg.orderno||1)+1}}
  save(s);editId=null;draft=null;render()};
 window.payOrder=()=>{const s=store(),d=draft;const items=buildItems(s,d);
  if(!items.length)return alert('الطلب فاضي');
  if(d.type==='table'&&!d.table)return alert('اختار رقم الطاولة الأول (أو حوّل لتيك أواي)');
  let o;
  if(editId){o=s.orders.find(x=>x.id===editId);if(!o){editId=null;draft=null;return render()}o.items=items;o.type=d.type;o.table=d.type==='table'?d.table:'';o.status='paid';o.paidAt=NOWT()}
- else{o={id:nid(s,'orders'),n:+s.cfg.orderno||1,type:d.type,table:d.type==='table'?d.table:'',items,status:'paid',d:TODAY(),t:NOWT(),paidAt:NOWT()};s.orders.push(o);s.cfg.orderno=(+s.cfg.orderno||1)+1}
+ else{const ex=findOpenFor(s,d.type,d.table);
+  if(ex){mergeItems(ex,items);ex.status='paid';ex.paidAt=NOWT();o=ex}
+  else{o={id:nid(s,'orders'),n:+s.cfg.orderno||1,type:d.type,table:d.type==='table'?d.table:'',items,status:'paid',d:TODAY(),t:NOWT(),paidAt:NOWT()};s.orders.push(o);s.cfg.orderno=(+s.cfg.orderno||1)+1}}
  save(s);const oid=o.id;editId=null;draft=null;go('ord-'+oid)};
 window.payOpen=id=>{const s=store(),o=s.orders.find(x=>x.id===id);if(!o)return;o.status='paid';o.paidAt=NOWT();save(s);render()};
 window.delOrder=id=>{const s=store();if(!confirm('حذف الطلب ده؟'))return;s.orders=s.orders.filter(o=>o.id!==id);save(s);if(editId===id){editId=null;draft=null}render()};
