@@ -77,8 +77,11 @@
   window.cloudTeamFeed=async function(){const f=await _tf11.apply(null,arguments);
    try{if(f&&f.reps&&window.cloudRepSave){const A=cfg11();
     for(const r of f.reps){const S=f.data&&f.data[r.uid];if(!S)continue;
-     const c=S.cfg||{},diff=(r.name&&c.repname!==r.name)||String(c.company_ar||'')!==String(A.company_ar||'')||String(c.logo||'')!==String(A.logo||'');
-     if(diff){S.cfg=Object.assign({},c,{repname:r.name||c.repname||'',company_ar:A.company_ar||'',logo:A.logo||''});
+     const c=S.cfg||{};
+     const gn=!r.name||r.name==='مندوب';
+     const keepRep=gn&&c.repname&&c.repname!=='مندوب';
+     const diff=((r.name&&!keepRep)&&c.repname!==r.name)||String(c.company_ar||'')!==String(A.company_ar||'')||String(c.logo||'')!==String(A.logo||'');
+     if(diff){S.cfg=Object.assign({},c,{repname:keepRep?c.repname:(r.name||c.repname||''),company_ar:A.company_ar||'',logo:A.logo||''});
       try{await cloudRepSave(r.uid,S)}catch(e){console.warn('brand sync',e)}}}}}catch(e){console.warn(e)}
    return f};
  }
