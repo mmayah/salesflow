@@ -118,3 +118,46 @@ a.add{background:#14213d;color:#fff;cursor:pointer;border-radius:6px;display:inl
 .ngroup{display:flex;align-items:center;gap:2px}
 .nlabel{font-size:10px;opacity:.75;margin:0 4px;color:#fff}
 button[disabled]{opacity:.4}
+
+.clsb{display:inline-block;min-width:20px;text-align:center;border-radius:6px;font-weight:700;font-size:12px;padding:1px 5px;color:#fff}
+.clsA{background:#1a7f37}
+.clsB{background:#b57900}
+.clsC{background:#777}
+/* ===== v3 design polish: هادئ وواضح وموبايل-أول ===== */
+body{background:#eef1f7;color:#1c2333;font-size:15px;line-height:1.55}
+main{max-width:900px}
+header{background:linear-gradient(135deg,#14213d,#1d2d55);box-shadow:0 2px 8px #0002}
+nav button{border-radius:20px;padding:7px 13px}
+nav button.on{border-radius:20px}
+input,select{min-height:42px;font-size:15px;border-radius:8px;border-color:#c7cedd;background:#fbfcfe}
+button.add{border-radius:8px;min-height:42px;padding:9px 16px;font-weight:600;box-shadow:0 1px 2px #0002;transition:transform .05s}
+button.add:active{transform:scale(.97)}
+button.add.sm{min-height:36px;padding:6px 12px}
+.t13sec{border:0;border-radius:14px;box-shadow:0 1px 4px #0001;padding:14px;margin:12px 0}
+.t13sec h3{font-size:16px;color:#14213d}
+.t13row{padding:9px 2px;gap:8px}
+.t13row .add.sm{min-height:40px}
+table{border-radius:12px;box-shadow:0 1px 4px #0001}
+th{font-size:13px;color:#3a4663}
+td{font-size:14px}
+form{border-radius:14px;box-shadow:0 1px 4px #0001;gap:10px}
+.wlcm{background:linear-gradient(135deg,#14213d,#27407a);color:#fff;border-radius:14px;padding:14px 16px;margin:10px 0;font-size:17px;box-shadow:0 2px 6px #14213d33}
+.wlcm small{opacity:.8}
+.card{border-radius:14px;padding:16px}
+.card b{color:#14213d}
+.hint{font-size:13.5px;color:#5a6478}
+summary{cursor:pointer;font-weight:600;padding:6px 0}
+select{max-width:100%}
+@media(max-width:700px){
+ body{font-size:15.5px}
+ main{padding:12px}
+ input,select{min-height:46px;font-size:16px}
+ button.add{min-height:46px;font-size:15px}
+ button.add.sm{min-height:40px;font-size:14px}
+ .t13big{min-height:52px;font-size:17px}
+ h3{font-size:16px}
+ th,td{padding:9px 8px}
+ .t13row{align-items:flex-start}
+ .vbtns{flex-direction:row;flex-wrap:wrap;width:100%}
+ .vbtns .add.sm{width:auto;flex:1}
+}
