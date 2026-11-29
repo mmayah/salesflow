@@ -43,6 +43,20 @@
   const w=t13who();
   let h='';
   if(w)h+='<div class=wlcm>👋 أهلاً '+(String(w.name||'').trim()?esc13(w.name):'بيك')+' <small>· شغل النهاردة — '+fdate(T)+'</small></div>';
+  /* ملخص شغله هو بس للشهر: مبيعاته وتحصيلاته وتارجته (بيانات حد تاني مبتظهرش) */
+  const m0=T.slice(0,7);
+  const mySales=(s.invoices||[]).filter(v=>String(v.date).slice(0,7)===m0).reduce((t,v)=>t+(Number(v.total)||0),0);
+  const myPays=(s.payments||[]).filter(p=>String(p.date).slice(0,7)===m0).reduce((t,p)=>t+(Number(p.amount)||0),0);
+  h+='<div class=t13sec><h3>📊 شغلك الشهر ده</h3><p>مبيعاتك: <b>'+n(Math.round(mySales))+'</b> جنيه · تحصيلاتك: <b>'+n(Math.round(myPays))+'</b> جنيه</p>';
+  const tm=s.t12mine;
+  if(tm&&tm.month===m0&&tm.units&&Object.keys(tm.units).length){
+   const q={};(s.invoices||[]).forEach(v=>{if(String(v.date).slice(0,7)!==m0)return;(v.items||[]).forEach(it=>{q[it.product_id]=(q[it.product_id]||0)+(Number(it.qty)||0)})});
+   let tu=0,su=0;let rows='';
+   (s.products||[]).forEach(p=>{const t=Number(tm.units[p.id])||0;if(!t)return;const sold=q[p.id]||0;tu+=t;su+=sold;
+    rows+='<tr><td>'+esc13(p.name)+'</td><td>'+t+'</td><td>'+sold+'</td><td>'+Math.round(100*sold/t)+'%</td></tr>'});
+   if(rows)h+='<h3>🎯 تارجتك</h3><table><tr><th>الصنف</th><th>تارجت</th><th>اتباع</th><th>٪</th></tr>'+rows+'</table><p>إجمالي إنجازك: <b>'+(tu?Math.round(100*su/tu):0)+'%</b></p>'}
+  else h+='<p class=hint>الأدمن لسه محددش تارجت للشهر ده — أول ما يحدده هيظهر هنا.</p>';
+  h+='</div>';
   h+='<button class="add t13big" onclick="window._invOpen=true;go(\'invoices\')">🧾 فاتورة جديدة</button>';
   /* مين عليه فلوس */
   h+='<div class=t13sec><h3>💰 مين عليه فلوس ('+owed.length+(owed.length?' — '+n(Math.round(owedTot))+' جنيه':'')+')</h3>';
@@ -134,6 +148,16 @@
   try{if(window.T5){T5.list=null;t5load()}}catch(e){}try{if(window.r7load)await r7load()}catch(e){}
   if(confirm('عايز توقف حساب "'+name+'" دلوقتي؟ (دخوله هيتمنع، وبياناته كلها هتفضل موجودة ليك)')){try{await cloudSetDisabled(uid,true);alert('اتوقف حساب "'+name+'" ✅');try{if(window.T5){T5.list=null;t5load()}}catch(e){}}catch(e){alert(e&&e.message?e.message:e)}}
   render()};
+ /* الأدمن: تارجت الشهر الحالي لكل مندوب يتزامن لنسخته (t12mine) عشان يشوفه هو بس */
+ if(window.cloudTeamFeed&&!repMode()){const _tf13=window.cloudTeamFeed;
+  window.cloudTeamFeed=async function(){const f=await _tf13.apply(null,arguments);
+   try{if(f&&f.reps&&window.cloudRepSave){const s=store();const m=T0().slice(0,7);
+    for(const r of f.reps){const S=f.data&&f.data[r.uid];if(!S)continue;
+     const units={};(s.t12rt||[]).filter(t=>t.uid===r.uid&&t.month===m).forEach(t=>{units[t.product_id]=t.units});
+     const tm={month:m,units};const had=S.t12mine;
+     if((Object.keys(units).length||had)&&JSON.stringify(had||null)!==JSON.stringify(tm)){S.t12mine=tm;
+      try{await cloudRepSave(r.uid,S)}catch(e){console.warn('t13 tgt sync',e)}}}}}catch(e){console.warn(e)}
+   return f}}
  /* زرار النقل في قائمة حسابات المناديب بالإعدادات */
  if(typeof V!=='undefined'&&V.settings){const _s13=V.settings;V.settings=function(){let h=_s13();if(repMode())return h;
   h=h.replace(/<button class="add sm" data-n="([^"]*)" onclick="t5view\('([^']+)',this\.dataset\.n\)">/g,
