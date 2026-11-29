@@ -107,7 +107,11 @@
    const vs=(Sx.visits||[]).filter(v=>v.account_id==a.id).map(v=>v.date).sort();
    const lastV=vs.length?vs[vs.length-1]:null;const dv=lastV?daysBetween(lastV,T):null;
    const hasInv=(Sx.invoices||[]).some(v=>v.account_id==a.id);
-   if(odSum>0.005||(dv!=null&&dv>30)||(dv==null&&hasInv))out.push({a,odSum:r2(odSum),odDays,lastV,dv,owner,own})});
+   /* دمج "العملاء الواقفين": اللي مشتراش من المدة المحددة في الإعدادات برضه يظهر هنا */
+   const is2=(Sx.invoices||[]).filter(v=>v.account_id==a.id).map(v=>v.date).sort();const lastI=is2.length?is2[is2.length-1]:null;
+   const dib=lastI?daysBetween(lastI,T):null;const dd=+((Sx.cfg||{}).dormant_days)||60;
+   const buyDorm=(dib!=null&&dib>=dd)?dib:null;
+   if(odSum>0.005||(dv!=null&&dv>30)||(dv==null&&hasInv)||buyDorm)out.push({a,odSum:r2(odSum),odDays,lastV,dv,buyDorm,owner,own})});
   out.sort((x,y)=>(y.odSum-x.odSum)||((y.dv||999)-(x.dv||999)));return out}
  window.t12lateWa=(name,phone,amt)=>{const t='مساء الخير، مع حضرتك '+name+'.\n'+(amt>0?'متأخر عليك '+n(Math.round(amt))+' جنيه من الحساب. ':'')+'نود التذكير بالميعاد ونتمنى نخدمك قريب.';
   const p=waPhone(phone);if(p)window.open('https://wa.me/'+p+'?text='+encodeURIComponent(t),'_blank');else shareText(t)};
@@ -119,7 +123,7 @@
   if(!repMode())h+='<p><button class="add sm" onclick="t12Feed()">🔄 تحديث بيانات الفريق</button></p>';
   h+=rows.map(r=>'<div class="invrow vcard"><span class=no>'+(r.odSum>0?'💰':'🚶')+'</span><span class=m><b>'+esc12(r.a.name)+'</b> '+(r.own?'':'<small class=hint>· عند '+esc12(r.owner)+'</small>')
    +(r.odSum>0?'<br><small class=over>متأخر '+n(Math.round(r.odSum))+' جنيه'+(r.odDays?' (أقدمها فايت من '+r.odDays+' يوم)':'')+'</small>':'')
-   +'<br><small>'+(r.lastV?('آخر زيارة: '+fdate(r.lastV)+' (من '+r.dv+' يوم)'):'مفيش زيارة مسجلة')+'</small></span>'
+   +'<br><small>'+(r.lastV?('آخر زيارة: '+fdate(r.lastV)+' (من '+r.dv+' يوم)'):'مفيش زيارة مسجلة')+'</small>'+(r.buyDorm?'<br><small>🛒 مشتروش من '+r.buyDorm+' يوم</small>':'')+'</span>'
    +'<span class=vbtns><button class="add sm" onclick="t12lateWa(\''+esc12(r.a.name).replace(/'/g,'')+'\',\''+esc12(r.a.phone||'')+'\','+r.odSum+')">واتساب</button>'+(r.own?'<button class="add sm" onclick="t12stmt('+r.a.id+')">كشف حساب</button>':'')+'</span></div>').join('')||'<p class=hint>مفيش متأخرين 🎉</p>';
   return h};
  /* ---------- تنبيه إعادة الطلب ---------- */
