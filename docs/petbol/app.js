@@ -96,15 +96,15 @@ function VInvOne(id){const s=store(),c=s.cfg,v=(s.invoices||[]).find(x=>x.id===i
  return '<div class=inv><div class=inv-top><div class=inv-co>'+(c.logo?'<img src="'+c.logo+'" style="max-height:56px">':'')
  +'<b>'+esc(c.company_ar||'')+'</b><div>'+esc(c.company_en||'')+'</div>'
  +(c.cr?'<div>س . ج : '+esc(c.cr)+'</div>':'')+(c.tax?'<div>ب ض : '+esc(c.tax)+'</div>':'')+(c.address?'<div>'+esc(c.address)+'</div>':'')+'</div></div>'
- +'<div class=inv-line><div>فاتوره رقم : <b>'+esc(v.number)+'</b></div><div>التاريخ : '+fdate(v.date)+'</div><div>الموزع : '+esc(c.dist||'')+'</div></div>'
- +'<div class=inv-line><div>إسم العميل : <b>'+esc(a.name||'')+'</b></div>'+(a.address?'<div>العنوان : '+esc(a.address)+'</div>':'')+'<div>رقم تليفون : <span dir=ltr>'+esc(a.phone||'')+'</span></div></div>'
+ +'<div class=inv-line><div>فاتوره رقم : <b>'+esc(v.number)+'</b></div><div>التاريخ : '+fdate(v.date)+'</div></div>'
+ +'<div class=inv-line><div>إسم العميل : <b>'+esc(a.name||'')+'</b></div>'+(a.address?'<div>العنوان : '+esc(a.address)+'</div>':'')+'</div>'
  +'<table class=inv-tbl><tr><th>م</th><th>إسم الصنف</th><th>العدد</th><th>تاريخ الصلاحيه</th><th>التشغيله</th><th>سعر الجمهور</th><th>الإجمالي</th></tr>'
  +'<tr><td>1</td><td>'+esc(c.pname)+'</td><td>'+n(v.qty)+'</td><td>'+esc(v.expiry||'')+'</td><td>'+esc(v.batch||'')+'</td><td>'+n(v.price)+'</td><td>'+n(v.subtotal)+'</td></tr></table>'
  +'<div class=inv-tot><div><span>الاجمالي قبل الخصم</span><b>'+n(v.subtotal)+'</b></div>'
  +(v.discount?'<div><span>اجمالي خصم الصنف : '+n(v.discount)+'%</span><b>'+n(Math.round(v.subtotal*v.discount)/100)+'</b></div>':'')
  +'<div class=grand><span>اجمالي الفاتوره</span><b>'+n(v.total)+' جنيه</b></div>'
  +(v.paid?'<div><span>المدفوع الآن</span><b>'+n(v.paid)+'</b></div><div><span>المتبقي</span><b>'+n(v.total-v.paid)+'</b></div>':'')
- +(v.terms!=null?'<div><span>مدة السداد</span><b>'+v.terms+' يوم</b></div>':'')+'</div>'
+ +'</div>'
  +(v.note?'<div class=inv-note>ملاحظات: '+esc(v.note)+'</div>':'')
  +'<div class=inv-sign><span>توقيع المستلم: ................</span></div></div>'+'<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة</button> <button class="add sm" onclick="invWa('+v.id+')">واتساب</button> <button class="add sm grey" onclick="go(\'invoices\')">رجوع</button> <span class=hint>رصيد العميل الحالي: <b>'+n(Math.round(L.balance))+'</b> جنيه</span></div>'}
 window.invWa=id=>{const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);const a=custById(s,v.customer_id)||{};
