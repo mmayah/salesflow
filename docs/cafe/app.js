@@ -41,13 +41,13 @@ async function render(){const nav=document.getElementById('nav');
 
 /* ===== الكاشير ===== */
 function VCashier(){const s=store(),c=s.cfg;
- if(!draft)draft={type:'table',table:1,items:{}};
+ if(!draft)draft={type:'table',table:'',items:{}};
  const d=draft,tot=dTotal(d),open=(s.orders||[]).filter(o=>o.status==='open');
  let h='<div class=wlcm>☕ الكاشير <small>· '+esc(c.name)+'</small></div>';
  if(open.length){h+='<div class=chips>'+open.map(o=>'<button class=chip onclick="loadOrder('+o.id+')">'+(o.type==='table'?'🪑 طاولة '+esc(o.table):'🥡 تيك أواي')+' #'+o.n+' <small>· '+n(oTotal(o))+' ج</small></button>').join('')+'</div>'}
  if(editId)h+='<p class=hint>بتعدّل طلب مفتوح #'+(s.orders.find(o=>o.id===editId)||{}).n+' — <a href="#" onclick="cancelEdit();return false">إلغاء التعديل</a></p>';
  h+='<div class=tseg><button class="'+(d.type==='table'?'on':'')+'" onclick="setType(\'table\')">🪑 طاولة</button><button class="'+(d.type==='away'?'on':'')+'" onclick="setType(\'away\')">🥡 تيك أواي</button></div>';
- if(d.type==='table'){h+='<form onsubmit="return false"><select onchange="setTable(this.value)">'+Array.from({length:+c.tables||10},(_,i)=>'<option value="'+(i+1)+'" '+(+d.table===i+1?'selected':'')+'>طاولة '+(i+1)+'</option>').join('')+'</select></form>'}
+ if(d.type==='table'){h+='<form onsubmit="return false"><select onchange="setTable(this.value)"><option value="" '+(!d.table?'selected':'')+'>اختار الطاولة…</option>'+Array.from({length:+c.tables||10},(_,i)=>'<option value="'+(i+1)+'" '+(+d.table===i+1?'selected':'')+'>طاولة '+(i+1)+'</option>').join('')+'</select></form>'}
  const cats=[...new Set((s.menu||[]).map(m=>m.cat||'عام'))];
  for(const cat of cats){h+='<div class=mcat>'+esc(cat)+'</div><div class=mgrid>'+(s.menu||[]).filter(m=>(m.cat||'عام')===cat).map(m=>'<button class=mitem onclick="addItem('+m.id+')"><b>'+esc(m.name)+'</b><span>'+n(m.price)+' ج</span></button>').join('')+'</div>'}
  const lines=Object.entries(d.items).filter(([,q])=>q>0);
@@ -70,12 +70,14 @@ window.cancelEdit=()=>{editId=null;draft=null;render()};
 function buildItems(s,d){return Object.entries(d.items).filter(([,q])=>q>0).map(([id,q])=>{const m=(s.menu||[]).find(x=>x.id===+id);return m?{name:m.name,price:m.price,qty:q}:null}).filter(Boolean)}
 window.parkOrder=()=>{const s=store(),d=draft;const items=buildItems(s,d);
  if(!items.length)return alert('الطلب فاضي');
+ if(d.type==='table'&&!d.table)return alert('اختار رقم الطاولة الأول (أو حوّل لتيك أواي)');
  if(editId){const o=s.orders.find(x=>x.id===editId);if(o){o.items=items;o.type=d.type;o.table=d.type==='table'?d.table:''}}
  else s.orders.push({id:nid(s,'orders'),n:+s.cfg.orderno||1,type:d.type,table:d.type==='table'?d.table:'',items,status:'open',d:TODAY(),t:NOWT()});
  if(!editId)s.cfg.orderno=(+s.cfg.orderno||1)+1;
  save(s);editId=null;draft=null;render()};
 window.payOrder=()=>{const s=store(),d=draft;const items=buildItems(s,d);
  if(!items.length)return alert('الطلب فاضي');
+ if(d.type==='table'&&!d.table)return alert('اختار رقم الطاولة الأول (أو حوّل لتيك أواي)');
  let o;
  if(editId){o=s.orders.find(x=>x.id===editId);if(!o){editId=null;draft=null;return render()}o.items=items;o.type=d.type;o.table=d.type==='table'?d.table:'';o.status='paid';o.paidAt=NOWT()}
  else{o={id:nid(s,'orders'),n:+s.cfg.orderno||1,type:d.type,table:d.type==='table'?d.table:'',items,status:'paid',d:TODAY(),t:NOWT(),paidAt:NOWT()};s.orders.push(o);s.cfg.orderno=(+s.cfg.orderno||1)+1}
