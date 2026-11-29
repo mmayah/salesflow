@@ -7,11 +7,13 @@ const fdate=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 const dstr=d=>d+' يوم';
 function nid(s,k){s._id[k]=(s._id[k]||0)+1;return s._id[k]}
 function emptyState(){return{_id:{},customers:[],invoices:[],payments:[],moves:[],
- cfg:{pname:'بيتبول كريم',price:60,company_ar:'',company_en:'',cr:'',tax:'',address:'',dist:'',invno:1,terms:30,lowstock:20,logo:''}}}
+ cfg:{pname:'بيتبول كريم',price:60,company_ar:'جامافارم',company_en:'GAMA PHARM',cr:'98164',tax:'750-861-574',address:'',dist:'',invno:1,terms:30,lowstock:20,logo:''}}}
 function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(!s){s=emptyState();localStorage.setItem(KEY,JSON.stringify(s))}
  for(const t of['customers','invoices','payments','moves'])if(!s[t])s[t]=[];
  if(!s._id)s._id={};if(!s.cfg)s.cfg=emptyState().cfg;
+ /* قيم الفاتورة الثابتة من النسخة القديمة: تتعبّي لو فاضية بس */
+ const D=emptyState().cfg;for(const k of['company_ar','company_en','cr','tax'])if(!s.cfg[k])s.cfg[k]=D[k];
  return s}
 const save=s=>{localStorage.setItem(KEY,JSON.stringify(s));localStorage.setItem('petbol.v1.mt',String(Date.now()));localStorage.setItem('petbol.v1.dirty','1');if(window.cloudPush)cloudPush()};
 const custById=(s,id)=>(s.customers||[]).find(a=>a.id===id);
