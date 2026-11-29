@@ -97,6 +97,12 @@ window.cloudRepSave=async(tuid,S)=>{if(!cloudIsAdmin())throw new Error('مش م�
  parts.forEach((s,i)=>b.set(doc(db,'users',tuid,'state','c'+i),{s}));
  b.set(doc(db,'users',tuid,'state','meta'),{mt:Date.now(),n:parts.length,by:'admin-write',at:serverTimestamp()});
  await b.commit()};
+/* round 12: الأدمن يعدل اسم مندوب موجود (الحسابات القديمة)، والاسم بيوصل للمندوب في الترحيب. */
+window.cloudRenameRep=async(tuid,name)=>{if(!cloudIsAdmin())throw new Error('مش مسموح');
+ name=String(name||'').trim();if(!name)throw new Error('اكتب الاسم');
+ const ref=doc(db,'team',ADMIN_UID),s=await getDoc(ref);const reps=s.exists()?(s.data().reps||[]):[];
+ const i=reps.findIndex(r=>r.uid===tuid);if(i<0)throw new Error('المندوب مش في القائمة');
+ reps[i]=Object.assign({},reps[i],{name});await setDoc(ref,{reps})};
 window.lockNow=()=>window.cloudSignOut();
 cgate('load');
 onAuthStateChanged(auth,async u=>{
