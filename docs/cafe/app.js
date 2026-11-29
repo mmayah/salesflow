@@ -134,11 +134,14 @@ function VClose(id){const s=store(),c=s.cfg,x=(s.closings||[]).find(y=>y.id===id
 
 /* ===== المنيو ===== */
 function VMenu(){const s=store();
- let h='<h3>➕ صنف جديد</h3><form onsubmit="menuAdd(event)"><input name=name placeholder="اسم الصنف" required><input name=price type=number step=0.01 min=0 placeholder="السعر" required><input name=cat placeholder="القسم (مشروبات ساخنة..)" list=cats><datalist id=cats>'+[...new Set((s.menu||[]).map(m=>m.cat||'عام'))].map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist><button class=add>إضافة</button></form>';
+ const cats=[...new Set((s.menu||[]).map(m=>m.cat||'عام'))];
+ let h='<h3>➕ صنف جديد</h3><form onsubmit="menuAdd(event)"><input name=name placeholder="اسم الصنف" required><input name=price type=number step=0.01 min=0 placeholder="السعر" required><select name=cat onchange="catSel(this)">'+cats.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'<option value="__new">➕ قسم جديد…</option></select><input name=newcat placeholder="اسم القسم الجديد" style="display:none"><button class=add>إضافة</button></form>';
  h+='<table><tr><th>الصنف</th><th>القسم</th><th>السعر</th><th></th></tr>'+(s.menu||[]).map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+esc(m.cat||'')+'</td><td>'+n(m.price)+'</td><td><button class="add sm grey" onclick="menuEdit('+m.id+')">✎</button> <button class=x onclick="menuDel('+m.id+')">×</button></td></tr>').join('')+'</table>';
  return h}
+window.catSel=sel=>{const i=sel.form.newcat;i.style.display=sel.value==='__new'?'':'none';if(sel.value==='__new')i.focus()};
 window.menuAdd=e=>{e.preventDefault();const f=new FormData(e.target);const s=store();
- s.menu.push({id:nid(s,'menu'),name:String(f.get('name')).trim(),price:+f.get('price')||0,cat:String(f.get('cat')||'').trim()||'عام'});
+ let cat=String(f.get('cat')||'').trim();if(cat==='__new')cat=String(f.get('newcat')||'').trim();
+ s.menu.push({id:nid(s,'menu'),name:String(f.get('name')).trim(),price:+f.get('price')||0,cat:cat||'عام'});
  save(s);render()};
 window.menuEdit=id=>{const s=store(),m=s.menu.find(x=>x.id===id);if(!m)return;
  const nm2=prompt('اسم الصنف:',m.name);if(nm2==null)return;if(nm2.trim())m.name=nm2.trim();
