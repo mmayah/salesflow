@@ -18,6 +18,8 @@
   .panel.active { display:block; }
   textarea { width:100%; min-height:90px; background:#1a2530; border:1px solid #2a3a48; border-radius:10px; color:#e8eef2; padding:12px; font-size:16px; resize:vertical; }
   textarea:focus { outline:none; border-color:#4ade80; }
+  input[type=password], input[type=text] { width:100%; background:#1a2530; border:1px solid #2a3a48; border-radius:10px; color:#e8eef2; padding:12px; font-size:15px; direction:ltr; text-align:left; }
+  input:focus { outline:none; border-color:#4ade80; }
   .row { display:flex; gap:8px; margin-top:10px; }
   select { background:#1a2530; border:1px solid #2a3a48; border-radius:10px; color:#e8eef2; padding:10px; font-size:15px; }
   .btn { flex:1; padding:14px; border:none; border-radius:10px; font-size:17px; font-weight:bold; cursor:pointer; background:#4ade80; color:#0f1720; }
@@ -28,6 +30,12 @@
   .result { text-align:center; margin-top:10px; }
   .result img { max-width:100%; border-radius:12px; border:1px solid #2a3a48; }
   .note { background:#1a2530; border:1px solid #2a3a48; border-radius:10px; padding:12px; font-size:13px; color:#9fb3c1; margin-top:14px; line-height:1.7; }
+  .settings { background:#1a2530; border:1px solid #2a3a48; border-radius:10px; padding:14px; margin-top:14px; }
+  .settings h3 { font-size:15px; color:#4ade80; margin-bottom:8px; cursor:pointer; }
+  .settings .body { display:none; margin-top:10px; }
+  .settings.open .body { display:block; }
+  .keyState { font-size:13px; color:#9fb3c1; margin-bottom:8px; }
+  .keyState.ok { color:#4ade80; }
   .videoframe { width:100%; height:640px; border:1px solid #2a3a48; border-radius:12px; background:#fff; }
   a { color:#4ade80; }
   .spinner { display:inline-block; width:16px; height:16px; border:2px solid #4ade80; border-top-color:transparent; border-radius:50%; animation:spin 1s linear infinite; vertical-align:middle; margin-left:6px; }
@@ -51,8 +59,9 @@
     <div class="row">
       <select id="size">
         <option value="768x768">مربع 768×768</option>
-        <option value="768x512">عرضي 768×512</option>
-        <option value="512x768">طولي 512×768</option>
+        <option value="1024x576">عرضي كبير (بالمفتاح)</option>
+        <option value="576x1024">طولي كبير (بالمفتاح)</option>
+        <option value="1024x1024">مربع كبير (بالمفتاح)</option>
       </select>
       <button class="btn" id="genBtn" onclick="generate()">ولّد الصورة</button>
     </div>
@@ -62,8 +71,22 @@
       <a class="btn btn2" id="dlBtn" download="image.jpg" style="text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center;">حمّل الصورة</a>
       <button class="btn btn2" onclick="generate(true)">نسخة تانية</button>
     </div>
+
+    <div class="settings" id="settingsBox">
+      <h3 onclick="document.getElementById('settingsBox').classList.toggle('open')">⚙️ مفتاح Pollinations (اختياري، أسرع ومن غير علامة مائية)</h3>
+      <div class="body">
+        <div class="keyState" id="keyState">مفيش مفتاح محفوظ، شغال بالوضع المجاني العادي</div>
+        <input type="password" id="keyInput" placeholder="pk_... الصق المفتاح هنا">
+        <div class="row">
+          <button class="btn" onclick="saveKey()">احفظ المفتاح</button>
+          <button class="btn btn2" onclick="clearKey()">امسحه</button>
+        </div>
+        <div class="note">المفتاح بيتحفظ على جهازك بس (في متصفحك)، ومش بيتبعت لأي حد غير Pollinations وقت توليد الصورة. تجيبه مجانًا من <a href="https://enter.pollinations.ai" target="_blank">enter.pollinations.ai</a>.</div>
+      </div>
+    </div>
+
     <div class="note">
-      ملاحظات: الخدمة مجانية من Pollinations من غير تسجيل. فيه حد استخدام (صورة كل ٤٥ ثانية تقريبًا)، وساعات الذروة ممكن تلاقي الخدمة مشغولة، جرّب تاني بعد شوية. الصورة بتطلع بعلامة مائية صغيرة في الركن.
+      ملاحظات: الخدمة مجانية من Pollinations. من غير مفتاح: صورة كل ٤٥ ثانية تقريبًا، مقاس ٧٦٨، وعلامة مائية صغيرة، وممكن تلاقي الخدمة مشغولة وقت الذروة. بالمفتاح المجاني: أولوية أعلى، مقاسات أكبر، ومن غير علامة مائية.
     </div>
   </div>
 
@@ -86,7 +109,25 @@ function showTab(t){
   document.getElementById('panelVid').classList.toggle('active', t==='vid');
 }
 
-let currentSeed = Math.floor(Math.random()*100000);
+const KEY_STORE='polli_key';
+function getKey(){ return localStorage.getItem(KEY_STORE)||''; }
+function refreshKeyState(){
+  const k=getKey();
+  const el=document.getElementById('keyState');
+  if(k){ el.textContent='✅ فيه مفتاح محفوظ ('+k.slice(0,6)+'…)، شغال بالوضع السريع'; el.className='keyState ok'; }
+  else { el.textContent='مفيش مفتاح محفوظ، شغال بالوضع المجاني العادي'; el.className='keyState'; }
+}
+function saveKey(){
+  const v=document.getElementById('keyInput').value.trim();
+  const st=document.getElementById('status');
+  if(!v){ st.textContent='الصق المفتاح الأول'; st.className='status err'; return; }
+  localStorage.setItem(KEY_STORE,v);
+  document.getElementById('keyInput').value='';
+  refreshKeyState();
+  st.textContent='اتحفظ المفتاح على جهازك ✅'; st.className='status';
+}
+function clearKey(){ localStorage.removeItem(KEY_STORE); refreshKeyState(); }
+refreshKeyState();
 
 async function generate(newSeed){
   const prompt = document.getElementById('prompt').value.trim();
@@ -95,26 +136,39 @@ async function generate(newSeed){
   const genBtn = document.getElementById('genBtn');
   const actionRow = document.getElementById('actionRow');
   if(!prompt){ status.textContent='اكتب وصف الأول'; status.className='status err'; return; }
-  if(!newSeed) currentSeed = Math.floor(Math.random()*100000);
-  else currentSeed = Math.floor(Math.random()*100000);
+  const seed = Math.floor(Math.random()*100000);
   const [w,h] = document.getElementById('size').value.split('x');
-  const url = 'https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width='+w+'&height='+h+'&seed='+currentSeed;
+  const key = getKey();
+  let url, opts={};
+  if(key){
+    url = 'https://gen.pollinations.ai/image/'+encodeURIComponent(prompt)+'?model=flux&width='+w+'&height='+h+'&seed='+seed;
+    opts.headers = { 'Authorization': 'Bearer '+key };
+  } else {
+    let w2=Math.min(w,768), h2=Math.min(h,768);
+    url = 'https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width='+w2+'&height='+h2+'&seed='+seed;
+  }
   genBtn.disabled = true;
   status.className='status';
   status.innerHTML='<span class="spinner"></span> بيولّد الصورة... ممكن ياخد دقيقة';
   result.innerHTML=''; actionRow.style.display='none';
   try{
-    const resp = await fetch(url);
+    const resp = await fetch(url, opts);
     const ct = resp.headers.get('content-type') || '';
-    if(ct.includes('image')){
+    if(resp.ok && ct.includes('image')){
       const blob = await resp.blob();
       const objUrl = URL.createObjectURL(blob);
       result.innerHTML='<img src="'+objUrl+'" alt="الصورة المتولدة">';
       document.getElementById('dlBtn').href = objUrl;
       actionRow.style.display='flex';
       status.textContent='تمام ✅';
+    } else if(key && (resp.status===401 || resp.status===403)){
+      status.textContent='المفتاح مش مظبوط، اتأكد منه وانسخه تاني';
+      status.className='status err';
+    } else if(key && resp.status===402){
+      status.textContent='رصيد المفتاح المجاني خلص، امسح المفتاح وكمّل بالوضع العادي أو جدده من enter.pollinations.ai';
+      status.className='status err';
     } else {
-      status.textContent = 'الخدمة المجانية مشغولة دلوقتي، استنى دقيقة وجرّب تاني';
+      status.textContent='الخدمة المجانية مشغولة دلوقتي، استنى دقيقة وجرّب تاني';
       status.className='status err';
     }
   }catch(e){
