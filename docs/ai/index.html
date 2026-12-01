@@ -114,9 +114,7 @@ async function generate(newSeed){
       actionRow.style.display='flex';
       status.textContent='تمام ✅';
     } else {
-      let msg = 'الخدمة مشغولة دلوقتي، جرّب تاني بعد شوية';
-      try{ const j = await resp.json(); if(j && j.error && j.error.message) msg = j.error.message; }catch(e){}
-      status.textContent = msg;
+      status.textContent = 'الخدمة المجانية مشغولة دلوقتي، استنى دقيقة وجرّب تاني';
       status.className='status err';
     }
   }catch(e){
