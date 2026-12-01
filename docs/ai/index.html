@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>استوديو الذكاء الاصطناعي</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Tahoma,Arial,sans-serif; }
+  body { background:#0f1720; color:#e8eef2; min-height:100vh; }
+  .wrap { max-width:760px; margin:0 auto; padding:20px 16px 60px; }
+  header { text-align:center; padding:24px 0 8px; }
+  header h1 { font-size:26px; color:#4ade80; }
+  header p { color:#9fb3c1; font-size:14px; margin-top:6px; }
+  .tabs { display:flex; gap:8px; margin:20px 0; }
+  .tab { flex:1; padding:12px; text-align:center; background:#1a2530; border:1px solid #2a3a48; border-radius:10px; cursor:pointer; font-size:16px; color:#9fb3c1; }
+  .tab.active { background:#173524; border-color:#4ade80; color:#4ade80; font-weight:bold; }
+  .panel { display:none; }
+  .panel.active { display:block; }
+  textarea { width:100%; min-height:90px; background:#1a2530; border:1px solid #2a3a48; border-radius:10px; color:#e8eef2; padding:12px; font-size:16px; resize:vertical; }
+  textarea:focus { outline:none; border-color:#4ade80; }
+  .row { display:flex; gap:8px; margin-top:10px; }
+  select { background:#1a2530; border:1px solid #2a3a48; border-radius:10px; color:#e8eef2; padding:10px; font-size:15px; }
+  .btn { flex:1; padding:14px; border:none; border-radius:10px; font-size:17px; font-weight:bold; cursor:pointer; background:#4ade80; color:#0f1720; }
+  .btn:disabled { background:#2a3a48; color:#7a8b99; cursor:not-allowed; }
+  .btn2 { background:#1a2530; color:#4ade80; border:1px solid #4ade80; }
+  .status { text-align:center; color:#9fb3c1; font-size:14px; margin:14px 0; min-height:20px; }
+  .status.err { color:#f87171; }
+  .result { text-align:center; margin-top:10px; }
+  .result img { max-width:100%; border-radius:12px; border:1px solid #2a3a48; }
+  .note { background:#1a2530; border:1px solid #2a3a48; border-radius:10px; padding:12px; font-size:13px; color:#9fb3c1; margin-top:14px; line-height:1.7; }
+  .videoframe { width:100%; height:640px; border:1px solid #2a3a48; border-radius:12px; background:#fff; }
+  a { color:#4ade80; }
+  .spinner { display:inline-block; width:16px; height:16px; border:2px solid #4ade80; border-top-color:transparent; border-radius:50%; animation:spin 1s linear infinite; vertical-align:middle; margin-left:6px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>استوديو الذكاء الاصطناعي</h1>
+    <p>ولّد صور وفيديو بالذكاء الاصطناعي مجانًا</p>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" id="tabImg" onclick="showTab('img')">صور</div>
+    <div class="tab" id="tabVid" onclick="showTab('vid')">فيديو</div>
+  </div>
+
+  <div class="panel active" id="panelImg">
+    <textarea id="prompt" placeholder="اكتب وصف الصورة اللي عاوزها... مثال: لوجو صيدلية خضرا على خلفية بيضا"></textarea>
+    <div class="row">
+      <select id="size">
+        <option value="768x768">مربع 768×768</option>
+        <option value="768x512">عرضي 768×512</option>
+        <option value="512x768">طولي 512×768</option>
+      </select>
+      <button class="btn" id="genBtn" onclick="generate()">ولّد الصورة</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="result" id="result"></div>
+    <div class="row" id="actionRow" style="display:none">
+      <a class="btn btn2" id="dlBtn" download="image.jpg" style="text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center;">حمّل الصورة</a>
+      <button class="btn btn2" onclick="generate(true)">نسخة تانية</button>
+    </div>
+    <div class="note">
+      ملاحظات: الخدمة مجانية من Pollinations من غير تسجيل. فيه حد استخدام (صورة كل ٤٥ ثانية تقريبًا)، وساعات الذروة ممكن تلاقي الخدمة مشغولة، جرّب تاني بعد شوية. الصورة بتطلع بعلامة مائية صغيرة في الركن.
+    </div>
+  </div>
+
+  <div class="panel" id="panelVid">
+    <div class="note" style="margin-top:0; margin-bottom:12px;">
+      توليد الفيديو المجاني بيشتغل عن طريق نموذج Kandinsky 6 المفتوح (فيديو ٥ ثواني بصوت، من نص أو من صورة). دي نسخة تجريبية مجانية وممكن يكون فيه طابور وقت الزحمة. اكتب الوصف جوا الإطار ودوس Generate.
+    </div>
+    <iframe class="videoframe" src="https://hugging-apps-kandinsky-6-lite-5s.hf.space?__theme=dark" allow="clipboard-write"></iframe>
+    <div class="row">
+      <a class="btn btn2" href="https://huggingface.co/spaces/hugging-apps/kandinsky-6-lite-5s" target="_blank" style="text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center;">افتحه في صفحة كاملة</a>
+    </div>
+  </div>
+</div>
+
+<script>
+function showTab(t){
+  document.getElementById('tabImg').classList.toggle('active', t==='img');
+  document.getElementById('tabVid').classList.toggle('active', t==='vid');
+  document.getElementById('panelImg').classList.toggle('active', t==='img');
+  document.getElementById('panelVid').classList.toggle('active', t==='vid');
+}
+
+let currentSeed = Math.floor(Math.random()*100000);
+
+async function generate(newSeed){
+  const prompt = document.getElementById('prompt').value.trim();
+  const status = document.getElementById('status');
+  const result = document.getElementById('result');
+  const genBtn = document.getElementById('genBtn');
+  const actionRow = document.getElementById('actionRow');
+  if(!prompt){ status.textContent='اكتب وصف الأول'; status.className='status err'; return; }
+  if(!newSeed) currentSeed = Math.floor(Math.random()*100000);
+  else currentSeed = Math.floor(Math.random()*100000);
+  const [w,h] = document.getElementById('size').value.split('x');
+  const url = 'https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width='+w+'&height='+h+'&seed='+currentSeed;
+  genBtn.disabled = true;
+  status.className='status';
+  status.innerHTML='<span class="spinner"></span> بيولّد الصورة... ممكن ياخد دقيقة';
+  result.innerHTML=''; actionRow.style.display='none';
+  try{
+    const resp = await fetch(url);
+    const ct = resp.headers.get('content-type') || '';
+    if(ct.includes('image')){
+      const blob = await resp.blob();
+      const objUrl = URL.createObjectURL(blob);
+      result.innerHTML='<img src="'+objUrl+'" alt="الصورة المتولدة">';
+      document.getElementById('dlBtn').href = objUrl;
+      actionRow.style.display='flex';
+      status.textContent='تمام ✅';
+    } else {
+      let msg = 'الخدمة مشغولة دلوقتي، جرّب تاني بعد شوية';
+      try{ const j = await resp.json(); if(j && j.error && j.error.message) msg = j.error.message; }catch(e){}
+      status.textContent = msg;
+      status.className='status err';
+    }
+  }catch(e){
+    status.textContent='حصلت مشكلة في الاتصال، اتأكد من النت وجرّب تاني';
+    status.className='status err';
+  }
+  genBtn.disabled = false;
+}
+</script>
+</body>
+</html>
