@@ -217,18 +217,23 @@ function VStmt(id){const s=store(),c=cust(s,id);if(!c)return '';const L=ledger(s
  +'<table class=ptot><tr><td class=l>الرصيد المستحق</td><td class=w>'+esc(tafqeet(Math.max(0,L.balance)))+'</td><td class=n>'+num(L.balance)+'</td></tr></table></div></div>'}
 
 /* ===== المديونيات ===== */
-let debtArea='',debtQ='';
+let debtArea='',debtAddr='',debtQ='';
 function debtRows(s){const t=TODAY(),q=debtQ.trim().toLowerCase();
- return s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>x.L.balance>0).filter(x=>!debtArea||x.c.area===debtArea).filter(x=>!q||(x.c.name+' '+(x.c.area||'')).toLowerCase().includes(q)).sort((a,b)=>b.L.balance-a.L.balance)
+ return s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>x.L.balance>0).filter(x=>!debtArea||x.c.area===debtArea).filter(x=>!debtAddr||(x.c.address||'')===debtAddr).filter(x=>!q||(x.c.name+' '+(x.c.area||'')).toLowerCase().includes(q)).sort((a,b)=>b.L.balance-a.L.balance)
  .map(x=>{const lp=x.L.pays[x.L.pays.length-1];const old=x.L.invs.length?x.L.invs[0].date:'';return{...x,last:lp?lp.date:'',old}})}
 function VDebts(){const s=store(),rows=debtRows(s),tot=r2(rows.reduce((a,r)=>a+r.L.balance,0));
  let h='<div class=wlcm>📋 المديونيات <small>· مين عليه فلوس</small></div><div class=cards><div class=card><small>إجمالي المديونيات</small><b class=over>'+num(tot)+'</b></div><div class=card><small>عدد العملاء المدينين</small><b>'+rows.length+'</b></div></div>'
- +'<div class=sfbar><input placeholder="بحث بالعميل" value="'+esc(debtQ)+'" oninput="debtQ=this.value;renderDebts()"><select onchange="debtArea=this.value;renderDebts()"><option value="">كل المناطق</option>'+s.areas.slice().sort((a,b)=>a.localeCompare(b,'ar')).map(a=>'<option '+(a===debtArea?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select></div>'
+ +'<div class=sfbar><input placeholder="بحث بالعميل" value="'+esc(debtQ)+'" oninput="debtQ=this.value;renderDebts()"><select onchange="setDebtArea(this.value)"><option value="">كل المناطق</option>'+s.areas.slice().sort((a,b)=>a.localeCompare(b,'ar')).map(a=>'<option '+(a===debtArea?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select></div>'
+ +'<div class=sfbar><select onchange="debtAddr=this.value;render()" style="flex:1"><option value="">كل العناوين</option>'+[...new Set(s.customers.filter(c=>(!debtArea||c.area===debtArea)&&c.address&&ledger(s,c.id).balance>0).map(c=>c.address))].sort((a,b)=>a.localeCompare(b,'ar')).map(a=>'<option '+(a===debtAddr?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select></div>'
  +'<div class="bar2 noprint"><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة القايمة</button></div><div id=dl>'+debtList(rows)+'</div>';
  return h}
-function debtList(rows){return rows.length?rows.map(r=>{const c=r.c;return '<div class=dcard><div class=row onclick="go(\'cust-'+c.id+'\')"><span class=g><b>'+esc(c.name)+'</b> <span class=tag>'+esc(c.area||'')+'</span><br><small>'+(r.last?'آخر دفعة: '+fdate(r.last):'لسه مدفعش')+(r.old?' · أقدم فاتورة: '+fdate(r.old):'')+(c.collectDay?' · تحصيل يوم '+c.collectDay:'')+'</small></span><b class=over>'+num(r.L.balance)+'</b></div>'
+function debtList(rows){if(!rows.length)return '<p class=hint>مفيش مديونيات 👍</p>';
+ const G={};rows.forEach(r=>{const a=r.c.area||'بدون منطقة';(G[a]=G[a]||[]).push(r)});
+ return Object.keys(G).sort((a,b)=>G[b].reduce((x,r)=>x+r.L.balance,0)-G[a].reduce((x,r)=>x+r.L.balance,0)).map(a=>'<div class=ghead><span>📍 '+esc(a)+' <small>· '+G[a].length+' عميل</small></span><b>'+num(G[a].reduce((x,r)=>x+r.L.balance,0))+'</b></div>'+debtItems(G[a])).join('')}
+function debtItems(rows){return rows.map(r=>{const c=r.c;return '<div class=dcard><div class=row onclick="go(\'cust-'+c.id+'\')"><span class=g><b>'+esc(c.name)+'</b> <br><small>'+(c.address?'🏠 '+esc(c.address)+' · ':'')+(r.last?'آخر دفعة: '+fdate(r.last):'لسه مدفعش')+(r.old?' · أقدم فاتورة: '+fdate(r.old):'')+(c.collectDay?' · تحصيل يوم '+c.collectDay:'')+'</small></span><b class=over>'+num(r.L.balance)+'</b></div>'
  +'<div class="bar2 noprint">'+(c.phone?'<a class="add sm" href="tel:'+esc(c.phone)+'">📞</a><a class="add sm" target=_blank href="https://wa.me/'+waPhone(c.phone)+'?text='+encodeURIComponent('أهلاً '+c.name+'، تذكير بالرصيد المستحق لشركة فارما لصحة أفضل: '+num(r.L.balance)+' جنيه. شكراً لتعاملكم.')+'">واتساب</a>':'')
- +'<button class="add sm" onclick="openPay='+c.id+';go(\'coll\')">💰 تحصيل</button><button class="add sm grey" onclick="go(\'stmt-'+c.id+'\')">كشف حساب</button></div></div>'}).join(''):'<p class=hint>مفيش مديونيات 👍</p>'}
+ +'<button class="add sm" onclick="openPay='+c.id+';go(\'coll\')">💰 تحصيل</button><button class="add sm grey" onclick="go(\'stmt-'+c.id+'\')">كشف حساب</button></div></div>'}).join('')}
+window.setDebtArea=v=>{debtArea=v;debtAddr='';render()};
 window.renderDebts=()=>{const el=document.getElementById('dl');if(el)el.innerHTML=debtList(debtRows(store()))};
 
 /* ===== التحصيلات ===== */
