@@ -49,3 +49,5 @@ button.add,a.add{background:#1f3a5f;color:#fff;border:0;border-radius:8px;paddin
 .ptot td{overflow-wrap:anywhere;word-break:normal}
 .ptot .w{line-height:1.45;white-space:normal}
 @media(max-width:520px){.ptot td{padding:6px 4px}.ptot .l{width:20%}.ptot .n{width:22%}.ptot .w{font-size:12px}}
+/* product rows: keep long names readable on phones */
+@media(max-width:520px){.prow>input{flex:1 1 100%!important}.prow label.fl{flex:1 1 38%}}
