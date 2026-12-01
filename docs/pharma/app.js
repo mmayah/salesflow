@@ -39,7 +39,7 @@ function nid(s,k){s._id[k]=(s._id[k]||0)+1;return s._id[k]}
 function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(!s){s=emptyState();localStorage.setItem(KEY,JSON.stringify(s))}
  for(const t of['customers','invoices','payments','tasks','products'])if(!s[t])s[t]=[];
- if(!s._id)s._id={};const D=emptyState().cfg;if(!s.cfg)s.cfg=D;
+ if(!s._id)s._id={};if(!Array.isArray(s.areas))s.areas=[];s.customers.forEach(c=>{const a=String(c.area||'').trim();if(a&&!s.areas.includes(a))s.areas.push(a)});const D=emptyState().cfg;if(!s.cfg)s.cfg=D;
  for(const k of['company_ar','company_en','cr','tax'])if(!s.cfg[k])s.cfg[k]=D[k];
  return s}
 const save=s=>{localStorage.setItem(KEY,JSON.stringify(s));localStorage.setItem('bhp.v1.mt',String(Date.now()));localStorage.setItem('bhp.v1.dirty','1');if(window.cloudPush)cloudPush()};
@@ -55,7 +55,7 @@ const invTotal=ls=>r2(ls.reduce((t,l)=>t+lineVal(l),0));
 
 /* ===== التوجيه ===== */
 const TABS={today:'اليوم',new:'فاتورة جديدة',invoices:'الفواتير',cust:'العملاء',coll:'التحصيلات',settings:'الإعدادات'};
-let route='today',draft=null,custQ='',invQ='',collMonth=TODAY().slice(0,7),openId=null,editCust=null;
+let custArea='',route='today',draft=null,custQ='',invQ='',collMonth=TODAY().slice(0,7),openId=null,editCust=null;
 function go(r){if(r==='new'&&draft&&draft.editing)draft=null;route=r;window.scrollTo(0,0);render()}
 function render(){const nav=document.getElementById('nav');
  nav.innerHTML=Object.entries(TABS).map(([k,v])=>'<button class="'+(route===k||route.startsWith(k+'-')?'on':'')+'" onclick="go(\''+k+'\')">'+v+'</button>').join('');
@@ -172,20 +172,25 @@ window.renderKeep=()=>{const s=store();let el=document.getElementById('lst');if(
 
 /* ===== العملاء ===== */
 function custList(s){const q=custQ.trim().toLowerCase();
- let list=s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>!q||(x.c.name+' '+(x.c.area||'')+' '+(x.c.phone||'')).toLowerCase().includes(q)).sort((a,b)=>b.L.balance-a.L.balance||a.c.name.localeCompare(b.c.name,'ar'));
+ let list=s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>!custArea||x.c.area===custArea).filter(x=>!q||(x.c.name+' '+(x.c.area||'')+' '+(x.c.phone||'')).toLowerCase().includes(q)).sort((a,b)=>b.L.balance-a.L.balance||a.c.name.localeCompare(b.c.name,'ar'));
  return list.length?list.map(x=>'<div class=row onclick="go(\'cust-'+x.c.id+'\')"><span class=g><b>'+esc(x.c.name)+'</b> <span class=tag>'+esc(x.c.type||'')+'</span><br><small>'+esc(x.c.area||'')+(x.c.phone?' · '+esc(x.c.phone):'')+'</small></span><b class="'+(x.L.balance>0?'over':'')+'">'+num(x.L.balance)+'</b></div>').join(''):'<p class=hint>ضيف أول عميل من الزر فوق.</p>'}
 function custForm(c){const t=c.id?c:{type:TYPES[0]};
  return '<form class="sec cform" onsubmit="return saveCust(this,'+(c.id||0)+')"><h3>'+(c.id?'تعديل عميل':'عميل جديد')+'</h3><input name=name placeholder="اسم العميل" required value="'+esc(c.name||'')+'">'
  +'<select name=type>'+TYPES.map(x=>'<option '+(x===t.type?'selected':'')+'>'+x+'</option>').join('')+'</select>'
- +'<input name=area placeholder="المنطقة (مثلاً: شبين الكوم)" value="'+esc(c.area||'')+'"><input name=phone type=tel placeholder="التليفون" value="'+esc(c.phone||'')+'"><input name=address placeholder="العنوان" value="'+esc(c.address||'')+'">'
+ +areaSelect(c.area||'')+'<input name=phone type=tel placeholder="التليفون" value="'+esc(c.phone||'')+'"><input name=address list=addrs placeholder="العنوان (اختار من القايمة أو اكتب جديد)" value="'+esc(c.address||'')+'" autocomplete=off><datalist id=addrs>'+addrList().map(a=>'<option value="'+esc(a)+'">').join('')+'</datalist>'
  +'<label class=fl>يوم التحصيل الشهري (1-28، اختياري)<input name=day type=number min=1 max=28 value="'+esc(c.collectDay||'')+'"></label><input name=note placeholder="ملاحظات" value="'+esc(c.note||'')+'">'
  +'<div class=inl><button class=add>حفظ</button><button type=button class="add grey" onclick="cancelCust()">إلغاء</button></div></form>'}
+function addrList(){const s=store();return [...new Set(s.customers.map(c=>String(c.address||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'))}
+function areaSelect(cur){const s=store(),L=s.areas.slice().sort((a,b)=>a.localeCompare(b,'ar'));if(cur&&!L.includes(cur))L.push(cur);
+ return '<label class=fl>المنطقة<select name=areasel onchange="areaSel(this)"><option value="">— اختار المنطقة —</option>'+L.map(a=>'<option value="'+esc(a)+'" '+(a===cur?'selected':'')+'>'+esc(a)+'</option>').join('')+'<option value="__new">＋ منطقة جديدة...</option></select></label><input name=areanew placeholder="اكتب اسم المنطقة الجديدة" style="display:none">'}
+window.areaSel=sel=>{const n=sel.form.elements.areanew;n.style.display=sel.value==='__new'?'':'none';if(sel.value==='__new')n.focus()};
 function VCust(){const s=store();
  if(editCust)return custForm(editCust.id?cust(s,editCust.id)||{}:{});
- return '<div class=wlcm>👥 العملاء <small>· '+s.customers.length+'</small></div><div class=sfbar><input placeholder="بحث بالاسم أو المنطقة أو التليفون" value="'+esc(custQ)+'" oninput="custQ=this.value;renderKeep()"><button class="add sm" onclick="editCust={id:0};render()">＋ عميل</button></div><div id=lst>'+custList(s)+'</div>'}
+ return '<div class=wlcm>👥 العملاء <small>· '+s.customers.length+'</small></div><div class=sfbar><input placeholder="بحث بالاسم أو المنطقة أو التليفون" value="'+esc(custQ)+'" oninput="custQ=this.value;renderKeep()"><button class="add sm" onclick="editCust={id:0};render()">＋ عميل</button></div><div class=sfbar><select onchange="custArea=this.value;renderKeep()" style="flex:1"><option value="">كل المناطق</option>'+s.areas.slice().sort((a,b)=>a.localeCompare(b,'ar')).map(a=>'<option '+(a===custArea?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select></div><div id=lst>'+custList(s)+'</div>'}
 window.cancelCust=()=>{const b=editCust&&editCust.back;editCust=null;route=b||route;render()};
 window.saveCust=(f,id)=>{const s=store(),d=new FormData(f),back=editCust&&editCust.back;
- const o={name:String(d.get('name')).trim(),type:d.get('type'),area:String(d.get('area')).trim(),phone:String(d.get('phone')).trim(),address:String(d.get('address')).trim(),collectDay:+d.get('day')||0,note:String(d.get('note')).trim()};
+ const o={name:String(d.get('name')).trim(),type:d.get('type'),area:d.get('areasel')==='__new'?String(d.get('areanew')||'').trim():String(d.get('areasel')||'').trim(),phone:String(d.get('phone')).trim(),address:String(d.get('address')).trim(),collectDay:+d.get('day')||0,note:String(d.get('note')).trim()};
+ if(o.area&&!s.areas.includes(o.area))s.areas.push(o.area);
  let cid=id;if(id)Object.assign(cust(s,id),o);else{cid=nid(s,'customers');s.customers.push({id:cid,...o})}
  save(s);editCust=null;if(back==='new'&&draft){draft.customer_id=cid;route='new'}else if(id)route='cust-'+id;render();return false};
 function VCustOne(id){const s=store(),c=cust(s,id);if(!c)return '<p>العميل مش موجود.</p>';const L=ledger(s,id);
@@ -240,6 +245,7 @@ function VSettings(){const s=store(),c=s.cfg;
  +'<div class=sec><h3>الأصناف والأسعار</h3><p class=hint>السعر 0 معناه لسه ما اتحددش. اكتب سعر الجمهور بتاع كل صنف.</p>'
  +s.products.map(p=>'<div class="prow"><input value="'+esc(p.name)+'" onchange="setProd('+p.id+',\'name\',this.value)" style="flex:3 1 180px"><label class=fl style="flex:1 1 90px">السعر<input type=number step=0.01 min=0 value="'+esc(p.price)+'" onchange="setProd('+p.id+',\'price\',+this.value)"></label><label class=chk><input type=checkbox '+(p.active?'checked':'')+' onchange="setProd('+p.id+',\'active\',this.checked)"> شغال</label><button class=x onclick="delProd('+p.id+')">✕</button></div>').join('')
  +'<button class="add sm" onclick="addProd()">＋ صنف جديد</button></div>'
+ +'<div class=sec><h3>المناطق</h3><p class=hint>المناطق بتتضاف تلقائي لما تكتب منطقة جديدة في بيانات العميل. تقدر تضيف أو تمسح هنا.</p>'+s.areas.slice().sort((a,b)=>a.localeCompare(b,'ar')).map((a,i)=>'<div class=prow><b style="flex:1">'+esc(a)+'</b><small class=hint>'+s.customers.filter(c=>c.area===a).length+' عميل</small><button class=x onclick="delArea('+JSON.stringify(a).replace(/"/g,'&quot;')+')">✕</button></div>').join('')+'<form onsubmit="return addArea(this)" class=inl><input name=a placeholder="منطقة جديدة" required><button class="add sm">＋ ضيف</button></form></div>'
  +'<div class=sec><h3>نسخة احتياطية</h3><button class="add sm" onclick="exportJ()">⬇ تنزيل نسخة</button> <label class="add sm grey filebtn">⬆ استرجاع<input type=file accept=".json" hidden onchange="importJ(this)"></label></div>'
  +(window.cloudPanel?cloudPanel():'');
  return h}
@@ -247,6 +253,8 @@ window.setCfg=(k,v)=>{const s=store();s.cfg[k]=(k==='invno'||k==='target'||k==='
 window.setProd=(id,k,v)=>{const s=store(),p=prod(s,id);if(p){p[k]=v;save(s)}};
 window.addProd=()=>{const s=store();s.products.push({id:nid(s,'products'),name:'صنف جديد',pack:'',price:0,active:true});save(s);render()};
 window.delProd=id=>{const s=store();if(s.invoices.some(v=>v.lines.some(l=>l.pid===id))){alert('الصنف ده مستخدم في فواتير. بدل ما تمسحه، شيل علامة «شغال».');return}if(!confirm('تمسح الصنف؟'))return;s.products=s.products.filter(p=>p.id!==id);save(s);render()};
+window.addArea=f=>{const s=store(),a=String(new FormData(f).get('a')).trim();if(a&&!s.areas.includes(a)){s.areas.push(a);save(s)}render();return false};
+window.delArea=a=>{const s=store();if(s.customers.some(c=>c.area===a)){alert('فيه عملاء في المنطقة دي. غيّر منطقتهم الأول.');return}s.areas=s.areas.filter(x=>x!==a);save(s);render()};
 window.exportJ=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([localStorage.getItem(KEY)],{type:'application/json'}));a.download='pharma-backup-'+TODAY()+'.json';a.click()};
 window.importJ=inp=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.cfg||!o.invoices)throw 0;if(!confirm('هيتبدل كل البيانات الحالية بالنسخة دي. متأكد؟'))return;localStorage.setItem(KEY,JSON.stringify(o));localStorage.setItem('bhp.v1.mt',String(Date.now()));localStorage.setItem('bhp.v1.dirty','1');if(window.cloudPush)cloudPush();render()}catch(e){alert('الملف مش نسخة صحيحة')}};r.readAsText(f)};
 
