@@ -46,6 +46,7 @@ function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  for(const t of['customers','invoices','payments','tasks','products'])if(!s[t])s[t]=[];
  if(!s._id)s._id={};if(!Array.isArray(s.areas))s.areas=[];s.customers.forEach(c=>{const a=String(c.area||'').trim();if(a&&!s.areas.includes(a))s.areas.push(a)});
  if(!Array.isArray(s.govs)||!s.govs.length)s.govs=RAW_GOVS.map(g=>({name:g[0],centers:g[1].slice()}));
+ RAW_GOVS.forEach(r=>{const g=s.govs.filter(x=>String(x.name).trim()===r[0])[0];if(!g)s.govs.push({name:r[0],centers:r[1].slice()});else{if(!Array.isArray(g.centers))g.centers=[];if(!g.centers.length)g.centers=r[1].slice()}});
  const NZ=t=>String(t||'').trim().replace(/[أإآ]/g,'ا').replace(/[يى]/g,'ي').replace(/[ةه]/g,'ه');s.customers.forEach(c=>{if(c.gov===undefined){const a=String(c.area||'').trim();let g='';if(a){const h=s.govs.filter(x=>x.centers.indexOf(a)>-1)[0];if(h)g=h.name;else{const gg=s.govs.filter(x=>NZ(x.name)===NZ(a))[0];if(gg){g=gg.name;c.area=''}else{const h2=s.govs.filter(x=>x.centers.some(y=>NZ(y)===NZ(a)))[0];if(h2){g=h2.name;c.area=h2.centers.filter(y=>NZ(y)===NZ(a))[0]}}}}c.gov=g}});const DP={'بوفكسيل 10% تركيز عبوة 60 مل':50,'بوفكسيل 10% تركيز عبوة 120 مل':82};s.products.forEach(p=>{if(!p.price||+p.price===0){const v=DP[String(p.name).trim()];if(v)p.price=v}});const D=emptyState().cfg;if(!s.cfg)s.cfg=D;
  for(const k of['company_ar','company_en','cr','tax'])if(!s.cfg[k])s.cfg[k]=D[k];
  return s}
