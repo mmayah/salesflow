@@ -62,7 +62,7 @@ const invTotal=ls=>r2(ls.reduce((t,l)=>t+lineVal(l),0));
 
 /* ===== التوجيه ===== */
 const TABS={today:'اليوم',new:'فاتورة جديدة',invoices:'الفواتير',cust:'العملاء',debts:'المديونيات',coll:'التحصيلات',settings:'الإعدادات'};
-let custGov='',custArea='',route='today',draft=null,custQ='',invQ='',collMonth=TODAY().slice(0,7),openId=null,editCust=null;
+let invGov='',invArea='',collQ='',collGov='',collArea='',custGov='',custArea='',route='today',draft=null,custQ='',invQ='',collMonth=TODAY().slice(0,7),openId=null,editCust=null;
 function go(r){if(r==='new'&&draft&&draft.editing)draft=null;route=r;window.scrollTo(0,0);render()}
 function render(){const nav=document.getElementById('nav');
  nav.innerHTML=Object.entries(TABS).map(([k,v])=>'<button class="'+(route===k||route.startsWith(k+'-')?'on':'')+'" onclick="go(\''+k+'\')">'+v+'</button>').join('');
@@ -71,7 +71,7 @@ function render(){const nav=document.getElementById('nav');
  else if(route.startsWith('cust-'))h=VCustOne(+route.slice(5));
  else if(route.startsWith('stmt-'))h=VStmt(+route.slice(5));
  else h=({today:VToday,new:VNew,invoices:VInv,cust:VCust,debts:VDebts,coll:VColl,settings:VSettings}[route]||VToday)();
- document.getElementById('app').innerHTML=h}
+ document.getElementById('app').innerHTML=h;if(route==='coll')collRender()}
 function printAs(o){let e=document.getElementById('pg');if(!e){e=document.createElement('style');e.id='pg';document.head.appendChild(e)}
  e.textContent='@page{size:A4 '+o+';margin:10mm}';window.print()}
 
@@ -168,22 +168,30 @@ window.delInv=id=>{if(!confirm('تحذف الفاتورة دي؟'))return;const 
 window.editInv=id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;
  draft={customer_id:v.customer_id,date:v.date,no:v.no,note:v.note,paid:v.paid||'',lines:v.lines.map(l=>({...l})),editing:id};route='new';render()};
 
-function VInv(){const s=store(),q=invQ.trim().toLowerCase();
- let list=s.invoices.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
- if(q)list=list.filter(v=>((cust(s,v.customer_id)||{}).name||'').toLowerCase().includes(q)||String(v.no).includes(q));
- return '<div class=wlcm>🧾 الفواتير <small>· '+s.invoices.length+'</small></div><div class=sfbar><input placeholder="بحث بالعميل أو رقم الفاتورة" value="'+esc(invQ)+'" oninput="invQ=this.value;renderKeep()"></div><div id=lst>'+invList(s,list)+'</div>'}
+
+function locBar(g,a,gf,af){const s=store();return '<div class=sfbar><select onchange="'+gf+'(this.value)" style="flex:1"><option value="">كل المحافظات</option>'+s.govs.map(x=>'<option '+(x.name===g?'selected':'')+' value="'+esc(x.name)+'">'+esc(x.name)+'</option>').join('')+'</select><select onchange="'+af+'(this.value)" style="flex:1"><option value="">كل المراكز</option>'+centersOf(s,g).map(x=>'<option '+(x===a?'selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'</select></div>'}
+function invFilter(s){const q=invQ.trim().toLowerCase();let list=s.invoices.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
+ if(invGov||invArea)list=list.filter(v=>{const c=cust(s,v.customer_id)||{};return (!invGov||c.gov===invGov)&&(!invArea||c.area===invArea)});
+ if(q)list=list.filter(v=>((cust(s,v.customer_id)||{}).name||'').toLowerCase().includes(q)||String(v.no).includes(q));return list}
+function invCnt(s,list){const t=r2(list.reduce((a,v)=>a+(+v.total||0),0));return '· '+(list.length===s.invoices.length?list.length:list.length+' من '+s.invoices.length)+' فاتورة · إجمالي '+num(t)}
+window.setInvGov=v=>{invGov=v;invArea='';render()};
+window.setInvArea=v=>{invArea=v;render()};
+function VInv(){const s=store(),list=invFilter(s);
+ return '<div class=wlcm>🧾 الفواتير <small id=cnt>'+invCnt(s,list)+'</small></div><div class=sfbar><input placeholder="بحث بالعميل أو رقم الفاتورة" value="'+esc(invQ)+'" oninput="invQ=this.value;renderKeep()"></div>'+locBar(invGov,invArea,'setInvGov','setInvArea')+'<div id=lst>'+invList(s,list)+'</div>'}
 function invList(s,list){return list.length?list.map(v=>{const c=cust(s,v.customer_id)||{name:'؟'};return '<div class=row onclick="go(\'inv-'+v.id+'\')"><b class=no>#'+esc(v.no)+'</b><span class=g>'+esc(c.name)+'<br><small>'+fdate(v.date)+' · '+v.lines.length+' صنف</small></span><b>'+num(v.total)+'</b><button class="add sm" onclick="event.stopPropagation();editInv('+v.id+')">✏ تعديل</button><button class="add sm del" onclick="event.stopPropagation();delInv('+v.id+')">🗑 مسح</button></div>'}).join(''):'<p class=hint>مفيش فواتير لسه.</p>'}
-window.renderKeep=()=>{const s=store();let el=document.getElementById('lst');if(!el)return render();
- if(route==='invoices'){const q=invQ.trim().toLowerCase();let list=s.invoices.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);if(q)list=list.filter(v=>((cust(s,v.customer_id)||{}).name||'').toLowerCase().includes(q)||String(v.no).includes(q));el.innerHTML=invList(s,list)}
- else{el.innerHTML=custList(s)}};
+window.renderKeep=()=>{const s=store();let el=document.getElementById('lst');if(!el)return render();const cn=document.getElementById('cnt');
+ if(route==='invoices'){const list=invFilter(s);el.innerHTML=invList(s,list);if(cn)cn.textContent=invCnt(s,list)}
+ else{el.innerHTML=custList(s);if(cn)cn.textContent=custCnt(s)}};
 
 /* ===== العملاء ===== */
 function govNames(s){return s.govs.map(g=>g.name)}
 function centersOf(s,g){const x=s.govs.filter(y=>y.name===g)[0];return x?x.centers.slice().sort((a,b)=>a.localeCompare(b,'ar')):[ ]}
 function addCenterTo(s,g,c){const x=s.govs.filter(y=>y.name===g)[0];if(x&&c&&x.centers.indexOf(c)<0)x.centers.push(c)}
 function locTxt(c){return [c.gov,c.area].filter(Boolean).join(' · ')}
-function custList(s){const q=custQ.trim().toLowerCase();
- let list=s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>!custGov||x.c.gov===custGov).filter(x=>!custArea||x.c.area===custArea).filter(x=>!q||(x.c.name+' '+(x.c.gov||'')+' '+(x.c.area||'')+' '+(x.c.phone||'')).toLowerCase().includes(q)).sort((a,b)=>b.L.balance-a.L.balance||a.c.name.localeCompare(b.c.name,'ar'));
+function custRows(s){const q=custQ.trim().toLowerCase();return s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>!custGov||x.c.gov===custGov).filter(x=>!custArea||x.c.area===custArea).filter(x=>!q||(x.c.name+' '+(x.c.gov||'')+' '+(x.c.area||'')+' '+(x.c.phone||'')).toLowerCase().includes(q)).sort((a,b)=>b.L.balance-a.L.balance||a.c.name.localeCompare(b.c.name,'ar'));}
+function custCnt(s){const r=custRows(s),d=r2(r.reduce((a,x)=>a+Math.max(0,x.L.balance),0));return '· '+(r.length===s.customers.length?r.length:r.length+' من '+s.customers.length)+' عميل · عليهم '+num(d)}
+function custList(s){
+ let list=custRows(s);
  return list.length?list.map(x=>'<div class=row onclick="go(\'cust-'+x.c.id+'\')"><span class=g><b>'+esc(x.c.name)+'</b> <span class=tag>'+esc(x.c.type||'')+'</span><br><small>'+esc(locTxt(x.c))+(x.c.phone?' · '+esc(x.c.phone):'')+'</small></span><b class="'+(x.L.balance>0?'over':'')+'">'+num(x.L.balance)+'</b></div>').join(''):'<p class=hint>ضيف أول عميل من الزر فوق.</p>'}
 function custForm(c){const t=c.id?c:{type:TYPES[0]};
  return '<form class="sec cform" onsubmit="return saveCust(this,'+(c.id||0)+')"><h3>'+(c.id?'تعديل عميل':'عميل جديد')+'</h3><input name=name placeholder="اسم العميل" required value="'+esc(c.name||'')+'">'
@@ -201,7 +209,7 @@ window.setGov=sel=>{const s=store(),cs=centersOf(s,sel.value),c=document.getElem
 window.areaSel=sel=>{const n=sel.form.elements.areanew;n.style.display=sel.value==='__new'?'':'none';if(sel.value==='__new')n.focus()};
 function VCust(){const s=store();
  if(editCust)return custForm(editCust.id?cust(s,editCust.id)||{}:{});
- return '<div class=wlcm>👥 العملاء <small>· '+s.customers.length+'</small></div><div class=sfbar><input placeholder="بحث بالاسم أو المنطقة أو التليفون" value="'+esc(custQ)+'" oninput="custQ=this.value;renderKeep()"><button class="add sm" onclick="editCust={id:0};render()">＋ عميل</button></div><div class=sfbar><select onchange="setCustGov(this.value)" style="flex:1"><option value="">كل المحافظات</option>'+s.govs.map(g=>'<option '+(g.name===custGov?'selected':'')+' value="'+esc(g.name)+'">'+esc(g.name)+'</option>').join('')+'</select><select onchange="custArea=this.value;renderKeep()" style="flex:1"><option value="">كل المراكز</option>'+centersOf(s,custGov).map(a=>'<option '+(a===custArea?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select></div><div id=lst>'+custList(s)+'</div>'}
+ return '<div class=wlcm>👥 العملاء <small id=cnt>'+custCnt(s)+'</small></div><div class=sfbar><input placeholder="بحث بالاسم أو المنطقة أو التليفون" value="'+esc(custQ)+'" oninput="custQ=this.value;renderKeep()"><button class="add sm" onclick="editCust={id:0};render()">＋ عميل</button></div><div class=sfbar><select onchange="setCustGov(this.value)" style="flex:1"><option value="">كل المحافظات</option>'+s.govs.map(g=>'<option '+(g.name===custGov?'selected':'')+' value="'+esc(g.name)+'">'+esc(g.name)+'</option>').join('')+'</select><select onchange="custArea=this.value;renderKeep()" style="flex:1"><option value="">كل المراكز</option>'+centersOf(s,custGov).map(a=>'<option '+(a===custArea?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select></div><div id=lst>'+custList(s)+'</div>'}
 window.setCustGov=v=>{custGov=v;custArea='';renderKeep()};
 window.cancelCust=()=>{const b=editCust&&editCust.back;editCust=null;route=b||route;render()};
 window.saveCust=(f,id)=>{const s=store(),d=new FormData(f),back=editCust&&editCust.back;
@@ -239,7 +247,7 @@ function debtRows(s){const t=TODAY(),q=debtQ.trim().toLowerCase();
  return s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>x.L.balance>0).filter(x=>!debtGov||x.c.gov===debtGov).filter(x=>!debtArea||x.c.area===debtArea).filter(x=>!debtAddr||(x.c.address||'')===debtAddr).filter(x=>!q||(x.c.name+' '+(x.c.gov||'')+' '+(x.c.area||'')).toLowerCase().includes(q)).sort((a,b)=>b.L.balance-a.L.balance)
  .map(x=>{const lp=x.L.pays[x.L.pays.length-1];const old=x.L.invs.length?x.L.invs[0].date:'';return{...x,last:lp?lp.date:'',old}})}
 function VDebts(){const s=store(),rows=debtRows(s),tot=r2(rows.reduce((a,r)=>a+r.L.balance,0));
- let h='<div class=wlcm>📋 المديونيات <small>· مين عليه فلوس</small></div><div class=cards><div class=card><small>إجمالي المديونيات</small><b class=over>'+num(tot)+'</b></div><div class=card><small>عدد العملاء المدينين</small><b>'+rows.length+'</b></div></div>'
+ let h='<div class=wlcm>📋 المديونيات <small>· مين عليه فلوس</small></div><div class=cards><div class=card><small>إجمالي المديونيات</small><b class=over id=dtot>'+num(tot)+'</b></div><div class=card><small>عدد العملاء المدينين</small><b id=dcnt>'+rows.length+'</b></div></div>'
  +'<div class=sfbar><input placeholder="بحث بالعميل" value="'+esc(debtQ)+'" oninput="debtQ=this.value;renderDebts()"><select onchange="setDebtGov(this.value)"><option value="">كل المحافظات</option>'+s.govs.map(g=>'<option '+(g.name===debtGov?'selected':'')+' value="'+esc(g.name)+'">'+esc(g.name)+'</option>').join('')+'</select></div>'
  +'<div class=sfbar><select onchange="setDebtArea(this.value)" style="flex:1"><option value="">كل المراكز</option>'+centersOf(s,debtGov).map(a=>'<option '+(a===debtArea?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select><select onchange="debtAddr=this.value;render()" style="flex:1"><option value="">كل العناوين</option>'+[...new Set(s.customers.filter(c=>(!debtGov||c.gov===debtGov)&&(!debtArea||c.area===debtArea)&&c.address&&ledger(s,c.id).balance>0).map(c=>c.address))].sort((a,b)=>a.localeCompare(b,'ar')).map(a=>'<option '+(a===debtAddr?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select></div>'
  +'<div class="bar2 noprint"><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة القايمة</button></div><div id=dl>'+debtList(rows)+'</div>';
@@ -254,7 +262,7 @@ function debtItems(rows){return rows.map(r=>{const c=r.c;return '<div class=dcar
  +'<button class="add sm" onclick="openPay='+c.id+';go(\'coll\')">💰 تحصيل</button><button class="add sm grey" onclick="go(\'stmt-'+c.id+'\')">كشف حساب</button></div></div>'}).join('')}
 window.setDebtGov=v=>{debtGov=v;debtArea='';debtAddr='';render()};
 window.setDebtArea=v=>{debtArea=v;debtAddr='';render()};
-window.renderDebts=()=>{const el=document.getElementById('dl');if(el)el.innerHTML=debtList(debtRows(store()))};
+window.renderDebts=()=>{const el=document.getElementById('dl'),rows=debtRows(store());if(el)el.innerHTML=debtList(rows);const a=document.getElementById('dtot'),b=document.getElementById('dcnt');if(a)a.textContent=num(r2(rows.reduce((x,r)=>x+r.L.balance,0)));if(b)b.textContent=rows.length}
 
 /* ===== التحصيلات ===== */
 let openPay=null;
@@ -265,14 +273,22 @@ function VColl(){const s=store(),m=collMonth,t=TODAY();
  const sales=r2(s.invoices.filter(v=>mkey(v.date)===m).reduce((x,v)=>x+v.total,0));
  const tg=+s.cfg.target||0;
  const rows=s.customers.map(c=>({c,L:ledger(s,c.id)})).map(x=>({...x,cm:r2(x.L.pays.filter(p=>mkey(p.date)===m).reduce((a,p)=>a+p.amount,0)+x.L.invs.filter(v=>mkey(v.date)===m).reduce((a,v)=>a+(+v.paid||0),0))})).filter(x=>x.L.balance>0||x.cm>0).sort((a,b)=>b.L.balance-a.L.balance);
- const out=r2(rows.reduce((x,r)=>x+Math.max(0,r.L.balance),0));
+ const out=r2(rows.reduce((x,r)=>x+Math.max(0,r.L.balance),0));window._collRows=rows;
  let h='<div class=wlcm>💰 التحصيلات الشهرية</div><div class=sfbar><button class="add sm" onclick="shiftM(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftM(1)">‹</button></div>'
  +'<div class=cards><div class=card><small>اتحصّل الشهر ده</small><b>'+num(total)+'</b>'+(tg?'<div class=bar><i style="width:'+Math.min(100,Math.round(total/tg*100))+'%"></i></div><small>'+Math.round(total/tg*100)+'% من هدف '+num(tg)+'</small>':'<small class=hint>حدد هدف شهري من الإعدادات</small>')+'</div>'
  +'<div class=card><small>مبيعات الشهر</small><b>'+num(sales)+'</b></div><div class=card><small>إجمالي المتبقي عند العملاء</small><b class=over>'+num(out)+'</b></div></div>';
  h+='<div class=sec><h3>تسجيل تحصيل</h3><form onsubmit="return addPay(this)" class=inl><select name=cid required><option value="">— العميل —</option>'+s.customers.map(c=>'<option value="'+c.id+'" '+(c.id===openPay?'selected':'')+'>'+esc(c.name)+' ('+num(ledger(s,c.id).balance)+')</option>').join('')+'</select><input name=amount type=number step=0.01 min=0.01 placeholder="المبلغ" required><input name=date type=date value="'+(m===t.slice(0,7)?t:m+'-01')+'"><input name=note placeholder="ملاحظة (كاش / تحويل / شيك)"><button class=add>＋ سجل</button></form></div>';
- h+='<div class=sec><h3>العملاء والرصيد</h3>'+(rows.length?rows.map(r=>'<div class=row onclick="go(\'cust-'+r.c.id+'\')"><span class=g><b>'+esc(r.c.name)+'</b><br><small>اتحصّل الشهر: '+num(r.cm)+(r.c.collectDay?' · يوم '+r.c.collectDay:'')+'</small></span><b class="'+(r.L.balance>0?'over':'')+'">'+num(r.L.balance)+'</b></div>').join(''):'<p class=hint>مفيش أرصدة.</p>')+'</div>';
+ h+='<div class=sec><h3>العملاء والرصيد <small id=ccnt class=hint></small></h3><div class=sfbar><input placeholder="بحث بالعميل" value="'+esc(collQ)+'" oninput="collQ=this.value;collRender()"></div>'+locBar(collGov,collArea,'setCollGov','setCollArea')+'<div id=cl></div></div>';
  h+='<div class=sec><h3>تحصيلات '+mname(m)+'</h3>'+(pays.length?pays.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(p=>'<div class=row><span class=g>'+esc((cust(s,p.customer_id)||{name:'؟'}).name)+'<br><small>'+fdate(p.date)+' '+esc(p.note||'')+'</small></span><b>'+num(p.amount)+'</b><button class=x onclick="delPay('+p.id+')">✕</button></div>').join(''):'<p class=hint>لسه مفيش تحصيلات مسجلة الشهر ده.</p>')+'</div>';
  openPay=null;return h}
+
+function collRender(){const rows=window._collRows||[],q=collQ.trim().toLowerCase();
+ const f=rows.filter(r=>(!collGov||r.c.gov===collGov)&&(!collArea||r.c.area===collArea)&&(!q||(r.c.name+' '+(r.c.gov||'')+' '+(r.c.area||'')).toLowerCase().includes(q)));
+ const el=document.getElementById('cl'),cc=document.getElementById('ccnt');if(!el)return;
+ el.innerHTML=f.length?f.map(r=>'<div class=row onclick="go(\'cust-'+r.c.id+'\')"><span class=g><b>'+esc(r.c.name)+'</b><br><small>'+esc(locTxt(r.c))+(locTxt(r.c)?' · ':'')+'اتحصّل الشهر: '+num(r.cm)+(r.c.collectDay?' · يوم '+r.c.collectDay:'')+'</small></span><b class="'+(r.L.balance>0?'over':'')+'">'+num(r.L.balance)+'</b></div>').join(''):'<p class=hint>مفيش أرصدة.</p>';
+ if(cc)cc.textContent='· '+f.length+(f.length!==rows.length?' من '+rows.length:'')+' عميل · المتبقي '+num(r2(f.reduce((x,r)=>x+Math.max(0,r.L.balance),0)))+' · اتحصّل '+num(r2(f.reduce((x,r)=>x+r.cm,0)))}
+window.setCollGov=v=>{collGov=v;collArea='';render()};
+window.setCollArea=v=>{collArea=v;render()};
 window.shiftM=d=>{let y=+collMonth.slice(0,4),m=+collMonth.slice(5,7)+d;if(m<1){m=12;y--}if(m>12){m=1;y++}collMonth=y+'-'+String(m).padStart(2,'0');render()};
 window.addPay=f=>{const s=store(),d=new FormData(f);s.payments.push({id:nid(s,'payments'),customer_id:+d.get('cid'),amount:r2(d.get('amount')),date:d.get('date')||TODAY(),note:String(d.get('note')||'').trim()});save(s);collMonth=String(d.get('date')||TODAY()).slice(0,7);render();return false};
 window.delPay=id=>{if(!confirm('تحذف التحصيل ده؟'))return;const s=store();s.payments=s.payments.filter(p=>p.id!==id);save(s);render()};
