@@ -229,9 +229,9 @@ function VDebts(){const s=store(),rows=debtRows(s),tot=r2(rows.reduce((a,r)=>a+r
  return h}
 function debtList(rows){if(!rows.length)return '<p class=hint>مفيش مديونيات 👍</p>';
  const G={};rows.forEach(r=>{const a=r.c.area||'بدون منطقة';(G[a]=G[a]||[]).push(r)});
- return Object.keys(G).sort((a,b)=>G[b].reduce((x,r)=>x+r.L.balance,0)-G[a].reduce((x,r)=>x+r.L.balance,0)).map(a=>'<div class=ghead><span>📍 '+esc(a)+' <small>· '+G[a].length+' عميل</small></span><b>'+num(G[a].reduce((x,r)=>x+r.L.balance,0))+'</b></div>'+debtItems(G[a])).join('')}
+ return Object.keys(G).sort((a,b)=>G[b].reduce((x,r)=>x+r.L.balance,0)-G[a].reduce((x,r)=>x+r.L.balance,0)).map(a=>'<div class=ghead><span>'+esc(a)+' <small>· '+G[a].length+' عميل</small></span><b>'+num(G[a].reduce((x,r)=>x+r.L.balance,0))+'</b></div>'+debtItems(G[a])).join('')}
 function debtItems(rows){return rows.map(r=>{const c=r.c;return '<div class=dcard><div class=row onclick="go(\'cust-'+c.id+'\')"><span class=g><b>'+esc(c.name)+'</b> <br><small>'+(c.address?'🏠 '+esc(c.address)+' · ':'')+(r.last?'آخر دفعة: '+fdate(r.last):'لسه مدفعش')+(r.old?' · أقدم فاتورة: '+fdate(r.old):'')+(c.collectDay?' · تحصيل يوم '+c.collectDay:'')+'</small></span><b class=over>'+num(r.L.balance)+'</b></div>'
- +'<div class="bar2 noprint">'+(c.phone?'<a class="add sm" href="tel:'+esc(c.phone)+'">📞</a><a class="add sm" target=_blank href="https://wa.me/'+waPhone(c.phone)+'?text='+encodeURIComponent('أهلاً '+c.name+'، تذكير بالرصيد المستحق لشركة فارما لصحة أفضل: '+num(r.L.balance)+' جنيه. شكراً لتعاملكم.')+'">واتساب</a>':'')
+ +'<div class="bar2 noprint">'+(c.phone?'<a class="add sm" href="tel:'+esc(c.phone)+'">اتصال</a><a class="add sm" target=_blank href="https://wa.me/'+waPhone(c.phone)+'?text='+encodeURIComponent('أهلاً '+c.name+'، تذكير بالرصيد المستحق لشركة فارما لصحة أفضل: '+num(r.L.balance)+' جنيه. شكراً لتعاملكم.')+'">واتساب</a>':'')
  +'<button class="add sm" onclick="openPay='+c.id+';go(\'coll\')">💰 تحصيل</button><button class="add sm grey" onclick="go(\'stmt-'+c.id+'\')">كشف حساب</button></div></div>'}).join('')}
 window.setDebtArea=v=>{debtArea=v;debtAddr='';render()};
 window.renderDebts=()=>{const el=document.getElementById('dl');if(el)el.innerHTML=debtList(debtRows(store()))};
