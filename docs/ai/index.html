@@ -76,12 +76,12 @@
       <h3 onclick="document.getElementById('settingsBox').classList.toggle('open')">⚙️ مفتاح Pollinations (اختياري، أسرع ومن غير علامة مائية)</h3>
       <div class="body">
         <div class="keyState" id="keyState">مفيش مفتاح محفوظ، شغال بالوضع المجاني العادي</div>
-        <input type="password" id="keyInput" placeholder="pk_... الصق المفتاح هنا">
+        <input type="password" id="keyInput" placeholder="sk_... الصق المفتاح السري هنا">
         <div class="row">
           <button class="btn" onclick="saveKey()">احفظ المفتاح</button>
           <button class="btn btn2" onclick="clearKey()">امسحه</button>
         </div>
-        <div class="note">المفتاح بيتحفظ على جهازك بس (في متصفحك)، ومش بيتبعت لأي حد غير Pollinations وقت توليد الصورة. تجيبه مجانًا من <a href="https://enter.pollinations.ai" target="_blank">enter.pollinations.ai</a>.</div>
+        <div class="note">المفتاح بيتحفظ على جهازك بس (في متصفحك)، ومش بيتبعت لأي حد غير Pollinations وقت توليد الصورة. تجيبه مجانًا من <a href="https://enter.pollinations.ai/keys" target="_blank">enter.pollinations.ai/keys</a>، واختار <b>Secret key</b> يبدأ بـ sk_ (مش pk_).</div>
       </div>
     </div>
 
@@ -121,6 +121,7 @@ function saveKey(){
   const v=document.getElementById('keyInput').value.trim();
   const st=document.getElementById('status');
   if(!v){ st.textContent='الصق المفتاح الأول'; st.className='status err'; return; }
+  if(v.indexOf('pk_')===0){ st.textContent='ده مفتاح تطبيق (pk_) مش مفتاح توليد. افتح enter.pollinations.ai/keys ودوس Create secret key، وانسخ اللي بيبدأ بـ sk_'; st.className='status err'; return; }
   localStorage.setItem(KEY_STORE,v);
   document.getElementById('keyInput').value='';
   refreshKeyState();
@@ -151,22 +152,34 @@ async function generate(newSeed){
   status.className='status';
   status.innerHTML='<span class="spinner"></span> بيولّد الصورة... ممكن ياخد دقيقة';
   result.innerHTML=''; actionRow.style.display='none';
+  async function show(blob){
+    const objUrl = URL.createObjectURL(blob);
+    result.innerHTML='<img src="'+objUrl+'" alt="الصورة المتولدة">';
+    document.getElementById('dlBtn').href = objUrl;
+    actionRow.style.display='flex';
+  }
   try{
     const resp = await fetch(url, opts);
     const ct = resp.headers.get('content-type') || '';
     if(resp.ok && ct.includes('image')){
       const blob = await resp.blob();
-      const objUrl = URL.createObjectURL(blob);
-      result.innerHTML='<img src="'+objUrl+'" alt="الصورة المتولدة">';
-      document.getElementById('dlBtn').href = objUrl;
-      actionRow.style.display='flex';
+      await show(blob);
       status.textContent='تمام ✅';
-    } else if(key && (resp.status===401 || resp.status===403)){
-      status.textContent='المفتاح مش مظبوط، اتأكد منه وانسخه تاني';
-      status.className='status err';
-    } else if(key && resp.status===402){
-      status.textContent='رصيد المفتاح المجاني خلص، امسح المفتاح وكمّل بالوضع العادي أو جدده من enter.pollinations.ai';
-      status.className='status err';
+    } else if(key && (resp.status===401 || resp.status===402 || resp.status===403)){
+      const why = resp.status===402 ? 'رصيد المفتاح مش مكفّي' : 'المفتاح مش مقبول (لازم sk_ مش pk_)';
+      status.innerHTML='<span class="spinner"></span> '+why+'، بنكمّل بالوضع المجاني العادي...';
+      const w2=Math.min(w,768), h2=Math.min(h,768);
+      const url2 = 'https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width='+w2+'&height='+h2+'&seed='+seed;
+      const resp2 = await fetch(url2);
+      const ct2 = resp2.headers.get('content-type') || '';
+      if(resp2.ok && ct2.includes('image')){
+        const blob2 = await resp2.blob();
+        await show(blob2);
+        status.textContent='تمام ✅ ('+why+'، فاتولدت بالوضع المجاني العادي)';
+      } else {
+        status.textContent=why+'، والخدمة المجانية مشغولة دلوقتي كمان، استنى دقيقة وجرّب تاني';
+        status.className='status err';
+      }
     } else {
       status.textContent='الخدمة المجانية مشغولة دلوقتي، استنى دقيقة وجرّب تاني';
       status.className='status err';
