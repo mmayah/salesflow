@@ -62,7 +62,7 @@ const lineVal=l=>r2((+l.qty||0)*lineAfter(l));
 const invTotal=ls=>r2(ls.reduce((t,l)=>t+lineVal(l),0));
 
 /* ===== التوجيه ===== */
-const TABS={today:'اليوم',new:'فاتورة جديدة',invoices:'الفواتير',cust:'العملاء',debts:'المديونيات',coll:'التحصيلات',settings:'الإعدادات'};
+const TABS={today:'اليوم',new:'فاتورة جديدة',invoices:'الفواتير',cust:'العملاء',debts:'المديونيات',due:'مطلوب تحصيله',coll:'التحصيلات',rep:'تقرير',settings:'الإعدادات'};
 let invGov='',invArea='',collQ='',collGov='',collArea='',custGov='',custArea='',route='today',draft=null,custQ='',invQ='',collMonth=TODAY().slice(0,7),openId=null,editCust=null;
 function go(r){if(r==='new'&&draft&&draft.editing)draft=null;route=r;window.scrollTo(0,0);render()}
 function render(){const nav=document.getElementById('nav');
@@ -71,7 +71,7 @@ function render(){const nav=document.getElementById('nav');
  if(route.startsWith('inv-'))h=VInvOne(+route.slice(4));
  else if(route.startsWith('cust-'))h=VCustOne(+route.slice(5));
  else if(route.startsWith('stmt-'))h=VStmt(+route.slice(5));
- else h=({today:VToday,new:VNew,invoices:VInv,cust:VCust,debts:VDebts,coll:VColl,settings:VSettings}[route]||VToday)();
+ else h=({today:VToday,new:VNew,invoices:VInv,cust:VCust,debts:VDebts,due:VDue,coll:VColl,rep:VRep,settings:VSettings}[route]||VToday)();
  document.getElementById('app').innerHTML=h;if(route==='coll')collRender()}
 function printAs(o){let e=document.getElementById('pg');if(!e){e=document.createElement('style');e.id='pg';document.head.appendChild(e)}
  e.textContent='@page{size:A4 '+o+';margin:10mm}';window.print()}
@@ -300,7 +300,7 @@ function VSettings(){const s=store(),c=s.cfg;
  const f=(k,l,t)=>'<label class=fl>'+l+'<input '+(t?'type='+t:'')+' value="'+esc(c[k])+'" onchange="setCfg(\''+k+'\',this.value)"></label>';
  let h='<div class=wlcm>⚙ الإعدادات</div><div class=sec><h3>بيانات الشركة (بتظهر على الفاتورة)</h3>'+f('company_ar','اسم الشركة (عربي)')+f('company_en','الاسم بالإنجليزي')+f('cr','السجل التجاري')+f('tax','البطاقة الضريبية')+f('address','العنوان (اختياري)')+f('phone','التليفون (اختياري)')+f('rep','اسمك كمندوب (يظهر في خانة المندوب)')+'</div>'
  +'<div class=sec><h3>الفواتير والهدف</h3>'+f('invno','رقم الفاتورة الجاية','number')+f('target','هدف التحصيل الشهري (جنيه)','number')+f('base','الخصم الأساسي الافتراضي %','number')+f('cash','نقدي الافتراضي %','number')+f('bonus','بونص الافتراضي %','number')+'<p class=hint>الخصومات دي بتتحط تلقائي في كل سطر وتقدر تغيرها في الفاتورة نفسها.</p></div>'
- +'<div class=sec><h3>الأصناف والأسعار</h3><p class=hint>السعر 0 معناه لسه ما اتحددش. اكتب سعر الجمهور بتاع كل صنف.</p>'
+ +'<div class=sec><h3>نسخة احتياطية</h3><p class=hint>تنزّل كل بياناتك (عملاء، فواتير، تحصيلات، مديونيات) في ملف إكسل تحتفظ بيه.</p><button class="add sm" onclick="exportXlsx()">💾 نزّل نسخة إكسل</button></div><div class=sec><h3>الأصناف والأسعار</h3><p class=hint>السعر 0 معناه لسه ما اتحددش. اكتب سعر الجمهور بتاع كل صنف.</p>'
  +s.products.map(p=>'<div class="prow"><input value="'+esc(p.name)+'" onchange="setProd('+p.id+',\'name\',this.value)" style="flex:3 1 180px"><label class=fl style="flex:1 1 90px">السعر<input type=number step=0.01 min=0 value="'+esc(p.price)+'" onchange="setProd('+p.id+',\'price\',+this.value)"></label><label class=chk><input type=checkbox '+(p.active?'checked':'')+' onchange="setProd('+p.id+',\'active\',this.checked)"> شغال</label><button class=x onclick="delProd('+p.id+')">✕</button></div>').join('')
  +'<button class="add sm" onclick="addProd()">＋ صنف جديد</button></div>'
  +'<div class=sec><h3>المحافظات والمراكز</h3><p class=hint>في بيانات العميل تختار المحافظة الأول وبعدها المركز. تقدر تضيف مراكز جديدة هنا أو من شاشة العميل.</p>'
