@@ -1,0 +1,325 @@
+/* جاما فارما — فواتير + عملاء + تحصيلات شهرية + تنظيم الشغل */
+const KEY='gama.v1';
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
+const r2=x=>Math.round((+x||0)*100)/100;
+const TODAY=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fdate=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
+const fexp=e=>{e=String(e||'');return /^\d{4}-\d{2}$/.test(e)?e.slice(5)+'/'+e.slice(0,4):e};
+const mkey=d=>String(d).slice(0,7);
+const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const mname=k=>MONTHS[+k.slice(5,7)-1]+' '+k.slice(0,4);
+const waPhone=p=>{p=String(p||'').replace(/\D/g,'');if(p.startsWith('0'))p='2'+p;return p};
+const TYPES=['مخزن أدوية','صيدلية','مستشفى','مركز طبي','دكتور','أخرى'];
+
+/* ===== تفقيط ===== */
+const ONES=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+const TENS=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+const HUND=['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+function w999(n){const p=[];const h=Math.floor(n/100),r=n%100;if(h)p.push(HUND[h]);
+ if(r){if(r<20)p.push(ONES[r]);else{const u=r%10,t=Math.floor(r/10);p.push(u?ONES[u]+' و'+TENS[t]:TENS[t])}}
+ return p.join(' و')}
+function grp(k,one,two,pl,sg){if(k===1)return one;if(k===2)return two;if(k<=10)return w999(k)+' '+pl;return w999(k).replace(/مائتان$/,'مائتا')+' '+one}
+function wordsInt(n){if(n===0)return 'صفر';const p=[];
+ const m=Math.floor(n/1e6),th=Math.floor((n%1e6)/1000),r=n%1000;
+ if(m)p.push(grp(m,'مليون','مليونان','ملايين','مليوناً'));
+ if(th)p.push(grp(th,'ألف','ألفان','آلاف','ألفاً'));
+ if(r)p.push(w999(r));return p.join(' و')}
+function tafqeet(v){v=r2(v);const i=Math.floor(v),f=Math.round((v-i)*100);
+ let t=wordsInt(i)+' جنيهاً';if(f)t+=' و'+wordsInt(f)+' قرشاً';return t+' فقط لا غير'}
+
+/* ===== البيانات ===== */
+const RAW_PRODUCTS=[
+ ['بيتبول كريم','',0]];
+const RAW_GOVS=[
+ ['المنوفية',['تلا','شبين الكوم','السادات','قويسنا','بركة السبع','منوف','أشمون','الباجور','الشهداء']],
+ ['القليوبية',['بنها','قليوب','القناطر الخيرية','الخانكة','كفر شكر','طوخ','شبين القناطر','شبرا الخيمة']],
+ ['الشرقية',['الزقازيق','منيا القمح','بلبيس','مشتول السوق','أبو حماد','أبو كبير','أولاد صقر','فاقوس','ههيا','ديرب نجم','كفر صقر','الإبراهيمية','الحسينية','صان الحجر','العاشر من رمضان']]
+];
+function emptyState(){const s={_id:{},customers:[],invoices:[],payments:[],tasks:[],products:[],govs:RAW_GOVS.map(g=>({name:g[0],centers:g[1].slice()})),
+ cfg:{company_ar:'جاما فارما',company_en:'Gama Pharma',cr:'98164',tax:'750-861-574',address:'',phone:'',rep:'',invno:1,target:0,base:30,cash:25,bonus:5}};
+ RAW_PRODUCTS.forEach(p=>s.products.push({id:nid(s,'products'),name:p[0],pack:p[1],price:p[2],active:true}));return s}
+function nid(s,k){s._id[k]=(s._id[k]||0)+1;return s._id[k]}
+function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ if(!s){s=emptyState();localStorage.setItem(KEY,JSON.stringify(s))}
+ for(const t of['customers','invoices','payments','tasks','products'])if(!s[t])s[t]=[];
+ if(!s._id)s._id={};if(!Array.isArray(s.areas))s.areas=[];s.customers.forEach(c=>{const a=String(c.area||'').trim();if(a&&!s.areas.includes(a))s.areas.push(a)});
+ if(!Array.isArray(s.govs)||!s.govs.length)s.govs=RAW_GOVS.map(g=>({name:g[0],centers:g[1].slice()}));
+ RAW_GOVS.forEach(r=>{const g=s.govs.filter(x=>String(x.name).trim()===r[0])[0];if(!g)s.govs.push({name:r[0],centers:r[1].slice()});else{if(!Array.isArray(g.centers))g.centers=[];if(!g.centers.length)g.centers=r[1].slice()}});
+ const NZ=t=>String(t||'').trim().replace(/[أإآ]/g,'ا').replace(/[يى]/g,'ي').replace(/[ةه]/g,'ه');s.customers.forEach(c=>{if(c.gov===undefined){const a=String(c.area||'').trim();let g='';if(a){const h=s.govs.filter(x=>x.centers.indexOf(a)>-1)[0];if(h)g=h.name;else{const gg=s.govs.filter(x=>NZ(x.name)===NZ(a))[0];if(gg){g=gg.name;c.area=''}else{const h2=s.govs.filter(x=>x.centers.some(y=>NZ(y)===NZ(a)))[0];if(h2){g=h2.name;c.area=h2.centers.filter(y=>NZ(y)===NZ(a))[0]}}}}c.gov=g}});const DP={'بوفكسيل 10% تركيز عبوة 60 مل':50,'بوفكسيل 10% تركيز عبوة 120 مل':82};s.products.forEach(p=>{if(!p.price||+p.price===0){const v=DP[String(p.name).trim()];if(v)p.price=v}});const D=emptyState().cfg;if(!s.cfg)s.cfg=D;
+ for(const k of['company_ar','company_en','cr','tax'])if(!s.cfg[k])s.cfg[k]=D[k];
+ return s}
+const save=s=>{localStorage.setItem(KEY,JSON.stringify(s));localStorage.setItem('gama.v1.mt',String(Date.now()));localStorage.setItem('gama.v1.dirty','1');if(window.cloudPush)cloudPush()};
+const cust=(s,id)=>s.customers.find(a=>a.id===id);
+const prod=(s,id)=>s.products.find(a=>a.id===id);
+function ledger(s,id){const invs=s.invoices.filter(v=>v.customer_id===id).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
+ const pays=s.payments.filter(p=>p.customer_id===id).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
+ const c0=cust(s,id),opening=r2(c0&&c0.openingDebt),inv=r2(invs.reduce((t,v)=>t+v.total,0)),owed=inv+opening,paid=pays.reduce((t,p)=>t+p.amount,0)+invs.reduce((t,v)=>t+(+v.paid||0),0);
+ return{invs,pays,opening,inv,owed:r2(owed),paid:r2(paid),balance:r2(owed-paid)}}
+const lineAfter=l=>r2((+l.price||0)*(1-(+l.base||0)/100));
+const lineVal=l=>r2((+l.qty||0)*lineAfter(l));
+const invTotal=ls=>r2(ls.reduce((t,l)=>t+lineVal(l),0));
+
+/* ===== التوجيه ===== */
+const TABS={today:'اليوم',new:'فاتورة جديدة',invoices:'الفواتير',cust:'العملاء',debts:'المديونيات',due:'مطلوب تحصيله',coll:'التحصيلات',rep:'تقرير',settings:'الإعدادات'};
+let invGov='',invArea='',collQ='',collGov='',collArea='',custGov='',custArea='',route='today',draft=null,custQ='',invQ='',collMonth=TODAY().slice(0,7),openId=null,editCust=null;
+function go(r){if(r==='new'&&draft&&draft.editing)draft=null;route=r;window.scrollTo(0,0);render()}
+function render(){const nav=document.getElementById('nav');
+ nav.innerHTML=Object.entries(TABS).map(([k,v])=>'<button class="'+(route===k||route.startsWith(k+'-')?'on':'')+'" onclick="go(\''+k+'\')">'+v+'</button>').join('');
+ let h;
+ if(route.startsWith('inv-'))h=VInvOne(+route.slice(4));
+ else if(route.startsWith('cust-'))h=VCustOne(+route.slice(5));
+ else if(route.startsWith('stmt-'))h=VStmt(+route.slice(5));
+ else h=({today:VToday,new:VNew,invoices:VInv,cust:VCust,debts:VDebts,due:VDue,coll:VColl,rep:VRep,collrep:VCollRep,settings:VSettings}[route]||VToday)();
+ document.getElementById('app').innerHTML=h;if(route==='coll')collRender()}
+function printAs(o){let e=document.getElementById('pg');if(!e){e=document.createElement('style');e.id='pg';document.head.appendChild(e)}
+ e.textContent='@page{size:A4 '+o+';margin:10mm}';window.print()}
+
+/* ===== اليوم ===== */
+function VToday(){const s=store(),t=TODAY(),m=t.slice(0,7);
+ const sales=(a)=>s.invoices.filter(v=>a(v.date)).reduce((x,v)=>x+v.total,0);
+ const coll=a=>s.payments.filter(p=>a(p.date)).reduce((x,p)=>x+p.amount,0)+s.invoices.filter(v=>a(v.date)).reduce((x,v)=>x+(+v.paid||0),0);
+ const out=s.customers.reduce((x,c)=>x+Math.max(0,ledger(s,c.id).balance),0);
+ const tg=+s.cfg.target||0,cm=coll(d=>mkey(d)===m);
+ let h='<div class=wlcm>👋 أهلاً'+(s.cfg.rep?' '+esc(s.cfg.rep):'')+' <small>· '+fdate(t)+'</small></div>'
+ +'<div class=cards><div class=card><small>مبيعات النهارده</small><b>'+num(sales(d=>d===t))+'</b></div>'
+ +'<div class=card><small>مبيعات '+mname(m)+'</small><b>'+num(sales(d=>mkey(d)===m))+'</b></div>'
+ +'<div class=card><small>تحصيل '+mname(m)+'</small><b>'+num(cm)+'</b>'+(tg?'<div class=bar><i style="width:'+Math.min(100,Math.round(cm/tg*100))+'%"></i></div><small>'+Math.round(cm/tg*100)+'% من '+num(tg)+'</small>':'')+'</div>'
+ +'<div class=card><small>مديونيات العملاء</small><b>'+num(out)+'</b></div></div>';
+ /* مهام */
+ const tasks=s.tasks.filter(x=>!x.done).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const late=tasks.filter(x=>x.date<t),now=tasks.filter(x=>x.date===t),soon=tasks.filter(x=>x.date>t).slice(0,8);
+ const row=x=>'<div class=row><input type=checkbox onchange="doneTask('+x.id+')"><span class=g><b>'+esc(x.title)+'</b>'+(x.customer_id&&cust(s,x.customer_id)?' <small>· '+esc(cust(s,x.customer_id).name)+'</small>':'')+(x.date!==t?' <small class='+(x.date<t?'over':'hint')+'>'+fdate(x.date)+'</small>':'')+'</span><button class="x" onclick="delTask('+x.id+')">✕</button></div>';
+ h+='<div class=sec><h3>📌 شغل النهارده</h3>'+(late.length?'<div class=over>متأخر</div>'+late.map(row).join(''):'')+(now.length?now.map(row).join(''):'<p class=hint>مفيش مهام النهارده. ضيف زيارة أو مهمة تحت.</p>')
+ +(soon.length?'<div class=hint style="margin-top:8px">الأيام الجاية</div>'+soon.map(row).join(''):'')
+ +'<form onsubmit="return addTask(this)" class=inl><input name=title placeholder="مهمة أو زيارة (مثلاً: زيارة مخزن النهضة)" required><select name=cid><option value="">— عميل (اختياري)</option>'+s.customers.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select><input name=date type=date value="'+t+'"><button class=add>＋ ضيف</button></form></div>';
+ /* تحصيل مستحق */
+ const day=+t.slice(8,10);
+ const due=s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>x.L.balance>0&&(!x.c.collectDay||x.c.collectDay<=day)&&!x.L.pays.some(p=>mkey(p.date)===m)).sort((a,b)=>b.L.balance-a.L.balance).slice(0,8);
+ h+='<div class=sec><h3>💰 محتاج تحصيل</h3>'+(due.length?due.map(x=>'<div class=row onclick="go(\'cust-'+x.c.id+'\')"><span class=g><b>'+esc(x.c.name)+'</b> <small>'+esc(locTxt(x.c))+(x.c.collectDay?' · يوم '+x.c.collectDay:'')+'</small></span><b class=over>'+num(x.L.balance)+'</b></div>').join('')+'<p class=hint>عملاء عليهم رصيد ولسه مدفعوش الشهر ده.</p>':'<p class=hint>مفيش حد متأخر دلوقتي 👍</p>')+'</div>';
+ h+='<button class="add big" onclick="go(\'new\')">🧾 فاتورة جديدة</button>';
+ return h}
+window.addTask=f=>{const s=store(),d=new FormData(f);s.tasks.push({id:nid(s,'tasks'),title:String(d.get('title')).trim(),customer_id:+d.get('cid')||null,date:d.get('date')||TODAY(),done:false});save(s);render();return false};
+window.doneTask=id=>{const s=store(),t=s.tasks.find(x=>x.id===id);if(t)t.done=true;save(s);render()};
+window.delTask=id=>{const s=store();s.tasks=s.tasks.filter(x=>x.id!==id);save(s);render()};
+
+/* ===== فاتورة جديدة ===== */
+function newLine(s,pid){const c=s.cfg,p=pid?prod(s,pid):null;return{pid:pid||'',name:p?p.name:'',expiry:'',batch:'',qty:1,price:p?p.price:0,base:+c.base,cash:+c.cash,bonus:+c.bonus}}
+function VNew(){const s=store(),c=s.cfg;
+ if(!draft)draft={customer_id:'',date:TODAY(),no:c.invno,note:'',paid:'',lines:[newLine(s,0)]};
+ const d=draft;
+ const opts='<option value="">— اختار العميل —</option>'+s.customers.map(a=>'<option value="'+a.id+'" '+(a.id==d.customer_id?'selected':'')+'>'+esc(a.name)+(locTxt(a)?' — '+esc(locTxt(a)):'')+'</option>').join('');
+ const popts=l=>'<option value="">— صنف —</option>'+s.products.filter(p=>p.active||p.id==l.pid).map(p=>'<option value="'+p.id+'" '+(p.id==l.pid?'selected':'')+'>'+esc(p.name)+'</option>').join('');
+ let h='<div class=wlcm>'+(d.editing?'✏ تعديل فاتورة':'🧾 فاتورة جديدة')+' <small>· رقم '+esc(d.no)+'</small></div>'+(d.editing?'<p class=hint>غيّر العميل أو أي بيانات واضغط حفظ. المبيعات والأرصدة بتتحدث تلقائي. <button class="add sm grey" onclick="draft=null;go(\'invoices\')">إلغاء التعديل</button></p>':'');
+ if(!s.customers.length)h+='<p class=hint>ضيف عميل الأول من تبويب «العملاء» (أو من الزر اللي جنب القائمة).</p>';
+ h+='<div class=sec><div class=inl><select onchange="setD(\'customer_id\',this.value)" style="flex:3">'+opts+'</select><button class="add sm grey" onclick="draftNewCust()">＋ عميل</button></div>'
+ +'<div class=inl><label class=fl>التاريخ<input type=date value="'+d.date+'" onchange="setD(\'date\',this.value)"></label><label class=fl>رقم الفاتورة<input value="'+esc(d.no)+'" oninput="setD(\'no\',this.value,1)"></label></div></div>';
+ h+='<div id=lines>'+d.lines.map((l,i)=>lineHtml(l,i,popts(l))).join('')+'</div>'
+ +'<button class="add grey" onclick="addLine()">＋ صنف تاني</button>'
+ +'<div class=sec><label class=fl>مدفوع حالاً (اختياري)<input type=number step=0.01 min=0 value="'+esc(d.paid)+'" oninput="setD(\'paid\',this.value,1)"></label><input placeholder="ملاحظة (اختياري)" value="'+esc(d.note)+'" oninput="setD(\'note\',this.value,1)"></div>'
+ +'<div class="panel tot"><span>الإجمالي</span><b id=dtot>'+num(invTotal(d.lines))+'</b> جنيه</div>'
+ +'<button class="add big" onclick="saveInv()">'+(d.editing?'💾 حفظ التعديل':'💾 حفظ الفاتورة وطباعتها')+'</button>';
+ return h}
+function lineHtml(l,i,po){const z=!l.price&&l.pid;
+ return '<div class="line"><div class=inl><select onchange="pickProd('+i+',this.value)" style="flex:1">'+po+'</select><button class=x onclick="delLine('+i+')">✕</button></div>'
+ +'<div class=g4><label class=fl>الصلاحية<input type=month value="'+esc(l.expiry)+'" oninput="setL('+i+',\'expiry\',this.value,1)"></label>'
+ +'<label class=fl>التشغيلة<input value="'+esc(l.batch)+'" oninput="setL('+i+',\'batch\',this.value,1)"></label>'
+ +'<label class=fl>الكمية<input type=number min=0 step=1 value="'+esc(l.qty)+'" oninput="setL('+i+',\'qty\')"></label>'
+ +'<label class=fl>السعر'+(z?' <b class=over>⚠ حدده</b>':'')+'<input type=number min=0 step=0.01 value="'+esc(l.price)+'" oninput="setL('+i+',\'price\')"></label>'
+ +'<label class=fl>الخصم الأساسي %<input type=number min=0 max=100 step=0.01 value="'+esc(l.base)+'" oninput="setL('+i+',\'base\')"></label>'
+ +'<label class=fl>نقدي %<input type=number min=0 step=0.01 value="'+esc(l.cash)+'" oninput="setL('+i+',\'cash\',this.value,1)"></label>'
+ +'<label class=fl>بونص %<input type=number min=0 step=0.01 value="'+esc(l.bonus)+'" oninput="setL('+i+',\'bonus\',this.value,1)"></label></div>'
+ +'<div class=lv>بعد الخصم: <b id="la'+i+'">'+num(lineAfter(l))+'</b> × '+'<span id="lq'+i+'">'+esc(l.qty)+'</span> = <b id="lv'+i+'">'+num(lineVal(l))+'</b></div></div>'}
+function refreshCalc(){draft.lines.forEach((l,i)=>{const a=document.getElementById('la'+i),q=document.getElementById('lq'+i),v=document.getElementById('lv'+i);if(a){a.textContent=num(lineAfter(l));q.textContent=l.qty;v.textContent=num(lineVal(l))}});const t=document.getElementById('dtot');if(t)t.textContent=num(invTotal(draft.lines))}
+window.setD=(k,v,quiet)=>{draft[k]=k==='customer_id'?+v||'':v;if(!quiet&&k!=='date')render()};
+window.setL=(i,k,v,quiet)=>{const e=event&&event.target;if(v===undefined)v=e.value;draft.lines[i][k]=(k==='qty'||k==='price'||k==='base')?(v===''?'':+v):v;refreshCalc()};
+window.pickProd=(i,pid)=>{const s=store(),old=draft.lines[i],n=newLine(s,+pid||0);n.expiry=old.expiry;n.batch=old.batch;n.qty=old.qty;draft.lines[i]=n;render()};
+window.addLine=()=>{draft.lines.push(newLine(store(),0));render()};
+window.delLine=i=>{draft.lines.splice(i,1);if(!draft.lines.length)draft.lines.push(newLine(store(),0));render()};
+window.draftNewCust=()=>{editCust={id:0,back:'new'};route='cust';render()};
+window.saveInv=()=>{const s=store(),d=draft;
+ if(!d.customer_id){alert('اختار العميل الأول');return}
+ const ls=d.lines.filter(l=>(l.pid||l.name)&&(+l.qty>0));
+ if(!ls.length){alert('ضيف صنف واحد على الأقل بكمية');return}
+ if(ls.some(l=>!(+l.price>0))&&!confirm('فيه صنف سعره صفر. تحفظ برضه؟ (تقدر تحدد سعره من الإعدادات)'))return;
+ const inv={id:d.editing?0:nid(s,'invoices'),no:String(d.no||s.cfg.invno),date:d.date||TODAY(),customer_id:d.customer_id,note:d.note||'',paid:+d.paid||0,
+  lines:ls.map(l=>({pid:l.pid,name:l.name||(prod(s,l.pid)||{}).name||'',expiry:l.expiry,batch:l.batch,qty:+l.qty,price:+l.price||0,base:+l.base||0,cash:l.cash,bonus:l.bonus})),total:0};
+ inv.total=invTotal(inv.lines);
+ if(d.editing){const ex=s.invoices.find(x=>x.id===d.editing);if(ex){inv.id=ex.id;Object.assign(ex,inv);save(s);draft=null;go('inv-'+ex.id);return}}
+ const no=+d.no;if(no&&no>=s.cfg.invno)s.cfg.invno=no+1;else if(!no)s.cfg.invno=(+s.cfg.invno||0)+1;
+ s.invoices.push(inv);save(s);draft=null;go('inv-'+inv.id)};
+
+/* ===== عرض/طباعة فاتورة ===== */
+function invHtml(s,v){const c=s.cfg,cu=cust(s,v.customer_id)||{name:'',area:''};
+ const rows=v.lines.map((l,i)=>'<tr'+(i%2?' class=alt':'')+'><td>'+(i+1)+'</td><td class=nm>'+esc(l.name)+'</td><td>'+esc(fexp(l.expiry))+'</td><td>'+esc(l.batch)+'</td><td>'+num(l.qty)+'</td><td>'+num(l.price)+'</td><td>'+num(l.base)+'%</td><td>'+(l.cash===''||l.cash==null?'':num(l.cash)+'%')+'</td><td>'+(l.bonus===''||l.bonus==null?'':num(l.bonus)+'%')+'</td><td>'+num(lineAfter(l))+'</td><td><b>'+num(lineVal(l))+'</b></td></tr>').join('');
+ let fill='';for(let i=v.lines.length;i<7;i++)fill+='<tr'+(i%2?' class=alt':'')+'><td>&nbsp;</td>'+'<td></td>'.repeat(10)+'</tr>';
+ return '<div class=pinvw><div class=pinv>'
+ +'<table class=ph><tr><td class=a><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small>'+(c.address?'<small>'+esc(c.address)+(c.phone?' · '+esc(c.phone):'')+'</small>':'')+'</td><td class=b>فاتورة</td><td class=c>'+(c.cr?'<b>س.ت: <bdi dir=ltr>'+esc(c.cr)+'</bdi></b>':'')+(c.tax?'<b>ب.ض: <bdi dir=ltr>'+esc(c.tax)+'</bdi></b>':'')+'</td></tr></table>'
+ +'<table class=pi><tr><th>اسم العميل</th><td><b>'+esc(cu.name)+'</b></td><th>التاريخ</th><td>'+fdate(v.date)+'</td></tr><tr><th>المنطقة</th><td>'+esc(locTxt(cu))+'</td><th>رقم الفاتورة</th><td>'+esc(v.no||'')+'</td></tr></table>'
+ +'<table class=pt><thead><tr><th>م</th><th>الصنف</th><th>الصلاحية</th><th>التشغيلة</th><th>الكمية</th><th>السعر</th><th>الخصم الأساسي</th><th>نقدي</th><th>بونص</th><th>السعر بعد الخصم</th><th>القيمة</th></tr></thead><tbody>'+rows+fill+'</tbody></table>'
+ +'<table class=ptot><tr><td class=l>الإجمالي</td><td class=w>'+esc(tafqeet(v.total))+'</td><td class=n>'+num(v.total)+'</td></tr></table>'
+ +(v.note?'<p class=pnote>ملاحظة: '+esc(v.note)+'</p>':'')
+ +'<table class=ps><tr><th>اسم المندوب</th><th>اسم مستلم البضاعة</th><th>ختم المكان</th></tr><tr><td>'+esc(c.rep||'')+'</td><td></td><td></td></tr></table></div></div>'}
+function VInvOne(id){const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return '<p>الفاتورة مش موجودة.</p>';
+ const L=ledger(s,v.customer_id);
+ return '<div class="noprint bar2"><button class=add onclick="printAs(\'landscape\')">🖨 طباعة</button> <button class="add grey" onclick="go(\'invoices\')">كل الفواتير</button> <button class="add grey" onclick="go(\'new\')">＋ فاتورة جديدة</button> <button class="add grey" onclick="editInv('+id+')">✏ تعديل</button> <button class="add grey" onclick="delInv('+id+')">🗑 حذف</button></div>'
+ +invHtml(s,v)+'<p class="hint noprint">رصيد العميل دلوقتي: <b>'+num(L.balance)+'</b> جنيه</p>'}
+window.delInv=id=>{if(!confirm('تحذف الفاتورة دي؟'))return;const s=store();s.invoices=s.invoices.filter(x=>x.id!==id);save(s);go('invoices')};
+window.editInv=id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;
+ draft={customer_id:v.customer_id,date:v.date,no:v.no,note:v.note,paid:v.paid||'',lines:v.lines.map(l=>({...l})),editing:id};route='new';render()};
+
+
+function fCenters(s,g){const set=new Set(g?centersOf(s,g):[].concat(...s.govs.map(x=>x.centers)));s.customers.forEach(c=>{if(c.area&&(!g||c.gov===g))set.add(c.area)});return [...set].sort((a,b)=>a.localeCompare(b,'ar'))}
+function locBar(g,a,gf,af){const s=store();return '<div class=sfbar><select onchange="'+gf+'(this.value)" style="flex:1"><option value="">كل المحافظات</option>'+s.govs.map(x=>'<option '+(x.name===g?'selected':'')+' value="'+esc(x.name)+'">'+esc(x.name)+'</option>').join('')+'</select><select onchange="'+af+'(this.value)" style="flex:1"><option value="">كل المراكز</option>'+fCenters(s,g).map(x=>'<option '+(x===a?'selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'</select></div>'}
+function invFilter(s){const q=invQ.trim().toLowerCase();let list=s.invoices.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
+ if(invGov||invArea)list=list.filter(v=>{const c=cust(s,v.customer_id)||{};return (!invGov||c.gov===invGov)&&(!invArea||c.area===invArea)});
+ if(q)list=list.filter(v=>((cust(s,v.customer_id)||{}).name||'').toLowerCase().includes(q)||String(v.no).includes(q));return list}
+function invCnt(s,list){const t=r2(list.reduce((a,v)=>a+(+v.total||0),0));return '· '+(list.length===s.invoices.length?list.length:list.length+' من '+s.invoices.length)+' فاتورة · إجمالي '+num(t)}
+window.setInvGov=v=>{invGov=v;invArea='';render()};
+window.setInvArea=v=>{invArea=v;render()};
+function VInv(){const s=store(),list=invFilter(s);
+ return '<div class=wlcm>🧾 الفواتير <small id=cnt>'+invCnt(s,list)+'</small></div><div class=sfbar><input placeholder="بحث بالعميل أو رقم الفاتورة" value="'+esc(invQ)+'" oninput="invQ=this.value;renderKeep()"></div>'+locBar(invGov,invArea,'setInvGov','setInvArea')+'<div id=lst>'+invList(s,list)+'</div>'}
+function invList(s,list){return list.length?list.map(v=>{const c=cust(s,v.customer_id)||{name:'؟'};return '<div class=row onclick="go(\'inv-'+v.id+'\')"><b class=no>#'+esc(v.no)+'</b><span class=g>'+esc(c.name)+'<br><small>'+fdate(v.date)+' · '+v.lines.length+' صنف</small></span><b>'+num(v.total)+'</b><button class="add sm" onclick="event.stopPropagation();editInv('+v.id+')">✏ تعديل</button><button class="add sm del" onclick="event.stopPropagation();delInv('+v.id+')">🗑 مسح</button></div>'}).join(''):'<p class=hint>مفيش فواتير لسه.</p>'}
+window.renderKeep=()=>{const s=store();let el=document.getElementById('lst');if(!el)return render();const cn=document.getElementById('cnt');
+ if(route==='invoices'){const list=invFilter(s);el.innerHTML=invList(s,list);if(cn)cn.textContent=invCnt(s,list)}
+ else{el.innerHTML=custList(s);if(cn)cn.textContent=custCnt(s)}};
+
+/* ===== العملاء ===== */
+function govNames(s){return s.govs.map(g=>g.name)}
+function centersOf(s,g){const x=s.govs.filter(y=>y.name===g)[0];return x?x.centers.slice().sort((a,b)=>a.localeCompare(b,'ar')):[ ]}
+function addCenterTo(s,g,c){const x=s.govs.filter(y=>y.name===g)[0];if(x&&c&&x.centers.indexOf(c)<0)x.centers.push(c)}
+function locTxt(c){return [c.gov,c.area].filter(Boolean).join(' · ')}
+function custRows(s){const q=custQ.trim().toLowerCase();return s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>!custGov||x.c.gov===custGov).filter(x=>!custArea||x.c.area===custArea).filter(x=>!q||(x.c.name+' '+(x.c.gov||'')+' '+(x.c.area||'')+' '+(x.c.phone||'')).toLowerCase().includes(q)).sort((a,b)=>b.L.balance-a.L.balance||a.c.name.localeCompare(b.c.name,'ar'));}
+function custCnt(s){const r=custRows(s),d=r2(r.reduce((a,x)=>a+Math.max(0,x.L.balance),0));return '· '+(r.length===s.customers.length?r.length:r.length+' من '+s.customers.length)+' عميل · عليهم '+num(d)}
+function custList(s){
+ let list=custRows(s);
+ return list.length?list.map(x=>'<div class=row onclick="go(\'cust-'+x.c.id+'\')"><span class=g><b>'+esc(x.c.name)+'</b> <span class=tag>'+esc(x.c.type||'')+'</span><br><small>'+esc(locTxt(x.c))+(x.c.phone?' · '+esc(x.c.phone):'')+'</small></span><b class="'+(x.L.balance>0?'over':'')+'">'+num(x.L.balance)+'</b></div>').join(''):'<p class=hint>ضيف أول عميل من الزر فوق.</p>'}
+function custForm(c){const t=c.id?c:{type:TYPES[0]};
+ return '<form class="sec cform" onsubmit="return saveCust(this,'+(c.id||0)+')"><h3>'+(c.id?'تعديل عميل':'عميل جديد')+'</h3><input name=name placeholder="اسم العميل" required value="'+esc(c.name||'')+'">'
+ +'<select name=type>'+TYPES.map(x=>'<option '+(x===t.type?'selected':'')+'>'+x+'</option>').join('')+'</select>'
+ +govAreaSelect(c.gov||'',c.area||'')+'<input name=phone type=tel placeholder="التليفون" value="'+esc(c.phone||'')+'"><input name=address list=addrs placeholder="العنوان (اختار من القايمة أو اكتب جديد)" value="'+esc(c.address||'')+'" autocomplete=off><datalist id=addrs>'+addrList().map(a=>'<option value="'+esc(a)+'">').join('')+'</datalist>'
+ +'<label class=fl>مديونية قديمة / رصيد سابق (جنيه، لو عليه فلوس قبل البرنامج)<input name=open type=number step=0.01 min=0 value="'+esc(c.openingDebt||'')+'"></label><label class=fl>يوم التحصيل الشهري (1-28، اختياري)<input name=day type=number min=1 max=28 value="'+esc(c.collectDay||'')+'"></label><input name=note placeholder="ملاحظات" value="'+esc(c.note||'')+'">'
+ +'<div class=inl><button class=add>حفظ</button><button type=button class="add grey" onclick="cancelCust()">إلغاء</button></div></form>'}
+function addrList(){const s=store();return [...new Set(s.customers.map(c=>String(c.address||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'))}
+function govAreaSelect(gov,cur){const s=store(),G=govNames(s),g=G.indexOf(gov)>-1?gov:(G[0]||'');
+ return '<label class=fl>المحافظة<select name=gov onchange="setGov(this)">'+G.map(x=>'<option '+(x===g?'selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'</select></label>'
+ +'<label class=fl>المركز / المدينة<select name=areasel id=csel onchange="areaSel(this)"><option value="">— اختار المركز —</option>'+centersOf(s,g).map(a=>'<option '+(a===cur?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'<option value="__new">＋ مركز جديد...</option></select></label><input name=areanew placeholder="اكتب اسم المركز الجديد" style="display:none">'}
+window.setGov=sel=>{const s=store(),cs=centersOf(s,sel.value),c=document.getElementById('csel');if(!c)return;
+ c.innerHTML='<option value="">— اختار المركز —</option>'+cs.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'<option value="__new">＋ مركز جديد...</option>';
+ const n=sel.form&&sel.form.elements.areanew;if(n){n.style.display='none';n.value=''}};
+window.areaSel=sel=>{const n=sel.form.elements.areanew;n.style.display=sel.value==='__new'?'':'none';if(sel.value==='__new')n.focus()};
+function VCust(){const s=store();
+ if(editCust)return custForm(editCust.id?cust(s,editCust.id)||{}:{});
+ return '<div class=wlcm>👥 العملاء <small id=cnt>'+custCnt(s)+'</small></div><div class=sfbar><input placeholder="بحث بالاسم أو المنطقة أو التليفون" value="'+esc(custQ)+'" oninput="custQ=this.value;renderKeep()"><button class="add sm" onclick="editCust={id:0};render()">＋ عميل</button></div><div class=sfbar><select onchange="setCustGov(this.value)" style="flex:1"><option value="">كل المحافظات</option>'+s.govs.map(g=>'<option '+(g.name===custGov?'selected':'')+' value="'+esc(g.name)+'">'+esc(g.name)+'</option>').join('')+'</select><select onchange="custArea=this.value;renderKeep()" style="flex:1"><option value="">كل المراكز</option>'+fCenters(s,custGov).map(a=>'<option '+(a===custArea?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select></div><div id=lst>'+custList(s)+'</div>'}
+window.setCustGov=v=>{custGov=v;custArea='';render()};
+window.cancelCust=()=>{const b=editCust&&editCust.back;editCust=null;route=b||route;render()};
+window.saveCust=(f,id)=>{const s=store(),d=new FormData(f),back=editCust&&editCust.back;
+ const gsel=String(d.get('gov')||'').trim();
+ const o={name:String(d.get('name')).trim(),type:d.get('type'),gov:gsel,area:d.get('areasel')==='__new'?String(d.get('areanew')||'').trim():String(d.get('areasel')||'').trim(),phone:String(d.get('phone')).trim(),address:String(d.get('address')).trim(),collectDay:+d.get('day')||0,openingDebt:r2(d.get('open')),note:String(d.get('note')).trim()};
+ if(o.area&&!s.areas.includes(o.area))s.areas.push(o.area);if(o.gov&&o.area)addCenterTo(s,o.gov,o.area);
+ let cid=id;if(id)Object.assign(cust(s,id),o);else{cid=nid(s,'customers');s.customers.push({id:cid,...o})}
+ save(s);editCust=null;if(back==='new'&&draft){draft.customer_id=cid;route='new'}else if(id)route='cust-'+id;render();return false};
+function VCustOne(id){const s=store(),c=cust(s,id);if(!c)return '<p>العميل مش موجود.</p>';const L=ledger(s,id);
+ if(editCust&&editCust.id===id)return custForm(c);
+ let h='<div class=wlcm>'+esc(c.name)+' <small>· '+esc(c.type||'')+(locTxt(c)?' · '+esc(locTxt(c)):'')+'</small></div>'
+ +'<div class=cards>'+(L.opening?'<div class=card><small>رصيد سابق (قديم)</small><b>'+num(L.opening)+'</b></div>':'')+'<div class=card><small>فواتير جديدة</small><b>'+num(L.inv)+'</b></div><div class=card><small>المدفوع</small><b>'+num(L.paid)+'</b></div><div class=card><small>الرصيد المتبقي</small><b class="'+(L.balance>0?'over':'')+'">'+num(L.balance)+'</b></div></div>'
+ +'<div class=bar2>'+(c.phone?'<a class="add sm" href="tel:'+esc(c.phone)+'">📞 اتصال</a> <a class="add sm" target=_blank href="https://wa.me/'+waPhone(c.phone)+'?text='+encodeURIComponent('أهلاً '+c.name+'، تذكير بالرصيد المستحق لشركة '+s.cfg.company_ar+': '+num(L.balance)+' جنيه. شكراً لتعاملكم.')+'">واتساب تذكير</a> ':'')
+ +'<button class="add sm" onclick="newInvFor('+id+')">🧾 فاتورة</button> <button class="add sm" onclick="openPay='+id+';go(\'coll\')">💰 تحصيل</button> <button class="add sm grey" onclick="go(\'stmt-'+id+'\')">كشف حساب</button> <button class="add sm grey" onclick="editCust={id:'+id+'};render()">✏ تعديل</button> <button class="add sm grey" onclick="delCust('+id+')">🗑</button></div>';
+ if(c.address||c.note||c.collectDay)h+='<p class=hint>'+esc(c.address||'')+(c.collectDay?' · تحصيل يوم '+c.collectDay+' من الشهر':'')+(c.note?' · '+esc(c.note):'')+'</p>';
+ h+='<div class=sec><h3>الفواتير</h3>'+(L.invs.length?L.invs.slice().reverse().map(v=>'<div class=row onclick="go(\'inv-'+v.id+'\')"><b class=no>#'+esc(v.no)+'</b><span class=g>'+fdate(v.date)+'</span><b>'+num(v.total)+'</b></div>').join(''):'<p class=hint>لا يوجد.</p>')+'</div>'
+ +'<div class=sec><h3>التحصيلات</h3>'+(L.pays.length?L.pays.slice().reverse().map(p=>'<div class=row><span class=g>'+fdate(p.date)+' <small>'+esc(p.note||'')+'</small></span><b>'+num(p.amount)+'</b><button class=x onclick="delPay('+p.id+')">✕</button></div>').join(''):'<p class=hint>لا يوجد.</p>')+'</div>';
+ return h}
+window.newInvFor=id=>{draft={customer_id:id,date:TODAY(),no:store().cfg.invno,note:'',paid:'',lines:[newLine(store(),0)]};go('new')};
+window.delCust=id=>{const s=store();if(s.invoices.some(v=>v.customer_id===id)||s.payments.some(p=>p.customer_id===id)){alert('العميل ده عليه فواتير أو تحصيلات. مينفعش يتحذف.');return}
+ if(!confirm('تحذف العميل؟'))return;s.customers=s.customers.filter(c=>c.id!==id);save(s);go('cust')};
+function VStmt(id){const s=store(),c=cust(s,id);if(!c)return '';const L=ledger(s,id);
+ const ev=[];if(L.opening)ev.push({d:'0000',t:'رصيد سابق (مديونية قديمة)',dr:L.opening,cr:0,o:-1});L.invs.forEach(v=>{ev.push({d:v.date,t:'فاتورة #'+v.no,dr:v.total,cr:+v.paid||0,o:v.id})});L.pays.forEach(p=>ev.push({d:p.date,t:'تحصيل'+(p.note?' — '+p.note:''),dr:0,cr:p.amount,o:1e9+p.id}));
+ ev.sort((a,b)=>String(a.d).localeCompare(String(b.d))||a.o-b.o);let bal=0;
+ const rows=ev.map(e=>{bal=r2(bal+e.dr-e.cr);return '<tr><td>'+(e.d==='0000'?'—':fdate(e.d))+'</td><td class=nm>'+esc(e.t)+'</td><td>'+(e.dr?num(e.dr):'')+'</td><td>'+(e.cr?num(e.cr):'')+'</td><td><b>'+num(bal)+'</b></td></tr>'}).join('');
+ return '<div class="noprint bar2"><button class=add onclick="printAs(\'portrait\')">🖨 طباعة</button> <button class="add grey" onclick="go(\'cust-'+id+'\')">رجوع</button></div>'
+ +'<div class="pinvw stm"><div class=pinv><table class=ph><tr><td class=a><b>'+esc(s.cfg.company_ar)+'</b><small>'+esc(s.cfg.company_en)+'</small></td><td class=b>كشف حساب</td><td class=c>'+(s.cfg.cr?'<b>س.ت: <bdi dir=ltr>'+esc(s.cfg.cr)+'</bdi></b>':'')+(s.cfg.tax?'<b>ب.ض: <bdi dir=ltr>'+esc(s.cfg.tax)+'</bdi></b>':'')+'</td></tr></table>'
+ +'<table class=pi><tr><th>العميل</th><td><b>'+esc(c.name)+'</b></td><th>التاريخ</th><td>'+fdate(TODAY())+'</td></tr></table>'
+ +'<table class=pt><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead><tbody>'+rows+'</tbody></table>'
+ +'<table class=ptot><tr><td class=l>الرصيد المستحق</td><td class=w>'+esc(tafqeet(Math.max(0,L.balance)))+'</td><td class=n>'+num(L.balance)+'</td></tr></table></div></div>'}
+
+/* ===== المديونيات ===== */
+let debtGov='',debtArea='',debtAddr='',debtQ='';
+function debtRows(s){const t=TODAY(),q=debtQ.trim().toLowerCase();
+ return s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>x.L.balance>0).filter(x=>!debtGov||x.c.gov===debtGov).filter(x=>!debtArea||x.c.area===debtArea).filter(x=>!debtAddr||(x.c.address||'')===debtAddr).filter(x=>!q||(x.c.name+' '+(x.c.gov||'')+' '+(x.c.area||'')).toLowerCase().includes(q)).sort((a,b)=>b.L.balance-a.L.balance)
+ .map(x=>{const lp=x.L.pays[x.L.pays.length-1];const old=x.L.invs.length?x.L.invs[0].date:'';return{...x,last:lp?lp.date:'',old}})}
+function VDebts(){const s=store(),rows=debtRows(s),tot=r2(rows.reduce((a,r)=>a+r.L.balance,0));
+ let h='<div class=wlcm>📋 المديونيات <small>· مين عليه فلوس</small></div><div class=cards><div class=card><small>إجمالي المديونيات</small><b class=over id=dtot>'+num(tot)+'</b></div><div class=card><small>عدد العملاء المدينين</small><b id=dcnt>'+rows.length+'</b></div></div>'
+ +'<div class=sfbar><input placeholder="بحث بالعميل" value="'+esc(debtQ)+'" oninput="debtQ=this.value;renderDebts()"><select onchange="setDebtGov(this.value)"><option value="">كل المحافظات</option>'+s.govs.map(g=>'<option '+(g.name===debtGov?'selected':'')+' value="'+esc(g.name)+'">'+esc(g.name)+'</option>').join('')+'</select></div>'
+ +'<div class=sfbar><select onchange="setDebtArea(this.value)" style="flex:1"><option value="">كل المراكز</option>'+fCenters(s,debtGov).map(a=>'<option '+(a===debtArea?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select><select onchange="debtAddr=this.value;render()" style="flex:1"><option value="">كل العناوين</option>'+[...new Set(s.customers.filter(c=>(!debtGov||c.gov===debtGov)&&(!debtArea||c.area===debtArea)&&c.address&&ledger(s,c.id).balance>0).map(c=>c.address))].sort((a,b)=>a.localeCompare(b,'ar')).map(a=>'<option '+(a===debtAddr?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select></div>'
+ +'<div class="bar2 noprint"><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة القايمة</button></div><div id=dl>'+debtList(rows)+'</div>';
+ return h}
+function debtList(rows){if(!rows.length)return '<p class=hint>مفيش مديونيات 👍</p>';
+ const G={};rows.forEach(r=>{const g=r.c.gov||'بدون محافظة';(G[g]=G[g]||{});const a=r.c.area||'بدون مركز';(G[g][a]=G[g][a]||[]).push(r)});
+ const sum=a=>r2(a.reduce((x,r)=>x+r.L.balance,0));
+ const gtot=g=>r2(Object.keys(G[g]).reduce((x,k)=>x+sum(G[g][k]),0));
+ return Object.keys(G).sort((a,b)=>gtot(b)-gtot(a)).map(g=>'<div class=ghtop><span>'+esc(g)+'</span><b>'+num(gtot(g))+'</b></div>'+Object.keys(G[g]).sort((a,b)=>sum(G[g][b])-sum(G[g][a])).map(a=>'<div class=ghead><span>'+esc(a)+' <small>· '+G[g][a].length+' عميل</small></span><b>'+num(sum(G[g][a]))+'</b></div>'+debtItems(G[g][a])).join('')).join('')}
+function debtItems(rows){return rows.map(r=>{const c=r.c;return '<div class=dcard><div class=row onclick="go(\'cust-'+c.id+'\')"><span class=g><b>'+esc(c.name)+'</b> <br><small>'+(c.address?'🏠 '+esc(c.address)+' · ':'')+(r.last?'آخر دفعة: '+fdate(r.last):'لسه مدفعش')+(r.old?' · أقدم فاتورة: '+fdate(r.old):'')+(c.collectDay?' · تحصيل يوم '+c.collectDay:'')+'</small></span><b class=over>'+num(r.L.balance)+'</b></div>'
+ +'<div class="bar2 noprint">'+(c.phone?'<a class="add sm" href="tel:'+esc(c.phone)+'">اتصال</a><a class="add sm" target=_blank href="https://wa.me/'+waPhone(c.phone)+'?text='+encodeURIComponent('أهلاً '+c.name+'، تذكير بالرصيد المستحق لشركة جاما فارما: '+num(r.L.balance)+' جنيه. شكراً لتعاملكم.')+'">واتساب</a>':'')
+ +'<button class="add sm" onclick="openPay='+c.id+';go(\'coll\')">💰 تحصيل</button><button class="add sm grey" onclick="go(\'stmt-'+c.id+'\')">كشف حساب</button></div></div>'}).join('')}
+window.setDebtGov=v=>{debtGov=v;debtArea='';debtAddr='';render()};
+window.setDebtArea=v=>{debtArea=v;debtAddr='';render()};
+window.renderDebts=()=>{const el=document.getElementById('dl'),rows=debtRows(store());if(el)el.innerHTML=debtList(rows);const a=document.getElementById('dtot'),b=document.getElementById('dcnt');if(a)a.textContent=num(r2(rows.reduce((x,r)=>x+r.L.balance,0)));if(b)b.textContent=rows.length}
+
+/* ===== التحصيلات ===== */
+let openPay=null;
+function VColl(){const s=store(),m=collMonth,t=TODAY();
+ const pays=s.payments.filter(p=>mkey(p.date)===m);
+ const inl=s.invoices.filter(v=>mkey(v.date)===m&&v.paid>0);
+ const total=r2(pays.reduce((x,p)=>x+p.amount,0)+inl.reduce((x,v)=>x+v.paid,0));
+ const sales=r2(s.invoices.filter(v=>mkey(v.date)===m).reduce((x,v)=>x+v.total,0));
+ const tg=+s.cfg.target||0;
+ const rows=s.customers.map(c=>({c,L:ledger(s,c.id)})).map(x=>({...x,cm:r2(x.L.pays.filter(p=>mkey(p.date)===m).reduce((a,p)=>a+p.amount,0)+x.L.invs.filter(v=>mkey(v.date)===m).reduce((a,v)=>a+(+v.paid||0),0))})).filter(x=>x.L.balance>0||x.cm>0).sort((a,b)=>b.L.balance-a.L.balance);
+ const out=r2(rows.reduce((x,r)=>x+Math.max(0,r.L.balance),0));window._collRows=rows;
+ let h='<div class=wlcm>💰 التحصيلات الشهرية</div><div class=sfbar><button class="add sm" onclick="shiftM(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftM(1)">‹</button></div><div class="bar2 noprint"><button class="add sm grey" onclick="crMonth(0);go(\'collrep\')">📄 كشف التحصيلات PDF</button></div>'
+ +'<div class=cards><div class=card><small>اتحصّل الشهر ده</small><b>'+num(total)+'</b>'+(tg?'<div class=bar><i style="width:'+Math.min(100,Math.round(total/tg*100))+'%"></i></div><small>'+Math.round(total/tg*100)+'% من هدف '+num(tg)+'</small>':'<small class=hint>حدد هدف شهري من الإعدادات</small>')+'</div>'
+ +'<div class=card><small>مبيعات الشهر</small><b>'+num(sales)+'</b></div><div class=card><small>إجمالي المتبقي عند العملاء</small><b class=over>'+num(out)+'</b></div></div>';
+ h+='<div class=sec><h3>تسجيل تحصيل</h3><form onsubmit="return addPay(this)" class=inl><select name=cid required><option value="">— العميل —</option>'+s.customers.map(c=>'<option value="'+c.id+'" '+(c.id===openPay?'selected':'')+'>'+esc(c.name)+' ('+num(ledger(s,c.id).balance)+')</option>').join('')+'</select><input name=amount type=number step=0.01 min=0.01 placeholder="المبلغ" required><input name=date type=date value="'+(m===t.slice(0,7)?t:m+'-01')+'"><input name=note placeholder="ملاحظة (كاش / تحويل / شيك)"><button class=add>＋ سجل</button></form></div>';
+ h+='<div class=sec><h3>العملاء والرصيد <small id=ccnt class=hint></small></h3><div class=sfbar><input placeholder="بحث بالعميل" value="'+esc(collQ)+'" oninput="collQ=this.value;collRender()"></div>'+locBar(collGov,collArea,'setCollGov','setCollArea')+'<div id=cl></div></div>';
+ h+='<div class=sec><h3>تحصيلات '+mname(m)+'</h3>'+(pays.length?pays.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(p=>'<div class=row><span class=g>'+esc((cust(s,p.customer_id)||{name:'؟'}).name)+'<br><small>'+fdate(p.date)+' '+esc(p.note||'')+'</small></span><b>'+num(p.amount)+'</b><button class=x onclick="delPay('+p.id+')">✕</button></div>').join(''):'<p class=hint>لسه مفيش تحصيلات مسجلة الشهر ده.</p>')+'</div>';
+ openPay=null;return h}
+
+function collRender(){const rows=window._collRows||[],q=collQ.trim().toLowerCase();
+ const f=rows.filter(r=>(!collGov||r.c.gov===collGov)&&(!collArea||r.c.area===collArea)&&(!q||(r.c.name+' '+(r.c.gov||'')+' '+(r.c.area||'')).toLowerCase().includes(q)));
+ const el=document.getElementById('cl'),cc=document.getElementById('ccnt');if(!el)return;
+ el.innerHTML=f.length?f.map(r=>'<div class=row onclick="go(\'cust-'+r.c.id+'\')"><span class=g><b>'+esc(r.c.name)+'</b><br><small>'+esc(locTxt(r.c))+(locTxt(r.c)?' · ':'')+'اتحصّل الشهر: '+num(r.cm)+(r.c.collectDay?' · يوم '+r.c.collectDay:'')+'</small></span><b class="'+(r.L.balance>0?'over':'')+'">'+num(r.L.balance)+'</b></div>').join(''):'<p class=hint>مفيش أرصدة.</p>';
+ if(cc)cc.textContent='· '+f.length+(f.length!==rows.length?' من '+rows.length:'')+' عميل · المتبقي '+num(r2(f.reduce((x,r)=>x+Math.max(0,r.L.balance),0)))+' · اتحصّل '+num(r2(f.reduce((x,r)=>x+r.cm,0)))}
+window.setCollGov=v=>{collGov=v;collArea='';render()};
+window.setCollArea=v=>{collArea=v;render()};
+window.shiftM=d=>{let y=+collMonth.slice(0,4),m=+collMonth.slice(5,7)+d;if(m<1){m=12;y--}if(m>12){m=1;y++}collMonth=y+'-'+String(m).padStart(2,'0');render()};
+window.addPay=f=>{const s=store(),d=new FormData(f);s.payments.push({id:nid(s,'payments'),customer_id:+d.get('cid'),amount:r2(d.get('amount')),date:d.get('date')||TODAY(),note:String(d.get('note')||'').trim()});save(s);collMonth=String(d.get('date')||TODAY()).slice(0,7);render();return false};
+window.delPay=id=>{if(!confirm('تحذف التحصيل ده؟'))return;const s=store();s.payments=s.payments.filter(p=>p.id!==id);save(s);render()};
+
+/* ===== الإعدادات ===== */
+function VSettings(){const s=store(),c=s.cfg;
+ const f=(k,l,t)=>'<label class=fl>'+l+'<input '+(t?'type='+t:'')+' value="'+esc(c[k])+'" onchange="setCfg(\''+k+'\',this.value)"></label>';
+ let h='<div class=wlcm>⚙ الإعدادات</div><div class=sec><h3>بيانات الشركة (بتظهر على الفاتورة)</h3>'+f('company_ar','اسم الشركة (عربي)')+f('company_en','الاسم بالإنجليزي')+f('cr','السجل التجاري')+f('tax','البطاقة الضريبية')+f('address','العنوان (اختياري)')+f('phone','التليفون (اختياري)')+f('rep','اسمك كمندوب (يظهر في خانة المندوب)')+'</div>'
+ +'<div class=sec><h3>الفواتير والهدف</h3>'+f('invno','رقم الفاتورة الجاية','number')+f('target','هدف التحصيل الشهري (جنيه)','number')+f('base','الخصم الأساسي الافتراضي %','number')+f('cash','نقدي الافتراضي %','number')+f('bonus','بونص الافتراضي %','number')+'<p class=hint>الخصومات دي بتتحط تلقائي في كل سطر وتقدر تغيرها في الفاتورة نفسها.</p></div>'
+ +'<div class=sec><h3>نسخة احتياطية</h3><p class=hint>تنزّل كل بياناتك (عملاء، فواتير، تحصيلات، مديونيات) في ملف إكسل تحتفظ بيه.</p><button class="add sm" onclick="exportXlsx()">💾 نزّل نسخة إكسل</button></div><div class=sec><h3>الأصناف والأسعار</h3><p class=hint>السعر 0 معناه لسه ما اتحددش. اكتب سعر الجمهور بتاع كل صنف.</p>'
+ +s.products.map(p=>'<div class="prow"><input value="'+esc(p.name)+'" onchange="setProd('+p.id+',\'name\',this.value)" style="flex:3 1 180px"><label class=fl style="flex:1 1 90px">السعر<input type=number step=0.01 min=0 value="'+esc(p.price)+'" onchange="setProd('+p.id+',\'price\',+this.value)"></label><label class=chk><input type=checkbox '+(p.active?'checked':'')+' onchange="setProd('+p.id+',\'active\',this.checked)"> شغال</label><button class=x onclick="delProd('+p.id+')">✕</button></div>').join('')
+ +'<button class="add sm" onclick="addProd()">＋ صنف جديد</button></div>'
+ +'<div class=sec><h3>المحافظات والمراكز</h3><p class=hint>في بيانات العميل تختار المحافظة الأول وبعدها المركز. تقدر تضيف مراكز جديدة هنا أو من شاشة العميل.</p>'
+ +s.govs.map((g,gi)=>'<div class=gblock><div class=gt><b>'+esc(g.name)+'</b><small class=hint>'+g.centers.length+' مركز · '+s.customers.filter(c=>c.gov===g.name).length+' عميل</small><button class=x onclick="delGov('+gi+')">✕</button></div>'
+   +g.centers.map((a,ci)=>'<div class=prow><span style="flex:1">'+esc(a)+'</span><small class=hint>'+s.customers.filter(c=>c.gov===g.name&&c.area===a).length+' عميل</small><button class=x onclick="delCenter('+gi+','+ci+')">✕</button></div>').join('')
+   +'<form onsubmit="return addCenterForm(this)" class=inl><input type=hidden name=gi value="'+gi+'"><input name=c placeholder="مركز جديد في '+esc(g.name)+'" required><button class="add sm">＋ ضيف</button></form></div>').join('')
+ +'<form onsubmit="return addGovForm(this)" class=inl><input name=g placeholder="محافظة جديدة" required><button class="add sm">＋ محافظة</button></form></div>'
+ +'<div class=sec><h3>نسخة احتياطية</h3><button class="add sm" onclick="exportJ()">⬇ تنزيل نسخة</button> <label class="add sm grey filebtn">⬆ استرجاع<input type=file accept=".json" hidden onchange="importJ(this)"></label></div>'
+ +(window.cloudPanel?cloudPanel():'');
+ return h}
+window.setCfg=(k,v)=>{const s=store();s.cfg[k]=(k==='invno'||k==='target'||k==='base'||k==='cash'||k==='bonus')?+v||0:v.trim();save(s)};
+window.setProd=(id,k,v)=>{const s=store(),p=prod(s,id);if(p){p[k]=v;save(s)}};
+window.addProd=()=>{const s=store();s.products.push({id:nid(s,'products'),name:'صنف جديد',pack:'',price:0,active:true});save(s);render()};
+window.delProd=id=>{const s=store();if(s.invoices.some(v=>v.lines.some(l=>l.pid===id))){alert('الصنف ده مستخدم في فواتير. بدل ما تمسحه، شيل علامة «شغال».');return}if(!confirm('تمسح الصنف؟'))return;s.products=s.products.filter(p=>p.id!==id);save(s);render()};
+window.addCenterForm=f=>{const s=store(),d=new FormData(f),gi=+d.get('gi'),c=String(d.get('c')||'').trim();if(s.govs[gi]&&c&&s.govs[gi].centers.indexOf(c)<0){s.govs[gi].centers.push(c);save(s)}render();return false};
+window.delCenter=(gi,ci)=>{const s=store(),g=s.govs[gi];if(!g)return;const c=g.centers[ci];if(s.customers.some(x=>x.gov===g.name&&x.area===c)){alert('فيه عملاء في المركز ده. غيّر مركزهم الأول.');return}s.govs[gi].centers.splice(ci,1);save(s);render()};
+window.addGovForm=f=>{const s=store(),g=String(new FormData(f).get('g')||'').trim();if(g&&!s.govs.some(x=>x.name===g)){s.govs.push({name:g,centers:[]});save(s)}render();return false};
+window.delGov=gi=>{const s=store(),g=s.govs[gi];if(!g)return;if(s.customers.some(x=>x.gov===g.name)){alert('فيه عملاء في المحافظة دي. غيّر محافظتهم الأول.');return}s.govs.splice(gi,1);save(s);render()};
+window.exportJ=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([localStorage.getItem(KEY)],{type:'application/json'}));a.download='pharma-backup-'+TODAY()+'.json';a.click()};
+window.importJ=inp=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.cfg||!o.invoices)throw 0;if(!confirm('هيتبدل كل البيانات الحالية بالنسخة دي. متأكد؟'))return;localStorage.setItem(KEY,JSON.stringify(o));localStorage.setItem('gama.v1.mt',String(Date.now()));localStorage.setItem('gama.v1.dirty','1');if(window.cloudPush)cloudPush();render()}catch(e){alert('الملف مش نسخة صحيحة')}};r.readAsText(f)};
+
+/* لو مفيش سحابة (فتح محلي) اعرض مباشرة */
+if(location.protocol==='file:'||location.search.includes('local'))window.addEventListener('DOMContentLoaded',()=>render());
