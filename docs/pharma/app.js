@@ -31,7 +31,7 @@ function tafqeet(v){v=r2(v);const i=Math.floor(v),f=Math.round((v-i)*100);
 /* ===== البيانات ===== */
 const RAW_PRODUCTS=[
  ['جيروان شراب Jeroan','',55],['لوكامارينو بخاخ','',98],['ليير شراب','',60],
- ['بوفكسيل 10% جركن 4 لتر (أحمر)','4 لتر',0],['بوفكسيل 7.5% (أزرق)','',0],['بوفكسيل 10% تركيز عبوة 60 مل','60 مل',0],['بوفكسيل 10% تركيز عبوة 120 مل','120 مل',0]];
+ ['بوفكسيل 10% جركن 4 لتر (أحمر)','4 لتر',0],['بوفكسيل 7.5% (أزرق)','',0],['بوفكسيل 10% تركيز عبوة 60 مل','60 مل',50],['بوفكسيل 10% تركيز عبوة 120 مل','120 مل',82]];
 function emptyState(){const s={_id:{},customers:[],invoices:[],payments:[],tasks:[],products:[],
  cfg:{company_ar:'شركة فارما لصحة أفضل للصناعات الدوائية',company_en:'Better Health Pharma For Pharmaceutical Industries',cr:'162986',tax:'624-024-253',address:'',phone:'',rep:'',invno:1,target:0,base:30,cash:25,bonus:5}};
  RAW_PRODUCTS.forEach(p=>s.products.push({id:nid(s,'products'),name:p[0],pack:p[1],price:p[2],active:true}));return s}
@@ -39,7 +39,7 @@ function nid(s,k){s._id[k]=(s._id[k]||0)+1;return s._id[k]}
 function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(!s){s=emptyState();localStorage.setItem(KEY,JSON.stringify(s))}
  for(const t of['customers','invoices','payments','tasks','products'])if(!s[t])s[t]=[];
- if(!s._id)s._id={};if(!Array.isArray(s.areas))s.areas=[];s.customers.forEach(c=>{const a=String(c.area||'').trim();if(a&&!s.areas.includes(a))s.areas.push(a)});const D=emptyState().cfg;if(!s.cfg)s.cfg=D;
+ if(!s._id)s._id={};if(!Array.isArray(s.areas))s.areas=[];s.customers.forEach(c=>{const a=String(c.area||'').trim();if(a&&!s.areas.includes(a))s.areas.push(a)});const DP={'بوفكسيل 10% تركيز عبوة 60 مل':50,'بوفكسيل 10% تركيز عبوة 120 مل':82};s.products.forEach(p=>{if(!p.price||+p.price===0){const v=DP[String(p.name).trim()];if(v)p.price=v}});const D=emptyState().cfg;if(!s.cfg)s.cfg=D;
  for(const k of['company_ar','company_en','cr','tax'])if(!s.cfg[k])s.cfg[k]=D[k];
  return s}
 const save=s=>{localStorage.setItem(KEY,JSON.stringify(s));localStorage.setItem('bhp.v1.mt',String(Date.now()));localStorage.setItem('bhp.v1.dirty','1');if(window.cloudPush)cloudPush()};
