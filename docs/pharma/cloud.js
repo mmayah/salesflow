@@ -15,9 +15,9 @@ function setSt(t){st=t;const e=document.getElementById('cloudst');if(e)e.textCon
 function ensureBadge(){if(document.getElementById('cloudst'))return;const h=document.querySelector('.hbtns');if(!h)return;const s=document.createElement('span');s.id='cloudst';s.style.cssText='color:#fff;font-size:12px;align-self:center;opacity:.85';s.textContent=st;h.prepend(s)}
 function cgate(mode,msg){const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
  let h;
- if(mode==='load')h='<h2>☁ فارما لصحة أفضل</h2><p class=hint>'+esc2(msg||'جاري التحميل...')+'</p>';
+ if(mode==='load')h='<img class="bhpmark big" src="logo.svg" alt="BHP"><h2>فارما لصحة أفضل</h2><p class=hint>'+esc2(msg||'جاري التحميل...')+'</p>';
  else if(mode==='err')h='<h2>⚠ مشكلة في الاتصال</h2><p class=over>'+esc2(msg)+'</p><button class=add onclick="location.reload()">إعادة المحاولة</button>';
- else h='<h2>🔒 فارما لصحة أفضل <small>فواتير وعملاء</small></h2><form id=cl-form><input name=e type=email placeholder="الإيميل" required dir=ltr autocomplete=username><input name=p type=password placeholder="كلمة السر" required autocomplete=current-password><button class=add>دخول</button></form>'+(msg?'<p class=over>'+esc2(msg)+'</p>':'')+'<p><a href="#" id=cl-forgot>نسيت كلمة السر / أول مرة؟ ابعتلي رابط</a></p>';
+ else h='<img class="bhpmark big" src="logo.svg" alt="BHP"><h2>BETTER HEALTH PHARMA <small>فواتير وعملاء</small></h2><form id=cl-form><input name=e type=email placeholder="الإيميل" required dir=ltr autocomplete=username><input name=p type=password placeholder="كلمة السر" required autocomplete=current-password><button class=add>دخول</button></form>'+(msg?'<p class=over>'+esc2(msg)+'</p>':'')+'<p><a href="#" id=cl-forgot>نسيت كلمة السر / أول مرة؟ ابعتلي رابط</a></p>';
  document.getElementById('app').innerHTML='<div class=gate>'+h+'</div>';
  const f=document.getElementById('cl-form');if(f){f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);cgate('load','جاري الدخول...');
    try{await signInWithEmailAndPassword(auth,String(d.get('e')).trim(),String(d.get('p')))}catch(x){cgate('login',errMsg(x))}};
