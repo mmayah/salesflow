@@ -47,14 +47,14 @@ const cust=(s,id)=>s.customers.find(a=>a.id===id);
 const prod=(s,id)=>s.products.find(a=>a.id===id);
 function ledger(s,id){const invs=s.invoices.filter(v=>v.customer_id===id).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
  const pays=s.payments.filter(p=>p.customer_id===id).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
- const owed=invs.reduce((t,v)=>t+v.total,0),paid=pays.reduce((t,p)=>t+p.amount,0)+invs.reduce((t,v)=>t+(+v.paid||0),0);
- return{invs,pays,owed:r2(owed),paid:r2(paid),balance:r2(owed-paid)}}
+ const c0=cust(s,id),opening=r2(c0&&c0.openingDebt),inv=r2(invs.reduce((t,v)=>t+v.total,0)),owed=inv+opening,paid=pays.reduce((t,p)=>t+p.amount,0)+invs.reduce((t,v)=>t+(+v.paid||0),0);
+ return{invs,pays,opening,inv,owed:r2(owed),paid:r2(paid),balance:r2(owed-paid)}}
 const lineAfter=l=>r2((+l.price||0)*(1-(+l.base||0)/100));
 const lineVal=l=>r2((+l.qty||0)*lineAfter(l));
 const invTotal=ls=>r2(ls.reduce((t,l)=>t+lineVal(l),0));
 
 /* ===== التوجيه ===== */
-const TABS={today:'اليوم',new:'فاتورة جديدة',invoices:'الفواتير',cust:'العملاء',coll:'التحصيلات',settings:'الإعدادات'};
+const TABS={today:'اليوم',new:'فاتورة جديدة',invoices:'الفواتير',cust:'العملاء',debts:'المديونيات',coll:'التحصيلات',settings:'الإعدادات'};
 let custArea='',route='today',draft=null,custQ='',invQ='',collMonth=TODAY().slice(0,7),openId=null,editCust=null;
 function go(r){if(r==='new'&&draft&&draft.editing)draft=null;route=r;window.scrollTo(0,0);render()}
 function render(){const nav=document.getElementById('nav');
@@ -63,7 +63,7 @@ function render(){const nav=document.getElementById('nav');
  if(route.startsWith('inv-'))h=VInvOne(+route.slice(4));
  else if(route.startsWith('cust-'))h=VCustOne(+route.slice(5));
  else if(route.startsWith('stmt-'))h=VStmt(+route.slice(5));
- else h=({today:VToday,new:VNew,invoices:VInv,cust:VCust,coll:VColl,settings:VSettings}[route]||VToday)();
+ else h=({today:VToday,new:VNew,invoices:VInv,cust:VCust,debts:VDebts,coll:VColl,settings:VSettings}[route]||VToday)();
  document.getElementById('app').innerHTML=h}
 function printAs(o){let e=document.getElementById('pg');if(!e){e=document.createElement('style');e.id='pg';document.head.appendChild(e)}
  e.textContent='@page{size:A4 '+o+';margin:10mm}';window.print()}
@@ -178,7 +178,7 @@ function custForm(c){const t=c.id?c:{type:TYPES[0]};
  return '<form class="sec cform" onsubmit="return saveCust(this,'+(c.id||0)+')"><h3>'+(c.id?'تعديل عميل':'عميل جديد')+'</h3><input name=name placeholder="اسم العميل" required value="'+esc(c.name||'')+'">'
  +'<select name=type>'+TYPES.map(x=>'<option '+(x===t.type?'selected':'')+'>'+x+'</option>').join('')+'</select>'
  +areaSelect(c.area||'')+'<input name=phone type=tel placeholder="التليفون" value="'+esc(c.phone||'')+'"><input name=address list=addrs placeholder="العنوان (اختار من القايمة أو اكتب جديد)" value="'+esc(c.address||'')+'" autocomplete=off><datalist id=addrs>'+addrList().map(a=>'<option value="'+esc(a)+'">').join('')+'</datalist>'
- +'<label class=fl>يوم التحصيل الشهري (1-28، اختياري)<input name=day type=number min=1 max=28 value="'+esc(c.collectDay||'')+'"></label><input name=note placeholder="ملاحظات" value="'+esc(c.note||'')+'">'
+ +'<label class=fl>مديونية قديمة / رصيد سابق (جنيه، لو عليه فلوس قبل البرنامج)<input name=open type=number step=0.01 min=0 value="'+esc(c.openingDebt||'')+'"></label><label class=fl>يوم التحصيل الشهري (1-28، اختياري)<input name=day type=number min=1 max=28 value="'+esc(c.collectDay||'')+'"></label><input name=note placeholder="ملاحظات" value="'+esc(c.note||'')+'">'
  +'<div class=inl><button class=add>حفظ</button><button type=button class="add grey" onclick="cancelCust()">إلغاء</button></div></form>'}
 function addrList(){const s=store();return [...new Set(s.customers.map(c=>String(c.address||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'))}
 function areaSelect(cur){const s=store(),L=s.areas.slice().sort((a,b)=>a.localeCompare(b,'ar'));if(cur&&!L.includes(cur))L.push(cur);
@@ -189,14 +189,14 @@ function VCust(){const s=store();
  return '<div class=wlcm>👥 العملاء <small>· '+s.customers.length+'</small></div><div class=sfbar><input placeholder="بحث بالاسم أو المنطقة أو التليفون" value="'+esc(custQ)+'" oninput="custQ=this.value;renderKeep()"><button class="add sm" onclick="editCust={id:0};render()">＋ عميل</button></div><div class=sfbar><select onchange="custArea=this.value;renderKeep()" style="flex:1"><option value="">كل المناطق</option>'+s.areas.slice().sort((a,b)=>a.localeCompare(b,'ar')).map(a=>'<option '+(a===custArea?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select></div><div id=lst>'+custList(s)+'</div>'}
 window.cancelCust=()=>{const b=editCust&&editCust.back;editCust=null;route=b||route;render()};
 window.saveCust=(f,id)=>{const s=store(),d=new FormData(f),back=editCust&&editCust.back;
- const o={name:String(d.get('name')).trim(),type:d.get('type'),area:d.get('areasel')==='__new'?String(d.get('areanew')||'').trim():String(d.get('areasel')||'').trim(),phone:String(d.get('phone')).trim(),address:String(d.get('address')).trim(),collectDay:+d.get('day')||0,note:String(d.get('note')).trim()};
+ const o={name:String(d.get('name')).trim(),type:d.get('type'),area:d.get('areasel')==='__new'?String(d.get('areanew')||'').trim():String(d.get('areasel')||'').trim(),phone:String(d.get('phone')).trim(),address:String(d.get('address')).trim(),collectDay:+d.get('day')||0,openingDebt:r2(d.get('open')),note:String(d.get('note')).trim()};
  if(o.area&&!s.areas.includes(o.area))s.areas.push(o.area);
  let cid=id;if(id)Object.assign(cust(s,id),o);else{cid=nid(s,'customers');s.customers.push({id:cid,...o})}
  save(s);editCust=null;if(back==='new'&&draft){draft.customer_id=cid;route='new'}else if(id)route='cust-'+id;render();return false};
 function VCustOne(id){const s=store(),c=cust(s,id);if(!c)return '<p>العميل مش موجود.</p>';const L=ledger(s,id);
  if(editCust&&editCust.id===id)return custForm(c);
  let h='<div class=wlcm>'+esc(c.name)+' <small>· '+esc(c.type||'')+(c.area?' · '+esc(c.area):'')+'</small></div>'
- +'<div class=cards><div class=card><small>إجمالي الفواتير</small><b>'+num(L.owed)+'</b></div><div class=card><small>المدفوع</small><b>'+num(L.paid)+'</b></div><div class=card><small>الرصيد المتبقي</small><b class="'+(L.balance>0?'over':'')+'">'+num(L.balance)+'</b></div></div>'
+ +'<div class=cards>'+(L.opening?'<div class=card><small>رصيد سابق (قديم)</small><b>'+num(L.opening)+'</b></div>':'')+'<div class=card><small>فواتير جديدة</small><b>'+num(L.inv)+'</b></div><div class=card><small>المدفوع</small><b>'+num(L.paid)+'</b></div><div class=card><small>الرصيد المتبقي</small><b class="'+(L.balance>0?'over':'')+'">'+num(L.balance)+'</b></div></div>'
  +'<div class=bar2>'+(c.phone?'<a class="add sm" href="tel:'+esc(c.phone)+'">📞 اتصال</a> <a class="add sm" target=_blank href="https://wa.me/'+waPhone(c.phone)+'?text='+encodeURIComponent('أهلاً '+c.name+'، تذكير بالرصيد المستحق لشركة '+s.cfg.company_ar+': '+num(L.balance)+' جنيه. شكراً لتعاملكم.')+'">واتساب تذكير</a> ':'')
  +'<button class="add sm" onclick="newInvFor('+id+')">🧾 فاتورة</button> <button class="add sm" onclick="openPay='+id+';go(\'coll\')">💰 تحصيل</button> <button class="add sm grey" onclick="go(\'stmt-'+id+'\')">كشف حساب</button> <button class="add sm grey" onclick="editCust={id:'+id+'};render()">✏ تعديل</button> <button class="add sm grey" onclick="delCust('+id+')">🗑</button></div>';
  if(c.address||c.note||c.collectDay)h+='<p class=hint>'+esc(c.address||'')+(c.collectDay?' · تحصيل يوم '+c.collectDay+' من الشهر':'')+(c.note?' · '+esc(c.note):'')+'</p>';
@@ -207,14 +207,29 @@ window.newInvFor=id=>{draft={customer_id:id,date:TODAY(),no:store().cfg.invno,no
 window.delCust=id=>{const s=store();if(s.invoices.some(v=>v.customer_id===id)||s.payments.some(p=>p.customer_id===id)){alert('العميل ده عليه فواتير أو تحصيلات. مينفعش يتحذف.');return}
  if(!confirm('تحذف العميل؟'))return;s.customers=s.customers.filter(c=>c.id!==id);save(s);go('cust')};
 function VStmt(id){const s=store(),c=cust(s,id);if(!c)return '';const L=ledger(s,id);
- const ev=[];L.invs.forEach(v=>{ev.push({d:v.date,t:'فاتورة #'+v.no,dr:v.total,cr:+v.paid||0,o:v.id})});L.pays.forEach(p=>ev.push({d:p.date,t:'تحصيل'+(p.note?' — '+p.note:''),dr:0,cr:p.amount,o:1e9+p.id}));
+ const ev=[];if(L.opening)ev.push({d:'0000',t:'رصيد سابق (مديونية قديمة)',dr:L.opening,cr:0,o:-1});L.invs.forEach(v=>{ev.push({d:v.date,t:'فاتورة #'+v.no,dr:v.total,cr:+v.paid||0,o:v.id})});L.pays.forEach(p=>ev.push({d:p.date,t:'تحصيل'+(p.note?' — '+p.note:''),dr:0,cr:p.amount,o:1e9+p.id}));
  ev.sort((a,b)=>String(a.d).localeCompare(String(b.d))||a.o-b.o);let bal=0;
- const rows=ev.map(e=>{bal=r2(bal+e.dr-e.cr);return '<tr><td>'+fdate(e.d)+'</td><td class=nm>'+esc(e.t)+'</td><td>'+(e.dr?num(e.dr):'')+'</td><td>'+(e.cr?num(e.cr):'')+'</td><td><b>'+num(bal)+'</b></td></tr>'}).join('');
+ const rows=ev.map(e=>{bal=r2(bal+e.dr-e.cr);return '<tr><td>'+(e.d==='0000'?'—':fdate(e.d))+'</td><td class=nm>'+esc(e.t)+'</td><td>'+(e.dr?num(e.dr):'')+'</td><td>'+(e.cr?num(e.cr):'')+'</td><td><b>'+num(bal)+'</b></td></tr>'}).join('');
  return '<div class="noprint bar2"><button class=add onclick="printAs(\'portrait\')">🖨 طباعة</button> <button class="add grey" onclick="go(\'cust-'+id+'\')">رجوع</button></div>'
  +'<div class="pinvw stm"><div class=pinv><table class=ph><tr><td class=a><b>'+esc(s.cfg.company_ar)+'</b><small>'+esc(s.cfg.company_en)+'</small></td><td class=b>كشف حساب</td><td class=c><b>س.ت: <bdi dir=ltr>'+esc(s.cfg.cr)+'</bdi></b><b>ب.ض: <bdi dir=ltr>'+esc(s.cfg.tax)+'</bdi></b></td></tr></table>'
  +'<table class=pi><tr><th>العميل</th><td><b>'+esc(c.name)+'</b></td><th>التاريخ</th><td>'+fdate(TODAY())+'</td></tr></table>'
  +'<table class=pt><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead><tbody>'+rows+'</tbody></table>'
  +'<table class=ptot><tr><td class=l>الرصيد المستحق</td><td class=w>'+esc(tafqeet(Math.max(0,L.balance)))+'</td><td class=n>'+num(L.balance)+'</td></tr></table></div></div>'}
+
+/* ===== المديونيات ===== */
+let debtArea='',debtQ='';
+function debtRows(s){const t=TODAY(),q=debtQ.trim().toLowerCase();
+ return s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>x.L.balance>0).filter(x=>!debtArea||x.c.area===debtArea).filter(x=>!q||(x.c.name+' '+(x.c.area||'')).toLowerCase().includes(q)).sort((a,b)=>b.L.balance-a.L.balance)
+ .map(x=>{const lp=x.L.pays[x.L.pays.length-1];const old=x.L.invs.length?x.L.invs[0].date:'';return{...x,last:lp?lp.date:'',old}})}
+function VDebts(){const s=store(),rows=debtRows(s),tot=r2(rows.reduce((a,r)=>a+r.L.balance,0));
+ let h='<div class=wlcm>📋 المديونيات <small>· مين عليه فلوس</small></div><div class=cards><div class=card><small>إجمالي المديونيات</small><b class=over>'+num(tot)+'</b></div><div class=card><small>عدد العملاء المدينين</small><b>'+rows.length+'</b></div></div>'
+ +'<div class=sfbar><input placeholder="بحث بالعميل" value="'+esc(debtQ)+'" oninput="debtQ=this.value;renderDebts()"><select onchange="debtArea=this.value;renderDebts()"><option value="">كل المناطق</option>'+s.areas.slice().sort((a,b)=>a.localeCompare(b,'ar')).map(a=>'<option '+(a===debtArea?'selected':'')+' value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select></div>'
+ +'<div class="bar2 noprint"><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة القايمة</button></div><div id=dl>'+debtList(rows)+'</div>';
+ return h}
+function debtList(rows){return rows.length?rows.map(r=>{const c=r.c;return '<div class=dcard><div class=row onclick="go(\'cust-'+c.id+'\')"><span class=g><b>'+esc(c.name)+'</b> <span class=tag>'+esc(c.area||'')+'</span><br><small>'+(r.last?'آخر دفعة: '+fdate(r.last):'لسه مدفعش')+(r.old?' · أقدم فاتورة: '+fdate(r.old):'')+(c.collectDay?' · تحصيل يوم '+c.collectDay:'')+'</small></span><b class=over>'+num(r.L.balance)+'</b></div>'
+ +'<div class="bar2 noprint">'+(c.phone?'<a class="add sm" href="tel:'+esc(c.phone)+'">📞</a><a class="add sm" target=_blank href="https://wa.me/'+waPhone(c.phone)+'?text='+encodeURIComponent('أهلاً '+c.name+'، تذكير بالرصيد المستحق لشركة فارما لصحة أفضل: '+num(r.L.balance)+' جنيه. شكراً لتعاملكم.')+'">واتساب</a>':'')
+ +'<button class="add sm" onclick="openPay='+c.id+';go(\'coll\')">💰 تحصيل</button><button class="add sm grey" onclick="go(\'stmt-'+c.id+'\')">كشف حساب</button></div></div>'}).join(''):'<p class=hint>مفيش مديونيات 👍</p>'}
+window.renderDebts=()=>{const el=document.getElementById('dl');if(el)el.innerHTML=debtList(debtRows(store()))};
 
 /* ===== التحصيلات ===== */
 let openPay=null;

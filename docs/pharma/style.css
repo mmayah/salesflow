@@ -35,7 +35,7 @@ button.add,a.add{background:#1f3a5f;color:#fff;border:0;border-radius:8px;paddin
 .ptot{margin:10px 0}.ptot td{border:2px solid #1f3a5f;padding:8px;text-align:center;font-weight:700}.ptot .l{background:#1f3a5f;color:#fff;width:14%}.ptot .w{background:#fff4cc}.ptot .n{background:#fff4cc;color:#1f3a5f;font-size:18px;width:16%}
 .ps{margin-top:14px}.ps th{background:#eaf0f8;color:#1f3a5f;border:1px solid #9fb3cc;padding:6px}.ps td{border:1px solid #9fb3cc;height:60px;text-align:center}
 .pnote{font-size:12px;margin:6px 0}
-.stm .pinv{min-width:600px}
+.stm .pinv{min-width:0}.stm .pt th,.stm .pt td{font-size:12px;padding:5px 2px}.stm .ph .a b{font-size:14px}.stm .ph .b{font-size:20px}
 @media(max-width:700px){header{padding:8px 10px;gap:6px}nav{overflow-x:auto;flex-wrap:nowrap;width:100%;order:3}nav button{flex:none}main{padding:10px}input,select{font-size:16px;min-height:46px}.card b{font-size:22px}.cards{grid-template-columns:1fr 1fr}}
 @media print{header,nav,.noprint,.hbtns{display:none!important}body{background:#fff}main{padding:0;max-width:none}.pinvw{box-shadow:none;padding:0;overflow:visible}.pinv{min-width:0;width:100%}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -43,3 +43,4 @@ button.add,a.add{background:#1f3a5f;color:#fff;border:0;border-radius:8px;paddin
 .inl .x{flex:none!important}
 .add.del{background:#c1121f}.row .add.sm{flex:none}
 .row .add.sm{padding:4px 8px;min-height:34px;font-size:13px}.row .g{flex:1 1 90px}
+.dcard{background:#fff;border-radius:14px;padding:6px 12px 10px;margin:8px 0;box-shadow:0 1px 4px #0001}.dcard .row{border:0}.bar2 .add.sm{text-decoration:none}
