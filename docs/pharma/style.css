@@ -51,3 +51,8 @@ button.add,a.add{background:#1f3a5f;color:#fff;border:0;border-radius:8px;paddin
 @media(max-width:520px){.ptot td{padding:6px 4px}.ptot .l{width:20%}.ptot .n{width:22%}.ptot .w{font-size:12px}}
 /* product rows: keep long names readable on phones */
 @media(max-width:520px){.prow>input{flex:1 1 100%!important}.prow label.fl{flex:1 1 38%}}
+/* governorate level */
+.ghtop{display:flex;justify-content:space-between;align-items:center;background:#0f2540;color:#fff;border-radius:10px;padding:10px 14px;margin:18px 0 2px;font-weight:800;font-size:17px}.ghtop b{color:#ffd75e}
+.gblock{border:1px solid #dfe5f0;border-radius:12px;padding:8px 10px;margin:10px 0;background:#fafbfe}.gt{display:flex;gap:8px;align-items:center;justify-content:space-between}.gt b{flex:1;color:#1f3a5f;font-size:16px}
+
+.cform .fl{flex:none}
