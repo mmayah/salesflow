@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17806B"/><stop offset="1" stop-color="#06322A"/></linearGradient></defs>
+<rect x="8" y="8" width="496" height="496" rx="124" fill="url(#c)"/>
+<text x="256" y="304" font-family="Poppins, Segoe UI, Roboto, Arial, sans-serif" font-weight="700" font-size="190" letter-spacing="-4" fill="#ffffff" text-anchor="middle">GP</text>
+<path d="M150 360h212" stroke="#F5B73B" stroke-width="18" stroke-linecap="round"/>
+<circle cx="392" cy="140" r="26" fill="#F5B73B"/>
+</svg>
