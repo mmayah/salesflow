@@ -56,7 +56,7 @@ const invTotal=ls=>r2(ls.reduce((t,l)=>t+lineVal(l),0));
 /* ===== التوجيه ===== */
 const TABS={today:'اليوم',new:'فاتورة جديدة',invoices:'الفواتير',cust:'العملاء',coll:'التحصيلات',settings:'الإعدادات'};
 let route='today',draft=null,custQ='',invQ='',collMonth=TODAY().slice(0,7),openId=null,editCust=null;
-function go(r){route=r;window.scrollTo(0,0);render()}
+function go(r){if(r==='new'&&draft&&draft.editing)draft=null;route=r;window.scrollTo(0,0);render()}
 function render(){const nav=document.getElementById('nav');
  nav.innerHTML=Object.entries(TABS).map(([k,v])=>'<button class="'+(route===k||route.startsWith(k+'-')?'on':'')+'" onclick="go(\''+k+'\')">'+v+'</button>').join('');
  let h;
@@ -103,7 +103,7 @@ function VNew(){const s=store(),c=s.cfg;
  const d=draft;
  const opts='<option value="">— اختار العميل —</option>'+s.customers.map(a=>'<option value="'+a.id+'" '+(a.id==d.customer_id?'selected':'')+'>'+esc(a.name)+(a.area?' — '+esc(a.area):'')+'</option>').join('');
  const popts=l=>'<option value="">— صنف —</option>'+s.products.filter(p=>p.active||p.id==l.pid).map(p=>'<option value="'+p.id+'" '+(p.id==l.pid?'selected':'')+'>'+esc(p.name)+'</option>').join('');
- let h='<div class=wlcm>🧾 فاتورة جديدة <small>· رقم '+esc(d.no)+'</small></div>';
+ let h='<div class=wlcm>'+(d.editing?'✏ تعديل فاتورة':'🧾 فاتورة جديدة')+' <small>· رقم '+esc(d.no)+'</small></div>'+(d.editing?'<p class=hint>غيّر العميل أو أي بيانات واضغط حفظ. المبيعات والأرصدة بتتحدث تلقائي. <button class="add sm grey" onclick="draft=null;go(\'invoices\')">إلغاء التعديل</button></p>':'');
  if(!s.customers.length)h+='<p class=hint>ضيف عميل الأول من تبويب «العملاء» (أو من الزر اللي جنب القائمة).</p>';
  h+='<div class=sec><div class=inl><select onchange="setD(\'customer_id\',this.value)" style="flex:3">'+opts+'</select><button class="add sm grey" onclick="draftNewCust()">＋ عميل</button></div>'
  +'<div class=inl><label class=fl>التاريخ<input type=date value="'+d.date+'" onchange="setD(\'date\',this.value)"></label><label class=fl>رقم الفاتورة<input value="'+esc(d.no)+'" oninput="setD(\'no\',this.value,1)"></label></div></div>';
@@ -111,7 +111,7 @@ function VNew(){const s=store(),c=s.cfg;
  +'<button class="add grey" onclick="addLine()">＋ صنف تاني</button>'
  +'<div class=sec><label class=fl>مدفوع حالاً (اختياري)<input type=number step=0.01 min=0 value="'+esc(d.paid)+'" oninput="setD(\'paid\',this.value,1)"></label><input placeholder="ملاحظة (اختياري)" value="'+esc(d.note)+'" oninput="setD(\'note\',this.value,1)"></div>'
  +'<div class="panel tot"><span>الإجمالي</span><b id=dtot>'+num(invTotal(d.lines))+'</b> جنيه</div>'
- +'<button class="add big" onclick="saveInv()">💾 حفظ الفاتورة وطباعتها</button>';
+ +'<button class="add big" onclick="saveInv()">'+(d.editing?'💾 حفظ التعديل':'💾 حفظ الفاتورة وطباعتها')+'</button>';
  return h}
 function lineHtml(l,i,po){const z=!l.price&&l.pid;
  return '<div class="line"><div class=inl><select onchange="pickProd('+i+',this.value)" style="flex:1">'+po+'</select><button class=x onclick="delLine('+i+')">✕</button></div>'
@@ -165,7 +165,7 @@ function VInv(){const s=store(),q=invQ.trim().toLowerCase();
  let list=s.invoices.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
  if(q)list=list.filter(v=>((cust(s,v.customer_id)||{}).name||'').toLowerCase().includes(q)||String(v.no).includes(q));
  return '<div class=wlcm>🧾 الفواتير <small>· '+s.invoices.length+'</small></div><div class=sfbar><input placeholder="بحث بالعميل أو رقم الفاتورة" value="'+esc(invQ)+'" oninput="invQ=this.value;renderKeep()"></div><div id=lst>'+invList(s,list)+'</div>'}
-function invList(s,list){return list.length?list.map(v=>{const c=cust(s,v.customer_id)||{name:'؟'};return '<div class=row onclick="go(\'inv-'+v.id+'\')"><b class=no>#'+esc(v.no)+'</b><span class=g>'+esc(c.name)+'<br><small>'+fdate(v.date)+' · '+v.lines.length+' صنف</small></span><b>'+num(v.total)+'</b></div>'}).join(''):'<p class=hint>مفيش فواتير لسه.</p>'}
+function invList(s,list){return list.length?list.map(v=>{const c=cust(s,v.customer_id)||{name:'؟'};return '<div class=row onclick="go(\'inv-'+v.id+'\')"><b class=no>#'+esc(v.no)+'</b><span class=g>'+esc(c.name)+'<br><small>'+fdate(v.date)+' · '+v.lines.length+' صنف</small></span><b>'+num(v.total)+'</b><button class="add sm" onclick="event.stopPropagation();editInv('+v.id+')">✏ تعديل</button><button class="add sm del" onclick="event.stopPropagation();delInv('+v.id+')">🗑 مسح</button></div>'}).join(''):'<p class=hint>مفيش فواتير لسه.</p>'}
 window.renderKeep=()=>{const s=store();let el=document.getElementById('lst');if(!el)return render();
  if(route==='invoices'){const q=invQ.trim().toLowerCase();let list=s.invoices.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);if(q)list=list.filter(v=>((cust(s,v.customer_id)||{}).name||'').toLowerCase().includes(q)||String(v.no).includes(q));el.innerHTML=invList(s,list)}
  else{el.innerHTML=custList(s)}};

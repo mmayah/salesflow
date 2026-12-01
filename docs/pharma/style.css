@@ -41,3 +41,5 @@ button.add,a.add{background:#1f3a5f;color:#fff;border:0;border-radius:8px;paddin
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @page{size:A4 landscape;margin:10mm}
 .inl .x{flex:none!important}
+.add.del{background:#c1121f}.row .add.sm{flex:none}
+.row .add.sm{padding:4px 8px;min-height:34px;font-size:13px}.row .g{flex:1 1 90px}
