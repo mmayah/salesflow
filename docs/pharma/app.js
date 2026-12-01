@@ -71,7 +71,7 @@ function render(){const nav=document.getElementById('nav');
  if(route.startsWith('inv-'))h=VInvOne(+route.slice(4));
  else if(route.startsWith('cust-'))h=VCustOne(+route.slice(5));
  else if(route.startsWith('stmt-'))h=VStmt(+route.slice(5));
- else h=({today:VToday,new:VNew,invoices:VInv,cust:VCust,debts:VDebts,due:VDue,coll:VColl,rep:VRep,settings:VSettings}[route]||VToday)();
+ else h=({today:VToday,new:VNew,invoices:VInv,cust:VCust,debts:VDebts,due:VDue,coll:VColl,rep:VRep,collrep:VCollRep,settings:VSettings}[route]||VToday)();
  document.getElementById('app').innerHTML=h;if(route==='coll')collRender()}
 function printAs(o){let e=document.getElementById('pg');if(!e){e=document.createElement('style');e.id='pg';document.head.appendChild(e)}
  e.textContent='@page{size:A4 '+o+';margin:10mm}';window.print()}
@@ -276,7 +276,7 @@ function VColl(){const s=store(),m=collMonth,t=TODAY();
  const tg=+s.cfg.target||0;
  const rows=s.customers.map(c=>({c,L:ledger(s,c.id)})).map(x=>({...x,cm:r2(x.L.pays.filter(p=>mkey(p.date)===m).reduce((a,p)=>a+p.amount,0)+x.L.invs.filter(v=>mkey(v.date)===m).reduce((a,v)=>a+(+v.paid||0),0))})).filter(x=>x.L.balance>0||x.cm>0).sort((a,b)=>b.L.balance-a.L.balance);
  const out=r2(rows.reduce((x,r)=>x+Math.max(0,r.L.balance),0));window._collRows=rows;
- let h='<div class=wlcm>💰 التحصيلات الشهرية</div><div class=sfbar><button class="add sm" onclick="shiftM(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftM(1)">‹</button></div>'
+ let h='<div class=wlcm>💰 التحصيلات الشهرية</div><div class=sfbar><button class="add sm" onclick="shiftM(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftM(1)">‹</button></div><div class="bar2 noprint"><button class="add sm grey" onclick="crMonth(0);go(\'collrep\')">📄 كشف التحصيلات PDF</button></div>'
  +'<div class=cards><div class=card><small>اتحصّل الشهر ده</small><b>'+num(total)+'</b>'+(tg?'<div class=bar><i style="width:'+Math.min(100,Math.round(total/tg*100))+'%"></i></div><small>'+Math.round(total/tg*100)+'% من هدف '+num(tg)+'</small>':'<small class=hint>حدد هدف شهري من الإعدادات</small>')+'</div>'
  +'<div class=card><small>مبيعات الشهر</small><b>'+num(sales)+'</b></div><div class=card><small>إجمالي المتبقي عند العملاء</small><b class=over>'+num(out)+'</b></div></div>';
  h+='<div class=sec><h3>تسجيل تحصيل</h3><form onsubmit="return addPay(this)" class=inl><select name=cid required><option value="">— العميل —</option>'+s.customers.map(c=>'<option value="'+c.id+'" '+(c.id===openPay?'selected':'')+'>'+esc(c.name)+' ('+num(ledger(s,c.id).balance)+')</option>').join('')+'</select><input name=amount type=number step=0.01 min=0.01 placeholder="المبلغ" required><input name=date type=date value="'+(m===t.slice(0,7)?t:m+'-01')+'"><input name=note placeholder="ملاحظة (كاش / تحويل / شيك)"><button class=add>＋ سجل</button></form></div>';
