@@ -34,7 +34,7 @@ function VRep(){const s=store(),m=repMonth,c=s.cfg;
  const G={};rows.forEach(r=>{const g=r.c.gov||'بدون محافظة';const o=G[g]=G[g]||{buy:0,col:0,debt:0,n:0};o.buy+=r.buy;o.col+=r.col;o.debt+=Math.max(0,r.L.balance);o.n+=r.n});
  const tr=(a,b,cls)=>'<tr><td>'+a+'</td><td class="n '+(cls||'')+'">'+b+'</td></tr>';
  const tb=(h,body)=>'<table class=rt><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+body+'</table>';
- let h='<div class="noprint"><div class=wlcm>📊 تقرير شهري</div><div class=sfbar><button class="add sm" onclick="shiftRep(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftRep(1)">‹</button></div><div class=bar2><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة التقرير</button> <button class="add sm" onclick="exportXlsx()">💾 نسخة احتياطية (إكسل)</button></div></div>';
+ let h='<div class="noprint"><div class=wlcm>📊 تقرير شهري</div><div class=sfbar><button class="add sm" onclick="shiftRep(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftRep(1)">‹</button></div><div class=bar2><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة التقرير</button> <button class="add sm" onclick="exportXlsx()">💾 نسخة احتياطية (إكسل)</button> <button class="add sm grey" onclick="crMonth(0);go(\'collrep\')">📄 كشف التحصيلات PDF</button></div></div>';
  h+='<div class=rep><div class=rhead><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small><small>س.ت: '+esc(c.cr)+' · ب.ض: '+esc(c.tax)+'</small>'+(c.rep?'<small>المندوب: '+esc(c.rep)+'</small>':'')+'<h2>تقرير شهر '+mname(m)+'</h2></div>'
  +tb(['البند','القيمة'],tr('عدد الفواتير',invs.length)+tr('مبيعات الشهر (ج)',num(sales))+tr('اتحصّل في الشهر (ج)',num(coll))+tr('إجمالي المتبقي عند العملاء حاليًا (ج)',num(out),'over')+(+c.target?tr('هدف التحصيل',num(c.target))+tr('نسبة تحقيق الهدف',Math.round(coll/c.target*100)+'%'):''))
  +'<h3>حسب المحافظة</h3>'+tb(['المحافظة','المبيعات','التحصيل','المتبقي'],Object.keys(G).sort((a,b)=>G[b].buy-G[a].buy).map(g=>'<tr><td>'+esc(g)+'</td><td class=n>'+num(G[g].buy)+'</td><td class=n>'+num(G[g].col)+'</td><td class="n over">'+num(G[g].debt)+'</td></tr>').join('')||'<tr><td colspan=4>لا يوجد</td></tr>')
@@ -87,3 +87,27 @@ function backupSheets(s){const nm=id=>(cust(s,id)||{name:'؟'}).name,loc=id=>{co
 window.exportXlsx=()=>{try{const s=store(),bytes=buildXlsx(backupSheets(s)),name='BHP-backup-'+TODAY()+'.xlsx';
  if(window.BHPBridge&&BHPBridge.saveFile){let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));BHPBridge.saveFile(name,btoa(bin));return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){alert('حصلت مشكلة في عمل النسخة: '+e.message)}};
+
+/* ===== كشف التحصيلات (PDF / طباعة) ===== */
+function monthStart(k){return k+'-01'}
+function monthEnd(k){const y=+k.slice(0,4),m=+k.slice(5,7);return k+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')}
+let crFrom=monthStart(TODAY().slice(0,7)),crTo=TODAY();
+window.crSet=(f,v)=>{if(f==='from')crFrom=v;else crTo=v;render()};
+window.crMonth=d=>{let k=TODAY().slice(0,7);if(d){let y=+k.slice(0,4),m=+k.slice(5,7)+d;if(m<1){m=12;y--}k=y+'-'+String(m).padStart(2,'0')}crFrom=monthStart(k);crTo=d?monthEnd(k):monthEnd(k);render()};
+function collItems(s,from,to){const nm=id=>cust(s,id)||{name:'؟'},it=[];
+ s.payments.forEach(p=>{if(p.date>=from&&p.date<=to)it.push({date:p.date,c:nm(p.customer_id),amt:+p.amount||0,note:p.note||''})});
+ s.invoices.forEach(v=>{if(+v.paid>0&&v.date>=from&&v.date<=to)it.push({date:v.date,c:nm(v.customer_id),amt:+v.paid,note:'مدفوع مع فاتورة #'+v.no})});
+ return it.sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.c.name.localeCompare(b.c.name,'ar'))}
+function VCollRep(){const s=store(),c=s.cfg,from=crFrom,to=crTo,it=collItems(s,from,to),tot=r2(it.reduce((a,x)=>a+x.amt,0));
+ const per={};it.forEach(x=>{const k=x.c.name;per[k]=r2((per[k]||0)+x.amt)});
+ const pk=Object.keys(per).sort((a,b)=>per[b]-per[a]);
+ let h='<div class=noprint><div class=wlcm>📄 كشف التحصيلات</div><div class=sec><div class=inl><label class=fl>من<input type=date value="'+from+'" onchange="crSet(\'from\',this.value)"></label><label class=fl>إلى<input type=date value="'+to+'" onchange="crSet(\'to\',this.value)"></label></div>'
+ +'<div class=bar2><button class="add sm grey" onclick="crMonth(0)">الشهر ده</button> <button class="add sm grey" onclick="crMonth(-1)">الشهر اللي فات</button></div>'
+ +'<div class=bar2><button class="add sm" onclick="printAs(\'portrait\')">📄 حفظ PDF / طباعة</button></div><p class=hint>دوس «حفظ PDF / طباعة» وبعدين اختار «حفظ كـ PDF» من شاشة الطباعة، وابعت الملف للإدارة.</p></div></div>'
+ +'<div class=rep><div class=rhead><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small><small>س.ت: '+esc(c.cr)+' · ب.ض: '+esc(c.tax)+'</small><h2>كشف التحصيلات</h2><small>من '+fdate(from)+' إلى '+fdate(to)+(c.rep?' · المندوب: '+esc(c.rep):'')+'</small></div>'
+ +'<table class=rt><thead><tr><th>#</th><th>يوم التحصيل</th><th>العميل</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>'
+ +(it.length?it.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+fdate(x.date)+'</td><td>'+esc(x.c.name)+'<small class=hint> '+esc(locTxt(x.c))+'</small></td><td class=n>'+num(x.amt)+'</td><td>'+esc(x.note)+'</td></tr>').join(''):'<tr><td colspan=5>مفيش تحصيلات في الفترة دي</td></tr>')
+ +'</tbody><tfoot><tr><th colspan=3>الإجمالي ('+it.length+' تحصيل · '+pk.length+' عميل)</th><th class=n>'+num(tot)+'</th><th></th></tr></tfoot></table>'
+ +(pk.length?'<h3>إجمالي كل عميل</h3><table class=rt><thead><tr><th>العميل</th><th>الإجمالي</th></tr></thead><tbody>'+pk.map(k=>'<tr><td>'+esc(k)+'</td><td class=n>'+num(per[k])+'</td></tr>').join('')+'</tbody></table>':'')
+ +'<div class=sigs><span>المندوب: ........................</span><span>اعتماد الإدارة: ........................</span></div><p class=hint>تاريخ الطباعة: '+fdate(TODAY())+'</p></div>';
+ return h}
