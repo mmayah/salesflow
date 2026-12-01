@@ -1,0 +1,89 @@
+
+/* ===== مطلوب تحصيله ===== */
+function paidThisMonth(L,mk){return L.pays.some(p=>mkey(p.date)===mk&&p.amount>0)||L.invs.some(v=>mkey(v.date)===mk&&(+v.paid||0)>0)}
+function dueData(s){const d=new Date(),day=d.getDate(),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),mk=TODAY().slice(0,7);
+ const R={today:[],late:[],week:[],nodays:0};
+ s.customers.forEach(c=>{const L=ledger(s,c.id);if(L.balance<=0)return;const cd=+c.collectDay||0;if(!cd){R.nodays++;return}
+  const paid=paidThisMonth(L,mk),x={c,L,cd,paid};
+  if(cd===day)R.today.push(x);
+  else if(cd<day){if(!paid)R.late.push(x);const diff=dim-day+cd;if(diff<=7)R.week.push(x)}
+  else if(cd-day<=7)R.week.push(x)});
+ return R}
+function dueGroup(list){if(!list.length)return '<p class=hint>مفيش حد.</p>';
+ const G={};list.forEach(x=>{const g=x.c.gov||'بدون محافظة',a=x.c.area||'بدون مركز';((G[g]=G[g]||{})[a]=G[g][a]||[]).push(x)});
+ return Object.keys(G).map(g=>Object.keys(G[g]).map(a=>{const arr=G[g][a].sort((p,q)=>q.L.balance-p.L.balance),t=r2(arr.reduce((z,x)=>z+x.L.balance,0));
+  return '<div class=ghead><span>'+esc(g)+' · '+esc(a)+' <small>· '+arr.length+' عميل</small></span><b>'+num(t)+'</b></div>'
+  +arr.map(x=>'<div class=dcard><div class=row onclick="go(\'cust-'+x.c.id+'\')"><span class=g><b>'+esc(x.c.name)+'</b><br><small>'+(x.c.address?'🏠 '+esc(x.c.address)+' · ':'')+'يوم '+x.cd+(x.paid?' · ✅ اتحصّل منه الشهر ده':'')+'</small></span>'+(x.c.phone?'<a class="add sm noprint" href="tel:'+esc(x.c.phone)+'" onclick="event.stopPropagation()">📞</a>':'')+'<b class=over>'+num(x.L.balance)+'</b></div></div>').join('')}).join('')).join('')}
+function VDue(){const s=store(),R=dueData(s),sum=a=>r2(a.reduce((z,x)=>z+x.L.balance,0));
+ return '<div class=wlcm>📅 مطلوب تحصيله</div><div class=cards><div class=card><small>النهاردة</small><b>'+R.today.length+' عميل</b><small>'+num(sum(R.today))+' ج</small></div><div class=card><small>الأسبوع ده</small><b>'+R.week.length+' عميل</b><small>'+num(sum(R.week))+' ج</small></div><div class=card><small>متأخر</small><b class=over>'+R.late.length+' عميل</b><small>'+num(sum(R.late))+' ج</small></div></div>'
+ +'<div class="bar2 noprint"><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة</button></div>'
+ +'<div class=sec><h3>🟢 النهاردة (يوم '+new Date().getDate()+')</h3>'+dueGroup(R.today)+'</div>'
+ +'<div class=sec><h3>🔴 متأخر: عدّى يوم تحصيله ومحصّلش منه الشهر ده</h3>'+dueGroup(R.late)+'</div>'
+ +'<div class=sec><h3>🗓 الأيام الـ7 الجاية</h3>'+dueGroup(R.week)+'</div>'
+ +(R.nodays?'<p class=hint>فيه '+R.nodays+' عميل عليهم فلوس ومالهمش يوم تحصيل متحدد، حدد اليوم من بيانات العميل علشان يظهروا هنا.</p>':'')}
+
+/* ===== التقرير الشهري ===== */
+let repMonth=TODAY().slice(0,7);
+window.shiftRep=d=>{let y=+repMonth.slice(0,4),m=+repMonth.slice(5,7)+d;if(m<1){m=12;y--}if(m>12){m=1;y++}repMonth=y+'-'+String(m).padStart(2,'0');render()};
+function VRep(){const s=store(),m=repMonth,c=s.cfg;
+ const invs=s.invoices.filter(v=>mkey(v.date)===m),sales=r2(invs.reduce((a,v)=>a+(+v.total||0),0));
+ const pays=s.payments.filter(p=>mkey(p.date)===m),coll=r2(pays.reduce((a,p)=>a+p.amount,0)+invs.reduce((a,v)=>a+(+v.paid||0),0));
+ const rows=s.customers.map(x=>{const L=ledger(s,x.id);const ci=invs.filter(v=>v.customer_id===x.id);const buy=r2(ci.reduce((a,v)=>a+(+v.total||0),0));const col=r2(pays.filter(p=>p.customer_id===x.id).reduce((a,p)=>a+p.amount,0)+ci.reduce((a,v)=>a+(+v.paid||0),0));return{c:x,L,buy,col,n:ci.length}});
+ const out=r2(rows.reduce((a,r)=>a+Math.max(0,r.L.balance),0));
+ const topBuy=rows.filter(r=>r.buy>0).sort((a,b)=>b.buy-a.buy).slice(0,10),topDebt=rows.filter(r=>r.L.balance>0).sort((a,b)=>b.L.balance-a.L.balance).slice(0,10);
+ const G={};rows.forEach(r=>{const g=r.c.gov||'بدون محافظة';const o=G[g]=G[g]||{buy:0,col:0,debt:0,n:0};o.buy+=r.buy;o.col+=r.col;o.debt+=Math.max(0,r.L.balance);o.n+=r.n});
+ const tr=(a,b,cls)=>'<tr><td>'+a+'</td><td class="n '+(cls||'')+'">'+b+'</td></tr>';
+ const tb=(h,body)=>'<table class=rt><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+body+'</table>';
+ let h='<div class="noprint"><div class=wlcm>📊 تقرير شهري</div><div class=sfbar><button class="add sm" onclick="shiftRep(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftRep(1)">‹</button></div><div class=bar2><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة التقرير</button> <button class="add sm" onclick="exportXlsx()">💾 نسخة احتياطية (إكسل)</button></div></div>';
+ h+='<div class=rep><div class=rhead><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small><small>س.ت: '+esc(c.cr)+' · ب.ض: '+esc(c.tax)+'</small>'+(c.rep?'<small>المندوب: '+esc(c.rep)+'</small>':'')+'<h2>تقرير شهر '+mname(m)+'</h2></div>'
+ +tb(['البند','القيمة'],tr('عدد الفواتير',invs.length)+tr('مبيعات الشهر (ج)',num(sales))+tr('اتحصّل في الشهر (ج)',num(coll))+tr('إجمالي المتبقي عند العملاء حاليًا (ج)',num(out),'over')+(+c.target?tr('هدف التحصيل',num(c.target))+tr('نسبة تحقيق الهدف',Math.round(coll/c.target*100)+'%'):''))
+ +'<h3>حسب المحافظة</h3>'+tb(['المحافظة','المبيعات','التحصيل','المتبقي'],Object.keys(G).sort((a,b)=>G[b].buy-G[a].buy).map(g=>'<tr><td>'+esc(g)+'</td><td class=n>'+num(G[g].buy)+'</td><td class=n>'+num(G[g].col)+'</td><td class="n over">'+num(G[g].debt)+'</td></tr>').join('')||'<tr><td colspan=4>لا يوجد</td></tr>')
+ +'<h3>أكبر 10 عملاء شراءً</h3>'+tb(['العميل','المركز','فواتير','المشتريات'],topBuy.map(r=>'<tr><td>'+esc(r.c.name)+'</td><td>'+esc(r.c.area||'')+'</td><td class=n>'+r.n+'</td><td class=n>'+num(r.buy)+'</td></tr>').join('')||'<tr><td colspan=4>لا مبيعات في الشهر ده</td></tr>')
+ +'<h3>أكبر 10 عملاء مديونية</h3>'+tb(['العميل','المركز','المتبقي'],topDebt.map(r=>'<tr><td>'+esc(r.c.name)+'</td><td>'+esc(r.c.area||'')+'</td><td class="n over">'+num(r.L.balance)+'</td></tr>').join('')||'<tr><td colspan=3>مفيش مديونيات 👍</td></tr>')
+ +'<p class=hint>تاريخ الطباعة: '+fdate(TODAY())+'</p></div>';
+ return h}
+
+/* ===== نسخة إكسل ===== */
+const _crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=_crcT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+ const u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
+ files.forEach(f=>{const nm=enc.encode(f.name),d=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(d);
+  const lh=new Uint8Array([0x50,0x4b,3,4,20,0,0,8,0,0,0,0,33,0,...u32(crc),...u32(d.length),...u32(d.length),...u16(nm.length),0,0]);
+  parts.push(lh,nm,d);
+  cen.push(new Uint8Array([0x50,0x4b,1,2,20,0,20,0,0,8,0,0,0,0,33,0,...u32(crc),...u32(d.length),...u32(d.length),...u16(nm.length),0,0,0,0,0,0,0,0,0,0,0,0,...u32(off)]),nm);
+  off+=lh.length+nm.length+d.length});
+ let cs=0;cen.forEach(x=>cs+=x.length);
+ const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cs),...u32(off),0,0]);
+ const all=parts.concat(cen,[end]);let n=0;all.forEach(x=>n+=x.length);const out=new Uint8Array(n);let p=0;all.forEach(x=>{out.set(x,p);p+=x.length});return out}
+function xesc(t){return String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function colL(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+function sheetXml(rows){let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="12" width="18" customWidth="1"/></cols><sheetData>';
+ rows.forEach((r,ri)=>{x+='<row r="'+(ri+1)+'">';r.forEach((v,ci)=>{const ref=colL(ci)+(ri+1);
+  if(typeof v==='number'&&isFinite(v))x+='<c r="'+ref+'"'+(ri===0?' s="1"':'')+'><v>'+v+'</v></c>';
+  else x+='<c r="'+ref+'" t="inlineStr"'+(ri===0?' s="1"':'')+'><is><t xml:space="preserve">'+xesc(v==null?'':v)+'</t></is></c>'});x+='</row>'});
+ return x+'</sheetData></worksheet>'}
+function buildXlsx(sheets){const names=sheets.map(s=>s.name);
+ const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>';
+ const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+ const wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+names.map((n,i)=>'<sheet name="'+xesc(n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>';
+ const wr='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+ const st='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>';
+ return zipStore([{name:'[Content_Types].xml',data:ct},{name:'_rels/.rels',data:rels},{name:'xl/workbook.xml',data:wb},{name:'xl/_rels/workbook.xml.rels',data:wr},{name:'xl/styles.xml',data:st}].concat(sheets.map((s,i)=>({name:'xl/worksheets/sheet'+(i+1)+'.xml',data:sheetXml(s.rows)}))))}
+function backupSheets(s){const nm=id=>(cust(s,id)||{name:'؟'}).name,loc=id=>{const c=cust(s,id)||{};return [c.gov||'',c.area||'']};
+ const C=[['الاسم','النوع','المحافظة','المركز','العنوان','التليفون','يوم التحصيل','رصيد افتتاحي','إجمالي الفواتير','المدفوع','المتبقي','ملاحظة']];
+ s.customers.forEach(c=>{const L=ledger(s,c.id);C.push([c.name,c.type||'',c.gov||'',c.area||'',c.address||'',c.phone||'',+c.collectDay||0,r2(c.openingDebt),L.inv,L.paid,L.balance,c.note||''])});
+ const I=[['رقم الفاتورة','التاريخ','العميل','المحافظة','المركز','عدد الأصناف','الإجمالي','المدفوع مع الفاتورة']];
+ s.invoices.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id).forEach(v=>I.push([v.no,fdate(v.date),nm(v.customer_id),...loc(v.customer_id),v.lines.length,r2(v.total),r2(v.paid)]));
+ const B=[['رقم الفاتورة','التاريخ','العميل','الصنف','الكمية','السعر','بعد الخصم','القيمة']];
+ s.invoices.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id).forEach(v=>v.lines.forEach(l=>B.push([v.no,fdate(v.date),nm(v.customer_id),l.name||'',+l.qty||0,r2(l.price),r2(lineAfter(l)),r2(lineVal(l))])));
+ const P=[['التاريخ','العميل','المحافظة','المركز','المبلغ','ملاحظة']];
+ const pr=[];s.payments.forEach(p=>pr.push([p.date,[fdate(p.date),nm(p.customer_id),...loc(p.customer_id),r2(p.amount),p.note||'']]));
+ s.invoices.forEach(v=>{if(+v.paid>0)pr.push([v.date,[fdate(v.date),nm(v.customer_id),...loc(v.customer_id),r2(v.paid),'مدفوع مع فاتورة #'+v.no]])});
+ pr.sort((a,b)=>String(a[0]).localeCompare(String(b[0]))).forEach(x=>P.push(x[1]));
+ const D=[['العميل','المحافظة','المركز','التليفون','المتبقي','آخر دفعة','أقدم فاتورة']];
+ s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>x.L.balance>0).sort((a,b)=>b.L.balance-a.L.balance).forEach(x=>{const lp=x.L.pays[x.L.pays.length-1];D.push([x.c.name,x.c.gov||'',x.c.area||'',x.c.phone||'',x.L.balance,lp?fdate(lp.date):'',x.L.invs.length?fdate(x.L.invs[0].date):''])});
+ return [{name:'العملاء',rows:C},{name:'الفواتير',rows:I},{name:'بنود الفواتير',rows:B},{name:'التحصيلات',rows:P},{name:'المديونيات',rows:D}]}
+window.exportXlsx=()=>{try{const s=store(),bytes=buildXlsx(backupSheets(s)),name='BHP-backup-'+TODAY()+'.xlsx';
+ if(window.BHPBridge&&BHPBridge.saveFile){let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));BHPBridge.saveFile(name,btoa(bin));return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){alert('حصلت مشكلة في عمل النسخة: '+e.message)}};
