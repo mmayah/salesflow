@@ -42,6 +42,7 @@ function emptyState(){const s={_id:{},customers:[],invoices:[],payments:[],tasks
 function nid(s,k){s._id[k]=(s._id[k]||0)+1;return s._id[k]}
 function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(!s){s=emptyState();localStorage.setItem(KEY,JSON.stringify(s))}
+ if(!s.returns){try{if(!localStorage.getItem('gama.v1.pre-stock'))localStorage.setItem('gama.v1.pre-stock',localStorage.getItem(KEY))}catch(e){}s.returns=[]}
  for(const t of['customers','invoices','payments','tasks','products'])if(!s[t])s[t]=[];
  if(!s._id)s._id={};if(!Array.isArray(s.areas))s.areas=[];s.customers.forEach(c=>{const a=String(c.area||'').trim();if(a&&!s.areas.includes(a))s.areas.push(a)});
  if(!Array.isArray(s.govs)||!s.govs.length)s.govs=RAW_GOVS.map(g=>({name:g[0],centers:g[1].slice()}));
@@ -54,8 +55,13 @@ const cust=(s,id)=>s.customers.find(a=>a.id===id);
 const prod=(s,id)=>s.products.find(a=>a.id===id);
 function ledger(s,id){const invs=s.invoices.filter(v=>v.customer_id===id).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
  const pays=s.payments.filter(p=>p.customer_id===id).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
- const c0=cust(s,id),opening=r2(c0&&c0.openingDebt),inv=r2(invs.reduce((t,v)=>t+v.total,0)),owed=inv+opening,paid=pays.reduce((t,p)=>t+p.amount,0)+invs.reduce((t,v)=>t+(+v.paid||0),0);
- return{invs,pays,opening,inv,owed:r2(owed),paid:r2(paid),balance:r2(owed-paid)}}
+ const rets=(s.returns||[]).filter(r=>r.customer_id===id).sort((x,y)=>String(x.date).localeCompare(String(y.date))||x.id-y.id),retV=rets.reduce((t,r)=>t+(+r.value||0),0),refV=rets.reduce((t,r)=>t+(+r.refund||0),0);
+ const c0=cust(s,id),opening=r2(c0&&c0.openingDebt),inv=r2(invs.reduce((t,v)=>t+v.total,0)-retV),owed=inv+opening,paid=pays.reduce((t,p)=>t+p.amount,0)+invs.reduce((t,v)=>t+(+v.paid||0),0)-refV;
+ return{invs,pays,rets,opening,inv,owed:r2(owed),paid:r2(paid),balance:r2(owed-paid)}}
+const retIn=(s,f)=>r2((s.returns||[]).filter(r=>f(r.date)).reduce((t,r)=>t+(+r.value||0),0));
+const tracked=p=>p&&p.stock!==undefined&&p.stock!==null&&p.stock!=='';
+function adjStock(s,lines,sign){lines.forEach(l=>{const p=prod(s,l.pid);if(tracked(p))p.stock=r2((+p.stock||0)+sign*(+l.qty||0))})}
+const retQty=(s,v,i)=>(s.returns||[]).filter(r=>r.invoice_id===v.id).reduce((t,r)=>t+((r.lines.find(x=>x.i===i)||{}).qty||0),0);
 const lineAfter=l=>r2((+l.price||0)*(1-(+l.base||0)/100));
 const lineVal=l=>r2((+l.qty||0)*lineAfter(l));
 const invTotal=ls=>r2(ls.reduce((t,l)=>t+lineVal(l),0));
@@ -70,6 +76,7 @@ function render(){const nav=document.getElementById('nav');
  if(route.startsWith('inv-'))h=VInvOne(+route.slice(4));
  else if(route.startsWith('cust-'))h=VCustOne(+route.slice(5));
  else if(route.startsWith('stmt-'))h=VStmt(+route.slice(5));
+ else if(route.startsWith('ret-'))h=VRet(+route.slice(4));
  else h=({today:VToday,new:VNew,invoices:VInv,cust:VCust,debts:VDebts,due:VDue,coll:VColl,rep:VRep,collrep:VCollRep,settings:VSettings}[route]||VToday)();
  document.getElementById('app').innerHTML=h;if(route==='coll')collRender()}
 function printAs(o){let e=document.getElementById('pg');if(!e){e=document.createElement('style');e.id='pg';document.head.appendChild(e)}
@@ -77,7 +84,7 @@ function printAs(o){let e=document.getElementById('pg');if(!e){e=document.create
 
 /* ===== اليوم ===== */
 function VToday(){const s=store(),t=TODAY(),m=t.slice(0,7);
- const sales=(a)=>s.invoices.filter(v=>a(v.date)).reduce((x,v)=>x+v.total,0);
+ const sales=(a)=>s.invoices.filter(v=>a(v.date)).reduce((x,v)=>x+v.total,0)-retIn(s,a);
  const coll=a=>s.payments.filter(p=>a(p.date)).reduce((x,p)=>x+p.amount,0)+s.invoices.filter(v=>a(v.date)).reduce((x,v)=>x+(+v.paid||0),0);
  const out=s.customers.reduce((x,c)=>x+Math.max(0,ledger(s,c.id).balance),0);
  const tg=+s.cfg.target||0,cm=coll(d=>mkey(d)===m);
@@ -109,7 +116,7 @@ function VNew(){const s=store(),c=s.cfg;
  if(!draft)draft={customer_id:'',date:TODAY(),no:c.invno,note:'',paid:'',lines:[newLine(s,0)]};
  const d=draft;
  const opts='<option value="">— اختار العميل —</option>'+s.customers.map(a=>'<option value="'+a.id+'" '+(a.id==d.customer_id?'selected':'')+'>'+esc(a.name)+(locTxt(a)?' — '+esc(locTxt(a)):'')+'</option>').join('');
- const popts=l=>'<option value="">— صنف —</option>'+s.products.filter(p=>p.active||p.id==l.pid).map(p=>'<option value="'+p.id+'" '+(p.id==l.pid?'selected':'')+'>'+esc(p.name)+'</option>').join('');
+ const popts=l=>'<option value="">— صنف —</option>'+s.products.filter(p=>p.active||p.id==l.pid).map(p=>'<option value="'+p.id+'" '+(p.id==l.pid?'selected':'')+'>'+esc(p.name)+(tracked(p)?' (متاح '+num(p.stock)+')':'')+'</option>').join('');
  let h='<div class=wlcm>'+(d.editing?'✏ تعديل فاتورة':'🧾 فاتورة جديدة')+' <small>· رقم '+esc(d.no)+'</small></div>'+(d.editing?'<p class=hint>غيّر العميل أو أي بيانات واضغط حفظ. المبيعات والأرصدة بتتحدث تلقائي. <button class="add sm grey" onclick="draft=null;go(\'invoices\')">إلغاء التعديل</button></p>':'');
  if(!s.customers.length)h+='<p class=hint>ضيف عميل الأول من تبويب «العملاء» (أو من الزر اللي جنب القائمة).</p>';
  h+='<div class=sec><div class=inl><select onchange="setD(\'customer_id\',this.value)" style="flex:3">'+opts+'</select><button class="add sm grey" onclick="draftNewCust()">＋ عميل</button></div>'
@@ -145,7 +152,13 @@ window.saveInv=()=>{const s=store(),d=draft;
  const inv={id:d.editing?0:nid(s,'invoices'),no:String(d.no||s.cfg.invno),date:d.date||TODAY(),customer_id:d.customer_id,note:d.note||'',paid:+d.paid||0,
   lines:ls.map(l=>({pid:l.pid,name:l.name||(prod(s,l.pid)||{}).name||'',expiry:l.expiry,batch:l.batch,qty:+l.qty,price:+l.price||0,base:+l.base||0,cash:l.cash,bonus:l.bonus})),total:0};
  inv.total=invTotal(inv.lines);
- if(d.editing){const ex=s.invoices.find(x=>x.id===d.editing);if(ex){inv.id=ex.id;Object.assign(ex,inv);save(s);draft=null;go('inv-'+ex.id);return}}
+ let exv=d.editing?s.invoices.find(x=>x.id===d.editing):null;
+ if(exv&&(s.returns||[]).some(r=>r.invoice_id===exv.id)){alert('الفاتورة دي عليها مرتجع. امسح المرتجع الأول لو عايز تعدلها.');return}
+ if(exv)adjStock(s,exv.lines.filter(l=>l.sk),1);
+ const low=inv.lines.filter(l=>{const p=prod(s,l.pid);return tracked(p)&&+l.qty>+p.stock});
+ if(low.length&&!confirm('المخزون مش كفاية: '+low.map(l=>l.name+' (متاح '+num((prod(s,l.pid)||{}).stock)+')').join('، ')+'. تكمل برضه؟')){if(exv)adjStock(s,exv.lines.filter(l=>l.sk),-1);return}
+ inv.lines.forEach(l=>{if(tracked(prod(s,l.pid)))l.sk=1});adjStock(s,inv.lines.filter(l=>l.sk),-1);
+ if(d.editing){const ex=exv;if(ex){inv.id=ex.id;Object.assign(ex,inv);save(s);draft=null;go('inv-'+ex.id);return}}
  const no=+d.no;if(no&&no>=s.cfg.invno)s.cfg.invno=no+1;else if(!no)s.cfg.invno=(+s.cfg.invno||0)+1;
  s.invoices.push(inv);save(s);draft=null;go('inv-'+inv.id)};
 
@@ -163,8 +176,27 @@ function invHtml(s,v){const c=s.cfg,cu=cust(s,v.customer_id)||{name:'',area:''};
 function VInvOne(id){const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return '<p>الفاتورة مش موجودة.</p>';
  const L=ledger(s,v.customer_id);
  return '<div class="noprint bar2"><button class=add onclick="printAs(\'landscape\')">🖨 طباعة</button> <button class="add grey" onclick="go(\'invoices\')">كل الفواتير</button> <button class="add grey" onclick="go(\'new\')">＋ فاتورة جديدة</button> <button class="add grey" onclick="editInv('+id+')">✏ تعديل</button> <button class="add grey" onclick="delInv('+id+')">🗑 حذف</button></div>'
- +invHtml(s,v)+'<p class="hint noprint">رصيد العميل دلوقتي: <b>'+num(L.balance)+'</b> جنيه</p>'}
-window.delInv=id=>{if(!confirm('تحذف الفاتورة دي؟'))return;const s=store();s.invoices=s.invoices.filter(x=>x.id!==id);save(s);go('invoices')};
+ +invHtml(s,v)+retBox(s,v)+'<p class="hint noprint">رصيد العميل دلوقتي: <b>'+num(L.balance)+'</b> جنيه</p>'}
+function retBox(s,v){const rs=(s.returns||[]).filter(r=>r.invoice_id===v.id);return '<div class="sec noprint"><h3>↩ المرتجعات</h3>'+(rs.length?rs.map(r=>'<div class=row><span class=g>'+fdate(r.date)+' <small>'+r.lines.map(x=>esc((v.lines[x.i]||{}).name||'')+' × '+num(x.qty)).join('، ')+(r.refund?' · اتردّ '+num(r.refund)+' جنيه':'')+'</small></span><b>'+num(r.value)+'</b><button class=x onclick="delRet('+r.id+')">✕</button></div>').join(''):'<p class=hint>مفيش مرتجع على الفاتورة دي.</p>')+'<button class="add sm" onclick="go(\'ret-'+v.id+'\')">↩ مرتجع جديد</button></div>'}
+let retD=null;
+function VRet(id){const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return '<p>الفاتورة مش موجودة.</p>';
+ if(!retD||retD.id!==id)retD={id,date:TODAY(),q:v.lines.map(()=>''),refund:'',rtouched:false,note:''};
+ const rows=v.lines.map((l,i)=>{const mx=(+l.qty||0)-retQty(s,v,i);return '<div class=line><div class=lv><b>'+esc(l.name)+'</b> · اتباع '+num(l.qty)+' · اتردّ قبل كده '+num(retQty(s,v,i))+' · بعد الخصم '+num(lineAfter(l))+'</div><label class=fl>كمية المرتجع (لحد '+num(mx)+')<input type=number min=0 max='+mx+' step=1 value="'+esc(retD.q[i])+'" oninput="setRq('+i+',this.value)"></label></div>'}).join('');
+ return '<div class=wlcm>↩ مرتجع من فاتورة #'+esc(v.no)+'</div>'+rows+'<div class=sec><label class=fl>تاريخ المرتجع<input type=date value="'+retD.date+'" onchange="retD.date=this.value"></label><div class="panel tot"><span>قيمة المرتجع</span><b id=rval>'+num(retValNow(s,v))+'</b> جنيه</div><label class=fl>المبلغ اللي اتردّ للعميل فلوس (لو كان دفع)<input id=rref type=number min=0 step=0.01 value="'+esc(retD.refund)+'" oninput="retD.refund=this.value;retD.rtouched=true"></label><p class=hint id=rhint></p><input placeholder="ملاحظة (اختياري)" value="'+esc(retD.note)+'" oninput="retD.note=this.value"></div><button class="add big" onclick="saveRet('+id+')">💾 حفظ المرتجع</button> <button class="add grey" onclick="retD=null;go(\'inv-'+id+'\')">إلغاء</button>'}
+function retValNow(s,v){return r2(v.lines.reduce((t,l,i)=>t+(+retD.q[i]||0)*lineAfter(l),0))}
+function suggestRefund(s,v,val){const prev=(s.returns||[]).filter(r=>r.invoice_id===v.id),pv=prev.reduce((t,r)=>t+r.value,0),pr=prev.reduce((t,r)=>t+r.refund,0);const over=(+v.paid||0)-pr-(v.total-pv-val);return r2(Math.max(0,Math.min(val,over)))}
+window.setRq=(i,val)=>{const s=store(),v=s.invoices.find(x=>x.id===retD.id);retD.q[i]=val===''?'':+val;const rv=retValNow(s,v);document.getElementById('rval').textContent=num(rv);const sg=suggestRefund(s,v,rv);if(!retD.rtouched){retD.refund=sg?String(sg):'';document.getElementById('rref').value=retD.refund}document.getElementById('rhint').textContent=sg?'المقترح للرد: '+num(sg)+' جنيه (اللي اتدفع زيادة عن الفاتورة بعد المرتجع)':''};
+window.saveRet=id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v||!retD)return;const lines=[];v.lines.forEach((l,i)=>{const q=+retD.q[i]||0;if(q>0){if(q>(+l.qty||0)-retQty(s,v,i)){alert('كمية المرتجع أكبر من المتاح لـ '+l.name);lines.length=-1}else lines.push({i,qty:q})}});
+ if(lines.length===-1||!lines.length){if(lines.length===0)alert('اكتب كمية المرتجع');return}
+ const value=r2(lines.reduce((t,x)=>t+x.qty*lineAfter(v.lines[x.i]),0)),refund=r2(+retD.refund||0);
+ if(refund>value&&!confirm('المبلغ المردود أكبر من قيمة المرتجع. تكمل؟'))return;
+ if(refund>(+v.paid||0)&&!confirm('المبلغ المردود أكبر من اللي اتدفع مع الفاتورة. تكمل؟'))return;
+ s.returns.push({id:nid(s,'returns'),invoice_id:id,customer_id:v.customer_id,date:retD.date||TODAY(),lines,value,refund,note:retD.note||''});
+ adjStock(s,lines.map(x=>({pid:v.lines[x.i].pid,qty:x.qty})),1);retD=null;save(s);go('inv-'+id)};
+window.delRet=rid=>{if(!confirm('تمسح المرتجع ده؟ المخزون والرصيد هيرجعوا زي ما كانوا.'))return;const s=store(),r=(s.returns||[]).find(x=>x.id===rid);if(!r)return;const v=s.invoices.find(x=>x.id===r.invoice_id);if(v)adjStock(s,r.lines.map(x=>({pid:(v.lines[x.i]||{}).pid,qty:x.qty})),-1);s.returns=s.returns.filter(x=>x.id!==rid);save(s);render()};
+window.delInv=id=>{const s=store(),v=s.invoices.find(x=>x.id===id),rs=(s.returns||[]).filter(r=>r.invoice_id===id);if(!confirm(rs.length?'الفاتورة دي عليها مرتجع وهيتمسح معاها. تحذف؟':'تحذف الفاتورة دي؟'))return;
+ if(v){rs.forEach(r=>adjStock(s,r.lines.map(x=>({pid:(v.lines[x.i]||{}).pid,qty:x.qty})),-1));adjStock(s,v.lines.filter(l=>l.sk),1);s.returns=(s.returns||[]).filter(r=>r.invoice_id!==id)}
+ s.invoices=s.invoices.filter(x=>x.id!==id);save(s);go('invoices')};
 window.editInv=id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;
  draft={customer_id:v.customer_id,date:v.date,no:v.no,note:v.note,paid:v.paid||'',lines:v.lines.map(l=>({...l})),editing:id};route='new';render()};
 
@@ -233,7 +265,7 @@ window.newInvFor=id=>{draft={customer_id:id,date:TODAY(),no:store().cfg.invno,no
 window.delCust=id=>{const s=store();if(s.invoices.some(v=>v.customer_id===id)||s.payments.some(p=>p.customer_id===id)){alert('العميل ده عليه فواتير أو تحصيلات. مينفعش يتحذف.');return}
  if(!confirm('تحذف العميل؟'))return;s.customers=s.customers.filter(c=>c.id!==id);save(s);go('cust')};
 function VStmt(id){const s=store(),c=cust(s,id);if(!c)return '';const L=ledger(s,id);
- const ev=[];if(L.opening)ev.push({d:'0000',t:'رصيد سابق (مديونية قديمة)',dr:L.opening,cr:0,o:-1});L.invs.forEach(v=>{ev.push({d:v.date,t:'فاتورة #'+v.no,dr:v.total,cr:+v.paid||0,o:v.id})});L.pays.forEach(p=>ev.push({d:p.date,t:'تحصيل'+(p.note?' — '+p.note:''),dr:0,cr:p.amount,o:1e9+p.id}));
+ const ev=[];if(L.opening)ev.push({d:'0000',t:'رصيد سابق (مديونية قديمة)',dr:L.opening,cr:0,o:-1});L.invs.forEach(v=>{ev.push({d:v.date,t:'فاتورة #'+v.no,dr:v.total,cr:+v.paid||0,o:v.id})});L.pays.forEach(p=>ev.push({d:p.date,t:'تحصيل'+(p.note?' — '+p.note:''),dr:0,cr:p.amount,o:1e9+p.id}));L.rets.forEach(r=>{const iv=s.invoices.find(x=>x.id===r.invoice_id);ev.push({d:r.date,t:'مرتجع فاتورة #'+(iv?iv.no:'')+(r.refund?' (اتردّ '+num(r.refund)+')':''),dr:r.refund||0,cr:r.value,o:2e9+r.id})});
  ev.sort((a,b)=>String(a.d).localeCompare(String(b.d))||a.o-b.o);let bal=0;
  const rows=ev.map(e=>{bal=r2(bal+e.dr-e.cr);return '<tr><td>'+(e.d==='0000'?'—':fdate(e.d))+'</td><td class=nm>'+esc(e.t)+'</td><td>'+(e.dr?num(e.dr):'')+'</td><td>'+(e.cr?num(e.cr):'')+'</td><td><b>'+num(bal)+'</b></td></tr>'}).join('');
  return '<div class="noprint bar2"><button class=add onclick="printAs(\'portrait\')">🖨 طباعة</button> <button class="add grey" onclick="go(\'cust-'+id+'\')">رجوع</button></div>'
@@ -271,7 +303,7 @@ function VColl(){const s=store(),m=collMonth,t=TODAY();
  const pays=s.payments.filter(p=>mkey(p.date)===m);
  const inl=s.invoices.filter(v=>mkey(v.date)===m&&v.paid>0);
  const total=r2(pays.reduce((x,p)=>x+p.amount,0)+inl.reduce((x,v)=>x+v.paid,0));
- const sales=r2(s.invoices.filter(v=>mkey(v.date)===m).reduce((x,v)=>x+v.total,0));
+ const sales=r2(s.invoices.filter(v=>mkey(v.date)===m).reduce((x,v)=>x+v.total,0)-retIn(s,d=>mkey(d)===m));
  const tg=+s.cfg.target||0;
  const rows=s.customers.map(c=>({c,L:ledger(s,c.id)})).map(x=>({...x,cm:r2(x.L.pays.filter(p=>mkey(p.date)===m).reduce((a,p)=>a+p.amount,0)+x.L.invs.filter(v=>mkey(v.date)===m).reduce((a,v)=>a+(+v.paid||0),0))})).filter(x=>x.L.balance>0||x.cm>0).sort((a,b)=>b.L.balance-a.L.balance);
  const out=r2(rows.reduce((x,r)=>x+Math.max(0,r.L.balance),0));window._collRows=rows;
@@ -299,8 +331,8 @@ function VSettings(){const s=store(),c=s.cfg;
  const f=(k,l,t)=>'<label class=fl>'+l+'<input '+(t?'type='+t:'')+' value="'+esc(c[k])+'" onchange="setCfg(\''+k+'\',this.value)"></label>';
  let h='<div class=wlcm>⚙ الإعدادات</div><div class=sec><h3>بيانات الشركة (بتظهر على الفاتورة)</h3>'+f('company_ar','اسم الشركة (عربي)')+f('company_en','الاسم بالإنجليزي')+f('cr','السجل التجاري')+f('tax','البطاقة الضريبية')+f('address','العنوان (اختياري)')+f('phone','التليفون (اختياري)')+f('rep','اسمك كمندوب (يظهر في خانة المندوب)')+'</div>'
  +'<div class=sec><h3>الفواتير والهدف</h3>'+f('invno','رقم الفاتورة الجاية','number')+f('target','هدف التحصيل الشهري (جنيه)','number')+f('base','الخصم الأساسي الافتراضي %','number')+f('cash','نقدي الافتراضي %','number')+f('bonus','بونص الافتراضي %','number')+'<p class=hint>الخصومات دي بتتحط تلقائي في كل سطر وتقدر تغيرها في الفاتورة نفسها.</p></div>'
- +'<div class=sec><h3>نسخة احتياطية</h3><p class=hint>تنزّل كل بياناتك (عملاء، فواتير، تحصيلات، مديونيات) في ملف إكسل تحتفظ بيه.</p><button class="add sm" onclick="exportXlsx()">💾 نزّل نسخة إكسل</button></div><div class=sec><h3>الأصناف والأسعار</h3><p class=hint>السعر 0 معناه لسه ما اتحددش. اكتب سعر الجمهور بتاع كل صنف.</p>'
- +s.products.map(p=>'<div class="prow"><input value="'+esc(p.name)+'" onchange="setProd('+p.id+',\'name\',this.value)" style="flex:3 1 180px"><label class=fl style="flex:1 1 90px">السعر<input type=number step=0.01 min=0 value="'+esc(p.price)+'" onchange="setProd('+p.id+',\'price\',+this.value)"></label><label class=chk><input type=checkbox '+(p.active?'checked':'')+' onchange="setProd('+p.id+',\'active\',this.checked)"> شغال</label><button class=x onclick="delProd('+p.id+')">✕</button></div>').join('')
+ +'<div class=sec><h3>نسخة احتياطية</h3><p class=hint>تنزّل كل بياناتك (عملاء، فواتير، تحصيلات، مديونيات) في ملف إكسل تحتفظ بيه.</p><button class="add sm" onclick="exportXlsx()">💾 نزّل نسخة إكسل</button></div><div class=sec><h3>الأصناف والأسعار</h3><p class=hint>السعر 0 معناه لسه ما اتحددش. اكتب سعر الجمهور بتاع كل صنف. اكتب في «المخزون» عدد العلب المتوفرة دلوقتي، وبعدها بينقص مع كل فاتورة ويزيد مع المرتجع.</p>'
+ +s.products.map(p=>'<div class="prow"><input value="'+esc(p.name)+'" onchange="setProd('+p.id+',\'name\',this.value)" style="flex:3 1 180px"><label class=fl style="flex:1 1 90px">السعر<input type=number step=0.01 min=0 value="'+esc(p.price)+'" onchange="setProd('+p.id+',\'price\',+this.value)"></label><label class=fl style="flex:1 1 90px">المخزون (علب)<input type=number step=1 value="'+(tracked(p)?esc(p.stock):'')+'" placeholder="—" onchange="setStock('+p.id+',this.value)"></label><label class=chk><input type=checkbox '+(p.active?'checked':'')+' onchange="setProd('+p.id+',\'active\',this.checked)"> شغال</label><button class=x onclick="delProd('+p.id+')">✕</button></div>').join('')
  +'<button class="add sm" onclick="addProd()">＋ صنف جديد</button></div>'
  +'<div class=sec><h3>المحافظات والمراكز</h3><p class=hint>في بيانات العميل تختار المحافظة الأول وبعدها المركز. تقدر تضيف مراكز جديدة هنا أو من شاشة العميل.</p>'
  +s.govs.map((g,gi)=>'<div class=gblock><div class=gt><b>'+esc(g.name)+'</b><small class=hint>'+g.centers.length+' مركز · '+s.customers.filter(c=>c.gov===g.name).length+' عميل</small><button class=x onclick="delGov('+gi+')">✕</button></div>'
@@ -311,6 +343,7 @@ function VSettings(){const s=store(),c=s.cfg;
  +(window.cloudPanel?cloudPanel():'');
  return h}
 window.setCfg=(k,v)=>{const s=store();s.cfg[k]=(k==='invno'||k==='target'||k==='base'||k==='cash'||k==='bonus')?+v||0:v.trim();save(s)};
+window.setStock=(id,v)=>{const s=store(),p=prod(s,id);if(p){if(v===''){delete p.stock}else p.stock=+v;save(s)}};
 window.setProd=(id,k,v)=>{const s=store(),p=prod(s,id);if(p){p[k]=v;save(s)}};
 window.addProd=()=>{const s=store();s.products.push({id:nid(s,'products'),name:'صنف جديد',pack:'',price:0,active:true});save(s);render()};
 window.delProd=id=>{const s=store();if(s.invoices.some(v=>v.lines.some(l=>l.pid===id))){alert('الصنف ده مستخدم في فواتير. بدل ما تمسحه، شيل علامة «شغال».');return}if(!confirm('تمسح الصنف؟'))return;s.products=s.products.filter(p=>p.id!==id);save(s);render()};
