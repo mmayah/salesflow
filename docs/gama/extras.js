@@ -26,7 +26,7 @@ function VDue(){const s=store(),R=dueData(s),sum=a=>r2(a.reduce((z,x)=>z+x.L.bal
 let repMonth=TODAY().slice(0,7);
 window.shiftRep=d=>{let y=+repMonth.slice(0,4),m=+repMonth.slice(5,7)+d;if(m<1){m=12;y--}if(m>12){m=1;y++}repMonth=y+'-'+String(m).padStart(2,'0');render()};
 function VRep(){const s=store(),m=repMonth,c=s.cfg;
- const invs=s.invoices.filter(v=>mkey(v.date)===m),sales=r2(invs.reduce((a,v)=>a+(+v.total||0),0));
+ const invs=s.invoices.filter(v=>mkey(v.date)===m),sales=r2(invs.reduce((a,v)=>a+(+v.total||0),0)-retIn(s,d=>mkey(d)===m));
  const pays=s.payments.filter(p=>mkey(p.date)===m),coll=r2(pays.reduce((a,p)=>a+p.amount,0)+invs.reduce((a,v)=>a+(+v.paid||0),0));
  const rows=s.customers.map(x=>{const L=ledger(s,x.id);const ci=invs.filter(v=>v.customer_id===x.id);const buy=r2(ci.reduce((a,v)=>a+(+v.total||0),0));const col=r2(pays.filter(p=>p.customer_id===x.id).reduce((a,p)=>a+p.amount,0)+ci.reduce((a,v)=>a+(+v.paid||0),0));return{c:x,L,buy,col,n:ci.length}});
  const out=r2(rows.reduce((a,r)=>a+Math.max(0,r.L.balance),0));
@@ -83,7 +83,9 @@ function backupSheets(s){const nm=id=>(cust(s,id)||{name:'؟'}).name,loc=id=>{co
  pr.sort((a,b)=>String(a[0]).localeCompare(String(b[0]))).forEach(x=>P.push(x[1]));
  const D=[['العميل','المحافظة','المركز','التليفون','المتبقي','آخر دفعة','أقدم فاتورة']];
  s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>x.L.balance>0).sort((a,b)=>b.L.balance-a.L.balance).forEach(x=>{const lp=x.L.pays[x.L.pays.length-1];D.push([x.c.name,x.c.gov||'',x.c.area||'',x.c.phone||'',x.L.balance,lp?fdate(lp.date):'',x.L.invs.length?fdate(x.L.invs[0].date):''])});
- return [{name:'العملاء',rows:C},{name:'الفواتير',rows:I},{name:'بنود الفواتير',rows:B},{name:'التحصيلات',rows:P},{name:'المديونيات',rows:D}]}
+ const R=[['التاريخ','العميل','رقم الفاتورة','الأصناف','قيمة المرتجع','اتردّ فلوس','ملاحظة']];(s.returns||[]).forEach(r=>{const v=s.invoices.find(x=>x.id===r.invoice_id)||{lines:[]};R.push([fdate(r.date),nm(r.customer_id),v.no||'',r.lines.map(x=>((v.lines[x.i]||{}).name||'')+' × '+x.qty).join('، '),r2(r.value),r2(r.refund),r.note||''])});
+ const K=[['الصنف','السعر','المخزون (علب)']];s.products.forEach(p=>K.push([p.name,r2(p.price),tracked(p)?+p.stock:'']));
+ return [{name:'العملاء',rows:C},{name:'الفواتير',rows:I},{name:'بنود الفواتير',rows:B},{name:'التحصيلات',rows:P},{name:'المديونيات',rows:D},{name:'المرتجعات',rows:R},{name:'المخزون',rows:K}]}
 window.exportXlsx=()=>{try{const s=store(),bytes=buildXlsx(backupSheets(s)),name='GAMA-backup-'+TODAY()+'.xlsx';
  if(window.BHPBridge&&BHPBridge.saveFile){let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));BHPBridge.saveFile(name,btoa(bin));return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){alert('حصلت مشكلة في عمل النسخة: '+e.message)}};
