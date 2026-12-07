@@ -48,6 +48,14 @@ function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  return fixIds(s)}
 const save=s=>{localStorage.setItem(KEY,JSON.stringify(s));localStorage.setItem('cafe.v1.mt',String(Date.now()));localStorage.setItem('cafe.v1.dirty','1');if(window.cloudPush)cloudPush()};
 const oTotal=o=>o.items.reduce((t,i)=>t+i.price*i.qty,0);
+/* الطاولة قعدة قد إيه؟ بنحسب من وقت ما الطلب اتفتح */
+function minsOpen(o){const m=/^(\d{1,2}):(\d{2})/.exec(String(o&&o.t||''));if(!m)return null;
+ const now=new Date(),t0=new Date();t0.setHours(+m[1],+m[2],0,0);
+ let d=Math.round((now-t0)/60000);if(!isFinite(d))return null;if(d<0)d+=1440;return d}
+function ago(o){const d=minsOpen(o);if(d==null)return '';
+ if(d<1)return 'لسه فاتح';
+ if(d<60)return 'فاتح '+d+' د';
+ const h=Math.floor(d/60),mm=d%60;return 'فاتح '+h+' س'+(mm?' '+mm+' د':'')}
 const paidToday=s=>(s.orders||[]).filter(o=>o.status==='paid'&&o.d===TODAY());
 const expToday=s=>(s.expenses||[]).filter(e=>e.d===TODAY());
 
@@ -126,28 +134,35 @@ function VCashier(){const s=store(),c=s.cfg;
  const d=draft,lines=draftLines(s,d),tot=linesTotal(lines),open=(s.orders||[]).filter(o=>o.status==='open');
  /* اليمين: المنيو والاختيارات */
  let m='<div class=wlcm>☕ الكاشير <small>· '+esc(c.name)+'</small></div>';
- if(open.length)m+='<div class=chips>'+open.map(o=>'<button class=chip onclick="loadOrder('+o.id+')">'+(o.type==='table'?'🪑 طاولة '+esc(o.table):'🥡 تيك أواي')+' #'+o.n+' <small>· '+n(oTotal(o))+' ج</small></button>').join('')+'</div>';
+ const away=(s.orders||[]).filter(o=>o.status==='open'&&o.type==='away');
+ if(away.length)m+='<div class=chips>'+away.map(o=>'<button class=chip onclick="loadOrder('+o.id+')">🥡 تيك أواي #'+o.n+' <small>· '+n(oTotal(o))+' ج · '+ago(o)+'</small></button>').join('')+'</div>';
  if(editId)m+='<p class=hint>بتعدّل طلب مفتوح #'+((s.orders.find(o=>o.id===editId)||{}).n)+' — <a href="#" onclick="cancelEdit();return false">إلغاء التعديل</a></p>';
  m+='<div class=tseg><button class="'+(d.type==='table'?'on':'')+'" onclick="setType(\'table\')">🪑 طاولة</button><button class="'+(d.type==='away'?'on':'')+'" onclick="setType(\'away\')">🥡 تيك أواي</button></div>';
  if(d.type==='table'){
   const occ={};(s.orders||[]).filter(o=>o.status==='open'&&o.type==='table').forEach(o=>{const k=String(o.table);(occ[k]=occ[k]||[]).push(o)});
   const nt=Math.max(1,Math.min(99,+c.tables||10));
-  m+='<div class=tgrid>'+Array.from({length:nt},(_,i)=>{const tn=i+1,oo=occ[String(tn)]||[],tot=oo.reduce((t,o)=>t+oTotal(o),0);
+  m+='<div class=tgrid>'+Array.from({length:nt},(_,i)=>{const tn=i+1,oo=occ[String(tn)]||[],sum=oo.reduce((t,o)=>t+oTotal(o),0);
+   const first=oo.slice().sort((a,b)=>String(a.t||'').localeCompare(String(b.t||'')))[0];
    return '<button class="tt '+(oo.length?'busy ':'')+(+d.table===tn?'on':'')+'" data-n="'+tn+'" onclick="tableTap('+tn+')">'
-    +'<b>طاولة '+tn+'</b><small>'+(oo.length?n(tot)+' ج · '+(oo.length>1?oo.length+' طلبات':'مشغولة'):'فاضية')+'</small></button>'}).join('')+'</div>';
+    +'<b>طاولة '+tn+'</b><small class=ttamt>'+(oo.length?n(sum)+' ج':'فاضية')+'</small>'
+    +(oo.length?'<small class=ttago>'+ago(first)+(oo.length>1?' · '+oo.length+' فواتير':'')+'</small>':'')+'</button>'}).join('')+'</div>';
  }
  const cats=[...new Set((s.menu||[]).map(x=>x.cat||'عام'))];
  for(const cat of cats)m+='<div class=mcat>'+esc(cat)+'</div><div class=mgrid>'+(s.menu||[]).filter(x=>(x.cat||'عام')===cat).map(x=>'<button class=mitem data-id="'+x.id+'" onclick="addItem('+x.id+')"><b>'+esc(x.name)+'</b><span>'+n(x.price)+' ج</span></button>').join('')+'</div>';
  if(!(s.menu||[]).length)m+='<p class=hint>المنيو فاضي — ضيف أصناف من تبويب المنيو.</p>';
  /* الشمال: الطلب والإجمالي */
- const addOn=(d.type==='table'&&d.table&&!editId)?(s.orders||[]).find(o=>o.status==='open'&&o.type==='table'&&String(o.table)===String(d.table)):null;
- const where=(d.type==='table'?(d.table?'طاولة '+esc(d.table):'اختار الطاولة'):'تيك أواي')+(addOn?' · على فاتورة #'+addOn.n:'');
+ const addOn=(d.type==='table'&&d.table&&!editId)?findOpenFor(s,'table',d.table):null;
+ const editO=editId?(s.orders||[]).find(o=>o.id===editId):null;
+ const billTotal=tot+(addOn?oTotal(addOn):0);
+ const where=(d.type==='table'?(d.table?'طاولة '+esc(d.table):'اختار الطاولة'):'تيك أواي')
+  +(editO?' · بتعدّل فاتورة #'+editO.n:'')+(addOn?' · على فاتورة #'+addOn.n:'');
  let o='<div class=ohead><span>🧾 الطلب الحالي</span><span class=obadge>'+where+'</span></div>';
  o+='<div class=olines>'+(lines.length?lines.map(l=>'<div class=oline><span class=nm><b>'+esc(l.name)+'</b> <small>'+n(l.price)+' ج</small></span>'
   +'<button class=qbtn onclick="decItem(\''+l.key+'\')">−</button><b>×'+l.qty+'</b><button class=qbtn onclick="incItem(\''+l.key+'\')">+</button><b>'+n(l.price*l.qty)+'</b></div>').join('')
   :'<div class=oempty>لسه مفيش أصناف<br><small>دوس على الأصناف اللي في المنيو</small></div>')+'</div>';
- o+='<div class=ototal><span>الإجمالي</span><b>'+n(tot)+' جنيه</b></div>';
- o+='<button class="add t13big" onclick="payOrder()" '+(lines.length?'':'disabled')+'>💵 دفع '+n(tot)+' وطباعة الإيصال</button>';
+ if(addOn)o+='<div class=onote>فاتورة #'+addOn.n+' فيها '+n(oTotal(addOn))+' ج — الأصناف اللي هتضيفها بتتحسب عليها.</div>';
+ o+='<div class=ototal><span>الإجمالي</span><b>'+n(billTotal)+' جنيه</b></div>';
+ o+='<button class="add t13big" onclick="payOrder()" '+(lines.length?'':'disabled')+'>💵 دفع '+n(billTotal)+(addOn?' وقفل فاتورة #'+addOn.n:'')+'</button>';
  o+='<button class="add t13big grey" onclick="parkOrder()" '+(lines.length?'':'disabled')+'>⏸ حفظ الطلب مفتوح (هيدفع بعدين)</button>';
  return '<div class=cashier><section class=cmain>'+m+'</section><aside class=corder>'+o+'</aside></div>'}
 window.setType=t=>{draft.type=t;render()};
@@ -156,14 +171,28 @@ window.setTable=v=>{draft.table=+v;render()};
 window.tableTap=async tn=>{
  const s=store();
  const open=(s.orders||[]).filter(o=>o.status==='open'&&o.type==='table'&&String(o.table)===String(tn));
+ /* لو بنعدّل فاتورة على طاولة تانية: ماننقلهاش بالساهل */
+ if(editId&&draft&&String(draft.table)!==String(tn)){
+  const eo=s.orders.find(o=>o.id===editId);
+  if(eo){
+   if(!hasSwal())return setTable(tn);
+   if(open.length){await SA().fire({icon:'info',title:'طاولة '+tn+' عليها فاتورة',
+     text:'إنت لسه بتعدّل فاتورة #'+eo.n+' على طاولة '+eo.table+'. اقفل التعديل الأول (إلغاء التعديل) بعدين اختار الطاولة.'});return}
+   const m=await SA().fire({icon:'question',title:'بتعدّل فاتورة #'+eo.n,
+    text:'الفاتورة #'+eo.n+' مفتوحة على طاولة '+eo.table+'. تنقلها لطاولة '+tn+'؟',
+    showCancelButton:true,confirmButtonText:'انقلها لطاولة '+tn,cancelButtonText:'سيبها زي ما هي'});
+   if(m.isConfirmed)setTable(tn);
+   return;
+  }
+ }
  if(!open.length)return setTable(tn);
  const tot=open.reduce((t,o)=>t+oTotal(o),0);
  if(!hasSwal())return setTable(tn);
  const latest=open[open.length-1];
  const r=await SA().fire({icon:'warning',title:'طاولة '+tn+' عليها فاتورة مفتوحة',
-  html:'<div class=ttsum>'+open.map(o=>'<div class=ttrow><b>#'+o.n+'</b><small>'+esc(o.t||'')+'</small><span>'+n(oTotal(o))+' ج</span></div>').join('')+'</div>'
-   +'<p class=hint>'+(open.length>1?'عليها '+open.length+' طلبات مفتوحة بإجمالي '+n(tot)+' ج.':'إجمالي الفاتورة '+n(tot)+' ج.')
-   +' لو ضفت أصناف هتتضاف على نفس الفاتورة.</p>',
+  html:'<div class=ttsum>'+open.map(o=>'<div class="ttrow'+(o===latest?' new':'')+'"><b>#'+o.n+'</b><small>'+esc(o.t||'')+' · '+ago(o)+'</small><span>'+n(oTotal(o))+' ج</span></div>').join('')+'</div>'
+   +'<p class=hint>'+(open.length>1?'عليها '+open.length+' فواتير بإجمالي '+n(tot)+' ج. ':'إجمالي الفاتورة '+n(tot)+' ج. ')
+   +'لو ضفت أصناف هتتحسب على أحدث فاتورة #'+latest.n+'.</p>',
   confirmButtonText:'افتح الفاتورة',showDenyButton:true,denyButtonText:'➕ أضف أصناف',
   showCancelButton:true,cancelButtonText:'رجوع',denyButtonColor:'#2a9d8f'});
  if(r.isConfirmed)loadOrder(latest.id);
@@ -180,7 +209,9 @@ window.loadOrder=id=>{const s=store(),o=s.orders.find(x=>x.id===id);if(!o)return
   else{const ex=draft.orph.find(x=>x.name===it.name&&x.price===it.price);if(ex)ex.qty+=it.qty;else draft.orph.push({name:it.name,price:it.price,qty:it.qty})}}
  render()};
 window.cancelEdit=()=>{editId=null;draft=null;render()};
-function findOpenFor(s,type,table){return type==='table'?(s.orders||[]).find(o=>o.status==='open'&&o.type==='table'&&String(o.table)===String(table)):null}
+function findOpenFor(s,type,table){if(type!=='table')return null;
+ const a=(s.orders||[]).filter(o=>o.status==='open'&&o.type==='table'&&String(o.table)===String(table));
+ return a.length?a[a.length-1]:null}
 function mergeItems(o,items){for(const it of items){const ex=o.items.find(x=>x.name===it.name&&x.price===it.price);if(ex)ex.qty+=it.qty;else o.items.push(it)}}
 function buildItems(s,d){return draftLines(s,d).map(l=>({name:l.name,price:l.price,qty:l.qty}))}
 window.parkOrder=()=>{const s=store(),d=draft;const items=buildItems(s,d);
