@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.1.0';
+const APP_VER='0.1.1';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
 const r2=x=>Math.round((+x||0)*100)/100;
@@ -82,6 +82,9 @@ const invSub=o=>r2((o.items||[]).reduce((t,i)=>t+(+i.price||0)*(+i.qty||0),0));
 const invTotal=o=>Math.max(0,r2(invSub(o)-(+o.disc||0)));
 const invPaid=(s,o)=>{const base=+o.paid||0;const p=(s.pays||[]).filter(x=>x.invoice===o.id).reduce((t,x)=>t+(+x.amt||0),0);return r2(base+p)};
 const invDue=(s,o)=>r2(invTotal(o)-invPaid(s,o));
+const isCash=v=>!v.payer||v.payer==='cash';
+const PAYERS={cash:'نقدي',company:'شركة',insurance:'تأمين'};
+const payerTxt=v=>v&&v.payer&&v.payer!=='cash'?(PAYERS[v.payer]||'')+(v.payerName?' — '+v.payerName:''):'نقدي';
 const invStatus=(s,o)=>{const t=invTotal(o),p=invPaid(s,o);if(p>=t&&t>0)return 'paid';if(p>0)return 'part';return 'unpaid'};
 const patBalance=(s,pid)=>{const invs=(s.invoices||[]).filter(v=>v.patient===+pid);return r2(invs.reduce((t,v)=>t+invDue(s,v),0))};
 const patInvs=(s,pid)=>(s.invoices||[]).filter(v=>v.patient===+pid).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
@@ -328,7 +331,8 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
  const waiting=s.appts.filter(a=>a.date===t&&a.status==='waiting');
  const invToday=s.invoices.filter(v=>v.date===t);
  const sales=invToday.reduce((x,v)=>x+invTotal(v),0);
- const coll=(s.pays||[]).filter(p=>p.date===t).reduce((x,p)=>x+(+p.amt||0),0)+invToday.reduce((x,v)=>x+(+v.paid||0),0);
+ const coll=(s.pays||[]).filter(p=>p.date===t).reduce((x,p)=>x+(+p.amt||0),0)+invToday.filter(isCash).reduce((x,v)=>x+(+v.paid||0),0);
+ const credit=invToday.filter(v=>!isCash(v)).reduce((x,v)=>x+invTotal(v),0);
  const exp=(s.expenses||[]).filter(e=>e.date===t).reduce((x,e)=>x+(+e.amt||0),0);
  const dues=s.invoices.reduce((x,v)=>x+invDue(s,v),0);
  const low=s.items.filter(i=>stockQty(s,i.id)<=(+i.min||0));
@@ -340,7 +344,8 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
   +'<div class=card><small>تحصيل النهاردة</small><b>'+num(coll)+'</b></div>'
   +'<div class=card><small>مصاريف النهاردة</small><b class="'+(exp?'over':'')+'">'+num(exp)+'</b></div>'
   +'<div class=card><small>صافي الدرج</small><b>'+num(coll-exp)+'</b></div>'
-  +'<div class=card><small>مستحق على المرضى</small><b>'+num(dues)+'</b></div></div>';
+  +'<div class=card><small>مستحق على المرضى</small><b>'+num(dues)+'</b></div>'
+  +'<div class=card><small>على الحساب (شركات/تأمين) النهاردة</small><b>'+num(credit)+'</b></div></div>';
  h+='<div class=quick>'
   +(canAct('patientEdit')?'<button class="add qbtn2" onclick="go(\'patient-new\')">👤 مريض جديد</button>':'')
   +'<button class="add qbtn2" onclick="go(\'queue\')">📋 حجز في عيادة</button>'
@@ -569,7 +574,7 @@ window.invSetSt=v=>{invSt=v;render()};
 /* فاتورة جديدة */
 function newLine(sv){return {name:'',price:0,qty:1}}
 function VInvNew(){const s=store(),c=s.cfg;
- if(!invDraft)invDraft={patient:invPid?+invPid:'',date:TODAY(),clinic:'',items:[newLine(s)],disc:0,paid:'',notes:''};
+ if(!invDraft)invDraft={patient:invPid?+invPid:'',date:TODAY(),clinic:'',payer:'cash',payerName:'',items:[newLine(s)],disc:0,paid:'',notes:''};
  const d=invDraft;
  if(invPid&&!d.patient)d.patient=+invPid;
  const p=d.patient?pat(s,+d.patient):null;
@@ -588,7 +593,11 @@ function VInvNew(){const s=store(),c=s.cfg;
  }else{
   h+='<div class=sec><p class=selp>👤 <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class="x" onclick="invDraft.patient=\'\';invDraft.q=\'\';render()">✕</button></p>'
    +'<div class=inl><label class=fl>التاريخ<input type=date value="'+esc(d.date)+'" onchange="invSet(\'date\',this.value)"></label>'
-   +'<label class=fl>العيادة<select onchange="invSet(\'clinic\',this.value)"><option value="">—</option>'+s.clinics.map(cl=>'<option value="'+cl.id+'" '+(+d.clinic===cl.id?'selected':'')+'>'+esc(cl.name)+'</option>').join('')+'</select></label></div></div>';
+   +'<label class=fl>العيادة<select onchange="invSet(\'clinic\',this.value)"><option value="">—</option>'+s.clinics.map(cl=>'<option value="'+cl.id+'" '+(+d.clinic===cl.id?'selected':'')+'>'+esc(cl.name)+'</option>').join('')+'</select></label>'
+   +'<label class=fl>جهة الدفع<select onchange="invSet(\'payer\',this.value)">'
+   +Object.entries(PAYERS).map(([k,v])=>'<option value="'+k+'" '+(d.payer===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label></div>'
+   +((d.payer&&d.payer!=='cash')?'<label class=fl>اسم '+(d.payer==='company'?'الشركة':'جهة التأمين')+'<input value="'+esc(d.payerName||'')+'" oninput="invSet(\'payerName\',this.value,0,1)" placeholder="مثال: شركة … / تأمين …"></label>':'')
+   +'</div>';
   /* البنود */
   h+='<div class=sec><h3>💵 الخدمات</h3>';
   h+='<div class=srvbar>'+(s.services||[]).slice(0,12).map(sv=>'<button class=srv onclick="invAddService('+sv.id+')">'+esc(sv.name)+(sv.price?' · '+num(sv.price):'')+'</button>').join('')+'</div>';
@@ -613,7 +622,7 @@ function lineHtml(l,i){const s=store();
   +'<button class=x onclick="invDelLine('+i+')">✕</button></div>'}
 window.invPatSearch=v=>{if(!invDraft)return;invDraft.q=v;render();const i=document.querySelector('.filters input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
 window.invPick=id=>{invDraft.patient=+id;invDraft.q='';invPid=null;render()};
-window.invSet=(k,v,n)=>{if(!invDraft)return;invDraft[k]=n?+v:v;render()};
+window.invSet=(k,v,n,txt)=>{if(!invDraft)return;invDraft[k]=(n&&!txt)?+v:v;render()};
 window.invLine=(i,k,v,n)=>{if(!invDraft)return;invDraft.items[i][k]=n?+v:v;
  if(k==='name'){const sv=store().services.find(x=>x.name===v);if(sv&&!+invDraft.items[i].price)invDraft.items[i].price=sv.price}
  render()};
@@ -630,10 +639,12 @@ window.invSave=()=>{const s=store(),d=invDraft;if(!d||!d.patient)return warn('ا
  if(d.editing){const ex=s.invoices.find(x=>x.id===+d.editing);
   if(ex){ex.patient=+d.patient;ex.date=d.date||ex.date;ex.clinic=+d.clinic||0;ex.items=items;
    ex.disc=canAct('discount')?(+d.disc||0):ex.disc;ex.notes=String(d.notes||'').trim();
+   ex.payer=d.payer||'cash';ex.payerName=String(d.payerName||'').trim();
    if(d.paid!=='')ex.paid=Math.max(0,+d.paid||0);
    save(s);invDraft=null;invPid=null;go('inv-'+ex.id);toast('اتعدلت الفاتورة رقم '+ex.no);return}}
  const v={id:nid(s,'invoices'),no:String(+s.cfg.invno||1),patient:+d.patient,date:d.date||TODAY(),clinic:+d.clinic||0,
   items,disc:canAct('discount')?(+d.disc||0):0,paid:Math.max(0,+d.paid||0),notes:String(d.notes||'').trim(),
+  payer:d.payer||'cash',payerName:String(d.payerName||'').trim(),
   by:(curUser()||{}).name||(curUser()||{}).u||'',created:Date.now()};
  s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);save(s);invDraft=null;invPid=null;go('inv-'+v.id);toast('اتحفظت الفاتورة رقم '+v.no)};
 
@@ -650,7 +661,8 @@ function VInv(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
  +(v.clinic?'<div>'+esc(clinicName(s,v.clinic))+'</div>':'')+'</div>'
  +'<div class=inv-pt><div>المريض : <b>'+esc(p?p.name:'—')+'</b></div>'
  +(p&&p.no?'<div>ملف : <b>'+esc(p.no)+'</b></div>':'')
- +(p&&p.phone?'<div dir=ltr>'+esc(p.phone)+'</div>':'')+'</div>'
+ +(p&&p.phone?'<div dir=ltr>'+esc(p.phone)+'</div>':'')
+ +'<div>جهة الدفع : <b>'+esc(payerTxt(v))+'</b></div></div>'
  +'<table class=inv-tbl><tr><th>م</th><th>البيان</th><th>العدد</th><th>السعر</th><th>الإجمالي</th></tr>'
  +v.items.map((it,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(it.name)+'</td><td>'+esc(it.qty)+'</td><td>'+num(it.price)+'</td><td>'+num((+it.price||0)*(+it.qty||0))+'</td></tr>').join('')+'</table>'
  +'<div class=inv-tot>'
@@ -808,7 +820,8 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
  const collM=(s.pays||[]).filter(p=>inM(p.date)).reduce((x,p)=>x+(+p.amt||0),0)+invM.reduce((x,v)=>x+(+v.paid||0),0);
  const expM=(s.expenses||[]).filter(e=>inM(e.date)).reduce((x,e)=>x+(+e.amt||0),0);
  const invT=s.invoices.filter(v=>v.date===t),expT=(s.expenses||[]).filter(e=>e.date===t);
- const collT=(s.pays||[]).filter(p=>p.date===t).reduce((x,p)=>x+(+p.amt||0),0)+invT.reduce((x,v)=>x+(+v.paid||0),0);
+ const collT=(s.pays||[]).filter(p=>p.date===t).reduce((x,p)=>x+(+p.amt||0),0)+invT.filter(isCash).reduce((x,v)=>x+(+v.paid||0),0);
+ const creditT=invT.filter(v=>!isCash(v)).reduce((x,v)=>x+invTotal(v),0);
  const expTSum=expT.reduce((x,e)=>x+(+e.amt||0),0);
  const dues=s.invoices.reduce((x,v)=>x+invDue(s,v),0);
  let h='<div class=mtop><h3>📊 التقارير</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
@@ -824,7 +837,8 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
   +'<div class=cards><div class=card><small>فواتير النهاردة</small><b>'+num(invT.reduce((x,v)=>x+invTotal(v),0))+'</b><small class=hint>'+invT.length+' فاتورة</small></div>'
   +'<div class=card><small>تحصيل النهاردة</small><b>'+num(collT)+'</b></div>'
   +'<div class=card><small>مصاريف النهاردة</small><b class="'+(expTSum?'over':'')+'">'+num(expTSum)+'</b></div>'
-  +'<div class=card><small>صافي الدرج</small><b>'+num(collT-expTSum)+'</b></div></div>';
+  +'<div class=card><small>صافي الدرج</small><b>'+num(collT-expTSum)+'</b></div>'
+  +'<div class=card><small>على الحساب (شركات/تأمين)</small><b>'+num(creditT)+'</b></div></div>';
  if(canAct('expense'))h+='<form class=inl onsubmit="expAdd(event)"><input name=amt type=number min=0.01 step=0.01 placeholder="المبلغ" required><input name=t placeholder="البيان (مشتريات، أجرة، كهربا…)" required><button class=add>تسجيل مصروف</button></form>';
  if(expT.length)h+='<table class=ptbl><tr><th>البيان</th><th>المبلغ</th><th></th></tr>'+expT.map(e=>'<tr><td>'+esc(e.t)+'</td><td class=over>'+num(e.amt)+'</td><td>'+(canAct('expense')?'<button class=x onclick="expDel('+e.id+')">✕</button>':'')+'</td></tr>').join('')+'</table>';
  if(invT.length)h+='<h4>فواتير النهاردة</h4><table class=ptbl><tr><th>رقم</th><th>المريض</th><th>الإجمالي</th><th>الباقي</th></tr>'
@@ -846,13 +860,17 @@ window.expDel=async id=>{if(!need('expense'))return;const s=store(),ex=s.expense
 window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
  const invT=s.invoices.filter(v=>v.date===t),expT=s.expenses.filter(e=>e.date===t);
  if(!invT.length&&!expT.length&&!(s.pays||[]).some(p=>p.date===t))return warn('مفيش حاجة النهاردة تتقفل','التقفيلة');
- const coll=(s.pays||[]).filter(p=>p.date===t).reduce((x,p)=>x+(+p.amt||0),0)+invT.reduce((x,v)=>x+(+v.paid||0),0);
+ const coll=(s.pays||[]).filter(p=>p.date===t).reduce((x,p)=>x+(+p.amt||0),0)+invT.filter(isCash).reduce((x,v)=>x+(+v.paid||0),0);
+ const credit=invT.filter(v=>!isCash(v)).reduce((x,v)=>x+invTotal(v),0);
+ const byUser={};
+ for(const p of s.pays.filter(p=>p.date===t))byUser[p.by||'—']=r2((byUser[p.by||'—']||0)+(+p.amt||0));
+ for(const v of invT.filter(isCash))if(+v.paid)byUser[v.by||'—']=r2((byUser[v.by||'—']||0)+(+v.paid||0));
  const exp=expT.reduce((x,e)=>x+(+e.amt||0),0);
  if(!(await ask('تحصيل '+num(coll)+' ج · مصاريف '+num(exp)+' ج · صافي '+num(coll-exp)+' ج','تقفيلة النهاردة؟','اقفل اليوم')))return;
  const byClinic={};for(const v of invT){const k=v.clinic?clinicName(s,v.clinic):'بدون عيادة';byClinic[k]=r2((byClinic[k]||0)+invTotal(v))}
  const svc={};for(const v of invT)for(const it of v.items){svc[it.name]=svc[it.name]||{qty:0,amt:0};svc[it.name].qty+=+it.qty||0;svc[it.name].amt=r2(svc[it.name].amt+(+it.price||0)*(+it.qty||0))}
  const x={id:nid(s,'closings'),date:t,at:NOWT(),invCount:invT.length,sales:r2(invT.reduce((a,v)=>a+invTotal(v),0)),coll:r2(coll),exp:r2(exp),net:r2(coll-exp),
-  byClinic,services:Object.entries(svc).map(([name,v])=>({name,qty:v.qty,amt:v.amt})),
+  byClinic,credit:r2(credit),byUser,services:Object.entries(svc).map(([name,v])=>({name,qty:v.qty,amt:v.amt})),
   expList:expT.map(e=>({t:e.t,amt:e.amt})),by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.closings.push(x);save(s);go('close-'+x.id)};
 function VClose(id){const s=store(),c=s.cfg,x=(s.closings||[]).find(y=>y.id===id);
@@ -862,8 +880,11 @@ function VClose(id){const s=store(),c=s.cfg,x=(s.closings||[]).find(y=>y.id===id
  +'<div class=inv-tot><div><span>عدد الفواتير</span><b>'+x.invCount+'</b></div>'
  +'<div><span>إجمالي الفواتير</span><b>'+num(x.sales)+'</b></div>'
  +'<div class=grand><span>تحصيل الخزنة</span><b>'+num(x.coll)+' جنيه</b></div>'
+ +'<div><span>على الحساب (شركات/تأمين)</span><b>'+num(x.credit||0)+'</b></div>'
  +'<div><span>المصاريف</span><b>'+num(x.exp)+'</b></div>'
  +'<div class=grand><span>صافي الدرج</span><b>'+num(x.net)+' جنيه</b></div></div>'
+ +(Object.keys(x.byUser||{}).length?'<table class=inv-tbl><tr><th>الخزنة / المستخدم</th><th>تحصيل</th></tr>'
+  +Object.entries(x.byUser).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+num(v)+'</td></tr>').join('')+'</table>':'')
  +(Object.keys(x.byClinic||{}).length?'<table class=inv-tbl><tr><th>العيادة</th><th>الإجمالي</th></tr>'
   +Object.entries(x.byClinic).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+num(v)+'</td></tr>').join('')+'</table>':'')
  +((x.services||[]).length?'<table class=inv-tbl><tr><th>الخدمة</th><th>العدد</th><th>الإجمالي</th></tr>'
