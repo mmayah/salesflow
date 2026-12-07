@@ -198,7 +198,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 .mtop h3{margin:0}
 .crumb{margin-bottom:10px;font-size:.9rem}.crumb a{color:var(--brand-fg);text-decoration:none;font-weight:700}
 form.fcard{display:block;background:var(--surface);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);
-  max-width:640px;margin:0;border-top:3px solid var(--accent)}
+  max-width:640px;margin:0 auto;border-top:3px solid var(--accent)}
 .fcard h3{margin:0 0 16px}
 .fcard label{display:block;margin-bottom:12px;font-size:.9rem;color:var(--text);font-weight:700}
 .fcard input,.fcard select{display:block;width:100%;margin-top:6px;padding:11px;font-size:1rem;font-weight:400}
@@ -439,3 +439,7 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
 .inv-en{font-size:.62rem;letter-spacing:.08em;color:#555;direction:ltr}
 @media(max-width:700px){.blogo{height:32px;width:32px}.btxt small{display:none}}
 @media print{.blogo{display:none}.inv-logo{height:56px;width:56px}}
+
+/* صندوق «حساب متوقف» يبقى صف عادي مش كارت عريض */
+.fcard .permgrid + label.chk{display:inline-flex;background:none;border:0;padding:4px 0;margin:8px 0 0}
+.fcard label.chk{font-weight:400}

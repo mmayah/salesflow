@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.1.1';
+const APP_VER='0.1.2';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
 const r2=x=>Math.round((+x||0)*100)/100;
@@ -222,7 +222,7 @@ function renderSetup(msg){const nav=document.getElementById('nav');if(nav)nav.in
 function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup();
  const u=curUser();if(!u){clearSession();return renderLogin()}
  const h=decodeURIComponent(String(location.hash||'').replace(/^#/,''));
- route=h&&h!=='today'?h:'today';render()}
+ route=(h&&canPage(pageOf(h)))?h:homePage();render()}
 
 /* ===== إدارة المستخدمين ===== */
 function VUsers(){const us=usersStore();
@@ -295,6 +295,7 @@ function prompt2(title,val){return new Promise(res=>{const d=document.createElem
 const TABS={today:'الرئيسية',patients:'المرضى',queue:'العيادات',invoices:'الفواتير',stock:'المخزون',reports:'التقارير',settings:'الإعدادات'};
 let route='today',lastRoute=null;
 function pageOf(r){if(!r)return 'today';
+ if(r==='user-new'||r.startsWith('user-'))return 'settings';
  if(r==='today')return 'today';
  if(r==='patients'||r==='patient-new'||r.startsWith('patient-'))return 'patients';
  if(r==='queue'||r.startsWith('appt-'))return 'queue';
@@ -302,16 +303,19 @@ function pageOf(r){if(!r)return 'today';
  if(r==='stock'||r==='item-new'||r.startsWith('item-')||r==='dispense')return 'stock';
  if(r==='reports'||r.startsWith('rep-')||r.startsWith('close-'))return 'reports';
  return 'settings'}
-function go(r){if(!canPage(pageOf(r))){toast('مش مسموح لك بالصفحة دي');r='today'}route=r;render();window.scrollTo(0,0)}
+function homePage(){const p=PAGE_DEF.find(([k])=>canPage(k));return p?p[0]:'today'}
+function go(r){if(!canPage(pageOf(r))){toast('مش مسموح لك بالصفحة دي');r=homePage()}route=r;render();window.scrollTo(0,0)}
 function render(){applyUI();
  const u=curUser();if(!u)return;
  const nav=document.getElementById('nav'),hb=document.querySelector('.hbtns');
  if(hb)hb.innerHTML='<span class=who>👤 '+esc(u.name||u.u)+' <small>v'+APP_VER+'</small></span><button class=bell onclick="logout()" title="خروج / تبديل مستخدم">⏏</button>';
- if(!canPage(pageOf(route)))route='today';
+ if(!canPage(pageOf(route)))route=homePage();
  nav.innerHTML=Object.entries(TABS).filter(([k])=>canPage(k)).map(([k,v])=>'<button class="'+(pageOf(route)===k?'on':'')+'" onclick="go(\''+k+'\')">'+v+'</button>').join('');
  const V={today:VToday,patients:VPatients,queue:VQueue,invoices:VInvoices,stock:VStock,reports:VReports,settings:VSettings};
  let h;
- if(route==='patient-new')h=VPatient(0);
+ if(route==='user-new')h=VUser('new');
+ else if(route.startsWith('user-'))h=VUser(decodeURIComponent(route.slice(5)));
+ else if(route==='patient-new')h=VPatient(0);
  else if(route.startsWith('patient-'))h=VPatient(+route.slice(8));
  else if(route==='inv-new')h=VInvNew();
  else if(route.startsWith('inv-'))h=VInv(+route.slice(4));
