@@ -157,13 +157,14 @@ function VCashier(){const s=store(),c=s.cfg;
  const where=(d.type==='table'?(d.table?'طاولة '+esc(d.table):'اختار الطاولة'):'تيك أواي')
   +(editO?' · بتعدّل فاتورة #'+editO.n:'')+(addOn?' · على فاتورة #'+addOn.n:'');
  let o='<div class=ohead><span>🧾 الطلب الحالي</span><span class=obadge>'+where+'</span></div>';
+ if(editO)o+='<div class=onote>فاتورة #'+editO.n+' مفتوحة'+(editO.t?' من '+esc(editO.t)+' ('+ago(editO)+')':'')+' — كل أصنافها تحت، زوّد أو شيل زي ما تحب.</div>';
  o+='<div class=olines>'+(lines.length?lines.map(l=>'<div class=oline><span class=nm><b>'+esc(l.name)+'</b> <small>'+n(l.price)+' ج</small></span>'
   +'<button class=qbtn onclick="decItem(\''+l.key+'\')">−</button><b>×'+l.qty+'</b><button class=qbtn onclick="incItem(\''+l.key+'\')">+</button><b>'+n(l.price*l.qty)+'</b></div>').join('')
   :'<div class=oempty>لسه مفيش أصناف<br><small>دوس على الأصناف اللي في المنيو</small></div>')+'</div>';
  if(addOn)o+='<div class=onote>فاتورة #'+addOn.n+' فيها '+n(oTotal(addOn))+' ج — الأصناف اللي هتضيفها بتتحسب عليها.</div>';
  o+='<div class=ototal><span>الإجمالي</span><b>'+n(billTotal)+' جنيه</b></div>';
- o+='<button class="add t13big" onclick="payOrder()" '+(lines.length?'':'disabled')+'>💵 دفع '+n(billTotal)+(addOn?' وقفل فاتورة #'+addOn.n:'')+'</button>';
- o+='<button class="add t13big grey" onclick="parkOrder()" '+(lines.length?'':'disabled')+'>⏸ حفظ الطلب مفتوح (هيدفع بعدين)</button>';
+ o+='<button class="add t13big" onclick="payOrder()" '+(lines.length?'':'disabled')+'>💵 دفع '+n(billTotal)+((addOn||editO)?' وقفل فاتورة #'+((addOn||editO).n):'')+'</button>';
+ o+='<button class="add t13big grey" onclick="parkOrder()" '+(lines.length?'':'disabled')+'>⏸ '+(editO?'حفظ التعديل على فاتورة #'+editO.n:'حفظ الطلب مفتوح (هيدفع بعدين)')+'</button>';
  return '<div class=cashier><section class=cmain>'+m+'</section><aside class=corder>'+o+'</aside></div>'}
 window.setType=t=>{draft.type=t;render()};
 window.setTable=v=>{draft.table=+v;render()};
@@ -192,21 +193,24 @@ window.tableTap=async tn=>{
  const r=await SA().fire({icon:'warning',title:'طاولة '+tn+' عليها فاتورة مفتوحة',
   html:'<div class=ttsum>'+open.map(o=>'<div class="ttrow'+(o===latest?' new':'')+'"><b>#'+o.n+'</b><small>'+esc(o.t||'')+' · '+ago(o)+'</small><span>'+n(oTotal(o))+' ج</span></div>').join('')+'</div>'
    +'<p class=hint>'+(open.length>1?'عليها '+open.length+' فواتير بإجمالي '+n(tot)+' ج. ':'إجمالي الفاتورة '+n(tot)+' ج. ')
-   +'لو ضفت أصناف هتتحسب على أحدث فاتورة #'+latest.n+'.</p>',
+   +'هتفتح فاتورة #'+latest.n+' بأصنافها اللي عليها، وأي صنف تضيفه بيتحسب عليها.</p>',
   confirmButtonText:'افتح الفاتورة',showDenyButton:true,denyButtonText:'➕ أضف أصناف',
   showCancelButton:true,cancelButtonText:'رجوع',denyButtonColor:'#2a9d8f'});
- if(r.isConfirmed)loadOrder(latest.id);
- else if(r.isDenied)setTable(tn);
+ if(r.isConfirmed||r.isDenied)loadOrder(latest.id,true);
 };
 window.addItem=id=>{draft.items['m'+id]=(draft.items['m'+id]||0)+1;render()};
 window.incItem=k=>{if(k[0]==='x'){const o=draft.orph[+k.slice(1)];if(o)o.qty++;}else draft.items[k]=(draft.items[k]||0)+1;render()};
 window.decItem=k=>{if(k[0]==='x'){const o=draft.orph[+k.slice(1)];if(o){o.qty--;if(!o.qty)draft.orph.splice(+k.slice(1),1)}}else{draft.items[k]=Math.max(0,(draft.items[k]||0)-1);if(!draft.items[k])delete draft.items[k]}render()};
-window.loadOrder=id=>{const s=store(),o=s.orders.find(x=>x.id===id);if(!o)return;
+/* فتح فاتورة معلقة: بنحمّل أصنافها كلها في اللوحة.
+   لو في أصناف متضافة في اللوحة ولسه ماتحفظتش بنضمها فوق الفاتورة بدل ما تضيع. */
+window.loadOrder=(id,mergeDraft)=>{const s=store(),o=s.orders.find(x=>x.id===id);if(!o)return;
+ const keep=(mergeDraft&&draft)?draftLines(s,draft):[];
  editId=id;draft={type:o.type,table:o.table||'',items:{},orph:[]};
- for(const it of o.items){
-  const m=(s.menu||[]).find(x=>x.name===it.name&&x.price===it.price);
-  if(m)draft.items['m'+m.id]=(draft.items['m'+m.id]||0)+it.qty;
-  else{const ex=draft.orph.find(x=>x.name===it.name&&x.price===it.price);if(ex)ex.qty+=it.qty;else draft.orph.push({name:it.name,price:it.price,qty:it.qty})}}
+ const put=(name,price,qty)=>{const m=(s.menu||[]).find(x=>x.name===name&&x.price===price);
+  if(m)draft.items['m'+m.id]=(draft.items['m'+m.id]||0)+qty;
+  else{const ex=draft.orph.find(x=>x.name===name&&x.price===price);if(ex)ex.qty+=qty;else draft.orph.push({name,price,qty})}};
+ for(const it of o.items)put(it.name,it.price,it.qty);
+ for(const l of keep)put(l.name,l.price,l.qty);
  render()};
 window.cancelEdit=()=>{editId=null;draft=null;render()};
 function findOpenFor(s,type,table){if(type!=='table')return null;
