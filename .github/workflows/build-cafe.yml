@@ -18,7 +18,7 @@ jobs:
           node-version: 20
       - name: Assemble app (web files + local firebase)
         run: |
-          cp docs/cafe/app.js docs/cafe/style.css docs/cafe/fonts.css docs/cafe/manifest.json desktop/app/
+          cp docs/cafe/app.js docs/cafe/cloud.js docs/cafe/style.css docs/cafe/fonts.css docs/cafe/manifest.json desktop/app/
           rm -rf desktop/app/fonts && cp -r docs/cafe/fonts desktop/app/fonts
           mkdir -p desktop/app/vendor
           cp docs/cafe/vendor/sweetalert2.all.min.js desktop/app/vendor/
