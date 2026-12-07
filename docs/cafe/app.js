@@ -83,8 +83,10 @@ function applyUI(u){u=u||uiGet();
 
 /* ===== رسائل SweetAlert2 (ولو السويت ألرت مش محمّل بنرجع للمتصفح) ===== */
 const hasSwal=()=>typeof window.Swal!=='undefined';
-function SA(){return window.Swal.mixin({confirmButtonText:'تمام',cancelButtonText:'إلغاء',reverseButtons:true,
- confirmButtonColor:'#14213d',cancelButtonColor:'#5b6472',buttonsStyling:true})}
+function SA(){const cs=getComputedStyle(document.documentElement);
+ return window.Swal.mixin({confirmButtonText:'تمام',cancelButtonText:'إلغاء',reverseButtons:true,buttonsStyling:true,
+  confirmButtonColor:(cs.getPropertyValue('--brand')||'#14213d').trim(),
+  cancelButtonColor:(cs.getPropertyValue('--btn2')||'#5b6472').trim()})}
 function toast(msg){if(!hasSwal())return alert(msg);
  SA().fire({toast:true,position:'top',timer:2000,timerProgressBar:true,showConfirmButton:false,text:msg})}
 function warn(msg,title){if(!hasSwal())return alert(msg);
@@ -127,12 +129,19 @@ function VCashier(){const s=store(),c=s.cfg;
  if(open.length)m+='<div class=chips>'+open.map(o=>'<button class=chip onclick="loadOrder('+o.id+')">'+(o.type==='table'?'🪑 طاولة '+esc(o.table):'🥡 تيك أواي')+' #'+o.n+' <small>· '+n(oTotal(o))+' ج</small></button>').join('')+'</div>';
  if(editId)m+='<p class=hint>بتعدّل طلب مفتوح #'+((s.orders.find(o=>o.id===editId)||{}).n)+' — <a href="#" onclick="cancelEdit();return false">إلغاء التعديل</a></p>';
  m+='<div class=tseg><button class="'+(d.type==='table'?'on':'')+'" onclick="setType(\'table\')">🪑 طاولة</button><button class="'+(d.type==='away'?'on':'')+'" onclick="setType(\'away\')">🥡 تيك أواي</button></div>';
- if(d.type==='table')m+='<form onsubmit="return false"><select onchange="setTable(this.value)"><option value="" '+(!d.table?'selected':'')+'>اختار الطاولة…</option>'+Array.from({length:+c.tables||10},(_,i)=>'<option value="'+(i+1)+'" '+(+d.table===i+1?'selected':'')+'>طاولة '+(i+1)+'</option>').join('')+'</select></form>';
+ if(d.type==='table'){
+  const occ={};(s.orders||[]).filter(o=>o.status==='open'&&o.type==='table').forEach(o=>{const k=String(o.table);(occ[k]=occ[k]||[]).push(o)});
+  const nt=Math.max(1,Math.min(99,+c.tables||10));
+  m+='<div class=tgrid>'+Array.from({length:nt},(_,i)=>{const tn=i+1,oo=occ[String(tn)]||[],tot=oo.reduce((t,o)=>t+oTotal(o),0);
+   return '<button class="tt '+(oo.length?'busy ':'')+(+d.table===tn?'on':'')+'" data-n="'+tn+'" onclick="tableTap('+tn+')">'
+    +'<b>طاولة '+tn+'</b><small>'+(oo.length?n(tot)+' ج · '+(oo.length>1?oo.length+' طلبات':'مشغولة'):'فاضية')+'</small></button>'}).join('')+'</div>';
+ }
  const cats=[...new Set((s.menu||[]).map(x=>x.cat||'عام'))];
  for(const cat of cats)m+='<div class=mcat>'+esc(cat)+'</div><div class=mgrid>'+(s.menu||[]).filter(x=>(x.cat||'عام')===cat).map(x=>'<button class=mitem data-id="'+x.id+'" onclick="addItem('+x.id+')"><b>'+esc(x.name)+'</b><span>'+n(x.price)+' ج</span></button>').join('')+'</div>';
  if(!(s.menu||[]).length)m+='<p class=hint>المنيو فاضي — ضيف أصناف من تبويب المنيو.</p>';
  /* الشمال: الطلب والإجمالي */
- const where=d.type==='table'?(d.table?'طاولة '+esc(d.table):'اختار الطاولة'):'تيك أواي';
+ const addOn=(d.type==='table'&&d.table&&!editId)?(s.orders||[]).find(o=>o.status==='open'&&o.type==='table'&&String(o.table)===String(d.table)):null;
+ const where=(d.type==='table'?(d.table?'طاولة '+esc(d.table):'اختار الطاولة'):'تيك أواي')+(addOn?' · على فاتورة #'+addOn.n:'');
  let o='<div class=ohead><span>🧾 الطلب الحالي</span><span class=obadge>'+where+'</span></div>';
  o+='<div class=olines>'+(lines.length?lines.map(l=>'<div class=oline><span class=nm><b>'+esc(l.name)+'</b> <small>'+n(l.price)+' ج</small></span>'
   +'<button class=qbtn onclick="decItem(\''+l.key+'\')">−</button><b>×'+l.qty+'</b><button class=qbtn onclick="incItem(\''+l.key+'\')">+</button><b>'+n(l.price*l.qty)+'</b></div>').join('')
@@ -143,6 +152,23 @@ function VCashier(){const s=store(),c=s.cfg;
  return '<div class=cashier><section class=cmain>'+m+'</section><aside class=corder>'+o+'</aside></div>'}
 window.setType=t=>{draft.type=t;render()};
 window.setTable=v=>{draft.table=+v;render()};
+/* دوس على طاولة: لو عليها فاتورة مفتوحة نسأله الأول */
+window.tableTap=async tn=>{
+ const s=store();
+ const open=(s.orders||[]).filter(o=>o.status==='open'&&o.type==='table'&&String(o.table)===String(tn));
+ if(!open.length)return setTable(tn);
+ const tot=open.reduce((t,o)=>t+oTotal(o),0);
+ if(!hasSwal())return setTable(tn);
+ const latest=open[open.length-1];
+ const r=await SA().fire({icon:'warning',title:'طاولة '+tn+' عليها فاتورة مفتوحة',
+  html:'<div class=ttsum>'+open.map(o=>'<div class=ttrow><b>#'+o.n+'</b><small>'+esc(o.t||'')+'</small><span>'+n(oTotal(o))+' ج</span></div>').join('')+'</div>'
+   +'<p class=hint>'+(open.length>1?'عليها '+open.length+' طلبات مفتوحة بإجمالي '+n(tot)+' ج.':'إجمالي الفاتورة '+n(tot)+' ج.')
+   +' لو ضفت أصناف هتتضاف على نفس الفاتورة.</p>',
+  confirmButtonText:'افتح الفاتورة',showDenyButton:true,denyButtonText:'➕ أضف أصناف',
+  showCancelButton:true,cancelButtonText:'رجوع',denyButtonColor:'#2a9d8f'});
+ if(r.isConfirmed)loadOrder(latest.id);
+ else if(r.isDenied)setTable(tn);
+};
 window.addItem=id=>{draft.items['m'+id]=(draft.items['m'+id]||0)+1;render()};
 window.incItem=k=>{if(k[0]==='x'){const o=draft.orph[+k.slice(1)];if(o)o.qty++;}else draft.items[k]=(draft.items[k]||0)+1;render()};
 window.decItem=k=>{if(k[0]==='x'){const o=draft.orph[+k.slice(1)];if(o){o.qty--;if(!o.qty)draft.orph.splice(+k.slice(1),1)}}else{draft.items[k]=Math.max(0,(draft.items[k]||0)-1);if(!draft.items[k])delete draft.items[k]}render()};

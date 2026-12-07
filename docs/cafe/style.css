@@ -117,6 +117,24 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 .mgrid .mitem:nth-child(5){animation-delay:.09s}.mgrid .mitem:nth-child(6){animation-delay:.11s}
 .mgrid .mitem:nth-child(n+7){animation-delay:.13s}
 
+/* ===== شبكة الطاولات: فاضية/مشغولة ===== */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:0 0 4px}
+.tt{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:9px 6px;text-align:center;
+  cursor:pointer;font:inherit;color:var(--text);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px;
+  align-items:center;transition:transform .14s,box-shadow .18s,border-color .18s,background .18s}
+.tt b{font-size:.92rem;font-weight:700}
+.tt small{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.tt:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.tt.busy{background:color-mix(in srgb,var(--accent) 18%,var(--surface));border-color:var(--accent)}
+.tt.busy small{color:var(--brand-fg);font-weight:800}
+.tt.on{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
+.tt.on small{color:rgba(255,255,255,.86)}
+.ttsum{display:flex;flex-direction:column;gap:6px;margin:8px 0 4px}
+.ttrow{display:flex;align-items:center;gap:8px;background:var(--surface-2);border-radius:8px;padding:7px 10px;font-size:.9rem;text-align:start}
+.ttrow b{color:var(--brand-fg)}.ttrow span{margin-inline-start:auto;font-weight:800;font-variant-numeric:tabular-nums}
+.ttrow small{color:var(--muted)}
+@media(max-width:700px){.tgrid{grid-template-columns:repeat(3,1fr)}}
+
 /* ===== شاشة الكاشير: منيو يمين + طلب شمال ===== */
 .cashier{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);gap:18px;align-items:start}
 .cmain{min-width:0}
