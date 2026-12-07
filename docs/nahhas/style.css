@@ -305,7 +305,8 @@ html.dense main{padding-top:14px}
 }
 @media(max-width:700px){
   header{padding:8px 10px;gap:6px}
-  nav{display:flex;overflow-x:auto;width:100%;white-space:nowrap;gap:4px;order:3;padding-bottom:2px}
+  nav{display:flex;flex-wrap:nowrap;overflow-x:auto;width:100%;white-space:nowrap;gap:4px;order:3;padding-bottom:4px;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
   nav button{font-size:.9rem;padding:7px 11px;flex:none}
   main{padding:12px}
   table{display:block;overflow-x:auto;white-space:nowrap}
@@ -443,3 +444,36 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
 /* صندوق «حساب متوقف» يبقى صف عادي مش كارت عريض */
 .fcard .permgrid + label.chk{display:inline-flex;background:none;border:0;padding:4px 0;margin:8px 0 0}
 .fcard label.chk{font-weight:400}
+
+/* ===== جداول على الموبايل: سحب أفقي واضح + كارت لكل صف ===== */
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--r);background:var(--surface);
+  box-shadow:var(--shadow);scrollbar-width:thin}
+.tscroll .ptbl{box-shadow:none;border-radius:0;min-width:600px;width:100%}
+.tscroll::-webkit-scrollbar{height:8px}
+.tscroll::-webkit-scrollbar-thumb{background:#b9c4d8;border-radius:8px}
+.tscroll::-webkit-scrollbar-track{background:var(--surface-2)}
+@media(max-width:640px){
+  .tscroll{overflow:visible;background:none;box-shadow:none}
+  .tscroll .ptbl{min-width:0}
+  .ptbl.cards,.ptbl.cards tr,.ptbl.cards td{display:block}
+  .ptbl.cards{background:none;box-shadow:none}
+  .ptbl.cards .hrow{display:none}
+  .ptbl.cards tr{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);margin:0 0 10px;padding:6px 12px}
+  .ptbl.cards tr:hover td{background:none}
+  .ptbl.cards td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;
+    padding:7px 0;text-align:right;font-size:.95rem}
+  .ptbl.cards td+td{border-top:1px solid var(--line)}
+  .ptbl.cards td:before{content:attr(data-l);color:var(--muted);font-weight:700;font-size:.8rem;flex:0 0 auto;min-width:64px}
+  .ptbl.cards td:empty{display:none}
+}
+
+@media(max-width:700px){
+  .permgrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+  .permgrid .chk{padding:8px;font-size:.85rem}
+}
+@media(max-width:640px){
+  .ptbl.cards td{padding:6px 0}
+  .ptbl.cards td input,.ptbl.cards td select{max-width:130px}
+  .ptbl.cards td:last-child{border-top:0;padding-top:2px;justify-content:flex-end}
+  .ptbl.cards td:last-child:before{content:none}
+}

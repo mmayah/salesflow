@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.1.2';
+const APP_VER='0.1.3';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
 const r2=x=>Math.round((+x||0)*100)/100;
@@ -325,9 +325,26 @@ function render(){applyUI();
  else if(route.startsWith('close-'))h=VClose(+route.slice(6));
  else if(route==='rep-month')h=VRepMonth();
  else h=(V[route]||VToday)();
- const app=document.getElementById('app');app.innerHTML=h;
+ const app=document.getElementById('app');app.innerHTML=h;wrapTables(app);
  if(route!==lastRoute){app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');lastRoute=route}
  try{history.replaceState(null,'','#'+route)}catch(e){}}
+
+
+/* ===== جداول الموبايل: سحب أفقي + كارت لكل صف على الشاشات الضيقة ===== */
+function wrapTables(root){
+ (root||document).querySelectorAll('table.ptbl').forEach(t=>{
+  if(t.parentElement&&t.parentElement.classList&&t.parentElement.classList.contains('tscroll'))return;
+  const rows=[...t.querySelectorAll('tr')];
+  const hrow=rows.find(r=>r.querySelector('th'));
+  const heads=hrow?[...hrow.children].map(c=>(c.textContent||'').trim()):[];
+  if(hrow)hrow.classList.add('hrow');
+  rows.forEach(r=>{if(r===hrow)return;const cells=[...r.children];
+   cells.forEach((c,i)=>{if(heads[i]&&!c.getAttribute('data-l'))c.setAttribute('data-l',heads[i])})});
+  t.classList.add('cards');
+  const w=document.createElement('div');w.className='tscroll';
+  t.parentNode.insertBefore(w,t);w.appendChild(t);
+ });
+}
 
 /* ===== الرئيسية ===== */
 function VToday(){const s=store(),t=TODAY(),u=curUser();
