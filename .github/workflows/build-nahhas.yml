@@ -1,0 +1,52 @@
+name: build-nahhas-exe
+on:
+  workflow_dispatch:
+  push:
+    paths: ['desktop-nahhas/**', 'docs/nahhas/**']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Assemble app (web files inside the exe)
+        run: |
+          mkdir -p desktop-nahhas/app
+          cp docs/nahhas/index.html docs/nahhas/app.js docs/nahhas/style.css docs/nahhas/fonts.css docs/nahhas/manifest.json desktop-nahhas/app/
+          rm -rf desktop-nahhas/app/fonts desktop-nahhas/app/img desktop-nahhas/app/vendor
+          cp -r docs/nahhas/fonts desktop-nahhas/app/fonts
+          cp -r docs/nahhas/img desktop-nahhas/app/img
+          mkdir -p desktop-nahhas/app/vendor
+          cp docs/nahhas/vendor/sweetalert2.all.min.js desktop-nahhas/app/vendor/
+          mkdir -p desktop-nahhas/build
+          cp docs/nahhas/img/icon-512.png desktop-nahhas/build/icon.png
+      - name: Version guard (app stamp must match the installer version)
+        id: ver
+        run: |
+          APP=$(grep -o "APP_VER='[^']*'" docs/nahhas/app.js | head -1 | cut -d"'" -f2)
+          PKG=$(node -p "require('./desktop-nahhas/package.json').version")
+          echo "app.js APP_VER=$APP  package.json=$PKG"
+          if [ "$APP" != "$PKG" ]; then echo "::error::APP_VER ($APP) != package.json ($PKG)"; exit 1; fi
+          echo "v=$PKG" >> $GITHUB_OUTPUT
+      - name: Build installer
+        working-directory: desktop-nahhas
+        run: |
+          npm install
+          npx electron-builder --win --x64 --publish never
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nahhas-v${{ github.run_number }}
+          name: El Nahas Hospital ${{ github.run_number }}
+          body: |
+            رقم النسخة داخل البرنامج: v${{ steps.ver.outputs.v }}
+            (بيظهر في تبويب «الإعدادات» تحت خالص. لو الرقم اللي عندك مختلف، يبقى لسه فيه نسخة قديمة متثبتة.)
+            آخر تعديل: ${{ github.sha }}
+          files: desktop-nahhas/dist/El-Nahas-Hospital-Setup-*.exe
