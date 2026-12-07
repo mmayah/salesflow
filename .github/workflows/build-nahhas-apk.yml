@@ -1,0 +1,56 @@
+name: build-nahhas-apk
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android-nahhas/**', 'docs/nahhas/**']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble web app into the APK assets (offline)
+        run: |
+          rm -rf android-nahhas/app/src/main/assets/www
+          mkdir -p android-nahhas/app/src/main/assets/www
+          cp -r docs/nahhas/. android-nahhas/app/src/main/assets/www/
+          rm -f android-nahhas/app/src/main/assets/www/seed.html
+          ls android-nahhas/app/src/main/assets/www
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        working-directory: android-nahhas
+        run: gradle assembleDebug --no-daemon
+
+      - name: Rename APK
+        id: apk
+        run: |
+          VER=$(grep -o "APP_VER='[^']*'" docs/nahhas/app.js | head -1 | cut -d"'" -f2)
+          OUT="El-Nahas-Hospital-${VER}.apk"
+          cp android-nahhas/app/build/outputs/apk/debug/app-debug.apk "$OUT"
+          ls -l "$OUT"
+          echo "file=$OUT" >> $GITHUB_OUTPUT
+          echo "ver=$VER" >> $GITHUB_OUTPUT
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nahhas-android-${{ github.run_number }}
+          name: El Nahas Hospital — Android ${{ github.run_number }}
+          body: |
+            تطبيق أندرويد لمستشفى النحاس التخصصي — الإصدار ${{ steps.apk.outputs.ver }}
+            نسخة موقعة بتوقيع debug للتثبيت المباشر (مش موقعة لمتجر Play).
+          files: ${{ steps.apk.outputs.file }}

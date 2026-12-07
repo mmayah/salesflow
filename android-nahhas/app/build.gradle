@@ -1,0 +1,26 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.elnahas.hospital'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.elnahas.hospital"
+        minSdk 23
+        targetSdk 34
+        versionCode 104
+        versionName "0.1.4"
+    }
+
+    buildTypes {
+        debug { minifyEnabled false }
+        release { minifyEnabled false }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
