@@ -8,7 +8,7 @@ const FB={apiKey:"AIzaSyCmQnJtVmOTOC_8mYlcUXw_obm9npJVcAo",authDomain:"salesflow
 const app=initializeApp(FB),auth=getAuth(app),db=getFirestore(app);
 const KEY='cafe.v1',MT='cafe.v1.mt',DIRTY='cafe.v1.dirty';
 const DEV=(()=>{let d=localStorage.getItem('sf.dev');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('sf.dev',d)}return d})();
-let uid=null,unsub=null,timer=null,st='',lastOk=localStorage.getItem('cf.lastsync')||'';
+let uid=null,unsub=null,timer=null,st='',lastOk=localStorage.getItem('cf.lastsync')||'',cloudOn=false,shopEmail=localStorage.getItem('cf.shop')||'';
 const esc2=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mtLocal=()=>+localStorage.getItem(MT)||0;
 const say=(m)=>window.Swal?window.Swal.fire({icon:'info',text:m,confirmButtonText:'تمام',confirmButtonColor:'#14213d'}):alert(m);
@@ -16,17 +16,22 @@ const cfm=async(m,t)=>{if(!window.Swal)return confirm(m);
  const r=await window.Swal.fire({icon:'warning',title:t||'تأكيد',text:m,showCancelButton:true,confirmButtonText:'أخرج',cancelButtonText:'إلغاء',reverseButtons:true,confirmButtonColor:'#14213d',cancelButtonColor:'#5b6472'});
  return !!r.isConfirmed};
 function setSt(t){st=t;const e=document.getElementById('cloudst');if(e)e.textContent=t}
-function ensureBadge(){if(document.getElementById('cloudst'))return;const h=document.querySelector('.hbtns');if(!h)return;const s=document.createElement('span');s.id='cloudst';s.style.cssText='color:#fff;font-size:12px;align-self:center;opacity:.85';s.textContent=st;h.prepend(s)}
-function cgate(mode,msg){const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
- let h;
- if(mode==='load')h='<h2>☁ الكافيه</h2><p class=hint>'+esc2(msg||'جاري التحميل...')+'</p>';
- else if(mode==='err')h='<h2>⚠ مشكلة في الاتصال</h2><p class=over>'+esc2(msg)+'</p><button class=add onclick="location.reload()">إعادة المحاولة</button>';
- else h='<h2>🔒 الكافيه <small>كاشير</small></h2><form id=cl-form><input name=e type=email placeholder="الإيميل" required dir=ltr autocomplete=username><input name=p type=password placeholder="كلمة السر" required autocomplete=current-password><button class=add>دخول</button></form>'+(msg?'<p class=over>'+esc2(msg)+'</p>':'')+'<p><a href="#" id=cl-forgot>نسيت كلمة السر / أول مرة؟ ابعتلي رابط</a></p>';
- document.getElementById('app').innerHTML='<div class=gate>'+h+'</div>';
- const f=document.getElementById('cl-form');if(f){f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);cgate('load','جاري الدخول...');
-   try{await signInWithEmailAndPassword(auth,String(d.get('e')).trim(),String(d.get('p')))}catch(x){cgate('login',errMsg(x))}};
-  document.getElementById('cl-forgot').onclick=async ev=>{ev.preventDefault();const e=String(new FormData(f).get('e')||'').trim();if(!e){say('اكتب الإيميل فوق الأول');return}
-   try{await sendPasswordResetEmail(auth,e);say('لو الإيميل مسجل هيوصلك رابط لتعيين كلمة السر. شوف الـ Inbox والـ Spam.')}catch(x){say(errMsg(x))}}}}
+function ensureBadge(){}
+window.cloudPanel=()=>{const u=window.cloudInfo?cloudInfo():{on:false};
+ if(!u.on)return '<h3>السحابة</h3><div class=panel><p class=hint>الجهاز ده مش مربوط بحساب الكافيه في السحابة. البيانات بتتحفظ على الجهاز بس.</p>'
+  +'<form onsubmit="cloudLinkSubmit(event)"><input name=e type=email placeholder="إيميل حساب الكافيه" dir=ltr required><input name=p type=password placeholder="كلمة السر" dir=ltr required><button class=add>ربط الجهاز</button></form></div>';
+ return '<h3>السحابة</h3><div class=panel><p class=hint>مربوط كـ <b dir=ltr>'+esc2(u.email||'—')+'</b>'+(u.last?' · آخر حفظ: '+esc2(String(u.last).slice(0,16).replace('T',' ')):'')+'</p>'
+  +'<p class=hint>'+esc2(u.status||'')+'</p><button class="add sm" onclick="cloudSyncNow()">حفظ الآن</button> <button class="add sm grey" onclick="cloudUnlinkAsk()">فك الربط من الجهاز</button></div>'};
+window.cloudLinkSubmit=async ev=>{ev.preventDefault();const f=new FormData(ev.target);
+ const msg=await cloudLink(String(f.get('e')||''),String(f.get('p')||''));
+ if(msg){if(window.Swal)Swal.fire({icon:'error',text:msg,confirmButtonText:'تمام'});else alert(msg);return}
+ if(window.Swal)Swal.fire({icon:'success',text:'الجهاز اتربط بالسحابة',confirmButtonText:'تمام'});
+ if(typeof render==='function')render()};
+window.cloudUnlinkAsk=async()=>{const ok=window.Swal?await Swal.fire({icon:'warning',title:'فك الربط؟',text:'البيانات المحلية مش هتتمسح، بس التزامن مع السحابة هيقف.',showCancelButton:true,confirmButtonText:'فك الربط',cancelButtonText:'إلغاء',reverseButtons:true}):{isConfirmed:confirm('فك الربط؟')};
+ if(!ok.isConfirmed)return;await cloudUnlink();if(typeof render==='function')render()};
+/* مفيش شاشة دخول إيميل هنا: الدخول بقى محلي (مستخدم/باسورد) في app.js.
+   السحابة بتشتغل بالجلسة المحفوظة للجهاز، ولو مش مربوطة بنعرض زرار ربط في الإعدادات. */
+function cgate(){}
 function errMsg(x){const c=(x&&x.code)||'';if(c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found'))return 'الإيميل أو كلمة السر غلط';if(c.includes('too-many'))return 'محاولات كتير، استنى شوية وجرب تاني';if(c.includes('network'))return 'مفيش إنترنت';if(c.includes('invalid-email'))return 'الإيميل مش مكتوب صح';return 'حصلت مشكلة: '+(c||x)}
 function chunks(raw){const out=[];let i=0;while(i<raw.length){let j=Math.min(i+300000,raw.length);if(j<raw.length){const c=raw.charCodeAt(j-1);if(c>=0xD800&&c<=0xDBFF)j--}out.push(raw.slice(i,j));i=j}return out.length?out:['']}
 async function pushRaw(raw){const parts=chunks(raw),b=writeBatch(db);
@@ -53,12 +58,17 @@ async function initialSync(){const snap=await getDoc(doc(db,'users',uid,'state',
  return 'ok'}
 function listen(){if(unsub)unsub();unsub=onSnapshot(doc(db,'users',uid,'state','cfmeta'),s=>{if(!s.exists()||s.metadata.hasPendingWrites)return;const m=s.data();if(m.by===DEV)return;if(m.mt>mtLocal())applyRemote(m,true).catch(e=>console.warn(e))},e=>console.warn(e))}
 window.cloudSyncNow=async()=>{if(!uid)return;try{await push()}catch(e){}};
-window.cloudSignOut=async()=>{if(localStorage.getItem(DIRTY)){if(!(await cfm('فيه تعديلات لسه متحفظتش في السحابة. لو خرجت دلوقتي ممكن تضيع. تخرج برضه؟','تسجيل خروج؟')))return}
- if(unsub)unsub();localStorage.removeItem(KEY);localStorage.removeItem(MT);localStorage.removeItem(DIRTY);await signOut(auth);location.reload()};
-window.cloudPanel=()=>'<h3>الحساب والنسخ</h3><div class=panel><p class=hint>البيانات بتتحفظ تلقائي في السحابة (قاعدة منفصلة عن SalesFlow).'+(lastOk?' آخر حفظ ناجح: '+esc2(lastOk.slice(0,16).replace('T',' ')):'')+'</p><p id=cloudstp class=hint>'+esc2(st)+'</p><button class="add sm" onclick="cloudSyncNow()">حفظ الآن</button> <button class="add sm grey" onclick="cloudSignOut()">تسجيل خروج</button></div>';
 onAuthStateChanged(auth,async u=>{
- if(!u){cgate('login');return}
- uid=u.uid;cgate('load','جاري تجهيز بياناتك...');
- try{await initialSync()}catch(e){console.warn(e);cgate('err','مشكلة في قراءة البيانات: '+((e&&e.message)||e));return}
+ if(!u){uid=null;cloudOn=false;setSt('☁ غير مربوط');if(typeof window.onCloudState==='function')window.onCloudState(false);return}
+ uid=u.uid;cloudOn=true;shopEmail=u.email||localStorage.getItem('cf.shop')||'';
+ if(shopEmail)localStorage.setItem('cf.shop',shopEmail);
+ setSt('☁ جاري التحميل...');
+ try{await initialSync()}catch(e){console.warn(e);setSt('⚠ مشكلة في قراءة البيانات')}
  ensureBadge();listen();
- if(typeof render==='function')render()});
+ if(typeof window.onCloudState==='function')window.onCloudState(true);
+});
+/* ربط الجهاز بحساب الكافيه في السحابة (مرة واحدة، من الإعدادات) */
+window.cloudLink=async(e,pw)=>{try{await signInWithEmailAndPassword(auth,String(e||'').trim(),String(pw||''));return ''}catch(x){return errMsg(x)}};
+window.cloudUnlink=async()=>{if(unsub)unsub();uid=null;cloudOn=false;await signOut(auth);setSt('☁ غير مربوط');
+ if(typeof window.onCloudState==='function')window.onCloudState(false)};
+window.cloudInfo=()=>({on:!!uid,email:shopEmail,last:lastOk,status:st});

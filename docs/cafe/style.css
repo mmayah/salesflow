@@ -340,3 +340,15 @@ html.dense main{padding-top:14px}
   .cashier{display:block}
 }
 @page{size:A4;margin:12mm}
+
+/* ===== المستخدمين والصلاحيات ===== */
+.who{color:#fff;font-size:.82rem;align-self:center;background:rgba(255,255,255,.12);border-radius:999px;padding:4px 12px;white-space:nowrap}
+.who small{opacity:.75;font-size:.72rem;margin-inline-start:4px}
+.permgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:6px 0 14px}
+.permgrid .chk{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:9px 11px;font-size:.9rem}
+.permgrid .chk input{width:18px;height:18px;min-height:0;margin:0}
+.p2wrap{position:fixed;inset:0;background:rgba(10,16,30,.55);display:flex;align-items:center;justify-content:center;z-index:9999}
+.p2box{background:var(--surface);border-radius:var(--r);padding:18px;box-shadow:var(--shadow-lg);width:min(360px,92vw)}
+.p2box h4{margin:0 0 10px;color:var(--brand-fg)}
+.p2box input{width:100%}
+.gate .hint{margin-top:10px}

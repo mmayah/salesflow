@@ -1,7 +1,7 @@
 /* الكافيه — كاشير وإدارة: كاشير + طاولات/تيك أواي + يومية وتقفيلة + منيو */
 const KEY='cafe.v1';
 /* رقم النسخة اللي بيظهر في الإعدادات — لازم يطابق desktop/package.json (الـworkflow بيتأكد) */
-const APP_VER='1.0.6';
+const APP_VER='1.1.0';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const n=x=>Number(x||0).toLocaleString('en-US');
 const TODAY=()=>new Date().toISOString().slice(0,10);
@@ -107,14 +107,156 @@ async function ask(text,title,okText){if(!hasSwal())return confirm(text);
  return !!r.isConfirmed}
 
 /* ===== القوالب ===== */
+/* ===== المستخدمين والصلاحيات (محلي على الجهاز، من غير إيميل) ===== */
+const UKEY='cafe.users', SKEY='cafe.session', HITER=150000;
+const PAGE_DEF=[['cashier','الكاشير'],['day','اليومية'],['menu','المنيو'],['look','المظهر'],['settings','الإعدادات']];
+const ACT_DEF=[['menuEdit','تعديل المنيو والأسعار'],['delOrder','حذف فاتورة'],['closeDay','تقفيلة اليوم'],['expense','تسجيل/حذف مصروف']];
+const hex=b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
+const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return hex(a)};
+async function pbk(pass,salt){const enc=new TextEncoder();
+ const k=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits']);
+ const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:HITER,hash:'SHA-256'},k,256);
+ return hex(b)}
+const usersStore=()=>{let x;try{x=JSON.parse(localStorage.getItem(UKEY))}catch(e){}
+ if(!x||!Array.isArray(x.users))x={ver:1,users:[]};
+ for(const u of x.users){if(!u.perm||typeof u.perm!=='object')u.perm={pages:[],acts:[]};if(!Array.isArray(u.perm.pages))u.perm.pages=[];if(!Array.isArray(u.perm.acts))u.perm.acts=[]}
+ return x};
+const saveUsers=x=>localStorage.setItem(UKEY,JSON.stringify(x));
+const session=()=>{try{return JSON.parse(localStorage.getItem(SKEY))}catch(e){return null}};
+const setSession=u=>localStorage.setItem(SKEY,JSON.stringify({u,t:Date.now()}));
+const clearSession=()=>localStorage.removeItem(SKEY);
+function curUser(){const s=session();if(!s)return null;const us=usersStore();
+ const u=us.users.find(x=>x.u===s.u);if(!u||u.disabled)return null;return u}
+const isAdmin=()=>{const u=curUser();return !!(u&&u.role==='admin')};
+function canPage(p){const u=curUser();if(!u)return false;if(u.role==='admin')return true;return u.perm.pages.includes(p)}
+function canAct(a){const u=curUser();if(!u)return false;if(u.role==='admin')return true;return u.perm.acts.includes(a)}
+function need(a){if(canAct(a))return true;toast('مش مسموح لك بالإجراء ده');return false}
+function pageOf(r){if(!r)return 'cashier';
+ if(r==='day'||r.startsWith('close-'))return 'day';
+ if(r==='menu'||r==='item')return 'menu';
+ if(r==='look')return 'look';
+ if(r==='settings'||r==='user-new'||r.startsWith('user-'))return 'settings';
+ return 'cashier'}
+async function verifyPass(pass,acc){try{return (await pbk(pass,acc.salt))===acc.hash}catch(e){return false}}
+window.logout=async()=>{if(!(await ask('هترجع لشاشة الدخول. أي حاجة لسه متحفظتش هتضيع.','تسجيل خروج؟','اخرج')))return;
+ clearSession();draft=null;editId=null;renderLogin()};
+window.switchUser=()=>logout();
+
+function renderLogin(msg){const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
+ const hb=document.querySelector('.hbtns');if(hb)hb.innerHTML='<span class=who>v'+APP_VER+'</span>';
+ document.getElementById('app').innerHTML='<div class=gate><h2>🔒 الكافيه <small>دخول</small></h2>'
+  +'<form id=lg-form><input name=u placeholder="اسم المستخدم" autocomplete=username required dir=ltr>'
+  +'<input name=p type=password placeholder="كلمة السر" autocomplete=current-password required dir=ltr>'
+  +'<button class=add>دخول</button></form>'+(msg?'<p class=over>'+esc(msg)+'</p>':'')
+  +'<p class=hint>الإصدار '+APP_VER+'</p></div>';
+ const f=document.getElementById('lg-form');
+ f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);
+  const un=String(d.get('u')||'').trim(),pw=String(d.get('p')||'');
+  const us=usersStore(),acc=us.users.find(x=>x.u.toLowerCase()===un.toLowerCase());
+  if(!acc)return renderLogin('مفيش مستخدم بالاسم ده');
+  if(acc.disabled)return renderLogin('المستخدم متوقف — كلم صاحب الكافيه');
+  if(!(await verifyPass(pw,acc)))return renderLogin('كلمة السر غلط');
+  setSession(acc.u);draft=null;editId=null;route='cashier';render()}}
+
+function renderSetup(msg){const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
+ document.getElementById('app').innerHTML='<div class=gate><h2>☕ أول مرة</h2><p class=hint>اعمل حساب صاحب الكافيه (أدمن). منه هتضيف الموظفين وتحدد كل واحد يشوف إيه.</p>'
+  +'<form id=st-form><input name=name placeholder="اسمك (بيظهر فوق)" required>'
+  +'<input name=u placeholder="اسم المستخدم للدخول" autocomplete=username required dir=ltr>'
+  +'<input name=p type=password placeholder="كلمة السر" autocomplete=new-password required dir=ltr>'
+  +'<input name=p2 type=password placeholder="كلمة السر تاني" autocomplete=new-password required dir=ltr>'
+  +'<button class=add>إنشاء الحساب</button></form>'+(msg?'<p class=over>'+esc(msg)+'</p>':'')
+  +'<p class=hint>الإصدار '+APP_VER+' — بياناتك الحالية زي ما هي، مفيش حاجة بتتمسح.</p></div>';
+ const f=document.getElementById('st-form');
+ f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);
+  const name=String(d.get('name')||'').trim(),un=String(d.get('u')||'').trim(),p1=String(d.get('p')||''),p2=String(d.get('p2')||'');
+  if(un.length<3)return renderSetup('اسم المستخدم 3 حروف على الأقل');
+  if(p1.length<4)return renderSetup('كلمة السر 4 حروف/أرقام على الأقل');
+  if(p1!==p2)return renderSetup('كلمتين السر مش زي بعض');
+  const us=usersStore();if(us.users.some(x=>x.u.toLowerCase()===un.toLowerCase()))return renderSetup('الاسم ده مستخدم');
+  const salt=rnd(16);us.users.push({u:un,name:name||un,role:'admin',salt,hash:await pbk(p1,salt),disabled:false,perm:{pages:PAGE_DEF.map(x=>x[0]),acts:ACT_DEF.map(x=>x[0])},created:Date.now()});
+  saveUsers(us);setSession(un);route='cashier';render();toast('اتعمل حساب الأدمن')}}
+
+function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup();
+ const u=curUser();if(!u){clearSession();return renderLogin()}route='cashier';render()}
+
+/* ===== إدارة المستخدمين (أدمن) ===== */
+function VUsers(){const us=usersStore();
+ let h='<h3>المستخدمين</h3><div class=panel><p class=hint>كل مستخدم بيشوف الصفحات والأزرار اللي تحددها له. الأدمن بيشوف كل حاجة.</p>';
+ h+=us.users.map(u=>'<div class=invrow><span class=no>'+esc(u.u)+'</span><span class=m><b>'+esc(u.name||u.u)+'</b><br><small>'+(u.role==='admin'?'أدمن':'موظف')+(u.disabled?' · متوقف':'')+' · '+(u.role==='admin'?'كل الصلاحيات':(u.perm.pages.length+' صفحة'))+'</small></span>'
+  +'<button class="add sm" onclick="go(\'user-'+encodeURIComponent(u.u)+'\')">تعديل</button></div>').join('');
+ h+='<button class="add sm" onclick="go(\'user-new\')">➕ مستخدم جديد</button></div>';
+ return h}
+
+function VUser(key){const us=usersStore();const isNew=key==='new';
+ const u=isNew?{u:'',name:'',role:'user',perm:{pages:['cashier'],acts:[]},disabled:false}:us.users.find(x=>x.u===key);
+ if(!u)return '<p class=hint>المستخدم مش موجود.</p>';
+ const dis=isNew?'':' readonly';
+ let h='<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>'
+ +'<form class=fcard onsubmit="userSave(event,\''+encodeURIComponent(isNew?'':u.u)+'\')"><h3>'+(isNew?'مستخدم جديد':'تعديل '+esc(u.name||u.u))+'</h3>'
+ +'<label>الاسم<input name=name value="'+esc(u.name||'')+'" placeholder="اسم الموظف" required></label>'
+ +'<label>اسم المستخدم<input name=u value="'+esc(u.u)+'" dir=ltr required'+dis+'></label>'
+ +'<label>'+(isNew?'كلمة السر':'كلمة سر جديدة (سيبها فاضية لو مش عايز تغيّرها)')+'<input name=p type=password dir=ltr autocomplete=new-password'+(isNew?' required':'')+'></label>';
+ if(!isNew&&u.role==='admin')h+='<p class=hint>ده حساب الأدمن — بيشوف كل حاجة وبيضيف المستخدمين.</p>';
+ else{
+  h+='<h4>الصفحات المسموحة</h4><div class=permgrid>'+PAGE_DEF.map(([k,l])=>'<label class=chk><input type=checkbox name=pg value="'+k+'"'+(u.perm.pages.includes(k)?' checked':'')+'> '+l+'</label>').join('')+'</div>';
+  h+='<h4>أزرار حساسة</h4><div class=permgrid>'+ACT_DEF.map(([k,l])=>'<label class=chk><input type=checkbox name=ac value="'+k+'"'+(u.perm.acts.includes(k)?' checked':'')+'> '+l+'</label>').join('')+'</div>';
+  h+='<label class=chk><input type=checkbox name=dis'+(u.disabled?' checked':'')+'> حساب متوقف (مايقدرش يدخل)</label>';
+ }
+ h+='<div class=fbtns><button class=add>حفظ</button>';
+ if(!isNew)h+='<button type=button class="add sm grey" onclick="userReset(\''+encodeURIComponent(u.u)+'\')">إعادة تعيين كلمة السر</button>';
+ if(!isNew&&u.role!=='admin')h+='<button type=button class=delbtn onclick="userDel(\''+encodeURIComponent(u.u)+'\')">حذف المستخدم</button>';
+ h+='</div></form>';
+ return h}
+
+window.userSave=async(ev,key)=>{ev.preventDefault();const f=Object.fromEntries(new FormData(ev.target));const us=usersStore();
+ const un=String(f.u||'').trim(),name=String(f.name||'').trim(),pw=String(f.p||'');
+ if(!un)return warn('اكتب اسم المستخدم','الاسم');
+ const dup=us.users.find(x=>x.u.toLowerCase()===un.toLowerCase()&&x.u!==key);
+ if(dup)return warn('الاسم ده مستخدم بالفعل','اسم المستخدم');
+ let u=key?us.users.find(x=>x.u===key):null;
+ if(!u){const salt=rnd(16);u={u:un,name:name||un,role:'user',salt,hash:await pbk(pw,salt),disabled:false,perm:{pages:[],acts:[]},created:Date.now()};us.users.push(u)}
+ u.name=name||u.u;
+ if(pw){if(pw.length<4)return warn('كلمة السر 4 حروف/أرقام على الأقل','كلمة السر');u.salt=rnd(16);u.hash=await pbk(pw,u.salt)}
+ if(u.role!=='admin'){
+  const pg=[...ev.target.querySelectorAll('input[name=pg]:checked')].map(x=>x.value);
+  const ac=[...ev.target.querySelectorAll('input[name=ac]:checked')].map(x=>x.value);
+  u.perm={pages:pg,acts:ac};u.disabled=!!(ev.target.querySelector('input[name=dis]')||{}).checked;
+ }
+ saveUsers(us);toast('اتحفظ ✅');go('settings')};
+
+window.userReset=async key=>{const us=usersStore(),u=us.users.find(x=>x.u===key);if(!u)return;
+ const np=prompt2('اكتب كلمة السر الجديدة للمستخدم '+u.u);
+ const pw=np===null?null:np;if(!pw)return;
+ if(String(pw).length<4)return warn('كلمة السر 4 حروف/أرقام على الأقل','كلمة السر');
+ u.salt=rnd(16);u.hash=await pbk(String(pw),u.salt);saveUsers(us);toast('اتغيرت كلمة السر')};
+
+window.userDel=async key=>{const us=usersStore(),u=us.users.find(x=>x.u===key);if(!u)return;
+ if(!(await ask('المستخدم '+u.u+' هيتشال خالص. الفواتير بتاعته مش هتتمسح.','حذف المستخدم؟','احذف')))return;
+ us.users=us.users.filter(x=>x.u!==key);saveUsers(us);toast('اتحذف');go('settings')};
+
+/* prompt2: إدخال نص جوه الصفحة (prompt() مش شغال في Electron) */
+function prompt2(title,val){const v=window.prompt&&false?null:null;
+ return new Promise(res=>{const d=document.createElement('div');d.className='p2wrap';
+  d.innerHTML='<div class=p2box><h4>'+esc(title)+'</h4><input id=p2in type=text value="'+esc(val||'')+'" dir=ltr><div class=fbtns><button class=add id=p2ok>موافق</button><button class="add sm grey" id=p2no>إلغاء</button></div></div>';
+  document.body.appendChild(d);
+  const inp=d.querySelector('#p2in');inp.focus();
+  d.querySelector('#p2ok').onclick=()=>{const x=inp.value;d.remove();res(x)};
+  d.querySelector('#p2no').onclick=()=>{d.remove();res(null)};
+  inp.onkeydown=e=>{if(e.key==='Enter'){const x=inp.value;d.remove();res(x)}}})}
+
 const TABS={cashier:'الكاشير',day:'اليومية',menu:'المنيو',look:'المظهر',settings:'الإعدادات'};
 let route='cashier',draft=null,editId=null,itemId=null,lastRoute=null;
-function go(r){route=r;render()}
-function render(){applyUI();const nav=document.getElementById('nav');
- nav.innerHTML=Object.entries(TABS).map(([k,v])=>'<button class="'+(route===k?'on':'')+'" onclick="go(\''+k+'\')">'+v+'</button>').join('');
+function go(r){if(!canPage(pageOf(r))){toast('مش مسموح لك بالصفحة دي');r='cashier'}route=r;render()}
+function render(){applyUI();
+ const u=curUser();if(!u)return;
+ const nav=document.getElementById('nav'),hb=document.querySelector('.hbtns');
+ if(hb)hb.innerHTML='<span class=who>👤 '+esc(u.name||u.u)+' <small>v'+APP_VER+'</small></span><button class=bell onclick="logout()" title="خروج / تبديل مستخدم">⏏</button>';
+ if(!canPage(pageOf(route)))route='cashier';
+ nav.innerHTML=Object.entries(TABS).filter(([k])=>canPage(k)).map(([k,v])=>'<button class="'+(route===k?'on':'')+'" onclick="go(\''+k+'\')">'+v+'</button>').join('');
  const V={cashier:VCashier,day:VDay,menu:VMenu,look:VLook,settings:VSettings};
  let h;
  if(route==='item')h=VItem();
+ else if(route==='user-new'||route.startsWith('user-'))h=VUser(route==='user-new'?'new':decodeURIComponent(route.slice(5)));
  else if(route.startsWith('ord-'))h=VOrd(+route.slice(4));
  else if(route.startsWith('close-'))h=VClose(+route.slice(6));
  else h=(V[route]||VCashier)();
@@ -240,7 +382,7 @@ window.payOrder=()=>{const s=store(),d=draft;const items=buildItems(s,d);
 window.payOpen=async id=>{const s=store(),o=s.orders.find(x=>x.id===id);if(!o)return;
  if(!(await ask('الطلب #'+o.n+' هيبقى مدفوع ويتقفل.','تدفع الطلب؟','اتدفع')))return;
  o.status='paid';o.paidAt=NOWT();save(s);render()};
-window.delOrder=async id=>{const s=store(),o=s.orders.find(x=>x.id===id);
+window.delOrder=async id=>{if(!need('delOrder'))return;const s=store(),o=s.orders.find(x=>x.id===id);
  if(!(await ask((o?'الطلب #'+o.n+' ':'')+'هيتحذف خالص من اليومية.','حذف الطلب؟','احذف')))return;
  s.orders=s.orders.filter(x=>x.id!==id);save(s);
  if(editId===id){editId=null;draft=null}
@@ -274,13 +416,13 @@ function VDay(){const s=store();const paid=paidToday(s),exp=expToday(s);
  const cl=(s.closings||[]).slice().sort((a,b)=>String(b.d).localeCompare(String(a.d)));
  if(cl.length)h+='<h3>التقفيلات السابقة</h3>'+cl.map(x=>'<div class=invrow><span class=no>'+fdate(x.d)+'</span><span class=m><b>مبيعات '+n(x.sales)+' ج</b><br><small>'+x.orders+' طلب · مصاريف '+n(x.expenses)+' ج</small></span><b>'+n(x.net)+'</b><button class="add sm" onclick="go(\'close-'+x.id+'\')">عرض</button><button class=x onclick="closeDel('+x.id+')">×</button></div>').join('');
  return h}
-window.expAdd=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const s=store();
+window.expAdd=e=>{e.preventDefault();if(!need('expense'))return;const f=Object.fromEntries(new FormData(e.target));const s=store();
  const amt=+f.amt;if(!(amt>0))return warn('اكتب المبلغ','المصروف');
  s.expenses.push({id:nid(s,'expenses'),d:TODAY(),t:String(f.t||'').trim(),amt});save(s);render();toast('اتسجل المصروف')};
-window.expDel=async id=>{const s=store(),ex=s.expenses.find(e=>e.id===id);
+window.expDel=async id=>{if(!need('expense'))return;const s=store(),ex=s.expenses.find(e=>e.id===id);
  if(!(await ask((ex?'"'+ex.t+'" ':'')+'هيتشال من اليومية.','حذف المصروف؟','احذف')))return;
  s.expenses=s.expenses.filter(e=>e.id!==id);save(s);render()};
-window.closeDay=async()=>{const s=store();const paid=paidToday(s),exp=expToday(s);
+window.closeDay=async()=>{if(!need('closeDay'))return;const s=store();const paid=paidToday(s),exp=expToday(s);
  if(!paid.length&&!exp.length)return warn('مفيش حاجة النهاردة تتقفل','التقفيلة');
  const sales=paid.reduce((t,o)=>t+oTotal(o),0),expSum=exp.reduce((t,e)=>t+e.amt,0);
  if(!(await ask('مبيعات '+n(sales)+' ج · مصاريف '+n(expSum)+' ج · صافي '+n(sales-expSum)+' ج','تقفيلة النهاردة؟','اقفل اليوم')))return;
@@ -288,7 +430,7 @@ window.closeDay=async()=>{const s=store();const paid=paidToday(s),exp=expToday(s
  const x={id:nid(s,'closings'),d:TODAY(),at:NOWT(),orders:paid.length,sales,expenses:expSum,net:sales-expSum,
   items:Object.entries(items).map(([name,v])=>({name,qty:v.qty,amt:v.amt})),expList:exp.map(e=>({t:e.t,amt:e.amt}))};
  s.closings.push(x);save(s);go('close-'+x.id)};
-window.closeDel=async id=>{const s=store();
+window.closeDel=async id=>{if(!need('closeDay'))return;const s=store();
  if(!(await ask('الطلبات والمصاريف نفسها مش هتتمسح.','حذف التقفيلة؟','احذف')))return;
  s.closings=s.closings.filter(x=>x.id!==id);save(s);render()};
 function VClose(id){const s=store(),c=s.cfg,x=(s.closings||[]).find(y=>y.id===id);
@@ -302,12 +444,12 @@ function VClose(id){const s=store(),c=s.cfg,x=(s.closings||[]).find(y=>y.id===id
 
 /* ===== المنيو ===== */
 function VMenu(){const s=store();
- let h='<div class=mtop><h3>المنيو ('+(s.menu||[]).length+' صنف)</h3><button class="add" onclick="menuNew()">➕ صنف جديد</button></div>';
- h+='<table><tr><th>الصنف</th><th>القسم</th><th>السعر</th><th></th></tr>'+(s.menu||[]).map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+esc(m.cat||'')+'</td><td>'+n(m.price)+'</td><td><button class="add sm grey" onclick="menuEdit('+m.id+')">✎ تعديل</button></td></tr>').join('')+'</table>';
+ let h='<div class=mtop><h3>المنيو ('+(s.menu||[]).length+' صنف)</h3>'+(canAct('menuEdit')?'<button class="add" onclick="menuNew()">➕ صنف جديد</button>':'')+'</div>';
+ h+='<table><tr><th>الصنف</th><th>القسم</th><th>السعر</th><th></th></tr>'+(s.menu||[]).map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+esc(m.cat||'')+'</td><td>'+n(m.price)+'</td><td>'+(canAct('menuEdit')?'<button class="add sm grey" onclick="menuEdit('+m.id+')">✎ تعديل</button>':'')+'</td></tr>').join('')+'</table>';
  if(!(s.menu||[]).length)h+='<p class=hint>المنيو فاضي — ضيف أول صنف.</p>';
  return h}
-window.menuNew=()=>{itemId=0;go('item')};
-window.menuEdit=id=>{itemId=+id;go('item')};
+window.menuNew=()=>{if(!need('menuEdit'))return;itemId=0;go('item')};
+window.menuEdit=id=>{if(!need('menuEdit'))return;itemId=+id;go('item')};
 
 /* صفحة تعديل/إضافة صنف (صفحة كاملة بدل النافذة الصغيرة) */
 function VItem(){const s=store(),id=+itemId||0,m=id?(s.menu||[]).find(x=>x.id===id):null;
@@ -330,7 +472,7 @@ function VItem(){const s=store(),id=+itemId||0,m=id?(s.menu||[]).find(x=>x.id===
 window.catSel=sel=>{const w=document.getElementById('newcatw');if(!w)return;
  const isNew=sel.value==='__new';w.style.display=isNew?'':'none';
  if(isNew){const i=w.querySelector('input');if(i)i.focus()}};
-window.itemSave=e=>{e.preventDefault();const f=new FormData(e.target),s=store();
+window.itemSave=e=>{e.preventDefault();if(!need('menuEdit'))return;const f=new FormData(e.target),s=store();
  const name=String(f.get('name')||'').trim(),price=+f.get('price');
  if(!name)return warn('اكتب اسم الصنف','الاسم');
  if(!(price>=0))return warn('اكتب سعر صح','السعر');
@@ -341,7 +483,7 @@ window.itemSave=e=>{e.preventDefault();const f=new FormData(e.target),s=store();
  if(m){m.name=name;m.price=price;m.cat=cat}
  else s.menu.push({id:nid(s,'menu'),name,price,cat});
  save(s);itemId=null;go('menu');toast(m?'اتعدّل الصنف ✅':'اتضاف الصنف ✅')};
-window.menuDel=async id=>{const s=store(),m=(s.menu||[]).find(x=>x.id===id);if(!m)return;
+window.menuDel=async id=>{if(!need('menuEdit'))return;const s=store(),m=(s.menu||[]).find(x=>x.id===id);if(!m)return;
  if(!(await ask('"'+m.name+'" هيتشال من المنيو. الطلبات القديمة مش هتتأثر.','حذف الصنف؟','احذف')))return;
  s.menu=s.menu.filter(x=>x.id!==id);save(s);itemId=null;go('menu')};
 
@@ -383,6 +525,7 @@ function VSettings(){const s=store(),c=s.cfg;
  +'<label class=fl>عدد الطاولات<input name=tables type=number min=1 max=99 value="'+(+c.tables||10)+'"></label>'
  +'<label class=fl>رقم الطلب التالي<input name=orderno type=number min=1 value="'+(+c.orderno||1)+'"></label>'
  +'<button class=add>حفظ</button></form>';
+ if(isAdmin())h+=VUsers();
  h+='<p class=hint style="margin-top:14px">الإصدار <b dir=ltr>'+APP_VER+'</b> — لو الرقم ده قديم يبقى لسه فيه نسخة قديمة متثبتة.</p>';
  h+=(window.cloudPanel?cloudPanel():'');
  return h}
@@ -391,4 +534,6 @@ window.cfgSave=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.
  for(const k of['tables','orderno'])s.cfg[k]=+f[k]||0;
  save(s);const b=document.getElementById('brand');if(b)b.textContent=s.cfg.name||'الكافيه';toast('اتحفظ ✅');render()};
 
-applyUI();render();
+/* السحابة بتقولنا لما تتوصل/تتفصل عشان نحدّث شريط الحالة */
+window.onCloudState=()=>{if(curUser())render()};
+applyUI();bootAuth();
