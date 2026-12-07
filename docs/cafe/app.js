@@ -51,6 +51,36 @@ const oTotal=o=>o.items.reduce((t,i)=>t+i.price*i.qty,0);
 const paidToday=s=>(s.orders||[]).filter(o=>o.status==='paid'&&o.d===TODAY());
 const expToday=s=>(s.expenses||[]).filter(e=>e.d===TODAY());
 
+/* ===== الشكل: خطوط وألوان وكثافة (بتتحفظ في cfg.ui) ===== */
+const UI_DEF={font:'cairo',size:100,theme:'navy',dark:false,density:'comfort'};
+const FONTS={
+ cairo:{label:'كايرو (Cairo)',stack:"'Cairo',system-ui,'Segoe UI',Tahoma,Arial,sans-serif"},
+ tajawal:{label:'تجوال (Tajawal)',stack:"'Tajawal','Cairo',system-ui,'Segoe UI',Tahoma,Arial,sans-serif"},
+ almarai:{label:'المراعي (Almarai)',stack:"'Almarai','Cairo',system-ui,'Segoe UI',Tahoma,Arial,sans-serif"},
+ plex:{label:'IBM Plex عربي',stack:"'IBM Plex Sans Arabic','Cairo',system-ui,'Segoe UI',Tahoma,Arial,sans-serif"},
+ system:{label:'خط الجهاز',stack:"system-ui,'Segoe UI',Tahoma,Arial,sans-serif"}};
+const THEMES={
+ navy:{label:'كحلي',brand:'#14213d',brand2:'#27407a',accent:'#fca311',ink:'#14213d',bg:'#eef1f7',surface2:'#f6f8fc',text:'#1c2333',muted:'#5a6478',line:'#d5dbe8',darkBg:'#0f1729',darkSurface:'#17233a',darkSurface2:'#1e2c47'},
+ coffee:{label:'قهوة',brand:'#4a2c1d',brand2:'#6b4226',accent:'#d9a05b',ink:'#2b1a10',bg:'#f7f1e8',surface2:'#fbf6ef',text:'#2b2118',muted:'#6f6257',line:'#e2d6c5',darkBg:'#1a1310',darkSurface:'#241a15',darkSurface2:'#2e211a'},
+ emerald:{label:'أخضر',brand:'#0e3b34',brand2:'#17594e',accent:'#7fd1ae',ink:'#0e3b34',bg:'#edf6f1',surface2:'#f5fbf8',text:'#16281f',muted:'#55705f',line:'#cfe3d8',darkBg:'#0b1a16',darkSurface:'#12261f',darkSurface2:'#183328'},
+ plum:{label:'بنفسجي',brand:'#2f1b46',brand2:'#4a2b6b',accent:'#e0b64a',ink:'#2f1b46',bg:'#f4eff9',surface2:'#faf7fd',text:'#241a33',muted:'#6b5c80',line:'#ded3ec',darkBg:'#150f1f',darkSurface:'#1f1729',darkSurface2:'#2a2036'},
+ sunset:{label:'غروب',brand:'#5b1f2e',brand2:'#8a3045',accent:'#f4a261',ink:'#3b1420',bg:'#fdf1ea',surface2:'#fff8f4',text:'#2c1a1f',muted:'#7a5c62',line:'#f0d9cf',darkBg:'#1a0f13',darkSurface:'#26161b',darkSurface2:'#331f26'}};
+function uiGet(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ const u=(s&&s.cfg&&s.cfg.ui)||{};return Object.assign({},UI_DEF,u)}
+function applyUI(u){u=u||uiGet();
+ const t=THEMES[u.theme]||THEMES.navy,r=document.documentElement.style,dark=!!u.dark;
+ r.setProperty('--brand',t.brand);r.setProperty('--brand-2',t.brand2);r.setProperty('--accent',t.accent);
+ r.setProperty('--accent-ink',t.ink);r.setProperty('--ok',dark?'#3fbfa6':'#2a9d8f');
+ if(dark){r.setProperty('--bg',t.darkBg);r.setProperty('--surface',t.darkSurface);r.setProperty('--surface-2',t.darkSurface2);
+  r.setProperty('--text','#e8ecf5');r.setProperty('--muted','#9aa7bd');r.setProperty('--line','#2c3a52')}
+ else{r.setProperty('--bg',t.bg);r.setProperty('--surface','#ffffff');r.setProperty('--surface-2',t.surface2);
+  r.setProperty('--text',t.text);r.setProperty('--muted',t.muted);r.setProperty('--line',t.line)}
+ const sz=Math.max(85,Math.min(130,+u.size||100));
+ r.setProperty('--fs',String(sz/100*15));
+ r.setProperty('--font',(FONTS[u.font]||FONTS.cairo).stack);
+ document.documentElement.classList.toggle('dense',u.density==='dense');
+ document.documentElement.setAttribute('data-dark',dark?'1':'0')}
+
 /* ===== رسائل SweetAlert2 (ولو السويت ألرت مش محمّل بنرجع للمتصفح) ===== */
 const hasSwal=()=>typeof window.Swal!=='undefined';
 function SA(){return window.Swal.mixin({confirmButtonText:'تمام',cancelButtonText:'إلغاء',reverseButtons:true,
@@ -65,18 +95,19 @@ async function ask(text,title,okText){if(!hasSwal())return confirm(text);
  return !!r.isConfirmed}
 
 /* ===== القوالب ===== */
-const TABS={cashier:'الكاشير',day:'اليومية',menu:'المنيو',settings:'الإعدادات'};
-let route='cashier',draft=null,editId=null,itemId=null;
+const TABS={cashier:'الكاشير',day:'اليومية',menu:'المنيو',look:'المظهر',settings:'الإعدادات'};
+let route='cashier',draft=null,editId=null,itemId=null,lastRoute=null;
 function go(r){route=r;render()}
-function render(){const nav=document.getElementById('nav');
+function render(){applyUI();const nav=document.getElementById('nav');
  nav.innerHTML=Object.entries(TABS).map(([k,v])=>'<button class="'+(route===k?'on':'')+'" onclick="go(\''+k+'\')">'+v+'</button>').join('');
- const V={cashier:VCashier,day:VDay,menu:VMenu,settings:VSettings};
+ const V={cashier:VCashier,day:VDay,menu:VMenu,look:VLook,settings:VSettings};
  let h;
  if(route==='item')h=VItem();
  else if(route.startsWith('ord-'))h=VOrd(+route.slice(4));
  else if(route.startsWith('close-'))h=VClose(+route.slice(6));
  else h=(V[route]||VCashier)();
- document.getElementById('app').innerHTML=h;
+ const app=document.getElementById('app');app.innerHTML=h;
+ if(route!==lastRoute){app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');lastRoute=route}
  window.scrollTo(0,0)}
 
 /* ===== الكاشير ===== */
@@ -91,21 +122,25 @@ const linesTotal=ls=>ls.reduce((t,l)=>t+l.price*l.qty,0);
 function VCashier(){const s=store(),c=s.cfg;
  if(!draft)draft={type:'table',table:'',items:{},orph:[]};
  const d=draft,lines=draftLines(s,d),tot=linesTotal(lines),open=(s.orders||[]).filter(o=>o.status==='open');
- let h='<div class=wlcm>☕ الكاشير <small>· '+esc(c.name)+'</small></div>';
- if(open.length){h+='<div class=chips>'+open.map(o=>'<button class=chip onclick="loadOrder('+o.id+')">'+(o.type==='table'?'🪑 طاولة '+esc(o.table):'🥡 تيك أواي')+' #'+o.n+' <small>· '+n(oTotal(o))+' ج</small></button>').join('')+'</div>'}
- if(editId)h+='<p class=hint>بتعدّل طلب مفتوح #'+((s.orders.find(o=>o.id===editId)||{}).n)+' — <a href="#" onclick="cancelEdit();return false">إلغاء التعديل</a></p>';
- h+='<div class=tseg><button class="'+(d.type==='table'?'on':'')+'" onclick="setType(\'table\')">🪑 طاولة</button><button class="'+(d.type==='away'?'on':'')+'" onclick="setType(\'away\')">🥡 تيك أواي</button></div>';
- if(d.type==='table'){h+='<form onsubmit="return false"><select onchange="setTable(this.value)"><option value="" '+(!d.table?'selected':'')+'>اختار الطاولة…</option>'+Array.from({length:+c.tables||10},(_,i)=>'<option value="'+(i+1)+'" '+(+d.table===i+1?'selected':'')+'>طاولة '+(i+1)+'</option>').join('')+'</select></form>'}
- const cats=[...new Set((s.menu||[]).map(m=>m.cat||'عام'))];
- for(const cat of cats){h+='<div class=mcat>'+esc(cat)+'</div><div class=mgrid>'+(s.menu||[]).filter(m=>(m.cat||'عام')===cat).map(m=>'<button class=mitem data-id="'+m.id+'" onclick="addItem('+m.id+')"><b>'+esc(m.name)+'</b><span>'+n(m.price)+' ج</span></button>').join('')+'</div>'}
- if(lines.length){
-  h+='<div class=mcat>الطلب الحالي</div>'+lines.map(l=>'<div class=oline><span class=nm><b>'+esc(l.name)+'</b> <small>'+n(l.price)+' ج</small></span>'
-   +'<button class=qbtn onclick="decItem(\''+l.key+'\')">−</button><b>'+l.qty+'</b><button class=qbtn onclick="incItem(\''+l.key+'\')">+</button><b>'+n(l.price*l.qty)+'</b></div>').join('')
-  +'<div class=panel><div>إجمالي الطلب: <b>'+n(tot)+'</b> جنيه</div></div>'
-  +'<button class="add t13big" onclick="payOrder()">💵 دفع '+n(tot)+' وطباعة الإيصال</button>'
-  +'<button class="add t13big grey" onclick="parkOrder()">⏸ حفظ الطلب مفتوح (هيدفع بعدين)</button>';
- }else h+='<p class=hint>دوس على الأصناف فوق عشان تضيفها للطلب.</p>';
- return h}
+ /* اليمين: المنيو والاختيارات */
+ let m='<div class=wlcm>☕ الكاشير <small>· '+esc(c.name)+'</small></div>';
+ if(open.length)m+='<div class=chips>'+open.map(o=>'<button class=chip onclick="loadOrder('+o.id+')">'+(o.type==='table'?'🪑 طاولة '+esc(o.table):'🥡 تيك أواي')+' #'+o.n+' <small>· '+n(oTotal(o))+' ج</small></button>').join('')+'</div>';
+ if(editId)m+='<p class=hint>بتعدّل طلب مفتوح #'+((s.orders.find(o=>o.id===editId)||{}).n)+' — <a href="#" onclick="cancelEdit();return false">إلغاء التعديل</a></p>';
+ m+='<div class=tseg><button class="'+(d.type==='table'?'on':'')+'" onclick="setType(\'table\')">🪑 طاولة</button><button class="'+(d.type==='away'?'on':'')+'" onclick="setType(\'away\')">🥡 تيك أواي</button></div>';
+ if(d.type==='table')m+='<form onsubmit="return false"><select onchange="setTable(this.value)"><option value="" '+(!d.table?'selected':'')+'>اختار الطاولة…</option>'+Array.from({length:+c.tables||10},(_,i)=>'<option value="'+(i+1)+'" '+(+d.table===i+1?'selected':'')+'>طاولة '+(i+1)+'</option>').join('')+'</select></form>';
+ const cats=[...new Set((s.menu||[]).map(x=>x.cat||'عام'))];
+ for(const cat of cats)m+='<div class=mcat>'+esc(cat)+'</div><div class=mgrid>'+(s.menu||[]).filter(x=>(x.cat||'عام')===cat).map(x=>'<button class=mitem data-id="'+x.id+'" onclick="addItem('+x.id+')"><b>'+esc(x.name)+'</b><span>'+n(x.price)+' ج</span></button>').join('')+'</div>';
+ if(!(s.menu||[]).length)m+='<p class=hint>المنيو فاضي — ضيف أصناف من تبويب المنيو.</p>';
+ /* الشمال: الطلب والإجمالي */
+ const where=d.type==='table'?(d.table?'طاولة '+esc(d.table):'اختار الطاولة'):'تيك أواي';
+ let o='<div class=ohead><span>🧾 الطلب الحالي</span><span class=obadge>'+where+'</span></div>';
+ o+='<div class=olines>'+(lines.length?lines.map(l=>'<div class=oline><span class=nm><b>'+esc(l.name)+'</b> <small>'+n(l.price)+' ج</small></span>'
+  +'<button class=qbtn onclick="decItem(\''+l.key+'\')">−</button><b>×'+l.qty+'</b><button class=qbtn onclick="incItem(\''+l.key+'\')">+</button><b>'+n(l.price*l.qty)+'</b></div>').join('')
+  :'<div class=oempty>لسه مفيش أصناف<br><small>دوس على الأصناف اللي في المنيو</small></div>')+'</div>';
+ o+='<div class=ototal><span>الإجمالي</span><b>'+n(tot)+' جنيه</b></div>';
+ o+='<button class="add t13big" onclick="payOrder()" '+(lines.length?'':'disabled')+'>💵 دفع '+n(tot)+' وطباعة الإيصال</button>';
+ o+='<button class="add t13big grey" onclick="parkOrder()" '+(lines.length?'':'disabled')+'>⏸ حفظ الطلب مفتوح (هيدفع بعدين)</button>';
+ return '<div class=cashier><section class=cmain>'+m+'</section><aside class=corder>'+o+'</aside></div>'}
 window.setType=t=>{draft.type=t;render()};
 window.setTable=v=>{draft.table=+v;render()};
 window.addItem=id=>{draft.items['m'+id]=(draft.items['m'+id]||0)+1;render()};
@@ -247,6 +282,36 @@ window.menuDel=async id=>{const s=store(),m=(s.menu||[]).find(x=>x.id===id);if(!
  if(!(await ask('"'+m.name+'" هيتشال من المنيو. الطلبات القديمة مش هتتأثر.','حذف الصنف؟','احذف')))return;
  s.menu=s.menu.filter(x=>x.id!==id);save(s);itemId=null;go('menu')};
 
+/* ===== المظهر ===== */
+function VLook(){const u=uiGet();
+ let h='<div class=lookwrap><h3>شكل التطبيق</h3><div class=look><div>'
+ +'<div class=lookcard><h4>الخط</h4>'
+ +'<div class=lookrow><label>نوع الخط</label><select onchange="uiSet(\'font\',this.value)">'
+  +Object.entries(FONTS).map(([k,v])=>'<option value="'+k+'" '+(u.font===k?'selected':'')+'>'+v.label+'</option>').join('')+'</select></div>'
+ +'<div class=lookrow><label>حجم الخط</label><input type=range min=85 max=130 step=5 value="'+(+u.size||100)+'" oninput="uiSize(this.value)"><b id=fslbl style="min-width:48px;text-align:center">'+(+u.size||100)+'%</b></div>'
+ +'</div>'
+ +'<div class=lookcard><h4>الألوان</h4><div class=swatches>'
+  +Object.entries(THEMES).map(([k,v])=>'<button class="sw '+(u.theme===k?'on':'')+'" onclick="uiSet(\'theme\',\''+k+'\')" title="'+v.label+'"><span class=dot style="background:linear-gradient(135deg,'+v.brand+','+v.brand2+')"><u></u><i style="background:'+v.accent+'"></i></span><em>'+v.label+'</em></button>').join('')
+  +'</div>'
+ +'<div class=lookrow style="margin-top:16px"><label>الوضع</label><label class=switch><input type=checkbox '+(u.dark?'checked':'')+' onchange="uiSet(\'dark\',this.checked)"><span>'+(u.dark?'داكن':'فاتح')+'</span></label></div>'
+ +'</div>'
+ +'<div class=lookcard><h4>العرض</h4>'
+ +'<div class=lookrow><label>الكثافة</label><div class=seg>'
+  +'<button class="'+(u.density!=='dense'?'on':'')+'" onclick="uiSet(\'density\',\'comfort\')">مريح</button>'
+  +'<button class="'+(u.density==='dense'?'on':'')+'" onclick="uiSet(\'density\',\'dense\')">مضغوط</button></div></div>'
+ +'<div class=lookrow><label></label><button class="add grey sm" onclick="uiReset()">رجّع الشكل الافتراضي</button></div>'
+ +'</div></div>'
+ +'<aside class=preview><div class=pv><h4>معاينة</h4>'
+ +'<div class=pvline><span>شيشه</span><b>10 ج</b></div><div class=pvline><span>شاي</span><b>10 ج</b></div>'
+ +'<div class=pvbtn>دفع 20 وطباعة الإيصال</div><div class=pvacc>➕ صنف جديد</div>'
+ +'<p class=hint>الشكل ده بيتطبق على الكاشير والإيصال والتقفيلة، وبيتحفظ مع بياناتك.</p></div></aside></div></div>';
+ return h}
+window.uiSet=(k,v)=>{const s=store();s.cfg.ui=Object.assign({},uiGet(),{[k]:v});save(s);applyUI(s.cfg.ui);render()};
+window.uiSize=v=>{const s=store();s.cfg.ui=Object.assign({},uiGet(),{size:+v});applyUI(s.cfg.ui);
+ const l=document.getElementById('fslbl');if(l)l.textContent=v+'%';
+ clearTimeout(window._uit);window._uit=setTimeout(()=>save(s),500)};
+window.uiReset=()=>{const s=store();s.cfg.ui=Object.assign({},UI_DEF);save(s);applyUI(s.cfg.ui);render();toast('رجعت الشكل الافتراضي')};
+
 /* ===== الإعدادات ===== */
 function VSettings(){const s=store(),c=s.cfg;
  let h='<h3>بيانات الكافيه (هيدر الإيصال والتقفيلة)</h3><form onsubmit="cfgSave(event)">'
@@ -262,4 +327,4 @@ window.cfgSave=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.
  for(const k of['tables','orderno'])s.cfg[k]=+f[k]||0;
  save(s);const b=document.getElementById('brand');if(b)b.textContent=s.cfg.name||'الكافيه';toast('اتحفظ ✅');render()};
 
-render();
+applyUI();render();
