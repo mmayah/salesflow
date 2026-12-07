@@ -20,6 +20,7 @@ jobs:
         run: |
           cp docs/cafe/app.js docs/cafe/style.css docs/cafe/manifest.json desktop/app/
           mkdir -p desktop/app/vendor
+          cp docs/cafe/vendor/sweetalert2.all.min.js desktop/app/vendor/
           for f in firebase-app-compat.js firebase-auth-compat.js firebase-firestore-compat.js; do
             curl -sSfL "https://www.gstatic.com/firebasejs/10.14.1/$f" -o desktop/app/vendor/$f
           done

@@ -11,6 +11,10 @@ const DEV=(()=>{let d=localStorage.getItem('sf.dev');if(!d){d=Math.random().toSt
 let uid=null,unsub=null,timer=null,st='',lastOk=localStorage.getItem('cf.lastsync')||'';
 const esc2=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mtLocal=()=>+localStorage.getItem(MT)||0;
+const say=(m)=>window.Swal?window.Swal.fire({icon:'info',text:m,confirmButtonText:'تمام',confirmButtonColor:'#14213d'}):alert(m);
+const cfm=async(m,t)=>{if(!window.Swal)return confirm(m);
+ const r=await window.Swal.fire({icon:'warning',title:t||'تأكيد',text:m,showCancelButton:true,confirmButtonText:'أخرج',cancelButtonText:'إلغاء',reverseButtons:true,confirmButtonColor:'#14213d',cancelButtonColor:'#5b6472'});
+ return !!r.isConfirmed};
 function setSt(t){st=t;const e=document.getElementById('cloudst');if(e)e.textContent=t}
 function ensureBadge(){if(document.getElementById('cloudst'))return;const h=document.querySelector('.hbtns');if(!h)return;const s=document.createElement('span');s.id='cloudst';s.style.cssText='color:#fff;font-size:12px;align-self:center;opacity:.85';s.textContent=st;h.prepend(s)}
 function cgate(mode,msg){const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
@@ -21,8 +25,8 @@ function cgate(mode,msg){const nav=document.getElementById('nav');if(nav)nav.inn
  document.getElementById('app').innerHTML='<div class=gate>'+h+'</div>';
  const f=document.getElementById('cl-form');if(f){f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);cgate('load','جاري الدخول...');
    try{await signInWithEmailAndPassword(auth,String(d.get('e')).trim(),String(d.get('p')))}catch(x){cgate('login',errMsg(x))}};
-  document.getElementById('cl-forgot').onclick=async ev=>{ev.preventDefault();const e=String(new FormData(f).get('e')||'').trim();if(!e){alert('اكتب الإيميل فوق الأول');return}
-   try{await sendPasswordResetEmail(auth,e);alert('لو الإيميل مسجل هيوصلك رابط لتعيين كلمة السر. شوف الـ Inbox والـ Spam.')}catch(x){alert(errMsg(x))}}}}
+  document.getElementById('cl-forgot').onclick=async ev=>{ev.preventDefault();const e=String(new FormData(f).get('e')||'').trim();if(!e){say('اكتب الإيميل فوق الأول');return}
+   try{await sendPasswordResetEmail(auth,e);say('لو الإيميل مسجل هيوصلك رابط لتعيين كلمة السر. شوف الـ Inbox والـ Spam.')}catch(x){say(errMsg(x))}}}}
 function errMsg(x){const c=(x&&x.code)||'';if(c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found'))return 'الإيميل أو كلمة السر غلط';if(c.includes('too-many'))return 'محاولات كتير، استنى شوية وجرب تاني';if(c.includes('network'))return 'مفيش إنترنت';if(c.includes('invalid-email'))return 'الإيميل مش مكتوب صح';return 'حصلت مشكلة: '+(c||x)}
 function chunks(raw){const out=[];let i=0;while(i<raw.length){let j=Math.min(i+300000,raw.length);if(j<raw.length){const c=raw.charCodeAt(j-1);if(c>=0xD800&&c<=0xDBFF)j--}out.push(raw.slice(i,j));i=j}return out.length?out:['']}
 async function pushRaw(raw){const parts=chunks(raw),b=writeBatch(db);
@@ -49,7 +53,7 @@ async function initialSync(){const snap=await getDoc(doc(db,'users',uid,'state',
  return 'ok'}
 function listen(){if(unsub)unsub();unsub=onSnapshot(doc(db,'users',uid,'state','cfmeta'),s=>{if(!s.exists()||s.metadata.hasPendingWrites)return;const m=s.data();if(m.by===DEV)return;if(m.mt>mtLocal())applyRemote(m,true).catch(e=>console.warn(e))},e=>console.warn(e))}
 window.cloudSyncNow=async()=>{if(!uid)return;try{await push()}catch(e){}};
-window.cloudSignOut=async()=>{if(localStorage.getItem(DIRTY)){if(!confirm('فيه تعديلات لسه متحفظتش في السحابة. لو خرجت دلوقتي ممكن تضيع. تخرج برضه؟'))return}
+window.cloudSignOut=async()=>{if(localStorage.getItem(DIRTY)){if(!(await cfm('فيه تعديلات لسه متحفظتش في السحابة. لو خرجت دلوقتي ممكن تضيع. تخرج برضه؟','تسجيل خروج؟')))return}
  if(unsub)unsub();localStorage.removeItem(KEY);localStorage.removeItem(MT);localStorage.removeItem(DIRTY);await signOut(auth);location.reload()};
 window.cloudPanel=()=>'<h3>الحساب والنسخ</h3><div class=panel><p class=hint>البيانات بتتحفظ تلقائي في السحابة (قاعدة منفصلة عن SalesFlow).'+(lastOk?' آخر حفظ ناجح: '+esc2(lastOk.slice(0,16).replace('T',' ')):'')+'</p><p id=cloudstp class=hint>'+esc2(st)+'</p><button class="add sm" onclick="cloudSyncNow()">حفظ الآن</button> <button class="add sm grey" onclick="cloudSignOut()">تسجيل خروج</button></div>';
 onAuthStateChanged(auth,async u=>{

@@ -5,8 +5,11 @@ const n=x=>Number(x||0).toLocaleString('en-US');
 const TODAY=()=>new Date().toISOString().slice(0,10);
 const NOWT=()=>new Date().toTimeString().slice(0,5);
 const fdate=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
-function nid(s,k){s._id[k]=(s._id[k]||0)+1;return s._id[k]}
-function emptyState(){return{_id:{},
+/* أرقام جديدة: بتاخد أكبر رقم موجود + 1 (مش عدّاد ممكن يتعارض مع أصناف مضافة قبل كده) */
+function nid(s,k){let v=+(s._id&&s._id[k])||0;
+ for(const it of (s[k]||[])){const x=+it.id;if(x>v)v=x}
+ v++;if(!s._id)s._id={};s._id[k]=v;return v}
+function emptyState(){return{_id:{menu:7},
  menu:[
   {id:1,name:'شاي',price:10,cat:'مشروبات ساخنة'},{id:2,name:'قهوة تركي',price:20,cat:'مشروبات ساخنة'},
   {id:3,name:'نسكافيه',price:25,cat:'مشروبات ساخنة'},{id:4,name:'كابتشينو',price:35,cat:'مشروبات ساخنة'},
@@ -15,45 +18,89 @@ function emptyState(){return{_id:{},
  orders:[],expenses:[],closings:[],
  cfg:{name:'الكافيه',address:'',phone:'',tables:10,footer:'شكراً لزيارتكم',orderno:1},
  _seed:{menu:7}}}
-function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
- if(!s){s=emptyState();localStorage.setItem(KEY,JSON.stringify(s))}
- for(const t of['menu','orders','expenses','closings'])if(!s[t])s[t]=[];
- if(!s._id)s._id={};if(!s.cfg)s.cfg=emptyState().cfg;
+
+/* تصليح الأرقام: كل صنف لازم يكون له id فريد.
+   المشكلة اللي كانت: الأصناف المضافة كانت بتاخد أرقام مكررة (1، 2، …) فزرار "شيشه" كان
+   بيتحوّل لـ"شاي" لأن الاتنين كانوا بنفس الـid. التصليح ده بيمشي على الداتا القديمة كمان. */
+function fixIds(s){
+ let max=+(s._id.menu||0);
+ for(const m of s.menu){const x=+m.id;if(x>max)max=x}
+ const seen=new Set();
+ for(const m of s.menu){
+  let id=+m.id;
+  if(!id||seen.has(id))id=++max;
+  m.id=id;seen.add(id);
+ }
+ s._id.menu=max;
+ for(const k of['orders','expenses','closings']){
+  let mx=+(s._id[k]||0),sn=new Set();
+  for(const it of s[k]){const x=+it.id;if(x>mx)mx=x}
+  for(const it of s[k]){let id=+it.id;if(!id||sn.has(id))id=++mx;it.id=id;sn.add(id)}
+  s._id[k]=mx;
+ }
  return s}
+
+function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ if(!s||typeof s!=='object'){s=emptyState();localStorage.setItem(KEY,JSON.stringify(s))}
+ for(const t of['menu','orders','expenses','closings'])if(!Array.isArray(s[t]))s[t]=[];
+ if(!s._id||typeof s._id!=='object')s._id={};
+ if(!s.cfg)s.cfg=emptyState().cfg;
+ return fixIds(s)}
 const save=s=>{localStorage.setItem(KEY,JSON.stringify(s));localStorage.setItem('cafe.v1.mt',String(Date.now()));localStorage.setItem('cafe.v1.dirty','1');if(window.cloudPush)cloudPush()};
 const oTotal=o=>o.items.reduce((t,i)=>t+i.price*i.qty,0);
-const dTotal=d=>Object.entries(d.items).reduce((t,[id,q])=>{const m=(store().menu||[]).find(x=>x.id===+id);return t+(m?m.price*q:0)},0);
 const paidToday=s=>(s.orders||[]).filter(o=>o.status==='paid'&&o.d===TODAY());
 const expToday=s=>(s.expenses||[]).filter(e=>e.d===TODAY());
 
+/* ===== رسائل SweetAlert2 (ولو السويت ألرت مش محمّل بنرجع للمتصفح) ===== */
+const hasSwal=()=>typeof window.Swal!=='undefined';
+function SA(){return window.Swal.mixin({confirmButtonText:'تمام',cancelButtonText:'إلغاء',reverseButtons:true,
+ confirmButtonColor:'#14213d',cancelButtonColor:'#5b6472',buttonsStyling:true})}
+function toast(msg){if(!hasSwal())return alert(msg);
+ SA().fire({toast:true,position:'top',timer:2000,timerProgressBar:true,showConfirmButton:false,text:msg})}
+function warn(msg,title){if(!hasSwal())return alert(msg);
+ return SA().fire({icon:'warning',title:title||'لاحظ',text:msg})}
+async function ask(text,title,okText){if(!hasSwal())return confirm(text);
+ const r=await SA().fire({icon:'question',title:title||'تأكيد',text,showCancelButton:true,
+  confirmButtonText:okText||'أيوه',cancelButtonText:'إلغاء'});
+ return !!r.isConfirmed}
+
 /* ===== القوالب ===== */
 const TABS={cashier:'الكاشير',day:'اليومية',menu:'المنيو',settings:'الإعدادات'};
-let route='cashier',draft=null,editId=null;
+let route='cashier',draft=null,editId=null,itemId=null;
 function go(r){route=r;render()}
-async function render(){const nav=document.getElementById('nav');
+function render(){const nav=document.getElementById('nav');
  nav.innerHTML=Object.entries(TABS).map(([k,v])=>'<button class="'+(route===k?'on':'')+'" onclick="go(\''+k+'\')">'+v+'</button>').join('');
  const V={cashier:VCashier,day:VDay,menu:VMenu,settings:VSettings};
  let h;
- if(route.startsWith('ord-'))h=VOrd(+route.slice(4));
+ if(route==='item')h=VItem();
+ else if(route.startsWith('ord-'))h=VOrd(+route.slice(4));
  else if(route.startsWith('close-'))h=VClose(+route.slice(6));
  else h=(V[route]||VCashier)();
- document.getElementById('app').innerHTML=h}
+ document.getElementById('app').innerHTML=h;
+ window.scrollTo(0,0)}
 
 /* ===== الكاشير ===== */
+function draftLines(s,d){const out=[];
+ for(const [k,q] of Object.entries(d.items||{})){if(!(q>0))continue;
+  const m=(s.menu||[]).find(x=>x.id===+k.slice(1));
+  if(m)out.push({key:k,name:m.name,price:m.price,qty:q});}
+ (d.orph||[]).forEach((o,i)=>{if(o.qty>0)out.push({key:'x'+i,name:o.name,price:o.price,qty:o.qty,orph:i})});
+ return out}
+const linesTotal=ls=>ls.reduce((t,l)=>t+l.price*l.qty,0);
+
 function VCashier(){const s=store(),c=s.cfg;
- if(!draft)draft={type:'table',table:'',items:{}};
- const d=draft,tot=dTotal(d),open=(s.orders||[]).filter(o=>o.status==='open');
+ if(!draft)draft={type:'table',table:'',items:{},orph:[]};
+ const d=draft,lines=draftLines(s,d),tot=linesTotal(lines),open=(s.orders||[]).filter(o=>o.status==='open');
  let h='<div class=wlcm>☕ الكاشير <small>· '+esc(c.name)+'</small></div>';
  if(open.length){h+='<div class=chips>'+open.map(o=>'<button class=chip onclick="loadOrder('+o.id+')">'+(o.type==='table'?'🪑 طاولة '+esc(o.table):'🥡 تيك أواي')+' #'+o.n+' <small>· '+n(oTotal(o))+' ج</small></button>').join('')+'</div>'}
- if(editId)h+='<p class=hint>بتعدّل طلب مفتوح #'+(s.orders.find(o=>o.id===editId)||{}).n+' — <a href="#" onclick="cancelEdit();return false">إلغاء التعديل</a></p>';
+ if(editId)h+='<p class=hint>بتعدّل طلب مفتوح #'+((s.orders.find(o=>o.id===editId)||{}).n)+' — <a href="#" onclick="cancelEdit();return false">إلغاء التعديل</a></p>';
  h+='<div class=tseg><button class="'+(d.type==='table'?'on':'')+'" onclick="setType(\'table\')">🪑 طاولة</button><button class="'+(d.type==='away'?'on':'')+'" onclick="setType(\'away\')">🥡 تيك أواي</button></div>';
  if(d.type==='table'){h+='<form onsubmit="return false"><select onchange="setTable(this.value)"><option value="" '+(!d.table?'selected':'')+'>اختار الطاولة…</option>'+Array.from({length:+c.tables||10},(_,i)=>'<option value="'+(i+1)+'" '+(+d.table===i+1?'selected':'')+'>طاولة '+(i+1)+'</option>').join('')+'</select></form>'}
  const cats=[...new Set((s.menu||[]).map(m=>m.cat||'عام'))];
- for(const cat of cats){h+='<div class=mcat>'+esc(cat)+'</div><div class=mgrid>'+(s.menu||[]).filter(m=>(m.cat||'عام')===cat).map(m=>'<button class=mitem onclick="addItem('+m.id+')"><b>'+esc(m.name)+'</b><span>'+n(m.price)+' ج</span></button>').join('')+'</div>'}
- const lines=Object.entries(d.items).filter(([,q])=>q>0);
+ for(const cat of cats){h+='<div class=mcat>'+esc(cat)+'</div><div class=mgrid>'+(s.menu||[]).filter(m=>(m.cat||'عام')===cat).map(m=>'<button class=mitem data-id="'+m.id+'" onclick="addItem('+m.id+')"><b>'+esc(m.name)+'</b><span>'+n(m.price)+' ج</span></button>').join('')+'</div>'}
  if(lines.length){
-  h+='<div class=mcat>الطلب الحالي</div>'+lines.map(([id,q])=>{const m=(s.menu||[]).find(x=>x.id===+id);if(!m)return'';
-   return '<div class=oline><span class=nm><b>'+esc(m.name)+'</b> <small>'+n(m.price)+' ج</small></span><button class=qbtn onclick="decItem('+id+')">−</button><b>'+q+'</b><button class=qbtn onclick="addItem('+id+')">+</button><b>'+n(m.price*q)+'</b></div>'}).join('')
+  h+='<div class=mcat>الطلب الحالي</div>'+lines.map(l=>'<div class=oline><span class=nm><b>'+esc(l.name)+'</b> <small>'+n(l.price)+' ج</small></span>'
+   +'<button class=qbtn onclick="decItem(\''+l.key+'\')">−</button><b>'+l.qty+'</b><button class=qbtn onclick="incItem(\''+l.key+'\')">+</button><b>'+n(l.price*l.qty)+'</b></div>').join('')
   +'<div class=panel><div>إجمالي الطلب: <b>'+n(tot)+'</b> جنيه</div></div>'
   +'<button class="add t13big" onclick="payOrder()">💵 دفع '+n(tot)+' وطباعة الإيصال</button>'
   +'<button class="add t13big grey" onclick="parkOrder()">⏸ حفظ الطلب مفتوح (هيدفع بعدين)</button>';
@@ -61,34 +108,46 @@ function VCashier(){const s=store(),c=s.cfg;
  return h}
 window.setType=t=>{draft.type=t;render()};
 window.setTable=v=>{draft.table=+v;render()};
-window.addItem=id=>{draft.items[id]=(draft.items[id]||0)+1;render()};
-window.decItem=id=>{draft.items[id]=Math.max(0,(draft.items[id]||0)-1);if(!draft.items[id])delete draft.items[id];render()};
+window.addItem=id=>{draft.items['m'+id]=(draft.items['m'+id]||0)+1;render()};
+window.incItem=k=>{if(k[0]==='x'){const o=draft.orph[+k.slice(1)];if(o)o.qty++;}else draft.items[k]=(draft.items[k]||0)+1;render()};
+window.decItem=k=>{if(k[0]==='x'){const o=draft.orph[+k.slice(1)];if(o){o.qty--;if(!o.qty)draft.orph.splice(+k.slice(1),1)}}else{draft.items[k]=Math.max(0,(draft.items[k]||0)-1);if(!draft.items[k])delete draft.items[k]}render()};
 window.loadOrder=id=>{const s=store(),o=s.orders.find(x=>x.id===id);if(!o)return;
- editId=id;draft={type:o.type,table:o.table||1,items:{}};for(const it of o.items){const m=(s.menu||[]).find(x=>x.name===it.name);if(m)draft.items[m.id]=it.qty}
+ editId=id;draft={type:o.type,table:o.table||'',items:{},orph:[]};
+ for(const it of o.items){
+  const m=(s.menu||[]).find(x=>x.name===it.name&&x.price===it.price);
+  if(m)draft.items['m'+m.id]=(draft.items['m'+m.id]||0)+it.qty;
+  else{const ex=draft.orph.find(x=>x.name===it.name&&x.price===it.price);if(ex)ex.qty+=it.qty;else draft.orph.push({name:it.name,price:it.price,qty:it.qty})}}
  render()};
 window.cancelEdit=()=>{editId=null;draft=null;render()};
 function findOpenFor(s,type,table){return type==='table'?(s.orders||[]).find(o=>o.status==='open'&&o.type==='table'&&String(o.table)===String(table)):null}
 function mergeItems(o,items){for(const it of items){const ex=o.items.find(x=>x.name===it.name&&x.price===it.price);if(ex)ex.qty+=it.qty;else o.items.push(it)}}
-function buildItems(s,d){return Object.entries(d.items).filter(([,q])=>q>0).map(([id,q])=>{const m=(s.menu||[]).find(x=>x.id===+id);return m?{name:m.name,price:m.price,qty:q}:null}).filter(Boolean)}
+function buildItems(s,d){return draftLines(s,d).map(l=>({name:l.name,price:l.price,qty:l.qty}))}
 window.parkOrder=()=>{const s=store(),d=draft;const items=buildItems(s,d);
- if(!items.length)return alert('الطلب فاضي');
- if(d.type==='table'&&!d.table)return alert('اختار رقم الطاولة الأول (أو حوّل لتيك أواي)');
+ if(!items.length)return warn('الطلب فاضي','مفيش أصناف');
+ if(d.type==='table'&&!d.table)return warn('اختار رقم الطاولة الأول (أو حوّل لتيك أواي)','الطاولة');
  if(editId){const o=s.orders.find(x=>x.id===editId);if(o){o.items=items;o.type=d.type;o.table=d.type==='table'?d.table:''}}
  else{const ex=findOpenFor(s,d.type,d.table);
   if(ex)mergeItems(ex,items);
   else{s.orders.push({id:nid(s,'orders'),n:+s.cfg.orderno||1,type:d.type,table:d.type==='table'?d.table:'',items,status:'open',d:TODAY(),t:NOWT()});s.cfg.orderno=(+s.cfg.orderno||1)+1}}
- save(s);editId=null;draft=null;render()};
+ save(s);editId=null;draft=null;render();toast('اتحفظ الطلب مفتوح')};
 window.payOrder=()=>{const s=store(),d=draft;const items=buildItems(s,d);
- if(!items.length)return alert('الطلب فاضي');
- if(d.type==='table'&&!d.table)return alert('اختار رقم الطاولة الأول (أو حوّل لتيك أواي)');
+ if(!items.length)return warn('الطلب فاضي','مفيش أصناف');
+ if(d.type==='table'&&!d.table)return warn('اختار رقم الطاولة الأول (أو حوّل لتيك أواي)','الطاولة');
  let o;
  if(editId){o=s.orders.find(x=>x.id===editId);if(!o){editId=null;draft=null;return render()}o.items=items;o.type=d.type;o.table=d.type==='table'?d.table:'';o.status='paid';o.paidAt=NOWT()}
  else{const ex=findOpenFor(s,d.type,d.table);
   if(ex){mergeItems(ex,items);ex.status='paid';ex.paidAt=NOWT();o=ex}
   else{o={id:nid(s,'orders'),n:+s.cfg.orderno||1,type:d.type,table:d.type==='table'?d.table:'',items,status:'paid',d:TODAY(),t:NOWT(),paidAt:NOWT()};s.orders.push(o);s.cfg.orderno=(+s.cfg.orderno||1)+1}}
  save(s);const oid=o.id;editId=null;draft=null;go('ord-'+oid)};
-window.payOpen=id=>{const s=store(),o=s.orders.find(x=>x.id===id);if(!o)return;o.status='paid';o.paidAt=NOWT();save(s);render()};
-window.delOrder=id=>{const s=store();if(!confirm('حذف الطلب ده؟'))return;s.orders=s.orders.filter(o=>o.id!==id);save(s);if(editId===id){editId=null;draft=null}render()};
+window.payOpen=async id=>{const s=store(),o=s.orders.find(x=>x.id===id);if(!o)return;
+ if(!(await ask('الطلب #'+o.n+' هيبقى مدفوع ويتقفل.','تدفع الطلب؟','اتدفع')))return;
+ o.status='paid';o.paidAt=NOWT();save(s);render()};
+window.delOrder=async id=>{const s=store(),o=s.orders.find(x=>x.id===id);
+ if(!(await ask((o?'الطلب #'+o.n+' ':'')+'هيتحذف خالص من اليومية.','حذف الطلب؟','احذف')))return;
+ s.orders=s.orders.filter(x=>x.id!==id);save(s);
+ if(editId===id){editId=null;draft=null}
+ if(route==='ord-'+id)return go('cashier');
+ render()};
 
 /* ===== إيصال الطلب ===== */
 function VOrd(id){const s=store(),c=s.cfg,o=(s.orders||[]).find(x=>x.id===id);
@@ -102,7 +161,7 @@ function VOrd(id){const s=store(),c=s.cfg,o=(s.orders||[]).find(x=>x.id===id);
  +(c.footer?'<div class=inv-note style="text-align:center">'+esc(c.footer)+'</div>':'')+'</div>'
  +'<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة</button> '
  +(o.status==='open'?'<button class="add sm" onclick="payOpen('+o.id+')">💵 اتدفع — قفّله</button> ':'')
- +'<button class="add sm grey" onclick="go(\'cashier\')">رجوع للكاشير</button> <button class=x onclick="delOrder('+o.id+');go(\'cashier\')">حذف</button> '
+ +'<button class="add sm grey" onclick="go(\'cashier\')">رجوع للكاشير</button> <button class=x onclick="delOrder('+o.id+')">حذف</button> '
  +'<span class=hint>'+(o.status==='paid'?'✅ مدفوع':'⏸ مفتوح')+'</span></div>'}
 
 /* ===== اليومية ===== */
@@ -118,18 +177,22 @@ function VDay(){const s=store();const paid=paidToday(s),exp=expToday(s);
  if(cl.length)h+='<h3>التقفيلات السابقة</h3>'+cl.map(x=>'<div class=invrow><span class=no>'+fdate(x.d)+'</span><span class=m><b>مبيعات '+n(x.sales)+' ج</b><br><small>'+x.orders+' طلب · مصاريف '+n(x.expenses)+' ج</small></span><b>'+n(x.net)+'</b><button class="add sm" onclick="go(\'close-'+x.id+'\')">عرض</button><button class=x onclick="closeDel('+x.id+')">×</button></div>').join('');
  return h}
 window.expAdd=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const s=store();
- const amt=+f.amt;if(!(amt>0))return alert('اكتب المبلغ');
- s.expenses.push({id:nid(s,'expenses'),d:TODAY(),t:String(f.t||'').trim(),amt});save(s);render()};
-window.expDel=id=>{const s=store();if(!confirm('حذف المصروف؟'))return;s.expenses=s.expenses.filter(e=>e.id!==id);save(s);render()};
-window.closeDay=()=>{const s=store();const paid=paidToday(s),exp=expToday(s);
- if(!paid.length&&!exp.length)return alert('مفيش حاجة النهاردة تتقفل');
+ const amt=+f.amt;if(!(amt>0))return warn('اكتب المبلغ','المصروف');
+ s.expenses.push({id:nid(s,'expenses'),d:TODAY(),t:String(f.t||'').trim(),amt});save(s);render();toast('اتسجل المصروف')};
+window.expDel=async id=>{const s=store(),ex=s.expenses.find(e=>e.id===id);
+ if(!(await ask((ex?'"'+ex.t+'" ':'')+'هيتشال من اليومية.','حذف المصروف؟','احذف')))return;
+ s.expenses=s.expenses.filter(e=>e.id!==id);save(s);render()};
+window.closeDay=async()=>{const s=store();const paid=paidToday(s),exp=expToday(s);
+ if(!paid.length&&!exp.length)return warn('مفيش حاجة النهاردة تتقفل','التقفيلة');
  const sales=paid.reduce((t,o)=>t+oTotal(o),0),expSum=exp.reduce((t,e)=>t+e.amt,0);
- if(!confirm('تقفيلة النهاردة؟ مبيعات '+n(sales)+' ج، مصاريف '+n(expSum)+' ج، صافي '+n(sales-expSum)+' ج'))return;
+ if(!(await ask('مبيعات '+n(sales)+' ج · مصاريف '+n(expSum)+' ج · صافي '+n(sales-expSum)+' ج','تقفيلة النهاردة؟','اقفل اليوم')))return;
  const items={};for(const o of paid)for(const it of o.items){items[it.name]=items[it.name]||{qty:0,amt:0};items[it.name].qty+=it.qty;items[it.name].amt+=it.qty*it.price}
  const x={id:nid(s,'closings'),d:TODAY(),at:NOWT(),orders:paid.length,sales,expenses:expSum,net:sales-expSum,
   items:Object.entries(items).map(([name,v])=>({name,qty:v.qty,amt:v.amt})),expList:exp.map(e=>({t:e.t,amt:e.amt}))};
  s.closings.push(x);save(s);go('close-'+x.id)};
-window.closeDel=id=>{const s=store();if(!confirm('حذف التقفيلة؟ (الطلبات والمصاريف نفسها مش هتتمسح)'))return;s.closings=s.closings.filter(x=>x.id!==id);save(s);render()};
+window.closeDel=async id=>{const s=store();
+ if(!(await ask('الطلبات والمصاريف نفسها مش هتتمسح.','حذف التقفيلة؟','احذف')))return;
+ s.closings=s.closings.filter(x=>x.id!==id);save(s);render()};
 function VClose(id){const s=store(),c=s.cfg,x=(s.closings||[]).find(y=>y.id===id);
  if(!x)return '<p class=hint>التقفيلة مش موجودة.</p>';
  return '<div class=inv><div class=inv-top><div class=inv-co><b>'+esc(c.name||'الكافيه')+'</b><div>تقفيلة يوم '+fdate(x.d)+(x.at?' · '+esc(x.at):'')+'</div></div></div>'
@@ -141,28 +204,53 @@ function VClose(id){const s=store(),c=s.cfg,x=(s.closings||[]).find(y=>y.id===id
 
 /* ===== المنيو ===== */
 function VMenu(){const s=store();
- const cats=[...new Set((s.menu||[]).map(m=>m.cat||'عام'))];
- let h='<h3>➕ صنف جديد</h3><form onsubmit="menuAdd(event)"><input name=name placeholder="اسم الصنف" required><input name=price type=number step=0.01 min=0 placeholder="السعر" required><select name=cat onchange="catSel(this)">'+cats.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'<option value="__new">➕ قسم جديد…</option></select><input name=newcat placeholder="اسم القسم الجديد" style="display:none"><button class=add>إضافة</button></form>';
- h+='<table><tr><th>الصنف</th><th>القسم</th><th>السعر</th><th></th></tr>'+(s.menu||[]).map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+esc(m.cat||'')+'</td><td>'+n(m.price)+'</td><td><button class="add sm grey" onclick="menuEdit('+m.id+')">✎</button> <button class=x onclick="menuDel('+m.id+')">×</button></td></tr>').join('')+'</table>';
+ let h='<div class=mtop><h3>المنيو ('+(s.menu||[]).length+' صنف)</h3><button class="add" onclick="menuNew()">➕ صنف جديد</button></div>';
+ h+='<table><tr><th>الصنف</th><th>القسم</th><th>السعر</th><th></th></tr>'+(s.menu||[]).map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+esc(m.cat||'')+'</td><td>'+n(m.price)+'</td><td><button class="add sm grey" onclick="menuEdit('+m.id+')">✎ تعديل</button></td></tr>').join('')+'</table>';
+ if(!(s.menu||[]).length)h+='<p class=hint>المنيو فاضي — ضيف أول صنف.</p>';
  return h}
-window.catSel=sel=>{const i=sel.form.newcat;i.style.display=sel.value==='__new'?'':'none';if(sel.value==='__new')i.focus()};
-window.menuAdd=e=>{e.preventDefault();const f=new FormData(e.target);const s=store();
- let cat=String(f.get('cat')||'').trim();if(cat==='__new')cat=String(f.get('newcat')||'').trim();
- s.menu.push({id:nid(s,'menu'),name:String(f.get('name')).trim(),price:+f.get('price')||0,cat:cat||'عام'});
- save(s);render()};
-window.menuEdit=id=>{const s=store(),m=s.menu.find(x=>x.id===id);if(!m)return;
- const nm2=prompt('اسم الصنف:',m.name);if(nm2==null)return;if(nm2.trim())m.name=nm2.trim();
- const pr=prompt('السعر:',m.price);if(pr!=null&&+pr>=0)m.price=+pr;
- const ct=prompt('القسم:',m.cat||'');if(ct!=null)m.cat=ct.trim()||'عام';
- save(s);render()};
-window.menuDel=id=>{const s=store(),m=s.menu.find(x=>x.id===id);if(!m)return;
- if(!confirm('حذف "'+m.name+'" من المنيو؟ (الطلبات القديمة مش هتتأثر)'))return;
- s.menu=s.menu.filter(x=>x.id!==id);save(s);render()};
+window.menuNew=()=>{itemId=0;go('item')};
+window.menuEdit=id=>{itemId=+id;go('item')};
+
+/* صفحة تعديل/إضافة صنف (صفحة كاملة بدل النافذة الصغيرة) */
+function VItem(){const s=store(),id=+itemId||0,m=id?(s.menu||[]).find(x=>x.id===id):null;
+ if(id&&!m)return '<p class=hint>الصنف مش موجود. <a href="#" onclick="go(\'menu\');return false">رجوع للمنيو</a></p>';
+ const cats=[...new Set((s.menu||[]).map(x=>x.cat||'عام'))];
+ const cur=m?(m.cat||'عام'):(cats[0]||'عام');
+ if(!cats.includes(cur))cats.unshift(cur);
+ let h='<div class=crumb><a href="#" onclick="go(\'menu\');return false">← المنيو</a></div>'
+ +'<form class=fcard onsubmit="itemSave(event)">'
+ +'<h3>'+(m?'✎ تعديل صنف':'➕ صنف جديد')+'</h3>'
+ +'<label>اسم الصنف<input name=name value="'+esc(m?m.name:'')+'" required autofocus></label>'
+ +'<label>السعر (جنيه)<input name=price type=number step=0.01 min=0 inputmode=decimal value="'+(m?m.price:'')+'" required></label>'
+ +'<label>القسم<select name=cat onchange="catSel(this)">'+cats.map(c=>'<option value="'+esc(c)+'" '+(c===cur?'selected':'')+'>'+esc(c)+'</option>').join('')+'<option value="__new">➕ قسم جديد…</option></select></label>'
+ +'<label id=newcatw style="display:none">اسم القسم الجديد<input name=newcat placeholder="مثال: شيشه"></label>'
+ +'<div class=fbtns><button class=add type=submit>حفظ الصنف</button>'
+ +'<button class="add grey" type=button onclick="go(\'menu\')">رجوع</button>'
+ +(m?'<button class="x delbtn" type=button onclick="menuDel('+m.id+')">🗑 حذف الصنف</button>':'')+'</div>'
+ +'</form>';
+ return h}
+window.catSel=sel=>{const w=document.getElementById('newcatw');if(!w)return;
+ const isNew=sel.value==='__new';w.style.display=isNew?'':'none';
+ if(isNew){const i=w.querySelector('input');if(i)i.focus()}};
+window.itemSave=e=>{e.preventDefault();const f=new FormData(e.target),s=store();
+ const name=String(f.get('name')||'').trim(),price=+f.get('price');
+ if(!name)return warn('اكتب اسم الصنف','الاسم');
+ if(!(price>=0))return warn('اكتب سعر صح','السعر');
+ let cat=String(f.get('cat')||'').trim();
+ if(cat==='__new')cat=String(f.get('newcat')||'').trim();
+ cat=cat||'عام';
+ const m=(+itemId)?(s.menu||[]).find(x=>x.id===+itemId):null;
+ if(m){m.name=name;m.price=price;m.cat=cat}
+ else s.menu.push({id:nid(s,'menu'),name,price,cat});
+ save(s);itemId=null;go('menu');toast(m?'اتعدّل الصنف ✅':'اتضاف الصنف ✅')};
+window.menuDel=async id=>{const s=store(),m=(s.menu||[]).find(x=>x.id===id);if(!m)return;
+ if(!(await ask('"'+m.name+'" هيتشال من المنيو. الطلبات القديمة مش هتتأثر.','حذف الصنف؟','احذف')))return;
+ s.menu=s.menu.filter(x=>x.id!==id);save(s);itemId=null;go('menu')};
 
 /* ===== الإعدادات ===== */
 function VSettings(){const s=store(),c=s.cfg;
  let h='<h3>بيانات الكافيه (هيدر الإيصال والتقفيلة)</h3><form onsubmit="cfgSave(event)">'
- +'<input name=name placeholder="اسم الكافيه" value="'+esc(c.name||'')+'"><input name=address placeholder="العنوان" value="'+esc(c.address||'')+'"><input name=phone placeholder="التليفون" value="'+esc(c.phone||'').replace(/"/g,'&quot;')+'">'
+ +'<input name=name placeholder="اسم الكافيه" value="'+esc(c.name||'')+'"><input name=address placeholder="العنوان" value="'+esc(c.address||'')+'"><input name=phone placeholder="التليفون" value="'+esc(c.phone||'')+'">'
  +'<input name=footer placeholder="جملة آخر الإيصال" value="'+esc(c.footer||'')+'">'
  +'<label class=fl>عدد الطاولات<input name=tables type=number min=1 max=99 value="'+(+c.tables||10)+'"></label>'
  +'<label class=fl>رقم الطلب التالي<input name=orderno type=number min=1 value="'+(+c.orderno||1)+'"></label>'
@@ -172,6 +260,6 @@ function VSettings(){const s=store(),c=s.cfg;
 window.cfgSave=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const s=store();
  for(const k of['name','address','phone','footer'])s.cfg[k]=String(f[k]||'').trim();
  for(const k of['tables','orderno'])s.cfg[k]=+f[k]||0;
- save(s);document.getElementById('brand').textContent=s.cfg.name||'الكافيه';alert('اتحفظ ✅');render()};
+ save(s);const b=document.getElementById('brand');if(b)b.textContent=s.cfg.name||'الكافيه';toast('اتحفظ ✅');render()};
 
 render();

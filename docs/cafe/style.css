@@ -178,3 +178,15 @@ select{max-width:100%}
 .tseg button{border:0;background:none;padding:11px 20px;font:inherit;font-size:15px;cursor:pointer;color:#5a6478}
 .tseg button.on{background:#14213d;color:#fff;font-weight:700}
 @media(max-width:700px){.mgrid{grid-template-columns:repeat(3,1fr)}.tseg{width:100%}.tseg button{flex:1}}
+/* ===== صفحة تعديل الصنف + أزرار المنيو ===== */
+.mtop{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.mtop h3{margin:0}
+.crumb{margin-bottom:10px;font-size:14px}.crumb a{color:#14213d;text-decoration:none;font-weight:600}
+form.fcard{display:block;background:#fff;border-radius:10px;padding:18px;box-shadow:0 1px 3px #0001;max-width:620px;margin:0}
+.fcard h3{margin:0 0 14px}
+.fcard label{display:block;margin-bottom:12px;font-size:14px;color:#33415c;font-weight:600}
+.fcard input,.fcard select{display:block;width:100%;margin-top:6px;padding:11px;font-size:16px;font-weight:400}
+.fbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.fbtns .add{padding:11px 18px;font-size:15px}
+.delbtn{margin-inline-start:auto;font-size:14px}
+@media(max-width:700px){.fbtns .add{flex:1 1 140px}.delbtn{margin:6px 0 0;width:100%;text-align:center;padding:8px}}
