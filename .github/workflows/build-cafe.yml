@@ -25,6 +25,14 @@ jobs:
           for f in firebase-app-compat.js firebase-auth-compat.js firebase-firestore-compat.js; do
             curl -sSfL "https://www.gstatic.com/firebasejs/10.14.1/$f" -o desktop/app/vendor/$f
           done
+      - name: Version guard (app stamp must match the installer version)
+        id: ver
+        run: |
+          APP=$(grep -o "APP_VER='[^']*'" docs/cafe/app.js | head -1 | cut -d"'" -f2)
+          PKG=$(node -p "require('./desktop/package.json').version")
+          echo "app.js APP_VER=$APP  package.json=$PKG"
+          if [ "$APP" != "$PKG" ]; then echo "::error::APP_VER ($APP) != package.json ($PKG)"; exit 1; fi
+          echo "v=$PKG" >> $GITHUB_OUTPUT
       - name: Build installer
         working-directory: desktop
         run: |
@@ -35,4 +43,8 @@ jobs:
         with:
           tag_name: cafe-v${{ github.run_number }}
           name: Cafe Cashier ${{ github.run_number }}
-          files: desktop/dist/Cafe-Cashier-Setup.exe
+          body: |
+            رقم النسخة داخل البرنامج: v${{ steps.ver.outputs.v }}
+            (بيظهر في تبويب «الإعدادات» تحت خالص. لو الرقم اللي عندك مختلف، يبقى لسه فيه نسخة قديمة متثبتة.)
+            آخر تعديل: ${{ github.sha }}
+          files: desktop/dist/Cafe-Cashier-Setup-*.exe

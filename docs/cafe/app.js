@@ -1,5 +1,7 @@
 /* الكافيه — كاشير وإدارة: كاشير + طاولات/تيك أواي + يومية وتقفيلة + منيو */
 const KEY='cafe.v1';
+/* رقم النسخة اللي بيظهر في الإعدادات — لازم يطابق desktop/package.json (الـworkflow بيتأكد) */
+const APP_VER='1.0.6';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const n=x=>Number(x||0).toLocaleString('en-US');
 const TODAY=()=>new Date().toISOString().slice(0,10);
@@ -381,6 +383,7 @@ function VSettings(){const s=store(),c=s.cfg;
  +'<label class=fl>عدد الطاولات<input name=tables type=number min=1 max=99 value="'+(+c.tables||10)+'"></label>'
  +'<label class=fl>رقم الطلب التالي<input name=orderno type=number min=1 value="'+(+c.orderno||1)+'"></label>'
  +'<button class=add>حفظ</button></form>';
+ h+='<p class=hint style="margin-top:14px">الإصدار <b dir=ltr>'+APP_VER+'</b> — لو الرقم ده قديم يبقى لسه فيه نسخة قديمة متثبتة.</p>';
  h+=(window.cloudPanel?cloudPanel():'');
  return h}
 window.cfgSave=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const s=store();
