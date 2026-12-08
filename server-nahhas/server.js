@@ -1,0 +1,408 @@
+'use strict';
+/* مستشفى النحاس التخصصي — سيرفر محلي
+   Node + SQLite (بدون أي مكتبات خارجية).
+   البرنامج نفسه (public/) هو نسخة الويب المولّدة من docs/nahhas، بس الحفظ هنا على السيرفر. */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
+const { DatabaseSync } = require('node:sqlite');
+
+const ROOT = __dirname;
+const PUB = path.join(ROOT, 'public');
+const DATA = path.join(ROOT, 'data');
+const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8').replace(/^\uFEFF/, ''));
+const APP_VER = PKG.version;
+const HITER = 150000;                 // نفس عدد تكرارات التشفير اللي في البرنامج
+const SESSION_DAYS = 30;
+const PORT_ARG = (process.argv.find(a => /^--port=/.test(a)) || '').split('=')[1];
+const PORT0 = +(PORT_ARG || process.env.PORT || 8080);
+const OPEN_BROWSER = !process.argv.includes('--no-open');
+
+fs.mkdirSync(DATA, { recursive: true });
+const DBF = path.join(DATA, 'nahhas.db');
+const db = new DatabaseSync(DBF);
+db.exec('PRAGMA journal_mode=WAL');
+db.exec('PRAGMA synchronous=FULL');
+db.exec('PRAGMA busy_timeout=8000');
+db.exec(`CREATE TABLE IF NOT EXISTS rec(coll TEXT NOT NULL,id INTEGER NOT NULL,json TEXT NOT NULL,PRIMARY KEY(coll,id))`);
+db.exec(`CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL)`);
+db.exec(`CREATE TABLE IF NOT EXISTS users(u TEXT PRIMARY KEY COLLATE NOCASE,json TEXT NOT NULL)`);
+db.exec(`CREATE TABLE IF NOT EXISTS saves(save_id TEXT PRIMARY KEY,at TEXT NOT NULL)`);
+db.exec(`CREATE TABLE IF NOT EXISTS sessions(tok TEXT PRIMARY KEY,u TEXT NOT NULL,at TEXT NOT NULL,exp INTEGER NOT NULL)`);
+db.exec(`CREATE TABLE IF NOT EXISTS devices(slot INTEGER PRIMARY KEY,at TEXT NOT NULL,note TEXT)`);
+db.exec(`CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,at TEXT,u TEXT,kind TEXT,detail TEXT)`);
+
+const PS = new Map();
+const st = sql => { let p = PS.get(sql); if (!p) { p = db.prepare(sql); PS.set(sql, p); } return p; };
+const tx = fn => {
+  db.exec('BEGIN IMMEDIATE');
+  try { const r = fn(); db.exec('COMMIT'); return r; }
+  catch (e) { try { db.exec('ROLLBACK'); } catch (_) {} throw e; }
+};
+const nowISO = () => new Date().toISOString();
+const log = (...a) => console.log('[' + new Date().toLocaleTimeString('ar-EG') + ']', ...a);
+
+/* ---------- الحالة ---------- */
+const metaGet = k => { const r = st('SELECT v FROM meta WHERE k=?').get(k); return r ? JSON.parse(r.v) : null; };
+const metaSet = (k, v) => st('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
+const getVer = () => +metaGet('version') || 0;
+const bumpVer = () => { const v = getVer() + 1; metaSet('version', v); return v; };
+
+function fullState() {
+  const out = {};
+  for (const r of st('SELECT coll,id,json FROM rec ORDER BY coll,id').all()) {
+    (out[r.coll] = out[r.coll] || []).push(JSON.parse(r.json));
+  }
+  const cfg = metaGet('cfg'); if (cfg) out.cfg = cfg;
+  const govs = metaGet('govs'); if (govs) out.govs = govs;
+  const ids = metaGet('_id'); if (ids) out._id = ids;
+  return out;
+}
+const usersCount = () => st('SELECT COUNT(*) n FROM users').get().n;
+
+/* ---------- المستخدمين ---------- */
+const pbk = (pass, salt) => crypto.pbkdf2Sync(String(pass), String(salt), HITER, 32, 'sha256').toString('hex');
+const stripUser = u => ({ u: u.u, name: u.name, role: u.role, perm: u.perm || { pages: [], acts: [] }, disabled: !!u.disabled, created: u.created });
+const listUsers = (full) => st('SELECT json FROM users ORDER BY u').all().map(r => {
+  const u = JSON.parse(r.json);
+  return full ? u : stripUser(u);
+});
+
+/* ---------- الجلسات ---------- */
+const LOGIN_TRIES = new Map();
+function auth(req) {
+  const h = String(req.headers['authorization'] || '');
+  const t = (h.replace(/^Bearer\s+/i, '') || String(req.headers['x-nh-token'] || '')).trim();
+  if (!t) return null;
+  const s = st('SELECT u,exp FROM sessions WHERE tok=?').get(t);
+  if (!s) return null;
+  if (+s.exp < Date.now()) { st('DELETE FROM sessions WHERE tok=?').run(t); return null; }
+  const row = st('SELECT json FROM users WHERE u=?').get(s.u);
+  if (!row) return null;
+  const u = JSON.parse(row.json);
+  if (u.disabled) return null;
+  return { tok: t, u };
+}
+
+/* ---------- أدوات HTTP ---------- */
+function send(res, code, obj) {
+  const b = Buffer.from(JSON.stringify(obj));
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': b.length });
+  res.end(b);
+}
+function readBody(req, limit) {
+  limit = limit || 24 * 1024 * 1024;
+  return new Promise((res, rej) => {
+    let n = 0; const ch = [];
+    req.on('data', c => { n += c.length; if (n > limit) { rej(Object.assign(new Error('الطلب كبير'), { code: 413 })); req.destroy(); } else ch.push(c); });
+    req.on('end', () => { try { res(ch.length ? JSON.parse(Buffer.concat(ch).toString('utf8')) : {}); } catch (e) { rej(Object.assign(new Error('JSON غلط'), { code: 400 })); } });
+    req.on('error', rej);
+  });
+}
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf'
+};
+function sendFile(res, f) {
+  fs.readFile(f, (e, buf) => {
+    if (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('مش موجود'); }
+    const ext = path.extname(f).toLowerCase();
+    const cache = /\.(woff2?|png|jpe?g|svg|ico|gif)$/.test(ext) ? 'public, max-age=2592000' : 'no-cache';
+    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cache, 'Content-Length': buf.length });
+    res.end(buf);
+  });
+}
+function serveStatic(req, res, u) {
+  let p = decodeURIComponent(String(u).split('?')[0]);
+  if (p === '/' || p === '') p = '/index.html';
+  const f = path.normalize(path.join(PUB, p));
+  if (!f.startsWith(PUB)) { res.writeHead(403); return res.end('forbidden'); }
+  fs.stat(f, (e, s) => {
+    if (e || !s.isFile()) return sendFile(res, path.join(PUB, 'index.html'));
+    sendFile(res, f);
+  });
+}
+
+/* ---------- أرقام الفواتير: منع التكرار ---------- */
+function fixInvoiceNumbers() {
+  const rows = st("SELECT id,json FROM rec WHERE coll='invoices'").all();
+  if (!rows.length) return [];
+  const list = rows.map(r => ({ id: r.id, o: JSON.parse(r.json) }));
+  let maxNo = 0;
+  for (const x of list) { const n = +String(x.o.no || 0); if (n > maxNo) maxNo = n; }
+  const by = new Map();
+  for (const x of list) { const n = +String(x.o.no || 0); if (!by.has(n)) by.set(n, []); by.get(n).push(x); }
+  const fixed = [];
+  const upd = st("UPDATE rec SET json=? WHERE coll='invoices' AND id=?");
+  for (const [n, arr] of by) {
+    if (n <= 0 || arr.length < 2) continue;
+    arr.sort((a, b) => a.id - b.id);
+    for (let i = 1; i < arr.length; i++) {
+      maxNo++;
+      const o = arr[i].o; o.no = String(maxNo);
+      upd.run(JSON.stringify(o), arr[i].id);
+      fixed.push({ id: arr[i].id, no: o.no });
+    }
+  }
+  return fixed;
+}
+
+/* ---------- API ---------- */
+async function handleApi(req, res, url) {
+  const p = url.pathname;
+  const m = req.method.toUpperCase();
+
+  if (p === '/api/hello') {
+    return send(res, 200, { app: 'nahhas-server', ver: APP_VER, setup: usersCount() === 0, users: usersCount(), time: nowISO() });
+  }
+
+  if (p === '/api/login' && m === 'POST') {
+    const ip = (req.socket.remoteAddress || '') + '';
+    const t = LOGIN_TRIES.get(ip) || { n: 0, at: 0 };
+    if (Date.now() - t.at > 60000) { t.n = 0; t.at = Date.now(); }
+    if (t.n > 20) return send(res, 429, { ok: false, msg: 'محاولات كتير — استنى دقيقة وجرب تاني' });
+    t.n++; t.at = t.at || Date.now(); LOGIN_TRIES.set(ip, t);
+
+    const b = await readBody(req);
+    const un = String(b.u || '').trim(), pw = String(b.p || '');
+    if (!un || !pw) return send(res, 400, { ok: false, msg: 'اكتب اسم المستخدم وكلمة السر' });
+    const row = st('SELECT json FROM users WHERE u=?').get(un);
+    if (!row) return send(res, 401, { ok: false, msg: 'مفيش مستخدم بالاسم ده' });
+    const u = JSON.parse(row.json);
+    if (u.disabled) return send(res, 403, { ok: false, msg: 'المستخدم متوقف — كلم مدير المستشفى' });
+    if (!u.salt || !u.hash || pbk(pw, u.salt) !== String(u.hash)) return send(res, 401, { ok: false, msg: 'كلمة السر غلط' });
+    const tok = crypto.randomBytes(32).toString('hex');
+    st('INSERT INTO sessions(tok,u,at,exp) VALUES(?,?,?,?)').run(tok, u.u, nowISO(), Date.now() + SESSION_DAYS * 864e5);
+    st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u.u, 'login', ip);
+    log('دخول:', u.u);
+    return send(res, 200, { ok: true, token: tok, u: u.u, name: u.name || u.u, users: listUsers(false) });
+  }
+
+  const firstRunUsers = (p === '/api/users' && m === 'POST' && usersCount() === 0);
+  const a = firstRunUsers ? { tok: '', u: { u: 'setup', role: 'admin' } } : auth(req);
+  if (!a) return send(res, 401, { ok: false, error: 'مش مسجل دخول' });
+
+  if (p === '/api/logout' && m === 'POST') {
+    st('DELETE FROM sessions WHERE tok=?').run(a.tok);
+    return send(res, 200, { ok: true });
+  }
+
+  if (p === '/api/bootstrap') {
+    return send(res, 200, { ok: true, ver: APP_VER, version: getVer(), state: fullState(), users: listUsers(false), backupAt: metaGet('backupAt') || null, time: nowISO() });
+  }
+
+  if (p === '/api/version') return send(res, 200, { ok: true, version: getVer(), time: nowISO() });
+
+  if (p === '/api/state') return send(res, 200, { ok: true, version: getVer(), state: fullState() });
+
+  if (p === '/api/device' && m === 'POST') {
+    const slot = tx(() => {
+      const r = st('SELECT COALESCE(MAX(slot),0)+1 s FROM devices').get();
+      st('INSERT INTO devices(slot,at,note) VALUES(?,?,?)').run(r.s, nowISO(), (req.socket.remoteAddress || '') + '');
+      return r.s;
+    });
+    return send(res, 200, { ok: true, slot });
+  }
+
+  if (p === '/api/save' && m === 'POST') {
+    const b = await readBody(req);
+    const saveId = String(b.saveId || '');
+    if (!saveId) return send(res, 400, { ok: false, error: 'saveId مطلوب' });
+    const dup = st('SELECT 1 x FROM saves WHERE save_id=?').get(saveId);
+    if (dup) return send(res, 200, { ok: true, version: getVer(), dup: true });
+    // منع تصادم الأرقام بين الأجهزة
+    const conflicts = [];
+    const ins = b.newIds || {};
+    const incoming = {};
+    for (const coll in (b.ops || {})) for (const r of b.ops[coll]) if (r && r.id != null) incoming[coll + ':' + (+r.id)] = JSON.stringify(r);
+    for (const coll in ins) for (const id of ins[coll]) {
+      const ex = st('SELECT json FROM rec WHERE coll=? AND id=?').get(coll, +id);
+      if (ex && ex.json !== incoming[coll + ':' + (+id)]) conflicts.push({ coll, id: +id });
+    }
+    if (conflicts.length) return send(res, 409, { ok: false, error: 'conflict', conflicts, version: getVer() });
+    let out;
+    try {
+      out = tx(() => {
+        let n = 0;
+        const up = st('INSERT INTO rec(coll,id,json) VALUES(?,?,?) ON CONFLICT(coll,id) DO UPDATE SET json=excluded.json');
+        const dl = st('DELETE FROM rec WHERE coll=? AND id=?');
+        for (const coll in (b.ops || {})) for (const r of b.ops[coll]) {
+          if (!r || r.id == null) continue;
+          up.run(String(coll), +r.id, JSON.stringify(r)); n++;
+        }
+        for (const coll in (b.del || {})) for (const id of b.del[coll]) { dl.run(String(coll), +id); n++; }
+        const meta = b.meta || {};
+        if (meta.cfg) metaSet('cfg', meta.cfg);
+        if (meta.govs) metaSet('govs', meta.govs);
+        if (meta.ids) metaSet('_id', meta.ids);
+        const fixed = fixInvoiceNumbers();
+        const version = bumpVer();
+        st('INSERT INTO saves(save_id,at) VALUES(?,?)').run(saveId, nowISO());
+        st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'save', JSON.stringify({ n, version, fixed: fixed.length }));
+        return { ok: true, version, fixed };
+      });
+    } catch (e) {
+      log('خطأ في الحفظ:', e.message);
+      return send(res, 500, { ok: false, error: 'مش عارف أحفظ: ' + e.message });
+    }
+    return send(res, 200, out);
+  }
+
+  if (p === '/api/verify' && m === 'POST') {
+    const b = await readBody(req);
+    const row = st('SELECT json FROM users WHERE u=?').get(a.u.u);
+    const u = row ? JSON.parse(row.json) : null;
+    const ok = !!(u && u.salt && pbk(String(b.p || ''), u.salt) === String(u.hash));
+    return send(res, 200, { ok });
+  }
+
+  if (p === '/api/users') {
+    if (m === 'GET') return send(res, 200, { ok: true, users: listUsers(false) });
+    if (m === 'POST') {
+      const b = await readBody(req);
+      const incoming = Array.isArray(b.users) ? b.users : [];
+      const firstRun = usersCount() === 0;
+      if (!firstRun && a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'المستخدمين للمدير بس' });
+      if (firstRun && !(incoming.length === 1 && incoming[0].role === 'admin')) return send(res, 400, { ok: false, error: 'أول حساب لازم يكون المدير' });
+      try {
+        tx(() => {
+          const olds = new Map(st('SELECT json FROM users').all().map(r => { const u = JSON.parse(r.json); return [String(u.u).toLowerCase(), u]; }));
+          st('DELETE FROM users').run();
+          const put = st('INSERT INTO users(u,json) VALUES(?,?)');
+          for (const u of incoming) {
+            if (!u || !u.u) continue;
+            const old = olds.get(String(u.u).toLowerCase());
+            const rec = Object.assign({}, u);
+            if (!rec.hash || !rec.salt) {            // تعديل بيانات من غير تغيير كلمة السر
+              if (old && old.hash) { rec.hash = old.hash; rec.salt = old.salt; }
+              else if (!firstRun) throw new Error('كلمة سر المستخدم ' + u.u + ' ناقصة');
+            }
+            if (!rec.perm || typeof rec.perm !== 'object') rec.perm = { pages: [], acts: [] };
+            put.run(String(rec.u), JSON.stringify(rec));
+          }
+        });
+      } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+      st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'users', JSON.stringify({ n: incoming.length }));
+      return send(res, 200, { ok: true, users: listUsers(false) });
+    }
+  }
+
+  if (p === '/api/backup' && m === 'GET') {
+    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'النسخة الاحتياطية للمدير بس' });
+    return send(res, 200, { app: 'el-nahas-hmis', ver: APP_VER, at: nowISO(), data: fullState(), users: { ver: 1, users: listUsers(true) } });
+  }
+
+  if (p === '/api/restore' && m === 'POST') {
+    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمدير بس' });
+    const b = await readBody(req, 96 * 1024 * 1024);
+    const p2 = b.payload || b;
+    const d = p2 && p2.data;
+    if (!d || !Array.isArray(d.patients)) return send(res, 400, { ok: false, error: 'الملف ده مش نسخة من البرنامج' });
+    try {
+      tx(() => {
+        st('DELETE FROM rec').run();
+        st('DELETE FROM meta WHERE k IN (?,?,?)').run('cfg', 'govs', '_id');
+        const up = st('INSERT INTO rec(coll,id,json) VALUES(?,?,?) ON CONFLICT(coll,id) DO UPDATE SET json=excluded.json');
+        for (const coll of Object.keys(d)) {
+          if (coll === 'cfg' || coll === 'govs' || coll === '_id') continue;
+          if (!Array.isArray(d[coll])) continue;
+          for (const r of d[coll]) if (r && r.id != null) up.run(coll, +r.id, JSON.stringify(r));
+        }
+        if (d.cfg) metaSet('cfg', d.cfg);
+        if (d.govs) metaSet('govs', d.govs);
+        if (d._id) metaSet('_id', d._id);
+        if (p2.users && Array.isArray(p2.users.users) && p2.users.users.length) {
+          st('DELETE FROM users').run();
+          const put = st('INSERT INTO users(u,json) VALUES(?,?)');
+          for (const u of p2.users.users) if (u && u.u) put.run(String(u.u), JSON.stringify(u));
+        }
+        metaSet('backupAt', Date.now());
+        bumpVer();
+        st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'restore', JSON.stringify({ at: p2.at || null }));
+      });
+    } catch (e) { return send(res, 500, { ok: false, error: e.message }); }
+    log('رجوع من نسخة بواسطة', a.u.u);
+    return send(res, 200, { ok: true, version: getVer() });
+  }
+
+  if (p === '/api/backup-done' && m === 'POST') { metaSet('backupAt', Date.now()); return send(res, 200, { ok: true }); }
+
+  if (p === '/api/status') {
+    return send(res, 200, {
+      ok: true, ver: APP_VER, version: getVer(), user: a.u.u, role: a.u.role,
+      users: usersCount(), invoices: st("SELECT COUNT(*) n FROM rec WHERE coll='invoices'").get().n,
+      patients: st("SELECT COUNT(*) n FROM rec WHERE coll='patients'").get().n,
+      backupAt: metaGet('backupAt') || null, db: DBF, size: (fs.statSync(DBF).size / 1048576).toFixed(1) + ' MB'
+    });
+  }
+
+  return send(res, 404, { ok: false, error: 'مش موجود' });
+}
+
+/* ---------- السيرفر ---------- */
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (url.pathname.startsWith('/api/')) {
+    handleApi(req, res, url).catch(e => {
+      const code = e.code && e.code >= 400 && e.code < 600 ? e.code : 500;
+      if (!res.headersSent) send(res, code, { ok: false, error: String(e.message || e) });
+    });
+    return;
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  serveStatic(req, res, url.pathname);
+});
+
+function lanAddresses() {
+  const out = [];
+  const ifs = os.networkInterfaces();
+  for (const k of Object.keys(ifs)) for (const a of ifs[k] || []) {
+    if (a.family === 'IPv4' && !a.internal) out.push(a.address);
+  }
+  return out;
+}
+
+function start(port, tries) {
+  tries = tries || 0;
+  server.once('error', e => {
+    if (e.code === 'EADDRINUSE' && tries < 10) { log('البورت', port, 'مشغول — بجرب', port + 1); return start(port + 1, tries + 1); }
+    console.error('مشكلة في تشغيل السيرفر:', e.message);
+    process.exit(1);
+  });
+  server.listen(port, '0.0.0.0', () => {
+    const ips = lanAddresses();
+    const lines = [
+      '',
+      '  ============================================================',
+      '   مستشفى النحاس التخصصي — السيرفر شغال',
+      '   الإصدار: ' + APP_VER,
+      '  ------------------------------------------------------------',
+      '   على الجهاز ده:        http://localhost:' + port,
+      ...ips.map(ip => '   من الأجهزة التانية:   http://' + ip + ':' + port),
+      '  ------------------------------------------------------------',
+      '   سيب الشباك ده مفتوح. لما تقفله السيرفر بيقف.',
+      '   قاعدة البيانات: ' + DBF,
+      '  ============================================================',
+      ''
+    ];
+    console.log(lines.join('\n'));
+    try {
+      fs.writeFileSync(path.join(DATA, 'العنوان.txt'),
+        'افتح من أي جهاز في نفس الشبكة:\n' + ips.map(ip => 'http://' + ip + ':' + port).join('\n') +
+        '\n\nعلى نفس الجهاز: http://localhost:' + port + '\n', 'utf8');
+    } catch (_) {}
+    if (OPEN_BROWSER && process.platform === 'win32') {
+      try { require('child_process').spawn('cmd', ['/c', 'start', '', 'http://localhost:' + port], { detached: true, stdio: 'ignore' }).unref(); } catch (_) {}
+    }
+    const t = setInterval(() => {
+      try { st('DELETE FROM sessions WHERE exp < ?').run(Date.now()); } catch (_) {}
+    }, 3600 * 1000);
+    t.unref();
+  });
+}
+start(PORT0);

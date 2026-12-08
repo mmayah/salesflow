@@ -1,2 +1,8 @@
 salesflow.db
 __pycache__/
+
+# server build (generated)
+server-nahhas/public/
+server-nahhas/dist/
+server-nahhas/data/
+server-nahhas/node.exe
