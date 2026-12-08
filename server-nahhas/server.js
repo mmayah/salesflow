@@ -367,14 +367,8 @@ function lanAddresses() {
   return out;
 }
 
-function start(port, tries) {
-  tries = tries || 0;
-  server.once('error', e => {
-    if (e.code === 'EADDRINUSE' && tries < 10) { log('البورت', port, 'مشغول — بجرب', port + 1); return start(port + 1, tries + 1); }
-    console.error('مشكلة في تشغيل السيرفر:', e.message);
-    process.exit(1);
-  });
-  server.listen(port, '0.0.0.0', () => {
+server.on('listening', () => {
+    const port = server.address().port;
     const ips = lanAddresses();
     const lines = [
       '',
@@ -403,6 +397,15 @@ function start(port, tries) {
       try { st('DELETE FROM sessions WHERE exp < ?').run(Date.now()); } catch (_) {}
     }, 3600 * 1000);
     t.unref();
+});
+
+function start(port, tries) {
+  tries = tries || 0;
+  server.once('error', e => {
+    if (e.code === 'EADDRINUSE' && tries < 10) { log('البورت', port, 'مشغول — بجرب', port + 1); return start(port + 1, tries + 1); }
+    console.error('مشكلة في تشغيل السيرفر:', e.message);
+    process.exit(1);
   });
+  server.listen(port, '0.0.0.0');
 }
 start(PORT0);

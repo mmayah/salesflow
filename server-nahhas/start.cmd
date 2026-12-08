@@ -4,6 +4,28 @@ title El Nahas Hospital - Server
 cd /d "%~dp0"
 
 if exist "%~dp0node.exe" goto run
+
+rem ---------- أول تشغيل: نفك المحرك من node.7z (من غير إنترنت) ----------
+if not exist "%~dp0node.7z" goto trysystem
+if not exist "%~dp0\7zr.exe" goto trysystem
+
+echo.
+echo   First run only: unpacking the engine.
+echo   About half a minute. No internet needed.
+echo   Please leave this window open until it finishes.
+echo.
+"%~dp0\7zr.exe" x "%~dp0node.7z" -y >nul
+if exist "%~dp0node.exe" goto unpacked
+echo.
+echo   Unpacking did not work. Trying the internet instead.
+echo.
+goto trysystem
+
+:unpacked
+echo   Done.
+echo.
+
+:trysystem
 where node >nul 2>nul
 if not errorlevel 1 goto runsystem
 
@@ -15,10 +37,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='Sil
 if exist "%~dp0node.exe" goto run
 echo.
 echo   ------------------------------------------------------------
-echo    The download did not work.
-echo    1) Check the internet on this PC and run start.cmd again.
-echo    2) If this PC has no internet at all, tell Mohamed and he
-echo       will send the full version with the engine included.
+echo    The engine could not be prepared.
+echo    1) Check that node.7z and 7zr.exe are in this folder, then
+echo       run start.cmd again.
+echo    2) Or check the internet on this PC and run start.cmd again.
+echo    3) Or ask Mohamed for the file node.exe and put it here.
 echo   ------------------------------------------------------------
 pause
 exit /b 1

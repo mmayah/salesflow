@@ -160,9 +160,12 @@ if (process.argv.includes('--zip')) {
   fs.copyFileSync(path.join(HERE, 'server.js'), path.join(stage, 'source', 'server.js'));
   fs.cpSync(path.join(HERE, 'client'), path.join(stage, 'source', 'client'), { recursive: true });
   if (full) {
-    const nodeExe = path.join(HERE, 'node.exe');
-    if (fs.existsSync(nodeExe)) fs.copyFileSync(nodeExe, path.join(stage, 'node.exe'));
-    else console.log('ℹ مفيش node.exe في الفولدر — النسخة الكاملة محتاجة node.exe جنب build.mjs');
+    // المحرك مضغوط (node.7z) ومعاه أداة فكّه (7zr.exe) — كده الباكدج بيبقى أصغر من 25 ميجا
+    const node7z = path.join(HERE, 'node.7z');
+    const z7r = path.join(HERE, '7zr.exe');
+    if (!fs.existsSync(node7z) || !fs.existsSync(z7r)) die('النسخة الكاملة محتاجة node.7z و 7zr.exe جنب build.mjs');
+    fs.copyFileSync(node7z, path.join(stage, 'node.7z'));
+    fs.copyFileSync(z7r, path.join(stage, '7zr.exe'));
   }
   const zipName = 'El-Nahas-Server-' + VER + (full ? '-full' : '') + '.zip';
   try {
