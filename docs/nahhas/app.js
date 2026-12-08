@@ -756,7 +756,7 @@ function VPo(id){const s=store(),o=(s.purchases||[]).find(x=>x.id===id);
   +'<div class=inv-line><div>أمر شراء رقم : <b>'+esc(o.no)+'</b></div><div>التاريخ : '+fdate(o.date)+'</div>'
   +(o.status==='received'?'<div>تاريخ الاستلام : '+fdate(o.dateRecv)+'</div>':'')+'</div>'
   +'<div class=inv-pt><div>المورد : <b>'+esc(supName(s,o.supplier)||'—')+'</b></div><div>الحالة : <b>'+(o.status==='received'?'مستلم':'مفتوح')+'</b></div></div>'
-  +'<table class=inv-tbl><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>'
+  +'<table class=inv-tbl><tr><th style="width:46%">الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>'
   +(o.items||[]).map(i=>'<tr><td>'+esc(i.name)+'</td><td>'+num(i.qty)+'</td><td>'+num(i.price)+'</td><td>'+num((+i.qty||0)*(+i.price||0))+'</td></tr>').join('')
   +'<tr><td colspan=3><b>الإجمالي</b></td><td><b>'+num(poTotal(o))+' ج</b></td></tr></table>'
   +(o.notes?'<div class=inv-line><div>ملاحظات : '+esc(o.notes)+'</div></div>':'')
@@ -907,7 +907,7 @@ function VPaySheet(id){const s=store(),p=(s.payrolls||[]).find(x=>x.id===id);
  +'<div class=inv><div class=inv-top><img src="img/icon-192.png" alt="" class=inv-logo><div class=inv-co><b>'+esc(c.name||'')+'</b><div class=inv-en>EL NAHAS SPECIALIZED HOSPITAL</div>'
  +'<div dir=ltr>'+esc([c.phone,c.landline].filter(Boolean).join(' — '))+'</div></div></div>'
  +'<div class=inv-line><div>مسير مرتبات شهر : <b>'+esc(monName(p.month))+'</b></div><div>التاريخ : '+fdate(p.date)+'</div></div>'
- +'<table class=inv-tbl><tr><th>الموظف</th><th>الأساسي</th><th>بدلات</th><th>إضافي</th><th>خصم</th><th>الصافي</th><th>التوقيع</th></tr>'
+ +'<table class=inv-tbl><tr><th style="width:28%">الموظف</th><th>الأساسي</th><th>بدلات</th><th>إضافي</th><th>خصم</th><th>الصافي</th><th style="width:12%">التوقيع</th></tr>'
  +p.rows.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+num(r.base)+'</td><td>'+num(r.allow)+'</td><td>'+num(r.extra)+'</td><td>'+num(r.ded)+'</td><td><b>'+num(r.net)+'</b></td><td></td></tr>').join('')
  +'<tr><td><b>الإجمالي</b></td><td colspan=4></td><td><b>'+num(tot)+' ج</b></td><td></td></tr></table>'
  +'<div class=inv-sign><span>المحاسب</span><span>المدير</span></div></div>'
