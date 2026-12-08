@@ -542,3 +542,10 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
 /* كشف حساب الشركة: عمود التاريخ مايتقطعش */
 .inv-tbl.stmt th:first-child,.inv-tbl.stmt td:first-child{white-space:nowrap}
 @media(max-width:520px){.inv-tbl.stmt{font-size:.72rem}.inv-tbl.stmt th,.inv-tbl.stmt td{padding:5px 3px}}
+
+.hqrow{white-space:nowrap}
+.hqrow b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hqrow small{flex:0 0 auto;color:var(--muted);font-size:.78rem}
+@media(max-width:700px){.hqres{inset-inline:0;width:auto;min-width:0;max-width:none;box-shadow:0 10px 26px rgba(0,0,0,.28)}}
+
+@media(max-width:700px){header{flex-wrap:wrap;row-gap:6px}.hsearch{flex:1 1 100%;order:5;margin-top:0}}
