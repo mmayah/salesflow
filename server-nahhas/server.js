@@ -58,6 +58,61 @@ const metaSet = (k, v) => st('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) D
 const getVer = () => +metaGet('version') || 0;
 const bumpVer = () => { const v = getVer() + 1; metaSet('version', v); return v; };
 
+/* ---------- النسخة المحلية اليومية (VACUUM INTO) ---------- */
+const BKD = path.join(DATA, 'backups');
+fs.mkdirSync(BKD, { recursive: true });
+const BK_KEEP = 14;
+const BKRE = /^nahhas-\d{4}-\d{2}-\d{2}\.db$/;
+const ymd = (d) => { const x = d || new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+const lbCfg = () => { const c = metaGet('localBackup'); return { dir: String((c && c.dir) || ''), keep: Math.max(1, Math.min(60, +((c && c.keep) || BK_KEEP))) }; };
+function lbList() { try { return fs.readdirSync(BKD).filter(f => BKRE.test(f)).sort(); } catch (e) { return []; } }
+function lbPrune(dir, keep) {
+  try {
+    const list = fs.readdirSync(dir).filter(f => BKRE.test(f)).sort();
+    while (list.length > keep) { const f = list.shift(); try { fs.unlinkSync(path.join(dir, f)); } catch (_) {} }
+  } catch (_) {}
+}
+function lbSnapshot() {
+  const day = ymd();
+  const name = 'nahhas-' + day + '.db';
+  const dst = path.join(BKD, name);
+  const tmp = path.join(BKD, '.tmp-' + Date.now() + '.db');
+  try { fs.rmSync(tmp, { force: true }); } catch (_) {}
+  db.exec("VACUUM INTO '" + tmp.replace(/'/g, "''") + "'");
+  try { fs.rmSync(dst, { force: true }); } catch (_) {}
+  fs.renameSync(tmp, dst);
+  const size = fs.statSync(dst).size;
+  metaSet('lbLast', { at: nowISO(), day: day, size: size, name: name });
+  metaSet('lbLastErr', null);
+  lbPrune(BKD, lbCfg().keep);
+  return { day: day, size: size, name: name };
+}
+function lbCopy(dir, name) {
+  if (!dir) return { ok: false, err: 'no second location set' };
+  try {
+    if (!fs.existsSync(dir)) return { ok: false, err: 'folder not found (USB not connected?)' };
+    const src = path.join(BKD, name);
+    if (!fs.existsSync(src)) return { ok: false, err: 'no snapshot for today' };
+    fs.copyFileSync(src, path.join(dir, name));
+    lbPrune(dir, lbCfg().keep);
+    return { ok: true };
+  } catch (e) { return { ok: false, err: e.message }; }
+}
+function lbTick() {
+  const day = ymd();
+  let last = metaGet('lbLast');
+  if (!last || last.day !== day || !fs.existsSync(path.join(BKD, last.name || ''))) {
+    try { last = lbSnapshot(); } catch (e) { metaSet('lbLastErr', { at: nowISO(), err: e.message }); log('local backup failed:', e.message); return; }
+  }
+  const c = lbCfg();
+  const cp = metaGet('lbCopy') || {};
+  if (c.dir && cp.day !== day) {
+    const r = lbCopy(c.dir, last.name);
+    metaSet('lbCopy', { at: nowISO(), day: day, dir: c.dir, ok: r.ok, err: r.err || '' });
+    if (!r.ok) log('local backup copy failed:', r.err);
+  }
+}
+
 function fullState() {
   const out = {};
   for (const r of st('SELECT coll,id,json FROM rec ORDER BY coll,id').all()) {
@@ -204,6 +259,35 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/version') return send(res, 200, { ok: true, version: getVer(), time: nowISO() });
+
+  if (p === '/api/local' && m === 'GET') {
+    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'النسخة المحلية للمدير بس' });
+    const c = lbCfg();
+    return send(res, 200, { ok: true, dir: c.dir, keep: c.keep, last: metaGet('lbLast') || null, lastErr: metaGet('lbLastErr') || null, copy: metaGet('lbCopy') || null, count: lbList().length });
+  }
+
+  if (p === '/api/local' && m === 'POST') {
+    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'النسخة المحلية للمدير بس' });
+    const b = await readBody(req);
+    const dir = String(b.dir || '').trim();
+    const keep = Math.max(1, Math.min(60, +b.keep || BK_KEEP));
+    metaSet('localBackup', { dir: dir, keep: keep });
+    metaSet('lbCopy', null);
+    try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); }
+    const c = lbCfg();
+    return send(res, 200, { ok: true, dir: c.dir, keep: c.keep, last: metaGet('lbLast') || null, copy: metaGet('lbCopy') || null });
+  }
+
+  if (p === '/api/local/now' && m === 'POST') {
+    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'النسخة المحلية للمدير بس' });
+    try {
+      const snap = lbSnapshot();
+      const c = lbCfg();
+      let copy = null;
+      if (c.dir) { const r = lbCopy(c.dir, snap.name); copy = { ok: r.ok, err: r.err || '', dir: c.dir }; metaSet('lbCopy', { at: nowISO(), day: snap.day, dir: c.dir, ok: r.ok, err: r.err || '' }); }
+      return send(res, 200, { ok: true, snap: snap, copy: copy });
+    } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
 
   if (p === '/api/address') return send(res, 200, { ok: true, lan: lanAddresses(), port: (server.address() || {}).port || PORT0 });
 
@@ -442,5 +526,7 @@ function start(port, tries) {
   server.listen(port, '0.0.0.0');
 }
 start(PORT0);
+setTimeout(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 60 * 1000);
+setInterval(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 6 * 3600 * 1000);
 setTimeout(() => { cloud.tick().catch(() => {}); }, 90 * 1000);
 setInterval(() => { cloud.tick().catch(() => {}); }, 15 * 60 * 1000);

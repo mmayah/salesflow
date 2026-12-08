@@ -478,6 +478,55 @@
   };
 
   /* لوحة حالة السيرفر جوه الإعدادات (بدل لوحة السحابة القديمة) */  /* لوحة حالة السيرفر جوه الإعدادات (بدل لوحة السحابة القديمة) */
+  /* ---------- النسخة المحلية اليومية ---------- */
+  var LB = null;
+  function clEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); }
+  function lbBody() {
+    var c = LB;
+    if (!c) return '<p class=hint>بحمّل…</p>';
+    var last = c.last || null;
+    var h = '<p class=hint>السيرفر بيعمل نسخة كاملة من البيانات كل يوم لوحده (ملف قاعدة بيانات جاهز) في فولدر data\\backups على نفس الجهاز.</p>';
+    h += '<p class=hint>آخر نسخة محلية: <b>' + (last ? clDate(last.at) + ' · ' + clKb(last.size) : 'لسه مفيش') + '</b>' +
+      ' · عدد الملفات: <b>' + (+c.count || 0) + '</b> · بيحتفظ بآخر <b>' + (+c.keep || 14) + '</b> يوم</p>';
+    if (c.lastErr && c.lastErr.err) h += '<p class=hint>⚠ آخر محاولة فشلت: ' + clEsc(c.lastErr.err) + '</p>';
+    h += '<p class=hint>مكان تاني للنسخة (اختياري) — فولدر على فلاشة أو هارد تاني:</p>' +
+      '<form onsubmit="return lbSave(event)"><input name=dir dir=ltr placeholder="F:\\nahhas-backup" value="' + clEsc(c.dir || '') + '">' +
+      '<button class=add>حفظ المكان</button></form>';
+    if (c.dir) {
+      var cp = c.copy || null;
+      h += cp && cp.day
+        ? (cp.ok ? '<p class=hint>آخر نقل للمكان التاني: <b>تمام</b> · ' + clDate(cp.at) + '</p>'
+                 : '<p class=hint>آخر محاولة نقل: <b>ماحصلتش</b> — ' + clEsc(cp.err || '') + ' (هيحاول تاني بكرة لوحده)</p>')
+        : '<p class=hint>لسه مفيش محاولة نقل.</p>';
+    }
+    h += '<p><button class=add onclick="lbNow()">اعمل نسخة دلوقتي</button></p>';
+    return h;
+  }
+  async function lbLoad() {
+    try { LB = await req('/api/local', { timeout: 15000 }); } catch (e) { LB = { ok: false, lastErr: { err: e.message } }; }
+    lbPaint();
+  }
+  function lbPaint() { var b = document.getElementById('nh-lb-body'); if (b) b.innerHTML = lbBody(); }
+  function lbLoadSoon(n) {
+    Promise.resolve().then(function () {
+      if (!document.getElementById('nh-lb-body')) { if ((n || 0) < 10) setTimeout(function () { lbLoadSoon((n || 0) + 1); }, 40); return; }
+      lbLoad();
+    });
+  }
+  window.lbSave = async function (ev) {
+    ev.preventDefault();
+    var f = new FormData(ev.target);
+    try {
+      LB = await req('/api/local', { method: 'POST', body: JSON.stringify({ dir: String(f.get('dir') || '').trim(), keep: (LB && LB.keep) || 14 }), timeout: 60000 });
+      lbPaint(); clMsg('اتحفظ المكان');
+    } catch (e) { clMsg(e.message); lbLoad(); }
+  };
+  window.lbNow = async function () {
+    clMsg('بعمل نسخة…');
+    try { var r = await req('/api/local/now', { method: 'POST', body: '{}', timeout: 120000 }); await lbLoad(); clMsg('اتعملت نسخة ' + ((r.snap && r.snap.day) || '')); }
+    catch (e) { clMsg('فشل: ' + e.message); }
+  };
+
   window.cloudPanel = function () {
     var st = mode;
     var txt = st === 'bad' ? '⚠ مفيش اتصال بالسيرفر' : (hasPending() ? 'بيتحفظ…' : 'متصل · كل حاجة محفوظة');
@@ -487,13 +536,15 @@
       '<p class=hint>عنوان السيرفر على الجهاز ده: <b dir=ltr>' + ips + '</b></p>' +
       '<p class=hint>افتح من أي جهاز على نفس الشبكة: <b dir=ltr id="nh-lan">' + (lanUrls() || '…') + '</b><br>نفس العنوان مكتوب كمان في ملف data\\addresses.txt جنب البرنامج.</p>' +
       '<p class=hint>الحالة: <b>' + txt + '</b>' + (lastOkAt ? ' · آخر حفظ ' + hhmm() : '') + '</p>' +
-      '<p class=hint>عدد النسخ المحفوظة على السيرفر: <b>' + VER + '</b></p>' +
+      '<p class=hint>رقم آخر تعديل على البيانات: <b>' + VER + '</b></p>' +
       '</div>' +
+      '<h3>💾 النسخة المحلية اليومية</h3><div class="panel"><div id="nh-lb-body">' + lbBody() + '</div></div>' +
       '<h3>☁ النسخة اليومية على السحابة</h3><div class="panel">' +
       '<p class=hint>الأساس دايمًا: النسخة اللي بتنزل على فلاشة أو جهاز تاني (زرار «نزّل نسخة» تحت). اللي هنا نسخة زيادة برّه المكان — مشفّرة، وبتطلع لوحدها كل يوم بالليل على مشروع Firebase بتاعك.</p>' +
       '<div id="nh-cloud-body">' + clBody() + '</div></div>';
     clLoadSoon();
     lanLoad();
+    lbLoadSoon();
     return h;
   };
 

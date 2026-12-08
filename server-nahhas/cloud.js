@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const sec = require('./dpapi.js');
 
 const CHUNK = 600000;        // حروف base64 في المستند الواحد (حد Firestore ~1 ميجا للمستند)
 const PBKDF = 200000;
@@ -16,11 +17,32 @@ function makeCloud(d) {
   let TOK = null;
 
   /* ---------- الإعدادات ---------- */
-  const cfg = () => {
+  /* الأسرار (باسورد حساب النسخ وكلمة سر التشفير) بتتخزن مشفّرة بـ DPAPI على ويندوز.
+     لو الملف قديم وفيه نص عادي، بيترحّل لوحده أول قراءة. */
+  const readRaw = () => {
     try { const c = JSON.parse(fs.readFileSync(CF, 'utf8')); return (c && typeof c === 'object') ? c : { on: false }; }
     catch (e) { return { on: false }; }
   };
-  const save = c => { try { fs.writeFileSync(CF, JSON.stringify(c, null, 1), 'utf8'); fs.chmodSync(CF, 0o600); } catch (e) { d.log('cloud config save error:', e.message); } };
+  const save = c => {
+    try {
+      const o = Object.assign({}, c);
+      if (o.pass) { const e = sec.protect(o.pass); if (e) { o.passEnc = e; delete o.pass; } }
+      if (o.phrase) { const e = sec.protect(o.phrase); if (e) { o.phraseEnc = e; delete o.phrase; } }
+      fs.writeFileSync(CF, JSON.stringify(o, null, 1), 'utf8');
+      try { fs.chmodSync(CF, 0o600); } catch (_) {}
+    } catch (e) { d.log('cloud config save error:', e.message); }
+  };
+  const cfg = () => {
+    const c = readRaw();
+    let dirty = false;
+    if (c.pass) { const e = sec.protect(c.pass); if (e) { c.passEnc = e; delete c.pass; dirty = true; } }
+    if (c.phrase) { const e = sec.protect(c.phrase); if (e) { c.phraseEnc = e; delete c.phrase; dirty = true; } }
+    if (dirty) save(c);
+    const out = Object.assign({}, c);
+    if (c.passEnc) { const v = sec.unprotect(c.passEnc); out.pass = v == null ? '' : v; }
+    if (c.phraseEnc) { const v = sec.unprotect(c.phraseEnc); out.phrase = v == null ? '' : v; }
+    return out;
+  };
   const upd = patch => { const c = Object.assign(cfg(), patch); save(c); return c; };
 
   const base = c => ({
