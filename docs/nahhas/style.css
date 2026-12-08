@@ -493,3 +493,11 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
 .warn{color:#B7791F;font-weight:700}
 
 .ogroup{margin:10px 0 4px;font-size:.95rem;color:var(--brand)}
+
+/* ===== المرحلة التالتة: أوامر الشراء والصرف ===== */
+.pogrid{display:flex;flex-direction:column;gap:6px;margin:6px 0 12px}
+.porow{display:grid;grid-template-columns:1fr 84px 84px;gap:8px;align-items:center;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:.92rem}
+.porow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.porow input{width:100%;text-align:center;padding:6px}
+@media(max-width:520px){.porow{grid-template-columns:1fr 70px 70px;font-size:.88rem}}
