@@ -504,3 +504,31 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
 
 .inv-tbl.paysheet th,.inv-tbl.paysheet td{padding:6px 4px;white-space:nowrap}
 @media(max-width:520px){.inv-tbl.paysheet{font-size:.7rem}.inv-tbl.paysheet th,.inv-tbl.paysheet td{padding:4px 2px}}
+
+/* ===== المرحلة الخامسة: بحث المريض في الهيدر ===== */
+.hsearch{position:relative;display:inline-flex;align-items:center;order:0}
+.hsearch input{width:150px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.28);
+  background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:.85rem}
+.hsearch input::placeholder{color:rgba(255,255,255,.75)}
+.hqres{display:none;position:absolute;top:118%;inset-inline-start:0;min-width:250px;max-width:88vw;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.22);z-index:80;overflow:hidden}
+.hqres.on{display:block}
+.hqrow{display:flex;gap:8px;align-items:center;padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--line);color:var(--text)}
+.hqrow:last-child{border-bottom:0}
+.hqrow:hover{background:var(--surface-2)}
+.hqrow b{font-size:.92rem}
+@media(max-width:700px){.hsearch input{width:110px;font-size:.8rem}}
+
+/* ===== المرحلة الخامسة: بحث المريض في الهيدر ===== */
+.hsearch{position:relative;display:inline-flex;align-items:center;order:0}
+.hsearch input{width:150px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.28);
+  background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:.85rem}
+.hsearch input::placeholder{color:rgba(255,255,255,.75)}
+.hqres{display:none;position:absolute;top:118%;inset-inline-start:0;min-width:250px;max-width:88vw;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.22);z-index:80;overflow:hidden}
+.hqres.on{display:block}
+.hqrow{display:flex;gap:8px;align-items:center;padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--line);color:var(--text)}
+.hqrow:last-child{border-bottom:0}
+.hqrow:hover{background:var(--surface-2)}
+.hqrow b{font-size:.92rem}
+@media(max-width:700px){.hsearch input{width:110px;font-size:.8rem}}
