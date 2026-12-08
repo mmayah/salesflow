@@ -288,6 +288,7 @@
         TOKEN = r.token; localStorage.setItem(TK, TOKEN);
         if (r.users) USERS = { ver: 1, users: r.users };
         await NH.loadState();
+        okBar();
         return { ok: true, u: r.u };
       } catch (e) {
         return { ok: false, msg: (e.body && e.body.msg) || e.message || 'مش عارف أسجل دخول' };
