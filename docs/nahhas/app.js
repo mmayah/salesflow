@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.3.0';
+const APP_VER='0.4.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -305,6 +305,7 @@ window.deptAdd=e=>{e.preventDefault();const s=store(),f=Object.fromEntries(new F
  s.departments.push({id:nid(s,'departments'),name});save(s);render();toast('اتضاف القسم')};
 window.deptDel=async id=>{const s=store(),d=(s.departments||[]).find(x=>x.id===id);if(!d)return;
  if((s.beds||[]).some(b=>+b.dept===id))return warn('القسم فيه أسرّة — شيل الأسرّة الأول','مش هينفع');
+ if((s.moves||[]).some(m=>+m.dept===id))return warn('القسم ده فيه حركات صرف من المخزن — مينفعش يتشال','مش هينفع');
  if(!(await ask('القسم "'+d.name+'" هيتشال.','حذف القسم؟','احذف')))return;
  s.departments=s.departments.filter(x=>x.id!==id);save(s);render()};
 window.bedAdd=(e,dept)=>{e.preventDefault();const s=store(),f=Object.fromEntries(new FormData(e.target));
@@ -763,7 +764,7 @@ function VPo(id){const s=store(),o=(s.purchases||[]).find(x=>x.id===id);
   +'<div class=inv-sign><span>المشتريات</span><span>المخزن</span></div></div>';
  h+='<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة</button> '
   +(o.status==='ordered'&&canAct('poRecv')?'<button class="add sm" onclick="poReceive('+o.id+')">📥 استلام يدخل المخزن</button> ':'')
-  +(o.status==='received'?'<span class=hint>✅ اتستلم واتضاف للمخزن</span> ':'')
+  +(o.status==='received'?'<span class=hint>✅ اتستلم واتضاف للمخزن واتسجل مصروف '+num(poTotal(o))+' ج</span> ':'')
   +'<button class="add sm grey" onclick="go(\'materials\')">رجوع</button></div>';
  return h}
 window.poReceive=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===id);if(!o)return;
@@ -771,8 +772,11 @@ window.poReceive=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===i
  if(o.status==='received')return toast('اتستلم قبل كده');
  if(!(await ask('الأصناف هتتضاف لرصيد المخزن.','تأكيد الاستلام؟','استلم')))return;
  (o.items||[]).forEach(i=>{s.moves.push({id:nid(s,'moves'),item:+i.item,type:'in',qty:+i.qty||0,date:TODAY(),at:NOWT(),
-  note:'استلام أمر شراء '+o.no+(supName(s,o.supplier)?' — '+supName(s,o.supplier):''),by:(curUser()||{}).name||''})});
- o.status='received';o.dateRecv=TODAY();save(s);render();toast('اتستلم واتضاف للمخزن')};
+  note:'استلام أمر شراء '+o.no+(supName(s,o.supplier)?' — '+supName(s,o.supplier):''),by:(curUser()||{}).name||''});
+  const it=item(s,i.item);if(it&&+i.price>0)it.buy=+i.price});
+ o.status='received';o.dateRecv=TODAY();
+ expSet(s,'po',o.id,poTotal(o),'مشتريات — أمر شراء '+o.no+(supName(s,o.supplier)?' — '+supName(s,o.supplier):''));
+ save(s);render();toast('اتستلم واتضاف للمخزن واتسجل مصروف')};
 
 function VIssueForm(){const s=store();
  let h='<div class=crumb><a href="#" onclick="go(\'materials\');return false">← المشتريات</a></div>';
@@ -797,7 +801,7 @@ window.issueSave=async e=>{e.preventDefault();if(!canAct('issueDept'))return toa
   if(!(await ask('الرصيد أقل من الكمية المطلوبة في: '+names+'. تحب تصرف برضه؟','الرصيد قليل','صرف برضه')))return}
  const dep=(s.departments||[]).find(d=>d.id===dept);
  lines.forEach(l=>{s.moves.push({id:nid(s,'moves'),item:l.item,type:'out',qty:l.qty,date:TODAY(),at:NOWT(),
-  dept,note:'صرف لقسم '+(dep?dep.name:''),by:(curUser()||{}).name||''})});
+  dept,note:'صرف مخزن — '+(dep?dep.name:''),by:(curUser()||{}).name||''})});
  save(s);go('materials');toast('اتصرف للمخزن')};
 
 /* ---------- الموارد البشرية ---------- */
@@ -896,10 +900,14 @@ window.payrollMake=async()=>{const s=store();if(!canAct('payrollRun'))return toa
  if(!emps.length)return warn('مفيش موظفين','الموظفين');
  const rows=emps.map(e=>({emp:e.id,name:e.name,base:+e.salary||0,allow:+e.allow||0,extra:0,ded:0,net:r2((+e.salary||0)+(+e.allow||0))}));
  const p={id:nid(s,'payrolls'),month:m,date:TODAY(),rows,by:(curUser()||{}).name||''};
- s.payrolls.push(p);save(s);render();toast('اتعمل مسير '+monName(m))};
+ s.payrolls.push(p);
+ expSet(s,'payroll',p.id,rows.reduce((t,r)=>t+(+r.net||0),0),'مرتبات '+monName(m));
+ save(s);render();toast('اتعمل مسير '+monName(m)+' واتسجل مصروف')};
 window.payRow=(pid,emp,k,v)=>{const s=store(),p=(s.payrolls||[]).find(x=>x.id===pid);if(!p)return;
  const r=p.rows.find(x=>+x.emp===+emp);if(!r)return;
- r[k]=+v||0;r.net=r2((+r.base||0)+(+r.allow||0)+(+r.extra||0)-(+r.ded||0));save(s);render()};
+ r[k]=+v||0;r.net=r2((+r.base||0)+(+r.allow||0)+(+r.extra||0)-(+r.ded||0));
+ expSet(s,'payroll',pid,p.rows.reduce((t,x)=>t+(+x.net||0),0),'مرتبات '+monName(p.month));
+ save(s);render()};
 function VPaySheet(id){const s=store(),p=(s.payrolls||[]).find(x=>x.id===id);
  if(!p)return '<p class=hint>المسير مش موجود.</p>';
  const c=s.cfg,tot=p.rows.reduce((t,r)=>t+(+r.net||0),0);
@@ -913,6 +921,99 @@ function VPaySheet(id){const s=store(),p=(s.payrolls||[]).find(x=>x.id===id);
  +'<div class=inv-sign><span>المحاسب</span><span>المدير</span></div></div>'
  +'<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة</button> '
  +'<button class="add sm grey" onclick="go(\'payroll\')">رجوع</button></div>'}
+
+/* ===== المرحلة الرابعة: مصاريف أوتوماتيك، نسخة احتياطية، تقارير المخزن والموردين ===== */
+const BKAT='nahhas.backup.at';
+const bkLast=()=>+(localStorage.getItem(BKAT)||0);
+const expAuto=(s,kind,ref)=>(s.expenses||[]).find(e=>e.src===kind&&+e.ref===+ref);
+function expSet(s,kind,ref,amt,text,date){
+ const ex=expAuto(s,kind,ref);
+ if(ex){ex.amt=r2(+amt||0);ex.t=text;if(date)ex.date=date;return ex}
+ const e={id:nid(s,'expenses'),date:date||TODAY(),at:NOWT(),t:text,amt:r2(+amt||0),src:kind,ref:+ref,
+  by:(curUser()||{}).name||(curUser()||{}).u||''};
+ s.expenses.push(e);return e}
+
+/* ---------- نسخة احتياطية ---------- */
+window.backupNow=()=>{
+ const s=store(),u=localStorage.getItem('nahhas.users')||'';
+ let users=null;try{users=u?JSON.parse(u):null}catch(e){}
+ const payload={app:'el-nahas-hmis',ver:APP_VER,at:new Date().toISOString(),data:s,users};
+ const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
+ const d=new Date(),pad=n=>String(n).padStart(2,'0');
+ const name='nahhas-backup-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+'.json';
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.appendChild(a);a.click();
+ setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},2500);
+ localStorage.setItem(BKAT,String(Date.now()));
+ toast('اتنزلت النسخة: '+name);render()};
+window.backupRestore=async ev=>{
+ const f=ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;
+ let p=null;try{p=JSON.parse(await f.text())}catch(e){}
+ if(!p||!p.data||!Array.isArray(p.data.patients))return warn('الملف ده مش نسخة من البرنامج','النسخة');
+ const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف';
+ const ok=await ask('النسخة دي فيها '+cnt+' (نسخة '+String(p.ver||'؟')+' بتاريخ '+String(p.at||'').slice(0,10)+'). كل البيانات اللي على الجهاز دلوقتي هتتبدل بالنسخة دي.','رجّع النسخة؟','رجّع النسخة');
+ if(!ok)return;
+ localStorage.setItem('nahhas.v1',JSON.stringify(d));
+ if(p.users&&Array.isArray(p.users.users))localStorage.setItem('nahhas.users',JSON.stringify(p.users));
+ localStorage.setItem(BKAT,String(Date.now()));
+ save(store());toast('اترجعت النسخة ✅');render()};
+function VBkup(){const at=bkLast();
+ const when=at?(fdate(new Date(at).toISOString().slice(0,10))+' · '+new Date(at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})):'لسه معملتش نسخة';
+ return '<h3>💾 نسخة احتياطية</h3><div class=panel>'
+ +'<p class=hint>نزّل نسخة كل يوم أو كل أسبوع واحفظها على فلاشة أو ابعتها لنفسك. النسخة فيها كل حاجة: المرضى والفواتير والمخزون والمشتريات والموظفين والمرتبات والمستخدمين.</p>'
+ +'<p class=hint>آخر نسخة: <b>'+when+'</b></p>'
+ +'<div class=fbtns"><button class="add" onclick="backupNow()">⬇ نزّل نسخة</button>'
+ +'<label class="add grey" style="cursor:pointer;display:inline-block">⬆ رجّع من نسخة<input type=file accept=".json,application/json" onchange="backupRestore(event)" style="display:none"></label></div>'
+ +'<p class=hint>«رجّع من نسخة» بيبدّل كل البيانات الحالية — خد نسخة الأول لو مش متأكد.</p></div>'}
+function VTodayBackup(){const at=bkLast();
+ if(at&&Date.now()-at<7*864e5)return '';
+ const s=store();
+ if(!(s.patients||[]).length&&!(s.invoices||[]).length)return '';
+ return '<div class=panel style="border-color:#B7791F;background:rgba(183,121,31,.08)">'
+ +'<b>⚠ مفيش نسخة احتياطية حديثة</b>'
+ +'<p class=hint>'+(at?'آخر نسخة كانت '+fdate(new Date(at).toISOString().slice(0,10)):'لسه معملتش نسخة من بياناتك')+' — نزّل نسخة عشان بياناتك متضيعش لو الجهاز باظ.</p>'
+ +'<button class="add sm" onclick="go(\'settings\')">افتح الإعدادات واعمل نسخة</button></div>'}
+
+/* ---------- تقارير المخزن والموردين ---------- */
+function repDeptUse(s,m){const rows={};
+ (s.moves||[]).filter(x=>x.dept&&String(x.date).slice(0,7)===m).forEach(x=>{
+  const k=+x.dept;rows[k]=rows[k]||{qty:0,val:0};
+  rows[k].qty+=+x.qty||0;rows[k].val=r2(rows[k].val+(+x.qty||0)*(+(item(s,x.item)||{}).buy||0))});
+ return rows}
+function VRepStock(s,m){
+ const rows=repDeptUse(s,m),keys=Object.keys(rows);
+ let h='<div class=sec><h3>🏥 استهلاك الأقسام من المخزن — '+mname(m)+'</h3>';
+ h+=keys.length?'<table class=ptbl><tr><th>القسم</th><th>الكمية</th><th>القيمة (بسعر الشراء)</th></tr>'
+  +keys.map(k=>'<tr><td><b>'+esc(deptName(s,k)||'—')+'</b></td><td>'+num(rows[k].qty)+'</td><td>'+num(rows[k].val)+'</td></tr>').join('')
+  +'<tr><td><b>الإجمالي</b></td><td><b>'+num(keys.reduce((t,k)=>t+rows[k].qty,0))+'</b></td><td><b>'+num(keys.reduce((t,k)=>t+rows[k].val,0))+' ج</b></td></tr></table>'
+  :'<p class=hint>مفيش صرف أقسام الشهر ده.</p>';
+ h+='</div>';
+ return h}
+function supBal(s,id){
+ const recv=(s.purchases||[]).filter(p=>+p.supplier===+id&&p.status==='received').reduce((t,p)=>t+poTotal(p),0);
+ const paid=(s.expenses||[]).filter(e=>e.src==='supplierPay'&&+e.ref===+id).reduce((t,e)=>t+(+e.amt||0),0);
+ return {recv:r2(recv),paid:r2(paid),due:r2(recv-paid)}}
+function VRepSup(s){
+ const sups=s.suppliers||[];
+ let h='<div class=sec><h3>🚚 أرصدة الموردين</h3>';
+ if(!sups.length)return h+'<p class=hint>مفيش موردين.</p></div>';
+ h+='<table class=ptbl><tr><th>المورد</th><th>مشتريات مستلمة</th><th>مسدد</th><th>الباقي</th><th></th></tr>'
+  +sups.map(x=>{const b=supBal(s,x.id);
+   return '<tr><td><b>'+esc(x.name)+'</b></td><td>'+num(b.recv)+'</td><td>'+num(b.paid)+'</td>'
+   +'<td'+(b.due>0?' class=over':'')+'><b>'+num(b.due)+'</b></td>'
+   +'<td>'+(b.due>0&&canAct('expense')?'<button class="add sm" onclick="supPayAsk('+x.id+')">سداد</button>':'')+'</td></tr>'}).join('')
+  +'</table>';
+ h+='<p class=hint>الباقي = قيمة أوامر الشراء المستلمة ناقص اللي اتصرف للمورد من هنا. السداد بيتسجل مصروف في يومية الخزنة.</p></div>';
+ return h}
+window.supPayAsk=async id=>{const s=store(),x=(s.suppliers||[]).find(y=>y.id===id);if(!x)return;
+ const b=supBal(s,id);
+ const v=await prompt2('المبلغ المسدد لـ '+x.name+' (الباقي '+num(b.due)+' ج)','');
+ if(v===null)return;
+ const amt=+String(v).replace(/[^0-9.]/g,'');
+ if(!(amt>0))return warn('اكتب مبلغ صح','السداد');
+ const e={id:nid(s,'expenses'),date:TODAY(),at:NOWT(),t:'سداد لمورد — '+x.name,amt:r2(amt),src:'supplierPay',ref:id,
+  by:(curUser()||{}).name||(curUser()||{}).u||''};
+ s.expenses.push(e);save(s);render();toast('اتسجل السداد')};
 
 /* ===== التوجيه ===== */
 const TABS={today:'الرئيسية',patients:'المرضى',queue:'العيادات',inpatient:'الداخلي',er:'الطوارئ',or:'العمليات',orders:'الطلبات',materials:'المشتريات',hr:'الموظفين',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',reports:'التقارير',settings:'الإعدادات'};
@@ -1003,6 +1104,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
  const dues=s.invoices.reduce((x,v)=>x+invDue(s,v),0);
  const low=s.items.filter(i=>stockQty(s,i.id)<=(+i.min||0));
  let h='<div class=wlcm>🏥 أهلاً '+esc(u.name||u.u)+' <small>· '+fdate(t)+'</small></div>';
+ h+=VTodayBackup();
  h+='<div class=cards>'
   +'<div class=card><small>مرضى النهاردة</small><b>'+todays.length+'</b></div>'
   +'<div class=card><small>في الانتظار</small><b>'+waiting.length+'</b></div>'
@@ -1404,9 +1506,10 @@ function VItem(id){const s=store();const isNew=!id;const it=isNew?null:item(s,id
  if(!isNew){
   h+='<div class=sec><h3>📦 حركة المخزون — الرصيد الحالي <b>'+num(qy)+'</b> '+esc(it.unit||'')+'</h3>';
   if(canAct('stockEdit'))h+='<form class=inl onsubmit="moveSave(event,'+it.id+')">'
-   +'<select name=type><option value=in>وارد (شراء / إضافة)</option><option value=out>منصرف (سحب / تلف)</option></select>'
+   +'<select name=type><option value=in>تسوية وارد (رصيد افتتاحي / تصحيح)</option><option value=out>تسوية منصرف (تلف / تصحيح)</option></select>'
    +'<input name=qty type=number min=0 step=1 placeholder="الكمية" required><input name=note placeholder="البيان (مورد، فاتورة شراء، تلف…)">'
-   +'<button class=add>تسجيل الحركة</button></form>';
+   +'<button class=add>تسجيل الحركة</button></form>'
+   +'<p class=hint>الشراء من مورد بيتسجل من شاشة «المشتريات» — هنا للتسويات والرصيد الافتتاحي بس.</p>';
   h+=mv.length?'<table class=ptbl><tr><th>التاريخ</th><th>النوع</th><th>الكمية</th><th>البيان</th><th>بواسطة</th></tr>'
    +mv.slice(0,60).map(m=>'<tr><td>'+fdate(m.date)+'</td><td>'+(m.type==='in'?'وارد':(m.patient?'صرف لمريض':'منصرف'))+'</td>'
    +'<td'+(m.type==='out'?' class=over':'')+'>'+(m.type==='out'?'-':'+')+num(m.qty)+'</td><td><small>'+esc(m.note||'')+'</small></td><td><small>'+esc(m.by||'')+'</small></td></tr>').join('')+'</table>'
@@ -1468,7 +1571,10 @@ window.disAdd=ev=>{ev.preventDefault();const f=Object.fromEntries(new FormData(e
  render()};
 window.disDel=i=>{disLines.splice(i,1);render()};
 window.disSetPaid=v=>{disPaid=v};
-window.disSave=()=>{const s=store();if(!disPid||!disLines.length)return;
+window.disSave=async()=>{const s=store();if(!disPid||!disLines.length)return;
+ const short=disLines.filter(l=>stockQty(s,l.item)<l.qty);
+ if(short.length){const names=short.map(l=>l.name+' (المتاح '+num(stockQty(s,l.item))+')').join('، ');
+  if(!(await ask('الرصيد مش كفاية في: '+names+'. تحب تصرف برضه؟','الرصيد قليل','صرف برضه')))return}
  const tot=disLines.reduce((t,l)=>t+l.qty*l.price,0);
  const v={id:nid(s,'invoices'),no:String(+s.cfg.invno||1),patient:+disPid,date:TODAY(),clinic:0,
   items:disLines.map(l=>({name:l.name,price:l.price,qty:l.qty})),disc:0,
@@ -1507,14 +1613,16 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
   +'<div class=card><small>مصاريف النهاردة</small><b class="'+(expTSum?'over':'')+'">'+num(expTSum)+'</b></div>'
   +'<div class=card><small>صافي الدرج</small><b>'+num(collT-expTSum)+'</b></div>'
   +'<div class=card><small>على الحساب (شركات/تأمين)</small><b>'+num(creditT)+'</b></div></div>';
- if(canAct('expense'))h+='<form class=inl onsubmit="expAdd(event)"><input name=amt type=number min=0.01 step=0.01 placeholder="المبلغ" required><input name=t placeholder="البيان (مشتريات، أجرة، كهربا…)" required><button class=add>تسجيل مصروف</button></form>';
- if(expT.length)h+='<table class=ptbl><tr><th>البيان</th><th>المبلغ</th><th></th></tr>'+expT.map(e=>'<tr><td>'+esc(e.t)+'</td><td class=over>'+num(e.amt)+'</td><td>'+(canAct('expense')?'<button class=x onclick="expDel('+e.id+')">✕</button>':'')+'</td></tr>').join('')+'</table>';
+ if(canAct('expense'))h+='<form class=inl onsubmit="expAdd(event)"><input name=amt type=number min=0.01 step=0.01 placeholder="المبلغ" required><input name=t placeholder="البيان (أجرة، كهربا، صيانة…)" required><button class=add>تسجيل مصروف</button></form>';
+ if(expT.length)h+='<table class=ptbl><tr><th>البيان</th><th>المبلغ</th><th></th></tr>'+expT.map(e=>'<tr><td>'+esc(e.t)+(e.src?' <span class=tag>أوتوماتيك</span>':'')+'</td><td class=over>'+num(e.amt)+'</td><td>'+(canAct('expense')&&!e.src?'<button class=x onclick="expDel('+e.id+')">✕</button>':'')+'</td></tr>').join('')+'</table>';
  if(invT.length)h+='<h4>فواتير النهاردة</h4><table class=ptbl><tr><th>رقم</th><th>المريض</th><th>الإجمالي</th><th>الباقي</th></tr>'
   +invT.map(v=>{const p=pat(s,v.patient),due=invDue(s,v);return '<tr><td><a href="#" onclick="go(\'inv-'+v.id+'\');return false">'+esc(v.no)+'</a></td><td>'+esc(p?p.name:'')+'</td><td>'+num(invTotal(v))+'</td><td'+(due>0?' class=over':'')+'>'+(due>0?num(due):'—')+'</td></tr>'}).join('')+'</table>';
  if(canAct('closeDay'))h+='<button class="add t13big" onclick="closeDay()">🧾 تقفيلة اليوم وطباعة التقرير</button>';
  h+='</div>';
  const cl=(s.closings||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  if(cl.length)h+='<div class=sec><h3>التقفيلات</h3>'+cl.slice(0,12).map(x=>'<div class=invrow><span class=no>'+fdate(x.date)+'</span><span class=m><b>تحصيل '+num(x.coll)+' ج</b><br><small>'+x.invCount+' فاتورة · مصاريف '+num(x.exp)+' ج</small></span><b>'+num(x.net)+'</b><button class="add sm" onclick="go(\'close-'+x.id+'\')">عرض</button></div>').join('')+'</div>';
+ h+=VRepStock(s,m);
+ h+=VRepSup(s);
  return h}
 window.repSet=v=>{repMonth=v;render()};
 window.expAdd=e=>{e.preventDefault();if(!need('expense'))return;const f=Object.fromEntries(new FormData(e.target)),s=store();
@@ -1619,6 +1727,7 @@ function VSettings(){const s=store(),c=s.cfg;
  +'<form class=inl onsubmit="srvAdd(event)"><input name=name placeholder="خدمة جديدة" required><input name=price type=number min=0 step=0.01 placeholder="السعر" style="max-width:110px"><button class=add>＋ ضيف خدمة</button></form></div>';
 
  h+=VDeptBeds(s);
+ h+=VBkup();
  h+='<h3>🎨 شكل البرنامج</h3>'+VLook();
  if(isAdmin())h+=VUsers();
  h+='<div class=panel style="margin-top:14px"><b>الإصدار <span dir=ltr>'+APP_VER+'</span></b>'
