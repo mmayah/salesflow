@@ -1,0 +1,343 @@
+'use strict';
+/* cloud.js — النسخة اليومية المشفّرة على مشروع Firebase بتاع المستشفى (Firestore).
+   مفيش أي مكتبة خارجية: تسجيل الدخول Firebase Auth بالـ REST، القراءة والكتابة على Firestore
+   بالـ REST، والتشفير AES-256-GCM بمفتاح مشتق من كلمة سر بكلمة PBKDF2.
+   النسخة المحلية (ملف على فلاشة/جهاز) هي الأساس — اللي هنا نسخة زيادة برّه المكان. */
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const CHUNK = 600000;        // حروف base64 في المستند الواحد (حد Firestore ~1 ميجا للمستند)
+const PBKDF = 200000;
+const KEEP_DEFAULT = 14;     // عدد الأيام اللي بتفضل على السحابة
+
+function makeCloud(d) {
+  const CF = path.join(d.DATA, 'cloud.json');
+  let TOK = null;
+
+  /* ---------- الإعدادات ---------- */
+  const cfg = () => {
+    try { const c = JSON.parse(fs.readFileSync(CF, 'utf8')); return (c && typeof c === 'object') ? c : { on: false }; }
+    catch (e) { return { on: false }; }
+  };
+  const save = c => { try { fs.writeFileSync(CF, JSON.stringify(c, null, 1), 'utf8'); fs.chmodSync(CF, 0o600); } catch (e) { d.log('مشكلة في حفظ إعدادات السحابة:', e.message); } };
+  const upd = patch => { const c = Object.assign(cfg(), patch); save(c); return c; };
+
+  const base = c => ({
+    auth: c.authBase || 'https://identitytoolkit.googleapis.com',
+    token: c.tokenBase || 'https://securetoken.googleapis.com',
+    fs: c.fsBase || 'https://firestore.googleapis.com',
+    pid: c.pid || 'salesflow-ad591',
+    key: c.key || 'AIzaSyCmQnJtVmOTOC_8mYlcUXw_obm9npJVcAo'
+  });
+
+  function fbMsg(j) {
+    const e = (j && j.error) || {};
+    const m = e.message || String((j && j.error) || '');
+    if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(m)) return 'إيميل أو كلمة سر حساب النسخ غلط';
+    if (/PERMISSION_DENIED|insufficient/i.test(m)) return 'الحساب مش مسموح له يكتب في مسار النسخ — راجع الـ Rules';
+    if (/API key|API_KEY/i.test(m)) return 'مفتاح المشروع غلط';
+    if (/QUOTA|RESOURCE_EXHAUSTED/i.test(m)) return 'الكوتة اليومية للمشروع خلصت';
+    return m || 'مشكلة في فايربيز';
+  }
+
+  /* ---------- الدخول على Firebase ---------- */
+  async function signIn(c) {
+    const b = base(c);
+    const r = await fetch(b.auth + '/v1/accounts:signInWithPassword?key=' + encodeURIComponent(b.key), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: c.email, password: c.pass, returnSecureToken: true })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(fbMsg(j));
+    TOK = { tok: j.idToken, rt: j.refreshToken, uid: j.localId, exp: Date.now() + (+j.expiresIn || 3600) * 1000 - 120000 };
+    if (c.rt !== j.refreshToken) upd({ rt: j.refreshToken, uid: j.localId });
+    return TOK;
+  }
+
+  async function token(c) {
+    if (TOK && TOK.exp > Date.now()) return TOK.tok;
+    const b = base(c);
+    if (c.rt) {
+      try {
+        const r = await fetch(b.token + '/v1/token?key=' + encodeURIComponent(b.key), {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: c.rt })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.id_token) {
+          TOK = { tok: j.id_token, rt: j.refresh_token || c.rt, uid: j.user_id, exp: Date.now() + (+j.expires_in || 3600) * 1000 - 120000 };
+          if (TOK.rt !== c.rt) upd({ rt: TOK.rt });
+          return TOK.tok;
+        }
+      } catch (_) {}
+    }
+    return (await signIn(c)).tok;
+  }
+
+  /* ---------- Firestore REST ---------- */
+  const docUrl = (b, p) => b.fs + '/v1/projects/' + b.pid + '/databases/(default)/documents/' + p;
+
+  async function fsSet(c, docPath, fields) {
+    const b = base(c); const tk = await token(c);
+    const r = await fetch(docUrl(b, docPath), {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+      body: JSON.stringify({ fields })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(fbMsg(j));
+    return j;
+  }
+
+  async function fsGet(c, docPath) {
+    const b = base(c); const tk = await token(c);
+    const r = await fetch(docUrl(b, docPath), { headers: { Authorization: 'Bearer ' + tk } });
+    if (r.status === 404) return null;
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(fbMsg(j));
+    return j;
+  }
+
+  async function fsList(c, coll) {
+    const b = base(c); const tk = await token(c);
+    const out = []; let page = '';
+    for (let k = 0; k < 10; k++) {
+      const u = docUrl(b, coll) + '?pageSize=300' + (page ? '&pageToken=' + encodeURIComponent(page) : '');
+      const r = await fetch(u, { headers: { Authorization: 'Bearer ' + tk } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(fbMsg(j));
+      for (const doc of (j.documents || [])) {
+        const full = String(doc.name || '').split('/documents/')[1] || '';
+        out.push({ id: full.split('/').pop() || '', path: full, f: doc.fields || {} });
+      }
+      if (!j.nextPageToken) break;
+      page = j.nextPageToken;
+    }
+    return out;
+  }
+
+  async function fsDel(c, docPath) {
+    const b = base(c); const tk = await token(c);
+    const r = await fetch(docUrl(b, docPath), { method: 'DELETE', headers: { Authorization: 'Bearer ' + tk } });
+    if (!r.ok && r.status !== 404) { const j = await r.json().catch(() => ({})); throw new Error(fbMsg(j)); }
+  }
+
+  /* ---------- التشفير ---------- */
+  function encBackup(obj, phrase) {
+    const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
+    const key = crypto.pbkdf2Sync(String(phrase), salt, PBKDF, 32, 'sha256');
+    const ci = crypto.createCipheriv('aes-256-gcm', key, iv);
+    const ct = Buffer.concat([ci.update(Buffer.from(JSON.stringify(obj), 'utf8')), ci.final()]);
+    return JSON.stringify({
+      v: 1, alg: 'AES-256-GCM', kdf: 'PBKDF2-SHA256-' + PBKDF, at: d.nowISO(),
+      salt: salt.toString('base64'), iv: iv.toString('base64'),
+      tag: ci.getAuthTag().toString('base64'), ct: ct.toString('base64')
+    });
+  }
+
+  function decBackup(txt, phrase) {
+    let o;
+    try { o = JSON.parse(txt); } catch (e) { throw new Error('الملف المشفّر مش مقروء'); }
+    if (!o || o.v !== 1 || !o.salt || !o.iv || !o.tag || !o.ct) throw new Error('الملف المشفّر مش من البرنامج');
+    const key = crypto.pbkdf2Sync(String(phrase), Buffer.from(o.salt, 'base64'), PBKDF, 32, 'sha256');
+    let pt;
+    try {
+      const dc = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(o.iv, 'base64'));
+      dc.setAuthTag(Buffer.from(o.tag, 'base64'));
+      pt = Buffer.concat([dc.update(Buffer.from(o.ct, 'base64')), dc.final()]);
+    } catch (e) { throw new Error('كلمة سر التشفير غلط أو الملف اتغيّر'); }
+    return JSON.parse(pt.toString('utf8'));
+  }
+
+  /* ---------- الرفع ---------- */
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  async function upload() {
+    const c = cfg();
+    if (!c.on) throw new Error('الرفع للسحابة متوقف');
+    if (!c.email || !c.pass || !c.phrase) throw new Error('إعدادات السحابة ناقصة');
+    const payload = { app: 'el-nahas-hmis', ver: d.APP_VER, at: d.nowISO(), data: d.fullState(), users: { ver: 1, users: d.listUsers(true) } };
+    const enc = encBackup(payload, c.phrase);
+    const b64 = Buffer.from(enc, 'utf8').toString('base64');
+    const sha = crypto.createHash('sha256').update(b64).digest('hex');
+    const date = today();
+    const parts = [];
+    for (let i = 0; i < b64.length; i += CHUNK) parts.push(b64.slice(i, i + CHUNK));
+    const t0 = Date.now();
+    for (let i = 0; i < parts.length; i++) {
+      await fsSet(c, 'hospital_backups/' + date + '_p' + i, {
+        s: { stringValue: parts[i] }, n: { integerValue: String(i) }, d: { stringValue: date }, h: { stringValue: sha }
+      });
+    }
+    await fsSet(c, 'hospital_backups/' + date, {
+      n: { integerValue: String(parts.length) }, h: { stringValue: sha }, at: { stringValue: d.nowISO() },
+      ver: { stringValue: d.APP_VER }, size: { integerValue: String(b64.length) }, ms: { integerValue: String(Date.now() - t0) }
+    });
+    let pruned = 0;
+    try { pruned = await prune(c, date); } catch (e) { d.log('تنضيف النسخ القديمة فشل:', e.message); }
+    upd({ lastAt: Date.now(), lastOk: Date.now(), lastDate: date, lastErr: '', lastSize: b64.length, lastParts: parts.length });
+    d.log('رفع نسخة سحابية:', date, '·', parts.length, 'قطعة ·', Math.round(b64.length / 1024), 'كيلو');
+    return { date, parts: parts.length, size: b64.length, pruned };
+  }
+
+  async function prune(c, keepDate) {
+    const keep = +c.keep > 0 ? +c.keep : KEEP_DEFAULT;
+    const docs = await fsList(c, 'hospital_backups');
+    const dates = [...new Set(docs.map(x => (x.f.d && x.f.d.stringValue) || '').filter(Boolean))].sort();
+    if (dates.length <= keep) return 0;
+    const drop = dates.slice(0, dates.length - keep);
+    let n = 0;
+    for (const dt of drop) for (const x of docs) {
+      const f = x.f;
+      if (((f.d && f.d.stringValue) || '') !== dt && x.id !== dt) continue;
+      await fsDel(c, 'hospital_backups/' + x.id); n++;
+    }
+    return n;
+  }
+
+  /* ---------- القراءة والقائمة ---------- */
+  async function list() {
+    const c = cfg();
+    const docs = await fsList(c, 'hospital_backups');
+    const out = [];
+    for (const x of docs) {
+      if (String(x.id).indexOf('_p') > 0) continue;
+      const f = x.f;
+      if (!f || !f.n || !f.h) continue;                 // مش مستند نسخة (زي _ping)
+      out.push({
+        date: x.id,
+        at: (f.at && f.at.stringValue) || '',
+        parts: +((f.n && f.n.integerValue) || 0),
+        size: +((f.size && f.size.integerValue) || 0),
+        ver: (f.ver && f.ver.stringValue) || ''
+      });
+    }
+    return out.sort((a, b) => (a.date < b.date ? 1 : -1));
+  }
+
+  async function download(date) {
+    const c = cfg();
+    if (!c.phrase) throw new Error('كلمة سر التشفير مش محفوظة على السيرفر');
+    const man = await fsGet(c, 'hospital_backups/' + date);
+    if (!man) throw new Error('مفيش نسخة بالتاريخ ده على السحابة');
+    const f = man.fields || {};
+    const n = +((f.n && f.n.integerValue) || 0);
+    const sha = (f.h && f.h.stringValue) || '';
+    if (!n) throw new Error('بيانات النسخة السحابية ناقصة');
+    let b64 = '';
+    for (let i = 0; i < n; i++) {
+      const p = await fsGet(c, 'hospital_backups/' + date + '_p' + i);
+      if (!p || !p.fields || !p.fields.s) throw new Error('قطعة رقم ' + (i + 1) + ' مش موجودة');
+      b64 += p.fields.s.stringValue || '';
+    }
+    if (sha && crypto.createHash('sha256').update(b64).digest('hex') !== sha) throw new Error('النسخة السحابية تالفة (البصمة مش مطابقة)');
+    return decBackup(Buffer.from(b64, 'base64').toString('utf8'), c.phrase);
+  }
+
+  /* ---------- الشغل الليلي ---------- */
+  let busy = false;
+  async function tick() {
+    if (busy) return;
+    const c = cfg();
+    if (!c.on || !c.email || !c.pass || !c.phrase) return;
+    if (c.lastDate === today()) return;
+    const wait = c.lastErr ? 30 * 60000 : 0;                 // بعد فشل: نحاول تاني بعد نص ساعة
+    if (c.lastTry && Date.now() - c.lastTry < wait) return;
+    busy = true;
+    upd({ lastTry: Date.now() });
+    try { await upload(); upd({ lastErr: '' }); }
+    catch (e) { upd({ lastErr: String(e.message || e) }); d.log('رفع النسخة السحابية فشل:', e.message); }
+    finally { busy = false; }
+  }
+
+  function status() {
+    const c = cfg();
+    const t = today();
+    return {
+      ok: true, on: !!c.on, email: c.email || '', pid: base(c).pid, keep: +c.keep > 0 ? +c.keep : KEEP_DEFAULT,
+      hasPass: !!c.pass, hasPhrase: !!c.phrase, hasRt: !!c.rt,
+      lastAt: c.lastAt || null, lastOk: c.lastOk || null, lastErr: c.lastErr || '',
+      lastSize: c.lastSize || 0, lastParts: c.lastParts || 0, lastDate: c.lastDate || '',
+      today: t, todayDone: c.lastDate === t
+    };
+  }
+
+  /* ---------- الـ API ---------- */
+  async function handle(p, m, a, req, res, send, readBody) {
+    if (p === '/api/cloud' && m === 'GET') {
+      if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'السحابة للمدير بس' }), true;
+      return send(res, 200, status()), true;
+    }
+
+    if (p === '/api/cloud/config' && m === 'POST') {
+      if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'السحابة للمدير بس' }), true;
+      const b = await readBody(req);
+      const cur = cfg();
+      const next = Object.assign({}, cur);
+      if (b.email != null) next.email = String(b.email).trim();
+      if (b.pass) next.pass = String(b.pass);
+      if (b.phrase) next.phrase = String(b.phrase);
+      if (b.keep != null) next.keep = Math.max(1, Math.min(60, +b.keep || KEEP_DEFAULT));
+      if (b.on != null) next.on = !!b.on;
+      if (b.pid) next.pid = String(b.pid).trim();
+      if (b.key) next.key = String(b.key).trim();
+      if (b.off) { next.on = false; }
+      TOK = null;
+      save(next);
+      if (next.email && next.pass) {
+        try { await signIn(next); upd({ lastErr: '' }); }
+        catch (e) { upd({ lastErr: String(e.message || e), on: false }); return send(res, 400, { ok: false, error: String(e.message || e), status: status() }), true; }
+      }
+      return send(res, 200, { ok: true, status: status() }), true;
+    }
+
+    if (p === '/api/cloud/now' && m === 'POST') {
+      if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'السحابة للمدير بس' }), true;
+      try {
+        const r = await upload();
+        st_audit(a, 'cloud', r);
+        return send(res, 200, { ok: true, result: r, status: status() }), true;
+      } catch (e) { return send(res, 400, { ok: false, error: String(e.message || e), status: status() }), true; }
+    }
+
+    if (p === '/api/cloud/list' && m === 'GET') {
+      if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'السحابة للمدير بس' }), true;
+      try { return send(res, 200, { ok: true, list: await list() }), true; }
+      catch (e) { return send(res, 400, { ok: false, error: String(e.message || e) }), true; }
+    }
+
+    if (p === '/api/cloud/restore' && m === 'POST') {
+      if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمدير بس' }), true;
+      const b = await readBody(req);
+      const date = String(b.date || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return send(res, 400, { ok: false, error: 'اختار تاريخ النسخة' }), true;
+      try {
+        const payload = await download(date);
+        const r = d.restore(payload, a.u.u, 'cloud:' + date);
+        st_audit(a, 'cloud-restore', { date });
+        return send(res, 200, { ok: true, date, version: r && r.version }), true;
+      } catch (e) { return send(res, 400, { ok: false, error: String(e.message || e) }), true; }
+    }
+
+    if (p === '/api/cloud/test' && m === 'POST') {
+      if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'السحابة للمدير بس' }), true;
+      const c = cfg();
+      try {
+        if (!c.email || !c.pass) throw new Error('اكتب إيميل وكلمة سر حساب النسخ الأول');
+        await signIn(c);
+        await fsSet(c, 'hospital_backups/_ping', { at: { stringValue: d.nowISO() }, by: { stringValue: a.u.u } });
+        return send(res, 200, { ok: true, msg: 'الاتصال بمشروع فايربيز شغال والكتابة مسموحة' }), true;
+      } catch (e) { return send(res, 400, { ok: false, error: String(e.message || e) }), true; }
+    }
+
+    return false;
+  }
+
+  function st_audit(a, kind, detail) {
+    try { d.audit(a.u.u, kind, JSON.stringify(detail || {})); } catch (_) {}
+  }
+
+  return { cfg, status, upload, list, download, tick, handle, encBackup, decBackup, signIn, token };
+}
+
+module.exports = { makeCloud, CHUNK, PBKDF };

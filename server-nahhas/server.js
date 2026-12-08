@@ -8,6 +8,7 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
+const { makeCloud } = require('./cloud.js');
 
 const ROOT = __dirname;
 const PUB = path.join(ROOT, 'public');
@@ -300,33 +301,8 @@ async function handleApi(req, res, url) {
     if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمدير بس' });
     const b = await readBody(req, 96 * 1024 * 1024);
     const p2 = b.payload || b;
-    const d = p2 && p2.data;
-    if (!d || !Array.isArray(d.patients)) return send(res, 400, { ok: false, error: 'الملف ده مش نسخة من البرنامج' });
-    try {
-      tx(() => {
-        st('DELETE FROM rec').run();
-        st('DELETE FROM meta WHERE k IN (?,?,?)').run('cfg', 'govs', '_id');
-        const up = st('INSERT INTO rec(coll,id,json) VALUES(?,?,?) ON CONFLICT(coll,id) DO UPDATE SET json=excluded.json');
-        for (const coll of Object.keys(d)) {
-          if (coll === 'cfg' || coll === 'govs' || coll === '_id') continue;
-          if (!Array.isArray(d[coll])) continue;
-          for (const r of d[coll]) if (r && r.id != null) up.run(coll, +r.id, JSON.stringify(r));
-        }
-        if (d.cfg) metaSet('cfg', d.cfg);
-        if (d.govs) metaSet('govs', d.govs);
-        if (d._id) metaSet('_id', d._id);
-        if (p2.users && Array.isArray(p2.users.users) && p2.users.users.length) {
-          st('DELETE FROM users').run();
-          const put = st('INSERT INTO users(u,json) VALUES(?,?)');
-          for (const u of p2.users.users) if (u && u.u) put.run(String(u.u), JSON.stringify(u));
-        }
-        metaSet('backupAt', Date.now());
-        bumpVer();
-        st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'restore', JSON.stringify({ at: p2.at || null }));
-      });
-    } catch (e) { return send(res, 500, { ok: false, error: e.message }); }
-    log('رجوع من نسخة بواسطة', a.u.u);
-    return send(res, 200, { ok: true, version: getVer() });
+    try { const r = doRestore(p2, a.u.u, 'file'); return send(res, 200, { ok: true, version: r.version }); }
+    catch (e) { return send(res, /مش نسخة/.test(String(e.message)) ? 400 : 500, { ok: false, error: e.message }); }
   }
 
   if (p === '/api/backup-done' && m === 'POST') { metaSet('backupAt', Date.now()); return send(res, 200, { ok: true }); }
@@ -340,8 +316,48 @@ async function handleApi(req, res, url) {
     });
   }
 
+  if (p.indexOf('/api/cloud') === 0) {
+    if (await cloud.handle(p, m, a, req, res, send, readBody)) return;
+  }
+
   return send(res, 404, { ok: false, error: 'مش موجود' });
 }
+
+/* ---------- الرجوع من نسخة (محلي أو من السحابة) ---------- */
+function doRestore(p2, who, note) {
+  const d = p2 && p2.data;
+  if (!d || !Array.isArray(d.patients)) throw new Error('الملف ده مش نسخة من البرنامج');
+  tx(() => {
+    st('DELETE FROM rec').run();
+    st('DELETE FROM meta WHERE k IN (?,?,?)').run('cfg', 'govs', '_id');
+    const up = st('INSERT INTO rec(coll,id,json) VALUES(?,?,?) ON CONFLICT(coll,id) DO UPDATE SET json=excluded.json');
+    for (const coll of Object.keys(d)) {
+      if (coll === 'cfg' || coll === 'govs' || coll === '_id') continue;
+      if (!Array.isArray(d[coll])) continue;
+      for (const r of d[coll]) if (r && r.id != null) up.run(coll, +r.id, JSON.stringify(r));
+    }
+    if (d.cfg) metaSet('cfg', d.cfg);
+    if (d.govs) metaSet('govs', d.govs);
+    if (d._id) metaSet('_id', d._id);
+    if (p2.users && Array.isArray(p2.users.users) && p2.users.users.length) {
+      st('DELETE FROM users').run();
+      const put = st('INSERT INTO users(u,json) VALUES(?,?)');
+      for (const u of p2.users.users) if (u && u.u) put.run(String(u.u), JSON.stringify(u));
+    }
+    metaSet('backupAt', Date.now());
+    bumpVer();
+    st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), who, 'restore', JSON.stringify({ at: p2.at || null, from: note || 'file' }));
+  });
+  log('رجوع من نسخة بواسطة', who, note || 'file');
+  return { version: getVer() };
+}
+
+/* ---------- السحابة: نسخة يومية مشفّرة على مشروع Firebase بتاعه ---------- */
+const cloud = makeCloud({
+  APP_VER, DATA, nowISO, fullState, listUsers,
+  restore: (payload, who, note) => doRestore(payload, who, note),
+  log, audit: (u, k, dt) => st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u, k, dt)
+});
 
 /* ---------- السيرفر ---------- */
 const server = http.createServer((req, res) => {
@@ -409,3 +425,5 @@ function start(port, tries) {
   server.listen(port, '0.0.0.0');
 }
 start(PORT0);
+setTimeout(() => { cloud.tick().catch(() => {}); }, 90 * 1000);
+setInterval(() => { cloud.tick().catch(() => {}); }, 15 * 60 * 1000);

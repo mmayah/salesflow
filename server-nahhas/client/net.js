@@ -378,18 +378,127 @@
   window.nhRetry = function () { failN = 0; frozen = null; if (hasPending()) doFlush(); else pull(true); };
   window.nhPending = hasPending;
 
-  /* لوحة حالة السيرفر جوه الإعدادات (بدل لوحة السحابة القديمة) */
+  /* ---------- السحابة: نسخة يومية مشفّرة على Firebase ---------- */
+  var CL = null;
+  function clKb(n) { return n ? Math.round(n / 1024) + ' كيلو' : '—'; }
+  function clDate(t) {
+    if (!t) return '';
+    try { var d = new Date(t); return d.toLocaleDateString('ar-EG') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+    catch (e) { return ''; }
+  }
+  function clLine(c) {
+    if (!c) return 'بحمّل الحالة…';
+    if (!c.email || !c.hasPass || !c.hasPhrase) return 'مش مظبوطة — محتاجة إعداد مرة واحدة (الخطوات في CLOUD-SETUP-AR.txt).';
+    if (!c.on) return 'الرفع الليلي متوقف.';
+    if (c.todayDone) return 'تمام — نسخة النهاردة مرفوعة (' + clKb(c.lastSize) + ').';
+    if (c.lastErr) return 'آخر محاولة فشلت: ' + c.lastErr + ' — هيحاول تاني لوحده.';
+    return 'مظبوطة — آخر نسخة مرفوعة: ' + (c.lastDate || 'لسه مفيش') + '.';
+  }
+  function clBody() {
+    var c = CL;
+    var h = '<p class=hint>الحالة: <b>' + clLine(c) + '</b></p>';
+    if (!c) return h;
+    if (!c.email || !c.hasPass || !c.hasPhrase) {
+      h += '<form onsubmit="return cloudSaveCfg(event)">' +
+        '<input name=email type=email dir=ltr placeholder="إيميل حساب النسخ" value="' + (c.email || '') + '" required>' +
+        '<input name=pass type=password dir=ltr placeholder="كلمة سر حساب النسخ" required>' +
+        '<input name=phrase type=password dir=ltr placeholder="كلمة سر التشفير — اكتبها واحفظها في مكان آمن" required>' +
+        '<input name=keep type=number min=1 max=60 value="' + (c.keep || 14) + '" placeholder="عدد الأيام على السحابة">' +
+        '<button class=add>حفظ وتشغيل</button></form>' +
+        '<p class=hint>كلمة سر التشفير هي مفتاح النسخ: من غيرها مفيش حد يقدر يفتح النسخة السحابية، ولا إحنا. لو ضاعت، النسخ القديمة مش هتتفتح.</p>';
+      return h;
+    }
+    h += '<p class=hint>الحساب: <b dir=ltr>' + c.email + '</b> · بتفضل على السحابة <b>' + c.keep + '</b> يوم · آخر رفع: <b>' + (clDate(c.lastOk) || 'لسه مفيش') + '</b></p>';
+    h += '<p><button class=add onclick="cloudNow()">⬆ ارفع نسخة دلوقتي</button> ' +
+      '<button class="add grey" onclick="cloudList()">☁ النسخ اللي على السحابة</button> ' +
+      '<button class="add grey" onclick="cloudTest()">اختبر الاتصال</button></p>';
+    h += c.on
+      ? '<p><button class="add grey" onclick="cloudToggle(0)">وقّف الرفع الليلي</button></p>'
+      : '<p><button class=add onclick="cloudToggle(1)">شغّل الرفع الليلي</button></p>';
+    h += '<div id="nh-cloud-list"></div>';
+    return h;
+  }
+  function clPaint() {
+    var b = document.getElementById('nh-cloud-body');
+    if (b) b.innerHTML = clBody();
+  }
+  async function clLoad() {
+    try { CL = await req('/api/cloud', { timeout: 15000 }); } catch (e) { CL = { on: false, lastErr: e.message }; }
+    clPaint();
+  }
+  function clMsg(t) { try { toast(t); } catch (e) { alert(t); } }
+  window.cloudSaveCfg = async function (ev) {
+    ev.preventDefault();
+    var f = new FormData(ev.target);
+    var body = { email: String(f.get('email') || '').trim(), pass: String(f.get('pass') || ''), phrase: String(f.get('phrase') || ''), keep: +f.get('keep') || 14, on: true };
+    try { var r = await req('/api/cloud/config', { method: 'POST', body: JSON.stringify(body), timeout: 30000 }); CL = r.status; clPaint(); clMsg('اتظبطت — الرفع الليلي شغال'); }
+    catch (e) { clMsg(e.message); clLoad(); }
+  };
+  window.cloudToggle = async function (v) {
+    try { var r = await req('/api/cloud/config', { method: 'POST', body: JSON.stringify({ on: !!v }), timeout: 30000 }); CL = r.status; clPaint(); }
+    catch (e) { clMsg(e.message); }
+  };
+  window.cloudTest = async function () {
+    clMsg('بجرب الاتصال…');
+    try { var r = await req('/api/cloud/test', { method: 'POST', body: '{}', timeout: 40000 }); clMsg(r.msg || 'الاتصال شغال'); }
+    catch (e) { clMsg('فشل: ' + e.message); }
+    clLoad();
+  };
+  window.cloudNow = async function () {
+    clMsg('برفع نسخة…');
+    try { var r = await req('/api/cloud/now', { method: 'POST', body: '{}', timeout: 180000 }); CL = r.status; clPaint(); clMsg('اترفعت: ' + r.result.date + ' · ' + r.result.parts + ' قطعة'); }
+    catch (e) { clMsg('فشل: ' + e.message); clLoad(); }
+  };
+  window.cloudList = async function () {
+    var box = document.getElementById('nh-cloud-list');
+    if (box) box.innerHTML = '<p class=hint>بحمّل…</p>';
+    try {
+      var r = await req('/api/cloud/list', { timeout: 40000 });
+      var rows = (r.list || []).map(function (x) {
+        return '<tr><td dir=ltr>' + x.date + '</td><td>' + clKb(x.size) + '</td><td>' + x.parts + '</td>' +
+          '<td><button class="add sm" onclick="cloudRestore(\'' + x.date + '\')">رجّع النسخة دي</button></td></tr>';
+      }).join('');
+      if (box) box.innerHTML = rows
+        ? '<table class=grid><tr><th>التاريخ</th><th>الحجم</th><th>قطع</th><th></th></tr>' + rows + '</table>'
+        : '<p class=hint>مفيش نسخ على السحابة لسه.</p>';
+    } catch (e) { if (box) box.innerHTML = '<p class=hint>فشل: ' + e.message + '</p>'; }
+  };
+  window.cloudRestore = async function (date) {
+    var ok = confirm('هترجع بيانات السيرفر لنسخة يوم ' + date + '.\nكل اللي اتعمل بعد التاريخ ده هيتشال.\n\nخد نسخة محلية الأول لو مش متأكد. نكمل؟');
+    if (!ok) return;
+    clMsg('برجع من النسخة السحابية…');
+    try {
+      await req('/api/cloud/restore', { method: 'POST', body: JSON.stringify({ date: date }), timeout: 180000 });
+      clMsg('رجعت — البرنامج هيعيد التحميل');
+      setTimeout(function () { location.reload(); }, 800);
+    } catch (e) { clMsg('فشل: ' + e.message); }
+  };
+
+  /* لوحة حالة السيرفر جوه الإعدادات (بدل لوحة السحابة القديمة) */  /* لوحة حالة السيرفر جوه الإعدادات (بدل لوحة السحابة القديمة) */
   window.cloudPanel = function () {
     var st = mode;
     var txt = st === 'bad' ? '⚠ مفيش اتصال بالسيرفر' : (hasPending() ? 'بيتحفظ…' : 'متصل · كل حاجة محفوظة');
     var ips = location.host || '';
-    return '<h3>🖥 السيرفر</h3><div class="panel">' +
+    var h = '<h3>🖥 السيرفر</h3><div class="panel">' +
       '<p class=hint>البرنامج شغال من السيرفر، وكل الأجهزة بتقرا وتكتب عليه. مفيش نسخة من بيانات المرضى على الأجهزة.</p>' +
       '<p class=hint>عنوان السيرفر: <b dir=ltr>' + ips + '</b><br>افتح نفس العنوان من أي جهاز على شبكة المستشفى.</p>' +
       '<p class=hint>الحالة: <b>' + txt + '</b>' + (lastOkAt ? ' · آخر حفظ ' + hhmm() : '') + '</p>' +
       '<p class=hint>عدد النسخ المحفوظة على السيرفر: <b>' + VER + '</b></p>' +
-      '</div>';
+      '</div>' +
+      '<h3>☁ النسخة اليومية على السحابة</h3><div class="panel">' +
+      '<p class=hint>الأساس دايمًا: النسخة اللي بتنزل على فلاشة أو جهاز تاني (زرار «نزّل نسخة» تحت). اللي هنا نسخة زيادة برّه المكان — مشفّرة، وبتطلع لوحدها كل يوم بالليل على مشروع Firebase بتاعك.</p>' +
+      '<div id="nh-cloud-body">' + clBody() + '</div></div>';
+    clLoadSoon();
+    return h;
   };
+
+  /* بنحمّل حالة السحابة بعد ما اللوحة تتحط في الصفحة — ميكروتاسك بدل التايمر */
+  function clLoadSoon(n) {
+    Promise.resolve().then(function () {
+      if (!document.getElementById('nh-cloud-body')) { if ((n || 0) < 10) setTimeout(function () { clLoadSoon((n || 0) + 1); }, 40); return; }
+      clLoad();
+    });
+  }
 
   window.addEventListener('beforeunload', function (e) {
     if (hasPending()) { e.preventDefault(); e.returnValue = 'لسه فيه شغل مش محفوظ على السيرفر'; return e.returnValue; }
