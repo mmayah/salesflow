@@ -478,6 +478,58 @@
   };
 
   /* لوحة حالة السيرفر جوه الإعدادات (بدل لوحة السحابة القديمة) */  /* لوحة حالة السيرفر جوه الإعدادات (بدل لوحة السحابة القديمة) */
+  /* ---------- النسخة اليومية على الإيميل ---------- */
+  var ML = null;
+  function mlHours(cur) {
+    var o = '';
+    for (var i = 0; i < 24; i++) o += '<option value=' + i + (i === (+cur || 0) ? ' selected' : '') + '>' + (i < 10 ? '0' + i : i) + ':00</option>';
+    return o;
+  }
+  function mlBody() {
+    var c = ML;
+    if (!c) return '<p class=hint>بحمّل…</p>';
+    var h = '<p class=hint>السيرفر يبعت نسخة البيانات كل يوم على إيميل انت تحدده. لجيميل: لازم App Password (مش باسورد الإيميل العادي) من myaccount.google.com/apppasswords.</p>';
+    h += '<form onsubmit="return mlSave(event)">';
+    h += '<p class=hint>السيرفر: <input name=host dir=ltr style="width:200px" value="' + clEsc(c.host || 'smtp.gmail.com') + '"> البورت: <input name=port dir=ltr style="width:70px" value="' + clEsc(c.port || 465) + '"></p>';
+    h += '<p class=hint>إيميل المرسل: <input name=user dir=ltr style="width:250px" value="' + clEsc(c.user || '') + '"></p>';
+    h += '<p class=hint>App Password: <input name=pass type=password dir=ltr style="width:250px" placeholder="' + (c.hasPass ? 'محفوظ — سيبه فاضي لو مش عايز تغيره' : 'اكتب الـ App Password') + '"></p>';
+    h += '<p class=hint>إيميل المستلم: <input name=to dir=ltr style="width:250px" value="' + clEsc(c.to || '') + '"></p>';
+    h += '<p class=hint>ميعاد الإرسال: <select name=hour>' + mlHours(c.hour) + '</select> <label style="margin-inline-start:14px"><input type=checkbox name=on ' + (c.on ? 'checked' : '') + '> شغّل الإرسال اليومي</label></p>';
+    h += '<p><button class=add>حفظ</button> <button type=button class=add onclick="mlTest()">جرّب الإيميل</button></p>';
+    h += '</form>';
+    var l = c.last;
+    h += l
+      ? '<p class=hint>آخر إرسال: <b>' + (l.ok ? 'تمام' : 'فشل') + '</b> · ' + clDate(l.at) + (l.ok ? (' · ' + ((+l.parts > 1) ? l.parts + ' رسايل' : 'رسالة واحدة')) : (' · ' + clEsc(l.err || ''))) + '</p>'
+      : '<p class=hint>لسه مفيش إرسال.</p>';
+    if (c.test && !c.test.ok) h += '<p class=hint>آخر تجربة فشلت: ' + clEsc(c.test.err || '') + '</p>';
+    return h;
+  }
+  async function mlLoad() {
+    try { ML = await req('/api/mail', { timeout: 15000 }); } catch (e) { ML = { ok: false, last: { at: new Date().toISOString(), ok: false, err: e.message } }; }
+    mlPaint();
+  }
+  function mlPaint() { var b = document.getElementById('nh-ml-body'); if (b) b.innerHTML = mlBody(); }
+  function mlLoadSoon(n) {
+    Promise.resolve().then(function () {
+      if (!document.getElementById('nh-ml-body')) { if ((n || 0) < 10) setTimeout(function () { mlLoadSoon((n || 0) + 1); }, 40); return; }
+      mlLoad();
+    });
+  }
+  window.mlSave = async function (ev) {
+    ev.preventDefault();
+    var f = new FormData(ev.target);
+    var body = { host: f.get('host'), port: +f.get('port'), secure: (+f.get('port') === 465), user: f.get('user'), to: f.get('to'), hour: +f.get('hour'), on: !!f.get('on') };
+    var pw = String(f.get('pass') || '').trim();
+    if (pw) body.pass = pw;
+    try { ML = await req('/api/mail', { method: 'POST', body: JSON.stringify(body), timeout: 60000 }); mlPaint(); clMsg('اتحفظ'); }
+    catch (e) { clMsg(e.message); mlLoad(); }
+  };
+  window.mlTest = async function () {
+    clMsg('ببعت تجربة…');
+    try { var r = await req('/api/mail/test', { method: 'POST', body: '{}', timeout: 90000 }); clMsg(r.ok ? 'التجربة اتبعتت — بص على الإيميل' : 'فشلت: ' + (r.error || '')); await mlLoad(); }
+    catch (e) { clMsg('فشلت: ' + e.message); mlLoad(); }
+  };
+
   /* ---------- النسخة المحلية اليومية ---------- */
   var LB = null;
   function clEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); }
@@ -539,12 +591,14 @@
       '<p class=hint>رقم آخر تعديل على البيانات: <b>' + VER + '</b></p>' +
       '</div>' +
       '<h3>💾 النسخة المحلية اليومية</h3><div class="panel"><div id="nh-lb-body">' + lbBody() + '</div></div>' +
+      '<h3>📧 النسخة اليومية على الإيميل</h3><div class="panel"><div id="nh-ml-body">' + mlBody() + '</div></div>' +
       '<h3>☁ النسخة اليومية على السحابة</h3><div class="panel">' +
       '<p class=hint>الأساس دايمًا: النسخة اللي بتنزل على فلاشة أو جهاز تاني (زرار «نزّل نسخة» تحت). اللي هنا نسخة زيادة برّه المكان — مشفّرة، وبتطلع لوحدها كل يوم بالليل على مشروع Firebase بتاعك.</p>' +
       '<div id="nh-cloud-body">' + clBody() + '</div></div>';
     clLoadSoon();
     lanLoad();
     lbLoadSoon();
+    mlLoadSoon();
     return h;
   };
 

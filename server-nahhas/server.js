@@ -113,6 +113,78 @@ function lbTick() {
   }
 }
 
+
+/* ---------- النسخة اليومية على الإيميل ---------- */
+const zlib = require('zlib');
+const mailer = require('./mail.js');
+const dpapi = require('./dpapi.js');
+const MAIL_MAX = 24 * 1024 * 1024;
+const MAIL_PART = 18 * 1024 * 1024;
+
+function mailCfg() {
+  const c = metaGet('mail') || {};
+  let pass = '';
+  if (c.passEnc) { const p = dpapi.unprotect(c.passEnc); pass = p || ''; }
+  if (!pass && c.passPlain) pass = String(c.passPlain);
+  return {
+    on: !!c.on,
+    host: String(c.host || 'smtp.gmail.com').trim(),
+    port: +c.port || 465,
+    secure: !!c.secure,
+    user: String(c.user || '').trim(),
+    to: String(c.to || '').trim(),
+    hour: Math.max(0, Math.min(23, c.hour == null ? 23 : +c.hour)),
+    fromName: String(c.fromName || 'El-Nahas Server'),
+    pass: pass,
+    hasPass: !!pass
+  };
+}
+function mailState() {
+  const c = mailCfg();
+  return { ok: true, on: c.on, host: c.host, port: c.port, secure: c.secure, user: c.user, to: c.to, hour: c.hour, hasPass: c.hasPass, last: metaGet('mailLast') || null, test: metaGet('mailTest') || null };
+}
+function mailParts(buf, name) {
+  if (buf.length <= MAIL_MAX) return [{ filename: name, data: buf }];
+  const gz = zlib.gzipSync(buf, { level: 9 });
+  if (gz.length <= MAIL_MAX) return [{ filename: name + '.gz', data: gz }];
+  const out = [];
+  const parts = Math.ceil(gz.length / MAIL_PART);
+  for (let i = 0; i < parts; i++) out.push({ filename: name + '.gz.' + String(i + 1).padStart(2, '0'), data: gz.slice(i * MAIL_PART, (i + 1) * MAIL_PART) });
+  return out;
+}
+async function mailSendDaily(force) {
+  const c = mailCfg();
+  if (!force) {
+    if (!c.on) return { ok: false, err: 'off' };
+    if (!c.user || !c.hasPass || !c.to) return { ok: false, err: 'settings incomplete' };
+    if (new Date().getHours() < c.hour) return { ok: false, err: 'not time yet' };
+    const l0 = metaGet('mailLast') || {};
+    if (l0.day === ymd() && l0.ok) return { ok: true, skipped: true };
+  }
+  let snap;
+  try { snap = lbSnapshot(); } catch (e) {
+    const r = { ok: false, err: 'snapshot: ' + e.message, parts: 0, sent: 0 };
+    if (!force) metaSet('mailLast', { at: nowISO(), day: ymd(), ok: false, err: r.err, parts: 0, sent: 0 });
+    return r;
+  }
+  let buf;
+  try { buf = fs.readFileSync(path.join(BKD, snap.name)); } catch (e) { return { ok: false, err: 'read: ' + e.message, parts: 0, sent: 0 }; }
+  const atts = mailParts(buf, snap.name);
+  const body = 'نسخة قاعدة بيانات سيرفر مستشفى النحاس بتاريخ ' + snap.day + '.\nالحجم: ' + Math.round(buf.length / 1024) + ' كيلو بايت.\n' + (atts.length > 1 ? 'اتبعتت على ' + atts.length + ' رسايل لأن حجمها أكبر من حد جيميل 25 ميجا.\n' : '');
+  let sent = 0, err = '';
+  for (let i = 0; i < atts.length; i++) {
+    const sub = atts.length > 1 ? ('نسخة بيانات المستشفى ' + snap.day + ' - جزء ' + (i + 1) + ' من ' + atts.length) : ('نسخة بيانات المستشفى ' + snap.day);
+    const r = await mailer.sendMail(c, { to: c.to, subject: sub, text: body, attachments: [atts[i]] });
+    if (!r.ok) { err = r.err || 'send failed'; break; }
+    sent++;
+  }
+  const out = { ok: sent === atts.length, parts: atts.length, sent: sent, err: err, day: snap.day, size: buf.length };
+  metaSet('mailLast', { at: nowISO(), day: snap.day, ok: out.ok, err: err, parts: atts.length, sent: sent, size: buf.length });
+  log('mail backup: parts=' + atts.length + ' sent=' + sent + ' ok=' + out.ok + (err ? ' err=' + err : ''));
+  return out;
+}
+function mailTick() { mailSendDaily(false).catch((e) => log('mail tick failed:', e.message)); }
+
 function fullState() {
   const out = {};
   for (const r of st('SELECT coll,id,json FROM rec ORDER BY coll,id').all()) {
@@ -286,6 +358,53 @@ async function handleApi(req, res, url) {
       let copy = null;
       if (c.dir) { const r = lbCopy(c.dir, snap.name); copy = { ok: r.ok, err: r.err || '', dir: c.dir }; metaSet('lbCopy', { at: nowISO(), day: snap.day, dir: c.dir, ok: r.ok, err: r.err || '' }); }
       return send(res, 200, { ok: true, snap: snap, copy: copy });
+    } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
+
+  if (p === '/api/mail' && m === 'GET') {
+    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'الإيميل للمدير بس' });
+    return send(res, 200, mailState());
+  }
+
+  if (p === '/api/mail' && m === 'POST') {
+    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'الإيميل للمدير بس' });
+    const b = await readBody(req);
+    const cur = metaGet('mail') || {};
+    const next = {
+      on: b.on == null ? !!cur.on : !!b.on,
+      host: String(b.host == null ? (cur.host || 'smtp.gmail.com') : b.host).trim(),
+      port: +b.port || +cur.port || 465,
+      secure: b.secure == null ? !!cur.secure : !!b.secure,
+      user: String(b.user == null ? (cur.user || '') : b.user).trim(),
+      to: String(b.to == null ? (cur.to || '') : b.to).trim(),
+      hour: Math.max(0, Math.min(23, b.hour == null ? (cur.hour == null ? 23 : cur.hour) : +b.hour)),
+      passEnc: cur.passEnc || null,
+      passPlain: cur.passPlain || null
+    };
+    if (b.clearPass) { next.passEnc = null; next.passPlain = null; }
+    if (b.pass) {
+      const enc = dpapi.protect(String(b.pass));
+      if (enc) { next.passEnc = enc; next.passPlain = null; }
+      else { next.passPlain = String(b.pass); }
+    }
+    metaSet('mail', next);
+    return send(res, 200, mailState());
+  }
+
+  if (p === '/api/mail/now' && m === 'POST') {
+    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'الإيميل للمدير بس' });
+    try { const r = await mailSendDaily(true); return send(res, 200, r); }
+    catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
+
+  if (p === '/api/mail/test' && m === 'POST') {
+    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'الإيميل للمدير بس' });
+    try {
+      const c = mailCfg();
+      if (!c.user || !c.hasPass || !c.to) return send(res, 400, { ok: false, error: 'الإيميل أو الباسورد أو المستلم ناقص' });
+      const r = await mailer.sendMail(c, { to: c.to, subject: 'تجربة إيميل من سيرفر النحاس', text: 'لو الرسالة دي وصلت يبقى إعداد الإيميل شغال.', attachments: [] });
+      metaSet('mailTest', { at: nowISO(), ok: r.ok, err: r.err || '' });
+      return send(res, 200, { ok: r.ok, error: r.err || '' });
     } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
   }
 
@@ -530,3 +649,6 @@ setTimeout(() => { try { lbTick(); } catch (e) { log('local backup tick failed:'
 setInterval(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 6 * 3600 * 1000);
 setTimeout(() => { cloud.tick().catch(() => {}); }, 90 * 1000);
 setInterval(() => { cloud.tick().catch(() => {}); }, 15 * 60 * 1000);
+setTimeout(() => { try { mailTick(); } catch (e) { log('mail tick failed:', e.message); } }, 100 * 1000);
+setInterval(() => { try { mailTick(); } catch (e) { log('mail tick failed:', e.message); } }, 10 * 60 * 1000);
+
