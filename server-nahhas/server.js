@@ -43,7 +43,14 @@ const tx = fn => {
   catch (e) { try { db.exec('ROLLBACK'); } catch (_) {} throw e; }
 };
 const nowISO = () => new Date().toISOString();
-const log = (...a) => console.log('[' + new Date().toLocaleTimeString('ar-EG') + ']', ...a);
+/* الكونسول على ويندوز بيفضل ASCII — بنطبع إنجليزي بس، والنص الكامل (بالعربي) بيتكتب في data\log.txt */
+const LOGF = path.join(DATA, 'log.txt');
+const asciiOnly = s => String(s).replace(/[^\x20-\x7E\r\n\t]/g, '?');
+const log = (...a) => {
+  const line = '[' + new Date().toLocaleTimeString('en-GB') + '] ' + a.map(x => (x && x.message) ? x.message : String(x)).join(' ');
+  try { fs.appendFileSync(LOGF, line + '\n', 'utf8'); } catch (_) {}
+  console.log(asciiOnly(line));
+};
 
 /* ---------- الحالة ---------- */
 const metaGet = k => { const r = st('SELECT v FROM meta WHERE k=?').get(k); return r ? JSON.parse(r.v) : null; };
@@ -179,7 +186,7 @@ async function handleApi(req, res, url) {
     const tok = crypto.randomBytes(32).toString('hex');
     st('INSERT INTO sessions(tok,u,at,exp) VALUES(?,?,?,?)').run(tok, u.u, nowISO(), Date.now() + SESSION_DAYS * 864e5);
     st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u.u, 'login', ip);
-    log('دخول:', u.u);
+    log('login:', u.u);
     return send(res, 200, { ok: true, token: tok, u: u.u, name: u.name || u.u, users: listUsers(false) });
   }
 
@@ -193,12 +200,14 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bootstrap') {
-    return send(res, 200, { ok: true, ver: APP_VER, version: getVer(), state: fullState(), users: listUsers(false), backupAt: metaGet('backupAt') || null, time: nowISO() });
+    return send(res, 200, { ok: true, ver: APP_VER, version: getVer(), state: fullState(), users: listUsers(false), backupAt: metaGet('backupAt') || null, lan: lanAddresses(), port: (server.address() || {}).port || PORT0, time: nowISO() });
   }
 
   if (p === '/api/version') return send(res, 200, { ok: true, version: getVer(), time: nowISO() });
 
-  if (p === '/api/state') return send(res, 200, { ok: true, version: getVer(), state: fullState() });
+  if (p === '/api/address') return send(res, 200, { ok: true, lan: lanAddresses(), port: (server.address() || {}).port || PORT0 });
+
+  if (p === '/api/state') return send(res, 200, { ok: true, version: getVer(), state: fullState(), lan: lanAddresses(), port: (server.address() || {}).port || PORT0 });
 
   if (p === '/api/device' && m === 'POST') {
     const slot = tx(() => {
@@ -247,7 +256,7 @@ async function handleApi(req, res, url) {
         return { ok: true, version, fixed };
       });
     } catch (e) {
-      log('خطأ في الحفظ:', e.message);
+      log('save error:', e.message);
       return send(res, 500, { ok: false, error: 'مش عارف أحفظ: ' + e.message });
     }
     return send(res, 200, out);
@@ -348,7 +357,7 @@ function doRestore(p2, who, note) {
     bumpVer();
     st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), who, 'restore', JSON.stringify({ at: p2.at || null, from: note || 'file' }));
   });
-  log('رجوع من نسخة بواسطة', who, note || 'file');
+  log('restore by', who, note || 'file');
   return { version: getVer() };
 }
 
@@ -389,21 +398,29 @@ server.on('listening', () => {
     const lines = [
       '',
       '  ============================================================',
-      '   مستشفى النحاس التخصصي — السيرفر شغال',
-      '   الإصدار: ' + APP_VER,
+      '   EL NAHAS SPECIALIZED HOSPITAL - SERVER IS RUNNING',
+      '   Version: ' + APP_VER,
       '  ------------------------------------------------------------',
-      '   على الجهاز ده:        http://localhost:' + port,
-      ...ips.map(ip => '   من الأجهزة التانية:   http://' + ip + ':' + port),
+      '   This PC:        http://localhost:' + port,
+      ...(ips.length ? ips.map(ip => '   Other devices:  http://' + ip + ':' + port) : ['   Other devices:  (no network address found)']),
       '  ------------------------------------------------------------',
-      '   سيب الشباك ده مفتوح. لما تقفله السيرفر بيقف.',
-      '   قاعدة البيانات: ' + DBF,
+      '   Keep this window open. Closing it stops the server.',
+      '   Database: ' + DBF,
       '  ============================================================',
       ''
     ];
-    console.log(lines.join('\n'));
+    console.log(asciiOnly(lines.join('\n')));
+    const urls = ips.map(ip => 'http://' + ip + ':' + port);
+    try {
+      fs.writeFileSync(path.join(DATA, 'addresses.txt'),
+        'El Nahas Hospital - server addresses\n\n' +
+        'Open from any device on the same network:\n' +
+        (urls.length ? urls.join('\n') : '(no network address found)') + '\n\n' +
+        'On this PC: http://localhost:' + port + '\n', 'utf8');
+    } catch (_) {}
     try {
       fs.writeFileSync(path.join(DATA, 'العنوان.txt'),
-        'افتح من أي جهاز في نفس الشبكة:\n' + ips.map(ip => 'http://' + ip + ':' + port).join('\n') +
+        'افتح من أي جهاز في نفس الشبكة:\n' + (urls.length ? urls.join('\n') : '(مفيش عنوان شبكة)') +
         '\n\nعلى نفس الجهاز: http://localhost:' + port + '\n', 'utf8');
     } catch (_) {}
     if (OPEN_BROWSER && process.platform === 'win32') {
@@ -418,8 +435,8 @@ server.on('listening', () => {
 function start(port, tries) {
   tries = tries || 0;
   server.once('error', e => {
-    if (e.code === 'EADDRINUSE' && tries < 10) { log('البورت', port, 'مشغول — بجرب', port + 1); return start(port + 1, tries + 1); }
-    console.error('مشكلة في تشغيل السيرفر:', e.message);
+    if (e.code === 'EADDRINUSE' && tries < 10) { log('port', port, 'busy - trying', port + 1); return start(port + 1, tries + 1); }
+    console.error('server start failed:', e.message);
     process.exit(1);
   });
   server.listen(port, '0.0.0.0');

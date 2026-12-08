@@ -20,7 +20,7 @@ function makeCloud(d) {
     try { const c = JSON.parse(fs.readFileSync(CF, 'utf8')); return (c && typeof c === 'object') ? c : { on: false }; }
     catch (e) { return { on: false }; }
   };
-  const save = c => { try { fs.writeFileSync(CF, JSON.stringify(c, null, 1), 'utf8'); fs.chmodSync(CF, 0o600); } catch (e) { d.log('مشكلة في حفظ إعدادات السحابة:', e.message); } };
+  const save = c => { try { fs.writeFileSync(CF, JSON.stringify(c, null, 1), 'utf8'); fs.chmodSync(CF, 0o600); } catch (e) { d.log('cloud config save error:', e.message); } };
   const upd = patch => { const c = Object.assign(cfg(), patch); save(c); return c; };
 
   const base = c => ({
@@ -174,9 +174,9 @@ function makeCloud(d) {
       ver: { stringValue: d.APP_VER }, size: { integerValue: String(b64.length) }, ms: { integerValue: String(Date.now() - t0) }
     });
     let pruned = 0;
-    try { pruned = await prune(c, date); } catch (e) { d.log('تنضيف النسخ القديمة فشل:', e.message); }
+    try { pruned = await prune(c, date); } catch (e) { d.log('cloud prune failed:', e.message); }
     upd({ lastAt: Date.now(), lastOk: Date.now(), lastDate: date, lastErr: '', lastSize: b64.length, lastParts: parts.length });
-    d.log('رفع نسخة سحابية:', date, '·', parts.length, 'قطعة ·', Math.round(b64.length / 1024), 'كيلو');
+    d.log('cloud backup uploaded:', date, '|', parts.length, 'parts |', Math.round(b64.length / 1024), 'KB');
     return { date, parts: parts.length, size: b64.length, pruned };
   }
 
@@ -246,7 +246,7 @@ function makeCloud(d) {
     busy = true;
     upd({ lastTry: Date.now() });
     try { await upload(); upd({ lastErr: '' }); }
-    catch (e) { upd({ lastErr: String(e.message || e) }); d.log('رفع النسخة السحابية فشل:', e.message); }
+    catch (e) { upd({ lastErr: String(e.message || e) }); d.log('cloud backup failed:', e.message); }
     finally { busy = false; }
   }
 

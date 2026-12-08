@@ -5,6 +5,7 @@
   'use strict';
   var TK = 'nh.tk', DEVK = 'nh.dev', SKEY = 'nahhas.session';
   var S = null, USERS = { ver: 1, users: [] }, VER = 0, SLOT = 0, NEEDSETUP = false;
+  var LAN = [], SPORT = 0;
   var TOKEN = localStorage.getItem(TK) || '';
   var BASE = new Map(), MB = { cfg: 'null', govs: 'null', ids: 'null' };
   var sending = false, frozen = null, failN = 0, mode = 'boot', lastOkAt = 0;
@@ -230,6 +231,8 @@
     try {
       var r = await req('/api/state');
       VER = +r.version || 0;
+      if (r.lan && r.lan.length) LAN = r.lan;
+      if (+r.port) SPORT = +r.port;
       var changed = mergeRemote(r.state);
       if (changed && full !== false) safeRender();
       if (mode === 'bad') okBar();
@@ -481,7 +484,8 @@
     var ips = location.host || '';
     var h = '<h3>🖥 السيرفر</h3><div class="panel">' +
       '<p class=hint>البرنامج شغال من السيرفر، وكل الأجهزة بتقرا وتكتب عليه. مفيش نسخة من بيانات المرضى على الأجهزة.</p>' +
-      '<p class=hint>عنوان السيرفر: <b dir=ltr>' + ips + '</b><br>افتح نفس العنوان من أي جهاز على شبكة المستشفى.</p>' +
+      '<p class=hint>عنوان السيرفر على الجهاز ده: <b dir=ltr>' + ips + '</b></p>' +
+      '<p class=hint>افتح من أي جهاز على نفس الشبكة: <b dir=ltr id="nh-lan">' + (lanUrls() || '…') + '</b><br>نفس العنوان مكتوب كمان في ملف data\\addresses.txt جنب البرنامج.</p>' +
       '<p class=hint>الحالة: <b>' + txt + '</b>' + (lastOkAt ? ' · آخر حفظ ' + hhmm() : '') + '</p>' +
       '<p class=hint>عدد النسخ المحفوظة على السيرفر: <b>' + VER + '</b></p>' +
       '</div>' +
@@ -489,8 +493,28 @@
       '<p class=hint>الأساس دايمًا: النسخة اللي بتنزل على فلاشة أو جهاز تاني (زرار «نزّل نسخة» تحت). اللي هنا نسخة زيادة برّه المكان — مشفّرة، وبتطلع لوحدها كل يوم بالليل على مشروع Firebase بتاعك.</p>' +
       '<div id="nh-cloud-body">' + clBody() + '</div></div>';
     clLoadSoon();
+    lanLoad();
     return h;
   };
+
+  /* عنوان الشبكة: بنجيبه من السيرفر وبعدين نرسمه في مكانه (مش وقت بناء اللوحة) */
+  function lanLoad(n) {
+    Promise.resolve().then(async function () {
+      if (!LAN.length) {
+        try { var r = await req('/api/address', { timeout: 8000 }); if (r.lan && r.lan.length) LAN = r.lan; if (+r.port) SPORT = +r.port; } catch (e) {}
+      }
+      var el = document.getElementById('nh-lan');
+      if (!el) { if ((n || 0) < 12) setTimeout(function () { lanLoad((n || 0) + 1); }, 40); return; }
+      el.textContent = lanUrls() || 'لسه مش معروف — بص على الشباك الأسود';
+    });
+  }
+
+  /* عناوين الشبكة اللي الأجهزة التانية تفتحها (بترجع من السيرفر) */
+  function lanUrls() {
+    if (!LAN.length) return '';
+    var p = SPORT || location.port || 80;
+    return LAN.map(function (ip) { return 'http://' + ip + ':' + p; }).join('   ·   ');
+  }
 
   /* بنحمّل حالة السحابة بعد ما اللوحة تتحط في الصفحة — ميكروتاسك بدل التايمر */
   function clLoadSoon(n) {
