@@ -477,3 +477,19 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
   .ptbl.cards td:last-child{border-top:0;padding-top:2px;justify-content:flex-end}
   .ptbl.cards td:last-child:before{content:none}
 }
+
+/* ===== المرحلة التانية: الأسرّة والطوارئ ===== */
+.beds{display:flex;flex-wrap:wrap;gap:8px}
+.bed{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:120px;box-shadow:var(--shadow)}
+.bed b{display:block;font-size:.95rem}
+.bed small{color:var(--muted);font-size:.8rem}
+.bed.on{background:linear-gradient(135deg,rgba(44,88,183,.08),rgba(46,158,72,.10));border-color:var(--brand)}
+.bedrow{margin:6px 0 10px}
+.bedchip{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:999px;padding:5px 10px;margin:0 0 6px 6px;font-size:.85rem}
+.bedchip.on{background:rgba(44,88,183,.10);border-color:var(--brand);font-weight:700}
+.bedchip .x{border:0;background:none;color:var(--bad);font-weight:800;cursor:pointer}
+.ok{color:var(--good,#2E9E48);font-weight:700}
+.warn{color:#B7791F;font-weight:700}
+
+.ogroup{margin:10px 0 4px;font-size:.95rem;color:var(--brand)}
