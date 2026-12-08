@@ -1213,10 +1213,10 @@ function VStmt(id){const s=store(),x=payerObj(s,id);
  +'<div dir=ltr>'+esc([c.phone,c.landline].filter(Boolean).join(' — '))+'</div></div></div>'
  +'<div class=inv-line><div>كشف حساب : <b>'+esc(x.name)+'</b></div><div>التاريخ : '+fdate(TODAY())+'</div></div>'
  +'<div class=inv-pt><div>النوع : <b>'+payerKindTxt(x.kind)+'</b></div><div>نسبة التحمل : <b>'+num(x.cover)+'%</b></div></div>'
- +'<table class=inv-tbl><tr><th>التاريخ</th><th>فاتورة</th><th>المريض</th><th>الإجمالي</th><th>تحمل الجهة</th></tr>'
+ +'<table class="inv-tbl stmt"><tr><th>التاريخ</th><th>فاتورة</th><th>المريض</th><th>الإجمالي</th><th>تحمل الجهة</th></tr>'
  +(invs.length?invs.map(v=>{const p=pat(s,v.patient);return '<tr><td>'+fdate(v.date)+'</td><td>'+esc(v.no)+'</td><td>'+esc(p?p.name:'—')+'</td><td>'+num(invTotal(v))+'</td><td>'+num(v.compShare)+'</td></tr>'}).join(''):'<tr><td colspan=5>مفيش فواتير</td></tr>')
  +'<tr><td colspan=4><b>إجمالي المستحق</b></td><td><b>'+num(d.inv)+' ج</b></td></tr></table>'
- +'<table class=inv-tbl><tr><th>التاريخ</th><th>تحصيل</th></tr>'
+ +'<table class="inv-tbl stmt"><tr><th>التاريخ</th><th>تحصيل</th></tr>'
  +(pays.length?pays.map(p=>'<tr><td>'+fdate(p.date)+'</td><td>'+num(p.amt)+'</td></tr>').join(''):'<tr><td colspan=2>مفيش تحصيلات</td></tr>')
  +'<tr><td><b>إجمالي المحصل</b></td><td><b>'+num(d.paid)+' ج</b></td></tr>'
  +'<tr><td><b>الباقي</b></td><td><b>'+num(d.due)+' ج</b></td></tr></table>'

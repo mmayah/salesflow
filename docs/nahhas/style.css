@@ -532,3 +532,13 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
 .hqrow:hover{background:var(--surface-2)}
 .hqrow b{font-size:.92rem}
 @media(max-width:700px){.hsearch input{width:110px;font-size:.8rem}}
+
+/* بحث الهيدر على الموبايل: سطر لوحده */
+@media(max-width:700px){
+  .hsearch{order:4;flex:1 1 100%;margin-top:6px}
+  .hsearch input{width:100%}
+  .hqres{min-width:0;width:100%}
+}
+/* كشف حساب الشركة: عمود التاريخ مايتقطعش */
+.inv-tbl.stmt th:first-child,.inv-tbl.stmt td:first-child{white-space:nowrap}
+@media(max-width:520px){.inv-tbl.stmt{font-size:.72rem}.inv-tbl.stmt th,.inv-tbl.stmt td{padding:5px 3px}}
