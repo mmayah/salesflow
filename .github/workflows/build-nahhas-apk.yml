@@ -14,6 +14,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Version guard (app.js == index.html) and stamp the APK version
+        id: ver
+        run: |
+          APP=$(grep -o "APP_VER='[^']*'" docs/nahhas/app.js | head -1 | cut -d"'" -f2)
+          HTML=$(grep -o 'app\.js?v=[^"]*' docs/nahhas/index.html | head -1 | cut -d= -f2)
+          echo "app.js=$APP  index.html=$HTML"
+          if [ "$APP" != "$HTML" ]; then echo "::error::index.html cache-buster ($HTML) != APP_VER ($APP)"; exit 1; fi
+          CODE=$(echo "$APP" | awk -F. '{printf "%d%02d%02d",$1,$2,$3}')
+          sed -i "s/versionName \"[^\"]*\"/versionName \"$APP\"/" android-nahhas/app/build.gradle
+          sed -i "s/versionCode [0-9]*/versionCode $CODE/" android-nahhas/app/build.gradle
+          grep -E "versionCode|versionName" android-nahhas/app/build.gradle
+          echo "ver=$APP" >> $GITHUB_OUTPUT
+
       - name: Assemble web app into the APK assets (offline)
         run: |
           rm -rf android-nahhas/app/src/main/assets/www
@@ -38,19 +51,17 @@ jobs:
       - name: Rename APK
         id: apk
         run: |
-          VER=$(grep -o "APP_VER='[^']*'" docs/nahhas/app.js | head -1 | cut -d"'" -f2)
-          OUT="El-Nahas-Hospital-${VER}.apk"
+          OUT="El-Nahas-Hospital-${{ steps.ver.outputs.ver }}.apk"
           cp android-nahhas/app/build/outputs/apk/debug/app-debug.apk "$OUT"
           ls -l "$OUT"
           echo "file=$OUT" >> $GITHUB_OUTPUT
-          echo "ver=$VER" >> $GITHUB_OUTPUT
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: nahhas-android-${{ github.run_number }}
-          name: El Nahas Hospital — Android ${{ github.run_number }}
+          tag_name: nahhas-android-${{ steps.ver.outputs.ver }}
+          name: El Nahas Hospital — Android ${{ steps.ver.outputs.ver }}
           body: |
-            تطبيق أندرويد لمستشفى النحاس التخصصي — الإصدار ${{ steps.apk.outputs.ver }}
+            تطبيق أندرويد لمستشفى النحاس التخصصي — الإصدار ${{ steps.ver.outputs.ver }}
             نسخة موقعة بتوقيع debug للتثبيت المباشر (مش موقعة لمتجر Play).
           files: ${{ steps.apk.outputs.file }}

@@ -1,7 +1,8 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.1.4';
+const APP_VER='0.1.5';
+const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
 const r2=x=>Math.round((+x||0)*100)/100;
@@ -973,7 +974,10 @@ function VSettings(){const s=store(),c=s.cfg;
 
  h+='<h3>🎨 شكل البرنامج</h3>'+VLook();
  if(isAdmin())h+=VUsers();
- h+='<p class=hint style="margin-top:14px">الإصدار <b dir=ltr>'+APP_VER+'</b> — لو الرقم ده قديم يبقى لسه فيه نسخة قديمة متثبتة.</p>';
+ h+='<div class=panel style="margin-top:14px"><b>الإصدار <span dir=ltr>'+APP_VER+'</span></b>'
+  +' <span class=hint>· بناء <span dir=ltr>'+APP_BUILD+'</span></span>'
+  +' <button class="add sm grey" onclick="appReload()" style="margin-inline-start:8px">🔄 تحديث البرنامج</button>'
+  +'<p class=hint style="margin:8px 0 0">الرقم ده هو نفسه اللي في الكود واللي في ملف التثبيت و APK. لو الرقم اللي عندك أقدم من آخر إصدار، اضغط «تحديث البرنامج» أو نزّل النسخة الجديدة.</p></div>';
  h+=(window.cloudPanel?cloudPanel():'');
  return h}
 window.cfgSave=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),s=store();
@@ -1020,6 +1024,8 @@ function VLook(){const u=uiGet();
   +'<button class="'+(u.density==='dense'?'on':'')+'" onclick="uiSet(\'density\',\'dense\')">مضغوط</button></div></div>'
  +'<div class=lookrow><label></label><button class="add grey sm" onclick="uiReset()">رجّع الشكل الافتراضي</button></div>'
  +'</div></div></div></div>'}
+window.appReload=async()=>{try{if('caches' in window){const ks=await caches.keys();for(const k of ks)await caches.delete(k)}}catch(e){}
+ const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString())};
 window.uiSet=(k,v)=>{const s=store();s.cfg.ui=Object.assign({},uiGet(),{[k]:v});save(s);applyUI(s.cfg.ui);render()};
 window.uiSize=v=>{const s=store();s.cfg.ui=Object.assign({},uiGet(),{size:+v});applyUI(s.cfg.ui);
  const l=document.getElementById('fslbl');if(l)l.textContent=v+'%';

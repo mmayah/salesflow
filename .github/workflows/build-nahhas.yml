@@ -27,14 +27,16 @@ jobs:
           cp docs/nahhas/vendor/sweetalert2.all.min.js desktop-nahhas/app/vendor/
           mkdir -p desktop-nahhas/build
           cp docs/nahhas/img/icon-512.png desktop-nahhas/build/icon.png
-      - name: Version guard (app stamp must match the installer version)
+      - name: Version guard (app.js == index.html == package.json)
         id: ver
         run: |
           APP=$(grep -o "APP_VER='[^']*'" docs/nahhas/app.js | head -1 | cut -d"'" -f2)
           PKG=$(node -p "require('./desktop-nahhas/package.json').version")
-          echo "app.js APP_VER=$APP  package.json=$PKG"
+          HTML=$(grep -o 'app\.js?v=[^"]*' docs/nahhas/index.html | head -1 | cut -d= -f2)
+          echo "app.js=$APP  index.html=$HTML  package.json=$PKG"
           if [ "$APP" != "$PKG" ]; then echo "::error::APP_VER ($APP) != package.json ($PKG)"; exit 1; fi
-          echo "v=$PKG" >> $GITHUB_OUTPUT
+          if [ "$APP" != "$HTML" ]; then echo "::error::index.html cache-buster ($HTML) != APP_VER ($APP)"; exit 1; fi
+          echo "v=$APP" >> $GITHUB_OUTPUT
       - name: Build installer
         working-directory: desktop-nahhas
         run: |
@@ -43,8 +45,8 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: nahhas-v${{ github.run_number }}
-          name: El Nahas Hospital ${{ github.run_number }}
+          tag_name: nahhas-${{ steps.ver.outputs.v }}
+          name: El Nahas Hospital ${{ steps.ver.outputs.v }}
           body: |
             رقم النسخة داخل البرنامج: v${{ steps.ver.outputs.v }}
             (بيظهر في تبويب «الإعدادات» تحت خالص. لو الرقم اللي عندك مختلف، يبقى لسه فيه نسخة قديمة متثبتة.)
