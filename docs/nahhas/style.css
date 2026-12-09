@@ -340,7 +340,18 @@ html.dense main{padding-top:14px}
   .inv{box-shadow:none;border-radius:0;max-width:none;padding:0}
   .cashier{display:block}
 }
-@page{size:A4;margin:12mm}
+@page{
+  size:A4;margin:12mm 10mm 16mm 10mm;
+  @bottom-center{
+    content:"صفحة " counter(page) " من " counter(pages);
+    font-family:'Cairo',system-ui,Tahoma,sans-serif;font-size:9pt;color:#5a6478;
+  }
+}
+@media print{
+  .inv-tbl thead{display:table-header-group}
+  .inv-tbl tr{break-inside:avoid;page-break-inside:avoid}
+  .doc-foot{margin-top:6mm}
+}
 
 /* ===== المستخدمين والصلاحيات ===== */
 .who{color:#fff;font-size:.82rem;align-self:center;background:rgba(255,255,255,.12);border-radius:999px;padding:4px 12px;white-space:nowrap}
@@ -549,3 +560,9 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
 @media(max-width:700px){.hqres{inset-inline:0;width:auto;min-width:0;max-width:none;box-shadow:0 10px 26px rgba(0,0,0,.28)}}
 
 @media(max-width:700px){header{flex-wrap:wrap;row-gap:6px}.hsearch{flex:1 1 100%;order:5;margin-top:0}}
+/* ===== مستند A4 موحد (PRINT.doc) ===== */
+.doc-ttl{font-size:1.3rem;font-weight:800;color:#14213d;text-align:center;margin:6px 0 2px}
+.doc-sub{text-align:center;font-size:.86rem;color:#333;margin:0 0 10px}
+.doc-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #8a8a8a;margin-top:16px;padding-top:6px;font-size:.72rem;color:#444}
+.doc-pg::after{content:"صفحة " counter(page) " من " counter(pages)}
+@media print{.doc{page-break-inside:auto}.doc tr{page-break-inside:avoid}.doc-foot{position:fixed;bottom:0;left:0;right:0;background:#fff}}
