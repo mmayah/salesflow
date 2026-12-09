@@ -566,3 +566,15 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
 .doc-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #8a8a8a;margin-top:16px;padding-top:6px;font-size:.72rem;color:#444}
 .doc-pg::after{content:"صفحة " counter(page) " من " counter(pages)}
 @media print{.doc{page-break-inside:auto}.doc tr{page-break-inside:avoid}.doc-foot{position:fixed;bottom:0;left:0;right:0;background:#fff}}
+
+/* ===== 0.8.0: الجرد والعهدة ===== */
+.up{color:#0a7a3d;font-weight:700}
+.warnbox{background:#fff6e5;border:1px solid #f0c36d;color:#7a5a00;padding:10px 12px;border-radius:10px;margin:10px 0;font-size:14px;line-height:1.7}
+.okbox{background:#eafaf0;border:1px solid #9fd9b4;color:#0a6b34;padding:10px 12px;border-radius:10px;margin:10px 0;font-size:14px;line-height:1.7}
+.progress{height:10px;background:#e8eef6;border-radius:8px;overflow:hidden;margin:10px 0}
+.progress>div{height:100%;background:#1f6fd0;transition:width .2s}
+.cntin{width:92px;padding:6px 8px;border:1px solid #cfd8e3;border-radius:8px;font:inherit;text-align:center}
+.cnt-tbl td{padding:6px 8px;vertical-align:middle}
+.chklist{max-height:280px;overflow:auto;border:1px solid #e3e9f1;border-radius:10px;padding:8px;margin-top:6px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:400;margin:5px 0}
+@media print{.warnbox,.okbox,.progress{display:none}}
