@@ -4986,6 +4986,12 @@ function _ensureChatSetup(s){
   if(!s.chatGroups.some(g=>!g.deleted&&String(g.name)===nm))
    s.chatGroups.push({id:nid(s,'chatGroups'),name:nm,kind:kd,dept:nm,members:[],by:'النظام',created:TODAY()});
 }
+function chatArch(){try{const a=JSON.parse(localStorage.getItem('nh.chatarch')||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function chatArchSet(a){localStorage.setItem('nh.chatarch',JSON.stringify(a||[]))}
+let _archView=false;
+window.chatArchToggle=()=>{_archView=!_archView;render()};
+window.chatArchAdd=thr=>{const a=chatArch();if(!a.includes(thr))a.push(thr);chatArchSet(a);toast('اتأرشفت المحادثة');go('chat')};
+window.chatArchDel=thr=>{chatArchSet(chatArch().filter(x=>x!==thr));toast('رجعت للقائمة');render()};
 function chatThreads(s,me){
  const out=[];const seen={};
  const allSee=canAct('chatAdmin');
@@ -5039,14 +5045,19 @@ function VChats(){const s=store(),me=chatMe(s);
   +(canAct('instrSend')?'<button class="add sm" onclick="go(\'instr-new\')">📌 تعليم جديد</button> ':'')
   +(canAct('chatAdmin')?'<button class="add sm grey" onclick="go(\'chatg-new\')">👥 مجموعة جديدة</button> ':'')
   +'<button class="add sm grey" onclick="go(\'instrs\')">📋 التعليمات</button>'
-  +'<button class="add sm grey" onclick="chatPickMe()">👤 تغيير اسمي</button></div>';
- const ths=chatThreads(s,me).map(t=>{const l=chatLast(s,t.thr);return {t,l,u:chatUnread(s,t.thr,me)}})
+  +'<button class="add sm grey" onclick="chatPickMe()">👤 تغيير اسمي</button>'
+  +'<button class="add sm grey" onclick="chatArchToggle()">'+(typeof _archView!=='undefined'&&_archView?'📥 رجوع للمحادثات':'📦 المؤرشفة ('+num(chatArch().length)+')')+'</button></div>';
+ const arch=chatArch();
+ const ths=chatThreads(s,me).filter(t=>_archView?arch.includes(t.thr):!arch.includes(t.thr))
+  .map(t=>{const l=chatLast(s,t.thr);return {t,l,u:chatUnread(s,t.thr,me)}})
   .sort((a,b)=>((b.l&&b.l.ts)||0)-((a.l&&a.l.ts)||0));
  h+='<div class=sec><h3>المحادثات</h3>'+(ths.length?ths.map(x=>
   '<div class=invrow onclick="go(\'chat-'+x.t.thr+'\')" style="cursor:pointer">'
   +'<span class=no>'+(x.u?'<b class=up>'+num(x.u)+'</b>':(x.t.kind==='dm'?'✉':'👥'))+'</span>'
   +'<span class=m><b>'+esc(x.t.name)+'</b><br><small>'+esc(x.l?String(x.l.text||'').slice(0,60):'— محادثة جديدة —')+'</small></span>'
-  +'<span class=hint>'+(x.l?chatFmt(x.l.ts):'')+'</span></div>').join('')
+  +'<span class=hint>'+(x.l?chatFmt(x.l.ts):'')+'</span>'
+  +(typeof _archView!=='undefined'&&_archView?'<button class="add sm grey" onclick="event.stopPropagation();chatArchDel(\''+x.t.thr+'\')">رجّع</button>':'')
+  +'</div>').join('')
   :'<p class=hint>مفيش محادثات لسه.</p>')+'</div>';
  return h}
 function VChatPickMe(s){
@@ -5092,7 +5103,8 @@ function VChat(thr){const s=store(),me=chatMe(s);
  chatMarkRead(s,thr,me);
  const ms=chatMsgs(s,thr);
  let h='<div class=crumb><a href="#" onclick="go(\'chat\');return false">← الشات</a></div>'
-  +'<div class=mtop><h3>💬 '+esc(title)+'</h3><small class=hint>'+esc(sub)+'</small></div>';
+  +'<div class=mtop><h3>💬 '+esc(title)+'</h3><small class=hint>'+esc(sub)+'</small>'
+  +'<button class="add sm grey" onclick="chatArchAdd(\''+esc(thr)+'\')">📦 أرشفة</button></div>';
  h+='<div class=sec id=chat-body style="max-height:56vh;overflow:auto;display:flex;flex-direction:column;gap:8px">'
   +(ms.length?ms.map(m=>{const mine=+m.from===+me;
    let extra='';
@@ -5250,7 +5262,7 @@ function chatEscalate(s){
   AUD('instrEscalate','تعليم',i.id,i.no+' — تصعيد لـ'+pend.length);
  }
  return n}
-let _chatTimer=null;
+let _chatTimer=null,_chatSeen=0;
 function chatBoot(){
  if(_chatTimer)return;
  _chatTimer=setInterval(()=>{
@@ -5258,6 +5270,11 @@ function chatBoot(){
    const s=store();if(!s||!s.employees)return;
    const me=chatMe(s);if(!me)return;
    const n=chatUnreadAll(s,me);
+   let newest=0,who='';
+   for(const t of chatThreads(s,me)){const l=chatLast(s,t.thr);
+    if(l&&+l.from!==+me&&(l.ts||0)>newest){newest=l.ts||0;who=t.name}}
+   if(newest&&_chatSeen&&newest>_chatSeen&&!document.querySelector('.swal2-popup'))toast('💬 رسالة جديدة من '+who);
+   if(newest)_chatSeen=newest;
    const base=String(document.title||'').replace(/^\(\d+\)\s*/,'');
    document.title=n?('('+n+') '+base):base;
    if(chatEscalate(s)){save(s);render()}
