@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.8.0';
+const APP_VER='0.9.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -64,7 +64,7 @@ function emptyState(){return{
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
  patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody'];
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','chatGroups','msgs','instrs'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة بتتشال من الذاكرة وبتتحفظ في s._del
    عشان تتزامن مع السيرفر وترجع بالاستعادة، من غير ما تظهر في أي شاشة. */
 const SNAP={};
@@ -119,6 +119,7 @@ function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   s._id[t]=mx}
  _splitDel(s);
  _ensureCountSetup(s);
+ _ensureChatSetup(s);
  for(const t of ARR){SNAP[t]={};for(const it of s[t])SNAP[t][it.id]=_rowJ(it)}
  s.patients.forEach(p=>{if(!Array.isArray(p.docs))p.docs=[]});
  return s}
@@ -213,16 +214,16 @@ async function ask(text,title,okText){if(!hasSwal())return confirm(text);
 
 /* ===== المستخدمين والصلاحيات (محلي، بكلمة سر مشفّرة) ===== */
 const UKEY='nahhas.users', SKEY='nahhas.session', HITER=150000;
-const PAGE_DEF=[['today','الرئيسية'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل والأشعة'],['materials','المشتريات'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['settings','الإعدادات']];
-const ACT_DEF=[['patientEdit','إضافة / تعديل مريض'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','تقفيلة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poRecv','استلام مشتريات'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','مسير المرتبات'],['payerEdit','الشركات والتأمين'],['jrnlNew','قيد يدوي'],['jrnlDel','حذف قيد يدوي'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد']];
+const PAGE_DEF=[['today','الرئيسية'],['chat','الشات'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل والأشعة'],['materials','المشتريات'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['settings','الإعدادات']];
+const ACT_DEF=[['patientEdit','إضافة / تعديل مريض'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','تقفيلة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poRecv','استلام مشتريات'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','مسير المرتبات'],['payerEdit','الشركات والتأمين'],['jrnlNew','قيد يدوي'],['jrnlDel','حذف قيد يدوي'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات']];
 const ROLES={
- reception:{label:'استقبال',pages:['today','patients','queue','er','orders','invoices'],acts:['patientEdit','invNew','collect','erIntake','orderAdd']},
- doctor:{label:'دكتور',pages:['today','patients','queue','inpatient','er','or','orders','pharmacy'],acts:['patientEdit','admit','erIntake','orBook','orderAdd','labVerify','noteAdd','orManage','rxNew']},
- nurse:{label:'تمريض',pages:['today','patients','queue','inpatient','er','orders','stock','materials'],acts:['patientEdit','orderAdd','issueDept','labDraw','vitalAdd','medGive','noteAdd','handover','custodyEdit']},
- accountant:{label:'حسابات',pages:['today','patients','materials','insurance','stock','hr','payroll','invoices','accounts','reports'],acts:['supplierEdit','poNew','poRecv','issueDept','stockEdit','empEdit','attMark','payrollRun','payerEdit','expense','closeDay','invNew','collect','claimNew','claimSubmit','claimPay','leaveApprove','otApprove','penApprove','unitEdit','empDocEdit','insEdit','countDo','custodyEdit']},
- pharmacist:{label:'صيدلي',pages:['today','patients','stock','pharmacy','invoices'],acts:['stockEdit','rxNew','rxDispense','pharmReturn','countDo','custodyEdit']},
- lab:{label:'فني معمل/أشعة',pages:['today','patients','orders','lab'],acts:['labDraw','labResult','orderAdd']},
- claims:{label:'مسؤول مطالبات',pages:['today','patients','insurance','claims','reports'],acts:['claimNew','claimSubmit','claimApprove','claimPay']},
+ reception:{label:'استقبال',pages:['today','chat','patients','queue','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd']},
+ doctor:{label:'دكتور',pages:['today','chat','patients','queue','inpatient','er','or','orders','pharmacy'],acts:['chatUse','patientEdit','admit','erIntake','orBook','orderAdd','labVerify','noteAdd','orManage','rxNew']},
+ nurse:{label:'تمريض',pages:['today','chat','patients','queue','inpatient','er','orders','stock','materials'],acts:['chatUse','patientEdit','orderAdd','issueDept','labDraw','vitalAdd','medGive','noteAdd','handover','custodyEdit']},
+ accountant:{label:'حسابات',pages:['today','chat','patients','materials','insurance','stock','hr','payroll','invoices','accounts','reports'],acts:['chatUse','supplierEdit','poNew','poRecv','issueDept','stockEdit','empEdit','attMark','payrollRun','payerEdit','expense','closeDay','invNew','collect','claimNew','claimSubmit','claimPay','leaveApprove','otApprove','penApprove','unitEdit','empDocEdit','insEdit','countDo','custodyEdit']},
+ pharmacist:{label:'صيدلي',pages:['today','chat','patients','stock','pharmacy','invoices'],acts:['chatUse','stockEdit','rxNew','rxDispense','pharmReturn','countDo','custodyEdit']},
+ lab:{label:'فني معمل/أشعة',pages:['today','chat','patients','orders','lab'],acts:['chatUse','labDraw','labResult','orderAdd']},
+ claims:{label:'مسؤول مطالبات',pages:['today','chat','patients','insurance','claims','reports'],acts:['chatUse','claimNew','claimSubmit','claimApprove','claimPay']},
  user:{label:'مخصص',pages:['today'],acts:[]}};
 const hex=b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
 const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return hex(a)};
@@ -1616,7 +1617,7 @@ window.patCoverSet=(pid,v)=>{const s=store(),p=pat(s,pid);if(!p)return;
  p.cover=Math.max(0,Math.min(100,+v||0));save(s);render()};
 
 /* ===== التوجيه ===== */
-const TABS={today:'الرئيسية',patients:'المرضى',queue:'العيادات',inpatient:'الداخلي',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',insurance:'الشركات',claims:'المطالبات',hr:'الموظفين',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',pharmacy:'الصيدلية',accounts:'الحسابات',reports:'التقارير',settings:'الإعدادات'};
+const TABS={today:'الرئيسية',chat:'الشات',patients:'المرضى',queue:'العيادات',inpatient:'الداخلي',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',insurance:'الشركات',claims:'المطالبات',hr:'الموظفين',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',pharmacy:'الصيدلية',accounts:'الحسابات',reports:'التقارير',settings:'الإعدادات'};
 let route='today',lastRoute=null;
 function pageOf(r){if(!r)return 'today';
  if(r==='user-new'||r.startsWith('user-'))return 'settings';
@@ -1642,6 +1643,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='lab'||r.startsWith('lab-')||r.startsWith('labres-')||r==='rep-lab')return 'lab';
  if(r==='invoices'||r==='inv-new'||r.startsWith('inv-'))return 'invoices';
  if(r==='stock'||r==='item-new'||r.startsWith('item-')||r==='dispense'||r==='stocktake'||r==='count-new'||r.startsWith('count-')||r==='custody'||r==='custody-new'||r.startsWith('custody-'))return 'stock';
+ if(r==='chat'||r.startsWith('chat')||r==='instrs'||r.startsWith('instr'))return 'chat';
  if(r==='reports'||r.startsWith('rep-')||r.startsWith('close-'))return 'reports';
  if(r==='svc-print'||r==='perms'||r==='perms-print')return 'settings';
  return 'settings'}
@@ -1672,6 +1674,14 @@ function render(){applyUI();
  else if(route==='custody')h=VCustody();
  else if(route==='custody-new')h=VCustodyNew();
  else if(route.startsWith('custody-'))h=VCustodyOne(+route.slice(8));
+ else if(route==='chat')h=VChats();
+ else if(route==='chat-me')h=VChatPickMe(store());
+ else if(route==='chat-new')h=VChatNew();
+ else if(route==='chatg-new')h=VChatGroupForm();
+ else if(route.startsWith('chat-'))h=VChat(decodeURIComponent(route.slice(5)));
+ else if(route==='instrs')h=VInstrs();
+ else if(route==='instr-new')h=VInstrForm();
+ else if(route.startsWith('instr-'))h=VInstr(+route.slice(6));
  else if(route==='pharmacy')h=VPharmacy();
  else if(route==='rep-pharm')h=VRepPharm();
  else if(route==='pharmret')h=VPharmRet();
@@ -4934,3 +4944,325 @@ window.printCustodyReport=()=>accPrint(custodyReportHTML(),'تقرير العه�
 /* السحابة بتقولنا لما تتوصل/تتفصل عشان نحدّث */
 window.onCloudState=()=>{if(curUser())render()};
 applyUI();bootAuth();
+
+
+/* ================= 0.9.0 — الشات والتعليمات ================= */
+/* نموذج البيانات (نفسه في النسختين):
+   chatGroups: {id,name,kind:'all'|'dept'|'custom',members:[empId],by,created,updated_at,deleted}
+   msgs:       {id,thr,from,fromName,text,at,ts,kind:'msg'|'instr',instr,readBy:[empId],updated_at,deleted}
+   instrs:     {id,no,text,toKind:'all'|'group',groupId,by,byName,at,ts,dueH,acked:[{e,at}],nudgedAt,escalatedAt,parent,updated_at,deleted}
+   thr: 'd:<a>-<b>' محادثة فردية | 'g:<groupId>' مجموعة | 'i:all' قناة التعليمات العامة */
+
+const CHAT_ME='nh.chatme';
+function chatMe(s){s=s||store();
+ const raw=+(localStorage.getItem(CHAT_ME)||0);
+ const e=(s.employees||[]).find(x=>+x.id===raw&&x.active!==false);
+ if(e)return +e.id;
+ const u=curUser()||{},nm=String(u.name||'').trim();
+ const byName=(s.employees||[]).find(x=>x.active!==false&&String(x.name||'').trim()===nm);
+ return byName?+byName.id:0}
+window.chatSetMe=id=>{localStorage.setItem(CHAT_ME,String(+id||0));toast('اتسجل اسمك في الشات');render()};
+function chatEmp(s,id){return (s.employees||[]).find(e=>+e.id===+id)||null}
+function chatEmpName(s,id){const e=chatEmp(s,id);return e?e.name:('#'+id)}
+function chatThrD(a,b){a=+a;b=+b;return 'd:'+Math.min(a,b)+'-'+Math.max(a,b)}
+function chatGroupOf(s,id){return (s.chatGroups||[]).find(g=>+g.id===+id&&!g.deleted)||null}
+function chatMembers(s,g){if(!g)return [];const all=(s.employees||[]).filter(e=>e.active!==false).map(e=>+e.id);
+ if(g.kind==='all')return all;
+ const m=(g.members||[]).map(Number).filter(x=>all.includes(x));
+ return m.length?m:(g.kind==='dept'?all.filter(id=>{const e=chatEmp(s,id);return e&&chatDeptMatch(e,g.dept||g.name)}):[])}
+function chatDeptMatch(e,dept){const j=String((e&&(e.job||e.dept))||''),d=String(dept||'');
+ const K={'استقبال':['استقبال'],'تمريض':['تمريض','ممرض'],'معمل':['معمل','أشعة','فني'],'صيدلية':['صيدل'],'حسابات':['حساب','محاسب'],'إدارة':['مدير','إدارة','سكرتير']};
+ const k=Object.keys(K).find(x=>d.includes(x));
+ if(!k)return j.includes(d);
+ return K[k].some(w=>j.includes(w))}
+function _ensureChatSetup(s){
+ if(!Array.isArray(s.chatGroups))s.chatGroups=[];
+ if(!Array.isArray(s.msgs))s.msgs=[];
+ if(!Array.isArray(s.instrs))s.instrs=[];
+ if(!s.chatGroups.some(g=>g.kind==='all'&&!g.deleted))
+  s.chatGroups.push({id:nid(s,'chatGroups'),name:'كل الموظفين',kind:'all',members:[],by:'النظام',created:TODAY()});
+ const defs=[['استقبال','dept'],['تمريض','dept'],['معمل','dept'],['صيدلية','dept'],['حسابات','dept'],['إدارة','dept']];
+ for(const [nm,kd] of defs)
+  if(!s.chatGroups.some(g=>!g.deleted&&String(g.name)===nm))
+   s.chatGroups.push({id:nid(s,'chatGroups'),name:nm,kind:kd,dept:nm,members:[],by:'النظام',created:TODAY()});
+}
+function chatThreads(s,me){
+ const out=[];const seen={};
+ const allSee=canAct('chatAdmin');
+ for(const g of (s.chatGroups||[])){if(g.deleted)continue;
+  const mem=chatMembers(s,g);
+  if(g.kind!=='all'&&!allSee&&me&&!mem.includes(+me))continue;
+  out.push({thr:'g:'+g.id,name:g.name,kind:g.kind,members:mem})}
+ const mine=(s.msgs||[]).filter(m=>!m.deleted&&String(m.thr||'').startsWith('d:'));
+ for(const m of mine){const p=String(m.thr).slice(2).split('-').map(Number);
+  if(me&&!p.includes(+me))continue;
+  const other=p[0]===+me?p[1]:p[0];
+  if(seen[m.thr])continue;seen[m.thr]=1;
+  out.push({thr:m.thr,name:chatEmpName(s,other),kind:'dm',members:p,other})}
+ return out}
+function chatMsgs(s,thr){return (s.msgs||[]).filter(m=>!m.deleted&&m.thr===thr).sort((a,b)=>(a.ts||0)-(b.ts||0))}
+function chatUnread(s,thr,me){if(!me)return 0;
+ return chatMsgs(s,thr).filter(m=>+m.from!==+me&&!(m.readBy||[]).map(Number).includes(+me)).length}
+function chatUnreadAll(s,me){let n=0;for(const t of chatThreads(s,me))n+=chatUnread(s,t.thr,me);return n}
+function chatMarkRead(s,thr,me){if(!me)return;let ch=false;
+ for(const m of chatMsgs(s,thr)){const rb=(m.readBy||[]).map(Number);
+  if(+m.from!==+me&&!rb.includes(+me)){m.readBy=rb.concat([+me]);ch=true}}
+ if(ch)save(s)}
+function chatLast(s,thr){const a=chatMsgs(s,thr);return a.length?a[a.length-1]:null}
+function chatFmt(ts){const d=new Date(ts||0);const t=pad2(d.getHours())+':'+pad2(d.getMinutes());
+ const td=TODAY();
+ const ds=String(d.getFullYear())+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+ return ds===td?t:fdate(ds)+' '+t}
+
+/* ---------- إرسال ---------- */
+window.chatSend=ev=>{ev.preventDefault();if(!canAct('chatUse'))return toast('مش مسموح');
+ const s=store(),me=chatMe(s);if(!me)return warn('اختار اسمك من قائمة الموظفين الأول','الشات');
+ const f=new FormData(ev.target);const text=String(f.get('text')||'').trim();
+ const thr=String(ev.target.getAttribute('data-thr')||route.slice(5));
+ if(!text)return;
+ s.msgs.push({id:nid(s,'msgs'),thr,from:+me,fromName:chatEmpName(s,me),text,at:NOWT(),ts:Date.now(),
+  kind:'msg',readBy:[+me]});
+ AUD('chatSend','شات',0,'رسالة في '+thr);
+ save(s);render();
+ const box=document.getElementById('chat-body');if(box)box.scrollTop=box.scrollHeight;
+ setTimeout(()=>{const i=document.querySelector('form.chatform input[name=text]');if(i)i.focus()},60)};
+
+/* ---------- شاشات ---------- */
+function VChats(){const s=store(),me=chatMe(s);
+ let h='<div class=wlcm>💬 الشات والتعليمات</div>';
+ if(!me)return h+VChatPickMe(s);
+ const un=chatUnreadAll(s,me);
+ h+='<div class=cards><div class=card><small>رسايل مش مقروءة</small><b>'+num(un)+'</b></div>'
+  +'<div class=card><small>تعليمات مفتوحة</small><b>'+num((s.instrs||[]).filter(i=>!i.deleted&&i.status!=='closed').length)+'</b></div>'
+  +'<div class=card><small>أنا</small><b>'+esc(chatEmpName(s,me))+'</b></div></div>';
+ h+='<div class=panel><button class="add sm" onclick="go(\'chat-new\')">✉ محادثة جديدة</button> '
+  +(canAct('instrSend')?'<button class="add sm" onclick="go(\'instr-new\')">📌 تعليم جديد</button> ':'')
+  +(canAct('chatAdmin')?'<button class="add sm grey" onclick="go(\'chatg-new\')">👥 مجموعة جديدة</button> ':'')
+  +'<button class="add sm grey" onclick="go(\'instrs\')">📋 التعليمات</button>'
+  +'<button class="add sm grey" onclick="chatPickMe()">👤 تغيير اسمي</button></div>';
+ const ths=chatThreads(s,me).map(t=>{const l=chatLast(s,t.thr);return {t,l,u:chatUnread(s,t.thr,me)}})
+  .sort((a,b)=>((b.l&&b.l.ts)||0)-((a.l&&a.l.ts)||0));
+ h+='<div class=sec><h3>المحادثات</h3>'+(ths.length?ths.map(x=>
+  '<div class=invrow onclick="go(\'chat-'+x.t.thr+'\')" style="cursor:pointer">'
+  +'<span class=no>'+(x.u?'<b class=up>'+num(x.u)+'</b>':(x.t.kind==='dm'?'✉':'👥'))+'</span>'
+  +'<span class=m><b>'+esc(x.t.name)+'</b><br><small>'+esc(x.l?String(x.l.text||'').slice(0,60):'— محادثة جديدة —')+'</small></span>'
+  +'<span class=hint>'+(x.l?chatFmt(x.l.ts):'')+'</span></div>').join('')
+  :'<p class=hint>مفيش محادثات لسه.</p>')+'</div>';
+ return h}
+function VChatPickMe(s){
+ const emps=(s.employees||[]).filter(e=>e.active!==false);
+ return '<div class=panel><h3>مين انت؟</h3><p class=hint>اختار اسمك من قائمة الموظفين عشان الرسايل توصلك باسمك.</p>'
+  +'<select onchange="chatSetMe(this.value)"><option value=0>— اختار —</option>'
+  +emps.map(e=>'<option value="'+e.id+'">'+esc(e.name)+(e.job?' — '+esc(e.job):'')+'</option>').join('')+'</select></div>'}
+window.chatPickMe=()=>{const s=store();
+ if(!(s.employees||[]).filter(e=>e.active!==false).length)return warn('ضيف الموظفين الأول من شاشة الموظفين','الشات');
+ go('chat-me')};
+function VChatNew(){const s=store(),me=chatMe(s);
+ let h='<div class=crumb><a href="#" onclick="go(\'chat\');return false">← الشات</a></div>'
+  +'<div class=sec><h3>✉ محادثة جديدة</h3>';
+ const emps=(s.employees||[]).filter(e=>e.active!==false&&+e.id!==+me);
+ h+=emps.length?emps.map(e=>'<div class=invrow onclick="go(\'chat-'+chatThrD(me,e.id)+'\')" style="cursor:pointer">'
+  +'<span class=no>'+esc(String(e.name||'').slice(0,2))+'</span><span class=m><b>'+esc(e.name)+'</b><br><small>'+esc(e.job||'')+'</small></span>'
+  +'<button class="add sm">فتح</button></div>').join(''):'<p class=hint>مفيش موظفين مسجلين.</p>';
+ return h+'</div>'}
+function VChatGroupForm(){const s=store(),me=chatMe(s);
+ let h='<div class=crumb><a href="#" onclick="go(\'chat\');return false">← الشات</a></div>'
+  +'<form class=fcard onsubmit="chatGroupSave(event)"><h3>👥 مجموعة جديدة</h3>'
+  +'<label>اسم المجموعة<input name=name required placeholder="مثال: وردية الليل"></label>'
+  +'<label>الأعضاء</label><div class=chklist>'
+  +(s.employees||[]).filter(e=>e.active!==false).map(e=>'<label class=chk><input type=checkbox name=mem value="'+e.id+'"> '+esc(e.name)+(e.job?' <small>('+esc(e.job)+')</small>':'')+'</label>').join('')
+  +'</div><div class=fbtns><button class=add>إنشاء المجموعة</button><button class="add grey" type=button onclick="go(\'chat\')">رجوع</button></div></form>';
+ return h}
+window.chatGroupSave=ev=>{ev.preventDefault();if(!canAct('chatAdmin'))return toast('مش مسموح');
+ const s=store(),f=new FormData(ev.target),me=chatMe(s);
+ const name=String(f.get('name')||'').trim();if(!name)return warn('اكتب اسم المجموعة','مجموعة');
+ const members=f.getAll('mem').map(Number).filter(x=>x>0);
+ if(me&&!members.includes(+me))members.push(+me);
+ const id=nid(s,'chatGroups');
+ s.chatGroups.push({id,name,kind:'custom',members,by:(curUser()||{}).name||'',created:TODAY()});
+ AUD('chatGroupNew','شات',id,'مجموعة '+name+' ('+members.length+' عضو)');
+ save(s);toast('اتعملت المجموعة');go('chat-g:'+id)};
+function VChat(thr){const s=store(),me=chatMe(s);
+ if(!me)return VChatPickMe(s);
+ let title='',sub='';
+ if(String(thr).startsWith('g:')){const g=chatGroupOf(s,String(thr).slice(2));if(!g)return '<p class=hint>المجموعة مش موجودة. <a href="#" onclick="go(\'chat\');return false">رجوع</a></p>';
+  title=g.name;sub='مجموعة — '+chatMembers(s,g).length+' عضو'}
+ else{const p=String(thr).slice(2).split('-').map(Number);const other=p[0]===+me?p[1]:p[0];
+  title=chatEmpName(s,other);sub='محادثة فردية'}
+ chatMarkRead(s,thr,me);
+ const ms=chatMsgs(s,thr);
+ let h='<div class=crumb><a href="#" onclick="go(\'chat\');return false">← الشات</a></div>'
+  +'<div class=mtop><h3>💬 '+esc(title)+'</h3><small class=hint>'+esc(sub)+'</small></div>';
+ h+='<div class=sec id=chat-body style="max-height:56vh;overflow:auto;display:flex;flex-direction:column;gap:8px">'
+  +(ms.length?ms.map(m=>{const mine=+m.from===+me;
+   let extra='';
+   if(m.kind==='instr'){const i=(s.instrs||[]).find(x=>+x.id===+m.instr);
+    const done=i&&(i.acked||[]).map(a=>+a.e).includes(+me);
+    extra='<div style="margin-top:6px">'+(done?'<span class=okbox style="display:inline-block;padding:2px 8px">✅ تم الاطلاع</span>'
+     :'<button class="add sm" onclick="instrAck('+m.instr+')">✅ تم الاطلاع</button>')+'</div>'}
+   return '<div style="align-self:'+(mine?'flex-start':'flex-end')+';max-width:78%;background:'+(mine?'#e8f0ff':'#f4f6fa')
+    +';border:1px solid #dfe6f3;border-radius:12px;padding:8px 12px">'
+    +'<div style="font-weight:700;font-size:12px;color:#2C58B7">'+esc(m.fromName||chatEmpName(s,m.from))+'</div>'
+    +'<div style="white-space:pre-wrap">'+esc(m.text)+'</div>'
+    +'<div style="font-size:11px;color:#7a869a;margin-top:4px" dir=ltr>'+esc(chatFmt(m.ts))+'</div>'+extra+'</div>'}).join('')
+   :'<p class=hint>مفيش رسايل لسه — اكتب أول رسالة.</p>')+'</div>';
+ h+='<form class=chatform data-thr="'+esc(thr)+'" onsubmit="chatSend(event)">'
+  +'<input name=text placeholder="اكتب رسالتك…" autocomplete=off required>'
+  +'<button class=add>إرسال</button></form>';
+ return h}
+
+/* ---------- التعليمات ---------- */
+function instrById(s,id){return (s.instrs||[]).find(i=>+i.id===+id&&!i.deleted)||null}
+function instrAudience(s,i){if(i.toKind==='group'){const g=chatGroupOf(s,i.groupId);return chatMembers(s,g)}
+ return (s.employees||[]).filter(e=>e.active!==false).map(e=>+e.id)}
+function instrPending(s,i){const ac=(i.acked||[]).map(a=>+a.e);return instrAudience(s,i).filter(e=>!ac.includes(+e))}
+function VInstrs(){const s=store(),me=chatMe(s);
+ let h='<div class=crumb><a href="#" onclick="go(\'chat\');return false">← الشات</a></div>'
+  +'<div class=mtop><h3>📋 التعليمات</h3>'
+  +(canAct('instrSend')?'<button class="add sm" onclick="go(\'instr-new\')">📌 تعليم جديد</button>':'')+'</div>';
+ const all=(s.instrs||[]).filter(i=>!i.deleted).sort((a,b)=>(b.ts||0)-(a.ts||0));
+ const mine=all.filter(i=>instrAudience(s,i).includes(+me));
+ h+='<div class=sec><h3>اللي يخصني</h3>'+(mine.length?mine.map(i=>{
+  const done=(i.acked||[]).map(a=>+a.e).includes(+me);
+  const pend=instrPending(s,i).length;
+  return '<div class=invrow onclick="go(\'instr-'+i.id+'\')" style="cursor:pointer">'
+   +'<span class=no>'+(done?'✅':'⏳')+'</span><span class=m><b>'+esc(i.no)+' — '+esc(String(i.text||'').slice(0,70))+'</b>'
+   +'<br><small>'+esc(i.byName||'')+' — '+esc(chatFmt(i.ts))+' — لسه '+(pend)+' ما أكدوش</small></span>'
+   +'<button class="add sm grey">فتح</button></div>'}).join(''):'<p class=hint>مفيش تعليمات ليك.</p>')+'</div>';
+ if(canAct('instrSend')){
+  const pendTotal=all.filter(i=>instrPending(s,i).length).length;
+  h+='<div class=sec><h3>كل التعليمات (للإدارة)</h3>'
+   +(pendTotal?'<div class=warnbox>'+num(pendTotal)+' تعليم لسه فيه ناس ما أكدتش — افتح التعليم ونبّه اللي لسه.</div>':'')
+   +(all.length?all.map(i=>{const p=instrPending(s,i);const tot=instrAudience(s,i).length;
+    return '<div class=invrow onclick="go(\'instr-'+i.id+'\')" style="cursor:pointer">'
+     +'<span class=no>'+(p.length?'⏳':'✅')+'</span><span class=m><b>'+esc(i.no)+' — '+esc(String(i.text||'').slice(0,60))+'</b>'
+     +'<br><small>'+num(tot-p.length)+' من '+num(tot)+' أكدوا — '+esc(chatFmt(i.ts))+'</small></span>'
+     +'<div class=progress><i style="width:'+(tot?Math.round((tot-p.length)*100/tot):0)+'%"></i></div></div>'}).join('')
+    :'<p class=hint>مفيش تعليمات.</p>')+'</div>'}
+ return h}
+function VInstrForm(){const s=store();
+ const gs=(s.chatGroups||[]).filter(g=>!g.deleted);
+ let h='<div class=crumb><a href="#" onclick="go(\'instrs\');return false">← التعليمات</a></div>'
+  +'<form class=fcard onsubmit="instrSend(event)"><h3>📌 تعليم جديد</h3>'
+  +'<label>نص التعليم<textarea name=text rows=4 required placeholder="اكتب التعليم بالتفصيل…"></textarea></label>'
+  +'<label>لمين<select name=toKind onchange="instrToKind(this.value)">'
+  +'<option value=all>كل الموظفين</option><option value=group>مجموعة / قسم</option></select></label>'
+  +'<div id=instr-grp style="display:none"><label>المجموعة<select name=groupId>'
+  +gs.map(g=>'<option value="'+g.id+'">'+esc(g.name)+'</option>').join('')+'</select></label></div>'
+  +'<label>مدة التصعيد للمدير (بالساعات)<input name=dueH type=number min=1 max=72 value=4></label>'
+  +'<label>مرتبط بتعليم سابق (لو ده تصحيح)<select name=parent><option value=0>— لا —</option>'
+  +(s.instrs||[]).filter(i=>!i.deleted).map(i=>'<option value="'+i.id+'">'+esc(i.no)+' — '+esc(String(i.text||'').slice(0,40))+'</option>').join('')
+  +'</select></label>'
+  +'<div class=hint>التعليم مينفعش يتعدل أو يتمسح بعد الإرسال — التصحيح بيتعمل بتعليم جديد مرتبط بالأصل.</div>'
+  +'<div class=fbtns><button class=add>إرسال التعليم</button><button class="add grey" type=button onclick="go(\'instrs\')">رجوع</button></div></form>';
+ return h}
+window.instrToKind=v=>{const d=document.getElementById('instr-grp');if(d)d.style.display=(v==='group')?'':'none'};
+window.instrSend=ev=>{ev.preventDefault();if(!canAct('instrSend'))return toast('مش مسموح');
+ const s=store(),me=chatMe(s),f=new FormData(ev.target);
+ const text=String(f.get('text')||'').trim();if(!text)return warn('اكتب نص التعليم','تعليم');
+ const toKind=String(f.get('toKind')||'all');
+ const groupId=+f.get('groupId')||0;
+ const dueH=Math.max(1,+f.get('dueH')||4);
+ const parent=+f.get('parent')||0;
+ const id=nid(s,'instrs');
+ const no='IN-'+id;
+ const i={id,no,text,toKind,groupId:toKind==='group'?groupId:0,by:chatMe(s),byName:chatEmpName(s,me),
+  at:NOWT(),ts:Date.now(),dueH,acked:[],parent,status:'open'};
+ s.instrs.push(i);
+ const thr=toKind==='group'?('g:'+groupId):('g:'+((s.chatGroups||[]).find(g=>g.kind==='all'&&!g.deleted)||{}).id);
+ s.msgs.push({id:nid(s,'msgs'),thr,from:+me||0,fromName:i.byName,text:'📌 تعليم '+no+': '+text,
+  at:NOWT(),ts:Date.now(),kind:'instr',instr:id,readBy:[+me]});
+ AUD('instrSend','تعليم',id,no+' — '+(toKind==='all'?'كل الموظفين':'مجموعة '+groupId));
+ save(s);toast('اترسل التعليم '+no);go('instr-'+id);printInstr(id)};
+window.instrAck=async id=>{const s=store(),me=chatMe(s);if(!me)return warn('اختار اسمك الأول','الشات');
+ const i=instrById(s,id);if(!i)return;
+ if((i.acked||[]).map(a=>+a.e).includes(+me))return toast('انت أكدت قبل كده');
+ if(!instrAudience(s,i).includes(+me))return toast('التعليم ده مش موجه ليك');
+ i.acked=(i.acked||[]).concat([{e:+me,at:new Date().toISOString()}]);
+ AUD('instrAck','تعليم',id,i.no+' — '+chatEmpName(s,me));
+ save(s);toast('اتسجل إنك شفت التعليم ✅');render()};
+window.instrNudge=async id=>{const s=store(),me=chatMe(s),i=instrById(s,id);if(!i)return;
+ const pend=instrPending(s,i);if(!pend.length)return toast('كل الناس أكدت');
+ const ok=await ask('هيتبعت تنبيه لـ'+pend.length+' موظف لسه ما أكدوش.','تنبيه اللي لسه؟','ابعت');if(!ok)return;
+ for(const e of pend){if(+e===+me)continue;const thr=chatThrD(me,e);
+  s.msgs.push({id:nid(s,'msgs'),thr,from:+me||0,fromName:i.byName,text:'🔔 تذكير: تعليم '+i.no+' لسه محتاج تأكيدك — افتح الشات واضغط «تم الاطلاع».',
+   at:NOWT(),ts:Date.now(),kind:'msg',readBy:[+me||0]})}
+ i.nudgedAt=new Date().toISOString();
+ AUD('instrNudge','تعليم',id,i.no+' — تنبيه '+pend.length);
+ save(s);toast('اتبعت التنبيه لـ'+pend.length);render()};
+function VInstr(id){const s=store(),me=chatMe(s),i=instrById(s,id);
+ if(!i)return '<p class=hint>التعليم مش موجود.</p>';
+ const aud=instrAudience(s,i),pend=instrPending(s,i);
+ const ac=(i.acked||[]).map(a=>+a.e);
+ const done=ac.includes(+me);
+ const rows=aud.map(e=>{const a=(i.acked||[]).find(x=>+x.e===+e);const em=chatEmp(s,e)||{};
+  return [esc(em.name||('#'+e)),esc(em.job||''),a?'✅ أكد':'⏳ لسه',a?esc(chatFmt(Date.parse(a.at)||0)):'']});
+ let h='<div class=crumb><a href="#" onclick="go(\'instrs\');return false">← التعليمات</a></div>'
+  +'<div class=mtop><h3>📌 '+esc(i.no)+'</h3>'
+  +'<button class="add sm grey" onclick="printInstr('+i.id+')">🖨 ورقة التعليمات</button></div>'
+  +'<div class=sec><div style="white-space:pre-wrap;font-size:15px;line-height:1.9">'+esc(i.text)+'</div>'
+  +'<div class=hint style="margin-top:8px">من: '+esc(i.byName||'')+' — '+esc(chatFmt(i.ts))+' — '
+  +(i.toKind==='all'?'كل الموظفين':'مجموعة '+esc((chatGroupOf(s,i.groupId)||{}).name||''))
+  +(i.parent?' — تصحيح لتعليم #'+i.parent:'')+'</div></div>';
+ h+='<div class=cards><div class=card><small>المطلوب منهم</small><b>'+num(aud.length)+'</b></div>'
+  +'<div class=card><small>أكدوا</small><b>'+num(ac.length)+'</b></div>'
+  +'<div class=card><small>لسه</small><b class="'+(pend.length?'warn':'')+'">'+num(pend.length)+'</b></div></div>';
+ if(pend.length)h+='<div class=warnbox>'+num(pend.length)+' لسه ما أكدوش'+(i.escalatedAt?' — اتصعّد للمدير '+esc(chatFmt(Date.parse(i.escalatedAt))):'')+'</div>';
+ else h+='<div class=okbox>كل الناس أكدت ✅</div>';
+ if(done)h+='<div class=okbox>انت أكدت إنك شفت التعليم ✅</div>';
+ else if(aud.includes(+me))h+='<div class=panel><button class=add onclick="instrAck('+i.id+')">✅ تم الاطلاع</button></div>';
+ h+='<div class=sec><h3>مين أكد</h3>'+PRINT.tbl(['الاسم','الوظيفة','الحالة','وقت التأكيد'],rows)+'</div>';
+ if(canAct('instrSend')&&pend.length)h+='<div class=panel><button class="add sm" onclick="instrNudge('+i.id+')">🔔 نبّه اللي لسه</button></div>';
+ return h}
+
+/* ---------- مطبوعات ---------- */
+window.instrHTML=function(id){const s=store(),i=instrById(s,id);if(!i)return '<p>التعليم مش موجود</p>';
+ const aud=instrAudience(s,i);
+ const rows=aud.map((e,n)=>{const a=(i.acked||[]).find(x=>+x.e===+e);const em=chatEmp(s,e)||{};
+  return [String(n+1),esc(em.name||('#'+e)),esc(em.job||''),a?'أكد':'لسه',a?esc(chatFmt(Date.parse(a.at)||0)):'']});
+ return PRINT.doc({title:'ورقة تعليمات — '+i.no,
+  sub:'مستشفى النحاس التخصصي — تعليمات وتأكيد الاطلاع',
+  meta:['رقم التعليم: '+esc(i.no),'التاريخ: '+esc(chatFmt(i.ts)),'من: '+esc(i.byName||''),
+   'الموجه لـ: '+(i.toKind==='all'?'كل الموظفين':'مجموعة '+esc((chatGroupOf(s,i.groupId)||{}).name||'')),
+   'أكدوا: '+num((i.acked||[]).length)+' من '+num(aud.length)],
+  body:'<div class=inv-note style="font-size:14px;line-height:1.9;margin:8px 0;white-space:pre-wrap">'+esc(i.text)+'</div>'
+   +PRINT.tbl(['م','الاسم','الوظيفة','أكد الاطلاع','وقت التأكيد'],rows),
+  note:'التعليم لا يُعدَّل بعد إرساله. أي تصحيح يتم بتعليم جديد مرتبط بهذا الرقم.',
+  signs:['اللي أرسل','المدير']})};
+window.printInstr=id=>accPrint(instrHTML(id),'ورقة تعليمات');
+
+/* ---------- التصعيد والتنبيهات ---------- */
+function chatEscalate(s){
+ if(!Array.isArray(s.instrs))return 0;
+ let n=0;const now=Date.now();
+ const allG=(s.chatGroups||[]).find(g=>g.kind==='all'&&!g.deleted);
+ for(const i of s.instrs){
+  if(i.deleted||i.escalatedAt)continue;
+  const pend=instrPending(s,i);if(!pend.length)continue;
+  if(now-(+i.ts||0)<(+i.dueH||4)*3600e3)continue;
+  i.escalatedAt=new Date().toISOString();n++;
+  const txt='⚠️ تصعيد: تعليم '+i.no+' عدّى '+(+i.dueH||4)+' ساعات و'+pend.length+' لسه ما أكدوش: '
+   +pend.map(e=>chatEmpName(s,e)).join('، ');
+  if(allG)s.msgs.push({id:nid(s,'msgs'),thr:'g:'+allG.id,from:0,fromName:'النظام',text:txt,
+   at:NOWT(),ts:Date.now(),kind:'msg',readBy:[]});
+  const mgrG=(s.chatGroups||[]).find(g=>!g.deleted&&String(g.name)==='إدارة');
+  if(mgrG)s.msgs.push({id:nid(s,'msgs'),thr:'g:'+mgrG.id,from:0,fromName:'النظام',text:txt,at:NOWT(),ts:Date.now(),kind:'msg',readBy:[]});
+  AUD('instrEscalate','تعليم',i.id,i.no+' — تصعيد لـ'+pend.length);
+ }
+ return n}
+let _chatTimer=null;
+function chatBoot(){
+ if(_chatTimer)return;
+ _chatTimer=setInterval(()=>{
+  try{
+   const s=store();if(!s||!s.employees)return;
+   const me=chatMe(s);if(!me)return;
+   const n=chatUnreadAll(s,me);
+   const base=String(document.title||'').replace(/^\(\d+\)\s*/,'');
+   document.title=n?('('+n+') '+base):base;
+   if(chatEscalate(s)){save(s);render()}
+  }catch(e){}
+ },20000);
+}
+
+try{chatBoot()}catch(e){}
