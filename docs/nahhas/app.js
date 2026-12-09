@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.9.0';
+const APP_VER='0.10.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -215,7 +215,7 @@ async function ask(text,title,okText){if(!hasSwal())return confirm(text);
 /* ===== المستخدمين والصلاحيات (محلي، بكلمة سر مشفّرة) ===== */
 const UKEY='nahhas.users', SKEY='nahhas.session', HITER=150000;
 const PAGE_DEF=[['today','الرئيسية'],['chat','الشات'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل والأشعة'],['materials','المشتريات'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['settings','الإعدادات']];
-const ACT_DEF=[['patientEdit','إضافة / تعديل مريض'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','تقفيلة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poRecv','استلام مشتريات'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','مسير المرتبات'],['payerEdit','الشركات والتأمين'],['jrnlNew','قيد يدوي'],['jrnlDel','حذف قيد يدوي'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات']];
+const ACT_DEF=[['patientEdit','إضافة / تعديل مريض'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','تقفيلة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poRecv','استلام مشتريات'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','مسير المرتبات'],['payerEdit','الشركات والتأمين'],['jrnlNew','قيد يدوي'],['jrnlDel','حذف قيد يدوي'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات'],['updateSys','تحديث البرنامج']];
 const ROLES={
  reception:{label:'استقبال',pages:['today','chat','patients','queue','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd']},
  doctor:{label:'دكتور',pages:['today','chat','patients','queue','inpatient','er','or','orders','pharmacy'],acts:['chatUse','patientEdit','admit','erIntake','orBook','orderAdd','labVerify','noteAdd','orManage','rxNew']},
@@ -3668,7 +3668,13 @@ function printWardReport(){const s=store(),m=repMonth,r=accRange(m);
 
 /* ===== الإعدادات ===== */
 function VSettings(){const s=store(),c=s.cfg,a=accCfg(s);
- let h='<div class="quick noprint"><button class="add qbtn2 grey" onclick="go(\'audit\')">🕵 سجل التدقيق</button> <button class="add qbtn2 grey" onclick="go(\'lab-tests\')">📋 كتالوج الفحوصات</button></div>'
+ let h='<h3>🔄 تحديث البرنامج</h3><div class=panel id=upd-box>'
+ +'<div class=hint>النسخة الحالية: <b>v'+APP_VER+'</b> — '+(updIsServer()?'نسخة السيرفر':'نسخة الويب (GitHub Pages)')+'</div>'
+ +'<div id=upd-res style="margin-top:8px">'+(canAct('updateSys')?'<button class="add sm" onclick="updCheck()">🔍 تحقق من التحديث</button>':'<span class=hint>التحديث للمدير بس.</span>')+'</div></div>'
+ +'<h3>🖥 تشغيل السيرفر مع الويندوز</h3><div class=panel id=svc-box>'
+ +(updIsServer()?'<div id=svc-res class=hint>بيسأل عن حالة التشغيل التلقائي…</div>':'<div class=hint>التشغيل التلقائي بيتظبط من نسخة السيرفر على جهاز المستشفى (نسخة الويب مفيهاش سيرفر تشغله).</div>')
+ +'</div>'
+ +'<div class="quick noprint"><button class="add qbtn2 grey" onclick="go(\'audit\')">🕵 سجل التدقيق</button> <button class="add qbtn2 grey" onclick="go(\'lab-tests\')">📋 كتالوج الفحوصات</button></div>'
  +'<h3>🏥 بيانات المستشفى (بتظهر في الفواتير والتقارير)</h3>'
  +'<form class=fcard onsubmit="cfgSave(event)">'
  +'<label>اسم المستشفى<input name=name value="'+esc(c.name||'')+'" required></label>'
@@ -5283,3 +5289,116 @@ function chatBoot(){
 }
 
 try{chatBoot()}catch(e){}
+
+
+/* ================= 0.10.0 — تحديث البرنامج من جوه البرنامج ================= */
+function updIsServer(){try{return !!(window.NH&&typeof NH.updateCheck==='function')}catch(e){return false}}
+function verCmp(a,b){const x=String(a||'0').split('.').map(n=>+n||0),y=String(b||'0').split('.').map(n=>+n||0);
+ for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return 1;if((x[i]||0)<(y[i]||0))return -1}return 0}
+let _updInfo=null;
+window.updCheck=async()=>{
+ const box=document.getElementById('upd-res');if(!box)return;
+ box.innerHTML='<span class=hint>بيدور على تحديث…</span>';
+ let r=null;
+ try{
+  if(updIsServer())r=await NH.updateCheck();
+  else{const res=await fetch('version.json?t='+Date.now(),{cache:'no-store'});
+   if(!res.ok)throw new Error('HTTP '+res.status);
+   const j=await res.json();
+   r={ok:true,current:APP_VER,latest:String(j.ver||''),newer:verCmp(j.ver,APP_VER)>0}}
+ }catch(e){r={ok:false,error:(e&&e.message)||'مش عارف يوصل'}}
+ if(!r||r.ok===false){box.innerHTML='<div class=warnbox>مش عارف يتحقق من التحديث دلوقتي ('+esc(String((r&&r.error)||'مفيش إنترنت'))+'). جرّب تاني بعد شوية.</div>'
+  +'<button class="add sm grey" onclick="updCheck()">جرّب تاني</button>';return}
+ _updInfo=r;
+ if(!r.newer){
+  box.innerHTML='<div class=okbox>انت على آخر إصدار ✅ (v'+esc(r.current||APP_VER)+')</div>'
+   +'<button class="add sm grey" onclick="updCheck()">تحقق تاني</button>';return}
+ box.innerHTML='<div class=updbox>⬆ فيه نسخة جديدة: <b>v'+esc(r.latest)+'</b> (انت على v'+esc(r.current||APP_VER)+')</div>'
+  +(updIsServer()&&canAct('updateSys')
+    ?'<div class=hint>التحديث بيعمل نسخة احتياطية من البيانات الأول، وبعدها بينزّل النسخة الجديدة ويفتح البرنامج تلقائيًا.</div>'
+     +'<button class="add sm" onclick="updApply()">⬇ حدّث دلوقتي</button>'
+    :'<div class=hint>اقفل الصفحة وافتحها تاني، أو اضغط:</div><button class="add sm" onclick="updReload()">🔄 حدّث الصفحة</button>')
+  +'<button class="add sm grey" onclick="updCheck()">تحقق تاني</button>';
+};
+window.updReload=()=>{try{location.reload()}catch(e){}};
+window.updApply=async()=>{
+ if(!updIsServer())return updReload();
+ if(!canAct('updateSys'))return toast('التحديث للمدير بس');
+ const info=_updInfo||{};
+ const ok=await ask('هيتم عمل نسخة احتياطية من البيانات، وبعدين تنزيل النسخة '+esc(info.latest||'')+' وفتح البرنامج تلقائيًا. متقفلش البرنامج في النص.','تحديث البرنامج؟','حدّث');
+ if(!ok)return;
+ const box=document.getElementById('upd-res');
+ if(box)box.innerHTML='<div class=updbox>⏳ جاري التحديث… متقفلش البرنامج</div>';
+ let r=null;
+ try{r=await NH.updateApply()}catch(e){r={ok:false,error:(e&&e.message)||''}}
+ if(!r||r.ok===false){if(box)box.innerHTML='<div class=warnbox>التحديث ماحصلش: '+esc(String((r&&r.error)||'خطأ'))+'</div><button class="add sm grey" onclick="updCheck()">جرّب تاني</button>';return}
+ if(box)box.innerHTML='<div class=okbox>✅ اتحدّث لـ v'+esc(r.to||'')+'. البرنامج بيعيد التشغيل نفسه…</div>'
+  +'<div class=hint>نسخة البيانات الاحتياطية: <span dir=ltr>'+esc(r.backup||'')+'</span></div>';
+ /* نستنى السيرفر يرجع بالنسخة الجديدة */
+ for(let i=0;i<40;i++){
+  await new Promise(res=>setTimeout(res,3000));
+  try{const h=await NH.hello();if(h&&String(h.ver)===String(r.to)){location.reload();return}}catch(e){}
+ }
+ toast('البرنامج بيقوم تاني — افتح الصفحة بعد شوية لو مفتحتش لوحدها');
+};
+function updBanner(txt){
+ if(document.getElementById('upd-bar'))return;
+ const d=document.createElement('div');d.id='upd-bar';
+ d.innerHTML='<span>⬆ '+esc(txt)+'</span><button onclick="updReload()">حدّث الصفحة</button>';
+ document.body.appendChild(d);
+ let left=25;
+ const tick=setInterval(()=>{
+  left--;
+  if(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))return;
+  if(document.querySelector('.swal2-popup'))return;
+  if(left<=0){clearInterval(tick);updReload()}
+ },1000);
+}
+let _updBooted=false;
+async function updBoot(){
+ if(_updBooted)return;_updBooted=true;
+ if(!curUser())return;
+ try{
+  if(updIsServer()){const r=await NH.updateCheck();
+   if(r&&r.newer)updBanner('فيه نسخة جديدة من البرنامج: v'+r.latest+' — البرنامج هيتحدّث نفسه من الإعدادات');}
+  else{const res=await fetch('version.json?t='+Date.now(),{cache:'no-store'});
+   if(!res.ok)return;const j=await res.json();
+   if(verCmp(j.ver,APP_VER)>0)updBanner('فيه نسخة جديدة (v'+j.ver+') — الصفحة هتتحدّث لوحدها كمان شوية');}
+ }catch(e){}
+}
+setTimeout(()=>{try{updBoot()}catch(e){}},5000);
+
+
+
+/* ---------- 0.10.0: التشغيل التلقائي مع ويندوز ---------- */
+let _svc=null;
+window.svcLoad=async()=>{
+ const box=document.getElementById('svc-res');if(!box||!updIsServer())return;
+ const st=await NH.serviceStatus();_svc=st;
+ if(st&&st.ok===false&&st.error){box.innerHTML='<div class=warnbox>'+esc(st.error)+'</div>';return}
+ if(!st||st.supported===false){box.innerHTML='<div class=hint>'+esc((st&&st.note)||'التشغيل التلقائي متاح على ويندوز بس.')+'</div>';return}
+ if(st.installed)box.innerHTML='<div class=okbox>✅ التشغيل التلقائي مفعّل — السيرفر بيقوم لوحده مع الجهاز، ولو وقع بترجع لوحدها.</div>'
+  +'<div class=hint>الحالة: '+esc(st.state||'')+(st.next?' — المرة الجاية: '+esc(st.next):'')+'</div>'
+  +'<button class="add sm grey" onclick="svcOff()">إلغاء التشغيل التلقائي</button>';
+ else box.innerHTML='<div class=warnbox>التشغيل التلقائي مش مفعّل — لو الجهاز قفل السيرفر مش هيقوم لوحده.</div>'
+  +'<button class="add sm" onclick="svcOn()">فعّل التشغيل التلقائي</button>'
+  +'<div class=hint>محتاج تفتح البرنامج مرة واحدة بصلاحية مسؤول (Run as administrator).</div>';
+};
+window.svcOn=async()=>{
+ if(!updIsServer())return;if(!canAct('updateSys'))return toast('للمدير بس');
+ const ok=await ask('هيتعمل مهمة مجدولة في ويندوز تخلي السيرفر يقوم لوحده مع الجهاز، ولو وقع يرجع لوحده. لازم البرنامج يكون مفتوح بصلاحية مسؤول.','تفعيل التشغيل التلقائي؟','فعّل');
+ if(!ok)return;
+ const r=await NH.serviceInstall();
+ const box=document.getElementById('svc-res');
+ if(r&&r.ok){toast('اتفعّل التشغيل التلقائي ✅');svcLoad()}
+ else if(box)box.innerHTML='<div class=warnbox>'+esc((r&&r.error)||'مش عارف يفعّله')+'</div>';
+};
+window.svcOff=async()=>{
+ if(!updIsServer())return;if(!canAct('updateSys'))return toast('للمدير بس');
+ const ok=await ask('هيتلغي التشغيل التلقائي — السيرفر مش هيقوم لوحده مع الجهاز.','إلغاء التشغيل التلقائي؟','الغي');
+ if(!ok)return;
+ const r=await NH.serviceRemove();
+ if(r&&r.ok){toast('اتلغي التشغيل التلقائي');svcLoad()}
+};
+setTimeout(()=>{try{if(updIsServer()&&curUser())svcLoad()}catch(e){}},6000);
+

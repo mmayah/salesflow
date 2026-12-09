@@ -588,3 +588,11 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
 .chatmsg .when{font-size:11px;color:#7a869a;margin-top:4px}
 .chatbody{max-height:56vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
 @media print{.chatform,.chatbody{display:none!important}}
+
+/* ===== 0.10.0 — تحديث البرنامج ===== */
+.updbox{background:#eef4ff;border:1px solid #c9d9f7;color:#1c3f8f;border-radius:10px;padding:10px 14px;font-weight:700;margin:6px 0}
+#upd-bar{position:fixed;top:0;inset-inline:0;z-index:99998;background:#1F7A3F;color:#fff;display:flex;gap:12px;
+ align-items:center;justify-content:center;padding:8px 14px;font:700 14px/1.5 Cairo,system-ui,Tahoma,Arial,sans-serif;direction:rtl;
+ box-shadow:0 2px 10px rgba(0,0,0,.18)}
+#upd-bar button{background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:8px;padding:5px 14px;font:inherit;cursor:pointer}
+@media print{#upd-bar{display:none!important}}
