@@ -172,6 +172,7 @@
         if (effect < 0 && before + effect < 0) {
           warnings.push('الكمية المتاحة من «' + l.item.name + '» ' + before + ' — تم البيع بالسالب');
         }
+        if (type === 'purchase' && l.qty > 0) { l.item.cost_price = C.round2(C.lineTotal(l.qty, l.price, l.discount) / l.qty); }
         addStock(l.item.id, l.warehouse_id, effect);
         addMove(l.item.id, l.warehouse_id, effect, type, 'invoice', inv.id, 'فاتورة ' + inv.number, user ? user.id : null);
       });
@@ -213,7 +214,7 @@
     }
     return list.sort(function (a, b) { return b.id - a.id; }).slice(0, p.limit || 200).map(function (i) {
       var c = i.customer_id ? db.customers.filter(function (x) { return x.id === i.customer_id; })[0] : null;
-      var row = Object.assign({}, i, { customer_name: c ? c.name : 'كاش', lines_count: (i.lines || []).length });
+      var row = Object.assign({}, i, { customer_name: c ? c.name : (i.supplier_id ? ((db.suppliers.filter(function (x) { return x.id === i.supplier_id; })[0] || {}).name || '') : 'كاش'), lines_count: (i.lines || []).length });
       if (p.with_lines) row.lines = (i.lines || []).map(function (l) { return Object.assign({}, l); });
       return row;
     });
@@ -425,6 +426,35 @@
       if (!inv) throw new Error('الفاتورة غير موجودة');
       if (inv.status === 'completed') throw new Error('لا يمكن حذف فاتورة مكتملة — استخدم مرتجع');
       db.invoices = db.invoices.filter(function (i) { return i.id !== inv.id; });
+      save();
+      return { ok: true };
+    },
+    'payments.list': function (p) {
+      p = p || {};
+      var kind = p.kind === 'supplier_payment' ? 'supplier_payment' : 'customer_receipt';
+      var src = kind === 'supplier_payment' ? db.suppliers : db.customers;
+      var list = (db.payments || []).filter(function (x) { return x.kind === kind; });
+      if (p.party_id) list = list.filter(function (x) { return x.party_id === Number(p.party_id); });
+      if (p.from) list = list.filter(function (x) { return String(x.pay_date).slice(0, 10) >= p.from; });
+      if (p.to) list = list.filter(function (x) { return String(x.pay_date).slice(0, 10) <= p.to; });
+      return { payments: list.slice().sort(function (a, b) { return b.id - a.id; }).map(function (x) {
+        var who = src.filter(function (c) { return c.id === x.party_id; })[0];
+        return Object.assign({}, x, { party_name: who ? who.name : '' });
+      }) };
+    },
+    'payments.save': function (p, user) {
+      var kind = p.kind === 'supplier_payment' ? 'supplier_payment' : 'customer_receipt';
+      var amount = C.round2(p.amount);
+      if (!Number(p.party_id)) throw new Error(kind === 'customer_receipt' ? 'اختر العميل' : 'اختر المورد');
+      if (amount <= 0) throw new Error('المبلغ لازم يكون أكبر من صفر');
+      var rec = { id: nid('payments'), kind: kind, party_type: kind === 'customer_receipt' ? 'customer' : 'supplier', party_id: Number(p.party_id), amount: amount, method: p.method === 'bank' ? 'bank' : 'cash', notes: String(p.notes || ''), pay_date: p.pay_date ? String(p.pay_date) : root.U.todayISO(), user_id: user ? user.id : null, created_at: root.U.nowLocal() };
+      db.payments = db.payments || [];
+      db.payments.push(rec);
+      save();
+      return { payment: rec };
+    },
+    'payments.delete': function (p) {
+      db.payments = (db.payments || []).filter(function (x) { return x.id !== Number(p.id); });
       save();
       return { ok: true };
     },

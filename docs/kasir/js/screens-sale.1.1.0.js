@@ -294,7 +294,7 @@
         });
       },
       placeholder: 'اكتب اسم الصنف أو امسح الباركود',
-      onNew: function (name) { return newItemDialog(name); },
+      onNew: function (name) { return newItemDialog(name).then(function (it) { return it ? { id: it.id, label: it.name, sub: U.money(it.sale_price), search: it.code, raw: it } : null; }); },
       onChange: function (it) { if (it && it.raw) addItem(it.raw); }
     });
     search.id = 'item-search';

@@ -19,8 +19,8 @@
         { label: 'المبيعات', icon: 'cart', screen: 'invoices', params: { type: 'sale', period: 'today' } },
         { label: 'مرتجع بيع', icon: 'refresh2', screen: 'invoices', params: { type: 'sale_return', period: 'today' } },
         { label: 'المصروفات', icon: 'wallet', screen: 'expenses', params: { period: 'today' } },
-        { label: 'مشتريات', icon: 'truck', soon: 'مشتريات' },
-        { label: 'مرتجعات', icon: 'refresh2', soon: 'مرتجعات' }
+        { label: 'مشتريات', icon: 'truck', screen: 'purchase', params: { type: 'purchase' } },
+        { label: 'مرتجعات', icon: 'refresh2', screen: 'purchase', params: { type: 'purchase_return' } }
       ]
     },
     {
@@ -34,11 +34,11 @@
       label: 'الفواتير', icon: 'invoice', children: [
         { label: 'انشاء فاتورة', icon: 'plus', screen: 'sale' },
         { label: 'فواتير البيع', icon: 'invoice', screen: 'invoices', params: { type: 'sale' } },
-        { label: 'فواتير الشراء', icon: 'truck', soon: 'فواتير الشراء' },
-        { label: 'مرتجع شراء', icon: 'refresh2', soon: 'مرتجع شراء' },
+        { label: 'فواتير الشراء', icon: 'truck', screen: 'invoices', params: { type: 'purchase' } },
+        { label: 'مرتجع شراء', icon: 'refresh2', screen: 'purchase', params: { type: 'purchase_return' } },
         { label: 'مرتجع بيع', icon: 'refresh2', screen: 'sale', params: { type: 'sale_return' } },
-        { label: 'سندات القبض', icon: 'cash', soon: 'سندات القبض' },
-        { label: 'دفعات التجار', icon: 'dollar', soon: 'دفعات التجار' }
+        { label: 'سندات القبض', icon: 'cash', screen: 'vouchers', params: { kind: 'customer_receipt' } },
+        { label: 'دفعات التجار', icon: 'dollar', screen: 'vouchers', params: { kind: 'supplier_payment' } }
       ]
     },
     { label: 'تقارير', icon: 'chart', screen: 'reports' },
@@ -66,6 +66,7 @@
     warehouses: [],
     items: [],
     customers: [],
+    suppliers: [],
     screen: 'sale',
     params: {},
 
@@ -87,6 +88,7 @@
         App.warehouses = data.warehouses || [];
         App.items = data.items || [];
         App.customers = data.customers || [];
+        App.suppliers = data.suppliers || [];
         root.Screens.saleState.printOn = App.settings.auto_print !== '0';
         App.showApp();
         var hash = (location.hash || '').replace(/^#\/?/, '');
@@ -99,6 +101,9 @@
     },
     reloadCustomers: function () {
       return root.API.call('customers.list', {}).then(function (res) { App.customers = res.customers; });
+    },
+    reloadSuppliers: function () {
+      return root.API.call('suppliers.list', {}).then(function (res) { App.suppliers = res.suppliers; });
     },
     reloadWarehouses: function () {
       return root.API.call('warehouses.list', {}).then(function (res) { App.warehouses = res.warehouses; });
