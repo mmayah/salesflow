@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.15.0';
+const APP_VER='0.16.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -151,12 +151,26 @@ const docName=(s,id)=>{const d=(s.doctors||[]).find(x=>x.id===+id);return d?d.na
 const invSub=o=>r2((o.items||[]).reduce((t,i)=>t+(+i.price||0)*(+i.qty||0),0));
 const invTotal=o=>Math.max(0,r2(invSub(o)-(+o.disc||0)));
 const invPaid=(s,o)=>{const base=+o.paid||0;const p=(s.pays||[]).filter(x=>x.invoice===o.id).reduce((t,x)=>t+(+x.amt||0),0);return r2(base+p)};
-const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-invPaid(s,o));
+const retSumOf=(s,invId)=>r2((s.returns||[]).filter(r=>+r.inv===+invId).reduce((t,r)=>t+(+r.amt||0),0));
+const retUseOf=v=>r2(+((v&&v.retUse)||0));
+const patRetCredit=(s,pid)=>{const rs=r2((s.returns||[]).filter(r=>+r.patient===+pid).reduce((t,r)=>t+(+r.amt||0),0));
+ const used=r2((s.invoices||[]).filter(v=>v.patient===+pid).reduce((t,v)=>t+retUseOf(v),0));
+ return r2(rs-used)};
+const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-invPaid(s,o)-retUseOf(o));
+function applyRetCredit(s,pid){
+ let cred=patRetCredit(s,pid);if(!(cred>0))return 0;
+ const invs=(s.invoices||[]).filter(v=>v.patient===+pid).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
+ let used=0;
+ for(const v of invs){if(cred<=0)break;
+  const d=r2(invTotal(v)-(+v.compShare||0)-invPaid(s,v)-retUseOf(v));
+  if(!(d>0))continue;
+  const u=r2(Math.min(cred,d));v.retUse=r2(retUseOf(v)+u);cred=r2(cred-u);used=r2(used+u)}
+ return used}
 const isCash=v=>!v.payer||v.payer==='cash';
 const PAYERS={cash:'نقدي',company:'شركة',insurance:'تأمين'};
 const payerTxt=v=>v&&v.payer&&v.payer!=='cash'?(PAYERS[v.payer]||'')+(v.payerName?' — '+v.payerName:''):'نقدي';
 const invStatus=(s,o)=>{const t=invTotal(o),p=invPaid(s,o);if(p>=t&&t>0)return 'paid';if(p>0)return 'part';return 'unpaid'};
-const patBalance=(s,pid)=>{const invs=(s.invoices||[]).filter(v=>v.patient===+pid);return r2(invs.reduce((t,v)=>t+invDue(s,v),0))};
+const patBalance=(s,pid)=>{const invs=(s.invoices||[]).filter(v=>v.patient===+pid);return r2(invs.reduce((t,v)=>t+invDue(s,v),0)-patRetCredit(s,pid))};
 const patInvs=(s,pid)=>(s.invoices||[]).filter(v=>v.patient===+pid).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
 const patAppts=(s,pid)=>(s.appts||[]).filter(a=>a.patient===+pid).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
 const todayAppts=(s,cl)=>s.appts.filter(a=>a.date===TODAY()&&(cl?(+a.clinic===+cl):true));
@@ -1880,7 +1894,7 @@ function VPatient(id){const s=store();const isNew=!id;
    +'<h2>'+esc(p.name)+'</h2>'
    +'<div class=pmata><span>📁 ملف <b>'+esc(p.no)+'</b></span>'+(p.phone?'<span dir=ltr>📞 '+esc(p.phone)+'</span>':'')
    +(p.sex?'<span>'+esc(p.sex)+'</span>':'')+(age(p.birth)?'<span>'+age(p.birth)+' سنة</span>':'')
-   +(locTxt(p)?'<span>📍 '+esc(locTxt(p))+'</span>':'')+(bal>0?'<span class=over>عليه <b>'+num(bal)+'</b> ج</span>':'')+'</div></div></div>';
+   +(locTxt(p)?'<span>📍 '+esc(locTxt(p))+'</span>':'')+(bal>0?'<span class=over>عليه <b>'+num(bal)+'</b> ج</span>':(bal<0?'<span class=ok>له رصيد <b>'+num(-bal)+'</b> ج</span>':''))+'</div></div></div>';
   h+='<div class=quick>'
    +'<button class="add" onclick="bookFor('+p.id+')">📋 حجز في عيادة</button>'
    +(canAct('invNew')?'<button class="add" onclick="newInvFor('+p.id+')">🧾 فاتورة جديدة</button>':'')
@@ -1899,6 +1913,11 @@ function VPatient(id){const s=store();const isNew=!id;
      return '<div class=invrow><span class=no>'+esc(v.no)+'</span><span class=m><b>'+num(invTotal(v))+' ج</b><br><small>'+fdate(v.date)+' · '+esc(v.by||'')+'</small></span>'
      +'<span class="tag '+(due<=0?'':'off')+'">'+(due<=0?'مدفوعة':'عليه '+num(due))+'</span>'
      +'<button class="add sm" onclick="go(\'inv-'+v.id+'\')">عرض</button></div>'}).join(''):'<p class=hint>مفيش فواتير.</p>')+'</div>';
+  {const rets=(s.returns||[]).filter(r=>+r.patient===+p.id);
+   if(rets.length)h+='<div class=sec><h3>↩ مرتجعات (إشعارات دائن) ('+rets.length+')</h3>'
+    +rets.map(r=>'<div class=invrow><span class=no>'+fdate(r.date)+'</span><span class=m><b>'+num(r.amt)+' ج</b><br><small>'
+      +(r.items||[]).map(x=>esc(x.name)+' × '+num(x.qty)).join(' · ')+(r.reason?' — '+esc(r.reason):'')+'</small></span></div>').join('')
+    +'<p class=hint>رصيد المرتجعات المتاح للخصم: <b>'+num(patRetCredit(s,p.id))+' ج</b></p></div>';}
   if(moves.length)h+='<div class=sec><h3>💊 صرف دواء ('+moves.length+')</h3>'
    +moves.slice(-15).reverse().map(m=>'<div class=invrow><span class=no>'+fdate(m.date)+'</span><span class=m><b>'+esc((item(s,m.item)||{}).name||'')+'</b><br><small>'+esc(m.note||'')+'</small></span><b>'+num(m.qty)+'</b></div>').join('')+'</div>';
   h+=VPatientPayer(s,p);
@@ -2129,7 +2148,7 @@ window.invSave=()=>{const s=store(),d=invDraft;if(!d||!d.patient)return warn('ا
   payer:d.payer||'cash',payerName:String(d.payerName||'').trim(),
   by:(curUser()||{}).name||(curUser()||{}).u||'',created:Date.now()};
  applyPayer(s,v);
- s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);
+ s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);applyRetCredit(s,v.patient);
  AUD('add','فاتورة',v.id,'فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name+' — '+num(invTotal(v))+' ج'+(isCash(v)?' نقدي':' — '+payerTxt(v)));
  save(s);invDraft=null;invPid=null;go('inv-'+v.id);toast('اتحفظت الفاتورة رقم '+v.no)};
 
@@ -2149,7 +2168,10 @@ function VInv(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
   v.items.map((it,i)=>[String(i+1),it.name,num(it.qty),num(it.price),{html:'<b>'+num((+it.price||0)*(+it.qty||0))+'</b>'}]));
  const totals=[]
   .concat((+v.disc||0)?[{k:'الإجمالي',v:sub},{k:'الخصم',v:v.disc}]:[])
-  .concat([{k:'الإجمالي المستحق',v:invTotal(v),grand:true},{k:'المدفوع',v:paid}])
+  .concat([{k:'الإجمالي المستحق',v:invTotal(v),grand:true}])
+  .concat((+v.retUse>0)?[{k:'خصم من رصيد مرتجع',v:v.retUse}]:[])
+  .concat([{k:'المدفوع',v:paid}])
+  .concat(retSumOf(s,v.id)>0?[{k:'مرتجعات (إشعار دائن)',v:retSumOf(s,v.id)}]:[])
   .concat(due>0?[{k:'الباقي',v:due}]:[]);
  return PRINT.doc({meta,
   body:pt+items,
@@ -2543,6 +2565,7 @@ window.pharmRetSave=(ev,invId)=>{ev.preventDefault();if(!canAct('pharmReturn'))r
   if(itm)s.moves.push({id:nid(s,'moves'),item:itm.id,type:'in',qty:l.qty,date:TODAY(),at:NOWT(),
    note:'مرتجع صيدلية — فاتورة '+v.no,patient:v.patient,invoice:v.id,by:(curUser()||{}).name||''})}
  AUD('pharmReturn','مرتجع',r.id,'مرتجع فاتورة '+v.no+' — '+num(amt)+' ج');
+ applyRetCredit(s,v.patient);
  save(s);toast('اتسجل المرتجع');go('pharmacy')};
 
 /* ---------- تقرير الصيدلية اليومي ---------- */
@@ -3035,7 +3058,7 @@ window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
  if(!(await ask('تحصيل '+num(coll)+' ج · مصاريف '+num(exp)+' ج · صافي '+num(coll-exp)+' ج','تقفيلة النهاردة؟','اقفل اليوم')))return;
  const byClinic={};for(const v of invT){const k=v.clinic?clinicName(s,v.clinic):'بدون عيادة';byClinic[k]=r2((byClinic[k]||0)+invTotal(v))}
  const svc={};for(const v of invT)for(const it of v.items){svc[it.name]=svc[it.name]||{qty:0,amt:0};svc[it.name].qty+=+it.qty||0;svc[it.name].amt=r2(svc[it.name].amt+(+it.price||0)*(+it.qty||0))}
- const x={id:nid(s,'closings'),date:t,at:NOWT(),invCount:invT.length,sales:r2(invT.reduce((a,v)=>a+invTotal(v),0)),coll:r2(coll),exp:r2(exp),net:r2(coll-exp),
+ const x={id:nid(s,'closings'),date:t,at:NOWT(),invCount:invT.length,sales:r2(invT.reduce((a,v)=>a+invTotal(v),0)-r2((s.returns||[]).filter(r=>r.date===t).reduce((a,r)=>a+(+r.amt||0),0))),ret:r2((s.returns||[]).filter(r=>r.date===t).reduce((a,r)=>a+(+r.amt||0),0)),coll:r2(coll),exp:r2(exp),net:r2(coll-exp),
   byClinic,credit:r2(credit),byUser,services:Object.entries(svc).map(([name,v])=>({name,qty:v.qty,amt:v.amt})),
   expList:expT.map(e=>({t:e.t,amt:e.amt})),by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.closings.push(x);save(s);go('close-'+x.id)};
