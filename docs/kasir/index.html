@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6f63a8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>برنامج كاشير</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%236f63a8'/%3E%3Cpath d='M6 8h2l2 8h8l2-6H8' stroke='white' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.1.0.0.css">
+</head>
+<body>
+
+<div id="boot" class="boot">جارٍ التحميل…</div>
+
+<div id="login" class="login-wrap" hidden>
+  <form class="login-card" id="login-form" autocomplete="on">
+    <div class="login-brand">
+      <span class="brand-mark" id="login-mark"></span>
+      <div class="login-titles">
+        <h1 id="login-title">برنامج كاشير</h1>
+        <p class="muted">مبيعات وأصناف ومخازن</p>
+      </div>
+    </div>
+    <label class="field">
+      <span>اسم المستخدم</span>
+      <input id="login-user" name="username" autocomplete="username" required>
+    </label>
+    <label class="field">
+      <span>الرقم السري</span>
+      <input id="login-pass" name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <div class="login-error" id="login-error" hidden></div>
+    <button class="btn btn-primary btn-lg btn-block" type="submit">دخول</button>
+    <p class="login-note" id="login-note"></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="brand-mark" id="brand-mark"></span>
+      <span id="brand-name">كاشير</span>
+    </div>
+    <nav class="mainmenu" id="mainmenu" aria-label="القائمة الرئيسية"></nav>
+    <div class="topbar-end">
+      <span class="mode-badge" id="mode-badge" hidden></span>
+      <span class="user-chip" id="user-chip"></span>
+      <button class="btn btn-ghost btn-sm" id="btn-logout" type="button" title="تسجيل الخروج" aria-label="تسجيل الخروج"></button>
+    </div>
+  </header>
+  <main id="view" class="view"></main>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-root"></div>
+<div id="print-root"></div>
+
+<script src="js/calc.1.0.0.js"></script>
+<script src="js/code128-bars.1.0.0.js"></script>
+<script src="js/code128.1.0.0.js"></script>
+<script src="js/icons.1.0.0.js"></script>
+<script src="js/util.1.0.0.js"></script>
+<script src="js/demo-db.1.0.0.js"></script>
+<script src="js/api.1.0.0.js"></script>
+<script src="js/print.1.0.0.js"></script>
+<script src="js/screens-sale.1.0.0.js"></script>
+<script src="js/screens-items.1.0.0.js"></script>
+<script src="js/screens-misc.1.0.0.js"></script>
+<script src="js/app.1.0.0.js"></script>
+</body>
+</html>

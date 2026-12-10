@@ -1,0 +1,279 @@
+/* تشغيل البرنامج: الدخول، القائمة، التنقل بين الشاشات */
+(function (root) {
+  'use strict';
+  var U = root.U;
+
+  var MENU = [
+    { label: 'الرئيسية', icon: 'home', screen: 'sale' },
+    {
+      label: 'الأصناف', icon: 'box', children: [
+        { label: 'اضافة صنف', icon: 'plus', action: 'new-item' },
+        { label: 'اصناف انتهت / قاربت', icon: 'alert', screen: 'items', params: { filter: 'expiring' } },
+        { label: 'حركة صنف', icon: 'activity', screen: 'item-moves' },
+        { label: 'تعديل الصنف', icon: 'edit', screen: 'items' }
+      ]
+    },
+    { label: 'مصروفات', icon: 'wallet', screen: 'expenses' },
+    {
+      label: 'الحركة اليومية', icon: 'activity', children: [
+        { label: 'المبيعات', icon: 'cart', screen: 'invoices', params: { type: 'sale', period: 'today' } },
+        { label: 'مرتجع بيع', icon: 'refresh2', screen: 'invoices', params: { type: 'sale_return', period: 'today' } },
+        { label: 'المصروفات', icon: 'wallet', screen: 'expenses', params: { period: 'today' } },
+        { label: 'مشتريات', icon: 'truck', soon: 'مشتريات' },
+        { label: 'مرتجعات', icon: 'refresh2', soon: 'مرتجعات' }
+      ]
+    },
+    {
+      label: 'المخازن', icon: 'warehouse', children: [
+        { label: 'نقل الاصناف بين المخازن', icon: 'truck', soon: 'نقل الأصناف بين المخازن' },
+        { label: 'جرد المخازن', icon: 'clip', soon: 'جرد المخازن' },
+        { label: 'اضافة مخزن', icon: 'plus', action: 'new-warehouse' }
+      ]
+    },
+    {
+      label: 'الفواتير', icon: 'invoice', children: [
+        { label: 'انشاء فاتورة', icon: 'plus', screen: 'sale' },
+        { label: 'فواتير البيع', icon: 'invoice', screen: 'invoices', params: { type: 'sale' } },
+        { label: 'فواتير الشراء', icon: 'truck', soon: 'فواتير الشراء' },
+        { label: 'مرتجع شراء', icon: 'refresh2', soon: 'مرتجع شراء' },
+        { label: 'مرتجع بيع', icon: 'refresh2', screen: 'sale', params: { type: 'sale_return' } },
+        { label: 'سندات القبض', icon: 'cash', soon: 'سندات القبض' },
+        { label: 'دفعات التجار', icon: 'dollar', soon: 'دفعات التجار' }
+      ]
+    },
+    { label: 'تقارير', icon: 'chart', screen: 'reports' },
+    {
+      label: 'حسابات', icon: 'users', children: [
+        { label: 'التجار والموردين', icon: 'truck', soon: 'التجار والموردين' },
+        { label: 'ادارة العملاء', icon: 'users', screen: 'customers' }
+      ]
+    },
+    { label: 'فواتير معلقة', icon: 'pause', screen: 'suspended' },
+    {
+      label: 'مسجل النظام', icon: 'settings', children: [
+        { label: 'المستخدمين', icon: 'user', screen: 'users' },
+        { label: 'ضبط الفاتورة', icon: 'settings', screen: 'settings' },
+        { label: 'نسخة إحتياطية', icon: 'download', screen: 'backup' },
+        { label: 'بريد الإلكترون', icon: 'file', soon: 'البريد الإلكتروني' }
+      ]
+    }
+  ];
+
+  var App = {
+    user: null,
+    mode: 'demo',
+    settings: {},
+    warehouses: [],
+    items: [],
+    customers: [],
+    screen: 'sale',
+    params: {},
+
+    boot: function () {
+      return root.API.init().then(function (mode) {
+        App.mode = mode;
+        return root.API.call('me').then(function (res) {
+          App.user = res.user;
+          return App.start();
+        }).catch(function () {
+          App.showLogin();
+        });
+      });
+    },
+
+    start: function () {
+      return root.API.call('bootstrap').then(function (data) {
+        App.settings = data.settings || {};
+        App.warehouses = data.warehouses || [];
+        App.items = data.items || [];
+        App.customers = data.customers || [];
+        root.Screens.saleState.printOn = App.settings.auto_print !== '0';
+        App.showApp();
+        var hash = (location.hash || '').replace(/^#\/?/, '');
+        App.go(hash && root.Screens[hash.replace(/-([a-z])/g, function (m, c) { return c.toUpperCase(); })] ? hash : 'sale');
+      });
+    },
+
+    reloadItems: function () {
+      return root.API.call('items.list', {}).then(function (res) { App.items = res.items; });
+    },
+    reloadCustomers: function () {
+      return root.API.call('customers.list', {}).then(function (res) { App.customers = res.customers; });
+    },
+    reloadWarehouses: function () {
+      return root.API.call('warehouses.list', {}).then(function (res) { App.warehouses = res.warehouses; });
+    },
+
+    showLogin: function () {
+      U.$('#app').hidden = true;
+      U.$('#boot').hidden = true;
+      U.$('#login').hidden = false;
+      var s = App.settings || {};
+      U.$('#login-title').textContent = (s.app_name || 'برنامج كاشير');
+      U.$('#login-mark').innerHTML = root.icon('cart');
+      var note = U.$('#login-note');
+      if (App.mode === 'demo') {
+        note.innerHTML = 'نسخة تجريبية تعمل على هذا الجهاز فقط.<br>المستخدم: <b>admin</b> — الرقم السري: <b>123456</b>';
+      } else {
+        note.innerHTML = 'أول دخول: <b>admin</b> / <b>123456</b> — غيّر الرقم السري من «مسجل النظام ← المستخدمين».';
+      }
+      setTimeout(function () { U.$('#login-user').focus(); }, 80);
+    },
+
+    showApp: function () {
+      U.$('#boot').hidden = true;
+      U.$('#login').hidden = true;
+      U.$('#app').hidden = false;
+      U.$('#brand-name').textContent = App.settings.app_name || 'كاشير';
+      U.$('#brand-mark').innerHTML = root.icon('cart');
+      U.$('#user-chip').textContent = App.user ? App.user.name : '';
+      U.$('#btn-logout').innerHTML = root.icon('logout');
+      var badge = U.$('#mode-badge');
+      if (App.mode === 'demo') {
+        badge.hidden = false;
+        badge.textContent = 'نسخة تجريبية — البيانات على هذا الجهاز';
+      } else {
+        badge.hidden = true;
+      }
+      App.renderMenu();
+    },
+
+    renderMenu: function () {
+      var nav = U.$('#mainmenu');
+      nav.innerHTML = MENU.map(function (m, i) {
+        var caret = m.children ? '<span class="caret">' + root.icon('chevron') + '</span>' : '';
+        var btn = '<button class="menu-btn" type="button" data-i="' + i + '">' + root.icon(m.icon) + '<span>' + U.esc(m.label) + '</span>' + caret + '</button>';
+        if (!m.children) return '<div class="menu-item">' + btn + '</div>';
+        var drop = m.children.map(function (c, j) {
+          return '<button type="button" data-i="' + i + '" data-j="' + j + '">' + root.icon(c.icon) +
+            '<span>' + U.esc(c.label) + '</span>' + (c.soon ? '<span class="soon-tag">قريب</span>' : '') + '</button>';
+        }).join('');
+        return '<div class="menu-item">' + btn + '<div class="menu-drop">' + drop + '</div></div>';
+      }).join('');
+
+      U.$$('.menu-btn', nav).forEach(function (b) {
+        b.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var item = b.closest('.menu-item');
+          var m = MENU[Number(b.dataset.i)];
+          if (!m.children) { App.go(m.screen, m.params); return; }
+          var isOpen = item.classList.contains('open');
+          U.$$('.menu-item', nav).forEach(function (x) { x.classList.remove('open'); });
+          if (!isOpen) item.classList.add('open');
+        });
+        b.addEventListener('mouseenter', function () {
+          var m = MENU[Number(b.dataset.i)];
+          if (!m.children) return;
+          U.$$('.menu-item', nav).forEach(function (x) { x.classList.remove('open'); });
+          b.closest('.menu-item').classList.add('open');
+        });
+      });
+      U.$$('.menu-drop button', nav).forEach(function (b) {
+        b.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var m = MENU[Number(b.dataset.i)].children[Number(b.dataset.j)];
+          U.$$('.menu-item', nav).forEach(function (x) { x.classList.remove('open'); });
+          if (m.action === 'new-item') {
+            App.go('items');
+            setTimeout(function () { root.Screens.itemDialog(null, null); }, 120);
+            return;
+          }
+          if (m.action === 'new-warehouse') {
+            U.modal({
+              title: 'إضافة مخزن', width: '420px',
+              body: '<label class="field"><span>اسم المخزن</span><input type="text" id="nw-name"></label>',
+              buttons: [
+                { label: 'إلغاء', cls: 'btn-outline' },
+                {
+                  label: 'حفظ', cls: 'btn-primary', icon: 'save', onClick: function (api) {
+                    root.API.call('warehouses.save', { name: api.body.querySelector('#nw-name').value.trim() })
+                      .then(function () { U.toast('تم إضافة المخزن', 'ok'); api.close(); App.reloadWarehouses(); })
+                      .catch(function (e) { U.toast(e.message, 'err'); });
+                    return false;
+                  }
+                }
+              ]
+            });
+            return;
+          }
+          if (m.soon) { App.go('soon', { title: m.soon }); return; }
+          App.go(m.screen, m.params);
+        });
+      });
+      document.addEventListener('click', function () {
+        U.$$('.menu-item', nav).forEach(function (x) { x.classList.remove('open'); });
+      });
+    },
+
+    go: function (screen, params) {
+      App.screen = screen;
+      App.params = params || {};
+      try { history.replaceState(null, '', '#/' + screen); } catch (e) { /* ignore */ }
+      var fn = root.Screens[screen] || root.Screens.soon;
+      var view = U.$('#view');
+      view.innerHTML = '';
+      try {
+        fn(view, App.params);
+      } catch (e) {
+        view.innerHTML = '<div class="card card-pad"><b>حدث خطأ في عرض الشاشة</b><div class="muted small">' + U.esc(e.message) + '</div></div>';
+      }
+      view.scrollTop = 0;
+      window.scrollTo(0, 0);
+    }
+  };
+
+  /* تسجيل الدخول */
+  function bindLogin() {
+    var form = U.$('#login-form');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var err = U.$('#login-error');
+      err.hidden = true;
+      var btn = form.querySelector('button[type=submit]');
+      btn.disabled = true;
+      btn.textContent = 'جارٍ الدخول…';
+      root.API.call('login', {
+        username: U.$('#login-user').value.trim(),
+        password: U.$('#login-pass').value
+      }).then(function (res) {
+        if (res.token) root.API.setToken(res.token);
+        App.user = res.user;
+        U.$('#login-pass').value = '';
+        return App.start();
+      }).catch(function (e2) {
+        err.hidden = false;
+        err.textContent = e2.message || 'تعذّر الدخول';
+      }).then(function () {
+        btn.disabled = false;
+        btn.textContent = 'دخول';
+      });
+    });
+
+    U.$('#btn-logout').addEventListener('click', function () {
+      U.confirm({ title: 'تسجيل الخروج', message: 'هتخرج من البرنامج؟ البيانات محفوظة.', okLabel: 'خروج' }).then(function (ok) {
+        if (!ok) return;
+        root.API.call('logout', {}).catch(function () {}).then(function () {
+          root.API.setToken('');
+          App.user = null;
+          App.showLogin();
+        });
+      });
+    });
+
+    root.API.onUnauthorized = function () {
+      App.showLogin();
+      var err = U.$('#login-error');
+      err.hidden = false;
+      err.textContent = 'انتهت الجلسة — سجّل الدخول مرة أخرى';
+    };
+  }
+
+  root.App = App;
+
+  document.addEventListener('DOMContentLoaded', function () {
+    bindLogin();
+    App.boot().catch(function (e) {
+      U.$('#boot').textContent = 'تعذّر التشغيل: ' + (e.message || '');
+    });
+  });
+})(window);
