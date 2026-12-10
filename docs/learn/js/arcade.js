@@ -79,6 +79,7 @@
   }
 
   function finish(gameId, stars, score, msg) {
+    App.clearGuard();
     var up = Store.setArcade(gameId, stars);
     var coins = stars * 10 + Math.min(20, Math.floor(score / 2));
     Store.addCoins(coins);
@@ -92,6 +93,7 @@
   /* ================= بازل الصور ================= */
   var pz = null;
   function startPuzzle() {
+    App.setGuard('اللعبة', 'puz', { back: 'scr-games', onExit: function () { if (window.Arcade) Arcade.stopAll(); } });
     var best = Store.arcadeStars('puzzle');
     var n = best >= 2 ? 4 : (best >= 1 ? 4 : 3);
     var scene = SCENES[Math.floor(Math.random() * SCENES.length)];
@@ -154,6 +156,7 @@
 
   /* ================= سباق عربية ================= */
   function startRace() {
+    App.setGuard('اللعبة', 'race', { back: 'scr-games', onExit: function () { if (window.Arcade) Arcade.stopAll(); } });
     var lane = 1, score = 0, lives = 3, t0 = Date.now(), speed = 1, items = [], last = 0, dur = 45000;
     $('scr-raceSub').textContent = 'اجمع النجوم وابعد عن العوائق';
     $('scr-raceBody').innerHTML = '<div class="raceboard" id="raceBoard"><div class="roadlines"></div>' +
@@ -218,6 +221,7 @@
 
   /* ================= صيد سمك ================= */
   function startFish() {
+    App.setGuard('اللعبة', 'fish', { back: 'scr-games', onExit: function () { if (window.Arcade) Arcade.stopAll(); } });
     var score = 0, lives = 3, t0 = Date.now(), dur = 60000, items = [], last = 0;
     $('scr-fishSub').textContent = '٦٠ ثانية · خد بالك من القنابل';
     $('scr-fishBody').innerHTML = '<div class="fishboard" id="fishBoard"></div>' +

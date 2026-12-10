@@ -19,7 +19,52 @@
     var t = $('toast'); t.textContent = msg; t.hidden = false;
     clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 2300);
   }
+  /* ---------- تأكيد الخروج ---------- */
+  var guard = null, pendingNav = null;
+  function normId(id) { return String(id || '').replace(/^scr-/, ''); }
+  function setGuard(label, screen, opts) {
+    opts = opts || {};
+    guard = { label: label || 'التحدي', screen: normId(screen), onExit: opts.onExit || null, back: opts.back || 'home' };
+    try { history.pushState({ nogoom: 1 }, ''); } catch (e) {}
+  }
+  function clearGuard() { guard = null; }
+  function buildExitOv() {
+    var ov = document.getElementById('exitOv');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.id = 'exitOv'; ov.className = 'exitov'; ov.hidden = true;
+    ov.innerHTML = '<div class="exitbox"><div class="exitIcon">🚪</div><div class="exitT">هل تريد الخروج من التحدي؟</div>' +
+      '<div class="exitN">اللي خلصته اتحفظ. لو خرجت هترجع للمرحلة من الأول.</div>' +
+      '<div class="exitB"><button class="btn primary" id="exitStay">أكمل</button><button class="btn ghost" id="exitLeave">خروج</button></div></div>';
+    document.body.appendChild(ov);
+    return ov;
+  }
+  function askExit(onStay) {
+    var ov = buildExitOv();
+    ov.querySelector('.exitT').textContent = 'هل تريد الخروج من ' + (guard ? guard.label : 'التحدي') + '؟';
+    ov.hidden = false;
+    document.getElementById('exitStay').onclick = function () { Snd.click(); ov.hidden = true; if (onStay) onStay(); };
+    document.getElementById('exitLeave').onclick = function () {
+      Snd.click(); ov.hidden = true;
+      var g = guard; guard = null;
+      if (g && g.onExit) { try { g.onExit(); } catch (e) {} }
+      var t = pendingNav; pendingNav = null;
+      if (!t && g) t = g.back;
+      show._force = true; show(t || 'home'); show._force = false;
+    };
+  }
+  window.addEventListener('popstate', function () {
+    if (!guard) return;
+    try { history.pushState({ nogoom: 1 }, ''); } catch (e) {}
+    pendingNav = guard.back; askExit();
+  });
+  window.addEventListener('beforeunload', function (e) {
+    if (!guard) return;
+    e.preventDefault(); e.returnValue = 'هل تريد الخروج من التحدي؟'; return e.returnValue;
+  });
+
   function show(id) {
+    if (guard && !show._force && normId(id) !== guard.screen) { pendingNav = id; askExit(); return; }
     if (window.Arcade && Arcade.stopAll && id !== 'scr-race' && id !== 'scr-fish') Arcade.stopAll();
     var scr = document.querySelectorAll('.screen');
     for (var i = 0; i < scr.length; i++) scr[i].classList.remove('active');
@@ -165,6 +210,11 @@
     var st = s.stages[si];
     var qlist = (st.questions || []).map(function (it, idx) { var c = {}; for (var k in it) c[k] = it[k]; c.__qi = idx; return c; });
     App.quiz = { grade: g.id, sid: s.id, si: si, stage: st, qs: shuffle(qlist), i: 0, correct: 0, answered: false, orderSel: [], total: qlist.length, first: {}, solved: {}, tries: 0 };
+    setGuard('المرحلة', 'quiz', { back: 'scr-map', onExit: function () {
+      var qq = App.quiz;
+      if (qq && Store.setMastery) for (var sk in qq.solved) Store.setMastery(qq.grade, qq.sid, qq.si, +sk, !!qq.first[sk]);
+      if (qq) openMap(qq.sid);
+    } });
     $('qprog').style.width = '0%';
     show('scr-quiz');
     renderQuestion();
@@ -264,6 +314,7 @@
   }
 
   function finishStage() {
+    clearGuard();
     var q = App.quiz, total = q.total || q.qs.length;
     var firstOk = 0;
     for (var fk in q.first) if (q.first[fk]) firstOk++;
@@ -478,7 +529,8 @@
     $('nameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('saveName').click(); });
     $('soundBtn').onclick = function () { S.muted = !S.muted; Store.save(); renderTopbar(); if (!S.muted) Snd.click(); };
     $('quitQuiz').onclick = function () {
-      openModal('تخرج من المرحلة؟', '<p>تقدّمك في المرحلة دي هيتلغي.</p>', function () { openMap(App.quiz.sid); }, 'اخرج');
+      if (guard) { pendingNav = guard.back; askExit(); }
+      else { openMap(App.quiz.sid); show('scr-map'); }
     };
     $('fbNext').onclick = nextQuestion;
     $('qOptions').addEventListener('click', function (e) {
@@ -562,7 +614,8 @@
     openMap: openMap, startStage: startStage, checkBadges: checkBadges, openModal: openModal, quiz: function () { return App.quiz; },
     esc: esc, gradeId: function () { return currentGrade().id; }, gradeById: gradeById,
     subjectsOf: function (gid) { var g = gradeById(gid); return (g && g.subjects) || []; },
-    openParents: openParents, startSessionExt: function (o) { return window.Extra && Extra.openExamSetup && o; }
+    openParents: openParents, startSessionExt: function (o) { return window.Extra && Extra.openExamSetup && o; },
+    setGuard: setGuard, clearGuard: clearGuard, askExit: askExit, guardOn: function () { return !!guard; }
   };
   document.addEventListener('DOMContentLoaded', boot);
 })();

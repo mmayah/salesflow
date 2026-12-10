@@ -212,6 +212,10 @@
         if (left <= 0) { clearInterval(X.timer); finishSession(true); }
       }, 500);
     }
+    App.setGuard(opts.mode === 'exam' ? 'الامتحان' : (opts.mode === 'daily' ? 'تحدي اليوم' : (opts.mode === 'champ' ? 'تحدي الأبطال' : 'المراجعة')), 'session', {
+      back: opts.mode === 'exam' ? 'scr-examsetup' : 'home',
+      onExit: function () { if (X && X.timer) clearInterval(X.timer); X = null; }
+    });
     App.show('scr-session');
     renderSession();
   }
@@ -312,12 +316,10 @@
     X.i++; renderSession();
   }
   function quitSession() {
-    if (X && X.timer) clearInterval(X.timer);
-    var mode = X && X.mode;
-    X = null;
-    App.show(mode === 'exam' ? 'scr-examsetup' : 'home');
+    App.show(X && X.mode === 'exam' ? 'scr-examsetup' : 'home');
   }
   function finishSession(byTime) {
+    App.clearGuard();
     var q = X;
     if (q.timer) clearInterval(q.timer);
     X = null;

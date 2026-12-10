@@ -45,6 +45,7 @@
   /* ---------- ذاكرة ---------- */
   var mem = null;
   function startMemory() {
+    App.setGuard('اللعبة', 'memory', { back: 'scr-games', onExit: function () { if (window.Games) Games.stopAll(); } });
     var faces = ['🍎', '🚀', '🐱', '⭐', '🌻', '⚽'];
     var deck = faces.concat(faces).map(function (f, i) { return { f: f, k: i, open: false, done: false }; });
     for (var i = deck.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
@@ -81,6 +82,7 @@
     }
   }
   function winMemory() {
+    App.clearGuard();
     S.coins += 5; Store.save(); Snd.win(); App.renderTopbar();
     App.openModal('مبروك! 🎉', '<p>خلّصت لعبة الذاكرة في <b>' + ar(mem.moves) + '</b> حركة، وكسبت <b>٥ عملات</b>.</p>');
     App.toast('+٥ عملات');
@@ -89,6 +91,7 @@
   /* ---------- بازل ---------- */
   var puz = null;
   function startPuzzle() {
+    App.setGuard('اللعبة', 'puzzle', { back: 'scr-games', onExit: function () { if (window.Games) Games.stopAll(); } });
     var tiles = [1, 2, 3, 4, 5, 6, 7, 8, 0];
     var empty = 8, moves = 0;
     for (var n = 0; n < 40; n++) {
@@ -123,6 +126,7 @@
     var solved = puz.tiles.every(function (t, idx) { return idx === 8 ? t === 0 : t === idx + 1; });
     if (solved) {
       S.coins += 8; Store.save(); Snd.win(); App.renderTopbar();
+      App.clearGuard();
       App.openModal('حلّيت البازل! 🧩', '<p>خلّصته في <b>' + ar(puz.moves) + '</b> حركة وكسبت <b>٨ عملات</b>.</p>');
       App.toast('+٨ عملات');
       puz = null;
@@ -132,6 +136,7 @@
   /* ---------- حساب سريع ---------- */
   var math = null;
   function startMath() {
+    App.setGuard('اللعبة', 'math', { back: 'scr-games', onExit: function () { if (window.Games) Games.stopAll(); } });
     math = { score: 0, wrong: 0, left: 60, cur: null };
     $('mathFoot').innerHTML = '<button class="btn ghost small" id="mathReset">من الأول</button>';
     $('mathReset').onclick = function () { Snd.click(); startMath(); };
@@ -177,6 +182,7 @@
     setTimeout(nextMath, 320);
   }
   function endMath() {
+    App.clearGuard();
     clearTimer('math');
     var m = math; math = null;
     var coins = Math.floor(m.score / 2);
