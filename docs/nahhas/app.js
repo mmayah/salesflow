@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.26.0';
+const APP_VER='0.27.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -726,7 +726,7 @@ function VOrForm(){const s=store();
  +'<label class=fl>الوقت<input name=time type=time value="09:00"></label></div>'
  +'<label>نوع العملية<input name=procedure placeholder="مثال: استئصال الزائدة"></label>'
  +'<label>الجراح<input name=surgeon list=docsdl2 placeholder="اسم الجراح"><datalist id=docsdl2>'+(s.doctors||[]).map(d=>'<option>'+esc(d.name)+'</option>').join('')+'</datalist></label>'
- +'<label>طبيب التخدير<input name=anesth placeholder="اسم طبيب التخدير"></label>'
+ +'<label>طبيب التخدير<input name=anesth list=docsdl2 placeholder="اكتب أو اختار"></label>'
  +'<label>غرفة العمليات<select name=room>'+(s.ors||[]).map(r=>'<option value="'+esc(r.name)+'">'+esc(r.name)+'</option>').join('')+'</select></label>'
  +'<label>فريق العمليات<input name=team placeholder="تمريض / مساعدين"></label>'
  +'<label>ملاحظات<textarea name=notes rows=2></textarea></label>'
@@ -1752,7 +1752,7 @@ function render(){applyUI();
   +'<button class="dr-item dr-out" onclick="logout()">'+ICO.out+'<span>خروج / تبديل مستخدم</span></button>';
  try{renderTick()}catch(e){}
  const _bn=document.getElementById('bnav');
- if(_bn){const items=[['today','الرئيسية'],['patients','المرضى'],['invoices','الفواتير'],['chat','الشات'],['more','المزيد']];
+ if(_bn){const items=[['today','الرئيسية'],['patients','المرضى'],['invoices','الفواتير'],['chat','الشات']].filter(([k])=>canPage(k)).concat([['more','المزيد']]);
   _bn.innerHTML=items.map(([k,l])=>{
    const on=k==='more'?false:pageOf(route)===k;
    const act=k==='more'?'drOpen()':('go(\''+k+'\')');
@@ -2797,6 +2797,14 @@ function VPharmRet(){const s=store();
   +invs.map(v=>{const p=pat(s,v.patient)||{};const rq=retOfInv(s,v.id).reduce((t,r)=>t+(+r.amt||0),0);
    return '<tr><td><b>'+esc(v.no)+'</b></td><td>'+fdate(v.date)+'</td><td>'+esc(p.name||'—')+'</td><td>'+num(invTotal(v))+'</td><td>'+num(rq)+'</td>'
    +'<td><button class="add sm" onclick="go(\'pharmret-'+v.id+'\')">مرتجع</button></td></tr>'}).join('')+'</table>';
+ const rets=(s.returns||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id).slice(0,40);
+ h+='<h3 style="margin-top:18px">آخر المرتجعات</h3>';
+ h+=rets.length?'<table class=ptbl><tr><th>التاريخ</th><th>المريض</th><th>البنود</th><th>القيمة</th><th>السبب</th><th></th></tr>'
+  +rets.map(r=>{const p=pat(s,r.patient)||{};return '<tr><td>'+fdate(r.date)+'</td><td>'+esc(p.name||'—')+'</td>'
+   +'<td><small>'+esc((r.items||[]).map(l=>l.name+' ×'+num(l.qty)).join(' · '))+'</small></td>'
+   +'<td>'+num(r.amt)+'</td><td><small>'+esc(r.reason||'—')+'</small></td>'
+   +'<td><button class="add sm grey" onclick="printPharmReturn('+r.id+')">🖨 إيصال</button></td></tr>'}).join('')+'</table>'
+  :'<p class=hint>مفيش مرتجعات لسه.</p>';
  return h}
 function VPharmRetForm(invId){const s=store(),v=invById(s,invId);
  if(!v)return '<p class=hint>الفاتورة مش موجودة.</p>';
@@ -4084,12 +4092,13 @@ function VSettings(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<div class=fbtns style="margin-bottom:8px"><button class="add sm" onclick="go(\'svc-print\')">🖨 طباعة قائمة الأسعار</button></div>'
  +'<table class=ptbl><tr><th>الخدمة</th><th>التصنيف</th><th>مركز التكلفة</th><th>السعر</th><th></th></tr>'
  +(s.services||[]).map(sv=>'<tr><td>'+esc(sv.name)+'</td>'
-  +'<td><input value="'+esc(sv.cat||'')+'" onchange="srvEdit('+sv.id+',\'cat\',this.value)" style="max-width:120px"></td>'
+  +'<td><input list=svccats value="'+esc(sv.cat||'')+'" onchange="srvEdit('+sv.id+',\'cat\',this.value)" style="max-width:120px"></td>'
   +'<td><select onchange="srvEdit('+sv.id+',\'cc\',this.value)"><option value=0>—</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'"'+(+sv.cc===c.id?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></td>'
   +'<td><input type=number min=0 step=0.01 value="'+(+sv.price||0)+'" onchange="srvPrice('+sv.id+',this.value)" style="max-width:110px"></td>'
   +'<td><button class=x onclick="srvDel('+sv.id+')">✕</button></td></tr>').join('')+'</table>'
+ +'<datalist id=svccats>'+dlOpts((s.services||[]).map(x=>x.cat).concat(['كشف','استشارة','عمليات','أشعة','تحاليل','إجراءات']))+'</datalist>'
  +'<form class=inl onsubmit="srvAdd(event)"><input name=name placeholder="خدمة جديدة" required>'
- +'<input name=cat placeholder="التصنيف (عيادات/أشعة…)" style="max-width:150px">'
+ +'<input name=cat list=svccats placeholder="التصنيف (عيادات/أشعة…)" style="max-width:150px">'
  +'<select name=cc><option value=0>مركز التكلفة</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
  +'<input name=price type=number min=0 step=0.01 placeholder="السعر" style="max-width:110px"><button class=add>＋ ضيف خدمة</button></form></div>';
 
@@ -5959,7 +5968,7 @@ function VMedFile(pid){const s=store(),p=pat(s,pid);
    +(can?' <button class="add sm grey" onclick="medDel(\'dxs\','+r.id+','+pid+')">حذف</button>':''))),'مفيش تشخيص مسجل.');
  if(can)h+='<form class=fcard onsubmit="medSave(event,'+pid+',\'dxs\')"><h3>➕ تشخيص</h3>'
   +'<label>التشخيص<input name=dx required placeholder="مثال: التهاب رئوي حاد"></label>'
-  +'<label>الدكتور<input name=doctor></label>'
+  +'<label>الدكتور<input name=doctor list=mddocs1 placeholder="اكتب أو اختار"><datalist id=mddocs1>'+dlOpts((s.doctors||[]).map(d=>d.name))+'</datalist></label>'
   +'<label>الحالة<select name=status><option>نشط</option><option>اتعالج</option></select></label>'
   +'<label>ملاحظات<input name=notes></label>'
   +'<div class=fbtns><button class=add>تسجيل التشخيص</button></div></form>';
@@ -5968,7 +5977,7 @@ function VMedFile(pid){const s=store(),p=pat(s,pid);
    +(can?' <button class="add sm grey" onclick="medDel(\'plans\','+r.id+','+pid+')">حذف</button>':''))),'مفيش خطة مسجلة.');
  if(can)h+='<form class=fcard onsubmit="medSave(event,'+pid+',\'plans\')"><h3>➕ خطة علاج</h3>'
   +'<label>الخطة<textarea name=plan rows=2 required placeholder="مثال: مضاد حيوي وريد 5 أيام + محلول"></textarea></label>'
-  +'<label>الدكتور<input name=doctor></label>'
+  +'<label>الدكتور<input name=doctor list=mddocs2 placeholder="اكتب أو اختار"><datalist id=mddocs2>'+dlOpts((s.doctors||[]).map(d=>d.name))+'</datalist></label>'
   +'<div class=fbtns><button class=add>حفظ الخطة</button></div></form>';
  // الموافقة المستنيرة
  h+=medBox(pid,'✍️ الموافقات المستنيرة','',cn.map(r=>row(r,'<b>'+esc(r.kind)+'</b> — '+esc(r.procedure||'')
@@ -5978,7 +5987,7 @@ function VMedFile(pid){const s=store(),p=pat(s,pid);
  if(can)h+='<form class=fcard onsubmit="medSave(event,'+pid+',\'consents\')"><h3>➕ موافقة مستنيرة</h3>'
   +'<label>النوع<select name=kind>'+CONSENT_KINDS.map(k=>'<option>'+k+'</option>').join('')+'</select></label>'
   +'<label>الإجراء<input name=procedure placeholder="مثال: استئصال المرارة بالمنظار"></label>'
-  +'<label>الدكتور<input name=doctor></label>'
+  +'<label>الدكتور<input name=doctor list=mddocs3 placeholder="اكتب أو اختار"><datalist id=mddocs3>'+dlOpts((s.doctors||[]).map(d=>d.name))+'</datalist></label>'
   +'<label>الموقّع<input name=signedBy placeholder="اسم المريض أو ولي الأمر"></label>'
   +'<label>صفته<select name=relation><option>المريض</option><option>ولي أمر</option><option>وصي</option></select></label>'
   +'<label>الشاهد<input name=witness></label>'
