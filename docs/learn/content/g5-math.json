@@ -271,6 +271,66 @@
             "2.5 + 0.5"
           ],
           "explain": "0.5 ثم 1.3 ثم 3.0."
+        },
+        {
+          "type": "hotspot",
+          "topic": "الأشكال الهندسية",
+          "q": "دوس على المربع.",
+          "img": "shapes",
+          "answer": "square",
+          "zones": [
+            {
+              "id": "circle",
+              "label": "الدائرة"
+            },
+            {
+              "id": "triangle",
+              "label": "المثلث"
+            },
+            {
+              "id": "square",
+              "label": "المربع"
+            },
+            {
+              "id": "rectangle",
+              "label": "المستطيل"
+            },
+            {
+              "id": "rhombus",
+              "label": "المعين"
+            }
+          ],
+          "explain": "المربع كل أضلاعه متساوية وكل زواياه قائمة."
+        },
+        {
+          "type": "hotspot",
+          "topic": "الأشكال الهندسية",
+          "q": "دوس على المستطيل.",
+          "img": "shapes",
+          "answer": "rectangle",
+          "zones": [
+            {
+              "id": "circle",
+              "label": "الدائرة"
+            },
+            {
+              "id": "triangle",
+              "label": "المثلث"
+            },
+            {
+              "id": "square",
+              "label": "المربع"
+            },
+            {
+              "id": "rectangle",
+              "label": "المستطيل"
+            },
+            {
+              "id": "rhombus",
+              "label": "المعين"
+            }
+          ],
+          "explain": "المستطيل زواياه قائمة، والضلعان المتقابلان متساويان."
         }
       ]
     },

@@ -4,23 +4,7 @@
 
   /* ---------- خريطة مصر مبسطة ---------- */
   var egypt =
-    '<svg viewBox="0 0 320 240" class="hotimg" role="img" aria-label="خريطة مصر">' +
-    '<rect x="0" y="0" width="320" height="240" fill="#f4f8ff"/>' +
-    '<rect data-zone="med" ' + Z + ' x="8" y="6" width="304" height="20" rx="6"/>' +
-    '<text x="160" y="20" text-anchor="middle" font-size="10" fill="#33416e">البحر المتوسط</text>' +
-    '<path d="M38 46 L214 44 L282 52 L258 116 L302 142 L298 214 L42 210 Z" fill="#f7efdc" stroke="#e0cfae" stroke-width="3" stroke-linejoin="round"/>' +
-    '<path data-zone="west" ' + Z + ' d="M40 48 L150 46 L150 210 L42 210 Z"/>' +
-    '<path data-zone="delta" ' + Z + ' d="M150 46 L212 46 L188 96 L156 96 Z"/>' +
-    '<path data-zone="upper" ' + Z + ' d="M152 100 L190 104 L190 210 L152 210 Z"/>' +
-    '<path data-zone="east" ' + Z + ' d="M192 108 L236 122 L234 210 L192 210 Z"/>' +
-    '<path data-zone="sinai" ' + Z + ' d="M214 46 L280 54 L256 116 L214 100 Z"/>' +
-    '<path data-zone="redsea" ' + Z + ' d="M238 124 L300 142 L296 212 L238 208 Z"/>' +
-    '<path data-zone="nile" ' + Z + ' d="M184 62 L178 104 L174 152 L170 208" fill="none" stroke="#5aa9e6" stroke-width="6" stroke-linecap="round"/>' +
-    '<circle data-zone="alex" ' + Z + ' cx="150" cy="36" r="10"/>' +
-    '<circle data-zone="cairo" ' + Z + ' cx="190" cy="104" r="10"/>' +
-    '<text x="140" y="30" text-anchor="end" font-size="10" fill="#33416e">الإسكندرية</text>' +
-    '<text x="202" y="100" text-anchor="start" font-size="10" fill="#33416e">القاهرة</text>' +
-    '</svg>';
+    '<svg viewBox="0 0 320 240" class="hotimg" role="img" aria-label="خريطة مصر"><rect x="0" y="0" width="320" height="240" fill="#dceeff"/><rect data-zone="med" class="hz hzsea" x="0" y="0" width="320" height="46.0"/><text x="120" y="36.0" text-anchor="middle" font-size="11" fill="#33416e">البحر المتوسط</text><path data-zone="redsea" class="hz hzsea" d="M167.9 80.6 L320 80.6 L320 236 L161.0 236 L185.2 193.2 Z"/><defs><clipPath id="egClip"><path d="M224.3 232.0 L155.8 232.0 L88.7 232.0 L19.2 232.0 L19.2 160.5 L19.2 91.5 L14.0 75.9 L18.5 63.9 L15.8 55.6 L22.0 46.3 L45.0 46.0 L61.7 51.1 L78.8 56.9 L86.8 59.9 L100.2 53.7 L107.3 48.2 L122.5 46.6 L134.8 49.0 L139.5 58.7 L143.5 52.3 L157.4 56.9 L170.9 58.0 L179.4 53.1 L179.4 53.1 L189.0 81.4 L190.7 86.4 L185.9 94.2 L182.2 108.9 L177.5 119.0 L173.4 122.4 L167.7 116.1 L159.9 107.5 L147.5 79.7 L145.7 81.4 L152.9 101.9 L163.5 121.4 L176.6 151.6 L183.0 162.2 L188.5 173.1 L204.0 194.6 L200.6 198.0 L201.2 210.6 L221.3 228.0 L224.3 232.0 Z"/></clipPath></defs><path d="M224.3 232.0 L155.8 232.0 L88.7 232.0 L19.2 232.0 L19.2 160.5 L19.2 91.5 L14.0 75.9 L18.5 63.9 L15.8 55.6 L22.0 46.3 L45.0 46.0 L61.7 51.1 L78.8 56.9 L86.8 59.9 L100.2 53.7 L107.3 48.2 L122.5 46.6 L134.8 49.0 L139.5 58.7 L143.5 52.3 L157.4 56.9 L170.9 58.0 L179.4 53.1 L179.4 53.1 L189.0 81.4 L190.7 86.4 L185.9 94.2 L182.2 108.9 L177.5 119.0 L173.4 122.4 L167.7 116.1 L159.9 107.5 L147.5 79.7 L145.7 81.4 L152.9 101.9 L163.5 121.4 L176.6 151.6 L183.0 162.2 L188.5 173.1 L204.0 194.6 L200.6 198.0 L201.2 210.6 L221.3 228.0 L224.3 232.0 Z" fill="#f7eed8" stroke="#cbb489" stroke-width="2.5" stroke-linejoin="round"/><g clip-path="url(#egClip)"><path data-zone="west" class="hz" d="M10.5 69.0 L110.8 69.0 L110.8 232.0 L10.5 232.0 Z"/><path data-zone="upper" class="hz" d="M110.8 96.2 L164.4 96.2 L164.4 232.0 L110.8 232.0 Z"/><path data-zone="east" class="hz" d="M141.9 88.4 L224.9 88.4 L224.9 232.0 L141.9 232.0 Z"/><path data-zone="delta" class="hz" d="M98.7 45.7 L148.9 45.7 L148.9 76.8 L98.7 76.8 Z"/><path data-zone="sinai" class="hz" d="M145.4 50.6 L191.2 50.6 L191.2 123.3 L145.4 123.3 Z"/></g><polyline data-zone="nile" class="hz" points="155.8 191.3 151.4 150.5 133.3 105.9 126.4 75.8" fill="none" stroke="#4f9fe0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle data-zone="alex" class="hz" cx="104.2" cy="53.5" r="8"/><circle data-zone="alex" data-hit="1" cx="104.2" cy="53.5" r="18" fill="transparent" stroke="none"/><circle data-zone="cairo" class="hz" cx="127.1" cy="75.8" r="8"/><circle data-zone="cairo" data-hit="1" cx="127.1" cy="75.8" r="18" fill="transparent" stroke="none"/><text x="92.2" y="57.5" text-anchor="end" font-size="10" fill="#33416e">الإسكندرية</text><text x="139.1" y="79.8" text-anchor="start" font-size="10" fill="#33416e">القاهرة</text></svg>';
 
   /* ---------- أجزاء النبات ---------- */
   var plant =
