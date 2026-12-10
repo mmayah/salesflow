@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.27.1';
+const APP_VER='0.28.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -17,6 +17,8 @@ const age=bd=>{if(!bd)return '';const b=new Date(bd);if(isNaN(b))return '';const
  let a=n.getFullYear()-b.getFullYear();const m=n.getMonth()-b.getMonth();if(m<0||(m===0&&n.getDate()<b.getDate()))a--;return a>=0?a:''};
 
 /* ===== 0.26.0: قوائم منسدلة قابلة للبحث (datalist) ===== */
+function emptyAdd(txt,label,route,act){const ok=!act||canAct(act);
+ return '<p class=hint>'+esc(txt)+(ok?' <button class="add sm" onclick="go(\''+route+'\')">➕ '+esc(label)+'</button>':'')+'</p>'}
 function dlOpts(vals){return (vals||[]).filter((v,i,a)=>v&&a.indexOf(v)===i).map(v=>'<option value="'+esc(v)+'">').join('')}
 const UNITS=['علبة','شريط','أمبول','زجاجة','كيس','أنبوبة','كرتونة','عبوة','قرص','مل','لتر','حقنة'];
 const ITEMCATS=['مضاد حيوي','مسكن','خافض حرارة','فيتامين','محلول','مستلزم طبي','تحاليل','أشعة','ضمادات','تطعيمات'];
@@ -1104,7 +1106,7 @@ function VHr(){const s=store(),t=TODAY();
  h+='</div>';
  h+='<div class=sec><h3>كل الموظفين ('+emps.length+')</h3>';
  h+=emps.length?emps.map(x=>'<div class=invrow><span class=no>'+esc(x.name)+'</span><span class=m><b>'+esc(x.job||'')+'</b><br><small>'+esc(x.dept?deptName(s,x.dept):'')+' · مرتب '+num(x.salary)+'</small></span>'
-   +'<button class="add sm" onclick="go(\'emp-'+x.id+'\')">ملف</button></div>').join(''):'<p class=hint>مفيش موظفين.</p>';
+   +'<button class="add sm" onclick="go(\'emp-'+x.id+'\')">ملف</button></div>').join(''):emptyAdd('مفيش موظفين لسه.','موظف جديد','emp-new','empEdit');
  h+='</div>';
  return h}
 window.attIn=id=>{const s=store(),t=TODAY();if(attOf(s,id,t))return;
@@ -1468,7 +1470,7 @@ window.supSave=(e,id)=>{e.preventDefault();if(!canAct('supplierEdit'))return toa
 function VRepSup(s){
  const sups=s.suppliers||[];
  let h='<div class=sec><h3>🚚 أرصدة الموردين</h3>';
- if(!sups.length)return h+'<p class=hint>مفيش موردين.</p></div>';
+ if(!sups.length)return h+emptyAdd('مفيش موردين لسه.','مورد جديد','materials','supplierEdit')+'</div>';
  h+='<table class=ptbl><tr><th>المورد</th><th>مشتريات مستلمة</th><th>مسدد</th><th>الباقي</th><th></th></tr>'
   +sups.map(x=>{const b=supBal(s,x.id);
    return '<tr><td><b>'+esc(x.name)+'</b></td><td>'+num(b.recv)+'</td><td>'+num(b.paid)+'</td>'
@@ -1993,7 +1995,7 @@ function VPatient(id){const s=store();const isNew=!id;
    +(invs.length?invs.slice(0,20).map(v=>{const due=invDue(s,v);
      return '<div class=invrow><span class=no>'+esc(v.no)+'</span><span class=m><b>'+num(invTotal(v))+' ج</b><br><small>'+fdate(v.date)+' · '+esc(v.by||'')+'</small></span>'
      +'<span class="tag '+(due<=0?'':'off')+'">'+(due<=0?'مدفوعة':'عليه '+num(due))+'</span>'
-     +'<button class="add sm" onclick="go(\'inv-'+v.id+'\')">عرض</button></div>'}).join(''):'<p class=hint>مفيش فواتير.</p>')+'</div>';
+     +'<button class="add sm" onclick="go(\'inv-'+v.id+'\')">عرض</button></div>'}).join(''):emptyAdd('مفيش فواتير لسه.','فاتورة جديدة','inv-new','invNew'))+'</div>';
   {const rets=(s.returns||[]).filter(r=>+r.patient===+p.id);
    if(rets.length)h+='<div class=sec><h3>↩ مرتجعات (إشعارات دائن) ('+rets.length+')</h3>'
     +rets.map(r=>'<div class=invrow><span class=no>'+fdate(r.date)+'</span><span class=m><b>'+num(r.amt)+' ج</b><br><small>'
@@ -4355,6 +4357,12 @@ function ledger(s){
  /* ٢) تحصيل المرضى */
  (s.pays||[]).forEach(py=>{if(!(+py.amt>0))return;
   push(py.date,'تحصيل فاتورة','pay:'+py.id,[{acc:cash,dr:+py.amt},{acc:patAr,cr:+py.amt}])});
+ /* ٢.ب) مرتجعات: تخفيض الإيراد مقابل تخفيض مدينون المرضى (أو رصيد للمريض) */
+ (s.returns||[]).forEach(r=>{const amt=r2(+r.amt||0);if(!(amt>0))return;
+  const v=invById(s,r.inv);const fname=((r.items||[])[0]||{}).name;
+  const sv=(s.services||[]).find(x=>x.name===fname);const code=revCode(s,sv?sv.cc:0);
+  push(r.date,'مرتجع فاتورة '+(v?(v.no||v.id):'—')+(r.patient?' — '+((pat(s,r.patient)||{}).name||''):''),'ret:'+r.id,
+   [{acc:C(code),dr:amt},{acc:patAr,cr:amt}])});
  /* ٣) تحصيل الشركات والتأمين */
  (s.compPays||[]).forEach(cp=>{if(!(+cp.amt>0))return;
   push(cp.date,'تحصيل من شركة/تأمين','cpay:'+cp.id,[{acc:cash,dr:+cp.amt},{acc:compAr,cr:+cp.amt}])});
