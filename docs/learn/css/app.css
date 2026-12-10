@@ -440,7 +440,8 @@ body.night .wcore{color:#8ff0c0;background:#15382a;border-color:#215c41}
 .mcol{display:flex;flex-direction:column;gap:8px}
 .mopt{font-family:inherit;font-size:14px;padding:11px 10px;border-radius:14px;border:1.5px solid #dbe2f7;background:#fff;color:var(--ink);cursor:pointer;text-align:center;box-shadow:0 2px 8px rgba(20,30,80,.06)}
 .mopt.sel{border-color:#4c6ef5;background:#eef2ff}
-.mopt.paired{border-color:#12b886;background:#eafaf1;color:#0b7a4b;opacity:.9}
+.mopt.paired{position:relative;border-color:#12b886;background:#eafaf1;color:#0b7a4b;opacity:.95}
+.mopt.paired::after{content:attr(data-num);position:absolute;top:-7px;inset-inline-start:-7px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:#12b886;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(18,184,134,.45)}
 .mhint{font-size:12px;color:var(--ink2);margin:10px 0 0;text-align:center}
 .dictwrap{display:flex;gap:8px;align-items:center}
 .dictinp{flex:1;font-size:17px;text-align:center;letter-spacing:1px}

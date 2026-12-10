@@ -328,8 +328,8 @@
     if (!leftEl) return;
     q.matchSel[leftK] = rightK;
     leftEl.classList.add('paired'); leftEl.disabled = true; rightEl.disabled = true; rightEl.classList.add('paired');
-    leftEl.setAttribute('data-num', Object.keys(q.matchSel).length);
     var n = Object.keys(q.matchSel).length;
+    leftEl.setAttribute('data-num', ar(n)); rightEl.setAttribute('data-num', ar(n));
     if (n >= item.pairs.length) {
       var ok = Object.keys(q.matchSel).every(function (k) { return +q.matchSel[k] === +k; });
       var right = item.pairs.map(function (x) { return x[0] + ' ← ' + x[1]; }).join(' · ');
