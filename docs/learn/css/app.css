@@ -406,3 +406,8 @@ body.night .factcard,body.night .cupcard{background:#1e2748;border-color:#2b3a66
 body.night .factcard .factText{color:#dfe6ff}
 body.night .cuprow{background:#1b2340}
 body.night .cupname{color:#eef2ff}
+
+/* شارة المادة الأساسية */
+.wname{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wcore{font-size:10px;font-weight:700;color:#0b7a4b;background:#d8f7e6;border:1px solid #a9ecc6;border-radius:999px;padding:1px 7px;line-height:1.5}
+body.night .wcore{color:#8ff0c0;background:#15382a;border-color:#215c41}

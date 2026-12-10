@@ -169,7 +169,7 @@
       var color = s.color || '#4c6ef5';
       return '<button class="world" data-sub="' + esc(s.id) + '" style="--wc:' + color + ';--wbg:' + hexA(color, .13) + '">' +
         '<span class="wicon" style="color:' + color + '">' + icon(s.icon) + '</span>' +
-        '<span class="wbody"><span class="wname">' + esc(s.name) + '</span>' +
+        '<span class="wbody"><span class="wname">' + esc(s.name) + (s.core ? '<span class="wcore">أساسية</span>' : '') + '</span>' +
         '<span class="wsub">' + (s.unitLabel ? esc(s.unitLabel) : (ar(n) + ' مراحل · ' + ar(countQ(s)) + ' سؤال')) + '</span>' +
         '<span class="wbar"><i style="width:' + pct + '%"></i></span></span>' +
         '<span class="wstars">' + ar(got) + '⭐</span></button>';

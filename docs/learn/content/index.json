@@ -1,5 +1,5 @@
 {
-  "contentVersion": 11,
+  "contentVersion": 12,
   "updated": "2026-12-10",
   "grades": [
     {
@@ -26,6 +26,14 @@
         {
           "id": "english",
           "file": "g5-english.json"
+        },
+        {
+          "id": "religion",
+          "file": "g5-religion.json"
+        },
+        {
+          "id": "ict",
+          "file": "g5-ict.json"
         }
       ]
     },
