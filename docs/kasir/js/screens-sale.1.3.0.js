@@ -232,7 +232,7 @@
       '  <section class="sale-main">' +
       '    <div class="card card-pad">' +
       '      <div class="sale-head">' +
-      '        <label class="field"><span>كود أو اسم الصنف</span><div id="item-search"></div></label>' +
+      '        <label class="field"><span>كود أو اسم الصنف</span><div class="field-with-scan"><div id="item-search" style="flex:1"></div><span id="item-scan"></span></div></label>' +
       '        <label class="field"><span>اسم العميل</span><div id="customer-combo"></div></label>' +
       '        <div class="pay-toggle">' +
       '          <label><input type="radio" name="pay" value="cash"' + (S.payment === 'cash' ? ' checked' : '') + '> كاش</label>' +
@@ -299,6 +299,22 @@
     });
     search.id = 'item-search';
     U.$('#item-search', el).appendChild(search);
+
+    /* قراءة بالكاميرا أو بالماسح: الكود يدخل على الفاتورة على طول */
+    function addByCode(code) {
+      var c = String(code || '').trim().toLowerCase();
+      if (!c) return;
+      var found = root.App.items.filter(function (i) {
+        return String(i.code).toLowerCase() === c || String(i.barcode || '').toLowerCase() === c;
+      })[0];
+      if (found) { addItem(found); return; }
+      U.toast('مفيش صنف بالكود ' + code + ' — تعمل صنف جديد بيه؟', 'warn', 3000);
+      newItemDialog('', String(code).trim()).then(function (created) {
+        if (created) addItem(created);
+      });
+    }
+    U.$('#item-scan', el).appendChild(U.scanButton(addByCode, { modalTitle: 'قراءة باركود الصنف' }));
+    root.App.scanHandler = addByCode;
     dom.itemSearch = search;
 
     /* العميل */
@@ -442,7 +458,7 @@
   }
 
   /* ---------- نوافذ مساعدة ---------- */
-  function newItemDialog(presetName) {
+  function newItemDialog(presetName, presetCode) {
     return new Promise(function (resolve) {
       var wh = root.App.warehouses.map(function (w) {
         return '<option value="' + w.id + '"' + (String(w.id) === String(root.App.settings.default_warehouse) ? ' selected' : '') + '>' + U.esc(w.name) + '</option>';
@@ -451,7 +467,7 @@
         title: 'إضافة صنف جديد',
         width: '560px',
         body: '<div class="form-grid">' +
-          '<div class="field"><span>كود الصنف</span><div class="inline"><input type="text" id="ni-code" class="grow" placeholder="اتركه فارغاً لتوليده"><button class="btn btn-outline btn-sm" id="ni-gen" type="button">انشاء كود</button></div></div>' +
+          '<div class="field"><span>كود الصنف</span><div class="inline"><input type="text" id="ni-code" class="grow" value="' + U.esc(presetCode || '') + '" placeholder="اتركه فارغاً لتوليده"><button class="btn btn-outline btn-sm" id="ni-gen" type="button">انشاء كود</button></div></div>' +
           '<div class="field"><span>اسم الصنف</span><input type="text" id="ni-name" value="' + U.esc(presetName || '') + '"></div>' +
           '<div class="field"><span>سعر الشراء</span><input type="number" step="any" min="0" id="ni-cost"></div>' +
           '<div class="field"><span>نسبة الربح %</span><input type="number" step="any" min="0" id="ni-pct" value="50"></div>' +

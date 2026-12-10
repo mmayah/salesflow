@@ -18,6 +18,7 @@
       '<div class="card">' +
       '  <div class="card-pad toolbar" style="border-bottom:1px solid var(--line)">' +
       '    <div class="search-box">' + root.icon('search') + '<input type="search" id="q" placeholder="بحث بالاسم أو الكود"></div>' +
+      '    <span id="i-scan"></span>' +
       '    <select id="filter" style="max-width:190px">' +
       '      <option value="all">كل الأصناف</option>' +
       '      <option value="low">قاربت على الانتهاء</option>' +
@@ -109,6 +110,18 @@
         });
       }
     });
+
+    /* مسح باركود في شاشة الأصناف = بحث فوري بالكود */
+    function scanToSearch(code) {
+      var c = String(code || '').trim();
+      if (!c) return;
+      U.$('#q', el).value = c;
+      state.q = c.toLowerCase();
+      render();
+      U.toast('بحث عن الكود ' + c, 'ok', 1500);
+    }
+    U.$('#i-scan', el).appendChild(U.scanButton(scanToSearch, { modalTitle: 'قراءة باركود الصنف' }));
+    root.App.scanHandler = scanToSearch;
 
     load();
   }

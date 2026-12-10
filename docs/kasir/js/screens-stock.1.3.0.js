@@ -25,7 +25,7 @@
       '<div class="card card-pad"><div class="form-grid">' +
       '<div class="field"><span>من مخزن</span><select id="t-from">' + whOptions(from) + '</select></div>' +
       '<div class="field"><span>إلى مخزن</span><select id="t-to">' + whOptions(to) + '</select></div>' +
-      '<div class="field full"><span>الصنف</span><div id="t-item"></div></div>' +
+      '<div class="field full"><span>الصنف</span><div class="field-with-scan"><div id="t-item" style="flex:1"></div><span id="t-scan"></span></div></div>' +
       '</div></div>' +
       '<div class="card table-card"><table class="lines"><thead><tr><th>العدد</th><th>الصنف</th><th>المتاح في المرسل</th><th></th></tr></thead><tbody id="t-body"></tbody></table></div>' +
       '<div class="inline" style="margin-top:12px"><span class="spacer"></span>' +
@@ -62,6 +62,21 @@
     });
     U.$('#t-item', el).appendChild(combo);
 
+    function addByCode(code) {
+      var c = String(code || '').trim().toLowerCase();
+      if (!c) return;
+      var found = root.App.items.filter(function (i) {
+        return String(i.code).toLowerCase() === c || String(i.barcode || '').toLowerCase() === c;
+      })[0];
+      if (!found) { U.toast('مفيش صنف بالكود ' + code, 'warn', 3000); return; }
+      var ex = lines.filter(function (l) { return l.item_id === found.id; })[0];
+      if (ex) ex.qty = C.round3(ex.qty + 1);
+      else lines.push({ item_id: found.id, code: found.code, name: found.name, qty: 1 });
+      persist(); paint();
+    }
+    U.$('#t-scan', el).appendChild(U.scanButton(addByCode, { modalTitle: 'قراءة باركود الصنف' }));
+    root.App.scanHandler = addByCode;
+
     U.$('#t-from', el).addEventListener('change', function () { from = Number(this.value); persist(); loadStock(from).then(paint); });
     U.$('#t-to', el).addEventListener('change', function () { to = Number(this.value); persist(); });
     U.$('#t-body', el).addEventListener('input', function (e) {
@@ -97,6 +112,7 @@
       '<div class="card card-pad"><div class="inline">' +
       '<label class="check">المخزن <select id="s-wh">' + whOptions(wh) + '</select></label>' +
       '<input type="search" id="s-q" placeholder="بحث في الأصناف" style="max-width:260px">' +
+      '<span id="s-scan"></span>' +
       '<span class="spacer"></span>' +
       '<span class="chip" id="s-diff">لا فروق</span>' +
       '<button class="btn btn-green" id="s-save" type="button">' + root.icon('check') + 'حفظ الجرد</button>' +
@@ -123,6 +139,26 @@
     function load() {
       return root.API.call('stock.warehouse', { warehouse_id: wh }).then(function (res) { items = res.items; counts = {}; paint(); });
     }
+    /* مسح صنف في الجرد = زيادة العدد الفعلي بواحد وتمييز السطر */
+    function countByCode(code) {
+      var c = String(code || '').trim().toLowerCase();
+      if (!c) return;
+      var it = items.filter(function (i) { return String(i.code).toLowerCase() === c || String(i.barcode || '').toLowerCase() === c; })[0];
+      if (!it) { U.toast('مفيش صنف بالكود ' + code + ' في المخزن ده', 'warn', 3000); return; }
+      var cur = counts[it.id];
+      counts[it.id] = C.round3((cur === undefined || cur === '' ? 0 : C.num(cur)) + 1);
+      if (q) { q = ''; U.$('#s-q', el).value = ''; }
+      paint();
+      var row = U.$('#s-rows tr[data-id="' + it.id + '"]', el);
+      if (row) {
+        row.classList.add('scan-hit');
+        row.scrollIntoView({ block: 'center' });
+        setTimeout(function () { row.classList.remove('scan-hit'); }, 1200);
+      }
+      U.toast(it.name + ': ' + U.qty(counts[it.id]), 'ok', 1200);
+    }
+    U.$('#s-scan', el).appendChild(U.scanButton(countByCode, { modalTitle: 'عدّ صنف بالكاميرا' }));
+    root.App.scanHandler = countByCode;
     U.$('#s-wh', el).addEventListener('change', function () { wh = Number(this.value); load(); });
     U.$('#s-q', el).addEventListener('input', function () { q = this.value.trim().toLowerCase(); paint(); });
     U.$('#s-rows', el).addEventListener('input', function (e) {

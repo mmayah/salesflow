@@ -63,7 +63,7 @@
       '<button class="btn btn-outline btn-sm" id="p-clear" type="button">' + root.icon('trash') + 'إفراغ الفاتورة</button></div>' +
       '<div class="sale-grid"><section class="sale-main">' +
       '<div class="card card-pad"><div class="form-grid">' +
-      '<label class="field"><span>كود أو اسم الصنف</span><div id="p-item"></div></label>' +
+      '<label class="field"><span>كود أو اسم الصنف</span><div class="field-with-scan"><div id="p-item" style="flex:1"></div><span id="p-scan"></span></div></label>' +
       '<label class="field"><span>اسم المورد</span><div id="p-sup"></div></label>' +
       '<div class="field"><span>طريقة الدفع</span><div class="inline">' +
       '<label><input type="radio" name="ppay" value="cash"' + (S.payment === 'cash' ? ' checked' : '') + '> نقدي</label> ' +
@@ -125,6 +125,19 @@
       onChange: function (it) { if (it && it.raw) { addItem(it.raw); search.setValue(null); search.input.value = ''; } }
     });
     U.$('#p-item', el).appendChild(search);
+
+    function addByCode(code) {
+      var c = String(code || '').trim().toLowerCase();
+      if (!c) return;
+      var found = root.App.items.filter(function (i) {
+        return String(i.code).toLowerCase() === c || String(i.barcode || '').toLowerCase() === c;
+      })[0];
+      if (found) { addItem(found); return; }
+      U.toast('مفيش صنف بالكود ' + code + ' — تعمل صنف جديد بيه؟', 'warn', 3000);
+      root.Screens.saleNewItem('', String(code).trim()).then(function (created) { if (created) addItem(created); });
+    }
+    U.$('#p-scan', el).appendChild(U.scanButton(addByCode, { modalTitle: 'قراءة باركود الصنف' }));
+    root.App.scanHandler = addByCode;
 
     var sup = U.combo({
       items: function () { return root.App.suppliers.map(function (s) { return { id: s.id, label: s.name, sub: C.num(s.balance) ? U.money(s.balance) : '', search: s.phone || '', raw: s }; }); },

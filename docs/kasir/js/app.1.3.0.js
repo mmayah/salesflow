@@ -59,6 +59,44 @@
     }
   ];
 
+  /* ============ ماسح الباركود USB ============
+     الماسح بيكتب الأرقام زي الكيبورد وبينهي بـ Enter. بنلمّ الضغطات السريعة،
+     ولو طلعت قراءة باركود بنوجّهها للشاشة المفتوحة من غير ما نلمس أي حقل. */
+  var scanBuf = '', scanLast = 0, scanGap = 0, scanSlow = 0;
+  function isTypingField(t) {
+    if (!t) return false;
+    var tag = (t.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable;
+  }
+  function resetScan() { scanBuf = ''; scanGap = 0; scanSlow = 0; }
+  document.addEventListener('keydown', function (e) {
+    var now = Date.now();
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      var fast = scanBuf.length >= 3 && scanSlow <= 1 && scanGap > 0 && (scanGap / Math.max(1, scanBuf.length - 1)) < 45;
+      if (fast && App.scanHandler) {
+        var code = scanBuf;
+        var target = e.target;
+        if (isTypingField(target) && target.value && target.value.slice(-code.length) === code) {
+          target.value = target.value.slice(0, -code.length);
+          try { target.dispatchEvent(new Event('input', { bubbles: true })); } catch (err) { /* ignore */ }
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        resetScan();
+        App.scanHandler(code);
+        return;
+      }
+      resetScan();
+      return;
+    }
+    if (e.key && e.key.length === 1) {
+      if (now - scanLast > 350) { resetScan(); }
+      else { scanGap += now - scanLast; if (now - scanLast > 60) scanSlow++; }
+      scanBuf += e.key;
+      scanLast = now;
+    }
+  }, true);
+
   var App = {
     user: null,
     mode: 'demo',
@@ -68,6 +106,7 @@
     customers: [],
     suppliers: [],
     screen: 'sale',
+    scanHandler: null,
     params: {},
 
     boot: function () {
@@ -212,15 +251,21 @@
 
     go: function (screen, params) {
       App.screen = screen;
+      App.scanHandler = null;   /* كل شاشة بتسجّل معالج الباركود بتاعها */
       App.params = params || {};
       try { history.replaceState(null, '', '#/' + screen); } catch (e) { /* ignore */ }
       var fn = root.Screens[screen] || root.Screens.soon;
       var view = U.$('#view');
       view.innerHTML = '';
+      /* كل شاشة بتترسم في حاوية جديدة: لو رد قديم من السيرفر وصل بعد ما المستخدم غيّر الشاشة
+         بيكتب في الحاوية القديمة اللي اتشالت، فمفيش أخطاء ومفيش كتابة في شاشة تانية */
+      var host = document.createElement('div');
+      host.className = 'screen-host';
+      view.appendChild(host);
       try {
-        fn(view, App.params);
+        fn(host, App.params);
       } catch (e) {
-        view.innerHTML = '<div class="card card-pad"><b>حدث خطأ في عرض الشاشة</b><div class="muted small">' + U.esc(e.message) + '</div></div>';
+        host.innerHTML = '<div class="card card-pad"><b>حدث خطأ في عرض الشاشة</b><div class="muted small">' + U.esc(e.message) + '</div></div>';
       }
       view.scrollTop = 0;
       window.scrollTo(0, 0);

@@ -156,6 +156,19 @@
 
   /* ---------- قائمة منسدلة قابلة للبحث مع «+ جديد» ---------- */
   /* opts: {items: ()=>[{id,label,sub}], placeholder, allowEmpty, emptyLabel, onNew: async ()=>item, onChange(item), value} */
+
+  /* زر قراءة باركود بالكاميرا — يرجع زر جاهز يتحط جنب حقل الصنف */
+  function scanButton(onCode, opts) {
+    opts = opts || {};
+    var b = el('<button class="btn btn-outline btn-scan" type="button" title="' + esc(opts.title || 'قراءة باركود بالكاميرا') + '">' +
+      (root.icon ? root.icon('camera') : '') + '<span>' + esc(opts.label || 'كاميرا') + '</span></button>');
+    b.addEventListener('click', function () {
+      if (!root.Scan) { toast('قارئ الباركود مش محمّل', 'err'); return; }
+      root.Scan.open({ title: opts.modalTitle || 'قراءة باركود بالكاميرا', onCode: onCode });
+    });
+    return b;
+  }
+
   function combo(opts) {
     opts = opts || {};
     var wrap = el('<div class="combo"><input type="text" autocomplete="off" spellcheck="false"></div>');
@@ -272,6 +285,6 @@
   root.U = {
     $: $, $$: $$, el: el, esc: esc, money: money, qty: qty, pad: pad,
     todayISO: todayISO, nowLocal: nowLocal, fmtDateTime: fmtDateTime, fmtDate: fmtDate, daysUntil: daysUntil,
-    debounce: debounce, toast: toast, modal: modal, confirm: confirmBox, combo: combo, badgeForType: badgeForType
+    debounce: debounce, toast: toast, modal: modal, confirm: confirmBox, combo: combo, badgeForType: badgeForType, scanButton: scanButton
   };
 })(window);

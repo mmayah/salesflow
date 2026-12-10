@@ -498,7 +498,24 @@
       '<div class="field full"><label class="check"><input type="checkbox" id="s-autoprint"' + (s.auto_print === '1' ? ' checked' : '') + '> الطباعة مفعلة افتراضياً بعد كل فاتورة</label></div>' +
       '</div>' +
       '<div class="toolbar" style="margin-top:14px"><button class="btn btn-primary" id="s-save" type="button">' + root.icon('save') + 'حفظ الإعدادات</button></div>' +
-      '</div>';
+      '</div>' +
+      '<div class="card card-pad" style="max-width:760px;margin-top:12px"><h3 class="section-title">' + root.icon('camera') + 'فتح البرنامج من الموبايل (وكاميرا الباركود)</h3>' +
+      '<p class="muted small" id="net-info">جارٍ معرفة عنوان الجهاز…</p></div>';
+
+    /* روابط الشبكة: الكاميرا محتاجة https أو localhost */
+    root.API.call('net', {}).then(function (res) {
+      var box = U.$('#net-info', el);
+      if (!box) return;
+      if (root.API.mode === 'demo') { box.textContent = 'النسخة التجريبية على الإنترنت — الكاميرا بتشتغل عليها عادي.'; return; }
+      var ips = (res.lan || []);
+      if (!ips.length) { box.textContent = 'الجهاز مش متوصل بشبكة محلية.'; return; }
+      var secure = res.https ? ips.map(function (ip) { return 'https://' + ip + ':' + res.https; }) : [];
+      var plain = ips.map(function (ip) { return 'http://' + ip + ':' + res.http; });
+      box.innerHTML = (secure.length
+        ? 'من الموبايل (كاميرا الباركود شغالة): <b dir="ltr">' + U.esc(secure.join(' — ')) + '</b><br><span class="muted">أول مرة هيطلع تحذير شهادة: اضغط «متقدم» ثم «متابعة».</span><br>'
+        : '<span class="chip orange">نسخة https مش متاحة على الجهاز ده</span><br>') +
+        'بدون كاميرا (نفس الشبكة): <b dir="ltr">' + U.esc(plain.join(' — ')) + '</b>';
+    }).catch(function () { /* ignore */ });
 
     U.$('#s-save', el).addEventListener('click', function () {
       var vals = {

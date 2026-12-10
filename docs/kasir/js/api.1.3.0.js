@@ -8,6 +8,7 @@
     'logout': ['POST', 'api/logout'],
     'me': ['GET', 'api/me'],
     'bootstrap': ['GET', 'api/bootstrap'],
+    'net': ['GET', 'api/net'],
     'items.list': ['GET', 'api/items/list'],
     'items.save': ['POST', 'api/items/save'],
     'items.delete': ['POST', 'api/items/delete'],
