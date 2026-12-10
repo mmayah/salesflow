@@ -51,7 +51,7 @@ function getText(url, hops) {
   hops = hops || 0;
   return new Promise((resolve, reject) => {
     const mod = String(url).startsWith('http://') ? http : https;
-    const req = mod.get(url, { headers: { 'User-Agent': 'nahhas-server' } }, res => {
+    const req = mod.get(url, { headers: { 'User-Agent': 'nahhas-server', 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' } }, res => {
       if ([301, 302, 307, 308].includes(res.statusCode) && res.headers.location && hops < 5) {
         res.resume(); return resolve(getText(res.headers.location, hops + 1));
       }
@@ -194,12 +194,26 @@ function makeUpdater(ctx) {
     }
     if (!cands.length) return { vers: new Set(), at: '', err: '' };
     cands.sort((x, y) => y.at.localeCompare(x.at));
-    const top = cands[0];
-    let txt = '';
-    try { txt = await getText(top.a.browser_download_url); }
-    catch (e) { return { vers: new Set(), at: top.at, err: 'علامة الاستقرار مش مقروءة (' + e.message + ')' }; }
-    const vers = new Set(String(txt).match(/\d+\.\d+\.\d+/g) || []);
-    return { vers: vers, at: top.at, err: '', tag: String(top.r.tag_name || '') };
+    /* من الأحدث للأقدم: أول علامة تتقرأ هي المعتمدة. كده لو علامة إصدار لسه
+       مرتفعة على CDN أو مش ظاهرة، بنكمّل بالعلامة اللي قبلها بدل ما نقول «مفيش نسخة معتمدة». */
+    const errs = [];
+    for (const c of cands) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const base = String(c.a.browser_download_url || '');
+          const url = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + Date.now() + '-' + attempt;
+          const txt = await getText(url);
+          const vers = new Set(String(txt).match(/\d+\.\d+\.\d+/g) || []);
+          if (vers.size) return { vers: vers, at: c.at, err: '', tag: String(c.r.tag_name || '') };
+          errs.push(String(c.r.tag_name || '') + ': فاضي');
+          break;
+        } catch (e) {
+          errs.push(String(c.r.tag_name || '') + ': ' + e.message);
+          if (attempt === 0) await new Promise(r2 => setTimeout(r2, 900));
+        }
+      }
+    }
+    return { vers: new Set(), at: cands[0].at, err: 'علامة الاستقرار مش مقروءة (' + errs.join(' · ') + ')' };
   }
 
   async function check() {

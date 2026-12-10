@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.33.0';
+const APP_VER='0.33.1';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -5843,6 +5843,7 @@ window.updCheck=async()=>{
  _updInfo=r;
  if(r.stable===false){
   box.innerHTML='<div class=updbox>مفيش نسخة معتمدة (مستقرة) للتنزيل دلوقتي — النسخ الجديدة مش بتظهر هنا غير لما المدير يعلم عليها «مستقرة».</div>'
+   +(r.reason?'<div class=hint>'+esc(String(r.reason))+'</div>':'')
    +'<div class=hint>النسخة اللي عندك: v'+esc(r.current||APP_VER)+'</div>'
    +'<button class="add sm grey" onclick="updCheck()">تحقق تاني</button>';return}
  if(!r.newer){
