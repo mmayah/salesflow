@@ -15,6 +15,7 @@
       exams: [],                                    // { date, g, s, score, total }
       arcade: {},                                   // لعبة الأركيد -> أفضل نجوم (٠-٣)
       mastery: {},                                  // سؤال -> { f: 1 لو اتحل من أول مرة }
+      week: { k: '', s: 0 },
       settings: { theme: 'blue', night: false, limitMinutes: 0, goalStages: 0, usedDate: '', usedMinutes: 0, stagesToday: 0, parentAlert: '' },
       created: ''
     };
@@ -38,6 +39,7 @@
     if (!p.exams || !Array.isArray(p.exams)) p.exams = [];
     if (!p.arcade || typeof p.arcade !== 'object') p.arcade = {};
     if (!p.mastery || typeof p.mastery !== 'object') p.mastery = {};
+    if (!p.week || typeof p.week !== 'object') p.week = { k: '', s: 0 };
     if (!p.settings || typeof p.settings !== 'object') p.settings = blank().settings;
     var sd = blank().settings;
     for (var s in sd) if (Object.prototype.hasOwnProperty.call(sd, s) && typeof p.settings[s] === 'undefined') p.settings[s] = sd[s];
@@ -138,9 +140,29 @@
     starKey: function (g, s, i) { return g + '|' + s + '|' + i; },
     getStars: function (g, s, i) { return load().stars[Store.starKey(g, s, i)] || 0; },
     setStars: function (g, s, i, n) {
-      var p = load(), k = Store.starKey(g, s, i);
-      if ((p.stars[k] || 0) < n) p.stars[k] = n;
+      var p = load(), k = Store.starKey(g, s, i), old = p.stars[k] || 0;
+      if (old < n) {
+        p.stars[k] = n;
+        var wk = Store.weekKey();
+        if (!p.week || p.week.k !== wk) p.week = { k: wk, s: 0 };
+        p.week.s = (p.week.s || 0) + (n - old);
+      }
       save();
+    },
+    weekKey: function () {
+      var d = new Date(), day = (d.getDay() + 6) % 7;
+      d.setDate(d.getDate() - day);
+      return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    },
+    weekStars: function () { var p = load(); return (p.week && p.week.k === Store.weekKey()) ? (p.week.s || 0) : 0; },
+    weekBoard: function () {
+      var d = loadDB(), wk = Store.weekKey(), out = [];
+      for (var id in d.items) {
+        var p = d.items[id], w = (p.week && p.week.k === wk) ? (p.week.s || 0) : 0;
+        out.push({ id: id, name: p.name || 'لاعب', avatar: p.avatar || '🦊', stars: w, active: id === d.active });
+      }
+      out.sort(function (a, b) { return b.stars - a.stars; });
+      return out;
     },
     subjectStars: function (g, s, stages) { var t = 0, p = load(); for (var i = 0; i < stages; i++) t += p.stars[Store.starKey(g, s, i)] || 0; return t; },
     totalStars: function () { return totalStarsOf(load()); },

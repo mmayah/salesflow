@@ -390,3 +390,19 @@ body.night .ladder,body.night .acard,body.night .puzgrid{background:#222a45}
 @media (hover:hover){.hz2:hover{filter:brightness(1.07) saturate(1.06)}}
 .hz2.ok{stroke:#2fa04e !important;stroke-width:4 !important;stroke-linejoin:round}
 .hz2.no{stroke:#e05555 !important;stroke-width:4 !important;stroke-linejoin:round}
+
+/* معلومة اليوم + كأس الأسبوع */
+.quick .qcard2.wide{grid-column:1 / -1}
+.factcard{background:linear-gradient(135deg,#fff8e1,#fffdf6);border-color:#ffe6a8}
+.factcard .factText{font-size:13px;line-height:1.75;color:#5b4a1a}
+.cupcard{background:linear-gradient(135deg,#fff4d6,#fffdf8);border-color:#ffd98a}
+.cuprow{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:#fff;margin-bottom:8px;box-shadow:0 2px 8px rgba(20,30,80,.06)}
+.cuprow.me{background:#eef4ff;border:1px solid #cfe0ff}
+.cupmed{font-size:18px;width:26px;text-align:center}
+.cupav{font-size:20px}
+.cupname{flex:1;font-weight:600;color:var(--ink);font-size:14px}
+.cupstars{font-size:13px;color:var(--ink2)}
+body.night .factcard,body.night .cupcard{background:#1e2748;border-color:#2b3a66}
+body.night .factcard .factText{color:#dfe6ff}
+body.night .cuprow{background:#1b2340}
+body.night .cupname{color:#eef2ff}
