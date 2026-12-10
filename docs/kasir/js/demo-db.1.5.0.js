@@ -46,7 +46,7 @@
       v: 1,
       users: [{ id: 1, username: 'admin', password: hash('123456'), name: 'المدير', role: 'admin', active: 1, created_at: now }],
       warehouses: [{ id: 1, name: 'المخزن الرئيسي', is_default: 1, created_at: now }],
-      items: [], stock: [], moves: [], customers: [], suppliers: [], invoices: [], expenses: [], payments: [],
+      items: [], stock: [], moves: [], customers: [], suppliers: [], invoices: [], expenses: [], payments: [], wip: [],
       settings: {
         shop_name: 'محل السيراميك', shop_phone: '', shop_address: '', invoice_footer: 'شكراً لتعاملكم معنا',
         currency: 'ج.م', thermal_width: '80', auto_print: '1', default_warehouse: '1', app_name: 'كاشير'
@@ -313,14 +313,17 @@
       var pct = (p.markup_pct === '' || p.markup_pct == null) ? C.markupFromPrices(cost, sale) : C.round2(p.markup_pct);
       var whId = Number(p.warehouse_id) || Number(db.settings.default_warehouse) || 1;
       var now = root.U.nowLocal();
+      var barcode = p.barcode === undefined || p.barcode === null ? undefined : String(p.barcode).trim();
       if (p.id) {
         var it = db.items.filter(function (x) { return x.id === p.id; })[0];
         if (!it) throw new Error('الصنف غير موجود');
         if (!code) code = it.code;
         if (db.items.some(function (x) { return x.code === code && x.id !== p.id; })) throw new Error('الكود مستخدم لصنف آخر: ' + code);
+        if (barcode === undefined) barcode = it.barcode || '';
+        if (barcode && db.items.some(function (x) { return String(x.barcode || '') === barcode && x.id !== p.id; })) throw new Error('الباركود مستخدم لصنف آخر: ' + barcode);
         var oldWh = it.warehouse_id;
         Object.assign(it, {
-          code: code, name: name, unit: String(p.unit || it.unit || 'قطعة'), cost_price: cost, markup_pct: pct, sale_price: sale,
+          code: code, barcode: barcode || null, name: name, unit: String(p.unit || it.unit || 'قطعة'), cost_price: cost, markup_pct: pct, sale_price: sale,
           warehouse_id: whId, reorder_level: C.round3(p.reorder_level), expiry_date: p.expiry_date || null, updated_at: now
         });
         if (oldWh !== whId) {
@@ -338,8 +341,10 @@
         code = 'IT' + String(max + 1).padStart(5, '0');
       }
       if (db.items.some(function (x) { return x.code === code; })) throw new Error('الكود مستخدم لصنف آخر: ' + code);
+      if (barcode === undefined || barcode === '') barcode = root.ItemLib.nextBarcode(db.items);
+      else if (db.items.some(function (x) { return String(x.barcode || '') === barcode; })) throw new Error('الباركود مستخدم لصنف آخر: ' + barcode);
       var item = {
-        id: nid('items'), code: code, name: name, unit: String(p.unit || 'قطعة'), cost_price: cost, markup_pct: pct,
+        id: nid('items'), code: code, barcode: barcode, name: name, unit: String(p.unit || 'قطعة'), cost_price: cost, markup_pct: pct,
         sale_price: sale, warehouse_id: whId, reorder_level: C.round3(p.reorder_level), expiry_date: p.expiry_date || null,
         active: 1, created_at: now, updated_at: now
       };
@@ -572,6 +577,93 @@
       db.users.push(nu);
       save();
       return { user: { id: nu.id, username: nu.username, name: nu.name, role: nu.role, active: nu.active } };
+    },
+    'items.nextBarcode': function () { return { barcode: root.ItemLib.nextBarcode(db.items) }; },
+    'items.import': function (p, user) {
+      var out = { created: 0, updated: 0, skipped: 0, errors: [] };
+      var onExisting = p.on_existing === 'update' ? 'update' : 'skip';
+      (p.rows || []).forEach(function (r, idx) {
+        var rowNo = Number(r.row_no) || (idx + 2);
+        try {
+          var existing = null;
+          if (r.code) existing = db.items.filter(function (x) { return String(x.code) === String(r.code); })[0] || null;
+          if (!existing && r.barcode) existing = db.items.filter(function (x) { return String(x.barcode || '') === String(r.barcode); })[0] || null;
+          if (!existing && !r.code && !r.barcode) existing = db.items.filter(function (x) { return String(x.name).trim() === String(r.name || '').trim(); })[0] || null;
+          if (existing && onExisting === 'skip') { out.skipped++; return; }
+          var payload = {
+            id: existing ? existing.id : undefined,
+            code: r.code || (existing ? existing.code : ''),
+            barcode: r.barcode || (existing ? existing.barcode || '' : ''),
+            name: r.name, unit: r.unit, cost_price: r.cost_price, markup_pct: r.markup_pct,
+            sale_price: r.sale_price, warehouse_id: r.warehouse_id, reorder_level: r.reorder_level,
+            expiry_date: r.expiry_date, opening_qty: existing ? 0 : r.opening_qty
+          };
+          OPS['items.save'](payload, user);
+          if (existing) out.updated++; else out.created++;
+        } catch (e) {
+          out.errors.push({ row: rowNo, reason: e.message });
+        }
+      });
+      return out;
+    },
+    'items.bulkPrice': function (p) {
+      var ids = (p.ids || []).map(Number);
+      if (!ids.length) throw new Error('اختار أصناف الأول');
+      var value = C.round2(p.value);
+      if (!isFinite(value) || value === 0) throw new Error('اكتب نسبة أو مبلغ مش صفر');
+      var n = 0;
+      ids.forEach(function (id) {
+        var it = db.items.filter(function (x) { return x.id === id; })[0];
+        if (!it) return;
+        var next = root.ItemLib.applyPrice(it, p.mode, p.field, value);
+        it.cost_price = next.cost_price;
+        it.sale_price = next.sale_price;
+        it.markup_pct = next.markup_pct;
+        it.updated_at = root.U.nowLocal();
+        n++;
+      });
+      save();
+      return { updated: n };
+    },
+    'wip.list': function (p) {
+      var list = (db.wip || []).slice().sort(function (a, b) { return b.id - a.id; });
+      if (p.status) list = list.filter(function (w) { return w.status === p.status; });
+      return {
+        wip: list.map(function (w) {
+          var it = db.items.filter(function (x) { return x.id === w.item_id; })[0] || {};
+          return Object.assign({}, w, { item_name: it.name || '', item_code: it.code || '', item_unit: it.unit || '' });
+        })
+      };
+    },
+    'wip.save': function (p) {
+      db.wip = db.wip || [];
+      var itemId = Number(p.item_id);
+      if (!itemId) throw new Error('اختار الصنف');
+      var qty = C.round3(p.qty);
+      if (!(qty > 0)) throw new Error('الكمية لازم تكون أكبر من صفر');
+      var row = { id: nid('wip'), item_id: itemId, qty: qty, note: String(p.note || ''), status: 'open', created_at: root.U.nowLocal(), done_at: null };
+      db.wip.push(row);
+      save();
+      return { wip: row };
+    },
+    'wip.done': function (p, user) {
+      var row = (db.wip || []).filter(function (x) { return x.id === Number(p.id); })[0];
+      if (!row) throw new Error('السجل مش موجود');
+      if (row.status === 'done') throw new Error('الكمية دي اتضافت للمخزن قبل كده');
+      var it = db.items.filter(function (x) { return x.id === row.item_id; })[0];
+      if (!it) throw new Error('الصنف مش موجود');
+      var whId = Number(it.warehouse_id) || 1;
+      addStock(row.item_id, whId, row.qty);
+      addMove(row.item_id, whId, row.qty, 'wip', 'wip', row.id, 'خروج من تحت التصنيع', user ? user.id : null);
+      row.status = 'done';
+      row.done_at = root.U.nowLocal();
+      save();
+      return { ok: true, qty: row.qty, item_id: row.item_id, warehouse_id: whId };
+    },
+    'wip.delete': function (p) {
+      db.wip = (db.wip || []).filter(function (x) { return x.id !== Number(p.id); });
+      save();
+      return { ok: true };
     },
     'reports.summary': function (p) { return { report: reportSummary(p.from, p.to) }; },
     'backup': function () {

@@ -51,6 +51,15 @@
   }
 
   /* سعر البيع من سعر الشراء ونسبة الربح */
+  /* رقم التحقق لباركود EAN-13 (12 رقم → الرقم 13) */
+  function ean13Check(d12) {
+    var s = String(d12 == null ? '' : d12).replace(/\D/g, '');
+    if (s.length !== 12) return '';
+    var sum = 0;
+    for (var i = 0; i < 12; i++) sum += Number(s[i]) * (i % 2 ? 3 : 1);
+    return String((10 - (sum % 10)) % 10);
+  }
+
   function priceFromMarkup(cost, pct) {
     return round2(num(cost) * (1 + num(pct) / 100));
   }
@@ -93,7 +102,7 @@
     lineTotal: lineTotal,
     invoiceTotals: invoiceTotals,
     invoiceCost: invoiceCost,
-    priceFromMarkup: priceFromMarkup,
+    priceFromMarkup: priceFromMarkup, ean13Check: ean13Check,
     markupFromPrices: markupFromPrices,
     stockEffect: stockEffect,
     balanceEffect: balanceEffect,

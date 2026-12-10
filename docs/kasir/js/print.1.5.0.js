@@ -3,10 +3,10 @@
   'use strict';
   var U = root.U;
 
-  function run(html, pageRule) {
+  function run(html, pageRule, extraCss) {
     var holder = document.getElementById('print-root');
     var style = document.createElement('style');
-    style.textContent = '@media print{ @page{ ' + pageRule + ' } }';
+    style.textContent = '@media print{ @page{ ' + pageRule + ' } ' + (extraCss || '') + ' }';
     document.head.appendChild(style);
     holder.innerHTML = html;
     var cleanup = function () {
@@ -111,18 +111,86 @@
     run(html, 'size: A4 portrait; margin: 12mm;');
   }
 
-  function label(item, s) {
-    s = s || {};
-    var cur = s.currency || 'ج.م';
-    var html = '<div class="label">' +
-      '<div class="l-shop">' + U.esc(s.shop_name || '') + '</div>' +
-      '<div class="l-name">' + U.esc(item.name) + '</div>' +
-      '<div class="l-price">' + U.money(item.sale_price) + ' ' + U.esc(cur) + '</div>' +
-      barcodeSvg(safeCode(item.code), 1.4, 44) +
-      '<div class="l-code">' + U.esc(item.code) + '</div>' +
-      '</div>';
-    run(html, 'size: 60mm 40mm; margin: 0;');
+  /* مقاسات ملصق الباركود الشائعة */
+  var SIZES = {
+    '60x40': { w: '60mm', h: '40mm', shop: '7.5pt', name: '11pt', price: '12pt', code: '8.5pt', bc: 1.5, bh: 46 },
+    '50x30': { w: '50mm', h: '30mm', shop: '6.5pt', name: '9pt', price: '10pt', code: '7.5pt', bc: 1.2, bh: 36 },
+    '40x25': { w: '40mm', h: '25mm', shop: '6pt', name: '8pt', price: '8.5pt', code: '6.5pt', bc: 0.95, bh: 28 }
+  };
+
+  /* بيرسم الباركود: EAN-13 لو الرقم 13 وصحيح (أضيق بكتير)، وإلا Code128.
+     maxWidth بالبكسل = عرض الملصق المتاح، عشان الباركود مايتقصّش في الطباعة. */
+  function barcodeFor(code, moduleWidth, height, maxWidth) {
+    var c = String(code == null ? '' : code);
+    var m = Number(moduleWidth) || 1.2;
+    if (root.EAN13 && root.EAN13.valid(c)) {
+      var total = root.EAN13.modules + 18;
+      if (maxWidth) m = Math.min(m, maxWidth / total);
+      m = Math.max(0.55, m);
+      return root.EAN13.svg(c, m, height);
+    }
+    if (maxWidth) {
+      var enc = null;
+      try { enc = root.Code128.encode(c); } catch (e) { enc = null; }
+      if (enc && enc.modules) m = Math.min(m, maxWidth / enc.modules);
+      m = Math.max(0.5, m);
+    }
+    return barcodeSvg(c, m, height);
   }
 
-  root.Print = { receipt: receipt, a4: a4, label: label, typeLabel: typeLabel, safeCode: safeCode };
+  function labelHtml(item, s, key) {
+    var z = SIZES[key] || SIZES['60x40'];
+    var cur = s.currency || 'ج.م';
+    var code = safeCode(item.barcode || item.code);
+    var svg = '';
+    var maxW = Math.round(parseFloat(z.w) * 96 / 25.4) - 12;   /* عرض الملصق بالبكسل ناقص الهوامش */
+    try { svg = barcodeFor(code, z.bc, z.bh, maxW); } catch (e) { svg = ''; }
+    return '<div class="lbl" style="width:' + z.w + ';height:' + z.h + ';box-sizing:border-box;padding:1.2mm 1.5mm;' +
+      'display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;' +
+      'font-family:inherit;color:#000;background:#fff">' +
+      '<div style="font-size:' + z.shop + ';line-height:1.1;white-space:nowrap;overflow:hidden">' + U.esc(s.shop_name || '') + '</div>' +
+      '<div style="font-size:' + z.name + ';font-weight:700;line-height:1.15;text-align:center;max-height:2.3em;overflow:hidden">' + U.esc(item.name) + '</div>' +
+      '<div style="font-size:' + z.price + ';font-weight:700">' + U.money(item.sale_price) + ' ' + U.esc(cur) + '</div>' +
+      svg +
+      '<div style="font-size:' + z.code + ';direction:ltr;letter-spacing:.4px">' + U.esc(code) + '</div>' +
+      '</div>';
+  }
+
+  /* ملصق واحد (أو نسخ متعددة) — بيرجع HTML الملصق كمان عشان المعاينة */
+  function label(item, s, opts) {
+    s = s || {};
+    opts = opts || {};
+    var key = SIZES[opts.size] ? opts.size : '60x40';
+    var copies = Math.max(1, Math.min(200, Number(opts.copies) || 1));
+    if (opts.previewOnly) return labelHtml(item, s, key);
+    var html = [];
+    for (var i = 0; i < copies; i++) html.push(labelHtml(item, s, key));
+    var z = SIZES[key];
+    run(html.join(''), 'size: ' + z.w + ' ' + z.h + '; margin: 0;',
+      '.lbl{page-break-after:always;break-after:page}.lbl:last-child{page-break-after:auto;break-after:auto}');
+  }
+
+  /* ملصقات لمجموعة أصناف بعدد نسخ لكل صنف */
+  function labels(items, s, opts) {
+    s = s || {};
+    opts = opts || {};
+    var list = items || [];
+    if (!list.length) { U.toast('مفيش أصناف مختارة', 'warn'); return; }
+    var key = SIZES[opts.size] ? opts.size : '60x40';
+    var copies = Math.max(1, Math.min(200, Number(opts.copies) || 1));
+    var html = [];
+    list.forEach(function (it) {
+      for (var i = 0; i < copies; i++) html.push(labelHtml(it, s, key));
+    });
+    if (opts.sheet === 'a4') {
+      run('<div class="lbl-sheet">' + html.join('') + '</div>', 'size: A4 portrait; margin: 8mm;',
+        '.lbl-sheet{display:flex;flex-wrap:wrap;gap:4mm}.lbl-sheet .lbl{page-break-inside:avoid;break-inside:avoid;border:1px dashed #ddd}');
+      return;
+    }
+    var z = SIZES[key];
+    run(html.join(''), 'size: ' + z.w + ' ' + z.h + '; margin: 0;',
+      '.lbl{page-break-after:always;break-after:page}.lbl:last-child{page-break-after:auto;break-after:auto}');
+  }
+
+  root.Print = { receipt: receipt, a4: a4, label: label, labels: labels, labelHtml: labelHtml, barcodeFor: barcodeFor, SIZES: SIZES, typeLabel: typeLabel, safeCode: safeCode };
 })(window);

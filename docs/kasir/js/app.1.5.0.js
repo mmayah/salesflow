@@ -10,7 +10,9 @@
         { label: 'اضافة صنف', icon: 'plus', action: 'new-item' },
         { label: 'اصناف انتهت / قاربت', icon: 'alert', screen: 'items', params: { filter: 'expiring' } },
         { label: 'حركة صنف', icon: 'activity', screen: 'item-moves' },
-        { label: 'تعديل الصنف', icon: 'edit', screen: 'items' }
+        { label: 'تعديل الصنف', icon: 'edit', screen: 'items' },
+        { label: 'تحت التصنيع', icon: 'box', screen: 'wip' },
+        { label: 'استيراد أصناف من إكسيل', icon: 'upload', screen: 'items', params: { openImport: true } }
       ]
     },
     { label: 'مصروفات', icon: 'wallet', screen: 'expenses' },

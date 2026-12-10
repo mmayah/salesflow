@@ -98,6 +98,8 @@
       opts.buttons.forEach(function (b) {
         if (b.spacer) { foot.appendChild(el('<span class="spacer"></span>')); return; }
         var btn = el('<button type="button" class="btn ' + (b.cls || 'btn-outline') + '">' + (b.icon ? root.icon(b.icon) : '') + '<span>' + esc(b.label) + '</span></button>');
+        if (b.id) btn.id = b.id;
+        if (b.disabled) btn.disabled = true;
         btn.addEventListener('click', function () {
           if (b.onClick) {
             var r = b.onClick(api);
@@ -114,7 +116,7 @@
 
     var closed = false;
     var api = {
-      el: m, body: body, foot: foot,
+      el: m, body: body, foot: foot, buttons: foot,
       close: function () {
         if (closed) return; closed = true;
         back.remove();
