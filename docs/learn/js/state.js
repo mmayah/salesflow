@@ -16,6 +16,7 @@
       arcade: {},                                   // لعبة الأركيد -> أفضل نجوم (٠-٣)
       mastery: {},                                  // سؤال -> { f: 1 لو اتحل من أول مرة }
       week: { k: '', s: 0 },
+      wk: { k: '', q: 0, c: 0, min: 0, t: {} },
       settings: { theme: 'blue', night: false, limitMinutes: 0, goalStages: 0, usedDate: '', usedMinutes: 0, stagesToday: 0, parentAlert: '' },
       created: ''
     };
@@ -40,6 +41,8 @@
     if (!p.arcade || typeof p.arcade !== 'object') p.arcade = {};
     if (!p.mastery || typeof p.mastery !== 'object') p.mastery = {};
     if (!p.week || typeof p.week !== 'object') p.week = { k: '', s: 0 };
+    if (!p.wk || typeof p.wk !== 'object') p.wk = { k: '', q: 0, c: 0, min: 0, t: {} };
+    if (!p.wk.t || typeof p.wk.t !== 'object') p.wk.t = {};
     if (!p.settings || typeof p.settings !== 'object') p.settings = blank().settings;
     var sd = blank().settings;
     for (var s in sd) if (Object.prototype.hasOwnProperty.call(sd, s) && typeof p.settings[s] === 'undefined') p.settings[s] = sd[s];
@@ -179,7 +182,29 @@
       if (ok) t.c++; else t.w++;
       p.topics[k] = t;
       p.answered++; if (ok) p.correct++;
+      var wk = Store.weekKey();
+      if (!p.wk || p.wk.k !== wk) p.wk = { k: wk, q: 0, c: 0, min: 0, t: {} };
+      if (!p.wk.t) p.wk.t = {};
+      var tk = g + '|' + s + '|' + topic;
+      var tw = p.wk.t[tk] || { c: 0, w: 0 };
+      if (ok) tw.c++; else tw.w++;
+      p.wk.t[tk] = tw;
+      p.wk.q++; if (ok) p.wk.c++;
       save();
+    },
+    weekReport: function () {
+      var p = load(), wk = Store.weekKey();
+      var fresh = p.wk && p.wk.k === wk;
+      var q = fresh ? (p.wk.q || 0) : 0, c = fresh ? (p.wk.c || 0) : 0, min = fresh ? (p.wk.min || 0) : 0;
+      var src = fresh && p.wk.t ? p.wk.t : p.topics;
+      var rows = [];
+      for (var k in src) {
+        var parts = k.split('|'), t = src[k], tot = t.c + t.w;
+        if (!tot) continue;
+        rows.push({ g: parts[0], s: parts[1], topic: parts[2] || '', total: tot, correct: t.c, acc: t.c / tot });
+      }
+      rows.sort(function (a, b) { return b.acc - a.acc || b.total - a.total; });
+      return { key: wk, fresh: !!fresh, q: q, c: c, min: min, rows: rows };
     },
     touchStreak: function () {
       var p = load(), t = today(), y = yesterday();
@@ -299,6 +324,9 @@
       var p = load(), s = p.settings, t = today();
       if (s.usedDate !== t) { s.usedDate = t; s.usedMinutes = 0; s.stagesToday = 0; }
       s.usedMinutes += n;
+      var wk = Store.weekKey();
+      if (!p.wk || p.wk.k !== wk) p.wk = { k: wk, q: 0, c: 0, min: 0, t: {} };
+      p.wk.min = (p.wk.min || 0) + n;
       save();
       return s;
     },

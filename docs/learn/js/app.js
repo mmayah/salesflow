@@ -492,6 +492,9 @@
   function openParents() {
     var body = '';
     var totalQ = S.answered, acc = totalQ ? Math.round(S.correct / totalQ * 100) : 0;
+    body += '<div class="pcard"><h3>تقرير الأسبوع</h3>' +
+      '<p class="pnote" style="margin:0 0 10px">أقوى وأضعف المواضيع، وعدد الأسئلة والوقت، ونصيحة عملية لكل موضوع محتاج تقوية — جاهز للطباعة أو المشاركة.</p>' +
+      '<button class="btn primary small" id="btnWeekly">افتح تقرير الأسبوع</button></div>';
     body += '<div class="pcard"><h3>ملخص عام</h3>' +
       '<div class="prow"><span class="pn">إجمالي الأسئلة اللي اتحلّت</span><span class="pv">' + ar(totalQ) + '</span></div>' +
       '<div class="prow"><span class="pn">نسبة الإجابات الصحيحة</span><span class="pv">' + ar(acc) + '%</span></div>' +
@@ -543,6 +546,7 @@
       '<p class="pnote" style="margin-top:10px">التقدّم محفوظ على الجهاز نفسه. اللعبة شغالة أوفلاين، والمحتوى يقدر يتحدّث من النت أو من ملف JSON أو ZIP.</p></div>';
 
     $('parentsBody').innerHTML = body;
+    if ($('btnWeekly')) $('btnWeekly').onclick = function () { if (window.Extra && Extra.openWeekly) Extra.openWeekly(); };
     $('btnUpdate').onclick = doUpdate;
     $('btnImport').onclick = openImport;
     $('btnReset').onclick = function () {

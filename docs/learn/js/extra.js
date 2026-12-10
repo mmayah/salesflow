@@ -565,6 +565,85 @@
       '<p class="pnote">الكأس بيتحسب من النجوم اللي كسبتها من يوم الاثنين، وبيتصفّر كل أسبوع.</p>');
   }
 
+  /* ====================== تقرير الأسبوع للأهل ====================== */
+  var ADVICE = {
+    'رياضيات': 'اقعد معاه ١٠ دقايق وحلّوا ٣ مسائل على الورق خطوة خطوة، وخلّيه هو اللي يشرح الخطوة بصوته.',
+    'علوم': 'اربط الدرس بحاجة في البيت أو الشارع (نبات، ماء، طقس) واسأله سؤال واحد بعد ما يشوفها.',
+    'لغة': 'اقرأ معاه فقرة قصيرة بصوت عالي، وبعدها اسأله عن معنى كلمتين منها.',
+    'دراسات': 'افتحوا الخريطة مع بعض وخلّيه يلاقي المحافظات والبحار بنفسه.',
+    'إنجليزي': 'راجعوا ٥ كلمات بس كل يوم، وكرروها في جملة من حياته اليومية.',
+    'دين': 'احكي له القصة قبل السؤال، وبعدها اسأله عن الحكمة منها.',
+    'تكنولوجيا': 'خلّيه يشرح لك إيه الفرق بين وحدة الإدخال والإخراج على جهازك.',
+    'فنية': 'اطلب منه يرسم أو يلون الفكرة اللي اتعلمها في دقيقة واحدة.',
+    'مهارات': 'طبّقوا مهارة واحدة من الدرس في البيت الأسبوع ده (تنظيم الوقت مثلًا).',
+    'فلسفة': 'ناقشه في السؤال نفسه: إيه رأيك إنت؟ وليه؟',
+    'تاريخ': 'اربط الحدث بحاجة موجودة دلوقتي (شارع، ميدان، عيد).',
+    'فرنساوي': 'اسمعوا الكلمات بصوت عالي مع بعض، والنطق بيتحسن بالتكرار.',
+    'عامة': 'راجع الموضوع ده ١٠ دقايق، واطلب منه يشرحه لك بصوته كأنه مدرّس.'
+  };
+  function adviceFor(subjectName, topic) {
+    for (var k in ADVICE) if (subjectName && subjectName.indexOf(k) >= 0) return ADVICE[k];
+    return ADVICE['عامة'];
+  }
+  function subjectNameOf(gid, sid) {
+    var s = App.subjectOf(gid, sid);
+    return s ? s.name : sid;
+  }
+  function weekRangeText() {
+    var d = new Date(), day = (d.getDay() + 6) % 7;
+    var mon = new Date(d); mon.setDate(d.getDate() - day);
+    var sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+    function f(x) { return x.getDate() + '/' + (x.getMonth() + 1); }
+    return 'من ' + f(mon) + ' إلى ' + f(sun);
+  }
+  function weeklyHTML() {
+    var r = Store.weekReport(), name = (Store.get() && Store.get().name) || 'الطفل';
+    var acc = r.q ? Math.round(r.c / r.q * 100) : 0;
+    var strong = r.rows.filter(function (x) { return x.acc >= 0.6; }).slice(0, 3);
+    var weak = r.rows.filter(function (x) { return x.acc < 0.6; }).slice().reverse().slice(0, 3);
+    var h = '<div class="wkhead"><b>تقرير الأسبوع</b><span>' + esc(name) + ' · ' + weekRangeText() + '</span></div>' +
+      '<div class="wkstats">' +
+        '<div class="wkstat"><b>' + ar(r.q) + '</b><span>سؤال</span></div>' +
+        '<div class="wkstat"><b>' + ar(acc) + '%</b><span>إجابات صح</span></div>' +
+        '<div class="wkstat"><b>' + ar(r.min) + '</b><span>دقيقة لعب</span></div>' +
+      '</div>';
+    if (!r.fresh) h += '<p class="pnote">مفيش بيانات مسجّلة الأسبوع ده لسه — الأرقام اللي تحت من إجمالي اللعب.</p>';
+    h += '<div class="wksec"><h4>أقوى ٣ مواضيع</h4>' + (strong.length ? strong.map(function (x) {
+        return '<div class="wkrow good"><span class="wkt">' + esc(subjectNameOf(x.g, x.s)) + ' · ' + esc(x.topic) + '</span><span class="wkv">' + ar(Math.round(x.acc * 100)) + '%</span></div>';
+      }).join('') : '<div class="empty">لسه مفيش مواضيع قوية واضحة.</div>') + '</div>';
+    h += '<div class="wksec"><h4>محتاج تقوية</h4>' + (weak.length ? weak.map(function (x) {
+        return '<div class="wkrow bad"><span class="wkt">' + esc(subjectNameOf(x.g, x.s)) + ' · ' + esc(x.topic) + '</span><span class="wkv">' + ar(Math.round(x.acc * 100)) + '%</span></div>' +
+          '<div class="wkadvice">💡 ' + esc(adviceFor(subjectNameOf(x.g, x.s), x.topic)) + '</div>';
+      }).join('') : '<div class="empty">تمام — مفيش موضوع محتاج تقوية الأسبوع ده.</div>') + '</div>' +
+      '<p class="pnote">التقرير بيتحسب من اللعب المحفوظ على الجهاز، وبيتصفّر مع بداية كل أسبوع (من يوم الاثنين).</p>';
+    return h;
+  }
+  function openWeekly() {
+    Snd.click();
+    App.openModal('تقرير الأسبوع', weeklyHTML() +
+      '<div class="wkbtns"><button class="btn primary" id="wkPrintBtn">طباعة / حفظ PDF</button>' +
+      '<button class="btn ghost" id="wkShareBtn">مشاركة</button></div>');
+    $('wkPrintBtn').onclick = function () {
+      var box = document.createElement('div');
+      box.id = 'wkPrint';
+      box.innerHTML = '<h2 style="margin:0 0 10px">نجّوم المذاكرة — تقرير الأسبوع</h2>' + weeklyHTML();
+      document.body.appendChild(box);
+      document.body.classList.add('wkprinting');
+      window.print();
+      setTimeout(function () { document.body.classList.remove('wkprinting'); box.remove(); }, 400);
+    };
+    $('wkShareBtn').onclick = function () {
+      var r = Store.weekReport();
+      var txt = 'نجّوم المذاكرة — تقرير أسبوع ' + weekRangeText() + '\n' +
+        'الأسئلة: ' + r.q + ' · الصح: ' + (r.q ? Math.round(r.c / r.q * 100) : 0) + '% · الوقت: ' + r.min + ' دقيقة';
+      var weak = r.rows.slice().reverse().filter(function (x) { return x.acc < 0.6; }).slice(0, 2);
+      if (weak.length) txt += '\nمحتاج تقوية: ' + weak.map(function (x) { return subjectNameOf(x.g, x.s) + ' · ' + x.topic; }).join(' | ');
+      if (navigator.share) { navigator.share({ title: 'تقرير الأسبوع', text: txt }).catch(function () {}); return; }
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { App.toast('اتنقل التقرير — الصقه في أي مكان'); }).catch(function () { App.toast('مش قادر أنسخ هنا'); });
+      else App.toast('المشاركة مش متاحة على الجهاز ده');
+    };
+  }
+
   /* ====================== الرئيسية ====================== */
   function renderQuick() {
     var box = $('quickCards');
@@ -591,6 +670,7 @@
     openSettings: openSettings,
     openCert: openCert,
     openExamSetup: openExamSetup,
+    openWeekly: openWeekly,
     startChampion: function () {
       var pool = allQuestions(App.gradeId());
       if (pool.length < 10) { App.toast('مفيش أسئلة كفاية'); return; }
