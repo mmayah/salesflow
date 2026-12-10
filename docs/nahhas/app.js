@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.28.0';
+const APP_VER='0.29.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -3906,6 +3906,8 @@ function printDischarge(id){const s=store(),a=admById(s,id);if(!a)return;
 const OR_TXT={scheduled:'محجوز',in_theatre:'داخل العمليات',done:'تمت',cancelled:'ملغي'};
 const orStTxt=x=>OR_TXT[(x&&x.status)||'scheduled']||'محجوز';
 function VOrFull(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===+id);
+ const _orPriceLine='<p class=hint>قيمة العملية: <b>'+num(+x.price||0)+'</b> ج'
+  +(x.inv?' — <a href="#" onclick="go(\'inv-'+x.inv+'\');return false"><b>فاتورة رقم '+esc((invById(s,x.inv)||{}).no||x.inv)+'</b></a>':' — لسه متحملتش على فاتورة')+'</p>';
  if(!x)return '<p class=hint>العملية مش موجودة. <a href="#" onclick="go(\'or\');return false">رجوع</a></p>';
  const p=pat(s,x.patient)||{},st=x.status||'scheduled';
  const adm=(s.admissions||[]).find(a=>+a.patient===+x.patient&&a.status==='active');
@@ -3917,6 +3919,7 @@ function VOrFull(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===+id);
  if(p)h+='<p class=hint>ملف المريض: <a href="#" onclick="go(\'patient-'+p.id+'\');return false">'+esc(p.no||p.id)+'</a>'
   +(adm?' · <a href="#" onclick="go(\'care-'+adm.id+'\');return false">ملف التنويم '+esc(adm.no||adm.id)+'</a>':'')+'</p>';
  if(x.team)h+='<p class=hint>الفريق: '+esc(x.team)+'</p>';
+ h+=_orPriceLine;
  // تشيك ليست ما قبل العملية
  const po=x.preOp||{};
  h+='<h4>✅ تجهيز ما قبل العملية</h4>';
@@ -4363,6 +4366,15 @@ function ledger(s){
   const sv=(s.services||[]).find(x=>x.name===fname);const code=revCode(s,sv?sv.cc:0);
   push(r.date,'مرتجع فاتورة '+(v?(v.no||v.id):'—')+(r.patient?' — '+((pat(s,r.patient)||{}).name||''):''),'ret:'+r.id,
    [{acc:C(code),dr:amt},{acc:patAr,cr:amt}])});
+ /* ٢.ج) تكلفة صرف المخزون: كل صرف بيتحمل كمصروف بسعر الشراء (استلام المشتريات محسوب في قيد أمر الشراء) */
+ const stockAcc=C(ACCC.stock),matAcc=C(ACCC.mat);
+ (s.moves||[]).forEach(m=>{const q=+m.qty||0;if(!(q>0))return;
+  const nt=String(m.note||'');
+  if(nt.indexOf('استلام أمر شراء')>=0||nt.indexOf('إلغاء استلام')>=0)return;
+  const it=(s.items||[]).find(x=>x.id===+m.item);if(!it)return;
+  const cost=r2((+it.buy||0)*q);if(!(cost>0))return;
+  if(m.type==='out')push(m.date,'تكلفة صرف مخزون — '+(it.name||''),'mv:'+m.id,[{acc:matAcc,dr:cost},{acc:stockAcc,cr:cost}]);
+  else if(m.type==='in')push(m.date,'إرجاع للمخزون — '+(it.name||''),'mv:'+m.id,[{acc:stockAcc,dr:cost},{acc:matAcc,cr:cost}])});
  /* ٣) تحصيل الشركات والتأمين */
  (s.compPays||[]).forEach(cp=>{if(!(+cp.amt>0))return;
   push(cp.date,'تحصيل من شركة/تأمين','cpay:'+cp.id,[{acc:cash,dr:+cp.amt},{acc:compAr,cr:+cp.amt}])});
