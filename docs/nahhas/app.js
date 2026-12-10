@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.14.0';
+const APP_VER='0.15.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -151,7 +151,7 @@ const docName=(s,id)=>{const d=(s.doctors||[]).find(x=>x.id===+id);return d?d.na
 const invSub=o=>r2((o.items||[]).reduce((t,i)=>t+(+i.price||0)*(+i.qty||0),0));
 const invTotal=o=>Math.max(0,r2(invSub(o)-(+o.disc||0)));
 const invPaid=(s,o)=>{const base=+o.paid||0;const p=(s.pays||[]).filter(x=>x.invoice===o.id).reduce((t,x)=>t+(+x.amt||0),0);return r2(base+p)};
-const invDue=(s,o)=>r2(invTotal(o)-invPaid(s,o));
+const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-invPaid(s,o));
 const isCash=v=>!v.payer||v.payer==='cash';
 const PAYERS={cash:'نقدي',company:'شركة',insurance:'تأمين'};
 const payerTxt=v=>v&&v.payer&&v.payer!=='cash'?(PAYERS[v.payer]||'')+(v.payerName?' — '+v.payerName:''):'نقدي';
