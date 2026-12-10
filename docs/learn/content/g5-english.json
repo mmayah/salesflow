@@ -182,6 +182,26 @@
           ],
           "answer": 0,
           "explain": "Family means parents, children and relatives."
+        },
+        {
+          "type": "match",
+          "topic": "Vocabulary",
+          "q": "Match each word with its meaning:",
+          "pairs": [
+            [
+              "big",
+              "كبير"
+            ],
+            [
+              "small",
+              "صغير"
+            ],
+            [
+              "fast",
+              "سريع"
+            ]
+          ],
+          "explain": "big = كبير، small = صغير، fast = سريع."
         }
       ]
     },
@@ -272,6 +292,26 @@
             "breakfast"
           ],
           "explain": "الجملة: I always eat breakfast."
+        },
+        {
+          "type": "match",
+          "topic": "Vocabulary",
+          "q": "Match each word with its meaning:",
+          "pairs": [
+            [
+              "teacher",
+              "مدرّس"
+            ],
+            [
+              "doctor",
+              "طبيب"
+            ],
+            [
+              "farmer",
+              "مزارع"
+            ]
+          ],
+          "explain": "teacher مدرّس، doctor طبيب، farmer مزارع."
         }
       ]
     },
@@ -362,6 +402,16 @@
             "school"
           ],
           "explain": "الجملة: I go to school."
+        },
+        {
+          "type": "dict",
+          "topic": "Spelling",
+          "q": "Write the missing word: \"I go to ___ every day\".",
+          "answer": "school",
+          "accept": [
+            "School"
+          ],
+          "explain": "school = المدرسة، وبتتكتب s-c-h-o-o-l."
         }
       ]
     },
@@ -453,6 +503,14 @@
           ],
           "answer": 0,
           "explain": "an قبل a/e/i/o/u زي an egg, an orange."
+        },
+        {
+          "type": "dict",
+          "topic": "Spelling",
+          "q": "Write the missing word: \"The ___ is blue\".",
+          "answer": "sky",
+          "accept": [],
+          "explain": "sky = السماء."
         }
       ]
     },

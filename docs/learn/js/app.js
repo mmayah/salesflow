@@ -249,7 +249,7 @@
     $('qprog').style.width = Math.round(solvedN / totQ * 100) + '%';
     $('qcount').textContent = ar(Math.min(solvedN + 1, totQ)) + '/' + ar(totQ);
     $('qTopic').textContent = item.topic || 'مذاكرة';
-    $('qType').textContent = item.type === 'tf' ? 'صح أم خطأ' : (item.type === 'order' ? 'ترتيب' : (item.type === 'hotspot' ? 'دوس على الصورة' : (item.type === 'listen' ? 'اسمع واختار' : 'اختيار من متعدد')));
+    $('qType').textContent = item.type === 'tf' ? 'صح أم خطأ' : (item.type === 'order' ? 'ترتيب' : (item.type === 'hotspot' ? 'دوس على الصورة' : (item.type === 'listen' ? 'اسمع واختار' : (item.type === 'match' ? 'وصّل' : (item.type === 'dict' ? 'إملاء' : 'اختيار من متعدد')))));
     $('qText').textContent = item.q || '';
     $('feedback').hidden = true;
     $('quizMascot').innerHTML = mascot('happy');
@@ -261,6 +261,24 @@
     if (item.type === 'hotspot') {
       bar.hidden = true;
       box.innerHTML = '<div class="hotwrap">' + ((window.Arts && Arts[item.img]) || '<div class="empty">الصورة مش موجودة</div>') + '</div>';
+    } else if (item.type === 'match') {
+      bar.hidden = true;
+      q.matchSel = {};
+      var L = item.pairs.map(function (x, i) { return { t: x[0], k: i }; });
+      var R = item.pairs.map(function (x, i) { return { t: x[1], k: i }; });
+      var Ls = shuffle(L), Rs = shuffle(R);
+      box.innerHTML = '<div class="matchwrap">' +
+        '<div class="mcol">' + Ls.map(function (o) { return '<button class="mopt" data-left="' + o.k + '">' + esc(o.t) + '</button>'; }).join('') + '</div>' +
+        '<div class="mcol">' + Rs.map(function (o) { return '<button class="mopt" data-right="' + o.k + '">' + esc(o.t) + '</button>'; }).join('') + '</div>' +
+        '</div><p class="mhint" id="mHint">دوس على كلمة من العمود الأول، وبعدها اللي ليها علاقة من العمود التاني.</p>';
+    } else if (item.type === 'dict') {
+      bar.hidden = true;
+      box.innerHTML = '<div class="dictwrap"><input id="dictInput" class="inp dictinp" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="اكتب الكلمة الناقصة…">' +
+        '<button class="btn primary" id="dictCheck">تحقق</button></div>' +
+        '<p class="mhint">اكتب الكلمة بس، من غير تشكيل.</p>';
+      var di = document.getElementById('dictInput'), dc = document.getElementById('dictCheck');
+      if (dc) dc.onclick = function () { checkDict(); };
+      if (di) di.addEventListener('keydown', function (e) { if (e.key === 'Enter') checkDict(); });
     } else if (item.type === 'order') {
       bar.hidden = false;
       var pool = shuffle(item.items.map(function (t, i) { return { t: t, k: i }; }));
@@ -287,6 +305,35 @@
       }
     }
     $('fbNext').textContent = (q.i + 1 >= q.qs.length) ? 'شوف نتيجتك' : 'التالي';
+  }
+  function normAr(x) {
+    return String(x || '').replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function checkDict() {
+    var q = App.quiz, item = q.qs[q.i]; if (q.answered) return;
+    var el = document.getElementById('dictInput'); if (!el) return;
+    var val = normAr(el.value);
+    if (!val) { App.toast('اكتب الكلمة الأول'); return; }
+    var ok = normAr(item.answer) === val || (item.accept || []).some(function (a) { return normAr(a) === val; });
+    el.disabled = true;
+    finishAnswer(ok, item, item.answer);
+  }
+  function pairMatch(leftK, rightEl) {
+    var q = App.quiz, item = q.qs[q.i];
+    var rightK = +rightEl.getAttribute('data-right');
+    var leftEl = document.querySelector('#qOptions [data-left="' + leftK + '"]');
+    if (!leftEl) return;
+    q.matchSel[leftK] = rightK;
+    leftEl.classList.add('paired'); leftEl.disabled = true; rightEl.disabled = true; rightEl.classList.add('paired');
+    leftEl.setAttribute('data-num', Object.keys(q.matchSel).length);
+    var n = Object.keys(q.matchSel).length;
+    if (n >= item.pairs.length) {
+      var ok = Object.keys(q.matchSel).every(function (k) { return +q.matchSel[k] === +k; });
+      var right = item.pairs.map(function (x) { return x[0] + ' ← ' + x[1]; }).join(' · ');
+      finishAnswer(ok, item, right);
+    }
   }
   function renderSlots() {
     var q = App.quiz, item = q.qs[q.i], slots = $('orderSlots');
@@ -610,7 +657,15 @@
     };
     $('fbNext').onclick = nextQuestion;
     $('qOptions').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-pick],[data-order],[data-zone]'); if (!b || b.disabled) return;
+      var b = e.target.closest('[data-pick],[data-order],[data-zone],[data-left],[data-right]'); if (!b || b.disabled) return;
+      if (b.hasAttribute('data-left')) {
+        document.querySelectorAll('#qOptions [data-left]').forEach(function (x) { x.classList.remove('sel'); });
+        b.classList.add('sel'); App.quiz.matchPick = +b.getAttribute('data-left'); return;
+      }
+      if (b.hasAttribute('data-right')) {
+        if (App.quiz.matchPick === undefined || App.quiz.matchPick === null) { App.toast('اختار كلمة من الشمال الأول'); return; }
+        pairMatch(App.quiz.matchPick, b); App.quiz.matchPick = null; return;
+      }
       if (b.hasAttribute('data-pick')) pickAnswer(+b.getAttribute('data-pick'));
       else if (b.hasAttribute('data-zone')) pickHot(b);
       else if (b.hasAttribute('data-order')) {
