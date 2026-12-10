@@ -25,7 +25,7 @@
   function setGuard(label, screen, opts) {
     opts = opts || {};
     guard = { label: label || 'التحدي', screen: normId(screen), onExit: opts.onExit || null, back: opts.back || 'home' };
-    try { history.pushState({ nogoom: 1 }, ''); } catch (e) {}
+    guardSentinel = false;
   }
   function clearGuard() { guard = null; }
   function buildExitOv() {
@@ -50,41 +50,72 @@
       if (g && g.onExit) { try { g.onExit(); } catch (e) {} }
       var t = pendingNav; pendingNav = null;
       if (!t && g) t = g.back;
-      show._force = true; show(t || 'home'); show._force = false;
+      if (navTop().id === 'quiz') navStack.pop();
+      var hadSentinel = guardSentinel; guardSentinel = false;
+      show._force = true; show(t || 'home', { silent: true }); show._force = false;
+      if (hadSentinel) { try { history.go(-2); } catch (e) {} }
+      setTimeout(function () {
+        try { history.replaceState(navState(), '', navHash(navTop().id)); } catch (e) {}
+      }, hadSentinel ? 180 : 0);
     };
   }
-  var lastBack = 0, leaving = false;
+  /* ---------- سجل الشاشات في تاريخ المتصفح ---------- */
+  var lastBack = 0, navStack = [{ id: 'home' }], guardSentinel = false, guardReentry = false;
+
+  function navHash(id) { return '#/' + normId(id); }
+  function navTop() { return navStack[navStack.length - 1] || { id: 'home' }; }
+  function navState() { return { nogoom: 1, n: navStack.length }; }
+  function navSet(id, replace) {
+    var h = navHash(id), st = navState();
+    try {
+      if (replace) history.replaceState(st, '', h);
+      else history.pushState(st, '', h);
+    } catch (e) {
+      try { if (replace) location.replace(h); else location.hash = h.slice(1); } catch (e2) {}
+    }
+  }
+  function navRender() {
+    var e = navTop();
+    show(e.id, { silent: true });
+    if (e.id === 'home') renderHome();
+  }
+  function onPop(ev) {
+    if (guard) {
+      if (guardReentry) { guardReentry = false; return; }
+      try { history.pushState(navState(), '', navHash(guard.screen)); } catch (e) {}
+      guardSentinel = true; guardReentry = true;
+      setTimeout(function () { guardReentry = false; }, 80);
+      pendingNav = guard.back; askExit();
+      return;
+    }
+    var n = (ev && ev.state && ev.state.n) ? ev.state.n : 0;
+    if (!n) { try { history.replaceState(navState(), '', navHash(navTop().id)); } catch (e) {} return; }
+    if (n >= navStack.length) return;
+    while (navStack.length > n) navStack.pop();
+    navRender();
+  }
+  window.addEventListener('popstate', onPop);
+  window.addEventListener('hashchange', onPop);
+
+  /* ضغطة واحدة جوه تحدٍ = سؤال، وبره التحدي = خطوة لورا، والرجوع من الرئيسية بس يخرج */
   function backPress() {
-    /* ضغطة واحدة جوه تحدٍ = سؤال، وبره التحدي = تنبيه؛ والضغطة التانية خلال ثانيتين = خروج */
     if (guard) { pendingNav = guard.back; askExit(); return 'stay'; }
+    if (navStack.length > 1) { try { history.back(); } catch (e) { navStack.pop(); navRender(); } return 'stay'; }
     var now = Date.now();
     if (now - lastBack < 2000) { lastBack = 0; return 'exit'; }
     lastBack = now;
     toast('اضغط رجوع تاني للخروج');
     return 'stay';
   }
-  window.addEventListener('popstate', function () {
-    if (leaving) return;
-    if (guard) {
-      try { history.pushState({ nogoom: 1 }, ''); } catch (e) {}
-      pendingNav = guard.back; askExit();
-      return;
-    }
-    var r = backPress();
-    if (r === 'exit') {
-      leaving = true;
-      try { history.back(); } catch (e) {}
-      setTimeout(function () { leaving = false; }, 600);
-    } else {
-      try { history.pushState({ nogoom: 1 }, ''); } catch (e) {}
-    }
-  });
   window.addEventListener('beforeunload', function (e) {
     if (!guard) return;
     e.preventDefault(); e.returnValue = 'هل تريد الخروج من التحدي؟'; return e.returnValue;
   });
 
-  function show(id) {
+  function show(id, opts) {
+    opts = opts || {};
+    id = String(id || 'home');
+    if (id.indexOf('scr-') !== 0) id = 'scr-' + id;
     if (guard && !show._force && normId(id) !== guard.screen) { pendingNav = id; askExit(); return; }
     if (window.Arcade && Arcade.stopAll && id !== 'scr-race' && id !== 'scr-fish') Arcade.stopAll();
     var scr = document.querySelectorAll('.screen');
@@ -95,6 +126,11 @@
     var tb = $('tabbar');
     tb.style.display = (['home', 'games', 'parents'].indexOf(id.replace('scr-', '')) !== -1) ? '' : 'none';
     window.scrollTo(0, 0);
+    if (!opts.silent) {
+      var nid = normId(id), top = navTop();
+      if (top.id === nid) { navSet(nid, true); }
+      else { navStack.push({ id: nid }); navSet(nid, false); }
+    }
   }
 
   function mascot(mood) {
@@ -531,7 +567,14 @@
     [0, 1, 2].slice(0, stars).forEach(function (i) { setTimeout(function () { Snd.star(i); }, 260 + i * 180); });
     checkBadges();
     renderTopbar();
-    show('scr-result');
+    /* شاشة النتيجة بتحل مكان شاشة الأسئلة في السجل، فالرجوع منها يروح للخريطة */
+    if (navTop().id === 'quiz') {
+      navStack[navStack.length - 1] = { id: 'result' };
+      show._force = true; show('scr-result', { silent: true }); show._force = false;
+      navSet('result', true);
+    } else {
+      show('scr-result');
+    }
   }
   function confetti(n) {
     var box = $('confetti'); box.innerHTML = '';
@@ -745,13 +788,14 @@
       renderSlots();
     });
     $('orderClear').onclick = function () { renderQuestion(); };
-    Array.prototype.forEach.call(document.querySelectorAll('[data-back]'), function (b) {
-      b.onclick = function () {
-        Snd.click();
-        var to = b.getAttribute('data-back');
-        if (to === 'home') { renderHome(); show('scr-home'); }
-        else if (to === 'games') { if (window.Games) Games.render(); show('scr-games'); }
-      };
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-back]') : null;
+      if (!b) return;
+      Snd.click();
+      if (navStack.length > 1) { try { history.back(); } catch (err) { navPopTo(); } return; }
+      var to = b.getAttribute('data-back');
+      if (to === 'home') { renderHome(); show('scr-home'); }
+      else if (to === 'games') { if (window.Games) Games.render(); show('scr-games'); }
     });
     $('tabbar').onclick = function (e) {
       var t = e.target.closest('[data-nav]'); if (!t) return;
@@ -785,6 +829,15 @@
       var g = currentGrade();
       App.grade = g ? g.id : 'g5';
       renderTopbar(); renderHome();
+      var deep = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
+      var startId = deep && $('scr-' + deep) ? 'scr-' + deep : 'scr-home';
+      navStack = [{ id: 'home' }];
+      if (startId === 'scr-home') { navSet('home', true); }
+      else {
+        navStack.push({ id: normId(startId) });
+        navSet(normId(startId), true);
+        show(startId, { silent: true });
+      }
       checkBadges();
       if (window.Games) Games.render();
       setTimeout(function () {
