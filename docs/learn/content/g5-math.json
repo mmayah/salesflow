@@ -182,6 +182,72 @@
             }
           ],
           "explain": "الدائرة كل نقط عليها على نفس البعد من المركز."
+        },
+        {
+          "type": "hotspot",
+          "topic": "الكسور",
+          "q": "دوس على الشكل اللي فيه النصف ملوّن.",
+          "img": "fractions",
+          "answer": "half",
+          "zones": [
+            {
+              "id": "half",
+              "label": "النصف"
+            },
+            {
+              "id": "quarter",
+              "label": "الربع"
+            },
+            {
+              "id": "third",
+              "label": "الثلث"
+            }
+          ],
+          "explain": "النصف معناه إن الشكل اتقسم جزئين متساويين وواحد منهم ملوّن."
+        },
+        {
+          "type": "hotspot",
+          "topic": "الكسور",
+          "q": "دوس على الشكل اللي فيه الربع ملوّن.",
+          "img": "fractions",
+          "answer": "quarter",
+          "zones": [
+            {
+              "id": "half",
+              "label": "النصف"
+            },
+            {
+              "id": "quarter",
+              "label": "الربع"
+            },
+            {
+              "id": "third",
+              "label": "الثلث"
+            }
+          ],
+          "explain": "الربع جزء واحد من أربعة أجزاء متساوية."
+        },
+        {
+          "type": "hotspot",
+          "topic": "الكسور",
+          "q": "دوس على الشكل اللي فيه الثلث ملوّن.",
+          "img": "fractions",
+          "answer": "third",
+          "zones": [
+            {
+              "id": "half",
+              "label": "النصف"
+            },
+            {
+              "id": "quarter",
+              "label": "الربع"
+            },
+            {
+              "id": "third",
+              "label": "الثلث"
+            }
+          ],
+          "explain": "الثلث جزء واحد من ثلاثة أجزاء متساوية."
         }
       ]
     },
@@ -599,6 +665,182 @@
             "20 × 4"
           ],
           "explain": "24 ثم 45 ثم 80."
+        }
+      ]
+    },
+    {
+      "title": "الهندسة: الزوايا والمجسمات",
+      "unit": "الوحدة الرابعة · الهندسة والقياس",
+      "questions": [
+        {
+          "type": "hotspot",
+          "topic": "الزوايا",
+          "q": "دوس على الزاوية القائمة.",
+          "img": "angles",
+          "answer": "right",
+          "zones": [
+            {
+              "id": "acute",
+              "label": "حادّة"
+            },
+            {
+              "id": "right",
+              "label": "قائمة"
+            },
+            {
+              "id": "obtuse",
+              "label": "منفرجة"
+            }
+          ],
+          "explain": "الزاوية القائمة قياسها ٩٠ درجة بالظبط، زي ركن الكتاب."
+        },
+        {
+          "type": "hotspot",
+          "topic": "الزوايا",
+          "q": "دوس على الزاوية الحادة.",
+          "img": "angles",
+          "answer": "acute",
+          "zones": [
+            {
+              "id": "acute",
+              "label": "حادّة"
+            },
+            {
+              "id": "right",
+              "label": "قائمة"
+            },
+            {
+              "id": "obtuse",
+              "label": "منفرجة"
+            }
+          ],
+          "explain": "الحادة أصغر من ٩٠ درجة، زي حرف V."
+        },
+        {
+          "type": "hotspot",
+          "topic": "الزوايا",
+          "q": "دوس على الزاوية المنفرجة.",
+          "img": "angles",
+          "answer": "obtuse",
+          "zones": [
+            {
+              "id": "acute",
+              "label": "حادّة"
+            },
+            {
+              "id": "right",
+              "label": "قائمة"
+            },
+            {
+              "id": "obtuse",
+              "label": "منفرجة"
+            }
+          ],
+          "explain": "المنفرجة أكبر من ٩٠ وأصغر من ١٨٠ درجة."
+        },
+        {
+          "type": "hotspot",
+          "topic": "المجسمات",
+          "q": "دوس على المكعب.",
+          "img": "solids",
+          "answer": "cube",
+          "zones": [
+            {
+              "id": "cube",
+              "label": "المكعب"
+            },
+            {
+              "id": "sphere",
+              "label": "الكرة"
+            },
+            {
+              "id": "cylinder",
+              "label": "الأسطوانة"
+            },
+            {
+              "id": "cone",
+              "label": "المخروط"
+            }
+          ],
+          "explain": "المكعب له ٦ أوجه مربعة متساوية، زي حجر النرد."
+        },
+        {
+          "type": "hotspot",
+          "topic": "المجسمات",
+          "q": "دوس على الكرة.",
+          "img": "solids",
+          "answer": "sphere",
+          "zones": [
+            {
+              "id": "cube",
+              "label": "المكعب"
+            },
+            {
+              "id": "sphere",
+              "label": "الكرة"
+            },
+            {
+              "id": "cylinder",
+              "label": "الأسطوانة"
+            },
+            {
+              "id": "cone",
+              "label": "المخروط"
+            }
+          ],
+          "explain": "الكرة مستديرة بالكامل، ملهاش أوجه ولا أركان."
+        },
+        {
+          "type": "hotspot",
+          "topic": "المجسمات",
+          "q": "دوس على الأسطوانة.",
+          "img": "solids",
+          "answer": "cylinder",
+          "zones": [
+            {
+              "id": "cube",
+              "label": "المكعب"
+            },
+            {
+              "id": "sphere",
+              "label": "الكرة"
+            },
+            {
+              "id": "cylinder",
+              "label": "الأسطوانة"
+            },
+            {
+              "id": "cone",
+              "label": "المخروط"
+            }
+          ],
+          "explain": "الأسطوانة ليها قاعدتين دائرتين، زي علبة الصلصة."
+        },
+        {
+          "type": "hotspot",
+          "topic": "المجسمات",
+          "q": "دوس على المخروط.",
+          "img": "solids",
+          "answer": "cone",
+          "zones": [
+            {
+              "id": "cube",
+              "label": "المكعب"
+            },
+            {
+              "id": "sphere",
+              "label": "الكرة"
+            },
+            {
+              "id": "cylinder",
+              "label": "الأسطوانة"
+            },
+            {
+              "id": "cone",
+              "label": "المخروط"
+            }
+          ],
+          "explain": "المخروط له قاعدة دائرية وقمة مدببة، زي قمع الآيس كريم."
         }
       ]
     }

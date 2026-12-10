@@ -215,6 +215,8 @@ def shapes():
          '</g></svg>']
     return ''.join(s)
 
+import gen_more
+
 def jsvar(name, svg):
     esc = svg.replace('\\', '\\\\').replace("'", "\\'")
     esc = esc.replace('@@LAND@@', "' + LAND + '")
@@ -228,7 +230,9 @@ body = ('/* رسومات اللعبة — مولّدة من artgen/gen_arts.py. 
         + jsvar('plant', plant())
         + jsvar('water', water())
         + jsvar('shapes', shapes())
-        + '  window.Arts = { egypt: egypt, ancient: ancient, plant: plant, water: water, shapes: shapes };\n'
+        + ''.join(jsvar(k, v) for k, v in gen_more.ARTS.items())
+        + '  window.Arts = { egypt: egypt, ancient: ancient, plant: plant, water: water, shapes: shapes'
+        + ''.join(', %s: %s' % (k, k) for k in gen_more.ARTS) + ' };\n'
         + '})();\n')
 open(OUT, 'w', encoding='utf-8').write(body)
 print('wrote', OUT, len(body))

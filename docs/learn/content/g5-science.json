@@ -699,6 +699,182 @@
             "جريان الماء للبحار"
           ],
           "explain": "تبخر، ثم تكاثف، ثم مطر، ثم جريان مرة تانية للبحر."
+        },
+        {
+          "type": "hotspot",
+          "topic": "تغيرات الطقس",
+          "q": "دوس على الجو المشمس.",
+          "img": "weather",
+          "answer": "sunny",
+          "zones": [
+            {
+              "id": "sunny",
+              "label": "مشمس"
+            },
+            {
+              "id": "cloudy",
+              "label": "غائم"
+            },
+            {
+              "id": "rainy",
+              "label": "ممطر"
+            },
+            {
+              "id": "windy",
+              "label": "عاصف"
+            }
+          ],
+          "explain": "الشمس ظاهرة والسماء صافية، ده الجو المشمس."
+        },
+        {
+          "type": "hotspot",
+          "topic": "تغيرات الطقس",
+          "q": "دوس على الجو الممطر.",
+          "img": "weather",
+          "answer": "rainy",
+          "zones": [
+            {
+              "id": "sunny",
+              "label": "مشمس"
+            },
+            {
+              "id": "cloudy",
+              "label": "غائم"
+            },
+            {
+              "id": "rainy",
+              "label": "ممطر"
+            },
+            {
+              "id": "windy",
+              "label": "عاصف"
+            }
+          ],
+          "explain": "السحابة بتنزّل مطر، وده اللي بيغسل الشوارع ويسقي الزرع."
+        },
+        {
+          "type": "hotspot",
+          "topic": "تغيرات الطقس",
+          "q": "دوس على الجو العاصف بالرياح.",
+          "img": "weather",
+          "answer": "windy",
+          "zones": [
+            {
+              "id": "sunny",
+              "label": "مشمس"
+            },
+            {
+              "id": "cloudy",
+              "label": "غائم"
+            },
+            {
+              "id": "rainy",
+              "label": "ممطر"
+            },
+            {
+              "id": "windy",
+              "label": "عاصف"
+            }
+          ],
+          "explain": "الرياح بتخلّي الهوا يتحرك بسرعة، وبنعرفها من الخطوط المتعرجة."
+        },
+        {
+          "type": "hotspot",
+          "topic": "تغيرات الطقس",
+          "q": "دوس على الجو الغائم.",
+          "img": "weather",
+          "answer": "cloudy",
+          "zones": [
+            {
+              "id": "sunny",
+              "label": "مشمس"
+            },
+            {
+              "id": "cloudy",
+              "label": "غائم"
+            },
+            {
+              "id": "rainy",
+              "label": "ممطر"
+            },
+            {
+              "id": "windy",
+              "label": "عاصف"
+            }
+          ],
+          "explain": "سحاب تغطي السما لكن مفيش مطر، ده الجو الغائم."
+        }
+      ]
+    },
+    {
+      "title": "المادة وحالاتها",
+      "unit": "وحدة إضافية · المادة وتغيراتها",
+      "questions": [
+        {
+          "type": "hotspot",
+          "topic": "حالات المادة",
+          "q": "دوس على الحالة الصلبة.",
+          "img": "states",
+          "answer": "solid",
+          "zones": [
+            {
+              "id": "solid",
+              "label": "صلبة"
+            },
+            {
+              "id": "liquid",
+              "label": "سائلة"
+            },
+            {
+              "id": "gas",
+              "label": "غازية"
+            }
+          ],
+          "explain": "مكعب الثلج صلب: له شكل وحجم ثابتين."
+        },
+        {
+          "type": "hotspot",
+          "topic": "حالات المادة",
+          "q": "دوس على الحالة السائلة.",
+          "img": "states",
+          "answer": "liquid",
+          "zones": [
+            {
+              "id": "solid",
+              "label": "صلبة"
+            },
+            {
+              "id": "liquid",
+              "label": "سائلة"
+            },
+            {
+              "id": "gas",
+              "label": "غازية"
+            }
+          ],
+          "explain": "الماء السائل بياخد شكل الكوب اللي هو فيه."
+        },
+        {
+          "type": "hotspot",
+          "topic": "حالات المادة",
+          "q": "دوس على الحالة الغازية.",
+          "img": "states",
+          "answer": "gas",
+          "zones": [
+            {
+              "id": "solid",
+              "label": "صلبة"
+            },
+            {
+              "id": "liquid",
+              "label": "سائلة"
+            },
+            {
+              "id": "gas",
+              "label": "غازية"
+            }
+          ],
+          "explain": "البخار غاز: بيطلع من الماء السخن وينتشر في الهوا."
         }
       ]
     }
