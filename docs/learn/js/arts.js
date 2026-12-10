@@ -29,9 +29,9 @@
     '<circle data-zone="sun" ' + Z + ' cx="52" cy="44" r="24"/>' +
     '<text x="52" y="48" text-anchor="middle" font-size="10" fill="#33416e">شمس</text>' +
     '<ellipse data-zone="cloud" ' + Z + ' cx="170" cy="52" rx="46" ry="24"/>' +
-    '<path data-zone="rain" ' + Z + ' d="M140 82 L134 108 M162 82 L156 108 M184 82 L178 108 M206 82 L200 108" stroke="#5aa9e6" stroke-width="6" stroke-linecap="round"/>' +
+    '<path data-zone="rain" class="hz hzrain"  d="M140 82 L134 108 M162 82 L156 108 M184 82 L178 108 M206 82 L200 108" stroke="#5aa9e6" stroke-width="6" stroke-linecap="round"/>' +
     '<path data-zone="mountain" ' + Z + ' d="M96 190 L140 110 L186 190 Z"/>' +
-    '<rect data-zone="sea" ' + Z + ' x="196" y="168" width="112" height="52" rx="8"/>' +
+    '<rect data-zone="sea" class="hz hzwater"  x="196" y="168" width="112" height="52" rx="8"/>' +
     '<text x="252" y="200" text-anchor="middle" font-size="11" fill="#33416e">بحر</text>' +
     '<path d="M96 200 q10 -10 20 0 q10 -10 20 0" fill="none" stroke="#8fd0f0" stroke-width="4"/>' +
     '</svg>';

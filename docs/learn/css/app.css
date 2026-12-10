@@ -359,3 +359,6 @@ body.night .ladder,body.night .acard,body.night .puzgrid{background:#222a45}
 .hz.no{fill:#ffb3b3 !important;stroke:#e05555 !important}
 
 .hz[data-hit]{fill:transparent !important;stroke:none !important}
+
+.hz.hzwater{fill:#bfe0f7;stroke:#8dbde0}
+.hz.hzrain{fill:none;stroke:#4f9fe0}
