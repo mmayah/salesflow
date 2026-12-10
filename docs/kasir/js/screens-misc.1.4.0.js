@@ -169,6 +169,7 @@
         return;
       }
       if (btn.dataset.act === 'del') {
+        if (!root.App.isAdmin()) { U.toast('حذف الفواتير للمدير بس', 'err'); return; }
         U.confirm({ title: 'حذف الفاتورة المعلقة', message: 'هتحذف الفاتورة المعلقة نهائياً؟', okLabel: 'حذف', danger: true }).then(function (ok) {
           if (!ok) return;
           root.API.call('invoices.delete', { id: id }).then(function () { U.toast('تم الحذف', 'ok'); load(); })
@@ -254,6 +255,7 @@
       var id = Number(tr.dataset.id);
       var exp = { id: id };
       if (btn.dataset.act === 'del') {
+        if (!root.App.isAdmin()) { U.toast('حذف المصروفات للمدير بس', 'err'); return; }
         U.confirm({ title: 'حذف المصروف', message: 'تأكيد حذف المصروف؟', okLabel: 'حذف', danger: true }).then(function (ok) {
           if (!ok) return;
           root.API.call('expenses.delete', { id: id }).then(function () { U.toast('تم الحذف', 'ok'); load(); })
@@ -536,31 +538,131 @@
     });
   }
 
-  /* ============ النسخ الاحتياطي ============ */
+  /* ============ النسخة الاحتياطية ============ */
+  function sizeText(b) {
+    b = Number(b) || 0;
+    if (b >= 1048576) return (b / 1048576).toFixed(1) + ' ميجا';
+    return Math.max(1, Math.round(b / 1024)) + ' كيلو';
+  }
+
+  function whenText(at) { return String(at || '').replace('T', ' ').slice(0, 16); }
+
+  var MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  /* تاريخ مقروء بالعربي: 2026-12-10 → 10 ديسمبر 2026 */
+  function dateWords(name) {
+    var m = String(name || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return String(name || '');
+    return Number(m[3]) + ' ' + MONTHS_AR[Number(m[2]) - 1] + ' ' + m[1];
+  }
+
   function backupScreen(el) {
     var isDemo = root.API.mode === 'demo';
+    var picked = null;
+
     el.innerHTML =
       '<div class="page-head"><h2>' + root.icon('download') + 'نسخة احتياطية</h2></div>' +
-      '<div class="card card-pad" style="max-width:760px">' +
+      '<div class="card card-pad" style="max-width:820px">' +
       '<p style="margin-top:0">' + (isDemo
-        ? 'أنت في النسخة التجريبية، والبيانات محفوظة داخل هذا المتصفح فقط. التنزيل هنا يطلع ملف <b>JSON</b> بكل بياناتك.'
-        : 'كل البيانات محفوظة في ملف قاعدة بيانات واحد على هذا الجهاز. النسخة الاحتياطية بتنزل ملف <b>.db</b> جاهز للاسترجاع في أي وقت.') + '</p>' +
-      '<div class="toolbar" style="margin:14px 0">' +
+        ? 'أنت في النسخة التجريبية، والبيانات محفوظة داخل هذا المتصفح فقط. التنزيل هنا يطلع ملف <b>JSON</b> بكل بياناتك، وتقدر ترجّعه من نفس الشاشة.'
+        : 'كل بيانات المحل في ملف قاعدة بيانات واحد على هذا الجهاز. البرنامج بيعمل نسخة لوحده كل يوم، وتقدر تنزّل نسخة بضغطة، وترجّع أي نسخة من جوه البرنامج.') + '</p>' +
+      '<div class="toolbar" style="margin:14px 0 0">' +
       '<button class="btn btn-primary" id="btn-backup" type="button">' + root.icon('download') + 'تنزيل نسخة احتياطية الآن</button>' +
       '<span class="muted small" id="backup-note"></span></div>' +
-      '<div class="card card-pad" style="background:#fbfaff">' +
-      '<div class="section-title">' + root.icon('alert') + 'نصيحة مهمة</div>' +
-      '<p class="muted small" style="margin:0;line-height:1.9">خُد نسخة كل يوم بعد آخر بيع، واحفظها على فلاشة أو على جهاز تاني. الملف ده هو كل بيانات المحل: الأصناف، الفواتير، العملاء والمخزون.</p>' +
+      '</div>' +
+      '<div class="card card-pad" id="auto-card" style="max-width:820px;margin-top:14px"></div>' +
+      '<div class="card card-pad" style="max-width:820px;margin-top:14px">' +
+      '<div class="section-title">' + root.icon('upload') + 'استرجاع من ملف</div>' +
+      '<p class="muted small" style="margin:6px 0 12px;line-height:1.9">اختار ملف نسخة احتياطية' + (isDemo ? ' (JSON)' : ' (.db)') +
+      '، والبرنامج هياخد نسخة من بياناتك الحالية الأول وبعدها يرجّع الملف. أي حاجة اتسجلت بعد تاريخ النسخة دي هتتشال.</p>' +
+      '<input type="file" id="restore-file" accept="' + (isDemo ? '.json,application/json' : '.db,application/octet-stream') + '" hidden>' +
+      '<div class="toolbar">' +
+      '<button class="btn btn-outline" id="btn-pick" type="button">' + root.icon('upload') + 'اختار ملف</button>' +
+      '<span class="muted small" id="pick-note">مفيش ملف مختار</span>' +
+      '<button class="btn btn-primary" id="btn-restore" type="button" disabled>' + root.icon('refresh2') + 'استرجاع</button>' +
       '</div></div>';
 
     U.$('#btn-backup', el).addEventListener('click', function () {
       var btn = U.$('#btn-backup', el);
       btn.disabled = true;
-      root.API.backup().then(function (r) {
+      root.API.backup().then(function () {
         U.toast('تم تنزيل النسخة الاحتياطية', 'ok', 4000);
-        U.$('#backup-note', el).textContent = 'آخر نسخة: ' + U.nowLocal().replace('T', ' ').slice(0, 16);
+        U.$('#backup-note', el).textContent = 'آخر نسخة نزّلتها: ' + U.nowLocal().replace('T', ' ').slice(0, 16);
       }).catch(function (e) { U.toast(e.message, 'err'); })
         .then(function () { btn.disabled = false; });
+    });
+
+    /* النسخ التلقائية */
+    function renderAuto(st) {
+      var card = U.$('#auto-card', el);
+      if (!card) return;
+      if (isDemo) {
+        card.innerHTML = '<div class="section-title">' + root.icon('clock') + 'نسخة تلقائية كل يوم</div>' +
+          '<p class="muted small" style="margin:0;line-height:1.9">النسخة التلقائية اليومية بتشتغل في نسخة البرنامج اللي على الجهاز. هنا في النسخة التجريبية نزّل نسخة بضغطة من فوق، وارجّعها من تحت في أي وقت.</p>';
+        return;
+      }
+      var rows = (st.auto || []).map(function (f) {
+        var label = dateWords(f.name);
+        return '<tr><td>' + U.esc(label) + '</td><td class="num">' + sizeText(f.size) + '</td><td>' + U.esc(whenText(f.at)) + '</td>' +
+          '<td><button class="btn btn-outline btn-sm" type="button" data-file="' + U.esc(f.name) + '">' + root.icon('refresh2') + ' استرجاع</button></td></tr>';
+      }).join('');
+      card.innerHTML = '<div class="section-title">' + root.icon('clock') + 'نسخة تلقائية كل يوم</div>' +
+        '<p class="muted small" style="margin:6px 0 10px;line-height:1.9">البرنامج بيعمل نسخة لوحده كل يوم وبيحفظ آخر ' + (st.keep || 7) + ' نسخ، من غير أي خطوة منك.</p>' +
+        (rows
+          ? '<div class="table-wrap"><table class="table"><thead><tr><th>التاريخ</th><th>الحجم</th><th>وقت النسخة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+          : '<div class="table-empty">لسه مفيش نسخ تلقائية. أول نسخة بتتعمل مع تشغيل البرنامج.</div>') +
+        '<p class="muted small" style="margin:10px 0 0">مكان النسخ: <span dir="ltr">' + U.esc(st.dir || '') + '</span></p>';
+    }
+
+    function loadAuto() {
+      if (isDemo) { renderAuto({ demo: true }); return; }
+      root.API.backupStatus().then(renderAuto).catch(function () {
+        renderAuto({ auto: [], keep: 7, dir: '' });
+      });
+    }
+    loadAuto();
+
+    /* الاسترجاع */
+    function afterRestore(r) {
+      var c = (r && r.counts) || {};
+      U.toast('تم الاسترجاع: ' + (c.items !== undefined ? (c.items + ' صنف و' + (c.invoices || 0) + ' فاتورة') : 'تمام'), 'ok', 5000);
+      U.toast('سجّل الدخول من جديد', 'ok', 5000);
+      setTimeout(function () { root.API.setToken(''); location.reload(); }, 1600);
+    }
+
+    function confirmRestore(what, run) {
+      U.confirm({
+        title: 'استرجاع البيانات',
+        message: 'هيتم استبدال كل البيانات الحالية بـ' + what + '. البرنامج هياخد نسخة أمان من البيانات الحالية الأول، بس أي فاتورة أو صنف اتسجل بعد تاريخ النسخة هيتشال.',
+        okLabel: 'استرجاع', danger: true
+      }).then(function (ok) {
+        if (!ok) return;
+        var btn = U.$('#btn-restore', el);
+        if (btn) btn.disabled = true;
+        run().then(afterRestore).catch(function (e) {
+          U.toast(e.message, 'err', 6000);
+          if (btn) btn.disabled = false;
+        });
+      });
+    }
+
+    U.$('#btn-pick', el).addEventListener('click', function () { U.$('#restore-file', el).click(); });
+
+    U.$('#restore-file', el).addEventListener('change', function (e) {
+      picked = (e.target.files || [])[0] || null;
+      U.$('#pick-note', el).textContent = picked ? (picked.name + ' — ' + sizeText(picked.size)) : 'مفيش ملف مختار';
+      U.$('#btn-restore', el).disabled = !picked;
+    });
+
+    U.$('#btn-restore', el).addEventListener('click', function () {
+      if (!picked) return;
+      confirmRestore('الملف «' + picked.name + '»', function () { return root.API.restoreUpload(picked); });
+    });
+
+    U.$('#auto-card', el).addEventListener('click', function (e) {
+      var b = e.target.closest('[data-file]');
+      if (!b) return;
+      var name = b.dataset.file;
+      confirmRestore('نسخة يوم ' + dateWords(name), function () { return root.API.restoreBackup(name); });
     });
   }
 

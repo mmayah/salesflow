@@ -97,6 +97,7 @@
     }
     U.$('#v-rows', el).addEventListener('click', function (e) {
       var b = e.target.closest('[data-del]'); if (!b) return;
+      if (!root.App.isAdmin()) { U.toast('حذف السندات للمدير بس', 'err'); return; }
       U.confirm({ title: 'حذف السند', message: 'متأكد إنك عايز تحذف السند؟ رصيد الحساب هيتغيّر.', okLabel: 'حذف', danger: true }).then(function (ok) {
         if (!ok) return;
         root.API.call('payments.delete', { id: Number(b.dataset.del) }).then(function () {

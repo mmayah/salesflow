@@ -50,7 +50,7 @@
     },
     { label: 'فواتير معلقة', icon: 'pause', screen: 'suspended' },
     {
-      label: 'مسجل النظام', icon: 'settings', children: [
+      label: 'مسجل النظام', icon: 'settings', admin: true, children: [
         { label: 'المستخدمين', icon: 'user', screen: 'users' },
         { label: 'ضبط الفاتورة', icon: 'settings', screen: 'settings' },
         { label: 'نسخة إحتياطية', icon: 'download', screen: 'backup' },
@@ -58,6 +58,9 @@
       ]
     }
   ];
+
+  /* شاشات المدير بس */
+  var ADMIN_SCREENS = { users: 1, settings: 1, backup: 1, email: 1 };
 
   /* ============ ماسح الباركود USB ============
      الماسح بيكتب الأرقام زي الكيبورد وبينهي بـ Enter. بنلمّ الضغطات السريعة،
@@ -108,6 +111,8 @@
     screen: 'sale',
     scanHandler: null,
     params: {},
+    /* المدير بس اللي بيشوف إدارة المستخدمين والضبط والنسخ الاحتياطية */
+    isAdmin: function () { return !!(App.user && App.user.role === 'admin'); },
 
     boot: function () {
       return root.API.init().then(function (mode) {
@@ -184,11 +189,11 @@
 
     renderMenu: function () {
       var nav = U.$('#mainmenu');
-      nav.innerHTML = MENU.map(function (m, i) {
+      nav.innerHTML = MENU.filter(function (m) { return !m.admin || App.isAdmin(); }).map(function (m, i) {
         var caret = m.children ? '<span class="caret">' + root.icon('chevron') + '</span>' : '';
         var btn = '<button class="menu-btn" type="button" data-i="' + i + '">' + root.icon(m.icon) + '<span>' + U.esc(m.label) + '</span>' + caret + '</button>';
         if (!m.children) return '<div class="menu-item">' + btn + '</div>';
-        var drop = m.children.map(function (c, j) {
+        var drop = m.children.filter(function (c) { return !c.admin || App.isAdmin(); }).map(function (c, j) {
           return '<button type="button" data-i="' + i + '" data-j="' + j + '">' + root.icon(c.icon) +
             '<span>' + U.esc(c.label) + '</span>' + (c.soon ? '<span class="soon-tag">قريب</span>' : '') + '</button>';
         }).join('');
@@ -250,6 +255,7 @@
     },
 
     go: function (screen, params) {
+      if (ADMIN_SCREENS[screen] && !App.isAdmin()) screen = 'sale';
       App.screen = screen;
       App.scanHandler = null;   /* كل شاشة بتسجّل معالج الباركود بتاعها */
       App.params = params || {};

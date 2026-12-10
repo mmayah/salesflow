@@ -98,6 +98,7 @@
       if (btn.dataset.act === 'edit') itemDialog(item, load);
       if (btn.dataset.act === 'barcode') barcodeDialog(item);
       if (btn.dataset.act === 'del') {
+        if (!root.App.isAdmin()) { U.toast('حذف الأصناف للمدير بس', 'err'); return; }
         U.confirm({
           title: 'حذف الصنف', message: 'هتحذف «' + item.name + '»؟ لو الصنف مستخدم في فواتير، هيتشال من القائمة ويظل في الفواتير القديمة.',
           okLabel: 'حذف', danger: true

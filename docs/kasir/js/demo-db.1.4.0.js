@@ -576,6 +576,14 @@
     'reports.summary': function (p) { return { report: reportSummary(p.from, p.to) }; },
     'backup': function () {
       return { json: JSON.stringify(db, null, 1), filename: 'kasir-demo-' + root.U.todayISO() + '.json' };
+    },
+    'restore': function (p) {
+      var parsed;
+      try { parsed = JSON.parse(String(p.text || '')); } catch (e) { throw new Error('الملف مش نسخة احتياطية صالحة'); }
+      if (!parsed || !Array.isArray(parsed.items) || !Array.isArray(parsed.users)) throw new Error('الملف مش نسخة من برنامج الكاشير');
+      db = parsed;
+      save();
+      return { ok: true, counts: { items: db.items.length, invoices: (db.invoices || []).length } };
     }
   };
 

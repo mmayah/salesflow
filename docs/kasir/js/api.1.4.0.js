@@ -37,7 +37,9 @@
     'settings.save': ['POST', 'api/settings/save'],
     'users.list': ['GET', 'api/users/list'],
     'users.save': ['POST', 'api/users/save'],
-    'reports.summary': ['GET', 'api/reports/summary']
+    'reports.summary': ['GET', 'api/reports/summary'],
+    'backup.status': ['GET', 'api/backup/status'],
+    'restore.file': ['POST', 'api/restore/file']
   };
 
   var API = {
@@ -105,6 +107,48 @@
             e.status = res.status;
             throw e;
           }
+          return json;
+        });
+      });
+    },
+
+    /* حالة النسخ التلقائية (نسخة الخادم بس) */
+    backupStatus: function () {
+      if (API.mode === 'demo') return Promise.resolve({ demo: true, auto: [] });
+      return API.call('backup.status');
+    },
+
+    /* استرجاع من نسخة تلقائية موجودة جوه البرنامج */
+    restoreBackup: function (name) {
+      if (API.mode === 'demo') return Promise.reject(new Error('النسخ التلقائية في نسخة البرنامج على الجهاز'));
+      return API.call('restore.file', { file: name });
+    },
+
+    /* استرجاع من ملف: .db على الخادم، و JSON في النسخة التجريبية */
+    restoreUpload: function (file) {
+      if (API.mode === 'demo') {
+        return new Promise(function (resolve, reject) {
+          var fr = new FileReader();
+          fr.onload = function () {
+            root.DemoDB.call('restore', { text: String(fr.result || '') }).then(resolve, reject);
+          };
+          fr.onerror = function () { reject(new Error('مش قادر أقرأ الملف')); };
+          fr.readAsText(file);
+        });
+      }
+      return fetch('api/restore/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream', 'x-token': API.token },
+        body: file
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (json) {
+          if (res.status === 401) {
+            API.setToken('');
+            var e1 = new Error(json.error || 'انتهت الجلسة، سجّل الدخول من جديد');
+            e1.status = 401;
+            throw e1;
+          }
+          if (!res.ok) throw new Error(json.error || 'مش قادر أسترجع من الملف ده');
           return json;
         });
       });
