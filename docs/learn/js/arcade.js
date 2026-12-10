@@ -9,7 +9,7 @@
     { id: 'puzzle', name: 'بازل الصور', icon: '🧩', need: 10, desc: 'قطّع صورة وركّبها تاني' },
     { id: 'race', name: 'سباق عربية', icon: '🚗', need: 25, desc: 'اجمع نجوم وابعد عن العوائق' },
     { id: 'fish', name: 'صيد سمك', icon: '🐟', need: 50, desc: '٦٠ ثانية صيد… وخد بالك من القنابل' },
-    { id: 'champ', name: 'تحدي الأبطال', icon: '🏆', need: 80, desc: '١٠ أسئلة صعبة في دقيقتين' }
+    { id: 'champ', name: 'تحدي الأبطال', icon: '🏆', need: 75, desc: '١٠ أسئلة صعبة في دقيقتين' }
   ];
 
   /* ---------- صور البازل (SVG محلي، مفيش نت) ---------- */
@@ -53,7 +53,7 @@
       ? 'فاضلك <b>' + ar(next.need - stars) + '</b> نجمة تفتح «' + next.name + '»'
       : 'مبروك! فتحت كل تحديات النجوم 🎉';
     box.innerHTML = '<div class="arcadehead"><h2>تحديات النجوم</h2><p>النجوم بتيجي من مراحل المواد · العملات بتفتح ألعاب تانية تحت</p></div>' +
-      '<div class="ladder"><div class="ladderbar"><i style="width:' + Math.min(100, Math.round(stars / 80 * 100)) + '%"></i></div>' +
+      '<div class="ladder"><div class="ladderbar"><i style="width:' + Math.min(100, Math.round(stars / 75 * 100)) + '%"></i></div>' +
       '<div class="ladderdots">' + LADDER.map(function (l) {
         var on = stars >= l.need;
         return '<span class="ldot' + (on ? ' on' : '') + '">' + (on ? '✓' : ar(l.need)) + '</span>';

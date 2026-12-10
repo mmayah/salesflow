@@ -331,7 +331,7 @@
         $('exMascot').innerHTML = App.mascot(score >= 50 ? 'party' : 'sad');
         $('exTitle').textContent = 'تحدي الأبطال';
         $('exScore').textContent = ar(score);
-        $('exSub').textContent = 'جاوبت ' + ar(correct) + ' من ' + ar(total) + ' صح · نجوم التحدي: ' + '★'.repeat(stc || 0);
+        $('exSub').textContent = 'جاوبت ' + ar(correct) + ' من ' + ar(total) + ' صح · نجوم التحدي: ' + [0,1,2].map(function (i) { return i < stc ? '★' : '☆'; }).join('');
         $('exBtns').innerHTML = '<button class="btn primary" data-act="home">تمام</button>';
         $('exBtns').onclick = function () { App.show('scr-games'); if (window.Arcade) Arcade.render(); };
         if (score >= 50) Snd.win(); else Snd.wrong();
