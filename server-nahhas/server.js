@@ -66,11 +66,42 @@ fs.mkdirSync(BKD, { recursive: true });
 const BK_KEEP = 14;
 const BKRE = /^nahhas-\d{4}-\d{2}-\d{2}\.db$/;
 const ymd = (d) => { const x = d || new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
-const lbCfg = () => { const c = metaGet('localBackup'); return { dir: String((c && c.dir) || ''), keep: Math.max(1, Math.min(60, +((c && c.keep) || BK_KEEP))) }; };
+const lbCfg = () => {
+  const c = metaGet('localBackup') || {};
+  const t = /^([0-2]?\d):([0-5]\d)$/.test(String(c.time || '')) ? String(c.time) : '23:00';
+  return { dir: String(c.dir || ''), keep: Math.max(1, Math.min(60, +c.keep || BK_KEEP)), time: t };
+};
+/* وقت النسخة المحلية اليومي */
+function bkTime() { const t = lbCfg().time.split(':'); return { h: +t[0] || 0, m: +t[1] || 0 }; }
+function bkDueNow() {
+  const day = ymd();
+  const last = metaGet('lbLast') || {};
+  if (last.day === day) return false;                 /* عملنا نسخة النهاردة خلاص */
+  const t = bkTime(), n = new Date();
+  const passed = n.getHours() > t.h || (n.getHours() === t.h && n.getMinutes() >= t.m);
+  if (passed) return true;
+  if (!last.at) return true;                          /* أول مرة */
+  return (Date.now() - new Date(last.at).getTime()) > 24 * 3600 * 1000; /* الجهاز كان مقفول وقت الميعاد */
+}
+/* التشفير بكلمة سر: الإعداد بيتخزن مشفر بـDPAPI، والباسورد نفسه مش بيتسجل في أي مكان ظاهر */
+function bkSealPass(pw) {
+  const s = String(pw || '');
+  if (!s) return null;
+  const d = dpapi.protect(s);
+  return d || ('plain:' + Buffer.from(s, 'utf8').toString('base64'));
+}
+function bkOpenPass(v) {
+  const s = String(v || '');
+  if (!s) return '';
+  if (s.indexOf('plain:') === 0) { try { return Buffer.from(s.slice(6), 'base64').toString('utf8'); } catch (e) { return ''; } }
+  return dpapi.unprotect(s) || '';
+}
+function bkEncCfg() { const c = metaGet('bkEnc') || {}; return { on: !!c.on, pass: c.passEnc ? bkOpenPass(c.passEnc) : '' }; }
 function lbList() { try { return fs.readdirSync(BKD).filter(f => BKRE.test(f)).sort(); } catch (e) { return []; } }
+const BKREX = /^nahhas-\d{4}-\d{2}-\d{2}\.db(\.nhbak)?$/;
 function lbPrune(dir, keep) {
   try {
-    const list = fs.readdirSync(dir).filter(f => BKRE.test(f)).sort();
+    const list = fs.readdirSync(dir).filter(f => BKREX.test(f)).sort();
     while (list.length > keep) { const f = list.shift(); try { fs.unlinkSync(path.join(dir, f)); } catch (_) {} }
   } catch (_) {}
 }
@@ -90,14 +121,23 @@ function lbSnapshot() {
   return { day: day, size: size, name: name };
 }
 function lbCopy(dir, name) {
-  if (!dir) return { ok: false, err: 'no second location set' };
+  if (!dir) return { ok: false, err: 'مفيش مسار محدد للنسخة' };
   try {
-    if (!fs.existsSync(dir)) return { ok: false, err: 'folder not found (USB not connected?)' };
+    if (!fs.existsSync(dir)) return { ok: false, err: 'المسار مش موجود (الفلاشة مش موصولة؟)' };
     const src = path.join(BKD, name);
-    if (!fs.existsSync(src)) return { ok: false, err: 'no snapshot for today' };
-    fs.copyFileSync(src, path.join(dir, name));
+    if (!fs.existsSync(src)) return { ok: false, err: 'مفيش نسخة النهاردة' };
+    const enc = bkEncCfg();
+    let outName = name, bytes = fs.statSync(src).size;
+    if (enc.on && enc.pass) {
+      outName = name + '.nhbak';
+      const buf = bk.encrypt(fs.readFileSync(src), enc.pass);
+      fs.writeFileSync(path.join(dir, outName), buf);
+      bytes = buf.length;
+    } else {
+      fs.copyFileSync(src, path.join(dir, name));
+    }
     lbPrune(dir, lbCfg().keep);
-    return { ok: true };
+    return { ok: true, file: outName, size: bytes, enc: !!(enc.on && enc.pass) };
   } catch (e) { return { ok: false, err: e.message }; }
 }
 /* ---------- اختبار استرجاع حقيقي للنسخة الاحتياطية ----------
@@ -130,10 +170,67 @@ function bkVerify(name) {
   return out;
 }
 
+/* ---------- استرجاع كامل من ملف نسخة (db أو مشفر أو JSON) ----------
+   بياخد نسخة أمان من الحالة الحالية الأول، وبعدين بيستبدل البيانات.
+   إعدادات النسخ والإيميل والتشفير بتفضل زي ما هي (مش بترجع من الملف). */
+const BK_KEEP_META = ['localBackup', 'mail', 'bkEnc', 'lbLast', 'lbCopy', 'lbLastErr', 'mailLast', 'mailTest', 'bkMailLog', 'lbVerify', 'updRollback', 'updApply', 'updCheck', 'backupAt', 'version'];
+function dbRestoreFrom(file, who) {
+  const bdb = new DatabaseSync(file, { readOnly: true });
+  try {
+    const has = t => !!bdb.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(t);
+    if (!has('rec') || !has('users')) throw new Error('الملف ده مش نسخة من البرنامج');
+    const cnt = t => { try { return bdb.prepare('SELECT COUNT(*) n FROM ' + t).get().n; } catch (e) { return 0; } };
+    const recN = cnt('rec'), usrN = cnt('users');
+    if (!usrN) throw new Error('النسخة مفيهاش مستخدمين');
+    const safety = lbSnapshot();
+    const rows = bdb.prepare('SELECT coll,id,json FROM rec').all();
+    const usrs = bdb.prepare('SELECT u,json FROM users').all();
+    let metas = [];
+    try { metas = bdb.prepare('SELECT k,v FROM meta').all().filter(r => !BK_KEEP_META.includes(r.k)); } catch (e) {}
+    tx(() => {
+      st('DELETE FROM rec').run();
+      st('DELETE FROM users').run();
+      const up = st('INSERT INTO rec(coll,id,json) VALUES(?,?,?) ON CONFLICT(coll,id) DO UPDATE SET json=excluded.json');
+      for (const r of rows) up.run(r.coll, r.id, r.json);
+      const uu = st('INSERT INTO users(u,json) VALUES(?,?) ON CONFLICT(u) DO UPDATE SET json=excluded.json');
+      for (const u of usrs) uu.run(u.u, u.json);
+      const mm = st('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v');
+      for (const r of metas) mm.run(r.k, r.v);
+      bumpVer();
+    });
+    try { fixInvoiceNumbers(); } catch (_) {}
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), who || 'system', 'restore', 'db rows=' + recN + ' users=' + usrN + ' safety=' + safety.name); } catch (_) {}
+    log('restore from db:', recN, 'rows', usrN, 'users');
+    return { ok: true, rows: recN, users: usrN, safety: safety.name, version: getVer() };
+  } finally { try { bdb.close(); } catch (_) {} }
+}
+function bkRestoreBuf(buf, pass, who) {
+  let data = buf;
+  if (bk.isEnc(data)) {
+    const pw = String(pass || '') || bkEncCfg().pass;
+    if (!pw) throw new Error('الملف مشفر — اكتب كلمة سر النسخة');
+    data = bk.decrypt(data, pw);
+  }
+  if (data.length > 3 && data.slice(0, 1).toString('utf8') === '{') {
+    let payload = null;
+    try { payload = JSON.parse(data.toString('utf8')); } catch (e) { throw new Error('الملف تالف'); }
+    const r = doRestore(payload, who, 'file');
+    return { kind: 'json', version: r.version };
+  }
+  if (data.slice(0, 16).toString('latin1') === 'SQLite format 3\u0000') {
+    const tmp = path.join(BKD, '.restore-' + Date.now() + '.db');
+    fs.writeFileSync(tmp, data);
+    try { return Object.assign({ kind: 'db' }, dbRestoreFrom(tmp, who)); }
+    finally { try { fs.rmSync(tmp, { force: true }); } catch (_) {} }
+  }
+  throw new Error('الملف ده مش نسخة من البرنامج');
+}
+
 function lbTick() {
   const day = ymd();
   let last = metaGet('lbLast');
-  if (!last || last.day !== day || !fs.existsSync(path.join(BKD, last.name || ''))) {
+  const due = bkDueNow();
+  if (due && (!last || last.day !== day || !fs.existsSync(path.join(BKD, last.name || '')))) {
     try { last = lbSnapshot(); } catch (e) { metaSet('lbLastErr', { at: nowISO(), err: e.message }); log('local backup failed:', e.message); return; }
   }
   /* كل نسخة جديدة بتتجرّب فورًا (استرجاع فعلي بالقراءة والمقارنة) */
@@ -141,7 +238,7 @@ function lbTick() {
   if (v.name !== last.name) { try { bkVerify(last.name); } catch (e) { log('backup verify failed:', e.message); } }
   const c = lbCfg();
   const cp = metaGet('lbCopy') || {};
-  if (c.dir && cp.day !== day) {
+  if (due && c.dir && cp.day !== day) {
     const r = lbCopy(c.dir, last.name);
     metaSet('lbCopy', { at: nowISO(), day: day, dir: c.dir, ok: r.ok, err: r.err || '' });
     if (!r.ok) log('local backup copy failed:', r.err);
@@ -153,6 +250,7 @@ function lbTick() {
 const zlib = require('zlib');
 const mailer = require('./mail.js');
 const dpapi = require('./dpapi.js');
+const bk = require('./bk.js');
 const MAIL_MAX = 24 * 1024 * 1024;
 const MAIL_PART = 18 * 1024 * 1024;
 
@@ -169,6 +267,8 @@ function mailCfg() {
     user: String(c.user || '').trim(),
     to: String(c.to || '').trim(),
     hour: Math.max(0, Math.min(23, c.hour == null ? 23 : +c.hour)),
+    min: Math.max(0, Math.min(59, c.min == null ? 0 : +c.min)),
+    keep: Math.max(1, Math.min(365, +c.keep || 30)),
     fromName: String(c.fromName || 'El-Nahas Server'),
     pass: pass,
     hasPass: !!pass
@@ -176,7 +276,7 @@ function mailCfg() {
 }
 function mailState() {
   const c = mailCfg();
-  return { ok: true, on: c.on, host: c.host, port: c.port, secure: c.secure, user: c.user, to: c.to, hour: c.hour, hasPass: c.hasPass, last: metaGet('mailLast') || null, test: metaGet('mailTest') || null };
+  return { ok: true, on: c.on, host: c.host, port: c.port, secure: c.secure, user: c.user, to: c.to, hour: c.hour, min: c.min, keep: c.keep, hasPass: c.hasPass, last: metaGet('mailLast') || null, test: metaGet('mailTest') || null, log: (metaGet('bkMailLog') || []).slice(-10) };
 }
 function mailParts(buf, name) {
   if (buf.length <= MAIL_MAX) return [{ filename: name, data: buf }];
@@ -192,9 +292,14 @@ async function mailSendDaily(force) {
   if (!force) {
     if (!c.on) return { ok: false, err: 'off' };
     if (!c.user || !c.hasPass || !c.to) return { ok: false, err: 'settings incomplete' };
-    if (new Date().getHours() < c.hour) return { ok: false, err: 'not time yet' };
     const l0 = metaGet('mailLast') || {};
     if (l0.day === ymd() && l0.ok) return { ok: true, skipped: true };
+    const _n = new Date();
+    const passed = _n.getHours() > c.hour || (_n.getHours() === c.hour && _n.getMinutes() >= c.min);
+    const okAt = metaGet('mailOkAt') || '';
+    const age = okAt ? (Date.now() - new Date(okAt).getTime()) : Infinity;
+    if (!passed && age < 24 * 3600 * 1000) return { ok: false, err: 'not time yet' };
+    if (l0.at && !l0.ok && (Date.now() - new Date(l0.at).getTime()) < 60 * 60 * 1000) return { ok: false, err: 'retry later' };
   }
   let snap;
   try { snap = lbSnapshot(); } catch (e) {
@@ -202,9 +307,11 @@ async function mailSendDaily(force) {
     if (!force) metaSet('mailLast', { at: nowISO(), day: ymd(), ok: false, err: r.err, parts: 0, sent: 0 });
     return r;
   }
-  let buf;
+  let buf, fname = snap.name;
   try { buf = fs.readFileSync(path.join(BKD, snap.name)); } catch (e) { return { ok: false, err: 'read: ' + e.message, parts: 0, sent: 0 }; }
-  const atts = mailParts(buf, snap.name);
+  const enc = bkEncCfg();
+  if (enc.on && enc.pass) { try { buf = bk.encrypt(buf, enc.pass); fname = snap.name + '.nhbak'; } catch (e) { log('encrypt for mail failed:', e.message); } }
+  const atts = mailParts(buf, fname);
   const body = 'نسخة قاعدة بيانات سيرفر مستشفى النحاس بتاريخ ' + snap.day + '.\nالحجم: ' + Math.round(buf.length / 1024) + ' كيلو بايت.\n' + (atts.length > 1 ? 'اتبعتت على ' + atts.length + ' رسايل لأن حجمها أكبر من حد جيميل 25 ميجا.\n' : '');
   let sent = 0, err = '';
   for (let i = 0; i < atts.length; i++) {
@@ -214,7 +321,15 @@ async function mailSendDaily(force) {
     sent++;
   }
   const out = { ok: sent === atts.length, parts: atts.length, sent: sent, err: err, day: snap.day, size: buf.length };
-  metaSet('mailLast', { at: nowISO(), day: snap.day, ok: out.ok, err: err, parts: atts.length, sent: sent, size: buf.length });
+  metaSet('mailLast', { at: nowISO(), day: snap.day, ok: out.ok, err: err, parts: atts.length, sent: sent, size: buf.length, to: c.to, enc: !!(enc.on && enc.pass), file: fname });
+  if (out.ok) metaSet('mailOkAt', nowISO());
+  /* سجل الرفع الخارجي + الاحتفاظ بآخر (keep) نسخة في السجل */
+  try {
+    const logList = (metaGet('bkMailLog') || []).filter(x => x && x.day !== snap.day);
+    logList.push({ at: nowISO(), day: snap.day, ok: out.ok, parts: atts.length, sent: sent, size: buf.length, file: fname, enc: !!(enc.on && enc.pass) });
+    while (logList.length > c.keep) logList.shift();
+    metaSet('bkMailLog', logList);
+  } catch (_) {}
   log('mail backup: parts=' + atts.length + ' sent=' + sent + ' ok=' + out.ok + (err ? ' err=' + err : ''));
   return out;
 }
@@ -360,6 +475,14 @@ function send(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': b.length });
   res.end(b);
 }
+function readRaw(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let n = 0;
+    req.on('data', c => { n += c.length; if (n > (limit || 8 * 1024 * 1024)) { req.destroy(); reject(new Error('الملف كبير أوي')); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
 function readBody(req, limit) {
   limit = limit || 24 * 1024 * 1024;
   return new Promise((res, rej) => {
@@ -487,7 +610,8 @@ async function handleApi(req, res, url) {
   if (p === '/api/local' && m === 'GET') {
     if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'النسخة المحلية للمدير بس' });
     const c = lbCfg();
-    return send(res, 200, { ok: true, dir: c.dir, keep: c.keep, last: metaGet('lbLast') || null, lastErr: metaGet('lbLastErr') || null, copy: metaGet('lbCopy') || null, count: lbList().length });
+    const e = bkEncCfg();
+    return send(res, 200, { ok: true, dir: c.dir, keep: c.keep, time: c.time, last: metaGet('lbLast') || null, lastErr: metaGet('lbLastErr') || null, copy: metaGet('lbCopy') || null, count: lbList().length, enc: { on: e.on, hasPass: !!e.pass } });
   }
 
   if (p === '/api/local' && m === 'POST') {
@@ -495,11 +619,12 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     const dir = String(b.dir || '').trim();
     const keep = Math.max(1, Math.min(60, +b.keep || BK_KEEP));
-    metaSet('localBackup', { dir: dir, keep: keep });
+    const time = /^([0-2]?\d):([0-5]\d)$/.test(String(b.time || '')) ? String(b.time) : lbCfg().time;
+    metaSet('localBackup', { dir: dir, keep: keep, time: time });
     metaSet('lbCopy', null);
     try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); }
     const c = lbCfg();
-    return send(res, 200, { ok: true, dir: c.dir, keep: c.keep, last: metaGet('lbLast') || null, copy: metaGet('lbCopy') || null });
+    return send(res, 200, { ok: true, dir: c.dir, keep: c.keep, time: c.time, last: metaGet('lbLast') || null, copy: metaGet('lbCopy') || null });
   }
 
   if (p === '/api/local/now' && m === 'POST') {
@@ -511,6 +636,84 @@ async function handleApi(req, res, url) {
       if (c.dir) { const r = lbCopy(c.dir, snap.name); copy = { ok: r.ok, err: r.err || '', dir: c.dir }; metaSet('lbCopy', { at: nowISO(), day: snap.day, dir: c.dir, ok: r.ok, err: r.err || '' }); }
       return send(res, 200, { ok: true, snap: snap, copy: copy });
     } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
+
+  /* ---------- النسخ الاحتياطي: حالة / تشفير / تجربة / استرجاع ---------- */
+  if (p === '/api/bk/status' && m === 'GET') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    const c = lbCfg(), e = bkEncCfg(), m2 = mailCfg();
+    return send(res, 200, {
+      ok: true,
+      local: { dir: c.dir, keep: c.keep, time: c.time, last: metaGet('lbLast') || null, lastErr: metaGet('lbLastErr') || null, copy: metaGet('lbCopy') || null, count: lbList().length, list: lbList().slice(-10).map(f => ({ day: f, size: (() => { try { return fs.statSync(path.join(BKD, f)).size; } catch (e) { return 0; } })() })) },
+      mail: { on: m2.on, host: m2.host, port: m2.port, secure: m2.secure, user: m2.user, to: m2.to, hour: m2.hour, min: m2.min, keep: m2.keep, hasPass: m2.hasPass, last: metaGet('mailLast') || null, test: metaGet('mailTest') || null, log: (metaGet('bkMailLog') || []).slice(-10) },
+      enc: { on: e.on, hasPass: !!e.pass },
+      verify: metaGet('lbVerify') || null
+    });
+  }
+
+  if (p === '/api/bk/enc' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    const b = await readBody(req);
+    const cur = metaGet('bkEnc') || {};
+    const on = b.on == null ? !!cur.on : !!b.on;
+    let passEnc = cur.passEnc || null;
+    if (b.clearPass) passEnc = null;
+    if (b.pass) { const enc = bkSealPass(String(b.pass)); passEnc = enc || null; }
+    metaSet('bkEnc', { on: on, passEnc: passEnc });
+    const e = bkEncCfg();
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'bkEnc', (e.on ? 'on' : 'off') + (e.pass ? ' +pass' : '')); } catch (_) {}
+    return send(res, 200, { ok: true, on: e.on, hasPass: !!e.pass });
+  }
+
+  if (p === '/api/bk/test' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    const b = await readBody(req);
+    const what = String(b.what || 'all');
+    const out = { ok: true, local: null, mail: null };
+    if (what === 'local' || what === 'all') {
+      try {
+        const snap = lbSnapshot();
+        const v = bkVerify(snap.name);
+        const c = lbCfg();
+        let copy = null;
+        if (c.dir) {
+          const r = lbCopy(c.dir, snap.name);
+          copy = { ok: r.ok, err: r.err || '', dir: c.dir, file: r.file || '', size: r.size || 0, enc: !!r.enc };
+          metaSet('lbCopy', { at: nowISO(), day: snap.day, dir: c.dir, ok: r.ok, err: r.err || '', file: r.file || '', enc: !!r.enc });
+          if (!r.ok) out.ok = false;
+        }
+        out.local = { snap: snap, verify: { ok: v.ok, rows: v.tables.rec, live: v.live.rec, err: v.err || '' }, copy: copy };
+      } catch (e) { out.local = { ok: false, err: e.message }; out.ok = false; }
+    }
+    if (what === 'mail' || what === 'all') {
+      try { const r = await mailSendDaily(true); out.mail = r; if (!r.ok) out.ok = false; }
+      catch (e) { out.mail = { ok: false, err: e.message }; out.ok = false; }
+    }
+    return send(res, 200, out);
+  }
+
+  if (p === '/api/bk/restore' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمدير بس' });
+    const b = await readBody(req);
+    const f = String(b.path || '').trim();
+    if (!f) return send(res, 400, { ok: false, error: 'اكتب مسار ملف النسخة' });
+    if (!fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, 400, { ok: false, error: 'الملف مش موجود: ' + f });
+    try {
+      const r = bkRestoreBuf(fs.readFileSync(f), b.pass, a.u.u);
+      return send(res, 200, Object.assign({ ok: true, file: f }, r));
+    } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+  }
+
+  if (p === '/api/bk/restore-upload' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمدير بس' });
+    let raw = null;
+    try { raw = await readRaw(req, 200 * 1024 * 1024); } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+    let pass = '';
+    try { pass = decodeURIComponent(String(req.headers['x-bk-pass'] || '')); } catch (_) { pass = String(req.headers['x-bk-pass'] || ''); }
+    try {
+      const r = bkRestoreBuf(raw, pass, a.u.u);
+      return send(res, 200, Object.assign({ ok: true, size: raw.length }, r));
+    } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
   }
 
   if (p === '/api/mail' && m === 'GET') {
@@ -530,6 +733,8 @@ async function handleApi(req, res, url) {
       user: String(b.user == null ? (cur.user || '') : b.user).trim(),
       to: String(b.to == null ? (cur.to || '') : b.to).trim(),
       hour: Math.max(0, Math.min(23, b.hour == null ? (cur.hour == null ? 23 : cur.hour) : +b.hour)),
+      min: Math.max(0, Math.min(59, b.min == null ? (+cur.min || 0) : +b.min)),
+      keep: Math.max(1, Math.min(365, b.keep == null ? (+cur.keep || 30) : +b.keep)),
       passEnc: cur.passEnc || null,
       passPlain: cur.passPlain || null
     };
@@ -921,7 +1126,7 @@ function start(port, tries) {
 }
 start(PORT0);
 setTimeout(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 60 * 1000);
-setInterval(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 6 * 3600 * 1000);
+setInterval(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 5 * 60 * 1000);
 setTimeout(() => { cloud.tick().catch(() => {}); }, 90 * 1000);
 setInterval(() => { cloud.tick().catch(() => {}); }, 15 * 60 * 1000);
 setTimeout(() => { try { mailTick(); } catch (e) { log('mail tick failed:', e.message); } }, 100 * 1000);

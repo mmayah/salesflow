@@ -516,105 +516,245 @@
   };
 
   /* لوحة حالة السيرفر جوه الإعدادات (بدل لوحة السحابة القديمة) */  /* لوحة حالة السيرفر جوه الإعدادات (بدل لوحة السحابة القديمة) */
-  /* ---------- النسخة اليومية على الإيميل ---------- */
-  var ML = null;
-  function mlHours(cur) {
-    var o = '';
-    for (var i = 0; i < 24; i++) o += '<option value=' + i + (i === (+cur || 0) ? ' selected' : '') + '>' + (i < 10 ? '0' + i : i) + ':00</option>';
-    return o;
-  }
-  function mlBody() {
-    var c = ML;
+  /* ---------- لوحة النسخ الاحتياطي (نسخة السيرفر) ---------- */
+  var BK = null;
+  function clEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); }
+  function clKb(n) { n = +n || 0; return n < 1024 ? n + ' بايت' : (n < 1048576 ? (n / 1024).toFixed(0) + ' كيلو' : (n / 1048576).toFixed(1) + ' ميجا'); }
+  function clDate(s) { try { return new Date(s).toLocaleString('ar-EG'); } catch (e) { return String(s || ''); } }
+  function clOk(v) { return v ? '<b style="color:#1F7A3F">تمام ✅</b>' : '<b style="color:#B42318">فشل ⚠</b>'; }
+  function hhmmOf(t) { var m = /^([0-2]?\d):([0-5]\d)$/.exec(String(t || '')); return m ? (m[1].length < 2 ? '0' + m[1] : m[1]) + ':' + m[2] : '23:00'; }
+
+  /* لوحة الحالة: آخر نسخة محلية / آخر رفع خارجي / آخر خطأ */
+  function bkBody() {
+    var c = BK;
     if (!c) return '<p class=hint>بحمّل…</p>';
-    var h = '<p class=hint>السيرفر يبعت نسخة البيانات كل يوم على إيميل انت تحدده. لجيميل: لازم App Password (مش باسورد الإيميل العادي) من myaccount.google.com/apppasswords.</p>';
-    h += '<form onsubmit="return mlSave(event)">';
-    h += '<p class=hint>السيرفر: <input name=host dir=ltr style="width:200px" value="' + clEsc(c.host || 'smtp.gmail.com') + '"> البورت: <input name=port dir=ltr style="width:70px" value="' + clEsc(c.port || 465) + '"></p>';
-    h += '<p class=hint>إيميل المرسل: <input name=user dir=ltr style="width:250px" value="' + clEsc(c.user || '') + '"></p>';
-    h += '<p class=hint>App Password: <input name=pass type=password dir=ltr style="width:250px" placeholder="' + (c.hasPass ? 'محفوظ — سيبه فاضي لو مش عايز تغيره' : 'اكتب الـ App Password') + '"></p>';
-    h += '<p class=hint>إيميل المستلم: <input name=to dir=ltr style="width:250px" value="' + clEsc(c.to || '') + '"></p>';
-    h += '<p class=hint>ميعاد الإرسال: <select name=hour>' + mlHours(c.hour) + '</select> <label style="margin-inline-start:14px"><input type=checkbox name=on ' + (c.on ? 'checked' : '') + '> شغّل الإرسال اليومي</label></p>';
-    h += '<p><button class=add>حفظ</button> <button type=button class=add onclick="mlTest()">جرّب الإيميل</button></p>';
-    h += '</form>';
-    var l = c.last;
-    h += l
-      ? '<p class=hint>آخر إرسال: <b>' + (l.ok ? 'تمام' : 'فشل') + '</b> · ' + clDate(l.at) + (l.ok ? (' · ' + ((+l.parts > 1) ? l.parts + ' رسايل' : 'رسالة واحدة')) : (' · ' + clEsc(l.err || ''))) + '</p>'
-      : '<p class=hint>لسه مفيش إرسال.</p>';
-    if (c.test && !c.test.ok) h += '<p class=hint>آخر تجربة فشلت: ' + clEsc(c.test.err || '') + '</p>';
+    var L = c.local || {}, M = c.mail || {}, E = c.enc || {}, V = c.verify || null;
+    var rows = '';
+    rows += '<tr><td>آخر نسخة محلية (على الجهاز)</td><td>' + (L.last ? clDate(L.last.at) + ' · ' + clKb(L.last.size) : 'لسه مفيش') + '</td></tr>';
+    rows += '<tr><td>آخر نقل للمكان اللي انت اخترته</td><td>' + (L.copy && L.copy.day
+      ? (L.copy.ok ? clOk(1) + ' · ' + clDate(L.copy.at) + ' · <span dir=ltr>' + clEsc(L.copy.dir || '') + '</span>' + (L.copy.enc ? ' · مشفّرة 🔒' : '')
+        : clOk(0) + ' · ' + clDate(L.copy.at) + ' — ' + clEsc(L.copy.err || ''))
+      : 'لسه مفيش') + '</td></tr>';
+    rows += '<tr><td>آخر رفع على الإيميل</td><td>' + (M.last
+      ? (M.last.ok ? clOk(1) : clOk(0)) + ' · ' + clDate(M.last.at) + ' · ' + (+M.last.parts || 1) + ' رسالة · ' + clKb(M.last.size) + (M.last.err ? ' — ' + clEsc(M.last.err) : '')
+      : 'لسه مفيش') + '</td></tr>';
+    var errs = [];
+    if (L.lastErr && L.lastErr.err) errs.push('نسخة محلية: ' + clEsc(L.lastErr.err));
+    if (L.copy && L.copy.day && !L.copy.ok) errs.push('نقل للمكان التاني: ' + clEsc(L.copy.err || ''));
+    if (M.last && !M.last.ok) errs.push('إيميل: ' + clEsc(M.last.err || ''));
+    rows += '<tr><td>آخر خطأ</td><td>' + (errs.length ? errs.join('<br>') : 'مفيش أخطاء') + '</td></tr>';
+    rows += '<tr><td>التشفير</td><td>' + (E.on && E.hasPass ? 'مشغّل 🔒' : 'مقفول') + '</td></tr>';
+    if (V && V.at) rows += '<tr><td>آخر تحقق من النسخة</td><td>' + clDate(V.at) + ' · ' + (V.ok ? clOk(1) + ' (' + (+((V.tables || {}).rec) || 0) + ' سجل)' : clOk(0) + ' — ' + clEsc(V.err || '')) + '</td></tr>';
+    var h = '<table class=grid>' + rows + '</table>';
+    h += '<div class=fbtns style="margin-top:10px"><button class="add" onclick="bkTestNow()">🧪 جرّب الآن (نسخة + رفع للإيميل)</button>'
+      + '<button class="add grey" onclick="bkPrint()">🖨 طباعة حالة النسخ</button></div>'
+      + '<div id=nh-bk-res class=hint style="margin-top:6px"></div>';
+    h += '<p class=hint>«جرّب الآن» بيعمل نسخة فعلية، بينقلها للمكان اللي انت اختاره، ويرفعها على الإيميل — وبيقيس الملف ويتأكد إنه سليم.</p>';
     return h;
   }
-  async function mlLoad() {
-    try { ML = await req('/api/mail', { timeout: 15000 }); } catch (e) { ML = { ok: false, last: { at: new Date().toISOString(), ok: false, err: e.message } }; }
-    mlPaint();
+
+  /* النسخة المحلية: المكان + الموعد اليومي + عدد النسخ المحفوظة */
+  function lbBody() {
+    var c = BK; if (!c) return '<p class=hint>بحمّل…</p>';
+    var L = c.local || {};
+    var h = '<p class=hint>السيرفر بيعمل نسخة كاملة من البيانات كل يوم لوحده (ملف قاعدة بيانات جاهز)، وبيحتفظ بآخر عدد انت تحدده.</p>';
+    h += '<form onsubmit="return lbSave(event)">';
+    h += '<p class=hint>مكان النسخة (فولدر على E: أو F: أو فلاشة):<br><input name=dir dir=ltr style="width:320px" placeholder="F:\\nahhas-backup" value="' + clEsc(L.dir || '') + '"></p>';
+    h += '<p class=hint>ميعاد النسخة اليومي: <input type=time name=time dir=ltr value="' + hhmmOf(L.time) + '"> '
+      + ' عدد النسخ المحفوظة: <input name=keep type=number min=1 max=60 style="width:70px" value="' + (+L.keep || 14) + '"></p>';
+    h += '<p><button class=add>حفظ الإعدادات</button> <button type=button class=add grey onclick="lbNow()">💾 اعمل نسخة دلوقتي</button></p>';
+    h += '</form>';
+    h += '<p class=hint>عدد النسخ الموجودة: <b>' + (+L.count || 0) + '</b>' + (L.last ? ' · آخرها ' + clDate(L.last.at) + ' · ' + clKb(L.last.size) : '') + '</p>';
+    if (L.list && L.list.length) {
+      h += '<table class=grid><tr><th>اليوم</th><th>الحجم</th></tr>'
+        + L.list.slice().reverse().map(function (x) { return '<tr><td dir=ltr>' + clEsc(x.day || '') + '</td><td>' + clKb(x.size) + '</td></tr>'; }).join('') + '</table>';
+    }
+    if (L.lastErr && L.lastErr.err) h += '<p class=hint>⚠ آخر محاولة فشلت: ' + clEsc(L.lastErr.err) + '</p>';
+    return h;
   }
-  function mlPaint() { var b = document.getElementById('nh-ml-body'); if (b) b.innerHTML = mlBody(); }
-  function mlLoadSoon(n) {
+
+  /* النسخة على الإيميل */
+  function mlBody() {
+    var c = BK; if (!c) return '<p class=hint>بحمّل…</p>';
+    var M = c.mail || {};
+    var h = '<p class=hint>السيرفر يبعت نسخة البيانات كل يوم على إيميل انت تحدده — عشان لو الجهاز أو الفلاشة ضاعوا تفضل البيانات موجودة برّه. لجيميل: لازم App Password (مش باسورد الإيميل العادي) من myaccount.google.com/apppasswords.</p>';
+    h += '<form onsubmit="return mlSave(event)">';
+    h += '<p class=hint>السيرفر: <input name=host dir=ltr style="width:200px" value="' + clEsc(M.host || 'smtp.gmail.com') + '"> البورت: <input name=port dir=ltr style="width:70px" value="' + clEsc(M.port || 465) + '"></p>';
+    h += '<p class=hint>إيميل المرسل: <input name=user dir=ltr style="width:250px" value="' + clEsc(M.user || '') + '"></p>';
+    h += '<p class=hint>App Password: <input name=pass type=password dir=ltr style="width:250px" placeholder="' + (M.hasPass ? 'محفوظ — سيبه فاضي لو مش عايز تغيره' : 'اكتب الـ App Password') + '"></p>';
+    h += '<p class=hint>إيميل المستلم: <input name=to dir=ltr style="width:250px" value="' + clEsc(M.to || '') + '"> <span style="opacity:.7">(أكتر من واحد بفاصلة)</span></p>';
+    h += '<p class=hint>ميعاد الإرسال: <input type=time name=time dir=ltr value="' + hhmmOf((M.hour == null ? 23 : (+M.hour < 10 ? '0' + M.hour : M.hour)) + ':' + (M.min == null ? '00' : (+M.min < 10 ? '0' + M.min : M.min))) + '"> '
+      + ' عدد النسخ المحفوظة على الإيميل: <input name=keep type=number min=1 max=365 style="width:70px" value="' + (+M.keep || 30) + '"> '
+      + '<label style="margin-inline-start:14px"><input type=checkbox name=on ' + (M.on ? 'checked' : '') + '> شغّل الإرسال اليومي</label></p>';
+    h += '<p><button class=add>حفظ</button> <button type=button class=add grey onclick="mlTest()">📧 جرّب الإرسال</button></p>';
+    h += '</form>';
+    var l = M.last;
+    h += l ? '<p class=hint>آخر إرسال: ' + clOk(l.ok) + ' · ' + clDate(l.at) + (l.ok ? (' · ' + ((+l.parts > 1) ? l.parts + ' رسايل' : 'رسالة واحدة') + ' · ' + clKb(l.size) + (l.enc ? ' · مشفّرة 🔒' : '')) : (' · ' + clEsc(l.err || ''))) + '</p>'
+      : '<p class=hint>لسه مفيش إرسال.</p>';
+    if (M.log && M.log.length) {
+      h += '<table class=grid><tr><th>التاريخ</th><th>الحالة</th><th>الحجم</th><th>قطع</th></tr>'
+        + M.log.slice().reverse().map(function (x) {
+          return '<tr><td>' + clDate(x.at) + '</td><td>' + clOk(x.ok) + '</td><td>' + clKb(x.size) + '</td><td>' + (+x.parts || 1) + '</td></tr>';
+        }).join('') + '</table>';
+    }
+    return h;
+  }
+
+  /* التشفير */
+  function encBody() {
+    var c = BK; if (!c) return '<p class=hint>بحمّل…</p>';
+    var E = c.enc || {};
+    var h = '<p class=hint>لو شغّلت التشفير، كل نسخة بتتكتب مشفّرة (AES-256) بكلمة سر انت تحددها. الملف المشفّر ميتفتحش غير بكلمة السر دي، فخليها في مكان آمن — لو ضاعت، النسخة مش هتترجع.</p>';
+    h += '<form onsubmit="return encSave(event)">';
+    h += '<p class=hint><label><input type=checkbox name=on ' + (E.on ? 'checked' : '') + '> شغّل تشفير النسخ</label></p>';
+    h += '<p class=hint>كلمة السر: <input name=pass type=password dir=ltr style="width:250px" placeholder="' + (E.hasPass ? 'محفوظة — اكتب واحدة جديدة لو عايز تغيرها' : 'اكتب كلمة سر قوية') + '"></p>';
+    h += '<p><button class=add>حفظ</button>' + (E.hasPass ? ' <button type=button class="add grey" onclick="encClear()">شيل كلمة السر</button>' : '') + '</p>';
+    h += '</form>';
+    h += '<p class=hint>الحالة: ' + (E.on && E.hasPass ? 'مشغّل 🔒' : (E.hasPass ? 'كلمة السر محفوظة بس التشفير مقفول' : 'مقفول')) + '</p>';
+    return h;
+  }
+
+  /* الرجوع من نسخة */
+  function restBody() {
+    var h = '<p class=hint>بترجّع كل البيانات من ملف نسخة (من الفلاشة أو من الإيميل). البرنامج بياخد نسخة أمان من الوضع الحالي الأول، وبعدين يبدّل البيانات — الإعدادات (المكان، الإيميل، التشفير) بتفضل زي ما هي.</p>';
+    h += '<form onsubmit="return restPath(event)">';
+    h += '<p class=hint>ملف على الجهاز: <input name=path dir=ltr style="width:320px" placeholder="F:\\nahhas-backup\\nahhas-2026-12-10.db"> <button class=add>رجّع من الملف ده</button></p>';
+    h += '<p class=hint>كلمة سر النسخة (لو مشفّرة): <input name=pass type=password dir=ltr style="width:200px" placeholder="لو مش مشفّرة سيبه فاضي"></p>';
+    h += '</form>';
+    h += '<p class=hint>أو اختار ملف من الجهاز (نفس الملف اللي نزّلته من الإيميل):</p>';
+    h += '<p><label class=filebtn for=bk-file>📁 اختيار ملف النسخة</label><input type=file id=bk-file onchange="restUpload(this)" style="position:absolute;left:-9999px"> <span id=bk-fname class=hint>مفيش ملف مختار</span></p>';
+    h += '<div id=nh-bk-rres class=hint></div>';
+    return h;
+  }
+
+  async function bkLoad() {
+    try { BK = await req('/api/bk/status', { timeout: 20000 }); }
+    catch (e) { BK = { ok: false, local: {}, mail: { last: { at: new Date().toISOString(), ok: false, err: e.message } }, enc: {} }; }
+    bkPaint();
+  }
+  function bkPaint() {
+    var a = document.getElementById('nh-bk-body'); if (a) a.innerHTML = bkBody();
+    var b = document.getElementById('nh-lb-body'); if (b) b.innerHTML = lbBody();
+    var c = document.getElementById('nh-ml-body'); if (c) c.innerHTML = mlBody();
+    var d = document.getElementById('nh-enc-body'); if (d) d.innerHTML = encBody();
+  }
+  function bkLoadSoon(n) {
     Promise.resolve().then(function () {
-      if (!document.getElementById('nh-ml-body')) { if ((n || 0) < 10) setTimeout(function () { mlLoadSoon((n || 0) + 1); }, 40); return; }
-      mlLoad();
+      if (!document.getElementById('nh-bk-body')) { if ((n || 0) < 12) setTimeout(function () { bkLoadSoon((n || 0) + 1); }, 40); return; }
+      bkLoad();
     });
   }
-  window.mlSave = async function (ev) {
-    ev.preventDefault();
-    var f = new FormData(ev.target);
-    var body = { host: f.get('host'), port: +f.get('port'), secure: (+f.get('port') === 465), user: f.get('user'), to: f.get('to'), hour: +f.get('hour'), on: !!f.get('on') };
-    var pw = String(f.get('pass') || '').trim();
-    if (pw) body.pass = pw;
-    try { ML = await req('/api/mail', { method: 'POST', body: JSON.stringify(body), timeout: 60000 }); mlPaint(); clMsg('اتحفظ'); }
-    catch (e) { clMsg(e.message); mlLoad(); }
+  function bkMsg(id, txt) { var e = document.getElementById(id || 'nh-bk-res'); if (e) e.innerHTML = txt; }
+
+  window.bkTestNow = async function () {
+    bkMsg('nh-bk-res', 'بجرب… (نسخة + نقل + رفع) — ممكن ياخد دقيقة');
+    try {
+      var r = await req('/api/bk/test', { method: 'POST', body: JSON.stringify({ what: 'all' }), timeout: 240000 });
+      var L = r.local || {}, M = r.mail || {};
+      var t = [];
+      if (L.snap) t.push('النسخة: <b>' + clEsc(L.snap.day || '') + '</b> · ' + clKb(L.snap.size || 0));
+      if (L.verify) t.push('التحقق: ' + (L.verify.ok ? clOk(1) + ' (' + (+L.verify.rows || 0) + ' سجل)' : clOk(0) + ' — ' + clEsc(L.verify.err || '')));
+      if (L.copy) t.push('النقل: ' + (L.copy.ok ? clOk(1) + ' → <span dir=ltr>' + clEsc(L.copy.dir || '') + '</span> · ' + clKb(L.copy.size || 0) : clOk(0) + ' — ' + clEsc(L.copy.err || '') + ' <span style="opacity:.7">(ظبط مكان النسخة تحت)</span>'));
+      if (M) t.push('الإيميل: ' + (M.ok ? clOk(1) + ' · ' + (+M.parts || 1) + ' رسالة · ' + clKb(M.size || 0) : clOk(0) + ' — ' + clEsc(M.err || '') + ' <span style="opacity:.7">(ظبط الإيميل تحت)</span>'));
+      bkMsg('nh-bk-res', t.join('<br>'));
+      await bkLoad();
+    } catch (e) { bkMsg('nh-bk-res', 'فشلت التجربة: ' + clEsc(e.message)); }
   };
-  window.mlTest = async function () {
-    clMsg('ببعت تجربة…');
-    try { var r = await req('/api/mail/test', { method: 'POST', body: '{}', timeout: 90000 }); clMsg(r.ok ? 'التجربة اتبعتت — بص على الإيميل' : 'فشلت: ' + (r.error || '')); await mlLoad(); }
-    catch (e) { clMsg('فشلت: ' + e.message); mlLoad(); }
+  window.bkPrint = function () {
+    var c = BK; if (!c) return;
+    var L = c.local || {}, M = c.mail || {}, E = c.enc || {};
+    var rows = [
+      ['آخر نسخة محلية', L.last ? clDate(L.last.at) + ' — ' + clKb(L.last.size) : 'لسه مفيش'],
+      ['مكان النسخة', L.dir || '—'],
+      ['ميعاد النسخة اليومي', hhmmOf(L.time)],
+      ['عدد النسخ المحفوظة', String(+L.keep || 0)],
+      ['آخر نقل للمكان التاني', (L.copy && L.copy.day) ? (L.copy.ok ? 'تمام — ' + clDate(L.copy.at) : 'فشل — ' + (L.copy.err || '')) : 'لسه مفيش'],
+      ['آخر رفع على الإيميل', M.last ? ((M.last.ok ? 'تمام' : 'فشل') + ' — ' + clDate(M.last.at) + ' — ' + (+M.last.parts || 1) + ' رسالة') : 'لسه مفيش'],
+      ['إيميل المستلم', M.to || '—'],
+      ['التشفير', (E.on && E.hasPass) ? 'مشغّل' : 'مقفول']
+    ];
+    var body = '<table class=grid><tr><th>البند</th><th>الحالة</th></tr>'
+      + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table>';
+    try { accPrint(PRINT.doc({ title: 'حالة النسخ الاحتياطي', sub: 'سجل حالة النسخ — للصيانة', body: body, signs: ['مسؤول النظام', 'مدير المستشفى'] }), 'حالة النسخ الاحتياطي'); }
+    catch (e) { alert('تعذرت الطباعة: ' + e.message); }
   };
 
-  /* ---------- النسخة المحلية اليومية ---------- */
-  var LB = null;
-  function clEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); }
-  function lbBody() {
-    var c = LB;
-    if (!c) return '<p class=hint>بحمّل…</p>';
-    var last = c.last || null;
-    var h = '<p class=hint>السيرفر بيعمل نسخة كاملة من البيانات كل يوم لوحده (ملف قاعدة بيانات جاهز) في فولدر data\\backups على نفس الجهاز.</p>';
-    h += '<p class=hint>آخر نسخة محلية: <b>' + (last ? clDate(last.at) + ' · ' + clKb(last.size) : 'لسه مفيش') + '</b>' +
-      ' · عدد الملفات: <b>' + (+c.count || 0) + '</b> · بيحتفظ بآخر <b>' + (+c.keep || 14) + '</b> يوم</p>';
-    if (c.lastErr && c.lastErr.err) h += '<p class=hint>⚠ آخر محاولة فشلت: ' + clEsc(c.lastErr.err) + '</p>';
-    h += '<p class=hint>مكان تاني للنسخة (اختياري) — فولدر على فلاشة أو هارد تاني:</p>' +
-      '<form onsubmit="return lbSave(event)"><input name=dir dir=ltr placeholder="F:\\nahhas-backup" value="' + clEsc(c.dir || '') + '">' +
-      '<button class=add>حفظ المكان</button></form>';
-    if (c.dir) {
-      var cp = c.copy || null;
-      h += cp && cp.day
-        ? (cp.ok ? '<p class=hint>آخر نقل للمكان التاني: <b>تمام</b> · ' + clDate(cp.at) + '</p>'
-                 : '<p class=hint>آخر محاولة نقل: <b>ماحصلتش</b> — ' + clEsc(cp.err || '') + ' (هيحاول تاني بكرة لوحده)</p>')
-        : '<p class=hint>لسه مفيش محاولة نقل.</p>';
-    }
-    h += '<p><button class=add onclick="lbNow()">اعمل نسخة دلوقتي</button></p>';
-    return h;
-  }
-  async function lbLoad() {
-    try { LB = await req('/api/local', { timeout: 15000 }); } catch (e) { LB = { ok: false, lastErr: { err: e.message } }; }
-    lbPaint();
-  }
-  function lbPaint() { var b = document.getElementById('nh-lb-body'); if (b) b.innerHTML = lbBody(); }
-  function lbLoadSoon(n) {
-    Promise.resolve().then(function () {
-      if (!document.getElementById('nh-lb-body')) { if ((n || 0) < 10) setTimeout(function () { lbLoadSoon((n || 0) + 1); }, 40); return; }
-      lbLoad();
-    });
-  }
   window.lbSave = async function (ev) {
     ev.preventDefault();
     var f = new FormData(ev.target);
     try {
-      LB = await req('/api/local', { method: 'POST', body: JSON.stringify({ dir: String(f.get('dir') || '').trim(), keep: (LB && LB.keep) || 14 }), timeout: 60000 });
-      lbPaint(); clMsg('اتحفظ المكان');
-    } catch (e) { clMsg(e.message); lbLoad(); }
+      await req('/api/local', { method: 'POST', body: JSON.stringify({ dir: String(f.get('dir') || '').trim(), keep: +f.get('keep') || 14, time: String(f.get('time') || '23:00') }), timeout: 60000 });
+      await bkLoad(); clMsg('اتحفظت إعدادات النسخة');
+    } catch (e) { clMsg(e.message); bkLoad(); }
   };
   window.lbNow = async function () {
     clMsg('بعمل نسخة…');
-    try { var r = await req('/api/local/now', { method: 'POST', body: '{}', timeout: 120000 }); await lbLoad(); clMsg('اتعملت نسخة ' + ((r.snap && r.snap.day) || '')); }
+    try { var r = await req('/api/local/now', { method: 'POST', body: '{}', timeout: 180000 }); await bkLoad(); clMsg('اتعملت نسخة ' + ((r.snap && r.snap.day) || '')); }
     catch (e) { clMsg('فشل: ' + e.message); }
+  };
+  window.mlSave = async function (ev) {
+    ev.preventDefault();
+    var f = new FormData(ev.target);
+    var t = /^([0-2]?\d):([0-5]\d)$/.exec(String(f.get('time') || ''));
+    var body = { host: f.get('host'), port: +f.get('port'), secure: (+f.get('port') === 465), user: f.get('user'), to: f.get('to'), on: !!f.get('on'), keep: +f.get('keep') || 30 };
+    if (t) { body.hour = +t[1]; body.min = +t[2]; }
+    var pw = String(f.get('pass') || '').trim();
+    if (pw) body.pass = pw;
+    try { await req('/api/mail', { method: 'POST', body: JSON.stringify(body), timeout: 60000 }); await bkLoad(); clMsg('اتحفظ'); }
+    catch (e) { clMsg(e.message); bkLoad(); }
+  };
+  window.mlTest = async function () {
+    clMsg('ببعت تجربة…');
+    try { var r = await req('/api/mail/test', { method: 'POST', body: '{}', timeout: 120000 }); clMsg(r.ok ? 'التجربة اتبعتت — بص على الإيميل' : 'فشلت: ' + (r.error || '')); await bkLoad(); }
+    catch (e) { clMsg('فشلت: ' + e.message); bkLoad(); }
+  };
+  window.encSave = async function (ev) {
+    ev.preventDefault();
+    var f = new FormData(ev.target);
+    var body = { on: !!f.get('on') };
+    var pw = String(f.get('pass') || '').trim();
+    if (pw) body.pass = pw;
+    if (body.on && !pw && !(BK && BK.enc && BK.enc.hasPass)) { clMsg('اكتب كلمة السر الأول'); return false; }
+    try { var r = await req('/api/bk/enc', { method: 'POST', body: JSON.stringify(body), timeout: 60000 }); await bkLoad(); clMsg('اتحفظ التشفير: ' + (r.on ? 'شغّال' : 'مقفول')); }
+    catch (e) { clMsg(e.message); }
+    return false;
+  };
+  window.encClear = async function () {
+    if (!confirm('هتشيل كلمة سر التشفير؟ النسخ الجديدة هتتكتب من غير تشفير.')) return;
+    try { await req('/api/bk/enc', { method: 'POST', body: JSON.stringify({ on: false, clearPass: true }), timeout: 60000 }); await bkLoad(); clMsg('اتشالت كلمة السر'); }
+    catch (e) { clMsg(e.message); }
+  };
+  window.restPath = async function (ev) {
+    ev.preventDefault();
+    var f = new FormData(ev.target);
+    var p = String(f.get('path') || '').trim();
+    if (!p) { clMsg('اكتب مسار الملف'); return false; }
+    if (!confirm('هترجع كل البيانات من الملف:\n' + p + '\n\nالبرنامج هياخد نسخة أمان من الوضع الحالي الأول.\nالبيانات اللي اتكتبت بعد تاريخ النسخة هتتشال.\n\nنكمل؟')) return false;
+    bkMsg('nh-bk-rres', 'برجع…');
+    try {
+      var r = await req('/api/bk/restore', { method: 'POST', body: JSON.stringify({ path: p, pass: String(f.get('pass') || '') }), timeout: 300000 });
+      if (!r.ok) { bkMsg('nh-bk-rres', 'فشل: ' + clEsc(r.error || '')); return false; }
+      bkMsg('nh-bk-rres', 'رجعت ✅ (' + (r.kind === 'db' ? (+r.rows || 0) + ' سجل · ' + (+r.users || 0) + ' مستخدم' : 'نسخة JSON') + ') — نسخة الأمان: <span dir=ltr>' + clEsc(r.safety || '') + '</span> — بعيد التحميل…');
+      setTimeout(function () { location.reload(); }, 1500);
+    } catch (e) { bkMsg('nh-bk-rres', 'فشل: ' + clEsc(e.message)); }
+    return false;
+  };
+  window.restUpload = async function (inp) {
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    var nm = document.getElementById('bk-fname'); if (nm) nm.textContent = f.name + ' · ' + clKb(f.size);
+    if (!confirm('هترجع كل البيانات من الملف:\n' + f.name + '\n\nالبرنامج هياخد نسخة أمان من الوضع الحالي الأول.\nنكمل؟')) { inp.value = ''; return; }
+    var pw = '';
+    try { var e = document.getElementById('bk-file-pass'); if (e) pw = String(e.value || ''); } catch (_) {}
+    if (!pw) { pw = prompt('لو الملف مشفّر اكتب كلمة السر (لو مش مشفّر سيبه فاضي):') || ''; }
+    bkMsg('nh-bk-rres', 'برفع الملف وبرجع… (' + clKb(f.size) + ')');
+    try {
+      var r = await fetch('/api/bk/restore-upload', { method: 'POST', headers: { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/octet-stream', 'x-bk-pass': encodeURIComponent(pw) }, body: f });
+      var j = null; try { j = await r.json(); } catch (_) {}
+      if (!j || !j.ok) { bkMsg('nh-bk-rres', 'فشل: ' + clEsc((j && j.error) || ('HTTP ' + r.status))); return; }
+      bkMsg('nh-bk-rres', 'رجعت ✅ (' + (j.kind === 'db' ? (+j.rows || 0) + ' سجل · ' + (+j.users || 0) + ' مستخدم' : 'نسخة JSON') + ') — نسخة الأمان: <span dir=ltr>' + clEsc(j.safety || '') + '</span> — بعيد التحميل…');
+      setTimeout(function () { location.reload(); }, 1500);
+    } catch (e) { bkMsg('nh-bk-rres', 'فشل: ' + clEsc(e.message)); }
   };
 
   window.cloudPanel = function () {
@@ -628,15 +768,17 @@
       '<p class=hint>الحالة: <b>' + txt + '</b>' + (lastOkAt ? ' · آخر حفظ ' + hhmm() : '') + '</p>' +
       '<p class=hint>رقم آخر تعديل على البيانات: <b>' + VER + '</b></p>' +
       '</div>' +
-      '<h3>💾 النسخة المحلية اليومية</h3><div class="panel"><div id="nh-lb-body">' + lbBody() + '</div></div>' +
+      '<h3>💾 حالة النسخ الاحتياطي</h3><div class="panel"><div id="nh-bk-body">' + bkBody() + '</div></div>' +
+      '<h3>🗂 النسخة المحلية اليومية</h3><div class="panel"><div id="nh-lb-body">' + lbBody() + '</div></div>' +
       '<h3>📧 النسخة اليومية على الإيميل</h3><div class="panel"><div id="nh-ml-body">' + mlBody() + '</div></div>' +
+      '<h3>🔒 تشفير النسخ</h3><div class="panel"><div id="nh-enc-body">' + encBody() + '</div></div>' +
+      '<h3>♻️ الرجوع من نسخة</h3><div class="panel">' + restBody() + '</div>' +
       '<h3>☁ النسخة اليومية على السحابة</h3><div class="panel">' +
       '<p class=hint>الأساس دايمًا: النسخة اللي بتنزل على فلاشة أو جهاز تاني (زرار «نزّل نسخة» تحت). اللي هنا نسخة زيادة برّه المكان — مشفّرة، وبتطلع لوحدها كل يوم بالليل على مشروع Firebase بتاعك.</p>' +
       '<div id="nh-cloud-body">' + clBody() + '</div></div>';
     clLoadSoon();
     lanLoad();
-    lbLoadSoon();
-    mlLoadSoon();
+    bkLoadSoon();
     return h;
   };
 
