@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.11.0';
+const APP_VER='0.12.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1658,6 +1658,21 @@ function render(){applyUI();
   +'<span class=who>👤 '+esc(u.name||u.u)+' <small>v'+APP_VER+'</small></span><button class=bell onclick="logout()" title="خروج / تبديل مستخدم">⏏</button>';
  if(!canPage(pageOf(route)))route=homePage();
  nav.innerHTML=Object.entries(TABS).filter(([k])=>canPage(k)).map(([k,v])=>'<button class="'+(pageOf(route)===k?'on':'')+'" onclick="go(\''+k+'\')">'+v+'</button>').join('');
+ /* 0.12.0: دراور + شريط سفلي للموبايل */
+ const _mn=document.querySelector('.mnu');if(_mn)_mn.innerHTML=ICO.menu;
+ const _dr=document.getElementById('drawer');
+ if(_dr)_dr.innerHTML='<div class=dr-top><img src="img/icon-192.png" alt="" class=dr-logo><div><b>مستشفى النحاس</b><div class=dr-sub>التخصصي · v'+APP_VER+'</div></div>'
+  +'<button class="dr-x" onclick="drClose()">'+ICO.close+'</button></div>'
+  +'<div class=dr-me>👤 '+esc(u.name||u.u)+'</div>'
+  +'<div class=dr-list>'+Object.entries(TABS).filter(([k])=>canPage(k)).map(([k,v])=>
+    '<button class="dr-item '+(pageOf(route)===k?'on':'')+'" onclick="drGo(\''+k+'\')">'+icOf(k)+'<span>'+v+'</span></button>').join('')+'</div>'
+  +'<button class="dr-item dr-out" onclick="logout()">'+ICO.out+'<span>خروج / تبديل مستخدم</span></button>';
+ const _bn=document.getElementById('bnav');
+ if(_bn){const items=[['today','الرئيسية'],['patients','المرضى'],['invoices','الفواتير'],['chat','الشات'],['more','المزيد']];
+  _bn.innerHTML=items.map(([k,l])=>{
+   const on=k==='more'?false:pageOf(route)===k;
+   const act=k==='more'?'drOpen()':('go(\''+k+'\')');
+   return '<button class="'+(on?'on':'')+'" onclick="'+act+'">'+icOf(k)+'<span>'+l+'</span></button>'}).join('')}
  const onb=nav.querySelector('button.on');if(onb&&nav.scrollWidth>nav.clientWidth+4){try{onb.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
  const V={today:VToday,patients:VPatients,queue:VQueue,inpatient:VInpatient,er:VER,or:VOR,orders:VOrders,materials:VMaterials,insurance:VInsurance,hr:VHr,payroll:VPayroll,invoices:VInvoices,stock:VStock,reports:VReports,settings:VSettings};
  let h;
@@ -1791,6 +1806,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
  const dues=s.invoices.reduce((x,v)=>x+invDue(s,v),0);
  const low=s.items.filter(i=>stockQty(s,i.id)<=(+i.min||0));
  let h='<div class=wlcm>🏥 أهلاً '+esc(u.name||u.u)+' <small>· '+fdate(t)+'</small></div>';
+ h+=homeSections(u);
  h+=VTodayBackup();
  h+='<div class=cards>'
   +'<div class=card><small>مرضى النهاردة</small><b>'+todays.length+'</b></div>'
@@ -5914,4 +5930,51 @@ function VExpiring(){const s=store();
    signs:['الصيدلي','مدير المستشفى']})
  +'<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة A4</button> '
  +'<button class="add sm grey" onclick="go(\'stock\')">رجوع</button></div>'}
+
+
+
+/* ============ 0.12.0: أيقونات SVG محلية (أوفلاين، مفيش CDN) ============ */
+const SV=(d,extra)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+(extra||'')+'</svg>';
+const ICO={
+ home:SV('<path d="M3 11l9-7 9 7v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-6h6v6"/>'),
+ chat:SV('<path d="M21 12a8 8 0 0 1-8 8H8l-4 3v-6a8 8 0 0 1 8-8h1a8 8 0 0 1 8 3z"/>'),
+ users:SV('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.8.2 5 2.2 5 5.4"/>'),
+ queue:SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/>'),
+ bed:SV('<path d="M3 19v-7h18v7"/><path d="M3 12V7"/><circle cx="8" cy="10" r="2"/><path d="M3 19h18"/>'),
+ er:SV('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+ or:SV('<path d="M4 4l7 7"/><path d="M20 4l-7 7"/><circle cx="7" cy="18" r="3"/><circle cx="17" cy="18" r="3"/>'),
+ orders:SV('<path d="M8 4h8l2 3v13H6V7z"/><path d="M9 11h6M9 15h6"/>'),
+ lab:SV('<path d="M9 3h6"/><path d="M10 3v6l-4.5 9A2 2 0 0 0 7.3 21h9.4a2 2 0 0 0 1.8-3L14 9V3"/>'),
+ box:SV('<path d="M3 8l9-4 9 4-9 4z"/><path d="M3 8v8l9 4 9-4V8"/><path d="M12 12v8"/>'),
+ shield:SV('<path d="M12 3l8 3v6c0 5-3.4 8.2-8 9-4.6-.8-8-4-8-9V6z"/>'),
+ claims:SV('<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>'),
+ hr:SV('<circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>'),
+ cash:SV('<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 10v4M18 10v4"/>'),
+ inv:SV('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
+ stock:SV('<path d="M4 7h16v13H4z"/><path d="M4 7l2-4h12l2 4"/><path d="M9 12h6"/>'),
+ pill:SV('<rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M9 9l6 6"/>'),
+ acc:SV('<path d="M4 20V6"/><path d="M4 20h16"/><rect x="7" y="11" width="3" height="6"/><rect x="12" y="8" width="3" height="9"/><rect x="17" y="13" width="3" height="4"/>'),
+ rep:SV('<path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l3-4 3 2 4-6"/>'),
+ inc:SV('<path d="M12 3l9 17H3z"/><path d="M12 9v5M12 17h.01"/>'),
+ gear:SV('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>'),
+ more:SV('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'),
+ menu:SV('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+ close:SV('<path d="M6 6l12 12M18 6L6 18"/>'),
+ out:SV('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 12h9"/><path d="M12 8l-4 4 4 4"/>')
+};
+const ICO_OF={today:'home',chat:'chat',patients:'users',queue:'queue',inpatient:'bed',nursing:'bed',er:'er',or:'or',orders:'orders',lab:'lab',materials:'box',insurance:'shield',claims:'claims',hr:'hr',payroll:'cash',invoices:'inv',stock:'stock',pharmacy:'pill',accounts:'acc',reports:'rep',incidents:'inc',settings:'gear'};
+const icOf=k=>ICO[ICO_OF[k]]||ICO.more;
+/* الأقسام على الرئيسية */
+function homeSections(u){
+ const list=Object.entries(TABS).filter(([k])=>k!=='today'&&canPage(k));
+ return '<div class=seccards>'+list.map(([k,v])=>
+  '<button class=seccard onclick="go(\''+k+'\')">'+'<span class=sci>'+icOf(k)+'</span><span class=scl>'+v+'</span></button>').join('')+'</div>'}
+
+
+
+/* ============ 0.12.0: الدراور والشريط السفلي ============ */
+window.drOpen=()=>{document.body.classList.add('drawer-open');const d=document.getElementById('drawer');if(d)d.setAttribute('aria-hidden','false')};
+window.drClose=()=>{document.body.classList.remove('drawer-open');const d=document.getElementById('drawer');if(d)d.setAttribute('aria-hidden','true')};
+window.drGo=k=>{drClose();setTimeout(()=>go(k),60)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')drClose()});
 
