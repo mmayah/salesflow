@@ -53,10 +53,31 @@
       show._force = true; show(t || 'home'); show._force = false;
     };
   }
+  var lastBack = 0, leaving = false;
+  function backPress() {
+    /* ضغطة واحدة جوه تحدٍ = سؤال، وبره التحدي = تنبيه؛ والضغطة التانية خلال ثانيتين = خروج */
+    if (guard) { pendingNav = guard.back; askExit(); return 'stay'; }
+    var now = Date.now();
+    if (now - lastBack < 2000) { lastBack = 0; return 'exit'; }
+    lastBack = now;
+    toast('اضغط رجوع تاني للخروج');
+    return 'stay';
+  }
   window.addEventListener('popstate', function () {
-    if (!guard) return;
-    try { history.pushState({ nogoom: 1 }, ''); } catch (e) {}
-    pendingNav = guard.back; askExit();
+    if (leaving) return;
+    if (guard) {
+      try { history.pushState({ nogoom: 1 }, ''); } catch (e) {}
+      pendingNav = guard.back; askExit();
+      return;
+    }
+    var r = backPress();
+    if (r === 'exit') {
+      leaving = true;
+      try { history.back(); } catch (e) {}
+      setTimeout(function () { leaving = false; }, 600);
+    } else {
+      try { history.pushState({ nogoom: 1 }, ''); } catch (e) {}
+    }
   });
   window.addEventListener('beforeunload', function (e) {
     if (!guard) return;
@@ -634,7 +655,7 @@
     subjectsOf: function (gid) { var g = gradeById(gid); return (g && g.subjects) || []; },
     openParents: openParents, startSessionExt: function (o) { return window.Extra && Extra.openExamSetup && o; },
     setGuard: setGuard, clearGuard: clearGuard, askExit: askExit, guardOn: function () { return !!guard; },
-    apkBack: function () { if (guard) { pendingNav = guard.back; askExit(); return 'stay'; } return 'exit'; }
+    apkBack: function () { return backPress(); }
   };
   document.addEventListener('DOMContentLoaded', boot);
 })();
