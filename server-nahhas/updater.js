@@ -13,7 +13,8 @@ const { spawn } = require('child_process');
 
 const REPO = 'mmayah/salesflow';
 const TAGRE = /^nahhas-server-(\d+\.\d+\.\d+)$/;
-const ASSETRE = /^El-Nahas-Server-(\d+\.\d+\.\d+)\.zip$/;
+/* اسم الملف ممكن يكون El-Nahas-Server-1.2.3.zip أو El-Nahas-Server-1.2.3-full.zip */
+const ASSETRE = /^El-Nahas-Server-(\d+\.\d+\.\d+)(-full)?\.zip$/;
 /* علامة الاستقرار: ملف اسمه stable.txt في الإصدار، جواه رقم/أرقام النسخ المعتمدة */
 const STABLE_ASSET = /^stable\.txt$/i;
 /* في حالة الاختبار المحلي بس: عنوان بديل لملف الإصدارات */
@@ -209,7 +210,8 @@ function makeUpdater(ctx) {
       if (!r || r.draft) continue;
       const m = TAGRE.exec(String(r.tag_name || ''));
       if (!m) continue;
-      const asset = (r.assets || []).find(a => ASSETRE.test(String(a.name || '')));
+      const assets = (r.assets || []).filter(a => ASSETRE.test(String(a.name || '')));
+      const asset = assets.find(a => /-full\.zip$/i.test(String(a.name || ''))) || assets[0];
       rels.push({ ver: m[1], rel: r, asset: asset });
     }
     if (!rels.length) throw new Error('مفيش إصدارات للبرنامج على GitHub');
