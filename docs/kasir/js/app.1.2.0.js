@@ -25,8 +25,8 @@
     },
     {
       label: 'المخازن', icon: 'warehouse', children: [
-        { label: 'نقل الاصناف بين المخازن', icon: 'truck', soon: 'نقل الأصناف بين المخازن' },
-        { label: 'جرد المخازن', icon: 'clip', soon: 'جرد المخازن' },
+        { label: 'نقل الاصناف بين المخازن', icon: 'truck', screen: 'transfer' },
+        { label: 'جرد المخازن', icon: 'clip', screen: 'stocktake' },
         { label: 'اضافة مخزن', icon: 'plus', action: 'new-warehouse' }
       ]
     },
@@ -44,7 +44,7 @@
     { label: 'تقارير', icon: 'chart', screen: 'reports' },
     {
       label: 'حسابات', icon: 'users', children: [
-        { label: 'التجار والموردين', icon: 'truck', soon: 'التجار والموردين' },
+        { label: 'التجار والموردين', icon: 'truck', screen: 'suppliers' },
         { label: 'ادارة العملاء', icon: 'users', screen: 'customers' }
       ]
     },
@@ -54,7 +54,7 @@
         { label: 'المستخدمين', icon: 'user', screen: 'users' },
         { label: 'ضبط الفاتورة', icon: 'settings', screen: 'settings' },
         { label: 'نسخة إحتياطية', icon: 'download', screen: 'backup' },
-        { label: 'بريد الإلكترون', icon: 'file', soon: 'البريد الإلكتروني' }
+        { label: 'بريد الإلكترون', icon: 'file', screen: 'email' }
       ]
     }
   ];

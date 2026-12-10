@@ -429,6 +429,60 @@
       save();
       return { ok: true };
     },
+    'transfers.save': function (p, user) {
+      var lines = (p.lines || []).filter(function (l) { return l && l.item_id && C.num(l.qty) > 0; });
+      if (!lines.length) throw new Error('أضف صنفاً واحداً على الأقل للتحويل');
+      var from = Number(p.from_wh), to = Number(p.to_wh);
+      if (!from || !to) throw new Error('اختر المخزن المرسل والمستلم');
+      if (from === to) throw new Error('المخزن المرسل والمستلم لازم يكونوا مختلفين');
+      var warnings = [];
+      lines.forEach(function (l) {
+        var it = db.items.filter(function (x) { return x.id === Number(l.item_id); })[0];
+        if (!it) return;
+        var qty = C.round3(l.qty), before = stockOf(it.id, from);
+        if (before < qty) warnings.push('«' + it.name + '» المتاح في المخزن المرسل ' + before + ' فقط');
+        addStock(it.id, from, -qty); addMove(it.id, from, -qty, 'transfer_out', 'transfer', null, 'تحويل إلى ' + whName(to), user ? user.id : null);
+        addStock(it.id, to, qty); addMove(it.id, to, qty, 'transfer_in', 'transfer', null, 'تحويل من ' + whName(from), user ? user.id : null);
+      });
+      save();
+      return { ok: true, count: lines.length, warnings: warnings };
+    },
+    'stocktake.save': function (p, user) {
+      var wh = Number(p.warehouse_id);
+      if (!wh) throw new Error('اختر المخزن');
+      var changes = [];
+      (p.lines || []).forEach(function (l) {
+        if (!l || !l.item_id || l.qty === '' || l.qty === null || l.qty === undefined) return;
+        var it = db.items.filter(function (x) { return x.id === Number(l.item_id); })[0];
+        if (!it) return;
+        var before = stockOf(it.id, wh), counted = C.round3(l.qty), diff = C.round3(counted - before);
+        if (!diff) return;
+        addStock(it.id, wh, diff);
+        addMove(it.id, wh, diff, 'adjust', 'stocktake', null, 'جرد: كان ' + before + ' وبقى ' + counted, user ? user.id : null);
+        changes.push({ item_id: it.id, name: it.name, before: before, counted: counted, diff: diff });
+      });
+      save();
+      return { ok: true, changes: changes };
+    },
+    'stock.moves': function (p) {
+      p = p || {};
+      var list = (db.moves || []).slice();
+      if (p.item_id) list = list.filter(function (m) { return m.item_id === Number(p.item_id); });
+      if (p.warehouse_id) list = list.filter(function (m) { return m.warehouse_id === Number(p.warehouse_id); });
+      if (p.type) list = list.filter(function (m) { return m.type === p.type; });
+      if (p.from) list = list.filter(function (m) { return String(m.created_at).slice(0, 10) >= p.from; });
+      if (p.to) list = list.filter(function (m) { return String(m.created_at).slice(0, 10) <= p.to; });
+      return { moves: list.sort(function (a, b) { return b.id - a.id; }).slice(0, p.limit || 300).map(function (m) {
+        var it = db.items.filter(function (x) { return x.id === m.item_id; })[0] || {};
+        return Object.assign({}, m, { item_name: it.name || '', item_code: it.code || '', warehouse_name: whName(m.warehouse_id) });
+      }) };
+    },
+    'stock.warehouse': function (p) {
+      var wh = Number(p && p.warehouse_id) || 1;
+      return { items: db.items.filter(function (i) { return i.active; }).map(function (i) {
+        return { id: i.id, code: i.code, name: i.name, cost_price: i.cost_price, sale_price: i.sale_price, reorder_level: i.reorder_level, qty: stockOf(i.id, wh) };
+      }) };
+    },
     'payments.list': function (p) {
       p = p || {};
       var kind = p.kind === 'supplier_payment' ? 'supplier_payment' : 'customer_receipt';
