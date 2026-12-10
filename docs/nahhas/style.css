@@ -693,13 +693,17 @@ body.drawer-open #drawer{transform:none}
 /* ============ 0.13.0: شريط الإشعارات ============ */
 #tick{background:linear-gradient(90deg,#0d2a63,#173a7f);color:#eaf1ff;overflow:hidden;position:relative;
  height:34px;display:flex;align-items:center;border-bottom:1px solid rgba(255,255,255,.12);z-index:19}
-#tick:before{content:"📢";position:absolute;inset-inline-end:0;top:0;bottom:0;display:flex;align-items:center;
- padding:0 10px;background:linear-gradient(270deg,rgba(13,42,99,.98),rgba(13,42,99,.72));z-index:2;font-size:15px}
+.tick-badge{position:absolute;inset-inline-end:0;top:0;bottom:0;display:flex;align-items:center;
+ padding:0 10px;background:linear-gradient(270deg,rgba(13,42,99,.98),rgba(13,42,99,.72));z-index:2;color:#cfe0ff}
+.tick-badge svg{width:16px;height:16px}
 .tick-track{white-space:nowrap;display:inline-block;min-width:200%;padding-inline-end:46px;will-change:transform;animation:tickMove linear infinite;
  padding-inline-start:44px;font-size:.92rem}
 #tick:hover .tick-track{animation-play-state:paused}
-.tick-i{padding:0 6px}
+.tick-i{padding:0 6px;display:inline-flex;align-items:center;gap:5px}
+.tick-ic{display:inline-flex;align-items:center;font-style:normal}
+.tick-ic svg{width:15px;height:15px;stroke:currentColor;stroke-width:1.9;vertical-align:middle}
 .tick-d{color:#8fb0ea;padding:0 6px}
+.tick-d:after{content:"•"}
 @keyframes tickMove{from{transform:translateX(0)}to{transform:translateX(50%)}}
 @media(prefers-reduced-motion:reduce){.tick-track{animation:none!important;transform:none!important;white-space:normal;padding:6px 44px}}
 @media(max-width:820px){#tick{height:30px}.tick-track{font-size:.82rem}}

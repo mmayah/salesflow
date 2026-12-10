@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.13.0';
+const APP_VER='0.14.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -5962,7 +5962,11 @@ const ICO={
  more:SV('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'),
  menu:SV('<path d="M4 7h16M4 12h16M4 17h16"/>'),
  close:SV('<path d="M6 6l12 12M18 6L6 18"/>'),
- out:SV('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 12h9"/><path d="M12 8l-4 4 4 4"/>')
+ out:SV('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 12h9"/><path d="M12 8l-4 4 4 4"/>'),
+ bell:SV('<path d="M18 16H6l1.6-2.4V10a4.4 4.4 0 0 1 8.8 0v3.6z"/><path d="M10 19a2 2 0 0 0 4 0"/>'),
+ lock:SV('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+ unlock:SV('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>'),
+ star:SV('<path d="M12 4l2.4 5 5.6.8-4 3.9.9 5.5L12 16.6 7.1 19.2l.9-5.5-4-3.9 5.6-.8z"/>')
 };
 const ICO_OF={today:'home',chat:'chat',patients:'users',queue:'queue',inpatient:'bed',nursing:'bed',er:'er',or:'or',orders:'orders',lab:'lab',materials:'box',insurance:'shield',claims:'claims',hr:'hr',payroll:'cash',invoices:'inv',stock:'stock',pharmacy:'pill',accounts:'acc',reports:'rep',incidents:'inc',settings:'gear'};
 const icOf=k=>ICO[ICO_OF[k]]||ICO.more;
@@ -5987,27 +5991,29 @@ const TICK_DEF={on:true,speed:70,msgs:[],auto:{patients:true,invoices:true,dispe
 const tickCfg=s=>{const c=(s.cfg&&s.cfg.ticker)||{};return Object.assign({},TICK_DEF,c,{auto:Object.assign({},TICK_DEF.auto,c.auto||{})})};
 function tickAgo(ts){const d=new Date(ts||0);if(isNaN(d)||!ts)return '';const p=n=>String(n).padStart(2,'0');
  return p(d.getHours())+':'+p(d.getMinutes())}
+const TICK_ICO={patient:'users',invoice:'inv',dispense:'pill',crit:'inc',login:'unlock',logout:'lock',msg:'bell'};
+const tickIcon=k=>'<i class="tick-ic">'+(ICO[TICK_ICO[k]]||ICO.bell)+'</i>';
 function tickAuto(s,u){
  const c=tickCfg(s);if(!isAdmin())return [];
  const out=[],lim=Date.now()-24*3600*1000;
- const push=(t,at)=>{if(at&&at<lim)return;out.push({t,at:at||0})};
- if(c.auto.patients)(s.patients||[]).slice(-8).forEach(p=>push('👤 تسجيل مريض: '+(p.name||'')+(p.no?' — ملف '+p.no:''),p.created));
+ const push=(k,t,at)=>{if(at&&at<lim)return;out.push({k:k,t:t,at:at||0})};
+ if(c.auto.patients)(s.patients||[]).slice(-8).forEach(p=>push('patient','تسجيل مريض: '+(p.name||'')+(p.no?' — ملف '+p.no:''),p.created));
  if(c.auto.invoices)(s.invoices||[]).slice(-8).forEach(v=>{
-  const p=pat(s,v.patient)||{};push('🧾 فاتورة '+(v.no||'')+' — '+(p.name||'')+' — '+num(invTotal(v))+' ج',v.created)});
+  const p=pat(s,v.patient)||{};push('invoice','فاتورة '+(v.no||'')+' — '+(p.name||'')+' — '+num(invTotal(v))+' ج',v.created)});
  if(c.auto.dispense)(s.moves||[]).filter(m=>m.type==='out'&&m.patient).slice(-8).forEach(m=>{
   const p=pat(s,m.patient)||{},it=item(s,m.item)||{};
   const at=m.at?new Date(TODAY()+'T'+String(m.at).slice(0,5)+':00').getTime():0;
-  push('💊 صرف دواء: '+(it.name||'')+' × '+num(m.qty)+' — '+(p.name||''),at)});
+  push('dispense','صرف دواء: '+(it.name||'')+' × '+num(m.qty)+' — '+(p.name||''),at)});
  if(c.auto.crit)(s.orders||[]).filter(o=>o.crit&&!o.critAck).slice(-6).forEach(o=>{
   const p=pat(s,o.patient)||{};
-  push('⚠️ نتيجة حرجة — '+(p.name||'')+' — طلب '+(o.no||o.id),o.critAt?Date.now():0)});
+  push('crit','نتيجة حرجة — '+(p.name||'')+' — طلب '+(o.no||o.id),o.critAt?Date.now():0)});
  if(c.auto.login)(s.audit||[]).filter(a=>a.action==='login'||a.action==='logout').slice(-6).forEach(a=>{
-  push((a.action==='login'?'🔓 دخول ':'🔒 خروج ')+(a.name||a.u||''),a.at?new Date(a.at).getTime():0)});
- return out.sort((a,b)=>b.at-a.at).slice(0,12).map(x=>x.t+(x.at?' ('+tickAgo(x.at)+')':''))}
+  push(a.action==='login'?'login':'logout',(a.action==='login'?'دخول ':'خروج ')+(a.name||a.u||''),a.at?new Date(a.at).getTime():0)});
+ return out.sort((a,b)=>b.at-a.at).slice(0,12).map(x=>({k:x.k,t:x.t+(x.at?' ('+tickAgo(x.at)+')':''),at:x.at}))}
 function tickLines(s){
  const c=tickCfg(s),out=[];
  if(isAdmin())tickAuto(s).forEach(t=>out.push(t));
- (c.msgs||[]).forEach(m=>{const t=typeof m==='string'?m:(m&&m.t)||'';if(String(t).trim())out.push(String(t).trim())});
+ (c.msgs||[]).forEach(m=>{const t=typeof m==='string'?m:(m&&m.t)||'';if(String(t).trim())out.push({k:'msg',t:String(t).trim(),at:0})});
  return out}
 function renderTick(){
  const s=store(),c=tickCfg(s),el=document.getElementById('tick'),tr=document.getElementById('tick-track');
@@ -6015,13 +6021,14 @@ function renderTick(){
  const lines=tickLines(s);
  if(!c.on||!lines.length){el.style.display='none';return}
  el.style.display='block';
- const one=lines.map(t=>'<span class="tick-i">'+esc(t)+'</span>').join('<span class="tick-d">•</span>');
+ const one=lines.map(l=>'<span class="tick-i">'+tickIcon(l.k)+'<span>'+esc(l.t)+'</span></span>').join('<span class="tick-d"></span>');
  tr.innerHTML=one+one;
- const chars=lines.join(' • ').length;
+ const chars=lines.map(l=>l.t).join(' • ').length;
  const dur=Math.max(16,Math.min(120,Math.round(chars/Math.max(20,c.speed)*10)));
  tr.style.animationDuration=dur+'s';
- el.title=lines.join(' — ');
+ el.title=lines.map(l=>l.t).join(' — ');
 }
+
 
 
 
@@ -6030,7 +6037,7 @@ function tickSettingsBox(s){
  const c=tickCfg(s),can=canAct('cfgEdit')||isAdmin();
  const auto=[['patients','تسجيل مرضى'],['invoices','فواتير'],['dispense','صرف أدوية'],['crit','نتائج حرجة'],['login','دخول وخروج']];
  const msgTxt=(c.msgs||[]).map(m=>typeof m==='string'?m:(m&&m.t)||'').join('\n');
- return '<h3>📢 شريط الإشعارات</h3><div class="panel">'
+ return '<h3><i class="tick-ic">'+ICO.bell+'</i> شريط الإشعارات</h3><div class="panel">'
  +'<div class=hint>الشريط بيمشي تحت الهيدر من الشمال لليمين، وبيقف لما تحط الماوس عليه. اللي بيكتبه هنا بيظهر على كل الأجهزة.</div>'
  +(can?'<form class=fcard onsubmit="tickSave(event)" style="margin-top:8px">'
    +'<label style="flex-direction:row;align-items:center;gap:8px"><input type=checkbox name=on '+(c.on?'checked':'')+'> شريط الإشعارات شغال</label>'
@@ -6042,7 +6049,7 @@ function tickSettingsBox(s){
    +'</div>'
    +'<div class=hint>مصادر «حركة السيستم» بتظهر للمدير بس. باقي المستخدمين بيشوفوا الرسايل المكتوبة هنا.</div>'
    +'<div class=fbtns><button class=add>حفظ الشريط</button></div></form>'
-   :'<div class=hint>تعديل الشريط للمدير بس. اللي ظاهرلك دلوقتي: '+(tickLines(s).join(' • ')||'مفيش رسايل')+'</div>')
+   :'<div class=hint>تعديل الشريط للمدير بس. اللي ظاهرلك دلوقتي: '+(tickLines(s).map(l=>l.t).join(' • ')||'مفيش رسايل')+'</div>')
  +'</div>'}
 window.tickSave=e=>{e.preventDefault();const s=store(),f=Object.fromEntries(new FormData(e.target));
  const c=tickCfg(s);
