@@ -137,6 +137,8 @@
         '<span class="nstars">' + stTxt + '</span></div>';
     }).join('');
     $('mapFoot').innerHTML = '<div class="tip" style="margin-top:0"><b>النجوم إزاي؟</b> ٣ نجوم لو جاوبت ٩٠٪ أو أكتر، ونجمتين من ٧٠٪، ونجمة من ٥٠٪. المرحلة اللي بعدها بتفتح لما تاخد نجمة على الأقل.</div>';
+    var doneAll = (s.stages || []).length > 0;
+    for (var di = 0; di < (s.stages || []).length; di++) if (Store.getStars(g.id, sid, di) < 1) doneAll = false;
     if (doneAll && window.Extra) {
       var cb = document.createElement('button');
       cb.className = 'btn gold';
