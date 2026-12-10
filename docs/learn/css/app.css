@@ -178,7 +178,7 @@ button,input{font-family:inherit}
 .tile{aspect-ratio:1/1;border-radius:14px;border:0;background:linear-gradient(160deg,#74c0fc,#4c6ef5);color:#fff;font-size:26px;font-weight:900;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 0 #3348c8}
 .tile.empty{background:#eef1f9;box-shadow:none;color:transparent}
 .mathwrap{background:#fff;border-radius:24px;padding:18px;box-shadow:var(--shadow);text-align:center}
-.mathq{font-size:40px;font-weight:900;margin:6px 0 16px;letter-spacing:1px}
+.mathq{direction:ltr;unicode-bidi:isolate}
 .mathopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mathopts button{font-size:24px;font-weight:900;padding:16px;border-radius:18px;border:0;background:#f2f6ff;color:var(--ink);box-shadow:0 4px 0 #dfe6fb;cursor:pointer}
 .mathopts button.ok{background:#12b886;color:#fff;box-shadow:0 4px 0 #0b7a55}
