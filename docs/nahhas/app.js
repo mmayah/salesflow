@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.21.0';
+const APP_VER='0.22.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1686,9 +1686,23 @@ function pageOf(r){if(!r)return 'today';
  if(r==='svc-print'||r==='perms'||r==='perms-print')return 'settings';
  return 'settings'}
 function homePage(){const p=PAGE_DEF.find(([k])=>canPage(k));return p?p[0]:'today'}
-function go(r){if(!canPage(pageOf(r))){toast('مش مسموح لك بالصفحة دي');r=homePage()}route=r;render();window.scrollTo(0,0)}
+let nhPop=0;
+function nhHash(){try{return decodeURIComponent(String(location.hash||'').replace(/^#/,''))}catch(e){return ''}}
+function nhPush(r){try{const hh='#'+encodeURIComponent(r);if(location.hash!==hh)history.pushState({nh:r},'',hh)}catch(e){}}
+function nhOvOpen(){try{if(document.querySelector('.swal2-container'))return 'swal'}catch(e){}
+ return document.body.classList.contains('drawer-open')?'drawer':''}
+function nhCloseOv(){try{if(document.querySelector('.swal2-container')&&window.Swal&&Swal.close){Swal.close();return}}catch(e){}
+ try{if(window.drClose)drClose()}catch(e){}}
+function go(r){if(!canPage(pageOf(r))){toast('مش مسموح لك بالصفحة دي');r=homePage()}route=r;if(!nhPop)nhPush(r);render();window.scrollTo(0,0)}
+window.addEventListener('popstate',function(ev){
+ if(!curUser())return;
+ if(nhOvOpen()){nhCloseOv();nhPush(route);return}
+ let r=(ev.state&&ev.state.nh)||nhHash()||homePage();
+ if(!canPage(pageOf(r)))r=homePage();
+ nhPop=1;try{go(r)}catch(e){try{route=r;render()}catch(e2){}}finally{nhPop=0}});
 function render(){applyUI();
  try{sessionStorage.removeItem('nh.rl')}catch(e){}
+ try{const hh='#'+encodeURIComponent(route);if(!nhPop&&location.hash!==hh)history.replaceState({nh:route},'',hh)}catch(e){}
  const u=curUser();if(!u)return;
  const nav=document.getElementById('nav'),hb=document.querySelector('.hbtns');
  if(hb)hb.innerHTML='<span class=hsearch><input id=hq placeholder="🔍 بحث مريض" autocomplete=off oninput="hqSet(this.value)"><div id=hqr class=hqres></div></span>'
