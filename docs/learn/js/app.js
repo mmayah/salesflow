@@ -176,9 +176,10 @@
       renderSlots();
     } else {
       bar.hidden = true;
-      var opts = item.type === 'tf' ? ['صح ✔', 'خطأ ✘'] : item.options;
-      box.innerHTML = opts.map(function (o, i) {
-        return '<button class="opt" data-pick="' + i + '"><span class="k">' + ar(i + 1) + '</span><span>' + esc(o) + '</span></button>';
+      var raw = item.type === 'tf' ? ['صح ✔', 'خطأ ✘'] : item.options.slice();
+      var order = shuffle(raw.map(function (_, i) { return i; }));
+      box.innerHTML = order.map(function (k, i) {
+        return '<button class="opt" data-pick="' + k + '"><span class="k">' + ar(i + 1) + '</span><span>' + esc(raw[k]) + '</span></button>';
       }).join('');
     }
     $('fbNext').textContent = (q.i + 1 >= q.qs.length) ? 'شوف نتيجتك' : 'التالي';
@@ -197,6 +198,7 @@
   }
   function pickAnswer(idx) {
     var q = App.quiz; if (q.answered) return;
+    q.picked = idx;
     var item = q.qs[q.i], ok;
     if (item.type === 'tf') ok = (idx === 0) === item.answer;
     else ok = idx === item.answer;
@@ -214,7 +216,7 @@
       if (k === null) continue;
       var okIdx = item.type === 'tf' ? (item.answer ? 0 : 1) : item.answer;
       if (+k === okIdx) opts[i].classList.add('correct');
-      else if (+k === (okIdx === 0 ? 1 : 0) && !ok) opts[i].classList.add('wrong');
+      else if (!ok && +k === q.picked) opts[i].classList.add('wrong');
     }
     var fb = $('feedback');
     fb.hidden = false;

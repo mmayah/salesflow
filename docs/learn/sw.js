@@ -1,5 +1,5 @@
 /* نجّوم المذاكرة — service worker: أوفلاين كامل + تحديث محتوى */
-var CACHE = 'nogoom-v1';
+var CACHE = 'nogoom-v2';
 var SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/state.js', 'js/audio.js', 'js/content.js', 'js/app.js', 'js/games.js',
@@ -53,13 +53,12 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
-  // باقي الملفات: من الكاش الأول مع تحديث في الخلفية
-  e.respondWith(caches.match(req).then(function (cached) {
-    var net = fetch(req).then(function (res) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(req, copy); });
-      return res;
-    }).catch(function () { return cached; });
-    return cached || net;
+  // باقي الملفات: الشبكة الأولًا عشان التحديثات توصل، ولو أوفلاين نستخدم المحفوظ
+  e.respondWith(fetch(req).then(function (res) {
+    var copy = res.clone();
+    caches.open(CACHE).then(function (c) { c.put(req, copy); });
+    return res;
+  }).catch(function () {
+    return caches.match(req).then(function (r) { return r || caches.match('index.html'); });
   }));
 });
