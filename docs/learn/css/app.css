@@ -324,7 +324,10 @@ body.night .tabbar{background:#1b2238}
 .ptile.sel{outline:3px solid var(--brand);transform:scale(.96)}
 .ptile.drag{opacity:.75;transform:scale(1.04);z-index:2}
 .raceboard{position:relative;height:56vh;max-height:460px;background:#3b4252;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);touch-action:manipulation}
-.roadlines{position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 40px,#f1f3f5 40px 80px);opacity:.25}
+.roadlines{position:absolute;inset:0;opacity:.35}
+.roadlines::before,.roadlines::after{content:"";position:absolute;top:0;bottom:0;width:6px;background:repeating-linear-gradient(180deg,#f8f9fa 0 34px,transparent 34px 68px)}
+.roadlines::before{left:33.3%}
+.roadlines::after{left:66.6%}
 .car{position:absolute;bottom:10px;font-size:34px;transition:left .14s ease}
 .rfall{position:absolute;font-size:26px;width:33%;text-align:center}
 .racebtns{display:flex;gap:12px;margin-top:12px}

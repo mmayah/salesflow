@@ -20,6 +20,7 @@
     clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 2300);
   }
   function show(id) {
+    if (window.Arcade && Arcade.stopAll && id !== 'scr-race' && id !== 'scr-fish') Arcade.stopAll();
     var scr = document.querySelectorAll('.screen');
     for (var i = 0; i < scr.length; i++) scr[i].classList.remove('active');
     var el = $(id); if (el) el.classList.add('active');

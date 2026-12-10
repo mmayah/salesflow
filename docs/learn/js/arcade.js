@@ -231,7 +231,7 @@
       var left = Math.max(0, Math.round((dur - (Date.now() - t0)) / 1000));
       $('fishTime').textContent = ar(left);
       if (left <= 0 || lives <= 0) { endFish(); return; }
-      if (Math.random() < 0.05) {
+      if (Math.random() < 0.055) {
         var bomb = Math.random() < 0.25;
         var el = document.createElement('div');
         el.className = 'fish ' + (bomb ? 'bomb' : '');
@@ -239,9 +239,9 @@
         var fromLeft = Math.random() < 0.5;
         var y = 8 + Math.random() * 70;
         el.style.top = y + '%';
-        el.style.left = fromLeft ? '-12%' : '104%';
+        el.style.left = fromLeft ? '-8%' : '100%';
         board.appendChild(el);
-        items.push({ el: el, x: fromLeft ? -12 : 104, vx: (fromLeft ? 1 : -1) * (0.06 + Math.random() * 0.06), bomb: bomb });
+        items.push({ el: el, x: fromLeft ? -8 : 100, vx: (fromLeft ? 1 : -1) * (0.18 + Math.random() * 0.16), bomb: bomb });
         el.onclick = function () {
           if (el.dataset.dead) return;
           el.dataset.dead = '1';
@@ -273,6 +273,13 @@
     else App.toast('التحدي مش متاح دلوقتي');
   }
 
-  window.Arcade = { build: build, render: render, LADDER: LADDER };
+  function stopAll() {
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
+    if (G && G.stop) { G.stop(); G = null; }
+    var l = document.querySelectorAll('.rfall,.fish');
+    Array.prototype.forEach.call(l, function (x) { x.remove(); });
+  }
+
+  window.Arcade = { build: build, render: render, stopAll: stopAll, LADDER: LADDER };
   document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { build(); }, 30); });
 })();
