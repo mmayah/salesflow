@@ -1,0 +1,509 @@
+/* نجّوم المذاكرة — التطبيق الرئيسي */
+(function () {
+  var S = Store.get();
+  var App = { grade: null, subject: null, quiz: null, lastResult: null };
+
+  function $(id) { return document.getElementById(id); }
+  function ar(n) {
+    var d = '٠١٢٣٤٥٦٧٨٩', s = String(n), o = '';
+    for (var i = 0; i < s.length; i++) o += (d[+s[i]] !== undefined ? d[+s[i]] : s[i]);
+    return o;
+  }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 2300);
+  }
+  function show(id) {
+    var scr = document.querySelectorAll('.screen');
+    for (var i = 0; i < scr.length; i++) scr[i].classList.remove('active');
+    var el = $(id); if (el) el.classList.add('active');
+    var tabs = document.querySelectorAll('.tab');
+    for (var j = 0; j < tabs.length; j++) tabs[j].classList.toggle('active', tabs[j].getAttribute('data-nav') === id.replace('scr-', ''));
+    var tb = $('tabbar');
+    tb.style.display = (['home', 'games', 'parents'].indexOf(id.replace('scr-', '')) !== -1) ? '' : 'none';
+    window.scrollTo(0, 0);
+  }
+
+  function mascot(mood) {
+    var mouth = mood === 'sad' ? 'M40 68 q10 -9 20 0' : (mood === 'party' ? 'M36 60 q14 17 28 0' : 'M40 62 q10 10 20 0');
+    var eyes = mood === 'sad'
+      ? '<circle cx="40" cy="50" r="4" fill="#3B3B58"/><circle cx="60" cy="50" r="4" fill="#3B3B58"/><path d="M34 43 l11 3M66 43 l-11 3" stroke="#3B3B58" stroke-width="3" stroke-linecap="round"/>'
+      : '<circle cx="40" cy="50" r="4.5" fill="#3B3B58"/><circle cx="60" cy="50" r="4.5" fill="#3B3B58"/>';
+    return '<svg viewBox="0 0 100 100" role="img" aria-label="نجّوم">' +
+      '<polygon points="50,3 61,36 96,36 68,57 78,92 50,71 22,92 32,57 4,36 39,36" fill="#FFD43B" stroke="#F59F00" stroke-width="4" stroke-linejoin="round"/>' +
+      eyes + '<path d="' + mouth + '" stroke="#3B3B58" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="28" cy="62" r="4" fill="#FF8787" opacity=".5"/><circle cx="72" cy="62" r="4" fill="#FF8787" opacity=".5"/></svg>';
+  }
+  var ICONS = {
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 5.5v15"/><path d="M8 7h8M8 11h6"/></svg>',
+    shapes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="7" cy="7" r="3.2"/><rect x="13" y="13" width="7" height="7" rx="1.5"/><path d="M15 7h4M17 5v4"/><path d="M4 17l3-4 3 4z"/></svg>',
+    flask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5L4.5 18A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.8-3L14 8V3"/><path d="M7 15h10"/></svg>',
+    globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14 0 18M12 3C9 6.5 9 17.5 12 21"/></svg>',
+    abc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l3-9 3 9M4 15h4"/><path d="M11 9h3a2.5 2.5 0 0 1 0 5h-3zM11 14h3.5a2.5 2.5 0 0 1 0 4H11z"/><path d="M21 10a3 3 0 1 0 0 6"/></svg>',
+    brain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-1 5.8A3 3 0 0 0 8 18h1a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 1 5.8A3 3 0 0 1 16 18h-1a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>',
+    columns: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/></svg>',
+    pc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+    lang: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h8M7 3v2c0 5-2 8-4 9"/><path d="M5 11c1 3 3 5 6 6"/><path d="M13 21l4-10 4 10M14.5 17h5"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5 4.7 1.4 6.8L12 17.8 5.8 20.6 7.2 13.8l-5-4.7 6.9-.8z"/></svg>',
+    calc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>',
+    earth: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M4 9c3 0 4 2 7 2s4-2 7-1M6 16c2-1 3 1 6 1s5-2 6-1"/></svg>'
+  };
+  function icon(name) { return ICONS[name] || ICONS.star; }
+
+  function grades() { var c = Content.get(); return (c.data && c.data.grades) || []; }
+  function gradeById(id) { return grades().filter(function (g) { return g.id === id; })[0] || grades()[0]; }
+  function subjectOf(gid, sid) {
+    var g = gradeById(gid); if (!g) return null;
+    return (g.subjects || []).filter(function (s) { return s.id === sid; })[0] || null;
+  }
+  function currentGrade() { return gradeById(App.grade || S.grade || 'g5'); }
+
+  function renderTopbar() {
+    $('avatar').innerHTML = mascot('happy');
+    $('pname').textContent = S.name ? S.name : 'لاعب جديد';
+    $('coinCount').textContent = ar(S.coins);
+    $('starCount').textContent = ar(Store.totalStars());
+    $('soundBtn').textContent = S.muted ? '🔇' : '🔊';
+  }
+
+  function renderHome() {
+    var g = currentGrade();
+    if (!g) return;
+    App.grade = g.id;
+    $('homeMascot').innerHTML = mascot('happy');
+    $('heroTitle').textContent = S.name ? ('أهلًا ' + S.name + ' 👋') : 'أهلًا بيك في نجّوم';
+    $('heroSub').textContent = 'اختار صفك، وبعدها اختار المادة، وابدأ تكسب نجوم وعملات.';
+    $('streakText').textContent = 'سلسلة: ' + ar(S.streak.count) + ' يوم';
+    $('nameBox').style.display = S.name ? 'none' : '';
+    if (!S.name) $('nameInput').value = '';
+
+    $('gradeTabs').innerHTML = grades().map(function (gr) {
+      return '<button class="gtab' + (gr.id === g.id ? ' active' : '') + '" data-grade="' + esc(gr.id) + '">' + esc(gr.name) + '</button>';
+    }).join('');
+    $('gradeTabs').onclick = function (e) {
+      var b = e.target.closest('[data-grade]'); if (!b) return;
+      Snd.click(); App.grade = b.getAttribute('data-grade'); S.grade = App.grade; Store.save(); renderHome();
+    };
+
+    $('worlds').innerHTML = (g.subjects || []).map(function (s) {
+      var n = (s.stages || []).length;
+      var got = Store.subjectStars(g.id, s.id, n), max = n * 3;
+      var pct = max ? Math.round(got / max * 100) : 0;
+      var color = s.color || '#4c6ef5';
+      return '<button class="world" data-sub="' + esc(s.id) + '" style="--wc:' + color + ';--wbg:' + hexA(color, .13) + '">' +
+        '<span class="wicon" style="color:' + color + '">' + icon(s.icon) + '</span>' +
+        '<span class="wbody"><span class="wname">' + esc(s.name) + '</span>' +
+        '<span class="wsub">' + (s.unitLabel ? esc(s.unitLabel) : (ar(n) + ' مراحل · ' + ar(countQ(s)) + ' سؤال')) + '</span>' +
+        '<span class="wbar"><i style="width:' + pct + '%"></i></span></span>' +
+        '<span class="wstars">' + ar(got) + '⭐</span></button>';
+    }).join('');
+    $('worlds').onclick = function (e) {
+      var b = e.target.closest('[data-sub]'); if (!b) return;
+      Snd.click(); openMap(b.getAttribute('data-sub'));
+    };
+  }
+  function countQ(s) { return (s.stages || []).reduce(function (t, st) { return t + (st.questions || []).length; }, 0); }
+  function hexA(hex, a) {
+    var h = String(hex).replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+
+  function openMap(sid) {
+    var g = currentGrade(), s = subjectOf(g.id, sid);
+    if (!s) return;
+    App.subject = sid;
+    var color = s.color || '#4c6ef5';
+    $('mapTitle').textContent = s.name;
+    $('mapSub').textContent = ar((s.stages || []).length) + ' مراحل';
+    $('mapStars').textContent = ar(Store.subjectStars(g.id, sid, (s.stages || []).length));
+    $('mapPath').innerHTML = (s.stages || []).map(function (st, i) {
+      var open = Store.isOpen(g.id, sid, i);
+      var stars = Store.getStars(g.id, sid, i);
+      var stTxt = '';
+      for (var k = 0; k < 3; k++) stTxt += '<span style="opacity:' + (k < stars ? 1 : .25) + '">⭐</span>';
+      return '<div class="node' + (open ? '' : ' locked') + '" data-stage="' + i + '" style="--nc:' + (open ? color : '#b9c0d8') + '">' +
+        '<span class="badge-num">' + (open ? ar(i + 1) : '🔒') + '</span>' +
+        '<span class="ntext"><span class="ntitle">' + esc(st.title || ('مرحلة ' + ar(i + 1))) + '</span>' +
+        '<span class="nsub">' + esc(st.unit || ((st.questions || []).length + ' أسئلة')) + '</span></span>' +
+        '<span class="nstars">' + stTxt + '</span></div>';
+    }).join('');
+    $('mapFoot').innerHTML = '<div class="tip" style="margin-top:0"><b>النجوم إزاي؟</b> ٣ نجوم لو جاوبت ٩٠٪ أو أكتر، ونجمتين من ٧٠٪، ونجمة من ٥٠٪. المرحلة اللي بعدها بتفتح لما تاخد نجمة على الأقل.</div>';
+    $('mapPath').onclick = function (e) {
+      var n = e.target.closest('[data-stage]'); if (!n) return;
+      var i = +n.getAttribute('data-stage');
+      if (!Store.isOpen(g.id, sid, i)) { Snd.wrong(); toast('المرحلة دي مقفولة — خلّص اللي قبلها الأول'); return; }
+      Snd.click(); startStage(i);
+    };
+    show('scr-map');
+  }
+
+  function startStage(si) {
+    var g = currentGrade(), s = subjectOf(g.id, App.subject);
+    var st = s.stages[si];
+    App.quiz = { grade: g.id, sid: s.id, si: si, stage: st, qs: shuffle(st.questions || []), i: 0, correct: 0, answered: false, orderSel: [] };
+    $('qprog').style.width = '0%';
+    show('scr-quiz');
+    renderQuestion();
+  }
+  function renderQuestion() {
+    var q = App.quiz, item = q.qs[q.i];
+    $('qprog').style.width = Math.round(q.i / q.qs.length * 100) + '%';
+    $('qcount').textContent = ar(q.i + 1) + '/' + ar(q.qs.length);
+    $('qTopic').textContent = item.topic || 'مذاكرة';
+    $('qType').textContent = item.type === 'tf' ? 'صح أم خطأ' : (item.type === 'order' ? 'ترتيب' : 'اختيار من متعدد');
+    $('qText').textContent = item.q || '';
+    $('feedback').hidden = true;
+    $('quizMascot').innerHTML = mascot('happy');
+    $('quizMascot').className = 'quizmascot';
+    var box = $('qOptions'), bar = $('orderBar');
+    box.innerHTML = '';
+    q.answered = false; q.orderSel = [];
+
+    if (item.type === 'order') {
+      bar.hidden = false;
+      var pool = shuffle(item.items.map(function (t, i) { return { t: t, k: i }; }));
+      box.innerHTML = pool.map(function (o) {
+        return '<button class="opt" data-order="' + o.k + '"><span class="k">⇅</span><span>' + esc(o.t) + '</span></button>';
+      }).join('');
+      renderSlots();
+    } else {
+      bar.hidden = true;
+      var opts = item.type === 'tf' ? ['صح ✔', 'خطأ ✘'] : item.options;
+      box.innerHTML = opts.map(function (o, i) {
+        return '<button class="opt" data-pick="' + i + '"><span class="k">' + ar(i + 1) + '</span><span>' + esc(o) + '</span></button>';
+      }).join('');
+    }
+    $('fbNext').textContent = (q.i + 1 >= q.qs.length) ? 'شوف نتيجتك' : 'التالي';
+  }
+  function renderSlots() {
+    var q = App.quiz, item = q.qs[q.i], slots = $('orderSlots');
+    if (!q.orderSel.length) slots.innerHTML = '<span class="ph">دوس على العناصر بالترتيب الصح…</span>';
+    else slots.innerHTML = q.orderSel.map(function (k, idx) {
+      return '<span class="slot" data-slot="' + idx + '">' + ar(idx + 1) + '. ' + esc(item.items[k]) + '</span>';
+    }).join('');
+  }
+  function checkOrder() {
+    var q = App.quiz, item = q.qs[q.i];
+    var ok = q.orderSel.length === item.items.length && q.orderSel.every(function (k, i) { return k === i; });
+    finishAnswer(ok, item, item.items.join(' ← '));
+  }
+  function pickAnswer(idx) {
+    var q = App.quiz; if (q.answered) return;
+    var item = q.qs[q.i], ok;
+    if (item.type === 'tf') ok = (idx === 0) === item.answer;
+    else ok = idx === item.answer;
+    var right = item.type === 'tf' ? (item.answer ? 'صح' : 'خطأ') : item.options[item.answer];
+    finishAnswer(ok, item, right);
+  }
+  function finishAnswer(ok, item, rightText) {
+    var q = App.quiz; if (q.answered) return;
+    q.answered = true; if (ok) q.correct++;
+    Store.recordTopic(q.grade, q.sid, item.topic || 'عام', ok);
+    var opts = document.querySelectorAll('#qOptions .opt');
+    for (var i = 0; i < opts.length; i++) {
+      opts[i].disabled = true;
+      var k = opts[i].getAttribute('data-pick');
+      if (k === null) continue;
+      var okIdx = item.type === 'tf' ? (item.answer ? 0 : 1) : item.answer;
+      if (+k === okIdx) opts[i].classList.add('correct');
+      else if (+k === (okIdx === 0 ? 1 : 0) && !ok) opts[i].classList.add('wrong');
+    }
+    var fb = $('feedback');
+    fb.hidden = false;
+    fb.className = 'feedback ' + (ok ? 'ok' : 'no');
+    $('fbTitle').textContent = ok ? 'إجابة صحيحة! 🎉' : 'الإجابة الصح: ' + rightText;
+    $('fbWhy').textContent = item.explain || '';
+    $('quizMascot').innerHTML = mascot(ok ? 'party' : 'sad');
+    $('quizMascot').className = 'quizmascot ' + (ok ? 'happy' : 'sad');
+    if (ok) Snd.correct(); else Snd.wrong();
+    $('qprog').style.width = Math.round((q.i + 1) / q.qs.length * 100) + '%';
+  }
+  function nextQuestion() {
+    var q = App.quiz;
+    Snd.click();
+    if (q.i + 1 >= q.qs.length) { finishStage(); return; }
+    q.i++; renderQuestion();
+  }
+
+  function finishStage() {
+    var q = App.quiz, total = q.qs.length, pct = q.correct / total;
+    var stars = pct >= 0.9 ? 3 : (pct >= 0.7 ? 2 : (pct >= 0.5 ? 1 : 0));
+    Store.setStars(q.grade, q.sid, q.si, stars);
+    var coins = q.correct * 5 + (stars > 0 ? 10 + stars * 5 : 0);
+    Store.addCoins(coins);
+    if (stars > 0) Store.openNext(q.grade, q.sid, q.si);
+    var streak = Store.touchStreak();
+    App.lastResult = { grade: q.grade, sid: q.sid, si: q.si, stars: stars, coins: coins, correct: q.correct, total: total };
+    var s = subjectOf(q.grade, q.sid);
+
+    $('resMascot').innerHTML = mascot(stars > 0 ? 'party' : 'sad');
+    $('resTitle').textContent = stars === 3 ? 'ممتاز جدًا! 🌟' : (stars === 2 ? 'شغل حلو! 👏' : (stars === 1 ? 'كويس، كمّل!' : 'محاولة كويسة، جرّب تاني'));
+    $('resStars').innerHTML = [0, 1, 2].map(function (i) { return '<span class="' + (i < stars ? '' : 'off') + '">⭐</span>'; }).join('');
+    $('resScore').textContent = 'جاوبت ' + ar(q.correct) + ' من ' + ar(total) + ' صح — ' + (s ? s.name : '') + ' · ' + (q.stage.title || '');
+    $('resRewards').innerHTML = '<span class="rw">🪙 +' + ar(coins) + ' عملة</span><span class="rw">🔥 ' + ar(streak) + ' يوم متتالي</span>';
+    var btns = [];
+    var hasNext = q.si + 1 < (s.stages || []).length;
+    if (stars > 0 && hasNext) btns.push('<button class="btn primary" data-act="next">المرحلة اللي بعدها</button>');
+    btns.push('<button class="btn ghost" data-act="retry">جرّب تاني</button>');
+    btns.push('<button class="btn ghost" data-act="map">الخريطة</button>');
+    $('resBtns').innerHTML = btns.join('');
+    $('resBtns').onclick = function (e) {
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      var a = b.getAttribute('data-act');
+      Snd.click();
+      if (a === 'next') startStage(q.si + 1);
+      else if (a === 'retry') startStage(q.si);
+      else openMap(q.sid);
+    };
+    confetti(stars >= 2 ? 26 : 0);
+    if (stars > 0) Snd.win(); else Snd.wrong();
+    [0, 1, 2].slice(0, stars).forEach(function (i) { setTimeout(function () { Snd.star(i); }, 260 + i * 180); });
+    checkBadges();
+    renderTopbar();
+    show('scr-result');
+  }
+  function confetti(n) {
+    var box = $('confetti'); box.innerHTML = '';
+    var colors = ['#ffd43b', '#4c6ef5', '#12b886', '#ff8787', '#7950f2', '#ffa94d'];
+    for (var i = 0; i < n; i++) {
+      var s = document.createElement('i');
+      s.style.background = colors[i % colors.length];
+      s.style.left = Math.random() * 100 + '%';
+      s.style.animationDelay = (Math.random() * .5) + 's';
+      s.style.animationDuration = (1.2 + Math.random()) + 's';
+      box.appendChild(s);
+    }
+    setTimeout(function () { box.innerHTML = ''; }, 2400);
+  }
+
+  function badgeList() {
+    var list = [
+      { id: 'first_star', icon: '⭐', name: 'أول نجمة', desc: 'خلّصت أول مرحلة' },
+      { id: 'ten_right', icon: '🎯', name: '١٠ صح', desc: '١٠ إجابات صحيحة' },
+      { id: 'fifty_right', icon: '💪', name: '٥٠ صح', desc: '٥٠ إجابة صحيحة' },
+      { id: 'streak3', icon: '🔥', name: '٣ أيام ورا بعض', desc: 'ذاكرت ٣ أيام متتالية' },
+      { id: 'streak7', icon: '🏆', name: 'أسبوع كامل', desc: 'ذاكرت ٧ أيام متتالية' },
+      { id: 'perfect', icon: '💎', name: 'مرحلة كاملة', desc: 'كل أسئلة مرحلة صح' },
+      { id: 'games_all', icon: '🎮', name: 'صاحب الألعاب', desc: 'فتحت كل الألعاب' }
+    ];
+    grades().forEach(function (g) {
+      (g.subjects || []).forEach(function (s) {
+        list.push({ id: 'champ_' + g.id + '_' + s.id, icon: '👑', name: 'بطل ' + s.name, desc: 'كل مراحل ' + s.name + ' بـ٣ نجوم' });
+      });
+    });
+    return list;
+  }
+  function checkBadges() {
+    var gained = [];
+    if (Store.totalStars() > 0 && Store.award('first_star')) gained.push('أول نجمة');
+    if (S.correct >= 10 && Store.award('ten_right')) gained.push('١٠ صح');
+    if (S.correct >= 50 && Store.award('fifty_right')) gained.push('٥٠ صح');
+    if (S.streak.count >= 3 && Store.award('streak3')) gained.push('٣ أيام ورا بعض');
+    if (S.streak.count >= 7 && Store.award('streak7')) gained.push('أسبوع كامل');
+    var lr = App.lastResult;
+    if (lr && lr.total > 0 && lr.correct === lr.total && Store.award('perfect')) gained.push('مرحلة كاملة');
+    if (S.games && S.games.memory && S.games.puzzle && S.games.math && Store.award('games_all')) gained.push('صاحب الألعاب');
+    grades().forEach(function (g) {
+      (g.subjects || []).forEach(function (s) {
+        var n = (s.stages || []).length, full = n > 0;
+        for (var i = 0; i < n; i++) if (Store.getStars(g.id, s.id, i) < 3) full = false;
+        if (full && Store.award('champ_' + g.id + '_' + s.id)) gained.push('بطل ' + s.name);
+      });
+    });
+    if (gained.length) { Snd.coin(); toast('شارة جديدة: ' + gained[0]); }
+  }
+  function openBadges() {
+    var list = badgeList();
+    var html = '<div class="badges">' + list.map(function (b) {
+      var on = Store.has(b.id);
+      return '<div class="bdg' + (on ? ' on' : '') + '"><div class="bi">' + (on ? b.icon : '🔒') + '</div><b>' + esc(b.name) + '</b><span>' + esc(b.desc) + '</span></div>';
+    }).join('') + '</div><p class="pnote" style="margin-top:12px">عندك ' + ar(S.badges.length) + ' من ' + ar(list.length) + ' شارة.</p>';
+    openModal('الشارات', html);
+  }
+
+  function openParents() {
+    var body = '';
+    var totalQ = S.answered, acc = totalQ ? Math.round(S.correct / totalQ * 100) : 0;
+    body += '<div class="pcard"><h3>ملخص عام</h3>' +
+      '<div class="prow"><span class="pn">إجمالي الأسئلة اللي اتحلّت</span><span class="pv">' + ar(totalQ) + '</span></div>' +
+      '<div class="prow"><span class="pn">نسبة الإجابات الصحيحة</span><span class="pv">' + ar(acc) + '%</span></div>' +
+      '<div class="prow"><span class="pn">النجوم</span><span class="pv">' + ar(Store.totalStars()) + ' ⭐</span></div>' +
+      '<div class="prow"><span class="pn">سلسلة الأيام</span><span class="pv">' + ar(S.streak.count) + ' 🔥</span></div></div>';
+
+    grades().forEach(function (g) {
+      var rows = (g.subjects || []).map(function (s) {
+        var topics = Store.topicsFor(g.id, s.id);
+        var c = topics.reduce(function (t, x) { return t + x.c; }, 0);
+        var w = topics.reduce(function (t, x) { return t + x.w; }, 0);
+        var acc2 = (c + w) ? Math.round(c / (c + w) * 100) : 0;
+        var n = (s.stages || []).length, done = 0;
+        for (var i = 0; i < n; i++) if (Store.getStars(g.id, s.id, i) > 0) done++;
+        return '<div class="prow"><span class="pn">' + esc(s.name) + '<br><span style="font-size:12px;color:#8a90ab">' + ar(done) + '/' + ar(n) + ' مرحلة · ' + ar(Store.subjectStars(g.id, s.id, n)) + ' ⭐</span></span>' +
+          '<span class="pbar"><i style="width:' + acc2 + '%"></i></span><span class="pv">' + ar(acc2) + '%</span></div>';
+      }).join('');
+      body += '<div class="pcard"><h3>' + esc(g.name) + '</h3>' + (rows || '<div class="empty">لسه مفيش بيانات</div>') + '</div>';
+    });
+
+    var weak = [];
+    grades().forEach(function (g) {
+      (g.subjects || []).forEach(function (s) {
+        Store.topicsFor(g.id, s.id).forEach(function (t) {
+          if (t.total >= 2 && t.acc < 0.6) weak.push({ label: s.name + ' · ' + t.topic, acc: t.acc });
+        });
+      });
+    });
+    weak.sort(function (a, b) { return a.acc - b.acc; });
+    body += '<div class="pcard"><h3>مواضيع محتاجة مراجعة</h3>' +
+      (weak.length ? weak.slice(0, 8).map(function (t) {
+        return '<div class="weak"><span class="wt">' + esc(t.label) + '</span><span class="wv">' + ar(Math.round(t.acc * 100)) + '% صح</span></div>';
+      }).join('') : '<div class="empty">تمام! مفيش موضوع واضح إنه محتاج مراجعة لحد دلوقتي.</div>') + '</div>';
+
+    body += '<div class="pcard"><h3>المحتوى والتحديث</h3>' +
+      '<div class="prow"><span class="pn">إصدار المحتوى</span><span class="pv">' + ar(Content.get().version) + '</span></div>' +
+      '<div class="prow"><span class="pn">مصدر المحتوى</span><span class="pv">' + (Content.get().source === 'cache' ? 'محفوظ على الجهاز' : 'من النت') + '</span></div>' +
+      '<div style="display:grid;gap:8px;margin-top:10px">' +
+      '<button class="btn ghost small" id="btnUpdate">تحقق من تحديثات المحتوى</button>' +
+      '<button class="btn ghost small" id="btnImport">استيراد محتوى من ملف</button>' +
+      '<button class="btn ghost small" id="btnReset">تصفير تقدّم اللاعب</button>' +
+      '</div><p class="cstatus" id="cstatus"></p>' +
+      '<p class="pnote" style="margin-top:10px">التقدّم محفوظ على الجهاز نفسه. اللعبة شغالة أوفلاين، والمحتوى يقدر يتحدّث من النت أو من ملف JSON أو ZIP.</p></div>';
+
+    $('parentsBody').innerHTML = body;
+    $('btnUpdate').onclick = doUpdate;
+    $('btnImport').onclick = openImport;
+    $('btnReset').onclick = function () {
+      openModal('تصفير التقدّم', '<p>هيتشال كل التقدّم (نجوم، عملات، شارات) ومش هينفع نرجّعه. متأكد؟</p>', function () {
+        Store.reset(); location.reload();
+      }, 'امسح');
+    };
+    show('scr-parents');
+  }
+  function doUpdate() {
+    var st = $('cstatus');
+    st.className = 'cstatus'; st.textContent = 'بيدوّر على تحديث…';
+    Content.checkUpdates().then(function (r) {
+      st.className = 'cstatus ok';
+      st.textContent = r.updated ? ('تم تحديث المحتوى للإصدار ' + ar(r.version)) : ('المحتوى محدّث (إصدار ' + ar(r.version) + ')');
+      if (r.updated) { renderTopbar(); renderHome(); }
+    }).catch(function () {
+      st.className = 'cstatus err';
+      st.textContent = 'مفيش نت أو التحديث مش متاح — اللعبة شغالة بالمحتوى المحفوظ.';
+    });
+  }
+  function openImport() {
+    var html = '<p style="font-size:14px;color:#5b6183;margin:0 0 6px">اختار ملف JSON لمادة واحدة، أو ZIP فيه محتوى كامل. اللعبة هتتحقق من الملف قبل ما تطبّقه.</p>' +
+      '<label class="filelabel">اختار ملف محتوى<input type="file" id="fileInput" accept=".json,.zip,application/json,application/zip"></label>' +
+      '<p class="cstatus" id="istatus"></p>';
+    openModal('استيراد محتوى', html);
+    $('fileInput').onchange = function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      var st = $('istatus');
+      st.className = 'cstatus'; st.textContent = 'بيتحقق من الملف…';
+      Content.importFile(f, App.grade).then(function (r) {
+        st.className = 'cstatus ok';
+        st.textContent = 'تم استيراد المحتوى (إصدار ' + ar(r.version) + ').';
+        Snd.win(); renderTopbar(); renderHome();
+      }).catch(function (err) {
+        st.className = 'cstatus err';
+        st.innerHTML = esc(err.message) + (err.details && err.details.length ? '<br>• ' + err.details.map(esc).join('<br>• ') : '');
+      });
+    };
+  }
+
+  function openModal(title, html, onOk, okLabel) {
+    $('modalTitle').textContent = title;
+    $('modalBody').innerHTML = html;
+    $('modal').hidden = false;
+    $('modalClose').textContent = okLabel || 'تمام';
+    $('modalClose').onclick = function () { $('modal').hidden = true; if (onOk) onOk(); };
+  }
+
+  function wire() {
+    $('saveName').onclick = function () {
+      var v = ($('nameInput').value || '').trim();
+      if (!v) { toast('اكتب اسمك الأول'); return; }
+      S.name = v; Store.save(); Snd.unlock(); Snd.correct(); renderTopbar(); renderHome();
+    };
+    $('nameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('saveName').click(); });
+    $('soundBtn').onclick = function () { S.muted = !S.muted; Store.save(); renderTopbar(); if (!S.muted) Snd.click(); };
+    $('quitQuiz').onclick = function () {
+      openModal('تخرج من المرحلة؟', '<p>تقدّمك في المرحلة دي هيتلغي.</p>', function () { openMap(App.quiz.sid); }, 'اخرج');
+    };
+    $('fbNext').onclick = nextQuestion;
+    $('qOptions').addEventListener('click', function (e) {
+      var b = e.target.closest('.opt'); if (!b || b.disabled) return;
+      if (b.hasAttribute('data-pick')) pickAnswer(+b.getAttribute('data-pick'));
+      else if (b.hasAttribute('data-order')) {
+        var k = +b.getAttribute('data-order');
+        App.quiz.orderSel.push(k);
+        b.disabled = true; b.style.opacity = .35;
+        renderSlots();
+        if (App.quiz.orderSel.length === App.quiz.qs[App.quiz.i].items.length) checkOrder();
+      }
+    });
+    $('orderSlots').addEventListener('click', function (e) {
+      var s = e.target.closest('[data-slot]'); if (!s) return;
+      var idx = +s.getAttribute('data-slot');
+      var k = App.quiz.orderSel.splice(idx, 1)[0];
+      var btn = document.querySelector('#qOptions [data-order="' + k + '"]');
+      if (btn) { btn.disabled = false; btn.style.opacity = 1; }
+      renderSlots();
+    });
+    $('orderClear').onclick = function () { renderQuestion(); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-back]'), function (b) {
+      b.onclick = function () {
+        Snd.click();
+        var to = b.getAttribute('data-back');
+        if (to === 'home') { renderHome(); show('scr-home'); }
+        else if (to === 'games') { if (window.Games) Games.render(); show('scr-games'); }
+      };
+    });
+    $('tabbar').onclick = function (e) {
+      var t = e.target.closest('[data-nav]'); if (!t) return;
+      var nav = t.getAttribute('data-nav');
+      Snd.click();
+      if (nav === 'home') { renderHome(); show('scr-home'); }
+      else if (nav === 'games') { Games.render(); show('scr-games'); }
+      else if (nav === 'parents') openParents();
+      else if (nav === 'badges') openBadges();
+    };
+    document.addEventListener('click', function () { Snd.unlock(); }, { once: true });
+  }
+
+  function boot() {
+    wire();
+    renderTopbar();
+    Content.load().then(function () {
+      var g = currentGrade();
+      App.grade = g ? g.id : 'g5';
+      renderTopbar(); renderHome();
+      checkBadges();
+      if (window.Games) Games.render();
+      setTimeout(function () {
+        Content.checkUpdates().then(function (r) {
+          if (r.updated) { renderHome(); renderTopbar(); toast('تم تحديث المحتوى'); }
+        }).catch(function () {});
+      }, 2500);
+    }).catch(function (e) {
+      document.body.innerHTML = '<div style="padding:24px;font-family:Tahoma,sans-serif;direction:rtl">تعذر تحميل المحتوى. جرّب تحديث الصفحة.<br><small>' + esc(e.message) + '</small></div>';
+    });
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    }
+  }
+
+  window.App = {
+    boot: boot, renderHome: renderHome, renderTopbar: renderTopbar, show: show, toast: toast,
+    ar: ar, mascot: mascot, currentGrade: currentGrade, subjectOf: subjectOf, grades: grades,
+    openMap: openMap, startStage: startStage, checkBadges: checkBadges, openModal: openModal, quiz: function () { return App.quiz; }
+  };
+  document.addEventListener('DOMContentLoaded', boot);
+})();

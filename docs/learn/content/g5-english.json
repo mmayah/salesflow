@@ -1,0 +1,74 @@
+{
+  "id": "english",
+  "name": "English - إنجليزي",
+  "color": "#7950F2",
+  "icon": "abc",
+  "unitLabel": "Connect 5 · Unit 1: Life Along the Nile",
+  "stages": [
+    {
+      "title": "Unit 1: Life Along the Nile",
+      "unit": "Connect 5 · Food, Nature, and Culture",
+      "questions": [
+        { "type": "mcq", "topic": "Vocabulary", "q": "كلمة «crocodile» معناها:", "options": ["تمساح", "سمكة", "طير", "حصان"], "answer": 0, "explain": "crocodile = تمساح، وبتعيش في النيل." },
+        { "type": "mcq", "topic": "Vocabulary", "q": "كلمة «insects» معناها:", "options": ["حشرات", "نباتات", "أسماك", "طيور"], "answer": 0, "explain": "insects = حشرات، زي النمل والنحل." },
+        { "type": "mcq", "topic": "Vocabulary", "q": "«water weeds» معناها:", "options": ["أعشاب مائية", "أمواج", "أسماك صغيرة", "طين"], "answer": 0, "explain": "water weeds = أعشاب بتنمو في الماء." },
+        { "type": "mcq", "topic": "Reading", "q": "The Nile River is one of the ................ rivers in the world.", "options": ["longest", "shortest", "coldest", "smallest"], "answer": 0, "explain": "النيل من أطول أنهار العالم، فالإجابة longest." },
+        { "type": "tf", "topic": "Reading", "q": "Crocodiles hunt large animals in or near the water.", "answer": true, "explain": "التماسيح بتصطاد حيوانات كبيرة في الماء أو قريبة منه." },
+        { "type": "mcq", "topic": "Vocabulary", "q": "كلمة «hunt» معناها:", "options": ["يصطاد", "يأكل", "ينام", "يجري"], "answer": 0, "explain": "hunt = يصطاد." },
+        { "type": "order", "topic": "Sentence", "q": "رتّب الكلمات لتكوين جملة سليمة:", "items": ["The", "Nile", "is", "long"], "explain": "الجملة: The Nile is long." }
+      ]
+    },
+    {
+      "title": "Adverbs of Frequency",
+      "unit": "Connect 5 · ظروف التكرار",
+      "questions": [
+        { "type": "mcq", "topic": "Grammar", "q": "كلمة «always» معناها:", "options": ["دائمًا", "أبدًا", "أحيانًا", "نادرًا"], "answer": 0, "explain": "always = دائمًا." },
+        { "type": "mcq", "topic": "Grammar", "q": "كلمة «never» معناها:", "options": ["أبدًا / مطلقًا", "دائمًا", "غالبًا", "دائمًا تقريبًا"], "answer": 0, "explain": "never = مطلقًا / أبدًا." },
+        { "type": "mcq", "topic": "Grammar", "q": "I ................ drink water in the morning. (دائمًا)", "options": ["always", "never", "sometimes", "rarely"], "answer": 0, "explain": "always بتوضع قبل الفعل الأساسي." },
+        { "type": "tf", "topic": "Grammar", "q": "«sometimes» معناها «أحيانًا».", "answer": true, "explain": "sometimes = أحيانًا." },
+        { "type": "mcq", "topic": "Grammar", "q": "She ................ eats fish. (نادرًا)", "options": ["rarely", "always", "usually", "often"], "answer": 0, "explain": "rarely = نادرًا." },
+        { "type": "mcq", "topic": "Grammar", "q": "كلمة «usually» معناها:", "options": ["عادةً", "أبدًا", "دائمًا", "أحيانًا"], "answer": 0, "explain": "usually = عادةً / غالبًا." },
+        { "type": "order", "topic": "Sentence", "q": "رتّب الكلمات لتكوين جملة:", "items": ["I", "always", "eat", "breakfast"], "explain": "الجملة: I always eat breakfast." }
+      ]
+    },
+    {
+      "title": "Present Simple",
+      "unit": "Connect 5 · المضارع البسيط",
+      "questions": [
+        { "type": "mcq", "topic": "Grammar", "q": "I ................ to school every day.", "options": ["go", "goes", "going", "went"], "answer": 0, "explain": "مع I بنستخدم الفعل بدون إضافة s." },
+        { "type": "mcq", "topic": "Grammar", "q": "She ................ English well.", "options": ["speaks", "speak", "speaking", "spoke"], "answer": 0, "explain": "مع he/she/it بنضيف s للفعل: speaks." },
+        { "type": "mcq", "topic": "Grammar", "q": "They ................ TV in the evening.", "options": ["watch", "watches", "watching", "watched"], "answer": 0, "explain": "مع they بنستخدم الفعل بدون s." },
+        { "type": "tf", "topic": "Grammar", "q": "الجملة «He play football» صحيحة.", "answer": false, "explain": "الصح: He plays football، لأن مع he بنضيف s." },
+        { "type": "mcq", "topic": "Vocabulary", "q": "كلمة «breakfast» معناها:", "options": ["فطار", "غدا", "عشا", "سناك"], "answer": 0, "explain": "breakfast = وجبة الفطار." },
+        { "type": "mcq", "topic": "Grammar", "q": "He ................ up at seven o'clock.", "options": ["wakes", "wake", "waking", "woke"], "answer": 0, "explain": "مع he بنضيف s: wakes." },
+        { "type": "order", "topic": "Sentence", "q": "رتّب الكلمات لتكوين جملة:", "items": ["I", "go", "to", "school"], "explain": "الجملة: I go to school." }
+      ]
+    },
+    {
+      "title": "Plurals & Articles",
+      "unit": "Connect 5 · الجمع وأدوات النكرة",
+      "questions": [
+        { "type": "mcq", "topic": "Plurals", "q": "جمع كلمة «book»:", "options": ["books", "bookes", "bookies", "book"], "answer": 0, "explain": "بنضيف s: books." },
+        { "type": "mcq", "topic": "Plurals", "q": "جمع كلمة «box»:", "options": ["boxes", "boxs", "boxies", "boxen"], "answer": 0, "explain": "الكلمات اللي بتخلص بـ x بنضيف es: boxes." },
+        { "type": "mcq", "topic": "Plurals", "q": "جمع كلمة «man»:", "options": ["men", "mans", "mens", "man"], "answer": 0, "explain": "man جمعها شاذة: men." },
+        { "type": "mcq", "topic": "Articles", "q": "I have ................ apple.", "options": ["an", "a", "the", "—"], "answer": 0, "explain": "بنستخدم an قبل الكلمات اللي بتبدأ بحرف متحرك: an apple." },
+        { "type": "mcq", "topic": "Articles", "q": "This is ................ pen.", "options": ["a", "an", "the", "—"], "answer": 0, "explain": "pen بتبدأ بحرف ساكن، فنستخدم a." },
+        { "type": "tf", "topic": "Plurals", "q": "«childs» هي جمع child الصحيح.", "answer": false, "explain": "الصح: children." },
+        { "type": "mcq", "topic": "Articles", "q": "بنستخدم «an» قبل الكلمات اللي بتبدأ بـ:", "options": ["حرف متحرك (a, e, i, o, u)", "حرف ساكن", "رقم", "اسم علم"], "answer": 0, "explain": "an قبل a/e/i/o/u زي an egg, an orange." }
+      ]
+    },
+    {
+      "title": "Prepositions & Places",
+      "unit": "Connect 5 · حروف الجر والأماكن",
+      "questions": [
+        { "type": "mcq", "topic": "Prepositions", "q": "The cat is ................ the table. (تحت)", "options": ["under", "on", "in", "over"], "answer": 0, "explain": "under = تحت." },
+        { "type": "mcq", "topic": "Prepositions", "q": "The book is ................ the bag. (جوه)", "options": ["in", "on", "under", "next to"], "answer": 0, "explain": "in = جوه." },
+        { "type": "mcq", "topic": "Prepositions", "q": "«next to» معناها:", "options": ["بجانب", "فوق", "تحت", "خلف"], "answer": 0, "explain": "next to = بجانب." },
+        { "type": "tf", "topic": "Prepositions", "q": "«on» معناها «على».", "answer": true, "explain": "on = على سطح حاجة." },
+        { "type": "mcq", "topic": "Prepositions", "q": "The school is ................ the left.", "options": ["on", "in", "at", "under"], "answer": 0, "explain": "بنقول on the left / on the right." },
+        { "type": "mcq", "topic": "Vocabulary", "q": "«behind the door» معناها:", "options": ["خلف الباب", "فوق الباب", "تحت الباب", "جوه الباب"], "answer": 0, "explain": "behind = خلف." },
+        { "type": "order", "topic": "Sentence", "q": "رتّب الكلمات لتكوين جملة:", "items": ["The", "cat", "is", "under", "the table"], "explain": "الجملة: The cat is under the table." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "english",
+  "name": "English - إنجليزي",
+  "color": "#7950F2",
+  "icon": "abc",
+  "unitLabel": "Unit 1: Egypt's Heritage + قواعد ومهارات",
+  "stages": [
+    {
+      "title": "Unit 1: Egypt's Heritage — Vocabulary",
+      "unit": "Unit 1 · Egypt's Heritage",
+      "questions": [
+        { "type": "mcq", "topic": "Vocabulary", "q": "كلمة «heritage» معناها:", "options": ["تراث", "حديث", "سفر", "تجارة"], "answer": 0, "explain": "heritage = تراث، وهو كل ما ورثناه من الأجداد." },
+        { "type": "mcq", "topic": "Vocabulary", "q": "«monument» معناها:", "options": ["أثر / نصب تذكاري", "متحف", "مبنى حديث", "طريق"], "answer": 0, "explain": "monument = أثر أو نصب تذكاري." },
+        { "type": "mcq", "topic": "Vocabulary", "q": "«preserve» معناها:", "options": ["يحافظ على", "يهدم", "يبيع", "ينسى"], "answer": 0, "explain": "preserve = يحافظ على الشيء ويصونه." },
+        { "type": "mcq", "topic": "Vocabulary", "q": "كلمة «ancient» معناها:", "options": ["قديم جدًا", "جديد", "سريع", "غالي"], "answer": 0, "explain": "ancient = قديم جدًا، زي ancient Egypt." },
+        { "type": "mcq", "topic": "Vocabulary", "q": "«civilization» معناها:", "options": ["حضارة", "مدينة", "مزرعة", "مصنع"], "answer": 0, "explain": "civilization = حضارة." }
+      ]
+    },
+    {
+      "title": "Present Perfect",
+      "unit": "Grammar · المضارع التام",
+      "questions": [
+        { "type": "mcq", "topic": "Grammar", "q": "I ................ lived in Cairo for ten years.", "options": ["have", "has", "am", "was"], "answer": 0, "explain": "مع I بنستخدم have + التصريف الثالث." },
+        { "type": "mcq", "topic": "Grammar", "q": "She ................ finished her homework.", "options": ["has", "have", "is", "did"], "answer": 0, "explain": "مع she/he/it بنستخدم has." },
+        { "type": "mcq", "topic": "Grammar", "q": "They have ................ the museum twice.", "options": ["visited", "visit", "visiting", "visits"], "answer": 0, "explain": "بعد have بنستخدم التصريف الثالث: visited." },
+        { "type": "tf", "topic": "Grammar", "q": "بنستخدم «since» مع نقطة زمنية محددة زي since 2010.", "answer": true, "explain": "since + نقطة بداية، وfor + مدة زمنية." },
+        { "type": "mcq", "topic": "Grammar", "q": "He has worked here ................ five years.", "options": ["for", "since", "from", "at"], "answer": 0, "explain": "for بتستخدم مع المدة: five years." }
+      ]
+    },
+    {
+      "title": "Passive Voice",
+      "unit": "Grammar · المبني للمجهول",
+      "questions": [
+        { "type": "mcq", "topic": "Grammar", "q": "The Pyramids ................ thousands of years ago.", "options": ["were built", "built", "are building", "build"], "answer": 0, "explain": "المبني للمجهول في الماضي: were + التصريف الثالث." },
+        { "type": "mcq", "topic": "Grammar", "q": "Arabic ................ in Egypt.", "options": ["is spoken", "speaks", "is speaking", "spoke"], "answer": 0, "explain": "المضارع المبني للمجهول: is + التصريف الثالث." },
+        { "type": "mcq", "topic": "Grammar", "q": "Someone stole my bag. → My bag ................ .", "options": ["was stolen", "stole", "is stealing", "has stole"], "answer": 0, "explain": "نحوّل المفعول لفاعل: was stolen." },
+        { "type": "tf", "topic": "Grammar", "q": "في المبني للمجهول نهتم بالمفعول به أكتر من الفاعل.", "answer": true, "explain": "لما الفاعل مجهول أو غير مهم بنستخدم المبني للمجهول." },
+        { "type": "mcq", "topic": "Grammar", "q": "The letter ................ yesterday.", "options": ["was sent", "sent", "sends", "is send"], "answer": 0, "explain": "was + التصريف الثالث sent." }
+      ]
+    },
+    {
+      "title": "Relative Clauses",
+      "unit": "Grammar · ضمائر الوصل",
+      "questions": [
+        { "type": "mcq", "topic": "Grammar", "q": "The man ................ lives next door is a doctor.", "options": ["who", "which", "where", "whose"], "answer": 0, "explain": "who للعاقل." },
+        { "type": "mcq", "topic": "Grammar", "q": "The book ................ I bought is interesting.", "options": ["which", "who", "whose", "when"], "answer": 0, "explain": "which لغير العاقل." },
+        { "type": "mcq", "topic": "Grammar", "q": "This is the house ................ we lived.", "options": ["where", "which", "who", "whose"], "answer": 0, "explain": "where للمكان." },
+        { "type": "tf", "topic": "Grammar", "q": "«whose» بتعبّر عن الملكية.", "answer": true, "explain": "whose = اللي بتاعه / اللي بتاعتها." },
+        { "type": "mcq", "topic": "Grammar", "q": "The girl ................ bag was stolen is my sister.", "options": ["whose", "who", "which", "where"], "answer": 0, "explain": "الملكية (bag) بتاخد whose." }
+      ]
+    },
+    {
+      "title": "Functions & Reading Skills",
+      "unit": "Skills · مهارات اللغة",
+      "questions": [
+        { "type": "mcq", "topic": "Functions", "q": "عايز تعرض رأيك بأدب، تقول:", "options": ["In my opinion, …", "You are wrong", "Shut up", "I don't care"], "answer": 0, "explain": "In my opinion أسلوب مهذب لعرض الرأي." },
+        { "type": "mcq", "topic": "Functions", "q": "عايز تسأل عن رأي حد:", "options": ["What do you think of …?", "How old are you?", "Where do you live?", "What time is it?"], "answer": 0, "explain": "What do you think of …? بتسأل عن الرأي." },
+        { "type": "mcq", "topic": "Reading", "q": "أفضل خطوة قبل الإجابة على سؤال فهم مقروء:", "options": ["قراءة السؤال والبحث عن الكلمات المفتاحية", "تخمين عشوائي", "تجاهل النص", "حفظ النص"], "answer": 0, "explain": "الكلمات المفتاحية بتوجهك لمكان الإجابة في النص." },
+        { "type": "tf", "topic": "Reading", "q": "«scanning» معناها القراءة السريعة للبحث عن معلومة محددة.", "answer": true, "explain": "Scanning للبحث عن معلومة، وskimming للفكرة العامة." },
+        { "type": "mcq", "topic": "Vocabulary", "q": "«tourist attraction» معناها:", "options": ["مَعلَم سياحي", "فندق", "مطار", "سوق"], "answer": 0, "explain": "tourist attraction = مكان بيجذب السياح." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "نجّوم المذاكرة",
+  "short_name": "نجّوم",
+  "description": "لعبة تعليمية بالعربي: مراحل وأسئلة لخامسة ابتدائي وأولى ثانوي ومعلومات عامة، نجوم وعملات وألعاب صغيرة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef3ff",
+  "theme_color": "#4c6ef5",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

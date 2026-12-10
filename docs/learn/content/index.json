@@ -1,0 +1,41 @@
+{
+  "contentVersion": 1,
+  "updated": "2026-12-10",
+  "grades": [
+    {
+      "id": "g5",
+      "name": "خامسة ابتدائي",
+      "tag": "منهج 2026/2027",
+      "subjects": [
+        { "id": "arabic", "file": "g5-arabic.json" },
+        { "id": "math", "file": "g5-math.json" },
+        { "id": "science", "file": "g5-science.json" },
+        { "id": "social", "file": "g5-social.json" },
+        { "id": "english", "file": "g5-english.json" }
+      ]
+    },
+    {
+      "id": "g10",
+      "name": "أولى ثانوي · بكالوريا",
+      "tag": "منهج 2026/2027",
+      "subjects": [
+        { "id": "arabic", "file": "g10-arabic.json" },
+        { "id": "english", "file": "g10-english.json" },
+        { "id": "french", "file": "g10-french.json" },
+        { "id": "philosophy", "file": "g10-philosophy.json" },
+        { "id": "history", "file": "g10-history.json" },
+        { "id": "math", "file": "g10-math.json" },
+        { "id": "science", "file": "g10-science.json" },
+        { "id": "ict", "file": "g10-ict.json" }
+      ]
+    },
+    {
+      "id": "gk",
+      "name": "معلومات عامة",
+      "tag": "لكل الأعمار ١٠+",
+      "subjects": [
+        { "id": "general", "file": "gk-general.json" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4C6EF5">
+<meta name="description" content="نجّوم المذاكرة: لعبة تعليمية لطلاب الصف الخامس الابتدائي — مراحل وأسئلة ونجوم وعملات.">
+<title>نجّوم المذاكرة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="نجّوم">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <header class="topbar" id="topbar">
+    <div class="player" id="player">
+      <span class="avatar" id="avatar"></span>
+      <span class="pname" id="pname">لاعب جديد</span>
+    </div>
+    <div class="wallet">
+      <span class="chip coins" id="coinChip" title="العملات"><span class="ico">🪙</span><b id="coinCount">0</b></span>
+      <span class="chip stars" id="starChip" title="النجوم"><span class="ico">⭐</span><b id="starCount">0</b></span>
+      <button class="iconbtn" id="soundBtn" aria-label="الصوت" title="الصوت">🔊</button>
+    </div>
+  </header>
+
+  <!-- ============ HOME ============ -->
+  <section class="screen active" id="scr-home">
+    <div class="hero">
+      <div class="hero-mascot" id="homeMascot"></div>
+      <div class="hero-text">
+        <h1 id="heroTitle">أهلًا بيك في نجّوم</h1>
+        <p id="heroSub">اختار عالمك وابدأ المذاكرة واكسب نجوم وعملات</p>
+        <div class="streak" id="streakBox"><span class="flame">🔥</span><span id="streakText">سلسلة: ٠ يوم</span></div>
+      </div>
+    </div>
+
+    <div class="namebox" id="nameBox">
+      <label for="nameInput">اسمك إيه؟</label>
+      <div class="nameRow">
+        <input id="nameInput" type="text" maxlength="20" placeholder="اكتب اسمك هنا" autocomplete="off">
+        <button class="btn primary" id="saveName">يلا نبدأ</button>
+      </div>
+    </div>
+
+    <div class="gradetabs" id="gradeTabs"></div>
+    <h2 class="section-title">اختار المادة</h2>
+    <div class="worlds" id="worlds"></div>
+
+    <div class="tip" id="tipBox">
+      <b>نصيحة نجّوم:</b> ذاكر ١٠ دقايق كل يوم، والنجوم هتزيد لوحدها!
+    </div>
+    <p class="disclaimer">نسخة تجريبية — الأسئلة مكتوبة على مستوى الصف الخامس الابتدائي، ويمكن استبدالها بأسئلة من كتب المنهج.</p>
+  </section>
+
+  <!-- ============ MAP ============ -->
+  <section class="screen" id="scr-map">
+    <div class="screenhead">
+      <button class="iconbtn back" data-back="home" aria-label="رجوع">→</button>
+      <div class="headtext"><h2 id="mapTitle">المادة</h2><p id="mapSub">اختار المرحلة</p></div>
+      <div class="mapstars"><span id="mapStars">٠</span> ⭐</div>
+    </div>
+    <div class="map" id="mapPath"></div>
+    <div class="mapfoot" id="mapFoot"></div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="screen" id="scr-quiz">
+    <div class="quizhead">
+      <button class="iconbtn back" id="quitQuiz" aria-label="خروج">✕</button>
+      <div class="qprogwrap"><div class="qprog" id="qprog"></div></div>
+      <div class="qcount" id="qcount">١/٧</div>
+    </div>
+    <div class="quizbody">
+      <div class="qcard">
+        <div class="qmeta"><span class="topic" id="qTopic">موضوع</span><span class="qtype" id="qType">اختيار</span></div>
+        <p class="qtext" id="qText">السؤال</p>
+        <div class="options" id="qOptions"></div>
+        <div class="orderbar" id="orderBar" hidden>
+          <div class="orderSlots" id="orderSlots"></div>
+          <button class="btn ghost small" id="orderClear">مسح</button>
+        </div>
+      </div>
+      <div class="feedback" id="feedback" hidden>
+        <div class="fbTitle" id="fbTitle">إجابة صحيحة!</div>
+        <p class="fbWhy" id="fbWhy"></p>
+        <button class="btn primary" id="fbNext">التالي</button>
+      </div>
+      <div class="quizmascot" id="quizMascot"></div>
+    </div>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section class="screen" id="scr-result">
+    <div class="resultcard">
+      <div class="confetti" id="confetti"></div>
+      <div class="resMascot" id="resMascot"></div>
+      <h2 id="resTitle">خلصت المرحلة!</h2>
+      <div class="resStars" id="resStars"></div>
+      <p class="resScore" id="resScore"></p>
+      <div class="resRewards" id="resRewards"></div>
+      <div class="resBtns" id="resBtns"></div>
+    </div>
+  </section>
+
+  <!-- ============ GAMES ============ -->
+  <section class="screen" id="scr-games">
+    <div class="screenhead">
+      <button class="iconbtn back" data-back="home" aria-label="رجوع">→</button>
+      <div class="headtext"><h2>ألعاب نجّوم</h2><p>افتح الألعاب بالعملات اللي كسبتها</p></div>
+      <div class="mapstars"><span id="gamesCoins">٠</span> 🪙</div>
+    </div>
+    <div class="games" id="gamesList"></div>
+  </section>
+
+  <!-- ============ MEMORY ============ -->
+  <section class="screen" id="scr-memory">
+    <div class="screenhead">
+      <button class="iconbtn back" data-back="games" aria-label="رجوع">→</button>
+      <div class="headtext"><h2>لعبة الذاكرة</h2><p>اقلب كرتين متشابهتين</p></div>
+      <div class="mapstars"><span id="memMoves">٠</span> حركة</div>
+    </div>
+    <div class="memboard" id="memBoard"></div>
+    <div class="gamefoot" id="memFoot"></div>
+  </section>
+
+  <!-- ============ PUZZLE ============ -->
+  <section class="screen" id="scr-puzzle">
+    <div class="screenhead">
+      <button class="iconbtn back" data-back="games" aria-label="رجوع">→</button>
+      <div class="headtext"><h2>بازل الأرقام</h2><p>رتّب الأرقام من ١ إلى ٨</p></div>
+      <div class="mapstars"><span id="puzMoves">٠</span> حركة</div>
+    </div>
+    <div class="puzboard" id="puzBoard"></div>
+    <div class="gamefoot" id="puzFoot"></div>
+  </section>
+
+  <!-- ============ QUICK MATH ============ -->
+  <section class="screen" id="scr-math">
+    <div class="screenhead">
+      <button class="iconbtn back" data-back="games" aria-label="رجوع">→</button>
+      <div class="headtext"><h2>حساب سريع</h2><p>جاوب أكبر عدد في ٦٠ ثانية</p></div>
+      <div class="mapstars"><span id="mathTimer">٦٠</span> ث</div>
+    </div>
+    <div class="mathwrap">
+      <div class="mathq" id="mathQ">؟</div>
+      <div class="mathopts" id="mathOpts"></div>
+      <div class="mathscore">صح: <b id="mathScore">٠</b> · غلط: <b id="mathWrong">٠</b></div>
+    </div>
+    <div class="gamefoot" id="mathFoot"></div>
+  </section>
+
+  <!-- ============ PARENTS ============ -->
+  <section class="screen" id="scr-parents">
+    <div class="screenhead">
+      <button class="iconbtn back" data-back="home" aria-label="رجوع">→</button>
+      <div class="headtext"><h2>لوحة الأهل</h2><p>متابعة مستوى الطفل</p></div>
+    </div>
+    <div id="parentsBody"></div>
+  </section>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab active" data-nav="home"><span>🏠</span>الرئيسية</button>
+    <button class="tab" data-nav="games"><span>🎮</span>الألعاب</button>
+    <button class="tab" data-nav="badges"><span>🏅</span>الشارات</button>
+    <button class="tab" data-nav="parents"><span>👨‍👩‍👧</span>الأهل</button>
+  </nav>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modalcard">
+      <h3 id="modalTitle">عنوان</h3>
+      <div id="modalBody"></div>
+      <button class="btn primary" id="modalClose">تمام</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/state.js"></script>
+<script src="js/content.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/app.js"></script>
+<script src="js/games.js"></script>
+</body>
+</html>

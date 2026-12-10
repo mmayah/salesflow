@@ -1,0 +1,64 @@
+{
+  "id": "french",
+  "name": "Français - فرنساوي",
+  "color": "#3B8ED0",
+  "icon": "lang",
+  "unitLabel": "محتوى تجريبي: أساسيات اللغة الفرنسية (مش مربوط بفهرس كتاب رسمي)",
+  "stages": [
+    {
+      "title": "Se présenter — التعريف بالنفس",
+      "unit": "محتوى تجريبي · أساسيات",
+      "questions": [
+        { "type": "mcq", "topic": "Vocabulaire", "q": "«Je m'appelle Ahmed» معناها:", "options": ["اسمي أحمد", "أنا من أحمد", "أنا كبير", "أحب أحمد"], "answer": 0, "explain": "Je m'appelle = اسمي." },
+        { "type": "mcq", "topic": "Vocabulaire", "q": "«Bonjour» معناها:", "options": ["صباح الخير / أهلاً", "وداعًا", "شكرًا", "آسف"], "answer": 0, "explain": "Bonjour تحية تُستخدم بالنهار." },
+        { "type": "mcq", "topic": "Vocabulaire", "q": "«J'ai quinze ans» معناها:", "options": ["عندي ١٥ سنة", "عندي ٥ سنين", "أنا في ١٥", "عندي ٥٠ سنة"], "answer": 0, "explain": "J'ai … ans = عمري … سنة." },
+        { "type": "tf", "topic": "Grammaire", "q": "«Merci» معناها شكرًا.", "answer": true, "explain": "Merci = شكرًا، و«De rien» = عفوًا." },
+        { "type": "mcq", "topic": "Vocabulaire", "q": "«Au revoir» معناها:", "options": ["إلى اللقاء", "أهلاً", "من فضلك", "نعم"], "answer": 0, "explain": "Au revoir = إلى اللقاء." }
+      ]
+    },
+    {
+      "title": "Les nombres et l'heure",
+      "unit": "محتوى تجريبي · الأرقام والوقت",
+      "questions": [
+        { "type": "mcq", "topic": "Nombres", "q": "الرقم 5 بالفرنساوي:", "options": ["cinq", "six", "sept", "quatre"], "answer": 0, "explain": "cinq = 5." },
+        { "type": "mcq", "topic": "Nombres", "q": "«dix» معناها:", "options": ["١٠", "٢", "١٢", "٢٠"], "answer": 0, "explain": "dix = 10، وvingt = 20." },
+        { "type": "mcq", "topic": "Heure", "q": "«Il est huit heures» معناها:", "options": ["الساعة ٨", "الساعة ٨ ونص", "الساعة ٩", "الساعة ٦"], "answer": 0, "explain": "Il est … heures = الساعة …" },
+        { "type": "tf", "topic": "Nombres", "q": "«vingt» معناها ٢٠.", "answer": true, "explain": "vingt = 20." },
+        { "type": "mcq", "topic": "Nombres", "q": "«trois» معناها:", "options": ["٣", "٤", "٥", "٢"], "answer": 0, "explain": "trois = 3، quatre = 4." }
+      ]
+    },
+    {
+      "title": "Le présent des verbes en -er",
+      "unit": "محتوى تجريبي · تصريف الأفعال",
+      "questions": [
+        { "type": "mcq", "topic": "Grammaire", "q": "Je ................ français. (parler)", "options": ["parle", "parles", "parlons", "parlent"], "answer": 0, "explain": "مع je نضيف e: je parle." },
+        { "type": "mcq", "topic": "Grammaire", "q": "Nous ................ à l'école. (aller)", "options": ["allons", "allez", "vais", "vont"], "answer": 0, "explain": "aller فعل شاذ: nous allons." },
+        { "type": "mcq", "topic": "Grammaire", "q": "Ils ................ au football. (jouer)", "options": ["jouent", "joue", "jouons", "jouez"], "answer": 0, "explain": "مع ils بنضيف ent: jouent." },
+        { "type": "tf", "topic": "Grammaire", "q": "«être» معناه «يكون».", "answer": true, "explain": "être = يكون، وje suis = أنا أكون." },
+        { "type": "mcq", "topic": "Grammaire", "q": "Tu ................ égyptien? (être)", "options": ["es", "est", "êtes", "sommes"], "answer": 0, "explain": "مع tu: tu es." }
+      ]
+    },
+    {
+      "title": "La famille et les métiers",
+      "unit": "محتوى تجريبي · المفردات",
+      "questions": [
+        { "type": "mcq", "topic": "Vocabulaire", "q": "«le père» معناها:", "options": ["الأب", "الأم", "الأخ", "الجد"], "answer": 0, "explain": "le père = الأب، la mère = الأم." },
+        { "type": "mcq", "topic": "Vocabulaire", "q": "«le médecin» معناها:", "options": ["الطبيب", "المعلم", "المهندس", "النجار"], "answer": 0, "explain": "le médecin = الطبيب." },
+        { "type": "mcq", "topic": "Vocabulaire", "q": "«la sœur» معناها:", "options": ["الأخت", "الأخ", "البنت", "الابنة"], "answer": 0, "explain": "la sœur = الأخت، le frère = الأخ." },
+        { "type": "tf", "topic": "Vocabulaire", "q": "«l'étudiant» معناها الطالب.", "answer": true, "explain": "l'étudiant = الطالب، l'étudiante = الطالبة." },
+        { "type": "mcq", "topic": "Vocabulaire", "q": "«l'école» معناها:", "options": ["المدرسة", "البيت", "المكتب", "الشارع"], "answer": 0, "explain": "l'école = المدرسة." }
+      ]
+    },
+    {
+      "title": "Questions et articles",
+      "unit": "محتوى تجريبي · الأسئلة والأدوات",
+      "questions": [
+        { "type": "mcq", "topic": "Grammaire", "q": "«Qui» معناها:", "options": ["مَن", "ماذا", "أين", "متى"], "answer": 0, "explain": "Qui = مَن، Quoi = ماذا." },
+        { "type": "mcq", "topic": "Grammaire", "q": "«Où est la bibliothèque?» معناها:", "options": ["أين المكتبة؟", "متى المكتبة؟", "مَن المكتبة؟", "لماذا المكتبة؟"], "answer": 0, "explain": "Où = أين." },
+        { "type": "mcq", "topic": "Grammaire", "q": "الأداة المناسبة: ................ livre (مذكر)", "options": ["le", "la", "les", "l'"], "answer": 0, "explain": "livre مذكر مفرد فياخد le." },
+        { "type": "tf", "topic": "Grammaire", "q": "«la» بتستخدم مع الأسماء المؤنثة المفردة.", "answer": true, "explain": "la + مؤنث مفرد، le + مذكر، les + جمع." },
+        { "type": "mcq", "topic": "Grammaire", "q": "«Pourquoi» معناها:", "options": ["لماذا", "كيف", "كم", "أين"], "answer": 0, "explain": "Pourquoi = لماذا، والإجابة بـParce que." }
+      ]
+    }
+  ]
+}
