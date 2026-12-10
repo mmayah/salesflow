@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.19.0';
+const APP_VER='0.20.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1551,7 +1551,8 @@ function applyPayer(s,v){
 const compDue=(s,pid)=>{
  const inv=(s.invoices||[]).filter(v=>+v.payerId===+pid).reduce((t,v)=>t+(+v.compShare||0),0);
  const paid=(s.compPays||[]).filter(x=>+x.payer===+pid).reduce((t,x)=>t+(+x.amt||0),0);
- return {inv:r2(inv),paid:r2(paid),due:r2(inv-paid)}};
+ const ded=(s.claims||[]).filter(x=>+x.payer===+pid).reduce((t,x)=>t+(+x.deducted||0),0);
+ return {inv:r2(inv),paid:r2(paid),ded:r2(ded),due:r2(inv-paid-ded)}};
 const compPaySum=(s,date,month)=>{
  return (s.compPays||[]).filter(x=>month?String(x.date).slice(0,7)===month:x.date===date).reduce((t,x)=>t+(+x.amt||0),0)};
 
