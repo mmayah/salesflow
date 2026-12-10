@@ -14,6 +14,7 @@
       daily: { date: '', done: false, score: 0 },
       exams: [],                                    // { date, g, s, score, total }
       arcade: {},                                   // لعبة الأركيد -> أفضل نجوم (٠-٣)
+      mastery: {},                                  // سؤال -> { f: 1 لو اتحل من أول مرة }
       settings: { theme: 'blue', night: false, limitMinutes: 0, goalStages: 0, usedDate: '', usedMinutes: 0, stagesToday: 0, parentAlert: '' },
       created: ''
     };
@@ -36,6 +37,7 @@
     if (!p.daily || typeof p.daily !== 'object') p.daily = { date: '', done: false, score: 0 };
     if (!p.exams || !Array.isArray(p.exams)) p.exams = [];
     if (!p.arcade || typeof p.arcade !== 'object') p.arcade = {};
+    if (!p.mastery || typeof p.mastery !== 'object') p.mastery = {};
     if (!p.settings || typeof p.settings !== 'object') p.settings = blank().settings;
     var sd = blank().settings;
     for (var s in sd) if (Object.prototype.hasOwnProperty.call(sd, s) && typeof p.settings[s] === 'undefined') p.settings[s] = sd[s];
@@ -179,10 +181,10 @@
 
     /* ---------- المراجعة الذكية ---------- */
     reviewKey: function (g, s, si, qi) { return g + '|' + s + '|' + si + '|' + qi; },
-    addReview: function (g, s, si, qi) {
+    addReview: function (g, s, si, qi, dueToday) {
       var p = load(), k = Store.reviewKey(g, s, si, qi);
       var it = p.review[k] || { g: g, s: s, si: si, qi: qi, due: '', level: 0, cs: 0 };
-      it.due = addDays(INTERVALS[0]);
+      it.due = dueToday ? today() : addDays(INTERVALS[0]);
       it.level = 0; it.cs = 0;
       p.review[k] = it; save();
       return it;
@@ -231,6 +233,24 @@
       save();
     },
     exams: function () { return load().exams || []; },
+
+    /* ---------- الإتقان ---------- */
+    masteryKey: function (g, s, si, qi) { return g + '|' + s + '|' + si + '|' + qi; },
+    setMastery: function (g, s, si, qi, first) {
+      var p = load();
+      p.mastery[Store.masteryKey(g, s, si, qi)] = { f: first ? 1 : 0 };
+      save();
+    },
+    stageMastered: function (g, s, si) {
+      var p = load(), pre = g + '|' + s + '|' + si + '|', n = 0;
+      for (var k in p.mastery) if (k.indexOf(pre) === 0) n++;
+      return n;
+    },
+    masteryStats: function () {
+      var p = load(), first = 0, rep = 0;
+      for (var k in p.mastery) { if (p.mastery[k].f) first++; else rep++; }
+      return { first: first, repeat: rep, weak: Object.keys(p.review).length };
+    },
 
     /* ---------- ألعاب النجوم ---------- */
     stageStars: function () {

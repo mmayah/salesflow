@@ -134,10 +134,12 @@
       return '<div class="node' + (open ? '' : ' locked') + '" data-stage="' + i + '" style="--nc:' + (open ? color : '#b9c0d8') + '">' +
         '<span class="badge-num">' + (open ? ar(i + 1) : '🔒') + '</span>' +
         '<span class="ntext"><span class="ntitle">' + esc(st.title || ('مرحلة ' + ar(i + 1))) + '</span>' +
-        '<span class="nsub">' + esc(st.unit || ((st.questions || []).length + ' أسئلة')) + '</span></span>' +
+        '<span class="nsub">' + esc(st.unit || ((st.questions || []).length + ' أسئلة')) +
+        (function () { var qn = (st.questions || []).length, md = Store.stageMastered ? Store.stageMastered(g.id, sid, i) : 0, lf = Math.max(0, qn - md);
+          return ' · ' + (lf ? ('فاضلك ' + ar(lf) + ' سؤال مش متقن') : 'متقنة ✓'); })() + '</span></span>' +
         '<span class="nstars">' + stTxt + '</span></div>';
     }).join('');
-    $('mapFoot').innerHTML = '<div class="tip" style="margin-top:0"><b>النجوم إزاي؟</b> ٣ نجوم لو جاوبت ٩٠٪ أو أكتر، ونجمتين من ٧٠٪، ونجمة من ٥٠٪. المرحلة اللي بعدها بتفتح لما تاخد نجمة على الأقل.</div>';
+    $('mapFoot').innerHTML = '<div class="tip" style="margin-top:0"><b>النجوم إزاي؟</b> النجوم على أول محاولة بس: ٣ نجوم لو كل الأسئلة صح من أول مرة، ونجمتين من ٧٥٪، ونجمة من ٥٠٪. والأسئلة اللي تغلط فيها بترجع تاني في آخر الجولة لحد ما تتقنها، والمرحلة مش بتتقفل غير بالإتقان الكامل.</div>';
     var doneAll = (s.stages || []).length > 0;
     for (var di = 0; di < (s.stages || []).length; di++) if (Store.getStars(g.id, sid, di) < 1) doneAll = false;
     if (doneAll && window.Extra) {
@@ -162,15 +164,16 @@
     var g = currentGrade(), s = subjectOf(g.id, App.subject);
     var st = s.stages[si];
     var qlist = (st.questions || []).map(function (it, idx) { var c = {}; for (var k in it) c[k] = it[k]; c.__qi = idx; return c; });
-    App.quiz = { grade: g.id, sid: s.id, si: si, stage: st, qs: shuffle(qlist), i: 0, correct: 0, answered: false, orderSel: [] };
+    App.quiz = { grade: g.id, sid: s.id, si: si, stage: st, qs: shuffle(qlist), i: 0, correct: 0, answered: false, orderSel: [], total: qlist.length, first: {}, solved: {}, tries: 0 };
     $('qprog').style.width = '0%';
     show('scr-quiz');
     renderQuestion();
   }
   function renderQuestion() {
     var q = App.quiz, item = q.qs[q.i];
-    $('qprog').style.width = Math.round(q.i / q.qs.length * 100) + '%';
-    $('qcount').textContent = ar(q.i + 1) + '/' + ar(q.qs.length);
+    var solvedN = Object.keys(q.solved || {}).length, totQ = q.total || q.qs.length;
+    $('qprog').style.width = Math.round(solvedN / totQ * 100) + '%';
+    $('qcount').textContent = ar(Math.min(solvedN + 1, totQ)) + '/' + ar(totQ);
     $('qTopic').textContent = item.topic || 'مذاكرة';
     $('qType').textContent = item.type === 'tf' ? 'صح أم خطأ' : (item.type === 'order' ? 'ترتيب' : 'اختيار من متعدد');
     $('qText').textContent = item.q || '';
@@ -221,9 +224,18 @@
   }
   function finishAnswer(ok, item, rightText) {
     var q = App.quiz; if (q.answered) return;
-    q.answered = true; if (ok) q.correct++;
+    q.answered = true;
+    q.tries = (q.tries || 0) + 1;
+    if (typeof item.__qi === 'number') {
+      if (!Object.prototype.hasOwnProperty.call(q.first, item.__qi)) q.first[item.__qi] = ok;
+      if (ok) q.solved[item.__qi] = true;
+      else {
+        q.qs.push(item);
+        if (Store.addReview) Store.addReview(q.grade, q.sid, q.si, item.__qi, true);
+      }
+      q.correct = Object.keys(q.solved).length;
+    } else if (ok) q.correct++;
     Store.recordTopic(q.grade, q.sid, item.topic || 'عام', ok);
-    if (!ok && typeof item.__qi === 'number' && Store.addReview) Store.addReview(q.grade, q.sid, q.si, item.__qi);
     var opts = document.querySelectorAll('#qOptions .opt');
     for (var i = 0; i < opts.length; i++) {
       opts[i].disabled = true;
@@ -241,35 +253,42 @@
     $('quizMascot').innerHTML = mascot(ok ? 'party' : 'sad');
     $('quizMascot').className = 'quizmascot ' + (ok ? 'happy' : 'sad');
     if (ok) Snd.correct(); else Snd.wrong();
-    $('qprog').style.width = Math.round((q.i + 1) / q.qs.length * 100) + '%';
+    $('qprog').style.width = Math.round(Object.keys(q.solved).length / (q.total || q.qs.length) * 100) + '%';
   }
   function nextQuestion() {
     var q = App.quiz;
     Snd.click();
+    if (Object.keys(q.solved || {}).length >= (q.total || q.qs.length)) { finishStage(); return; }
     if (q.i + 1 >= q.qs.length) { finishStage(); return; }
     q.i++; renderQuestion();
   }
 
   function finishStage() {
-    var q = App.quiz, total = q.qs.length, pct = q.correct / total;
-    var stars = pct >= 0.9 ? 3 : (pct >= 0.7 ? 2 : (pct >= 0.5 ? 1 : 0));
+    var q = App.quiz, total = q.total || q.qs.length;
+    var firstOk = 0;
+    for (var fk in q.first) if (q.first[fk]) firstOk++;
+    var pct = total ? firstOk / total : 0;
+    var stars = pct >= 1 ? 3 : (pct >= 0.75 ? 2 : 1);   // الإتقان الكامل يضمن نجمة على الأقل
+    for (var mk in q.first) if (Store.setMastery) Store.setMastery(q.grade, q.sid, q.si, +mk, q.first[mk]);
     Store.setStars(q.grade, q.sid, q.si, stars);
-    var coins = q.correct * 5 + (stars > 0 ? 10 + stars * 5 : 0);
+    var coins = firstOk * 5 + (stars > 0 ? 10 + stars * 5 : 0);
     Store.addCoins(coins);
     if (stars > 0) Store.openNext(q.grade, q.sid, q.si);
     if (Store.bumpStage) Store.bumpStage();
     var streak = Store.touchStreak();
-    App.lastResult = { grade: q.grade, sid: q.sid, si: q.si, stars: stars, coins: coins, correct: q.correct, total: total };
+    App.lastResult = { grade: q.grade, sid: q.sid, si: q.si, stars: stars, coins: coins, correct: firstOk, total: total };
     var s = subjectOf(q.grade, q.sid);
 
     $('resMascot').innerHTML = mascot(stars > 0 ? 'party' : 'sad');
     $('resTitle').textContent = stars === 3 ? 'ممتاز جدًا! 🌟' : (stars === 2 ? 'شغل حلو! 👏' : (stars === 1 ? 'كويس، كمّل!' : 'محاولة كويسة، جرّب تاني'));
     $('resStars').innerHTML = [0, 1, 2].map(function (i) { return '<span class="' + (i < stars ? '' : 'off') + '">⭐</span>'; }).join('');
-    $('resScore').textContent = 'جاوبت ' + ar(q.correct) + ' من ' + ar(total) + ' صح — ' + (s ? s.name : '') + ' · ' + (q.stage.title || '');
+    $('resScore').innerHTML = 'جاوبت <b>' + ar(firstOk) + '</b> من <b>' + ar(total) + '</b> صح من أول مرة — ' + (s ? esc(s.name) : '') + ' · ' + esc(q.stage.title || '') +
+      '<br><span style="font-size:13px;color:#5b6183">المرحلة اتقفلت بإتقان بعد <b>' + ar(q.tries || total) + '</b> محاولة. النجوم بتتحسب على أول محاولة بس.</span>';
     $('resRewards').innerHTML = '<span class="rw">🪙 +' + ar(coins) + ' عملة</span><span class="rw">🔥 ' + ar(streak) + ' يوم متتالي</span>';
     var btns = [];
     var hasNext = q.si + 1 < (s.stages || []).length;
     if (stars > 0 && hasNext) btns.push('<button class="btn primary" data-act="next">المرحلة اللي بعدها</button>');
+    btns.push('<button class="btn ghost" data-act="master">أعد المرحلة للإتقان</button>');
     btns.push('<button class="btn ghost" data-act="retry">جرّب تاني</button>');
     btns.push('<button class="btn ghost" data-act="map">الخريطة</button>');
     $('resBtns').innerHTML = btns.join('');
@@ -278,7 +297,7 @@
       var a = b.getAttribute('data-act');
       Snd.click();
       if (a === 'next') startStage(q.si + 1);
-      else if (a === 'retry') startStage(q.si);
+      else if (a === 'retry' || a === 'master') startStage(q.si);
       else openMap(q.sid);
     };
     confetti(stars >= 2 ? 26 : 0);
@@ -379,6 +398,12 @@
       });
     });
     weak.sort(function (a, b) { return a.acc - b.acc; });
+    var ms = Store.masteryStats ? Store.masteryStats() : { first: 0, repeat: 0, weak: 0 };
+    body += '<div class="pcard"><h3>الإتقان</h3>' +
+      '<div class="prow"><span class="pn">فهم من أول مرة</span><span class="pv">' + ar(ms.first) + ' سؤال</span></div>' +
+      '<div class="prow"><span class="pn">فهم بعد التكرار</span><span class="pv">' + ar(ms.repeat) + ' سؤال</span></div>' +
+      '<div class="prow"><span class="pn">لسه محتاج مراجعة</span><span class="pv">' + ar(ms.weak) + ' سؤال</span></div></div>';
+
     body += '<div class="pcard"><h3>مواضيع محتاجة مراجعة</h3>' +
       (weak.length ? weak.slice(0, 8).map(function (t) {
         return '<div class="weak"><span class="wt">' + esc(t.label) + '</span><span class="wv">' + ar(Math.round(t.acc * 100)) + '% صح</span></div>';
