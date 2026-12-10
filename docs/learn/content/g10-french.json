@@ -157,6 +157,19 @@
           ],
           "answer": 0,
           "explain": "«ami» معناها صديق."
+        },
+        {
+          "type": "mcq",
+          "topic": "Grammaire",
+          "q": "Le pluriel de « un journal » :",
+          "options": [
+            "des journaux",
+            "des journals",
+            "des journales",
+            "des journal"
+          ],
+          "answer": 0,
+          "explain": "Les mots en -al font leur pluriel en -aux."
         }
       ]
     },
@@ -222,6 +235,19 @@
           ],
           "answer": 0,
           "explain": "trois = 3، quatre = 4."
+        },
+        {
+          "type": "mcq",
+          "topic": "Conjugaison",
+          "q": "Nous ___ au lycée. (aller)",
+          "options": [
+            "allons",
+            "allez",
+            "vont",
+            "va"
+          ],
+          "answer": 0,
+          "explain": "Aller au présent : je vais, tu vas, il va, nous allons."
         }
       ]
     },
@@ -287,6 +313,19 @@
           ],
           "answer": 0,
           "explain": "مع tu: tu es."
+        },
+        {
+          "type": "mcq",
+          "topic": "Vocabulaire",
+          "q": "« Le tableau » en classe est :",
+          "options": [
+            "le tableau noir",
+            "la chaise",
+            "le livre",
+            "le stylo"
+          ],
+          "answer": 0,
+          "explain": "Le tableau is the board the teacher writes on."
         }
       ]
     },
@@ -352,6 +391,19 @@
           ],
           "answer": 0,
           "explain": "l'école = المدرسة."
+        },
+        {
+          "type": "mcq",
+          "topic": "Culture",
+          "q": "La capitale de la France est :",
+          "options": [
+            "Paris",
+            "Lyon",
+            "Marseille",
+            "Nice"
+          ],
+          "answer": 0,
+          "explain": "Paris est la capitale de la France."
         }
       ]
     },
@@ -417,6 +469,19 @@
           ],
           "answer": 0,
           "explain": "Pourquoi = لماذا، والإجابة بـParce que."
+        },
+        {
+          "type": "mcq",
+          "topic": "Expression",
+          "q": "Pour demander poliment, on dit :",
+          "options": [
+            "S'il vous plaît",
+            "Donne-moi",
+            "Va-t'en",
+            "Tais-toi"
+          ],
+          "answer": 0,
+          "explain": "S'il vous plaît is the polite way to ask."
         }
       ]
     }

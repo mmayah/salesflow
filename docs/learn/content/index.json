@@ -1,5 +1,5 @@
 {
-  "contentVersion": 12,
+  "contentVersion": 14,
   "updated": "2026-12-10",
   "grades": [
     {
@@ -34,6 +34,14 @@
         {
           "id": "ict",
           "file": "g5-ict.json"
+        },
+        {
+          "id": "art",
+          "file": "g5-art.json"
+        },
+        {
+          "id": "skills",
+          "file": "g5-skills.json"
         }
       ]
     },
@@ -73,6 +81,14 @@
         {
           "id": "ict",
           "file": "g10-ict.json"
+        },
+        {
+          "id": "religion",
+          "file": "g10-religion.json"
+        },
+        {
+          "id": "art",
+          "file": "g10-art.json"
         }
       ]
     },
