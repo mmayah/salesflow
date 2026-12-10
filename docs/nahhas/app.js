@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.27.0';
+const APP_VER='0.27.1';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -728,6 +728,7 @@ function VOrForm(){const s=store();
  +'<label>الجراح<input name=surgeon list=docsdl2 placeholder="اسم الجراح"><datalist id=docsdl2>'+(s.doctors||[]).map(d=>'<option>'+esc(d.name)+'</option>').join('')+'</datalist></label>'
  +'<label>طبيب التخدير<input name=anesth list=docsdl2 placeholder="اكتب أو اختار"></label>'
  +'<label>غرفة العمليات<select name=room>'+(s.ors||[]).map(r=>'<option value="'+esc(r.name)+'">'+esc(r.name)+'</option>').join('')+'</select></label>'
+ +'<label>قيمة العملية (تتحمل على فاتورة المريض)<input name=price type=number min=0 step=0.01 placeholder="اختياري — سيبها فاضية لو هتتحمل من الفاتورة"></label>'
  +'<label>فريق العمليات<input name=team placeholder="تمريض / مساعدين"></label>'
  +'<label>ملاحظات<textarea name=notes rows=2></textarea></label>'
  +'<div class=fbtns><button class=add>حجز العملية</button><button class="add grey" type=button onclick="go(\'or\')">رجوع</button></div></form>';
@@ -739,7 +740,16 @@ window.orSave=e=>{e.preventDefault();if(!canAct('orBook'))return toast('مش م�
   procedure:String(f.procedure||'').trim(),surgeon:String(f.surgeon||'').trim(),anesth:String(f.anesth||'').trim(),
   room:String(f.room||''),team:String(f.team||'').trim(),notes:String(f.notes||'').trim(),status:'scheduled',
   by:(curUser()||{}).name||(curUser()||{}).u||''};
- x.no=String(x.id);s.surgeries.push(x);save(s);PK.or.pid=0;go('or-'+x.id);toast('اتحجزت العملية')};
+ x.no=String(x.id);x.price=r2(+f.price||0);s.surgeries.push(x);
+ const _pr=+x.price||0;
+ if(_pr>0){
+  const v={id:nid(s,'invoices'),no:String(+s.cfg.invno||1),patient:+x.patient,date:TODAY(),clinic:0,
+   items:[{name:'عملية: '+(x.procedure||'—'),price:_pr,qty:1,or:x.id}],disc:0,paid:0,
+   notes:'عملية رقم '+x.no,payer:'cash',payerName:'',by:(curUser()||{}).name||(curUser()||{}).u||'',created:Date.now()};
+  s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);try{applyPayer(s,v)}catch(e){}
+  x.inv=v.id;AUD('add','فاتورة',v.id,'عملية '+x.no+' — '+num(_pr)+' ج');
+ }
+ save(s);PK.or.pid=0;go('or-'+x.id);toast(_pr>0?'اتحجزت العملية واتحملت على فاتورة':'اتحجزت العملية')};
 
 function VOr(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===id);
  if(!x)return '<p class=hint>العملية مش موجودة. <a href="#" onclick="go(\'or\');return false">رجوع</a></p>';
@@ -752,6 +762,8 @@ function VOr(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===id);
  +(x.anesth?'<p class=hint>التخدير: '+esc(x.anesth)+'</p>':'')
  +(x.team?'<p class=hint>الفريق: '+esc(x.team)+'</p>':'')
  +(x.notes?'<p class=hint>ملاحظات: '+esc(x.notes)+'</p>':'')
+ +'<p class=hint>قيمة العملية: <b>'+num(+x.price||0)+'</b> ج'
+ +(x.inv?' — <a href="#" onclick="go(\'inv-'+x.inv+'\');return false"><b>فاتورة رقم '+esc((invById(s,x.inv)||{}).no||x.inv)+'</b></a>':' — لسه متحملتش على فاتورة')+'</p>'
  +'<div class=fbtns>'
  +(x.status==='scheduled'&&canAct('orBook')?'<button class="add sm" onclick="orDone('+x.id+')">✔ تمت العملية</button> ':'')
  +(x.status==='scheduled'&&canAct('orBook')?'<button class="add sm grey" onclick="orCancel('+x.id+')">إلغاء</button> ':'')
