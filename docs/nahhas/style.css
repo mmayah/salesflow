@@ -596,3 +596,28 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
  box-shadow:0 2px 10px rgba(0,0,0,.18)}
 #upd-bar button{background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:8px;padding:5px 14px;font:inherit;cursor:pointer}
 @media print{#upd-bar{display:none!important}}
+
+/* 0.11.0: سوار المعصم وملصقات العينات */
+.bandwrap{background:#e9eef7;padding:14px;border-radius:12px}
+.sheet{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+.sheet-t{font-weight:700;color:#0B3D91;margin:6px 0 8px}
+.wband{display:flex;justify-content:space-between;align-items:center;border:2px dashed #0B3D91;border-radius:10px;padding:10px 14px;min-height:88px}
+.wb-co{font-weight:800;font-size:15px}
+.wb-en{font-size:10px;letter-spacing:.5px;color:#5a6b86;direction:ltr}
+.wb-nm{font-size:22px;font-weight:800;margin-top:4px}
+.wb-ln{font-size:12px;color:#33415c;margin-top:2px}
+.wb-r{text-align:center}
+.wb-r img{width:42px;height:42px}
+.wb-code{font-size:16px;font-weight:800;letter-spacing:2px;direction:ltr}
+.labels{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.slabel{border:1px solid #9fb0cc;border-radius:6px;padding:6px 8px;font-size:11px}
+.sl-h{font-size:9px;color:#5a6b86}
+.sl-n{font-weight:800;font-size:14px}
+.sl-l{font-size:11px;margin:2px 0}
+.sl-f{display:flex;justify-content:space-between;font-size:10px;color:#33415c;margin-top:3px}
+@media print{
+ body.printbody{background:#fff}
+ .bandwrap{background:#fff;padding:0}
+ .sheet{box-shadow:none;padding:0}
+ .labels{grid-template-columns:1fr 1fr}
+}
