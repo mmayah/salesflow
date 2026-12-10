@@ -384,3 +384,9 @@ body.night .ladder,body.night .acard,body.night .puzgrid{background:#222a45}
 @media (hover:hover){.hzm.hzmnile:hover{stroke:#2f7fc8 !important}}
 .hzm[data-hit]{pointer-events:stroke}
 .hzm.hzmnilehit{fill:none !important;stroke:rgba(0,0,0,0) !important;stroke-width:72 !important;pointer-events:stroke !important}
+
+/* الرسومات الجديدة: تدرجات وظل، والتغذية الراجعة بحلقة ملوّنة حوالين الشكل */
+.hz2{cursor:pointer;transition:filter .15s,stroke .15s}
+@media (hover:hover){.hz2:hover{filter:brightness(1.07) saturate(1.06)}}
+.hz2.ok{stroke:#2fa04e !important;stroke-width:4 !important;stroke-linejoin:round}
+.hz2.no{stroke:#e05555 !important;stroke-width:4 !important;stroke-linejoin:round}
