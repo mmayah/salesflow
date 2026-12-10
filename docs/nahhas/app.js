@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.12.0';
+const APP_VER='0.13.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1667,6 +1667,7 @@ function render(){applyUI();
   +'<div class=dr-list>'+Object.entries(TABS).filter(([k])=>canPage(k)).map(([k,v])=>
     '<button class="dr-item '+(pageOf(route)===k?'on':'')+'" onclick="drGo(\''+k+'\')">'+icOf(k)+'<span>'+v+'</span></button>').join('')+'</div>'
   +'<button class="dr-item dr-out" onclick="logout()">'+ICO.out+'<span>خروج / تبديل مستخدم</span></button>';
+ try{renderTick()}catch(e){}
  const _bn=document.getElementById('bnav');
  if(_bn){const items=[['today','الرئيسية'],['patients','المرضى'],['invoices','الفواتير'],['chat','الشات'],['more','المزيد']];
   _bn.innerHTML=items.map(([k,l])=>{
@@ -3740,7 +3741,8 @@ function printWardReport(){const s=store(),m=repMonth,r=accRange(m);
 
 /* ===== الإعدادات ===== */
 function VSettings(){const s=store(),c=s.cfg,a=accCfg(s);
- let h='<h3>🔄 تحديث البرنامج</h3><div class=panel id=upd-box>'
+ let h=tickSettingsBox(s);
+ h+='<h3>🔄 تحديث البرنامج</h3><div class=panel id=upd-box>'
  +'<div class=hint>النسخة الحالية: <b>v'+APP_VER+'</b> — '+(updIsServer()?'نسخة السيرفر':'نسخة الويب (GitHub Pages)')+'</div>'
  +'<div id=upd-res style="margin-top:8px">'+(canAct('updateSys')?'<button class="add sm" onclick="updCheck()">🔍 تحقق من التحديث</button>':'<span class=hint>التحديث للمدير بس.</span>')+'</div>'
  +'<div id=upd-info style="margin-top:10px"></div>'
@@ -5977,4 +5979,76 @@ window.drOpen=()=>{document.body.classList.add('drawer-open');const d=document.g
 window.drClose=()=>{document.body.classList.remove('drawer-open');const d=document.getElementById('drawer');if(d)d.setAttribute('aria-hidden','true')};
 window.drGo=k=>{drClose();setTimeout(()=>go(k),60)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')drClose()});
+
+
+
+/* ============ 0.13.0: شريط الإشعارات المتحرك ============ */
+const TICK_DEF={on:true,speed:70,msgs:[],auto:{patients:true,invoices:true,dispense:true,crit:true,login:false},kind:'عام'};
+const tickCfg=s=>{const c=(s.cfg&&s.cfg.ticker)||{};return Object.assign({},TICK_DEF,c,{auto:Object.assign({},TICK_DEF.auto,c.auto||{})})};
+function tickAgo(ts){const d=new Date(ts||0);if(isNaN(d)||!ts)return '';const p=n=>String(n).padStart(2,'0');
+ return p(d.getHours())+':'+p(d.getMinutes())}
+function tickAuto(s,u){
+ const c=tickCfg(s);if(!isAdmin())return [];
+ const out=[],lim=Date.now()-24*3600*1000;
+ const push=(t,at)=>{if(at&&at<lim)return;out.push({t,at:at||0})};
+ if(c.auto.patients)(s.patients||[]).slice(-8).forEach(p=>push('👤 تسجيل مريض: '+(p.name||'')+(p.no?' — ملف '+p.no:''),p.created));
+ if(c.auto.invoices)(s.invoices||[]).slice(-8).forEach(v=>{
+  const p=pat(s,v.patient)||{};push('🧾 فاتورة '+(v.no||'')+' — '+(p.name||'')+' — '+num(invTotal(v))+' ج',v.created)});
+ if(c.auto.dispense)(s.moves||[]).filter(m=>m.type==='out'&&m.patient).slice(-8).forEach(m=>{
+  const p=pat(s,m.patient)||{},it=item(s,m.item)||{};
+  const at=m.at?new Date(TODAY()+'T'+String(m.at).slice(0,5)+':00').getTime():0;
+  push('💊 صرف دواء: '+(it.name||'')+' × '+num(m.qty)+' — '+(p.name||''),at)});
+ if(c.auto.crit)(s.orders||[]).filter(o=>o.crit&&!o.critAck).slice(-6).forEach(o=>{
+  const p=pat(s,o.patient)||{};
+  push('⚠️ نتيجة حرجة — '+(p.name||'')+' — طلب '+(o.no||o.id),o.critAt?Date.now():0)});
+ if(c.auto.login)(s.audit||[]).filter(a=>a.action==='login'||a.action==='logout').slice(-6).forEach(a=>{
+  push((a.action==='login'?'🔓 دخول ':'🔒 خروج ')+(a.name||a.u||''),a.at?new Date(a.at).getTime():0)});
+ return out.sort((a,b)=>b.at-a.at).slice(0,12).map(x=>x.t+(x.at?' ('+tickAgo(x.at)+')':''))}
+function tickLines(s){
+ const c=tickCfg(s),out=[];
+ if(isAdmin())tickAuto(s).forEach(t=>out.push(t));
+ (c.msgs||[]).forEach(m=>{const t=typeof m==='string'?m:(m&&m.t)||'';if(String(t).trim())out.push(String(t).trim())});
+ return out}
+function renderTick(){
+ const s=store(),c=tickCfg(s),el=document.getElementById('tick'),tr=document.getElementById('tick-track');
+ if(!el||!tr)return;
+ const lines=tickLines(s);
+ if(!c.on||!lines.length){el.style.display='none';return}
+ el.style.display='block';
+ const one=lines.map(t=>'<span class="tick-i">'+esc(t)+'</span>').join('<span class="tick-d">•</span>');
+ tr.innerHTML=one+one;
+ const chars=lines.join(' • ').length;
+ const dur=Math.max(16,Math.min(120,Math.round(chars/Math.max(20,c.speed)*10)));
+ tr.style.animationDuration=dur+'s';
+ el.title=lines.join(' — ');
+}
+
+
+
+/* إعدادات شريط الإشعارات (المدير بس) */
+function tickSettingsBox(s){
+ const c=tickCfg(s),can=canAct('cfgEdit')||isAdmin();
+ const auto=[['patients','تسجيل مرضى'],['invoices','فواتير'],['dispense','صرف أدوية'],['crit','نتائج حرجة'],['login','دخول وخروج']];
+ const msgTxt=(c.msgs||[]).map(m=>typeof m==='string'?m:(m&&m.t)||'').join('\n');
+ return '<h3>📢 شريط الإشعارات</h3><div class="panel">'
+ +'<div class=hint>الشريط بيمشي تحت الهيدر من الشمال لليمين، وبيقف لما تحط الماوس عليه. اللي بيكتبه هنا بيظهر على كل الأجهزة.</div>'
+ +(can?'<form class=fcard onsubmit="tickSave(event)" style="margin-top:8px">'
+   +'<label style="flex-direction:row;align-items:center;gap:8px"><input type=checkbox name=on '+(c.on?'checked':'')+'> شريط الإشعارات شغال</label>'
+   +'<label>سرعة المشي (أعلى = أسرع)<input name=speed type=number min=20 max=200 step=5 value="'+(+c.speed||70)+'"></label>'
+   +'<label>نوع الرسائل<select name=kind>'+['عام','تعليمات','شكر','قائمة شرف'].map(k=>'<option '+(c.kind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>'
+   +'<label>رسايل الشريط (كل سطر رسالة)<textarea name=msgs rows=4 placeholder="مثال: شكرًا لفريق التمريض على الوردية الصعبة\\nقائمة الشرف: أ. سعيد — أ. منى">'+esc(msgTxt)+'</textarea></label>'
+   +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0">'
+    +auto.map(([k,l])=>'<label style="flex-direction:row;align-items:center;gap:6px"><input type=checkbox name=auto_'+k+' '+(c.auto[k]?'checked':'')+'> '+l+'</label>').join('')
+   +'</div>'
+   +'<div class=hint>مصادر «حركة السيستم» بتظهر للمدير بس. باقي المستخدمين بيشوفوا الرسايل المكتوبة هنا.</div>'
+   +'<div class=fbtns><button class=add>حفظ الشريط</button></div></form>'
+   :'<div class=hint>تعديل الشريط للمدير بس. اللي ظاهرلك دلوقتي: '+(tickLines(s).join(' • ')||'مفيش رسايل')+'</div>')
+ +'</div>'}
+window.tickSave=e=>{e.preventDefault();const s=store(),f=Object.fromEntries(new FormData(e.target));
+ const c=tickCfg(s);
+ c.on=!!f.on;c.speed=Math.max(20,Math.min(200,+f.speed||70));c.kind=f.kind||'عام';
+ c.msgs=String(f.msgs||'').split('\n').map(x=>x.trim()).filter(Boolean).map(t=>({t}));
+ c.auto={patients:!!f.auto_patients,invoices:!!f.auto_invoices,dispense:!!f.auto_dispense,crit:!!f.auto_crit,login:!!f.auto_login};
+ s.cfg.ticker=c;AUD('edit','شريط الإشعارات',0,'تحديث شريط الإشعارات — '+c.msgs.length+' رسالة');
+ save(s);toast('اتحفظ شريط الإشعارات');render()};
 
