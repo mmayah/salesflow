@@ -708,3 +708,7 @@ body.drawer-open #drawer{transform:none}
 @media(prefers-reduced-motion:reduce){.tick-track{animation:none!important;transform:none!important;white-space:normal;padding:6px 44px}}
 @media(max-width:820px){#tick{height:30px}.tick-track{font-size:.82rem}}
 @media print{#tick{display:none!important}}
+
+/* 0.17.0: رسائل خطأ واضحة في شاشات الدخول */
+.lg-err{background:#fdecec;border:1px solid #e6a5a5;color:#a31515;border-radius:10px;
+ padding:10px 12px;margin:10px 0;font-weight:700;text-align:center}

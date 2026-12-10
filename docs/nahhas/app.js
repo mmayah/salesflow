@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.16.0';
+const APP_VER='0.18.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -350,9 +350,12 @@ function renderLogin(msg){const nav=document.getElementById('nav');if(nav)nav.in
  const hb=document.querySelector('.hbtns');if(hb)hb.innerHTML='<span class=who>v'+APP_VER+'</span>';
  document.getElementById('app').innerHTML='<div class=gate><img src="img/logo.png" alt="" class=gate-logo>'
   +'<h2>مستشفى النحاس التخصصي <small>دخول</small></h2><p class=gate-en>EL NAHAS SPECIALIZED HOSPITAL</p>'
+  +(msg?'<p class=lg-err>'+esc(msg)+'</p>':'')
   +'<form id=lg-form><input name=u placeholder="اسم المستخدم" autocomplete=username required dir=ltr>'
   +'<input name=p type=password placeholder="كلمة السر" autocomplete=current-password required dir=ltr>'
-  +'<button class=add>دخول</button></form>'+(msg?'<p class=over>'+esc(msg)+'</p>':'')
+  +'<button class=add>دخول</button></form>'
+  +'<p class=hint>أول مرة على الجهاز ده؟ <a href="#" onclick="renderSetup();return false"><b>اعمل حساب المدير</b></a></p>'
+  +'<p class=hint>الحساب والبيانات بيتحفظوا في المتصفح ده بس — مش نفس حساب نسخة السيرفر على الكمبيوتر.</p>'
   +'<p class=hint>الإصدار '+APP_VER+'</p></div>';
  const f=document.getElementById('lg-form');
  f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);
@@ -366,11 +369,13 @@ function renderLogin(msg){const nav=document.getElementById('nav');if(nav)nav.in
 function renderSetup(msg){const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
  document.getElementById('app').innerHTML='<div class=gate><img src="img/logo.png" alt="" class=gate-logo>'
   +'<h2>أول مرة</h2><p class=gate-en>EL NAHAS SPECIALIZED HOSPITAL</p><p class=hint>اعمل حساب المدير (صاحب المستشفى). منه هتضيف الموظفين وتحدد كل واحد يشوف إيه.</p>'
+  +(msg?'<p class=lg-err>'+esc(msg)+'</p>':'')
   +'<form id=st-form><input name=name placeholder="اسمك (بيظهر فوق)" required>'
   +'<input name=u placeholder="اسم المستخدم للدخول" autocomplete=username required dir=ltr>'
   +'<input name=p type=password placeholder="كلمة السر" autocomplete=new-password required dir=ltr>'
   +'<input name=p2 type=password placeholder="كلمة السر تاني" autocomplete=new-password required dir=ltr>'
-  +'<button class=add>إنشاء الحساب</button></form>'+(msg?'<p class=over>'+esc(msg)+'</p>':'')
+  +'<button class=add>إنشاء الحساب</button></form>'
+  +'<p class=hint>عندك حساب بالفعل على الجهاز ده؟ <a href="#" onclick="renderLogin();return false"><b>دخول</b></a></p>'
   +'<p class=hint>الإصدار '+APP_VER+' — بياناتك بتتحفظ على الجهاز.</p></div>';
  const f=document.getElementById('st-form');
  f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);
