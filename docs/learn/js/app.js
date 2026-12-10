@@ -256,7 +256,8 @@
     $('quizMascot').className = 'quizmascot';
     var box = $('qOptions'), bar = $('orderBar');
     box.innerHTML = '';
-    q.answered = false; q.orderSel = [];
+    q.answered = false; q.orderSel = []; q.qStart = Date.now();
+    if (typeof q.level !== 'number') q.level = 1;
 
     if (item.type === 'hotspot') {
       bar.hidden = true;
@@ -391,6 +392,31 @@
     var right = item.type === 'tf' ? (item.answer ? 'صح' : 'خطأ') : item.options[item.answer];
     finishAnswer(ok, item, right);
   }
+  function diffScore(it) {
+    if (typeof it.d === 'number') return it.d;
+    var t = { tf: 0, mcq: 1, dict: 2, match: 2, order: 2, hotspot: 1, listen: 2 }[it.type];
+    return (t === undefined) ? 1 : t;
+  }
+  function adapt(q, item, ok) {
+    var secs = q.qStart ? (Date.now() - q.qStart) / 1000 : 99;
+    var before = q.level;
+    if (ok && secs <= 9 && q.level < 2) q.level++;
+    else if (!ok && q.level > 0) q.level--;
+    if (!q.wrongs) q.wrongs = {};
+    if (!ok) q.wrongs[item.__qi] = (q.wrongs[item.__qi] || 0) + 1;
+    if (q.level !== before && window.App && App.toast) {
+      if (q.level > before) App.toast('شكلك فهمت! هنجيب لك أسئلة أصعب شوية 💪');
+      else App.toast('تعالى ناخدها بالراحة — أسئلة أسهل شوية 🙂');
+    }
+    var rest = q.qs.slice(q.i + 1);
+    if (rest.length > 1) {
+      rest.sort(function (a, b) {
+        var da = diffScore(a), db = diffScore(b);
+        return (q.level === 0) ? (da - db) : (q.level === 2 ? (db - da) : 0);
+      });
+      q.qs = q.qs.slice(0, q.i + 1).concat(rest);
+    }
+  }
   function finishAnswer(ok, item, rightText) {
     var q = App.quiz; if (q.answered) return;
     q.answered = true;
@@ -405,6 +431,7 @@
       q.correct = Object.keys(q.solved).length;
     } else if (ok) q.correct++;
     Store.recordTopic(q.grade, q.sid, item.topic || 'عام', ok);
+    adapt(q, item, ok);
     var opts = document.querySelectorAll('#qOptions .opt');
     for (var i = 0; i < opts.length; i++) {
       opts[i].disabled = true;
@@ -418,7 +445,9 @@
     fb.hidden = false;
     fb.className = 'feedback ' + (ok ? 'ok' : 'no');
     $('fbTitle').textContent = ok ? 'إجابة صحيحة! 🎉' : 'الإجابة الصح: ' + rightText;
-    $('fbWhy').textContent = item.explain || '';
+    var why = item.explain || '';
+    if (!ok && q.wrongs && q.wrongs[item.__qi] >= 2) why = (item.hint ? item.hint + ' · ' : '') + 'خلاصة تكرر معاك: ' + why;
+    $('fbWhy').textContent = why;
     $('quizMascot').innerHTML = mascot(ok ? 'party' : 'sad');
     $('quizMascot').className = 'quizmascot ' + (ok ? 'happy' : 'sad');
     if (ok) Snd.correct(); else Snd.wrong();
