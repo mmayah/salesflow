@@ -712,3 +712,8 @@ body.drawer-open #drawer{transform:none}
 /* 0.17.0: رسائل خطأ واضحة في شاشات الدخول */
 .lg-err{background:#fdecec;border:1px solid #e6a5a5;color:#a31515;border-radius:10px;
  padding:10px 12px;margin:10px 0;font-weight:700;text-align:center}
+
+/* 0.21.0: نسخة تجربة — دخول سريع */
+.trialbox{background:#fff8e6;border:1px solid #e8cf8a;color:#7a5b00;border-radius:10px;
+ padding:10px 12px;margin:12px 0 10px;font-size:.9rem;line-height:1.6;text-align:center}
+.gate .add.qk{width:100%;background:#0f7a3d;margin-top:2px}

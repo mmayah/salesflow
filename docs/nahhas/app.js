@@ -343,6 +343,7 @@ async function verifyPass(pass,acc){try{return (await pbk(pass,acc.salt))===acc.
 
 /* ===== الدخول ===== */
 window.logout=async()=>{if(!(await ask('هترجع لشاشة الدخول.','تسجيل خروج؟','اخرج')))return;
+ try{localStorage.setItem('nh.quick','0')}catch(e){}
  clearSession();renderLogin()};
 window.switchUser=()=>logout();
 
@@ -355,6 +356,7 @@ function renderLogin(msg){const nav=document.getElementById('nav');if(nav)nav.in
   +'<input name=p type=password placeholder="كلمة السر" autocomplete=current-password required dir=ltr>'
   +'<button class=add>دخول</button></form>'
   +'<p class=hint>أول مرة على الجهاز ده؟ <a href="#" onclick="renderSetup();return false"><b>اعمل حساب المدير</b></a></p>'
+  +quickBtn()
   +'<p class=hint>الحساب والبيانات بيتحفظوا في المتصفح ده بس — مش نفس حساب نسخة السيرفر على الكمبيوتر.</p>'
   +'<p class=hint>الإصدار '+APP_VER+'</p></div>';
  const f=document.getElementById('lg-form');
@@ -366,6 +368,15 @@ function renderLogin(msg){const nav=document.getElementById('nav');if(nav)nav.in
   if(!(await verifyPass(pw,acc)))return renderLogin('كلمة السر غلط');
   setSession(acc.u);route='today';render()}}
 
+const isTrialWeb=()=>{try{return !updIsServer()}catch(e){return true}};
+window.quickAdmin=()=>{
+ const us=usersStore();let acc=us.users.find(x=>x.role==='admin'&&!x.disabled);
+ if(!acc){acc={u:'manager',name:'مدير المستشفى',role:'admin',salt:rnd(8),hash:'',disabled:false,
+  perm:{pages:PAGE_DEF.map(x=>x[0]),acts:ACT_DEF.map(x=>x[0])},created:Date.now()};us.users.push(acc);saveUsers(us)}
+ try{localStorage.setItem('nh.quick','1')}catch(e){}
+ setSession(acc.u);route='today';render();toast('دخلت كمدير — نسخة تجربة')};
+const quickBtn=()=>isTrialWeb()?'<div class=trialbox><b>نسخة تجربة على المتصفح</b><br>النظام الحقيقي هو برنامج السيرفر (El-Nahas-Server.exe) على كمبيوتر المستشفى. البيانات هنا على المتصفح ده بس.</div>'
+ +'<button class="add qk" type=button onclick="quickAdmin()">دخول سريع كمدير (من غير باسورد)</button>':'';
 function renderSetup(msg){const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
  document.getElementById('app').innerHTML='<div class=gate><img src="img/logo.png" alt="" class=gate-logo>'
   +'<h2>أول مرة</h2><p class=gate-en>EL NAHAS SPECIALIZED HOSPITAL</p><p class=hint>اعمل حساب المدير (صاحب المستشفى). منه هتضيف الموظفين وتحدد كل واحد يشوف إيه.</p>'
@@ -376,6 +387,7 @@ function renderSetup(msg){const nav=document.getElementById('nav');if(nav)nav.in
   +'<input name=p2 type=password placeholder="كلمة السر تاني" autocomplete=new-password required dir=ltr>'
   +'<button class=add>إنشاء الحساب</button></form>'
   +'<p class=hint>عندك حساب بالفعل على الجهاز ده؟ <a href="#" onclick="renderLogin();return false"><b>دخول</b></a></p>'
+  +quickBtn()
   +'<p class=hint>الإصدار '+APP_VER+' — بياناتك بتتحفظ على الجهاز.</p></div>';
  const f=document.getElementById('st-form');
  f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);
@@ -390,7 +402,11 @@ function renderSetup(msg){const nav=document.getElementById('nav');if(nav)nav.in
   saveUsers(us);setSession(un);route='today';render();toast('اتعمل حساب المدير')}}
 
 function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup();
- const u=curUser();if(!u){clearSession();return renderLogin()}
+ const u=curUser();if(!u){
+  if(isTrialWeb()){try{if(localStorage.getItem('nh.quick')==='1'){
+    const a=us.users.find(x=>x.role==='admin'&&!x.disabled);
+    if(a){setSession(a.u);route=homePage();return render()}}}catch(e){}}
+  clearSession();return renderLogin()}
  const h=decodeURIComponent(String(location.hash||'').replace(/^#/,''));
  route=(h&&canPage(pageOf(h)))?h:homePage();render()}
 
@@ -1672,6 +1688,7 @@ function pageOf(r){if(!r)return 'today';
 function homePage(){const p=PAGE_DEF.find(([k])=>canPage(k));return p?p[0]:'today'}
 function go(r){if(!canPage(pageOf(r))){toast('مش مسموح لك بالصفحة دي');r=homePage()}route=r;render();window.scrollTo(0,0)}
 function render(){applyUI();
+ try{sessionStorage.removeItem('nh.rl')}catch(e){}
  const u=curUser();if(!u)return;
  const nav=document.getElementById('nav'),hb=document.querySelector('.hbtns');
  if(hb)hb.innerHTML='<span class=hsearch><input id=hq placeholder="🔍 بحث مريض" autocomplete=off oninput="hqSet(this.value)"><div id=hqr class=hqres></div></span>'
@@ -5073,7 +5090,6 @@ window.printCustodyReport=()=>accPrint(custodyReportHTML(),'تقرير العه�
 
 /* السحابة بتقولنا لما تتوصل/تتفصل عشان نحدّث */
 window.onCloudState=()=>{if(curUser())render()};
-applyUI();bootAuth();
 
 
 /* ================= 0.9.0 — الشات والتعليمات ================= */
@@ -6090,3 +6106,5 @@ window.tickSave=e=>{e.preventDefault();const s=store(),f=Object.fromEntries(new 
  s.cfg.ticker=c;AUD('edit','شريط الإشعارات',0,'تحديث شريط الإشعارات — '+c.msgs.length+' رسالة');
  save(s);toast('اتحفظ شريط الإشعارات');render()};
 
+/* 0.21.0: الإقلاع في آخر الملف بعد تعريف كل الدوال والثوابت (كان بيكسر إعادة التحميل) */
+applyUI();bootAuth();

@@ -34,6 +34,7 @@ function between(src, startMark, endMark, to, label) {
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 for (const f of ['style.css', 'fonts.css', 'manifest.json']) fs.copyFileSync(path.join(SRC, f), path.join(OUT, f));
+fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify({ ver: VER, at: new Date().toISOString() }), 'utf8');
 for (const d of ['fonts', 'img', 'vendor']) fs.cpSync(path.join(SRC, d), path.join(OUT, d), { recursive: true });
 fs.copyFileSync(path.join(HERE, 'client', 'net.js'), path.join(OUT, 'net.js'));
 
@@ -46,8 +47,8 @@ app = once(app,
   'store');
 
 app = once(app,
-  "const save=s=>{localStorage.setItem(KEY,JSON.stringify(s));localStorage.setItem(KEY+'.mt',String(Date.now()));localStorage.setItem(KEY+'.dirty','1');if(window.cloudPush)cloudPush()};",
-  "const save=s=>{NH.save(s)};",
+  "const save0=s=>{const out=_prepSave(s);localStorage.setItem(KEY,JSON.stringify(out));localStorage.setItem(KEY+'.mt',String(Date.now()));localStorage.setItem(KEY+'.dirty','1');if(window.cloudPush)cloudPush()};",
+  "const save0=s=>{const out=_prepSave(s);NH.save(out)};",
   'save');
 
 app = once(app,
@@ -113,22 +114,24 @@ app = between(app,
 /* التشغيل: بانتظار السيرفر قبل أي حاجة */
 app = once(app, "applyUI();bootAuth();", "NH.boot();", 'boot');
 
-app = once(app, "const APP_VER='0.5.0';", "const APP_VER='" + VER + "';", 'ver');
+if (!/const APP_VER='[0-9.]+';/.test(app)) die('مش لاقي APP_VER في app.js');
+app = app.replace(/const APP_VER='[0-9.]+';/, "const APP_VER='" + VER + "';");
 
 fs.writeFileSync(path.join(OUT, 'app.js'), app, 'utf8');
 
 /* ---------- index.html ---------- */
 let html = read(path.join(SRC, 'index.html'));
 const before = html;
-html = html.replace(/<script src="app\.js\?v=[^"]*"><\/script><script type="module" src="cloud\.js"><\/script>/,
+html = html.replace(/<script src="app(?:\.[0-9.]+)?\.js(?:\?v=[^"]*)?"><\/script><script type="module" src="cloud\.js"><\/script>/,
   '<script src="net.js?v=' + VER + '"></script><script src="app.js?v=' + VER + '"></script>');
+html = html.replace(/style(?:\.[0-9.]+)?\.css(?:\?v=[0-9.]+)?/g, 'style.css?v=' + VER);
 if (html === before) die('مش لاقي سكربتات index.html');
-html = html.replace(/\?v=0\.5\.0/g, '?v=' + VER);
+html = html.replace(/\?v=[0-9.]+/g, '?v=' + VER);
 fs.writeFileSync(path.join(OUT, 'index.html'), html, 'utf8');
 
 /* ---------- فحص ---------- */
 const checks = [
-  ['app.js فيه NH.save', fs.readFileSync(path.join(OUT, 'app.js'), 'utf8').includes('const save=s=>{NH.save(s)};')],
+  ['app.js فيه NH.save', fs.readFileSync(path.join(OUT, 'app.js'), 'utf8').includes('const save0=s=>{const out=_prepSave(s);NH.save(out)};')],
   ['app.js فيه NH.boot', fs.readFileSync(path.join(OUT, 'app.js'), 'utf8').includes('\nNH.boot();')],
   ['index.html فيه net.js', fs.readFileSync(path.join(OUT, 'index.html'), 'utf8').includes('net.js?v=')],
   ['index.html مفيش cloud.js', !fs.readFileSync(path.join(OUT, 'index.html'), 'utf8').includes('cloud.js')],
@@ -145,7 +148,7 @@ if (process.argv.includes('--zip')) {
   const stage = path.join(dist, 'El-Nahas-Server');
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(stage, { recursive: true });
-  for (const f of ['server.js', 'cloud.js', 'dpapi.js', 'mail.js', 'package.json', 'start.cmd', 'README-AR.txt', 'TEST-3-DEVICES-AR.txt', 'CLOUD-SETUP-AR.txt']) {
+  for (const f of ['server.js', 'cloud.js', 'dpapi.js', 'mail.js', 'updater.js', 'apply-update.js', 'service.js', 'package.json', 'start.cmd', 'README-AR.txt', 'TEST-3-DEVICES-AR.txt', 'CLOUD-SETUP-AR.txt']) {
     if (!fs.existsSync(path.join(HERE, f))) continue;
     let t = fs.readFileSync(path.join(HERE, f), 'utf8').replace(/\r\n/g, '\n');
     if (f.endsWith('.cmd')) t = t.replace(/\n/g, '\r\n');          // ويندوز بيحب CRLF في الدوس
