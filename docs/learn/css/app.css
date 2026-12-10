@@ -347,3 +347,11 @@ body.night .ladder,body.night .acard,body.night .puzgrid{background:#222a45}
 .exitN{font-size:13px;color:#6b7192;line-height:1.6;margin-bottom:16px}
 .exitB{display:flex;gap:10px}
 .exitB .btn{flex:1;margin:0}
+
+/* أسئلة «دوس على الصورة» */
+.hotwrap{background:#fff;border-radius:18px;padding:8px;margin:6px 0 10px;box-shadow:0 4px 14px rgba(40,50,90,.08)}
+.hotimg{width:100%;height:auto;display:block;border-radius:12px;touch-action:manipulation}
+.hz{fill:#cfe0ff;stroke:#7b93d1;stroke-width:3;stroke-linejoin:round;cursor:pointer;transition:fill .15s}
+.hz:hover{fill:#bcd4ff}
+.hz.ok{fill:#8fe0a0 !important;stroke:#38a558 !important}
+.hz.no{fill:#ffb3b3 !important;stroke:#e05555 !important}

@@ -206,8 +206,8 @@
     if (opts.minutes) {
       X.endsAt = Date.now() + opts.minutes * 60000;
       X.timer = setInterval(function () {
+        if (!X) { return; }
         var left = Math.max(0, Math.round((X.endsAt - Date.now()) / 1000));
-        if (!X) return;
         $('sxCount').textContent = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
         if (left <= 0) { clearInterval(X.timer); finishSession(true); }
       }, 500);

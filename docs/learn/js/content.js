@@ -38,11 +38,16 @@
       if (typeof q.answer !== 'number' || q.answer < 0 || (Array.isArray(q.options) && q.answer >= q.options.length)) errs.push(p + 'رقم الإجابة غير صحيح (answer)');
     } else if (q.type === 'tf') {
       if (typeof q.answer !== 'boolean') errs.push(p + 'إجابة صح/خطأ لازم true أو false');
+    } else if (q.type === 'hotspot') {
+      if (typeof q.img !== 'string' || !q.img.trim()) errs.push(p + 'اسم الصورة مفقود (img)');
+      if (typeof q.answer !== 'string' || !q.answer.trim()) errs.push(p + 'منطقة الإجابة مفقودة (answer)');
+      if (!Array.isArray(q.zones) || q.zones.length < 2) errs.push(p + 'مناطق الصورة ناقصة (zones)');
+      else if (q.zones.some(function (z) { return !z || typeof z.id !== 'string' || !z.id; })) errs.push(p + 'منطقة بدون id في zones');
     } else if (q.type === 'order') {
       if (!Array.isArray(q.items) || q.items.length < 2) errs.push(p + 'عناصر الترتيب ناقصة (items)');
       else if (q.items.some(function (o) { return typeof o !== 'string' || !o.trim(); })) errs.push(p + 'عنصر فارغ في items');
     } else {
-      errs.push(p + 'نوع سؤال غير معروف: ' + q.type + ' (المسموح mcq أو tf أو order)');
+      errs.push(p + 'نوع سؤال غير معروف: ' + q.type + ' (المسموح mcq أو tf أو order أو hotspot)');
     }
   }
   function validateSubject(d, errs, where) {

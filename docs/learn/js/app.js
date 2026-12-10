@@ -225,7 +225,7 @@
     $('qprog').style.width = Math.round(solvedN / totQ * 100) + '%';
     $('qcount').textContent = ar(Math.min(solvedN + 1, totQ)) + '/' + ar(totQ);
     $('qTopic').textContent = item.topic || 'مذاكرة';
-    $('qType').textContent = item.type === 'tf' ? 'صح أم خطأ' : (item.type === 'order' ? 'ترتيب' : 'اختيار من متعدد');
+    $('qType').textContent = item.type === 'tf' ? 'صح أم خطأ' : (item.type === 'order' ? 'ترتيب' : (item.type === 'hotspot' ? 'دوس على الصورة' : 'اختيار من متعدد'));
     $('qText').textContent = item.q || '';
     $('feedback').hidden = true;
     $('quizMascot').innerHTML = mascot('happy');
@@ -234,7 +234,10 @@
     box.innerHTML = '';
     q.answered = false; q.orderSel = [];
 
-    if (item.type === 'order') {
+    if (item.type === 'hotspot') {
+      bar.hidden = true;
+      box.innerHTML = '<div class="hotwrap">' + ((window.Arts && Arts[item.img]) || '<div class="empty">الصورة مش موجودة</div>') + '</div>';
+    } else if (item.type === 'order') {
       bar.hidden = false;
       var pool = shuffle(item.items.map(function (t, i) { return { t: t, k: i }; }));
       box.innerHTML = pool.map(function (o) {
@@ -262,6 +265,20 @@
     var q = App.quiz, item = q.qs[q.i];
     var ok = q.orderSel.length === item.items.length && q.orderSel.every(function (k, i) { return k === i; });
     finishAnswer(ok, item, item.items.join(' ← '));
+  }
+  function pickHot(el) {
+    var q = App.quiz, item = q.qs[q.i];
+    if (q.answered) return;
+    var z = el.getAttribute('data-zone');
+    var ok = z === item.answer;
+    var all = document.querySelectorAll('#qOptions [data-zone]');
+    for (var i = 0; i < all.length; i++) {
+      var zz = all[i].getAttribute('data-zone');
+      if (zz === item.answer) all[i].classList.add('ok');
+      else if (zz === z && !ok) all[i].classList.add('no');
+    }
+    var right = (item.zones || []).filter(function (x) { return x.id === item.answer; })[0];
+    finishAnswer(ok, item, right ? right.label : '');
   }
   function pickAnswer(idx) {
     var q = App.quiz; if (q.answered) return;
@@ -534,8 +551,9 @@
     };
     $('fbNext').onclick = nextQuestion;
     $('qOptions').addEventListener('click', function (e) {
-      var b = e.target.closest('.opt'); if (!b || b.disabled) return;
+      var b = e.target.closest('[data-pick],[data-order],[data-zone]'); if (!b || b.disabled) return;
       if (b.hasAttribute('data-pick')) pickAnswer(+b.getAttribute('data-pick'));
+      else if (b.hasAttribute('data-zone')) pickHot(b);
       else if (b.hasAttribute('data-order')) {
         var k = +b.getAttribute('data-order');
         App.quiz.orderSel.push(k);
