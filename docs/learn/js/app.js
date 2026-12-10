@@ -91,6 +91,7 @@
       Snd.click(); App.grade = b.getAttribute('data-grade'); S.grade = App.grade; Store.save(); renderHome();
     };
 
+    if (window.Extra) Extra.renderQuick();
     $('worlds').innerHTML = (g.subjects || []).map(function (s) {
       var n = (s.stages || []).length;
       var got = Store.subjectStars(g.id, s.id, n), max = n * 3;
@@ -136,6 +137,15 @@
         '<span class="nstars">' + stTxt + '</span></div>';
     }).join('');
     $('mapFoot').innerHTML = '<div class="tip" style="margin-top:0"><b>النجوم إزاي؟</b> ٣ نجوم لو جاوبت ٩٠٪ أو أكتر، ونجمتين من ٧٠٪، ونجمة من ٥٠٪. المرحلة اللي بعدها بتفتح لما تاخد نجمة على الأقل.</div>';
+    if (doneAll && window.Extra) {
+      var cb = document.createElement('button');
+      cb.className = 'btn gold';
+      cb.id = 'btnCert';
+      cb.textContent = '🏅 خد شهادة إتمام ' + s.name;
+      cb.style.margin = '0 0 12px';
+      $('mapFoot').insertBefore(cb, $('mapFoot').firstChild);
+      cb.onclick = function () { Snd.win(); Extra.openCert(g.id, sid); };
+    }
     $('mapPath').onclick = function (e) {
       var n = e.target.closest('[data-stage]'); if (!n) return;
       var i = +n.getAttribute('data-stage');
@@ -148,7 +158,8 @@
   function startStage(si) {
     var g = currentGrade(), s = subjectOf(g.id, App.subject);
     var st = s.stages[si];
-    App.quiz = { grade: g.id, sid: s.id, si: si, stage: st, qs: shuffle(st.questions || []), i: 0, correct: 0, answered: false, orderSel: [] };
+    var qlist = (st.questions || []).map(function (it, idx) { var c = {}; for (var k in it) c[k] = it[k]; c.__qi = idx; return c; });
+    App.quiz = { grade: g.id, sid: s.id, si: si, stage: st, qs: shuffle(qlist), i: 0, correct: 0, answered: false, orderSel: [] };
     $('qprog').style.width = '0%';
     show('scr-quiz');
     renderQuestion();
@@ -209,6 +220,7 @@
     var q = App.quiz; if (q.answered) return;
     q.answered = true; if (ok) q.correct++;
     Store.recordTopic(q.grade, q.sid, item.topic || 'عام', ok);
+    if (!ok && typeof item.__qi === 'number' && Store.addReview) Store.addReview(q.grade, q.sid, q.si, item.__qi);
     var opts = document.querySelectorAll('#qOptions .opt');
     for (var i = 0; i < opts.length; i++) {
       opts[i].disabled = true;
@@ -242,6 +254,7 @@
     var coins = q.correct * 5 + (stars > 0 ? 10 + stars * 5 : 0);
     Store.addCoins(coins);
     if (stars > 0) Store.openNext(q.grade, q.sid, q.si);
+    if (Store.bumpStage) Store.bumpStage();
     var streak = Store.touchStreak();
     App.lastResult = { grade: q.grade, sid: q.sid, si: q.si, stars: stars, coins: coins, correct: q.correct, total: total };
     var s = subjectOf(q.grade, q.sid);
@@ -478,6 +491,19 @@
       else if (nav === 'badges') openBadges();
     };
     document.addEventListener('click', function () { Snd.unlock(); }, { once: true });
+
+    // عدّاد وقت اللعب اليومي + تنبيه لما الوقت يخلص
+    setInterval(function () {
+      var st = Store.bumpMinutes ? Store.bumpMinutes(1) : null;
+      if (!st || !st.limitMinutes) return;
+      var left = Store.timeLeft();
+      if (left <= 0 && st.parentAlert !== Store.today()) {
+        Store.setSettings({ parentAlert: Store.today() });
+        openModal('خلص وقت اللعب النهاردة ⏰',
+          '<p>أهل البيت حددوا وقت للعب، والوقت خلص. تعالى بكرة تكمّل مذاكرتك.</p>' +
+          '<p class="pnote">تقدّمك كله محفوظ ومش هيتأثر.</p>');
+      }
+    }, 60000);
   }
 
   function boot() {
@@ -505,7 +531,10 @@
   window.App = {
     boot: boot, renderHome: renderHome, renderTopbar: renderTopbar, show: show, toast: toast,
     ar: ar, mascot: mascot, currentGrade: currentGrade, subjectOf: subjectOf, grades: grades,
-    openMap: openMap, startStage: startStage, checkBadges: checkBadges, openModal: openModal, quiz: function () { return App.quiz; }
+    openMap: openMap, startStage: startStage, checkBadges: checkBadges, openModal: openModal, quiz: function () { return App.quiz; },
+    esc: esc, gradeId: function () { return currentGrade().id; }, gradeById: gradeById,
+    subjectsOf: function (gid) { var g = gradeById(gid); return (g && g.subjects) || []; },
+    openParents: openParents, startSessionExt: function (o) { return window.Extra && Extra.openExamSetup && o; }
   };
   document.addEventListener('DOMContentLoaded', boot);
 })();

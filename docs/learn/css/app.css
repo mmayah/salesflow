@@ -242,3 +242,58 @@ button,input{font-family:inherit}
   .worlds{grid-template-columns:1fr 1fr}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- إضافات: ملفات الأطفال، التحديات، الشهادة، الإعدادات ---------- */
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+.quick .qcard2:first-child{grid-column:1 / -1}
+.qcard2{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#fff;border:1px solid #fff;border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);text-align:right;cursor:pointer;font-family:inherit}
+.qcard2 .qi{font-size:20px}
+.qcard2 b{font-size:15px;color:var(--ink)}
+.qcard2 .qs{font-size:12px;color:var(--ink2)}
+.qcard2.done{background:#eafaf1;border-color:#b2f2ce}
+.profgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.profcard{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px;font-family:inherit;cursor:pointer}
+.profcard.on{border-color:var(--brand);background:#f2f6ff}
+.profcard .pav{font-size:30px;line-height:1}
+.profcard b{font-size:14px}
+.profcard .pmeta{font-size:11.5px;color:var(--ink2)}
+.avgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.av{font-size:24px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:6px 0;cursor:pointer;font-family:inherit}
+.av.on{border-color:var(--brand);background:#eef3ff}
+.themegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.th{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px;font-family:inherit;font-size:13px;cursor:pointer;justify-content:center}
+.th i{width:16px;height:16px;border-radius:50%;background:var(--tc);display:inline-block}
+.th.on{border-color:var(--tc)}
+.pickrow{display:flex;flex-wrap:wrap;gap:8px}
+.pick{background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 12px;font-family:inherit;font-size:13.5px;cursor:pointer}
+.pick.on{border-color:var(--brand);background:#eef3ff;font-weight:700}
+.settingsrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.lbl{display:block;font-size:13px;color:var(--ink2);margin:12px 0 6px;font-weight:700}
+.inp{width:100%;padding:11px 12px;border:2px solid var(--line);border-radius:14px;font-family:inherit;font-size:15px;margin-bottom:6px}
+.filelabel2{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.filelabel2 input{display:none}
+.exscore{font-size:64px;font-weight:900;color:var(--brand);line-height:1}
+.certwrap{padding:6px 0 20px}
+.cert{background:#fff;border:6px double var(--gold);border-radius:18px;padding:26px 18px;text-align:center;box-shadow:var(--shadow)}
+.cert h1{font-size:24px;margin:6px 0 14px;color:var(--brand-d)}
+.certbadge{font-size:40px}
+.certline{color:var(--ink2);font-size:14px;margin:6px 0}
+.certname{font-size:26px;font-weight:900;margin:4px 0;color:var(--ink)}
+.certsub{font-size:20px;font-weight:800;margin:4px 0;color:var(--green)}
+.certstars{font-size:18px;letter-spacing:2px;margin:12px 0;line-height:1.6}
+.certfoot{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-top:18px;border-top:1px dashed var(--line);padding-top:10px}
+.certbtns{display:grid;gap:10px;margin-top:16px}
+body.night{background:#151a2e}
+body.night .world,body.night .node,body.night .qcard,body.night .qcard2,body.night .resultcard,
+body.night .pcard,body.night .modalcard,body.night .cert,body.night .game,body.night .profcard,
+body.night .av,body.night .th,body.night .pick,body.night .inp,body.night .chip{background:#222a45;color:#e7ebff;border-color:#2d3757}
+body.night .hero,body.night .tip{background:#1d2440;color:#dfe5ff}
+body.night .pname,body.night .wname,body.night .ntitle,body.night .qtext,body.night .qcard2 b,body.night .resScore,body.night h2,body.night h3{color:#eef2ff}
+body.night .wsub,body.night .nsub,body.night .qcard2 .qs,body.night .pnote,body.night .pn{color:#a9b2d6}
+body.night .opt,body.night .btn.ghost{background:#222a45;color:#e7ebff;border-color:#2d3757}
+body.night .tabbar{background:#1b2238}
+@media print{
+  .topbar,.tabbar,.certbtns,.screen:not(#scr-cert){display:none!important}
+  body{background:#fff}
+  .cert{border-width:4px;box-shadow:none;margin:0}
+}

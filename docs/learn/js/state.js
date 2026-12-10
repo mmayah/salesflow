@@ -1,88 +1,286 @@
-/* نجّوم المذاكرة — حفظ التقدّم في الجهاز (localStorage) */
+/* نجّوم المذاكرة — حفظ التقدّم في الجهاز (localStorage) + أكتر من طفل على نفس الجهاز */
 (function () {
-  var KEY = 'nogoom_state_v1';
-  var def = {
-    name: '', grade: 'g5', coins: 0,
-    streak: { count: 0, last: '' },
-    stars: {}, unlocked: {}, topics: {},
-    badges: [], games: {}, answered: 0, correct: 0,
-    muted: false, contentVersion: 1
-  };
-  var S = null;
-  function clone(o) { return JSON.parse(JSON.stringify(o)); }
-  function load() {
-    if (S) return S;
-    var raw = null;
-    try { raw = localStorage.getItem(KEY); } catch (e) {}
-    var base = clone(def);
-    if (raw) {
-      try {
-        var p = JSON.parse(raw);
-        for (var k in base) if (Object.prototype.hasOwnProperty.call(p, k)) base[k] = p[k];
-        if (!base.streak || typeof base.streak.count !== 'number') base.streak = { count: 0, last: '' };
-      } catch (e) {}
-    }
-    S = base;
-    return S;
+  var KEY = 'nogoom_profiles_v2';
+  var OLD = 'nogoom_state_v1';
+
+  function blank(name, avatar) {
+    return {
+      id: '', name: name || '', avatar: avatar || '🦊', grade: 'g5', coins: 0,
+      streak: { count: 0, last: '' },
+      stars: {}, unlocked: {}, topics: {},
+      badges: [], games: {}, answered: 0, correct: 0,
+      muted: false,
+      review: {},                                   // مفتاح السؤال -> { g, s, si, qi, due, level, cs }
+      daily: { date: '', done: false, score: 0 },
+      exams: [],                                    // { date, g, s, score, total }
+      settings: { theme: 'blue', night: false, limitMinutes: 0, goalStages: 0, usedDate: '', usedMinutes: 0, stagesToday: 0, parentAlert: '' },
+      created: ''
+    };
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-  function reset() { S = clone(def); save(); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function pad(n) { return ('0' + n).slice(-2); }
   function dayStr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function today() { return dayStr(new Date()); }
-  function yesterday() { var d = new Date(); d.setDate(d.getDate() - 1); return dayStr(d); }
+  function addDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return dayStr(d); }
+  function yesterday() { return addDays(-1); }
+  function uid() { return 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36); }
+
+  var DB = null;
+
+  function normalize(p) {
+    var b = blank();
+    for (var k in b) if (Object.prototype.hasOwnProperty.call(b, k) && typeof p[k] === 'undefined') p[k] = b[k];
+    if (!p.streak || typeof p.streak.count !== 'number') p.streak = { count: 0, last: '' };
+    if (!p.review || typeof p.review !== 'object') p.review = {};
+    if (!p.daily || typeof p.daily !== 'object') p.daily = { date: '', done: false, score: 0 };
+    if (!p.exams || !Array.isArray(p.exams)) p.exams = [];
+    if (!p.settings || typeof p.settings !== 'object') p.settings = blank().settings;
+    var sd = blank().settings;
+    for (var s in sd) if (Object.prototype.hasOwnProperty.call(sd, s) && typeof p.settings[s] === 'undefined') p.settings[s] = sd[s];
+    if (!p.id) p.id = uid();
+    if (!p.created) p.created = today();
+    return p;
+  }
+
+  function loadDB() {
+    if (DB) return DB;
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) {}
+    if (raw) {
+      try {
+        var d = JSON.parse(raw);
+        if (d && d.items && d.active && d.items[d.active]) {
+          for (var id in d.items) d.items[id] = normalize(d.items[id]);
+          DB = d;
+          return DB;
+        }
+      } catch (e) {}
+    }
+    // ترحيل من النسخة القديمة (ملف واحد)
+    var old = null;
+    try { old = localStorage.getItem(OLD); } catch (e) {}
+    var p = blank();
+    if (old) {
+      try {
+        var o = JSON.parse(old);
+        for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k) && k !== 'id') p[k] = o[k];
+      } catch (e) {}
+    }
+    p.id = uid();
+    DB = { active: p.id, items: {} };
+    DB.items[p.id] = normalize(p);
+    saveDB();
+    return DB;
+  }
+  function saveDB() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} }
+  function active() { var d = loadDB(); return d.items[d.active]; }
+
+  var S = null;
+  function load() { if (!S) S = active(); return S; }
+  function save() { saveDB(); }
+
+  function reset() {
+    var d = loadDB(), cur = d.items[d.active];
+    var fresh = blank(cur.name, cur.avatar);
+    fresh.id = cur.id; fresh.created = cur.created;
+    fresh.settings = cur.settings;                    // إعدادات الأهل والتخصيص تفضل زي ما هي
+    fresh.muted = cur.muted;
+    d.items[d.active] = fresh;
+    S = fresh;
+    saveDB();
+  }
+
+  var INTERVALS = [1, 3, 7];
 
   var Store = {
-    get: load, save: save, reset: reset, today: today,
-    addCoins: function (n) { S.coins = Math.max(0, S.coins + n); save(); return S.coins; },
+    get: load, save: save, reset: reset, today: today, addDays: addDays,
+
+    /* ---------- ملفات الأطفال ---------- */
+    list: function () {
+      var d = loadDB(), out = [];
+      for (var id in d.items) {
+        var p = d.items[id];
+        out.push({ id: id, name: p.name || 'لاعب', avatar: p.avatar || '🦊', active: id === d.active, stars: totalStarsOf(p), coins: p.coins || 0 });
+      }
+      return out;
+    },
+    activeId: function () { return loadDB().active; },
+    createProfile: function (name, avatar) {
+      var d = loadDB();
+      var p = normalize(blank(name, avatar));
+      d.items[p.id] = p; d.active = p.id;
+      S = p; saveDB();
+      return p;
+    },
+    switchTo: function (id) {
+      var d = loadDB();
+      if (!d.items[id]) return false;
+      d.active = id; S = d.items[id]; saveDB();
+      return true;
+    },
+    removeProfile: function (id) {
+      var d = loadDB();
+      var ids = Object.keys(d.items);
+      if (ids.length <= 1) return false;
+      delete d.items[id];
+      if (d.active === id) { d.active = Object.keys(d.items)[0]; S = d.items[d.active]; }
+      saveDB();
+      return true;
+    },
+    setAvatar: function (av) { var p = load(); p.avatar = av; save(); },
+
+    /* ---------- الأساسيات ---------- */
+    addCoins: function (n) { var p = load(); p.coins = Math.max(0, p.coins + n); save(); return p.coins; },
     starKey: function (g, s, i) { return g + '|' + s + '|' + i; },
-    getStars: function (g, s, i) { return S.stars[Store.starKey(g, s, i)] || 0; },
+    getStars: function (g, s, i) { return load().stars[Store.starKey(g, s, i)] || 0; },
     setStars: function (g, s, i, n) {
-      var k = Store.starKey(g, s, i);
-      if ((S.stars[k] || 0) < n) S.stars[k] = n;
+      var p = load(), k = Store.starKey(g, s, i);
+      if ((p.stars[k] || 0) < n) p.stars[k] = n;
       save();
     },
-    subjectStars: function (g, s, stages) {
-      var t = 0; for (var i = 0; i < stages; i++) t += Store.getStars(g, s, i); return t;
-    },
-    totalStars: function () { var t = 0; for (var k in S.stars) t += S.stars[k]; return t; },
-    unlockedCount: function (g, s) { return S.unlocked[g + '|' + s] || 1; },
+    subjectStars: function (g, s, stages) { var t = 0, p = load(); for (var i = 0; i < stages; i++) t += p.stars[Store.starKey(g, s, i)] || 0; return t; },
+    totalStars: function () { return totalStarsOf(load()); },
+    unlockedCount: function (g, s) { return load().unlocked[g + '|' + s] || 1; },
     isOpen: function (g, s, i) { return i < Store.unlockedCount(g, s); },
     openNext: function (g, s, i) {
-      var k = g + '|' + s, cur = S.unlocked[k] || 1;
-      if (cur < i + 2) S.unlocked[k] = i + 2;
+      var p = load(), k = g + '|' + s, cur = p.unlocked[k] || 1;
+      if (cur < i + 2) p.unlocked[k] = i + 2;
       save();
     },
     recordTopic: function (g, s, topic, ok) {
-      var k = g + '|' + s + '|' + topic;
-      var t = S.topics[k] || { c: 0, w: 0 };
+      var p = load(), k = g + '|' + s + '|' + topic;
+      var t = p.topics[k] || { c: 0, w: 0 };
       if (ok) t.c++; else t.w++;
-      S.topics[k] = t;
-      S.answered++; if (ok) S.correct++;
+      p.topics[k] = t;
+      p.answered++; if (ok) p.correct++;
       save();
     },
     touchStreak: function () {
-      var t = today(), y = yesterday();
-      if (S.streak.last === t) return S.streak.count;
-      S.streak.count = (S.streak.last === y) ? S.streak.count + 1 : 1;
-      S.streak.last = t; save();
-      return S.streak.count;
+      var p = load(), t = today(), y = yesterday();
+      if (p.streak.last === t) return p.streak.count;
+      p.streak.count = (p.streak.last === y) ? p.streak.count + 1 : 1;
+      p.streak.last = t; save();
+      return p.streak.count;
     },
-    award: function (id) {
-      if (S.badges.indexOf(id) === -1) { S.badges.push(id); save(); return true; }
-      return false;
-    },
-    has: function (id) { return S.badges.indexOf(id) !== -1; },
+    award: function (id) { var p = load(); if (p.badges.indexOf(id) === -1) { p.badges.push(id); save(); return true; } return false; },
+    has: function (id) { return load().badges.indexOf(id) !== -1; },
     topicsFor: function (g, s) {
-      var out = [], pre = g + '|' + s + '|';
-      for (var k in S.topics) {
+      var out = [], pre = g + '|' + s + '|', p = load();
+      for (var k in p.topics) {
         if (k.indexOf(pre) === 0) {
-          var t = S.topics[k], tot = t.c + t.w;
+          var t = p.topics[k], tot = t.c + t.w;
           out.push({ topic: k.slice(pre.length), c: t.c, w: t.w, total: tot, acc: tot ? t.c / tot : 0 });
         }
       }
       return out;
+    },
+
+    /* ---------- المراجعة الذكية ---------- */
+    reviewKey: function (g, s, si, qi) { return g + '|' + s + '|' + si + '|' + qi; },
+    addReview: function (g, s, si, qi) {
+      var p = load(), k = Store.reviewKey(g, s, si, qi);
+      var it = p.review[k] || { g: g, s: s, si: si, qi: qi, due: '', level: 0, cs: 0 };
+      it.due = addDays(INTERVALS[0]);
+      it.level = 0; it.cs = 0;
+      p.review[k] = it; save();
+      return it;
+    },
+    reviewCount: function () { return Object.keys(load().review).length; },
+    reviewDue: function () {
+      var p = load(), t = today(), out = [];
+      for (var k in p.review) { var it = p.review[k]; if (!it.due || it.due <= t) out.push(it); }
+      return out;
+    },
+    reviewAnswer: function (key, ok) {
+      var p = load(), it = p.review[key];
+      if (!it) return;
+      if (ok) {
+        it.cs = (it.cs || 0) + 1;
+        if (it.cs >= 2) { delete p.review[key]; save(); return 'done'; }
+        it.level = Math.min((it.level || 0) + 1, INTERVALS.length - 1);
+        it.due = addDays(INTERVALS[it.level]);
+      } else {
+        it.cs = 0; it.level = 0;
+        it.due = addDays(INTERVALS[0]);
+      }
+      p.review[key] = it; save();
+      return it.cs >= 2 ? 'done' : 'again';
+    },
+
+    /* ---------- تحدي اليوم ---------- */
+    dailyState: function () {
+      var p = load();
+      if (p.daily.date !== today()) { p.daily = { date: today(), done: false, score: 0 }; save(); }
+      return p.daily;
+    },
+    dailyDone: function (score, coins) {
+      var p = load();
+      p.daily = { date: today(), done: true, score: score };
+      p.coins = Math.max(0, p.coins + (coins || 0));
+      save();
+      return p.daily;
+    },
+
+    /* ---------- الامتحانات ---------- */
+    addExam: function (rec) {
+      var p = load();
+      p.exams.unshift(rec);
+      p.exams = p.exams.slice(0, 30);
+      save();
+    },
+    exams: function () { return load().exams || []; },
+
+    /* ---------- إعدادات الأهل ---------- */
+    settings: function () { return load().settings; },
+    setSettings: function (patch) {
+      var p = load(), s = p.settings;
+      for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) s[k] = patch[k];
+      save();
+      return s;
+    },
+    bumpMinutes: function (n) {
+      var p = load(), s = p.settings, t = today();
+      if (s.usedDate !== t) { s.usedDate = t; s.usedMinutes = 0; s.stagesToday = 0; }
+      s.usedMinutes += n;
+      save();
+      return s;
+    },
+    bumpStage: function () {
+      var p = load(), s = p.settings, t = today();
+      if (s.usedDate !== t) { s.usedDate = t; s.usedMinutes = 0; s.stagesToday = 0; }
+      s.stagesToday += 1;
+      save();
+      return s;
+    },
+    timeLeft: function () {
+      var s = load().settings;
+      if (!s.limitMinutes) return -1;
+      var used = (s.usedDate === today()) ? s.usedMinutes : 0;
+      return Math.max(0, s.limitMinutes - used);
+    },
+
+    /* ---------- نسخة احتياطية ---------- */
+    exportAll: function () {
+      var d = loadDB();
+      return { app: 'nogoom', version: 1, exportedAt: new Date().toISOString(), active: d.active, items: d.items };
+    },
+    importAll: function (obj) {
+      if (!obj || obj.app !== 'nogoom' || !obj.items || typeof obj.items !== 'object') throw new Error('الملف مش نسخة احتياطية من نجّوم');
+      var d = loadDB(), count = 0;
+      for (var id in obj.items) {
+        var p = normalize(obj.items[id]);
+        if (!p.id) p.id = uid();
+        d.items[p.id] = p; count++;
+      }
+      if (obj.active && d.items[obj.active]) d.active = obj.active;
+      else d.active = Object.keys(d.items)[0];
+      S = d.items[d.active];
+      saveDB();
+      return count;
     }
   };
+
+  function totalStarsOf(p) { var t = 0; for (var k in p.stars) t += p.stars[k] || 0; return t; }
+
   window.Store = Store;
 })();
