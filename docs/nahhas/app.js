@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.25.0';
+const APP_VER='0.26.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -16,6 +16,10 @@ const mname=k=>MONTHS[+String(k).slice(5,7)-1]+' '+String(k).slice(0,4);
 const age=bd=>{if(!bd)return '';const b=new Date(bd);if(isNaN(b))return '';const n=new Date();
  let a=n.getFullYear()-b.getFullYear();const m=n.getMonth()-b.getMonth();if(m<0||(m===0&&n.getDate()<b.getDate()))a--;return a>=0?a:''};
 
+/* ===== 0.26.0: قوائم منسدلة قابلة للبحث (datalist) ===== */
+function dlOpts(vals){return (vals||[]).filter((v,i,a)=>v&&a.indexOf(v)===i).map(v=>'<option value="'+esc(v)+'">').join('')}
+const UNITS=['علبة','شريط','أمبول','زجاجة','كيس','أنبوبة','كرتونة','عبوة','قرص','مل','لتر','حقنة'];
+const ITEMCATS=['مضاد حيوي','مسكن','خافض حرارة','فيتامين','محلول','مستلزم طبي','تحاليل','أشعة','ضمادات','تطعيمات'];
 /* ===== تفقيط المبلغ بالحروف ===== */
 const ONES=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
 const TENS=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
@@ -30,7 +34,7 @@ function wordsInt(n){if(n===0)return 'صفر';const p=[];
  if(th)p.push(grp(th,'ألف','ألفان','آلاف'));
  if(r)p.push(w999(r));return p.join(' و')}
 function tafqeet(v){v=r2(v);const i=Math.floor(v),f=Math.round((v-i)*100);
- let t=wordsInt(i)+' جنيهاً';if(f)t+=' و'+wordsInt(f)+' قرشاً';return t+' فقط لا غير'}
+ let t=wordsInt(i)+' جنيه';if(f)t+=' و'+wordsInt(f)+' قرش';return t+' فقط لا غير'}
 
 /* ===== المحافظات والمراكز ===== */
 const GOVS=[['المنوفية',['الشهداء','شبين الكوم','تلا','قويسنا','بركة السبع','منوف','أشمون','الباجور','السادات','سرس الليان']],
@@ -1995,6 +1999,9 @@ function VPatient(id){const s=store();const isNew=!id;
   +'<label>الرقم القومي (اختياري)<input name=nid value="'+esc(d.nid||'')+'" inputmode=numeric dir=ltr maxlength=14></label>'
   +'<label>النوع<select name=sex><option '+(d.sex!=='أنثى'?'selected':'')+'>ذكر</option><option '+(d.sex==='أنثى'?'selected':'')+'>أنثى</option></select></label>'
   +'<label>تاريخ الميلاد<input name=birth type=date value="'+esc(d.birth||'')+'"></label>'
+ +'<label>الحالة الاجتماعية<select name=marital>'+['','أعزب','متزوج','مطلق','أرمل'].map(v=>'<option value="'+v+'"'+((d.marital||'')===v?' selected':'')+'>'+(v||'—')+'</option>').join('')+'</select></label>'
+ +'<label>فصيلة الدم<select name=blood>'+['','A+','A-','B+','B-','AB+','AB-','O+','O-'].map(v=>'<option value="'+v+'"'+((d.blood||'')===v?' selected':'')+'>'+(v||'—')+'</option>').join('')+'</select></label>'
+ +'<label>الجنسية<select name=nation>'+['مصري','سوداني','سوري','فلسطيني','يمني','ليبي','أخرى'].map(v=>'<option'+((d.nation||'مصري')===v?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'
   +'<label>المحافظة<select name=gov onchange="pGov(this.value)">'+s.govs.map(g=>'<option value="'+esc(g.name)+'" '+(d.gov===g.name?'selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select></label>'
   +'<label>المركز / المدينة<select name=markaz id=pmark onchange="pMark(this.value)">'+centers.map(c=>'<option value="'+esc(c)+'" '+(d.markaz===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'<option value="__new">➕ مركز جديد…</option></select></label>'
   +'<label id=newmarkw style="display:none">اسم المركز الجديد<input name=newmark placeholder="مثال: سرس الليان"></label>'
@@ -2022,6 +2029,7 @@ window.patSave=(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))return to
   p.no=String(+s.cfg.fileno||1);s.cfg.fileno=(+s.cfg.fileno||1)+1;s.patients.push(p)}
  p.name=name;p.phone=String(f.phone||'').trim();p.nid=nidv;p.sex=f.sex||'ذكر';p.birth=f.birth||'';
  p.gov=f.gov||'';p.markaz=markaz;p.addr=String(f.addr||'').trim();p.notes=String(f.notes||'').trim();
+ p.marital=String(f.marital||'').trim();p.blood=String(f.blood||'').trim();p.nation=String(f.nation||'').trim()||'مصري';p.updated_at=Date.now();
  AUD(id?'edit':'add','مريض',p.id,(id?'تعديل ':'تسجيل ')+name+' — ملف '+p.no+(p.phone?' — '+p.phone:''));
  save(s);toast(id?'اتحفظت البيانات ✅':'اتسجل المريض — ملف '+p.no);pDraft=null;go('patient-'+p.id)};
 window.bookFor=pid=>{bookPid=+pid;bookMode=true;go('queue')};
@@ -2491,8 +2499,8 @@ function VItem(id){const s=store();const isNew=!id;const it=isNew?null:item(s,id
  let h='<div class=crumb><a href="#" onclick="go(\'stock\');return false">← المخزون</a></div>'
  +'<form class=fcard onsubmit="itemSave(event,'+(isNew?0:it.id)+')"><h3>'+(isNew?'➕ صنف جديد':'💊 '+esc(it.name))+'</h3>'
  +'<label>اسم الصنف<input name=name value="'+esc(isNew?'':it.name)+'" required autofocus></label>'
- +'<label>الوحدة (علبة / شريط / أمبول)<input name=unit value="'+esc(isNew?'علبة':(it.unit||''))+'"></label>'
- +'<label>التصنيف (اختياري)<input name=cat value="'+esc(isNew?'':(it.cat||''))+'" placeholder="مضاد حيوي، مسكن…"></label>'
+ +'<label>الوحدة<input name=unit list=dlunit value="'+esc(isNew?'علبة':(it.unit||''))+'" placeholder="اكتب أو اختار"><datalist id=dlunit>'+dlOpts(UNITS.concat((s.items||[]).map(x=>x.unit)))+'</datalist></label>'
+ +'<label>التصنيف<input name=cat list=dlcat value="'+esc(isNew?'':(it.cat||''))+'" placeholder="اكتب أو اختار"><datalist id=dlcat>'+dlOpts(ITEMCATS.concat((s.items||[]).map(x=>x.cat)))+'</datalist></label>'
  +'<label>سعر الشراء<input name=buy type=number min=0 step=0.01 value="'+(isNew?'':(+it.buy||0))+'"></label>'
  +'<label>سعر البيع<input name=sell type=number min=0 step=0.01 value="'+(isNew?'':(+it.sell||0))+'"></label>'
  +'<label>الحد الأدنى (ينبهك لما يقل)<input name=min type=number min=0 step=1 value="'+(isNew?0:(+it.min||0))+'"></label>'
