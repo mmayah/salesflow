@@ -370,3 +370,17 @@ body.night .ladder,body.night .acard,body.night .puzgrid{background:#222a45}
 .hz.hzleaf{fill:#a8dd9a;stroke:#4f9d52}
 .hz.hzstem{fill:#8fcb7d;stroke:#4f9d52}
 .hz.hzroot{stroke:#8a5a2b}
+
+/* خريطة مصر: المناطق مخفية وبتظهر عند اللمس/التصحيح بس */
+.hzm{fill:transparent;stroke:none;cursor:pointer;transition:fill .15s}
+.hzm.hzmsea{fill:transparent}
+@media (hover:hover){
+.hzm:hover{fill:rgba(31,95,191,.16)}
+.hzm.hzmsea:hover{fill:rgba(31,95,191,.16)}
+}
+.hzm.ok{fill:rgba(56,165,88,.45) !important;stroke:#38a558 !important;stroke-width:3}
+.hzm.no{fill:rgba(224,85,85,.42) !important;stroke:#e05555 !important;stroke-width:3}
+.hzm.hzmnile{fill:none !important;stroke:#3f8fd8 !important;stroke-width:22;stroke-linecap:round}
+@media (hover:hover){.hzm.hzmnile:hover{stroke:#2f7fc8 !important}}
+.hzm[data-hit]{pointer-events:stroke}
+.hzm.hzmnilehit{fill:none !important;stroke:rgba(0,0,0,0) !important;stroke-width:72 !important;pointer-events:stroke !important}
