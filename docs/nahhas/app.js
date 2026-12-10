@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.22.0';
+const APP_VER='0.23.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -553,9 +553,10 @@ window.pkClear=k=>{PK[k].pid=0;PK[k].q='';render()};
 function picker(k,title){
  const s=store(),q=PK[k].q.trim().toLowerCase();
  const hits=q?s.patients.filter(x=>[x.name,x.phone,x.no].some(y=>String(y||'').toLowerCase().includes(q))).slice(0,8):[];
- let h='<div class=wlcm>'+esc(title)+'</div><div class=filters><input placeholder="🔍 ابحث باسم المريض أو التليفون أو رقم الملف" value="'+esc(PK[k].q)+'" oninput="pkSet(\''+k+'\',this.value)"></div>';
+ let h='<div class=wlcm>'+esc(title)+'</div><div class=filters><input placeholder="🔍 ابحث باسم المريض أو التليفون أو رقم الملف" value="'+esc(PK[k].q)+'" oninput="pkSet(\''+k+'\',this.value)"><button class="add sm" type=button onclick="qpStart(\'pk:'+k+'\')">➕ مريض جديد</button></div>';
  h+=q?(hits.length?hits.map(x=>'<div class=invrow onclick="pkPick(\''+k+'\','+x.id+')" style="cursor:pointer"><span class=no>'+esc(x.no)+'</span><span class=m><b>'+esc(x.name)+'</b><br><small dir=ltr>'+esc(x.phone||'')+'</small></span><button class="add sm">اختار</button></div>').join('')
    :'<p class=hint>مفيش مريض بالاسم ده.</p>'):'<p class=hint>اكتب اسم المريض.</p>';
+ if(qpOn==='pk:'+k)h+=qpForm();
  return h}
 function selPat(k){const s=store(),p=pat(s,PK[k].pid);
  return '<p class=selp>👤 <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class=x onclick="pkClear(\''+k+'\')">✕</button></p>'}
@@ -2023,10 +2024,11 @@ function VQueue(){const s=store();
  }else{
   const q=bookQ.trim().toLowerCase();
   const hits=q?s.patients.filter(x=>[x.name,x.phone,x.no,x.nid].some(y=>String(y||'').toLowerCase().includes(q))).slice(0,8):[];
-  h+='<div class=filters><input placeholder="🔍 ابحث باسم المريض أو التليفون" value="'+esc(bookQ)+'" oninput="bookSearch(this.value)"></div>';
+  h+='<div class=filters><input placeholder="🔍 ابحث باسم المريض أو التليفون" value="'+esc(bookQ)+'" oninput="bookSearch(this.value)"><button class="add sm" type=button onclick="qpStart(\'book\')">➕ مريض جديد</button></div>';
   if(q)h+=hits.length?hits.map(x=>'<div class=invrow onclick="pickBook('+x.id+')" style="cursor:pointer"><span class=no>'+esc(x.no)+'</span><span class=m><b>'+esc(x.name)+'</b><br><small dir=ltr>'+esc(x.phone||'')+'</small></span><button class="add sm">اختار</button></div>').join('')
    :'<p class=hint>مفيش مريض بالاسم ده. <button class="add sm" onclick="quickPatient()">➕ سجّله كمريض جديد</button></p>';
-  else h+='<p class=hint>اكتب اسم المريض للبحث، أو سجّل مريض جديد من تبويب «المرضى».</p>';
+  else h+='<p class=hint>اكتب اسم المريض للبحث.</p>';
+  if(qpOn==='book')h+=qpForm();
  }
  h+='<div class=fbtns><button class="add grey" type=button onclick="bookClose()">إلغاء</button></div></div>';
  }
@@ -2060,6 +2062,45 @@ window.quickPatient=async()=>{const nm=await prompt2('اسم المريض الج
  const s=store();const p={id:nid(s,'patients'),no:String(+s.cfg.fileno||1),name:String(nm).trim(),phone:String(ph||'').trim(),
   nid:'',sex:'ذكر',birth:'',gov:'المنوفية',markaz:'الشهداء',addr:'',notes:'',created:TODAY(),createdAt:Date.now(),by:(curUser()||{}).u||''};
  s.cfg.fileno=(+s.cfg.fileno||1)+1;s.patients.push(p);save(s);bookPid=p.id;bookMode=true;toast('اتسجل المريض — ملف '+p.no);render()};
+/* ===== 0.23.0: تسجيل مريض جديد من نفس شاشة الحجز/الاختيار ===== */
+let qpOn='',qpD=null,qpDup=null;
+function qpBlank(){return {name:'',phone:'',nid:'',sex:'ذكر',birth:'',gov:'المنوفية',markaz:'الشهداء'}}
+window.qpStart=w=>{qpOn=w;qpD=qpBlank();qpDup=null;render()};
+window.qpCancel=()=>{qpOn='';qpD=null;qpDup=null;render()};
+function qpForm(){const s=store();const d=qpD||qpBlank();
+ let h='<div class="sec qpf"><h3>👤 مريض جديد</h3>';
+ if(qpDup){const dp=pat(s,qpDup);
+  h+='<div class=qpd><b>⚠ المريض موجود بالفعل:</b> '+esc(dp.name)+' — ملف '+esc(dp.no)+(dp.phone?' · '+esc(dp.phone):'')
+   +' <a href="#" onclick="qpUseExisting('+dp.id+');return false">افتح ملفه واستخدمه</a>'
+   +' <button class="add sm grey" type=button onclick="qpDup=null;render()">متابعة كمريض جديد</button></div>'}
+ h+='<form onsubmit="qpSave(event)">'
+  +'<label>الاسم بالكامل<input name=name value="'+esc(d.name)+'" required></label>'
+  +'<label>التليفون<input name=phone dir=ltr value="'+esc(d.phone)+'" placeholder="01xxxxxxxxx"></label>'
+  +'<label>الرقم القومي (اختياري)<input name=nid dir=ltr value="'+esc(d.nid)+'" maxlength=14></label>'
+  +'<label>النوع<select name=sex><option>ذكر</option><option'+(d.sex==='أنثى'?' selected':'')+'>أنثى</option></select></label>'
+  +'<label>تاريخ الميلاد<input name=birth type=date value="'+esc(d.birth)+'"></label>'
+  +'<label>المحافظة<input name=gov value="'+esc(d.gov)+'"></label>'
+  +'<label>المركز<input name=markaz value="'+esc(d.markaz)+'"></label>'
+  +'<div class=fbtns><button class=add>حفظ</button><button class="add grey" type=button onclick="qpCancel()">إلغاء</button></div></form></div>';
+ return h}
+function qpApply(w,id){if(w==='book'){bookPid=+id;bookMode=true;bookQ=''}
+ else if(w==='disp'){disPid=+id;disQ='';disLines=[]}
+ else if(String(w).indexOf('pk:')===0){const k=String(w).slice(3);if(PK[k]){PK[k].pid=+id;PK[k].q=''}}}
+window.qpUseExisting=id=>{const w=qpOn;qpOn='';qpD=null;qpDup=null;qpApply(w,id);toast('اتحدد المريض الموجود');render()};
+window.qpSave=ev=>{ev.preventDefault();
+ const f=Object.fromEntries(new FormData(ev.target));
+ const nm=String(f.name||'').trim();if(!nm)return toast('اكتب اسم المريض');
+ const ph=String(f.phone||'').trim(),nd=String(f.nid||'').trim();
+ const s=store();
+ const dup=s.patients.find(x=>(nd&&String(x.nid||'').trim()===nd)||(ph&&String(x.phone||'').trim()===ph));
+ if(dup&&qpDup!==dup.id){qpDup=dup.id;qpD=Object.assign({},f);return render()}
+ const p={id:nid(s,'patients'),no:String(+s.cfg.fileno||1),name:nm,phone:ph,nid:nd,sex:f.sex||'ذكر',birth:f.birth||'',
+  gov:String(f.gov||'').trim(),markaz:String(f.markaz||'').trim(),addr:'',notes:'',created:TODAY(),createdAt:Date.now(),
+  by:(curUser()||{}).u||'',updated_at:Date.now(),deleted:false};
+ s.cfg.fileno=(+s.cfg.fileno||1)+1;s.patients.push(p);save(s);
+ const w=qpOn;qpOn='';qpD=null;qpDup=null;qpApply(w,p.id);
+ toast('اتسجل المريض — ملف '+p.no);render()};
+
 window.bookSave=ev=>{ev.preventDefault();if(!bookPid)return;
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
  const cl=+qClinic,date=TODAY();
@@ -2328,9 +2369,10 @@ function VDispense(){const s=store();
  if(!disPid){
   const q=disQ.trim().toLowerCase();
   const hits=q?s.patients.filter(x=>[x.name,x.phone,x.no].some(y=>String(y||'').toLowerCase().includes(q))).slice(0,8):[];
-  h+='<div class=filters><input placeholder="🔍 ابحث باسم المريض" value="'+esc(disQ)+'" oninput="disSearch(this.value)"></div>';
+  h+='<div class=filters><input placeholder="🔍 ابحث باسم المريض" value="'+esc(disQ)+'" oninput="disSearch(this.value)"><button class="add sm" type=button onclick="qpStart(\'disp\')">➕ مريض جديد</button></div>';
   h+=q?(hits.length?hits.map(x=>'<div class=invrow onclick="disPick('+x.id+')" style="cursor:pointer"><span class=no>'+esc(x.no)+'</span><span class=m><b>'+esc(x.name)+'</b><br><small dir=ltr>'+esc(x.phone||'')+'</small></span><button class="add sm">اختار</button></div>').join('')
    :'<p class=hint>مفيش مريض بالاسم ده.</p>'):'<p class=hint>اكتب اسم المريض.</p>';
+  if(qpOn==='disp')h+=qpForm();
   return h;
  }
  const p=pat(s,disPid);
