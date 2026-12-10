@@ -20,8 +20,22 @@
     o.connect(g); g.connect(c.destination);
     o.start(t0); o.stop(t0 + dur + 0.03);
   }
+  var musicTimer = null, musicIdx = 0;
+  var MELODY = [392, 523.25, 440, 349.23, 392, 587.33, 523.25, 440];
+  function musicTick() {
+    if (muted() || document.hidden) return;
+    var n = MELODY[musicIdx % MELODY.length];
+    tone(n, 0, 2.6, 'sine', 0.028);
+    tone(n * 1.5, 0.9, 2.0, 'sine', 0.016);
+    musicIdx++;
+  }
   window.Snd = {
-    unlock: function () { ac(); },
+    unlock: function () { ac(); if (!muted() && !musicTimer) { musicTick(); musicTimer = setInterval(musicTick, 2800); } },
+    music: {
+      start: function () { ac(); if (!musicTimer) { musicTick(); musicTimer = setInterval(musicTick, 2800); } },
+      stop: function () { if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } },
+      on: function () { return !!musicTimer && !muted(); }
+    },
     click: function () { if (muted()) return; tone(520, 0, 0.07, 'triangle', 0.12); },
     correct: function () {
       if (muted()) return;
@@ -36,6 +50,11 @@
       if (muted()) return;
       [523, 659, 784, 1046].forEach(function (f, i) { tone(f, i * 0.12, 0.3, 'triangle', 0.15); });
     },
-    star: function (i) { if (muted()) return; tone(880 + i * 220, i * 0.16, 0.22, 'sine', 0.14); }
+    star: function (i) { if (muted()) return; tone(880 + i * 220, i * 0.16, 0.22, 'sine', 0.14); },
+    stageOpen: function () {
+      if (muted()) return;
+      [523, 698, 880, 1174].forEach(function (f, i) { tone(f, i * 0.09, 0.26, 'triangle', 0.14); });
+    },
+    levelUp: function () { if (muted()) return; tone(784, 0, 0.1, 'sine', 0.12); tone(1046, 0.09, 0.16, 'sine', 0.12); }
   };
 })();

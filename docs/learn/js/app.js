@@ -472,7 +472,10 @@
     Store.setStars(q.grade, q.sid, q.si, stars);
     var coins = firstOk * 5 + (stars > 0 ? 10 + stars * 5 : 0);
     Store.addCoins(coins);
+    var hadNext = Store.unlockedCount(q.grade, q.sid);
     if (stars > 0) Store.openNext(q.grade, q.sid, q.si);
+    var nowNext = Store.unlockedCount(q.grade, q.sid);
+    if (nowNext > hadNext && Snd.stageOpen) Snd.stageOpen();
     if (Store.bumpStage) Store.bumpStage();
     var streak = Store.touchStreak();
     App.lastResult = { grade: q.grade, sid: q.sid, si: q.si, stars: stars, coins: coins, correct: firstOk, total: total };
@@ -483,6 +486,30 @@
     $('resStars').innerHTML = [0, 1, 2].map(function (i) { return '<span class="' + (i < stars ? '' : 'off') + '">⭐</span>'; }).join('');
     $('resScore').innerHTML = 'جاوبت <b>' + ar(firstOk) + '</b> من <b>' + ar(total) + '</b> صح من أول مرة — ' + (s ? esc(s.name) : '') + ' · ' + esc(q.stage.title || '') +
       '<br><span style="font-size:13px;color:#5b6183">المرحلة اتقفلت بإتقان بعد <b>' + ar(q.tries || total) + '</b> محاولة. النجوم بتتحسب على أول محاولة بس.</span>';
+    var nm = (S && S.name) ? S.name : '';
+    var todayStages = (Store.settings && Store.settings().stagesToday) || 1;
+    var stWord = todayStages === 1 ? 'مرحلة واحدة' : (todayStages === 2 ? 'مرحلتين' : (todayStages <= 10 ? ar(todayStages) + ' مراحل' : ar(todayStages) + ' مرحلة'));
+    var say = (nm ? 'برافو يا ' + nm : 'برافو') + '، خلصت ' + stWord + ' النهاردة!';
+    if (stars === 3) say += ' وإجاباتك كلها صح من أول مرة 🌟';
+    else if (stars === 1) say += ' وكمان بتتحسن كل مرة 💪';
+    var sayBox = $('resSay');
+    if (sayBox) {
+      sayBox.hidden = false;
+      sayBox.innerHTML = '<span class="saytxt">' + esc(say) + '</span><button class="saybtn" id="sayBtn" aria-label="اسمع">🔊</button>';
+      var sb2 = $('sayBtn');
+      if (sb2) sb2.onclick = function () {
+        Snd.click();
+        if (!('speechSynthesis' in window)) { App.toast('الصوت مش متاح على الجهاز ده'); return; }
+        try {
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(say);
+          u.lang = 'ar-EG'; u.rate = 0.95;
+          var vs = window.speechSynthesis.getVoices() || [];
+          for (var vi = 0; vi < vs.length; vi++) if ((vs[vi].lang || '').toLowerCase().indexOf('ar') === 0) { u.voice = vs[vi]; break; }
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      };
+    }
     $('resRewards').innerHTML = '<span class="rw">🪙 +' + ar(coins) + ' عملة</span><span class="rw">🔥 ' + ar(streak) + ' يوم متتالي</span>';
     var btns = [];
     var hasNext = q.si + 1 < (s.stages || []).length;
@@ -679,7 +706,11 @@
       S.name = v; Store.save(); Snd.unlock(); Snd.correct(); renderTopbar(); renderHome();
     };
     $('nameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('saveName').click(); });
-    $('soundBtn').onclick = function () { S.muted = !S.muted; Store.save(); renderTopbar(); if (!S.muted) Snd.click(); };
+    $('soundBtn').onclick = function () {
+      S.muted = !S.muted; Store.save(); renderTopbar();
+      if (S.muted) { if (Snd.music) Snd.music.stop(); toast('الصوت اتقفل'); }
+      else { if (Snd.music) Snd.music.start(); Snd.click(); toast('الصوت اتفتح'); }
+    };
     $('quitQuiz').onclick = function () {
       if (guard) { pendingNav = guard.back; askExit(); }
       else { openMap(App.quiz.sid); show('scr-map'); }
@@ -692,7 +723,7 @@
         b.classList.add('sel'); App.quiz.matchPick = +b.getAttribute('data-left'); return;
       }
       if (b.hasAttribute('data-right')) {
-        if (App.quiz.matchPick === undefined || App.quiz.matchPick === null) { App.toast('اختار كلمة من الشمال الأول'); return; }
+        if (App.quiz.matchPick === undefined || App.quiz.matchPick === null) { toast('اختار كلمة من العمود الأول'); return; }
         pairMatch(App.quiz.matchPick, b); App.quiz.matchPick = null; return;
       }
       if (b.hasAttribute('data-pick')) pickAnswer(+b.getAttribute('data-pick'));
