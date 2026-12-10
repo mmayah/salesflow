@@ -9,10 +9,19 @@
   function writeCache(b) {
     try { localStorage.setItem(CKEY, JSON.stringify(b)); return true; } catch (e) { return false; }
   }
+  function bundleGet(url) {
+    var b = window.__CONTENT_BUNDLE || {};
+    var k = String(url || '').split('/').pop();
+    return b && Object.prototype.hasOwnProperty.call(b, k) ? b[k] : null;
+  }
   function fetchJson(url) {
     return fetch(url, { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
+    }).catch(function (e) {
+      var local = bundleGet(url);            /* نسخة الأبك: المحتوى جوّه التطبيق */
+      if (local) return local;
+      throw e;
     });
   }
 

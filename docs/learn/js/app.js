@@ -615,7 +615,8 @@
     esc: esc, gradeId: function () { return currentGrade().id; }, gradeById: gradeById,
     subjectsOf: function (gid) { var g = gradeById(gid); return (g && g.subjects) || []; },
     openParents: openParents, startSessionExt: function (o) { return window.Extra && Extra.openExamSetup && o; },
-    setGuard: setGuard, clearGuard: clearGuard, askExit: askExit, guardOn: function () { return !!guard; }
+    setGuard: setGuard, clearGuard: clearGuard, askExit: askExit, guardOn: function () { return !!guard; },
+    apkBack: function () { if (guard) { pendingNav = guard.back; askExit(); return 'stay'; } return 'exit'; }
   };
   document.addEventListener('DOMContentLoaded', boot);
 })();
