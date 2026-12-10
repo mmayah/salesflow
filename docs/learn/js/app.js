@@ -246,7 +246,7 @@
     $('qprog').style.width = Math.round(solvedN / totQ * 100) + '%';
     $('qcount').textContent = ar(Math.min(solvedN + 1, totQ)) + '/' + ar(totQ);
     $('qTopic').textContent = item.topic || 'مذاكرة';
-    $('qType').textContent = item.type === 'tf' ? 'صح أم خطأ' : (item.type === 'order' ? 'ترتيب' : (item.type === 'hotspot' ? 'دوس على الصورة' : 'اختيار من متعدد'));
+    $('qType').textContent = item.type === 'tf' ? 'صح أم خطأ' : (item.type === 'order' ? 'ترتيب' : (item.type === 'hotspot' ? 'دوس على الصورة' : (item.type === 'listen' ? 'اسمع واختار' : 'اختيار من متعدد')));
     $('qText').textContent = item.q || '';
     $('feedback').hidden = true;
     $('quizMascot').innerHTML = mascot('happy');
@@ -267,11 +267,21 @@
       renderSlots();
     } else {
       bar.hidden = true;
+      var head = '';
+      if (item.type === 'listen') {
+        head = '<button class="speakbtn" id="speakBtn">🔊 اسمع الكلمة</button>' +
+          (speakable(item) ? '<div class="sayfallback">' + esc(item.say || '') + '</div>' : '');
+      }
       var raw = item.type === 'tf' ? ['صح ✔', 'خطأ ✘'] : item.options.slice();
       var order = shuffle(raw.map(function (_, i) { return i; }));
-      box.innerHTML = order.map(function (k, i) {
+      box.innerHTML = head + order.map(function (k, i) {
         return '<button class="opt" data-pick="' + k + '"><span class="k">' + ar(i + 1) + '</span><span>' + esc(raw[k]) + '</span></button>';
       }).join('');
+      if (item.type === 'listen') {
+        var sb = document.getElementById('speakBtn');
+        if (sb) sb.onclick = function () { Snd.click(); sayItem(item, true); };
+        sayItem(item, false);
+      }
     }
     $('fbNext').textContent = (q.i + 1 >= q.qs.length) ? 'شوف نتيجتك' : 'التالي';
   }
@@ -286,6 +296,27 @@
     var q = App.quiz, item = q.qs[q.i];
     var ok = q.orderSel.length === item.items.length && q.orderSel.every(function (k, i) { return k === i; });
     finishAnswer(ok, item, item.items.join(' ← '));
+  }
+  var speechOk = (typeof window !== 'undefined' && 'speechSynthesis' in window);
+  function sayItem(item, force) {
+    if (!item || item.type !== 'listen' || !item.say) return;
+    if (!speechOk) return;
+    try {
+      if (!force && S && S.muted) return;
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(item.say);
+      u.lang = item.lang || 'ar-EG';
+      u.rate = 0.9;
+      var vs = window.speechSynthesis.getVoices() || [];
+      for (var i = 0; i < vs.length; i++) {
+        if ((vs[i].lang || '').toLowerCase().indexOf((item.lang || 'ar').slice(0, 2)) === 0) { u.voice = vs[i]; break; }
+      }
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function speakable(item) {
+    if (!speechOk) return true;
+    try { return !(window.speechSynthesis.getVoices() || []).length; } catch (e) { return true; }
   }
   function pickHot(el) {
     var q = App.quiz, item = q.qs[q.i];

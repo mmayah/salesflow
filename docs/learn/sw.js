@@ -1,5 +1,5 @@
 /* نجّوم المذاكرة — service worker: أوفلاين كامل + تحديث محتوى */
-var CACHE = 'nogoom-v11';
+var CACHE = 'nogoom-v12';
 var SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/state.js', 'js/audio.js', 'js/content.js', 'js/app.js', 'js/games.js',

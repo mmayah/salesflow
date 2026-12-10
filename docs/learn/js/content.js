@@ -38,6 +38,10 @@
       if (typeof q.answer !== 'number' || q.answer < 0 || (Array.isArray(q.options) && q.answer >= q.options.length)) errs.push(p + 'رقم الإجابة غير صحيح (answer)');
     } else if (q.type === 'tf') {
       if (typeof q.answer !== 'boolean') errs.push(p + 'إجابة صح/خطأ لازم true أو false');
+    } else if (q.type === 'listen') {
+      if (typeof q.say !== 'string' || !q.say.trim()) errs.push(p + 'الكلمة المسموعة مفقودة (say)');
+      if (!Array.isArray(q.options) || q.options.length < 2) errs.push(p + 'لازم اختياران على الأقل (options)');
+      if (typeof q.answer !== 'number' || q.answer < 0 || (Array.isArray(q.options) && q.answer >= q.options.length)) errs.push(p + 'رقم الإجابة غير صحيح (answer)');
     } else if (q.type === 'hotspot') {
       if (typeof q.img !== 'string' || !q.img.trim()) errs.push(p + 'اسم الصورة مفقود (img)');
       if (typeof q.answer !== 'string' || !q.answer.trim()) errs.push(p + 'منطقة الإجابة مفقودة (answer)');
@@ -47,7 +51,7 @@
       if (!Array.isArray(q.items) || q.items.length < 2) errs.push(p + 'عناصر الترتيب ناقصة (items)');
       else if (q.items.some(function (o) { return typeof o !== 'string' || !o.trim(); })) errs.push(p + 'عنصر فارغ في items');
     } else {
-      errs.push(p + 'نوع سؤال غير معروف: ' + q.type + ' (المسموح mcq أو tf أو order أو hotspot)');
+      errs.push(p + 'نوع سؤال غير معروف: ' + q.type + ' (المسموح mcq أو tf أو order أو hotspot أو listen)');
     }
   }
   function validateSubject(d, errs, where) {
