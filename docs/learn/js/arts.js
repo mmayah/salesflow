@@ -9,31 +9,59 @@
   /* ---------- أجزاء النبات ---------- */
   var plant =
     '<svg viewBox="0 0 320 240" class="hotimg" role="img" aria-label="أجزاء النبات">' +
-    '<rect x="0" y="0" width="320" height="240" fill="#f6fbf4"/>' +
-    '<rect x="0" y="196" width="320" height="44" fill="#d9c7a3"/>' +
-    '<path data-zone="root" ' + Z + ' d="M150 196 L150 236 M150 214 L132 232 M150 214 L170 232" fill="none" stroke="#a9743f" stroke-width="7" stroke-linecap="round"/>' +
-    '<rect data-zone="stem" ' + Z + ' x="146" y="96" width="16" height="102" rx="6"/>' +
-    '<ellipse data-zone="leaf" ' + Z + ' cx="196" cy="132" rx="42" ry="22"/>' +
-    '<ellipse data-zone="leaf" ' + Z + ' cx="100" cy="158" rx="36" ry="18"/>' +
-    '<circle data-zone="flower" ' + Z + ' cx="154" cy="76" r="16"/>' +
-    '<circle cx="126" cy="70" r="14" fill="#ffc9de" stroke="#e08ab0" stroke-width="2"/>' +
-    '<circle cx="182" cy="70" r="14" fill="#ffc9de" stroke="#e08ab0" stroke-width="2"/>' +
-    '<circle cx="154" cy="48" r="14" fill="#ffc9de" stroke="#e08ab0" stroke-width="2"/>' +
-    '<text x="154" y="80" text-anchor="middle" font-size="10" fill="#5c3a2e">زهرة</text>' +
+    '<rect x="0" y="0" width="320" height="240" fill="#f3faf2"/>' +
+    '<rect x="0" y="196" width="320" height="44" fill="#cbb08a"/>' +
+    '<circle cx="60" cy="214" r="2" fill="#b2956f"/><circle cx="96" cy="228" r="2" fill="#b2956f"/><circle cx="248" cy="216" r="2" fill="#b2956f"/><circle cx="282" cy="230" r="2" fill="#b2956f"/>' +
+    /* الجذور: جذر رئيسي + فروع */
+    '<path data-zone="root" class="hz hzroot" d="M158 196 L158 232 M158 210 L136 226 M158 210 L182 228 M158 222 L142 236 M158 222 L176 236" fill="none" stroke="#a9743f" stroke-width="6" stroke-linecap="round"/>' +
+    /* الساق مع فرعين */
+    '<path data-zone="stem" class="hz hzstem" d="M150 196 C148 160 152 128 158 104 L170 104 C166 132 164 164 166 196 Z"/>' +
+    '<path d="M160 150 C146 146 132 150 120 160" fill="none" stroke="#4f9d52" stroke-width="5" stroke-linecap="round"/>' +
+    '<path d="M163 130 C178 124 194 128 206 138" fill="none" stroke="#4f9d52" stroke-width="5" stroke-linecap="round"/>' +
+    /* الورقة اليمين */
+    '<path data-zone="leaf" class="hz hzleaf" d="M196 132 C214 116 246 112 266 122 C258 146 226 160 200 148 C196 142 194 136 196 132 Z"/>' +
+    '<path d="M202 142 C218 134 240 128 260 124" fill="none" stroke="#3d8544" stroke-width="2" stroke-linecap="round"/>' +
+    /* الورقة الشمال */
+    '<path data-zone="leaf" class="hz hzleaf" d="M126 158 C108 142 78 138 58 148 C66 172 96 186 122 174 C126 168 128 162 126 158 Z"/>' +
+    '<path d="M120 168 C104 160 84 154 64 150" fill="none" stroke="#3d8544" stroke-width="2" stroke-linecap="round"/>' +
+    /* الزهرة: بتلات + قلب */
+    '<g data-zone="flower" class="hz hzflower">' +
+      '<ellipse cx="164" cy="58" rx="15" ry="26" transform="rotate(-30 164 88)"/>' +
+      '<ellipse cx="164" cy="58" rx="15" ry="26" transform="rotate(30 164 88)"/>' +
+      '<ellipse cx="132" cy="84" rx="15" ry="26" transform="rotate(-70 150 88)"/>' +
+      '<ellipse cx="196" cy="84" rx="15" ry="26" transform="rotate(70 178 88)"/>' +
+      '<ellipse cx="164" cy="100" rx="15" ry="22"/>' +
+      '<circle cx="164" cy="86" r="14" fill="#ffd166" stroke="#e0a800" stroke-width="2"/>' +
+    '</g>' +
     '</svg>';
 
   /* ---------- دورة الماء ---------- */
   var water =
     '<svg viewBox="0 0 320 240" class="hotimg" role="img" aria-label="دورة الماء">' +
-    '<rect x="0" y="0" width="320" height="240" fill="#eef6ff"/>' +
-    '<circle data-zone="sun" ' + Z + ' cx="52" cy="44" r="24"/>' +
-    '<text x="52" y="48" text-anchor="middle" font-size="10" fill="#33416e">شمس</text>' +
-    '<ellipse data-zone="cloud" ' + Z + ' cx="170" cy="52" rx="46" ry="24"/>' +
-    '<path data-zone="rain" class="hz hzrain"  d="M140 82 L134 108 M162 82 L156 108 M184 82 L178 108 M206 82 L200 108" stroke="#5aa9e6" stroke-width="6" stroke-linecap="round"/>' +
-    '<path data-zone="mountain" ' + Z + ' d="M96 190 L140 110 L186 190 Z"/>' +
-    '<rect data-zone="sea" class="hz hzwater"  x="196" y="168" width="112" height="52" rx="8"/>' +
-    '<text x="252" y="200" text-anchor="middle" font-size="11" fill="#33416e">بحر</text>' +
-    '<path d="M96 200 q10 -10 20 0 q10 -10 20 0" fill="none" stroke="#8fd0f0" stroke-width="4"/>' +
+    '<rect x="0" y="0" width="320" height="240" fill="#e9f4ff"/>' +
+    /* الشمس + أشعة */
+    '<g data-zone="sun" class="hz">' +
+      '<circle cx="46" cy="42" r="22"/>' +
+      '<path d="M46 8 L46 0 M46 76 L46 84 M12 42 L4 42 M80 42 L88 42 M22 18 L16 12 M70 66 L76 72 M70 18 L76 12 M22 66 L16 72" stroke="#f2b705" stroke-width="4" stroke-linecap="round"/>' +
+    '</g>' +
+    /* السحاب */
+    '<g data-zone="cloud" class="hz">' +
+      '<ellipse cx="150" cy="58" rx="34" ry="22"/>' +
+      '<ellipse cx="184" cy="52" rx="30" ry="24"/>' +
+      '<ellipse cx="214" cy="62" rx="26" ry="18"/>' +
+    '</g>' +
+    /* المطر */
+    '<path data-zone="rain" class="hz hzrain" d="M150 84 L142 116 M172 84 L164 116 M194 84 L186 116 M216 84 L208 116 M128 86 L120 112" stroke-width="5" stroke-linecap="round"/>' +
+    /* الجبل */
+    '<path data-zone="mountain" ' + Z + ' d="M70 196 L132 96 L196 196 Z"/>' +
+    '<path d="M112 132 L132 96 L152 132 L142 126 L132 132 L122 126 Z" fill="#ffffff" stroke="#cfd8e3" stroke-width="1.5"/>' +
+    /* البحر */
+    '<rect data-zone="sea" class="hz hzwater" x="204" y="164" width="112" height="60" rx="10"/>' +
+    '<path d="M212 186 q12 -8 24 0 q12 8 24 0 q12 -8 24 0 M212 202 q12 -8 24 0 q12 8 24 0 q12 -8 24 0" fill="none" stroke="#ffffff" stroke-width="3" opacity=".75"/>' +
+    '<text x="260" y="222" text-anchor="middle" font-size="11" fill="#2b5f85">بحر</text>' +
+    /* أسهم التبخر */
+    '<path d="M250 160 C258 140 250 124 236 112" fill="none" stroke="#8ec5f0" stroke-width="3.5" stroke-dasharray="7 6" stroke-linecap="round"/>' +
+    '<path d="M236 112 l-2 12 l10 -6 z" fill="#8ec5f0"/>' +
     '</svg>';
 
   /* ---------- أشكال هندسية ---------- */
