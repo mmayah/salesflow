@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.23.0';
+const APP_VER='0.24.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -585,7 +585,9 @@ function VAdmForm(){const s=store();
  const db=(s.beds||[]).filter(b=>+b.dept===+admDept);
  h+=selPat('adm');
  h+='<form class=fcard onsubmit="admSave(event)"><h3>بيانات التنويم</h3>'
-  +'<label>القسم<select name=dept onchange="admSetDept(this.value)">'+deps.map(d=>'<option value="'+d.id+'" '+(+admDept===d.id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'
+  +'<label>القسم<select name=dept onchange="admSetDept(this.value)">'+deps.map(d=>'<option value="'+d.id+'" '+(+admDept===d.id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select>'
+  +'<button class="add sm" type=button onclick="snStart(\'dept\',\'admdept\')">➕ قسم جديد</button></label>'
+  +(snOn==='dept'?snForm():'')
   +'<label>السرير<select name=bed>'+db.map(b=>{const a=admAtBed(s,b.id);return '<option value="'+b.id+'"'+(a?' disabled':'')+'>'+esc(b.name)+(a?' — مشغول':'')+'</option>'}).join('')+'</select></label>'
   +'<label>الدكتور المسؤول<input name=doctor list=docsdl placeholder="اسم الدكتور"><datalist id=docsdl>'+(s.doctors||[]).map(d=>'<option>'+esc(d.name)+'</option>').join('')+'</datalist></label>'
   +'<label>التشخيص المبدئي<input name=dx placeholder="مثال: التهاب رئوي"></label>'
@@ -950,10 +952,12 @@ window.supDel=async id=>{const s=store(),x=(s.suppliers||[]).find(y=>y.id===id);
 function VPoForm(){const s=store();
  let h='<div class=crumb><a href="#" onclick="go(\'materials\');return false">← المشتريات</a></div>';
  const sups=s.suppliers||[];
- if(!sups.length)return h+'<div class=panel><p class=hint>لازم تضيف مورد الأول.</p><button class=add onclick="go(\'materials\')">رجوع للموردين</button></div>';
+ if(!sups.length)return h+'<div class=panel><p class=hint>لازم تضيف مورد الأول.</p><button class=add type=button onclick="snStart(\'supplier\',\'posup\')">➕ مورد جديد</button> <button class="add grey" onclick="go(\'materials\')">رجوع للموردين</button>'+(snOn==='supplier'?snForm():'')+'</div>';
  const items=s.items.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));
  h+='<form class=fcard onsubmit="poSave(event)"><h3>أمر شراء جديد</h3>'
-  +'<label>المورد<select name=supplier>'+sups.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</select></label>'
+  +'<label>المورد<select name=supplier>'+sups.map(x=>'<option value="'+x.id+'"'+(+poSup===x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>'
+  +'<button class="add sm" type=button onclick="snStart(\'supplier\',\'posup\')">➕ مورد جديد</button></label>'
+  +(snOn==='supplier'?snForm():'')
   +'<label>التاريخ<input name=date type=date value="'+TODAY()+'"></label>'
   +'<div class=inl><label class=fl>رقم فاتورة المورد (اختياري)<input name=invNo placeholder="زي 12345" dir=ltr></label>'
   +'<label class=fl>تاريخ فاتورة المورد<input name=invDate type=date></label></div>'
@@ -2018,7 +2022,8 @@ function VQueue(){const s=store();
  if(p){
   h+='<form class=fcard onsubmit="bookSave(event)"><p class=selp>👤 <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class="x" onclick="bookPid=null;render()">✕</button></p>'
    +'<label>الميعاد<input name=time type=time value="'+esc(bookTime||NOWT())+'"></label>'
-   +'<label>الدكتور<select name=doctor><option value="">— اختياري —</option>'+s.doctors.filter(d=>!d.clinic||+d.clinic===cl).map(d=>'<option value="'+d.id+'" '+(+bookDoc===d.id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'
+   +'<label>الدكتور<select name=doctor><option value="">— اختياري —</option>'+s.doctors.filter(d=>!d.clinic||+d.clinic===cl).map(d=>'<option value="'+d.id+'" '+(+bookDoc===d.id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select>'
+   +'<button class="add sm" type=button onclick="snStart(\'doctor\',\'bookdoc\','+cl+')">➕ دكتور جديد</button></label>'
    +'<label>ملاحظة<input name=notes value="'+esc(bookNote)+'" placeholder="شكوى / سبب الزيارة"></label>'
    +'<div class=fbtns><button class=add>حجز في الطابور</button><button class="add grey" type=button onclick="bookPid=null;render()">إلغاء</button></div></form>';
  }else{
@@ -2073,7 +2078,7 @@ function qpForm(){const s=store();const d=qpD||qpBlank();
   h+='<div class=qpd><b>⚠ المريض موجود بالفعل:</b> '+esc(dp.name)+' — ملف '+esc(dp.no)+(dp.phone?' · '+esc(dp.phone):'')
    +' <a href="#" onclick="qpUseExisting('+dp.id+');return false">افتح ملفه واستخدمه</a>'
    +' <button class="add sm grey" type=button onclick="qpDup=null;render()">متابعة كمريض جديد</button></div>'}
- h+='<form onsubmit="qpSave(event)">'
+ h+='<div class=snb>'
   +'<label>الاسم بالكامل<input name=name value="'+esc(d.name)+'" required></label>'
   +'<label>التليفون<input name=phone dir=ltr value="'+esc(d.phone)+'" placeholder="01xxxxxxxxx"></label>'
   +'<label>الرقم القومي (اختياري)<input name=nid dir=ltr value="'+esc(d.nid)+'" maxlength=14></label>'
@@ -2081,14 +2086,15 @@ function qpForm(){const s=store();const d=qpD||qpBlank();
   +'<label>تاريخ الميلاد<input name=birth type=date value="'+esc(d.birth)+'"></label>'
   +'<label>المحافظة<input name=gov value="'+esc(d.gov)+'"></label>'
   +'<label>المركز<input name=markaz value="'+esc(d.markaz)+'"></label>'
-  +'<div class=fbtns><button class=add>حفظ</button><button class="add grey" type=button onclick="qpCancel()">إلغاء</button></div></form></div>';
+  +'<div class=fbtns><button class=add type=button onclick="qpSaveEl(this)">حفظ</button><button class="add grey" type=button onclick="qpCancel()">إلغاء</button></div></div></div>';
  return h}
 function qpApply(w,id){if(w==='book'){bookPid=+id;bookMode=true;bookQ=''}
  else if(w==='disp'){disPid=+id;disQ='';disLines=[]}
  else if(String(w).indexOf('pk:')===0){const k=String(w).slice(3);if(PK[k]){PK[k].pid=+id;PK[k].q=''}}}
 window.qpUseExisting=id=>{const w=qpOn;qpOn='';qpD=null;qpDup=null;qpApply(w,id);toast('اتحدد المريض الموجود');render()};
-window.qpSave=ev=>{ev.preventDefault();
- const f=Object.fromEntries(new FormData(ev.target));
+window.qpSave=ev=>{ev.preventDefault();qpDo(Object.fromEntries(new FormData(ev.target)))};
+window.qpSaveEl=el=>qpDo(snReadVals(el));
+function qpDo(f){
  const nm=String(f.name||'').trim();if(!nm)return toast('اكتب اسم المريض');
  const ph=String(f.phone||'').trim(),nd=String(f.nid||'').trim();
  const s=store();
@@ -2100,6 +2106,142 @@ window.qpSave=ev=>{ev.preventDefault();
  s.cfg.fileno=(+s.cfg.fileno||1)+1;s.patients.push(p);save(s);
  const w=qpOn;qpOn='';qpD=null;qpDup=null;qpApply(w,p.id);
  toast('اتسجل المريض — ملف '+p.no);render()};
+
+/* ===== 0.24.0: أيقونات SVG محلية بدل الإيموجي (الإيموجي مش بيتعرض على موبايل بعض الأجهزة) ===== */
+const SVGI={
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ check:'<path d="M4 12l5 5L20 6"/>',
+ warn:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+ left:'<path d="M15 5l-7 7 7 7"/>',
+ right:'<path d="M9 5l7 7-7 7"/>',
+ up:'<path d="M12 19V5M5 12l7-7 7 7"/>',
+ down:'<path d="M12 5v14M5 12l7 7 7-7"/>',
+ search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+ print:'<path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="1"/><path d="M7 16h10v4H7z"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/>',
+ users:'<circle cx="9" cy="8" r="3.4"/><path d="M2 20c0-3.6 3-5.4 7-5.4s7 1.8 7 5.4"/><path d="M16 5.2a3.4 3.4 0 010 6.6M18 14.6c2.4.6 4 2.3 4 5.4"/>',
+ pill:'<rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M9 9l6 6"/>',
+ doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+ med:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+ chart:'<path d="M4 20V10M10 20V4M16 20v-7M2 20h20"/>',
+ flask:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/><path d="M7.5 15h9"/>',
+ hour:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+ bed:'<path d="M3 19v-8h13a4 4 0 014 4v4M3 11V6"/><path d="M6 8.5h4"/>',
+ car:'<path d="M3 16v-4l2-5h14l2 5v4z"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/>',
+ back:'<path d="M9 14l-4-4 4-4"/><path d="M5 10h9a4 4 0 010 8h-3"/>',
+ cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>',
+ save:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7M8 14h8v7H8z"/>',
+ refresh:'<path d="M20 12a8 8 0 11-2.3-5.6"/><path d="M20 4v5h-5"/>',
+ bell:'<path d="M12 3a5 5 0 015 5v4l2 3H5l2-3V8a5 5 0 015-5z"/><path d="M10 18a2 2 0 004 0"/>',
+ pin:'<path d="M12 3v10M8 13h8l-4 8z"/>',
+ pen:'<path d="M4 20l4-1 9-9-3-3-9 9z"/><path d="M14 7l3 3"/>',
+ scale:'<path d="M12 3v18M4 8h16"/><path d="M4 8l-2 5h4zM20 8l-2 5h4z"/>',
+ bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v9h14v-9M9 19v-6M15 19v-6"/>',
+ box:'<path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>',
+ note:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+ home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>',
+ folder:'<path d="M3 7h6l2 2h10v10H3z"/>',
+ calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h.01M8 15h2M12 15h2M16 15h.01M8 18h6"/>',
+ chat:'<path d="M4 5h16v10H9l-5 4z"/>',
+ mail:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+ play:'<path d="M8 5l11 7-11 7z"/>',
+ pause:'<path d="M9 5v14M15 5v14"/>',
+ phone:'<path d="M6 3h3l2 5-2 1a12 12 0 006 6l1-2 5 2v3a2 2 0 01-2 2A18 18 0 014 5a2 2 0 012-2z"/>',
+ exit:'<path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h9"/>',
+ dot:'<circle cx="12" cy="12" r="3"/>'
+};
+const EMO={'➕':'plus','✕':'x','❌':'x','✖':'x','✗':'x','✅':'check','✔':'check','✓':'check','☑':'check','⚠':'warn','‼':'warn','←':'left','→':'right','⬅':'left','➡':'right','⬆':'up','⬇':'down','▲':'up','▼':'down','🔍':'search','🔎':'search','🖨':'print','📋':'list','📄':'doc','📑':'doc','📒':'doc','🧾':'doc','👤':'user','👥':'users','👨':'user','🧑':'user','💊':'pill','💉':'pill','🩺':'med','⚕':'med','🔪':'med','🩻':'flask','🧪':'flask','📊':'chart','📈':'chart','💹':'chart','⏳':'hour','⏱':'hour','⌛':'hour','🌴':'hour','🛏':'bed','🚑':'car','🚚':'car','🚗':'car','↩':'back','💵':'cash','💰':'cash','💸':'cash','💳':'cash','💾':'save','🔄':'refresh','🔀':'refresh','🔔':'bell','🔕':'bell','📌':'pin','📍':'pin','✍':'pen','✏':'pen','🖊':'pen','📤':'up','📥':'down','⬆':'up','⬇':'down','⚖':'scale','🏦':'bank','🏛':'bank','🏢':'bank','🏥':'med','🏨':'bed','📦':'box','📝':'note','🗒':'note','🤝':'users','🏠':'home','🏡':'home','📁':'folder','📂':'folder','🧮':'calc','💬':'chat','🗨':'chat','✉':'mail','📧':'mail','📨':'mail','🕵':'search','🔐':'lock','🔒':'lock','🔓':'lock','🔑':'lock','▶':'play','⏸':'pause','⏏':'exit','📞':'phone','☎':'phone','📱':'phone','🆕':'plus','⭐':'dot','🔵':'dot','🔴':'dot','🟢':'dot','⚪':'dot','●':'dot','•':'dot','🖥':'doc','💡':'dot','🎯':'dot','📅':'note','🗓':'note','⏰':'hour','🕐':'hour','✂':'x','🧹':'refresh','🗑':'x','🏷':'pin','📎':'pin','🔗':'pin','➗':'calc','✖':'x','🟡':'dot','🔶':'dot','◀':'left'};
+const EMO_RE=/[\u2190-\u21FF\u2300-\u27BF\u2B00-\u2BFF\u2600-\u26FF\uFE0F]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/g;
+function icSvg(n){return '<svg class=ic viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(SVGI[n]||SVGI.dot)+'</svg>'}
+function snReadVals(el){const box=(el&&el.closest)?(el.closest('.qpf')||el.closest('.sec')||document):document;const o={};
+ box.querySelectorAll('input,select,textarea').forEach(i=>{if(i.name)o[i.name]=i.value});return o}
+function emoFix(root){
+ if(!root)return;
+ if(root.nodeType===3){if(EMO_RE.test(root.nodeValue))emoFix(root.parentNode);return}
+ if(root.nodeType!==1)return;
+ const pn=root.nodeName;
+ if(pn==='SCRIPT'||pn==='STYLE'||pn==='TEXTAREA')return;
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),list=[];
+ while(w.nextNode()){const t=w.currentNode;EMO_RE.lastIndex=0;if(t.nodeValue&&EMO_RE.test(t.nodeValue))list.push(t)}
+ for(const t of list){
+  const par=t.parentNode;if(!par)continue;
+  const tag=par.nodeName;
+  let txt=t.nodeValue.replace(/[\uFE0F\u200D]/g,'');
+  if(tag==='OPTION'){EMO_RE.lastIndex=0;t.nodeValue=txt.replace(EMO_RE,'').replace(/\s+/g,' ').trim();continue}
+  const frag=document.createDocumentFragment();let last=0,m;EMO_RE.lastIndex=0;
+  while((m=EMO_RE.exec(txt))){
+   if(m.index>last)frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
+   const sp=document.createElement('span');sp.className='emo';sp.innerHTML=icSvg(EMO[m[0]]||'dot');
+   frag.appendChild(sp);last=m.index+m[0].length}
+  if(last<txt.length)frag.appendChild(document.createTextNode(txt.slice(last)));
+  if(frag.childNodes.length)par.replaceChild(frag,t)}
+}
+window.emoFix=emoFix;
+try{const _mo=new MutationObserver(function(muts){for(const mu of muts){
+ if(mu.type==='childList'){for(const n of mu.addedNodes){if(n.nodeType===1)emoFix(n)}}
+ else if(mu.type==='characterData'&&mu.target.parentNode)emoFix(mu.target.parentNode)}});
+ _mo.observe(document.body,{childList:true,subtree:true,characterData:true});}catch(e){}
+
+/* ===== 0.24.0: مكوّن «+ جديد» الموحد لكل قائمة اختيار ===== */
+const SN={
+ service:{t:'خدمة/بند جديد',fields:[['name','الاسم',1],['price','السعر','num'],['cat','التصنيف']],
+  find:(s,d)=>s.services.find(x=>String(x.name||'').trim()===String(d.name||'').trim()),
+  add:(s,d)=>{const x={id:nid(s,'services'),name:String(d.name||'').trim(),price:r2(+d.price||0),cat:String(d.cat||'').trim(),cc:0,updated_at:Date.now(),deleted:false};s.services.push(x);return x}},
+ item:{t:'صنف/دواء جديد',fields:[['name','الاسم',1],['unit','الوحدة'],['cat','التصنيف'],['buy','سعر الشراء','num'],['sell','سعر البيع','num'],['min','الحد الأدنى','num']],
+  find:(s,d)=>s.items.find(x=>String(x.name||'').trim()===String(d.name||'').trim()),
+  add:(s,d)=>{const x={id:nid(s,'items'),name:String(d.name||'').trim(),unit:String(d.unit||'').trim(),cat:String(d.cat||'').trim(),buy:+d.buy||0,sell:+d.sell||0,min:+d.min||0,sup:0,created:TODAY(),updated_at:Date.now(),deleted:false};s.items.push(x);return x}},
+ clinic:{t:'عيادة جديدة',fields:[['name','الاسم',1]],
+  find:(s,d)=>s.clinics.find(x=>String(x.name||'').trim()===String(d.name||'').trim()),
+  add:(s,d)=>{const x={id:nid(s,'clinics'),name:String(d.name||'').trim(),updated_at:Date.now(),deleted:false};s.clinics.push(x);return x}},
+ dept:{t:'قسم جديد',fields:[['name','الاسم',1]],
+  find:(s,d)=>s.departments.find(x=>String(x.name||'').trim()===String(d.name||'').trim()),
+  add:(s,d)=>{const x={id:nid(s,'departments'),name:String(d.name||'').trim(),updated_at:Date.now(),deleted:false};s.departments.push(x);return x}},
+ payer:{t:'جهة/شركة جديدة',fields:[['name','الاسم',1],['cover','نسبة التغطية %','num'],['phone','تليفون']],
+  find:(s,d)=>s.payers.find(x=>String(x.name||'').trim()===String(d.name||'').trim()),
+  add:(s,d)=>{const x={id:nid(s,'payers'),name:String(d.name||'').trim(),kind:(+d.cover||0)>0?'ins':'company',cover:+d.cover||0,phone:String(d.phone||'').trim(),updated_at:Date.now(),deleted:false};s.payers.push(x);return x}},
+ supplier:{t:'مورد جديد',fields:[['name','الاسم',1],['contact','مسؤول التواصل'],['phone','تليفون'],['address','العنوان']],
+  find:(s,d)=>s.suppliers.find(x=>String(x.name||'').trim()===String(d.name||'').trim()),
+  add:(s,d)=>{const x={id:nid(s,'suppliers'),name:String(d.name||'').trim(),contact:String(d.contact||'').trim(),phone:String(d.phone||'').trim(),address:String(d.address||'').trim(),open:0,notes:'',updated_at:Date.now(),deleted:false};s.suppliers.push(x);return x}},
+ doctor:{t:'دكتور جديد',fields:[['name','الاسم',1],['spec','التخصص']],
+  find:(s,d)=>s.doctors.find(x=>String(x.name||'').trim()===String(d.name||'').trim()),
+  add:(s,d)=>{const x={id:nid(s,'doctors'),name:String(d.name||'').trim(),clinic:+(snClinic||0),spec:String(d.spec||'').trim(),updated_at:Date.now(),deleted:false};s.doctors.push(x);return x}}
+};
+let snOn='',snTag='',snD=null,snDup=null,snClinic=0,poSup=0,claimPayerId=0;
+window.snStart=(k,tag,cl)=>{snOn=k;snTag=tag||'';snD={};snDup=null;snClinic=+cl||0;render()};
+window.snCancel=()=>{snOn='';snD=null;snDup=null;render()};
+function snForm(){const def=SN[snOn];if(!def)return '';const d=snD||{};
+ let h='<div class="sec qpf"><h3>➕ '+esc(def.t)+'</h3>';
+ if(snDup){const s=store();const x=def.find(s,{name:d.name})||{};
+  h+='<div class=qpd><b>⚠ موجود بالفعل:</b> '+esc(x.name||'')+' <a href="#" onclick="snUseExisting('+x.id+');return false">افتحه واستخدمه</a> <button class="add sm grey" type=button onclick="snDup=null;render()">متابعة كعنصر جديد</button></div>'}
+ h+='<div class=snb>'+def.fields.map(f=>'<label>'+esc(f[1])+(f[2]===1?'':' (اختياري)')+'<input name="'+f[0]+'" '+(f[2]==='num'?'type=number step=0.01 ':'')+'value="'+esc(d[f[0]]||'')+'"'+(f[2]===1?' required':'')+'></label>').join('')
+  +'<div class=fbtns><button class=add type=button onclick="snSaveEl(this)">حفظ</button><button class="add grey" type=button onclick="snCancel()">إلغاء</button></div></div></div>';
+ return h}
+window.snUseExisting=id=>{const fn=window['snPick_'+snTag];snOn='';snD=null;snDup=null;if(fn)fn(+id);else render()};
+window.snSave=ev=>{ev.preventDefault();snDo(Object.fromEntries(new FormData(ev.target)))};
+window.snSaveEl=el=>snDo(snReadVals(el));
+function snDo(f){const def=SN[snOn];if(!def)return;
+ f.name=String(f.name||'').trim();
+ if(!f.name)return toast('اكتب الاسم');
+ const s=store();const dup=def.find(s,f);
+ if(dup&&snDup!==dup.id){snDup=dup.id;snD=Object.assign({},f);return render()}
+ const x=def.add(s,f);save(s);
+ const tag=snTag;snOn='';snD=null;snDup=null;
+ const fn=window['snPick_'+tag];
+ if(fn)fn(x.id);else render();
+ toast('اتحفظ — '+x.name)};
+window.snPick_bookdoc=id=>{bookDoc=+id;render()};
+window.snPick_admdept=id=>{if(window.admSetDept)admSetDept(+id);else{admDept=+id;render()}};
+window.snPick_invclinic=id=>{if(window.invSet)invSet('clinic',+id);else render()};
+window.snPick_claimpay=id=>{claimPayerId=+id;render()};
+window.snPick_posup=id=>{poSup=+id;render()};
+window.snPick_invsvc=id=>{if(window.invAddService)invAddService(+id)};
+window.snPick_disitem=id=>{const s=store(),it=item(s,+id);if(!it)return render();
+ const pr=+it.sell||0,ex=disLines.find(l=>l.item===it.id&&l.price===pr);
+ if(ex)ex.qty++;else disLines.push({item:it.id,qty:1,price:pr});
+ render()};
 
 window.bookSave=ev=>{ev.preventDefault();if(!bookPid)return;
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
@@ -2164,20 +2306,24 @@ function VInvNew(){const s=store(),c=s.cfg;
   const hits=q?s.patients.filter(x=>[x.name,x.phone,x.no].some(y=>String(y||'').toLowerCase().includes(q))).slice(0,8):[];
   h+='<div class=sec><h3>👤 المريض</h3><div class=filters><input placeholder="🔍 ابحث باسم المريض أو التليفون" value="'+esc(d.q||'')+'" oninput="invPatSearch(this.value)"></div>';
   h+=q?(hits.length?hits.map(x=>'<div class=invrow onclick="invPick('+x.id+')" style="cursor:pointer"><span class=no>'+esc(x.no)+'</span><span class=m><b>'+esc(x.name)+'</b><br><small dir=ltr>'+esc(x.phone||'')+'</small></span><button class="add sm">اختار</button></div>').join('')
-    :'<p class=hint>مفيش مريض بالاسم ده — سجّله من تبويب «المرضى» الأول.</p>')
-   :'<p class=hint>اكتب اسم المريض، أو <button class="add sm grey" onclick="go(\'patient-new\')">➕ مريض جديد</button></p>';
+    :'<p class=hint>مفيش مريض بالاسم ده. <button class="add sm" onclick="qpStart(\'inv\')">➕ سجّله كمريض جديد</button></p>')
+   :'<p class=hint>اكتب اسم المريض للبحث.</p>';
   h+='</div>';
  }else{
   h+='<div class=sec><p class=selp>👤 <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class="x" onclick="invDraft.patient=\'\';invDraft.q=\'\';render()">✕</button></p>'
    +'<div class=inl><label class=fl>التاريخ<input type=date value="'+esc(d.date)+'" onchange="invSet(\'date\',this.value)"></label>'
    +'<label class=fl>العيادة<select onchange="invSet(\'clinic\',this.value)"><option value="">—</option>'+s.clinics.map(cl=>'<option value="'+cl.id+'" '+(+d.clinic===cl.id?'selected':'')+'>'+esc(cl.name)+'</option>').join('')+'</select></label>'
+   +'<button class="add sm" type=button onclick="snStart(\'clinic\',\'invclinic\')">➕ عيادة جديدة</button>'
+   +(snOn==='clinic'?snForm():'')
    +'<label class=fl>جهة الدفع<select onchange="invSet(\'payer\',this.value)">'
    +Object.entries(PAYERS).map(([k,v])=>'<option value="'+k+'" '+(d.payer===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label></div>'
    +((d.payer&&d.payer!=='cash')?'<label class=fl>اسم '+(d.payer==='company'?'الشركة':'جهة التأمين')+'<input value="'+esc(d.payerName||'')+'" oninput="invSet(\'payerName\',this.value,0,1)" placeholder="مثال: شركة … / تأمين …"></label>':'')
    +'</div>';
   /* البنود */
   h+='<div class=sec><h3>💵 الخدمات</h3>';
-  h+='<div class=srvbar>'+(s.services||[]).slice(0,12).map(sv=>'<button class=srv onclick="invAddService('+sv.id+')">'+esc(sv.name)+(sv.price?' · '+num(sv.price):'')+'</button>').join('')+'</div>';
+  h+='<div class=srvbar>'+(s.services||[]).slice(0,12).map(sv=>'<button class=srv onclick="invAddService('+sv.id+')">'+esc(sv.name)+(sv.price?' · '+num(sv.price):'')+'</button>').join('')
+   +'<button class="add sm" type=button onclick="snStart(\'service\',\'invsvc\')">➕ خدمة جديدة</button></div>';
+  if(snOn==='service')h+=snForm();
   h+='<div id=lines>'+d.items.map((l,i)=>lineHtml(l,i)).join('')+'</div>'
    +'<button class="add grey sm" onclick="invAddLine()">＋ بند جديد</button></div>';
   h+='<div class=sec><label class=fl>خصم (جنيه)'+(canAct('discount')?'':' (مش مسموح)')+'<input type=number min=0 step=0.01 value="'+(+d.disc||0)+'" onchange="invSet(\'disc\',this.value,1)"'+(canAct('discount')?'':' disabled')+'></label>'
@@ -2199,6 +2345,7 @@ function lineHtml(l,i){const s=store();
   +'<button class=x onclick="invDelLine('+i+')">✕</button></div>'}
 window.invPatSearch=v=>{if(!invDraft)return;invDraft.q=v;render();const i=document.querySelector('.filters input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
 window.invPick=id=>{invDraft.patient=+id;invDraft.q='';invPid=null;render()};
+window.snPick_invpat=id=>{if(window.invPick)invPick(+id)};
 window.invSet=(k,v,n,txt)=>{if(!invDraft)return;invDraft[k]=(n&&!txt)?+v:v;render()};
 window.invLine=(i,k,v,n)=>{if(!invDraft)return;invDraft.items[i][k]=n?+v:v;
  if(k==='name'){const sv=store().services.find(x=>x.name===v);if(sv&&!+invDraft.items[i].price)invDraft.items[i].price=sv.price}
@@ -3251,7 +3398,9 @@ function VClaimNew(){const s=store();
  h+='<form class=fcard onsubmit="claimCreate(event)"><h3>📑 مطالبة جديدة</h3>'
   +'<label>الجهة<select name=payer required><option value="">اختر الجهة</option>'
   +payers.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — '+(p.kind==='ins'?'تأمين':'شركة')+' ('+(+p.cover||0)+'%)</option>').join('')
-  +'</select></label>'
+  +'</select>'
+  +'<button class="add sm" type=button onclick="snStart(\'payer\',\'claimpay\')">➕ جهة جديدة</button></label>'
+  +(snOn==='payer'?snForm():'')
   +'<div class=inl><label class=fl>من تاريخ<input name=from type=date value="'+TODAY().slice(0,8)+'01"></label>'
   +'<label class=fl>إلى تاريخ<input name=to type=date value="'+TODAY()+'"></label></div>'
   +'<p class=hint>المطالبة بتتبني من فواتير الجهة في الفترة دي، والفواتير اللي داخلة في مطالبة تانية بتتستثنى تلقائيًا.</p>'

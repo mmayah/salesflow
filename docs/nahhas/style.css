@@ -721,3 +721,12 @@ body.drawer-open #drawer{transform:none}
 .qpd{background:#fff8e1;border:1px solid #f0c36d;border-radius:10px;padding:10px 12px;margin:0 0 10px;line-height:1.7;font-size:14px}
 .qpd a{color:#1a56b8;font-weight:700;text-decoration:underline;margin:0 4px}
 .qpf .fbtns{margin-top:8px}
+/* 0.24.0: أيقونات SVG بدل الإيموجي */
+.ic{width:1em;height:1em;display:inline-block;vertical-align:-0.15em;flex:none}
+.emo{display:inline-flex;align-items:center;justify-content:center;margin:0 2px}
+button .emo .ic{width:1.05em;height:1.05em}
+/* 0.24.0: صناديق الإضافة السريعة (بدون form متداخل) */
+.qpf .snb{display:block}
+.qpf label{display:block;margin:0 0 8px;font-size:14px;color:#33415c}
+.qpf input,.qpf select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:#fff;margin-top:4px}
+.qpf .fbtns{display:flex;gap:8px;margin-top:10px}
