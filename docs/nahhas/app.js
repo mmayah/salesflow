@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.31.0';
+const APP_VER='0.32.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -3384,7 +3384,7 @@ window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
  const _actual=_hasCash?r2(+closeCash):_expected;
  const _diff=r2(_actual-_expected);
  const x={id:nid(s,'closings'),date:t,at:NOWT(),invCount:invT.length,cashExpected:_expected,cashActual:_actual,cashDiff:_diff,refund:refT,
-  sales:r2(invT.reduce((a,v)=>a+invTotal(v),0)-r2((s.returns||[]).filter(r=>r.date===t).reduce((a,r)=>a+(+r.amt||0),0))),ret:r2((s.returns||[]).filter(r=>r.date===t).reduce((a,r)=>a+(+r.amt||0),0)),coll:r2(coll),exp:r2(exp),net:r2(coll-exp),
+  sales:r2(invT.reduce((a,v)=>a+invTotal(v),0)-r2((s.returns||[]).filter(r=>r.date===t).reduce((a,r)=>a+(+r.amt||0),0))),ret:r2((s.returns||[]).filter(r=>r.date===t).reduce((a,r)=>a+(+r.amt||0),0)),coll:r2(coll),exp:r2(exp),net:r2(coll-refT-exp),
   byClinic,credit:r2(credit),byUser,services:Object.entries(svc).map(([name,v])=>({name,qty:v.qty,amt:v.amt})),
   expList:expT.map(e=>({t:e.t,amt:e.amt})),by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.closings.push(x);closeCash='';save(s);go('close-'+x.id)};
@@ -4112,8 +4112,10 @@ function VSettings(){const s=store(),c=s.cfg,a=accCfg(s);
  let h=tickSettingsBox(s);
  h+='<h3>🔄 تحديث البرنامج</h3><div class=panel id=upd-box>'
  +'<div class=hint>النسخة الحالية: <b>v'+APP_VER+'</b> — '+(updIsServer()?'نسخة السيرفر':'نسخة الويب (GitHub Pages)')+'</div>'
+ +'<div class=hint>مفيش أي تحديث أوتوماتيك — البرنامج بيتحقق وينزّل بس لما تدوس الزرار، ومش بيعرض غير النسخ اللي معلمة «مستقرة».</div>'
  +'<div id=upd-res style="margin-top:8px">'+(canAct('updateSys')?'<button class="add sm" onclick="updCheck()">🔍 تحقق من التحديث</button>':'<span class=hint>التحديث للمدير بس.</span>')+'</div>'
  +'<div id=upd-info style="margin-top:10px"></div>'
+ +'<div id=upd-rb style="margin-top:10px"></div>'
  +(updIsServer()&&canAct('updateSys')?'<div class=panel2 style="margin-top:10px">'
    +'<b>مفيش نت؟</b> نزّل ملف النسخة على فلاشة أو موبايل وحدّث من الملف:'
    +'<div style="margin-top:8px"><label class="filebtn" for=upd-file>📁 اختيار ملف النسخة (zip)</label>'
@@ -5839,8 +5841,13 @@ window.updCheck=async()=>{
  if(!r||r.ok===false){box.innerHTML='<div class=warnbox>مش عارف يتحقق من التحديث دلوقتي ('+esc(String((r&&r.error)||'مفيش إنترنت'))+'). جرّب تاني بعد شوية.</div>'
   +'<button class="add sm grey" onclick="updCheck()">جرّب تاني</button>';return}
  _updInfo=r;
+ if(r.stable===false){
+  box.innerHTML='<div class=updbox>مفيش نسخة معتمدة (مستقرة) للتنزيل دلوقتي — النسخ الجديدة مش بتظهر هنا غير لما المدير يعلم عليها «مستقرة».</div>'
+   +'<div class=hint>النسخة اللي عندك: v'+esc(r.current||APP_VER)+'</div>'
+   +'<button class="add sm grey" onclick="updCheck()">تحقق تاني</button>';return}
  if(!r.newer){
-  box.innerHTML='<div class=okbox>انت على آخر إصدار ✅ (v'+esc(r.current||APP_VER)+')</div>'
+  box.innerHTML='<div class=okbox>انت على آخر نسخة معتمدة ✅ (v'+esc(r.current||APP_VER)+')</div>'
+   +(r.latest?'<div class=hint>آخر نسخة معتمدة متاحة: v'+esc(r.latest)+'</div>':'')
    +'<button class="add sm grey" onclick="updCheck()">تحقق تاني</button>';return}
  box.innerHTML='<div class=updbox>⬆ فيه نسخة جديدة: <b>v'+esc(r.latest)+'</b> (انت على v'+esc(r.current||APP_VER)+')</div>'
   +(updIsServer()&&canAct('updateSys')
@@ -5854,7 +5861,7 @@ window.updApply=async()=>{
  if(!updIsServer())return updReload();
  if(!canAct('updateSys'))return toast('التحديث للمدير بس');
  const info=_updInfo||{};
- const ok=await ask('هيتم عمل نسخة احتياطية من البيانات، وبعدين تنزيل النسخة '+esc(info.latest||'')+' وفتح البرنامج تلقائيًا. متقفلش البرنامج في النص.','تحديث البرنامج؟','حدّث');
+ const ok=await ask('النسخة اللي عندك: v'+esc(APP_VER)+' → النسخة المعتمدة: v'+esc(info.latest||'')+'.\nهيتم الأول نسخة احتياطية كاملة (البيانات + ملفات البرنامج)، وبعدها التنزيل والتأكد من البصمة، وبعدها البرنامج يقفل ويفتح نفسه تاني.\nلو حصلت أي مشكلة فيه زرار «رجوع للنسخة السابقة». متقفلش البرنامج في النص.','تحديث البرنامج؟','حدّث');
  if(!ok)return;
  const box=document.getElementById('upd-res');
  if(box)box.innerHTML='<div class=updbox>⏳ جاري التحديث… متقفلش البرنامج</div>';
@@ -5870,32 +5877,27 @@ window.updApply=async()=>{
  }
  toast('البرنامج بيقوم تاني — افتح الصفحة بعد شوية لو مفتحتش لوحدها');
 };
-function updBanner(txt){
- if(document.getElementById('upd-bar'))return;
- const d=document.createElement('div');d.id='upd-bar';
- d.innerHTML='<span>⬆ '+esc(txt)+'</span><button onclick="updReload()">حدّث الصفحة</button>';
- document.body.appendChild(d);
- let left=25;
- const tick=setInterval(()=>{
-  left--;
-  if(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))return;
-  if(document.querySelector('.swal2-popup'))return;
-  if(left<=0){clearInterval(tick);updReload()}
- },1000);
-}
-let _updBooted=false;
-async function updBoot(){
- if(_updBooted)return;_updBooted=true;
- if(!curUser())return;
- try{
-  if(updIsServer()){const r=await NH.updateCheck();
-   if(r&&r.newer)updBanner('فيه نسخة جديدة من البرنامج: v'+r.latest+' — البرنامج هيتحدّث نفسه من الإعدادات');}
-  else{const res=await fetch('version.json?t='+Date.now(),{cache:'no-store'});
-   if(!res.ok)return;const j=await res.json();
-   if(verCmp(j.ver,APP_VER)>0)updBanner('فيه نسخة جديدة (v'+j.ver+') — الصفحة هتتحدّث لوحدها كمان شوية');}
- }catch(e){}
-}
-setTimeout(()=>{try{updBoot()}catch(e){}},5000);
+/* 0.32.0 — مفيش أي فحص أو تحديث أوتوماتيك: كل حاجة بضغطة من المستخدم بس */
+window.updRollback=async()=>{
+ if(!updIsServer())return;
+ if(!canAct('updateSys'))return toast('التحديث للمدير بس');
+ const i=await NH.updateInfo();
+ const rb=i&&i.rollback;
+ if(!rb||!rb.from)return toast('مفيش نسخة سابقة مسجلة');
+ const ok=await ask('هرجع للنسخة v'+esc(rb.from)+' اللي كانت شغالة قبل التحديث، ومعاها نسخة البيانات اللي كانت قبل التحديث.\nأي بيانات اتسجلت بعد التحديث هتتشال في نسخة احتياطية منفصلة (مش هتتمسح).\nالبرنامج هيقفل ويفتح نفسه تاني.','رجوع للنسخة السابقة؟','ارجع');
+ if(!ok)return;
+ const box=document.getElementById('upd-rb');
+ if(box)box.innerHTML='<div class=updbox>⏳ بيرجع للنسخة v'+esc(rb.from)+'… متقفلش البرنامج</div>';
+ let r=null;
+ try{r=await NH.updateRollback()}catch(e){r={ok:false,error:(e&&e.message)||''}}
+ if(!r||r.ok===false){if(box)box.innerHTML='<div class=warnbox>الرجوع ماحصلش: '+esc(String((r&&r.error)||'خطأ'))+'</div>';return}
+ if(box)box.innerHTML='<div class=okbox>✅ رجع للنسخة v'+esc(r.to||'')+'. البرنامج بيعيد التشغيل نفسه…</div>';
+ for(let i2=0;i2<40;i2++){
+  await new Promise(res=>setTimeout(res,3000));
+  try{const h=await NH.hello();if(h&&String(h.ver)===String(r.to)){location.reload();return}}catch(e){}
+ }
+ toast('البرنامج بيرجع — افتح الصفحة بعد شوية لو مفتحتش لوحدها');
+};
 
 
 
@@ -5948,7 +5950,13 @@ window.updLoad=async()=>{
   +'<tr><th>آخر تحديث</th><td>'+(ap?fmtDT(ap.at)+' — من v'+esc(ap.from||'')+' لـ v'+esc(ap.to||'')+(ap.kind==='file'?' (من ملف)':'')+' — '+esc(ap.by||''):'لسه مفيش تحديث')+'</td></tr>'
   +'<tr><th>آخر نسخة احتياطية</th><td>'+(bk?fmtDT(bk.at)+' — '+num(Math.round((bk.size||0)/1048576*10)/10)+' م.ب':'لسه مفيش')+'</td></tr>'
   +'<tr><th>اختبار الاسترجاع</th><td>'+(vr?(vr.ok?'<b style="color:#1F7A3F">✅ نجح</b>':'<b style="color:#B42318">❌ فشل</b>')+' — '+fmtDT(vr.at)
-    +' — صفوف '+num(((vr.tables||{}).rec)||0)+' / '+num(((vr.live||{}).rec)||0)+(vr.err?' — '+esc(vr.err):''):'لسه ميت')+'</td></tr></table>';
+    +' — صفوف '+num(((vr.tables||{}).rec)||0)+' / '+num(((vr.live||{}).rec)||0)+(vr.err?' — '+esc(vr.err):''):'لسه ميت')+'</td></tr></table>'
+  +(i.rollback&&i.rollback.from?'<div class=hint style="margin-top:6px">النسخة السابقة المسجلة: <b>v'+esc(i.rollback.from)+'</b> — رجعت لها في '+fmtDT(i.rollback.at)+'</div>':'');
+ const rbBox=document.getElementById('upd-rb');
+ if(rbBox)rbBox.innerHTML=(i.rollback&&i.rollback.from)
+  ?'<button class="add sm grey" onclick="updRollback()">↩ رجوع للنسخة السابقة (v'+esc(i.rollback.from)+')</button>'
+   +'<div class=hint style="margin-top:4px">بيرجّع ملفات النسخة اللي كانت شغالة قبل التحديث، ومعاها نسخة البيانات اللي كانت قبل التحديث. أي بيانات اتسجلت بعد التحديث بتتشال في نسخة احتياطية منفصلة، مش بتتمسح.</div>'
+  :'';
 };
 window.updFile=async inp=>{
  if(!updIsServer())return;
@@ -5956,7 +5964,7 @@ window.updFile=async inp=>{
  const fn=document.getElementById('upd-fname');if(fn)fn.textContent=f?f.name:'مفيش ملف مختار';
  if(!f)return;
  if(!canAct('updateSys')){toast('التحديث للمدير بس');inp.value='';return}
- const ok=await ask('الملف: '+esc(f.name)+' ('+num(Math.round(f.size/1048576*10)/10)+' م.ب). هيتم نسخة احتياطية من البيانات الأول، وبعدين التحديث وفتح البرنامج تاني.','تحديث من ملف؟','حدّث');
+ const ok=await ask('الملف: '+esc(f.name)+' ('+num(Math.round(f.size/1048576*10)/10)+' م.ب).\nالملف ده انت اللي جايبه بنفسك (مش من النسخ المعتمدة اللي البرنامج بيعرضها).\nهيتم الأول نسخة احتياطية كاملة (البيانات + ملفات البرنامج)، وبعدها التحديث وفتح البرنامج تاني. ولو حصلت مشكلة فيه «رجوع للنسخة السابقة».','تحديث من ملف؟','حدّث');
  if(!ok){inp.value='';return}
  const box=document.getElementById('upd-res');
  if(box)box.innerHTML='<div class=updbox>⏳ بيرفع الملف ويتأكد منه… متقفلش البرنامج</div>';

@@ -9,6 +9,8 @@ const os = require('os');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 const { makeCloud } = require('./cloud.js');
+const { makeUpdater } = require('./updater.js');
+const { makeService } = require('./service.js');
 
 const ROOT = __dirname;
 const PUB = path.join(ROOT, 'public');
@@ -98,12 +100,45 @@ function lbCopy(dir, name) {
     return { ok: true };
   } catch (e) { return { ok: false, err: e.message }; }
 }
+/* ---------- اختبار استرجاع حقيقي للنسخة الاحتياطية ----------
+   بيفتح ملف النسخة كقاعدة قراءة بس، ويقارن عدد الصفوف ورقم النسخة بالحالية.
+   النتيجة بتتسجل في meta + الأوديت، فالنسخة بتبقى "مجرّبة" مش بس موجودة. */
+function bkVerify(name) {
+  /* لو مفيش نسخة لسه، بنعمل واحدة دلوقتي الأول */
+  if (!name) {
+    const last = metaGet('lbLast') || {};
+    if (!last.name || !fs.existsSync(path.join(BKD, last.name))) {
+      try { lbSnapshot(); } catch (e) { log('snapshot before verify failed:', e.message); }
+    }
+    name = (metaGet('lbLast') || {}).name || '';
+  }
+  const f = path.join(BKD, name || '');
+  const out = { at: nowISO(), name: name || '', ok: false, err: '', tables: {}, live: {}, version: null, liveVersion: getVer() };
+  try {
+    if (!name || !fs.existsSync(f) || !fs.statSync(f).isFile()) { out.err = 'ملف النسخة مش موجود'; return out; }
+    const bdb = new DatabaseSync(f, { readOnly: true });
+    const cnt = (d, t) => { try { return d.prepare('SELECT COUNT(*) n FROM ' + t).get().n; } catch (e) { return -1; } };
+    for (const t of ['rec', 'users', 'meta']) { out.tables[t] = cnt(bdb, t); out.live[t] = cnt(db, t); }
+    try { out.version = JSON.parse((bdb.prepare("SELECT v FROM meta WHERE k='version'").get() || {}).v || '0'); } catch (_) { out.version = 0; }
+    bdb.close();
+    out.ok = out.tables.rec > 0 && out.tables.users > 0 && out.tables.rec <= out.live.rec + 5;
+    if (!out.ok) out.err = 'النسخة ناقصة أو مش مطابقة';
+  } catch (e) { out.err = e.message; }
+  metaSet('lbVerify', out);
+  try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'system', 'backupVerify', out.name + ' ok=' + out.ok + ' rows=' + out.tables.rec + '/' + out.live.rec + (out.err ? ' err=' + out.err : '')); } catch (_) {}
+  log('backup verify:', out.name, 'ok=' + out.ok, 'rows=' + out.tables.rec + '/' + out.live.rec);
+  return out;
+}
+
 function lbTick() {
   const day = ymd();
   let last = metaGet('lbLast');
   if (!last || last.day !== day || !fs.existsSync(path.join(BKD, last.name || ''))) {
     try { last = lbSnapshot(); } catch (e) { metaSet('lbLastErr', { at: nowISO(), err: e.message }); log('local backup failed:', e.message); return; }
   }
+  /* كل نسخة جديدة بتتجرّب فورًا (استرجاع فعلي بالقراءة والمقارنة) */
+  const v = metaGet('lbVerify') || {};
+  if (v.name !== last.name) { try { bkVerify(last.name); } catch (e) { log('backup verify failed:', e.message); } }
   const c = lbCfg();
   const cp = metaGet('lbCopy') || {};
   if (c.dir && cp.day !== day) {
@@ -184,6 +219,104 @@ async function mailSendDaily(force) {
   return out;
 }
 function mailTick() { mailSendDaily(false).catch((e) => log('mail tick failed:', e.message)); }
+
+const updater = makeUpdater({ ROOT: ROOT, DATA: DATA, APP_VER: APP_VER, log: log, metaGet: metaGet, metaSet: metaSet });
+const isAdmin = u => !!u && (u.role === 'admin');
+
+/* ---------- صلاحيات على السيرفر (0.11.0) ----------
+   كل مجموعة بيانات مربوطة بالشاشات اللي ليها حق تشوفها أو تكتبها.
+   المدير بيشوف ويكتب كل حاجة. غيره بيتفلتر له الحالة قبل ما تنزل الجهاز،
+   وأي كتابة لمجموعة مش من حقه بترجع 403. */
+const COLL_PAGES = {
+  patients: ['patients', 'queue', 'inpatient', 'er', 'or', 'lab', 'pharmacy', 'invoices', 'nursing', 'claims', 'insurance'],
+  charges: ['patients', 'invoices', 'accounts'],
+  allergies: ['patients'],
+  medHist: ['patients'],
+  dxs: ['patients'],
+  plans: ['patients'],
+  consents: ['patients'],
+  incidents: ['incidents', 'patients'],
+  appts: ['queue', 'patients'],
+  invoices: ['invoices', 'accounts', 'reports'],
+  pays: ['invoices', 'accounts', 'reports'],
+  items: ['stock', 'pharmacy', 'materials'],
+  moves: ['stock', 'pharmacy', 'materials'],
+  expenses: ['accounts', 'reports', 'materials'],
+  closings: ['accounts', 'reports'],
+  clinics: ['settings', 'queue'],
+  doctors: ['settings', 'queue', 'patients'],
+  services: ['settings', 'invoices'],
+  govs: ['settings', 'patients'],
+  departments: ['settings', 'hr'],
+  ors: ['or', 'settings'],
+  beds: ['inpatient', 'settings'],
+  admissions: ['inpatient', 'nursing', 'er'],
+  er: ['er', 'inpatient'],
+  surgeries: ['or'],
+  orders: ['orders', 'lab', 'nursing', 'pharmacy'],
+  suppliers: ['materials', 'stock'],
+  purchases: ['materials'],
+  employees: ['hr', 'payroll', 'chat', 'nursing', 'inpatient', 'er', 'or', 'queue', 'patients'],
+  att: ['hr'],
+  payrolls: ['payroll', 'hr'],
+  payers: ['insurance', 'claims', 'settings'],
+  compPays: ['insurance', 'claims'],
+  advances: ['payroll', 'hr'],
+  accounts: ['accounts'],
+  banks: ['accounts'],
+  jrnl: ['accounts', 'reports'],
+  labTests: ['lab', 'settings'],
+  claims: ['claims', 'insurance'],
+  rxs: ['pharmacy'],
+  returns: ['pharmacy'],
+  leaves: ['hr'],
+  ot: ['hr'],
+  pen: ['hr'],
+  units: ['hr', 'settings'],
+  empDocs: ['hr'],
+  audit: ['settings', 'reports'],
+  costCenters: ['accounts', 'settings'],
+  expCats: ['accounts', 'settings'],
+  counts: ['stock'],
+  custody: ['stock'],
+  chatGroups: ['chat'],
+  msgs: ['chat'],
+  instrs: ['chat']
+};
+/* بيانات مرجعية كل الشاشات محتاجاها (مش فيها بيانات مرضى ولا فلوس) */
+const CORE_COLLS = ['cfg', 'govs', '_id', 'clinics', 'doctors', 'services', 'departments', 'units', 'costCenters', 'expCats', 'labTests', 'items'];
+const EMP_SECRET = ['salary', 'allow', 'ins', 'insurance', 'bonus', 'ded', 'net', 'basic'];
+
+function userPages(u) {
+  if (!u) return [];
+  if (u.role === 'admin') return null;                 // null = كل حاجة
+  const p = (u.perm && Array.isArray(u.perm.pages)) ? u.perm.pages.slice() : [];
+  return p;
+}
+function canColl(u, coll) {
+  const pages = userPages(u);
+  if (pages === null) return true;
+  if (CORE_COLLS.includes(coll)) return true;
+  const need = COLL_PAGES[coll];
+  if (!need) return false;                             // مجموعة مش معروفة = ممنوعة
+  return need.some(p => pages.includes(p));
+}
+function filterState(u, stObj) {
+  const pages = userPages(u);
+  if (pages === null) return stObj;
+  const out = {};
+  const hideMoney = !(pages.includes('hr') || pages.includes('payroll'));
+  for (const k in stObj) {
+    if (!canColl(u, k)) continue;
+    let v = stObj[k];
+    if (k === 'employees' && Array.isArray(v) && hideMoney) {
+      v = v.map(e => { const c = Object.assign({}, e); for (const f of EMP_SECRET) delete c[f]; return c; });
+    }
+    out[k] = v;
+  }
+  return out;
+}
+const service = makeService({ ROOT: ROOT, DATA: DATA, log: log });
 
 function fullState() {
   const out = {};
@@ -327,10 +460,19 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bootstrap') {
-    return send(res, 200, { ok: true, ver: APP_VER, version: getVer(), state: fullState(), users: listUsers(false), backupAt: metaGet('backupAt') || null, lan: lanAddresses(), port: (server.address() || {}).port || PORT0, time: nowISO() });
+    return send(res, 200, { ok: true, ver: APP_VER, version: getVer(), state: filterState(a.u, fullState()), users: listUsers(false), backupAt: metaGet('backupAt') || null, lan: lanAddresses(), port: (server.address() || {}).port || PORT0, time: nowISO() });
   }
 
   if (p === '/api/version') return send(res, 200, { ok: true, version: getVer(), time: nowISO() });
+
+  if (p === '/api/backup/verify' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    try {
+      const last = metaGet('lbLast') || {};
+      const r = bkVerify(last.name);
+      return send(res, 200, Object.assign({ ok: r.ok }, r));
+    } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+  }
 
   if (p === '/api/local' && m === 'GET') {
     if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'النسخة المحلية للمدير بس' });
@@ -410,7 +552,114 @@ async function handleApi(req, res, url) {
 
   if (p === '/api/address') return send(res, 200, { ok: true, lan: lanAddresses(), port: (server.address() || {}).port || PORT0 });
 
-  if (p === '/api/state') return send(res, 200, { ok: true, version: getVer(), state: fullState(), lan: lanAddresses(), port: (server.address() || {}).port || PORT0 });
+  if (p === '/api/state') return send(res, 200, { ok: true, version: getVer(), state: filterState(a.u, fullState()), lan: lanAddresses(), port: (server.address() || {}).port || PORT0 });
+
+  /* ---------- تحديث البرنامج (0.10.0) ---------- */
+  if (p === '/api/update/check' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير بس' });
+    try {
+      const info = await updater.check();
+      metaSet('updCheck', { at: nowISO(), cur: APP_VER, latest: info.latest, newer: info.newer });
+      st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'updateCheck', APP_VER + ' -> ' + info.latest);
+      return send(res, 200, Object.assign({ ok: true }, info));
+    } catch (e) {
+      log('update check failed:', e.message);
+      return send(res, 200, { ok: false, error: 'مش عارف يتحقق من التحديث: ' + e.message });
+    }
+  }
+
+  if (p === '/api/update/info') {
+    return send(res, 200, {
+      ok: true, ver: APP_VER, check: metaGet('updCheck') || null, apply: metaGet('updApply') || null,
+      rollback: metaGet('updRollback') || null, rollbackDone: metaGet('updRollbackDone') || null,
+      backup: metaGet('lbLast') || null, verify: metaGet('lbVerify') || null, copy: metaGet('lbCopy') || null,
+      local: lbCfg()
+    });
+  }
+
+  /* تحديث من ملف (زيب على فلاشة) — نفس مسار التحديث بالتحقق الكامل */
+  if (p === '/api/update/file' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير بس' });
+    try {
+      fs.mkdirSync(path.join(DATA, 'update'), { recursive: true });
+      const dest = path.join(DATA, 'update', 'upload-' + Date.now() + '.zip');
+      await new Promise((resolve, reject) => {
+        const ws = fs.createWriteStream(dest);
+        let n = 0;
+        req.on('data', c => { n += c.length; if (n > 120 * 1024 * 1024) { req.destroy(); reject(new Error('الملف كبير أوي')); } });
+        req.on('error', reject);
+        ws.on('error', reject);
+        ws.on('finish', resolve);
+        req.pipe(ws);
+      });
+      const r = await updater.apply({ port: (server.address() || {}).port || PORT0, who: a.u.u, file: dest });
+      try {
+        metaSet('updApply', { at: nowISO(), from: APP_VER, to: r.to, by: a.u.u, backup: r.backup, kind: 'file' });
+        st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'updateFile', APP_VER + ' -> ' + r.to + ' | backup ' + r.backup);
+      } catch (_) {}
+      send(res, 200, Object.assign({ ok: true }, r));
+      log('update from file:', r.to, 'restarting');
+      setTimeout(() => { process.exit(0); }, 1500);
+      return;
+    } catch (e) {
+      try { for (const f of fs.readdirSync(path.join(DATA, 'update'))) if (/^upload-/.test(f)) fs.unlinkSync(path.join(DATA, 'update', f)); } catch (_) {}
+      log('update from file failed:', e.message);
+      return send(res, 200, { ok: false, error: e.message });
+    }
+  }
+
+  /* ---------- التشغيل التلقائي مع ويندوز ---------- */
+  if (p === '/api/service/status') {
+    try { return send(res, 200, Object.assign({ ok: true, admin: isAdmin(a.u) }, service.status())); }
+    catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+  }
+  if (p === '/api/service/install' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التشغيل التلقائي للمدير بس' });
+    try {
+      const st = service.install((server.address() || {}).port || PORT0);
+      st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'serviceOn', 'auto start enabled');
+      return send(res, 200, Object.assign({ ok: true }, st));
+    } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+  }
+  if (p === '/api/service/remove' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التشغيل التلقائي للمدير بس' });
+    try {
+      const st = service.remove();
+      st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'serviceOff', 'auto start disabled');
+      return send(res, 200, Object.assign({ ok: true }, st));
+    } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+  }
+
+  if (p === '/api/update/apply' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير بس' });
+    let r;
+    try { r = await updater.apply({ port: (server.address() || {}).port || PORT0, who: a.u.u }); }
+    catch (e) { log('update apply failed:', e.message); return send(res, 200, { ok: false, error: e.message }); }
+    try {
+      metaSet('updApply', { at: nowISO(), from: APP_VER, to: r.to, by: a.u.u, backup: r.backup, kind: r.kind || 'net' });
+      st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'update', APP_VER + ' -> ' + r.to + ' | backup ' + r.backup);
+    } catch (_) {}
+    send(res, 200, Object.assign({ ok: true }, r));
+    log('update: restarting for', r.to);
+    setTimeout(() => { process.exit(0); }, 1500);
+    return;
+  }
+
+  /* رجوع للنسخة السابقة (0.32.0) — بضغطة المدير بس */
+  if (p === '/api/update/rollback' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير بس' });
+    let r;
+    try { r = await updater.rollback({ port: (server.address() || {}).port || PORT0, who: a.u.u }); }
+    catch (e) { log('rollback failed:', e.message); return send(res, 200, { ok: false, error: e.message }); }
+    try {
+      metaSet('updRollbackDone', { at: nowISO(), from: APP_VER, to: r.to, by: a.u.u });
+      st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'rollback', APP_VER + ' -> ' + r.to);
+    } catch (_) {}
+    send(res, 200, Object.assign({ ok: true }, r));
+    log('rollback: restarting for', r.to);
+    setTimeout(() => { process.exit(0); }, 1500);
+    return;
+  }
 
   if (p === '/api/device' && m === 'POST') {
     const slot = tx(() => {
@@ -428,6 +677,22 @@ async function handleApi(req, res, url) {
     const dup = st('SELECT 1 x FROM saves WHERE save_id=?').get(saveId);
     if (dup) return send(res, 200, { ok: true, version: getVer(), dup: true });
     // منع تصادم الأرقام بين الأجهزة
+    /* صلاحيات الكتابة: ممنوع تكتب في مجموعة مش من حقك */
+    if (!isAdmin(a.u)) {
+      const bad = [];
+      for (const coll in (b.ops || {})) if (!canColl(a.u, coll)) bad.push(coll);
+      for (const coll in (b.del || {})) if (!canColl(a.u, coll)) bad.push(coll);
+      const meta = b.meta || {};
+      const pages = userPages(a.u) || [];
+      if (meta.cfg && !pages.includes('settings')) bad.push('cfg');
+      if (meta.govs && !pages.includes('settings')) bad.push('govs');
+      if (bad.length) {
+        const uniq = Array.from(new Set(bad));
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyWrite', uniq.join(',')); } catch (_) {}
+        log('deny write', a.u.u, uniq.join(','));
+        return send(res, 403, { ok: false, error: 'مش من حقك تعدّل: ' + uniq.join('، ') });
+      }
+    }
     const conflicts = [];
     const ins = b.newIds || {};
     const incoming = {};

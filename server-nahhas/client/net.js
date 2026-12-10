@@ -113,6 +113,8 @@
       var b = BASE.get(c) || new Map();
       var cur = new Map();
       (S[c] || []).forEach(function (r) { cur.set(+r.id, JSON.stringify(r)); });
+      /* 0.7.5 soft delete: tombstones live in S._del and must stay as rows, never as deletes */
+      ((S._del && S._del[c]) || []).forEach(function (r) { if (r && r.id != null) cur.set(+r.id, JSON.stringify(r)); });
       cur.forEach(function (j, id) {
         if (b.get(id) !== j) {
           (ops[c] = ops[c] || []).push(JSON.parse(j));
@@ -220,6 +222,13 @@
       local.forEach(function (r, id) { if (!remIds.has(id) && dirty.has(id)) { out.push(r); changed = true; } });
       S[c] = out;
     });
+    /* 0.7.5 soft delete: after a pull keep tombstones out of the live arrays */
+    if (!S._del || typeof S._del !== 'object') S._del = {};
+    colls().forEach(function (c) {
+      var live = [], dead = [];
+      (S[c] || []).forEach(function (r) { (r && r.deleted) ? dead.push(r) : live.push(r); });
+      S[c] = live; S._del[c] = dead;
+    });
     if (remote.cfg && JSON.stringify(S.cfg || null) !== MB.cfg) { if (JSON.stringify(S.cfg) !== JSON.stringify(remote.cfg)) changed = true; S.cfg = remote.cfg; }
     if (remote.govs && JSON.stringify(S.govs || null) !== MB.govs) { S.govs = remote.govs; changed = true; }
     if (remote._id && JSON.stringify(S._id || null) !== MB.ids) { S._id = remote._id; changed = true; }
@@ -265,6 +274,7 @@
     document.body.innerHTML = '<div class="nh-gate"><h2>مفيش اتصال بالسيرفر</h2>' +
       '<p>البرنامج بيقرا ويكتب على السيرفر، فمش بيفتح من غير اتصال — ومفيش نسخة على الجهاز عشان البيانات ما تتفرقش.</p>' +
       '<p>اتأكد إن جهاز السيرفر شغال، وإن الجهاز ده على نفس شبكة المستشفى.<br>العنوان: <code>' + (location.origin || '') + '</code></p>' +
+      '<p style="font-size:13px;opacity:.85">لو السيرفر على جهاز المستشفى ومش شغال: افتح البرنامج من <code>start.cmd</code>، أو فعّل «التشغيل التلقائي مع ويندوز» من الإعدادات مرة واحدة عشان يقوم لوحده كل مرة.</p>' +
       '<p style="opacity:.7;font-weight:600">' + (msg || '') + '</p>' +
       '<button onclick="location.reload()">حاول تاني</button></div>';
   }
@@ -284,6 +294,34 @@
     online: function () { return mode === 'ok' || mode === 'work'; },
 
     save: function (s) { if (s) S = s; flush(120); },
+
+    /* 0.10.0 — تحديث البرنامج */
+    hello: async function () { return await req('/api/hello', { timeout: 6000 }); },
+    updateCheck: async function () {
+      try { return await req('/api/update/check', { method: 'POST', body: '{}', timeout: 30000 }); }
+      catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; }
+    },
+    updateInfo: async function () { try { return await req('/api/update/info', { timeout: 20000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
+    updateFromFile: async function (file) {
+      try {
+        const r = await fetch('/api/update/file', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/zip' }, body: file });
+        const j = await r.json().catch(function () { return {}; });
+        if (!r.ok) return { ok: false, error: (j && (j.error || j.msg)) || ('HTTP ' + r.status) };
+        return j;
+      } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; }
+    },
+    backupVerify: async function () { try { return await req('/api/backup/verify', { method: 'POST', body: '{}', timeout: 60000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
+    serviceStatus: async function () { try { return await req('/api/service/status', { timeout: 20000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
+    serviceInstall: async function () { try { return await req('/api/service/install', { method: 'POST', body: '{}', timeout: 60000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
+    serviceRemove: async function () { try { return await req('/api/service/remove', { method: 'POST', body: '{}', timeout: 60000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
+    updateApply: async function () {
+      try { return await req('/api/update/apply', { method: 'POST', body: '{}', timeout: 180000 }); }
+      catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; }
+    },
+    updateRollback: async function () {
+      try { return await req('/api/update/rollback', { method: 'POST', body: '{}', timeout: 180000 }); }
+      catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; }
+    },
 
     login: async function (u, p) {
       try {
