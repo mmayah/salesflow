@@ -20,6 +20,33 @@ const STABLE_ASSET = /^stable\.txt$/i;
 /* في حالة الاختبار المحلي بس: عنوان بديل لملف الإصدارات */
 const API = process.env.NH_UPDATE_API || ('https://api.github.com/repos/' + REPO + '/releases?per_page=30');
 
+/* كل الملفات المحلية اللي بيتعملها require من ملفات البرنامج (عشان نكشف ملف ناقص قبل التحديث) */
+function requiredFiles(root) {
+  const need = new Set();
+  const seen = new Set();
+  function walk(rel) {
+    if (seen.has(rel)) return;
+    seen.add(rel);
+    let txt = '';
+    try { txt = fs.readFileSync(path.join(root, rel), 'utf8'); } catch (e) { return; }
+    const re = /require\(\s*['"]\.\/([^'"]+)['"]\s*\)/g;
+    let m;
+    while ((m = re.exec(txt))) {
+      const p = m[1];
+      const cands = [p, p + '.js', p + '.json', p + '/index.js'];
+      const hit = cands.map(c => path.join(root, c)).find(f => { try { return fs.statSync(f).isFile(); } catch (e) { return false; } });
+      if (!hit) { need.add(p); continue; }
+      const r2 = path.relative(root, hit).split(path.sep).join('/');
+      need.add(r2);
+      if (/\.js$/i.test(r2)) walk(r2);
+    }
+  }
+  for (const f of ['server.js', 'apply-update.js', 'rollback.js', 'rollback-now.js', 'service.js', 'updater.js', 'cloud.js', 'mail.js', 'bk.js', 'dpapi.js']) {
+    if (fs.existsSync(path.join(root, f))) walk(f);
+  }
+  return need;
+}
+
 function vnum(v) { return String(v || '0').split('.').map(x => +x || 0).concat([0, 0, 0]).slice(0, 3); }
 function vcmp(a, b) {
   const x = vnum(a), y = vnum(b);
@@ -328,6 +355,20 @@ function makeUpdater(ctx) {
       if (!fs.existsSync(path.join(root, 'server.js'))) throw new Error('server.js مش موجود في التحديث');
       if (!fs.existsSync(path.join(root, 'public', 'index.html'))) throw new Error('ملفات الواجهة مش موجودة في التحديث');
 
+      /* 3ب) فحص مبدئي قبل أي تغيير: كل ملف بيعمله require لازم يكون موجود، وكل ملف جافاسكريبت سليم */
+      const needFiles = requiredFiles(root);
+      const miss = [];
+      for (const rel of needFiles) if (!fs.existsSync(path.join(root, rel))) miss.push(rel);
+      if (miss.length) throw new Error('التحديث ناقص ملفات: ' + miss.slice(0, 6).join('، '));
+      const badJs = [];
+      for (const f of fs.readdirSync(root)) {
+        if (!/\.js$/i.test(f)) continue;
+        const r = require('child_process').spawnSync(process.execPath, ['--check', path.join(root, f)], { encoding: 'utf8', timeout: 30000 });
+        if (r.status !== 0) badJs.push(f);
+      }
+      if (badJs.length) throw new Error('ملفات فيها خطأ في التحديث: ' + badJs.join('، '));
+      steps.push('preflight:' + needFiles.size);
+
       /* 4) نسخة احتياطية من ملفات البرنامج الحالية (للرجوع) */
       const progBk = path.join(UPD, 'prog-backup');
       fs.rmSync(progBk, { recursive: true, force: true });
@@ -343,6 +384,10 @@ function makeUpdater(ctx) {
       const ch = spawn(process.execPath, args, { cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: true });
       ch.unref();
       steps.push('helper:' + ch.pid);
+      /* ملف صغير للرجوع اليدوي من غير البرنامج (rollback.cmd) */
+      try {
+        fs.writeFileSync(path.join(UPD, 'last-update.json'), JSON.stringify({ at: new Date().toISOString(), from: APP_VER, to: String(info.latest), progBk: progBk, dataBk: dataBk, port: port }, null, 2), 'utf8');
+      } catch (_) {}
       /* نسجل النسخة السابقة + نسخة بياناتها عشان زرار «رجوع للنسخة السابقة» */
       try {
         if (ctx.metaSet) ctx.metaSet('updRollback', { at: new Date().toISOString(), from: APP_VER, to: info.latest, progBk: progBk, dataBk: dataBk, by: who });

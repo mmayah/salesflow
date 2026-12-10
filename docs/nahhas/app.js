@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.33.2';
+const APP_VER='0.33.3';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -5945,8 +5945,13 @@ window.updLoad=async()=>{
  if(!updIsServer()){box.innerHTML='<div class=hint>نسخة الويب بتحدّث نفسها من الموقع — مفيش ملفات تتنزّل على الجهاز.</div>';return}
  const i=await NH.updateInfo();
  if(!i||i.ok===false){box.innerHTML='';return}
- const ck=i.check, ap=i.apply, bk=i.backup, vr=i.verify;
- box.innerHTML='<table class=ptbl><tr><th style="width:34%">آخر فحص</th><td>'
+ const ck=i.check, ap=i.apply, bk=i.backup, vr=i.verify, lr=i.lastResult;
+ const lrBox=(lr&&lr.ok===false&&lr.rolledBack===true)
+  ?'<div class=warnbox style="margin-bottom:8px">⚠ آخر تحديث لـ v'+esc(lr.to||'')+' فشل، والبرنامج رجع تلقائيًا للنسخة السابقة v'+esc(lr.from||'')+' — البيانات زي ما هي. السبب: '+esc(String(lr.err||'').slice(0,200))+'</div>'
+  :(lr&&lr.ok===false&&lr.rolledBack!==true
+   ?'<div class=warnbox style="margin-bottom:8px">⚠ آخر تحديث لـ v'+esc(lr.to||'')+' فشل ومقدرش يرجع لوحده. لو البرنامج مش بيفتح: دبل كليك على <b>rollback.cmd</b> جوه فولدر البرنامج. السبب: '+esc(String(lr.err||'').slice(0,200))+'</div>'
+   :'');
+ box.innerHTML=lrBox+'<table class=ptbl><tr><th style="width:34%">آخر فحص</th><td>'
   +(ck?fmtDT(ck.at)+' — '+(ck.newer?'فيه جديد v'+esc(ck.latest):'انت على آخر إصدار')+' (v'+esc(ck.cur||'')+')':'لسه مفيش فحص')+'</td></tr>'
   +'<tr><th>آخر تحديث</th><td>'+(ap?fmtDT(ap.at)+' — من v'+esc(ap.from||'')+' لـ v'+esc(ap.to||'')+(ap.kind==='file'?' (من ملف)':'')+' — '+esc(ap.by||''):'لسه مفيش تحديث')+'</td></tr>'
   +'<tr><th>آخر نسخة احتياطية</th><td>'+(bk?fmtDT(bk.at)+' — '+num(Math.round((bk.size||0)/1048576*10)/10)+' م.ب':'لسه مفيش')+'</td></tr>'

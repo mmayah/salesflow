@@ -788,7 +788,7 @@ async function handleApi(req, res, url) {
       ok: true, ver: APP_VER, check: metaGet('updCheck') || null, apply: metaGet('updApply') || null,
       rollback: metaGet('updRollback') || null, rollbackDone: metaGet('updRollbackDone') || null,
       backup: metaGet('lbLast') || null, verify: metaGet('lbVerify') || null, copy: metaGet('lbCopy') || null,
-      local: lbCfg()
+      local: lbCfg(), lastResult: (() => { try { return JSON.parse(fs.readFileSync(path.join(DATA, 'update', 'last-result.json'), 'utf8')); } catch (e) { return null; } })()
     });
   }
 
@@ -1092,6 +1092,19 @@ server.on('listening', () => {
       '  ============================================================',
       ''
     ];
+    /* فحص إقلاع: التحديث بيشغل النسخة الجديدة على بورت مؤقت وبيتأكد إنها قامت فعلًا */
+    if (process.argv.includes('--selftest')) {
+      try {
+        const n = db.prepare('SELECT COUNT(*) c FROM rec').get().c;
+        const u = db.prepare('SELECT COUNT(*) c FROM users').get().c;
+        console.log('SELFTEST OK ver=' + APP_VER + ' rows=' + n + ' users=' + u);
+        try { server.close(); } catch (_) {}
+        process.exit(0);
+      } catch (e) {
+        console.log('SELFTEST FAIL ' + (e && e.message));
+        process.exit(1);
+      }
+    }
     console.log(asciiOnly(lines.join('\n')));
     const urls = ips.map(ip => 'http://' + ip + ':' + port);
     try {

@@ -1,11 +1,15 @@
 'use strict';
 /* apply-update.js — المساعد اللي بيكمّل التحديث بعد ما البرنامج يقفل
-   بيستنى العملية القديمة تخرج، بيستبدل ملفات البرنامج بس (data ممنوعة)،
-   ولو أي حاجة فشلت بيرجّع النسخة القديمة ويفتحها. وبعدين بيفتح البرنامج تاني
-   على نفس البورت. مفيش أي بيانات بتتمسح. */
+   1) بيستنى العملية القديمة تخرج.
+   2) بينسخ **كل** ملفات النسخة الجديدة (data ممنوعة تمامًا).
+   3) بيتأكد إن كل ملف في النسخة الجديدة اتنقل فعلًا، وبيشيل الملفات اللي اتشالت من النسخة الجديدة.
+   4) بيعمل فحص إقلاع حقيقي: بيشغّل النسخة الجديدة على بورت مؤقت بـ--selftest.
+   5) لو أي خطوة فشلت: بيرجّع ملفات النسخة القديمة بالكامل، ويفتحها، ويكتب النتيجة في data/update/last-result.json
+      عشان البرنامج يقول للمستخدم إنه رجع للنسخة السابقة.
+   6) مفيش أي بيانات بتتمسح: فولدر data مش بيتلمس. */
 const fs = require('fs');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 
 const A = process.argv.slice(2);
 const PID = +A[0] || 0;
@@ -17,7 +21,7 @@ const LOGF = A[5];
 const FROM = A[6] || '?';
 const TO = A[7] || '?';
 
-const SKIP = ['data', 'node.exe', 'node.exe.xz', 'node.7z', 'dist', 'backups'];
+const SKIP = ['data', 'node.exe', 'node.exe.xz', 'node.7z', 'dist', 'backups', 'update'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function log(msg) { try { fs.appendFileSync(LOGF, '[' + new Date().toISOString() + '] ' + msg + '\n'); } catch (_) {} }
 
@@ -41,9 +45,38 @@ function copyTree(src, dst, tries) {
   }
 }
 
+/* قائمة كل الملفات النسبية (من غير الفولدرات المستثناة) */
+function listTree(root, out, pre) {
+  out = out || new Set(); pre = pre || '';
+  let ents = [];
+  try { ents = fs.readdirSync(root, { withFileTypes: true }); } catch (e) { return out; }
+  for (const e of ents) {
+    if (!pre && SKIP.includes(e.name)) continue;
+    const rel = pre ? pre + '/' + e.name : e.name;
+    if (e.isDirectory()) listTree(path.join(root, e.name), out, rel);
+    else if (e.isFile()) out.add(rel);
+  }
+  return out;
+}
+
+function bootCheck() {
+  const port = 41000 + Math.floor(Math.random() * 15000);
+  const r = spawnSync(process.execPath, ['server.js', '--port=' + port, '--no-open', '--selftest'],
+    { cwd: ROOT, timeout: 60000, encoding: 'utf8', windowsHide: true });
+  const out = ((r.stdout || '') + (r.stderr || '')).trim().split('\n').filter(l => !/ExperimentalWarning|trace-warnings/.test(l)).join(' | ');
+  return { ok: r.status === 0, status: r.status, out: String(out).slice(-400) };
+}
+
+function writeResult(o) {
+  try {
+    const d = path.join(ROOT, 'data', 'update');
+    fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, 'last-result.json'), JSON.stringify(o, null, 2), 'utf8');
+  } catch (_) {}
+}
+
 function startServer() {
-  const args = ['server.js', '--port=' + PORT];
-  const ch = spawn(process.execPath, args, { cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: true });
+  const ch = spawn(process.execPath, ['server.js', '--port=' + PORT], { cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: true });
   ch.unref();
   log('server started pid ' + ch.pid + ' port ' + PORT);
   return ch.pid;
@@ -60,21 +93,56 @@ function startServer() {
   }
   await sleep(1200);
   log('old process gone (alive=' + alive(PID) + ')');
-  /* 2) استبدال ملفات البرنامج */
+
+  const oldList = listTree(BACKUP);
   try {
+    /* 2) نسخ كل ملفات النسخة الجديدة */
     copyTree(STAGE, ROOT);
-    log('program files replaced');
-    /* 3) نظّف مجلد المرحلة */
+    log('program files replaced (' + listTree(STAGE).size + ' files)');
+
+    /* 3) تأكيد إن مفيش ملف ناقص */
+    const missing = [];
+    for (const rel of listTree(STAGE)) {
+      const f = path.join(ROOT, rel);
+      if (!fs.existsSync(f)) missing.push(rel);
+    }
+    if (missing.length) throw new Error('ملفات ناقصة بعد النسخ: ' + missing.slice(0, 6).join('، '));
+
+    /* 3ب) شيل الملفات اللي اتشالت من النسخة الجديدة */
+    const newList = listTree(STAGE);
+    let removed = 0;
+    for (const rel of oldList) {
+      if (newList.has(rel)) continue;
+      try { fs.unlinkSync(path.join(ROOT, rel)); removed++; } catch (_) {}
+    }
+    if (removed) log('removed stale files: ' + removed);
+
+    /* 4) فحص إقلاع حقيقي */
+    const boot = bootCheck();
+    log('boot check: ok=' + boot.ok + ' status=' + boot.status + ' out=' + boot.out);
+    if (!boot.ok) throw new Error('النسخة الجديدة مش بتقلع (' + (boot.out || ('exit ' + boot.status)) + ')');
+
+    writeResult({ ok: true, at: new Date().toISOString(), from: FROM, to: TO, rolledBack: false });
     try { fs.rmSync(STAGE, { recursive: true, force: true }); } catch (_) {}
     startServer();
     log('update done OK');
   } catch (e) {
-    log('replace failed: ' + (e && e.message) + ' — rolling back');
+    log('update failed: ' + (e && e.message) + ' — rolling back to ' + FROM);
     try {
       copyTree(BACKUP, ROOT);
+      /* شيل أي ملف جديد جه من النسخة اللي فشلت */
+      const now = listTree(ROOT);
+      for (const rel of now) if (!oldList.has(rel) && /\.js$/.test(rel)) { try { fs.unlinkSync(path.join(ROOT, rel)); } catch (_) {} }
+      const boot2 = bootCheck();
+      log('rollback boot check: ok=' + boot2.ok + ' out=' + boot2.out);
+      writeResult({ ok: false, at: new Date().toISOString(), from: FROM, to: TO, rolledBack: true, err: String((e && e.message) || ''), oldBoots: boot2.ok });
+      startServer();
       log('rollback OK');
-    } catch (e2) { log('rollback FAILED: ' + (e2 && e2.message)); }
-    try { startServer(); } catch (e3) { log('start after rollback failed: ' + (e3 && e3.message)); }
+    } catch (e2) {
+      log('rollback FAILED: ' + (e2 && e2.message));
+      writeResult({ ok: false, at: new Date().toISOString(), from: FROM, to: TO, rolledBack: false, err: String((e2 && e2.message) || '') });
+      try { startServer(); } catch (e3) { log('start after failed rollback: ' + (e3 && e3.message)); }
+    }
   }
   await sleep(500);
   process.exit(0);
