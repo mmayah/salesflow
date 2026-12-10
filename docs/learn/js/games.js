@@ -24,6 +24,7 @@
         '</div>';
     }).join('') +
       '<div class="tip" style="margin-top:4px"><b>تكسب عملات منين؟</b> كل إجابة صح في المراحل بتديك ٥ عملات، وخلاص المرحلة بيديك مكافأة.</div>';
+    if (window.Arcade) Arcade.render();
   }
 
   function unlock(id) {

@@ -284,7 +284,7 @@
     Store.recordTopic(it.__g || q.grade || 'g5', it.__s || q.sid || '', it.topic || 'عام', ok);
 
     var opts = document.querySelectorAll('#sxOptions .opt');
-    if (q.mode === 'exam') {
+    if (q.mode === 'exam' || q.mode === 'champ') {
       Array.prototype.forEach.call(opts, function (b) { b.disabled = true; });
       if (ok) Snd.correct(); else Snd.wrong();
       setTimeout(function () { if (X) nextSession(); }, 140);
@@ -322,8 +322,23 @@
     if (q.timer) clearInterval(q.timer);
     X = null;
     var total = q.qs.length, correct = q.correct;
-    if (q.mode === 'exam') {
+    if (q.mode === 'exam' || q.mode === 'champ') {
       var score = Math.round(correct / total * 100);
+      if (q.mode === 'champ') {
+        var stc = score >= 90 ? 3 : (score >= 70 ? 2 : (score >= 50 ? 1 : 0));
+        Store.setArcade('champ', stc);
+        Store.addCoins(Math.round(score / 5));
+        $('exMascot').innerHTML = App.mascot(score >= 50 ? 'party' : 'sad');
+        $('exTitle').textContent = 'تحدي الأبطال';
+        $('exScore').textContent = ar(score);
+        $('exSub').textContent = 'جاوبت ' + ar(correct) + ' من ' + ar(total) + ' صح · نجوم التحدي: ' + '★'.repeat(stc || 0);
+        $('exBtns').innerHTML = '<button class="btn primary" data-act="home">تمام</button>';
+        $('exBtns').onclick = function () { App.show('scr-games'); if (window.Arcade) Arcade.render(); };
+        if (score >= 50) Snd.win(); else Snd.wrong();
+        App.renderTopbar();
+        App.show('scr-examres');
+        return;
+      }
       var sub = App.subjectsOf(q.grade).filter(function (s) { return s.id === q.sid; })[0];
       Store.addExam({ date: Store.today(), score: score, total: total, name: sub ? sub.name : '', g: q.grade, s: q.sid });
       var coins = Math.round(score / 10);
@@ -516,7 +531,12 @@
     openProfiles: openProfiles,
     openSettings: openSettings,
     openCert: openCert,
-    openExamSetup: openExamSetup
+    openExamSetup: openExamSetup,
+    startChampion: function () {
+      var pool = allQuestions(App.gradeId());
+      if (pool.length < 10) { App.toast('مفيش أسئلة كفاية'); return; }
+      startSession({ mode: 'champ', qs: shuffle(pool).slice(0, 10), minutes: 2, grade: App.gradeId() });
+    }
   };
   document.addEventListener('DOMContentLoaded', function () { setTimeout(build, 0); });
 })();

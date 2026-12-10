@@ -13,6 +13,7 @@
       review: {},                                   // مفتاح السؤال -> { g, s, si, qi, due, level, cs }
       daily: { date: '', done: false, score: 0 },
       exams: [],                                    // { date, g, s, score, total }
+      arcade: {},                                   // لعبة الأركيد -> أفضل نجوم (٠-٣)
       settings: { theme: 'blue', night: false, limitMinutes: 0, goalStages: 0, usedDate: '', usedMinutes: 0, stagesToday: 0, parentAlert: '' },
       created: ''
     };
@@ -34,6 +35,7 @@
     if (!p.review || typeof p.review !== 'object') p.review = {};
     if (!p.daily || typeof p.daily !== 'object') p.daily = { date: '', done: false, score: 0 };
     if (!p.exams || !Array.isArray(p.exams)) p.exams = [];
+    if (!p.arcade || typeof p.arcade !== 'object') p.arcade = {};
     if (!p.settings || typeof p.settings !== 'object') p.settings = blank().settings;
     var sd = blank().settings;
     for (var s in sd) if (Object.prototype.hasOwnProperty.call(sd, s) && typeof p.settings[s] === 'undefined') p.settings[s] = sd[s];
@@ -229,6 +231,19 @@
       save();
     },
     exams: function () { return load().exams || []; },
+
+    /* ---------- ألعاب النجوم ---------- */
+    stageStars: function () {
+      var p = load(), t = 0;
+      for (var k in p.stars) if (k.indexOf('arcade|') !== 0) t += p.stars[k] || 0;
+      return t;
+    },
+    arcadeStars: function (id) { return load().arcade[id] || 0; },
+    setArcade: function (id, n) {
+      var p = load();
+      if ((p.arcade[id] || 0) < n) { p.arcade[id] = n; save(); return true; }
+      return false;
+    },
 
     /* ---------- إعدادات الأهل ---------- */
     settings: function () { return load().settings; },
