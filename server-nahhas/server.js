@@ -379,7 +379,10 @@ function sendFile(res, f) {
   fs.readFile(f, (e, buf) => {
     if (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('مش موجود'); }
     const ext = path.extname(f).toLowerCase();
-    const cache = /\.(woff2?|png|jpe?g|svg|ico|gif)$/.test(ext) ? 'public, max-age=2592000' : 'no-cache';
+    const base = path.basename(f).toLowerCase();
+    const cache = (base === 'index.html' || base === 'version.json' || base === 'sw.js')
+      ? 'no-store, must-revalidate'
+      : (/\.(woff2?|png|jpe?g|svg|ico|gif)$/.test(ext) ? 'public, max-age=2592000' : 'no-cache');
     res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cache, 'Content-Length': buf.length });
     res.end(buf);
   });
@@ -390,7 +393,14 @@ function serveStatic(req, res, u) {
   const f = path.normalize(path.join(PUB, p));
   if (!f.startsWith(PUB)) { res.writeHead(403); return res.end('forbidden'); }
   fs.stat(f, (e, s) => {
-    if (e || !s.isFile()) return sendFile(res, path.join(PUB, 'index.html'));
+    if (e || !s.isFile()) {
+      /* ملف ناقص: لو الطلب صفحة (مفيش امتداد) رجّع الواجهة، ولو ملف (js/css/...) رجّع 404 صريح.
+         قبل كده كنا بنرجّع index.html مكان أي ملف ناقص، فالمتصفح كان بياخد HTML مكان السكربت
+         والبرنامج ما كانش بيفتح. */
+      if (!path.extname(p)) return sendFile(res, path.join(PUB, 'index.html'));
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end('مش موجود');
+    }
     sendFile(res, f);
   });
 }
