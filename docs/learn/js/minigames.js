@@ -425,11 +425,111 @@
     if (window.Games) Games.render();
   }
 
+
+  /* ---------- مطابقة المفاهيم ---------- */
+  var cp = null;
+  function pairsPool() {
+    var gid = App.gradeId(), subs = App.subjectsOf(gid) || [], pairs = [], extra = [];
+    subs.forEach(function (sub) {
+      (sub.stages || []).forEach(function (st) {
+        (st.questions || []).forEach(function (q) {
+          if (q.type === 'match' && Array.isArray(q.pairs)) {
+            q.pairs.forEach(function (pr) { if (pr && pr[0] && pr[1]) pairs.push({ l: pr[0], r: pr[1] }); });
+          } else if (q.type === 'mcq' && q.options && q.options[q.answer] && q.q.length <= 60) {
+            extra.push({ l: q.q.replace(/[:：?؟]\s*$/, ''), r: q.options[q.answer] });
+          }
+        });
+      });
+    });
+    /* التوصيل الحقيقي الأول، وبعده أسئلة قصيرة لو محتاجين */
+    var out = shuf(pairs).slice(0, 6);
+    if (out.length < 4) out = out.concat(shuf(extra).slice(0, 5 - out.length));
+    return out;
+  }
+  function short(x, n) { x = String(x || ''); return x.length > n ? x.slice(0, n) + '…' : x; }
+  function startConcepts() {
+    var all = pairsPool();
+    if (all.length < 4) { App.toast('محتاج محتوى في صفك الأول'); return; }
+    var picked = all.slice(0, 5);
+    cp = { pairs: picked, sel: null, done: 0, misses: 0, over: false, left: 100 };
+    act = cp;
+    open('concepts', 'مطابقة المفاهيم', 'وصّل كل مصطلح بمعناه قبل ما الوقت يخلص', '<span id="cpTime">١٠٠</span> ث');
+    drawConcepts();
+    every(1000, function () {
+      if (!cp || cp.over) return;
+      cp.left--;
+      var t = document.getElementById('cpTime'); if (t) t.textContent = ar(Math.max(0, cp.left));
+      if (cp.left <= 0) finishConcepts(false);
+    });
+  }
+  function drawConcepts() {
+    var L = cp.pairs.map(function (p, i) { return { t: short(p.l, 52), k: i }; });
+    var R = shuf(cp.pairs.map(function (p, i) { return { t: short(p.r, 46), k: i }; }));
+    body.innerHTML =
+      '<div class="cpgrid">' +
+        '<div class="cpcol" id="cpL">' + L.map(function (o) {
+          return '<button class="cptile" data-side="l" data-k="' + o.k + '">' + App.esc(o.t) + '</button>';
+        }).join('') + '</div>' +
+        '<div class="cpcol" id="cpR">' + R.map(function (o) {
+          return '<button class="cptile" data-side="r" data-k="' + o.k + '">' + App.esc(o.t) + '</button>';
+        }).join('') + '</div>' +
+      '</div>' +
+      '<div class="cphint" id="cpHint">دوس على مصطلح من الشمال، وبعدها معناه من اليمين.</div>';
+    body.onclick = function (e) {
+      var b = e.target.closest('[data-side]'); if (!b || cp.over || b.disabled) return;
+      var side = b.getAttribute('data-side'), k = +b.getAttribute('data-k');
+      if (side === 'l') {
+        Array.prototype.forEach.call(document.querySelectorAll('#cpL .cptile'), function (x) { x.classList.remove('sel'); });
+        b.classList.add('sel'); cp.sel = { k: k, el: b }; Snd.click(); return;
+      }
+      if (!cp.sel) { Snd.wrong(); App.toast('اختار مصطلح من الشمال الأول'); return; }
+      var good = cp.sel.k === k;
+      if (good) {
+        cp.sel.el.classList.add('done'); b.classList.add('done');
+        cp.sel.el.disabled = true; b.disabled = true; cp.done++; cp.sel = null;
+        Snd.correct();
+        var h = document.getElementById('cpHint'); if (h) h.textContent = 'تمام! ' + ar(cp.done) + ' من ' + ar(cp.pairs.length);
+        if (cp.done >= cp.pairs.length) finishConcepts(true);
+      } else {
+        cp.misses++; Snd.wrong(); cp.left = Math.max(1, cp.left - 8);
+        b.classList.add('shake');
+        setTimeout(function () { b.classList.remove('shake'); }, 420);
+        cp.sel.el.classList.remove('sel'); cp.sel = null;
+        var h2 = document.getElementById('cpHint'); if (h2) h2.textContent = 'مش ده — خدت −٨ ثواني';
+      }
+    };
+  }
+  function finishConcepts(won) {
+    cp.over = true; stopAll();
+    var stars = !won ? 0 : cp.misses === 0 ? 3 : cp.misses <= 2 ? 2 : 1;
+    var score = cp.done * 150 + Math.max(0, cp.left) * 5 - cp.misses * 40;
+    if (score < 0) score = 0;
+    var prevBest = best('concepts');
+    var rec = saveScore('concepts', stars, score);
+    var coins = award(stars);
+    body.innerHTML =
+      '<div class="mgend ' + (stars ? 'win' : 'lose') + '">' +
+        '<div class="mgendface">' + svgEnd(stars > 0) + '</div>' +
+        '<h3>' + (won ? 'وصّلت كل المفاهيم!' : 'الوقت خلص') + '</h3>' +
+        starRow(stars) +
+        '<p>مفاهيم صح: <b>' + ar(cp.done) + '/' + ar(cp.pairs.length) + '</b> · غلطات: <b>' + ar(cp.misses) + '</b> · النقاط: <b>' + ar(score) + '</b>' + (stars > prevBest ? ' · <b>رقم قياسي جديد!</b>' : '') + '</p>' +
+        '<p>أفضل نتيجة عندك: ' + ar(Math.max(prevBest, stars)) + ' من ٣</p>' +
+        (coins ? '<p class="mgcoins">+' + ar(coins) + ' ' + COIN + '</p>' : '') +
+        '<button class="btn primary" id="mgAgain">العب تاني</button>' +
+        '<button class="btn" id="mgOut">رجوع للألعاب</button></div>';
+    if (stars) Snd.win();
+    $('mgAgain').onclick = function () { Snd.click(); startConcepts(); };
+    $('mgOut').onclick = function () { Snd.click(); stopAll(); App.clearGuard(); App.show('games'); };
+    App.checkBadges && App.checkBadges();
+    if (window.Games) Games.render();
+  }
+
   /* ---------- التسجيل في قائمة الألعاب ---------- */
   var MINE = [{ id: 'boss', name: 'مغامرة الوحوش', icon: '🐲', desc: 'اهزم ٣ وحوش بإجاباتك الصح', cost: 45 },
     { id: 'wordrace', name: 'سباق الكلمات', icon: '🏎️', desc: 'كل إجابة صح بتسبق العربية التانية', cost: 40 },
-    { id: 'numtower', name: 'برج الأرقام', icon: '🧱', desc: 'جاوب قبل ما الكتلة تنزل وكمّل البرج', cost: 50 }];
-  var start = { boss: startBoss, wordrace: startWordRace, numtower: startNumTower };
+    { id: 'numtower', name: 'برج الأرقام', icon: '🧱', desc: 'جاوب قبل ما الكتلة تنزل وكمّل البرج', cost: 50 },
+    { id: 'concepts', name: 'مطابقة المفاهيم', icon: '🔗', desc: 'وصّل كل مصطلح بمعناه قبل الوقت', cost: 35 }];
+  var start = { boss: startBoss, wordrace: startWordRace, numtower: startNumTower, concepts: startConcepts };
   function register() {
     if (!window.Games || !Games.GAMES) return;
     MINE.forEach(function (g) { if (!Games.GAMES.some(function (x) { return x.id === g.id; })) Games.GAMES.push(g); });
@@ -496,7 +596,15 @@
     '.ntblock.landed{transform:translate(-50%,96px);background:linear-gradient(180deg,#b2f2bb,#51cf66);color:#0b3d1a;box-shadow:0 6px 14px rgba(60,180,90,.35)}',
     '.ntblock.smashed{transform:translate(-50%,150px) rotate(12deg);background:linear-gradient(180deg,#ffc9c9,#ff8787);color:#5c0a0a;opacity:.85}',
     '.ntopts{display:grid;grid-template-columns:1fr 1fr;gap:9px}',
-    '.ntopt{justify-content:center;text-align:center;font-weight:800;font-size:17px}'
+    '.ntopt{justify-content:center;text-align:center;font-weight:800;font-size:17px}',
+    '.cpgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}',
+    '.cpcol{display:flex;flex-direction:column;gap:8px}',
+    '.cptile{border:2px solid #e2e7f5;background:#fff;border-radius:14px;padding:10px 10px;font-size:13px;line-height:1.45;font-weight:700;color:#28304d;text-align:right;box-shadow:0 4px 10px rgba(76,110,245,.07);min-height:52px}',
+    '.cptile.sel{border-color:#4c6ef5;background:#eef3ff;transform:scale(.98)}',
+    '.cptile.done{border-color:#51cf66;background:#e9fbee;color:#1b7a45;opacity:.75}',
+    '.cptile.shake{animation:cpshake .4s}',
+    '@keyframes cpshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}',
+    '.cphint{font-size:12.5px;color:#6b7280;font-weight:700;text-align:center}'
   ].join('\n');
   document.head.appendChild(css);
 
