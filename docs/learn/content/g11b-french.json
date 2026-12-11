@@ -2109,6 +2109,1024 @@
      "explain": "moins = أقل، sucré = حلو، trop = زيادة."
     }
    ]
+  },
+  {
+   "title": "Leçon 1.3: Au supermarché — le texte de Sara, faire les courses, les rayons, le futur proche et les articles contractés (pp.20-26)",
+   "unit": "Unité 1 · Les repas et les habitudes alimentaires",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "في النص، Sara راحت السوبر ماركت:",
+     "options": [
+      "يوم الأحد بعد الضهر مع مامتها",
+      "يوم السبت الصبح لوحدها",
+      "يوم الاثنين مع باباها",
+      "يوم الجمعة بالليل مع صحابها"
+     ],
+     "answer": 0,
+     "explain": "Dimanche après-midi, Sara va au supermarché avec sa mère."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "سبب الرحلة: « pour faire les courses de la semaine » يعني:",
+     "options": [
+      "يشتروا حاجات الأسبوع",
+      "يتمشّوا",
+      "ياكلوا في المطعم",
+      "يشتروا هدوم"
+     ],
+     "answer": 0,
+     "explain": "faire les courses = يعمل مشتريات، de la semaine = بتاعة الأسبوع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "وصف السوبر ماركت في النص:",
+     "options": [
+      "grand, propre et bien organisé",
+      "petit, sale et cher",
+      "grand mais désordonné",
+      "petit et propre"
+     ],
+     "answer": 0,
+     "explain": "النص: « Le supermarché est grand, propre et bien organisé »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« bien organisé » معناها:",
+     "options": [
+      "منظّم كويس",
+      "غالي",
+      "قديم",
+      "بعيد"
+     ],
+     "answer": 0,
+     "explain": "organisé = منظّم، bien = جيدًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "Sara بتحب رايون (rayon):",
+     "options": [
+      "des desserts",
+      "des vêtements",
+      "des produits de la mer",
+      "des boissons"
+     ],
+     "answer": 0,
+     "explain": "« Sara aime le rayon des desserts »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "Sara عايزة تشتري من رايون الحلويات:",
+     "options": [
+      "du chocolat noir, des biscuits sucrés et du jus d'orange",
+      "du pain, du riz et de la viande",
+      "du poulet et des œufs",
+      "de la salade et des tomates"
+     ],
+     "answer": 0,
+     "explain": "النص يذكر الشوكولاتة الداكنة والبسكويت الحلو وعصير البرتقال."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« du chocolat noir » هو:",
+     "options": [
+      "شوكولاتة غامقة",
+      "شوكولاتة باللبن",
+      "شوكولاتة بيضا",
+      "كاكاو ساخن"
+     ],
+     "answer": 0,
+     "explain": "noir = أسود/غامق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "من رايون المنتجات اللبنية (produits laitiers) Sara بتشتري:",
+     "options": [
+      "du yaourt à la fraise, du fromage blanc et du lait",
+      "du poulet et de la viande",
+      "du pain et du riz",
+      "des pommes et des oranges"
+     ],
+     "answer": 0,
+     "explain": "produits laitiers = منتجات الألبان: زبادي فراولة وجبنة بيضا ولبن."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« du yaourt à la fraise » هو:",
+     "options": [
+      "زبادي بالفراولة",
+      "جبنة بالفراولة",
+      "عصير فراولة",
+      "كيك فراولة"
+     ],
+     "answer": 0,
+     "explain": "yaourt = زبادي، à la fraise = بالفراولة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« du fromage blanc » هو:",
+     "options": [
+      "جبنة بيضاء (قريش/كريمي)",
+      "جبنة صفراء",
+      "جبنة رومي",
+      "زبدة"
+     ],
+     "answer": 0,
+     "explain": "fromage blanc = جبن أبيض طري."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "ماما Sara بتفضّل:",
+     "options": [
+      "des aliments sains",
+      "des desserts sucrés",
+      "des boissons gazeuses",
+      "des gâteaux"
+     ],
+     "answer": 0,
+     "explain": "« Sa mère préfère acheter des aliments sains »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« des aliments sains » معناها:",
+     "options": [
+      "أكل صحي",
+      "أكل غالي",
+      "أكل سريع",
+      "أكل حلو"
+     ],
+     "answer": 0,
+     "explain": "sain = صحي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "ماما بتشتري من الأكل الصحي:",
+     "options": [
+      "du pain, des légumes, des fruits frais, du poulet et de la viande",
+      "du chocolat et des biscuits",
+      "des glaces et des jus",
+      "des gâteaux et des bonbons"
+     ],
+     "answer": 0,
+     "explain": "النص يعدد: عيش، خضار، فواكه طازجة، فراخ ولحمة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« ce n'est pas cher » معناها:",
+     "options": [
+      "ده مش غالي",
+      "ده غالي جدًا",
+      "ده جديد",
+      "ده قديم"
+     ],
+     "answer": 0,
+     "explain": "cher = غالي، والنفي ce n'est pas = مش."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "في آخر النص، Sara ومامتها:",
+     "options": [
+      "دفعوا الحساب ورجعوا البيت الساعة ٦",
+      "رجعوا البيت الساعة ٨",
+      "أكلوا في السوبر ماركت",
+      "نسيوا يدفعوا"
+     ],
+     "answer": 0,
+     "explain": "« elles paient les achats et rentrent à la maison à 18h »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« elles paient les achats » معناها:",
+     "options": [
+      "بيدفعوا المشتريات",
+      "بيشتروا المشتريات",
+      "بيرجعوا المشتريات",
+      "بينسوا المشتريات"
+     ],
+     "answer": 0,
+     "explain": "payer = يدفع."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Sara fait les courses avec sa mère.",
+     "answer": true,
+     "explain": "صح: النص يقول مع مامتها."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Le supermarché est bien organisé.",
+     "answer": true,
+     "explain": "صح: grand, propre et bien organisé."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Sara aime le chocolat noir.",
+     "answer": true,
+     "explain": "صح: عايزة تشتري شوكولاتة غامقة."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Elles rentrent à la maison tôt.",
+     "answer": false,
+     "explain": "خطأ: بيرجعوا الساعة ٦ مساءً، وده مش بدري قوي — النص يقول à 18h."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "La mère de Sara préfère les desserts sucrés.",
+     "answer": false,
+     "explain": "خطأ: بتفضّل الأكل الصحي aliments sains."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Sara achète des fruits au rayon des produits laitiers.",
+     "answer": false,
+     "explain": "خطأ: الفواكه والخضار ليها رايون تاني، ورايون الألبان فيه اللبن والزبادي والجبنة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« faire les courses » معناها:",
+     "options": [
+      "يعمل مشتريات",
+      "يعمل رياضة",
+      "يعمل أكل",
+      "يعمل تنظيف"
+     ],
+     "answer": 0,
+     "explain": "faire les courses = التسوّق/المشتريات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« acheter » معناها:",
+     "options": [
+      "يشتري",
+      "يبيع",
+      "يدفع",
+      "يختار"
+     ],
+     "answer": 0,
+     "explain": "acheter = يشتري."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« payer » معناها:",
+     "options": [
+      "يدفع",
+      "يشتري",
+      "يبيع",
+      "يعدّ"
+     ],
+     "answer": 0,
+     "explain": "payer = يدفع، ومكان الدفع هو la caisse."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« choisir » معناها:",
+     "options": [
+      "يختار",
+      "يشتري",
+      "يبيع",
+      "يسأل"
+     ],
+     "answer": 0,
+     "explain": "choisir = يختار."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« la caisse » في السوبر ماركت هي:",
+     "options": [
+      "الكاشير/مكان الدفع",
+      "الرف",
+      "العربية",
+      "الباب"
+     ],
+     "answer": 0,
+     "explain": "la caisse = صندوق الدفع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le vendeur » هو:",
+     "options": [
+      "البائع",
+      "الزبون",
+      "المدير",
+      "الطاهي"
+     ],
+     "answer": 0,
+     "explain": "vendeur = بائع، وعكسه client = زبون."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« combien ça coûte ? » معناها:",
+     "options": [
+      "بكام ده؟",
+      "إيه ده؟",
+      "فين ده؟",
+      "مين ده؟"
+     ],
+     "answer": 0,
+     "explain": "combien = كام، coûter = يكلّف/سعره."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le rayon » في السوبر ماركت هو:",
+     "options": [
+      "القسم/الرف المخصص لنوع منتج",
+      "المدخل",
+      "الكاشير",
+      "المخزن"
+     ],
+     "answer": 0,
+     "explain": "rayon = قسم في المحل، زي rayon des desserts."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le chariot » و « le panier » هما:",
+     "options": [
+      "عربة السوبر ماركت والسلة",
+      "الكاشير والرف",
+      "المنتج والسعر",
+      "الباب والمخزن"
+     ],
+     "answer": 0,
+     "explain": "chariot = عربة، panier = سلة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« les produits » معناها:",
+     "options": [
+      "المنتجات",
+      "الأسعار",
+      "الأكياس",
+      "الفواتير"
+     ],
+     "answer": 0,
+     "explain": "les produits = المنتجات/البضائع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le marché » هو:",
+     "options": [
+      "السوق (سوق مفتوح)",
+      "السوبر ماركت الكبير",
+      "المخبز",
+      "المطعم"
+     ],
+     "answer": 0,
+     "explain": "le marché = السوق، غير le supermarché = السوبر ماركت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« la boulangerie » هي:",
+     "options": [
+      "المخبز",
+      "الجزارة",
+      "البقالة",
+      "محل الفاكهة"
+     ],
+     "answer": 0,
+     "explain": "boulangerie = محل بيع الخبز، من baguette/ pain."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« la boucherie » هي:",
+     "options": [
+      "الجزارة (محل اللحوم)",
+      "المخبز",
+      "البقالة",
+      "محل السمك"
+     ],
+     "answer": 0,
+     "explain": "boucherie = محل اللحوم، من viande."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« l'épicerie » هي:",
+     "options": [
+      "البقالة",
+      "المخبز",
+      "الجزارة",
+      "محل الأدوية"
+     ],
+     "answer": 0,
+     "explain": "épicerie = بقالة، فيها السكر والأرز والحاجات الجافة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« frais » معناها:",
+     "options": [
+      "طازج",
+      "مجمّد",
+      "مطبوخ",
+      "غالي"
+     ],
+     "answer": 0,
+     "explain": "frais = طازج، ومؤنثها fraîche."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« sucré » و « salé » هما:",
+     "options": [
+      "حلو ومالح",
+      "حامي ومر",
+      "طازج وقديم",
+      "ساخن وبارد"
+     ],
+     "answer": 0,
+     "explain": "sucré = حلو، salé = مالح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« chaud » و « bon » هما:",
+     "options": [
+      "سخن ولذيذ",
+      "بارد وسيئ",
+      "غالي ورخيص",
+      "كبير وصغير"
+     ],
+     "answer": 0,
+     "explain": "chaud = ساخن، bon = لذيذ/جيد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "الترتيب الصحيح لخطوات الشراء في الكتاب:",
+     "options": [
+      "Demander – Choisir – Aimer – Payer",
+      "Payer – Choisir – Demander – Aimer",
+      "Choisir – Payer – Demander – Aimer",
+      "Aimer – Payer – Choisir – Demander"
+     ],
+     "answer": 0,
+     "explain": "الكتاب: Demander, Choisir, Aimer, Payer — خطوات تسوّق ناجح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "« les produits céréaliers » هم:",
+     "options": [
+      "المنتجات الحبوبية (عيش، مكرونة، رز، عدس، شوفان)",
+      "منتجات الألبان",
+      "اللحوم",
+      "الفواكه"
+     ],
+     "answer": 0,
+     "explain": "céréales = حبوب، زي القمح والشوفان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "« les légumes secs » هم:",
+     "options": [
+      "البقوليات الجافة (عدس، حمص، فاصوليا)",
+      "الخضار الطازجة",
+      "الفواكه المجففة",
+      "الحبوب المطبوخة"
+     ],
+     "answer": 0,
+     "explain": "légumes secs = بقوليات جافة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "« le maïs » و « l'avoine » هما:",
+     "options": [
+      "الذرة والشوفان",
+      "الرز والشعير",
+      "العدس والفول",
+      "القمح والسمسم"
+     ],
+     "answer": 0,
+     "explain": "maïs = ذرة، avoine = شوفان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "« les protéines » في النص تشمل:",
+     "options": [
+      "اللحوم والأسماك والبيض والفراخ",
+      "الخبز والمكرونة",
+      "اللبن والجبن",
+      "الفواكه والخضار"
+     ],
+     "answer": 0,
+     "explain": "protéines = البروتينات: viande, poissons, œufs, poulet."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "« les produits laitiers » هم:",
+     "options": [
+      "اللبن والزبادي والجبنة",
+      "اللحوم",
+      "الحبوب",
+      "العصائر"
+     ],
+     "answer": 0,
+     "explain": "laitiers من lait = منتجات الألبان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "الفواكه المذكورة في القائمة تشمل:",
+     "options": [
+      "la banane, le raisin, la pomme, l'ananas, la fraise",
+      "la tomate, la courgette, la carotte",
+      "le pain, le riz, les pâtes",
+      "le poulet, les œufs, la viande"
+     ],
+     "answer": 0,
+     "explain": "قائمة الفواكه في الكتاب تبدأ بالموز والعنب والتفاح والأناناس والفراولة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "« le raisin » معناها:",
+     "options": [
+      "عنب",
+      "زبيب",
+      "مشمش",
+      "خوخ"
+     ],
+     "answer": 0,
+     "explain": "le raisin = العنب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "« l'ananas » هو:",
+     "options": [
+      "أناناس",
+      "موز",
+      "جوافة",
+      "مانجا"
+     ],
+     "answer": 0,
+     "explain": "l'ananas = الأناناس."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "« la pêche » و « l'abricot » هما:",
+     "options": [
+      "خوخ ومشمش",
+      "تفاح وكمثرى",
+      "عنب وتين",
+      "فراولة وكيوي"
+     ],
+     "answer": 0,
+     "explain": "pêche = خوخ، abricot = مشمش."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "« la goyave » هي:",
+     "options": [
+      "جوافة",
+      "جريب فروت",
+      "رمان",
+      "تين"
+     ],
+     "answer": 0,
+     "explain": "la goyave = الجوافة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "« la courgette » هي:",
+     "options": [
+      "كوسة",
+      "باذنجان",
+      "فلفل",
+      "بامية"
+     ],
+     "answer": 0,
+     "explain": "la courgette = الكوسة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "الخضار المذكورة في الكتاب:",
+     "options": [
+      "la tomate, la pomme de terre, la courgette, la carotte, les petits pois",
+      "la banane, la pomme, la fraise",
+      "le riz, le pain, les pâtes",
+      "le lait, le yaourt, le fromage"
+     ],
+     "answer": 0,
+     "explain": "قائمة الخضار: طماطم، بطاطس، كوسة، جزر، بسلة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "لحم وفراخ وسمك نلاقيهم في رايون:",
+     "options": [
+      "la boucherie / la poissonnerie",
+      "la boulangerie",
+      "l'épicerie",
+      "le rayon des desserts"
+     ],
+     "answer": 0,
+     "explain": "boucherie للحوم، poissonnerie للأسماك."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rayons",
+     "q": "العيش والمكرونة والرز نلاقيهم غالبًا في:",
+     "options": [
+      "le rayon des produits céréaliers",
+      "le rayon des produits laitiers",
+      "la boucherie",
+      "le rayon des boissons"
+     ],
+     "answer": 0,
+     "explain": "الحبوب والمنتجات النشوية في رايون المنتجات الحبوبية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« futur proche » يتكوّن من:",
+     "options": [
+      "aller + المصدر (l'infinitif)",
+      "avoir + اسم الفاعل",
+      "être + المصدر",
+      "المصدر لوحده"
+     ],
+     "answer": 0,
+     "explain": "futur proche = aller (مصرّف) + infinitif، مثال: je vais acheter."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je vais acheter du pain » معناها:",
+     "options": [
+      "هشتري عيش (قريبًا)",
+      "اشتريت عيش",
+      "بشتري عيش كل يوم",
+      "كنت هشتري عيش"
+     ],
+     "answer": 0,
+     "explain": "فعل قريب في المستقبل: هشتري."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Nous ___ faire les courses » — التصريف الصح لـ aller:",
+     "options": [
+      "allons",
+      "allez",
+      "vont",
+      "vais"
+     ],
+     "answer": 0,
+     "explain": "nous allons."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Mariam et Sara ___ demander le prix des produits. »",
+     "options": [
+      "vont",
+      "va",
+      "vas",
+      "allons"
+     ],
+     "answer": 0,
+     "explain": "فاعل جمع (هما) → vont."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Nour et moi ___ payer à la caisse. »",
+     "options": [
+      "allons",
+      "vont",
+      "va",
+      "allez"
+     ],
+     "answer": 0,
+     "explain": "Nour et moi = nous → allons."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« François va ___ la table. » (mettre)",
+     "options": [
+      "mettre",
+      "met",
+      "mets",
+      "mettent"
+     ],
+     "answer": 0,
+     "explain": "في futur proche الفعل التاني يفضل في المصدر: va mettre."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je vais ___ une tarte aux pommes. »",
+     "options": [
+      "acheter",
+      "achète",
+      "achètes",
+      "achetez"
+     ],
+     "answer": 0,
+     "explain": "بعد aller نستخدم المصدر acheter."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Vous allez boire du café au lait ? » — الزمن:",
+     "options": [
+      "futur proche",
+      "passé composé",
+      "présent",
+      "impératif"
+     ],
+     "answer": 0,
+     "explain": "aller + boire = مستقبل قريب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "تحويل « Je prends des fruits » إلى futur proche:",
+     "options": [
+      "Je vais prendre des fruits",
+      "Je vais prends des fruits",
+      "Je prends aller des fruits",
+      "J'ai pris des fruits"
+     ],
+     "answer": 0,
+     "explain": "aller مصرّف + المصدر prendre."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "تحويل « On achète une tarte » إلى futur proche:",
+     "options": [
+      "On va acheter une tarte",
+      "On allons acheter une tarte",
+      "On va achète une tarte",
+      "On a acheté une tarte"
+     ],
+     "answer": 0,
+     "explain": "on يأخذ va دائمًا (مفرد غائب)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Tu vas acheter quoi pour le dîner ? » — السؤال عن:",
+     "options": [
+      "إيه اللي هتشتريه للعشا",
+      "فين هتشتري العشا",
+      "إمتى هتشتري العشا",
+      "مين هيعمل العشا"
+     ],
+     "answer": 0,
+     "explain": "quoi = إيه (المفعول)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je vais aller ___ supermarché. » — المقال الصح:",
+     "options": [
+      "au",
+      "à la",
+      "à l'",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "à + le = au، و supermarché مذكر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Ahmed fait les courses ___ épicerie. »",
+     "options": [
+      "à l'",
+      "au",
+      "à la",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "épicerie مؤنث يبدأ بحرف متحرك → à l'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Maman prépare le dîner ___ cuisine. »",
+     "options": [
+      "à la",
+      "au",
+      "à l'",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "cuisine مؤنث → à la."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Nada préfère faire les achats ___ magasins. »",
+     "options": [
+      "aux",
+      "au",
+      "à la",
+      "à l'"
+     ],
+     "answer": 0,
+     "explain": "magasins جمع → à + les = aux."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je vais ___ rayon du dessert. »",
+     "options": [
+      "au",
+      "à la",
+      "à l'",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "rayon مذكر → au."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Tu vas ___ marchés avec ton ami ? »",
+     "options": [
+      "aux",
+      "au",
+      "à la",
+      "à l'"
+     ],
+     "answer": 0,
+     "explain": "marchés جمع → aux."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Marie va ___ boulangerie parce qu'elle veut du pain. »",
+     "options": [
+      "à la",
+      "au",
+      "à l'",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "boulangerie مؤنث → à la."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Ils vont ___ marché pour acheter des fruits frais. »",
+     "options": [
+      "au",
+      "à la",
+      "à l'",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "marché مذكر → au."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "قاعدة المقالات المدمجة (articles contractés) مع à:",
+     "options": [
+      "à + le = au · à + les = aux · à + la = à la · à + l' = à l'",
+      "à + le = à le · à + les = à les",
+      "à + le = du · à + les = des",
+      "à + le = au · à + les = des"
+     ],
+     "answer": 0,
+     "explain": "المذكر: au، الجمع: aux، والمؤنث والمتحرك بلا دمج."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "في فرنسا، « faire les courses » بيكون غالبًا:",
+     "options": [
+      "مرة في الأسبوع في سوبر ماركت كبير",
+      "كل يوم في المطعم",
+      "مرة في الشهر في السوق",
+      "في البيت من غير شراء"
+     ],
+     "answer": 0,
+     "explain": "النص: courses de la semaine — مشتريات الأسبوع كله مرة واحدة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "فرق بين « le marché » و « le supermarché »:",
+     "options": [
+      "السوق المفتوح فيه باعة وبضاعة طازجة، والسوبر ماركت محل كبير منظم بالرايات",
+      "مافيش فرق",
+      "السوق أغلى دايمًا",
+      "السوبر ماركت مفتوح بالليل بس"
+     ],
+     "answer": 0,
+     "explain": "marché = سوق، supermarché = محل كبير برايات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "« un pique-nique » هو:",
+     "options": [
+      "فسحة/أكل في الهوا الطلق",
+      "حفلة في البيت",
+      "أكل في المطعم",
+      "سفرة مدرسية"
+     ],
+     "answer": 0,
+     "explain": "pique-nique = نزهة مع أكل خارج البيت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "وجبة الفطار الفرنسي الكلاسيكي تشمل عادة:",
+     "options": [
+      "الخبز والزبدة والمربى والقهوة",
+      "الرز والفراخ",
+      "الشوربة والسمك",
+      "المكرونة واللحمة"
+     ],
+     "answer": 0,
+     "explain": "فطار فرنسي: خبز وزبدة ومربى وقهوة/شوكولاتة ساخنة."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب خطوات التسوّق زي ما في الكتاب:",
+     "items": [
+      "Demander le produit",
+      "Choisir le produit",
+      "Regarder le prix",
+      "Payer à la caisse"
+     ],
+     "explain": "تسأل، تختار، تشوف السعر، وبعدين تدفع في الكاشير."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب رايات السوبر ماركت من الأقرب للمدخل للأبعد (حسب الكتاب):",
+     "items": [
+      "la boulangerie (le pain)",
+      "les produits laitiers",
+      "la boucherie (la viande)",
+      "les fruits et légumes"
+     ],
+     "explain": "الترتيب المنطقي: المخبز، الألبان، اللحوم، الفواكه والخضار."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب الجمل حسب الزمن من الحاضر للمستقبل القريب:",
+     "items": [
+      "Je prends du pain",
+      "Je vais prendre du pain"
+     ],
+     "explain": "الحاضر «أخذ» ثم futur proche «هآخذ»."
+    }
+   ]
   }
  ]
 }
