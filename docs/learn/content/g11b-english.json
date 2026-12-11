@@ -11612,6 +11612,923 @@
      "explain": "The lesson says it helps others decide whether to engage or avoid."
     }
    ]
+  },
+  {
+   "title": "Unit 4: Black Friday & Sales Culture - Sale Tricks, Vocabulary & Present Perfect (Section 4.4)",
+   "unit": "Unit 4.4 · Black Friday and Sales Culture",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "4.4 Intro",
+     "q": "Section 4.4 is titled:",
+     "options": [
+      "Black Friday and Sales Culture",
+      "Digital Consumption",
+      "Beyond the Brand",
+      "Food Waste"
+     ],
+     "answer": 0,
+     "explain": "The last section of Unit 4."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Intro",
+     "q": "The article in 4.4 is titled:",
+     "options": [
+      "'The Psychology of the Sale: Why We Buy What We Do Not Need'",
+      "'More Than a Logo'",
+      "'The Causes of Food Waste in Egyptian Homes'",
+      "'How Apps Use Your Time'"
+     ],
+     "answer": 0,
+     "explain": "It analyses sale psychology."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Intro",
+     "q": "The opening says sale events make people feel excited and believe they are:",
+     "options": [
+      "saving money",
+      "earning money",
+      "losing money",
+      "spending nothing"
+     ],
+     "answer": 0,
+     "explain": "The feeling of saving is the hook."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Intro",
+     "q": "Companies use clever tricks to influence our decisions and push us to:",
+     "options": [
+      "buy more",
+      "buy less",
+      "save more",
+      "wait longer"
+     ],
+     "answer": 0,
+     "explain": "The aim is more spending."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Intro",
+     "q": "The tricks create urgency and make products seem:",
+     "options": [
+      "more valuable than they really are",
+      "cheaper than they really are",
+      "older than they are",
+      "smaller than they are"
+     ],
+     "answer": 0,
+     "explain": "Value is inflated."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Intro",
+     "q": "In the end, many people spend more than they planned, even when they think:",
+     "options": [
+      "they are saving",
+      "they are working",
+      "they are borrowing",
+      "they are returning"
+     ],
+     "answer": 0,
+     "explain": "The illusion of saving."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Inquiry",
+     "q": "The inquiry question notes that the Egyptian market uses both the terms:",
+     "options": [
+      "'Black Friday' and 'White Friday'",
+      "'Black Sale' and 'Blue Sale'",
+      "'Big Friday' and 'Small Friday'",
+      "'Friday Sale' and 'Sunday Sale'"
+     ],
+     "answer": 0,
+     "explain": "Two names in one market."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Inquiry",
+     "q": "The inquiry question asks why some brands choose one name over the other and how the name influences:",
+     "options": [
+      "your decision",
+      "the weather",
+      "the price of food",
+      "school holidays"
+     ],
+     "answer": 0,
+     "explain": "The name is part of the marketing."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Discussion",
+     "q": "The 'Explain' discussion question asks whether you or your family have ever bought something you did not need because:",
+     "options": [
+      "it was on sale",
+      "it was broken",
+      "it was old",
+      "it was borrowed"
+     ],
+     "answer": 0,
+     "explain": "Personal experience of the trick."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Discussion",
+     "q": "The 'Evaluate' question asks whether prices are really lower during sales or whether shops can be:",
+     "options": [
+      "misleading",
+      "closed",
+      "empty",
+      "honest"
+     ],
+     "answer": 0,
+     "explain": "Misleading prices are the issue."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Discussion",
+     "q": "The 'Analyze' question asks what problems big sale events like Black Friday cause for:",
+     "options": [
+      "people and the environment",
+      "schools and hospitals",
+      "banks and shops",
+      "phones and apps"
+     ],
+     "answer": 0,
+     "explain": "Costs go beyond the wallet."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "The word 'falling for' in the text is closest in meaning to:",
+     "options": [
+      "being tricked",
+      "avoiding",
+      "understanding",
+      "comparing"
+     ],
+     "answer": 0,
+     "explain": "'Falling for a trick' means being deceived."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "Every year millions of people wait for events like Black Friday and plan their purchases:",
+     "options": [
+      "in advance",
+      "afterwards",
+      "by accident",
+      "online only"
+     ],
+     "answer": 0,
+     "explain": "Planning ahead makes the trick work better."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "The article asks whether shoppers are really saving money or:",
+     "options": [
+      "falling for a set of very clever tricks",
+      "spending too little",
+      "buying too slowly",
+      "avoiding the shops"
+     ],
+     "answer": 0,
+     "explain": "Saving versus being tricked."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "The trick called 'loss aversion' is illustrated with a jacket that costs:",
+     "options": [
+      "400 Egyptian pounds",
+      "800 Egyptian pounds",
+      "50 pounds",
+      "4000 pounds"
+     ],
+     "answer": 0,
+     "explain": "The jacket costs 400 LE."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "The sign in the example says:",
+     "options": [
+      "'Was 800 LE, Now 400 LE, Save 50%!'",
+      "'Buy one, get one free'",
+      "'Only 3 left in stock'",
+      "'Sale ends today'"
+     ],
+     "answer": 0,
+     "explain": "The fake original price doubles the saving."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "After seeing the sign, the shopper's brain says:",
+     "options": [
+      "'If I don't buy it, I will lose the chance to save 400 pounds.'",
+      "'I do not need this jacket.'",
+      "'I will wait until next year.'",
+      "'The jacket is too expensive.'"
+     ],
+     "answer": 0,
+     "explain": "Loss framing drives the decision."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "The article points out that in the example the shopper has actually lost:",
+     "options": [
+      "nothing",
+      "400 pounds",
+      "800 pounds",
+      "the jacket"
+     ],
+     "answer": 0,
+     "explain": "No real loss, only a felt one."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "Loss aversion means that:",
+     "options": [
+      "not buying something feels like a loss",
+      "buying something feels like a loss",
+      "prices never change",
+      "shops lose money"
+     ],
+     "answer": 0,
+     "explain": "The fear of missing out is the mechanism."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "The phrase 'Only 3 left in stock!' is used to create a feeling of:",
+     "options": [
+      "urgency",
+      "calm",
+      "loyalty",
+      "generosity"
+     ],
+     "answer": 0,
+     "explain": "Scarcity creates urgency."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "When you see many other people buying something, you think:",
+     "options": [
+      "it must be a good idea",
+      "it must be a mistake",
+      "it must be cheap",
+      "it must be broken"
+     ],
+     "answer": 0,
+     "explain": "Social proof works on shoppers."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "Countdown clocks on websites force you to decide quickly, before you have time to:",
+     "options": [
+      "think carefully",
+      "find your card",
+      "ask a friend",
+      "leave the page"
+     ],
+     "answer": 0,
+     "explain": "Time pressure blocks reflection."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "The article says the tricks of urgency, social proof and countdown clocks:",
+     "options": [
+      "work together to push you towards buying",
+      "work against each other",
+      "cancel each other out",
+      "only work on children"
+     ],
+     "answer": 0,
+     "explain": "They combine."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "Research found that people who shop during sales actually spend:",
+     "options": [
+      "more money overall than people who do not",
+      "less money overall",
+      "the same amount",
+      "nothing at all"
+     ],
+     "answer": 0,
+     "explain": "Sale shoppers spend more, not less."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "Sale shoppers feel they have saved money, but in fact they have:",
+     "options": [
+      "spent more",
+      "saved more",
+      "earned more",
+      "wasted nothing"
+     ],
+     "answer": 0,
+     "explain": "The feeling and the fact differ."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Article",
+     "q": "The writer's main argument is that a sale is not designed to save you money but to:",
+     "options": [
+      "make you spend more and feel happy about it",
+      "help you plan your budget",
+      "teach you about prices",
+      "reduce waste"
+     ],
+     "answer": 0,
+     "explain": "That is the article's central claim."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Comprehension",
+     "q": "Comprehension question 1 asks students to explain three tricks using:",
+     "options": [
+      "their own words",
+      "the writer's exact words",
+      "Arabic only",
+      "three examples from shops"
+     ],
+     "answer": 0,
+     "explain": "Paraphrase is required."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Comprehension",
+     "q": "Comprehension question 2 asks what research shows about how much money sale shoppers:",
+     "options": [
+      "really spend",
+      "really save",
+      "really earn",
+      "really borrow"
+     ],
+     "answer": 0,
+     "explain": "The answer is that they spend more."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Comprehension",
+     "q": "Comprehension question 3 asks about the writer's main argument concerning:",
+     "options": [
+      "the purpose of a sale",
+      "the history of Black Friday",
+      "the price of jackets",
+      "the design of websites"
+     ],
+     "answer": 0,
+     "explain": "Purpose, not history."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Comprehension",
+     "q": "Comprehension question 4 asks whether sale events help consumers save money or:",
+     "options": [
+      "encourage unnecessary spending",
+      "reduce prices permanently",
+      "help small shops",
+      "protect the environment"
+     ],
+     "answer": 0,
+     "explain": "An evaluation question with evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 T/F/NG",
+     "q": "'In the example, the jacket's original price was 800 LE.' The answer is:",
+     "options": [
+      "False",
+      "True",
+      "Not Given",
+      "partly true"
+     ],
+     "answer": 0,
+     "explain": "The jacket cost 400 LE; 800 was the claimed old price."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 T/F/NG",
+     "q": "'Loss aversion makes people slow down and think more carefully before buying.' The answer is:",
+     "options": [
+      "False",
+      "True",
+      "Not Given",
+      "true for expensive items"
+     ],
+     "answer": 0,
+     "explain": "Loss aversion does the opposite: it speeds up buying."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 T/F/NG",
+     "q": "'Seeing others buying something makes us think the product must be good.' The answer is:",
+     "options": [
+      "True",
+      "False",
+      "Not Given",
+      "only in Egypt"
+     ],
+     "answer": 0,
+     "explain": "The article states this directly."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 T/F/NG",
+     "q": "'Research shows that sale shoppers always spend less than regular shoppers.' The answer is:",
+     "options": [
+      "False",
+      "True",
+      "Not Given",
+      "only online"
+     ],
+     "answer": 0,
+     "explain": "They spend more overall."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 T/F/NG",
+     "q": "'The article says that countdown clocks were banned in some countries.' The answer is:",
+     "options": [
+      "Not Given",
+      "True",
+      "False",
+      "true in China only"
+     ],
+     "answer": 0,
+     "explain": "The article never mentions a ban."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Vocabulary",
+     "q": "purchase =",
+     "options": [
+      "to buy something",
+      "to be tricked into believing something",
+      "a timer showing how much time is left",
+      "avoiding loss more than gaining"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary item 1."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Vocabulary",
+     "q": "fall for =",
+     "options": [
+      "to be tricked into believing something",
+      "to buy something",
+      "a feeling that something must be done quickly",
+      "something done to deceive people"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary item 2."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Vocabulary",
+     "q": "loss aversion =",
+     "options": [
+      "avoiding loss more than gaining",
+      "a timer showing how much time is left",
+      "to buy something",
+      "a feeling of urgency"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary item 3."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Vocabulary",
+     "q": "urgency =",
+     "options": [
+      "a feeling that something must be done quickly",
+      "something done to deceive people",
+      "to buy something",
+      "avoiding loss more than gaining"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary item 4."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Vocabulary",
+     "q": "countdown =",
+     "options": [
+      "a timer showing how much time is left",
+      "something done to deceive people",
+      "to be tricked",
+      "a feeling of urgency"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary item 5."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Vocabulary",
+     "q": "trick =",
+     "options": [
+      "something done to deceive people",
+      "a timer showing how much time is left",
+      "to buy something",
+      "avoiding loss more than gaining"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary item 6."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Reflect",
+     "q": "Reflect question 1 asks why people get so excited about sales like:",
+     "options": [
+      "Black Friday",
+      "Eid",
+      "the first day of school",
+      "the weekend"
+     ],
+     "answer": 0,
+     "explain": "Excitement is the topic."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Reflect",
+     "q": "Reflect question 2 asks what would happen to people's shopping habits if sales events:",
+     "options": [
+      "didn't exist",
+      "were longer",
+      "were online only",
+      "were cheaper"
+     ],
+     "answer": 0,
+     "explain": "A thought experiment."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.4 Reflect",
+     "q": "Reflect question 3 asks how Egyptian culture might influence attitudes towards sales:",
+     "options": [
+      "differently from other cultures",
+      "in the same way as everywhere",
+      "only in Ramadan",
+      "only in Cairo"
+     ],
+     "answer": 0,
+     "explain": "Culture shapes shopping."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "The present perfect is formed with:",
+     "options": [
+      "have / has + past participle",
+      "be + past participle",
+      "did + base verb",
+      "will + base verb"
+     ],
+     "answer": 0,
+     "explain": "Have or has plus the past participle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "We use the present perfect to talk about something that happened in the past and:",
+     "options": [
+      "is still important now",
+      "will happen later",
+      "never happened",
+      "happens every day"
+     ],
+     "answer": 0,
+     "explain": "The past connects to the present."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "The present perfect connects the past to the present because we care about:",
+     "options": [
+      "the result, not the time",
+      "the time, not the result",
+      "the person, not the action",
+      "the place only"
+     ],
+     "answer": 0,
+     "explain": "Result matters more than when."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "The lesson notes that the present perfect is very common in:",
+     "options": [
+      "reports, articles and academic writing",
+      "text messages",
+      "comic strips",
+      "poems only"
+     ],
+     "answer": 0,
+     "explain": "A formal writing tense."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'Food waste .......... a serious problem.' (become)",
+     "options": [
+      "has become",
+      "have become",
+      "has became",
+      "is become"
+     ],
+     "answer": 0,
+     "explain": "Third person singular takes 'has'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'Supermarkets .......... their habits yet.' (negative, change)",
+     "options": [
+      "haven't changed",
+      "hasn't changed",
+      "haven't change",
+      "didn't changed"
+     ],
+     "answer": 0,
+     "explain": "Plural subject takes 'haven't'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "The question form of the present perfect is:",
+     "options": [
+      "Have/Has + subject + past participle?",
+      "Do/Does + subject + base verb?",
+      "Subject + have + past participle?",
+      "Has + subject + base verb?"
+     ],
+     "answer": 0,
+     "explain": "Inversion with have or has."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'.......... Egypt introduced food waste laws?'",
+     "options": [
+      "Has",
+      "Have",
+      "Did",
+      "Is"
+     ],
+     "answer": 0,
+     "explain": "Egypt is singular, so 'Has'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'Scientists have .......... published new research on food waste.' The adverb that fits is:",
+     "options": [
+      "just",
+      "yet",
+      "since",
+      "for"
+     ],
+     "answer": 0,
+     "explain": "'Just' sits between have and the participle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'Some schools have .......... started teaching food literacy.'",
+     "options": [
+      "already",
+      "yet",
+      "never",
+      "since"
+     ],
+     "answer": 0,
+     "explain": "'Already' shows it happened sooner than expected."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'The government hasn't acted on this problem .......... .'",
+     "options": [
+      "yet",
+      "already",
+      "just",
+      "never"
+     ],
+     "answer": 0,
+     "explain": "'Yet' is used in negatives and questions."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'Food waste has been a problem .......... the 1990s.'",
+     "options": [
+      "since",
+      "for",
+      "from",
+      "during"
+     ],
+     "answer": 0,
+     "explain": "'Since' takes a point in time."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'Egypt has faced this issue .......... many years.'",
+     "options": [
+      "for",
+      "since",
+      "from",
+      "in"
+     ],
+     "answer": 0,
+     "explain": "'For' takes a period of time."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'This topic has .......... received enough attention.'",
+     "options": [
+      "never",
+      "yet",
+      "already",
+      "just"
+     ],
+     "answer": 0,
+     "explain": "'Never' gives a negative meaning."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'since' is followed by:",
+     "options": [
+      "a point in time",
+      "a period of time",
+      "a verb",
+      "a person"
+     ],
+     "answer": 0,
+     "explain": "Since 1990s, since Monday."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'for' is followed by:",
+     "options": [
+      "a period of time",
+      "a point in time",
+      "a past participle",
+      "an adjective"
+     ],
+     "answer": 0,
+     "explain": "For many years, for two weeks."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "Grammar in Context task A asks students to find present perfect verbs in the reading text and explain:",
+     "options": [
+      "what time relationship they show",
+      "how they are pronounced",
+      "who wrote them",
+      "where they appear"
+     ],
+     "answer": 0,
+     "explain": "The example is 'has found' = a completed action with a present result."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'Researchers .......... (find) that bread waste is very high in Egyptian cities.'",
+     "options": [
+      "have found",
+      "has found",
+      "have find",
+      "found"
+     ],
+     "answer": 0,
+     "explain": "Plural subject plus past participle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'The company .......... (not / introduce) the new system yet.'",
+     "options": [
+      "hasn't introduced",
+      "haven't introduced",
+      "hasn't introduce",
+      "didn't introduced"
+     ],
+     "answer": 0,
+     "explain": "Singular subject, negative."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'Some schools in Cairo .......... (already / start) teaching food education.'",
+     "options": [
+      "have already started",
+      "has already started",
+      "have already start",
+      "already have started"
+     ],
+     "answer": 0,
+     "explain": "'Already' goes before the participle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "'Food waste .......... (become) a bigger problem since 2000.'",
+     "options": [
+      "has become",
+      "have become",
+      "has became",
+      "is becoming"
+     ],
+     "answer": 0,
+     "explain": "'Since 2000' pairs with the present perfect."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "Which sentence about the jacket is grammatically correct?",
+     "options": [
+      "She has bought a jacket during the sale.",
+      "She have bought a jacket during the sale.",
+      "She has buy a jacket during the sale.",
+      "She has buyed a jacket during the sale."
+     ],
+     "answer": 0,
+     "explain": "'Has' plus the past participle 'bought'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "Which question is grammatically correct?",
+     "options": [
+      "Have you ever fallen for a loss aversion trick?",
+      "You have ever fallen for a loss aversion trick?",
+      "Have you ever fall for a loss aversion trick?",
+      "Did you ever have fallen for a loss aversion trick?"
+     ],
+     "answer": 0,
+     "explain": "Inversion plus past participle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "Which sentence about countdown clocks is grammatically correct?",
+     "options": [
+      "Shops have used countdown clocks for years.",
+      "Shops have use countdown clocks for years.",
+      "Shops has used countdown clocks for years.",
+      "Shops have using countdown clocks for years."
+     ],
+     "answer": 0,
+     "explain": "Plural subject plus participle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "The writing task at the end of 4.4 asks for five sentences about sales culture using:",
+     "options": [
+      "the present perfect tense",
+      "the past simple only",
+      "the passive voice",
+      "conditionals"
+     ],
+     "answer": 0,
+     "explain": "Grammar becomes production."
+    },
+    {
+     "type": "tf",
+     "topic": "Present perfect",
+     "q": "'Supermarkets has changed their habits.' is a correct present perfect sentence.",
+     "answer": false,
+     "explain": "Plural subject needs 'have'."
+    },
+    {
+     "type": "tf",
+     "topic": "Present perfect",
+     "q": "With the present perfect we normally do not say exactly when something happened.",
+     "answer": true,
+     "explain": "We care about the result, not the finished time."
+    }
+   ]
   }
  ]
 }
