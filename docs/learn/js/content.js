@@ -47,6 +47,11 @@
       if (typeof q.answer !== 'string' || !q.answer.trim()) errs.push(p + 'منطقة الإجابة مفقودة (answer)');
       if (!Array.isArray(q.zones) || q.zones.length < 2) errs.push(p + 'مناطق الصورة ناقصة (zones)');
       else if (q.zones.some(function (z) { return !z || typeof z.id !== 'string' || !z.id; })) errs.push(p + 'منطقة بدون id في zones');
+    } else if (q.type === 'match') {
+      if (!Array.isArray(q.pairs) || q.pairs.length < 2) errs.push(p + 'أزواج التوصيل ناقصة (pairs)');
+      else if (q.pairs.some(function (x) { return !Array.isArray(x) || x.length < 2; })) errs.push(p + 'زوج غير صالح في pairs');
+    } else if (q.type === 'dict') {
+      if (typeof q.answer !== 'string' || !q.answer.trim()) errs.push(p + 'كلمة الإملاء مفقودة (answer)');
     } else if (q.type === 'order') {
       if (!Array.isArray(q.items) || q.items.length < 2) errs.push(p + 'عناصر الترتيب ناقصة (items)');
       else if (q.items.some(function (o) { return typeof o !== 'string' || !o.trim(); })) errs.push(p + 'عنصر فارغ في items');
