@@ -29630,6 +29630,716 @@
      "explain": "Priorities."
     }
    ]
+  },
+  {
+   "title": "Unit 8: Comprehension, Present Continuous & the Reflective Blog Post (8.2)",
+   "unit": "Unit 8 · Pathways to Progress",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "8.2 Comprehension",
+     "q": "The Explain question asks why Ahmed chose to study at an .......... vocational school.",
+     "options": [
+      "agricultural",
+      "industrial",
+      "medical",
+      "tourism"
+     ],
+     "answer": 0,
+     "explain": "Agricultural."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Comprehension",
+     "q": "The second Explain question asks how Giulia connects her field of study to Italian:",
+     "options": [
+      "culture",
+      "history",
+      "politics",
+      "weather"
+     ],
+     "answer": 0,
+     "explain": "Culture."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Comprehension",
+     "q": "The first Analyze question asks why Youssef believes .......... is important.",
+     "options": [
+      "cybersecurity",
+      "tourism",
+      "farming",
+      "shipping"
+     ],
+     "answer": 0,
+     "explain": "Cybersecurity."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Comprehension",
+     "q": "The second Analyze question asks how vocational education supports Egypt's .......... industry.",
+     "options": [
+      "tourism",
+      "shipping",
+      "film",
+      "textile"
+     ],
+     "answer": 0,
+     "explain": "Tourism."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Comprehension",
+     "q": "The Evaluate question asks whether you agree with Ahmed's decision to attend a vocational school, giving evidence from the:",
+     "options": [
+      "text",
+      "audio",
+      "picture",
+      "dictionary"
+     ],
+     "answer": 0,
+     "explain": "Text."
+    },
+    {
+     "type": "tf",
+     "topic": "8.2 Comprehension",
+     "q": "Ahmed studies at an agricultural vocational school in Egypt.",
+     "answer": true,
+     "explain": "He says he is from Egypt and studies at an agricultural vocational school."
+    },
+    {
+     "type": "tf",
+     "topic": "8.2 Comprehension",
+     "q": "Giulia believes culinary arts require creativity and technical skill.",
+     "answer": true,
+     "explain": "She says the field combines creativity with technical skills."
+    },
+    {
+     "type": "tf",
+     "topic": "8.2 Comprehension",
+     "q": "Youssef thinks cybersecurity is only useful for technology companies.",
+     "answer": false,
+     "explain": "He says cybersecurity professionals are needed everywhere."
+    },
+    {
+     "type": "tf",
+     "topic": "8.2 Comprehension",
+     "q": "Tourism is an important sector of the Egyptian economy.",
+     "answer": true,
+     "explain": "Nadia says tourism is one of the most important sectors."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Comprehension",
+     "q": "Statement 5 in the p.75 T/F/NG table says Dimitri hopes to work for an international company after graduation. Nothing in the text says this, so the answer is:",
+     "options": [
+      "Not Given",
+      "True",
+      "False",
+      "Partly true"
+     ],
+     "answer": 0,
+     "explain": "Not Given."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Comprehension",
+     "q": "For an NG answer the NOTE asks you to write what the text would need to say and where in the text you:",
+     "options": [
+      "looked",
+      "started",
+      "finished",
+      "guessed"
+     ],
+     "answer": 0,
+     "explain": "Looked."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Vocabulary",
+     "q": "'Agricultural vocational school' means:",
+     "options": [
+      "training in farming, crop production and livestock care",
+      "study of ships and maritime systems",
+      "professional cooking and food preparation",
+      "managing services for guests in hotels"
+     ],
+     "answer": 0,
+     "explain": "Farming and livestock training."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Vocabulary",
+     "q": "'Culinary arts' means:",
+     "options": [
+      "professional cooking and food preparation",
+      "protecting digital systems",
+      "study of ships",
+      "managing hotel services"
+     ],
+     "answer": 0,
+     "explain": "Professional cooking."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Vocabulary",
+     "q": "'Cybersecurity' means:",
+     "options": [
+      "protecting digital systems and networks",
+      "farming techniques",
+      "food presentation",
+      "marine systems"
+     ],
+     "answer": 0,
+     "explain": "Protecting digital systems."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Vocabulary",
+     "q": "'Hospitality management' means:",
+     "options": [
+      "managing services for guests in hotels and tourism",
+      "repairing ship engines",
+      "studying crop production",
+      "protecting networks"
+     ],
+     "answer": 0,
+     "explain": "Managing hotel services."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Vocabulary",
+     "q": "'Marine engineering' means:",
+     "options": [
+      "study of ships and maritime systems",
+      "professional cooking",
+      "farm management",
+      "cyber defence"
+     ],
+     "answer": 0,
+     "explain": "Study of ships."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Vocabulary",
+     "q": "Summary gap 1: Students at a/an .......... learn about farming techniques and animal husbandry.",
+     "options": [
+      "agricultural vocational school",
+      "culinary school",
+      "hospitality school",
+      "marine academy"
+     ],
+     "answer": 0,
+     "explain": "Agricultural vocational school."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Vocabulary",
+     "q": "Summary gap 2: Protecting computer networks is the main purpose of:",
+     "options": [
+      "cybersecurity",
+      "hospitality management",
+      "culinary arts",
+      "marine engineering"
+     ],
+     "answer": 0,
+     "explain": "Cybersecurity."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Vocabulary",
+     "q": "Summary gap 3: Giulia studies .......... because she enjoys cooking and food presentation.",
+     "options": [
+      "culinary arts",
+      "cybersecurity",
+      "agriculture",
+      "marine engineering"
+     ],
+     "answer": 0,
+     "explain": "Culinary arts."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Vocabulary",
+     "q": "Summary gap 4: Greece's shipping industry creates many opportunities in:",
+     "options": [
+      "marine engineering",
+      "culinary arts",
+      "agriculture",
+      "hospitality management"
+     ],
+     "answer": 0,
+     "explain": "Marine engineering."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Vocabulary",
+     "q": "Summary gap 5: Nadia studies .......... because tourism is important to her country's economy.",
+     "options": [
+      "hospitality management",
+      "marine engineering",
+      "cybersecurity",
+      "agriculture"
+     ],
+     "answer": 0,
+     "explain": "Hospitality management."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "The present continuous is used to describe actions happening right now, temporary situations and current .......... in the world of work.",
+     "options": [
+      "trends",
+      "holidays",
+      "rules",
+      "prices"
+     ],
+     "answer": 0,
+     "explain": "Trends."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "The affirmative structure of the present continuous is subject + am/is/are + :",
+     "options": [
+      "verb-ing",
+      "past participle",
+      "base verb",
+      "to + verb"
+     ],
+     "answer": 0,
+     "explain": "Verb-ing."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "The negative structure adds which word after am/is/are?",
+     "options": [
+      "not",
+      "no",
+      "never",
+      "none"
+     ],
+     "answer": 0,
+     "explain": "Not."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "In a present continuous question, am/is/are comes:",
+     "options": [
+      "before the subject",
+      "after the verb",
+      "at the end",
+      "after 'not'"
+     ],
+     "answer": 0,
+     "explain": "Before the subject."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "The example for current trends is: 'The job market .......... faster than ever before.'",
+     "options": [
+      "is changing",
+      "changes",
+      "changed",
+      "has changed"
+     ],
+     "answer": 0,
+     "explain": "Is changing."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "The example for temporary actions is: 'She .......... completing an internship at a local company.'",
+     "options": [
+      "is currently",
+      "currently",
+      "has",
+      "was"
+     ],
+     "answer": 0,
+     "explain": "Is currently."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "Gap 1: This term, our school .......... several new career-based activities.",
+     "options": [
+      "is offering",
+      "offer",
+      "offers",
+      "offered"
+     ],
+     "answer": 0,
+     "explain": "Is offering."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "Gap 2: Many students .......... part in practical workshops.",
+     "options": [
+      "are taking",
+      "is taking",
+      "takes",
+      "take"
+     ],
+     "answer": 0,
+     "explain": "Are taking."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "Gap 3: Some of them .......... how to use modern tools.",
+     "options": [
+      "are learning",
+      "is learning",
+      "learns",
+      "learn"
+     ],
+     "answer": 0,
+     "explain": "Are learning."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "Gap 4: Others .......... their communication skills.",
+     "options": [
+      "are developing",
+      "is developing",
+      "develops",
+      "develop"
+     ],
+     "answer": 0,
+     "explain": "Are developing."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "Gap 5: Our teachers .......... through lectures only.",
+     "options": [
+      "are not teaching",
+      "is not teaching",
+      "not teach",
+      "does not teach"
+     ],
+     "answer": 0,
+     "explain": "Are not teaching."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "Gap 6: .......... the students preparing for future careers?",
+     "options": [
+      "Are",
+      "Is",
+      "Do",
+      "Does"
+     ],
+     "answer": 0,
+     "explain": "Are."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "Which sentence is correct (item 1)?",
+     "options": [
+      "The students are learning new workplace skills.",
+      "The students is learning new workplace skills.",
+      "The students are learn new workplace skills.",
+      "The students learning new workplace skills."
+     ],
+     "answer": 0,
+     "explain": "are learning."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "Which sentence is correct (item 2)?",
+     "options": [
+      "Sara is preparing for her job interview.",
+      "Sara are preparing for her job interview.",
+      "Sara is prepare for her job interview.",
+      "Sara preparing for her job interview."
+     ],
+     "answer": 0,
+     "explain": "is preparing."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "Which sentence is correct (item 3)?",
+     "options": [
+      "The manager is explaining the task now.",
+      "The manager are explaining the task now.",
+      "The manager explaining the task now.",
+      "The manager is explain the task now."
+     ],
+     "answer": 0,
+     "explain": "is explaining."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "Which sentence is correct (item 4)?",
+     "options": [
+      "We are working on a school project.",
+      "We is working on a school project.",
+      "We are work on a school project.",
+      "We working on a school project."
+     ],
+     "answer": 0,
+     "explain": "are working."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Grammar",
+     "q": "Which sentence is correct (item 5)?",
+     "options": [
+      "Ahmed and Ali are attending a training course.",
+      "Ahmed and Ali is attending a training course.",
+      "Ahmed and Ali are attend a training course.",
+      "Ahmed and Ali attending a training course."
+     ],
+     "answer": 0,
+     "explain": "are attending."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Speaking",
+     "q": "The 8.2 speaking task is called the Global Skills:",
+     "options": [
+      "Roundtable",
+      "Pitch",
+      "Debate",
+      "Story"
+     ],
+     "answer": 0,
+     "explain": "Roundtable."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Speaking",
+     "q": "You imagine you are attending an international youth conference on vocational:",
+     "options": [
+      "education",
+      "tourism",
+      "sport",
+      "music"
+     ],
+     "answer": 0,
+     "explain": "Education."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Speaking",
+     "q": "The first point asks what .......... students learn in your chosen field.",
+     "options": [
+      "skills",
+      "prices",
+      "names",
+      "rules"
+     ],
+     "answer": 0,
+     "explain": "Skills."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Speaking",
+     "q": "The second point asks why the field is important in your:",
+     "options": [
+      "country",
+      "school",
+      "family",
+      "class"
+     ],
+     "answer": 0,
+     "explain": "Country."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Speaking",
+     "q": "The third point asks how the field can help solve a .......... challenge.",
+     "options": [
+      "global",
+      "small",
+      "personal",
+      "school"
+     ],
+     "answer": 0,
+     "explain": "Global."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Speaking",
+     "q": "The fourth point asks why countries should .......... in this field.",
+     "options": [
+      "cooperate",
+      "compete",
+      "trade",
+      "travel"
+     ],
+     "answer": 0,
+     "explain": "Cooperate."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Speaking",
+     "q": "The roundtable requires you to use at least .......... sentences in the present continuous tense.",
+     "options": [
+      "two",
+      "five",
+      "ten",
+      "one"
+     ],
+     "answer": 0,
+     "explain": "Two."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Speaking",
+     "q": "The roundtable also requires at least one .......... from the lesson.",
+     "options": [
+      "idiom",
+      "number",
+      "name",
+      "price"
+     ],
+     "answer": 0,
+     "explain": "Idiom."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Writing",
+     "q": "The 8.2 writing model is: How to Write a Reflective Blog:",
+     "options": [
+      "Post",
+      "Report",
+      "Letter",
+      "Review"
+     ],
+     "answer": 0,
+     "explain": "Post."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Writing",
+     "q": "A reflective blog post is personal, engaging and easy to:",
+     "options": [
+      "read",
+      "copy",
+      "print",
+      "sell"
+     ],
+     "answer": 0,
+     "explain": "Read."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Writing",
+     "q": "The first key characteristic is a .......... title.",
+     "options": [
+      "catchy",
+      "long",
+      "formal",
+      "short"
+     ],
+     "answer": 0,
+     "explain": "Catchy."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Writing",
+     "q": "The 'Personal Voice' feature asks you to use the first person: I, my and:",
+     "options": [
+      "me",
+      "you",
+      "they",
+      "we"
+     ],
+     "answer": 0,
+     "explain": "Me."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Writing",
+     "q": "The 'Clear Purpose' feature asks you to introduce the topic and explain why it is important to:",
+     "options": [
+      "you",
+      "everyone",
+      "the teacher",
+      "the school"
+     ],
+     "answer": 0,
+     "explain": "You."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Writing",
+     "q": "The 'Organized Ideas' feature asks you to present ideas in logical paragraphs with supporting details and:",
+     "options": [
+      "examples",
+      "prices",
+      "names",
+      "numbers"
+     ],
+     "answer": 0,
+     "explain": "Examples."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Writing",
+     "q": "The 'Engaging Conclusion' ends with a final thought, recommendation or:",
+     "options": [
+      "reflection",
+      "question",
+      "warning",
+      "price"
+     ],
+     "answer": 0,
+     "explain": "Reflection."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Writing",
+     "q": "In the suggested structure, the introduction introduces your dream career and explains why it:",
+     "options": [
+      "interests you",
+      "costs money",
+      "is easy",
+      "is short"
+     ],
+     "answer": 0,
+     "explain": "Interests you."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Writing",
+     "q": "In the suggested structure, the body paragraph describes the skills needed and explains how the career helps society or the:",
+     "options": [
+      "economy",
+      "weather",
+      "school",
+      "family"
+     ],
+     "answer": 0,
+     "explain": "Economy."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 Writing",
+     "q": "The suggested conclusion summarises your opinion and explains your future:",
+     "options": [
+      "goals",
+      "prices",
+      "holidays",
+      "teachers"
+     ],
+     "answer": 0,
+     "explain": "Goals."
+    }
+   ]
   }
  ]
 }
