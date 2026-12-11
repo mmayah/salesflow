@@ -1342,6 +1342,363 @@
      "explain": "JRE structures both paragraphs and presentations."
     }
    ]
+  },
+  {
+   "title": "Unit 1: Mental Health, Conditionals & Unit Assessment (Section D)",
+   "unit": "Unit 1 · Concept 1: Well-being",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Mental health",
+     "q": "Section 1.4 is about:",
+     "options": [
+      "understanding mental health and living under pressure in modern life",
+      "the history of medicine",
+      "healthy eating only",
+      "how to write essays"
+     ],
+     "answer": 0,
+     "explain": "The section title is 'Understanding Mental Health'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Mental health",
+     "q": "Which pressures does the text name for modern teenagers?",
+     "options": [
+      "Academic demands, social expectations and consistent exposure to digital media",
+      "Only family problems",
+      "Only money problems",
+      "Only sports training"
+     ],
+     "answer": 0,
+     "explain": "These can affect how teenagers think, feel and behave."
+    },
+    {
+     "type": "mcq",
+     "topic": "Mental health",
+     "q": "The inquiry question of section 1.4 asks about:",
+     "options": [
+      "the main sources of stress in teenagers' lives and how digital habits change the way they experience that stress",
+      "how to cook healthy food",
+      "the best way to sleep",
+      "who invented social media"
+     ],
+     "answer": 0,
+     "explain": "The diagram shows responsibility, agency, choice, internal locus of control and external forces."
+    },
+    {
+     "type": "mcq",
+     "topic": "Study",
+     "q": "The listening text 'Under Pressure: Understanding Stress and Mental Health in Egyptian Teenagers' was adapted from:",
+     "options": [
+      "a school health survey by the Ministry of Education, Egypt (2023)",
+      "a WHO report on sport",
+      "a British university thesis",
+      "a newspaper article"
+     ],
+     "answer": 0,
+     "explain": "The footnote gives the source."
+    },
+    {
+     "type": "mcq",
+     "topic": "Study",
+     "q": "The study sample was:",
+     "options": [
+      "450 students aged 14-17, mixed urban and rural",
+      "50 students aged 10-12",
+      "4500 teachers",
+      "100 university students"
+     ],
+     "answer": 0,
+     "explain": "This is stated under the listening title."
+    },
+    {
+     "type": "mcq",
+     "topic": "Study",
+     "q": "'Controlling for academic performance variables' means the researchers:",
+     "options": [
+      "took academic performance into account so it would not distort the result",
+      "ignored academic performance completely",
+      "measured only academic performance",
+      "removed students with low grades"
+     ],
+     "answer": 0,
+     "explain": "It is a way of isolating the effect of one factor."
+    },
+    {
+     "type": "mcq",
+     "topic": "Conditionals",
+     "q": "Conditional structures are used in academic writing for hedging because they allow writers to express:",
+     "options": [
+      "certainty, possibility or caution",
+      "only absolute facts",
+      "only questions",
+      "only commands"
+     ],
+     "answer": 0,
+     "explain": "This is essential for JRE when making claims based on evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Conditionals",
+     "q": "'If schools offer counseling, stress levels may fall.' This is:",
+     "options": [
+      "the first conditional (real)",
+      "the second conditional (hypothetical)",
+      "the third conditional (unreal past)",
+      "a relative clause"
+     ],
+     "answer": 0,
+     "explain": "The first conditional uses the present simple in the if-clause and may/will in the main clause."
+    },
+    {
+     "type": "mcq",
+     "topic": "Conditionals",
+     "q": "'If more schools offered counseling, students would most likely feel better supported.' This is:",
+     "options": [
+      "the second conditional (hypothetical)",
+      "the first conditional (real)",
+      "the third conditional (unreal past)",
+      "a participial phrase"
+     ],
+     "answer": 0,
+     "explain": "The second conditional uses the past simple in the if-clause and would + verb in the main clause."
+    },
+    {
+     "type": "mcq",
+     "topic": "Conditionals",
+     "q": "'If the study had included more schools, the findings would have been more conclusive.' This is:",
+     "options": [
+      "the third conditional (unreal past)",
+      "the first conditional (real)",
+      "the second conditional (hypothetical)",
+      "an absolute statement"
+     ],
+     "answer": 0,
+     "explain": "The third conditional uses had + past participle and would have + past participle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Conditionals",
+     "q": "Which sentence is the first conditional?",
+     "options": [
+      "If teenagers exercise regularly, they will feel less stress.",
+      "If teenagers exercised regularly, they would feel less stress.",
+      "If teenagers had exercised regularly, they would have felt less stress.",
+      "Teenagers exercising regularly feel less stress."
+     ],
+     "answer": 0,
+     "explain": "Real, possible situation: present simple + will."
+    },
+    {
+     "type": "mcq",
+     "topic": "Conditionals",
+     "q": "Which sentence is the second conditional?",
+     "options": [
+      "If social media were less popular, teenagers would feel less pressure.",
+      "If social media is less popular, teenagers will feel less pressure.",
+      "If social media had been less popular, teenagers would have felt less pressure.",
+      "Social media being less popular, teenagers feel less pressure."
+     ],
+     "answer": 0,
+     "explain": "Hypothetical situation: past simple (were) + would + verb."
+    },
+    {
+     "type": "mcq",
+     "topic": "Conditionals",
+     "q": "Which sentence is the third conditional?",
+     "options": [
+      "If schools had offered health support earlier, fewer students would have reported stress.",
+      "If schools offer health support, fewer students report stress.",
+      "If schools offered health support, fewer students would report stress.",
+      "Schools offering health support, fewer students report stress."
+     ],
+     "answer": 0,
+     "explain": "Unreal past: had + past participle + would have + past participle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Conditionals",
+     "q": "Complete: 'If teenagers exercise regularly, they ...'",
+     "options": [
+      "will sleep better and concentrate more at school",
+      "would have slept better",
+      "had slept better",
+      "sleeping better"
+     ],
+     "answer": 0,
+     "explain": "First conditional: the result clause takes will + base verb."
+    },
+    {
+     "type": "mcq",
+     "topic": "Conditionals",
+     "q": "Complete: 'If schools had offered health support earlier, fewer students ... stress.'",
+     "options": [
+      "would have reported",
+      "will report",
+      "would report",
+      "report"
+     ],
+     "answer": 0,
+     "explain": "Third conditional: would have + past participle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Conditionals",
+     "q": "Complete: 'If social media were less popular, teenagers ... less pressure.'",
+     "options": [
+      "would feel",
+      "will feel",
+      "would have felt",
+      "feel"
+     ],
+     "answer": 0,
+     "explain": "Second conditional: would + base verb."
+    },
+    {
+     "type": "mcq",
+     "topic": "Conditionals",
+     "q": "Hedging with conditionals helps a writer to:",
+     "options": [
+      "make a claim based on evidence without overstating it",
+      "avoid giving any evidence",
+      "state absolute facts",
+      "hide the topic sentence"
+     ],
+     "answer": 0,
+     "explain": "It expresses possibility or caution."
+    },
+    {
+     "type": "mcq",
+     "topic": "Assessment",
+     "q": "The summative writing task of Unit 1 asks for:",
+     "options": [
+      "an analytical paragraph of 150-180 words answering ONE of three questions",
+      "a 500-word essay",
+      "a poem",
+      "a listening summary"
+     ],
+     "answer": 0,
+     "explain": "The three questions are about the good life, social media responsibility and cultural differences in well-being."
+    },
+    {
+     "type": "mcq",
+     "topic": "Assessment",
+     "q": "The writing frame begins with:",
+     "options": [
+      "'The issue of ... is widely discussed today.'",
+      "'In conclusion ...'",
+      "'However ...'",
+      "'If ...'"
+     ],
+     "answer": 0,
+     "explain": "The frame then asks you to examine the issue using evidence from the text."
+    },
+    {
+     "type": "mcq",
+     "topic": "Assessment",
+     "q": "Before writing, the book asks you to think about:",
+     "options": [
+      "what knowledge and assumptions you are drawing on and which perspectives you might be missing",
+      "how many words you can write",
+      "which font to use",
+      "who will read it"
+     ],
+     "answer": 0,
+     "explain": "This guards against a one-sided paragraph."
+    },
+    {
+     "type": "mcq",
+     "topic": "Assessment",
+     "q": "The writing frame includes the sentence starter 'If ..., then ...', which asks you to:",
+     "options": [
+      "use a conditional to hedge your conclusion",
+      "repeat the topic sentence",
+      "quote the text word for word",
+      "list new vocabulary"
+     ],
+     "answer": 0,
+     "explain": "Conditionals support hedged argument."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reflection",
+     "q": "A reflection question at the end of Unit 1 asks:",
+     "options": [
+      "which claims in the unit were based on solid evidence and which were mostly opinion",
+      "how many pages the unit has",
+      "who wrote the book",
+      "what the exam date is"
+     ],
+     "answer": 0,
+     "explain": "The unit closes with five reflection questions."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reflection",
+     "q": "Another reflection question asks how your own cultural background:",
+     "options": [
+      "influenced the way you interpreted the texts in this unit",
+      "changed the grammar rules",
+      "affected the author's opinion",
+      "made the text shorter"
+     ],
+     "answer": 0,
+     "explain": "It links the concept of well-being to identity."
+    },
+    {
+     "type": "tf",
+     "topic": "Conditionals",
+     "q": "The first conditional describes a real or possible situation.",
+     "answer": true,
+     "explain": "Example: If schools offer counseling, stress levels may fall."
+    },
+    {
+     "type": "tf",
+     "topic": "Conditionals",
+     "q": "The second conditional describes an unreal past.",
+     "answer": false,
+     "explain": "The second conditional is hypothetical; the third conditional describes an unreal past."
+    },
+    {
+     "type": "tf",
+     "topic": "Conditionals",
+     "q": "The third conditional uses 'would have' in the main clause.",
+     "answer": true,
+     "explain": "Example: the findings would have been more conclusive."
+    },
+    {
+     "type": "tf",
+     "topic": "Conditionals",
+     "q": "Conditional structures are one way of hedging a claim in academic writing.",
+     "answer": true,
+     "explain": "They express certainty, possibility or caution."
+    },
+    {
+     "type": "order",
+     "topic": "Conditionals",
+     "q": "Order these three conditional types from real to hypothetical to unreal past:",
+     "items": [
+      "First conditional",
+      "Second conditional",
+      "Third conditional"
+     ],
+     "explain": "First is real, second is hypothetical, third is an unreal past."
+    },
+    {
+     "type": "order",
+     "topic": "Analytical paragraph",
+     "q": "Put the five sentence jobs of an analytical paragraph in order:",
+     "items": [
+      "Clear claim",
+      "Clear reason",
+      "Evidence from the text",
+      "Explanation linking evidence to claim",
+      "Concluding sentence"
+     ],
+     "explain": "This is the rubric order given in the unit."
+    }
+   ]
   }
  ]
 }
