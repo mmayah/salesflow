@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# يبني APK من النسخة المنشورة فعليًا على الموقع (origin/main:/docs/learn)، مش من نسخة قديمة.
+# الاستخدام: tools/build-apk.sh 2.3 14
+set -euo pipefail
+VER="${1:?usage: build-apk.sh <versionName> <versionCode>}"
+CODE="${2:?usage: build-apk.sh <versionName> <versionCode>}"
+SITE_URL="https://mmayah.github.io/salesflow/learn"
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+WORK=/tmp/apk-build
+SDK=/tmp/sdk/android-13
+KEYSTORE=/tmp/apk/nogoom.keystore
+KS_PASS=nogoom123
+KS_ALIAS=nogoom
+
+cd "$REPO"
+git fetch -q origin main
+SHA=$(git rev-parse origin/main)
+
+rm -rf "$WORK"; mkdir -p "$WORK/src"
+git archive "$SHA" docs/learn | tar -x -C "$WORK/src"
+A="$WORK/src/docs/learn"
+rm -f "$A/README.md" "$A/ASSETS.md"
+
+# bundle أوفلاين: كل ملفات المحتوى جوّه التطبيق
+python3 - "$A" <<'PY'
+import json,glob,os,sys
+a=sys.argv[1]; base=a+'/content'; b={}
+for f in sorted(glob.glob(base+'/*.json')):
+    b[os.path.basename(f)]=json.load(open(f))
+open(base+'/bundle.js','w').write('window.__CONTENT_BUNDLE='+json.dumps(b,ensure_ascii=False,separators=(',',':'))+';\n')
+print('bundle:',len(b),'files')
+PY
+python3 - "$A" "$VER" <<'PY'
+import sys
+a,ver=sys.argv[1],sys.argv[2]
+p=a+'/index.html'; s=open(p).read()
+if 'content/bundle.js' not in s:
+    s=s.replace('<script src="js/content.js','<script src="content/bundle.js"></script>\n<script src="js/content.js',1)
+open(p,'w').write(s)
+j=a+'/js/app.js'; t=open(j).read()
+import re
+t=re.sub(r"var APP_VER = '[0-9.]+';","var APP_VER = '%s';"%ver,t)
+row="'<div class=\"prow\"><span class=\"pn\">إصدار التطبيق</span><span class=\"pv\">' + APP_VER + '</span></div>' +"
+if 'إصدار التطبيق' not in t:
+    old="'<div class=\"prow\"><span class=\"pn\">إصدار المحتوى</span><span class=\"pv\">' + ar(Content.get().version) + '</span></div>' +"
+    t=t.replace(old, old+"\n      "+row,1)
+open(j,'w').write(t)
+PY
+
+# المانيفست: نفس المحتوى مع رقم إصدار جديد
+cp /tmp/apk/AndroidManifest.xml "$WORK/AndroidManifest.xml"
+sed -i "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$CODE\"/; s/android:versionName=\"[0-9.]*\"/android:versionName=\"$VER\"/" "$WORK/AndroidManifest.xml"
+
+cd "$WORK"
+"$SDK/aapt" package -f -M AndroidManifest.xml -S /tmp/apk/res -A "$A" -I "$SDK/android.jar" -F unsigned.apk
+zip -q -j unsigned.apk /tmp/apk/dexout/classes.dex
+"$SDK/zipalign" -f 4 unsigned.apk aligned.apk
+"$SDK/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:"$KS_PASS" --ks-key-alias "$KS_ALIAS" --min-sdk-version 21 --out "nogoom-v$VER.apk" aligned.apk
+"$SDK/apksigner" verify "nogoom-v$VER.apk"
+
+# التحقق: جوّه الـAPK لازم يطابق اللي على الموقع
+echo "--- verify ---"
+APK_CV=$(unzip -p "nogoom-v$VER.apk" assets/content/index.json | python3 -c 'import json,sys;print(json.load(sys.stdin)["contentVersion"])')
+LIVE_CV=$(curl -s "$SITE_URL/content/index.json?cb=$RANDOM" | python3 -c 'import json,sys;print(json.load(sys.stdin)["contentVersion"])')
+APK_V=$(unzip -p "nogoom-v$VER.apk" assets/index.html | grep -o '?v=[0-9]*' | head -1 | cut -d= -f2)
+LIVE_V=$(curl -s "$SITE_URL/sw.js?cb=$RANDOM" | grep -o "nogoom-v[0-9]*" | head -1 | cut -d- -f2 | tr -d "'")
+echo "contentVersion apk=$APK_CV live=$LIVE_CV | assets v=$APK_V live sw v=$LIVE_V"
+[ "$APK_CV" = "$LIVE_CV" ] || { echo "FAIL: APK content != live content"; exit 2; }
+[ "$APK_V" = "$LIVE_V" ] || { echo "FAIL: APK asset version != live sw version"; exit 3; }
+mkdir -p "$REPO/docs/dl"
+cp "nogoom-v$VER.apk" "$REPO/docs/dl/nogoom-v$VER.apk"
+ls -l "$REPO/docs/dl/nogoom-v$VER.apk"
+echo "OK: docs/dl/nogoom-v$VER.apk (built from $SHA)"

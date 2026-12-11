@@ -22,7 +22,7 @@
   /* ---------- تأكيد الخروج ---------- */
   var guard = null, pendingNav = null;
   function normId(id) { return String(id || '').replace(/^scr-/, ''); }
-  var APP_VER = '2.1';
+  var APP_VER = '2.2';
   window.APP_VER = APP_VER;
   function setGuard(label, screen, opts) {
     opts = opts || {};
@@ -702,6 +702,7 @@
 
     body += '<div class="pcard"><h3>المحتوى والتحديث</h3>' +
       '<div class="prow"><span class="pn">إصدار المحتوى</span><span class="pv">' + ar(Content.get().version) + '</span></div>' +
+      '<div class="prow"><span class="pn">إصدار التطبيق</span><span class="pv">' + APP_VER + '</span></div>' +
       '<div class="prow"><span class="pn">مصدر المحتوى</span><span class="pv">' + (Content.get().source === 'cache' ? 'محفوظ على الجهاز' : 'من النت') + '</span></div>' +
       '<div style="display:grid;gap:8px;margin-top:10px">' +
       '<button class="btn ghost small" id="btnUpdate">تحقق من تحديثات المحتوى</button>' +
