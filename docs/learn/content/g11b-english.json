@@ -8055,6 +8055,571 @@
      "explain": "Facts first in news writing."
     }
    ]
+  },
+  {
+   "title": "Unit 3: Review & Self-Assessment + Unit 4 Overview",
+   "unit": "Unit 3 review · Unit 4 opener",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Unit 3 assessment",
+     "q": "The Unit 3 summative writing task asks for:",
+     "options": [
+      "a discursive essay of 150-180 words on one of three questions",
+      "a news report",
+      "a diary entry",
+      "a poem"
+     ],
+     "answer": 0,
+     "explain": "Students choose one of three questions."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 assessment",
+     "q": "Question A of the assessment asks whether physical sites of memory are:",
+     "options": [
+      "more valuable for preserving history than digital platforms",
+      "cheaper than museums",
+      "older than writing",
+      "more popular than social media"
+     ],
+     "answer": 0,
+     "explain": "'To what extent do you agree?'"
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 assessment",
+     "q": "Question B of the assessment states:",
+     "options": [
+      "'Social media has done more harm than good to our understanding of Egyptian history. Discuss.'",
+      "'Museums are only for tourists.'",
+      "'History should not be taught.'",
+      "'Karnak is the oldest temple.'"
+     ],
+     "answer": 0,
+     "explain": "A discuss question needs both sides."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 assessment",
+     "q": "Question C asks students to evaluate the claim that:",
+     "options": [
+      "the way a society preserves its past reveals its values and priorities",
+      "museums are businesses",
+      "social media is harmless",
+      "history began in Egypt"
+     ],
+     "answer": 0,
+     "explain": "Students must use examples from Egyptian heritage."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 assessment",
+     "q": "Which sentence frame concedes a point and then adds another truth?",
+     "options": [
+      "Although ..., it is also true that ...",
+      "First ... Second ...",
+      "Because ... so ...",
+      "In conclusion ..."
+     ],
+     "answer": 0,
+     "explain": "It comes from the 'Build your ideas' box."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 assessment",
+     "q": "The frame 'Despite ... only by ... can we ...' uses which structure after 'despite'?",
+     "options": [
+      "a noun phrase",
+      "a full clause",
+      "a verb",
+      "an adjective only"
+     ],
+     "answer": 0,
+     "explain": "Despite + noun phrase, never a clause."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 assessment",
+     "q": "The frame 'In contrast, it has been argued that .... However, ....' is used to:",
+     "options": [
+      "present the opposing view and then answer it",
+      "introduce the topic",
+      "conclude the essay",
+      "give an example"
+     ],
+     "answer": 0,
+     "explain": "Contrast plus response."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 assessment",
+     "q": "The final frame begins 'Overall, it can be argued that ... because ...' and ends with:",
+     "options": [
+      "'Only when ... will ...'",
+      "'In my opinion'",
+      "'For example'",
+      "'Firstly'"
+     ],
+     "answer": 0,
+     "explain": "A strong closing pattern."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reflection",
+     "q": "Reflection question 1 asks how the student's views about physical sites, museums and digital platforms have:",
+     "options": [
+      "changed during the unit",
+      "been proven correct",
+      "been forgotten",
+      "been tested in exams"
+     ],
+     "answer": 0,
+     "explain": "Reflection tracks change in thinking."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reflection",
+     "q": "Reflection question 2 asks which lesson was most challenging and:",
+     "options": [
+      "which grammar structure was most difficult and what could be done to improve",
+      "which teacher was best",
+      "which book was longest",
+      "which video was funniest"
+     ],
+     "answer": 0,
+     "explain": "It links difficulty to improvement."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reflection",
+     "q": "Reflection question 4 asks how the student's background as an Egyptian:",
+     "options": [
+      "influenced the way they interpreted the texts",
+      "changed the texts",
+      "helped them write faster",
+      "made the unit easier"
+     ],
+     "answer": 0,
+     "explain": "Background shapes interpretation."
+    },
+    {
+     "type": "mcq",
+     "topic": "Self-assessment",
+     "q": "In the self-assessment, three stars mean:",
+     "options": [
+      "Confident - I can do this independently",
+      "Developing - I can do this with some help",
+      "Needs practice - I find this difficult",
+      "I have not tried it"
+     ],
+     "answer": 0,
+     "explain": "Two stars = developing, one star = needs practice."
+    },
+    {
+     "type": "mcq",
+     "topic": "Self-assessment",
+     "q": "Two stars in the self-assessment mean:",
+     "options": [
+      "Developing - I can do this with some help",
+      "Confident",
+      "Needs practice",
+      "Excellent"
+     ],
+     "answer": 0,
+     "explain": "Three levels are used."
+    },
+    {
+     "type": "mcq",
+     "topic": "Self-assessment",
+     "q": "Under Reading, the student rates the ability to:",
+     "options": [
+      "identify key details across all text types in the unit",
+      "write a news report",
+      "use the present perfect",
+      "debate in groups"
+     ],
+     "answer": 0,
+     "explain": "Reading also covers tone, evaluative language and selective framing."
+    },
+    {
+     "type": "mcq",
+     "topic": "Self-assessment",
+     "q": "Under Grammar, the student rates the ability to use:",
+     "options": [
+      "prepositional phrases of place and time accurately",
+      "the passive voice",
+      "reported speech",
+      "conditionals"
+     ],
+     "answer": 0,
+     "explain": "Concession clauses are the second grammar item."
+    },
+    {
+     "type": "mcq",
+     "topic": "Self-assessment",
+     "q": "Under Speaking, the student rates the ability to:",
+     "options": [
+      "ask and answer JRE questions with justified reasoning and supporting evidence",
+      "read aloud quickly",
+      "memorise quotations",
+      "translate texts"
+     ],
+     "answer": 0,
+     "explain": "JRE = justify, reason, evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Self-assessment",
+     "q": "Under Media, the student rates the ability to:",
+     "options": [
+      "apply media literacy skills to evaluate the reliability of historical social media content",
+      "make videos",
+      "gain followers",
+      "design posters"
+     ],
+     "answer": 0,
+     "explain": "Reliability is the target."
+    },
+    {
+     "type": "mcq",
+     "topic": "Self-assessment",
+     "q": "Under Listening, the student rates the ability to listen to media reports about discoveries and:",
+     "options": [
+      "distinguish between stated and unstated information",
+      "write down every word",
+      "translate them",
+      "memorise dates"
+     ],
+     "answer": 0,
+     "explain": "Stated vs unstated is the unit's listening skill."
+    },
+    {
+     "type": "mcq",
+     "topic": "Self-assessment",
+     "q": "Under Writing, the student rates the ability to deliver a structured presentation with:",
+     "options": [
+      "evidence and counter-argument",
+      "photographs only",
+      "humour",
+      "a long introduction"
+     ],
+     "answer": 0,
+     "explain": "Evidence plus counter-argument."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 recap",
+     "q": "The concept behind Unit 3 is:",
+     "options": [
+      "Identity",
+      "Consumption and Choice",
+      "Leisure Time",
+      "Living Well"
+     ],
+     "answer": 0,
+     "explain": "Concept 3 is Identity."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 recap",
+     "q": "Which pair of grammar points does Unit 3 teach?",
+     "options": [
+      "prepositional phrases of place and time, and concession clauses",
+      "the passive voice and reported speech",
+      "conditionals and gerunds",
+      "comparatives and superlatives"
+     ],
+     "answer": 0,
+     "explain": "Both appear in the self-assessment."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 recap",
+     "q": "Which set of places was discussed in Unit 3?",
+     "options": [
+      "Karnak, the Egyptian Museum, the GEM, the Louvre and the British Museum",
+      "schools and hospitals",
+      "markets and factories",
+      "stadiums and gyms"
+     ],
+     "answer": 0,
+     "explain": "Sites of memory and museums."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 recap",
+     "q": "Which two digital risks did Unit 3 examine?",
+     "options": [
+      "viral misinformation and the disappearance of posts",
+      "spam email and viruses",
+      "slow internet and high prices",
+      "online shopping and gaming"
+     ],
+     "answer": 0,
+     "explain": "The Viral Past and Social Media sections."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 recap",
+     "q": "The unit's JRE framework stands for:",
+     "options": [
+      "Justify - Reason - Evidence",
+      "Judge - Reflect - Explain",
+      "Just - Right - Equal",
+      "Journal - Report - Evaluate"
+     ],
+     "answer": 0,
+     "explain": "It structures every discussion."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 recap",
+     "q": "A 'site of memory' differs from an ordinary old building because it:",
+     "options": [
+      "carries shared memory that a community keeps renewing",
+      "is always older",
+      "is always bigger",
+      "is always a museum"
+     ],
+     "answer": 0,
+     "explain": "Memory is maintained, not just age."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 recap",
+     "q": "The GEM opened to the public on:",
+     "options": [
+      "4 November 2025",
+      "4 November 1902",
+      "1 January 2002",
+      "30 June 1858"
+     ],
+     "answer": 0,
+     "explain": "The timeline milestone."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 recap",
+     "q": "Champollion deciphered the Rosetta Stone in:",
+     "options": [
+      "1822",
+      "3100 BC",
+      "1858",
+      "1902"
+     ],
+     "answer": 0,
+     "explain": "Decipherment opened ancient writing."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "Unit 4 is titled:",
+     "options": [
+      "The Power of Choice",
+      "Echoes of the Past",
+      "Living Well in a Complex World",
+      "Leisure Time"
+     ],
+     "answer": 0,
+     "explain": "It sits under Concept 4: Consumption and Choice."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "The concept behind Unit 4 is:",
+     "options": [
+      "Consumption and Choice",
+      "Identity",
+      "Leisure Time",
+      "Whose Responsibility Is It?"
+     ],
+     "answer": 0,
+     "explain": "Concept 4."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "Unit 4 explores consumption through:",
+     "options": [
+      "the brands on our clothes, the food we throw away, the sales that make us spend and the screens we cannot put down",
+      "sports and hobbies",
+      "museums and temples",
+      "health and medicine"
+     ],
+     "answer": 0,
+     "explain": "Four everyday angles."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "The Reading objective of Unit 4 is to identify and explain the main causes and effects of:",
+     "options": [
+      "food waste from a formal report",
+      "screen time from a novel",
+      "sales from a poster",
+      "brands from a poem"
+     ],
+     "answer": 0,
+     "explain": "Students also distinguish facts, opinions and evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "The Listening objective of Unit 4 is to extract specific information from an audio broadcast such as:",
+     "options": [
+      "'The Food Waste Minute'",
+      "'The Stones That Remember'",
+      "'Personal Landmark Analysis'",
+      "'A Walk Through Karnak'"
+     ],
+     "answer": 0,
+     "explain": "A short broadcast format."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "The Speaking objective of Unit 4 is to discuss and debate topics such as:",
+     "options": [
+      "food waste, brand culture and digital consumption",
+      "museums and temples",
+      "sport and health",
+      "history and identity"
+     ],
+     "answer": 0,
+     "explain": "Debates in pairs and small groups."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "The Writing objective of Unit 4 is to write:",
+     "options": [
+      "an opinion article with reasons, and a well-structured review",
+      "a news report and a diary",
+      "a discursive paragraph only",
+      "a formal letter"
+     ],
+     "answer": 0,
+     "explain": "The review could be of a book or a device."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "A content objective of Unit 4 is to understand how brands affect:",
+     "options": [
+      "what we buy and how we see ourselves",
+      "how we sleep only",
+      "our school marks",
+      "our family size"
+     ],
+     "answer": 0,
+     "explain": "Brands shape self-image too."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "Another content objective is to identify the main causes of food waste:",
+     "options": [
+      "at home and in schools",
+      "in factories only",
+      "in restaurants only",
+      "in farms only"
+     ],
+     "answer": 0,
+     "explain": "Home and school are the focus."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "Unit 4 teaches students to recognize the tricks used during:",
+     "options": [
+      "sale events like Black Friday",
+      "school exams",
+      "museum tours",
+      "sports matches"
+     ],
+     "answer": 0,
+     "explain": "Sale psychology is analysed."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "Students also reflect on how much time they spend on screens and:",
+     "options": [
+      "what it costs us",
+      "how much it costs to buy a phone",
+      "who invented screens",
+      "how screens are made"
+     ],
+     "answer": 0,
+     "explain": "Cost here means personal and social cost."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "The grammar focus of Unit 4 includes the present perfect to talk about:",
+     "options": [
+      "past actions that matter now",
+      "future plans",
+      "habits in the past only",
+      "imaginary situations"
+     ],
+     "answer": 0,
+     "explain": "Present perfect links past to present."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "Unit 4 also teaches linking words to:",
+     "options": [
+      "connect ideas clearly in writing",
+      "shorten sentences",
+      "avoid verbs",
+      "memorise vocabulary"
+     ],
+     "answer": 0,
+     "explain": "Cohesion is the goal."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "'Fronting' in Unit 4 is used to:",
+     "options": [
+      "give emphasis in formal writing",
+      "begin every sentence with 'I'",
+      "avoid the subject",
+      "make sentences shorter"
+     ],
+     "answer": 0,
+     "explain": "Fronting moves an element to the front for emphasis."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "Unit 4 requires reasons for opinions using JRE in:",
+     "options": [
+      "all four lessons",
+      "one lesson only",
+      "the final exam",
+      "the writing task only"
+     ],
+     "answer": 0,
+     "explain": "JRE runs through the unit."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 4 overview",
+     "q": "Unit 4, like Unit 3, is built on:",
+     "options": [
+      "four integrated lessons across reading, listening, speaking and writing",
+      "two lessons only",
+      "exams only",
+      "projects only"
+     ],
+     "answer": 0,
+     "explain": "Four lessons per unit."
+    }
+   ]
   }
  ]
 }
