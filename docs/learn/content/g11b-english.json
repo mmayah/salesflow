@@ -40181,6 +40181,844 @@
      "explain": "Feel good."
     }
    ]
+  },
+  {
+   "title": "10.4 Rethinking What We Buy: the Reliability Table, FixItTogether Threads, Media Concepts, Listening & Vocabulary (pp.145-149)",
+   "unit": "Unit 10 · Behind the Buy",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "10.3 reliability",
+     "q": "Reliability table feature: 'emotional language' means words designed to provoke excitement or:",
+     "options": [
+      "comfort",
+      "confusion",
+      "doubt",
+      "silence"
+     ],
+     "answer": 0,
+     "explain": "Excitement or comfort."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 reliability",
+     "q": "From the TrendVibe post, the examples of emotional language are LOVE, guilt-free and:",
+     "options": [
+      "feel good",
+      "limited stock",
+      "100% sustainable",
+      "new drop"
+     ],
+     "answer": 0,
+     "explain": "Feel good."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 reliability",
+     "q": "Reliability table feature: 'absolute language' means claims with no qualification or:",
+     "options": [
+      "evidence",
+      "emotion",
+      "hashtag",
+      "photo"
+     ],
+     "answer": 0,
+     "explain": "No qualification or evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 reliability",
+     "q": "The post's example of absolute language is:",
+     "options": [
+      "100% SUSTAINABLE",
+      "Shop NOW",
+      "Limited stock",
+      "New drop every week"
+     ],
+     "answer": 0,
+     "explain": "100% sustainable."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 reliability",
+     "q": "Reliability table feature: 'urgency signals' are language creating pressure to:",
+     "options": [
+      "buy quickly",
+      "read carefully",
+      "share widely",
+      "return items"
+     ],
+     "answer": 0,
+     "explain": "Buy quickly."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 reliability",
+     "q": "The post's urgency signals are Shop NOW, limited stock and:",
+     "options": [
+      "new drop every week",
+      "guilt-free",
+      "made with love",
+      "100% sustainable"
+     ],
+     "answer": 0,
+     "explain": "New drop every week."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 reliability",
+     "q": "Reliability table feature: 'missing information' means no details about materials, labor or the:",
+     "options": [
+      "supply chain",
+      "price",
+      "brand",
+      "photo"
+     ],
+     "answer": 0,
+     "explain": "The supply chain."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 reliability",
+     "q": "The post gives no mention of factories, wages or:",
+     "options": [
+      "water use",
+      "delivery",
+      "sizes",
+      "colours"
+     ],
+     "answer": 0,
+     "explain": "Water use."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 reliability",
+     "q": "Reliability table feature: 'contradiction' means a claim that conflicts with the brand's own:",
+     "options": [
+      "behavior",
+      "logo",
+      "price",
+      "hashtag"
+     ],
+     "answer": 0,
+     "explain": "Its own behavior."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 reliability",
+     "q": "The post's contradiction is 'Sustainable' placed next to:",
+     "options": [
+      "a new drop every week",
+      "a price",
+      "a photo",
+      "a hashtag"
+     ],
+     "answer": 0,
+     "explain": "'Sustainable' alongside a new drop every week."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 presentation task",
+     "q": "In the Presentation Task you act as a young .......... for your school's media club page.",
+     "options": [
+      "fact-checker",
+      "designer",
+      "seller",
+      "translator"
+     ],
+     "answer": 0,
+     "explain": "Fact-checker."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 presentation task",
+     "q": "The purpose is to help students who scroll daily spot greenwashing and unreliable .......... claims.",
+     "options": [
+      "sustainability",
+      "delivery",
+      "pricing",
+      "health"
+     ],
+     "answer": 0,
+     "explain": "Sustainability claims."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 presentation task",
+     "q": "You must evaluate ONE example of a viral post about 'sustainable' or '..........' products.",
+     "options": [
+      "eco-friendly",
+      "expensive",
+      "imported",
+      "trending"
+     ],
+     "answer": 0,
+     "explain": "Eco-friendly."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 presentation task",
+     "q": "You evaluate the example using the previous .......... table.",
+     "options": [
+      "reliability",
+      "grammar",
+      "vocabulary",
+      "contents"
+     ],
+     "answer": 0,
+     "explain": "Reliability table."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 presentation task",
+     "q": "You must concede that although some brands are making genuine .........., many use vague language.",
+     "options": [
+      "improvements",
+      "profits",
+      "videos",
+      "discounts"
+     ],
+     "answer": 0,
+     "explain": "Genuine improvements."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.3 presentation task",
+     "q": "Your conclusion must explain how to check a sustainability claim before .......... it.",
+     "options": [
+      "believing",
+      "buying",
+      "sharing",
+      "reading"
+     ],
+     "answer": 0,
+     "explain": "Before believing it."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 opener",
+     "q": "Unit 10.4 is titled 'Rethinking What We Buy: A .......... Response'.",
+     "options": [
+      "Community",
+      "Company",
+      "Consumer",
+      "Government"
+     ],
+     "answer": 0,
+     "explain": "A Community Response."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 opener",
+     "q": "The 10.4 question is 'What makes a community less ..........?'",
+     "options": [
+      "wasteful",
+      "expensive",
+      "noisy",
+      "crowded"
+     ],
+     "answer": 0,
+     "explain": "Less wasteful."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 opener",
+     "q": "Traditionally, reducing waste relies on individual willpower or large .......... policy.",
+     "options": [
+      "industrial",
+      "school",
+      "family",
+      "local"
+     ],
+     "answer": 0,
+     "explain": "Large industrial policy."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 opener",
+     "q": "Grassroots movements now organize directly to repair, swap and:",
+     "options": [
+      "share",
+      "sell",
+      "export",
+      "advertise"
+     ],
+     "answer": 0,
+     "explain": "And share."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 opener",
+     "q": "The aim of these movements is that fewer things are thrown away in the first:",
+     "options": [
+      "place",
+      "week",
+      "shop",
+      "year"
+     ],
+     "answer": 0,
+     "explain": "In the first place."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 opener",
+     "q": "Inquiry Question 1 asks what a '.......... economy' is.",
+     "options": [
+      "circular",
+      "linear",
+      "global",
+      "digital"
+     ],
+     "answer": 0,
+     "explain": "A circular economy."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 opener",
+     "q": "Inquiry Question 2 asks how communities can help each other consume less, without giving anything:",
+     "options": [
+      "up",
+      "away",
+      "back",
+      "in"
+     ],
+     "answer": 0,
+     "explain": "Without giving anything up."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 opener",
+     "q": "The 'Evaluate' discussion asks whether small, local initiatives like repair cafés can really make a difference to a .......... problem.",
+     "options": [
+      "global",
+      "school",
+      "family",
+      "local"
+     ],
+     "answer": 0,
+     "explain": "A global problem."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 JRE",
+     "q": "The JRE box asks how the thread shows that repairing something can build community .........., not just save an object from landfill.",
+     "options": [
+      "connections",
+      "profits",
+      "skills only",
+      "adverts"
+     ],
+     "answer": 0,
+     "explain": "Community connections."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "The analysed thread comes from the account @FixItTogetherEG, a grassroots .......... and swap network.",
+     "options": [
+      "repair",
+      "delivery",
+      "fashion",
+      "food"
+     ],
+     "answer": 0,
+     "explain": "Repair and swap network."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "The thread documents community events in .......... time.",
+     "options": [
+      "real",
+      "slow",
+      "past",
+      "future"
+     ],
+     "answer": 0,
+     "explain": "Real time."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "Thread 1/3 reports a Repair Café in which Egyptian city?",
+     "options": [
+      "Maadi",
+      "Alexandria",
+      "Aswan",
+      "Giza only"
+     ],
+     "answer": 0,
+     "explain": "Maadi."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "The Repair Café fixed how many broken items that Saturday?",
+     "options": [
+      "34",
+      "60",
+      "100",
+      "12"
+     ],
+     "answer": 0,
+     "explain": "34 items."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "The items repaired ranged from toasters to:",
+     "options": [
+      "backpacks",
+      "laptops",
+      "cars",
+      "bicycles only"
+     ],
+     "answer": 0,
+     "explain": "Backpacks."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "Without the café those items would have gone straight to:",
+     "options": [
+      "landfill",
+      "a shop",
+      "another city",
+      "a school"
+     ],
+     "answer": 0,
+     "explain": "Landfill."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "All repairs were done for free by volunteer:",
+     "options": [
+      "menders",
+      "teachers",
+      "engineers",
+      "students"
+     ],
+     "answer": 0,
+     "explain": "Volunteer menders."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "Thread 2/3 says it began with two neighbors fixing a broken .......... in a garage.",
+     "options": [
+      "lamp",
+      "chair",
+      "phone",
+      "door"
+     ],
+     "answer": 0,
+     "explain": "A broken lamp."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "It has grown into a monthly event with over how many volunteer menders?",
+     "options": [
+      "60",
+      "20",
+      "100",
+      "300"
+     ],
+     "answer": 0,
+     "explain": "Over 60."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "The volunteer menders work across how many neighborhoods?",
+     "options": [
+      "Three",
+      "Two",
+      "Ten",
+      "Five"
+     ],
+     "answer": 0,
+     "explain": "Three neighborhoods."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "Thread 2/3 says no item is guaranteed to be fixed, but every attempt is:",
+     "options": [
+      "free",
+      "cheap",
+      "fast",
+      "recorded"
+     ],
+     "answer": 0,
+     "explain": "Free."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "Visitors learn basic .......... skills while they wait.",
+     "options": [
+      "repair",
+      "teaching",
+      "cooking",
+      "selling"
+     ],
+     "answer": 0,
+     "explain": "Repair skills."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "Thread 3/3 announces a partnership with two local:",
+     "options": [
+      "schools",
+      "banks",
+      "hospitals",
+      "markets"
+     ],
+     "answer": 0,
+     "explain": "Two local schools."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "The workshops aim for the next generation to assume broken things get .........., not replaced.",
+     "options": [
+      "fixed",
+      "sold",
+      "hidden",
+      "imported"
+     ],
+     "answer": 0,
+     "explain": "Get fixed."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "Thread 3/3 invites readers who have a skill to share or something that needs .......... to message the account.",
+     "options": [
+      "mending",
+      "selling",
+      "buying",
+      "photographing"
+     ],
+     "answer": 0,
+     "explain": "Needs mending."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 thread",
+     "q": "Thread 3/3 is the one with 740:",
+     "options": [
+      "comments",
+      "likes",
+      "reposts",
+      "shares"
+     ],
+     "answer": 0,
+     "explain": "740 comments."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 concepts",
+     "q": "Media Analysis: a 'circular economy' is an economic system aimed at reusing and repairing products rather than .......... them.",
+     "options": [
+      "discarding",
+      "selling",
+      "buying",
+      "storing"
+     ],
+     "answer": 0,
+     "explain": "Rather than discarding them."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 concepts",
+     "q": "Media Analysis: a 'repair café' is a community event where volunteers help people fix broken belongings for:",
+     "options": [
+      "free",
+      "a small fee",
+      "a discount",
+      "a donation only"
+     ],
+     "answer": 0,
+     "explain": "For free."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 concepts",
+     "q": "Media Analysis: 'mindful consumption' means making purchasing decisions based on awareness of their wider:",
+     "options": [
+      "impact",
+      "price",
+      "colour",
+      "brand"
+     ],
+     "answer": 0,
+     "explain": "Wider impact."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 concepts",
+     "q": "Media Analysis: 'minimalism' is a lifestyle focused on owning .........., more intentionally chosen possessions.",
+     "options": [
+      "fewer",
+      "more",
+      "bigger",
+      "newer"
+     ],
+     "answer": 0,
+     "explain": "Fewer possessions."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 concepts",
+     "q": "Media Analysis: a 'swap event' is a gathering where people .......... belongings instead of buying new ones.",
+     "options": [
+      "exchange",
+      "sell",
+      "inspect",
+      "repair"
+     ],
+     "answer": 0,
+     "explain": "Exchange belongings."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 listening",
+     "q": "The listening text is a mass media report about a .......... consumption initiative.",
+     "options": [
+      "mindful",
+      "fashion",
+      "food",
+      "digital"
+     ],
+     "answer": 0,
+     "explain": "Mindful consumption."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 listening",
+     "q": "Listening A 'Explain' asks how the 'buy nothing' swap movement .......... according to the audio.",
+     "options": [
+      "spread",
+      "began officially",
+      "ended",
+      "was funded"
+     ],
+     "answer": 0,
+     "explain": "How it spread."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 listening",
+     "q": "Listening A asks what the movement's spread suggests about how it differs from a .......... organization.",
+     "options": [
+      "formal",
+      "large",
+      "local",
+      "charitable"
+     ],
+     "answer": 0,
+     "explain": "From a formal organization."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 listening",
+     "q": "Listening A 'Analyze' quotes the speaker: the hardest part was 'convincing people that taking something for free... was ..........'.",
+     "options": [
+      "allowed",
+      "useful",
+      "polite",
+      "normal"
+     ],
+     "answer": 0,
+     "explain": "Was allowed."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 listening",
+     "q": "Listening A asks why people might find receiving something for free:",
+     "options": [
+      "suspicious",
+      "exciting",
+      "boring",
+      "easy"
+     ],
+     "answer": 0,
+     "explain": "Suspicious."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 listening",
+     "q": "Listening A 'Evaluate' asks whether you agree with what .......... say about swap groups, according to the audio.",
+     "options": [
+      "critics",
+      "organizers",
+      "students",
+      "neighbours"
+     ],
+     "answer": 0,
+     "explain": "Critics."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 listening",
+     "q": "The JRE box asks to what extent informal, community-led movements can genuinely reduce .......... consumption.",
+     "options": [
+      "invisible",
+      "cheap",
+      "fashion",
+      "digital"
+     ],
+     "answer": 0,
+     "explain": "Invisible consumption."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 listening B",
+     "q": "Listening B statement 3 says: 'Organizers found it hardest to convince people to give things ..........'.",
+     "options": [
+      "away",
+      "back",
+      "up",
+      "in"
+     ],
+     "answer": 0,
+     "explain": "Away."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 listening B",
+     "q": "Statement 3 is False because the hardest part was convincing people that TAKING something for free was:",
+     "options": [
+      "allowed",
+      "cheap",
+      "safe",
+      "useful"
+     ],
+     "answer": 0,
+     "explain": "Was allowed."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 listening B",
+     "q": "Statement 5 says: 'Critics believe swap groups alone can replace large-scale .......... change.'",
+     "options": [
+      "industrial",
+      "school",
+      "digital",
+      "financial"
+     ],
+     "answer": 0,
+     "explain": "Industrial change."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 listening B",
+     "q": "Statement 5 is False because critics doubt that swap groups alone can replace large-scale change, not that they:",
+     "options": [
+      "believe it",
+      "reject it",
+      "discuss it",
+      "fund it"
+     ],
+     "answer": 0,
+     "explain": "Critics doubt it."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 listening B",
+     "q": "The note under Listening B asks you to justify each answer and, for NG, to say where in the audio you:",
+     "options": [
+      "found it",
+      "guessed it",
+      "wrote it",
+      "heard it first"
+     ],
+     "answer": 0,
+     "explain": "Where you found it."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 vocab match",
+     "q": "10.4 vocab match: 'tons' means:",
+     "options": [
+      "large units of weight used to measure bulk amounts of material",
+      "not part of a formal system",
+      "a hidden disadvantage",
+      "relating to factory production"
+     ],
+     "answer": 0,
+     "explain": "Large units of weight."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 vocab match",
+     "q": "10.4 vocab match: 'informal' means:",
+     "options": [
+      "not part of an official or formally organized system",
+      "relating to large-scale factory production",
+      "feeling doubtful",
+      "to judge approximately"
+     ],
+     "answer": 0,
+     "explain": "Not formally organized."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 vocab match",
+     "q": "10.4 vocab match: 'catch' means:",
+     "options": [
+      "a hidden disadvantage or problem in something that seems positive",
+      "large units of weight",
+      "to judge an approximate value",
+      "doubtful and distrustful"
+     ],
+     "answer": 0,
+     "explain": "A hidden disadvantage."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 vocab match",
+     "q": "10.4 vocab match: 'industrial' means:",
+     "options": [
+      "relating to large-scale factory production",
+      "not officially organized",
+      "feeling suspicious",
+      "a hidden problem"
+     ],
+     "answer": 0,
+     "explain": "Large-scale factory production."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 vocab match",
+     "q": "10.4 vocab match: 'suspicious' means:",
+     "options": [
+      "feeling doubtful or distrustful, expecting something to be wrong",
+      "to judge an approximate amount",
+      "relating to factories",
+      "large units of weight"
+     ],
+     "answer": 0,
+     "explain": "Doubtful or distrustful."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 vocab match",
+     "q": "10.4 vocab match: 'estimate' means:",
+     "options": [
+      "to judge the approximate value, number, or amount of something",
+      "to make something official",
+      "to hide a disadvantage",
+      "to distrust someone"
+     ],
+     "answer": 0,
+     "explain": "Judge an approximate value."
+    }
+   ]
   }
  ]
 }
