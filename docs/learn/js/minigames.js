@@ -314,10 +314,122 @@
     if (window.Games) Games.render();
   }
 
+
+  /* ---------- برج الأرقام ---------- */
+  var nt = null;
+  function mathPool() {
+    var gid = App.gradeId(), subs = App.subjectsOf(gid) || [], out = [];
+    subs.forEach(function (sub) {
+      if (!/math|رياض|حساب/i.test(sub.id + ' ' + sub.name)) return;
+      (sub.stages || []).forEach(function (st) {
+        (st.questions || []).forEach(function (q) {
+          if (q.type === 'mcq' && q.options && q.options.length >= 2) out.push(q);
+        });
+      });
+    });
+    return out;
+  }
+  function genEq() {
+    var lvl = (nt && nt.hits) || 0, a, b, op, ans;
+    if (lvl < 3) { a = 2 + Math.floor(Math.random() * 8); b = 2 + Math.floor(Math.random() * 8); op = '+'; ans = a + b; }
+    else if (lvl < 6) { a = 5 + Math.floor(Math.random() * 10); b = 2 + Math.floor(Math.random() * 8); op = '−'; ans = a - b; }
+    else { a = 2 + Math.floor(Math.random() * 7); b = 2 + Math.floor(Math.random() * 7); op = '×'; ans = a * b; }
+    return { text: a + ' ' + op + ' ' + b, ans: String(ans) };
+  }
+  function startNumTower() {
+    nt = { qi: 0, hits: 0, misses: 0, over: false, pool: shuf(mathPool()), locked: false, lives: 3 };
+    act = nt;
+    open('numtower', 'برج الأرقام', 'جاوب قبل ما الكتلة تنزل — ٣ فرص بس', '<span id="ntScore">٠</span> ✔ · <b id="ntLives">٣</b>');
+    nextTower();
+  }
+  function nextTower() {
+    if (nt.over) return;
+    nt.locked = false;
+    var q = nt.pool[nt.qi % Math.max(1, nt.pool.length)];
+    nt.cur = null;
+    var text, ans, opts;
+    if (q && Math.random() < 0.55) {
+      var okv = q.options[q.answer];
+      text = q.q.length > 46 ? q.q.slice(0, 46) + '…' : q.q;
+      ans = okv;
+      opts = shuf(q.options.slice(0, 4));
+      nt.cur = { explain: q.explain, topic: q.topic };
+    } else {
+      var e = genEq(); text = e.text; ans = e.ans;
+      opts = [ans];
+      while (opts.length < 4) { var d = String(+ans + (Math.floor(Math.random() * 9) - 4)); if (d !== ans && opts.indexOf(d) < 0 && +d >= 0) opts.push(d); }
+      opts = shuf(opts);
+    }
+    nt.ans = ans; nt.opts = opts;
+    body.innerHTML =
+      '<div class="nttower" id="ntTower"><div class="ntblock" id="ntBlock"><span>' + App.esc(text) + '</span></div><div class="ntfloor" id="ntFloor"></div></div>' +
+      '<div class="mgopts ntopts" id="ntOpts">' + opts.map(function (o, i) {
+        return '<button class="opt ntopt" data-v="' + App.esc(o) + '"><span class="k">' + ar(i + 1) + '</span><span>' + App.esc(o) + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="mgfb" id="mgFb" hidden></div>';
+    var blk = $('ntBlock');
+    requestAnimationFrame(function () { blk.classList.add('fall'); });
+    nt.fallTimer = setTimeout(function () { if (!nt.locked && !nt.over) ntWrong('فات الوقت!'); }, 7000);
+    $('ntOpts').onclick = function (e) {
+      var b = e.target.closest('[data-v]'); if (!b || nt.locked) return;
+      var v = b.getAttribute('data-v');
+      Array.prototype.forEach.call(document.querySelectorAll('.ntopt'), function (x) {
+        x.disabled = true;
+        if (x.getAttribute('data-v') === nt.ans) x.classList.add('correct');
+        else if (x === b) x.classList.add('wrong');
+      });
+      if (v === nt.ans) ntRight(); else ntWrong('غلط');
+    };
+  }
+  function ntRight() {
+    nt.locked = true; clearTimeout(nt.fallTimer);
+    Snd.correct(); nt.hits++;
+    var blk = $('ntBlock'); if (blk) { blk.classList.add('landed'); }
+    var sc = document.getElementById('ntScore'); if (sc) sc.textContent = ar(nt.hits);
+    var fb = $('mgFb'); fb.hidden = false; fb.className = 'mgfb ok';
+    fb.innerHTML = '<b>كتلة صح!</b><span>' + App.esc((nt.cur && nt.cur.explain) || 'الإجابة الصح: ' + nt.ans) + '</span>' +
+      '<button class="btn primary" id="mgNext">الكتلة اللي بعدها</button>';
+    $('mgNext').onclick = function () { if (nt.hits >= 12) return finishTower(); nt.qi++; nextTower(); };
+  }
+  function ntWrong(msg) {
+    nt.locked = true; clearTimeout(nt.fallTimer);
+    Snd.wrong(); nt.misses++; nt.lives--;
+    var lv = document.getElementById('ntLives'); if (lv) lv.textContent = ar(Math.max(0, nt.lives));
+    var blk = $('ntBlock'); if (blk) blk.classList.add('smashed');
+    var fb = $('mgFb'); fb.hidden = false; fb.className = 'mgfb no';
+    fb.innerHTML = '<b>' + App.esc(msg)</b><span>الإجابة الصح: ' + App.esc(nt.ans) + (nt.cur && nt.cur.explain ? ' · ' + App.esc(nt.cur.explain) : '') + '</span>' +
+      '<button class="btn primary" id="mgNext">' + (nt.lives <= 0 ? 'النتيجة' : 'كمّل') + '</button>';
+    $('mgNext').onclick = function () { if (nt.lives <= 0) return finishTower(); nt.qi++; nextTower(); };
+  }
+  function finishTower() {
+    nt.over = true; stopAll();
+    var stars = nt.hits >= 10 ? 3 : nt.hits >= 6 ? 2 : nt.hits >= 3 ? 1 : 0;
+    var score = nt.hits * 100;
+    var prevBest = best('numtower');
+    var rec = saveScore('numtower', stars, score);
+    var coins = award(stars);
+    body.innerHTML =
+      '<div class="mgend ' + (stars ? 'win' : 'lose') + '">' +
+        '<div class="mgendface">' + svgEnd(stars > 0) + '</div>' +
+        '<h3>' + (nt.hits >= 12 ? 'برجك كامل! ' + ar(nt.hits) + ' كتلة' : stars ? 'برجك وصل ' + ar(nt.hits) + ' كتلة' : 'البرج وقع بسرعة') + '</h3>' +
+        starRow(stars) +
+        '<p>كتل صح: <b>' + ar(nt.hits) + '</b> · النقاط: <b>' + ar(score) + '</b>' + (stars > prevBest ? ' · <b>رقم قياسي جديد!</b>' : '') + '</p>' +
+        '<p>أفضل نتيجة عندك: ' + ar(Math.max(prevBest, stars)) + ' من ٣</p>' +
+        (coins ? '<p class="mgcoins">+' + ar(coins) + ' ' + COIN + '</p>' : '') +
+        '<button class="btn primary" id="mgAgain">العب تاني</button>' +
+        '<button class="btn" id="mgOut">رجوع للألعاب</button></div>';
+    if (stars) Snd.win();
+    $('mgAgain').onclick = function () { Snd.click(); startNumTower(); };
+    $('mgOut').onclick = function () { Snd.click(); stopAll(); App.clearGuard(); App.show('games'); };
+    App.checkBadges && App.checkBadges();
+    if (window.Games) Games.render();
+  }
+
   /* ---------- التسجيل في قائمة الألعاب ---------- */
   var MINE = [{ id: 'boss', name: 'مغامرة الوحوش', icon: '🐲', desc: 'اهزم ٣ وحوش بإجاباتك الصح', cost: 45 },
-    { id: 'wordrace', name: 'سباق الكلمات', icon: '🏎️', desc: 'كل إجابة صح بتسبق العربية التانية', cost: 40 }];
-  var start = { boss: startBoss, wordrace: startWordRace };
+    { id: 'wordrace', name: 'سباق الكلمات', icon: '🏎️', desc: 'كل إجابة صح بتسبق العربية التانية', cost: 40 },
+    { id: 'numtower', name: 'برج الأرقام', icon: '🧱', desc: 'جاوب قبل ما الكتلة تنزل وكمّل البرج', cost: 50 }];
+  var start = { boss: startBoss, wordrace: startWordRace, numtower: startNumTower };
   function register() {
     if (!window.Games || !Games.GAMES) return;
     MINE.forEach(function (g) { if (!Games.GAMES.some(function (x) { return x.id === g.id; })) Games.GAMES.push(g); });
@@ -377,7 +489,14 @@
     '.wrline{position:absolute;left:0;right:0;top:50%;height:3px;background:repeating-linear-gradient(90deg,#c7d2ee 0 18px,transparent 18px 34px)}',
     '.wrcar{position:absolute;transition:transform .5s cubic-bezier(.3,.9,.4,1);line-height:0}',
     '.wrmine{bottom:6px;inset-inline-end:6px}.wrrival{top:6px;inset-inline-end:6px}',
-    '.wrflag{position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-50%);font-size:20px;opacity:.8}'
+    '.wrflag{position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-50%);opacity:.85}',
+    '.nttower{position:relative;height:180px;border-radius:18px;background:linear-gradient(180deg,#eef3ff,#dbe4fb);overflow:hidden;margin-bottom:10px;box-shadow:inset 0 0 0 2px #dbe3f7}',
+    '.ntblock{position:absolute;left:50%;top:10px;transform:translate(-50%,0);background:linear-gradient(180deg,#ffd8a8,#ffa94d);color:#5a3200;font-weight:800;font-size:19px;padding:12px 18px;border-radius:14px;box-shadow:0 8px 18px rgba(255,150,60,.35);transition:transform 7s linear;max-width:88%;text-align:center}',
+    '.ntblock.fall{transform:translate(-50%,110px)}',
+    '.ntblock.landed{transform:translate(-50%,96px);background:linear-gradient(180deg,#b2f2bb,#51cf66);color:#0b3d1a;box-shadow:0 6px 14px rgba(60,180,90,.35)}',
+    '.ntblock.smashed{transform:translate(-50%,150px) rotate(12deg);background:linear-gradient(180deg,#ffc9c9,#ff8787);color:#5c0a0a;opacity:.85}',
+    '.ntopts{display:grid;grid-template-columns:1fr 1fr;gap:9px}',
+    '.ntopt{justify-content:center;text-align:center;font-weight:800;font-size:17px}'
   ].join('\n');
   document.head.appendChild(css);
 
