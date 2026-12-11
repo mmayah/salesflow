@@ -1,5 +1,5 @@
 /* نجّوم المذاكرة — service worker: أوفلاين كامل + تحديث محتوى */
-var CACHE = 'nogoom-v32';
+var CACHE = 'nogoom-v33';
 var SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/state.js', 'js/audio.js', 'js/content.js', 'js/app.js', 'js/games.js',
@@ -10,6 +10,7 @@ var SHELL = [
   'content/g10-arabic.json', 'content/g10-english.json', 'content/g10-french.json',
   'content/g10-philosophy.json', 'content/g10-history.json', 'content/g10-math.json',
   'content/g10-science.json', 'content/g10-ict.json',
+  'content/g11b-arabic.json',
   'content/gk-general.json'
 ];
 
