@@ -16317,6 +16317,1099 @@
      "explain": "خطأ: فيها [o]."
     }
    ]
+  },
+  {
+   "title": "Unité 3 — Évaluation et Magazine culturel: la journée d'activités, le texte de Théo, Égypte et France (loisirs, sport, voyages, tâches ménagères, routine), Mohamed Salah, Kylian Mbappé, le Tour de France et le cyclisme en Égypte (pp.118-122)",
+   "unit": "Unité 3 · Mon temps libre",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "« lundi » هو:",
+     "options": [
+      "الاتنين",
+      "التلات",
+      "الأربع",
+      "الجمعة"
+     ],
+     "answer": 0,
+     "explain": "lundi = الاتنين."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "« mardi » هو:",
+     "options": [
+      "التلات",
+      "الاتنين",
+      "الخميس",
+      "السبت"
+     ],
+     "answer": 0,
+     "explain": "mardi = التلات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "« mercredi » هو:",
+     "options": [
+      "الأربع",
+      "التلات",
+      "الجمعة",
+      "الأحد"
+     ],
+     "answer": 0,
+     "explain": "mercredi = الأربع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "« jeudi » هو:",
+     "options": [
+      "الخميس",
+      "الأربع",
+      "الجمعة",
+      "الاتنين"
+     ],
+     "answer": 0,
+     "explain": "jeudi = الخميس."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "« vendredi » هو:",
+     "options": [
+      "الجمعة",
+      "الخميس",
+      "السبت",
+      "التلات"
+     ],
+     "answer": 0,
+     "explain": "vendredi = الجمعة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "« samedi » هو:",
+     "options": [
+      "السبت",
+      "الأحد",
+      "الجمعة",
+      "الأربع"
+     ],
+     "answer": 0,
+     "explain": "samedi = السبت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "« dimanche » هو:",
+     "options": [
+      "الأحد",
+      "السبت",
+      "الاتنين",
+      "الخميس"
+     ],
+     "answer": 0,
+     "explain": "dimanche = الأحد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "أول يوم في الأسبوع الفرنساوي:",
+     "options": [
+      "lundi",
+      "dimanche",
+      "samedi",
+      "mardi"
+     ],
+     "answer": 0,
+     "explain": "الأسبوع بيبدأ بـlundi."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "آخر يوم في الأسبوع الفرنساوي:",
+     "options": [
+      "dimanche",
+      "samedi",
+      "vendredi",
+      "lundi"
+     ],
+     "answer": 0,
+     "explain": "dimanche آخر يوم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "« le week-end » في الفرنساوي:",
+     "options": [
+      "samedi et dimanche",
+      "lundi et mardi",
+      "vendredi et samedi",
+      "mercredi et jeudi"
+     ],
+     "answer": 0,
+     "explain": "الويك إند = السبت والأحد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "« l'emploi du temps » معناه:",
+     "options": [
+      "جدول المواعيد/الجدول اليومي",
+      "الوظيفة",
+      "الوقت الضايع",
+      "الساعة"
+     ],
+     "answer": 0,
+     "explain": "emploi du temps = جدول."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "« un correspondant français » معناه:",
+     "options": [
+      "صاحب مراسلة فرنساوي",
+      "مدرّس فرنساوي",
+      "طالب فرنساوي",
+      "جيران فرنساويين"
+     ],
+     "answer": 0,
+     "explain": "correspondant = صاحب مراسلة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "الأنشطة اللي في صورة الأيام: الكورة يوم:",
+     "options": [
+      "jeudi",
+      "lundi",
+      "mardi",
+      "samedi"
+     ],
+     "answer": 0,
+     "explain": "jeudi: الكورة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "البيانو في صورة الأيام يوم:",
+     "options": [
+      "lundi",
+      "samedi",
+      "dimanche",
+      "jeudi"
+     ],
+     "answer": 0,
+     "explain": "lundi: piano."
+    },
+    {
+     "type": "mcq",
+     "topic": "Jours",
+     "q": "السباحة في صورة الأيام يوم:",
+     "options": [
+      "mardi",
+      "jeudi",
+      "vendredi",
+      "dimanche"
+     ],
+     "answer": 0,
+     "explain": "mardi: السباحة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-U3",
+     "q": "في يوم الأنشطة، الطلاب بيلعبوا كورة فين؟",
+     "options": [
+      "في الملعب (le terrain)",
+      "في الجيم",
+      "في الفصل",
+      "في الحديقة"
+     ],
+     "answer": 0,
+     "explain": "« nous allons au terrain pour jouer au foot »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-U3",
+     "q": "مين مش بيحب الأنشطة الرياضية؟",
+     "options": [
+      "منار وسمر",
+      "نادر",
+      "آية",
+      "أحمد"
+     ],
+     "answer": 0,
+     "explain": "« Manar et Samar n'aiment pas les activités sportives »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-U3",
+     "q": "منار وسمر بيروحوا فين؟",
+     "options": [
+      "مركز المصادر عشان الإنترنت",
+      "المكتبة",
+      "الملعب",
+      "الكافيتريا"
+     ],
+     "answer": 0,
+     "explain": "« au centre des ressources pour chercher sur Internet »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-U3",
+     "q": "نادر قاعد فين؟",
+     "options": [
+      "المكتبة",
+      "الملعب",
+      "الفصل",
+      "بيته"
+     ],
+     "answer": 0,
+     "explain": "« Nader est à la bibliothèque »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-U3",
+     "q": "نادر بيحب إيه؟",
+     "options": [
+      "القراءة",
+      "الكورة",
+      "الموسيقى",
+      "الرسم"
+     ],
+     "answer": 0,
+     "explain": "« Il aime beaucoup lire »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-U3",
+     "q": "آية وصحابها بيحبوا إيه؟",
+     "options": [
+      "التريكو (الحياكة)",
+      "التنس",
+      "الموسيقى",
+      "القراءة"
+     ],
+     "answer": 0,
+     "explain": "« adorent le tricot »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-U3",
+     "q": "آية وصحابها بيعملوا التريكو فين؟",
+     "options": [
+      "قاعة الأنشطة المنزلية",
+      "الملعب",
+      "المكتبة",
+      "المسرح"
+     ],
+     "answer": 0,
+     "explain": "« dans la salle des activités domestiques »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-U3",
+     "q": "أحمد بيعمل إيه مع الفرقة الموسيقية؟",
+     "options": [
+      "موسيقى ويشاركوا في الحفلات والمسابقات",
+      "كورة",
+      "تمثيل",
+      "رسم"
+     ],
+     "answer": 0,
+     "explain": "« Ils font de la musique ... aux fêtes et aux concours »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-U3",
+     "q": "الفرقة الموسيقية عددها كام مع أحمد؟",
+     "options": [
+      "عشرين (أحمد و١٩ زميل)",
+      "عشرة",
+      "خمستاشر",
+      "تلاتين"
+     ],
+     "answer": 0,
+     "explain": "« Ahmed et 19 de ses camarades » = 20."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-U3",
+     "q": "اللي بيلعبوا تنس في النص هم:",
+     "options": [
+      "بنات",
+      "ولاد بس",
+      "مدرسين",
+      "أطفال"
+     ],
+     "answer": 0,
+     "explain": "« un court de tennis où des filles jouent »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-U3",
+     "q": "اللي بيقول النص عن الليسيه:",
+     "options": [
+      "صغير بس فيه أنشطة متنوعة",
+      "كبير جدًا",
+      "مفيهوش أنشطة",
+      "جديد"
+     ],
+     "answer": 0,
+     "explain": "« Mon lycée est petit mais il y a des activités variées »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-U3",
+     "q": "« des activités variées » معناها:",
+     "options": [
+      "أنشطة متنوعة",
+      "أنشطة قليلة",
+      "أنشطة رياضية بس",
+      "أنشطة مملة"
+     ],
+     "answer": 0,
+     "explain": "variées = متنوعة."
+    },
+    {
+     "type": "tf",
+     "topic": "Éval-U3",
+     "q": "Les élèves font du foot sur le terrain.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Éval-U3",
+     "q": "Manar et Samar aiment beaucoup le sport.",
+     "answer": false,
+     "explain": "خطأ: مش بيحبوا الأنشطة الرياضية."
+    },
+    {
+     "type": "tf",
+     "topic": "Éval-U3",
+     "q": "Nader aime lire à la bibliothèque.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Éval-U3",
+     "q": "Il y a une seule activité dans le lycée.",
+     "answer": false,
+     "explain": "خطأ: أنشطة متنوعة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Théo",
+     "q": "تيو جنسيته:",
+     "options": [
+      "فرنساوي",
+      "مصري",
+      "بلجيكي",
+      "سويسري"
+     ],
+     "answer": 0,
+     "explain": "« Je suis français »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Théo",
+     "q": "تيو ساكن فين؟",
+     "options": [
+      "روان (Rouen)",
+      "باريس",
+      "ليون",
+      "مرسيليا"
+     ],
+     "answer": 0,
+     "explain": "« J'habite à Rouen »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Théo",
+     "q": "تيو بيلعب إيه في المدرسة؟",
+     "options": [
+      "الكرة الطايرة (volley-ball)",
+      "الكورة",
+      "التنس",
+      "السباحة"
+     ],
+     "answer": 0,
+     "explain": "« Dans l'école, je fais du volley-ball »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Théo",
+     "q": "تيو بيجري فين بعد الضهر؟",
+     "options": [
+      "جنب نهر السين",
+      "في الملعب",
+      "في الجبل",
+      "في الشارع"
+     ],
+     "answer": 0,
+     "explain": "« je fais de la course à pied à côté de la Seine »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Théo",
+     "q": "في الويك إند تيو بيروح فين؟",
+     "options": [
+      "النادي ويلعب تنس مع أخته",
+      "المكتبة",
+      "السينما",
+      "المدرسة"
+     ],
+     "answer": 0,
+     "explain": "« je vais au club où je joue au tennis avec ma sœur »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Théo",
+     "q": "تيو في الأجازة بيروح فين؟",
+     "options": [
+      "الجبل عشان يتزحلق ويتسلق",
+      "البحر",
+      "الصحرا",
+      "المدينة"
+     ],
+     "answer": 0,
+     "explain": "« je vais à la montagne pour faire du ski et de l'escalade »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Théo",
+     "q": "تيو بيعمل إيه على فيسبوك؟",
+     "options": [
+      "بيتكلم مع القط (chat)",
+      "بيبيع حاجات",
+      "بيذاكر",
+      "بيلعب"
+     ],
+     "answer": 0,
+     "explain": "« j'aime aussi le chat sur Facebook »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Théo",
+     "q": "« hyper dynamique » معناها:",
+     "options": [
+      "نشيط جدًا",
+      "كسول",
+      "هادي",
+      "مشغول"
+     ],
+     "answer": 0,
+     "explain": "dynamique = نشيط."
+    },
+    {
+     "type": "tf",
+     "topic": "Théo",
+     "q": "Dans son école, Théo ne pratique pas le sport.",
+     "answer": false,
+     "explain": "خطأ: بيلعب فولي بول."
+    },
+    {
+     "type": "tf",
+     "topic": "Théo",
+     "q": "Théo aime seulement le sport.",
+     "answer": false,
+     "explain": "خطأ: بيحب كمان الدردشة على فيسبوك."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "في مصر الناس بتحب تخرج مع:",
+     "options": [
+      "العيلة والصحاب",
+      "الغرب بس",
+      "لوحدها",
+      "المدرسين"
+     ],
+     "answer": 0,
+     "explain": "« Nous aimons sortir avec la famille et les amis »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "في فرنسا وقت الفراغ بيقضوه فين؟",
+     "options": [
+      "القراءة والسينما أو المسرح",
+      "الكورة بس",
+      "النوم",
+      "الشغل"
+     ],
+     "answer": 0,
+     "explain": "« Les Français aiment lire, aller au cinéma ou au théâtre »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "الرياضة المفضلة عند المصريين:",
+     "options": [
+      "كورة القدم",
+      "الرجبى",
+      "التنس",
+      "السباحة"
+     ],
+     "answer": 0,
+     "explain": "« Le football est le sport préféré des Égyptiens »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "أشهر رياضة في فرنسا حسب المجلة:",
+     "options": [
+      "الكورة والرجبى",
+      "الكريكيت",
+      "البيسبول",
+      "الجولف"
+     ],
+     "answer": 0,
+     "explain": "« Le football, le tennis et le rugby sont très populaires »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "المصريين بيزوروا إيه؟",
+     "options": [
+      "الأماكن التاريخية زي الأهرامات والمعابد",
+      "المولات بس",
+      "الشواطئ بس",
+      "الملاهي"
+     ],
+     "answer": 0,
+     "explain": "« visiter les sites historiques comme les pyramides et les temples »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "النيل مهم ليه حسب المجلة؟",
+     "options": [
+      "للمواصلات والسياحة",
+      "للسباحة بس",
+      "للصيد بس",
+      "مش مهم"
+     ],
+     "answer": 0,
+     "explain": "« Le Nil est très important pour les transports et le tourisme »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "في العيلة المصرية مين بيشارك في شغل البيت؟",
+     "options": [
+      "كل واحد في العيلة",
+      "البنت بس",
+      "الأم بس",
+      "الخادمة"
+     ],
+     "answer": 0,
+     "explain": "« Dans la famille, tout le monde participe aux tâches ménagères »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "الفرنساويين بيهتموا بإيه في البيت؟",
+     "options": [
+      "التنظيم والنضافة",
+      "الأكل بس",
+      "الديكور بس",
+      "مفيش"
+     ],
+     "answer": 0,
+     "explain": "« L'organisation et la propreté sont très importantes »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "المصريين بيصحوا:",
+     "options": [
+      "بدري",
+      "متأخر",
+      "بالليل",
+      "بعد الضهر"
+     ],
+     "answer": 0,
+     "explain": "« Nous nous réveillons tôt »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "محمد صلاح اتولد سنة:",
+     "options": [
+      "1992",
+      "1998",
+      "1990",
+      "1995"
+     ],
+     "answer": 0,
+     "explain": "« Né le 15 juin 1992 »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "محمد صلاح أصله من:",
+     "options": [
+      "الغربية",
+      "القاهرة",
+      "الإسكندرية",
+      "أسوان"
+     ],
+     "answer": 0,
+     "explain": "« Originaire de Gharbia »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "قيم محمد صلاح حسب المجلة:",
+     "options": [
+      "الشغل والاحترام والمثابرة",
+      "المال والشهرة",
+      "السفر",
+      "الفوز بس"
+     ],
+     "answer": 0,
+     "explain": "« le travail, le respect, la persévérance »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "مبابي اتولد سنة:",
+     "options": [
+      "1998",
+      "1992",
+      "2000",
+      "1996"
+     ],
+     "answer": 0,
+     "explain": "« Né le 20 décembre 1998 »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "مبابي أصله من:",
+     "options": [
+      "باريس",
+      "مرسيليا",
+      "ليون",
+      "روان"
+     ],
+     "answer": 0,
+     "explain": "« Originaire de Paris »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "مبابي كسب كأس العالم سنة:",
+     "options": [
+      "2018",
+      "2014",
+      "2022",
+      "2010"
+     ],
+     "answer": 0,
+     "explain": "« Champion du monde 2018 »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "قيم مبابي حسب المجلة:",
+     "options": [
+      "الموهبة والانضباط وروح الفريق",
+      "الشغل بس",
+      "المال",
+      "الشهرة"
+     ],
+     "answer": 0,
+     "explain": "« le talent, la discipline, l'esprit d'équipe »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "الاتنين صلاح ومبابي بيمثلوا:",
+     "options": [
+      "قدوة للشباب",
+      "مدرسين",
+      "صحفيين",
+      "مدربين"
+     ],
+     "answer": 0,
+     "explain": "« des modèles sportifs qui représentent le sport »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Le Tour de France » هو:",
+     "options": [
+      "أشهر سباق عجل في العالم",
+      "ماراثون جري",
+      "سباق عربيات",
+      "بطولة تنس"
+     ],
+     "answer": 0,
+     "explain": "course cycliste la plus célèbre."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Le Tour de France » بدأ سنة:",
+     "options": [
+      "1903",
+      "1950",
+      "1990",
+      "1920"
+     ],
+     "answer": 0,
+     "explain": "« créée en 1903 »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "سباق فرنسا بيتعمل كل سنة في شهر:",
+     "options": [
+      "يوليو",
+      "يناير",
+      "مايو",
+      "ديسمبر"
+     ],
+     "answer": 0,
+     "explain": "« en juillet »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "طول سباق فرنسا تقريبًا:",
+     "options": [
+      "3500 كم",
+      "500 كم",
+      "1000 كم",
+      "10000 كم"
+     ],
+     "answer": 0,
+     "explain": "« parcourent plus de 3500 km »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "سباق فرنسا بيخلص فين؟",
+     "options": [
+      "الشانزليزيه في باريس",
+      "مرسيليا",
+      "الجبل",
+      "روان"
+     ],
+     "answer": 0,
+     "explain": "« L'arrivée finale se fait souvent sur les Champs-Élysées à Paris »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "القميص اللي بيلبسه المتصدر في السباق:",
+     "options": [
+      "المايو الأصفر (le maillot jaune)",
+      "المايو الأخضر",
+      "المايو الأبيض",
+      "المايو الأسود"
+     ],
+     "answer": 0,
+     "explain": "« le maillot jaune »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "مين اللي شجّع العجل في مصر حسب المجلة؟",
+     "options": [
+      "الرئيس عبد الفتاح السيسي",
+      "وزير الرياضة بس",
+      "الاتحاد الفرنسي",
+      "محمد صلاح"
+     ],
+     "answer": 0,
+     "explain": "« Le président Abdel Fattah El-Sisi a lancé plusieurs marathons cyclistes »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« le sport est un langage universel » معناها:",
+     "options": [
+      "الرياضة لغة عالمية بتوحّد الثقافات",
+      "الرياضة صعبة",
+      "الرياضة للكبار بس",
+      "الرياضة مكلفة"
+     ],
+     "answer": 0,
+     "explain": "universel = عالمي."
+    },
+    {
+     "type": "tf",
+     "topic": "Magazine",
+     "q": "Les Égyptiens aiment sortir avec la famille et les amis.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Magazine",
+     "q": "Le vélo est une grande passion en France.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Magazine",
+     "q": "Mohamed Salah est né en 1998.",
+     "answer": false,
+     "explain": "خطأ: 1992."
+    },
+    {
+     "type": "tf",
+     "topic": "Magazine",
+     "q": "Kylian Mbappé est champion du monde 2018.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Magazine",
+     "q": "Le Tour de France se déroule en janvier.",
+     "answer": false,
+     "explain": "خطأ: في يوليو."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "معنى الكلمة « une casquette »:",
+     "options": [
+      "كاب (قبعة رياضية)",
+      "حزام",
+      "شنطة",
+      "جاكيت"
+     ],
+     "answer": 0,
+     "explain": "casquette = كاب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "معنى الكلمة « une ceinture »:",
+     "options": [
+      "حزام",
+      "كاب",
+      "جاكيت",
+      "فستان"
+     ],
+     "answer": 0,
+     "explain": "ceinture = حزام."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "« un boulanger » هو:",
+     "options": [
+      "خبّاز",
+      "جزار",
+      "نجار",
+      "حداد"
+     ],
+     "answer": 0,
+     "explain": "boulanger = خباز."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "« un boucher » هو:",
+     "options": [
+      "جزار",
+      "خبّاز",
+      "طباخ",
+      "سواق"
+     ],
+     "answer": 0,
+     "explain": "boucher = جزار."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "« une chambre » هي:",
+     "options": [
+      "أوضة",
+      "مطبخ",
+      "حمام",
+      "صالون"
+     ],
+     "answer": 0,
+     "explain": "chambre = أوضة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "« une chaise » هي:",
+     "options": [
+      "كرسي",
+      "ترابيزة",
+      "سرير",
+      "دولاب"
+     ],
+     "answer": 0,
+     "explain": "chaise = كرسي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "« une assiette » هي:",
+     "options": [
+      "طبق",
+      "كوباية",
+      "معلقة",
+      "سكينة"
+     ],
+     "answer": 0,
+     "explain": "assiette = طبق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "« une bouteille » هي:",
+     "options": [
+      "إزازة",
+      "كوباية",
+      "شنطة",
+      "علبة"
+     ],
+     "answer": 0,
+     "explain": "bouteille = إزازة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "« des chaussures » هي:",
+     "options": [
+      "جزمة",
+      "شراب",
+      "قبعة",
+      "جوانتي"
+     ],
+     "answer": 0,
+     "explain": "chaussures = جزمة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "معنى الكلمة « un chapeau »:",
+     "options": [
+      "قبعة",
+      "حزام",
+      "جاكيت",
+      "شنطة"
+     ],
+     "answer": 0,
+     "explain": "chapeau = قبعة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "« un quartier » هو:",
+     "options": [
+      "حي/منطقة",
+      "شارع",
+      "ميدان",
+      "قرية"
+     ],
+     "answer": 0,
+     "explain": "quartier = حي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "« un but » في الكورة:",
+     "options": [
+      "هدف",
+      "نقطة",
+      "خطأ",
+      "مباراة"
+     ],
+     "answer": 0,
+     "explain": "but = هدف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "« un compétition » معناها:",
+     "options": [
+      "منافسة",
+      "تمرين",
+      "مباراة ودية",
+      "استراحة"
+     ],
+     "answer": 0,
+     "explain": "compétition = منافسة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "« chaleureux » معناها:",
+     "options": [
+      "ودود/حنين",
+      "بارد",
+      "غالي",
+      "سريع"
+     ],
+     "answer": 0,
+     "explain": "chaleureux = ودود."
+    },
+    {
+     "type": "mcq",
+     "topic": "Glossaire",
+     "q": "« une boucle d'oreilles » هي:",
+     "options": [
+      "حلق (قرط)",
+      "ساعة",
+      "خاتم",
+      "إسورة"
+     ],
+     "answer": 0,
+     "explain": "boucle d'oreilles = حلق."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب أيام الأسبوع من الأول:",
+     "items": [
+      "lundi",
+      "mardi",
+      "mercredi",
+      "jeudi"
+     ],
+     "explain": "lundi → jeudi"
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب روتين المساء:",
+     "items": [
+      "Il rentre à la maison",
+      "Il fait ses devoirs",
+      "Il dîne",
+      "Il se couche"
+     ],
+     "explain": "من الرجوع للنوم."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب شغل البيت:",
+     "items": [
+      "ranger la chambre",
+      "passer l'aspirateur",
+      "faire la vaisselle"
+     ],
+     "explain": "ترتيب → مكنسة → أطباق"
+    }
+   ]
   }
  ]
 }
