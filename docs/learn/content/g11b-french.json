@@ -12780,6 +12780,1865 @@
      "explain": "الحروف: é-t-é = été"
     }
    ]
+  },
+  {
+   "title": "Leçon 3.3: Les vacances et les voyages — les moyens de transport, les lieux de vacances et de loisirs, les articles contractés avec « à », « venir de » + infinitif et les sons [o] et [ɔ] (pp.102-108)",
+   "unit": "Unité 3 · Mon temps libre",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Texte-3.3",
+     "q": "إيمان بتسافر مع مين؟",
+     "options": [
+      "عيلتها",
+      "صحابها",
+      "لوحدها",
+      "أخوها"
+     ],
+     "answer": 0,
+     "explain": "« Iman voyage avec sa famille »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.3",
+     "q": "إيمان بتروح فين في الأجازة؟",
+     "options": [
+      "الإسكندرية على البحر",
+      "باريس",
+      "الأقصر",
+      "أسوان"
+     ],
+     "answer": 0,
+     "explain": "« à Alexandrie à la mer »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.3",
+     "q": "إيمان وعيلتها بيسافروا بأي وسيلة؟",
+     "options": [
+      "القطر",
+      "الطيران",
+      "العربية",
+      "الباص"
+     ],
+     "answer": 0,
+     "explain": "« Ils voyagent en train »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.3",
+     "q": "القطر حسب النص:",
+     "options": [
+      "مريح وسريع",
+      "بطيء وغالي",
+      "مش مريح",
+      "رخيص بس بطيء"
+     ],
+     "answer": 0,
+     "explain": "« c'est confortable et rapide »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.3",
+     "q": "إيمان في الويك إند بتخرج مع:",
+     "options": [
+      "صحابها",
+      "عيلتها",
+      "أخوها كريم",
+      "جيرانها"
+     ],
+     "answer": 0,
+     "explain": "« je sors avec mes amis » — Iman sort souvent avec ses amis."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.3",
+     "q": "هما بيروحوا فين في الويك إند؟",
+     "options": [
+      "الحديقة أو السينما",
+      "المتحف",
+      "المدرسة",
+      "الشغل"
+     ],
+     "answer": 0,
+     "explain": "« au parc ou au cinéma »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.3",
+     "q": "بيروحوا الحديقة والسينما بأي وسيلة؟",
+     "options": [
+      "الباص",
+      "القطر",
+      "العجلة",
+      "المترو"
+     ],
+     "answer": 0,
+     "explain": "« en bus »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.3",
+     "q": "كريم أخو إيمان بيفضل يسافر بـ:",
+     "options": [
+      "العربية",
+      "القطر",
+      "الطيران",
+      "الباص"
+     ],
+     "answer": 0,
+     "explain": "« préfère voyager en voiture »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.3",
+     "q": "كريم بيسافر مع مين؟",
+     "options": [
+      "صحابه",
+      "عيلته",
+      "لوحده",
+      "أخته"
+     ],
+     "answer": 0,
+     "explain": "« avec ses amis »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.3",
+     "q": "كلير صاحبة إيمان ساكنة فين؟",
+     "options": [
+      "فرنسا",
+      "مصر",
+      "إيطاليا",
+      "إسبانيا"
+     ],
+     "answer": 0,
+     "explain": "« Son amie Claire habite en France »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.3",
+     "q": "كلير بتسافر بالطيران ليه؟",
+     "options": [
+      "عشان تكتشف بلاد تانية",
+      "عشان تلعب رياضة",
+      "عشان تشتري هدايا",
+      "عشان تشتغل"
+     ],
+     "answer": 0,
+     "explain": "« pour découvrir d'autres pays »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.3",
+     "q": "كلير في الويك إند بتروح فين؟",
+     "options": [
+      "الريف مع ولاد خالتها",
+      "البحر",
+      "المول",
+      "المدرسة"
+     ],
+     "answer": 0,
+     "explain": "« elle va à la campagne avec ses cousins »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.3",
+     "q": "كلير وولاد خالتها بيعملوا إيه في الريف؟",
+     "options": [
+      "بيسوقوا عجل وبيصوّروا ويستمتعوا بالطبيعة",
+      "بيلعبوا كورة",
+      "بيسبحوا في المسبح",
+      "بيتفرجوا على تلفزيون"
+     ],
+     "answer": 0,
+     "explain": "« Ils font du vélo, prennent des photos et profitent de la nature »."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.3",
+     "q": "Iman voyage à Alexandrie avec sa famille.",
+     "answer": true,
+     "explain": "صح: حسب النص."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.3",
+     "q": "Karim préfère voyager en train.",
+     "answer": false,
+     "explain": "خطأ: بيفضل العربية."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.3",
+     "q": "Iman reste à la maison le week-end.",
+     "answer": false,
+     "explain": "خطأ: بتخرج مع صحابها."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.3",
+     "q": "Claire et ses cousins font du vélo à la campagne.",
+     "answer": true,
+     "explain": "صح: حسب النص."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.3",
+     "q": "Claire voyage en avion pour faire du sport.",
+     "answer": false,
+     "explain": "خطأ: عشان تكتشف بلاد تانية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« le train » هو:",
+     "options": [
+      "القطر",
+      "المترو",
+      "الباص",
+      "الترام"
+     ],
+     "answer": 0,
+     "explain": "train = قطر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« le monorail » هو:",
+     "options": [
+      "المونوريل (قطر معلّق)",
+      "الترام",
+      "المترو",
+      "التاكسي"
+     ],
+     "answer": 0,
+     "explain": "monorail حديث."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« le bus » هو:",
+     "options": [
+      "الأتوبيس",
+      "القطر",
+      "التاكسي",
+      "العجلة"
+     ],
+     "answer": 0,
+     "explain": "bus = أتوبيس."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« la voiture » هي:",
+     "options": [
+      "العربية",
+      "الموتوسيكل",
+      "العجلة",
+      "الباص"
+     ],
+     "answer": 0,
+     "explain": "voiture = عربية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« l'avion » هو:",
+     "options": [
+      "الطيران",
+      "الباخرة",
+      "القطر",
+      "المترو"
+     ],
+     "answer": 0,
+     "explain": "avion = طيارة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« le vélo » هو:",
+     "options": [
+      "العجلة",
+      "الموتوسيكل",
+      "السكوتر",
+      "الترام"
+     ],
+     "answer": 0,
+     "explain": "vélo = عجلة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« le métro » هو:",
+     "options": [
+      "مترو الأنفاق",
+      "الترام",
+      "التاكسي",
+      "القطر"
+     ],
+     "answer": 0,
+     "explain": "métro = مترو، تحت الأرض."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« le tram » هو:",
+     "options": [
+      "الترام",
+      "المترو",
+      "الباص",
+      "التاكسي"
+     ],
+     "answer": 0,
+     "explain": "tram = ترام."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« le taxi » هو:",
+     "options": [
+      "التاكسي",
+      "الباص",
+      "المترو",
+      "الموتوسيكل"
+     ],
+     "answer": 0,
+     "explain": "taxi."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« le bateau » هو:",
+     "options": [
+      "المركب/الباخرة",
+      "الطيران",
+      "القطر",
+      "العجلة"
+     ],
+     "answer": 0,
+     "explain": "bateau = مركب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« la moto » هي:",
+     "options": [
+      "الموتوسيكل",
+      "العجلة",
+      "العربية",
+      "السكوتر الكهربائي"
+     ],
+     "answer": 0,
+     "explain": "moto = موتوسيكل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« le scooter » هو:",
+     "options": [
+      "السكوتر",
+      "العجلة",
+      "المترو",
+      "الترام"
+     ],
+     "answer": 0,
+     "explain": "scooter = سكوتر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "حسب النص: « économique et utile pour se déplacer en ville » دي صفة:",
+     "options": [
+      "الباص",
+      "الطيران",
+      "الباخرة",
+      "التاكسي"
+     ],
+     "answer": 0,
+     "explain": "الباص اقتصادي ومفيد جوه البلد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« rapide et pratique pour les trajets courts ou longs » دي صفة:",
+     "options": [
+      "العربية",
+      "العجلة",
+      "القطر",
+      "الباخرة"
+     ],
+     "answer": 0,
+     "explain": "العربية سريعة وعملية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« le moyen le plus rapide pour voyager loin et découvrir d'autres pays » ده:",
+     "options": [
+      "الطيران",
+      "القطر",
+      "الباص",
+      "الباخرة"
+     ],
+     "answer": 0,
+     "explain": "الطيران أسرع للبعيد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« écologique et bon pour la santé » دي صفة:",
+     "options": [
+      "العجلة",
+      "التاكسي",
+      "الطيران",
+      "المترو"
+     ],
+     "answer": 0,
+     "explain": "العجلة صديقة للبيئة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "اللي بيمشي على قضبان تحت الأرض:",
+     "options": [
+      "le métro",
+      "le tram",
+      "le bus",
+      "le vélo"
+     ],
+     "answer": 0,
+     "explain": "مترو تحت الأرض."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "اللي بيطير في الهوا:",
+     "options": [
+      "l'avion",
+      "le train",
+      "le bateau",
+      "le tram"
+     ],
+     "answer": 0,
+     "explain": "الطيران."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "اللي بيبحر في البحر:",
+     "options": [
+      "le bateau",
+      "le bus",
+      "le vélo",
+      "le métro"
+     ],
+     "answer": 0,
+     "explain": "الباخرة في البحر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« je prends ___ pour voyager entre deux villes » (بين مدينتين):",
+     "options": [
+      "le train",
+      "le vélo",
+      "le métro",
+      "la moto"
+     ],
+     "answer": 0,
+     "explain": "بين مدينتين: القطر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« pour faire du sport et protéger l'environnement, j'utilise ___ »:",
+     "options": [
+      "le vélo",
+      "la voiture",
+      "l'avion",
+      "le taxi"
+     ],
+     "answer": 0,
+     "explain": "العجلة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« mon père conduit ___ pour aller au travail »:",
+     "options": [
+      "la voiture",
+      "le métro",
+      "l'avion",
+      "le vélo"
+     ],
+     "answer": 0,
+     "explain": "conduire = يسوق → العربية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« ___ roule sur des rails sous terre »:",
+     "options": [
+      "Le métro",
+      "Le vélo",
+      "Le taxi",
+      "Le bateau"
+     ],
+     "answer": 0,
+     "explain": "مترو على قضبان تحت الأرض."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« ___ vole dans l'air »:",
+     "options": [
+      "L'avion",
+      "Le train",
+      "Le métro",
+      "La moto"
+     ],
+     "answer": 0,
+     "explain": "الطيران."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« ___ navigue sur la mer »:",
+     "options": [
+      "Le bateau",
+      "Le taxi",
+      "Le tram",
+      "La voiture"
+     ],
+     "answer": 0,
+     "explain": "naviguer على البحر = bateau."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "القطر حسب الرسم:",
+     "options": [
+      "مريح وآمن ومثالي للرحلات الطويلة",
+      "رخيص بس خطر",
+      "للمسافات القصيرة بس",
+      "بطيء جدًا"
+     ],
+     "answer": 0,
+     "explain": "confortable et sûr، idéal pour les longs voyages."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "المونوريل حسب الرسم:",
+     "options": [
+      "حديث وسريع وصامت ومثالي لمستقبل المدن",
+      "قديم وبطيء",
+      "للبحر بس",
+      "مش موجود في مصر"
+     ],
+     "answer": 0,
+     "explain": "moderne, rapide et silencieux."
+    },
+    {
+     "type": "mcq",
+     "topic": "Transport",
+     "q": "« se déplacer à pied » يعني:",
+     "options": [
+      "يتحرك مشي",
+      "يتحرك بالعجلة",
+      "يتحرك بالمترو",
+      "يتحرك بالعربية"
+     ],
+     "answer": 0,
+     "explain": "à pied = على رجليه."
+    },
+    {
+     "type": "tf",
+     "topic": "Transport",
+     "q": "Le vélo est très écologique.",
+     "answer": true,
+     "explain": "صح: صديق للبيئة."
+    },
+    {
+     "type": "tf",
+     "topic": "Transport",
+     "q": "Le métro roule sur des rails sous terre.",
+     "answer": true,
+     "explain": "صح: تحت الأرض."
+    },
+    {
+     "type": "tf",
+     "topic": "Transport",
+     "q": "Le bateau vole dans l'air.",
+     "answer": false,
+     "explain": "خطأ: بيبحر في البحر."
+    },
+    {
+     "type": "tf",
+     "topic": "Transport",
+     "q": "Le train est idéal pour les longs voyages.",
+     "answer": true,
+     "explain": "صح: حسب الرسم."
+    },
+    {
+     "type": "tf",
+     "topic": "Transport",
+     "q": "La voiture est utilisée pour voyager sur les mers.",
+     "answer": false,
+     "explain": "خطأ: دي الباخرة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« la plage » معناها:",
+     "options": [
+      "الشاطئ",
+      "الغابة",
+      "الجبل",
+      "الصحرا"
+     ],
+     "answer": 0,
+     "explain": "plage = شاطئ، au bord de la mer."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« la montagne » معناها:",
+     "options": [
+      "الجبل",
+      "البحيرة",
+      "الجزيرة",
+      "القرية"
+     ],
+     "answer": 0,
+     "explain": "montagne = جبل، pour profiter de la nature."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« la campagne » معناها:",
+     "options": [
+      "الريف",
+      "المدينة",
+      "الشاطئ",
+      "الصحرا"
+     ],
+     "answer": 0,
+     "explain": "campagne = ريف، pour être au calme."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« la ville » معناها:",
+     "options": [
+      "المدينة",
+      "القرية",
+      "الريف",
+      "الجزيرة"
+     ],
+     "answer": 0,
+     "explain": "ville = مدينة، pour visiter et découvrir."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« l'île » معناها:",
+     "options": [
+      "الجزيرة",
+      "البحيرة",
+      "الشاطئ",
+      "الغابة"
+     ],
+     "answer": 0,
+     "explain": "île = جزيرة، pour changer d'air."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« le désert » معناه:",
+     "options": [
+      "الصحرا",
+      "الغابة",
+      "الواحة",
+      "الشاطئ"
+     ],
+     "answer": 0,
+     "explain": "désert، pour vivre l'aventure."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« la station balnéaire » معناها:",
+     "options": [
+      "المصيف/المنتجع البحري",
+      "المحطة",
+      "الميناء",
+      "الفندق"
+     ],
+     "answer": 0,
+     "explain": "station balnéaire، pour se détendre."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« le lac » معناه:",
+     "options": [
+      "البحيرة",
+      "النهر",
+      "البحر",
+      "الترعة"
+     ],
+     "answer": 0,
+     "explain": "lac = بحيرة، pour se reposer."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« la forêt » معناها:",
+     "options": [
+      "الغابة",
+      "الحديقة",
+      "المزرعة",
+      "الجبل"
+     ],
+     "answer": 0,
+     "explain": "forêt = غابة، pour se ressourcer."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« le site historique » معناه:",
+     "options": [
+      "الأثر التاريخي",
+      "المتحف",
+      "القصر",
+      "الجامع"
+     ],
+     "answer": 0,
+     "explain": "site historique، pour découvrir le passé."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« la croisière » معناها:",
+     "options": [
+      "الرحلة البحرية (كروز)",
+      "الطيران",
+      "الرحلة البرية",
+      "المعسكر"
+     ],
+     "answer": 0,
+     "explain": "croisière، pour voyager en mer."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« le village » معناه:",
+     "options": [
+      "القرية",
+      "المدينة",
+      "الحي",
+      "الشارع"
+     ],
+     "answer": 0,
+     "explain": "village، pour profiter du charme."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "بنروح الشاطئ عشان:",
+     "options": [
+      "نسبح في البحر",
+      "نقرا كتب",
+      "نشوف الحيوانات",
+      "نتفرج على أفلام"
+     ],
+     "answer": 0,
+     "explain": "plage: au bord de la mer."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "بنروح الغابة عشان:",
+     "options": [
+      "نتجدد ونرتاح (se ressourcer)",
+      "نشتري هدايا",
+      "نلعب كورة",
+      "نتعلم"
+     ],
+     "answer": 0,
+     "explain": "forêt: pour se ressourcer."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "بنروح المتحف عشان:",
+     "options": [
+      "نتعلم",
+      "نسبح",
+      "نلعب",
+      "ننام"
+     ],
+     "answer": 0,
+     "explain": "musée: pour apprendre."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "بنروح الملاهي (parc d'attractions) عشان:",
+     "options": [
+      "ننبسط",
+      "نتعلم",
+      "نرتاح",
+      "نشتري"
+     ],
+     "answer": 0,
+     "explain": "pour s'amuser."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« le parc aquatique » معناه:",
+     "options": [
+      "الأكوا بارك (حديقة مائية)",
+      "الحديقة العامة",
+      "حمام السباحة",
+      "الشاطئ"
+     ],
+     "answer": 0,
+     "explain": "parc aquatique، pour se rafraîchir."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« la salle de jeux » معناها:",
+     "options": [
+      "صالة الألعاب",
+      "قاعة المذاكرة",
+      "المكتبة",
+      "الملعب"
+     ],
+     "answer": 0,
+     "explain": "salle de jeux، pour jouer entre amis."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« la bibliothèque » معناها:",
+     "options": [
+      "المكتبة",
+      "مكتبة بيع الكتب",
+      "المتحف",
+      "القاعة"
+     ],
+     "answer": 0,
+     "explain": "bibliothèque: pour lire."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« le centre commercial » معناه:",
+     "options": [
+      "المول",
+      "السوق الشعبي",
+      "المخزن",
+      "الشارع"
+     ],
+     "answer": 0,
+     "explain": "centre commercial، pour faire du shopping."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« le stade » معناه:",
+     "options": [
+      "الملعب (الاستاد)",
+      "الصالة",
+      "المسرح",
+      "الحمام"
+     ],
+     "answer": 0,
+     "explain": "stade، pour faire du sport."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« le théâtre » معناه:",
+     "options": [
+      "المسرح",
+      "السينما",
+      "المتحف",
+      "الملعب"
+     ],
+     "answer": 0,
+     "explain": "théâtre، pour voir des spectacles."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« le zoo » معناه:",
+     "options": [
+      "حديقة الحيوان",
+      "المزرعة",
+      "الغابة",
+      "الأكوا بارك"
+     ],
+     "answer": 0,
+     "explain": "zoo، pour voir les animaux."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« en été, nous allons à ___ pour nager dans la mer »:",
+     "options": [
+      "la plage",
+      "la montagne",
+      "le musée",
+      "la bibliothèque"
+     ],
+     "answer": 0,
+     "explain": "السباحة في البحر = الشاطئ."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« pour regarder un film, je vais au ___ »:",
+     "options": [
+      "cinéma",
+      "stade",
+      "musée",
+      "zoo"
+     ],
+     "answer": 0,
+     "explain": "فيلم = سينما."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« les enfants jouent dans ___ »:",
+     "options": [
+      "le parc",
+      "la bibliothèque",
+      "le musée",
+      "la banque"
+     ],
+     "answer": 0,
+     "explain": "الأطفال بيلعبوا في الحديقة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« en hiver, certaines familles vont à ___ »:",
+     "options": [
+      "la montagne",
+      "la plage",
+      "la piscine",
+      "le zoo"
+     ],
+     "answer": 0,
+     "explain": "الشتا = الجبل (تلج)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« pour voir les monuments, nous visitons ___ »:",
+     "options": [
+      "le musée",
+      "le stade",
+      "le lac",
+      "le zoo"
+     ],
+     "answer": 0,
+     "explain": "الآثار في المتحف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Lieux",
+     "q": "« mes amis aiment nager à ___ »:",
+     "options": [
+      "la piscine",
+      "la forêt",
+      "le désert",
+      "le théâtre"
+     ],
+     "answer": 0,
+     "explain": "السباحة في حمام السباحة."
+    },
+    {
+     "type": "tf",
+     "topic": "Lieux",
+     "q": "On va à la plage pour profiter de la mer.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Lieux",
+     "q": "La bibliothèque est un lieu pour lire.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Lieux",
+     "q": "On peut faire du sport au parc d'attractions.",
+     "answer": false,
+     "explain": "خطأ: في الستاد."
+    },
+    {
+     "type": "tf",
+     "topic": "Lieux",
+     "q": "Le parc aquatique est amusant en été.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Lieux",
+     "q": "Le musée est un lieu pour nager.",
+     "answer": false,
+     "explain": "خطأ: للتعلم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Nour",
+     "q": "نور بتحب تقضي الأجازة فين؟",
+     "options": [
+      "في المدينة مع عيلتها",
+      "في الريف",
+      "على البحر",
+      "في الصحرا"
+     ],
+     "answer": 0,
+     "explain": "« j'aime passer du temps en ville avec ma famille »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Nour",
+     "q": "نور وعيلتها بيروحوا فين كل صيف؟",
+     "options": [
+      "وسط البلد في القاهرة",
+      "الإسكندرية",
+      "الأقصر",
+      "بورسعيد"
+     ],
+     "answer": 0,
+     "explain": "« au centre-ville du Caire »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Nour",
+     "q": "بيروحوا وسط البلد يعملوا إيه؟",
+     "options": [
+      "يزوروا المولات والكافيهات والسينما",
+      "يسبحوا",
+      "يلعبوا كورة",
+      "يزرعوا"
+     ],
+     "answer": 0,
+     "explain": "« visiter les centres commerciaux, les cafés et le cinéma »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Nour",
+     "q": "نور بتركب إيه عشان يبقى سريع وعملي؟",
+     "options": [
+      "المترو",
+      "التاكسي",
+      "العجلة",
+      "الباص"
+     ],
+     "answer": 0,
+     "explain": "« Nous prenons souvent le métro »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Nour",
+     "q": "أخت نور اسمها:",
+     "options": [
+      "خلود",
+      "كلير",
+      "إيمان",
+      "سارة"
+     ],
+     "answer": 0,
+     "explain": "« Ma sœur Kholoud »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Nour",
+     "q": "خلود بتحب تعمل إيه؟",
+     "options": [
+      "أنشطة في المدينة وشوبينج في المولات",
+      "الجلوس في البيت",
+      "الرياضة",
+      "الطبخ"
+     ],
+     "answer": 0,
+     "explain": "« les activités en ville ... faire du shopping »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Nour",
+     "q": "جوليان ساكن فين؟",
+     "options": [
+      "فرنسا",
+      "مصر",
+      "بلجيكا",
+      "سويسرا"
+     ],
+     "answer": 0,
+     "explain": "« Mon ami Julien habite en France »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Nour",
+     "q": "جوليان بيفضل يقضي الأجازة فين؟",
+     "options": [
+      "الريف مع عيلته",
+      "المدينة",
+      "الشاطئ",
+      "ديزني"
+     ],
+     "answer": 0,
+     "explain": "« il préfère passer du temps à la campagne »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Nour",
+     "q": "هما بيقعدوا فين في الريف؟",
+     "options": [
+      "قرية صغيرة هادية جنب الجبال",
+      "فندق كبير",
+      "مخيم على البحر",
+      "شقة في المدينة"
+     ],
+     "answer": 0,
+     "explain": "« un petit village calme près des montagnes »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Nour",
+     "q": "جوليان بيعمل إيه في الويك إند؟",
+     "options": [
+      "بيسوق عجل ويتمشى ويصوّر",
+      "بيسبح",
+      "بيشتغل",
+      "بيذاكر"
+     ],
+     "answer": 0,
+     "explain": "« ils font du vélo, se promènent ... prennent des photos »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Nour",
+     "q": "نور بتحب الأجازة ليه؟",
+     "options": [
+      "لأنها مسلية ومريحة وبتكتشف أماكن جديدة",
+      "لأنها طويلة",
+      "لأنها رخيصة",
+      "لأنها في الشتا"
+     ],
+     "answer": 0,
+     "explain": "« amusantes et relaxantes ... découvrir de nouveaux lieux »."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-Nour",
+     "q": "Nour visite les centres commerciaux et le cinéma au Caire.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-Nour",
+     "q": "Julien habite en Égypte.",
+     "answer": false,
+     "explain": "خطأ: في فرنسا."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-Nour",
+     "q": "Kholoud aime faire du shopping dans les grands magasins.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-Nour",
+     "q": "Julien préfère la ville.",
+     "answer": false,
+     "explain": "خطأ: بيفضل الريف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« Je vais ___ cinéma. »",
+     "options": [
+      "au",
+      "à la",
+      "à l'",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "cinéma مذكر → au."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« Elle va ___ plage. »",
+     "options": [
+      "à la",
+      "au",
+      "à l'",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "plage مؤنث → à la."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« Nous allons ___ école. »",
+     "options": [
+      "à l'",
+      "au",
+      "à la",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "école تبدأ بحرف متحرك → à l'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« Ils vont ___ montagnes. »",
+     "options": [
+      "aux",
+      "au",
+      "à la",
+      "à l'"
+     ],
+     "answer": 0,
+     "explain": "جمع → aux."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« Je vais ___ parc. »",
+     "options": [
+      "au",
+      "à la",
+      "à l'",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "parc مذكر → au."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« Pour jouer ___ tennis, je vais ___ club. »",
+     "options": [
+      "au / au",
+      "à la / au",
+      "au / à la",
+      "aux / au"
+     ],
+     "answer": 0,
+     "explain": "tennis وclub مذكرين → au."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« Dina fait de la natation ___ piscine. »",
+     "options": [
+      "à la",
+      "au",
+      "à l'",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "piscine مؤنث → à la."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« Frédéric joue ___ pétanque ___ jardin. »",
+     "options": [
+      "à la / au",
+      "au / au",
+      "à la / à la",
+      "aux / au"
+     ],
+     "answer": 0,
+     "explain": "pétanque مؤنث، jardin مذكر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« Je reste ___ maison pour jouer ___ jeux vidéo. »",
+     "options": [
+      "à la / aux",
+      "au / aux",
+      "à la / au",
+      "aux / à la"
+     ],
+     "answer": 0,
+     "explain": "maison مؤنث، jeux جمع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« Il va ___ opéra ce soir. »",
+     "options": [
+      "à l'",
+      "au",
+      "à la",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "opéra يبدأ بحرف متحرك → à l'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« Elle va ___ hôtel. »",
+     "options": [
+      "à l'",
+      "au",
+      "à la",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "hôtel يبدأ بـ h صامتة → à l'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« On va ___ amis. »",
+     "options": [
+      "aux",
+      "au",
+      "à la",
+      "à l'"
+     ],
+     "answer": 0,
+     "explain": "جمع → aux."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« à + le » بتدي:",
+     "options": [
+      "au",
+      "à la",
+      "aux",
+      "à l'"
+     ],
+     "answer": 0,
+     "explain": "à + le = au."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« à + les » بتدي:",
+     "options": [
+      "aux",
+      "au",
+      "à la",
+      "à l'"
+     ],
+     "answer": 0,
+     "explain": "à + les = aux."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles-à",
+     "q": "« à + l' » بتفضل:",
+     "options": [
+      "à l'",
+      "au",
+      "aux",
+      "à la"
+     ],
+     "answer": 0,
+     "explain": "à l' زي ما هي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Venir-de",
+     "q": "« Je viens ___ cinéma. »",
+     "options": [
+      "du",
+      "de la",
+      "de l'",
+      "des"
+     ],
+     "answer": 0,
+     "explain": "cinéma مذكر → du."
+    },
+    {
+     "type": "mcq",
+     "topic": "Venir-de",
+     "q": "« Elle vient ___ école. »",
+     "options": [
+      "de l'",
+      "du",
+      "de la",
+      "des"
+     ],
+     "answer": 0,
+     "explain": "حرف متحرك → de l'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Venir-de",
+     "q": "« Ils viennent ___ montagnes. »",
+     "options": [
+      "des",
+      "du",
+      "de la",
+      "de l'"
+     ],
+     "answer": 0,
+     "explain": "جمع → des."
+    },
+    {
+     "type": "mcq",
+     "topic": "Venir-de",
+     "q": "« Je viens d'___ un livre. »",
+     "options": [
+      "acheter",
+      "achètes",
+      "achète",
+      "achètent"
+     ],
+     "answer": 0,
+     "explain": "venir de + مصدر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Venir-de",
+     "q": "« Il ___ de boire du café. »",
+     "options": [
+      "vient",
+      "viens",
+      "viennent",
+      "venir"
+     ],
+     "answer": 0,
+     "explain": "il → vient."
+    },
+    {
+     "type": "mcq",
+     "topic": "Venir-de",
+     "q": "« Nous venons de ___ un film. »",
+     "options": [
+      "regarder",
+      "regardons",
+      "regardez",
+      "regardent"
+     ],
+     "answer": 0,
+     "explain": "بعد de: مصدر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Venir-de",
+     "q": "« Mon frère vient ___ arriver de France. »",
+     "options": [
+      "d'",
+      "du",
+      "de la",
+      "des"
+     ],
+     "answer": 0,
+     "explain": "arriver يبدأ بحرف متحرك → d'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Venir-de",
+     "q": "معنى « Je viens de manger »:",
+     "options": [
+      "أنا لسه آكل دلوقتي (من شوية)",
+      "أنا هآكل",
+      "أنا بآكل",
+      "أنا مش جعان"
+     ],
+     "answer": 0,
+     "explain": "venir de + مصدر = لسه عمل حاجة حالًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Venir-de",
+     "q": "« Qu'est-ce que tu viens de faire ? » معناها:",
+     "options": [
+      "إيه اللي لسه عملته؟",
+      "إيه اللي هتعمله؟",
+      "إيه اللي بتعمله؟",
+      "إيه اللي عايز تعمله؟"
+     ],
+     "answer": 0,
+     "explain": "venir de faire = لسه عمل إيه."
+    },
+    {
+     "type": "mcq",
+     "topic": "Venir-de",
+     "q": "« D'où viens-tu ? » معناها:",
+     "options": [
+      "إنت جاي منين؟",
+      "إنت رايح فين؟",
+      "إنت ساكن فين؟",
+      "إنت اسمك إيه؟"
+     ],
+     "answer": 0,
+     "explain": "d'où = منين."
+    },
+    {
+     "type": "mcq",
+     "topic": "Venir-de",
+     "q": "« Je viens du restaurant » معناها:",
+     "options": [
+      "أنا جاي من المطعم",
+      "أنا رايح المطعم",
+      "أنا في المطعم",
+      "أنا بطلب من المطعم"
+     ],
+     "answer": 0,
+     "explain": "venir de = جاي من."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب الجملة (أنا لسه قاري رواية):",
+     "items": [
+      "je",
+      "viens",
+      "de lire",
+      "un roman"
+     ],
+     "explain": "Je viens de lire un roman."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب الجملة (إحنا لسه متغدّيين في المطعم):",
+     "items": [
+      "nous",
+      "venons",
+      "de dîner",
+      "au restaurant"
+     ],
+     "explain": "Nous venons de dîner au restaurant."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب الجملة (كريم لسه ركب الباص):",
+     "items": [
+      "Karim",
+      "vient",
+      "de prendre",
+      "le bus"
+     ],
+     "explain": "Karim vient de prendre le bus."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب الجملة (هي لسه زارت المتحف):",
+     "items": [
+      "elle",
+      "vient",
+      "de visiter",
+      "le musée"
+     ],
+     "explain": "Elle vient de visiter le musée."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "الصوت [o] بيتكتب غالبًا:",
+     "options": [
+      "« o » في آخر الكلمة و« au » و« eau »",
+      "« o + ساكن منطوق »",
+      "« ou »",
+      "« on »"
+     ],
+     "answer": 0,
+     "explain": "[o] زي vélo، bateau."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "الصوت [ɔ] بيتكتب غالبًا:",
+     "options": [
+      "« o + ساكن منطوق »",
+      "« au »",
+      "« eau »",
+      "« o » في الآخر"
+     ],
+     "answer": 0,
+     "explain": "[ɔ] زي fort، port."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« vélo » فيها صوت:",
+     "options": [
+      "[o]",
+      "[ɔ]",
+      "[u]",
+      "[ɔ̃]"
+     ],
+     "answer": 0,
+     "explain": "o في الآخر = [o]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« fort » فيها صوت:",
+     "options": [
+      "[ɔ]",
+      "[o]",
+      "[u]",
+      "[ɔ̃]"
+     ],
+     "answer": 0,
+     "explain": "o + r منطوقة = [ɔ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« bateau » فيها صوت:",
+     "options": [
+      "[o]",
+      "[ɔ]",
+      "[u]",
+      "[ã]"
+     ],
+     "answer": 0,
+     "explain": "eau = [o]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« porte » فيها صوت:",
+     "options": [
+      "[ɔ]",
+      "[o]",
+      "[u]",
+      "[ø]"
+     ],
+     "answer": 0,
+     "explain": "o + r = [ɔ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« métro » فيها صوت:",
+     "options": [
+      "[o]",
+      "[ɔ]",
+      "[u]",
+      "[e]"
+     ],
+     "answer": 0,
+     "explain": "o في الآخر = [o]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« transport » فيها صوت:",
+     "options": [
+      "[ɔ]",
+      "[o]",
+      "[ã]",
+      "[u]"
+     ],
+     "answer": 0,
+     "explain": "o + r + ساكن = [ɔ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« chocolat » فيها صوت:",
+     "options": [
+      "[ɔ]",
+      "[o]",
+      "[u]",
+      "[a]"
+     ],
+     "answer": 0,
+     "explain": "cho = [ɔ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« château » فيها صوت:",
+     "options": [
+      "[o]",
+      "[ɔ]",
+      "[u]",
+      "[a]"
+     ],
+     "answer": 0,
+     "explain": "eau = [o]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« photo » فيها صوت:",
+     "options": [
+      "[o]",
+      "[ɔ]",
+      "[u]",
+      "[f]"
+     ],
+     "answer": 0,
+     "explain": "o في الآخر = [o]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« sport » فيها صوت:",
+     "options": [
+      "[ɔ]",
+      "[o]",
+      "[u]",
+      "[ã]"
+     ],
+     "answer": 0,
+     "explain": "or + ساكن = [ɔ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« hôtel » فيها صوت:",
+     "options": [
+      "[o]",
+      "[ɔ]",
+      "[u]",
+      "[e]"
+     ],
+     "answer": 0,
+     "explain": "ô = [o]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« pomme » فيها صوت:",
+     "options": [
+      "[ɔ]",
+      "[o]",
+      "[u]",
+      "[ã]"
+     ],
+     "answer": 0,
+     "explain": "om + m = [ɔ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« rose » فيها صوت:",
+     "options": [
+      "[o]",
+      "[ɔ]",
+      "[u]",
+      "[z]"
+     ],
+     "answer": 0,
+     "explain": "o + s منطوقة بصوت z = [o]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« cadeau » فيها صوت:",
+     "options": [
+      "[o]",
+      "[ɔ]",
+      "[u]",
+      "[a]"
+     ],
+     "answer": 0,
+     "explain": "eau = [o]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« moto » فيها صوت:",
+     "options": [
+      "[o]",
+      "[ɔ]",
+      "[u]",
+      "[ø]"
+     ],
+     "answer": 0,
+     "explain": "o في الآخر = [o]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "« homme » فيها صوت:",
+     "options": [
+      "[ɔ]",
+      "[o]",
+      "[u]",
+      "[ã]"
+     ],
+     "answer": 0,
+     "explain": "om + m = [ɔ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "كلمة فيها [o]:",
+     "options": [
+      "bateau",
+      "porte",
+      "fort",
+      "sport"
+     ],
+     "answer": 0,
+     "explain": "bateau = [o]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.3",
+     "q": "كلمة فيها [ɔ]:",
+     "options": [
+      "porte",
+      "vélo",
+      "métro",
+      "château"
+     ],
+     "answer": 0,
+     "explain": "porte = [ɔ]."
+    },
+    {
+     "type": "tf",
+     "topic": "Phonétique-3.3",
+     "q": "Dans « vélo », le son est [o].",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Phonétique-3.3",
+     "q": "Dans « fort », le son est [o].",
+     "answer": false,
+     "explain": "خطأ: [ɔ]."
+    },
+    {
+     "type": "tf",
+     "topic": "Phonétique-3.3",
+     "q": "« eau » se prononce [o].",
+     "answer": true,
+     "explain": "صح."
+    }
+   ]
   }
  ]
 }

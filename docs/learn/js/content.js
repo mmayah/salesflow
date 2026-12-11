@@ -127,10 +127,17 @@
       return Promise.resolve(Content);
     }
     return fetchJson('content/index.json').then(hydrate).then(function (b) {
-      var errs = [];
-      if (!validateBundle(b, errs)) console.warn('محتوى أساسي به ملاحظات:', errs.slice(0, 6));
-      writeCache(b);
-      Content.data = b; Content.version = b.contentVersion || 1; Content.source = 'network';
+      /* نسخة الأبك: المحتوى جوّه التطبيق للقراءة بس — مفيش تحقق ثقيل ومفيش كتابة كاش
+         (التحقق بيحصل وقت البناء على السيرفر، والمحتوى 1.3 ميجا مينفعش يتكتب في localStorage) */
+      var fromBundle = !!window.__CONTENT_BUNDLE;
+      Content.data = b; Content.version = b.contentVersion || 1; Content.source = fromBundle ? 'bundle' : 'network';
+      if (!fromBundle) {
+        try {
+          var errs = [];
+          if (!validateBundle(b, errs)) console.warn('محتوى أساسي به ملاحظات:', errs.slice(0, 6));
+          writeCache(b);
+        } catch (e) { console.warn('تخطي التحقق/الحفظ:', e && e.message); }
+      }
       return Content;
     });
   }
