@@ -1,0 +1,477 @@
+{
+ "id": "english",
+ "name": "English - إنجليزي",
+ "color": "#3B82F6",
+ "icon": "abc",
+ "unitLabel": "Unit 1 · Living Well in a Complex World",
+ "core": true,
+ "stages": [
+  {
+   "title": "Unit 1: Living Well in a Complex World (Section A)",
+   "unit": "Unit 1 · Concept 1: Well-being",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Concept",
+     "q": "The concept of Unit 1 is:",
+     "options": [
+      "Well-being",
+      "Identity",
+      "Consumption and Choice",
+      "Sharing the Planet"
+     ],
+     "answer": 0,
+     "explain": "Concept 1 of the English course is Well-being."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit overview",
+     "q": "According to the Unit Overview, the concept of well-being is shaped by:",
+     "options": [
+      "personal choices, social influences and cultural contexts",
+      "money and social class only",
+      "school grades",
+      "the weather"
+     ],
+     "answer": 0,
+     "explain": "The unit explores how young people understand themselves while facing lifestyle habits, social media and mental health."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit overview",
+     "q": "The unit says that ideas of a healthy or successful life can create:",
+     "options": [
+      "bias or unrealistic expectations",
+      "better evidence",
+      "neutral language",
+      "physical strength"
+     ],
+     "answer": 0,
+     "explain": "Because media and society influence these ideas."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media literacy",
+     "q": "Biased language is:",
+     "options": [
+      "words that show a strong opinion and are not fair or neutral",
+      "language that is always polite",
+      "language used in science only",
+      "language with no opinion"
+     ],
+     "answer": 0,
+     "explain": "It is the opposite of neutral language."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media literacy",
+     "q": "Neutral language is:",
+     "options": [
+      "balanced, objective and free from bias",
+      "full of strong opinions",
+      "always emotional",
+      "always negative"
+     ],
+     "answer": 0,
+     "explain": "Writers use it to present evidence fairly."
+    },
+    {
+     "type": "mcq",
+     "topic": "Hedging",
+     "q": "Hedging words are used to:",
+     "options": [
+      "show uncertainty or caution",
+      "state facts with full confidence",
+      "make ideas stronger",
+      "ask questions"
+     ],
+     "answer": 0,
+     "explain": "Examples: may, might, could."
+    },
+    {
+     "type": "mcq",
+     "topic": "Hedging",
+     "q": "Which words are absolute words?",
+     "options": [
+      "always, every, never",
+      "may, might, could",
+      "very, extremely, significantly",
+      "perhaps, possibly, maybe"
+     ],
+     "answer": 0,
+     "explain": "Absolute words state facts with full confidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Hedging",
+     "q": "Which words are intensifiers?",
+     "options": [
+      "very, extremely, significantly",
+      "always, never, every",
+      "may, might, could",
+      "however, although, despite"
+     ],
+     "answer": 0,
+     "explain": "Intensifiers make ideas stronger."
+    },
+    {
+     "type": "mcq",
+     "topic": "Hedging",
+     "q": "Which sentence uses hedging language?",
+     "options": [
+      "Research indicates that excessive social media use may negatively affect some teenagers' self-esteem.",
+      "Social media destroys teenagers' confidence.",
+      "Everyone knows exercise is essential.",
+      "Social media makes all teenagers aggressive."
+     ],
+     "answer": 0,
+     "explain": "The hedged sentence uses indicates, may and some instead of absolute claims."
+    },
+    {
+     "type": "mcq",
+     "topic": "Hedging",
+     "q": "Which is the neutral, hedged version of 'Social media makes all teenagers aggressive'?",
+     "options": [
+      "Some research implies that certain types of social media content could influence aggressive behavior.",
+      "Social media always makes teenagers aggressive.",
+      "All teenagers become aggressive because of social media.",
+      "Social media is completely dangerous for teenagers."
+     ],
+     "answer": 0,
+     "explain": "It replaces all with some and certain, and makes with could influence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Rhetorical devices",
+     "q": "A rhetorical question:",
+     "options": [
+      "does not need an answer and is used to make the reader think",
+      "always needs a detailed answer",
+      "is only used in speaking",
+      "shows uncertainty"
+     ],
+     "answer": 0,
+     "explain": "Example: 'Do I really need this?'"
+    },
+    {
+     "type": "mcq",
+     "topic": "Rhetorical devices",
+     "q": "'Do I really need this?' is an example of:",
+     "options": [
+      "a rhetorical question",
+      "an intensifier",
+      "an absolute word",
+      "a relative clause"
+     ],
+     "answer": 0,
+     "explain": "The writer does not expect an answer; the question makes the reader reflect."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The 'highlight-reel effect' means:",
+     "options": [
+      "the tendency to post only the best moments online, creating a false image of reality",
+      "the habit of deleting old posts",
+      "watching videos for many hours",
+      "the effect of advertising on prices"
+     ],
+     "answer": 0,
+     "explain": "It is one of the key concepts in the media analysis section."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Social comparison' means:",
+     "options": [
+      "evaluating yourself by comparing yourself to others",
+      "comparing prices before buying",
+      "comparing two texts in an exam",
+      "measuring how much time you spend online"
+     ],
+     "answer": 0,
+     "explain": "It becomes more dangerous when people compare themselves with perfect online images."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "An evaluative adjective is an adjective that:",
+     "options": [
+      "expresses a judgment or opinion, e.g. amazing, toxic, unrealistic",
+      "describes size only",
+      "shows the time of an action",
+      "links two clauses"
+     ],
+     "answer": 0,
+     "explain": "Evaluative adjectives carry the writer's opinion."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "In the social media post, the sentence 'There are NO excuses' is:",
+     "options": [
+      "an absolute statement that leaves no room for other views",
+      "a hedged claim",
+      "a rhetorical question",
+      "a neutral fact"
+     ],
+     "answer": 0,
+     "explain": "It is one of the signs that the post is biased."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "In 'Health is a choice, always.', the word 'always' is:",
+     "options": [
+      "an absolute word",
+      "a hedging word",
+      "an intensifier of degree only",
+      "a relative pronoun"
+     ],
+     "answer": 0,
+     "explain": "Absolute words state facts with full confidence and often signal bias."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "The post describes a 5 a.m. run, a green smoothie and a full skincare routine, then says people who do not live like this may feel less successful. The writer's purpose is to:",
+     "options": [
+      "present an unrealistic standard as if it were normal",
+      "give neutral information about health",
+      "report scientific evidence fairly",
+      "encourage readers to ask questions"
+     ],
+     "answer": 0,
+     "explain": "This is why the post is used as an example of biased media language."
+    },
+    {
+     "type": "mcq",
+     "topic": "Skills",
+     "q": "JRE stands for:",
+     "options": [
+      "Justify - Reason - Evidence",
+      "Judge - Read - Explain",
+      "Justify - Repeat - Evaluate",
+      "Join - Reason - Express"
+     ],
+     "answer": 0,
+     "explain": "It is the structured way of building arguments used across the unit."
+    },
+    {
+     "type": "mcq",
+     "topic": "Objectives",
+     "q": "A reading objective of Unit 1 is to:",
+     "options": [
+      "identify bias in media texts and recognize rhetorical devices such as rhetorical questions and intensifiers",
+      "write short stories",
+      "translate poems",
+      "memorize irregular verbs"
+     ],
+     "answer": 0,
+     "explain": "The unit also covers understanding their effects on the reader."
+    },
+    {
+     "type": "mcq",
+     "topic": "Objectives",
+     "q": "A language objective of Unit 1 is to use:",
+     "options": [
+      "participial phrases to present evidence and relative clauses to support arguments",
+      "the passive voice only",
+      "reported speech only",
+      "the future perfect only"
+     ],
+     "answer": 0,
+     "explain": "The unit also covers 'If' conditionals and hedging techniques."
+    },
+    {
+     "type": "mcq",
+     "topic": "Objectives",
+     "q": "A writing objective of Unit 1 is to:",
+     "options": [
+      "use neutral and hedging language in evidence-based sentences and write reflective responses",
+      "write business letters",
+      "write formal complaints",
+      "summarize novels"
+     ],
+     "answer": 0,
+     "explain": "Writing tasks in this unit are evidence-based and reflective."
+    },
+    {
+     "type": "mcq",
+     "topic": "Healthy lifestyle",
+     "q": "Health experts recommend that teenagers do at least:",
+     "options": [
+      "60 minutes of moderate-to-hard physical activity every day",
+      "10 minutes of exercise a week",
+      "three hours of sport every day",
+      "exercise only at weekends"
+     ],
+     "answer": 0,
+     "explain": "This is the first healthy habit presented in section 1.2."
+    },
+    {
+     "type": "mcq",
+     "topic": "Healthy lifestyle",
+     "q": "Which activities count towards the daily activity target?",
+     "options": [
+      "Cycling to school, swimming or a brisk walk",
+      "Only competitive sport",
+      "Only running on a treadmill",
+      "Only team games"
+     ],
+     "answer": 0,
+     "explain": "The text stresses that exercise does not necessarily mean competitive sport."
+    },
+    {
+     "type": "mcq",
+     "topic": "Healthy lifestyle",
+     "q": "Exercise is particularly powerful because of its effect on:",
+     "options": [
+      "the brain",
+      "the skin",
+      "the voice",
+      "the eyes"
+     ],
+     "answer": 0,
+     "explain": "Physical activity affects mood and stress through the brain."
+    },
+    {
+     "type": "mcq",
+     "topic": "Healthy lifestyle",
+     "q": "Physical activity causes the release of:",
+     "options": [
+      "endorphins",
+      "insulin",
+      "adrenaline only",
+      "vitamin D"
+     ],
+     "answer": 0,
+     "explain": "Endorphins are chemicals that reduce feelings of stress and anxiety."
+    },
+    {
+     "type": "mcq",
+     "topic": "Healthy lifestyle",
+     "q": "Endorphins are chemicals that:",
+     "options": [
+      "reduce stress and anxiety while boosting mood and self-confidence",
+      "increase appetite",
+      "slow down the heart",
+      "cause tiredness"
+     ],
+     "answer": 0,
+     "explain": "This explains the mental benefits of exercise."
+    },
+    {
+     "type": "mcq",
+     "topic": "Inquiry",
+     "q": "The inquiry question of section 1.1 is about:",
+     "options": [
+      "how daily screen time on image-based apps affects a teenager's self-esteem",
+      "how to cook healthy meals",
+      "the history of television",
+      "how to design mobile phones"
+     ],
+     "answer": 0,
+     "explain": "Section 1.1 is titled Social Media and Self-Image."
+    },
+    {
+     "type": "mcq",
+     "topic": "Inquiry",
+     "q": "The inquiry question of section 1.2 compares lifestyle habits and technology use in:",
+     "options": [
+      "collectivist cultures such as Egypt and individualistic cultures such as the USA",
+      "hot and cold countries",
+      "cities and villages only",
+      "public and private schools"
+     ],
+     "answer": 0,
+     "explain": "Section 1.2 is titled Exploring Modern Lifestyles."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "'Modern life moves faster than ever. Technology saves us time, yet we fill that time with more tasks, screens and pressure.' The main idea is:",
+     "options": [
+      "technology saves time but modern life still creates pressure",
+      "technology has no effect on life",
+      "people have too much free time",
+      "modern life is always calm"
+     ],
+     "answer": 0,
+     "explain": "The text then says how we live shapes both physical health and identity."
+    },
+    {
+     "type": "mcq",
+     "topic": "Diagram",
+     "q": "The diagram of living well includes:",
+     "options": [
+      "maintaining physical well-being, developing responsible habits, social connection and coping positively with stress",
+      "earning money, buying a car, travelling and shopping",
+      "studying, working, sleeping and eating",
+      "reading, writing, listening and speaking"
+     ],
+     "answer": 0,
+     "explain": "These four elements form the inquiry diagram of the unit."
+    },
+    {
+     "type": "tf",
+     "topic": "Unit overview",
+     "q": "The unit states that social media can only have negative effects on teenagers.",
+     "answer": false,
+     "explain": "It can inspire healthy habits and positive change, but it can also create unrealistic expectations and pressure."
+    },
+    {
+     "type": "tf",
+     "topic": "Hedging",
+     "q": "Hedging language makes a claim sound less certain.",
+     "answer": true,
+     "explain": "Hedging words show uncertainty or caution, such as may, might and could."
+    },
+    {
+     "type": "tf",
+     "topic": "Hedging",
+     "q": "Absolute words such as 'always' and 'never' are typical of neutral language.",
+     "answer": false,
+     "explain": "They state facts with full confidence and often signal biased language."
+    },
+    {
+     "type": "tf",
+     "topic": "Healthy lifestyle",
+     "q": "According to the unit, exercise improves physical health only.",
+     "answer": false,
+     "explain": "It also affects the brain, releases endorphins and improves mood and self-confidence."
+    },
+    {
+     "type": "tf",
+     "topic": "Media literacy",
+     "q": "A rhetorical question is used because the writer needs a detailed answer from the reader.",
+     "answer": false,
+     "explain": "It does not need an answer; it is used to make the reader think."
+    },
+    {
+     "type": "order",
+     "topic": "Media analysis",
+     "q": "Put the steps of the morning routine in the social media post in the correct order:",
+     "items": [
+      "woke up at 5 a.m.",
+      "went on a 10-km run",
+      "prepared a green smoothie",
+      "had a full skincare routine"
+     ],
+     "explain": "This is the routine the post presents as the standard of success."
+    },
+    {
+     "type": "order",
+     "topic": "JRE",
+     "q": "Put the three steps of JRE in the correct order:",
+     "items": [
+      "Justify",
+      "Reason",
+      "Evidence"
+     ],
+     "explain": "JRE means Justify - Reason - Evidence."
+    }
+   ]
+  }
+ ]
+}

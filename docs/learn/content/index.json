@@ -1,5 +1,5 @@
 {
- "contentVersion": 28,
+ "contentVersion": 29,
  "updated": "2026-12-11",
  "grades": [
   {
@@ -115,6 +115,10 @@
     {
      "id": "history",
      "file": "g11b-history.json"
+    },
+    {
+     "id": "english",
+     "file": "g11b-english.json"
     }
    ]
   }

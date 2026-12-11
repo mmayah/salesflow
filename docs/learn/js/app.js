@@ -303,7 +303,7 @@
     $('qcount').textContent = ar(Math.min(solvedN + 1, totQ)) + '/' + ar(totQ);
     $('qTopic').textContent = item.topic || 'مذاكرة';
     $('qType').textContent = item.type === 'tf' ? 'صح أم خطأ' : (item.type === 'order' ? 'ترتيب' : (item.type === 'hotspot' ? 'دوس على الصورة' : (item.type === 'listen' ? 'اسمع واختار' : (item.type === 'match' ? 'وصّل' : (item.type === 'dict' ? 'إملاء' : 'اختيار من متعدد')))));
-    $('qText').textContent = item.q || '';
+    $('qText').textContent = item.q || ''; $('qText').dir = 'auto';
     $('feedback').hidden = true;
     $('quizMascot').innerHTML = mascot('happy');
     $('quizMascot').className = 'quizmascot';
@@ -322,8 +322,8 @@
       var R = item.pairs.map(function (x, i) { return { t: x[1], k: i }; });
       var Ls = shuffle(L), Rs = shuffle(R);
       box.innerHTML = '<div class="matchwrap">' +
-        '<div class="mcol">' + Ls.map(function (o) { return '<button class="mopt" data-left="' + o.k + '">' + esc(o.t) + '</button>'; }).join('') + '</div>' +
-        '<div class="mcol">' + Rs.map(function (o) { return '<button class="mopt" data-right="' + o.k + '">' + esc(o.t) + '</button>'; }).join('') + '</div>' +
+        '<div class="mcol">' + Ls.map(function (o) { return '<button class="mopt" dir="auto" data-left="' + o.k + '">' + esc(o.t) + '</button>'; }).join('') + '</div>' +
+        '<div class="mcol">' + Rs.map(function (o) { return '<button class="mopt" dir="auto" data-right="' + o.k + '">' + esc(o.t) + '</button>'; }).join('') + '</div>' +
         '</div><p class="mhint" id="mHint">دوس على كلمة من العمود الأول، وبعدها اللي ليها علاقة من العمود التاني.</p>';
     } else if (item.type === 'dict') {
       bar.hidden = true;
@@ -337,7 +337,7 @@
       bar.hidden = false;
       var pool = shuffle(item.items.map(function (t, i) { return { t: t, k: i }; }));
       box.innerHTML = pool.map(function (o) {
-        return '<button class="opt" data-order="' + o.k + '"><span class="k">⇅</span><span>' + esc(o.t) + '</span></button>';
+        return '<button class="opt" data-order="' + o.k + '"><span class="k">⇅</span><span dir="auto">' + esc(o.t) + '</span></button>';
       }).join('');
       renderSlots();
     } else {
@@ -350,7 +350,7 @@
       var raw = item.type === 'tf' ? ['صح ✔', 'خطأ ✘'] : item.options.slice();
       var order = shuffle(raw.map(function (_, i) { return i; }));
       box.innerHTML = head + order.map(function (k, i) {
-        return '<button class="opt" data-pick="' + k + '"><span class="k">' + ar(i + 1) + '</span><span>' + esc(raw[k]) + '</span></button>';
+        return '<button class="opt" data-pick="' + k + '"><span class="k">' + ar(i + 1) + '</span><span dir="auto">' + esc(raw[k]) + '</span></button>';
       }).join('');
       if (item.type === 'listen') {
         var sb = document.getElementById('speakBtn');
@@ -501,6 +501,7 @@
     var why = item.explain || '';
     if (!ok && q.wrongs && q.wrongs[item.__qi] >= 2) why = (item.hint ? item.hint + ' · ' : '') + 'خلاصة تكرر معاك: ' + why;
     $('fbWhy').textContent = why;
+    $('fbTitle').dir = 'auto'; $('fbWhy').dir = 'auto';
     $('quizMascot').innerHTML = mascot(ok ? 'party' : 'sad');
     $('quizMascot').className = 'quizmascot ' + (ok ? 'happy' : 'sad');
     if (ok) Snd.correct(); else Snd.wrong();

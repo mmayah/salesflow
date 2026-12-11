@@ -122,7 +122,8 @@ button,input{font-family:inherit}
 .qmeta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .topic{background:#eef1ff;color:#3b5bdb;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
 .qtype{background:#fff4e6;color:#c2410c;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
-.qtext{font-size:19px;font-weight:800;line-height:1.6;margin:2px 0 14px}
+.qtext{font-size:19px;font-weight:800;line-height:1.6;margin:2px 0 14px;text-align:start}
+.opt>span:not(.k){text-align:start}
 .options{display:grid;gap:9px}
 .opt{display:flex;align-items:center;gap:10px;background:#f7f9ff;border:2px solid #e6ebfa;border-radius:16px;padding:13px 14px;font-size:16.5px;font-weight:700;cursor:pointer;text-align:right;color:var(--ink);transition:background .15s,border-color .15s}
 .opt .k{width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:#fff;border:2px solid #dfe6fb;display:grid;place-items:center;font-size:13.5px;color:#5b6183}
