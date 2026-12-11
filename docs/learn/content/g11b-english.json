@@ -16995,6 +16995,586 @@
      "explain": "Both are needed."
     }
    ]
+  },
+  {
+   "title": "Unit 5: Green Projects in Egypt - Listening, Debate & Adverbials (Section 5.3)",
+   "unit": "Unit 5 · Green Projects in Egypt (5.3 continued)",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "5.3 listening B",
+     "q": "Listening B, item 1: the Benban Solar Park produces clean electricity using:",
+     "options": [
+      "solar panels and sunlight",
+      "natural gas",
+      "coal",
+      "wind turbines"
+     ],
+     "answer": 0,
+     "explain": "It is a solar park."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening B",
+     "q": "Listening B, item 2: the 'Go Green Initiative' aims to raise .......... among citizens about protecting natural resources.",
+     "options": [
+      "awareness",
+      "money",
+      "taxes",
+      "buildings"
+     ],
+     "answer": 0,
+     "explain": "Awareness campaigns."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening B",
+     "q": "Listening B, item 3: the Green Cities Program includes projects in Cairo such as waste recycling, clean .......... and energy efficiency in buildings.",
+     "options": [
+      "transport",
+      "water",
+      "parks",
+      "air"
+     ],
+     "answer": 0,
+     "explain": "Clean transport."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening B",
+     "q": "Listening B, item 4: new laws and programs help manage .......... waste safely.",
+     "options": [
+      "electronic",
+      "medical",
+      "food",
+      "garden"
+     ],
+     "answer": 0,
+     "explain": "Electronic waste."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening B",
+     "q": "Listening B, item 5: in Sharm El-Sheikh, hotels use .......... energy.",
+     "options": [
+      "solar",
+      "nuclear",
+      "coal",
+      "wind"
+     ],
+     "answer": 0,
+     "explain": "Solar energy in Sharm."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening B",
+     "q": "Listening B, item 6: success depends not only on governments but also on .......... who must change their daily habits.",
+     "options": [
+      "individuals",
+      "foreign investors",
+      "tourists",
+      "scientists"
+     ],
+     "answer": 0,
+     "explain": "Individuals too."
+    },
+    {
+     "type": "tf",
+     "topic": "5.3 listening C",
+     "q": "Listening C, item 1: 'The Benban Solar Park uses fossil fuels.' This statement is False.",
+     "answer": false,
+     "explain": "It uses solar energy."
+    },
+    {
+     "type": "tf",
+     "topic": "5.3 listening C",
+     "q": "Listening C, item 2: 'The Go Green Initiative is led by the Ministry of Environment.' This statement is True.",
+     "answer": true,
+     "explain": "A Ministry of Environment initiative."
+    },
+    {
+     "type": "tf",
+     "topic": "5.3 listening C",
+     "q": "Listening C, item 3: 'Recycling projects are not supported by the government.' This statement is False.",
+     "answer": false,
+     "explain": "The government supports recycling projects."
+    },
+    {
+     "type": "tf",
+     "topic": "5.3 listening C",
+     "q": "Listening C, item 4: 'Individuals do not have a role in protecting the environment.' This statement is False.",
+     "answer": false,
+     "explain": "Individuals must change daily habits."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening C",
+     "q": "The correct correction for 'The Benban Solar Park uses fossil fuels' is:",
+     "options": [
+      "It produces clean electricity from solar energy",
+      "It uses nuclear power",
+      "It uses only wind power",
+      "It does not produce electricity"
+     ],
+     "answer": 0,
+     "explain": "Solar, not fossil fuels."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening C",
+     "q": "The correct correction for 'Recycling projects are not supported by the government' is:",
+     "options": [
+      "Government programs and laws actively support recycling",
+      "Only private companies recycle",
+      "Recycling is illegal",
+      "There are no recycling projects"
+     ],
+     "answer": 0,
+     "explain": "The government supports them."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 vocabulary",
+     "q": "Match 1: 'awareness' means:",
+     "options": [
+      "the state of knowing about and understanding a particular issue",
+      "the ability to meet present needs without harming future generations",
+      "a plan introduced to achieve a specific goal",
+      "gases released into the atmosphere"
+     ],
+     "answer": 0,
+     "explain": "Item 1 = e."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 vocabulary",
+     "q": "Match 2: 'sustainability' means:",
+     "options": [
+      "the ability to meet present needs without harming future generations",
+      "the process of converting waste into new products",
+      "the ability to perform a task with minimum waste",
+      "a plan to achieve a goal"
+     ],
+     "answer": 0,
+     "explain": "Item 2 = f."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 vocabulary",
+     "q": "Match 3: 'initiative' means:",
+     "options": [
+      "a plan or program introduced to achieve a specific goal",
+      "the state of knowing about an issue",
+      "gases causing pollution",
+      "the ability to work efficiently"
+     ],
+     "answer": 0,
+     "explain": "Item 3 = b."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 vocabulary",
+     "q": "Match 4: 'recycling' means:",
+     "options": [
+      "the process of converting waste materials into new, reusable products",
+      "the state of knowing about an issue",
+      "a plan to achieve a goal",
+      "gases released into the air"
+     ],
+     "answer": 0,
+     "explain": "Item 4 = a."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 vocabulary",
+     "q": "Match 5: 'emissions' means:",
+     "options": [
+      "gases released into the atmosphere, especially those causing pollution",
+      "the ability to meet present needs",
+      "a plan or program",
+      "the process of converting waste"
+     ],
+     "answer": 0,
+     "explain": "Item 5 = c."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 vocabulary",
+     "q": "Match 6: 'efficiency' means:",
+     "options": [
+      "the ability to perform a task with minimum waste of time and resources",
+      "the state of understanding an issue",
+      "a plan introduced to achieve a goal",
+      "the process of reusing waste"
+     ],
+     "answer": 0,
+     "explain": "Item 6 = d."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 vocabulary",
+     "q": "Which sentence uses 'sustainability' correctly?",
+     "options": [
+      "The project's sustainability depends on using resources without harming future generations.",
+      "The sustainability of the bus was late this morning.",
+      "She sustainability finished her homework.",
+      "We sustainability the bottles every week."
+     ],
+     "answer": 0,
+     "explain": "Sustainability = meeting needs without harming the future."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 vocabulary",
+     "q": "Which sentence uses 'emissions' correctly?",
+     "options": [
+      "Cutting emissions from factories reduces air pollution.",
+      "The emissions of the team was excellent.",
+      "He emissions his car every day.",
+      "Emissions means recycling paper."
+     ],
+     "answer": 0,
+     "explain": "Emissions are released gases."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 debate",
+     "q": "The 5.3 debate motion is:",
+     "options": [
+      "Government projects are more effective than individual actions in Egypt",
+      "Solar energy is better than wind energy",
+      "Egypt should stop all industry",
+      "Schools should teach only science"
+     ],
+     "answer": 0,
+     "explain": "The motion compares projects and individuals."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 debate",
+     "q": "Team FOR the motion argues that the government has:",
+     "options": [
+      "more resources",
+      "less responsibility",
+      "no role at all",
+      "fewer ideas"
+     ],
+     "answer": 0,
+     "explain": "Resources favour the government side."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 debate",
+     "q": "Team FOR also argues that large-scale projects like Benban:",
+     "options": [
+      "make a big impact",
+      "are too expensive to matter",
+      "harm the environment",
+      "take too long"
+     ],
+     "answer": 0,
+     "explain": "Scale creates impact."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 debate",
+     "q": "Team FOR's third argument is that policy can create:",
+     "options": [
+      "systematic change",
+      "temporary problems",
+      "more traffic",
+      "higher prices"
+     ],
+     "answer": 0,
+     "explain": "Policy drives systemic change."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 debate",
+     "q": "Team AGAINST the motion argues that individuals create change:",
+     "options": [
+      "from the ground up",
+      "only in other countries",
+      "through taxes only",
+      "by waiting for laws"
+     ],
+     "answer": 0,
+     "explain": "Grassroots change."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 debate",
+     "q": "Team AGAINST argues that every person can make changes and that individual actions:",
+     "options": [
+      "add up",
+      "are useless",
+      "cost too much",
+      "need permission"
+     ],
+     "answer": 0,
+     "explain": "Small actions accumulate."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 debate",
+     "q": "The debate rules require students to present arguments with clear claims and:",
+     "options": [
+      "supporting evidence",
+      "personal insults",
+      "long stories",
+      "rhymes"
+     ],
+     "answer": 0,
+     "explain": "Claims plus evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 debate",
+     "q": "Students must give examples from:",
+     "options": [
+      "real projects in Egypt",
+      "other countries only",
+      "their imagination",
+      "the internet only"
+     ],
+     "answer": 0,
+     "explain": "Real Egyptian projects."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 debate",
+     "q": "Students must respond to opposing ideas with:",
+     "options": [
+      "respect and counter-evidence",
+      "silence",
+      "agreement only",
+      "interruption"
+     ],
+     "answer": 0,
+     "explain": "Respectful counter-evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 adverbials",
+     "q": "Adverbials of degree are used to show:",
+     "options": [
+      "how much or to what extent",
+      "how often something happens",
+      "who did something",
+      "when something happened"
+     ],
+     "answer": 0,
+     "explain": "Degree = how much."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 adverbials",
+     "q": "Adverbials of frequency are used to show:",
+     "options": [
+      "how often something happens",
+      "how much something changed",
+      "the writer's attitude",
+      "the place of an event"
+     ],
+     "answer": 0,
+     "explain": "Frequency = how often."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 adverbials",
+     "q": "Which set contains ONLY adverbials of degree?",
+     "options": [
+      "significantly, greatly, largely, considerably, slightly",
+      "consistently, regularly, rarely, frequently",
+      "clearly, undoubtedly, arguably",
+      "therefore, however, nevertheless"
+     ],
+     "answer": 0,
+     "explain": "Degree adverbs."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 adverbials",
+     "q": "Which set contains ONLY adverbials of frequency?",
+     "options": [
+      "consistently, regularly, rarely, frequently",
+      "significantly, greatly, slightly",
+      "luckily, sadly, frankly",
+      "first, then, finally"
+     ],
+     "answer": 0,
+     "explain": "Frequency adverbs."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 adverbials",
+     "q": "'Egypt has .......... reduced its reliance on fossil fuels.' Which adverb fits best?",
+     "options": [
+      "significantly",
+      "rarely",
+      "frequently",
+      "regularly"
+     ],
+     "answer": 0,
+     "explain": "A degree adverb fits a reduction."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 adverbials",
+     "q": "'Egypt is .......... investing in clean energy solutions.' The table lists 'increasingly' under which type?",
+     "options": [
+      "Frequency",
+      "Degree",
+      "Certainty / Stance",
+      "Cause"
+     ],
+     "answer": 0,
+     "explain": "The table places it under frequency."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 adverbials",
+     "q": "Which type expresses the writer's point of view or attitude?",
+     "options": [
+      "Certainty / Stance",
+      "Degree",
+      "Frequency",
+      "Cause"
+     ],
+     "answer": 0,
+     "explain": "Stance adverbs."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 adverbials",
+     "q": "Which set belongs to the Certainty / Stance group?",
+     "options": [
+      "clearly, undoubtedly, arguably, currently, generally",
+      "greatly, largely, slightly",
+      "consistently, rarely, regularly",
+      "because, since, as"
+     ],
+     "answer": 0,
+     "explain": "Stance adverbs."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 adverbials",
+     "q": "' .........., individual action alone is not enough to solve the crisis.' Which stance adverb fits?",
+     "options": [
+      "Clearly",
+      "Rarely",
+      "Slightly",
+      "Frequently"
+     ],
+     "answer": 0,
+     "explain": "A stance adverb opens the claim."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 adverbials",
+     "q": "Which sentence uses a degree adverb correctly?",
+     "options": [
+      "The project greatly reduced water use.",
+      "The project greatly happens every year.",
+      "The project greatly is on Sunday.",
+      "The project greatly because of rain."
+     ],
+     "answer": 0,
+     "explain": "Degree modifies the verb meaningfully."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 adverbials",
+     "q": "Which sentence uses a frequency adverb correctly?",
+     "options": [
+      "Families regularly sort their waste for recycling.",
+      "Families regularly completely the bins.",
+      "Families regularly is recycling.",
+      "Families regularly of the bins."
+     ],
+     "answer": 0,
+     "explain": "Frequency shows how often."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 writing",
+     "q": "The 5.3 writing task asks for an argumentative paragraph of 150-180 words about:",
+     "options": [
+      "Egypt's Green Future",
+      "The History of Benban",
+      "My Favourite Museum",
+      "Food Waste at Home"
+     ],
+     "answer": 0,
+     "explain": "Egypt's green future."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 writing",
+     "q": "In that paragraph, degree adverbials are used to strengthen claims and frequency adverbials to describe:",
+     "options": [
+      "how environmental efforts are progressing",
+      "who is responsible",
+      "where projects are located",
+      "why prices change"
+     ],
+     "answer": 0,
+     "explain": "Progress over time."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 writing",
+     "q": "The checklist requires at least .......... examples of real green projects in Egypt.",
+     "options": [
+      "2",
+      "1",
+      "5",
+      "none"
+     ],
+     "answer": 0,
+     "explain": "Two examples."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 writing",
+     "q": "The checklist requires your own suggestions for:",
+     "options": [
+      "further improvement",
+      "a different country",
+      "a new school subject",
+      "a holiday plan"
+     ],
+     "answer": 0,
+     "explain": "Suggest improvements."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 writing",
+     "q": "The checklist requires at least one cause-and-effect structure and:",
+     "options": [
+      "a clear concluding sentence",
+      "three headings",
+      "a diagram",
+      "a bibliography"
+     ],
+     "answer": 0,
+     "explain": "A clear conclusion."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 writing",
+     "q": "The checklist requires at least two adverbials of degree and at least:",
+     "options": [
+      "two adverbials of frequency",
+      "five quotations",
+      "one modal verb",
+      "three examples of stance"
+     ],
+     "answer": 0,
+     "explain": "Two of each."
+    }
+   ]
   }
  ]
 }
