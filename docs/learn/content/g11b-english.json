@@ -15501,6 +15501,688 @@
      "explain": "Cause and effect sentences."
     }
    ]
+  },
+  {
+   "title": "Unit 5: Renewable Energy - Listening, Leaflet & Energy Debate (Section 5.2)",
+   "unit": "Unit 5 · Renewable Energy",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "5.1 writing task",
+     "q": "The 5.1 writing task asks for a structured argumentative paragraph of:",
+     "options": [
+      "150-180 words",
+      "50-70 words",
+      "300-350 words",
+      "500 words"
+     ],
+     "answer": 0,
+     "explain": "Same length as the essay task."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing task",
+     "q": "The paragraph must include a clear topic sentence, a cause-and-effect relationship, a concluding sentence and:",
+     "options": [
+      "at least two cause-and-effect structures from the grammar table",
+      "three quotations",
+      "a map",
+      "a headline"
+     ],
+     "answer": 0,
+     "explain": "Two connectors minimum."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing task",
+     "q": "The 'Remember' box says one paragraph should contain:",
+     "options": [
+      "ONE main idea only",
+      "three main ideas",
+      "as many ideas as possible",
+      "no opinion"
+     ],
+     "answer": 0,
+     "explain": "One idea per paragraph."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing task",
+     "q": "The checklist item about the opener suggests using:",
+     "options": [
+      "It is clear that... / There is no doubt that...",
+      "Once upon a time...",
+      "Dear Sir or Madam...",
+      "In my humble opinion..."
+     ],
+     "answer": 0,
+     "explain": "A formal opener."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing task",
+     "q": "The checklist says you should mention the opposite view with 'Although ...' or 'Some people believe ...' and then:",
+     "options": [
+      "refute it with However / Nevertheless",
+      "agree with it completely",
+      "ignore it",
+      "repeat it twice"
+     ],
+     "answer": 0,
+     "explain": "Concession then refutation."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing task",
+     "q": "The checklist's final item suggests closing with:",
+     "options": [
+      "In conclusion,... / To sum up,... / Therefore, it is clear that...",
+      "First,...",
+      "For example,...",
+      "Meanwhile,..."
+     ],
+     "answer": 0,
+     "explain": "A concluding formula."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing task",
+     "q": "The Remember box says linking words such as First, Furthermore, However, As a result and In conclusion are used to:",
+     "options": [
+      "connect your ideas",
+      "make the paragraph longer",
+      "replace evidence",
+      "hide the opinion"
+     ],
+     "answer": 0,
+     "explain": "They link ideas."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "Section 5.2 is titled:",
+     "options": [
+      "Renewable Energy - Powering a Sustainable Future",
+      "The Climate Crisis",
+      "Green Initiatives in Egypt",
+      "Youth Activism"
+     ],
+     "answer": 0,
+     "explain": "Section B = 5.2."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "The opening question of 5.2 is:",
+     "options": [
+      "Can Nature Power the World?",
+      "Can our planet withstand climate change?",
+      "Who should pay for energy?",
+      "Why do we waste food?"
+     ],
+     "answer": 0,
+     "explain": "Nature as a power source."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "The 5.2 introduction mentions solar farms in the Egyptian desert and:",
+     "options": [
+      "offshore wind turbines in the North Sea",
+      "hydro dams in Brazil",
+      "geothermal plants in Iceland",
+      "tidal stations in Japan"
+     ],
+     "answer": 0,
+     "explain": "Two contrasting examples."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "The 5.2 inquiry question asks: what other renewable energy solutions exist:",
+     "options": [
+      "today",
+      "in 2100",
+      "in space",
+      "in Egypt only"
+     ],
+     "answer": 0,
+     "explain": "Today's solutions."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "In the renewable energy table, solar power works because photovoltaic panels convert:",
+     "options": [
+      "sunlight into electricity",
+      "wind into heat",
+      "water into steam",
+      "earth's heat into light"
+     ],
+     "answer": 0,
+     "explain": "Sunlight to electricity."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "In the table, wind turbines harness:",
+     "options": [
+      "the kinetic energy of wind",
+      "the heat of the earth",
+      "the flow of rivers",
+      "the light of the sun"
+     ],
+     "answer": 0,
+     "explain": "Kinetic energy of wind."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "In the table, hydro power is produced when:",
+     "options": [
+      "moving water drives turbines",
+      "panels absorb sunlight",
+      "the earth's heat powers turbines",
+      "wind turns blades"
+     ],
+     "answer": 0,
+     "explain": "Moving water drives turbines."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "In the table, geothermal energy comes from:",
+     "options": [
+      "the earth's heat powering turbines",
+      "the sea's tides",
+      "burning waste",
+      "stored batteries"
+     ],
+     "answer": 0,
+     "explain": "Earth's heat."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "The table's label for solar energy is:",
+     "options": [
+      "Cost drop",
+      "Growing",
+      "Reliable",
+      "Non-stop"
+     ],
+     "answer": 0,
+     "explain": "Solar = cost drop."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "The table's label for wind energy is:",
+     "options": [
+      "Growing",
+      "Cost drop",
+      "Reliable",
+      "Non-stop"
+     ],
+     "answer": 0,
+     "explain": "Wind = growing."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "The table's label for hydro energy is:",
+     "options": [
+      "Reliable",
+      "Cost drop",
+      "Growing",
+      "Non-stop"
+     ],
+     "answer": 0,
+     "explain": "Hydro = reliable."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "The table's label for geothermal energy is:",
+     "options": [
+      "Non-stop",
+      "Reliable",
+      "Growing",
+      "Cost drop"
+     ],
+     "answer": 0,
+     "explain": "Geothermal = non-stop."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "Benban Solar Park is described in the table as:",
+     "options": [
+      "Egypt's flagship clean energy project",
+      "Africa's largest wind farm",
+      "a hydro station on the Nile",
+      "a geothermal plant in Sinai"
+     ],
+     "answer": 0,
+     "explain": "Benban is Egypt's flagship project."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "According to the table, offshore wind farms provide:",
+     "options": [
+      "consistent clean power",
+      "the cheapest fuel",
+      "heat for homes only",
+      "water for farming"
+     ],
+     "answer": 0,
+     "explain": "Consistent clean power."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "The table says hydro power provides stable power:",
+     "options": [
+      "regardless of weather",
+      "only in summer",
+      "only at night",
+      "when the wind blows"
+     ],
+     "answer": 0,
+     "explain": "Stable regardless of weather."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "Geothermal energy is described as having:",
+     "options": [
+      "a very low carbon footprint",
+      "the highest emissions",
+      "no use in industry",
+      "a short lifespan"
+     ],
+     "answer": 0,
+     "explain": "Low carbon footprint."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "The 'Analyze' discussion prompt asks about the advantages of renewable energy over:",
+     "options": [
+      "fossil fuels",
+      "batteries",
+      "electricity",
+      "turbines"
+     ],
+     "answer": 0,
+     "explain": "Renewables versus fossil fuels."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 renewable energy",
+     "q": "The 'Evaluate' discussion prompt asks how you would know if renewable energy was working in:",
+     "options": [
+      "your community",
+      "another continent",
+      "the stock market",
+      "your school book"
+     ],
+     "answer": 0,
+     "explain": "Local evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 listening",
+     "q": "The 5.2 listening text is:",
+     "options": [
+      "an expert podcast on the energy transition",
+      "a news report on wildfires",
+      "a museum audio guide",
+      "a radio advertisement"
+     ],
+     "answer": 0,
+     "explain": "A podcast extract."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 listening",
+     "q": "The podcast extract is called:",
+     "options": [
+      "Powering a Sustainable Future",
+      "Understanding Our Burning Planet",
+      "When Places Remember",
+      "Beyond the Brand"
+     ],
+     "answer": 0,
+     "explain": "Its title."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 listening",
+     "q": "The podcast's source notes say it is synthesized from IRENA global market cost drop statistics, power grid intermittency solutions and:",
+     "options": [
+      "clean energy battery storage technologies",
+      "museum attendance records",
+      "food waste surveys",
+      "advertising statistics"
+     ],
+     "answer": 0,
+     "explain": "Battery storage is named."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 listening",
+     "q": "The source notes say the podcast is structured around modal verbs used for:",
+     "options": [
+      "cautious evidence evaluation",
+      "polite requests",
+      "giving orders",
+      "telling stories"
+     ],
+     "answer": 0,
+     "explain": "Modal verbs for caution."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 listening",
+     "q": "In the podcast, Dr. Layla Hussain is talking to:",
+     "options": [
+      "Marcus Green",
+      "Dr. Amara Osei",
+      "Yasmeen Fahmy",
+      "Omar Farouk"
+     ],
+     "answer": 0,
+     "explain": "The host is Marcus Green."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 listening",
+     "q": "Which modal verb would show cautious evaluation of evidence?",
+     "options": [
+      "could",
+      "must",
+      "will",
+      "shall"
+     ],
+     "answer": 0,
+     "explain": "'Could' hedges a claim."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 listening",
+     "q": "Choose the most cautious sentence:",
+     "options": [
+      "Solar power may become the main source of electricity.",
+      "Solar power will definitely replace every other source.",
+      "Solar power must replace every other source.",
+      "Solar power is the only possible source."
+     ],
+     "answer": 0,
+     "explain": "'May' is cautious."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 listening",
+     "q": "'The figures suggest that costs .......... fall further.' Which modal keeps the claim cautious?",
+     "options": [
+      "might",
+      "must",
+      "shall",
+      "need"
+     ],
+     "answer": 0,
+     "explain": "'Might' expresses possibility."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 listening",
+     "q": "Why is cautious language useful when evaluating evidence?",
+     "options": [
+      "It shows the claim is based on evidence rather than certainty",
+      "It makes the sentence shorter",
+      "It hides the evidence",
+      "It avoids using numbers"
+     ],
+     "answer": 0,
+     "explain": "Hedged claims match the strength of the evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 gap fill",
+     "q": "Green Energy podcast gap (1): 'the global .......... energy transition'",
+     "options": [
+      "renewable",
+      "fossil",
+      "battery",
+      "economic"
+     ],
+     "answer": 0,
+     "explain": "The transition is to renewable energy."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 gap fill",
+     "q": "Green Energy podcast gap (2): 'the move away from .......... fuels is no longer just an environmental choice'",
+     "options": [
+      "fossil",
+      "renewable",
+      "battery",
+      "achievable"
+     ],
+     "answer": 0,
+     "explain": "Moving away from fossil fuels."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 gap fill",
+     "q": "Green Energy podcast gap (3): 'but an .......... one'",
+     "options": [
+      "economic",
+      "fossil",
+      "intermittency",
+      "battery"
+     ],
+     "answer": 0,
+     "explain": "A financial as well as environmental choice."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 gap fill",
+     "q": "Green Energy podcast gap (4): 'the biggest challenge remains the .......... of renewable energy'",
+     "options": [
+      "intermittency",
+      "investment",
+      "economic",
+      "achievable"
+     ],
+     "answer": 0,
+     "explain": "Intermittency = power is not constant."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 gap fill",
+     "q": "Green Energy podcast gap (5): 'advances in .......... storage are rapidly solving this problem'",
+     "options": [
+      "battery",
+      "fossil",
+      "economic",
+      "renewable"
+     ],
+     "answer": 0,
+     "explain": "Battery storage solves intermittency."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 gap fill",
+     "q": "Green Energy podcast gap (6): 'with the right .......... from governments and businesses'",
+     "options": [
+      "investment",
+      "intermittency",
+      "battery",
+      "fossil"
+     ],
+     "answer": 0,
+     "explain": "Investment from governments and businesses."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 gap fill",
+     "q": "Green Energy podcast gap (7): 'a fully renewable energy grid is .......... within our lifetime'",
+     "options": [
+      "achievable",
+      "intermittency",
+      "fossil",
+      "economic"
+     ],
+     "answer": 0,
+     "explain": "Achievable = possible to reach."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 gap fill",
+     "q": "'Intermittency' in the gap-fill text refers to the fact that renewable sources:",
+     "options": [
+      "do not produce power all the time",
+      "are always too expensive",
+      "need no investment",
+      "cannot be measured"
+     ],
+     "answer": 0,
+     "explain": "Sun and wind vary."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 gap fill",
+     "q": "The word bank for the gap fill includes all of these EXCEPT:",
+     "options": [
+      "pollution",
+      "investment",
+      "economic",
+      "achievable"
+     ],
+     "answer": 0,
+     "explain": "The bank is investment, economic, renewable, battery, fossil, intermittency, achievable."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 speaking",
+     "q": "The 5.2 speaking task is called:",
+     "options": [
+      "Energy Debate Challenge",
+      "Show and Tell",
+      "Museum Tour",
+      "Book Review"
+     ],
+     "answer": 0,
+     "explain": "A debate challenge."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 speaking",
+     "q": "Round 1 of the debate is:",
+     "options": [
+      "Power Ranking",
+      "Opportunity or Obstacle?",
+      "Who's Responsible?",
+      "Silent Reading"
+     ],
+     "answer": 0,
+     "explain": "Round 1 ranks energy sources."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 speaking",
+     "q": "Round 1 asks: 'Which renewable energy source deserves the .......... spot?'",
+     "options": [
+      "1st",
+      "last",
+      "second",
+      "third"
+     ],
+     "answer": 0,
+     "explain": "The first spot."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 speaking",
+     "q": "Round 2 of the debate asks whether the energy transition is:",
+     "options": [
+      "a golden opportunity or a dangerous challenge",
+      "cheap or free",
+      "legal or illegal",
+      "Egyptian or foreign"
+     ],
+     "answer": 0,
+     "explain": "Opportunity versus obstacle."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 speaking",
+     "q": "Round 3 asks: 'Who should lead the energy revolution - governments or ..........?'",
+     "options": [
+      "citizens",
+      "companies only",
+      "scientists only",
+      "journalists"
+     ],
+     "answer": 0,
+     "explain": "Governments or citizens."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 speaking",
+     "q": "In Round 3 students must justify their answer with strong reasons and:",
+     "options": [
+      "real examples",
+      "poems",
+      "statistics they invent",
+      "quotations from friends"
+     ],
+     "answer": 0,
+     "explain": "Real examples."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 speaking",
+     "q": "In Round 3 students are asked to challenge their partner's ideas respectfully and offer:",
+     "options": [
+      "counter-arguments",
+      "compliments only",
+      "silence",
+      "new topics"
+     ],
+     "answer": 0,
+     "explain": "Counter-arguments."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 speaking",
+     "q": "In Round 2, students should back up their argument with examples from:",
+     "options": [
+      "the podcast",
+      "the newspaper only",
+      "their own imagination",
+      "the dictionary"
+     ],
+     "answer": 0,
+     "explain": "Evidence from the podcast."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 speaking",
+     "q": "A good way to open a debate turn is:",
+     "options": [
+      "In my view, ... because ...",
+      "Once upon a time...",
+      "I don't know anything about this.",
+      "Let's change the subject."
+     ],
+     "answer": 0,
+     "explain": "State and support your view."
+    }
+   ]
   }
  ]
 }
