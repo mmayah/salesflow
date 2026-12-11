@@ -31245,6 +31245,762 @@
      "explain": "In addition."
     }
    ]
+  },
+  {
+   "title": "Unit 8: Soft Skills, Employability & the Personal Development Plan (8.3-8.4)",
+   "unit": "Unit 8 · Pathways to Progress",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "8.3 Report structure",
+     "q": "In the suggested report structure, the introduction states the purpose of the report and introduces the .......... you recommend.",
+     "options": [
+      "activity",
+      "teacher",
+      "price",
+      "school"
+     ],
+     "answer": 0,
+     "explain": "Activity."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.3 Report structure",
+     "q": "The Recommendation section describes the activity and explains how it:",
+     "options": [
+      "works",
+      "costs",
+      "ends",
+      "starts"
+     ],
+     "answer": 0,
+     "explain": "Works."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.3 Report structure",
+     "q": "The Benefits section explains how the activity will improve student behavior, teamwork, responsibility or:",
+     "options": [
+      "communication",
+      "attendance only",
+      "uniforms",
+      "prices"
+     ],
+     "answer": 0,
+     "explain": "Communication."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.3 Report structure",
+     "q": "The Benefits section also asks you to provide examples or:",
+     "options": [
+      "evidence",
+      "prices",
+      "names",
+      "dates"
+     ],
+     "answer": 0,
+     "explain": "Evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.3 Report structure",
+     "q": "The conclusion summarises your recommendation and encourages the school to .......... the activity.",
+     "options": [
+      "adopt",
+      "delay",
+      "forget",
+      "copy"
+     ],
+     "answer": 0,
+     "explain": "Adopt."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.3 Report structure",
+     "q": "The 8.3 writing task is a recommendation report of how many words?",
+     "options": [
+      "150-180",
+      "40-50",
+      "300-320",
+      "500"
+     ],
+     "answer": 0,
+     "explain": "150-180."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.3 Report structure",
+     "q": "The report is addressed to your school:",
+     "options": [
+      "principal",
+      "doctor",
+      "parent",
+      "coach"
+     ],
+     "answer": 0,
+     "explain": "Principal."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.3 Report structure",
+     "q": "The report suggests one .......... activity that could improve student behavior.",
+     "options": [
+      "Tokkatsu",
+      "sport",
+      "music",
+      "art"
+     ],
+     "answer": 0,
+     "explain": "Tokkatsu."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.3 Report structure",
+     "q": "Your report must include a clear recommendation, reasons, expected benefits and evidence from the .......... model.",
+     "options": [
+      "EJS",
+      "Pitch",
+      "Soji only",
+      "Roundtable"
+     ],
+     "answer": 0,
+     "explain": "EJS."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Soft skills",
+     "q": "Section 8.4 is titled 'The Skills Employers Really:",
+     "options": [
+      "Want'",
+      "'Ignore'",
+      "'Pay For'",
+      "'Teach'"
+     ],
+     "answer": 0,
+     "explain": "Want."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Soft skills",
+     "q": "The 8.4 opening answer says technical skills help people get jobs, while soft skills help them succeed, solve problems and work:",
+     "options": [
+      "effectively",
+      "quickly",
+      "alone",
+      "cheaply"
+     ],
+     "answer": 0,
+     "explain": "Effectively."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Soft skills",
+     "q": "The soft skills named in the 8.4 answer are communication, teamwork, adaptability and:",
+     "options": [
+      "responsibility",
+      "creativity only",
+      "speed",
+      "memory"
+     ],
+     "answer": 0,
+     "explain": "Responsibility."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Soft skills",
+     "q": "The 8.4 inquiry question asks which soft skills are most frequently requested by employers:",
+     "options": [
+      "today",
+      "in the past",
+      "in textbooks",
+      "abroad"
+     ],
+     "answer": 0,
+     "explain": "Today."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Soft skills",
+     "q": "The 8.4 Explain question asks why soft skills are essential for success in the modern:",
+     "options": [
+      "workplace",
+      "classroom",
+      "market",
+      "city"
+     ],
+     "answer": 0,
+     "explain": "Workplace."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Soft skills",
+     "q": "The 8.4 Evaluate question asks how schools can better prepare students for the challenges of the modern:",
+     "options": [
+      "workplace",
+      "exam",
+      "sport",
+      "trip"
+     ],
+     "answer": 0,
+     "explain": "Workplace."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Soft skills",
+     "q": "The 8.4 JRE box asks to what extent employability skills contribute to career:",
+     "options": [
+      "success",
+      "stress",
+      "travel",
+      "income"
+     ],
+     "answer": 0,
+     "explain": "Success."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Soft skills",
+     "q": "The 8.4 listening text is called 'From School to:",
+     "options": [
+      "Work'",
+      "'Home'",
+      "'Market'",
+      "'University'"
+     ],
+     "answer": 0,
+     "explain": "Work."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Soft skills",
+     "q": "The listening text is adapted from a workforce development and education .......... report.",
+     "options": [
+      "reform",
+      "sport",
+      "weather",
+      "travel"
+     ],
+     "answer": 0,
+     "explain": "Reform."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Soft skills",
+     "q": "The first 8.4 listening question asks why employers are looking for more than academic .......... today.",
+     "options": [
+      "qualifications",
+      "prices",
+      "holidays",
+      "uniforms"
+     ],
+     "answer": 0,
+     "explain": "Qualifications."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Soft skills",
+     "q": "The second 8.4 listening question asks what .......... employers value in addition to technical knowledge.",
+     "options": [
+      "qualities",
+      "prices",
+      "places",
+      "numbers"
+     ],
+     "answer": 0,
+     "explain": "Qualities."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Listening",
+     "q": "The p.87 Analyze question asks how education systems are changing to meet the needs of the modern:",
+     "options": [
+      "workplace",
+      "family",
+      "city",
+      "exam"
+     ],
+     "answer": 0,
+     "explain": "Workplace."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Listening",
+     "q": "Another Analyze question asks how the Egyptian-Japanese School helps students develop .......... skills.",
+     "options": [
+      "employability",
+      "sporting",
+      "musical",
+      "cooking"
+     ],
+     "answer": 0,
+     "explain": "Employability."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Listening",
+     "q": "The Evaluate question asks why the transition from school to work is considered an important:",
+     "options": [
+      "challenge",
+      "holiday",
+      "price",
+      "exam"
+     ],
+     "answer": 0,
+     "explain": "Challenge."
+    },
+    {
+     "type": "tf",
+     "topic": "8.4 T/F/NG",
+     "q": "Employers only care about academic qualifications.",
+     "answer": false,
+     "explain": "The text says employers look for more than qualifications."
+    },
+    {
+     "type": "tf",
+     "topic": "8.4 T/F/NG",
+     "q": "Communication and teamwork are important workplace skills.",
+     "answer": true,
+     "explain": "They are named as core soft skills."
+    },
+    {
+     "type": "tf",
+     "topic": "8.4 T/F/NG",
+     "q": "Technical knowledge is always more difficult to teach than responsibility.",
+     "answer": false,
+     "explain": "The text says technical knowledge can be taught relatively quickly, while core values take years."
+    },
+    {
+     "type": "tf",
+     "topic": "8.4 T/F/NG",
+     "q": "The EJS model includes collaborative activities and classroom responsibilities.",
+     "answer": true,
+     "explain": "Tokkatsu and Cleaning Time are exactly that."
+    },
+    {
+     "type": "tf",
+     "topic": "8.4 T/F/NG",
+     "q": "Modern education aims to prepare students for both life and work.",
+     "answer": true,
+     "explain": "The EJS model prepares students for exams and for life."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Vocabulary",
+     "q": "'Employability' means:",
+     "options": [
+      "the skills needed to gain and keep a job",
+      "to be able to adjust to new situations",
+      "certificates or degrees",
+      "moving from education to employment"
+     ],
+     "answer": 0,
+     "explain": "Skills to gain and keep a job."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Vocabulary",
+     "q": "'Adaptable' means:",
+     "options": [
+      "to be able to adjust to new situations",
+      "the skills needed to keep a job",
+      "a certificate from a course",
+      "the move from school to work"
+     ],
+     "answer": 0,
+     "explain": "Able to adjust."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Vocabulary",
+     "q": "'Academic qualifications' means:",
+     "options": [
+      "certificates or degrees gained by completing courses or passing examinations",
+      "skills needed to keep a job",
+      "moving from education to employment",
+      "adjusting to new situations"
+     ],
+     "answer": 0,
+     "explain": "Certificates or degrees."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Vocabulary",
+     "q": "'Transition from school to work' means:",
+     "options": [
+      "moving from education to employment",
+      "passing an exam",
+      "changing schools",
+      "starting a course"
+     ],
+     "answer": 0,
+     "explain": "Moving into employment."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Vocabulary",
+     "q": "Sentence gap 1: Good .......... can help you find a suitable job.",
+     "options": [
+      "employability",
+      "adaptable",
+      "academic qualifications",
+      "transition"
+     ],
+     "answer": 0,
+     "explain": "Employability."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Vocabulary",
+     "q": "Sentence gap 2: Students need support during their .......... .",
+     "options": [
+      "transition from school to work",
+      "employability",
+      "adaptable",
+      "academic qualifications"
+     ],
+     "answer": 0,
+     "explain": "Transition from school to work."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Vocabulary",
+     "q": "Sentence gap 3: Employees should be .......... because they often face changing conditions.",
+     "options": [
+      "adaptable",
+      "employability",
+      "academic",
+      "qualified"
+     ],
+     "answer": 0,
+     "explain": "Adaptable."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Vocabulary",
+     "q": "Sentence gap 4: Education should improve students' .......... and prepare them for future careers.",
+     "options": [
+      "employability",
+      "transition",
+      "adaptable",
+      "examinations"
+     ],
+     "answer": 0,
+     "explain": "Employability."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Speaking",
+     "q": "The 8.4 speaking task is called Career Skills:",
+     "options": [
+      "Ranking",
+      "Pitch",
+      "Roundtable",
+      "Report"
+     ],
+     "answer": 0,
+     "explain": "Ranking."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Speaking",
+     "q": "You rank five skills from the most important to the:",
+     "options": [
+      "least important",
+      "most difficult",
+      "most expensive",
+      "least common"
+     ],
+     "answer": 0,
+     "explain": "Least important."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Speaking",
+     "q": "Which skill is in the ranking list?",
+     "options": [
+      "Leadership",
+      "Cooking",
+      "Drawing",
+      "Singing"
+     ],
+     "answer": 0,
+     "explain": "Leadership."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Speaking",
+     "q": "The ranking list also includes communication, teamwork, adaptability and:",
+     "options": [
+      "problem-solving",
+      "typing",
+      "driving",
+      "farming"
+     ],
+     "answer": 0,
+     "explain": "Problem-solving."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Speaking",
+     "q": "The requirements ask you to explain your:",
+     "options": [
+      "ranking",
+      "prices",
+      "holidays",
+      "marks"
+     ],
+     "answer": 0,
+     "explain": "Ranking."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Speaking",
+     "q": "You must use at least two expressions of:",
+     "options": [
+      "opinion",
+      "time",
+      "place",
+      "quantity"
+     ],
+     "answer": 0,
+     "explain": "Opinion."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Speaking",
+     "q": "Which useful expression is given for stating an opinion?",
+     "options": [
+      "In my opinion ...",
+      "As a result ...",
+      "Furthermore ...",
+      "It is recommended that ..."
+     ],
+     "answer": 0,
+     "explain": "In my opinion."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Speaking",
+     "q": "Another useful expression is: 'I .......... believe that ...'",
+     "options": [
+      "strongly",
+      "never",
+      "rarely",
+      "hardly"
+     ],
+     "answer": 0,
+     "explain": "Strongly."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Speaking",
+     "q": "The third useful expression pattern is: 'This skill is important because ...' and then:",
+     "options": [
+      "Therefore, ...",
+      "However, ...",
+      "Although, ...",
+      "Meanwhile, ..."
+     ],
+     "answer": 0,
+     "explain": "Therefore."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "The 8.4 writing model is the Personal .......... Plan.",
+     "options": [
+      "Development",
+      "Delivery",
+      "Design",
+      "Defence"
+     ],
+     "answer": 0,
+     "explain": "Development."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "A PDP helps you identify the skills you want to improve and the .......... you will take to achieve your goals.",
+     "options": [
+      "actions",
+      "prices",
+      "holidays",
+      "notes"
+     ],
+     "answer": 0,
+     "explain": "Actions."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "The 'Clear Goal' feature asks you to identify the .......... you want to develop.",
+     "options": [
+      "skill",
+      "price",
+      "place",
+      "person"
+     ],
+     "answer": 0,
+     "explain": "Skill."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "The 'Stating Goals' feature asks you to explain why the skill is important for your future:",
+     "options": [
+      "career",
+      "holiday",
+      "school",
+      "family"
+     ],
+     "answer": 0,
+     "explain": "Career."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "The 'Action Plan' feature asks you to describe the .......... you will take to improve the skill.",
+     "options": [
+      "steps",
+      "prices",
+      "people",
+      "books"
+     ],
+     "answer": 0,
+     "explain": "Steps."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "The 'Realistic Targets' feature asks you to set achievable goals and .......... actions.",
+     "options": [
+      "practical",
+      "expensive",
+      "hidden",
+      "slow"
+     ],
+     "answer": 0,
+     "explain": "Practical."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "The 'Future Focus' feature asks you to explain how the skill will help you .......... in the future.",
+     "options": [
+      "succeed",
+      "travel",
+      "rest",
+      "save"
+     ],
+     "answer": 0,
+     "explain": "Succeed."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "Which phrase belongs to 'Stating Goals' (item 1)?",
+     "options": [
+      "I would like to improve ...",
+      "This skill is important because ...",
+      "I plan to ...",
+      "To achieve this goal, I will ..."
+     ],
+     "answer": 0,
+     "explain": "I would like to improve."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "Which phrase belongs to 'Stating Goals' (item 2)?",
+     "options": [
+      "My goal is to strengthen ...",
+      "It will help me ...",
+      "I will practice ...",
+      "I intend to ..."
+     ],
+     "answer": 0,
+     "explain": "My goal is to strengthen."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "Which phrase belongs to 'Explaining Reasons'?",
+     "options": [
+      "Employers value this skill because ...",
+      "I plan to ...",
+      "I would like to improve ...",
+      "I will practice ..."
+     ],
+     "answer": 0,
+     "explain": "Employers value this skill because."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "Which phrase belongs to 'Describing Actions' (item 1)?",
+     "options": [
+      "I intend to ...",
+      "My goal is to strengthen ...",
+      "This skill is important because ...",
+      "Employers value this skill because ..."
+     ],
+     "answer": 0,
+     "explain": "I intend to."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "Which phrase belongs to 'Describing Actions' (item 2)?",
+     "options": [
+      "To achieve this goal, I will ...",
+      "One skill I need to develop is ...",
+      "It will help me ...",
+      "I would like to improve ..."
+     ],
+     "answer": 0,
+     "explain": "To achieve this goal."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "In the PDP suggested structure, the Goal section explains why the skill is:",
+     "options": [
+      "important",
+      "expensive",
+      "difficult",
+      "new"
+     ],
+     "answer": 0,
+     "explain": "Important."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "In the PDP suggested structure, the Action Plan describes the steps you will take to .......... it.",
+     "options": [
+      "develop",
+      "avoid",
+      "hide",
+      "copy"
+     ],
+     "answer": 0,
+     "explain": "Develop."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.4 Writing",
+     "q": "In the PDP suggested structure, the conclusion explains how the skill will support your future:",
+     "options": [
+      "career",
+      "holiday",
+      "family",
+      "school"
+     ],
+     "answer": 0,
+     "explain": "Career."
+    }
+   ]
   }
  ]
 }
