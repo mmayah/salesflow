@@ -16183,6 +16183,818 @@
      "explain": "State and support your view."
     }
    ]
+  },
+  {
+   "title": "Unit 5: Modals & Informational Leaflet + Egypt's Green Projects (5.2 end & 5.3)",
+   "unit": "Unit 5 · Modals & Leaflet + Egypt's Green Projects",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "In the grammar focus table, 'can / could' express:",
+     "options": [
+      "possibility or potential",
+      "recommendations or obligations",
+      "strong necessity",
+      "past habits"
+     ],
+     "answer": 0,
+     "explain": "Possibility and potential."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "In the grammar focus table, 'should / ought to' are used to:",
+     "options": [
+      "give recommendations or obligations",
+      "express certainty about the past",
+      "ask questions",
+      "show ability"
+     ],
+     "answer": 0,
+     "explain": "Recommendation and obligation."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "In the grammar focus table, 'may / might' express:",
+     "options": [
+      "uncertainty or hedge debatable claims",
+      "certainty",
+      "strong orders",
+      "future plans only"
+     ],
+     "answer": 0,
+     "explain": "They hedge a claim."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "In the grammar focus table, 'must' expresses:",
+     "options": [
+      "strong necessity or urgency",
+      "polite permission",
+      "a past action",
+      "a suggestion only"
+     ],
+     "answer": 0,
+     "explain": "Necessity and urgency."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "'Solar energy .......... power entire cities by 2050.' Which modal shows possibility?",
+     "options": [
+      "could",
+      "must",
+      "should",
+      "ought to"
+     ],
+     "answer": 0,
+     "explain": "Possibility = could."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "'Households .......... switch to renewable energy sources.' Which modal gives a recommendation?",
+     "options": [
+      "should",
+      "might",
+      "could",
+      "may"
+     ],
+     "answer": 0,
+     "explain": "Recommendation = should."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "'Battery storage technology .......... solve the problem of intermittency.' Which modal hedges the claim?",
+     "options": [
+      "may",
+      "must",
+      "can",
+      "will"
+     ],
+     "answer": 0,
+     "explain": "'May' hedges."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "'Governments .......... invest in clean energy infrastructure now.' Which modal shows urgency?",
+     "options": [
+      "must",
+      "might",
+      "could",
+      "may"
+     ],
+     "answer": 0,
+     "explain": "Urgency = must."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "Which statement about modal verbs is correct?",
+     "options": [
+      "They never change form - no -s, -ed or -ing",
+      "They take -s in the third person",
+      "They take -ed in the past",
+      "They take -ing in continuous forms"
+     ],
+     "answer": 0,
+     "explain": "Modals are invariable."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "How do you make a modal verb negative?",
+     "options": [
+      "Add 'not' after it",
+      "Add 'do not' before it",
+      "Add 'no' before the subject",
+      "Add '-n't' to the main verb"
+     ],
+     "answer": 0,
+     "explain": "Modal + not."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "How do you form a question with a modal verb?",
+     "options": [
+      "Move the modal before the subject",
+      "Add 'do' before the subject",
+      "Add 'is' before the modal",
+      "Change the modal's form"
+     ],
+     "answer": 0,
+     "explain": "Inversion with the modal."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "Grammar in Context 1: 'Wind farms .......... generate enough electricity to power entire regions when supported by proper infrastructure.' (ability/capacity)",
+     "options": [
+      "can",
+      "should",
+      "must",
+      "might"
+     ],
+     "answer": 0,
+     "explain": "Ability = can."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "Grammar in Context 2: 'Governments .......... invest more in renewable energy to reduce long-term environmental damage.' (advice/recommendation)",
+     "options": [
+      "should",
+      "can",
+      "might",
+      "may"
+     ],
+     "answer": 0,
+     "explain": "Advice = should."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "Grammar in Context 3: 'Experts believe that electric vehicles .......... become the global standard within a decade, although this is not certain.' (possibility)",
+     "options": [
+      "may",
+      "must",
+      "should",
+      "ought to"
+     ],
+     "answer": 0,
+     "explain": "'Although this is not certain' calls for may/might."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "Grammar in Context 4: 'In the future, battery storage technology .......... solve the problem of intermittency, but more research is still needed.' (possibility)",
+     "options": [
+      "might",
+      "must",
+      "should",
+      "can"
+     ],
+     "answer": 0,
+     "explain": "Possibility with doubt."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "Grammar in Context 5: 'Schools .......... consider installing solar panels to reduce energy costs and promote sustainability.' (advice/recommendation)",
+     "options": [
+      "should",
+      "must",
+      "may",
+      "can"
+     ],
+     "answer": 0,
+     "explain": "Advice = should/ought to."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 modals",
+     "q": "Which sentence is NOT cautious enough for a debatable claim?",
+     "options": [
+      "Renewable energy will certainly replace every fossil fuel plant by 2030.",
+      "Renewable energy could replace many fossil fuel plants.",
+      "Renewable energy may replace many fossil fuel plants.",
+      "Renewable energy might replace many fossil fuel plants."
+     ],
+     "answer": 0,
+     "explain": "'Will certainly' overstates the evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "An informational leaflet is defined in the unit as a printed or digital document designed to provide:",
+     "options": [
+      "concise, factual and easy-to-read information",
+      "long academic arguments",
+      "fictional stories",
+      "poetry"
+     ],
+     "answer": 0,
+     "explain": "Concise and factual."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "The purpose of a leaflet is to educate the reader, raise awareness, or:",
+     "options": [
+      "explain a process in a way that is quick to digest",
+      "entertain with jokes",
+      "sell a product only",
+      "list references"
+     ],
+     "answer": 0,
+     "explain": "Explain a process simply."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "The first key feature of a leaflet is an eye-catching headline that grabs attention using:",
+     "options": [
+      "a question or bold statement",
+      "a footnote",
+      "a table of contents",
+      "a bibliography"
+     ],
+     "answer": 0,
+     "explain": "Question or bold statement."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "Subheadings in a leaflet help to:",
+     "options": [
+      "organize content into clear, easy-to-navigate sections",
+      "replace the headline",
+      "add decoration only",
+      "hide information"
+     ],
+     "answer": 0,
+     "explain": "They organise sections."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "Bullet points in a leaflet present key information:",
+     "options": [
+      "concisely and accessibly",
+      "in long paragraphs",
+      "in rhyme",
+      "in code"
+     ],
+     "answer": 0,
+     "explain": "Short and clear."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "A call to action in a leaflet encourages the reader to:",
+     "options": [
+      "do something specific, such as 'Switch to solar today!'",
+      "read slowly",
+      "ignore the topic",
+      "copy the text"
+     ],
+     "answer": 0,
+     "explain": "A specific action."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "The tone and register of a leaflet should be:",
+     "options": [
+      "friendly yet informative for the intended audience",
+      "formal and legal",
+      "sarcastic",
+      "technical only"
+     ],
+     "answer": 0,
+     "explain": "Friendly and informative."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "Visuals in a leaflet are used to:",
+     "options": [
+      "support and enhance the written text",
+      "replace all the writing",
+      "make it longer",
+      "confuse the reader"
+     ],
+     "answer": 0,
+     "explain": "They support the text."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "The sample leaflet's headline is:",
+     "options": [
+      "Why are you still paying for energy the sun gives for free?",
+      "Switch to Solar Today.",
+      "What is Solar Energy?",
+      "Ready to make a difference?"
+     ],
+     "answer": 0,
+     "explain": "A question as the headline."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "The sample leaflet's subtitle promises 'Everything you need to know about switching to solar - and':",
+     "options": [
+      "why young people are leading the charge",
+      "why prices will fall",
+      "how to build a panel",
+      "where to buy batteries"
+     ],
+     "answer": 0,
+     "explain": "Youth leadership is the angle."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "In the sample leaflet, the section 'What is Solar Energy?' explains that solar panels capture sunlight and:",
+     "options": [
+      "convert it into electricity for your home",
+      "store it as heat only",
+      "send it straight to factories",
+      "turn it into water"
+     ],
+     "answer": 0,
+     "explain": "Sunlight into electricity."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "The sample leaflet says excess energy can be:",
+     "options": [
+      "stored or sold back to the grid",
+      "thrown away",
+      "used to pump water only",
+      "converted into fuel"
+     ],
+     "answer": 0,
+     "explain": "Stored or sold to the grid."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "'Why Should Young People Care?' argues that climate change is your generation's biggest challenge and solar can be:",
+     "options": [
+      "a practical solution",
+      "a distant dream",
+      "someone else's job",
+      "too expensive to consider"
+     ],
+     "answer": 0,
+     "explain": "A practical solution."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "The sample leaflet notes that young people are already:",
+     "options": [
+      "running solar-powered startups",
+      "building wind farms abroad",
+      "writing energy laws",
+      "closing power stations"
+     ],
+     "answer": 0,
+     "explain": "Solar startups led by young people."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "'How Do You Get Started?' advises talking to parents or your school about installing:",
+     "options": [
+      "rooftop solar panels",
+      "a diesel generator",
+      "a water tank",
+      "a wind turbine on the roof"
+     ],
+     "answer": 0,
+     "explain": "Rooftop panels."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "The leaflet suggests starting small with:",
+     "options": [
+      "solar-powered chargers",
+      "a full solar farm",
+      "an electric car",
+      "a home battery wall"
+     ],
+     "answer": 0,
+     "explain": "Small first step."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "The leaflet's call to action invites readers to search online or ask a teacher to arrange:",
+     "options": [
+      "a solar workshop",
+      "a school trip abroad",
+      "a science exam",
+      "a poster competition"
+     ],
+     "answer": 0,
+     "explain": "A solar workshop."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "The leaflet's final call-to-action line is:",
+     "options": [
+      "Switch to Solar Today.",
+      "Read more tomorrow.",
+      "Wait and see.",
+      "Ask your parents for money."
+     ],
+     "answer": 0,
+     "explain": "A short imperative."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "The Writing Reflection asks students to use modal verbs in the leaflet to make recommendations and:",
+     "options": [
+      "evaluate energy solutions with appropriate caution",
+      "hide the disadvantages",
+      "sound more formal",
+      "avoid the topic"
+     ],
+     "answer": 0,
+     "explain": "Recommend and hedge."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.2 leaflet",
+     "q": "The Writing Reflection warns against:",
+     "options": [
+      "stating everything as absolute fact",
+      "using bullet points",
+      "using visuals",
+      "using a headline"
+     ],
+     "answer": 0,
+     "explain": "Avoid absolute claims."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "Section 5.3 is titled:",
+     "options": [
+      "Greening Projects in Egypt",
+      "Renewable Energy",
+      "The Climate Crisis",
+      "Egypt's Water Crisis"
+     ],
+     "answer": 0,
+     "explain": "Section C = 5.3."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "Section 5.3 belongs to Section B of the unit, titled:",
+     "options": [
+      "Egypt's Green Change Makers",
+      "Sharing the Planet",
+      "Youth in Action",
+      "Green Energy Guide"
+     ],
+     "answer": 0,
+     "explain": "Section B = Egypt's Green Change Makers."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "The opening question of 5.3 is:",
+     "options": [
+      "What is Egypt's plan to turn green?",
+      "Can Nature Power the World?",
+      "Who should lead the revolution?",
+      "Why is the sea rising?"
+     ],
+     "answer": 0,
+     "explain": "Egypt's green plan."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "In 5.3 you will read about real environmental initiatives, evaluate their effectiveness and consider what more can be done by governments and:",
+     "options": [
+      "by individuals",
+      "by foreign companies",
+      "by schools only",
+      "by tourists"
+     ],
+     "answer": 0,
+     "explain": "Governments and individuals."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "The 5.3 inquiry question asks how green projects are helping Egypt respond to:",
+     "options": [
+      "environmental challenges",
+      "economic problems only",
+      "traffic problems only",
+      "educational needs"
+     ],
+     "answer": 0,
+     "explain": "Environmental challenges."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "The 5.3 discussion prompt 'Evaluate' asks which is more important for Egypt's green future:",
+     "options": [
+      "government projects or individual actions",
+      "money or time",
+      "schools or hospitals",
+      "cities or villages"
+     ],
+     "answer": 0,
+     "explain": "Projects versus individuals."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "The poster in 5.3 is titled:",
+     "options": [
+      "Climate Change in Egypt - Act Today ... Protect Tomorrow",
+      "Green Energy Guide",
+      "Powering a Sustainable Future",
+      "Egypt's Journey to Space"
+     ],
+     "answer": 0,
+     "explain": "The poster's title."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "According to the poster, sea level rise is a risk to:",
+     "options": [
+      "coastal cities like Alexandria",
+      "desert oases",
+      "mountain villages",
+      "inland lakes only"
+     ],
+     "answer": 0,
+     "explain": "Alexandria is named."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "The poster's central element reads:",
+     "options": [
+      "Water is Life",
+      "Energy is Money",
+      "Trees are Shade",
+      "Cities are Growing"
+     ],
+     "answer": 0,
+     "explain": "Water is life."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "Which of these is NOT one of the poster's 'What can we do?' actions?",
+     "options": [
+      "Build more factories",
+      "Save energy",
+      "Save water",
+      "Reduce, reuse, recycle"
+     ],
+     "answer": 0,
+     "explain": "The poster lists energy, water, recycling, public transport and awareness."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "The poster's 'What can we do?' actions are saving energy, saving water, reduce-reuse-recycle, using public transport and:",
+     "options": [
+      "spreading awareness",
+      "building dams",
+      "buying new cars",
+      "importing food"
+     ],
+     "answer": 0,
+     "explain": "Awareness is the fifth."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "The poster names which environmental problems affecting Egypt?",
+     "options": [
+      "Air pollution, higher temperatures and drought, and sea level rise",
+      "Earthquakes and volcanoes",
+      "Snowstorms and hail",
+      "Tsunamis only"
+     ],
+     "answer": 0,
+     "explain": "Three named problems."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "The poster's caption calls Benban Solar Park:",
+     "options": [
+      "Egypt's major green initiative",
+      "Africa's first wind farm",
+      "a new city in the desert",
+      "a water treatment plant"
+     ],
+     "answer": 0,
+     "explain": "The caption names Benban."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "The poster says renewable energy is needed for:",
+     "options": [
+      "a better future",
+      "cheaper cars",
+      "longer summers",
+      "bigger cities"
+     ],
+     "answer": 0,
+     "explain": "A better future."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 Egypt",
+     "q": "The poster's slogan 'Small actions can make a big difference' appears next to:",
+     "options": [
+      "practical everyday actions",
+      "the solar park",
+      "the map of Egypt",
+      "the title"
+     ],
+     "answer": 0,
+     "explain": "Small actions add up."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening",
+     "q": "The 5.3 listening is titled:",
+     "options": [
+      "Greening Projects in Egypt",
+      "Powering a Sustainable Future",
+      "The Energy Transition",
+      "Egypt's Water Story"
+     ],
+     "answer": 0,
+     "explain": "The case study's title."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening",
+     "q": "The source note says the case study is custom-synthesized from official Ministry of Environment briefings on Benban Solar Park infrastructure, national 'Go Green' initiative metrics and:",
+     "options": [
+      "municipal e-waste recycling frameworks",
+      "tourism statistics",
+      "museum reports",
+      "school exam results"
+     ],
+     "answer": 0,
+     "explain": "E-waste recycling is named."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening",
+     "q": "The source note says the case study is designed to embed target:",
+     "options": [
+      "adverbials of degree and frequency",
+      "conditional sentences",
+      "passive voice",
+      "reported questions"
+     ],
+     "answer": 0,
+     "explain": "Adverbials of degree and frequency."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening",
+     "q": "Which adverb shows degree?",
+     "options": [
+      "extremely",
+      "often",
+      "always",
+      "never"
+     ],
+     "answer": 0,
+     "explain": "Degree: extremely."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening",
+     "q": "Which adverb shows frequency?",
+     "options": [
+      "frequently",
+      "completely",
+      "slightly",
+      "totally"
+     ],
+     "answer": 0,
+     "explain": "Frequency: frequently."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening",
+     "q": "Listening A, item 1: what is the purpose of the Benban Solar Park?",
+     "options": [
+      "To produce clean electricity and reduce pollution",
+      "To create jobs for local people",
+      "To attract tourists to the area",
+      "To replace all fossil fuel plants in Egypt"
+     ],
+     "answer": 0,
+     "explain": "Clean electricity and less pollution."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening",
+     "q": "Listening A, item 2: what does the 'Go Green Initiative' encourage people to do?",
+     "options": [
+      "Reduce plastic use and recycle waste",
+      "Travel less",
+      "Buy more products",
+      "Build more factories"
+     ],
+     "answer": 0,
+     "explain": "Plastic and recycling."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening",
+     "q": "Listening A, item 3: what does the Green Cities Program aim to do?",
+     "options": [
+      "Make cities healthier and more sustainable",
+      "Build more buildings in Cairo",
+      "Increase traffic in cities",
+      "Reduce the number of schools"
+     ],
+     "answer": 0,
+     "explain": "Healthier, sustainable cities."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening",
+     "q": "Listening A, item 4: what is done about electronic waste in Egypt?",
+     "options": [
+      "New laws and programs help manage it safely",
+      "It is being sent to other countries",
+      "It is being burned to produce energy",
+      "Nothing is being done about it"
+     ],
+     "answer": 0,
+     "explain": "Laws and programmes."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.3 listening",
+     "q": "Listening A, item 5: what does the speaker say is needed for Egypt's sustainability efforts to succeed?",
+     "options": [
+      "Both government action and individual behavior change",
+      "Only government action",
+      "Only individual action",
+      "International help only"
+     ],
+     "answer": 0,
+     "explain": "Both are needed."
+    }
+   ]
   }
  ]
 }
