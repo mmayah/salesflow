@@ -42581,6 +42581,519 @@
      "explain": "False: it is shaped by the expected reaction, not only usefulness."
     }
    ]
+  },
+  {
+   "title": "Consolidation Review E: the Fayoum Planting Message, Word Forms, Structure Cloze, Text Replacement & the Renewable Energy Paragraph (pp.160-161)",
+   "unit": "Unit 10 · Behind the Buy",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Review E 5",
+     "q": "Review E Q5: the message is about a community planting day in which city?",
+     "options": [
+      "Fayoum",
+      "Alexandria",
+      "Cairo",
+      "Luxor"
+     ],
+     "answer": 0,
+     "explain": "Fayoum."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 5",
+     "q": "Volunteers will plant .......... trees beside public walking routes.",
+     "options": [
+      "native",
+      "imported",
+      "fruit only",
+      "young"
+     ],
+     "answer": 0,
+     "explain": "Native trees."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 5",
+     "q": "Volunteers will also teach families how to .......... for the trees.",
+     "options": [
+      "care",
+      "pay",
+      "water only",
+      "sell"
+     ],
+     "answer": 0,
+     "explain": "How to care for them."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 5",
+     "q": "Throwing rubbish around new plants can damage .......... and lead to poor growth.",
+     "options": [
+      "roots",
+      "branches",
+      "leaves",
+      "fruit"
+     ],
+     "answer": 0,
+     "explain": "Damage roots."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 5",
+     "q": "Visitors are asked to bring a .......... water bottle.",
+     "options": [
+      "refillable",
+      "plastic",
+      "large",
+      "frozen"
+     ],
+     "answer": 0,
+     "explain": "A refillable water bottle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 5",
+     "q": "Visitors are asked to use the marked:",
+     "options": [
+      "bins",
+      "paths",
+      "trees",
+      "bottles"
+     ],
+     "answer": 0,
+     "explain": "The marked bins."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 5",
+     "q": "If the weather becomes too hot, organisers will move activities to the .......... area.",
+     "options": [
+      "shaded",
+      "indoor",
+      "far",
+      "sports"
+     ],
+     "answer": 0,
+     "explain": "The shaded area."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 5",
+     "q": "In hot weather the organisers will also provide .......... water.",
+     "options": [
+      "drinking",
+      "salt",
+      "hot",
+      "bottled only"
+     ],
+     "answer": 0,
+     "explain": "Drinking water."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 5",
+     "q": "Q5 (1) asks you to identify two .......... that visitors are asked to take.",
+     "options": [
+      "actions",
+      "risks",
+      "routes",
+      "dates"
+     ],
+     "answer": 0,
+     "explain": "Two actions."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 5",
+     "q": "Q5 (1) also asks how one action .......... the planting area.",
+     "options": [
+      "protects",
+      "damages",
+      "covers",
+      "changes"
+     ],
+     "answer": 0,
+     "explain": "How it protects the area."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 5",
+     "q": "Q5 (2): a visitor wants to leave a plastic bottle beside a newly planted tree. The responsible advice is to use the marked bins, because rubbish can damage roots and lead to poor:",
+     "options": [
+      "growth",
+      "weather",
+      "routes",
+      "bottles"
+     ],
+     "answer": 0,
+     "explain": "Poor growth."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 5",
+     "q": "Q5 (2) requires you to support your answer with the:",
+     "options": [
+      "message",
+      "dictionary",
+      "news",
+      "audio"
+     ],
+     "answer": 0,
+     "explain": "With the message."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 6",
+     "q": "Review E Q6 (1): The Buddy Bench encouraged greater .......... (include) among students who felt left out.",
+     "options": [
+      "inclusion",
+      "inclusive",
+      "including",
+      "included"
+     ],
+     "answer": 0,
+     "explain": "Inclusion."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 6",
+     "q": "Review E Q6 (2): The organizers checked every claim to improve the .......... (rely) of the campaign.",
+     "options": [
+      "reliability",
+      "reliable",
+      "reliably",
+      "reliance"
+     ],
+     "answer": 0,
+     "explain": "Reliability."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 6",
+     "q": "Review E Q6 (3): Responsible .......... (consume) can reduce waste and unnecessary purchases.",
+     "options": [
+      "consumption",
+      "consumer",
+      "consuming",
+      "consumed"
+     ],
+     "answer": 0,
+     "explain": "Consumption."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 7",
+     "q": "Review E Q7 (1): Last month, Salma .......... (have) her volunteer badge printed by the school office.",
+     "options": [
+      "had",
+      "has",
+      "is having",
+      "have"
+     ],
+     "answer": 0,
+     "explain": "Had (have something done)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 7",
+     "q": "Review E Q7 (2): The project was .......... (such) welcoming that she soon felt part of the team.",
+     "options": [
+      "so",
+      "such",
+      "too",
+      "enough"
+     ],
+     "answer": 0,
+     "explain": "So welcoming that."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 7",
+     "q": "Review E Q7 (3): She .......... (believe) that reuse can reduce waste.",
+     "options": [
+      "believes",
+      "is believing",
+      "believe",
+      "believed in now"
+     ],
+     "answer": 0,
+     "explain": "Believes: stative verb."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 7",
+     "q": "Review E Q7 (4): and she .......... (plan) a swap event at the moment.",
+     "options": [
+      "is planning",
+      "plans",
+      "plan",
+      "has plan"
+     ],
+     "answer": 0,
+     "explain": "Is planning."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 7",
+     "q": "Review E Q7 (5): If more students take part, the school .......... (reduce) the number of usable items thrown away.",
+     "options": [
+      "will reduce",
+      "would reduce",
+      "reduces will",
+      "reduced"
+     ],
+     "answer": 0,
+     "explain": "Will reduce."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 8",
+     "q": "Review E Q8 text: a new student may feel .......... and begin to withdraw from group activities.",
+     "options": [
+      "unseen",
+      "angry",
+      "proud",
+      "ready"
+     ],
+     "answer": 0,
+     "explain": "Unseen."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 8",
+     "q": "Review E Q8 text: a genuine connection can .......... open a door to belonging.",
+     "options": [
+      "crack",
+      "push",
+      "break",
+      "open wide"
+     ],
+     "answer": 0,
+     "explain": "Crack open a door."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 8",
+     "q": "Review E Q8 (1): 'Not noticed or acknowledged by others' is replaced from the text by:",
+     "options": [
+      "unseen",
+      "withdraw",
+      "belonging",
+      "afterthought"
+     ],
+     "answer": 0,
+     "explain": "Unseen."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 8",
+     "q": "Review E Q8 (2): 'Stop taking part or pull back' is replaced by:",
+     "options": [
+      "withdraw",
+      "unseen",
+      "belonging",
+      "noticed"
+     ],
+     "answer": 0,
+     "explain": "Withdraw."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 8",
+     "q": "Review E Q8 (3): 'A sincere and meaningful relationship' is replaced by:",
+     "options": [
+      "a genuine connection",
+      "an afterthought",
+      "a simple invitation",
+      "a short conversation"
+     ],
+     "answer": 0,
+     "explain": "A genuine connection."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 8",
+     "q": "Review E Q8 (4): 'Make a new opportunity or connection possible' is replaced by:",
+     "options": [
+      "crack open a door",
+      "feel unseen",
+      "be valued",
+      "withdraw"
+     ],
+     "answer": 0,
+     "explain": "Crack open a door."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 8",
+     "q": "Review E Q8 (5): 'Feeling accepted, noticed, and valued as part of a group' is replaced by:",
+     "options": [
+      "belonging",
+      "noticed",
+      "valued",
+      "invitation"
+     ],
+     "answer": 0,
+     "explain": "Belonging."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 8",
+     "q": "Review E Q8 text: what first seems like an .......... can become the beginning of a stronger relationship.",
+     "options": [
+      "afterthought",
+      "invitation only",
+      "answer",
+      "accident"
+     ],
+     "answer": 0,
+     "explain": "An afterthought."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 9",
+     "q": "Review E Q9 topic: Renewable Energy vs .......... Fuels.",
+     "options": [
+      "Fossil",
+      "Natural",
+      "Liquid",
+      "Cheap"
+     ],
+     "answer": 0,
+     "explain": "Fossil fuels."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 9",
+     "q": "The task names three renewable sources: solar, wind and:",
+     "options": [
+      "hydropower",
+      "coal",
+      "oil",
+      "gas"
+     ],
+     "answer": 0,
+     "explain": "Hydropower."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 9",
+     "q": "Renewable energy is expanding around the world to reduce pollution and depend less on fossil fuels like oil, coal and:",
+     "options": [
+      "gas",
+      "water",
+      "wood",
+      "sunlight"
+     ],
+     "answer": 0,
+     "explain": "Gas."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 9",
+     "q": "The Q9 paragraph should be how many words?",
+     "options": [
+      "150-180",
+      "80-100",
+      "250-300",
+      "400"
+     ],
+     "answer": 0,
+     "explain": "150-180 words."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 9",
+     "q": "The Q9 task is to write an .......... paragraph.",
+     "options": [
+      "argumentative",
+      "descriptive",
+      "narrative",
+      "instructional"
+     ],
+     "answer": 0,
+     "explain": "An argumentative paragraph."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 9",
+     "q": "Q9 requirement 1: state your opinion:",
+     "options": [
+      "clearly",
+      "briefly only",
+      "in the title",
+      "at the end only"
+     ],
+     "answer": 0,
+     "explain": "State your opinion clearly."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 9",
+     "q": "Q9 requirement 2: explain the .......... of renewable energy.",
+     "options": [
+      "benefits",
+      "costs",
+      "dangers",
+      "history"
+     ],
+     "answer": 0,
+     "explain": "The benefits."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 9",
+     "q": "Q9 requirement 3: .......... renewable energy with fossil fuels.",
+     "options": [
+      "compare",
+      "replace",
+      "confuse",
+      "combine"
+     ],
+     "answer": 0,
+     "explain": "Compare."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 9",
+     "q": "Q9 requirement 4: give examples and .......... to support your opinion.",
+     "options": [
+      "evidence",
+      "opinions",
+      "questions",
+      "stories"
+     ],
+     "answer": 0,
+     "explain": "Examples and evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 9",
+     "q": "Q9 requirement 5: conclude with .......... about using cleaner sources of energy.",
+     "options": [
+      "advice",
+      "a warning only",
+      "a question",
+      "a list"
+     ],
+     "answer": 0,
+     "explain": "Advice."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review E 9",
+     "q": "The Q9 paragraph must conclude with advice about using .......... sources of energy.",
+     "options": [
+      "cleaner",
+      "cheaper",
+      "larger",
+      "foreign"
+     ],
+     "answer": 0,
+     "explain": "Cleaner sources."
+    }
+   ]
   }
  ]
 }
