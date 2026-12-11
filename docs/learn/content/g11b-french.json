@@ -9770,6 +9770,710 @@
      "explain": "ترتيب جملة الدعوة."
     }
    ]
+  },
+  {
+   "title": "Unité 2 — Évaluation et Magazine culturel: la fête de Fatma, les fêtes qui nous rassemblent (Sham El-Nessim et la Fête de la Musique) et révision de l'unité (pp.79-80)",
+   "unit": "Unité 2 · Les vêtements et la mode",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Éval-texte",
+     "q": "فاطمة بتتكلم في الرسالة عن إيه؟",
+     "options": [
+      "عن لبسها للحفلة",
+      "عن الشمس",
+      "عن الجنينة بس",
+      "عن المدرسة"
+     ],
+     "answer": 0,
+     "explain": "« Je vais porter une jupe bleue… cette tenue » — الكلام عن الطقم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-texte",
+     "q": "فاطمة رايحة فين للحفلة؟",
+     "options": [
+      "الجنينة مع صحابها من الفصل",
+      "الشاطئ",
+      "السينما",
+      "بيت صحابها"
+     ],
+     "answer": 0,
+     "explain": "« je vais aller au jardin avec mes amies de classe »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-texte",
+     "q": "فاطمة بتكتب الرسالة فين؟",
+     "options": [
+      "على الشات",
+      "في الفصل",
+      "في الجنينة",
+      "على الورق"
+     ],
+     "answer": 0,
+     "explain": "العنوان: « Sur le chat »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-texte",
+     "q": "« Je m'habille à la mode » معناها:",
+     "options": [
+      "بلبس على الموضة",
+      "بلبس رياضة",
+      "بلبس رسمي",
+      "بلبس قديم"
+     ],
+     "answer": 0,
+     "explain": "à la mode = على الموضة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-texte",
+     "q": "الجيبة اللي فاطمة هتلبسها:",
+     "options": [
+      "زرقاء قطن",
+      "بيضاء حرير",
+      "حمراء صوف",
+      "صفراء جلد"
+     ],
+     "answer": 0,
+     "explain": "« une jupe bleue en coton »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-texte",
+     "q": "البلوزة اللي هتلبسها فاطمة:",
+     "options": [
+      "بيضاء",
+      "زرقاء",
+      "سوداء",
+      "وردية"
+     ],
+     "answer": 0,
+     "explain": "« une blouse blanche »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-texte",
+     "q": "الإكسسوار اللي فاطمة هتحطه:",
+     "options": [
+      "كاسكيت",
+      "قبعة قش",
+      "إيشارب",
+      "حزام"
+     ],
+     "answer": 0,
+     "explain": "« une casquette »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-texte",
+     "q": "جزمة فاطمة لونها إيه ومصنوعة من إيه؟",
+     "options": [
+      "سوداء من الجلد",
+      "بيضاء من القطن",
+      "سوداء من الصوف",
+      "بنية من الجلد"
+     ],
+     "answer": 0,
+     "explain": "« mes chaussures noires, elles sont en cuir »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-texte",
+     "q": "ليه فاطمة بتحب الطقم ده؟",
+     "options": [
+      "لأنه شيك جدًا",
+      "لأنه رخيص",
+      "لأنه جديد",
+      "لأنه مريح بس"
+     ],
+     "answer": 0,
+     "explain": "« parce qu'elle est très chic »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-texte",
+     "q": "« Avec mes amitiés » في آخر الرسالة معناها:",
+     "options": [
+      "مع تحياتي",
+      "إلى اللقاء",
+      "شكرًا",
+      "آسفة"
+     ],
+     "answer": 0,
+     "explain": "تحية ودودة في آخر الرسالة."
+    },
+    {
+     "type": "tf",
+     "topic": "Éval-texte",
+     "q": "Fatma n'aime pas les fêtes.",
+     "answer": false,
+     "explain": "خطأ: هي بتتكلم عن لبسها للحفلة بحماس."
+    },
+    {
+     "type": "tf",
+     "topic": "Éval-texte",
+     "q": "La tenue de Fatma est démodée.",
+     "answer": false,
+     "explain": "خطأ: هي شيك وعلى الموضة."
+    },
+    {
+     "type": "tf",
+     "topic": "Éval-texte",
+     "q": "Fatma aime le bleu.",
+     "answer": true,
+     "explain": "صح: الجيبة زرقاء وهي اللي اختارتها."
+    },
+    {
+     "type": "tf",
+     "topic": "Éval-texte",
+     "q": "Les chaussures de Fatma sont en cuir.",
+     "answer": true,
+     "explain": "صح: « elles sont en cuir »."
+    },
+    {
+     "type": "tf",
+     "topic": "Éval-texte",
+     "q": "Fatma va au jardin avec sa famille.",
+     "answer": false,
+     "explain": "خطأ: مع صحابها من الفصل (mes amies de classe)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-gram",
+     "q": "« Au magasin, Yara ___ la jupe rouge. »",
+     "options": [
+      "essaie",
+      "essayer",
+      "essaies",
+      "essayé"
+     ],
+     "answer": 0,
+     "explain": "هي (Yara) → essaie."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-gram",
+     "q": "« ___ tu trouves ma chemise ? »",
+     "options": [
+      "Comment",
+      "Que",
+      "Quoi",
+      "Quelle"
+     ],
+     "answer": 0,
+     "explain": "السؤال عن الرأي: comment tu trouves."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-gram",
+     "q": "« Je préfère mettre ___ accessoire. »",
+     "options": [
+      "cet",
+      "ce",
+      "cette",
+      "ces"
+     ],
+     "answer": 0,
+     "explain": "accessoire مذكر يبدأ بحرف متحرك → cet."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-gram",
+     "q": "« Je vais ___ une jupe bleue. »",
+     "options": [
+      "porter",
+      "porte",
+      "portes",
+      "porté"
+     ],
+     "answer": 0,
+     "explain": "بعد aller (futur proche): المصدر porter."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-gram",
+     "q": "« Elle est très ___ . » (عن الطقم)",
+     "options": [
+      "chic",
+      "chics",
+      "chie",
+      "chique"
+     ],
+     "answer": 0,
+     "explain": "chic صفة ثابتة للمذكر والمؤنث."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-gram",
+     "q": "« mes amies de classe » معناها:",
+     "options": [
+      "صحابي من الفصل",
+      "أهل الفصل",
+      "مدرسين الفصل",
+      "إدارة المدرسة"
+     ],
+     "answer": 0,
+     "explain": "amies = صديقات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Éval-gram",
+     "q": "« Où vas-tu le vendredi ? » الجواب المناسب:",
+     "options": [
+      "Je vais au club",
+      "J'y vais à 5 heures",
+      "Parce que j'aime ça",
+      "Avec mon ami"
+     ],
+     "answer": 0,
+     "explain": "السؤال عن المكان: où → مكان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Les fêtes qui nous rassemblent » معناها:",
+     "options": [
+      "الأعياد اللي بتجمعنا",
+      "الأعياد الرسمية",
+      "أعياد الأديان",
+      "الأعياد الغالية"
+     ],
+     "answer": 0,
+     "explain": "rassembler = يجمع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "شم النسيم في مصر بيعتبر:",
+     "options": [
+      "عيد تقليدي بيحتفل بقدوم الربيع",
+      "عيد وطني",
+      "عيد ديني",
+      "عيد مدرسي"
+     ],
+     "answer": 0,
+     "explain": "« une fête traditionnelle égyptienne qui célèbre l'arrivée du printemps »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "شم النسيم بييجي عادة في شهر:",
+     "options": [
+      "أبريل",
+      "يناير",
+      "سبتمبر",
+      "ديسمبر"
+     ],
+     "answer": 0,
+     "explain": "« généralement en avril »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "المصريين في شم النسيم بيخرجوا فين؟",
+     "options": [
+      "الجنائن والحدايق وعلى كورنيش النيل",
+      "المتاحف",
+      "الملاعب",
+      "المولات"
+     ],
+     "answer": 0,
+     "explain": "« dans les jardins, les parcs et au bord du Nil »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "أنشطة شم النسيم حسب المجلة:",
+     "options": [
+      "بيك نيك وألعاب وموسيقى والاستمتاع بالطبيعة",
+      "سباحة ورياضة",
+      "قراية وكتب",
+      "تسوق"
+     ],
+     "answer": 0,
+     "explain": "« Pique-nique, jeux, musique, profiter de la nature »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Le savais-tu ? » عن شم النسيم بيقول إنه:",
+     "options": [
+      "بيرجع لمصر القديمة والفراعنة كانوا بيحتفلوا بيه",
+      "بدأ سنة 1982",
+      "فرنسي الأصل",
+      "بدأ في القرن العشرين"
+     ],
+     "answer": 0,
+     "explain": "« remonte à l'Égypte ancienne »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« au bord du Nil » معناها:",
+     "options": [
+      "على كورنيش النيل",
+      "في الصحرا",
+      "في البحر",
+      "في الجبل"
+     ],
+     "answer": 0,
+     "explain": "bord = حافة/كورنيش، Nil = النيل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "عيد الموسيقى في فرنسا بيوافق:",
+     "options": [
+      "21 يونيو، أول يوم في الصيف",
+      "14 يوليو",
+      "21 مارس",
+      "1 يناير"
+     ],
+     "answer": 0,
+     "explain": "« le 21 juin, le premier jour de l'été »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "عيد الموسيقى بيحصل فين؟",
+     "options": [
+      "في الشوارع والميادين والحدايق وقاعات الحفلات",
+      "في المدارس بس",
+      "في الكنايس",
+      "في الملاعب"
+     ],
+     "answer": 0,
+     "explain": "« dans les rues, les places, les parcs et les salles de concert »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "مين بيشارك في عيد الموسيقى؟",
+     "options": [
+      "الشباب والموسيقيين والعيلات وكل العالم",
+      "المدرسين بس",
+      "الرياضيين",
+      "السياح بس"
+     ],
+     "answer": 0,
+     "explain": "« Les jeunes, les musiciens, les familles, tout le monde »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« jouer des instruments » معناها:",
+     "options": [
+      "يعزف على آلات موسيقية",
+      "يلعب كورة",
+      "يغني بس",
+      "يرقص"
+     ],
+     "answer": 0,
+     "explain": "instrument = آلة موسيقية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "عيد الموسيقى الفرنسي اتعمل سنة:",
+     "options": [
+      "1982",
+      "1990",
+      "1975",
+      "2000"
+     ],
+     "answer": 0,
+     "explain": "« créée en France en 1982 »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "ليه اتعمل عيد الموسيقى؟",
+     "options": [
+      "عشان يخلي الموسيقى متاحة للكل مجانًا",
+      "عشان يجمع فلوس",
+      "عشان السياحة",
+      "عشان المسابقات"
+     ],
+     "answer": 0,
+     "explain": "« pour rendre la musique accessible à tous gratuitement »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« gratuitement » معناها:",
+     "options": [
+      "مجانًا",
+      "بفلوس",
+      "بخصم",
+      "بالأقساط"
+     ],
+     "answer": 0,
+     "explain": "gratuit = مجاني."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "القاسم المشترك بين العيدين حسب المجلة:",
+     "options": [
+      "الاتنين مبهجين وبيخلوا العيلة والأصحاب يقضوا وقت حلو",
+      "الاتنين في نفس اليوم",
+      "الاتنين في فرنسا",
+      "الاتنين رياضيين"
+     ],
+     "answer": 0,
+     "explain": "« En commun : Ces fêtes sont joyeuses… »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Deux cultures, une même joie ! » معناها:",
+     "options": [
+      "ثقافتين وفرحة واحدة",
+      "بلدين ومدينة واحدة",
+      "عيدين وموسم واحد",
+      "لغتين وكلمة واحدة"
+     ],
+     "answer": 0,
+     "explain": "même = نفس، joie = فرحة."
+    },
+    {
+     "type": "tf",
+     "topic": "Magazine",
+     "q": "Sham El-Nessim est célébré en hiver.",
+     "answer": false,
+     "explain": "خطأ: في الربيع، عادة أبريل."
+    },
+    {
+     "type": "tf",
+     "topic": "Magazine",
+     "q": "La Fête de la Musique a lieu le 21 juin.",
+     "answer": true,
+     "explain": "صح: أول يوم صيف."
+    },
+    {
+     "type": "tf",
+     "topic": "Magazine",
+     "q": "Pendant la Fête de la Musique, on paie pour écouter la musique.",
+     "answer": false,
+     "explain": "خطأ: مجانًا للكل."
+    },
+    {
+     "type": "tf",
+     "topic": "Magazine",
+     "q": "Sham El-Nessim remonte à l'Égypte ancienne.",
+     "answer": true,
+     "explain": "صح: الفراعنة كانوا بيحتفلوا بيه."
+    },
+    {
+     "type": "tf",
+     "topic": "Magazine",
+     "q": "Les deux fêtes rassemblent les familles et les amis.",
+     "answer": true,
+     "explain": "صح: حسب فقرة En commun."
+    },
+    {
+     "type": "tf",
+     "topic": "Magazine",
+     "q": "À Sham El-Nessim, les filles portent des robes légères et des chapeaux.",
+     "answer": true,
+     "explain": "صح: حسب المجلة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Révision",
+     "q": "« ___ est ton avis sur cette jupe ? »",
+     "options": [
+      "Quel",
+      "Quelle",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "avis مذكر → quel."
+    },
+    {
+     "type": "mcq",
+     "topic": "Révision",
+     "q": "« ___ robe préfères-tu ? »",
+     "options": [
+      "Quelle",
+      "Quel",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "robe مؤنث → quelle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Révision",
+     "q": "« Je mets ___ écharpe. »",
+     "options": [
+      "une",
+      "un",
+      "des",
+      "le"
+     ],
+     "answer": 0,
+     "explain": "écharpe مؤنث → une."
+    },
+    {
+     "type": "mcq",
+     "topic": "Révision",
+     "q": "« Ce manteau est ___ laine. »",
+     "options": [
+      "en",
+      "au",
+      "à la",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "المادة: en laine."
+    },
+    {
+     "type": "mcq",
+     "topic": "Révision",
+     "q": "« ___ printemps, il fait beau. »",
+     "options": [
+      "Au",
+      "En",
+      "À l'",
+      "Aux"
+     ],
+     "answer": 0,
+     "explain": "الربيع استثناء: au printemps."
+    },
+    {
+     "type": "mcq",
+     "topic": "Révision",
+     "q": "« En hiver, je porte ___ . »",
+     "options": [
+      "un manteau chaud",
+      "un short",
+      "des sandales",
+      "une robe légère"
+     ],
+     "answer": 0,
+     "explain": "الشتا: بالطو دافي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Révision",
+     "q": "« Elle ___ une robe élégante pour la fête. »",
+     "options": [
+      "met",
+      "mets",
+      "mettent",
+      "mettre"
+     ],
+     "answer": 0,
+     "explain": "هي → met."
+    },
+    {
+     "type": "mcq",
+     "topic": "Révision",
+     "q": "« Nous ___ à la mode. »",
+     "options": [
+      "nous habillons",
+      "s'habillons",
+      "habillons",
+      "nous habille"
+     ],
+     "answer": 0,
+     "explain": "nous → nous habillons."
+    },
+    {
+     "type": "mcq",
+     "topic": "Révision",
+     "q": "« Ces baskets sont ___ . » (مراجعة)",
+     "options": [
+      "confortables",
+      "confortable",
+      "confortabls",
+      "confortableses"
+     ],
+     "answer": 0,
+     "explain": "جمع مؤنث → confortables."
+    },
+    {
+     "type": "mcq",
+     "topic": "Révision",
+     "q": "« Le cuir, la soie et la laine sont des ___ . »",
+     "options": [
+      "matières",
+      "saisons",
+      "couleurs",
+      "accessoires"
+     ],
+     "answer": 0,
+     "explain": "مواد الخام = matières."
+    },
+    {
+     "type": "mcq",
+     "topic": "Révision",
+     "q": "« des lunettes de soleil » بتلبس في:",
+     "options": [
+      "الصيف",
+      "الشتا",
+      "المطر",
+      "النوم"
+     ],
+     "answer": 0,
+     "explain": "نظارة شمس للصيف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Révision",
+     "q": "« Je préfère cette jupe ___ elle est confortable. » (السبب)",
+     "options": [
+      "parce qu'",
+      "parce que",
+      "pourquoi",
+      "car"
+     ],
+     "answer": 0,
+     "explain": "قبل متحرك: parce qu'."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب فصول السنة كما في المجلة (ربيع ← شتا):",
+     "items": [
+      "Le printemps",
+      "L'été",
+      "L'automne",
+      "L'hiver"
+     ],
+     "explain": "ترتيب الفصول."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب خطوات رسالة فاطمة على الشات:",
+     "items": [
+      "Bonjour Françoise !",
+      "Je vais aller au jardin avec mes amies.",
+      "Je vais porter une jupe bleue en coton.",
+      "Avec mes amitiés, Fatma"
+     ],
+     "explain": "تحية، ثم الخبر، ثم التفاصيل، ثم التوقيع."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب الطقم اللي وصفته فاطمة من فوق لتحت:",
+     "items": [
+      "Une casquette",
+      "Une blouse blanche",
+      "Une jupe bleue",
+      "Des chaussures noires"
+     ],
+     "explain": "كاسكيت، بلوزة، جيبة، جزمة."
+    }
+   ]
   }
  ]
 }
