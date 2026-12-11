@@ -176,6 +176,7 @@
     palette: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="paA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF1DA"/><stop offset="1" stop-color="#E0C79A"/></linearGradient></defs><path d="M12 2.8c5.2 0 9.2 3.4 9.2 7.6 0 2.6-2 4-4.2 4h-1.6c-.9 0-1.6.7-1.6 1.6 0 .4.2.8.4 1.1.3.4.4.8.4 1.2 0 1-.9 1.7-2.2 1.7-5 0-9.6-3.7-9.6-8.6S6.8 2.8 12 2.8z" fill="url(#paA)"/><circle cx="8" cy="8.4" r="1.6" fill="#E0566C"/><circle cx="13.4" cy="6.6" r="1.6" fill="#F0B429"/><circle cx="17" cy="9.6" r="1.6" fill="#4FA85B"/><circle cx="7.4" cy="13.6" r="1.6" fill="#3B8FD9"/></svg>',
     clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ckA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFE9FA"/><stop offset="1" stop-color="#4A9BD6"/></linearGradient></defs><circle cx="12" cy="12" r="9.2" fill="url(#ckA)"/><circle cx="12" cy="12" r="6.8" fill="#FFFFFF" opacity=".95"/><path d="M12 8.2v4.2l3 1.8" stroke="#2E7FC4" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>'
   };
+  function starMark(size) { return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6 6.1 20.8l1.2-6.6L2.5 9.6l6.6-.9z" fill="#F5B72E" stroke="#E09A00" stroke-width="1.1" stroke-linejoin="round"/></svg>'; }
   function icon(name) { return ICONS[name] || ICONS.star; }
 
   function grades() { var c = Content.get(); return (c.data && c.data.grades) || []; }
@@ -251,7 +252,7 @@
       var open = Store.isOpen(g.id, sid, i);
       var stars = Store.getStars(g.id, sid, i);
       var stTxt = '';
-      for (var k = 0; k < 3; k++) stTxt += '<span style="opacity:' + (k < stars ? 1 : .25) + '">⭐</span>';
+      for (var k = 0; k < 3; k++) stTxt += '<span class="mstar" style="opacity:' + (k < stars ? 1 : .22) + '">' + starMark(15) + '</span>';
       return '<div class="node' + (open ? '' : ' locked') + '" data-stage="' + i + '" style="--nc:' + (open ? color : '#b9c0d8') + '">' +
         '<span class="badge-num">' + (open ? ar(i + 1) : '🔒') + '</span>' +
         '<span class="ntext"><span class="ntitle">' + esc(st.title || ('مرحلة ' + ar(i + 1))) + '</span>' +
@@ -535,7 +536,7 @@
 
     $('resMascot').innerHTML = mascot(stars > 0 ? 'party' : 'sad');
     $('resTitle').textContent = stars === 3 ? 'ممتاز جدًا! 🌟' : (stars === 2 ? 'شغل حلو! 👏' : (stars === 1 ? 'كويس، كمّل!' : 'محاولة كويسة، جرّب تاني'));
-    $('resStars').innerHTML = [0, 1, 2].map(function (i) { return '<span class="' + (i < stars ? '' : 'off') + '">⭐</span>'; }).join('');
+    $('resStars').innerHTML = [0, 1, 2].map(function (i) { return '<span class="rstars' + (i < stars ? '' : ' off') + '">' + starMark(15) + '</span>'; }).join('');
     $('resScore').innerHTML = 'جاوبت <b>' + ar(firstOk) + '</b> من <b>' + ar(total) + '</b> صح من أول مرة — ' + (s ? esc(s.name) : '') + ' · ' + esc(q.stage.title || '') +
       '<br><span style="font-size:13px;color:#5b6183">المرحلة اتقفلت بإتقان بعد <b>' + ar(q.tries || total) + '</b> محاولة. النجوم بتتحسب على أول محاولة بس.</span>';
     var nm = (S && S.name) ? S.name : '';
