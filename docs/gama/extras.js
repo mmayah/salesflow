@@ -224,6 +224,7 @@ function thApply(){const t=thGet(),a=ACCENTS[t.a]||ACCENTS[0],d=t.m==='dark';
   +'.sec h3,.row .no{color:'+(d?a[2]:a[1])+'!important}'
   +'.card b{color:'+(d?a[2]:a[1])+'!important}'
   +'.wlcm{background:linear-gradient(135deg,'+a[3]+','+a[1]+')!important}.bar i{background:'+a[2]+'!important}'
+  +'nav{scrollbar-width:none;-ms-overflow-style:none}nav::-webkit-scrollbar{display:none;height:0;width:0}'
   +(d?('body{background:#0e1420;color:#e7ecf6}'
    +'.card,.panel,.sec,#lst,.dcard,.prow,.gblock,.line,.gate,.wbox{background:#172032!important;color:#e7ecf6!important;box-shadow:0 1px 3px #0006}'
    +'.sec .row,#lst .row{background:#172032!important}'
