@@ -102,6 +102,13 @@
     }
     return '<svg viewBox="0 0 120 120" width="118" height="118" aria-hidden="true">' + defs + body + '</svg>';
   }
+
+  var COIN = '<svg viewBox="0 0 20 20" width="15" height="15" style="vertical-align:-2px"><circle cx="10" cy="10" r="9" fill="#f7c948" stroke="#e8a300" stroke-width="2"/><text x="10" y="14" font-size="10" text-anchor="middle" fill="#8a5a00" font-weight="bold">$</text></svg>';
+  function starRow(n) {
+    var out = '<div class="mgstars">';
+    for (var i = 0; i < 3; i++) out += '<span class="' + (i < n ? 'on' : '') + '">★</span>';
+    return out + '</div>';
+  }
   function svgEnd(win) {
     if (win) return '<svg viewBox="0 0 120 120" width="104" height="104"><defs><linearGradient id="mgtr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#e8a300"/></linearGradient></defs>' +
       '<path d="M34 26 H86 V44 A26 26 0 0 1 34 44Z" fill="url(#mgtr)"/>' +
@@ -121,16 +128,18 @@
     { n: 'عفريت الشك', hp: 100 },
     { n: 'تنّين الامتحان', hp: 120 }
   ];
-  var st = null;
+  var st = null, act = null;
   function startBoss() {
     var qs = pick(14);
     if (qs.length < 4) { App.toast('محتاج محتوى في صفك الأول'); return; }
     st = { qs: qs, qi: 0, mi: 0, php: 100, mhp: BOSSES[0].hp, hits: 0, over: false };
+    act = st;
     open('boss', 'مغامرة الوحوش', 'اهزم ٣ وحوش بالأسئلة الصح', '<span class="mghp"><i id="mgHpFill" style="width:100%"></i></span><b id="mgHp">١٠٠</b>');
     drawBoss();
   }
   function drawBoss() {
     if (st.over) return;
+    var flash = st.flash || ''; st.flash = '';
     var b = BOSSES[st.mi], item = st.qs[st.qi].q;
     var pct = Math.max(0, st.mhp) / b.hp * 100, hpct = Math.max(0, st.php);
     body.innerHTML =
@@ -138,6 +147,7 @@
         '<div class="mgmonface">' + svgMon(st.mi) + '</div>' +
         '<div class="mgmonbar"><i style="width:' + pct + '%"></i></div>' +
         '<div class="mgmonname">' + b.n + ' · ' + ar(st.mi + 1) + '/' + ar(BOSSES.length) + '</div>' +
+        (st.flash ? '<div class="mgflash">' + App.esc(st.flash) + '</div>' : '') +
       '</div>' +
       '<div class="mgqcard"><div class="mgqtopic">' + App.esc(item.topic || 'سؤال') + '</div>' +
         '<div class="mgqtext">' + App.esc(item.q) + '</div></div>' +
@@ -175,7 +185,7 @@
     if (st.php <= 0) return finishBoss(false);
     if (st.mhp <= 0) {
       if (st.mi === BOSSES.length - 1) return finishBoss(true);
-      st.mi++; st.mhp = BOSSES[st.mi].hp; Snd.win(); App.toast('خلصت ' + BOSSES[st.mi - 1].n + '!');
+      var killed = BOSSES[st.mi].n; st.mi++; st.mhp = BOSSES[st.mi].hp; Snd.win(); st.flash = 'خلصت ' + killed + '! اللي جاي أقوى 💪';
     }
     st.qi++;
     if (st.qi >= st.qs.length) return finishBoss(st.mhp <= 0);
@@ -185,16 +195,17 @@
     st.over = true; stopAll();
     var stars = won ? (st.php >= 80 ? 3 : st.php >= 50 ? 2 : 1) : 0;
     var score = st.hits * 100 + Math.max(0, st.php);
+    var prevBest = best('boss');
     var rec = saveScore('boss', stars, score);
     var coins = award(stars);
     body.innerHTML =
       '<div class="mgend ' + (won ? 'win' : 'lose') + '">' +
         '<div class="mgendface">' + svgEnd(won) + '</div>' +
         '<h3>' + (won ? 'غلبت الوحوش كلهم!' : 'الوحوش غلبوك المرة دي') + '</h3>' +
-        '<div class="mgstars">' + [0, 1, 2].map(function (i) { return '<span class="' + (i < stars ? 'on' : '') + '">⭐</span>'; }).join('') + '</div>' +
-        '<p>إجابات صح: <b>' + ar(st.hits) + '</b> · النقاط: <b>' + ar(score) + '</b>' + (rec ? ' · <b>رقم قياسي جديد!</b>' : '') + '</p>' +
-        '<p>أفضل نتيجة عندك: ' + ar(best('boss')) + ' ⭐</p>' +
-        (coins ? '<p class="mgcoins">+' + ar(coins) + ' 🪙</p>' : '') +
+        starRow(stars) +
+        '<p>إجابات صح: <b>' + ar(st.hits) + '</b> · النقاط: <b>' + ar(score) + '</b>' + (stars > prevBest ? ' · <b>رقم قياسي جديد!</b>' : '') + '</p>' +
+        '<p>أفضل نتيجة عندك: ' + ar(Math.max(prevBest, stars)) + ' من ٣</p>' +
+        (coins ? '<p class="mgcoins">+' + ar(coins) + ' ' + COIN + '</p>' : '') +
         '<button class="btn primary" id="mgAgain">العب تاني</button>' +
         '<button class="btn" id="mgOut">رجوع للألعاب</button>' +
       '</div>';
@@ -205,9 +216,108 @@
     if (window.Games) Games.render();
   }
 
+
+  /* ---------- سباق الكلمات ---------- */
+  var wr = null;
+  function carSVG(color, dark) {
+    return '<svg viewBox="0 0 60 34" width="54" height="31" aria-hidden="true">' +
+      '<rect x="6" y="12" width="48" height="14" rx="6" fill="' + color + '"/>' +
+      '<path d="M16 12 L22 4 H40 L46 12Z" fill="' + dark + '"/>' +
+      '<circle cx="17" cy="27" r="5" fill="#212529"/><circle cx="43" cy="27" r="5" fill="#212529"/>' +
+      '<circle cx="17" cy="27" r="2" fill="#adb5bd"/><circle cx="43" cy="27" r="2" fill="#adb5bd"/>' +
+      '<rect x="46" y="15" width="6" height="3" rx="1.5" fill="#ffe066"/></svg>';
+  }
+  function startWordRace() {
+    var qs = pick(12);
+    if (qs.length < 4) { App.toast('محتاج محتوى في صفك الأول'); return; }
+    wr = { qs: qs, qi: 0, me: 0, rival: 0, goal: 8, over: false, locked: false, hits: 0 };
+    act = wr;
+    open('wordrace', 'سباق الكلمات', 'كل إجابة صح بتحرّك عربيتك — العربية التانية ماشية لوحدها', '<span id="wrScore">٠</span> ✔');
+    drawWordRace();
+    every(4200, function () { if (!wr || wr.over) return; wr.rival++; paintCars(); if (wr.rival >= wr.goal) finishWordRace(false); });
+  }
+  function drawWordRace() {
+    var item = wr.qs[wr.qi].q;
+    body.innerHTML =
+      '<div class="wrroad" id="wrRoad">' +
+        '<div class="wrline"></div>' +
+        '<div class="wrcar wrmine" id="wrMine">' + carSVG('#4c6ef5', '#3b5bdb') + '</div>' +
+        '<div class="wrcar wrrival" id="wrRival">' + carSVG('#e8590c', '#d9480f') + '</div>' +
+        '<div class="wrflag"><svg viewBox="0 0 24 30" width="20" height="25"><rect x="2" y="2" width="2.5" height="26" rx="1.2" fill="#868e96"/><g fill="#212529"><rect x="5" y="2" width="6" height="6"/><rect x="17" y="2" width="6" height="6"/><rect x="11" y="8" width="6" height="6"/><rect x="5" y="14" width="6" height="6"/><rect x="17" y="14" width="6" height="6"/></g><g fill="#fff"><rect x="11" y="2" width="6" height="6"/><rect x="5" y="8" width="6" height="6"/><rect x="17" y="8" width="6" height="6"/><rect x="11" y="14" width="6" height="6"/></g></svg></div>' +
+      '</div>' +
+      '<div class="mgqcard"><div class="mgqtopic">' + App.esc(item.topic || 'سؤال') + '</div>' +
+        '<div class="mgqtext">' + App.esc(item.q) + '</div></div>' +
+      '<div class="mgopts" id="mgOpts"></div>' +
+      '<div class="mgfb" id="mgFb" hidden></div>';
+    var opts = optsOf(item), order = shuf(opts.map(function (_, i) { return i; }));
+    $('mgOpts').innerHTML = order.map(function (k, i) {
+      return '<button class="opt mgopt" data-ans="' + k + '"><span class="k">' + ar(i + 1) + '</span><span>' + App.esc(opts[k]) + '</span></button>';
+    }).join('');
+    $('mgOpts').onclick = function (e) {
+      var b = e.target.closest('[data-ans]'); if (!b || wr.locked) return;
+      wrAnswer(+b.getAttribute('data-ans'));
+    };
+    paintCars();
+  }
+  function paintCars() {
+    var mine = document.getElementById('wrMine'), rival = document.getElementById('wrRival');
+    if (!mine || !rival) return;
+    var w = document.getElementById('wrRoad').clientWidth || 340;
+    var span = Math.max(0, w - 62);
+    mine.style.transform = 'translateX(' + (-span * Math.min(1, wr.me / wr.goal)) + 'px)';
+    rival.style.transform = 'translateX(' + (-span * Math.min(1, wr.rival / wr.goal)) + 'px)';
+    var sc = document.getElementById('wrScore'); if (sc) sc.textContent = ar(wr.hits);
+  }
+  function wrAnswer(k) {
+    var item = wr.qs[wr.qi].q, good = k === okIndex(item);
+    wr.locked = true;
+    Array.prototype.forEach.call(document.querySelectorAll('.mgopt'), function (b) {
+      b.disabled = true;
+      if (+b.getAttribute('data-ans') === okIndex(item)) b.classList.add('correct');
+      else if (+b.getAttribute('data-ans') === k) b.classList.add('wrong');
+    });
+    if (good) { Snd.correct(); wr.me++; wr.hits++; } else { Snd.wrong(); wr.rival++; }
+    paintCars();
+    var fb = $('mgFb'); fb.hidden = false; fb.className = 'mgfb ' + (good ? 'ok' : 'no');
+    fb.innerHTML = '<b>' + (good ? 'سبقت! 🚀' : 'العربية التانية سبقتك') + '</b><span>' + App.esc(item.explain || '') + '</span>' +
+      '<button class="btn primary" id="mgNext">' + (wr.me >= wr.goal ? 'النتيجة' : 'السؤال اللي بعده') + '</button>';
+    $('mgNext').onclick = function () {
+      if (wr.me >= wr.goal) return finishWordRace(true);
+      if (wr.rival >= wr.goal) return finishWordRace(false);
+      wr.locked = false; wr.qi++;
+      if (wr.qi >= wr.qs.length) wr.qi = 0;
+      drawWordRace();
+    };
+  }
+  function finishWordRace(won) {
+    wr.over = true; stopAll();
+    var gap = Math.max(0, wr.goal - wr.rival);
+    var stars = won ? (gap >= 4 ? 3 : gap >= 2 ? 2 : 1) : 0;
+    var score = wr.hits * 120 + gap * 30;
+    var prevBest = best('wordrace');
+    var rec = saveScore('wordrace', stars, score);
+    var coins = award(stars);
+    body.innerHTML =
+      '<div class="mgend ' + (won ? 'win' : 'lose') + '">' +
+        '<div class="mgendface">' + svgEnd(won) + '</div>' +
+        '<h3>' + (won ? 'كسبت السباق!' : 'خسرت السباق المرة دي') + '</h3>' +
+        starRow(stars) +
+        '<p>إجابات صح: <b>' + ar(wr.hits) + '</b> · النقاط: <b>' + ar(score) + '</b>' + (stars > prevBest ? ' · <b>رقم قياسي جديد!</b>' : '') + '</p>' +
+        '<p>أفضل نتيجة عندك: ' + ar(Math.max(prevBest, stars)) + ' من ٣</p>' +
+        (coins ? '<p class="mgcoins">+' + ar(coins) + ' ' + COIN + '</p>' : '') +
+        '<button class="btn primary" id="mgAgain">العب تاني</button>' +
+        '<button class="btn" id="mgOut">رجوع للألعاب</button></div>';
+    if (won) Snd.win();
+    $('mgAgain').onclick = function () { Snd.click(); startWordRace(); };
+    $('mgOut').onclick = function () { Snd.click(); stopAll(); App.clearGuard(); App.show('games'); };
+    App.checkBadges && App.checkBadges();
+    if (window.Games) Games.render();
+  }
+
   /* ---------- التسجيل في قائمة الألعاب ---------- */
-  var MINE = [{ id: 'boss', name: 'مغامرة الوحوش', icon: '🐲', desc: 'اهزم ٣ وحوش بإجاباتك الصح', cost: 45 }];
-  var start = { boss: startBoss };
+  var MINE = [{ id: 'boss', name: 'مغامرة الوحوش', icon: '🐲', desc: 'اهزم ٣ وحوش بإجاباتك الصح', cost: 45 },
+    { id: 'wordrace', name: 'سباق الكلمات', icon: '🏎️', desc: 'كل إجابة صح بتسبق العربية التانية', cost: 40 }];
+  var start = { boss: startBoss, wordrace: startWordRace };
   function register() {
     if (!window.Games || !Games.GAMES) return;
     MINE.forEach(function (g) { if (!Games.GAMES.some(function (x) { return x.id === g.id; })) Games.GAMES.push(g); });
@@ -257,13 +367,20 @@
     '.mgfb.no{background:#fdecec;color:#b02a2a}',
     '.mgend{text-align:center;padding:18px 10px;display:flex;flex-direction:column;align-items:center;gap:8px}',
     '.mgendface{line-height:0}',
-    '.mgstars span{font-size:26px;opacity:.25}.mgstars span.on{opacity:1}',
+    '.mgstars{display:flex;gap:6px;justify-content:center;margin:2px 0}.mgstars span{font-size:30px;line-height:1;color:#dfe3ee;text-shadow:0 1px 0 #fff}',
+    '.mgstars span.on{color:#ffb703;text-shadow:0 3px 8px rgba(255,183,3,.45)}',
+    '.mgflash{margin-top:6px;font-size:12.5px;font-weight:800;color:#1b7a45;background:#e7f9ef;border-radius:99px;padding:4px 12px}',
     '.mgcoins{font-weight:800;color:#b8860b}',
     '.mgbest{display:flex;gap:1px;margin-inline-start:6px}.mgbest i{font-style:normal;font-size:12px;color:#d7dbe9}.mgbest i.on{color:#ffb703}',
-    '.mgend .btn{margin-top:4px;min-width:180px}'
+    '.mgend .btn{margin-top:4px;min-width:180px}',
+    '.wrroad{position:relative;height:96px;border-radius:18px;background:linear-gradient(180deg,#e9f0ff,#dfe7fb);overflow:hidden;margin-bottom:12px;box-shadow:inset 0 0 0 2px #dbe3f7}',
+    '.wrline{position:absolute;left:0;right:0;top:50%;height:3px;background:repeating-linear-gradient(90deg,#c7d2ee 0 18px,transparent 18px 34px)}',
+    '.wrcar{position:absolute;transition:transform .5s cubic-bezier(.3,.9,.4,1);line-height:0}',
+    '.wrmine{bottom:6px;inset-inline-end:6px}.wrrival{top:6px;inset-inline-end:6px}',
+    '.wrflag{position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-50%);font-size:20px;opacity:.8}'
   ].join('\n');
   document.head.appendChild(css);
 
-  window.MiniGames = { register: register, best: best, start: start, state: function () { return st; } };
+  window.MiniGames = { register: register, best: best, start: start, state: function () { return act; } };
   if (document.readyState !== 'loading') register(); else document.addEventListener('DOMContentLoaded', register);
 })();
