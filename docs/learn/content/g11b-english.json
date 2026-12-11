@@ -28635,6 +28635,1001 @@
      "explain": "Traditional."
     }
    ]
+  },
+  {
+   "title": "Unit 8: Vocational Vocabulary, the Career Pitch & International Voices (8.1-8.2)",
+   "unit": "Unit 8 · Pathways to Progress",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "8.1 Listening",
+     "q": "The p.70 Analyze question asks what actions the .......... government has taken to support vocational education.",
+     "options": [
+      "Egyptian",
+      "Italian",
+      "Greek",
+      "Algerian"
+     ],
+     "answer": 0,
+     "explain": "Egyptian."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Listening",
+     "q": "The p.70 Analyze question asks what .......... students develop through vocational education.",
+     "options": [
+      "skills",
+      "prices",
+      "rules",
+      "grades"
+     ],
+     "answer": 0,
+     "explain": "Skills."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Listening",
+     "q": "The p.70 Evaluate question asks how vocational education contributes to Egypt's future:",
+     "options": [
+      "development",
+      "weather",
+      "tourism only",
+      "history"
+     ],
+     "answer": 0,
+     "explain": "Development."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Listening",
+     "q": "The T/F/NG table on p.70 has .......... statements to judge.",
+     "options": [
+      "five",
+      "three",
+      "eight",
+      "ten"
+     ],
+     "answer": 0,
+     "explain": "Five."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Listening",
+     "q": "Statement 2 in the T/F/NG table says vocational education focuses mainly on .......... subjects.",
+     "options": [
+      "theoretical",
+      "practical",
+      "religious",
+      "sports"
+     ],
+     "answer": 0,
+     "explain": "Theoretical."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Listening",
+     "q": "Statement 5 says vocational education .......... employment for every graduate.",
+     "options": [
+      "guarantees",
+      "prevents",
+      "delays",
+      "limits"
+     ],
+     "answer": 0,
+     "explain": "Guarantees."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Listening",
+     "q": "Statement 4 says employers value the problem-solving and .......... skills developed through vocational education.",
+     "options": [
+      "teamwork",
+      "writing",
+      "singing",
+      "driving"
+     ],
+     "answer": 0,
+     "explain": "Teamwork."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Listening",
+     "q": "The NOTE under the table says that for NG you write what the audio would need to say and where in the audio you:",
+     "options": [
+      "looked",
+      "started",
+      "stopped",
+      "guessed"
+     ],
+     "answer": 0,
+     "explain": "Looked."
+    },
+    {
+     "type": "tf",
+     "topic": "8.1 Listening",
+     "q": "The book's definition of vocational education means it focuses mainly on theoretical subjects rather than practical ones.",
+     "answer": false,
+     "explain": "Vocational education is training in specific jobs, built on practice."
+    },
+    {
+     "type": "tf",
+     "topic": "8.1 Listening",
+     "q": "Vocational education guarantees a job for every graduate.",
+     "answer": false,
+     "explain": "The book only says it helps people find jobs more quickly."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "In the vocabulary match, 'economic development' means:",
+     "options": [
+      "growth and improvement of a country's economy",
+      "all the people available for work",
+      "training in specific jobs and careers",
+      "abilities used directly in real tasks"
+     ],
+     "answer": 0,
+     "explain": "Growth of a country's economy."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "In the vocabulary match, 'equip' means:",
+     "options": [
+      "to provide someone with the tools, skills, or knowledge they need",
+      "to take something away",
+      "to test someone",
+      "to employ someone"
+     ],
+     "answer": 0,
+     "explain": "Provide tools, skills or knowledge."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "In the vocabulary match, 'workforce' means:",
+     "options": [
+      "all the people available for work",
+      "a group of machines",
+      "a school subject",
+      "a training centre"
+     ],
+     "answer": 0,
+     "explain": "All people available for work."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "In the vocabulary match, 'practical skills' means:",
+     "options": [
+      "abilities used directly in real tasks",
+      "ideas learned from books",
+      "plans for the future",
+      "rules of a school"
+     ],
+     "answer": 0,
+     "explain": "Abilities used in real tasks."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "In the vocabulary match, 'hands-on experience' means:",
+     "options": [
+      "learning by doing, not just theory",
+      "reading about a job",
+      "watching videos",
+      "listening to a lecture"
+     ],
+     "answer": 0,
+     "explain": "Learning by doing."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "In the vocabulary match, 'vocational education' means:",
+     "options": [
+      "training in specific jobs and careers",
+      "a general academic degree",
+      "a type of exam",
+      "a kind of school holiday"
+     ],
+     "answer": 0,
+     "explain": "Training in specific jobs."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "Summary gap 1: .......... helps students prepare for specific careers through practical training.",
+     "options": [
+      "Vocational education",
+      "The workforce",
+      "Economic development",
+      "Hands-on experience"
+     ],
+     "answer": 0,
+     "explain": "Vocational education."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "Summary gap 2: Employers look for candidates who have strong .......... and can perform real tasks effectively.",
+     "options": [
+      "practical skills",
+      "holidays",
+      "opinions",
+      "uniforms"
+     ],
+     "answer": 0,
+     "explain": "Practical skills."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "Summary gap 3: Students gain valuable .......... when they practice tasks in workshops and training centers.",
+     "options": [
+      "hands-on experience",
+      "theoretical knowledge",
+      "exam results",
+      "free time"
+     ],
+     "answer": 0,
+     "explain": "Hands-on experience."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "Summary gap 4: Vocational education .......... students with the skills they need for future careers.",
+     "options": [
+      "equips",
+      "employs",
+      "examines",
+      "excuses"
+     ],
+     "answer": 0,
+     "explain": "Equips."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "Summary gap 5: A skilled .......... is essential for the success of any country's economy.",
+     "options": [
+      "workforce",
+      "workshop",
+      "warehouse",
+      "workbook"
+     ],
+     "answer": 0,
+     "explain": "Workforce."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "Summary gap 6: Investing in education and industry can support .......... and improve living standards.",
+     "options": [
+      "economic development",
+      "economic decline",
+      "school holidays",
+      "traffic"
+     ],
+     "answer": 0,
+     "explain": "Economic development."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "Vocabulary task C asks you to use THREE of the key words in sentences of your:",
+     "options": [
+      "own",
+      "teacher's",
+      "partner's",
+      "book's"
+     ],
+     "answer": 0,
+     "explain": "Own."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocabulary",
+     "q": "The example sentence for task C is: 'Vocational education prepares students for the:",
+     "options": [
+      "workplace'",
+      "exam'",
+      "holiday'",
+      "market'"
+     ],
+     "answer": 0,
+     "explain": "Workplace."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "The 8.1 speaking task is called the Career .......... Panel.",
+     "options": [
+      "Pitch",
+      "Exam",
+      "Interview",
+      "Story"
+     ],
+     "answer": 0,
+     "explain": "Pitch."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "A pitch panel is a discussion where people present ideas or proposals to an audience or:",
+     "options": [
+      "decision makers",
+      "young children",
+      "tourists",
+      "journalists"
+     ],
+     "answer": 0,
+     "explain": "Decision makers."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "In the role play you are a team of educational:",
+     "options": [
+      "consultants",
+      "students",
+      "parents",
+      "journalists"
+     ],
+     "answer": 0,
+     "explain": "Consultants."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "Your job is to pitch a new vocational training program to a board of:",
+     "options": [
+      "investors",
+      "teachers",
+      "doctors",
+      "farmers"
+     ],
+     "answer": 0,
+     "explain": "Investors."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "The three fields you can choose from are Renewable Energy, Healthcare and:",
+     "options": [
+      "Information Technology",
+      "Tourism",
+      "Agriculture",
+      "Shipping"
+     ],
+     "answer": 0,
+     "explain": "Information Technology."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "The preparation stage of the pitch lasts:",
+     "options": [
+      "5 minutes",
+      "30 minutes",
+      "one hour",
+      "1 minute"
+     ],
+     "answer": 0,
+     "explain": "5 minutes."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "In 'The Gap' step your group discusses what .......... in the current labor market the program will solve.",
+     "options": [
+      "problem",
+      "price",
+      "holiday",
+      "teacher"
+     ],
+     "answer": 0,
+     "explain": "Problem."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "In the 'Skills' step you list how many practical skills students will master?",
+     "options": [
+      "Three",
+      "One",
+      "Ten",
+      "Five"
+     ],
+     "answer": 0,
+     "explain": "Three."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "The 'Future' step asks how the program will help Egypt's economic:",
+     "options": [
+      "development",
+      "decline",
+      "history",
+      "weather"
+     ],
+     "answer": 0,
+     "explain": "Development."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "The pitch itself lasts:",
+     "options": [
+      "3 minutes",
+      "15 minutes",
+      "30 seconds",
+      "10 minutes"
+     ],
+     "answer": 0,
+     "explain": "3 minutes."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "The pitch must use at least three .......... words from the lesson.",
+     "options": [
+      "key vocabulary",
+      "grammar",
+      "difficult",
+      "old"
+     ],
+     "answer": 0,
+     "explain": "Key vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "In the Q&A the class acts as the board and asks two questions about your program's:",
+     "options": [
+      "feasibility",
+      "price",
+      "colour",
+      "history"
+     ],
+     "answer": 0,
+     "explain": "Feasibility."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "Which phrase is given as an example of persuasive language?",
+     "options": [
+      "Our program ensures ...",
+      "I do not know ...",
+      "Maybe we could ...",
+      "It was raining ..."
+     ],
+     "answer": 0,
+     "explain": "Our program ensures."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "Another persuasive phrase in the tip is: 'This initiative will bridge the:",
+     "options": [
+      "gap'",
+      "road'",
+      "river'",
+      "school'"
+     ],
+     "answer": 0,
+     "explain": "Gap."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Speaking",
+     "q": "The third persuasive phrase in the tip is: 'We .......... to provide ...'",
+     "options": [
+      "aim",
+      "refuse",
+      "forget",
+      "hate"
+     ],
+     "answer": 0,
+     "explain": "Aim."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Section 8.2 is titled 'International Vocational Voices:",
+     "options": [
+      "Online'",
+      "'in Class'",
+      "'at Home'",
+      "'Abroad'"
+     ],
+     "answer": 0,
+     "explain": "Online."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "The 8.2 opening answer says exploring international systems lets us benchmark local skills against .......... standards.",
+     "options": [
+      "global",
+      "local",
+      "school",
+      "family"
+     ],
+     "answer": 0,
+     "explain": "Global."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "It also says international study fosters cross-border professional:",
+     "options": [
+      "collaboration",
+      "competition only",
+      "conflict",
+      "travel"
+     ],
+     "answer": 0,
+     "explain": "Collaboration."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "It says countries can adapt innovative training techniques that drive economic:",
+     "options": [
+      "competitiveness",
+      "decline",
+      "isolation",
+      "silence"
+     ],
+     "answer": 0,
+     "explain": "Competitiveness."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "The 8.2 inquiry question compares vocational fields prioritized in European and .......... industrial sectors with Egypt's.",
+     "options": [
+      "North African",
+      "South American",
+      "Asian",
+      "Australian"
+     ],
+     "answer": 0,
+     "explain": "North African."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "The 8.2 Explain question asks how vocational schools reflect the .......... needs of a country.",
+     "options": [
+      "economic",
+      "climatic",
+      "musical",
+      "legal"
+     ],
+     "answer": 0,
+     "explain": "Economic."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "The 8.2 Evaluate question asks which vocational fields are most important for international:",
+     "options": [
+      "cooperation",
+      "competition",
+      "travel",
+      "advertising"
+     ],
+     "answer": 0,
+     "explain": "Cooperation."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "The first 8.2 JRE box asks to what extent international cooperation can improve vocational education and .......... development.",
+     "options": [
+      "workforce",
+      "tourist",
+      "housing",
+      "road"
+     ],
+     "answer": 0,
+     "explain": "Workforce."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "The transcript is adapted from an international youth:",
+     "options": [
+      "conference",
+      "match",
+      "concert",
+      "market"
+     ],
+     "answer": 0,
+     "explain": "Conference."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "The transcript was produced by the national curriculum development team and inspired by:",
+     "options": [
+      "community initiatives",
+      "foreign newspapers",
+      "school exams",
+      "hotel chains"
+     ],
+     "answer": 0,
+     "explain": "Community initiatives."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "How many participants speak in the online conference?",
+     "options": [
+      "Five",
+      "Three",
+      "Four",
+      "Six"
+     ],
+     "answer": 0,
+     "explain": "Five."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Ahmed studies at an .......... vocational school.",
+     "options": [
+      "agricultural",
+      "industrial",
+      "medical",
+      "tourism"
+     ],
+     "answer": 0,
+     "explain": "Agricultural."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Ahmed's school teaches modern farming techniques, irrigation systems, crop production and:",
+     "options": [
+      "livestock care",
+      "hotel operations",
+      "ship systems",
+      "pastry making"
+     ],
+     "answer": 0,
+     "explain": "Livestock care."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Ahmed says Egypt is undertaking large-scale development projects in .......... areas to expand agricultural land.",
+     "options": [
+      "desert",
+      "coastal",
+      "urban",
+      "mountain"
+     ],
+     "answer": 0,
+     "explain": "Desert."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Ahmed's proverb is: 'practice makes:",
+     "options": [
+      "perfect'",
+      "money'",
+      "noise'",
+      "haste'"
+     ],
+     "answer": 0,
+     "explain": "Perfect."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Ahmed says you cannot become a successful farmer through .......... alone.",
+     "options": [
+      "theory",
+      "practice",
+      "work",
+      "help"
+     ],
+     "answer": 0,
+     "explain": "Theory."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Giulia is from:",
+     "options": [
+      "Italy",
+      "Greece",
+      "Algeria",
+      "Egypt"
+     ],
+     "answer": 0,
+     "explain": "Italy."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Giulia studies culinary arts at a vocational school in:",
+     "options": [
+      "Rome",
+      "Milan",
+      "Athens",
+      "Cairo"
+     ],
+     "answer": 0,
+     "explain": "Rome."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Giulia's course covers professional cooking techniques, pastry making and food:",
+     "options": [
+      "presentation",
+      "photography",
+      "packaging",
+      "pricing"
+     ],
+     "answer": 0,
+     "explain": "Presentation."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Giulia says Italy is famous for its food:",
+     "options": [
+      "culture",
+      "weather",
+      "music",
+      "sport"
+     ],
+     "answer": 0,
+     "explain": "Culture."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Giulia says vocational schools prepare students for careers in restaurants, hotels and:",
+     "options": [
+      "tourism",
+      "shipping",
+      "farming",
+      "banking"
+     ],
+     "answer": 0,
+     "explain": "Tourism."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Youssef is from:",
+     "options": [
+      "Algeria",
+      "Egypt",
+      "Italy",
+      "Greece"
+     ],
+     "answer": 0,
+     "explain": "Algeria."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Youssef studies IT and:",
+     "options": [
+      "cybersecurity",
+      "accounting",
+      "tourism",
+      "agriculture"
+     ],
+     "answer": 0,
+     "explain": "Cybersecurity."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Youssef's course focuses on protecting networks and digital systems from:",
+     "options": [
+      "cyberattacks",
+      "weather",
+      "noise",
+      "prices"
+     ],
+     "answer": 0,
+     "explain": "Cyberattacks."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Youssef's proverb is: 'It's better to be .......... than sorry.'",
+     "options": [
+      "safe",
+      "fast",
+      "rich",
+      "first"
+     ],
+     "answer": 0,
+     "explain": "Safe."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Youssef says many students in Algeria are choosing technology careers as the .......... economy grows rapidly.",
+     "options": [
+      "digital",
+      "tourist",
+      "farming",
+      "shipping"
+     ],
+     "answer": 0,
+     "explain": "Digital."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Nadia studies tourism and .......... management.",
+     "options": [
+      "hospitality",
+      "marine",
+      "agricultural",
+      "financial"
+     ],
+     "answer": 0,
+     "explain": "Hospitality."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Nadia's course covers hotel operations, customer service and event:",
+     "options": [
+      "planning",
+      "photography",
+      "pricing",
+      "advertising"
+     ],
+     "answer": 0,
+     "explain": "Planning."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Nadia says tourism is one of the most important .......... of the Egyptian economy.",
+     "options": [
+      "sectors",
+      "problems",
+      "holidays",
+      "exams"
+     ],
+     "answer": 0,
+     "explain": "Sectors."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Dimitri is from:",
+     "options": [
+      "Greece",
+      "Italy",
+      "Algeria",
+      "Egypt"
+     ],
+     "answer": 0,
+     "explain": "Greece."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Dimitri studies marine:",
+     "options": [
+      "engineering",
+      "biology",
+      "history",
+      "tourism"
+     ],
+     "answer": 0,
+     "explain": "Engineering."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Dimitri's course covers ship systems, navigation technology and engine:",
+     "options": [
+      "maintenance",
+      "painting",
+      "pricing",
+      "packing"
+     ],
+     "answer": 0,
+     "explain": "Maintenance."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Dimitri says Greece has one of the world's largest .......... industries.",
+     "options": [
+      "shipping",
+      "farming",
+      "textile",
+      "film"
+     ],
+     "answer": 0,
+     "explain": "Shipping."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Dimitri's proverb is: 'Smooth seas do not make .......... sailors.'",
+     "options": [
+      "skillful",
+      "happy",
+      "rich",
+      "famous"
+     ],
+     "answer": 0,
+     "explain": "Skillful."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Dimitri says difficult experiences help people become stronger:",
+     "options": [
+      "professionals",
+      "tourists",
+      "students only",
+      "families"
+     ],
+     "answer": 0,
+     "explain": "Professionals."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Ahmed closes by saying all the schools share the same:",
+     "options": [
+      "goal",
+      "price",
+      "uniform",
+      "exam"
+     ],
+     "answer": 0,
+     "explain": "Goal."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "Ahmed says the shared goal is helping young people gain practical skills, find meaningful careers and contribute to their countries':",
+     "options": [
+      "development",
+      "tourism",
+      "weather",
+      "history"
+     ],
+     "answer": 0,
+     "explain": "Development."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.2 International voices",
+     "q": "The second 8.2 JRE box asks to what extent vocational programs reflect the economic .......... of different countries.",
+     "options": [
+      "priorities",
+      "prices",
+      "populations",
+      "borders"
+     ],
+     "answer": 0,
+     "explain": "Priorities."
+    }
+   ]
   }
  ]
 }
