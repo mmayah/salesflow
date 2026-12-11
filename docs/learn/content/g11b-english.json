@@ -18478,6 +18478,675 @@
      "explain": "Agreement plus reason."
     }
    ]
+  },
+  {
+   "title": "Unit 5: Revision & Self-Assessment (Unit 5 complete)",
+   "unit": "Unit 5 · Revision",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "The .......... is the process by which gases in the atmosphere trap heat and warm the Earth.",
+     "options": [
+      "greenhouse effect",
+      "water cycle",
+      "nitrogen cycle",
+      "ozone layer"
+     ],
+     "answer": 0,
+     "explain": "Trapping heat = greenhouse effect."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "Coal, oil and natural gas are all examples of:",
+     "options": [
+      "fossil fuels",
+      "renewable sources",
+      "biofuels",
+      "minerals"
+     ],
+     "answer": 0,
+     "explain": "They are fossil fuels."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "The carbon dioxide and other gases released into the air are called:",
+     "options": [
+      "carbon emissions",
+      "carbon copies",
+      "carbon filters",
+      "carbon sinks"
+     ],
+     "answer": 0,
+     "explain": "Emissions."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "The variety of living things in a place is its:",
+     "options": [
+      "biodiversity",
+      "biography",
+      "biosphere only",
+      "biomass"
+     ],
+     "answer": 0,
+     "explain": "Biodiversity = variety of life."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "A .......... is a serious, long-term change in the world's climate.",
+     "options": [
+      "climate crisis",
+      "weather forecast",
+      "heat wave",
+      "season"
+     ],
+     "answer": 0,
+     "explain": "Climate crisis."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "Energy from the sun is:",
+     "options": [
+      "solar energy",
+      "geothermal energy",
+      "wind energy",
+      "tidal energy"
+     ],
+     "answer": 0,
+     "explain": "Solar = sun."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "Energy from heat inside the Earth is:",
+     "options": [
+      "geothermal energy",
+      "solar energy",
+      "wind energy",
+      "hydro energy"
+     ],
+     "answer": 0,
+     "explain": "Geo = earth, thermal = heat."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "Energy from moving air is:",
+     "options": [
+      "wind energy",
+      "solar energy",
+      "geothermal energy",
+      "biomass"
+     ],
+     "answer": 0,
+     "explain": "Wind energy."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "An energy source that is not used up, like sun or wind, is:",
+     "options": [
+      "renewable",
+      "limited",
+      "fossil",
+      "exhausted"
+     ],
+     "answer": 0,
+     "explain": "Renewable."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "The problem that wind and solar power are not available all the time is called:",
+     "options": [
+      "intermittency",
+      "intensity",
+      "inflation",
+      "interference"
+     ],
+     "answer": 0,
+     "explain": "Intermittency."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "Using resources in a way that can continue for a long time is:",
+     "options": [
+      "sustainability",
+      "survival",
+      "suspension",
+      "succession"
+     ],
+     "answer": 0,
+     "explain": "Sustainability."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "Which word does NOT belong with the others?",
+     "options": [
+      "fossil",
+      "solar",
+      "wind",
+      "geothermal"
+     ],
+     "answer": 0,
+     "explain": "Fossil fuels are not renewable."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "Which pair are both greenhouse gases?",
+     "options": [
+      "carbon dioxide and methane",
+      "oxygen and nitrogen",
+      "hydrogen and helium",
+      "water and salt"
+     ],
+     "answer": 0,
+     "explain": "CO2 and methane."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "Burning fossil fuels mainly produces:",
+     "options": [
+      "carbon emissions",
+      "oxygen",
+      "rainwater",
+      "sand"
+     ],
+     "answer": 0,
+     "explain": "Carbon emissions."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 revision",
+     "q": "A 'carbon footprint' measures the amount of .......... a person or activity produces.",
+     "options": [
+      "carbon emissions",
+      "water",
+      "food",
+      "noise"
+     ],
+     "answer": 0,
+     "explain": "Emissions per person."
+    },
+    {
+     "type": "mcq",
+     "topic": "cause and effect",
+     "q": "Choose the correct cause-effect link: Temperatures are rising .......... greenhouse gas emissions.",
+     "options": [
+      "because of",
+      "although",
+      "unless",
+      "in spite of"
+     ],
+     "answer": 0,
+     "explain": "'Because of' + noun."
+    },
+    {
+     "type": "mcq",
+     "topic": "cause and effect",
+     "q": ".......... the heavy rain, the match was cancelled.",
+     "options": [
+      "Owing to",
+      "Although",
+      "Unless",
+      "Whereas"
+     ],
+     "answer": 0,
+     "explain": "'Owing to' + noun phrase."
+    },
+    {
+     "type": "mcq",
+     "topic": "cause and effect",
+     "q": ".......... the ice is melting, sea levels are rising.",
+     "options": [
+      "Since",
+      "Despite",
+      "In spite of",
+      "Unlike"
+     ],
+     "answer": 0,
+     "explain": "'Since' introduces a cause clause."
+    },
+    {
+     "type": "mcq",
+     "topic": "cause and effect",
+     "q": "Fossil fuels produce carbon dioxide; .........., the planet is warming.",
+     "options": [
+      "therefore",
+      "however",
+      "otherwise",
+      "meanwhile"
+     ],
+     "answer": 0,
+     "explain": "A result follows."
+    },
+    {
+     "type": "mcq",
+     "topic": "cause and effect",
+     "q": "Burning coal .......... higher carbon emissions.",
+     "options": [
+      "leads to",
+      "results from",
+      "stands for",
+      "looks after"
+     ],
+     "answer": 0,
+     "explain": "Cause leads to result."
+    },
+    {
+     "type": "mcq",
+     "topic": "cause and effect",
+     "q": ".........., many coastal cities face flooding.",
+     "options": [
+      "As a result",
+      "In contrast",
+      "For example only",
+      "On the other hand"
+     ],
+     "answer": 0,
+     "explain": "Result signal."
+    },
+    {
+     "type": "mcq",
+     "topic": "cause and effect",
+     "q": "Which sentence shows a cause, not a result?",
+     "options": [
+      "Higher emissions cause the planet to warm.",
+      "The planet is warming because of higher emissions.",
+      "The planet is warming as a result of higher emissions.",
+      "The planet is warming owing to higher emissions."
+     ],
+     "answer": 0,
+     "explain": "The first sentence starts with the cause."
+    },
+    {
+     "type": "mcq",
+     "topic": "cause and effect",
+     "q": "'Sea levels are rising .......... melting ice sheets.' Which linker fits?",
+     "options": [
+      "due to",
+      "although",
+      "whereas",
+      "unless"
+     ],
+     "answer": 0,
+     "explain": "'Due to' + noun."
+    },
+    {
+     "type": "mcq",
+     "topic": "cause and effect",
+     "q": "'The project succeeded .......... careful planning.'",
+     "options": [
+      "as a result of",
+      "in spite of",
+      "even though",
+      "unless"
+     ],
+     "answer": 0,
+     "explain": "Cause of success."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 modals",
+     "q": "To say a fact is possible but not certain, use:",
+     "options": [
+      "may",
+      "must",
+      "should",
+      "will not"
+     ],
+     "answer": 0,
+     "explain": "'May' shows possibility."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 modals",
+     "q": "To make a strong recommendation, use:",
+     "options": [
+      "should",
+      "might",
+      "could possibly",
+      "may not"
+     ],
+     "answer": 0,
+     "explain": "'Should' recommends."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 modals",
+     "q": "To state an obligation, use:",
+     "options": [
+      "must",
+      "might",
+      "may",
+      "can"
+     ],
+     "answer": 0,
+     "explain": "'Must' = obligation."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 modals",
+     "q": "Which sentence presents a scientific fact carefully rather than absolutely?",
+     "options": [
+      "Rising temperatures may cause more droughts.",
+      "Rising temperatures always cause droughts.",
+      "Rising temperatures caused every drought.",
+      "Rising temperatures are 100 percent the cause of droughts."
+     ],
+     "answer": 0,
+     "explain": "'May' is careful."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 modals",
+     "q": "Which sentence gives a recommendation to a government?",
+     "options": [
+      "Governments should invest in renewable energy.",
+      "Governments might have invested in renewable energy.",
+      "Governments could have invested in renewable energy.",
+      "Governments must have invested in renewable energy."
+     ],
+     "answer": 0,
+     "explain": "'Should' recommends."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 modals",
+     "q": "Which modal completes: 'We .......... reduce our carbon footprint to protect the planet.' (strong obligation)",
+     "options": [
+      "must",
+      "might",
+      "may",
+      "could"
+     ],
+     "answer": 0,
+     "explain": "Strong obligation = must."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 modals",
+     "q": "'Solar power .......... be unreliable on cloudy days.' (a real possibility)",
+     "options": [
+      "can",
+      "must",
+      "should",
+      "will have"
+     ],
+     "answer": 0,
+     "explain": "'Can' = general possibility."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "The unit's listening task was about:",
+     "options": [
+      "a podcast about energy transition",
+      "a radio advert for a hotel",
+      "a news report on sport",
+      "a song about travel"
+     ],
+     "answer": 0,
+     "explain": "Energy transition podcast."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "The unit's speaking task was:",
+     "options": [
+      "a debate about energy consumption",
+      "a job interview",
+      "a story telling",
+      "a phone order"
+     ],
+     "answer": 0,
+     "explain": "Energy debate."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "The unit's writing task asked for an argumentative paragraph of:",
+     "options": [
+      "150-180 words",
+      "30-40 words",
+      "500-600 words",
+      "10 sentences of one word"
+     ],
+     "answer": 0,
+     "explain": "150-180 words."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "The unit's writing task needed a clear claim, cause-and-effect reasoning and:",
+     "options": [
+      "supporting evidence",
+      "rhyme",
+      "a cartoon",
+      "a shopping list"
+     ],
+     "answer": 0,
+     "explain": "Evidence supports the claim."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "The JRE argument structure in this unit is:",
+     "options": [
+      "claim, reason, evidence, explanation",
+      "title, date, name, signature",
+      "problem, joke, ending",
+      "hello, body, goodbye"
+     ],
+     "answer": 0,
+     "explain": "Claim/reason/evidence/explain."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "A .......... is the main point a writer wants the reader to accept.",
+     "options": [
+      "claim",
+      "question",
+      "quotation",
+      "conclusion only"
+     ],
+     "answer": 0,
+     "explain": "The claim."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "A piece of information from a text that supports a claim is:",
+     "options": [
+      "evidence",
+      "opinion",
+      "rumour",
+      "guess"
+     ],
+     "answer": 0,
+     "explain": "Evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "An informational leaflet should present facts in a .......... way.",
+     "options": [
+      "clear and organised",
+      "confusing",
+      "hidden",
+      "personal and angry"
+     ],
+     "answer": 0,
+     "explain": "Clear and organised."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "Which feature is typical of a leaflet?",
+     "options": [
+      "Short sections with headings",
+      "Long paragraphs of dialogue",
+      "A table of exam grades",
+      "A list of jokes"
+     ],
+     "answer": 0,
+     "explain": "Headings and short sections."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "In the unit's debate, a good argument answers the other side by:",
+     "options": [
+      "responding to their point with evidence",
+      "shouting",
+      "changing the subject",
+      "repeating the claim"
+     ],
+     "answer": 0,
+     "explain": "Rebut with evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "Egypt's large solar project in Aswan is:",
+     "options": [
+      "Benban Solar Park",
+      "Noor Ouarzazate",
+      "Masdar City",
+      "Shams only in Sinai"
+     ],
+     "answer": 0,
+     "explain": "Benban."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "Egypt's wind farm is mainly at:",
+     "options": [
+      "Zafarana",
+      "Luxor",
+      "Siwa",
+      "Minya"
+     ],
+     "answer": 0,
+     "explain": "Zafarana."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "Which Egyptian project turns waste into energy and reduces methane?",
+     "options": [
+      "A waste-to-energy plant",
+      "A water desalination plant",
+      "A metro line",
+      "A cement factory"
+     ],
+     "answer": 0,
+     "explain": "Waste-to-energy."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "A 'green job' is a job that:",
+     "options": [
+      "helps protect the environment",
+      "is only done outdoors",
+      "needs no skills",
+      "pays nothing"
+     ],
+     "answer": 0,
+     "explain": "Environment-friendly job."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 skills",
+     "q": "The best way to cut home energy use in summer in Egypt is to:",
+     "options": [
+      "set the air conditioner a little higher and use fans",
+      "leave windows open with the AC on",
+      "run appliances at noon",
+      "use more heaters"
+     ],
+     "answer": 0,
+     "explain": "Practical saving."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 self-assessment",
+     "q": "The unit's Self-Assessment asks you to rate yourself:",
+     "options": [
+      "Confident, Developing, or Needs practice",
+      "Good, Bad, or Ugly",
+      "A, B, or C grade",
+      "First, Second, or Third"
+     ],
+     "answer": 0,
+     "explain": "Three levels."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 self-assessment",
+     "q": "In the Self-Assessment, three red stars mean:",
+     "options": [
+      "Confident - I can do this independently",
+      "Needs practice",
+      "Developing",
+      "I cannot do this"
+     ],
+     "answer": 0,
+     "explain": "Red stars = confident."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 self-assessment",
+     "q": "In the Self-Assessment, one yellow star means:",
+     "options": [
+      "Needs practice - I find this difficult",
+      "Confident",
+      "Developing",
+      "Excellent"
+     ],
+     "answer": 0,
+     "explain": "Yellow = needs practice."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 self-assessment",
+     "q": "The self-assessment asks you to name one skill you want to work on and one thing you are:",
+     "options": [
+      "proud of in this unit",
+      "angry about",
+      "tired of",
+      "afraid of"
+     ],
+     "answer": 0,
+     "explain": "Proud of."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 5 self-assessment",
+     "q": "Which skill area appears in the Unit 5 self-assessment table?",
+     "options": [
+      "Listening",
+      "Spelling tests",
+      "Handwriting",
+      "Dictation"
+     ],
+     "answer": 0,
+     "explain": "Listening is listed."
+    }
+   ]
   }
  ]
 }
