@@ -260,6 +260,27 @@ window.exportAgingXlsx=()=>{try{const s=store(),bytes=buildXlsx([{name:'أعما
  if(window.BHPBridge&&BHPBridge.saveFile){let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));BHPBridge.saveFile(name,btoa(bin));return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){alert('حصلت مشكلة في التصدير: '+e.message)}};
 
+
+/* ===== إعدادات الخط ===== */
+const FONTS=[['','الافتراضي (زي دلوقتي)'],['Cairo','Cairo'],['Tajawal','Tajawal'],['Almarai','Almarai'],['IBM Plex Sans Arabic','IBM Plex Sans Arabic'],['Noto Kufi Arabic','Noto Kufi Arabic']];
+const FSIZES=[[90,'صغير'],[100,'عادي'],[110,'كبير'],[120,'أكبر'],[130,'الأكبر']];
+const FWEIGHTS=[[400,'عادي'],[500,'متوسط'],[600,'عريض']];
+function fontCfg(){let s={};try{s=(typeof store==='function')?store():{}}catch(e){s={}}const f=(s.cfg&&s.cfg.font)||{};return{family:f.family||'',size:+f.size||100,weight:+f.weight||400}}
+function applyFont(){const c=fontCfg(),r=document.documentElement;
+ r.style.setProperty('--fs',String((c.size||100)/100));
+ r.style.setProperty('--fw',String(c.weight||400));
+ r.style.setProperty('--ff',c.family?('"'+c.family+'",Segoe UI,Tahoma,Arial,sans-serif'):'Segoe UI,Tahoma,Arial,sans-serif');
+ if(c.family){const id='gf-'+c.family.replace(/\s+/g,'_');if(!document.getElementById(id)){const l=document.createElement('link');l.id=id;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(c.family).replace(/%20/g,'+')+':wght@400;500;600;700&display=swap';document.head.appendChild(l)}}}
+window.setFont=(k,v)=>{const s=store();s.cfg.font=s.cfg.font||{};s.cfg.font[k]=(k==='size'||k==='weight')?+v||0:v;save(s);applyFont();render()};
+function fontSec(){const c=fontCfg();
+ return '<div class=sec><h3>الخط</h3>'
+ +'<label class=fl>نوع الخط<select onchange="setFont(\'family\',this.value)">'+FONTS.map(f=>'<option value="'+f[0]+'" '+(f[0]===c.family?'selected':'')+'>'+f[1]+'</option>').join('')+'</select></label>'
+ +'<label class=fl>حجم الخط<select onchange="setFont(\'size\',this.value)">'+FSIZES.map(f=>'<option value="'+f[0]+'" '+(f[0]===c.size?'selected':'')+'>'+f[1]+'</option>').join('')+'</select></label>'
+ +'<label class=fl>سُمك الخط<select onchange="setFont(\'weight\',this.value)">'+FWEIGHTS.map(f=>'<option value="'+f[0]+'" '+(f[0]===c.weight?'selected':'')+'>'+f[1]+'</option>').join('')+'</select></label>'
+ +'<p class=hint>الخطوط دي مجانية. أول مرة تختار خط جديد محتاج إنترنت مرة واحدة بس، وبعدها بيتحفظ. الاختيار بيتحفظ في حسابك وبيشتغل على كل الأجهزة وفي الطباعة.</p>'
+ +'<button class="add sm grey" onclick="setFont(\'family\',\'\');setFont(\'size\',100);setFont(\'weight\',400)">رجّع الخط الافتراضي</button></div>'}
+(function(){try{const _r=window.render;if(typeof _r==='function'&&!window.__fwrap){window.render=function(){const o=_r.apply(this,arguments);try{applyFont()}catch(e){}return o};window.__fwrap=1}}catch(e){}try{applyFont()}catch(e){}})();
+
 /* ===== المظهر (دارك / لايت + لون التطبيق) ===== */
 const ACCENTS=[['أخضر','#0f5c4d','#17806b','#0b3b31'],['أزرق','#1d4ed8','#3b82f6','#172554'],['بنفسجي','#6d28d9','#8b5cf6','#2e1065'],['تركواز','#0d9488','#14b8a6','#134e4a'],['نبيتي','#b91c1c','#ef4444','#450a0a'],['برتقالي','#b45309','#f59e0b','#451a03']];
 const THKEY=KEY+'.theme';
@@ -312,7 +333,7 @@ function thApply(){const t=thGet(),a=ACCENTS[t.a]||ACCENTS[0],d=t.m==='dark';
 }
 function lookTab(){const t=thGet();
  return '<div class=sec><h3>الوضع</h3><div class=inl><button class="add sm '+(t.m==='dark'?'grey':'')+'" onclick="thSetMode(\'light\')">☀ لايت</button><button class="add sm '+(t.m==='dark'?'':'grey')+'" onclick="thSetMode(\'dark\')">🌙 دارك</button></div><p class=hint>الاختيار بيتحفظ على الجهاز ويفضل زي ما هو.</p></div>'
- +'<div class=sec><h3>لون التطبيق</h3><div class=inl>'+ACCENTS.map((c,i)=>'<button onclick="thSetAccent('+i+')" title="'+c[0]+'" style="flex:none;padding:0;min-height:0;width:44px;height:44px;border-radius:50%;border:3px solid '+(i===t.a?'#ffd75e':'transparent')+';background:'+c[1]+';cursor:pointer"></button>').join('')+'</div><p class=hint>اللون الحالي: '+ACCENTS[t.a][0]+'.</p></div>'}
+ +'<div class=sec><h3>لون التطبيق</h3><div class=inl>'+ACCENTS.map((c,i)=>'<button onclick="thSetAccent('+i+')" title="'+c[0]+'" style="flex:none;padding:0;min-height:0;width:44px;height:44px;border-radius:50%;border:3px solid '+(i===t.a?'#ffd75e':'transparent')+';background:'+c[1]+';cursor:pointer"></button>').join('')+'</div><p class=hint>اللون الحالي: '+ACCENTS[t.a][0]+'.</p></div>'+fontSec()}
 
 /* ===== الحساب ===== */
 function accErr(e){const c=((e&&e.code)||(e&&e.message)||'')+'';
