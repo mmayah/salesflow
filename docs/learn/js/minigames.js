@@ -4,7 +4,7 @@
   var ar = function (n) { return App.ar(n); };
   function shuf(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
-  /* أسئلة من صف الطفل الحالي */
+  /* أسئلة من صف الطالب الحالي */
   function pool() {
     var gid = App.gradeId(), subs = App.subjectsOf(gid) || [], out = [];
     subs.forEach(function (s) {

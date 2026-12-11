@@ -1,4 +1,4 @@
-/* نجّوم المذاكرة — ملفات الأطفال، تحدي اليوم، المراجعة، الامتحان، الشهادة، التخصيص، الأهل، النسخ الاحتياطي */
+/* نجّوم المذاكرة — ملفات الطلاب، تحدي اليوم، المراجعة، الامتحان، الشهادة، التخصيص، الأهل، النسخ الاحتياطي */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var ar = function (n) { return App.ar(n); };
@@ -42,7 +42,7 @@
     gear.textContent = '⚙️';
     wallet.appendChild(gear);
 
-    // الشريط العلوي: صورة الطفل قابلة للضغط
+    // الشريط العلوي: صورة الطالب قابلة للضغط
     var player = $('player');
     player.setAttribute('role', 'button');
     player.style.cursor = 'pointer';
@@ -57,7 +57,7 @@
       '<button class="btn primary" id="sxNext">التالي</button></div></div>');
 
     screen('scr-examres', '<div class="resultcard"><div class="resMascot" id="exMascot"></div><h2 id="exTitle">نتيجة الامتحان</h2>' +
-      '<div class="exscore" id="exScore">٠</div><p class="resScore" id="exSub"></p><div class="resBtns" id="exBtns"></div></div>');
+      '<div class="exscore" id="exScore">٠</div><p class="resScore" id="exSub"></p><div id="exWrong"></div><div class="resBtns" id="exBtns"></div></div>');
 
     screen('scr-cert', '<div class="certwrap"><div class="cert" id="certBody"></div>' +
       '<div class="certbtns"><button class="btn primary" id="certPrint">اطبع الشهادة</button>' +
@@ -99,7 +99,7 @@
         '<span class="pav">' + p.avatar + '</span><b>' + esc(p.name) + '</b>' +
         '<span class="pmeta">' + ar(p.stars) + ' ⭐ · ' + ar(p.coins) + ' 🪙</span></button>';
     }).join('') + '</div>' +
-      '<button class="btn primary" id="btnNewProfile" style="margin-top:14px">+ طفل جديد</button>' +
+      '<button class="btn primary" id="btnNewProfile" style="margin-top:14px">+ طالب جديد</button>' +
       (list.length > 1 ? '<p class="pnote">تقدر تحذف ملف من الإعدادات.</p>' : '');
     App.openModal('مين بيلعب؟', html);
     var m = $('modalBody');
@@ -114,11 +114,11 @@
   }
 
   function newProfileForm() {
-    var html = '<label class="lbl">اسم الطفل</label><input id="npName" class="inp" maxlength="20" placeholder="مثال: نور">' +
+    var html = '<label class="lbl">اسم الطالب</label><input id="npName" class="inp" maxlength="20" placeholder="مثال: نور">' +
       '<label class="lbl">اختار صورته</label><div class="avgrid" id="npAv">' +
       AVATARS.map(function (a, i) { return '<button class="av' + (i === 0 ? ' on' : '') + '" data-av="' + a + '">' + a + '</button>'; }).join('') +
       '</div>';
-    App.openModal('طفل جديد', html, function () {
+    App.openModal('طالب جديد', html, function () {
       var name = ($('npName').value || '').trim();
       if (!name) { App.toast('اكتب الاسم الأول'); return; }
       var av = ($('npAv').querySelector('.av.on') || {}).getAttribute ? $('npAv').querySelector('.av.on').getAttribute('data-av') : '🦊';
@@ -134,34 +134,35 @@
 
   /* ====================== تحدي اليوم ====================== */
   function dailyCard() {
-    var d = Store.dailyState();
-    if (d.done) return '<div class="qcard2 done"><span class="qi">✅</span><b>تحدي اليوم خلص</b><span class="qs">نتيجتك ' + ar(d.score) + ' صح · استنى بكرة</span></div>';
-    return '<button class="qcard2" data-act="daily"><span class="qi">🎯</span><b>تحدي اليوم</b><span class="qs">٥ أسئلة من منهجك · مكافأة ٢٠ عملة</span></button>';
+    var d = Store.dailyState(), stk = d.streak || 0;
+    var stkLine = stk ? (' · سلسلة ' + ar(stk) + ' يوم 🔥') : '';
+    if (d.done) return '<div class="qcard2 done"><span class="qi">✅</span><b>تحدي اليوم خلص</b><span class="qs">نتيجتك ' + ar(d.score) + ' من ' + ar(10) + ' · استنى بكرة' + stkLine + '</span></div>';
+    return '<button class="qcard2" data-act="daily"><span class="qi">🎯</span><b>تحدي اليوم</b><span class="qs">١٠ أسئلة من منهجك · مكافأة ٢٠ عملة' + stkLine + '</span></button>';
   }
   function startDaily() {
     var g = App.gradeId();
     var pool = allQuestions(g);
-    if (pool.length < 5) { App.toast('مفيش أسئلة كفاية'); return; }
-    var qs = shuffle(pool).slice(0, 5);
+    if (pool.length < 10) { App.toast('مفيش أسئلة كفاية'); return; }
+    var qs = shuffle(pool).slice(0, 10);
     startSession({ mode: 'daily', qs: qs, title: 'تحدي اليوم' });
   }
 
   /* ====================== المراجعة ====================== */
   function reviewCard() {
     var due = Store.reviewDue().length, all = Store.reviewCount();
-    return '<button class="qcard2" data-act="review"><span class="qi">🔁</span><b>مراجعة</b><span class="qs">' +
-      (all ? (ar(due) + ' سؤال مستني المراجعة من ' + ar(all)) : 'لسه مفيش أسئلة للمراجعة') + '</span></button>';
+    return '<button class="qcard2" data-act="review"><span class="qi">📕</span><b>دفتر الأخطاء</b><span class="qs">' +
+      (all ? (ar(due) + ' سؤال مستني النهاردة · ' + ar(all) + ' في الدفتر') : 'لسه مفيش أسئلة غلط — تمام!') + '</span></button>';
   }
   function startReview() {
     var due = Store.reviewDue();
-    if (!due.length) { App.toast('مفيش أسئلة مستنية المراجعة دلوقتي'); return; }
+    if (!due.length) { App.toast('مفيش أسئلة في دفتر الأخطاء مستنية النهاردة'); return; }
     var qs = [];
-    due.slice(0, 20).forEach(function (it) {
+    due.slice(0, 30).forEach(function (it) {
       var q = findQuestion(it);
       if (q) qs.push(q);
     });
     if (!qs.length) { App.toast('الأسئلة القديمة مش موجودة في المحتوى الحالي'); return; }
-    startSession({ mode: 'review', qs: qs, title: 'مراجعة' });
+    startSession({ mode: 'review', qs: qs, title: 'دفتر الأخطاء' });
   }
 
   /* ====================== الامتحان ====================== */
@@ -169,22 +170,41 @@
     var g = App.gradeId(), subs = App.subjectsOf(g);
     var html = '<div class="pcard"><h3>اختار المادة</h3><div class="pickrow" id="exSubject">' +
       subs.map(function (s, i) { return '<button class="pick' + (i === 0 ? ' on' : '') + '" data-sid="' + s.id + '">' + esc(s.name) + '</button>'; }).join('') +
-      '</div><h3 style="margin-top:14px">عدد الأسئلة</h3><div class="pickrow" id="exCount">' +
-      [5, 10, 15].map(function (n, i) { return '<button class="pick' + (i === 0 ? ' on' : '') + '" data-n="' + n + '">' + ar(n) + '</button>'; }).join('') +
+      '</div><h3 style="margin-top:14px">الوحدة</h3><div class="pickrow" id="exUnit"></div>' +
+      '<h3 style="margin-top:14px">عدد الأسئلة</h3><div class="pickrow" id="exCount">' +
+      [5, 10, 15, 20, 30].map(function (n, i) { return '<button class="pick' + (i === 0 ? ' on' : '') + '" data-n="' + n + '">' + ar(n) + '</button>'; }).join('') +
       '</div><h3 style="margin-top:14px">الوقت</h3><div class="pickrow" id="exTime">' +
-      [5, 10, 15].map(function (n, i) { return '<button class="pick' + (i === 0 ? ' on' : '') + '" data-min="' + n + '">' + ar(n) + ' دقايق</button>'; }).join('') +
+      [5, 10, 15, 20, 30, 45].map(function (n, i) { return '<button class="pick' + (i === 0 ? ' on' : '') + '" data-min="' + n + '">' + ar(n) + ' دقايق</button>'; }).join('') +
       '</div><button class="btn primary" id="exStart" style="margin-top:16px">ابدأ الامتحان</button>' +
       '<p class="pnote">مفيش تصحيح ولا شرح أثناء الامتحان — النتيجة في الآخر بدرجة من ١٠٠.</p></div>' +
       '<div class="pcard"><h3>آخر امتحاناتك</h3>' + examHistory() + '</div>';
     $('examSetupBody').innerHTML = html;
     App.show('scr-examsetup');
+    function fillUnits(sid) {
+      var sub = App.subjectsOf(g).filter(function (x) { return x.id === sid; })[0] || { stages: [] };
+      var html = '<button class="pick on" data-u="-1">كل المادة</button>';
+      (sub.stages || []).forEach(function (st, i) {
+        var lbl = String(st.title || '').split(':').pop().trim().slice(0, 22) || ('مرحلة ' + (i + 1));
+        html += '<button class="pick" data-u="' + i + '">' + ar(i + 1) + ' · ' + esc(lbl) + '</button>';
+      });
+      $('exUnit').innerHTML = html;
+      pickRow('exUnit');
+    }
+    fillUnits(subs[0] ? subs[0].id : '');
     pickRow('exSubject'); pickRow('exCount'); pickRow('exTime');
+    $('exSubject').addEventListener('click', function (e) {
+      var b = e.target.closest('.pick'); if (!b) return;
+      setTimeout(function () { fillUnits(b.getAttribute('data-sid')); }, 0);
+    });
     $('exStart').onclick = function () {
       var sid = $('exSubject').querySelector('.pick.on').getAttribute('data-sid');
       var n = +$('exCount').querySelector('.pick.on').getAttribute('data-n');
       var min = +$('exTime').querySelector('.pick.on').getAttribute('data-min');
+      var uEl = $('exUnit').querySelector('.pick.on');
+      var unit = uEl ? +uEl.getAttribute('data-u') : -1;
       var pool = subjectQuestions(g, sid);
-      if (pool.length < 3) { App.toast('الأسئلة مش كفاية'); return; }
+      if (unit >= 0) pool = pool.filter(function (q) { return q.__si === unit; });
+      if (pool.length < 3) { App.toast('الأسئلة مش كفاية في الاختيار ده'); return; }
       var qs = shuffle(pool).slice(0, Math.min(n, pool.length));
       startSession({ mode: 'exam', qs: qs, minutes: min, sid: sid, grade: g, title: 'امتحان' });
     };
@@ -338,6 +358,7 @@
         $('exTitle').textContent = 'تحدي الأبطال';
         $('exScore').textContent = ar(score);
         $('exSub').textContent = 'جاوبت ' + ar(correct) + ' من ' + ar(total) + ' صح · نجوم التحدي: ' + [0,1,2].map(function (i) { return i < stc ? '★' : '☆'; }).join('');
+        $('exWrong').innerHTML = '';
         $('exBtns').innerHTML = '<button class="btn primary" data-act="home">تمام</button>';
         $('exBtns').onclick = function () { App.show('scr-games'); if (window.Arcade) Arcade.render(); };
         if (score >= 50) Snd.win(); else Snd.wrong();
@@ -353,6 +374,19 @@
       $('exTitle').textContent = byTime ? 'خلص الوقت!' : 'نتيجة الامتحان';
       $('exScore').textContent = ar(score);
       $('exSub').textContent = 'جاوبت ' + ar(correct) + ' من ' + ar(total) + ' صح · ' + (sub ? sub.name : '') + ' · كسبت ' + ar(coins) + ' عملة';
+      var wrongs = q.answers.filter(function (a) { return !a.ok; });
+      $('exWrong').innerHTML = wrongs.length
+        ? ('<div style="margin:14px 0 6px;text-align:right"><b style="font-size:15px">غلطت في ' + ar(wrongs.length) + ' سؤال:</b></div>' +
+           wrongs.slice(0, 25).map(function (a) {
+             var it = a.q;
+             var right = it.type === 'tf' ? (it.answer ? 'صح' : 'خطأ') : (Array.isArray(it.options) ? it.options[it.answer] : '');
+             return '<div style="text-align:right;background:#fff;border:1px solid #e6e8f5;border-radius:12px;padding:10px 12px;margin-bottom:8px">' +
+               '<div style="font-size:14px;font-weight:700;line-height:1.7">' + esc(it.q) + '</div>' +
+               '<div style="font-size:13px;color:#1f9d55;margin-top:4px">الإجابة الصح: ' + esc(right) + '</div>' +
+               (it.explain ? '<div style="font-size:12.5px;color:#5b6183;margin-top:4px;line-height:1.7">' + esc(it.explain) + '</div>' : '') +
+               '</div>';
+           }).join('') + '<p class="pnote" style="text-align:right">الأسئلة دي اتسجلت في دفتر الأخطاء وهترجعلك بعد يوم.</p>')
+        : '<p class="pnote" style="text-align:right">مفيش غلط — كل الإجابات صح! 🎉</p>';
       $('exBtns').innerHTML = '<button class="btn primary" data-act="again">امتحان تاني</button><button class="btn ghost" data-act="home">الرئيسية</button>';
       $('exBtns').onclick = function (e) {
         var b = e.target.closest('[data-act]'); if (!b) return;
@@ -371,7 +405,7 @@
     App.show('home');
     App.openModal(q.mode === 'daily' ? 'تحدي اليوم خلص! 🎯' : 'خلصت المراجعة! 🔁',
       '<p>جاوبت <b>' + ar(correct) + '</b> من <b>' + ar(total) + '</b> صح، وكسبت <b>' + ar(coins2 + (q.mode === 'daily' ? 20 : 0)) + '</b> عملة.</p>' +
-      (q.mode === 'daily' ? '<p class="pnote">تعالى بكرة لتحدي جديد.</p>' : '<p class="pnote">الأسئلة اللي غلطت فيها هترجعلك تاني بعد يوم.</p>'),
+      (q.mode === 'daily' ? '<p class="pnote">تعالى بكرة لتحدي جديد — سلسلة أيامك بقت ' + ar(Store.dailyStreak()) + ' يوم.</p>' : '<p class="pnote">الأسئلة اللي غلطت فيها اتسجلت في دفتر الأخطاء وهترجعلك بعد يوم.</p>'),
       function () { App.show('home'); });
   }
 
@@ -400,15 +434,15 @@
   function openSettings() {
     var p = Store.get(), st = Store.settings();
     var body = '';
-    body += '<div class="pcard"><h3>الطفل</h3><div class="profgrid">' +
+    body += '<div class="pcard"><h3>الطالب</h3><div class="profgrid">' +
       Store.list().map(function (x) {
         return '<button class="profcard' + (x.active ? ' on' : '') + '" data-switch="' + x.id + '">' +
           '<span class="pav">' + x.avatar + '</span><b>' + esc(x.name) + '</b><span class="pmeta">' + ar(x.stars) + ' ⭐</span></button>';
       }).join('') + '</div>' +
-      '<div class="settingsrow"><button class="btn ghost small" id="stNewProfile">+ طفل جديد</button>' +
-      (Store.list().length > 1 ? '<button class="btn ghost small" id="stDelProfile">حذف الطفل الحالي</button>' : '') + '</div></div>';
+      '<div class="settingsrow"><button class="btn ghost small" id="stNewProfile">+ طالب جديد</button>' +
+      (Store.list().length > 1 ? '<button class="btn ghost small" id="stDelProfile">حذف الطالب الحالي</button>' : '') + '</div></div>';
 
-    body += '<div class="pcard"><h3>صورة الطفل</h3><div class="avgrid" id="stAv">' +
+    body += '<div class="pcard"><h3>صورة الطالب</h3><div class="avgrid" id="stAv">' +
       AVATARS.map(function (a) { return '<button class="av' + (a === p.avatar ? ' on' : '') + '" data-av="' + a + '">' + a + '</button>'; }).join('') + '</div></div>';
 
     body += '<div class="pcard"><h3>لون اللعبة</h3><div class="themegrid" id="stTheme">' +
@@ -422,7 +456,7 @@
       [0, 1, 2, 3, 5].map(function (m) { return '<button class="pick' + (st.goalStages === m ? ' on' : '') + '" data-goal="' + m + '">' + (m ? ar(m) : 'مفتوح') + '</button>'; }).join('') + '</div>' +
       '<p class="pnote" id="stUsage"></p></div>';
 
-    body += '<div class="pcard"><h3>نسخة احتياطية</h3><p class="pnote" style="margin-top:0">صدّر ملف فيه كل الأطفال وتقدّمهم، وارجعه على أي جهاز تاني.</p>' +
+    body += '<div class="pcard"><h3>نسخة احتياطية</h3><p class="pnote" style="margin-top:0">صدّر ملف فيه كل الطلاب وتقدّمهم، وارجعه على أي جهاز تاني.</p>' +
       '<div class="settingsrow"><button class="btn primary small" id="stExport">تصدير التقدّم</button>' +
       '<label class="btn ghost small filelabel2">استيراد ملف<input type="file" id="stImport" accept=".json,application/json"></label></div>' +
       '<p class="cstatus" id="stStatus"></p></div>';
@@ -447,7 +481,7 @@
     };
     var n1 = $('stNewProfile'); if (n1) n1.onclick = function () { newProfileForm(); };
     var d1 = $('stDelProfile'); if (d1) d1.onclick = function () {
-      App.openModal('حذف الملف', '<p>هيتشال تقدّم الطفل ده كله. متأكد؟</p>', function () { Store.removeProfile(Store.activeId()); location.reload(); }, 'احذف');
+      App.openModal('حذف الملف', '<p>هيتشال تقدّم الطالب ده كله. متأكد؟</p>', function () { Store.removeProfile(Store.activeId()); location.reload(); }, 'احذف');
     };
     $('stNight').onclick = function () { Store.setSettings({ night: !Store.settings().night }); applyTheme(); openSettings(); };
     var usage = Store.settings();
@@ -604,7 +638,7 @@
     return 'من ' + f(mon) + ' إلى ' + f(sun);
   }
   function weeklyHTML() {
-    var r = Store.weekReport(), name = (Store.get() && Store.get().name) || 'الطفل';
+    var r = Store.weekReport(), name = (Store.get() && Store.get().name) || 'الطالب';
     var acc = r.q ? Math.round(r.c / r.q * 100) : 0;
     var strong = r.rows.filter(function (x) { return x.acc >= 0.6; }).slice(0, 3);
     var weak = r.rows.filter(function (x) { return x.acc < 0.6; }).slice().reverse().slice(0, 3);

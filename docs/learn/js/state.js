@@ -1,4 +1,4 @@
-/* نجّوم المذاكرة — حفظ التقدّم في الجهاز (localStorage) + أكتر من طفل على نفس الجهاز */
+/* نجّوم المذاكرة — حفظ التقدّم في الجهاز (localStorage) + أكتر من طالب على نفس الجهاز */
 (function () {
   var KEY = 'nogoom_profiles_v2';
   var OLD = 'nogoom_state_v1';
@@ -99,12 +99,12 @@
     saveDB();
   }
 
-  var INTERVALS = [1, 3, 7];
+  var INTERVALS = [1, 7];   /* غلط → بكرة، صح مرة → بعد أسبوع، صح مرتين ورا بعض → يخرج */
 
   var Store = {
     get: load, save: save, reset: reset, today: today, addDays: addDays,
 
-    /* ---------- ملفات الأطفال ---------- */
+    /* ---------- ملفات الطلاب ---------- */
     list: function () {
       var d = loadDB(), out = [];
       for (var id in d.items) {
@@ -261,16 +261,24 @@
     /* ---------- تحدي اليوم ---------- */
     dailyState: function () {
       var p = load();
-      if (p.daily.date !== today()) { p.daily = { date: today(), done: false, score: 0 }; save(); }
+      if (!p.daily || typeof p.daily !== 'object') p.daily = { date: today(), done: false, score: 0, streak: 0 };
+      if (p.daily.date !== today()) {
+        var keep = (p.daily.date === yesterday() && p.daily.done) ? (p.daily.streak || 0) : 0;
+        p.daily = { date: today(), done: false, score: 0, streak: keep };
+        save();
+      }
+      if (typeof p.daily.streak !== 'number') { p.daily.streak = 0; save(); }
       return p.daily;
     },
     dailyDone: function (score, coins) {
       var p = load();
-      p.daily = { date: today(), done: true, score: score };
+      var streak = (p.daily && typeof p.daily.streak === 'number' ? p.daily.streak : 0) + 1;
+      p.daily = { date: today(), done: true, score: score, streak: streak };
       p.coins = Math.max(0, p.coins + (coins || 0));
       save();
       return p.daily;
     },
+    dailyStreak: function () { var d = Store.dailyState(); return d.streak || 0; },
 
     /* ---------- الامتحانات ---------- */
     addExam: function (rec) {
