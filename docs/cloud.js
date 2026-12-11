@@ -142,3 +142,28 @@ window.cloudTeamWatch=cb=>{if(!cloudIsAdmin())return;T7S.cb=cb;
 window.cloudTeamStop=()=>{if(T7S.team){try{T7S.team()}catch(e){};T7S.team=null}
  for(const u in T7S.unsubs){try{T7S.unsubs[u]()}catch(e){}}
  T7S.unsubs={};T7S.cb=null};
+
+/* ---------- round 14: presence + tasks + office reads (مكتب المناديب) ---------- */
+window.cloudPresenceBeat=async(name,mode)=>{if(!uid)return;
+ try{await setDoc(doc(db,'users',uid,'state','presence'),{at:serverTimestamp(),ms:Date.now(),mode:mode||'open',name:name||'',day:new Date().toISOString().slice(0,10)})}catch(e){}};
+window.cloudOfficeRead=async(uids)=>{const out={presence:{},tasks:{},acks:{}};if(!cloudIsAdmin())return out;
+ await Promise.all((uids||[]).map(async u=>{
+  try{const p=await getDoc(doc(db,'users',u,'state','presence'));out.presence[u]=p.exists()?p.data():null}catch(e){out.presence[u]=null}
+  try{const t=await getDoc(doc(db,'users',u,'state','task'));out.tasks[u]=t.exists()?(t.data().items||[]):[]}catch(e){out.tasks[u]=[]}
+  try{const a=await getDoc(doc(db,'users',u,'state','taskack'));out.acks[u]=a.exists()?(a.data().ids||{}):{}}catch(e){out.acks[u]={}}
+ }));
+ return out};
+window.cloudTaskSend=async(uids,text)=>{if(!cloudIsAdmin())throw new Error('مش مسموح');
+ const txt=String(text||'').trim();if(!txt)throw new Error('اكتب المهمة');
+ const t={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:txt.slice(0,400),at:Date.now(),by:email||'admin'};
+ for(const u of (uids||[])){let items=[];
+  try{const d=await getDoc(doc(db,'users',u,'state','task'));if(d.exists())items=(d.data().items||[])}catch(e){}
+  items=items.concat([t]).slice(-20);
+  await setDoc(doc(db,'users',u,'state','task'),{items})}
+ return t};
+window.cloudTaskWatch=cb=>{if(!uid)return()=>{};
+ return onSnapshot(doc(db,'users',uid,'state','task'),s=>{try{cb(s.exists()?(s.data().items||[]):[])}catch(e){}},e=>console.warn(e))};
+window.cloudTaskAck=async(ids)=>{if(!uid)return;
+ try{const r=doc(db,'users',uid,'state','taskack');const d=await getDoc(r);const cur=d.exists()?(d.data().ids||{}):{};
+  (ids||[]).forEach(i=>{cur[i]=Date.now()});await setDoc(r,{ids:cur})}catch(e){}};
+window.cloudTaskAckRead=async()=>{if(!uid)return{};try{const d=await getDoc(doc(db,'users',uid,'state','taskack'));return d.exists()?(d.data().ids||{}):{}}catch(e){return{}}};
