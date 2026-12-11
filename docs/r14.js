@@ -125,6 +125,7 @@
  /* exports for round 16 (custody) */
  window.r14reps=()=>((R14.feed&&R14.feed.reps)||[]);
  window.r14status=uid=>statusOf(uid);
+ window.r14loc=uid=>lastLoc(uid);
  window.r14state=uid=>repState(uid);
  window.r14pull=t14pull;
  window.r14ago=ago14;

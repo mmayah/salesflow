@@ -34,6 +34,20 @@
   '.o3d .tagm{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:4px;vertical-align:middle}'+
   '.o3d .tagm.on{background:#35d07f}.o3d .tagm.idle{background:#e8a33d}.o3d .tagm.done{background:#9aa6bf}.o3d .tagm.off{background:#7d879c}'+
   '.o3d .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cfe6da;font-size:13px;text-align:center;padding:16px}'+
+  '.o3d .door{position:absolute;left:8px;bottom:14px;width:76px;text-align:center;z-index:2}'+
+  '.o3d .door .dz{width:64px;height:78px;margin:0 auto;border:2px solid #2c8f62;border-bottom:0;border-radius:8px 8px 0 0;background:linear-gradient(180deg,#0e3b2a,#15543c)}'+
+  '.o3d .door .dl{font-size:10px;color:#bfe3d1;margin-top:2px}'+
+  '.o3d .out{position:absolute;left:8px;bottom:150px;width:86px;display:flex;flex-wrap:wrap;gap:2px;justify-content:center;z-index:3}'+
+  '.o3d .out .seat{width:40px;min-width:40px;padding-bottom:0}'+
+  '.o3d .out .lab{font-size:9.5px;padding:1px 4px;margin-bottom:2px}.o3d .out .lab b{font-size:9.5px;max-width:38px}'+
+  '.o3d .out .lab i{display:none}.o3d .out .fig{width:26px;height:40px}.o3d .out .fig .h{left:6px;width:13px;height:13px}'+
+  '.o3d .out .fig .b{left:3px;top:12px;width:20px;height:22px}'+
+  '.o3dm{background:#fff;border:1px solid #d5dbe8;border-radius:12px;padding:8px;margin:10px 0}'+
+  '.o3dm h3{margin:0 0 6px;font-size:14px}'+
+  '.o3dm .mp{position:relative;height:180px;border-radius:10px;background:linear-gradient(135deg,#eef3ee,#e3ece6);border:1px solid #cfdcd3;overflow:hidden}'+
+  '.o3dm .mp:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#0000000d 1px,transparent 1px),linear-gradient(90deg,#0000000d 1px,transparent 1px);background-size:26px 26px}'+
+  '.o3dm .pin{position:absolute;transform:translate(-50%,-100%);background:#14213d;color:#fff;border:0;border-radius:14px 14px 14px 2px;padding:3px 8px;font-size:11px;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px #0003}'+
+  '.o3dm .pin.on{background:#0f9d58}.o3dm .pin.idle{background:#e8a33d}.o3dm .pin.done{background:#6c7a99}'+
   '@keyframes bob19{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}'+
   'body.noanim .o3d .fig{animation:none}'+
   '@media(prefers-reduced-motion:reduce){.o3d .fig{animation:none}}';
@@ -55,26 +69,59 @@
   if(repMode19())return '<p class=hint>الصفحة دي للأدمن.</p>';
   const reps=(window.r14reps&&r14reps())||[];
   if(!reps.length){if(window.r14pull)r14pull();return '<h3>مكتب المناديب — 3D</h3><p class=hint>جاري تحميل المناديب...</p>'}
+  const loc=uid=>(window.r14loc&&r14loc(uid))||null;
+  const isOut=r=>{const L=loc(r.uid);return !!(L&&Date.now()-L.at<2*3600e3)};
+  const inDoor=reps.filter(isOut),atDesk=reps.filter(r=>!isOut(r));
   let h='<div class=noprint><button class=add onclick="go(\'office\')">📋 عرض الكروت</button> <button class="add grey" onclick="r14refresh()">🔄 تحديث</button></div>';
   h+='<h3>🏢 مكتب المناديب</h3>';
-  h+='<div class=o3d><div class=floor></div><div class=row>';
-  for(const r of reps){
+  h+='<div class=o3d><div class=floor></div>';
+  if(inDoor.length){
+   h+='<div class=out>';
+   for(const r of inDoor){const s=(window.r14status&&r14status(r.uid))||{key:'off',label:'',cls:'off'};
+    h+='<div class="seat '+s.cls+(R19.sel===r.uid?' sel':'')+'" onclick="t19pick(\''+r.uid+'\')">'+
+      '<div class=lab><b>'+esc19(r.name||'مندوب')+'</b></div>'+
+      '<div class=fig><div class=sh></div><div class=b></div><div class=h></div></div></div>'}
+   h+='</div><div class=door><div class=dz></div><div class=dl>🚪 في الشارع</div></div>';
+  }
+  h+='<div class=row>';
+  for(const r of atDesk){
    const s=(window.r14status&&r14status(r.uid))||{key:'off',label:'مش متصل',cls:'off'};
-   const ini=String(r.name||'م').trim().charAt(0);
    h+='<div class="seat '+s.cls+(R19.sel===r.uid?' sel':'')+'" onclick="t19pick(\''+r.uid+'\')">'+
      '<div class=lab><b>'+esc19(r.name||'مندوب')+'</b><i><span class="tagm '+s.cls+'"></span>'+s.label+'</i></div>'+
      '<div class=desk></div><div class=fig><div class=sh></div><div class=b></div><div class=h></div></div></div>';
   }
+  if(!atDesk.length)h+='<div class=empty>كل المناديب في الشارع دلوقتي 🚶</div>';
   h+='</div></div>';
-  h+='<p class=r14muted>اضغط على أي مندوب تشوف شغله. الحالة بتتحدّث وهو فاتح البرنامج بس — مفيش تتبع في الخلفية.</p>';
+  h+='<p class=r14muted>اللي في الشارع واقفين عند الباب، واللي في المكتب قاعدين. اضغط على أي مندوب تشوف شغله.</p>';
+  /* خريطة صغيرة لآخر موقع */
+  const withLoc=reps.map(r=>({r,L:loc(r.uid)})).filter(x=>x.L);
+  h+='<div class=o3dm><h3>📍 آخر موقع معروف</h3>';
+  if(!withLoc.length)h+='<p class=hint>مفيش مواقع مسجلة لسه. الموقع بيتسجل لما المندوب يسجل زيارة أو يفتح البرنامج ويسمح بالموقع.</p>';
+  else{
+   const lats=withLoc.map(x=>x.L.lat),lngs=withLoc.map(x=>x.L.lng);
+   const mnla=Math.min.apply(null,lats),mxla=Math.max.apply(null,lats),mnlo=Math.min.apply(null,lngs),mxlo=Math.max.apply(null,lngs);
+   const padla=(mxla-mnla)||0.02,padlo=(mxlo-mnlo)||0.02;
+   h+='<div class=mp>';
+   for(const x of withLoc){
+    const s=(window.r14status&&r14status(x.r.uid))||{cls:'off'};
+    const top=100-((x.L.lat-(mnla-padla*0.2))/((mxla+padla*0.2)-(mnla-padla*0.2)))*100;
+    const left=((x.L.lng-(mnlo-padlo*0.2))/((mxlo+padlo*0.2)-(mnlo-padlo*0.2)))*100;
+    h+='<button class="pin '+s.cls+(R19.sel===x.r.uid?' on':'')+'" style="left:'+left.toFixed(1)+'%;top:'+top.toFixed(1)+'%" onclick="t19pick(\''+x.r.uid+'\')">'+esc19(x.r.name||'مندوب')+'</button>';
+   }
+   h+='</div>';
+   h+='<p class=r14muted>الموقع بيتسجل <b>بس</b> والمندوب فاتح البرنامج (أو وقت ما يسجل زيارة). مفيش تتبع في الخلفية.</p>';
+  }
+  h+='</div>';
   if(R19.sel){
    const r=reps.find(x=>x.uid===R19.sel);
    if(r){
     const s=(window.r14status&&r14status(r.uid))||{key:'off',label:'مش متصل',cls:'off',ago:''};
-    const t=repStat(r.uid);
+    const t=repStat(r.uid),L=loc(r.uid);
     h+='<div class=ofc><h3>'+esc19(r.name||'مندوب')+' <span class="pill '+s.cls+'">'+s.label+'</span></h3>'+
       '<div class=r14row><span class=r14g><b>النهاردة</b><small>'+t.vis+' زيارة · '+t.inv+' فاتورة · '+num19(t.coll)+' جنيه تحصيل</small>'+
-      '<small>'+(s.ago?('آخر نبض '+s.ago):'مفيش نبض مسجل')+'</small></span></div>'+
+      '<small>'+(s.ago?('آخر نبض '+s.ago):'مفيش نبض مسجل')+'</small>'+
+      (L?'<small>📍 آخر موقع: '+ago19(L.at)+(L.seen?' (لما فتح البرنامج)':' (وقت الزيارة)')+' — <a href="https://www.google.com/maps?q='+L.lat+','+L.lng+'" target=_blank rel=noopener>افتح على الخريطة</a></small>':'<small class=hint>مفيش موقع مسجل</small>')+
+      '</span></div>'+
       '<p><button class=add onclick="t7open(\''+r.uid+'\',this.dataset.n)" data-n="'+esc19(r.name||'').replace(/"/g,'')+'">صفحة المندوب</button> '+
       '<button class="add grey" onclick="t13transfer(\''+r.uid+'\',this.dataset.n)" data-n="'+esc19(r.name||'').replace(/"/g,'')+'">نقل الشغل</button> '+
       '<button class="add grey" onclick="go(\'custody\')">العهدة</button></p></div>';
