@@ -10474,6 +10474,1041 @@
      "explain": "كاسكيت، بلوزة، جيبة، جزمة."
     }
    ]
+  },
+  {
+   "title": "Leçon 3.1: Mes loisirs préférés — le texte de Paul et Clara, les catégories de loisirs, la négation (ne…pas / plus / jamais) et les sons [j] et [waj] (pp.84-91)",
+   "unit": "Unité 3 · Mon temps libre",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Texte-3.1",
+     "q": "بول عنده كام سنة ومن أنهي بلد؟",
+     "options": [
+      "مراهق فرنسي",
+      "مراهق مصري",
+      "طفل إنجليزي",
+      "شاب تونسي"
+     ],
+     "answer": 0,
+     "explain": "« Paul est un adolescent français »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.1",
+     "q": "بول بعد المدرسة بيعمل إيه؟",
+     "options": [
+      "بيسمع موسيقى وبيتفرج على فيديوهات على النت",
+      "بيلعب كورة",
+      "بيذاكر بس",
+      "بينام"
+     ],
+     "answer": 0,
+     "explain": "« il écoute souvent de la musique et regarde des vidéos sur Internet »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.1",
+     "q": "بول في الويك إند بيلعب:",
+     "options": [
+      "كورة قدم مع صحابه في النادي",
+      "تنس",
+      "سباحة",
+      "كرة سلة"
+     ],
+     "answer": 0,
+     "explain": "« il joue au football avec ses amis au club sportif »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.1",
+     "q": "بول كمان بيحب:",
+     "options": [
+      "يقرا كوميكس ويرسم في أوضته",
+      "يطبخ",
+      "يغني",
+      "يرقص"
+     ],
+     "answer": 0,
+     "explain": "« lire des bandes dessinées et dessiner dans sa chambre »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.1",
+     "q": "« des bandes dessinées » هي:",
+     "options": [
+      "كوميكس (قصص مصورة)",
+      "روايات",
+      "مجلات علمية",
+      "جرايد"
+     ],
+     "answer": 0,
+     "explain": "BD = قصص مصورة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.1",
+     "q": "بول بيساعد مامته في البيت وبعدين:",
+     "options": [
+      "بيلعب ألعاب فيديو لمدة ساعة",
+      "بيخرج",
+      "بيذاكر",
+      "بيطبخ"
+     ],
+     "answer": 0,
+     "explain": "« il joue aux jeux vidéo pendant une heure »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.1",
+     "q": "بول في الصيف بيسافر مع:",
+     "options": [
+      "عيلته",
+      "صحابه",
+      "مدرسته",
+      "لوحده"
+     ],
+     "answer": 0,
+     "explain": "« il voyage avec sa famille »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.1",
+     "q": "بول بيسافر فين في الصيف؟",
+     "options": [
+      "الإسكندرية أو شرم الشيخ",
+      "أسوان",
+      "القاهرة بس",
+      "الأقصر"
+     ],
+     "answer": 0,
+     "explain": "« à Alexandrie ou à Charm el-Cheikh »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.1",
+     "q": "كلارا صاحبة بول بتحب:",
+     "options": [
+      "العجلة والصور والنت",
+      "الكورة والسباحة",
+      "الرسم والقراية",
+      "الطبخ والخروج"
+     ],
+     "answer": 0,
+     "explain": "« faire du vélo, prendre des photos et surfer sur Internet »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.1",
+     "q": "« surfer sur Internet » معناها:",
+     "options": [
+      "يتصفح النت",
+      "ينام",
+      "يقرا كتاب",
+      "يلعب كورة"
+     ],
+     "answer": 0,
+     "explain": "surfer = يتصفح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.1",
+     "q": "بول في آخر اليوم دايمًا:",
+     "options": [
+      "مبسوط لأنه بيقضي وقت حلو مع صحابه وعيلته",
+      "زهقان",
+      "تعبان",
+      "متضايق"
+     ],
+     "answer": 0,
+     "explain": "« Paul est toujours heureux parce qu'il passe un bon moment »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.1",
+     "q": "« son temps libre » معناها:",
+     "options": [
+      "وقت فراغه",
+      "وقت شغله",
+      "وقت نومه",
+      "وقت دراسته"
+     ],
+     "answer": 0,
+     "explain": "temps libre = وقت الفراغ."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.1",
+     "q": "Paul aime dessiner.",
+     "answer": true,
+     "explain": "صح: بيرسم في أوضته."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.1",
+     "q": "Paul joue au football seul.",
+     "answer": false,
+     "explain": "خطأ: مع صحابه في النادي."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.1",
+     "q": "Clara préfère les mêmes loisirs que Paul.",
+     "answer": false,
+     "explain": "خطأ: « des loisirs différents »."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.1",
+     "q": "Paul passe ses vacances en France.",
+     "answer": false,
+     "explain": "خطأ: في مصر — إسكندرية وشرم الشيخ."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.1",
+     "q": "Clara aime prendre des photos.",
+     "answer": true,
+     "explain": "صح: حسب النص."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.1",
+     "q": "Paul aide sa mère à la maison.",
+     "answer": true,
+     "explain": "صح: « il aide sa mère à la maison »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Activités",
+     "q": "« Il lit un roman » معناها:",
+     "options": [
+      "بيقرا رواية",
+      "بيكتب رواية",
+      "بيبيع رواية",
+      "بيشتري رواية"
+     ],
+     "answer": 0,
+     "explain": "lit من lire = يقرأ."
+    },
+    {
+     "type": "mcq",
+     "topic": "Activités",
+     "q": "« Il jardine le potager » معناها:",
+     "options": [
+      "بيشتغل في جنينة الخضار",
+      "بيزرع ورد بس",
+      "بينضف الجنينة",
+      "بيقطع شجر"
+     ],
+     "answer": 0,
+     "explain": "jardiner = يشتغل في الجنينة، potager = خضار."
+    },
+    {
+     "type": "mcq",
+     "topic": "Activités",
+     "q": "« Elle chante » معناها:",
+     "options": [
+      "هي بتغني",
+      "هي بترقص",
+      "هي بتعزف",
+      "هي بتسمع"
+     ],
+     "answer": 0,
+     "explain": "chanter = يغني."
+    },
+    {
+     "type": "mcq",
+     "topic": "Activités",
+     "q": "« Elle chatte sur Internet » معناها:",
+     "options": [
+      "بتدردش على النت",
+      "بتصوّر",
+      "بتتفرج على تلفزيون",
+      "بتلعب كورة"
+     ],
+     "answer": 0,
+     "explain": "chatter = يدردش."
+    },
+    {
+     "type": "mcq",
+     "topic": "Activités",
+     "q": "« Il joue de la musique » معناها:",
+     "options": [
+      "بيعزف موسيقى",
+      "بيسمع موسيقى",
+      "بيغني",
+      "بيرقص"
+     ],
+     "answer": 0,
+     "explain": "jouer de + آلة = يعزف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Activités",
+     "q": "« Elle regarde la télévision » معناها:",
+     "options": [
+      "بتتفرج على التلفزيون",
+      "بتسمع الراديو",
+      "بتقرا",
+      "بتنام"
+     ],
+     "answer": 0,
+     "explain": "regarder = يتفرج."
+    },
+    {
+     "type": "mcq",
+     "topic": "Activités",
+     "q": "الأفعال اللي في شبكة الكلمات: Peindre, dessiner, nager, chanter, lire, jouer, danser — معنى « nager »:",
+     "options": [
+      "يعوم",
+      "يجري",
+      "يرقص",
+      "يرسم"
+     ],
+     "answer": 0,
+     "explain": "nager = يعوم/يسبح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Activités",
+     "q": "« peindre » معناها:",
+     "options": [
+      "يرسم بالألوان (يدهن)",
+      "يقرا",
+      "يغني",
+      "يعزف"
+     ],
+     "answer": 0,
+     "explain": "peindre = يرسم بالألوان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Activités",
+     "q": "« danser » معناها:",
+     "options": [
+      "يرقص",
+      "يغني",
+      "يعزف",
+      "يلعب"
+     ],
+     "answer": 0,
+     "explain": "danser = يرقص."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "« les loisirs numériques » فيها:",
+     "options": [
+      "écouter de la musique, regarder des vidéos, jouer aux jeux vidéo, surfer sur Internet",
+      "jouer au football, faire du vélo",
+      "lire des BD, dessiner",
+      "voyager, aller à la plage"
+     ],
+     "answer": 0,
+     "explain": "الرقمي = نت وأجهزة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "« les loisirs sportifs » فيها:",
+     "options": [
+      "jouer au football, faire du vélo, jouer au tennis, faire de la natation",
+      "regarder la télévision",
+      "prendre des photos",
+      "aider à la maison"
+     ],
+     "answer": 0,
+     "explain": "الرياضي = ألعاب ورياضة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "« faire de la natation » معناها:",
+     "options": [
+      "يعوم (سباحة)",
+      "يلعب تنس",
+      "يركب عجلة",
+      "يجري"
+     ],
+     "answer": 0,
+     "explain": "natation = سباحة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "« les loisirs artistiques et culturels » فيها:",
+     "options": [
+      "lire des bandes dessinées, dessiner, peindre, prendre des photos",
+      "jouer au tennis",
+      "ranger sa chambre",
+      "aller au club"
+     ],
+     "answer": 0,
+     "explain": "فني وثقافي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "« les activités à la maison » فيها:",
+     "options": [
+      "aider à la maison, ranger sa chambre, regarder la télévision",
+      "voyager, aller à la plage",
+      "faire du vélo",
+      "jouer au football"
+     ],
+     "answer": 0,
+     "explain": "أنشطة البيت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "« ranger sa chambre » معناها:",
+     "options": [
+      "يرتب أوضته",
+      "ينضف المطبخ",
+      "يغسل الهدوم",
+      "يفتح الشباك"
+     ],
+     "answer": 0,
+     "explain": "ranger = يرتب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "« passer les vacances » معناها:",
+     "options": [
+      "يقضي الأجازة",
+      "يشتري الأجازة",
+      "يلغي الأجازة",
+      "يحجز الأجازة"
+     ],
+     "answer": 0,
+     "explain": "passer = يقضي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "« aller au club sportif » معناها:",
+     "options": [
+      "يروح النادي الرياضي",
+      "يروح السينما",
+      "يروح المدرسة",
+      "يروح الشغل"
+     ],
+     "answer": 0,
+     "explain": "club sportif = نادي رياضي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "« prendre des photos » معناها:",
+     "options": [
+      "ياخد صور",
+      "يطبع صور",
+      "يشتري صور",
+      "يبيع صور"
+     ],
+     "answer": 0,
+     "explain": "prendre des photos = يصوّر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "« le mot-clé » معناها:",
+     "options": [
+      "الكلمة المفتاحية",
+      "الكلمة الصعبة",
+      "الكلمة الجديدة",
+      "الكلمة الطويلة"
+     ],
+     "answer": 0,
+     "explain": "mot-clé = كلمة مفتاحية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "صورة الطيارة في الكتاب بيرمز لها بكلمة:",
+     "options": [
+      "voyage",
+      "sport",
+      "musique",
+      "art"
+     ],
+     "answer": 0,
+     "explain": "الطيارة = سفر/رحلات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "صورة الجيتار بيرمز لها بكلمة:",
+     "options": [
+      "musique",
+      "culture",
+      "numérique",
+      "sport"
+     ],
+     "answer": 0,
+     "explain": "الجيتار = موسيقى."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "صورة اللاب توب بيرمز لها بكلمة:",
+     "options": [
+      "numérique",
+      "art",
+      "sport",
+      "voyage"
+     ],
+     "answer": 0,
+     "explain": "اللاب = رقمي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "صورة الولد اللي بيلعب كورة بيرمز لها بكلمة:",
+     "options": [
+      "sport",
+      "art",
+      "musique",
+      "culture"
+     ],
+     "answer": 0,
+     "explain": "الكورة = رياضة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Loisirs",
+     "q": "صورة البنت اللي بتقرا بيرمز لها بكلمة:",
+     "options": [
+      "culture",
+      "numérique",
+      "voyage",
+      "sport"
+     ],
+     "answer": 0,
+     "explain": "القراية = ثقافة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Négation",
+     "q": "« Je n'aime ___ jouer de la musique. »",
+     "options": [
+      "pas",
+      "plus",
+      "jamais",
+      "rien"
+     ],
+     "answer": 0,
+     "explain": "النفي العادي: ne ... pas."
+    },
+    {
+     "type": "mcq",
+     "topic": "Négation",
+     "q": "« Je n'aime ___ regarder les matchs. » (مش بحب أشوف الماتشات خلاص)",
+     "options": [
+      "plus",
+      "pas",
+      "jamais",
+      "personne"
+     ],
+     "answer": 0,
+     "explain": "ne ... plus = مبقيتش."
+    },
+    {
+     "type": "mcq",
+     "topic": "Négation",
+     "q": "« Je ne fais ___ de boxe. »",
+     "options": [
+      "jamais",
+      "pas",
+      "plus",
+      "rien"
+     ],
+     "answer": 0,
+     "explain": "ne ... jamais = عمري ما."
+    },
+    {
+     "type": "mcq",
+     "topic": "Négation",
+     "q": "« Tu regardes toujours la télévision ? — Non, je ne regarde ___ la télévision. »",
+     "options": [
+      "jamais",
+      "pas",
+      "plus",
+      "personne"
+     ],
+     "answer": 0,
+     "explain": "الرد على toujours بـ jamais."
+    },
+    {
+     "type": "mcq",
+     "topic": "Négation",
+     "q": "« Il joue encore aux jeux vidéo ? — Non, il ne joue ___ aux jeux vidéo. »",
+     "options": [
+      "plus",
+      "jamais",
+      "pas",
+      "rien"
+     ],
+     "answer": 0,
+     "explain": "الرد على encore بـ plus."
+    },
+    {
+     "type": "mcq",
+     "topic": "Négation",
+     "q": "« Elle écoute de la musique à l'école ? — Non, elle n'écoute ___ de musique à l'école. »",
+     "options": [
+      "pas",
+      "plus",
+      "jamais",
+      "rien"
+     ],
+     "answer": 0,
+     "explain": "نفي عادي: ne ... pas."
+    },
+    {
+     "type": "mcq",
+     "topic": "Négation",
+     "q": "« Vous allez faire du vélo ? — Non, nous n'allons ___ faire du vélo. »",
+     "options": [
+      "plus",
+      "pas",
+      "jamais",
+      "personne"
+     ],
+     "answer": 0,
+     "explain": "ne ... plus."
+    },
+    {
+     "type": "mcq",
+     "topic": "Négation",
+     "q": "« ne ... personne » معناها:",
+     "options": [
+      "ولا حد",
+      "ولا حاجة",
+      "ولا مرة",
+      "مش كمان"
+     ],
+     "answer": 0,
+     "explain": "personne = ولا حد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Négation",
+     "q": "« ne ... rien » معناها:",
+     "options": [
+      "ولا حاجة",
+      "ولا حد",
+      "ولا مرة",
+      "مش كمان"
+     ],
+     "answer": 0,
+     "explain": "rien = ولا حاجة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Négation",
+     "q": "« Je ne regarde ___ la télévision, je préfère lire. » (نفي بسيط)",
+     "options": [
+      "pas",
+      "personne",
+      "rien",
+      "plus"
+     ],
+     "answer": 0,
+     "explain": "ne ... pas."
+    },
+    {
+     "type": "mcq",
+     "topic": "Négation",
+     "q": "« Elle ne mange ___ de viande, elle est végétarienne. »",
+     "options": [
+      "pas",
+      "plus",
+      "personne",
+      "rien"
+     ],
+     "answer": 0,
+     "explain": "نفي بسيط: pas."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "الصوت [j] بيتكتب:",
+     "options": [
+      "i + حرف متحرك، أو y + حرف متحرك، أو ill",
+      "ou + متحرك",
+      "on و om",
+      "in و im"
+     ],
+     "answer": 0,
+     "explain": "[j] زي piano, bien, yaourt."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "الصوت [waj] بيتكتب بـ:",
+     "options": [
+      "oy + حرف متحرك",
+      "ill",
+      "in",
+      "ou"
+     ],
+     "answer": 0,
+     "explain": "[waj] زي voyage."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« piano » فيها صوت:",
+     "options": [
+      "[j]",
+      "[waj]",
+      "[ã]",
+      "[y]"
+     ],
+     "answer": 0,
+     "explain": "piano: i + a = [j]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« voyage » فيها صوت:",
+     "options": [
+      "[waj]",
+      "[j] بس",
+      "[ã]",
+      "[u]"
+     ],
+     "answer": 0,
+     "explain": "voyage: oy = [waj]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« fille » فيها صوت:",
+     "options": [
+      "[j]",
+      "[il]",
+      "[waj]",
+      "[ɛ̃]"
+     ],
+     "answer": 0,
+     "explain": "ill = [j]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« ville » فيها صوت:",
+     "options": [
+      "[il] (لام واضحة)",
+      "[j] زي fille",
+      "[waj]",
+      "[ɛ̃]"
+     ],
+     "answer": 0,
+     "explain": "ville استثناء: [il]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« mille » فيها صوت:",
+     "options": [
+      "[il]",
+      "[j]",
+      "[waj]",
+      "[ɛ̃]"
+     ],
+     "answer": 0,
+     "explain": "mille زي ville: [il]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« yaourt » فيها صوت:",
+     "options": [
+      "[j]",
+      "[waj]",
+      "[u]",
+      "[ã]"
+     ],
+     "answer": 0,
+     "explain": "y + voyelle = [j]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« payer » فيها صوت:",
+     "options": [
+      "[j]",
+      "[waj]",
+      "[ɛ]",
+      "[aj] بس"
+     ],
+     "answer": 0,
+     "explain": "payer: y + e = [j]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« moyen » فيها صوت:",
+     "options": [
+      "[waj]",
+      "[j] بس",
+      "[ɛ̃]",
+      "[ã]"
+     ],
+     "answer": 0,
+     "explain": "moyen: oy = [waj]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« nettoyer » فيها صوت:",
+     "options": [
+      "[waj]",
+      "[j] بس",
+      "[y]",
+      "[ã]"
+     ],
+     "answer": 0,
+     "explain": "nettoyer: oy = [waj]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« employer » فيها صوت:",
+     "options": [
+      "[waj]",
+      "[j] بس",
+      "[ã]",
+      "[ɔ]"
+     ],
+     "answer": 0,
+     "explain": "employer: oy = [waj]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« million » فيها صوت:",
+     "options": [
+      "[j]",
+      "[waj]",
+      "[il]",
+      "[ɔ̃]"
+     ],
+     "answer": 0,
+     "explain": "million: ill = [j]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« paysage » فيها صوت:",
+     "options": [
+      "[i] و[z]، مفيش [waj]",
+      "[waj]",
+      "[j] بس",
+      "[ã]"
+     ],
+     "answer": 0,
+     "explain": "paysage = [peizaʒ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« essayer » فيها صوت:",
+     "options": [
+      "[j]",
+      "[waj]",
+      "[ɛ] بس",
+      "[aj] بس"
+     ],
+     "answer": 0,
+     "explain": "essayer: y + e = [j]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "« yacht » فيها صوت:",
+     "options": [
+      "[j]",
+      "[waj]",
+      "[ʃ]",
+      "[a] بس"
+     ],
+     "answer": 0,
+     "explain": "yacht = [jɔt]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "أي كلمة فيها [waj]؟",
+     "options": [
+      "voyager",
+      "fille",
+      "million",
+      "ville"
+     ],
+     "answer": 0,
+     "explain": "voyager: oy = [waj]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.1",
+     "q": "أي كلمة فيها [il] مش [j]؟",
+     "options": [
+      "ville",
+      "fille",
+      "travail",
+      "million"
+     ],
+     "answer": 0,
+     "explain": "ville = [vil]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Association",
+     "q": "« Nous allons ___ . » (نروح السينما)",
+     "options": [
+      "au cinéma",
+      "de bons plats",
+      "la télévision",
+      "des romans"
+     ],
+     "answer": 0,
+     "explain": "aller au cinéma."
+    },
+    {
+     "type": "mcq",
+     "topic": "Association",
+     "q": "« Tu lis ___ le soir. »",
+     "options": [
+      "des romans",
+      "au cinéma",
+      "la télévision",
+      "de bons plats"
+     ],
+     "answer": 0,
+     "explain": "نقرا روايات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Association",
+     "q": "« On regarde ___ . »",
+     "options": [
+      "la télévision",
+      "au cinéma",
+      "des romans",
+      "de bons plats"
+     ],
+     "answer": 0,
+     "explain": "نتفرج على التلفزيون."
+    },
+    {
+     "type": "mcq",
+     "topic": "Association",
+     "q": "« Elles cuisinent ___ . »",
+     "options": [
+      "de bons plats",
+      "la télévision",
+      "au cinéma",
+      "des romans"
+     ],
+     "answer": 0,
+     "explain": "يطبخوا أكل حلو."
+    },
+    {
+     "type": "mcq",
+     "topic": "Association",
+     "q": "تحويل « Nous allons au cinéma » للنفي بـ plus:",
+     "options": [
+      "Nous n'allons plus au cinéma",
+      "Nous allons ne plus au cinéma",
+      "Nous ne allons pas plus au cinéma",
+      "Nous n'allons jamais pas au cinéma"
+     ],
+     "answer": 0,
+     "explain": "ne + فعل + plus."
+    },
+    {
+     "type": "mcq",
+     "topic": "Association",
+     "q": "« Clara déteste regarder la télévision » معناها:",
+     "options": [
+      "كلارا بتكره تتفرج على التلفزيون",
+      "كلارا بتحب التلفزيون",
+      "كلارا مفيش تلفزيون",
+      "كلارا بتشتغل في التلفزيون"
+     ],
+     "answer": 0,
+     "explain": "détester = يكره."
+    },
+    {
+     "type": "mcq",
+     "topic": "Association",
+     "q": "« des romans policiers » هي:",
+     "options": [
+      "روايات بوليسية",
+      "روايات رومانسية",
+      "كتب تاريخ",
+      "قصص أطفال"
+     ],
+     "answer": 0,
+     "explain": "policier = بوليسي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Association",
+     "q": "« Justifiez » معناها:",
+     "options": [
+      "برّر (اذكر السبب)",
+      "اختار",
+      "اكتب",
+      "اسأل"
+     ],
+     "answer": 0,
+     "explain": "justifier = يبرر."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب يوم بول من بعد المدرسة:",
+     "items": [
+      "Il écoute de la musique",
+      "Il regarde des vidéos sur Internet",
+      "Il aide sa mère à la maison",
+      "Il joue aux jeux vidéo"
+     ],
+     "explain": "حسب النص في ص84."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب الفئات الخمس للهوايات في الكتاب:",
+     "items": [
+      "Les loisirs numériques",
+      "Les loisirs sportifs",
+      "Les loisirs artistiques et culturels",
+      "Les activités à la maison",
+      "Les vacances et les sorties"
+     ],
+     "explain": "حسب الرسم في ص87."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب الجملة المنفية صح:",
+     "items": [
+      "Je",
+      "ne",
+      "regarde",
+      "jamais",
+      "la télévision."
+     ],
+     "explain": "ترتيب النفي: ne + فعل + jamais."
+    }
+   ]
   }
  ]
 }
