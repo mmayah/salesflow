@@ -121,8 +121,8 @@ function VRep(){const s=store(),m=repMonth,c=s.cfg;
  h+='<div class=rep><div class=rhead><img class=lw src="'+GWORD+'" alt=""><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small>'+((c.cr||c.tax)?'<small>'+(c.cr?'س.ت: '+esc(c.cr):'')+(c.cr&&c.tax?' · ':'')+(c.tax?'ب.ض: '+esc(c.tax):'')+'</small>':'')+(c.address?'<small>'+esc(c.address)+(c.phone?' · '+esc(c.phone):'')+'</small>':'')+''+(c.rep?'<small>المندوب: '+esc(c.rep)+'</small>':'')+'<h2>تقرير شهر '+mname(m)+'</h2></div>'
  +tb(['البند','القيمة'],tr('عدد الفواتير',invs.length)+tr('مبيعات الشهر (ج)',num(sales))+tr('اتحصّل في الشهر (ج)',num(coll))+tr('إجمالي المتبقي عند العملاء حاليًا (ج)',num(out),'over')+(+c.target?tr('هدف التحصيل',num(c.target))+tr('نسبة تحقيق الهدف',Math.round(coll/c.target*100)+'%'):''))
  +'<h3>حسب المحافظة</h3>'+tb(['المحافظة','المبيعات','التحصيل','المتبقي'],Object.keys(G).sort((a,b)=>G[b].buy-G[a].buy).map(g=>'<tr><td>'+esc(g)+'</td><td class=n>'+num(G[g].buy)+'</td><td class=n>'+num(G[g].col)+'</td><td class="n over">'+num(G[g].debt)+'</td></tr>').join('')||'<tr><td colspan=4>لا يوجد</td></tr>')
- +'<h3>أكبر 10 عملاء شراءً</h3>'+tb(['العميل','المركز','فواتير','المشتريات'],topBuy.map(r=>'<tr><td>'+esc(r.c.name)+'</td><td>'+esc(r.c.area||'')+'</td><td class=n>'+r.n+'</td><td class=n>'+num(r.buy)+'</td></tr>').join('')||'<tr><td colspan=4>لا مبيعات في الشهر ده</td></tr>')
- +'<h3>أكبر 10 عملاء مديونية</h3>'+tb(['العميل','المركز','المتبقي'],topDebt.map(r=>'<tr><td>'+esc(r.c.name)+'</td><td>'+esc(r.c.area||'')+'</td><td class="n over">'+num(r.L.balance)+'</td></tr>').join('')||'<tr><td colspan=3>مفيش مديونيات 👍</td></tr>')
+ +'<h3>'+(topBuy.length>=10?'أكبر 10 عملاء شراءً':'أكبر عملاء شراءً')+'</h3>'+tb(['العميل','المركز','فواتير','المشتريات'],topBuy.map(r=>'<tr><td>'+esc(r.c.name)+'</td><td>'+esc(r.c.area||'')+'</td><td class=n>'+r.n+'</td><td class=n>'+num(r.buy)+'</td></tr>').join('')||'<tr><td colspan=4>لا مبيعات في الشهر ده</td></tr>')
+ +'<h3>'+(topDebt.length>=10?'أكبر 10 عملاء مديونية':'أكبر عملاء مديونية')+'</h3>'+tb(['العميل','المركز','المتبقي'],topDebt.map(r=>'<tr><td>'+esc(r.c.name)+'</td><td>'+esc(r.c.area||'')+'</td><td class="n over">'+num(r.L.balance)+'</td></tr>').join('')||'<tr><td colspan=3>مفيش مديونيات 👍</td></tr>')
  +'<p class=hint>تاريخ الطباعة: '+fdate(TODAY())+'</p></div>';
  return h}
 
@@ -189,7 +189,7 @@ function VCollRep(){const s=store(),c=s.cfg,from=crFrom,to=crTo,it=collItems(s,f
  let h='<div class=noprint><div class=wlcm>📄 كشف التحصيلات</div><div class=sec><div class=inl><label class=fl>من<input type=date value="'+from+'" onchange="crSet(\'from\',this.value)"></label><label class=fl>إلى<input type=date value="'+to+'" onchange="crSet(\'to\',this.value)"></label></div>'
  +'<div class=bar2><button class="add sm grey" onclick="crMonth(0)">الشهر ده</button> <button class="add sm grey" onclick="crMonth(-1)">الشهر اللي فات</button></div>'
  +'<div class=bar2><button class="add sm" onclick="printAs(\'portrait\')">📄 حفظ PDF / طباعة</button></div><p class=hint>دوس «حفظ PDF / طباعة» وبعدين اختار «حفظ كـ PDF» من شاشة الطباعة، وابعت الملف للإدارة.</p></div></div>'
- +'<div class=rep><div class=rhead><img class=lw src="'+GWORD+'" alt=""><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small>'+((c.cr||c.tax)?'<small>'+(c.cr?'س.ت: '+esc(c.cr):'')+(c.cr&&c.tax?' · ':'')+(c.tax?'ب.ض: '+esc(c.tax):'')+'</small>':'')+(c.address?'<small>'+esc(c.address)+(c.phone?' · '+esc(c.phone):'')+'</small>':'')+'<h2>كشف التحصيلات</h2><small>من '+fdate(from)+' إلى '+fdate(to)+(c.rep?' · المندوب: '+esc(c.rep):'')+'</small></div>'
+ +'<div class=rep><div class=rhead><img class=lw src="'+GLOGO+'" alt=""><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small>'+((c.cr||c.tax)?'<small>'+(c.cr?'س.ت: '+esc(c.cr):'')+(c.cr&&c.tax?' · ':'')+(c.tax?'ب.ض: '+esc(c.tax):'')+'</small>':'')+(c.address?'<small>'+esc(c.address)+(c.phone?' · '+esc(c.phone):'')+'</small>':'')+'<h2>كشف التحصيلات</h2><small>من '+fdate(from)+' إلى '+fdate(to)+(c.rep?' · المندوب: '+esc(c.rep):'')+'</small></div>'
  +'<table class=rt><thead><tr><th>#</th><th>يوم التحصيل</th><th>العميل</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>'
  +(it.length?it.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+fdate(x.date)+'</td><td>'+esc(x.c.name)+'<small class=hint> '+esc(locTxt(x.c))+'</small></td><td class=n>'+num(x.amt)+'</td><td>'+esc(x.note)+'</td></tr>').join(''):'<tr><td colspan=5>مفيش تحصيلات في الفترة دي</td></tr>')
  +'</tbody><tfoot><tr><th colspan=3>الإجمالي ('+it.length+' تحصيل · '+pk.length+' عميل)</th><th class=n>'+num(tot)+'</th><th></th></tr></tfoot></table>'
@@ -218,23 +218,44 @@ function thApply(){const t=thGet(),a=ACCENTS[t.a]||ACCENTS[0],d=t.m==='dark';
  const r=document.documentElement;r.setAttribute('data-th',d?'dark':'light');
  r.style.setProperty('--acc',a[1]);r.style.setProperty('--acc2',a[2]);r.style.setProperty('--accD',a[3]);
  let s=document.getElementById('thm');if(!s){s=document.createElement('style');s.id='thm';document.head.appendChild(s)}
- s.textContent='header{background:linear-gradient(135deg,'+a[3]+','+a[1]+')!important}'
+ const acc='header{background:linear-gradient(135deg,'+a[3]+','+a[1]+')!important}'
   +'button.add,a.add{background:'+a[1]+'!important}.add.grey{background:#5b6472!important}'
   +'nav button.on{background:'+a[2]+'!important;color:#fff!important}'
   +'.sec h3,.row .no{color:'+(d?a[2]:a[1])+'!important}'
   +'.card b{color:'+(d?a[2]:a[1])+'!important}'
   +'.wlcm{background:linear-gradient(135deg,'+a[3]+','+a[1]+')!important}.bar i{background:'+a[2]+'!important}'
-  +'nav{scrollbar-width:none;-ms-overflow-style:none}nav::-webkit-scrollbar{display:none;height:0;width:0}'
-  +(d?('body{background:#0e1420;color:#e7ecf6}'
+  +'nav{scrollbar-width:none;-ms-overflow-style:none}nav::-webkit-scrollbar{display:none;height:0;width:0}';
+ const dark=d?('@media screen{'
+   +'body{background:#0e1420;color:#e7ecf6}'
    +'.card,.panel,.sec,#lst,.dcard,.prow,.gblock,.line,.gate,.wbox{background:#172032!important;color:#e7ecf6!important;box-shadow:0 1px 3px #0006}'
    +'.sec .row,#lst .row{background:#172032!important}'
    +'.row{border-bottom-color:#243049}'
    +'input,select,textarea{background:#0f1726!important;color:#e7ecf6!important;border-color:#2b3750}'
-   +'.hint,.card small,.gate .hint,.sec small{color:#93a1b8!important}'
+   +'.hint,.card small,.gate .hint,.sec small,.prow small{color:#b3c0d4!important}'
    +'.sfbar input,.sfbar select{background:#0f1726!important;color:#e7ecf6!important}'
-   +'nav button{color:#c8d3e6}.gt{border-color:#243049}'
-   +'.pinvw,.pinvw *{background:#fff!important;color:#000!important}'):'');
- if(!document.getElementById('thmprint')){const p=document.createElement('style');p.id='thmprint';p.textContent='@media print{body{background:#fff!important;color:#000!important}.pinv,.pinv *{background:#fff!important;color:#000!important}}';document.head.appendChild(p)}
+   +'nav button{color:#d3dced}.gt{border-color:#243049}'+' .sfbar{background:#172032!important;box-shadow:none;border:1px solid #243049}'+'.sfbar b{color:#e7ecf6!important}.bar{background:#243049}.bar i{background:'+a[2]+'!important}'
+   +'.rep,.rep *,.pinvw,.pinvw *{background-color:#fff!important;color:#000!important}'
+   +'.rep,.pinvw{background:#fff!important}'
+   +'.rep th,.pinv th,.pt th{background:#0f5c4d!important;color:#fff!important}'
+   +'.ph td,.ph td b,.ph td small{background-color:#0f5c4d!important;color:#fff!important}'
+   +'.rep h2,.rep h3,.rep b,.rep td{color:#000!important}'
+   +'.rep td.over,.pinv td.over,.pt td.over{color:#c1121f!important}'
+   +'.rep .hint,.rep small,.pinv small{color:#3a4256!important}'
+   +'}') : '';
+ const pr='@media print{'
+   +'html,body{background:#fff!important;color:#000!important}'
+   +'.rep,.rep *,.pinvw,.pinvw *{color:#000!important;box-shadow:none!important;text-shadow:none!important}'
+   +'.rep,.pinvw,.pinv{background:#fff!important}'
+   +'.rep h2,.rep h3,.rep b,.rep td,.pinv td,.pt td{color:#000!important}'
+   +'.rep th,.pinv th,.pt th{background:#0f5c4d!important;color:#fff!important}'
+   +'.ph td,.ph td b{background-color:#0f5c4d!important;color:#fff!important}'
+   +'.ph .a small{color:#e8eef7!important}'
+   +'.rep td.over,.pinv td.over,.pt td.over,.over{color:#a00000!important}'
+   +'.rep .hint,.rep small{color:#333!important}'
+   +'.rt td,.pt td,.rt th,.pt th{border-color:#555!important}'
+   +'}';
+ s.textContent=acc+dark+pr;
+ if(!document.getElementById('thmprint')){const p=document.createElement('style');p.id='thmprint';p.textContent='@media print{body{background:#fff!important;color:#000!important}}';document.head.appendChild(p)}
 }
 function lookTab(){const t=thGet();
  return '<div class=sec><h3>الوضع</h3><div class=inl><button class="add sm '+(t.m==='dark'?'grey':'')+'" onclick="thSetMode(\'light\')">☀ لايت</button><button class="add sm '+(t.m==='dark'?'':'grey')+'" onclick="thSetMode(\'dark\')">🌙 دارك</button></div><p class=hint>الاختيار بيتحفظ على الجهاز ويفضل زي ما هو.</p></div>'
