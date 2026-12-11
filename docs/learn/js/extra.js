@@ -309,7 +309,7 @@
     var fb = $('sxFeedback');
     fb.hidden = false;
     fb.className = 'feedback ' + (ok ? 'ok' : 'no');
-    $('sxFbTitle').textContent = ok ? 'إجابة صحيحة! 🎉' : 'الإجابة الصح: ' + rightText;
+    $('sxFbTitle').textContent = ok ? 'إجابة صحيحة!' : 'الإجابة الصح: ' + rightText;
     $('sxFbWhy').textContent = it.explain || '';
     if (ok) Snd.correct(); else Snd.wrong();
   }

@@ -496,7 +496,7 @@
     var fb = $('feedback');
     fb.hidden = false;
     fb.className = 'feedback ' + (ok ? 'ok' : 'no');
-    $('fbTitle').textContent = ok ? 'إجابة صحيحة! 🎉' : 'الإجابة الصح: ' + rightText;
+    $('fbTitle').textContent = ok ? 'إجابة صحيحة!' : 'الإجابة الصح: ' + rightText;
     var why = item.explain || '';
     if (!ok && q.wrongs && q.wrongs[item.__qi] >= 2) why = (item.hint ? item.hint + ' · ' : '') + 'خلاصة تكرر معاك: ' + why;
     $('fbWhy').textContent = why;
