@@ -41019,6 +41019,740 @@
      "explain": "Judge an approximate value."
     }
    ]
+  },
+  {
+   "title": "10.5 Summative Assessment: the Diary Entry, the Project Pitch, Reflection Questions & Unit 10 Self-Assessment (pp.150-153)",
+   "unit": "Unit 10 · Behind the Buy",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "10.4 speaking",
+     "q": "The speaking task is called 'Pitch Your ..........'.",
+     "options": [
+      "Project",
+      "Product",
+      "Poster",
+      "Price"
+     ],
+     "answer": 0,
+     "explain": "Pitch Your Project."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 speaking",
+     "q": "In groups of three you invent a new .......... consumption initiative for your school or neighborhood.",
+     "options": [
+      "mindful",
+      "fast",
+      "cheap",
+      "digital"
+     ],
+     "answer": 0,
+     "explain": "A mindful consumption initiative."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 speaking",
+     "q": "The book's examples of initiatives are a repair café, a swap event or a .......... library.",
+     "options": [
+      "tool-sharing",
+      "book-selling",
+      "video",
+      "music"
+     ],
+     "answer": 0,
+     "explain": "A tool-sharing library."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 speaking",
+     "q": "Your pitch should last how long?",
+     "options": [
+      "One minute",
+      "Five minutes",
+      "Ten minutes",
+      "Thirty seconds"
+     ],
+     "answer": 0,
+     "explain": "One minute."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 speaking",
+     "q": "After the pitch, the other group asks ONE .......... question.",
+     "options": [
+      "challenging",
+      "easy",
+      "polite",
+      "written"
+     ],
+     "answer": 0,
+     "explain": "A challenging question."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 speaking",
+     "q": "The pitch must state what the initiative is and what .......... it solves.",
+     "options": [
+      "problem",
+      "price",
+      "company",
+      "risk"
+     ],
+     "answer": 0,
+     "explain": "What problem it solves."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 speaking",
+     "q": "The pitch must explain how the initiative would work in:",
+     "options": [
+      "practice",
+      "theory only",
+      "secret",
+      "English only"
+     ],
+     "answer": 0,
+     "explain": "In practice."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 speaking",
+     "q": "The pitch needs at least one sentence with .......... describing its potential impact.",
+     "options": [
+      "quantifiers",
+      "questions",
+      "quotations",
+      "numbers only"
+     ],
+     "answer": 0,
+     "explain": "Quantifiers."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 speaking",
+     "q": "Useful pitch phrase: 'Our idea is ..........'.",
+     "options": [
+      "to",
+      "for",
+      "of",
+      "at"
+     ],
+     "answer": 0,
+     "explain": "Our idea is to..."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 speaking",
+     "q": "Useful pitch phrase: 'If this ran every month, it ..........'.",
+     "options": [
+      "would",
+      "will be",
+      "is",
+      "did"
+     ],
+     "answer": 0,
+     "explain": "It would..."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 speaking",
+     "q": "Useful pitch phrase: 'Unlike existing options, this ..........'.",
+     "options": [
+      "would",
+      "is",
+      "does",
+      "did"
+     ],
+     "answer": 0,
+     "explain": "This would..."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary",
+     "q": "A diary entry is a personal piece of writing describing an experience, your thoughts and your:",
+     "options": [
+      "feelings",
+      "marks",
+      "friends only",
+      "plans only"
+     ],
+     "answer": 0,
+     "explain": "Your feelings."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary",
+     "q": "A diary entry is usually written in the .......... person.",
+     "options": [
+      "first",
+      "third",
+      "second",
+      "fourth"
+     ],
+     "answer": 0,
+     "explain": "First person."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary",
+     "q": "First-person pronouns include I, me, my and:",
+     "options": [
+      "we",
+      "they",
+      "it",
+      "those"
+     ],
+     "answer": 0,
+     "explain": "We."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary",
+     "q": "A diary entry is normally written after an important, surprising or .......... experience.",
+     "options": [
+      "emotional",
+      "ordinary",
+      "short",
+      "boring"
+     ],
+     "answer": 0,
+     "explain": "Emotional experience."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary",
+     "q": "In a diary entry the writer explains what happened and .......... on how the experience affected them.",
+     "options": [
+      "reflects",
+      "guesses",
+      "complains",
+      "jokes"
+     ],
+     "answer": 0,
+     "explain": "Reflects."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary",
+     "q": "Suggested structure, paragraph 1: .......... the experience.",
+     "options": [
+      "Introduce",
+      "Evaluate",
+      "Conclude",
+      "Correct"
+     ],
+     "answer": 0,
+     "explain": "Introduce the experience."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary",
+     "q": "Suggested structure, paragraph 2: describe what .......... .",
+     "options": [
+      "happened",
+      "will happen",
+      "should happen",
+      "might happen"
+     ],
+     "answer": 0,
+     "explain": "What happened."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary",
+     "q": "Suggested structure, paragraph 3: express your feelings and .......... .",
+     "options": [
+      "reflection",
+      "introduction",
+      "solution",
+      "summary"
+     ],
+     "answer": 0,
+     "explain": "Reflection."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary task",
+     "q": "In the Writing Task you imagine donating a special item at a '..........' community swap.",
+     "options": [
+      "Buy Nothing",
+      "Sell Everything",
+      "Swap Shop",
+      "Free Market"
+     ],
+     "answer": 0,
+     "explain": "Buy Nothing swap."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary task",
+     "q": "A few days later you saw another family .......... and enjoying the item.",
+     "options": [
+      "using",
+      "selling",
+      "hiding",
+      "cleaning"
+     ],
+     "answer": 0,
+     "explain": "Using it."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary task",
+     "q": "The diary entry should be about how many words?",
+     "options": [
+      "150-180",
+      "80-100",
+      "250-300",
+      "400"
+     ],
+     "answer": 0,
+     "explain": "About 150-180 words."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary task",
+     "q": "The entry must describe what the item was and why it was:",
+     "options": [
+      "special",
+      "expensive",
+      "new",
+      "heavy"
+     ],
+     "answer": 0,
+     "explain": "Why it was special."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary task",
+     "q": "The entry must explain why you decided to .......... it.",
+     "options": [
+      "donate",
+      "keep",
+      "sell",
+      "repair"
+     ],
+     "answer": 0,
+     "explain": "Donate it."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary task",
+     "q": "The entry must say how the experience made you .......... .",
+     "options": [
+      "feel",
+      "act",
+      "think about money",
+      "decide"
+     ],
+     "answer": 0,
+     "explain": "How it made you feel."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary task",
+     "q": "The entry must say what you .......... from the experience.",
+     "options": [
+      "learned",
+      "bought",
+      "earned",
+      "avoided"
+     ],
+     "answer": 0,
+     "explain": "What you learned."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary rubric",
+     "q": "Diary rubric item 1: wrote in the .......... person.",
+     "options": [
+      "first",
+      "third",
+      "second",
+      "formal"
+     ],
+     "answer": 0,
+     "explain": "First person."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary rubric",
+     "q": "Diary rubric item 2: described events in a clear:",
+     "options": [
+      "order",
+      "way only",
+      "tone",
+      "style"
+     ],
+     "answer": 0,
+     "explain": "Clear order."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary rubric",
+     "q": "Diary rubric item 3: included personal thoughts and:",
+     "options": [
+      "emotions",
+      "statistics",
+      "quotations",
+      "headlines"
+     ],
+     "answer": 0,
+     "explain": "Emotions."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary rubric",
+     "q": "Diary rubric item 4: explained what you:",
+     "options": [
+      "learned",
+      "bought",
+      "posted",
+      "earned"
+     ],
+     "answer": 0,
+     "explain": "What you learned."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary rubric",
+     "q": "Diary rubric item 5: wrote between how many words?",
+     "options": [
+      "150 and 180",
+      "100 and 120",
+      "200 and 250",
+      "50 and 80"
+     ],
+     "answer": 0,
+     "explain": "150 and 180."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.4 diary rubric",
+     "q": "Diary rubric item 6: checked spelling, punctuation and:",
+     "options": [
+      "grammar",
+      "handwriting",
+      "layout",
+      "length only"
+     ],
+     "answer": 0,
+     "explain": "Grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 assessment",
+     "q": "Unit 10.5 is the .......... assessment.",
+     "options": [
+      "Summative",
+      "Formative",
+      "Oral only",
+      "Practice"
+     ],
+     "answer": 0,
+     "explain": "Summative."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 assessment",
+     "q": "The 10.5 writing task is a discursive paragraph or short essay of how many words?",
+     "options": [
+      "150-180",
+      "50-80",
+      "300-350",
+      "500"
+     ],
+     "answer": 0,
+     "explain": "150-180 words."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 assessment",
+     "q": "Option A asks whether online shopping does more harm than good once its .......... costs are considered.",
+     "options": [
+      "hidden",
+      "delivery",
+      "payment",
+      "advertising"
+     ],
+     "answer": 0,
+     "explain": "Hidden costs."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 assessment",
+     "q": "Option B says: 'Social media has made people more conscious consumers, not ..........'.",
+     "options": [
+      "less",
+      "more",
+      "better",
+      "worse"
+     ],
+     "answer": 0,
+     "explain": "Not less."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 assessment",
+     "q": "Option C says individuals, not .........., bear the greater responsibility for reducing invisible consumption.",
+     "options": [
+      "companies",
+      "schools",
+      "families",
+      "governments"
+     ],
+     "answer": 0,
+     "explain": "Not companies."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 assessment",
+     "q": "The Writing Frame begins: 'The issue of ......... is widely discussed today, particularly in the context of everyday .......... habits.'",
+     "options": [
+      "consumption",
+      "study",
+      "travel",
+      "exercise"
+     ],
+     "answer": 0,
+     "explain": "Consumption habits."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 assessment",
+     "q": "The frame's second line says the essay examines multiple perspectives using .......... evidence.",
+     "options": [
+      "relevant",
+      "no",
+      "hidden",
+      "weak"
+     ],
+     "answer": 0,
+     "explain": "Relevant evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 assessment",
+     "q": "The frame offers the contrast pair 'On the one hand ... on the .......... hand'.",
+     "options": [
+      "other",
+      "second",
+      "same",
+      "final"
+     ],
+     "answer": 0,
+     "explain": "On the other hand."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 assessment",
+     "q": "The frame's closing line begins 'Overall, it can be argued that ... ..........'.",
+     "options": [
+      "because",
+      "although",
+      "unless",
+      "whereas"
+     ],
+     "answer": 0,
+     "explain": "Because."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 reflection",
+     "q": "Reflection 1 asks how your views about the hidden costs of everyday consumption have .......... during this unit.",
+     "options": [
+      "changed",
+      "stayed",
+      "disappeared",
+      "repeated"
+     ],
+     "answer": 0,
+     "explain": "How they changed."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 reflection",
+     "q": "Reflection 2 asks which grammar structure was most difficult and what you could do to:",
+     "options": [
+      "improve",
+      "forget",
+      "avoid",
+      "repeat"
+     ],
+     "answer": 0,
+     "explain": "To improve."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 reflection",
+     "q": "Reflection 3 asks which text in the unit you found most .........., and why it was effective.",
+     "options": [
+      "surprising",
+      "boring",
+      "familiar",
+      "short"
+     ],
+     "answer": 0,
+     "explain": "Most surprising."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 reflection",
+     "q": "Reflection 4 asks how your own shopping and social media .......... influenced how you interpreted the texts.",
+     "options": [
+      "habits",
+      "prices",
+      "friends",
+      "marks"
+     ],
+     "answer": 0,
+     "explain": "Your habits."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 reflection",
+     "q": "Reflection 5 asks what new .......... you now have about consuming more mindfully.",
+     "options": [
+      "questions",
+      "prices",
+      "rules",
+      "discounts"
+     ],
+     "answer": 0,
+     "explain": "New questions."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 self-assessment",
+     "q": "In the self-assessment, three stars mean 'Confident - I can do this ..........'.",
+     "options": [
+      "independently",
+      "with help",
+      "slowly",
+      "never"
+     ],
+     "answer": 0,
+     "explain": "Independently."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 self-assessment",
+     "q": "Two stars mean 'Developing - I can do this with some ..........'.",
+     "options": [
+      "help",
+      "time only",
+      "mistakes",
+      "friends"
+     ],
+     "answer": 0,
+     "explain": "With some help."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 self-assessment",
+     "q": "One star means 'Needs practice - I find this ..........'.",
+     "options": [
+      "difficult",
+      "easy",
+      "boring",
+      "useful"
+     ],
+     "answer": 0,
+     "explain": "I find this difficult."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 self-assessment",
+     "q": "Reading skill: identify tone, evaluative language and .......... in media texts.",
+     "options": [
+      "greenwashing",
+      "grammar",
+      "numbers",
+      "rhyme"
+     ],
+     "answer": 0,
+     "explain": "Greenwashing."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 self-assessment",
+     "q": "Listening skill: analyze how social media .......... drives buying behavior.",
+     "options": [
+      "validation",
+      "delivery",
+      "advertising spend",
+      "pricing"
+     ],
+     "answer": 0,
+     "explain": "Social media validation."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 self-assessment",
+     "q": "Grammar skill: differentiate between stative verbs and .......... verbs accurately.",
+     "options": [
+      "action",
+      "irregular",
+      "modal",
+      "phrasal"
+     ],
+     "answer": 0,
+     "explain": "Action verbs."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 self-assessment",
+     "q": "Speaking skill: take part in role-plays, debates and pitches with clear, .......... arguments.",
+     "options": [
+      "structured",
+      "short",
+      "funny",
+      "written"
+     ],
+     "answer": 0,
+     "explain": "Structured arguments."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 self-assessment",
+     "q": "Writing skill: write a .......... entry reflecting on a personal experience.",
+     "options": [
+      "diary",
+      "news",
+      "lab",
+      "bank"
+     ],
+     "answer": 0,
+     "explain": "A diary entry."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 self-assessment",
+     "q": "Writing skill: write a .......... paragraph.",
+     "options": [
+      "problem-solution",
+      "descriptive only",
+      "narrative only",
+      "comparison"
+     ],
+     "answer": 0,
+     "explain": "A problem-solution paragraph."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.5 self-assessment",
+     "q": "At the end you complete 'One skill I want to work on' and 'One thing I am .......... of in this unit'.",
+     "options": [
+      "proud",
+      "afraid",
+      "tired",
+      "sure"
+     ],
+     "answer": 0,
+     "explain": "Proud."
+    }
+   ]
   }
  ]
 }
