@@ -7429,6 +7429,632 @@
      "explain": "Checklist item 7."
     }
    ]
+  },
+  {
+   "title": "Unit 3: Social Media, Documentation & News Reports (Section E)",
+   "unit": "Unit 3 · Concept 3: Identity",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Section 3.4",
+     "q": "Section 3.4 of Unit 3 is titled:",
+     "options": [
+      "Social Media and Historical Events",
+      "The Viral Past",
+      "The Museum as a Storyteller",
+      "Sites of Memory"
+     ],
+     "answer": 0,
+     "explain": "It deals with documenting history."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.4",
+     "q": "To document a historical event means:",
+     "options": [
+      "to create a lasting record of an occurrence through primary evidence such as a text, photograph or video",
+      "to tell a story about it",
+      "to sell the objects found",
+      "to photograph tourists"
+     ],
+     "answer": 0,
+     "explain": "The record must be analysable and verifiable by future generations."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.4",
+     "q": "Traditionally, documenting history was the job of:",
+     "options": [
+      "official gatekeepers such as government ministries, academic historians and professional news outlets",
+      "students only",
+      "tourists",
+      "social media influencers"
+     ],
+     "answer": 0,
+     "explain": "Gatekeepers controlled the record."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.4",
+     "q": "The first inquiry question of section 3.4 asks what 'citizen journalism' is, and the second asks:",
+     "options": [
+      "how social media has changed the way historical events are documented",
+      "who built the pyramids",
+      "how museums price tickets",
+      "why history is taught"
+     ],
+     "answer": 0,
+     "explain": "The two questions frame the section."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.4",
+     "q": "Citizen journalism is:",
+     "options": [
+      "news reporting carried out by members of the public, not trained journalists",
+      "reporting by professional editors",
+      "writing books about history",
+      "making documentaries for television"
+     ],
+     "answer": 0,
+     "explain": "Ordinary people report what they witness."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.4",
+     "q": "Real-time documentation means:",
+     "options": [
+      "recording and sharing events as they happen, without delay",
+      "writing about events years later",
+      "archiving documents in a library",
+      "reading old newspapers"
+     ],
+     "answer": 0,
+     "explain": "Speed is its defining feature."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.4",
+     "q": "A hashtag is:",
+     "options": [
+      "a word or phrase preceded by # used on social media to tag content by topic",
+      "a type of photograph",
+      "a news headline",
+      "a museum label"
+     ],
+     "answer": 0,
+     "explain": "Hashtags group content by topic."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.4",
+     "q": "A digital archive is:",
+     "options": [
+      "a collection of historical materials stored and accessible online",
+      "a museum building",
+      "a printed newspaper",
+      "a television channel"
+     ],
+     "answer": 0,
+     "explain": "Online storage and access."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.4",
+     "q": "Selective framing means:",
+     "options": [
+      "choosing which details to include or exclude to shape the audience's understanding",
+      "using a camera filter",
+      "writing in short sentences",
+      "quoting experts"
+     ],
+     "answer": 0,
+     "explain": "Framing shapes interpretation."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.4",
+     "q": "The discussion asks whether a smartphone video taken by a civilian is more or less reliable than a news broadcast. The key issue is:",
+     "options": [
+      "reliability and verification, not the device",
+      "the price of the phone",
+      "the length of the video",
+      "the language used"
+     ],
+     "answer": 0,
+     "explain": "Anyone can record; not everyone verifies."
+    },
+    {
+     "type": "mcq",
+     "topic": "Thread 1",
+     "q": "Thread 1 analyses the Louvre, describing it as:",
+     "options": [
+      "the world's largest art museum, housing over 30,000 works in a former royal palace",
+      "a small private gallery",
+      "a temple",
+      "a library"
+     ],
+     "answer": 0,
+     "explain": "It also asks what story the museum tells and what it leaves out."
+    },
+    {
+     "type": "mcq",
+     "topic": "Thread 1",
+     "q": "Thread 1 asks:",
+     "options": [
+      "what story the museum tells and what story it leaves out",
+      "how much the tickets cost",
+      "when it opens",
+      "who painted the walls"
+     ],
+     "answer": 0,
+     "explain": "Selection creates a story."
+    },
+    {
+     "type": "mcq",
+     "topic": "Thread 1",
+     "q": "Which works are listed as on display in Thread 1?",
+     "options": [
+      "The Mona Lisa, the Venus de Milo and works from European masters",
+      "The Rosetta Stone and the Elgin Marbles",
+      "Tutankhamun's mask",
+      "Coptic icons"
+     ],
+     "answer": 0,
+     "explain": "European art dominates the Louvre thread."
+    },
+    {
+     "type": "mcq",
+     "topic": "Thread 2",
+     "q": "Thread 2 analyses:",
+     "options": [
+      "the British Museum in London",
+      "the Louvre",
+      "the GEM",
+      "the Coptic Museum"
+     ],
+     "answer": 0,
+     "explain": "It traces 'the story of world cultures'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Thread 2",
+     "q": "Thread 2 asks:",
+     "options": [
+      "who wrote that story and who is left out",
+      "how old the building is",
+      "who designed it",
+      "how many visitors come"
+     ],
+     "answer": 0,
+     "explain": "The question is about authorship and exclusion."
+    },
+    {
+     "type": "mcq",
+     "topic": "Thread 2",
+     "q": "Which items are listed in Thread 2?",
+     "options": [
+      "The Rosetta Stone, the Parthenon sculptures (Elgin Marbles) and artifacts from every continent",
+      "the Mona Lisa and the Venus de Milo",
+      "Tutankhamun's collection",
+      "Islamic manuscripts"
+     ],
+     "answer": 0,
+     "explain": "The thread raises repatriation questions."
+    },
+    {
+     "type": "mcq",
+     "topic": "Thread 2",
+     "q": "The Rosetta Stone is described as:",
+     "options": [
+      "the key to understanding hieroglyphs",
+      "a Greek statue",
+      "a royal tomb",
+      "an Islamic artifact"
+     ],
+     "answer": 0,
+     "explain": "Champollion used it to decipher hieroglyphs in 1822."
+    },
+    {
+     "type": "mcq",
+     "topic": "JRE: repatriation",
+     "q": "One view in the JRE box says museums:",
+     "options": [
+      "preserve artifacts for all humanity",
+      "should close",
+      "sell artifacts",
+      "belong to governments"
+     ],
+     "answer": 0,
+     "explain": "The other view says artifacts were taken without consent."
+    },
+    {
+     "type": "mcq",
+     "topic": "JRE: repatriation",
+     "q": "The opposing view says artifacts:",
+     "options": [
+      "were taken without consent and belong to their original countries",
+      "should be destroyed",
+      "are worthless",
+      "should be sold at auction"
+     ],
+     "answer": 0,
+     "explain": "This is the repatriation debate."
+    },
+    {
+     "type": "mcq",
+     "topic": "JRE: repatriation",
+     "q": "The JRE question 'To what extent should historical artifacts be returned to their countries of origin?' asks students to:",
+     "options": [
+      "weigh both views before deciding",
+      "choose the first view",
+      "ignore the debate",
+      "list artifacts"
+     ],
+     "answer": 0,
+     "explain": "Extent questions require balance."
+    },
+    {
+     "type": "mcq",
+     "topic": "JRE: repatriation",
+     "q": "The JRE box also asks:",
+     "options": [
+      "who benefits from current museum displays and who might lose out",
+      "how much museums earn",
+      "who cleans the galleries",
+      "how old the guards are"
+     ],
+     "answer": 0,
+     "explain": "Beneficiaries and losers on both sides."
+    },
+    {
+     "type": "tf",
+     "topic": "Listening: T/F/NG",
+     "q": "According to the audio report, social media now allows archaeological discoveries to be shared with the public much faster than before.",
+     "answer": true,
+     "explain": "Speed is the report's central point."
+    },
+    {
+     "type": "tf",
+     "topic": "Listening: T/F/NG",
+     "q": "The speaker argues that social media is a complete replacement for careful academic documentation and preservation.",
+     "answer": false,
+     "explain": "The speaker presents social media as a tool, not a replacement."
+    },
+    {
+     "type": "tf",
+     "topic": "Listening: T/F/NG",
+     "q": "Instagram stories are available permanently and can always be accessed as part of a digital archive.",
+     "answer": false,
+     "explain": "Stories disappear after a short time, which is exactly the problem the unit raises."
+    },
+    {
+     "type": "tf",
+     "topic": "Listening: T/F/NG",
+     "q": "The audio report states that images or claims about discoveries on social media can sometimes be misunderstood or shared out of context.",
+     "answer": true,
+     "explain": "Out-of-context sharing is one of the risks named."
+    },
+    {
+     "type": "tf",
+     "topic": "Listening: T/F/NG",
+     "q": "The audio report presents social media as having no disadvantages when used to share archaeological discoveries.",
+     "answer": false,
+     "explain": "The report lists disappearing content and unreliable claims."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening skills",
+     "q": "The JRE box asks to what extent deleted posts and short videos threaten:",
+     "options": [
+      "the preservation of historical information",
+      "the price of phones",
+      "the number of tourists",
+      "the work of guards"
+     ],
+     "answer": 0,
+     "explain": "Disappearing content is a preservation risk."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening skills",
+     "q": "The second JRE statement says social media is a useful tool for sharing heritage but cannot:",
+     "options": [
+      "replace professional documentation",
+      "be used by students",
+      "show photographs",
+      "reach the public"
+     ],
+     "answer": 0,
+     "explain": "It supports rather than replaces scholarship."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening skills",
+     "q": "One listening task asks how news of a discovery was shared with the public in the past and:",
+     "options": [
+      "what the limitations of that process were",
+      "who paid for it",
+      "how many people read it",
+      "which language was used"
+     ],
+     "answer": 0,
+     "explain": "Past process vs present speed."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening skills",
+     "q": "The speaker's phrase 'at the very moment it is found' describes:",
+     "options": [
+      "sharing discoveries immediately through social media",
+      "writing about discoveries years later",
+      "hiding discoveries",
+      "selling discoveries"
+     ],
+     "answer": 0,
+     "explain": "Immediacy is the change."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening skills",
+     "q": "A risk of sharing archaeological content without expert involvement is that:",
+     "options": [
+      "claims may be misunderstood, exaggerated or taken out of context",
+      "the objects become more valuable",
+      "the site closes",
+      "the government objects"
+     ],
+     "answer": 0,
+     "explain": "Expertise protects accuracy."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary 3",
+     "q": "excavation means:",
+     "options": [
+      "the activity of digging to discover old objects or buildings",
+      "the process of keeping records",
+      "easily damaged",
+      "covered by water"
+     ],
+     "answer": 0,
+     "explain": "Excavation is the dig itself."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary 3",
+     "q": "remarkable means:",
+     "options": [
+      "very unusual or surprising in a positive way",
+      "easily broken",
+      "hidden under water",
+      "correct and free from mistakes"
+     ],
+     "answer": 0,
+     "explain": "A remarkable discovery."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary 3",
+     "q": "submerged means:",
+     "options": [
+      "covered or hidden under water",
+      "buried in sand",
+      "stored in a museum",
+      "damaged by fire"
+     ],
+     "answer": 0,
+     "explain": "Submerged sites are under water, like those near Alexandria."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary 3",
+     "q": "documentation means:",
+     "options": [
+      "the process of recording and keeping information, evidence or details about something",
+      "the activity of digging",
+      "the state of being correct",
+      "being easily damaged"
+     ],
+     "answer": 0,
+     "explain": "Documentation preserves evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary 3",
+     "q": "fragile means:",
+     "options": [
+      "easily damaged or broken",
+      "very surprising",
+      "hidden under water",
+      "carefully recorded"
+     ],
+     "answer": 0,
+     "explain": "Fragile objects need conservation."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary 3",
+     "q": "accuracy means:",
+     "options": [
+      "the state of being correct and free from mistakes",
+      "the state of being old",
+      "the act of digging",
+      "the act of sharing"
+     ],
+     "answer": 0,
+     "explain": "Accuracy is the goal of verification."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary 3",
+     "q": "Complete the sentence: The _______ objects were handled with special care in the laboratory.",
+     "options": [
+      "fragile",
+      "submerged",
+      "remarkable",
+      "chronological"
+     ],
+     "answer": 0,
+     "explain": "Fragile objects break easily."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary 3",
+     "q": "Complete the sentence: The _______ site near Alexandria lies under the sea.",
+     "options": [
+      "submerged",
+      "fragile",
+      "accessible",
+      "multilingual"
+     ],
+     "answer": 0,
+     "explain": "Submerged = under water."
+    },
+    {
+     "type": "mcq",
+     "topic": "News report",
+     "q": "A news report is:",
+     "options": [
+      "a short piece of writing that informs people about a recent event",
+      "a story with a moral",
+      "a poem",
+      "a personal diary"
+     ],
+     "answer": 0,
+     "explain": "Its purpose is to inform."
+    },
+    {
+     "type": "mcq",
+     "topic": "News report",
+     "q": "The first element of a news report structure is:",
+     "options": [
+      "a short and interesting headline",
+      "the closing",
+      "the background",
+      "the details"
+     ],
+     "answer": 0,
+     "explain": "The example given is 'Ancient Tomb Discovered in Luxor'."
+    },
+    {
+     "type": "mcq",
+     "topic": "News report",
+     "q": "The 'lead' answers:",
+     "options": [
+      "what, where and when",
+      "why and how",
+      "who and whom",
+      "which and whose"
+     ],
+     "answer": 0,
+     "explain": "The example: 'A royal tomb was discovered in Luxor this week.'"
+    },
+    {
+     "type": "mcq",
+     "topic": "News report",
+     "q": "The 'details' section covers:",
+     "options": [
+      "who discovered it, what it is and why it is important",
+      "the history of journalism",
+      "the price of the newspaper",
+      "the reporter's opinion"
+     ],
+     "answer": 0,
+     "explain": "Details give the substance."
+    },
+    {
+     "type": "mcq",
+     "topic": "News report",
+     "q": "The 'background' section of the model report says:",
+     "options": [
+      "in the past, discoveries were reported slowly",
+      "the tomb was empty",
+      "the reporter was tired",
+      "the museum was closed"
+     ],
+     "answer": 0,
+     "explain": "Background gives context."
+    },
+    {
+     "type": "mcq",
+     "topic": "News report",
+     "q": "The closing of the model report says:",
+     "options": [
+      "experts say more details will be revealed",
+      "the story is over",
+      "nothing more is known",
+      "the site is closed forever"
+     ],
+     "answer": 0,
+     "explain": "A short forward-looking close."
+    },
+    {
+     "type": "mcq",
+     "topic": "News report",
+     "q": "The writing task asks for a report of about:",
+     "options": [
+      "150-180 words",
+      "50 words",
+      "300 words",
+      "500 words"
+     ],
+     "answer": 0,
+     "explain": "A short school-magazine report."
+    },
+    {
+     "type": "mcq",
+     "topic": "News report",
+     "q": "The report must be about:",
+     "options": [
+      "a new archaeological discovery in Egypt",
+      "a football match",
+      "a museum ticket price",
+      "a school trip"
+     ],
+     "answer": 0,
+     "explain": "Examples given: a tomb in Luxor, a papyrus in the Delta, a submerged site near Alexandria."
+    },
+    {
+     "type": "mcq",
+     "topic": "News report",
+     "q": "The checklist requires the report to use:",
+     "options": [
+      "the passive voice for formal reporting",
+      "slang",
+      "the first person throughout",
+      "rhetorical questions"
+     ],
+     "answer": 0,
+     "explain": "Passive voice suits formal news writing."
+    },
+    {
+     "type": "mcq",
+     "topic": "News report",
+     "q": "The checklist also requires ideas in a logical order with:",
+     "options": [
+      "a short closing",
+      "a long conclusion",
+      "a bibliography",
+      "a photograph"
+     ],
+     "answer": 0,
+     "explain": "Structure matters more than length."
+    },
+    {
+     "type": "mcq",
+     "topic": "News report",
+     "q": "A strong opening lead should include:",
+     "options": [
+      "where and when the discovery happened",
+      "the writer's opinion",
+      "a quotation from a friend",
+      "a joke"
+     ],
+     "answer": 0,
+     "explain": "Facts first in news writing."
+    }
+   ]
   }
  ]
 }
