@@ -14639,6 +14639,1684 @@
      "explain": "صح."
     }
    ]
+  },
+  {
+   "title": "Leçon 3.4: Ma routine quotidienne — le texte de Mariam, la journée de Dalia, les tâches ménagères, les verbes pronominaux, les mots interrogatifs et le son [ə] (pp.111-117)",
+   "unit": "Unité 3 · Mon temps libre",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "مريم بتصحى الساعة كام؟",
+     "options": [
+      "ستة ونص",
+      "سبعة",
+      "ستة",
+      "سبعة ونص"
+     ],
+     "answer": 0,
+     "explain": "« je me réveille à six heures et demie »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "مريم بتروح المدرسة بأي وسيلة؟",
+     "options": [
+      "الأتوبيس",
+      "المشي",
+      "العربية",
+      "المترو"
+     ],
+     "answer": 0,
+     "explain": "« je vais à l'école en bus »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "مريم بترجع البيت الساعة كام؟",
+     "options": [
+      "تلاتة",
+      "خمسة",
+      "سبعة",
+      "اتنين"
+     ],
+     "answer": 0,
+     "explain": "« je rentre à la maison à trois heures »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "مريم بتساعد عيلتها في إيه؟",
+     "options": [
+      "شغل البيت",
+      "المذاكرة",
+      "الشغل",
+      "الطبخ بس"
+     ],
+     "answer": 0,
+     "explain": "« j'aide ma famille dans les tâches ménagères »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "مريم بتعمل إيه في أوضتها؟",
+     "options": [
+      "بترتبها",
+      "بتنام",
+      "بتلعب",
+      "بتذاكر فيها"
+     ],
+     "answer": 0,
+     "explain": "« Je range ma chambre »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "مريم بتحط إيه قبل الأكل؟",
+     "options": [
+      "السفرة",
+      "الهدوم",
+      "الشنطة",
+      "الأطباق"
+     ],
+     "answer": 0,
+     "explain": "« je mets la table »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "أخت مريم اسمها إيه؟",
+     "options": [
+      "رنا",
+      "داليا",
+      "سارة",
+      "خلود"
+     ],
+     "answer": 0,
+     "explain": "« Ma sœur Rana »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "رنا بتعمل إيه؟",
+     "options": [
+      "بتكنس الأرض وتساعد في المطبخ",
+      "بتغسل الهدوم",
+      "بتطبخ بس",
+      "بتذاكر"
+     ],
+     "answer": 0,
+     "explain": "« Rana balaie le sol et aide notre mère dans la cuisine »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "العيلة بتعمل إيه في الويك إند؟",
+     "options": [
+      "تنضيف البيت مع بعض",
+      "تسافر",
+      "تنام",
+      "تذاكر"
+     ],
+     "answer": 0,
+     "explain": "« le week-end, nous faisons le ménage ensemble »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "في الويك إند بيستخدموا إيه في التنضيف؟",
+     "options": [
+      "المكنسة الكهربائية (aspirateur)",
+      "المية بس",
+      "المكنسة العادية",
+      "فوطة"
+     ],
+     "answer": 0,
+     "explain": "« nous passons l'aspirateur »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "مريم بتعمل إيه بعد العشا؟",
+     "options": [
+      "بتجهز شنطتها وبتنام",
+      "بتتفرج على تلفزيون",
+      "بتذاكر",
+      "بتلعب"
+     ],
+     "answer": 0,
+     "explain": "« je prépare mon sac pour l'école et je me couche »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "مريم بتنام الساعة كام؟",
+     "options": [
+      "عشرة",
+      "تسعة",
+      "حداشر",
+      "اتناشر"
+     ],
+     "answer": 0,
+     "explain": "« je me couche à dix heures »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "مريم بتحب روتينها ليه؟",
+     "options": [
+      "لأنه منظم ومريح",
+      "لأنه صعب",
+      "لأنه طويل",
+      "لأنه بيخلص بسرعة"
+     ],
+     "answer": 0,
+     "explain": "« bien organisée et agréable »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-Mariam",
+     "q": "مريم بتذاكر واجباتها امتى؟",
+     "options": [
+      "بالليل قبل التلفزيون",
+      "الصبح",
+      "بعد نص الليل",
+      "في المدرسة"
+     ],
+     "answer": 0,
+     "explain": "« Le soir, je fais mes devoirs puis je regarde un peu la télévision »."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-Mariam",
+     "q": "Mariam se réveille à sept heures.",
+     "answer": false,
+     "explain": "خطأ: ستة ونص."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-Mariam",
+     "q": "Elle aide sa famille à la maison.",
+     "answer": true,
+     "explain": "صح: حسب النص."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-Mariam",
+     "q": "Le week-end, la famille fait le ménage ensemble.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-Mariam",
+     "q": "Mariam regarde la télévision le matin.",
+     "answer": false,
+     "explain": "خطأ: بتتفرج بالليل."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-Mariam",
+     "q": "Rana est la sœur de Mariam.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dalia",
+     "q": "داليا بتصحى الساعة:",
+     "options": [
+      "٦:٣٠",
+      "٧:٠٠",
+      "٦:٠٠",
+      "٧:٣٠"
+     ],
+     "answer": 0,
+     "explain": "« Je me réveille à six heures et demie » (06:30)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dalia",
+     "q": "داليا بتاخد فطارها الساعة:",
+     "options": [
+      "٧:٠٠",
+      "٦:٣٠",
+      "٧:٣٠",
+      "٨:٠٠"
+     ],
+     "answer": 0,
+     "explain": "07:00 petit-déjeuner."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dalia",
+     "q": "داليا بتروح المدرسة الساعة:",
+     "options": [
+      "٧:٣٠",
+      "٨:٠٠",
+      "٧:٠٠",
+      "٩:٠٠"
+     ],
+     "answer": 0,
+     "explain": "07:30 en bus."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dalia",
+     "q": "داليا بترجع من المدرسة الساعة:",
+     "options": [
+      "٣:٠٠ بعد الضهر",
+      "٥:٠٠",
+      "٧:٠٠",
+      "١٢:٠٠"
+     ],
+     "answer": 0,
+     "explain": "15:00."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dalia",
+     "q": "داليا بتعمل الواجب الساعة:",
+     "options": [
+      "٧:٠٠ مساءً",
+      "٦:٠٠",
+      "٩:٠٠",
+      "٣:٠٠"
+     ],
+     "answer": 0,
+     "explain": "19:00."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dalia",
+     "q": "داليا بتنام الساعة:",
+     "options": [
+      "١٠:٠٠",
+      "١١:٠٠",
+      "٩:٠٠",
+      "١٢:٠٠"
+     ],
+     "answer": 0,
+     "explain": "22:00."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dalia",
+     "q": "« ranger la chambre » الساعة:",
+     "options": [
+      "٩:٠٠",
+      "١٢:٣٠",
+      "٤:٠٠",
+      "٦:٠٠"
+     ],
+     "answer": 0,
+     "explain": "09:00."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dalia",
+     "q": "« mettre la table » الساعة:",
+     "options": [
+      "١٢:٣٠",
+      "١:٣٠",
+      "٤:٠٠",
+      "٩:٠٠"
+     ],
+     "answer": 0,
+     "explain": "12:30، قبل الأكل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dalia",
+     "q": "« faire la vaisselle » الساعة:",
+     "options": [
+      "١:٣٠",
+      "١٢:٣٠",
+      "٥:٠٠",
+      "٧:٠٠"
+     ],
+     "answer": 0,
+     "explain": "13:30 بعد الأكل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dalia",
+     "q": "« passer l'aspirateur » الساعة:",
+     "options": [
+      "٥:٠٠",
+      "٤:٠٠",
+      "٦:٠٠",
+      "٩:٠٠"
+     ],
+     "answer": 0,
+     "explain": "17:00، على السجاد والموكيت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dalia",
+     "q": "« repasser les vêtements » الساعة:",
+     "options": [
+      "٦:٠٠",
+      "٥:٠٠",
+      "٧:٠٠",
+      "٨:٠٠"
+     ],
+     "answer": 0,
+     "explain": "18:00."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« se réveiller » معناها:",
+     "options": [
+      "يصحى",
+      "ينام",
+      "يستحم",
+      "ياكل"
+     ],
+     "answer": 0,
+     "explain": "se réveiller = يصحى."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« se lever » معناها:",
+     "options": [
+      "يقوم من السرير",
+      "يقعد",
+      "ينام",
+      "يخرج"
+     ],
+     "answer": 0,
+     "explain": "se lever = يقوم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« prendre le petit-déjeuner » معناها:",
+     "options": [
+      "يتفطر",
+      "يتغدى",
+      "يتعشى",
+      "يشرب قهوة بس"
+     ],
+     "answer": 0,
+     "explain": "petit-déjeuner = فطار."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« aller à l'école » معناها:",
+     "options": [
+      "يروح المدرسة",
+      "يرجع البيت",
+      "يذاكر",
+      "يلعب"
+     ],
+     "answer": 0,
+     "explain": "aller à l'école."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« avoir cours » معناها:",
+     "options": [
+      "عنده حصة/درس",
+      "عنده امتحان",
+      "عنده أجازة",
+      "عنده شغل"
+     ],
+     "answer": 0,
+     "explain": "avoir cours = عنده حصص."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« rentrer à la maison » معناها:",
+     "options": [
+      "يرجع البيت",
+      "يخرج من البيت",
+      "ينضف البيت",
+      "يبيع البيت"
+     ],
+     "answer": 0,
+     "explain": "rentrer = يرجع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« faire ses devoirs » معناها:",
+     "options": [
+      "يعمل واجباته",
+      "يلعب",
+      "يقرأ قصة",
+      "ينام"
+     ],
+     "answer": 0,
+     "explain": "devoirs = واجبات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« se détendre » معناها:",
+     "options": [
+      "يرتاح/يسترخي",
+      "يتعب",
+      "يجري",
+      "يذاكر"
+     ],
+     "answer": 0,
+     "explain": "se détendre = يسترخي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« se reposer » معناها:",
+     "options": [
+      "يرتاح",
+      "يشتغل",
+      "يصحى",
+      "يقوم"
+     ],
+     "answer": 0,
+     "explain": "se reposer = يرتاح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« dîner » معناها:",
+     "options": [
+      "يتعشى",
+      "يتفطر",
+      "يتغدى",
+      "ينام"
+     ],
+     "answer": 0,
+     "explain": "dîner = عشا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« regarder la télévision » معناها:",
+     "options": [
+      "يتفرج على التلفزيون",
+      "يسمع راديو",
+      "يقرأ",
+      "يلعب"
+     ],
+     "answer": 0,
+     "explain": "regarder la télévision."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« le matin » معناها:",
+     "options": [
+      "الصبح",
+      "بعد الضهر",
+      "بالليل",
+      "بالعشا"
+     ],
+     "answer": 0,
+     "explain": "le matin = الصبح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« l'après-midi » معناها:",
+     "options": [
+      "بعد الضهر",
+      "الصبح",
+      "بالليل",
+      "الفجر"
+     ],
+     "answer": 0,
+     "explain": "l'après-midi."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« le soir » معناها:",
+     "options": [
+      "بالليل (بداية الليل)",
+      "الصبح",
+      "بعد الضهر",
+      "الفجر"
+     ],
+     "answer": 0,
+     "explain": "le soir = بالليل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« la nuit » معناها:",
+     "options": [
+      "بالليل (وقت النوم)",
+      "الصبح",
+      "الضهر",
+      "العصر"
+     ],
+     "answer": 0,
+     "explain": "la nuit = الليل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« chaque jour » معناها:",
+     "options": [
+      "كل يوم",
+      "كل أسبوع",
+      "كل شهر",
+      "أحيانًا"
+     ],
+     "answer": 0,
+     "explain": "chaque jour = كل يوم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« tous les jours » معناها:",
+     "options": [
+      "كل الأيام",
+      "يوم واحد",
+      "بعض الأيام",
+      "أبدًا"
+     ],
+     "answer": 0,
+     "explain": "tous les jours = كل يوم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« toujours » معناها:",
+     "options": [
+      "دايمًا",
+      "أبدًا",
+      "أحيانًا",
+      "أبدًا مش"
+     ],
+     "answer": 0,
+     "explain": "toujours = دايمًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« Cette fille ___ à 7 heures. » (بتصحى)",
+     "options": [
+      "se réveille",
+      "se couche",
+      "se lave",
+      "s'habille"
+     ],
+     "answer": 0,
+     "explain": "se réveiller = يصحى."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« Elle prend ___ à 7 heures et demie. »",
+     "options": [
+      "le petit-déjeuner",
+      "le dîner",
+      "la douche",
+      "le bus"
+     ],
+     "answer": 0,
+     "explain": "الفطار = petit-déjeuner."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« Elle fait ses ___ l'après-midi. »",
+     "options": [
+      "devoirs",
+      "courses",
+      "poubelles",
+      "chambres"
+     ],
+     "answer": 0,
+     "explain": "الواجبات = devoirs."
+    },
+    {
+     "type": "mcq",
+     "topic": "Routine",
+     "q": "« Elle ___ la télévision le soir. »",
+     "options": [
+      "regarde",
+      "regardent",
+      "regardes",
+      "regarder"
+     ],
+     "answer": 0,
+     "explain": "elle → regarde."
+    },
+    {
+     "type": "tf",
+     "topic": "Routine",
+     "q": "« se coucher » veut dire aller au lit.",
+     "answer": true,
+     "explain": "صح: se coucher = ينام/يروح السرير."
+    },
+    {
+     "type": "tf",
+     "topic": "Routine",
+     "q": "« le matin » veut dire le soir.",
+     "answer": false,
+     "explain": "خطأ: الصبح."
+    },
+    {
+     "type": "tf",
+     "topic": "Routine",
+     "q": "« faire ses devoirs » se passe après l'école.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« ranger la chambre » معناها:",
+     "options": [
+      "يرتب الأوضة",
+      "ينضف المطبخ",
+      "يغسل الهدوم",
+      "يكنس"
+     ],
+     "answer": 0,
+     "explain": "ranger = يرتب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« faire la vaisselle » معناها:",
+     "options": [
+      "يغسل الأطباق",
+      "يحط السفرة",
+      "يطبخ",
+      "يغسل الأرض"
+     ],
+     "answer": 0,
+     "explain": "vaisselle = أطباق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« mettre la table » معناها:",
+     "options": [
+      "يحط السفرة",
+      "يشيل السفرة",
+      "يغسل السفرة",
+      "يشتري السفرة"
+     ],
+     "answer": 0,
+     "explain": "mettre la table، قبل الأكل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« balayer le sol » معناها:",
+     "options": [
+      "يكنس الأرض",
+      "يغسل الأرض",
+      "يمسح الترابيزة",
+      "ينضف السجاد"
+     ],
+     "answer": 0,
+     "explain": "balayer = يكنس."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« passer l'aspirateur » معناها:",
+     "options": [
+      "يكنس بالمكنسة الكهربائية",
+      "يغسل الأرض",
+      "يكوي",
+      "يرتب"
+     ],
+     "answer": 0,
+     "explain": "aspirateur = مكنسة كهربائية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« laver le sol » معناها:",
+     "options": [
+      "يغسل الأرض",
+      "يكنس الأرض",
+      "يمسح الحيطة",
+      "يرتب الأوضة"
+     ],
+     "answer": 0,
+     "explain": "laver = يغسل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« faire la lessive » معناها:",
+     "options": [
+      "يغسل الهدوم",
+      "ينشر الهدوم",
+      "يكوي الهدوم",
+      "يطبق الهدوم"
+     ],
+     "answer": 0,
+     "explain": "lessive = غسيل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« étendre le linge » معناها:",
+     "options": [
+      "ينشر الهدوم",
+      "يغسل الهدوم",
+      "يطبق الهدوم",
+      "يكوي الهدوم"
+     ],
+     "answer": 0,
+     "explain": "étendre = ينشر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« repasser les vêtements » معناها:",
+     "options": [
+      "يكوي الهدوم",
+      "ينشر الهدوم",
+      "يغسل الهدوم",
+      "يرتب الهدوم"
+     ],
+     "answer": 0,
+     "explain": "repasser = يكوي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "في التعبير « faire les courses » الكلمة معناها:",
+     "options": [
+      "يعمل السوق (يشتري)",
+      "يجري",
+      "ينضف",
+      "يطبخ"
+     ],
+     "answer": 0,
+     "explain": "courses = مشتريات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« cuisiner » معناها:",
+     "options": [
+      "يطبخ",
+      "ياكل",
+      "يغسل",
+      "يشتري"
+     ],
+     "answer": 0,
+     "explain": "cuisiner = يطبخ."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« sortir les poubelles » معناها:",
+     "options": [
+      "يطلّع الزبالة",
+      "ينضف الزبالة",
+      "يجيب الزبالة",
+      "يحرق الزبالة"
+     ],
+     "answer": 0,
+     "explain": "poubelles = زبالة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "لتنضيف السجاد بنستخدم:",
+     "options": [
+      "l'aspirateur",
+      "la vaisselle",
+      "le fer à repasser",
+      "la table"
+     ],
+     "answer": 0,
+     "explain": "aspirateur للسجاد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "لكوي الهدوم بنستخدم:",
+     "options": [
+      "un fer à repasser",
+      "un aspirateur",
+      "un balai",
+      "une éponge"
+     ],
+     "answer": 0,
+     "explain": "fer à repasser = مكواة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "للكنس بنستخدم:",
+     "options": [
+      "un balai",
+      "un fer",
+      "une casserole",
+      "une serviette"
+     ],
+     "answer": 0,
+     "explain": "balai = مقشة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« Cette fille ___ la chambre pour la garder propre. »",
+     "options": [
+      "range",
+      "rangent",
+      "ranges",
+      "ranger"
+     ],
+     "answer": 0,
+     "explain": "elle → range."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« Elle fait la ___ après les repas. »",
+     "options": [
+      "vaisselle",
+      "chambre",
+      "lessive",
+      "table"
+     ],
+     "answer": 0,
+     "explain": "بعد الأكل: الأطباق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« Elle passe l'___ pour nettoyer les tapis. »",
+     "options": [
+      "aspirateur",
+      "balai",
+      "éponge",
+      "assiette"
+     ],
+     "answer": 0,
+     "explain": "aspirateur."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« Elle ___ les vêtements avec un fer à repasser. »",
+     "options": [
+      "repasse",
+      "lave",
+      "étend",
+      "range"
+     ],
+     "answer": 0,
+     "explain": "repasser = يكوي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ménage",
+     "q": "« balayer le sol » بمعنى:",
+     "options": [
+      "كنس الأرض",
+      "غسل الأرض",
+      "مسح الحيطة",
+      "ترتيب السرير"
+     ],
+     "answer": 0,
+     "explain": "balayer = كنس."
+    },
+    {
+     "type": "tf",
+     "topic": "Ménage",
+     "q": "On met la table avant les repas.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Ménage",
+     "q": "« faire la lessive » veut dire laver les vêtements.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Ménage",
+     "q": "« étendre le linge » veut dire repasser les vêtements.",
+     "answer": false,
+     "explain": "خطأ: étendre = ينشر، repasser = يكوي."
+    },
+    {
+     "type": "tf",
+     "topic": "Ménage",
+     "q": "On sort les poubelles pour garder la maison propre.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Elle ___ à 6h pour aller à l'école. »",
+     "options": [
+      "se réveille",
+      "me réveille",
+      "te réveilles",
+      "se réveiller"
+     ],
+     "answer": 0,
+     "explain": "elle → se réveille."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Je ___ après le déjeuner. »",
+     "options": [
+      "me repose",
+      "me reposer",
+      "nous reposons",
+      "se repose"
+     ],
+     "answer": 0,
+     "explain": "je → me repose."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« J'aime ___ à 6h pour aller à l'école. »",
+     "options": [
+      "me lever",
+      "me lève",
+      "se lever",
+      "te lèves"
+     ],
+     "answer": 0,
+     "explain": "بعد aimer: المصدر me lever."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Tu ___ à 6h pour aller à l'école. »",
+     "options": [
+      "te lèves",
+      "te lever",
+      "se coucher",
+      "te couches"
+     ],
+     "answer": 0,
+     "explain": "tu → te lèves."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Je ___ couche à 22 heures. »",
+     "options": [
+      "me",
+      "te",
+      "se",
+      "nous"
+     ],
+     "answer": 0,
+     "explain": "je → me."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Tu ___ réveilles tôt. »",
+     "options": [
+      "te",
+      "me",
+      "se",
+      "vous"
+     ],
+     "answer": 0,
+     "explain": "tu → te."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Nous ___ levons à 7 heures. »",
+     "options": [
+      "nous",
+      "vous",
+      "se",
+      "me"
+     ],
+     "answer": 0,
+     "explain": "nous → nous."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Elle ___ repose après les cours. »",
+     "options": [
+      "se",
+      "me",
+      "te",
+      "nous"
+     ],
+     "answer": 0,
+     "explain": "elle → se."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Ils se ___ après le déjeuner. » (se reposer)",
+     "options": [
+      "reposent",
+      "repose",
+      "reposons",
+      "reposer"
+     ],
+     "answer": 0,
+     "explain": "ils → reposent."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Nous nous ___ les mains avant de manger. » (se laver)",
+     "options": [
+      "lavons",
+      "lave",
+      "lavez",
+      "laver"
+     ],
+     "answer": 0,
+     "explain": "nous → lavons."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Dalia se ___ tôt le matin. » (se réveiller)",
+     "options": [
+      "réveille",
+      "réveillent",
+      "réveilles",
+      "réveiller"
+     ],
+     "answer": 0,
+     "explain": "Dalia → réveille."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Vous vous ___ à 22 heures ? » (se coucher)",
+     "options": [
+      "couchez",
+      "couche",
+      "couchent",
+      "coucher"
+     ],
+     "answer": 0,
+     "explain": "vous → couchez."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« À quelle heure tu ___ ? »",
+     "options": [
+      "te lèves",
+      "te lever",
+      "se lève",
+      "te lève"
+     ],
+     "answer": 0,
+     "explain": "tu → te lèves."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Je ___ à 7h du matin. »",
+     "options": [
+      "me lève",
+      "me lever",
+      "te lèves",
+      "se lève"
+     ],
+     "answer": 0,
+     "explain": "je → me lève."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Il se ___ à 22h. »",
+     "options": [
+      "couche",
+      "couches",
+      "couchent",
+      "coucher"
+     ],
+     "answer": 0,
+     "explain": "il → couche."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Nous nous ___ à 22h. »",
+     "options": [
+      "couchons",
+      "couche",
+      "couchez",
+      "couchent"
+     ],
+     "answer": 0,
+     "explain": "nous → couchons."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Je me ___ les dents après le repas. »",
+     "options": [
+      "brosse",
+      "brosses",
+      "brossent",
+      "brosser"
+     ],
+     "answer": 0,
+     "explain": "je → brosse."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Elle s'___ pour aller à l'école. »",
+     "options": [
+      "habille",
+      "habiller",
+      "habillent",
+      "habilles"
+     ],
+     "answer": 0,
+     "explain": "elle s'habille."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "« Je me ___ le matin. » (se doucher)",
+     "options": [
+      "douche",
+      "douches",
+      "douchent",
+      "doucher"
+     ],
+     "answer": 0,
+     "explain": "je → douche."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "الفعل اللي بيتغير مع الضمير زي « se lever » اسمه:",
+     "options": [
+      "verbe pronominal (فعل انعكاسي)",
+      "verbe au futur",
+      "verbe irrégulier",
+      "nom"
+     ],
+     "answer": 0,
+     "explain": "verbe pronominal."
+    },
+    {
+     "type": "mcq",
+     "topic": "Pronominaux",
+     "q": "في « nous nous levons » الضمير الثاني:",
+     "options": [
+      "nous (ضمير الفعل)",
+      "vous",
+      "se",
+      "te"
+     ],
+     "answer": 0,
+     "explain": "nous nous levons."
+    },
+    {
+     "type": "tf",
+     "topic": "Pronominaux",
+     "q": "« Je me réveille » est correct.",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Pronominaux",
+     "q": "« Tu se réveilles » est correct.",
+     "answer": false,
+     "explain": "خطأ: tu te réveilles."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« Tu te couches ___ ? »",
+     "options": [
+      "quand",
+      "que",
+      "qui",
+      "quoi"
+     ],
+     "answer": 0,
+     "explain": "quand = امتى."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« ___ passes-tu ton temps libre ? »",
+     "options": [
+      "Comment",
+      "Qui",
+      "Quoi",
+      "Quels"
+     ],
+     "answer": 0,
+     "explain": "comment = إزاي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« ___ tâches ménagères aimez-vous ? »",
+     "options": [
+      "Quelles",
+      "Quels",
+      "Quel",
+      "Quelle"
+     ],
+     "answer": 0,
+     "explain": "tâches مؤنث جمع → quelles."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« ___ est-ce que tu fais à la maison ? »",
+     "options": [
+      "Qu'",
+      "Que",
+      "Qui",
+      "Quoi"
+     ],
+     "answer": 0,
+     "explain": "qu'est-ce que."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« ___ heure te réveilles-tu ? »",
+     "options": [
+      "À quelle",
+      "Quand",
+      "Que",
+      "Quel"
+     ],
+     "answer": 0,
+     "explain": "à quelle heure = الساعة كام."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« ___ fais-tu après les cours ? »",
+     "options": [
+      "Que",
+      "Quand",
+      "Quel",
+      "Qui"
+     ],
+     "answer": 0,
+     "explain": "que = إيه."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« ___ est ton plat préféré ? » (اختار الأداة الصح)",
+     "options": [
+      "Quel",
+      "Quelle",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "plat مذكر مفرد → quel."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« ___ vas-tu à l'école ? »",
+     "options": [
+      "Comment",
+      "Quel",
+      "Qui",
+      "Quoi"
+     ],
+     "answer": 0,
+     "explain": "comment = إزاي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« Quand » معناها:",
+     "options": [
+      "امتى",
+      "فين",
+      "إزاي",
+      "ليه"
+     ],
+     "answer": 0,
+     "explain": "quand = امتى."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« Qui » معناها:",
+     "options": [
+      "مين",
+      "إيه",
+      "امتى",
+      "فين"
+     ],
+     "answer": 0,
+     "explain": "qui = مين."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« Pourquoi » معناها:",
+     "options": [
+      "ليه",
+      "إزاي",
+      "امتى",
+      "فين"
+     ],
+     "answer": 0,
+     "explain": "pourquoi = ليه."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« Où » معناها:",
+     "options": [
+      "فين",
+      "امتى",
+      "مين",
+      "إيه"
+     ],
+     "answer": 0,
+     "explain": "où = فين."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« Combien » معناها:",
+     "options": [
+      "كام",
+      "إمتى",
+      "مين",
+      "ليه"
+     ],
+     "answer": 0,
+     "explain": "combien = كام."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "« ___ est-ce que tu fais ? » (إيه اللي بتعمله؟)",
+     "options": [
+      "Qu'",
+      "Quel",
+      "Quelle",
+      "Qui"
+     ],
+     "answer": 0,
+     "explain": "qu'est-ce que tu fais."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "سؤال عن « mes devoirs »:",
+     "options": [
+      "Qu'est-ce que tu fais l'après-midi ?",
+      "Qui fait les devoirs ?",
+      "Où sont les devoirs ?",
+      "Quand sont les devoirs ?"
+     ],
+     "answer": 0,
+     "explain": "السؤال عن المفعول بـqu'est-ce que."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "سؤال عن « en bus »:",
+     "options": [
+      "Comment vas-tu à l'école ?",
+      "Quand vas-tu à l'école ?",
+      "Qui va à l'école ?",
+      "Pourquoi l'école ?"
+     ],
+     "answer": 0,
+     "explain": "الوسيلة → comment."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "سؤال عن « à 22 heures »:",
+     "options": [
+      "À quelle heure te couches-tu ?",
+      "Quand te lèves-tu ?",
+      "Comment te couches-tu ?",
+      "Où te couches-tu ?"
+     ],
+     "answer": 0,
+     "explain": "الساعة → à quelle heure."
+    },
+    {
+     "type": "mcq",
+     "topic": "Interrogatifs",
+     "q": "سؤال عن « chaque jour »:",
+     "options": [
+      "Quand ranges-tu ta chambre ?",
+      "Où ranges-tu ?",
+      "Qui range ?",
+      "Comment ranges-tu ?"
+     ],
+     "answer": 0,
+     "explain": "التكرار الزمني → quand."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "الصوت [ə] بيتكتب غالبًا بحرف:",
+     "options": [
+      "e",
+      "é",
+      "ou",
+      "an"
+     ],
+     "answer": 0,
+     "explain": "e caduc: je, me, te, le."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "كلمة فيها [ə]:",
+     "options": [
+      "petit",
+      "vélo",
+      "bateau",
+      "photo"
+     ],
+     "answer": 0,
+     "explain": "petit = [pəti]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "كلمة فيها الصوت [ə] (مش [o]):",
+     "options": [
+      "semaine",
+      "hôtel",
+      "cadeau",
+      "moto"
+     ],
+     "answer": 0,
+     "explain": "semaine = [səmɛn]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "« je » فيها صوت:",
+     "options": [
+      "[ə]",
+      "[o]",
+      "[e]",
+      "[y]"
+     ],
+     "answer": 0,
+     "explain": "je = [ʒə]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "« le » فيها صوت:",
+     "options": [
+      "[ə]",
+      "[o]",
+      "[e]",
+      "[u]"
+     ],
+     "answer": 0,
+     "explain": "le = [lə]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "« cheval » فيها صوت:",
+     "options": [
+      "[ə]",
+      "[o]",
+      "[e]",
+      "[a]"
+     ],
+     "answer": 0,
+     "explain": "cheval = [ʃəval]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "« se reposer » فيها صوت:",
+     "options": [
+      "[ə]",
+      "[o]",
+      "[e]",
+      "[ø]"
+     ],
+     "answer": 0,
+     "explain": "se = [sə]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "« venir » فيها صوت:",
+     "options": [
+      "[ə]",
+      "[o]",
+      "[e]",
+      "[i]"
+     ],
+     "answer": 0,
+     "explain": "venir = [vənir]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "« hôtel » بتنطق فيها صوت:",
+     "options": [
+      "[o]",
+      "[ə]",
+      "[u]",
+      "[e]"
+     ],
+     "answer": 0,
+     "explain": "hôtel = [otɛl]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "« radio » فيها صوت:",
+     "options": [
+      "[o]",
+      "[ə]",
+      "[a]",
+      "[u]"
+     ],
+     "answer": 0,
+     "explain": "radio = [radjo]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "« fenêtre » فيها صوت:",
+     "options": [
+      "[ə]",
+      "[o]",
+      "[e]",
+      "[ɛ]"
+     ],
+     "answer": 0,
+     "explain": "fenêtre = [fənɛtr]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "« monsieur » فيها صوت:",
+     "options": [
+      "[ə]",
+      "[o]",
+      "[ø]",
+      "[e]"
+     ],
+     "answer": 0,
+     "explain": "monsieur = [məsjø]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "« mercredi » فيها صوت:",
+     "options": [
+      "[ə]",
+      "[e]",
+      "[o]",
+      "[i]"
+     ],
+     "answer": 0,
+     "explain": "mercredi = [mɛrkərdi]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.4",
+     "q": "الكلمات الصغيرة je, me, te, le, se, ce, ne, que, de فيها دايمًا:",
+     "options": [
+      "[ə]",
+      "[o]",
+      "[e]",
+      "[a]"
+     ],
+     "answer": 0,
+     "explain": "الحروف دي بتتلفظ [ə]."
+    },
+    {
+     "type": "tf",
+     "topic": "Phonétique-3.4",
+     "q": "Dans « petit », le son est [ə].",
+     "answer": true,
+     "explain": "صح."
+    },
+    {
+     "type": "tf",
+     "topic": "Phonétique-3.4",
+     "q": "« vélo » contient le son [ə].",
+     "answer": false,
+     "explain": "خطأ: فيها [o]."
+    }
+   ]
   }
  ]
 }
