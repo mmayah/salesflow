@@ -25030,6 +25030,697 @@
      "explain": "She still did homework at the kitchen table between batches."
     }
    ]
+  },
+  {
+   "title": "Unit 7: Vocabulary, Used to / Would & Building a Community Around Your Passion (7.1-7.2)",
+   "unit": "Unit 7 · Discovering Your Passion",
+   "questions": [
+    {
+     "type": "tf",
+     "topic": "7.1 T/F/NG",
+     "q": "Mariam began decorating cakes when she was thirteen.",
+     "answer": true,
+     "explain": "The text states she was thirteen."
+    },
+    {
+     "type": "tf",
+     "topic": "7.1 T/F/NG",
+     "q": "Mariam decided on one specific day to turn her hobby into a business.",
+     "answer": false,
+     "explain": "The text says she never decided on any single day."
+    },
+    {
+     "type": "tf",
+     "topic": "7.1 T/F/NG",
+     "q": "By the time she was sixteen, Mariam was baking most weekends for paying customers.",
+     "answer": true,
+     "explain": "Stated in the text."
+    },
+    {
+     "type": "tf",
+     "topic": "7.1 T/F/NG",
+     "q": "Mariam's parents encouraged her to start the business.",
+     "answer": false,
+     "explain": "The text never says her parents encouraged a business; the statement is not supported."
+    },
+    {
+     "type": "tf",
+     "topic": "7.1 T/F/NG",
+     "q": "Mariam stopped baking for herself once the business grew.",
+     "answer": false,
+     "explain": "She still keeps one unpaid cake a month for herself."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 vocabulary",
+     "q": "In the text, 'nozzle' means:",
+     "options": [
+      "a narrow part of a pipe or container through which liquid comes out",
+      "groups of things made at the same time",
+      "not perfectly shaped or steady",
+      "to ask for a product to be provided"
+     ],
+     "answer": 0,
+     "explain": "A narrow outlet."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 vocabulary",
+     "q": "In the text, 'batches' means:",
+     "options": [
+      "groups of things made or prepared at the same time",
+      "a gradual buildup over time",
+      "to look similar to something",
+      "to remove enjoyment"
+     ],
+     "answer": 0,
+     "explain": "Groups made together."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 vocabulary",
+     "q": "In the text, 'wonky' means:",
+     "options": [
+      "not perfectly shaped or steady; slightly crooked",
+      "extremely large",
+      "very sweet",
+      "carefully measured"
+     ],
+     "answer": 0,
+     "explain": "Crooked."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 vocabulary",
+     "q": "In the text, 'accumulation' means:",
+     "options": [
+      "a gradual gathering or buildup of something over time",
+      "a single sudden event",
+      "a type of nozzle",
+      "a business plan"
+     ],
+     "answer": 0,
+     "explain": "Gradual buildup."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 vocabulary",
+     "q": "In the text, 'resemble' means:",
+     "options": [
+      "to look or be similar to someone or something",
+      "to replace completely",
+      "to sell quickly",
+      "to decorate badly"
+     ],
+     "answer": 0,
+     "explain": "Look similar."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 vocabulary",
+     "q": "In the text, 'place an order' means:",
+     "options": [
+      "to ask for a product or service to be provided",
+      "to deliver a cake",
+      "to write a recipe",
+      "to count batches"
+     ],
+     "answer": 0,
+     "explain": "Ask for a product."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 vocabulary",
+     "q": "In the text, 'drain the joy' means:",
+     "options": [
+      "to gradually remove the happiness or enjoyment from something",
+      "to fill something with water",
+      "to increase the pleasure",
+      "to bake faster"
+     ],
+     "answer": 0,
+     "explain": "Remove the enjoyment."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 vocabulary",
+     "q": "'She piped wonky flowers onto cupcakes' describes cakes that were:",
+     "options": [
+      "slightly crooked or uneven",
+      "perfectly symmetrical",
+      "too large",
+      "uncooked"
+     ],
+     "answer": 0,
+     "explain": "Crooked."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 practice",
+     "q": "The Practice task asks you to write .......... sentences using vocabulary from the text about a hobby of your own.",
+     "options": [
+      "four",
+      "two",
+      "ten",
+      "one"
+     ],
+     "answer": 0,
+     "explain": "Four sentences."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 practice",
+     "q": "After writing four sentences, you must analyze what small first step could turn that hobby into:",
+     "options": [
+      "an opportunity",
+      "a business plan",
+      "a school subject",
+      "a competition"
+     ],
+     "answer": 0,
+     "explain": "An opportunity."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 speaking",
+     "q": "A speaking prompt asks which factor had the greatest influence on Mariam's success: her talent, other people's support or her:",
+     "options": [
+      "persistence",
+      "money",
+      "luck",
+      "school"
+     ],
+     "answer": 0,
+     "explain": "Persistence."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 speaking",
+     "q": "Another speaking prompt asks whether you would accept every new order or keep baking as a hobby if you were:",
+     "options": [
+      "Mariam",
+      "her teacher",
+      "her brother",
+      "a customer"
+     ],
+     "answer": 0,
+     "explain": "If you were Mariam."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 speaking",
+     "q": "The Create prompt asks you to design a simple .......... plan to turn a teenager's hobby into a meaningful passion project.",
+     "options": [
+      "three-step",
+      "ten-year",
+      "business",
+      "school"
+     ],
+     "answer": 0,
+     "explain": "Three-step plan."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 speaking",
+     "q": "Another Create prompt asks how you would develop a hobby that became very popular while keeping a balance between school and your:",
+     "options": [
+      "personal life",
+      "family business",
+      "exam marks",
+      "online profile"
+     ],
+     "answer": 0,
+     "explain": "Personal life."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "'Used to' is used to talk about repeated past habits or states that are:",
+     "options": [
+      "no longer true",
+      "always true",
+      "happening now",
+      "planned for the future"
+     ],
+     "answer": 0,
+     "explain": "No longer true."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "'Would' describes repeated past actions but not normally past:",
+     "options": [
+      "states",
+      "actions",
+      "events",
+      "holidays"
+     ],
+     "answer": 0,
+     "explain": "Not past states."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "Choose the correct form: 'She .......... to spend Fridays baking alone.'",
+     "options": [
+      "used",
+      "would",
+      "uses",
+      "use"
+     ],
+     "answer": 0,
+     "explain": "used to spend."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "Choose the correct form: 'She .......... pipe wonky flowers onto cupcakes every weekend.'",
+     "options": [
+      "would",
+      "used",
+      "uses",
+      "is used"
+     ],
+     "answer": 0,
+     "explain": "would pipe (repeated past action)."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "Which sentence uses 'would' incorrectly?",
+     "options": [
+      "He would be very shy as a child.",
+      "He would bake every Friday.",
+      "She would spend hours decorating.",
+      "They would meet at the square."
+     ],
+     "answer": 0,
+     "explain": "'would' does not describe a past state."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "The negative form is:",
+     "options": [
+      "didn't use to + verb",
+      "didn't used to + verb",
+      "not used to + verb",
+      "wouldn't used to + verb"
+     ],
+     "answer": 0,
+     "explain": "didn't use to."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "The question form is:",
+     "options": [
+      "Did + subject + use to + verb?",
+      "Did + subject + used to + verb?",
+      "Would + subject + used to?",
+      "Do + subject + use to?"
+     ],
+     "answer": 0,
+     "explain": "Did you use to...?"
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "Complete: 'He .......... take orders from strangers.' (negative, past habit)",
+     "options": [
+      "didn't use to",
+      "didn't used to",
+      "doesn't use to",
+      "not use to"
+     ],
+     "answer": 0,
+     "explain": "didn't use to take."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "Complete: 'Did you .......... sell your drawings online?'",
+     "options": [
+      "use to",
+      "used to",
+      "uses to",
+      "using to"
+     ],
+     "answer": 0,
+     "explain": "Did you use to."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "'She used to bake for fun; now she bakes for customers too.' This contrast shows a past habit against the:",
+     "options": [
+      "present simple",
+      "future",
+      "past perfect",
+      "conditional"
+     ],
+     "answer": 0,
+     "explain": "Present simple."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "Grammar in Context A: 'Every day, Mariam .......... (bake) only for her family, but now she takes orders every weekend.'",
+     "options": [
+      "used to bake",
+      "would baking",
+      "use to bake",
+      "is used to bake"
+     ],
+     "answer": 0,
+     "explain": "used to bake."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "Grammar in Context A: 'Every Friday, she .......... (spend) the whole afternoon decorating cupcakes just for fun.'",
+     "options": [
+      "would spend",
+      "would spending",
+      "used spend",
+      "spends"
+     ],
+     "answer": 0,
+     "explain": "would spend."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "Grammar in Context A: 'She .......... (not use to / think) of baking as work at all.'",
+     "options": [
+      "didn't use to think",
+      "didn't used to think",
+      "wouldn't think to",
+      "not used to think"
+     ],
+     "answer": 0,
+     "explain": "didn't use to think."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "In the mistake-correction passage, 'I use to draw comics every single day' should be:",
+     "options": [
+      "I used to draw comics every single day",
+      "I use to drawing comics",
+      "I used draw comics",
+      "I would drawing comics"
+     ],
+     "answer": 0,
+     "explain": "used to draw."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "In the same passage, 'I would spending hours copying my favorite characters' should be:",
+     "options": [
+      "I would spend hours copying",
+      "I would spent hours copying",
+      "I would to spend hours",
+      "I used spending hours"
+     ],
+     "answer": 0,
+     "explain": "would spend."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Grammar",
+     "q": "'I didn't used to show anyone my drawings' should be:",
+     "options": [
+      "I didn't use to show anyone my drawings",
+      "I didn't used showing my drawings",
+      "I not used to show my drawings",
+      "I don't used to show my drawings"
+     ],
+     "answer": 0,
+     "explain": "didn't use to show."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Presentation",
+     "q": "The presentation task casts you as a guest speaker at your school's:",
+     "options": [
+      "Career and Passion Day",
+      "Sports Day",
+      "Science Fair",
+      "Book Week"
+     ],
+     "answer": 0,
+     "explain": "Career and Passion Day."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Presentation",
+     "q": "How long should the Career and Passion Day presentation last?",
+     "options": [
+      "2-3 minutes",
+      "30 seconds",
+      "10 minutes",
+      "one hour"
+     ],
+     "answer": 0,
+     "explain": "2-3 minutes."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Presentation",
+     "q": "The audience for the presentation is your classmates and their:",
+     "options": [
+      "families",
+      "teachers only",
+      "employers",
+      "neighbours"
+     ],
+     "answer": 0,
+     "explain": "Families."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Presentation",
+     "q": "The presentation must explain how a hobby can grow into:",
+     "options": [
+      "something more",
+      "a school subject",
+      "a business only",
+      "a competition"
+     ],
+     "answer": 0,
+     "explain": "Something more."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Presentation",
+     "q": "The 'Describe the hobby' part asks you to explain when and how the hobby started and to analyze the small moments or decisions that helped it:",
+     "options": [
+      "grow",
+      "end",
+      "cost money",
+      "become famous"
+     ],
+     "answer": 0,
+     "explain": "Helped it grow."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Presentation",
+     "q": "The 'Reflect' part asks what your example concedes or acknowledges about the risk of losing .......... along the way.",
+     "options": [
+      "enjoyment",
+      "money",
+      "friends",
+      "marks"
+     ],
+     "answer": 0,
+     "explain": "Losing enjoyment."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Presentation",
+     "q": "Which phrase from 'Build your ideas' introduces a concession?",
+     "options": [
+      "Although some people believe..., I think...",
+      "This hobby started in/at...",
+      "I used to...",
+      "One important turning point was..."
+     ],
+     "answer": 0,
+     "explain": "Concession phrase."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Presentation",
+     "q": "Which phrase signals a turning point?",
+     "options": [
+      "One important turning point was...",
+      "For me, this hobby shows...",
+      "This experience represents...",
+      "I used to..."
+     ],
+     "answer": 0,
+     "explain": "Turning point."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.2 Building a Community",
+     "q": "Section 7.2 is titled:",
+     "options": [
+      "Building a Community Around Your Passion",
+      "Where Passion Begins",
+      "Passion and Profit",
+      "Passion at School"
+     ],
+     "answer": 0,
+     "explain": "Building a Community Around Your Passion."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.2 Building a Community",
+     "q": "7.2 opens with the heading:",
+     "options": [
+      "Why shared interests bring strangers together",
+      "Why hobbies cost money",
+      "How to earn from a hobby",
+      "How to study better"
+     ],
+     "answer": 0,
+     "explain": "Shared interests bring strangers together."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.2 Building a Community",
+     "q": "The 7.2 introduction says a passion pursued entirely alone can only:",
+     "options": [
+      "grow so far",
+      "be profitable",
+      "be tested",
+      "last forever"
+     ],
+     "answer": 0,
+     "explain": "Only grow so far."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.2 Building a Community",
+     "q": "Once other people who share the interest appear, a hobby can turn into something closer to a small, .......... community.",
+     "options": [
+      "self-sustaining",
+      "expensive",
+      "secret",
+      "temporary"
+     ],
+     "answer": 0,
+     "explain": "Self-sustaining."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.2 Building a Community",
+     "q": "The 7.2 inquiry question asks what holds a community together once it forms around:",
+     "options": [
+      "a shared passion",
+      "a school rule",
+      "a business plan",
+      "a competition"
+     ],
+     "answer": 0,
+     "explain": "A shared passion."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.2 Building a Community",
+     "q": "One JRE view in 7.2 says: a shared passion alone is enough to hold a community together:",
+     "options": [
+      "over time",
+      "for a week",
+      "if it is paid",
+      "only at school"
+     ],
+     "answer": 0,
+     "explain": "Over time."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.2 Building a Community",
+     "q": "The other JRE view argues that small, repeated acts of .........., not shared interest alone, sustain a group.",
+     "options": [
+      "generosity",
+      "competition",
+      "advertising",
+      "discipline"
+     ],
+     "answer": 0,
+     "explain": "Generosity."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.2 Listening",
+     "q": "The 7.2 listening text is titled:",
+     "options": [
+      "The Bicycles in the Square",
+      "The Cake Business",
+      "The Coding Club",
+      "The Football Field"
+     ],
+     "answer": 0,
+     "explain": "The Bicycles in the Square."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.2 Listening",
+     "q": "The listening text is described as an original pedagogical text custom-authored by the national curriculum development team, inspired by:",
+     "options": [
+      "community cycling",
+      "school sports",
+      "coffee shops",
+      "city markets"
+     ],
+     "answer": 0,
+     "explain": "Community cycling."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.2 Listening",
+     "q": "The listening text draws on international research on community-based hobbies, youth participation and social:",
+     "options": [
+      "belonging",
+      "media",
+      "finance",
+      "mobility"
+     ],
+     "answer": 0,
+     "explain": "Social belonging."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.2 Listening",
+     "q": "The Identify question asks how .......... small hobby grew into a community.",
+     "options": [
+      "Youssef's",
+      "Mariam's",
+      "Omar's",
+      "Nour's"
+     ],
+     "answer": 0,
+     "explain": "Youssef's."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.2 Listening",
+     "q": "The Explain question asks what the speaker means by calling the meetups the only place where a specific, slightly unusual interest did not need explaining or:",
+     "options": [
+      "defending",
+      "paying for",
+      "teaching",
+      "hiding"
+     ],
+     "answer": 0,
+     "explain": "Explaining or defending."
+    }
+   ]
   }
  ]
 }
