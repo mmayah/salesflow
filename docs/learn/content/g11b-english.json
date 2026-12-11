@@ -3,7 +3,7 @@
  "name": "English - إنجليزي",
  "color": "#3B82F6",
  "icon": "abc",
- "unitLabel": "Unit 1 · Living Well in a Complex World",
+ "unitLabel": "Units 1-2 · Well-being + Experiences",
  "core": true,
  "stages": [
   {
@@ -1697,6 +1697,396 @@
       "Concluding sentence"
      ],
      "explain": "This is the rubric order given in the unit."
+    }
+   ]
+  },
+  {
+   "title": "Unit 2: Leisure Time - Screen Time and Young People (Section A)",
+   "unit": "Unit 2 · Concept 2: Experiences",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Unit overview",
+     "q": "The concept of Unit 2 is:",
+     "options": [
+      "Experiences",
+      "Well-being",
+      "Consumption and Choice",
+      "Identity"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 is titled Leisure Time and its concept is Experiences."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit overview",
+     "q": "Unit 2 explores how young people choose to spend their leisure time and what those choices reveal about:",
+     "options": [
+      "identity, values, responsibility and well-being",
+      "money and grades",
+      "language and grammar",
+      "politics and history"
+     ],
+     "answer": 0,
+     "explain": "This is stated in the Unit Overview."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit overview",
+     "q": "The four key leisure domains examined in Unit 2 are:",
+     "options": [
+      "screen-based activities, the creative arts, sports and outdoor adventurous experiences",
+      "reading, writing, listening and speaking",
+      "food, sleep, exercise and study",
+      "family, school, friends and media"
+     ],
+     "answer": 0,
+     "explain": "The unit also considers the balance between passive and active leisure."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit overview",
+     "q": "A reading objective of Unit 2 is to:",
+     "options": [
+      "read a report, an article and a narrative for gist and detail, and distinguish fact from opinion",
+      "write poetry",
+      "memorize irregular verbs",
+      "translate a novel"
+     ],
+     "answer": 0,
+     "explain": "This is listed under 'You will be able to'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit overview",
+     "q": "A writing objective of Unit 2 is to write:",
+     "options": [
+      "an opinion paragraph and a reflective diary entry",
+      "a business letter",
+      "a lab report",
+      "a news bulletin"
+     ],
+     "answer": 0,
+     "explain": "The writing tasks of the unit are an opinion paragraph and a diary entry."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit overview",
+     "q": "A language objective of Unit 2 is to use:",
+     "options": [
+      "gerunds and infinitives and the three narrative tenses accurately in context",
+      "only the present simple",
+      "only conditionals",
+      "only the passive voice"
+     ],
+     "answer": 0,
+     "explain": "Gerunds and infinitives follow verbs, prepositions and adjectives."
+    },
+    {
+     "type": "mcq",
+     "topic": "Leisure spectrum",
+     "q": "The Leisure Spectrum arranges activities from:",
+     "options": [
+      "passive to active",
+      "cheap to expensive",
+      "easy to difficult",
+      "indoor to outdoor only"
+     ],
+     "answer": 0,
+     "explain": "The spectrum is the diagram on the inquiry page."
+    },
+    {
+     "type": "mcq",
+     "topic": "Leisure spectrum",
+     "q": "On the spectrum, streaming is described as:",
+     "options": [
+      "relaxing and sedentary",
+      "interactive but passive",
+      "cognitive stimulation",
+      "challenge and resilience"
+     ],
+     "answer": 0,
+     "explain": "It sits at the passive end of the spectrum."
+    },
+    {
+     "type": "mcq",
+     "topic": "Leisure spectrum",
+     "q": "On the spectrum, social media is described as:",
+     "options": [
+      "interactive but passive",
+      "relaxing and sedentary",
+      "expressive skill-building",
+      "physical and social"
+     ],
+     "answer": 0,
+     "explain": "Its key benefits are connection and entertainment."
+    },
+    {
+     "type": "mcq",
+     "topic": "Leisure spectrum",
+     "q": "On the spectrum, gaming is described as:",
+     "options": [
+      "cognitive stimulation",
+      "relaxing and sedentary",
+      "physical and social",
+      "challenge and resilience"
+     ],
+     "answer": 0,
+     "explain": "Its benefits are creativity and self-expression are linked to creative arts instead."
+    },
+    {
+     "type": "mcq",
+     "topic": "Leisure spectrum",
+     "q": "On the spectrum, creative arts are linked with the benefits:",
+     "options": [
+      "creativity and self-expression",
+      "rest and relaxation",
+      "physical and mental fitness",
+      "growth and resilience"
+     ],
+     "answer": 0,
+     "explain": "Creative arts are described as expressive skill-building."
+    },
+    {
+     "type": "mcq",
+     "topic": "Leisure spectrum",
+     "q": "On the spectrum, sport is linked with:",
+     "options": [
+      "physical and mental fitness",
+      "connection and entertainment",
+      "rest and relaxation",
+      "creativity and self-expression"
+     ],
+     "answer": 0,
+     "explain": "Sport is described as physical and social."
+    },
+    {
+     "type": "mcq",
+     "topic": "Leisure spectrum",
+     "q": "On the spectrum, outdoor experiences are linked with:",
+     "options": [
+      "growth and resilience",
+      "rest and relaxation",
+      "cognitive stimulation",
+      "connection and entertainment"
+     ],
+     "answer": 0,
+     "explain": "Outdoor experiences are described as challenge and resilience."
+    },
+    {
+     "type": "mcq",
+     "topic": "Inquiry",
+     "q": "The main inquiry question of Unit 2 is:",
+     "options": [
+      "How can young people manage their time between screens and real-life activities?",
+      "Why do people sleep?",
+      "Who is responsible for health?",
+      "How do we write an essay?"
+     ],
+     "answer": 0,
+     "explain": "It frames the whole unit."
+    },
+    {
+     "type": "mcq",
+     "topic": "Inquiry",
+     "q": "The inquiry page asks you to consider:",
+     "options": [
+      "how far you agree that passive leisure is less valuable than active leisure",
+      "which sport is the cheapest",
+      "how many hours of homework are needed",
+      "who invented television"
+     ],
+     "answer": 0,
+     "explain": "It is a question of judgment, supported by evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 2.1",
+     "q": "Section 2.1 is titled:",
+     "options": [
+      "Screen Time and Young People",
+      "Leisure in a Digital World",
+      "The Creative Arts",
+      "Outdoor Adventure"
+     ],
+     "answer": 0,
+     "explain": "Its section heading is 'Leisure in a Digital World' and the text is a research report."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 2.1",
+     "q": "The research report in section 2.1 explores:",
+     "options": [
+      "how screen time affects teenagers' mental health, self-image and daily life",
+      "the history of cinema",
+      "how to cook healthy meals",
+      "the rules of football"
+     ],
+     "answer": 0,
+     "explain": "It also examines breaks from screens and the balance between online and offline activities."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 2.1",
+     "q": "The second inquiry question of section 2.1 asks about:",
+     "options": [
+      "the difference between healthy and harmful screen use",
+      "the price of phones",
+      "who owns social media companies",
+      "how to fix a screen"
+     ],
+     "answer": 0,
+     "explain": "The first asks how screen time affects mental health and social development."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening",
+     "q": "The listening text of section 2.1 is a:",
+     "options": [
+      "research report broadcast",
+      "poem",
+      "dialogue in a shop",
+      "weather forecast"
+     ],
+     "answer": 0,
+     "explain": "It is titled 'Screen Time and Young People (Research Report)'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening",
+     "q": "The speaker's main purpose in the text is to:",
+     "options": [
+      "describe the problems of screen time and suggest ways to find a healthy balance",
+      "prove that screens are completely harmful and should be banned",
+      "advertise the benefits of video gaming",
+      "explain how social media platforms like TikTok work"
+     ],
+     "answer": 0,
+     "explain": "Option b is the correct answer in the book."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening",
+     "q": "According to the speaker, the most important message about screen use is that:",
+     "options": [
+      "balance between screen use and offline activities is crucial",
+      "screens are essential so we should not worry about them",
+      "the goal is to eliminate screen time completely",
+      "only social media is harmful while gaming is always beneficial"
+     ],
+     "answer": 0,
+     "explain": "Option c is the correct answer in the book."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening",
+     "q": "Taking regular breaks from screens can improve:",
+     "options": [
+      "mood, concentration and sleep quality",
+      "height and weight only",
+      "memory of grammar rules",
+      "the speed of the internet"
+     ],
+     "answer": 0,
+     "explain": "This is the first blank of the summary task."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening",
+     "q": "The '20-20-20 rule' says:",
+     "options": [
+      "every 20 minutes, look at something 20 feet away for at least 20 seconds",
+      "every 20 hours, sleep 20 minutes",
+      "study for 20 minutes, rest for 20, repeat 20 times",
+      "use screens only after 20:00"
+     ],
+     "answer": 0,
+     "explain": "It is a simple habit for eye comfort."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening",
+     "q": "Young people who set clear boundaries, such as avoiding phones before bed, feel:",
+     "options": [
+      "more in control of their habits",
+      "more stressed",
+      "less able to sleep",
+      "less connected to friends"
+     ],
+     "answer": 0,
+     "explain": "Boundaries are presented as a positive habit."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening",
+     "q": "The report says short periods in nature can:",
+     "options": [
+      "reduce feelings of stress",
+      "increase screen time",
+      "replace sleep",
+      "make people less creative"
+     ],
+     "answer": 0,
+     "explain": "Outdoor activities and creative hobbies offer advantages screens cannot."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening",
+     "q": "The listening script was built from:",
+     "options": [
+      "the Common Sense Census (2019) and the WHO's ICD-11 gaming disorder guidelines",
+      "a single interview with one student",
+      "an old novel",
+      "a TV advertisement"
+     ],
+     "answer": 0,
+     "explain": "The footnote names these sources."
+    },
+    {
+     "type": "tf",
+     "topic": "Leisure spectrum",
+     "q": "On the leisure spectrum, all screen-based activities are placed at the same point.",
+     "answer": false,
+     "explain": "Streaming, social media and gaming sit at different points between passive and active."
+    },
+    {
+     "type": "tf",
+     "topic": "Unit overview",
+     "q": "Unit 2 treats passive leisure as automatically worthless.",
+     "answer": false,
+     "explain": "The unit asks you to judge how far you agree that passive leisure is less valuable, and examines the balance between passive and active leisure."
+    },
+    {
+     "type": "tf",
+     "topic": "Section 2.1",
+     "q": "Section 2.1 asks whether there is a difference between healthy and harmful screen use.",
+     "answer": true,
+     "explain": "It is the second inquiry question of the section."
+    },
+    {
+     "type": "order",
+     "topic": "Leisure spectrum",
+     "q": "Order these activities from the passive end of the spectrum to the active end:",
+     "items": [
+      "Streaming",
+      "Social media",
+      "Gaming",
+      "Creative arts",
+      "Sport",
+      "Outdoor experiences"
+     ],
+     "explain": "This is the order shown in the leisure spectrum diagram."
+    },
+    {
+     "type": "order",
+     "topic": "Listening",
+     "q": "Order the steps of the 20-20-20 rule as the report gives it:",
+     "items": [
+      "Every 20 minutes",
+      "Look at something 20 feet away",
+      "For at least 20 seconds"
+     ],
+     "explain": "The rule is a habit for taking breaks from screens."
     }
    ]
   }
