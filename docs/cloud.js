@@ -27,7 +27,13 @@ function chunks(raw){const out=[];let i=0;while(i<raw.length){let j=Math.min(i+3
 async function push(){if(!uid)return;const raw=localStorage.getItem(KEY)||'';let mt=mtLocal();if(!mt){mt=Date.now();localStorage.setItem(MT,String(mt))}
  const parts=chunks(raw),b=writeBatch(db);parts.forEach((s,i)=>b.set(doc(db,'users',uid,'state','c'+i),{s}));
  b.set(doc(db,'users',uid,'state','meta'),{mt,n:parts.length,by:DEV,at:serverTimestamp()});setSt('☁ بيتحفظ...');
- try{await b.commit();if(mtLocal()===mt)localStorage.removeItem(DIRTY);lastOk=new Date().toISOString();localStorage.setItem('sf.lastsync',lastOk);setSt('☁ تم الحفظ')}catch(e){setSt('⚠ لسه متحفظش');console.warn(e)}}
+ try{await b.commit();if(mtLocal()===mt)localStorage.removeItem(DIRTY);lastOk=new Date().toISOString();localStorage.setItem('sf.lastsync',lastOk);setSt('☁ تم الحفظ')}catch(e){setSt('⚠ محفوظ على الجهاز — هيترفع لوحده');console.warn(e);retryPush()}}
+/* round 17: إعادة محاولة الرفع لوحده لما النت يرجع أو ترجع للتطبيق — الشغل في الشارع بيقطع نت */
+let retryT=null;
+function retryPush(){if(retryT)return;retryT=setTimeout(()=>{retryT=null;
+ if(localStorage.getItem(DIRTY)&&uid&&navigator.onLine!==false)push()},20000)}
+window.addEventListener('online',()=>{try{if(uid&&localStorage.getItem(DIRTY))push()}catch(e){}});
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&uid&&localStorage.getItem(DIRTY))push()}catch(e){}});
 window.cloudPush=()=>{if(!uid)return;clearTimeout(timer);timer=setTimeout(push,1200);setSt('☁ ...')};
 async function pullRaw(n){const ps=[];for(let i=0;i<n;i++){const d=await getDoc(doc(db,'users',uid,'state','c'+i));if(!d.exists())throw new Error('missing chunk');ps.push(d.data().s)}return ps.join('')}
 async function applyRemote(m,rerender){const raw=await pullRaw(m.n);JSON.parse(raw);const cur=localStorage.getItem(KEY);if(cur&&cur!==raw)localStorage.setItem('salesflow.prev',cur);
