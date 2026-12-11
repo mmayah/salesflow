@@ -36738,6 +36738,701 @@
      "explain": "Questions."
     }
    ]
+  },
+  {
+   "title": "Unit 9 Self-Assessment & Unit 10: Behind the Buy - the Layers of Consumption and 10.1's Hidden Cost of a Click (pp.125-129)",
+   "unit": "Unit 10 · Behind the Buy",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Unit 9 self-assessment",
+     "q": "The self-assessment uses three ratings: Confident, Developing and:",
+     "options": [
+      "Needs practice",
+      "Excellent",
+      "Absent",
+      "Advanced"
+     ],
+     "answer": 0,
+     "explain": "Needs practice."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 9 self-assessment",
+     "q": "'Confident' means: I can do this:",
+     "options": [
+      "independently",
+      "with some help",
+      "only in class",
+      "never"
+     ],
+     "answer": 0,
+     "explain": "Independently."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 9 self-assessment",
+     "q": "'Developing' means: I can do this with some:",
+     "options": [
+      "help",
+      "difficulty",
+      "money",
+      "time"
+     ],
+     "answer": 0,
+     "explain": "With some help."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 9 self-assessment",
+     "q": "The Reading self-assessment asks whether you can identify tone, evaluative language and selective .......... in media texts.",
+     "options": [
+      "framing",
+      "printing",
+      "pricing",
+      "editing"
+     ],
+     "answer": 0,
+     "explain": "Selective framing."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 9 self-assessment",
+     "q": "The Grammar self-assessment lists the causative form and .......... .",
+     "options": [
+      "so...that and such...that",
+      "the passive voice only",
+      "reported speech",
+      "conditionals only"
+     ],
+     "answer": 0,
+     "explain": "so...that and such...that."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 9 self-assessment",
+     "q": "The Listening self-assessment asks whether you can distinguish stated from .......... information in a media report.",
+     "options": [
+      "unstated",
+      "written",
+      "printed",
+      "hidden"
+     ],
+     "answer": 0,
+     "explain": "Unstated."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 9 self-assessment",
+     "q": "The Writing self-assessment asks for a discursive essay of how many words?",
+     "options": [
+      "150-180",
+      "50-60",
+      "300-350",
+      "500"
+     ],
+     "answer": 0,
+     "explain": "150-180."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 9 self-assessment",
+     "q": "The Reflection row asks you to apply media literacy skills to evaluate the .......... of well-being-related social media content.",
+     "options": [
+      "reliability",
+      "length",
+      "design",
+      "price"
+     ],
+     "answer": 0,
+     "explain": "Reliability."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "Concept 10 is titled:",
+     "options": [
+      "Invisible Consumption",
+      "Belonging and Well-being",
+      "Identity Across Time",
+      "Passion and Purpose"
+     ],
+     "answer": 0,
+     "explain": "Invisible Consumption."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "Unit 10 of the book is titled:",
+     "options": [
+      "Behind the Buy",
+      "Circles of Belonging",
+      "Pathways to Progress",
+      "Making Choices"
+     ],
+     "answer": 0,
+     "explain": "Behind the Buy."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "The four circles on the Unit 10 cover are Production, Transportation, Environment and:",
+     "options": [
+      "You",
+      "Money",
+      "School",
+      "Family"
+     ],
+     "answer": 0,
+     "explain": "You."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "The Production circle asks: 'How is it ..........?'",
+     "options": [
+      "made",
+      "sold",
+      "paid",
+      "stored"
+     ],
+     "answer": 0,
+     "explain": "Made."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "The Transportation circle asks: 'How does it get ..........?'",
+     "options": [
+      "here",
+      "paid",
+      "made",
+      "sold"
+     ],
+     "answer": 0,
+     "explain": "Here."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "The Environment circle asks: 'What is its ..........?'",
+     "options": [
+      "impact",
+      "price",
+      "colour",
+      "size"
+     ],
+     "answer": 0,
+     "explain": "Impact."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "The 'You' circle asks: 'Why do you .......... it?'",
+     "options": [
+      "buy",
+      "hide",
+      "clean",
+      "return"
+     ],
+     "answer": 0,
+     "explain": "Buy it."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "The unit examines hidden costs behind everyday habits such as clicking 'buy now', replacing clothes every season and discarding things that could be:",
+     "options": [
+      "repaired",
+      "sold",
+      "washed",
+      "shared"
+     ],
+     "answer": 0,
+     "explain": "Repaired."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "Besides environmental costs, the unit studies the social and .......... price tags that never appear on a receipt.",
+     "options": [
+      "psychological",
+      "political",
+      "musical",
+      "physical"
+     ],
+     "answer": 0,
+     "explain": "Psychological."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "Grassroots movements are working to make consumption .......... again.",
+     "options": [
+      "visible",
+      "cheap",
+      "fast",
+      "private"
+     ],
+     "answer": 0,
+     "explain": "Visible."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "The Reading objective of Unit 10 is to identify the hidden costs behind everyday consumption:",
+     "options": [
+      "habits",
+      "prices",
+      "shops",
+      "brands"
+     ],
+     "answer": 0,
+     "explain": "Habits."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "The Listening objective is a media report about a .......... consumption initiative.",
+     "options": [
+      "mindful",
+      "fast",
+      "cheap",
+      "global"
+     ],
+     "answer": 0,
+     "explain": "Mindful."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "The Speaking objective is to present an example of invisible consumption and recognize an .......... viewpoint.",
+     "options": [
+      "opposing",
+      "identical",
+      "unrelated",
+      "unknown"
+     ],
+     "answer": 0,
+     "explain": "Opposing."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "The Writing objective includes a diary entry and a .......... essay.",
+     "options": [
+      "discursive",
+      "descriptive",
+      "narrative only",
+      "formal report"
+     ],
+     "answer": 0,
+     "explain": "Discursive essay."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "Which content objective belongs to Unit 10?",
+     "options": [
+      "Analyse how social media validation drives buying behaviour.",
+      "Describe the stages of the water cycle.",
+      "Compare two novels of the 1950s.",
+      "Explain how to repair a phone battery."
+     ],
+     "answer": 0,
+     "explain": "Social media validation drives buying."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "Unit 10 asks you to evaluate the environmental and social impact of .......... fashion.",
+     "options": [
+      "fast",
+      "formal",
+      "school",
+      "winter"
+     ],
+     "answer": 0,
+     "explain": "Fast fashion."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "Another content objective is to examine how grassroots movements promote .......... consumption.",
+     "options": [
+      "mindful",
+      "mass",
+      "cheap",
+      "fast"
+     ],
+     "answer": 0,
+     "explain": "Mindful."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "Which language objective belongs to Unit 10?",
+     "options": [
+      "Distinguish between stative verbs and action verbs.",
+      "Use the causative form only.",
+      "Write a lab report.",
+      "Use the third conditional."
+     ],
+     "answer": 0,
+     "explain": "Stative vs action verbs."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "Unit 10 also asks you to use quantifiers such as too much, too many, a large amount of, few and:",
+     "options": [
+      "little",
+      "lot",
+      "many only",
+      "much only"
+     ],
+     "answer": 0,
+     "explain": "Little."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "The writing genre added in Unit 10 is the problem-solution paragraph naming an issue and a realistic:",
+     "options": [
+      "fix",
+      "price",
+      "person",
+      "title"
+     ],
+     "answer": 0,
+     "explain": "Fix."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 opener",
+     "q": "The inquiry question of Unit 10 asks how much of what we consume, and how much of its hidden cost, stays .......... to the average consumer.",
+     "options": [
+      "invisible",
+      "cheap",
+      "clear",
+      "familiar"
+     ],
+     "answer": 0,
+     "explain": "Invisible."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 layers",
+     "q": "In the Layers of Consumption diagram, layer 1 is 'The Product', which is what we actually buy or:",
+     "options": [
+      "use",
+      "throw",
+      "repair",
+      "return"
+     ],
+     "answer": 0,
+     "explain": "Use."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 layers",
+     "q": "Layer 2, 'The Process', covers extraction, labor and:",
+     "options": [
+      "manufacturing",
+      "packaging",
+      "delivery",
+      "advertising"
+     ],
+     "answer": 0,
+     "explain": "Manufacturing."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 layers",
+     "q": "The example given for The Process is .......... mining for a phone battery.",
+     "options": [
+      "cobalt",
+      "copper",
+      "coal",
+      "gold"
+     ],
+     "answer": 0,
+     "explain": "Cobalt."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 layers",
+     "q": "Layer 3, 'The Delivery', covers packaging, transport and:",
+     "options": [
+      "warehousing",
+      "advertising",
+      "recycling",
+      "repair"
+     ],
+     "answer": 0,
+     "explain": "Warehousing."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 layers",
+     "q": "The example given for The Delivery is a .......... delivery van.",
+     "options": [
+      "next-day",
+      "second-hand",
+      "electric only",
+      "village"
+     ],
+     "answer": 0,
+     "explain": "Next-day."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 layers",
+     "q": "Layer 4, 'The Attention', is what we give back: data, time and:",
+     "options": [
+      "focus",
+      "money",
+      "clothes",
+      "space"
+     ],
+     "answer": 0,
+     "explain": "Focus."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 layers",
+     "q": "The example given for The Attention is watching ads for '..........' content.",
+     "options": [
+      "free",
+      "paid",
+      "old",
+      "foreign"
+     ],
+     "answer": 0,
+     "explain": "Free content."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 layers",
+     "q": "Layer 5, 'The Aftermath', is what happens once we are done with the item, for example a T-shirt worn once then:",
+     "options": [
+      "landfilled",
+      "repaired",
+      "resold",
+      "donated"
+     ],
+     "answer": 0,
+     "explain": "Landfilled."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 layers",
+     "q": "The diagram says that how many layers stand between a click and a landfill?",
+     "options": [
+      "Five",
+      "Three",
+      "Two",
+      "Seven"
+     ],
+     "answer": 0,
+     "explain": "Five."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 layers",
+     "q": "The discussion task asks which layer of consumption is the .......... visible to the average shopper.",
+     "options": [
+      "least",
+      "most",
+      "equally",
+      "never"
+     ],
+     "answer": 0,
+     "explain": "Least."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 10 layers",
+     "q": "The Explain task asks why a company might prefer to keep certain layers of the consumption process .......... from customers.",
+     "options": [
+      "hidden",
+      "separate",
+      "cheap",
+      "public"
+     ],
+     "answer": 0,
+     "explain": "Hidden."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 Hidden Cost",
+     "q": "Section A of Unit 10 is titled:",
+     "options": [
+      "What We Don't See",
+      "What We Buy",
+      "What We Spend",
+      "What We Keep"
+     ],
+     "answer": 0,
+     "explain": "What We Don't See."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 Hidden Cost",
+     "q": "The title of 10.1 is:",
+     "options": [
+      "Hidden Cost of a Click",
+      "Hidden Cost of a Shop",
+      "The Price of Fashion",
+      "Behind the Screen"
+     ],
+     "answer": 0,
+     "explain": "Hidden Cost of a Click."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 Hidden Cost",
+     "q": "10.1 asks why the cheapest option is .......... the cheapest.",
+     "options": [
+      "rarely",
+      "always",
+      "usually",
+      "never not"
+     ],
+     "answer": 0,
+     "explain": "Rarely the cheapest."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 Hidden Cost",
+     "q": "The cheapest deal may save money at .........., but its real cost does not always appear on the screen.",
+     "options": [
+      "checkout",
+      "home",
+      "school",
+      "delivery"
+     ],
+     "answer": 0,
+     "explain": "Checkout."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 Hidden Cost",
+     "q": "Behind every online order are decisions about labor, packaging, transport and:",
+     "options": [
+      "waste",
+      "weather",
+      "wages only",
+      "warranty"
+     ],
+     "answer": 0,
+     "explain": "Waste."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 Hidden Cost",
+     "q": "These decisions affect both people and the:",
+     "options": [
+      "environment",
+      "government",
+      "advertisers",
+      "banks"
+     ],
+     "answer": 0,
+     "explain": "Environment."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 Hidden Cost",
+     "q": "The inquiry question of 10.1 asks what happens between the moment you click 'buy' and the moment the package arrives at your:",
+     "options": [
+      "door",
+      "city",
+      "shop",
+      "office"
+     ],
+     "answer": 0,
+     "explain": "Door."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 Hidden Cost",
+     "q": "The JRE box says you clicked 'free next-day delivery' without a second:",
+     "options": [
+      "thought",
+      "look",
+      "click",
+      "question"
+     ],
+     "answer": 0,
+     "explain": "Without a second thought."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 Hidden Cost",
+     "q": "The JRE question asks whether you think 'free' next-day delivery is really:",
+     "options": [
+      "free",
+      "fast",
+      "useful",
+      "safe"
+     ],
+     "answer": 0,
+     "explain": "Really free."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 Hidden Cost",
+     "q": "The discussion asks what you imagine happens to an item after it is .......... to a shop.",
+     "options": [
+      "returned",
+      "sold",
+      "delivered",
+      "bought"
+     ],
+     "answer": 0,
+     "explain": "Returned."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 Hidden Cost",
+     "q": "The reading text in 10.1 is titled:",
+     "options": [
+      "The Hidden Cost of a Click",
+      "The Magic of Delivery",
+      "A Box at Your Door",
+      "Shopping in Cairo"
+     ],
+     "answer": 0,
+     "explain": "The Hidden Cost of a Click."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 Hidden Cost",
+     "q": "The text says a package arriving two days after you click 'buy now' can feel almost like:",
+     "options": [
+      "magic",
+      "work",
+      "a mistake",
+      "a gift"
+     ],
+     "answer": 0,
+     "explain": "Almost like magic."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 Hidden Cost",
+     "q": "According to the opening of the text, ordering online feels effortless: no store, no line, no effort beyond a:",
+     "options": [
+      "click",
+      "call",
+      "walk",
+      "word"
+     ],
+     "answer": 0,
+     "explain": "Beyond a click."
+    }
+   ]
   }
  ]
 }
