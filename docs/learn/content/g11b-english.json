@@ -8620,6 +8620,969 @@
      "explain": "Four lessons per unit."
     }
    ]
+  },
+  {
+   "title": "Unit 4: Food Waste - Report, Vocabulary & Fronting (Section 4.1)",
+   "unit": "Unit 4.1 · Food Waste",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "4.1 Inquiry",
+     "q": "The Unit 4 inquiry question asks how our everyday choices as consumers influence:",
+     "options": [
+      "our lives, our communities and our future",
+      "only the prices we pay",
+      "only our health",
+      "only the environment"
+     ],
+     "answer": 0,
+     "explain": "The question links personal choices to community and future."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Cycle",
+     "q": "The four stages of the consumption cycle in the diagram are:",
+     "options": [
+      "Buy - Use - Waste - Scroll",
+      "Buy - Sell - Repair - Recycle",
+      "Want - Need - Buy - Keep",
+      "Scroll - Save - Spend - Repeat"
+     ],
+     "answer": 0,
+     "explain": "The arrows run Buy, Use, Waste, Scroll, then back to Buy."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Cycle",
+     "q": "In the cycle, the stage that comes straight after WASTE is:",
+     "options": [
+      "SCROLL",
+      "BUY",
+      "USE",
+      "REPAIR"
+     ],
+     "answer": 0,
+     "explain": "'We scroll, see more, want more.'"
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Cycle",
+     "q": "The stage described as 'We throw it away or forget it' is:",
+     "options": [
+      "WASTE",
+      "USE",
+      "SCROLL",
+      "BUY"
+     ],
+     "answer": 0,
+     "explain": "Waste closes the use stage."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Cycle",
+     "q": "The question 'Do I need it?' inside the cycle is there to show that:",
+     "options": [
+      "the shopper can stop and question a purchase before buying",
+      "buying is always wrong",
+      "waste cannot be avoided",
+      "scrolling is illegal"
+     ],
+     "answer": 0,
+     "explain": "It marks the moment of choice."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Cycle",
+     "q": "The diagram asks 'Which part of this cycle happens the most in your life? Why?' This task is at which level?",
+     "options": [
+      "Analyze",
+      "Remember",
+      "Copy",
+      "Spell"
+     ],
+     "answer": 0,
+     "explain": "It asks the student to examine their own behaviour."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Cycle",
+     "q": "The second question under the cycle asks:",
+     "options": [
+      "where you can make a different choice, and how",
+      "who invented the cycle",
+      "how much money you have",
+      "when the cycle started"
+     ],
+     "answer": 0,
+     "explain": "The cycle is presented as changeable."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Chart",
+     "q": "The FAO (2011) chart shows the share of each food group in what the world consumes. The largest share is:",
+     "options": [
+      "Fruits & Vegetables, 40%",
+      "Cereals, 24%",
+      "Meat, 3.5%",
+      "Milk & eggs, 7%"
+     ],
+     "answer": 0,
+     "explain": "Fruits and vegetables lead at 40%."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Chart",
+     "q": "According to the chart, cereals make up:",
+     "options": [
+      "24%",
+      "40%",
+      "18%",
+      "7%"
+     ],
+     "answer": 0,
+     "explain": "Cereals are the second largest group."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Chart",
+     "q": "Roots & Tubers make up what share of the chart?",
+     "options": [
+      "18%",
+      "24%",
+      "4%",
+      "3.5%"
+     ],
+     "answer": 0,
+     "explain": "Roots and tubers are 18%."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Chart",
+     "q": "Milk & eggs make up:",
+     "options": [
+      "7%",
+      "18%",
+      "4%",
+      "24%"
+     ],
+     "answer": 0,
+     "explain": "7% of the total."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Chart",
+     "q": "Which two groups have the smallest share, both at 3.5%?",
+     "options": [
+      "Meat, and fish & seafood",
+      "Cereals, and roots & tubers",
+      "Fruits & vegetables, and milk & eggs",
+      "Oil crops & pulses, and cereals"
+     ],
+     "answer": 0,
+     "explain": "Meat 3.5% and fish & seafood 3.5%."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Chart",
+     "q": "Oil crops & pulses make up:",
+     "options": [
+      "4%",
+      "3.5%",
+      "7%",
+      "18%"
+     ],
+     "answer": 0,
+     "explain": "A small share, just above meat and fish."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Chart",
+     "q": "The message the chart sends about consumption is that:",
+     "options": [
+      "plant foods dominate what the world eats by weight, while meat and fish are a small share",
+      "meat is the main food in the world",
+      "fruit is rarely eaten",
+      "the world eats mostly fish"
+     ],
+     "answer": 0,
+     "explain": "Plant groups together are far larger than animal groups."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "According to the section, people waste food because they buy more than they need, store food poorly and:",
+     "options": [
+      "misunderstand food labels",
+      "cook too quickly",
+      "eat too little",
+      "shop online"
+     ],
+     "answer": 0,
+     "explain": "These three reasons open Section 4.1."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "Food waste increases in houses, in supermarkets and:",
+     "options": [
+      "during special times and festivals",
+      "in winter only",
+      "in small shops only",
+      "on farms only"
+     ],
+     "answer": 0,
+     "explain": "Festivals raise both buying and waste."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "The formal report in the lesson is titled:",
+     "options": [
+      "The Causes of Food Waste in Egyptian Homes",
+      "Food Waste Around the World",
+      "How to Cook without Waste",
+      "The Food Waste Minute"
+     ],
+     "answer": 0,
+     "explain": "A formal report on Egyptian homes."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "The report's introduction says it uses information from:",
+     "options": [
+      "consumer surveys and local studies",
+      "social media posts",
+      "interviews with chefs",
+      "government budgets"
+     ],
+     "answer": 0,
+     "explain": "Surveys plus local studies."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "The report's introduction states that food waste in Egypt is:",
+     "options": [
+      "a serious problem that needs to be addressed",
+      "a small issue",
+      "already solved",
+      "only a school problem"
+     ],
+     "answer": 0,
+     "explain": "The introduction sets up the problem."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "The first cause of food waste given in the findings is:",
+     "options": [
+      "buying more food than a family can use",
+      "throwing away leftovers",
+      "bad weather",
+      "imported food"
+     ],
+     "answer": 0,
+     "explain": "Overbuying is the first cause."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "During Ramadan some families prepare large amounts of food in order to:",
+     "options": [
+      "welcome guests and express generosity",
+      "save money",
+      "avoid cooking",
+      "sell the food"
+     ],
+     "answer": 0,
+     "explain": "Generosity is the motive, not waste."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "The report says generosity is a positive tradition, but the waste comes from:",
+     "options": [
+      "poor planning",
+      "bad intentions",
+      "cheap food",
+      "small kitchens"
+     ],
+     "answer": 0,
+     "explain": "'Poor planning can sometimes lead to more food being prepared than needed.'"
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "The second cause of food waste is:",
+     "options": [
+      "storing food incorrectly",
+      "buying imported food",
+      "cooking with gas",
+      "eating out"
+     ],
+     "answer": 0,
+     "explain": "Storage problems come second."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "Many homes waste food because they do not have:",
+     "options": [
+      "good refrigerators or dry storage",
+      "running water",
+      "large kitchens",
+      "enough plates"
+     ],
+     "answer": 0,
+     "explain": "No dry storage means food spoils."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "Which food's waste is described as a major issue in Egypt?",
+     "options": [
+      "Bread",
+      "Rice",
+      "Fish",
+      "Cheese"
+     ],
+     "answer": 0,
+     "explain": "'Bread waste alone is a major issue in Egypt.'"
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "The third cause of food waste is:",
+     "options": [
+      "confusion about dates on food packages",
+      "forgetting to shop",
+      "eating too slowly",
+      "buying frozen food"
+     ],
+     "answer": 0,
+     "explain": "Date labels confuse shoppers."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "'Best before' on a package means:",
+     "options": [
+      "the taste or quality might change, but the food is not unsafe",
+      "the food is dangerous after that date",
+      "the food must be thrown away",
+      "the price will rise"
+     ],
+     "answer": 0,
+     "explain": "Quality, not safety."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "The date that tells you when food is no longer safe to eat is:",
+     "options": [
+      "'use by'",
+      "'best before'",
+      "the production line",
+      "the barcode"
+     ],
+     "answer": 0,
+     "explain": "'Use by' is the safety date."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "Recommendation 1 in the report is that schools should teach students about:",
+     "options": [
+      "food shopping and storage from an early age",
+      "farming only",
+      "cooking competitions",
+      "food prices"
+     ],
+     "answer": 0,
+     "explain": "Education starts early."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "Recommendation 2 is that shops should be required to:",
+     "options": [
+      "give safe leftover food to food banks rather than throw it away",
+      "raise their prices",
+      "close earlier",
+      "stop selling bread"
+     ],
+     "answer": 0,
+     "explain": "Shops donate safe leftovers."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "Recommendation 3 is that food labels should be made clearer so that people understand:",
+     "options": [
+      "the difference between 'best before' and 'use by'",
+      "how food is grown",
+      "where food comes from",
+      "how much food costs"
+     ],
+     "answer": 0,
+     "explain": "Clearer labels attack the third cause."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "The conclusion says food waste in Egypt can be reduced through:",
+     "options": [
+      "education and better habits",
+      "expensive technology",
+      "new supermarkets",
+      "imported food"
+     ],
+     "answer": 0,
+     "explain": "'Reduced through education and better habits.'"
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "The conclusion stresses that these changes:",
+     "options": [
+      "do not cost a lot of money",
+      "need foreign investment",
+      "require new factories",
+      "take a century"
+     ],
+     "answer": 0,
+     "explain": "Low cost is the key point."
+    },
+    {
+     "type": "mcq",
+     "topic": "Food waste causes",
+     "q": "The conclusion predicts that with these recommendations food waste could go down:",
+     "options": [
+      "significantly within a few years",
+      "slightly within a century",
+      "never",
+      "only in winter"
+     ],
+     "answer": 0,
+     "explain": "'Significantly within a few years.'"
+    },
+    {
+     "type": "tf",
+     "topic": "Food waste causes",
+     "q": "The report says that solving food waste requires expensive new technology.",
+     "answer": false,
+     "explain": "The conclusion says the changes do not cost a lot of money."
+    },
+    {
+     "type": "tf",
+     "topic": "Food waste causes",
+     "q": "The report treats Ramadan generosity as a cultural habit that can lead to food waste.",
+     "answer": true,
+     "explain": "Generosity plus poor planning leads to extra food."
+    },
+    {
+     "type": "tf",
+     "topic": "Food waste causes",
+     "q": "According to the report, food thrown away on or before its 'best before' date is unsafe.",
+     "answer": false,
+     "explain": "'Best before' is about taste and quality, not safety."
+    },
+    {
+     "type": "mcq",
+     "topic": "Comprehension T/F/NG",
+     "q": "'The report says Egypt wastes more food than any other country in the Middle East.' The answer is:",
+     "options": [
+      "Not Given",
+      "True",
+      "False",
+      "cannot be answered"
+     ],
+     "answer": 0,
+     "explain": "The report never compares Egypt with other countries."
+    },
+    {
+     "type": "mcq",
+     "topic": "Comprehension T/F/NG",
+     "q": "'Buying too much food is named as the most common cause of food waste in Egypt.' The answer is:",
+     "options": [
+      "Not Given",
+      "True",
+      "False",
+      "both True and False"
+     ],
+     "answer": 0,
+     "explain": "The report calls it 'one common cause', not the most common."
+    },
+    {
+     "type": "mcq",
+     "topic": "Comprehension T/F/NG",
+     "q": "'The report recommends that the government build new refrigeration facilities.' The answer is:",
+     "options": [
+      "False",
+      "True",
+      "Not Given",
+      "partly true"
+     ],
+     "answer": 0,
+     "explain": "The three recommendations are schools, shops and labels."
+    },
+    {
+     "type": "mcq",
+     "topic": "Comprehension T/F/NG",
+     "q": "\"'Best before' means the food is no longer safe to eat after that date.\" The answer is:",
+     "options": [
+      "False",
+      "True",
+      "Not Given",
+      "true for bread only"
+     ],
+     "answer": 0,
+     "explain": "That is what 'use by' means."
+    },
+    {
+     "type": "mcq",
+     "topic": "Comprehension T/F/NG",
+     "q": "'The report says that reducing food waste does not require a lot of money.' The answer is:",
+     "options": [
+      "True",
+      "False",
+      "Not Given",
+      "only for schools"
+     ],
+     "answer": 0,
+     "explain": "'These changes do not cost a lot of money.'"
+    },
+    {
+     "type": "mcq",
+     "topic": "Comprehension T/F/NG",
+     "q": "When a statement is 'Not Given', the correct justification is that:",
+     "options": [
+      "the text does not provide this information",
+      "the text says the opposite",
+      "the text says it clearly",
+      "the statement is grammatically wrong"
+     ],
+     "answer": 0,
+     "explain": "NG means the information is absent."
+    },
+    {
+     "type": "mcq",
+     "topic": "Comprehension",
+     "q": "Comprehension question 2 asks students to explain in their own words the difference between:",
+     "options": [
+      "'best before' and 'use by'",
+      "buying and using",
+      "storage and waste",
+      "generosity and planning"
+     ],
+     "answer": 0,
+     "explain": "Quality date versus safety date."
+    },
+    {
+     "type": "mcq",
+     "topic": "Comprehension",
+     "q": "The comprehension task that asks for the three recommendations plus one recommendation of your own is at which level?",
+     "options": [
+      "Evaluate",
+      "Remember",
+      "Label",
+      "Copy"
+     ],
+     "answer": 0,
+     "explain": "Adding your own idea is evaluation."
+    },
+    {
+     "type": "mcq",
+     "topic": "Comprehension",
+     "q": "Comprehension question 3 asks why the report says cultural habits can:",
+     "options": [
+      "lead to food waste",
+      "reduce food waste only",
+      "change the weather",
+      "raise food prices"
+     ],
+     "answer": 0,
+     "explain": "Generosity and festivals are cultural habits."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Vocabulary",
+     "q": "storage =",
+     "options": [
+      "keeping things in a safe place until you need them",
+      "the state of being unable to understand something clearly",
+      "food remains that haven't been eaten after a meal",
+      "to make something smaller or less"
+     ],
+     "answer": 0,
+     "explain": "Storage is safe keeping."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Vocabulary",
+     "q": "confusion =",
+     "options": [
+      "the state of being unable to understand something clearly",
+      "being kind and willing to give a lot to others",
+      "an idea or suggestion for what someone should do",
+      "in an important or noticeable way"
+     ],
+     "answer": 0,
+     "explain": "Confusion means unclear understanding."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Vocabulary",
+     "q": "generosity =",
+     "options": [
+      "being kind and willing to give a lot to others",
+      "keeping things in a safe place",
+      "to make something smaller or less",
+      "food remains after a meal"
+     ],
+     "answer": 0,
+     "explain": "Generosity is giving freely."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Vocabulary",
+     "q": "recommendations =",
+     "options": [
+      "an idea or suggestion for what someone should do",
+      "the state of not understanding",
+      "food left after a meal",
+      "in a noticeable way"
+     ],
+     "answer": 0,
+     "explain": "A recommendation is advice."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Vocabulary",
+     "q": "reduce =",
+     "options": [
+      "to make something smaller or less",
+      "to keep something safe",
+      "to give a lot to others",
+      "to be unable to understand"
+     ],
+     "answer": 0,
+     "explain": "Reduce means make less."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Vocabulary",
+     "q": "leftover =",
+     "options": [
+      "food remains that haven't been eaten after a meal",
+      "a suggestion for what to do",
+      "the state of not understanding",
+      "a place for keeping things"
+     ],
+     "answer": 0,
+     "explain": "Leftovers are uneaten food."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Vocabulary",
+     "q": "significantly =",
+     "options": [
+      "in an important or noticeable way",
+      "in a safe place",
+      "in a generous way",
+      "in a confused way"
+     ],
+     "answer": 0,
+     "explain": "Significantly means noticeably."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Vocabulary",
+     "q": "In the conclusion, 'the amount of food waste could go down significantly' tells us the fall would be:",
+     "options": [
+      "noticeable and important",
+      "very small",
+      "impossible",
+      "temporary"
+     ],
+     "answer": 0,
+     "explain": "Significantly signals a clear change."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "Fronting means:",
+     "options": [
+      "moving a word or phrase to the beginning of a sentence to give emphasis",
+      "adding a word to the end of a sentence",
+      "shortening a sentence",
+      "changing the tense of a verb"
+     ],
+     "answer": 0,
+     "explain": "The fronted element gains emphasis."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "According to the lesson, fronting is used mainly in:",
+     "options": [
+      "formal writing and reports",
+      "text messages",
+      "poems only",
+      "comic strips"
+     ],
+     "answer": 0,
+     "explain": "It suits a formal style."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "Fronting also makes your sentences:",
+     "options": [
+      "more varied and interesting",
+      "shorter and simpler",
+      "longer and confusing",
+      "more emotional"
+     ],
+     "answer": 0,
+     "explain": "It varies the rhythm."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "In 'In Egypt, food waste is a serious problem.', the fronted element is:",
+     "options": [
+      "In Egypt, a place phrase",
+      "food waste, the subject",
+      "a serious problem",
+      "is"
+     ],
+     "answer": 0,
+     "explain": "A fronted place phrase."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "The normal word order of 'In Egypt, food waste is a serious problem.' is:",
+     "options": [
+      "Food waste is a serious problem in Egypt.",
+      "Egypt is a serious problem in food waste.",
+      "A serious problem in Egypt is food waste.",
+      "Food waste in Egypt a serious problem is."
+     ],
+     "answer": 0,
+     "explain": "The place phrase moves to the end."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "'As a result of poor storage, bread goes bad quickly.' is an example of fronting:",
+     "options": [
+      "a result or cause phrase",
+      "a time phrase",
+      "a question",
+      "an adjective"
+     ],
+     "answer": 0,
+     "explain": "The cause phrase is fronted."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "'Unlike large supermarkets, many small shops have limited storage space.' is an example of fronting for:",
+     "options": [
+      "contrast",
+      "time",
+      "result",
+      "cause"
+     ],
+     "answer": 0,
+     "explain": "'Unlike' signals contrast."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "Which sentence from the report is a fronted place phrase?",
+     "options": [
+      "In Egypt, one common cause of food waste is buying more food than a family can use.",
+      "A second important cause is storing food incorrectly.",
+      "Many people throw away food early.",
+      "These changes do not cost a lot of money."
+     ],
+     "answer": 0,
+     "explain": "'In Egypt' opens the sentence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "In 'Rarely do consumers consider the environmental impact', the fronted negative adverb causes:",
+     "options": [
+      "inversion: do + subject + verb",
+      "a question",
+      "a relative clause",
+      "a passive verb"
+     ],
+     "answer": 0,
+     "explain": "Negative adverbials force inversion."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "'Not until they reflect on their habits do they begin to make more responsible decisions.' The fronted structure is:",
+     "options": [
+      "Not until + clause, then inversion",
+      "Not until + noun, then normal order",
+      "a question",
+      "a conditional"
+     ],
+     "answer": 0,
+     "explain": "The inversion follows the fronted clause."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "'Such is the influence of advertising that consumers sometimes purchase things they do not need.' The word 'Such' is fronted to emphasise:",
+     "options": [
+      "the strength of the result",
+      "the time of day",
+      "the place",
+      "the speaker's name"
+     ],
+     "answer": 0,
+     "explain": "Such + inversion stresses the result."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "'On store shelves stand countless items.' The unusual order here is:",
+     "options": [
+      "verb before subject after a fronted place phrase",
+      "subject before verb",
+      "no verb at all",
+      "a question form"
+     ],
+     "answer": 0,
+     "explain": "Full inversion with a place phrase."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "'Only after comparing different options do many people realize how their choices affect the planet.' The fronted element is:",
+     "options": [
+      "Only after comparing different options",
+      "many people",
+      "their choices",
+      "the planet"
+     ],
+     "answer": 0,
+     "explain": "'Only after' opens the sentence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "The Writing in Context task asks students to rewrite a fronted paragraph using:",
+     "options": [
+      "normal subject-verb word order while keeping the meaning",
+      "only questions",
+      "the passive voice",
+      "short sentences"
+     ],
+     "answer": 0,
+     "explain": "Meaning must stay the same."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fronting",
+     "q": "The final writing task of 4.1 asks for 3-5 sentences about 'Food waste' that use:",
+     "options": [
+      "fronting",
+      "only the present perfect",
+      "no verbs",
+      "direct speech"
+     ],
+     "answer": 0,
+     "explain": "Students produce their own fronted sentences."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Speaking",
+     "q": "Speaking task A asks students to rank the causes from most serious to least serious and then:",
+     "options": [
+      "compare their ranking with another group and try to reach agreement",
+      "write them down",
+      "translate them",
+      "memorise them"
+     ],
+     "answer": 0,
+     "explain": "Agreement through discussion."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Speaking",
+     "q": "The four causes students rank are overbuying, poor storage, festivals and:",
+     "options": [
+      "misunderstanding labels",
+      "bad weather",
+      "high prices",
+      "slow delivery"
+     ],
+     "answer": 0,
+     "explain": "The same causes as the report."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Speaking",
+     "q": "In the role play, Student A is a supermarket manager and Student B is:",
+     "options": [
+      "an environmental activist",
+      "a teacher",
+      "a farmer",
+      "a journalist"
+     ],
+     "answer": 0,
+     "explain": "The two roles debate donation."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Speaking",
+     "q": "The debate question in the role play is:",
+     "options": [
+      "Should shops be required to donate unsold food?",
+      "Should shops close on Fridays?",
+      "Should food be cheaper?",
+      "Should students cook at school?"
+     ],
+     "answer": 0,
+     "explain": "It matches recommendation 2 in the report."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Speaking",
+     "q": "The Four Corners activity asks students to choose one position: strongly agree, agree, disagree, or:",
+     "options": [
+      "strongly disagree",
+      "not sure",
+      "abstain",
+      "agree partly"
+     ],
+     "answer": 0,
+     "explain": "Four positions, four corners."
+    },
+    {
+     "type": "mcq",
+     "topic": "4.1 Speaking",
+     "q": "The statement students respond to in Four Corners is:",
+     "options": [
+      "'Brands influence teenagers more than parents do.'",
+      "'Food waste is a school problem.'",
+      "'Shopping is a hobby.'",
+      "'Labels should be removed.'"
+     ],
+     "answer": 0,
+     "explain": "It links 4.1 to the brand work in 4.2."
+    }
+   ]
   }
  ]
 }
