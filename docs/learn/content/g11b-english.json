@@ -14551,6 +14551,956 @@
      "explain": "The chain of effects."
     }
    ]
+  },
+  {
+   "title": "Unit 5: The Climate Crisis - Reading, Vocabulary & Cause-Effect (Section 5.1)",
+   "unit": "Unit 5 · The Climate Crisis",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Which heading fits paragraph 2 of the 5.1 article (Arctic ice sheets, shrinking glaciers, sea levels)?",
+     "options": [
+      "Melting ice & rising seas",
+      "Biodiversity loss",
+      "The urgency of action",
+      "Food security threats"
+     ],
+     "answer": 0,
+     "explain": "Ice and sea levels."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Which heading fits paragraph 3 (hurricanes, wildfires, droughts, floods)?",
+     "options": [
+      "Extreme weather events",
+      "Melting ice & rising seas",
+      "Biodiversity loss",
+      "The urgency of action"
+     ],
+     "answer": 0,
+     "explain": "Weather extremes."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Which heading fits paragraph 4 (coral reefs, ocean warming, mass bleaching)?",
+     "options": [
+      "Biodiversity loss",
+      "Food security threats",
+      "Extreme weather events",
+      "The urgency of action"
+     ],
+     "answer": 0,
+     "explain": "Species and reefs."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Which heading fits paragraph 5 (rainfall patterns, crop production, fertile regions)?",
+     "options": [
+      "Food security threats",
+      "Biodiversity loss",
+      "Melting ice & rising seas",
+      "Extreme weather events"
+     ],
+     "answer": 0,
+     "explain": "Crops and food."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Which heading fits paragraph 6 (1.5°C, irreversible results, the window for action)?",
+     "options": [
+      "The urgency of action",
+      "Food security threats",
+      "Extreme weather events",
+      "Biodiversity loss"
+     ],
+     "answer": 0,
+     "explain": "The call to act now."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Paragraph 2 says ice sheets in the Arctic are melting at an:",
+     "options": [
+      "alarming rate",
+      "average rate",
+      "uncertain rate",
+      "unusual but harmless rate"
+     ],
+     "answer": 0,
+     "explain": "A worrying speed."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "According to paragraph 2, glaciers that have existed for thousands of years are:",
+     "options": [
+      "getting smaller",
+      "getting colder",
+      "growing larger",
+      "disappearing overnight"
+     ],
+     "answer": 0,
+     "explain": "They are shrinking."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Paragraph 2 says rising sea levels threaten coastal communities and:",
+     "options": [
+      "low-lying island nations",
+      "mountain villages",
+      "desert camps",
+      "inland forests"
+     ],
+     "answer": 0,
+     "explain": "Low-lying islands are exposed."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Paragraph 2 predicts that without immediate action, sea levels could rise by up to one metre by:",
+     "options": [
+      "2100",
+      "2050",
+      "2200",
+      "2030"
+     ],
+     "answer": 0,
+     "explain": "The forecast year is 2100."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "A one-metre rise, according to paragraph 2, could make hundreds of millions of people:",
+     "options": [
+      "homeless",
+      "richer",
+      "healthier",
+      "unemployed"
+     ],
+     "answer": 0,
+     "explain": "Displacement is the risk."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Paragraph 3 says extreme weather events are becoming more frequent and:",
+     "options": [
+      "more severe",
+      "less common",
+      "easier to predict",
+      "less costly"
+     ],
+     "answer": 0,
+     "explain": "Frequency and severity both rise."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Paragraph 3 blames hurricanes, wildfires, droughts and floods with greater intensity on:",
+     "options": [
+      "rising global temperatures",
+      "falling sea levels",
+      "stronger buildings",
+      "better forecasting"
+     ],
+     "answer": 0,
+     "explain": "Warming drives intensity."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "In 2023 alone, wildfires damaged parts of Canada, Greece and:",
+     "options": [
+      "Australia",
+      "Brazil",
+      "Japan",
+      "Norway"
+     ],
+     "answer": 0,
+     "explain": "Three regions are named."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Paragraph 3 says record-breaking temperatures were recorded on:",
+     "options": [
+      "every continent",
+      "one continent",
+      "the oceans only",
+      "the Arctic only"
+     ],
+     "answer": 0,
+     "explain": "Every continent."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "The paragraph on extreme weather says the human and economic cost of these disasters is:",
+     "options": [
+      "shocking and continues to grow each year",
+      "falling every year",
+      "impossible to measure",
+      "limited to rich countries"
+     ],
+     "answer": 0,
+     "explain": "Costs are rising."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Paragraph 4 says countless species struggle to adapt because habitats shift and:",
+     "options": [
+      "temperatures change",
+      "prices rise",
+      "tourists arrive",
+      "rivers dry up only"
+     ],
+     "answer": 0,
+     "explain": "Shifting habitats and warming."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Coral reefs are often called:",
+     "options": [
+      "the rain forests of the sea",
+      "the deserts of the sea",
+      "the lungs of the city",
+      "the gardens of the coast"
+     ],
+     "answer": 0,
+     "explain": "A common image for reefs."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Paragraph 4 says coral reefs are dying due to ocean warming and:",
+     "options": [
+      "acidification",
+      "pollution from ships only",
+      "overfishing alone",
+      "strong winds"
+     ],
+     "answer": 0,
+     "explain": "Warming plus acidification."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "The Great Barrier Reef has experienced repeated:",
+     "options": [
+      "mass bleaching events",
+      "volcanic eruptions",
+      "oil spills",
+      "tidal waves"
+     ],
+     "answer": 0,
+     "explain": "Bleaching events."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Experts warn that human activity has led to the .......... mass extinction event in Earth's history.",
+     "options": [
+      "sixth",
+      "second",
+      "first",
+      "tenth"
+     ],
+     "answer": 0,
+     "explain": "The sixth mass extinction."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "In paragraph 4, 'bleaching' means:",
+     "options": [
+      "the process of losing colour",
+      "the process of growing faster",
+      "the process of freezing",
+      "the process of becoming acidic"
+     ],
+     "answer": 0,
+     "explain": "Bleaching = loss of colour."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Paragraph 5 says agriculture and food security are:",
+     "options": [
+      "at risk too",
+      "completely safe",
+      "the only concern",
+      "unaffected by heat"
+     ],
+     "answer": 0,
+     "explain": "Food is threatened."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Crop production is being reduced by changing rainfall patterns and:",
+     "options": [
+      "extreme heat",
+      "lower prices",
+      "fewer farmers",
+      "shorter days"
+     ],
+     "answer": 0,
+     "explain": "Heat and rainfall changes."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Regions that were once .......... are becoming increasingly dry.",
+     "options": [
+      "fertile",
+      "flooded",
+      "frozen",
+      "deserted"
+     ],
+     "answer": 0,
+     "explain": "Fertile land turning dry."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Meanwhile, other areas face disastrous floods that destroy:",
+     "options": [
+      "harvests",
+      "factories",
+      "airports",
+      "museums"
+     ],
+     "answer": 0,
+     "explain": "Floods destroy harvests."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 reading",
+     "q": "Paragraph 5 says the poorest communities contribute the least to climate change but are:",
+     "options": [
+      "often the hardest hit",
+      "always protected",
+      "never affected",
+      "the main polluters"
+     ],
+     "answer": 0,
+     "explain": "An unfair burden."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 comprehension",
+     "q": "Comprehension A, item 1: the phrase 'greenhouse effect' refers to:",
+     "options": [
+      "the trapping of heat in the atmosphere",
+      "plants growing in a greenhouse",
+      "a reduction in air pollution",
+      "the cooling of the Earth's surface"
+     ],
+     "answer": 0,
+     "explain": "Heat is trapped."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 comprehension",
+     "q": "Comprehension A, item 2: according to the text, which group is most at risk from food insecurity?",
+     "options": [
+      "The world's poorest communities",
+      "Arctic communities",
+      "Island nations",
+      "Coral reef ecosystems"
+     ],
+     "answer": 0,
+     "explain": "The poorest are hardest hit."
+    },
+    {
+     "type": "tf",
+     "topic": "5.1 comprehension",
+     "q": "Comprehension B, item 1: 'Human activity is a contributing factor to climate change.' This statement is True.",
+     "answer": true,
+     "explain": "Paragraph 1 calls human activity the primary driver."
+    },
+    {
+     "type": "tf",
+     "topic": "5.1 comprehension",
+     "q": "Comprehension B, item 2: 'Sea levels are currently falling around the world.' This statement is False.",
+     "answer": false,
+     "explain": "The text says sea levels are rising."
+    },
+    {
+     "type": "tf",
+     "topic": "5.1 comprehension",
+     "q": "Comprehension B, item 3: 'The poorest communities are also the biggest contributors to climate change.' This statement is False.",
+     "answer": false,
+     "explain": "The text says they contribute the least."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 comprehension",
+     "q": "Comprehension C, item 1: which specific event does the author use to illustrate the threat to biodiversity?",
+     "options": [
+      "Mass bleaching events at the Great Barrier Reef",
+      "Wildfires in Canada",
+      "Floods in Greece",
+      "Droughts in Australia"
+     ],
+     "answer": 0,
+     "explain": "Reef bleaching is the example."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 comprehension",
+     "q": "Comprehension C, item 2: which phrase in the text means 'becoming dry and lacking water'?",
+     "options": [
+      "becoming increasingly dry",
+      "getting smaller",
+      "shocking and growing",
+      "the window for action"
+     ],
+     "answer": 0,
+     "explain": "Paragraph 5 gives the phrase."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 comprehension",
+     "q": "Comprehension C, item 3: which phrase in the final paragraph suggests the situation is very serious and time is running out?",
+     "options": [
+      "The window for action is narrowing.",
+      "Every fraction of a degree matters.",
+      "The scientific consensus is clear.",
+      "Future generations"
+     ],
+     "answer": 0,
+     "explain": "A narrowing window means less time."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 comprehension",
+     "q": "Comprehension C, item 4 asks how unchecked climate change affects people and the environment. Which pair of examples fits?",
+     "options": [
+      "People made homeless by rising seas; coral reefs dying from warming and acidification",
+      "Higher ticket prices; longer queues",
+      "More museums; fewer visitors",
+      "Better harvests; cleaner rivers"
+     ],
+     "answer": 0,
+     "explain": "Both human and environmental harm."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 comprehension",
+     "q": "Comprehension C, item 5 asks you to evaluate whether the writer gives enough evidence. The strongest evidence-based answer points to:",
+     "options": [
+      "specific predictions, named events in 2023 and scientific consensus figures",
+      "the writer's personal feelings",
+      "the length of the article",
+      "the pictures in the text"
+     ],
+     "answer": 0,
+     "explain": "Facts and figures persuade."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 vocabulary",
+     "q": "Vocabulary match 1: 'alarming rate' means:",
+     "options": [
+      "a speed or level that causes worry because it is increasing quickly",
+      "general agreement among a group of people",
+      "a small part or amount of something",
+      "the strength or degree of something"
+     ],
+     "answer": 0,
+     "explain": "Item 1 = i."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 vocabulary",
+     "q": "Vocabulary match 2: 'hurricanes' are:",
+     "options": [
+      "very strong storms with powerful winds",
+      "the variety of plant and animal life",
+      "the process of losing colour",
+      "able to produce many plants or crops"
+     ],
+     "answer": 0,
+     "explain": "Item 2 = h."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 vocabulary",
+     "q": "Vocabulary match 3: 'intensity' means:",
+     "options": [
+      "the strength or degree of something",
+      "a small part or amount of something",
+      "general agreement",
+      "the process of becoming more acidic"
+     ],
+     "answer": 0,
+     "explain": "Item 3 = f."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 vocabulary",
+     "q": "Vocabulary match 4: 'biodiversity' means:",
+     "options": [
+      "the variety of plant and animal life",
+      "the process of losing colour",
+      "very strong storms",
+      "able to produce many crops"
+     ],
+     "answer": 0,
+     "explain": "Item 4 = e."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 vocabulary",
+     "q": "Vocabulary match 5: 'acidification' means:",
+     "options": [
+      "the process of becoming more acidic",
+      "the process of losing colour",
+      "the strength of something",
+      "a small amount"
+     ],
+     "answer": 0,
+     "explain": "Item 5 = b."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 vocabulary",
+     "q": "Vocabulary match 6: 'bleaching' means:",
+     "options": [
+      "the process of losing colour",
+      "the process of becoming acidic",
+      "general agreement",
+      "a small part"
+     ],
+     "answer": 0,
+     "explain": "Item 6 = g."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 vocabulary",
+     "q": "Vocabulary match 7: 'fertile' means:",
+     "options": [
+      "able to produce many plants or crops",
+      "very strong storms",
+      "the variety of life",
+      "a small amount"
+     ],
+     "answer": 0,
+     "explain": "Item 7 = c."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 vocabulary",
+     "q": "Vocabulary match 8: 'consensus' means:",
+     "options": [
+      "general agreement among a group of people",
+      "the strength of something",
+      "a speed that worries people",
+      "able to produce crops"
+     ],
+     "answer": 0,
+     "explain": "Item 8 = a."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 vocabulary",
+     "q": "Vocabulary match 9: 'fraction' means:",
+     "options": [
+      "a small part or amount of something",
+      "the process of losing colour",
+      "general agreement",
+      "able to produce many crops"
+     ],
+     "answer": 0,
+     "explain": "Item 9 = d."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 world",
+     "q": "In the 'Climate Change Around the World' table, the Maldives is affected by rising sea levels that threaten:",
+     "options": [
+      "the country's existence",
+      "its tourist shops",
+      "its fishing boats only",
+      "its capital's museum"
+     ],
+     "answer": 0,
+     "explain": "An existential threat."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 world",
+     "q": "The table says Egypt can learn .......... from the Maldives.",
+     "options": [
+      "international advocacy",
+      "disaster preparedness",
+      "engineering solutions",
+      "farming methods"
+     ],
+     "answer": 0,
+     "explain": "The Maldives' lesson is advocacy."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 world",
+     "q": "The table lists Australia's climate impacts as extreme heat, wildfires and:",
+     "options": [
+      "coral bleaching",
+      "melting glaciers",
+      "flood defenses",
+      "desertification only"
+     ],
+     "answer": 0,
+     "explain": "Coral bleaching is listed."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 world",
+     "q": "According to the table, Australia's lesson for Egypt is:",
+     "options": [
+      "disaster preparedness",
+      "international advocacy",
+      "engineering solutions",
+      "water desalination"
+     ],
+     "answer": 0,
+     "explain": "Being ready for disasters."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 world",
+     "q": "The Netherlands faces sea level rise and has developed:",
+     "options": [
+      "innovative flood defenses",
+      "new desert farms",
+      "large solar deserts",
+      "volcanic warning systems"
+     ],
+     "answer": 0,
+     "explain": "Dutch flood defenses."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 world",
+     "q": "The Netherlands' lesson for Egypt in the table is:",
+     "options": [
+      "engineering solutions",
+      "international advocacy",
+      "disaster preparedness",
+      "tourism planning"
+     ],
+     "answer": 0,
+     "explain": "Engineering."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 world",
+     "q": "The compare-and-contrast task asks how climate change affects Egypt differently from other countries and what Egypt can learn from:",
+     "options": [
+      "countries facing similar challenges",
+      "countries with colder weather",
+      "countries with larger populations",
+      "countries without coasts"
+     ],
+     "answer": 0,
+     "explain": "Learn from similar cases."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 world",
+     "q": "The third compare-and-contrast question asks about Egypt's unique:",
+     "options": [
+      "strengths in addressing climate change",
+      "language",
+      "currency",
+      "football teams"
+     ],
+     "answer": 0,
+     "explain": "Egypt's own strengths."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 connectors",
+     "q": "Which cause connectors are followed by a NOUN PHRASE?",
+     "options": [
+      "because of / due to / owing to",
+      "because / since / as",
+      "as a result / as a consequence",
+      "therefore / consequently"
+     ],
+     "answer": 0,
+     "explain": "Noun phrase connectors."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 connectors",
+     "q": "Which cause connectors are followed by a FULL CLAUSE?",
+     "options": [
+      "because / since / as",
+      "because of / due to / owing to",
+      "as a result / therefore",
+      "lead to / result in"
+     ],
+     "answer": 0,
+     "explain": "Clause connectors."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 connectors",
+     "q": "'Due to the heat, crops failed.' The connector 'due to' is followed by:",
+     "options": [
+      "a noun phrase",
+      "a full clause",
+      "a new sentence",
+      "a question"
+     ],
+     "answer": 0,
+     "explain": "'The heat' is a noun phrase."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 connectors",
+     "q": "'Because the ice melts, seas rise.' The connector 'because' is followed by:",
+     "options": [
+      "a full clause",
+      "a noun phrase",
+      "a single word",
+      "a title"
+     ],
+     "answer": 0,
+     "explain": "'The ice melts' is a clause."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 connectors",
+     "q": "Which effect connectors begin a NEW SENTENCE?",
+     "options": [
+      "As a result / As a consequence / Therefore / Consequently",
+      "Because / since / as",
+      "Because of / due to / owing to",
+      "Lead to / result in / cause"
+     ],
+     "answer": 0,
+     "explain": "They open a new sentence."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 connectors",
+     "q": "'This .......... rising temperatures.' Which verb pattern fits?",
+     "options": [
+      "leads to",
+      "because of",
+      "since",
+      "consequently"
+     ],
+     "answer": 0,
+     "explain": "Lead to + noun phrase."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 connectors",
+     "q": "Which expression means the same as 'causes' in a cause-effect sentence?",
+     "options": [
+      "results in",
+      "results from",
+      "as a result",
+      "owing to"
+     ],
+     "answer": 0,
+     "explain": "'Result in' = cause; 'result from' = be caused by."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 connectors",
+     "q": "' .......... human activity, we are entering the sixth mass extinction event.'",
+     "options": [
+      "Because of",
+      "Because",
+      "Since",
+      "Consequently"
+     ],
+     "answer": 0,
+     "explain": "A noun phrase follows, so 'because of'."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 connectors",
+     "q": "' .......... the planet is warming, glaciers are melting faster than ever.'",
+     "options": [
+      "Since",
+      "Owing to",
+      "Because of",
+      "Consequently"
+     ],
+     "answer": 0,
+     "explain": "A clause follows, so 'since'."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 connectors",
+     "q": "' .......... changing rainfall patterns, many fertile regions are becoming increasingly arid.'",
+     "options": [
+      "Owing to",
+      "Since",
+      "Because",
+      "Consequently"
+     ],
+     "answer": 0,
+     "explain": "A noun phrase follows."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 connectors",
+     "q": "'Extreme heat .......... reducing crop yields in many parts of the world.'",
+     "options": [
+      "leads to",
+      "because of",
+      "since",
+      "owing to"
+     ],
+     "answer": 0,
+     "explain": "'Leads to' fits before a gerund phrase."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 connectors",
+     "q": "'Habitats are shifting and temperatures are changing. .........., many species struggle to adapt.'",
+     "options": [
+      "Consequently",
+      "Because of",
+      "Owing to",
+      "Since"
+     ],
+     "answer": 0,
+     "explain": "A new sentence starts with 'consequently'."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing",
+     "q": "In an argumentative paragraph, part 1 (the topic sentence) should:",
+     "options": [
+      "state your opinion clearly as the main idea",
+      "give three reasons",
+      "mention the opposite view",
+      "restate the opinion in different words"
+     ],
+     "answer": 0,
+     "explain": "The topic sentence carries the main idea."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing",
+     "q": "In an argumentative paragraph, the supporting sentences should give:",
+     "options": [
+      "2-3 reasons or pieces of evidence",
+      "a new unrelated topic",
+      "a personal story only",
+      "a quotation without explanation"
+     ],
+     "answer": 0,
+     "explain": "Reasons and evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing",
+     "q": "Why does an argumentative paragraph include a concession?",
+     "options": [
+      "Mentioning the opposite view and refuting it makes the argument stronger",
+      "It fills space",
+      "It confuses the reader",
+      "It replaces evidence"
+     ],
+     "answer": 0,
+     "explain": "A concession strengthens the case."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing",
+     "q": "The concluding sentence of an argumentative paragraph should:",
+     "options": [
+      "restate your opinion in different words without a new idea",
+      "introduce a brand new argument",
+      "ask the reader a question only",
+      "repeat the topic sentence word for word"
+     ],
+     "answer": 0,
+     "explain": "No new ideas in the conclusion."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing",
+     "q": "Which useful language belongs to the concession stage?",
+     "options": [
+      "Although some people believe... / While it is true that... / However,...",
+      "First,... / Furthermore,... / In addition,...",
+      "It is clear that... / There is no doubt that...",
+      "In conclusion,... / To sum up,..."
+     ],
+     "answer": 0,
+     "explain": "Concession language."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing",
+     "q": "Which useful language belongs to the topic sentence stage?",
+     "options": [
+      "It is clear that... / I strongly believe... / There is no doubt that...",
+      "In conclusion,... / To sum up,...",
+      "Although some people believe...",
+      "First,... / Furthermore,..."
+     ],
+     "answer": 0,
+     "explain": "Opinion language."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing",
+     "q": "Which useful language belongs to the concluding stage?",
+     "options": [
+      "In conclusion,... / To sum up,... / Therefore, it is evident that...",
+      "First,... / In addition,...",
+      "While it is true that...",
+      "There is no doubt that..."
+     ],
+     "answer": 0,
+     "explain": "Conclusion language."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing",
+     "q": "Which useful language belongs to the supporting sentences?",
+     "options": [
+      "First,... / Furthermore,... / In addition,... / As a result,...",
+      "To sum up,...",
+      "Although some people believe...",
+      "It is clear that..."
+     ],
+     "answer": 0,
+     "explain": "Supporting language."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.1 writing",
+     "q": "The Writing in Context task B asks you to write three sentences about climate change using:",
+     "options": [
+      "cause-and-effect structures",
+      "rhyming words",
+      "reported speech",
+      "the passive only"
+     ],
+     "answer": 0,
+     "explain": "Cause and effect sentences."
+    }
+   ]
   }
  ]
 }
