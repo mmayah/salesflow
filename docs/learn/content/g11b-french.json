@@ -3127,6 +3127,1067 @@
      "explain": "الحاضر «أخذ» ثم futur proche «هآخذ»."
     }
    ]
+  },
+  {
+   "title": "Leçon 1.4: Au restaurant — le menu « Le Caire », les boissons, avoir faim/soif, les questions avec que/quel et la liaison (pp.30-36)",
+   "unit": "Unité 1 · Les repas et les habitudes alimentaires",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "ما اسم المطعم المذكور في الإعلان؟",
+     "options": [
+      "Le Caire",
+      "Le Nil",
+      "Alexandrie",
+      "Paris"
+     ],
+     "answer": 0,
+     "explain": "Le Caire = القاهرة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "« Le goût authentique d'Égypte » معناها:",
+     "options": [
+      "الطعم الأصيل لمصر",
+      "أغلى طعم في مصر",
+      "أسرع أكل في مصر",
+      "أقدم مطعم في مصر"
+     ],
+     "answer": 0,
+     "explain": "authentique = أصيل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "تخصص المطعم (spécialité) حسب الإعلان:",
+     "options": [
+      "le poulet",
+      "le poisson",
+      "la viande",
+      "la pizza"
+     ],
+     "answer": 0,
+     "explain": "مكتوب Spécialité POULET: poulet rôti à l'égyptienne."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "« Entrées » في المنيو هي:",
+     "options": [
+      "المقبلات",
+      "الأطباق الرئيسية",
+      "الحلويات",
+      "المشروبات"
+     ],
+     "answer": 0,
+     "explain": "entrée = مقبل/طبق أول."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "« Plats principaux » هي:",
+     "options": [
+      "الأطباق الرئيسية",
+      "المقبلات",
+      "المشروبات",
+      "الإضافات"
+     ],
+     "answer": 0,
+     "explain": "plat principal = الطبق الرئيسي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "« Accompagnements » هي:",
+     "options": [
+      "الأطباق الجانبية (رز، بطاطس، عيش)",
+      "المشروبات",
+      "الحلويات",
+      "المقبلات"
+     ],
+     "answer": 0,
+     "explain": "accompagnement = ما يُقدّم مع الطبق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "سعر « Salade verte »:",
+     "options": [
+      "25 LE",
+      "30 LE",
+      "20 LE",
+      "15 LE"
+     ],
+     "answer": 0,
+     "explain": "في قائمة المقبلات: Salade verte 25 LE."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "سعر « Poulet grillé »:",
+     "options": [
+      "95 LE",
+      "85 LE",
+      "100 LE",
+      "120 LE"
+     ],
+     "answer": 0,
+     "explain": "Plats principaux: Poulet grillé 95 LE."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "سعر « Poisson grillé »:",
+     "options": [
+      "120 LE",
+      "95 LE",
+      "110 LE",
+      "100 LE"
+     ],
+     "answer": 0,
+     "explain": "Poisson grillé 120 LE — أغلى طبق في القائمة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "سعر « Poulet rôti à l'égyptienne » (السبيشياليتي):",
+     "options": [
+      "100 LE",
+      "95 LE",
+      "110 LE",
+      "85 LE"
+     ],
+     "answer": 0,
+     "explain": "السبيشياليتي مكتوب عليها 100 LE."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "سعر « Jus d'orange »:",
+     "options": [
+      "25 LE",
+      "20 LE",
+      "30 LE",
+      "15 LE"
+     ],
+     "answer": 0,
+     "explain": "Boissons: Jus d'orange 25 LE."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "أرخص مشروب في القائمة:",
+     "options": [
+      "Eau minérale (10 LE)",
+      "Jus d'orange (25 LE)",
+      "Citronnade (20 LE)",
+      "Boissons gazeuses (15 LE)"
+     ],
+     "answer": 0,
+     "explain": "Eau minérale 10 LE هي الأرخص."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "« Pain baladi » سعره:",
+     "options": [
+      "5 LE",
+      "10 LE",
+      "20 LE",
+      "25 LE"
+     ],
+     "answer": 0,
+     "explain": "Accompagnements: Pain baladi 5 LE."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "الحلويات في القائمة:",
+     "options": [
+      "Om Ali, Kunafa, Crème Caramel",
+      "Tiramisu, Glace, Salade de fruits",
+      "Tarte aux pommes, Mousse",
+      "Koshari, Foul"
+     ],
+     "answer": 0,
+     "explain": "Desserts: Om Ali 40, Kunafa 45, Crème Caramel 30."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "« Om Ali » موصوف في القائمة بأنه:",
+     "options": [
+      "dessert traditionnel égyptien à base de lait et de noix",
+      "une soupe froide",
+      "un plat de viande",
+      "une boisson chaude"
+     ],
+     "answer": 0,
+     "explain": "Om Ali: dessert تقليدي مصري باللبن والمكسرات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "« Kunafa » في القائمة هي:",
+     "options": [
+      "pâtisserie orientale à la crème et aux noix",
+      "une salade",
+      "un jus de fruits",
+      "une pizza"
+     ],
+     "answer": 0,
+     "explain": "Kunafa: كنافة شرقية بالكريمة والمكسرات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "« Crème Caramel » موصوفة بأنها:",
+     "options": [
+      "recette maison onctueuse et savoureuse",
+      "une boisson froide",
+      "un plat épicé",
+      "une entrée"
+     ],
+     "answer": 0,
+     "explain": "Crème Caramel: وصفة بيتية كريمية ولذيذة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "المطعم يوصّل للبيت (livraison à domicile) ورقمه:",
+     "options": [
+      "01355555444",
+      "01255555444",
+      "01555555444",
+      "01155555444"
+     ],
+     "answer": 0,
+     "explain": "الإعلان: LIVRAISON À DOMICILE 01355555444."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "المطعم مفتوح:",
+     "options": [
+      "كل يوم من 11h إلى 23h",
+      "كل يوم من 9h إلى 17h",
+      "الجمعة بس",
+      "من 7h إلى 12h"
+     ],
+     "answer": 0,
+     "explain": "OUVERT TOUS LES JOURS DE 11H00 À 23H00."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "كم ساعة المطعم مفتوح في اليوم؟",
+     "options": [
+      "12 ساعة",
+      "10 ساعات",
+      "8 ساعات",
+      "14 ساعة"
+     ],
+     "answer": 0,
+     "explain": "من 11 صباحًا لـ11 مساءً = 12 ساعة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "« Servi avec riz, pain baladi, salade et sauce à l'ail » معناها:",
+     "options": [
+      "يُقدّم مع رز وعيش بلدي وسلطة وصوص توم",
+      "يُقدّم لوحده",
+      "يُقدّم مع مشروب",
+      "يُقدّم باردًا"
+     ],
+     "answer": 0,
+     "explain": "sauce à l'ail = صوص الثوم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "« Frites » و « Riz aux vermicelles » هما:",
+     "options": [
+      "بطاطس محمرة ورز بالشعرية",
+      "رز أبيض وخضار",
+      "سلطة وعيش",
+      "مكرونة وجبنة"
+     ],
+     "answer": 0,
+     "explain": "frites = بطاطس مقلية، vermicelles = شعرية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Menu",
+     "q": "« Citronnade » هي:",
+     "options": [
+      "ليمونادة",
+      "عصير مانجا",
+      "قهوة",
+      "شاي مثلج"
+     ],
+     "answer": 0,
+     "explain": "citronnade = مشروب الليمون."
+    },
+    {
+     "type": "tf",
+     "topic": "Menu",
+     "q": "Le restaurant propose des boissons.",
+     "answer": true,
+     "explain": "صح: في قسم Boissons: عصائر وليمونادة ومياه ومشروبات غازية."
+    },
+    {
+     "type": "tf",
+     "topic": "Menu",
+     "q": "Le poulet rôti coûte 50 LE.",
+     "answer": false,
+     "explain": "خطأ: السبيشياليتي بـ100 LE."
+    },
+    {
+     "type": "tf",
+     "topic": "Menu",
+     "q": "Il y a des desserts dans le menu.",
+     "answer": true,
+     "explain": "صح: Om Ali وKunafa وCrème Caramel."
+    },
+    {
+     "type": "tf",
+     "topic": "Menu",
+     "q": "Le restaurant est fermé le vendredi.",
+     "answer": false,
+     "explain": "خطأ: مفتوح tous les jours، أي كل أيام الأسبوع."
+    },
+    {
+     "type": "tf",
+     "topic": "Menu",
+     "q": "Le poisson grillé est moins cher que le poulet grillé.",
+     "answer": false,
+     "explain": "خطأ: السمك 120 والفراخ 95، فالسمك أغلى."
+    },
+    {
+     "type": "tf",
+     "topic": "Menu",
+     "q": "On peut commander à la maison (livraison).",
+     "answer": true,
+     "explain": "صح: livraison à domicile مع رقم تليفون."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« du café au lait » هو:",
+     "options": [
+      "قهوة باللبن",
+      "قهوة سادة",
+      "شاي باللبن",
+      "كابتشينو"
+     ],
+     "answer": 0,
+     "explain": "café au lait = قهوة بالحليب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« du cappuccino » هو:",
+     "options": [
+      "كابتشينو",
+      "شاي أخضر",
+      "عصير",
+      "شوكولاتة"
+     ],
+     "answer": 0,
+     "explain": "cappuccino قهوة إيطالية باللبن والرغوة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« du chocolat chaud » هو:",
+     "options": [
+      "شوكولاتة ساخنة",
+      "شوكولاتة باردة",
+      "كاكاو بودرة",
+      "لبن بالشوكولاتة الباردة"
+     ],
+     "answer": 0,
+     "explain": "chaud = ساخن."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« de la menthe » في قائمة المشروبات الساخنة تعني:",
+     "options": [
+      "نعناع",
+      "ليمون",
+      "قرفة",
+      "زنجبيل"
+     ],
+     "answer": 0,
+     "explain": "la menthe = النعناع، يُقدّم كشاي بالنعناع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« du café glacé » و « du thé glacé » هما:",
+     "options": [
+      "قهوة مثلجة وشاي مثلج",
+      "قهوة ساخنة وشاي ساخن",
+      "عصير وشاي",
+      "لبن وقهوة"
+     ],
+     "answer": 0,
+     "explain": "glacé = مثلج."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« du coca » هو:",
+     "options": [
+      "كوكاكولا (مشروب غازي)",
+      "عصير تفاح",
+      "مياه غازية بالليمون",
+      "شاي مثلج"
+     ],
+     "answer": 0,
+     "explain": "coca = الكولا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« du diablo menthe » هو:",
+     "options": [
+      "مشروب منعنع غازي بارد",
+      "شاي ساخن بالنعناع",
+      "عصير ليمون",
+      "قهوة مثلجة"
+     ],
+     "answer": 0,
+     "explain": "diablo menthe مشروب غازي بالنعناع، يُقدّم باردًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "المشروبات الباردة في القائمة تشمل:",
+     "options": [
+      "le jus, le coca, le café glacé, la limonade",
+      "le café, le thé, le cappuccino",
+      "le lait chaud, la tisane",
+      "la soupe, l'eau chaude"
+     ],
+     "answer": 0,
+     "explain": "قائمة المشروبات الباردة: عصير، كولا، قهوة مثلجة، ليمونادة..."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« J'ai soif » معناها:",
+     "options": [
+      "أنا عطشان",
+      "أنا جعان",
+      "أنا بردان",
+      "أنا حرّان"
+     ],
+     "answer": 0,
+     "explain": "avoir soif = عطشان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« J'ai très faim » معناها:",
+     "options": [
+      "أنا جعان جدًا",
+      "أنا عطشان جدًا",
+      "أنا تعبان جدًا",
+      "أنا مبسوط جدًا"
+     ],
+     "answer": 0,
+     "explain": "avoir faim = جعان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« J'ai chaud » معناها:",
+     "options": [
+      "أنا حرّان",
+      "أنا بردان",
+      "أنا جعان",
+      "أنا عطشان"
+     ],
+     "answer": 0,
+     "explain": "avoir chaud = يحس بالحر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« J'ai froid » معناها:",
+     "options": [
+      "أنا بردان",
+      "أنا حرّان",
+      "أنا عيان",
+      "أنا جعان"
+     ],
+     "answer": 0,
+     "explain": "avoir froid = يحس بالبرد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "لو الشخص عطشان، الطلب المنطقي:",
+     "options": [
+      "Je voudrais une bouteille d'eau",
+      "Je voudrais un pull",
+      "Je voudrais une glace",
+      "Je voudrais un gâteau"
+     ],
+     "answer": 0,
+     "explain": "العطش → مياه."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "لو الشخص بردان، يلبس:",
+     "options": [
+      "un pull",
+      "une glace",
+      "une boisson froide",
+      "une salade"
+     ],
+     "answer": 0,
+     "explain": "النص: Elle va porter un pull car elle a froid."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« Nous avons ___ , allons à la plage ? » (الحرّ)",
+     "options": [
+      "chaud",
+      "faim",
+      "soif",
+      "froid"
+     ],
+     "answer": 0,
+     "explain": "الذهاب للبحر مرتبط بالحر: nous avons chaud."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« Il a ___ , c'est pourquoi il va prendre de l'eau. »",
+     "options": [
+      "soif",
+      "faim",
+      "froid",
+      "chaud"
+     ],
+     "answer": 0,
+     "explain": "شرب المياه بسبب العطش."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« Je vais acheter des biscuits parce que j'ai ___ . »",
+     "options": [
+      "faim",
+      "soif",
+      "froid",
+      "chaud"
+     ],
+     "answer": 0,
+     "explain": "البسكويت بسبب الجوع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "الفعل المستخدم مع faim/soif/chaud/froid هو:",
+     "options": [
+      "avoir",
+      "être",
+      "aller",
+      "faire"
+     ],
+     "answer": 0,
+     "explain": "نقول j'ai faim، مش je suis faim."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« Que prenez-vous ? » معناها:",
+     "options": [
+      "تاخد إيه؟",
+      "إنت مين؟",
+      "فين بتاكل؟",
+      "إمتى بتاكل؟"
+     ],
+     "answer": 0,
+     "explain": "que = إيه، والجملة سؤال عن الطلب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« Qu'est-ce que vous prenez ? » معناها:",
+     "options": [
+      "إيه اللي هتاخده؟",
+      "مين اللي بياخد؟",
+      "إمتى هتاخد؟",
+      "كام الحساب؟"
+     ],
+     "answer": 0,
+     "explain": "qu'est-ce que = إيه (المفعول)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« Vous prenez quoi ? » هي صيغة:",
+     "options": [
+      "عامية/غير رسمية للسؤال عن الطلب",
+      "سؤال عن المكان",
+      "أمر بالطلب",
+      "نفي الطلب"
+     ],
+     "answer": 0,
+     "explain": "quoi في آخر الجملة صيغة كلامية للسؤال."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ tu manges au petit déjeuner ? »",
+     "options": [
+      "Qu'est-ce que",
+      "Quel",
+      "Qui",
+      "Où"
+     ],
+     "answer": 0,
+     "explain": "السؤال عن المفعول (إيه) → qu'est-ce que."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« Tu préfères ___ comme boisson ? »",
+     "options": [
+      "quoi",
+      "que",
+      "quel",
+      "où"
+     ],
+     "answer": 0,
+     "explain": "في آخر الجملة نستخدم quoi."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ il boit au restaurant ? »",
+     "options": [
+      "Qu'est-ce qu'",
+      "Que",
+      "Qui",
+      "Quoi"
+     ],
+     "answer": 0,
+     "explain": "قبل حرف متحرك: qu' → Qu'est-ce qu'il boit…"
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ est-ce que tu veux manger ? »",
+     "options": [
+      "Qu'",
+      "Quoi",
+      "Que",
+      "Quel"
+     ],
+     "answer": 0,
+     "explain": "الصيغة الكاملة: Qu'est-ce que tu veux manger ?"
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« Qui » في السؤال تسأل عن:",
+     "options": [
+      "الشخص (مين)",
+      "الشيء (إيه)",
+      "المكان (فين)",
+      "الوقت (إمتى)"
+     ],
+     "answer": 0,
+     "explain": "qui = مين/من."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« Où » تسأل عن:",
+     "options": [
+      "المكان",
+      "الشخص",
+      "السبب",
+      "الكمية"
+     ],
+     "answer": 0,
+     "explain": "où = فين."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ plat préférez-vous ? »",
+     "options": [
+      "Quel",
+      "Quelle",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "plat مذكر مفرد → quel."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ spécialité préférez-vous ? »",
+     "options": [
+      "Quelle",
+      "Quel",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "spécialité مؤنث مفرد → quelle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ sont les ingrédients de koshari ? »",
+     "options": [
+      "Quels",
+      "Quel",
+      "Quelle",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "ingrédients جمع مذكر → quels."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ boissons buvez-vous ? »",
+     "options": [
+      "Quelles",
+      "Quels",
+      "Quel",
+      "Quelle"
+     ],
+     "answer": 0,
+     "explain": "boissons جمع مؤنث → quelles."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ boisson préfères-tu ? »",
+     "options": [
+      "Quelle",
+      "Quel",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "boisson مؤنث مفرد → quelle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ aliments achètes-tu au supermarché ? »",
+     "options": [
+      "Quels",
+      "Quelle",
+      "Quel",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "aliments جمع مذكر → quels."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ est ton dessert préféré ? »",
+     "options": [
+      "Quel",
+      "Quelle",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "dessert مذكر مفرد → quel."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ soupe prenez-vous ? »",
+     "options": [
+      "Quelle",
+      "Quel",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "soupe مؤنث → quelle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "قاعدة « quel »:",
+     "options": [
+      "بيتطابق مع الاسم في النوع والعدد: quel/quelle/quels/quelles",
+      "ثابت دايمًا quel",
+      "بيتغير حسب الفعل",
+      "يُستخدم للمؤنث بس"
+     ],
+     "answer": 0,
+     "explain": "quel صفة استفهامية تتطابق مع الاسم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« la liaison en [z] » تظهر في:",
+     "options": [
+      "Nous avons",
+      "le restaurant",
+      "un plat",
+      "trois oranges"
+     ],
+     "answer": 0,
+     "explain": "في Nous avons تُنطق الـ s [z] لأن الكلمة اللي بعدها تبدأ بمتحرك."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "أي عبارة فيها liaison بـ[z]؟",
+     "options": [
+      "Les élèves",
+      "Le poulet",
+      "Un café",
+      "Ma sœur"
+     ],
+     "answer": 0,
+     "explain": "les élèves تُنطق [lezelve]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« Des gâteaux » فيها liaison؟",
+     "options": [
+      "لا، لأن gâteau يبدأ بحرف ساكن",
+      "نعم، دائمًا",
+      "فقط في المؤنث",
+      "فقط في الجمع"
+     ],
+     "answer": 0,
+     "explain": "الوصل يحدث قبل حرف متحرك، وg فيه صوت ساكن."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« Deux oranges » فيها liaison [z] لأن:",
+     "options": [
+      "des/deux/trois + متحرك = [z]",
+      "orange كلمة مؤنثة",
+      "deux فيه s",
+      "كل الأرقام فيها وصل"
+     ],
+     "answer": 0,
+     "explain": "قاعدة الكتاب: الوصل بـ[z] مع les/des/deux/trois قبل متحرك."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« Un œuf → des œufs » التغيير في النطق:",
+     "options": [
+      "حرف f يتحول لصوت [z] في الجمع مع الوصل",
+      "لا يوجد تغيير",
+      "نضيف صوت [t]",
+      "نحذف الحرف الأخير"
+     ],
+     "answer": 0,
+     "explain": "œuf [œf] ← des œufs [dezø]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« Trois élèves » تُنطق بـ:",
+     "options": [
+      "liaison [z]",
+      "liaison [t]",
+      "بلا وصل",
+      "liaison [n]"
+     ],
+     "answer": 0,
+     "explain": "trois élèves: الـ s تُنطق [z]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« Les amis » تُنطق:",
+     "options": [
+      "[lezami]",
+      "[leami]",
+      "[lesami]",
+      "[le:tami]"
+     ],
+     "answer": 0,
+     "explain": "وصل بـ[z]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "الوصل بـ[z] يحدث غالبًا بعد:",
+     "options": [
+      "les / des / deux / trois قبل حرف متحرك",
+      "كل الكلمات",
+      "الأفعال فقط",
+      "الأسماء المفردة"
+     ],
+     "answer": 0,
+     "explain": "قاعدة « Je retiens » في الكتاب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "« Molokhia » هي:",
+     "options": [
+      "ملوخية (شوربة خضراء)",
+      "فول مدمس",
+      "كشري",
+      "فتة"
+     ],
+     "answer": 0,
+     "explain": "Molokhia شوربة خضراء مصرية شهيرة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "« Foul (fèves) » هو:",
+     "options": [
+      "فول مدمس",
+      "طعمية",
+      "ملوخية",
+      "كشري"
+     ],
+     "answer": 0,
+     "explain": "foul = الفول، من fève = فولة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "« Coq au citron » هو:",
+     "options": [
+      "فراخ بالليمون",
+      "سمك بالليمون",
+      "لحمة بالليمون",
+      "شوربة ليمون"
+     ],
+     "answer": 0,
+     "explain": "coq = ديك/فرخة، citron = ليمون."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "« Tarte aux pommes » هي:",
+     "options": [
+      "تورتة تفاح",
+      "كيك شوكولاتة",
+      "كنافة",
+      "أم علي"
+     ],
+     "answer": 0,
+     "explain": "tarte = تورتة، pommes = تفاح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "« Fallafel » يتكوّن أساسًا من:",
+     "options": [
+      "حمص/فول مع توابل ومقلي",
+      "لحمة مفرومة",
+      "جبنة ولبن",
+      "رز وخضار"
+     ],
+     "answer": 0,
+     "explain": "الفلافل من البقول المطحونة مع التوابل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "« Koshari » يتكوّن من:",
+     "options": [
+      "أرز وعدس ومكرونة وصلصة طماطم وبصل مقرمش",
+      "سمك وأرز",
+      "فراخ ورز",
+      "جبنة وعيش"
+     ],
+     "answer": 0,
+     "explain": "الكشري خليط الأرز والعدس والمكرونة بالصلصة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "أي مشروب تقليدي مصري يُقدّم مع الأكل؟",
+     "options": [
+      "الكركديه (karkadé)",
+      "الكابتشينو",
+      "الليمونادة الفرنسية",
+      "الشاي المثلج"
+     ],
+     "answer": 0,
+     "explain": "الكركديه مشروب مصري تقليدي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "« un concours de cuisine » هو:",
+     "options": [
+      "مسابقة طبخ",
+      "مطعم جديد",
+      "قائمة طعام",
+      "درس طبخ"
+     ],
+     "answer": 0,
+     "explain": "concours = مسابقة، cuisine = طبخ."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب حوار المطعم صح:",
+     "items": [
+      "Garçon : Bonjour, qu'est-ce que vous désirez ?",
+      "Client : Bonjour, je voudrais une pizza quatre fromages, s'il vous plaît.",
+      "Garçon : Très bien. Et comme boisson ?",
+      "Client : Je vais prendre un jus de fruits."
+     ],
+     "explain": "الحوار يبدأ بسؤال الجرسون، وبعده الطلب، ثم سؤال المشروب، ثم الإجابة."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب أقسام المنيو من الأول للآخر:",
+     "items": [
+      "Entrées",
+      "Plats principaux",
+      "Accompagnements",
+      "Boissons",
+      "Desserts"
+     ],
+     "explain": "ترتيب الوجبة: مقبلات، أطباق رئيسية، إضافات، مشروبات، حلويات."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب المشروبات من الأرخص للأغلى حسب القائمة:",
+     "items": [
+      "Eau minérale (10 LE)",
+      "Boissons gazeuses (15 LE)",
+      "Citronnade (20 LE)",
+      "Jus d'orange (25 LE)",
+      "Jus de mangue (30 LE)"
+     ],
+     "explain": "الأسعار: ١٠ ثم ١٥ ثم ٢٠ ثم ٢٥ ثم ٣٠."
+    }
+   ]
   }
  ]
 }
