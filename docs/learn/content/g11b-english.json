@@ -24236,6 +24236,800 @@
      "explain": "Conclude with advice."
     }
    ]
+  },
+  {
+   "title": "Unit 7: From Hobby to Opportunity - Concept 7 Opener, Journey of a Passion & Mariam's Story (7.1)",
+   "unit": "Unit 7 · Discovering Your Passion",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Concept 7",
+     "q": "Concept 7 is titled:",
+     "options": [
+      "Passion & Purpose",
+      "Passion & Profit",
+      "Hobby & Career",
+      "Dreams & Plans"
+     ],
+     "answer": 0,
+     "explain": "Passion & Purpose."
+    },
+    {
+     "type": "mcq",
+     "topic": "Concept 7",
+     "q": "The Concept 7 cover slogan is: Discover Your Passion, Find Your Purpose, Create Your:",
+     "options": [
+      "Future",
+      "Business",
+      "Portfolio",
+      "Team"
+     ],
+     "answer": 0,
+     "explain": "Create Your Future."
+    },
+    {
+     "type": "mcq",
+     "topic": "Concept 7",
+     "q": "The signpost on the Concept 7 cover shows Passion, Purpose, Possibilities and:",
+     "options": [
+      "Future",
+      "Fame",
+      "Fortune",
+      "Family"
+     ],
+     "answer": 0,
+     "explain": "Future."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 7 overview",
+     "q": "Unit 7 is called:",
+     "options": [
+      "Discovering Your Passion",
+      "Pathways to Progress",
+      "Circles of Belonging",
+      "Behind the Buy"
+     ],
+     "answer": 0,
+     "explain": "Discovering Your Passion."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 7 overview",
+     "q": "The Unit 7 overview says the unit explores how personal passion connects to experience, community and the way we:",
+     "options": [
+      "invest our time",
+      "spend our money",
+      "choose our friends",
+      "plan our holidays"
+     ],
+     "answer": 0,
+     "explain": "Invest our time."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 7 overview",
+     "q": "Unit 7 studies how a hobby can quietly grow into:",
+     "options": [
+      "an opportunity",
+      "a duty",
+      "a problem",
+      "a rule"
+     ],
+     "answer": 0,
+     "explain": "An opportunity."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 7 overview",
+     "q": "Unit 7 also studies how passing on a skill can leave a lasting:",
+     "options": [
+      "mark",
+      "debt",
+      "question",
+      "list"
+     ],
+     "answer": 0,
+     "explain": "A lasting mark."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 7 overview",
+     "q": "Unit 7 asks how young people can balance a passion with school and other responsibilities without:",
+     "options": [
+      "losing either",
+      "telling anyone",
+      "earning money",
+      "reading books"
+     ],
+     "answer": 0,
+     "explain": "Without losing either."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 7 overview",
+     "q": "The Reading objective for Unit 7 is to analyze integrated narratives to identify how passion, effort and time shape real:",
+     "options": [
+      "opportunities",
+      "salaries",
+      "friendships",
+      "holidays"
+     ],
+     "answer": 0,
+     "explain": "Opportunities."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 7 overview",
+     "q": "The Listening objective is to listen to a media report about balancing a passion project with:",
+     "options": [
+      "daily responsibilities",
+      "family holidays",
+      "school exams",
+      "money problems"
+     ],
+     "answer": 0,
+     "explain": "Daily responsibilities."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 7 overview",
+     "q": "The Writing objective is to write a proposal and a discursive essay that weighs different perspectives using concession language and:",
+     "options": [
+      "supporting evidence",
+      "humour",
+      "dialogue",
+      "figures only"
+     ],
+     "answer": 0,
+     "explain": "Supporting evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 7 overview",
+     "q": "The Language Objectives include using 'used to/would' to talk about past:",
+     "options": [
+      "habits",
+      "plans",
+      "rules",
+      "orders"
+     ],
+     "answer": 0,
+     "explain": "Past habits."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 7 overview",
+     "q": "Unit 7's language goal includes writing a proposal recommending a passion-based:",
+     "options": [
+      "community initiative",
+      "school exam",
+      "family trip",
+      "advertisement"
+     ],
+     "answer": 0,
+     "explain": "Community initiative."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 7 overview",
+     "q": "Unit 7 asks students to construct structured arguments using the framework:",
+     "options": [
+      "JRE (Justify - Reason - Evidence)",
+      "PEE only",
+      "STAR",
+      "ABC"
+     ],
+     "answer": 0,
+     "explain": "JRE."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 7 inquiry",
+     "q": "The Unit 7 inquiry question asks: How does investing time in what we love shape our opportunities, our communities and the .......... we leave behind?",
+     "options": [
+      "mark",
+      "money",
+      "building",
+      "story"
+     ],
+     "answer": 0,
+     "explain": "The mark we leave behind."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "Stage 1 of 'The Journey of a Passion' is:",
+     "options": [
+      "The Spark",
+      "The Practice",
+      "The Opportunity",
+      "The Mark"
+     ],
+     "answer": 0,
+     "explain": "The Spark."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "The Spark is described as the first moment of:",
+     "options": [
+      "genuine interest",
+      "paid work",
+      "public fame",
+      "formal training"
+     ],
+     "answer": 0,
+     "explain": "Genuine interest."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "The example given for The Spark is:",
+     "options": [
+      "trying a hobby once, purely for enjoyment",
+      "a first paying customer",
+      "a weekly meet-up",
+      "a skill taught to someone new"
+     ],
+     "answer": 0,
+     "explain": "Trying a hobby once."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "Stage 2 is The Practice: repeated, engaged time invested with:",
+     "options": [
+      "no guaranteed reward",
+      "a guaranteed salary",
+      "a school certificate",
+      "public attention"
+     ],
+     "answer": 0,
+     "explain": "No guaranteed reward."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "The example given for The Practice is:",
+     "options": [
+      "spending fifteen minutes most evenings",
+      "selling a product",
+      "teaching a class",
+      "joining a club"
+     ],
+     "answer": 0,
+     "explain": "Fifteen minutes most evenings."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "Stage 3 is The Opportunity, where the hobby begins to create something:",
+     "options": [
+      "external to it",
+      "for school only",
+      "for money only",
+      "for family only"
+     ],
+     "answer": 0,
+     "explain": "Something external to it."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "The example given for The Opportunity is:",
+     "options": [
+      "a first paying customer or invitation",
+      "reading about a hobby",
+      "buying equipment",
+      "watching a video"
+     ],
+     "answer": 0,
+     "explain": "A first paying customer."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "Stage 4 is The Community: connection with others who are drawn in by the same:",
+     "options": [
+      "shared interest",
+      "salary",
+      "school",
+      "city"
+     ],
+     "answer": 0,
+     "explain": "Shared interest."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "The example given for The Community is:",
+     "options": [
+      "a weekly meet-up around the interest",
+      "a single lesson",
+      "an online advert",
+      "a school exam"
+     ],
+     "answer": 0,
+     "explain": "A weekly meet-up."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "Stage 5 is The Mark, where the passion is passed on and:",
+     "options": [
+      "outlives the original moment",
+      "ends completely",
+      "becomes a job",
+      "stops being fun"
+     ],
+     "answer": 0,
+     "explain": "Outlives the original moment."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "The example given for The Mark is:",
+     "options": [
+      "a skill taught to someone new",
+      "a first payment",
+      "a first idea",
+      "a first meeting"
+     ],
+     "answer": 0,
+     "explain": "A skill taught to someone new."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "The Journey of a Passion motto says: A passion is not just about you; it's about the journey and the .......... you make.",
+     "options": [
+      "impact",
+      "money",
+      "noise",
+      "plan"
+     ],
+     "answer": 0,
+     "explain": "Impact."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "The side note says: Every great passion follows a journey. It starts with a spark and leaves a lasting:",
+     "options": [
+      "mark",
+      "bill",
+      "question",
+      "plan"
+     ],
+     "answer": 0,
+     "explain": "A lasting mark."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "The 'Remember' box advises: Be curious, Be patient, Be consistent and:",
+     "options": [
+      "Inspire others",
+      "Work alone",
+      "Avoid risks",
+      "Earn quickly"
+     ],
+     "answer": 0,
+     "explain": "Inspire others."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "The short advice beside the journey says: Follow it. Grow it. Share it. Leave your:",
+     "options": [
+      "mark",
+      "job",
+      "school",
+      "money"
+     ],
+     "answer": 0,
+     "explain": "Leave your mark."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "The Explain question asks why some hobbies never move beyond 'the spark' while others:",
+     "options": [
+      "grow much further",
+      "earn more money",
+      "attract teachers",
+      "become homework"
+     ],
+     "answer": 0,
+     "explain": "Grow much further."
+    },
+    {
+     "type": "mcq",
+     "topic": "Journey of a Passion",
+     "q": "The Analyze question asks how the amount of time someone invests changes the .......... they get from a passion.",
+     "options": [
+      "value",
+      "money",
+      "fame",
+      "grade"
+     ],
+     "answer": 0,
+     "explain": "The value."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 From Hobby to Opportunity",
+     "q": "Section A of Unit 7 is titled:",
+     "options": [
+      "Where Passion Begins",
+      "Where Passion Ends",
+      "Passion and Money",
+      "Passion at School"
+     ],
+     "answer": 0,
+     "explain": "Where Passion Begins."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 From Hobby to Opportunity",
+     "q": "The 7.1 heading question is:",
+     "options": [
+      "When does a hobby stop being 'just for fun'?",
+      "Why do hobbies cost money?",
+      "Who teaches hobbies?",
+      "Can hobbies be tested?"
+     ],
+     "answer": 0,
+     "explain": "When it stops being just for fun."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 From Hobby to Opportunity",
+     "q": "7.1 says most opportunities do not begin with a plan but with someone spending time on something they:",
+     "options": [
+      "enjoy",
+      "fear",
+      "owe",
+      "sell"
+     ],
+     "answer": 0,
+     "explain": "Something they enjoy."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 From Hobby to Opportunity",
+     "q": "The 7.1 JRE box asks: To what extent should young people worry about whether a hobby will ever ..........?",
+     "options": [
+      "lead somewhere",
+      "cost money",
+      "be graded",
+      "be allowed"
+     ],
+     "answer": 0,
+     "explain": "Lead somewhere."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "The 7.1 text 'Flour on the Textbooks' was synthesized and adapted from the young .......... profile series.",
+     "options": [
+      "entrepreneurship",
+      "sports",
+      "science",
+      "tourism"
+     ],
+     "answer": 0,
+     "explain": "Entrepreneurship."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "Mariam started decorating cakes the way most people start hobbies:",
+     "options": [
+      "badly, and mostly for fun",
+      "professionally, for money",
+      "secretly, at night",
+      "quickly, for school"
+     ],
+     "answer": 0,
+     "explain": "Badly and for fun."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "How old was Mariam when she began piping wonky flowers onto cupcakes?",
+     "options": [
+      "Thirteen",
+      "Ten",
+      "Sixteen",
+      "Eighteen"
+     ],
+     "answer": 0,
+     "explain": "Thirteen."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "The cupcakes were for her little brother's:",
+     "options": [
+      "birthday",
+      "graduation",
+      "football match",
+      "school trip"
+     ],
+     "answer": 0,
+     "explain": "Birthday."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "Her recipe was half-memorized from a cooking channel, and the nozzles were:",
+     "options": [
+      "borrowed from a neighbor",
+      "bought online",
+      "given by a teacher",
+      "found at school"
+     ],
+     "answer": 0,
+     "explain": "Borrowed from a neighbor."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "At first Mariam saw baking as a way to:",
+     "options": [
+      "avoid homework for a few hours",
+      "earn pocket money",
+      "meet new people",
+      "win a prize"
+     ],
+     "answer": 0,
+     "explain": "Avoid homework."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "What changed Mariam's hobby was:",
+     "options": [
+      "a slow accumulation of small moments",
+      "one dramatic decision",
+      "a school exam",
+      "a family move"
+     ],
+     "answer": 0,
+     "explain": "A slow accumulation."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "Who first asked Mariam to make cupcakes for a school event?",
+     "options": [
+      "A teacher",
+      "Her brother",
+      "A neighbor",
+      "A customer"
+     ],
+     "answer": 0,
+     "explain": "A teacher."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "Word travelled faster than she expected after the school event, and a classmate's mother placed an order for her:",
+     "options": [
+      "birthday",
+      "wedding",
+      "shop",
+      "office"
+     ],
+     "answer": 0,
+     "explain": "Birthday."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "Who jokingly began calling her hobby 'the business'?",
+     "options": [
+      "Her older brother",
+      "Her teacher",
+      "Her mother",
+      "A customer"
+     ],
+     "answer": 0,
+     "explain": "Her older brother."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "By the time she was sixteen, Mariam was baking most weekends for:",
+     "options": [
+      "paying customers",
+      "her family only",
+      "school events only",
+      "charity"
+     ],
+     "answer": 0,
+     "explain": "Paying customers."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "Where did Mariam still do her homework between batches?",
+     "options": [
+      "At the kitchen table",
+      "In the school library",
+      "In her bedroom",
+      "At a café"
+     ],
+     "answer": 0,
+     "explain": "The kitchen table."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "The text says the shift from hobby to opportunity rarely:",
+     "options": [
+      "announces itself clearly",
+      "happens in Egypt",
+      "costs anything",
+      "involves other people"
+     ],
+     "answer": 0,
+     "explain": "Rarely announces itself."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "Mariam did not decide on any single day to turn her hobby into a business; she simply kept saying yes to:",
+     "options": [
+      "the next small request",
+      "every advertisement",
+      "her brother's ideas",
+      "her teacher's advice"
+     ],
+     "answer": 0,
+     "explain": "The next small request."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "Each yes required slightly more .......... than the last.",
+     "options": [
+      "organization",
+      "money",
+      "permission",
+      "advertising"
+     ],
+     "answer": 0,
+     "explain": "Organization."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "What had once been a quiet way of relaxing became closer to a part-time job, complete with a waiting list and a:",
+     "options": [
+      "pricing sheet",
+      "uniform",
+      "manager",
+      "contract"
+     ],
+     "answer": 0,
+     "explain": "Pricing sheet."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "Career researchers note that the earliest stage of such a passion rarely resembles a plan; it resembles:",
+     "options": [
+      "play",
+      "work",
+      "school",
+      "a race"
+     ],
+     "answer": 0,
+     "explain": "Play."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "Repeated play lets skill accumulate almost:",
+     "options": [
+      "by accident",
+      "by exam",
+      "by payment",
+      "by luck only"
+     ],
+     "answer": 0,
+     "explain": "Almost by accident."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "Career researchers warn that turning a hobby into paid work can occasionally:",
+     "options": [
+      "drain the joy that made it worth doing",
+      "double the income",
+      "end the hobby",
+      "attract schools"
+     ],
+     "answer": 0,
+     "explain": "Drain the joy."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "How does Mariam protect the joy of baking?",
+     "options": [
+      "She keeps at least one cake a month entirely unpaid, decorated however she likes",
+      "She bakes only for money",
+      "She stopped baking for customers",
+      "She hires someone else"
+     ],
+     "answer": 0,
+     "explain": "One unpaid cake a month."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "The text's two JRE views are: opportunities grow naturally from consistent love of an activity, versus the warning that paid work can:",
+     "options": [
+      "drain the joy",
+      "bring too much fame",
+      "require a plan",
+      "hurt schoolwork"
+     ],
+     "answer": 0,
+     "explain": "Drain the joy."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "'Word travelled faster than she expected' means:",
+     "options": [
+      "news of her cakes spread quickly",
+      "she learned new vocabulary",
+      "she spoke at school",
+      "she wrote a letter"
+     ],
+     "answer": 0,
+     "explain": "News spread quickly."
+    },
+    {
+     "type": "mcq",
+     "topic": "7.1 Mariam",
+     "q": "Mariam's story best supports the idea that a hobby can become an opportunity through:",
+     "options": [
+      "consistent small steps rather than one big decision",
+      "a single lucky prize",
+      "formal business training",
+      "family money"
+     ],
+     "answer": 0,
+     "explain": "Consistent small steps."
+    },
+    {
+     "type": "tf",
+     "topic": "7.1 Mariam",
+     "q": "Mariam planned from the start to turn her hobby into a business.",
+     "answer": false,
+     "explain": "She never planned it; it grew through small requests."
+    },
+    {
+     "type": "tf",
+     "topic": "7.1 Mariam",
+     "q": "Mariam's brother called her hobby 'the business' before she thought of it that way herself.",
+     "answer": true,
+     "explain": "He teased her with the word months earlier."
+    },
+    {
+     "type": "tf",
+     "topic": "7.1 Mariam",
+     "q": "Mariam stopped doing her homework once she started baking for paying customers.",
+     "answer": false,
+     "explain": "She still did homework at the kitchen table between batches."
+    }
+   ]
   }
  ]
 }
