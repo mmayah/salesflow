@@ -6499,6 +6499,1029 @@
      "explain": "من فوق لتحت."
     }
    ]
+  },
+  {
+   "title": "Leçon 2.2: Mon style préféré — le texte de Camille et Julie, les accessoires, ce/cet/cette/ces, porter-mettre-s'habiller et les sons [s] et [z] (pp.53-59)",
+   "unit": "Unité 2 · Les vêtements et la mode",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "كاميل بتحب:",
+     "options": [
+      "الموضة",
+      "الرياضة",
+      "الموسيقى",
+      "الطبخ"
+     ],
+     "answer": 0,
+     "explain": "« Camille adore la mode »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "ستايل كاميل بيوصف بأنه:",
+     "options": [
+      "عصري ومريح",
+      "كلاسيكي وغالي",
+      "رياضي بس",
+      "رسمي جدًا"
+     ],
+     "answer": 0,
+     "explain": "« des vêtements modernes et confortables »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "كاميل بتروح الثانوي بلبس:",
+     "options": [
+      "جينز أزرق وتيشيرت أبيض وسنيكرز",
+      "فستان أحمر وكعب",
+      "بالطو وقبعة",
+      "قميص وتاي"
+     ],
+     "answer": 0,
+     "explain": "« un jean bleu, un tee-shirt blanc et des baskets »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "لما الجو يبرد، كاميل بتلبس:",
+     "options": [
+      "بلوفر دافي وجاكيت أسود",
+      "شورت وصندل",
+      "فستان خفيف",
+      "قميص قصير"
+     ],
+     "answer": 0,
+     "explain": "« un pull chaud et un blouson noir »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "أخت كاميل اسمها:",
+     "options": [
+      "Julie",
+      "Léa",
+      "Sara",
+      "Lina"
+     ],
+     "answer": 0,
+     "explain": "« Sa sœur Julie »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "ستايل جولي مختلف: بتحب:",
+     "options": [
+      "الفستانات والجيبات والألوان الزاهية",
+      "الجينز والتيشيرت بس",
+      "البدل الرسمية",
+      "الملابس الرياضية"
+     ],
+     "answer": 0,
+     "explain": "« Elle aime les robes, les jupes et les couleurs vives »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "في الويك إند البنتين بيروحوا:",
+     "options": [
+      "المركز التجاري",
+      "المدرسة",
+      "المطعم",
+      "الحديقة"
+     ],
+     "answer": 0,
+     "explain": "« au centre commercial »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "بيروحوا المركز التجاري عشان:",
+     "options": [
+      "يشوفوا التشكيلات الجديدة ويقيسوا هدوم",
+      "ياكلوا",
+      "يلعبوا كورة",
+      "يدرسوا"
+     ],
+     "answer": 0,
+     "explain": "« regarder les nouvelles collections et essayer des vêtements »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "كاميل عايزة تشتري النهاردة:",
+     "options": [
+      "بالطو أزرق كحلي وإيشارب للشتا",
+      "فستان للحفلة",
+      "جزم رياضي",
+      "حقيبة سفر"
+     ],
+     "answer": 0,
+     "explain": "« un manteau bleu marine et une écharpe pour l'hiver »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« bleu marine » معناه:",
+     "options": [
+      "أزرق كحلي (بحرية)",
+      "أزرق فاتح",
+      "أزرق سماوي",
+      "أزرق مخضر"
+     ],
+     "answer": 0,
+     "explain": "bleu marine = كحلي غامق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "كاميل بتحب الهدوم:",
+     "options": [
+      "بسيطة بس أنيقة",
+      "غالية أوي",
+      "قديمة",
+      "ملونة جدًا"
+     ],
+     "answer": 0,
+     "explain": "« les vêtements simples mais élégants »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« Quand il fait froid » معناها:",
+     "options": [
+      "لما الجو يبرد",
+      "لما الجو يحر",
+      "لما تمطر",
+      "لما تطلع الشمس"
+     ],
+     "answer": 0,
+     "explain": "il fait froid = الجو بارد."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Camille aime les vêtements confortables.",
+     "answer": true,
+     "explain": "صح: modernes et confortables."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Julie aime les couleurs vives.",
+     "answer": true,
+     "explain": "صح: حسب النص."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Les deux filles font les achats au centre commercial.",
+     "answer": true,
+     "explain": "صح: يروحوا المركز التجاري."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Camille déteste les vêtements élégants.",
+     "answer": false,
+     "explain": "خطأ: هي بتحب البسيط الأنيق."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Camille veut acheter un manteau pour l'été.",
+     "answer": false,
+     "explain": "خطأ: pour l'hiver، للشتا."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Julie et Camille ont le même style.",
+     "answer": false,
+     "explain": "خطأ: « Sa sœur Julie a un style différent »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« une cravate » هي:",
+     "options": [
+      "كرافة (تاي)",
+      "حزام",
+      "وشاح",
+      "قبعة"
+     ],
+     "answer": 0,
+     "explain": "cravate = كرافة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« une montre » هي:",
+     "options": [
+      "ساعة يد",
+      "خاتم",
+      "عقد",
+      "حلق"
+     ],
+     "answer": 0,
+     "explain": "montre = ساعة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« une bague » هي:",
+     "options": [
+      "خاتم",
+      "ساعة",
+      "حلق",
+      "سلسلة"
+     ],
+     "answer": 0,
+     "explain": "bague = خاتم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« des boucles d'oreilles » هي:",
+     "options": [
+      "حلق (أقراط)",
+      "أسورة",
+      "خاتم",
+      "عقد"
+     ],
+     "answer": 0,
+     "explain": "boucles d'oreilles = حلق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« un collier » هو:",
+     "options": [
+      "عقد/سلسلة",
+      "حزام",
+      "قبعة",
+      "جوانتي"
+     ],
+     "answer": 0,
+     "explain": "collier = عقد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« un sac à main » هو:",
+     "options": [
+      "شنطة يد",
+      "شنطة سفر",
+      "شنطة مدرسة",
+      "حقيبة ظهر"
+     ],
+     "answer": 0,
+     "explain": "sac à main = شنطة يد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« des chaussettes » هي:",
+     "options": [
+      "شرابات",
+      "جزم",
+      "جوانتي",
+      "أحزمة"
+     ],
+     "answer": 0,
+     "explain": "chaussettes = شرابات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« une ceinture » هي:",
+     "options": [
+      "حزام",
+      "وشاح",
+      "قبعة",
+      "خاتم"
+     ],
+     "answer": 0,
+     "explain": "ceinture = حزام."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« une casquette » هي:",
+     "options": [
+      "كاب (قبعة بريمة)",
+      "قبعة شمس عريضة",
+      "بونيه صوف",
+      "إيشارب"
+     ],
+     "answer": 0,
+     "explain": "casquette = كاب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« un foulard » هو:",
+     "options": [
+      "وشاح/إيشارب قماش",
+      "حزام جلد",
+      "قبعة",
+      "ساعة"
+     ],
+     "answer": 0,
+     "explain": "foulard = وشاح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« des baskets » هي:",
+     "options": [
+      "سنيكرز (كوتشي رياضي)",
+      "بوت",
+      "صندل",
+      "شبشب"
+     ],
+     "answer": 0,
+     "explain": "baskets = أحذية رياضية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« Pour savoir l'heure, on a besoin d'___ . »",
+     "options": [
+      "une montre",
+      "une bague",
+      "un collier",
+      "une ceinture"
+     ],
+     "answer": 0,
+     "explain": "الساعة لمعرفة الوقت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« Je porte ___ de soleil car il fait chaud. »",
+     "options": [
+      "des lunettes",
+      "des chaussures",
+      "des boucles",
+      "des bagues"
+     ],
+     "answer": 0,
+     "explain": "lunettes de soleil = نظارة شمس."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« En hiver, je porte ___ autour du cou. »",
+     "options": [
+      "une écharpe",
+      "une casquette",
+      "un sac",
+      "une montre"
+     ],
+     "answer": 0,
+     "explain": "autour du cou = حول الرقبة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« Paul met ___ sur la tête. »",
+     "options": [
+      "une casquette",
+      "une ceinture",
+      "des chaussettes",
+      "un collier"
+     ],
+     "answer": 0,
+     "explain": "sur la tête = على الراس."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« Il regarde ___ pour savoir l'heure. »",
+     "options": [
+      "une montre",
+      "un sac",
+      "des lunettes",
+      "une bague"
+     ],
+     "answer": 0,
+     "explain": "نفس فكرة الساعة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« Elle va porter une robe et ___ d'oreilles. »",
+     "options": [
+      "des boucles",
+      "un chapeau",
+      "une bague",
+      "un sac"
+     ],
+     "answer": 0,
+     "explain": "boucles d'oreilles مع الفستان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« Il préfère mettre ___ noires. » (جمع مؤنث)",
+     "options": [
+      "des chaussettes",
+      "une casquette",
+      "un chapeau",
+      "des bracelets"
+     ],
+     "answer": 0,
+     "explain": "chaussettes جمع مؤنث → noires."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "في حوار سارة ولينا، سارة بتدور على:",
+     "options": [
+      "شنطتها",
+      "ساعتها",
+      "نظارتها",
+      "إيشاربها"
+     ],
+     "answer": 0,
+     "explain": "« Où est mon sac ? Je mets mes cahiers dedans »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "سارة قالت إنها مش شايفة كويس من غير:",
+     "options": [
+      "نظارتها",
+      "ساعتها",
+      "قلمها",
+      "شنطتها"
+     ],
+     "answer": 0,
+     "explain": "« Je ne vois pas bien sans elles » عن النظارة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Accessoires",
+     "q": "« des lunettes » كلمة:",
+     "options": [
+      "جمع دايمًا (elles)",
+      "مفرد مؤنث",
+      "مفرد مذكر",
+      "جمع مذكر"
+     ],
+     "answer": 0,
+     "explain": "lunettes جمع مؤنث → elles sont."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ pantalon » (مذكر مفرد)",
+     "options": [
+      "ce",
+      "cet",
+      "cette",
+      "ces"
+     ],
+     "answer": 0,
+     "explain": "pantalon مذكر يبدأ بساكن → ce."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ anorak » (مذكر يبدأ بمتحرك)",
+     "options": [
+      "cet",
+      "ce",
+      "cette",
+      "ces"
+     ],
+     "answer": 0,
+     "explain": "قبل متحرك: cet."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ chemise » (مؤنث مفرد)",
+     "options": [
+      "cette",
+      "ce",
+      "cet",
+      "ces"
+     ],
+     "answer": 0,
+     "explain": "chemise مؤنث → cette."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ chaussures » (جمع)",
+     "options": [
+      "ces",
+      "ce",
+      "cet",
+      "cette"
+     ],
+     "answer": 0,
+     "explain": "جمع → ces."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Préfères-tu ___ chemises ? »",
+     "options": [
+      "ces",
+      "ce",
+      "cet",
+      "cette"
+     ],
+     "answer": 0,
+     "explain": "chemises جمع → ces."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ tenue est très chic. »",
+     "options": [
+      "Cette",
+      "Ce",
+      "Cet",
+      "Ces"
+     ],
+     "answer": 0,
+     "explain": "tenue مؤنث → cette."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ est très joli, cette robe. »",
+     "options": [
+      "C'",
+      "Ce",
+      "Cet",
+      "Cette"
+     ],
+     "answer": 0,
+     "explain": "قبل est نستخدم c' (ce → c')."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Voulez-vous ___ pantalon ? »",
+     "options": [
+      "ce",
+      "cet",
+      "cette",
+      "ces"
+     ],
+     "answer": 0,
+     "explain": "pantalon مذكر → ce."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Elle adore porter ___ jupe. »",
+     "options": [
+      "cette",
+      "ce",
+      "cet",
+      "ces"
+     ],
+     "answer": 0,
+     "explain": "jupe مؤنث → cette."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Tu vas à ___ restaurant ? »",
+     "options": [
+      "ce",
+      "cet",
+      "cette",
+      "ces"
+     ],
+     "answer": 0,
+     "explain": "restaurant مذكر → ce."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je vais téléphoner à ___ ami. »",
+     "options": [
+      "cet",
+      "ce",
+      "cette",
+      "ces"
+     ],
+     "answer": 0,
+     "explain": "ami يبدأ بمتحرك → cet."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« je ___ une chemise » (porter)",
+     "options": [
+      "porte",
+      "portes",
+      "portez",
+      "porter"
+     ],
+     "answer": 0,
+     "explain": "je porte."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Préfères-tu ___ la jupe noire ? »",
+     "options": [
+      "porter",
+      "porte",
+      "portes",
+      "portez"
+     ],
+     "answer": 0,
+     "explain": "بعد préférer: المصدر porter."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Sara et ses amies ___ des vêtements à la mode. »",
+     "options": [
+      "portent",
+      "portes",
+      "porter",
+      "portons"
+     ],
+     "answer": 0,
+     "explain": "ils/elles → portent."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« je ___ un pantalon bleu » (mettre)",
+     "options": [
+      "mets",
+      "met",
+      "mettez",
+      "mettre"
+     ],
+     "answer": 0,
+     "explain": "je mets."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« À la plage, je ___ des lunettes de soleil. »",
+     "options": [
+      "mets",
+      "met",
+      "mettez",
+      "mettre"
+     ],
+     "answer": 0,
+     "explain": "je mets."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Vous voulez ___ à la mode ? »",
+     "options": [
+      "vous habiller",
+      "s'habiller",
+      "vous habillez",
+      "s'habille"
+     ],
+     "answer": 0,
+     "explain": "مع vous: vous habiller (مصدر انعكاسي)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Il ___ un jean et des baskets. » (mettre)",
+     "options": [
+      "met",
+      "mets",
+      "mettent",
+      "mettez"
+     ],
+     "answer": 0,
+     "explain": "il met."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Mes amis ___ des pulls chic. » (mettre)",
+     "options": [
+      "mettent",
+      "met",
+      "mets",
+      "mettez"
+     ],
+     "answer": 0,
+     "explain": "ils mettent (تضعيف t)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Nous ___ un jean le week-end. » (porter)",
+     "options": [
+      "portons",
+      "portent",
+      "portez",
+      "porte"
+     ],
+     "answer": 0,
+     "explain": "nous portons."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Elles ___ toujours élégamment. » (s'habiller)",
+     "options": [
+      "s'habillent",
+      "s'habille",
+      "vous habillez",
+      "s'habiller"
+     ],
+     "answer": 0,
+     "explain": "elles s'habillent."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Mona : Qu'est-ce que tu ___ aujourd'hui ? » (porter)",
+     "options": [
+      "portes",
+      "porte",
+      "porter",
+      "portez"
+     ],
+     "answer": 0,
+     "explain": "tu portes."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Dalia : J'aime ___ une jupe bleue. » (porter)",
+     "options": [
+      "porter",
+      "porte",
+      "portes",
+      "portez"
+     ],
+     "answer": 0,
+     "explain": "بعد aimer: المصدر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Votre mère ___ toujours très élégamment ! » (s'habiller)",
+     "options": [
+      "s'habille",
+      "s'habillent",
+      "vous habillez",
+      "s'habiller"
+     ],
+     "answer": 0,
+     "explain": "votre mère = elle → s'habille."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "تصريف mettre مع nous:",
+     "options": [
+      "mettons",
+      "mettez",
+      "mettent",
+      "mets"
+     ],
+     "answer": 0,
+     "explain": "nous mettons."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "صوت [s] في « un sac » يكتب بحرفي:",
+     "options": [
+      "ss",
+      "z",
+      "x",
+      "ç"
+     ],
+     "answer": 0,
+     "explain": "sac: الحرف s في أول الكلمة يُنطق [s]، والكتاب يذكر ss في الكلمات مثل un sac، des baskets."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "أي كلمة فيها صوت [s] من « c + e/i/y »؟",
+     "options": [
+      "ceinture",
+      "magazine",
+      "maison",
+      "blouse"
+     ],
+     "answer": 0,
+     "explain": "ceinture: c قبل e = [s]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« garçon » فيها صوت [s] بسبب:",
+     "options": [
+      "الحرف ç (سيديّا)",
+      "الحرف z",
+      "الحرف x",
+      "حرفي ss"
+     ],
+     "answer": 0,
+     "explain": "ç يُنطق [s] دائمًا: garçon, français, leçon."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« six » و « dix » و « soixante » فيها صوت [s] مكتوب بـ:",
+     "options": [
+      "x",
+      "ç",
+      "ss",
+      "z"
+     ],
+     "answer": 0,
+     "explain": "x = [s] في six, dix, soixante."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« magazine » فيها صوت:",
+     "options": [
+      "[z]",
+      "[s]",
+      "[k]",
+      "[g]"
+     ],
+     "answer": 0,
+     "explain": "z = [z]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« une maison » فيها صوت [z] لأن:",
+     "options": [
+      "حرف s بين متحركين",
+      "الحرف s في الأول",
+      "فيها ç",
+      "فيها x"
+     ],
+     "answer": 0,
+     "explain": "s بين متحركين = [z]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« une blouse » و « une chemise » فيهم s بين متحركين ينطق:",
+     "options": [
+      "[z]",
+      "[s]",
+      "[ks]",
+      "صامت"
+     ],
+     "answer": 0,
+     "explain": "القاعدة: s بين متحركين = [z]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« des enfants » فيها وصل بـ:",
+     "options": [
+      "[z]",
+      "[s]",
+      "[t]",
+      "[n]"
+     ],
+     "answer": 0,
+     "explain": "des + متحرك = [z]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« deux amis » فيها وصل بـ:",
+     "options": [
+      "[z]",
+      "[t]",
+      "[d]",
+      "[k]"
+     ],
+     "answer": 0,
+     "explain": "x de liaison في deux/six = [z]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« six enfants » تُنطق:",
+     "options": [
+      "[sizɑ̃fɑ̃]",
+      "[siɑ̃fɑ̃]",
+      "[siksɑ̃fɑ̃]",
+      "[sistɑ̃fɑ̃]"
+     ],
+     "answer": 0,
+     "explain": "x de liaison = [z]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "أي كلمة فيها [s] مكتوب بـ «ç»؟",
+     "options": [
+      "français",
+      "magazine",
+      "maison",
+      "deux amis"
+     ],
+     "answer": 0,
+     "explain": "français فيها ç."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "أي كلمة فيها صوت [z]؟",
+     "options": [
+      "zéro",
+      "sac",
+      "casquette",
+      "leçon"
+     ],
+     "answer": 0,
+     "explain": "zéro: z = [z]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« des chaussettes » أول صوت في chaussettes هو:",
+     "options": [
+      "[ʃ] (ش)",
+      "[s]",
+      "[z]",
+      "[k]"
+     ],
+     "answer": 0,
+     "explain": "ch = [ʃ]، والحرف ss جوه الكلمة = [s]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« des accessoires » فيها وصل بـ[z] لأن:",
+     "options": [
+      "des قبل متحرك (a)",
+      "الكلمة جمع",
+      "فيها ss",
+      "فيها c"
+     ],
+     "answer": 0,
+     "explain": "des accessoires: liaison [z]."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب من الراس للرجلين:",
+     "items": [
+      "Une casquette",
+      "Un collier",
+      "Une ceinture",
+      "Des chaussettes",
+      "Des baskets"
+     ],
+     "explain": "من فوق لتحت."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب تصريف porter مع الضمائر:",
+     "items": [
+      "je porte",
+      "tu portes",
+      "il porte",
+      "nous portons",
+      "vous portez",
+      "ils portent"
+     ],
+     "explain": "تصريف porter في المضارع."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب خطوات التسوق في المركز التجاري حسب النص:",
+     "items": [
+      "Elles regardent les nouvelles collections.",
+      "Elles choisissent des vêtements.",
+      "Elles essaient des vêtements.",
+      "Camille achète un manteau et une écharpe."
+     ],
+     "explain": "حسب وصف النص."
+    }
+   ]
   }
  ]
 }
