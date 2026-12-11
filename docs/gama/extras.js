@@ -206,3 +206,66 @@ function agingSheet(s){const H=[['العميل','المحافظة','المركز
 window.exportAgingXlsx=()=>{try{const s=store(),bytes=buildXlsx([{name:'أعمار الديون',rows:agingSheet(s)}]),name='AGING-'+TODAY()+'.xlsx';
  if(window.BHPBridge&&BHPBridge.saveFile){let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));BHPBridge.saveFile(name,btoa(bin));return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){alert('حصلت مشكلة في التصدير: '+e.message)}};
+
+/* ===== المظهر (دارك / لايت + لون التطبيق) ===== */
+const ACCENTS=[['أخضر','#0f5c4d','#17806b','#0b3b31'],['أزرق','#1d4ed8','#3b82f6','#172554'],['بنفسجي','#6d28d9','#8b5cf6','#2e1065'],['تركواز','#0d9488','#14b8a6','#134e4a'],['نبيتي','#b91c1c','#ef4444','#450a0a'],['برتقالي','#b45309','#f59e0b','#451a03']];
+const THKEY=KEY+'.theme';
+function thGet(){try{const o=JSON.parse(localStorage.getItem(THKEY))||{};return{m:o.m==='dark'?'dark':'light',a:(o.a>=0&&o.a<ACCENTS.length)?+o.a:0}}catch(e){return{m:'light',a:0}}}
+function thSet(p){const t=Object.assign(thGet(),p);try{localStorage.setItem(THKEY,JSON.stringify(t))}catch(e){}thApply();if(typeof render==='function')render()}
+window.thSetMode=m=>thSet({m:m});
+window.thSetAccent=i=>thSet({a:+i||0});
+function thApply(){const t=thGet(),a=ACCENTS[t.a]||ACCENTS[0],d=t.m==='dark';
+ const r=document.documentElement;r.setAttribute('data-th',d?'dark':'light');
+ r.style.setProperty('--acc',a[1]);r.style.setProperty('--acc2',a[2]);r.style.setProperty('--accD',a[3]);
+ let s=document.getElementById('thm');if(!s){s=document.createElement('style');s.id='thm';document.head.appendChild(s)}
+ s.textContent='header{background:linear-gradient(135deg,'+a[3]+','+a[1]+')!important}'
+  +'button.add,a.add{background:'+a[1]+'!important}.add.grey{background:#5b6472!important}'
+  +'nav button.on{background:'+a[2]+'!important;color:#fff!important}'
+  +'.sec h3,.row .no{color:'+(d?a[2]:a[1])+'!important}'
+  +'.card b{color:'+(d?a[2]:a[1])+'!important}'
+  +'.wlcm{background:linear-gradient(135deg,'+a[3]+','+a[1]+')!important}.bar i{background:'+a[2]+'!important}'
+  +(d?('body{background:#0e1420;color:#e7ecf6}'
+   +'.card,.panel,.sec,#lst,.dcard,.prow,.gblock,.line,.gate,.wbox{background:#172032!important;color:#e7ecf6!important;box-shadow:0 1px 3px #0006}'
+   +'.sec .row,#lst .row{background:#172032!important}'
+   +'.row{border-bottom-color:#243049}'
+   +'input,select,textarea{background:#0f1726!important;color:#e7ecf6!important;border-color:#2b3750}'
+   +'.hint,.card small,.gate .hint,.sec small{color:#93a1b8!important}'
+   +'.sfbar input,.sfbar select{background:#0f1726!important;color:#e7ecf6!important}'
+   +'nav button{color:#c8d3e6}.gt{border-color:#243049}'
+   +'.pinvw,.pinvw *{background:#fff!important;color:#000!important}'):'');
+ if(!document.getElementById('thmprint')){const p=document.createElement('style');p.id='thmprint';p.textContent='@media print{body{background:#fff!important;color:#000!important}.pinv,.pinv *{background:#fff!important;color:#000!important}}';document.head.appendChild(p)}
+}
+function lookTab(){const t=thGet();
+ return '<div class=sec><h3>الوضع</h3><div class=inl><button class="add sm '+(t.m==='dark'?'grey':'')+'" onclick="thSetMode(\'light\')">☀ لايت</button><button class="add sm '+(t.m==='dark'?'':'grey')+'" onclick="thSetMode(\'dark\')">🌙 دارك</button></div><p class=hint>الاختيار بيتحفظ على الجهاز ويفضل زي ما هو.</p></div>'
+ +'<div class=sec><h3>لون التطبيق</h3><div class=inl>'+ACCENTS.map((c,i)=>'<button onclick="thSetAccent('+i+')" title="'+c[0]+'" style="flex:none;padding:0;min-height:0;width:44px;height:44px;border-radius:50%;border:3px solid '+(i===t.a?'#ffd75e':'transparent')+';background:'+c[1]+';cursor:pointer"></button>').join('')+'</div><p class=hint>اللون الحالي: '+ACCENTS[t.a][0]+'.</p></div>'}
+
+/* ===== الحساب ===== */
+function accErr(e){const c=((e&&e.code)||(e&&e.message)||'')+'';
+ if(/wrong-password|invalid-credential|invalid-login/.test(c))return 'كلمة السر الحالية غلط.';
+ if(/requires-recent-login|recent/.test(c))return 'محتاج تسجيل دخول حديث. اعمل خروج وادخل تاني وجرب.';
+ if(/email-already-in-use/.test(c))return 'الإيميل ده مستخدم في حساب تاني.';
+ if(/invalid-email/.test(c))return 'صيغة الإيميل مش صح.';
+ if(/weak-password/.test(c))return 'كلمة السر الجديدة ضعيفة (٦ حروف على الأقل).';
+ if(/network/.test(c))return 'مفيش إنترنت.';
+ if(/too-many/.test(c))return 'محاولات كتير، استنى شوية وجرب تاني.';
+ if(/no-user/.test(c))return 'مش مسجل دخول.';
+ return 'حصلت مشكلة: '+c}
+function accTab(){const em=(window.cloudUserEmail?cloudUserEmail():'');
+ return '<div class=sec><h3>الحساب</h3><p class=hint>الإيميل الحالي: <b dir=ltr>'+esc(em||'—')+'</b></p></div>'
+ +'<div class=sec><h3>تغيير الإيميل</h3><label class=fl>الإيميل الجديد<input id=accnew type=email dir=ltr placeholder="new@example.com" autocomplete=email></label><label class=fl>كلمة السر الحالية<input id=accmailpw type=password autocomplete=current-password></label><button class="add sm" onclick="accChangeEmail()">تغيير الإيميل</button><p class=hint>هيتبعت لينك تأكيد على الإيميل الجديد، والإيميل ما بيتغيرش غير لما تفتح اللينك وتأكده.</p></div>'
+ +'<div class=sec><h3>تغيير كلمة السر</h3><label class=fl>كلمة السر الحالية<input id=accpw0 type=password autocomplete=current-password></label><label class=fl>كلمة السر الجديدة<input id=accpw1 type=password autocomplete=new-password></label><label class=fl>تأكيد كلمة السر الجديدة<input id=accpw2 type=password autocomplete=new-password></label><button class="add sm" onclick="accChangePw()">تغيير كلمة السر</button><p class=hint>كلمة السر الحالية مطلوبة للتأكيد. لو ظهر إن لازم تسجيل دخول حديث، اخرج وادخل تاني وجرب.</p></div>'
+ +'<div class=sec><h3>الجلسة</h3><button class="add sm grey" onclick="cloudSignOut()">🔒 خروج من الحساب</button></div>'}
+window.accChangePw=async()=>{const a=document.getElementById('accpw0'),b=document.getElementById('accpw1'),c2=document.getElementById('accpw2');
+ if(!a||!b||!c2)return;const cur=a.value,nw=b.value,cf=c2.value;
+ if(!cur){alert('اكتب كلمة السر الحالية.');return}
+ if(!nw||nw.length<6){alert('كلمة السر الجديدة لازم ٦ حروف على الأقل.');return}
+ if(nw!==cf){alert('تأكيد كلمة السر مش مطابق.');return}
+ if(!window.cloudChangePw){alert('تغيير كلمة السر محتاج نت.');return}
+ try{await cloudChangePw(cur,nw);a.value=b.value=c2.value='';alert('اتغيرت كلمة السر ✔')}catch(e){alert(accErr(e))}};
+window.accChangeEmail=async()=>{const n=document.getElementById('accnew'),p=document.getElementById('accmailpw');
+ if(!n||!p)return;const ne=String(n.value||'').trim(),pw=p.value;
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ne)){alert('اكتب إيميل جديد صح.');return}
+ if(!pw){alert('اكتب كلمة السر الحالية.');return}
+ if(!window.cloudChangeEmail){alert('تغيير الإيميل محتاج نت.');return}
+ try{await cloudChangeEmail(pw,ne);p.value='';alert('بعتنالك لينك تأكيد على '+ne+'. افتح اللينك وبعدها الإيميل يتغير.')}catch(e){alert(accErr(e))}};
+thApply();
