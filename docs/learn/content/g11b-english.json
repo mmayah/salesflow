@@ -5048,6 +5048,363 @@
      "explain": "Self-image links back to the Nadia text and the highlight-reel effect."
     }
    ]
+  },
+  {
+   "title": "Unit 3: Echoes of the Past - Sites of Memory (Section A)",
+   "unit": "Unit 3 · Concept 3: Identity",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Unit 3 overview",
+     "q": "Unit 3 is titled:",
+     "options": [
+      "Echoes of the Past",
+      "Leisure Time",
+      "Living Well in a Complex World",
+      "Whose Responsibility Is It?"
+     ],
+     "answer": 0,
+     "explain": "It sits under Concept 3: Identity."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 overview",
+     "q": "Unit 3 explores identity through:",
+     "options": [
+      "how memory and history are created, kept and sometimes debated in Egypt and the wider world",
+      "how to spend free time",
+      "how to manage stress",
+      "how to run a business"
+     ],
+     "answer": 0,
+     "explain": "The unit has four integrated lessons across the four key skills."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 overview",
+     "q": "The Reading objective of Unit 3 is to:",
+     "options": [
+      "analyse historical narratives and identify the writer's viewpoint",
+      "memorise dates",
+      "write a diary entry",
+      "listen for numbers only"
+     ],
+     "answer": 0,
+     "explain": "Viewpoint is the key reading skill of the unit."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 overview",
+     "q": "The Listening objective of Unit 3 is to:",
+     "options": [
+      "listen to media reports about discoveries and distinguish between stated and unstated information",
+      "identify intensifiers",
+      "take notes on sports",
+      "compare prices"
+     ],
+     "answer": 0,
+     "explain": "Stated vs unstated is the listening focus."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 overview",
+     "q": "The Writing objective of Unit 3 is to write:",
+     "options": [
+      "a discursive paragraph that weighs different perspectives, uses concession clauses and supports ideas with evidence",
+      "a diary entry",
+      "an opinion paragraph only",
+      "a formal letter of complaint"
+     ],
+     "answer": 0,
+     "explain": "Concession clauses are the grammar focus."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 overview",
+     "q": "One content objective of Unit 3 is to:",
+     "options": [
+      "identify how sites of memory preserve collective identity",
+      "calculate averages",
+      "describe a recipe",
+      "learn the periodic table"
+     ],
+     "answer": 0,
+     "explain": "Others cover museums, social media, viral content and the JRE framework."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 overview",
+     "q": "A language objective of Unit 3 is to use:",
+     "options": [
+      "prepositional phrases of place and time accurately",
+      "the passive voice only",
+      "reported speech only",
+      "gerunds only"
+     ],
+     "answer": 0,
+     "explain": "Along with concession clauses."
+    },
+    {
+     "type": "mcq",
+     "topic": "Unit 3 inquiry",
+     "q": "The inquiry question of Unit 3 asks:",
+     "options": [
+      "how the places, institutions and digital platforms we use to preserve the past shape the stories we tell",
+      "why people travel",
+      "how museums make money",
+      "who built the pyramids"
+     ],
+     "answer": 0,
+     "explain": "It links memory, institutions and platforms."
+    },
+    {
+     "type": "mcq",
+     "topic": "Timeline",
+     "q": "According to the timeline, in 3100 BC:",
+     "options": [
+      "King Narmer united Upper and Lower Egypt and the first hieroglyphic records were created",
+      "Alexander the Great founded Alexandria",
+      "Champollion deciphered the Rosetta Stone",
+      "the Egyptian Museum was founded"
+     ],
+     "answer": 0,
+     "explain": "It is the first milestone on the timeline."
+    },
+    {
+     "type": "mcq",
+     "topic": "Timeline",
+     "q": "According to the timeline, Alexandria was founded in:",
+     "options": [
+      "332 BC",
+      "3100 BC",
+      "1822 AD",
+      "1858 AD"
+     ],
+     "answer": 0,
+     "explain": "Alexander the Great founded it."
+    },
+    {
+     "type": "mcq",
+     "topic": "Timeline",
+     "q": "What happened in 1822 AD?",
+     "options": [
+      "Champollion deciphered the Rosetta Stone, so ancient Egyptian writing was finally understood",
+      "The Egyptian Museum opened to the public",
+      "The GEM opened",
+      "Narmer united Egypt"
+     ],
+     "answer": 0,
+     "explain": "Decipherment opened ancient texts to modern readers."
+    },
+    {
+     "type": "mcq",
+     "topic": "Timeline",
+     "q": "When was the Egyptian Museum founded in Cairo?",
+     "options": [
+      "1858 AD, and it opened to the public in 1902",
+      "1822 AD, and it opened in 1858",
+      "1902 AD, and it opened in 2025",
+      "2025 AD"
+     ],
+     "answer": 0,
+     "explain": "The timeline separates the founding from the public opening."
+    },
+    {
+     "type": "mcq",
+     "topic": "Timeline",
+     "q": "The Grand Egyptian Museum (GEM) opened to the public on:",
+     "options": [
+      "4 November 2025",
+      "1 January 2020",
+      "4 November 1902",
+      "30 June 2011"
+     ],
+     "answer": 0,
+     "explain": "It is the last milestone on the timeline."
+    },
+    {
+     "type": "mcq",
+     "topic": "Timeline",
+     "q": "Which milestone on the timeline came first?",
+     "options": [
+      "King Narmer uniting Upper and Lower Egypt",
+      "Alexander founding Alexandria",
+      "Champollion deciphering the Rosetta Stone",
+      "The Egyptian Museum being founded"
+     ],
+     "answer": 0,
+     "explain": "3100 BC comes before 332 BC."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.1",
+     "q": "Section 3.1 of Unit 3 is titled:",
+     "options": [
+      "Sites of Memory",
+      "Historical Landscape",
+      "Echoes of the Past",
+      "Personal Landmark"
+     ],
+     "answer": 0,
+     "explain": "Section A of the unit is 'Historical Landscape'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.1",
+     "q": "Why do ancient monuments and historical sites matter, according to the section?",
+     "options": [
+      "They preserve the identity and heritage of nations and reflect the achievements of past civilizations",
+      "They attract tourists only",
+      "They are cheap to maintain",
+      "They replace museums"
+     ],
+     "answer": 0,
+     "explain": "They also help people understand their history more deeply."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.1",
+     "q": "Exploring historical landmarks allows visitors to:",
+     "options": [
+      "connect with the past, appreciate cultural values and learn lessons that influence society and future generations",
+      "avoid learning history",
+      "earn money",
+      "forget the present"
+     ],
+     "answer": 0,
+     "explain": "The section stresses lessons that continue to influence society."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.1",
+     "q": "The inquiry question of section 3.1 asks what makes a place a 'site of memory' and:",
+     "options": [
+      "how it is different from an ordinary historical building",
+      "how much it costs to visit",
+      "who built it",
+      "when it was restored"
+     ],
+     "answer": 0,
+     "explain": "The distinction between a site of memory and an ordinary old building is the key idea."
+    },
+    {
+     "type": "mcq",
+     "topic": "Karnak",
+     "q": "The landmark analysed in section 3.1 is:",
+     "options": [
+      "Karnak Temple",
+      "The Great Pyramid of Giza",
+      "The Egyptian Museum",
+      "Alexandria's library"
+     ],
+     "answer": 0,
+     "explain": "The listening is titled 'The Stones That Remember: A Walk Through Karnak'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Karnak",
+     "q": "The listening title 'The Stones That Remember' suggests that:",
+     "options": [
+      "the stones of the temple carry and preserve memory of the past",
+      "the stones are new",
+      "the temple is empty",
+      "the stones were moved recently"
+     ],
+     "answer": 0,
+     "explain": "Memory is personified in the stones."
+    },
+    {
+     "type": "mcq",
+     "topic": "Karnak",
+     "q": "One view in the JRE box says Karnak is full of memories from the past because:",
+     "options": [
+      "it was built and changed over about two thousand years, so the past is still there for us to see",
+      "it was built in one year",
+      "it is a modern copy",
+      "it is only a ruin"
+     ],
+     "answer": 0,
+     "explain": "About two thousand years of building and change."
+    },
+    {
+     "type": "mcq",
+     "topic": "Karnak",
+     "q": "The other view in the JRE box asks:",
+     "options": [
+      "'Whose voices should shape its story?'",
+      "'How much did it cost?'",
+      "'Who owns the land?'",
+      "'When will it be rebuilt?'"
+     ],
+     "answer": 0,
+     "explain": "It argues that a historical place stays alive when each new generation gives it new meaning."
+    },
+    {
+     "type": "mcq",
+     "topic": "Karnak",
+     "q": "According to the second view, a historical place stays 'alive' when:",
+     "options": [
+      "each new generation gives it a new meaning",
+      "it is never visited",
+      "it is rebuilt in concrete",
+      "it is closed to the public"
+     ],
+     "answer": 0,
+     "explain": "Memory is not fixed; it is renewed."
+    },
+    {
+     "type": "mcq",
+     "topic": "Karnak",
+     "q": "The Hypostyle Hall at Karnak contains:",
+     "options": [
+      "134 massive columns",
+      "34 columns",
+      "1340 columns",
+      "no columns"
+     ],
+     "answer": 0,
+     "explain": "The listening task asks students to complete this figure."
+    },
+    {
+     "type": "mcq",
+     "topic": "Karnak",
+     "q": "The speaker contrasts 'silence' with 'size' at the beginning of the recording. The effect is to:",
+     "options": [
+      "make the reader feel how huge and still the temple is",
+      "describe the weather",
+      "introduce the pharaohs",
+      "criticise tourism"
+     ],
+     "answer": 0,
+     "explain": "The contrast between stillness and scale is the opening image."
+    },
+    {
+     "type": "mcq",
+     "topic": "Karnak",
+     "q": "The speaker describes Karnak as 'a landscape of accumulated memory'. This means:",
+     "options": [
+      "layer upon layer of building, inscription and meaning has gathered there over centuries",
+      "the site is empty of meaning",
+      "memory is lost there",
+      "it is a natural landscape"
+     ],
+     "answer": 0,
+     "explain": "Accumulated = gathered over time."
+    },
+    {
+     "type": "mcq",
+     "topic": "Karnak",
+     "q": "According to the recording, history is not only observed but also:",
+     "options": [
+      "carried forward",
+      "forgotten",
+      "sold",
+      "hidden"
+     ],
+     "answer": 0,
+     "explain": "Each generation takes part in carrying it forward."
+    }
+   ]
   }
  ]
 }
