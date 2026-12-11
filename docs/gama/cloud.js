@@ -2,7 +2,7 @@
    Same project and accounts as SalesFlow. Data lives in users/{uid}/state/gmmeta + gmc0..gmcN
    so v1 (meta/cN) and v2 (v2meta/v2cN) stay untouched. No rules change needed. */
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,reauthenticateWithCredential,EmailAuthProvider,updatePassword,verifyBeforeUpdateEmail} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {getFirestore,doc,getDoc,setDoc,onSnapshot,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const FB={apiKey:"AIzaSyCmQnJtVmOTOC_8mYlcUXw_obm9npJVcAo",authDomain:"salesflow-ad591.firebaseapp.com",projectId:"salesflow-ad591",storageBucket:"salesflow-ad591.firebasestorage.app",messagingSenderId:"450219506556",appId:"1:450219506556:web:cea176fd47241a577242f9"};
 const app=initializeApp(FB),auth=getAuth(app),db=getFirestore(app);
@@ -48,6 +48,11 @@ async function initialSync(){const snap=await getDoc(doc(db,'users',uid,'state',
  else setSt('☁ متزامن');
  return 'ok'}
 function listen(){if(unsub)unsub();unsub=onSnapshot(doc(db,'users',uid,'state','gmmeta'),s=>{if(!s.exists()||s.metadata.hasPendingWrites)return;const m=s.data();if(m.by===DEV)return;if(m.mt>mtLocal())applyRemote(m,true).catch(e=>console.warn(e))},e=>console.warn(e))}
+window.cloudUserEmail=()=>{try{return (auth.currentUser&&auth.currentUser.email)||''}catch(e){return ''}};
+async function reauth(cur){const u=auth.currentUser;if(!u)throw new Error('no-user');
+ await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,cur));return u}
+window.cloudChangePw=async(cur,nw)=>{const u=await reauth(cur);await updatePassword(u,nw);return true};
+window.cloudChangeEmail=async(cur,ne)=>{const u=await reauth(cur);await verifyBeforeUpdateEmail(u,ne);return true};
 window.cloudSyncNow=async()=>{if(!uid)return;try{await push()}catch(e){}};
 window.cloudSignOut=async()=>{if(localStorage.getItem(DIRTY)){if(!confirm('فيه تعديلات لسه متحفظتش في السحابة. لو خرجت دلوقتي ممكن تضيع. تخرج برضه؟'))return}
  if(unsub)unsub();localStorage.removeItem(KEY);localStorage.removeItem(MT);localStorage.removeItem(DIRTY);await signOut(auth);location.reload()};
