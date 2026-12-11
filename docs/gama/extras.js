@@ -166,7 +166,7 @@ function VRep(){const s=store(),m=repMonth,c=s.cfg;
  if(repTab==='exp')return repBar()+repExpHtml(s);
  const invs=s.invoices.filter(v=>mkey(v.date)===m),sales=r2(invs.reduce((a,v)=>a+(+v.total||0),0)-retIn(s,d=>mkey(d)===m));
  const pays=s.payments.filter(p=>mkey(p.date)===m),coll=r2(pays.reduce((a,p)=>a+p.amount,0)+invs.reduce((a,v)=>a+(+v.paid||0),0));
- const rows=s.customers.map(x=>{const L=ledger(s,x.id);const ci=invs.filter(v=>v.customer_id===x.id);const buy=r2(ci.reduce((a,v)=>a+(+v.total||0),0));const col=r2(pays.filter(p=>p.customer_id===x.id).reduce((a,p)=>a+p.amount,0)+ci.reduce((a,v)=>a+(+v.paid||0),0));return{c:x,L,buy,col,n:ci.length}});
+ const rows=s.customers.map(x=>{const L=ledger(s,x.id);const ci=invs.filter(v=>v.customer_id===x.id);const buy=r2(ci.reduce((a,v)=>a+(+v.total||0),0)-(s.returns||[]).filter(r=>r.customer_id===x.id&&mkey(r.date)===m).reduce((t,r)=>t+(+r.value||0),0));const col=r2(pays.filter(p=>p.customer_id===x.id).reduce((a,p)=>a+p.amount,0)+ci.reduce((a,v)=>a+(+v.paid||0),0));return{c:x,L,buy,col,n:ci.length}});
  const out=r2(rows.reduce((a,r)=>a+Math.max(0,r.L.balance),0));
  const topBuy=rows.filter(r=>r.buy>0).sort((a,b)=>b.buy-a.buy).slice(0,10),topDebt=rows.filter(r=>r.L.balance>0).sort((a,b)=>b.L.balance-a.L.balance).slice(0,10);
  const G={};rows.forEach(r=>{const g=r.c.gov||'بدون محافظة';const o=G[g]=G[g]||{buy:0,col:0,debt:0,n:0};o.buy+=r.buy;o.col+=r.col;o.debt+=Math.max(0,r.L.balance);o.n+=r.n});
