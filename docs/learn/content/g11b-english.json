@@ -5405,6 +5405,753 @@
      "explain": "Each generation takes part in carrying it forward."
     }
    ]
+  },
+  {
+   "title": "Unit 3: Museums as Storytellers, Vocabulary & Prepositions (Section B)",
+   "unit": "Unit 3 · Concept 3: Identity",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "massive means:",
+     "options": [
+      "extremely large in size",
+      "built up or collected over time",
+      "converted into signs or symbols",
+      "strong love and care for someone or something"
+     ],
+     "answer": 0,
+     "explain": "massive = extremely large."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "accumulated means:",
+     "options": [
+      "built up or collected over time",
+      "extremely large in size",
+      "written or carved into a surface",
+      "a person who speaks for others"
+     ],
+     "answer": 0,
+     "explain": "accumulated = gathered over time."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "representative means:",
+     "options": [
+      "a person who speaks for others",
+      "an ancient Egyptian statue with a lion's body and a ram's head",
+      "strong love and care",
+      "extremely large in size"
+     ],
+     "answer": 0,
+     "explain": "A representative acts or speaks on behalf of others."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "inscribed means:",
+     "options": [
+      "written or carved into a surface",
+      "converted into signs or symbols to carry meaning",
+      "built up over time",
+      "extremely large"
+     ],
+     "answer": 0,
+     "explain": "Inscriptions are carved or written on stone."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "encoded means:",
+     "options": [
+      "converted into signs or symbols to carry meaning",
+      "written on paper",
+      "spoken aloud",
+      "broken into pieces"
+     ],
+     "answer": 0,
+     "explain": "Hieroglyphs encode meaning in signs."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "devotion means:",
+     "options": [
+      "strong love and care for someone or something",
+      "the state of being forgotten",
+      "a type of column",
+      "a written record"
+     ],
+     "answer": 0,
+     "explain": "devotion = deep commitment."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "a ram-headed sphinx is:",
+     "options": [
+      "an ancient Egyptian statue with a lion's body and a ram's head",
+      "a statue with a human head",
+      "a temple column",
+      "a carved wall relief"
+     ],
+     "answer": 0,
+     "explain": "The avenue at Karnak is lined with ram-headed sphinxes."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "Choose the word that completes the sentence: The columns of the Hypostyle Hall are _______, rising far above the visitors.",
+     "options": [
+      "massive",
+      "inscribed",
+      "devoted",
+      "accumulated"
+     ],
+     "answer": 0,
+     "explain": "massive describes huge size."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "Choose the word that completes the sentence: The names of the kings were _______ on the temple walls.",
+     "options": [
+      "inscribed",
+      "accumulated",
+      "massive",
+      "encoded"
+     ],
+     "answer": 0,
+     "explain": "Carved into the wall = inscribed."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "Choose the word that completes the sentence: Over centuries, layer upon layer of building had _______ at Karnak.",
+     "options": [
+      "accumulated",
+      "inscribed",
+      "represented",
+      "devoted"
+     ],
+     "answer": 0,
+     "explain": "accumulated = gathered over time."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions of place",
+     "q": "Which phrase correctly completes: We met _______ the entrance.",
+     "options": [
+      "at",
+      "in",
+      "on",
+      "across"
+     ],
+     "answer": 0,
+     "explain": "at + a specific location."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions of place",
+     "q": "Which preposition goes with an enclosed space or area, as in '___ the Hypostyle Hall'?",
+     "options": [
+      "in",
+      "at",
+      "on",
+      "along"
+     ],
+     "answer": 0,
+     "explain": "in + enclosed space or area."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions of place",
+     "q": "Which preposition goes with a surface or a date, as in '___ the wall' and '___ the 14th of October'?",
+     "options": [
+      "on",
+      "in",
+      "at",
+      "during"
+     ],
+     "answer": 0,
+     "explain": "on + surface / date."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions of place",
+     "q": "'_______ the Nile Valley' describes a wide area.",
+     "options": [
+      "across",
+      "along",
+      "at",
+      "during"
+     ],
+     "answer": 0,
+     "explain": "across + wide area."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions of place",
+     "q": "'_______ the avenue of sphinxes' describes a linear space.",
+     "options": [
+      "along",
+      "across",
+      "in",
+      "for"
+     ],
+     "answer": 0,
+     "explain": "along + linear space."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions of time",
+     "q": "'_______ the reign of Ramesses II' uses which preposition?",
+     "options": [
+      "during",
+      "for",
+      "across",
+      "at"
+     ],
+     "answer": 0,
+     "explain": "during + period."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions of time",
+     "q": "'_______ more than two thousand years' expresses duration.",
+     "options": [
+      "for",
+      "during",
+      "at",
+      "on"
+     ],
+     "answer": 0,
+     "explain": "for + duration."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions of time",
+     "q": "'_______ the 12th century to the present day' expresses a range.",
+     "options": [
+      "from",
+      "since",
+      "during",
+      "across"
+     ],
+     "answer": 0,
+     "explain": "from ... to ... expresses range in time or place."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions of time",
+     "q": "Prepositional phrases of time are essential in historical writing because they establish:",
+     "options": [
+      "sequence and duration",
+      "the writer's opinion only",
+      "the number of visitors",
+      "the price of tickets"
+     ],
+     "answer": 0,
+     "explain": "Place phrases establish location; time phrases establish sequence and duration."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions: gap fill",
+     "q": "Ahmed and his family visited Luxor last weekend. They arrived _______ the morning.",
+     "options": [
+      "in",
+      "on",
+      "at",
+      "during"
+     ],
+     "answer": 0,
+     "explain": "in the morning."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions: gap fill",
+     "q": "Later, they walked _______ the Nile and took many photos.",
+     "options": [
+      "along",
+      "across",
+      "during",
+      "for"
+     ],
+     "answer": 0,
+     "explain": "along a linear space (the river bank)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions: gap fill",
+     "q": "They had lunch _______ a small restaurant near the river.",
+     "options": [
+      "at",
+      "in",
+      "during",
+      "along"
+     ],
+     "answer": 0,
+     "explain": "at a specific place."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions: gap fill",
+     "q": "_______ the end of the day, they were tired but very happy.",
+     "options": [
+      "By",
+      "For",
+      "Across",
+      "Along"
+     ],
+     "answer": 0,
+     "explain": "By the end of the day = time limit."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions: error correction",
+     "q": "Find the mistake: 'On the entrance, visitors admire the avenue of sphinxes.' The correct phrase is:",
+     "options": [
+      "At the entrance",
+      "In the entrance",
+      "Along the entrance",
+      "During the entrance"
+     ],
+     "answer": 0,
+     "explain": "at + specific location."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions: error correction",
+     "q": "Find the mistake: 'the great columns during the Hypostyle Hall.' The correct phrase is:",
+     "options": [
+      "in the Hypostyle Hall",
+      "at the Hypostyle Hall",
+      "on the Hypostyle Hall",
+      "for the Hypostyle Hall"
+     ],
+     "answer": 0,
+     "explain": "in + enclosed space."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions: error correction",
+     "q": "Find the mistake: 'developed cross the reign of many pharaohs.' The correct phrase is:",
+     "options": [
+      "across the reign of many pharaohs",
+      "along the reign of many pharaohs",
+      "at the reign of many pharaohs",
+      "in the reign of many pharaohs"
+     ],
+     "answer": 0,
+     "explain": "The word 'cross' alone is wrong; across + wide area."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions: error correction",
+     "q": "Find the mistake: 'Built in more than two thousand years.' The best correction is:",
+     "options": [
+      "Built over more than two thousand years",
+      "Built on more than two thousand years",
+      "Built at more than two thousand years",
+      "Built along more than two thousand years"
+     ],
+     "answer": 0,
+     "explain": "over/for + duration."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation",
+     "q": "In the Heritage Day task, the presentation must Describe, Explain, Analyze and:",
+     "options": [
+      "Reflect",
+      "Translate",
+      "Argue",
+      "Summarise"
+     ],
+     "answer": 0,
+     "explain": "Four parts: describe, explain, analyze, reflect."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation",
+     "q": "Under 'Analyze', the presenter must discuss:",
+     "options": [
+      "the memory the site preserves",
+      "the ticket price",
+      "the weather",
+      "the number of tourists"
+     ],
+     "answer": 0,
+     "explain": "Analysis goes beyond description."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation",
+     "q": "Under 'Reflect', the presenter answers:",
+     "options": [
+      "what different views the site highlights",
+      "when the site was built",
+      "where the site is",
+      "who visits it"
+     ],
+     "answer": 0,
+     "explain": "Reflection connects the site to perspectives."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation",
+     "q": "Which sentence frame introduces an opposing view politely?",
+     "options": [
+      "Although some people believe..., I think...",
+      "I am right because...",
+      "Everybody knows that...",
+      "You must agree that..."
+     ],
+     "answer": 0,
+     "explain": "A concession frame acknowledges another view first."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation",
+     "q": "A useful frame to explain significance is:",
+     "options": [
+      "This place represents...",
+      "This place costs...",
+      "This place is near...",
+      "This place is big..."
+     ],
+     "answer": 0,
+     "explain": "'This place represents...' states meaning."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.2",
+     "q": "Section 3.2 is titled:",
+     "options": [
+      "The Museum as a Storyteller",
+      "Sites of Memory",
+      "A Journey Through Time",
+      "Historical Landscape"
+     ],
+     "answer": 0,
+     "explain": "The museum interprets the past."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.2",
+     "q": "A museum acts as a storyteller rather than a collection of old objects because:",
+     "options": [
+      "it interprets the past, and curation creates a narrative",
+      "it stores objects safely",
+      "it sells tickets",
+      "it is old"
+     ],
+     "answer": 0,
+     "explain": "Choosing and describing artifacts creates a narrative."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.2",
+     "q": "'Curation' means:",
+     "options": [
+      "the work of choosing, arranging and describing objects to tell a story",
+      "cleaning old objects",
+      "buying artifacts",
+      "guarding a museum"
+     ],
+     "answer": 0,
+     "explain": "Curation is selection plus interpretation."
+    },
+    {
+     "type": "mcq",
+     "topic": "Museums table",
+     "q": "According to the museums table, the Grand Egyptian Museum is located on:",
+     "options": [
+      "the Giza Plateau",
+      "Old Cairo",
+      "Bab al-Khalq",
+      "Alexandria"
+     ],
+     "answer": 0,
+     "explain": "Next to the Pyramids."
+    },
+    {
+     "type": "mcq",
+     "topic": "Museums table",
+     "q": "The table gives the founding year of the GEM as:",
+     "options": [
+      "2002",
+      "2025",
+      "1910",
+      "1881"
+     ],
+     "answer": 0,
+     "explain": "The timeline gives 2025 as the year it opened to the public."
+    },
+    {
+     "type": "mcq",
+     "topic": "Museums table",
+     "q": "The Coptic Museum is located in:",
+     "options": [
+      "Old Cairo",
+      "Alexandria",
+      "Giza",
+      "Luxor"
+     ],
+     "answer": 0,
+     "explain": "It focuses on Christian Egypt (the Coptic era)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Museums table",
+     "q": "The Coptic Museum is notable for:",
+     "options": [
+      "the world's largest collection of Coptic artifacts",
+      "the world's largest archaeological museum",
+      "100,000 artifacts of Islamic art",
+      "multi-era displays of Alexandria"
+     ],
+     "answer": 0,
+     "explain": "Its focus is the Coptic era."
+    },
+    {
+     "type": "mcq",
+     "topic": "Museums table",
+     "q": "The Islamic Art Museum was founded in:",
+     "options": [
+      "1881",
+      "1910",
+      "2002",
+      "2003"
+     ],
+     "answer": 0,
+     "explain": "It is in Bab al-Khalq, Cairo."
+    },
+    {
+     "type": "mcq",
+     "topic": "Museums table",
+     "q": "The Islamic Art Museum holds about:",
+     "options": [
+      "100,000 artifacts",
+      "87 statues",
+      "45,000 artifacts",
+      "1,000 artifacts"
+     ],
+     "answer": 0,
+     "explain": "Islamic and medieval Egypt is its focus."
+    },
+    {
+     "type": "mcq",
+     "topic": "Museums table",
+     "q": "The Alexandria National Museum is notable for:",
+     "options": [
+      "multi-era chronological displays",
+      "the largest Coptic collection",
+      "the Tutankhamun collection",
+      "the Grand Staircase"
+     ],
+     "answer": 0,
+     "explain": "It covers all eras of Alexandria."
+    },
+    {
+     "type": "mcq",
+     "topic": "Museums table",
+     "q": "The motto under the table is:",
+     "options": [
+      "Museums are the memory of a civilization",
+      "Museums are for tourists",
+      "Museums are old buildings",
+      "Museums are businesses"
+     ],
+     "answer": 0,
+     "explain": "It links museums to collective memory."
+    },
+    {
+     "type": "mcq",
+     "topic": "A Journey Through Time",
+     "q": "The GEM opened its doors to the public on:",
+     "options": [
+      "4 November 2025",
+      "1 January 2002",
+      "4 November 1902",
+      "30 June 2003"
+     ],
+     "answer": 0,
+     "explain": "It is described as the largest archaeological museum in the world."
+    },
+    {
+     "type": "mcq",
+     "topic": "A Journey Through Time",
+     "q": "The GEM covers:",
+     "options": [
+      "45,000 square metres",
+      "450 square metres",
+      "87,000 square metres",
+      "100,000 square metres"
+     ],
+     "answer": 0,
+     "explain": "It houses more than 100,000 artifacts."
+    },
+    {
+     "type": "mcq",
+     "topic": "A Journey Through Time",
+     "q": "What is displayed together for the first time in history at the GEM?",
+     "options": [
+      "the complete collection of Tutankhamun",
+      "the Rosetta Stone",
+      "the Coptic icons",
+      "the Islamic manuscripts"
+     ],
+     "answer": 0,
+     "explain": "The full Tutankhamun collection."
+    },
+    {
+     "type": "mcq",
+     "topic": "A Journey Through Time",
+     "q": "The Grand Staircase features:",
+     "options": [
+      "87 colossal royal statues arranged in chronological order",
+      "134 columns",
+      "100,000 artifacts",
+      "45 royal tombs"
+     ],
+     "answer": 0,
+     "explain": "Chronological order gives a sense of development over time."
+    },
+    {
+     "type": "mcq",
+     "topic": "A Journey Through Time",
+     "q": "At the GEM, the journey through the galleries begins with:",
+     "options": [
+      "prehistory and moves forward through the great dynasties",
+      "the modern era and moves backwards",
+      "the Islamic period",
+      "the Coptic period"
+     ],
+     "answer": 0,
+     "explain": "This structure shows step-by-step development."
+    },
+    {
+     "type": "mcq",
+     "topic": "A Journey Through Time",
+     "q": "Curators at the GEM must decide:",
+     "options": [
+      "which objects to display, how to arrange them and what stories to tell",
+      "how much tickets cost",
+      "where to park cars",
+      "which guards to hire"
+     ],
+     "answer": 0,
+     "explain": "Curation is interpretive work."
+    },
+    {
+     "type": "mcq",
+     "topic": "A Journey Through Time",
+     "q": "The writer says the museum is accessible because of:",
+     "options": [
+      "multilingual labels, interactive screens and guided tours",
+      "free entry for everyone",
+      "its location near the Pyramids",
+      "its size"
+     ],
+     "answer": 0,
+     "explain": "Accessibility is about language and interaction."
+    },
+    {
+     "type": "mcq",
+     "topic": "A Journey Through Time",
+     "q": "The GEM's educational role includes:",
+     "options": [
+      "school trips, workshops and special programs for students across Egypt",
+      "only tourist visits",
+      "online exams",
+      "free books"
+     ],
+     "answer": 0,
+     "explain": "It gives young people hands-on connection with their heritage."
+    },
+    {
+     "type": "mcq",
+     "topic": "A Journey Through Time",
+     "q": "How does the writer show the GEM is more than a place for displaying artifacts?",
+     "options": [
+      "By describing its educational role and its effort to represent the depth and variety of Egyptian life",
+      "By giving the ticket price",
+      "By listing its opening hours",
+      "By describing its garden"
+     ],
+     "answer": 0,
+     "explain": "Education and representation of everyday life go beyond display."
+    },
+    {
+     "type": "mcq",
+     "topic": "A Journey Through Time",
+     "q": "Unlike many museums that are mainly designed for tourists, the GEM plays an important role for:",
+     "options": [
+      "Egyptian students",
+      "foreign collectors",
+      "shop owners",
+      "airlines"
+     ],
+     "answer": 0,
+     "explain": "The contrast is explicit in the text."
+    },
+    {
+     "type": "mcq",
+     "topic": "JRE: two views",
+     "q": "The first view in the JRE box says the GEM helps students because:",
+     "options": [
+      "they learn in a practical and memorable way by seeing real objects",
+      "it is close to their schools",
+      "entry is free",
+      "it has a cinema"
+     ],
+     "answer": 0,
+     "explain": "Real objects connect school subjects with history."
+    },
+    {
+     "type": "mcq",
+     "topic": "JRE: two views",
+     "q": "The second view points out that:",
+     "options": [
+      "one museum cannot tell every story from Egypt's rich past",
+      "the GEM is useless",
+      "museums should close",
+      "history is not important"
+     ],
+     "answer": 0,
+     "explain": "The GEM is useful but cannot show everything."
+    },
+    {
+     "type": "mcq",
+     "topic": "JRE: two views",
+     "q": "The JRE instruction 'Look at both sides before you make a judgment' means the student should:",
+     "options": [
+      "weigh the strengths and limits of the museum before deciding",
+      "agree with the first view",
+      "reject both views",
+      "ignore the article"
+     ],
+     "answer": 0,
+     "explain": "Justify - Reason - Evidence requires both sides."
+    },
+    {
+     "type": "mcq",
+     "topic": "JRE: two views",
+     "q": "'The GEM makes a remarkable effort to represent the depth and variety of ancient Egyptian life.' The examples given are:",
+     "options": [
+      "royal tombs and temple art as well as everyday objects used by ordinary people",
+      "only gold treasures",
+      "only royal statues",
+      "only religious texts"
+     ],
+     "answer": 0,
+     "explain": "Ordinary people's objects are included too."
+    }
+   ]
   }
  ]
 }
