@@ -27836,6 +27836,805 @@
      "explain": "Your own."
     }
    ]
+  },
+  {
+   "title": "Unit 8: Pathways to Progress - Skills, Careers & National Growth (8.1 opener)",
+   "unit": "Unit 8 · Pathways to Progress",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "7 Self-assessment",
+     "q": "On the unit 7 self-assessment scale, three stars mean:",
+     "options": [
+      "Confident - I can do this independently",
+      "Developing - I can do this with some help",
+      "Needs practice - I find this difficult",
+      "I have not tried this yet"
+     ],
+     "answer": 0,
+     "explain": "Three stars = confident."
+    },
+    {
+     "type": "mcq",
+     "topic": "7 Self-assessment",
+     "q": "On the self-assessment scale, two stars mean:",
+     "options": [
+      "Developing - I can do this with some help",
+      "Confident - I can do this independently",
+      "Needs practice - I find this difficult",
+      "Excellent"
+     ],
+     "answer": 0,
+     "explain": "Two stars = developing."
+    },
+    {
+     "type": "mcq",
+     "topic": "7 Self-assessment",
+     "q": "On the self-assessment scale, one star means:",
+     "options": [
+      "Needs practice - I find this difficult",
+      "Developing - I can do this with some help",
+      "Confident - I can do this independently",
+      "Finished"
+     ],
+     "answer": 0,
+     "explain": "One star = needs practice."
+    },
+    {
+     "type": "mcq",
+     "topic": "7 Self-assessment",
+     "q": "The reading skill you rate yourself on is to identify tone and evaluative language in personal profiles and:",
+     "options": [
+      "media texts",
+      "exam papers",
+      "poems only",
+      "adverts only"
+     ],
+     "answer": 0,
+     "explain": "Media texts."
+    },
+    {
+     "type": "mcq",
+     "topic": "7 Self-assessment",
+     "q": "The listening skill you rate is analysing how shared passion can build a genuine:",
+     "options": [
+      "community",
+      "business",
+      "school",
+      "family"
+     ],
+     "answer": 0,
+     "explain": "Community."
+    },
+    {
+     "type": "mcq",
+     "topic": "7 Self-assessment",
+     "q": "The grammar skill you rate is using 'used to' and 'would' to describe past habits:",
+     "options": [
+      "accurately",
+      "quickly",
+      "formally",
+      "politely"
+     ],
+     "answer": 0,
+     "explain": "Accurately."
+    },
+    {
+     "type": "mcq",
+     "topic": "7 Self-assessment",
+     "q": "The writing skill you rate is writing a proposal recommending a passion-based community:",
+     "options": [
+      "initiative",
+      "exam",
+      "letter",
+      "report card"
+     ],
+     "answer": 0,
+     "explain": "Initiative."
+    },
+    {
+     "type": "mcq",
+     "topic": "7 Self-assessment",
+     "q": "The media skill you rate is applying media literacy to evaluate exaggerated 'success' claims:",
+     "options": [
+      "online",
+      "in books",
+      "in class",
+      "at home"
+     ],
+     "answer": 0,
+     "explain": "Online."
+    },
+    {
+     "type": "mcq",
+     "topic": "7 Self-assessment",
+     "q": "The JRE skill you rate is constructing a structured argument using the JRE:",
+     "options": [
+      "framework",
+      "question",
+      "picture",
+      "audio"
+     ],
+     "answer": 0,
+     "explain": "Framework."
+    },
+    {
+     "type": "mcq",
+     "topic": "7 Self-assessment",
+     "q": "At the end of the self-assessment table you must write one skill to work on and one point of:",
+     "options": [
+      "pride from the unit",
+      "fear",
+      "payment",
+      "orders"
+     ],
+     "answer": 0,
+     "explain": "Pride."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "The unit 8 overview says success in a rapidly changing world depends on knowledge and:",
+     "options": [
+      "practical skills",
+      "money",
+      "family",
+      "luck"
+     ],
+     "answer": 0,
+     "explain": "Practical skills."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "Unit 8 explores how vocational education prepares young people for future careers while supporting:",
+     "options": [
+      "economic development",
+      "sports",
+      "tourism only",
+      "exams"
+     ],
+     "answer": 0,
+     "explain": "Economic development."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "Unit 8 asks you to explore vocational pathways in Egypt and:",
+     "options": [
+      "around the world",
+      "in one city",
+      "in Europe only",
+      "in books"
+     ],
+     "answer": 0,
+     "explain": "Around the world."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "The unit says skills, innovation and .......... contribute to national progress.",
+     "options": [
+      "entrepreneurship",
+      "immigration",
+      "advertising",
+      "tourism"
+     ],
+     "answer": 0,
+     "explain": "Entrepreneurship."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "Unit 8 is built from how many integrated lessons?",
+     "options": [
+      "Four",
+      "Two",
+      "Six",
+      "Ten"
+     ],
+     "answer": 0,
+     "explain": "Four."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "The unit 8 reading objective is to analyse articles and personal narratives to identify how vocational education and workforce skills shape:",
+     "options": [
+      "career pathways",
+      "families",
+      "prices",
+      "grades"
+     ],
+     "answer": 0,
+     "explain": "Career pathways."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "The unit 8 listening text is a discussion at an international youth:",
+     "options": [
+      "conference",
+      "festival",
+      "match",
+      "market"
+     ],
+     "answer": 0,
+     "explain": "Conference."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "In listening you must distinguish stated from .......... information about vocational systems.",
+     "options": [
+      "unstated",
+      "written",
+      "printed",
+      "spoken"
+     ],
+     "answer": 0,
+     "explain": "Unstated."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "The unit 8 speaking task is a presentation about a vocational pathway or workplace skill, expressing a clear opinion and responding to:",
+     "options": [
+      "an opposing viewpoint",
+      "a teacher's question",
+      "a partner's story",
+      "a picture"
+     ],
+     "answer": 0,
+     "explain": "An opposing viewpoint."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "The unit 8 writing tasks include blog posts, recommendation reports and personal development:",
+     "options": [
+      "plans",
+      "letters",
+      "poems",
+      "posters"
+     ],
+     "answer": 0,
+     "explain": "Plans."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "One content objective is to examine the role of vocational education in preparing students for future:",
+     "options": [
+      "careers",
+      "exams",
+      "trips",
+      "sports"
+     ],
+     "answer": 0,
+     "explain": "Careers."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "Another content objective is to analyse the relationship between skills development, employability and economic:",
+     "options": [
+      "growth",
+      "decline",
+      "theory",
+      "history"
+     ],
+     "answer": 0,
+     "explain": "Growth."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "A third content objective is to evaluate the impact of vocational education on individuals and:",
+     "options": [
+      "communities",
+      "companies only",
+      "governments only",
+      "machines"
+     ],
+     "answer": 0,
+     "explain": "Communities."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Overview",
+     "q": "The language objective for grammar in unit 8 is to use the .......... tense correctly and accurately.",
+     "options": [
+      "present continuous",
+      "past perfect",
+      "future perfect",
+      "passive"
+     ],
+     "answer": 0,
+     "explain": "Present continuous."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The unit 8 inquiry question asks: How do vocational education and workforce skills shape a nation's:",
+     "options": [
+      "progress",
+      "population",
+      "weather",
+      "language"
+     ],
+     "answer": 0,
+     "explain": "Progress."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "In the pathway diagram, the first stage is:",
+     "options": [
+      "Education",
+      "Employment",
+      "Innovation",
+      "National Progress"
+     ],
+     "answer": 0,
+     "explain": "Education."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "In the pathway diagram, Education is illustrated by academic and vocational:",
+     "options": [
+      "schooling",
+      "sport",
+      "travel",
+      "shopping"
+     ],
+     "answer": 0,
+     "explain": "Schooling."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The examples given under Education are preparatory school and vocational:",
+     "options": [
+      "programs",
+      "exams",
+      "clubs",
+      "hotels"
+     ],
+     "answer": 0,
+     "explain": "Programs."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The second stage of the pathway is:",
+     "options": [
+      "Skills Training",
+      "Employment",
+      "Innovation",
+      "Education"
+     ],
+     "answer": 0,
+     "explain": "Skills Training."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "Skills Training means hands-on, practical workplace:",
+     "options": [
+      "experience",
+      "payment",
+      "uniform",
+      "holiday"
+     ],
+     "answer": 0,
+     "explain": "Experience."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "Examples under Skills Training include workshops and training:",
+     "options": [
+      "centers",
+      "schools",
+      "prices",
+      "books"
+     ],
+     "answer": 0,
+     "explain": "Centers."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The third stage of the pathway is:",
+     "options": [
+      "Employment",
+      "Innovation",
+      "Education",
+      "National Progress"
+     ],
+     "answer": 0,
+     "explain": "Employment."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "Employment means entering the:",
+     "options": [
+      "workforce",
+      "university",
+      "army",
+      "market"
+     ],
+     "answer": 0,
+     "explain": "Workforce."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The jobs named as Employment examples are tourism and:",
+     "options": [
+      "IT jobs",
+      "farming only",
+      "banking only",
+      "medicine only"
+     ],
+     "answer": 0,
+     "explain": "IT jobs."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The fourth stage of the pathway is:",
+     "options": [
+      "Innovation",
+      "Employment",
+      "Education",
+      "Skills Training"
+     ],
+     "answer": 0,
+     "explain": "Innovation."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "Innovation means applying skills to solve:",
+     "options": [
+      "real problems",
+      "simple sums",
+      "old disputes",
+      "homework"
+     ],
+     "answer": 0,
+     "explain": "Real problems."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The examples under Innovation are smart cities and digital:",
+     "options": [
+      "transformation",
+      "photography",
+      "printing",
+      "payment"
+     ],
+     "answer": 0,
+     "explain": "Transformation."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The final stage of the pathway is:",
+     "options": [
+      "National Progress",
+      "Innovation",
+      "Employment",
+      "Education"
+     ],
+     "answer": 0,
+     "explain": "National Progress."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "National Progress is defined in the diagram as a stronger workforce and:",
+     "options": [
+      "economy",
+      "army",
+      "government",
+      "climate"
+     ],
+     "answer": 0,
+     "explain": "Economy."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The examples of National Progress are economic growth and a brighter:",
+     "options": [
+      "future",
+      "morning",
+      "classroom",
+      "city"
+     ],
+     "answer": 0,
+     "explain": "Future."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The pathway tagline says every skilled worker began with a single:",
+     "options": [
+      "decision",
+      "payment",
+      "exam",
+      "teacher"
+     ],
+     "answer": 0,
+     "explain": "Decision."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The Explain question asks why a country might invest heavily in vocational training but still struggle with:",
+     "options": [
+      "unemployment",
+      "weather",
+      "traffic",
+      "prices"
+     ],
+     "answer": 0,
+     "explain": "Unemployment."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The Analyze question asks how innovation and entrepreneurship change what .......... expect from graduates.",
+     "options": [
+      "employers",
+      "parents",
+      "teachers",
+      "ministers"
+     ],
+     "answer": 0,
+     "explain": "Employers."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The Evaluate question asks which .......... of the pathway matters most for a country's development.",
+     "options": [
+      "stage",
+      "price",
+      "school",
+      "worker"
+     ],
+     "answer": 0,
+     "explain": "Stage."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The picture discussion asks how learning practical skills can help people succeed in their:",
+     "options": [
+      "careers",
+      "hobbies",
+      "exams",
+      "travel"
+     ],
+     "answer": 0,
+     "explain": "Careers."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The slogan on the picture page reads: 'Skills today, .......... tomorrow.'",
+     "options": [
+      "success",
+      "money",
+      "fame",
+      "rest"
+     ],
+     "answer": 0,
+     "explain": "Success."
+    },
+    {
+     "type": "mcq",
+     "topic": "8 Inquiry",
+     "q": "The career-pathways graphic on the picture page shows the sequence Learn - Practice - :",
+     "options": [
+      "Succeed",
+      "Stop",
+      "Sleep",
+      "Spend"
+     ],
+     "answer": 0,
+     "explain": "Succeed."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "Section 8.1 is titled: Bridging Skills and Future:",
+     "options": [
+      "Careers",
+      "Schools",
+      "Markets",
+      "Families"
+     ],
+     "answer": 0,
+     "explain": "Careers."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "The 8.1 opening answer says vocational education equips young people with .......... skills.",
+     "options": [
+      "practical",
+      "theoretical",
+      "social",
+      "musical"
+     ],
+     "answer": 0,
+     "explain": "Practical."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "The 8.1 answer says vocational education helps young people find jobs more:",
+     "options": [
+      "quickly",
+      "slowly",
+      "cheaply",
+      "politely"
+     ],
+     "answer": 0,
+     "explain": "Quickly."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "The 8.1 answer says vocational education supports Egypt's economic:",
+     "options": [
+      "growth",
+      "history",
+      "language",
+      "weather"
+     ],
+     "answer": 0,
+     "explain": "Growth."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "The 8.1 inquiry question asks what .......... vocational schools focus on.",
+     "options": [
+      "fields",
+      "prices",
+      "teachers",
+      "buildings"
+     ],
+     "answer": 0,
+     "explain": "Fields."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "The Analyze discussion question compares vocational education with .......... academic education.",
+     "options": [
+      "traditional",
+      "modern",
+      "private",
+      "free"
+     ],
+     "answer": 0,
+     "explain": "Traditional."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "The Evaluate discussion question asks which skills are most useful for Egypt's future:",
+     "options": [
+      "workforce",
+      "students",
+      "tourists",
+      "families"
+     ],
+     "answer": 0,
+     "explain": "Workforce."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "The first 8.1 JRE box asks to what extent vocational education can help reduce:",
+     "options": [
+      "unemployment",
+      "prices",
+      "traffic",
+      "noise"
+     ],
+     "answer": 0,
+     "explain": "Unemployment."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "The first 8.1 JRE box tells you to use evidence from the:",
+     "options": [
+      "audio",
+      "dictionary",
+      "textbook",
+      "internet"
+     ],
+     "answer": 0,
+     "explain": "Audio."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "The second 8.1 JRE box asks whether vocational education is as .......... as traditional academic education.",
+     "options": [
+      "valuable",
+      "expensive",
+      "difficult",
+      "popular"
+     ],
+     "answer": 0,
+     "explain": "Valuable."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "The 8.1 listening text is called 'Vocational Education in:",
+     "options": [
+      "Egypt'",
+      "'Europe'",
+      "'Asia'",
+      "'Africa'"
+     ],
+     "answer": 0,
+     "explain": "Egypt."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "The listening text is adapted from a vocational education:",
+     "options": [
+      "report",
+      "novel",
+      "poem",
+      "interview"
+     ],
+     "answer": 0,
+     "explain": "Report."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "The first listening question asks why .......... chose vocational education instead of the academic route.",
+     "options": [
+      "Omar",
+      "Salma",
+      "Mariam",
+      "Hassan"
+     ],
+     "answer": 0,
+     "explain": "Omar."
+    },
+    {
+     "type": "mcq",
+     "topic": "8.1 Vocational education",
+     "q": "The second listening question asks how vocational education differs from .......... academic education.",
+     "options": [
+      "traditional",
+      "private",
+      "online",
+      "religious"
+     ],
+     "answer": 0,
+     "explain": "Traditional."
+    }
+   ]
   }
  ]
 }
