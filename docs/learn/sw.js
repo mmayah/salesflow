@@ -10,7 +10,7 @@ var SHELL = [
   'content/g10-arabic.json', 'content/g10-english.json', 'content/g10-french.json',
   'content/g10-philosophy.json', 'content/g10-history.json', 'content/g10-math.json',
   'content/g10-science.json', 'content/g10-ict.json',
-  'content/g11b-arabic.json',
+  'content/g11b-arabic.json', 'content/g11b-history.json',
   'content/gk-general.json'
 ];
 
