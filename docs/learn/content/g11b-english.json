@@ -6816,6 +6816,619 @@
      "explain": "Evidence supports each perspective."
     }
    ]
+  },
+  {
+   "title": "Unit 3: The Viral Past - Media Literacy & Fact-Checking (Section D)",
+   "unit": "Unit 3 · Concept 3: Identity",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Section 3.3",
+     "q": "Section 3.3 of Unit 3 is titled:",
+     "options": [
+      "The Viral Past",
+      "The Museum as a Storyteller",
+      "Sites of Memory",
+      "Documenting History"
+     ],
+     "answer": 0,
+     "explain": "Its section label is Section B: Documenting History."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.3",
+     "q": "For historical content to 'go viral' means:",
+     "options": [
+      "to spread rapidly and widely online, often within 24 hours",
+      "to be published in a book",
+      "to be taught in schools",
+      "to be translated"
+     ],
+     "answer": 0,
+     "explain": "Speed and reach are the defining features."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.3",
+     "q": "Viral spread of historical content is driven mainly by:",
+     "options": [
+      "emotional engagement such as surprise, pride or nostalgia",
+      "historical accuracy",
+      "peer review",
+      "official approval"
+     ],
+     "answer": 0,
+     "explain": "Emotion, not truth, drives sharing."
+    },
+    {
+     "type": "mcq",
+     "topic": "Section 3.3",
+     "q": "The inquiry question of section 3.3 asks:",
+     "options": [
+      "how a historical event can go viral",
+      "how museums are built",
+      "who writes history",
+      "why people visit Karnak"
+     ],
+     "answer": 0,
+     "explain": "Students must also give an example."
+    },
+    {
+     "type": "mcq",
+     "topic": "The Algorithm and the Archive",
+     "q": "The title 'The Algorithm and the Archive' contrasts:",
+     "options": [
+      "machine-driven spread with the careful record of history",
+      "old and new buildings",
+      "Egypt and Europe",
+      "rich and poor"
+     ],
+     "answer": 0,
+     "explain": "The algorithm spreads; the archive verifies."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "According to the essay, a single post about an Egyptian pharaoh can accumulate:",
+     "options": [
+      "millions of views within twenty-four hours",
+      "a hundred views",
+      "no views",
+      "thousands of printed copies"
+     ],
+     "answer": 0,
+     "explain": "The example shows the scale of spread."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "A colorized photograph of ancient Alexandria can be shared across continents:",
+     "options": [
+      "before a single historian has the opportunity to verify its accuracy",
+      "only after historians approve it",
+      "only in Egypt",
+      "only in museums"
+     ],
+     "answer": 0,
+     "explain": "Speed outruns verification."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "What is the writer's key claim about scale and speed?",
+     "options": [
+      "They have no real relationship to truth",
+      "They guarantee accuracy",
+      "They are the same as accuracy",
+      "They prove a claim is false"
+     ],
+     "answer": 0,
+     "explain": "Reach is not evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Social media platforms are designed not to prioritize accuracy but to:",
+     "options": [
+      "promote engagement",
+      "protect history",
+      "educate students",
+      "sell books"
+     ],
+     "answer": 0,
+     "explain": "Engagement is the platform's goal."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Research consistently shows that engagement is driven by:",
+     "options": [
+      "emotion",
+      "detailed evidence",
+      "careful qualification",
+      "academic sources"
+     ],
+     "answer": 0,
+     "explain": "Surprise, pride, nostalgia and strong reactions spread faster."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Which content spreads more rapidly, according to the essay?",
+     "options": [
+      "Content that causes surprise, pride or strong reaction",
+      "Content that is measured and carefully qualified",
+      "Content that cites sources",
+      "Content that is long and detailed"
+     ],
+     "answer": 0,
+     "explain": "Emotional content travels faster than careful content."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "The viral post in the essay claims that the Great Pyramid was built:",
+     "options": [
+      "in a single decade by a team of fifty engineers",
+      "over centuries by farmers",
+      "by the Romans",
+      "by aliens"
+     ],
+     "answer": 0,
+     "explain": "The essay uses this claim as an example of distortion."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "In reality, the construction of the Great Pyramid:",
+     "options": [
+      "unfolded over decades and involved tens of thousands of workers",
+      "took one year",
+      "was done by fifty engineers",
+      "was never completed"
+     ],
+     "answer": 0,
+     "explain": "The contrast exposes the myth."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Viral posts often accumulate more shares than:",
+     "options": [
+      "carefully sourced corrections",
+      "photographs",
+      "videos",
+      "comments"
+     ],
+     "answer": 0,
+     "explain": "Corrections travel slower than myths."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Why is Egypt given as a particular example of the danger?",
+     "options": [
+      "Because the relationship between ancient heritage and national identity is particularly important there",
+      "Because it has the most phones",
+      "Because it has no museums",
+      "Because its history is short"
+     ],
+     "answer": 0,
+     "explain": "Viral myths can distort how people understand who they are."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Viral myths and false claims risk:",
+     "options": [
+      "distorting the public's understanding of who they are and where they come from",
+      "improving education",
+      "supporting historians",
+      "reducing tourism only"
+     ],
+     "answer": 0,
+     "explain": "The consequence is about identity, not just facts."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "The essay states that rarely do virality and accuracy:",
+     "options": [
+      "move in the same direction",
+      "differ",
+      "appear online",
+      "attract readers"
+     ],
+     "answer": 0,
+     "explain": "They usually pull apart."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Media literacy is defined in the essay as:",
+     "options": [
+      "the developed habit of questioning sources, checking dates and consulting multiple perspectives",
+      "the ability to make videos",
+      "the skill of gaining followers",
+      "knowledge of computer code"
+     ],
+     "answer": 0,
+     "explain": "It is a habit, not a single skill."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Only through deliberate media literacy can citizens distinguish between:",
+     "options": [
+      "the past that actually happened and the past that merely trends",
+      "old and new",
+      "true friends and false ones",
+      "Egypt and other countries"
+     ],
+     "answer": 0,
+     "explain": "The contrast is between history and trend."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "The writer's proposed solution to historical misinformation is:",
+     "options": [
+      "media literacy",
+      "banning social media",
+      "closing museums",
+      "stopping history teaching"
+     ],
+     "answer": 0,
+     "explain": "The final paragraph proposes it."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "The essay describes the scale and speed of viral spread as:",
+     "options": [
+      "remarkable in themselves",
+      "proof of accuracy",
+      "unimportant",
+      "exaggerated"
+     ],
+     "answer": 0,
+     "explain": "Remarkable, but unrelated to truth."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "'Content that is measured, detailed or carefully qualified' spreads more slowly because it:",
+     "options": [
+      "does not provoke strong emotion",
+      "is always false",
+      "is written in another language",
+      "is not online"
+     ],
+     "answer": 0,
+     "explain": "Engagement feeds on emotion."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "'Prioritize' in the essay means:",
+     "options": [
+      "treat as more important than other things",
+      "delete",
+      "copy",
+      "translate"
+     ],
+     "answer": 0,
+     "explain": "Platforms prioritize engagement over accuracy."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "'Verify' means:",
+     "options": [
+      "to check or prove that something is true, correct or accurate",
+      "to share widely",
+      "to believe quickly",
+      "to delete"
+     ],
+     "answer": 0,
+     "explain": "Verification is what speed skips."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "'Consistently' means:",
+     "options": [
+      "always happens or behaves in the same way over time",
+      "rarely",
+      "sometimes",
+      "never"
+     ],
+     "answer": 0,
+     "explain": "Research consistently shows the same pattern."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "'Significant' means:",
+     "options": [
+      "important or noticeable",
+      "small",
+      "temporary",
+      "unclear"
+     ],
+     "answer": 0,
+     "explain": "The consequences are significant."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "'Claims' in this context are:",
+     "options": [
+      "statements that something is true",
+      "proofs",
+      "questions",
+      "photographs"
+     ],
+     "answer": 0,
+     "explain": "Claims need verification."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "'Media literacy' as a term means:",
+     "options": [
+      "the ability to critically read and evaluate media content",
+      "the ability to type quickly",
+      "the number of followers",
+      "the price of data"
+     ],
+     "answer": 0,
+     "explain": "Critical evaluation is the core."
+    },
+    {
+     "type": "tf",
+     "topic": "T/F/NG",
+     "q": "The writer argues that social media has made historical knowledge more accessible and more accurate.",
+     "answer": false,
+     "explain": "The writer argues accessibility grew but accuracy did not; speed and truth are unrelated."
+    },
+    {
+     "type": "tf",
+     "topic": "T/F/NG",
+     "q": "According to the essay, content that provokes emotion spreads more quickly than nuanced content.",
+     "answer": true,
+     "explain": "The essay says emotional content spreads faster than measured, carefully qualified content."
+    },
+    {
+     "type": "tf",
+     "topic": "T/F/NG",
+     "q": "The writer believes that virality and accuracy usually support each other.",
+     "answer": false,
+     "explain": "The essay says rarely do virality and accuracy move in the same direction."
+    },
+    {
+     "type": "tf",
+     "topic": "T/F/NG",
+     "q": "The essay gives the Great Pyramid as an example of accurate viral content.",
+     "answer": false,
+     "explain": "It is given as an example of a viral myth, since real construction took decades and tens of thousands of workers."
+    },
+    {
+     "type": "tf",
+     "topic": "T/F/NG",
+     "q": "The writer advocates for media literacy as a key solution to historical misinformation.",
+     "answer": true,
+     "explain": "The final paragraph presents media literacy as the way to tell history from trend."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "The analysed post is published by an account called:",
+     "options": [
+      "@AncientEgyptFacts",
+      "@HistoryCheck",
+      "@EgyptMuseum",
+      "@FactFirst"
+     ],
+     "answer": 0,
+     "explain": "It has 3.2 million followers."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "The post claims that the ancient Egyptians had:",
+     "options": [
+      "electricity",
+      "printing presses",
+      "steam engines",
+      "telephones"
+     ],
+     "answer": 0,
+     "explain": "It uses the Dendera carvings as supposed proof."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "The post says 'Modern science is hiding the truth'. This is an example of:",
+     "options": [
+      "conspiracy framing",
+      "selective evidence",
+      "emotional language only",
+      "accurate reporting"
+     ],
+     "answer": 0,
+     "explain": "It suggests official suppression of the truth."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "'Share before this gets deleted!' is an example of:",
+     "options": [
+      "an urgency signal creating panic or secrecy",
+      "absolute language",
+      "selective evidence",
+      "a citation"
+     ],
+     "answer": 0,
+     "explain": "Urgency pushes people to share without checking."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "'These carvings PROVE it' is an example of:",
+     "options": [
+      "absolute language with no qualification or evidence",
+      "emotional language",
+      "urgency",
+      "selective evidence"
+     ],
+     "answer": 0,
+     "explain": "Absolute claims leave no room for doubt."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "'MIND-BLOWING FACT' is an example of:",
+     "options": [
+      "emotional language designed to excite",
+      "absolute language",
+      "urgency",
+      "conspiracy framing"
+     ],
+     "answer": 0,
+     "explain": "It provokes excitement before evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "Using only part of an image or piece of information to support a claim is:",
+     "options": [
+      "selective evidence",
+      "emotional language",
+      "urgency",
+      "conspiracy framing"
+     ],
+     "answer": 0,
+     "explain": "Partial evidence misleads."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "The post's engagement numbers are:",
+     "options": [
+      "241,000 likes, 89,500 reposts and 14,200 comments",
+      "2,410 likes and 895 reposts",
+      "3.2 million likes",
+      "no engagement"
+     ],
+     "answer": 0,
+     "explain": "High engagement does not make it true."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "'If you care about REAL history, share this NOW!' is manipulative because it:",
+     "options": [
+      "pressures the reader emotionally and implies that not sharing means not caring",
+      "provides evidence",
+      "quotes a historian",
+      "cites a museum"
+     ],
+     "answer": 0,
+     "explain": "It turns sharing into a loyalty test."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "A reliable historical post would most likely:",
+     "options": [
+      "cite sources, give dates and allow for uncertainty",
+      "use capital letters and urgency",
+      "claim that science hides the truth",
+      "ask readers to share before deletion"
+     ],
+     "answer": 0,
+     "explain": "Reliability looks like sourcing and qualification."
+    },
+    {
+     "type": "mcq",
+     "topic": "Media analysis",
+     "q": "The fact-check rating box on the post is meant to be filled with:",
+     "options": [
+      "a judgement of the post's reliability",
+      "the number of likes",
+      "the author's name",
+      "the date of publication"
+     ],
+     "answer": 0,
+     "explain": "Students rate the post."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation task",
+     "q": "In the presentation task, the student's role is:",
+     "options": [
+      "a young fact-checker for the school media club page",
+      "a museum guide",
+      "a historian abroad",
+      "a journalist"
+     ],
+     "answer": 0,
+     "explain": "The aim is to help students spot unreliable history posts."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation task",
+     "q": "The presentation must evaluate:",
+     "options": [
+      "ONE example of a viral post using the reliability table",
+      "three museums",
+      "a whole website",
+      "a textbook chapter"
+     ],
+     "answer": 0,
+     "explain": "One example, analysed carefully."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation task",
+     "q": "The presentation checklist requires the student to analyze how the topic is presented on social media as:",
+     "options": [
+      "accurate or misleading",
+      "popular or unpopular",
+      "long or short",
+      "old or new"
+     ],
+     "answer": 0,
+     "explain": "Accuracy is the axis."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation task",
+     "q": "Checklist item 4 requires the correct use of:",
+     "options": [
+      "prepositional phrases of place and time",
+      "the passive voice",
+      "reported speech",
+      "conditionals"
+     ],
+     "answer": 0,
+     "explain": "The unit's grammar focus."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation task",
+     "q": "The presentation must conclude with:",
+     "options": [
+      "a clear opinion on how to protect historical accuracy online",
+      "a list of followers",
+      "a poem",
+      "a summary of the museum"
+     ],
+     "answer": 0,
+     "explain": "Checklist item 7."
+    }
+   ]
   }
  ]
 }
