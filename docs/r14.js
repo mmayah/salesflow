@@ -46,6 +46,7 @@
  /* ================= 1) الحضور (نبض) ================= */
  function beat(mode){
   if(!window.cloudPresenceBeat)return;
+  if(!window.cloudSignedIn||!cloudSignedIn())return;
   const w=who14()||{};const m=mode||R14.mode;R14.mode=m;
   try{cloudPresenceBeat(w.name||'',m)}catch(e){}
  }
@@ -216,12 +217,18 @@
    try{render()}catch(e){}}catch(e){alert('مش قادر أسجل إنها اتعملت: '+(e&&e.message?e.message:e))}
  };
  function initRepSide(){
-  if(!repMode14()||R14.wsub)return;R14.wsub=1;
-  if(window.cloudTaskWatch){try{cloudTaskWatch(items=>{R14.myTasks=items||[];try{if(cur==='dash')render()}catch(e){}})}catch(e){}}
-  if(window.cloudTaskAckRead){cloudTaskAckRead().then(a=>{R14.myAcks=a||{};try{render()}catch(e){}}).catch(()=>{})}
+  if(R14.wsub)return;
+  if(!window.cloudSignedIn||!cloudSignedIn())return;
+  if(!repMode14()){R14.wsub=1;return}
+  R14.wsub=1;
+  if(window.cloudTaskWatch){try{cloudTaskWatch(items=>{R14.myTasks=items||[];try{if(cur==='dash'&&cloudSignedIn())render()}catch(e){}})}catch(e){}}
+  if(window.cloudTaskAckRead){cloudTaskAckRead().then(a=>{R14.myAcks=a||{};try{if(cloudSignedIn())render()}catch(e){}}).catch(()=>{})}
  }
- setTimeout(initRepSide,3500);
- setTimeout(()=>{if(repMode14())initRepSide()},8000);
+ let r14tries=0;
+ function tryInitRepSide(){if(R14.wsub)return;
+  if(!window.cloudSignedIn||!cloudSignedIn()){if(r14tries++<30)setTimeout(tryInitRepSide,5000);return}
+  initRepSide()}
+ setTimeout(tryInitRepSide,3000);
 
  /* ================= 5) وصل الصفحات بالقوايم ================= */
  if(typeof V!=='undefined'&&V.dash){const _d14=V.dash;V.dash=async function(){

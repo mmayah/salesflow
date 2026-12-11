@@ -52,6 +52,7 @@ window.cloudPanel=()=>`<h3>السحابة والحساب</h3><div class=panel><p
 
 /* round 5: multi-rep accounts (admin only). Reps are Firebase Auth users created by the admin; each syncs own users/{uid}/state. */
 window.cloudIsAdmin=()=>uid===ADMIN_UID;
+window.cloudSignedIn=()=>!!uid;
 /* round 11: اسم المستخدم الحالي للترحيب. الأدمن اسمه من cfg.ownername أو "محمد"،
    والمندوب اسمه من قائمة الفريق، ولو مش متاح (صلاحيات) يرجع لـ cfg.repname في نسخته. */
 window.cloudMyName=async()=>{
