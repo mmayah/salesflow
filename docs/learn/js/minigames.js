@@ -397,7 +397,7 @@
     var lv = document.getElementById('ntLives'); if (lv) lv.textContent = ar(Math.max(0, nt.lives));
     var blk = $('ntBlock'); if (blk) blk.classList.add('smashed');
     var fb = $('mgFb'); fb.hidden = false; fb.className = 'mgfb no';
-    fb.innerHTML = '<b>' + App.esc(msg)</b><span>الإجابة الصح: ' + App.esc(nt.ans) + (nt.cur && nt.cur.explain ? ' · ' + App.esc(nt.cur.explain) : '') + '</span>' +
+    fb.innerHTML = '<b>' + App.esc(msg) + '</b><span>الإجابة الصح: ' + App.esc(nt.ans) + (nt.cur && nt.cur.explain ? ' · ' + App.esc(nt.cur.explain) : '') + '</span>' +
       '<button class="btn primary" id="mgNext">' + (nt.lives <= 0 ? 'النتيجة' : 'كمّل') + '</button>';
     $('mgNext').onclick = function () { if (nt.lives <= 0) return finishTower(); nt.qi++; nextTower(); };
   }
