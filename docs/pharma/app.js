@@ -296,20 +296,30 @@ window.addPay=f=>{const s=store(),d=new FormData(f);s.payments.push({id:nid(s,'p
 window.delPay=id=>{if(!confirm('تحذف التحصيل ده؟'))return;const s=store();s.payments=s.payments.filter(p=>p.id!==id);save(s);render()};
 
 /* ===== الإعدادات ===== */
+let setTab='co';
+window.setSTab=t=>{setTab=t;render()};
 function VSettings(){const s=store(),c=s.cfg;
  const f=(k,l,t)=>'<label class=fl>'+l+'<input '+(t?'type='+t:'')+' value="'+esc(c[k])+'" onchange="setCfg(\''+k+'\',this.value)"></label>';
- let h='<div class=wlcm>⚙ الإعدادات</div><div class=sec><h3>بيانات الشركة (بتظهر على الفاتورة)</h3>'+f('company_ar','اسم الشركة (عربي)')+f('company_en','الاسم بالإنجليزي')+f('cr','السجل التجاري')+f('tax','البطاقة الضريبية')+f('address','العنوان (اختياري)')+f('phone','التليفون (اختياري)')+f('rep','اسمك كمندوب (يظهر في خانة المندوب)')+'</div>'
+  let A='<div class=wlcm>⚙ الإعدادات</div><div class=sec><h3>بيانات الشركة (بتظهر على الفاتورة)</h3>'+f('company_ar','اسم الشركة (عربي)')+f('company_en','الاسم بالإنجليزي')+f('cr','السجل التجاري')+f('tax','البطاقة الضريبية')+f('address','العنوان (اختياري)')+f('phone','التليفون (اختياري)')+f('rep','اسمك كمندوب (يظهر في خانة المندوب)')+'</div>'
  +'<div class=sec><h3>الفواتير والهدف</h3>'+f('invno','رقم الفاتورة الجاية','number')+f('target','هدف التحصيل الشهري (جنيه)','number')+f('base','الخصم الأساسي الافتراضي %','number')+f('cash','نقدي الافتراضي %','number')+f('bonus','بونص الافتراضي %','number')+'<p class=hint>الخصومات دي بتتحط تلقائي في كل سطر وتقدر تغيرها في الفاتورة نفسها.</p></div>'
  +'<div class=sec><h3>نسخة احتياطية</h3><p class=hint>تنزّل كل بياناتك (عملاء، فواتير، تحصيلات، مديونيات) في ملف إكسل تحتفظ بيه.</p><button class="add sm" onclick="exportXlsx()">💾 نزّل نسخة إكسل</button></div><div class=sec><h3>الأصناف والأسعار</h3><p class=hint>السعر 0 معناه لسه ما اتحددش. اكتب سعر الجمهور بتاع كل صنف. «تشغيلة/انتهاء افتراضي» بيتحطوا في الفاتورة وتقدر تغيرهم للسطر، وهتلاقي تنبيه لو الصلاحية قربت.</p>'
  +s.products.map(p=>'<div class="prow"><input value="'+esc(p.name)+'" onchange="setProd('+p.id+',\'name\',this.value)" style="flex:3 1 180px"><label class=fl style="flex:1 1 90px">السعر<input type=number step=0.01 min=0 value="'+esc(p.price)+'" onchange="setProd('+p.id+',\'price\',+this.value)"></label><label class=fl style="flex:1 1 90px">تشغيلة افتراضية<input value="'+esc(p.batch||'')+'" onchange="setProd('+p.id+',\'batch\',this.value)"></label><label class=fl style="flex:1 1 90px">انتهاء افتراضي<input type=month value="'+esc(p.expiry||'')+'" onchange="setProd('+p.id+',\'expiry\',this.value)"></label><label class=chk><input type=checkbox '+(p.active?'checked':'')+' onchange="setProd('+p.id+',\'active\',this.checked)"> شغال</label><button class=x onclick="delProd('+p.id+')">✕</button></div>').join('')
  +'<button class="add sm" onclick="addProd()">＋ صنف جديد</button></div>'
- +'<div class=sec><h3>المحافظات والمراكز</h3><p class=hint>في بيانات العميل تختار المحافظة الأول وبعدها المركز. تقدر تضيف مراكز جديدة هنا أو من شاشة العميل.</p>'
+ ;
+ let B=+'<div class=sec><h3>المحافظات والمراكز</h3><p class=hint>في بيانات العميل تختار المحافظة الأول وبعدها المركز. تقدر تضيف مراكز جديدة هنا أو من شاشة العميل.</p>'
  +s.govs.map((g,gi)=>'<div class=gblock><div class=gt><b>'+esc(g.name)+'</b><small class=hint>'+g.centers.length+' مركز · '+s.customers.filter(c=>c.gov===g.name).length+' عميل</small><button class=x onclick="delGov('+gi+')">✕</button></div>'
    +g.centers.map((a,ci)=>'<div class=prow><span style="flex:1">'+esc(a)+'</span><small class=hint>'+s.customers.filter(c=>c.gov===g.name&&c.area===a).length+' عميل</small><button class=x onclick="delCenter('+gi+','+ci+')">✕</button></div>').join('')
    +'<form onsubmit="return addCenterForm(this)" class=inl><input type=hidden name=gi value="'+gi+'"><input name=c placeholder="مركز جديد في '+esc(g.name)+'" required><button class="add sm">＋ ضيف</button></form></div>').join('')
  +'<form onsubmit="return addGovForm(this)" class=inl><input name=g placeholder="محافظة جديدة" required><button class="add sm">＋ محافظة</button></form></div>'
- +'<div class=sec><h3>نسخة احتياطية</h3><button class="add sm" onclick="exportJ()">⬇ تنزيل نسخة</button> <label class="add sm grey filebtn">⬆ استرجاع<input type=file accept=".json" hidden onchange="importJ(this)"></label></div>'
- +(window.cloudPanel?cloudPanel():'');
+ ;
+ let C=+'<div class=sec><h3>نسخة احتياطية</h3><button class="add sm" onclick="exportJ()">⬇ تنزيل نسخة</button> <label class="add sm grey filebtn">⬆ استرجاع<input type=file accept=".json" hidden onchange="importJ(this)"></label></div>'
+ ;
+ const tabs=[['co','بيانات الشركة'],['loc','المحافظات والمراكز'],['look','المظهر'],['acc','الحساب']];
+ let h='<div class=wlcm>⚙ الإعدادات</div><div class="bar2 noprint" style="flex-wrap:wrap;gap:6px">'+tabs.map(t=>'<button class="add sm '+(setTab===t[0]?'':'grey')+'" onclick="setSTab(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div>';
+ if(setTab==='co')h+=A+C;
+ else if(setTab==='loc')h+=B;
+ else if(setTab==='look')h+=lookTab();
+ else h+=accTab()+(window.cloudPanel?cloudPanel():'');;
  return h}
 window.setCfg=(k,v)=>{const s=store();s.cfg[k]=(k==='invno'||k==='target'||k==='base'||k==='cash'||k==='bonus')?+v||0:v.trim();save(s)};
 window.setProd=(id,k,v)=>{const s=store(),p=prod(s,id);if(p){p[k]=v;save(s)}};
