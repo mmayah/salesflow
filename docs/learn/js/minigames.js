@@ -357,7 +357,10 @@
     } else {
       var e = genEq(); text = e.text; ans = e.ans;
       opts = [ans];
-      while (opts.length < 4) { var d = String(+ans + (Math.floor(Math.random() * 9) - 4)); if (d !== ans && opts.indexOf(d) < 0 && +d >= 0) opts.push(d); }
+      var guard = 0;
+      while (opts.length < 4 && guard++ < 200) { var d = String(+ans + (Math.floor(Math.random() * 9) - 4)); if (d !== ans && opts.indexOf(d) < 0 && +d >= 0) opts.push(d); }
+      var step = 1;
+      while (opts.length < 4 && step < 400) { var alt = String(+ans + step); if (opts.indexOf(alt) < 0) opts.push(alt); step++; }
       opts = shuf(opts);
     }
     nt.ans = ans; nt.opts = opts;
@@ -542,19 +545,28 @@
       Snd.click(); start[id]();
     }, true);
     /* نجوم كل لعبة جنب اسمها */
+    /* ملاحظة مهمة: الكتابة في الـDOM جوه الـMutationObserver كانت بتولّد mutation جديد
+       فالمراقب يشتغل تاني… لول لا نهائي بيقفل الواجهة. بنكتب بس لما المحتوى يتغير فعلًا
+       وبنفصل المراقب وقت الكتابة. */
+    var obsBusy = false;
     var obs = new MutationObserver(function () {
-      MINE.forEach(function (g) {
-        var row = document.querySelector('[data-play="' + g.id + '"]');
-        if (!row) return;
-        var holder = row.parentNode.querySelector('.mgbest');
-        if (!holder) {
-          holder = document.createElement('span');
-          holder.className = 'mgbest';
-          row.parentNode.insertBefore(holder, row);
-        }
-        var n = best(g.id);
-        holder.innerHTML = [0, 1, 2].map(function (i) { return '<i class="' + (i < n ? 'on' : '') + '">★</i>'; }).join('');
-      });
+      if (obsBusy) return;
+      obsBusy = true;
+      try {
+        MINE.forEach(function (g) {
+          var row = document.querySelector('[data-play="' + g.id + '"]');
+          if (!row) return;
+          var holder = row.parentNode.querySelector('.mgbest');
+          if (!holder) {
+            holder = document.createElement('span');
+            holder.className = 'mgbest';
+            row.parentNode.insertBefore(holder, row);
+          }
+          var n = best(g.id);
+          var html = [0, 1, 2].map(function (i) { return '<i class="' + (i < n ? 'on' : '') + '">★</i>'; }).join('');
+          if (holder.innerHTML !== html) holder.innerHTML = html;
+        });
+      } finally { obsBusy = false; }
     });
     var list = document.getElementById('gamesList');
     if (list) obs.observe(list, { childList: true, subtree: true });

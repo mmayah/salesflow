@@ -99,7 +99,8 @@
     var scene = SCENES[Math.floor(Math.random() * SCENES.length)];
     var tiles = n * n, order = [];
     for (var i = 0; i < tiles; i++) order.push(i);
-    do { shuffleArr(order); } while (isSolved(order, n));
+    var tries = 0;
+    do { shuffleArr(order); } while (isSolved(order, n) && tries++ < 200);
     pz = { n: n, order: order, scene: scene, moves: 0, sel: -1, t0: Date.now() };
     $('scr-puzSub').textContent = scene.name + ' · ' + ar(n) + '×' + ar(n);
     $('scr-puzScore').textContent = '٠ حركة';

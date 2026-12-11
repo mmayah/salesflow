@@ -183,10 +183,13 @@
     else if (op === '-') { a = 20 + Math.floor(Math.random() * 60); b = 2 + Math.floor(Math.random() * (a - 2)); ans = a - b; }
     else { a = 2 + Math.floor(Math.random() * 11); b = 2 + Math.floor(Math.random() * 9); ans = a * b; }
     var opts = [ans];
-    while (opts.length < 4) {
+    var guard = 0;
+    while (opts.length < 4 && guard++ < 200) {
       var d = ans + (Math.floor(Math.random() * 9) - 4);
       if (d > 0 && opts.indexOf(d) === -1) opts.push(d);
     }
+    var step = 1;
+    while (opts.length < 4 && step < 400) { if (opts.indexOf(ans + step) === -1) opts.push(ans + step); step++; }
     for (var i = opts.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = opts[i]; opts[i] = opts[j]; opts[j] = t; }
     math.cur = { a: a, b: b, op: op, ans: ans };
     $('mathQ').textContent = a + ' ' + op + ' ' + b + ' = ?';
