@@ -418,6 +418,7 @@
     var date = new Date();
     var dateTxt = date.getDate() + '/' + (date.getMonth() + 1) + '/' + date.getFullYear();
     $('certBody').innerHTML =
+      '<div id="certPhoto"></div>' +
       '<div class="certbadge">🏅</div>' +
       '<h1>شهادة إتمام</h1>' +
       '<p class="certline">نشهد بأن</p>' +
@@ -428,6 +429,7 @@
       '<div class="certstars">' + '⭐'.repeat(Math.min(stars, 15)) + '</div>' +
       '<div class="certfoot"><span>التاريخ: ' + dateTxt + '</span><span>نجّوم — لعبة المذاكرة</span></div>';
     App.show('scr-cert');
+    applyPhoto();
   }
 
   /* ====================== الإعدادات ====================== */
@@ -442,7 +444,13 @@
       '<div class="settingsrow"><button class="btn ghost small" id="stNewProfile">+ طالب جديد</button>' +
       (Store.list().length > 1 ? '<button class="btn ghost small" id="stDelProfile">حذف الطالب الحالي</button>' : '') + '</div></div>';
 
-    body += '<div class="pcard"><h3>صورة الطالب</h3><div class="avgrid" id="stAv">' +
+    body += '<div class="pcard"><h3>صورة الطالب</h3>' +
+      '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><div id="stPhoto" style="width:56px;height:56px;border-radius:50%;background:#eef1fb;display:grid;place-items:center;overflow:hidden;font-size:26px">' + p.avatar + '</div>' +
+      '<div class="settingsrow" style="margin:0"><button class="btn ghost small" id="stPhotoCam">📷 كاميرا</button>' +
+      '<button class="btn ghost small" id="stPhotoGal">🖼️ معرض</button>' +
+      '<button class="btn ghost small" id="stPhotoDel">امسح</button></div></div>' +
+      '<p class="pnote" style="margin:0 0 8px">الصورة محفوظة على الجهاز بس (مفيش رفع لأي مكان).</p>' +
+      '<div class="avgrid" id="stAv">' +
       AVATARS.map(function (a) { return '<button class="av' + (a === p.avatar ? ' on' : '') + '" data-av="' + a + '">' + a + '</button>'; }).join('') + '</div></div>';
 
     body += '<div class="pcard"><h3>لون اللعبة</h3><div class="themegrid" id="stTheme">' +
@@ -467,6 +475,15 @@
     $('settingsBody').innerHTML = body;
     App.show('scr-settings');
 
+    $('stPhotoCam').onclick = function () { pickPhoto(true); };
+    $('stPhotoGal').onclick = function () { pickPhoto(false); };
+    $('stPhotoDel').onclick = function () {
+      photoDel(Store.activeId()).then(function () { applyPhoto(); openSettings(); App.toast('اتمسحت الصورة'); });
+    };
+    photoGet(Store.activeId()).then(function (d) {
+      var box = $('stPhoto');
+      if (d && box) box.innerHTML = '<img src="' + d + '" alt="" style="width:100%;height:100%;object-fit:cover">';
+    });
     $('settingsBody').onclick = function (e) {
       var sw = e.target.closest('[data-switch]');
       if (sw) { var id = sw.getAttribute('data-switch'); if (id !== Store.activeId()) { Store.switchTo(id); location.reload(); } return; }
@@ -685,11 +702,196 @@
     };
   }
 
+  /* ====================== خطة المذاكرة ====================== */
+  function dstr(d) { var p = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function planToday(pl) {
+    if (!pl || !pl.days) return null;
+    var t = Store.today();
+    for (var i = 0; i < pl.days.length; i++) if (pl.days[i].date === t) return pl.days[i];
+    return null;
+  }
+  function planLeft(pl) {
+    if (!pl) return 0;
+    var t = Store.today(), n = 0;
+    pl.days.forEach(function (d) { if (d.date >= t) n++; });
+    return n;
+  }
+  function buildPlan(examDate) {
+    var g = App.gradeId(), subs = App.subjectsOf(g), tasks = [];
+    subs.forEach(function (s) {
+      (s.stages || []).forEach(function (st, si) {
+        if (Store.getStars(g, s.id, si) < 1) tasks.push({ sid: s.id, name: s.name, si: si, title: st.title || '' });
+      });
+    });
+    if (!tasks.length) return null;
+    var now = new Date(); var start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var end = new Date(examDate + 'T00:00:00');
+    var days = Math.round((end - start) / 86400000) + 1;
+    if (!(days > 0)) days = 1;
+    if (days > 60) days = 60;
+    var per = Math.ceil(tasks.length / days);
+    var plan = { exam: examDate, made: Store.today(), grade: g, days: [] };
+    for (var d = 0; d < days; d++) {
+      var dt = new Date(start.getTime()); dt.setDate(dt.getDate() + d);
+      plan.days.push({ date: dstr(dt), items: tasks.slice(d * per, (d + 1) * per) });
+    }
+    return plan;
+  }
+  function planCard() {
+    var pl = Store.planGet();
+    if (!pl) return '<button class="qcard2" data-act="plan"><span class="qi">🗓️</span><b>خطة المذاكرة</b><span class="qs">حدّد تاريخ الامتحان ونعمل لك خطة يومية</span></button>';
+    var td = planToday(pl), left = planLeft(pl);
+    var seenS = {}, uniq = [];
+    if (td) td.items.forEach(function (i) { var nm = subjectNameOf(pl.grade, i.sid); if (!seenS[nm]) { seenS[nm] = 1; uniq.push(nm); } });
+    var names = uniq.length ? uniq.slice(0, 2).join(' · ') : 'يوم راحة';
+    return '<button class="qcard2" data-act="plan"><span class="qi">🗓️</span><b>خطة المذاكرة</b><span class="qs">النهاردة: ' + esc(names) +
+      ' · فاضل ' + ar(left) + ' يوم للامتحان</span></button>';
+  }
+  function openPlan() {
+    Snd.click();
+    var pl = Store.planGet();
+    if (!pl) {
+      App.openModal('خطة المذاكرة',
+        '<p class="pnote" style="margin-top:0">اكتب تاريخ الامتحان، وإحنا نوزّع المراحل اللي لسه ما خلصتهاش على الأيام لحد التاريخ ده.</p>' +
+        '<label class="lbl">تاريخ الامتحان</label><input type="date" id="plDate" class="inp">' +
+        '<p class="cstatus" id="plStatus"></p>', function () {
+          var v = ($('plDate') || {}).value;
+          if (!v) { App.toast('اختار التاريخ الأول'); return; }
+          var built = buildPlan(v);
+          if (!built) { App.toast('كل المراحل خلصت — مفيش حاجة تتخطّط'); return; }
+          Store.planSet(built);
+          App.renderHome(); App.toast('الخطة جاهزة');
+          setTimeout(openPlan, 350);
+        }, 'اعمل الخطة');
+      return;
+    }
+    var rows = pl.days.map(function (d) {
+      var isT = d.date === Store.today();
+      var items = d.items.length ? d.items.map(function (i) {
+        return '<div class="wkrow"><span class="wkt">' + esc(subjectNameOf(pl.grade, i.sid)) + ' · ' + esc(String(i.title).split(':').pop().trim().slice(0, 30)) + '</span></div>';
+      }).join('') : '<div class="empty">راحة</div>';
+      return '<div class="pcard" style="' + (isT ? 'border:2px solid var(--brand)' : '') + '"><h3>' + esc(d.date) + (isT ? ' · النهاردة' : '') + '</h3>' + items + '</div>';
+    }).join('');
+    App.openModal('خطة المذاكرة — الامتحان ' + esc(pl.exam),
+      '<p class="pnote" style="margin-top:0">فاضل <b>' + ar(planLeft(pl)) + '</b> يوم. الخطة بتتحدّث تلقائيًا لو خلصت مرحلة.</p>' +
+      rows +
+      '<div class="settingsrow" style="margin-top:10px"><button class="btn primary small" id="plRemind">تذكير بيومي</button>' +
+      '<button class="btn ghost small" id="plRemake">اعمل خطة جديدة</button>' +
+      '<button class="btn ghost small" id="plClear">امسح الخطة</button></div>');
+    $('plRemind').onclick = function () { planRemind(pl); };
+    $('plRemake').onclick = function () { Store.planClear(); App.renderHome(); App.openModal('خطة جديدة', '', function () {}); setTimeout(openPlan, 250); };
+    $('plClear').onclick = function () { Store.planClear(); App.renderHome(); App.toast('اتمسحت الخطة'); setTimeout(function () { App.show('home'); }, 250); };
+  }
+  function planText(pl) {
+    var td = planToday(pl);
+    if (!td || !td.items.length) return 'النهاردة راحة في خطة المذاكرة.';
+    return 'خطة النهاردة: ' + td.items.map(function (i) { return subjectNameOf(pl.grade, i.sid) + ' · ' + String(i.title).split(':').pop().trim().slice(0, 40); }).join(' | ');
+  }
+  function planRemind(pl) {
+    var txt = planText(pl) + ' (فاضل ' + planLeft(pl) + ' يوم للامتحان)';
+    if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }
+    if (window.Notification && Notification.permission === 'granted') {
+      try { new Notification('نجّوم — خطة النهاردة', { body: txt, icon: 'icons/icon-192.png' }); } catch (e) {}
+    }
+    if (navigator.share) { navigator.share({ title: 'خطة المذاكرة', text: txt }).catch(function () {}); return; }
+    if (navigator.clipboard) { navigator.clipboard.writeText(txt).then(function () { App.toast('اتنسخ التذكير — الصقه في أي مكان'); }).catch(function () { App.toast('مش قادر أنسخ هنا'); }); }
+    else App.toast('التذكير اتعرض فوق');
+  }
+  function planAutoNote() {
+    var pl = Store.planGet();
+    if (!pl || !window.Notification || Notification.permission !== 'granted') return;
+    if (Store.planNoteGet() === Store.today()) return;
+    try { new Notification('نجّوم — خطة النهاردة', { body: planText(pl) }); Store.planNoteSet(Store.today()); } catch (e) {}
+  }
+
+  /* ====================== صورة الطالب (IndexedDB، على الجهاز بس) ====================== */
+  var PDB = null;
+  function pdb() {
+    return new Promise(function (res, rej) {
+      if (PDB) return res(PDB);
+      if (!window.indexedDB) return rej(new Error('no idb'));
+      var r = indexedDB.open('nogoom_photos', 1);
+      r.onupgradeneeded = function () { var d = r.result; if (!d.objectStoreNames.contains('photos')) d.createObjectStore('photos'); };
+      r.onsuccess = function () { PDB = r.result; res(PDB); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function photoGet(id) {
+    return pdb().then(function (d) {
+      return new Promise(function (res) {
+        var t = d.transaction('photos', 'readonly').objectStore('photos').get(id);
+        t.onsuccess = function () { res(t.result || null); };
+        t.onerror = function () { res(null); };
+      });
+    }).catch(function () { return null; });
+  }
+  function photoPut(id, data) {
+    return pdb().then(function (d) {
+      return new Promise(function (res, rej) {
+        var t = d.transaction('photos', 'readwrite').objectStore('photos').put(data, id);
+        t.onsuccess = function () { res(true); }; t.onerror = function () { rej(t.error); };
+      });
+    });
+  }
+  function photoDel(id) {
+    return pdb().then(function (d) {
+      return new Promise(function (res) {
+        var t = d.transaction('photos', 'readwrite').objectStore('photos').delete(id);
+        t.onsuccess = function () { res(true); }; t.onerror = function () { res(false); };
+      });
+    }).catch(function () { return false; });
+  }
+  function shrink(file, max, q) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var w = img.width, h = img.height, sc = Math.min(1, max / Math.max(w, h));
+          var cv = document.createElement('canvas');
+          cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          try { res(cv.toDataURL('image/jpeg', q || 0.82)); } catch (e) { rej(e); }
+        };
+        img.onerror = function () { rej(new Error('img')); };
+        img.src = fr.result;
+      };
+      fr.onerror = function () { rej(new Error('read')); };
+      fr.readAsDataURL(file);
+    });
+  }
+  function applyPhoto() {
+    var id = Store.activeId();
+    photoGet(id).then(function (d) {
+      var av = $('avatar'); if (!av) return;
+      if (d) av.innerHTML = '<img src="' + d + '" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block">';
+      else if (window.App && App.mascot) av.innerHTML = App.mascot('happy');
+      var cp = $('certPhoto');
+      if (cp) cp.innerHTML = d ? '<img src="' + d + '" alt="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 8px">' : '';
+    });
+  }
+  function pickPhoto(fromCamera) {
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    if (fromCamera) inp.setAttribute('capture', 'environment');
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; if (!f) return;
+      App.toast('بيجهّز الصورة…');
+      shrink(f, 320, 0.82).then(function (data) {
+        return photoPut(Store.activeId(), data);
+      }).then(function () {
+        applyPhoto(); App.toast('اتحفظت الصورة على الجهاز');
+        if (document.getElementById('settingsBody')) openSettings();
+      }).catch(function () { App.toast('مش قادر أحفظ الصورة'); });
+    };
+    inp.click();
+  }
+
   /* ====================== الرئيسية ====================== */
   function renderQuick() {
     var box = $('quickCards');
     if (!box) return;
-    box.innerHTML = factCard() + cupCard() + dailyCard() + reviewCard() +
+    box.innerHTML = factCard() + planCard() + dailyCard() + reviewCard() + cupCard() +
       '<button class="qcard2" data-act="exam"><span class="qi">📝</span><b>امتحان</b><span class="qs">اختار مادة ووقت · درجة من ١٠٠</span></button>';
     box.onclick = function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
@@ -698,6 +900,7 @@
       if (a === 'daily') startDaily();
       else if (a === 'review') startReview();
       else if (a === 'cup') openCup();
+      else if (a === 'plan') openPlan();
       else openExamSetup();
     };
   }
@@ -712,6 +915,9 @@
     openCert: openCert,
     openExamSetup: openExamSetup,
     openWeekly: openWeekly,
+    openPlan: openPlan,
+    applyPhoto: applyPhoto,
+    planAutoNote: planAutoNote,
     startChampion: function () {
       var pool = allQuestions(App.gradeId());
       if (pool.length < 10) { App.toast('مفيش أسئلة كفاية'); return; }

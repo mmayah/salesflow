@@ -1,25 +1,30 @@
 /* نجّوم المذاكرة — service worker: أوفلاين كامل + تحديث محتوى */
-var CACHE = 'nogoom-v116';
+var CACHE = 'nogoom-v118';
 var SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/state.js', 'js/audio.js', 'js/content.js', 'js/app.js', 'js/games.js', 'js/minigames.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
-  'content/index.json',
-  'content/g5-arabic.json', 'content/g5-math.json', 'content/g5-science.json',
-  'content/g5-social.json', 'content/g5-english.json',
-  'content/g10-arabic.json', 'content/g10-english.json', 'content/g10-french.json',
-  'content/g10-philosophy.json', 'content/g10-history.json', 'content/g10-math.json',
-  'content/g10-science.json', 'content/g10-ict.json',
-  'content/g11b-arabic.json', 'content/g11b-history.json',
-  'content/g11b-english.json', 'content/g11b-french.json',
-  'content/gk-general.json'
+  'content/index.json'
 ];
+
+/* كل ملفات المحتوى بتتحفظ أوتوماتيك: بنقرا content/index.json ونجيب كل ملفاته */
+function cacheContentFiles(c) {
+  return fetch('content/index.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (ix) {
+    var urls = [];
+    (ix.grades || []).forEach(function (g) {
+      (g.subjects || []).forEach(function (s) { if (s.file) urls.push('content/' + s.file); });
+    });
+    return Promise.all(urls.map(function (u) {
+      return c.add(new Request(u, { cache: 'reload' })).catch(function () {});
+    }));
+  }).catch(function () {});
+}
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
     return Promise.all(SHELL.map(function (u) {
       return c.add(new Request(u, { cache: 'reload' })).catch(function () {});
-    }));
+    })).then(function () { return cacheContentFiles(c); });
   }).then(function () { return self.skipWaiting(); }));
 });
 

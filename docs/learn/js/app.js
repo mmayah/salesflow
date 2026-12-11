@@ -189,6 +189,7 @@
 
   function renderTopbar() {
     $('avatar').innerHTML = mascot('happy');
+    if (window.Extra && Extra.applyPhoto) Extra.applyPhoto();
     $('pname').textContent = S.name ? S.name : 'لاعب جديد';
     $('coinCount').textContent = ar(S.coins);
     $('starCount').textContent = ar(Store.totalStars());
@@ -877,6 +878,7 @@
       if (window.Games) Games.render();
       /* مزامنة فورية مع الشبكة بعد أول رسم، وبعدها بشكل دوري */
       syncContent(false);
+      if (window.Extra && Extra.planAutoNote) setTimeout(function () { Extra.planAutoNote(); }, 1500);
       setInterval(function () { if (!document.hidden) syncContent(true); }, 5 * 60 * 1000);
     }).catch(function (e) {
       document.body.innerHTML = '<div style="padding:24px;font-family:Tahoma,sans-serif;direction:rtl">تعذر تحميل المحتوى. جرّب تحديث الصفحة.<br><small>' + esc(e.message) + '</small></div>';

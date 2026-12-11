@@ -13,6 +13,8 @@
       review: {},                                   // مفتاح السؤال -> { g, s, si, qi, due, level, cs }
       daily: { date: '', done: false, score: 0 },
       exams: [],                                    // { date, g, s, score, total }
+      plan: null,                                   // { exam, made, days:[{date, items:[{sid,name,si,title}]}] }
+      planNote: '',                                 // آخر يوم اتذكر فيه
       arcade: {},                                   // لعبة الأركيد -> أفضل نجوم (٠-٣)
       mastery: {},                                  // سؤال -> { f: 1 لو اتحل من أول مرة }
       week: { k: '', s: 0 },
@@ -288,6 +290,13 @@
       save();
     },
     exams: function () { return load().exams || []; },
+
+    /* ---------- خطة المذاكرة ---------- */
+    planGet: function () { return load().plan || null; },
+    planSet: function (pl) { var p = load(); p.plan = pl; save(); return pl; },
+    planClear: function () { var p = load(); p.plan = null; save(); },
+    planNoteGet: function () { return load().planNote || ''; },
+    planNoteSet: function (d) { var p = load(); p.planNote = d; save(); },
 
     /* ---------- الإتقان ---------- */
     masteryKey: function (g, s, si, qi) { return g + '|' + s + '|' + si + '|' + qi; },
