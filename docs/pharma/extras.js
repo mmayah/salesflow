@@ -1,3 +1,86 @@
+/* ===== خصم العميل ===== */
+const discAmt=(dc,gross)=>{const v=+((dc||{}).v)||0;if(!v||!(gross>0))return 0;return r2((dc||{}).t==='amt'?Math.min(v,gross):gross*v/100)};
+function invTotalDc(lines,dc){const g=invTotal(lines);return r2(g-discAmt(dc,g))}
+const dcTxt=dc=>{const v=+((dc||{}).v)||0;return v?((dc||{}).t==='amt'?num(v)+' جنيه':num(v)+'%'):''};
+function discBox(s,d){const c=cust(s,d.customer_id),dc=d.dc||{t:'pct',v:0};
+ return '<div class=sec><h3>خصم العميل</h3><div class=inl><label class=fl>النوع<select onchange="setDC(\'t\',this.value)"><option value=pct '+(dc.t!=='amt'?'selected':'')+'>نسبة %</option><option value=amt '+(dc.t==='amt'?'selected':'')+'>مبلغ (جنيه)</option></select></label><label class=fl>القيمة<input type=number step=0.01 min=0 value="'+esc(dc.v===''||dc.v==null?'':dc.v)+'" oninput="setDC(\'v\',this.value)"></label></div><p class=hint>قيمة الخصم: <b id=ddis>'+num(discAmt(dc,invTotal(d.lines)))+'</b> جنيه'+(c&&+c.discVal?' · ده الخصم الافتراضي للعميل — تقدر تغيّره للفاتورة دي بس':'')+'</p></div>'}
+window.setDC=(k,v)=>{draft.dc=draft.dc||{t:'pct',v:0};draft.dc[k]=(k==='v')?(v===''?'':+v):v;refreshCalc()};
+
+/* ===== أعمار الديون ===== */
+let agingGov='',agingArea='';
+window.setAgingGov=v=>{agingGov=v;agingArea='';render()};
+window.setAgingArea=v=>{agingArea=v;render()};
+const ageDays=d=>{if(!d)return 9999;const t0=new Date(TODAY()+'T00:00:00'),x=new Date(String(d).slice(0,10)+'T00:00:00');const n=Math.round((t0-x)/86400000);return n>0?n:0};
+const ageBucket=n=>n<=30?'b1':n<=60?'b2':n<=90?'b3':'b4';
+const AGEB=[['b1','٠–٣٠ يوم'],['b2','٣١–٦٠ يوم'],['b3','٦١–٩٠ يوم'],['b4','أكتر من ٩٠']];
+function agingFor(s,cid){const L=ledger(s,cid),items=[];
+ if(L.opening>0)items.push({date:'',label:'رصيد افتتاحي',no:'',amt:r2(L.opening)});
+ L.invs.forEach(v=>{const rv=r2((s.returns||[]).filter(r=>r.invoice_id===v.id).reduce((t,r)=>t+(+r.value||0),0));const amt=r2(v.total-rv);if(amt>0)items.push({date:v.date,label:'فاتورة',no:v.no,amt:amt})});
+ let credit=r2(L.paid);const out={b1:0,b2:0,b3:0,b4:0,total:0,items:[],oldest:null,balance:r2(L.balance)};
+ items.forEach(it=>{const pay=credit>0?Math.min(credit,it.amt):0;credit=r2(credit-pay);const left=r2(it.amt-pay);if(!(left>0))return;
+  const days=ageDays(it.date),b=ageBucket(days);out[b]=r2(out[b]+left);out.total=r2(out.total+left);
+  const rec={date:it.date,label:it.label,no:it.no,left:left,days:days,b:b};out.items.push(rec);
+  if(!out.oldest||!rec.date||(out.oldest.date&&rec.date<out.oldest.date))out.oldest=rec});
+ return out}
+function printHead(s,title){return '<table class=ph><tr><td class=a>'+(typeof GWORD!=='undefined'?'<img class=lw src="'+GWORD+'" alt="">':'')+'<b>'+esc(s.cfg.company_ar)+'</b><small>'+esc(s.cfg.company_en)+'</small>'+(s.cfg.address?'<small>'+esc(s.cfg.address)+(s.cfg.phone?' · '+esc(s.cfg.phone):'')+'</small>':'')+'</td><td class=b>'+title+'</td><td class=c>'+(s.cfg.cr?'<b>س.ت: <bdi dir=ltr>'+esc(s.cfg.cr)+'</bdi></b>':'')+(s.cfg.tax?'<b>ب.ض: <bdi dir=ltr>'+esc(s.cfg.tax)+'</bdi></b>':'')+'</td></tr></table>'}
+function agingRows(s){return s.customers.map(c=>({c:c,A:agingFor(s,c.id)})).filter(x=>x.A.total>0).filter(x=>!agingGov||x.c.gov===agingGov).filter(x=>!agingArea||x.c.area===agingArea).sort((a,b)=>b.A.total-a.A.total)}
+function VAging(){const s=store(),rows=agingRows(s);
+ const T={b1:0,b2:0,b3:0,b4:0,total:0};rows.forEach(r=>{['b1','b2','b3','b4','total'].forEach(k=>T[k]=r2(T[k]+r.A[k]))});
+ const cell=(l,v)=>'<div style="text-align:center"><small class="hint">'+l+'</small><br><b>'+(v?num(v):'—')+'</b></div>';
+ const grid=a=>'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px">'+AGEB.map(b=>cell(b[1],a[b[0]])).join('')+'</div>';
+ const tw='<table class=pt><thead><tr><th>العميل</th><th>المحافظة</th>'+AGEB.map(b=>'<th>'+b[1]+'</th>').join('')+'<th>الإجمالي</th></tr></thead><tbody>'
+  +rows.map(r=>'<tr><td class=nm><b>'+esc(r.c.name)+'</b>'+(r.A.oldest?'<br><small>أقدم فاتورة: '+(r.A.oldest.date?fdate(r.A.oldest.date):'رصيد افتتاحي')+' · '+r.A.oldest.days+' يوم</small>':'')+'</td><td>'+esc(r.c.gov||'')+'</td>'+AGEB.map(b=>'<td>'+(r.A[b[0]]?num(r.A[b[0]]):'—')+'</td>').join('')+'<td><b>'+num(r.A.total)+'</b></td></tr>').join('')
+  +'</tbody><tfoot><tr><th>الإجمالي</th><th></th>'+AGEB.map(b=>'<th>'+num(T[b[0]])+'</th>').join('')+'<th>'+num(T.total)+'</th></tr></tfoot></table>';
+ let h='<div class=wlcm>⏳ أعمار الديون <small>· المديونية موزّعة على عمر كل فاتورة</small></div>'
+ +'<div class=cards><div class=card><small>إجمالي المديونيات</small><b class=over>'+num(T.total)+'</b></div><div class=card><small>عدد العملاء المدينين</small><b>'+rows.length+'</b></div></div>'
+ +locBar(agingGov,agingArea,'setAgingGov','setAgingArea')
+ +'<div class="bar2 noprint"><button class=add sm onclick="printAs(\'portrait\')">🖨 طباعة / PDF</button> <button class="add sm grey" onclick="exportAgingXlsx()">💾 إكسل</button></div>'
+ +'<div class="sec noprint">'+(rows.length?rows.map(r=>'<div class=dcard><div class=row onclick="go(\'cust-'+r.c.id+'\')"><span class=g><b>'+esc(r.c.name)+'</b> <small>'+esc(r.c.gov||'')+(r.A.oldest?' · أقدم فاتورة '+r.A.oldest.days+' يوم':'')+'</small></span><b class=over>'+num(r.A.total)+'</b></div>'+grid(r.A)+'</div>').join(''):'<p class=hint>مفيش مديونيات 👍</p>')
+ +'<div style="border-top:2px solid #0F4C3F;margin-top:10px;padding-top:8px;display:flex;justify-content:space-between"><b>الإجمالي</b><b>'+num(T.total)+'</b></div>'+grid(T)+'</div>'
+ +'<div class="sec printonly pinvw"><div class=pinv>'+printHead(s,'أعمار الديون')+tw+'</div></div>'
+ +'<style>@media screen{.printonly{display:none}}</style>'
+ +'<p class=hint>التقسيم بيتحسب على تاريخ كل فاتورة لسه عليها فلوس، والتحصيلات بتتخصم من الأقدم الأول. العميل اللي عليه رصيد افتتاحي قديم بيتحسب في «أكتر من ٩٠». مجموع الفترات = رصيد العميل.</p>';
+ return h}
+
+/* ===== تذكير واتساب ===== */
+function waBody(s,c,tone){const A=agingFor(s,c.id),od=A.oldest,bal=r2(A.total);
+ const oi=od?('أقدم فاتورة مستحقة: '+(od.no?('#'+od.no+' '):'')+(od.date?fdate(od.date):'رصيد افتتاحي')+' · متأخرة '+od.days+' يوم'):'';
+ if(tone==='final')return 'السيد/ '+c.name+'،\nتحية طيبة،\nمطلوب سداد المبلغ المستحق لشركة '+s.cfg.company_ar+': '+num(bal)+' جنيه.\n'+oi+'\nبرجاء السداد في أقرب وقت.\nشكراً لتعاملكم.';
+ return 'أهلاً '+c.name+'،\nتذكير ودّي من '+s.cfg.company_ar+':\nالمبلغ المستحق: '+num(bal)+' جنيه.\n'+oi+'\nشكراً لتعاملكم.'}
+window.waPick=cid=>{const s=store(),c=cust(s,cid);if(!c)return;
+ if(!String(c.phone||'').trim()){alert('مفيش رقم موبايل مسجل للعميل ده. ضيفه من بيانات العميل.');return}
+ const A=agingFor(s,cid);if(!(A.total>0)){alert('العميل ده ملوش مديونية.');return}
+ const o=document.getElementById('wamod');if(o)o.remove();
+ const d=document.createElement('div');d.id='wamod';d.style.cssText='position:fixed;inset:0;background:#0006;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+ d.innerHTML='<div style="background:#fff;border-radius:14px;padding:16px;max-width:420px;width:100%;text-align:center"><h3 style="margin:0 0 6px">تذكير واتساب</h3><p class=hint style="margin:0 0 12px">'+esc(c.name)+' · مستحق <b>'+num(A.total)+'</b> جنيه</p><button class=add style="width:100%;margin-bottom:8px" onclick="waRemind('+cid+',\'soft\')">تذكير ودّي</button><button class=add style="width:100%;margin-bottom:8px" onclick="waRemind('+cid+',\'final\')">تذكير نهائي</button><button class="add grey" style="width:100%" onclick="document.getElementById(\'wamod\').remove()">إلغاء</button></div>';
+ document.body.appendChild(d)};
+window.waRemind=(cid,tone)=>{const s=store(),c=cust(s,cid);if(!c)return;const m=waBody(s,c,tone);const el=document.getElementById('wamod');if(el)el.remove();window.open('https://wa.me/'+waPhone(c.phone)+'?text='+encodeURIComponent(m),'_blank')};
+
+/* ===== كشف الحساب: واتساب + مشاركة ===== */
+function stmtText(s,c,L){const A=agingFor(s,c.id),od=A.oldest;
+ const oi=od?('أقدم فاتورة مستحقة: '+(od.no?('#'+od.no+' '):'')+(od.date?fdate(od.date):'رصيد افتتاحي')+' · متأخرة '+od.days+' يوم'):'';
+ return ['كشف حساب — '+s.cfg.company_ar,'العميل: '+c.name+(locTxt(c)?' ('+locTxt(c)+')':''),'التاريخ: '+fdate(TODAY()),'عدد الفواتير: '+L.invs.length,'إجمالي الفواتير: '+num(L.inv)+(L.opening?' + رصيد سابق '+num(L.opening):''),'المدفوع: '+num(L.paid),'المستحق: '+num(L.balance),oi].filter(Boolean).join('\n')}
+window.waStmt=id=>{const s=store(),c=cust(s,id);if(!c)return;
+ if(!String(c.phone||'').trim()){alert('مفيش رقم موبايل مسجل للعميل ده. ضيفه من بيانات العميل.');return}
+ window.open('https://wa.me/'+waPhone(c.phone)+'?text='+encodeURIComponent(stmtText(s,c,ledger(s,id))),'_blank')};
+window.shareStmt=async id=>{const s=store(),c=cust(s,id);if(!c)return;const m=stmtText(s,c,ledger(s,id));
+ try{if(navigator.share){await navigator.share({title:'كشف حساب — '+c.name,text:m});return}}catch(e){}
+ try{await navigator.clipboard.writeText(m);alert('اتنسخ الكشف — تقدر تلصقه في أي مكان.')}catch(e){alert('المشاركة مش متاحة على الجهاز ده. اضغط «طباعة / PDF» واختار «حفظ كـ PDF».')}};
+
+/* ===== تنبيهات المخزون والصلاحية ===== */
+function alertsData(s){const low=[],exp=[],t0=new Date(TODAY()+'T00:00:00');
+ s.products.forEach(p=>{if(typeof tracked==='function'&&tracked(p)&&+p.min>0&&(+p.stock||0)<=+p.min)low.push({p:p,qty:+p.stock||0});
+  const e=String(p.expiry||'');if(/^\d{4}-\d{2}$/.test(e)){const d=Math.round((new Date(e+'-01T00:00:00')-t0)/86400000);if(d<=90)exp.push({p:p,d:d})}});
+ low.sort((a,b)=>a.qty-b.qty);exp.sort((a,b)=>a.d-b.d);return{low:low,exp:exp}}
+function alertsBox(s){const A=alertsData(s);if(!A.low.length&&!A.exp.length)return '';
+ return '<div class=sec><h3>⚠ تنبيهات</h3>'
+ +(A.low.length?'<div class=over>مخزون قليل</div>'+A.low.map(x=>'<div class=row onclick="go(\'settings\')"><span class=g><b>'+esc(x.p.name)+'</b> <small>الحد الأدنى '+num(x.p.min)+'</small></span><b class=over>'+num(x.qty)+' علبة</b></div>').join(''):'')
+ +(A.exp.length?'<div class=over>قرب انتهاء الصلاحية</div>'+A.exp.map(x=>'<div class=row onclick="go(\'settings\')"><span class=g><b>'+esc(x.p.name)+'</b> <small>'+fexp(x.p.expiry)+'</small></span><b class=over>'+(x.d<0?'منتهي':'باقي '+x.d+' يوم')+'</b></div>').join(''):'')
+ +'</div>'}
+
+/* لو مفيش سحابة (فتح محلي) اعرض مباشرة */
+if(location.protocol==='file:'||location.search.includes('local'))window.addEventListener('DOMContentLoaded',()=>render());
+
 
 /* ===== مطلوب تحصيله ===== */
 function paidThisMonth(L,mk){return L.pays.some(p=>mkey(p.date)===mk&&p.amount>0)||L.invs.some(v=>mkey(v.date)===mk&&(+v.paid||0)>0)}
@@ -83,7 +166,7 @@ function backupSheets(s){const nm=id=>(cust(s,id)||{name:'؟'}).name,loc=id=>{co
  pr.sort((a,b)=>String(a[0]).localeCompare(String(b[0]))).forEach(x=>P.push(x[1]));
  const D=[['العميل','المحافظة','المركز','التليفون','المتبقي','آخر دفعة','أقدم فاتورة']];
  s.customers.map(c=>({c,L:ledger(s,c.id)})).filter(x=>x.L.balance>0).sort((a,b)=>b.L.balance-a.L.balance).forEach(x=>{const lp=x.L.pays[x.L.pays.length-1];D.push([x.c.name,x.c.gov||'',x.c.area||'',x.c.phone||'',x.L.balance,lp?fdate(lp.date):'',x.L.invs.length?fdate(x.L.invs[0].date):''])});
- return [{name:'العملاء',rows:C},{name:'الفواتير',rows:I},{name:'بنود الفواتير',rows:B},{name:'التحصيلات',rows:P},{name:'المديونيات',rows:D}]}
+ return [{name:'العملاء',rows:C},{name:'الفواتير',rows:I},{name:'بنود الفواتير',rows:B},{name:'التحصيلات',rows:P},{name:'المديونيات',rows:D},{name:'أعمار الديون',rows:agingSheet(s)}]}
 window.exportXlsx=()=>{try{const s=store(),bytes=buildXlsx(backupSheets(s)),name='BHP-backup-'+TODAY()+'.xlsx';
  if(window.BHPBridge&&BHPBridge.saveFile){let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));BHPBridge.saveFile(name,btoa(bin));return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){alert('حصلت مشكلة في عمل النسخة: '+e.message)}};
@@ -111,3 +194,13 @@ function VCollRep(){const s=store(),c=s.cfg,from=crFrom,to=crTo,it=collItems(s,f
  +(pk.length?'<h3>إجمالي كل عميل</h3><table class=rt><thead><tr><th>العميل</th><th>الإجمالي</th></tr></thead><tbody>'+pk.map(k=>'<tr><td>'+esc(k)+'</td><td class=n>'+num(per[k])+'</td></tr>').join('')+'</tbody></table>':'')
  +'<div class=sigs><span>المندوب: ........................</span><span>اعتماد الإدارة: ........................</span></div><p class=hint>تاريخ الطباعة: '+fdate(TODAY())+'</p></div>';
  return h}
+
+/* ===== تصدير أعمار الديون ===== */
+function agingSheet(s){const H=[['العميل','المحافظة','المركز','٠–٣٠','٣١–٦٠','٦١–٩٠','أكتر من ٩٠','الإجمالي','أقدم فاتورة','عمر أقدم فاتورة (يوم)']];
+ const rows=s.customers.map(c=>({c:c,A:agingFor(s,c.id)})).filter(x=>x.A.total>0).sort((a,b)=>b.A.total-a.A.total);
+ const T={b1:0,b2:0,b3:0,b4:0,total:0};rows.forEach(r=>{['b1','b2','b3','b4','total'].forEach(k=>T[k]=r2(T[k]+r.A[k]))});
+ rows.forEach(r=>H.push([r.c.name,r.c.gov||'',r.c.area||'',r.A.b1,r.A.b2,r.A.b3,r.A.b4,r.A.total,r.A.oldest?(r.A.oldest.date?fdate(r.A.oldest.date):'رصيد افتتاحي'):'',r.A.oldest?r.A.oldest.days:'']));
+ H.push(['الإجمالي','','',T.b1,T.b2,T.b3,T.b4,T.total,'','']);return H}
+window.exportAgingXlsx=()=>{try{const s=store(),bytes=buildXlsx([{name:'أعمار الديون',rows:agingSheet(s)}]),name='AGING-'+TODAY()+'.xlsx';
+ if(window.BHPBridge&&BHPBridge.saveFile){let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));BHPBridge.saveFile(name,btoa(bin));return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){alert('حصلت مشكلة في التصدير: '+e.message)}};
