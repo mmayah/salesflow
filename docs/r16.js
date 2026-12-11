@@ -147,5 +147,8 @@
  }
  window.t16date=v=>{R16.date=v;render()};
  const _render16=window.render;
- window.render=async function(){try{if(typeof cur!=='undefined'&&cur.indexOf('cust:')===0){const u=cur.slice(5);V[cur]=()=>settlePage(u)}}catch(e){}return _render16()};
+ window.render=async function(){
+  try{if(window.cloudSignedIn&&!cloudSignedIn())return}catch(e){}
+  try{if(typeof cur!=='undefined'&&cur.indexOf('cust:')===0){const u=cur.slice(5);V[cur]=()=>settlePage(u)}}catch(e){}
+  return _render16()};
 })();
