@@ -4020,6 +4020,390 @@
      "explain": "This is the 'purpose of a diary' box."
     }
    ]
+  },
+  {
+   "title": "Unit 2: مراجعة شاملة على الوحدة كاملة",
+   "unit": "Unit 2 · Concept 2: Experiences",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Review: vocabulary",
+     "q": "'Replicate' - 'interfere' - 'withdraw' - 'addictive' are all:",
+     "options": [
+      "vocabulary items from section 2.1 on screen time and well-being",
+      "grammar terms",
+      "types of sport",
+      "names of countries"
+     ],
+     "answer": 0,
+     "explain": "They come from the vocabulary table of section 2.1."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: vocabulary",
+     "q": "Which word means 'limits that show what is acceptable'?",
+     "options": [
+      "Boundaries",
+      "Anxiety",
+      "Engagement",
+      "Arena"
+     ],
+     "answer": 0,
+     "explain": "Young people who set clear boundaries feel more in control of their habits."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: vocabulary",
+     "q": "Which word means 'an uncomfortable feeling of nervousness or worry'?",
+     "options": [
+      "Anxiety",
+      "Fulfilling",
+      "Mindful",
+      "Authentic"
+     ],
+     "answer": 0,
+     "explain": "Heavy social media use is linked to increased anxiety."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: vocabulary",
+     "q": "Which word means 'paying conscious attention to the present moment'?",
+     "options": [
+      "Mindful",
+      "Addictive",
+      "Cognitive",
+      "Competitive"
+     ],
+     "answer": 0,
+     "explain": "It links to mindfulness from Unit 1."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: grammar",
+     "q": "'She enjoys ____ (paint) in her free time.'",
+     "options": [
+      "painting",
+      "to paint",
+      "paint",
+      "painted"
+     ],
+     "answer": 0,
+     "explain": "enjoy + gerund."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: grammar",
+     "q": "'He decided ____ (join) the school orchestra.'",
+     "options": [
+      "to join",
+      "joining",
+      "join",
+      "joined"
+     ],
+     "answer": 0,
+     "explain": "decide + infinitive."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: grammar",
+     "q": "'Stop ____ (compare) yourself to others.'",
+     "options": [
+      "comparing",
+      "to compare",
+      "compare",
+      "compared"
+     ],
+     "answer": 0,
+     "explain": "stop + gerund = end the activity."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: grammar",
+     "q": "'Omar stopped ____ (buy) his mom a magazine on his way home.'",
+     "options": [
+      "to buy",
+      "buying",
+      "buy",
+      "bought"
+     ],
+     "answer": 0,
+     "explain": "stop + infinitive = pause in order to do something."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: grammar",
+     "q": "'She is skilled at ____ (express) her emotions through poetry.'",
+     "options": [
+      "expressing",
+      "to express",
+      "express",
+      "expressed"
+     ],
+     "answer": 0,
+     "explain": "Preposition + gerund."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: grammar",
+     "q": "'He joined the choir ____ improve his voice.'",
+     "options": [
+      "to",
+      "for",
+      "at",
+      "of"
+     ],
+     "answer": 0,
+     "explain": "Infinitive of purpose."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: word families",
+     "q": "The noun form of 'popular' is:",
+     "options": [
+      "popularity",
+      "popularly",
+      "populate",
+      "popularness"
+     ],
+     "answer": 0,
+     "explain": "'The increasing popularity of social media...'"
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: word families",
+     "q": "The adjective form of 'benefit' is:",
+     "options": [
+      "beneficial",
+      "beneficially",
+      "beneficiary",
+      "benefiting"
+     ],
+     "answer": 0,
+     "explain": "'Online interaction can be beneficial.'"
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: word families",
+     "q": "The noun form of 'communicate' is:",
+     "options": [
+      "communication",
+      "communicative",
+      "communicator",
+      "communicating"
+     ],
+     "answer": 0,
+     "explain": "'...may reduce face-to-face communication.'"
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: word families",
+     "q": "The adjective form of 'responsibility' is:",
+     "options": [
+      "responsible",
+      "responsibly",
+      "respond",
+      "responsive"
+     ],
+     "answer": 0,
+     "explain": "'...the responsible use of technology.'"
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: reading",
+     "q": "Creative arts are said to make young people 'smarter' because they:",
+     "options": [
+      "activate multiple brain regions and strengthen neural connections and cognitive flexibility",
+      "replace homework",
+      "improve eyesight",
+      "increase screen time"
+     ],
+     "answer": 0,
+     "explain": "Active production, not passive consumption, is the key."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: reading",
+     "q": "Thirty minutes of creative engagement per day can measurably reduce:",
+     "options": [
+      "the stress hormone cortisol",
+      "the need for sleep",
+      "academic performance",
+      "physical fitness"
+     ],
+     "answer": 0,
+     "explain": "It offers natural emotional recovery."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: reading",
+     "q": "'Flow' is defined in the article as:",
+     "options": [
+      "a condition of complete absorption in a meaningful task",
+      "a type of exercise",
+      "a relaxation technique with music",
+      "a screen-time habit"
+     ],
+     "answer": 0,
+     "explain": "Time slows, worries fade, and only the work in front of you exists."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: reading",
+     "q": "The sports pyramid's peak is:",
+     "options": [
+      "life skills and character",
+      "cardiovascular fitness",
+      "teamwork",
+      "reduced anxiety"
+     ],
+     "answer": 0,
+     "explain": "The order is physical foundation, mental, social, then peak."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: reading",
+     "q": "According to the listening, the 'movement crisis' is caused by:",
+     "options": [
+      "screen time and academic pressure",
+      "lack of sports facilities",
+      "expensive equipment",
+      "parental rules"
+     ],
+     "answer": 0,
+     "explain": "Many teenagers are becoming less active."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: reading",
+     "q": "The WHO recommends at least ____ minutes of physical activity per day for young people aged 5-17.",
+     "options": [
+      "60",
+      "20",
+      "30",
+      "120"
+     ],
+     "answer": 0,
+     "explain": "Access to activity is not equal, so this target is not always reached."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: reading",
+     "q": "In 'Not Exactly a Relaxing Day', the narrator's turning point comes when:",
+     "options": [
+      "pride and curiosity stop him from giving up",
+      "his friend calls a taxi",
+      "it starts to rain",
+      "he reaches the sea"
+     ],
+     "answer": 0,
+     "explain": "He kept going one pedal stroke at a time."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: reading",
+     "q": "The narrator's final view of leisure is that:",
+     "options": [
+      "it is not always about comfort; the best moments can come from effort",
+      "comfort is everything",
+      "only sport counts as leisure",
+      "leisure should be avoided"
+     ],
+     "answer": 0,
+     "explain": "He discovered he was more capable than he thought."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: skills",
+     "q": "An opinion paragraph is structured as:",
+     "options": [
+      "opinion, reason, example/evidence, conclusion",
+      "opening, story, ending",
+      "title, list, summary",
+      "question, answer, question"
+     ],
+     "answer": 0,
+     "explain": "Section 2.2's writing task."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: skills",
+     "q": "A diary entry should end with:",
+     "options": [
+      "a memorable line that captures the key insight",
+      "a bibliography",
+      "a formal signature",
+      "a list of events"
+     ],
+     "answer": 0,
+     "explain": "It can be funny, philosophical, or both."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: skills",
+     "q": "Recognising word families helps you:",
+     "options": [
+      "understand new words faster and use words correctly",
+      "avoid grammar",
+      "write longer sentences only",
+      "memorise spelling only"
+     ],
+     "answer": 0,
+     "explain": "Same root, different grammatical roles."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review: skills",
+     "q": "The presentation rubric asks whether the speaker used evidence from:",
+     "options": [
+      "the reading",
+      "the internet only",
+      "their imagination",
+      "a dictionary"
+     ],
+     "answer": 0,
+     "explain": "The purpose is to inform or persuade with evidence."
+    },
+    {
+     "type": "tf",
+     "topic": "Review: facts",
+     "q": "The seven-hour screen time figure includes school screen time.",
+     "answer": false,
+     "explain": "It excludes school screen time."
+    },
+    {
+     "type": "tf",
+     "topic": "Review: facts",
+     "q": "Creative activity demands that the brain produce rather than merely consume.",
+     "answer": true,
+     "explain": "That is the contrast with passive screen-based entertainment."
+    },
+    {
+     "type": "tf",
+     "topic": "Review: facts",
+     "q": "In art there is only one correct answer.",
+     "answer": false,
+     "explain": "Art has no single correct answer, which is why failure becomes a lesson."
+    },
+    {
+     "type": "tf",
+     "topic": "Review: facts",
+     "q": "Enjoyment is the strongest predictor of long-term participation in sport.",
+     "answer": true,
+     "explain": "The recording says finding personal enjoyment matters most."
+    },
+    {
+     "type": "order",
+     "topic": "Review",
+     "q": "Order the sections of Unit 2 as they appear in the book:",
+     "items": [
+      "2.1 Screen Time and Young People",
+      "2.2 Creative Arts as Leisure Activities",
+      "2.3 Sport and Physical Activity as Leisure",
+      "2.4 Not Exactly a Relaxing Day"
+     ],
+     "explain": "Unit 2 is 'Leisure Time' under Concept 2: Experiences."
+    }
+   ]
   }
  ]
 }
