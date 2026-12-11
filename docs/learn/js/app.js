@@ -536,7 +536,7 @@
 
     $('resMascot').innerHTML = mascot(stars > 0 ? 'party' : 'sad');
     $('resTitle').textContent = stars === 3 ? 'ممتاز جدًا! 🌟' : (stars === 2 ? 'شغل حلو! 👏' : (stars === 1 ? 'كويس، كمّل!' : 'محاولة كويسة، جرّب تاني'));
-    $('resStars').innerHTML = [0, 1, 2].map(function (i) { return '<span class="rstars' + (i < stars ? '' : ' off') + '">' + starMark(15) + '</span>'; }).join('');
+    $('resStars').innerHTML = [0, 1, 2].map(function (i) { return '<span class="rstars' + (i < stars ? '' : ' off') + '">' + starMark(46) + '</span>'; }).join('');
     $('resScore').innerHTML = 'جاوبت <b>' + ar(firstOk) + '</b> من <b>' + ar(total) + '</b> صح من أول مرة — ' + (s ? esc(s.name) : '') + ' · ' + esc(q.stage.title || '') +
       '<br><span style="font-size:13px;color:#5b6183">المرحلة اتقفلت بإتقان بعد <b>' + ar(q.tries || total) + '</b> محاولة. النجوم بتتحسب على أول محاولة بس.</span>';
     var nm = (S && S.name) ? S.name : '';
