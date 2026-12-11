@@ -22,6 +22,8 @@
   /* ---------- تأكيد الخروج ---------- */
   var guard = null, pendingNav = null;
   function normId(id) { return String(id || '').replace(/^scr-/, ''); }
+  var APP_VER = '1.8';
+  window.APP_VER = APP_VER;
   function setGuard(label, screen, opts) {
     opts = opts || {};
     guard = { label: label || 'التحدي', screen: normId(screen), onExit: opts.onExit || null, back: opts.back || 'home' };
@@ -97,10 +99,24 @@
   window.addEventListener('popstate', onPop);
   window.addEventListener('hashchange', onPop);
 
+  /* رجوع خطوة واحدة — ولو الـWebView ماعملش history.back بنعملها بإيدينا */
+  function navBack() {
+    if (navStack.length > 1) {
+      var depth = navStack.length;
+      try { history.back(); } catch (e) { navStack.pop(); navRender(); navSet(navTop().id, true); return; }
+      setTimeout(function () {
+        if (navStack.length === depth) { navStack.pop(); navRender(); navSet(navTop().id, true); }
+      }, 260);
+      return;
+    }
+    navStack.push({ id: 'home' }); navRender(); navSet('home', true);
+  }
+  window.navBack = navBack;
+
   /* ضغطة واحدة جوه تحدٍ = سؤال، وبره التحدي = خطوة لورا، والرجوع من الرئيسية بس يخرج */
   function backPress() {
     if (guard) { pendingNav = guard.back; askExit(); return 'stay'; }
-    if (navStack.length > 1) { try { history.back(); } catch (e) { navStack.pop(); navRender(); } return 'stay'; }
+    if (navStack.length > 1) { navBack(); return 'stay'; }
     var now = Date.now();
     if (now - lastBack < 2000) { lastBack = 0; return 'exit'; }
     lastBack = now;
@@ -792,7 +808,7 @@
       var b = e.target && e.target.closest ? e.target.closest('[data-back]') : null;
       if (!b) return;
       Snd.click();
-      if (navStack.length > 1) { try { history.back(); } catch (err) { navPopTo(); } return; }
+      if (navStack.length > 1) { navBack(); return; }
       var to = b.getAttribute('data-back');
       if (to === 'home') { renderHome(); show('scr-home'); }
       else if (to === 'games') { if (window.Games) Games.render(); show('scr-games'); }

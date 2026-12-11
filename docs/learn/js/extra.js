@@ -73,7 +73,11 @@
     $('sxQuit').onclick = function () { quitSession(); };
     $('sxNext').onclick = function () { nextSession(); };
     $('certBack').onclick = function () { App.show('scr-map'); };
-    $('certPrint').onclick = function () { window.print(); };
+    $('certPrint').onclick = function () {
+      Snd.click();
+      try { if (window.Android && Android.printPage) { Android.printPage(); return; } } catch (e) {}
+      try { window.print(); } catch (e) { App.toast('الطباعة مش متاحة على الجهاز ده'); }
+    };
     applyTheme();
   }
 
@@ -422,6 +426,9 @@
       '<div class="settingsrow"><button class="btn primary small" id="stExport">تصدير التقدّم</button>' +
       '<label class="btn ghost small filelabel2">استيراد ملف<input type="file" id="stImport" accept=".json,application/json"></label></div>' +
       '<p class="cstatus" id="stStatus"></p></div>';
+
+    body += '<p class="pnote" style="text-align:center;opacity:.65;margin-top:4px">الإصدار ' +
+      (window.APP_VER || '') + (window.Android ? ' · أبك' : ' · ويب') + '</p>';
 
     $('settingsBody').innerHTML = body;
     App.show('scr-settings');
