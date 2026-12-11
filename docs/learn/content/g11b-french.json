@@ -11509,6 +11509,1277 @@
      "explain": "ترتيب النفي: ne + فعل + jamais."
     }
    ]
+  },
+  {
+   "title": "Leçon 3.2: Mes sports préférés — le texte d'Ahmed, le lexique du sport, les équipements, jouer/faire/pratiquer et les sons [e] et [ɛ] (pp.93-100)",
+   "unit": "Unité 3 · Mon temps libre",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "أحمد عنده كام سنة؟",
+     "options": [
+      "16",
+      "15",
+      "17",
+      "14"
+     ],
+     "answer": 0,
+     "explain": "« J'ai 16 ans »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "أحمد ساكن فين؟",
+     "options": [
+      "القاهرة في مصر",
+      "الإسكندرية",
+      "باريس",
+      "الجيزة"
+     ],
+     "answer": 0,
+     "explain": "« j'habite au Caire, en Égypte »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "الرياضة اللي أحمد بيحبها أكتر:",
+     "options": [
+      "كورة القدم",
+      "التنس",
+      "السباحة",
+      "الجودو"
+     ],
+     "answer": 0,
+     "explain": "« surtout le football »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "أحمد بيلعب كورة امتى؟",
+     "options": [
+      "بعد المدرسة مع صحابه",
+      "في الفجر",
+      "في المدرسة بس",
+      "في الويك إند بس"
+     ],
+     "answer": 0,
+     "explain": "« Après l'école, je joue souvent au football avec mes amis »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "أحمد بيحب يعمل إيه في الماتشات؟",
+     "options": [
+      "يسجل أهداف ويكسب الماتشات",
+      "يتفرج بس",
+      "يجري لوحده",
+      "يخسر"
+     ],
+     "answer": 0,
+     "explain": "« marquer des buts et gagner des matchs »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "اللاعب المفضل لأحمد:",
+     "options": [
+      "محمد صلاح",
+      "مبابي",
+      "دجوكوفيتش",
+      "رونالدو"
+     ],
+     "answer": 0,
+     "explain": "« Mon joueur préféré est Mohamed Salah »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "محمد صلاح لاعب من:",
+     "options": [
+      "مصر",
+      "فرنسا",
+      "صربيا",
+      "البرازيل"
+     ],
+     "answer": 0,
+     "explain": "« C'est un grand joueur égyptien »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "أحمد بيحلم إنه يبقى:",
+     "options": [
+      "زي محمد صلاح",
+      "طبيب",
+      "مدرّس",
+      "طيار"
+     ],
+     "answer": 0,
+     "explain": "« Je rêve de devenir comme lui »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "اللاعب المفضل للوكاس:",
+     "options": [
+      "كيليان مبابي",
+      "محمد صلاح",
+      "دجوكوفيتش",
+      "ميسي"
+     ],
+     "answer": 0,
+     "explain": "« Son joueur préféré est Kylian Mbappé »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "مبابي لاعب من:",
+     "options": [
+      "فرنسا",
+      "مصر",
+      "إنجلترا",
+      "إسبانيا"
+     ],
+     "answer": 0,
+     "explain": "« Kylian Mbappé joueur français »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "إيما بتفضل:",
+     "options": [
+      "السباحة",
+      "التنس",
+      "الكورة",
+      "الجيم"
+     ],
+     "answer": 0,
+     "explain": "« Emma préfère la natation »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "إيما بتروح المسبح كام مرة في الأسبوع؟",
+     "options": [
+      "تلات مرات",
+      "مرة",
+      "كل يوم",
+      "خمس مرات"
+     ],
+     "answer": 0,
+     "explain": "« trois fois par semaine »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "توم بيلعب تنس فين في الويك إند؟",
+     "options": [
+      "في نادي رياضي",
+      "في المدرسة",
+      "في البيت",
+      "في الشارع"
+     ],
+     "answer": 0,
+     "explain": "« il joue dans un club sportif »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "اللاعب المفضل لتوم:",
+     "options": [
+      "نوفاك دجوكوفيتش",
+      "محمد صلاح",
+      "مبابي",
+      "فيدرر"
+     ],
+     "answer": 0,
+     "explain": "« Novak Djokovic »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "دجوكوفيتش لاعب من:",
+     "options": [
+      "صربيا",
+      "فرنسا",
+      "مصر",
+      "إيطاليا"
+     ],
+     "answer": 0,
+     "explain": "« joueur serbe »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte-3.2",
+     "q": "الرياضة حسب أحمد بتساعدنا نبقى:",
+     "options": [
+      "نشيطين ومبسوطين وبصحة كويسة وواثقين في نفسنا",
+      "غنيين",
+      "مشهورين",
+      "سريعين بس"
+     ],
+     "answer": 0,
+     "explain": "« actifs, heureux, en bonne santé et nous donne confiance »."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.2",
+     "q": "Ahmed habite à Alexandrie.",
+     "answer": false,
+     "explain": "خطأ: في القاهرة."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.2",
+     "q": "Tom aime la natation.",
+     "answer": false,
+     "explain": "خطأ: توم بيحب التنس، وإيما هي اللي بتحب السباحة."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.2",
+     "q": "Kylian Mbappé joue au tennis.",
+     "answer": false,
+     "explain": "خطأ: لاعب كورة فرنسي."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.2",
+     "q": "Novak Djokovic est un joueur français.",
+     "answer": false,
+     "explain": "خطأ: صربي."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.2",
+     "q": "Le sport aide à être en bonne santé.",
+     "answer": true,
+     "explain": "صح: حسب النص."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.2",
+     "q": "Emma va à la piscine trois fois par semaine.",
+     "answer": true,
+     "explain": "صح: حسب النص."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte-3.2",
+     "q": "Ahmed rêve de devenir footballeur comme Mohamed Salah.",
+     "answer": true,
+     "explain": "صح: « Je rêve de devenir comme lui »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« la natation » هي:",
+     "options": [
+      "السباحة",
+      "الجري",
+      "التنس",
+      "الملاكمة"
+     ],
+     "answer": 0,
+     "explain": "natation = سباحة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« le cyclisme » هو:",
+     "options": [
+      "رياضة العجل",
+      "الجري",
+      "السباحة",
+      "الجودو"
+     ],
+     "answer": 0,
+     "explain": "cyclisme = ركوب العجل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« la course » هي:",
+     "options": [
+      "الجري (العَدو)",
+      "السباحة",
+      "المصارعة",
+      "الرماية"
+     ],
+     "answer": 0,
+     "explain": "course = جري."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« la boxe » هي:",
+     "options": [
+      "الملاكمة",
+      "الكاراتيه",
+      "الجودو",
+      "المبارزة"
+     ],
+     "answer": 0,
+     "explain": "boxe = ملاكمة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« le judo » هو:",
+     "options": [
+      "الجودو",
+      "الكاراتيه",
+      "الكونغ فو",
+      "الملاكمة"
+     ],
+     "answer": 0,
+     "explain": "judo فن ياباني."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« le karaté » هو:",
+     "options": [
+      "الكاراتيه",
+      "الجودو",
+      "التايكوندو",
+      "المصارعة"
+     ],
+     "answer": 0,
+     "explain": "karaté = كاراتيه."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« l'athlétisme » هي:",
+     "options": [
+      "ألعاب القوى",
+      "الجمباز",
+      "السباحة",
+      "التنس"
+     ],
+     "answer": 0,
+     "explain": "athlétisme = ألعاب قوى."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« la gymnastique » هي:",
+     "options": [
+      "الجمباز",
+      "الجري",
+      "المصارعة",
+      "الرماية"
+     ],
+     "answer": 0,
+     "explain": "gymnastique = جمباز."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« le tennis de table » هو:",
+     "options": [
+      "تنس الطاولة (بينج بونج)",
+      "التنس الأرضي",
+      "البادمنتون",
+      "السكواش"
+     ],
+     "answer": 0,
+     "explain": "tennis de table = تنس طاولة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« le badminton » هو:",
+     "options": [
+      "البادمنتون",
+      "التنس",
+      "تنس الطاولة",
+      "الاسكواش"
+     ],
+     "answer": 0,
+     "explain": "badminton بالريشة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« le rugby » هو:",
+     "options": [
+      "الرجبى",
+      "الكورة الأمريكية",
+      "الهوكي",
+      "الكريكيت"
+     ],
+     "answer": 0,
+     "explain": "rugby = رجبى."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« le ski » هو:",
+     "options": [
+      "التزحلق على التلج",
+      "التزلج على العجل",
+      "السباحة",
+      "الجري"
+     ],
+     "answer": 0,
+     "explain": "ski = تزحلق على التلج."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« l'escrime » هي:",
+     "options": [
+      "المبارزة بالسلاح",
+      "الرماية بالقوس",
+      "الملاكمة",
+      "المصارعة"
+     ],
+     "answer": 0,
+     "explain": "escrime = مبارزة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« le tir à l'arc » هو:",
+     "options": [
+      "الرماية بالقوس",
+      "المبارزة",
+      "الجمباز",
+      "رفع الأثقال"
+     ],
+     "answer": 0,
+     "explain": "tir à l'arc = رماية بالقوس."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« la musculation » هي:",
+     "options": [
+      "رفع الأثقال (تمرين عضلات)",
+      "الجمباز",
+      "الجري",
+      "السباحة"
+     ],
+     "answer": 0,
+     "explain": "musculation = تقوية العضلات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« le volley-ball » هو:",
+     "options": [
+      "الكرة الطايرة",
+      "كرة السلة",
+      "الكورة",
+      "الهاند"
+     ],
+     "answer": 0,
+     "explain": "volley = كرة طايرة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« le basket-ball » هو:",
+     "options": [
+      "كرة السلة",
+      "الكرة الطايرة",
+      "كورة اليد",
+      "الكورة"
+     ],
+     "answer": 0,
+     "explain": "basket = كرة سلة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sports",
+     "q": "« le skateboard » هو:",
+     "options": [
+      "سكوتر (لوح تزلج)",
+      "العجلة",
+      "التزحلق على التلج",
+      "الجري"
+     ],
+     "answer": 0,
+     "explain": "skateboard = لوح تزلج."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« un ballon de football » هو:",
+     "options": [
+      "كورة قدم",
+      "مضرب تنس",
+      "جونتي ملاكمة",
+      "طوق"
+     ],
+     "answer": 0,
+     "explain": "ballon = كورة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« une raquette de tennis » هي:",
+     "options": [
+      "مضرب تنس",
+      "كورة تنس",
+      "شبكة",
+      "جونتي"
+     ],
+     "answer": 0,
+     "explain": "raquette = مضرب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« des lunettes et un bonnet de natation » هي:",
+     "options": [
+      "نظارة وبونيه سباحة",
+      "نظارة شمس وقبعة",
+      "جوانتي وكاسكيت",
+      "حزام ووشاح"
+     ],
+     "answer": 0,
+     "explain": "عدة السباحة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« des chaussures de foot » هي:",
+     "options": [
+      "جزمة كورة",
+      "جزمة جري عادية",
+      "صندل",
+      "بوت"
+     ],
+     "answer": 0,
+     "explain": "chaussures de foot = جزمة كورة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« un casque et un vélo » هي:",
+     "options": [
+      "خوذة وعجلة",
+      "كاسكيت وعجلة",
+      "خوذة وسكوتر",
+      "قبعة وسكوتر"
+     ],
+     "answer": 0,
+     "explain": "casque = خوذة، vélo = عجلة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« des gants de boxe » هي:",
+     "options": [
+      "جوانتي ملاكمة",
+      "جوانتي شتا",
+      "جوانتي شغل",
+      "شرابات"
+     ],
+     "answer": 0,
+     "explain": "gants = جوانتي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« un kimono de judo » هو:",
+     "options": [
+      "بدلة الجودو (كيمونو)",
+      "تيشيرت",
+      "بلوفر",
+      "جاكيت"
+     ],
+     "answer": 0,
+     "explain": "kimono = بدلة الجودو."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« une ceinture de karaté » هي:",
+     "options": [
+      "حزام الكاراتيه",
+      "حزام البنطلون",
+      "إيشارب",
+      "كاب"
+     ],
+     "answer": 0,
+     "explain": "ceinture = حزام."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« des skis et des bâtons » هي:",
+     "options": [
+      "تزحلق وعصايتين",
+      "عجلة وخوذة",
+      "مضرب وكورة",
+      "حبل وأثقال"
+     ],
+     "answer": 0,
+     "explain": "skis = التزحلق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« un volant de badminton » هو:",
+     "options": [
+      "ريشة البادمنتون",
+      "كورة بادمنتون",
+      "مضرب",
+      "شبكة"
+     ],
+     "answer": 0,
+     "explain": "volant = ريشة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« des haltères » هي:",
+     "options": [
+      "أثقال (دامبل)",
+      "أحذية",
+      "مضارب",
+      "كرات"
+     ],
+     "answer": 0,
+     "explain": "haltères = أثقال."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« un maillot de bain » هو:",
+     "options": [
+      "مايوه",
+      "بيجامة",
+      "تيشيرت",
+      "روب"
+     ],
+     "answer": 0,
+     "explain": "maillot de bain = مايوه."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« un survêtement » هو:",
+     "options": [
+      "بدلة رياضية (تريننج)",
+      "قميص نوم",
+      "جاكيت جلد",
+      "بالطو"
+     ],
+     "answer": 0,
+     "explain": "survêtement = تريننج."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "« des baskets » في الرياضة هي:",
+     "options": [
+      "كوتشي رياضي",
+      "بوت",
+      "صندل",
+      "شراب"
+     ],
+     "answer": 0,
+     "explain": "baskets = سنيكرز."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "للكورة محتاجين:",
+     "options": [
+      "un ballon de football",
+      "une raquette",
+      "un volant",
+      "des haltères"
+     ],
+     "answer": 0,
+     "explain": "الكورة ببالون."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "للسباحة محتاجين بونيه و:",
+     "options": [
+      "des lunettes",
+      "une raquette",
+      "un casque",
+      "des gants"
+     ],
+     "answer": 0,
+     "explain": "bonnet + lunettes."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "للتنس محتاجين:",
+     "options": [
+      "une raquette",
+      "un ballon",
+      "un volant",
+      "des skis"
+     ],
+     "answer": 0,
+     "explain": "التنس بمضرب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Équipement",
+     "q": "للعجل محتاجين خوذة و:",
+     "options": [
+      "un vélo",
+      "des skis",
+      "un kimono",
+      "une ceinture"
+     ],
+     "answer": 0,
+     "explain": "casque et vélo."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« Je joue ___ football. »",
+     "options": [
+      "au",
+      "à la",
+      "du",
+      "le"
+     ],
+     "answer": 0,
+     "explain": "jouer à + le = au."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« Je fais ___ ski. »",
+     "options": [
+      "du",
+      "au",
+      "le",
+      "de la"
+     ],
+     "answer": 0,
+     "explain": "faire de + le = du."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« Je pratique ___ tennis. »",
+     "options": [
+      "le",
+      "au",
+      "du",
+      "de la"
+     ],
+     "answer": 0,
+     "explain": "pratiquer + أداة معرفة: le tennis."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« J'adore ___ boxe. »",
+     "options": [
+      "la",
+      "le",
+      "du",
+      "au"
+     ],
+     "answer": 0,
+     "explain": "adorer + la boxe (مؤنث)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« Je préfère ___ escalade. »",
+     "options": [
+      "l'",
+      "le",
+      "la",
+      "du"
+     ],
+     "answer": 0,
+     "explain": "escalade تبدأ بحرف متحرك → l'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« Chaque semaine, elle fait ___ judo. »",
+     "options": [
+      "du",
+      "au",
+      "le",
+      "de la"
+     ],
+     "answer": 0,
+     "explain": "faire du judo."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« Je ne fais pas ___ boxe, c'est dangereux. »",
+     "options": [
+      "de",
+      "du",
+      "de la",
+      "le"
+     ],
+     "answer": 0,
+     "explain": "في النفي: pas de + اسم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« Ma mère fait ___ yoga à la maison. »",
+     "options": [
+      "du",
+      "au",
+      "le",
+      "de la"
+     ],
+     "answer": 0,
+     "explain": "faire du yoga."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« Mon père joue ___ tennis et ___ échecs. »",
+     "options": [
+      "au / aux",
+      "à la / aux",
+      "du / des",
+      "le / les"
+     ],
+     "answer": 0,
+     "explain": "jouer au tennis، jouer aux échecs."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« Nous faisons ___ natation. »",
+     "options": [
+      "de la",
+      "du",
+      "le",
+      "au"
+     ],
+     "answer": 0,
+     "explain": "faire de la natation."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« Mon grand-père adore ___ pétanque. »",
+     "options": [
+      "la",
+      "le",
+      "du",
+      "au"
+     ],
+     "answer": 0,
+     "explain": "pétanque مؤنث → la."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« Ils font ___ jogging le week-end. »",
+     "options": [
+      "du",
+      "au",
+      "le",
+      "de la"
+     ],
+     "answer": 0,
+     "explain": "faire du jogging."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« Ali pratique ___ sport au club. »",
+     "options": [
+      "le",
+      "du",
+      "au",
+      "de"
+     ],
+     "answer": 0,
+     "explain": "pratiquer le sport."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "« Tu pratiques ___ volley ? »",
+     "options": [
+      "le",
+      "du",
+      "au",
+      "de"
+     ],
+     "answer": 0,
+     "explain": "pratiquer le volley."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Ils ___ de la natation. »",
+     "options": [
+      "font",
+      "fait",
+      "jouent",
+      "pratiquent"
+     ],
+     "answer": 0,
+     "explain": "ils → font."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Nous ___ du tennis. »",
+     "options": [
+      "faisons",
+      "faites",
+      "font",
+      "faire"
+     ],
+     "answer": 0,
+     "explain": "nous → faisons."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Tu aimes ___ au badminton ? »",
+     "options": [
+      "jouer",
+      "joues",
+      "jouez",
+      "joue"
+     ],
+     "answer": 0,
+     "explain": "بعد aimer: المصدر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Lucas et Ahmed ___ le sport. »",
+     "options": [
+      "pratiquent",
+      "pratique",
+      "pratiques",
+      "pratiquer"
+     ],
+     "answer": 0,
+     "explain": "جمع → pratiquent."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Tom ___ le rugby. »",
+     "options": [
+      "déteste",
+      "détestent",
+      "détestes",
+      "détester"
+     ],
+     "answer": 0,
+     "explain": "Tom (هو) → déteste."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Mon frère ___ au foot. »",
+     "options": [
+      "joue",
+      "jouent",
+      "joues",
+      "jouer"
+     ],
+     "answer": 0,
+     "explain": "مفرد → joue."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Mes amies ___ au hand. »",
+     "options": [
+      "jouent",
+      "joue",
+      "joues",
+      "jouer"
+     ],
+     "answer": 0,
+     "explain": "جمع → jouent."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Je ___ du ski. »",
+     "options": [
+      "fais",
+      "fait",
+      "faisons",
+      "faire"
+     ],
+     "answer": 0,
+     "explain": "je → fais."
+    },
+    {
+     "type": "mcq",
+     "topic": "Verbes",
+     "q": "« Elle ___ souvent à la piscine. »",
+     "options": [
+      "va",
+      "vont",
+      "vas",
+      "aller"
+     ],
+     "answer": 0,
+     "explain": "elle → va."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "الصوت [e] بيتكتب غالبًا بـ:",
+     "options": [
+      "é و ée و -er/-ez في الآخر و ai",
+      "è و ê",
+      "ou و oi",
+      "in و im"
+     ],
+     "answer": 0,
+     "explain": "[e] زي été، parlez."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "الصوت [ɛ] بيتكتب غالبًا بـ:",
+     "options": [
+      "è و ê",
+      "é و ée",
+      "ou و oi",
+      "an و am"
+     ],
+     "answer": 0,
+     "explain": "[ɛ] زي père، fête."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« café » فيها صوت:",
+     "options": [
+      "[e]",
+      "[ɛ]",
+      "[ã]",
+      "[y]"
+     ],
+     "answer": 0,
+     "explain": "café: é = [e]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« mère » فيها صوت:",
+     "options": [
+      "[ɛ]",
+      "[e]",
+      "[ã]",
+      "[ø]"
+     ],
+     "answer": 0,
+     "explain": "mère: è = [ɛ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« été » فيها صوت:",
+     "options": [
+      "[e]",
+      "[ɛ]",
+      "[i]",
+      "[ã]"
+     ],
+     "answer": 0,
+     "explain": "été: [e]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« fête » فيها صوت:",
+     "options": [
+      "[ɛ]",
+      "[e]",
+      "[ã]",
+      "[y]"
+     ],
+     "answer": 0,
+     "explain": "fête: ê = [ɛ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« parlez » فيها صوت:",
+     "options": [
+      "[e]",
+      "[ɛ]",
+      "[a]",
+      "[ɔ]"
+     ],
+     "answer": 0,
+     "explain": "-ez في الآخر = [e]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« frère » فيها صوت:",
+     "options": [
+      "[ɛ]",
+      "[e]",
+      "[ã]",
+      "[u]"
+     ],
+     "answer": 0,
+     "explain": "frère: è = [ɛ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« école » فيها صوت:",
+     "options": [
+      "[e]",
+      "[ɛ]",
+      "[ɔ]",
+      "[ã]"
+     ],
+     "answer": 0,
+     "explain": "école: é = [e]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« treize » فيها صوت:",
+     "options": [
+      "[ɛ]",
+      "[e]",
+      "[i]",
+      "[ã]"
+     ],
+     "answer": 0,
+     "explain": "treize: ei = [ɛ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« télé » فيها صوت:",
+     "options": [
+      "[e]",
+      "[ɛ]",
+      "[ã]",
+      "[y]"
+     ],
+     "answer": 0,
+     "explain": "télé: é = [e]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« élève » فيها صوت:",
+     "options": [
+      "[ɛ]",
+      "[e]",
+      "[ø]",
+      "[i]"
+     ],
+     "answer": 0,
+     "explain": "élève: è = [ɛ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« boulanger » فيها صوت:",
+     "options": [
+      "[e]",
+      "[ɛ]",
+      "[ã]",
+      "[ɔ]"
+     ],
+     "answer": 0,
+     "explain": "-er في الآخر = [e]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« boulangère » فيها صوت:",
+     "options": [
+      "[ɛ]",
+      "[e]",
+      "[ã]",
+      "[y]"
+     ],
+     "answer": 0,
+     "explain": "-ère = [ɛ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« déjeuner » فيها صوت:",
+     "options": [
+      "[e]",
+      "[ɛ]",
+      "[ã]",
+      "[y]"
+     ],
+     "answer": 0,
+     "explain": "é و -er = [e]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique-3.2",
+     "q": "« règle » فيها صوت:",
+     "options": [
+      "[ɛ]",
+      "[e]",
+      "[y]",
+      "[ã]"
+     ],
+     "answer": 0,
+     "explain": "règle: è = [ɛ]."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب يوم أحمد:",
+     "items": [
+      "Il va à l'école",
+      "Il joue au football après l'école",
+      "Il regarde les matchs de Mohamed Salah"
+     ],
+     "explain": "حسب النص."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب من الأصغر للترتيب النادي:",
+     "items": [
+      "jouer au football",
+      "faire du ski",
+      "pratiquer le tennis"
+     ],
+     "explain": "ثلاث صيغ: jouer à، faire de، pratiquer + أداة."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب الحروف لتكوين كلمة « été » (الصوت [e]):",
+     "items": [
+      "é",
+      "t",
+      "é"
+     ],
+     "explain": "الحروف: é-t-é = été"
+    }
+   ]
   }
  ]
 }
