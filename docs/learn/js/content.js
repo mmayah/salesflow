@@ -14,8 +14,11 @@
     var k = String(url || '').split('/').pop();
     return b && Object.prototype.hasOwnProperty.call(b, k) ? b[k] : null;
   }
-  function fetchJson(url) {
-    return fetch(url, { cache: 'no-store' }).then(function (r) {
+  function bust(url) { return url + (url.indexOf('?') === -1 ? '?' : '&') + 'ts=' + Date.now(); }
+  function fetchJson(url, fresh) {
+    /* fresh: كسر الكاش بالكامل (كاش المتصفح + كاش السيرفس ووركر) */
+    var target = fresh ? bust(url) : url;
+    return fetch(target, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).catch(function (e) {
@@ -23,6 +26,13 @@
       if (local) return local;
       throw e;
     });
+  }
+  function purgeSwContent() {
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: 'purge-content' });
+      }
+    } catch (e) {}
   }
 
   /* ---------- التحقق ---------- */
@@ -87,7 +97,7 @@
   }
 
   /* ---------- تحميل ---------- */
-  function hydrate(idx) {
+  function hydrate(idx, fresh) {
     var out = { contentVersion: idx.contentVersion || 1, grades: [] };
     return idx.grades.reduce(function (chain, g) {
       return chain.then(function () {
@@ -96,7 +106,7 @@
         return g.subjects.reduce(function (c2, s) {
           return c2.then(function () {
             var url = 'content/' + (s.file || (g.id + '-' + s.id + '.json'));
-            return fetchJson(url).then(function (d) {
+            return fetchJson(url, fresh).then(function (d) {
               d.id = d.id || s.id;
               d.name = d.name || s.name || s.id;
               grade.subjects.push(d);
@@ -126,12 +136,16 @@
   }
 
   function checkUpdates() {
-    return fetchJson('content/index.json').then(function (idx) {
+    /* دايمًا بنسأل الشبكة بإصدار مكسور الكاش، ونقارن بالإصدار المحمّل */
+    return fetchJson('content/index.json', true).then(function (idx) {
       Content.lastCheck = new Date().toISOString();
-      if ((idx.contentVersion || 1) <= Content.version) return { updated: false, version: Content.version };
-      return hydrate(idx).then(function (b) {
+      var remote = idx.contentVersion || 1;
+      if (remote <= Content.version) return { updated: false, version: Content.version };
+      return hydrate(idx, true).then(function (b) {
         writeCache(b);
-        Content.data = b; Content.version = b.contentVersion || 1;
+        Content.data = b; Content.version = b.contentVersion || remote; Content.source = 'network';
+        purgeSwContent();
+        try { window.dispatchEvent(new CustomEvent('nogoom:content-updated', { detail: { version: Content.version } })); } catch (e) {}
         return { updated: true, version: Content.version };
       });
     });

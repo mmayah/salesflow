@@ -1,5 +1,5 @@
 /* نجّوم المذاكرة — service worker: أوفلاين كامل + تحديث محتوى */
-var CACHE = 'nogoom-v114';
+var CACHE = 'nogoom-v115';
 var SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/state.js', 'js/audio.js', 'js/content.js', 'js/app.js', 'js/games.js', 'js/minigames.js',
@@ -11,6 +11,7 @@ var SHELL = [
   'content/g10-philosophy.json', 'content/g10-history.json', 'content/g10-math.json',
   'content/g10-science.json', 'content/g10-ict.json',
   'content/g11b-arabic.json', 'content/g11b-history.json',
+  'content/g11b-english.json', 'content/g11b-french.json',
   'content/gk-general.json'
 ];
 
@@ -28,6 +29,19 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
+self.addEventListener('message', function (e) {
+  var d = e.data || {};
+  if (d.type === 'purge-content') {
+    e.waitUntil(caches.open(CACHE).then(function (c) {
+      return c.keys().then(function (reqs) {
+        return Promise.all(reqs.filter(function (r) { return r.url.indexOf('/content/') !== -1; })
+          .map(function (r) { return c.delete(r); }));
+      });
+    }));
+  }
+  if (d.type === 'skip-waiting') self.skipWaiting();
+});
+
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
@@ -36,7 +50,7 @@ self.addEventListener('fetch', function (e) {
 
   // المحتوى: الشبكة الأولًا، ولو مفيش نت نستخدم المحفوظ
   if (url.pathname.indexOf('/content/') !== -1) {
-    e.respondWith(fetch(req).then(function (res) {
+    e.respondWith(fetch(req, { cache: 'no-store' }).then(function (res) {
       var copy = res.clone();
       caches.open(CACHE).then(function (c) { c.put(req, copy); });
       return res;

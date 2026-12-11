@@ -840,6 +840,23 @@
     }, 60000);
   }
 
+  function inQuiz() {
+    var sc = document.querySelector('.screen.active');
+    return !!sc && sc.id === 'scr-quiz';
+  }
+  function syncContent(silent) {
+    return Content.checkUpdates().then(function (r) {
+      if (!r.updated) return r;
+      renderTopbar();
+      if (inQuiz()) return r;              /* مش بنقاطع كويز شغال؛ الشاشة بتترسم تاني لما يرجع */
+      renderHome();
+      if (!silent) toast('تم تحديث المحتوى');
+      return r;
+    }).catch(function () { return { updated: false }; });
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) syncContent(true); });
+  window.addEventListener('focus', function () { syncContent(true); });
+
   function boot() {
     wire();
     renderTopbar();
@@ -858,16 +875,29 @@
       }
       checkBadges();
       if (window.Games) Games.render();
-      setTimeout(function () {
-        Content.checkUpdates().then(function (r) {
-          if (r.updated) { renderHome(); renderTopbar(); toast('تم تحديث المحتوى'); }
-        }).catch(function () {});
-      }, 2500);
+      /* مزامنة فورية مع الشبكة بعد أول رسم، وبعدها بشكل دوري */
+      syncContent(false);
+      setInterval(function () { if (!document.hidden) syncContent(true); }, 5 * 60 * 1000);
     }).catch(function (e) {
       document.body.innerHTML = '<div style="padding:24px;font-family:Tahoma,sans-serif;direction:rtl">تعذر تحميل المحتوى. جرّب تحديث الصفحة.<br><small>' + esc(e.message) + '</small></div>';
     });
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+      var hadController = !!navigator.serviceWorker.controller;
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+          if (reg.update) reg.update();
+          setInterval(function () { if (reg.update && !document.hidden) reg.update(); }, 10 * 60 * 1000);
+          document.addEventListener('visibilitychange', function () { if (!document.hidden && reg.update) reg.update(); });
+        }).catch(function () {});
+      });
+      var swReloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        /* سيرفس ووركر جديد: نعمل ريلود مرة واحدة (مش وقت كويز شغال) */
+        if (swReloaded || !hadController) return;
+        swReloaded = true;
+        if (inQuiz()) return;
+        location.reload();
+      });
     }
   }
 
