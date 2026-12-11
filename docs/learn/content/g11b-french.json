@@ -7522,6 +7522,1131 @@
      "explain": "حسب وصف النص."
     }
    ]
+  },
+  {
+   "title": "Leçon 2.3: Les vêtements et les saisons — le texte de Lina, les quatre saisons, les matières, la préposition « en » et les sons [y] et [u] (pp.62-68)",
+   "unit": "Unité 2 · Les vêtements et la mode",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "لينا عندها كام سنة؟",
+     "options": [
+      "16",
+      "14",
+      "15",
+      "17"
+     ],
+     "answer": 0,
+     "explain": "« J'ai 16 ans. »"
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "لينا بتحب الهدوم:",
+     "options": [
+      "بسيطة وعصرية",
+      "قديمة وغالية",
+      "رياضية بس",
+      "رسمية بس"
+     ],
+     "answer": 0,
+     "explain": "« J'aime les vêtements simples et modernes »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "لينا بتروح المدرسة بلبس:",
+     "options": [
+      "جينز أزرق وتيشيرت أبيض وسنيكرز سوداء",
+      "فستان أحمر",
+      "بالطو وجوانتي",
+      "قميص وتاي"
+     ],
+     "answer": 0,
+     "explain": "« un jean bleu, un tee-shirt blanc et des baskets noires »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "في الشتا لينا بتلبس:",
+     "options": [
+      "بالطو أزرق كحلي وبوت وإيشارب رمادي",
+      "شورت وصندل",
+      "فستان أصفر",
+      "تيشيرت وقبعة"
+     ],
+     "answer": 0,
+     "explain": "« un manteau bleu marine, des bottes et une écharpe grise à carreaux »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« à carreaux » معناها:",
+     "options": [
+      "بمربعات (كارو)",
+      "بخطوط",
+      "منقط",
+      "سادة"
+     ],
+     "answer": 0,
+     "explain": "à carreaux = كاروهات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "في الربيع لينا بتلبس:",
+     "options": [
+      "جاكيت خفيف وجيبة صفراء",
+      "بالطو وبوت",
+      "شورت وصندل",
+      "بلوفر مارون"
+     ],
+     "answer": 0,
+     "explain": "« une veste légère et une jupe jaune »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "في الصيف لينا بتفضّل:",
+     "options": [
+      "شورت وقبعة وصندل",
+      "بالطو وإيشارب",
+      "بلوفر وجوانتي",
+      "جاكيت وجيبة"
+     ],
+     "answer": 0,
+     "explain": "« un short, un chapeau et des sandales »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "في الخريف لينا بتلبس:",
+     "options": [
+      "بلوفر مارون وبنطلون مريح",
+      "تيشيرت وشورت",
+      "فستان صيفي",
+      "بالطو ثقيل"
+     ],
+     "answer": 0,
+     "explain": "« un pull marron et un pantalon confortable »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "لون لينا المفضل:",
+     "options": [
+      "الأزرق",
+      "الأحمر",
+      "الوردي",
+      "الرمادي"
+     ],
+     "answer": 0,
+     "explain": "« Ma couleur préférée est le bleu. »"
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "في الويك إند لينا بتحب تلبس:",
+     "options": [
+      "فستان وردي مع بلوفر",
+      "شورت وصندل",
+      "بالطو",
+      "أفرول"
+     ],
+     "answer": 0,
+     "explain": "« une robe rose avec un pull »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "أخت لينا بتفضّل:",
+     "options": [
+      "الهدوم الرياضية",
+      "الستايل الكلاسيكي",
+      "الهدوم الرسمية",
+      "الهدوم الغالية"
+     ],
+     "answer": 0,
+     "explain": "« Ma sœur préfère les vêtements sportifs »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "لينا نفسها بتحب:",
+     "options": [
+      "الستايل الكلاسيكي الأنيق",
+      "الستايل الرياضي",
+      "الستايل القديم",
+      "مفيش ستايل"
+     ],
+     "answer": 0,
+     "explain": "« moi, j'adore le style classique et élégant »."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Lina aime les vêtements modernes.",
+     "answer": true,
+     "explain": "صح: « simples et modernes »."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "En hiver, Lina porte des sandales.",
+     "answer": false,
+     "explain": "خطأ: في الشتا بوت وبالطو وإيشارب."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "En automne, Lina porte un pull marron.",
+     "answer": true,
+     "explain": "صح: حسب النص."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "La sœur de Lina préfère le style classique.",
+     "answer": false,
+     "explain": "خطأ: هي بتحب الرياضي، ولينا هي اللي بتحب الكلاسيكي."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "La couleur préférée de Lina est le bleu.",
+     "answer": true,
+     "explain": "صح: « Ma couleur préférée est le bleu »."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Lina porte un jean bleu pour aller à l'école.",
+     "answer": true,
+     "explain": "صح: حسب النص."
+    },
+    {
+     "type": "mcq",
+     "topic": "Saisons",
+     "q": "« le printemps » هو:",
+     "options": [
+      "الربيع",
+      "الصيف",
+      "الخريف",
+      "الشتا"
+     ],
+     "answer": 0,
+     "explain": "printemps = الربيع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Saisons",
+     "q": "« l'été » هو:",
+     "options": [
+      "الصيف",
+      "الشتا",
+      "الربيع",
+      "الخريف"
+     ],
+     "answer": 0,
+     "explain": "été = الصيف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Saisons",
+     "q": "« l'automne » هو:",
+     "options": [
+      "الخريف",
+      "الربيع",
+      "الصيف",
+      "الشتا"
+     ],
+     "answer": 0,
+     "explain": "automne = الخريف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Saisons",
+     "q": "« l'hiver » هو:",
+     "options": [
+      "الشتا",
+      "الصيف",
+      "الخريف",
+      "الربيع"
+     ],
+     "answer": 0,
+     "explain": "hiver = الشتا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Saisons",
+     "q": "ملابس الصيف:",
+     "options": [
+      "un t-shirt, un short, des sandales, un chapeau",
+      "un manteau, des bottes",
+      "une écharpe, des gants",
+      "un pull en laine"
+     ],
+     "answer": 0,
+     "explain": "ملابس الصيف خفيفة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Saisons",
+     "q": "ملابس الشتا:",
+     "options": [
+      "un manteau, une écharpe, un bonnet, des gants",
+      "un short, des sandales",
+      "une robe légère",
+      "des lunettes de soleil"
+     ],
+     "answer": 0,
+     "explain": "ملابس الشتا ثقيلة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Saisons",
+     "q": "في الخريف نلبس:",
+     "options": [
+      "un pull, une écharpe, une veste, des bottines",
+      "un short, un t-shirt",
+      "des sandales, un chapeau",
+      "une robe d'été"
+     ],
+     "answer": 0,
+     "explain": "الخريف: بلوفر وإيشارب وجاكيت وبوتينات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Saisons",
+     "q": "في الربيع نلبس:",
+     "options": [
+      "une veste légère, une jupe fleurie, un foulard, des baskets",
+      "un manteau, des gants",
+      "un short, des sandales",
+      "des bottes en cuir"
+     ],
+     "answer": 0,
+     "explain": "الربيع: جاكيت خفيف وجيبة موردة وإيشارب وسنيكرز."
+    },
+    {
+     "type": "mcq",
+     "topic": "Saisons",
+     "q": "« un parapluie » في صورة الربيع هو:",
+     "options": [
+      "شمسية (أمبريلا)",
+      "قبعة",
+      "حقيبة",
+      "وشاح"
+     ],
+     "answer": 0,
+     "explain": "parapluie = شمسية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Saisons",
+     "q": "« une jupe fleurie » معناها:",
+     "options": [
+      "جيبة بورد (مطبوعة زهور)",
+      "جيبة سادة",
+      "جيبة جلد",
+      "جيبة قصيرة"
+     ],
+     "answer": 0,
+     "explain": "fleurie = موردة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Saisons",
+     "q": "« des bottines » هي:",
+     "options": [
+      "بوتينات (بوت قصير)",
+      "صنادل",
+      "كوتشي",
+      "شبشب"
+     ],
+     "answer": 0,
+     "explain": "bottines = بوت قصير."
+    },
+    {
+     "type": "tf",
+     "topic": "Saisons",
+     "q": "On porte un manteau en été.",
+     "answer": false,
+     "explain": "خطأ: البالطو للشتا."
+    },
+    {
+     "type": "tf",
+     "topic": "Saisons",
+     "q": "En hiver, on porte des pulls.",
+     "answer": true,
+     "explain": "صح: البلوفات للشتا."
+    },
+    {
+     "type": "tf",
+     "topic": "Saisons",
+     "q": "Une veste légère est parfaite pour l'hiver.",
+     "answer": false,
+     "explain": "خطأ: الجاكيت الخفيف للربيع."
+    },
+    {
+     "type": "tf",
+     "topic": "Saisons",
+     "q": "On porte souvent un bonnet en été.",
+     "answer": false,
+     "explain": "خطأ: البونيه للشتا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Matières",
+     "q": "« en coton » معناها:",
+     "options": [
+      "قطن",
+      "صوف",
+      "حرير",
+      "جلد"
+     ],
+     "answer": 0,
+     "explain": "coton = قطن."
+    },
+    {
+     "type": "mcq",
+     "topic": "Matières",
+     "q": "« en laine » معناها:",
+     "options": [
+      "صوف",
+      "قطن",
+      "كتان",
+      "حرير"
+     ],
+     "answer": 0,
+     "explain": "laine = صوف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Matières",
+     "q": "« en soie » معناها:",
+     "options": [
+      "حرير",
+      "قطن",
+      "جلد",
+      "كتان"
+     ],
+     "answer": 0,
+     "explain": "soie = حرير."
+    },
+    {
+     "type": "mcq",
+     "topic": "Matières",
+     "q": "« en cuir » معناها:",
+     "options": [
+      "جلد",
+      "قماش كتان",
+      "حرير",
+      "ذهب"
+     ],
+     "answer": 0,
+     "explain": "cuir = جلد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Matières",
+     "q": "« en jean » معناها:",
+     "options": [
+      "من الجينز (قطن متين)",
+      "من الحرير",
+      "من الصوف",
+      "من الجلد"
+     ],
+     "answer": 0,
+     "explain": "jean مادة قماش الجينز."
+    },
+    {
+     "type": "mcq",
+     "topic": "Matières",
+     "q": "« en or » معناها:",
+     "options": [
+      "من الذهب",
+      "من الفضة",
+      "من النحاس",
+      "من الجلد"
+     ],
+     "answer": 0,
+     "explain": "or = ذهب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Matières",
+     "q": "« en argent » معناها:",
+     "options": [
+      "من الفضة",
+      "من الذهب",
+      "من الحديد",
+      "من القماش"
+     ],
+     "answer": 0,
+     "explain": "argent = فضة (ومعناها كمان فلوس)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Matières",
+     "q": "« en toile » معناها:",
+     "options": [
+      "من القماش الكتان/التويل",
+      "من الجلد",
+      "من الصوف",
+      "من الحرير"
+     ],
+     "answer": 0,
+     "explain": "toile = قماش متين (تويْل)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Matières",
+     "q": "« Les vêtements d'hiver sont souvent en ___ . »",
+     "options": [
+      "laine",
+      "coton",
+      "soie",
+      "toile"
+     ],
+     "answer": 0,
+     "explain": "هدوم الشتا غالبًا صوف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Matières",
+     "q": "« Les vêtements d'été sont en ___ . »",
+     "options": [
+      "coton",
+      "laine",
+      "cuir",
+      "or"
+     ],
+     "answer": 0,
+     "explain": "هدوم الصيف قطن."
+    },
+    {
+     "type": "mcq",
+     "topic": "Matières",
+     "q": "« Mes chaussures sont en ___ . »",
+     "options": [
+      "cuir",
+      "soie",
+      "or",
+      "laine"
+     ],
+     "answer": 0,
+     "explain": "الجزم غالبًا جلد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Matières",
+     "q": "« une bague en or » هي:",
+     "options": [
+      "خاتم دهب",
+      "خاتم فضة",
+      "خاتم جلد",
+      "خاتم قماش"
+     ],
+     "answer": 0,
+     "explain": "en or = من الذهب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Matières",
+     "q": "« Le cuir est ___ . »",
+     "options": [
+      "une matière",
+      "un vêtement",
+      "un accessoire",
+      "une saison"
+     ],
+     "answer": 0,
+     "explain": "الجلد مادة (matière) مش هدوم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Ce pull est ___ laine. »",
+     "options": [
+      "en",
+      "au",
+      "à la",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "المادة: en + بدون أداة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« On porte un chapeau ___ été. »",
+     "options": [
+      "en",
+      "à l'",
+      "au",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "الفصول: en été, en automne, en hiver، لكن au printemps."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je vais au jardin ___ printemps. »",
+     "options": [
+      "au",
+      "en",
+      "à l'",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "الربيع استثناء: au printemps."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Elle porte un pull ___ hiver. »",
+     "options": [
+      "en",
+      "au",
+      "à l'",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "en hiver."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ automne, il fait frais. »",
+     "options": [
+      "En",
+      "Au",
+      "À l'",
+      "Aux"
+     ],
+     "answer": 0,
+     "explain": "en automne."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Cette écharpe est ___ laine. »",
+     "options": [
+      "en",
+      "au",
+      "à la",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "en laine."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Ce pantalon est ___ coton. »",
+     "options": [
+      "en",
+      "au",
+      "à la",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "en coton."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Le sac est ___ cuir. »",
+     "options": [
+      "en",
+      "au",
+      "à la",
+      "aux"
+     ],
+     "answer": 0,
+     "explain": "en cuir."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ été, je porte un short. »",
+     "options": [
+      "En",
+      "Au",
+      "À l'",
+      "Aux"
+     ],
+     "answer": 0,
+     "explain": "en été."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ printemps, il y a des fleurs. »",
+     "options": [
+      "Au",
+      "En",
+      "À l'",
+      "Aux"
+     ],
+     "answer": 0,
+     "explain": "au printemps."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« Quelle saison préfères-tu ? » معناها:",
+     "options": [
+      "إيه الفصل اللي تفضله؟",
+      "إيه المادة اللي تفضلها؟",
+      "إيه اللون اللي تفضله؟",
+      "إيه الهدوم اللي تفضلها؟"
+     ],
+     "answer": 0,
+     "explain": "saison = فصل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« En quelle saison sommes-nous ? » معناها:",
+     "options": [
+      "إحنا في أنهي فصل؟",
+      "إحنا فين؟",
+      "الجو عامل إيه؟",
+      "إمتى الشتا؟"
+     ],
+     "answer": 0,
+     "explain": "sommes-nous = إحنا فين/في أي حالة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« En quoi est la jupe ? » معناها:",
+     "options": [
+      "الجيبة من أنهي مادة؟",
+      "الجيبة بكام؟",
+      "الجيبة لونها إيه؟",
+      "الجيبة فين؟"
+     ],
+     "answer": 0,
+     "explain": "en quoi = من أي مادة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« En quelle matière est la jupe ? » معناها:",
+     "options": [
+      "الجيبة من أنهي خامة؟",
+      "الجيبة مقاسها إيه؟",
+      "الجيبة غالية؟",
+      "الجيبة جديدة؟"
+     ],
+     "answer": 0,
+     "explain": "matière = مادة/خامة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ saison préfères-tu ? »",
+     "options": [
+      "Quelle",
+      "Quel",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "saison مؤنث → quelle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ matière aime Lina ? »",
+     "options": [
+      "Quelle",
+      "Quel",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "matière مؤنث → quelle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ accessoires portes-tu ? »",
+     "options": [
+      "Quels",
+      "Quelles",
+      "Quel",
+      "Quelle"
+     ],
+     "answer": 0,
+     "explain": "accessoires جمع مذكر → quels."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ chaussures mets-tu en hiver ? »",
+     "options": [
+      "Quelles",
+      "Quels",
+      "Quel",
+      "Quelle"
+     ],
+     "answer": 0,
+     "explain": "chaussures جمع مؤنث → quelles."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ portes-tu au printemps ? »",
+     "options": [
+      "Quoi",
+      "Que",
+      "Quel",
+      "Quelle"
+     ],
+     "answer": 0,
+     "explain": "في آخر الجملة: quoi."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ est-ce que tu préfères comme matière ? »",
+     "options": [
+      "Qu'",
+      "Que",
+      "Quoi",
+      "Quel"
+     ],
+     "answer": 0,
+     "explain": "قبل est: qu'est-ce que."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« Ta sœur porte ___ en hiver ? »",
+     "options": [
+      "quoi",
+      "que",
+      "quel",
+      "quelle"
+     ],
+     "answer": 0,
+     "explain": "آخر الجملة → quoi."
+    },
+    {
+     "type": "mcq",
+     "topic": "Questions",
+     "q": "« ___ est ton style préféré ? »",
+     "options": [
+      "Quel",
+      "Quelle",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "style مذكر → quel."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "صوت [y] يكتب عادة بـ:",
+     "options": [
+      "u",
+      "ou",
+      "û",
+      "o"
+     ],
+     "answer": 0,
+     "explain": "[y] = u كما في une jupe, une tenue."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "صوت [u] يكتب بـ:",
+     "options": [
+      "ou",
+      "u",
+      "o",
+      "û"
+     ],
+     "answer": 0,
+     "explain": "[u] = ou كما في une blouse, rouge."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« une jupe » فيها صوت:",
+     "options": [
+      "[y]",
+      "[u]",
+      "[i]",
+      "[e]"
+     ],
+     "answer": 0,
+     "explain": "jupe: u = [y]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« une blouse » فيها صوت:",
+     "options": [
+      "[u]",
+      "[y]",
+      "[ø]",
+      "[o]"
+     ],
+     "answer": 0,
+     "explain": "blouse: ou = [u]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« des chaussures » فيها صوت:",
+     "options": [
+      "[y]",
+      "[u]",
+      "[ʃ] بس",
+      "[z]"
+     ],
+     "answer": 0,
+     "explain": "chaussures: u = [y]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« un foulard » فيها صوت:",
+     "options": [
+      "[u]",
+      "[y]",
+      "[a]",
+      "[i]"
+     ],
+     "answer": 0,
+     "explain": "foulard: ou = [u]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« une ceinture » فيها صوت:",
+     "options": [
+      "[y]",
+      "[u]",
+      "[ɛ]",
+      "[ɔ]"
+     ],
+     "answer": 0,
+     "explain": "ceinture: u = [y]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« rouge » فيها صوت:",
+     "options": [
+      "[u]",
+      "[y]",
+      "[y] و[u]",
+      "[o]"
+     ],
+     "answer": 0,
+     "explain": "rouge: ou = [u]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« des lunettes » فيها صوت:",
+     "options": [
+      "[y]",
+      "[u]",
+      "[œ]",
+      "[i]"
+     ],
+     "answer": 0,
+     "explain": "lunettes: u = [y]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« une couleur » فيها صوت:",
+     "options": [
+      "[u]",
+      "[y]",
+      "[k] بس",
+      "[ø]"
+     ],
+     "answer": 0,
+     "explain": "couleur: ou = [u]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "أي كلمة فيها [y]؟",
+     "options": [
+      "une musique",
+      "un foulard",
+      "une blouse",
+      "rouge"
+     ],
+     "answer": 0,
+     "explain": "musique: u = [y]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "أي كلمة فيها [u]؟",
+     "options": [
+      "un blouson",
+      "une jupe",
+      "des lunettes",
+      "une tenue"
+     ],
+     "answer": 0,
+     "explain": "blouson: ou = [u]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« sur » فيها:",
+     "options": [
+      "[y]",
+      "[u]",
+      "[s] بس",
+      "[sy] + r"
+     ],
+     "answer": 0,
+     "explain": "sur: u = [y]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« goûter » فيها صوت:",
+     "options": [
+      "[u]",
+      "[y]",
+      "[o]",
+      "[ø]"
+     ],
+     "answer": 0,
+     "explain": "goûter: où = [u]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "« Quelle tenue tu préfères ? » معناها:",
+     "options": [
+      "إيه اللبسة اللي تفضلها؟",
+      "إيه المقاس اللي تفضله؟",
+      "إيه اللون اللي تفضله؟",
+      "إيه السعر اللي يعجبك؟"
+     ],
+     "answer": 0,
+     "explain": "tenue = طقم/لبسة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "« Je veux des chaussures en cuir naturel » معناها:",
+     "options": [
+      "عايز جزم من جلد طبيعي",
+      "عايز جزم من قماش",
+      "عايز جزم رياضية",
+      "عايز جزم غالية"
+     ],
+     "answer": 0,
+     "explain": "cuir naturel = جلد طبيعي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "« Quel est ton avis sur cette jupe ? » معناها:",
+     "options": [
+      "إيه رأيك في الجيبة دي؟",
+      "الجيبة دي بكام؟",
+      "فين الجيبة دي؟",
+      "مين لبس الجيبة دي؟"
+     ],
+     "answer": 0,
+     "explain": "avis = رأي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "« À mon avis, c'est super ! » معناها:",
+     "options": [
+      "من رأيي، دي حلوة جدًا",
+      "من رأيي، دي غالية",
+      "من رأيي، دي صغيرة",
+      "من رأيي، دي قديمة"
+     ],
+     "answer": 0,
+     "explain": "à mon avis = في رأيي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "« Comment tu trouves cette blouse ? » معناها:",
+     "options": [
+      "بتشوف البلوزة دي إزاي؟",
+      "البلوزة دي بكام؟",
+      "البلوزة دي من إيه؟",
+      "فين البلوزة دي؟"
+     ],
+     "answer": 0,
+     "explain": "comment tu trouves = إيه رأيك."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "« Je la trouve très jolie » معناها:",
+     "options": [
+      "بلاقيها حلوة جدًا",
+      "بلاقيها غالية",
+      "بلاقيها صغيرة",
+      "بلاقيها ضيقة"
+     ],
+     "answer": 0,
+     "explain": "je la trouve = بلاقيها/أشوفها."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب الفصول بداية من يناير:",
+     "items": [
+      "L'hiver",
+      "Le printemps",
+      "L'été",
+      "L'automne"
+     ],
+     "explain": "الترتيب: شتا، ربيع، صيف، خريف."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب من الأرخص للأنقى (من الأقل قيمة للأعلى) في الخامات:",
+     "items": [
+      "La toile",
+      "Le coton",
+      "La laine",
+      "La soie"
+     ],
+     "explain": "الكتان أبسط، ثم القطن، ثم الصوف، ثم الحرير الأرقى."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب لبس لينا من الشتا للصيف:",
+     "items": [
+      "Un manteau, des bottes et une écharpe",
+      "Une veste légère et une jupe jaune",
+      "Un short, un chapeau et des sandales"
+     ],
+     "explain": "حسب النص: الشتا ثم الربيع ثم الصيف."
+    }
+   ]
   }
  ]
 }
