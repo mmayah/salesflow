@@ -472,6 +472,486 @@
      "explain": "JRE means Justify - Reason - Evidence."
     }
    ]
+  },
+  {
+   "title": "Unit 1: Living Well in a Complex World (Section B)",
+   "unit": "Unit 1 · Concept 1: Well-being",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Exercise",
+     "q": "Teenagers who exercise regularly tend to:",
+     "options": [
+      "sleep more deeply and report higher concentration during school hours",
+      "eat less",
+      "sleep less",
+      "concentrate less at school"
+     ],
+     "answer": 0,
+     "explain": "The text links regular exercise with deeper sleep and better concentration."
+    },
+    {
+     "type": "mcq",
+     "topic": "Exercise",
+     "q": "The WHO-led study found that:",
+     "options": [
+      "more than 80% of teenagers worldwide fail to meet the recommended daily activity levels",
+      "all teenagers meet the recommended levels",
+      "exercise has no effect on health",
+      "teenagers sleep too much"
+     ],
+     "answer": 0,
+     "explain": "The main reason given is sedentary screen-based habits."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Sedentary' means:",
+     "options": [
+      "involving little physical movement",
+      "full of energy",
+      "very stressful",
+      "carefully planned"
+     ],
+     "answer": 0,
+     "explain": "It is one of the key vocabulary items in section 1.2."
+    },
+    {
+     "type": "mcq",
+     "topic": "Nutrition",
+     "q": "A balanced diet is widely seen as:",
+     "options": [
+      "the foundation of physical and mental well-being",
+      "a replacement for sleep",
+      "only important for athletes",
+      "the cause of fatigue"
+     ],
+     "answer": 0,
+     "explain": "Nutrition comes second among the healthy habits in the text."
+    },
+    {
+     "type": "mcq",
+     "topic": "Nutrition",
+     "q": "Nutritionists advise teenagers to:",
+     "options": [
+      "eat a variety of fruits, vegetables, whole grains, lean proteins and healthy fats",
+      "skip breakfast to lose weight",
+      "drink more high-caffeine drinks",
+      "eat only processed food"
+     ],
+     "answer": 0,
+     "explain": "They also advise limiting processed foods, too much sugar and high-caffeine drinks."
+    },
+    {
+     "type": "mcq",
+     "topic": "Nutrition",
+     "q": "Poor nutrition has been directly linked to:",
+     "options": [
+      "fatigue, difficulty concentrating and mood changes",
+      "better academic performance",
+      "deeper sleep",
+      "higher concentration"
+     ],
+     "answer": 0,
+     "explain": "All of these affect academic performance."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Processed food' means:",
+     "options": [
+      "any food changed from its natural state, often by adding sugar, salt or chemicals to make it last longer",
+      "food cooked at home",
+      "fresh fruit and vegetables",
+      "food eaten at school"
+     ],
+     "answer": 0,
+     "explain": "The text advises limiting it."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sleep",
+     "q": "Teenagers need how much sleep per night?",
+     "options": [
+      "From eight to ten hours",
+      "Four to five hours",
+      "Six hours exactly",
+      "Twelve hours"
+     ],
+     "answer": 0,
+     "explain": "Sleep supports brain development, emotional control and physical recovery."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sleep",
+     "q": "Research published in the journal Sleep Medicine found that teenagers who slept fewer than seven hours per night were:",
+     "options": [
+      "more likely to report symptoms of anxiety and depression",
+      "better at concentrating",
+      "less likely to feel stress",
+      "physically stronger"
+     ],
+     "answer": 0,
+     "explain": "This is the link between sleep and emotional well-being."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sleep",
+     "q": "Which bedtime routine has been shown to improve sleep quality?",
+     "options": [
+      "Avoiding screens for one hour before sleeping",
+      "Studying until midnight",
+      "Drinking coffee before bed",
+      "Sleeping with the light on"
+     ],
+     "answer": 0,
+     "explain": "A regular bedtime routine is recommended."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Underestimated' means:",
+     "options": [
+      "not valued enough",
+      "counted carefully",
+      "completely measured",
+      "highly respected"
+     ],
+     "answer": 0,
+     "explain": "The text says sleep is often underestimated."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Measurable' means:",
+     "options": [
+      "noticeable or able to be tracked, counted or seen",
+      "impossible to notice",
+      "only theoretical",
+      "extremely small"
+     ],
+     "answer": 0,
+     "explain": "The text speaks of measurable reductions in stress hormones."
+    },
+    {
+     "type": "mcq",
+     "topic": "Mindfulness",
+     "q": "Mindfulness involves:",
+     "options": [
+      "paying deliberate attention to the present moment",
+      "thinking about the future all the time",
+      "avoiding all social contact",
+      "exercising for two hours"
+     ],
+     "answer": 0,
+     "explain": "It can take many forms, including meditation, slow breathing, yoga or sitting quietly without a device."
+    },
+    {
+     "type": "mcq",
+     "topic": "Mindfulness",
+     "q": "Studies suggest that ten minutes of daily mindfulness practice leads to:",
+     "options": [
+      "measurable reductions in stress hormones over four to six weeks",
+      "no change at all",
+      "an increase in stress hormones",
+      "a need for more sleep"
+     ],
+     "answer": 0,
+     "explain": "The effect appears over a period of four to six weeks."
+    },
+    {
+     "type": "mcq",
+     "topic": "Social connection",
+     "q": "Spending quality time with friends and family face to face has been shown to:",
+     "options": [
+      "reduce loneliness and build emotional resilience",
+      "increase loneliness",
+      "replace the need for sleep",
+      "make people less mindful"
+     ],
+     "answer": 0,
+     "explain": "The text stresses face-to-face time rather than time through screens."
+    },
+    {
+     "type": "mcq",
+     "topic": "Mindful consumption",
+     "q": "'Mindful consumption' means being conscious not only of what we eat but also of:",
+     "options": [
+      "the media, products and information we absorb daily",
+      "the price of clothes only",
+      "how much we sleep",
+      "the number of friends we have"
+     ],
+     "answer": 0,
+     "explain": "Psychologists consider it an essential life skill."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Well-being' means:",
+     "options": [
+      "a state of being comfortable, healthy and happy",
+      "a serious illness",
+      "a type of exercise",
+      "a kind of diet"
+     ],
+     "answer": 0,
+     "explain": "It is the key concept of Unit 1."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "A 'nutritionist' is:",
+     "options": [
+      "a health expert who gives advice on what to eat to stay healthy",
+      "a doctor who performs operations",
+      "a sports coach",
+      "a food seller"
+     ],
+     "answer": 0,
+     "explain": "Nutritionists advise teenagers on a balanced diet."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "A participial phrase begins with:",
+     "options": [
+      "a verb in its -ing or -ed form",
+      "a noun",
+      "a preposition",
+      "a question word"
+     ],
+     "answer": 0,
+     "explain": "It adds detail to the main clause."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "'Exercising regularly, people reduce the risk of serious diseases.' The underlined part 'Exercising regularly' is:",
+     "options": [
+      "a participial phrase",
+      "a relative clause",
+      "a topic sentence",
+      "an intensifier"
+     ],
+     "answer": 0,
+     "explain": "It starts with the -ing form of a verb."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "'Motivated by their health goals, many individuals choose to adopt a more active lifestyle.' The phrase 'Motivated by their health goals' is:",
+     "options": [
+      "a participial phrase",
+      "a relative clause",
+      "a rhetorical question",
+      "an absolute phrase"
+     ],
+     "answer": 0,
+     "explain": "It begins with the -ed form of a verb."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "A relative clause uses:",
+     "options": [
+      "who, which or that to give more information about a noun",
+      "only -ing forms",
+      "only if and unless",
+      "no linking words"
+     ],
+     "answer": 0,
+     "explain": "It lets you define, clarify or add evidence to key elements of your argument."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "'Adolescents who sleep fewer than seven hours are significantly more likely to report anxiety.' The clause 'who sleep fewer than seven hours' is:",
+     "options": [
+      "a relative clause",
+      "a participial phrase",
+      "a reason",
+      "a topic sentence"
+     ],
+     "answer": 0,
+     "explain": "It gives more information about the noun 'adolescents'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Which sentence uses a participial phrase?",
+     "options": [
+      "People eating healthy food stay fit and active.",
+      "People who eat healthy food stay fit and active.",
+      "People eat healthy food and stay fit.",
+      "Do people eat healthy food?"
+     ],
+     "answer": 0,
+     "explain": "The -ing form replaces the relative clause 'who eat'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Which sentence uses a relative clause?",
+     "options": [
+      "Adolescents who sleep fewer than seven hours are more likely to report anxiety.",
+      "Sleeping fewer than seven hours, adolescents report anxiety.",
+      "Adolescents sleep fewer than seven hours.",
+      "Do adolescents sleep fewer than seven hours?"
+     ],
+     "answer": 0,
+     "explain": "The clause begins with 'who' and describes the noun."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Combine the two sentences using a participial phrase: 'Teenagers follow healthy habits. As a result, they improve their well-being.'",
+     "options": [
+      "Following healthy habits, teenagers improve their well-being.",
+      "Teenagers follow healthy habits, they improve their well-being.",
+      "Healthy habits are followed by teenagers improve well-being.",
+      "Teenagers improve their well-being who follow healthy habits."
+     ],
+     "answer": 0,
+     "explain": "The participial phrase comes first and the claim stays in the main clause."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Why do both structures matter in academic writing?",
+     "options": [
+      "They allow you to combine ideas and add precision",
+      "They make sentences longer for no reason",
+      "They remove the need for evidence",
+      "They replace the topic sentence"
+     ],
+     "answer": 0,
+     "explain": "The book says this is an important skill in academic writing."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "According to the Application note, participial phrases are used to:",
+     "options": [
+      "present evidence efficiently while keeping your claim in the main clause",
+      "ask the reader a question",
+      "state facts with full confidence",
+      "show uncertainty"
+     ],
+     "answer": 0,
+     "explain": "Relative clauses are used to introduce and cite evidence, define key terms and add nuance."
+    },
+    {
+     "type": "mcq",
+     "topic": "Writing",
+     "q": "The first part of an analytical paragraph is:",
+     "options": [
+      "a topic sentence that states a clear opinion answering the question",
+      "a counterargument",
+      "a quotation",
+      "a definition"
+     ],
+     "answer": 0,
+     "explain": "It should state your position and link to the question."
+    },
+    {
+     "type": "mcq",
+     "topic": "Writing",
+     "q": "Which is given as an example of a topic sentence?",
+     "options": [
+      "Physical activity is more influential than diet in improving overall well-being.",
+      "Exercising regularly, people reduce the risk of serious diseases.",
+      "This is because exercise affects both physical and mental health.",
+      "Do I really need this?"
+     ],
+     "answer": 0,
+     "explain": "It states a clear opinion that answers the question."
+    },
+    {
+     "type": "mcq",
+     "topic": "Writing",
+     "q": "The second part of an analytical paragraph is the reason, which should:",
+     "options": [
+      "explain WHY you believe your claim is well supported",
+      "repeat the claim in different words",
+      "give a new claim",
+      "ask a rhetorical question"
+     ],
+     "answer": 0,
+     "explain": "It gives a clear explanation and shows understanding."
+    },
+    {
+     "type": "mcq",
+     "topic": "Writing",
+     "q": "Which sentence is an example of the reason step?",
+     "options": [
+      "This is because exercise directly affects both physical health and mental well-being.",
+      "Physical activity is more influential than diet.",
+      "In conclusion, exercise is important.",
+      "Do teenagers really exercise enough?"
+     ],
+     "answer": 0,
+     "explain": "It explains the claim with a clear because-clause."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation",
+     "q": "The presentation task asks for:",
+     "options": [
+      "a 2-3 minute individual presentation about ONE habit, including a counterargument and a clear judgment",
+      "a written essay of 500 words",
+      "a group poster",
+      "a listening test"
+     ],
+     "answer": 0,
+     "explain": "You explain why the habit matters for well-being and how it affects individuals and society."
+    },
+    {
+     "type": "tf",
+     "topic": "Comprehension",
+     "q": "Teenagers are advised to exercise daily, even if only for a short time.",
+     "answer": false,
+     "explain": "The book marks this False: health experts recommend at least 60 minutes of moderate-to-hard physical activity every day."
+    },
+    {
+     "type": "tf",
+     "topic": "Comprehension",
+     "q": "Teenagers who exercise regularly tend to concentrate better at school.",
+     "answer": true,
+     "explain": "The text says they report higher levels of concentration during school hours."
+    },
+    {
+     "type": "tf",
+     "topic": "Comprehension",
+     "q": "According to the WHO, most teenagers worldwide meet the recommended activity levels.",
+     "answer": false,
+     "explain": "More than 80% fail to meet the recommended daily activity levels."
+    },
+    {
+     "type": "tf",
+     "topic": "Comprehension",
+     "q": "Sleep has little connection to emotional well-being in teenagers.",
+     "answer": false,
+     "explain": "Teenagers who slept fewer than seven hours were more likely to report anxiety and depression."
+    },
+    {
+     "type": "tf",
+     "topic": "Comprehension",
+     "q": "Mindful consumption only refers to food choices.",
+     "answer": false,
+     "explain": "It also covers the media, products and information we absorb daily."
+    },
+    {
+     "type": "order",
+     "topic": "Grammar",
+     "q": "Put the parts of an analytical paragraph in the order the book presents them:",
+     "items": [
+      "Topic sentence (claim)",
+      "Reason"
+     ],
+     "explain": "First the claim, then the reason that explains why the claim is well supported."
+    }
+   ]
   }
  ]
 }
