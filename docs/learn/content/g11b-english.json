@@ -2500,6 +2500,609 @@
      "explain": "The book gives this structure for a persuasive presentation."
     }
    ]
+  },
+  {
+   "title": "Unit 2: Creative Arts, Gerunds & Infinitives (Section C)",
+   "unit": "Unit 2 · Concept 2: Experiences",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Article: paragraph titles",
+     "q": "Which title best fits paragraph 1 of the article?",
+     "options": [
+      "The Psychological Benefits of 'Flow'",
+      "Creative Hobbies and Cognitive Growth",
+      "Self-Expression and Cultural Identity",
+      "Building Resilience Through Failure"
+     ],
+     "answer": 0,
+     "explain": "Paragraph 1 describes 'flow': complete absorption in a meaningful task."
+    },
+    {
+     "type": "mcq",
+     "topic": "Article: paragraph titles",
+     "q": "Which title best fits paragraph 2?",
+     "options": [
+      "Creative Hobbies and Cognitive Growth",
+      "Developing Valuable Collaborative Skills",
+      "The Psychological Benefits of 'Flow'",
+      "Building Resilience Through Failure"
+     ],
+     "answer": 0,
+     "explain": "Paragraph 2 is about brain regions, cognitive flexibility and becoming smarter."
+    },
+    {
+     "type": "mcq",
+     "topic": "Article: paragraph titles",
+     "q": "Which title best fits paragraph 3?",
+     "options": [
+      "Self-Expression and Cultural Identity",
+      "Creative Hobbies and Cognitive Growth",
+      "The Psychological Benefits of 'Flow'",
+      "Developing Valuable Collaborative Skills"
+     ],
+     "answer": 0,
+     "explain": "Paragraph 3 is about authentic self-expression and Egyptian heritage."
+    },
+    {
+     "type": "mcq",
+     "topic": "Article: paragraph titles",
+     "q": "Which title best fits paragraph 4?",
+     "options": [
+      "Developing Valuable Collaborative Skills",
+      "Self-Expression and Cultural Identity",
+      "Building Resilience Through Failure",
+      "The Psychological Benefits of 'Flow'"
+     ],
+     "answer": 0,
+     "explain": "Paragraph 4 is about orchestras, drama productions and street art collectives."
+    },
+    {
+     "type": "mcq",
+     "topic": "Article: paragraph titles",
+     "q": "Which title best fits paragraph 5?",
+     "options": [
+      "Building Resilience Through Failure",
+      "Developing Valuable Collaborative Skills",
+      "Creative Hobbies and Cognitive Growth",
+      "Self-Expression and Cultural Identity"
+     ],
+     "answer": 0,
+     "explain": "Paragraph 5 is about embracing failure and emotional resilience."
+    },
+    {
+     "type": "mcq",
+     "topic": "Article: comprehension",
+     "q": "In the first paragraph, what word does the writer use to describe the state of complete absorption in a task?",
+     "options": [
+      "Flow",
+      "Cortisol",
+      "Engagement",
+      "Rehearsal"
+     ],
+     "answer": 0,
+     "explain": "Psychologists call this state 'flow'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Article: comprehension",
+     "q": "According to the article, thirty minutes of creative engagement per day can:",
+     "options": [
+      "measurably reduce levels of the stress hormone cortisol",
+      "replace sleep",
+      "raise cortisol",
+      "improve eyesight only"
+     ],
+     "answer": 0,
+     "explain": "It offers a natural, accessible form of emotional recovery."
+    },
+    {
+     "type": "mcq",
+     "topic": "Article: comprehension",
+     "q": "How do creative activities affect the brain, according to the article?",
+     "options": [
+      "They activate multiple regions of the brain and strengthen neural connections and cognitive flexibility",
+      "They only affect memory",
+      "They slow the brain down",
+      "They have no measurable effect"
+     ],
+     "answer": 0,
+     "explain": "Unlike passive screen-based entertainment, creative activity demands that the brain produce rather than merely consume."
+    },
+    {
+     "type": "mcq",
+     "topic": "Article: comprehension",
+     "q": "What does the article say about teenagers and identity?",
+     "options": [
+      "Creative arts give them a safe, non-judgmental arena to explore who they are and who they want to be",
+      "Teenagers cannot express identity through art",
+      "Identity is fixed at birth",
+      "Art distracts teenagers from identity"
+     ],
+     "answer": 0,
+     "explain": "This is why the arts are particularly valuable at this stage."
+    },
+    {
+     "type": "mcq",
+     "topic": "Article: comprehension",
+     "q": "Which Egyptian art forms does the article name as connecting young people to their heritage?",
+     "options": [
+      "Calligraphy, arabesque design, music and storytelling",
+      "Only painting",
+      "Only cinema",
+      "Only photography"
+     ],
+     "answer": 0,
+     "explain": "They add layers of cultural meaning and can be understood in a new, contemporary way."
+    },
+    {
+     "type": "mcq",
+     "topic": "Article: comprehension",
+     "q": "Name two social benefits of creative collaboration mentioned in the article:",
+     "options": [
+      "Listening to each other and working toward a shared goal",
+      "Competing for prizes and winning medals",
+      "Studying alone and memorising",
+      "Avoiding group work"
+     ],
+     "answer": 0,
+     "explain": "Employers and universities rank these among the most valuable skills."
+    },
+    {
+     "type": "mcq",
+     "topic": "Article: comprehension",
+     "q": "According to research by Arts Council England, young people who regularly engage in creative activities:",
+     "options": [
+      "show greater emotional resilience and are more likely to volunteer in their communities",
+      "earn more money later",
+      "score lower in exams",
+      "avoid group activities"
+     ],
+     "answer": 0,
+     "explain": "The benefits extend far beyond the individual."
+    },
+    {
+     "type": "mcq",
+     "topic": "Article: comprehension",
+     "q": "In art, a painting that does not turn out as planned is described as:",
+     "options": [
+      "a lesson, not a failure",
+      "a total failure",
+      "a waste of materials",
+      "a reason to stop"
+     ],
+     "answer": 0,
+     "explain": "There is no single correct answer in art."
+    },
+    {
+     "type": "mcq",
+     "topic": "Article: comprehension",
+     "q": "What does a musician who plays a wrong note in a concert learn, according to the article?",
+     "options": [
+      "More from that moment than from any perfect rehearsal",
+      "Nothing useful",
+      "That concerts are pointless",
+      "That practice does not matter"
+     ],
+     "answer": 0,
+     "explain": "Embracing failure is one of the strongest benefits of the arts."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Engagement' means:",
+     "options": [
+      "the act of being involved or interested in an activity",
+      "the ability to change easily",
+      "a practice session before a performance",
+      "a place where an activity happens"
+     ],
+     "answer": 0,
+     "explain": "Thirty minutes of creative engagement per day reduces cortisol."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Cognitive' means:",
+     "options": [
+      "relating to mental processes such as thinking, understanding and learning",
+      "real and genuine",
+      "involved in an activity",
+      "a place or situation"
+     ],
+     "answer": 0,
+     "explain": "Cognitive flexibility is a key benefit of art."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Flexibility' means:",
+     "options": [
+      "the ability to change or adapt easily to new situations",
+      "the act of being interested",
+      "a practice session",
+      "real and genuine"
+     ],
+     "answer": 0,
+     "explain": "Art strengthens cognitive flexibility."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Authentic' means:",
+     "options": [
+      "real and genuine, not false or copied",
+      "relating to thinking",
+      "a place for an activity",
+      "a practice session"
+     ],
+     "answer": 0,
+     "explain": "Teenagers need a space for authentic self-expression."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Arena' means:",
+     "options": [
+      "a place or situation where a particular activity happens",
+      "the ability to adapt",
+      "being involved in something",
+      "real and genuine"
+     ],
+     "answer": 0,
+     "explain": "Art provides a safe, non-judgmental arena."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Rehearsal' means:",
+     "options": [
+      "a practice session for a performance before the real event",
+      "a finished concert",
+      "a written test",
+      "a type of painting"
+     ],
+     "answer": 0,
+     "explain": "A wrong note teaches more than a perfect rehearsal."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar: gerund/infinitive",
+     "q": "A gerund is:",
+     "options": [
+      "verb + -ing used as a noun",
+      "to + base verb",
+      "a past tense form",
+      "an adjective"
+     ],
+     "answer": 0,
+     "explain": "Swimming is good for your health: 'swimming' is a gerund acting as the subject."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar: gerund/infinitive",
+     "q": "An infinitive is:",
+     "options": [
+      "to + base verb",
+      "verb + -ing",
+      "verb + -ed",
+      "a noun phrase"
+     ],
+     "answer": 0,
+     "explain": "She wants to learn new skills."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar: gerund/infinitive",
+     "q": "Which verbs are followed by a gerund (-ing)?",
+     "options": [
+      "enjoy, avoid, suggest, consider, practise, finish, imagine",
+      "want, hope, decide, plan, choose, agree, manage",
+      "like, love, hate, prefer",
+      "will, can, must"
+     ],
+     "answer": 0,
+     "explain": "This is the first column of the grammar table."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar: gerund/infinitive",
+     "q": "Which verbs are followed by an infinitive (to + verb)?",
+     "options": [
+      "want, hope, decide, plan, choose, agree, manage",
+      "enjoy, avoid, suggest, consider",
+      "begin, start, stop",
+      "be, do, have"
+     ],
+     "answer": 0,
+     "explain": "This is the second column of the grammar table."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar: gerund/infinitive",
+     "q": "Which verbs can be followed by BOTH a gerund and an infinitive?",
+     "options": [
+      "like / love, hate / prefer, begin / start, remember, stop, try, forget / regret",
+      "enjoy, avoid, suggest",
+      "want, hope, decide",
+      "finish, imagine, practise"
+     ],
+     "answer": 0,
+     "explain": "This is the third column of the grammar table."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar: gerund/infinitive",
+     "q": "'He is talented ____ painting.'",
+     "options": [
+      "at",
+      "to",
+      "for",
+      "of"
+     ],
+     "answer": 0,
+     "explain": "After an adjective plus preposition, we use a gerund: talented at painting."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar: gerund/infinitive",
+     "q": "'She was too shy ____ perform.'",
+     "options": [
+      "to",
+      "for",
+      "of",
+      "at"
+     ],
+     "answer": 0,
+     "explain": "too + adjective + to + base verb."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar: gerund/infinitive",
+     "q": "'He joined the choir ____ improve his voice.'",
+     "options": [
+      "to",
+      "for",
+      "at",
+      "of"
+     ],
+     "answer": 0,
+     "explain": "The infinitive of purpose explains why."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar: gerund/infinitive",
+     "q": "'Try ____ more vegetables.' means make an effort or attempt.",
+     "options": [
+      "to eat",
+      "eating",
+      "eat",
+      "ate"
+     ],
+     "answer": 0,
+     "explain": "Try + infinitive = make an effort."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar: gerund/infinitive",
+     "q": "'Try ____ more vegetables.' means see if it helps.",
+     "options": [
+      "eating",
+      "to eat",
+      "eat",
+      "ate"
+     ],
+     "answer": 0,
+     "explain": "Try + gerund = experiment to see the result."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar: gerund/infinitive",
+     "q": "'Let's go ____.'",
+     "options": [
+      "swimming",
+      "to swim",
+      "swim",
+      "for swim"
+     ],
+     "answer": 0,
+     "explain": "go + gerund for sports and activities: go swimming, go running."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar in context",
+     "q": "She enjoys ____ (paint) in her free time.",
+     "options": [
+      "painting",
+      "to paint",
+      "paint",
+      "painted"
+     ],
+     "answer": 0,
+     "explain": "enjoy + gerund."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar in context",
+     "q": "He decided ____ (join) the school orchestra despite being nervous.",
+     "options": [
+      "to join",
+      "joining",
+      "join",
+      "joined"
+     ],
+     "answer": 0,
+     "explain": "decide + infinitive."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar in context",
+     "q": "I remember ____ (see) that documentary about Egyptian street art - it was inspiring.",
+     "options": [
+      "seeing",
+      "to see",
+      "see",
+      "saw"
+     ],
+     "answer": 0,
+     "explain": "remember + gerund refers to a past memory."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar in context",
+     "q": "Stop ____ (compare) yourself to others on social media.",
+     "options": [
+      "comparing",
+      "to compare",
+      "compare",
+      "compared"
+     ],
+     "answer": 0,
+     "explain": "stop + gerund = end an activity."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar in context",
+     "q": "She is skilled at ____ (express) her emotions through poetry.",
+     "options": [
+      "expressing",
+      "to express",
+      "express",
+      "expressed"
+     ],
+     "answer": 0,
+     "explain": "Preposition + gerund."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar in context",
+     "q": "On his way home, Omar stopped ____ (buy) his mom her favorite magazine.",
+     "options": [
+      "to buy",
+      "buying",
+      "buy",
+      "bought"
+     ],
+     "answer": 0,
+     "explain": "stop + infinitive = pause in order to do something."
+    },
+    {
+     "type": "mcq",
+     "topic": "Writing: opinion paragraph",
+     "q": "The structure of an opinion paragraph is:",
+     "options": [
+      "Opinion (claim) -> Reason -> Example/evidence -> Conclusion",
+      "Introduction -> Story -> Dialogue -> Ending",
+      "Question -> Answer -> Question",
+      "Title -> List -> Summary"
+     ],
+     "answer": 0,
+     "explain": "Restate your opinion in a different way in the conclusion."
+    },
+    {
+     "type": "mcq",
+     "topic": "Writing: opinion paragraph",
+     "q": "The writing task asks for an opinion paragraph of:",
+     "options": [
+      "150-180 words",
+      "50 words",
+      "500 words",
+      "1000 words"
+     ],
+     "answer": 0,
+     "explain": "It must include at least two verb + gerund, two verb + infinitive, and one verb whose meaning changes."
+    },
+    {
+     "type": "mcq",
+     "topic": "Writing: opinion paragraph",
+     "q": "Which of these is a useful expression for stating an opinion?",
+     "options": [
+      "In my opinion,...",
+      "Once upon a time,...",
+      "First, boil the water",
+      "Dear Sir or Madam"
+     ],
+     "answer": 0,
+     "explain": "Other options: I believe that..., This is because..., For example,..."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sport",
+     "q": "Section 2.3 is titled:",
+     "options": [
+      "Sport and Physical Activity as Leisure",
+      "Creative Arts as Leisure Activities",
+      "Screen Time and Young People",
+      "Outdoor Adventures"
+     ],
+     "answer": 0,
+     "explain": "Section B of Unit 2 is 'Lifelong Activity'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sport",
+     "q": "The inquiry question of section 2.3 asks about:",
+     "options": [
+      "the physical, mental and social benefits of sport for young people",
+      "the cost of sports equipment",
+      "the history of the Olympic Games",
+      "how to become a professional player"
+     ],
+     "answer": 0,
+     "explain": "It also asks why many teenagers stop playing sport as they get older."
+    },
+    {
+     "type": "order",
+     "topic": "Sport",
+     "q": "Order the levels of the sports pyramid from bottom to top:",
+     "items": [
+      "Physical foundation",
+      "Mental",
+      "Social",
+      "Peak: life skills and character"
+     ],
+     "explain": "The pyramid builds from cardiovascular fitness up to life skills and character."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sport",
+     "q": "The physical foundation of the sports pyramid includes:",
+     "options": [
+      "cardiovascular fitness, strength, coordination, endurance and healthy weight",
+      "teamwork and leadership",
+      "reduced anxiety and self-esteem",
+      "life skills and character"
+     ],
+     "answer": 0,
+     "explain": "It is the green base of the pyramid."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sport",
+     "q": "The mental level of the pyramid includes:",
+     "options": [
+      "reduced anxiety, improved mood, self-esteem and emotional regulation",
+      "strength and endurance",
+      "teamwork and communication",
+      "life skills and character"
+     ],
+     "answer": 0,
+     "explain": "It is the orange level."
+    },
+    {
+     "type": "mcq",
+     "topic": "Sport",
+     "q": "The social level of the pyramid includes:",
+     "options": [
+      "teamwork, leadership, belonging and communication",
+      "cardiovascular fitness",
+      "reduced anxiety",
+      "healthy weight"
+     ],
+     "answer": 0,
+     "explain": "It is the red level."
+    }
+   ]
   }
  ]
 }
