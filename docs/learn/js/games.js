@@ -27,12 +27,33 @@
     if (window.Arcade) Arcade.render();
   }
 
+  var unlocking = {};
   function unlock(id) {
     var g = GAMES.filter(function (x) { return x.id === id; })[0]; if (!g) return;
-    if (S.coins < g.cost) { Snd.wrong(); App.toast('محتاج ' + ar(g.cost - S.coins) + ' عملة كمان'); return; }
-    S.coins -= g.cost; S.games[id] = true; Store.save();
-    Snd.coin(); App.renderTopbar(); render(); App.checkBadges();
-    App.toast('فتحت ' + g.name + '!');
+    /* الشراء مرة واحدة بس: لو اللعبة مفتوحة مفيش خصم تاني، ولو الضغط اتكرر بسرعة بنتجاهله */
+    if (S.games && S.games[id]) { try { App.toast('اللعبة دي مفتوحة خلاص'); } catch (e) {} return; }
+    if (unlocking[id]) return;
+    if (S.coins < g.cost) {
+      try { Snd.wrong(); } catch (e) {}
+      try { App.toast('محتاج ' + ar(g.cost - S.coins) + ' عملة كمان'); } catch (e) {}
+      return;
+    }
+    unlocking[id] = true;
+    try {
+      S.coins -= g.cost; S.games[id] = true; Store.save();
+    } catch (e) {
+      unlocking[id] = false;
+      try { App.toast('مش قادر أكمّل الشراء، جرّب تاني'); } catch (e2) {}
+      return;
+    }
+    unlocking[id] = false;
+    /* الباقي بعد ما الضغطة تخلص: الصوت والرسم والشارات مش هيقدروا يعلّقوا الواجهة */
+    setTimeout(function () {
+      try { Snd.coin(); } catch (e) {}
+      try { App.renderTopbar(); render(); } catch (e) {}
+      try { App.checkBadges(); } catch (e) {}
+      try { App.toast('فتحت ' + g.name + '!'); } catch (e) {}
+    }, 0);
   }
 
   function play(id) {

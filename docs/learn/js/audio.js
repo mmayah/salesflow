@@ -2,14 +2,19 @@
 (function () {
   var ctx = null;
   function ac() {
-    var C = window.AudioContext || window.webkitAudioContext;
-    if (!C) return null;
-    if (!ctx) ctx = new C();
-    if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
-    return ctx;
+    try {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      if (!ctx) ctx = new C();
+      if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e) {} }
+      return ctx;
+    } catch (e) { return null; }
   }
   function muted() { return !!(window.Store && window.Store.get().muted); }
   function tone(freq, startAt, dur, type, vol) {
+    try { toneInner(freq, startAt, dur, type, vol); } catch (e) {}
+  }
+  function toneInner(freq, startAt, dur, type, vol) {
     var c = ac(); if (!c) return;
     var o = c.createOscillator(), g = c.createGain();
     o.type = type || 'sine'; o.frequency.value = freq;

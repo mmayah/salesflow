@@ -53,10 +53,14 @@
     return p;
   }
 
+  function quarantine(raw) {
+    /* بنحتفظ بالنسخة التالفة في مفتاح لوحده بدل ما نمسحها — عشان نقدر نرجع أي حاجة منها */
+    try { if (raw) localStorage.setItem('nogoom_db_broken_' + Date.now(), String(raw).slice(0, 200000)); } catch (e) {}
+  }
   function loadDB() {
     if (DB) return DB;
     var raw = null;
-    try { raw = localStorage.getItem(KEY); } catch (e) {}
+    try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; }
     if (raw) {
       try {
         var d = JSON.parse(raw);
@@ -65,7 +69,8 @@
           DB = d;
           return DB;
         }
-      } catch (e) {}
+        quarantine(raw);
+      } catch (e) { quarantine(raw); }
     }
     // ترحيل من النسخة القديمة (ملف واحد)
     var old = null;
@@ -79,15 +84,37 @@
     }
     p.id = uid();
     DB = { active: p.id, items: {} };
-    DB.items[p.id] = normalize(p);
+    try { DB.items[p.id] = normalize(p); } catch (e) { DB.items[p.id] = p; }
     saveDB();
     return DB;
   }
-  function saveDB() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} }
+  /* الحفظ مؤجل: الضغط على زرار (زي شراء لعبة) مايقفش على كتابة localStorage */
+  var saveTimer = null;
+  function writeNow() {
+    try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
+  }
+  function saveDB() {
+    if (saveTimer) return;
+    saveTimer = setTimeout(function () { saveTimer = null; writeNow(); }, 0);
+  }
+  function flushDB() {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; writeNow(); }
+  }
+  window.addEventListener('pagehide', flushDB);
+  window.addEventListener('beforeunload', flushDB);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) flushDB(); });
   function active() { var d = loadDB(); return d.items[d.active]; }
 
   var S = null;
-  function load() { if (!S) S = active(); return S; }
+  function load() {
+    if (!S) {
+      try { S = active(); } catch (e) {
+        try { quarantine(''); } catch (e2) {}
+        S = blank(); S.id = uid(); DB = { active: S.id, items: {} }; DB.items[S.id] = S;
+      }
+    }
+    return S;
+  }
   function save() { saveDB(); }
 
   function reset() {

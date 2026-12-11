@@ -212,7 +212,11 @@
     }).join('');
     $('gradeTabs').onclick = function (e) {
       var b = e.target.closest('[data-grade]'); if (!b) return;
-      Snd.click(); App.grade = b.getAttribute('data-grade'); S.grade = App.grade; Store.save(); renderHome();
+      Snd.click(); App.grade = b.getAttribute('data-grade'); S.grade = App.grade; Store.save();
+      /* مواد الصف بتتحمل أول ما يتختار — الإقلاع مايستناش كل الصفوف */
+      if (window.Content && Content.ensureGrade) {
+        Content.ensureGrade(App.grade).then(function () { renderTopbar(); renderHome(); }).catch(function () { renderHome(); });
+      } else renderHome();
     };
 
     if (window.Extra) Extra.renderQuick();
@@ -859,13 +863,30 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) syncContent(true); });
   window.addEventListener('focus', function () { syncContent(true); });
 
+  function bootWarn(msg) {
+    try {
+      if (document.getElementById('bootWarn')) return;
+      var el = document.createElement('div');
+      el.id = 'bootWarn';
+      el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;padding:10px;background:#fff3cd;color:#7a5b00;font:14px Tahoma,Arial,sans-serif;text-align:center;z-index:9999';
+      el.textContent = msg;
+      document.body.appendChild(el);
+    } catch (e) {}
+  }
   function boot() {
+    /* أي خطأ JS يبان كرسالة بدل ما الشاشة تتجمّد في صمت */
+    window.addEventListener('error', function (ev) {
+      try { toast('حصل خطأ غير متوقع، جرّب تقفل الشاشة وتفتحها تاني'); } catch (e) {}
+      try { console.error('window.error', ev && ev.message); } catch (e) {}
+    });
+    setTimeout(function () { bootWarn('المحتوى بياخد وقت أطول من المعتاد… استنى شوية أو اقفل التطبيق وافتحه تاني.'); }, 9000);
     wire();
     renderTopbar();
     Content.load().then(function () {
       var g = currentGrade();
       App.grade = g ? g.id : 'g5';
       renderTopbar(); renderHome();
+      var bw = document.getElementById('bootWarn'); if (bw && bw.parentNode) bw.parentNode.removeChild(bw);
       var deep = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
       var startId = deep && $('scr-' + deep) ? 'scr-' + deep : 'scr-home';
       navStack = [{ id: 'home' }];
@@ -879,6 +900,8 @@
       if (window.Games) Games.render();
       /* مزامنة فورية مع الشبكة بعد أول رسم، وبعدها بشكل دوري */
       syncContent(false);
+      /* بلّغ غلاف الأندرويد إن الصفحة فتحت فعلًا — لو مسمعش، بيصلّح التخزين ويعيد التحميل */
+      try { if (window.Android && Android.ready) Android.ready(); } catch (e) {}
       if (window.Extra && Extra.planAutoNote) setTimeout(function () { Extra.planAutoNote(); }, 1500);
       setInterval(function () { if (!document.hidden) syncContent(true); }, 5 * 60 * 1000);
     }).catch(function (e) {

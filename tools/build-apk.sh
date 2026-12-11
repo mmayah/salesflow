@@ -26,7 +26,8 @@ python3 - "$A" <<'PY'
 import json,glob,os,sys
 a=sys.argv[1]; base=a+'/content'; b={}
 for f in sorted(glob.glob(base+'/*.json')):
-    b[os.path.basename(f)]=json.load(open(f))
+    # كل ملف بيتخزن كنص JSON وبيتفك وقت الحاجة بس (الإقلاع مايتقلش بتحليل 1.3 ميجا)
+    b[os.path.basename(f)]=json.dumps(json.load(open(f)),ensure_ascii=False,separators=(',',':'))
 open(base+'/bundle.js','w').write('window.__CONTENT_BUNDLE='+json.dumps(b,ensure_ascii=False,separators=(',',':'))+';\n')
 print('bundle:',len(b),'files')
 PY
@@ -51,9 +52,22 @@ PY
 cp /tmp/apk/AndroidManifest.xml "$WORK/AndroidManifest.xml"
 sed -i "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$CODE\"/; s/android:versionName=\"[0-9.]*\"/android:versionName=\"$VER\"/" "$WORK/AndroidManifest.xml"
 
+# الغلاف (MainActivity) بيتترجم من المصدر كل مرة
+JAVA_SRC=/tmp/apk/java
+JDK=/tmp/jdk/bin/javac
+DEX=/tmp/apk/dexout/classes.dex
+if [ -x "$JDK" ] && [ -f "$JAVA_SRC/com/mmayah/nogoom/MainActivity.java" ]; then
+  rm -rf "$WORK/classes" "$WORK/dex"; mkdir -p "$WORK/classes" "$WORK/dex"
+  "$JDK" -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath "$SDK/android.jar" -cp "$SDK/android.jar" -d "$WORK/classes" "$JAVA_SRC/com/mmayah/nogoom/MainActivity.java"
+  "$SDK/d8" --lib "$SDK/android.jar" --min-api 21 --output "$WORK/dex" $(find "$WORK/classes" -name '*.class')
+  DEX="$WORK/dex/classes.dex"
+else
+  echo "WARN: javac غير متاح — هستخدم dex قديم"
+fi
+
 cd "$WORK"
 "$SDK/aapt" package -f -M AndroidManifest.xml -S /tmp/apk/res -A "$A" -I "$SDK/android.jar" -F unsigned.apk
-zip -q -j unsigned.apk /tmp/apk/dexout/classes.dex
+zip -q -j unsigned.apk "$DEX"
 "$SDK/zipalign" -f 4 unsigned.apk aligned.apk
 "$SDK/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:"$KS_PASS" --ks-key-alias "$KS_ALIAS" --min-sdk-version 21 --out "nogoom-v$VER.apk" aligned.apk
 "$SDK/apksigner" verify "nogoom-v$VER.apk"

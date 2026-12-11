@@ -12,7 +12,11 @@
   function bundleGet(url) {
     var b = window.__CONTENT_BUNDLE || {};
     var k = String(url || '').split('/').pop();
-    return b && Object.prototype.hasOwnProperty.call(b, k) ? b[k] : null;
+    if (!b || !Object.prototype.hasOwnProperty.call(b, k)) return null;
+    var v = b[k];
+    /* النسخة المدمجة بتتخزن كنص JSON وبتتفك وقت الحاجة بس — عشان الإقلاع مايتقلش */
+    if (typeof v === 'string') { try { return JSON.parse(v); } catch (e) { return null; } }
+    return v;
   }
   function bust(url) { return url + (url.indexOf('?') === -1 ? '?' : '&') + 'ts=' + Date.now(); }
   function fetchJson(url, fresh) {
@@ -97,25 +101,37 @@
   }
 
   /* ---------- تحميل ---------- */
+  /* الصفوف بتتحمل واحدة واحدة: الإقلاع بيحمّل الصف الحالي بس، والباقي وقت ما الطالب يختاره */
+  function loadGrade(grade) {
+    if (grade._p) return grade._p;
+    var desc = grade._desc || [];
+    grade._p = desc.reduce(function (c2, s) {
+      return c2.then(function () {
+        var url = 'content/' + (s.file || (grade.id + '-' + s.id + '.json'));
+        return fetchJson(url, false).then(function (d) {
+          d.id = d.id || s.id;
+          d.name = d.name || s.name || s.id;
+          grade.subjects.push(d);
+        }).catch(function (e) {
+          if (s.inline && Array.isArray(s.stages)) grade.subjects.push({ id: s.id, name: s.name || s.id, stages: s.stages });
+          else console.warn('تعذر تحميل مادة', url, e && e.message);
+        });
+      });
+    }, Promise.resolve()).then(function () { return grade; });
+    return grade._p;
+  }
+
   function hydrate(idx, fresh) {
     var out = { contentVersion: idx.contentVersion || 1, grades: [] };
+    var wanted = null;
+    try { wanted = (window.Store && Store.get().grade) || null; } catch (e) {}
+    var activeId = wanted || (idx.grades[0] && idx.grades[0].id);
     return idx.grades.reduce(function (chain, g) {
       return chain.then(function () {
-        var grade = { id: g.id, name: g.name || g.id, tag: g.tag || '', subjects: [] };
+        var grade = { id: g.id, name: g.name || g.id, tag: g.tag || '', subjects: [], _desc: g.subjects || [] };
         out.grades.push(grade);
-        return g.subjects.reduce(function (c2, s) {
-          return c2.then(function () {
-            var url = 'content/' + (s.file || (g.id + '-' + s.id + '.json'));
-            return fetchJson(url, fresh).then(function (d) {
-              d.id = d.id || s.id;
-              d.name = d.name || s.name || s.id;
-              grade.subjects.push(d);
-            }).catch(function (e) {
-              if (s.inline && Array.isArray(s.stages)) { grade.subjects.push({ id: s.id, name: s.name || s.id, stages: s.stages }); }
-              else console.warn('تعذر تحميل مادة', url, e.message);
-            });
-          });
-        }, Promise.resolve());
+        if (g.id !== activeId) return null;
+        return loadGrade(grade);
       });
     }, Promise.resolve()).then(function () { return out; });
   }
@@ -287,5 +303,13 @@
   Content.validateSubject = validateSubject;
   Content.resetCache = function () { try { localStorage.removeItem(CKEY); } catch (e) {} };
   Content.get = function () { return Content; };
+  Content.ensureGrade = function (gid) {
+    var data = Content.data;
+    if (!data || !data.grades) return Promise.resolve(null);
+    var g = null;
+    data.grades.forEach(function (x) { if (x.id === gid) g = x; });
+    if (!g || g._p) return Promise.resolve(g);
+    return loadGrade(g);
+  };
   window.Content = Content;
 })();
