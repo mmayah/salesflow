@@ -17575,6 +17575,909 @@
      "explain": "Two of each."
     }
    ]
+  },
+  {
+   "title": "Unit 5: Young Egyptians Taking Action - Reported Speech, Comprehension & Presentation (5.4)",
+   "unit": "Unit 5 · Young Egyptians Taking Action",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "Section 5.4 is titled:",
+     "options": [
+      "Individual and Collective Actions",
+      "Greening Projects in Egypt",
+      "Renewable Energy",
+      "The Climate Crisis"
+     ],
+     "answer": 0,
+     "explain": "Section D = 5.4."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "The opening question of 5.4 is:",
+     "options": [
+      "How can we make change?",
+      "Can Nature Power the World?",
+      "What is Egypt's plan to turn green?",
+      "Why is ice melting?"
+     ],
+     "answer": 0,
+     "explain": "How to make change."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "The 5.4 introduction says young people around the world are refusing to wait for .......... to solve the climate crisis.",
+     "options": [
+      "adults",
+      "governments only",
+      "scientists",
+      "teachers"
+     ],
+     "answer": 0,
+     "explain": "Young people act without waiting."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "The 5.4 introduction mentions viral speeches and:",
+     "options": [
+      "ocean cleanup projects",
+      "space missions",
+      "museum tours",
+      "food markets"
+     ],
+     "answer": 0,
+     "explain": "Two examples of youth action."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "The 5.4 inquiry question asks how young people are leading the fight to:",
+     "options": [
+      "save the planet",
+      "win competitions",
+      "change schools",
+      "earn money"
+     ],
+     "answer": 0,
+     "explain": "Saving the planet."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "The 5.4 discussion prompt 'Analyze' asks why young people are becoming more active in the fight against:",
+     "options": [
+      "climate change",
+      "traffic",
+      "exams",
+      "taxes"
+     ],
+     "answer": 0,
+     "explain": "Climate change."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "The 5.4 discussion prompt 'Evaluate' asks whether young people can make a real difference in solving:",
+     "options": [
+      "the climate crisis",
+      "the traffic crisis",
+      "the exam crisis",
+      "the water bill"
+     ],
+     "answer": 0,
+     "explain": "The climate crisis."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "JRE prompt 2 in 5.4 asks whether taking small actions is more effective than:",
+     "options": [
+      "waiting for large-scale change",
+      "joining a club",
+      "reading about the problem",
+      "writing letters"
+     ],
+     "answer": 0,
+     "explain": "Small actions versus waiting."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "The Young Eco-Leaders Summit is scheduled for Saturday 22 April, which is:",
+     "options": [
+      "Earth Day",
+      "World Water Day",
+      "Clean Air Day",
+      "Tree Day"
+     ],
+     "answer": 0,
+     "explain": "22 April is Earth Day."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "The Eco-Leaders Summit runs from:",
+     "options": [
+      "9:00am to 5:00pm",
+      "8:00am to 12:00pm",
+      "10:00am to 2:00pm",
+      "all night"
+     ],
+     "answer": 0,
+     "explain": "A full day."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "In the summit programme, 'Climate Science' pairs with:",
+     "options": [
+      "Debate & Advocacy",
+      "Community Projects",
+      "Media & Campaigns",
+      "Innovation Hub"
+     ],
+     "answer": 0,
+     "explain": "Science with debate."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "In the summit programme, 'Sustainable Cities' pairs with:",
+     "options": [
+      "Community Projects",
+      "Debate & Advocacy",
+      "Innovation Hub",
+      "Media & Campaigns"
+     ],
+     "answer": 0,
+     "explain": "Cities with community projects."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "In the summit programme, 'Eco-Activism' pairs with:",
+     "options": [
+      "Media & Campaigns",
+      "Innovation Hub",
+      "Debate & Advocacy",
+      "Community Projects"
+     ],
+     "answer": 0,
+     "explain": "Activism with media."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "In the summit programme, 'Green Technology' pairs with:",
+     "options": [
+      "Innovation Hub",
+      "Media & Campaigns",
+      "Debate & Advocacy",
+      "Community Projects"
+     ],
+     "answer": 0,
+     "explain": "Technology with innovation."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 youth action",
+     "q": "The summit task asks you to imagine organizing a similar event at your school and say what you would:",
+     "options": [
+      "add or change",
+      "cancel",
+      "sell",
+      "copy"
+     ],
+     "answer": 0,
+     "explain": "Adapt the model."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "The 5.4 reading text is titled:",
+     "options": [
+      "Young Egyptians Taking Action for Our Planet",
+      "When Places Remember",
+      "Powering a Sustainable Future",
+      "Greening Projects in Egypt"
+     ],
+     "answer": 0,
+     "explain": "The text's title."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "The text is described in its source note as custom-authored to highlight local grassroots youth activism and:",
+     "options": [
+      "engineering innovations",
+      "museum collections",
+      "food markets",
+      "sports clubs"
+     ],
+     "answer": 0,
+     "explain": "Activism and engineering."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "The source note says the text serves as a baseline model for:",
+     "options": [
+      "reporting verbs and reported speech transformations",
+      "conditional sentences",
+      "the passive voice",
+      "comparatives"
+     ],
+     "answer": 0,
+     "explain": "Reported speech is the grammar focus."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Which organisation held its annual conference in Cairo last spring?",
+     "options": [
+      "The Egyptian Youth Environment Network",
+      "The Ministry of Environment",
+      "The Green Cities Program",
+      "The Benban Foundation"
+     ],
+     "answer": 0,
+     "explain": "The youth network."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "The conference coordinator was:",
+     "options": [
+      "Ms. Hana Karim",
+      "Ms. Farida Mustafa",
+      "Dr. Layla Hussain",
+      "Dr. Amara Osei"
+     ],
+     "answer": 0,
+     "explain": "Hana Karim coordinated."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Ms. Karim said she had never seen so much .......... from young Egyptians.",
+     "options": [
+      "determination",
+      "money",
+      "competition",
+      "confusion"
+     ],
+     "answer": 0,
+     "explain": "Determination is the key noun."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Ms. Karim added that the solutions to Egypt's environmental challenges were already being developed by students and:",
+     "options": [
+      "young innovators",
+      "foreign experts",
+      "government offices",
+      "tourists"
+     ],
+     "answer": 0,
+     "explain": "Students and young innovators."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Omar Taha is described as:",
+     "options": [
+      "an engineering student from Cairo University",
+      "a sixteen-year-old from Luxor",
+      "a journalist",
+      "a Ministry official"
+     ],
+     "answer": 0,
+     "explain": "An engineering student."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Omar's team designed:",
+     "options": [
+      "a low-cost solar water heater",
+      "a wind turbine",
+      "a water filter",
+      "an electric bus"
+     ],
+     "answer": 0,
+     "explain": "A solar water heater."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Omar's device could be installed on:",
+     "options": [
+      "ordinary rooftops",
+      "factory roofs only",
+      "desert farms",
+      "school yards"
+     ],
+     "answer": 0,
+     "explain": "Ordinary rooftops."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Omar explained that the device could reduce a family's electricity bill by up to:",
+     "options": [
+      "forty percent",
+      "ten percent",
+      "ninety percent",
+      "half"
+     ],
+     "answer": 0,
+     "explain": "Up to 40 percent."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "A journalist asked Omar whether the technology was .......... for lower-income families.",
+     "options": [
+      "affordable",
+      "fashionable",
+      "available abroad",
+      "approved"
+     ],
+     "answer": 0,
+     "explain": "Affordability was the question."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Omar replied that the total cost of materials was less than:",
+     "options": [
+      "three thousand Egyptian pounds",
+      "ten thousand Egyptian pounds",
+      "one hundred pounds",
+      "one million pounds"
+     ],
+     "answer": 0,
+     "explain": "Under 3000 EGP."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Farida Mustafa is a sixteen-year-old from:",
+     "options": [
+      "Luxor",
+      "Cairo",
+      "Alexandria",
+      "Aswan"
+     ],
+     "answer": 0,
+     "explain": "She is from Luxor."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Farida started a .......... campaign.",
+     "options": [
+      "Nile clean-up",
+      "desert planting",
+      "school recycling",
+      "air quality"
+     ],
+     "answer": 0,
+     "explain": "A Nile clean-up campaign."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Farida's campaign began with just:",
+     "options": [
+      "five friends",
+      "fifty friends",
+      "one teacher",
+      "two schools"
+     ],
+     "answer": 0,
+     "explain": "Five friends."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Within a year, the campaign had grown to over:",
+     "options": [
+      "two hundred volunteers",
+      "twenty volunteers",
+      "two thousand volunteers",
+      "five volunteers"
+     ],
+     "answer": 0,
+     "explain": "Over 200 volunteers."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Farida warned that the river was changing:",
+     "options": [
+      "rapidly",
+      "slowly",
+      "seasonally",
+      "harmlessly"
+     ],
+     "answer": 0,
+     "explain": "Rapidly."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Farida said their generation had a responsibility to:",
+     "options": [
+      "protect the river",
+      "ignore the river",
+      "sell the water",
+      "build on the banks"
+     ],
+     "answer": 0,
+     "explain": "Protect the river."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Farida encouraged everyone to take action, however small, in:",
+     "options": [
+      "their local community",
+      "another country",
+      "their school only",
+      "the capital"
+     ],
+     "answer": 0,
+     "explain": "Local community action."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "As the conference closed, Ms. Karim reminded delegates that Egypt was .......... to lead environmental innovation in Africa.",
+     "options": [
+      "specially positioned",
+      "unable",
+      "too small",
+      "not ready"
+     ],
+     "answer": 0,
+     "explain": "Specially positioned."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reading",
+     "q": "Ms. Karim told the young participants that the decisions their generation made in the coming years would:",
+     "options": [
+      "shape the future of the country and the planet",
+      "change nothing",
+      "be decided by adults",
+      "be forgotten"
+     ],
+     "answer": 0,
+     "explain": "Their decisions shape the future."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 comprehension",
+     "q": "Comprehension A, item 1: which word in paragraph 1 is similar in meaning to 'a strong will to finish a task'?",
+     "options": [
+      "determination",
+      "communication",
+      "innovation",
+      "participation"
+     ],
+     "answer": 0,
+     "explain": "Determination."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 comprehension",
+     "q": "Comprehension A, item 2: which detail shows that Omar's idea is affordable for many families?",
+     "options": [
+      "The materials cost less than 3000 Egyptian pounds",
+      "It was presented at a conference",
+      "It uses solar energy",
+      "It can reduce electricity bills"
+     ],
+     "answer": 0,
+     "explain": "The cost detail proves affordability."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 comprehension",
+     "q": "Comprehension A, item 3: which of these are young Egyptian activists NOT doing, according to the article?",
+     "options": [
+      "Ignoring environmental problems",
+      "Using innovation and technology",
+      "Organizing community campaigns",
+      "Working with community volunteers"
+     ],
+     "answer": 0,
+     "explain": "They are not ignoring the problems."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 comprehension",
+     "q": "Comprehension B, item 1: the word in paragraph 1 that could replace 'persistence' is:",
+     "options": [
+      "determination",
+      "innovation",
+      "participants",
+      "delegates"
+     ],
+     "answer": 0,
+     "explain": "Determination = persistence."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 comprehension",
+     "q": "Comprehension B, item 2: the word in paragraph 2 that could replace 'inexpensive' is:",
+     "options": [
+      "low-cost",
+      "affordable",
+      "ordinary",
+      "total"
+     ],
+     "answer": 0,
+     "explain": "'Low-cost' appears in paragraph 2."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 comprehension",
+     "q": "Comprehension B, item 3: the word in paragraph 3 that could replace 'unforgettable' is:",
+     "options": [
+      "memorable",
+      "rapidly",
+      "volunteers",
+      "responsibility"
+     ],
+     "answer": 0,
+     "explain": "Memorable = unforgettable."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 comprehension",
+     "q": "Comprehension B, item 4: the phrase in paragraph 4 that could replace 'very well-placed' is:",
+     "options": [
+      "specially positioned",
+      "coming years",
+      "environmental innovation",
+      "delegates"
+     ],
+     "answer": 0,
+     "explain": "Specially positioned."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 comprehension",
+     "q": "Comprehension B, item 5: the word in paragraph 4 that could replace 'representative' is:",
+     "options": [
+      "delegate",
+      "participant only",
+      "innovator",
+      "coordinator"
+     ],
+     "answer": 0,
+     "explain": "A delegate represents others."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 comprehension",
+     "q": "Comprehension C, item 1: which specific example of youth innovation for clean energy in Egyptian homes does the text give?",
+     "options": [
+      "A low-cost solar water heater for ordinary rooftops",
+      "A wind turbine for schools",
+      "A solar-powered bus",
+      "A water desalination plant"
+     ],
+     "answer": 0,
+     "explain": "The rooftop heater."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 comprehension",
+     "q": "Comprehension C, item 2: what message did Farida give to other young people?",
+     "options": [
+      "Take action, however small, in your local community",
+      "Wait for the government to act",
+      "Leave the river alone",
+      "Only experts can help"
+     ],
+     "answer": 0,
+     "explain": "Act locally, however small."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 comprehension",
+     "q": "Comprehension C, item 3: what challenge does Farida warn about, and what evidence shows young people can make a difference?",
+     "options": [
+      "The river is changing rapidly; her campaign grew from five friends to over 200 volunteers",
+      "The city is growing; she moved to Cairo",
+      "Money is short; she raised a million pounds",
+      "The school is closing; she started a club"
+     ],
+     "answer": 0,
+     "explain": "Rapid change plus campaign growth."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 comprehension",
+     "q": "Comprehension C, item 4 asks you to evaluate whether Omar's project can make a real difference. The strongest evidence-based reason is that it:",
+     "options": [
+      "cuts a family's bill by up to 40 percent and costs under 3000 EGP to build",
+      "was presented at a conference",
+      "was designed by a student",
+      "uses sunlight"
+     ],
+     "answer": 0,
+     "explain": "Cost and savings are the evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 comprehension",
+     "q": "Comprehension C, item 5 asks to what extent young people are responsible for environmental protection. A balanced answer says they:",
+     "options": [
+      "have a real role in their communities while governments and policy still matter",
+      "have no role at all",
+      "are the only ones responsible",
+      "should wait until they are adults"
+     ],
+     "answer": 0,
+     "explain": "Shared responsibility."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reported speech",
+     "q": "The Speaking task asks one student to be a journalist and the other to:",
+     "options": [
+      "report what people said",
+      "invent a story",
+      "read the text aloud",
+      "draw a poster"
+     ],
+     "answer": 0,
+     "explain": "Report what was said."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reported speech",
+     "q": "'Omar explained that his team had designed a low-cost solar water heater and that it could reduce electricity bills.' The direct speech was:",
+     "options": [
+      "'My team has designed a low-cost solar water heater and it can reduce electricity bills.'",
+      "'My team designs a low-cost solar water heater.'",
+      "'Will my team design a heater?'",
+      "'Design a heater for me.'"
+     ],
+     "answer": 0,
+     "explain": "Present perfect and can shift back."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reported speech",
+     "q": "When reporting 'I have never seen so much determination', the verb 'have seen' usually becomes:",
+     "options": [
+      "had seen",
+      "has seen",
+      "will see",
+      "seeing"
+     ],
+     "answer": 0,
+     "explain": "Present perfect shifts to past perfect."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reported speech",
+     "q": "When reporting 'The device can reduce the bill', 'can' usually becomes:",
+     "options": [
+      "could",
+      "can",
+      "could have",
+      "will can"
+     ],
+     "answer": 0,
+     "explain": "Can shifts to could."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reported speech",
+     "q": "When reporting 'The technology is affordable', 'is' usually becomes:",
+     "options": [
+      "was",
+      "is",
+      "has been",
+      "will be"
+     ],
+     "answer": 0,
+     "explain": "Present shifts to past."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reported speech",
+     "q": "When reporting 'I will protect the river', 'will' usually becomes:",
+     "options": [
+      "would",
+      "will",
+      "shall",
+      "should have"
+     ],
+     "answer": 0,
+     "explain": "Will shifts to would."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reported speech",
+     "q": "'She said that the river .......... changing rapidly.' Which verb fits the reported sentence?",
+     "options": [
+      "was",
+      "is being",
+      "will",
+      "has"
+     ],
+     "answer": 0,
+     "explain": "Past form in reported speech."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reported speech",
+     "q": "'He told the audience that his team .......... designed the heater.'",
+     "options": [
+      "had",
+      "has",
+      "have",
+      "will have"
+     ],
+     "answer": 0,
+     "explain": "Past perfect in reported speech."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reported speech",
+     "q": "Which reporting verb best introduces a warning?",
+     "options": [
+      "warned",
+      "replied",
+      "added",
+      "explained"
+     ],
+     "answer": 0,
+     "explain": "'Warned' fits a warning."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reported speech",
+     "q": "Which reporting verb best introduces an answer to a journalist's question?",
+     "options": [
+      "replied",
+      "warned",
+      "encouraged",
+      "reminded"
+     ],
+     "answer": 0,
+     "explain": "'Replied' answers a question."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reported speech",
+     "q": "Which reporting verb best introduces a piece of advice to act?",
+     "options": [
+      "encouraged",
+      "replied",
+      "warned",
+      "added"
+     ],
+     "answer": 0,
+     "explain": "'Encouraged' fits urging action."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 reported speech",
+     "q": "Which reporting verb best introduces a reminder of a fact?",
+     "options": [
+      "reminded",
+      "replied",
+      "encouraged",
+      "asked"
+     ],
+     "answer": 0,
+     "explain": "'Reminded' fits."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 presentation",
+     "q": "The 5.4 presentation task asks groups to plan their own:",
+     "options": [
+      "Eco-Leaders Program",
+      "solar power station",
+      "museum exhibition",
+      "food festival"
+     ],
+     "answer": 0,
+     "explain": "An Eco-Leaders program."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 presentation",
+     "q": "The program is described as a two-day:",
+     "options": [
+      "residential workshop to build environmental skills",
+      "sports competition",
+      "exam week",
+      "fundraising dinner"
+     ],
+     "answer": 0,
+     "explain": "A residential workshop."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 presentation",
+     "q": "Groups must agree on a final two-day plan and present it to the class using:",
+     "options": [
+      "claim + reason + evidence",
+      "rhyme and rhythm",
+      "only pictures",
+      "a single sentence"
+     ],
+     "answer": 0,
+     "explain": "Claim, reason, evidence."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 presentation",
+     "q": "Which useful phrase belongs to the presentation task?",
+     "options": [
+      "I think we should include...",
+      "Once upon a time...",
+      "Dear Sir or Madam...",
+      "To sum up the data..."
+     ],
+     "answer": 0,
+     "explain": "Suggesting content."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 presentation",
+     "q": "Which useful phrase invites an alternative plan?",
+     "options": [
+      "What if we started with...?",
+      "That is definitely wrong.",
+      "I refuse to discuss it.",
+      "Nothing can change."
+     ],
+     "answer": 0,
+     "explain": "A polite alternative."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 presentation",
+     "q": "Which useful phrase states the most important element?",
+     "options": [
+      "In my opinion, the most important skill is...",
+      "I have no opinion.",
+      "Somebody told me...",
+      "It was written in 1990..."
+     ],
+     "answer": 0,
+     "explain": "Giving an opinion on priorities."
+    },
+    {
+     "type": "mcq",
+     "topic": "5.4 presentation",
+     "q": "Which useful phrase agrees or disagrees with a reason?",
+     "options": [
+      "I agree / disagree because...",
+      "I agree.",
+      "No.",
+      "Yes."
+     ],
+     "answer": 0,
+     "explain": "Agreement plus reason."
+    }
+   ]
   }
  ]
 }
