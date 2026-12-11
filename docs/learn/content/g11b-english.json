@@ -13172,6 +13172,781 @@
      "explain": "The debate motion."
     }
    ]
+  },
+  {
+   "title": "Consolidation Review B (part 1: vocabulary, grammar, reading)",
+   "unit": "Consolidation Review B · part 1",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Review B vocabulary",
+     "q": "'The GEM protects valuable artefacts so that future generations can learn from them. This process helps preserve Egypt's heritage.' What does 'preserve' mean here?",
+     "options": [
+      "To protect something from damage or loss.",
+      "To hide something from the public.",
+      "To replace something with a modern copy.",
+      "To move something to another country."
+     ],
+     "answer": 0,
+     "explain": "Preserve = protect from damage or loss."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B vocabulary",
+     "q": "'A website presented the town's history in chronological order.' Which situation best reflects 'chronological'?",
+     "options": [
+      "A documentary tells what happened on the first day of a journey before showing the events of the following days.",
+      "A music app groups songs according to whether they are calm, fast or energetic.",
+      "A shop displays clothes according to colour rather than when they were made.",
+      "A photo album places family pictures into separate sections for holidays and birthdays."
+     ],
+     "answer": 0,
+     "explain": "Chronological = in time order."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B vocabulary",
+     "q": "'A misleading viral post can distort people's understanding of a historical event.' What does 'distort' mean?",
+     "options": [
+      "To change something so that it is no longer accurate.",
+      "To explain something in greater detail.",
+      "To record something for the first time.",
+      "To translate something into another language."
+     ],
+     "answer": 0,
+     "explain": "Distort = make inaccurate."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B vocabulary",
+     "q": "'Visitors spoke directly with Yasmeen without needing an interpreter because she is multilingual.' What does 'multilingual' mean?",
+     "options": [
+      "Able to communicate in more than one language.",
+      "Able to understand every language without studying it.",
+      "Able to speak one language with complete accuracy.",
+      "Able to translate written texts as a professional job."
+     ],
+     "answer": 0,
+     "explain": "Multi = many, lingua = language."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B vocabulary",
+     "q": "'Before sharing the old photograph, Salma verified its date and source.' What does 'verified' mean?",
+     "options": [
+      "Checked that it was correct and reliable.",
+      "Shared it with a large audience.",
+      "Changed its colour and size.",
+      "Added an emotional caption to it."
+     ],
+     "answer": 0,
+     "explain": "Verify = check correctness."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B vocabulary",
+     "q": "'The papyrus is fragile and must be handled carefully.' The adjective is closest in meaning to:",
+     "options": [
+      "delicate",
+      "strong",
+      "official",
+      "public"
+     ],
+     "answer": 0,
+     "explain": "Fragile = delicate, easily damaged."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B vocabulary",
+     "q": "The tendency to fear losing an opportunity more than gaining something is called:",
+     "options": [
+      "loss aversion",
+      "belonging",
+      "awareness",
+      "efficiency"
+     ],
+     "answer": 0,
+     "explain": "A key term from 4.4."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B vocabulary",
+     "q": "To stop yourself from buying something unnecessary is to .......... the temptation.",
+     "options": [
+      "resist",
+      "promote",
+      "consume",
+      "waste"
+     ],
+     "answer": 0,
+     "explain": "Resist = stop yourself."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B grammar",
+     "q": "'Food waste .......... a serious global problem in recent years.'",
+     "options": [
+      "has become",
+      "became",
+      "have become",
+      "is becoming"
+     ],
+     "answer": 0,
+     "explain": "Present perfect after 'in recent years'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B grammar",
+     "q": "'Many supermarkets have not changed their wasteful practices .......... .'",
+     "options": [
+      "yet",
+      "already",
+      "since",
+      "ever"
+     ],
+     "answer": 0,
+     "explain": "'Yet' with a negative."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B grammar",
+     "q": "'.........., the lower sale price seems attractive; however, it may encourage unnecessary spending.'",
+     "options": [
+      "At first glance",
+      "Because of",
+      "Although",
+      "As a result of"
+     ],
+     "answer": 0,
+     "explain": "A fronted phrase for initial impression."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B grammar",
+     "q": "'Consumers have become more aware of food waste; .........., many families still buy more than they need.'",
+     "options": [
+      "however",
+      "therefore",
+      "because of",
+      "owing to"
+     ],
+     "answer": 0,
+     "explain": "Contrast between the two clauses."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B writing",
+     "q": "What is the purpose of the topic sentence in a discursive paragraph?",
+     "options": [
+      "To introduce the main issue.",
+      "To give a final opinion.",
+      "To list references.",
+      "To tell a story."
+     ],
+     "answer": 0,
+     "explain": "The topic sentence announces the paragraph's idea."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B writing",
+     "q": "What should usually come after the topic sentence?",
+     "options": [
+      "The first viewpoint",
+      "A greeting",
+      "A signature",
+      "A title"
+     ],
+     "answer": 0,
+     "explain": "Support follows the topic sentence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B grammar",
+     "q": "Which sentence uses fronting?",
+     "options": [
+      "That day, I will never forget.",
+      "I will never forget that day.",
+      "I forgot that day completely.",
+      "I will forget that day soon."
+     ],
+     "answer": 0,
+     "explain": "'That day' is fronted."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B writing",
+     "q": "Which section of a formal report explains why the problem happened?",
+     "options": [
+      "Causes",
+      "Title",
+      "Greeting",
+      "Closing"
+     ],
+     "answer": 0,
+     "explain": "The findings/causes section."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B grammar",
+     "q": "Which sentence is grammatically correct? (the preposition)",
+     "options": [
+      "The statue stands at the entrance to the museum.",
+      "The statue stands in the entrance of the museum.",
+      "The statue stands on the entrance to the museum.",
+      "The statue stands from the entrance to the museum."
+     ],
+     "answer": 0,
+     "explain": "'At the entrance to' is the correct preposition pattern."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B grammar",
+     "q": "Which sentence is grammatically correct? (concession)",
+     "options": [
+      "Although the museum is modern, it preserves ancient history.",
+      "Despite the museum is modern, it preserves ancient history.",
+      "Although its modern design, it preserves ancient history.",
+      "In spite the museum is modern, it preserves ancient history."
+     ],
+     "answer": 0,
+     "explain": "Although + clause; despite + noun."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B grammar",
+     "q": "Which sentence is grammatically correct? (the passive)",
+     "options": [
+      "The inscriptions were translated by experts.",
+      "The inscriptions was translated by experts.",
+      "The inscriptions were translate by experts.",
+      "The inscriptions have translating by experts."
+     ],
+     "answer": 0,
+     "explain": "Passive: were + past participle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B grammar",
+     "q": "Which sentence is grammatically correct? (fronting)",
+     "options": [
+      "At first glance, the offer appears attractive.",
+      "At first glance, appears attractive the offer.",
+      "At first glance appears the offer attractive.",
+      "At the first glance, the offer appear attractive."
+     ],
+     "answer": 0,
+     "explain": "Subject and verb stay in normal order after the fronted phrase."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B grammar",
+     "q": "Which sentence is grammatically correct? (linking)",
+     "options": [
+      "The app sends frequent notifications; therefore, users check it more often.",
+      "The app sends frequent notifications because of users check it more often.",
+      "The app sends frequent notifications; therefore users checks it more often.",
+      "The app sends frequent notifications owing to users check it more often."
+     ],
+     "answer": 0,
+     "explain": "'Therefore' links two clauses; 'users check' is plural."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "The Review B reading text is titled:",
+     "options": [
+      "When Places Remember",
+      "The Power of Choice",
+      "Food Waste in Egypt",
+      "How Apps Use Your Time"
+     ],
+     "answer": 0,
+     "explain": "A text about sites of memory."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "A historical landscape is described as more than a collection of old buildings, monuments and ruins because:",
+     "options": [
+      "events from the past have left visible or invisible traces there",
+      "it is always protected by law",
+      "it is always a museum",
+      "it is always crowded"
+     ],
+     "answer": 0,
+     "explain": "Traces of the past are what matter."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "According to the text, a battlefield, an ancient street, a former factory or even an ordinary house can become a site of memory when people:",
+     "options": [
+      "connect it with important events, experiences or individuals",
+      "rebuild it completely",
+      "turn it into a shop",
+      "paint it"
+     ],
+     "answer": 0,
+     "explain": "Connection creates meaning."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Question 1: a place may become a site of memory when people ..........",
+     "options": [
+      "associate it with meaningful events, experiences or individuals from the past",
+      "protect it mainly because of its unusual architectural and artistic qualities",
+      "rebuild it completely so that it appears exactly as it once did",
+      "transform it into a modern museum containing valuable historical objects"
+     ],
+     "answer": 0,
+     "explain": "Association, not architecture."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Question 2: preserving a historical site may not be enough because ..........",
+     "options": [
+      "visitors may need information and context to understand its significance",
+      "old buildings usually lose their historical value after many years",
+      "most visitors prefer interactive technology to original locations",
+      "historical sites can only communicate meaning when objects are displayed there"
+     ],
+     "answer": 0,
+     "explain": "Interpretation matters as much as preservation."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Question 3: the word 'interpretation' in paragraph 2 is closest in meaning to:",
+     "options": [
+      "explaining and understanding the meaning of something",
+      "protecting an old place from physical damage",
+      "rebuilding a place exactly as it was",
+      "collecting objects from different historical periods"
+     ],
+     "answer": 0,
+     "explain": "Interpretation = explaining meaning."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Question 4: the writer mainly aims to ..........",
+     "options": [
+      "explain how historical places and museums preserve and interpret collective memory",
+      "argue that digital technology should replace traditional museum exhibitions entirely",
+      "persuade governments to turn every important historical building into a museum",
+      "demonstrate that personal stories are more reliable than official historical records"
+     ],
+     "answer": 0,
+     "explain": "The text's purpose is explanatory."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Paragraph 2 says a ruined building may appear meaningless to a visitor who:",
+     "options": [
+      "knows nothing about its history",
+      "has visited before",
+      "works in a museum",
+      "reads the signs"
+     ],
+     "answer": 0,
+     "explain": "Context is needed for meaning."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Which items does paragraph 2 list as providing context for visitors?",
+     "options": [
+      "Signs, photographs, recorded memories and personal objects",
+      "Prices, tickets and maps only",
+      "Uniforms, badges and flags",
+      "Chairs, tables and lamps"
+     ],
+     "answer": 0,
+     "explain": "These give context."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Paragraph 3 says museums must decide whose experiences to include and which voices:",
+     "options": [
+      "may have been ignored in the past",
+      "should be removed",
+      "are the loudest",
+      "belong to leaders only"
+     ],
+     "answer": 0,
+     "explain": "Inclusion is a responsibility."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Traditional exhibitions often focused on powerful leaders and:",
+     "options": [
+      "major political events",
+      "ordinary families",
+      "workers and children",
+      "minority communities"
+     ],
+     "answer": 0,
+     "explain": "The old focus was on power."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Today many museums also include the experiences of workers, women, children, minority communities and:",
+     "options": [
+      "ordinary families",
+      "foreign tourists",
+      "government officials",
+      "soldiers only"
+     ],
+     "answer": 0,
+     "explain": "A wider range of voices."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Question 5 asks for a sentence from paragraph 3 showing that museums can present history from different perspectives. The best sentence is:",
+     "options": [
+      "'By presenting different perspectives, museums can offer a more complex understanding of history.'",
+      "'Museums must decide whose experiences to include.'",
+      "'Traditional exhibitions often focused on powerful leaders.'",
+      "'Technology has also changed how historical stories are communicated.'"
+     ],
+     "answer": 0,
+     "explain": "That sentence states the effect of multiple perspectives."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "According to paragraph 4, which technologies can help visitors imagine places that no longer exist?",
+     "options": [
+      "Interactive screens, digital reconstructions, audio recordings and virtual reality",
+      "Printed maps and postcards",
+      "Guided walks only",
+      "Newspapers and radio"
+     ],
+     "answer": 0,
+     "explain": "Digital tools recreate lost places."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Paragraph 4 warns that technology should:",
+     "options": [
+      "support the historical story rather than distract from it",
+      "replace the historical story completely",
+      "be avoided in museums",
+      "be used only for advertising"
+     ],
+     "answer": 0,
+     "explain": "Support, not distract."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Paragraph 4 says impressive digital effects are of little value if visitors leave without:",
+     "options": [
+      "understanding why a place or object matters",
+      "taking photographs",
+      "buying a ticket",
+      "reading a leaflet"
+     ],
+     "answer": 0,
+     "explain": "Understanding is the goal."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "The final paragraph says history is not simply a list of dates and events but consists of human experiences that can be remembered, interpreted and sometimes:",
+     "options": [
+      "debated",
+      "forgotten",
+      "sold",
+      "translated"
+     ],
+     "answer": 0,
+     "explain": "History is debated."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Question 7 asks why the writer believes museums have a responsibility when telling historical stories. The reason in the text is that:",
+     "options": [
+      "storytelling involves deciding whose experiences are included and whose voices were ignored",
+      "museums are owned by governments",
+      "visitors pay for tickets",
+      "stories are always accurate"
+     ],
+     "answer": 0,
+     "explain": "Responsibility comes from selection."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B reading",
+     "q": "Question 8 asks how the writer connects the role of museums to preserving historical memory. The text's answer is that museums:",
+     "options": [
+      "preserve significant places and tell their stories carefully so future generations understand the past",
+      "store every object they receive",
+      "only display objects from Egypt",
+      "avoid using technology"
+     ],
+     "answer": 0,
+     "explain": "Preservation plus careful storytelling."
+    },
+    {
+     "type": "tf",
+     "topic": "Review B T/F",
+     "q": "'Sites of memory can help communities understand their identity and heritage.' This statement is True.",
+     "answer": true,
+     "explain": "It matches the role of sites of memory in the unit."
+    },
+    {
+     "type": "tf",
+     "topic": "Review B T/F",
+     "q": "'Museums present every surviving artefact without making any choices.' This statement is False.",
+     "answer": false,
+     "explain": "Curators choose, organise and explain particular artefacts."
+    },
+    {
+     "type": "tf",
+     "topic": "Review B T/F",
+     "q": "'A chronological display presents objects in a random order.' This statement is False.",
+     "answer": false,
+     "explain": "Chronological means in time order."
+    },
+    {
+     "type": "tf",
+     "topic": "Review B T/F",
+     "q": "'Poor planning and storage can increase food waste.' This statement is True.",
+     "answer": true,
+     "explain": "Both were causes in the 4.1 report."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B profile",
+     "q": "The Section 5 profile describes a visit to:",
+     "options": [
+      "the Grand Egyptian Museum in Giza",
+      "the Louvre in Paris",
+      "the British Museum in London",
+      "the Egyptian Museum in Tahrir"
+     ],
+     "answer": 0,
+     "explain": "A small-group tour at the GEM."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B profile",
+     "q": "The tour featured objects used in:",
+     "options": [
+      "everyday ancient life",
+      "royal burials only",
+      "war and weapons only",
+      "religious rituals only"
+     ],
+     "answer": 0,
+     "explain": "Everyday life objects."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B profile",
+     "q": "The two objects the writer mentions as making an impression are:",
+     "options": [
+      "a wooden comb and a bread mould",
+      "a golden mask and a throne",
+      "a statue and a sarcophagus",
+      "a coin and a ring"
+     ],
+     "answer": 0,
+     "explain": "Familiar everyday objects."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B profile",
+     "q": "Despite the crowded gallery, the guide helped by giving each visitor time to:",
+     "options": [
+      "examine the tools and jewellery closely",
+      "read the labels quickly",
+      "take photographs",
+      "buy souvenirs"
+     ],
+     "answer": 0,
+     "explain": "Time to examine objects closely."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B profile",
+     "q": "The visit made history feel:",
+     "options": [
+      "less distant and helped the writer imagine people's routines long ago",
+      "more confusing",
+      "less interesting",
+      "more expensive"
+     ],
+     "answer": 0,
+     "explain": "Familiar objects closed the distance."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B word forms",
+     "q": "'Museums play an important role in the .......... (preserve) of national heritage.'",
+     "options": [
+      "preservation",
+      "preserving",
+      "preserved",
+      "preservative"
+     ],
+     "answer": 0,
+     "explain": "A noun is needed: preservation."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B word forms",
+     "q": "'Visitors should examine the .......... (accurate) of online historical claims before sharing them.'",
+     "options": [
+      "accuracy",
+      "accurate",
+      "accurately",
+      "accurateness"
+     ],
+     "answer": 0,
+     "explain": "A noun is needed: accuracy."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B word forms",
+     "q": "'The new signs have made the exhibition more .......... (access) to international visitors.'",
+     "options": [
+      "accessible",
+      "access",
+      "accessing",
+      "accessed"
+     ],
+     "answer": 0,
+     "explain": "An adjective is needed: accessible."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B present perfect",
+     "q": "Section 7 gap 1: 'Recently, food waste .......... (become) a major concern in many countries.'",
+     "options": [
+      "has become",
+      "have become",
+      "became",
+      "is becoming"
+     ],
+     "answer": 0,
+     "explain": "'Recently' with the present perfect."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B present perfect",
+     "q": "Section 7 gap 2: 'Researchers .......... (already / show) that families often buy more food than they use.'",
+     "options": [
+      "have already shown",
+      "has already shown",
+      "already showed",
+      "have already show"
+     ],
+     "answer": 0,
+     "explain": "Plural subject plus participle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B present perfect",
+     "q": "Section 7 gap 3: 'Some schools .......... (start) food-awareness campaigns.'",
+     "options": [
+      "have started",
+      "has started",
+      "have start",
+      "started"
+     ],
+     "answer": 0,
+     "explain": "Present perfect for a recent result."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B present perfect",
+     "q": "Section 7 gap 4: 'Several supermarkets .......... (introduce) donation programs.'",
+     "options": [
+      "have introduced",
+      "has introduced",
+      "have introduce",
+      "introducing"
+     ],
+     "answer": 0,
+     "explain": "Plural subject."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B present perfect",
+     "q": "Section 7 gap 5: 'However, many businesses .......... (not / change) their practices yet.'",
+     "options": [
+      "haven't changed",
+      "hasn't changed",
+      "haven't change",
+      "didn't changed"
+     ],
+     "answer": 0,
+     "explain": "Negative with 'yet'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B vocabulary",
+     "q": "In the Section 8 text, the keeper of the collection makes careful decisions about:",
+     "options": [
+      "which objects to display and how to arrange them",
+      "how much tickets should cost",
+      "which visitors to allow",
+      "how to advertise the museum"
+     ],
+     "answer": 0,
+     "explain": "Selection and arrangement."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B vocabulary",
+     "q": "In the Section 8 text, time-ordered displays help visitors trace:",
+     "options": [
+      "the rise and fall of successive ruling families",
+      "the price of entry",
+      "the names of visitors",
+      "the number of rooms"
+     ],
+     "answer": 0,
+     "explain": "Chronology shows dynasties."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B vocabulary",
+     "q": "In the Section 8 text, captions appear in many languages so that the experience is:",
+     "options": [
+      "welcoming and easy to use for everyone",
+      "cheaper for tourists",
+      "shorter for guides",
+      "more traditional"
+     ],
+     "answer": 0,
+     "explain": "Accessibility for all visitors."
+    },
+    {
+     "type": "mcq",
+     "topic": "Review B vocabulary",
+     "q": "In the Section 8 text, careful safeguarding means these national treasures will:",
+     "options": [
+      "survive for future generations",
+      "be sold abroad",
+      "be replaced by copies",
+      "be hidden from visitors"
+     ],
+     "answer": 0,
+     "explain": "Safeguarding protects the future."
+    }
+   ]
   }
  ]
 }
