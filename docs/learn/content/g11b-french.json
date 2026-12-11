@@ -8647,6 +8647,1129 @@
      "explain": "حسب النص: الشتا ثم الربيع ثم الصيف."
     }
    ]
+  },
+  {
+   "title": "Leçon 2.4: Les vêtements et la fête — Sham El-Nessim et la Fête de la Musique, les tenues de fête, inviter/accepter/refuser, donner son avis et les sons [ɛ̃] [ɔ̃] [ã] (pp.71-78)",
+   "unit": "Unité 2 · Les vêtements et la mode",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Texte",
+     "q": "« Sham El-Nessim » في مصر بيتحتفل بيه في:",
+     "options": [
+      "الربيع",
+      "الشتا",
+      "الخريف",
+      "الصيف"
+     ],
+     "answer": 0,
+     "explain": "« au printemps »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte",
+     "q": "في نص شم النسيم الأطفال بيحبوا يلبسوا هدوم:",
+     "options": [
+      "ملونة ومريحة",
+      "سوداء ورسمية",
+      "تقيلة وغالية",
+      "رياضية بس"
+     ],
+     "answer": 0,
+     "explain": "« colorés et confortables »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte",
+     "q": "الأطفال في شم النسيم بيخرجوا فين؟",
+     "options": [
+      "الجنائن والحدايق",
+      "المدارس",
+      "المتاحف",
+      "السينما"
+     ],
+     "answer": 0,
+     "explain": "« dans les jardins et les parcs »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte",
+     "q": "البنات في شم النسيم بيلبسوا:",
+     "options": [
+      "فساتين خفيفة وقبعات",
+      "بالطو وجوانتي",
+      "بلوفر وبوت",
+      "أفرول رياضي"
+     ],
+     "answer": 0,
+     "explain": "« des robes légères et des chapeaux »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte",
+     "q": "الولاد في شم النسيم بيلبسوا:",
+     "options": [
+      "تيشيرت وبنطلون وسنيكرز",
+      "جاكيت وكرافتة",
+      "بالطو وإيشارب",
+      "فستان وجيبة"
+     ],
+     "answer": 0,
+     "explain": "« des tee-shirts, des pantalons et des baskets »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte",
+     "q": "« La Fête de la Musique » في فرنسا يوم:",
+     "options": [
+      "21 يونيو",
+      "14 يوليو",
+      "7 يناير",
+      "25 ديسمبر"
+     ],
+     "answer": 0,
+     "explain": "« le 21 juin »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte",
+     "q": "في عيد الموسيقى الناس:",
+     "options": [
+      "بتغني وترقص وتسمع موسيقى في الشوارع",
+      "بتروح المتاحف",
+      "بتشتري هدايا",
+      "بتصوم"
+     ],
+     "answer": 0,
+     "explain": "« chantent, dansent et écoutent de la musique dans les rues »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte",
+     "q": "الشباب في عيد الموسيقى بيحبوا يلبسوا:",
+     "options": [
+      "هدوم عصرية زي الجينز والجاكيتات",
+      "هدوم رسمية",
+      "هدوم مدرسية",
+      "هدوم تقليدية"
+     ],
+     "answer": 0,
+     "explain": "« des vêtements modernes comme des jeans, des vestes »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Texte",
+     "q": "ليه الأعياد مهمة حسب النص؟",
+     "options": [
+      "لأنها بتخلي العيلة والأصحاب يقضوا وقت حلو مع بعض",
+      "لأنها بتخلي الناس تصرف فلوس",
+      "لأنها أيام إجازة بس",
+      "لأنها بتجمع الهدوم"
+     ],
+     "answer": 0,
+     "explain": "« permettre aux familles et aux amis de passer de bons moments ensemble »."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte",
+     "q": "Sham El-Nessim est une fête égyptienne.",
+     "answer": true,
+     "explain": "صح: النص بيقول familles égyptiennes."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte",
+     "q": "Les filles portent souvent des chapeaux à Sham El-Nessim.",
+     "answer": true,
+     "explain": "صح: حسب النص."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte",
+     "q": "La Fête de la Musique a lieu en Égypte.",
+     "answer": false,
+     "explain": "خطأ: بتحصل في فرنسا."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte",
+     "q": "Pendant la Fête de la Musique, les gens restent à la maison.",
+     "answer": false,
+     "explain": "خطأ: بيغنوا ويرقصوا في الشوارع."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte",
+     "q": "Les fêtes permettent de passer du temps ensemble.",
+     "answer": true,
+     "explain": "صح: آخر جملة في النص."
+    },
+    {
+     "type": "tf",
+     "topic": "Texte",
+     "q": "À Sham El-Nessim, les enfants aiment les vêtements confortables.",
+     "answer": true,
+     "explain": "صح: « colorés et confortables »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "« une robe légère » معناها:",
+     "options": [
+      "فستان خفيف",
+      "فستان تقيل",
+      "فستان طويل",
+      "فستان أسود"
+     ],
+     "answer": 0,
+     "explain": "légère = خفيف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "معنى « une jupe fleurie »:",
+     "options": [
+      "جيبة بورد (موردة)",
+      "جيبة جلد",
+      "جيبة سادة",
+      "جيبة قصيرة"
+     ],
+     "answer": 0,
+     "explain": "fleurie = فيها ورد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "« des lunettes de soleil » هي:",
+     "options": [
+      "نظارة شمس",
+      "نظارة طبية",
+      "عدسات",
+      "ساعة"
+     ],
+     "answer": 0,
+     "explain": "lunettes de soleil = نظارة شمس."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "معنى « une casquette »:",
+     "options": [
+      "كاسكيت (كاب)",
+      "قبعة قش",
+      "إيشارب",
+      "بونيه صوف"
+     ],
+     "answer": 0,
+     "explain": "casquette = كاب بقبعة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "معنى « un chapeau »:",
+     "options": [
+      "قبعة",
+      "كاب",
+      "إيشارب",
+      "حزام"
+     ],
+     "answer": 0,
+     "explain": "chapeau = قبعة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "« une chemise élégante » معناها:",
+     "options": [
+      "قميص أنيق",
+      "تيشيرت",
+      "بلوفر",
+      "جاكيت"
+     ],
+     "answer": 0,
+     "explain": "chemise = قميص، élégante = أنيقة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "« des chaussures de sport » هي:",
+     "options": [
+      "جزمة رياضية",
+      "جزمة كلاسيك",
+      "بوت",
+      "صندل"
+     ],
+     "answer": 0,
+     "explain": "chaussures de sport = جزمة رياضة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "« une veste noire » معناها:",
+     "options": [
+      "جاكيت أسود",
+      "بلوفر أسود",
+      "قميص أسود",
+      "بنطلون أسود"
+     ],
+     "answer": 0,
+     "explain": "veste = جاكيت، noire = أسود."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "« un sac moderne » معناها:",
+     "options": [
+      "شنطة عصرية",
+      "شنطة قديمة",
+      "شنطة مدرسية",
+      "شنطة سفر"
+     ],
+     "answer": 0,
+     "explain": "sac = شنطة، moderne = عصري."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "« des accessoires tendance » معناها:",
+     "options": [
+      "إكسسوارات على الموضة",
+      "إكسسوارات قديمة",
+      "إكسسوارات غالية",
+      "إكسسوارات بسيطة"
+     ],
+     "answer": 0,
+     "explain": "tendance = تريند/موضة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "« une galabeya » في صورة العيد هي:",
+     "options": [
+      "جلباب",
+      "بدلة",
+      "بالطو",
+      "فستان سواريه"
+     ],
+     "answer": 0,
+     "explain": "galabeya = جلابية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "« un hijab » هو:",
+     "options": [
+      "حجاب",
+      "قبعة",
+      "طرحة عروسة",
+      "إيشارب صوف"
+     ],
+     "answer": 0,
+     "explain": "hijab = حجاب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "في عيد الميلاد (Noël) في فرنسا بيلبسوا:",
+     "options": [
+      "بلوفر دافي وبوت",
+      "تيشيرت وشورت",
+      "فستان صيفي وصندل",
+      "كاب وقميص"
+     ],
+     "answer": 0,
+     "explain": "Noël في ديسمبر: برد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "في العيد الوطني الفرنسي (14 يوليو) بيلبسوا:",
+     "options": [
+      "تيشيرت أزرق-أبيض-أحمر وكاسكيت",
+      "بالطو وإيشارب",
+      "بلوفر صوف",
+      "فستان سواريه"
+     ],
+     "answer": 0,
+     "explain": "حسب الصورة: t-shirt bleu-blanc-rouge + casquette."
+    },
+    {
+     "type": "mcq",
+     "topic": "Fête",
+     "q": "« le 14 juillet » في فرنسا هو:",
+     "options": [
+      "العيد الوطني",
+      "عيد الموسيقى",
+      "عيد الميلاد",
+      "رأس السنة"
+     ],
+     "answer": 0,
+     "explain": "la fête nationale = 14 juillet."
+    },
+    {
+     "type": "mcq",
+     "topic": "Adjectifs",
+     "q": "« coloré » معناها:",
+     "options": [
+      "ملون",
+      "سادة",
+      "غامق",
+      "لامع"
+     ],
+     "answer": 0,
+     "explain": "coloré = ملون."
+    },
+    {
+     "type": "mcq",
+     "topic": "Adjectifs",
+     "q": "« élégant » معناها:",
+     "options": [
+      "أنيق",
+      "واسع",
+      "قصير",
+      "رخيص"
+     ],
+     "answer": 0,
+     "explain": "élégant = أنيق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Adjectifs",
+     "q": "« confortable » معناها:",
+     "options": [
+      "مريح",
+      "ضيق",
+      "تقيل",
+      "طويل"
+     ],
+     "answer": 0,
+     "explain": "confortable = مريح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Adjectifs",
+     "q": "« léger » معناها:",
+     "options": [
+      "خفيف",
+      "تقيل",
+      "دافي",
+      "لامع"
+     ],
+     "answer": 0,
+     "explain": "léger = خفيف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Adjectifs",
+     "q": "« chic » معناها:",
+     "options": [
+      "شيك",
+      "قديم",
+      "واسع",
+      "رخيص"
+     ],
+     "answer": 0,
+     "explain": "chic = شيك."
+    },
+    {
+     "type": "mcq",
+     "topic": "Adjectifs",
+     "q": "« moderne » معناها:",
+     "options": [
+      "عصري",
+      "قديم",
+      "ريفي",
+      "رسمي"
+     ],
+     "answer": 0,
+     "explain": "moderne = عصري، وعكسها démodé."
+    },
+    {
+     "type": "mcq",
+     "topic": "Adjectifs",
+     "q": "« démodé » معناها:",
+     "options": [
+      "قديم (مش موضة)",
+      "عصري",
+      "أنيق",
+      "مريح"
+     ],
+     "answer": 0,
+     "explain": "démodé = قديم الطراز."
+    },
+    {
+     "type": "mcq",
+     "topic": "Adjectifs",
+     "q": "« Cette robe est ___ , elle est très jolie. »",
+     "options": [
+      "élégante",
+      "élégant",
+      "élégants",
+      "élégantes"
+     ],
+     "answer": 0,
+     "explain": "robe مؤنث مفرد → élégante."
+    },
+    {
+     "type": "mcq",
+     "topic": "Adjectifs",
+     "q": "« Ces baskets sont ___ . »",
+     "options": [
+      "confortables",
+      "confortable",
+      "confortablees",
+      "confortabls"
+     ],
+     "answer": 0,
+     "explain": "baskets جمع مؤنث → confortables."
+    },
+    {
+     "type": "mcq",
+     "topic": "Adjectifs",
+     "q": "« Un pantalon ___ . »",
+     "options": [
+      "confortable",
+      "confortables",
+      "confortabla",
+      "confortablement"
+     ],
+     "answer": 0,
+     "explain": "pantalon مذكر مفرد → confortable."
+    },
+    {
+     "type": "mcq",
+     "topic": "Invitation",
+     "q": "« Tu peux venir à la fête ? » دي صيغة:",
+     "options": [
+      "دعوة",
+      "رفض",
+      "وصف",
+      "شكر"
+     ],
+     "answer": 0,
+     "explain": "دعوة: بنقولها عشان نعزم حد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Invitation",
+     "q": "« Oui, avec plaisir ! » دي صيغة:",
+     "options": [
+      "قبول",
+      "رفض",
+      "دعوة",
+      "اعتذار"
+     ],
+     "answer": 0,
+     "explain": "avec plaisir = بكل سرور (قبول)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Invitation",
+     "q": "« Désolé, j'ai des devoirs. » دي صيغة:",
+     "options": [
+      "رفض",
+      "قبول",
+      "دعوة",
+      "وصف"
+     ],
+     "answer": 0,
+     "explain": "دعوة مرفوضة بسبب الواجب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Invitation",
+     "q": "« Pardon, je ne peux pas car je suis malade. » دي صيغة:",
+     "options": [
+      "رفض",
+      "قبول",
+      "دعوة",
+      "وصف"
+     ],
+     "answer": 0,
+     "explain": "اعتذار عن الحضور."
+    },
+    {
+     "type": "mcq",
+     "topic": "Invitation",
+     "q": "« D'accord, j'aime ça ! » دي صيغة:",
+     "options": [
+      "قبول",
+      "رفض",
+      "دعوة",
+      "وصف"
+     ],
+     "answer": 0,
+     "explain": "d'accord = موافق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Invitation",
+     "q": "« La fête est géniale ! » دي صيغة:",
+     "options": [
+      "وصف",
+      "قبول",
+      "رفض",
+      "دعوة"
+     ],
+     "answer": 0,
+     "explain": "وصف الحفلة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Invitation",
+     "q": "« Vous allez ___ à la fête ? »",
+     "options": [
+      "venir",
+      "viens",
+      "vient",
+      "venez"
+     ],
+     "answer": 0,
+     "explain": "بعد aller: المصدر venir."
+    },
+    {
+     "type": "mcq",
+     "topic": "Invitation",
+     "q": "« Je suis désolé, je ne peux pas. — ___ ? »",
+     "options": [
+      "Pourquoi",
+      "Comment",
+      "Quand",
+      "Où"
+     ],
+     "answer": 0,
+     "explain": "السؤال عن السبب: pourquoi."
+    },
+    {
+     "type": "mcq",
+     "topic": "Invitation",
+     "q": "« ___ que je suis occupé. »",
+     "options": [
+      "Parce",
+      "Pourquoi",
+      "Pour",
+      "Car que"
+     ],
+     "answer": 0,
+     "explain": "parce que = لأن."
+    },
+    {
+     "type": "mcq",
+     "topic": "Invitation",
+     "q": "« Je ne peux pas, je suis ___ . »",
+     "options": [
+      "occupé",
+      "occuper",
+      "occupation",
+      "occupés"
+     ],
+     "answer": 0,
+     "explain": "mذكر متكلم: occupé."
+    },
+    {
+     "type": "mcq",
+     "topic": "Invitation",
+     "q": "« Merci de me confirmer ta ___ . »",
+     "options": [
+      "présence",
+      "present",
+      "présenter",
+      "présent"
+     ],
+     "answer": 0,
+     "explain": "présence = الحضور."
+    },
+    {
+     "type": "mcq",
+     "topic": "Invitation",
+     "q": "« J'ai le plaisir de t'___ à une fête. »",
+     "options": [
+      "inviter",
+      "invite",
+      "invitation",
+      "invité"
+     ],
+     "answer": 0,
+     "explain": "بعد de: المصدر inviter."
+    },
+    {
+     "type": "mcq",
+     "topic": "Invitation",
+     "q": "« La fête aura lieu ___ 20 juin. »",
+     "options": [
+      "le lundi",
+      "lundi le",
+      "au lundi",
+      "le lundis"
+     ],
+     "answer": 0,
+     "explain": "le lundi 20 juin."
+    },
+    {
+     "type": "mcq",
+     "topic": "Avis",
+     "q": "« Quel est ton avis sur ce pull ? » معناها:",
+     "options": [
+      "إيه رأيك في البلوفر ده؟",
+      "البلوفر ده بكام؟",
+      "فين البلوفر ده؟",
+      "البلوفر ده مقاسه إيه؟"
+     ],
+     "answer": 0,
+     "explain": "avis = رأي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Avis",
+     "q": "« Il est très chic. » معناها:",
+     "options": [
+      "هو شيك جدًا",
+      "هو غالي جدًا",
+      "هو ضيق جدًا",
+      "هو قديم جدًا"
+     ],
+     "answer": 0,
+     "explain": "chic = شيك."
+    },
+    {
+     "type": "mcq",
+     "topic": "Avis",
+     "q": "« Je préfère cette jupe ___ elle est confortable. »",
+     "options": [
+      "parce qu'",
+      "parce que",
+      "pourquoi",
+      "car que"
+     ],
+     "answer": 0,
+     "explain": "قبل حرف متحرك: parce qu'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Avis",
+     "q": "« À mon avis, c'est ___ . » (الحفلة حلوة جدًا)",
+     "options": [
+      "génial",
+      "géniale",
+      "géniaux",
+      "géniales"
+     ],
+     "answer": 0,
+     "explain": "c'est + صفة مذكرة للتعليق العام: génial."
+    },
+    {
+     "type": "mcq",
+     "topic": "Avis",
+     "q": "« Je n'aime pas ça, c'est ___ . »",
+     "options": [
+      "démodé",
+      "modé",
+      "moderne",
+      "chic"
+     ],
+     "answer": 0,
+     "explain": "مش عاجبني = قديم الطراز."
+    },
+    {
+     "type": "mcq",
+     "topic": "Avis",
+     "q": "« ___ est ton avis sur ma chemise ? »",
+     "options": [
+      "Quel",
+      "Quelle",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "avis مذكر → quel."
+    },
+    {
+     "type": "mcq",
+     "topic": "Avis",
+     "q": "« Quelle est ton opinion ___ cette bague ? »",
+     "options": [
+      "de",
+      "à",
+      "sur",
+      "en"
+     ],
+     "answer": 0,
+     "explain": "opinion de = رأي في."
+    },
+    {
+     "type": "mcq",
+     "topic": "Avis",
+     "q": "« Que pensez-vous ___ ma tenue ? »",
+     "options": [
+      "de",
+      "à",
+      "au",
+      "sur"
+     ],
+     "answer": 0,
+     "explain": "penser de = يرى في."
+    },
+    {
+     "type": "mcq",
+     "topic": "Avis",
+     "q": "« Cette robe, c'est très ___ . »",
+     "options": [
+      "jolie",
+      "joli",
+      "jolis",
+      "jolies"
+     ],
+     "answer": 0,
+     "explain": "robe مؤنث → jolie."
+    },
+    {
+     "type": "mcq",
+     "topic": "Avis",
+     "q": "« ___ accessoires préfères-tu ? » (اختيار)",
+     "options": [
+      "Quels",
+      "Quelles",
+      "Quel",
+      "Quelle"
+     ],
+     "answer": 0,
+     "explain": "accessoires جمع مذكر → quels."
+    },
+    {
+     "type": "mcq",
+     "topic": "Promo",
+     "q": "« GRANDES PROMOTIONS D'HIVER » معناها:",
+     "options": [
+      "تخفيضات الشتا الكبيرة",
+      "تخفيضات الصيف",
+      "افتتاح الفرع",
+      "أسعار الشتا"
+     ],
+     "answer": 0,
+     "explain": "promotions = تخفيضات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Promo",
+     "q": "« Pour tout achat d'un manteau » معناها:",
+     "options": [
+      "مع شراء أي بالطو",
+      "مع شراء إيشارب",
+      "مع شراء أي جزمة",
+      "مع شراء بنطلون"
+     ],
+     "answer": 0,
+     "explain": "tout achat = أي عملية شراء."
+    },
+    {
+     "type": "mcq",
+     "topic": "Promo",
+     "q": "« le 2ème accessoire au choix » معناها:",
+     "options": [
+      "الإكسسوار التاني اللي تختاره",
+      "الإكسسوار الأول",
+      "كل الإكسسوارات",
+      "بدون إكسسوار"
+     ],
+     "answer": 0,
+     "explain": "au choix = على اختيارك."
+    },
+    {
+     "type": "mcq",
+     "topic": "Promo",
+     "q": "« -50% de réduction » معناها:",
+     "options": [
+      "خصم 50%",
+      "السعر 50 جنيه",
+      "خصم 15%",
+      "زيادة 50%"
+     ],
+     "answer": 0,
+     "explain": "réduction = خصم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Promo",
+     "q": "« Offre valable jusqu'à ce samedi » معناها:",
+     "options": [
+      "العرض ساري لحد السبت",
+      "العرض خلص السبت",
+      "العرض للسبت بس",
+      "العرض كل أسبوع"
+     ],
+     "answer": 0,
+     "explain": "valable jusqu'à = ساري لحد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Promo",
+     "q": "الإكسسوارات المعروضة مع البالطو في الأفيش:",
+     "options": [
+      "إيشارب أو بونيه",
+      "شنطة أو حزام",
+      "جوانتي أو كوفية",
+      "نظارة أو ساعة"
+     ],
+     "answer": 0,
+     "explain": "« une écharpe / un bonnet »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "الصوت [ɛ̃] بيتكتب بـ:",
+     "options": [
+      "in, im, ain, aim, ien, un, um",
+      "on, om",
+      "en, em, an, am",
+      "ou, u"
+     ],
+     "answer": 0,
+     "explain": "[ɛ̃] زي في « magasin » و« pain »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "الصوت [ɔ̃] بيتكتب بـ:",
+     "options": [
+      "on, om",
+      "in, im",
+      "an, am",
+      "eu, œu"
+     ],
+     "answer": 0,
+     "explain": "[ɔ̃] زي في « bon » و« blouson »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "الصوت [ã] بيتكتب بـ:",
+     "options": [
+      "en, em, an, am",
+      "on, om",
+      "in, im",
+      "un, um"
+     ],
+     "answer": 0,
+     "explain": "[ã] زي في « enfant » و« pantalon »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« magasin » فيها صوت:",
+     "options": [
+      "[ɛ̃]",
+      "[ɔ̃]",
+      "[ã]",
+      "[y]"
+     ],
+     "answer": 0,
+     "explain": "magasin: in = [ɛ̃]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« pantalon » فيها صوت:",
+     "options": [
+      "[ã]",
+      "[ɛ̃]",
+      "[ɔ̃]",
+      "[u]"
+     ],
+     "answer": 0,
+     "explain": "pantalon: an و on — الأساس [ã] في « pan »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« blouson » فيها صوت:",
+     "options": [
+      "[ɔ̃]",
+      "[ã]",
+      "[ɛ̃]",
+      "[y]"
+     ],
+     "answer": 0,
+     "explain": "blouson: on = [ɔ̃]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« enfant » فيها صوت:",
+     "options": [
+      "[ã]",
+      "[ɔ̃]",
+      "[ɛ̃]",
+      "[ø]"
+     ],
+     "answer": 0,
+     "explain": "enfant: en + an = [ã]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« pain » فيها صوت:",
+     "options": [
+      "[ɛ̃]",
+      "[ã]",
+      "[ɔ̃]",
+      "[ɛ"
+     ],
+     "answer": 0,
+     "explain": "pain: ain = [ɛ̃]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« bonbon » فيها صوت:",
+     "options": [
+      "[ɔ̃]",
+      "[ã]",
+      "[ɛ̃]",
+      "[u]"
+     ],
+     "answer": 0,
+     "explain": "bonbon: on = [ɔ̃]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« gants » فيها صوت:",
+     "options": [
+      "[ã]",
+      "[ɔ̃]",
+      "[ɛ̃]",
+      "[ɑ]"
+     ],
+     "answer": 0,
+     "explain": "gants: an = [ã]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« lundi » فيها صوت:",
+     "options": [
+      "[ɛ̃] (un)",
+      "[ɔ̃]",
+      "[ã]",
+      "[y]"
+     ],
+     "answer": 0,
+     "explain": "lundi: un = [ɛ̃]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« parfum » فيها صوت:",
+     "options": [
+      "[ɛ̃] (um)",
+      "[ɔ̃]",
+      "[ã]",
+      "[u]"
+     ],
+     "answer": 0,
+     "explain": "parfum: um = [ɛ̃]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« ceinture » فيها صوت:",
+     "options": [
+      "[ɛ̃]",
+      "[ɔ̃]",
+      "[ã]",
+      "[y] بس"
+     ],
+     "answer": 0,
+     "explain": "ceinture: ein = [ɛ̃]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« lampe » فيها صوت:",
+     "options": [
+      "[ã]",
+      "[ɔ̃]",
+      "[ɛ̃]",
+      "[ã] و[ɔ̃]"
+     ],
+     "answer": 0,
+     "explain": "lampe: am = [ã]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« Égyptien » بتنطق [ɛ̃]، لكن « égyptienne » بتنطق:",
+     "options": [
+      "[ɛn] (ن واضحة)",
+      "[ɛ̃] زيها",
+      "[ã]",
+      "[ɔ̃]"
+     ],
+     "answer": 0,
+     "explain": "المؤنث بيفك النون: égyptienne = [ɛnjɛn]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« bon » و« bonne »:",
+     "options": [
+      "bon فيها [ɔ̃] و bonne فيها ن واضحة",
+      "الاتنين زي بعض",
+      "bon فيها [ã]",
+      "bonne فيها [ɔ̃]"
+     ],
+     "answer": 0,
+     "explain": "bon ~ bonne فرق النطق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« an » و« âne »:",
+     "options": [
+      "an فيها [ã] و âne فيها [ɑn]",
+      "زي بعض",
+      "an فيها [ɛ̃]",
+      "âne فيها [ã]"
+     ],
+     "answer": 0,
+     "explain": "حسب N.B. في الكتاب."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب خطوات الرد على دعوة (من السؤال للجواب):",
+     "items": [
+      "Tu peux venir à la fête ?",
+      "Oui, avec plaisir !",
+      "Merci beaucoup !"
+     ],
+     "explain": "الدعوة ثم القبول ثم الشكر."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب حوار محمد وخلّاد:",
+     "items": [
+      "Vous allez venir à la fête ?",
+      "Je suis désolé, je ne peux pas.",
+      "Pourquoi ?",
+      "Parce que je suis occupé."
+     ],
+     "explain": "حسب الحوار في الكتاب ص75."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب جملة الدعوة في الخطاب:",
+     "items": [
+      "J'ai le plaisir de t'inviter",
+      "à une fête",
+      "qui aura lieu le lundi 20 juin",
+      "chez moi."
+     ],
+     "explain": "ترتيب جملة الدعوة."
+    }
+   ]
   }
  ]
 }
