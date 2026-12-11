@@ -37433,6 +37433,740 @@
      "explain": "Beyond a click."
     }
    ]
+  },
+  {
+   "title": "10.1 The Hidden Cost of a Click: Reading Analysis, Vocabulary, the Returns Debate & the Problem-Solution Paragraph (pp.130-134)",
+   "unit": "Unit 10 · Behind the Buy",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "Behind the convenience of online shopping sits a long and mostly invisible chain of resources, labor and:",
+     "options": [
+      "emissions",
+      "profits",
+      "adverts",
+      "refunds"
+     ],
+     "answer": 0,
+     "explain": "Emissions."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "The price on the screen rarely .......... that invisible chain.",
+     "options": [
+      "reflects",
+      "includes",
+      "records",
+      "reduces"
+     ],
+     "answer": 0,
+     "explain": "Rarely reflects it."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "A warehouse worker may walk many kilometers across a .......... center floor during a single shift.",
+     "options": [
+      "fulfillment",
+      "shopping",
+      "business",
+      "training"
+     ],
+     "answer": 0,
+     "explain": "Fulfillment center."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "The item is often packed into a box sized for a .......... larger product simply because that size was in stock.",
+     "options": [
+      "much",
+      "slightly",
+      "barely",
+      "never"
+     ],
+     "answer": 0,
+     "explain": "Much larger."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "A delivery van may deliver only a handful of items to a single:",
+     "options": [
+      "street",
+      "city",
+      "country",
+      "shop"
+     ],
+     "answer": 0,
+     "explain": "Street."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "The van repeats the same .......... route the following day for the next batch of customers.",
+     "options": [
+      "half-empty",
+      "full",
+      "short",
+      "new"
+     ],
+     "answer": 0,
+     "explain": "Half-empty route."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "Multiplied by millions of daily deliveries, the .......... cost of 'free' next-day shipping becomes considerable.",
+     "options": [
+      "carbon",
+      "advertising",
+      "packaging only",
+      "labour only"
+     ],
+     "answer": 0,
+     "explain": "Carbon cost."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "No individual customer ever sees the .......... from the van outside their building.",
+     "options": [
+      "exhaust",
+      "driver",
+      "parcel",
+      "invoice"
+     ],
+     "answer": 0,
+     "explain": "Exhaust."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "According to the text, returns make the picture:",
+     "options": [
+      "worse",
+      "better",
+      "simpler",
+      "cheaper"
+     ],
+     "answer": 0,
+     "explain": "Worse."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "A significant proportion of returned clothing is sometimes worn only once for a:",
+     "options": [
+      "photograph",
+      "wedding",
+      "lesson",
+      "journey"
+     ],
+     "answer": 0,
+     "explain": "A photograph."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "Much returned clothing is never:",
+     "options": [
+      "resold",
+      "washed",
+      "returned",
+      "inspected"
+     ],
+     "answer": 0,
+     "explain": "Never resold."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "It is simply cheaper for a company to destroy an item or send it to a .......... than to inspect, repackage and restock it.",
+     "options": [
+      "landfill",
+      "warehouse",
+      "charity",
+      "shop"
+     ],
+     "answer": 0,
+     "explain": "Landfill."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "The customer experiences only a free, painless:",
+     "options": [
+      "refund",
+      "delivery",
+      "apology",
+      "exchange"
+     ],
+     "answer": 0,
+     "explain": "Refund."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "The writer says online shopping is not inherently:",
+     "options": [
+      "wrong",
+      "useful",
+      "cheap",
+      "popular"
+     ],
+     "answer": 0,
+     "explain": "Not inherently wrong."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "Online shopping is genuinely useful for people with limited mobility or in .......... areas.",
+     "options": [
+      "remote",
+      "urban",
+      "wealthy",
+      "busy"
+     ],
+     "answer": 0,
+     "explain": "Remote areas."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "The writer says the real problem is:",
+     "options": [
+      "invisibility itself",
+      "the internet",
+      "advertising",
+      "the price"
+     ],
+     "answer": 0,
+     "explain": "Invisibility itself."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "When the true cost of an action is hidden, the person cannot make an .......... choice.",
+     "options": [
+      "informed",
+      "expensive",
+      "easy",
+      "honest"
+     ],
+     "answer": 0,
+     "explain": "Informed choice."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "The icons in the middle of the article show emissions, waste, exploitation and .......... depletion.",
+     "options": [
+      "resource",
+      "water only",
+      "energy only",
+      "soil only"
+     ],
+     "answer": 0,
+     "explain": "Resource depletion."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "Consumer researchers argue that slower delivery options, consolidated orders and clearer return policies could make a .......... difference.",
+     "options": [
+      "measurable",
+      "tiny",
+      "negative",
+      "temporary"
+     ],
+     "answer": 0,
+     "explain": "Measurable difference."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "These changes would work provided customers are shown the real cost rather than only the:",
+     "options": [
+      "price",
+      "product",
+      "brand",
+      "photo"
+     ],
+     "answer": 0,
+     "explain": "Only the price."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "Until then, the .......... remains the only part of the transaction most of us actually see.",
+     "options": [
+      "click",
+      "receipt",
+      "box",
+      "van"
+     ],
+     "answer": 0,
+     "explain": "The click."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 text",
+     "q": "The green sign in the article says 'Better choices, better ..........'.",
+     "options": [
+      "future",
+      "prices",
+      "profits",
+      "delivery"
+     ],
+     "answer": 0,
+     "explain": "Better future."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 comprehension",
+     "q": "Comprehension A asks why the writer says it is cheaper to destroy an item than to inspect, repackage and .......... it.",
+     "options": [
+      "restock",
+      "return",
+      "advertise",
+      "photograph"
+     ],
+     "answer": 0,
+     "explain": "Restock."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 comprehension",
+     "q": "Comprehension A asks you to evaluate whether customers should be shown the 'real cost' of a purchase before:",
+     "options": [
+      "checkout",
+      "delivery",
+      "return",
+      "review"
+     ],
+     "answer": 0,
+     "explain": "Checkout."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 comprehension",
+     "q": "Statement B1: 'A warehouse worker may walk many kilometers during a single shift.'",
+     "options": [
+      "True",
+      "False",
+      "Not Given",
+      "False, workers stay at one desk"
+     ],
+     "answer": 0,
+     "explain": "True."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 comprehension",
+     "q": "Statement B2: 'Delivery vans are always fully loaded with items for a single street.'",
+     "options": [
+      "False",
+      "True",
+      "Not Given",
+      "True, vans are always full"
+     ],
+     "answer": 0,
+     "explain": "False: vans may be half-empty."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 comprehension",
+     "q": "Statement B3: 'A significant proportion of returned clothing is never resold.'",
+     "options": [
+      "True",
+      "False",
+      "Not Given",
+      "False, all returns are resold"
+     ],
+     "answer": 0,
+     "explain": "True."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 comprehension",
+     "q": "Statement B4: 'The delivery van mentioned in the article is powered by electricity.'",
+     "options": [
+      "Not Given",
+      "True",
+      "False",
+      "True, it is an electric van"
+     ],
+     "answer": 0,
+     "explain": "The text never says."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 comprehension",
+     "q": "Statement B5: 'Consumer researchers suggest slower delivery options could make a measurable difference.'",
+     "options": [
+      "True",
+      "False",
+      "Not Given",
+      "False, they reject slower delivery"
+     ],
+     "answer": 0,
+     "explain": "True."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 comprehension",
+     "q": "In the JRE box, perspective 1 argues that online shopping is genuinely useful, especially for people with limited:",
+     "options": [
+      "mobility",
+      "money",
+      "time",
+      "space"
+     ],
+     "answer": 0,
+     "explain": "Limited mobility."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 comprehension",
+     "q": "In the JRE box, perspective 2 argues that the convenience of a click hides real environmental and .......... costs.",
+     "options": [
+      "labor",
+      "advertising",
+      "transport only",
+      "packaging only"
+     ],
+     "answer": 0,
+     "explain": "Labor costs."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 vocabulary",
+     "q": "10.1 vocab match: 'convenience' means:",
+     "options": [
+      "the quality of being easy, quick or effortless to use",
+      "a site where waste is buried",
+      "combined into a single unit",
+      "the release of gases into the air"
+     ],
+     "answer": 0,
+     "explain": "Easy and effortless."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 vocabulary",
+     "q": "10.1 vocab match: 'fulfillment center' means:",
+     "options": [
+      "a large warehouse where online orders are prepared for delivery",
+      "a site where waste is dumped",
+      "having accurate knowledge",
+      "by its very nature"
+     ],
+     "answer": 0,
+     "explain": "Warehouse for online orders."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 vocabulary",
+     "q": "10.1 vocab match: 'emissions' means:",
+     "options": [
+      "the release of gases or substances into the air, often linked to pollution",
+      "combined into a single unit",
+      "easy and quick to use",
+      "enough knowledge to decide"
+     ],
+     "answer": 0,
+     "explain": "Gases released into air."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 vocabulary",
+     "q": "10.1 vocab match: 'landfill' means:",
+     "options": [
+      "a site where waste is buried or dumped",
+      "a warehouse for orders",
+      "gases released into the air",
+      "combined deliveries"
+     ],
+     "answer": 0,
+     "explain": "Waste site."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 vocabulary",
+     "q": "10.1 vocab match: 'inherently' means:",
+     "options": [
+      "by its very nature; as a basic or essential characteristic",
+      "in a way that is easy to use",
+      "combined together",
+      "with enough knowledge"
+     ],
+     "answer": 0,
+     "explain": "By its very nature."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 vocabulary",
+     "q": "10.1 vocab match: 'consolidated' means:",
+     "options": [
+      "combined or brought together into a single, more efficient unit",
+      "buried in a waste site",
+      "released into the air",
+      "easy and quick"
+     ],
+     "answer": 0,
+     "explain": "Combined into one."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 vocabulary",
+     "q": "10.1 vocab match: 'informed' means:",
+     "options": [
+      "having enough accurate knowledge to make a sensible decision",
+      "combined into one unit",
+      "by its very nature",
+      "easy to use"
+     ],
+     "answer": 0,
+     "explain": "Enough accurate knowledge."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 vocabulary",
+     "q": "The Writing Task asks for how many sentences using vocabulary from the text?",
+     "options": [
+      "Four",
+      "Two",
+      "Six",
+      "Eight"
+     ],
+     "answer": 0,
+     "explain": "Four sentences."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 vocabulary",
+     "q": "After writing the sentences you must analyse what the hidden cost means for the environment or for:",
+     "options": [
+      "workers",
+      "shops",
+      "brands",
+      "banks"
+     ],
+     "answer": 0,
+     "explain": "For workers."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 speaking",
+     "q": "The debate question is: Should 'Free Returns' Really Be ..........?",
+     "options": [
+      "Free",
+      "Fast",
+      "Online",
+      "Cheap"
+     ],
+     "answer": 0,
+     "explain": "Free."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 speaking",
+     "q": "Partner A argues that online stores should keep offering free, unlimited returns because it makes shopping easier and:",
+     "options": [
+      "fairer",
+      "faster",
+      "cheaper",
+      "greener"
+     ],
+     "answer": 0,
+     "explain": "Fairer."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 speaking",
+     "q": "Partner B argues that free returns should be limited, since many returned items are simply .......... rather than resold.",
+     "options": [
+      "destroyed",
+      "donated",
+      "repaired",
+      "cleaned"
+     ],
+     "answer": 0,
+     "explain": "Destroyed."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 speaking",
+     "q": "In the debate structure, each partner makes an opening statement of how many seconds?",
+     "options": [
+      "30",
+      "10",
+      "90",
+      "120"
+     ],
+     "answer": 0,
+     "explain": "30 seconds."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 speaking",
+     "q": "At the end, both partners must agree on ONE fair .......... policy.",
+     "options": [
+      "return",
+      "delivery",
+      "pricing",
+      "packaging"
+     ],
+     "answer": 0,
+     "explain": "Return policy."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 speaking",
+     "q": "Useful debate phrase: 'From a customer's point of .........., ...'",
+     "options": [
+      "view",
+      "sale",
+      "price",
+      "shop"
+     ],
+     "answer": 0,
+     "explain": "Point of view."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 speaking",
+     "q": "Useful debate phrase: 'However, from an .......... point of view, ...'",
+     "options": [
+      "environmental",
+      "economic only",
+      "official",
+      "educational"
+     ],
+     "answer": 0,
+     "explain": "Environmental."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 speaking",
+     "q": "Useful debate phrase: 'A fair .......... might be ...'",
+     "options": [
+      "compromise",
+      "decision",
+      "price",
+      "return"
+     ],
+     "answer": 0,
+     "explain": "A fair compromise."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 writing",
+     "q": "A problem-solution paragraph clearly names an issue, explains why it matters and proposes a specific, .......... solution.",
+     "options": [
+      "realistic",
+      "expensive",
+      "long",
+      "general"
+     ],
+     "answer": 0,
+     "explain": "Realistic solution."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 writing",
+     "q": "A problem-solution paragraph is shorter and more focused than a full proposal or:",
+     "options": [
+      "essay",
+      "email",
+      "report",
+      "diary"
+     ],
+     "answer": 0,
+     "explain": "Essay."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 writing",
+     "q": "Which section comes first in the problem-solution paragraph?",
+     "options": [
+      "Problem statement",
+      "Justification",
+      "Conclusion",
+      "Proposed solution"
+     ],
+     "answer": 0,
+     "explain": "Problem statement."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 writing",
+     "q": "'One major problem with...' and 'Currently, many...' belong to the:",
+     "options": [
+      "problem statement",
+      "explanation",
+      "justification",
+      "conclusion"
+     ],
+     "answer": 0,
+     "explain": "Problem statement."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 writing",
+     "q": "'This happens because...' and 'As a result,...' belong to the:",
+     "options": [
+      "explanation",
+      "problem statement",
+      "conclusion",
+      "solution"
+     ],
+     "answer": 0,
+     "explain": "Explanation."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 writing",
+     "q": "'One possible solution would be to...' introduces the:",
+     "options": [
+      "proposed solution",
+      "problem statement",
+      "justification",
+      "conclusion"
+     ],
+     "answer": 0,
+     "explain": "Proposed solution."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 writing",
+     "q": "'This would help by...' and 'This is effective because...' belong to the:",
+     "options": [
+      "justification",
+      "explanation",
+      "problem statement",
+      "conclusion"
+     ],
+     "answer": 0,
+     "explain": "Justification."
+    },
+    {
+     "type": "mcq",
+     "topic": "10.1 writing",
+     "q": "'If this solution were adopted,...' belongs to the:",
+     "options": [
+      "conclusion",
+      "justification",
+      "explanation",
+      "solution"
+     ],
+     "answer": 0,
+     "explain": "Conclusion."
+    }
+   ]
   }
  ]
 }
