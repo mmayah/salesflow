@@ -1051,6 +1051,1064 @@
      "explain": "نبدأ بالخبز ثم المربى ثم اللبن ثم ننهض من على السفرة."
     }
    ]
+  },
+  {
+   "title": "Leçon 1.2: Les aliments et les boissons — le restaurant « Le Bon Goût », les fruits et légumes, les goûts, l'impératif et commander (pp.11-17)",
+   "unit": "Unité 1 · Les repas et les habitudes alimentaires",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "حسب إعلان « Le Bon Goût »، هذا المكان هو:",
+     "options": [
+      "restaurant",
+      "hôtel",
+      "club",
+      "une ville"
+     ],
+     "answer": 0,
+     "explain": "الإعلان مكتوب عليه RESTAURANT وأمامه قائمة plats/boissons/desserts."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "اسم المطعم في الإعلان:",
+     "options": [
+      "Le Bon Goût",
+      "Mon Ville",
+      "Le Bon Coin",
+      "Les Délices"
+     ],
+     "answer": 0,
+     "explain": "Le Bon Goût = الطعم الحلو/اللذيذ."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "الإعلان يقدّم « sur place ou à emporter » ومعناها:",
+     "options": [
+      "تناول في المطعم أو خد معاك (تيك أواي)",
+      "تناول في البيت فقط",
+      "حجز مسبق فقط",
+      "توصيل مجاني"
+     ],
+     "answer": 0,
+     "explain": "sur place = في المكان، à emporter = للتحويل/الطلب الخارجي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "أوقات عمل المطعم:",
+     "options": [
+      "كل يوم من 11h إلى 23h",
+      "كل يوم من 9h إلى 17h",
+      "الويك إند فقط",
+      "من 7h إلى 12h"
+     ],
+     "answer": 0,
+     "explain": "Ouvert tous les jours de 11h00 à 23h00."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "الحجز (réservation) في المطعم يتم:",
+     "options": [
+      "par téléphone",
+      "par mail",
+      "par fax",
+      "en ligne seulement"
+     ],
+     "answer": 0,
+     "explain": "الإعلان يعطي رقم هاتف 01355555444 للحجز، فالحجز بالتليفون."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "تحت « PLATS » في القائمة نجد:",
+     "options": [
+      "du poulet grillé, du poisson du jour, des pâtes fraîches",
+      "du thé, du café, de l'eau minérale",
+      "du tiramisu, de la salade de fruits",
+      "du pain et du beurre"
+     ],
+     "answer": 0,
+     "explain": "PLATS = الأطباق الرئيسية: فراخ مشوية، سمك اليوم، مكرونة طازجة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "تحت « BOISSONS » نجد:",
+     "options": [
+      "des jus de fruits, des boissons fraîches, de l'eau minérale",
+      "du poulet grillé et du poisson",
+      "du tiramisu",
+      "des salades composées"
+     ],
+     "answer": 0,
+     "explain": "BOISSONS = المشروبات: عصائر، مشروبات باردة، مياه معدنية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "تحت « DESSERTS » نجد:",
+     "options": [
+      "du tiramisu, de la salade de fruits, de la glace maison",
+      "du poisson du jour",
+      "de l'eau minérale",
+      "du poulet grillé"
+     ],
+     "answer": 0,
+     "explain": "DESSERTS = الحلويات: تيراميسو، سلطة فواكه، آيس كريم منزلي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« Notre menu varié » معناها:",
+     "options": [
+      "قائمتنا المتنوعة",
+      "سعرنا الثابت",
+      "طلبنا السريع",
+      "حجزنا المؤكد"
+     ],
+     "answer": 0,
+     "explain": "varié = متنوع، menu = قائمة الطعام."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« Des plats savoureux, préparés avec des produits frais » تعني:",
+     "options": [
+      "أطباق لذيذة محضّرة بمنتجات طازجة",
+      "أطباق سريعة بمنتجات مجمدة",
+      "أطباق غالية بمكونات مستوردة",
+      "أطباق صغيرة بلا مكونات"
+     ],
+     "answer": 0,
+     "explain": "savoureux = لذيذ، frais = طازج."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« Ambiance chaleureuse, service rapide et souriant » تصف:",
+     "options": [
+      "جو دافئ وخدمة سريعة وبشوشة",
+      "جو صاخب وخدمة بطيئة",
+      "جو بارد وخدمة سيئة",
+      "موسيقى حية فقط"
+     ],
+     "answer": 0,
+     "explain": "chaleureuse = دافئة/ودودة، souriant = مبتسم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "من الإعلان يمكن أن نأخذ معلومات عن:",
+     "options": [
+      "un restaurant",
+      "un hôtel",
+      "un club",
+      "une école"
+     ],
+     "answer": 0,
+     "explain": "كل الإعلان يخص مطعمًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "يمكن أن نأخذ كـ dessert:",
+     "options": [
+      "de la glace",
+      "des pâtes",
+      "de l'eau",
+      "du poulet"
+     ],
+     "answer": 0,
+     "explain": "glace maison مكتوبة تحت DESSERTS، أما الباقي فأطباق ومشروبات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« Plat du jour » معناها:",
+     "options": [
+      "طبق اليوم",
+      "طبق الأسبوع",
+      "طبق العيد",
+      "طبق الأطفال"
+     ],
+     "answer": 0,
+     "explain": "du jour = خاص باليوم، وهو طبق يتغير كل يوم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« Salades composées » هي:",
+     "options": [
+      "سلطات مكوّنة من عدة مكونات",
+      "سلطة خضراء فقط",
+      "حساء بارد",
+      "طبق فواكه"
+     ],
+     "answer": 0,
+     "explain": "composées = مركّبة، أي فيها أكثر من مكوّن."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« poisson du jour » معناها:",
+     "options": [
+      "سمك اليوم (طازج يوميًا)",
+      "سمك مجفف",
+      "سمك معلّب",
+      "سمك مقلي فقط"
+     ],
+     "answer": 0,
+     "explain": "du jour تدل على الطزاجة اليومية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« Votre satisfaction, notre priorité » تعني:",
+     "options": [
+      "رضاكم أولويتنا",
+      "أسعارنا ثابتة",
+      "طلبكم مضمون",
+      "خدمتكم سريعة"
+     ],
+     "answer": 0,
+     "explain": "la priorité = الأولوية، la satisfaction = الرضا."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "On peut boire du café dans ce restaurant.",
+     "answer": true,
+     "explain": "صح: القائمة فيها boissons ويمكن طلب القهوة مع الوجبة."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "On peut déjeuner dans ce restaurant.",
+     "answer": true,
+     "explain": "صح: يفتح من الساعة 11 صباحًا، أي يشمل وقت الغدا."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Ce restaurant ouvre toute la semaine.",
+     "answer": true,
+     "explain": "صح: Ouvert tous les jours = كل أيام الأسبوع."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "On ne peut pas prendre le dîner à emporter.",
+     "answer": false,
+     "explain": "خطأ: مكتوب sur place OU à emporter، فالطلب الخارجي متاح أيضًا في العشا."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Le restaurant ferme à onze heures du matin.",
+     "answer": false,
+     "explain": "خطأ: يفتح 11h ويقفل 23h (11 بالليل)."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Le restaurant se trouve dans la ville de Mon Ville.",
+     "answer": true,
+     "explain": "صح: العنوان 25, rue des Délices – Mon Ville."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des œufs » معناها:",
+     "options": [
+      "بيض",
+      "أرانب",
+      "عنب",
+      "زيتون"
+     ],
+     "answer": 0,
+     "explain": "les œufs = البيض، ويؤكل في الفطار غالبًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« de la crème fraîche » معناها:",
+     "options": [
+      "كريمة طازجة",
+      "زبادي",
+      "جبنة كريمية",
+      "لبن بودرة"
+     ],
+     "answer": 0,
+     "explain": "la crème fraîche = الكريمة الطازجة، تُستخدم في الطبخ والحلويات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« un yaourt » هو:",
+     "options": [
+      "زبادي",
+      "جبنة",
+      "لبن",
+      "عصير"
+     ],
+     "answer": 0,
+     "explain": "le yaourt = الزبادي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des oranges » معناها:",
+     "options": [
+      "برتقال",
+      "ليمون",
+      "يوسفي",
+      "جريب فروت"
+     ],
+     "answer": 0,
+     "explain": "une orange = برتقالة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des oignons » معناها:",
+     "options": [
+      "بصل",
+      "ثوم",
+      "كرات",
+      "بقدونس"
+     ],
+     "answer": 0,
+     "explain": "un oignon = بصلة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des tomates » معناها:",
+     "options": [
+      "طماطم",
+      "بطاطس",
+      "فلفل",
+      "خيار"
+     ],
+     "answer": 0,
+     "explain": "une tomate = طماطم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des fraises » معناها:",
+     "options": [
+      "فراولة",
+      "توت",
+      "كرز",
+      "عنب"
+     ],
+     "answer": 0,
+     "explain": "une fraise = فراولة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des citrons » معناها:",
+     "options": [
+      "ليمون",
+      "برتقال",
+      "جوافة",
+      "مانجا"
+     ],
+     "answer": 0,
+     "explain": "un citron = ليمونة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des concombres » معناها:",
+     "options": [
+      "خيار",
+      "كوسة",
+      "باذنجان",
+      "جرجير"
+     ],
+     "answer": 0,
+     "explain": "un concombre = خيار."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des poires » معناها:",
+     "options": [
+      "كمثرى",
+      "تفاح",
+      "خوخ",
+      "مشمش"
+     ],
+     "answer": 0,
+     "explain": "une poire = كمثرى."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des petits pois » معناها:",
+     "options": [
+      "بسلة",
+      "فاصوليا",
+      "لوبيا",
+      "حمص"
+     ],
+     "answer": 0,
+     "explain": "les petits pois = البسلة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "أي كلمة ليست من الخضروات (légumes)؟",
+     "options": [
+      "des pommes",
+      "des tomates",
+      "des concombres",
+      "des carottes"
+     ],
+     "answer": 0,
+     "explain": "pommes فاكهة (fruits)، والباقي خضار."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« de la laitue » معناها:",
+     "options": [
+      "خس",
+      "كرنب",
+      "سبانخ",
+      "جرجير"
+     ],
+     "answer": 0,
+     "explain": "la laitue = الخس، وهو أساس السلطة الخضراء."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« du sel » و « du poivre » هما:",
+     "options": [
+      "ملح وفلفل",
+      "سكر وملح",
+      "زيت وخل",
+      "عسل وليمون"
+     ],
+     "answer": 0,
+     "explain": "le sel = الملح، le poivre = الفلفل الأسود."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« de l'huile » معناها:",
+     "options": [
+      "زيت",
+      "خل",
+      "سمن",
+      "مية"
+     ],
+     "answer": 0,
+     "explain": "l'huile = الزيت، ومنها huile d'olive = زيت زيتون."
+    },
+    {
+     "type": "mcq",
+     "topic": "Opinion",
+     "q": "« J'adore le fromage » معناها:",
+     "options": [
+      "أنا بعشق الجبنة",
+      "أنا بكره الجبنة",
+      "أنا بأكل الجبنة قليلًا",
+      "أنا محتاج جبنة"
+     ],
+     "answer": 0,
+     "explain": "adorer = يعشق، أقوى من aimer."
+    },
+    {
+     "type": "mcq",
+     "topic": "Opinion",
+     "q": "« Je n'aime pas la tarte aux pommes » معناها:",
+     "options": [
+      "أنا مش بحب تورتة التفاح",
+      "أنا بحب تورتة التفاح",
+      "أنا بأكل تورتة التفاح",
+      "أنا بعمل تورتة التفاح"
+     ],
+     "answer": 0,
+     "explain": "ne … pas = النفي، فلا يوجد حب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Opinion",
+     "q": "« C'est délicieux » تعني:",
+     "options": [
+      "ده لذيذ جدًا",
+      "ده غالي",
+      "ده بارد",
+      "ده صغير"
+     ],
+     "answer": 0,
+     "explain": "délicieux = لذيذ."
+    },
+    {
+     "type": "mcq",
+     "topic": "Opinion",
+     "q": "« C'est trop sucré » تعني:",
+     "options": [
+      "ده حلو زيادة",
+      "ده مالح",
+      "ده مر",
+      "ده حار"
+     ],
+     "answer": 0,
+     "explain": "trop = زيادة عن اللزوم، sucré = حلو."
+    },
+    {
+     "type": "mcq",
+     "topic": "Opinion",
+     "q": "« C'est trop salé » تعني:",
+     "options": [
+      "ده مالح زيادة",
+      "ده حلو زيادة",
+      "ده بارد",
+      "ده ناشف"
+     ],
+     "answer": 0,
+     "explain": "salé = مالح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Opinion",
+     "q": "« C'est moins sucré » تعني:",
+     "options": [
+      "ده أقل حلاوة",
+      "ده أكثر حلاوة",
+      "ده مش حلو خالص",
+      "ده حامي"
+     ],
+     "answer": 0,
+     "explain": "moins = أقل، عكس plus."
+    },
+    {
+     "type": "mcq",
+     "topic": "Opinion",
+     "q": "« C'est bien cuit » تعني:",
+     "options": [
+      "ده مستوي كويس",
+      "ده نيّء",
+      "ده محروق",
+      "ده بارد"
+     ],
+     "answer": 0,
+     "explain": "bien cuit = مستوي جيدًا، والعكس cru = نيّء."
+    },
+    {
+     "type": "mcq",
+     "topic": "Opinion",
+     "q": "« Ce n'est pas bon » تعني:",
+     "options": [
+      "ده مش حلو/مش لذيذ",
+      "ده لذيذ",
+      "ده كويس",
+      "ده جديد"
+     ],
+     "answer": 0,
+     "explain": "نفي: مش لذيذ."
+    },
+    {
+     "type": "mcq",
+     "topic": "Opinion",
+     "q": "لو شخص قال « J'aime ça » فهو:",
+     "options": [
+      "يعبّر عن إعجابه بالطبق",
+      "يرفض الطبق",
+      "يسأل عن السعر",
+      "يطلب الحساب"
+     ],
+     "answer": 0,
+     "explain": "j'aime ça = أنا بحب ده."
+    },
+    {
+     "type": "mcq",
+     "topic": "Opinion",
+     "q": "أي عبارة تعبّر عن رأي سلبي في طبق؟",
+     "options": [
+      "C'est mauvais",
+      "C'est délicieux",
+      "J'adore ça",
+      "C'est bon"
+     ],
+     "answer": 0,
+     "explain": "mauvais = سيئ، فهي العبارة السلبية الوحيدة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Opinion",
+     "q": "« Je ne préfère pas la confiture parce que c'est trop sucré » فيها:",
+     "options": [
+      "رأي + سبب",
+      "سؤال + جواب",
+      "أمر + نهي",
+      "وصفة كاملة"
+     ],
+     "answer": 0,
+     "explain": "parce que = لأن، فالعبارة رأي مع تعليل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Opinion",
+     "q": "« J'aime les bananes parce que c'est délicieux » — الرابط parce que يعني:",
+     "options": [
+      "لأن",
+      "لكن",
+      "أو",
+      "ثم"
+     ],
+     "answer": 0,
+     "explain": "parce que = لأن، يقدّم السبب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Impératif",
+     "q": "« coupe », « ajoute », « mélange » كلها أفعال في:",
+     "options": [
+      "l'impératif",
+      "l'infinitif",
+      "le présent avec je",
+      "le futur"
+     ],
+     "answer": 0,
+     "explain": "صيغة الأمر للأفعال التي تخاطب بها tu تظهر بلا ضمير: coupe, ajoute, mélange."
+    },
+    {
+     "type": "mcq",
+     "topic": "Impératif",
+     "q": "« Coupe les tomates » معناها:",
+     "options": [
+      "قطّع الطماطم",
+      "تقطيع الطماطم",
+      "هو يقطّع الطماطم",
+      "أنا قطّعت الطماطم"
+     ],
+     "answer": 0,
+     "explain": "صيغة الأمر: coupe = قطّع أنت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Impératif",
+     "q": "« Ajoute du sel » معناها:",
+     "options": [
+      "ضيف ملح",
+      "شيل الملح",
+      "مفيش ملح",
+      "الملح كتير"
+     ],
+     "answer": 0,
+     "explain": "ajouter = يضيف، ajoute = ضيف أنت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Impératif",
+     "q": "« Mélange le tout » معناها:",
+     "options": [
+      "اخلط الكل",
+      "كل الكل",
+      "حط الكل",
+      "سيب الكل"
+     ],
+     "answer": 0,
+     "explain": "mélanger = يخلط، le tout = الكل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Impératif",
+     "q": "تصريف « Ajouter » مع nous في الأمر:",
+     "options": [
+      "Ajoutons",
+      "Ajoutez",
+      "Ajoute",
+      "Ajoutons-nous"
+     ],
+     "answer": 0,
+     "explain": "الأمر مع nous: Ajoutons = خلّينا نضيف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Impératif",
+     "q": "تصريف « Manger » مع vous في الأمر:",
+     "options": [
+      "Mangez",
+      "Manges",
+      "Mangeons",
+      "Mange"
+     ],
+     "answer": 0,
+     "explain": "الأمر مع vous: Mangez des légumes !"
+    },
+    {
+     "type": "mcq",
+     "topic": "Impératif",
+     "q": "« Prends ton sandwich » — الفعل الأصلي هو:",
+     "options": [
+      "prendre",
+      "prends",
+      "prend",
+      "prenons"
+     ],
+     "answer": 0,
+     "explain": "prends هو تصريف prendre في الأمر مع tu."
+    },
+    {
+     "type": "mcq",
+     "topic": "Impératif",
+     "q": "« Lavez vos mains avant de manger » الفعل هنا موجّه لـ:",
+     "options": [
+      "vous",
+      "tu",
+      "nous",
+      "ils"
+     ],
+     "answer": 0,
+     "explain": "Lavez هي صيغة الأمر مع vous."
+    },
+    {
+     "type": "mcq",
+     "topic": "Impératif",
+     "q": "« Ma fille, ___ vite le lait sur le feu. » (Mettre)",
+     "options": [
+      "mets",
+      "mettez",
+      "mettons",
+      "mettre"
+     ],
+     "answer": 0,
+     "explain": "مع tu: mets. الفعل mettre في الأمر: mets, mettons, mettez."
+    },
+    {
+     "type": "mcq",
+     "topic": "Impératif",
+     "q": "« ___ un peu de sucre sur les fraises, s'il vous plaît. » (Ajouter)",
+     "options": [
+      "Ajoutez",
+      "Ajoute",
+      "Ajoutons",
+      "Ajouter"
+     ],
+     "answer": 0,
+     "explain": "s'il vous plaît هنا مع vous في المطعم، فالأمر Ajoutez."
+    },
+    {
+     "type": "mcq",
+     "topic": "Impératif",
+     "q": "« ___ la pomme sur ton assiette. » (Couper)",
+     "options": [
+      "Coupe",
+      "Coupez",
+      "Coupons",
+      "Couper"
+     ],
+     "answer": 0,
+     "explain": "ton assiette تدل على tu، فالأمر Coupe."
+    },
+    {
+     "type": "mcq",
+     "topic": "Impératif",
+     "q": "« Pour préparer la salade : coupe, ajoute, mélange » — ترتيب الخطوات:",
+     "options": [
+      "قطع ثم ضيف ثم اخلط",
+      "اخلط ثم قطع ثم ضيف",
+      "ضيف ثم اخلط ثم قطع",
+      "قطع ثم اخلط ثم ضيف"
+     ],
+     "answer": 0,
+     "explain": "الوصفة في الكتاب: coupe les tomates، ajoute du sel، mélange le tout."
+    },
+    {
+     "type": "mcq",
+     "topic": "Impératif",
+     "q": "في الأمر مع tu، فعل manger يكون:",
+     "options": [
+      "mange",
+      "manges",
+      "mangez",
+      "mangeons"
+     ],
+     "answer": 0,
+     "explain": "أفعال er تفقد الـ s في الأمر مع tu: mange, ajoute, coupe."
+    },
+    {
+     "type": "mcq",
+     "topic": "Restaurant",
+     "q": "« Je voudrais des pâtes, s'il vous plaît » تُستخدم لـ:",
+     "options": [
+      "الطلب بأسلوب مهذّب",
+      "السؤال عن السعر",
+      "الشكوى من الطبق",
+      "دفع الحساب"
+     ],
+     "answer": 0,
+     "explain": "je voudrais = أريد (بأسلوب مهذّب) وهي الصيغة الصحيحة للطلب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Restaurant",
+     "q": "« Est-ce que je peux avoir un thé ? » معناها:",
+     "options": [
+      "ممكن آخد شاي؟",
+      "عايز أدفع الشاي",
+      "الشاي كام؟",
+      "فيه شاي هنا؟"
+     ],
+     "answer": 0,
+     "explain": "est-ce que je peux avoir = ممكن آخد/أحصل على."
+    },
+    {
+     "type": "mcq",
+     "topic": "Restaurant",
+     "q": "« Que voulez-vous ? » في المطعم تعني:",
+     "options": [
+      "تحب تطلب إيه؟",
+      "إنت مين؟",
+      "الحساب كام؟",
+      "الأكل حلو؟"
+     ],
+     "answer": 0,
+     "explain": "que = إيه، voulez-vous = تريدون، فالسؤال عن الطلب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Restaurant",
+     "q": "« Bien sûr, voici le menu » تعني:",
+     "options": [
+      "طبعًا، ها هي القائمة",
+      "معلش، مفيش قائمة",
+      "شكرًا، القائمة غالية",
+      "استنى، القائمة بعدين"
+     ],
+     "answer": 0,
+     "explain": "bien sûr = بالتأكيد، voici = ها هو."
+    },
+    {
+     "type": "mcq",
+     "topic": "Restaurant",
+     "q": "« Désirez-vous autre chose ? » تعني:",
+     "options": [
+      "تحب حاجة تانية؟",
+      "عايز الحساب؟",
+      "الأكل جاهز؟",
+      "فيه حاجة تانية هنا؟"
+     ],
+     "answer": 0,
+     "explain": "désirer = يرغب، autre chose = شيء آخر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Restaurant",
+     "q": "« Non, merci » هي ردّ:",
+     "options": [
+      "مهذّب بالرفض",
+      "مهذّب بالقبول",
+      "غير مهذّب",
+      "سؤال"
+     ],
+     "answer": 0,
+     "explain": "الرفض المهذب: لا شكرًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Restaurant",
+     "q": "« Le garçon » في المطعم الفرنسي هو:",
+     "options": [
+      "النادل (الجرسون)",
+      "الطفل",
+      "الطاهي",
+      "صاحب المطعم"
+     ],
+     "answer": 0,
+     "explain": "في سياق المطعم le garçon = النادل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Restaurant",
+     "q": "« Le client » هو:",
+     "options": [
+      "الزبون",
+      "النادل",
+      "الطاهي",
+      "المدير"
+     ],
+     "answer": 0,
+     "explain": "le client = العميل/الزبون."
+    },
+    {
+     "type": "mcq",
+     "topic": "Restaurant",
+     "q": "أكمل: « Le client : Bonjour monsieur. ___ le menu, s'il vous plaît ? »",
+     "options": [
+      "Est-ce que je peux avoir",
+      "Je voudrais manger",
+      "Il mange",
+      "Vous mangez"
+     ],
+     "answer": 0,
+     "explain": "الصيغة المهذبة للطلب: Est-ce que je peux avoir le menu ?"
+    },
+    {
+     "type": "mcq",
+     "topic": "Restaurant",
+     "q": "« Je voudrais prendre un grand plat de koshari, s'il vous plaît » هي:",
+     "options": [
+      "طلب مهذّب لطبق كشري كبير",
+      "سؤال عن الكشري",
+      "شكوى من الكشري",
+      "وصفة كشري"
+     ],
+     "answer": 0,
+     "explain": "je voudrais prendre = أريد أن آخذ، أي طلب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Restaurant",
+     "q": "« Le koshari est l'un des plats les plus célèbres en Égypte » معناها:",
+     "options": [
+      "الكشري من أشهر الأطباق في مصر",
+      "الكشري غير معروف في مصر",
+      "الكشري طبق فرنسي",
+      "الكشري حلويات"
+     ],
+     "answer": 0,
+     "explain": "célèbre = مشهور، l'un des plus = من أكثر/أشهر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "مكونات الكشري الأساسية:",
+     "options": [
+      "du riz, des lentilles, des pâtes et de la sauce tomate",
+      "du pain, du fromage et du lait",
+      "du poisson et du riz",
+      "des fraises et de la crème"
+     ],
+     "answer": 0,
+     "explain": "الكشري: أرز وعدس ومكرونة وصلصة طماطم، وعليه بصل مقرمش."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "« la salade verte » تُحضّر أساسًا من:",
+     "options": [
+      "la laitue, les tomates et les concombres",
+      "le riz et le poulet",
+      "le pain et le fromage",
+      "les fraises et les bananes"
+     ],
+     "answer": 0,
+     "explain": "السلطة الخضراء: خس وطماطم وخيار، مع زيت وملح وفلفل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "في الجملة الخبرية المثبتة (affirmative) النبر/الحدوة:",
+     "options": [
+      "descend في آخر الجملة",
+      "trop montante في آخر الجملة",
+      "ثابت بلا تغيير",
+      "يصعد ثم يهبط مرتين"
+     ],
+     "answer": 0,
+     "explain": "La phrase affirmative: l'intonation baisse en fin de phrase."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "في الجملة المنفية، النبر يصعد على كلمة:",
+     "options": [
+      "pas",
+      "ne",
+      "le",
+      "et"
+     ],
+     "answer": 0,
+     "explain": "L'intonation monte sur « pas » puis baisse en fin de phrase."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "في السؤال بلا أداة استفهام (interrogative sans mot interrogatif)، النبر:",
+     "options": [
+      "يصعد في آخر الجملة",
+      "ينزل في آخر الجملة",
+      "لا يتغير",
+      "يصعد على الفعل فقط"
+     ],
+     "answer": 0,
+     "explain": "L'intonation monte en fin de phrase: Vous prenez un dessert ?"
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« Vous désirez ? » — هذه الجملة:",
+     "options": [
+      "سؤال بنبر صاعد",
+      "خبر مثبت",
+      "أمر",
+      "نفي"
+     ],
+     "answer": 0,
+     "explain": "بلا أداة استفهام، فالنبر يصعد في النهاية ليدل على السؤال."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« Je ne mange pas de pizza. » النبر يصعد على:",
+     "options": [
+      "pas",
+      "pizza",
+      "mange",
+      "je"
+     ],
+     "answer": 0,
+     "explain": "في النفي يصعد النبر على pas ثم ينزل في النهاية."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب طلبك في المطعم بشكل مهذّب:",
+     "items": [
+      "Bonjour monsieur",
+      "Est-ce que je peux avoir le menu, s'il vous plaît ?",
+      "Je voudrais un plat de poisson",
+      "Non merci, c'est tout"
+     ],
+     "explain": "نبدأ بالتحية، ثم طلب القائمة، ثم الطلب، ثم الرفض المهذب لما يزيد."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب خطوات تحضير سلطة خضراء كما في الكتاب:",
+     "items": [
+      "Couper les tomates et les concombres",
+      "Ajouter du sel, du poivre et de l'huile",
+      "Mélanger le tout",
+      "Servir frais"
+     ],
+     "explain": "الكتاب: coupe، ثم ajoute، ثم mélange، ثم يقدَّم طازجًا."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب من الأقل حلاوة إلى الأكثر حلاوة (حسب عبارات الرأي):",
+     "items": [
+      "C'est moins sucré",
+      "C'est sucré",
+      "C'est trop sucré"
+     ],
+     "explain": "moins = أقل، sucré = حلو، trop = زيادة."
+    }
+   ]
   }
  ]
 }
