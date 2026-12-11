@@ -88,12 +88,12 @@
     R14.presence=o.presence||{};R14.tasks=o.tasks||{};R14.acks=o.acks||{}}
    if(!R14.sub){R14.sub=true;try{if(window.cloudTeamWatch)cloudTeamWatch(t14note)}catch(e){}}
   }catch(e){R14.err='مش قادر أقرا بيانات المناديب من السحابة. اتأكد من الإنترنت.'}
-  R14.busy=false;try{if(cur==='office'||cur==='custody')render()}catch(e){}
+  R14.busy=false;try{if(cur==='office'||cur==='custody'||cur==='week')render()}catch(e){}
  }
  function t14note(ev){if(!ev)return;clearTimeout(R14.timer);
-  R14.timer=setTimeout(()=>{if(cur==='office'||cur==='custody'){R14.at=0;t14pull()}},1500)}
+  R14.timer=setTimeout(()=>{if(cur==='office'||cur==='custody'||cur==='week'){R14.at=0;t14pull()}},1500)}
  window.r14refresh=()=>{R14.at=0;R14.busy=false;return t14pull()};
- setInterval(()=>{if((cur!=='office'&&cur!=='custody')||document.visibilityState!=='visible')return;
+ setInterval(()=>{if((cur!=='office'&&cur!=='custody'&&cur!=='week')||document.visibilityState!=='visible')return;
   if(!window.cloudOfficeRead)return;
   const uids=((R14.feed&&R14.feed.reps)||[]).map(r=>r.uid);if(!uids.length)return;
   cloudOfficeRead(uids).then(o=>{R14.presence=o.presence||{};R14.tasks=o.tasks||{};R14.acks=o.acks||{};
