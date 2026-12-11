@@ -4188,6 +4188,992 @@
      "explain": "الأسعار: ١٠ ثم ١٥ ثم ٢٠ ثم ٢٥ ثم ٣٠."
     }
    ]
+  },
+  {
+   "title": "Unité 1 — Évaluation et Magazine culturel: les repas égyptiens, le koshari, la molokhia, le mahshi, la sobia et le projet final (pp.37-39)",
+   "unit": "Unité 1 · Les repas et les habitudes alimentaires",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Évaluation",
+     "q": "في حوار التقييم، سامي طلب:",
+     "options": [
+      "بيتزا كبيرة بالخضار",
+      "أومليت بالبطاطس",
+      "سلطة",
+      "مكرونة"
+     ],
+     "answer": 0,
+     "explain": "Sami: je voudrais une grande pizza aux légumes."
+    },
+    {
+     "type": "mcq",
+     "topic": "Évaluation",
+     "q": "يوسف طلب أومليت مع:",
+     "options": [
+      "des frites",
+      "du riz",
+      "des pâtes",
+      "de la salade"
+     ],
+     "answer": 0,
+     "explain": "Youssef: une omelette avec des frites."
+    },
+    {
+     "type": "mcq",
+     "topic": "Évaluation",
+     "q": "يوسف عايز كمان:",
+     "options": [
+      "de la salade",
+      "du pain",
+      "un dessert",
+      "une soupe"
+     ],
+     "answer": 0,
+     "explain": "« je veux avoir de la salade aussi »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Évaluation",
+     "q": "سامي شرب إيه؟",
+     "options": [
+      "du jus d'orange frais",
+      "de l'eau minérale",
+      "du coca",
+      "du thé"
+     ],
+     "answer": 0,
+     "explain": "Sami: je prends du jus d'orange frais."
+    },
+    {
+     "type": "mcq",
+     "topic": "Évaluation",
+     "q": "يوسف شرب إيه؟",
+     "options": [
+      "de l'eau minérale",
+      "du jus d'orange",
+      "du café",
+      "de la limonade"
+     ],
+     "answer": 0,
+     "explain": "Youssef: pour moi, de l'eau minérale."
+    },
+    {
+     "type": "mcq",
+     "topic": "Évaluation",
+     "q": "« Voilà vos plats. Bon appétit ! » معناها:",
+     "options": [
+      "اتفضلوا أكلاتكم، بالهنا والشفا",
+      "الحساب كام؟",
+      "تحبوا حاجة تانية؟",
+      "المطعم مقفول"
+     ],
+     "answer": 0,
+     "explain": "bon appétit = بالهنا والشفا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Évaluation",
+     "q": "« Quelques minutes plus tard » معناها:",
+     "options": [
+      "بعد كام دقيقة",
+      "من شوية",
+      "بعد ساعة",
+      "الصبح"
+     ],
+     "answer": 0,
+     "explain": "quelques = بعض/كام، plus tard = بعدين."
+    },
+    {
+     "type": "mcq",
+     "topic": "Évaluation",
+     "q": "« Bienvenue, vous avez choisi vos plats ? » معناها:",
+     "options": [
+      "أهلًا، اخترتم أطباقكم؟",
+      "أهلًا، عايزين الحساب؟",
+      "أهلًا، فين قعدتكم؟",
+      "أهلًا، المطعم كامل"
+     ],
+     "answer": 0,
+     "explain": "choisi = اخترتم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Évaluation",
+     "q": "سامي ويوسف قاعدين في:",
+     "options": [
+      "مطعم",
+      "مدرسة",
+      "محل هدوم",
+      "مكتبة"
+     ],
+     "answer": 0,
+     "explain": "الحوار كله في مطعم: le garçon = الجرسون."
+    },
+    {
+     "type": "mcq",
+     "topic": "Évaluation",
+     "q": "سامي ويوسف قالوا في الآخر:",
+     "options": [
+      "Merci",
+      "Au revoir",
+      "Bonsoir",
+      "Pardon"
+     ],
+     "answer": 0,
+     "explain": "« Les deux amis : Merci. »"
+    },
+    {
+     "type": "tf",
+     "topic": "Évaluation",
+     "q": "Youssef veut de la salade.",
+     "answer": true,
+     "explain": "صح: « je veux avoir de la salade aussi »."
+    },
+    {
+     "type": "tf",
+     "topic": "Évaluation",
+     "q": "Les deux amis commandent du jus.",
+     "answer": false,
+     "explain": "خطأ: سامي بس طلب عصير، يوسف طلب مياه."
+    },
+    {
+     "type": "tf",
+     "topic": "Évaluation",
+     "q": "Sami commande une petite pizza.",
+     "answer": false,
+     "explain": "خطأ: طلب une grande pizza."
+    },
+    {
+     "type": "tf",
+     "topic": "Évaluation",
+     "q": "Sami commande une pizza aux légumes.",
+     "answer": true,
+     "explain": "صح: une grande pizza aux légumes."
+    },
+    {
+     "type": "tf",
+     "topic": "Évaluation",
+     "q": "Le garçon demande aux amis s'ils désirent des boissons.",
+     "answer": true,
+     "explain": "صح: « désirez-vous des boissons ? »"
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je mange ___ salade. »",
+     "options": [
+      "de la",
+      "du",
+      "des",
+      "le"
+     ],
+     "answer": 0,
+     "explain": "salade مؤنث مفرد → de la."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je ne prends pas ___ viande. » (نفي)",
+     "options": [
+      "de",
+      "de la",
+      "des",
+      "du"
+     ],
+     "answer": 0,
+     "explain": "في النفي: ne…pas + de بدون أداة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ je peux avoir de la salade avec mon plat ? »",
+     "options": [
+      "Est-ce que",
+      "Que",
+      "Qu'est-ce que",
+      "Quel"
+     ],
+     "answer": 0,
+     "explain": "السؤال بنعم/لا يبدأ بـ Est-ce que."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Chaque matin, je ___ un thé chaud. »",
+     "options": [
+      "bois",
+      "boit",
+      "boivent",
+      "buvez"
+     ],
+     "answer": 0,
+     "explain": "مع je: bois."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Nous ___ du jus d'orange. »",
+     "options": [
+      "buvons",
+      "boit",
+      "bois",
+      "buvez"
+     ],
+     "answer": 0,
+     "explain": "مع nous: buvons."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Ils ___ de l'eau minérale. »",
+     "options": [
+      "boivent",
+      "boit",
+      "buvons",
+      "bois"
+     ],
+     "answer": 0,
+     "explain": "مع ils: boivent."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Vous ___ du café ? »",
+     "options": [
+      "buvez",
+      "boit",
+      "boivent",
+      "buvons"
+     ],
+     "answer": 0,
+     "explain": "مع vous: buvez."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "تصريف boire مع il/elle:",
+     "options": [
+      "boit",
+      "bois",
+      "boivent",
+      "buvons"
+     ],
+     "answer": 0,
+     "explain": "il/elle boit."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je mange ___ riz. »",
+     "options": [
+      "du",
+      "de la",
+      "des",
+      "de l'"
+     ],
+     "answer": 0,
+     "explain": "riz مذكر مفرد → du."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Il boit ___ eau. »",
+     "options": [
+      "de l'",
+      "du",
+      "de la",
+      "des"
+     ],
+     "answer": 0,
+     "explain": "قبل متحرك: de l'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Nous mangeons ___ fruits. »",
+     "options": [
+      "des",
+      "du",
+      "de la",
+      "de l'"
+     ],
+     "answer": 0,
+     "explain": "جمع → des."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Qu'est-ce que tu n'aimes pas manger ? » معناها:",
+     "options": [
+      "إيه اللي مش بتحب تاكله؟",
+      "إيه اللي بتحب تاكله؟",
+      "إمتى بتاكل؟",
+      "فين بتاكل؟"
+     ],
+     "answer": 0,
+     "explain": "n'aimes pas = مش بتحب (نفي)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Quel est ton plat préféré ? » معناها:",
+     "options": [
+      "إيه أكلك المفضل؟",
+      "مين بيطبخ؟",
+      "فين الأكل؟",
+      "إمتى الأكل؟"
+     ],
+     "answer": 0,
+     "explain": "plat préféré = الطبق المفضل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Écrivez quelques phrases pour préparer une soupe de légumes » معناها:",
+     "options": [
+      "اكتب كام جملة لتحضير شوربة خضار",
+      "اكتب إعلان مطعم",
+      "اكتب قائمة أسعار",
+      "اكتب حوار في محل"
+     ],
+     "answer": 0,
+     "explain": "préparer une soupe de légumes = تحضير شوربة خضار."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "حسب المجلة، الفطار (petit-déjeuner) يكون:",
+     "options": [
+      "خفيف ومهم لبداية اليوم",
+      "أثقل وجبة",
+      "يُأكل بالليل",
+      "ما فيش فطار"
+     ],
+     "answer": 0,
+     "explain": "« Petit-déjeuner : léger et important pour bien commencer la journée. »"
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "الغداء (déjeuner) حسب المجلة هو:",
+     "options": [
+      "الوجبة الرئيسية، غالبًا كاملة وغنية",
+      "وجبة خفيفة",
+      "سندويتش سريع",
+      "مشروب بس"
+     ],
+     "answer": 0,
+     "explain": "« le repas principal, souvent complet et riche »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "العشاء (dîner) حسب المجلة:",
+     "options": [
+      "أخف من الغداء ويُؤكل بالليل",
+      "أثقل من الغداء",
+      "يُؤكل الضهر",
+      "ملغى"
+     ],
+     "answer": 0,
+     "explain": "« plus léger que le déjeuner, pris le soir »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "أي وصف يناسب العشاء؟",
+     "options": [
+      "plus léger que le déjeuner",
+      "le repas principal",
+      "léger et important",
+      "un repas de fête"
+     ],
+     "answer": 0,
+     "explain": "العشاء أخف من الغداء."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "الوجبة اللي فيها « souvent complet et riche » هي:",
+     "options": [
+      "le déjeuner",
+      "le petit-déjeuner",
+      "le dîner",
+      "le goûter"
+     ],
+     "answer": 0,
+     "explain": "الغداء هو الوجبة الكاملة الغنية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Le koshari » في المجلة مكوّن من:",
+     "options": [
+      "riz, lentilles, pâtes et sauce tomate",
+      "poisson et riz",
+      "poulet et frites",
+      "fromage et pain"
+     ],
+     "answer": 0,
+     "explain": "الكشري: أرز وعدس ومكرونة وصلصة طماطم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Les légumes farcis » معناها:",
+     "options": [
+      "الخضار المحشي",
+      "الخضار المسلوق",
+      "الخضار المشوي",
+      "سلطة الخضار"
+     ],
+     "answer": 0,
+     "explain": "farcir = يحشي، farci = محشي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« La molokhia » في المجلة تُقدّم مع:",
+     "options": [
+      "du riz",
+      "du pain",
+      "des frites",
+      "de la salade"
+     ],
+     "answer": 0,
+     "explain": "الصورة: molokhia مع أرز."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« La kofta » هي:",
+     "options": [
+      "كفتة (لحمة مفرومة متبلة)",
+      "سمك مشوي",
+      "دجاج مسلوق",
+      "شوربة عدس"
+     ],
+     "answer": 0,
+     "explain": "kofta = كفتة مشوية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« La moussaka » هي:",
+     "options": [
+      "مسقعة (باذنجان وطماطم)",
+      "ملوخية",
+      "محشي كرنب",
+      "بسبوسة"
+     ],
+     "answer": 0,
+     "explain": "moussaka = مسقعة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Le foul » هو:",
+     "options": [
+      "فول مدمس",
+      "طعمية",
+      "كشري",
+      "فطير"
+     ],
+     "answer": 0,
+     "explain": "foul = الفول."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« La taameya » هي:",
+     "options": [
+      "الطعمية (فلافل مصرية)",
+      "الحمام المحشي",
+      "الكبدة",
+      "البطاطا"
+     ],
+     "answer": 0,
+     "explain": "taameya = طعمية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Le mahshi » هو:",
+     "options": [
+      "المحشي (خضار/ورق محشي)",
+      "شوربة",
+      "حلوى",
+      "مشروب"
+     ],
+     "answer": 0,
+     "explain": "mahshi = محشي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Le hawawshi » هو:",
+     "options": [
+      "عيش محشي لحمة متبلة",
+      "سمك مملح",
+      "جبنة مشوية",
+      "فطيرة تفاح"
+     ],
+     "answer": 0,
+     "explain": "hawawshi = حواوشي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« La basbousa » هي:",
+     "options": [
+      "بسبوسة (حلوى سميد)",
+      "بسكويت",
+      "كيك شوكولاتة",
+      "كنافة"
+     ],
+     "answer": 0,
+     "explain": "basbousa = بسبوسة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "أي طبق من « les spécialités égyptiennes »؟",
+     "options": [
+      "Le mahshi",
+      "Le koshari",
+      "La kofta",
+      "Les légumes farcis"
+     ],
+     "answer": 0,
+     "explain": "في قسم spécialités: moussaka, foul, taameya, mahshi, hawawshi, basbousa."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "أي طبق من « les plats célèbres »؟",
+     "options": [
+      "La kofta",
+      "Le foul",
+      "La basbousa",
+      "Le hawawshi"
+     ],
+     "answer": 0,
+     "explain": "plats célèbres: koshari, légumes farcis, molokhia, kofta."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Le jus de canne à sucre » هو:",
+     "options": [
+      "عصير قصب السكر",
+      "عصير برتقال",
+      "عصير مانجا",
+      "عصير ليمون"
+     ],
+     "answer": 0,
+     "explain": "canne à sucre = قصب السكر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« La Sobia égyptienne » هي:",
+     "options": [
+      "مشروب مصري تقليدي من الأرز/اللبن",
+      "عصير قصب",
+      "شاي أخضر",
+      "قهوة تركية"
+     ],
+     "answer": 0,
+     "explain": "السوبيا مشروب مصري تقليدي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "المشروبان التقليديان المذكوران في المجلة:",
+     "options": [
+      "le jus de canne à sucre et la Sobia",
+      "le coca et le fanta",
+      "le café et le thé",
+      "le lait et l'eau"
+     ],
+     "answer": 0,
+     "explain": "قسم Boissons traditionnelles فيه الاتنين."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Bien manger ensemble, c'est notre tradition ! » معناها:",
+     "options": [
+      "الأكل الجماعي عادة عندنا",
+      "الأكل لوحدنا أفضل",
+      "الأكل السريع عادتنا",
+      "مفيش عادات أكل"
+     ],
+     "answer": 0,
+     "explain": "ensemble = مع بعض، tradition = تقليد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« À table en Égypte » الصورة بتوضح:",
+     "options": [
+      "عيلة بتاكل مع بعض",
+      "مطعم فاضي",
+      "طباخ لوحده",
+      "سوق خضار"
+     ],
+     "answer": 0,
+     "explain": "الصورة: عيلة حوالين السفرة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Ce qu'on aime » في المجلة يشمل:",
+     "options": [
+      "les repas en famille, les saveurs épicées, les produits frais",
+      "les repas seuls, le sucre",
+      "la restauration rapide",
+      "les boissons froides seulement"
+     ],
+     "answer": 0,
+     "explain": "القائمة: repas en famille، saveurs épicées، produits frais، partager et discuter."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "حسب المجلة، الناس في مصر بتحب:",
+     "options": [
+      "partager et discuter autour de la table",
+      "manger debout",
+      "manger très vite",
+      "ne pas parler"
+     ],
+     "answer": 0,
+     "explain": "partager et discuter = يشاركوا ويتكلموا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Le pain baladi » حسب المجلة:",
+     "options": [
+      "يرافق تقريبًا كل الأطباق وهو لذيذ وصحي",
+      "يُؤكل في الفطار بس",
+      "غالي جدًا",
+      "ممنوع في المطاعم"
+     ],
+     "answer": 0,
+     "explain": "« accompagne presque tous les repas. Il est délicieux et sain ! »"
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Le savais-tu ? » معناها:",
+     "options": [
+      "هل كنت تعلم؟",
+      "هل تحب؟",
+      "هل تأكل؟",
+      "هل تعرف الطبخ؟"
+     ],
+     "answer": 0,
+     "explain": "le savais-tu = هل كنت تعلم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "حسب « Comparons nos repas », الناس بتاكل في مصر:",
+     "options": [
+      "أطباق تقليدية غنية بالخضار والحبوب والبقول",
+      "بيتزا كل يوم",
+      "سمك بس",
+      "حلويات بس"
+     ],
+     "answer": 0,
+     "explain": "« plats traditionnels riches en légumes, céréales et épices »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "حسب المجلة، الغداء هو:",
+     "options": [
+      "le repas le plus important",
+      "le repas le plus léger",
+      "un repas inutile",
+      "un repas du matin"
+     ],
+     "answer": 0,
+     "explain": "« Le déjeuner est le repas le plus important. »"
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "حسب المجلة، بيستخدمون كتير:",
+     "options": [
+      "beaucoup de pain",
+      "beaucoup de sucre",
+      "beaucoup de viande",
+      "beaucoup de glace"
+     ],
+     "answer": 0,
+     "explain": "« On utilise beaucoup de pain. »"
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Ensemble, chaque repas est une fête ! » معناها:",
+     "options": [
+      "مع بعض، كل وجبة تبقى عيد",
+      "كل وجبة لوحدها",
+      "الأكل ممنوع",
+      "الوجبات قليلة"
+     ],
+     "answer": 0,
+     "explain": "fête = عيد/احتفال."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Bien manger, c'est prendre soin de soi » معناها:",
+     "options": [
+      "الأكل الصحي اهتمام بالنفس",
+      "الأكل الكتير صحة",
+      "الأكل السريع أحسن",
+      "الأكل مش مهم"
+     ],
+     "answer": 0,
+     "explain": "prendre soin de soi = يهتم بنفسه."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« À retenir » في آخر الصفحة:",
+     "options": [
+      "ملخص النقاط المهمة",
+      "قائمة أسعار",
+      "أسماء الطلبة",
+      "عنوان المطعم"
+     ],
+     "answer": 0,
+     "explain": "À retenir = اللي لازم يتذكر/يُحفظ."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "حسب « Et toi en France ? » السؤال هو:",
+     "options": [
+      "Quel est ton repas préféré ?",
+      "Où est la France ?",
+      "Qui mange ?",
+      "Combien coûte le repas ?"
+     ],
+     "answer": 0,
+     "explain": "نفس السؤال موجّه لطالب في فرنسا: إيه وجبتك المفضلة؟"
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Les repas égyptiens » عنوان المقال معناه:",
+     "options": [
+      "الأكلات المصرية",
+      "المطاعم الفرنسية",
+      "الوجبات السريعة",
+      "الحلويات الشرقية"
+     ],
+     "answer": 0,
+     "explain": "repas égyptiens = الأكل المصري."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« Culture » في الشريط الأخضر تدل إن الصفحة:",
+     "options": [
+      "صفحة ثقافية",
+      "صفحة رياضة",
+      "صفحة أسئلة امتحان",
+      "صفحة إعلانات"
+     ],
+     "answer": 0,
+     "explain": "Magazine culturel = مجلة ثقافية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« N° 1 • Octobre » في المجلة تعني:",
+     "options": [
+      "العدد الأول في شهر أكتوبر",
+      "الصفحة الأولى في مايو",
+      "الطبعة الأخيرة",
+      "شهر يناير"
+     ],
+     "answer": 0,
+     "explain": "octobre = أكتوبر، N° = رقم/عدد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« les saveurs épicées » معناها:",
+     "options": [
+      "المذاقات الحارة/المتبلة",
+      "المذاقات السكرية",
+      "المذاقات المرة",
+      "المذاقات الحامية"
+     ],
+     "answer": 0,
+     "explain": "épicé = حار/متبل بالتوابل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Magazine",
+     "q": "« les produits frais » معناها:",
+     "options": [
+      "المنتجات الطازجة",
+      "المعلبات",
+      "المجمدات",
+      "البقايا"
+     ],
+     "answer": 0,
+     "explain": "frais = طازج."
+    },
+    {
+     "type": "mcq",
+     "topic": "Auto-évaluation",
+     "q": "« Maintenant, je suis capable de… » معناها:",
+     "options": [
+      "دلوقتي أنا قادر إني…",
+      "دلوقتي أنا مش قادر…",
+      "أنا كنت قادر…",
+      "أنا لازم أكون…"
+     ],
+     "answer": 0,
+     "explain": "je suis capable de = أنا قادر على."
+    },
+    {
+     "type": "mcq",
+     "topic": "Auto-évaluation",
+     "q": "من كفايات الدرس الرابع: « faire la liaison avec le son »:",
+     "options": [
+      "[z]",
+      "[t]",
+      "[s]",
+      "[n]"
+     ],
+     "answer": 0,
+     "explain": "الكفاية الخامسة: الوصل بصوت [z]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Auto-évaluation",
+     "q": "« identifier les ingrédients d'un plat préféré » معناها:",
+     "options": [
+      "يتعرّف على مكونات طبق مفضل",
+      "يعمل طبق جديد",
+      "يطلب من المطعم",
+      "يحسب الحساب"
+     ],
+     "answer": 0,
+     "explain": "ingrédients = مكونات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Auto-évaluation",
+     "q": "« commander un plat au restaurant » معناها:",
+     "options": [
+      "يطلب طبق في المطعم",
+      "يطبخ في البيت",
+      "يدفع الحساب",
+      "يجلس على الطرابيزة"
+     ],
+     "answer": 0,
+     "explain": "commander = يطلب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Auto-évaluation",
+     "q": "درجات التقييم في الجدول تبدأ بـ:",
+     "options": [
+      "Faible",
+      "Excellent",
+      "Bien",
+      "Très bien"
+     ],
+     "answer": 0,
+     "explain": "الترتيب: Faible → Moyen → Bien → Très bien → Excellent."
+    },
+    {
+     "type": "mcq",
+     "topic": "Auto-évaluation",
+     "q": "« Très bien » في جدول التقييم معناها:",
+     "options": [
+      "جيد جدًا",
+      "ضعيف",
+      "متوسط",
+      "ممتاز"
+     ],
+     "answer": 0,
+     "explain": "très bien = جيد جدًا، وأعلى منها Excellent."
+    },
+    {
+     "type": "mcq",
+     "topic": "Projet final",
+     "q": "« Vous êtes un blogueur culinaire » معناها:",
+     "options": [
+      "إنت مدوّن متخصص في الأكل",
+      "إنت طباخ في مطعم",
+      "إنت جرسون",
+      "إنت صاحب محل"
+     ],
+     "answer": 0,
+     "explain": "blogueur culinaire = مدون طعام."
+    },
+    {
+     "type": "mcq",
+     "topic": "Projet final",
+     "q": "المشروع النهائي يطلب أن:",
+     "options": [
+      "تقدم طبقك المفضل وتوصف مكوناته ورأيك وتوصي بالمطعم",
+      "تحسب الحساب",
+      "تكتب قائمة أسعار",
+      "تصمم إعلان"
+     ],
+     "answer": 0,
+     "explain": "Présentez votre plat préféré، décrivez ses ingrédients، donnez votre avis…"
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب وجبات اليوم حسب ترتيبها:",
+     "items": [
+      "Petit-déjeuner",
+      "Déjeuner",
+      "Dîner"
+     ],
+     "explain": "الفطار الصبح، الغداء الضهر، العشاء بالليل."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب الحوار:",
+     "items": [
+      "Le garçon : Bienvenue, vous avez choisi vos plats ?",
+      "Sami : Oui, je voudrais une grande pizza aux légumes.",
+      "Youssef : Et pour moi, une omelette avec des frites.",
+      "Le garçon : Désirez-vous des boissons ?",
+      "Sami : Oui, je prends du jus d'orange frais."
+     ],
+     "explain": "الجرسون يسأل، سامي يطلب، يوسف يطلب، سؤال المشروبات، الإجابة."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب من الأخف للأثقل في يوم الأكل:",
+     "items": [
+      "Le petit-déjeuner (léger)",
+      "Le dîner (plus léger que le déjeuner)",
+      "Le déjeuner (repas principal)"
+     ],
+     "explain": "حسب المجلة: الفطار خفيف، العشاء أخف من الغداء، الغداء الوجبة الرئيسية."
+    }
+   ]
   }
  ]
 }
