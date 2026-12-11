@@ -5174,6 +5174,1331 @@
      "explain": "حسب المجلة: الفطار خفيف، العشاء أخف من الغداء، الغداء الوجبة الرئيسية."
     }
    ]
+  },
+  {
+   "title": "Leçon 2.1: Au magasin de vêtements — le texte de Léa, les vêtements, les couleurs, la taille et le prix, quel/quelle et l'intonation exclamative (pp.44-51)",
+   "unit": "Unité 2 · Les vêtements et la mode",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "ليا بتروح محل الموضة عادة مع:",
+     "options": [
+      "أمها",
+      "صاحبتها",
+      "أخوها",
+      "لوحدها"
+     ],
+     "answer": 0,
+     "explain": "« Léa va à la boutique de mode avec sa mère »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "ليا عايزة تشتري فستان:",
+     "options": [
+      "أزرق",
+      "أحمر",
+      "أسود",
+      "أصفر"
+     ],
+     "answer": 0,
+     "explain": "« une robe bleue et des chaussures noires »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "المناسبة اللي بتشتري عشانها:",
+     "options": [
+      "حفلة (une fête)",
+      "المدرسة",
+      "السفر",
+      "الرياضة"
+     ],
+     "answer": 0,
+     "explain": "« pour une fête »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "في المحل فيه كتير من:",
+     "options": [
+      "البناطيل والجيبات والبلوفرات والتيشيرتات",
+      "الأحذية بس",
+      "الحقائب بس",
+      "الكتب"
+     ],
+     "answer": 0,
+     "explain": "« des pantalons, des jupes, des pulls et des tee-shirts »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "الفستان اللي البائع وراه لليا سعره:",
+     "options": [
+      "40 يورو",
+      "35 يورو",
+      "25 يورو",
+      "50 يورو"
+     ],
+     "answer": 0,
+     "explain": "« La robe coûte 40 euros. »"
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "ليا جرّبت كمان:",
+     "options": [
+      "جاكيت أحمر",
+      "فستان أخضر",
+      "حزام",
+      "قبعة"
+     ],
+     "answer": 0,
+     "explain": "« Elle essaie aussi une veste rouge »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "في الآخر ليا فضّلت:",
+     "options": [
+      "الفستان الأزرق",
+      "الجاكيت الأحمر",
+      "الشوز الأسود",
+      "البلوفر"
+     ],
+     "answer": 0,
+     "explain": "« mais elle préfère la robe bleue »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "أم ليا اشترت:",
+     "options": [
+      "بالطو وإيشارب",
+      "فستان وحزام",
+      "جزمة وقبعة",
+      "بلوفر وجيبة"
+     ],
+     "answer": 0,
+     "explain": "« Sa mère achète aussi un manteau et une écharpe. »"
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "شعور ليا في النهاية:",
+     "options": [
+      "مبسوطة جدًا من مشترياتها",
+      "زعلانة",
+      "متعبة",
+      "خايفة"
+     ],
+     "answer": 0,
+     "explain": "« Léa est très contente de ses achats. »"
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "كلمة « le vendeur » معناها:",
+     "options": [
+      "البائع",
+      "المشتري",
+      "الزبون",
+      "صاحب المحل"
+     ],
+     "answer": 0,
+     "explain": "vendeur = البائع، client = الزبون."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« elle essaie une veste » معناها:",
+     "options": [
+      "بتقيس/بتجرّب جاكيت",
+      "بتشتري جاكيت",
+      "بتبيع جاكيت",
+      "بتغسل جاكيت"
+     ],
+     "answer": 0,
+     "explain": "essayer = يجرّب/يقيس."
+    },
+    {
+     "type": "mcq",
+     "topic": "Document",
+     "q": "« des chaussures noires » معناها:",
+     "options": [
+      "جزمة سوداء",
+      "شراب أسود",
+      "قبعة سوداء",
+      "حقيبة سوداء"
+     ],
+     "answer": 0,
+     "explain": "chaussures = أحذية، noires = سوداء."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Léa va au magasin avec son amie.",
+     "answer": false,
+     "explain": "خطأ: مع أمها."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Léa achète une robe bleue.",
+     "answer": true,
+     "explain": "صح: هي فضّلت الفستان الأزرق."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "La veste rouge coûte 40 euros.",
+     "answer": false,
+     "explain": "خطأ: الفستان هو 40 يورو."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "La mère de Léa achète un manteau et une écharpe.",
+     "answer": true,
+     "explain": "صح: حسب النص."
+    },
+    {
+     "type": "tf",
+     "topic": "Document",
+     "q": "Léa est triste à la fin.",
+     "answer": false,
+     "explain": "خطأ: هي très contente."
+    },
+    {
+     "type": "mcq",
+     "topic": "Affiche",
+     "q": "اسم المحل في الإعلان:",
+     "options": [
+      "Boutique Fashion Style",
+      "Boutique Le Caire",
+      "Mode Paris",
+      "Vêtements Rana"
+     ],
+     "answer": 0,
+     "explain": "الإعلان مكتوب عليه Boutique Fashion Style."
+    },
+    {
+     "type": "mcq",
+     "topic": "Affiche",
+     "q": "« GRANDE PROMOTION CETTE SEMAINE » معناها:",
+     "options": [
+      "تخفيضات كبيرة الأسبوع ده",
+      "تخفيضات النهاردة بس",
+      "افتتاح جديد",
+      "إغلاق المحل"
+     ],
+     "answer": 0,
+     "explain": "cette semaine = الأسبوع ده."
+    },
+    {
+     "type": "mcq",
+     "topic": "Affiche",
+     "q": "سعر « Robe rouge » في العرض:",
+     "options": [
+      "40 euros",
+      "35 euros",
+      "25 euros",
+      "45 euros"
+     ],
+     "answer": 0,
+     "explain": "PRIX SPÉCIAUX: Robe rouge 40 €."
+    },
+    {
+     "type": "mcq",
+     "topic": "Affiche",
+     "q": "سعر « Veste rouge »:",
+     "options": [
+      "35 euros",
+      "40 euros",
+      "25 euros",
+      "30 euros"
+     ],
+     "answer": 0,
+     "explain": "Veste rouge 35 €."
+    },
+    {
+     "type": "mcq",
+     "topic": "Affiche",
+     "q": "سعر « Chaussures »:",
+     "options": [
+      "25 euros",
+      "35 euros",
+      "40 euros",
+      "20 euros"
+     ],
+     "answer": 0,
+     "explain": "Chaussures 25 €."
+    },
+    {
+     "type": "mcq",
+     "topic": "Affiche",
+     "q": "أي حاجة أغلى في العرض؟",
+     "options": [
+      "La robe rouge",
+      "La veste rouge",
+      "Les chaussures",
+      "كلهم بنفس السعر"
+     ],
+     "answer": 0,
+     "explain": "40 > 35 > 25."
+    },
+    {
+     "type": "mcq",
+     "topic": "Affiche",
+     "q": "« LARGE CHOIX POUR FEMMES, HOMMES ET ENFANTS » معناها:",
+     "options": [
+      "تشكيلة كبيرة للنساء والرجال والأطفال",
+      "ملابس نساء بس",
+      "ملابس أطفال بس",
+      "ملابس رجالي بس"
+     ],
+     "answer": 0,
+     "explain": "large choix = تشكيلة واسعة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Affiche",
+     "q": "عنوان المحل:",
+     "options": [
+      "15 rue de Paris",
+      "15 rue du Caire",
+      "40 rue de Paris",
+      "25 avenue de Paris"
+     ],
+     "answer": 0,
+     "explain": "ADRESSE: 15 rue de Paris."
+    },
+    {
+     "type": "mcq",
+     "topic": "Affiche",
+     "q": "المحل مفتوح:",
+     "options": [
+      "من 9 صباحًا لـ9 مساءً",
+      "من 9 لـ5",
+      "من 11 لـ11",
+      "24 ساعة"
+     ],
+     "answer": 0,
+     "explain": "OUVERT de 9h à 21h."
+    },
+    {
+     "type": "mcq",
+     "topic": "Affiche",
+     "q": "« VENEZ DÉCOUVRIR NOTRE NOUVELLE COLLECTION » معناها:",
+     "options": [
+      "تعالوا شوفوا التشكيلة الجديدة",
+      "تعالوا ادفعوا الحساب",
+      "المحل مقفول",
+      "التشكيلة القديمة"
+     ],
+     "answer": 0,
+     "explain": "nouvelle collection = التشكيلة الجديدة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Affiche",
+     "q": "« PRÉPAREZ VOS FÊTES AVEC NOS NOUVEAUX VÊTEMENTS » معناها:",
+     "options": [
+      "استعدوا لحفلاتكم بهدومنا الجديدة",
+      "الحفلات ممنوعة",
+      "هدوم الحفلات غالية",
+      "الحفلة في المحل"
+     ],
+     "answer": 0,
+     "explain": "préparez = استعدوا، vêtements = ملابس."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« une chemise » هي:",
+     "options": [
+      "قميص",
+      "تيشيرت",
+      "بلوفر",
+      "جاكيت"
+     ],
+     "answer": 0,
+     "explain": "chemise = قميص."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un polo » هو:",
+     "options": [
+      "تيشيرت بياقة وأزرار",
+      "قميص طويل",
+      "بلوفر صوف",
+      "جاكيت جينز"
+     ],
+     "answer": 0,
+     "explain": "polo قميص قصير بياقة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un sweat » هو:",
+     "options": [
+      "سويت شيرت (بلوفر رياضي)",
+      "بنطلون رياضي",
+      "شراب",
+      "كاب"
+     ],
+     "answer": 0,
+     "explain": "sweat = سويت شيرت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« une blouse » هي:",
+     "options": [
+      "بلوزة",
+      "بنطلون",
+      "جيبة",
+      "حزام"
+     ],
+     "answer": 0,
+     "explain": "blouse = بلوزة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« une veste » هي:",
+     "options": [
+      "جاكيت",
+      "جيبة",
+      "قميص",
+      "حقيبة"
+     ],
+     "answer": 0,
+     "explain": "veste = جاكيت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un jean » هو:",
+     "options": [
+      "بنطلون جينز",
+      "جاكيت جينز",
+      "قميص قطني",
+      "حزام جلد"
+     ],
+     "answer": 0,
+     "explain": "jean = بنطلون جينز."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« une salopette » هي:",
+     "options": [
+      "أفرول (أوفرفول)",
+      "شورت",
+      "جيبة قصيرة",
+      "بلوفر"
+     ],
+     "answer": 0,
+     "explain": "salopette = أفرول."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un legging » هو:",
+     "options": [
+      "بنطلون ضيق مرن",
+      "بنطلون واسع",
+      "جيبة",
+      "شراب طويل"
+     ],
+     "answer": 0,
+     "explain": "legging = بنطلون ضيق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un pantalon de jogging » هو:",
+     "options": [
+      "بنطلون رياضي",
+      "بنطلون قماش",
+      "شورت",
+      "بيجامة"
+     ],
+     "answer": 0,
+     "explain": "jogging = رياضي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un short » هو:",
+     "options": [
+      "شورت",
+      "بنطلون طويل",
+      "جيبة",
+      "بلوفر"
+     ],
+     "answer": 0,
+     "explain": "short = شورت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "أي واحد من « les hauts »؟",
+     "options": [
+      "un pull",
+      "un jean",
+      "une jupe",
+      "un legging"
+     ],
+     "answer": 0,
+     "explain": "hauts: t-shirt, chemise, polo, pull, sweat, blouse, veste."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "أي واحد من « les bas »؟",
+     "options": [
+      "une jupe",
+      "une chemise",
+      "un polo",
+      "une veste"
+     ],
+     "answer": 0,
+     "explain": "bas: pantalon, jean, short, jupe, legging, salopette, jogging."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un ensemble » هو:",
+     "options": [
+      "طقم (قطعتين متناسقتين)",
+      "فستان",
+      "جاكيت",
+      "حقيبة"
+     ],
+     "answer": 0,
+     "explain": "ensemble = طقم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« des lunettes » هي:",
+     "options": [
+      "نظارة",
+      "ساعة",
+      "قبعة",
+      "حزام"
+     ],
+     "answer": 0,
+     "explain": "lunettes = نظارة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un chapeau » هو:",
+     "options": [
+      "قبعة",
+      "بونيه صوف",
+      "إيشارب",
+      "شراب"
+     ],
+     "answer": 0,
+     "explain": "chapeau = قبعة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un bonnet » هو:",
+     "options": [
+      "بونيه صوف للراس",
+      "قبعة شمس",
+      "كاب",
+      "إيشارب"
+     ],
+     "answer": 0,
+     "explain": "bonnet = بونيه."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« des gants » هي:",
+     "options": [
+      "جوانتي",
+      "شراب",
+      "حزام",
+      "نظارة"
+     ],
+     "answer": 0,
+     "explain": "gants = جوانتي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« des bottes » هي:",
+     "options": [
+      "بوت (جزمة طويلة)",
+      "شبشب",
+      "كوتشي",
+      "شراب"
+     ],
+     "answer": 0,
+     "explain": "bottes = بوت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« des sandales » هي:",
+     "options": [
+      "صندل",
+      "بوت",
+      "كوتشي",
+      "جزم رجالي"
+     ],
+     "answer": 0,
+     "explain": "sandales = صندل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un manteau » هو:",
+     "options": [
+      "بالطو",
+      "بلوفر",
+      "قميص",
+      "شورت"
+     ],
+     "answer": 0,
+     "explain": "manteau = بالطو."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« une écharpe » هي:",
+     "options": [
+      "إيشارب/شال",
+      "قبعة",
+      "حزام",
+      "جوانتي"
+     ],
+     "answer": 0,
+     "explain": "écharpe = إيشارب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "في الشتا نلبس:",
+     "options": [
+      "un manteau, un bonnet, des gants, des bottes",
+      "un short, des sandales",
+      "un t-shirt, un chapeau",
+      "une jupe, des lunettes"
+     ],
+     "answer": 0,
+     "explain": "« selon la saison »: الشتا = بالطو وبونيه وجوانتي وبوت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "في الصيف نلبس:",
+     "options": [
+      "un t-shirt, un short, des sandales, un chapeau",
+      "un manteau, une écharpe",
+      "des gants, des bottes",
+      "un pull en laine"
+     ],
+     "answer": 0,
+     "explain": "الصيف: تيشيرت وشورت وصندل وقبعة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« À la maison, je porte… » المناسب:",
+     "options": [
+      "un pantalon de jogging et un sweat",
+      "des bottes et un manteau",
+      "des sandales et un chapeau",
+      "une écharpe"
+     ],
+     "answer": 0,
+     "explain": "في البيت: هدوم مريحة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« À la plage, on peut mettre… » المناسب:",
+     "options": [
+      "un short, des sandales et des lunettes",
+      "un manteau et des gants",
+      "des bottes et une écharpe",
+      "un ensemble en laine"
+     ],
+     "answer": 0,
+     "explain": "على البحر: شورت وصندل ونظارة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« Pour sortir, je préfère porter… » المناسب:",
+     "options": [
+      "une chemise et un pantalon",
+      "un legging de sport",
+      "des sandales de plage",
+      "un bonnet"
+     ],
+     "answer": 0,
+     "explain": "للخروج: قميص وبنطلون."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« le noir » و « le blanc » هما:",
+     "options": [
+      "أسود وأبيض",
+      "أحمر وأزرق",
+      "أخضر وأصفر",
+      "بني ورمادي"
+     ],
+     "answer": 0,
+     "explain": "noir = أسود، blanc = أبيض."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« le vert » هو:",
+     "options": [
+      "أخضر",
+      "أزرق",
+      "أصفر",
+      "بني"
+     ],
+     "answer": 0,
+     "explain": "vert = أخضر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« le violet » هو:",
+     "options": [
+      "بنفسجي",
+      "وردي",
+      "بيج",
+      "رمادي"
+     ],
+     "answer": 0,
+     "explain": "violet = بنفسجي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« le rose » هو:",
+     "options": [
+      "وردي",
+      "بنفسجي",
+      "أحمر",
+      "برتقالي"
+     ],
+     "answer": 0,
+     "explain": "rose = وردي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« le beige » هو:",
+     "options": [
+      "بيج",
+      "بني غامق",
+      "رمادي",
+      "أصفر"
+     ],
+     "answer": 0,
+     "explain": "beige = بيج."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« le gris » هو:",
+     "options": [
+      "رمادي",
+      "بني",
+      "أسود",
+      "أبيض"
+     ],
+     "answer": 0,
+     "explain": "gris = رمادي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« le marron » هو:",
+     "options": [
+      "بني",
+      "بيج",
+      "برتقالي",
+      "أحمر"
+     ],
+     "answer": 0,
+     "explain": "marron = بني."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« des chaussures ___ » (مؤنث جمع)",
+     "options": [
+      "noires",
+      "noir",
+      "noirs",
+      "noire"
+     ],
+     "answer": 0,
+     "explain": "chaussures جمع مؤنث → noires."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« un pull ___ » (مذكر مفرد)",
+     "options": [
+      "jaune",
+      "jaunes",
+      "jaune(s)",
+      "jaunee"
+     ],
+     "answer": 0,
+     "explain": "pull مذكر مفرد → jaune (نفس الشكل)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« une jupe ___ »",
+     "options": [
+      "verte",
+      "vert",
+      "verts",
+      "vertes"
+     ],
+     "answer": 0,
+     "explain": "jupe مؤنث مفرد → verte."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« des chemises ___ »",
+     "options": [
+      "vertes",
+      "verte",
+      "verts",
+      "vert"
+     ],
+     "answer": 0,
+     "explain": "chemises جمع مؤنث → vertes."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« une veste orange » و « une jupe marron »: ليه مفيش تطابق؟",
+     "options": [
+      "لأن orange و marron أصلهم أسماء، فبيبقوا ثابتين",
+      "لأنهم مؤنث",
+      "لأنهم جمع",
+      "غلط في الجملة"
+     ],
+     "answer": 0,
+     "explain": "قاعدة: الألوان المأخوذة من أسماء (orange, marron) لا تتغير."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« Ma mère aime les robes bleu ___ . »",
+     "options": [
+      "foncé",
+      "foncée",
+      "foncés",
+      "foncées"
+     ],
+     "answer": 0,
+     "explain": "في الكتاب: les robes bleu foncé — اللون المركب (bleu foncé) يبقى ثابتًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "« Quelle est ta couleur préférée ? » معناها:",
+     "options": [
+      "إيه لونك المفضل؟",
+      "إيه مقاسك؟",
+      "إيه سعر الجاكيت؟",
+      "إيه اسم المحل؟"
+     ],
+     "answer": 0,
+     "explain": "couleur préférée = اللون المفضل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Couleurs",
+     "q": "لو اللون المفضل « le bleu » فالجملة:",
+     "options": [
+      "Le bleu, c'est ma couleur préférée",
+      "Le bleu, c'est mon couleur préféré",
+      "La bleu, c'est ma couleur préférée",
+      "Les bleus, c'est ma couleur préférée"
+     ],
+     "answer": 0,
+     "explain": "couleur مؤنث → ma couleur préférée."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« Quelle est ta taille ? » معناها:",
+     "options": [
+      "إيه مقاسك؟",
+      "إيه طولك بالسنتيمتر؟",
+      "إيه سعرك؟",
+      "إيه لونك؟"
+     ],
+     "answer": 0,
+     "explain": "la taille = المقاس في الهدوم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« Quelle est votre pointure ? » معناها:",
+     "options": [
+      "إيه مقاس جزمتك؟",
+      "إيه طولك؟",
+      "إيه وزنك؟",
+      "إيه مقاس قميصك؟"
+     ],
+     "answer": 0,
+     "explain": "la pointure = مقاس الأحذية (38 moyenne في الحوار)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« C'est trop grand » معناها:",
+     "options": [
+      "ده كبير أوي",
+      "ده صغير أوي",
+      "ده غالي أوي",
+      "ده جميل أوي"
+     ],
+     "answer": 0,
+     "explain": "trop = أوي/زيادة، grand = كبير."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« C'est trop petit » معناها:",
+     "options": [
+      "ده صغير أوي",
+      "ده كبير أوي",
+      "ده رخيص أوي",
+      "ده طويل أوي"
+     ],
+     "answer": 0,
+     "explain": "petit = صغير."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« Ça te va bien ! » معناها:",
+     "options": [
+      "ده لايق عليك",
+      "ده غالي عليك",
+      "ده مش مقاسك",
+      "ده قديم"
+     ],
+     "answer": 0,
+     "explain": "aller bien à qqn = يليق عليه."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« J'aime ce vêtement » معناها:",
+     "options": [
+      "بحب الهدوم دي",
+      "مش بحب الهدوم دي",
+      "عايز أبيع الهدوم دي",
+      "هدوم جديدة"
+     ],
+     "answer": 0,
+     "explain": "vêtement = قطعة ملابس."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« Quel est le prix de cette jupe ? » معناها:",
+     "options": [
+      "إيه سعر الجيبة دي؟",
+      "إيه مقاس الجيبة دي؟",
+      "إيه لون الجيبة دي؟",
+      "مين لبس الجيبة دي؟"
+     ],
+     "answer": 0,
+     "explain": "le prix = السعر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expressions",
+     "q": "« Combien coûte la robe ? » معناها:",
+     "options": [
+      "الفستان بكام؟",
+      "الفستان مقاسه إيه؟",
+      "الفستان لونه إيه؟",
+      "الفستان فين؟"
+     ],
+     "answer": 0,
+     "explain": "combien coûte = بكام."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ chemises préfères-tu ? »",
+     "options": [
+      "Quelles",
+      "Quel",
+      "Quelle",
+      "Quels"
+     ],
+     "answer": 0,
+     "explain": "chemises جمع مؤنث → quelles."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ tenue achètes-tu pour le concert ? »",
+     "options": [
+      "Quelle",
+      "Quel",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "tenue مؤنث مفرد → quelle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ est le prix de ce jean ? »",
+     "options": [
+      "Quel",
+      "Quelle",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "le prix مذكر مفرد → quel."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ accessoires préfères-tu ? »",
+     "options": [
+      "Quels",
+      "Quel",
+      "Quelle",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "accessoires جمع مذكر → quels."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ est votre taille ? »",
+     "options": [
+      "Quelle",
+      "Quel",
+      "Quels",
+      "Quelles"
+     ],
+     "answer": 0,
+     "explain": "taille مؤنث → quelle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ vêtements préférez-vous ? »",
+     "options": [
+      "Quels",
+      "Quelles",
+      "Quel",
+      "Quelle"
+     ],
+     "answer": 0,
+     "explain": "vêtements جمع مذكر → quels."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ jolie robe ! » هي جملة:",
+     "options": [
+      "تعجبية (exclamative)",
+      "استفهامية",
+      "أمرية",
+      "منفية"
+     ],
+     "answer": 0,
+     "explain": "علامة التعجب ! → exclamative."
+    },
+    {
+     "type": "mcq",
+     "topic": "Intonation",
+     "q": "في الجملة التعجبية الفرنسية النبرة:",
+     "options": [
+      "بتطلع في الأول وتنزل في الآخر",
+      "بتنزل في الأول وتطلع في الآخر",
+      "ثابتة",
+      "بتطلع بس"
+     ],
+     "answer": 0,
+     "explain": "« L'intonation monte en début de phrase et baisse en fin de phrase »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Intonation",
+     "q": "« Quel joli pull ! » دي جملة:",
+     "options": [
+      "تعجبية",
+      "استفهامية",
+      "إخبارية",
+      "أمرية"
+     ],
+     "answer": 0,
+     "explain": "فيها quel + اسم + ! بدون علامة استفهام."
+    },
+    {
+     "type": "mcq",
+     "topic": "Intonation",
+     "q": "« Quel pantalon voulez-vous ? » دي جملة:",
+     "options": [
+      "استفهامية",
+      "تعجبية",
+      "أمرية",
+      "منفية"
+     ],
+     "answer": 0,
+     "explain": "فيها علامة استفهام وسؤال عن الاختيار."
+    },
+    {
+     "type": "mcq",
+     "topic": "Intonation",
+     "q": "في حوار طارق، البائع سأله الأول عن:",
+     "options": [
+      "البنطلون اللي عايزه",
+      "مقاس الجزمة",
+      "السعر",
+      "اسمه"
+     ],
+     "answer": 0,
+     "explain": "« Quel pantalon voulez-vous, monsieur ? »"
+    },
+    {
+     "type": "mcq",
+     "topic": "Intonation",
+     "q": "طارق قال عن الجاكيت:",
+     "options": [
+      "« C'est très modé, quelle élégante veste ! »",
+      "« C'est trop cher »",
+      "« Je n'aime pas »",
+      "« C'est trop petit »"
+     ],
+     "answer": 0,
+     "explain": "أعجبه الجاكيت: موديل جدًا وأنيق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Intonation",
+     "q": "مقاس جزمة طارق:",
+     "options": [
+      "38 moyenne",
+      "40",
+      "36",
+      "42"
+     ],
+     "answer": 0,
+     "explain": "« Ma pointure est 38 moyenne. »"
+    },
+    {
+     "type": "mcq",
+     "topic": "Intonation",
+     "q": "« Je peux essayer les chaussures noires ? » معناها:",
+     "options": [
+      "أقدر أقيس الجزمة السوداء؟",
+      "أقدر أشتري الجزمة السوداء؟",
+      "الجزمة السوداء غالية؟",
+      "فين الجزمة السوداء؟"
+     ],
+     "answer": 0,
+     "explain": "essayer = يقيس/يجرّب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Intonation",
+     "q": "« À votre service, monsieur » معناها:",
+     "options": [
+      "تحت أمرك يا فندم",
+      "الحساب كام",
+      "المحل قفل",
+      "استنى بره"
+     ],
+     "answer": 0,
+     "explain": "à votre service = في خدمتك."
+    },
+    {
+     "type": "mcq",
+     "topic": "Intonation",
+     "q": "« Je voudrais le pantalon bleu » معناها:",
+     "options": [
+      "عايز البنطلون الأزرق",
+      "عايز أبيع البنطلون الأزرق",
+      "البنطلون الأزرق غالي",
+      "البنطلون الأزرق مش موجود"
+     ],
+     "answer": 0,
+     "explain": "je voudrais = عايز (بأدب)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Intonation",
+     "q": "« Quelles belles chaussures ! » دي:",
+     "options": [
+      "تعجبية: إيه الجزم الحلوة دي!",
+      "استفهامية: الجزم فين؟",
+      "أمرية: اشتري الجزم",
+      "منفية: مش الجزم"
+     ],
+     "answer": 0,
+     "explain": "تعجب بإعجاب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Tâche finale",
+     "q": "المهمة النهائية تطلب تصميم:",
+     "options": [
+      "إعلان لمحل ملابس مثالي",
+      "قائمة مطعم",
+      "جدول مدرسي",
+      "خريطة مدينة"
+     ],
+     "answer": 0,
+     "explain": "« Créez l'affiche de votre magasin de vêtements idéal »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Tâche finale",
+     "q": "عدد الكلمات المطلوب في الإعلان:",
+     "options": [
+      "من 25 لـ30 كلمة",
+      "50 كلمة",
+      "100 كلمة",
+      "10 كلمات"
+     ],
+     "answer": 0,
+     "explain": "« Écrivez de 25 à 30 mots »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Tâche finale",
+     "q": "من عناصر الإعلان المطلوبة:",
+     "options": [
+      "اسم المحل، الهدوم، الألوان، الأسعار، العروض، المواعيد، صورة",
+      "اسم المحل بس",
+      "الأسعار بس",
+      "صورة بس"
+     ],
+     "answer": 0,
+     "explain": "القائمة الكاملة في التكليف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Tâche finale",
+     "q": "« les horaires d'ouverture » معناها:",
+     "options": [
+      "مواعيد الفتح",
+      "الأسعار",
+      "العروض",
+      "العنوان"
+     ],
+     "answer": 0,
+     "explain": "horaires = مواعيد، ouverture = فتح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Tâche finale",
+     "q": "من كفايات الدرس: « reconnaître le vocabulaire des vêtements » معناها:",
+     "options": [
+      "يتعرّف على مفردات الملابس",
+      "يخيط الملابس",
+      "يبيع الملابس",
+      "يغسل الملابس"
+     ],
+     "answer": 0,
+     "explain": "reconnaître = يتعرف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Tâche finale",
+     "q": "« utiliser les adjectifs de couleurs » معناها:",
+     "options": [
+      "يستخدم صفات الألوان",
+      "يشتري ألوان",
+      "يمزج ألوان",
+      "يبيع ألوان"
+     ],
+     "answer": 0,
+     "explain": "adjectifs de couleurs = صفات الألوان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Tâche finale",
+     "q": "« distinguer l'intonation avec quel exclamatif » معناها:",
+     "options": [
+      "يفرّق بين نبرة quel التعجبية وغيرها",
+      "ينطق quel بس",
+      "يكتب quel",
+      "يمسح quel"
+     ],
+     "answer": 0,
+     "explain": "distinguer = يفرّق/يميّز."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب من الأرخص للأغلى حسب إعلان Fashion Style:",
+     "items": [
+      "Chaussures (25 €)",
+      "Veste rouge (35 €)",
+      "Robe rouge (40 €)"
+     ],
+     "explain": "الأسعار في الإعلان: 25 ثم 35 ثم 40."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب الحوار في المحل:",
+     "items": [
+      "Le vendeur : Quel pantalon voulez-vous, monsieur ?",
+      "Tarek : Je voudrais le pantalon bleu.",
+      "Le vendeur : Et que pensez-vous de cette veste ?",
+      "Tarek : C'est très mode, quelle élégante veste !",
+      "Le vendeur : Quelles chaussures préférez-vous ?"
+     ],
+     "explain": "الترتيب حسب حوار طارق في الكتاب ص.50."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب الملابس من الراس للرجلين:",
+     "items": [
+      "Un bonnet",
+      "Une chemise",
+      "Un pantalon",
+      "Des chaussures"
+     ],
+     "explain": "من فوق لتحت."
+    }
+   ]
   }
  ]
 }
