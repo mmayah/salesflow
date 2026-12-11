@@ -1,6 +1,6 @@
 {
- "contentVersion": 91,
- "updated": "2026-12-11",
+ "contentVersion": 92,
+ "updated": "2026-12-12",
  "grades": [
   {
    "id": "g5",
@@ -119,6 +119,10 @@
     {
      "id": "english",
      "file": "g11b-english.json"
+    },
+    {
+     "id": "french",
+     "file": "g11b-french.json"
     }
    ]
   }

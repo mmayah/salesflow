@@ -1,0 +1,1056 @@
+{
+ "id": "french",
+ "name": "Français - فرنساوي",
+ "color": "#3B8ED0",
+ "icon": "lang",
+ "unitLabel": "Unité 1-6 · Le français « Clé d'avenir »",
+ "stages": [
+  {
+   "title": "Leçon 1.1: Les repas de la journée — les quatre repas, les aliments, les boissons et les articles partitifs (pp.1-5)",
+   "unit": "Unité 1 · Les repas et les habitudes alimentaires",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le petit-déjeuner » هو:",
+     "options": [
+      "الفطار",
+      "الغدا",
+      "العشا",
+      "الوجبة الخفيفة بينهم"
+     ],
+     "answer": 0,
+     "explain": "petit-déjeuner = وجبة الصباح (الفطار)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le déjeuner » هو:",
+     "options": [
+      "الغدا",
+      "الفطار",
+      "العشا",
+      "الحلويات"
+     ],
+     "answer": 0,
+     "explain": "déjeuner = وجبة منتصف النهار (الغدا)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le dîner » هو:",
+     "options": [
+      "العشا",
+      "الفطار",
+      "الغدا",
+      "السناك"
+     ],
+     "answer": 0,
+     "explain": "dîner = وجبة المساء (العشا)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le goûter » هو:",
+     "options": [
+      "وجبة خفيفة بعد الظهر",
+      "الفطار",
+      "العشا",
+      "أكل المطعم"
+     ],
+     "answer": 0,
+     "explain": "goûter = وجبة خفيفة بين الغدا والعشا، غالبًا حوالي الرابعة عصرًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "الوجبات الأربع بالترتيب في اليوم:",
+     "options": [
+      "le petit-déjeuner – le déjeuner – le goûter – le dîner",
+      "le dîner – le goûter – le déjeuner – le petit-déjeuner",
+      "le déjeuner – le petit-déjeuner – le dîner – le goûter",
+      "le goûter – le dîner – le petit-déjeuner – le déjeuner"
+     ],
+     "answer": 0,
+     "explain": "الفطار ثم الغدا ثم السناك ثم العشا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« les repas de la journée » معناها:",
+     "options": [
+      "وجبات اليوم",
+      "أيام الأسبوع",
+      "أوقات النوم",
+      "ألوان الأكل"
+     ],
+     "answer": 0,
+     "explain": "la journée = اليوم/النهار، les repas = الوجبات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« À quelle heure tu prends le petit-déjeuner ? » معناها:",
+     "options": [
+      "الساعة كام بتفطر؟",
+      "بتحب الفطار إيه؟",
+      "بتفطر مع مين؟",
+      "بتفطر فين؟"
+     ],
+     "answer": 0,
+     "explain": "À quelle heure = الساعة كام."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expression",
+     "q": "« Je prends le petit-déjeuner à huit heures » معناها:",
+     "options": [
+      "أنا بفطر الساعة ٨",
+      "أنا بتغدى الساعة ٨",
+      "أنا بعشا الساعة ٨",
+      "أنا بنام الساعة ٨"
+     ],
+     "answer": 0,
+     "explain": "prendre le petit-déjeuner = يتناول الفطار، à huit heures = الساعة الثامنة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« du pain » معناها:",
+     "options": [
+      "عيش",
+      "لبن",
+      "جبنة",
+      "مربى"
+     ],
+     "answer": 0,
+     "explain": "le pain = العيش/الخبز."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« du fromage » معناها:",
+     "options": [
+      "جبنة",
+      "زبدة",
+      "لحمة",
+      "سمك"
+     ],
+     "answer": 0,
+     "explain": "le fromage = الجبنة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« de la confiture » معناها:",
+     "options": [
+      "مربى",
+      "عسل",
+      "شوكولاتة",
+      "زيت"
+     ],
+     "answer": 0,
+     "explain": "la confiture = المربى."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« un croissant » هو:",
+     "options": [
+      "كرواسون",
+      "توست",
+      "بسكويت",
+      "كيك"
+     ],
+     "answer": 0,
+     "explain": "le croissant = الكرواسون، فطار فرنسي مشهور."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des céréales » معناها:",
+     "options": [
+      "حبوب (كورن فليكس)",
+      "خضار",
+      "فاكهة",
+      "مكرونة"
+     ],
+     "answer": 0,
+     "explain": "les céréales = الحبوب، تؤكل مع اللبن في الفطار."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« du lait » معناها:",
+     "options": [
+      "لبن",
+      "مية",
+      "عصير",
+      "شاي"
+     ],
+     "answer": 0,
+     "explain": "le lait = اللبن."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« du beurre » معناها:",
+     "options": [
+      "زبدة",
+      "جبنة",
+      "مربى",
+      "كريمة"
+     ],
+     "answer": 0,
+     "explain": "le beurre = الزبدة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« du poulet » معناها:",
+     "options": [
+      "فراخ",
+      "لحمة",
+      "سمك",
+      "بيض"
+     ],
+     "answer": 0,
+     "explain": "le poulet = الدجاج/الفراخ."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« de la viande » معناها:",
+     "options": [
+      "لحمة",
+      "فراخ",
+      "جبنة",
+      "خضار"
+     ],
+     "answer": 0,
+     "explain": "la viande = اللحم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« du poisson » معناها:",
+     "options": [
+      "سمك",
+      "فراخ",
+      "لحمة",
+      "جمبري"
+     ],
+     "answer": 0,
+     "explain": "le poisson = السمك."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des légumes » معناها:",
+     "options": [
+      "خضار",
+      "فاكهة",
+      "حلويات",
+      "مشروبات"
+     ],
+     "answer": 0,
+     "explain": "les légumes = الخضروات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« du riz » معناها:",
+     "options": [
+      "رز",
+      "مكرونة",
+      "عيش",
+      "بطاطس"
+     ],
+     "answer": 0,
+     "explain": "le riz = الأرز."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des pâtes » معناها:",
+     "options": [
+      "مكرونة",
+      "رز",
+      "سلطة",
+      "شوربة"
+     ],
+     "answer": 0,
+     "explain": "les pâtes = المكرونة/المعجنات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« de la salade » معناها:",
+     "options": [
+      "سلطة",
+      "شوربة",
+      "حلو",
+      "جبنة"
+     ],
+     "answer": 0,
+     "explain": "la salade = السلطة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« de la soupe » معناها:",
+     "options": [
+      "شوربة",
+      "سلطة",
+      "عصير",
+      "كيك"
+     ],
+     "answer": 0,
+     "explain": "la soupe = الشوربة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« du gâteau » معناها:",
+     "options": [
+      "تورتة/كيك",
+      "بسكويت",
+      "عيش",
+      "جبنة"
+     ],
+     "answer": 0,
+     "explain": "le gâteau = الكيك/التورتة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des biscuits » معناها:",
+     "options": [
+      "بسكويت",
+      "شوكولاتة",
+      "مربى",
+      "فاكهة"
+     ],
+     "answer": 0,
+     "explain": "les biscuits = البسكويت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« du chocolat » معناها:",
+     "options": [
+      "شوكولاتة",
+      "كاكاو ساخن",
+      "حلوى",
+      "مربى"
+     ],
+     "answer": 0,
+     "explain": "le chocolat = الشوكولاتة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« du pain au chocolat » هو:",
+     "options": [
+      "خبز بالشوكولاتة (معجنات فرنسية)",
+      "عيش أسمر",
+      "كيك بالشوكولاتة",
+      "بسكويت بالشوكولاتة"
+     ],
+     "answer": 0,
+     "explain": "pain au chocolat = معجنات فرنسية بالشوكولاتة، تؤكل في الفطار."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« des pommes de terre » معناها:",
+     "options": [
+      "بطاطس",
+      "طماطم",
+      "تفاح",
+      "بصل"
+     ],
+     "answer": 0,
+     "explain": "pommes de terre = بطاطس (حرفيًا: تفاح الأرض)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« un dessert » هو:",
+     "options": [
+      "الطبق الحلو في آخر الوجبة",
+      "المقبلات",
+      "المشروب",
+      "الطبق الرئيسي"
+     ],
+     "answer": 0,
+     "explain": "le dessert = التحلية بعد الوجبة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Aliments",
+     "q": "« une banane » و « une pomme » هما:",
+     "options": [
+      "موزة وتفاحة",
+      "موزة وبرتقالة",
+      "فراولة وتفاحة",
+      "عنب وموزة"
+     ],
+     "answer": 0,
+     "explain": "banane = موز، pomme = تفاح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« du café » معناها:",
+     "options": [
+      "قهوة",
+      "شاي",
+      "عصير",
+      "لبن"
+     ],
+     "answer": 0,
+     "explain": "le café = القهوة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« du thé » معناها:",
+     "options": [
+      "شاي",
+      "قهوة",
+      "عصير",
+      "مية"
+     ],
+     "answer": 0,
+     "explain": "le thé = الشاي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« de l'eau » معناها:",
+     "options": [
+      "مية",
+      "لبن",
+      "عصير",
+      "شاي"
+     ],
+     "answer": 0,
+     "explain": "l'eau = الماء، ومؤنث فنستخدم de l'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« du jus d'orange » معناها:",
+     "options": [
+      "عصير برتقال",
+      "عصير تفاح",
+      "عصير مانجا",
+      "عصير ليمون"
+     ],
+     "answer": 0,
+     "explain": "le jus d'orange = عصير البرتقال، فطار فرنسي كلاسيكي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« du jus » معناها:",
+     "options": [
+      "عصير",
+      "لبن",
+      "شاي",
+      "قهوة"
+     ],
+     "answer": 0,
+     "explain": "le jus = العصير."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« une tisane » هي:",
+     "options": [
+      "شراب أعشاب ساخن",
+      "قهوة باللبن",
+      "عصير فواكه",
+      "مية غازية"
+     ],
+     "answer": 0,
+     "explain": "la tisane = مشروب أعشاب ساخن، يُشرب غالبًا بعد العشا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« Je bois du café » معناها:",
+     "options": [
+      "أنا بشرب قهوة",
+      "أنا باكل قهوة",
+      "أنا بحب القهوة",
+      "أنا بعمل قهوة"
+     ],
+     "answer": 0,
+     "explain": "boire = يشرب، فالفعل المناسب للمشروبات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Boissons",
+     "q": "« boire » تصريفه مع je:",
+     "options": [
+      "je bois",
+      "je boit",
+      "je buvons",
+      "je boire"
+     ],
+     "answer": 0,
+     "explain": "boire: je bois, tu bois, il boit, nous buvons, vous buvez, ils boivent."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je mange ___ pain. » — المقال الجزئي الصحيح:",
+     "options": [
+      "du",
+      "de la",
+      "des",
+      "le"
+     ],
+     "answer": 0,
+     "explain": "pain مذكر → du pain (جزء من العيش، مش العيش كله)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Elle prend ___ confiture. » — المقال الجزئي الصحيح:",
+     "options": [
+      "de la",
+      "du",
+      "des",
+      "de l'"
+     ],
+     "answer": 0,
+     "explain": "confiture مؤنث → de la confiture."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Il boit ___ eau. » — المقال الجزئي الصحيح:",
+     "options": [
+      "de l'",
+      "du",
+      "de la",
+      "des"
+     ],
+     "answer": 0,
+     "explain": "eau تبدأ بحرف متحرك → de l'eau."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Nous mangeons ___ légumes. » — المقال الجزئي الصحيح:",
+     "options": [
+      "des",
+      "du",
+      "de la",
+      "de l'"
+     ],
+     "answer": 0,
+     "explain": "légumes جمع → des légumes."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je mange ___ fromage et ___ pain. »",
+     "options": [
+      "du – du",
+      "de la – du",
+      "des – de la",
+      "le – la"
+     ],
+     "answer": 0,
+     "explain": "fromage و pain مذكران → du fromage, du pain."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Pour faire cette tarte, il faut ___ farine, ___ lait et ___ œufs. »",
+     "options": [
+      "de la – du – des",
+      "du – de la – des",
+      "des – du – de la",
+      "de l' – du – de la"
+     ],
+     "answer": 0,
+     "explain": "farine مؤنث → de la، lait مذكر → du، œufs جمع → des."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Comme dessert, je prends beaucoup ___ gâteaux. »",
+     "options": [
+      "de",
+      "du",
+      "des",
+      "de la"
+     ],
+     "answer": 0,
+     "explain": "بعد beaucoup نستخدم de فقط: beaucoup de gâteaux."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "في النفي « Je ne bois pas ___ café » تصبح:",
+     "options": [
+      "de café",
+      "du café",
+      "le café",
+      "des cafés"
+     ],
+     "answer": 0,
+     "explain": "في النفي du/de la/des تتحول إلى de: je ne bois pas de café."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« J'aime ___ fromage » — لاحظ الفرق:",
+     "options": [
+      "le fromage",
+      "du fromage",
+      "des fromages",
+      "de fromage"
+     ],
+     "answer": 0,
+     "explain": "مع aimer/préférer نستخدم المعرّف (le/la/les) للدلالة على الجنس كله، مش الجزئي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je préfère ___ tarte avec ___ café. »",
+     "options": [
+      "la – le",
+      "de la – du",
+      "une – un",
+      "les – les"
+     ],
+     "answer": 0,
+     "explain": "مع préférer نستخدم المعرّف: la tarte, le café."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "Articles partitifs: du, de la, de l', des تستخدم لـ:",
+     "options": [
+      "كمية غير محددة من شيء لا يُعد",
+      "شيء معروف ومحدد",
+      "شيء واحد معدود",
+      "جمع المعدود فقط"
+     ],
+     "answer": 0,
+     "explain": "الجزئي يدل على جزء/كمية غير محددة: du pain = بعض الخبز."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« prendre » مع je:",
+     "options": [
+      "je prends",
+      "je prend",
+      "je prenons",
+      "je prenez"
+     ],
+     "answer": 0,
+     "explain": "prendre: je prends, tu prends, il prend, nous prenons, vous prenez, ils prennent."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Nous ___ le déjeuner à midi. »",
+     "options": [
+      "prenons",
+      "prends",
+      "prennent",
+      "prenez"
+     ],
+     "answer": 0,
+     "explain": "nous → prenons."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Ils ___ du poisson le vendredi. »",
+     "options": [
+      "mangent",
+      "mange",
+      "mangeons",
+      "mangez"
+     ],
+     "answer": 0,
+     "explain": "ils → mangent (manger: mangeons مع nous فقط)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Qu'est-ce que tu ___ au petit-déjeuner ? »",
+     "options": [
+      "manges",
+      "mange",
+      "mangez",
+      "mangeons"
+     ],
+     "answer": 0,
+     "explain": "tu → manges."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« avoir faim » معناها:",
+     "options": [
+      "يكون جعان",
+      "يكون عطشان",
+      "يكون تعبان",
+      "يكون مبسوط"
+     ],
+     "answer": 0,
+     "explain": "avoir faim = جعان، و avoir soif = عطشان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« avoir soif » معناها:",
+     "options": [
+      "يكون عطشان",
+      "يكون جعان",
+      "يكون نعسان",
+      "يكون زهقان"
+     ],
+     "answer": 0,
+     "explain": "avoir soif = عطشان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Les mots interrogatifs » للسؤال عن الكمية أو الشيء:",
+     "options": [
+      "que, quel",
+      "et, ou",
+      "mais, donc",
+      "très, beaucoup"
+     ],
+     "answer": 0,
+     "explain": "que = إيه، quel = أي/أنهي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« ___ est ton plat préféré ? »",
+     "options": [
+      "Quel",
+      "Que",
+      "Qui",
+      "Où"
+     ],
+     "answer": 0,
+     "explain": "quel يتطابق مع plat المذكر: Quel est ton plat préféré ?"
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Qu'est-ce que tu manges ? » نرد بـ:",
+     "options": [
+      "Je mange du riz.",
+      "Je mange le riz beaucoup.",
+      "Je mange à riz.",
+      "Je mange de riz le."
+     ],
+     "answer": 0,
+     "explain": "السؤال بـ qu'est-ce que يرد عليه بمفعول مباشر مع المقال الجزئي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "في الحوار، Pierre يتناول الفطار الساعة:",
+     "options": [
+      "sept heures",
+      "huit heures",
+      "neuf heures",
+      "six heures"
+     ],
+     "answer": 0,
+     "explain": "Pierre: « Je prends le petit-déjeuner à sept heures »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "و Ali يتناول الفطار الساعة:",
+     "options": [
+      "huit heures",
+      "sept heures",
+      "six heures",
+      "dix heures"
+     ],
+     "answer": 0,
+     "explain": "Ali: « je prends le petit-déjeuner à 8 heures »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "Pierre في الفطار يأكل:",
+     "options": [
+      "un croissant",
+      "du pain et du fromage",
+      "des céréales",
+      "du poulet"
+     ],
+     "answer": 0,
+     "explain": "Pierre: « je mange un croissant et je bois du café »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "Ali في الفطار يأكل:",
+     "options": [
+      "du pain et du fromage",
+      "un croissant",
+      "du riz",
+      "des biscuits"
+     ],
+     "answer": 0,
+     "explain": "Ali: « Je mange du pain et du fromage »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "Ali يتغدى مع:",
+     "options": [
+      "sa famille",
+      "ses amis",
+      "Pierre",
+      "ses professeurs"
+     ],
+     "answer": 0,
+     "explain": "Ali: « Nous mangeons du riz et du poulet » مع أسرته."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "Pierre يتغدى في:",
+     "options": [
+      "la cantine",
+      "la maison",
+      "le restaurant",
+      "l'école"
+     ],
+     "answer": 0,
+     "explain": "Pierre: « je déjeune à la cantine »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "Pierre في الغدا يأكل:",
+     "options": [
+      "des légumes et de la viande",
+      "du riz et du poulet",
+      "du poisson",
+      "une pizza"
+     ],
+     "answer": 0,
+     "explain": "Pierre: « Je prends des légumes et de la viande »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "الساعة 16h (الرابعة عصرًا) Pierre يأكل:",
+     "options": [
+      "un fruit ou un sandwich",
+      "des biscuits",
+      "du gâteau",
+      "du fromage"
+     ],
+     "answer": 0,
+     "explain": "Pierre: « À seize heures, je mange un fruit ou un sandwich »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "Ali في السناك (goûter) يأخذ:",
+     "options": [
+      "du jus et des biscuits",
+      "du café et du gâteau",
+      "du thé et du pain",
+      "de l'eau et un fruit"
+     ],
+     "answer": 0,
+     "explain": "Ali: « je prends du jus et je mange des biscuits »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "Ali يتعشى الساعة:",
+     "options": [
+      "vingt heures",
+      "dix-neuf heures",
+      "seize heures",
+      "midi"
+     ],
+     "answer": 0,
+     "explain": "Ali: « Je dîne à vingt heures avec ma famille »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Dialogue",
+     "q": "Pierre يتعشى الساعة:",
+     "options": [
+      "dix-neuf heures",
+      "vingt heures",
+      "dix-huit heures",
+      "vingt et une heures"
+     ],
+     "answer": 0,
+     "explain": "Pierre: « je dîne à dix-neuf heures »."
+    },
+    {
+     "type": "tf",
+     "topic": "Dialogue",
+     "q": "Ali prend le petit-déjeuner à sept heures.",
+     "answer": false,
+     "explain": "خطأ: Ali يفطر الساعة 8، و Pierre هو الذي يفطر الساعة 7."
+    },
+    {
+     "type": "tf",
+     "topic": "Dialogue",
+     "q": "Pierre boit du café au petit-déjeuner.",
+     "answer": true,
+     "explain": "صح: « je bois du café »."
+    },
+    {
+     "type": "tf",
+     "topic": "Dialogue",
+     "q": "Ali déjeune avec ses amis.",
+     "answer": false,
+     "explain": "خطأ: Ali يتغدى مع أسرته (avec ma famille)."
+    },
+    {
+     "type": "tf",
+     "topic": "Dialogue",
+     "q": "Pierre mange des biscuits au goûter.",
+     "answer": false,
+     "explain": "خطأ: Ali هو من يأكل البسكويت، وPierre يأكل فاكهة أو ساندويتش."
+    },
+    {
+     "type": "tf",
+     "topic": "Dialogue",
+     "q": "Le petit-déjeuner de Pierre est équilibré.",
+     "answer": false,
+     "explain": "الفطار فيه كرواسون وقهوة فقط، وده مش فطار متوازن."
+    },
+    {
+     "type": "tf",
+     "topic": "Dialogue",
+     "q": "Pierre déjeune à midi.",
+     "answer": true,
+     "explain": "صح: « À midi, je déjeune »."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "الفطار الفرنسي التقليدي يعتمد على:",
+     "options": [
+      "du pain, du beurre, de la confiture et du café",
+      "du riz et du poulet",
+      "de la soupe et du poisson",
+      "des pâtes et de la viande"
+     ],
+     "answer": 0,
+     "explain": "الفطار الفرنسي: خبز وزبدة ومربى وقهوة أو شوكولاتة ساخنة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "« la cantine » في المدرسة الفرنسية هي:",
+     "options": [
+      "المطعم/الكافيتيريا المدرسية",
+      "فصل الدرس",
+      "المكتبة",
+      "الملعب"
+     ],
+     "answer": 0,
+     "explain": "la cantine = مكان الأكل في المدرسة، وPierre يتغدى فيه."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "أي وجبة في فرنسا تكون عادةً الأطول ومع العائلة؟",
+     "options": [
+      "le dîner",
+      "le petit-déjeuner",
+      "le goûter",
+      "le déjeuner à la cantine"
+     ],
+     "answer": 0,
+     "explain": "العشا في فرنسا وجبة عائلية، غالبًا حوالي الساعة 19-20."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« le son [w] » نجده في كلمة:",
+     "options": [
+      "boire",
+      "pain",
+      "fromage",
+      "salade"
+     ],
+     "answer": 0,
+     "explain": "حرف oi في boire يُنطق [wa]، ومنه الصوت [w]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« le son [ɥ] » نجده في:",
+     "options": [
+      "huit",
+      "pain",
+      "café",
+      "riz"
+     ],
+     "answer": 0,
+     "explain": "حرف u في huit يُنطق [ɥ]."
+    },
+    {
+     "type": "mcq",
+     "topic": "Phonétique",
+     "q": "« la liaison avec le son [z] » تظهر في:",
+     "options": [
+      "les amis",
+      "le pain",
+      "la salade",
+      "un fruit"
+     ],
+     "answer": 0,
+     "explain": "les amis تُنطق [lezami]، والـ s تُنطق [z] في الوصل."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب وجبات اليوم من الصبح للمساء:",
+     "items": [
+      "le petit-déjeuner",
+      "le déjeuner",
+      "le goûter",
+      "le dîner"
+     ],
+     "explain": "الترتيب الطبيعي: فطار، غدا، سناك، عشا."
+    },
+    {
+     "type": "order",
+     "topic": "Ordre",
+     "q": "رتّب خطوات تحضير فطار بسيط:",
+     "items": [
+      "Prendre du pain",
+      "Mettre de la confiture",
+      "Boire du lait",
+      "Se lever de table"
+     ],
+     "explain": "نبدأ بالخبز ثم المربى ثم اللبن ثم ننهض من على السفرة."
+    }
+   ]
+  }
+ ]
+}
