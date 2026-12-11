@@ -2089,6 +2089,417 @@
      "explain": "The rule is a habit for taking breaks from screens."
     }
    ]
+  },
+  {
+   "title": "Unit 2: Screen Time, Vocabulary & Creative Arts (Section B)",
+   "unit": "Unit 2 · Concept 2: Experiences",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Replicate' means:",
+     "options": [
+      "to copy something exactly or produce something similar",
+      "to stop something",
+      "to feel anxious",
+      "to set a limit"
+     ],
+     "answer": 0,
+     "explain": "It is one of the vocabulary items of section 2.1."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Interfere' means:",
+     "options": [
+      "to affect a situation in a negative way or stop something from working properly",
+      "to help something succeed",
+      "to copy something",
+      "to withdraw"
+     ],
+     "answer": 0,
+     "explain": "Interference is usually negative."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Fulfilling' means:",
+     "options": [
+      "making you feel happy, satisfied and complete",
+      "making you nervous",
+      "limiting what you can do",
+      "causing a strong need"
+     ],
+     "answer": 0,
+     "explain": "Creative activities are described as fulfilling."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Mindful' means:",
+     "options": [
+      "paying conscious attention to the present moment",
+      "forgetting everything",
+      "feeling worried",
+      "being addicted"
+     ],
+     "answer": 0,
+     "explain": "It is the same idea as mindfulness in Unit 1."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Boundaries' means:",
+     "options": [
+      "limits or rules that show what is acceptable or allowed",
+      "strong feelings of worry",
+      "ways of copying others",
+      "outdoor spaces"
+     ],
+     "answer": 0,
+     "explain": "Young people who set clear boundaries feel more in control of their habits."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Withdraw' means:",
+     "options": [
+      "to take or move out or back, or to remove",
+      "to join a group",
+      "to increase something",
+      "to copy something"
+     ],
+     "answer": 0,
+     "explain": "It can describe pulling back from an activity."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Addictive' means:",
+     "options": [
+      "causing a very strong need or desire to keep doing or using something",
+      "making you feel calm",
+      "being easy to stop",
+      "making you satisfied"
+     ],
+     "answer": 0,
+     "explain": "Gaming and social media are often described this way."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Anxiety' means:",
+     "options": [
+      "an uncomfortable feeling of nervousness or worry about something that is happening",
+      "a feeling of complete calm",
+      "a strong desire to copy",
+      "a limit on behaviour"
+     ],
+     "answer": 0,
+     "explain": "Heavy social media use is linked to increased anxiety."
+    },
+    {
+     "type": "mcq",
+     "topic": "Screen time",
+     "q": "The seven-hour screen time figure in the report:",
+     "options": [
+      "excludes school screen time",
+      "includes school screen time",
+      "counts only gaming",
+      "counts only weekends"
+     ],
+     "answer": 0,
+     "explain": "The book marks 'including school screen time' as False."
+    },
+    {
+     "type": "mcq",
+     "topic": "Screen time",
+     "q": "Heavy social media use is linked to:",
+     "options": [
+      "increased anxiety and loneliness",
+      "better sleep",
+      "higher concentration",
+      "stronger family ties"
+     ],
+     "answer": 0,
+     "explain": "This is one of the report's findings."
+    },
+    {
+     "type": "mcq",
+     "topic": "Screen time",
+     "q": "The WHO recognized gaming disorder as a mental health condition in:",
+     "options": [
+      "2019",
+      "2005",
+      "2023",
+      "1999"
+     ],
+     "answer": 0,
+     "explain": "The listening script draws on the WHO's ICD-11 guidelines."
+    },
+    {
+     "type": "mcq",
+     "topic": "Screen time",
+     "q": "Taking regular breaks from screens can improve:",
+     "options": [
+      "mood and sleep quality",
+      "only eyesight",
+      "only grades",
+      "nothing measurable"
+     ],
+     "answer": 0,
+     "explain": "It is one of the practical suggestions of the report."
+    },
+    {
+     "type": "mcq",
+     "topic": "Screen time",
+     "q": "The report's position on screen time is that:",
+     "options": [
+      "not all forms of screen time are equally harmful",
+      "all forms are equally harmful",
+      "all forms are harmless",
+      "only gaming is harmful"
+     ],
+     "answer": 0,
+     "explain": "The book marks 'all forms are equally harmful' as False."
+    },
+    {
+     "type": "mcq",
+     "topic": "World comparison",
+     "q": "According to the table 'Screen Time Around the World', Egypt's pattern is:",
+     "options": [
+      "increasing screen time, popular social media and limited outdoor space in cities",
+      "less screen time and more outdoor activities",
+      "high screen time with strong mental health education",
+      "no screen time data"
+     ],
+     "answer": 0,
+     "explain": "The table's third column asks what Egypt can learn from each country."
+    },
+    {
+     "type": "mcq",
+     "topic": "World comparison",
+     "q": "What can Egypt learn from Finland, according to the table?",
+     "options": [
+      "Balance screens with nature",
+      "Provide mental health education",
+      "Create safer outdoor spaces",
+      "Ban social media"
+     ],
+     "answer": 0,
+     "explain": "Finland has less screen time, more outdoor activities and an excellent education system."
+    },
+    {
+     "type": "mcq",
+     "topic": "World comparison",
+     "q": "What can Egypt learn from the USA, according to the table?",
+     "options": [
+      "Provide mental health education",
+      "Balance screens with nature",
+      "Create safer outdoor spaces",
+      "Increase screen time"
+     ],
+     "answer": 0,
+     "explain": "The USA has high screen time and growing concern about mental health."
+    },
+    {
+     "type": "mcq",
+     "topic": "World comparison",
+     "q": "What does the table suggest Egypt should do about its own pattern?",
+     "options": [
+      "Create safer outdoor spaces",
+      "Reduce the number of schools",
+      "Ban outdoor activities",
+      "Increase screen time"
+     ],
+     "answer": 0,
+     "explain": "Limited outdoor space in cities is named as part of Egypt's situation."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation",
+     "q": "The presentation task asks students to speak in the role of:",
+     "options": [
+      "an informed student presenting to your class",
+      "a journalist interviewing an expert",
+      "a teacher giving a lesson",
+      "a parent advising children"
+     ],
+     "answer": 0,
+     "explain": "The purpose is to persuade with a clear structure: opening, main idea, conclusion."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation",
+     "q": "Topic A of the presentation asks you to:",
+     "options": [
+      "present at least TWO effects of screen time on mental health with evidence from the reading",
+      "list all the vocabulary words",
+      "describe your daily routine",
+      "compare three countries"
+     ],
+     "answer": 0,
+     "explain": "Topic B is about gaming benefits versus risks."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation",
+     "q": "Topic B asks you to:",
+     "options": [
+      "present both sides of the argument and give your own opinion with a reason",
+      "present only the benefits of gaming",
+      "avoid giving an opinion",
+      "interview a gamer"
+     ],
+     "answer": 0,
+     "explain": "It is a balanced-argument task."
+    },
+    {
+     "type": "mcq",
+     "topic": "Presentation",
+     "q": "The peer assessment checklist asks whether the speaker:",
+     "options": [
+      "introduced the topic clearly, supported points with evidence, gave an opinion with a reason and used linking words",
+      "spoke for exactly ten minutes",
+      "used only simple words",
+      "read from notes"
+     ],
+     "answer": 0,
+     "explain": "It also asks whether voice and pronunciation were easy to understand."
+    },
+    {
+     "type": "mcq",
+     "topic": "Writing",
+     "q": "The writing task of section 2.1 asks for:",
+     "options": [
+      "five sentences on a topic related to screen time and well-being",
+      "a 500-word essay",
+      "a poem",
+      "a summary of the audio"
+     ],
+     "answer": 0,
+     "explain": "You may choose one of the given topics or create your own."
+    },
+    {
+     "type": "mcq",
+     "topic": "Creative arts",
+     "q": "Section 2.2 is about:",
+     "options": [
+      "creative arts as leisure activities",
+      "sports as leisure activities",
+      "screen time only",
+      "outdoor adventures"
+     ],
+     "answer": 0,
+     "explain": "Its title is 'Creative Arts as Leisure Activities'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Creative arts",
+     "q": "The section says creative activities such as drawing, making music and writing:",
+     "options": [
+      "play an important role in young people's lives and improve brain function, emotional well-being and personal development",
+      "are a waste of study time",
+      "only matter for artists",
+      "replace the need for sleep"
+     ],
+     "answer": 0,
+     "explain": "They offer a different and more meaningful experience than long hours on screens."
+    },
+    {
+     "type": "mcq",
+     "topic": "Creative arts",
+     "q": "The inquiry question of section 2.2 asks:",
+     "options": [
+      "how creative arts contribute to teenagers' self-expression and identity formation",
+      "why teenagers sleep late",
+      "who pays for art lessons",
+      "how to sell paintings"
+     ],
+     "answer": 0,
+     "explain": "Identity formation is the key idea of the section."
+    },
+    {
+     "type": "mcq",
+     "topic": "Creative arts",
+     "q": "The mind map of benefits of creative arts includes:",
+     "options": [
+      "brain development, emotional well-being, creative arts, social skills, academic performance, identity and expression, and resilience",
+      "only academic performance",
+      "only social skills",
+      "money and fame"
+     ],
+     "answer": 0,
+     "explain": "It is Diagram 3 in the book."
+    },
+    {
+     "type": "mcq",
+     "topic": "Creative arts",
+     "q": "The article 'Creative Arts Are Good for Your Brain and Your Soul' was adapted from research on:",
+     "options": [
+      "cortisol and brain plasticity, Csikszentmihalyi's 'flow' state and youth emotional resilience",
+      "the history of painting",
+      "the cost of art materials",
+      "sports injuries"
+     ],
+     "answer": 0,
+     "explain": "The footnote names these sources."
+    },
+    {
+     "type": "mcq",
+     "topic": "Creative arts",
+     "q": "The five paragraph titles offered in the matching task include:",
+     "options": [
+      "Developing Valuable Collaborative Skills, Building Resilience Through Failure, The Psychological Benefits of 'Flow', Self-Expression and Cultural Identity, Creative Hobbies and Cognitive Growth",
+      "The History of Art, How to Draw, Music Theory, Selling Art, Art Museums"
+     ],
+     "answer": 0,
+     "explain": "Each paragraph of the article has one of these primary themes."
+    },
+    {
+     "type": "tf",
+     "topic": "Comprehension",
+     "q": "Teenagers spend an average of seven hours on screens, including school screen time.",
+     "answer": false,
+     "explain": "The seven-hour figure excludes school screen time."
+    },
+    {
+     "type": "tf",
+     "topic": "Comprehension",
+     "q": "The WHO recognized gaming disorder as a mental health condition in 2019.",
+     "answer": true,
+     "explain": "The report draws on the WHO's ICD-11 guidelines."
+    },
+    {
+     "type": "tf",
+     "topic": "Creative arts",
+     "q": "Creative arts are presented as an alternative to long hours of screen time.",
+     "answer": true,
+     "explain": "The section says they offer a different and more meaningful experience."
+    },
+    {
+     "type": "order",
+     "topic": "World comparison",
+     "q": "Order the countries as they appear in the screen time table:",
+     "items": [
+      "Egypt",
+      "Finland",
+      "USA"
+     ],
+     "explain": "The table compares the three countries and what Egypt can learn from each."
+    },
+    {
+     "type": "order",
+     "topic": "Presentation",
+     "q": "Put the structure of the presentation in order:",
+     "items": [
+      "Opening",
+      "Main idea",
+      "Conclusion"
+     ],
+     "explain": "The book gives this structure for a persuasive presentation."
+    }
+   ]
   }
  ]
 }
