@@ -63,7 +63,7 @@ echo "--- verify ---"
 APK_CV=$(unzip -p "nogoom-v$VER.apk" assets/content/index.json | python3 -c 'import json,sys;print(json.load(sys.stdin)["contentVersion"])')
 LIVE_CV=$(curl -s "$SITE_URL/content/index.json?cb=$RANDOM" | python3 -c 'import json,sys;print(json.load(sys.stdin)["contentVersion"])')
 APK_V=$(unzip -p "nogoom-v$VER.apk" assets/index.html | grep -o '?v=[0-9]*' | head -1 | cut -d= -f2)
-LIVE_V=$(curl -s "$SITE_URL/sw.js?cb=$RANDOM" | grep -o "nogoom-v[0-9]*" | head -1 | cut -d- -f2 | tr -d "'")
+LIVE_V=$(curl -s "$SITE_URL/sw.js?cb=$RANDOM" | grep -o "nogoom-v[0-9]*" | head -1 | sed "s/^nogoom-v//")
 echo "contentVersion apk=$APK_CV live=$LIVE_CV | assets v=$APK_V live sw v=$LIVE_V"
 [ "$APK_CV" = "$LIVE_CV" ] || { echo "FAIL: APK content != live content"; exit 2; }
 [ "$APK_V" = "$LIVE_V" ] || { echo "FAIL: APK asset version != live sw version"; exit 3; }
