@@ -952,6 +952,396 @@
      "explain": "First the claim, then the reason that explains why the claim is well supported."
     }
    ]
+  },
+  {
+   "title": "Unit 1: Whose Responsibility Is It? (Section C)",
+   "unit": "Unit 1 · Concept 1: Well-being",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Analytical paragraph",
+     "q": "Step 3 of an analytical paragraph is evidence, which means:",
+     "options": [
+      "supporting your idea using information from the text, examples or facts",
+      "repeating your claim",
+      "asking the reader a question",
+      "giving your personal opinion only"
+     ],
+     "answer": 0,
+     "explain": "The example given: according to the text, physical activity releases endorphins, which reduce stress and improve mood."
+    },
+    {
+     "type": "mcq",
+     "topic": "Analytical paragraph",
+     "q": "Step 4 is explanation, which means:",
+     "options": [
+      "explaining how your evidence supports your claim",
+      "adding a new topic",
+      "writing the conclusion",
+      "quoting the text without comment"
+     ],
+     "answer": 0,
+     "explain": "The example: this shows that exercise improves physical health and also has a strong impact on mental well-being."
+    },
+    {
+     "type": "mcq",
+     "topic": "Analytical paragraph",
+     "q": "Step 5, the concluding sentence, should:",
+     "options": [
+      "end by reinforcing your main idea",
+      "introduce a new argument",
+      "ask a rhetorical question",
+      "repeat the evidence word for word"
+     ],
+     "answer": 0,
+     "explain": "The example: therefore, physical activity plays a more significant role than diet in shaping overall well-being."
+    },
+    {
+     "type": "mcq",
+     "topic": "Analytical paragraph",
+     "q": "According to the rubric, sentence 1 must be:",
+     "options": [
+      "a clear claim that answers the question",
+      "a quotation",
+      "a definition",
+      "a counterargument"
+     ],
+     "answer": 0,
+     "explain": "The rubric checks the paragraph sentence by sentence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Analytical paragraph",
+     "q": "According to the rubric, sentence 3 must contain:",
+     "options": [
+      "evidence from the text, a fact or an example",
+      "the writer's name",
+      "a rhetorical question",
+      "an absolute word"
+     ],
+     "answer": 0,
+     "explain": "Sentence 4 then links that evidence to the claim."
+    },
+    {
+     "type": "mcq",
+     "topic": "Analytical paragraph",
+     "q": "According to the rubric, sentence 5 must:",
+     "options": [
+      "restate and strengthen your idea",
+      "add a new claim",
+      "list vocabulary words",
+      "repeat sentence 1 exactly"
+     ],
+     "answer": 0,
+     "explain": "It is the concluding sentence."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "Section 1.3 asks the question:",
+     "options": [
+      "Who is responsible for the way we live?",
+      "How much do you sleep?",
+      "What is the best diet?",
+      "Why do people exercise?"
+     ],
+     "answer": 0,
+     "explain": "The section is titled 'Whose Responsibility Is It?' and its concept is Shared Responsibility."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "The three factors in the section's table are:",
+     "options": [
+      "personal choices, family and upbringing, society and media",
+      "school, work and money",
+      "sleep, food and exercise",
+      "reading, writing and speaking"
+     ],
+     "answer": 0,
+     "explain": "Personal choices include diet, exercise, sleep and habits."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "'Agency' means:",
+     "options": [
+      "the power to make choices and take independent action",
+      "the belief that others control your life",
+      "a structural barrier",
+      "a gentle push"
+     ],
+     "answer": 0,
+     "explain": "The text says identity is formed through the exercise of agency."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "An 'internal locus of control' is:",
+     "options": [
+      "a belief that one's own actions, rather than external forces, determine outcomes",
+      "a belief that luck decides everything",
+      "the influence of advertising",
+      "a type of nudge"
+     ],
+     "answer": 0,
+     "explain": "Psychologists say this belief shapes identity."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "'Self-efficacy' means:",
+     "options": [
+      "the belief in one's own capacity to succeed",
+      "the fear of failure",
+      "the amount of money a family has",
+      "obstacles in the environment"
+     ],
+     "answer": 0,
+     "explain": "The landmark study measured self-efficacy."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "The landmark study published in the Journal of Health Psychology found that individuals who scored highly on self-efficacy measures were:",
+     "options": [
+      "significantly more likely to maintain healthy behaviors over time, regardless of their socioeconomic background",
+      "less likely to exercise",
+      "only healthy when rich",
+      "unaffected by their beliefs"
+     ],
+     "answer": 0,
+     "explain": "This supports the case for personal responsibility."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "Advocates of personal responsibility argue that framing health as someone else's problem can be:",
+     "options": [
+      "disempowering",
+      "motivating",
+      "neutral",
+      "scientific"
+     ],
+     "answer": 0,
+     "explain": "When people attribute their choices entirely to outside forces, they risk becoming passive."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "Taking ownership, by contrast, builds:",
+     "options": [
+      "confidence, resilience and a sense of purpose",
+      "wealth and fame",
+      "structural barriers",
+      "advertising pressure"
+     ],
+     "answer": 0,
+     "explain": "The text calls these qualities central to a positive identity."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "'Structural barriers' are:",
+     "options": [
+      "obstacles built into the environment that restrict genuine choice",
+      "personal weaknesses",
+      "unhealthy habits",
+      "social media posts"
+     ],
+     "answer": 0,
+     "explain": "A family with limited income may struggle to prioritize fresh vegetables over cheaper processed foods."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "Which TWO examples of structural barriers does the text give?",
+     "options": [
+      "A neighborhood with no safe parks or affordable sports facilities, and a family with limited income",
+      "Bad weather and long lessons",
+      "Laziness and bad habits",
+      "Advertising and peer pressure only"
+     ],
+     "answer": 0,
+     "explain": "The text says these are not failures of willpower."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "'Resilience' means:",
+     "options": [
+      "the ability to recover and adapt in the face of difficulty",
+      "the power to make choices",
+      "a gentle push",
+      "the belief that others control your life"
+     ],
+     "answer": 0,
+     "explain": "It is one of the qualities built by taking ownership."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "According to the section, where we grow up, how much money our family has and the cultural rules we are raised with:",
+     "options": [
+      "profoundly shape the choices available to us",
+      "have no effect on health",
+      "matter only for adults",
+      "are personal choices"
+     ],
+     "answer": 0,
+     "explain": "This is the argument of the social and environmental influences perspective."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "Brands invest billions in campaigns designed to:",
+     "options": [
+      "shape preferences and habits, often targeting teenagers",
+      "reduce sugar in food",
+      "help families save money",
+      "improve public health"
+     ],
+     "answer": 0,
+     "explain": "Teenagers are described as being at a particularly impressionable stage of development."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "The third perspective in the article argues that responsibility is:",
+     "options": [
+      "shared between individuals, governments, schools, families and communities",
+      "entirely personal",
+      "entirely social",
+      "not important at all"
+     ],
+     "answer": 0,
+     "explain": "It is not an either-or choice."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "Public health policies mentioned in the text include:",
+     "options": [
+      "taxes on high-sugar drinks, restrictions on junk food advertising near schools and campaigns promoting physical activity",
+      "banning all sports",
+      "closing schools",
+      "taxing vegetables"
+     ],
+     "answer": 0,
+     "explain": "Proponents say these measures reshape the environment so the healthier choice becomes the easier choice."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "A 'nudge', in Richard Thaler's sense, is:",
+     "options": [
+      "a small, well-designed change to the context of decisions that shifts behavior without restricting freedom",
+      "a law that forbids unhealthy food",
+      "a tax on sugar",
+      "a personal choice"
+     ],
+     "answer": 0,
+     "explain": "Responsibility is supported and shared by the structures around people."
+    },
+    {
+     "type": "mcq",
+     "topic": "Responsibility",
+     "q": "'Disempowering' means:",
+     "options": [
+      "making someone feel less capable or in control",
+      "giving someone power",
+      "recovering from difficulty",
+      "making a choice"
+     ],
+     "answer": 0,
+     "explain": "It is the opposite of taking ownership."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "'Locus of control' means:",
+     "options": [
+      "a person's belief about whether they control their own life",
+      "a place where decisions are made",
+      "a type of government policy",
+      "a study of health"
+     ],
+     "answer": 0,
+     "explain": "An internal locus of control means believing your own actions determine outcomes."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "The article explores different perspectives on responsibility, well-being and:",
+     "options": [
+      "the factors that shape human behavior and identity",
+      "the history of medicine",
+      "the cost of health care",
+      "the rules of grammar"
+     ],
+     "answer": 0,
+     "explain": "It balances personal, social and governmental perspectives."
+    },
+    {
+     "type": "tf",
+     "topic": "Comprehension",
+     "q": "Individuals with high self-efficacy are more likely to maintain healthy behaviors over time.",
+     "answer": true,
+     "explain": "The landmark study in the Journal of Health Psychology found this, regardless of socioeconomic background."
+    },
+    {
+     "type": "tf",
+     "topic": "Comprehension",
+     "q": "The article argues that personal responsibility is the only factor that matters for health outcomes.",
+     "answer": false,
+     "explain": "The article presents three perspectives and says responsibility is shared."
+    },
+    {
+     "type": "tf",
+     "topic": "Comprehension",
+     "q": "Structural barriers make it genuinely difficult for some people to make healthy choices.",
+     "answer": true,
+     "explain": "The text says these are not failures of willpower but obstacles built into the environment."
+    },
+    {
+     "type": "tf",
+     "topic": "Comprehension",
+     "q": "Governments have no role to play in helping individuals make better lifestyle choices.",
+     "answer": false,
+     "explain": "The third perspective says governments, schools, families and communities all have a role."
+    },
+    {
+     "type": "tf",
+     "topic": "Comprehension",
+     "q": "The concept of 'nudge' involves restricting people's freedom to choose.",
+     "answer": false,
+     "explain": "A nudge shifts behavior without restricting freedom."
+    },
+    {
+     "type": "order",
+     "topic": "Analytical paragraph",
+     "q": "Put the five parts of an analytical paragraph in the book's order:",
+     "items": [
+      "Topic sentence (claim)",
+      "Reason",
+      "Evidence",
+      "Explanation",
+      "Concluding sentence"
+     ],
+     "explain": "The rubric checks all five sentences in this order."
+    },
+    {
+     "type": "order",
+     "topic": "Writing task",
+     "q": "Put the steps of a well-built argument in the JRE order used in this unit:",
+     "items": [
+      "Justify (state your position)",
+      "Reason (explain why)",
+      "Evidence (support with the text)"
+     ],
+     "explain": "JRE structures both paragraphs and presentations."
+    }
+   ]
   }
  ]
 }
