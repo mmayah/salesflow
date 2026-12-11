@@ -108,7 +108,55 @@ function VDue(){const s=store(),R=dueData(s),sum=a=>r2(a.reduce((z,x)=>z+x.L.bal
 /* ===== التقرير الشهري ===== */
 let repMonth=TODAY().slice(0,7);
 window.shiftRep=d=>{let y=+repMonth.slice(0,4),m=+repMonth.slice(5,7)+d;if(m<1){m=12;y--}if(m>12){m=1;y++}repMonth=y+'-'+String(m).padStart(2,'0');render()};
+/* ===== تقارير إضافية: مبيعات الأصناف + الصلاحية ===== */
+let repTab='month',expLim=90;
+window.setRepTab=t=>{repTab=t;render()};
+window.setExpLim=n=>{expLim=+n||90;render()};
+function repBar(){const T=[['month','التقرير الشهري'],['prod','مبيعات الأصناف'],['exp','الصلاحية']];
+ return '<div class="bar2 noprint" style="flex-wrap:wrap;gap:6px;margin-bottom:6px">'+T.map(t=>'<button class="add sm '+(repTab===t[0]?'':'grey')+'" onclick="setRepTab(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div>'}
+function repLogo(){return (typeof GLOGO!=='undefined'&&GLOGO)?GLOGO:'logo.svg'}
+function dlXlsx(bytes,name){if(window.BHPBridge&&BHPBridge.saveFile){let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));BHPBridge.saveFile(name,btoa(bin));return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+function prodRows(s,m){const M={};
+ s.invoices.filter(v=>mkey(v.date)===m).forEach(v=>{const rets=(s.returns||[]).filter(r=>r.invoice_id===v.id);
+  v.lines.forEach((l,i)=>{const rq=rets.reduce((t,r)=>t+((r.lines.find(x=>x.i===i)||{}).qty||0),0);const q=(+l.qty||0)-rq;if(!(q>0))return;
+   const k=String(l.pid||l.name||'?');const o=M[k]=M[k]||{name:l.name||(prod(s,l.pid)||{}).name||'—',q:0,val:0,inv:0};
+   o.q=r2(o.q+q);o.val=r2(o.val+q*lineAfter(l));o.inv++})});
+ return Object.values(M).sort((a,b)=>b.val-a.val)}
+function repProdHtml(s,m){const c=s.cfg,rows=prodRows(s,m);
+ const T={q:r2(rows.reduce((t,r)=>t+r.q,0)),val:r2(rows.reduce((t,r)=>t+r.val,0))};
+ const body=rows.length?rows.map((r,i)=>'<tr'+(i%2?' class=alt':'')+'><td class=nm>'+esc(r.name)+'</td><td>'+num(r.q)+'</td><td class=n>'+num(r.val)+'</td></tr>').join(''):'<tr><td colspan=3 class=hint>مفيش مبيعات في الشهر ده</td></tr>';
+ return '<div class="noprint"><div class=wlcm>📦 مبيعات الأصناف <small>· '+mname(m)+'</small></div>'
+ +'<div class=sfbar><button class="add sm" onclick="shiftRep(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftRep(1)">‹</button></div>'
+ +'<div class=bar2><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة / PDF</button> <button class="add sm" onclick="exportRepXlsx()">💾 إكسل</button></div></div>'
+ +'<div class=rep><div class=rhead><img class=lw src="'+repLogo()+'" alt=""><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small><h2>مبيعات الأصناف — '+mname(m)+'</h2></div>'
+ +'<table class=rt><tr><th>الصنف</th><th>الكمية (علب)</th><th>القيمة (ج)</th></tr>'+body+'<tr><th>الإجمالي</th><th>'+num(T.q)+'</th><th class=n>'+num(T.val)+'</th></tr></table>'
+ +'<p class=hint>الكميات بعد خصم المرتجعات، والقيمة بعد خصم السطر وخصم العميل. تاريخ الطباعة: '+fdate(TODAY())+'</p></div>'}
+function expRows(s,lim){const t0=new Date(TODAY()+'T00:00:00'),out=[];
+ s.invoices.forEach(v=>{const rets=(s.returns||[]).filter(r=>r.invoice_id===v.id),cu=cust(s,v.customer_id)||{};
+  v.lines.forEach((l,i)=>{const e=String(l.expiry||'');if(!/^\d{4}-\d{2}$/.test(e))return;
+   const rq=rets.reduce((t,r)=>t+((r.lines.find(x=>x.i===i)||{}).qty||0),0);const q=(+l.qty||0)-rq;if(!(q>0))return;
+   const end=new Date(e+'-01T00:00:00');end.setMonth(end.getMonth()+1);end.setDate(0);
+   const d=Math.round((end-t0)/86400000);if(d>lim)return;
+   out.push({cu:cu,name:l.name||(prod(s,l.pid)||{}).name||'—',batch:l.batch||'',exp:e,q:q,d:d,no:v.no})})});
+ return out.sort((a,b)=>a.d-b.d)}
+function repExpHtml(s){const c=s.cfg,rows=expRows(s,expLim),lbl=expLim>=365?'سنة':expLim+' يوم';
+ const body=rows.length?rows.map((r,i)=>'<tr'+(i%2?' class=alt':'')+'><td class=nm>'+esc(r.cu.name||'')+'</td><td class=nm>'+esc(r.name)+'</td><td>'+esc(r.batch||'—')+'</td><td>'+esc(fexp(r.exp))+'</td><td>'+num(r.q)+'</td><td class="n '+(r.d<0?'over':'')+'">'+(r.d<0?'منتهي':'باقي '+r.d)+'</td></tr>').join(''):'<tr><td colspan=6 class=hint>مفيش أصناف صلاحيتها قربت 👍</td></tr>';
+ return '<div class="noprint"><div class=wlcm>⏰ الصلاحية <small>· أصناف في السوق صلاحيتها قربت</small></div>'
+ +'<div class="bar2" style="flex-wrap:wrap;gap:6px">'+[[30,'٣٠ يوم'],[60,'٦٠ يوم'],[90,'٩٠ يوم'],[365,'سنة']].map(x=>'<button class="add sm '+(expLim===x[0]?'':'grey')+'" onclick="setExpLim('+x[0]+')">'+x[1]+'</button>').join('')+'</div>'
+ +'<div class=bar2><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة / PDF</button> <button class="add sm" onclick="exportExpXlsx()">💾 إكسل</button></div></div>'
+ +'<div class=rep><div class=rhead><img class=lw src="'+repLogo()+'" alt=""><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small><h2>أصناف صلاحيتها قربت (خلال '+lbl+')</h2></div>'
+ +'<table class=rt><tr><th>العميل</th><th>الصنف</th><th>التشغيلة</th><th>الصلاحية</th><th>الكمية</th><th>الباقي</th></tr>'+body+'</table>'
+ +'<p class=hint>محسوبة من بنود الفواتير اللي لسه مع العملاء (بعد خصم المرتجعات). الصلاحية آخر الشهر المكتوب. تاريخ الطباعة: '+fdate(TODAY())+'</p></div>'}
+window.exportRepXlsx=()=>{try{const s=store(),m=repMonth,rows=prodRows(s,m),R=[['الصنف','الكمية (علب)','القيمة']];
+ rows.forEach(r=>R.push([r.name,r.q,r.val]));R.push(['الإجمالي',r2(rows.reduce((t,r)=>t+r.q,0)),r2(rows.reduce((t,r)=>t+r.val,0))]);
+ dlXlsx(buildXlsx([{name:'مبيعات الأصناف',rows:R}]),'SALES-'+m+'.xlsx')}catch(e){alert('حصلت مشكلة في التصدير: '+e.message)}};
+window.exportExpXlsx=()=>{try{const s=store(),rows=expRows(s,expLim),R=[['العميل','الصنف','التشغيلة','الصلاحية','الكمية','الباقي (يوم)']];
+ rows.forEach(r=>R.push([r.cu.name||'',r.name,r.batch,fexp(r.exp),r.q,r.d]));
+ dlXlsx(buildXlsx([{name:'الصلاحية',rows:R}]),'EXPIRY-'+TODAY()+'.xlsx')}catch(e){alert('حصلت مشكلة في التصدير: '+e.message)}};
 function VRep(){const s=store(),m=repMonth,c=s.cfg;
+ if(repTab==='prod')return repBar()+repProdHtml(s,m);
+ if(repTab==='exp')return repBar()+repExpHtml(s);
  const invs=s.invoices.filter(v=>mkey(v.date)===m),sales=r2(invs.reduce((a,v)=>a+(+v.total||0),0)-retIn(s,d=>mkey(d)===m));
  const pays=s.payments.filter(p=>mkey(p.date)===m),coll=r2(pays.reduce((a,p)=>a+p.amount,0)+invs.reduce((a,v)=>a+(+v.paid||0),0));
  const rows=s.customers.map(x=>{const L=ledger(s,x.id);const ci=invs.filter(v=>v.customer_id===x.id);const buy=r2(ci.reduce((a,v)=>a+(+v.total||0),0));const col=r2(pays.filter(p=>p.customer_id===x.id).reduce((a,p)=>a+p.amount,0)+ci.reduce((a,v)=>a+(+v.paid||0),0));return{c:x,L,buy,col,n:ci.length}});
@@ -117,7 +165,7 @@ function VRep(){const s=store(),m=repMonth,c=s.cfg;
  const G={};rows.forEach(r=>{const g=r.c.gov||'بدون محافظة';const o=G[g]=G[g]||{buy:0,col:0,debt:0,n:0};o.buy+=r.buy;o.col+=r.col;o.debt+=Math.max(0,r.L.balance);o.n+=r.n});
  const tr=(a,b,cls)=>'<tr><td>'+a+'</td><td class="n '+(cls||'')+'">'+b+'</td></tr>';
  const tb=(h,body)=>'<table class=rt><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+body+'</table>';
- let h='<div class="noprint"><div class=wlcm>📊 تقرير شهري</div><div class=sfbar><button class="add sm" onclick="shiftRep(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftRep(1)">‹</button></div><div class=bar2><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة التقرير</button> <button class="add sm" onclick="exportXlsx()">💾 نسخة احتياطية (إكسل)</button> <button class="add sm grey" onclick="crMonth(0);go(\'collrep\')">📄 كشف التحصيلات PDF</button></div></div>';
+ let h=repBar()+'<div class="noprint"><div class=wlcm>📊 تقرير شهري</div><div class=sfbar><button class="add sm" onclick="shiftRep(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftRep(1)">‹</button></div><div class=bar2><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة التقرير</button> <button class="add sm" onclick="exportXlsx()">💾 نسخة احتياطية (إكسل)</button> <button class="add sm grey" onclick="crMonth(0);go(\'collrep\')">📄 كشف التحصيلات PDF</button></div></div>';
  h+='<div class=rep><div class=rhead><img class=lw src="'+GWORD+'" alt=""><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small>'+((c.cr||c.tax)?'<small>'+(c.cr?'س.ت: '+esc(c.cr):'')+(c.cr&&c.tax?' · ':'')+(c.tax?'ب.ض: '+esc(c.tax):'')+'</small>':'')+(c.address?'<small>'+esc(c.address)+(c.phone?' · '+esc(c.phone):'')+'</small>':'')+''+(c.rep?'<small>المندوب: '+esc(c.rep)+'</small>':'')+'<h2>تقرير شهر '+mname(m)+'</h2></div>'
  +tb(['البند','القيمة'],tr('عدد الفواتير',invs.length)+tr('مبيعات الشهر (ج)',num(sales))+tr('اتحصّل في الشهر (ج)',num(coll))+tr('إجمالي المتبقي عند العملاء حاليًا (ج)',num(out),'over')+(+c.target?tr('هدف التحصيل',num(c.target))+tr('نسبة تحقيق الهدف',Math.round(coll/c.target*100)+'%'):''))
  +'<h3>حسب المحافظة</h3>'+tb(['المحافظة','المبيعات','التحصيل','المتبقي'],Object.keys(G).sort((a,b)=>G[b].buy-G[a].buy).map(g=>'<tr><td>'+esc(g)+'</td><td class=n>'+num(G[g].buy)+'</td><td class=n>'+num(G[g].col)+'</td><td class="n over">'+num(G[g].debt)+'</td></tr>').join('')||'<tr><td colspan=4>لا يوجد</td></tr>')
@@ -169,7 +217,7 @@ function backupSheets(s){const nm=id=>(cust(s,id)||{name:'؟'}).name,loc=id=>{co
  const R=[['التاريخ','العميل','رقم الفاتورة','الأصناف','قيمة المرتجع','اتردّ فلوس','ملاحظة']];(s.returns||[]).forEach(r=>{const v=s.invoices.find(x=>x.id===r.invoice_id)||{lines:[]};R.push([fdate(r.date),nm(r.customer_id),v.no||'',r.lines.map(x=>((v.lines[x.i]||{}).name||'')+' × '+x.qty).join('، '),r2(r.value),r2(r.refund),r.note||''])});
  const K=[['الصنف','السعر','المخزون (علب)']];s.products.forEach(p=>K.push([p.name,r2(p.price),tracked(p)?+p.stock:'']));
  return [{name:'العملاء',rows:C},{name:'الفواتير',rows:I},{name:'بنود الفواتير',rows:B},{name:'التحصيلات',rows:P},{name:'المديونيات',rows:D},{name:'المرتجعات',rows:R},{name:'المخزون',rows:K},{name:'أعمار الديون',rows:agingSheet(s)}]}
-window.exportXlsx=()=>{try{const s=store(),bytes=buildXlsx(backupSheets(s)),name='GAMA-backup-'+TODAY()+'.xlsx';
+window.exportXlsx=()=>{try{const s=store();localStorage.setItem(KEY+'.lastbk',TODAY());const bytes=buildXlsx(backupSheets(s)),name='GAMA-backup-'+TODAY()+'.xlsx';
  if(window.BHPBridge&&BHPBridge.saveFile){let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));BHPBridge.saveFile(name,btoa(bin));return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){alert('حصلت مشكلة في عمل النسخة: '+e.message)}};
 
