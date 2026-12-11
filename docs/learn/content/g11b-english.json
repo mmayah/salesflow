@@ -3103,6 +3103,449 @@
      "explain": "It is the red level."
     }
    ]
+  },
+  {
+   "title": "Unit 2: Sport, Word Families & Outdoor Experiences (Section D)",
+   "unit": "Unit 2 · Concept 2: Experiences",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Listening: sport",
+     "q": "According to the recording, what has caused the 'movement crisis' among young people?",
+     "options": [
+      "Screen time and academic pressure",
+      "Lack of sports facilities in schools",
+      "Parents not encouraging sport",
+      "The cost of sports equipment"
+     ],
+     "answer": 0,
+     "explain": "Listening task A, question 1."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening: sport",
+     "q": "What psychological benefits of team sports does the speaker mention?",
+     "options": [
+      "Higher self-esteem, emotional regulation and social competence",
+      "Better grades and exam results",
+      "Enhanced long-term memory and sharp focus",
+      "Increased competitiveness"
+     ],
+     "answer": 0,
+     "explain": "Listening task A, question 2."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening: sport",
+     "q": "What life skills does sport teach, according to the recording?",
+     "options": [
+      "How to handle loss, support teammates and persevere",
+      "How to win at all costs",
+      "How to avoid failure",
+      "How to compete alone"
+     ],
+     "answer": 0,
+     "explain": "Listening task A, question 3."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening: sport",
+     "q": "Why do some young people have no access to sport?",
+     "options": [
+      "Because of cost, location or lack of resources",
+      "They are not interested",
+      "A lack of free time",
+      "Their parents don't allow it"
+     ],
+     "answer": 0,
+     "explain": "Listening task A, question 4."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening: sport",
+     "q": "What is the most important factor for staying active, according to the recording?",
+     "options": [
+      "Finding personal enjoyment",
+      "Having expensive equipment",
+      "Being forced to compete",
+      "Having a personal trainer"
+     ],
+     "answer": 0,
+     "explain": "Listening task A, question 5."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening: summary",
+     "q": "'Many teenagers are ____. A movement crisis has been created by screen time and academic pressure.'",
+     "options": [
+      "inactive",
+      "competitive",
+      "psychological",
+      "team"
+     ],
+     "answer": 0,
+     "explain": "The word box gives: access, competitive, enjoyment, inactive, life skills, psychological, team."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening: summary",
+     "q": "'The ____ benefits of sport include better self-esteem and emotional regulation.'",
+     "options": [
+      "psychological",
+      "inactive",
+      "access",
+      "competitive"
+     ],
+     "answer": 0,
+     "explain": "These are the mental and emotional benefits."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening: summary",
+     "q": "'Sport also teaches ____ like losing gracefully and persevering.'",
+     "options": [
+      "life skills",
+      "access",
+      "enjoyment",
+      "team"
+     ],
+     "answer": 0,
+     "explain": "Life skills sit at the peak of the sports pyramid."
+    },
+    {
+     "type": "mcq",
+     "topic": "Listening: summary",
+     "q": "'____ to sport is not equal for everyone. Cost, location and lack of resources can prevent participation.'",
+     "options": [
+      "Access",
+      "Enjoyment",
+      "Team",
+      "Psychological"
+     ],
+     "answer": 0,
+     "explain": "This is one of the barriers the recording names."
+    },
+    {
+     "type": "tf",
+     "topic": "Listening: T/F/NG",
+     "q": "The WHO recommends at least 60 minutes of physical activity per day for young people aged 5-17.",
+     "answer": true,
+     "explain": "This is stated in the recording and is the WHO's standard recommendation."
+    },
+    {
+     "type": "tf",
+     "topic": "Listening: T/F/NG",
+     "q": "The 2024 Egyptian survey found that most secondary students met the activity targets.",
+     "answer": false,
+     "explain": "The survey found that most did NOT meet the targets."
+    },
+    {
+     "type": "tf",
+     "topic": "Listening: T/F/NG",
+     "q": "Team sports help young people develop self-esteem and emotional regulation.",
+     "answer": true,
+     "explain": "This is stated directly in the recording."
+    },
+    {
+     "type": "tf",
+     "topic": "Listening: T/F/NG",
+     "q": "All young people have equal access to sports facilities.",
+     "answer": false,
+     "explain": "Access is unequal: cost, location and lack of resources are named as barriers."
+    },
+    {
+     "type": "tf",
+     "topic": "Listening: T/F/NG",
+     "q": "Enjoyment is the strongest predictor of long-term participation in sport.",
+     "answer": true,
+     "explain": "The recording says finding personal enjoyment is the most important factor."
+    },
+    {
+     "type": "mcq",
+     "topic": "Speaking",
+     "q": "The presentation task lasts:",
+     "options": [
+      "3-4 minutes",
+      "30 seconds",
+      "10 minutes",
+      "one hour"
+     ],
+     "answer": 0,
+     "explain": "Role: a student making a short case to the class; audience: peers with a shared rubric."
+    },
+    {
+     "type": "mcq",
+     "topic": "Speaking",
+     "q": "The 'Evaluate' task asks you to argue for or against:",
+     "options": [
+      "'Physical education should be compulsory every day in Egyptian secondary schools'",
+      "'Sport is more important than art'",
+      "'Schools should remove PE'",
+      "'Only team sports matter'"
+     ],
+     "answer": 0,
+     "explain": "You must give two arguments and one counter-argument."
+    },
+    {
+     "type": "mcq",
+     "topic": "Word families",
+     "q": "Word families are:",
+     "options": [
+      "groups of words that share the same root but belong to different grammatical categories",
+      "words that rhyme",
+      "words borrowed from other languages",
+      "words with the same meaning"
+     ],
+     "answer": 0,
+     "explain": "Recognising them helps you understand new words and use words correctly."
+    },
+    {
+     "type": "mcq",
+     "topic": "Word families",
+     "q": "The root of 'action, act, active, actively' is:",
+     "options": [
+      "act",
+      "action",
+      "active",
+      "actively"
+     ],
+     "answer": 0,
+     "explain": "action = noun, act/activate = verb, active = adjective, actively = adverb."
+    },
+    {
+     "type": "mcq",
+     "topic": "Word families",
+     "q": "'Sport has a ____ impact on teenagers' mental health.'",
+     "options": [
+      "significant",
+      "significance",
+      "significantly",
+      "signify"
+     ],
+     "answer": 0,
+     "explain": "An adjective is needed before the noun 'impact'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Word families",
+     "q": "'Many students do not ____ in any physical activity.'",
+     "options": [
+      "participate",
+      "participation",
+      "participant",
+      "participating"
+     ],
+     "answer": 0,
+     "explain": "After 'do not' we need the base verb."
+    },
+    {
+     "type": "mcq",
+     "topic": "Word families",
+     "q": "'The game was played ____, with both teams trying their best.'",
+     "options": [
+      "competitively",
+      "competition",
+      "competitive",
+      "compete"
+     ],
+     "answer": 0,
+     "explain": "An adverb modifies the verb 'played'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Word families",
+     "q": "'Young people find sport more ____ when they choose it freely.'",
+     "options": [
+      "enjoyable",
+      "enjoyment",
+      "enjoy",
+      "enjoyably"
+     ],
+     "answer": 0,
+     "explain": "An adjective follows 'more' and describes 'sport'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Word families",
+     "q": "In 'The increasing popular of social media...', the correct form is:",
+     "options": [
+      "popularity",
+      "popular",
+      "popularly",
+      "populate"
+     ],
+     "answer": 0,
+     "explain": "After 'the increasing' we need a noun: popularity."
+    },
+    {
+     "type": "mcq",
+     "topic": "Word families",
+     "q": "In 'online interaction can be benefit', the correct form is:",
+     "options": [
+      "beneficial",
+      "benefit",
+      "benefits",
+      "beneficially"
+     ],
+     "answer": 0,
+     "explain": "After 'be' we need an adjective: beneficial."
+    },
+    {
+     "type": "mcq",
+     "topic": "Word families",
+     "q": "In 'may reduce face-to-face communicate', the correct form is:",
+     "options": [
+      "communication",
+      "communicate",
+      "communicative",
+      "communicator"
+     ],
+     "answer": 0,
+     "explain": "After the adjective 'face-to-face' we need the noun communication."
+    },
+    {
+     "type": "mcq",
+     "topic": "Word families",
+     "q": "In 'promote the responsibly use of technology', the correct form is:",
+     "options": [
+      "responsible",
+      "responsibly",
+      "responsibility",
+      "respond"
+     ],
+     "answer": 0,
+     "explain": "An adjective is needed before the noun 'use'."
+    },
+    {
+     "type": "mcq",
+     "topic": "Word families",
+     "q": "In 'users' confidence on digital platforms', the correct preposition is:",
+     "options": [
+      "in",
+      "on",
+      "at",
+      "for"
+     ],
+     "answer": 0,
+     "explain": "We say confidence in something."
+    },
+    {
+     "type": "mcq",
+     "topic": "Outdoor experiences",
+     "q": "Section 2.4 is titled:",
+     "options": [
+      "Not Exactly a Relaxing Day",
+      "Sport and Physical Activity as Leisure",
+      "Creative Arts as Leisure Activities",
+      "Screen Time and Young People"
+     ],
+     "answer": 0,
+     "explain": "It is about finding meaning through unexpected outdoor experiences."
+    },
+    {
+     "type": "mcq",
+     "topic": "Outdoor experiences",
+     "q": "The inquiry question of section 2.4 asks:",
+     "options": [
+      "What does genuine leisure require: comfort, challenge, or something else?",
+      "How much does a bike cost?",
+      "Why do people sleep late?",
+      "Who invented sport?"
+     ],
+     "answer": 0,
+     "explain": "The section explores challenge and effort as part of meaningful leisure."
+    },
+    {
+     "type": "mcq",
+     "topic": "Outdoor experiences",
+     "q": "The section says being caught in a sudden rainstorm or navigating a difficult trail:",
+     "options": [
+      "forces us to be fully present in the moment",
+      "ruins the experience",
+      "is always a failure",
+      "should be avoided"
+     ],
+     "answer": 0,
+     "explain": "This shift of focus moves us away from daily stressors."
+    },
+    {
+     "type": "mcq",
+     "topic": "Outdoor experiences",
+     "q": "Overcoming outdoor obstacles provides:",
+     "options": [
+      "a sense of excitement and achievement that makes the experience meaningful",
+      "nothing of value",
+      "only physical pain",
+      "a reason to stay home"
+     ],
+     "answer": 0,
+     "explain": "Difficulty can make leisure more meaningful."
+    },
+    {
+     "type": "mcq",
+     "topic": "Literary extract",
+     "q": "The literary extract 'Not Exactly a Relaxing Day' is:",
+     "options": [
+      "a personal narrative set along the Nile",
+      "a news report",
+      "a poem about the sea",
+      "a scientific study"
+     ],
+     "answer": 0,
+     "explain": "It is an original pedagogical narrative written for the curriculum."
+    },
+    {
+     "type": "mcq",
+     "topic": "Literary extract",
+     "q": "At the start, the narrator's idea of leisure is:",
+     "options": [
+      "stay at home, watch a series and do absolutely nothing",
+      "go cycling along the Nile",
+      "swim in the sea",
+      "climb a mountain"
+     ],
+     "answer": 0,
+     "explain": "He liked complete stillness: a sofa, half-closed curtains and a cold glass of water."
+    },
+    {
+     "type": "mcq",
+     "topic": "Literary extract",
+     "q": "What does the narrator's friend insist that he do?",
+     "options": [
+      "Join him on a cycling trip along the Nile",
+      "Stay at home and rest",
+      "Watch a series with him",
+      "Go to a cafe"
+     ],
+     "answer": 0,
+     "explain": "The friend promises it will be relaxing."
+    },
+    {
+     "type": "mcq",
+     "topic": "Literary extract",
+     "q": "The friend says the trip will be relaxing and:",
+     "options": [
+      "'You'll feel amazing afterwards'",
+      "'You'll regret it'",
+      "'It will be easy'",
+      "'It will take ten minutes'"
+     ],
+     "answer": 0,
+     "explain": "The narrator believed him - the story's irony starts here."
+    },
+    {
+     "type": "order",
+     "topic": "Outdoor experiences",
+     "q": "Order the levels of the sports pyramid from bottom to top:",
+     "items": [
+      "Physical foundation",
+      "Mental",
+      "Social",
+      "Peak: life skills and character"
+     ],
+     "explain": "The pyramid builds from fitness up to character."
+    }
+   ]
   }
  ]
 }
