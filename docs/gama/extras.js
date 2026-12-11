@@ -119,9 +119,16 @@ function dlXlsx(bytes,name){if(window.BHPBridge&&BHPBridge.saveFile){let bin='';
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 function prodRows(s,m){const M={};
  s.invoices.filter(v=>mkey(v.date)===m).forEach(v=>{const rets=(s.returns||[]).filter(r=>r.invoice_id===v.id);
-  v.lines.forEach((l,i)=>{const rq=rets.reduce((t,r)=>t+((r.lines.find(x=>x.i===i)||{}).qty||0),0);const q=(+l.qty||0)-rq;if(!(q>0))return;
-   const k=String(l.pid||l.name||'?');const o=M[k]=M[k]||{name:l.name||(prod(s,l.pid)||{}).name||'—',q:0,val:0,inv:0};
-   o.q=r2(o.q+q);o.val=r2(o.val+q*lineAfter(l));o.inv++})});
+  const base=(+v.total>0)?+v.total:invTotal(v.lines);
+  const netRet=r2(rets.filter(r=>mkey(r.date)===m).reduce((t,r)=>t+(+r.value||0),0)),netV=r2(base-netRet);
+  const keep=[];let sw=0;
+  v.lines.forEach((l,i)=>{const rq=rets.reduce((t,r)=>t+((r.lines.find(x=>x.i===i)||{}).qty||0),0);const q=r2((+l.qty||0)-rq);if(!(q>0))return;
+   const w=r2(q*lineAfter(l));sw=r2(sw+w);keep.push({i:i,q:q,w:w})});
+  if(!(sw>0))return;
+  let acc=0;
+  keep.forEach((x,k)=>{const l=v.lines[x.i];const val=(k===keep.length-1)?r2(netV-acc):r2(netV*x.w/sw);acc=r2(acc+val);
+   const key=String(l.pid||l.name||'?');const o=M[key]=M[key]||{name:l.name||(prod(s,l.pid)||{}).name||'—',q:0,val:0,inv:0};
+   o.q=r2(o.q+x.q);o.val=r2(o.val+val);o.inv++})});
  return Object.values(M).sort((a,b)=>b.val-a.val)}
 function repProdHtml(s,m){const c=s.cfg,rows=prodRows(s,m);
  const T={q:r2(rows.reduce((t,r)=>t+r.q,0)),val:r2(rows.reduce((t,r)=>t+r.val,0))};
