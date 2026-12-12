@@ -174,3 +174,22 @@ window.cloudTaskAck=async(ids)=>{if(!uid)return;
  try{const r=doc(db,'users',uid,'state','taskack');const d=await getDoc(r);const cur=d.exists()?(d.data().ids||{}):{};
   (ids||[]).forEach(i=>{cur[i]=Date.now()});await setDoc(r,{ids:cur})}catch(e){}};
 window.cloudTaskAckRead=async()=>{if(!uid)return{};try{const d=await getDoc(doc(db,'users',uid,'state','taskack'));return d.exists()?(d.data().ids||{}):{}}catch(e){return{}}};
+
+/* ---------- round 21: عهدة المندوب على شاشته ----------
+   المكتب بيبعت صورة صغيرة من العهدة في مستند المندوب نفسه (users/{uid}/state/custody) والمندوب بيقراها.
+   المندوب بيبعت طلب تسليم نقدية في مستنده (users/{uid}/state/custodyreq) والمكتب بيقراه ويمسحه بعد الاستلام.
+   مفيش أي كتابة في بيانات المندوب (state/c0..) ولا في نسخة المكتب. */
+window.cloudCustodyPush=async(uids,snap)=>{if(!cloudIsAdmin())throw new Error('مش مسموح');
+ const body=Object.assign({},snap||{},{at:Date.now(),by:email||'admin'});
+ for(const u of (uids||[])){await setDoc(doc(db,'users',u,'state','custody'),body)}
+ return true};
+window.cloudCustodyWatch=cb=>{if(!uid)return()=>{};
+ return onSnapshot(doc(db,'users',uid,'state','custody'),s=>{try{cb(s.exists()?s.data():null)}catch(e){}},e=>console.warn(e))};
+window.cloudCustodyRead=async()=>{if(!uid)return null;try{const d=await getDoc(doc(db,'users',uid,'state','custody'));return d.exists()?d.data():null}catch(e){return null}};
+window.cloudCustodyReq=async(req)=>{if(!uid)return;
+ await setDoc(doc(db,'users',uid,'state','custodyreq'),{amount:Number(req&&req.amount)||0,note:String((req&&req.note)||'').slice(0,200),day:(req&&req.day)||'',at:Date.now(),by:email||''})};
+window.cloudCustodyReqRead=async(uids)=>{const out={};if(!cloudIsAdmin())return out;
+ await Promise.all((uids||[]).map(async u=>{try{const d=await getDoc(doc(db,'users',u,'state','custodyreq'));out[u]=d.exists()?d.data():null}catch(e){out[u]=null}}));
+ return out};
+window.cloudCustodyReqClear=async(u)=>{if(!cloudIsAdmin())throw new Error('مش مسموح');
+ try{await deleteDoc(doc(db,'users',u,'state','custodyreq'))}catch(e){}};

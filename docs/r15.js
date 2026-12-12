@@ -180,4 +180,6 @@
   }
   return h;
  };
+ /* exports for round 23 (تحسين الصوت) */
+ window.r15state=V15;window.r15parse=t15parse;
 })();

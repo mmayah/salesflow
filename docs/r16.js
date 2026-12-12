@@ -51,6 +51,8 @@
    loadedQty:mv.filter(m=>m.kind==='load').reduce((a,m)=>a+(+m.qty||0),0),
    soldQty:(S.invoices||[]).reduce((a,v)=>a+(v.items||[]).reduce((b,i)=>b+(+i.qty||0),0),0)};
  }
+ /* exports for round 21 (عهدتي على شاشة المندوب) */
+ window.r16calc=calc;window.r16move=pushMove;
  window.t16cash=(uid,name)=>{
   const c=calc(uid);
   const v=prompt('المبلغ اللي "'+name+'" سلّمه (نقدية استلمتها منه):',c.cash>0?String(Math.round(c.cash)):'');
