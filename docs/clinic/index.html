@@ -412,6 +412,25 @@ body.no-auth{padding-bottom:24px}
 /* ---------- account strip ---------- */
 .acct-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding:8px 10px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);color:var(--muted);font-size:12px}
 
+/* ---------- attachments ---------- */
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sec-head h3{margin:0}
+.att-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.att{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer}
+.att-th{height:78px;background:#eef2f6 center/cover no-repeat}
+html.dark .att-th{background-color:#0f1829}
+.att-pdf{display:grid;place-items:center;font-weight:700;font-size:12px;color:#b91c1c;letter-spacing:1px}
+.att-meta{padding:6px 7px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:1px}
+.att-meta b{color:var(--ink);font-size:11.5px}
+.att-meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att-viewer{position:fixed;inset:0;background:rgba(8,12,20,.92);z-index:200;display:flex;flex-direction:column;padding:10px;gap:8px}
+.att-vhead{display:flex;align-items:center;justify-content:space-between;color:#fff;gap:8px}
+.att-vhead .btn{background:rgba(255,255,255,.14);color:#fff;border:0}
+.att-viewer img,.att-viewer iframe{flex:1;min-height:0;width:100%;object-fit:contain;border:0;border-radius:12px;background:#fff}
+.att-vnote{color:#cbd5e1;font-size:12.5px;text-align:center}
+.bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--primary)}
+
 </style>
 <style id="pageSize">@page{size:A4;margin:12mm 12mm 18mm 12mm}</style>
 </head>
@@ -1080,6 +1099,8 @@ function render() {
     t.classList.toggle('on', ok && t.dataset.tab === (r.name === 'visit' || r.name === 'patient' ? '' : r.name));
   });
   if (r.name === 'visit') afterVisitRender();
+  if (r.name === 'patient') renderAtts(r.arg);
+  if (r.name === 'settings') storageInfo();
   window.scrollTo(0, 0);
 }
 
@@ -1419,6 +1440,9 @@ function viewPatient(id) {
     (can('visit')
       ? '<div class="sec"><h3>الزيارات (' + vs.length + ')</h3>' + (vs.length ? visitsHTML : emptyBox('📄', 'مفيش زيارات', 'أول كشف هيتسجل هنا.')) + '</div>'
       : '<div class="sec"><h3>المواعيد والمدفوعات</h3>' + apptsOfPatientHTML(p.id) + '</div>') +
+    (can('visit') ? '<div class="sec"><div class="sec-head"><h3>الأشعة والتحاليل</h3>' +
+      '<button class="btn ghost sm" data-act="add-att" data-id="' + p.id + '">＋ مرفق</button></div>' +
+      '<div id="attBox"></div></div>' : '') +
     '</div>';
 }
 
@@ -1806,6 +1830,176 @@ function printPatientFile(pid) {
   beginPrint(html);
 }
 
+
+/* ---------------- medical attachments (IndexedDB) ---------------- */
+const ATT_KIND = { ray: 'أشعة', lab: 'تحليل', report: 'تقرير' };
+let idbP = null;
+function openIDB() {
+  if (idbP) return idbP;
+  idbP = new Promise(function (res, rej) {
+    const r = indexedDB.open('clinic_files_v1', 1);
+    r.onupgradeneeded = function (e) {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('files')) {
+        const st = d.createObjectStore('files', { keyPath: 'id' });
+        st.createIndex('patientId', 'patientId');
+      }
+    };
+    r.onsuccess = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+  });
+  return idbP;
+}
+async function idbPut(rec) {
+  const d = await openIDB();
+  return new Promise(function (res, rej) {
+    const tx = d.transaction('files', 'readwrite');
+    tx.objectStore('files').put(rec);
+    tx.oncomplete = res; tx.onerror = function () { rej(tx.error); };
+  });
+}
+async function idbByPatient(pid) {
+  const d = await openIDB();
+  return new Promise(function (res, rej) {
+    const out = [];
+    const req = d.transaction('files').objectStore('files').index('patientId').openCursor(IDBKeyRange.only(pid));
+    req.onsuccess = function (e) {
+      const c = e.target.result;
+      if (c) { out.push(c.value); c.continue(); } else res(out.sort((a, b) => (b.date || '').localeCompare(a.date || '')));
+    };
+    req.onerror = function () { rej(req.error); };
+  });
+}
+async function idbGet(id) {
+  const d = await openIDB();
+  return new Promise(function (res, rej) {
+    const req = d.transaction('files').objectStore('files').get(id);
+    req.onsuccess = function () { res(req.result); };
+    req.onerror = function () { rej(req.error); };
+  });
+}
+async function idbDel(id) {
+  const d = await openIDB();
+  return new Promise(function (res, rej) {
+    const tx = d.transaction('files', 'readwrite');
+    tx.objectStore('files').delete(id);
+    tx.oncomplete = res; tx.onerror = function () { rej(tx.error); };
+  });
+}
+function resizeImage(file, maxW, q) {
+  return new Promise(function (res, rej) {
+    const rd = new FileReader();
+    rd.onload = function () {
+      const img = new Image();
+      img.onload = function () {
+        const sc = Math.min(1, maxW / img.width);
+        const w = Math.round(img.width * sc), h = Math.round(img.height * sc);
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        c.toBlob(function (b) { b ? res({ blob: b, mime: 'image/jpeg' }) : rej(new Error('resize')); }, 'image/jpeg', q);
+      };
+      img.onerror = rej;
+      img.src = rd.result;
+    };
+    rd.onerror = rej;
+    rd.readAsDataURL(file);
+  });
+}
+function attSheet(pid) {
+  sheet('إضافة مرفق طبي',
+    '<label class="field"><span>النوع</span><select data-f="kind">' +
+    '<option value="ray">أشعة</option><option value="lab">تحليل</option><option value="report">تقرير</option></select></label>' +
+    field('التاريخ', '<input type="date" data-f="date" value="' + dateKey() + '">') +
+    field('ملاحظات', input('note', '', 'placeholder="مثال: رنين على الركبة اليمين"')) +
+    '<label class="field"><span>الملف (صورة أو PDF)</span><input type="file" id="attFile" accept="image/*,application/pdf"></label>' +
+    '<p class="hint">الصور بتتصغّر تلقائيًا (أقصى عرض 1600px) قبل الحفظ عشان التخزين.</p>',
+    { saveAct: 'save-att', saveLabel: 'حفظ المرفق', footer: true });
+  q('#sheetHost').dataset.pid = pid;
+}
+async function saveAtt() {
+  const host = q('#sheetHost'), pid = host.dataset.pid;
+  const f = collect(host);
+  const inp = q('#attFile');
+  const file = inp && inp.files && inp.files[0];
+  if (!file) { toast('اختار ملف الأول'); return; }
+  if (file.size > 25 * 1024 * 1024) { toast('الملف كبير — الحد ٢٥ ميجا'); return; }
+  let blob = file, mime = file.type || 'application/octet-stream', name = file.name;
+  if (/^image\//.test(mime)) {
+    try { const out = await resizeImage(file, 1600, 0.85); blob = out.blob; mime = out.mime; }
+    catch (e) { toast('الصورة مش مقروءة'); return; }
+  }
+  const rec = {
+    id: uid('f'), patientId: pid, kind: f.kind || 'ray', date: f.date || dateKey(),
+    note: f.note || '', name: name, mime: mime, size: blob.size,
+    createdAt: nowISO(), by: (me() || {}).name || '', blob: blob
+  };
+  try { await idbPut(rec); } catch (e) { toast('تعذر الحفظ — المساحة ممتلئة'); return; }
+  closeSheet(); render();
+  audit('إضافة مرفق طبي', (patient(pid) || {}).name + ' — ' + (ATT_KIND[rec.kind] || '') + (f.note ? ' — ' + f.note : ''));
+  toast('تم حفظ المرفق');
+}
+async function renderAtts(pid) {
+  const box = q('#attBox'); if (!box) return;
+  let items = [];
+  try { items = await idbByPatient(pid); } catch (e) { box.innerHTML = '<p class="muted">تعذر فتح المرفقات</p>'; return; }
+  if (!items.length) { box.innerHTML = '<p class="muted" style="font-size:12.5px">مفيش أشعة أو تحاليل مرفوعة.</p>'; return; }
+  box.innerHTML = '<div class="att-grid">' + items.map(function (a) {
+    const isImg = /^image\//.test(a.mime);
+    return '<div class="att" data-act="open-att" data-id="' + a.id + '">' +
+      (isImg ? '<div class="att-th" data-id="' + a.id + '"></div>' : '<div class="att-th att-pdf">PDF</div>') +
+      '<div class="att-meta"><b>' + (ATT_KIND[a.kind] || '') + '</b> · ' + esc(fmtDayShort(a.date)) +
+      (a.note ? '<span>' + esc(a.note) + '</span>' : '') + '</div></div>';
+  }).join('') + '</div>';
+  for (const a of items) {
+    if (/^image\//.test(a.mime)) {
+      const el = box.querySelector('.att-th[data-id="' + a.id + '"]');
+      if (el) { try { el.style.backgroundImage = 'url(' + URL.createObjectURL(a.blob) + ')'; } catch (e) { } }
+    }
+  }
+}
+async function openAtt(id) {
+  const a = await idbGet(id);
+  if (!a) { toast('المرفق مش موجود'); return; }
+  const url = URL.createObjectURL(a.blob);
+  const v = document.createElement('div');
+  v.className = 'att-viewer';
+  v.innerHTML = '<div class="att-vhead"><b>' + (ATT_KIND[a.kind] || '') + ' · ' + esc(fmtDayShort(a.date)) + '</b>' +
+    '<div><button class="btn ghost sm" data-att-del="' + a.id + '">حذف</button>' +
+    '<button class="btn ghost sm" data-att-close="1">✕</button></div></div>' +
+    (/^image\//.test(a.mime) ? '<img src="' + url + '" alt="مرفق">' : '<iframe src="' + url + '"></iframe>') +
+    (a.note ? '<div class="att-vnote">' + esc(a.note) + '</div>' : '');
+  document.body.appendChild(v);
+  v.addEventListener('click', async function (ev) {
+    if (ev.target.closest('[data-att-close]')) { URL.revokeObjectURL(url); v.remove(); }
+    const del = ev.target.closest('[data-att-del]');
+    if (del) {
+      if (!confirm('حذف المرفق؟')) return;
+      await idbDel(del.dataset.attDel);
+      URL.revokeObjectURL(url); v.remove(); render();
+      audit('حذف مرفق طبي', id);
+      toast('تم حذف المرفق');
+    }
+  });
+}
+async function storageInfo() {
+  const box = q('#storageBox'); if (!box) return;
+  let html = '<p class="muted" style="font-size:12.5px">التخزين على الجهاز نفسه.</p>';
+  try {
+    const est = await navigator.storage.estimate();
+    const used = est.usage || 0, quota = est.quota || 0;
+    const pct = quota ? Math.min(100, Math.round(used / quota * 100)) : 0;
+    const mb = n => (n / 1048576).toFixed(1) + ' م.ب';
+    html = '<div class="r-row"><span>المستخدم</span><b>' + mb(used) + '</b></div>' +
+      '<div class="r-row"><span>المتاح على الجهاز</span><b>' + mb(quota) + '</b></div>' +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+      (pct >= 70 ? '<p class="hint" style="color:#b91c1c">المساحة قربت تتملى (' + pct + '%). نزّل نسخة احتياطية وامسح مرفقات قديمة.</p>'
+        : '<p class="hint">مستخدم ' + pct + '% من المساحة المتاحة.</p>') +
+      '<p class="hint">الحد الآمن للعمل: خليك تحت ~١ جيجا مرفقات. الصور بتتصغّر تلقائيًا لأقصى عرض 1600px، وملفات PDF بتتخزن زي ما هي.</p>';
+  } catch (e) { }
+  box.innerHTML = html;
+}
+
 /* ---------------- follow-up booking ---------------- */
 function followupSheet(patientId) {
   const p = patient(patientId); if (!p) return;
@@ -2088,6 +2282,10 @@ function viewSettings() {
     '<button class="btn danger sm" data-act="logout">خروج من الحساب (' + esc((me() || {}).name || '') + ')</button>' +
     '</div>' +
     '<div class="card">' +
+    '<h3>مساحة التخزين</h3>' +
+    '<div id="storageBox"></div>' +
+    '</div>' +
+    '<div class="card">' +
     '<h3>النسخ الاحتياطي</h3>' +
     '<p class="hint">البيانات محفوظة على الجهاز ده بس. نزّل نسخة احتياطية كل فترة، أو استوردها على جهاز تاني (الموبايل، التابلت، الكمبيوتر).</p>' +
     '<div class="quick">' +
@@ -2251,6 +2449,9 @@ document.addEventListener('click', function (ev) {
     case 'print-receipt': receiptSheet(id); break;
     case 'print-receipt-a4': closeSheet(); printReceipt(id, 'a4'); audit('طباعة إيصال A4', id); break;
     case 'print-receipt-80': closeSheet(); printReceipt(id, '80mm'); audit('طباعة إيصال ٨٠ مم', id); break;
+    case 'add-att': attSheet(id); break;
+    case 'save-att': saveAtt(); break;
+    case 'open-att': openAtt(id); break;
     case 'print-file': printPatientFile(id); audit('طباعة ملف طبي', (patient(id) || {}).name || ''); break;
     case 'reuse-rx': {
       const v = visitOf(id); if (!v || !draft) break;
