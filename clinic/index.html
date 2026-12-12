@@ -1,0 +1,1626 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#0f766e">
+<meta name="description" content="نظام إدارة العيادة: حجز الدور، الاستقبال والدفع، الملف الطبي، وكتابة وطباعة الروشتة — شغال أوفلاين.">
+<title>نظام إدارة العيادة</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f1f4f7; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --primary:#0d9488; --primary-d:#0f766e; --primary-l:#ccfbf1; --accent:#0284c7;
+  --danger:#dc2626; --danger-l:#fee2e2; --amber:#d97706; --amber-l:#fef3c7; --ok:#16a34a; --ok-l:#dcfce7;
+  --r:16px; --shadow:0 1px 2px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",system-ui,-apple-system,sans-serif;
+  font-size:15px; line-height:1.55; padding-bottom:calc(74px + env(safe-area-inset-bottom));
+}
+body.locked{overflow:hidden}
+h1,h2,h3{margin:0;font-weight:700}
+h1{font-size:22px} h2{font-size:19px} h3{font-size:16px}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+#app{max-width:900px;margin:0 auto;padding:12px 12px 24px}
+.page{display:flex;flex-direction:column;gap:12px}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px}
+.ph-acts{display:flex;gap:8px;align-items:center}
+.hint{color:var(--muted);font-size:13.5px;margin:-4px 2px 2px}
+.muted{color:var(--muted);font-size:13px}
+.muted-count{color:var(--muted);font-size:13px;padding:0 4px}
+
+/* hero */
+.hero{background:linear-gradient(135deg,#0f766e,#0d9488 55%,#0e7490);color:#fff;border-radius:22px;padding:16px;box-shadow:0 10px 24px rgba(13,148,136,.25)}
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.hero-hi{font-size:20px;font-weight:700}
+.hero-date{font-size:13px;opacity:.85;margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.stat{background:rgba(255,255,255,.16);border-radius:14px;padding:8px 6px;text-align:center}
+.stat b{display:block;font-size:16px;line-height:1.3}
+.stat span{font-size:11.5px;opacity:.9}
+@media(max-width:420px){.stat b{font-size:14px}.stat span{font-size:10.5px}}
+
+/* cards & lists */
+.card{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.list{display:flex;flex-direction:column;gap:8px}
+.row,.qrow{background:var(--card);border-radius:14px;padding:11px 12px;box-shadow:var(--shadow);display:flex;align-items:center;gap:10px}
+.row{cursor:pointer}
+.row:active{transform:scale(.995)}
+.rmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.rmain b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rmain span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.racts{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.chev{color:var(--muted);font-size:20px}
+.file-no{color:var(--primary);font-size:12px;font-weight:600}
+
+.qrow{border-right:4px solid var(--line);align-items:flex-start}
+.qrow.b-booked{border-right-color:var(--accent)}
+.qrow.b-wait{border-right-color:var(--amber)}
+.qrow.b-doc{border-right-color:var(--primary)}
+.qrow.b-done{border-right-color:var(--ok);opacity:.85}
+.qnum{width:40px;height:40px;border-radius:12px;background:var(--bg);display:grid;place-items:center;font-weight:700;font-size:16px;flex-shrink:0}
+.qmain{flex:1;min-width:0}
+.qacts{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.qacts .btn{min-height:32px;padding:6px 11px;font-size:12.5px}
+.qname{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.qn{font-weight:600;cursor:pointer}
+.qname{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qmeta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+
+/* chips */
+.chip{display:inline-block;font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--bg);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.chip.b-booked{background:#e0f2fe;color:#0369a1;border-color:#bae6fd}
+.chip.b-wait{background:var(--amber-l);color:#b45309;border-color:#fde68a}
+.chip.b-doc{background:var(--primary-l);color:var(--primary-d);border-color:#99f6e4}
+.chip.b-done{background:var(--ok-l);color:#15803d;border-color:#bbf7d0}
+.chip.soft{background:#eef2f7}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips.filter{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
+.chips.filter .chip{cursor:pointer;flex-shrink:0;font-size:12.5px;padding:5px 12px}
+.chips.filter .chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* buttons */
+.btn{border:1px solid transparent;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;font-family:inherit;
+  background:#eef2f7;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--primary);color:#fff;box-shadow:0 4px 12px rgba(13,148,136,.25)}
+.btn.dark{background:#0f172a;color:#fff}
+.btn.ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn.danger{background:var(--danger-l);color:#b91c1c;border-color:#fecaca}
+.btn.white{background:#fff;color:var(--primary-d)}
+.btn.sm{padding:7px 11px;font-size:12.5px;min-height:34px;border-radius:10px}
+.btn.block{width:100%}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.quick .btn{width:100%}
+
+/* forms */
+.field{display:flex;flex-direction:column;gap:5px}
+.field>span{font-size:12.5px;color:var(--muted);font-weight:600}
+.field>span i{font-style:normal;font-weight:400;font-size:11.5px}
+input,select,textarea{
+  font-family:inherit;font-size:15px;color:var(--ink);background:#fbfcfd;border:1px solid var(--line);
+  border-radius:11px;padding:10px 11px;width:100%;min-height:44px
+}
+textarea{min-height:56px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+select{appearance:none;background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:left 12px center;padding-left:32px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:380px){.grid2{grid-template-columns:1fr}}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;padding:8px 0}
+.check input{width:20px;height:20px;min-height:0;accent-color:var(--primary)}
+.check.tall{min-height:44px}
+.pay-box{background:#f8fafc;border:1px dashed var(--line);border-radius:12px;padding:10px}
+.note{display:block;font-size:11.5px;color:var(--muted);font-style:normal;margin-top:4px}
+.danger-zone{margin-top:6px}
+.search input{padding-right:38px;background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Ccircle cx='7' cy='7' r='5' stroke='%2364748b' stroke-width='2' fill='none'/%3E%3Cpath d='M11 11l5 5' stroke='%2364748b' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;background-color:#fff;box-shadow:var(--shadow);border-color:#fff}
+
+/* patient header */
+.pat-head{display:flex;align-items:center;gap:12px;flex-direction:row}
+.avatar{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;display:grid;place-items:center;font-size:20px;font-weight:700;flex-shrink:0}
+.pat-head>div{flex:1;min-width:0}
+.pat-head h2{font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.pmeta{font-size:12.5px;color:var(--muted)}
+.alerts{display:flex;flex-direction:column;gap:6px}
+.alert{border-radius:12px;padding:8px 11px;font-size:13px;display:flex;gap:8px;align-items:baseline}
+.alert b{font-size:12px;flex-shrink:0}
+.alert.red{background:var(--danger-l);color:#991b1b}
+.alert.amber{background:var(--amber-l);color:#92400e}
+.sec{display:flex;flex-direction:column;gap:8px}
+.sec h3{padding:0 4px;color:var(--muted);font-size:13px;font-weight:600}
+.visit-card{gap:6px;padding:12px}
+.vc-head{display:flex;justify-content:space-between;align-items:center}
+.vc-line{font-size:13.5px}
+.vc-line i{font-style:normal;color:var(--muted)}
+.rx-mini{margin:2px 0;padding-inline-start:18px;font-size:13px;color:#334155}
+.rx-mini li{margin:2px 0}
+.vc-foot{display:flex;gap:8px;margin-top:4px}
+
+/* vitals */
+.vitals{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.vitals label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);font-weight:600}
+.vitals input{min-height:40px;font-size:14px;padding:8px 9px}
+@media(max-width:520px){.vitals{grid-template-columns:repeat(3,1fr)}}
+
+/* rx builder */
+.rx-card{gap:8px}
+.rx-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.rx-tools{display:flex;gap:6px;flex-wrap:wrap}
+.rx-line{border:1px solid var(--line);border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:7px;background:#fcfdfe}
+.rx-top{display:flex;align-items:center;gap:8px}
+.rx-num{width:24px;height:24px;border-radius:8px;background:var(--primary-l);color:var(--primary-d);display:grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0}
+.rx-drug{flex:1;min-height:40px;font-size:14px}
+.rx-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rx-grid label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);font-weight:600}
+.rx-grid select{min-height:38px;font-size:13px;padding:7px 8px;padding-left:26px;background-position:left 8px center}
+@media(max-width:520px){.rx-grid{grid-template-columns:1fr 1fr}}
+.rx-note{min-height:38px;font-size:13px}
+.rx-empty{color:var(--muted);font-size:13px;text-align:center;padding:8px}
+.x{background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;padding:6px;line-height:1}
+.sticky-actions{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;
+  background:#fff;padding:9px;border-radius:14px;margin-top:4px;box-shadow:0 -2px 10px rgba(15,23,42,.10),0 2px 10px rgba(15,23,42,.08);border:1px solid var(--line)}
+.sticky-actions .btn{width:100%;font-size:13.5px;padding:10px 6px}
+
+/* tabbar */
+#tabbar{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);
+  border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:40;max-width:900px;margin:0 auto}
+.tab{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border-radius:12px;color:var(--muted);font-size:11px}
+.tab .ic{display:block;width:22px;height:22px;opacity:.7}
+.tab .ic svg{width:100%;height:100%}
+.tab b{font-weight:600}
+.tab.on{color:var(--primary-d)}
+.tab.on .ic{opacity:1}
+
+/* sheet */
+#sheetHost{position:fixed;inset:0;z-index:60;display:none}
+#sheetHost.on{display:block}
+.sheet-bg{position:absolute;inset:0;background:rgba(15,23,42,.42)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:#fff;
+  border-radius:20px 20px 0 0;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 -8px 30px rgba(15,23,42,.2)}
+@media(min-width:600px){.sheet{bottom:auto;top:6vh;border-radius:20px}}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px;border-bottom:1px solid var(--line)}
+.sheet-body{padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.sheet-foot{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.sheet-foot .btn{flex:1}
+
+/* toast */
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(160px + env(safe-area-inset-bottom));
+  background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;
+  transition:.22s;z-index:80;max-width:88vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* empty */
+.empty{text-align:center;padding:26px 16px;color:var(--muted);background:#fff;border-radius:var(--r);box-shadow:var(--shadow)}
+.empty .eicon{font-size:30px;margin-bottom:6px}
+.empty b{display:block;color:var(--ink);margin-bottom:4px}
+
+/* ---------- misc ---------- */
+.r-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.r-row:last-child{border-bottom:none}
+.r-row span{color:var(--muted);font-size:13px}
+.follow-row{display:flex;gap:8px;align-items:flex-end}
+.follow-row .field{flex:1}
+.follow-row .btn{min-height:44px}
+#tabbar{grid-template-columns:repeat(6,1fr)}
+.tab{font-size:10.5px}
+
+/* ---------- print ---------- */
+#print{display:none}
+.rx-sheet{font-family:"Segoe UI",Tahoma,sans-serif;color:#111}
+.rx-h{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #0f766e;padding-bottom:8px;margin-bottom:10px}
+.rx-cname{font-size:20pt;font-weight:700;color:#0f766e;line-height:1.2}
+.rx-cdoc{font-size:12pt;font-weight:600}
+.rx-cmeta{font-size:9.5pt;color:#444}
+.rx-rx{font-size:34pt;color:#0f766e;font-weight:700;line-height:1}
+.rx-pt{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;font-size:10.5pt;background:#f1f5f9;padding:8px;border-radius:6px;margin-bottom:10px}
+.rx-dx{font-size:11pt;margin-bottom:8px}
+.rx-table{width:100%;border-collapse:collapse;font-size:10.5pt}
+.rx-table th{background:#0f766e;color:#fff;padding:6px;font-size:9.5pt;text-align:right}
+.rx-table td{border-bottom:1px solid #cbd5e1;padding:6px;vertical-align:top}
+.rx-table td.n,.rx-table th.n{width:26px;text-align:center}
+.rx-table td.d{font-weight:600}
+.lnote{font-size:8.5pt;color:#555;font-weight:400}
+.rx-advice{font-size:10.5pt;margin-top:10px;border-top:1px dashed #cbd5e1;padding-top:6px}
+.rx-foot{margin-top:26px;display:flex;justify-content:space-between;align-items:flex-end;font-size:10pt}
+.rx-sign{font-weight:600}
+.rx-cfoot{font-size:8.5pt;color:#666;text-align:left;max-width:60%}
+.pf-title{font-size:14pt;font-weight:700;color:#0f766e;margin:4px 0 8px;text-align:center}
+.ticket{width:70mm;text-align:center;font-family:Tahoma,sans-serif;color:#111;padding:2mm}
+.t-name{font-size:12pt;font-weight:700;color:#0f766e}
+.t-lbl{font-size:9pt;color:#555;margin-top:2mm}
+.t-num{font-size:56pt;font-weight:700;line-height:1;margin:1mm 0 3mm}
+.t-p{font-size:9pt}
+.r-title{font-size:11pt;font-weight:700;margin:2mm 0;border-top:1px dashed #999;border-bottom:1px dashed #999;padding:1mm 0}
+.receipt .r-row{display:flex;justify-content:space-between;font-size:9pt;padding:1mm 0;border-bottom:1px dotted #ddd}
+.receipt .r-total{display:flex;justify-content:space-between;font-size:12pt;font-weight:700;margin-top:2mm;border-top:1.5px solid #333;padding-top:1.5mm}
+.receipt .r-foot{font-size:8pt;color:#555;margin-top:3mm}
+
+@media print{
+  html,body{background:#fff;padding:0;margin:0}
+  #app,#tabbar,#sheetHost,#toast{display:none!important}
+  #print{display:block!important}
+  .rx-sheet{page-break-inside:avoid}
+}
+
+</style>
+<style id="pageSize">@page{size:A4;margin:12mm}</style>
+</head>
+<body>
+<div id="app"></div>
+
+<nav id="tabbar">
+  <a class="tab" data-tab="queue" href="#/queue"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span><b>الدور</b></a>
+  <a class="tab" data-tab="booking" href="#/booking"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></span><b>حجز</b></a>
+  <a class="tab" data-tab="patients" href="#/patients"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3.2 2.5-5.2 5.5-5.2s5.5 2 5.5 5.2"/><path d="M16 5.5a3 3 0 010 5.6M17.5 20c0-2.2-.6-3.6-1.7-4.6"/></svg></span><b>المرضى</b></a>
+  <a class="tab" data-tab="drugs" href="#/drugs"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/></svg></span><b>الأدوية</b></a>
+  <a class="tab" data-tab="reports" href="#/reports"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><b>تقارير</b></a>
+  <a class="tab" data-tab="settings" href="#/settings"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2M12 18.5v2M4.2 7.5l1.7 1M18.1 15.5l1.7 1M4.2 16.5l1.7-1M18.1 8.5l1.7-1"/></svg></span><b>الإعدادات</b></a>
+</nav>
+
+<div id="sheetHost"></div>
+<div id="print"></div>
+<div id="toast"></div>
+<script>
+/* ============================================================
+   نظام إدارة العيادة — Clinic Management (offline-first, Arabic RTL)
+   ============================================================ */
+(function () {
+'use strict';
+
+/* ---------------- helpers ---------------- */
+const q = (s, r = document) => r.querySelector(s);
+const qa = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = p => (p || 'x') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad2 = n => String(n).padStart(2, '0');
+const dateKey = (d = new Date()) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+const nowISO = () => new Date().toISOString();
+const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function fmtDay(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  if (isNaN(d)) return iso;
+  return AR_DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+function fmtDayShort(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  if (isNaN(d)) return iso;
+  return d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+function fmtTime(t) {
+  if (!t) return '';
+  const p = String(t).split(':').map(Number);
+  const ap = p[0] < 12 ? 'ص' : 'م';
+  const h = p[0] % 12 || 12;
+  return h + ':' + pad2(p[1] || 0) + ' ' + ap;
+}
+const num = v => Number(v || 0);
+const money = n => num(n).toLocaleString('en-US') + ' ' + db.settings.currency;
+const ageFrom = y => (y ? (new Date().getFullYear() - Number(y)) : '');
+
+/* ---------------- reference data ---------------- */
+const SPECIALTIES = ['عام', 'عظام', 'باطنة', 'أطفال', 'قلب', 'جلدية', 'أنف وأذن', 'عيون', 'أسنان', 'نساء وتوليد', 'مسالك', 'جهاز هضمي', 'صدر', 'نفسية', 'مخ وأعصاب'];
+const FORMS = ['قرص', 'كبسولة', 'شراب', 'قطرة', 'مرهم', 'كريم', 'أمبولة', 'فيال', 'لبوس', 'بخاخ', 'فوار', 'غسول'];
+const DOSES = {
+  'قرص': ['نصف قرص', 'قرص', 'قرصين', '3 أقراص'],
+  'كبسولة': ['كبسولة', 'كبسولتين', '3 كبسولات'],
+  'شراب': ['2.5 مل', '5 مل', '7.5 مل', '10 مل', '15 مل'],
+  'قطرة': ['قطرة', 'قطرتين', '3 قطرات'],
+  'مرهم': ['طبقة رقيقة', 'دهان موضعي'],
+  'كريم': ['طبقة رقيقة', 'دهان موضعي'],
+  'أمبولة': ['أمبولة', '2 أمبولة', 'أمبولة ونصف'],
+  'فيال': ['فيال', 'نصف فيال', '2 فيال'],
+  'لبوس': ['لبوسة', 'لبوستين'],
+  'بخاخ': ['بخة', 'بختين'],
+  'فوار': ['كيس', 'نصف كيس'],
+  'غسول': ['مرة', 'مرتين']
+};
+const FREQS = ['مرة يوميًا', 'مرتين يوميًا', '3 مرات يوميًا', '4 مرات يوميًا', 'كل 6 ساعات', 'كل 8 ساعات', 'كل 12 ساعة', 'قبل النوم', 'عند اللزوم', 'كل أسبوع'];
+const DURS = ['3 أيام', '5 أيام', '7 أيام', '10 أيام', '14 يوم', '21 يوم', 'شهر', '3 شهور', 'مستمر'];
+const ROUTES = ['عن طريق الفم', 'عضل', 'وريد', 'تحت الجلد', 'موضعي', 'قطرة عين', 'قطرة أنف', 'قطرة أذن', 'لبوس شرجي', 'استنشاق', 'فم بالفم'];
+
+const SEED_DRUGS = [
+  ['باراسيتامول 500 مجم', 'قرص', 'عام', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['باراسيتامول شراب 120 مجم/5 مل', 'شراب', 'أطفال', '5 مل', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['بروفين 400 مجم', 'قرص', 'عام', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['بروفين شراب 100 مجم/5 مل', 'شراب', 'أطفال', '5 مل', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['ديكلوفيناك 50 مجم', 'قرص', 'عظام', 'قرص', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['ديكلوفيناك أمبول 75 مجم', 'أمبولة', 'عظام', 'أمبولة', 'مرة يوميًا', '3 أيام', 'عضل'],
+  ['فولتارين جل', 'كريم', 'عظام', 'دهان موضعي', '3 مرات يوميًا', '10 أيام', 'موضعي'],
+  ['أموكسيسيلين 500 مجم', 'كبسولة', 'عام', 'كبسولة', '3 مرات يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['أوجمنتين 1 جم', 'قرص', 'عام', 'قرص', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['أزيثرومايسين 500 مجم', 'قرص', 'عام', 'قرص', 'مرة يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['سيفيكسيم 400 مجم', 'كبسولة', 'عام', 'كبسولة', 'مرة يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['سيبروفلوكساسين 500 مجم', 'قرص', 'مسالك', 'قرص', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['فلاجيل 500 مجم', 'قرص', 'جهاز هضمي', 'قرص', '3 مرات يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['أوميبرازول 20 مجم', 'كبسولة', 'جهاز هضمي', 'كبسولة', 'مرة يوميًا', '14 يوم', 'عن طريق الفم'],
+  ['نيكسيوم 40 مجم', 'قرص', 'جهاز هضمي', 'قرص', 'مرة يوميًا', '14 يوم', 'عن طريق الفم'],
+  ['موتيليوم 10 مجم', 'قرص', 'جهاز هضمي', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['سبازموديجستين', 'قرص', 'جهاز هضمي', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['ميتفورمين 500 مجم', 'قرص', 'باطنة', 'قرص', 'مرتين يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['أملوديبين 5 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['لوسارتان 50 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['كونكور 5 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['أسبرين 75 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['أتورفاستاتين 20 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['لانتوس 100 وحدة/مل', 'فيال', 'باطنة', '10 مل', 'مرة يوميًا', 'مستمر', 'تحت الجلد'],
+  ['فيتامين د 50000 وحدة', 'كبسولة', 'عام', 'كبسولة', 'كل أسبوع', '3 شهور', 'عن طريق الفم'],
+  ['فيتامين ب مركب', 'قرص', 'عام', 'قرص', 'مرة يوميًا', 'شهر', 'عن طريق الفم'],
+  ['حديد فيروجلوبين', 'كبسولة', 'باطنة', 'كبسولة', 'مرة يوميًا', '3 شهور', 'عن طريق الفم'],
+  ['كالسيوم دي 3', 'قرص', 'عظام', 'قرص', 'مرة يوميًا', '3 شهور', 'عن طريق الفم'],
+  ['ألفاكالسيدول 0.25 ميكروجرام', 'كبسولة', 'عظام', 'كبسولة', 'مرة يوميًا', 'شهر', 'عن طريق الفم'],
+  ['ميثوكاربامول 500 مجم', 'قرص', 'عظام', 'قرص', '3 مرات يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['بريدنيزولون 5 مجم', 'قرص', 'عام', 'قرص', 'مرة يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['كلاريتين 10 مجم', 'قرص', 'أنف وأذن', 'قرص', 'مرة يوميًا', '10 أيام', 'عن طريق الفم'],
+  ['أوتريفين بخاخ أنف', 'بخاخ', 'أنف وأذن', 'بختين', '3 مرات يوميًا', '5 أيام', 'قطرة أنف'],
+  ['توبرين قطرة عين', 'قطرة', 'عيون', 'قطرة', '4 مرات يوميًا', '7 أيام', 'قطرة عين'],
+  ['فنتولين بخاخ', 'بخاخ', 'صدر', 'بختين', 'عند اللزوم', 'مستمر', 'استنشاق'],
+  ['لوراتادين شراب', 'شراب', 'أطفال', '5 مل', 'مرة يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['زينك شراب', 'شراب', 'أطفال', '5 مل', 'مرة يوميًا', 'شهر', 'عن طريق الفم'],
+  ['نيستاتين نقط فم', 'قطرة', 'أطفال', 'قطرة', '4 مرات يوميًا', '10 أيام', 'عن طريق الفم'],
+  ['بيتاديرم كريم', 'كريم', 'جلدية', 'دهان موضعي', 'مرتين يوميًا', '10 أيام', 'موضعي'],
+  ['نيوهيالورونيك أسيد', 'أمبولة', 'عظام', 'أمبولة', 'كل أسبوع', '5 أسابيع', 'عضل'],
+  ['بانادول إكسترا', 'قرص', 'عام', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['كاتافلام 50 مجم', 'قرص', 'عظام', 'قرص', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['فولتارين 100 مجم', 'قرص', 'عظام', 'قرص', 'مرة يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['ميدوكالم 150 مجم', 'قرص', 'عظام', 'قرص', '3 مرات يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['نيوروبيون', 'قرص', 'عام', 'قرص', '3 مرات يوميًا', 'شهر', 'عن طريق الفم'],
+  ['أوستيوكير', 'قرص', 'عظام', 'قرص', 'مرة يوميًا', '3 شهور', 'عن طريق الفم'],
+  ['كالترات دي', 'قرص', 'عظام', 'قرص', 'مرة يوميًا', '3 شهور', 'عن طريق الفم'],
+  ['جلوكوفاج 850 مجم', 'قرص', 'باطنة', 'قرص', 'مرتين يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['دياميكرون 60 مجم', 'قرص', 'باطنة', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['أماريل 2 مجم', 'قرص', 'باطنة', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['جانوفيا 100 مجم', 'قرص', 'باطنة', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['لانتوس سولوستار', 'فيال', 'باطنة', '10 مل', 'مرة يوميًا', 'مستمر', 'تحت الجلد'],
+  ['ميكستارد 30/70', 'فيال', 'باطنة', '10 مل', 'مرتين يوميًا', 'مستمر', 'تحت الجلد'],
+  ['كونكور 2.5 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['كابوتين 25 مجم', 'قرص', 'قلب', 'قرص', 'مرتين يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['الدوميت 250 مجم', 'قرص', 'قلب', 'قرص', 'مرتين يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['لازيكس 40 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['بلافيكس 75 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['أسبرو 75 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['كريستور 10 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['إليكويس 2.5 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['نيبيكس 20 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['أنتينال 200 مجم', 'كبسولة', 'جهاز هضمي', 'كبسولة', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['سبازموديجستين فورت', 'قرص', 'جهاز هضمي', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['موتيليوم شراب', 'شراب', 'أطفال', '5 مل', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['كونجستال', 'قرص', 'أنف وأذن', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['رينوبرونت', 'كبسولة', 'أنف وأذن', 'كبسولة', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['تلفاست 180 مجم', 'قرص', 'أنف وأذن', 'قرص', 'مرة يوميًا', '10 أيام', 'عن طريق الفم'],
+  ['زيرتك 10 مجم', 'قرص', 'أنف وأذن', 'قرص', 'مرة يوميًا', '10 أيام', 'عن طريق الفم'],
+  ['كلاسيد 500 مجم', 'قرص', 'عام', 'قرص', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['زينات 500 مجم', 'قرص', 'عام', 'قرص', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['سوبراكس 400 مجم', 'كبسولة', 'عام', 'كبسولة', 'مرة يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['تافانيك 500 مجم', 'قرص', 'مسالك', 'قرص', 'مرة يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['يوريك 40 مجم', 'قرص', 'مسالك', 'قرص', 'مرة يوميًا', 'شهر', 'عن طريق الفم'],
+  ['سيمبيكورت توربوهالر', 'بخاخ', 'صدر', 'بختين', 'مرتين يوميًا', 'مستمر', 'استنشاق'],
+  ['سيريتايد 250', 'بخاخ', 'صدر', 'بختين', 'مرتين يوميًا', 'مستمر', 'استنشاق'],
+  ['إيثيروكس 50 ميكروجرام', 'قرص', 'باطنة', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['فيروفول', 'كبسولة', 'باطنة', 'كبسولة', 'مرة يوميًا', '3 شهور', 'عن طريق الفم'],
+  ['أوميجا 3', 'كبسولة', 'عام', 'كبسولة', 'مرة يوميًا', '3 شهور', 'عن طريق الفم'],
+  ['بيتادين غرغرة', 'غسول', 'أنف وأذن', 'مرتين', '3 مرات يوميًا', '5 أيام', 'موضعي'],
+  ['ريفو جل', 'كريم', 'جلدية', 'دهان موضعي', 'مرتين يوميًا', '10 أيام', 'موضعي'],
+  ['ديرموفيت كريم', 'كريم', 'جلدية', 'دهان موضعي', 'مرتين يوميًا', '7 أيام', 'موضعي'],
+  ['فوسيدين كريم', 'كريم', 'جلدية', 'دهان موضعي', '3 مرات يوميًا', '7 أيام', 'موضعي'],
+  ['ميوكومايسين قطرة', 'قطرة', 'عيون', 'قطرة', '4 مرات يوميًا', '7 أيام', 'قطرة عين'],
+  ['توبرين-دي قطرة', 'قطرة', 'عيون', 'قطرة', '3 مرات يوميًا', '7 أيام', 'قطرة عين'],
+  ['أوتوفين قطرة أذن', 'قطرة', 'أنف وأذن', '3 قطرات', '3 مرات يوميًا', '7 أيام', 'قطرة أذن'],
+  ['فلاجيل شراب', 'شراب', 'أطفال', '5 مل', '3 مرات يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['أوجمنتين 156 شراب', 'شراب', 'أطفال', '5 مل', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['زيثروماكس شراب', 'شراب', 'أطفال', '5 مل', 'مرة يوميًا', '3 أيام', 'عن طريق الفم'],
+  ['بروفين لبوس 150', 'لبوس', 'أطفال', 'لبوسة', '3 مرات يوميًا', '3 أيام', 'لبوس شرجي']
+];
+
+/* ---------------- storage ---------------- */
+const KEY = 'clinic_db_v1';
+let db = null;
+
+function blankDB() {
+  return {
+    v: 1,
+    clinic: { name: 'العيادة', doctor: 'د. ', spec: '', address: '', phone: '', footer: '' },
+    settings: { fee: 100, currency: 'ج.م', followup: 7, fileStart: 1001 },
+    patients: [], appts: [], visits: [],
+    drugs: SEED_DRUGS.map(d => ({
+      id: uid('d'), name: d[0], form: d[1], spec: d[2], dose: d[3], freq: d[4], dur: d[5], route: d[6], active: true, custom: false
+    })),
+    createdAt: nowISO()
+  };
+}
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { }
+  if (!raw) { db = blankDB(); save(); return; }
+  try { db = JSON.parse(raw); } catch (e) { db = blankDB(); }
+  db.clinic = db.clinic || blankDB().clinic;
+  db.settings = Object.assign(blankDB().settings, db.settings || {});
+  ['patients', 'appts', 'visits', 'drugs'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
+  if (!db.drugs.length) db.drugs = blankDB().drugs;
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch (e) { toast('تعذر حفظ البيانات — مساحة الجهاز ممتلئة'); }
+}
+
+/* ---------------- lookups ---------------- */
+const patient = id => db.patients.find(p => p.id === id) || null;
+const apptOf = id => db.appts.find(a => a.id === id) || null;
+const visitOf = id => db.visits.find(v => v.id === id) || null;
+const drugOf = id => db.drugs.find(d => d.id === id) || null;
+const visitsOf = pid => db.visits.filter(v => v.patientId === pid).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+const apptsOf = pid => db.appts.filter(a => a.patientId === pid).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+function nextFileNo() {
+  const max = db.patients.reduce((m, p) => Math.max(m, num(p.code)), num(db.settings.fileStart) - 1);
+  return String(max + 1);
+}
+function nextQueue(date) {
+  const max = db.appts.filter(a => a.date === date).reduce((m, a) => Math.max(m, num(a.queueNo)), 0);
+  return max + 1;
+}
+const STATUS = {
+  booked: { t: 'محجوز', c: 'b-booked' },
+  waiting: { t: 'في الانتظار', c: 'b-wait' },
+  with_doctor: { t: 'مع الدكتور', c: 'b-doc' },
+  done: { t: 'خلص', c: 'b-done' },
+  cancelled: { t: 'ملغي', c: 'b-cancel' }
+};
+
+/* ---------------- ui bits ---------------- */
+let toastTimer = null;
+function toast(msg) {
+  let el = q('#toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
+}
+function sheet(title, body, opts) {
+  opts = opts || {};
+  const host = q('#sheetHost');
+  host.innerHTML = '<div class="sheet-bg"></div><div class="sheet" role="dialog" aria-modal="true">' +
+    '<div class="sheet-head"><b>' + esc(title) + '</b><button class="x" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
+    '<div class="sheet-body">' + body + '</div>' +
+    (opts.footer === false ? '' : '<div class="sheet-foot">' +
+      '<button class="btn ghost" data-act="close-sheet">إلغاء</button>' +
+      '<button class="btn primary" data-act="' + (opts.saveAct || 'noop') + '">' + esc(opts.saveLabel || 'حفظ') + '</button></div>') +
+    '</div>';
+  host.classList.add('on');
+  document.body.classList.add('locked');
+  const first = q('.sheet-body input, .sheet-body select, .sheet-body textarea');
+  if (first && window.innerWidth > 700) setTimeout(() => first.focus(), 60);
+}
+function closeSheet() {
+  q('#sheetHost').innerHTML = '';
+  q('#sheetHost').classList.remove('on');
+  document.body.classList.remove('locked');
+}
+function collect(scope) {
+  const out = {};
+  qa('[data-f]', scope).forEach(el => {
+    const k = el.dataset.f;
+    if (el.type === 'checkbox') out[k] = el.checked;
+    else out[k] = el.value.trim ? el.value.trim() : el.value;
+  });
+  return out;
+}
+function field(label, inner, hint) {
+  return '<label class="field"><span>' + esc(label) + (hint ? ' <i>' + esc(hint) + '</i>' : '') + '</span>' + inner + '</label>';
+}
+function input(name, val, attrs) {
+  return '<input data-f="' + name + '" value="' + esc(val == null ? '' : val) + '" ' + (attrs || '') + '>';
+}
+function select(name, options, val, attrs) {
+  return '<select data-f="' + name + '" ' + (attrs || '') + '>' +
+    options.map(o => {
+      const v = typeof o === 'string' ? o : o.v, t = typeof o === 'string' ? o : o.t;
+      return '<option value="' + esc(v) + '"' + (String(v) === String(val) ? ' selected' : '') + '>' + esc(t) + '</option>';
+    }).join('') + '</select>';
+}
+function textarea(name, val, attrs) {
+  return '<textarea data-f="' + name + '" rows="2" ' + (attrs || '') + '>' + esc(val || '') + '</textarea>';
+}
+function chip(txt, cls) { return '<span class="chip ' + (cls || '') + '">' + esc(txt) + '</span>'; }
+function emptyBox(icon, title, sub) {
+  return '<div class="empty"><div class="eicon">' + icon + '</div><b>' + esc(title) + '</b><p>' + esc(sub || '') + '</p></div>';
+}
+
+/* ---------------- router ---------------- */
+function go(hash) { if (location.hash === '#' + hash) render(); else location.hash = hash; }
+function route() {
+  const h = (location.hash || '').replace(/^#\/?/, '');
+  const parts = h.split('/');
+  return { name: parts[0] || 'queue', arg: parts[1] || '' };
+}
+const TABS = [
+  ['queue', '📋', 'الدور'],
+  ['booking', '🗓️', 'حجز'],
+  ['patients', '👥', 'المرضى'],
+  ['drugs', '💊', 'الأدوية'],
+  ['reports', '📊', 'تقارير'],
+  ['settings', '⚙️', 'الإعدادات']
+];
+function render() {
+  const r = route();
+  let html = '';
+  if (r.name === 'visit') html = viewVisit(r.arg);
+  else if (r.name === 'patient') html = viewPatient(r.arg);
+  else if (r.name === 'booking') html = viewBooking();
+  else if (r.name === 'patients') html = viewPatients();
+  else if (r.name === 'drugs') html = viewDrugs();
+  else if (r.name === 'reports') html = viewReports();
+  else if (r.name === 'settings') html = viewSettings();
+  else html = viewQueue();
+  q('#app').innerHTML = html;
+  qa('#tabbar .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === (r.name === 'visit' || r.name === 'patient' ? '' : r.name)));
+  if (r.name === 'visit') afterVisitRender();
+  window.scrollTo(0, 0);
+}
+
+/* ---------------- queue ---------------- */
+function viewQueue() {
+  const d = dateKey();
+  const list = db.appts.filter(a => a.date === d && a.status !== 'cancelled').sort((a, b) => num(a.queueNo) - num(b.queueNo));
+  const waiting = list.filter(a => a.status === 'waiting').length;
+  const withDoc = list.filter(a => a.status === 'with_doctor').length;
+  const done = list.filter(a => a.status === 'done').length;
+  const cash = list.filter(a => a.paid).reduce((s, a) => s + num(a.fee), 0);
+
+  let rows = list.map(a => {
+    const p = patient(a.patientId) || {};
+    const st = STATUS[a.status] || STATUS.booked;
+    let act = '';
+    if (a.status === 'booked') act = '<button class="btn sm primary" data-act="receive" data-id="' + a.id + '">استلام ودفع</button>';
+    else if (a.status === 'waiting') act = '<button class="btn sm primary" data-act="start" data-id="' + a.id + '">بدء الكشف</button>' +
+      '<button class="btn sm ghost" data-act="print-ticket" data-id="' + a.id + '">تذكرة</button>';
+    else if (a.status === 'with_doctor') act = '<button class="btn sm primary" data-act="openvisit" data-id="' + a.id + '">متابعة الكشف</button>';
+    else if (a.status === 'done') act = '<button class="btn sm ghost" data-act="openpatient" data-id="' + a.patientId + '">الملف</button>';
+    if (a.paid) act += '<button class="btn sm ghost" data-act="print-receipt" data-id="' + a.id + '">إيصال</button>';
+    return '<div class="qrow ' + st.c + '">' +
+      '<div class="qnum">' + esc(a.queueNo) + '</div>' +
+      '<div class="qmain">' +
+      '<div class="qname"><span class="qn" data-act="openpatient" data-id="' + a.patientId + '">' + esc(p.name || '—') + '</span>' + chip(st.t, st.c) + '</div>' +
+      '<div class="qmeta">' + (p.age ? esc(p.age) + ' سنة · ' : '') + (p.sex === 'f' ? 'أنثى' : 'ذكر') +
+      ' · ملف ' + esc(p.code || '—') + ' · ' + (a.type === 'phone' ? 'تليفون' : 'حضور') +
+      (a.time ? ' · ' + esc(fmtTime(a.time)) : '') + (a.paid ? ' · مدفوع' : '') + '</div>' +
+      (act ? '<div class="qacts">' + act + '</div>' : '') +
+      '</div>' +
+      '</div>';
+  }).join('');
+
+  if (!list.length) rows = emptyBox('📋', 'مفيش مرضى في الدور النهاردة', 'اضغط «دور جديد» لما المريض يجي، أو احجز من تبويب «حجز».');
+
+  return '<div class="page">' +
+    '<div class="hero">' +
+    '<div class="hero-top"><div><div class="hero-hi">' + esc(db.clinic.name || 'العيادة') + '</div>' +
+    '<div class="hero-date">' + esc(fmtDay(d)) + '</div></div>' +
+    '<button class="btn white sm" data-act="new-walkin">＋ دور جديد</button></div>' +
+    '<div class="stats">' +
+    '<div class="stat"><b>' + waiting + '</b><span>في الانتظار</span></div>' +
+    '<div class="stat"><b>' + withDoc + '</b><span>مع الدكتور</span></div>' +
+    '<div class="stat"><b>' + done + '</b><span>خلصوا</span></div>' +
+    '<div class="stat"><b>' + money(cash) + '</b><span>المحصل</span></div>' +
+    '</div></div>' +
+    '<div class="list">' + rows + '</div>' +
+    '</div>';
+}
+
+/* ---------------- reception (walk-in / booked) ---------------- */
+function receptionSheet(apptId) {
+  const a = apptId ? apptOf(apptId) : null;
+  const p = a ? (patient(a.patientId) || {}) : {};
+  const fee = a ? a.fee : db.settings.fee;
+  const body =
+    '<div class="grid2">' +
+    field('الاسم بالكامل *', input('name', p.name, 'required placeholder="اسم المريض"')) +
+    field('التليفون *', input('phone', p.phone, 'required inputmode="tel" placeholder="01xxxxxxxxx"')) +
+    field('السن', input('age', p.age, 'inputmode="numeric" placeholder="سنة"')) +
+    field('النوع', select('sex', [{ v: 'm', t: 'ذكر' }, { v: 'f', t: 'أنثى' }], p.sex || 'm')) +
+    '</div>' +
+    field('العنوان', input('address', p.address, 'placeholder="اختياري"')) +
+    field('الشكوى / سبب الزيارة', textarea('complaint', a ? a.complaint : '', 'placeholder="اختياري — الدكتور يقدر يزودها بعدين"')) +
+    '<div class="pay-box">' +
+    '<div class="grid2">' +
+    field('قيمة الكشف', input('fee', fee, 'inputmode="decimal"')) +
+    field('طريقة الدفع', select('pay', [{ v: 'cash', t: 'كاش' }, { v: 'card', t: 'فيزا' }, { v: 'ins', t: 'تأمين' }, { v: 'free', t: 'مجاني' }], a ? (a.pay || 'cash') : 'cash')) +
+    '</div>' +
+    '<label class="check"><input type="checkbox" data-f="paid"' + (a ? (a.paid ? ' checked' : '') : ' checked') + '> تم تحصيل الفلوس</label>' +
+    '</div>' +
+    (a ? '' : '<label class="check"><input type="checkbox" data-f="urgent"> حالة مستعجلة (تتقدم في الدور)</label>');
+
+  sheet(a ? 'استلام المريض' : 'دور جديد', body, {
+    saveAct: a ? 'save-receive' : 'save-walkin',
+    saveLabel: a ? 'تأكيد الاستلام' : 'تسجيل في الدور'
+  });
+  q('#sheetHost').dataset.appt = apptId || '';
+}
+
+function saveReception(apptId) {
+  const s = q('#sheetHost');
+  const f = collect(s);
+  if (!f.name) { toast('اكتب اسم المريض'); return; }
+  if (!f.phone) { toast('رقم التليفون مطلوب'); return; }
+  let p = apptId ? patient((apptOf(apptId) || {}).patientId) : null;
+  if (!p) {
+    // try match by phone
+    p = db.patients.find(x => x.phone === f.phone) || null;
+  }
+  if (!p) {
+    p = { id: uid('p'), code: nextFileNo(), name: f.name, phone: f.phone, age: f.age, sex: f.sex, address: f.address, chronic: '', allergy: '', notes: '', createdAt: nowISO(), updatedAt: nowISO() };
+    db.patients.push(p);
+  } else {
+    p.name = f.name || p.name; p.phone = f.phone; p.age = f.age || p.age; p.sex = f.sex || p.sex;
+    if (f.address) p.address = f.address;
+    p.updatedAt = nowISO();
+  }
+  let a;
+  if (apptId) { a = apptOf(apptId); }
+  else {
+    a = {
+      id: uid('a'), patientId: p.id, date: dateKey(), time: '', queueNo: nextQueue(dateKey()),
+      type: 'walkin', status: 'waiting', fee: num(f.fee), paid: !!f.paid, pay: f.pay,
+      complaint: f.complaint || '', urgent: !!f.urgent, createdAt: nowISO(), updatedAt: nowISO()
+    };
+    if (f.urgent) a.queueNo = 0.5;
+    db.appts.push(a);
+  }
+  a.status = 'waiting';
+  a.fee = num(f.fee); a.paid = !!f.paid; a.pay = f.pay;
+  if (f.complaint) a.complaint = f.complaint;
+  a.updatedAt = nowISO();
+  save(); closeSheet(); render();
+  toast('تم — دور رقم ' + a.queueNo + ' لـ ' + p.name);
+}
+
+/* ---------------- booking ---------------- */
+function viewBooking() {
+  const d = dateKey();
+  const upcoming = db.appts.filter(a => a.date >= d && a.status === 'booked')
+    .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+  const rows = upcoming.map(a => {
+    const p = patient(a.patientId) || {};
+    return '<div class="row">' +
+      '<div class="rmain"><b>' + esc(p.name || '—') + '</b>' +
+      '<span>' + esc(fmtDayShort(a.date)) + (a.time ? ' · ' + esc(fmtTime(a.time)) : '') + ' · ملف ' + esc(p.code || '') + '</span></div>' +
+      '<div class="racts">' +
+      '<button class="btn sm primary" data-act="receive" data-id="' + a.id + '">استلام</button>' +
+      (p.phone ? '<a class="btn sm ghost" target="_blank" rel="noopener" href="' + waLink(p, a) + '">واتساب</a>' : '') +
+      '<button class="btn sm ghost" data-act="del-appt" data-id="' + a.id + '">حذف</button>' +
+      '</div></div>';
+  }).join('');
+
+  return '<div class="page">' +
+    '<div class="page-head"><h1>الحجز</h1><button class="btn primary" data-act="new-booking">＋ حجز جديد</button></div>' +
+    '<p class="hint">الحجز بيدي المريض دور في يوم معين. لما يجي، الاستقبال بيستلمه ويحصّل الكشف.</p>' +
+    (upcoming.length ? '<div class="list">' + rows + '</div>' : emptyBox('🗓️', 'مفيش حجوزات جاية', 'اضغط «حجز جديد» وتحجز لمريض بالتليفون أو من العيادة.')) +
+    '</div>';
+}
+
+function bookingSheet() {
+  const pats = db.patients.slice().sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const opts = '<option value="">— مريض جديد —</option>' + pats.map(p => '<option value="' + p.id + '">' + esc(p.name + ' — ' + (p.phone || '') + ' — ملف ' + (p.code || '')) + '</option>').join('');
+  const body =
+    field('المريض', '<select data-f="patientId" id="bkPatient">' + opts + '</select>') +
+    '<div id="bkNew" class="grid2">' +
+    field('اسم المريض *', input('name', '', 'placeholder="اسم المريض"')) +
+    field('التليفون *', input('phone', '', 'inputmode="tel" placeholder="01xxxxxxxxx"')) +
+    field('السن', input('age', '', 'inputmode="numeric"')) +
+    field('النوع', select('sex', [{ v: 'm', t: 'ذكر' }, { v: 'f', t: 'أنثى' }], 'm')) +
+    '</div>' +
+    '<div class="grid2">' +
+    field('اليوم', '<input type="date" data-f="date" value="' + dateKey() + '">') +
+    field('الساعة', '<input type="time" data-f="time" value="10:00">') +
+    field('نوع الحجز', select('type', [{ v: 'walkin', t: 'حضوري' }, { v: 'phone', t: 'تليفون' }], 'phone')) +
+    field('قيمة الكشف', input('fee', db.settings.fee, 'inputmode="decimal"')) +
+    '</div>' +
+    field('ملاحظات', input('note', '', 'placeholder="اختياري"'));
+  sheet('حجز جديد', body, { saveAct: 'save-booking', saveLabel: 'حجز' });
+  const sel = q('#bkPatient');
+  const toggle = () => { q('#bkNew').style.display = sel.value ? 'none' : 'grid'; };
+  sel.addEventListener('change', toggle); toggle();
+}
+
+function saveBooking() {
+  const f = collect(q('#sheetHost'));
+  let p = f.patientId ? patient(f.patientId) : null;
+  if (!p) {
+    if (!f.name) { toast('اكتب اسم المريض'); return; }
+    if (!f.phone) { toast('رقم التليفون مطلوب'); return; }
+    p = db.patients.find(x => x.phone === f.phone) || null;
+    if (!p) {
+      p = { id: uid('p'), code: nextFileNo(), name: f.name, phone: f.phone, age: f.age, sex: f.sex, address: '', chronic: '', allergy: '', notes: '', createdAt: nowISO(), updatedAt: nowISO() };
+      db.patients.push(p);
+    }
+  }
+  const date = f.date || dateKey();
+  const a = {
+    id: uid('a'), patientId: p.id, date: date, time: f.time || '', queueNo: nextQueue(date),
+    type: f.type, status: 'booked', fee: num(f.fee), paid: false, pay: 'cash',
+    complaint: '', note: f.note || '', createdAt: nowISO(), updatedAt: nowISO()
+  };
+  db.appts.push(a);
+  save(); closeSheet(); render();
+  toast('تم الحجز — ' + p.name + ' يوم ' + fmtDayShort(date) + (f.time ? ' الساعة ' + fmtTime(f.time) : ''));
+}
+
+function waLink(p, a) {
+  let ph = String(p.phone || '').replace(/[^0-9]/g, '');
+  if (ph.startsWith('0')) ph = '20' + ph.slice(1);
+  const msg = 'أهلاً ' + (p.name || '') + '، موعدك في ' + (db.clinic.name || 'العيادة') +
+    ' يوم ' + fmtDay(a.date) + (a.time ? ' الساعة ' + fmtTime(a.time) : '') + '.';
+  return 'https://wa.me/' + ph + '?text=' + encodeURIComponent(msg);
+}
+
+/* ---------------- patients ---------------- */
+let pSearch = '';
+function patientRowsHTML() {
+  const term = pSearch.trim().toLowerCase();
+  let list = db.patients.slice();
+  if (term) {
+    list = list.filter(p =>
+      (p.name || '').toLowerCase().includes(term) ||
+      (p.phone || '').includes(term) ||
+      String(p.code || '').includes(term));
+  }
+  list.sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''));
+  if (!list.length) return emptyBox('👥', term ? 'مفيش نتائج' : 'مفيش مرضى مسجلين',
+    term ? 'جرّب اسم تاني أو رقم ملف أو تليفون.' : 'أول مريض يتسجل من «دور جديد» أو «مريض جديد».');
+  return '<div class="list">' + list.slice(0, 200).map(p => {
+    const vs = visitsOf(p.id);
+    const last = vs[0];
+    return '<div class="row" data-act="openpatient" data-id="' + p.id + '">' +
+      '<div class="rmain"><b>' + esc(p.name) + ' <span class="file-no">#' + esc(p.code) + '</span></b>' +
+      '<span>' + esc(p.phone || '') + (p.age ? ' · ' + esc(p.age) + ' سنة' : '') +
+      ' · ' + (vs.length ? vs.length + ' زيارة · آخرها ' + esc(fmtDayShort((last.date || '').slice(0, 10))) : 'لم يزر بعد') + '</span></div>' +
+      '<div class="racts"><span class="chev">‹</span></div></div>';
+  }).join('') + '</div>';
+}
+function patientsCountHTML() {
+  const term = pSearch.trim();
+  if (!term) return db.patients.length + ' مريض';
+  const t = term.toLowerCase();
+  const n = db.patients.filter(p => (p.name || '').toLowerCase().includes(t) || (p.phone || '').includes(t) || String(p.code || '').includes(t)).length;
+  return n + ' نتيجة';
+}
+function viewPatients() {
+  return '<div class="page">' +
+    '<div class="page-head"><h1>المرضى</h1><button class="btn primary" data-act="new-patient">＋ مريض جديد</button></div>' +
+    '<div class="search"><input id="pSearch" type="search" placeholder="ابحث بالاسم أو رقم الملف أو التليفون" value="' + esc(pSearch) + '"></div>' +
+    '<div class="muted-count" id="pCount">' + esc(patientsCountHTML()) + '</div>' +
+    '<div id="pList">' + patientRowsHTML() + '</div>' +
+    '</div>';
+}
+
+function patientSheet(id) {
+  const p = id ? patient(id) : {};
+  const body =
+    '<div class="grid2">' +
+    field('الاسم بالكامل *', input('name', p.name, 'placeholder="اسم المريض"')) +
+    field('التليفون *', input('phone', p.phone, 'inputmode="tel" placeholder="01xxxxxxxxx"')) +
+    field('السن', input('age', p.age, 'inputmode="numeric"')) +
+    field('النوع', select('sex', [{ v: 'm', t: 'ذكر' }, { v: 'f', t: 'أنثى' }], p.sex || 'm')) +
+    '</div>' +
+    field('العنوان', input('address', p.address, 'placeholder="اختياري"')) +
+    field('أمراض مزمنة', textarea('chronic', p.chronic, 'placeholder="ضغط، سكر، ربو… (تظهر للدكتور في كل زيارة)"')) +
+    field('حساسية من أدوية', textarea('allergy', p.allergy, 'placeholder="مثال: بنسلين"')) +
+    (id ? '' : field('رقم الملف', input('code', nextFileNo(), 'inputmode="numeric"') + '<i class="note">بيتولد تلقائي — تقدر تغيّره</i>'));
+  sheet(id ? 'تعديل بيانات المريض' : 'مريض جديد', body, { saveAct: 'save-patient', saveLabel: 'حفظ' });
+  q('#sheetHost').dataset.pid = id || '';
+}
+
+function savePatient() {
+  const f = collect(q('#sheetHost'));
+  const id = q('#sheetHost').dataset.pid;
+  if (!f.name) { toast('اكتب الاسم'); return; }
+  if (!f.phone) { toast('رقم التليفون مطلوب'); return; }
+  if (id) {
+    const p = patient(id);
+    Object.assign(p, { name: f.name, phone: f.phone, age: f.age, sex: f.sex, address: f.address, chronic: f.chronic, allergy: f.allergy, updatedAt: nowISO() });
+  } else {
+    const p = {
+      id: uid('p'), code: f.code || nextFileNo(), name: f.name, phone: f.phone, age: f.age, sex: f.sex,
+      address: f.address, chronic: f.chronic, allergy: f.allergy, notes: '', createdAt: nowISO(), updatedAt: nowISO()
+    };
+    db.patients.push(p);
+  }
+  save(); closeSheet(); render(); toast('تم الحفظ');
+}
+
+/* ---------------- patient file ---------------- */
+function viewPatient(id) {
+  const p = patient(id);
+  if (!p) return emptyBox('❓', 'المريض مش موجود', '');
+  const vs = visitsOf(p.id);
+  const allDrugs = {};
+  vs.forEach(v => (v.lines || []).forEach(l => {
+    const n = (drugOf(l.drugId) || {}).name || l.drugName;
+    if (n) allDrugs[n] = (allDrugs[n] || 0) + 1;
+  }));
+  const drugChips = Object.keys(allDrugs).slice(0, 24).map(n => chip(n + (allDrugs[n] > 1 ? ' ×' + allDrugs[n] : ''), 'soft')).join('');
+
+  const visitsHTML = vs.map(v => {
+    const dx = v.diagnosis || 'كشف';
+    const lines = (v.lines || []).filter(l => l.drugId || l.drugName);
+    return '<div class="card visit-card">' +
+      '<div class="vc-head"><b>' + esc(fmtDayShort((v.date || '').slice(0, 10))) + '</b>' +
+      '<span class="muted">' + (v.doctor ? esc(v.doctor) : '') + '</span></div>' +
+      (v.complaint ? '<div class="vc-line"><i>الشكوى:</i> ' + esc(v.complaint) + '</div>' : '') +
+      (v.diagnosis ? '<div class="vc-line"><i>التشخيص:</i> ' + esc(v.diagnosis) + '</div>' : '') +
+      (lines.length ? '<ul class="rx-mini">' + lines.map(l => '<li>' + esc(lineText(l)) + '</li>').join('') + '</ul>' : '') +
+      (v.advice ? '<div class="vc-line"><i>تعليمات:</i> ' + esc(v.advice) + '</div>' : '') +
+      '<div class="vc-foot"><button class="btn sm ghost" data-act="print-visit" data-id="' + v.id + '">طباعة الروشتة</button>' +
+      '<button class="btn sm ghost" data-act="edit-visit" data-id="' + v.id + '">تعديل</button></div>' +
+      '</div>';
+  }).join('');
+
+  return '<div class="page">' +
+    '<div class="page-head"><button class="btn ghost sm" data-act="back">‹ رجوع</button>' +
+    '<div class="ph-acts"><button class="btn ghost sm" data-act="edit-patient" data-id="' + p.id + '">تعديل</button></div></div>' +
+    '<div class="pat-head card">' +
+    '<div class="avatar">' + esc((p.name || '؟').trim().charAt(0)) + '</div>' +
+    '<div><h2>' + esc(p.name) + '</h2>' +
+    '<div class="pmeta">ملف <b>#' + esc(p.code) + '</b> · ' + esc(p.phone || '') + (p.age ? ' · ' + esc(p.age) + ' سنة' : '') + ' · ' + (p.sex === 'f' ? 'أنثى' : 'ذكر') + '</div>' +
+    (p.address ? '<div class="pmeta">' + esc(p.address) + '</div>' : '') +
+    '</div></div>' +
+    (p.chronic || p.allergy ? '<div class="alerts">' +
+      (p.chronic ? '<div class="alert red"><b>أمراض مزمنة</b><span>' + esc(p.chronic) + '</span></div>' : '') +
+      (p.allergy ? '<div class="alert amber"><b>حساسية</b><span>' + esc(p.allergy) + '</span></div>' : '') +
+      '</div>' : '') +
+    '<div class="quick">' +
+    '<button class="btn primary block" data-act="quick-visit" data-id="' + p.id + '">كشف جديد</button>' +
+    '<a class="btn ghost block" href="tel:' + esc(p.phone || '') + '">اتصل</a>' +
+    '<button class="btn ghost block" data-act="print-file" data-id="' + p.id + '">طباعة الملف الطبي</button>' +
+    '</div>' +
+    (drugChips ? '<div class="sec"><h3>أدوية اتكتبت له قبل كده</h3><div class="chips">' + drugChips + '</div></div>' : '') +
+    '<div class="sec"><h3>الزيارات (' + vs.length + ')</h3>' +
+    (vs.length ? visitsHTML : emptyBox('📄', 'مفيش زيارات', 'أول كشف هيتسجل هنا.') ) + '</div>' +
+    '</div>';
+}
+
+function lineText(l) {
+  const d = drugOf(l.drugId);
+  const name = (d && d.name) || l.drugName || '';
+  const parts = [name];
+  if (l.dose) parts.push(l.dose);
+  if (l.freq) parts.push(l.freq);
+  if (l.dur) parts.push(l.dur);
+  if (l.route) parts.push(l.route);
+  return parts.join(' — ');
+}
+
+/* ---------------- doctor visit ---------------- */
+let draft = null;
+
+function newDraft(appt, p) {
+  return {
+    apptId: appt ? appt.id : '', patientId: p.id, id: '',
+    complaint: (appt && appt.complaint) || '', bp: '', temp: '', pulse: '', weight: '', rbs: '',
+    diagnosis: '', lines: [{ drugId: '', dose: '', freq: '', dur: '', route: '', note: '' }],
+    advice: '', next: '',
+    fee: appt ? num(appt.fee) : num(db.settings.fee),
+    paid: appt ? !!appt.paid : true, pay: appt ? (appt.pay || 'cash') : 'cash',
+    doctor: db.clinic.doctor || ''
+  };
+}
+function draftFromVisit(v) {
+  return {
+    apptId: v.apptId || '', patientId: v.patientId, id: v.id,
+    complaint: v.complaint || '', bp: (v.vitals || {}).bp || '', temp: (v.vitals || {}).temp || '',
+    pulse: (v.vitals || {}).pulse || '', weight: (v.vitals || {}).weight || '', rbs: (v.vitals || {}).rbs || '',
+    diagnosis: v.diagnosis || '', lines: (v.lines || []).map(l => Object.assign({ drugId: '', dose: '', freq: '', dur: '', route: '', note: '' }, l)),
+    advice: v.advice || '', next: v.next || '', fee: num(v.fee), paid: !!v.paid, pay: v.pay || 'cash',
+    doctor: v.doctor || db.clinic.doctor || ''
+  };
+}
+function draftFor(apptId) {
+  const a = apptOf(apptId);
+  if (!a) return null;
+  const existing = db.visits.find(v => v.apptId === apptId);
+  if (existing) return draftFromVisit(existing);
+  return newDraft(a, patient(a.patientId) || { id: a.patientId, name: '—' });
+}
+
+function drugOptions(selected, spec) {
+  const groups = {};
+  db.drugs.filter(d => d.active !== false).forEach(d => {
+    const g = d.spec || 'عام';
+    (groups[g] = groups[g] || []).push(d);
+  });
+  let keys = Object.keys(groups);
+  if (spec && groups[spec]) keys = [spec].concat(keys.filter(k => k !== spec));
+  let html = '<option value="">— اختر الدواء —</option>';
+  keys.forEach(k => {
+    html += '<optgroup label="' + esc(k) + '">';
+    groups[k].sort((a, b) => a.name.localeCompare(b.name)).forEach(d => {
+      html += '<option value="' + d.id + '"' + (d.id === selected ? ' selected' : '') + '>' + esc(d.name) + '</option>';
+    });
+    html += '</optgroup>';
+  });
+  return html;
+}
+function lineHTML(l, i, spec) {
+  const d = drugOf(l.drugId);
+  const form = d ? d.form : 'قرص';
+  const doseOpts = ['', ...(DOSES[form] || DOSES['قرص'])];
+  return '<div class="rx-line" data-i="' + i + '">' +
+    '<div class="rx-top"><span class="rx-num">' + (i + 1) + '</span>' +
+    '<select class="rx-drug" data-line="drugId" data-i="' + i + '">' + drugOptions(l.drugId, spec) + '</select>' +
+    '<button class="x" data-act="del-line" data-i="' + i + '" aria-label="حذف">✕</button></div>' +
+    '<div class="rx-grid">' +
+    '<label>الجرعة<select data-line="dose" data-i="' + i + '">' + doseOpts.map(o => '<option value="' + esc(o) + '"' + (o === l.dose ? ' selected' : '') + '>' + esc(o || '—') + '</option>').join('') + '</select></label>' +
+    '<label>التكرار<select data-line="freq" data-i="' + i + '">' + ['', ...FREQS].map(o => '<option value="' + esc(o) + '"' + (o === l.freq ? ' selected' : '') + '>' + esc(o || '—') + '</option>').join('') + '</select></label>' +
+    '<label>المدة<select data-line="dur" data-i="' + i + '">' + ['', ...DURS].map(o => '<option value="' + esc(o) + '"' + (o === l.dur ? ' selected' : '') + '>' + esc(o || '—') + '</option>').join('') + '</select></label>' +
+    '<label>الطريقة<select data-line="route" data-i="' + i + '">' + ['', ...ROUTES].map(o => '<option value="' + esc(o) + '"' + (o === l.route ? ' selected' : '') + '>' + esc(o || '—') + '</option>').join('') + '</select></label>' +
+    '</div>' +
+    '<input class="rx-note" data-line="note" data-i="' + i + '" value="' + esc(l.note || '') + '" placeholder="ملاحظة للصيدلي (اختياري)">' +
+    '</div>';
+}
+function rxListHTML(spec) {
+  return draft.lines.map((l, i) => lineHTML(l, i, spec)).join('');
+}
+
+function viewVisit(apptId) {
+  const a = apptOf(apptId);
+  if (!a) return emptyBox('❓', 'الكشف مش موجود', '');
+  const p = patient(a.patientId) || { name: '—' };
+  if (!draft || draft.apptId !== apptId) draft = draftFor(apptId);
+  const spec = db.clinic.spec || '';
+
+  return '<div class="page visit-page">' +
+    '<div class="page-head"><button class="btn ghost sm" data-act="back">‹ رجوع</button>' +
+    '<div class="ph-acts"><button class="btn ghost sm" data-act="openpatient" data-id="' + p.id + '">الملف الطبي</button>' +
+    '<span class="muted">دور ' + esc(a.queueNo) + '</span></div></div>' +
+
+    '<div class="pat-head card">' +
+    '<div class="avatar">' + esc((p.name || '؟').trim().charAt(0)) + '</div>' +
+    '<div><h2>' + esc(p.name) + '</h2>' +
+    '<div class="pmeta">ملف <b>#' + esc(p.code || '—') + '</b> · ' + esc(p.phone || '') + (p.age ? ' · ' + esc(p.age) + ' سنة' : '') + ' · ' + (p.sex === 'f' ? 'أنثى' : 'ذكر') + '</div>' +
+    '</div></div>' +
+    ((p.chronic || p.allergy) ? '<div class="alerts">' +
+      (p.chronic ? '<div class="alert red"><b>مزمن</b><span>' + esc(p.chronic) + '</span></div>' : '') +
+      (p.allergy ? '<div class="alert amber"><b>حساسية</b><span>' + esc(p.allergy) + '</span></div>' : '') +
+      '</div>' : '') +
+
+    '<div class="card">' +
+    field('الشكوى', textarea('complaint', draft.complaint, 'rows="2" placeholder="اللي المريض بيشتكي منه"')) +
+    '<div class="vitals">' +
+    '<label>الضغط' + input('bp', draft.bp, 'placeholder="120/80"') + '</label>' +
+    '<label>الحرارة' + input('temp', draft.temp, 'inputmode="decimal" placeholder="37"') + '</label>' +
+    '<label>النبض' + input('pulse', draft.pulse, 'inputmode="numeric" placeholder="80"') + '</label>' +
+    '<label>الوزن' + input('weight', draft.weight, 'inputmode="decimal" placeholder="70"') + '</label>' +
+    '<label>سكر عشوائي' + input('rbs', draft.rbs, 'inputmode="numeric" placeholder="110"') + '</label>' +
+    '</div>' +
+    field('التشخيص', input('diagnosis', draft.diagnosis, 'placeholder="مثال: التهاب حلق"' )) +
+    '</div>' +
+
+    '<div class="card rx-card">' +
+    '<div class="rx-head"><h3>الروشتة</h3>' +
+    '<div class="rx-tools">' +
+    '<button class="btn sm ghost" data-act="add-line">＋ دواء</button>' +
+    '<button class="btn sm ghost" data-act="add-drug">＋ دواء جديد للقائمة</button>' +
+    '</div></div>' +
+    '<div id="rxLines">' + rxListHTML(spec) + '</div>' +
+    '<div id="rxEmpty" class="rx-empty" style="display:none">مفيش أدوية — اضغط «＋ دواء».</div>' +
+    '</div>' +
+
+    '<div class="card">' +
+    field('تعليمات / نصايح', textarea('advice', draft.advice, 'rows="2" placeholder="راحة، سوائل، متابعة بعد أسبوع…"')) +
+    '<div class="follow-row">' + field('المتابعة', input('next', draft.next, 'placeholder="مثال: بعد أسبوع"')) +
+    '<button class="btn ghost sm" data-act="followup" data-id="' + p.id + '">حجز متابعة</button></div>' +
+    '<div class="grid2">' +
+    field('قيمة الكشف', input('fee', draft.fee, 'inputmode="decimal"')) +
+    '<label class="check tall"><input type="checkbox" data-v="paid"' + (draft.paid ? ' checked' : '') + '> تم التحصيل</label>' +
+    '</div>' +
+    '</div>' +
+
+    '<div class="sticky-actions">' +
+    '<button class="btn ghost" data-act="save-visit" data-finish="0">حفظ</button>' +
+    '<button class="btn primary" data-act="save-visit" data-finish="1">حفظ وطباعة</button>' +
+    '<button class="btn dark" data-act="save-visit" data-finish="2">إنهاء الكشف</button>' +
+    '</div>' +
+    '</div>';
+}
+
+function afterVisitRender() {
+  const r = q('#rxLines');
+  if (r) q('#rxEmpty').style.display = draft.lines.length ? 'none' : 'block';
+  qa('.visit-page [data-f]').forEach(el => {
+    el.addEventListener('input', () => { draft[el.dataset.f] = el.value; });
+  });
+  qa('.visit-page [data-v]').forEach(el => {
+    el.addEventListener('change', () => { draft[el.dataset.v] = el.checked; });
+  });
+  qa('#rxLines [data-line]').forEach(el => {
+    el.addEventListener('change', () => onLineChange(el));
+    el.addEventListener('input', () => onLineChange(el));
+  });
+}
+
+function onLineChange(el) {
+  const i = Number(el.dataset.i), key = el.dataset.line;
+  const line = draft.lines[i]; if (!line) return;
+  line[key] = el.value;
+  if (key === 'drugId') {
+    const d = drugOf(el.value);
+    if (d) {
+      line.dose = d.dose || ''; line.freq = d.freq || ''; line.dur = d.dur || ''; line.route = d.route || '';
+      const row = el.closest('.rx-line');
+      const sets = { dose: line.dose, freq: line.freq, dur: line.dur, route: line.route };
+      Object.keys(sets).forEach(k => {
+        const s = row.querySelector('[data-line="' + k + '"]');
+        if (s) {
+          if (k === 'dose') {
+            const opts = ['', ...(DOSES[d.form] || DOSES['قرص'])];
+            s.innerHTML = opts.map(o => '<option value="' + esc(o) + '">' + esc(o || '—') + '</option>').join('');
+          }
+          s.value = sets[k];
+        }
+      });
+    }
+  }
+}
+
+function saveVisit(mode) {
+  if (!draft) return;
+  const a = apptOf(draft.apptId);
+  const p = patient(draft.patientId);
+  const lines = draft.lines.filter(l => l.drugId || l.drugName);
+  let v = draft.id ? visitOf(draft.id) : null;
+  const data = {
+    patientId: draft.patientId, apptId: draft.apptId, date: a ? a.date : dateKey(),
+    complaint: draft.complaint, diagnosis: draft.diagnosis,
+    vitals: { bp: draft.bp, temp: draft.temp, pulse: draft.pulse, weight: draft.weight, rbs: draft.rbs },
+    lines: lines.map(l => {
+      const d = drugOf(l.drugId);
+      return { drugId: l.drugId, drugName: d ? d.name : (l.drugName || ''), dose: l.dose, freq: l.freq, dur: l.dur, route: l.route, note: l.note || '' };
+    }),
+    advice: draft.advice, next: draft.next, fee: num(draft.fee), paid: !!draft.paid, pay: draft.pay,
+    doctor: db.clinic.doctor || '', updatedAt: nowISO()
+  };
+  if (!v) { v = Object.assign({ id: uid('v'), createdAt: nowISO() }, data); db.visits.push(v); draft.id = v.id; }
+  else { Object.assign(v, data); }
+  if (a) {
+    a.fee = num(draft.fee); a.paid = !!draft.paid;
+    a.status = mode === 2 ? 'done' : 'with_doctor';
+    if (mode === 2) a.doneAt = nowISO();
+    a.updatedAt = nowISO();
+  }
+  save();
+  toast(mode === 2 ? 'تم إنهاء الكشف' : 'تم الحفظ');
+  if (mode === 1) printVisit(v.id);
+  if (mode === 2) { draft = null; go('/queue'); } else if (!a || a.status !== 'with_doctor') { /* stay */ }
+}
+
+/* ---------------- printing ---------------- */
+function setPageSize(css) { q('#pageSize').textContent = css; }
+
+function printVisit(visitId) {
+  const v = visitOf(visitId); if (!v) { toast('مفيش روشتة'); return; }
+  const p = patient(v.patientId) || {};
+  const c = db.clinic;
+  const lines = (v.lines || []).filter(l => l.drugName || l.drugId);
+  const rows = lines.map((l, i) =>
+    '<tr><td class="n">' + (i + 1) + '</td><td class="d">' + esc(l.drugName) +
+    (l.note ? '<div class="lnote">' + esc(l.note) + '</div>' : '') + '</td>' +
+    '<td>' + esc(l.dose || '') + '</td><td>' + esc(l.freq || '') + '</td>' +
+    '<td>' + esc(l.dur || '') + '</td><td>' + esc(l.route || '') + '</td></tr>').join('');
+
+  const html =
+    '<div class="rx-sheet">' +
+    '<div class="rx-h">' +
+    '<div class="rx-h-l"><div class="rx-cname">' + esc(c.name || 'العيادة') + '</div>' +
+    '<div class="rx-cdoc">' + esc(c.doctor || '') + (c.spec ? ' — ' + esc(c.spec) : '') + '</div>' +
+    '<div class="rx-cmeta">' + esc(c.address || '') + (c.phone ? ' · ت: ' + esc(c.phone) : '') + '</div></div>' +
+    '<div class="rx-h-r"><div class="rx-rx">℞</div></div>' +
+    '</div>' +
+    '<div class="rx-pt">' +
+    '<div><b>الاسم:</b> ' + esc(p.name || '') + '</div>' +
+    '<div><b>ملف:</b> #' + esc(p.code || '') + '</div>' +
+    '<div><b>السن:</b> ' + esc(p.age || '—') + '</div>' +
+    '<div><b>التاريخ:</b> ' + esc(fmtDay((v.date || '').slice(0, 10))) + '</div>' +
+    '</div>' +
+    (v.complaint || v.diagnosis ? '<div class="rx-dx">' +
+      (v.complaint ? '<div><b>الشكوى:</b> ' + esc(v.complaint) + '</div>' : '') +
+      (v.diagnosis ? '<div><b>التشخيص:</b> ' + esc(v.diagnosis) + '</div>' : '') + '</div>' : '') +
+    '<table class="rx-table"><thead><tr><th class="n">#</th><th class="d">الدواء</th><th>الجرعة</th><th>التكرار</th><th>المدة</th><th>الطريقة</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table>' +
+    (v.advice ? '<div class="rx-advice"><b>تعليمات:</b> ' + esc(v.advice) + '</div>' : '') +
+    (v.next ? '<div class="rx-advice"><b>المتابعة:</b> ' + esc(v.next) + '</div>' : '') +
+    '<div class="rx-foot"><div class="rx-sign">توقيع الطبيب: ______________________</div>' +
+    '<div class="rx-cfoot">' + esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div>' +
+    '</div>';
+
+  setPageSize('@page{size:A4;margin:12mm}');
+  q('#print').innerHTML = html;
+  document.documentElement.classList.add('printing');
+  setTimeout(() => { window.print(); }, 60);
+}
+
+function printTicket(apptId) {
+  const a = apptOf(apptId); if (!a) return;
+  const p = patient(a.patientId) || {};
+  const c = db.clinic;
+  const html = '<div class="ticket">' +
+    '<div class="t-name">' + esc(c.name || 'العيادة') + '</div>' +
+    '<div class="t-lbl">رقم الدور</div>' +
+    '<div class="t-num">' + esc(a.queueNo) + '</div>' +
+    '<div class="t-p">' + esc(p.name || '') + '</div>' +
+    '<div class="t-p">ملف #' + esc(p.code || '') + '</div>' +
+    '<div class="t-p">' + esc(fmtDay(a.date)) + (a.time ? ' — ' + esc(fmtTime(a.time)) : '') + '</div>' +
+    '<div class="t-p">' + (a.paid ? 'مدفوع: ' + money(a.fee) : 'غير مدفوع') + '</div>' +
+    '</div>';
+  setPageSize('@page{size:80mm auto;margin:4mm}');
+  q('#print').innerHTML = html;
+  document.documentElement.classList.add('printing');
+  setTimeout(() => { window.print(); }, 60);
+}
+
+window.addEventListener('afterprint', () => {
+  document.documentElement.classList.remove('printing');
+  setPageSize('@page{size:A4;margin:12mm}');
+});
+
+
+function printReceipt(apptId) {
+  const a = apptOf(apptId); if (!a) return;
+  const p = patient(a.patientId) || {};
+  const c = db.clinic;
+  const payName = { cash: 'كاش', card: 'فيزا', ins: 'تأمين', free: 'مجاني' }[a.pay] || 'كاش';
+  const html = '<div class="ticket receipt">' +
+    '<div class="t-name">' + esc(c.name || 'العيادة') + '</div>' +
+    '<div class="t-p">' + esc(c.doctor || '') + '</div>' +
+    '<div class="r-title">إيصال دفع</div>' +
+    '<div class="r-row"><span>التاريخ</span><b>' + esc(fmtDayShort(a.date)) + '</b></div>' +
+    '<div class="r-row"><span>المريض</span><b>' + esc(p.name || '') + '</b></div>' +
+    '<div class="r-row"><span>ملف</span><b>#' + esc(p.code || '') + '</b></div>' +
+    '<div class="r-row"><span>البيان</span><b>كشف — دور ' + esc(a.queueNo) + '</b></div>' +
+    '<div class="r-row"><span>طريقة الدفع</span><b>' + esc(payName) + '</b></div>' +
+    '<div class="r-total"><span>الإجمالي</span><b>' + money(a.fee) + '</b></div>' +
+    '<div class="r-foot">شكرًا — ' + esc(c.phone || '') + '</div>' +
+    '</div>';
+  setPageSize('@page{size:80mm auto;margin:4mm}');
+  q('#print').innerHTML = html;
+  document.documentElement.classList.add('printing');
+  setTimeout(() => { window.print(); }, 60);
+}
+
+
+function printPatientFile(pid) {
+  const p = patient(pid); if (!p) return;
+  const c = db.clinic;
+  const vs = visitsOf(p.id).slice().reverse();
+  const rows = vs.map(v => {
+    const lines = (v.lines || []).filter(l => l.drugName || l.drugId).map(l => esc(l.drugName) +
+      (l.dose ? ' — ' + esc(l.dose) : '') + (l.freq ? ' — ' + esc(l.freq) : '') + (l.dur ? ' — ' + esc(l.dur) : '')).join('<br>');
+    const vit = v.vitals ? [v.vitals.bp ? 'ضغط ' + esc(v.vitals.bp) : '', v.vitals.temp ? 'حرارة ' + esc(v.vitals.temp) : '',
+      v.vitals.pulse ? 'نبض ' + esc(v.vitals.pulse) : '', v.vitals.rbs ? 'سكر ' + esc(v.vitals.rbs) : ''].filter(Boolean).join(' · ') : '';
+    return '<tr><td>' + esc(fmtDayShort((v.date || '').slice(0, 10))) + '</td>' +
+      '<td>' + esc(v.complaint || '—') + '</td>' +
+      '<td>' + esc(v.diagnosis || '—') + (vit ? '<div class="lnote">' + vit + '</div>' : '') + '</td>' +
+      '<td>' + (lines || '—') + '</td></tr>';
+  }).join('');
+  const html = '<div class="rx-sheet">' +
+    '<div class="rx-h"><div class="rx-h-l"><div class="rx-cname">' + esc(c.name || 'العيادة') + '</div>' +
+    '<div class="rx-cdoc">' + esc(c.doctor || '') + (c.spec ? ' — ' + esc(c.spec) : '') + '</div>' +
+    '<div class="rx-cmeta">' + esc(c.address || '') + (c.phone ? ' · ت: ' + esc(c.phone) : '') + '</div></div>' +
+    '<div class="rx-h-r"><div class="rx-rx">📋</div></div></div>' +
+    '<div class="pf-title">الملف الطبي</div>' +
+    '<div class="rx-pt"><div><b>الاسم:</b> ' + esc(p.name) + '</div><div><b>ملف:</b> #' + esc(p.code) + '</div>' +
+    '<div><b>السن:</b> ' + esc(p.age || '—') + '</div><div><b>التليفون:</b> ' + esc(p.phone || '') + '</div></div>' +
+    ((p.chronic || p.allergy) ? '<div class="rx-dx">' +
+      (p.chronic ? '<div><b>أمراض مزمنة:</b> ' + esc(p.chronic) + '</div>' : '') +
+      (p.allergy ? '<div><b>حساسية:</b> ' + esc(p.allergy) + '</div>' : '') + '</div>' : '') +
+    '<table class="rx-table"><thead><tr><th style="width:22mm">التاريخ</th><th style="width:40mm">الشكوى</th><th style="width:45mm">التشخيص</th><th>الأدوية</th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="4">لا توجد زيارات</td></tr>') + '</tbody></table>' +
+    '<div class="rx-foot"><div class="rx-sign">عدد الزيارات: ' + vs.length + '</div>' +
+    '<div class="rx-cfoot">' + esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div></div>';
+  setPageSize('@page{size:A4;margin:10mm}');
+  q('#print').innerHTML = html;
+  document.documentElement.classList.add('printing');
+  setTimeout(() => { window.print(); }, 60);
+}
+
+/* ---------------- follow-up booking ---------------- */
+function followupSheet(patientId) {
+  const p = patient(patientId); if (!p) return;
+  const d = new Date(); d.setDate(d.getDate() + num(db.settings.followup || 7));
+  const body =
+    '<div class="muted">متابعة لـ ' + esc(p.name) + '</div>' +
+    field('يوم المتابعة', '<input type="date" data-f="date" value="' + dateKey(d) + '">') +
+    field('الساعة', '<input type="time" data-f="time" value="17:00">') +
+    field('قيمة الكشف', input('fee', db.settings.fee, 'inputmode="decimal"')) +
+    field('ملاحظة', input('note', 'متابعة', ''));
+  sheet('حجز متابعة', body, { saveAct: 'save-followup', saveLabel: 'حجز' });
+  q('#sheetHost').dataset.pid = patientId;
+}
+
+function saveFollowup() {
+  const f = collect(q('#sheetHost'));
+  const pid = q('#sheetHost').dataset.pid;
+  const p = patient(pid); if (!p) return;
+  const date = f.date || dateKey();
+  db.appts.push({
+    id: uid('a'), patientId: p.id, date, time: f.time || '', queueNo: nextQueue(date),
+    type: 'phone', status: 'booked', fee: num(f.fee), paid: false, pay: 'cash',
+    complaint: '', note: f.note || 'متابعة', createdAt: nowISO(), updatedAt: nowISO()
+  });
+  save(); closeSheet(); render();
+  toast('تم حجز متابعة ' + p.name + ' يوم ' + fmtDayShort(date));
+}
+
+/* ---------------- reports ---------------- */
+function viewReports() {
+  const d = dateKey();
+  const today = db.appts.filter(a => a.date === d && a.status !== 'cancelled');
+  const paid = today.filter(a => a.paid);
+  const total = paid.reduce((s, a) => s + num(a.fee), 0);
+  const byPay = { cash: 0, card: 0, ins: 0, free: 0 };
+  paid.forEach(a => { byPay[a.pay || 'cash'] = (byPay[a.pay || 'cash'] || 0) + num(a.fee); });
+  const doneCount = today.filter(a => a.status === 'done').length;
+
+  let week = '';
+  for (let i = 6; i >= 0; i--) {
+    const dt = new Date(); dt.setDate(dt.getDate() - i);
+    const k = dateKey(dt);
+    const day = db.appts.filter(a => a.date === k && a.status !== 'cancelled');
+    const sum = day.filter(a => a.paid).reduce((s, a) => s + num(a.fee), 0);
+    week += '<div class="r-row"><span>' + esc(fmtDayShort(k)) + '</span><b>' + day.length + ' مريض · ' + money(sum) + '</b></div>';
+  }
+
+  const since = dateKey(new Date(Date.now() - 30 * 864e5));
+  const vs = db.visits.filter(v => (v.date || '') >= since);
+  const drugCount = {};
+  vs.forEach(v => (v.lines || []).forEach(l => { if (l.drugName) drugCount[l.drugName] = (drugCount[l.drugName] || 0) + 1; }));
+  const topDrugs = Object.keys(drugCount).sort((x, y) => drugCount[y] - drugCount[x]).slice(0, 6);
+  const dxCount = {};
+  vs.forEach(v => { if (v.diagnosis) dxCount[v.diagnosis] = (dxCount[v.diagnosis] || 0) + 1; });
+  const topDx = Object.keys(dxCount).sort((x, y) => dxCount[y] - dxCount[x]).slice(0, 6);
+
+  return '<div class="page">' +
+    '<div class="page-head"><h1>التقارير</h1></div>' +
+    '<div class="hero"><div class="hero-top"><div><div class="hero-hi">' + money(total) + '</div>' +
+    '<div class="hero-date">محصل اليوم · ' + today.length + ' مريض · ' + doneCount + ' كشف مكتمل</div></div></div>' +
+    '<div class="stats">' +
+    '<div class="stat"><b>' + money(byPay.cash) + '</b><span>كاش</span></div>' +
+    '<div class="stat"><b>' + money(byPay.card) + '</b><span>فيزا</span></div>' +
+    '<div class="stat"><b>' + money(byPay.ins) + '</b><span>تأمين</span></div>' +
+    '<div class="stat"><b>' + money(byPay.free) + '</b><span>مجاني</span></div>' +
+    '</div></div>' +
+    '<div class="card"><h3>آخر ٧ أيام</h3>' + week + '</div>' +
+    (topDrugs.length ? '<div class="card"><h3>أكتر أدوية اتكتبت (٣٠ يوم)</h3>' +
+      topDrugs.map(n => '<div class="r-row"><span>' + esc(n) + '</span><b>' + drugCount[n] + '</b></div>').join('') + '</div>' : '') +
+    (topDx.length ? '<div class="card"><h3>أكتر تشخيصات (٣٠ يوم)</h3>' +
+      topDx.map(n => '<div class="r-row"><span>' + esc(n) + '</span><b>' + dxCount[n] + '</b></div>').join('') + '</div>' : '') +
+    '<div class="card"><h3>أرقام عامة</h3>' +
+    '<div class="r-row"><span>عدد المرضى</span><b>' + db.patients.length + '</b></div>' +
+    '<div class="r-row"><span>عدد الزيارات</span><b>' + db.visits.length + '</b></div>' +
+    '<div class="r-row"><span>عدد الأدوية في القوائم</span><b>' + db.drugs.length + '</b></div>' +
+    '</div></div>';
+}
+
+/* ---------------- drugs ---------------- */
+let dSearch = '', dSpec = '';
+function drugRowsHTML() {
+  const term = dSearch.trim().toLowerCase();
+  let list = db.drugs.slice();
+  if (term) list = list.filter(d => (d.name || '').toLowerCase().includes(term) || (d.spec || '').includes(term));
+  if (dSpec) list = list.filter(d => (d.spec || 'عام') === dSpec);
+  list.sort((a, b) => (a.spec || '').localeCompare(b.spec || '') || a.name.localeCompare(b.name));
+  if (!list.length) return emptyBox('💊', 'مفيش أدوية', 'ضيف أول دواء بالزرار فوق.');
+  return '<div class="list">' + list.map(d =>
+    '<div class="row drug-row" data-act="edit-drug" data-id="' + d.id + '">' +
+    '<div class="rmain"><b>' + esc(d.name) + '</b>' +
+    '<span>' + esc(d.form) + (d.spec ? ' · ' + esc(d.spec) : '') + ' · ' + esc([d.dose, d.freq, d.dur].filter(Boolean).join(' / ')) + '</span></div>' +
+    '<div class="racts">' + (d.custom ? '<span class="chip soft">مضاف</span>' : '') + '<span class="chev">‹</span></div></div>').join('') + '</div>';
+}
+function viewDrugs() {
+  return '<div class="page">' +
+    '<div class="page-head"><h1>الأدوية</h1><button class="btn primary" data-act="add-drug">＋ دواء جديد</button></div>' +
+    '<p class="hint">القوائم دي اللي الدكتور بيختار منها في الروشتة. ضيف أدوية تخصصك بجرعاتها الافتراضية عشان الكتابة تبقى أسرع.</p>' +
+    '<div class="search"><input id="dSearch" type="search" placeholder="ابحث باسم الدواء" value="' + esc(dSearch) + '"></div>' +
+    '<div class="chips filter">' + ['', ...SPECIALTIES].map(s => '<button class="chip ' + (dSpec === s ? 'on' : '') + '" data-act="filter-spec" data-spec="' + esc(s) + '">' + esc(s || 'الكل') + '</button>').join('') + '</div>' +
+    '<div class="muted-count" id="dCount">' + db.drugs.filter(d => !dSpec || (d.spec || 'عام') === dSpec).length + ' دواء</div>' +
+    '<div id="dList">' + drugRowsHTML() + '</div>' +
+    '</div>';
+}
+
+function drugSheet(id) {
+  const d = id ? drugOf(id) : { form: 'قرص', spec: db.clinic.spec || 'عام', dose: 'قرص', freq: '3 مرات يوميًا', dur: '5 أيام', route: 'عن طريق الفم', active: true };
+  const body =
+    field('اسم الدواء *', input('name', d.name, 'placeholder="مثال: أموكسيسيلين 500 مجم"')) +
+    '<div class="grid2">' +
+    field('الشكل', select('form', FORMS, d.form || 'قرص')) +
+    field('التخصص', select('spec', SPECIALTIES, d.spec || 'عام')) +
+    '</div>' +
+    '<div class="grid2">' +
+    field('الجرعة الافتراضية', select('dose', [''].concat(DOSES[d.form || 'قرص']), d.dose)) +
+    field('التكرار', select('freq', [''].concat(FREQS), d.freq)) +
+    field('المدة', select('dur', [''].concat(DURS), d.dur)) +
+    field('الطريقة', select('route', [''].concat(ROUTES), d.route)) +
+    '</div>' +
+    '<label class="check"><input type="checkbox" data-f="active"' + (d.active !== false ? ' checked' : '') + '> ظاهر في قائمة الروشتة</label>' +
+    (id ? '<div class="danger-zone"><button class="btn danger sm" data-act="del-drug" data-id="' + id + '">حذف الدواء من القائمة</button></div>' : '');
+  sheet(id ? 'تعديل الدواء' : 'دواء جديد', body, { saveAct: 'save-drug', saveLabel: 'حفظ' });
+  q('#sheetHost').dataset.did = id || '';
+  const formSel = q('#sheetHost [data-f="form"]');
+  formSel.addEventListener('change', () => {
+    const s = q('#sheetHost [data-f="dose"]');
+    s.innerHTML = [''].concat(DOSES[formSel.value] || DOSES['قرص']).map(o => '<option value="' + esc(o) + '">' + esc(o || '—') + '</option>').join('');
+  });
+}
+
+function saveDrug() {
+  const f = collect(q('#sheetHost'));
+  const id = q('#sheetHost').dataset.did;
+  if (!f.name) { toast('اكتب اسم الدواء'); return; }
+  if (id) {
+    Object.assign(drugOf(id), { name: f.name, form: f.form, spec: f.spec, dose: f.dose, freq: f.freq, dur: f.dur, route: f.route, active: !!f.active, updatedAt: nowISO() });
+  } else {
+    const d = { id: uid('d'), name: f.name, form: f.form, spec: f.spec, dose: f.dose, freq: f.freq, dur: f.dur, route: f.route, active: !!f.active, custom: true, createdAt: nowISO() };
+    db.drugs.push(d);
+    // if opened from the visit screen, add it as a line
+    if (draft && q('#sheetHost').dataset.fromVisit === '1') {
+      draft.lines.push({ drugId: d.id, dose: d.dose, freq: d.freq, dur: d.dur, route: d.route, note: '' });
+    }
+  }
+  save(); closeSheet(); render();
+  toast('تم حفظ الدواء');
+}
+
+/* ---------------- settings ---------------- */
+function viewSettings() {
+  const c = db.clinic, s = db.settings;
+  return '<div class="page">' +
+    '<div class="page-head"><h1>الإعدادات</h1></div>' +
+    '<div class="card">' +
+    '<h3>بيانات العيادة (بتظهر في الروشتة)</h3>' +
+    '<div class="grid2">' +
+    field('اسم العيادة', input('name', c.name)) +
+    field('اسم الطبيب', input('doctor', c.doctor)) +
+    field('التخصص', input('spec', c.spec, 'placeholder="مثال: أخصائي عظام"')) +
+    field('تليفون العيادة', input('phone', c.phone, 'inputmode="tel"')) +
+    '</div>' +
+    field('العنوان', input('address', c.address)) +
+    field('سطر أسفل الروشتة', input('footer', c.footer, 'placeholder="مثال: العيادة مفتوحة يوميًا من 5 لـ 10 م"')) +
+    '<div class="grid2">' +
+    field('قيمة الكشف الافتراضية', input('fee', s.fee, 'inputmode="decimal"')) +
+    field('العملة', input('currency', s.currency)) +
+    '</div>' +
+    '<button class="btn primary block" data-act="save-settings">حفظ الإعدادات</button>' +
+    '</div>' +
+    '<div class="card">' +
+    '<h3>النسخ الاحتياطي</h3>' +
+    '<p class="hint">البيانات محفوظة على الجهاز ده بس. نزّل نسخة احتياطية كل فترة، أو استوردها على جهاز تاني (الموبايل، التابلت، الكمبيوتر).</p>' +
+    '<div class="quick">' +
+    '<button class="btn ghost" data-act="export">تنزيل نسخة احتياطية</button>' +
+    '<button class="btn ghost" data-act="import">استيراد نسخة</button>' +
+    '</div>' +
+    '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
+    '<div class="muted-count">آخر حفظ: ' + esc(new Date().toLocaleString('ar-EG')) + ' · ' + db.patients.length + ' مريض · ' + db.visits.length + ' زيارة</div>' +
+    '</div>' +
+    '<div class="card">' +
+    '<h3>عن البرنامج</h3>' +
+    '<p class="hint">نظام إدارة العيادة — نسخة 0.1. شغال أوفلاين بالكامل على الجهاز. المزامنة بين أجهزة العيادة في النسخة اللي بعدها.</p>' +
+    '<div class="quick"><button class="btn ghost" data-act="demo">تحميل بيانات تجريبية</button></div>' +
+    '<div class="danger-zone"><button class="btn danger sm" data-act="reset">مسح كل البيانات والبدء من جديد</button></div>' +
+    '</div>' +
+    '</div>';
+}
+
+function saveSettings() {
+  const f = collect(q('#app'));
+  db.clinic.name = f.name; db.clinic.doctor = f.doctor; db.clinic.spec = f.spec;
+  db.clinic.phone = f.phone; db.clinic.address = f.address; db.clinic.footer = f.footer;
+  db.settings.fee = num(f.fee); db.settings.currency = f.currency || 'ج.م';
+  save(); render(); toast('تم حفظ الإعدادات');
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'clinic-backup-' + dateKey() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('تم تنزيل النسخة الاحتياطية');
+}
+
+function importData(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const obj = JSON.parse(rd.result);
+      if (!obj || !Array.isArray(obj.patients)) throw new Error('bad');
+      if (!confirm('استبدال بيانات الجهاز بالنسخة المستوردة؟ (' + obj.patients.length + ' مريض)')) return;
+      db = obj; save(); render(); toast('تم الاستيراد');
+    } catch (e) { toast('الملف مش نسخة صحيحة'); }
+  };
+  rd.readAsText(file);
+}
+
+
+/* ---------------- demo data ---------------- */
+function loadDemo() {
+  const d = dateKey();
+  const mk = (name, phone, age, sex, chronic, allergy) => {
+    const p = { id: uid('p'), code: nextFileNo(), name, phone, age, sex, chronic: chronic || '', allergy: allergy || '', address: 'الجيزة', notes: '', createdAt: nowISO(), updatedAt: nowISO() };
+    db.patients.push(p); return p;
+  };
+  const p1 = mk('أحمد محمود السيد', '01001234567', '42', 'm', 'ضغط مرتفع', '');
+  const p2 = mk('منى عبد الرحمن', '01198765432', '31', 'f', '', '');
+  const p3 = mk('سيد إبراهيم حسن', '01234567890', '58', 'm', 'سكر نوع 2', 'بنسلين');
+  const drug = n => (db.drugs.find(x => x.name.includes(n)) || {}).id || '';
+
+  const a1 = { id: uid('a'), patientId: p1.id, date: d, time: '', queueNo: nextQueue(d), type: 'walkin', status: 'done', fee: 150, paid: true, pay: 'cash', complaint: 'ألم في الركبة اليمين من أسبوع', createdAt: nowISO(), updatedAt: nowISO() };
+  db.appts.push(a1);
+  db.visits.push({
+    id: uid('v'), patientId: p1.id, apptId: a1.id, date: d, complaint: 'ألم في الركبة اليمين من أسبوع',
+    diagnosis: 'خشونة الركبة اليمين', vitals: { bp: '130/85', temp: '37', pulse: '82', weight: '88', rbs: '112' },
+    lines: [
+      { drugId: drug('ديكلوفيناك 50'), drugName: 'ديكلوفيناك 50 مجم', dose: 'قرص', freq: 'مرتين يوميًا', dur: '7 أيام', route: 'عن طريق الفم', note: 'بعد الأكل' },
+      { drugId: drug('أوميبرازول'), drugName: 'أوميبرازول 20 مجم', dose: 'كبسولة', freq: 'مرة يوميًا', dur: '14 يوم', route: 'عن طريق الفم', note: '' }
+    ],
+    advice: 'راحة وتقليل الوقوف والسلم', next: 'بعد أسبوعين', fee: 150, paid: true, pay: 'cash', doctor: db.clinic.doctor || '', createdAt: nowISO(), updatedAt: nowISO()
+  });
+  const a2 = { id: uid('a'), patientId: p2.id, date: d, time: '', queueNo: nextQueue(d), type: 'walkin', status: 'waiting', fee: 150, paid: true, pay: 'cash', complaint: 'صداع متكرر', createdAt: nowISO(), updatedAt: nowISO() };
+  db.appts.push(a2);
+  const a3 = { id: uid('a'), patientId: p3.id, date: d, time: '18:30', queueNo: nextQueue(d), type: 'phone', status: 'booked', fee: 150, paid: false, pay: 'cash', complaint: '', note: 'حجز تليفوني', createdAt: nowISO(), updatedAt: nowISO() };
+  db.appts.push(a3);
+  db.visits.push({
+    id: uid('v'), patientId: p3.id, apptId: '', date: '2026-11-20', complaint: 'متابعة سكر', diagnosis: 'سكر نوع 2 غير منتظم',
+    vitals: { bp: '140/90', temp: '', pulse: '', weight: '95', rbs: '210' },
+    lines: [{ drugId: drug('ميتفورمين'), drugName: 'ميتفورمين 500 مجم', dose: 'قرص', freq: 'مرتين يوميًا', dur: 'مستمر', route: 'عن طريق الفم', note: 'بعد الأكل' }],
+    advice: 'تقليل السكريات والمشي يوميًا', next: 'بعد شهر', fee: 150, paid: true, pay: 'cash', doctor: db.clinic.doctor || '', createdAt: nowISO(), updatedAt: nowISO()
+  });
+  save();
+}
+
+/* ---------------- actions ---------------- */
+function startVisit(apptId) {
+  const a = apptOf(apptId); if (!a) return;
+  if (a.status === 'booked') a.status = 'waiting';
+  a.status = 'with_doctor';
+  if (!a.paid) { /* doctor can still see; reception handles money */ }
+  a.updatedAt = nowISO();
+  save();
+  draft = draftFor(apptId);
+  go('/visit/' + apptId);
+}
+
+function quickVisit(patientId) {
+  const p = patient(patientId); if (!p) return;
+  const a = {
+    id: uid('a'), patientId: p.id, date: dateKey(), time: '', queueNo: nextQueue(dateKey()),
+    type: 'walkin', status: 'with_doctor', fee: num(db.settings.fee), paid: false, pay: 'cash',
+    complaint: '', createdAt: nowISO(), updatedAt: nowISO()
+  };
+  db.appts.push(a); save();
+  draft = newDraft(a, p);
+  go('/visit/' + a.id);
+}
+
+document.addEventListener('click', function (ev) {
+  const el = ev.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  switch (act) {
+    case 'close-sheet': closeSheet(); break;
+    case 'back': history.length > 1 ? history.back() : go('/queue'); break;
+    case 'new-walkin': receptionSheet(''); break;
+    case 'receive': receptionSheet(id); break;
+    case 'save-walkin': saveReception(''); break;
+    case 'save-receive': saveReception(q('#sheetHost').dataset.appt || ''); break;
+    case 'start': startVisit(id); break;
+    case 'openvisit': { draft = draftFor(id); go('/visit/' + id); break; }
+    case 'openpatient': go('/patient/' + id); break;
+    case 'new-patient': patientSheet(''); break;
+    case 'edit-patient': patientSheet(id); break;
+    case 'save-patient': savePatient(); break;
+    case 'new-booking': bookingSheet(); break;
+    case 'save-booking': saveBooking(); break;
+    case 'del-appt': {
+      if (!confirm('حذف الحجز؟')) return;
+      db.appts = db.appts.filter(a => a.id !== id); save(); render(); toast('تم حذف الحجز'); break;
+    }
+    case 'add-line': draft.lines.push({ drugId: '', dose: '', freq: '', dur: '', route: '', note: '' }); renderRx(); break;
+    case 'del-line': draft.lines.splice(Number(el.dataset.i), 1); renderRx(); break;
+    case 'add-drug': drugSheet(''); q('#sheetHost').dataset.fromVisit = draft ? '1' : '0'; break;
+    case 'edit-drug': drugSheet(id); break;
+    case 'save-drug': saveDrug(); break;
+    case 'del-drug': {
+      if (!confirm('حذف الدواء من القائمة؟ الروشتات القديمة مش هتتأثر.')) return;
+      db.drugs = db.drugs.filter(d => d.id !== id); save(); closeSheet(); render(); toast('تم الحذف'); break;
+    }
+    case 'filter-spec': dSpec = el.dataset.spec; render(); break;
+    case 'save-visit': saveVisit(Number(el.dataset.finish)); break;
+    case 'print-visit': printVisit(id); break;
+    case 'print-ticket': printTicket(id); break;
+    case 'print-receipt': printReceipt(id); break;
+    case 'print-file': printPatientFile(id); break;
+    case 'followup': followupSheet(id); break;
+    case 'save-followup': saveFollowup(); break;
+    case 'edit-visit': {
+      const v = visitOf(id); if (!v) break;
+      draft = draftFromVisit(v);
+      if (v.apptId && apptOf(v.apptId)) go('/visit/' + v.apptId);
+      else { const a = apptOf(v.apptId); if (a) go('/visit/' + a.id); else { toast('الزيارة دي من غير دور'); } }
+      break;
+    }
+    case 'quick-visit': quickVisit(id); break;
+    case 'save-settings': saveSettings(); break;
+    case 'demo': {
+      if (db.patients.length && !confirm('هيضيف 3 مرضى وزيارتين على البيانات الموجودة. أكمل؟')) return;
+      loadDemo(); render(); toast('تم تحميل بيانات تجريبية'); break;
+    }
+    case 'export': exportData(); break;
+    case 'import': { const inp = q('#importFile'); if (inp) inp.click(); break; }
+    case 'reset': {
+      if (!confirm('مسح كل البيانات؟ مفيش رجوع بعد كده.')) return;
+      if (!confirm('متأكد؟ الأفضل تنزّل نسخة احتياطية الأول.')) return;
+      try { localStorage.removeItem(KEY); } catch (e) { }
+      db = blankDB(); save(); go('/queue'); render(); toast('تم المسح'); break;
+    }
+  }
+});
+
+function renderRx() {
+  const box = q('#rxLines'); if (!box || !draft) return;
+  box.innerHTML = rxListHTML(db.clinic.spec || '');
+  q('#rxEmpty').style.display = draft.lines.length ? 'none' : 'block';
+  qa('#rxLines [data-line]').forEach(el => {
+    el.addEventListener('change', () => onLineChange(el));
+    el.addEventListener('input', () => onLineChange(el));
+  });
+}
+
+document.addEventListener('input', function (ev) {
+  if (ev.target.id === 'pSearch') {
+    pSearch = ev.target.value;
+    const l = q('#pList'), c = q('#pCount');
+    if (l) l.innerHTML = patientRowsHTML();
+    if (c) c.textContent = patientsCountHTML();
+  }
+  if (ev.target.id === 'dSearch') {
+    dSearch = ev.target.value;
+    const l = q('#dList'), c = q('#dCount');
+    if (l) l.innerHTML = drugRowsHTML();
+    if (c) c.textContent = db.drugs.filter(d => (!dSpec || (d.spec || 'عام') === dSpec) && (!dSearch.trim() || (d.name || '').toLowerCase().includes(dSearch.trim().toLowerCase()))).length + ' دواء';
+  }
+});
+document.addEventListener('change', function (ev) {
+  if (ev.target.id === 'importFile' && ev.target.files && ev.target.files[0]) importData(ev.target.files[0]);
+});
+
+/* ---------------- boot ---------------- */
+function boot() {
+  load();
+  const hash = location.hash || '#/queue';
+  if (!location.hash) location.hash = hash;
+  window.addEventListener('hashchange', render);
+  render();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => { });
+  }
+}
+let booted = false;
+function bootOnce() { if (booted) return; booted = true; boot(); }
+document.addEventListener('DOMContentLoaded', bootOnce);
+if (document.readyState !== 'loading') bootOnce();
+
+})();
+
+</script>
+</body>
+</html>
