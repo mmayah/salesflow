@@ -1,5 +1,5 @@
 {
- "contentVersion": 137,
+ "contentVersion": 138,
  "updated": "2026-12-12",
  "grades": [
   {
@@ -72,6 +72,12 @@
      "name": "اللغة الإنجليزية",
      "file": "g9-english.json",
      "stages": 8
+    },
+    {
+     "id": "arabic",
+     "name": "اللغة العربية",
+     "file": "g9-arabic.json",
+     "stages": 36
     }
    ]
   },
