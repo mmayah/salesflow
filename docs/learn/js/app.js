@@ -193,7 +193,7 @@
     $('pname').textContent = S.name ? S.name : 'لاعب جديد';
     $('coinCount').textContent = ar(S.coins);
     $('starCount').textContent = ar(Store.totalStars());
-    $('soundBtn').textContent = S.muted ? '🔇' : '🔊';
+    $('soundBtn').textContent = S.muted ? '' : '';
   }
 
   function nextStageOf(gid, sid) {
@@ -239,7 +239,7 @@
     if (!g) return;
     App.grade = g.id;
     $('homeMascot').innerHTML = mascot('happy');
-    $('heroTitle').textContent = S.name ? ('أهلًا ' + S.name + ' 👋') : 'أهلًا بيك في نجّوم';
+    $('heroTitle').textContent = S.name ? ('أهلًا ' + S.name + ' ') : 'أهلًا بيك في نجّوم';
     $('heroSub').textContent = 'اختار صفك، وبعدها اختار المادة، وابدأ تكسب نجوم وعملات.';
     $('streakText').textContent = 'سلسلة: ' + ar(S.streak.count) + ' يوم';
     $('nameBox').style.display = S.name ? 'none' : '';
@@ -270,7 +270,7 @@
         '<span class="wbody"><span class="wname">' + esc(s.name) + (s.core ? '<span class="wcore">أساسية</span>' : '') + '</span>' +
         '<span class="wsub">' + (s.unitLabel ? esc(s.unitLabel) : (ar(n) + ' مراحل · ' + ar(countQ(s)) + ' سؤال')) + '</span>' +
         '<span class="wbar"><i style="width:' + pct + '%"></i></span></span>' +
-        '<span class="wstars">' + ar(got) + '⭐</span></button>';
+        '<span class="wstars">' + ar(got) + '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg></span></button>';
     }).join('');
     $('worlds').onclick = function (e) {
       var b = e.target.closest('[data-sub]'); if (!b) return;
@@ -299,7 +299,7 @@
       var stTxt = '';
       for (var k = 0; k < 3; k++) stTxt += '<span class="mstar" style="opacity:' + (k < stars ? 1 : .22) + '">' + starMark(15) + '</span>';
       return '<div class="node' + (open ? '' : ' locked') + '" data-stage="' + i + '" style="--nc:' + (open ? color : '#b9c0d8') + '">' +
-        '<span class="badge-num">' + (open ? ar(i + 1) : '🔒') + '</span>' +
+        '<span class="badge-num">' + (open ? ar(i + 1) : '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="10" width="14.8" height="11" rx="2.6"/><path d="M8.2 10V7.6a3.8 3.8 0 0 1 7.6 0V10" fill="none" stroke="currentColor" stroke-width="2"/></svg>') + '</span>' +
         '<span class="ntext"><span class="ntitle">' + esc(st.title || ('مرحلة ' + ar(i + 1))) + '</span>' +
         '<span class="nsub">' + esc(st.unit || ((st.questions || []).length + ' أسئلة')) +
         (function () { var qn = (st.questions || []).length, md = Store.stageMastered ? Store.stageMastered(g.id, sid, i) : 0, lf = Math.max(0, qn - md);
@@ -313,7 +313,7 @@
       var cb = document.createElement('button');
       cb.className = 'btn gold';
       cb.id = 'btnCert';
-      cb.textContent = '🏅 خد شهادة إتمام ' + s.name;
+      cb.textContent = ' خد شهادة إتمام ' + s.name;
       cb.style.margin = '0 0 12px';
       $('mapFoot').insertBefore(cb, $('mapFoot').firstChild);
       cb.onclick = function () { Snd.win(); Extra.openCert(g.id, sid); };
@@ -390,7 +390,7 @@
       bar.hidden = true;
       var head = '';
       if (item.type === 'listen') {
-        head = '<button class="speakbtn" id="speakBtn">🔊 اسمع الكلمة</button>' +
+        head = '<button class="speakbtn" id="speakBtn"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.6L12 5.2v13.6L7.6 14.6H4z"/><path d="M15.4 8.6a5 5 0 0 1 0 6.8M17.9 6.1a8.6 8.6 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> اسمع الكلمة</button>' +
           (speakable(item) ? '<div class="sayfallback">' + esc(item.say || '') + '</div>' : '');
       }
       var raw = item.type === 'tf' ? ['صح ✔', 'خطأ ✘'] : item.options.slice();
@@ -504,8 +504,8 @@
     if (!q.wrongs) q.wrongs = {};
     if (!ok) q.wrongs[item.__qi] = (q.wrongs[item.__qi] || 0) + 1;
     if (q.level !== before && window.App && App.toast) {
-      if (q.level > before) App.toast('شكلك فهمت! هنجيب لك أسئلة أصعب شوية 💪');
-      else App.toast('تعالى ناخدها بالراحة — أسئلة أسهل شوية 🙂');
+      if (q.level > before) App.toast('شكلك فهمت! هنجيب لك أسئلة أصعب شوية <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 16.2a6 6 0 0 1 6-6h2.4l2.2-3.4 3 2-2.2 3.4v4.2a4 4 0 0 1-4 4H8.4a4 4 0 0 1-4-4z"/></svg>');
+      else App.toast('تعالى ناخدها بالراحة — أسئلة أسهل شوية <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.2" cy="10.2" r="1.1"/><circle cx="14.8" cy="10.2" r="1.1"/><path d="M8.4 14.2c1.2 1.8 6 1.8 7.2 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>');
     }
     var rest = q.qs.slice(q.i + 1);
     if (rest.length > 1) {
@@ -582,7 +582,7 @@
     var s = subjectOf(q.grade, q.sid);
 
     $('resMascot').innerHTML = mascot(stars > 0 ? 'party' : 'sad');
-    $('resTitle').textContent = stars === 3 ? 'ممتاز جدًا! 🌟' : (stars === 2 ? 'شغل حلو! 👏' : (stars === 1 ? 'كويس، كمّل!' : 'محاولة كويسة، جرّب تاني'));
+    $('resTitle').textContent = stars === 3 ? 'ممتاز جدًا! ' : (stars === 2 ? 'شغل حلو! ' : (stars === 1 ? 'كويس، كمّل!' : 'محاولة كويسة، جرّب تاني'));
     $('resStars').innerHTML = [0, 1, 2].map(function (i) { return '<span class="rstars' + (i < stars ? '' : ' off') + '">' + starMark(46) + '</span>'; }).join('');
     $('resScore').innerHTML = 'جاوبت <b>' + ar(firstOk) + '</b> من <b>' + ar(total) + '</b> صح من أول مرة — ' + (s ? esc(s.name) : '') + ' · ' + esc(q.stage.title || '') +
       '<br><span style="font-size:13px;color:#5b6183">المرحلة اتقفلت بإتقان بعد <b>' + ar(q.tries || total) + '</b> محاولة. النجوم بتتحسب على أول محاولة بس.</span>';
@@ -590,12 +590,12 @@
     var todayStages = (Store.settings && Store.settings().stagesToday) || 1;
     var stWord = todayStages === 1 ? 'مرحلة واحدة' : (todayStages === 2 ? 'مرحلتين' : (todayStages <= 10 ? ar(todayStages) + ' مراحل' : ar(todayStages) + ' مرحلة'));
     var say = (nm ? 'برافو يا ' + nm : 'برافو') + '، خلصت ' + stWord + ' النهاردة!';
-    if (stars === 3) say += ' وإجاباتك كلها صح من أول مرة 🌟';
-    else if (stars === 1) say += ' وكمان بتتحسن كل مرة 💪';
+    if (stars === 3) say += ' وإجاباتك كلها صح من أول مرة <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/><circle cx="19" cy="5" r="1.6"/></svg>';
+    else if (stars === 1) say += ' وكمان بتتحسن كل مرة <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 16.2a6 6 0 0 1 6-6h2.4l2.2-3.4 3 2-2.2 3.4v4.2a4 4 0 0 1-4 4H8.4a4 4 0 0 1-4-4z"/></svg>';
     var sayBox = $('resSay');
     if (sayBox) {
       sayBox.hidden = false;
-      sayBox.innerHTML = '<span class="saytxt">' + esc(say) + '</span><button class="saybtn" id="sayBtn" aria-label="اسمع">🔊</button>';
+      sayBox.innerHTML = '<span class="saytxt">' + esc(say) + '</span><button class="saybtn" id="sayBtn" aria-label="اسمع"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.6L12 5.2v13.6L7.6 14.6H4z"/><path d="M15.4 8.6a5 5 0 0 1 0 6.8M17.9 6.1a8.6 8.6 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
       var sb2 = $('sayBtn');
       if (sb2) sb2.onclick = function () {
         Snd.click();
@@ -610,7 +610,7 @@
         } catch (e) {}
       };
     }
-    $('resRewards').innerHTML = '<span class="rw">🪙 +' + ar(coins) + ' عملة</span><span class="rw">🔥 ' + ar(streak) + ' يوم متتالي</span>';
+    $('resRewards').innerHTML = '<span class="rw"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.6v8.8M9.8 9.6h3.5a2 2 0 0 1 0 4H9.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg> +' + ar(coins) + ' عملة</span><span class="rw"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c3.4 3.3 5.6 6.1 5.6 9.4A5.6 5.6 0 0 1 12 21.6a5.6 5.6 0 0 1-5.6-5.7c0-2 .9-3.7 2.2-5.3.3 1.3 1 2.1 2 2.3-.5-3.3.2-6.1 3.4-10.3z"/></svg> ' + ar(streak) + ' يوم متتالي</span>';
     var btns = [];
     var hasNext = q.si + 1 < (s.stages || []).length;
     if (stars > 0 && hasNext) btns.push('<button class="btn primary" data-act="next">المرحلة اللي بعدها</button>');
@@ -656,17 +656,17 @@
 
   function badgeList() {
     var list = [
-      { id: 'first_star', icon: '⭐', name: 'أول نجمة', desc: 'خلّصت أول مرحلة' },
-      { id: 'ten_right', icon: '🎯', name: '١٠ صح', desc: '١٠ إجابات صحيحة' },
-      { id: 'fifty_right', icon: '💪', name: '٥٠ صح', desc: '٥٠ إجابة صحيحة' },
-      { id: 'streak3', icon: '🔥', name: '٣ أيام ورا بعض', desc: 'ذاكرت ٣ أيام متتالية' },
-      { id: 'streak7', icon: '🏆', name: 'أسبوع كامل', desc: 'ذاكرت ٧ أيام متتالية' },
-      { id: 'perfect', icon: '💎', name: 'مرحلة كاملة', desc: 'كل أسئلة مرحلة صح' },
-      { id: 'games_all', icon: '🎮', name: 'صاحب الألعاب', desc: 'فتحت كل الألعاب' }
+      { id: 'first_star', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg>', name: 'أول نجمة', desc: 'خلّصت أول مرحلة' },
+      { id: 'ten_right', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.5"/></svg>', name: '١٠ صح', desc: '١٠ إجابات صحيحة' },
+      { id: 'fifty_right', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 16.2a6 6 0 0 1 6-6h2.4l2.2-3.4 3 2-2.2 3.4v4.2a4 4 0 0 1-4 4H8.4a4 4 0 0 1-4-4z"/></svg>', name: '٥٠ صح', desc: '٥٠ إجابة صحيحة' },
+      { id: 'streak3', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c3.4 3.3 5.6 6.1 5.6 9.4A5.6 5.6 0 0 1 12 21.6a5.6 5.6 0 0 1-5.6-5.7c0-2 .9-3.7 2.2-5.3.3 1.3 1 2.1 2 2.3-.5-3.3.2-6.1 3.4-10.3z"/></svg>', name: '٣ أيام ورا بعض', desc: 'ذاكرت ٣ أيام متتالية' },
+      { id: 'streak7', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.6h10v3.6a5 5 0 0 1-10 0z"/><path d="M7 4.6H4.4v1.6a3 3 0 0 0 3 3M17 4.6h2.6v1.6a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="10.8" y="11.6" width="2.4" height="3.8"/><rect x="7.6" y="15.8" width="8.8" height="2.4" rx="1.2"/><rect x="9" y="18.6" width="6" height="2" rx="1"/></svg>', name: 'أسبوع كامل', desc: 'ذاكرت ٧ أيام متتالية' },
+      { id: 'perfect', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.4h8l4 6-8 11.6L4 9.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 9.4h16M9 3.4l3 6 3-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>', name: 'مرحلة كاملة', desc: 'كل أسئلة مرحلة صح' },
+      { id: 'games_all', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 8.4h8.8a5 5 0 0 1 4.6 7l-.9 2.2a2.6 2.6 0 0 1-4.5.6L14.4 16H9.6l-1.2 2.2a2.6 2.6 0 0 1-4.5-.6l-.9-2.2a5 5 0 0 1 4.6-7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11.2v3M6.5 12.7h3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="15.4" cy="11.6" r="1.1"/><circle cx="17.6" cy="13.6" r="1.1"/></svg>', name: 'صاحب الألعاب', desc: 'فتحت كل الألعاب' }
     ];
     grades().forEach(function (g) {
       (g.subjects || []).forEach(function (s) {
-        list.push({ id: 'champ_' + g.id + '_' + s.id, icon: '👑', name: 'بطل ' + s.name, desc: 'كل مراحل ' + s.name + ' بـ٣ نجوم' });
+        list.push({ id: 'champ_' + g.id + '_' + s.id, icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 18.4h17.2L19 8.6l-4.6 3.6L12 5.4 9.6 12.2 5 8.6z"/><rect x="3.4" y="19" width="17.2" height="2" rx="1"/></svg>', name: 'بطل ' + s.name, desc: 'كل مراحل ' + s.name + ' بـ٣ نجوم' });
       });
     });
     return list;
@@ -694,7 +694,7 @@
     var list = badgeList();
     var html = '<div class="badges">' + list.map(function (b) {
       var on = Store.has(b.id);
-      return '<div class="bdg' + (on ? ' on' : '') + '"><div class="bi">' + (on ? b.icon : '🔒') + '</div><b>' + esc(b.name) + '</b><span>' + esc(b.desc) + '</span></div>';
+      return '<div class="bdg' + (on ? ' on' : '') + '"><div class="bi">' + (on ? b.icon : '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="10" width="14.8" height="11" rx="2.6"/><path d="M8.2 10V7.6a3.8 3.8 0 0 1 7.6 0V10" fill="none" stroke="currentColor" stroke-width="2"/></svg>') + '</div><b>' + esc(b.name) + '</b><span>' + esc(b.desc) + '</span></div>';
     }).join('') + '</div><p class="pnote" style="margin-top:12px">عندك ' + ar(S.badges.length) + ' من ' + ar(list.length) + ' شارة.</p>';
     openModal('الشارات', html);
   }
@@ -708,8 +708,8 @@
     body += '<div class="pcard"><h3>ملخص عام</h3>' +
       '<div class="prow"><span class="pn">إجمالي الأسئلة اللي اتحلّت</span><span class="pv">' + ar(totalQ) + '</span></div>' +
       '<div class="prow"><span class="pn">نسبة الإجابات الصحيحة</span><span class="pv">' + ar(acc) + '%</span></div>' +
-      '<div class="prow"><span class="pn">النجوم</span><span class="pv">' + ar(Store.totalStars()) + ' ⭐</span></div>' +
-      '<div class="prow"><span class="pn">سلسلة الأيام</span><span class="pv">' + ar(S.streak.count) + ' 🔥</span></div></div>';
+      '<div class="prow"><span class="pn">النجوم</span><span class="pv">' + ar(Store.totalStars()) + ' <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg></span></div>' +
+      '<div class="prow"><span class="pn">سلسلة الأيام</span><span class="pv">' + ar(S.streak.count) + ' <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c3.4 3.3 5.6 6.1 5.6 9.4A5.6 5.6 0 0 1 12 21.6a5.6 5.6 0 0 1-5.6-5.7c0-2 .9-3.7 2.2-5.3.3 1.3 1 2.1 2 2.3-.5-3.3.2-6.1 3.4-10.3z"/></svg></span></div></div>';
 
     grades().forEach(function (g) {
       var rows = (g.subjects || []).map(function (s) {
@@ -719,7 +719,7 @@
         var acc2 = (c + w) ? Math.round(c / (c + w) * 100) : 0;
         var n = (s.stages || []).length, done = 0;
         for (var i = 0; i < n; i++) if (Store.getStars(g.id, s.id, i) > 0) done++;
-        return '<div class="prow"><span class="pn">' + esc(s.name) + '<br><span style="font-size:12px;color:#8a90ab">' + ar(done) + '/' + ar(n) + ' مرحلة · ' + ar(Store.subjectStars(g.id, s.id, n)) + ' ⭐</span></span>' +
+        return '<div class="prow"><span class="pn">' + esc(s.name) + '<br><span style="font-size:12px;color:#8a90ab">' + ar(done) + '/' + ar(n) + ' مرحلة · ' + ar(Store.subjectStars(g.id, s.id, n)) + ' <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg></span></span>' +
           '<span class="pbar"><i style="width:' + acc2 + '%"></i></span><span class="pv">' + ar(acc2) + '%</span></div>';
       }).join('');
       body += '<div class="pcard"><h3>' + esc(g.name) + '</h3>' + (rows || '<div class="empty">لسه مفيش بيانات</div>') + '</div>';
@@ -905,7 +905,7 @@
       var left = Store.timeLeft();
       if (left <= 0 && st.parentAlert !== Store.today()) {
         Store.setSettings({ parentAlert: Store.today() });
-        openModal('خلص وقت اللعب النهاردة ⏰',
+        openModal('خلص وقت اللعب النهاردة <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.4" r="7.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9.4v4.2l2.6 1.8M5.4 4.6 3 7M18.6 4.6 21 7M5 20l1.8-1.8M19 20l-1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
           '<p>أهل البيت حددوا وقت للعب، والوقت خلص. تعالى بكرة تكمّل مذاكرتك.</p>' +
           '<p class="pnote">تقدّمك كله محفوظ ومش هيتأثر.</p>');
       }

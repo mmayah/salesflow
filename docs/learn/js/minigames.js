@@ -176,7 +176,7 @@
     var fb = $('mgFb');
     fb.hidden = false;
     fb.className = 'mgfb ' + (good ? 'ok' : 'no');
-    fb.innerHTML = '<b>' + (good ? 'ضربة قوية! ⚔️' : 'الوحش ضربك 💥') + '</b><span>' + App.esc(item.explain || '') + '</span>' +
+    fb.innerHTML = '<b>' + (good ? 'ضربة قوية! <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 3l6.2 6.2-1.8 1.8L2.6 4.8zM19.6 3l-6.2 6.2 1.8 1.8 6.2-6.2z"/><path d="M7 13.4l3.6 3.6M13.4 13.4L9.8 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : 'الوحش ضربك <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.2 4.5 4.5-1.6-1.6 4.5 4.5 2.2-4.5 2.2 1.6 4.5-4.5-1.6L12 21.4l-2.2-4.5-4.5 1.6 1.6-4.5L2.4 11.8l4.5-2.2-1.6-4.5 4.5 1.6z"/></svg>') + '</b><span>' + App.esc(item.explain || '') + '</span>' +
       '<button class="btn primary" id="mgNext">' + (st.php <= 0 || (st.mi === BOSSES.length - 1 && st.mhp <= 0) ? 'النتيجة' : 'كمّل') + '</button>';
     $('mgNext').onclick = next;
   }
@@ -185,7 +185,7 @@
     if (st.php <= 0) return finishBoss(false);
     if (st.mhp <= 0) {
       if (st.mi === BOSSES.length - 1) return finishBoss(true);
-      var killed = BOSSES[st.mi].n; st.mi++; st.mhp = BOSSES[st.mi].hp; Snd.win(); st.flash = 'خلصت ' + killed + '! اللي جاي أقوى 💪';
+      var killed = BOSSES[st.mi].n; st.mi++; st.mhp = BOSSES[st.mi].hp; Snd.win(); st.flash = 'خلصت ' + killed + '! اللي جاي أقوى <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 16.2a6 6 0 0 1 6-6h2.4l2.2-3.4 3 2-2.2 3.4v4.2a4 4 0 0 1-4 4H8.4a4 4 0 0 1-4-4z"/></svg>';
     }
     st.qi++;
     if (st.qi >= st.qs.length) return finishBoss(st.mhp <= 0);
@@ -279,7 +279,7 @@
     if (good) { Snd.correct(); wr.me++; wr.hits++; } else { Snd.wrong(); wr.rival++; }
     paintCars();
     var fb = $('mgFb'); fb.hidden = false; fb.className = 'mgfb ' + (good ? 'ok' : 'no');
-    fb.innerHTML = '<b>' + (good ? 'سبقت! 🚀' : 'العربية التانية سبقتك') + '</b><span>' + App.esc(item.explain || '') + '</span>' +
+    fb.innerHTML = '<b>' + (good ? 'سبقت! <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4c3 2.3 4.6 5.5 4.6 9.1L12 16.2l-4.6-4.7c0-3.6 1.6-6.8 4.6-9.1z"/><path d="M8.2 11.8 4.6 15.4l1 3.1 3-1.2M15.8 11.8l3.6 3.6-1 3.1-3-1.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>' : 'العربية التانية سبقتك') + '</b><span>' + App.esc(item.explain || '') + '</span>' +
       '<button class="btn primary" id="mgNext">' + (wr.me >= wr.goal ? 'النتيجة' : 'السؤال اللي بعده') + '</button>';
     $('mgNext').onclick = function () {
       if (wr.me >= wr.goal) return finishWordRace(true);
@@ -528,10 +528,10 @@
   }
 
   /* ---------- التسجيل في قائمة الألعاب ---------- */
-  var MINE = [{ id: 'boss', name: 'مغامرة الوحوش', icon: '🐲', desc: 'اهزم ٣ وحوش بإجاباتك الصح', cost: 45 },
-    { id: 'wordrace', name: 'سباق الكلمات', icon: '🏎️', desc: 'كل إجابة صح بتسبق العربية التانية', cost: 40 },
-    { id: 'numtower', name: 'برج الأرقام', icon: '🧱', desc: 'جاوب قبل ما الكتلة تنزل وكمّل البرج', cost: 50 },
-    { id: 'concepts', name: 'مطابقة المفاهيم', icon: '🔗', desc: 'وصّل كل مصطلح بمعناه قبل الوقت', cost: 35 }];
+  var MINE = [{ id: 'boss', name: 'مغامرة الوحوش', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><circle cx="9" cy="10.4" r="1.2" style="fill:#fff"/><circle cx="15" cy="10.4" r="1.2" style="fill:#fff"/><path d="M8.4 15c1.6 1.6 5.6 1.6 7.2 0" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>', desc: 'اهزم ٣ وحوش بإجاباتك الصح', cost: 45 },
+    { id: 'wordrace', name: 'سباق الكلمات', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 16.4h17.2l-1.4-3.8a2.4 2.4 0 0 0-2.3-1.6H7.4a2.4 2.4 0 0 0-2.3 1.6z"/><rect x="2.4" y="16.4" width="19.2" height="2.4" rx="1.2"/><circle cx="7" cy="19.4" r="1.5"/><circle cx="17" cy="19.4" r="1.5"/></svg>', desc: 'كل إجابة صح بتسبق العربية التانية', cost: 40 },
+    { id: 'numtower', name: 'برج الأرقام', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="4.6" width="18.4" height="4.4" rx="1.2"/><rect x="2.8" y="9.8" width="18.4" height="4.4" rx="1.2"/><rect x="2.8" y="15" width="18.4" height="4.4" rx="1.2"/></svg>', desc: 'جاوب قبل ما الكتلة تنزل وكمّل البرج', cost: 50 },
+    { id: 'concepts', name: 'مطابقة المفاهيم', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 14.4l4.8-4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11.2 7.4 12.8 5.8a4 4 0 0 1 5.6 5.6l-1.6 1.6M8.8 11l-1.6 1.6a4 4 0 0 0 5.6 5.6l1.6-1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>', desc: 'وصّل كل مصطلح بمعناه قبل الوقت', cost: 35 }];
   var start = { boss: startBoss, wordrace: startWordRace, numtower: startNumTower, concepts: startConcepts };
   function register() {
     if (!window.Games || !Games.GAMES) return;

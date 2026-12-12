@@ -6,10 +6,10 @@
   var raf = null, G = null;
 
   var LADDER = [
-    { id: 'puzzle', name: 'بازل الصور', icon: '🧩', need: 10, desc: 'قطّع صورة وركّبها تاني' },
-    { id: 'race', name: 'سباق عربية', icon: '🚗', need: 25, desc: 'اجمع نجوم وابعد عن العوائق' },
-    { id: 'fish', name: 'صيد سمك', icon: '🐟', need: 50, desc: '٦٠ ثانية صيد… وخد بالك من القنابل' },
-    { id: 'champ', name: 'تحدي الأبطال', icon: '🏆', need: 75, desc: '١٠ أسئلة صعبة في دقيقتين' }
+    { id: 'puzzle', name: 'بازل الصور', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 3.4h4.4v2.2a2 2 0 1 0 0 4v1.6h2.2a2 2 0 1 1 0 4h-2.2v4.4H9.8v-2.2a2 2 0 1 0 0-4V11.8H7.6a2 2 0 1 1 0-4h2.2V6.4a2 2 0 1 0 0-3z"/></svg>', need: 10, desc: 'قطّع صورة وركّبها تاني' },
+    { id: 'race', name: 'سباق عربية', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.4h16l-1.2-4.2a2.5 2.5 0 0 0-2.4-1.9H7.6a2.5 2.5 0 0 0-2.4 1.9z"/><rect x="2.8" y="16.4" width="18.4" height="2.6" rx="1.3"/><circle cx="7.4" cy="19.6" r="1.7"/><circle cx="16.6" cy="19.6" r="1.7"/></svg>', need: 25, desc: 'اجمع نجوم وابعد عن العوائق' },
+    { id: 'fish', name: 'صيد سمك', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12c3.4-3.8 6.8-3.8 9.8 0-3 3.8-6.4 3.8-9.8 0z"/><path d="M12.8 12l6.4-4v8z"/></svg>', need: 50, desc: '٦٠ ثانية صيد… وخد بالك من القنابل' },
+    { id: 'champ', name: 'تحدي الأبطال', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.6h10v3.6a5 5 0 0 1-10 0z"/><path d="M7 4.6H4.4v1.6a3 3 0 0 0 3 3M17 4.6h2.6v1.6a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="10.8" y="11.6" width="2.4" height="3.8"/><rect x="7.6" y="15.8" width="8.8" height="2.4" rx="1.2"/><rect x="9" y="18.6" width="6" height="2" rx="1"/></svg>', need: 75, desc: '١٠ أسئلة صعبة في دقيقتين' }
   ];
 
   /* ---------- صور البازل (SVG محلي، مفيش نت) ---------- */
@@ -51,7 +51,7 @@
     var next = LADDER.filter(function (l) { return stars < l.need; })[0];
     var banner = next
       ? 'فاضلك <b>' + ar(next.need - stars) + '</b> نجمة تفتح «' + next.name + '»'
-      : 'مبروك! فتحت كل تحديات النجوم 🎉';
+      : 'مبروك! فتحت كل تحديات النجوم <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.4l3-9.4 6.4 6.4z"/><path d="M13.4 4.4l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/><circle cx="18.4" cy="13.4" r="1.3"/><circle cx="19.6" cy="7.6" r="1"/></svg>';
     box.innerHTML = '<div class="arcadehead"><h2>تحديات النجوم</h2><p>النجوم بتيجي من مراحل المواد · العملات بتفتح ألعاب تانية تحت</p></div>' +
       '<div class="ladder"><div class="ladderbar"><i style="width:' + Math.min(100, Math.round(stars / 75 * 100)) + '%"></i></div>' +
       '<div class="ladderdots">' + LADDER.map(function (l) {
@@ -61,7 +61,7 @@
       '<div class="arcadegrid">' + LADDER.map(function (l) {
         var open = stars >= l.need, got = Store.arcadeStars(l.id);
         return '<button class="acard' + (open ? '' : ' locked') + '" data-game="' + l.id + '">' +
-          '<span class="aicon">' + (open ? l.icon : '🔒') + '</span>' +
+          '<span class="aicon">' + (open ? l.icon : '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="10" width="14.8" height="11" rx="2.6"/><path d="M8.2 10V7.6a3.8 3.8 0 0 1 7.6 0V10" fill="none" stroke="currentColor" stroke-width="2"/></svg>') + '</span>' +
           '<span class="atext"><b>' + l.name + '</b><span>' + (open ? l.desc : 'تفتح بـ' + ar(l.need) + ' نجمة') + '</span></span>' +
           '<span class="astars">' + [0, 1, 2].map(function (i) { return '<i' + (i < got ? ' class="on"' : '') + '>★</i>'; }).join('') + '</span></button>';
       }).join('') + '</div>';
@@ -161,9 +161,9 @@
     var lane = 1, score = 0, lives = 3, t0 = Date.now(), speed = 1, items = [], last = 0, dur = 45000;
     $('scr-raceSub').textContent = 'اجمع النجوم وابعد عن العوائق';
     $('scr-raceBody').innerHTML = '<div class="raceboard" id="raceBoard"><div class="roadlines"></div>' +
-      '<div class="car" id="raceCar">🚗</div></div>' +
+      '<div class="car" id="raceCar"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.4h16l-1.2-4.2a2.5 2.5 0 0 0-2.4-1.9H7.6a2.5 2.5 0 0 0-2.4 1.9z"/><rect x="2.8" y="16.4" width="18.4" height="2.6" rx="1.3"/><circle cx="7.4" cy="19.6" r="1.7"/><circle cx="16.6" cy="19.6" r="1.7"/></svg></div></div>' +
       '<div class="racebtns"><button class="btn ghost" id="raceL">◀</button><button class="btn ghost" id="raceR">▶</button></div>' +
-      '<div class="racestats"><span>⭐ <b id="raceStars">٠</b></span><span>❤️ <b id="raceLives">٣</b></span></div>';
+      '<div class="racestats"><span><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg> <b id="raceStars">٠</b></span><span><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6 4.6 13.4a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9a4.6 4.6 0 0 1 6.5 6.5z"/></svg> <b id="raceLives">٣</b></span></div>';
     $('scr-raceFoot').innerHTML = '';
     App.show('scr-race');
     var board = $('raceBoard'), car = $('raceCar');
@@ -188,7 +188,7 @@
         var isStar = Math.random() < 0.45;
         var el = document.createElement('div');
         el.className = 'rfall ' + (isStar ? 'star' : 'rock');
-        el.textContent = isStar ? '⭐' : '🚧';
+        el.textContent = isStar ? '' : '';
         el.style.left = (Math.floor(Math.random() * 3) * 33.3 + 9) + '%';
         el.style.top = '-40px';
         board.appendChild(el);
@@ -226,7 +226,7 @@
     var score = 0, lives = 3, t0 = Date.now(), dur = 60000, items = [], last = 0;
     $('scr-fishSub').textContent = '٦٠ ثانية · خد بالك من القنابل';
     $('scr-fishBody').innerHTML = '<div class="fishboard" id="fishBoard"></div>' +
-      '<div class="racestats"><span>🐟 <b id="fishScore">٠</b></span><span>❤️ <b id="fishLives">٣</b></span><span>⏱ <b id="fishTime">٦٠</b></span></div>';
+      '<div class="racestats"><span><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12c3.4-3.8 6.8-3.8 9.8 0-3 3.8-6.4 3.8-9.8 0z"/><path d="M12.8 12l6.4-4v8z"/></svg> <b id="fishScore">٠</b></span><span><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6 4.6 13.4a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9a4.6 4.6 0 0 1 6.5 6.5z"/></svg> <b id="fishLives">٣</b></span><span><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.4" r="7.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9.4v4.2l2.6 1.8M9.4 3h5.2M12 3v3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> <b id="fishTime">٦٠</b></span></div>';
     $('scr-fishFoot').innerHTML = '';
     App.show('scr-fish');
     var board = $('fishBoard');
@@ -240,7 +240,7 @@
         var bomb = Math.random() < 0.25;
         var el = document.createElement('div');
         el.className = 'fish ' + (bomb ? 'bomb' : '');
-        el.textContent = bomb ? '💣' : (Math.random() < 0.5 ? '🐟' : '🐠');
+        el.textContent = bomb ? '' : (Math.random() < 0.5 ? '' : '');
         var fromLeft = Math.random() < 0.5;
         var y = 8 + Math.random() * 70;
         el.style.top = y + '%';
@@ -250,8 +250,8 @@
         el.onclick = function () {
           if (el.dataset.dead) return;
           el.dataset.dead = '1';
-          if (bomb) { lives--; Snd.wrong(); $('fishLives').textContent = ar(Math.max(0, lives)); el.textContent = '💥'; }
-          else { score++; Snd.coin(); $('fishScore').textContent = ar(score); el.textContent = '✨'; }
+          if (bomb) { lives--; Snd.wrong(); $('fishLives').textContent = ar(Math.max(0, lives)); el.textContent = ''; }
+          else { score++; Snd.coin(); $('fishScore').textContent = ar(score); el.textContent = ''; }
           setTimeout(function () { el.remove(); }, 180);
         };
       }

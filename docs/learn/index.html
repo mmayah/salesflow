@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="نجّوم">
-<link rel="stylesheet" href="css/app.css?v=183">
+<link rel="stylesheet" href="css/app.css?v=184">
 </head>
 <body>
 <div class="app" id="app">
@@ -23,9 +23,9 @@
       <span class="pname" id="pname">لاعب جديد</span>
     </div>
     <div class="wallet">
-      <span class="chip coins" id="coinChip" title="العملات"><span class="ico">🪙</span><b id="coinCount">0</b></span>
-      <span class="chip stars" id="starChip" title="النجوم"><span class="ico">⭐</span><b id="starCount">0</b></span>
-      <button class="iconbtn" id="soundBtn" aria-label="الصوت" title="الصوت">🔊</button>
+      <span class="chip coins" id="coinChip" title="العملات"><span class="ico"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.6v8.8M9.8 9.6h3.5a2 2 0 0 1 0 4H9.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span><b id="coinCount">0</b></span>
+      <span class="chip stars" id="starChip" title="النجوم"><span class="ico"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg></span><b id="starCount">0</b></span>
+      <button class="iconbtn" id="soundBtn" aria-label="الصوت" title="الصوت"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.6L12 5.2v13.6L7.6 14.6H4z"/><path d="M15.4 8.6a5 5 0 0 1 0 6.8M17.9 6.1a8.6 8.6 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
   </header>
 
@@ -36,7 +36,7 @@
       <div class="hero-text">
         <h1 id="heroTitle">أهلًا بيك في نجّوم</h1>
         <p id="heroSub">اختار عالمك وابدأ المذاكرة واكسب نجوم وعملات</p>
-        <div class="streak" id="streakBox"><span class="flame">🔥</span><span id="streakText">سلسلة: ٠ يوم</span></div>
+        <div class="streak" id="streakBox"><span class="flame"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c3.4 3.3 5.6 6.1 5.6 9.4A5.6 5.6 0 0 1 12 21.6a5.6 5.6 0 0 1-5.6-5.7c0-2 .9-3.7 2.2-5.3.3 1.3 1 2.1 2 2.3-.5-3.3.2-6.1 3.4-10.3z"/></svg></span><span id="streakText">سلسلة: ٠ يوم</span></div>
       </div>
     </div>
 
@@ -66,7 +66,7 @@
     <div class="screenhead">
       <button class="iconbtn back" data-back="home" aria-label="رجوع">→</button>
       <div class="headtext"><h2 id="mapTitle">المادة</h2><p id="mapSub">اختار المرحلة</p></div>
-      <div class="mapstars"><span id="mapStars">٠</span> ⭐</div>
+      <div class="mapstars"><span id="mapStars">٠</span> <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg></div>
     </div>
     <div class="map" id="mapPath"></div>
     <div class="mapfoot" id="mapFoot"></div>
@@ -117,7 +117,7 @@
     <div class="screenhead">
       <button class="iconbtn back" data-back="home" aria-label="رجوع">→</button>
       <div class="headtext"><h2>ألعاب نجّوم</h2><p>افتح الألعاب بالعملات اللي كسبتها</p></div>
-      <div class="mapstars"><span id="gamesCoins">٠</span> 🪙</div>
+      <div class="mapstars"><span id="gamesCoins">٠</span> <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.6v8.8M9.8 9.6h3.5a2 2 0 0 1 0 4H9.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div>
     </div>
     <div class="games" id="gamesList"></div>
   </section>
@@ -169,10 +169,10 @@
   </section>
 
   <nav class="tabbar" id="tabbar">
-    <button class="tab active" data-nav="home"><span>🏠</span>الرئيسية</button>
-    <button class="tab" data-nav="games"><span>🎮</span>الألعاب</button>
-    <button class="tab" data-nav="badges"><span>🏅</span>الشارات</button>
-    <button class="tab" data-nav="parents"><span>👨‍👩‍👧</span>الأهل</button>
+    <button class="tab active" data-nav="home"><span><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3.4 10.6h2.8V20h11.6v-9.4h2.8z"/></svg></span>الرئيسية</button>
+    <button class="tab" data-nav="games"><span><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 8.4h8.8a5 5 0 0 1 4.6 7l-.9 2.2a2.6 2.6 0 0 1-4.5.6L14.4 16H9.6l-1.2 2.2a2.6 2.6 0 0 1-4.5-.6l-.9-2.2a5 5 0 0 1 4.6-7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11.2v3M6.5 12.7h3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="15.4" cy="11.6" r="1.1"/><circle cx="17.6" cy="13.6" r="1.1"/></svg></span>الألعاب</button>
+    <button class="tab" data-nav="badges"><span><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 2.6h3L12 8.2l-3 1.6zM16.4 2.6h-3L12 8.2l3 1.6z"/><circle cx="12" cy="15.4" r="5.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 12.6l.9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.5 2.1-.3z"/></svg></span>الشارات</button>
+    <button class="tab" data-nav="parents"><span><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.6" cy="7.4" r="2.6"/><path d="M3.2 19.4c0-2.8 1.9-4.9 4.4-4.9s4.4 2.1 4.4 4.9z"/><circle cx="16.4" cy="8.8" r="2.2"/><path d="M12.6 19.4c0-2.4 1.7-4.2 3.8-4.2s3.8 1.8 3.8 4.2z"/></svg></span>الأهل</button>
   </nav>
 
   <div class="toast" id="toast" hidden></div>
@@ -186,14 +186,14 @@
   </div>
 </div>
 
-<script src="js/state.js?v=183"></script>
-<script src="js/content.js?v=183"></script>
-<script src="js/audio.js?v=183"></script>
-<script src="js/arts.js?v=183"></script>
-  <script src="js/app.js?v=183"></script>
-<script src="js/extra.js?v=183"></script>
-<script src="js/arcade.js?v=183"></script>
-<script src="js/games.js?v=183"></script>
-<script src="js/minigames.js?v=183"></script>
+<script src="js/state.js?v=184"></script>
+<script src="js/content.js?v=184"></script>
+<script src="js/audio.js?v=184"></script>
+<script src="js/arts.js?v=184"></script>
+  <script src="js/app.js?v=184"></script>
+<script src="js/extra.js?v=184"></script>
+<script src="js/arcade.js?v=184"></script>
+<script src="js/games.js?v=184"></script>
+<script src="js/minigames.js?v=184"></script>
 </body>
 </html>

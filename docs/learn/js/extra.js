@@ -101,7 +101,7 @@
     gear.className = 'iconbtn';
     gear.id = 'btnSettings';
     gear.setAttribute('aria-label', 'الإعدادات');
-    gear.textContent = '⚙️';
+    gear.textContent = '';
     wallet.appendChild(gear);
 
     // الشريط العلوي: صورة الطالب قابلة للضغط
@@ -159,7 +159,7 @@
     var html = '<div class="profgrid">' + list.map(function (p) {
       return '<button class="profcard' + (p.active ? ' on' : '') + '" data-switch="' + p.id + '">' +
         '<span class="pav">' + p.avatar + '</span><b>' + esc(p.name) + '</b>' +
-        '<span class="pmeta">' + ar(p.stars) + ' ⭐ · ' + ar(p.coins) + ' 🪙</span></button>';
+        '<span class="pmeta">' + ar(p.stars) + ' <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg> · ' + ar(p.coins) + ' <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.6v8.8M9.8 9.6h3.5a2 2 0 0 1 0 4H9.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span></button>';
     }).join('') + '</div>' +
       '<button class="btn primary" id="btnNewProfile" style="margin-top:14px">+ طالب جديد</button>' +
       (list.length > 1 ? '<p class="pnote">تقدر تحذف ملف من الإعدادات.</p>' : '');
@@ -197,9 +197,9 @@
   /* ====================== تحدي اليوم ====================== */
   function dailyCard() {
     var d = Store.dailyState(), stk = d.streak || 0;
-    var stkLine = stk ? (' · سلسلة ' + ar(stk) + ' يوم 🔥') : '';
-    if (d.done) return '<div class="qcard2 done"><span class="qi">✅</span><b>تحدي اليوم خلص</b><span class="qs">نتيجتك ' + ar(d.score) + ' من ' + ar(10) + ' · استنى بكرة' + stkLine + '</span></div>';
-    return '<button class="qcard2" data-act="daily"><span class="qi">🎯</span><b>تحدي اليوم</b><span class="qs">١٠ أسئلة من منهجك · مكافأة ٢٠ عملة' + stkLine + '</span></button>';
+    var stkLine = stk ? (' · سلسلة ' + ar(stk) + ' يوم <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c3.4 3.3 5.6 6.1 5.6 9.4A5.6 5.6 0 0 1 12 21.6a5.6 5.6 0 0 1-5.6-5.7c0-2 .9-3.7 2.2-5.3.3 1.3 1 2.1 2 2.3-.5-3.3.2-6.1 3.4-10.3z"/></svg>') : '';
+    if (d.done) return '<div class="qcard2 done"><span class="qi"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.8 12.2l2.8 2.8 5.6-5.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>تحدي اليوم خلص</b><span class="qs">نتيجتك ' + ar(d.score) + ' من ' + ar(10) + ' · استنى بكرة' + stkLine + '</span></div>';
+    return '<button class="qcard2" data-act="daily"><span class="qi"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.5"/></svg></span><b>تحدي اليوم</b><span class="qs">١٠ أسئلة من منهجك · مكافأة ٢٠ عملة' + stkLine + '</span></button>';
   }
   function startDaily() {
     var g = App.gradeId();
@@ -212,7 +212,7 @@
   /* ====================== المراجعة ====================== */
   function reviewCard() {
     var due = Store.reviewDue().length, all = Store.reviewCount();
-    return '<button class="qcard2" data-act="review"><span class="qi">📕</span><b>دفتر الأخطاء</b><span class="qs">' +
+    return '<button class="qcard2" data-act="review"><span class="qi"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.4 4.6h6.2a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.4z"/><path d="M18.6 4.6h-6.2a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6.2z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><b>دفتر الأخطاء</b><span class="qs">' +
       (all ? (ar(due) + ' سؤال مستني النهاردة · ' + ar(all) + ' في الدفتر') : 'لسه مفيش أسئلة غلط — تمام!') + '</span></button>';
   }
   function startReview() {
@@ -448,7 +448,7 @@
                (it.explain ? '<div style="font-size:12.5px;color:#5b6183;margin-top:4px;line-height:1.7">' + esc(it.explain) + '</div>' : '') +
                '</div>';
            }).join('') + '<p class="pnote" style="text-align:right">الأسئلة دي اتسجلت في دفتر الأخطاء وهترجعلك بعد يوم.</p>')
-        : '<p class="pnote" style="text-align:right">مفيش غلط — كل الإجابات صح! 🎉</p>';
+        : '<p class="pnote" style="text-align:right">مفيش غلط — كل الإجابات صح! <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.4l3-9.4 6.4 6.4z"/><path d="M13.4 4.4l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/><circle cx="18.4" cy="13.4" r="1.3"/><circle cx="19.6" cy="7.6" r="1"/></svg></p>';
       $('exBtns').innerHTML = '<button class="btn primary" data-act="again">امتحان تاني</button><button class="btn ghost" data-act="home">الرئيسية</button>';
       $('exBtns').onclick = function (e) {
         var b = e.target.closest('[data-act]'); if (!b) return;
@@ -465,7 +465,7 @@
     Snd.win();
     App.renderTopbar(); App.renderHome();
     App.show('home');
-    App.openModal(q.mode === 'daily' ? 'تحدي اليوم خلص! 🎯' : 'خلصت المراجعة! 🔁',
+    App.openModal(q.mode === 'daily' ? 'تحدي اليوم خلص! <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.5"/></svg>' : 'خلصت المراجعة! <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 10.4a6 6 0 0 1 6-6h7.2M19.4 13.6a6 6 0 0 1-6 6H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15.4 2.2l2.8 2.2-2.8 2.2M8.6 21.8L5.8 19.6l2.8-2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
       '<p>جاوبت <b>' + ar(correct) + '</b> من <b>' + ar(total) + '</b> صح، وكسبت <b>' + ar(coins2 + (q.mode === 'daily' ? 20 : 0)) + '</b> عملة.</p>' +
       (q.mode === 'daily' ? '<p class="pnote">تعالى بكرة لتحدي جديد — سلسلة أيامك بقت ' + ar(Store.dailyStreak()) + ' يوم.</p>' : '<p class="pnote">الأسئلة اللي غلطت فيها اتسجلت في دفتر الأخطاء وهترجعلك بعد يوم.</p>'),
       function () { App.show('home'); });
@@ -481,14 +481,14 @@
     var dateTxt = date.getDate() + '/' + (date.getMonth() + 1) + '/' + date.getFullYear();
     $('certBody').innerHTML =
       '<div id="certPhoto"></div>' +
-      '<div class="certbadge">🏅</div>' +
+      '<div class="certbadge"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 2.6h3L12 8.2l-3 1.6zM16.4 2.6h-3L12 8.2l3 1.6z"/><circle cx="12" cy="15.4" r="5.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 12.6l.9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.5 2.1-.3z"/></svg></div>' +
       '<h1>شهادة إتمام</h1>' +
       '<p class="certline">نشهد بأن</p>' +
       '<p class="certname">' + esc(p.name || 'الطالب') + '</p>' +
       '<p class="certline">أتمّ كل مراحل مادة</p>' +
       '<p class="certsub">' + esc(s.name) + '</p>' +
       '<p class="certline">في ' + esc(g.name) + ' وحصل على <b>' + ar(stars) + '</b> نجمة</p>' +
-      '<div class="certstars">' + '⭐'.repeat(Math.min(stars, 15)) + '</div>' +
+      '<div class="certstars">' + '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg>'.repeat(Math.min(stars, 15)) + '</div>' +
       '<div class="certfoot"><span>التاريخ: ' + dateTxt + '</span><span>نجّوم — لعبة المذاكرة</span></div>';
     App.show('scr-cert');
     applyPhoto();
@@ -501,7 +501,7 @@
     body += '<div class="pcard"><h3>الطالب</h3><div class="profgrid">' +
       Store.list().map(function (x) {
         return '<button class="profcard' + (x.active ? ' on' : '') + '" data-switch="' + x.id + '">' +
-          '<span class="pav">' + (x.active && photoCache ? '<img class="avimg" src="' + photoCache + '" alt="">' : avatarHtml(x.avatar)) + '</span><b>' + esc(x.name) + '</b><span class="pmeta">' + ar(x.stars) + ' ⭐</span></button>';
+          '<span class="pav">' + (x.active && photoCache ? '<img class="avimg" src="' + photoCache + '" alt="">' : avatarHtml(x.avatar)) + '</span><b>' + esc(x.name) + '</b><span class="pmeta">' + ar(x.stars) + ' <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg></span></button>';
       }).join('') + '</div>' +
       '<div class="settingsrow"><button class="btn ghost small" id="stNewProfile">+ طالب جديد</button>' +
       (Store.list().length > 1 ? '<button class="btn ghost small" id="stDelProfile">حذف الطالب الحالي</button>' : '') + '</div></div>';
@@ -710,27 +710,27 @@
     return FACTS[((days % FACTS.length) + FACTS.length) % FACTS.length];
   }
   function factCard() {
-    return '<div class="qcard2 wide factcard"><span class="qi">💡</span><b>معلومة اليوم</b>' +
+    return '<div class="qcard2 wide factcard"><span class="qi"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6a6 6 0 0 0-3.5 10.9v2.4h7v-2.4A6 6 0 0 0 12 2.6z"/><rect x="9.2" y="17.4" width="5.6" height="2" rx="1"/><rect x="10" y="20.2" width="4" height="1.6" rx=".8"/></svg></span><b>معلومة اليوم</b>' +
       '<span class="qs factText">' + esc(factOfDay()) + '</span></div>';
   }
   function cupCard() {
     var b = Store.weekBoard(), top = b[0], me = b.filter(function (p) { return p.active; })[0];
     var line;
     if (!top || !top.stars) line = 'لسه محدش كسب نجوم الأسبوع ده — ابدأ إنت';
-    else line = 'المتصدر: ' + top.avatar + ' ' + top.name + ' بـ' + ar(top.stars) + ' ⭐ · إنت ' + ar(me ? me.stars : 0) + ' ⭐';
-    return '<button class="qcard2 wide cupcard" data-act="cup"><span class="qi">🏆</span><b>كأس الأسبوع</b>' +
+    else line = 'المتصدر: ' + top.avatar + ' ' + top.name + ' بـ' + ar(top.stars) + ' <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg> · إنت ' + ar(me ? me.stars : 0) + ' <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg>';
+    return '<button class="qcard2 wide cupcard" data-act="cup"><span class="qi"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.6h10v3.6a5 5 0 0 1-10 0z"/><path d="M7 4.6H4.4v1.6a3 3 0 0 0 3 3M17 4.6h2.6v1.6a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="10.8" y="11.6" width="2.4" height="3.8"/><rect x="7.6" y="15.8" width="8.8" height="2.4" rx="1.2"/><rect x="9" y="18.6" width="6" height="2" rx="1"/></svg></span><b>كأس الأسبوع</b>' +
       '<span class="qs">' + line + '</span></button>';
   }
   function openCup() {
     Snd.click();
-    var b = Store.weekBoard(), medals = ['🥇', '🥈', '🥉'];
+    var b = Store.weekBoard(), medals = ['<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 2.6h3L12 8.2l-3 1.6zM16.4 2.6h-3L12 8.2l3 1.6z"/><circle cx="12" cy="15.4" r="5.6" style="fill:#e0b32a"/></svg>', '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 2.6h3L12 8.2l-3 1.6zM16.4 2.6h-3L12 8.2l3 1.6z"/><circle cx="12" cy="15.4" r="5.6" style="fill:#b9c0cc"/></svg>', '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 2.6h3L12 8.2l-3 1.6zM16.4 2.6h-3L12 8.2l3 1.6z"/><circle cx="12" cy="15.4" r="5.6" style="fill:#c98a4b"/></svg>'];
     var rows = b.map(function (p, i) {
       return '<div class="cuprow' + (p.active ? ' me' : '') + '"><span class="cupmed">' + (medals[i] || (i + 1)) + '</span>' +
         '<span class="cupav">' + p.avatar + '</span><span class="cupname">' + esc(p.name) + (p.active ? ' (إنت)' : '') + '</span>' +
-        '<span class="cupstars">' + ar(p.stars) + ' ⭐</span></div>';
+        '<span class="cupstars">' + ar(p.stars) + ' <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg></span></div>';
     }).join('');
     if (b.length < 2) rows += '<p class="pnote">ضيف أخوك أو صاحبك من «مين بيلعب؟» والكأس بيبقى بينكم.</p>';
-    App.openModal('🏆 كأس الأسبوع', rows +
+    App.openModal('<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.6h10v3.6a5 5 0 0 1-10 0z"/><path d="M7 4.6H4.4v1.6a3 3 0 0 0 3 3M17 4.6h2.6v1.6a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="10.8" y="11.6" width="2.4" height="3.8"/><rect x="7.6" y="15.8" width="8.8" height="2.4" rx="1.2"/><rect x="9" y="18.6" width="6" height="2" rx="1"/></svg> كأس الأسبوع', rows +
       '<p class="pnote">الكأس بيتحسب من النجوم اللي كسبتها من يوم الاثنين، وبيتصفّر كل أسبوع.</p>');
   }
 
@@ -782,7 +782,7 @@
       }).join('') : '<div class="empty">لسه مفيش مواضيع قوية واضحة.</div>') + '</div>';
     h += '<div class="wksec"><h4>محتاج تقوية</h4>' + (weak.length ? weak.map(function (x) {
         return '<div class="wkrow bad"><span class="wkt">' + esc(subjectNameOf(x.g, x.s)) + ' · ' + esc(x.topic) + '</span><span class="wkv">' + ar(Math.round(x.acc * 100)) + '%</span></div>' +
-          '<div class="wkadvice">💡 ' + esc(adviceFor(subjectNameOf(x.g, x.s), x.topic)) + '</div>';
+          '<div class="wkadvice"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6a6 6 0 0 0-3.5 10.9v2.4h7v-2.4A6 6 0 0 0 12 2.6z"/><rect x="9.2" y="17.4" width="5.6" height="2" rx="1"/><rect x="10" y="20.2" width="4" height="1.6" rx=".8"/></svg> ' + esc(adviceFor(subjectNameOf(x.g, x.s), x.topic)) + '</div>';
       }).join('') : '<div class="empty">تمام — مفيش موضوع محتاج تقوية الأسبوع ده.</div>') + '</div>' +
       '<p class="pnote">التقرير بيتحسب من اللعب المحفوظ على الجهاز، وبيتصفّر مع بداية كل أسبوع (من يوم الاثنين).</p>';
     return h;
@@ -850,12 +850,12 @@
   }
   function planCard() {
     var pl = Store.planGet();
-    if (!pl) return '<button class="qcard2" data-act="plan"><span class="qi">🗓️</span><b>خطة المذاكرة</b><span class="qs">حدّد تاريخ الامتحان ونعمل لك خطة يومية</span></button>';
+    if (!pl) return '<button class="qcard2" data-act="plan"><span class="qi"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5" width="16.8" height="15.4" rx="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.6 10h16.8M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><b>خطة المذاكرة</b><span class="qs">حدّد تاريخ الامتحان ونعمل لك خطة يومية</span></button>';
     var td = planToday(pl), left = planLeft(pl);
     var seenS = {}, uniq = [];
     if (td) td.items.forEach(function (i) { var nm = subjectNameOf(pl.grade, i.sid); if (!seenS[nm]) { seenS[nm] = 1; uniq.push(nm); } });
     var names = uniq.length ? uniq.slice(0, 2).join(' · ') : 'يوم راحة';
-    return '<button class="qcard2" data-act="plan"><span class="qi">🗓️</span><b>خطة المذاكرة</b><span class="qs">النهاردة: ' + esc(names) +
+    return '<button class="qcard2" data-act="plan"><span class="qi"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5" width="16.8" height="15.4" rx="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.6 10h16.8M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><b>خطة المذاكرة</b><span class="qs">النهاردة: ' + esc(names) +
       ' · فاضل ' + ar(left) + ' يوم للامتحان</span></button>';
   }
   function openPlan() {
@@ -1195,7 +1195,7 @@
     var box = $('quickCards');
     if (!box) return;
     box.innerHTML = factCard() + planCard() + dailyCard() + reviewCard() + cupCard() +
-      '<button class="qcard2" data-act="exam"><span class="qi">📝</span><b>امتحان</b><span class="qs">اختار مادة ووقت · درجة من ١٠٠</span></button>';
+      '<button class="qcard2" data-act="exam"><span class="qi"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.4" y="3.6" width="15.2" height="16.8" rx="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 8.6h8M8 12.4h8M8 16.2h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><b>امتحان</b><span class="qs">اختار مادة ووقت · درجة من ١٠٠</span></button>';
     box.onclick = function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
       var a = b.getAttribute('data-act');
