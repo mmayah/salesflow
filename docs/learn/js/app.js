@@ -196,6 +196,44 @@
     $('soundBtn').textContent = S.muted ? '🔇' : '🔊';
   }
 
+  function nextStageOf(gid, sid) {
+    var s = subjectOf(gid, sid); if (!s || !s.stages) return null;
+    for (var i = 0; i < s.stages.length; i++) {
+      if (Store.isOpen(gid, sid, i) && Store.getStars(gid, sid, i) < 3) return { i: i, st: s.stages[i] };
+    }
+    return null;
+  }
+  function renderContinue(g) {
+    var box = $('continueBox');
+    if (!box) return;
+    var last = S.last, gid = (last && last.g) || g.id, sid = last && last.s;
+    var nx = sid ? nextStageOf(gid, sid) : null;
+    if (!nx) {
+      var subs = (g.subjects || []);
+      for (var k = 0; k < subs.length && !nx; k++) { var t2 = nextStageOf(g.id, subs[k].id); if (t2) { gid = g.id; sid = subs[k].id; nx = t2; } }
+    }
+    if (!nx) { box.hidden = true; box.innerHTML = ''; return; }
+    var s = subjectOf(gid, sid);
+    var total = 0, done = 0;
+    (g.subjects || []).forEach(function (sub) { total += (sub.stages || []).length; });
+    for (var gi = 0; gi < (g.subjects || []).length; gi++) {
+      var sb = g.subjects[gi];
+      for (var si = 0; si < (sb.stages || []).length; si++) if (Store.getStars(g.id, sb.id, si) > 0) done++;
+    }
+    box.hidden = false;
+    box.innerHTML = '<span class="cicon">\u25B6</span><span class="cbody">' +
+      '<span class="clabel">كمّل من حيث وقفت</span>' +
+      '<span class="ctitle">' + esc(s ? s.name : '') + ' \u00b7 ' + esc(nx.st.title || ('مرحلة ' + ar(nx.i + 1))) + '</span>' +
+      '<span class="cmeta">المرحلة ' + ar(nx.i + 1) + ' \u00b7 خلّصت ' + ar(done) + ' من ' + ar(total) + ' مرحلة في ' + esc(g.name) + '</span></span>' +
+      '<span class="cgo">كمّل</span>';
+    box.onclick = function () {
+      Snd.click();
+      App.grade = gid; S.grade = gid;
+      var go = function () { openMap(sid); startStage(nx.i); };
+      if (window.Content && Content.ensureGrade) Content.ensureGrade(gid).then(go).catch(function () { openMap(sid); });
+      else go();
+    };
+  }
   function renderHome() {
     var g = currentGrade();
     if (!g) return;
@@ -205,6 +243,8 @@
     $('heroSub').textContent = 'اختار صفك، وبعدها اختار المادة، وابدأ تكسب نجوم وعملات.';
     $('streakText').textContent = 'سلسلة: ' + ar(S.streak.count) + ' يوم';
     $('nameBox').style.display = S.name ? 'none' : '';
+    renderContinue(g);
+    if ($('appVer')) $('appVer').textContent = 'نجّوم \u00b7 الإصدار ' + APP_VER;
     if (!S.name) $('nameInput').value = '';
 
     $('gradeTabs').innerHTML = grades().map(function (gr) {
@@ -292,6 +332,7 @@
     var st = s.stages[si];
     var qlist = (st.questions || []).map(function (it, idx) { var c = {}; for (var k in it) c[k] = it[k]; c.__qi = idx; return c; });
     App.quiz = { grade: g.id, sid: s.id, si: si, stage: st, qs: shuffle(qlist), i: 0, correct: 0, answered: false, orderSel: [], total: qlist.length, first: {}, solved: {}, tries: 0 };
+    S.last = { g: g.id, s: s.id, si: si }; try { Store.save(); } catch (e) {}
     setGuard('المرحلة', 'quiz', { back: 'scr-map', onExit: function () {
       var qq = App.quiz;
       if (qq && Store.setMastery) for (var sk in qq.solved) Store.setMastery(qq.grade, qq.sid, qq.si, +sk, !!qq.first[sk]);
