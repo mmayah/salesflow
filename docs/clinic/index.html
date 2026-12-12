@@ -581,6 +581,7 @@ function viewQueue() {
   let rows = list.map(a => {
     const p = patient(a.patientId) || {};
     const st = STATUS[a.status] || STATUS.booked;
+    const repeat = db.appts.filter(x => x.date === d && x.patientId === a.patientId && x.status !== 'cancelled').length > 1;
     let act = '';
     if (a.status === 'booked') act = '<button class="btn sm primary" data-act="receive" data-id="' + a.id + '">استلام ودفع</button>';
     else if (a.status === 'waiting') act = '<button class="btn sm primary" data-act="start" data-id="' + a.id + '">بدء الكشف</button>' +
@@ -591,7 +592,8 @@ function viewQueue() {
     return '<div class="qrow ' + st.c + '">' +
       '<div class="qnum">' + esc(a.queueNo) + '</div>' +
       '<div class="qmain">' +
-      '<div class="qname"><span class="qn" data-act="openpatient" data-id="' + a.patientId + '">' + esc(p.name || '—') + '</span>' + chip(st.t, st.c) + '</div>' +
+      '<div class="qname"><span class="qn" data-act="openpatient" data-id="' + a.patientId + '">' + esc(p.name || '—') + '</span>' + chip(st.t, st.c) +
+      (repeat ? '<span class="chip soft" title="نفس المريض له دور تاني النهاردة">زيارة تانية</span>' : '') + '</div>' +
       '<div class="qmeta">' + (p.age ? esc(p.age) + ' سنة · ' : '') + (p.sex === 'f' ? 'أنثى' : 'ذكر') +
       ' · ملف ' + esc(p.code || '—') + ' · ' + (a.type === 'phone' ? 'تليفون' : 'حضور') +
       (a.time ? ' · ' + esc(fmtTime(a.time)) : '') + (a.paid ? ' · مدفوع' : '') + '</div>' +
@@ -1455,15 +1457,18 @@ function importData(file) {
 function loadDemo() {
   const d = dateKey();
   const mk = (name, phone, age, sex, chronic, allergy) => {
+    const found = db.patients.find(x => x.phone === phone);
+    if (found) return found;
     const p = { id: uid('p'), code: nextFileNo(), name, phone, age, sex, chronic: chronic || '', allergy: allergy || '', address: 'الجيزة', notes: '', createdAt: nowISO(), updatedAt: nowISO() };
     db.patients.push(p); return p;
   };
+  if (db.appts.some(x => x.date === d && (x.note || '') === 'demo')) { toast('البيانات التجريبية متضافة بالفعل'); return; }
   const p1 = mk('أحمد محمود السيد', '01001234567', '42', 'm', 'ضغط مرتفع', '');
   const p2 = mk('منى عبد الرحمن', '01198765432', '31', 'f', '', '');
   const p3 = mk('سيد إبراهيم حسن', '01234567890', '58', 'm', 'سكر نوع 2', 'بنسلين');
   const drug = n => (db.drugs.find(x => x.name.includes(n)) || {}).id || '';
 
-  const a1 = { id: uid('a'), patientId: p1.id, date: d, time: '', queueNo: nextQueue(d), type: 'walkin', status: 'done', fee: 150, paid: true, pay: 'cash', complaint: 'ألم في الركبة اليمين من أسبوع', createdAt: nowISO(), updatedAt: nowISO() };
+  const a1 = { id: uid('a'), patientId: p1.id, date: d, time: '', queueNo: nextQueue(d), type: 'walkin', status: 'done', fee: 150, paid: true, pay: 'cash', complaint: 'ألم في الركبة اليمين من أسبوع', note: 'demo', createdAt: nowISO(), updatedAt: nowISO() };
   db.appts.push(a1);
   db.visits.push({
     id: uid('v'), patientId: p1.id, apptId: a1.id, date: d, complaint: 'ألم في الركبة اليمين من أسبوع',
@@ -1474,9 +1479,9 @@ function loadDemo() {
     ],
     advice: 'راحة وتقليل الوقوف والسلم', next: 'بعد أسبوعين', fee: 150, paid: true, pay: 'cash', doctor: db.clinic.doctor || '', createdAt: nowISO(), updatedAt: nowISO()
   });
-  const a2 = { id: uid('a'), patientId: p2.id, date: d, time: '', queueNo: nextQueue(d), type: 'walkin', status: 'waiting', fee: 150, paid: true, pay: 'cash', complaint: 'صداع متكرر', createdAt: nowISO(), updatedAt: nowISO() };
+  const a2 = { id: uid('a'), patientId: p2.id, date: d, time: '', queueNo: nextQueue(d), type: 'walkin', status: 'waiting', fee: 150, paid: true, pay: 'cash', complaint: 'صداع متكرر', note: 'demo', createdAt: nowISO(), updatedAt: nowISO() };
   db.appts.push(a2);
-  const a3 = { id: uid('a'), patientId: p3.id, date: d, time: '18:30', queueNo: nextQueue(d), type: 'phone', status: 'booked', fee: 150, paid: false, pay: 'cash', complaint: '', note: 'حجز تليفوني', createdAt: nowISO(), updatedAt: nowISO() };
+  const a3 = { id: uid('a'), patientId: p3.id, date: d, time: '18:30', queueNo: nextQueue(d), type: 'phone', status: 'booked', fee: 150, paid: false, pay: 'cash', complaint: '', note: 'demo', createdAt: nowISO(), updatedAt: nowISO() };
   db.appts.push(a3);
   db.visits.push({
     id: uid('v'), patientId: p3.id, apptId: '', date: '2026-11-20', complaint: 'متابعة سكر', diagnosis: 'سكر نوع 2 غير منتظم',
