@@ -521,7 +521,7 @@
 
     body += '<div class="pcard"><h3>لون اللعبة</h3><div class="themegrid" id="stTheme">' +
       THEMES.map(function (t) { return '<button class="th' + (t.id === st.theme ? ' on' : '') + '" data-theme="' + t.id + '" style="--tc:' + t.c + '"><i></i>' + t.name + '</button>'; }).join('') + '</div>' +
-      '<div class="settingsrow"><button class="btn ghost small" id="stNight">' + (st.night ? '☀️ اقفل الوضع الليلي' : '🌙 الوضع الليلي') + '</button></div></div>';
+      '<div class="settingsrow"><button class="btn ghost small" id="stNight">' + (st.night ? '<svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></g></svg> اقفل الوضع الليلي' : '<svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5z" fill="currentColor"/></svg> الوضع الليلي') + '</button></div></div>';
 
     body += '<div class="pcard"><h3>رقابة الأهل</h3>' +
       '<label class="lbl">وقت اللعب اليومي</label><div class="pickrow" id="stLimit">' +
