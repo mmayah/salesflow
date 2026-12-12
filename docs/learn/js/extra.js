@@ -10,39 +10,53 @@
   var AV_NAMES = { fox: 'تعلب', panda: 'باندا', lion: 'أسد', penguin: 'بطريق', koala: 'كوالا', tiger: 'نمر', frog: 'ضفدع', cat: 'قطة' };
   function avSvg(id) {
     var pal = {
-      fox:     ['#f59f00', '#e8590c', '#fff3bf'],
-      panda:   ['#f8f9fa', '#343a40', '#dee2e6'],
-      lion:    ['#f7b731', '#c27c0e', '#fff3bf'],
-      penguin: ['#4dabf7', '#212529', '#ffffff'],
-      koala:   ['#adb5bd', '#495057', '#e9ecef'],
-      tiger:   ['#ff922b', '#343a40', '#fff4e6'],
+      fox:     ['#f59f00', '#b35c00', '#fff3bf'],
+      panda:   ['#f1f3f5', '#343a40', '#ffffff'],
+      lion:    ['#f7b731', '#a9610b', '#ffe8a3'],
+      penguin: ['#4dabf7', '#1864ab', '#ffffff'],
+      koala:   ['#adb5bd', '#5c636a', '#e9ecef'],
+      tiger:   ['#ff922b', '#a34b00', '#fff4e6'],
       frog:    ['#51cf66', '#2b8a3e', '#d3f9d8'],
       cat:     ['#b197fc', '#5f3dc4', '#f3f0ff']
-    }[id] || ['#f59f00', '#e8590c', '#fff3bf'];
+    }[id] || ['#f59f00', '#b35c00', '#fff3bf'];
     var c1 = pal[0], c2 = pal[1], c3 = pal[2];
     var ears = {
-      fox: '<path d="M14 20 L20 4 L34 16 Z" fill="' + c2 + '"/><path d="M50 20 L44 4 L30 16 Z" fill="' + c2 + '"/>',
-      cat: '<path d="M14 20 L19 5 L33 15 Z" fill="' + c2 + '"/><path d="M50 20 L45 5 L31 15 Z" fill="' + c2 + '"/>',
-      tiger: '<circle cx="15" cy="16" r="7" fill="' + c1 + '"/><circle cx="49" cy="16" r="7" fill="' + c1 + '"/>',
-      lion: '<circle cx="32" cy="32" r="26" fill="' + c2 + '"/><circle cx="32" cy="32" r="20" fill="' + c1 + '"/>',
-      panda: '<circle cx="14" cy="17" r="8" fill="' + c2 + '"/><circle cx="50" cy="17" r="8" fill="' + c2 + '"/>',
-      koala: '<circle cx="13" cy="18" r="9" fill="' + c1 + '"/><circle cx="51" cy="18" r="9" fill="' + c1 + '"/>',
-      penguin: '<circle cx="32" cy="32" r="26" fill="' + c1 + '"/><circle cx="32" cy="32" r="19" fill="' + c3 + '"/>',
-      frog: '<circle cx="18" cy="18" r="10" fill="' + c1 + '"/><circle cx="46" cy="18" r="10" fill="' + c1 + '"/><circle cx="18" cy="18" r="5" fill="#fff"/><circle cx="46" cy="18" r="5" fill="#fff"/><circle cx="18" cy="18" r="2.4" fill="' + c2 + '"/><circle cx="46" cy="18" r="2.4" fill="' + c2 + '"/>'
+      fox:     '<path d="M15 21 L19 5 L33 15 Z" fill="' + c1 + '" stroke="' + c2 + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M49 21 L45 5 L31 15 Z" fill="' + c1 + '" stroke="' + c2 + '" stroke-width="1.4" stroke-linejoin="round"/>',
+      cat:     '<path d="M15 22 L18 6 L32 15 Z" fill="' + c1 + '" stroke="' + c2 + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M49 22 L46 6 L32 15 Z" fill="' + c1 + '" stroke="' + c2 + '" stroke-width="1.4" stroke-linejoin="round"/>',
+      tiger:   '<circle cx="14" cy="17" r="7.5" fill="' + c1 + '" stroke="' + c2 + '" stroke-width="1.4"/><circle cx="50" cy="17" r="7.5" fill="' + c1 + '" stroke="' + c2 + '" stroke-width="1.4"/>',
+      lion:    '<circle cx="32" cy="33" r="26" fill="' + c2 + '"/><circle cx="32" cy="33" r="21" fill="' + c1 + '"/>',
+      panda:   '<circle cx="14" cy="18" r="8" fill="' + c2 + '"/><circle cx="50" cy="18" r="8" fill="' + c2 + '"/>',
+      koala:   '<circle cx="13" cy="19" r="9" fill="' + c1 + '" stroke="' + c2 + '" stroke-width="1.4"/><circle cx="51" cy="19" r="9" fill="' + c1 + '" stroke="' + c2 + '" stroke-width="1.4"/>',
+      penguin: '',
+      frog:    '<circle cx="17" cy="17" r="9.5" fill="' + c1 + '" stroke="' + c2 + '" stroke-width="1.4"/><circle cx="47" cy="17" r="9.5" fill="' + c1 + '" stroke="' + c2 + '" stroke-width="1.4"/>'
     }[id] || '';
-    var face = (id === 'penguin' || id === 'lion' || id === 'frog') ? '' : '<circle cx="32" cy="34" r="20" fill="' + c1 + '"/>';
-    var muzzle = '<ellipse cx="32" cy="42" rx="11" ry="8" fill="' + c3 + '"/>';
-    var eyes = (id === 'frog') ? '' : '<circle cx="25" cy="31" r="3.1" fill="#222"/><circle cx="39" cy="31" r="3.1" fill="#222"/><circle cx="26.2" cy="29.8" r="1" fill="#fff"/><circle cx="40.2" cy="29.8" r="1" fill="#fff"/>';
-    var nose = (id === 'penguin') ? '<path d="M32 38 L38 43 L32 48 L26 43 Z" fill="#f59f00"/>' : '<path d="M28.5 40 h7 l-3.5 3.4 Z" fill="' + c2 + '"/>';
+    var head = (id === 'penguin')
+      ? '<circle cx="32" cy="35" r="21" fill="' + c1 + '"/><ellipse cx="32" cy="39" rx="14" ry="16" fill="' + c3 + '"/>'
+      : (id === 'lion' ? '' : '<circle cx="32" cy="35" r="20" fill="' + c1 + '" stroke="' + c2 + '" stroke-width="1.6"/>');
+    var eyes;
+    if (id === 'panda') {
+      eyes = '<ellipse cx="24" cy="31" rx="5.6" ry="6.4" fill="' + c2 + '" transform="rotate(-14 24 31)"/><ellipse cx="40" cy="31" rx="5.6" ry="6.4" fill="' + c2 + '" transform="rotate(14 40 31)"/>' +
+             '<circle cx="24" cy="31" r="2.3" fill="#fff"/><circle cx="40" cy="31" r="2.3" fill="#fff"/>';
+    } else if (id === 'frog') {
+      eyes = '<circle cx="17" cy="17" r="5.4" fill="#fff"/><circle cx="47" cy="17" r="5.4" fill="#fff"/>' +
+             '<circle cx="17" cy="17.6" r="2.6" fill="' + c2 + '"/><circle cx="47" cy="17.6" r="2.6" fill="' + c2 + '"/>';
+    } else {
+      eyes = '<ellipse cx="25" cy="31" rx="4.4" ry="4.8" fill="#fff"/><ellipse cx="39" cy="31" rx="4.4" ry="4.8" fill="#fff"/>' +
+             '<circle cx="25.4" cy="31.4" r="2.5" fill="#242a3d"/><circle cx="39.4" cy="31.4" r="2.5" fill="#242a3d"/>' +
+             '<circle cx="26.4" cy="30.2" r="0.9" fill="#fff"/><circle cx="40.4" cy="30.2" r="0.9" fill="#fff"/>';
+    }
+    var nose = (id === 'penguin')
+      ? '<path d="M32 38 L37.5 42.5 L32 47 L26.5 42.5 Z" fill="#f59f00" stroke="#b35c00" stroke-width="1"/>'
+      : (id === 'frog' ? '<circle cx="24" cy="39" r="1.2" fill="' + c2 + '"/><circle cx="40" cy="39" r="1.2" fill="' + c2 + '"/>'
+      : '<path d="M28.6 40.4 h6.8 l-3.4 3.2 Z" fill="' + c2 + '"/>');
+    var mouth = (id === 'frog')
+      ? '<path d="M20 44 Q32 53 44 44" fill="none" stroke="' + c2 + '" stroke-width="2.2" stroke-linecap="round"/>'
+      : '<path d="M28 46.5 Q32 49.6 36 46.5" fill="none" stroke="' + c2 + '" stroke-width="1.8" stroke-linecap="round"/>';
     var extra = '';
-    if (id === 'tiger') extra = '<path d="M22 22 h9 M33 22 h9" stroke="' + c2 + '" stroke-width="2.4" stroke-linecap="round"/>';
-    if (id === 'panda') extra = '<ellipse cx="22" cy="31" rx="5" ry="6" fill="' + c2 + '"/><ellipse cx="42" cy="31" rx="5" ry="6" fill="' + c2 + '"/><circle cx="22" cy="31" r="2.6" fill="#fff"/><circle cx="42" cy="31" r="2.6" fill="#fff"/>';
-    var eyeline = (id === 'panda') ? '' : eyes;
-    return '<svg viewBox="0 0 64 64" aria-hidden="true"><g>' + ears + face +
-      ((id === 'penguin' || id === 'lion' || id === 'frog') ? '' : '') +
-      ((id === 'panda') ? '' : muzzle) + eyeline + nose + extra +
-      (id === 'panda' ? '<ellipse cx="32" cy="44" rx="8" ry="6" fill="#fff"/>' : '') +
-      '</g></svg>';
+    if (id === 'tiger') extra = '<path d="M24 20.5 h6.5 M33.5 20.5 h6.5 M20.5 26 h4 M39.5 26 h4" stroke="' + c2 + '" stroke-width="2.2" stroke-linecap="round"/>';
+    if (id === 'fox') extra = '<path d="M32 14 l-4 6 h8 Z" fill="' + c3 + '" opacity="0.9"/>';
+    var muzzle = (id === 'penguin' || id === 'frog') ? '' : '<ellipse cx="32" cy="43" rx="10.5" ry="7.5" fill="' + c3 + '"/>';
+    return '<svg viewBox="0 0 64 64" aria-hidden="true">' + ears + head + muzzle + eyes + nose + mouth + extra + '</svg>';
   }
   function avatarHtml(v, cls) {
     var val = String(v == null ? '' : v);
@@ -495,7 +509,7 @@
     body += '<div class="pcard"><h3>صورة الطالب</h3>' +
       '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><div id="stPhoto" class="pavbox">' + avatarHtml(p.avatar) + '</div>' +
       '<div class="settingsrow" style="margin:0"><button class="btn ghost small" id="stPhotoCam">📷 كاميرا</button>' +
-      '<button class="btn ghost small" id="stPhotoGal">🖼️ معرض</button>' +
+      '<button class="btn ghost small" id="stPhotoGal">معرض</button>' +
       '<button class="btn ghost small" id="stPhotoDel">امسح</button></div></div>' +
       '<p class="pnote" style="margin:0 0 8px">الصورة محفوظة على الجهاز بس (مفيش رفع لأي مكان).</p>' +
       '<div class="avgrid" id="stAv">' +
