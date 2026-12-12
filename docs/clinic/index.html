@@ -399,6 +399,19 @@ html.paper-a4 .rx-table td{padding:7px}
 .swatch.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--card) inset,0 2px 6px rgba(15,23,42,.25)}
 .swatch.on::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:16px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 
+/* ---------- auth screens ---------- */
+body.no-auth #tabbar{display:none}
+body.no-auth{padding-bottom:24px}
+.auth{padding-top:6px}
+.auth-brand{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:8px 0 2px}
+.auth-brand h1{font-size:20px}
+.auth-brand .gama-lg{width:56px;height:56px;margin-bottom:6px}
+.r-row[data-act]{transition:background .15s}
+.r-row[data-act]:active{opacity:.85}
+
+/* ---------- account strip ---------- */
+.acct-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding:8px 10px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);color:var(--muted);font-size:12px}
+
 </style>
 <style id="pageSize">@page{size:A4;margin:12mm 12mm 18mm 12mm}</style>
 </head>
@@ -581,7 +594,8 @@ function blankDB() {
   return {
     v: 1,
     clinic: { name: 'العيادة', doctor: 'د. ', spec: '', address: '', phone: '', footer: '', logo: '' },
-    settings: { fee: 100, currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, fontFamily: 'system', accent: '', paper: 'a4', devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
+    settings: { fee: 100, currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, fontFamily: 'system', accent: 'royal', paper: 'a4', devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
+    users: [], audit: [],
     patients: [], appts: [], visits: [],
     drugs: SEED_DRUGS.map(d => ({
       id: uid('d'), name: d[0], form: d[1], spec: d[2], dose: d[3], freq: d[4], dur: d[5], route: d[6], active: true, custom: false
@@ -596,13 +610,100 @@ function load() {
   try { db = JSON.parse(raw); } catch (e) { db = blankDB(); }
   db.clinic = db.clinic || blankDB().clinic;
   db.settings = Object.assign(blankDB().settings, db.settings || {});
-  ['patients', 'appts', 'visits', 'drugs'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
+  ['patients', 'appts', 'visits', 'drugs', 'users', 'audit'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
+  if (!THEMES[db.settings.accent]) db.settings.accent = 'royal';
   if (!db.drugs.length) db.drugs = blankDB().drugs;
+  db.legacyVisits = db.visits || [];
+  db.visits = [];
+}
+function plainDB() {
+  const copy = Object.assign({}, db);
+  copy.visits = [];
+  delete copy.legacyVisits;
+  copy.appts = db.appts.map(function (a) {
+    const c = Object.assign({}, a);
+    delete c.complaint; delete c.diagnosis; delete c.vitals; delete c.lines;
+    return c;
+  });
+  copy.patients = db.patients.map(function (p) {
+    const c = Object.assign({}, p);
+    delete c.chronic; delete c.allergy; delete c.notes;
+    return c;
+  });
+  return copy;
 }
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  try { localStorage.setItem(KEY, JSON.stringify(plainDB())); }
   catch (e) { toast('تعذر حفظ البيانات — مساحة الجهاز ممتلئة'); }
+  saveMed();
 }
+
+/* ---------------- medical vault (AES-GCM) ---------------- */
+const MED_STORE = 'clinic_med_v1';
+const MED_SALT = 'clinic_med_salt_v1';
+let MEDKEY = null;
+let MEDEXTRA = { complaints: {} };
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = b => btoa(String.fromCharCode.apply(null, new Uint8Array(b)));
+const ub64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+function rnd(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+function medSalt() {
+  let s = localStorage.getItem(MED_SALT);
+  if (!s) { s = b64(rnd(16)); localStorage.setItem(MED_SALT, s); }
+  return ub64(s);
+}
+async function deriveKEK(pin) {
+  const km = await crypto.subtle.importKey('raw', te.encode(String(pin)), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: medSalt(), iterations: 120000, hash: 'SHA-256' }, km,
+    { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function makeMedicalKey() { return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']); }
+async function wrapForPin(mk, pin) {
+  const raw = await crypto.subtle.exportKey('raw', mk);
+  const iv = rnd(12);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await deriveKEK(pin), raw);
+  return { iv: b64(iv), k: b64(ct) };
+}
+async function unwrapWithPin(wrapped, pin) {
+  const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(wrapped.iv) }, await deriveKEK(pin), ub64(wrapped.k));
+  return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+}
+function medPayload() {
+  const med = db.patients.map(p => ({ id: p.id, chronic: p.chronic || '', allergy: p.allergy || '', notes: p.notes || '' }))
+    .filter(x => x.chronic || x.allergy || x.notes);
+  return JSON.stringify({ v: 1, visits: db.visits, med: med, cx: MEDEXTRA.complaints });
+}
+let medTimer = null;
+function saveMed() {
+  if (!MEDKEY) return;
+  clearTimeout(medTimer);
+  medTimer = setTimeout(function () {
+    const iv = rnd(12);
+    crypto.subtle.encrypt({ name: 'AES-GCM', iv }, MEDKEY, te.encode(medPayload())).then(function (ct) {
+      try { localStorage.setItem(MED_STORE, JSON.stringify({ iv: b64(iv), ct: b64(ct) })); } catch (e) { }
+    }).catch(function () { });
+  }, 120);
+}
+async function loadMed() {
+  if (!MEDKEY) return false;
+  const raw = localStorage.getItem(MED_STORE);
+  if (!raw) { db.visits = db.visits || []; return true; }
+  try {
+    const o = JSON.parse(raw);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(o.iv) }, MEDKEY, ub64(o.ct));
+    const data = JSON.parse(td.decode(pt));
+    db.visits = data.visits || [];
+    MEDEXTRA = { complaints: data.cx || {} };
+    (data.med || []).forEach(function (m) {
+      const p = db.patients.find(x => x.id === m.id);
+      if (p) { p.chronic = m.chronic || ''; p.allergy = m.allergy || ''; p.notes = m.notes || ''; }
+    });
+    return true;
+  } catch (e) { toast('تعذر فتح البيانات الطبية'); return false; }
+}
+function setComplaint(apptId, text) { if (!apptId) return; if (text) MEDEXTRA.complaints[apptId] = text; else delete MEDEXTRA.complaints[apptId]; }
+function complaintOf(a) { return (a && (MEDEXTRA.complaints[a.id] || '')) || ''; }
+function lockMedical() { MEDKEY = null; MEDEXTRA = { complaints: {} }; db.visits = []; db.patients.forEach(p => { p.chronic = ''; p.allergy = ''; p.notes = ''; }); }
 
 /* ---------------- lookups ---------------- */
 const patient = id => db.patients.find(p => p.id === id) || null;
@@ -694,6 +795,145 @@ const GAMA_SVG = id => '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000
 let gmSeq = 0;
 function gamaMark(cls) { return '<span class="gama-mark ' + (cls || 'gama-xs') + '">' + GAMA_SVG('gm' + (++gmSeq)) + '</span>'; }
 
+
+/* ---------------- users, roles, session, audit ---------------- */
+const SKEY = 'clinic_session_v1';
+let SESSION = null;
+const ROLE_LABEL = { manager: 'مدير', reception: 'استقبال', doctor: 'دكتور' };
+const PERMS = {
+  manager: ['queue', 'booking', 'patients', 'drugs', 'reports', 'settings', 'visit', 'money', 'audit', 'users'],
+  reception: ['queue', 'booking', 'patients', 'money', 'reports', 'ticket', 'receipt', 'print-file'],
+  doctor: ['queue', 'patients', 'drugs', 'visit', 'rx', 'print-visit', 'print-file']
+};
+function loadSession() { try { SESSION = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { SESSION = null; } }
+function saveSession() { try { localStorage.setItem(SKEY, JSON.stringify(SESSION)); } catch (e) { } }
+function me() {
+  if (!SESSION) return null;
+  const u = db.users.find(x => x.id === SESSION.userId);
+  return (u && u.active !== false) ? u : null;
+}
+function can(p) { const u = me(); return !!u && (PERMS[u.role] || []).indexOf(p) !== -1; }
+function audit(action, detail) {
+  const u = me();
+  db.audit.unshift({
+    id: uid('a'), ts: new Date().toISOString(),
+    userId: u ? u.id : '', userName: u ? u.name : '—', role: u ? u.role : '',
+    action: action, detail: detail || ''
+  });
+  if (db.audit.length > 3000) db.audit.length = 3000;
+  save();
+}
+async function doLogin(userId, pin) {
+  const u = db.users.find(x => x.id === userId);
+  if (!u || u.active === false) { toast('المستخدم مش موجود'); return; }
+  if (String(u.pin) !== String(pin)) { toast('الرقم السري غلط'); return; }
+  SESSION = { userId: u.id, ts: Date.now() }; saveSession();
+  if (u.mkey) {
+    try { MEDKEY = await unwrapWithPin(u.mkey, pin); }
+    catch (e) { SESSION = null; saveSession(); toast('الرقم السري غلط'); return; }
+  }
+  if (MEDKEY) {
+    if (!localStorage.getItem(MED_STORE) && Array.isArray(db.legacyVisits) && db.legacyVisits.length) db.visits = db.legacyVisits;
+    await loadMed();
+    db.legacyVisits = [];
+    save();
+  }
+  audit('تسجيل دخول', u.name + ' — ' + (ROLE_LABEL[u.role] || ''));
+  go('/queue'); render(); toast('أهلاً ' + u.name);
+}
+function logout() { audit('خروج من البرنامج', ''); lockMedical(); SESSION = null; saveSession(); location.hash = '#/queue'; render(); }
+async function saveSetup() {
+  const f = collect(q('#app'));
+  if (!f.name) { toast('اكتب اسمك'); return; }
+  if (!/^\d{4,6}$/.test(f.pin || '')) { toast('الرقم السري 4-6 أرقام'); return; }
+  if (f.pin !== f.pin2) { toast('الرقمين مش متطابقين'); return; }
+  const u = { id: uid('u'), name: f.name.trim(), role: 'manager', pin: f.pin, active: true, createdAt: nowISO() };
+  MEDKEY = await makeMedicalKey();
+  u.mkey = await wrapForPin(MEDKEY, f.pin);
+  db.users.push(u);
+  SESSION = { userId: u.id, ts: Date.now() }; saveSession();
+  if (Array.isArray(db.legacyVisits) && db.legacyVisits.length) db.visits = db.legacyVisits;
+  db.legacyVisits = [];
+  save();
+  audit('إنشاء حساب المدير', u.name);
+  go('/queue'); render(); toast('تم إنشاء الحساب');
+}
+async function saveUser(userId) {
+  const f = collect(q('#sheetHost'));
+  if (!f.name) { toast('اكتب الاسم'); return; }
+  let u = userId ? db.users.find(x => x.id === userId) : null;
+  if (!u) { u = { id: uid('u'), createdAt: nowISO(), active: true }; db.users.push(u); }
+  u.name = f.name.trim();
+  u.role = f.role || 'reception';
+  if (f.pin) {
+    if (!/^\d{4,6}$/.test(f.pin)) { toast('الرقم السري 4-6 أرقام'); return; }
+    u.pin = f.pin;
+  } else if (!u.pin) { toast('لازم رقم سري للمستخدم الجديد'); return; }
+  u.active = f.active !== false;
+  if ((u.role === 'manager' || u.role === 'doctor') && u.active !== false) {
+    if (!MEDKEY) { toast('افتح البرنامج بحساب المدير الأول عشان الصلاحية الطبية'); return; }
+    u.mkey = await wrapForPin(MEDKEY, u.pin);
+  } else {
+    delete u.mkey;
+  }
+  save(); closeSheet(); render();
+  audit(userId ? 'تعديل مستخدم' : 'إضافة مستخدم', u.name + ' — ' + (ROLE_LABEL[u.role] || ''));
+  toast('تم حفظ المستخدم');
+}
+function viewSetup() {
+  return '<div class="page auth">' +
+    '<div class="auth-brand">' + gamaMark('gama-lg') + '<h1>أهلاً بيك</h1>' +
+    '<p class="muted">أول تشغيل: اعمل حساب المدير (الاسم + رقم سري 4-6 أرقام).</p></div>' +
+    '<div class="card">' +
+    field('الاسم', input('name', '', 'placeholder="مثال: د. محمد النحاس"')) +
+    field('الرقم السري', '<input type="password" inputmode="numeric" maxlength="6" data-f="pin">') +
+    field('تأكيد الرقم السري', '<input type="password" inputmode="numeric" maxlength="6" data-f="pin2">') +
+    '<button class="btn primary block" data-act="save-setup">إنشاء الحساب</button>' +
+    '<p class="hint">تقدر بعد كده تضيف حسابات للاستقبال والدكتور من الإعدادات.</p>' +
+    '</div></div>';
+}
+function viewLogin() {
+  const us = db.users.filter(u => u.active !== false);
+  return '<div class="page auth">' +
+    '<div class="auth-brand">' + gamaMark('gama-lg') + '<h1>' + esc(db.clinic.name || 'العيادة') + '</h1>' +
+    '<p class="muted">ادخل بالرقم السري</p></div>' +
+    '<div class="card">' +
+    '<label class="field"><span>المستخدم</span><select data-f="userId">' +
+    us.map(u => '<option value="' + u.id + '">' + esc(u.name) + ' — ' + (ROLE_LABEL[u.role] || '') + '</option>').join('') +
+    '</select></label>' +
+    '<label class="field"><span>الرقم السري</span><input type="password" inputmode="numeric" maxlength="6" data-f="pin"></label>' +
+    '<button class="btn primary block" data-act="login">دخول</button>' +
+    '</div></div>';
+}
+function viewAudit() {
+  if (!can('audit')) return noPerm();
+  const rows = db.audit.slice(0, 300).map(a =>
+    '<div class="r-row"><span>' + esc(a.action) + (a.detail ? ' — ' + esc(a.detail) : '') +
+    '<div class="muted" style="font-size:11.5px">' + esc(a.userName) + (a.role ? ' · ' + (ROLE_LABEL[a.role] || '') : '') + '</div></span>' +
+    '<b style="font-size:11.5px;font-weight:600">' + esc(new Date(a.ts).toLocaleString('ar-EG')) + '</b></div>').join('');
+  return '<div class="page">' +
+    '<div class="page-head"><button class="btn ghost sm" data-act="back">‹ رجوع</button><h1>سجل التدقيق</h1></div>' +
+    '<div class="card">' + (db.audit.length ? rows : '<p class="muted">مفيش عمليات مسجلة لسه.</p>') + '</div></div>';
+}
+function noPerm() {
+  return '<div class="page"><div class="card"><h3>مش مسموح</h3><p class="hint">الحساب الحالي (' +
+    esc((me() || {}).name || '') + ' — ' + (ROLE_LABEL[(me() || {}).role] || '') + ') مش عنده صلاحية للشاشة دي.</p>' +
+    '<button class="btn ghost" data-act="back">رجوع</button></div></div>';
+}
+function userSheet(id) {
+  const u = id ? db.users.find(x => x.id === id) : null;
+  sheet(u ? 'تعديل مستخدم' : 'مستخدم جديد',
+    field('الاسم', input('name', u ? u.name : '')) +
+    '<label class="field"><span>الصلاحية</span><select data-f="role">' +
+    Object.keys(ROLE_LABEL).map(k => '<option value="' + k + '"' + ((u ? u.role : 'reception') === k ? ' selected' : '') + '>' + ROLE_LABEL[k] + '</option>').join('') +
+    '</select></label>' +
+    field(u ? 'رقم سري جديد (اختياري)' : 'الرقم السري (4-6 أرقام)', '<input type="password" inputmode="numeric" maxlength="6" data-f="pin">') +
+    (u ? '<label class="field"><span>الحساب شغال</span><input type="checkbox" data-f="active"' + (u.active === false ? '' : ' checked') + '></label>' : '') +
+    '<p class="hint">المدير: كل حاجة. الاستقبال: الدور والحجز والمرضى والتحصيل والتقارير. الدكتور: الدور والمرضى والأدوية وكتابة الروشتة.</p>',
+    { saveAct: 'save-user', saveLabel: 'حفظ', footer: true });
+  q('#sheetHost').dataset.user = id || '';
+}
+
 /* ---------------- look & feel ---------------- */
 function applyLook() {
   const t = db.settings.theme || 'light';
@@ -722,7 +962,7 @@ function applyLook() {
   }
   applyPaper();
 }
-function setTheme(t) { db.settings.theme = t; save(); applyLook(); render(); }
+function setTheme(t) { db.settings.theme = t; save(); applyLook(); render(); audit('تغيير الوضع', t === 'dark' ? 'ليلي' : 'نهاري'); }
 function setFont(z) { db.settings.fontScale = Number(z); save(); applyLook(); render(); }
 /* ثيمات كاملة: أساسي + ثانوي + خلفية + كارت + نص + حدود (فاتح/غامق) */
 const THEMES = {
@@ -749,7 +989,7 @@ const THEMES = {
 };
 function setAppTheme(k) {
   db.settings.accent = THEMES[k] ? k : 'teal';
-  save(); applyLook(); render(); toast('اتغير شكل البرنامج');
+  save(); applyLook(); render(); audit('تغيير ثيم البرنامج', THEMES[db.settings.accent].label); toast('اتغير شكل البرنامج');
 }
 const FONTS = {
   system: { label: 'خط الجهاز', stack: '"Segoe UI",Tahoma,"Noto Kufi Arabic",system-ui,-apple-system,sans-serif', weight: 400 },
@@ -757,7 +997,7 @@ const FONTS = {
   'cairo-bold': { label: 'Cairo عريض', stack: '"CairoApp","Segoe UI",Tahoma,sans-serif', weight: 700 },
   naskh: { label: 'نسخ', stack: '"Noto Naskh Arabic","Traditional Arabic","Times New Roman",serif', weight: 400 }
 };
-function setFontFamily(k) { db.settings.fontFamily = FONTS[k] ? k : 'system'; save(); applyLook(); render(); toast('اتغير نوع الخط'); }
+function setFontFamily(k) { db.settings.fontFamily = FONTS[k] ? k : 'system'; save(); applyLook(); render(); audit('تغيير نوع الخط', FONTS[db.settings.fontFamily].label); toast('اتغير نوع الخط'); }
 
 function logoHTML(cls) {
   const src = db.clinic.logo;
@@ -783,7 +1023,7 @@ function handleLogo(file) {
       const ctx = cv.getContext('2d');
       ctx.drawImage(img, 0, 0, w, h);
       db.clinic.logo = cv.toDataURL('image/png');
-      save(); render(); toast('تم حفظ لوجو العيادة');
+      save(); render(); audit('تغيير لوجو العيادة', ''); toast('تم حفظ لوجو العيادة');
     };
     img.onerror = function () { toast('الملف مش صورة صالحة'); };
     img.src = rd.result;
@@ -808,6 +1048,21 @@ const TABS = [
 ];
 function render() {
   const r = route();
+  const foot = q('#appFoot');
+  if (foot) foot.innerHTML = gamaMark('gama-xs') + '<span>' + esc(db.settings.devName || 'GAMA SOLUTIONS') + ' — ' + esc(db.settings.devPhone || '01023909945') + '</span>';
+  if (!db.users.length) {
+    document.body.classList.add('no-auth');
+    q('#app').innerHTML = viewSetup();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (!me()) {
+    document.body.classList.add('no-auth');
+    q('#app').innerHTML = viewLogin();
+    window.scrollTo(0, 0);
+    return;
+  }
+  document.body.classList.remove('no-auth');
   let html = '';
   if (r.name === 'visit') html = viewVisit(r.arg);
   else if (r.name === 'patient') html = viewPatient(r.arg);
@@ -815,12 +1070,15 @@ function render() {
   else if (r.name === 'patients') html = viewPatients();
   else if (r.name === 'drugs') html = viewDrugs();
   else if (r.name === 'reports') html = viewReports();
-  else if (r.name === 'settings') html = viewSettings();
+  else if (r.name === 'settings') html = can('settings') ? viewSettings() : noPerm();
+  else if (r.name === 'audit') html = viewAudit();
   else html = viewQueue();
   q('#app').innerHTML = html;
-  const foot = q('#appFoot');
-  if (foot) foot.innerHTML = gamaMark('gama-xs') + '<span>' + esc(db.settings.devName || 'GAMA SOLUTIONS') + ' — ' + esc(db.settings.devPhone || '01023909945') + '</span>';
-  qa('#tabbar .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === (r.name === 'visit' || r.name === 'patient' ? '' : r.name)));
+  qa('#tabbar .tab').forEach(t => {
+    const ok = (PERMS[me().role] || []).indexOf(t.dataset.tab) !== -1;
+    t.style.display = ok ? '' : 'none';
+    t.classList.toggle('on', ok && t.dataset.tab === (r.name === 'visit' || r.name === 'patient' ? '' : r.name));
+  });
   if (r.name === 'visit') afterVisitRender();
   window.scrollTo(0, 0);
 }
@@ -839,12 +1097,12 @@ function viewQueue() {
     const st = STATUS[a.status] || STATUS.booked;
     const repeat = db.appts.filter(x => x.date === d && x.patientId === a.patientId && x.status !== 'cancelled').length > 1;
     let act = '';
-    if (a.status === 'booked') act = '<button class="btn sm primary" data-act="receive" data-id="' + a.id + '">استلام ودفع</button>';
-    else if (a.status === 'waiting') act = '<button class="btn sm primary" data-act="start" data-id="' + a.id + '">بدء الكشف</button>' +
+    if (a.status === 'booked') act = can('money') ? '<button class="btn sm primary" data-act="receive" data-id="' + a.id + '">استلام ودفع</button>' : '';
+    else if (a.status === 'waiting') act = (can('visit') ? '<button class="btn sm primary" data-act="start" data-id="' + a.id + '">بدء الكشف</button>' : '') +
       '<button class="btn sm ghost" data-act="print-ticket" data-id="' + a.id + '">تذكرة</button>';
-    else if (a.status === 'with_doctor') act = '<button class="btn sm primary" data-act="openvisit" data-id="' + a.id + '">متابعة الكشف</button>';
-    else if (a.status === 'done') act = '<button class="btn sm ghost" data-act="openpatient" data-id="' + a.patientId + '">الملف</button>';
-    if (a.paid) act += '<button class="btn sm ghost" data-act="print-receipt" data-id="' + a.id + '">إيصال</button>';
+    else if (a.status === 'with_doctor') act = can('visit') ? '<button class="btn sm primary" data-act="openvisit" data-id="' + a.id + '">متابعة الكشف</button>' : '';
+    else if (a.status === 'done') act = can('patients') ? '<button class="btn sm ghost" data-act="openpatient" data-id="' + a.patientId + '">الملف</button>' : '';
+    if (a.paid && can('money')) act += '<button class="btn sm ghost" data-act="print-receipt" data-id="' + a.id + '">إيصال</button>';
     return '<div class="qrow ' + st.c + '">' +
       '<div class="qnum">' + esc(a.queueNo) + '</div>' +
       '<div class="qmain">' +
@@ -866,14 +1124,17 @@ function viewQueue() {
     '<div class="hero-meta"><div class="hero-hi" title="' + esc(db.clinic.name || 'العيادة') + '">' + esc(db.clinic.name || 'العيادة') + '</div>' +
     '<div class="hero-date">' + esc(fmtDay(d)) + '</div>' +
     '</div></div>' +
-    '<button class="btn white sm hero-cta" data-act="new-walkin">＋ دور جديد</button></div>' +
+    (can('money') ? '<button class="btn white sm hero-cta" data-act="new-walkin">＋ دور جديد</button>' : '') + '</div>' +
     '<div class="stats">' +
     '<div class="stat"><b>' + waiting + '</b><span>في الانتظار</span></div>' +
     '<div class="stat"><b>' + withDoc + '</b><span>مع الدكتور</span></div>' +
     '<div class="stat"><b>' + done + '</b><span>خلصوا</span></div>' +
-    '<div class="stat"><b>' + money(cash) + '</b><span>المحصل</span></div>' +
+    (can('money') ? '<div class="stat"><b>' + money(cash) + '</b><span>المحصل</span></div>'
+      : '<div class="stat"><b>' + list.length + '</b><span>إجمالي اليوم</span></div>') +
     '</div></div>' +
     '<div class="list">' + rows + '</div>' +
+    '<div class="acct-strip"><span>' + esc((me() || {}).name || '') + ' — ' + (ROLE_LABEL[(me() || {}).role] || '') + '</span>' +
+    '<button class="btn ghost sm" data-act="logout">خروج</button></div>' +
     '</div>';
 }
 
@@ -890,7 +1151,7 @@ function receptionSheet(apptId) {
     field('النوع', select('sex', [{ v: 'm', t: 'ذكر' }, { v: 'f', t: 'أنثى' }], p.sex || 'm')) +
     '</div>' +
     field('العنوان', input('address', p.address, 'placeholder="اختياري"')) +
-    field('الشكوى / سبب الزيارة', textarea('complaint', a ? a.complaint : '', 'placeholder="اختياري — الدكتور يقدر يزودها بعدين"')) +
+    field('الشكوى / سبب الزيارة', textarea('complaint', a ? complaintOf(a) : '', 'placeholder="اختياري — الدكتور يقدر يزودها بعدين"')) +
     '<div class="pay-box">' +
     '<div class="grid2">' +
     field('قيمة الكشف', input('fee', fee, 'inputmode="decimal"')) +
@@ -931,16 +1192,17 @@ function saveReception(apptId) {
     a = {
       id: uid('a'), patientId: p.id, date: dateKey(), time: '', queueNo: nextQueue(dateKey()),
       type: 'walkin', status: 'waiting', fee: num(f.fee), paid: !!f.paid, pay: f.pay,
-      complaint: f.complaint || '', urgent: !!f.urgent, createdAt: nowISO(), updatedAt: nowISO()
+      urgent: !!f.urgent, createdAt: nowISO(), updatedAt: nowISO()
     };
     if (f.urgent) a.queueNo = 0.5;
     db.appts.push(a);
   }
   a.status = 'waiting';
   a.fee = num(f.fee); a.paid = !!f.paid; a.pay = f.pay;
-  if (f.complaint) a.complaint = f.complaint;
+  setComplaint(a.id, f.complaint || '');
   a.updatedAt = nowISO();
   save(); closeSheet(); render();
+  audit('استلام ودفع', p.name + ' — ' + money(a.fee || 0) + ' — دور ' + a.queueNo);
   toast('تم — دور رقم ' + a.queueNo + ' لـ ' + p.name);
 }
 
@@ -1012,6 +1274,7 @@ function saveBooking() {
   };
   db.appts.push(a);
   save(); closeSheet(); render();
+  audit('حجز دور', p.name + ' — ' + fmtDayShort(date));
   toast('تم الحجز — ' + p.name + ' يوم ' + fmtDayShort(date) + (f.time ? ' الساعة ' + fmtTime(f.time) : ''));
 }
 
@@ -1095,10 +1358,19 @@ function savePatient() {
     };
     db.patients.push(p);
   }
-  save(); closeSheet(); render(); toast('تم الحفظ');
+  save(); closeSheet(); render();
+  audit('حفظ بيانات مريض', f.name);
+  toast('تم الحفظ');
 }
 
 /* ---------------- patient file ---------------- */
+function apptsOfPatientHTML(pid) {
+  const list = db.appts.filter(a => a.patientId === pid).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 20);
+  if (!list.length) return emptyBox('🗓️', 'مفيش مواعيد', 'أول حجز هيظهر هنا.');
+  return list.map(a => '<div class="r-row"><span>' + esc(fmtDayShort(a.date)) + (a.time ? ' — ' + esc(fmtTime(a.time)) : '') +
+    '<div class="muted" style="font-size:12px">دور ' + esc(a.queueNo) + ' · ' + esc(STATUS[a.status] ? STATUS[a.status].t : '') + '</div></span>' +
+    '<b style="font-size:12px">' + (a.paid ? money(a.fee) : 'غير مدفوع') + '</b></div>').join('');
+}
 function viewPatient(id) {
   const p = patient(id);
   if (!p) return emptyBox('❓', 'المريض مش موجود', '');
@@ -1134,18 +1406,19 @@ function viewPatient(id) {
     '<div class="pmeta">ملف <b>#' + esc(p.code) + '</b> · ' + esc(p.phone || '') + (p.age ? ' · ' + esc(p.age) + ' سنة' : '') + ' · ' + (p.sex === 'f' ? 'أنثى' : 'ذكر') + '</div>' +
     (p.address ? '<div class="pmeta">' + esc(p.address) + '</div>' : '') +
     '</div></div>' +
-    (p.chronic || p.allergy ? '<div class="alerts">' +
+    (can('visit') && (p.chronic || p.allergy) ? '<div class="alerts">' +
       (p.chronic ? '<div class="alert red"><b>أمراض مزمنة</b><span>' + esc(p.chronic) + '</span></div>' : '') +
       (p.allergy ? '<div class="alert amber"><b>حساسية</b><span>' + esc(p.allergy) + '</span></div>' : '') +
       '</div>' : '') +
     '<div class="quick">' +
-    '<button class="btn primary block" data-act="quick-visit" data-id="' + p.id + '">كشف جديد</button>' +
+    (can('visit') ? '<button class="btn primary block" data-act="quick-visit" data-id="' + p.id + '">كشف جديد</button>' : '') +
     '<a class="btn ghost block" href="tel:' + esc(p.phone || '') + '">اتصل</a>' +
-    '<button class="btn ghost block" data-act="print-file" data-id="' + p.id + '">طباعة الملف الطبي</button>' +
+    (can('visit') ? '<button class="btn ghost block" data-act="print-file" data-id="' + p.id + '">طباعة الملف الطبي</button>' : '') +
     '</div>' +
-    (drugChips ? '<div class="sec"><h3>أدوية اتكتبت له قبل كده</h3><div class="chips">' + drugChips + '</div></div>' : '') +
-    '<div class="sec"><h3>الزيارات (' + vs.length + ')</h3>' +
-    (vs.length ? visitsHTML : emptyBox('📄', 'مفيش زيارات', 'أول كشف هيتسجل هنا.') ) + '</div>' +
+    (can('visit') && drugChips ? '<div class="sec"><h3>أدوية اتكتبت له قبل كده</h3><div class="chips">' + drugChips + '</div></div>' : '') +
+    (can('visit')
+      ? '<div class="sec"><h3>الزيارات (' + vs.length + ')</h3>' + (vs.length ? visitsHTML : emptyBox('📄', 'مفيش زيارات', 'أول كشف هيتسجل هنا.')) + '</div>'
+      : '<div class="sec"><h3>المواعيد والمدفوعات</h3>' + apptsOfPatientHTML(p.id) + '</div>') +
     '</div>';
 }
 
@@ -1166,7 +1439,7 @@ let draft = null;
 function newDraft(appt, p) {
   return {
     apptId: appt ? appt.id : '', patientId: p.id, id: '',
-    complaint: (appt && appt.complaint) || '', bp: '', temp: '', pulse: '', weight: '', rbs: '',
+    complaint: complaintOf(appt), bp: '', temp: '', pulse: '', weight: '', rbs: '',
     diagnosis: '', lines: [{ drugId: '', dose: '', freq: '', dur: '', route: '', note: '' }],
     advice: '', next: '',
     fee: appt ? num(appt.fee) : num(db.settings.fee),
@@ -1245,6 +1518,7 @@ function lastVisitCard(pid) {
 }
 
 function viewVisit(apptId) {
+  if (!can('visit')) return noPerm();
   const a = apptOf(apptId);
   if (!a) return emptyBox('❓', 'الكشف مش موجود', '');
   const p = patient(a.patientId) || { name: '—' };
@@ -1372,6 +1646,7 @@ function saveVisit(mode) {
     a.updatedAt = nowISO();
   }
   save();
+  audit(mode === 2 ? 'إنهاء كشف' : 'حفظ زيارة', (patient(v.patientId) || {}).name || '');
   toast(mode === 2 ? 'تم إنهاء الكشف' : 'تم الحفظ');
   if (mode === 1) printVisit(v.id);
   if (mode === 2) { draft = null; go('/queue'); } else if (!a || a.status !== 'with_doctor') { /* stay */ }
@@ -1599,9 +1874,9 @@ function viewReports() {
     '<div class="stat"><b>' + money(byPay.free) + '</b><span>مجاني</span></div>' +
     '</div></div>' +
     '<div class="card"><h3>آخر ٧ أيام</h3>' + week + '</div>' +
-    (topDrugs.length ? '<div class="card"><h3>أكتر أدوية اتكتبت (٣٠ يوم)</h3>' +
+    (can('visit') && topDrugs.length ? '<div class="card"><h3>أكتر أدوية اتكتبت (٣٠ يوم)</h3>' +
       topDrugs.map(n => '<div class="r-row"><span>' + esc(n) + '</span><b>' + drugCount[n] + '</b></div>').join('') + '</div>' : '') +
-    (topDx.length ? '<div class="card"><h3>أكتر تشخيصات (٣٠ يوم)</h3>' +
+    (can('visit') && topDx.length ? '<div class="card"><h3>أكتر تشخيصات (٣٠ يوم)</h3>' +
       topDx.map(n => '<div class="r-row"><span>' + esc(n) + '</span><b>' + dxCount[n] + '</b></div>').join('') + '</div>' : '') +
     '<div class="card"><h3>أرقام عامة</h3>' +
     '<div class="r-row"><span>عدد المرضى</span><b>' + db.patients.length + '</b></div>' +
@@ -1727,6 +2002,7 @@ function saveDrug() {
     }
   }
   save(); closeSheet(); render();
+  audit('حفظ دواء', (f.name || ''));
   toast('تم حفظ الدواء');
 }
 
@@ -1737,6 +2013,13 @@ function viewSettings() {
     '<div class="page-head"><h1>الإعدادات</h1></div>' +
     '<div class="card">' +
     '<h3>الشكل والمظهر</h3>' +
+    '<div class="field"><span>لون البرنامج (ثيم)</span><div class="swatches">' +
+    Object.keys(THEMES).map(function (k) {
+      const th = THEMES[k], p = (s.theme === 'dark' ? th.D : th.L);
+      return '<button class="swatch ' + ((s.accent || 'royal') === k ? 'on' : '') + '" data-act="set-theme2" data-theme="' + k +
+        '" title="' + esc(th.label) + '" aria-label="' + esc(th.label) + '" style="background:linear-gradient(135deg,' + p.g1 + ',' + p.g2 + ')"></button>';
+    }).join('') +
+    '</div><div class="muted" style="font-size:12px">' + esc((THEMES[s.accent || 'royal'] || THEMES.royal).desc) + '</div></div>' +
     '<div class="seg">' +
     '<button class="seg-btn ' + ((s.theme || 'light') === 'light' ? 'on' : '') + '" data-act="set-theme" data-theme="light">نهاري</button>' +
     '<button class="seg-btn ' + (s.theme === 'dark' ? 'on' : '') + '" data-act="set-theme" data-theme="dark">ليلي</button>' +
@@ -1794,6 +2077,17 @@ function viewSettings() {
     '<button class="btn ghost block" data-act="save-dev">حفظ بيانات المطوّر</button>' +
     '</div>' +
     '<div class="card">' +
+    '<h3>المستخدمين والصلاحيات</h3>' +
+    db.users.map(function (u) {
+      return '<div class="r-row" data-act="edit-user" data-id="' + u.id + '" style="cursor:pointer"><span>' + esc(u.name) +
+        (u.active === false ? ' <span class="chip">موقوف</span>' : '') +
+        '<div class="muted" style="font-size:12px">' + (ROLE_LABEL[u.role] || '') + '</div></span><b style="font-size:12px">تعديل</b></div>';
+    }).join('') +
+    '<div class="quick"><button class="btn ghost" data-act="new-user">＋ مستخدم جديد</button>' +
+    '<button class="btn ghost" data-act="open-audit">سجل التدقيق</button></div>' +
+    '<button class="btn danger sm" data-act="logout">خروج من الحساب (' + esc((me() || {}).name || '') + ')</button>' +
+    '</div>' +
+    '<div class="card">' +
     '<h3>النسخ الاحتياطي</h3>' +
     '<p class="hint">البيانات محفوظة على الجهاز ده بس. نزّل نسخة احتياطية كل فترة، أو استوردها على جهاز تاني (الموبايل، التابلت، الكمبيوتر).</p>' +
     '<div class="quick">' +
@@ -1819,7 +2113,7 @@ function saveDev() {
   const f = collect(q('#app'));
   db.settings.devName = f.devName || 'GAMA SOLUTIONS';
   db.settings.devPhone = f.devPhone || '';
-  save(); render(); toast('تم حفظ بيانات المطوّر');
+  save(); render(); audit('تعديل بيانات المطوّر', ''); toast('تم حفظ بيانات المطوّر');
 }
 
 function saveSettings() {
@@ -1827,7 +2121,7 @@ function saveSettings() {
   db.clinic.name = f.name; db.clinic.doctor = f.doctor; db.clinic.spec = f.spec;
   db.clinic.phone = f.phone; db.clinic.address = f.address; db.clinic.footer = f.footer;
   db.settings.fee = num(f.fee); db.settings.currency = f.currency || 'ج.م';
-  save(); render(); toast('تم حفظ الإعدادات');
+  save(); render(); audit('تعديل إعدادات العيادة', ''); toast('تم حفظ الإعدادات');
 }
 
 function exportData() {
@@ -1837,6 +2131,7 @@ function exportData() {
   a.download = 'clinic-backup-' + dateKey() + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  audit('تنزيل نسخة احتياطية', '');
   toast('تم تنزيل النسخة الاحتياطية');
 }
 
@@ -1847,7 +2142,7 @@ function importData(file) {
       const obj = JSON.parse(rd.result);
       if (!obj || !Array.isArray(obj.patients)) throw new Error('bad');
       if (!confirm('استبدال بيانات الجهاز بالنسخة المستوردة؟ (' + obj.patients.length + ' مريض)')) return;
-      db = obj; save(); render(); toast('تم الاستيراد');
+      db = obj; save(); render(); audit('استيراد نسخة احتياطية', ''); toast('تم الاستيراد');
     } catch (e) { toast('الملف مش نسخة صحيحة'); }
   };
   rd.readAsText(file);
@@ -1938,7 +2233,7 @@ document.addEventListener('click', function (ev) {
     case 'save-booking': saveBooking(); break;
     case 'del-appt': {
       if (!confirm('حذف الحجز؟')) return;
-      db.appts = db.appts.filter(a => a.id !== id); save(); render(); toast('تم حذف الحجز'); break;
+      db.appts = db.appts.filter(a => a.id !== id); save(); render(); audit('حذف حجز', id); toast('تم حذف الحجز'); break;
     }
     case 'add-line': draft.lines.push({ drugId: '', dose: '', freq: '', dur: '', route: '', note: '' }); renderRx(); break;
     case 'del-line': draft.lines.splice(Number(el.dataset.i), 1); renderRx(); break;
@@ -1947,16 +2242,16 @@ document.addEventListener('click', function (ev) {
     case 'save-drug': saveDrug(); break;
     case 'del-drug': {
       if (!confirm('حذف الدواء من القائمة؟ الروشتات القديمة مش هتتأثر.')) return;
-      db.drugs = db.drugs.filter(d => d.id !== id); save(); closeSheet(); render(); toast('تم الحذف'); break;
+      db.drugs = db.drugs.filter(d => d.id !== id); save(); closeSheet(); render(); audit('حذف دواء', id); toast('تم الحذف'); break;
     }
     case 'filter-spec': dSpec = el.dataset.spec; render(); break;
     case 'save-visit': saveVisit(Number(el.dataset.finish)); break;
-    case 'print-visit': printVisit(id); break;
-    case 'print-ticket': printTicket(id); break;
+    case 'print-visit': printVisit(id); audit('طباعة روشتة', (visitOf(id) ? ((patient(visitOf(id).patientId) || {}).name || '') : '')); break;
+    case 'print-ticket': printTicket(id); audit('طباعة تذكرة دور', id); break;
     case 'print-receipt': receiptSheet(id); break;
-    case 'print-receipt-a4': closeSheet(); printReceipt(id, 'a4'); break;
-    case 'print-receipt-80': closeSheet(); printReceipt(id, '80mm'); break;
-    case 'print-file': printPatientFile(id); break;
+    case 'print-receipt-a4': closeSheet(); printReceipt(id, 'a4'); audit('طباعة إيصال A4', id); break;
+    case 'print-receipt-80': closeSheet(); printReceipt(id, '80mm'); audit('طباعة إيصال ٨٠ مم', id); break;
+    case 'print-file': printPatientFile(id); audit('طباعة ملف طبي', (patient(id) || {}).name || ''); break;
     case 'reuse-rx': {
       const v = visitOf(id); if (!v || !draft) break;
       const lines = (v.lines || []).filter(l => l.drugName || l.drugId)
@@ -1976,18 +2271,26 @@ document.addEventListener('click', function (ev) {
       break;
     }
     case 'quick-visit': quickVisit(id); break;
+    case 'save-setup': saveSetup(); break;
+    case 'login': { const f = collect(q('#app')); doLogin(f.userId, f.pin); break; }
+    case 'logout': logout(); break;
+    case 'new-user': userSheet(''); break;
+    case 'edit-user': userSheet(id); break;
+    case 'save-user': saveUser(q('#sheetHost').dataset.user || ''); break;
+    case 'open-audit': go('/audit'); break;
+    case 'set-theme2': setAppTheme(el.dataset.theme); break;
     case 'save-settings': saveSettings(); break;
     case 'save-dev': saveDev(); break;
     case 'set-theme': setTheme(el.dataset.theme); break;
     case 'set-font': setFont(el.dataset.scale); break;
     case 'set-font-family': setFontFamily(el.dataset.font); break;
     case 'set-paper': setPaper(el.dataset.paper); break;
-    case 'print-report': printReport(); break;
+    case 'print-report': printReport(); audit('طباعة تقرير', ''); break;
     case 'pick-logo': { const i = q('#logoFile'); if (i) i.click(); break; }
     case 'del-logo': { db.clinic.logo = ''; save(); render(); toast('تم مسح اللوجو'); break; }
     case 'demo': {
       if (db.patients.length && !confirm('هيضيف 3 مرضى وزيارتين على البيانات الموجودة. أكمل؟')) return;
-      loadDemo(); render(); toast('تم تحميل بيانات تجريبية'); break;
+      loadDemo(); render(); audit('تحميل بيانات تجريبية', ''); toast('تم تحميل بيانات تجريبية'); break;
     }
     case 'export': exportData(); break;
     case 'import': { const inp = q('#importFile'); if (inp) inp.click(); break; }
@@ -1995,7 +2298,7 @@ document.addEventListener('click', function (ev) {
       if (!confirm('مسح كل البيانات؟ مفيش رجوع بعد كده.')) return;
       if (!confirm('متأكد؟ الأفضل تنزّل نسخة احتياطية الأول.')) return;
       try { localStorage.removeItem(KEY); } catch (e) { }
-      db = blankDB(); save(); go('/queue'); render(); toast('تم المسح'); break;
+      db = blankDB(); SESSION = null; saveSession(); save(); go('/queue'); render(); toast('تم المسح'); break;
     }
   }
 });
@@ -2032,6 +2335,7 @@ document.addEventListener('change', function (ev) {
 /* ---------------- boot ---------------- */
 function boot() {
   load();
+  loadSession();
   applyLook();
   const hash = location.hash || '#/queue';
   if (!location.hash) location.hash = hash;
