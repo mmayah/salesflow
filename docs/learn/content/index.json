@@ -1,5 +1,5 @@
 {
- "contentVersion": 132,
+ "contentVersion": 133,
  "updated": "2026-12-12",
  "grades": [
   {
@@ -52,7 +52,14 @@
    "subjects": [
     {
      "id": "science",
-     "file": "g9-science.json"
+     "file": "g9-science.json",
+     "stages": 25
+    },
+    {
+     "id": "math",
+     "name": "الرياضيات",
+     "file": "g9-math.json",
+     "stages": 15
     }
    ]
   },
