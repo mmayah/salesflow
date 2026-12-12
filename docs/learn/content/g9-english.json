@@ -8,7 +8,7 @@
  "stages": [
   {
    "title": "Personal Identity: vocabulary, reading and the present perfect",
-   "unit": "Unit 1 · Personal Identity",
+   "unit": "Unit 1",
    "questions": [
     {
      "type": "mcq",
@@ -419,7 +419,7 @@
   },
   {
    "title": "Communication, challenges and the third conditional",
-   "unit": "Unit 2 · Communication, Challenges and Solutions",
+   "unit": "Unit 2",
    "questions": [
     {
      "type": "mcq",
@@ -713,7 +713,7 @@
   },
   {
    "title": "Artificial intelligence: robot teachers and smart robots",
-   "unit": "Unit 3 · Artificial Intelligence",
+   "unit": "Unit 3",
    "questions": [
     {
      "type": "mcq",
@@ -968,7 +968,7 @@
   },
   {
    "title": "Screen time and modal verbs",
-   "unit": "Unit 4 · Screen Time",
+   "unit": "Unit 4",
    "questions": [
     {
      "type": "mcq",
@@ -1236,7 +1236,7 @@
   },
   {
    "title": "Design thinking and imperatives",
-   "unit": "Unit 5 · Design Thinking",
+   "unit": "Unit 5",
    "questions": [
     {
      "type": "mcq",
@@ -1504,7 +1504,7 @@
   },
   {
    "title": "Stories and reported statements",
-   "unit": "Unit 6 · The Power of Stories",
+   "unit": "Unit 6",
    "questions": [
     {
      "type": "mcq",
@@ -1772,7 +1772,7 @@
   },
   {
    "title": "Grammar review: tenses, conditionals, passives, modals and reported speech",
-   "unit": "Review · Grammar",
+   "unit": "Review",
    "questions": [
     {
      "type": "mcq",
@@ -2034,7 +2034,7 @@
   },
   {
    "title": "Vocabulary and reading review",
-   "unit": "Review · Vocabulary and reading",
+   "unit": "Review",
    "questions": [
     {
      "type": "mcq",
