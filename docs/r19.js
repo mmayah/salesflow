@@ -34,9 +34,9 @@
   '.o3d .tagm{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:4px;vertical-align:middle}'+
   '.o3d .tagm.on{background:#35d07f}.o3d .tagm.idle{background:#e8a33d}.o3d .tagm.done{background:#9aa6bf}.o3d .tagm.off{background:#7d879c}'+
   '.o3d .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cfe6da;font-size:13px;text-align:center;padding:16px}'+
-  '.o3d .door{position:absolute;left:14px;bottom:26px;width:66px;text-align:center;z-index:2}'+
+  '.o3d .door{position:absolute;left:18px;bottom:30px;width:70px;text-align:center;z-index:2}'+
   '.o3d .door .dz{width:64px;height:78px;margin:0 auto;border:2px solid #2c8f62;border-bottom:0;border-radius:8px 8px 0 0;background:linear-gradient(180deg,#0e3b2a,#15543c)}'+
-  '.o3d .door .dl{font-size:9.5px;color:#d6efe2;margin-top:3px;white-space:nowrap;background:#0b1f18cc;border:1px solid #2c8f62;border-radius:8px;padding:1px 4px}'+
+  '.o3d .door .dl{display:inline-block;font-size:9.5px;color:#d6efe2;margin-top:3px;white-space:nowrap;background:#0b1f18cc;border:1px solid #2c8f62;border-radius:8px;padding:1px 5px;max-width:100%;overflow:hidden;text-overflow:ellipsis}'+
   '.o3d .out{position:absolute;left:14px;bottom:118px;width:66px;display:flex;flex-wrap:wrap;gap:2px;justify-content:center;z-index:3}'+
   '.o3d .out .seat{width:56px;min-width:56px;padding-bottom:0}'+
   '.o3d .out .lab{font-size:10px;padding:1px 5px;margin-bottom:2px}.o3d .out .lab b{font-size:10px;max-width:54px}'+
@@ -108,9 +108,10 @@
   const loc=uid=>(window.r14loc&&r14loc(uid))||null;
   const isOut=r=>{const L=loc(r.uid);return !!(L&&Date.now()-L.at<2*3600e3)};
   const inDoor=reps.filter(isOut),atDesk=reps.filter(r=>!isOut(r));
+  const rowsN=Math.max(1,Math.ceil(atDesk.length/3)),sceneH=300+(rowsN-1)*96;
   let h='<div class=noprint><button class=add onclick="go(\'office\')">📋 عرض الكروت</button> <button class="add grey" onclick="r14refresh()">🔄 تحديث</button></div>';
   h+='<h3>🏢 مكتب المناديب</h3>';
-  h+='<div class=o3d><div class=floor></div>';
+  h+='<div class=o3d style="height:'+sceneH+'px"><div class=floor></div>';
   if(inDoor.length){
    h+='<div class=out>';
    for(const r of inDoor){const s=(window.r14status&&r14status(r.uid))||{key:'off',label:'',cls:'off'};
