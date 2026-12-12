@@ -1,5 +1,5 @@
 {
- "contentVersion": 129,
+ "contentVersion": 130,
  "updated": "2026-12-12",
  "grades": [
   {
@@ -42,6 +42,17 @@
     {
      "id": "skills",
      "file": "g5-skills.json"
+    }
+   ]
+  },
+  {
+   "id": "g9",
+   "name": "تالتة إعدادي",
+   "tag": "منهج 2026/2027",
+   "subjects": [
+    {
+     "id": "science",
+     "file": "g9-science.json"
     }
    ]
   },
