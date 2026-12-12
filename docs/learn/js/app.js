@@ -35,7 +35,7 @@
     if (ov) return ov;
     ov = document.createElement('div');
     ov.id = 'exitOv'; ov.className = 'exitov'; ov.hidden = true;
-    ov.innerHTML = '<div class="exitbox"><div class="exitIcon">🚪</div><div class="exitT">هل تريد الخروج من التحدي؟</div>' +
+    ov.innerHTML = '<div class="exitbox"><div class="exitIcon"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><defs><linearGradient id="exitG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7cf7"/><stop offset="1" stop-color="#7b5cf0"/></linearGradient></defs><rect x="6" y="7" width="22" height="34" rx="4" fill="url(#exitG)" opacity="0.14"/><rect x="6" y="7" width="22" height="34" rx="4" fill="none" stroke="url(#exitG)" stroke-width="2.4"/><circle cx="23" cy="24" r="1.9" fill="url(#exitG)"/><path d="M33 16l8 8-8 8" fill="none" stroke="url(#exitG)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 24H30" fill="none" stroke="url(#exitG)" stroke-width="2.8" stroke-linecap="round"/></svg></div><div class="exitT">هل تريد الخروج من التحدي؟</div>' +
       '<div class="exitN">اللي خلصته اتحفظ. لو خرجت هترجع للمرحلة من الأول.</div>' +
       '<div class="exitB"><button class="btn primary" id="exitStay">أكمل</button><button class="btn ghost" id="exitLeave">خروج</button></div></div>';
     document.body.appendChild(ov);

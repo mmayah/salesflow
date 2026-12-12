@@ -348,7 +348,7 @@ body.night .ladder,body.night .acard,body.night .puzgrid{background:#222a45}
 .exitov[hidden]{display:none}
 .exitbox{background:#fff;border-radius:22px;padding:22px 20px 18px;max-width:340px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(20,22,50,.35);animation:exitPop .18s ease-out}
 @keyframes exitPop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
-.exitIcon{font-size:34px;line-height:1;margin-bottom:6px}
+.exitIcon{font-size:34px;line-height:1;margin-bottom:6px;display:flex;align-items:center;justify-content:center}
 .exitT{font-size:17px;font-weight:800;color:#232a52;margin-bottom:6px}
 .exitN{font-size:13px;color:#6b7192;line-height:1.6;margin-bottom:16px}
 .exitB{display:flex;gap:10px}
