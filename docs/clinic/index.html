@@ -219,6 +219,68 @@ select{appearance:none;background-image:url("data:image/svg+xml;charset=utf8,%3C
 .lv-head b{font-size:13.5px}
 .lv-head span{font-size:12px}
 
+
+/* ---------- dark mode ---------- */
+html.dark{
+  --bg:#0b1220; --card:#131c2e; --ink:#e8eef7; --muted:#93a3b8; --line:#243149;
+  --primary:#14b8a6; --primary-d:#0d9488; --primary-l:#0f3f3a; --accent:#38bdf8;
+  --danger:#f87171; --danger-l:#3b1616; --amber:#fbbf24; --amber-l:#3a2a08; --ok:#4ade80; --ok-l:#12321f;
+  --shadow:0 1px 2px rgba(0,0,0,.45),0 8px 20px rgba(0,0,0,.35);
+}
+html.dark body{background:var(--bg);color:var(--ink)}
+html.dark input,html.dark select,html.dark textarea{background:#0f1829;color:var(--ink);border-color:var(--line)}
+html.dark .search input{background-color:#0f1829;border-color:var(--line)}
+html.dark #tabbar{background:rgba(15,24,41,.97);border-top-color:var(--line)}
+html.dark .btn{background:#1b2740;color:var(--ink)}
+html.dark .btn.ghost{background:var(--card);border-color:var(--line)}
+html.dark .btn.dark{background:#e8eef7;color:#0b1220}
+html.dark .btn.danger{background:var(--danger-l);color:#fca5a5;border-color:#7f1d1d}
+html.dark .qnum{background:#0f1829}
+html.dark .pay-box,html.dark .last-visit,html.dark .rx-line{background:#0f1829;border-color:var(--line)}
+html.dark .sheet{background:var(--card)}
+html.dark .empty{background:var(--card)}
+html.dark .chip{background:#16223a;border-color:var(--line);color:#a8b6c9}
+html.dark .chip.soft{background:#1a2740}
+html.dark .chip.b-wait{background:var(--amber-l);color:#fbbf24;border-color:#5a4008}
+html.dark .chip.b-doc{background:var(--primary-l);color:#5eead4;border-color:#115e59}
+html.dark .chip.b-done{background:var(--ok-l);color:#86efac;border-color:#166534}
+html.dark .chip.b-booked{background:#0c2f45;color:#7dd3fc;border-color:#0e4f70}
+html.dark .sticky-actions{background:var(--card)}
+html.dark #toast{background:#e8eef7;color:#0b1220}
+html.dark .seg-btn{background:#0f1829;border-color:var(--line);color:var(--ink)}
+html.dark .seg-btn.on{background:var(--primary);color:#04211e;border-color:var(--primary)}
+html.dark .avatar{background:linear-gradient(135deg,#0d9488,#0e7490)}
+html.dark .muted,html.dark .hint,html.dark .muted-count{color:var(--muted)}
+
+/* ---------- zoom / font size ---------- */
+body{zoom:var(--zoom,1)}
+@media print{body{zoom:1}}
+
+/* ---------- brand ---------- */
+#appFoot{max-width:900px;margin:0 auto;padding:2px 12px 14px;text-align:center;color:var(--muted);font-size:11px;letter-spacing:.4px}
+#appFoot span{opacity:.75}
+.brand-box{margin-top:6px;padding:10px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.brand-name{font-weight:700;letter-spacing:1px;font-size:14px;color:var(--primary-d)}
+.brand-sub{font-size:12px;color:var(--muted);margin-top:2px}
+html.dark .brand-name{color:#5eead4}
+
+/* ---------- logo ---------- */
+.hero-id{display:flex;align-items:center;gap:10px}
+.hero-logo{width:40px;height:40px;border-radius:10px;object-fit:cover;background:#fff;padding:2px}
+.rx-logo{height:20mm;max-width:38mm;object-fit:contain;display:block;margin-bottom:2mm}
+.rx-h-l{display:flex;gap:4mm;align-items:flex-start}
+.t-logo{max-height:16mm;max-width:50mm;object-fit:contain;margin:0 auto 2mm;display:block}
+.dev-line{font-size:7.5pt;color:#8a8a8a;text-align:center;margin-top:4mm;border-top:1px solid #e5e7eb;padding-top:1.5mm;letter-spacing:.2px}
+.receipt .dev-line,.ticket .dev-line{font-size:6.5pt;margin-top:2mm}
+.logo-row{display:flex;align-items:center;gap:10px}
+.logo-prev{width:56px;height:56px;border-radius:12px;object-fit:cover;background:#fff;border:1px solid var(--line)}
+.logo-empty{width:56px;height:56px;border-radius:12px;border:1px dashed var(--line);display:grid;place-items:center;font-size:10px;color:var(--muted);text-align:center}
+.logo-btns{display:flex;gap:6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg-btn{flex:1;min-width:70px;padding:9px 8px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink);
+  font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.seg-btn.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+
 /* ---------- print ---------- */
 #print{display:none}
 .rx-sheet{font-family:"Segoe UI",Tahoma,sans-serif;color:#111}
@@ -239,8 +301,8 @@ select{appearance:none;background-image:url("data:image/svg+xml;charset=utf8,%3C
 .rx-foot{margin-top:26px;display:flex;justify-content:space-between;align-items:flex-end;font-size:10pt}
 .rx-sign{font-weight:600}
 .rx-cfoot{font-size:8.5pt;color:#666;text-align:left;max-width:60%}
-.pf-table{table-layout:fixed;font-size:9pt}
-.pf-table th,.pf-table td{padding:4px 5px;word-wrap:break-word}
+.pf-table{table-layout:auto;font-size:9pt;width:100%}
+.pf-table th,.pf-table td{padding:4px 5px;word-wrap:break-word;min-width:16mm}
 .pf-title{font-size:14pt;font-weight:700;color:#0f766e;margin:4px 0 8px;text-align:center}
 .ticket{width:70mm;text-align:center;font-family:Tahoma,sans-serif;color:#111;padding:2mm}
 .t-name{font-size:12pt;font-weight:700;color:#0f766e}
@@ -253,8 +315,11 @@ select{appearance:none;background-image:url("data:image/svg+xml;charset=utf8,%3C
 .receipt .r-foot{font-size:8pt;color:#555;margin-top:3mm}
 
 @media print{
-  html,body{background:#fff;padding:0;margin:0}
-  #app,#tabbar,#sheetHost,#toast{display:none!important}
+  html,body,html.dark,html.dark body{background:#fff!important;color:#111!important;padding:0;margin:0}
+  #app,#appFoot,#tabbar,#sheetHost,#toast{display:none!important}
+  #print,#print *{color:#111}
+  .rx-cname,.t-name,.pf-title{color:#0f766e!important}
+  .rx-table th{background:#0f766e!important;color:#fff!important}
   #print{display:block!important}
   .rx-sheet{page-break-inside:avoid}
 }
@@ -273,6 +338,8 @@ select{appearance:none;background-image:url("data:image/svg+xml;charset=utf8,%3C
   <a class="tab" data-tab="reports" href="#/reports"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><b>تقارير</b></a>
   <a class="tab" data-tab="settings" href="#/settings"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2M12 18.5v2M4.2 7.5l1.7 1M18.1 15.5l1.7 1M4.2 16.5l1.7-1M18.1 8.5l1.7-1"/></svg></span><b>الإعدادات</b></a>
 </nav>
+
+<div id="appFoot"></div>
 
 <div id="sheetHost"></div>
 <div id="print"></div>
@@ -438,8 +505,8 @@ let db = null;
 function blankDB() {
   return {
     v: 1,
-    clinic: { name: 'العيادة', doctor: 'د. ', spec: '', address: '', phone: '', footer: '' },
-    settings: { fee: 100, currency: 'ج.م', followup: 7, fileStart: 1001 },
+    clinic: { name: 'العيادة', doctor: 'د. ', spec: '', address: '', phone: '', footer: '', logo: '' },
+    settings: { fee: 100, currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
     patients: [], appts: [], visits: [],
     drugs: SEED_DRUGS.map(d => ({
       id: uid('d'), name: d[0], form: d[1], spec: d[2], dose: d[3], freq: d[4], dur: d[5], route: d[6], active: true, custom: false
@@ -545,6 +612,51 @@ function emptyBox(icon, title, sub) {
   return '<div class="empty"><div class="eicon">' + icon + '</div><b>' + esc(title) + '</b><p>' + esc(sub || '') + '</p></div>';
 }
 
+
+/* ---------------- look & feel ---------------- */
+function applyLook() {
+  const t = db.settings.theme || 'light';
+  document.documentElement.classList.toggle('dark', t === 'dark');
+  const z = Number(db.settings.fontScale || 1);
+  document.documentElement.style.setProperty('--zoom', z);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', t === 'dark' ? '#0b1220' : '#0f766e');
+}
+function setTheme(t) { db.settings.theme = t; save(); applyLook(); render(); }
+function setFont(z) { db.settings.fontScale = Number(z); save(); applyLook(); render(); }
+
+function logoHTML(cls) {
+  const src = db.clinic.logo;
+  return src ? '<img class="' + (cls || 'rx-logo') + '" src="' + src + '" alt="لوجو">' : '';
+}
+function devLine() {
+  const n = db.settings.devName || 'GAMA SOLUTIONS';
+  const p = db.settings.devPhone || '01023909945';
+  return '<div class="dev-line">' + esc(n) + ' — ' + esc(p) + '</div>';
+}
+
+function handleLogo(file) {
+  const rd = new FileReader();
+  rd.onload = function () {
+    const img = new Image();
+    img.onload = function () {
+      const max = 360;
+      let w = img.width, h = img.height;
+      const s = Math.min(1, max / Math.max(w, h));
+      w = Math.round(w * s); h = Math.round(h * s);
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      db.clinic.logo = cv.toDataURL('image/png');
+      save(); render(); toast('تم حفظ لوجو العيادة');
+    };
+    img.onerror = function () { toast('الملف مش صورة صالحة'); };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+
 /* ---------------- router ---------------- */
 function go(hash) { if (location.hash === '#' + hash) render(); else location.hash = hash; }
 function route() {
@@ -572,6 +684,8 @@ function render() {
   else if (r.name === 'settings') html = viewSettings();
   else html = viewQueue();
   q('#app').innerHTML = html;
+  const foot = q('#appFoot');
+  if (foot) foot.innerHTML = '<span>' + esc(db.settings.devName || 'GAMA SOLUTIONS') + ' — ' + esc(db.settings.devPhone || '01023909945') + '</span>';
   qa('#tabbar .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === (r.name === 'visit' || r.name === 'patient' ? '' : r.name)));
   if (r.name === 'visit') afterVisitRender();
   window.scrollTo(0, 0);
@@ -614,8 +728,9 @@ function viewQueue() {
 
   return '<div class="page">' +
     '<div class="hero">' +
-    '<div class="hero-top"><div><div class="hero-hi">' + esc(db.clinic.name || 'العيادة') + '</div>' +
-    '<div class="hero-date">' + esc(fmtDay(d)) + '</div></div>' +
+    '<div class="hero-top"><div class="hero-id">' + logoHTML('hero-logo') +
+    '<div><div class="hero-hi">' + esc(db.clinic.name || 'العيادة') + '</div>' +
+    '<div class="hero-date">' + esc(fmtDay(d)) + '</div></div></div>' +
     '<button class="btn white sm" data-act="new-walkin">＋ دور جديد</button></div>' +
     '<div class="stats">' +
     '<div class="stat"><b>' + waiting + '</b><span>في الانتظار</span></div>' +
@@ -1144,9 +1259,9 @@ function printVisit(visitId) {
   const html =
     '<div class="rx-sheet">' +
     '<div class="rx-h">' +
-    '<div class="rx-h-l"><div class="rx-cname">' + esc(c.name || 'العيادة') + '</div>' +
+    '<div class="rx-h-l">' + logoHTML('rx-logo') + '<div><div class="rx-cname">' + esc(c.name || 'العيادة') + '</div>' +
     '<div class="rx-cdoc">' + esc(c.doctor || '') + (c.spec ? ' — ' + esc(c.spec) : '') + '</div>' +
-    '<div class="rx-cmeta">' + esc(c.address || '') + (c.phone ? ' · ت: ' + esc(c.phone) : '') + '</div></div>' +
+    '<div class="rx-cmeta">' + esc(c.address || '') + (c.phone ? ' · ت: ' + esc(c.phone) : '') + '</div></div></div>' +
     '<div class="rx-h-r"><div class="rx-rx">℞</div></div>' +
     '</div>' +
     '<div class="rx-pt">' +
@@ -1164,6 +1279,7 @@ function printVisit(visitId) {
     (v.next ? '<div class="rx-advice"><b>المتابعة:</b> ' + esc(v.next) + '</div>' : '') +
     '<div class="rx-foot"><div class="rx-sign">توقيع الطبيب: ______________________</div>' +
     '<div class="rx-cfoot">' + esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div>' +
+    devLine() +
     '</div>';
 
   setPageSize('@page{size:A4;margin:12mm}');
@@ -1176,7 +1292,7 @@ function printTicket(apptId) {
   const a = apptOf(apptId); if (!a) return;
   const p = patient(a.patientId) || {};
   const c = db.clinic;
-  const html = '<div class="ticket">' +
+  const html = '<div class="ticket">' + logoHTML('t-logo') +
     '<div class="t-name">' + esc(c.name || 'العيادة') + '</div>' +
     '<div class="t-lbl">رقم الدور</div>' +
     '<div class="t-num">' + esc(a.queueNo) + '</div>' +
@@ -1184,6 +1300,7 @@ function printTicket(apptId) {
     '<div class="t-p">ملف #' + esc(p.code || '') + '</div>' +
     '<div class="t-p">' + esc(fmtDay(a.date)) + (a.time ? ' — ' + esc(fmtTime(a.time)) : '') + '</div>' +
     '<div class="t-p">' + (a.paid ? 'مدفوع: ' + money(a.fee) : 'غير مدفوع') + '</div>' +
+    devLine() +
     '</div>';
   setPageSize('@page{size:80mm auto;margin:4mm}');
   q('#print').innerHTML = html;
@@ -1202,7 +1319,7 @@ function printReceipt(apptId) {
   const p = patient(a.patientId) || {};
   const c = db.clinic;
   const payName = { cash: 'كاش', card: 'فيزا', ins: 'تأمين', free: 'مجاني' }[a.pay] || 'كاش';
-  const html = '<div class="ticket receipt">' +
+  const html = '<div class="ticket receipt">' + logoHTML('t-logo') +
     '<div class="t-name">' + esc(c.name || 'العيادة') + '</div>' +
     '<div class="t-p">' + esc(c.doctor || '') + '</div>' +
     '<div class="r-title">إيصال دفع</div>' +
@@ -1213,6 +1330,7 @@ function printReceipt(apptId) {
     '<div class="r-row"><span>طريقة الدفع</span><b>' + esc(payName) + '</b></div>' +
     '<div class="r-total"><span>الإجمالي</span><b>' + money(a.fee) + '</b></div>' +
     '<div class="r-foot">شكرًا — ' + esc(c.phone || '') + '</div>' +
+    devLine() +
     '</div>';
   setPageSize('@page{size:80mm auto;margin:4mm}');
   q('#print').innerHTML = html;
@@ -1236,9 +1354,9 @@ function printPatientFile(pid) {
       '<td>' + (lines || '—') + '</td></tr>';
   }).join('');
   const html = '<div class="rx-sheet">' +
-    '<div class="rx-h"><div class="rx-h-l"><div class="rx-cname">' + esc(c.name || 'العيادة') + '</div>' +
+    '<div class="rx-h"><div class="rx-h-l">' + logoHTML('rx-logo') + '<div><div class="rx-cname">' + esc(c.name || 'العيادة') + '</div>' +
     '<div class="rx-cdoc">' + esc(c.doctor || '') + (c.spec ? ' — ' + esc(c.spec) : '') + '</div>' +
-    '<div class="rx-cmeta">' + esc(c.address || '') + (c.phone ? ' · ت: ' + esc(c.phone) : '') + '</div></div>' +
+    '<div class="rx-cmeta">' + esc(c.address || '') + (c.phone ? ' · ت: ' + esc(c.phone) : '') + '</div></div></div>' +
     '<div class="rx-h-r"><div class="rx-rx">📋</div></div></div>' +
     '<div class="pf-title">الملف الطبي</div>' +
     '<div class="rx-pt"><div><b>الاسم:</b> ' + esc(p.name) + '</div><div><b>ملف:</b> #' + esc(p.code) + '</div>' +
@@ -1249,7 +1367,7 @@ function printPatientFile(pid) {
     '<table class="rx-table pf-table"><thead><tr><th style="width:20mm">التاريخ</th><th style="width:38mm">الشكوى</th><th style="width:42mm">التشخيص</th><th>الأدوية</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="4">لا توجد زيارات</td></tr>') + '</tbody></table>' +
     '<div class="rx-foot"><div class="rx-sign">عدد الزيارات: ' + vs.length + '</div>' +
-    '<div class="rx-cfoot">' + esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div></div>';
+    '<div class="rx-cfoot">' + esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div>' + devLine() + '</div>';
   setPageSize('@page{size:A4;margin:10mm}');
   q('#print').innerHTML = html;
   document.documentElement.classList.add('printing');
@@ -1409,6 +1527,26 @@ function viewSettings() {
   return '<div class="page">' +
     '<div class="page-head"><h1>الإعدادات</h1></div>' +
     '<div class="card">' +
+    '<h3>الشكل والمظهر</h3>' +
+    '<div class="seg">' +
+    '<button class="seg-btn ' + ((s.theme || 'light') === 'light' ? 'on' : '') + '" data-act="set-theme" data-theme="light">نهاري</button>' +
+    '<button class="seg-btn ' + (s.theme === 'dark' ? 'on' : '') + '" data-act="set-theme" data-theme="dark">ليلي</button>' +
+    '</div>' +
+    '<div class="field"><span>حجم الخط</span><div class="seg">' +
+    [[0.9, 'صغير'], [1, 'عادي'], [1.12, 'كبير'], [1.25, 'أكبر']].map(function (o) {
+      return '<button class="seg-btn ' + (Number(s.fontScale || 1) === o[0] ? 'on' : '') + '" data-act="set-font" data-scale="' + o[0] + '">' + o[1] + '</button>';
+    }).join('') +
+    '</div></div>' +
+    '<div class="field"><span>لوجو العيادة (بيظهر في الرئيسية وفي كل المطبوعات)</span>' +
+    '<div class="logo-row">' +
+    (db.clinic.logo ? '<img class="logo-prev" src="' + db.clinic.logo + '" alt="لوجو">' : '<div class="logo-empty">مفيش لوجو</div>') +
+    '<div class="logo-btns"><button class="btn ghost sm" data-act="pick-logo">' + (db.clinic.logo ? 'تغيير اللوجو' : 'رفع لوجو') + '</button>' +
+    (db.clinic.logo ? '<button class="btn danger sm" data-act="del-logo">مسح</button>' : '') + '</div>' +
+    '</div>' +
+    '<input type="file" id="logoFile" accept="image/*" hidden>' +
+    '</div>' +
+    '</div>' +
+    '<div class="card">' +
     '<h3>بيانات العيادة (بتظهر في الروشتة)</h3>' +
     '<div class="grid2">' +
     field('اسم العيادة', input('name', c.name)) +
@@ -1425,6 +1563,14 @@ function viewSettings() {
     '<button class="btn primary block" data-act="save-settings">حفظ الإعدادات</button>' +
     '</div>' +
     '<div class="card">' +
+    '<h3>بيانات المطوّر (بتظهر بخط صغير في آخر كل المطبوعات)</h3>' +
+    '<div class="grid2">' +
+    field('الاسم', input('devName', s.devName || 'GAMA SOLUTIONS')) +
+    field('التليفون', input('devPhone', s.devPhone || '01023909945', 'inputmode="tel"')) +
+    '</div>' +
+    '<button class="btn ghost block" data-act="save-dev">حفظ بيانات المطوّر</button>' +
+    '</div>' +
+    '<div class="card">' +
     '<h3>النسخ الاحتياطي</h3>' +
     '<p class="hint">البيانات محفوظة على الجهاز ده بس. نزّل نسخة احتياطية كل فترة، أو استوردها على جهاز تاني (الموبايل، التابلت، الكمبيوتر).</p>' +
     '<div class="quick">' +
@@ -1436,11 +1582,20 @@ function viewSettings() {
     '</div>' +
     '<div class="card">' +
     '<h3>عن البرنامج</h3>' +
-    '<p class="hint">نظام إدارة العيادة — نسخة 0.1. شغال أوفلاين بالكامل على الجهاز. المزامنة بين أجهزة العيادة في النسخة اللي بعدها.</p>' +
+    '<p class="hint">نظام إدارة العيادة — نسخة 0.3. شغال أوفلاين بالكامل على الجهاز. المزامنة بين أجهزة العيادة في النسخة اللي بعدها.</p>' +
+    '<div class="brand-box"><div class="brand-name">' + esc(s.devName || 'GAMA SOLUTIONS') + '</div>' +
+    '<div class="brand-sub">تطوير وتشغيل أنظمة إدارة — ' + esc(s.devPhone || '01023909945') + '</div></div>' +
     '<div class="quick"><button class="btn ghost" data-act="demo">تحميل بيانات تجريبية</button></div>' +
     '<div class="danger-zone"><button class="btn danger sm" data-act="reset">مسح كل البيانات والبدء من جديد</button></div>' +
     '</div>' +
     '</div>';
+}
+
+function saveDev() {
+  const f = collect(q('#app'));
+  db.settings.devName = f.devName || 'GAMA SOLUTIONS';
+  db.settings.devPhone = f.devPhone || '';
+  save(); render(); toast('تم حفظ بيانات المطوّر');
 }
 
 function saveSettings() {
@@ -1596,6 +1751,11 @@ document.addEventListener('click', function (ev) {
     }
     case 'quick-visit': quickVisit(id); break;
     case 'save-settings': saveSettings(); break;
+    case 'save-dev': saveDev(); break;
+    case 'set-theme': setTheme(el.dataset.theme); break;
+    case 'set-font': setFont(el.dataset.scale); break;
+    case 'pick-logo': { const i = q('#logoFile'); if (i) i.click(); break; }
+    case 'del-logo': { db.clinic.logo = ''; save(); render(); toast('تم مسح اللوجو'); break; }
     case 'demo': {
       if (db.patients.length && !confirm('هيضيف 3 مرضى وزيارتين على البيانات الموجودة. أكمل؟')) return;
       loadDemo(); render(); toast('تم تحميل بيانات تجريبية'); break;
@@ -1637,14 +1797,17 @@ document.addEventListener('input', function (ev) {
 });
 document.addEventListener('change', function (ev) {
   if (ev.target.id === 'importFile' && ev.target.files && ev.target.files[0]) importData(ev.target.files[0]);
+  if (ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) handleLogo(ev.target.files[0]);
 });
 
 /* ---------------- boot ---------------- */
 function boot() {
   load();
+  applyLook();
   const hash = location.hash || '#/queue';
   if (!location.hash) location.hash = hash;
   window.addEventListener('hashchange', render);
+  applyLook();
   render();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => { });
