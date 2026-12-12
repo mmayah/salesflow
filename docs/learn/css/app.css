@@ -495,9 +495,9 @@ body.night .saybtn{background:#1b2340;border-color:#4a3d1c}
 .cropstage{position:relative;width:100%;aspect-ratio:1/1;max-height:58vh;margin:0 auto;border-radius:18px;overflow:hidden;background:#0f1226;touch-action:none;cursor:grab}
 .cropstage:active{cursor:grabbing}
 .cropstage img{position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
-.cropring{position:absolute;inset:0;pointer-events:none;border-radius:18px;
-  box-shadow:0 0 0 2000px rgba(15,18,38,.55) inset;border-radius:50%;
-  outline:2px dashed rgba(255,255,255,.85);outline-offset:-6px;margin:auto;width:86%;height:86%}
+.cropring{position:absolute;pointer-events:none;border-radius:50%;
+  box-shadow:0 0 0 2000px rgba(15,18,38,.55);
+  outline:2px dashed rgba(255,255,255,.9);outline-offset:-4px;margin:auto;width:86%;height:86%;left:0;right:0;top:0;bottom:0}
 .cropzoomrow{display:flex;align-items:center;gap:10px;margin:12px 0 6px}
 .cropzoomrow input[type=range]{flex:1;accent-color:var(--brand)}
 .zbtn{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:18px;font-weight:900;color:var(--ink);cursor:pointer;line-height:1}

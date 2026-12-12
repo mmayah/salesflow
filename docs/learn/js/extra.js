@@ -557,7 +557,12 @@
       var sw = e.target.closest('[data-switch]');
       if (sw) { var id = sw.getAttribute('data-switch'); if (id !== Store.activeId()) { Store.switchTo(id); location.reload(); } return; }
       var av = e.target.closest('[data-av]');
-      if (av) { Store.setAvatar(av.getAttribute('data-av')); openSettings(); return; }
+      if (av) {
+        /* اختيار أفاتار كرتوني بيشيل الصورة الشخصية عشان يبان فورًا */
+        Store.setAvatar(av.getAttribute('data-av'));
+        photoDel(Store.activeId()).then(function () { applyPhoto(); openSettings(); }).catch(function () { applyPhoto(); openSettings(); });
+        return;
+      }
       var th = e.target.closest('[data-theme]');
       if (th) { Store.setSettings({ theme: th.getAttribute('data-theme') }); applyTheme(); openSettings(); return; }
       var lm = e.target.closest('[data-min]');
