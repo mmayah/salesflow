@@ -6,10 +6,10 @@
   var raf = null, G = null;
 
   var LADDER = [
-    { id: 'puzzle', name: 'بازل الصور', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 3.4h4.4v2.2a2 2 0 1 0 0 4v1.6h2.2a2 2 0 1 1 0 4h-2.2v4.4H9.8v-2.2a2 2 0 1 0 0-4V11.8H7.6a2 2 0 1 1 0-4h2.2V6.4a2 2 0 1 0 0-3z"/></svg>', need: 10, desc: 'قطّع صورة وركّبها تاني' },
+    { id: 'puzzle', name: 'بازل الصور', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="2.8" width="8.2" height="8.2" rx="1.8"/><rect x="13" y="2.8" width="8.2" height="8.2" rx="1.8"/><rect x="2.8" y="13" width="8.2" height="8.2" rx="1.8"/><circle cx="17.1" cy="17.1" r="4.1"/></svg>', need: 10, desc: 'قطّع صورة وركّبها تاني' },
     { id: 'race', name: 'سباق عربية', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.4h16l-1.2-4.2a2.5 2.5 0 0 0-2.4-1.9H7.6a2.5 2.5 0 0 0-2.4 1.9z"/><rect x="2.8" y="16.4" width="18.4" height="2.6" rx="1.3"/><circle cx="7.4" cy="19.6" r="1.7"/><circle cx="16.6" cy="19.6" r="1.7"/></svg>', need: 25, desc: 'اجمع نجوم وابعد عن العوائق' },
     { id: 'fish', name: 'صيد سمك', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12c3.4-3.8 6.8-3.8 9.8 0-3 3.8-6.4 3.8-9.8 0z"/><path d="M12.8 12l6.4-4v8z"/></svg>', need: 50, desc: '٦٠ ثانية صيد… وخد بالك من القنابل' },
-    { id: 'champ', name: 'تحدي الأبطال', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.6h10v3.6a5 5 0 0 1-10 0z"/><path d="M7 4.6H4.4v1.6a3 3 0 0 0 3 3M17 4.6h2.6v1.6a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="10.8" y="11.6" width="2.4" height="3.8"/><rect x="7.6" y="15.8" width="8.8" height="2.4" rx="1.2"/><rect x="9" y="18.6" width="6" height="2" rx="1"/></svg>', need: 75, desc: '١٠ أسئلة صعبة في دقيقتين' }
+    { id: 'champ', name: 'تحدي الأبطال', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 2.8h10.8v4.4a5.4 5.4 0 0 1-10.8 0z"/><path d="M6.6 4.4H3.8v1.8a3.2 3.2 0 0 0 3.2 3.2M17.4 4.4h2.8v1.8a3.2 3.2 0 0 1-3.2 3.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10.9" y="12.2" width="2.2" height="3.4"/><rect x="7.4" y="15.6" width="9.2" height="2.6" rx="1.3"/><rect x="8.8" y="18.6" width="6.4" height="2.2" rx="1.1"/></svg>', need: 75, desc: '١٠ أسئلة صعبة في دقيقتين' }
   ];
 
   /* ---------- صور البازل (SVG محلي، مفيش نت) ---------- */

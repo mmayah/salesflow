@@ -5,7 +5,7 @@
   var ar = function (n) { return App.ar(n); };
   var GAMES = [
     { id: 'memory', name: 'لعبة الذاكرة', desc: 'اقلب كرتين متطابقتين وكمّل كل الأزواج', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6a3.5 3.5 0 0 0-6.4 2A3 3 0 0 0 4.2 9.7a3 3 0 0 0 1 4.4A3 3 0 0 0 8.2 19a3.4 3.4 0 0 0 3.8 1.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 4.6a3.5 3.5 0 0 1 6.4 2 3 3 0 0 1 1.4 3.1 3 3 0 0 1-1 4.4A3 3 0 0 1 15.8 19a3.4 3.4 0 0 1-3.8 1.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>', cost: 30 },
-    { id: 'puzzle', name: 'بازل الأرقام', desc: 'حرّك المربعات ورتّب الأرقام من ١ لـ٨', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 3.4h4.4v2.2a2 2 0 1 0 0 4v1.6h2.2a2 2 0 1 1 0 4h-2.2v4.4H9.8v-2.2a2 2 0 1 0 0-4V11.8H7.6a2 2 0 1 1 0-4h2.2V6.4a2 2 0 1 0 0-3z"/></svg>', cost: 40 },
+    { id: 'puzzle', name: 'بازل الأرقام', desc: 'حرّك المربعات ورتّب الأرقام من ١ لـ٨', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="2.8" width="8.2" height="8.2" rx="1.8"/><rect x="13" y="2.8" width="8.2" height="8.2" rx="1.8"/><rect x="2.8" y="13" width="8.2" height="8.2" rx="1.8"/><circle cx="17.1" cy="17.1" r="4.1"/></svg>', cost: 40 },
     { id: 'math', name: 'حساب سريع', desc: 'جاوب أكبر عدد من العمليات في ٦٠ ثانية', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 2.4 5 13.6h5.4L9.4 21.6 19 10.2h-6z"/></svg>', cost: 25 }
   ];
   var timers = {};
@@ -149,7 +149,7 @@
     if (solved) {
       S.coins += 8; Store.save(); Snd.win(); App.renderTopbar();
       App.clearGuard();
-      App.openModal('حلّيت البازل! <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 3.4h4.4v2.2a2 2 0 1 0 0 4v1.6h2.2a2 2 0 1 1 0 4h-2.2v4.4H9.8v-2.2a2 2 0 1 0 0-4V11.8H7.6a2 2 0 1 1 0-4h2.2V6.4a2 2 0 1 0 0-3z"/></svg>', '<p>خلّصته في <b>' + ar(puz.moves) + '</b> حركة وكسبت <b>٨ عملات</b>.</p>');
+      App.openModal('حلّيت البازل! <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="2.8" width="8.2" height="8.2" rx="1.8"/><rect x="13" y="2.8" width="8.2" height="8.2" rx="1.8"/><rect x="2.8" y="13" width="8.2" height="8.2" rx="1.8"/><circle cx="17.1" cy="17.1" r="4.1"/></svg>', '<p>خلّصته في <b>' + ar(puz.moves) + '</b> حركة وكسبت <b>٨ عملات</b>.</p>');
       App.toast('+٨ عملات');
       puz = null;
     }
