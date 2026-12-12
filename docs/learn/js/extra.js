@@ -565,7 +565,11 @@
     };
     photoGet(Store.activeId()).then(function (d) {
       var box = $('stPhoto');
-      if (d && box) box.innerHTML = '<img src="' + d + '" alt="" style="width:100%;height:100%;object-fit:cover">';
+      if (d && box) box.innerHTML = '<img class="avimg" src="' + d + '" alt="">';
+      if (d) {
+        var pc = document.querySelector('#settingsBody .profcard.on .pav');
+        if (pc) pc.innerHTML = '<img class="avimg" src="' + d + '" alt="">';
+      }
     });
     $('settingsBody').onclick = function (e) {
       var sw = e.target.closest('[data-switch]');
@@ -1066,6 +1070,7 @@
         cx.drawImage(im, cropSt.left * k, cropSt.top * k, cropSt.dw * k, cropSt.dh * k);
         var data = cv.toDataURL('image/jpeg', 0.86);
         ov.hidden = true; cropSt = null;
+        photoCache = data;
         photoPut(Store.activeId(), data).then(function () {
           applyPhoto(); App.toast('اتحفظت الصورة على الجهاز');
           if (document.getElementById('settingsBody')) openSettings();
