@@ -333,8 +333,43 @@ html.dark .brand-name{color:#5eead4}
   .rx-sheet{page-break-inside:avoid}
 }
 
+/* ---------- paper: A4 (default) ---------- */
+.rep-h{font-size:11pt;font-weight:700;color:#0f766e;margin:10px 0 4px}
+html.paper-a4 .ticket{width:120mm;margin:0 auto;padding:10mm 8mm;border:1px solid #cbd5e1;border-radius:4mm}
+html.paper-a4 .t-logo{max-height:26mm;max-width:80mm;margin-bottom:5mm}
+html.paper-a4 .t-name{font-size:22pt}
+html.paper-a4 .t-lbl{font-size:14pt;margin-top:4mm}
+html.paper-a4 .t-num{font-size:130pt;margin:4mm 0 6mm}
+html.paper-a4 .t-p{font-size:14pt;margin-top:1.5mm}
+html.paper-a4 .receipt .r-title{font-size:18pt;padding:3mm 0;margin:4mm 0}
+html.paper-a4 .receipt .r-row{font-size:14pt;padding:3mm 0}
+html.paper-a4 .receipt .r-total{font-size:20pt;padding-top:3mm;margin-top:4mm}
+html.paper-a4 .receipt .r-foot{font-size:12pt;margin-top:6mm}
+html.paper-a4 .dev-line{font-size:9pt;margin-top:10mm}
+html.paper-a4 .rx-table{font-size:11pt}
+html.paper-a4 .rx-table th{font-size:10pt;padding:7px}
+html.paper-a4 .rx-table td{padding:7px}
+
+/* ---------- fixed footer on every printed page ---------- */
+@media print{
+  thead{display:table-header-group}
+  tr,.rx-sheet table td,.visit-card{break-inside:avoid;page-break-inside:avoid}
+  h1,h2,h3,.rep-h,.pf-title{break-after:avoid;page-break-after:avoid}
+  .print-foot{position:fixed;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:4px;
+    font-size:7.5pt;color:#8a8a8a;letter-spacing:.3px;background:#fff;padding:1.5mm 0 0;border-top:1px solid #eee}
+  .print-foot .gama-mark{width:11px;height:11px;opacity:.85}
+  .print-body{padding-bottom:2mm}
+}
+.rx-rx{font-family:Georgia,"Times New Roman",serif;font-style:italic;letter-spacing:.5px}
+
+/* keep table rows whole across page breaks */
+@media print{
+  .pf-table tbody tr,.rx-table tbody tr{page-break-inside:avoid!important;break-inside:avoid!important}
+  .pf-table tbody,.rx-table tbody{page-break-inside:auto}
+}
+
 </style>
-<style id="pageSize">@page{size:A4;margin:12mm}</style>
+<style id="pageSize">@page{size:A4;margin:12mm 12mm 18mm 12mm}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -515,7 +550,7 @@ function blankDB() {
   return {
     v: 1,
     clinic: { name: 'العيادة', doctor: 'د. ', spec: '', address: '', phone: '', footer: '', logo: '' },
-    settings: { fee: 100, currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
+    settings: { fee: 100, currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, paper: 'a4', devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
     patients: [], appts: [], visits: [],
     drugs: SEED_DRUGS.map(d => ({
       id: uid('d'), name: d[0], form: d[1], spec: d[2], dose: d[3], freq: d[4], dur: d[5], route: d[6], active: true, custom: false
@@ -624,8 +659,9 @@ function emptyBox(icon, title, sub) {
 
 
 /* ---------------- GAMA brand mark (fixed, not the clinic logo) ---------------- */
-const GAMA_MARK = '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#0891b2"/></linearGradient></defs><rect width="120" height="120" rx="28" fill="url(#gm)"/><path d="M86 44.5 A31 31 0 1 0 86 75.5" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="M61 60 H82" stroke="#fff" stroke-width="11" stroke-linecap="round"/><circle cx="89" cy="60" r="6" fill="#7dd3fc"/></svg>';
-function gamaMark(cls) { return '<span class="gama-mark ' + (cls || 'gama-xs') + '">' + GAMA_MARK + '</span>'; }
+const GAMA_SVG = id => '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#0891b2"/></linearGradient></defs><rect width="120" height="120" rx="28" fill="url(#' + id + ')"/><path d="M86 44.5 A31 31 0 1 0 86 75.5" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="M61 60 H82" stroke="#fff" stroke-width="11" stroke-linecap="round"/><circle cx="89" cy="60" r="6" fill="#7dd3fc"/></svg>';
+let gmSeq = 0;
+function gamaMark(cls) { return '<span class="gama-mark ' + (cls || 'gama-xs') + '">' + GAMA_SVG('gm' + (++gmSeq)) + '</span>'; }
 
 /* ---------------- look & feel ---------------- */
 function applyLook() {
@@ -635,6 +671,7 @@ function applyLook() {
   document.documentElement.style.setProperty('--zoom', z);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', t === 'dark' ? '#0b1220' : '#0f766e');
+  applyPaper();
 }
 function setTheme(t) { db.settings.theme = t; save(); applyLook(); render(); }
 function setFont(z) { db.settings.fontScale = Number(z); save(); applyLook(); render(); }
@@ -1259,7 +1296,31 @@ function saveVisit(mode) {
 }
 
 /* ---------------- printing ---------------- */
-function setPageSize(css) { q('#pageSize').textContent = css; }
+function setPageSize(css) { const el = q('#pageSize'); if (el) el.textContent = css; }
+function paperMode() { return db.settings.paper === '80mm' ? '80mm' : 'a4'; }   /* مقاس الإيصال فقط */
+function pageCSS(m) { return (m || 'a4') === '80mm' ? '@page{size:80mm auto;margin:4mm 4mm 14mm 4mm}' : '@page{size:A4;margin:12mm 12mm 18mm 12mm}'; }
+function applyPaper(m) {
+  const mode = m || 'a4';
+  document.documentElement.classList.toggle('paper-a4', mode === 'a4');
+  document.documentElement.classList.toggle('paper-80', mode === '80mm');
+  setPageSize(pageCSS(mode));
+}
+function printFoot() {
+  const n = db.settings.devName || 'GAMA SOLUTIONS';
+  const p = db.settings.devPhone || '01023909945';
+  return '<div class="print-foot">' + gamaMark('gama-xs') + '<span>' + esc(n) + ' — ' + esc(p) + '</span></div>';
+}
+function beginPrint(html, mode) {
+  applyPaper(mode || 'a4');
+  q('#print').innerHTML = '<div class="print-body">' + html + '</div>' + printFoot();
+  document.documentElement.classList.add('printing');
+  setTimeout(() => { window.print(); }, 60);
+}
+function setPaper(v) {
+  db.settings.paper = (v === '80mm' ? '80mm' : 'a4');
+  save(); applyPaper(); render();
+  toast(db.settings.paper === '80mm' ? 'الإيصال بقى ٨٠ مم حراري' : 'الإيصال بقى A4');
+}
 
 function printVisit(visitId) {
   const v = visitOf(visitId); if (!v) { toast('مفيش روشتة'); return; }
@@ -1278,7 +1339,7 @@ function printVisit(visitId) {
     '<div class="rx-h-l">' + logoHTML('rx-logo') + '<div><div class="rx-cname">' + esc(c.name || 'العيادة') + '</div>' +
     '<div class="rx-cdoc">' + esc(c.doctor || '') + (c.spec ? ' — ' + esc(c.spec) : '') + '</div>' +
     '<div class="rx-cmeta">' + esc(c.address || '') + (c.phone ? ' · ت: ' + esc(c.phone) : '') + '</div></div></div>' +
-    '<div class="rx-h-r"><div class="rx-rx">℞</div></div>' +
+    '<div class="rx-h-r"><div class="rx-rx">Rx</div></div>' +
     '</div>' +
     '<div class="rx-pt">' +
     '<div><b>الاسم:</b> ' + esc(p.name || '') + '</div>' +
@@ -1295,13 +1356,9 @@ function printVisit(visitId) {
     (v.next ? '<div class="rx-advice"><b>المتابعة:</b> ' + esc(v.next) + '</div>' : '') +
     '<div class="rx-foot"><div class="rx-sign">توقيع الطبيب: ______________________</div>' +
     '<div class="rx-cfoot">' + esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div>' +
-    devLine() +
     '</div>';
 
-  setPageSize('@page{size:A4;margin:12mm}');
-  q('#print').innerHTML = html;
-  document.documentElement.classList.add('printing');
-  setTimeout(() => { window.print(); }, 60);
+  beginPrint(html);
 }
 
 function printTicket(apptId) {
@@ -1316,21 +1373,30 @@ function printTicket(apptId) {
     '<div class="t-p">ملف #' + esc(p.code || '') + '</div>' +
     '<div class="t-p">' + esc(fmtDay(a.date)) + (a.time ? ' — ' + esc(fmtTime(a.time)) : '') + '</div>' +
     '<div class="t-p">' + (a.paid ? 'مدفوع: ' + money(a.fee) : 'غير مدفوع') + '</div>' +
-    devLine() +
     '</div>';
-  setPageSize('@page{size:80mm auto;margin:4mm}');
-  q('#print').innerHTML = html;
-  document.documentElement.classList.add('printing');
-  setTimeout(() => { window.print(); }, 60);
+  beginPrint(html);
 }
 
 window.addEventListener('afterprint', () => {
   document.documentElement.classList.remove('printing');
-  setPageSize('@page{size:A4;margin:12mm}');
+  setPageSize(pageCSS());
 });
 
 
-function printReceipt(apptId) {
+function receiptSheet(apptId) {
+  const a = apptOf(apptId); if (!a) return;
+  const p = patient(a.patientId) || {};
+  sheet('طباعة الإيصال',
+    '<div class="muted">' + esc(p.name || '') + ' — ' + money(a.fee) + ' · دور ' + esc(a.queueNo) + '</div>' +
+    '<div class="quick" style="margin-top:10px">' +
+    '<button class="btn primary block" data-act="print-receipt-a4" data-id="' + esc(apptId) + '">طباعة على ورق A4</button>' +
+    '<button class="btn ghost block" data-act="print-receipt-80" data-id="' + esc(apptId) + '">طباعة على ٨٠ مم حراري</button>' +
+    '</div>' +
+    '<p class="hint">الافتراضي بيتحدد من الإعدادات › مقاس الإيصال (حاليًا: ' + (paperMode() === '80mm' ? '٨٠ مم حراري' : 'A4') + ').</p>',
+    { footer: false });
+}
+
+function printReceipt(apptId, mode) {
   const a = apptOf(apptId); if (!a) return;
   const p = patient(a.patientId) || {};
   const c = db.clinic;
@@ -1346,12 +1412,8 @@ function printReceipt(apptId) {
     '<div class="r-row"><span>طريقة الدفع</span><b>' + esc(payName) + '</b></div>' +
     '<div class="r-total"><span>الإجمالي</span><b>' + money(a.fee) + '</b></div>' +
     '<div class="r-foot">شكرًا — ' + esc(c.phone || '') + '</div>' +
-    devLine() +
     '</div>';
-  setPageSize('@page{size:80mm auto;margin:4mm}');
-  q('#print').innerHTML = html;
-  document.documentElement.classList.add('printing');
-  setTimeout(() => { window.print(); }, 60);
+  beginPrint(html, mode || paperMode());
 }
 
 
@@ -1383,11 +1445,8 @@ function printPatientFile(pid) {
     '<table class="rx-table pf-table"><thead><tr><th style="width:20mm">التاريخ</th><th style="width:38mm">الشكوى</th><th style="width:42mm">التشخيص</th><th>الأدوية</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="4">لا توجد زيارات</td></tr>') + '</tbody></table>' +
     '<div class="rx-foot"><div class="rx-sign">عدد الزيارات: ' + vs.length + '</div>' +
-    '<div class="rx-cfoot">' + esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div>' + devLine() + '</div>';
-  setPageSize('@page{size:A4;margin:10mm}');
-  q('#print').innerHTML = html;
-  document.documentElement.classList.add('printing');
-  setTimeout(() => { window.print(); }, 60);
+    '<div class="rx-cfoot">' + esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div>' + '</div>';
+  beginPrint(html);
 }
 
 /* ---------------- follow-up booking ---------------- */
@@ -1448,6 +1507,7 @@ function viewReports() {
 
   return '<div class="page">' +
     '<div class="page-head"><h1>التقارير</h1></div>' +
+    '<div class="quick"><button class="btn ghost" data-act="print-report">طباعة التقرير (A4)</button></div>' +
     '<div class="hero"><div class="hero-top"><div><div class="hero-hi">' + money(total) + '</div>' +
     '<div class="hero-date">محصل اليوم · ' + today.length + ' مريض · ' + doneCount + ' كشف مكتمل</div></div></div>' +
     '<div class="stats">' +
@@ -1466,6 +1526,57 @@ function viewReports() {
     '<div class="r-row"><span>عدد الزيارات</span><b>' + db.visits.length + '</b></div>' +
     '<div class="r-row"><span>عدد الأدوية في القوائم</span><b>' + db.drugs.length + '</b></div>' +
     '</div></div>';
+}
+
+function printReport() {
+  const c = db.clinic, d = dateKey();
+  const today = db.appts.filter(a => a.date === d && a.status !== 'cancelled');
+  const paid = today.filter(a => a.paid);
+  const total = paid.reduce((s, a) => s + num(a.fee), 0);
+  const byPay = { cash: 0, card: 0, ins: 0, free: 0 };
+  paid.forEach(a => { byPay[a.pay || 'cash'] = (byPay[a.pay || 'cash'] || 0) + num(a.fee); });
+  const payName = { cash: 'كاش', card: 'فيزا', ins: 'تأمين', free: 'مجاني' };
+  let week = '';
+  for (let i = 6; i >= 0; i--) {
+    const dt = new Date(); dt.setDate(dt.getDate() - i);
+    const k = dateKey(dt);
+    const day = db.appts.filter(a => a.date === k && a.status !== 'cancelled');
+    const sum = day.filter(a => a.paid).reduce((s, a) => s + num(a.fee), 0);
+    week += '<tr><td>' + esc(fmtDayShort(k)) + '</td><td>' + day.length + '</td><td>' + money(sum) + '</td></tr>';
+  }
+  const since = dateKey(new Date(Date.now() - 30 * 864e5));
+  const vs = db.visits.filter(v => (v.date || '') >= since);
+  const drugCount = {};
+  vs.forEach(v => (v.lines || []).forEach(l => { if (l.drugName) drugCount[l.drugName] = (drugCount[l.drugName] || 0) + 1; }));
+  const topDrugs = Object.keys(drugCount).sort((x, y) => drugCount[y] - drugCount[x]).slice(0, 8);
+  const dxCount = {};
+  vs.forEach(v => { if (v.diagnosis) dxCount[v.diagnosis] = (dxCount[v.diagnosis] || 0) + 1; });
+  const topDx = Object.keys(dxCount).sort((x, y) => dxCount[y] - dxCount[x]).slice(0, 8);
+
+  const html = '<div class="rx-sheet">' +
+    '<div class="rx-h"><div class="rx-h-l">' + logoHTML('rx-logo') + '<div><div class="rx-cname">' + esc(c.name || 'العيادة') + '</div>' +
+    '<div class="rx-cdoc">' + esc(c.doctor || '') + (c.spec ? ' — ' + esc(c.spec) : '') + '</div>' +
+    '<div class="rx-cmeta">' + esc(c.address || '') + (c.phone ? ' · ت: ' + esc(c.phone) : '') + '</div></div></div>' +
+    '<div class="rx-h-r"><div class="rx-rx">📊</div></div></div>' +
+    '<div class="pf-title">تقرير العيادة</div>' +
+    '<div class="rx-pt"><div><b>التاريخ:</b> ' + esc(fmtDay(d)) + '</div><div><b>مرضى اليوم:</b> ' + today.length + '</div>' +
+    '<div><b>كشف مكتمل:</b> ' + today.filter(a => a.status === 'done').length + '</div><div><b>محصل اليوم:</b> ' + money(total) + '</div></div>' +
+    '<div class="rep-h">تحصيل اليوم حسب طريقة الدفع</div>' +
+    '<table class="rx-table"><thead><tr><th>الطريقة</th><th>المبلغ</th></tr></thead><tbody>' +
+    ['cash', 'card', 'ins', 'free'].map(k => '<tr><td>' + payName[k] + '</td><td>' + money(byPay[k]) + '</td></tr>').join('') +
+    '<tr><td><b>الإجمالي</b></td><td><b>' + money(total) + '</b></td></tr></tbody></table>' +
+    '<div class="rep-h">آخر ٧ أيام</div>' +
+    '<table class="rx-table"><thead><tr><th>اليوم</th><th>عدد المرضى</th><th>المحصل</th></tr></thead><tbody>' + week + '</tbody></table>' +
+    (topDrugs.length ? '<div class="rep-h">أكتر أدوية اتكتبت (٣٠ يوم)</div>' +
+      '<table class="rx-table"><thead><tr><th>الدواء</th><th>عدد المرات</th></tr></thead><tbody>' +
+      topDrugs.map(n => '<tr><td>' + esc(n) + '</td><td>' + drugCount[n] + '</td></tr>').join('') + '</tbody></table>' : '') +
+    (topDx.length ? '<div class="rep-h">أكتر تشخيصات (٣٠ يوم)</div>' +
+      '<table class="rx-table"><thead><tr><th>التشخيص</th><th>عدد المرات</th></tr></thead><tbody>' +
+      topDx.map(n => '<tr><td>' + esc(n) + '</td><td>' + dxCount[n] + '</td></tr>').join('') + '</tbody></table>' : '') +
+    '<div class="rx-foot"><div class="rx-sign">إجمالي المرضى: ' + db.patients.length + ' · إجمالي الزيارات: ' + db.visits.length + '</div>' +
+    '<div class="rx-cfoot">' + esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div>' + '</div>';
+
+  beginPrint(html);
 }
 
 /* ---------------- drugs ---------------- */
@@ -1579,7 +1690,16 @@ function viewSettings() {
     '<button class="btn primary block" data-act="save-settings">حفظ الإعدادات</button>' +
     '</div>' +
     '<div class="card">' +
-    '<h3>بيانات المطوّر (بتظهر بخط صغير في آخر كل المطبوعات)</h3>' +
+    '<h3>مقاس الإيصال</h3>' +
+    '<div class="seg">' +
+    '<button class="seg-btn ' + (paperMode() === 'a4' ? 'on' : '') + '" data-act="set-paper" data-paper="a4">A4 (افتراضي)</button>' +
+    '<button class="seg-btn ' + (paperMode() === '80mm' ? 'on' : '') + '" data-act="set-paper" data-paper="80mm">حراري ٨٠ مم</button>' +
+    '</div>' +
+    '<p class="hint">ده بيخص الإيصال بس. الروشتة والملف الطبي والتقارير وتذكرة الدور بيطلعوا دايمًا على A4. وتقدر كمان تختار المقاس وقت الطباعة نفسها من زرار «إيصال».</p>' +
+    '<div class="quick"><button class="btn ghost" data-act="print-report">معاينة طباعة التقرير</button></div>' +
+    '</div>' +
+    '<div class="card">' +
+    '<h3>بيانات المطوّر (بتظهر في فوتر أسفل كل صفحة في كل المطبوعات)</h3>' +
     '<div class="grid2">' +
     field('الاسم', input('devName', s.devName || 'GAMA SOLUTIONS')) +
     field('التليفون', input('devPhone', s.devPhone || '01023909945', 'inputmode="tel"')) +
@@ -1598,7 +1718,7 @@ function viewSettings() {
     '</div>' +
     '<div class="card">' +
     '<h3>عن البرنامج</h3>' +
-    '<p class="hint">نظام إدارة العيادة — نسخة 0.3. شغال أوفلاين بالكامل على الجهاز. المزامنة بين أجهزة العيادة في النسخة اللي بعدها.</p>' +
+    '<p class="hint">نظام إدارة العيادة — نسخة 0.4. شغال أوفلاين بالكامل على الجهاز. المزامنة بين أجهزة العيادة في النسخة اللي بعدها.</p>' +
     '<div class="brand-box">' + gamaMark('gama-lg') +
     '<div class="brand-name">' + esc(s.devName || 'GAMA SOLUTIONS') + '</div>' +
     '<div class="brand-sub">تطوير وتشغيل أنظمة إدارة — ' + esc(s.devPhone || '01023909945') + '</div></div>' +
@@ -1746,7 +1866,9 @@ document.addEventListener('click', function (ev) {
     case 'save-visit': saveVisit(Number(el.dataset.finish)); break;
     case 'print-visit': printVisit(id); break;
     case 'print-ticket': printTicket(id); break;
-    case 'print-receipt': printReceipt(id); break;
+    case 'print-receipt': receiptSheet(id); break;
+    case 'print-receipt-a4': closeSheet(); printReceipt(id, 'a4'); break;
+    case 'print-receipt-80': closeSheet(); printReceipt(id, '80mm'); break;
     case 'print-file': printPatientFile(id); break;
     case 'reuse-rx': {
       const v = visitOf(id); if (!v || !draft) break;
@@ -1771,6 +1893,8 @@ document.addEventListener('click', function (ev) {
     case 'save-dev': saveDev(); break;
     case 'set-theme': setTheme(el.dataset.theme); break;
     case 'set-font': setFont(el.dataset.scale); break;
+    case 'set-paper': setPaper(el.dataset.paper); break;
+    case 'print-report': printReport(); break;
     case 'pick-logo': { const i = q('#logoFile'); if (i) i.click(); break; }
     case 'del-logo': { db.clinic.logo = ''; save(); render(); toast('تم مسح اللوجو'); break; }
     case 'demo': {
