@@ -655,6 +655,7 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(plainDB())); }
   catch (e) { toast('تعذر حفظ البيانات — مساحة الجهاز ممتلئة'); }
   saveMed();
+  srvPushSoon();
 }
 
 /* ---------------- medical vault (AES-GCM) ---------------- */
@@ -667,8 +668,9 @@ const b64 = b => btoa(String.fromCharCode.apply(null, new Uint8Array(b)));
 const ub64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
 function rnd(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
 function medSalt() {
-  let s = localStorage.getItem(MED_SALT);
-  if (!s) { s = b64(rnd(16)); localStorage.setItem(MED_SALT, s); }
+  let s = db.settings.medSalt || localStorage.getItem(MED_SALT);
+  if (!s) { s = b64(rnd(16)); }
+  if (db.settings.medSalt !== s) { db.settings.medSalt = s; save(); }
   return ub64(s);
 }
 async function deriveKEK(pin) {
@@ -858,6 +860,7 @@ async function doLogin(userId, pin) {
     save();
   }
   audit('تسجيل دخول', u.name + ' — ' + (ROLE_LABEL[u.role] || ''));
+  if (SRV.on) { await srvPull(true); await srvPush(); }
   go('/queue'); render(); toast('أهلاً ' + u.name);
 }
 function logout() { audit('خروج من البرنامج', ''); lockMedical(); SESSION = null; saveSession(); location.hash = '#/queue'; render(); }
@@ -1831,6 +1834,111 @@ function printPatientFile(pid) {
 }
 
 
+
+/* ---------------- server sync (clinic LAN server) ---------------- */
+let SRV = { on: false, version: 0, last: null, busy: false };
+let applyingRemote = false;
+const DEVICE_PREFS = ['theme', 'fontScale', 'fontFamily', 'paper'];
+const tsOf = r => Date.parse((r && (r.updatedAt || r.createdAt || r.ts)) || 0) || 0;
+function mergeById(a, b) {
+  const m = new Map();
+  (a || []).forEach(r => { if (r && r.id) m.set(r.id, r); });
+  (b || []).forEach(r => {
+    if (!r || !r.id) return;
+    const cur = m.get(r.id);
+    if (!cur || tsOf(r) >= tsOf(cur)) m.set(r.id, r);
+  });
+  return Array.from(m.values());
+}
+function mergePatientsLocal(oldList, newList) {
+  const m = new Map();
+  (oldList || []).forEach(p => { if (p && p.id) m.set(p.id, p); });
+  (newList || []).forEach(p => {
+    if (!p || !p.id) return;
+    const cur = m.get(p.id) || {};
+    const merged = Object.assign({}, cur, p);
+    ['chronic', 'allergy', 'notes'].forEach(k => { if (!(k in p) && (k in cur)) merged[k] = cur[k]; });
+    m.set(p.id, merged);
+  });
+  return Array.from(m.values());
+}
+async function srvProbe() {
+  try {
+    const r = await fetch('api/health', { cache: 'no-store' });
+    if (!r.ok) return false;
+    const j = await r.json();
+    if (!j || !j.ok) return false;
+    SRV.on = true; SRV.version = j.version || 0;
+    return true;
+  } catch (e) { SRV.on = false; return false; }
+}
+function applyRemote(remote, withMed) {
+  if (!remote) return;
+  applyingRemote = true;
+  try {
+    if (remote.clinic) db.clinic = Object.assign({}, db.clinic, remote.clinic);
+    if (remote.settings) {
+      const keep = {};
+      DEVICE_PREFS.forEach(k => { if (k in db.settings) keep[k] = db.settings[k]; });
+      db.settings = Object.assign({}, db.settings, remote.settings, keep);
+    }
+    db.patients = mergePatientsLocal(db.patients, remote.patients || []);
+    db.appts = mergeById(db.appts, remote.appts || []);
+    db.drugs = mergeById(db.drugs, remote.drugs || []);
+    db.users = mergeById(db.users, remote.users || []);
+    db.audit = mergeById(db.audit, remote.audit || []).sort((a, b) => tsOf(b) - tsOf(a)).slice(0, 3000);
+    if (withMed && MEDKEY) {
+      db.visits = mergeById(db.visits, remote.visits || []);
+      MEDEXTRA.complaints = Object.assign({}, MEDEXTRA.complaints, remote.cx || {});
+    }
+    save();
+  } finally { applyingRemote = false; }
+}
+async function srvPull(force) {
+  if (!SRV.on) return false;
+  try {
+    const r = await fetch('api/state?med=' + (MEDKEY ? 1 : 0), { cache: 'no-store' });
+    if (!r.ok) return false;
+    const j = await r.json();
+    if (!j || typeof j.version !== 'number') return false;
+    if (!force && j.version === SRV.version && SRV.last) return false;
+    applyRemote(j.state, !!MEDKEY);
+    SRV.version = j.version; SRV.last = new Date();
+    return true;
+  } catch (e) { return false; }
+}
+let pushTimer = null;
+function srvPushSoon() {
+  if (!SRV.on || applyingRemote) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(srvPush, 400);
+}
+async function srvPush() {
+  if (!SRV.on || SRV.busy) return;
+  SRV.busy = true;
+  try {
+    const settings = Object.assign({}, db.settings);
+    DEVICE_PREFS.forEach(k => { delete settings[k]; });
+    const body = {
+      med: !!MEDKEY,
+      state: {
+        clinic: db.clinic, settings: settings, patients: db.patients, appts: db.appts,
+        drugs: db.drugs, users: db.users, audit: db.audit.slice(0, 1000),
+        visits: MEDKEY ? db.visits : [], cx: MEDKEY ? MEDEXTRA.complaints : {}
+      }
+    };
+    const r = await fetch('api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.ok) { const j = await r.json(); if (j && j.version) { SRV.version = j.version; SRV.last = new Date(); } }
+  } catch (e) { } finally { SRV.busy = false; }
+}
+function srvCard() {
+  if (!SRV.on) return '<p class="muted" style="font-size:12.5px">البرنامج شغال محلي على الجهاز ده بس (مفيش سيرفر عيادة متصل).</p>';
+  return '<div class="r-row"><span>سيرفر العيادة</span><b>متصل ✓</b></div>' +
+    '<div class="r-row"><span>نسخة البيانات</span><b>' + SRV.version + '</b></div>' +
+    '<div class="r-row"><span>آخر مزامنة</span><b>' + (SRV.last ? esc(SRV.last.toLocaleTimeString('ar-EG')) : '—') + '</b></div>' +
+    '<p class="hint">كل الأجهزة على نفس شبكة العيادة بتشوف نفس البيانات. صفحة الانضمام فيها QR: <a href="join" target="_blank">join</a></p>';
+}
+
 /* ---------------- medical attachments (IndexedDB) ---------------- */
 const ATT_KIND = { ray: 'أشعة', lab: 'تحليل', report: 'تقرير' };
 let idbP = null;
@@ -2282,6 +2390,10 @@ function viewSettings() {
     '<button class="btn danger sm" data-act="logout">خروج من الحساب (' + esc((me() || {}).name || '') + ')</button>' +
     '</div>' +
     '<div class="card">' +
+    '<h3>سيرفر العيادة</h3>' +
+    srvCard() +
+    '</div>' +
+    '<div class="card">' +
     '<h3>مساحة التخزين</h3>' +
     '<div id="storageBox"></div>' +
     '</div>' +
@@ -2537,12 +2649,32 @@ document.addEventListener('change', function (ev) {
 function boot() {
   load();
   loadSession();
+  srvProbe().then(async function (on) {
+    if (on) {
+      if (SESSION) {
+        const u = db.users.find(x => x.id === SESSION.userId);
+        if (u && u.mkey) { /* المفتاح الطبي بيفتح عند الدخول */ }
+      }
+      await srvPull(true);
+      applyLook();
+      render();
+    }
+  });
   applyLook();
   const hash = location.hash || '#/queue';
   if (!location.hash) location.hash = hash;
   window.addEventListener('hashchange', render);
   applyLook();
   render();
+  setInterval(async function () {
+    if (!SRV.on) return;
+    const host = q('#sheetHost');
+    if (host && host.classList.contains('on')) return;
+    const ae = document.activeElement;
+    if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
+    const changed = await srvPull();
+    if (changed) { applyLook(); render(); }
+  }, 5000);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => { });
   }
