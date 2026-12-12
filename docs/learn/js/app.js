@@ -766,6 +766,31 @@
     $('modalClose').onclick = function () { $('modal').hidden = true; if (onOk) onOk(); };
   }
 
+  /* رسالة واضحة لما اللعبة تكون مقفولة: كام ناقص، ومنين ييجي، وزرار يوديه للمراحل */
+  function needMore(kind, need, have, name) {
+    var isCoins = kind === 'coins';
+    var left = Math.max(1, need - have);
+    var unit = isCoins ? 'عملة' : 'نجمة';
+    openModal(isCoins ? 'العملات مش كفاية' : 'اللعبة لسه مقفولة',
+      '<p style="margin:0 0 8px;font-size:16px">محتاج <b>' + ar(need) + '</b> ' + unit + ' عشان «' + esc(name) + '»، ومعاك <b>' + ar(have) + '</b>.</p>' +
+      '<p style="margin:0 0 10px;font-size:18px">فاضلك <b>' + ar(left) + '</b> ' + unit + ' بس.</p>' +
+      '<p style="margin:0 0 12px;color:#5b6480;font-size:14px;line-height:1.7">' +
+      (isCoins
+        ? 'العملات بتزيد لما تجاوب صح في مراحل المواد (٥ عملات لكل إجابة صح)، وخلاص المرحلة بيديك مكافأة أكبر.'
+        : 'النجوم بتيجي من مراحل المواد — نجمة على الأقل لما تخلّص المرحلة من أول محاولة.') +
+      '</p>' +
+      '<button class="btn ghost small" id="needLater" type="button">بعدين</button>',
+      function () { goStages(); }, 'روح للمراحل');
+    var b = document.getElementById('needLater');
+    if (b) b.onclick = function () { $('modal').hidden = true; };
+  }
+  function goStages() {
+    try { $('modal').hidden = true; } catch (e) {}
+    try { if (window.Arcade && Arcade.stopAll) Arcade.stopAll(); } catch (e) {}
+    renderHome();
+    show('scr-home');
+  }
+
   function wire() {
     $('saveName').onclick = function () {
       var v = ($('nameInput').value || '').trim();
@@ -863,6 +888,13 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) syncContent(true); });
   window.addEventListener('focus', function () { syncContent(true); });
 
+  var bootWarnTimer = null, bootReady = false;
+  function bootWarnDone() {
+    bootReady = true;
+    if (bootWarnTimer) { clearTimeout(bootWarnTimer); bootWarnTimer = null; }
+    var bw = document.getElementById('bootWarn');
+    if (bw && bw.parentNode) bw.parentNode.removeChild(bw);
+  }
   function bootWarn(msg) {
     try {
       if (document.getElementById('bootWarn')) return;
@@ -879,14 +911,20 @@
       try { toast('حصل خطأ غير متوقع، جرّب تقفل الشاشة وتفتحها تاني'); } catch (e) {}
       try { console.error('window.error', ev && ev.message); } catch (e) {}
     });
-    setTimeout(function () { bootWarn('المحتوى بياخد وقت أطول من المعتاد… استنى شوية أو اقفل التطبيق وافتحه تاني.'); }, 9000);
+    /* التنبيه ده للتحميل البطيء بس: لو المحتوى جه قبل الـ٩ ثواني مبيظهرش خالص،
+       ولو ظهر بيتشال أول ما التحميل يخلص أو يفشل — مينفعش يفضل عالق على الشاشة */
+    bootWarnTimer = setTimeout(function () {
+      bootWarnTimer = null;
+      if (bootReady) return;
+      bootWarn('المحتوى بياخد وقت أطول من المعتاد… استنى شوية أو اقفل التطبيق وافتحه تاني.');
+    }, 9000);
     wire();
     renderTopbar();
     Content.load().then(function () {
       var g = currentGrade();
       App.grade = g ? g.id : 'g5';
+      bootWarnDone();
       renderTopbar(); renderHome();
-      var bw = document.getElementById('bootWarn'); if (bw && bw.parentNode) bw.parentNode.removeChild(bw);
       var deep = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
       var startId = deep && $('scr-' + deep) ? 'scr-' + deep : 'scr-home';
       navStack = [{ id: 'home' }];
@@ -905,6 +943,7 @@
       if (window.Extra && Extra.planAutoNote) setTimeout(function () { Extra.planAutoNote(); }, 1500);
       setInterval(function () { if (!document.hidden) syncContent(true); }, 5 * 60 * 1000);
     }).catch(function (e) {
+      bootWarnDone();
       document.body.innerHTML = '<div style="padding:24px;font-family:Tahoma,sans-serif;direction:rtl">تعذر تحميل المحتوى. جرّب تحديث الصفحة.<br><small>' + esc(e.message) + '</small></div>';
     });
     if ('serviceWorker' in navigator) {
@@ -931,6 +970,7 @@
     boot: boot, renderHome: renderHome, renderTopbar: renderTopbar, show: show, toast: toast,
     ar: ar, mascot: mascot, currentGrade: currentGrade, subjectOf: subjectOf, grades: grades,
     openMap: openMap, startStage: startStage, checkBadges: checkBadges, openModal: openModal, quiz: function () { return App.quiz; },
+    needMore: needMore, goStages: goStages,
     esc: esc, gradeId: function () { return currentGrade().id; }, gradeById: gradeById,
     subjectsOf: function (gid) { var g = gradeById(gid); return (g && g.subjects) || []; },
     openParents: openParents, startSessionExt: function (o) { return window.Extra && Extra.openExamSetup && o; },

@@ -20,7 +20,7 @@
         '<span class="gt"><b>' + g.name + '</b><span>' + g.desc + '</span></span>' +
         (owned
           ? '<button class="btn primary small" data-play="' + g.id + '">العب</button>'
-          : '<button class="btn gold small" data-unlock="' + g.id + '"' + (can ? '' : ' disabled') + '>افتح · ' + ar(g.cost) + ' 🪙</button>') +
+          : '<button class="btn gold small" data-unlock="' + g.id + '">افتح · ' + ar(g.cost) + ' 🪙</button>') +
         '</div>';
     }).join('') +
       '<div class="tip" style="margin-top:4px"><b>تكسب عملات منين؟</b> كل إجابة صح في المراحل بتديك ٥ عملات، وخلاص المرحلة بيديك مكافأة.</div>';
@@ -35,7 +35,8 @@
     if (unlocking[id]) return;
     if (S.coins < g.cost) {
       try { Snd.wrong(); } catch (e) {}
-      try { App.toast('محتاج ' + ar(g.cost - S.coins) + ' عملة كمان'); } catch (e) {}
+      /* بدل توست بيختفي: رسالة تقوله ناقص كام عملة ومنين ييجيها وزرار للمراحل */
+      try { App.needMore('coins', g.cost, S.coins, g.name); } catch (e) {}
       return;
     }
     unlocking[id] = true;

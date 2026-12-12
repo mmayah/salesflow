@@ -69,7 +69,7 @@
       var b = e.target.closest('[data-game]'); if (!b) return;
       var id = b.getAttribute('data-game');
       var l = LADDER.filter(function (x) { return x.id === id; })[0];
-      if (Store.stageStars() < l.need) { Snd.wrong(); App.toast('محتاج ' + ar(l.need) + ' نجمة من المراحل — فاضلك ' + ar(l.need - Store.stageStars())); return; }
+      if (Store.stageStars() < l.need) { Snd.wrong(); App.needMore('stars', l.need, Store.stageStars(), l.name); return; }
       Snd.click();
       if (id === 'puzzle') startPuzzle();
       else if (id === 'race') startRace();
