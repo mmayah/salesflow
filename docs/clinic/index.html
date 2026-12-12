@@ -213,6 +213,12 @@ select{appearance:none;background-image:url("data:image/svg+xml;charset=utf8,%3C
 #tabbar{grid-template-columns:repeat(6,1fr)}
 .tab{font-size:10.5px}
 
+/* last visit */
+.last-visit{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;background:#f8fafc;border:1px dashed var(--line);box-shadow:none}
+.lv-head{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lv-head b{font-size:13.5px}
+.lv-head span{font-size:12px}
+
 /* ---------- print ---------- */
 #print{display:none}
 .rx-sheet{font-family:"Segoe UI",Tahoma,sans-serif;color:#111}
@@ -233,6 +239,8 @@ select{appearance:none;background-image:url("data:image/svg+xml;charset=utf8,%3C
 .rx-foot{margin-top:26px;display:flex;justify-content:space-between;align-items:flex-end;font-size:10pt}
 .rx-sign{font-weight:600}
 .rx-cfoot{font-size:8.5pt;color:#666;text-align:left;max-width:60%}
+.pf-table{table-layout:fixed;font-size:9pt}
+.pf-table th,.pf-table td{padding:4px 5px;word-wrap:break-word}
 .pf-title{font-size:14pt;font-weight:700;color:#0f766e;margin:4px 0 8px;text-align:center}
 .ticket{width:70mm;text-align:center;font-family:Tahoma,sans-serif;color:#111;padding:2mm}
 .t-name{font-size:12pt;font-weight:700;color:#0f766e}
@@ -973,6 +981,19 @@ function rxListHTML(spec) {
   return draft.lines.map((l, i) => lineHTML(l, i, spec)).join('');
 }
 
+
+function lastVisitCard(pid) {
+  const vs = visitsOf(pid).filter(v => v.id !== (draft && draft.id));
+  if (!vs.length) return '';
+  const v = vs[0];
+  const n = (v.lines || []).filter(l => l.drugName || l.drugId).length;
+  return '<div class="card last-visit">' +
+    '<div class="lv-head"><b>آخر زيارة: ' + esc(fmtDayShort((v.date || '').slice(0, 10))) + '</b>' +
+    '<span class="muted">' + esc(v.diagnosis || 'كشف') + (n ? ' · ' + n + ' دواء' : '') + '</span></div>' +
+    (n ? '<button class="btn ghost sm" data-act="reuse-rx" data-id="' + v.id + '">استخدام نفس الروشتة</button>' : '') +
+    '</div>';
+}
+
 function viewVisit(apptId) {
   const a = apptOf(apptId);
   if (!a) return emptyBox('❓', 'الكشف مش موجود', '');
@@ -995,6 +1016,7 @@ function viewVisit(apptId) {
       (p.allergy ? '<div class="alert amber"><b>حساسية</b><span>' + esc(p.allergy) + '</span></div>' : '') +
       '</div>' : '') +
 
+    (lastVisitCard(p.id)) +
     '<div class="card">' +
     field('الشكوى', textarea('complaint', draft.complaint, 'rows="2" placeholder="اللي المريض بيشتكي منه"')) +
     '<div class="vitals">' +
@@ -1224,7 +1246,7 @@ function printPatientFile(pid) {
     ((p.chronic || p.allergy) ? '<div class="rx-dx">' +
       (p.chronic ? '<div><b>أمراض مزمنة:</b> ' + esc(p.chronic) + '</div>' : '') +
       (p.allergy ? '<div><b>حساسية:</b> ' + esc(p.allergy) + '</div>' : '') + '</div>' : '') +
-    '<table class="rx-table"><thead><tr><th style="width:22mm">التاريخ</th><th style="width:40mm">الشكوى</th><th style="width:45mm">التشخيص</th><th>الأدوية</th></tr></thead><tbody>' +
+    '<table class="rx-table pf-table"><thead><tr><th style="width:20mm">التاريخ</th><th style="width:38mm">الشكوى</th><th style="width:42mm">التشخيص</th><th>الأدوية</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="4">لا توجد زيارات</td></tr>') + '</tbody></table>' +
     '<div class="rx-foot"><div class="rx-sign">عدد الزيارات: ' + vs.length + '</div>' +
     '<div class="rx-cfoot">' + esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div></div>';
@@ -1554,6 +1576,15 @@ document.addEventListener('click', function (ev) {
     case 'print-ticket': printTicket(id); break;
     case 'print-receipt': printReceipt(id); break;
     case 'print-file': printPatientFile(id); break;
+    case 'reuse-rx': {
+      const v = visitOf(id); if (!v || !draft) break;
+      const lines = (v.lines || []).filter(l => l.drugName || l.drugId)
+        .map(l => ({ drugId: l.drugId || '', drugName: l.drugName || '', dose: l.dose || '', freq: l.freq || '', dur: l.dur || '', route: l.route || '', note: l.note || '' }));
+      if (!lines.length) break;
+      draft.lines = draft.lines.filter(l => l.drugId || l.drugName).concat(lines);
+      renderRx(); toast('اتضافت ' + lines.length + ' أدوية من آخر روشتة');
+      break;
+    }
     case 'followup': followupSheet(id); break;
     case 'save-followup': saveFollowup(); break;
     case 'edit-visit': {
