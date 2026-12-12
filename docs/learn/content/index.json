@@ -1,5 +1,5 @@
 {
- "contentVersion": 139,
+ "contentVersion": 140,
  "updated": "2026-12-12",
  "grades": [
   {
@@ -78,6 +78,10 @@
      "name": "اللغة العربية",
      "file": "g9-arabic.json",
      "stages": 36
+    },
+    {
+     "id": "religion",
+     "name": "التربية الدينية"
     }
    ]
   },
