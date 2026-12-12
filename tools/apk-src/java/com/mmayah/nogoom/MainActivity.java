@@ -330,7 +330,7 @@ public class MainActivity extends Activity {
             box.setGravity(Gravity.CENTER);
             box.setBackgroundColor(Color.parseColor("#EEF1FB"));
             TextView tv = new TextView(this);
-            tv.setText("الصفحة مش بترد. تقدّمك محفوظ وماراحش.");
+            tv.setText("الصفحة ما فتحتش. دوس حاول تاني.");
             tv.setTextColor(Color.parseColor("#2B3350"));
             tv.setGravity(Gravity.CENTER);
             tv.setPadding(40, 40, 40, 24);
@@ -355,16 +355,16 @@ public class MainActivity extends Activity {
                 if (ready || everReady) return;
                 watchdogRuns++;
                 if (watchdogRuns == 1) {
-                    try { Toast.makeText(getApplicationContext(), "بنعيد تحميل الصفحة…", Toast.LENGTH_SHORT).show(); } catch (Throwable t) { }
+                    /* إعادة تحميل صامتة: مفيش أي رسالة ومفيش أي لمس للبيانات */
                     reloadPage();
                     ui.postDelayed(new Runnable() {
                         public void run() { if (!ready && !everReady) showRetry(); }
-                    }, 12000);
+                    }, 15000);
                 } else {
                     showRetry();
                 }
             }
-        }, 12000);
+        }, 20000);
     }
 
     @Override
