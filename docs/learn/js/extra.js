@@ -508,7 +508,7 @@
 
     body += '<div class="pcard"><h3>صورة الطالب</h3>' +
       '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><div id="stPhoto" class="pavbox">' + avatarHtml(p.avatar) + '</div>' +
-      '<div class="settingsrow" style="margin:0"><button class="btn ghost small" id="stPhotoCam">📷 كاميرا</button>' +
+      '<div class="settingsrow" style="margin:0"><button class="btn ghost small" id="stPhotoCam">كاميرا</button>' +
       '<button class="btn ghost small" id="stPhotoGal">معرض</button>' +
       '<button class="btn ghost small" id="stPhotoDel">امسح</button></div></div>' +
       '<p class="pnote" style="margin:0 0 8px">الصورة محفوظة على الجهاز بس (مفيش رفع لأي مكان).</p>' +
