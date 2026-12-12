@@ -1,5 +1,5 @@
 {
- "contentVersion": 134,
+ "contentVersion": 135,
  "updated": "2026-12-12",
  "grades": [
   {
@@ -59,6 +59,12 @@
      "id": "math",
      "name": "الرياضيات",
      "file": "g9-math.json",
+     "stages": 15
+    },
+    {
+     "id": "social",
+     "name": "الدراسات الاجتماعية",
+     "file": "g9-social.json",
      "stages": 15
     }
    ]
