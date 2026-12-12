@@ -501,7 +501,7 @@
     body += '<div class="pcard"><h3>الطالب</h3><div class="profgrid">' +
       Store.list().map(function (x) {
         return '<button class="profcard' + (x.active ? ' on' : '') + '" data-switch="' + x.id + '">' +
-          '<span class="pav">' + avatarHtml(x.avatar) + '</span><b>' + esc(x.name) + '</b><span class="pmeta">' + ar(x.stars) + ' ⭐</span></button>';
+          '<span class="pav">' + (x.active && photoCache ? '<img class="avimg" src="' + photoCache + '" alt="">' : avatarHtml(x.avatar)) + '</span><b>' + esc(x.name) + '</b><span class="pmeta">' + ar(x.stars) + ' ⭐</span></button>';
       }).join('') + '</div>' +
       '<div class="settingsrow"><button class="btn ghost small" id="stNewProfile">+ طالب جديد</button>' +
       (Store.list().length > 1 ? '<button class="btn ghost small" id="stDelProfile">حذف الطالب الحالي</button>' : '') + '</div></div>';
@@ -972,9 +972,11 @@
       fr.readAsDataURL(file);
     });
   }
+  var photoCache = null;
   function applyPhoto() {
     var id = Store.activeId();
     photoGet(id).then(function (d) {
+      photoCache = d || null;
       var av = $('avatar');
       if (av) av.innerHTML = d ? '<img class="avimg" src="' + d + '" alt="">' : avatarHtml(Store.get().avatar);
       var cp = $('certPhoto');
