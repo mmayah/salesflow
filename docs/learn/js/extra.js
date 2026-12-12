@@ -464,6 +464,23 @@
       [0, 1, 2, 3, 5].map(function (m) { return '<button class="pick' + (st.goalStages === m ? ' on' : '') + '" data-goal="' + m + '">' + (m ? ar(m) : 'مفتوح') + '</button>'; }).join('') + '</div>' +
       '<p class="pnote" id="stUsage"></p></div>';
 
+    var rm = remindGet(), hasN = !!nativeRemind();
+    body += '<div class="pcard"><h3>تذكير الموبايل</h3>' +
+      '<p class="pnote" style="margin-top:0">إشعار حقيقي على الموبايل كل يوم في الوقت اللي تختاره، وجواه خطة النهاردة.</p>' +
+      '<label class="lbl">وقت التذكير اليومي</label><input type="time" id="stRemTime" class="inp" value="' + fmtTime(rm.h, rm.m) + '">' +
+      '<div class="settingsrow" style="margin-top:10px"><button class="btn primary small" id="stRemOn">' + (rm.on ? 'حدّث الوقت' : 'شغّل التذكير') + '</button>' +
+      (rm.on ? '<button class="btn ghost small" id="stRemOff">اقفله</button>' : '') +
+      '<button class="btn ghost small" id="stRemTest">جرّب إشعار</button></div>' +
+      '<p class="cstatus" id="stRemStatus">' + esc(remindStatusText(rm, hasN)) + '</p></div>';
+
+    var bks = (Store.localBackups ? Store.localBackups() : []);
+    body += '<div class="pcard"><h3>نسخ محفوظة على الجهاز</h3>' +
+      '<p class="pnote" style="margin-top:0">نسخة تلقائية كل يوم (آخر ٣ أيام). لو حصلت مشكلة تقدر ترجّع تقدّمك من هنا.</p>' +
+      (bks.length ? bks.map(function (b) {
+        return '<div class="settingsrow" style="margin:0 0 6px"><span style="flex:1;font-size:13px">' + esc(b.date) + ' · ' + ar(b.stars) + ' نجمة · ' + ar(b.profiles) + ' طالب</span>' +
+          '<button class="btn ghost small" data-bk="' + esc(b.key) + '">رجّع</button></div>';
+      }).join('') : '<div class="empty">مفيش نسخ لسه</div>') + '</div>';
+
     body += '<div class="pcard"><h3>نسخة احتياطية</h3><p class="pnote" style="margin-top:0">صدّر ملف فيه كل الطلاب وتقدّمهم، وارجعه على أي جهاز تاني.</p>' +
       '<div class="settingsrow"><button class="btn primary small" id="stExport">تصدير التقدّم</button>' +
       '<label class="btn ghost small filelabel2">استيراد ملف<input type="file" id="stImport" accept=".json,application/json"></label></div>' +
@@ -495,7 +512,16 @@
       if (lm) { Store.setSettings({ limitMinutes: +lm.getAttribute('data-min') }); openSettings(); return; }
       var gl = e.target.closest('[data-goal]');
       if (gl) { Store.setSettings({ goalStages: +gl.getAttribute('data-goal') }); openSettings(); return; }
+      var bk = e.target.closest('[data-bk]');
+      if (bk) {
+        if (Store.restoreLocal(bk.getAttribute('data-bk'))) { App.toast('رجّعنا النسخة'); setTimeout(function () { location.reload(); }, 500); }
+        else App.toast('النسخة مش صالحة');
+        return;
+      }
     };
+    var rOn = $('stRemOn'); if (rOn) rOn.onclick = turnOnReminder;
+    var rOff = $('stRemOff'); if (rOff) rOff.onclick = turnOffReminder;
+    var rTest = $('stRemTest'); if (rTest) rTest.onclick = testReminder;
     var n1 = $('stNewProfile'); if (n1) n1.onclick = function () { newProfileForm(); };
     var d1 = $('stDelProfile'); if (d1) d1.onclick = function () {
       App.openModal('حذف الملف', '<p>هيتشال تقدّم الطالب ده كله. متأكد؟</p>', function () { Store.removeProfile(Store.activeId()); location.reload(); }, 'احذف');
@@ -509,6 +535,16 @@
 
   function exportBackup() {
     var data = JSON.stringify(Store.exportAll());
+    var name = 'nogoom-backup-' + Store.today() + '.json';
+    var stt = $('stStatus');
+    if (window.Android && Android.saveBackup) {
+      var path = '';
+      try { path = Android.saveBackup(name, data); } catch (e) { path = ''; }
+      if (path) {
+        if (stt) { stt.className = 'cstatus ok'; stt.textContent = 'اتحفظ الملف في: ' + path; }
+        Snd.win(); return;
+      }
+    }
     var blob = new Blob([data], { type: 'application/json' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -788,20 +824,25 @@
     return 'خطة النهاردة: ' + td.items.map(function (i) { return subjectNameOf(pl.grade, i.sid) + ' · ' + String(i.title).split(':').pop().trim().slice(0, 40); }).join(' | ');
   }
   function planRemind(pl) {
-    var txt = planText(pl) + ' (فاضل ' + planLeft(pl) + ' يوم للامتحان)';
-    if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }
-    if (window.Notification && Notification.permission === 'granted') {
-      try { new Notification('نجّوم — خطة النهاردة', { body: txt, icon: 'icons/icon-192.png' }); } catch (e) {}
-    }
-    if (navigator.share) { navigator.share({ title: 'خطة المذاكرة', text: txt }).catch(function () {}); return; }
-    if (navigator.clipboard) { navigator.clipboard.writeText(txt).then(function () { App.toast('اتنسخ التذكير — الصقه في أي مكان'); }).catch(function () { App.toast('مش قادر أنسخ هنا'); }); }
-    else App.toast('التذكير اتعرض فوق');
+    /* التذكير بقى إشعار حقيقي على الموبايل من الإعدادات */
+    openRemind();
   }
   function planAutoNote() {
     var pl = Store.planGet();
-    if (!pl || !window.Notification || Notification.permission !== 'granted') return;
+    if (!pl) return;
     if (Store.planNoteGet() === Store.today()) return;
-    try { new Notification('نجّوم — خطة النهاردة', { body: planText(pl) }); Store.planNoteSet(Store.today()); } catch (e) {}
+    Store.planNoteSet(Store.today());
+    var txt = planText(pl);
+    if (window.Notification && Notification.permission === 'granted') {
+      try { new Notification('نجّوم — خطة النهاردة', { body: txt }); } catch (e) {}
+    }
+    /* تنبيه جوه التطبيق نفسه — بيشتغل من غير أي إذن إشعارات */
+    try {
+      App.openModal('خطة النهاردة',
+        '<p style="margin:0 0 10px;font-size:16px;line-height:1.8">' + esc(txt) + '</p>' +
+        '<p class="pnote" style="margin:0">فاضل ' + ar(planLeft(pl)) + ' يوم للامتحان.</p>',
+        function () { goStages(); }, 'يلا نذاكر');
+    } catch (e) { App.toast(txt); }
   }
 
   /* ====================== صورة الطالب (IndexedDB، على الجهاز بس) ====================== */
@@ -874,7 +915,12 @@
     var inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'image/*';
     if (fromCamera) inp.setAttribute('capture', 'environment');
+    /* لازم يكون جوّه الصفحة: الويب فيو مش بيفتح منتقي الملفات لعنصر مش في الشجرة */
+    inp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+    document.body.appendChild(inp);
+    function drop() { try { inp.remove(); } catch (e) {} }
     inp.onchange = function () {
+      drop();
       var f = inp.files && inp.files[0]; if (!f) return;
       App.toast('بيجهّز الصورة…');
       shrink(f, 320, 0.82).then(function (data) {
@@ -884,7 +930,97 @@
         if (document.getElementById('settingsBody')) openSettings();
       }).catch(function () { App.toast('مش قادر أحفظ الصورة'); });
     };
+    setTimeout(function () { if (!inp.files || !inp.files.length) drop(); }, 180000);
     inp.click();
+  }
+
+  /* ====================== تذكير الموبايل (إشعار حقيقي) ====================== */
+  function remindGet() {
+    var r = Store.settings().remind;
+    if (!r || typeof r !== 'object') r = { on: false, h: 19, m: 0 };
+    return { on: !!r.on, h: (typeof r.h === 'number' ? r.h : 19), m: (typeof r.m === 'number' ? r.m : 0) };
+  }
+  function remindSet(r) { Store.setSettings({ remind: { on: !!r.on, h: r.h, m: r.m } }); }
+  function nativeRemind() { return (window.Android && Android.setReminder) ? Android : null; }
+  function fmtTime(h, m) { return ('0' + h).slice(-2) + ':' + ('0' + m).slice(-2); }
+  function planDaysMap() {
+    var pl = Store.planGet(), out = {};
+    if (!pl) return out;
+    (pl.days || []).forEach(function (d) {
+      if (!d.items || !d.items.length) { out[d.date] = 'النهاردة راحة في خطة المذاكرة — خد بريك صغير وارجع بكرة أقوى.'; return; }
+      out[d.date] = 'مذاكرة النهاردة: ' + d.items.map(function (i) {
+        return subjectNameOf(pl.grade, i.sid) + ' · ' + String(i.title).split(':').pop().trim().slice(0, 40);
+      }).join(' | ');
+    });
+    return out;
+  }
+  var lastSync = '';
+  function syncReminder() {
+    var n = nativeRemind(); if (!n) return;
+    var r = remindGet(), pl = Store.planGet(), days = planDaysMap();
+    var sig = JSON.stringify(days) + '|' + (r.on ? r.h + ':' + r.m : 'off');
+    if (sig === lastSync) return;
+    lastSync = sig;
+    try { if (n.setPlan) n.setPlan(JSON.stringify(days)); } catch (e) {}
+    try { if (r.on && pl) n.setReminder(r.h, r.m); else n.clearReminder(); } catch (e) {}
+  }
+  function remindStatusText(r, hasN) {
+    if (!hasN) return 'الإشعارات الحقيقية بتشتغل في نسخة الأبك بس.';
+    var st = 'granted';
+    try { st = (Android.notifyState ? Android.notifyState() : 'granted'); } catch (e) {}
+    if (st !== 'granted') return 'محتاج تسمح بالإشعارات للموبايل عشان التذكير يظهر — هيسألك أول ما تشغّله.';
+    if (!Store.planGet()) return 'اعمل خطة المذاكرة عشان الإشعار يبقى فيه خطة النهاردة.';
+    if (!r.on) return 'التذكير مقفول — تقدر تشغّله في أي وقت.';
+    return 'التذكير شغال كل يوم الساعة ' + fmtTime(r.h, r.m) + '، وبيفضل شغال بعد ما تقفل الموبايل وتفتحه.';
+  }
+  function readTime(id, dh, dm) {
+    var el = $(id), v = el && el.value ? el.value : '';
+    var m = /^(\d{1,2}):(\d{2})/.exec(v);
+    return m ? { h: Math.min(23, parseInt(m[1], 10)), m: Math.min(59, parseInt(m[2], 10)) } : { h: dh, m: dm };
+  }
+  function testReminder() {
+    if (!nativeRemind()) { App.toast('الإشعارات الحقيقية بتشتغل في نسخة الأبك'); return; }
+    try { Android.notifyTest(); App.toast('بعتنا إشعار تجريبي'); } catch (e) { App.toast('مش قادر أبعت إشعار'); }
+  }
+  function turnOnReminder() {
+    var cur = remindGet();
+    var t = readTime($('rmTime') ? 'rmTime' : 'stRemTime', cur.h, cur.m);
+    var n = nativeRemind();
+    if (!n) { App.toast('الإشعارات الحقيقية بتشتغل في نسخة الأبك'); return; }
+    if (!Store.planGet()) { App.toast('اعمل خطة المذاكرة الأول'); return; }
+    remindSet({ on: true, h: t.h, m: t.m });
+    lastSync = '';
+    try { if (n.askNotify) n.askNotify(); } catch (e) {}
+    syncReminder();
+    App.toast('التذكير اتظبط كل يوم ' + fmtTime(t.h, t.m));
+    refreshRemindUI();
+  }
+  function turnOffReminder() {
+    var cur = remindGet();
+    remindSet({ on: false, h: cur.h, m: cur.m });
+    lastSync = '';
+    try { if (nativeRemind()) Android.clearReminder(); } catch (e) {}
+    App.toast('التذكير اتقفل');
+    refreshRemindUI();
+  }
+  function refreshRemindUI() {
+    if (document.getElementById('settingsBody') && !$('scr-settings').hidden) { openSettings(); return; }
+    try { $('modal').hidden = true; } catch (e) {}
+  }
+  function openRemind() {
+    var r = remindGet(), hasN = !!nativeRemind(), pl = Store.planGet();
+    App.openModal('تذكير الموبايل',
+      '<p class="pnote" style="margin-top:0">إشعار حقيقي على الموبايل كل يوم في الوقت اللي تختاره، وجواه خطة النهاردة.</p>' +
+      (pl ? '' : '<p class="cstatus err" style="margin:0 0 8px">اعمل خطة المذاكرة الأول عشان الإشعار يبقى فيه خطة.</p>') +
+      '<label class="lbl">وقت التذكير</label><input type="time" id="rmTime" class="inp" value="' + fmtTime(r.h, r.m) + '">' +
+      '<div class="settingsrow" style="margin-top:10px">' +
+      '<button class="btn primary small" id="rmOn" type="button">' + (r.on ? 'حدّث الوقت' : 'شغّل التذكير') + '</button>' +
+      (r.on ? '<button class="btn ghost small" id="rmOff" type="button">اقفله</button>' : '') +
+      '<button class="btn ghost small" id="rmTest" type="button">جرّب إشعار دلوقتي</button></div>' +
+      '<p class="cstatus" id="rmStatus">' + esc(remindStatusText(r, hasN)) + '</p>', null, 'تمام');
+    var a = $('rmOn'); if (a) a.onclick = turnOnReminder;
+    var b = $('rmOff'); if (b) b.onclick = turnOffReminder;
+    var c = $('rmTest'); if (c) c.onclick = testReminder;
   }
 
   /* ====================== الرئيسية ====================== */
@@ -916,6 +1052,9 @@
     openExamSetup: openExamSetup,
     openWeekly: openWeekly,
     openPlan: openPlan,
+    openRemind: openRemind,
+    openCup: openCup,
+    syncReminder: syncReminder,
     applyPhoto: applyPhoto,
     planAutoNote: planAutoNote,
     startChampion: function () {
@@ -924,5 +1063,11 @@
       startSession({ mode: 'champ', qs: shuffle(pool).slice(0, 10), minutes: 2, grade: App.gradeId() });
     }
   };
-  document.addEventListener('DOMContentLoaded', function () { setTimeout(build, 0); });
+  document.addEventListener('DOMContentLoaded', function () {
+    setTimeout(function () {
+      build();
+      try { syncReminder(); } catch (e) {}
+      if (window.__restoredFromBackup) { try { App.toast('رجّعنا تقدّمك من النسخة الاحتياطية'); } catch (e) {} }
+    }, 0);
+  });
 })();

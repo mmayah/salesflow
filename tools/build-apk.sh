@@ -48,17 +48,20 @@ if 'إصدار التطبيق' not in t:
 open(j,'w').write(t)
 PY
 
-# المانيفست: نفس المحتوى مع رقم إصدار جديد
-cp /tmp/apk/AndroidManifest.xml "$WORK/AndroidManifest.xml"
+# المانيفست: نفس المحتوى مع رقم إصدار جديد (المصدر في المستودع، و/tmp احتياطي)
+SRC="$REPO/tools/apk-src"
+MANIFEST_SRC="$SRC/AndroidManifest.xml"; [ -f "$MANIFEST_SRC" ] || MANIFEST_SRC=/tmp/apk/AndroidManifest.xml
+RES_SRC="$SRC/res"; [ -d "$RES_SRC" ] || RES_SRC=/tmp/apk/res
+cp "$MANIFEST_SRC" "$WORK/AndroidManifest.xml"
 sed -i "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$CODE\"/; s/android:versionName=\"[0-9.]*\"/android:versionName=\"$VER\"/" "$WORK/AndroidManifest.xml"
 
 # الغلاف (MainActivity) بيتترجم من المصدر كل مرة
-JAVA_SRC=/tmp/apk/java
+JAVA_SRC="$REPO/tools/apk-src/java"; [ -d "$JAVA_SRC" ] || JAVA_SRC=/tmp/apk/java
 JDK=/tmp/jdk/bin/javac
 DEX=/tmp/apk/dexout/classes.dex
 if [ -x "$JDK" ] && [ -f "$JAVA_SRC/com/mmayah/nogoom/MainActivity.java" ]; then
   rm -rf "$WORK/classes" "$WORK/dex"; mkdir -p "$WORK/classes" "$WORK/dex"
-  "$JDK" -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath "$SDK/android.jar" -cp "$SDK/android.jar" -d "$WORK/classes" "$JAVA_SRC/com/mmayah/nogoom/MainActivity.java"
+  "$JDK" -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath "$SDK/android.jar" -cp "$SDK/android.jar" -d "$WORK/classes" $(find "$JAVA_SRC" -name '*.java')
   "$SDK/d8" --lib "$SDK/android.jar" --min-api 21 --output "$WORK/dex" $(find "$WORK/classes" -name '*.class')
   DEX="$WORK/dex/classes.dex"
 else
@@ -66,7 +69,7 @@ else
 fi
 
 cd "$WORK"
-"$SDK/aapt" package -f -M AndroidManifest.xml -S /tmp/apk/res -A "$A" -I "$SDK/android.jar" -F unsigned.apk
+"$SDK/aapt" package -f -M AndroidManifest.xml -S "$RES_SRC" -A "$A" -I "$SDK/android.jar" -F unsigned.apk
 zip -q -j unsigned.apk "$DEX"
 "$SDK/zipalign" -f 4 unsigned.apk aligned.apk
 "$SDK/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:"$KS_PASS" --ks-key-alias "$KS_ALIAS" --min-sdk-version 21 --out "nogoom-v$VER.apk" aligned.apk

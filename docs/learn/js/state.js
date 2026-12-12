@@ -2,6 +2,9 @@
 (function () {
   var KEY = 'nogoom_profiles_v2';
   var OLD = 'nogoom_state_v1';
+  var BAK = KEY + '_bak';            // نسخة احتياطية دوّارة (الحالة اللي قبل آخر حفظ)
+  var SNAP = KEY + '_snap_';         // نسخة يومية تلقائية (آخر ٣ أيام)
+  /* ملاحظة مهمة: مفتاح التخزين KEY عمره ما يتغيّر — تغييره بيفصل تقدّم التلميذ عند التحديث */
 
   function blank(name, avatar) {
     return {
@@ -57,21 +60,53 @@
     /* بنحتفظ بالنسخة التالفة في مفتاح لوحده بدل ما نمسحها — عشان نقدر نرجع أي حاجة منها */
     try { if (raw) localStorage.setItem('nogoom_db_broken_' + Date.now(), String(raw).slice(0, 200000)); } catch (e) {}
   }
+  function parseDB(raw) {
+    if (!raw) return null;
+    try {
+      var d = JSON.parse(raw);
+      if (d && d.items && d.active && d.items[d.active]) {
+        for (var id in d.items) d.items[id] = normalize(d.items[id]);
+        return d;
+      }
+    } catch (e) {}
+    return null;
+  }
   function loadDB() {
     if (DB) return DB;
-    var raw = null;
+    var raw = null, bak = null;
     try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; }
-    if (raw) {
-      try {
-        var d = JSON.parse(raw);
-        if (d && d.items && d.active && d.items[d.active]) {
-          for (var id in d.items) d.items[id] = normalize(d.items[id]);
-          DB = d;
-          return DB;
-        }
-        quarantine(raw);
-      } catch (e) { quarantine(raw); }
+    try { bak = localStorage.getItem(BAK); } catch (e) { bak = null; }
+    var d = parseDB(raw);
+    if (d) { DB = d; return DB; }
+    if (raw) quarantine(raw);
+    /* الأساسي ضاع أو بايظ: نرجّع من النسخة الاحتياطية بدل ما نبدأ من الصفر */
+    var b = parseDB(bak);
+    if (!b) {
+      var b2 = null;
+      try { b2 = localStorage.getItem(BAK + '2'); } catch (e) { b2 = null; }
+      b = parseDB(b2);
+      if (b2 && !b) quarantine(b2);
     }
+    if (!b) {
+      /* آخر حل: أحدث نسخة يومية محفوظة */
+      try {
+        var snaps = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var sk = localStorage.key(i);
+          if (sk && sk.indexOf(SNAP) === 0) snaps.push(sk);
+        }
+        snaps.sort();
+        for (var j = snaps.length - 1; j >= 0 && !b; j--) b = parseDB(localStorage.getItem(snaps[j]));
+      } catch (e) {}
+    }
+    if (b) {
+      DB = b;
+      try { localStorage.setItem(KEY, JSON.stringify(b)); } catch (e) {}
+      try { localStorage.setItem(BAK, JSON.stringify(b)); } catch (e) {}
+      try { window.__restoredFromBackup = true; } catch (e) {}
+      return DB;
+    }
+    if (bak) quarantine(bak);
     // ترحيل من النسخة القديمة (ملف واحد)
     var old = null;
     try { old = localStorage.getItem(OLD); } catch (e) {}
@@ -90,8 +125,37 @@
   }
   /* الحفظ مؤجل: الضغط على زرار (زي شراء لعبة) مايقفش على كتابة localStorage */
   var saveTimer = null;
+  function snapToday(json) {
+    try {
+      var k = SNAP + today();
+      /* نسخة اليوم بتتحدّث لأفضل حالة وصلها النهاردة (مش أول حالة بس) */
+      var old = null;
+      try { old = localStorage.getItem(k); } catch (e) { old = null; }
+      var oldS = 0, newS = 0;
+      try { var od = parseDB(old); if (od) for (var oid in od.items) oldS += totalStarsOf(od.items[oid]); } catch (e) {}
+      try { var nd = JSON.parse(json); if (nd && nd.items) for (var nid in nd.items) newS += totalStarsOf(nd.items[nid]); } catch (e) {}
+      if (!old || newS >= oldS) localStorage.setItem(k, json);
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var kk = localStorage.key(i);
+        if (kk && kk.indexOf(SNAP) === 0) keys.push(kk);
+      }
+      keys.sort();
+      while (keys.length > 3) { try { localStorage.removeItem(keys.shift()); } catch (e) {} }
+    } catch (e) {}
+  }
   function writeNow() {
-    try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
+    try {
+      var json = JSON.stringify(DB);
+      var prev = null;
+      try { prev = localStorage.getItem(KEY); } catch (e) { prev = null; }
+      try { localStorage.setItem(KEY, json); } catch (e) {}
+      /* BAK = آخر حالة سليمة اتكتبت (لو الأساسي اتقطع أو اتقرص)
+         BAK2 = الحالة اللي قبلها (لو الأساسي اتكتب فيه كلام غلط من البرنامج نفسه) */
+      try { localStorage.setItem(BAK, json); } catch (e) {}
+      if (prev && prev.length > 2) { try { localStorage.setItem(BAK + '2', prev); } catch (e) {} }
+      snapToday(json);
+    } catch (e) {}
   }
   function saveDB() {
     if (saveTimer) return;
@@ -386,6 +450,32 @@
       if (!s.limitMinutes) return -1;
       var used = (s.usedDate === today()) ? s.usedMinutes : 0;
       return Math.max(0, s.limitMinutes - used);
+    },
+
+    /* ---------- نسخ محفوظة على الجهاز ---------- */
+    localBackups: function () {
+      var out = [];
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!k || k.indexOf(SNAP) !== 0) continue;
+          var d = parseDB(localStorage.getItem(k));
+          if (!d) continue;
+          var st = 0, n = 0;
+          for (var id in d.items) { st += totalStarsOf(d.items[id]); n++; }
+          out.push({ key: k, date: k.slice(SNAP.length), stars: st, profiles: n });
+        }
+      } catch (e) {}
+      out.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+      return out;
+    },
+    restoreLocal: function (key) {
+      var raw = null;
+      try { raw = localStorage.getItem(key); } catch (e) {}
+      var d = parseDB(raw);
+      if (!d) return false;
+      DB = d; S = d.items[d.active]; writeNow();
+      return true;
     },
 
     /* ---------- نسخة احتياطية ---------- */
