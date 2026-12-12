@@ -1,0 +1,2278 @@
+{
+ "id": "english",
+ "name": "اللغة الإنجليزية",
+ "color": "#7950F2",
+ "icon": "abc",
+ "unitLabel": "كتاب الوزارة 2027",
+ "core": true,
+ "stages": [
+  {
+   "title": "Personal Identity: vocabulary, reading and the present perfect",
+   "unit": "Unit 1 · Personal Identity",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"background\" means:",
+     "options": [
+      "where someone comes from",
+      "who a person is",
+      "learning about yourself",
+      "a high opinion of someone"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"identity\" means:",
+     "options": [
+      "who a person is",
+      "where someone comes from",
+      "a difficult situation",
+      "a plan"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"self-discovery\" means:",
+     "options": [
+      "learning more about who you are",
+      "travelling alone",
+      "finding a new school",
+      "helping other people"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"value\" (as a verb) means:",
+     "options": [
+      "to have a high opinion of someone or something",
+      "to sell something",
+      "to change something",
+      "to forget something"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"strength\" in the unit means:",
+     "options": [
+      "the ability to recover from difficult situations",
+      "the colour of your eyes",
+      "the size of your body",
+      "a kind of homework"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"confidence\" means:",
+     "options": [
+      "feeling sure about yourself",
+      "feeling tired",
+      "feeling angry",
+      "feeling bored"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "If too much homework makes students worried, they feel:",
+     "options": [
+      "stressed",
+      "popular",
+      "unique",
+      "curious"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"individuality\" is close in meaning to:",
+     "options": [
+      "being different and unique",
+      "being the same as others",
+      "being lazy",
+      "being rich"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "A person who is \"outgoing\" is:",
+     "options": [
+      "friendly and likes meeting people",
+      "quiet and shy",
+      "angry all the time",
+      "always late"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "In \"Who I Am Beyond My Looks\", Ahmed is:",
+     "options": [
+      "15 years old and lives in Giza",
+      "13 years old and lives in Cairo",
+      "16 years old and lives in Alexandria",
+      "18 years old and lives in Aswan"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 reading text."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Ahmed believes that listening is one of his:",
+     "options": [
+      "strengths",
+      "weaknesses",
+      "problems",
+      "hobbies"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 reading text."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "What makes Ahmed feel stressed?",
+     "options": [
+      "social media",
+      "his teachers",
+      "his homework",
+      "his neighbours"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 reading text."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Ahmed's main message is that:",
+     "options": [
+      "being real is more important than being popular",
+      "you must look perfect to fit in",
+      "social media is always useful",
+      "school is only about marks"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 reading text."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Ahmed says his family values:",
+     "options": [
+      "hard work and kindness",
+      "money and fame",
+      "travel and sport",
+      "music and art"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 reading text."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "In \"The Mirror Moment\", Nour loves drawing:",
+     "options": [
+      "faces, not perfect ones but real ones",
+      "cars and buildings",
+      "animals only",
+      "maps"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 reading text."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Ms. Hanan asked the students to create:",
+     "options": [
+      "an Identity Map",
+      "a garden",
+      "a robot",
+      "a short story"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 reading text."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Nour kept to herself and found comfort in:",
+     "options": [
+      "her sketchbook",
+      "the school garden",
+      "the library",
+      "sports"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 reading text."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Zeina in \"The School Garden Project\" is:",
+     "options": [
+      "a new student at a preparatory school",
+      "a teacher",
+      "the headteacher",
+      "a gardener"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 story."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Zeina wanted to change the school playground because it was:",
+     "options": [
+      "large, empty and grey",
+      "small and beautiful",
+      "full of trees",
+      "new and modern"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 story."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Zeina's friend Nancy is described as:",
+     "options": [
+      "kind and always honest about how she feels",
+      "quiet and unfriendly",
+      "the best student in class",
+      "a new teacher"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 story."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "The present perfect is formed with:",
+     "options": [
+      "have / has + past participle",
+      "was / were + verb-ing",
+      "do / does + verb",
+      "will + verb"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Which sentence is in the present perfect?",
+     "options": [
+      "She has finished her homework.",
+      "She finished her homework yesterday.",
+      "She is finishing her homework.",
+      "She will finish her homework."
+     ],
+     "answer": 0,
+     "explain": "Unit 1 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "We use \"since\" with:",
+     "options": [
+      "a point in time (since 2019)",
+      "a period of time (since five years)",
+      "a future time",
+      "a place"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "We use \"for\" with:",
+     "options": [
+      "a period of time (for five years)",
+      "a point in time",
+      "a day of the week",
+      "a place"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Which sentence uses \"since\" correctly?",
+     "options": [
+      "They have lived here since 2019.",
+      "They have lived here for 2019.",
+      "They live here since 2019.",
+      "They are living here since 2019."
+     ],
+     "answer": 0,
+     "explain": "Unit 1 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "\"Have you ever been to London?\" asks about:",
+     "options": [
+      "experience in your life",
+      "a future plan",
+      "a past habit",
+      "a present action"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "The word \"yet\" is used mainly in:",
+     "options": [
+      "negatives and questions",
+      "affirmative sentences only",
+      "the past simple only",
+      "commands"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Choose the correct negative form:",
+     "options": [
+      "He hasn't finished his project yet.",
+      "He haven't finished his project yet.",
+      "He didn't finished his project yet.",
+      "He not has finished his project yet."
+     ],
+     "answer": 0,
+     "explain": "Unit 1 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "\"She has just arrived\" means:",
+     "options": [
+      "she arrived a short time ago",
+      "she will arrive soon",
+      "she never arrived",
+      "she arrived last year"
+     ],
+     "answer": 0,
+     "explain": "Unit 1 grammar."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "The present perfect uses the past participle of the verb.",
+     "answer": true,
+     "explain": "Unit 1 grammar."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "\"I have saw that film\" is a correct sentence.",
+     "answer": false,
+     "explain": "The past participle of \"see\" is \"seen\"."
+    },
+    {
+     "type": "tf",
+     "topic": "Reading",
+     "q": "Ahmed thinks that being popular is more important than being real.",
+     "answer": false,
+     "explain": "He says the opposite."
+    },
+    {
+     "type": "tf",
+     "topic": "Vocabulary",
+     "q": "Self-discovery means learning more about who you are.",
+     "answer": true,
+     "explain": "Unit 1 vocabulary."
+    }
+   ]
+  },
+  {
+   "title": "Communication, challenges and the third conditional",
+   "unit": "Unit 2 · Communication, Challenges and Solutions",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "A \"proposal\" is:",
+     "options": [
+      "a plan or suggestion for others to consider",
+      "a kind of exam",
+      "a written apology",
+      "a piece of furniture"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"determination\" means:",
+     "options": [
+      "the strong will to keep trying",
+      "the fear of failing",
+      "a short rest",
+      "a kind of talent"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"courage\" means:",
+     "options": [
+      "the ability to do something difficult or frightening",
+      "the ability to run fast",
+      "a way of speaking",
+      "a kind of project"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "A \"talent\" is:",
+     "options": [
+      "a natural ability to do something well",
+      "a school subject",
+      "a kind of tool",
+      "a difficult problem"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"shared\" in \"a shared project\" means:",
+     "options": [
+      "done or used by more than one person",
+      "kept by one person only",
+      "finished quickly",
+      "very expensive"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "If someone \"deserves\" something, they:",
+     "options": [
+      "have earned it",
+      "have lost it",
+      "have forgotten it",
+      "have bought it"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"research\" means:",
+     "options": [
+      "careful study to find new facts",
+      "a short break",
+      "a kind of game",
+      "a type of building"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "In \"The Silent Dinner\", the text is mainly about:",
+     "options": [
+      "families trying to stay connected",
+      "a cooking competition",
+      "a school exam",
+      "a football match"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 reading."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Ms. Hoda is:",
+     "options": [
+      "the biology teacher",
+      "the headteacher",
+      "Zeina's mother",
+      "a student"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 story."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Ms. Hoda liked Zeina's:",
+     "options": [
+      "determination",
+      "cooking",
+      "singing",
+      "painting"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 story."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "In the garden project, Nancy was good with:",
+     "options": [
+      "tools",
+      "painting",
+      "organisation",
+      "sport"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 story."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "In the garden project, Noha loved:",
+     "options": [
+      "painting",
+      "tools",
+      "running",
+      "reading"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 story."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Zeina helped everyone feel confident about:",
+     "options": [
+      "their talents",
+      "their marks",
+      "their clothes",
+      "their holidays"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 story."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "The third conditional talks about:",
+     "options": [
+      "unreal situations in the past",
+      "real plans for the future",
+      "habits in the present",
+      "general truths"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "The third conditional is formed with:",
+     "options": [
+      "If + past perfect, would have + past participle",
+      "If + present simple, will + verb",
+      "If + past simple, would + verb",
+      "If + present perfect, would + verb"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Which third conditional sentence is correct?",
+     "options": [
+      "If I had studied hard, I would have passed the exam.",
+      "If I have studied hard, I'd have passed the exam.",
+      "If I studied hard, I would have passed the exam.",
+      "If I had studied hard, I will pass the exam."
+     ],
+     "answer": 0,
+     "explain": "Unit 2 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Choose the correct form of the verb in: If she had left early, she ... the train.",
+     "options": [
+      "would have caught, she would have caught the train.",
+      "If she had left early, she would have catch the train.",
+      "If she left early, she would have caught the train.",
+      "If she has left early, she would catch the train."
+     ],
+     "answer": 0,
+     "explain": "Unit 2 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Which sentence corrects: If we had brought the map, we won't have got lost?",
+     "options": [
+      "If we had brought the map, we wouldn't have got lost., we wouldn't have got lost.",
+      "If we had brought the map, we won't have got lost.",
+      "If we brought the map, we wouldn't have got lost.",
+      "If we have brought the map, we wouldn't get lost."
+     ],
+     "answer": 0,
+     "explain": "Unit 2 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "\"If they had scored one more goal, they would have won\" means:",
+     "options": [
+      "they did not score and did not win",
+      "they scored and won",
+      "they will score and win",
+      "they always win"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "In the third conditional, the result clause uses:",
+     "options": [
+      "would have + past participle",
+      "will have + past participle",
+      "would + present",
+      "have + past participle only"
+     ],
+     "answer": 0,
+     "explain": "Unit 2 grammar."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "The third conditional describes an imaginary situation in the past.",
+     "answer": true,
+     "explain": "Unit 2 grammar."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "\"If I had known, I would have helped\" means I did not know.",
+     "answer": true,
+     "explain": "Unreal past situation."
+    },
+    {
+     "type": "tf",
+     "topic": "Reading",
+     "q": "Zeina's idea became a shared project with other students.",
+     "answer": true,
+     "explain": "Unit 2 story."
+    },
+    {
+     "type": "tf",
+     "topic": "Vocabulary",
+     "q": "Courage means being afraid of everything.",
+     "answer": false,
+     "explain": "It means the ability to face difficulty."
+    }
+   ]
+  },
+  {
+   "title": "Artificial intelligence: robot teachers and smart robots",
+   "unit": "Unit 3 · Artificial Intelligence",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "In \"A Robot Teacher\", Sara walked into her classroom on:",
+     "options": [
+      "a rainy morning",
+      "a sunny afternoon",
+      "a cold evening",
+      "the first day of school"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 reading."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Instead of her teacher, Sara found in the classroom:",
+     "options": [
+      "a shiny robot",
+      "a new student",
+      "an empty room",
+      "a video screen"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 reading."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "The students in the story missed:",
+     "options": [
+      "their real teacher",
+      "their books",
+      "the school garden",
+      "their homework"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 reading."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "The story shows that AI cannot:",
+     "options": [
+      "replace humans",
+      "help students",
+      "answer questions",
+      "save time"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 reading."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "The story of Sara and the robot is:",
+     "options": [
+      "surprising",
+      "ordinary",
+      "boring",
+      "sad"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 reading."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"ordinary\" is the opposite of:",
+     "options": [
+      "surprising",
+      "normal",
+      "usual",
+      "simple"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "An \"app\" is:",
+     "options": [
+      "a program you use on a phone or computer",
+      "a kind of robot",
+      "a school subject",
+      "a type of exam"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"artificial\" means:",
+     "options": [
+      "made by people, not natural",
+      "found in nature",
+      "very old",
+      "very expensive"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "If a machine can \"replace\" a person, it can:",
+     "options": [
+      "take that person's place",
+      "help that person only",
+      "be broken by that person",
+      "copy that person's name"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "In \"In the future robots will be used in many fields of life\", the verb is in:",
+     "options": [
+      "the future passive",
+      "the present perfect",
+      "the past simple",
+      "the third conditional"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 target language."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "The future passive is formed with:",
+     "options": [
+      "will be + past participle",
+      "will + past participle",
+      "will have + verb",
+      "be + verb-ing"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Choose the correct future passive sentence:",
+     "options": [
+      "Schoolwork will be checked by teacher robots.",
+      "Schoolwork will checked by teacher robots.",
+      "Schoolwork will be check by teacher robots.",
+      "Schoolwork will be checking by teacher robots."
+     ],
+     "answer": 0,
+     "explain": "Unit 3 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Which sentence correctly uses the future passive about homework?",
+     "options": [
+      "Homework will be sent to students online.",
+      "Homework will sent to students online.",
+      "Homework will be send to students online.",
+      "Homework will sending to students online."
+     ],
+     "answer": 0,
+     "explain": "Unit 3 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "In the future passive sentence \"The car will be repaired\", who repairs the car?",
+     "options": [
+      "Someone else, not the subject of the sentence",
+      "The car itself",
+      "Nobody",
+      "The writer"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Choose the correct passive sentence about the past:",
+     "options": [
+      "The robot was tested yesterday.",
+      "The robot were tested yesterday.",
+      "The robot did tested yesterday.",
+      "The robot was test yesterday."
+     ],
+     "answer": 0,
+     "explain": "Unit 3 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ideas",
+     "q": "From the unit, using AI in learning can:",
+     "options": [
+      "help students study and get information",
+      "stop all learning",
+      "make teachers unnecessary",
+      "prevent reading"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 ideas."
+    },
+    {
+     "type": "mcq",
+     "topic": "Ideas",
+     "q": "A good habit with smart technology is to:",
+     "options": [
+      "use it wisely and safely",
+      "share all your personal information",
+      "use it all night",
+      "believe everything online"
+     ],
+     "answer": 0,
+     "explain": "Unit 3 ideas."
+    },
+    {
+     "type": "tf",
+     "topic": "Reading",
+     "q": "In \"A Robot Teacher\", the robot replaced the teacher for the whole year.",
+     "answer": false,
+     "explain": "It was a surprising one-day event in the story."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "The future passive uses \"will be\" + past participle.",
+     "answer": true,
+     "explain": "Unit 3 grammar."
+    },
+    {
+     "type": "tf",
+     "topic": "Ideas",
+     "q": "AI can replace all human teachers completely.",
+     "answer": false,
+     "explain": "The unit shows AI cannot replace humans."
+    },
+    {
+     "type": "tf",
+     "topic": "Vocabulary",
+     "q": "Artificial means natural.",
+     "answer": false,
+     "explain": "It means made by people."
+    }
+   ]
+  },
+  {
+   "title": "Screen time and modal verbs",
+   "unit": "Unit 4 · Screen Time",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Too much screen time can negatively affect:",
+     "options": [
+      "mental health and sleep routines",
+      "only your eyes",
+      "your handwriting",
+      "your height"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 reading."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Many teenagers spend so much time on their phones that they forget:",
+     "options": [
+      "to take part in real-life activities",
+      "to eat",
+      "to sleep",
+      "to go to school"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 reading."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Too much screen time can cause:",
+     "options": [
+      "health problems and lower school results",
+      "better marks",
+      "more sleep",
+      "stronger eyes"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 reading."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Technology also gives students the chance to:",
+     "options": [
+      "access information instantly and collaborate with students around the world",
+      "avoid all homework",
+      "sleep more",
+      "copy exams"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 reading."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "The key, according to the passage, is:",
+     "options": [
+      "learning to control technology instead of letting it control you",
+      "stopping using technology",
+      "buying a new phone",
+      "using screens only at night"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 reading."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "The main idea of the passage is that digital technology:",
+     "options": [
+      "has both positive and negative effects on teenagers",
+      "should be banned in schools",
+      "is useless for learning",
+      "is only for games"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 reading."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Sarah spends on her phone daily:",
+     "options": [
+      "a very long time (several hours)",
+      "four minutes",
+      "one hour only",
+      "no time at all"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 listening."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "Sarah's teacher suggests that she should:",
+     "options": [
+      "set limits and balance activities",
+      "stop using technology completely",
+      "buy a new phone",
+      "use her phone only at night"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 listening."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "To balance her screen time, Sarah plans to:",
+     "options": [
+      "join the library and play basketball",
+      "only watch films",
+      "sleep all day",
+      "buy new games"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 listening."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "\"Should\" is used to:",
+     "options": [
+      "give advice",
+      "give an order",
+      "ask about the past",
+      "show ability"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "\"Must\" is used to:",
+     "options": [
+      "express a strong obligation",
+      "give a choice",
+      "talk about the past",
+      "show a habit"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Choose the correct sentence:",
+     "options": [
+      "You mustn't make noise in the library.",
+      "You don't must make noise in the library.",
+      "You mustn't to make noise in the library.",
+      "You not must make noise in the library."
+     ],
+     "answer": 0,
+     "explain": "Unit 4 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Which sentence is correct about crossing the road?",
+     "options": [
+      "You mustn't cross the road when the light is red.",
+      "You must cross the road when the light is red.",
+      "You mustn't to cross the road when the light is red.",
+      "You don't must cross the road when the light is red."
+     ],
+     "answer": 0,
+     "explain": "Unit 4 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Which sentence gives correct advice about passwords?",
+     "options": [
+      "You should use a strong password.",
+      "You should to use a strong password.",
+      "You should uses a strong password.",
+      "You should using a strong password."
+     ],
+     "answer": 0,
+     "explain": "Unit 4 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Which sentence is correct about helping elderly people?",
+     "options": [
+      "We must help elderly people.",
+      "We must to help elderly people.",
+      "We musts help elderly people.",
+      "We must helping elderly people."
+     ],
+     "answer": 0,
+     "explain": "Unit 4 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "After a modal verb, the main verb comes:",
+     "options": [
+      "in the infinitive without \"to\"",
+      "in the past participle",
+      "with \"to\"",
+      "in the -ing form"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "\"You mustn't\" is closest in meaning to:",
+     "options": [
+      "you are not allowed to",
+      "you don't have to",
+      "you should try to",
+      "you may want to"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "\"Can\" in \"You can use technological tools wisely\" expresses:",
+     "options": [
+      "possibility or permission",
+      "strong obligation",
+      "prohibition",
+      "past ability only"
+     ],
+     "answer": 0,
+     "explain": "Unit 4 grammar."
+    },
+    {
+     "type": "tf",
+     "topic": "Reading",
+     "q": "The passage says technology has only negative effects.",
+     "answer": false,
+     "explain": "It has both positive and negative effects."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "After \"must\" we add \"to\" before the main verb.",
+     "answer": false,
+     "explain": "We use the infinitive without \"to\"."
+    },
+    {
+     "type": "tf",
+     "topic": "Reading",
+     "q": "Limiting screen time helps your health and sleep.",
+     "answer": true,
+     "explain": "Unit 4 reading."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "\"Should\" is weaker advice than \"must\".",
+     "answer": true,
+     "explain": "Should gives advice; must shows strong obligation."
+    }
+   ]
+  },
+  {
+   "title": "Design thinking and imperatives",
+   "unit": "Unit 5 · Design Thinking",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Design thinking",
+     "q": "The first step in design thinking is to:",
+     "options": [
+      "identify the problem by talking to users",
+      "build a prototype",
+      "test the product",
+      "sell the product"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 language in use."
+    },
+    {
+     "type": "mcq",
+     "topic": "Design thinking",
+     "q": "After identifying the problem, the next step is to:",
+     "options": [
+      "define the problem clearly",
+      "test with users",
+      "stop the project",
+      "buy materials"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 language in use."
+    },
+    {
+     "type": "mcq",
+     "topic": "Design thinking",
+     "q": "After defining the problem, designers should:",
+     "options": [
+      "brainstorm many different solutions",
+      "choose the first idea",
+      "test the product",
+      "close the project"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 language in use."
+    },
+    {
+     "type": "mcq",
+     "topic": "Design thinking",
+     "q": "After brainstorming, the next step is to:",
+     "options": [
+      "build a simple prototype to test",
+      "start selling",
+      "write a report",
+      "hire new staff"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 language in use."
+    },
+    {
+     "type": "mcq",
+     "topic": "Design thinking",
+     "q": "The last step mentioned in the lesson is to:",
+     "options": [
+      "test the prototype with real users",
+      "build a factory",
+      "design a logo",
+      "print the plan"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 language in use."
+    },
+    {
+     "type": "mcq",
+     "topic": "Design thinking",
+     "q": "A \"prototype\" is:",
+     "options": [
+      "a simple first model used to test an idea",
+      "a finished product for sale",
+      "a written report",
+      "a kind of meeting"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Design thinking",
+     "q": "Design thinking helps designers to:",
+     "options": [
+      "understand users and create useful solutions",
+      "avoid talking to people",
+      "work without a plan",
+      "copy other products"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 ideas."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"attractive\" means:",
+     "options": [
+      "pleasant or fashionable to look at",
+      "very heavy",
+      "difficult to use",
+      "cheap"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"creativity\" means:",
+     "options": [
+      "the ability to make new ideas",
+      "the ability to run fast",
+      "a kind of tool",
+      "a type of school"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "In design, besides style, what is important?",
+     "options": [
+      "how well the product works",
+      "the price only",
+      "the colour only",
+      "the size of the box"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 ideas."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Imperatives are used to:",
+     "options": [
+      "give commands or instructions",
+      "ask about the past",
+      "describe the future",
+      "show possession"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "A positive imperative is formed with:",
+     "options": [
+      "the base form of the verb",
+      "the past participle",
+      "\"to\" + verb",
+      "the -ing form"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Choose the correct positive imperative:",
+     "options": [
+      "Brainstorm as many ideas as possible.",
+      "You brainstorm as many ideas as possible.",
+      "To brainstorm as many ideas as possible.",
+      "Brainstorming as many ideas as possible."
+     ],
+     "answer": 0,
+     "explain": "Unit 5 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "A negative imperative is formed with:",
+     "options": [
+      "Do not (Don't) + base verb",
+      "Not + verb",
+      "No + verb-ing",
+      "Don't to + verb"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Choose the correct negative imperative:",
+     "options": [
+      "Don't waste materials.",
+      "Not waste materials.",
+      "Don't to waste materials.",
+      "No wasting materials."
+     ],
+     "answer": 0,
+     "explain": "Unit 5 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Sequence adverbs used to order steps include:",
+     "options": [
+      "first, next, then, finally",
+      "however, although, but",
+      "because, so, since",
+      "always, never, sometimes"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Choose the correct order:",
+     "options": [
+      "First, identify the problem. Next, define it clearly. Then, brainstorm. Finally, test.",
+      "First, test. Next, brainstorm. Then, identify. Finally, define.",
+      "Then, identify. First, test. Finally, define. Next, brainstorm.",
+      "Next, identify. First, test. Then, brainstorm. Finally, define."
+     ],
+     "answer": 0,
+     "explain": "Unit 5 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "\"First, identify the problem by talking to users\" is an example of:",
+     "options": [
+      "an imperative with a sequence adverb",
+      "a question",
+      "a past tense sentence",
+      "a passive sentence"
+     ],
+     "answer": 0,
+     "explain": "Unit 5 grammar."
+    },
+    {
+     "type": "tf",
+     "topic": "Design thinking",
+     "q": "A prototype is a final product ready for sale.",
+     "answer": false,
+     "explain": "It is a simple first model for testing."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "Imperatives start with the base form of the verb.",
+     "answer": true,
+     "explain": "Unit 5 grammar."
+    },
+    {
+     "type": "tf",
+     "topic": "Design thinking",
+     "q": "Talking to users helps designers understand the real problem.",
+     "answer": true,
+     "explain": "Unit 5 ideas."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "We use \"Don't\" to make a negative imperative.",
+     "answer": true,
+     "explain": "Unit 5 grammar."
+    }
+   ]
+  },
+  {
+   "title": "Stories and reported statements",
+   "unit": "Unit 6 · The Power of Stories",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Stories",
+     "q": "The elements of a story include:",
+     "options": [
+      "setting, conflict, climax and solution",
+      "title, author and price",
+      "pages, cover and font",
+      "verbs, nouns and adjectives"
+     ],
+     "answer": 0,
+     "explain": "Unit 6 learning outcomes."
+    },
+    {
+     "type": "mcq",
+     "topic": "Stories",
+     "q": "The \"setting\" of a story is:",
+     "options": [
+      "where and when the story happens",
+      "the main problem",
+      "the end of the story",
+      "the writer"
+     ],
+     "answer": 0,
+     "explain": "Unit 6 elements."
+    },
+    {
+     "type": "mcq",
+     "topic": "Stories",
+     "q": "The \"conflict\" in a story is:",
+     "options": [
+      "the main problem or struggle",
+      "the place of the story",
+      "the last sentence",
+      "the moral"
+     ],
+     "answer": 0,
+     "explain": "Unit 6 elements."
+    },
+    {
+     "type": "mcq",
+     "topic": "Stories",
+     "q": "The \"climax\" of a story is:",
+     "options": [
+      "the most exciting or important moment",
+      "the beginning",
+      "the title",
+      "the writer's name"
+     ],
+     "answer": 0,
+     "explain": "Unit 6 elements."
+    },
+    {
+     "type": "mcq",
+     "topic": "Stories",
+     "q": "The \"solution\" of a story is:",
+     "options": [
+      "how the problem is solved",
+      "how the story starts",
+      "who wrote the story",
+      "where it happens"
+     ],
+     "answer": 0,
+     "explain": "Unit 6 elements."
+    },
+    {
+     "type": "mcq",
+     "topic": "Stories",
+     "q": "Stories are not only for fun; they can also:",
+     "options": [
+      "teach us lessons and help us see problems in new ways",
+      "replace school books completely",
+      "make us forget our problems forever",
+      "cost a lot of money"
+     ],
+     "answer": 0,
+     "explain": "Unit 6 ideas."
+    },
+    {
+     "type": "mcq",
+     "topic": "Stories",
+     "q": "A \"moral\" in a story is:",
+     "options": [
+      "the lesson the story teaches",
+      "the place of the story",
+      "the main character",
+      "the title"
+     ],
+     "answer": 0,
+     "explain": "Unit 6 vocabulary."
+    },
+    {
+     "type": "mcq",
+     "topic": "Stories",
+     "q": "Reading stories helps students to:",
+     "options": [
+      "understand other people's feelings",
+      "avoid all problems",
+      "become famous",
+      "stop reading"
+     ],
+     "answer": 0,
+     "explain": "Unit 6 ideas."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "In reported statements we:",
+     "options": [
+      "report what someone said without quoting exact words",
+      "always use quotation marks",
+      "repeat the exact words",
+      "ask a question"
+     ],
+     "answer": 0,
+     "explain": "Unit 6 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "When we report \"I play tennis\", it becomes:",
+     "options": [
+      "He said that he played tennis.",
+      "He said that he plays tennis.",
+      "He said that I played tennis.",
+      "He says that he played tennis."
+     ],
+     "answer": 0,
+     "explain": "Unit 6 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "In reported speech, present simple usually changes to:",
+     "options": [
+      "past simple",
+      "present perfect",
+      "future",
+      "present continuous"
+     ],
+     "answer": 0,
+     "explain": "Unit 6 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "In reported speech, pronouns change depending on:",
+     "options": [
+      "who is speaking and to whom",
+      "the time of day",
+      "the place only",
+      "the length of the sentence"
+     ],
+     "answer": 0,
+     "explain": "Unit 6 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Choose the correct reported statement:",
+     "options": [
+      "Nour said that she was happy.",
+      "Nour said that she is happy.",
+      "Nour said that I was happy.",
+      "Nour said she happy."
+     ],
+     "answer": 0,
+     "explain": "Unit 6 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "How do we report: \"I need to read more\"?",
+     "options": [
+      "Omar said that he needed to read more.",
+      "Omar said that he needs to read more.",
+      "Omar said that he need to read more.",
+      "Omar said he needing to read more."
+     ],
+     "answer": 0,
+     "explain": "Unit 6 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Which sentence correctly reports what Ali told Omar about stories?",
+     "options": [
+      "Ali told Omar that stories could teach him more than he expected.",
+      "Ali told Omar that stories can teach him more than he expected.",
+      "Ali told to Omar that stories could teach him.",
+      "Ali said Omar that stories could teach him."
+     ],
+     "answer": 0,
+     "explain": "Unit 6 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "In reported speech, time expressions usually:",
+     "options": [
+      "change (today becomes that day)",
+      "stay exactly the same",
+      "disappear",
+      "become questions"
+     ],
+     "answer": 0,
+     "explain": "Unit 6 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "\"I will help you\" reported becomes:",
+     "options": [
+      "He said that he would help me.",
+      "He said that he will help me.",
+      "He said that he helps me.",
+      "He said that he is helping me."
+     ],
+     "answer": 0,
+     "explain": "Unit 6 grammar."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "After \"said\", we can use \"that\":",
+     "options": [
+      "yes, it can be used or left out",
+      "no, never",
+      "only in questions",
+      "only in the past"
+     ],
+     "answer": 0,
+     "explain": "Unit 6 grammar."
+    },
+    {
+     "type": "tf",
+     "topic": "Stories",
+     "q": "The climax is the most exciting moment in a story.",
+     "answer": true,
+     "explain": "Unit 6 elements."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "In reported speech, present simple often becomes past simple.",
+     "answer": true,
+     "explain": "Unit 6 grammar."
+    },
+    {
+     "type": "tf",
+     "topic": "Stories",
+     "q": "Stories can teach us lessons about life.",
+     "answer": true,
+     "explain": "Unit 6 ideas."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "In reported speech we always use quotation marks.",
+     "answer": false,
+     "explain": "We report the words without quoting them."
+    }
+   ]
+  },
+  {
+   "title": "Grammar review: tenses, conditionals, passives, modals and reported speech",
+   "unit": "Review · Grammar",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "Choose the correct sentence with \"already\":",
+     "options": [
+      "She has already finished her homework.",
+      "She already has finished her homework.",
+      "She has finished already her homework.",
+      "She already finished has her homework."
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "Choose the correct sentence with \"never\":",
+     "options": [
+      "I have never seen this film.",
+      "I never have seen this film.",
+      "I have seen never this film.",
+      "I never saw have this film."
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "Complete: We have known each other ... childhood.",
+     "options": [
+      "since",
+      "for",
+      "from",
+      "during"
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Present perfect",
+     "q": "Complete: She has worked here ... three years.",
+     "options": [
+      "for",
+      "since",
+      "from",
+      "ago"
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Third conditional",
+     "q": "Complete: If they had left earlier, they ... the bus.",
+     "options": [
+      "would have caught",
+      "would catch",
+      "will catch",
+      "have caught"
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Third conditional",
+     "q": "Complete: If I ... about the meeting, I would have come.",
+     "options": [
+      "had known",
+      "knew",
+      "have known",
+      "know"
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Future passive",
+     "q": "Complete: A new library ... next year.",
+     "options": [
+      "will be built",
+      "will build",
+      "will be building",
+      "is built next year"
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Future passive",
+     "q": "Complete: These books ... to the students tomorrow.",
+     "options": [
+      "will be given",
+      "will give",
+      "will be giving",
+      "are given tomorrow"
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Modals",
+     "q": "Complete: You ... eat in the classroom. It is not allowed.",
+     "options": [
+      "mustn't",
+      "don't have to",
+      "should",
+      "can"
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Modals",
+     "q": "Complete: Students ... respect their teachers.",
+     "options": [
+      "must",
+      "mustn't",
+      "needn't",
+      "can't"
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Modals",
+     "q": "Complete: You ... see a doctor if you feel ill.",
+     "options": [
+      "should",
+      "mustn't",
+      "can't",
+      "needn't"
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Imperatives",
+     "q": "Choose the correct imperative:",
+     "options": [
+      "Open your books, please.",
+      "You open your books, please.",
+      "To open your books, please.",
+      "Opening your books, please."
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Imperatives",
+     "q": "Which negative imperative is correct in a safety warning?",
+     "options": [
+      "Don't touch the wires.",
+      "Not touch the wires.",
+      "Don't to touch the wires.",
+      "No touching the wires."
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reported speech",
+     "q": "Report: \"I am tired,\" said Mona.",
+     "options": [
+      "Mona said that she was tired.",
+      "Mona said that she is tired.",
+      "Mona said that I was tired.",
+      "Mona said she tired."
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reported speech",
+     "q": "Report: \"We will visit the museum,\" they said.",
+     "options": [
+      "They said that they would visit the museum.",
+      "They said that they will visit the museum.",
+      "They said that we would visit the museum.",
+      "They said they visit the museum."
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reported speech",
+     "q": "Report: \"I can help you,\" said Ali.",
+     "options": [
+      "Ali said that he could help me.",
+      "Ali said that he can help me.",
+      "Ali said that I could help him.",
+      "Ali said that he could help you."
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reported speech",
+     "q": "In reported speech, \"tomorrow\" usually becomes:",
+     "options": [
+      "the next day",
+      "today",
+      "yesterday",
+      "this day"
+     ],
+     "answer": 0,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "After modal verbs we use the base form of the verb without \"to\".",
+     "answer": true,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "The third conditional uses \"would have\" + past participle.",
+     "answer": true,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "In the present perfect we use the past simple form of the verb.",
+     "answer": false,
+     "explain": "We use the past participle."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "Imperatives can be positive or negative.",
+     "answer": true,
+     "explain": "Grammar review."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "Reported speech keeps all pronouns exactly the same.",
+     "answer": false,
+     "explain": "Pronouns change."
+    }
+   ]
+  },
+  {
+   "title": "Vocabulary and reading review",
+   "unit": "Review · Vocabulary and reading",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "A person who is \"confident\" is:",
+     "options": [
+      "sure about their abilities",
+      "always afraid",
+      "very tired",
+      "always angry"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "If you \"respect\" someone, you:",
+     "options": [
+      "admire them and treat them well",
+      "ignore them",
+      "copy them",
+      "laugh at them"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "A \"misunderstanding\" happens when people:",
+     "options": [
+      "do not understand each other correctly",
+      "agree completely",
+      "speak the same language",
+      "meet for the first time"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"reconnect\" means:",
+     "options": [
+      "to build a relationship again",
+      "to disconnect a phone",
+      "to travel alone",
+      "to stop talking forever"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"wisely\" means:",
+     "options": [
+      "in a clever and sensible way",
+      "quickly and carelessly",
+      "in a loud way",
+      "in a cheap way"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "A \"drawback\" of screen time is:",
+     "options": [
+      "a disadvantage or bad effect",
+      "a good effect",
+      "a kind of screen",
+      "a type of app"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"collaborate\" means:",
+     "options": [
+      "to work together with others",
+      "to work alone",
+      "to compete against others",
+      "to stop working"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"achieve\" means:",
+     "options": [
+      "to succeed in doing something",
+      "to fail completely",
+      "to forget something",
+      "to start again"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"focus on\" means:",
+     "options": [
+      "to give all your attention to something",
+      "to look away",
+      "to give up",
+      "to talk about"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "The word \"unique\" means:",
+     "options": [
+      "different from everyone else",
+      "the same as others",
+      "very old",
+      "very common"
+     ],
+     "answer": 0,
+     "explain": "Vocabulary review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading skills",
+     "q": "To find the \"main idea\" of a text, you should:",
+     "options": [
+      "look at the topic and the most important information",
+      "count the words",
+      "read only the first word",
+      "look at the pictures only"
+     ],
+     "answer": 0,
+     "explain": "Reading review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading skills",
+     "q": "A \"specific detail\" in a text is:",
+     "options": [
+      "a particular piece of information such as a name or a number",
+      "the general idea",
+      "the writer's opinion only",
+      "the title"
+     ],
+     "answer": 0,
+     "explain": "Reading review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading skills",
+     "q": "When you guess the meaning of a new word, you should use:",
+     "options": [
+      "the context around the word",
+      "a dictionary only",
+      "the page number",
+      "the title"
+     ],
+     "answer": 0,
+     "explain": "Reading review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading skills",
+     "q": "The purpose of a text about \"the power of stories\" is to:",
+     "options": [
+      "explain why stories are useful",
+      "sell a book",
+      "describe a place",
+      "tell a joke"
+     ],
+     "answer": 0,
+     "explain": "Reading review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading skills",
+     "q": "A descriptive paragraph about your values should include:",
+     "options": [
+      "details that show what matters to you",
+      "a list of prices",
+      "a dialogue only",
+      "numbers only"
+     ],
+     "answer": 0,
+     "explain": "Writing review."
+    },
+    {
+     "type": "mcq",
+     "topic": "Writing",
+     "q": "When you write a descriptive paragraph, you should:",
+     "options": [
+      "use clear details and linking words",
+      "write one long sentence",
+      "avoid adjectives",
+      "use only short forms"
+     ],
+     "answer": 0,
+     "explain": "Writing review."
+    },
+    {
+     "type": "tf",
+     "topic": "Vocabulary",
+     "q": "A drawback is an advantage.",
+     "answer": false,
+     "explain": "It is a disadvantage."
+    },
+    {
+     "type": "tf",
+     "topic": "Vocabulary",
+     "q": "To collaborate means to work together.",
+     "answer": true,
+     "explain": "Vocabulary review."
+    },
+    {
+     "type": "tf",
+     "topic": "Reading skills",
+     "q": "The main idea is usually stated or suggested near the topic sentence.",
+     "answer": true,
+     "explain": "Reading review."
+    },
+    {
+     "type": "tf",
+     "topic": "Writing",
+     "q": "Linking words help your paragraph flow better.",
+     "answer": true,
+     "explain": "Writing review."
+    }
+   ]
+  }
+ ]
+}

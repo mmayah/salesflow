@@ -1,5 +1,5 @@
 {
- "contentVersion": 135,
+ "contentVersion": 136,
  "updated": "2026-12-12",
  "grades": [
   {
@@ -66,6 +66,12 @@
      "name": "الدراسات الاجتماعية",
      "file": "g9-social.json",
      "stages": 15
+    },
+    {
+     "id": "english",
+     "name": "اللغة الإنجليزية",
+     "file": "g9-english.json",
+     "stages": 8
     }
    ]
   },
