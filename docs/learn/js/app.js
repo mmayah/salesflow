@@ -193,7 +193,7 @@
     $('pname').textContent = S.name ? S.name : 'لاعب جديد';
     $('coinCount').textContent = ar(S.coins);
     $('starCount').textContent = ar(Store.totalStars());
-    $('soundBtn').textContent = S.muted ? '' : '';
+    $('soundBtn').innerHTML = S.muted ? '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.6L12 5.2v13.6L7.6 14.6H4z"/><path d="M15 9.6l5 4.8M20 9.6l-5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.6L12 5.2v13.6L7.6 14.6H4z"/><path d="M15.4 8.6a5 5 0 0 1 0 6.8M17.9 6.1a8.6 8.6 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   }
 
   function nextStageOf(gid, sid) {

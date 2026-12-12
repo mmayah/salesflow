@@ -101,7 +101,7 @@
     gear.className = 'iconbtn';
     gear.id = 'btnSettings';
     gear.setAttribute('aria-label', 'الإعدادات');
-    gear.textContent = '';
+    gear.innerHTML = '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.6l1.3 2.5 2.8-.5.6 2.8 2.5 1.3-1.3 2.5 1.3 2.5-2.5 1.3-.6 2.8-2.8-.5L12 21.4l-1.3-2.5-2.8.5-.6-2.8-2.5-1.3 1.3-2.5L4.8 8.7l2.5-1.3.6-2.8 2.8.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
     wallet.appendChild(gear);
 
     // الشريط العلوي: صورة الطالب قابلة للضغط
