@@ -256,9 +256,18 @@ html.dark .muted,html.dark .hint,html.dark .muted-count{color:var(--muted)}
 body{zoom:var(--zoom,1)}
 @media print{body{zoom:1}}
 
+/* ---------- GAMA mark ---------- */
+.gama-mark{display:inline-flex;flex-shrink:0}
+.gama-mark svg{display:block;width:100%;height:100%}
+.gama-xs{width:16px;height:16px;vertical-align:-3px}
+.gama-lg{width:64px;height:64px;margin:0 auto 8px}
+.powered{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:9.5px;letter-spacing:1.2px;opacity:.72}
+.powered span{font-weight:600}
+
 /* ---------- brand ---------- */
 #appFoot{max-width:900px;margin:0 auto;padding:2px 12px 14px;text-align:center;color:var(--muted);font-size:11px;letter-spacing:.4px}
-#appFoot span{opacity:.75}
+#appFoot span{opacity:.8}
+#appFoot .gama-xs{opacity:.9;vertical-align:-3px;margin-left:4px}
 .brand-box{margin-top:6px;padding:10px;border:1px dashed var(--line);border-radius:12px;text-align:center}
 .brand-name{font-weight:700;letter-spacing:1px;font-size:14px;color:var(--primary-d)}
 .brand-sub{font-size:12px;color:var(--muted);margin-top:2px}
@@ -613,6 +622,11 @@ function emptyBox(icon, title, sub) {
 }
 
 
+
+/* ---------------- GAMA brand mark (fixed, not the clinic logo) ---------------- */
+const GAMA_MARK = '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#0891b2"/></linearGradient></defs><rect width="120" height="120" rx="28" fill="url(#gm)"/><path d="M86 44.5 A31 31 0 1 0 86 75.5" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="M61 60 H82" stroke="#fff" stroke-width="11" stroke-linecap="round"/><circle cx="89" cy="60" r="6" fill="#7dd3fc"/></svg>';
+function gamaMark(cls) { return '<span class="gama-mark ' + (cls || 'gama-xs') + '">' + GAMA_MARK + '</span>'; }
+
 /* ---------------- look & feel ---------------- */
 function applyLook() {
   const t = db.settings.theme || 'light';
@@ -685,7 +699,7 @@ function render() {
   else html = viewQueue();
   q('#app').innerHTML = html;
   const foot = q('#appFoot');
-  if (foot) foot.innerHTML = '<span>' + esc(db.settings.devName || 'GAMA SOLUTIONS') + ' — ' + esc(db.settings.devPhone || '01023909945') + '</span>';
+  if (foot) foot.innerHTML = gamaMark('gama-xs') + '<span>' + esc(db.settings.devName || 'GAMA SOLUTIONS') + ' — ' + esc(db.settings.devPhone || '01023909945') + '</span>';
   qa('#tabbar .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === (r.name === 'visit' || r.name === 'patient' ? '' : r.name)));
   if (r.name === 'visit') afterVisitRender();
   window.scrollTo(0, 0);
@@ -730,7 +744,9 @@ function viewQueue() {
     '<div class="hero">' +
     '<div class="hero-top"><div class="hero-id">' + logoHTML('hero-logo') +
     '<div><div class="hero-hi">' + esc(db.clinic.name || 'العيادة') + '</div>' +
-    '<div class="hero-date">' + esc(fmtDay(d)) + '</div></div></div>' +
+    '<div class="hero-date">' + esc(fmtDay(d)) + '</div>' +
+    '<div class="powered">' + gamaMark('gama-xs') + '<span>' + esc(db.settings.devName || 'GAMA SOLUTIONS') + '</span></div>' +
+    '</div></div>' +
     '<button class="btn white sm" data-act="new-walkin">＋ دور جديد</button></div>' +
     '<div class="stats">' +
     '<div class="stat"><b>' + waiting + '</b><span>في الانتظار</span></div>' +
@@ -1583,7 +1599,8 @@ function viewSettings() {
     '<div class="card">' +
     '<h3>عن البرنامج</h3>' +
     '<p class="hint">نظام إدارة العيادة — نسخة 0.3. شغال أوفلاين بالكامل على الجهاز. المزامنة بين أجهزة العيادة في النسخة اللي بعدها.</p>' +
-    '<div class="brand-box"><div class="brand-name">' + esc(s.devName || 'GAMA SOLUTIONS') + '</div>' +
+    '<div class="brand-box">' + gamaMark('gama-lg') +
+    '<div class="brand-name">' + esc(s.devName || 'GAMA SOLUTIONS') + '</div>' +
     '<div class="brand-sub">تطوير وتشغيل أنظمة إدارة — ' + esc(s.devPhone || '01023909945') + '</div></div>' +
     '<div class="quick"><button class="btn ghost" data-act="demo">تحميل بيانات تجريبية</button></div>' +
     '<div class="danger-zone"><button class="btn danger sm" data-act="reset">مسح كل البيانات والبدء من جديد</button></div>' +
