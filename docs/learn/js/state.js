@@ -8,7 +8,7 @@
 
   function blank(name, avatar) {
     return {
-      id: '', name: name || '', avatar: avatar || '🦊', grade: 'g5', coins: 0,
+      id: '', name: name || '', avatar: avatar || 'svg:fox', grade: 'g5', coins: 0,
       streak: { count: 0, last: '' },
       stars: {}, unlocked: {}, topics: {},
       badges: [], games: {}, answered: 0, correct: 0,
@@ -202,7 +202,7 @@
       var d = loadDB(), out = [];
       for (var id in d.items) {
         var p = d.items[id];
-        out.push({ id: id, name: p.name || 'لاعب', avatar: p.avatar || '🦊', active: id === d.active, stars: totalStarsOf(p), coins: p.coins || 0 });
+        out.push({ id: id, name: p.name || 'لاعب', avatar: p.avatar || 'svg:fox', active: id === d.active, stars: totalStarsOf(p), coins: p.coins || 0 });
       }
       return out;
     },
@@ -255,7 +255,7 @@
       var d = loadDB(), wk = Store.weekKey(), out = [];
       for (var id in d.items) {
         var p = d.items[id], w = (p.week && p.week.k === wk) ? (p.week.s || 0) : 0;
-        out.push({ id: id, name: p.name || 'لاعب', avatar: p.avatar || '🦊', stars: w, active: id === d.active });
+        out.push({ id: id, name: p.name || 'لاعب', avatar: p.avatar || 'svg:fox', stars: w, active: id === d.active });
       }
       out.sort(function (a, b) { return b.stars - a.stars; });
       return out;

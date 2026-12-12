@@ -5,7 +5,55 @@
   var esc = function (s) { return App.esc(s); };
   var X = null;          // الجلسة الحالية (امتحان / مراجعة / تحدي اليوم)
 
-  var AVATARS = ['🦊', '🐼', '🦁', '🐧', '🐨', '🐯', '🐸', '🦄', '🐙', '🐵', '🐳', '🦉'];
+  /* ---------- أفاتار كرتوني (SVG) — مش إيموجي عشان يبان زي ما هو على أي جهاز ---------- */
+  var AVATARS = ['fox', 'panda', 'lion', 'penguin', 'koala', 'tiger', 'frog', 'cat'];
+  var AV_NAMES = { fox: 'تعلب', panda: 'باندا', lion: 'أسد', penguin: 'بطريق', koala: 'كوالا', tiger: 'نمر', frog: 'ضفدع', cat: 'قطة' };
+  function avSvg(id) {
+    var pal = {
+      fox:     ['#f59f00', '#e8590c', '#fff3bf'],
+      panda:   ['#f8f9fa', '#343a40', '#dee2e6'],
+      lion:    ['#f7b731', '#c27c0e', '#fff3bf'],
+      penguin: ['#4dabf7', '#212529', '#ffffff'],
+      koala:   ['#adb5bd', '#495057', '#e9ecef'],
+      tiger:   ['#ff922b', '#343a40', '#fff4e6'],
+      frog:    ['#51cf66', '#2b8a3e', '#d3f9d8'],
+      cat:     ['#b197fc', '#5f3dc4', '#f3f0ff']
+    }[id] || ['#f59f00', '#e8590c', '#fff3bf'];
+    var c1 = pal[0], c2 = pal[1], c3 = pal[2];
+    var ears = {
+      fox: '<path d="M14 20 L20 4 L34 16 Z" fill="' + c2 + '"/><path d="M50 20 L44 4 L30 16 Z" fill="' + c2 + '"/>',
+      cat: '<path d="M14 20 L19 5 L33 15 Z" fill="' + c2 + '"/><path d="M50 20 L45 5 L31 15 Z" fill="' + c2 + '"/>',
+      tiger: '<circle cx="15" cy="16" r="7" fill="' + c1 + '"/><circle cx="49" cy="16" r="7" fill="' + c1 + '"/>',
+      lion: '<circle cx="32" cy="32" r="26" fill="' + c2 + '"/><circle cx="32" cy="32" r="20" fill="' + c1 + '"/>',
+      panda: '<circle cx="14" cy="17" r="8" fill="' + c2 + '"/><circle cx="50" cy="17" r="8" fill="' + c2 + '"/>',
+      koala: '<circle cx="13" cy="18" r="9" fill="' + c1 + '"/><circle cx="51" cy="18" r="9" fill="' + c1 + '"/>',
+      penguin: '<circle cx="32" cy="32" r="26" fill="' + c1 + '"/><circle cx="32" cy="32" r="19" fill="' + c3 + '"/>',
+      frog: '<circle cx="18" cy="18" r="10" fill="' + c1 + '"/><circle cx="46" cy="18" r="10" fill="' + c1 + '"/><circle cx="18" cy="18" r="5" fill="#fff"/><circle cx="46" cy="18" r="5" fill="#fff"/><circle cx="18" cy="18" r="2.4" fill="' + c2 + '"/><circle cx="46" cy="18" r="2.4" fill="' + c2 + '"/>'
+    }[id] || '';
+    var face = (id === 'penguin' || id === 'lion' || id === 'frog') ? '' : '<circle cx="32" cy="34" r="20" fill="' + c1 + '"/>';
+    var muzzle = '<ellipse cx="32" cy="42" rx="11" ry="8" fill="' + c3 + '"/>';
+    var eyes = (id === 'frog') ? '' : '<circle cx="25" cy="31" r="3.1" fill="#222"/><circle cx="39" cy="31" r="3.1" fill="#222"/><circle cx="26.2" cy="29.8" r="1" fill="#fff"/><circle cx="40.2" cy="29.8" r="1" fill="#fff"/>';
+    var nose = (id === 'penguin') ? '<path d="M32 38 L38 43 L32 48 L26 43 Z" fill="#f59f00"/>' : '<path d="M28.5 40 h7 l-3.5 3.4 Z" fill="' + c2 + '"/>';
+    var extra = '';
+    if (id === 'tiger') extra = '<path d="M22 22 h9 M33 22 h9" stroke="' + c2 + '" stroke-width="2.4" stroke-linecap="round"/>';
+    if (id === 'panda') extra = '<ellipse cx="22" cy="31" rx="5" ry="6" fill="' + c2 + '"/><ellipse cx="42" cy="31" rx="5" ry="6" fill="' + c2 + '"/><circle cx="22" cy="31" r="2.6" fill="#fff"/><circle cx="42" cy="31" r="2.6" fill="#fff"/>';
+    var eyeline = (id === 'panda') ? '' : eyes;
+    return '<svg viewBox="0 0 64 64" aria-hidden="true"><g>' + ears + face +
+      ((id === 'penguin' || id === 'lion' || id === 'frog') ? '' : '') +
+      ((id === 'panda') ? '' : muzzle) + eyeline + nose + extra +
+      (id === 'panda' ? '<ellipse cx="32" cy="44" rx="8" ry="6" fill="#fff"/>' : '') +
+      '</g></svg>';
+  }
+  function avatarHtml(v, cls) {
+    var val = String(v == null ? '' : v);
+    if (val.indexOf('svg:') === 0) {
+      var id = val.slice(4);
+      return '<span class="avsvg ' + (cls || '') + '">' + avSvg(id) + '</span>';
+    }
+    if (val && /[^\x00-\x7F]/.test(val) && val.length <= 4) return '<span class="avemo ' + (cls || '') + '">' + esc(val) + '</span>';
+    return '<span class="avsvg ' + (cls || '') + '">' + avSvg('fox') + '</span>';
+  }
+  window.Avatar = { html: avatarHtml, svg: avSvg, list: AVATARS };
   var THEMES = [
     { id: 'blue', name: 'أزرق', c: '#4c6ef5', d: '#3b5bdb' },
     { id: 'green', name: 'أخضر', c: '#12b886', d: '#0ca678' },
@@ -116,12 +164,12 @@
   function newProfileForm() {
     var html = '<label class="lbl">اسم الطالب</label><input id="npName" class="inp" maxlength="20" placeholder="مثال: نور">' +
       '<label class="lbl">اختار صورته</label><div class="avgrid" id="npAv">' +
-      AVATARS.map(function (a, i) { return '<button class="av' + (i === 0 ? ' on' : '') + '" data-av="' + a + '">' + a + '</button>'; }).join('') +
+      AVATARS.map(function (a, i) { return '<button class="av' + (i === 0 ? ' on' : '') + '" data-av="svg:' + a + '">' + avSvg(a) + '</button>'; }).join('') +
       '</div>';
     App.openModal('طالب جديد', html, function () {
       var name = ($('npName').value || '').trim();
       if (!name) { App.toast('اكتب الاسم الأول'); return; }
-      var av = ($('npAv').querySelector('.av.on') || {}).getAttribute ? $('npAv').querySelector('.av.on').getAttribute('data-av') : '🦊';
+      var av = ($('npAv').querySelector('.av.on') || {}).getAttribute ? $('npAv').querySelector('.av.on').getAttribute('data-av') : 'svg:fox';
       Store.createProfile(name, av);
       location.reload();
     }, 'ابدأ');
@@ -439,19 +487,23 @@
     body += '<div class="pcard"><h3>الطالب</h3><div class="profgrid">' +
       Store.list().map(function (x) {
         return '<button class="profcard' + (x.active ? ' on' : '') + '" data-switch="' + x.id + '">' +
-          '<span class="pav">' + x.avatar + '</span><b>' + esc(x.name) + '</b><span class="pmeta">' + ar(x.stars) + ' ⭐</span></button>';
+          '<span class="pav">' + avatarHtml(x.avatar) + '</span><b>' + esc(x.name) + '</b><span class="pmeta">' + ar(x.stars) + ' ⭐</span></button>';
       }).join('') + '</div>' +
       '<div class="settingsrow"><button class="btn ghost small" id="stNewProfile">+ طالب جديد</button>' +
       (Store.list().length > 1 ? '<button class="btn ghost small" id="stDelProfile">حذف الطالب الحالي</button>' : '') + '</div></div>';
 
     body += '<div class="pcard"><h3>صورة الطالب</h3>' +
-      '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><div id="stPhoto" style="width:56px;height:56px;border-radius:50%;background:#eef1fb;display:grid;place-items:center;overflow:hidden;font-size:26px">' + p.avatar + '</div>' +
+      '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><div id="stPhoto" class="pavbox">' + avatarHtml(p.avatar) + '</div>' +
       '<div class="settingsrow" style="margin:0"><button class="btn ghost small" id="stPhotoCam">📷 كاميرا</button>' +
       '<button class="btn ghost small" id="stPhotoGal">🖼️ معرض</button>' +
       '<button class="btn ghost small" id="stPhotoDel">امسح</button></div></div>' +
       '<p class="pnote" style="margin:0 0 8px">الصورة محفوظة على الجهاز بس (مفيش رفع لأي مكان).</p>' +
       '<div class="avgrid" id="stAv">' +
-      AVATARS.map(function (a) { return '<button class="av' + (a === p.avatar ? ' on' : '') + '" data-av="' + a + '">' + a + '</button>'; }).join('') + '</div></div>';
+      AVATARS.map(function (a) {
+        var on = (p.avatar === 'svg:' + a);
+        return '<button class="av' + (on ? ' on' : '') + '" data-av="svg:' + a + '" aria-label="' + esc(AV_NAMES[a] || a) + '">' + avSvg(a) + '</button>';
+      }).join('') + '</div>' +
+      '<p class="pnote" style="margin:8px 0 0">أو اختار صورة من عندك بالكاميرا أو المعرض، وهتقدر تقصّها قبل الحفظ.</p></div>';
 
     body += '<div class="pcard"><h3>لون اللعبة</h3><div class="themegrid" id="stTheme">' +
       THEMES.map(function (t) { return '<button class="th' + (t.id === st.theme ? ' on' : '') + '" data-theme="' + t.id + '" style="--tc:' + t.c + '"><i></i>' + t.name + '</button>'; }).join('') + '</div>' +
@@ -904,13 +956,105 @@
   function applyPhoto() {
     var id = Store.activeId();
     photoGet(id).then(function (d) {
-      var av = $('avatar'); if (!av) return;
-      if (d) av.innerHTML = '<img src="' + d + '" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block">';
-      else if (window.App && App.mascot) av.innerHTML = App.mascot('happy');
+      var av = $('avatar');
+      if (av) av.innerHTML = d ? '<img class="avimg" src="' + d + '" alt="">' : avatarHtml(Store.get().avatar);
       var cp = $('certPhoto');
-      if (cp) cp.innerHTML = d ? '<img src="' + d + '" alt="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 8px">' : '';
+      if (cp) cp.innerHTML = d ? '<img class="certav" src="' + d + '" alt="">' : '<div class="certav">' + avatarHtml(Store.get().avatar) + '</div>';
+      var sp = $('stPhoto');
+      if (sp) sp.innerHTML = d ? '<img class="avimg" src="' + d + '" alt="">' : avatarHtml(Store.get().avatar);
     });
   }
+  /* ====================== قص الصورة قبل الحفظ ====================== */
+  var cropSt = null;
+  function buildCrop() {
+    var ov = document.getElementById('cropOv');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.id = 'cropOv'; ov.className = 'cropov'; ov.hidden = true;
+    ov.innerHTML = '<div class="cropcard">' +
+      '<h3>ظبط صورة الطالب</h3>' +
+      '<p class="cropnote">اسحب الصورة بصباعك لحد ما الوش يبقى في نص الدايرة، وبعدين كبّر أو صغّر.</p>' +
+      '<div class="cropstage" id="cropStage"><img id="cropImg" alt=""><span class="cropring"></span></div>' +
+      '<div class="cropzoomrow"><button class="zbtn" id="cropMinus" aria-label="تصغير">\u2212</button>' +
+      '<input type="range" id="cropZoom" min="1" max="3" step="0.01" value="1">' +
+      '<button class="zbtn" id="cropPlus" aria-label="تكبير">+</button></div>' +
+      '<div class="cropprev"><span class="croplab">الشكل النهائي</span><span class="cropprevbox" id="cropPrev"></span><span class="cropprevbox sm" id="cropPrevSm"></span></div>' +
+      '<div class="cropbtns"><button class="btn ghost" id="cropCancel">إلغاء</button><button class="btn primary" id="cropSave">استخدم الصورة</button></div></div>';
+    document.body.appendChild(ov);
+    return ov;
+  }
+  function cropRender() {
+    if (!cropSt) return;
+    var ov = document.getElementById('cropOv');
+    var stage = ov.querySelector('#cropStage'), img = ov.querySelector('#cropImg');
+    var S0 = cropSt.S0;
+    var eff = cropSt.base * cropSt.zoom;
+    var dw = cropSt.nat.w * eff, dh = cropSt.nat.h * eff;
+    var mx = Math.max(0, (dw - S0) / 2), my = Math.max(0, (dh - S0) / 2);
+    cropSt.ox = Math.min(mx, Math.max(-mx, cropSt.ox));
+    cropSt.oy = Math.min(my, Math.max(-my, cropSt.oy));
+    var left = S0 / 2 + cropSt.ox - dw / 2, top = S0 / 2 + cropSt.oy - dh / 2;
+    img.style.width = dw + 'px'; img.style.height = dh + 'px';
+    img.style.left = left + 'px'; img.style.top = top + 'px';
+    cropSt.left = left; cropSt.top = top; cropSt.dw = dw; cropSt.dh = dh;
+    [['#cropPrev', 56], ['#cropPrevSm', 34]].forEach(function (pr) {
+      var el = ov.querySelector(pr[0]); if (!el) return;
+      var f = pr[1] / S0;
+      el.style.backgroundImage = 'url("' + cropSt.src + '")';
+      el.style.backgroundSize = (dw * f) + 'px ' + (dh * f) + 'px';
+      el.style.backgroundPosition = (left * f) + 'px ' + (top * f) + 'px';
+    });
+  }
+  function openCrop(src) {
+    var ov = buildCrop();
+    var stage = ov.querySelector('#cropStage'), img = ov.querySelector('#cropImg');
+    var zoom = ov.querySelector('#cropZoom');
+    cropSt = null;
+    ov.hidden = false;
+    img.style.width = '0'; img.style.height = '0';
+    img.onload = function () {
+      var S0 = Math.round(stage.clientWidth || Math.min(300, window.innerWidth - 88));
+      cropSt = { S0: S0, nat: { w: img.naturalWidth || 1, h: img.naturalHeight || 1 }, base: 1, zoom: 1, ox: 0, oy: 0, src: src };
+      cropSt.base = Math.max(S0 / cropSt.nat.w, S0 / cropSt.nat.h);
+      zoom.value = 1;
+      cropRender();
+    };
+    img.src = src;
+    zoom.oninput = function () { if (!cropSt) return; cropSt.zoom = +zoom.value; cropRender(); };
+    ov.querySelector('#cropPlus').onclick = function () { if (!cropSt) return; cropSt.zoom = Math.min(3, cropSt.zoom + 0.15); zoom.value = cropSt.zoom; cropRender(); };
+    ov.querySelector('#cropMinus').onclick = function () { if (!cropSt) return; cropSt.zoom = Math.max(1, cropSt.zoom - 0.15); zoom.value = cropSt.zoom; cropRender(); };
+    /* سحب بإصباع أو ماوس */
+    var drag = null;
+    function pt(e) { var t = (e.touches && e.touches[0]) || e; return { x: t.clientX, y: t.clientY }; }
+    stage.onpointerdown = function (e) { if (!cropSt) return; e.preventDefault(); var q = pt(e); drag = { x: q.x, y: q.y, ox: cropSt.ox, oy: cropSt.oy }; try { stage.setPointerCapture(e.pointerId); } catch (er) {} };
+    stage.onpointermove = function (e) { if (!drag || !cropSt) return; e.preventDefault(); var q = pt(e); cropSt.ox = drag.ox + (q.x - drag.x); cropSt.oy = drag.oy + (q.y - drag.y); cropRender(); };
+    stage.onpointerup = function () { drag = null; };
+    stage.onpointercancel = function () { drag = null; };
+    /* عجلة الماوس للتكبير على الكمبيوتر */
+    stage.onwheel = function (e) { if (!cropSt) return; e.preventDefault(); cropSt.zoom = Math.min(3, Math.max(1, cropSt.zoom + (e.deltaY < 0 ? 0.08 : -0.08))); zoom.value = cropSt.zoom; cropRender(); };
+    ov.querySelector('#cropCancel').onclick = function () { ov.hidden = true; cropSt = null; Snd.click(); };
+    ov.querySelector('#cropSave').onclick = function () {
+      if (!cropSt) return;
+      Snd.click();
+      var out = 320, k = out / cropSt.S0;
+      var cv = document.createElement('canvas'); cv.width = out; cv.height = out;
+      var cx = cv.getContext('2d');
+      cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, out, out);
+      var im = new Image();
+      im.onload = function () {
+        cx.drawImage(im, cropSt.left * k, cropSt.top * k, cropSt.dw * k, cropSt.dh * k);
+        var data = cv.toDataURL('image/jpeg', 0.86);
+        ov.hidden = true; cropSt = null;
+        photoPut(Store.activeId(), data).then(function () {
+          applyPhoto(); App.toast('اتحفظت الصورة على الجهاز');
+          if (document.getElementById('settingsBody')) openSettings();
+        }).catch(function () { App.toast('مش قادر أحفظ الصورة'); });
+      };
+      im.src = cropSt.src;
+    };
+    Snd.click();
+  }
+
   function pickPhoto(fromCamera) {
     var inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'image/*';
@@ -922,13 +1066,10 @@
     inp.onchange = function () {
       drop();
       var f = inp.files && inp.files[0]; if (!f) return;
-      App.toast('بيجهّز الصورة…');
-      shrink(f, 320, 0.82).then(function (data) {
-        return photoPut(Store.activeId(), data);
-      }).then(function () {
-        applyPhoto(); App.toast('اتحفظت الصورة على الجهاز');
-        if (document.getElementById('settingsBody')) openSettings();
-      }).catch(function () { App.toast('مش قادر أحفظ الصورة'); });
+      var rd = new FileReader();
+      rd.onload = function () { openCrop(String(rd.result)); };
+      rd.onerror = function () { App.toast('مش قادر أقرا الصورة'); };
+      rd.readAsDataURL(f);
     };
     setTimeout(function () { if (!inp.files || !inp.files.length) drop(); }, 180000);
     inp.click();
