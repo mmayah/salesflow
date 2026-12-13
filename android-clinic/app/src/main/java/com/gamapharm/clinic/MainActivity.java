@@ -37,6 +37,9 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(false);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // السيرفر المحلي بيبقى http على شبكة العيادة، والبرنامج بيتحمّل من أصل https داخلي،
+        // فمن غير ده المتصفح بيمنع أي طلب للسيرفر (mixed content).
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
