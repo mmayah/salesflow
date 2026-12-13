@@ -232,8 +232,12 @@ function makeUpdater(ctx) {
     const cands = [];
     for (const r of list) {
       if (!r || r.draft) continue;
+      /* علامة الاستقرار بتتحسب لإصدارات المنتج ده بس. المنتجين على نفس الريبو،
+         فعلامة المنتج التاني مينفعش تحدد النسخة اللي بتتعرض. */
+      const own = TAGRE.exec(String(r.tag_name || ''));
+      if (!own) continue;
       const a = (r.assets || []).find(x => STABLE_ASSET.test(String(x.name || '')));
-      if (a) cands.push({ r: r, a: a, at: String(r.published_at || '') });
+      if (a) cands.push({ r: r, a: a, at: String(r.published_at || ''), ver: own[1] });
     }
     if (!cands.length) return { vers: new Set(), at: '', err: '' };
     cands.sort((x, y) => y.at.localeCompare(x.at));
@@ -247,7 +251,8 @@ function makeUpdater(ctx) {
           const url = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + Date.now() + '-' + attempt;
           const txt = await getText(url);
           const vers = new Set(String(txt).match(/\d+\.\d+\.\d+/g) || []);
-          if (vers.size) return { vers: vers, at: c.at, err: '', tag: String(c.r.tag_name || '') };
+          if (vers.size && vers.has(c.ver)) return { vers: vers, at: c.at, err: '', tag: String(c.r.tag_name || '') };
+          if (vers.size) { errs.push(String(c.r.tag_name || '') + ': العلامة مش بتاعة نفس الإصدار'); break; }
           errs.push(String(c.r.tag_name || '') + ': فاضي');
           break;
         } catch (e) {

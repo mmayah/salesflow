@@ -1,24 +1,13 @@
-salesflow.db
-__pycache__/
-
-# server build (generated)
+*.bak*
+_p_*.html
 server-nahhas/public/
 server-nahhas/dist/
 server-nahhas/data/
 server-nahhas/node.exe
+server-nahhas/*.zip
 
-# clinic build output (generated)
-docs/clinic/build/
-
-# clinic server build output + engine (same files as server-nahhas)
-server-clinic/public/
-server-clinic/dist/
-server-clinic/data/
-server-clinic/node.7z
-server-clinic/7zr.exe
-
-# clinic server: generated from shared/server-update at build time
-server-clinic/updater.js
-server-clinic/apply-update.js
-server-clinic/rollback.js
-server-clinic/rollback-now.js
+# hospital server: generated from shared/server-update at build time
+server-nahhas/updater.js
+server-nahhas/apply-update.js
+server-nahhas/rollback.js
+server-nahhas/rollback-now.js

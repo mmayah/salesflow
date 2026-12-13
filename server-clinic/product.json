@@ -5,5 +5,13 @@
   "assetPrefix": "Clinic-Server-",
   "userAgent": "clinic-server",
   "zipInner": "Clinic-Server",
-  "requiredFiles": ["server.js", "updater.js", "apply-update.js", "rollback.js", "rollback-now.js", "product.json"]
+  "requiredFiles": [
+    "server.js",
+    "updater.js",
+    "apply-update.js",
+    "rollback.js",
+    "rollback-now.js",
+    "product.json"
+  ],
+  "dbFile": "clinic.db"
 }

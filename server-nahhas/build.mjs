@@ -14,6 +14,17 @@ const PKG = JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8'))
 const VER = PKG.version;
 
 const die = m => { console.error('✖ ' + m); process.exit(1); };
+const SHARED = process.env.SHARED_UPDATE || path.join(HERE, '..', 'shared', 'server-update');
+const SHARED_FILES = ['updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js'];
+
+/* ---------- ملفات التحديث المشتركة (نفسها مع العيادة) ---------- */
+if (!fs.existsSync(SHARED)) die('مجلد الملفات المشتركة مش موجود: ' + SHARED);
+for (const f of SHARED_FILES) {
+  const src = path.join(SHARED, f);
+  if (!fs.existsSync(src)) die('ناقص في المشترك: ' + f);
+  fs.copyFileSync(src, path.join(HERE, f));
+}
+console.log('✔ ملفات التحديث المشتركة اتزامنت (' + SHARED_FILES.length + ' ملف)');
 const read = p => fs.readFileSync(p, 'utf8');
 
 function once(src, from, to, label) {
@@ -137,7 +148,9 @@ const checks = [
   ['app.js فيه NH.boot', fs.readFileSync(path.join(OUT, 'app.js'), 'utf8').includes('\nNH.boot();')],
   ['index.html فيه net.js', fs.readFileSync(path.join(OUT, 'index.html'), 'utf8').includes('net.js?v=')],
   ['index.html مفيش cloud.js', !fs.readFileSync(path.join(OUT, 'index.html'), 'utf8').includes('cloud.js')],
-  ['مفيش localStorage للبيانات في app.js', !fs.readFileSync(path.join(OUT, 'app.js'), 'utf8').includes("localStorage.getItem(KEY)")]
+  ['مفيش localStorage للبيانات في app.js', !fs.readFileSync(path.join(OUT, 'app.js'), 'utf8').includes("localStorage.getItem(KEY)")],
+  ['product.json موجود', fs.existsSync(path.join(HERE, 'product.json'))],
+  ['product.json بيقول إن المنتج مستشفى', JSON.parse(fs.readFileSync(path.join(HERE, 'product.json'), 'utf8')).tagPrefix === 'nahhas-server-']
 ];
 let bad = 0;
 for (const [n, ok] of checks) { console.log((ok ? '✔ ' : '✖ ') + n); if (!ok) bad++; }
@@ -150,7 +163,7 @@ if (process.argv.includes('--zip')) {
   const stage = path.join(dist, 'El-Nahas-Server');
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(stage, { recursive: true });
-  for (const f of ['server.js', 'cloud.js', 'dpapi.js', 'mail.js', 'bk.js', 'updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js', 'service.js', 'package.json', 'start.cmd', 'rollback.cmd', 'README-AR.txt', 'TEST-3-DEVICES-AR.txt', 'CLOUD-SETUP-AR.txt']) {
+  for (const f of ['server.js', 'cloud.js', 'dpapi.js', 'mail.js', 'bk.js', 'updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js', 'product.json', 'service.js', 'package.json', 'start.cmd', 'rollback.cmd', 'README-AR.txt', 'TEST-3-DEVICES-AR.txt', 'CLOUD-SETUP-AR.txt']) {
     if (!fs.existsSync(path.join(HERE, f))) continue;
     let t = fs.readFileSync(path.join(HERE, f), 'utf8').replace(/\r\n/g, '\n');
     if (f.endsWith('.cmd')) t = t.replace(/\n/g, '\r\n');          // ويندوز بيحب CRLF في الدوس

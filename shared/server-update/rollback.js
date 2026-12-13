@@ -44,7 +44,16 @@ function startServer() {
 }
 
 /* قاعدة البيانات بس هي اللي بترجع — أي ملف تاني في data بيفضل زي ما هو */
-const DBFILES = ['clinic.db', 'clinic.db-wal', 'clinic.db-shm'];
+/* اسم قاعدة البيانات بييجي من product.json (dbFile) — كل منتج ليه اسمه،
+   ولو مش مكتوب بنرجع لاسم المنتج نفسه عشان منرجّعش ملف غلط. */
+const DBFILE = (function () {
+  try {
+    const p = JSON.parse(fs.readFileSync(path.join(__dirname, 'product.json'), 'utf8'));
+    if (p && p.dbFile) return String(p.dbFile);
+  } catch (e) { }
+  return 'nahhas.db';
+})();
+const DBFILES = [DBFILE, DBFILE + '-wal', DBFILE + '-shm'];
 
 (async () => {
   log('rollback helper start: from ' + FROM + ' to ' + TO + ' root=' + ROOT + ' prog=' + PROGBK + ' data=' + DATABK + ' port=' + PORT);
