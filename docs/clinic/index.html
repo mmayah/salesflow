@@ -713,6 +713,7 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
    ============================================================ */
 (function (C) {
   'use strict';
+  const A = C.bridge();
 
   function viewReports() {
     const U = C.ui;
@@ -769,7 +770,61 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
       '</div></div>';
   }
 
+function printReport() {
+  const c = A.db.clinic, d = A.dateKey();
+  const today = A.db.appts.filter(a => a.date === d && a.status !== 'cancelled');
+  const paid = today.filter(a => a.paid);
+  const total = paid.reduce((s, a) => s + A.num(a.fee), 0);
+  const byPay = { cash: 0, card: 0, ins: 0, free: 0 };
+  paid.forEach(a => { byPay[a.pay || 'cash'] = (byPay[a.pay || 'cash'] || 0) + A.num(a.fee); });
+  const payName = { cash: 'كاش', card: 'فيزا', ins: 'تأمين', free: 'مجاني' };
+  let week = '';
+  for (let i = 6; i >= 0; i--) {
+    const dt = new Date(); dt.setDate(dt.getDate() - i);
+    const k = A.dateKey(dt);
+    const day = A.db.appts.filter(a => a.date === k && a.status !== 'cancelled');
+    const sum = day.filter(a => a.paid).reduce((s, a) => s + A.num(a.fee), 0);
+    week += '<tr><td>' + A.esc(A.fmtDayShort(k)) + '</td><td>' + day.length + '</td><td>' + A.money(sum) + '</td></tr>';
+  }
+  const since = A.dateKey(new Date(Date.now() - 30 * 864e5));
+  const vs = A.db.visits.filter(v => (v.date || '') >= since);
+  const drugCount = {};
+  vs.forEach(v => (v.lines || []).forEach(l => { if (l.drugName) drugCount[l.drugName] = (drugCount[l.drugName] || 0) + 1; }));
+  const topDrugs = Object.keys(drugCount).sort((x, y) => drugCount[y] - drugCount[x]).slice(0, 8);
+  const dxCount = {};
+  vs.forEach(v => { if (v.diagnosis) dxCount[v.diagnosis] = (dxCount[v.diagnosis] || 0) + 1; });
+  const topDx = Object.keys(dxCount).sort((x, y) => dxCount[y] - dxCount[x]).slice(0, 8);
+
+  const html = '<div class="rx-sheet">' +
+    '<div class="rx-h"><div class="rx-h-l">' + A.logoHTML('rx-logo') + '<div><div class="rx-cname">' + A.esc(c.name || 'العيادة') + '</div>' +
+    '<div class="rx-cdoc">' + A.esc(c.doctor || '') + (c.spec ? ' — ' + A.esc(c.spec) : '') + '</div>' +
+    '<div class="rx-cmeta">' + A.esc(c.address || '') + (c.phone ? ' · ت: ' + A.esc(c.phone) : '') + '</div></div></div>' +
+    '<div class="rx-h-r"><div class="rx-rx">📊</div></div></div>' +
+    '<div class="pf-title">تقرير العيادة</div>' +
+    '<div class="rx-pt"><div><b>التاريخ:</b> ' + A.esc(A.fmtDay(d)) + '</div><div><b>مرضى اليوم:</b> ' + today.length + '</div>' +
+    '<div><b>كشف مكتمل:</b> ' + today.filter(a => a.status === 'done').length + '</div><div><b>محصل اليوم:</b> ' + A.money(total) + '</div></div>' +
+    '<div class="rep-h">تحصيل اليوم حسب طريقة الدفع</div>' +
+    '<table class="rx-table"><thead><tr><th>الطريقة</th><th>المبلغ</th></tr></thead><tbody>' +
+    ['cash', 'card', 'ins', 'free'].map(k => '<tr><td>' + payName[k] + '</td><td>' + A.money(byPay[k]) + '</td></tr>').join('') +
+    '<tr><td><b>الإجمالي</b></td><td><b>' + A.money(total) + '</b></td></tr></tbody></table>' +
+    '<div class="rep-h">آخر ٧ أيام</div>' +
+    '<table class="rx-table"><thead><tr><th>اليوم</th><th>عدد المرضى</th><th>المحصل</th></tr></thead><tbody>' + week + '</tbody></table>' +
+    (topDrugs.length ? '<div class="rep-h">أكتر أدوية اتكتبت (٣٠ يوم)</div>' +
+      '<table class="rx-table"><thead><tr><th>الدواء</th><th>عدد المرات</th></tr></thead><tbody>' +
+      topDrugs.map(n => '<tr><td>' + A.esc(n) + '</td><td>' + drugCount[n] + '</td></tr>').join('') + '</tbody></table>' : '') +
+    (topDx.length ? '<div class="rep-h">أكتر تشخيصات (٣٠ يوم)</div>' +
+      '<table class="rx-table"><thead><tr><th>التشخيص</th><th>عدد المرات</th></tr></thead><tbody>' +
+      topDx.map(n => '<tr><td>' + A.esc(n) + '</td><td>' + dxCount[n] + '</td></tr>').join('') + '</tbody></table>' : '') +
+    '<div class="rx-foot"><div class="rx-sign">إجمالي المرضى: ' + A.db.patients.length + ' · إجمالي الزيارات: ' + A.db.visits.length + '</div>' +
+    '<div class="rx-cfoot">' + A.esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div>' + '</div>';
+
+  A.beginPrint(html);
+}
+
   C.addScreen('reports', viewReports, 'clinic');
+  C.addActions({
+    'print-report': async function (el, id) { printReport(); A.audit('طباعة تقرير', ''); },
+  });
 })(window.ClinicCore);
 
 
@@ -3461,56 +3516,6 @@ function resizeImage(file, maxW, q) {
 /* ---------------- follow-up booking ---------------- */
 
 /* ---------------- reports ---------------- */
-function printReport() {
-  const c = db.clinic, d = dateKey();
-  const today = db.appts.filter(a => a.date === d && a.status !== 'cancelled');
-  const paid = today.filter(a => a.paid);
-  const total = paid.reduce((s, a) => s + num(a.fee), 0);
-  const byPay = { cash: 0, card: 0, ins: 0, free: 0 };
-  paid.forEach(a => { byPay[a.pay || 'cash'] = (byPay[a.pay || 'cash'] || 0) + num(a.fee); });
-  const payName = { cash: 'كاش', card: 'فيزا', ins: 'تأمين', free: 'مجاني' };
-  let week = '';
-  for (let i = 6; i >= 0; i--) {
-    const dt = new Date(); dt.setDate(dt.getDate() - i);
-    const k = dateKey(dt);
-    const day = db.appts.filter(a => a.date === k && a.status !== 'cancelled');
-    const sum = day.filter(a => a.paid).reduce((s, a) => s + num(a.fee), 0);
-    week += '<tr><td>' + esc(fmtDayShort(k)) + '</td><td>' + day.length + '</td><td>' + money(sum) + '</td></tr>';
-  }
-  const since = dateKey(new Date(Date.now() - 30 * 864e5));
-  const vs = db.visits.filter(v => (v.date || '') >= since);
-  const drugCount = {};
-  vs.forEach(v => (v.lines || []).forEach(l => { if (l.drugName) drugCount[l.drugName] = (drugCount[l.drugName] || 0) + 1; }));
-  const topDrugs = Object.keys(drugCount).sort((x, y) => drugCount[y] - drugCount[x]).slice(0, 8);
-  const dxCount = {};
-  vs.forEach(v => { if (v.diagnosis) dxCount[v.diagnosis] = (dxCount[v.diagnosis] || 0) + 1; });
-  const topDx = Object.keys(dxCount).sort((x, y) => dxCount[y] - dxCount[x]).slice(0, 8);
-
-  const html = '<div class="rx-sheet">' +
-    '<div class="rx-h"><div class="rx-h-l">' + logoHTML('rx-logo') + '<div><div class="rx-cname">' + esc(c.name || 'العيادة') + '</div>' +
-    '<div class="rx-cdoc">' + esc(c.doctor || '') + (c.spec ? ' — ' + esc(c.spec) : '') + '</div>' +
-    '<div class="rx-cmeta">' + esc(c.address || '') + (c.phone ? ' · ت: ' + esc(c.phone) : '') + '</div></div></div>' +
-    '<div class="rx-h-r"><div class="rx-rx">📊</div></div></div>' +
-    '<div class="pf-title">تقرير العيادة</div>' +
-    '<div class="rx-pt"><div><b>التاريخ:</b> ' + esc(fmtDay(d)) + '</div><div><b>مرضى اليوم:</b> ' + today.length + '</div>' +
-    '<div><b>كشف مكتمل:</b> ' + today.filter(a => a.status === 'done').length + '</div><div><b>محصل اليوم:</b> ' + money(total) + '</div></div>' +
-    '<div class="rep-h">تحصيل اليوم حسب طريقة الدفع</div>' +
-    '<table class="rx-table"><thead><tr><th>الطريقة</th><th>المبلغ</th></tr></thead><tbody>' +
-    ['cash', 'card', 'ins', 'free'].map(k => '<tr><td>' + payName[k] + '</td><td>' + money(byPay[k]) + '</td></tr>').join('') +
-    '<tr><td><b>الإجمالي</b></td><td><b>' + money(total) + '</b></td></tr></tbody></table>' +
-    '<div class="rep-h">آخر ٧ أيام</div>' +
-    '<table class="rx-table"><thead><tr><th>اليوم</th><th>عدد المرضى</th><th>المحصل</th></tr></thead><tbody>' + week + '</tbody></table>' +
-    (topDrugs.length ? '<div class="rep-h">أكتر أدوية اتكتبت (٣٠ يوم)</div>' +
-      '<table class="rx-table"><thead><tr><th>الدواء</th><th>عدد المرات</th></tr></thead><tbody>' +
-      topDrugs.map(n => '<tr><td>' + esc(n) + '</td><td>' + drugCount[n] + '</td></tr>').join('') + '</tbody></table>' : '') +
-    (topDx.length ? '<div class="rep-h">أكتر تشخيصات (٣٠ يوم)</div>' +
-      '<table class="rx-table"><thead><tr><th>التشخيص</th><th>عدد المرات</th></tr></thead><tbody>' +
-      topDx.map(n => '<tr><td>' + esc(n) + '</td><td>' + dxCount[n] + '</td></tr>').join('') + '</tbody></table>' : '') +
-    '<div class="rx-foot"><div class="rx-sign">إجمالي المرضى: ' + db.patients.length + ' · إجمالي الزيارات: ' + db.visits.length + '</div>' +
-    '<div class="rx-cfoot">' + esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div>' + '</div>';
-
-  beginPrint(html);
-}
 
 /* ---------------- drugs ---------------- */
 let dSearch = '', dSpec = '';
@@ -3624,7 +3629,6 @@ document.addEventListener('click', async function (ev) {
     case 'set-font': setFont(el.dataset.scale); break;
     case 'set-font-family': setFontFamily(el.dataset.font); break;
     case 'set-paper': setPaper(el.dataset.paper); break;
-    case 'print-report': printReport(); audit('طباعة تقرير', ''); break;
     case 'pick-logo': { const i = q('#logoFile'); if (i) i.click(); break; }
     case 'del-logo': { db.clinic.logo = ''; save(); render(); toast('تم مسح اللوجو'); break; }
     case 'demo': {
@@ -3825,7 +3829,6 @@ function boot() {
     idbGet: idbGet,
     idbDel: idbDel,
     resizeImage: resizeImage,
-    printReport: printReport,
     get dSearch() { return dSearch; },
     set dSearch(v) { dSearch = v; },
     dSpec: dSpec,
