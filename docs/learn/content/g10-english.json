@@ -1,405 +1,1109 @@
 {
-  "id": "english",
-  "name": "English - إنجليزي",
-  "color": "#7950F2",
-  "icon": "abc",
-  "unitLabel": "Unit 1: Egypt's Heritage + قواعد ومهارات",
-  "stages": [
+ "id": "english",
+ "name": "English - إنجليزي",
+ "color": "#7950F2",
+ "icon": "abc",
+ "unitLabel": "Unit 1: Egypt's Heritage + قواعد ومهارات",
+ "stages": [
+  {
+   "title": "Unit 1: Egypt's Heritage — Vocabulary",
+   "unit": "Unit 1 · Egypt's Heritage",
+   "questions": [
     {
-      "title": "Unit 1: Egypt's Heritage — Vocabulary",
-      "unit": "Unit 1 · Egypt's Heritage",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Vocabulary",
-          "q": "كلمة «heritage» معناها:",
-          "options": [
-            "تراث",
-            "حديث",
-            "سفر",
-            "تجارة"
-          ],
-          "answer": 0,
-          "explain": "heritage = تراث، وهو كل ما ورثناه من الأجداد."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulary",
-          "q": "«monument» معناها:",
-          "options": [
-            "أثر / نصب تذكاري",
-            "متحف صغير الحجم",
-            "مبنى حديث البناء",
-            "طريق سريع طويل"
-          ],
-          "answer": 0,
-          "explain": "monument = أثر أو نصب تذكاري."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulary",
-          "q": "«preserve» معناها:",
-          "options": [
-            "يحافظ على",
-            "يهدم",
-            "يبيع",
-            "ينسى"
-          ],
-          "answer": 0,
-          "explain": "preserve = يحافظ على الشيء ويصونه."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulary",
-          "q": "كلمة «ancient» معناها:",
-          "options": [
-            "قديم جدًا",
-            "جديد",
-            "سريع",
-            "غالي"
-          ],
-          "answer": 0,
-          "explain": "ancient = قديم جدًا، زي ancient Egypt."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulary",
-          "q": "«civilization» معناها:",
-          "options": [
-            "حضارة",
-            "مدينة",
-            "مزرعة",
-            "مصنع"
-          ],
-          "answer": 0,
-          "explain": "civilization = حضارة."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "She has lived here ___ 2015.",
-          "options": [
-            "since",
-            "for",
-            "from",
-            "during"
-          ],
-          "answer": 0,
-          "explain": "We use since with a starting point in time."
-        }
-      ]
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «heritage» معناها:",
+     "options": [
+      "تراث",
+      "حديث",
+      "سفر",
+      "تجارة"
+     ],
+     "answer": 0,
+     "explain": "heritage = تراث، وهو كل ما ورثناه من الأجداد."
     },
     {
-      "title": "Present Perfect",
-      "unit": "Grammar · المضارع التام",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "I ................ lived in Cairo for ten years.",
-          "options": [
-            "have",
-            "has",
-            "am",
-            "was"
-          ],
-          "answer": 0,
-          "explain": "مع I بنستخدم have + التصريف الثالث."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "She ................ finished her homework.",
-          "options": [
-            "has",
-            "have",
-            "is",
-            "did"
-          ],
-          "answer": 0,
-          "explain": "مع she/he/it بنستخدم has."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "They have ................ the museum twice.",
-          "options": [
-            "visited",
-            "visit",
-            "visiting",
-            "visits"
-          ],
-          "answer": 0,
-          "explain": "بعد have بنستخدم التصريف الثالث: visited."
-        },
-        {
-          "type": "tf",
-          "topic": "Grammar",
-          "q": "بنستخدم «since» مع نقطة زمنية محددة زي since 2010.",
-          "answer": true,
-          "explain": "since + نقطة بداية، وfor + مدة زمنية."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "He has worked here ................ five years.",
-          "options": [
-            "for",
-            "since",
-            "from",
-            "at"
-          ],
-          "answer": 0,
-          "explain": "for بتستخدم مع المدة: five years."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulary",
-          "q": "Choose the synonym of 'rapid':",
-          "options": [
-            "quick",
-            "slow",
-            "heavy",
-            "quiet"
-          ],
-          "answer": 0,
-          "explain": "Rapid means very fast, like quick."
-        }
-      ]
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "«monument» معناها:",
+     "options": [
+      "أثر / نصب تذكاري",
+      "متحف صغير الحجم",
+      "مبنى حديث البناء",
+      "طريق سريع طويل"
+     ],
+     "answer": 0,
+     "explain": "monument = أثر أو نصب تذكاري."
     },
     {
-      "title": "Passive Voice",
-      "unit": "Grammar · المبني للمجهول",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "The Pyramids ................ thousands of years ago.",
-          "options": [
-            "were built",
-            "built",
-            "are building",
-            "build"
-          ],
-          "answer": 0,
-          "explain": "المبني للمجهول في الماضي: were + التصريف الثالث."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "Arabic ................ in Egypt.",
-          "options": [
-            "is spoken",
-            "speaks",
-            "is speaking",
-            "spoke"
-          ],
-          "answer": 0,
-          "explain": "المضارع المبني للمجهول: is + التصريف الثالث."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "Someone stole my bag. → My bag ................ .",
-          "options": [
-            "was stolen",
-            "stole",
-            "is stealing",
-            "has stole"
-          ],
-          "answer": 0,
-          "explain": "نحوّل المفعول لفاعل: was stolen."
-        },
-        {
-          "type": "tf",
-          "topic": "Grammar",
-          "q": "في المبني للمجهول نهتم بالمفعول به أكتر من الفاعل.",
-          "answer": true,
-          "explain": "لما الفاعل مجهول أو غير مهم بنستخدم المبني للمجهول."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "The letter ................ yesterday.",
-          "options": [
-            "was sent",
-            "sent",
-            "sends",
-            "is send"
-          ],
-          "answer": 0,
-          "explain": "was + التصريف الثالث sent."
-        },
-        {
-          "type": "mcq",
-          "topic": "Reading",
-          "q": "A text that tries to convince you of an opinion is:",
-          "options": [
-            "persuasive",
-            "narrative",
-            "descriptive",
-            "instructional"
-          ],
-          "answer": 0,
-          "explain": "Persuasive writing aims to convince the reader."
-        }
-      ]
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "«preserve» معناها:",
+     "options": [
+      "يحافظ على",
+      "يهدم",
+      "يبيع",
+      "ينسى"
+     ],
+     "answer": 0,
+     "explain": "preserve = يحافظ على الشيء ويصونه."
     },
     {
-      "title": "Relative Clauses",
-      "unit": "Grammar · ضمائر الوصل",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "The man ................ lives next door is a doctor.",
-          "options": [
-            "who",
-            "which",
-            "where",
-            "whose"
-          ],
-          "answer": 0,
-          "explain": "who للعاقل."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "The book ................ I bought is interesting.",
-          "options": [
-            "which",
-            "who",
-            "whose",
-            "when"
-          ],
-          "answer": 0,
-          "explain": "which لغير العاقل."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "This is the house ................ we lived.",
-          "options": [
-            "where",
-            "which",
-            "who",
-            "whose"
-          ],
-          "answer": 0,
-          "explain": "where للمكان."
-        },
-        {
-          "type": "tf",
-          "topic": "Grammar",
-          "q": "«who» بتعبّر عن الملكية.",
-          "answer": false,
-          "explain": "whose = اللي بتاعه / اللي بتاعتها."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "The girl ................ bag was stolen is my sister.",
-          "options": [
-            "whose",
-            "who",
-            "which",
-            "where"
-          ],
-          "answer": 0,
-          "explain": "الملكية (bag) بتاخد whose."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "If I had studied, I ___ passed.",
-          "options": [
-            "would have",
-            "will have",
-            "would",
-            "had"
-          ],
-          "answer": 0,
-          "explain": "Third conditional: if + past perfect, would have + past participle."
-        }
-      ]
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «ancient» معناها:",
+     "options": [
+      "قديم جدًا",
+      "جديد",
+      "سريع",
+      "غالي"
+     ],
+     "answer": 0,
+     "explain": "ancient = قديم جدًا، زي ancient Egypt."
     },
     {
-      "title": "Functions & Reading Skills",
-      "unit": "Skills · مهارات اللغة",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Functions",
-          "q": "عايز تعرض رأيك بأدب، تقول:",
-          "options": [
-            "In my opinion, …",
-            "You are wrong",
-            "Shut up",
-            "I don't care"
-          ],
-          "answer": 0,
-          "explain": "In my opinion أسلوب مهذب لعرض الرأي."
-        },
-        {
-          "type": "mcq",
-          "topic": "Functions",
-          "q": "عايز تسأل عن رأي حد:",
-          "options": [
-            "What do you think of …?",
-            "How old are you?",
-            "Where do you live?",
-            "What time is it?"
-          ],
-          "answer": 0,
-          "explain": "What do you think of …? بتسأل عن الرأي."
-        },
-        {
-          "type": "mcq",
-          "topic": "Reading",
-          "q": "أفضل خطوة قبل الإجابة على سؤال فهم مقروء:",
-          "options": [
-            "قراءة السؤال والبحث عن الكلمات المفتاحية",
-            "تخمين الإجابة بشكل عشوائي",
-            "تجاهل النص والاعتماد على الحظ",
-            "حفظ النص كاملًا دون فهمه"
-          ],
-          "answer": 0,
-          "explain": "الكلمات المفتاحية بتوجهك لمكان الإجابة في النص."
-        },
-        {
-          "type": "tf",
-          "topic": "Reading",
-          "q": "«skimming» معناها القراءة البطيئة كلمة بكلمة.",
-          "answer": false,
-          "explain": "Scanning للبحث عن معلومة، وskimming للفكرة العامة."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulary",
-          "q": "«tourist attraction» معناها:",
-          "options": [
-            "مَعلَم سياحي",
-            "فندق صغير",
-            "مطار دولي",
-            "سوق شعبي"
-          ],
-          "answer": 0,
-          "explain": "tourist attraction = مكان بيجذب السياح."
-        },
-        {
-          "type": "mcq",
-          "topic": "Writing",
-          "q": "A formal email should start with:",
-          "options": [
-            "Dear Sir/Madam",
-            "Hey",
-            "Hi buddy",
-            "Yo"
-          ],
-          "answer": 0,
-          "explain": "Formal letters use a polite formal opening."
-        }
-      ]
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "«civilization» معناها:",
+     "options": [
+      "حضارة",
+      "مدينة",
+      "مزرعة",
+      "مصنع"
+     ],
+     "answer": 0,
+     "explain": "civilization = حضارة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "She has lived here ___ 2015.",
+     "options": [
+      "since",
+      "for",
+      "from",
+      "during"
+     ],
+     "answer": 0,
+     "explain": "We use since with a starting point in time."
     }
-  ]
+   ]
+  },
+  {
+   "title": "Present Perfect",
+   "unit": "Grammar · المضارع التام",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "I ................ lived in Cairo for ten years.",
+     "options": [
+      "have",
+      "has",
+      "am",
+      "was"
+     ],
+     "answer": 0,
+     "explain": "مع I بنستخدم have + التصريف الثالث."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "She ................ finished her homework.",
+     "options": [
+      "has",
+      "have",
+      "is",
+      "did"
+     ],
+     "answer": 0,
+     "explain": "مع she/he/it بنستخدم has."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "They have ................ the museum twice.",
+     "options": [
+      "visited",
+      "visit",
+      "visiting",
+      "visits"
+     ],
+     "answer": 0,
+     "explain": "بعد have بنستخدم التصريف الثالث: visited."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "بنستخدم «since» مع نقطة زمنية محددة زي since 2010.",
+     "answer": true,
+     "explain": "since + نقطة بداية، وfor + مدة زمنية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "He has worked here ................ five years.",
+     "options": [
+      "for",
+      "since",
+      "from",
+      "at"
+     ],
+     "answer": 0,
+     "explain": "for بتستخدم مع المدة: five years."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "Choose the synonym of 'rapid':",
+     "options": [
+      "quick",
+      "slow",
+      "heavy",
+      "quiet"
+     ],
+     "answer": 0,
+     "explain": "Rapid means very fast, like quick."
+    }
+   ]
+  },
+  {
+   "title": "Passive Voice",
+   "unit": "Grammar · المبني للمجهول",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "The Pyramids ................ thousands of years ago.",
+     "options": [
+      "were built",
+      "built",
+      "are building",
+      "build"
+     ],
+     "answer": 0,
+     "explain": "المبني للمجهول في الماضي: were + التصريف الثالث."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Arabic ................ in Egypt.",
+     "options": [
+      "is spoken",
+      "speaks",
+      "is speaking",
+      "spoke"
+     ],
+     "answer": 0,
+     "explain": "المضارع المبني للمجهول: is + التصريف الثالث."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "Someone stole my bag. → My bag ................ .",
+     "options": [
+      "was stolen",
+      "stole",
+      "is stealing",
+      "has stole"
+     ],
+     "answer": 0,
+     "explain": "نحوّل المفعول لفاعل: was stolen."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "في المبني للمجهول نهتم بالمفعول به أكتر من الفاعل.",
+     "answer": true,
+     "explain": "لما الفاعل مجهول أو غير مهم بنستخدم المبني للمجهول."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "The letter ................ yesterday.",
+     "options": [
+      "was sent",
+      "sent",
+      "sends",
+      "is send"
+     ],
+     "answer": 0,
+     "explain": "was + التصريف الثالث sent."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "A text that tries to convince you of an opinion is:",
+     "options": [
+      "persuasive",
+      "narrative",
+      "descriptive",
+      "instructional"
+     ],
+     "answer": 0,
+     "explain": "Persuasive writing aims to convince the reader."
+    }
+   ]
+  },
+  {
+   "title": "Relative Clauses",
+   "unit": "Grammar · ضمائر الوصل",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "The man ................ lives next door is a doctor.",
+     "options": [
+      "who",
+      "which",
+      "where",
+      "whose"
+     ],
+     "answer": 0,
+     "explain": "who للعاقل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "The book ................ I bought is interesting.",
+     "options": [
+      "which",
+      "who",
+      "whose",
+      "when"
+     ],
+     "answer": 0,
+     "explain": "which لغير العاقل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "This is the house ................ we lived.",
+     "options": [
+      "where",
+      "which",
+      "who",
+      "whose"
+     ],
+     "answer": 0,
+     "explain": "where للمكان."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "«who» بتعبّر عن الملكية.",
+     "answer": false,
+     "explain": "whose = اللي بتاعه / اللي بتاعتها."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "The girl ................ bag was stolen is my sister.",
+     "options": [
+      "whose",
+      "who",
+      "which",
+      "where"
+     ],
+     "answer": 0,
+     "explain": "الملكية (bag) بتاخد whose."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "If I had studied, I ___ passed.",
+     "options": [
+      "would have",
+      "will have",
+      "would",
+      "had"
+     ],
+     "answer": 0,
+     "explain": "Third conditional: if + past perfect, would have + past participle."
+    }
+   ]
+  },
+  {
+   "title": "Functions & Reading Skills",
+   "unit": "Skills · مهارات اللغة",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Functions",
+     "q": "عايز تعرض رأيك بأدب، تقول:",
+     "options": [
+      "In my opinion, …",
+      "You are wrong",
+      "Shut up",
+      "I don't care"
+     ],
+     "answer": 0,
+     "explain": "In my opinion أسلوب مهذب لعرض الرأي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Functions",
+     "q": "عايز تسأل عن رأي حد:",
+     "options": [
+      "What do you think of …?",
+      "How old are you?",
+      "Where do you live?",
+      "What time is it?"
+     ],
+     "answer": 0,
+     "explain": "What do you think of …? بتسأل عن الرأي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "أفضل خطوة قبل الإجابة على سؤال فهم مقروء:",
+     "options": [
+      "قراءة السؤال والبحث عن الكلمات المفتاحية",
+      "تخمين الإجابة بشكل عشوائي",
+      "تجاهل النص والاعتماد على الحظ",
+      "حفظ النص كاملًا دون فهمه"
+     ],
+     "answer": 0,
+     "explain": "الكلمات المفتاحية بتوجهك لمكان الإجابة في النص."
+    },
+    {
+     "type": "tf",
+     "topic": "Reading",
+     "q": "«skimming» معناها القراءة البطيئة كلمة بكلمة.",
+     "answer": false,
+     "explain": "Scanning للبحث عن معلومة، وskimming للفكرة العامة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "«tourist attraction» معناها:",
+     "options": [
+      "مَعلَم سياحي",
+      "فندق صغير",
+      "مطار دولي",
+      "سوق شعبي"
+     ],
+     "answer": 0,
+     "explain": "tourist attraction = مكان بيجذب السياح."
+    },
+    {
+     "type": "mcq",
+     "topic": "Writing",
+     "q": "A formal email should start with:",
+     "options": [
+      "Dear Sir/Madam",
+      "Hey",
+      "Hi buddy",
+      "Yo"
+     ],
+     "answer": 0,
+     "explain": "Formal letters use a polite formal opening."
+    }
+   ]
+  },
+  {
+   "title": "Vocabulary: Heritage & Community",
+   "unit": "Unit 1–2 · New Words",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «civilization» معناها:",
+     "options": [
+      "حضارة",
+      "قرية",
+      "مزرعة",
+      "طريق"
+     ],
+     "answer": 0,
+     "explain": "civilization = حضارة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «ancestor» معناها:",
+     "options": [
+      "سلف / جدّ",
+      "صديق",
+      "جار",
+      "تلميذ"
+     ],
+     "answer": 0,
+     "explain": "ancestor = الجد أو السلف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «restore» معناها:",
+     "options": [
+      "يرمّم ويعيد لحالته",
+      "يهدم",
+      "يبيع",
+      "يسرق"
+     ],
+     "answer": 0,
+     "explain": "restore = يرمّم أو يستعيد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "عكس كلمة «ancient» هو:",
+     "options": [
+      "modern",
+      "old",
+      "historic",
+      "antique"
+     ],
+     "answer": 0,
+     "explain": "ancient = قديم، وعكسها modern = حديث."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «donate» معناها:",
+     "options": [
+      "يتبرّع",
+      "يشتري",
+      "يبيع",
+      "يقترض"
+     ],
+     "answer": 0,
+     "explain": "donate = يتبرع بشيء."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «volunteer» معناها:",
+     "options": [
+      "متطوّع",
+      "موظف بأجر",
+      "مدير",
+      "طالب غائب"
+     ],
+     "answer": 0,
+     "explain": "volunteer = شخص يعمل بلا أجر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «empathy» معناها:",
+     "options": [
+      "التعاطف وفهم مشاعر الآخر",
+      "الغضب",
+      "الخوف",
+      "النسيان"
+     ],
+     "answer": 0,
+     "explain": "empathy = التعاطف مع الآخرين."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "أي كلمة معناها «يحافظ على»؟",
+     "options": [
+      "preserve",
+      "destroy",
+      "waste",
+      "ignore"
+     ],
+     "answer": 0,
+     "explain": "preserve = يحافظ على."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «charity» معناها:",
+     "options": [
+      "عمل خيري",
+      "شركة تجارية",
+      "مدرسة",
+      "مستشفى خاص"
+     ],
+     "answer": 0,
+     "explain": "charity = عمل خيري أو جمعية خيرية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «community» معناها:",
+     "options": [
+      "مجتمع",
+      "جزيرة",
+      "غابة",
+      "مصنع"
+     ],
+     "answer": 0,
+     "explain": "community = مجتمع محلي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "الاسم من الفعل «help» هو:",
+     "options": [
+      "help",
+      "helper",
+      "helpful",
+      "helped"
+     ],
+     "answer": 0,
+     "explain": "helper = الشخص الذي يساعد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «generous» معناها:",
+     "options": [
+      "كريم",
+      "بخيل",
+      "غاضب",
+      "كسول"
+     ],
+     "answer": 0,
+     "explain": "generous = كريم."
+    },
+    {
+     "type": "tf",
+     "topic": "Vocabulary",
+     "q": "«heritage» تشير إلى ما نورثه من الأجداد من تراث وثقافة.",
+     "answer": true,
+     "explain": "heritage = التراث الموروث."
+    },
+    {
+     "type": "tf",
+     "topic": "Vocabulary",
+     "q": "كلمة «selfish» تعني شخصًا كريمًا.",
+     "answer": false,
+     "explain": "selfish = أناني، وعكسها generous."
+    }
+   ]
+  },
+  {
+   "title": "Grammar: Past Simple & Past Continuous",
+   "unit": "Unit 1 · Grammar Focus",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "While I was reading, the phone ……… .",
+     "options": [
+      "rang",
+      "rings",
+      "was ringing",
+      "ring"
+     ],
+     "answer": 0,
+     "explain": "حدث قصير قطع حدثًا مستمرًا: الماضي البسيط rang."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "They ……… football when it started to rain.",
+     "options": [
+      "were playing",
+      "played",
+      "play",
+      "have played"
+     ],
+     "answer": 0,
+     "explain": "حدث مستمر في الماضي: were playing."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "She ……… to school yesterday.",
+     "options": [
+      "went",
+      "goes",
+      "was going",
+      "go"
+     ],
+     "answer": 0,
+     "explain": "ظرف زمني ماضٍ محدد (yesterday) يطلب الماضي البسيط."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "I ……… dinner at 8 p.m. yesterday.",
+     "options": [
+      "was cooking",
+      "cooked",
+      "cook",
+      "have cooked"
+     ],
+     "answer": 0,
+     "explain": "حدث مستمر في وقت محدد في الماضي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "When he arrived, we ……… TV.",
+     "options": [
+      "were watching",
+      "watched",
+      "watch",
+      "have watched"
+     ],
+     "answer": 0,
+     "explain": "حدث مستمر قطعه حدث قصير: were watching."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "الماضي البسيط من الفعل «study» هو:",
+     "options": [
+      "studied",
+      "studed",
+      "studyed",
+      "studies"
+     ],
+     "answer": 0,
+     "explain": "نحوّل y إلى i ونضيف ed: studied."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "النفي الصحيح في الماضي البسيط:",
+     "options": [
+      "She didn’t go.",
+      "She didn’t went.",
+      "She not go.",
+      "She doesn’t went."
+     ],
+     "answer": 0,
+     "explain": "بعد didn’t نستخدم المصدر المجرد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "السؤال الصحيح في الماضي البسيط:",
+     "options": [
+      "Did you see him?",
+      "Did you saw him?",
+      "Do you saw him?",
+      "Were you see him?"
+     ],
+     "answer": 0,
+     "explain": "Did + مصدر مجرد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "While they ……… , the lights went out.",
+     "options": [
+      "were studying",
+      "studied",
+      "study",
+      "have studied"
+     ],
+     "answer": 0,
+     "explain": "حدث مستمر مع while."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "He ……… his leg while he was playing.",
+     "options": [
+      "broke",
+      "breaks",
+      "was breaking",
+      "break"
+     ],
+     "answer": 0,
+     "explain": "الحدث القصير في الماضي البسيط."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "They ……… at the museum last Friday.",
+     "options": [
+      "were",
+      "are",
+      "have been",
+      "be"
+     ],
+     "answer": 0,
+     "explain": "ماضٍ بسيط للفعل be: were."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "I ……… my homework and then I went out.",
+     "options": [
+      "finished",
+      "was finishing",
+      "finish",
+      "have finished"
+     ],
+     "answer": 0,
+     "explain": "حدثان متتاليان في الماضي البسيط."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "نستخدم Past Continuous للتعبير عن حدث مستمر في وقت معين في الماضي.",
+     "answer": true,
+     "explain": "was/were + verb-ing."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "بعد «did» في السؤال نستخدم الفعل في صيغة الماضي.",
+     "answer": false,
+     "explain": "بعد did نستخدم المصدر المجرد (did you go)."
+    }
+   ]
+  },
+  {
+   "title": "Grammar: Modals & Conditionals",
+   "unit": "Units 2–3 · Grammar Focus",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "You ……… wear a seat belt. It’s the law.",
+     "options": [
+      "must",
+      "might",
+      "could",
+      "would"
+     ],
+     "answer": 0,
+     "explain": "must للتعبير عن إلزام قانوني."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "I ……… finish this report today; it’s a deadline.",
+     "options": [
+      "have to",
+      "could",
+      "may",
+      "might"
+     ],
+     "answer": 0,
+     "explain": "have to للإلزام الناتج عن ظرف خارجي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "You ……… smoke here. It’s forbidden.",
+     "options": [
+      "mustn’t",
+      "don’t have to",
+      "needn’t",
+      "shouldn’t have"
+     ],
+     "answer": 0,
+     "explain": "mustn’t تعني منعًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "It’s optional: you ……… come if you don’t want to.",
+     "options": [
+      "don’t have to",
+      "mustn’t",
+      "must",
+      "can’t"
+     ],
+     "answer": 0,
+     "explain": "don’t have to = غير ملزم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "If it rains, we ……… at home.",
+     "options": [
+      "will stay",
+      "stayed",
+      "would stay",
+      "stay"
+     ],
+     "answer": 0,
+     "explain": "الشرط الأول: if + present simple, will + inf."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "If I had more time, I ……… more books.",
+     "options": [
+      "would read",
+      "will read",
+      "read",
+      "am reading"
+     ],
+     "answer": 0,
+     "explain": "الشرط الثاني: if + past simple, would + inf."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "If you heat ice, it ……… .",
+     "options": [
+      "melts",
+      "will melt",
+      "melted",
+      "would melt"
+     ],
+     "answer": 0,
+     "explain": "الشرط الصفري (حقيقة علمية) بالمضارع البسيط."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "If she ……… harder, she would have passed.",
+     "options": [
+      "had studied",
+      "studied",
+      "studies",
+      "study"
+     ],
+     "answer": 0,
+     "explain": "الشرط الثالث: if + past perfect, would have + p.p."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "You look tired. You ……… take a rest.",
+     "options": [
+      "should",
+      "mustn’t",
+      "can’t",
+      "needn’t"
+     ],
+     "answer": 0,
+     "explain": "should للنصيحة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "المعنى الصحيح لـ «have to»:",
+     "options": [
+      "مضطر إلى",
+      "ممنوع من",
+      "قد",
+      "ربما"
+     ],
+     "answer": 0,
+     "explain": "have to = الإلزام."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "If I ……… you, I would apologize.",
+     "options": [
+      "were",
+      "am",
+      "will be",
+      "have been"
+     ],
+     "answer": 0,
+     "explain": "الشرط الثاني يستخدم were مع كل الضمائر في هذا التركيب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "We ……… respect other people’s opinions.",
+     "options": [
+      "must",
+      "mustn’t",
+      "don’t have to",
+      "can’t"
+     ],
+     "answer": 0,
+     "explain": "احترام الرأي الآخر إلزام أخلاقي: must."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "«mustn’t» و«don’t have to» لهما نفس المعنى.",
+     "answer": false,
+     "explain": "mustn’t = ممنوع، وdon’t have to = غير ملزم."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "في الشرط الأول نستخدم will في جواب الشرط.",
+     "answer": true,
+     "explain": "If + present simple, will + base verb."
+    }
+   ]
+  },
+  {
+   "title": "Vocabulary: Media, Truth & Environment",
+   "unit": "Units 3–4 · New Words",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «fake news» معناها:",
+     "options": [
+      "أخبار مزيّفة",
+      "أخبار عاجلة",
+      "أخبار رياضية",
+      "أخبار محلية"
+     ],
+     "answer": 0,
+     "explain": "fake = مزيّف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «reliable» معناها:",
+     "options": [
+      "موثوق",
+      "سريع",
+      "غامض",
+      "مكلف"
+     ],
+     "answer": 0,
+     "explain": "reliable = يُعتمد عليه."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «source» معناها:",
+     "options": [
+      "مصدر",
+      "هدف",
+      "نتيجة",
+      "عقوبة"
+     ],
+     "answer": 0,
+     "explain": "source = مصدر المعلومة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "عكس «honest» هو:",
+     "options": [
+      "dishonest",
+      "truthful",
+      "sincere",
+      "loyal"
+     ],
+     "answer": 0,
+     "explain": "dishonest = غير صادق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «verify» معناها:",
+     "options": [
+      "يتحقق من صحة شيء",
+      "ينشر بسرعة",
+      "يحذف",
+      "يخفي"
+     ],
+     "answer": 0,
+     "explain": "verify = يتحقق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «evidence» معناها:",
+     "options": [
+      "دليل",
+      "رأي",
+      "شك",
+      "خبر"
+     ],
+     "answer": 0,
+     "explain": "evidence = دليل يدعم الحقيقة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «sustainable» معناها:",
+     "options": [
+      "مستدام",
+      "سريع",
+      "قديم",
+      "غالي"
+     ],
+     "answer": 0,
+     "explain": "sustainable = مستدام بيئيًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «recycle» معناها:",
+     "options": [
+      "يعيد التدوير",
+      "يرمي",
+      "يحرق",
+      "يبيع"
+     ],
+     "answer": 0,
+     "explain": "recycle = إعادة التصنيع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «pollution» معناها:",
+     "options": [
+      "تلوث",
+      "نظافة",
+      "زراعة",
+      "بناء"
+     ],
+     "answer": 0,
+     "explain": "pollution = تلوث البيئة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «manufacturing» معناها:",
+     "options": [
+      "تصنيع",
+      "تسويق",
+      "استيراد",
+      "تخزين"
+     ],
+     "answer": 0,
+     "explain": "manufacturing = التصنيع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «carbon footprint» معناها:",
+     "options": [
+      "البصمة الكربونية",
+      "خطوة السير",
+      "أثر الأقدام",
+      "خطة السفر"
+     ],
+     "answer": 0,
+     "explain": "هي كمية الانبعاثات الناتجة عن نشاط ما."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "أي كلمة تعني «يحافظ على البيئة»؟",
+     "options": [
+      "eco-friendly",
+      "harmful",
+      "wasteful",
+      "dangerous"
+     ],
+     "answer": 0,
+     "explain": "eco-friendly = صديق للبيئة."
+    },
+    {
+     "type": "tf",
+     "topic": "Vocabulary",
+     "q": "«misleading» تعني معلومات مضلّلة أو غير دقيقة.",
+     "answer": true,
+     "explain": "misleading = مضلل."
+    },
+    {
+     "type": "tf",
+     "topic": "Vocabulary",
+     "q": "«renewable energy» هي الطاقة التي تنفد ولا تتجدد.",
+     "answer": false,
+     "explain": "renewable = متجددة، أي لا تنفد."
+    }
+   ]
+  }
+ ]
 }
