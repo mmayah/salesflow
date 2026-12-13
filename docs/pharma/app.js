@@ -62,7 +62,7 @@ const lineVal=l=>r2((+l.qty||0)*lineAfter(l));
 const invTotal=ls=>r2(ls.reduce((t,l)=>t+lineVal(l),0));
 
 /* ===== التوجيه ===== */
-const TABS={today:'اليوم',new:'فاتورة جديدة',invoices:'الفواتير',cust:'العملاء',debts:'المديونيات',aging:'أعمار الديون',due:'مطلوب تحصيله',coll:'التحصيلات',rep:'تقرير',settings:'الإعدادات'};
+const TABS={today:'اليوم',new:'فاتورة جديدة',invoices:'الفواتير',cust:'العملاء',debts:'المديونيات',aging:'أعمار الديون',due:'مطلوب تحصيله',coll:'التحصيلات',dep:'توريد',rep:'تقرير',settings:'الإعدادات'};
 let invGov='',invArea='',collQ='',collGov='',collArea='',custGov='',custArea='',route='today',draft=null,custQ='',invQ='',collMonth=TODAY().slice(0,7),openId=null,editCust=null;
 function go(r){if(r==='new'&&draft&&draft.editing)draft=null;route=r;window.scrollTo(0,0);render()}
 function render(){const nav=document.getElementById('nav');
@@ -71,7 +71,7 @@ function render(){const nav=document.getElementById('nav');
  if(route.startsWith('inv-'))h=VInvOne(+route.slice(4));
  else if(route.startsWith('cust-'))h=VCustOne(+route.slice(5));
  else if(route.startsWith('stmt-'))h=VStmt(+route.slice(5));
- else h=({today:VToday,new:VNew,invoices:VInv,cust:VCust,debts:VDebts,aging:VAging,due:VDue,coll:VColl,rep:VRep,collrep:VCollRep,settings:VSettings}[route]||VToday)();
+ else h=({today:VToday,new:VNew,invoices:VInv,cust:VCust,debts:VDebts,aging:VAging,due:VDue,coll:VColl,dep:VDep,rep:VRep,collrep:VCollRep,settings:VSettings}[route]||VToday)();
  document.getElementById('app').innerHTML=h;if(route==='coll')collRender()}
 function printAs(o){let e=document.getElementById('pg');if(!e){e=document.createElement('style');e.id='pg';document.head.appendChild(e)}
  e.textContent='@page{size:A4 '+o+';margin:10mm}';window.print()}
