@@ -1195,7 +1195,8 @@
     var box = $('quickCards');
     if (!box) return;
     box.innerHTML = factCard() + planCard() + dailyCard() + reviewCard() + cupCard() +
-      '<button class="qcard2" data-act="exam"><span class="qi"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.4" y="3.6" width="15.2" height="16.8" rx="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 8.6h8M8 12.4h8M8 16.2h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><b>امتحان</b><span class="qs">اختار مادة ووقت · درجة من ١٠٠</span></button>';
+      '<button class="qcard2" data-act="exam"><span class="qi"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.4" y="3.6" width="15.2" height="16.8" rx="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 8.6h8M8 12.4h8M8 16.2h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><b>امتحان</b><span class="qs">اختار مادة ووقت · درجة من ١٠٠</span></button>' +
+      '<button class="qcard2" data-act="tofas"><span class="qi"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/></svg></span><b>اختبار توفاس</b><span class="qs">TOFAS · ٢٠ سؤال في ٤٠ دقيقة</span></button>';
     box.onclick = function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
       var a = b.getAttribute('data-act');
@@ -1204,6 +1205,7 @@
       else if (a === 'review') startReview();
       else if (a === 'cup') openCup();
       else if (a === 'plan') openPlan();
+      else if (a === 'tofas') { if (window.Tofas) Tofas.open(); }
       else openExamSetup();
     };
   }
