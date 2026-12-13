@@ -1923,7 +1923,9 @@ function viewQueue() {
     '</div></div>' +
     '<div class="list">' + rows + '</div>' +
     '<div class="acct-strip"><span>' + esc((me() || {}).name || '') + ' — ' + (ROLE_LABEL[(me() || {}).role] || '') + '</span>' +
-    '<button class="btn ghost sm" data-act="logout">خروج</button></div>' +
+    '<span style="display:flex;gap:6px">' +
+    (can('settings') ? '<button class="btn ghost sm" data-act="go-users">المستخدمين</button>' : '') +
+    '<button class="btn ghost sm" data-act="logout">خروج</button></span></div>' +
     '</div>';
 }
 
@@ -3033,6 +3035,18 @@ function viewSettings() {
   return '<div class="page">' +
     '<div class="page-head"><h1>الإعدادات</h1></div>' +
     '<div class="card">' +
+    '<h3>المستخدمين والصلاحيات</h3>' +
+    '<p class="hint">كل مستخدم له دور: <b>مدير</b> (كل حاجة) · <b>استقبال</b> (الدور والحجز والمرضى والفلوس — بدون أي بيانات طبية) · <b>دكتور</b> (الدور والمرضى والروشتة). اضغط على أي مستخدم لتعديله.</p>' +
+    db.users.map(function (u) {
+      return '<div class="r-row" data-act="edit-user" data-id="' + u.id + '" style="cursor:pointer"><span>' + esc(u.name) +
+        (u.active === false ? ' <span class="chip">موقوف</span>' : '') +
+        '<div class="muted" style="font-size:12px">' + (ROLE_LABEL[u.role] || '') + '</div></span><b style="font-size:12px">تعديل</b></div>';
+    }).join('') +
+    '<div class="quick"><button class="btn ghost" data-act="new-user">＋ مستخدم جديد</button>' +
+    '<button class="btn ghost" data-act="open-audit">سجل التدقيق</button></div>' +
+    '<button class="btn danger sm" data-act="logout">خروج من الحساب (' + esc((me() || {}).name || '') + ')</button>' +
+    '</div>' +
+    '<div class="card">' +
     '<h3>الشكل والمظهر</h3>' +
     '<div class="field"><span>لون البرنامج (ثيم)</span><div class="swatches">' +
     Object.keys(THEMES).map(function (k) {
@@ -3096,17 +3110,6 @@ function viewSettings() {
     field('التليفون', input('devPhone', s.devPhone || '01023909945', 'inputmode="tel"')) +
     '</div>' +
     '<button class="btn ghost block" data-act="save-dev">حفظ بيانات المطوّر</button>' +
-    '</div>' +
-    '<div class="card">' +
-    '<h3>المستخدمين والصلاحيات</h3>' +
-    db.users.map(function (u) {
-      return '<div class="r-row" data-act="edit-user" data-id="' + u.id + '" style="cursor:pointer"><span>' + esc(u.name) +
-        (u.active === false ? ' <span class="chip">موقوف</span>' : '') +
-        '<div class="muted" style="font-size:12px">' + (ROLE_LABEL[u.role] || '') + '</div></span><b style="font-size:12px">تعديل</b></div>';
-    }).join('') +
-    '<div class="quick"><button class="btn ghost" data-act="new-user">＋ مستخدم جديد</button>' +
-    '<button class="btn ghost" data-act="open-audit">سجل التدقيق</button></div>' +
-    '<button class="btn danger sm" data-act="logout">خروج من الحساب (' + esc((me() || {}).name || '') + ')</button>' +
     '</div>' +
     '<div class="card">' +
     '<h3>وحدات البرنامج</h3>' +
@@ -3319,6 +3322,7 @@ document.addEventListener('click', function (ev) {
     case 'edit-user': userSheet(id); break;
     case 'save-user': saveUser(q('#sheetHost').dataset.user || ''); break;
     case 'open-audit': go('/audit'); break;
+    case 'go-users': go('/settings'); setTimeout(function () { const el = q('[data-act="new-user"]'); if (el) el.scrollIntoView({ block: 'center' }); }, 250); break;
     case 'set-theme2': setAppTheme(el.dataset.theme); break;
     case 'toggle-module': {
       const id = el.dataset.id;
