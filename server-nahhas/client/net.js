@@ -8,6 +8,9 @@
   var LAN = [], SPORT = 0;
   var TOKEN = localStorage.getItem(TK) || '';
   var BASE = new Map(), MB = { cfg: 'null', govs: 'null', ids: 'null' };
+  /* 0.34.0: المجموعات اللي السيرفر بعتها في الجلسة دي. أي مجموعة مش هنا ممنوع نحذف منها — */
+  /* كده مستخدم مش من حقه يشوف مجموعة مستحيل يمسحها، ومفيش مسح بالغلط لو السيرفر رجّع بيانات أقل. */
+  var SEEN = {};
   var sending = false, frozen = null, failN = 0, mode = 'boot', lastOkAt = 0;
   var saveT = null, retryT = null, pollT = null, booted = false;
 
@@ -80,6 +83,8 @@
   /* ---------- قواعد البيانات في الذاكرة ---------- */
   function setBase(remote) {
     BASE = new Map();
+    SEEN = {};
+    Object.keys(remote || {}).forEach(function (k) { SEEN[k] = 1; });
     colls().forEach(function (c) {
       var m = new Map();
       (remote[c] || []).forEach(function (r) { m.set(+r.id, JSON.stringify(r)); });
@@ -122,7 +127,9 @@
         }
       });
       var rm = [];
-      b.forEach(function (v, id) { if (!cur.has(id)) rm.push(id); });
+      /* 0.34.0: مسح سطور مسموح بس للمجموعات اللي السيرفر بعتهالنا في الجلسة دي.
+         كده مستخدم مش من حقه يشوف مجموعة مستحيل يمسحها، والسيرفر لو رجّع بيانات أقل مفيش مسح بالغلط. */
+      if (SEEN[c]) b.forEach(function (v, id) { if (!cur.has(id)) rm.push(id); });
       if (rm.length) del[c] = rm;
     });
     var meta = {};
@@ -186,6 +193,14 @@
         setBar('bad', 'الجلسة انتهت — سجّل دخول تاني');
         return;
       }
+      if (e.status === 403) {
+        /* 0.34.0: ممنوع تعديل — مفيش فايدة من إعادة المحاولة، والرسالة لازم تكون واضحة */
+        frozen = null;
+        var m403 = (e.body && (e.body.error || e.body.msg)) || e.message || '';
+        setBar('bad', 'مش من حقك تعدّل البيانات دي — ' + m403);
+        if (typeof toast === 'function') toast('مش من حقك تعدّل: ' + m403);
+        return;
+      }
       failN++;
       setBar('bad', 'مفيش اتصال بالسيرفر — اللي كتبته لسه مش محفوظ');
       clearTimeout(retryT);
@@ -199,6 +214,7 @@
 
   /* ---------- السحب من السيرفر ---------- */
   function mergeRemote(remote) {
+    Object.keys(remote || {}).forEach(function (k) { SEEN[k] = 1; });
     if (!S) { S = remote; setBase(remote); return true; }
     var changed = false;
     colls().forEach(function (c) {
@@ -286,7 +302,13 @@
     users: function () { return USERS; },
     session: function () { try { return JSON.parse(localStorage.getItem(SKEY)); } catch (e) { return null; } },
     setSession: function (u) { localStorage.setItem(SKEY, JSON.stringify({ u: u, t: Date.now() })); },
-    clearSession: function () { localStorage.removeItem(SKEY); localStorage.removeItem(TK); TOKEN = ''; req('/api/logout', { method: 'POST' }).catch(function () {}); },
+    clearSession: function () {
+      localStorage.removeItem(SKEY); localStorage.removeItem(TK); TOKEN = '';
+      /* 0.34.0: نمسح بيانات الجلسة السابقة من الذاكرة — المستخدم الجديد يبدأ من السيرفر */
+      S = null; BASE = new Map(); SEEN = {}; VER = 0; frozen = null;
+      MB = { cfg: 'null', govs: 'null', ids: 'null' };
+      req('/api/logout', { method: 'POST' }).catch(function () {});
+    },
     slot: function () { return SLOT; },
     needSetup: function () { return NEEDSETUP; },
     version: function () { return VER; },
@@ -311,6 +333,7 @@
       } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; }
     },
     backupVerify: async function () { try { return await req('/api/backup/verify', { method: 'POST', body: '{}', timeout: 60000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
+    diag: async function () { try { return await req('/api/diag', { timeout: 15000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
     serviceStatus: async function () { try { return await req('/api/service/status', { timeout: 20000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
     serviceInstall: async function () { try { return await req('/api/service/install', { method: 'POST', body: '{}', timeout: 60000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
     serviceRemove: async function () { try { return await req('/api/service/remove', { method: 'POST', body: '{}', timeout: 60000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },

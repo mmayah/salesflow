@@ -335,6 +335,8 @@ html.dense main{padding-top:14px}
 /* ===== الطباعة ===== */
 @media print{
   header,footer,nav,.noprint{display:none!important}
+  .swal2-container,.swal2-toast,.swal2-popup,.p2wrap{display:none!important}
+  body{overflow:visible!important}
   main{padding:0;max-width:none}
   body{background:#fff;color:#000}
   .inv{box-shadow:none;border-radius:0;max-width:none;padding:0}
@@ -730,3 +732,10 @@ button .emo .ic{width:1.05em;height:1.05em}
 .qpf label{display:block;margin:0 0 8px;font-size:14px;color:#33415c}
 .qpf input,.qpf select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:#fff;margin-top:4px}
 .qpf .fbtns{display:flex;gap:8px;margin-top:10px}
+
+/* ===== 0.34.0: الموديولات + الخزنة الطبية ===== */
+.vmods{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-width:760px}
+.vmod{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #e3e8f0;border-radius:10px;padding:8px 10px;background:#fbfcfe}
+.vmod>span{font-size:14px;font-weight:600;color:#26313f}
+.vmod .tag{font-size:12px;color:#1F7A3F;background:#eaf6ec;border-radius:8px;padding:3px 8px}
+@media print{.vmods,.vmod{display:none}}

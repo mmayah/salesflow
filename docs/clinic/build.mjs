@@ -27,6 +27,15 @@ const SCRIPTS = [
   'drugs-data.js'
 ];
 
+/* وحدات المستشفى: أي ملف جديد في modules/hospital بيتضاف لوحده (index.js الأول).
+   التغيير ده مرة واحدة — ملفات المستشفى بعد كده مش محتاجة أي تعديل هنا. */
+const hospDir = path.join(here, 'modules/hospital');
+if (fs.existsSync(hospDir)) {
+  const hf = fs.readdirSync(hospDir).filter(f => f.endsWith('.js'))
+    .sort((a, b) => (a === 'index.js' ? -1 : b === 'index.js' ? 1 : a.localeCompare(b)));
+  hf.forEach(f => SCRIPTS.push('modules/hospital/' + f));
+}
+
 let html = readSrc('index.html');
 const bundle = SCRIPTS.map(f => '/* ===== ' + f + ' ===== */\n' + read(f)).concat(['/* ===== app.js ===== */\n' + readSrc('app.js')]).join('\n\n');
 

@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.33.3';
+const APP_VER='0.34.0';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -350,7 +350,7 @@ const clearSession=()=>localStorage.removeItem(SKEY);
 function curUser(){const s=session();if(!s)return null;const us=usersStore();
  const u=us.users.find(x=>x.u===s.u);if(!u||u.disabled)return null;return u}
 const isAdmin=()=>{const u=curUser();return !!(u&&u.role==='admin')};
-function canPage(p){const u=curUser();if(!u)return false;if(u.role==='admin')return true;return u.perm.pages.includes(p)}
+function canPage(p){const u=curUser();if(!u)return false;if(!modPageOn(p))return false;if(u.role==='admin')return true;return u.perm.pages.includes(p)}
 function canAct(a){const u=curUser();if(!u)return false;if(u.role==='admin')return true;return u.perm.acts.includes(a)}
 function need(a){if(canAct(a))return true;toast('مش مسموح لك بالإجراء ده');return false}
 async function verifyPass(pass,acc){try{return (await pbk(pass,acc.salt))===acc.hash}catch(e){return false}}
@@ -4127,6 +4127,13 @@ function VSettings(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<h3>🖥 تشغيل السيرفر مع الويندوز</h3><div class=panel id=svc-box>'
  +(updIsServer()?'<div id=svc-res class=hint>بيسأل عن حالة التشغيل التلقائي…</div>':'<div class=hint>التشغيل التلقائي بيتظبط من نسخة السيرفر على جهاز المستشفى (نسخة الويب مفيهاش سيرفر تشغله).</div>')
  +'</div>'
+ +'<h3>🗄 مكان البيانات على السيرفر</h3><div class=panel id=diag-box>'
+ +(updIsServer()?'<div class=hint>بيسأل السيرفر عن مكان قاعدة البيانات وعدد السجلات…</div>':'<div class=hint>ده بيظهر في نسخة السيرفر بس.</div>')
+ +'</div>'
+ +'<h3>🧩 الموديولات</h3><div class=panel>'+modsPanel(s)+'</div>'
+ +'<h3>🔐 خزنة الملف الطبي</h3><div class=panel>'+vaultPanel(s)+'</div>'
+ +(updIsServer()?'<h3>📱 دخول الأجهزة</h3><div class=panel><button class="add sm" onclick="joinQR()">📷 كود دخول الأجهزة (QR)</button><div class=hint>افتح الصفحة على جهاز السيرفر وامسح الكود من الموبايل أو التابلت — البرنامج بيفتح على طول على عنوان السيرفر.</div></div>':'')
+ +'<h3>📲 تثبيت البرنامج</h3><div class=panel>'+pwaPanel()+'</div>'
  +'<div class="quick noprint"><button class="add qbtn2 grey" onclick="go(\'audit\')">🕵 سجل التدقيق</button> <button class="add qbtn2 grey" onclick="go(\'lab-tests\')">📋 كتالوج الفحوصات</button></div>'
  +vatPanel(s)
  +'<h3>🏥 بيانات المستشفى (بتظهر في الفواتير والتقارير)</h3>'
@@ -6074,13 +6081,15 @@ window.chgToInv=pid=>{const s=store(),a=chgSum(s,pid);
 const ALLER_SEV=['خفيفة','متوسطة','شديدة'];
 const HIST_KINDS=['مرض مزمن','عملية سابقة','تاريخ عائلي','ملاحظة'];
 const CONSENT_KINDS=['عملية','إجراء طبي','تخدير','دخول مستشفى'];
-const medOf=(s,pid,k)=>(s[k]||[]).filter(r=>+r.patient===+pid)
- .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(+a.id-+b.id));
+const medOf=(s,pid,k)=>{const rows=(s[k]||[]).filter(r=>+r.patient===+pid);
+ const list=(VMEDC.indexOf(k)<0)?rows:rows.map(vRowOpen).filter(Boolean);
+ return list.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(+a.id-+b.id))};
 const medAllergies=pid=>medOf(store(),pid,'allergies');
 function medBox(pid,title,sub,rows,empty){return '<div class="panel"><h3>'+title+(sub?' <small class=hint>'+sub+'</small>':'')+'</h3>'
  +(rows.length?rows.join(''):'<p class=hint>'+empty+'</p>')+'</div>'}
 function VMedFile(pid){const s=store(),p=pat(s,pid);
  if(!p)return '<p class=hint>المريض مش موجود. <a href="#" onclick="go(\'patients\');return false">رجوع</a></p>';
+ if(vIsLocked())return medLockCard(p);
  const can=canAct('medEdit');
  const al=medOf(s,pid,'allergies'),hi=medOf(s,pid,'medHist'),dx=medOf(s,pid,'dxs'),pl=medOf(s,pid,'plans'),cn=medOf(s,pid,'consents');
  const row=(r,m)=>'<div class=invrow><span class=no>'+fdate(r.date)+'</span><span class=m>'+m+'</span></div>';
@@ -6139,7 +6148,8 @@ function VMedFile(pid){const s=store(),p=pat(s,pid);
   +'<label>ملاحظات<input name=notes></label>'
   +'<div class=fbtns><button class=add>تسجيل الموافقة</button></div></form>';
  return h}
-window.medSave=(e,pid,k)=>{e.preventDefault();if(!canAct('medEdit'))return toast('مش مسموح');
+window.medSave=async(e,pid,k)=>{e.preventDefault();if(!canAct('medEdit'))return toast('مش مسموح');
+ if(VMEDC.indexOf(k)>=0&&!VKEY)return warn('الخزنة الطبية مقفولة — افتحها الأول عشان تسجل في الملف الطبي.','الملف الطبي');
  const s=store(),f=Object.fromEntries(new FormData(e.target));
  const r={id:nid(s,k),patient:+pid,date:TODAY(),by:(curUser()||{}).name||(curUser()||{}).u||''};
  for(const key in f)r[key]=String(f[key]||'').trim();
@@ -6147,13 +6157,14 @@ window.medSave=(e,pid,k)=>{e.preventDefault();if(!canAct('medEdit'))return toast
  if(k==='medHist'&&!r.text)return warn('اكتب التفاصيل','التاريخ المرضي');
  if(k==='dxs'&&!r.dx)return warn('اكتب التشخيص','التشخيص');
  if(k==='plans'&&!r.plan)return warn('اكتب الخطة','خطة العلاج');
- s[k].push(r);
- AUD('add','ملف طبي',pid,(k==='allergies'?'حساسية '+(r.substance||''):k==='dxs'?'تشخيص '+(r.dx||''):
-   k==='plans'?'خطة علاج':k==='consents'?'موافقة '+(r.kind||''):'تاريخ مرضي '+(r.kind||'')));
+ const row=(VMEDC.indexOf(k)>=0)?await vSealRow(r):r;
+ s[k].push(row);
+ /* الخزنة الطبية: ممنوع نكتب نص طبي في سجل التدقيق — السجل بيتزامن مع السيرفر */
+ AUD('add','ملف طبي',pid,({allergies:'حساسية جديدة',medHist:'تاريخ مرضي',dxs:'تشخيص',plans:'خطة علاج',consents:'موافقة'})[k]||'سطر في الملف الطبي');
  save(s);render();toast('اتسجل في الملف الطبي')};
 window.medDel=(k,id,pid)=>{const s=store();ask('هتشيل السطر ده من الملف الطبي؟','تأكيد الحذف','احذف').then(ok=>{if(!ok)return;
  s[k]=(s[k]||[]).filter(r=>+r.id!==+id);AUD('del','ملف طبي',pid,'حذف سطر من '+k);save(s);toast('اتشال');render()})};
-window.medPrint=pid=>{const s=store(),p=pat(s,pid);
+window.medPrint=pid=>{if(vIsLocked())return warn('الملف الطبي مقفول — افتح الخزنة الأول.','الملف الطبي');const s=store(),p=pat(s,pid);
  const al=medOf(s,pid,'allergies'),hi=medOf(s,pid,'medHist'),dx=medOf(s,pid,'dxs'),pl=medOf(s,pid,'plans'),cn=medOf(s,pid,'consents');
  const T=(head,rows)=>rows.length?PRINT.tbl(head.map(t=>({t})),rows.map(r=>r)):'<p class=hint>لا يوجد.</p>';
  const body='<div class=doc-sub>الحساسية</div>'+T(['المادة','رد الفعل','الشدة'],al.map(r=>[esc(r.substance),esc(r.reaction||''),esc(r.severity||'')]))
@@ -6511,3 +6522,243 @@ window.tickSave=e=>{e.preventDefault();const s=store(),f=Object.fromEntries(new 
 
 /* 0.21.0: الإقلاع في آخر الملف بعد تعريف كل الدوال والثوابت (كان بيكسر إعادة التحميل) */
 applyUI();bootAuth();
+
+/* ================= 0.34.0 — بوابة الموديولات · خزنة الملف الطبي · دخول الأجهزة بالـQR · تثبيت على الموبايل =================
+   كل حاجة هنا مضافة من غير ما تتغير أي بيانات موجودة:
+   · الموديولات: بتخفي الشاشات بس. البيانات بتفضل في القاعدة وترجع أول ما الموديول يتفتح.
+   · الخزنة: الملف الطبي (حساسية/تاريخ مرضي/تشخيص/خطة/موافقة) بيتخزن مشفّر على السيرفر،
+     وبيتفتح برقم سري. السيرفر والنسخ الاحتياطية مش بيشوفوا النص الأصلي.
+   · الـQR والتثبيت: للنسخة اللي على السيرفر. */
+
+/* ---------- 1) الموديولات ---------- */
+const MODS = {
+  core:      { label: 'الأساسيات: المرضى · العيادات · الفواتير · الإعدادات', pages: ['today', 'chat', 'patients', 'queue', 'invoices', 'settings'], always: true },
+  inpatient: { label: 'الداخلي والأسرّة والتمريض', pages: ['inpatient', 'nursing'] },
+  er:        { label: 'الطوارئ', pages: ['er'] },
+  or:        { label: 'غرفة العمليات', pages: ['or'] },
+  orders:    { label: 'الطلبات والمعمل والأشعة', pages: ['orders', 'lab'] },
+  store:     { label: 'المخزون والمشتريات', pages: ['stock', 'materials'] },
+  pharmacy:  { label: 'الصيدلية', pages: ['pharmacy'] },
+  insurance: { label: 'الشركات والمطالبات', pages: ['insurance', 'claims'] },
+  hr:        { label: 'الموظفين والمرتبات', pages: ['hr', 'payroll'] },
+  accounts:  { label: 'الحسابات', pages: ['accounts'] },
+  reports:   { label: 'التقارير', pages: ['reports'] },
+  incidents: { label: 'الحوادث والأمراض المعدية', pages: ['incidents'] }
+};
+function modsOf(s) { const m = (s && s.cfg && s.cfg.mods) || null; return (m && typeof m === 'object') ? m : null; }
+function modOn(k) { const m = modsOf(store()); if (!m) return true; return m[k] !== 0; }
+function modPageOn(p) {
+  for (const k in MODS) { const d = MODS[k]; if (d.always) continue; if (d.pages.indexOf(p) >= 0) return modOn(k); }
+  return true;
+}
+function modsPanel(s) {
+  const m = modsOf(s) || {};
+  let h = '<div class=hint>الموديولات دي بتحدد اللي يظهر في النسخة دي. قفل موديول بيخفي شاشته بس — بياناته بتفضل محفوظة، ولو فتحته تاني بترجع زي ما هي.</div><div class=vmods>';
+  for (const k in MODS) {
+    const d = MODS[k], on = d.always ? true : (m[k] !== 0);
+    h += '<div class=vmod><span>' + esc(d.label) + '</span>'
+      + (d.always ? '<b class=tag>أساسي</b>'
+        : '<button class="add sm ' + (on ? '' : 'grey') + '" onclick="modToggle(\'' + k + '\')">' + (on ? '✅ مفعّل' : '⛔ مقفول') + '</button>')
+      + '</div>';
+  }
+  return h + '</div>';
+}
+window.modToggle = k => {
+  if (!canAct('updateSys')) return toast('للمدير بس');
+  const s = store(); if (!s.cfg.mods) s.cfg.mods = {};
+  s.cfg.mods[k] = (s.cfg.mods[k] === 0) ? 1 : 0;
+  AUD('edit', 'إعدادات', 'موديول', k + (s.cfg.mods[k] === 0 ? ' مقفول' : ' مفتوح'));
+  save(s); render();
+  toast(s.cfg.mods[k] === 0 ? 'اتقفل — الشاشة اتخفت والبيانات زي ما هي' : 'اتفتح');
+};
+
+/* ---------- 1.5) مكان البيانات: مسار قاعدة البيانات وعدد السجلات ---------- */
+window.diagLoad = async function () {
+  const box = document.getElementById('diag-box');
+  if (!box || !updIsServer()) return;
+  if (!canAct('updateSys')) { box.innerHTML = '<div class=hint>للمدير بس.</div>'; return; }
+  const d = await NH.diag();
+  if (!d || d.ok === false) { box.innerHTML = '<div class=warnbox>' + esc((d && d.error) || 'مش عارف يقرأ حالة السيرفر') + '</div>'; return; }
+  const names = { patients: 'مرضى', appts: 'حجوزات', invoices: 'فواتير', pays: 'مدفوعات', items: 'أصناف', moves: 'حركات مخزون',
+    admissions: 'تنويم', employees: 'موظفين', users: 'مستخدمين', audit: 'سجل تدقيق', orders: 'طلبات', rxs: 'روشتات',
+    expenses: 'مصروفات', closings: 'تقفيلات', clinics: 'عيادات', doctors: 'دكاترة', services: 'خدمات وأسعار',
+    beds: 'أسرّة', departments: 'أقسام', suppliers: 'موردين', purchases: 'مشتريات', claims: 'مطالبات',
+    allergies: 'ملف طبي', medHist: 'ملف طبي', dxs: 'ملف طبي', plans: 'ملف طبي', consents: 'ملف طبي',
+    accounts: 'حسابات', costCenters: 'مراكز تكلفة', expCats: 'بنود مصروفات', banks: 'خزائن', jrnl: 'قيود',
+    chatGroups: 'مجموعات شات', msgs: 'رسائل', govs: 'محافظات', payrolls: 'مرتبات', att: 'حضور' };
+  const PRIOR = ['patients', 'invoices', 'pays', 'appts', 'admissions', 'items', 'moves', 'employees', 'allergies', 'audit'];
+  const all = Object.keys(d.counts || {});
+  const head = PRIOR.filter(k => all.indexOf(k) >= 0);
+  const rest = all.filter(k => head.indexOf(k) < 0).sort((a, b) => d.counts[b] - d.counts[a]).slice(0, 6);
+  const rows = head.concat(rest)
+    .map(k => '<tr><th style="text-align:right">' + esc(names[k] || k) + '</th><td>' + num(d.counts[k]) + '</td></tr>').join('');
+  box.innerHTML = '<table class=ptbl style="width:100%">'
+    + '<tr><th style="width:36%">ملف البيانات</th><td style="direction:ltr;text-align:left;font-family:monospace;font-size:12px">' + esc(d.dbPath || '') + '</td></tr>'
+    + '<tr><th>حجم الملف</th><td>' + num(Math.round((d.dbSize || 0) / 1048576 * 10) / 10) + ' م.ب</td></tr>'
+    + '<tr><th>إجمالي السجلات</th><td><b>' + num(d.total || 0) + '</b></td></tr>'
+    + '<tr><th>آخر حفظ</th><td>' + (d.lastSave ? fmtDT(d.lastSave) : 'لسه مفيش') + '</td></tr>'
+    + '<tr><th>نسخة السيرفر</th><td>v' + esc(String(d.appVer || '')) + ' — شغال من ' + num(Math.round((d.up || 0) / 60)) + ' دقيقة</td></tr>'
+    + rows + '</table>'
+    + '<div class=hint style="margin-top:6px">ده مكان البيانات الحقيقي. لو الرقم ده صفر بعد ما تكون دخّلت بيانات، يبقى البرنامج بيتشغّل من فولدر تاني — قولّي المسار اللي هنا.</div>'
+    + (d.total === 0 && (d.backups || []).length
+      ? '<div class=warnbox style="margin-top:8px">⚠ قاعدة البيانات اللي السيرفر شغال عليها <b>فاضية</b>، وفيه نسخ احتياطية على القرص (' + esc(String((d.backups || []).slice(-1)[0] || '')) + ').<br>لو ده مش متوقع: البرنامج بيتشغّل من فولدر تاني، أو القاعدة اتمسحت. ارجع للنسخة من الإعدادات ← النسخة الاحتياطية، ومتكتبش بيانات جديدة قبل ما تتأكد.</div>'
+      : '')
+    + '<button class="add sm grey" style="margin-top:8px" onclick="diagLoad()">🔄 تحديث</button>';
+};
+setTimeout(() => { try { if (updIsServer() && curUser()) diagLoad(); } catch (e) { } }, 7000);
+
+/* ---------- 2) خزنة الملف الطبي (AES-GCM + رقم سري) ---------- */
+const VMEDC = ['allergies', 'medHist', 'dxs', 'plans', 'consents'];
+let VKEY = null;
+const VCACHE = {};
+const vte = new TextEncoder(), vtd = new TextDecoder();
+const vb64 = b => btoa(String.fromCharCode.apply(null, new Uint8Array(b)));
+const vub64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+function vRnd(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+function vCfg() { const s = store(); return (s.cfg && s.cfg.vault) || null; }
+function vIsLocked() { const v = vCfg(); return !!(v && v.k && !VKEY); }
+function vSalt(v) { return vub64(v.salt); }
+async function vKek(pin, v) {
+  const km = await crypto.subtle.importKey('raw', vte.encode(String(pin)), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: vSalt(v), iterations: 120000, hash: 'SHA-256' }, km,
+    { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function vEnc(txt, key) {
+  const k = key || VKEY; if (!k) throw new Error('مقفولة');
+  const iv = vRnd(12);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, vte.encode(String(txt)));
+  return 'v1:' + vb64(iv) + ':' + vb64(ct);
+}
+async function vDec(str, key) {
+  const k = key || VKEY; if (!k) throw new Error('مقفولة');
+  const p = String(str || '').split(':'); if (p[0] !== 'v1') return '';
+  const ct = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vub64(p[1]) }, k, vub64(p[2]));
+  return vtd.decode(ct);
+}
+async function vAskPin(title, okText) {
+  try {
+    if (window.Swal) {
+      const r = await Swal.fire({ title: title, input: 'password', inputLabel: 'الرقم السري', showCancelButton: true, confirmButtonText: okText || 'موافق', cancelButtonText: 'إلغاء' });
+      return r.isConfirmed ? String(r.value || '') : null;
+    }
+  } catch (e) { }
+  const v = window.prompt(title);
+  return (v === null) ? null : String(v);
+}
+async function vSealRow(r) {
+  const keep = { id: r.id, patient: r.patient, date: r.date, by: r.by };
+  const rest = {}; for (const k in r) if (!(k in keep)) rest[k] = r[k];
+  const ct = await vEnc(JSON.stringify(rest));
+  VCACHE[ct] = rest;
+  return { id: r.id, patient: r.patient, date: r.date, by: r.by, _v: 1, _ct: ct };
+}
+function vRowOpen(r) {
+  if (!r) return null;
+  if (!r._ct) return r;                       /* سطر قديم مش مشفّر (بيتشفّر أول فتح للخزنة) */
+  if (!VKEY) return null;                     /* مقفولة: مفيش بيانات طبية في الذاكرة */
+  const c = VCACHE[r._ct]; if (!c) return null;
+  const o = { id: r.id, patient: r.patient, date: r.date, by: r.by };
+  for (const k in c) o[k] = c[k];
+  return o;
+}
+async function vLoad() {
+  const s = store();
+  for (const k in VCACHE) delete VCACHE[k];
+  for (const coll of VMEDC) for (const r of (s[coll] || [])) {
+    if (!r || !r._ct || VCACHE[r._ct]) continue;
+    try { VCACHE[r._ct] = JSON.parse(await vDec(r._ct)); } catch (e) { }
+  }
+}
+async function vMigrate() {
+  const s = store(); let n = 0;
+  for (const coll of VMEDC) {
+    const rows = s[coll] || [];
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r || r._ct) continue;
+      rows[i] = await vSealRow(r); n++;
+    }
+  }
+  if (n) { save(s); toast('اتشفّر ' + n + ' سطر في الملف الطبي'); }
+  return n;
+}
+window.vaultSetup = async () => {
+  if (!canAct('updateSys')) return toast('للمدير بس');
+  const v = vCfg();
+  if (v && v.k) return warn('الخزنة معمولة قبل كده. لو نسيت الرقم السري، لازم نسخة احتياطية أو مسح الخزنة.', 'الخزنة الطبية');
+  const p1 = await vAskPin('اكتب رقم سري للخزنة الطبية (٤ أرقام أو أكتر)', 'التالي');
+  if (!p1) return;
+  if (String(p1).length < 4) return warn('الرقم السري لازم ٤ خانات على الأقل', 'الخزنة الطبية');
+  const p2 = await vAskPin('اكتب نفس الرقم السري تاني للتأكيد', 'إنشاء الخزنة');
+  if (p2 !== p1) return warn('الرقمين مش زي بعض', 'الخزنة الطبية');
+  try {
+    const s = store();
+    s.cfg.vault = { salt: vb64(vRnd(16)) };
+    const mk = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+    const raw = await crypto.subtle.exportKey('raw', mk);
+    const kek = await vKek(p1, s.cfg.vault);
+    const iv = vRnd(12);
+    const kct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, kek, raw);
+    s.cfg.vault = { salt: s.cfg.vault.salt, iv: vb64(iv), k: vb64(kct), at: new Date().toISOString(), by: (curUser() || {}).u || '' };
+    save(s);
+    VKEY = mk;
+    await vLoad(); await vMigrate();
+    AUD('edit', 'خزنة طبية', 'إنشاء', 'vault created');
+    render(); toast('الخزنة الطبية اتفعلت ✅');
+  } catch (e) { warn('مش عارف يعمل الخزنة: ' + ((e && e.message) || ''), 'الخزنة الطبية'); }
+};
+window.vaultUnlock = async () => {
+  const v = vCfg(); if (!v || !v.k) return warn('مفيش خزنة معملولة', 'الخزنة الطبية');
+  const pin = await vAskPin('اكتب الرقم السري لفتح الملف الطبي', 'افتح');
+  if (!pin) return;
+  try {
+    const kek = await vKek(pin, v);
+    let raw; try { raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vub64(v.iv) }, kek, vub64(v.k)); }
+    catch (e) { return warn('الرقم السري غلط', 'الخزنة الطبية'); }
+    VKEY = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+    await vLoad(); await vMigrate();
+    render(); toast('الخزنة اتفتحت — الملف الطبي ظاهر');
+  } catch (e) { warn('مش عارف يفتح الخزنة', 'الخزنة الطبية'); }
+};
+window.vaultLock = () => {
+  VKEY = null; for (const k in VCACHE) delete VCACHE[k];
+  render(); toast('الخزنة اتقفلت');
+};
+function vaultPanel(s) {
+  const v = vCfg();
+  if (!v || !v.k) return '<div class=hint>الخزنة الطبية بتحفظ الملف الطبي (حساسية، تاريخ مرضي، تشخيص، خطة علاج، موافقات) <b>مشفّر</b> على السيرفر. من غير الخزنة البيانات دي بتتخزن عادية.</div>'
+    + '<button class="add sm" onclick="vaultSetup()">🔐 إنشاء الخزنة الطبية</button>';
+  const on = !!VKEY;
+  return '<div class=hint>الحالة: ' + (on ? '<b style="color:#1F7A3F">مفتوحة</b> — الملف الطبي ظاهر للمستخدم الحالي' : '<b style="color:#B42318">مقفولة</b> — الملف الطبي مش ظاهر لحد')
+    + (v.at ? ' · اتعملت ' + fdate(String(v.at).slice(0, 10)) : '') + '</div>'
+    + '<div class=hint>البيانات الطبية متخزنة مشفّرة (AES-256) — السيرفر والنسخ الاحتياطية مش بيشوفوا النص الأصلي.</div>'
+    + (on ? '<button class="add sm grey" onclick="vaultLock()">🔒 اقفل الخزنة</button>'
+      : '<button class="add sm" onclick="vaultUnlock()">🔓 افتح الخزنة</button>');
+}
+function medLockCard(p) {
+  return '<div class=crumb><a href="#" onclick="go(\'patient-' + p.id + '\');return false">← ملف المريض</a></div>'
+    + '<div class="panel"><h3>🔒 الملف الطبي مقفول</h3>'
+    + '<p class=hint>الملف الطبي لمريض <b>' + esc(p.name) + '</b> متخزن مشفّر. افتح الخزنة بالرقم السري عشان تشوفه أو تضيف فيه.</p>'
+    + '<button class="add sm" onclick="vaultUnlock()">🔓 افتح الخزنة الطبية</button></div>';
+}
+
+/* ---------- 3) دخول الأجهزة بالـQR + التثبيت على الموبايل ---------- */
+window.joinQR = () => {
+  if (!updIsServer()) return warn('كود الدخول بيظهر في نسخة السيرفر بس.', 'دخول الأجهزة');
+  window.open('/join', '_blank');
+};
+let _bip = null;
+window.addEventListener('beforeinstallprompt', e => { try { e.preventDefault(); } catch (_) { } _bip = e; try { render(); } catch (_) { } });
+window.addEventListener('appinstalled', () => { _bip = null; try { toast('البرنامج اتثبت على الجهاز ✅'); } catch (_) { } });
+window.pwaInstall = async () => {
+  if (!_bip) return toast('التثبيت من قائمة المتصفح: «إضافة إلى الشاشة الرئيسية» أو «تثبيت»');
+  try { _bip.prompt(); const r = await _bip.userChoice; _bip = null; if (r && r.outcome === 'accepted') toast('اتثبت ✅'); } catch (e) { }
+};
+function pwaPanel() {
+  return '<div class=hint>تثبيت البرنامج بيخليه يفتح من أيقونة زي أي تطبيق، والشاشة تبقى كاملة من غير شريط المتصفح.</div>'
+    + (_bip ? '<button class="add sm" onclick="pwaInstall()">📲 ثبّت البرنامج على الجهاز ده</button>'
+      : '<div class=hint>لو الزرار مش ظاهر: من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».</div>');
+}
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { try { navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { } });
+}

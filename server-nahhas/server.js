@@ -400,6 +400,38 @@ const COLL_PAGES = {
 };
 /* بيانات مرجعية كل الشاشات محتاجاها (مش فيها بيانات مرضى ولا فلوس) */
 const CORE_COLLS = ['cfg', 'govs', '_id', 'clinics', 'doctors', 'services', 'departments', 'units', 'costCenters', 'expCats', 'labTests', 'items'];
+/* ---------- 0.34.0: بوابة الموديولات ----------
+   كل تنصيب ليه ملف data/site.json فيه الموديولات المفتوحة:
+   { "site": "clinic", "mods": { "inpatient": 0, "pharmacy": 0 } }
+   مفيش ملف = كل الموديولات مفتوحة (نسخة المستشفى).
+   الموديول المقفول: شاشته متخفية وبياناته مش بتنزل على الأجهزة. البيانات نفسها بتفضل في القاعدة. */
+const SITEF = path.join(DATA, 'site.json');
+function siteCfg() { try { const j = JSON.parse(fs.readFileSync(SITEF, 'utf8')); return (j && typeof j === 'object') ? j : null; } catch (_) { return null; } }
+const MOD_COLLS = {
+  inpatient: ['admissions'],
+  er: ['er'],
+  or: ['surgeries'],
+  orders: ['orders'],
+  store: ['moves', 'suppliers', 'purchases', 'counts', 'custody'],
+  pharmacy: ['rxs', 'returns'],
+  insurance: ['payers', 'compPays', 'claims'],
+  hr: ['employees', 'att', 'payrolls', 'leaves', 'ot', 'pen', 'empDocs'],
+  accounts: ['accounts', 'banks', 'jrnl', 'advances'],
+  reports: [],
+  incidents: ['incidents']
+};
+function effMods(stObj) {
+  const m = stObj && stObj.cfg && stObj.cfg.mods;
+  if (m && typeof m === 'object') return m;
+  const sc = siteCfg();
+  return (sc && sc.mods && typeof sc.mods === 'object') ? sc.mods : null;
+}
+function offColls(mods) {
+  const off = new Set();
+  if (!mods) return off;
+  for (const k in MOD_COLLS) if (mods[k] === 0 || mods[k] === false) for (const c of MOD_COLLS[k]) off.add(c);
+  return off;
+}
 const EMP_SECRET = ['salary', 'allow', 'ins', 'insurance', 'bonus', 'ded', 'net', 'basic'];
 
 function userPages(u) {
@@ -418,17 +450,21 @@ function canColl(u, coll) {
 }
 function filterState(u, stObj) {
   const pages = userPages(u);
-  if (pages === null) return stObj;
+  const all = pages === null;
+  const mods = effMods(stObj);
+  const off = offColls(mods);
   const out = {};
-  const hideMoney = !(pages.includes('hr') || pages.includes('payroll'));
+  const hideMoney = all ? false : !(pages.includes('hr') || pages.includes('payroll'));
   for (const k in stObj) {
-    if (!canColl(u, k)) continue;
+    if (off.has(k)) continue;                                   /* موديول مقفول: بياناته مش بتنزل */
+    if (!all && !canColl(u, k)) continue;
     let v = stObj[k];
     if (k === 'employees' && Array.isArray(v) && hideMoney) {
       v = v.map(e => { const c = Object.assign({}, e); for (const f of EMP_SECRET) delete c[f]; return c; });
     }
     out[k] = v;
   }
+  if (mods) out.cfg = Object.assign({}, stObj.cfg || {}, { mods: mods });
   return out;
 }
 const service = makeService({ ROOT: ROOT, DATA: DATA, log: log });
@@ -765,6 +801,24 @@ async function handleApi(req, res, url) {
     } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
   }
 
+  if (p === '/api/diag') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    const counts = {};
+    let total = 0;
+    for (const r of st('SELECT coll, COUNT(*) c FROM rec GROUP BY coll').all()) { counts[r.coll] = r.c; total += r.c; }
+    let dbSize = 0; try { dbSize = fs.statSync(DBF).size; } catch (_) {}
+    try { dbSize += fs.statSync(DBF + '-wal').size; } catch (_) {}
+    let backups = []; try { backups = fs.readdirSync(BKD).filter(f => /\.db$/.test(f)).sort().slice(-5); } catch (_) {}
+    const lastSave = st('SELECT at FROM saves ORDER BY at DESC LIMIT 1').get();
+    return send(res, 200, {
+      ok: true, ver: getVer(), appVer: APP_VER,
+      dataDir: DATA, dbPath: DBF, dbSize: dbSize,
+      counts: counts, total: total,
+      lastSave: lastSave ? lastSave.at : null,
+      backups: backups, site: siteCfg() || null,
+      port: (server.address() || {}).port || PORT0, up: Math.round(process.uptime())
+    });
+  }
   if (p === '/api/address') return send(res, 200, { ok: true, lan: lanAddresses(), port: (server.address() || {}).port || PORT0 });
 
   if (p === '/api/state') return send(res, 200, { ok: true, version: getVer(), state: filterState(a.u, fullState()), lan: lanAddresses(), port: (server.address() || {}).port || PORT0 });
@@ -831,17 +885,17 @@ async function handleApi(req, res, url) {
   if (p === '/api/service/install' && m === 'POST') {
     if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التشغيل التلقائي للمدير بس' });
     try {
-      const st = service.install((server.address() || {}).port || PORT0);
-      st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'serviceOn', 'auto start enabled');
-      return send(res, 200, Object.assign({ ok: true }, st));
+      const svc = service.install((server.address() || {}).port || PORT0);
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'serviceOn', 'auto start enabled'); } catch (_) {}
+      return send(res, 200, Object.assign({ ok: true }, svc));
     } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
   }
   if (p === '/api/service/remove' && m === 'POST') {
     if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التشغيل التلقائي للمدير بس' });
     try {
-      const st = service.remove();
-      st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'serviceOff', 'auto start disabled');
-      return send(res, 200, Object.assign({ ok: true }, st));
+      const svc = service.remove();
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'serviceOff', 'auto start disabled'); } catch (_) {}
+      return send(res, 200, Object.assign({ ok: true }, svc));
     } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
   }
 
@@ -908,6 +962,25 @@ async function handleApi(req, res, url) {
         return send(res, 403, { ok: false, error: 'مش من حقك تعدّل: ' + uniq.join('، ') });
       }
     }
+    /* 0.34.0: قبل أي حفظ بيمسح جزء كبير من البيانات، بنعمل نسخة أمان على القرص الأول.
+       لو حصل مسح بالغلط (جهاز قديم/تبديل مستخدم/سيرفر رجع فاضي) البيانات ترجع بضغطة. */
+    let preSnap = '';
+    try {
+      const dels = {};
+      for (const coll in (b.del || {})) dels[coll] = (b.del[coll] || []).length;
+      let risky = null;
+      for (const coll in dels) {
+        if (dels[coll] < 3) continue;
+        const total = st('SELECT COUNT(*) c FROM rec WHERE coll=?').get(String(coll)).c;
+        if (total && dels[coll] / total >= 0.2) { risky = { coll: coll, del: dels[coll], total: total }; break; }
+      }
+      if (risky) {
+        preSnap = 'predelete-' + ymd() + '-' + String(Date.now()).slice(-6) + '.db';
+        db.exec("VACUUM INTO '" + path.join(BKD, preSnap).replace(/'/g, "''") + "'");
+        log('pre-delete snapshot', preSnap, risky.coll, risky.del + '/' + risky.total);
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'preDeleteSnapshot', preSnap + ' ' + risky.coll + ' ' + risky.del + '/' + risky.total); } catch (_) {}
+      }
+    } catch (e) { log('snapshot failed', e.message); }
     const conflicts = [];
     const ins = b.newIds || {};
     const incoming = {};
@@ -936,7 +1009,7 @@ async function handleApi(req, res, url) {
         const version = bumpVer();
         st('INSERT INTO saves(save_id,at) VALUES(?,?)').run(saveId, nowISO());
         st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'save', JSON.stringify({ n, version, fixed: fixed.length }));
-        return { ok: true, version, fixed };
+        return { ok: true, version, fixed, snapshot: preSnap || undefined };
       });
     } catch (e) {
       log('save error:', e.message);
@@ -1063,6 +1136,15 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  if (url.pathname === '/join') {
+    try {
+      const port = (server.address() || {}).port || PORT0;
+      const urls = lanAddresses().map(ip => 'http://' + ip + ':' + port);
+      const html = fs.readFileSync(path.join(PUB, 'join.html'), 'utf8').replace('__URLS__', JSON.stringify(urls));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(html);
+    } catch (e) { res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('join page missing'); }
+  }
   serveStatic(req, res, url.pathname);
 });
 
@@ -1137,6 +1219,19 @@ function start(port, tries) {
   });
   server.listen(port, '0.0.0.0');
 }
+/* 0.34.0: نسخة أمان عند كل إقلاع — لو حصل أي مسح بالغلط، آخر حالة معروفة موجودة على القرص */
+try {
+  const bootName = 'startup-' + ymd() + '-' + String(Date.now()).slice(-6) + '.db';
+  const total0 = st('SELECT COUNT(*) c FROM rec').get().c;
+  if (total0 > 0) {
+    db.exec("VACUUM INTO '" + path.join(BKD, bootName).replace(/'/g, "''") + "'");
+    const list = fs.readdirSync(BKD).filter(f => /^startup-.*\.db$/.test(f)).sort();
+    while (list.length > 10) { const f = list.shift(); try { fs.unlinkSync(path.join(BKD, f)); } catch (_) {} }
+    log('boot snapshot', bootName, 'rows', total0);
+  }
+  metaSet('lastBoot', { at: nowISO(), rows: total0 });
+} catch (e) { log('boot snapshot failed', e.message); }
+
 start(PORT0);
 setTimeout(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 60 * 1000);
 setInterval(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 5 * 60 * 1000);
