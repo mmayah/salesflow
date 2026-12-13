@@ -147,7 +147,7 @@
         '<div class="mgmonface">' + svgMon(st.mi) + '</div>' +
         '<div class="mgmonbar"><i style="width:' + pct + '%"></i></div>' +
         '<div class="mgmonname">' + b.n + ' · ' + ar(st.mi + 1) + '/' + ar(BOSSES.length) + '</div>' +
-        (st.flash ? '<div class="mgflash">' + App.esc(st.flash) + '</div>' : '') +
+        (st.flash ? '<div class="mgflash">' + App.esc(App.plainText ? App.plainText(st.flash) : st.flash) + '</div>' : '') +
       '</div>' +
       '<div class="mgqcard"><div class="mgqtopic">' + App.esc(item.topic || 'سؤال') + '</div>' +
         '<div class="mgqtext">' + App.esc(item.q) + '</div></div>' +

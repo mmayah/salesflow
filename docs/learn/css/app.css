@@ -455,6 +455,9 @@ body.night .mopt{background:#1b2340;border-color:#2b3a66;color:#eef2ff}
 
 /* نور بيتكلم باسم الطفل */
 .resSay{display:flex;align-items:center;gap:8px;justify-content:center;background:#fff8e6;border:1px solid #ffe0a3;border-radius:16px;padding:10px 12px;margin:10px 0 4px;font-size:14px;color:#6b4f0f;line-height:1.6}
+.sayico{display:flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 20px;color:#f0a500}
+.sayico svg{width:20px;height:20px;fill:currentColor}
+body.night .sayico{color:#ffd45e}
 .saybtn{font-size:15px;background:#fff;border:1px solid #ffd98a;border-radius:50%;width:32px;height:32px;flex:0 0 32px;cursor:pointer}
 body.night .resSay{background:#2a2416;border-color:#4a3d1c;color:#ffe6a8}
 body.night .saybtn{background:#1b2340;border-color:#4a3d1c}

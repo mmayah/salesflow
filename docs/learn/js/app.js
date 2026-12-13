@@ -15,14 +15,17 @@
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
+  function plainText(x) {
+    return String(x == null ? '' : x).replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  }
   function toast(msg) {
-    var t = $('toast'); t.textContent = msg; t.hidden = false;
+    var t = $('toast'); t.textContent = plainText(msg); t.hidden = false;
     clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 2300);
   }
   /* ---------- تأكيد الخروج ---------- */
   var guard = null, pendingNav = null;
   function normId(id) { return String(id || '').replace(/^scr-/, ''); }
-  var APP_VER = '3.2';
+  var APP_VER = '3.3';
   window.APP_VER = APP_VER;
   function setGuard(label, screen, opts) {
     opts = opts || {};
@@ -504,8 +507,8 @@
     if (!q.wrongs) q.wrongs = {};
     if (!ok) q.wrongs[item.__qi] = (q.wrongs[item.__qi] || 0) + 1;
     if (q.level !== before && window.App && App.toast) {
-      if (q.level > before) App.toast('شكلك فهمت! هنجيب لك أسئلة أصعب شوية <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 16.2a6 6 0 0 1 6-6h2.4l2.2-3.4 3 2-2.2 3.4v4.2a4 4 0 0 1-4 4H8.4a4 4 0 0 1-4-4z"/></svg>');
-      else App.toast('تعالى ناخدها بالراحة — أسئلة أسهل شوية <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.2" cy="10.2" r="1.1"/><circle cx="14.8" cy="10.2" r="1.1"/><path d="M8.4 14.2c1.2 1.8 6 1.8 7.2 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>');
+      if (q.level > before) App.toast('شكلك فهمت! هنجيب لك أسئلة أصعب شوية');
+      else App.toast('تعالى ناخدها بالراحة — أسئلة أسهل شوية');
     }
     var rest = q.qs.slice(q.i + 1);
     if (rest.length > 1) {
@@ -590,12 +593,15 @@
     var todayStages = (Store.settings && Store.settings().stagesToday) || 1;
     var stWord = todayStages === 1 ? 'مرحلة واحدة' : (todayStages === 2 ? 'مرحلتين' : (todayStages <= 10 ? ar(todayStages) + ' مراحل' : ar(todayStages) + ' مرحلة'));
     var say = (nm ? 'برافو يا ' + nm : 'برافو') + '، خلصت ' + stWord + ' النهاردة!';
-    if (stars === 3) say += ' وإجاباتك كلها صح من أول مرة <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/><circle cx="19" cy="5" r="1.6"/></svg>';
-    else if (stars === 1) say += ' وكمان بتتحسن كل مرة <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 16.2a6 6 0 0 1 6-6h2.4l2.2-3.4 3 2-2.2 3.4v4.2a4 4 0 0 1-4 4H8.4a4 4 0 0 1-4-4z"/></svg>';
+    if (stars === 3) say += ' وإجاباتك كلها صح من أول مرة';
+    else if (stars === 1) say += ' وكمان بتتحسن كل مرة';
     var sayBox = $('resSay');
     if (sayBox) {
       sayBox.hidden = false;
-      sayBox.innerHTML = '<span class="saytxt">' + esc(say) + '</span><button class="saybtn" id="sayBtn" aria-label="اسمع"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.6L12 5.2v13.6L7.6 14.6H4z"/><path d="M15.4 8.6a5 5 0 0 1 0 6.8M17.9 6.1a8.6 8.6 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
+      var sayIco = stars === 3
+        ? '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5 6.2 20.6l1.1-6.5L2.6 9.5l6.5-.9z"/><circle cx="19" cy="5" r="1.6"/></svg>'
+        : (stars === 1 ? '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 16.2a6 6 0 0 1 6-6h2.4l2.2-3.4 3 2-2.2 3.4v4.2a4 4 0 0 1-4 4H8.4a4 4 0 0 1-4-4z"/></svg>' : '');
+      sayBox.innerHTML = (sayIco ? '<span class="sayico">' + sayIco + '</span>' : '') + '<span class="saytxt">' + esc(say) + '</span><button class="saybtn" id="sayBtn" aria-label="اسمع"><svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.6L12 5.2v13.6L7.6 14.6H4z"/><path d="M15.4 8.6a5 5 0 0 1 0 6.8M17.9 6.1a8.6 8.6 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
       var sb2 = $('sayBtn');
       if (sb2) sb2.onclick = function () {
         Snd.click();
@@ -1012,7 +1018,7 @@
     ar: ar, mascot: mascot, currentGrade: currentGrade, subjectOf: subjectOf, grades: grades,
     openMap: openMap, startStage: startStage, checkBadges: checkBadges, openModal: openModal, quiz: function () { return App.quiz; },
     needMore: needMore, goStages: goStages,
-    esc: esc, gradeId: function () { return currentGrade().id; }, gradeById: gradeById,
+    esc: esc, plainText: plainText, gradeId: function () { return currentGrade().id; }, gradeById: gradeById,
     subjectsOf: function (gid) { var g = gradeById(gid); return (g && g.subjects) || []; },
     openParents: openParents, startSessionExt: function (o) { return window.Extra && Extra.openExamSetup && o; },
     setGuard: setGuard, clearGuard: clearGuard, askExit: askExit, guardOn: function () { return !!guard; },
