@@ -9,3 +9,10 @@ server-nahhas/node.exe
 
 # clinic build output (generated)
 docs/clinic/build/
+
+# clinic server build output + engine (same files as server-nahhas)
+server-clinic/public/
+server-clinic/dist/
+server-clinic/data/
+server-clinic/node.7z
+server-clinic/7zr.exe

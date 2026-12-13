@@ -1,0 +1,15 @@
+{
+  "name": "clinic-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "نظام إدارة العيادة — سيرفر محلي (Node + SQLite) بيشغّل البرنامج لكل أجهزة العيادة على نفس الشبكة",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "build": "node build.mjs",
+    "dist": "node build.mjs --zip"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}
