@@ -1,489 +1,1226 @@
 {
-  "id": "french",
-  "name": "Français - فرنساوي",
-  "color": "#3B8ED0",
-  "icon": "lang",
-  "unitLabel": "محتوى تجريبي: أساسيات اللغة الفرنسية (مش مربوط بفهرس كتاب رسمي)",
-  "stages": [
+ "id": "french",
+ "name": "Français - فرنساوي",
+ "color": "#3B8ED0",
+ "icon": "lang",
+ "unitLabel": "محتوى تجريبي: أساسيات اللغة الفرنسية (مش مربوط بفهرس كتاب رسمي)",
+ "stages": [
+  {
+   "title": "Se présenter — التعريف بالنفس",
+   "unit": "محتوى تجريبي · أساسيات",
+   "questions": [
     {
-      "title": "Se présenter — التعريف بالنفس",
-      "unit": "محتوى تجريبي · أساسيات",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Vocabulaire",
-          "q": "«Je m'appelle Ahmed» معناها:",
-          "options": [
-            "اسمي أحمد",
-            "أنا من أحمد",
-            "أنا كبير",
-            "أحب أحمد"
-          ],
-          "answer": 0,
-          "explain": "Je m'appelle = اسمي."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulaire",
-          "q": "«Bonjour» معناها:",
-          "options": [
-            "صباح الخير / أهلاً",
-            "وداعًا / إلى اللقاء",
-            "شكرًا جزيلًا",
-            "آسف / معذرة"
-          ],
-          "answer": 0,
-          "explain": "Bonjour تحية تُستخدم بالنهار."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulaire",
-          "q": "«J'ai quinze ans» معناها:",
-          "options": [
-            "عندي ١٥ سنة",
-            "عندي ٥ سنين",
-            "أنا في ١٥",
-            "عندي ٥٠ سنة"
-          ],
-          "answer": 0,
-          "explain": "J'ai … ans = عمري … سنة."
-        },
-        {
-          "type": "tf",
-          "topic": "Grammaire",
-          "q": "«bonjour» معناها «إلى اللقاء».",
-          "answer": false,
-          "explain": "Merci = شكرًا، و«De rien» = عفوًا."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulaire",
-          "q": "«Au revoir» معناها:",
-          "options": [
-            "إلى اللقاء",
-            "أهلاً",
-            "من فضلك",
-            "نعم"
-          ],
-          "answer": 0,
-          "explain": "Au revoir = إلى اللقاء."
-        },
-        {
-          "type": "listen",
-          "lang": "fr-FR",
-          "say": "bonjour",
-          "topic": "مفردات",
-          "q": "Écoute et choisis le sens.",
-          "options": [
-            "مرحبًا / صباح الخير",
-            "مع السلامة",
-            "شكرًا",
-            "آسف"
-          ],
-          "answer": 0,
-          "explain": "«bonjour» معناها مرحبًا."
-        },
-        {
-          "type": "listen",
-          "lang": "fr-FR",
-          "say": "merci",
-          "topic": "مفردات",
-          "q": "Écoute et choisis le sens.",
-          "options": [
-            "شكرًا",
-            "مرحبًا",
-            "وداعًا",
-            "من فضلك"
-          ],
-          "answer": 0,
-          "explain": "«merci» معناها شكرًا."
-        },
-        {
-          "type": "listen",
-          "lang": "fr-FR",
-          "say": "école",
-          "topic": "مفردات",
-          "q": "Écoute et choisis le sens.",
-          "options": [
-            "مدرسة",
-            "مستشفى",
-            "سوق",
-            "حديقة"
-          ],
-          "answer": 0,
-          "explain": "«école» معناها المدرسة."
-        },
-        {
-          "type": "listen",
-          "lang": "fr-FR",
-          "say": "livre",
-          "topic": "مفردات",
-          "q": "Écoute et choisis le sens.",
-          "options": [
-            "كتاب",
-            "قلم",
-            "كرسي",
-            "باب"
-          ],
-          "answer": 0,
-          "explain": "«livre» معناها كتاب."
-        },
-        {
-          "type": "listen",
-          "lang": "fr-FR",
-          "say": "eau",
-          "topic": "مفردات",
-          "q": "Écoute et choisis le sens.",
-          "options": [
-            "ماء",
-            "خبز",
-            "حليب",
-            "شاي"
-          ],
-          "answer": 0,
-          "explain": "«eau» معناها ماء، وبتتلفظ «أو»."
-        },
-        {
-          "type": "listen",
-          "lang": "fr-FR",
-          "say": "ami",
-          "topic": "مفردات",
-          "q": "Écoute et choisis le sens.",
-          "options": [
-            "صديق",
-            "أخ",
-            "معلم",
-            "جار"
-          ],
-          "answer": 0,
-          "explain": "«ami» معناها صديق."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammaire",
-          "q": "Le pluriel de « un journal » :",
-          "options": [
-            "des journaux",
-            "des journals",
-            "des journales",
-            "des journal"
-          ],
-          "answer": 0,
-          "explain": "Les mots en -al font leur pluriel en -aux."
-        }
-      ]
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "«Je m'appelle Ahmed» معناها:",
+     "options": [
+      "اسمي أحمد",
+      "أنا من أحمد",
+      "أنا كبير",
+      "أحب أحمد"
+     ],
+     "answer": 0,
+     "explain": "Je m'appelle = اسمي."
     },
     {
-      "title": "Les nombres et l'heure",
-      "unit": "محتوى تجريبي · الأرقام والوقت",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Nombres",
-          "q": "الرقم 5 بالفرنساوي:",
-          "options": [
-            "cinq",
-            "six",
-            "sept",
-            "quatre"
-          ],
-          "answer": 0,
-          "explain": "cinq = 5."
-        },
-        {
-          "type": "mcq",
-          "topic": "Nombres",
-          "q": "«dix» معناها:",
-          "options": [
-            "١٠",
-            "٢",
-            "١٢",
-            "٢٠"
-          ],
-          "answer": 0,
-          "explain": "dix = 10، وvingt = 20."
-        },
-        {
-          "type": "mcq",
-          "topic": "Heure",
-          "q": "«Il est huit heures» معناها:",
-          "options": [
-            "الساعة ٨",
-            "الساعة ٨ ونص",
-            "الساعة ٩",
-            "الساعة ٦"
-          ],
-          "answer": 0,
-          "explain": "Il est … heures = الساعة …"
-        },
-        {
-          "type": "tf",
-          "topic": "Nombres",
-          "q": "«vingt» معناها ٣٠.",
-          "answer": false,
-          "explain": "vingt = 20."
-        },
-        {
-          "type": "mcq",
-          "topic": "Nombres",
-          "q": "«trois» معناها:",
-          "options": [
-            "٣",
-            "٤",
-            "٥",
-            "٢"
-          ],
-          "answer": 0,
-          "explain": "trois = 3، quatre = 4."
-        },
-        {
-          "type": "mcq",
-          "topic": "Conjugaison",
-          "q": "Nous ___ au lycée. (aller)",
-          "options": [
-            "allons",
-            "allez",
-            "vont",
-            "va"
-          ],
-          "answer": 0,
-          "explain": "Aller au présent : je vais, tu vas, il va, nous allons."
-        }
-      ]
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "«Bonjour» معناها:",
+     "options": [
+      "صباح الخير / أهلاً",
+      "وداعًا / إلى اللقاء",
+      "شكرًا جزيلًا",
+      "آسف / معذرة"
+     ],
+     "answer": 0,
+     "explain": "Bonjour تحية تُستخدم بالنهار."
     },
     {
-      "title": "Le présent des verbes en -er",
-      "unit": "محتوى تجريبي · تصريف الأفعال",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Grammaire",
-          "q": "Je ................ français. (parler)",
-          "options": [
-            "parle",
-            "parles",
-            "parlons",
-            "parlent"
-          ],
-          "answer": 0,
-          "explain": "مع je نضيف e: je parle."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammaire",
-          "q": "Nous ................ à l'école. (aller)",
-          "options": [
-            "allons",
-            "allez",
-            "vais",
-            "vont"
-          ],
-          "answer": 0,
-          "explain": "aller فعل شاذ: nous allons."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammaire",
-          "q": "Ils ................ au football. (jouer)",
-          "options": [
-            "jouent",
-            "joue",
-            "jouons",
-            "jouez"
-          ],
-          "answer": 0,
-          "explain": "مع ils بنضيف ent: jouent."
-        },
-        {
-          "type": "tf",
-          "topic": "Grammaire",
-          "q": "«être» معناه «يكون».",
-          "answer": true,
-          "explain": "être = يكون، وje suis = أنا أكون."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammaire",
-          "q": "Tu ................ égyptien? (être)",
-          "options": [
-            "es",
-            "est",
-            "êtes",
-            "sommes"
-          ],
-          "answer": 0,
-          "explain": "مع tu: tu es."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulaire",
-          "q": "« Le tableau » en classe est :",
-          "options": [
-            "le tableau noir",
-            "la chaise",
-            "le livre",
-            "le stylo"
-          ],
-          "answer": 0,
-          "explain": "Le tableau is the board the teacher writes on."
-        }
-      ]
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "«J'ai quinze ans» معناها:",
+     "options": [
+      "عندي ١٥ سنة",
+      "عندي ٥ سنين",
+      "أنا في ١٥",
+      "عندي ٥٠ سنة"
+     ],
+     "answer": 0,
+     "explain": "J'ai … ans = عمري … سنة."
     },
     {
-      "title": "La famille et les métiers",
-      "unit": "محتوى تجريبي · المفردات",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Vocabulaire",
-          "q": "«le père» معناها:",
-          "options": [
-            "الأب",
-            "الأم",
-            "الأخ",
-            "الجد"
-          ],
-          "answer": 0,
-          "explain": "le père = الأب، la mère = الأم."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulaire",
-          "q": "«le médecin» معناها:",
-          "options": [
-            "الطبيب",
-            "المعلم",
-            "المهندس",
-            "النجار"
-          ],
-          "answer": 0,
-          "explain": "le médecin = الطبيب."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulaire",
-          "q": "«la sœur» معناها:",
-          "options": [
-            "الأخت",
-            "الأخ",
-            "البنت",
-            "الابنة"
-          ],
-          "answer": 0,
-          "explain": "la sœur = الأخت، le frère = الأخ."
-        },
-        {
-          "type": "tf",
-          "topic": "Vocabulaire",
-          "q": "«l'étudiante» معناها الطالب الذكر.",
-          "answer": false,
-          "explain": "l'étudiant = الطالب، l'étudiante = الطالبة."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulaire",
-          "q": "«l'école» معناها:",
-          "options": [
-            "المدرسة",
-            "البيت",
-            "المكتب",
-            "الشارع"
-          ],
-          "answer": 0,
-          "explain": "l'école = المدرسة."
-        },
-        {
-          "type": "mcq",
-          "topic": "Culture",
-          "q": "La capitale de la France est :",
-          "options": [
-            "Paris",
-            "Lyon",
-            "Marseille",
-            "Nice"
-          ],
-          "answer": 0,
-          "explain": "Paris est la capitale de la France."
-        }
-      ]
+     "type": "tf",
+     "topic": "Grammaire",
+     "q": "«bonjour» معناها «إلى اللقاء».",
+     "answer": false,
+     "explain": "Merci = شكرًا، و«De rien» = عفوًا."
     },
     {
-      "title": "Questions et articles",
-      "unit": "محتوى تجريبي · الأسئلة والأدوات",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Grammaire",
-          "q": "«Qui» معناها:",
-          "options": [
-            "مَن",
-            "ماذا",
-            "أين",
-            "متى"
-          ],
-          "answer": 0,
-          "explain": "Qui = مَن، Quoi = ماذا."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammaire",
-          "q": "«Où est la bibliothèque?» معناها:",
-          "options": [
-            "أين المكتبة؟",
-            "متى المكتبة؟",
-            "مَن المكتبة؟",
-            "لماذا المكتبة؟"
-          ],
-          "answer": 0,
-          "explain": "Où = أين."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammaire",
-          "q": "الأداة المناسبة: ................ livre (مذكر)",
-          "options": [
-            "le",
-            "la",
-            "les",
-            "l'"
-          ],
-          "answer": 0,
-          "explain": "livre مذكر مفرد فياخد le."
-        },
-        {
-          "type": "tf",
-          "topic": "Grammaire",
-          "q": "«la» بتستخدم مع الأسماء المؤنثة المفردة.",
-          "answer": true,
-          "explain": "la + مؤنث مفرد، le + مذكر، les + جمع."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammaire",
-          "q": "«Pourquoi» معناها:",
-          "options": [
-            "لماذا",
-            "كيف",
-            "كم",
-            "أين"
-          ],
-          "answer": 0,
-          "explain": "Pourquoi = لماذا، والإجابة بـParce que."
-        },
-        {
-          "type": "mcq",
-          "topic": "Expression",
-          "q": "Pour demander poliment, on dit :",
-          "options": [
-            "S'il vous plaît",
-            "Donne-moi",
-            "Va-t'en",
-            "Tais-toi"
-          ],
-          "answer": 0,
-          "explain": "S'il vous plaît is the polite way to ask."
-        }
-      ]
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "«Au revoir» معناها:",
+     "options": [
+      "إلى اللقاء",
+      "أهلاً",
+      "من فضلك",
+      "نعم"
+     ],
+     "answer": 0,
+     "explain": "Au revoir = إلى اللقاء."
+    },
+    {
+     "type": "listen",
+     "lang": "fr-FR",
+     "say": "bonjour",
+     "topic": "مفردات",
+     "q": "Écoute et choisis le sens.",
+     "options": [
+      "مرحبًا / صباح الخير",
+      "مع السلامة",
+      "شكرًا",
+      "آسف"
+     ],
+     "answer": 0,
+     "explain": "«bonjour» معناها مرحبًا."
+    },
+    {
+     "type": "listen",
+     "lang": "fr-FR",
+     "say": "merci",
+     "topic": "مفردات",
+     "q": "Écoute et choisis le sens.",
+     "options": [
+      "شكرًا",
+      "مرحبًا",
+      "وداعًا",
+      "من فضلك"
+     ],
+     "answer": 0,
+     "explain": "«merci» معناها شكرًا."
+    },
+    {
+     "type": "listen",
+     "lang": "fr-FR",
+     "say": "école",
+     "topic": "مفردات",
+     "q": "Écoute et choisis le sens.",
+     "options": [
+      "مدرسة",
+      "مستشفى",
+      "سوق",
+      "حديقة"
+     ],
+     "answer": 0,
+     "explain": "«école» معناها المدرسة."
+    },
+    {
+     "type": "listen",
+     "lang": "fr-FR",
+     "say": "livre",
+     "topic": "مفردات",
+     "q": "Écoute et choisis le sens.",
+     "options": [
+      "كتاب",
+      "قلم",
+      "كرسي",
+      "باب"
+     ],
+     "answer": 0,
+     "explain": "«livre» معناها كتاب."
+    },
+    {
+     "type": "listen",
+     "lang": "fr-FR",
+     "say": "eau",
+     "topic": "مفردات",
+     "q": "Écoute et choisis le sens.",
+     "options": [
+      "ماء",
+      "خبز",
+      "حليب",
+      "شاي"
+     ],
+     "answer": 0,
+     "explain": "«eau» معناها ماء، وبتتلفظ «أو»."
+    },
+    {
+     "type": "listen",
+     "lang": "fr-FR",
+     "say": "ami",
+     "topic": "مفردات",
+     "q": "Écoute et choisis le sens.",
+     "options": [
+      "صديق",
+      "أخ",
+      "معلم",
+      "جار"
+     ],
+     "answer": 0,
+     "explain": "«ami» معناها صديق."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "Le pluriel de « un journal » :",
+     "options": [
+      "des journaux",
+      "des journals",
+      "des journales",
+      "des journal"
+     ],
+     "answer": 0,
+     "explain": "Les mots en -al font leur pluriel en -aux."
     }
-  ]
+   ]
+  },
+  {
+   "title": "Les nombres et l'heure",
+   "unit": "محتوى تجريبي · الأرقام والوقت",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Nombres",
+     "q": "الرقم 5 بالفرنساوي:",
+     "options": [
+      "cinq",
+      "six",
+      "sept",
+      "quatre"
+     ],
+     "answer": 0,
+     "explain": "cinq = 5."
+    },
+    {
+     "type": "mcq",
+     "topic": "Nombres",
+     "q": "«dix» معناها:",
+     "options": [
+      "١٠",
+      "٢",
+      "١٢",
+      "٢٠"
+     ],
+     "answer": 0,
+     "explain": "dix = 10، وvingt = 20."
+    },
+    {
+     "type": "mcq",
+     "topic": "Heure",
+     "q": "«Il est huit heures» معناها:",
+     "options": [
+      "الساعة ٨",
+      "الساعة ٨ ونص",
+      "الساعة ٩",
+      "الساعة ٦"
+     ],
+     "answer": 0,
+     "explain": "Il est … heures = الساعة …"
+    },
+    {
+     "type": "tf",
+     "topic": "Nombres",
+     "q": "«vingt» معناها ٣٠.",
+     "answer": false,
+     "explain": "vingt = 20."
+    },
+    {
+     "type": "mcq",
+     "topic": "Nombres",
+     "q": "«trois» معناها:",
+     "options": [
+      "٣",
+      "٤",
+      "٥",
+      "٢"
+     ],
+     "answer": 0,
+     "explain": "trois = 3، quatre = 4."
+    },
+    {
+     "type": "mcq",
+     "topic": "Conjugaison",
+     "q": "Nous ___ au lycée. (aller)",
+     "options": [
+      "allons",
+      "allez",
+      "vont",
+      "va"
+     ],
+     "answer": 0,
+     "explain": "Aller au présent : je vais, tu vas, il va, nous allons."
+    }
+   ]
+  },
+  {
+   "title": "Le présent des verbes en -er",
+   "unit": "محتوى تجريبي · تصريف الأفعال",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "Je ................ français. (parler)",
+     "options": [
+      "parle",
+      "parles",
+      "parlons",
+      "parlent"
+     ],
+     "answer": 0,
+     "explain": "مع je نضيف e: je parle."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "Nous ................ à l'école. (aller)",
+     "options": [
+      "allons",
+      "allez",
+      "vais",
+      "vont"
+     ],
+     "answer": 0,
+     "explain": "aller فعل شاذ: nous allons."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "Ils ................ au football. (jouer)",
+     "options": [
+      "jouent",
+      "joue",
+      "jouons",
+      "jouez"
+     ],
+     "answer": 0,
+     "explain": "مع ils بنضيف ent: jouent."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammaire",
+     "q": "«être» معناه «يكون».",
+     "answer": true,
+     "explain": "être = يكون، وje suis = أنا أكون."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "Tu ................ égyptien? (être)",
+     "options": [
+      "es",
+      "est",
+      "êtes",
+      "sommes"
+     ],
+     "answer": 0,
+     "explain": "مع tu: tu es."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« Le tableau » en classe est :",
+     "options": [
+      "le tableau noir",
+      "la chaise",
+      "le livre",
+      "le stylo"
+     ],
+     "answer": 0,
+     "explain": "Le tableau is the board the teacher writes on."
+    }
+   ]
+  },
+  {
+   "title": "La famille et les métiers",
+   "unit": "محتوى تجريبي · المفردات",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "«le père» معناها:",
+     "options": [
+      "الأب",
+      "الأم",
+      "الأخ",
+      "الجد"
+     ],
+     "answer": 0,
+     "explain": "le père = الأب، la mère = الأم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "«le médecin» معناها:",
+     "options": [
+      "الطبيب",
+      "المعلم",
+      "المهندس",
+      "النجار"
+     ],
+     "answer": 0,
+     "explain": "le médecin = الطبيب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "«la sœur» معناها:",
+     "options": [
+      "الأخت",
+      "الأخ",
+      "البنت",
+      "الابنة"
+     ],
+     "answer": 0,
+     "explain": "la sœur = الأخت، le frère = الأخ."
+    },
+    {
+     "type": "tf",
+     "topic": "Vocabulaire",
+     "q": "«l'étudiante» معناها الطالب الذكر.",
+     "answer": false,
+     "explain": "l'étudiant = الطالب، l'étudiante = الطالبة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "«l'école» معناها:",
+     "options": [
+      "المدرسة",
+      "البيت",
+      "المكتب",
+      "الشارع"
+     ],
+     "answer": 0,
+     "explain": "l'école = المدرسة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Culture",
+     "q": "La capitale de la France est :",
+     "options": [
+      "Paris",
+      "Lyon",
+      "Marseille",
+      "Nice"
+     ],
+     "answer": 0,
+     "explain": "Paris est la capitale de la France."
+    }
+   ]
+  },
+  {
+   "title": "Questions et articles",
+   "unit": "محتوى تجريبي · الأسئلة والأدوات",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "«Qui» معناها:",
+     "options": [
+      "مَن",
+      "ماذا",
+      "أين",
+      "متى"
+     ],
+     "answer": 0,
+     "explain": "Qui = مَن، Quoi = ماذا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "«Où est la bibliothèque?» معناها:",
+     "options": [
+      "أين المكتبة؟",
+      "متى المكتبة؟",
+      "مَن المكتبة؟",
+      "لماذا المكتبة؟"
+     ],
+     "answer": 0,
+     "explain": "Où = أين."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "الأداة المناسبة: ................ livre (مذكر)",
+     "options": [
+      "le",
+      "la",
+      "les",
+      "l'"
+     ],
+     "answer": 0,
+     "explain": "livre مذكر مفرد فياخد le."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammaire",
+     "q": "«la» بتستخدم مع الأسماء المؤنثة المفردة.",
+     "answer": true,
+     "explain": "la + مؤنث مفرد، le + مذكر، les + جمع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "«Pourquoi» معناها:",
+     "options": [
+      "لماذا",
+      "كيف",
+      "كم",
+      "أين"
+     ],
+     "answer": 0,
+     "explain": "Pourquoi = لماذا، والإجابة بـParce que."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expression",
+     "q": "Pour demander poliment, on dit :",
+     "options": [
+      "S'il vous plaît",
+      "Donne-moi",
+      "Va-t'en",
+      "Tais-toi"
+     ],
+     "answer": 0,
+     "explain": "S'il vous plaît is the polite way to ask."
+    }
+   ]
+  },
+  {
+   "title": "Voyager autrement — المفردات",
+   "unit": "Unité 1 · Voyager autrement",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le tourisme de masse » معناه:",
+     "options": [
+      "السياحة الجماعية",
+      "السياحة العلاجية",
+      "سياحة العمل",
+      "سياحة المغامرات"
+     ],
+     "answer": 0,
+     "explain": "tourisme de masse = السياحة الجماعية بأعداد كبيرة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un voyage immersif » هو:",
+     "options": [
+      "رحلة اندماجية يعيش فيها المسافر حياة أهل المكان",
+      "رحلة بالطائرة فقط",
+      "رحلة عمل سريعة",
+      "رحلة بحرية"
+     ],
+     "answer": 1,
+     "explain": "الرحلة الاندماجية يقيم فيها السائح مع السكان ويتعرف على حياتهم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« l'empreinte carbone » تعني:",
+     "options": [
+      "البصمة الكربونية",
+      "الخريطة السياحية",
+      "تذكرة السفر",
+      "الحقيبة"
+     ],
+     "answer": 0,
+     "explain": "البصمة الكربونية = كمية الانبعاثات الناتجة عن نشاط ما."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« l'écotourisme » هو السياحة التي:",
+     "options": [
+      "تحافظ على البيئة وتدعم السكان المحليين",
+      "تعتمد على الفنادق الفاخرة",
+      "تقوم على التسوق",
+      "تستهدف المدن فقط"
+     ],
+     "answer": 0,
+     "explain": "الإيكوتوريسم يحافظ على الطبيعة ويدعم أهل المكان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le surtourisme » يعني:",
+     "options": [
+      "الإفراط في السياحة بما يضر بالمكان",
+      "قلة عدد السياح",
+      "سياحة الشتاء",
+      "سياحة داخلية"
+     ],
+     "answer": 0,
+     "explain": "surtourisme = ضغط سياحي زائد يضر بالمواقع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« les sentiers balisés » هي:",
+     "options": [
+      "مسارات مميزة بعلامات للمشي",
+      "شواطئ ممنوعة",
+      "محطات قطار",
+      "مطاعم سياحية"
+     ],
+     "answer": 0,
+     "explain": "مسارات مُعلَّمة تساعد المشي الآمن في الطبيعة."
+    }
+   ]
+  },
+  {
+   "title": "السبب والنتيجة والإلزام — قواعد",
+   "unit": "Unité 1 · Voyager autrement",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« parce que » تُستخدم للتعبير عن:",
+     "options": [
+      "السبب",
+      "النتيجة",
+      "الغرض",
+      "التناقض"
+     ],
+     "answer": 0,
+     "explain": "parce que = لأن، تعبر عن السبب."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« à cause de » معناها:",
+     "options": [
+      "بسبب",
+      "من أجل",
+      "رغم أن",
+      "بعد أن"
+     ],
+     "answer": 0,
+     "explain": "à cause de + اسم = بسبب (سبب سلبي غالبًا)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« donc » و« alors » تعبران عن:",
+     "options": [
+      "النتيجة",
+      "السبب",
+      "الشرط",
+      "الزمن"
+     ],
+     "answer": 0,
+     "explain": "أدوات النتيجة: donc / alors."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "للتعبير عن الإلزام نقول:",
+     "options": [
+      "il faut",
+      "il ne faut pas",
+      "parce que",
+      "pour"
+     ],
+     "answer": 0,
+     "explain": "il faut = يجب (إلزام)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "للتعبير عن المنع نقول:",
+     "options": [
+      "il ne faut pas",
+      "il faut",
+      "donc",
+      "afin de"
+     ],
+     "answer": 0,
+     "explain": "il ne faut pas = يجب ألا / ممنوع."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "للتعبير عن الغرض نستخدم:",
+     "options": [
+      "pour / afin de",
+      "parce que",
+      "pourtant",
+      "hier"
+     ],
+     "answer": 0,
+     "explain": "pour وafin de تعبران عن الهدف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Futur simple » يُستخدم للتعبير عن:",
+     "options": [
+      "أحداث مستقبلية",
+      "أحداث ماضية",
+      "أحداث جارية الآن",
+      "أوامر"
+     ],
+     "answer": 0,
+     "explain": "المستقبل البسيط يعبر عن أحداث ستحدث."
+    }
+   ]
+  },
+  {
+   "title": "Sport et bien-être — المفردات",
+   "unit": "Unité 2 · Sport et bien-être",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« l'endurance » تعني:",
+     "options": [
+      "التحمّل",
+      "السرعة القصوى",
+      "القوة العضلية",
+      "المرونة"
+     ],
+     "answer": 0,
+     "explain": "endurance = قدرة الجسم على التحمل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« la musculation » هي:",
+     "options": [
+      "تقوية العضلات",
+      "تمارين التنفس",
+      "الاسترخاء",
+      "الجري الطويل"
+     ],
+     "answer": 0,
+     "explain": "musculation = تمارين تقوية العضلات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« les féculents » هي أطعمة مثل:",
+     "options": [
+      "الأرز والمكرونة والبطاطس",
+      "اللحوم الحمراء",
+      "الفواكه",
+      "المياه"
+     ],
+     "answer": 0,
+     "explain": "النشويات مصدر طاقة أساسي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« les protéines » توجد بكثرة في:",
+     "options": [
+      "اللحوم والبيض والبقول",
+      "السكر",
+      "المياه الغازية",
+      "الحلويات"
+     ],
+     "answer": 0,
+     "explain": "البروتين في اللحوم والبيض والبقوليات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« l'hydratation » تعني:",
+     "options": [
+      "شرب الماء وتعويض السوائل",
+      "تناول السكريات",
+      "النوم العميق",
+      "تمارين الإطالة"
+     ],
+     "answer": 0,
+     "explain": "الترطيب = تعويض السوائل خاصة أثناء الرياضة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le grignotage » يعني:",
+     "options": [
+      "الأكل بين الوجبات (التسالي)",
+      "الصيام",
+      "الطبخ",
+      "التمرين"
+     ],
+     "answer": 0,
+     "explain": "grignotage = تناول وجبات خفيفة متكررة بين الوجبات."
+    }
+   ]
+  },
+  {
+   "title": "المقارنة والكمية والضمائر — قواعد",
+   "unit": "Unité 2 · Sport et bien-être",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "للمقارنة بين صفتين نستخدم:",
+     "options": [
+      "plus … que / moins … que / aussi … que",
+      "parce que",
+      "pour",
+      "donc"
+     ],
+     "answer": 0,
+     "explain": "المقارنة: أكثر/أقل/بنفس الدرجة … من."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« le plus / le moins » تُستخدمان للتعبير عن:",
+     "options": [
+      "التفضيل (le superlatif)",
+      "المقارنة",
+      "النفي",
+      "السبب"
+     ],
+     "answer": 0,
+     "explain": "التفضيل: الأكثر / الأقل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je mange ___ pain » — الأداة الجزئية الصحيحة:",
+     "options": [
+      "du",
+      "le",
+      "un",
+      "des"
+     ],
+     "answer": 0,
+     "explain": "مع المذكر غير المعدود: du (de + le)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "في النفي مع الكمية نقول: « Je ne mange pas ___ sucre »:",
+     "options": [
+      "de",
+      "du",
+      "le",
+      "un"
+     ],
+     "answer": 0,
+     "explain": "بعد النفي تتحول أدوات الكمية إلى de."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je vois Ahmed » → ضمير المفعول المباشر:",
+     "options": [
+      "Je le vois",
+      "Je lui vois",
+      "Je y vois",
+      "Je en vois"
+     ],
+     "answer": 0,
+     "explain": "المفعول المباشر (COD) للمذكر المفرد: le."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Je parle à ma sœur » → الضمير:",
+     "options": [
+      "Je lui parle",
+      "Je la parle",
+      "Je le parle",
+      "Je leur parle"
+     ],
+     "answer": 0,
+     "explain": "المفعول غير المباشر (COI) للمفرد: lui."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "الضمير « y » يعوض عن:",
+     "options": [
+      "مكان أو شيء مسبوق بـ à",
+      "شخص مفرد",
+      "جمع أشخاص",
+      "زمن"
+     ],
+     "answer": 0,
+     "explain": "y يعوض عن مكان أو عن شيء مع à."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "الضمير « en » يعوض عن:",
+     "options": [
+      "كمية أو شيء مسبوق بـ de",
+      "مكان مسبوق بـ à",
+      "شخص مباشر",
+      "صيغة استفهام"
+     ],
+     "answer": 0,
+     "explain": "en يعوض عن de + اسم أو كمية."
+    }
+   ]
+  },
+  {
+   "title": "Style et consommation — المفردات",
+   "unit": "Unité 3 · Style et consommation",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un look décontracté » يعني:",
+     "options": [
+      "مظهر غير رسمي مريح",
+      "مظهر رسمي جدًا",
+      "زي مدرسي",
+      "زي رياضي للمحترفين"
+     ],
+     "answer": 0,
+     "explain": "décontracté = غير متكلف / كاجوال."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« la seconde main » تعني:",
+     "options": [
+      "ملابس مستعملة (من اليد الثانية)",
+      "ملابس جديدة",
+      "ملابس مستوردة",
+      "ملابس مصنوعة يدويًا"
+     ],
+     "answer": 0,
+     "explain": "الشراء من اليد الثانية = ملابس مستعملة بحالة جيدة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« l'upcycling » هو:",
+     "options": [
+      "إعادة استخدام الأشياء القديمة في منتجات جديدة",
+      "حرق الملابس",
+      "تصدير الملابس",
+      "غسل الملابس صناعيًا"
+     ],
+     "answer": 0,
+     "explain": "upcycling = تحويل القديم لمنتج جديد بقيمة أعلى."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le minimalisme » في الاستهلاك يعني:",
+     "options": [
+      "الاكتفاء بالقليل الضروري",
+      "شراء أكبر كمية",
+      "تغيير الملابس يوميًا",
+      "الاعتماد على الاستيراد"
+     ],
+     "answer": 0,
+     "explain": "المينيماليزم = تقليل الاستهلاك لما نحتاجه فعلًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un budget » هو:",
+     "options": [
+      "ميزانية محددة للإنفاق",
+      "فاتورة كهرباء",
+      "محل تجاري",
+      "خصم موسمي"
+     ],
+     "answer": 0,
+     "explain": "الميزانية خطة للإنفاق في حدود مبلغ معين."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« une publicité » هي:",
+     "options": [
+      "إعلان تجاري",
+      "منتج",
+      "سعر",
+      "متجر"
+     ],
+     "answer": 0,
+     "explain": "الإعلان وسيلة ترويج للمنتج."
+    }
+   ]
+  },
+  {
+   "title": "الضمائر الموصولة والربط — قواعد",
+   "unit": "Unité 3 · Style et consommation",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« L'homme ___ parle est mon père » — الضمير الموصول:",
+     "options": [
+      "qui",
+      "que",
+      "où",
+      "dont"
+     ],
+     "answer": 0,
+     "explain": "qui يعود على الفاعل."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Le livre ___ je lis » — الضمير:",
+     "options": [
+      "que",
+      "qui",
+      "dont",
+      "où"
+     ],
+     "answer": 0,
+     "explain": "que يعود على المفعول المباشر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« La ville ___ j'habite » — الضمير:",
+     "options": [
+      "où",
+      "qui",
+      "que",
+      "dont"
+     ],
+     "answer": 0,
+     "explain": "où للمكان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« Le sujet ___ je parle » — الضمير:",
+     "options": [
+      "dont",
+      "qui",
+      "que",
+      "où"
+     ],
+     "answer": 0,
+     "explain": "dont يعوض عن de + الاسم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« le mien » هو ضمير:",
+     "options": [
+      "ملكية (لي)",
+      "إشارة",
+      "استفهام",
+      "موصول"
+     ],
+     "answer": 0,
+     "explain": "ضمائر الملكية: le mien / la mienne / les miens."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "أداة تربط فكرتين متعارضتين:",
+     "options": [
+      "pourtant",
+      "donc",
+      "parce que",
+      "puis"
+     ],
+     "answer": 0,
+     "explain": "pourtant / cependant / en revanche للتعارض."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "في الكلام المنقول بالحاضر: « Il dit : je suis fatigué » تصبح:",
+     "options": [
+      "Il dit qu'il est fatigué",
+      "Il dit qu'il était fatigué",
+      "Il a dit je suis fatigué",
+      "Il dit je être fatigué"
+     ],
+     "answer": 0,
+     "explain": "الكلام المنقول بالحاضر يحول je → il ويستخدم que."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "« même si » تُستخدم مع:",
+     "options": [
+      "المضارع/المستقبل للتعبير عن التنازل",
+      "الماضي البسيط فقط",
+      "الأمر",
+      "الاستفهام"
+     ],
+     "answer": 0,
+     "explain": "même si + indicatif للتنازل (حتى لو)."
+    }
+   ]
+  },
+  {
+   "title": "Arts et cinéma — المفردات",
+   "unit": "Unité 4 · Art moderne, cinéma et théâtre",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« une œuvre » تعني:",
+     "options": [
+      "عمل فني",
+      "قاعة عرض",
+      "ناقد",
+      "تذكرة"
+     ],
+     "answer": 0,
+     "explain": "œuvre = عمل فني (لوحة، رواية، فيلم...)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le street art » هو:",
+     "options": [
+      "الفن في الشارع (جرافيتي ورسوم جدارية)",
+      "فن المتاحف",
+      "فن الطبخ",
+      "فن التصوير الفوتوغرافي فقط"
+     ],
+     "answer": 0,
+     "explain": "فن الشارع يُعرض في الأماكن العامة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le réalisateur » هو:",
+     "options": [
+      "مخرج الفيلم",
+      "الممثل",
+      "المنتج",
+      "المصور"
+     ],
+     "answer": 0,
+     "explain": "المخرج هو من يضع رؤية الفيلم وينفذها."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« un plan » في السينما يعني:",
+     "options": [
+      "لقطة",
+      "سيناريو كامل",
+      "قاعة",
+      "موسيقى"
+     ],
+     "answer": 0,
+     "explain": "اللقطة وحدة تصوير أساسية في الفيلم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le montage » هو:",
+     "options": [
+      "تركيب اللقطات لتكوين الفيلم",
+      "تصوير المشاهد",
+      "كتابة الحوار",
+      "توزيع الأدوار"
+     ],
+     "answer": 0,
+     "explain": "المونتاج تجميع اللقطات وترتيبها."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« le genre » في العمل الفني يعني:",
+     "options": [
+      "النوع (كوميدي، دراما، وثائقي)",
+      "المكان",
+      "السعر",
+      "المدة"
+     ],
+     "answer": 0,
+     "explain": "النوع الفني يحدد طبيعة العمل."
+    }
+   ]
+  },
+  {
+   "title": "Théâtre et sentiments",
+   "unit": "Unité 4 · Art moderne, cinéma et théâtre",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« la mise en scène » تعني:",
+     "options": [
+      "الإخراج المسرحي",
+      "كتابة النص",
+      "تمثيل الدور",
+      "بيع التذاكر"
+     ],
+     "answer": 0,
+     "explain": "الإخراج المسرحي = تحويل النص إلى عرض."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« l'improvisation » هي:",
+     "options": [
+      "الارتجال دون نص محفوظ",
+      "الحفظ الحرفي",
+      "التدريب الطويل",
+      "الغناء"
+     ],
+     "answer": 0,
+     "explain": "الارتجال أداء لحظي غير مكتوب مسبقًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulaire",
+     "q": "« les éclairages » في المسرح هي:",
+     "options": [
+      "الإضاءة",
+      "الديكور",
+      "الأزياء",
+      "المقاعد"
+     ],
+     "answer": 0,
+     "explain": "الإضاءة عنصر أساسي في بناء المشهد."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "من أفعال الإدراك (verbes de perception):",
+     "options": [
+      "voir, entendre, sentir",
+      "manger, boire, dormir",
+      "aller, venir, partir",
+      "acheter, vendre, payer"
+     ],
+     "answer": 0,
+     "explain": "أفعال الإدراك الحسي: يرى، يسمع، يشعر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammaire",
+     "q": "أدوات الترتيب الزمني في السرد:",
+     "options": [
+      "d'abord, ensuite, enfin",
+      "mais, pourtant",
+      "parce que, donc",
+      "si, alors"
+     ],
+     "answer": 0,
+     "explain": "d'abord ثم ensuite ثم enfin لترتيب الأحداث."
+    },
+    {
+     "type": "mcq",
+     "topic": "Expression",
+     "q": "للتعبير عن الفرح نقول:",
+     "options": [
+      "Je suis ravi",
+      "Je suis inquiet",
+      "Je suis fatigué",
+      "Je suis en colère"
+     ],
+     "answer": 0,
+     "explain": "ravi = مسرور/سعيد."
+    }
+   ]
+  }
+ ]
 }
