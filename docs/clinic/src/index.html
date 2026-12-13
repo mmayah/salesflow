@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#0f766e">
+<meta name="description" content="نظام إدارة العيادة: حجز الدور، الاستقبال والدفع، الملف الطبي، وكتابة وطباعة الروشتة — شغال أوفلاين.">
+<title>نظام إدارة العيادة</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+<style id="pageSize">@page{size:A4;margin:12mm 12mm 18mm 12mm}</style>
+</head>
+<body>
+<div id="app"></div>
+
+<nav id="tabbar"></nav>
+
+<div id="appFoot"></div>
+
+<div id="sheetHost"></div>
+<div id="print"></div>
+<div id="toast"></div>
+<!-- الملفات دي بتتجمّع في index.html وقت البناء (شوف build.mjs) -->
+<script src="../core/registry.js"></script>
+<script src="../core/store.js"></script>
+<script src="../modules/clinic/index.js"></script>
+<script src="../modules/clinic/reports.js"></script>
+<script src="../modules/clinic/drugs.js"></script>
+<script src="../modules/clinic/patients.js"></script>
+<script src="../modules/clinic/queue.js"></script>
+<script src="../modules/clinic/booking.js"></script>
+<script src="../modules/clinic/visit.js"></script>
+<script src="../modules/clinic/settings.js"></script>
+<script src="../drugs-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

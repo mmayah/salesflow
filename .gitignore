@@ -6,3 +6,6 @@ server-nahhas/public/
 server-nahhas/dist/
 server-nahhas/data/
 server-nahhas/node.exe
+
+# clinic build output (generated)
+docs/clinic/build/

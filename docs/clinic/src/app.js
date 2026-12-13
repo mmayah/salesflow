@@ -1,0 +1,1400 @@
+/* ============================================================
+   نظام إدارة العيادة — Clinic Management (offline-first, Arabic RTL)
+   ============================================================ */
+(function () {
+'use strict';
+
+/* ---------------- helpers ---------------- */
+const q = (s, r = document) => r.querySelector(s);
+const qa = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = p => (p || 'x') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad2 = n => String(n).padStart(2, '0');
+const dateKey = (d = new Date()) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+const nowISO = () => new Date().toISOString();
+const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function fmtDay(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  if (isNaN(d)) return iso;
+  return AR_DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+function fmtDayShort(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  if (isNaN(d)) return iso;
+  return d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+function fmtTime(t) {
+  if (!t) return '';
+  const p = String(t).split(':').map(Number);
+  const ap = p[0] < 12 ? 'ص' : 'م';
+  const h = p[0] % 12 || 12;
+  return h + ':' + pad2(p[1] || 0) + ' ' + ap;
+}
+const num = v => Number(v || 0);
+const money = n => num(n).toLocaleString('en-US') + ' ' + db.settings.currency;
+const ageFrom = y => (y ? (new Date().getFullYear() - Number(y)) : '');
+
+/* ---------------- reference data ---------------- */
+const SPECIALTIES = (typeof DRUGS_DB !== 'undefined' && Array.isArray(DRUGS_DB))
+  ? Array.from(new Set(DRUGS_DB.map(d => d[2])))
+  : ['عام', 'عظام', 'باطنة', 'أطفال', 'قلب', 'جلدية', 'أنف وأذن', 'عيون', 'أسنان', 'نساء وتوليد', 'مسالك', 'جهاز هضمي', 'صدر', 'نفسية', 'مخ وأعصاب'];
+const FORMS = ['قرص', 'كبسولة', 'شراب', 'قطرة', 'مرهم', 'كريم', 'أمبولة', 'فيال', 'لبوس', 'بخاخ', 'فوار', 'غسول'];
+const DOSES = {
+  'قرص': ['نصف قرص', 'قرص', 'قرصين', '3 أقراص'],
+  'كبسولة': ['كبسولة', 'كبسولتين', '3 كبسولات'],
+  'شراب': ['2.5 مل', '5 مل', '7.5 مل', '10 مل', '15 مل'],
+  'قطرة': ['قطرة', 'قطرتين', '3 قطرات'],
+  'مرهم': ['طبقة رقيقة', 'دهان موضعي'],
+  'كريم': ['طبقة رقيقة', 'دهان موضعي'],
+  'أمبولة': ['أمبولة', '2 أمبولة', 'أمبولة ونصف'],
+  'فيال': ['فيال', 'نصف فيال', '2 فيال'],
+  'لبوس': ['لبوسة', 'لبوستين'],
+  'بخاخ': ['بخة', 'بختين'],
+  'فوار': ['كيس', 'نصف كيس'],
+  'غسول': ['مرة', 'مرتين']
+};
+const FREQS = ['مرة يوميًا', 'مرتين يوميًا', '3 مرات يوميًا', '4 مرات يوميًا', 'كل 6 ساعات', 'كل 8 ساعات', 'كل 12 ساعة', 'قبل النوم', 'عند اللزوم', 'كل أسبوع'];
+const DURS = ['3 أيام', '5 أيام', '7 أيام', '10 أيام', '14 يوم', '21 يوم', 'شهر', '3 شهور', 'مستمر'];
+const ROUTES = ['عن طريق الفم', 'عضل', 'وريد', 'تحت الجلد', 'موضعي', 'قطرة عين', 'قطرة أنف', 'قطرة أذن', 'لبوس شرجي', 'استنشاق', 'فم بالفم'];
+
+const SEED_DRUGS = [
+  ['باراسيتامول 500 مجم', 'قرص', 'عام', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['باراسيتامول شراب 120 مجم/5 مل', 'شراب', 'أطفال', '5 مل', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['بروفين 400 مجم', 'قرص', 'عام', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['بروفين شراب 100 مجم/5 مل', 'شراب', 'أطفال', '5 مل', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['ديكلوفيناك 50 مجم', 'قرص', 'عظام', 'قرص', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['ديكلوفيناك أمبول 75 مجم', 'أمبولة', 'عظام', 'أمبولة', 'مرة يوميًا', '3 أيام', 'عضل'],
+  ['فولتارين جل', 'كريم', 'عظام', 'دهان موضعي', '3 مرات يوميًا', '10 أيام', 'موضعي'],
+  ['أموكسيسيلين 500 مجم', 'كبسولة', 'عام', 'كبسولة', '3 مرات يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['أوجمنتين 1 جم', 'قرص', 'عام', 'قرص', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['أزيثرومايسين 500 مجم', 'قرص', 'عام', 'قرص', 'مرة يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['سيفيكسيم 400 مجم', 'كبسولة', 'عام', 'كبسولة', 'مرة يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['سيبروفلوكساسين 500 مجم', 'قرص', 'مسالك', 'قرص', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['فلاجيل 500 مجم', 'قرص', 'جهاز هضمي', 'قرص', '3 مرات يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['أوميبرازول 20 مجم', 'كبسولة', 'جهاز هضمي', 'كبسولة', 'مرة يوميًا', '14 يوم', 'عن طريق الفم'],
+  ['نيكسيوم 40 مجم', 'قرص', 'جهاز هضمي', 'قرص', 'مرة يوميًا', '14 يوم', 'عن طريق الفم'],
+  ['موتيليوم 10 مجم', 'قرص', 'جهاز هضمي', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['سبازموديجستين', 'قرص', 'جهاز هضمي', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['ميتفورمين 500 مجم', 'قرص', 'باطنة', 'قرص', 'مرتين يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['أملوديبين 5 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['لوسارتان 50 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['كونكور 5 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['أسبرين 75 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['أتورفاستاتين 20 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['لانتوس 100 وحدة/مل', 'فيال', 'باطنة', '10 مل', 'مرة يوميًا', 'مستمر', 'تحت الجلد'],
+  ['فيتامين د 50000 وحدة', 'كبسولة', 'عام', 'كبسولة', 'كل أسبوع', '3 شهور', 'عن طريق الفم'],
+  ['فيتامين ب مركب', 'قرص', 'عام', 'قرص', 'مرة يوميًا', 'شهر', 'عن طريق الفم'],
+  ['حديد فيروجلوبين', 'كبسولة', 'باطنة', 'كبسولة', 'مرة يوميًا', '3 شهور', 'عن طريق الفم'],
+  ['كالسيوم دي 3', 'قرص', 'عظام', 'قرص', 'مرة يوميًا', '3 شهور', 'عن طريق الفم'],
+  ['ألفاكالسيدول 0.25 ميكروجرام', 'كبسولة', 'عظام', 'كبسولة', 'مرة يوميًا', 'شهر', 'عن طريق الفم'],
+  ['ميثوكاربامول 500 مجم', 'قرص', 'عظام', 'قرص', '3 مرات يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['بريدنيزولون 5 مجم', 'قرص', 'عام', 'قرص', 'مرة يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['كلاريتين 10 مجم', 'قرص', 'أنف وأذن', 'قرص', 'مرة يوميًا', '10 أيام', 'عن طريق الفم'],
+  ['أوتريفين بخاخ أنف', 'بخاخ', 'أنف وأذن', 'بختين', '3 مرات يوميًا', '5 أيام', 'قطرة أنف'],
+  ['توبرين قطرة عين', 'قطرة', 'عيون', 'قطرة', '4 مرات يوميًا', '7 أيام', 'قطرة عين'],
+  ['فنتولين بخاخ', 'بخاخ', 'صدر', 'بختين', 'عند اللزوم', 'مستمر', 'استنشاق'],
+  ['لوراتادين شراب', 'شراب', 'أطفال', '5 مل', 'مرة يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['زينك شراب', 'شراب', 'أطفال', '5 مل', 'مرة يوميًا', 'شهر', 'عن طريق الفم'],
+  ['نيستاتين نقط فم', 'قطرة', 'أطفال', 'قطرة', '4 مرات يوميًا', '10 أيام', 'عن طريق الفم'],
+  ['بيتاديرم كريم', 'كريم', 'جلدية', 'دهان موضعي', 'مرتين يوميًا', '10 أيام', 'موضعي'],
+  ['نيوهيالورونيك أسيد', 'أمبولة', 'عظام', 'أمبولة', 'كل أسبوع', '5 أسابيع', 'عضل'],
+  ['بانادول إكسترا', 'قرص', 'عام', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['كاتافلام 50 مجم', 'قرص', 'عظام', 'قرص', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['فولتارين 100 مجم', 'قرص', 'عظام', 'قرص', 'مرة يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['ميدوكالم 150 مجم', 'قرص', 'عظام', 'قرص', '3 مرات يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['نيوروبيون', 'قرص', 'عام', 'قرص', '3 مرات يوميًا', 'شهر', 'عن طريق الفم'],
+  ['أوستيوكير', 'قرص', 'عظام', 'قرص', 'مرة يوميًا', '3 شهور', 'عن طريق الفم'],
+  ['كالترات دي', 'قرص', 'عظام', 'قرص', 'مرة يوميًا', '3 شهور', 'عن طريق الفم'],
+  ['جلوكوفاج 850 مجم', 'قرص', 'باطنة', 'قرص', 'مرتين يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['دياميكرون 60 مجم', 'قرص', 'باطنة', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['أماريل 2 مجم', 'قرص', 'باطنة', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['جانوفيا 100 مجم', 'قرص', 'باطنة', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['لانتوس سولوستار', 'فيال', 'باطنة', '10 مل', 'مرة يوميًا', 'مستمر', 'تحت الجلد'],
+  ['ميكستارد 30/70', 'فيال', 'باطنة', '10 مل', 'مرتين يوميًا', 'مستمر', 'تحت الجلد'],
+  ['كونكور 2.5 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['كابوتين 25 مجم', 'قرص', 'قلب', 'قرص', 'مرتين يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['الدوميت 250 مجم', 'قرص', 'قلب', 'قرص', 'مرتين يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['لازيكس 40 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['بلافيكس 75 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['أسبرو 75 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['كريستور 10 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['إليكويس 2.5 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['نيبيكس 20 مجم', 'قرص', 'قلب', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['أنتينال 200 مجم', 'كبسولة', 'جهاز هضمي', 'كبسولة', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['سبازموديجستين فورت', 'قرص', 'جهاز هضمي', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['موتيليوم شراب', 'شراب', 'أطفال', '5 مل', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['كونجستال', 'قرص', 'أنف وأذن', 'قرص', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['رينوبرونت', 'كبسولة', 'أنف وأذن', 'كبسولة', '3 مرات يوميًا', '5 أيام', 'عن طريق الفم'],
+  ['تلفاست 180 مجم', 'قرص', 'أنف وأذن', 'قرص', 'مرة يوميًا', '10 أيام', 'عن طريق الفم'],
+  ['زيرتك 10 مجم', 'قرص', 'أنف وأذن', 'قرص', 'مرة يوميًا', '10 أيام', 'عن طريق الفم'],
+  ['كلاسيد 500 مجم', 'قرص', 'عام', 'قرص', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['زينات 500 مجم', 'قرص', 'عام', 'قرص', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['سوبراكس 400 مجم', 'كبسولة', 'عام', 'كبسولة', 'مرة يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['تافانيك 500 مجم', 'قرص', 'مسالك', 'قرص', 'مرة يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['يوريك 40 مجم', 'قرص', 'مسالك', 'قرص', 'مرة يوميًا', 'شهر', 'عن طريق الفم'],
+  ['سيمبيكورت توربوهالر', 'بخاخ', 'صدر', 'بختين', 'مرتين يوميًا', 'مستمر', 'استنشاق'],
+  ['سيريتايد 250', 'بخاخ', 'صدر', 'بختين', 'مرتين يوميًا', 'مستمر', 'استنشاق'],
+  ['إيثيروكس 50 ميكروجرام', 'قرص', 'باطنة', 'قرص', 'مرة يوميًا', 'مستمر', 'عن طريق الفم'],
+  ['فيروفول', 'كبسولة', 'باطنة', 'كبسولة', 'مرة يوميًا', '3 شهور', 'عن طريق الفم'],
+  ['أوميجا 3', 'كبسولة', 'عام', 'كبسولة', 'مرة يوميًا', '3 شهور', 'عن طريق الفم'],
+  ['بيتادين غرغرة', 'غسول', 'أنف وأذن', 'مرتين', '3 مرات يوميًا', '5 أيام', 'موضعي'],
+  ['ريفو جل', 'كريم', 'جلدية', 'دهان موضعي', 'مرتين يوميًا', '10 أيام', 'موضعي'],
+  ['ديرموفيت كريم', 'كريم', 'جلدية', 'دهان موضعي', 'مرتين يوميًا', '7 أيام', 'موضعي'],
+  ['فوسيدين كريم', 'كريم', 'جلدية', 'دهان موضعي', '3 مرات يوميًا', '7 أيام', 'موضعي'],
+  ['ميوكومايسين قطرة', 'قطرة', 'عيون', 'قطرة', '4 مرات يوميًا', '7 أيام', 'قطرة عين'],
+  ['توبرين-دي قطرة', 'قطرة', 'عيون', 'قطرة', '3 مرات يوميًا', '7 أيام', 'قطرة عين'],
+  ['أوتوفين قطرة أذن', 'قطرة', 'أنف وأذن', '3 قطرات', '3 مرات يوميًا', '7 أيام', 'قطرة أذن'],
+  ['فلاجيل شراب', 'شراب', 'أطفال', '5 مل', '3 مرات يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['أوجمنتين 156 شراب', 'شراب', 'أطفال', '5 مل', 'مرتين يوميًا', '7 أيام', 'عن طريق الفم'],
+  ['زيثروماكس شراب', 'شراب', 'أطفال', '5 مل', 'مرة يوميًا', '3 أيام', 'عن طريق الفم'],
+  ['بروفين لبوس 150', 'لبوس', 'أطفال', 'لبوسة', '3 مرات يوميًا', '3 أيام', 'لبوس شرجي']
+];
+
+/* ---------------- storage ---------------- */
+const KEY = 'clinic_db_v1';
+let db = null;
+
+
+/* ---------------- drug database (وحدة بيانات مستقلة) ---------------- */
+function drugRowsFromDB() {
+  const src = (typeof DRUGS_DB !== 'undefined' && Array.isArray(DRUGS_DB)) ? DRUGS_DB : SEED_DRUGS;
+  return src.map(d => ({
+    id: uid('d'), name: d[0], form: d[1], spec: d[2], dose: d[3], freq: d[4], dur: d[5], route: d[6],
+    active: true, custom: false, ingredient: d[7] || ''
+  }));
+}
+function drugSeed() { return drugRowsFromDB(); }
+function migrateDrugs() {
+  if (typeof DRUGS_DB === 'undefined' || !Array.isArray(DRUGS_DB)) return;
+  const have = new Set(db.drugs.map(d => (d.name || '').trim()));
+  let added = 0;
+  DRUGS_DB.forEach(d => {
+    if (have.has(d[0])) return;
+    db.drugs.push({
+      id: uid('d'), name: d[0], form: d[1], spec: d[2], dose: d[3], freq: d[4], dur: d[5], route: d[6],
+      active: true, custom: false, ingredient: d[7] || ''
+    });
+    added++;
+  });
+  if (added) save();
+  return added;
+}
+
+function blankDB() {
+  return {
+    v: 1,
+    clinic: { name: 'العيادة', doctor: 'د. ', spec: '', address: '', phone: '', footer: '', logo: '' },
+    settings: { fee: 100, currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, fontFamily: 'system', accent: 'royal', paper: 'a4', modules: { clinic: true }, devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
+    users: [], audit: [],
+    patients: [], appts: [], visits: [],
+    drugs: drugSeed(),
+    createdAt: nowISO()
+  };
+}
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { }
+  if (!raw) { db = blankDB(); save(); return; }
+  try { db = JSON.parse(raw); } catch (e) { db = blankDB(); }
+  db.clinic = db.clinic || blankDB().clinic;
+  db.settings = Object.assign(blankDB().settings, db.settings || {});
+  ['patients', 'appts', 'visits', 'drugs', 'users', 'audit'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
+  if (!THEMES[db.settings.accent]) db.settings.accent = 'royal';
+  if (!db.drugs.length) db.drugs = blankDB().drugs;
+  if (!db.drugsMigrated2) { migrateDrugs(); db.drugsMigrated2 = true; save(); }
+  db.legacyVisits = db.visits || [];
+  db.visits = [];
+}
+function plainDB() {
+  const copy = Object.assign({}, db);
+  copy.visits = [];
+  delete copy.legacyVisits;
+  copy.appts = db.appts.map(function (a) {
+    const c = Object.assign({}, a);
+    delete c.complaint; delete c.diagnosis; delete c.vitals; delete c.lines;
+    return c;
+  });
+  copy.patients = db.patients.map(function (p) {
+    const c = Object.assign({}, p);
+    delete c.chronic; delete c.allergy; delete c.notes;
+    return c;
+  });
+  return copy;
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(plainDB())); }
+  catch (e) { toast('تعذر حفظ البيانات — مساحة الجهاز ممتلئة'); }
+  saveMed();
+  srvPushSoon();
+}
+
+/* ---------------- medical vault (AES-GCM) ---------------- */
+const MED_STORE = 'clinic_med_v1';
+const MED_SALT = 'clinic_med_salt_v1';
+let MEDKEY = null;
+let MEDEXTRA = { complaints: {} };
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = b => btoa(String.fromCharCode.apply(null, new Uint8Array(b)));
+const ub64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+function rnd(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+function medSalt() {
+  let s = db.settings.medSalt || localStorage.getItem(MED_SALT);
+  if (!s) { s = b64(rnd(16)); }
+  if (db.settings.medSalt !== s) { db.settings.medSalt = s; save(); }
+  return ub64(s);
+}
+async function deriveKEK(pin) {
+  const km = await crypto.subtle.importKey('raw', te.encode(String(pin)), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: medSalt(), iterations: 120000, hash: 'SHA-256' }, km,
+    { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function makeMedicalKey() { return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']); }
+async function wrapForPin(mk, pin) {
+  const raw = await crypto.subtle.exportKey('raw', mk);
+  const iv = rnd(12);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await deriveKEK(pin), raw);
+  return { iv: b64(iv), k: b64(ct) };
+}
+async function unwrapWithPin(wrapped, pin) {
+  const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(wrapped.iv) }, await deriveKEK(pin), ub64(wrapped.k));
+  return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+}
+function medPayload() {
+  const med = db.patients.map(p => ({ id: p.id, chronic: p.chronic || '', allergy: p.allergy || '', notes: p.notes || '' }))
+    .filter(x => x.chronic || x.allergy || x.notes);
+  return JSON.stringify({ v: 1, visits: db.visits, med: med, cx: MEDEXTRA.complaints });
+}
+let medTimer = null;
+function saveMed() {
+  if (!MEDKEY) return;
+  clearTimeout(medTimer);
+  medTimer = setTimeout(function () {
+    const iv = rnd(12);
+    crypto.subtle.encrypt({ name: 'AES-GCM', iv }, MEDKEY, te.encode(medPayload())).then(function (ct) {
+      try { localStorage.setItem(MED_STORE, JSON.stringify({ iv: b64(iv), ct: b64(ct) })); } catch (e) { }
+    }).catch(function () { });
+  }, 120);
+}
+async function loadMed() {
+  if (!MEDKEY) return false;
+  const raw = localStorage.getItem(MED_STORE);
+  if (!raw) { db.visits = db.visits || []; return true; }
+  try {
+    const o = JSON.parse(raw);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(o.iv) }, MEDKEY, ub64(o.ct));
+    const data = JSON.parse(td.decode(pt));
+    db.visits = data.visits || [];
+    MEDEXTRA = { complaints: data.cx || {} };
+    (data.med || []).forEach(function (m) {
+      const p = db.patients.find(x => x.id === m.id);
+      if (p) { p.chronic = m.chronic || ''; p.allergy = m.allergy || ''; p.notes = m.notes || ''; }
+    });
+    return true;
+  } catch (e) { toast('تعذر فتح البيانات الطبية'); return false; }
+}
+function setComplaint(apptId, text) { if (!apptId) return; if (text) MEDEXTRA.complaints[apptId] = text; else delete MEDEXTRA.complaints[apptId]; }
+function complaintOf(a) { return (a && (MEDEXTRA.complaints[a.id] || '')) || ''; }
+function lockMedical() { MEDKEY = null; MEDEXTRA = { complaints: {} }; db.visits = []; db.patients.forEach(p => { p.chronic = ''; p.allergy = ''; p.notes = ''; }); }
+
+/* ---------------- lookups ---------------- */
+const patient = id => db.patients.find(p => p.id === id) || null;
+const apptOf = id => db.appts.find(a => a.id === id) || null;
+const visitOf = id => db.visits.find(v => v.id === id) || null;
+const drugOf = id => db.drugs.find(d => d.id === id) || null;
+const visitsOf = pid => db.visits.filter(v => v.patientId === pid).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+const apptsOf = pid => db.appts.filter(a => a.patientId === pid).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+function nextFileNo() {
+  const max = db.patients.reduce((m, p) => Math.max(m, num(p.code)), num(db.settings.fileStart) - 1);
+  return String(max + 1);
+}
+function nextQueue(date) {
+  const max = db.appts.filter(a => a.date === date).reduce((m, a) => Math.max(m, num(a.queueNo)), 0);
+  return max + 1;
+}
+const STATUS = {
+  booked: { t: 'محجوز', c: 'b-booked' },
+  waiting: { t: 'في الانتظار', c: 'b-wait' },
+  with_doctor: { t: 'مع الدكتور', c: 'b-doc' },
+  done: { t: 'خلص', c: 'b-done' },
+  cancelled: { t: 'ملغي', c: 'b-cancel' }
+};
+
+/* ---------------- ui bits ---------------- */
+let toastTimer = null;
+
+/* ---------------- modal (SweetAlert-style) ---------------- */
+function uiModal(o) {
+  return new Promise(function (resolve) {
+    const host = document.createElement('div');
+    host.className = 'swal-bg';
+    const type = o.type || 'confirm';
+    const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : type === 'danger' ? '!' : '؟';
+    host.innerHTML = '<div class="swal ' + type + '">' +
+      '<div class="swal-ic">' + icon + '</div>' +
+      '<div class="swal-title">' + esc(o.title || '') + '</div>' +
+      (o.text ? '<div class="swal-text">' + esc(o.text) + '</div>' : '') +
+      '<div class="swal-btns">' +
+      (o.cancel === false ? '' : '<button type="button" class="swal-btn cancel" data-r="0">' + esc(o.cancelText || 'إلغاء') + '</button>') +
+      '<button type="button" class="swal-btn ok' + (o.danger ? ' danger' : '') + '" data-r="1">' + esc(o.okText || 'تأكيد') + '</button>' +
+      '</div></div>';
+    document.body.appendChild(host);
+    requestAnimationFrame(function () { host.classList.add('on'); });
+    function done(v) { host.classList.remove('on'); setTimeout(function () { host.remove(); }, 170); resolve(v); }
+    host.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-r]');
+      if (b) { done(b.dataset.r === '1'); return; }
+      if (e.target === host && o.cancel !== false) done(false);
+    });
+  });
+}
+function uiConfirm(title, text, opts) {
+  return uiModal(Object.assign({ type: 'confirm', title: title, text: text, okText: 'تأكيد', cancelText: 'إلغاء' }, opts || {}));
+}
+function uiAlert(type, title, text) {
+  return uiModal({ type: type, title: title, text: text, cancel: false, okText: 'تمام' });
+}
+
+function toast(msg) {
+  let el = q('#toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
+}
+function sheet(title, body, opts) {
+  opts = opts || {};
+  const host = q('#sheetHost');
+  host.innerHTML = '<div class="sheet-bg"></div><div class="sheet" role="dialog" aria-modal="true">' +
+    '<div class="sheet-head"><b>' + esc(title) + '</b><button class="x" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
+    '<div class="sheet-body">' + body + '</div>' +
+    (opts.footer === false ? '' : '<div class="sheet-foot">' +
+      '<button class="btn ghost" data-act="close-sheet">إلغاء</button>' +
+      '<button class="btn primary" data-act="' + (opts.saveAct || 'noop') + '">' + esc(opts.saveLabel || 'حفظ') + '</button></div>') +
+    '</div>';
+  host.classList.add('on');
+  document.body.classList.add('locked');
+  const first = q('.sheet-body input, .sheet-body select, .sheet-body textarea');
+  if (first && window.innerWidth > 700) setTimeout(() => first.focus(), 60);
+}
+function closeSheet() {
+  q('#sheetHost').innerHTML = '';
+  q('#sheetHost').classList.remove('on');
+  document.body.classList.remove('locked');
+}
+function collect(scope) {
+  const out = {};
+  qa('[data-f]', scope).forEach(el => {
+    const k = el.dataset.f;
+    if (el.type === 'checkbox') out[k] = el.checked;
+    else out[k] = el.value.trim ? el.value.trim() : el.value;
+  });
+  return out;
+}
+function field(label, inner, hint) {
+  return '<label class="field"><span>' + esc(label) + (hint ? ' <i>' + esc(hint) + '</i>' : '') + '</span>' + inner + '</label>';
+}
+function input(name, val, attrs) {
+  return '<input data-f="' + name + '" value="' + esc(val == null ? '' : val) + '" ' + (attrs || '') + '>';
+}
+function select(name, options, val, attrs) {
+  return '<select data-f="' + name + '" ' + (attrs || '') + '>' +
+    options.map(o => {
+      const v = typeof o === 'string' ? o : o.v, t = typeof o === 'string' ? o : o.t;
+      return '<option value="' + esc(v) + '"' + (String(v) === String(val) ? ' selected' : '') + '>' + esc(t) + '</option>';
+    }).join('') + '</select>';
+}
+function textarea(name, val, attrs) {
+  return '<textarea data-f="' + name + '" rows="2" ' + (attrs || '') + '>' + esc(val || '') + '</textarea>';
+}
+function chip(txt, cls) { return '<span class="chip ' + (cls || '') + '">' + esc(txt) + '</span>'; }
+function emptyBox(icon, title, sub) {
+  return '<div class="empty"><div class="eicon">' + icon + '</div><b>' + esc(title) + '</b><p>' + esc(sub || '') + '</p></div>';
+}
+
+
+
+/* ---------------- GAMA brand mark (fixed, not the clinic logo) ---------------- */
+const GAMA_SVG = id => '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#0891b2"/></linearGradient></defs><rect width="120" height="120" rx="28" fill="url(#' + id + ')"/><path d="M86 44.5 A31 31 0 1 0 86 75.5" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="M61 60 H82" stroke="#fff" stroke-width="11" stroke-linecap="round"/><circle cx="89" cy="60" r="6" fill="#7dd3fc"/></svg>';
+let gmSeq = 0;
+function gamaMark(cls) { return '<span class="gama-mark ' + (cls || 'gama-xs') + '">' + GAMA_SVG('gm' + (++gmSeq)) + '</span>'; }
+
+
+/* ---------------- users, roles, session, audit ---------------- */
+const SKEY = 'clinic_session_v1';
+let SESSION = null;
+const REG = window.ClinicCore;
+const ROLE_LABEL = {};
+const PERMS = {};
+(function registerClinicRoles() {
+  REG.registerRole('manager', { label: 'مدير', perms: ['queue', 'booking', 'patients', 'drugs', 'reports', 'settings', 'visit', 'money', 'audit', 'users'] });
+  REG.registerRole('reception', { label: 'استقبال', perms: ['queue', 'booking', 'patients', 'money', 'reports', 'ticket', 'receipt', 'print-file'] });
+  REG.registerRole('doctor', { label: 'دكتور', perms: ['queue', 'patients', 'drugs', 'visit', 'rx', 'print-visit', 'print-file'] });
+  Object.keys(REG.roles).forEach(function (k) {
+    ROLE_LABEL[k] = REG.roles[k].label;
+    PERMS[k] = Array.from(REG.roles[k].perms);
+  });
+})();
+function moduleFlags() { return (db.settings && db.settings.modules) || {}; }
+function syncRoleMaps() {
+  Object.keys(REG.roles).forEach(function (k) {
+    ROLE_LABEL[k] = REG.roles[k].label;
+    PERMS[k] = Array.from(REG.roles[k].perms);
+  });
+}
+function loadSession() { try { SESSION = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { SESSION = null; } }
+function saveSession() { try { localStorage.setItem(SKEY, JSON.stringify(SESSION)); } catch (e) { } }
+function me() {
+  if (!SESSION) return null;
+  const u = db.users.find(x => x.id === SESSION.userId);
+  return (u && u.active !== false) ? u : null;
+}
+function can(p) { const u = me(); return !!u && REG.can(u.role, p); }
+function audit(action, detail) {
+  const u = me();
+  db.audit.unshift({
+    id: uid('a'), ts: new Date().toISOString(),
+    userId: u ? u.id : '', userName: u ? u.name : '—', role: u ? u.role : '',
+    action: action, detail: detail || ''
+  });
+  if (db.audit.length > 3000) db.audit.length = 3000;
+  save();
+}
+async function doLogin(userId, pin) {
+  const u = db.users.find(x => x.id === userId);
+  if (!u || u.active === false) { toast('المستخدم مش موجود'); return; }
+  if (String(u.pin) !== String(pin)) { toast('الرقم السري غلط'); return; }
+  SESSION = { userId: u.id, ts: Date.now() }; saveSession();
+  if (u.mkey) {
+    try { MEDKEY = await unwrapWithPin(u.mkey, pin); }
+    catch (e) { SESSION = null; saveSession(); toast('الرقم السري غلط'); return; }
+  }
+  if (MEDKEY) {
+    if (!localStorage.getItem(MED_STORE) && Array.isArray(db.legacyVisits) && db.legacyVisits.length) db.visits = db.legacyVisits;
+    await loadMed();
+    db.legacyVisits = [];
+    save();
+  }
+  audit('تسجيل دخول', u.name + ' — ' + (ROLE_LABEL[u.role] || ''));
+  if (SRV.on) { await srvPull(true); await srvPush(); }
+  go('/queue'); render(); toast('أهلاً ' + u.name);
+}
+function logout() { audit('خروج من البرنامج', ''); lockMedical(); SESSION = null; saveSession(); location.hash = '#/queue'; render(); }
+async function saveSetup() {
+  const f = collect(q('#app'));
+  if (!f.name) { toast('اكتب اسمك'); return; }
+  if (!/^\d{4,6}$/.test(f.pin || '')) { toast('الرقم السري 4-6 أرقام'); return; }
+  if (f.pin !== f.pin2) { toast('الرقمين مش متطابقين'); return; }
+  const u = { id: uid('u'), name: f.name.trim(), role: 'manager', pin: f.pin, active: true, createdAt: nowISO() };
+  MEDKEY = await makeMedicalKey();
+  u.mkey = await wrapForPin(MEDKEY, f.pin);
+  db.users.push(u);
+  SESSION = { userId: u.id, ts: Date.now() }; saveSession();
+  if (Array.isArray(db.legacyVisits) && db.legacyVisits.length) db.visits = db.legacyVisits;
+  db.legacyVisits = [];
+  save();
+  audit('إنشاء حساب المدير', u.name);
+  go('/queue'); render(); toast('تم إنشاء الحساب');
+}
+async function saveUser(userId) {
+  const f = collect(q('#sheetHost'));
+  if (!f.name) { toast('اكتب الاسم'); return; }
+  let u = userId ? db.users.find(x => x.id === userId) : null;
+  if (!u) { u = { id: uid('u'), createdAt: nowISO(), active: true }; db.users.push(u); }
+  u.name = f.name.trim();
+  u.role = f.role || 'reception';
+  if (f.pin) {
+    if (!/^\d{4,6}$/.test(f.pin)) { toast('الرقم السري 4-6 أرقام'); return; }
+    u.pin = f.pin;
+  } else if (!u.pin) { toast('لازم رقم سري للمستخدم الجديد'); return; }
+  u.active = f.active !== false;
+  if ((u.role === 'manager' || u.role === 'doctor') && u.active !== false) {
+    if (!MEDKEY) { toast('افتح البرنامج بحساب المدير الأول عشان الصلاحية الطبية'); return; }
+    u.mkey = await wrapForPin(MEDKEY, u.pin);
+  } else {
+    delete u.mkey;
+  }
+  save(); closeSheet(); render();
+  audit(userId ? 'تعديل مستخدم' : 'إضافة مستخدم', u.name + ' — ' + (ROLE_LABEL[u.role] || ''));
+  toast('تم حفظ المستخدم');
+}
+function viewSetup() {
+  return '<div class="page auth">' +
+    '<div class="auth-brand">' + gamaMark('gama-lg') + '<h1>أهلاً بيك</h1>' +
+    '<p class="muted">أول تشغيل: اعمل حساب المدير (الاسم + رقم سري 4-6 أرقام).</p></div>' +
+    '<div class="card">' +
+    field('الاسم', input('name', '', 'placeholder="مثال: د. محمد النحاس"')) +
+    field('الرقم السري', '<input type="password" inputmode="numeric" maxlength="6" data-f="pin">') +
+    field('تأكيد الرقم السري', '<input type="password" inputmode="numeric" maxlength="6" data-f="pin2">') +
+    '<button class="btn primary block" data-act="save-setup">إنشاء الحساب</button>' +
+    '<p class="hint">تقدر بعد كده تضيف حسابات للاستقبال والدكتور من الإعدادات.</p>' +
+    '</div></div>';
+}
+function viewLogin() {
+  const us = db.users.filter(u => u.active !== false);
+  return '<div class="page auth">' +
+    '<div class="auth-brand">' + gamaMark('gama-lg') + '<h1>' + esc(db.clinic.name || 'العيادة') + '</h1>' +
+    '<p class="muted">ادخل بالرقم السري</p></div>' +
+    '<div class="card">' +
+    '<label class="field"><span>المستخدم</span><select data-f="userId">' +
+    us.map(u => '<option value="' + u.id + '">' + esc(u.name) + ' — ' + (ROLE_LABEL[u.role] || '') + '</option>').join('') +
+    '</select></label>' +
+    '<label class="field"><span>الرقم السري</span><input type="password" inputmode="numeric" maxlength="6" data-f="pin"></label>' +
+    '<button class="btn primary block" data-act="login">دخول</button>' +
+    '</div></div>';
+}
+function viewAudit() {
+  if (!can('audit')) return noPerm();
+  const rows = db.audit.slice(0, 300).map(a =>
+    '<div class="r-row"><span>' + esc(a.action) + (a.detail ? ' — ' + esc(a.detail) : '') +
+    '<div class="muted" style="font-size:11.5px">' + esc(a.userName) + (a.role ? ' · ' + (ROLE_LABEL[a.role] || '') : '') + '</div></span>' +
+    '<b style="font-size:11.5px;font-weight:600">' + esc(new Date(a.ts).toLocaleString('ar-EG')) + '</b></div>').join('');
+  return '<div class="page">' +
+    '<div class="page-head"><button class="btn ghost sm" data-act="back">‹ رجوع</button><h1>سجل التدقيق</h1></div>' +
+    '<div class="card">' + (db.audit.length ? rows : '<p class="muted">مفيش عمليات مسجلة لسه.</p>') + '</div></div>';
+}
+function noPerm() {
+  return '<div class="page"><div class="card"><h3>مش مسموح</h3><p class="hint">الحساب الحالي (' +
+    esc((me() || {}).name || '') + ' — ' + (ROLE_LABEL[(me() || {}).role] || '') + ') مش عنده صلاحية للشاشة دي.</p>' +
+    '<button class="btn ghost" data-act="back">رجوع</button></div></div>';
+}
+function userSheet(id) {
+  const u = id ? db.users.find(x => x.id === id) : null;
+  sheet(u ? 'تعديل مستخدم' : 'مستخدم جديد',
+    field('الاسم', input('name', u ? u.name : '')) +
+    '<label class="field"><span>الصلاحية</span><select data-f="role">' +
+    Object.keys(ROLE_LABEL).map(k => '<option value="' + k + '"' + ((u ? u.role : 'reception') === k ? ' selected' : '') + '>' + ROLE_LABEL[k] + '</option>').join('') +
+    '</select></label>' +
+    field(u ? 'رقم سري جديد (اختياري)' : 'الرقم السري (4-6 أرقام)', '<input type="password" inputmode="numeric" maxlength="6" data-f="pin">') +
+    (u ? '<label class="field"><span>الحساب شغال</span><input type="checkbox" data-f="active"' + (u.active === false ? '' : ' checked') + '></label>' : '') +
+    '<p class="hint">المدير: كل حاجة. الاستقبال: الدور والحجز والمرضى والتحصيل والتقارير. الدكتور: الدور والمرضى والأدوية وكتابة الروشتة.</p>',
+    { saveAct: 'save-user', saveLabel: 'حفظ', footer: true });
+  q('#sheetHost').dataset.user = id || '';
+}
+
+/* ---------------- look & feel ---------------- */
+function applyLook() {
+  const t = db.settings.theme || 'light';
+  document.documentElement.classList.toggle('dark', t === 'dark');
+  const z = Number(db.settings.fontScale || 1);
+  document.documentElement.style.setProperty('--zoom', z);
+  const ff = FONTS[db.settings.fontFamily] || FONTS.system;
+  document.documentElement.style.setProperty('--font', ff.stack);
+  document.documentElement.style.setProperty('--font-w', ff.weight);
+  const th = THEMES[db.settings.accent];
+  const st = document.documentElement.style;
+  const VARS = ['--primary', '--primary-d', '--primary-l', '--accent', '--g1', '--g2', '--g3', '--bg', '--card', '--ink', '--muted', '--line'];
+  if (th) {
+    const pal = t === 'dark' ? th.D : th.L;
+    st.setProperty('--primary', pal.p); st.setProperty('--primary-d', pal.pd); st.setProperty('--primary-l', pal.pl);
+    st.setProperty('--accent', pal.sec);
+    st.setProperty('--g1', pal.g1); st.setProperty('--g2', pal.g2); st.setProperty('--g3', pal.g3);
+    st.setProperty('--bg', pal.bg); st.setProperty('--card', pal.card); st.setProperty('--ink', pal.ink);
+    st.setProperty('--muted', pal.muted); st.setProperty('--line', pal.line);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', pal.pd);
+  } else {
+    VARS.forEach(v => st.removeProperty(v));
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#0b1220' : '#0f766e');
+  }
+  applyPaper();
+}
+function setTheme(t) { db.settings.theme = t; save(); applyLook(); render(); audit('تغيير الوضع', t === 'dark' ? 'ليلي' : 'نهاري'); }
+function setFont(z) { db.settings.fontScale = Number(z); save(); applyLook(); render(); }
+/* ثيمات كاملة: أساسي + ثانوي + خلفية + كارت + نص + حدود (فاتح/غامق) */
+const THEMES = {
+  teal: {
+    label: 'تركواز طبي', desc: 'تركواز/أخضر طبي — أنضف وأهدى',
+    L: { p: '#0d9488', pd: '#0f766e', pl: '#d5f2ec', sec: '#0e7490', g1: '#0b6b63', g2: '#0d9488', g3: '#0e7490', bg: '#f1f6f5', card: '#ffffff', ink: '#0f1c1a', muted: '#5f7580', line: '#e0eae8' },
+    D: { p: '#2dd4bf', pd: '#14b8a6', pl: '#0d3b36', sec: '#38bdf8', g1: '#0a3a34', g2: '#0f766e', g3: '#0d9488', bg: '#08120f', card: '#121d1b', ink: '#e8f4f1', muted: '#8fa8a2', line: '#21322e' }
+  },
+  royal: {
+    label: 'أزرق ملكي', desc: 'أزرق ملكي مع رمادي فاتح',
+    L: { p: '#1d4ed8', pd: '#1e3a8a', pl: '#dbe6ff', sec: '#0e7490', g1: '#1e3a8a', g2: '#1d4ed8', g3: '#2563eb', bg: '#f3f5f9', card: '#ffffff', ink: '#0f172a', muted: '#64748b', line: '#e3e8f0' },
+    D: { p: '#60a5fa', pd: '#3b82f6', pl: '#16244a', sec: '#38bdf8', g1: '#10214a', g2: '#1d4ed8', g3: '#1e40af', bg: '#0a0f1d', card: '#141c30', ink: '#e8eef9', muted: '#93a3b8', line: '#26324a' }
+  },
+  violet: {
+    label: 'بنفسجي هادي', desc: 'بنفسجي هادي مع أبيض دافئ',
+    L: { p: '#7c3aed', pd: '#6d28d9', pl: '#ede9fe', sec: '#a16207', g1: '#5b21b6', g2: '#7c3aed', g3: '#9333ea', bg: '#faf8f4', card: '#ffffff', ink: '#1c1917', muted: '#6b6560', line: '#ece7df' },
+    D: { p: '#a78bfa', pd: '#8b5cf6', pl: '#241a3d', sec: '#fbbf24', g1: '#2a1b4d', g2: '#6d28d9', g3: '#7c3aed', bg: '#100e18', card: '#1a1725', ink: '#f0ecf9', muted: '#a29ab8', line: '#2c2740' }
+  },
+  olive: {
+    label: 'زيتوني وذهبي', desc: 'أخضر زيتوني مع ذهبي',
+    L: { p: '#4d7c0f', pd: '#3f6212', pl: '#ecf7d4', sec: '#b45309', g1: '#3f6212', g2: '#65a30d', g3: '#a16207', bg: '#f7f7f0', card: '#ffffff', ink: '#1a1c14', muted: '#6b6f5f', line: '#e6e7d8' },
+    D: { p: '#a3e635', pd: '#84cc16', pl: '#1f2a10', sec: '#fbbf24', g1: '#23300f', g2: '#4d7c0f', g3: '#3f6212', bg: '#0d100c', card: '#171c15', ink: '#eef3e4', muted: '#a0a894', line: '#28301f' }
+  }
+};
+function setAppTheme(k) {
+  db.settings.accent = THEMES[k] ? k : 'teal';
+  save(); applyLook(); render(); audit('تغيير ثيم البرنامج', THEMES[db.settings.accent].label); toast('اتغير شكل البرنامج');
+}
+const FONTS = {
+  system: { label: 'خط الجهاز', stack: '"Segoe UI",Tahoma,"Noto Kufi Arabic",system-ui,-apple-system,sans-serif', weight: 400 },
+  cairo: { label: 'Cairo', stack: '"CairoApp","Segoe UI",Tahoma,sans-serif', weight: 400 },
+  'cairo-bold': { label: 'Cairo عريض', stack: '"CairoApp","Segoe UI",Tahoma,sans-serif', weight: 700 },
+  naskh: { label: 'نسخ', stack: '"Noto Naskh Arabic","Traditional Arabic","Times New Roman",serif', weight: 400 }
+};
+function setFontFamily(k) { db.settings.fontFamily = FONTS[k] ? k : 'system'; save(); applyLook(); render(); audit('تغيير نوع الخط', FONTS[db.settings.fontFamily].label); toast('اتغير نوع الخط'); }
+
+function logoHTML(cls) {
+  const src = db.clinic.logo;
+  return src ? '<img class="' + (cls || 'rx-logo') + '" src="' + src + '" alt="لوجو">' : '';
+}
+function devLine() {
+  const n = db.settings.devName || 'GAMA SOLUTIONS';
+  const p = db.settings.devPhone || '01023909945';
+  return '<div class="dev-line">' + esc(n) + ' — ' + esc(p) + '</div>';
+}
+
+function handleLogo(file) {
+  const rd = new FileReader();
+  rd.onload = function () {
+    const img = new Image();
+    img.onload = function () {
+      const max = 360;
+      let w = img.width, h = img.height;
+      const s = Math.min(1, max / Math.max(w, h));
+      w = Math.round(w * s); h = Math.round(h * s);
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      db.clinic.logo = cv.toDataURL('image/png');
+      save(); render(); audit('تغيير لوجو العيادة', ''); toast('تم حفظ لوجو العيادة');
+    };
+    img.onerror = function () { toast('الملف مش صورة صالحة'); };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+
+/* ---------------- router ---------------- */
+function go(hash) { if (location.hash === '#' + hash) render(); else location.hash = hash; }
+function route() {
+  const h = (location.hash || '').replace(/^#\/?/, '');
+  const parts = h.split('/');
+  return { name: parts[0] || 'queue', arg: parts[1] || '' };
+}
+const TABS = [
+  ['queue', '📋', 'الدور'],
+  ['booking', '🗓️', 'حجز'],
+  ['patients', '👥', 'المرضى'],
+  ['drugs', '💊', 'الأدوية'],
+  ['reports', '📊', 'تقارير'],
+  ['settings', '⚙️', 'الإعدادات']
+];
+
+/* ---------------- module registry glue ---------------- */
+function renderTabs(activeName) {
+  const bar = q('#tabbar');
+  if (!bar) return;
+  const role = (me() || {}).role;
+  const tabs = REG.tabsFor(role, moduleFlags());
+  const active = (activeName === 'visit' || activeName === 'patient') ? '' : activeName;
+  bar.innerHTML = tabs.map(function (t) {
+    return '<a class="tab' + (t.id === active ? ' on' : '') + '" data-tab="' + t.id + '" href="#/' + t.id + '">' +
+      '<span class="ic">' + (t.icon || '') + '</span><b>' + esc(t.label) + '</b></a>';
+  }).join('');
+}
+let screensRegistered = false;
+
+function render() {
+  const r = route();
+  const foot = q('#appFoot');
+  if (foot) foot.innerHTML = gamaMark('gama-xs') + '<span>' + esc(db.settings.devName || 'GAMA SOLUTIONS') + ' — ' + esc(db.settings.devPhone || '01023909945') + '</span>';
+  if (!db.users.length) {
+    document.body.classList.add('no-auth');
+    q('#app').innerHTML = viewSetup();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (!me()) {
+    document.body.classList.add('no-auth');
+    q('#app').innerHTML = viewLogin();
+    window.scrollTo(0, 0);
+    return;
+  }
+  document.body.classList.remove('no-auth');
+  let html = '';
+  const scr = REG.screen(r.name);
+  if (r.name === 'settings' && !can('settings')) html = noPerm();
+  else if (scr) html = scr(r.arg);
+  else if (r.name === 'audit') html = viewAudit();
+  else html = REG.screen('queue') ? REG.screen('queue')() : noPerm();
+  q('#app').innerHTML = html;
+  renderTabs(r.name);
+  const hook = REG.screenHook(r.name);
+  if (hook && hook.after) hook.after(r.arg);
+  window.scrollTo(0, 0);
+}
+
+/* ---------------- queue ---------------- */
+
+/* ---------------- reception (walk-in / booked) ---------------- */
+
+/* ---------------- booking ---------------- */
+
+/* ---------------- patients ---------------- */
+let pSearch = '';
+
+/* ---------------- patient file ---------------- */
+
+
+/* ---------------- doctor visit ---------------- */
+let draft = null;
+
+
+function drugOptions(selected, spec) {
+  const groups = {};
+  db.drugs.filter(d => d.active !== false).forEach(d => {
+    const g = d.spec || 'عام';
+    (groups[g] = groups[g] || []).push(d);
+  });
+  let keys = Object.keys(groups);
+  if (spec && groups[spec]) keys = [spec].concat(keys.filter(k => k !== spec));
+  let html = '<option value="">— اختر الدواء —</option>';
+  keys.forEach(k => {
+    html += '<optgroup label="' + esc(k) + '">';
+    groups[k].sort((a, b) => a.name.localeCompare(b.name)).forEach(d => {
+      html += '<option value="' + d.id + '"' + (d.id === selected ? ' selected' : '') + '>' + esc(d.name) + '</option>';
+    });
+    html += '</optgroup>';
+  });
+  return html;
+}
+
+/* ---------------- printing ---------------- */
+function setPageSize(css) { const el = q('#pageSize'); if (el) el.textContent = css; }
+function paperMode() { return db.settings.paper === '80mm' ? '80mm' : 'a4'; }   /* مقاس الإيصال فقط */
+function pageCSS(m) { return (m || 'a4') === '80mm' ? '@page{size:80mm auto;margin:4mm 4mm 14mm 4mm}' : '@page{size:A4;margin:12mm 12mm 18mm 12mm}'; }
+function applyPaper(m) {
+  const mode = m || 'a4';
+  document.documentElement.classList.toggle('paper-a4', mode === 'a4');
+  document.documentElement.classList.toggle('paper-80', mode === '80mm');
+  setPageSize(pageCSS(mode));
+}
+function printFoot() {
+  const n = db.settings.devName || 'GAMA SOLUTIONS';
+  const p = db.settings.devPhone || '01023909945';
+  return '<div class="print-foot">' + gamaMark('gama-xs') + '<span>' + esc(n) + ' — ' + esc(p) + '</span></div>';
+}
+function beginPrint(html, mode) {
+  applyPaper(mode || 'a4');
+  q('#print').innerHTML = '<div class="print-body">' + html + '</div>' + printFoot();
+  document.documentElement.classList.add('printing');
+  setTimeout(() => { window.print(); }, 60);
+}
+function setPaper(v) {
+  db.settings.paper = (v === '80mm' ? '80mm' : 'a4');
+  save(); applyPaper(); render();
+  toast(db.settings.paper === '80mm' ? 'الإيصال بقى ٨٠ مم حراري' : 'الإيصال بقى A4');
+}
+
+
+window.addEventListener('afterprint', () => {
+  document.documentElement.classList.remove('printing');
+  setPageSize(pageCSS());
+});
+
+
+
+/* ---------------- server sync (clinic LAN server) ---------------- */
+let SRV = { on: false, version: 0, last: null, busy: false };
+let applyingRemote = false;
+const DEVICE_PREFS = ['theme', 'fontScale', 'fontFamily', 'paper'];
+const tsOf = r => Date.parse((r && (r.updatedAt || r.createdAt || r.ts)) || 0) || 0;
+function mergeById(a, b) {
+  const m = new Map();
+  (a || []).forEach(r => { if (r && r.id) m.set(r.id, r); });
+  (b || []).forEach(r => {
+    if (!r || !r.id) return;
+    const cur = m.get(r.id);
+    if (!cur || tsOf(r) >= tsOf(cur)) m.set(r.id, r);
+  });
+  return Array.from(m.values());
+}
+function mergePatientsLocal(oldList, newList) {
+  const m = new Map();
+  (oldList || []).forEach(p => { if (p && p.id) m.set(p.id, p); });
+  (newList || []).forEach(p => {
+    if (!p || !p.id) return;
+    const cur = m.get(p.id) || {};
+    const merged = Object.assign({}, cur, p);
+    ['chronic', 'allergy', 'notes'].forEach(k => { if (!(k in p) && (k in cur)) merged[k] = cur[k]; });
+    m.set(p.id, merged);
+  });
+  return Array.from(m.values());
+}
+async function srvProbe() {
+  try {
+    const r = await fetch('api/health', { cache: 'no-store' });
+    if (!r.ok) return false;
+    const j = await r.json();
+    if (!j || !j.ok) return false;
+    SRV.on = true; SRV.version = j.version || 0;
+    return true;
+  } catch (e) { SRV.on = false; return false; }
+}
+function applyRemote(remote, withMed) {
+  if (!remote) return;
+  applyingRemote = true;
+  try {
+    if (remote.clinic) db.clinic = Object.assign({}, db.clinic, remote.clinic);
+    if (remote.settings) {
+      const keep = {};
+      DEVICE_PREFS.forEach(k => { if (k in db.settings) keep[k] = db.settings[k]; });
+      db.settings = Object.assign({}, db.settings, remote.settings, keep);
+    }
+    db.patients = mergePatientsLocal(db.patients, remote.patients || []);
+    db.appts = mergeById(db.appts, remote.appts || []);
+    db.drugs = mergeById(db.drugs, remote.drugs || []);
+    db.users = mergeById(db.users, remote.users || []);
+    db.audit = mergeById(db.audit, remote.audit || []).sort((a, b) => tsOf(b) - tsOf(a)).slice(0, 3000);
+    if (withMed && MEDKEY) {
+      db.visits = mergeById(db.visits, remote.visits || []);
+      MEDEXTRA.complaints = Object.assign({}, MEDEXTRA.complaints, remote.cx || {});
+    }
+    save();
+  } finally { applyingRemote = false; }
+}
+async function srvPull(force) {
+  if (!SRV.on) return false;
+  try {
+    const r = await fetch('api/state?med=' + (MEDKEY ? 1 : 0), { cache: 'no-store' });
+    if (!r.ok) return false;
+    const j = await r.json();
+    if (!j || typeof j.version !== 'number') return false;
+    if (!force && j.version === SRV.version && SRV.last) return false;
+    applyRemote(j.state, !!MEDKEY);
+    SRV.version = j.version; SRV.last = new Date();
+    return true;
+  } catch (e) { return false; }
+}
+let pushTimer = null;
+function srvPushSoon() {
+  if (!SRV.on || applyingRemote) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(srvPush, 400);
+}
+async function srvPush() {
+  if (!SRV.on || SRV.busy) return;
+  SRV.busy = true;
+  try {
+    const settings = Object.assign({}, db.settings);
+    DEVICE_PREFS.forEach(k => { delete settings[k]; });
+    const body = {
+      med: !!MEDKEY,
+      state: {
+        clinic: db.clinic, settings: settings, patients: db.patients, appts: db.appts,
+        drugs: db.drugs, users: db.users, audit: db.audit.slice(0, 1000),
+        visits: MEDKEY ? db.visits : [], cx: MEDKEY ? MEDEXTRA.complaints : {}
+      }
+    };
+    const r = await fetch('api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.ok) { const j = await r.json(); if (j && j.version) { SRV.version = j.version; SRV.last = new Date(); } }
+  } catch (e) { } finally { SRV.busy = false; }
+}
+function srvCard() {
+  if (!SRV.on) return '<p class="muted" style="font-size:12.5px">البرنامج شغال محلي على الجهاز ده بس (مفيش سيرفر عيادة متصل).</p>';
+  return '<div class="r-row"><span>سيرفر العيادة</span><b>متصل ✓</b></div>' +
+    '<div class="r-row"><span>نسخة البيانات</span><b>' + SRV.version + '</b></div>' +
+    '<div class="r-row"><span>آخر مزامنة</span><b>' + (SRV.last ? esc(SRV.last.toLocaleTimeString('ar-EG')) : '—') + '</b></div>' +
+    '<p class="hint">كل الأجهزة على نفس شبكة العيادة بتشوف نفس البيانات. صفحة الانضمام فيها QR: <a href="join" target="_blank">join</a></p>';
+}
+
+/* ---------------- medical attachments (IndexedDB) ---------------- */
+const ATT_KIND = { ray: 'أشعة', lab: 'تحليل', report: 'تقرير' };
+let idbP = null;
+function openIDB() {
+  if (idbP) return idbP;
+  idbP = new Promise(function (res, rej) {
+    const r = indexedDB.open('clinic_files_v1', 1);
+    r.onupgradeneeded = function (e) {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('files')) {
+        const st = d.createObjectStore('files', { keyPath: 'id' });
+        st.createIndex('patientId', 'patientId');
+      }
+    };
+    r.onsuccess = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+  });
+  return idbP;
+}
+async function idbPut(rec) {
+  const d = await openIDB();
+  return new Promise(function (res, rej) {
+    const tx = d.transaction('files', 'readwrite');
+    tx.objectStore('files').put(rec);
+    tx.oncomplete = res; tx.onerror = function () { rej(tx.error); };
+  });
+}
+async function idbByPatient(pid) {
+  const d = await openIDB();
+  return new Promise(function (res, rej) {
+    const out = [];
+    const req = d.transaction('files').objectStore('files').index('patientId').openCursor(IDBKeyRange.only(pid));
+    req.onsuccess = function (e) {
+      const c = e.target.result;
+      if (c) { out.push(c.value); c.continue(); } else res(out.sort((a, b) => (b.date || '').localeCompare(a.date || '')));
+    };
+    req.onerror = function () { rej(req.error); };
+  });
+}
+async function idbGet(id) {
+  const d = await openIDB();
+  return new Promise(function (res, rej) {
+    const req = d.transaction('files').objectStore('files').get(id);
+    req.onsuccess = function () { res(req.result); };
+    req.onerror = function () { rej(req.error); };
+  });
+}
+async function idbDel(id) {
+  const d = await openIDB();
+  return new Promise(function (res, rej) {
+    const tx = d.transaction('files', 'readwrite');
+    tx.objectStore('files').delete(id);
+    tx.oncomplete = res; tx.onerror = function () { rej(tx.error); };
+  });
+}
+function resizeImage(file, maxW, q) {
+  return new Promise(function (res, rej) {
+    const rd = new FileReader();
+    rd.onload = function () {
+      const img = new Image();
+      img.onload = function () {
+        const sc = Math.min(1, maxW / img.width);
+        const w = Math.round(img.width * sc), h = Math.round(img.height * sc);
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        c.toBlob(function (b) { b ? res({ blob: b, mime: 'image/jpeg' }) : rej(new Error('resize')); }, 'image/jpeg', q);
+      };
+      img.onerror = rej;
+      img.src = rd.result;
+    };
+    rd.onerror = rej;
+    rd.readAsDataURL(file);
+  });
+}
+
+
+/* ---------------- follow-up booking ---------------- */
+
+/* ---------------- reports ---------------- */
+function printReport() {
+  const c = db.clinic, d = dateKey();
+  const today = db.appts.filter(a => a.date === d && a.status !== 'cancelled');
+  const paid = today.filter(a => a.paid);
+  const total = paid.reduce((s, a) => s + num(a.fee), 0);
+  const byPay = { cash: 0, card: 0, ins: 0, free: 0 };
+  paid.forEach(a => { byPay[a.pay || 'cash'] = (byPay[a.pay || 'cash'] || 0) + num(a.fee); });
+  const payName = { cash: 'كاش', card: 'فيزا', ins: 'تأمين', free: 'مجاني' };
+  let week = '';
+  for (let i = 6; i >= 0; i--) {
+    const dt = new Date(); dt.setDate(dt.getDate() - i);
+    const k = dateKey(dt);
+    const day = db.appts.filter(a => a.date === k && a.status !== 'cancelled');
+    const sum = day.filter(a => a.paid).reduce((s, a) => s + num(a.fee), 0);
+    week += '<tr><td>' + esc(fmtDayShort(k)) + '</td><td>' + day.length + '</td><td>' + money(sum) + '</td></tr>';
+  }
+  const since = dateKey(new Date(Date.now() - 30 * 864e5));
+  const vs = db.visits.filter(v => (v.date || '') >= since);
+  const drugCount = {};
+  vs.forEach(v => (v.lines || []).forEach(l => { if (l.drugName) drugCount[l.drugName] = (drugCount[l.drugName] || 0) + 1; }));
+  const topDrugs = Object.keys(drugCount).sort((x, y) => drugCount[y] - drugCount[x]).slice(0, 8);
+  const dxCount = {};
+  vs.forEach(v => { if (v.diagnosis) dxCount[v.diagnosis] = (dxCount[v.diagnosis] || 0) + 1; });
+  const topDx = Object.keys(dxCount).sort((x, y) => dxCount[y] - dxCount[x]).slice(0, 8);
+
+  const html = '<div class="rx-sheet">' +
+    '<div class="rx-h"><div class="rx-h-l">' + logoHTML('rx-logo') + '<div><div class="rx-cname">' + esc(c.name || 'العيادة') + '</div>' +
+    '<div class="rx-cdoc">' + esc(c.doctor || '') + (c.spec ? ' — ' + esc(c.spec) : '') + '</div>' +
+    '<div class="rx-cmeta">' + esc(c.address || '') + (c.phone ? ' · ت: ' + esc(c.phone) : '') + '</div></div></div>' +
+    '<div class="rx-h-r"><div class="rx-rx">📊</div></div></div>' +
+    '<div class="pf-title">تقرير العيادة</div>' +
+    '<div class="rx-pt"><div><b>التاريخ:</b> ' + esc(fmtDay(d)) + '</div><div><b>مرضى اليوم:</b> ' + today.length + '</div>' +
+    '<div><b>كشف مكتمل:</b> ' + today.filter(a => a.status === 'done').length + '</div><div><b>محصل اليوم:</b> ' + money(total) + '</div></div>' +
+    '<div class="rep-h">تحصيل اليوم حسب طريقة الدفع</div>' +
+    '<table class="rx-table"><thead><tr><th>الطريقة</th><th>المبلغ</th></tr></thead><tbody>' +
+    ['cash', 'card', 'ins', 'free'].map(k => '<tr><td>' + payName[k] + '</td><td>' + money(byPay[k]) + '</td></tr>').join('') +
+    '<tr><td><b>الإجمالي</b></td><td><b>' + money(total) + '</b></td></tr></tbody></table>' +
+    '<div class="rep-h">آخر ٧ أيام</div>' +
+    '<table class="rx-table"><thead><tr><th>اليوم</th><th>عدد المرضى</th><th>المحصل</th></tr></thead><tbody>' + week + '</tbody></table>' +
+    (topDrugs.length ? '<div class="rep-h">أكتر أدوية اتكتبت (٣٠ يوم)</div>' +
+      '<table class="rx-table"><thead><tr><th>الدواء</th><th>عدد المرات</th></tr></thead><tbody>' +
+      topDrugs.map(n => '<tr><td>' + esc(n) + '</td><td>' + drugCount[n] + '</td></tr>').join('') + '</tbody></table>' : '') +
+    (topDx.length ? '<div class="rep-h">أكتر تشخيصات (٣٠ يوم)</div>' +
+      '<table class="rx-table"><thead><tr><th>التشخيص</th><th>عدد المرات</th></tr></thead><tbody>' +
+      topDx.map(n => '<tr><td>' + esc(n) + '</td><td>' + dxCount[n] + '</td></tr>').join('') + '</tbody></table>' : '') +
+    '<div class="rx-foot"><div class="rx-sign">إجمالي المرضى: ' + db.patients.length + ' · إجمالي الزيارات: ' + db.visits.length + '</div>' +
+    '<div class="rx-cfoot">' + esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div>' + '</div>';
+
+  beginPrint(html);
+}
+
+/* ---------------- drugs ---------------- */
+let dSearch = '', dSpec = '';
+
+/* ---------------- settings ---------------- */
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'clinic-backup-' + dateKey() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  audit('تنزيل نسخة احتياطية', '');
+  toast('تم تنزيل النسخة الاحتياطية');
+}
+
+function importData(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const obj = JSON.parse(rd.result);
+      if (!obj || !Array.isArray(obj.patients)) throw new Error('bad');
+      if (!confirm('استبدال بيانات الجهاز بالنسخة المستوردة؟ (' + obj.patients.length + ' مريض)')) return;
+      db = obj; save(); render(); audit('استيراد نسخة احتياطية', ''); toast('تم الاستيراد');
+    } catch (e) { toast('الملف مش نسخة صحيحة'); }
+  };
+  rd.readAsText(file);
+}
+
+
+/* ---------------- demo data ---------------- */
+function loadDemo() {
+  const d = dateKey();
+  const mk = (name, phone, age, sex, chronic, allergy) => {
+    const found = db.patients.find(x => x.phone === phone);
+    if (found) return found;
+    const p = { id: uid('p'), code: nextFileNo(), name, phone, age, sex, chronic: chronic || '', allergy: allergy || '', address: 'الجيزة', notes: '', createdAt: nowISO(), updatedAt: nowISO() };
+    db.patients.push(p); return p;
+  };
+  if (db.appts.some(x => x.date === d && (x.note || '') === 'demo')) { toast('البيانات التجريبية متضافة بالفعل'); return; }
+  const p1 = mk('أحمد محمود السيد', '01001234567', '42', 'm', 'ضغط مرتفع', '');
+  const p2 = mk('منى عبد الرحمن', '01198765432', '31', 'f', '', '');
+  const p3 = mk('سيد إبراهيم حسن', '01234567890', '58', 'm', 'سكر نوع 2', 'بنسلين');
+  const drug = n => (db.drugs.find(x => x.name.includes(n)) || {}).id || '';
+
+  const a1 = { id: uid('a'), patientId: p1.id, date: d, time: '', queueNo: nextQueue(d), type: 'walkin', status: 'done', fee: 150, paid: true, pay: 'cash', complaint: 'ألم في الركبة اليمين من أسبوع', note: 'demo', createdAt: nowISO(), updatedAt: nowISO() };
+  db.appts.push(a1);
+  db.visits.push({
+    id: uid('v'), patientId: p1.id, apptId: a1.id, date: d, complaint: 'ألم في الركبة اليمين من أسبوع',
+    diagnosis: 'خشونة الركبة اليمين', vitals: { bp: '130/85', temp: '37', pulse: '82', weight: '88', rbs: '112' },
+    lines: [
+      { drugId: drug('ديكلوفيناك 50'), drugName: 'ديكلوفيناك 50 مجم', dose: 'قرص', freq: 'مرتين يوميًا', dur: '7 أيام', route: 'عن طريق الفم', note: 'بعد الأكل' },
+      { drugId: drug('أوميبرازول'), drugName: 'أوميبرازول 20 مجم', dose: 'كبسولة', freq: 'مرة يوميًا', dur: '14 يوم', route: 'عن طريق الفم', note: '' }
+    ],
+    advice: 'راحة وتقليل الوقوف والسلم', next: 'بعد أسبوعين', fee: 150, paid: true, pay: 'cash', doctor: db.clinic.doctor || '', createdAt: nowISO(), updatedAt: nowISO()
+  });
+  const a2 = { id: uid('a'), patientId: p2.id, date: d, time: '', queueNo: nextQueue(d), type: 'walkin', status: 'waiting', fee: 150, paid: true, pay: 'cash', complaint: 'صداع متكرر', note: 'demo', createdAt: nowISO(), updatedAt: nowISO() };
+  db.appts.push(a2);
+  const a3 = { id: uid('a'), patientId: p3.id, date: d, time: '18:30', queueNo: nextQueue(d), type: 'phone', status: 'booked', fee: 150, paid: false, pay: 'cash', complaint: '', note: 'demo', createdAt: nowISO(), updatedAt: nowISO() };
+  db.appts.push(a3);
+  db.visits.push({
+    id: uid('v'), patientId: p3.id, apptId: '', date: '2026-11-20', complaint: 'متابعة سكر', diagnosis: 'سكر نوع 2 غير منتظم',
+    vitals: { bp: '140/90', temp: '', pulse: '', weight: '95', rbs: '210' },
+    lines: [{ drugId: drug('ميتفورمين'), drugName: 'ميتفورمين 500 مجم', dose: 'قرص', freq: 'مرتين يوميًا', dur: 'مستمر', route: 'عن طريق الفم', note: 'بعد الأكل' }],
+    advice: 'تقليل السكريات والمشي يوميًا', next: 'بعد شهر', fee: 150, paid: true, pay: 'cash', doctor: db.clinic.doctor || '', createdAt: nowISO(), updatedAt: nowISO()
+  });
+  save();
+}
+
+/* ---------------- actions ---------------- */
+
+document.addEventListener('click', async function (ev) {
+  const el = ev.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  const modAct = REG.action(act);
+  if (modAct) { await modAct(el, id); return; }
+  switch (act) {
+    case 'close-sheet': closeSheet(); break;
+    case 'back': history.length > 1 ? history.back() : go('/queue'); break;
+    case 'save-setup': saveSetup(); break;
+    case 'login': { const f = collect(q('#app')); doLogin(f.userId, f.pin); break; }
+    case 'logout': logout(); break;
+    case 'new-user': userSheet(''); break;
+    case 'edit-user': userSheet(id); break;
+    case 'save-user': saveUser(q('#sheetHost').dataset.user || ''); break;
+    case 'open-audit': go('/audit'); break;
+    case 'go-users': go('/settings'); setTimeout(function () { const el = q('[data-act="new-user"]'); if (el) el.scrollIntoView({ block: 'center' }); }, 250); break;
+    case 'set-theme2': setAppTheme(el.dataset.theme); break;
+    case 'toggle-module': {
+      const id = el.dataset.id;
+      if (!can('settings') || !REG.modules[id]) break;
+      db.settings.modules = db.settings.modules || {};
+      const isOn = REG.isEnabled(id, db.settings.modules);
+      if (isOn) {
+        const enabled = REG.enabledModules(db.settings.modules);
+        if (enabled.length <= 1) {
+          await uiAlert('error', 'مينفعش تقفل «' + REG.modules[id].label + '»', 'دي الوحدة الوحيدة الشغالة — البرنامج هيبقى فاضي. فعّل وحدة تانية الأول لو عايز تقفلها.');
+          break;
+        }
+        if (!(await uiConfirm('تقفل وحدة «' + REG.modules[id].label + '»؟', 'مفيش أي بيانات هتتمسح. التابات والشاشات بتاعتها هتختفي بس، وأول ما ترجّعها كل حاجة بترجع زي ما هي.', { okText: 'اقفل' }))) break;
+      }
+      db.settings.modules[id] = !isOn;
+      save(); render();
+      audit('تشغيل/إيقاف وحدة', id + ' → ' + (!isOn ? 'مفعّلة' : 'مقفولة'));
+      toast(!isOn ? 'الوحدة اشتغلت' : 'الوحدة اتقفلت — البيانات زي ما هي');
+      break;
+    }
+    case 'set-theme': setTheme(el.dataset.theme); break;
+    case 'set-font': setFont(el.dataset.scale); break;
+    case 'set-font-family': setFontFamily(el.dataset.font); break;
+    case 'set-paper': setPaper(el.dataset.paper); break;
+    case 'print-report': printReport(); audit('طباعة تقرير', ''); break;
+    case 'pick-logo': { const i = q('#logoFile'); if (i) i.click(); break; }
+    case 'del-logo': { db.clinic.logo = ''; save(); render(); toast('تم مسح اللوجو'); break; }
+    case 'demo': {
+      if (db.patients.length && !(await uiConfirm('تحميل بيانات تجريبية؟', 'هيضيف 3 مرضى وزيارتين على البيانات الموجودة.', { okText: 'حمّل' }))) return;
+      loadDemo(); render(); audit('تحميل بيانات تجريبية', ''); toast('تم تحميل بيانات تجريبية'); break;
+    }
+    case 'export': exportData(); break;
+    case 'import': { const inp = q('#importFile'); if (inp) inp.click(); break; }
+    case 'reset': {
+      if (!(await uiConfirm('مسح كل البيانات؟', 'مفيش رجوع بعد كده. الأفضل تنزّل نسخة احتياطية الأول.', { danger: true, okText: 'امسح' }))) return;
+      if (!(await uiConfirm('متأكد ١٠٠٪؟', 'كل المرضى والمواعيد والزيارات هتتمسح من الجهاز ده.', { danger: true, okText: 'أيوه امسح' }))) return;
+      try { localStorage.removeItem(KEY); } catch (e) { }
+      db = blankDB(); SESSION = null; saveSession(); save(); go('/queue'); render(); toast('تم المسح'); break;
+    }
+  }
+});
+
+
+document.addEventListener('input', function (ev) {
+  const modInput = REG.input(ev.target.id);
+  if (modInput) { modInput(ev); return; }
+});
+document.addEventListener('change', function (ev) {
+  if (ev.target.id === 'importFile' && ev.target.files && ev.target.files[0]) importData(ev.target.files[0]);
+  if (ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) handleLogo(ev.target.files[0]);
+});
+
+/* ---------------- boot ---------------- */
+function boot() {
+  load();
+  loadSession();
+  if (window.ClinicCore && ClinicCore.store) {
+    ClinicCore.store.attach(db); ClinicCore.store.bindSave(save);
+    ClinicCore.ui = { esc: esc, money: money, num: num, q: q, qa: qa, can: can, chip: chip, emptyBox: emptyBox,
+      field: field, input: input, sheet: sheet, closeSheet: closeSheet, collect: collect, toast: toast,
+      dateKey: dateKey, fmtDay: fmtDay, fmtDayShort: fmtDayShort, fmtTime: fmtTime, nowISO: nowISO, uid: uid,
+      gamaMark: gamaMark, logoHTML: logoHTML, beginPrint: beginPrint, audit: audit, me: me };
+  }
+  /* ---- جسر الوحدات (module bridge): كل حاجة هنا متاحة للوحدات من خلال ClinicCore.app ---- */
+  REG.app = {
+    q: q,
+    qa: qa,
+    esc: esc,
+    uid: uid,
+    pad2: pad2,
+    dateKey: dateKey,
+    nowISO: nowISO,
+    AR_DAYS: AR_DAYS,
+    AR_MONTHS: AR_MONTHS,
+    fmtDay: fmtDay,
+    fmtDayShort: fmtDayShort,
+    fmtTime: fmtTime,
+    num: num,
+    money: money,
+    ageFrom: ageFrom,
+    SPECIALTIES: SPECIALTIES,
+    FORMS: FORMS,
+    DOSES: DOSES,
+    FREQS: FREQS,
+    DURS: DURS,
+    ROUTES: ROUTES,
+    SEED_DRUGS: SEED_DRUGS,
+    KEY: KEY,
+    get db() { return db; },
+    set db(v) { db = v; },
+    drugRowsFromDB: drugRowsFromDB,
+    drugSeed: drugSeed,
+    migrateDrugs: migrateDrugs,
+    blankDB: blankDB,
+    load: load,
+    plainDB: plainDB,
+    save: save,
+    MED_STORE: MED_STORE,
+    MED_SALT: MED_SALT,
+    get MEDKEY() { return MEDKEY; },
+    set MEDKEY(v) { MEDKEY = v; },
+    get MEDEXTRA() { return MEDEXTRA; },
+    set MEDEXTRA(v) { MEDEXTRA = v; },
+    te: te,
+    td: td,
+    b64: b64,
+    ub64: ub64,
+    rnd: rnd,
+    medSalt: medSalt,
+    deriveKEK: deriveKEK,
+    makeMedicalKey: makeMedicalKey,
+    wrapForPin: wrapForPin,
+    unwrapWithPin: unwrapWithPin,
+    medPayload: medPayload,
+    get medTimer() { return medTimer; },
+    set medTimer(v) { medTimer = v; },
+    saveMed: saveMed,
+    loadMed: loadMed,
+    setComplaint: setComplaint,
+    complaintOf: complaintOf,
+    lockMedical: lockMedical,
+    patient: patient,
+    apptOf: apptOf,
+    visitOf: visitOf,
+    drugOf: drugOf,
+    visitsOf: visitsOf,
+    apptsOf: apptsOf,
+    nextFileNo: nextFileNo,
+    nextQueue: nextQueue,
+    STATUS: STATUS,
+    get toastTimer() { return toastTimer; },
+    set toastTimer(v) { toastTimer = v; },
+    uiModal: uiModal,
+    uiConfirm: uiConfirm,
+    uiAlert: uiAlert,
+    toast: toast,
+    sheet: sheet,
+    closeSheet: closeSheet,
+    collect: collect,
+    field: field,
+    input: input,
+    select: select,
+    textarea: textarea,
+    chip: chip,
+    emptyBox: emptyBox,
+    GAMA_SVG: GAMA_SVG,
+    get gmSeq() { return gmSeq; },
+    set gmSeq(v) { gmSeq = v; },
+    gamaMark: gamaMark,
+    SKEY: SKEY,
+    get SESSION() { return SESSION; },
+    set SESSION(v) { SESSION = v; },
+    REG: REG,
+    ROLE_LABEL: ROLE_LABEL,
+    PERMS: PERMS,
+    moduleFlags: moduleFlags,
+    syncRoleMaps: syncRoleMaps,
+    loadSession: loadSession,
+    saveSession: saveSession,
+    me: me,
+    can: can,
+    audit: audit,
+    doLogin: doLogin,
+    logout: logout,
+    saveSetup: saveSetup,
+    saveUser: saveUser,
+    viewSetup: viewSetup,
+    viewLogin: viewLogin,
+    viewAudit: viewAudit,
+    noPerm: noPerm,
+    userSheet: userSheet,
+    applyLook: applyLook,
+    setTheme: setTheme,
+    setFont: setFont,
+    THEMES: THEMES,
+    setAppTheme: setAppTheme,
+    FONTS: FONTS,
+    setFontFamily: setFontFamily,
+    logoHTML: logoHTML,
+    devLine: devLine,
+    handleLogo: handleLogo,
+    go: go,
+    route: route,
+    TABS: TABS,
+    renderTabs: renderTabs,
+    get screensRegistered() { return screensRegistered; },
+    set screensRegistered(v) { screensRegistered = v; },
+    render: render,
+    get pSearch() { return pSearch; },
+    set pSearch(v) { pSearch = v; },
+    get draft() { return draft; },
+    set draft(v) { draft = v; },
+    drugOptions: drugOptions,
+    setPageSize: setPageSize,
+    paperMode: paperMode,
+    pageCSS: pageCSS,
+    applyPaper: applyPaper,
+    printFoot: printFoot,
+    beginPrint: beginPrint,
+    setPaper: setPaper,
+    get SRV() { return SRV; },
+    set SRV(v) { SRV = v; },
+    get applyingRemote() { return applyingRemote; },
+    set applyingRemote(v) { applyingRemote = v; },
+    DEVICE_PREFS: DEVICE_PREFS,
+    tsOf: tsOf,
+    mergeById: mergeById,
+    mergePatientsLocal: mergePatientsLocal,
+    srvProbe: srvProbe,
+    applyRemote: applyRemote,
+    srvPull: srvPull,
+    get pushTimer() { return pushTimer; },
+    set pushTimer(v) { pushTimer = v; },
+    srvPushSoon: srvPushSoon,
+    srvPush: srvPush,
+    srvCard: srvCard,
+    ATT_KIND: ATT_KIND,
+    get idbP() { return idbP; },
+    set idbP(v) { idbP = v; },
+    openIDB: openIDB,
+    idbPut: idbPut,
+    idbByPatient: idbByPatient,
+    idbGet: idbGet,
+    idbDel: idbDel,
+    resizeImage: resizeImage,
+    printReport: printReport,
+    get dSearch() { return dSearch; },
+    set dSearch(v) { dSearch = v; },
+    dSpec: dSpec,
+    exportData: exportData,
+    importData: importData,
+    loadDemo: loadDemo,
+    boot: boot,
+    get booted() { return booted; },
+    set booted(v) { booted = v; },
+    bootOnce: bootOnce,
+  };
+  srvProbe().then(async function (on) {
+    if (on) {
+      if (SESSION) {
+        const u = db.users.find(x => x.id === SESSION.userId);
+        if (u && u.mkey) { /* المفتاح الطبي بيفتح عند الدخول */ }
+      }
+      await srvPull(true);
+      applyLook();
+      render();
+    }
+  });
+  applyLook();
+  const hash = location.hash || '#/queue';
+  if (!location.hash) location.hash = hash;
+  window.addEventListener('hashchange', render);
+  applyLook();
+  render();
+  setInterval(async function () {
+    if (!SRV.on) return;
+    const host = q('#sheetHost');
+    if (host && host.classList.contains('on')) return;
+    const ae = document.activeElement;
+    if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
+    const changed = await srvPull();
+    if (changed) { applyLook(); render(); }
+  }, 5000);
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => { });
+  }
+}
+let booted = false;
+function bootOnce() { if (booted) return; booted = true; boot(); }
+document.addEventListener('DOMContentLoaded', bootOnce);
+if (document.readyState !== 'loading') bootOnce();
+
+})();

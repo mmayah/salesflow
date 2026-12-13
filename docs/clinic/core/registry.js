@@ -64,8 +64,49 @@
         .filter(t => this.isEnabled(t.module, flags) && (!t.perm || this.can(role, t.perm)))
         .sort((a, b) => (a.order || 0) - (b.order || 0));
     },
+
+    /* ---------- screens + hooks ---------- */
+    screenHooks: {},   /* route -> { after } */
+    addScreen: function (name, fn, moduleId, opts) {
+      this.screens[name] = fn;
+      if (opts && opts.after) this.screenHooks[name] = { after: opts.after };
+      return fn;
+    },
+    screenHook: function (name) { return this.screenHooks[name] || null; },
+
+    /* ---------- actions (data-act handlers owned by modules) ---------- */
+    actions: {},
+    addActions: function (map) {
+      const self = this;
+      Object.keys(map || {}).forEach(function (k) { self.actions[k] = map[k]; });
+    },
+    action: function (name) { return this.actions[name] || null; },
+
+    /* ---------- input handlers (by element id) ---------- */
+    inputs: {},
+    addInput: function (id, fn) { this.inputs[id] = fn; },
+    input: function (id) { return this.inputs[id] || null; },
+
+    /* ---------- module-to-module api ---------- */
+    api: {},
+    provide: function (name, fn) { this.api[name] = fn; return fn; },
+    use: function (name) { return this.api[name]; },
+
+    /* ---------- bridge to the host app (set once by app.js at boot) ---------- */
+    app: null,
+    bridge: function () {
+      const C = this;
+      return new Proxy({}, {
+        get: function (_, k) { const a = C.app; return a ? a[k] : undefined; },
+        set: function (_, k, v) { const a = C.app; if (a) a[k] = v; return true; },
+        has: function (_, k) { return !!(C.app && k in C.app); }
+      });
+    },
+
     screen: function (name) { return this.screens[name] || null; }
   };
 
   global.ClinicCore = Core;
 })(window);
+
+

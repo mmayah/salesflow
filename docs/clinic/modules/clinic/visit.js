@@ -1,0 +1,351 @@
+/* ============================================================
+   وحدة العيادة — زيارة الدكتور والروشتة والطباعة
+   ============================================================ */
+(function (C) {
+  'use strict';
+  const A = C.bridge();
+
+function lineText(l) {
+  const d = A.drugOf(l.drugId);
+  const name = (d && d.name) || l.drugName || '';
+  const parts = [name];
+  if (l.dose) parts.push(l.dose);
+  if (l.freq) parts.push(l.freq);
+  if (l.dur) parts.push(l.dur);
+  if (l.route) parts.push(l.route);
+  return parts.join(' — ');
+}
+
+function newDraft(appt, p) {
+  return {
+    apptId: appt ? appt.id : '', patientId: p.id, id: '',
+    complaint: A.complaintOf(appt), bp: '', temp: '', pulse: '', weight: '', rbs: '',
+    diagnosis: '', lines: [{ drugId: '', dose: '', freq: '', dur: '', route: '', note: '' }],
+    advice: '', next: '',
+    fee: appt ? A.num(appt.fee) : A.num(A.db.settings.fee),
+    paid: appt ? !!appt.paid : true, pay: appt ? (appt.pay || 'cash') : 'cash',
+    doctor: A.db.clinic.doctor || ''
+  };
+}
+
+function draftFromVisit(v) {
+  return {
+    apptId: v.apptId || '', patientId: v.patientId, id: v.id,
+    complaint: v.complaint || '', bp: (v.vitals || {}).bp || '', temp: (v.vitals || {}).temp || '',
+    pulse: (v.vitals || {}).pulse || '', weight: (v.vitals || {}).weight || '', rbs: (v.vitals || {}).rbs || '',
+    diagnosis: v.diagnosis || '', lines: (v.lines || []).map(l => Object.assign({ drugId: '', dose: '', freq: '', dur: '', route: '', note: '' }, l)),
+    advice: v.advice || '', next: v.next || '', fee: A.num(v.fee), paid: !!v.paid, pay: v.pay || 'cash',
+    doctor: v.doctor || A.db.clinic.doctor || ''
+  };
+}
+
+function draftFor(apptId) {
+  const a = A.apptOf(apptId);
+  if (!a) return null;
+  const existing = A.db.visits.find(v => v.apptId === apptId);
+  if (existing) return draftFromVisit(existing);
+  return newDraft(a, A.patient(a.patientId) || { id: a.patientId, name: '—' });
+}
+
+function lineHTML(l, i, spec) {
+  const d = A.drugOf(l.drugId);
+  const form = d ? d.form : 'قرص';
+  const doseOpts = ['', ...(A.DOSES[form] || A.DOSES['قرص'])];
+  return '<div class="rx-line" data-i="' + i + '">' +
+    '<div class="rx-top"><span class="rx-num">' + (i + 1) + '</span>' +
+    '<select class="rx-drug" data-line="drugId" data-i="' + i + '">' + A.drugOptions(l.drugId, spec) + '</select>' +
+    '<button class="x" data-act="del-line" data-i="' + i + '" aria-label="حذف">✕</button></div>' +
+    '<div class="rx-grid">' +
+    '<label>الجرعة<select data-line="dose" data-i="' + i + '">' + doseOpts.map(o => '<option value="' + A.esc(o) + '"' + (o === l.dose ? ' selected' : '') + '>' + A.esc(o || '—') + '</option>').join('') + '</select></label>' +
+    '<label>التكرار<select data-line="freq" data-i="' + i + '">' + ['', ...A.FREQS].map(o => '<option value="' + A.esc(o) + '"' + (o === l.freq ? ' selected' : '') + '>' + A.esc(o || '—') + '</option>').join('') + '</select></label>' +
+    '<label>المدة<select data-line="dur" data-i="' + i + '">' + ['', ...A.DURS].map(o => '<option value="' + A.esc(o) + '"' + (o === l.dur ? ' selected' : '') + '>' + A.esc(o || '—') + '</option>').join('') + '</select></label>' +
+    '<label>الطريقة<select data-line="route" data-i="' + i + '">' + ['', ...A.ROUTES].map(o => '<option value="' + A.esc(o) + '"' + (o === l.route ? ' selected' : '') + '>' + A.esc(o || '—') + '</option>').join('') + '</select></label>' +
+    '</div>' +
+    '<input class="rx-note" data-line="note" data-i="' + i + '" value="' + A.esc(l.note || '') + '" placeholder="ملاحظة للصيدلي (اختياري)">' +
+    '</div>';
+}
+
+function rxListHTML(spec) {
+  return A.draft.lines.map((l, i) => lineHTML(l, i, spec)).join('');
+}
+
+function lastVisitCard(pid) {
+  const vs = A.visitsOf(pid).filter(v => v.id !== (A.draft && A.draft.id));
+  if (!vs.length) return '';
+  const v = vs[0];
+  const n = (v.lines || []).filter(l => l.drugName || l.drugId).length;
+  return '<div class="card last-visit">' +
+    '<div class="lv-head"><b>آخر زيارة: ' + A.esc(A.fmtDayShort((v.date || '').slice(0, 10))) + '</b>' +
+    '<span class="muted">' + A.esc(v.diagnosis || 'كشف') + (n ? ' · ' + n + ' دواء' : '') + '</span></div>' +
+    (n ? '<button class="btn ghost sm" data-act="reuse-rx" data-id="' + v.id + '">استخدام نفس الروشتة</button>' : '') +
+    '</div>';
+}
+
+function viewVisit(apptId) {
+  if (!A.can('visit')) return A.noPerm();
+  const a = A.apptOf(apptId);
+  if (!a) return A.emptyBox('❓', 'الكشف مش موجود', '');
+  const p = A.patient(a.patientId) || { name: '—' };
+  if (!A.draft || A.draft.apptId !== apptId) A.draft = draftFor(apptId);
+  const spec = A.db.clinic.spec || '';
+
+  return '<div class="page visit-page">' +
+    '<div class="page-head"><button class="btn ghost sm" data-act="back">‹ رجوع</button>' +
+    '<div class="ph-acts"><button class="btn ghost sm" data-act="openpatient" data-id="' + p.id + '">الملف الطبي</button>' +
+    '<span class="muted">دور ' + A.esc(a.queueNo) + '</span></div></div>' +
+
+    '<div class="pat-head card">' +
+    '<div class="avatar">' + A.esc((p.name || '؟').trim().charAt(0)) + '</div>' +
+    '<div><h2>' + A.esc(p.name) + '</h2>' +
+    '<div class="pmeta">ملف <b>#' + A.esc(p.code || '—') + '</b> · ' + A.esc(p.phone || '') + (p.age ? ' · ' + A.esc(p.age) + ' سنة' : '') + ' · ' + (p.sex === 'f' ? 'أنثى' : 'ذكر') + '</div>' +
+    '</div></div>' +
+    ((p.chronic || p.allergy) ? '<div class="alerts">' +
+      (p.chronic ? '<div class="alert red"><b>مزمن</b><span>' + A.esc(p.chronic) + '</span></div>' : '') +
+      (p.allergy ? '<div class="alert amber"><b>حساسية</b><span>' + A.esc(p.allergy) + '</span></div>' : '') +
+      '</div>' : '') +
+
+    (lastVisitCard(p.id)) +
+    '<div class="card">' +
+    A.field('الشكوى', A.textarea('complaint', A.draft.complaint, 'rows="2" placeholder="اللي المريض بيشتكي منه"')) +
+    '<div class="vitals">' +
+    '<label>الضغط' + A.input('bp', A.draft.bp, 'placeholder="120/80"') + '</label>' +
+    '<label>الحرارة' + A.input('temp', A.draft.temp, 'inputmode="decimal" placeholder="37"') + '</label>' +
+    '<label>النبض' + A.input('pulse', A.draft.pulse, 'inputmode="numeric" placeholder="80"') + '</label>' +
+    '<label>الوزن' + A.input('weight', A.draft.weight, 'inputmode="decimal" placeholder="70"') + '</label>' +
+    '<label>سكر عشوائي' + A.input('rbs', A.draft.rbs, 'inputmode="numeric" placeholder="110"') + '</label>' +
+    '</div>' +
+    A.field('التشخيص', A.input('diagnosis', A.draft.diagnosis, 'placeholder="مثال: التهاب حلق"' )) +
+    '</div>' +
+
+    '<div class="card rx-card">' +
+    '<div class="rx-head"><h3>الروشتة</h3>' +
+    '<div class="rx-tools">' +
+    '<button class="btn sm ghost" data-act="add-line">＋ دواء</button>' +
+    '<button class="btn sm ghost" data-act="add-drug">＋ دواء جديد للقائمة</button>' +
+    '</div></div>' +
+    '<div id="rxLines">' + rxListHTML(spec) + '</div>' +
+    '<div id="rxEmpty" class="rx-empty" style="display:none">مفيش أدوية — اضغط «＋ دواء».</div>' +
+    '</div>' +
+
+    '<div class="card">' +
+    A.field('تعليمات / نصايح', A.textarea('advice', A.draft.advice, 'rows="2" placeholder="راحة، سوائل، متابعة بعد أسبوع…"')) +
+    '<div class="follow-row">' + A.field('المتابعة', A.input('next', A.draft.next, 'placeholder="مثال: بعد أسبوع"')) +
+    '<button class="btn ghost sm" data-act="followup" data-id="' + p.id + '">حجز متابعة</button></div>' +
+    '<div class="grid2">' +
+    A.field('قيمة الكشف', A.input('fee', A.draft.fee, 'inputmode="decimal"')) +
+    '<label class="check tall"><input type="checkbox" data-v="paid"' + (A.draft.paid ? ' checked' : '') + '> تم التحصيل</label>' +
+    '</div>' +
+    '</div>' +
+
+    '<div class="sticky-actions">' +
+    '<button class="btn ghost" data-act="save-visit" data-finish="0">حفظ</button>' +
+    '<button class="btn primary" data-act="save-visit" data-finish="1">حفظ وطباعة</button>' +
+    '<button class="btn dark" data-act="save-visit" data-finish="2">إنهاء الكشف</button>' +
+    '</div>' +
+    '</div>';
+}
+
+function afterVisitRender() {
+  const r = A.q('#rxLines');
+  if (r) A.q('#rxEmpty').style.display = A.draft.lines.length ? 'none' : 'block';
+  A.qa('.visit-page [data-f]').forEach(el => {
+    el.addEventListener('input', () => { A.draft[el.dataset.f] = el.value; });
+  });
+  A.qa('.visit-page [data-v]').forEach(el => {
+    el.addEventListener('change', () => { A.draft[el.dataset.v] = el.checked; });
+  });
+  A.qa('#rxLines [data-line]').forEach(el => {
+    el.addEventListener('change', () => onLineChange(el));
+    el.addEventListener('input', () => onLineChange(el));
+  });
+}
+
+function onLineChange(el) {
+  const i = Number(el.dataset.i), key = el.dataset.line;
+  const line = A.draft.lines[i]; if (!line) return;
+  line[key] = el.value;
+  if (key === 'drugId') {
+    const d = A.drugOf(el.value);
+    if (d) {
+      line.dose = d.dose || ''; line.freq = d.freq || ''; line.dur = d.dur || ''; line.route = d.route || '';
+      const row = el.closest('.rx-line');
+      const sets = { dose: line.dose, freq: line.freq, dur: line.dur, route: line.route };
+      Object.keys(sets).forEach(k => {
+        const s = row.querySelector('[data-line="' + k + '"]');
+        if (s) {
+          if (k === 'dose') {
+            const opts = ['', ...(A.DOSES[d.form] || A.DOSES['قرص'])];
+            s.innerHTML = opts.map(o => '<option value="' + A.esc(o) + '">' + A.esc(o || '—') + '</option>').join('');
+          }
+          s.value = sets[k];
+        }
+      });
+    }
+  }
+}
+
+function saveVisit(mode) {
+  if (!A.draft) return;
+  const a = A.apptOf(A.draft.apptId);
+  const p = A.patient(A.draft.patientId);
+  const lines = A.draft.lines.filter(l => l.drugId || l.drugName);
+  let v = A.draft.id ? A.visitOf(A.draft.id) : null;
+  const data = {
+    patientId: A.draft.patientId, apptId: A.draft.apptId, date: a ? a.date : A.dateKey(),
+    complaint: A.draft.complaint, diagnosis: A.draft.diagnosis,
+    vitals: { bp: A.draft.bp, temp: A.draft.temp, pulse: A.draft.pulse, weight: A.draft.weight, rbs: A.draft.rbs },
+    lines: lines.map(l => {
+      const d = A.drugOf(l.drugId);
+      return { drugId: l.drugId, drugName: d ? d.name : (l.drugName || ''), dose: l.dose, freq: l.freq, dur: l.dur, route: l.route, note: l.note || '' };
+    }),
+    advice: A.draft.advice, next: A.draft.next, fee: A.num(A.draft.fee), paid: !!A.draft.paid, pay: A.draft.pay,
+    doctor: A.db.clinic.doctor || '', updatedAt: A.nowISO()
+  };
+  if (!v) { v = Object.assign({ id: A.uid('v'), createdAt: A.nowISO() }, data); A.db.visits.push(v); A.draft.id = v.id; }
+  else { Object.assign(v, data); }
+  if (a) {
+    a.fee = A.num(A.draft.fee); a.paid = !!A.draft.paid;
+    a.status = mode === 2 ? 'done' : 'with_doctor';
+    if (mode === 2) a.doneAt = A.nowISO();
+    a.updatedAt = A.nowISO();
+  }
+  A.save();
+  A.audit(mode === 2 ? 'إنهاء كشف' : 'حفظ زيارة', (A.patient(v.patientId) || {}).name || '');
+  A.uiAlert('success', mode === 2 ? 'تم إنهاء الكشف' : 'تم حفظ الزيارة', 'الروشتة جاهزة للطباعة من ملف المريض.');
+  if (mode === 1) printVisit(v.id);
+  if (mode === 2) { A.draft = null; A.go('/queue'); } else if (!a || a.status !== 'with_doctor') { /* stay */ }
+}
+
+function renderRx() {
+  const box = A.q('#rxLines'); if (!box || !A.draft) return;
+  box.innerHTML = rxListHTML(A.db.clinic.spec || '');
+  A.q('#rxEmpty').style.display = A.draft.lines.length ? 'none' : 'block';
+  A.qa('#rxLines [data-line]').forEach(el => {
+    el.addEventListener('change', () => onLineChange(el));
+    el.addEventListener('input', () => onLineChange(el));
+  });
+}
+
+function printVisit(visitId) {
+  const v = A.visitOf(visitId); if (!v) { A.toast('مفيش روشتة'); return; }
+  const p = A.patient(v.patientId) || {};
+  const c = A.db.clinic;
+  const lines = (v.lines || []).filter(l => l.drugName || l.drugId);
+  const rows = lines.map((l, i) =>
+    '<tr><td class="n">' + (i + 1) + '</td><td class="d">' + A.esc(l.drugName) +
+    (l.note ? '<div class="lnote">' + A.esc(l.note) + '</div>' : '') + '</td>' +
+    '<td>' + A.esc(l.dose || '') + '</td><td>' + A.esc(l.freq || '') + '</td>' +
+    '<td>' + A.esc(l.dur || '') + '</td><td>' + A.esc(l.route || '') + '</td></tr>').join('');
+
+  const html =
+    '<div class="rx-sheet">' +
+    '<div class="rx-h">' +
+    '<div class="rx-h-l">' + A.logoHTML('rx-logo') + '<div><div class="rx-cname">' + A.esc(c.name || 'العيادة') + '</div>' +
+    '<div class="rx-cdoc">' + A.esc(c.doctor || '') + (c.spec ? ' — ' + A.esc(c.spec) : '') + '</div>' +
+    '<div class="rx-cmeta">' + A.esc(c.address || '') + (c.phone ? ' · ت: ' + A.esc(c.phone) : '') + '</div></div></div>' +
+    '<div class="rx-h-r"><div class="rx-rx">Rx</div></div>' +
+    '</div>' +
+    '<div class="rx-pt">' +
+    '<div><b>الاسم:</b> ' + A.esc(p.name || '') + '</div>' +
+    '<div><b>ملف:</b> #' + A.esc(p.code || '') + '</div>' +
+    '<div><b>السن:</b> ' + A.esc(p.age || '—') + '</div>' +
+    '<div><b>التاريخ:</b> ' + A.esc(A.fmtDay((v.date || '').slice(0, 10))) + '</div>' +
+    '</div>' +
+    (v.complaint || v.diagnosis ? '<div class="rx-dx">' +
+      (v.complaint ? '<div><b>الشكوى:</b> ' + A.esc(v.complaint) + '</div>' : '') +
+      (v.diagnosis ? '<div><b>التشخيص:</b> ' + A.esc(v.diagnosis) + '</div>' : '') + '</div>' : '') +
+    '<table class="rx-table"><thead><tr><th class="n">#</th><th class="d">الدواء</th><th>الجرعة</th><th>التكرار</th><th>المدة</th><th>الطريقة</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table>' +
+    (v.advice ? '<div class="rx-advice"><b>تعليمات:</b> ' + A.esc(v.advice) + '</div>' : '') +
+    (v.next ? '<div class="rx-advice"><b>المتابعة:</b> ' + A.esc(v.next) + '</div>' : '') +
+    '<div class="rx-foot"><div class="rx-sign">توقيع الطبيب: ______________________</div>' +
+    '<div class="rx-cfoot">' + A.esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div>' +
+    '</div>';
+
+  A.beginPrint(html);
+}
+
+function printTicket(apptId) {
+  const a = A.apptOf(apptId); if (!a) return;
+  const p = A.patient(a.patientId) || {};
+  const c = A.db.clinic;
+  const html = '<div class="ticket">' + A.logoHTML('t-logo') +
+    '<div class="t-name">' + A.esc(c.name || 'العيادة') + '</div>' +
+    '<div class="t-lbl">رقم الدور</div>' +
+    '<div class="t-num">' + A.esc(a.queueNo) + '</div>' +
+    '<div class="t-p">' + A.esc(p.name || '') + '</div>' +
+    '<div class="t-p">ملف #' + A.esc(p.code || '') + '</div>' +
+    '<div class="t-p">' + A.esc(A.fmtDay(a.date)) + (a.time ? ' — ' + A.esc(A.fmtTime(a.time)) : '') + '</div>' +
+    '<div class="t-p">' + (a.paid ? 'مدفوع: ' + A.money(a.fee) : 'غير مدفوع') + '</div>' +
+    '</div>';
+  A.beginPrint(html);
+}
+
+function receiptSheet(apptId) {
+  const a = A.apptOf(apptId); if (!a) return;
+  const p = A.patient(a.patientId) || {};
+  A.sheet('طباعة الإيصال',
+    '<div class="muted">' + A.esc(p.name || '') + ' — ' + A.money(a.fee) + ' · دور ' + A.esc(a.queueNo) + '</div>' +
+    '<div class="quick" style="margin-top:10px">' +
+    '<button class="btn primary block" data-act="print-receipt-a4" data-id="' + A.esc(apptId) + '">طباعة على ورق A4</button>' +
+    '<button class="btn ghost block" data-act="print-receipt-80" data-id="' + A.esc(apptId) + '">طباعة على ٨٠ مم حراري</button>' +
+    '</div>' +
+    '<p class="hint">الافتراضي بيتحدد من الإعدادات › مقاس الإيصال (حاليًا: ' + (A.paperMode() === '80mm' ? '٨٠ مم حراري' : 'A4') + ').</p>',
+    { footer: false });
+}
+
+function printReceipt(apptId, mode) {
+  const a = A.apptOf(apptId); if (!a) return;
+  const p = A.patient(a.patientId) || {};
+  const c = A.db.clinic;
+  const payName = { cash: 'كاش', card: 'فيزا', ins: 'تأمين', free: 'مجاني' }[a.pay] || 'كاش';
+  const html = '<div class="ticket receipt">' + A.logoHTML('t-logo') +
+    '<div class="t-name">' + A.esc(c.name || 'العيادة') + '</div>' +
+    '<div class="t-p">' + A.esc(c.doctor || '') + '</div>' +
+    '<div class="r-title">إيصال دفع</div>' +
+    '<div class="r-row"><span>التاريخ</span><b>' + A.esc(A.fmtDayShort(a.date)) + '</b></div>' +
+    '<div class="r-row"><span>المريض</span><b>' + A.esc(p.name || '') + '</b></div>' +
+    '<div class="r-row"><span>ملف</span><b>#' + A.esc(p.code || '') + '</b></div>' +
+    '<div class="r-row"><span>البيان</span><b>كشف — دور ' + A.esc(a.queueNo) + '</b></div>' +
+    '<div class="r-row"><span>طريقة الدفع</span><b>' + A.esc(payName) + '</b></div>' +
+    '<div class="r-total"><span>الإجمالي</span><b>' + A.money(a.fee) + '</b></div>' +
+    '<div class="r-foot">شكرًا — ' + A.esc(c.phone || '') + '</div>' +
+    '</div>';
+  A.beginPrint(html, mode || A.paperMode());
+}
+
+  C.addScreen('visit', viewVisit, 'clinic', { after: afterVisitRender });
+  C.provide('newDraft', newDraft);
+  C.provide('draftFor', draftFor);
+  C.provide('draftFromVisit', draftFromVisit);
+  C.provide('lineText', lineText);
+  C.provide('renderRx', renderRx);
+
+  C.addActions({
+    "openvisit": async function (el, id) { { A.draft = draftFor(id); A.go('/visit/' + id); return; } },
+    "add-line": async function (el, id) { A.draft.lines.push({ drugId: '', dose: '', freq: '', dur: '', route: '', note: '' }); renderRx(); },
+    "del-line": async function (el, id) { A.draft.lines.splice(Number(el.dataset.i), 1); renderRx(); },
+    "save-visit": async function (el, id) { saveVisit(Number(el.dataset.finish)); },
+    "print-visit": async function (el, id) { printVisit(id); A.audit('طباعة روشتة', (A.visitOf(id) ? ((A.patient(A.visitOf(id).patientId) || {}).name || '') : '')); },
+    "print-ticket": async function (el, id) { printTicket(id); A.audit('طباعة تذكرة دور', id); },
+    "print-receipt": async function (el, id) { receiptSheet(id); },
+    "print-receipt-a4": async function (el, id) { A.closeSheet(); printReceipt(id, 'a4'); A.audit('طباعة إيصال A4', id); },
+    "print-receipt-80": async function (el, id) { A.closeSheet(); printReceipt(id, '80mm'); A.audit('طباعة إيصال ٨٠ مم', id); },
+    "reuse-rx": async function (el, id) { {
+        const v = A.visitOf(id); if (!v || !A.draft) return;
+        const lines = (v.lines || []).filter(l => l.drugName || l.drugId)
+          .map(l => ({ drugId: l.drugId || '', drugName: l.drugName || '', dose: l.dose || '', freq: l.freq || '', dur: l.dur || '', route: l.route || '', note: l.note || '' }));
+        if (!lines.length) return;
+        A.draft.lines = A.draft.lines.filter(l => l.drugId || l.drugName).concat(lines);
+        renderRx(); A.toast('اتضافت ' + lines.length + ' أدوية من آخر روشتة');
+        return;
+      } },
+    "edit-visit": async function (el, id) { {
+        const v = A.visitOf(id); if (!v) return;
+        A.draft = draftFromVisit(v);
+        if (v.apptId && A.apptOf(v.apptId)) A.go('/visit/' + v.apptId);
+        else { const a = A.apptOf(v.apptId); if (a) A.go('/visit/' + a.id); else { A.toast('الزيارة دي من غير دور'); } }
+        return;
+      } },
+  });
+})(window.ClinicCore);

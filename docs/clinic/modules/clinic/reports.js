@@ -62,3 +62,5 @@
 
   C.addScreen('reports', viewReports, 'clinic');
 })(window.ClinicCore);
+
+
