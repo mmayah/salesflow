@@ -432,6 +432,61 @@ html.dark .att-th{background-color:#0f1829}
 .bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--primary)}
 
+/* ---------- SweetAlert-style modal ---------- */
+.swal-bg{position:fixed;inset:0;background:rgba(8,12,20,.55);z-index:300;display:grid;place-items:center;padding:18px;opacity:0;transition:opacity .16s}
+.swal-bg.on{opacity:1}
+.swal{background:var(--card);color:var(--ink);border-radius:20px;padding:22px 20px 18px;width:100%;max-width:340px;box-shadow:0 20px 50px rgba(8,12,20,.35);text-align:center;transform:translateY(8px) scale(.97);transition:transform .18s}
+.swal-bg.on .swal{transform:none}
+.swal-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:700;margin:0 auto 12px;background:var(--primary-l);color:var(--primary-d)}
+.swal.success .swal-ic{background:#dcfce7;color:#15803d}
+.swal.error .swal-ic,.swal.danger .swal-ic{background:#fee2e2;color:#b91c1c}
+html.dark .swal.success .swal-ic{background:#0f2f1c;color:#4ade80}
+html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b1616;color:#f87171}
+.swal-title{font-size:17px;font-weight:700;margin-bottom:6px}
+.swal-text{font-size:13.5px;color:var(--muted);line-height:1.6;margin-bottom:16px}
+.swal-btns{display:flex;gap:8px}
+.swal-btn{flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.swal-btn.ok{background:var(--primary);border-color:var(--primary);color:#fff}
+.swal-btn.ok.danger{background:#dc2626;border-color:#dc2626}
+.swal-btn:active{transform:scale(.985)}
+
+/* ---------- sheets always fit the phone ---------- */
+.sheet{max-height:calc(100dvh - 8px)}
+.sheet-body{padding:12px 14px;gap:8px;min-height:0}
+.sheet-foot{padding:9px 14px calc(10px + env(safe-area-inset-bottom));position:sticky;bottom:0;background:var(--card);z-index:2}
+.sheet-head{padding:12px 14px 7px}
+.field>span{font-size:12.5px}
+.field input,.field select,.field textarea{padding:9px 11px;font-size:14px}
+
+/* ---------- patients table ---------- */
+.ptable{background:var(--card);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.pt-head{display:none}
+.pt-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;padding:11px 13px;border-bottom:1px solid var(--line);cursor:pointer}
+.pt-row:last-child{border-bottom:0}
+.pt-row:active{background:rgba(15,23,42,.04)}
+.pt-name{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+.pt-name b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%}
+.pt-file{font-size:11.5px;color:var(--primary-d);background:var(--primary-l);border-radius:7px;padding:1px 6px;font-weight:600}
+.pt-sub{flex-basis:100%;font-size:12px;color:var(--muted)}
+.pt-phone,.pt-age{display:none}
+.pt-visits{justify-self:end;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:flex-end}
+.pt-visits b{font-size:14px;color:var(--ink)}
+.pt-visits i{font-style:normal;font-size:10.5px}
+@media(min-width:520px){
+  .pt-head{display:grid;grid-template-columns:1.6fr 1fr .6fr .7fr;padding:9px 13px;font-size:11.5px;font-weight:600;color:var(--muted);background:rgba(15,23,42,.05);border-bottom:1px solid var(--line)}
+  html.dark .pt-head{background:rgba(255,255,255,.05)}
+  .pt-row{grid-template-columns:1.6fr 1fr .6fr .7fr}
+  .pt-name b{max-width:none}
+  .pt-sub{display:none}
+  .pt-phone,.pt-age{display:block;font-size:13px;color:var(--ink)}
+  .pt-visits{flex-direction:row;gap:6px;align-items:center}
+}
+
+/* chips row never causes page scroll */
+.chips.filter{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:none}
+.chips.filter::-webkit-scrollbar{display:none}
+.chips.filter .chip{flex:0 0 auto}
+
 </style>
 <style id="pageSize">@page{size:A4;margin:12mm 12mm 18mm 12mm}</style>
 </head>
@@ -1486,6 +1541,39 @@ const STATUS = {
 
 /* ---------------- ui bits ---------------- */
 let toastTimer = null;
+
+/* ---------------- modal (SweetAlert-style) ---------------- */
+function uiModal(o) {
+  return new Promise(function (resolve) {
+    const host = document.createElement('div');
+    host.className = 'swal-bg';
+    const type = o.type || 'confirm';
+    const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : type === 'danger' ? '!' : '؟';
+    host.innerHTML = '<div class="swal ' + type + '">' +
+      '<div class="swal-ic">' + icon + '</div>' +
+      '<div class="swal-title">' + esc(o.title || '') + '</div>' +
+      (o.text ? '<div class="swal-text">' + esc(o.text) + '</div>' : '') +
+      '<div class="swal-btns">' +
+      (o.cancel === false ? '' : '<button type="button" class="swal-btn cancel" data-r="0">' + esc(o.cancelText || 'إلغاء') + '</button>') +
+      '<button type="button" class="swal-btn ok' + (o.danger ? ' danger' : '') + '" data-r="1">' + esc(o.okText || 'تأكيد') + '</button>' +
+      '</div></div>';
+    document.body.appendChild(host);
+    requestAnimationFrame(function () { host.classList.add('on'); });
+    function done(v) { host.classList.remove('on'); setTimeout(function () { host.remove(); }, 170); resolve(v); }
+    host.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-r]');
+      if (b) { done(b.dataset.r === '1'); return; }
+      if (e.target === host && o.cancel !== false) done(false);
+    });
+  });
+}
+function uiConfirm(title, text, opts) {
+  return uiModal(Object.assign({ type: 'confirm', title: title, text: text, okText: 'تأكيد', cancelText: 'إلغاء' }, opts || {}));
+}
+function uiAlert(type, title, text) {
+  return uiModal({ type: type, title: title, text: text, cancel: false, okText: 'تمام' });
+}
+
 function toast(msg) {
   let el = q('#toast');
   if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
@@ -1963,8 +2051,8 @@ function receptionSheet(apptId) {
 function saveReception(apptId) {
   const s = q('#sheetHost');
   const f = collect(s);
-  if (!f.name) { toast('اكتب اسم المريض'); return; }
-  if (!f.phone) { toast('رقم التليفون مطلوب'); return; }
+  if (!f.name) { uiAlert('error', 'اسم المريض مطلوب', 'اكتب اسم المريض الأول.'); return; }
+  if (!f.phone) { uiAlert('error', 'رقم التليفون مطلوب', 'رقم التليفون إجباري لكل مريض — بيه بنبحث وبنتواصل.'); return; }
   let p = apptId ? patient((apptOf(apptId) || {}).patientId) : null;
   if (!p) {
     // try match by phone
@@ -1995,7 +2083,7 @@ function saveReception(apptId) {
   a.updatedAt = nowISO();
   save(); closeSheet(); render();
   audit('استلام ودفع', p.name + ' — ' + money(a.fee || 0) + ' — دور ' + a.queueNo);
-  toast('تم — دور رقم ' + a.queueNo + ' لـ ' + p.name);
+  uiAlert('success', 'تم تسجيل الدور', 'دور رقم ' + a.queueNo + ' لـ ' + p.name + ' — ' + money(a.fee || 0));
 }
 
 /* ---------------- booking ---------------- */
@@ -2050,8 +2138,8 @@ function saveBooking() {
   const f = collect(q('#sheetHost'));
   let p = f.patientId ? patient(f.patientId) : null;
   if (!p) {
-    if (!f.name) { toast('اكتب اسم المريض'); return; }
-    if (!f.phone) { toast('رقم التليفون مطلوب'); return; }
+    if (!f.name) { uiAlert('error', 'اسم المريض مطلوب', 'اكتب اسم المريض الأول.'); return; }
+    if (!f.phone) { uiAlert('error', 'رقم التليفون مطلوب', 'رقم التليفون إجباري لكل مريض.'); return; }
     p = db.patients.find(x => x.phone === f.phone) || null;
     if (!p) {
       p = { id: uid('p'), code: nextFileNo(), name: f.name, phone: f.phone, age: f.age, sex: f.sex, address: '', chronic: '', allergy: '', notes: '', createdAt: nowISO(), updatedAt: nowISO() };
@@ -2092,15 +2180,22 @@ function patientRowsHTML() {
   list.sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''));
   if (!list.length) return emptyBox('👥', term ? 'مفيش نتائج' : 'مفيش مرضى مسجلين',
     term ? 'جرّب اسم تاني أو رقم ملف أو تليفون.' : 'أول مريض يتسجل من «دور جديد» أو «مريض جديد».');
-  return '<div class="list">' + list.slice(0, 200).map(p => {
+  const rows = list.slice(0, 200).map(p => {
     const vs = visitsOf(p.id);
     const last = vs[0];
-    return '<div class="row" data-act="openpatient" data-id="' + p.id + '">' +
-      '<div class="rmain"><b>' + esc(p.name) + ' <span class="file-no">#' + esc(p.code) + '</span></b>' +
-      '<span>' + esc(p.phone || '') + (p.age ? ' · ' + esc(p.age) + ' سنة' : '') +
-      ' · ' + (vs.length ? vs.length + ' زيارة · آخرها ' + esc(fmtDayShort((last.date || '').slice(0, 10))) : 'لم يزر بعد') + '</span></div>' +
-      '<div class="racts"><span class="chev">‹</span></div></div>';
-  }).join('') + '</div>';
+    return '<div class="pt-row" data-act="openpatient" data-id="' + p.id + '">' +
+      '<div class="pt-c pt-name"><b>' + esc(p.name) + '</b>' +
+      '<span class="pt-file">#' + esc(p.code) + '</span>' +
+      '<span class="pt-sub">' + esc(p.phone || '—') + (p.age ? ' · ' + esc(p.age) + ' سنة' : '') +
+      ' · ' + (vs.length ? vs.length + ' زيارة' : 'لم يزر بعد') + '</span></div>' +
+      '<div class="pt-c pt-phone">' + esc(p.phone || '—') + '</div>' +
+      '<div class="pt-c pt-age">' + (p.age ? esc(p.age) + ' سنة' : '—') + '</div>' +
+      '<div class="pt-c pt-visits">' + (vs.length ? '<b>' + vs.length + '</b>' + (last ? ' <i>' + esc(fmtDayShort((last.date || '').slice(0, 10))) + '</i>' : '') : '<span class="muted">جديد</span>') + '</div>' +
+      '</div>';
+  }).join('');
+  return '<div class="ptable">' +
+    '<div class="pt-head"><span>المريض</span><span>التليفون</span><span>السن</span><span>الزيارات</span></div>' +
+    rows + '</div>';
 }
 function patientsCountHTML() {
   const term = pSearch.trim();
@@ -2152,7 +2247,7 @@ function savePatient() {
   }
   save(); closeSheet(); render();
   audit('حفظ بيانات مريض', f.name);
-  toast('تم الحفظ');
+  uiAlert('success', 'تم حفظ بيانات المريض', f.name);
 }
 
 /* ---------------- patient file ---------------- */
@@ -2442,7 +2537,7 @@ function saveVisit(mode) {
   }
   save();
   audit(mode === 2 ? 'إنهاء كشف' : 'حفظ زيارة', (patient(v.patientId) || {}).name || '');
-  toast(mode === 2 ? 'تم إنهاء الكشف' : 'تم الحفظ');
+  uiAlert('success', mode === 2 ? 'تم إنهاء الكشف' : 'تم حفظ الزيارة', 'الروشتة جاهزة للطباعة من ملف المريض.');
   if (mode === 1) printVisit(v.id);
   if (mode === 2) { draft = null; go('/queue'); } else if (!a || a.status !== 'with_doctor') { /* stay */ }
 }
@@ -2850,7 +2945,7 @@ async function openAtt(id) {
     if (ev.target.closest('[data-att-close]')) { URL.revokeObjectURL(url); v.remove(); }
     const del = ev.target.closest('[data-att-del]');
     if (del) {
-      if (!confirm('حذف المرفق؟')) return;
+      if (!(await uiConfirm('حذف المرفق؟', 'الصورة/الملف هيتشال من ملف المريض نهائيًا.', { danger: true, okText: 'احذف' }))) return;
       await idbDel(del.dataset.attDel);
       URL.revokeObjectURL(url); v.remove(); render();
       audit('حذف مرفق طبي', id);
@@ -3254,7 +3349,7 @@ function quickVisit(patientId) {
   go('/visit/' + a.id);
 }
 
-document.addEventListener('click', function (ev) {
+document.addEventListener('click', async function (ev) {
   const el = ev.target.closest('[data-act]');
   if (!el) return;
   const act = el.dataset.act, id = el.dataset.id;
@@ -3274,7 +3369,7 @@ document.addEventListener('click', function (ev) {
     case 'new-booking': bookingSheet(); break;
     case 'save-booking': saveBooking(); break;
     case 'del-appt': {
-      if (!confirm('حذف الحجز؟')) return;
+      if (!(await uiConfirm('حذف الحجز؟', 'الحجز هيتشال من الدور ومش هينفع ترجّعه.', { danger: true, okText: 'احذف' }))) return;
       db.appts = db.appts.filter(a => a.id !== id); save(); render(); audit('حذف حجز', id); toast('تم حذف الحجز'); break;
     }
     case 'add-line': draft.lines.push({ drugId: '', dose: '', freq: '', dur: '', route: '', note: '' }); renderRx(); break;
@@ -3283,7 +3378,7 @@ document.addEventListener('click', function (ev) {
     case 'edit-drug': drugSheet(id); break;
     case 'save-drug': saveDrug(); break;
     case 'del-drug': {
-      if (!confirm('حذف الدواء من القائمة؟ الروشتات القديمة مش هتتأثر.')) return;
+      if (!(await uiConfirm('حذف الدواء من القائمة؟', 'الروشتات القديمة مش هتتأثر.', { danger: true, okText: 'احذف' }))) return;
       db.drugs = db.drugs.filter(d => d.id !== id); save(); closeSheet(); render(); audit('حذف دواء', id); toast('تم الحذف'); break;
     }
     case 'filter-spec': dSpec = el.dataset.spec; render(); break;
@@ -3333,10 +3428,10 @@ document.addEventListener('click', function (ev) {
       if (isOn) {
         const enabled = REG.enabledModules(db.settings.modules);
         if (enabled.length <= 1) {
-          alert('مينفعش نقفل «' + REG.modules[id].label + '» وهي الوحدة الوحيدة الشغالة — البرنامج هيبقى فاضي.\n\nفعّل وحدة تانية الأول لو عايز تقفلها.');
+          await uiAlert('error', 'مينفعش تقفل «' + REG.modules[id].label + '»', 'دي الوحدة الوحيدة الشغالة — البرنامج هيبقى فاضي. فعّل وحدة تانية الأول لو عايز تقفلها.');
           break;
         }
-        if (!confirm('تقفل وحدة «' + REG.modules[id].label + '»؟\n\nمفيش أي بيانات هتتمسح. التابات والشاشات بتاعتها هتختفي بس، وأول ما ترجّعها كل حاجة بترجع زي ما هي.')) break;
+        if (!(await uiConfirm('تقفل وحدة «' + REG.modules[id].label + '»؟', 'مفيش أي بيانات هتتمسح. التابات والشاشات بتاعتها هتختفي بس، وأول ما ترجّعها كل حاجة بترجع زي ما هي.', { okText: 'اقفل' }))) break;
       }
       db.settings.modules[id] = !isOn;
       save(); render();
@@ -3354,14 +3449,14 @@ document.addEventListener('click', function (ev) {
     case 'pick-logo': { const i = q('#logoFile'); if (i) i.click(); break; }
     case 'del-logo': { db.clinic.logo = ''; save(); render(); toast('تم مسح اللوجو'); break; }
     case 'demo': {
-      if (db.patients.length && !confirm('هيضيف 3 مرضى وزيارتين على البيانات الموجودة. أكمل؟')) return;
+      if (db.patients.length && !(await uiConfirm('تحميل بيانات تجريبية؟', 'هيضيف 3 مرضى وزيارتين على البيانات الموجودة.', { okText: 'حمّل' }))) return;
       loadDemo(); render(); audit('تحميل بيانات تجريبية', ''); toast('تم تحميل بيانات تجريبية'); break;
     }
     case 'export': exportData(); break;
     case 'import': { const inp = q('#importFile'); if (inp) inp.click(); break; }
     case 'reset': {
-      if (!confirm('مسح كل البيانات؟ مفيش رجوع بعد كده.')) return;
-      if (!confirm('متأكد؟ الأفضل تنزّل نسخة احتياطية الأول.')) return;
+      if (!(await uiConfirm('مسح كل البيانات؟', 'مفيش رجوع بعد كده. الأفضل تنزّل نسخة احتياطية الأول.', { danger: true, okText: 'امسح' }))) return;
+      if (!(await uiConfirm('متأكد ١٠٠٪؟', 'كل المرضى والمواعيد والزيارات هتتمسح من الجهاز ده.', { danger: true, okText: 'أيوه امسح' }))) return;
       try { localStorage.removeItem(KEY); } catch (e) { }
       db = blankDB(); SESSION = null; saveSession(); save(); go('/queue'); render(); toast('تم المسح'); break;
     }
