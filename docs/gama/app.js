@@ -52,6 +52,10 @@ function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  return s}
 const save=s=>{localStorage.setItem(KEY,JSON.stringify(s));localStorage.setItem('gama.v1.mt',String(Date.now()));localStorage.setItem('gama.v1.dirty','1');if(window.cloudPush)cloudPush()};
 const cust=(s,id)=>s.customers.find(a=>a.id===id);
+const PAYM=[['cash','كاش'],['vf','فودافون كاش'],['insta','إنستاباي'],['bank','تحويل بنكي'],['cheque','شيك']];
+const payName=k=>{const f=PAYM.filter(x=>x[0]===k)[0];return f?f[1]:'كاش'};
+const payOpts=sel=>PAYM.map(m=>'<option value="'+m[0]+'" '+(m[0]===(sel||'cash')?'selected':'')+'>'+m[1]+'</option>').join('');
+
 const prod=(s,id)=>s.products.find(a=>a.id===id);
 function ledger(s,id){const invs=s.invoices.filter(v=>v.customer_id===id).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
  const pays=s.payments.filter(p=>p.customer_id===id).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
@@ -312,9 +316,9 @@ function VColl(){const s=store(),m=collMonth,t=TODAY();
  let h='<div class=wlcm>💰 التحصيلات الشهرية</div><div class=sfbar><button class="add sm" onclick="shiftM(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftM(1)">‹</button></div><div class="bar2 noprint"><button class="add sm grey" onclick="crMonth(0);go(\'collrep\')">🗎 كشف التحصيلات PDF</button></div>'
  +'<div class=cards><div class=card><small>اتحصّل الشهر ده</small><b>'+num(total)+'</b>'+(tg?'<div class=bar><i style="width:'+Math.min(100,Math.round(total/tg*100))+'%"></i></div><small>'+Math.round(total/tg*100)+'% من هدف '+num(tg)+'</small>':'<small class=hint>حدد هدف شهري من الإعدادات</small>')+'</div>'
  +'<div class=card><small>مبيعات الشهر</small><b>'+num(sales)+'</b></div><div class=card><small>إجمالي المتبقي عند العملاء</small><b class=over>'+num(out)+'</b></div></div>';
- h+='<div class=sec><h3>تسجيل تحصيل</h3><form onsubmit="return addPay(this)" class=inl><select name=cid required><option value="">— العميل —</option>'+s.customers.map(c=>'<option value="'+c.id+'" '+(c.id===openPay?'selected':'')+'>'+esc(c.name)+' ('+num(ledger(s,c.id).balance)+')</option>').join('')+'</select><input name=amount type=number step=0.01 min=0.01 placeholder="المبلغ" required><input name=date type=date value="'+(m===t.slice(0,7)?t:m+'-01')+'"><input name=note placeholder="ملاحظة (كاش / تحويل / شيك)"><button class=add>＋ سجل</button></form></div>';
+ h+='<div class=sec><h3>تسجيل تحصيل</h3><form onsubmit="return addPay(this)" class=inl><select name=cid required><option value="">— العميل —</option>'+s.customers.map(c=>'<option value="'+c.id+'" '+(c.id===openPay?'selected':'')+'>'+esc(c.name)+' ('+num(ledger(s,c.id).balance)+')</option>').join('')+'</select><input name=amount type=number step=0.01 min=0.01 placeholder="المبلغ" required><input name=date type=date value="'+(m===t.slice(0,7)?t:m+'-01')+'"><select name=method>'+payOpts()+'</select><input name=note placeholder="ملاحظة (اختياري)"><button class=add>＋ سجل</button></form></div>';
  h+='<div class=sec><h3>العملاء والرصيد <small id=ccnt class=hint></small></h3><div class=sfbar><input placeholder="بحث بالعميل" value="'+esc(collQ)+'" oninput="collQ=this.value;collRender()"></div>'+locBar(collGov,collArea,'setCollGov','setCollArea')+'<div id=cl></div></div>';
- h+='<div class=sec><h3>تحصيلات '+mname(m)+'</h3>'+(pays.length?pays.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(p=>'<div class=row><span class=g>'+esc((cust(s,p.customer_id)||{name:'؟'}).name)+'<br><small>'+fdate(p.date)+' '+esc(p.note||'')+'</small></span><b>'+num(p.amount)+'</b><button class=x onclick="delPay('+p.id+')">✕</button></div>').join(''):'<p class=hint>لسه مفيش تحصيلات مسجلة الشهر ده.</p>')+'</div>';
+ h+='<div class=sec><h3>تحصيلات '+mname(m)+'</h3>'+(pays.length?pays.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(p=>'<div class=row><span class=g>'+esc((cust(s,p.customer_id)||{name:'؟'}).name)+'<br><small>'+fdate(p.date)+' · '+esc(payName(p.method))+(p.note?' · '+esc(p.note):'')+'</small></span><b>'+num(p.amount)+'</b><button class=x onclick="delPay('+p.id+')">✕</button></div>').join(''):'<p class=hint>لسه مفيش تحصيلات مسجلة الشهر ده.</p>')+'</div>';
  openPay=null;return h}
 
 function collRender(){const rows=window._collRows||[],q=collQ.trim().toLowerCase();
@@ -325,7 +329,7 @@ function collRender(){const rows=window._collRows||[],q=collQ.trim().toLowerCase
 window.setCollGov=v=>{collGov=v;collArea='';render()};
 window.setCollArea=v=>{collArea=v;render()};
 window.shiftM=d=>{let y=+collMonth.slice(0,4),m=+collMonth.slice(5,7)+d;if(m<1){m=12;y--}if(m>12){m=1;y++}collMonth=y+'-'+String(m).padStart(2,'0');render()};
-window.addPay=f=>{const s=store(),d=new FormData(f);s.payments.push({id:nid(s,'payments'),customer_id:+d.get('cid'),amount:r2(d.get('amount')),date:d.get('date')||TODAY(),note:String(d.get('note')||'').trim()});save(s);collMonth=String(d.get('date')||TODAY()).slice(0,7);render();return false};
+window.addPay=f=>{const s=store(),d=new FormData(f);s.payments.push({id:nid(s,'payments'),customer_id:+d.get('cid'),amount:r2(d.get('amount')),date:d.get('date')||TODAY(),method:String(d.get('method')||'cash'),note:String(d.get('note')||'').trim()});save(s);collMonth=String(d.get('date')||TODAY()).slice(0,7);render();return false};
 window.delPay=id=>{if(!confirm('تحذف التحصيل ده؟'))return;const s=store();s.payments=s.payments.filter(p=>p.id!==id);save(s);render()};
 
 /* ===== الإعدادات ===== */
