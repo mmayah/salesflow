@@ -1,0 +1,36 @@
+# نشر موقع docs/ على GitHub Pages عن طريق GitHub Actions بدل البناء القديم (branch-based).
+# السبب: البناء القديم ليه سقف ناعم 10 نشرات في الساعة، وبيفشل فورًا بعد كده من غير تفاصيل.
+# طريقة التفعيل (محتاجة صلاحية admin + توكن فيه workflow):
+#   1) Settings → Pages → Source: GitHub Actions
+#   2) انقل الملف ده لـ .github/workflows/pages.yml
+name: pages-deploy
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
