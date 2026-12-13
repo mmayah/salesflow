@@ -48,10 +48,13 @@ exit /b 1
 
 :runsystem
 node server.js
+node server.js --close-run
 goto after
 
 :run
 "%~dp0node.exe" server.js
+rem بعد ما السيرفر يقفل: نسخة + فلاشة + إيميل (لو مفعّلين) قبل ما النافذة تتقفل
+"%~dp0node.exe" server.js --close-run
 
 :after
 echo.

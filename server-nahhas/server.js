@@ -335,6 +335,205 @@ async function mailSendDaily(force) {
 }
 function mailTick() { mailSendDaily(false).catch((e) => log('mail tick failed:', e.message)); }
 
+/* ---------- الإغلاق الآمن: نسخة محلية + فلاشة + إيميل ----------
+   كل خطوة ليها مهلة، وأي فشل بيتسجل في «سجل الإغلاق» والبرنامج بيكمّل.
+   الإغلاق عمره ما بيتعلق بسبب الإيميل أو الفلاشة. */
+const CLOSE_MAX_MS = 20000;
+const _sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+function closeCfg() {
+  const c = metaGet('closeCfg') || {};
+  return { on: c.on !== false, usb: c.usb !== false, mail: c.mail !== false };
+}
+function closeLogAdd(step, ok, detail) {
+  const list = metaGet('closeLog') || [];
+  list.push({ at: nowISO(), step: String(step), ok: !!ok, detail: String(detail == null ? '' : detail).slice(0, 300) });
+  metaSet('closeLog', list.slice(-40));
+}
+function dirFree(dir) {
+  try { const st2 = fs.statfsSync(dir); return st2.bavail * st2.bsize; } catch (e) { return 0; }
+}
+/* الفلاشات المتاحة: ويندوز DriveType=2، ولينكس من /media و/run/media و/Volumes */
+function usbDrives() {
+  const out = [];
+  if (process.env.NH_USB_DIR) { out.push({ root: process.env.NH_USB_DIR, label: 'test', free: dirFree(process.env.NH_USB_DIR) }); return out; }
+  try {
+    if (process.platform === 'win32') {
+      const ps = 'Get-CimInstance Win32_LogicalDisk -Filter "DriveType=2" | Select-Object DeviceID,VolumeName,FreeSpace | ConvertTo-Json -Compress';
+      const txt = require('child_process').execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], { encoding: 'utf8', windowsHide: true, timeout: 15000 }) || '';
+      let j = [];
+      try { j = JSON.parse(txt || '[]'); } catch (e) { j = []; }
+      for (const d of (Array.isArray(j) ? j : [j])) {
+        if (!d || !d.DeviceID) continue;
+        out.push({ root: String(d.DeviceID) + '\\', label: String(d.VolumeName || ''), free: +d.FreeSpace || 0 });
+      }
+    } else {
+      const seen = {};
+      for (const base of ['/media', '/run/media', '/Volumes']) {
+        let ents = [];
+        try { ents = fs.readdirSync(base, { withFileTypes: true }); } catch (e) { continue; }
+        for (const e of ents) {
+          if (!e.isDirectory()) continue;
+          const p1 = path.join(base, e.name);
+          const cands = [p1];
+          try { for (const s2 of fs.readdirSync(p1)) cands.push(path.join(p1, s2)); } catch (e2) { }
+          for (const c of cands) {
+            if (seen[c]) continue;
+            try { if (fs.statSync(c).isDirectory()) { seen[c] = 1; out.push({ root: c, label: path.basename(c), free: dirFree(c) }); } } catch (e3) { }
+          }
+        }
+      }
+    }
+  } catch (e) { log('usb detect failed:', e.message); }
+  return out;
+}
+/* نسخ آخر نسخة على أول فلاشة فيها مساحة — لو مفيش فلاشة بيرجع سبب واضح ومش بيفشل */
+function usbCopy(name) {
+  if (!name) return { ok: false, err: 'مفيش نسخة محلية بعد' };
+  const src = path.join(BKD, name);
+  if (!fs.existsSync(src)) return { ok: false, err: 'مفيش نسخة النهاردة على القرص' };
+  const drives = usbDrives();
+  if (!drives.length) { metaSet('usbLast', { at: nowISO(), ok: false, err: 'مفيش فلاشة موصولة' }); return { ok: false, err: 'مفيش فلاشة موصولة' }; }
+  const enc = bkEncCfg();
+  const need = fs.statSync(src).size + 2 * 1024 * 1024;
+  let lastErr = 'مفيش فلاشة فيها مساحة كفاية';
+  for (const d of drives) {
+    const free = d.free || dirFree(d.root);
+    if (free && free < need) { lastErr = 'مساحة الفلاشة مش كفاية (' + Math.round(free / 1048576) + ' ميجا)'; continue; }
+    try {
+      const dir = path.join(d.root, 'El-Nahas-Backup');
+      fs.mkdirSync(dir, { recursive: true });
+      let outName = name, bytes = 0;
+      if (enc.on && enc.pass) {
+        outName = name + '.nhbak';
+        const buf = bk.encrypt(fs.readFileSync(src), enc.pass);
+        fs.writeFileSync(path.join(dir, outName), buf);
+        bytes = buf.length;
+      } else {
+        fs.copyFileSync(src, path.join(dir, name));
+        bytes = fs.statSync(src).size;
+      }
+      lbPrune(dir, lbCfg().keep);
+      metaSet('usbLast', { at: nowISO(), ok: true, drive: d.root, file: outName, size: bytes });
+      return { ok: true, drive: d.root, file: outName, size: bytes };
+    } catch (e) { lastErr = e.message; }
+  }
+  metaSet('usbLast', { at: nowISO(), ok: false, err: lastErr });
+  return { ok: false, err: lastErr };
+}
+async function closeSequence(reason) {
+  const c = closeCfg();
+  const out = { at: nowISO(), reason: String(reason || ''), steps: [] };
+  const t0 = Date.now();
+  if (!c.on) { out.skipped = true; metaSet('closeLast', out); return out; }
+  /* 1) نسخة النهاردة */
+  try {
+    const last0 = metaGet('lbLast') || {};
+    if (last0.day === ymd() && last0.name && fs.existsSync(path.join(BKD, last0.name))) {
+      out.steps.push({ step: 'snapshot', ok: true, skipped: true, name: last0.name });
+    } else {
+      const sn = lbSnapshot();
+      out.steps.push({ step: 'snapshot', ok: true, name: sn.name, size: sn.size });
+      closeLogAdd('نسخة محلية', true, sn.name);
+    }
+  } catch (e) {
+    out.steps.push({ step: 'snapshot', ok: false, err: e.message });
+    closeLogAdd('نسخة محلية', false, e.message);
+  }
+  const last = metaGet('lbLast') || {};
+  /* 2) الفلاشة */
+  if (c.usb) {
+    try {
+      const r = usbCopy(last.name);
+      out.steps.push(Object.assign({ step: 'usb' }, r));
+      closeLogAdd('نسخ على الفلاشة', r.ok, r.ok ? (r.drive + ' — ' + r.file) : r.err);
+    } catch (e) {
+      out.steps.push({ step: 'usb', ok: false, err: e.message });
+      closeLogAdd('نسخ على الفلاشة', false, e.message);
+    }
+  }
+  /* 3) الإيميل — محاولتين، ومش بيوقف الإغلاق */
+  if (c.mail) {
+    const mc = mailCfg();
+    if (!mc.on || !mc.user || !mc.hasPass || !mc.to) {
+      out.steps.push({ step: 'mail', ok: false, err: 'إعدادات الإيميل مش كاملة' });
+      closeLogAdd('إرسال إيميل', false, 'إعدادات الإيميل مش كاملة — تتحط من الإعدادات');
+    } else {
+      let r = null;
+      for (let i = 0; i < 2; i++) {
+        try { r = await mailSendDaily(true); } catch (e) { r = { ok: false, err: e.message }; }
+        if (r && r.ok) break;
+        if (i === 0) await _sleep(3000);
+      }
+      const okM = !!(r && r.ok);
+      out.steps.push({ step: 'mail', ok: okM, err: okM ? '' : String((r && r.err) || 'فشل') });
+      closeLogAdd('إرسال إيميل', okM, okM ? ('تم — ' + String((r && (r.file || r.files)) || '')) : String((r && r.err) || 'فشل'));
+    }
+  }
+  out.ms = Date.now() - t0;
+  metaSet('closeLast', out);
+  log('close sequence:', JSON.stringify(out).slice(0, 400));
+  return out;
+}
+async function runClose(reason) {
+  const t0 = Date.now();
+  try { await Promise.race([closeSequence(reason), _sleep(CLOSE_MAX_MS)]); }
+  catch (e) { log('close sequence error:', e.message); }
+  log('close done in', Date.now() - t0, 'ms');
+}
+/* فحص مسار النسخة: موجود؟ مكتوب عليه؟ مساحة؟ وعلى درايف النظام؟
+   بيتنفذ async وبمهلة 3 ثواني — لأن بعض المسارات الغريبة (زي /proc) بتعلق الـmkdir العودي. */
+const fsp = fs.promises;
+async function ensureDirPath(d) {
+  const missing = [];
+  let cur = d;
+  for (let k = 0; k < 40; k++) {
+    let stt = null;
+    try { stt = await fsp.stat(cur); } catch (e) { stt = null; }
+    if (stt) {
+      if (!stt.isDirectory()) { const err = new Error('المسار موجود بس ده ملف مش فولدر'); err.code = 'ENOTDIR2'; throw err; }
+      break;
+    }
+    missing.unshift(cur);
+    const up = path.dirname(cur);
+    if (up === cur) throw new Error('المسار مش صالح');
+    cur = up;
+  }
+  for (const m of missing) await fsp.mkdir(m);
+  return missing.length > 0;
+}
+async function pathCheckWork(d) {
+  const out = { dir: d, exists: false, dirOk: false, writable: false, free: 0, systemDrive: false, created: false, err: '' };
+  if (!d) { out.err = 'اكتب المسار الأول'; return out; }
+  try {
+    out.created = await ensureDirPath(d);
+    const stt = await fsp.stat(d);
+    out.exists = true;
+    out.dirOk = stt.isDirectory();
+  } catch (e) {
+    out.err = (e && e.code === 'ENOTDIR2') ? e.message : ('المسار مش موجود ومش قادر أعمله: ' + (e && e.message));
+    return out;
+  }
+  const f = path.join(d, '.nh-write-test-' + Date.now() + '.tmp');
+  try { await fsp.writeFile(f, 'ok'); await fsp.rm(f, { force: true }); out.writable = true; }
+  catch (e) { out.err = 'مش قادر أكتب في المسار: ' + (e && e.message); }
+  out.free = dirFree(d);
+  if (process.platform === 'win32') {
+    const sys = String(process.env.SystemDrive || 'C:').toUpperCase();
+    out.systemDrive = d.replace(/\//g, '\\').toUpperCase().indexOf(sys) === 0;
+  }
+  return out;
+}
+async function pathCheck(dir) {
+  const d = String(dir || '').trim();
+  const t = await Promise.race([
+    pathCheckWork(d).catch(e => ({ dir: d, exists: false, dirOk: false, writable: false, free: 0, systemDrive: false, created: false, err: String(e && e.message) })),
+    _sleep(3000).then(() => ({ timeout: true }))
+  ]);
+  if (t && t.timeout) return { dir: d, exists: false, dirOk: false, writable: false, free: 0, systemDrive: false, created: false, err: 'المسار مش بيرد (أكتر من 3 ثواني) — جرّب مسار تاني' };
+  return t;
+}
+
 const updater = makeUpdater({ ROOT: ROOT, DATA: DATA, APP_VER: APP_VER, log: log, metaGet: metaGet, metaSet: metaSet });
 const isAdmin = u => !!u && (u.role === 'admin');
 
@@ -672,6 +871,39 @@ async function handleApi(req, res, url) {
       if (c.dir) { const r = lbCopy(c.dir, snap.name); copy = { ok: r.ok, err: r.err || '', dir: c.dir }; metaSet('lbCopy', { at: nowISO(), day: snap.day, dir: c.dir, ok: r.ok, err: r.err || '' }); }
       return send(res, 200, { ok: true, snap: snap, copy: copy });
     } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
+
+  /* ---------- الإغلاق الآمن + الفلاشة + فحص مسار النسخة ---------- */
+  if (p === '/api/close/status' && m === 'GET') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    const c = closeCfg();
+    return send(res, 200, {
+      ok: true, cfg: c, last: metaGet('closeLast') || null, log: (metaGet('closeLog') || []).slice(-20),
+      usb: metaGet('usbLast') || null, drives: usbDrives()
+    });
+  }
+  if (p === '/api/close/cfg' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    const b = await readBody(req);
+    const cur = closeCfg();
+    const cfg = { on: b.on == null ? cur.on : !!b.on, usb: b.usb == null ? cur.usb : !!b.usb, mail: b.mail == null ? cur.mail : !!b.mail };
+    metaSet('closeCfg', cfg);
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'closeCfg', JSON.stringify(cfg)); } catch (_) { }
+    return send(res, 200, { ok: true, cfg: closeCfg() });
+  }
+  if (p === '/api/close/now' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    try { return send(res, 200, { ok: true, result: await closeSequence('manual') }); }
+    catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+  }
+  if (p === '/api/backup/pathcheck' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    const b = await readBody(req);
+    return send(res, 200, Object.assign({ ok: true }, await pathCheck(b.dir)));
+  }
+  if (p === '/api/backup/usb' && m === 'GET') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    return send(res, 200, { ok: true, drives: usbDrives(), last: metaGet('usbLast') || null });
   }
 
   /* ---------- النسخ الاحتياطي: حالة / تشفير / تجربة / استرجاع ---------- */
@@ -1220,7 +1452,7 @@ function start(port, tries) {
   server.listen(port, '0.0.0.0');
 }
 /* 0.34.0: نسخة أمان عند كل إقلاع — لو حصل أي مسح بالغلط، آخر حالة معروفة موجودة على القرص */
-try {
+if (!process.argv.includes('--close-run')) try {
   const bootName = 'startup-' + ymd() + '-' + String(Date.now()).slice(-6) + '.db';
   const total0 = st('SELECT COUNT(*) c FROM rec').get().c;
   if (total0 > 0) {
@@ -1232,11 +1464,26 @@ try {
   metaSet('lastBoot', { at: nowISO(), rows: total0 });
 } catch (e) { log('boot snapshot failed', e.message); }
 
-start(PORT0);
-setTimeout(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 60 * 1000);
-setInterval(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 5 * 60 * 1000);
-setTimeout(() => { cloud.tick().catch(() => {}); }, 90 * 1000);
-setInterval(() => { cloud.tick().catch(() => {}); }, 15 * 60 * 1000);
-setTimeout(() => { try { mailTick(); } catch (e) { log('mail tick failed:', e.message); } }, 100 * 1000);
-setInterval(() => { try { mailTick(); } catch (e) { log('mail tick failed:', e.message); } }, 10 * 60 * 1000);
+if (process.argv.includes('--close-run')) {
+  /* بيتشغل من start.cmd بعد ما السيرفر يقفل: نسخة + فلاشة + إيميل، وبعدها خروج */
+  runClose('start.cmd').finally(() => { try { db.close(); } catch (e) { } process.exit(0); });
+} else {
+  start(PORT0);
+  /* إغلاق آمن عند إشارات النظام (Ctrl+C / قفل النافذة / إيقاف من البرنامج) */
+  let _closing = false;
+  const _bye = (sig) => {
+    if (_closing) return;
+    _closing = true;
+    log('shutdown signal', sig);
+    setTimeout(() => { try { db.close(); } catch (e) { } process.exit(0); }, CLOSE_MAX_MS + 5000).unref();
+    runClose(sig).finally(() => { try { db.close(); } catch (e) { } process.exit(0); });
+  };
+  ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'].forEach(sig => { try { process.on(sig, () => _bye(sig)); } catch (e) { } });
+  setTimeout(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 60 * 1000);
+  setInterval(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 5 * 60 * 1000);
+  setTimeout(() => { cloud.tick().catch(() => {}); }, 90 * 1000);
+  setInterval(() => { cloud.tick().catch(() => {}); }, 15 * 60 * 1000);
+  setTimeout(() => { try { mailTick(); } catch (e) { log('mail tick failed:', e.message); } }, 100 * 1000);
+  setInterval(() => { try { mailTick(); } catch (e) { log('mail tick failed:', e.message); } }, 10 * 60 * 1000);
+}
 

@@ -585,8 +585,10 @@
     h += '<p class=hint>مكان النسخة (فولدر على E: أو F: أو فلاشة):<br><input name=dir dir=ltr style="width:320px" placeholder="F:\\nahhas-backup" value="' + clEsc(L.dir || '') + '"></p>';
     h += '<p class=hint>ميعاد النسخة اليومي: <input type=time name=time dir=ltr value="' + hhmmOf(L.time) + '"> '
       + ' عدد النسخ المحفوظة: <input name=keep type=number min=1 max=60 style="width:70px" value="' + (+L.keep || 14) + '"></p>';
-    h += '<p><button class=add>حفظ الإعدادات</button> <button type=button class=add grey onclick="lbNow()">💾 اعمل نسخة دلوقتي</button></p>';
+    h += '<p><button class=add>حفظ الإعدادات</button> <button type=button class=add grey onclick="lbNow()">💾 اعمل نسخة دلوقتي</button>'
+      + ' <button type=button class=add grey onclick="bkPathCheck()">🔍 افحص المكان</button></p>';
     h += '</form>';
+    h += '<div id="nh-pc-res" class=hint></div>';
     h += '<p class=hint>عدد النسخ الموجودة: <b>' + (+L.count || 0) + '</b>' + (L.last ? ' · آخرها ' + clDate(L.last.at) + ' · ' + clKb(L.last.size) : '') + '</p>';
     if (L.list && L.list.length) {
       h += '<table class=grid><tr><th>اليوم</th><th>الحجم</th></tr>'
@@ -650,9 +652,11 @@
     return h;
   }
 
+  var CL = null;
   async function bkLoad() {
     try { BK = await req('/api/bk/status', { timeout: 20000 }); }
     catch (e) { BK = { ok: false, local: {}, mail: { last: { at: new Date().toISOString(), ok: false, err: e.message } }, enc: {} }; }
+    try { CL = await req('/api/close/status', { timeout: 20000 }); } catch (e2) { CL = { ok: false, cfg: {}, log: [] }; }
     bkPaint();
   }
   function bkPaint() {
@@ -660,6 +664,7 @@
     var b = document.getElementById('nh-lb-body'); if (b) b.innerHTML = lbBody();
     var c = document.getElementById('nh-ml-body'); if (c) c.innerHTML = mlBody();
     var d = document.getElementById('nh-enc-body'); if (d) d.innerHTML = encBody();
+    var e2 = document.getElementById('nh-cl-body'); if (e2) e2.innerHTML = closeBody();
   }
   function bkLoadSoon(n) {
     Promise.resolve().then(function () {
@@ -683,6 +688,74 @@
       await bkLoad();
     } catch (e) { bkMsg('nh-bk-res', 'فشلت التجربة: ' + clEsc(e.message)); }
   };
+  /* ---------- فحص مكان النسخة ---------- */
+  window.bkPathCheck = async function () {
+    var box = document.getElementById('nh-pc-res');
+    var inp = document.querySelector('#nh-lb-body input[name=dir]');
+    var dir = inp ? String(inp.value || '').trim() : '';
+    if (box) box.innerHTML = 'بفحص المكان…';
+    try {
+      var r = await req('/api/backup/pathcheck', { method: 'POST', body: JSON.stringify({ dir: dir }), timeout: 20000 });
+      var t = [];
+      if (r.err) t.push(clOk(0) + ' ' + clEsc(r.err));
+      else {
+        t.push(clOk(1) + ' المكان موجود' + (r.created ? ' (اتعمل دلوقتي)' : ''));
+        t.push(r.writable ? (clOk(1) + ' مكتوب عليه فعلًا') : (clOk(0) + ' مش قادر أكتب عليه'));
+        if (r.free) t.push('المساحة الفاضية: <b>' + clKb(r.free) + '</b>');
+      }
+      if (r.systemDrive) t.push('<span style="color:#b3261e"><b>⚠ المكان على درايف النظام (C:) — لو الجهاز باظ أو الويندوز اتمسح، النسخة دي بتضيع معاه. الأفضل درايف تاني أو فلاشة.</b></span>');
+      if (box) box.innerHTML = t.join('<br>');
+    } catch (e) { if (box) box.innerHTML = clOk(0) + ' فشل الفحص: ' + clEsc(e.message); }
+  };
+
+  /* ---------- عند إغلاق السيرفر: نسخة + فلاشة + إيميل ---------- */
+  function closeBody() {
+    var c = CL || {};
+    var cfg = c.cfg || {};
+    var h = '<p class=hint>لما السيرفر يتقفل (زرار الإغلاق أو قفل النافذة أو إطفاء الكمبيوتر)، بيعمل نسخة النهاردة، وينسخها على أول فلاشة موصولة، ويبعتها على الإيميل — كل ده لو مفعّل. لو أي حاجة فشلت بتتسجل هنا والبرنامج بيكمّل عادي.</p>';
+    h += '<p class=hint>'
+      + '<label style="margin-inline-start:12px"><input type=checkbox id=cl-snap ' + (cfg.on !== false ? 'checked' : '') + '> نسخة محلية</label>'
+      + '<label style="margin-inline-start:12px"><input type=checkbox id=cl-usb ' + (cfg.usb !== false ? 'checked' : '') + '> نسخ على الفلاشة</label>'
+      + '<label style="margin-inline-start:12px"><input type=checkbox id=cl-mail ' + (cfg.mail !== false ? 'checked' : '') + '> إرسال على الإيميل</label>'
+      + '</p>';
+    h += '<p><button type=button class=add onclick="clSave()">حفظ</button> '
+      + '<button type=button class=add grey onclick="clNow()">🧪 جرّب تسلسل الإغلاق دلوقتي</button></p>';
+    h += '<div id="nh-cl-res" class=hint></div>';
+    var d = (c.drives || []);
+    h += '<p class=hint>الفلاشات الموصولة دلوقتي: <b>' + (d.length ? d.map(function (x) { return clEsc(x.root + (x.label ? ' (' + x.label + ')' : '')); }).join(' · ') : 'مفيش') + '</b></p>';
+    var u = c.usb || null;
+    if (u) h += '<p class=hint>آخر نسخ على فلاشة: ' + (u.ok ? clOk(1) + ' · ' + clEsc(u.drive || '') + ' · ' + clEsc(u.file || '') : clOk(0) + ' — ' + clEsc(u.err || '')) + ' · ' + clDate(u.at) + '</p>';
+    var lg = (c.log || []);
+    if (lg.length) {
+      h += '<table class=grid><tr><th>الوقت</th><th>الخطوة</th><th>النتيجة</th><th>التفاصيل</th></tr>'
+        + lg.slice().reverse().map(function (x) {
+          return '<tr><td>' + clDate(x.at) + '</td><td>' + clEsc(x.step || '') + '</td><td>' + clOk(x.ok) + '</td><td style="font-size:12px">' + clEsc(x.detail || '') + '</td></tr>';
+        }).join('') + '</table>';
+    } else h += '<p class=hint>لسه مفيش إغلاق اتسجل.</p>';
+    return h;
+  }
+  window.clSave = async function () {
+    var g = function (id) { var e = document.getElementById(id); return e ? !!e.checked : true; };
+    var body = { on: g('cl-snap'), usb: g('cl-usb'), mail: g('cl-mail') };
+    try { await req('/api/close/cfg', { method: 'POST', body: JSON.stringify(body), timeout: 20000 }); await bkLoad(); bkMsg('nh-cl-res', clOk(1) + ' اتحفظ'); }
+    catch (e) { bkMsg('nh-cl-res', clOk(0) + ' ' + clEsc(e.message)); }
+  };
+  window.clNow = async function () {
+    bkMsg('nh-cl-res', 'بجرّب تسلسل الإغلاق… (نسخة + فلاشة + إيميل)');
+    try {
+      var r = await req('/api/close/now', { method: 'POST', body: '{}', timeout: 180000 });
+      var res = (r && r.result) || {};
+      var t = (res.steps || []).map(function (st) {
+        var nm = st.step === 'snapshot' ? 'نسخة محلية' : (st.step === 'usb' ? 'الفلاشة' : 'الإيميل');
+        if (st.ok && st.skipped) return nm + ': ' + clOk(1) + ' نسخة النهاردة موجودة';
+        if (st.ok) return nm + ': ' + clOk(1) + ' ' + clEsc(st.drive || st.name || st.file || '');
+        return nm + ': ' + clOk(0) + ' ' + clEsc(st.err || '');
+      });
+      await bkLoad();
+      bkMsg('nh-cl-res', t.join('<br>') + (res.ms != null ? '<br><span style="opacity:.7">(' + res.ms + ' مللي ثانية)</span>' : ''));
+    } catch (e) { bkMsg('nh-cl-res', clOk(0) + ' ' + clEsc(e.message)); }
+  };
+
   window.bkPrint = function () {
     var c = BK; if (!c) return;
     var L = c.local || {}, M = c.mail || {}, E = c.enc || {};
@@ -793,6 +866,7 @@
       '</div>' +
       '<h3>💾 حالة النسخ الاحتياطي</h3><div class="panel"><div id="nh-bk-body">' + bkBody() + '</div></div>' +
       '<h3>🗂 النسخة المحلية اليومية</h3><div class="panel"><div id="nh-lb-body">' + lbBody() + '</div></div>' +
+      '<h3>🔌 عند إغلاق السيرفر</h3><div class="panel"><div id="nh-cl-body">' + closeBody() + '</div></div>' +
       '<h3>📧 النسخة اليومية على الإيميل</h3><div class="panel"><div id="nh-ml-body">' + mlBody() + '</div></div>' +
       '<h3>🔒 تشفير النسخ</h3><div class="panel"><div id="nh-enc-body">' + encBody() + '</div></div>' +
       '<h3>♻️ الرجوع من نسخة</h3><div class="panel">' + restBody() + '</div>' +

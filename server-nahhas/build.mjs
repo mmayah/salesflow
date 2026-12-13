@@ -150,7 +150,9 @@ const checks = [
   ['index.html مفيش cloud.js', !fs.readFileSync(path.join(OUT, 'index.html'), 'utf8').includes('cloud.js')],
   ['مفيش localStorage للبيانات في app.js', !fs.readFileSync(path.join(OUT, 'app.js'), 'utf8').includes("localStorage.getItem(KEY)")],
   ['product.json موجود', fs.existsSync(path.join(HERE, 'product.json'))],
-  ['product.json بيقول إن المنتج مستشفى', JSON.parse(fs.readFileSync(path.join(HERE, 'product.json'), 'utf8')).tagPrefix === 'nahhas-server-']
+  ['product.json بيقول إن المنتج مستشفى', JSON.parse(fs.readFileSync(path.join(HERE, 'product.json'), 'utf8')).tagPrefix === 'nahhas-server-'],
+  ['service.js موجود (server.js بيعمله require)', fs.existsSync(path.join(HERE, 'service.js'))],
+  ["كل ملفات require اللي في server.js موجودة", (function () { const src = fs.readFileSync(path.join(HERE, 'server.js'), 'utf8'); const m = src.match(/require\(['"]\.\/([^'"]+)['"]\)/g) || []; return m.every(x => { const n = x.replace(/.*\.\//, '').replace(/['"]\)$/, ''); return fs.existsSync(path.join(HERE, n)) || fs.existsSync(path.join(HERE, n + '.js')); }); })()]
 ];
 let bad = 0;
 for (const [n, ok] of checks) { console.log((ok ? '✔ ' : '✖ ') + n); if (!ok) bad++; }
