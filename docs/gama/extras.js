@@ -236,7 +236,7 @@ let crFrom=monthStart(TODAY().slice(0,7)),crTo=TODAY();
 window.crSet=(f,v)=>{if(f==='from')crFrom=v;else crTo=v;render()};
 window.crMonth=d=>{let k=TODAY().slice(0,7);if(d){let y=+k.slice(0,4),m=+k.slice(5,7)+d;if(m<1){m=12;y--}k=y+'-'+String(m).padStart(2,'0')}crFrom=monthStart(k);crTo=d?monthEnd(k):monthEnd(k);render()};
 function collItems(s,from,to){const nm=id=>cust(s,id)||{name:'؟'},it=[];
- s.payments.forEach(p=>{if(p.date>=from&&p.date<=to)it.push({date:p.date,c:nm(p.customer_id),amt:+p.amount||0,note:p.note||''})});
+ s.payments.forEach(p=>{if(p.date>=from&&p.date<=to)it.push({date:p.date,c:nm(p.customer_id),amt:+p.amount||0,note:(p.method?payName(p.method)+' ':'')+(p.note||'')})});
  s.invoices.forEach(v=>{if(+v.paid>0&&v.date>=from&&v.date<=to)it.push({date:v.date,c:nm(v.customer_id),amt:+v.paid,note:'مدفوع مع فاتورة #'+v.no})});
  return it.sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.c.name.localeCompare(b.c.name,'ar'))}
 function VCollRep(){const s=store(),c=s.cfg,from=crFrom,to=crTo,it=collItems(s,from,to),tot=r2(it.reduce((a,x)=>a+x.amt,0));
@@ -288,10 +288,10 @@ function fontSec(){const c=fontCfg();
 /* ===== توريد للشركة + بيان الشهر ===== */
 function depsOf(s){return s.deps||[]}
 function cashRows(s,m){const out=[];
- s.payments.filter(p=>mkey(p.date)===m).forEach(p=>out.push({d:p.date,kind:'in',who:(cust(s,p.customer_id)||{}).name||'—',note:'دفعة',amt:r2(+p.amount||0)}));
+ s.payments.filter(p=>mkey(p.date)===m).forEach(p=>out.push({d:p.date,kind:'in',who:(cust(s,p.customer_id)||{}).name||'—',note:'دفعة · '+payName(p.method),amt:r2(+p.amount||0)}));
  s.invoices.filter(v=>mkey(v.date)===m).forEach(v=>{const a=r2(+v.paid||0);if(a>0)out.push({d:v.date,kind:'in',who:(cust(s,v.customer_id)||{}).name||'—',note:'فاتورة '+(v.no||''),amt:a})});
  return out}
-function depRows(s,m){return depsOf(s).filter(d=>mkey(d.date)===m).map(d=>({d:d.date,kind:'out',who:'توريد للشركة',note:(d.method==='bank'?'تحويل بنكي':'كاش')+(d.receipt?' · إيصال '+d.receipt:'')+(d.note?' · '+d.note:''),amt:r2(+d.amount||0),raw:d}))}
+function depRows(s,m){return depsOf(s).filter(d=>mkey(d.date)===m).map(d=>({d:d.date,kind:'out',who:'توريد للشركة',note:payName(d.method)+(d.receipt?' · إيصال '+d.receipt:'')+(d.note?' · '+d.note:''),amt:r2(+d.amount||0),raw:d}))}
 function stmtData(s,m){
  const before=d=>String(d||'')<m+'-01';
  const colB=r2(s.payments.filter(p=>before(p.date)).reduce((a,p)=>a+(+p.amount||0),0)+s.invoices.filter(v=>before(v.date)).reduce((a,v)=>a+(+v.paid||0),0));
@@ -310,18 +310,18 @@ function VDep(){const s=store(),m=repMonth,D=stmtData(s,m);
  return '<div class=wlcm>💰 توريد للشركة</div>'
  +'<div class="noprint"><div class=sfbar><button class="add sm" onclick="shiftRep(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftRep(1)">‹</button></div></div>'
  +'<div class=sec><h3>تسجيل توريد جديد</h3><div class=inl><label class=fl>المبلغ (جنيه)<input type=number step=0.01 min=0 value="'+esc(depDraft.amount)+'" oninput="setDep(\'amount\',this.value)"></label><label class=fl>التاريخ<input type=date value="'+esc(depDraft.date)+'" oninput="setDep(\'date\',this.value)"></label></div>'
- +'<div class=inl><label class=fl>الطريقة<select onchange="setDep(\'method\',this.value)"><option value=cash '+(depDraft.method!=='bank'?'selected':'')+'>كاش</option><option value=bank '+(depDraft.method==='bank'?'selected':'')+'>تحويل بنكي</option></select></label><label class=fl>رقم إيصال التوريد<input value="'+esc(depDraft.receipt)+'" oninput="setDep(\'receipt\',this.value)"></label></div>'
+ +'<div class=inl><label class=fl>الطريقة<select onchange="setDep(\'method\',this.value)">'+payOpts(depDraft.method)+'</select></label><label class=fl>رقم إيصال التوريد<input value="'+esc(depDraft.receipt)+'" oninput="setDep(\'receipt\',this.value)"></label></div>'
  +'<label class=fl>ملاحظات<input value="'+esc(depDraft.note)+'" oninput="setDep(\'note\',this.value)"></label>'
  +'<button class="add" onclick="saveDep()">＋ سجّل التوريد</button><p class=hint>التوريد بيتحسب في بيان الشهر بس، ومش بيغيّر أي فاتورة أو تحصيل قديم.</p></div>'
- +'<div class=sec><h3>توريدات '+mname(m)+'</h3>'+(dl.length?dl.map(d=>'<div class=row><span class=g>'+fdate(d.date)+' · '+(d.method==='bank'?'تحويل بنكي':'كاش')+(d.receipt?' · إيصال '+esc(d.receipt):'')+(d.note?'<br><small>'+esc(d.note)+'</small>':'')+'</span><b>'+num(d.amount)+'</b><button class=x onclick="delDep('+d.id+')">✕</button></div>').join(''):'<p class=hint>مفيش توريد في الشهر ده.</p>')+'</div>'
+ +'<div class=sec><h3>توريدات '+mname(m)+'</h3>'+(dl.length?dl.map(d=>'<div class=row><span class=g>'+fdate(d.date)+' · '+payName(d.method)+(d.receipt?' · إيصال '+esc(d.receipt):'')+(d.note?'<br><small>'+esc(d.note)+'</small>':'')+'</span><b>'+num(d.amount)+'</b><button class=x onclick="delDep('+d.id+')">✕</button></div>').join(''):'<p class=hint>مفيش توريد في الشهر ده.</p>')+'</div>'
  +'<div class=sec><h3>ملخص '+mname(m)+'</h3>'+row('رصيد أول الشهر',D.open)+row('إجمالي التحصيل',D.tin)+row('إجمالي التوريد',D.tout)+row('المتبقي معاك آخر الشهر',D.close,'over')
- +'<button class="add sm grey" onclick="setRepTab(\'stmt\')">🗎 بيان الشهر للطباعة</button></div>'}
+ +'<button class="add sm grey" onclick="setRepTab(\'stmt\')">🖨 بيان الشهر للطباعة</button></div>'}
 window.setDep=(k,v)=>{if(!depDraft)depDraft={date:TODAY(),amount:'',method:'cash',receipt:'',note:''};depDraft[k]=v};
 window.saveDep=()=>{const s=store(),a=r2(+depDraft.amount||0);
  if(!(a>0)){alert('اكتب مبلغ التوريد الأول.');return}
  if(!depDraft.date){alert('اختار تاريخ التوريد.');return}
  s.deps=s.deps||[];
- s.deps.push({id:(depsOf(s).reduce((mx,d)=>Math.max(mx,+d.id||0),0)+1),date:depDraft.date,amount:a,method:depDraft.method==='bank'?'bank':'cash',receipt:String(depDraft.receipt||'').trim(),note:String(depDraft.note||'').trim()});
+ s.deps.push({id:(depsOf(s).reduce((mx,d)=>Math.max(mx,+d.id||0),0)+1),date:depDraft.date,amount:a,method:(PAYM.some(x=>x[0]===depDraft.method)?depDraft.method:'cash'),receipt:String(depDraft.receipt||'').trim(),note:String(depDraft.note||'').trim()});
  save(s);repMonth=String(depDraft.date).slice(0,7);depDraft={date:TODAY(),amount:'',method:'cash',receipt:'',note:''};render()};
 window.delDep=id=>{if(!confirm('تمسح التوريد ده؟'))return;const s=store();s.deps=depsOf(s).filter(d=>d.id!==id);save(s);render()};
 function repStmtHtml(s,m){const c=s.cfg,D=stmtData(s,m);
