@@ -1,0 +1,71 @@
+name: build-clinic-apk
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android-clinic/**', 'docs/clinic/**', 'server-clinic/**']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: نسخة التطبيق = نسخة السيرفر
+        id: ver
+        run: |
+          VER=$(node -p "require('./server-clinic/package.json').version")
+          echo "clinic server version: $VER"
+          CODE=$(echo "$VER" | awk -F. '{printf "%d%02d%02d",$1,$2,$3}')
+          sed -i "s/versionName \"[^\"]*\"/versionName \"$VER\"/" android-clinic/app/build.gradle
+          sed -i "s/versionCode [0-9]*/versionCode $CODE/" android-clinic/app/build.gradle
+          grep -E "versionCode|versionName" android-clinic/app/build.gradle
+          echo "ver=$VER" >> $GITHUB_OUTPUT
+
+      - name: تجميع البرنامج جوه التطبيق (أوفلاين)
+        run: |
+          rm -rf android-clinic/app/src/main/assets/www
+          mkdir -p android-clinic/app/src/main/assets/www
+          cp -r docs/clinic/. android-clinic/app/src/main/assets/www/
+          # ملفات السيرفر مش محتاجة جوه التطبيق
+          rm -rf android-clinic/app/src/main/assets/www/server android-clinic/app/src/main/assets/www/src
+          rm -f android-clinic/app/src/main/assets/www/MODULES.md android-clinic/app/src/main/assets/www/build.mjs
+          ls android-clinic/app/src/main/assets/www
+          # تأكيد إن البرنامج جوه التطبيق فيه مزامنة السيرفر وعنوان السيرفر
+          grep -q "api/health" android-clinic/app/src/main/assets/www/index.html && echo "sync: ok"
+          grep -q "clinic_srv_base" android-clinic/app/src/main/assets/www/index.html && echo "server base: ok"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: بناء APK
+        working-directory: android-clinic
+        run: gradle assembleDebug --no-daemon
+
+      - name: تسمية الملف
+        id: apk
+        run: |
+          OUT="Clinic-${{ steps.ver.outputs.ver }}.apk"
+          cp android-clinic/app/build/outputs/apk/debug/app-debug.apk "$OUT"
+          ls -l "$OUT"
+          echo "file=$OUT" >> $GITHUB_OUTPUT
+
+      - name: نشر الإصدار
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: clinic-android-${{ steps.ver.outputs.ver }}
+          name: نظام إدارة العيادة — أندرويد ${{ steps.ver.outputs.ver }}
+          body: |
+            تطبيق أندرويد لنظام إدارة العيادة — الإصدار ${{ steps.ver.outputs.ver }}
+            بيشتغل أوفلاين بالكامل، ولما يلاقي سيرفر العيادة على نفس الشبكة بيزامن تلقائي.
+            نسخة موقعة بتوقيع debug للتثبيت المباشر (مش لمتجر Play).
+          files: ${{ steps.apk.outputs.file }}

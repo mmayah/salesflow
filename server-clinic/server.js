@@ -238,9 +238,29 @@ function applyPush(incoming, withMed, base) {
     state.visits = mergeList(state.visits, incoming.visits);
     state.cx = Object.assign({}, state.cx, incoming.cx || {});
   }
+  /* قاعدة تعارض الأدوار: حجزين بنفس الرقم في نفس اليوم — اللي حجز الأول
+     (createdAt الأقدم) بياخد الرقم، والتاني بياخد أول رقم فاضي بعده. */
+  const renumbered = [];
+  (function fixQueue() {
+    const byDate = {};
+    (state.appts || []).filter(a => a && a.status !== 'cancelled')
+      .sort((a, b) => String(a.createdAt || a.updatedAt || '').localeCompare(String(b.createdAt || b.updatedAt || '')))
+      .forEach(a => {
+        const k = a.date || '';
+        byDate[k] = byDate[k] || {};
+        const no = Number(a.queueNo) || 0;
+        if (no && !byDate[k][no]) { byDate[k][no] = a.id; return; }
+        let n = 1; while (byDate[k][n]) n++;
+        renumbered.push({ id: a.id, from: no, to: n, date: k });
+        a.queueNo = n; a.updatedAt = nowISO();
+        byDate[k][n] = a.id;
+      });
+  })();
+  if (renumbered.length) log('queue renumber: ' + JSON.stringify(renumbered.slice(0, 5)));
+
   version++;
   saveState();
-  return { ok: true, deleted: willShrink.length > 0 };
+  return { ok: true, deleted: willShrink.length > 0, renumbered: renumbered };
 }
 function publicState(withMed) {
   const out = {
@@ -258,8 +278,21 @@ const MIME = {
   '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8'
 };
+/* CORS: تطبيق الأندرويد بيحمّل البرنامج من أصل داخلي (appassets) وبيكلم السيرفر
+   على الشبكة، فالمتصفح بيعتبره أصل تاني. بنسمح بده للسيرفر المحلي بس
+   (مفيش كوكيز ولا جلسات على السيرفر، فالسماح مش بيفتح حاجة). */
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Private-Network': 'true',
+  'Access-Control-Max-Age': '86400'
+};
 function send(res, code, body, type) {
-  res.writeHead(code, { 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.writeHead(code, Object.assign({
+    'Content-Type': type || 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  }, CORS));
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 function readBody(req, limitMb) {
@@ -287,6 +320,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = decodeURIComponent(url.pathname);
   const m = req.method;
+  if (m === 'OPTIONS') { send(res, 204, ''); return; }
   try {
     if (p === '/api/health') {
       return send(res, 200, { ok: true, app: 'clinic', ver: APP_VER, version: version, savedAt: savedAt });
@@ -301,7 +335,7 @@ const server = http.createServer(async (req, res) => {
       try { body = JSON.parse(raw); } catch (e) { return send(res, 400, { ok: false, error: 'bad json' }); }
       const r = applyPush(body.state, !!body.med, body.base);
       if (r.conflict) return send(res, 409, { ok: false, conflict: true, version: version, savedAt: savedAt, rows: r.rows });
-      return send(res, 200, { ok: true, version: version, savedAt: savedAt, protected: !!r.deleted });
+      return send(res, 200, { ok: true, version: version, savedAt: savedAt, protected: !!r.deleted, renumbered: (r.renumbered || []).length });
     }
     if (p === '/api/backup' && m === 'POST') {
       const name = backup('manual');
@@ -406,7 +440,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 404, 'not found', 'text/plain; charset=utf-8');
     }
     const type = MIME[path.extname(full).toLowerCase()] || 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
+    res.writeHead(200, Object.assign({ 'Content-Type': type, 'Cache-Control': 'no-cache' }, CORS));
     res.end(fs.readFileSync(full));
   } catch (e) {
     log('request error:', e && e.message);
