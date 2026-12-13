@@ -165,11 +165,11 @@
       '<div class="resMascot">' + (App.mascot ? App.mascot(passed ? 'party' : 'sad') : '') + '</div>' +
       '<h2>' + (passed ? 'نجحت في تدريب توفاس' : 'محتاج تحاول تاني') + '</h2>' +
       '<div class="exscore">' + ar(pct) + '٪</div>' +
-      '<p class="resScore">' + ar(score) + ' من ' + ar(total) + ' صح · الوقت ' + clock(used) + (byTime ? ' · الوقت خلص' : '') + '</p>' +
+      '<p class="resScore">' + ar(score) + ' صح من ' + ar(total) + ' · الوقت ' + clock(used) + (byTime ? ' · الوقت خلص' : '') + '</p>' +
       '<p class="resScore">النجاح من ' + ar(D.meta.pass) + '٪ · ' + (passed ? 'عديت' : 'لسه تحت النجاح') + ' · كسبت ' + ar(score) + ' عملة</p>' +
-      wrongHtml +
       '<div class="resBtns"><button class="btn primary" id="tofAgain">أعد الاختبار</button>' +
-      '<button class="btn ghost" id="tofBackHome">رجوع للرئيسية</button></div></div>';
+      '<button class="btn ghost" id="tofBackHome">رجوع للرئيسية</button></div>' +
+      wrongHtml + '</div>';
     document.getElementById('tofAgain').onclick = function () { Snd.click(); startExam(); };
     document.getElementById('tofBackHome').onclick = function () { Snd.click(); renderSetup(); };
     App.show('scr-tofasres');
