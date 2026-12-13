@@ -1,610 +1,1179 @@
 {
-  "id": "english",
-  "name": "English - إنجليزي",
-  "color": "#7950F2",
-  "icon": "abc",
-  "unitLabel": "Connect 5 · Unit 1: Life Along the Nile",
-  "stages": [
+ "id": "english",
+ "name": "English - إنجليزي",
+ "color": "#7950F2",
+ "icon": "abc",
+ "unitLabel": "Connect 5 · Unit 1: Life Along the Nile",
+ "stages": [
+  {
+   "title": "Unit 1: Life Along the Nile",
+   "unit": "Connect 5 · Food, Nature, and Culture",
+   "questions": [
     {
-      "title": "Unit 1: Life Along the Nile",
-      "unit": "Connect 5 · Food, Nature, and Culture",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Vocabulary",
-          "q": "كلمة «crocodile» معناها:",
-          "options": [
-            "تمساح",
-            "سمكة",
-            "طير",
-            "حصان"
-          ],
-          "answer": 0,
-          "explain": "crocodile = تمساح، وبتعيش في النيل."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulary",
-          "q": "كلمة «insects» معناها:",
-          "options": [
-            "حشرات",
-            "نباتات",
-            "أسماك",
-            "طيور"
-          ],
-          "answer": 0,
-          "explain": "insects = حشرات، زي النمل والنحل."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulary",
-          "q": "«water weeds» معناها:",
-          "options": [
-            "أعشاب مائية",
-            "أمواج",
-            "أسماك صغيرة",
-            "طين"
-          ],
-          "answer": 0,
-          "explain": "water weeds = أعشاب بتنمو في الماء."
-        },
-        {
-          "type": "mcq",
-          "topic": "Reading",
-          "q": "The Nile River is one of the ................ rivers in the world.",
-          "options": [
-            "longest",
-            "shortest",
-            "coldest",
-            "smallest"
-          ],
-          "answer": 0,
-          "explain": "النيل من أطول أنهار العالم، فالإجابة longest."
-        },
-        {
-          "type": "tf",
-          "topic": "Reading",
-          "q": "Crocodiles eat only plants.",
-          "answer": false,
-          "explain": "التماسيح بتصطاد حيوانات كبيرة في الماء أو قريبة منه."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulary",
-          "q": "كلمة «hunt» معناها:",
-          "options": [
-            "يصطاد",
-            "يأكل",
-            "ينام",
-            "يجري"
-          ],
-          "answer": 0,
-          "explain": "hunt = يصطاد."
-        },
-        {
-          "type": "order",
-          "topic": "Sentence",
-          "q": "رتّب الكلمات لتكوين جملة سليمة:",
-          "items": [
-            "The",
-            "Nile",
-            "is",
-            "long"
-          ],
-          "explain": "الجملة: The Nile is long."
-        },
-        {
-          "type": "listen",
-          "lang": "en-US",
-          "say": "book",
-          "topic": "vocabulary",
-          "q": "Listen and choose the meaning.",
-          "options": [
-            "something we read",
-            "something we eat",
-            "a kind of animal",
-            "a place to sleep"
-          ],
-          "answer": 0,
-          "explain": "A book is something you read."
-        },
-        {
-          "type": "listen",
-          "lang": "en-US",
-          "say": "water",
-          "topic": "vocabulary",
-          "q": "Listen and choose the meaning.",
-          "options": [
-            "a liquid we drink",
-            "a kind of bread",
-            "a colour",
-            "a game"
-          ],
-          "answer": 0,
-          "explain": "Water is a liquid we drink every day."
-        },
-        {
-          "type": "listen",
-          "lang": "en-US",
-          "say": "school",
-          "topic": "vocabulary",
-          "q": "Listen and choose the meaning.",
-          "options": [
-            "a place where we learn",
-            "a place to swim",
-            "a kind of fruit",
-            "an animal"
-          ],
-          "answer": 0,
-          "explain": "School is a place where children learn."
-        },
-        {
-          "type": "listen",
-          "lang": "en-US",
-          "say": "teacher",
-          "topic": "vocabulary",
-          "q": "Listen and choose the meaning.",
-          "options": [
-            "a person who teaches",
-            "a person who drives",
-            "a kind of book",
-            "a place"
-          ],
-          "answer": 0,
-          "explain": "A teacher helps students learn."
-        },
-        {
-          "type": "listen",
-          "lang": "en-US",
-          "say": "river",
-          "topic": "vocabulary",
-          "q": "Listen and choose the meaning.",
-          "options": [
-            "water flowing to the sea",
-            "a high mountain",
-            "a small house",
-            "a kind of tree"
-          ],
-          "answer": 0,
-          "explain": "A river is water that flows across the land."
-        },
-        {
-          "type": "listen",
-          "lang": "en-US",
-          "say": "family",
-          "topic": "vocabulary",
-          "q": "Listen and choose the meaning.",
-          "options": [
-            "parents and children",
-            "a kind of food",
-            "a school subject",
-            "a city"
-          ],
-          "answer": 0,
-          "explain": "Family means parents, children and relatives."
-        },
-        {
-          "type": "match",
-          "topic": "Vocabulary",
-          "q": "Match each word with its meaning:",
-          "pairs": [
-            [
-              "big",
-              "كبير"
-            ],
-            [
-              "small",
-              "صغير"
-            ],
-            [
-              "fast",
-              "سريع"
-            ]
-          ],
-          "explain": "big = كبير، small = صغير، fast = سريع."
-        }
-      ]
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «crocodile» معناها:",
+     "options": [
+      "تمساح",
+      "سمكة",
+      "طير",
+      "حصان"
+     ],
+     "answer": 0,
+     "explain": "crocodile = تمساح، وبتعيش في النيل."
     },
     {
-      "title": "Adverbs of Frequency",
-      "unit": "Connect 5 · ظروف التكرار",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "كلمة «always» معناها:",
-          "options": [
-            "دائمًا",
-            "أبدًا",
-            "أحيانًا",
-            "نادرًا"
-          ],
-          "answer": 0,
-          "explain": "always = دائمًا."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "كلمة «never» معناها:",
-          "options": [
-            "أبدًا / مطلقًا",
-            "دائمًا",
-            "غالبًا",
-            "دائمًا تقريبًا"
-          ],
-          "answer": 0,
-          "explain": "never = مطلقًا / أبدًا."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "I ................ drink water in the morning. (دائمًا)",
-          "options": [
-            "always",
-            "never",
-            "sometimes",
-            "rarely"
-          ],
-          "answer": 0,
-          "explain": "always بتوضع قبل الفعل الأساسي."
-        },
-        {
-          "type": "tf",
-          "topic": "Grammar",
-          "q": "«sometimes» معناها «أحيانًا».",
-          "answer": true,
-          "explain": "sometimes = أحيانًا."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "She ................ eats fish. (نادرًا)",
-          "options": [
-            "rarely",
-            "always",
-            "usually",
-            "often"
-          ],
-          "answer": 0,
-          "explain": "rarely = نادرًا."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "كلمة «usually» معناها:",
-          "options": [
-            "عادةً",
-            "أبدًا",
-            "دائمًا",
-            "أحيانًا"
-          ],
-          "answer": 0,
-          "explain": "usually = عادةً / غالبًا."
-        },
-        {
-          "type": "order",
-          "topic": "Sentence",
-          "q": "رتّب الكلمات لتكوين جملة:",
-          "items": [
-            "I",
-            "always",
-            "eat",
-            "breakfast"
-          ],
-          "explain": "الجملة: I always eat breakfast."
-        },
-        {
-          "type": "match",
-          "topic": "Vocabulary",
-          "q": "Match each word with its meaning:",
-          "pairs": [
-            [
-              "teacher",
-              "مدرّس"
-            ],
-            [
-              "doctor",
-              "طبيب"
-            ],
-            [
-              "farmer",
-              "مزارع"
-            ]
-          ],
-          "explain": "teacher مدرّس، doctor طبيب، farmer مزارع."
-        }
-      ]
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «insects» معناها:",
+     "options": [
+      "حشرات",
+      "نباتات",
+      "أسماك",
+      "طيور"
+     ],
+     "answer": 0,
+     "explain": "insects = حشرات، زي النمل والنحل."
     },
     {
-      "title": "Present Simple",
-      "unit": "Connect 5 · المضارع البسيط",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "I ................ to school every day.",
-          "options": [
-            "go",
-            "goes",
-            "going",
-            "went"
-          ],
-          "answer": 0,
-          "explain": "مع I بنستخدم الفعل بدون إضافة s."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "She ................ English well.",
-          "options": [
-            "speaks",
-            "speak",
-            "speaking",
-            "spoke"
-          ],
-          "answer": 0,
-          "explain": "مع he/she/it بنضيف s للفعل: speaks."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "They ................ TV in the evening.",
-          "options": [
-            "watch",
-            "watches",
-            "watching",
-            "watched"
-          ],
-          "answer": 0,
-          "explain": "مع they بنستخدم الفعل بدون s."
-        },
-        {
-          "type": "tf",
-          "topic": "Grammar",
-          "q": "الجملة «He play football» صحيحة.",
-          "answer": false,
-          "explain": "الصح: He plays football، لأن مع he بنضيف s."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulary",
-          "q": "كلمة «breakfast» معناها:",
-          "options": [
-            "فطار",
-            "غدا",
-            "عشا",
-            "سناك"
-          ],
-          "answer": 0,
-          "explain": "breakfast = وجبة الفطار."
-        },
-        {
-          "type": "mcq",
-          "topic": "Grammar",
-          "q": "He ................ up at seven o'clock.",
-          "options": [
-            "wakes",
-            "wake",
-            "waking",
-            "woke"
-          ],
-          "answer": 0,
-          "explain": "مع he بنضيف s: wakes."
-        },
-        {
-          "type": "order",
-          "topic": "Sentence",
-          "q": "رتّب الكلمات لتكوين جملة:",
-          "items": [
-            "I",
-            "go",
-            "to",
-            "school"
-          ],
-          "explain": "الجملة: I go to school."
-        },
-        {
-          "type": "dict",
-          "topic": "Spelling",
-          "q": "Write the missing word: \"I go to ___ every day\".",
-          "answer": "school",
-          "accept": [
-            "School"
-          ],
-          "explain": "school = المدرسة، وبتتكتب s-c-h-o-o-l."
-        }
-      ]
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "«water weeds» معناها:",
+     "options": [
+      "أعشاب مائية",
+      "أمواج",
+      "أسماك صغيرة",
+      "طين"
+     ],
+     "answer": 0,
+     "explain": "water weeds = أعشاب بتنمو في الماء."
     },
     {
-      "title": "Plurals & Articles",
-      "unit": "Connect 5 · الجمع وأدوات النكرة",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Plurals",
-          "q": "جمع كلمة «book»:",
-          "options": [
-            "books",
-            "bookes",
-            "bookies",
-            "book"
-          ],
-          "answer": 0,
-          "explain": "بنضيف s: books."
-        },
-        {
-          "type": "mcq",
-          "topic": "Plurals",
-          "q": "جمع كلمة «box»:",
-          "options": [
-            "boxes",
-            "boxs",
-            "boxies",
-            "boxen"
-          ],
-          "answer": 0,
-          "explain": "الكلمات اللي بتخلص بـ x بنضيف es: boxes."
-        },
-        {
-          "type": "mcq",
-          "topic": "Plurals",
-          "q": "جمع كلمة «man»:",
-          "options": [
-            "men",
-            "mans",
-            "mens",
-            "man"
-          ],
-          "answer": 0,
-          "explain": "man جمعها شاذة: men."
-        },
-        {
-          "type": "mcq",
-          "topic": "Articles",
-          "q": "I have ................ apple.",
-          "options": [
-            "an",
-            "a",
-            "the",
-            "—"
-          ],
-          "answer": 0,
-          "explain": "بنستخدم an قبل الكلمات اللي بتبدأ بحرف متحرك: an apple."
-        },
-        {
-          "type": "mcq",
-          "topic": "Articles",
-          "q": "This is ................ pen.",
-          "options": [
-            "a",
-            "an",
-            "the",
-            "—"
-          ],
-          "answer": 0,
-          "explain": "pen بتبدأ بحرف ساكن، فنستخدم a."
-        },
-        {
-          "type": "tf",
-          "topic": "Plurals",
-          "q": "«childs» هي جمع child الصحيح.",
-          "answer": false,
-          "explain": "الصح: children."
-        },
-        {
-          "type": "mcq",
-          "topic": "Articles",
-          "q": "بنستخدم «an» قبل الكلمات اللي بتبدأ بـ:",
-          "options": [
-            "حرف متحرك (a, e, i, o, u)",
-            "حرف ساكن زي b أو t",
-            "رقم زي 5 أو 10",
-            "اسم علم لشخص"
-          ],
-          "answer": 0,
-          "explain": "an قبل a/e/i/o/u زي an egg, an orange."
-        },
-        {
-          "type": "dict",
-          "topic": "Spelling",
-          "q": "Write the missing word: \"The ___ is blue\".",
-          "answer": "sky",
-          "accept": [],
-          "explain": "sky = السماء."
-        }
-      ]
+     "type": "mcq",
+     "topic": "Reading",
+     "q": "The Nile River is one of the ................ rivers in the world.",
+     "options": [
+      "longest",
+      "shortest",
+      "coldest",
+      "smallest"
+     ],
+     "answer": 0,
+     "explain": "النيل من أطول أنهار العالم، فالإجابة longest."
     },
     {
-      "title": "Prepositions & Places",
-      "unit": "Connect 5 · حروف الجر والأماكن",
-      "questions": [
-        {
-          "type": "mcq",
-          "topic": "Prepositions",
-          "q": "The cat is ................ the table. (تحت)",
-          "options": [
-            "under",
-            "on",
-            "in",
-            "over"
-          ],
-          "answer": 0,
-          "explain": "under = تحت."
-        },
-        {
-          "type": "mcq",
-          "topic": "Prepositions",
-          "q": "The book is ................ the bag. (جوه)",
-          "options": [
-            "in",
-            "on",
-            "under",
-            "next to"
-          ],
-          "answer": 0,
-          "explain": "in = جوه."
-        },
-        {
-          "type": "mcq",
-          "topic": "Prepositions",
-          "q": "«next to» معناها:",
-          "options": [
-            "بجانب",
-            "فوق",
-            "تحت",
-            "خلف"
-          ],
-          "answer": 0,
-          "explain": "next to = بجانب."
-        },
-        {
-          "type": "tf",
-          "topic": "Prepositions",
-          "q": "«on» معناها «تحت».",
-          "answer": false,
-          "explain": "on = على سطح حاجة."
-        },
-        {
-          "type": "mcq",
-          "topic": "Prepositions",
-          "q": "The school is ................ the left.",
-          "options": [
-            "on",
-            "in",
-            "at",
-            "under"
-          ],
-          "answer": 0,
-          "explain": "بنقول on the left / on the right."
-        },
-        {
-          "type": "mcq",
-          "topic": "Vocabulary",
-          "q": "«behind the door» معناها:",
-          "options": [
-            "خلف الباب",
-            "فوق الباب",
-            "تحت الباب",
-            "جوه الباب"
-          ],
-          "answer": 0,
-          "explain": "behind = خلف."
-        },
-        {
-          "type": "order",
-          "topic": "Sentence",
-          "q": "رتّب الكلمات لتكوين جملة:",
-          "items": [
-            "The",
-            "cat",
-            "is",
-            "under",
-            "the table"
-          ],
-          "explain": "الجملة: The cat is under the table."
-        }
+     "type": "tf",
+     "topic": "Reading",
+     "q": "Crocodiles eat only plants.",
+     "answer": false,
+     "explain": "التماسيح بتصطاد حيوانات كبيرة في الماء أو قريبة منه."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «hunt» معناها:",
+     "options": [
+      "يصطاد",
+      "يأكل",
+      "ينام",
+      "يجري"
+     ],
+     "answer": 0,
+     "explain": "hunt = يصطاد."
+    },
+    {
+     "type": "order",
+     "topic": "Sentence",
+     "q": "رتّب الكلمات لتكوين جملة سليمة:",
+     "items": [
+      "The",
+      "Nile",
+      "is",
+      "long"
+     ],
+     "explain": "الجملة: The Nile is long."
+    },
+    {
+     "type": "listen",
+     "lang": "en-US",
+     "say": "book",
+     "topic": "vocabulary",
+     "q": "Listen and choose the meaning.",
+     "options": [
+      "something we read",
+      "something we eat",
+      "a kind of animal",
+      "a place to sleep"
+     ],
+     "answer": 0,
+     "explain": "A book is something you read."
+    },
+    {
+     "type": "listen",
+     "lang": "en-US",
+     "say": "water",
+     "topic": "vocabulary",
+     "q": "Listen and choose the meaning.",
+     "options": [
+      "a liquid we drink",
+      "a kind of bread",
+      "a colour",
+      "a game"
+     ],
+     "answer": 0,
+     "explain": "Water is a liquid we drink every day."
+    },
+    {
+     "type": "listen",
+     "lang": "en-US",
+     "say": "school",
+     "topic": "vocabulary",
+     "q": "Listen and choose the meaning.",
+     "options": [
+      "a place where we learn",
+      "a place to swim",
+      "a kind of fruit",
+      "an animal"
+     ],
+     "answer": 0,
+     "explain": "School is a place where children learn."
+    },
+    {
+     "type": "listen",
+     "lang": "en-US",
+     "say": "teacher",
+     "topic": "vocabulary",
+     "q": "Listen and choose the meaning.",
+     "options": [
+      "a person who teaches",
+      "a person who drives",
+      "a kind of book",
+      "a place"
+     ],
+     "answer": 0,
+     "explain": "A teacher helps students learn."
+    },
+    {
+     "type": "listen",
+     "lang": "en-US",
+     "say": "river",
+     "topic": "vocabulary",
+     "q": "Listen and choose the meaning.",
+     "options": [
+      "water flowing to the sea",
+      "a high mountain",
+      "a small house",
+      "a kind of tree"
+     ],
+     "answer": 0,
+     "explain": "A river is water that flows across the land."
+    },
+    {
+     "type": "listen",
+     "lang": "en-US",
+     "say": "family",
+     "topic": "vocabulary",
+     "q": "Listen and choose the meaning.",
+     "options": [
+      "parents and children",
+      "a kind of food",
+      "a school subject",
+      "a city"
+     ],
+     "answer": 0,
+     "explain": "Family means parents, children and relatives."
+    },
+    {
+     "type": "match",
+     "topic": "Vocabulary",
+     "q": "Match each word with its meaning:",
+     "pairs": [
+      [
+       "big",
+       "كبير"
+      ],
+      [
+       "small",
+       "صغير"
+      ],
+      [
+       "fast",
+       "سريع"
       ]
+     ],
+     "explain": "big = كبير، small = صغير، fast = سريع."
     }
-  ],
-  "core": true
+   ]
+  },
+  {
+   "title": "Adverbs of Frequency",
+   "unit": "Connect 5 · ظروف التكرار",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "كلمة «always» معناها:",
+     "options": [
+      "دائمًا",
+      "أبدًا",
+      "أحيانًا",
+      "نادرًا"
+     ],
+     "answer": 0,
+     "explain": "always = دائمًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "كلمة «never» معناها:",
+     "options": [
+      "أبدًا / مطلقًا",
+      "دائمًا",
+      "غالبًا",
+      "دائمًا تقريبًا"
+     ],
+     "answer": 0,
+     "explain": "never = مطلقًا / أبدًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "I ................ drink water in the morning. (دائمًا)",
+     "options": [
+      "always",
+      "never",
+      "sometimes",
+      "rarely"
+     ],
+     "answer": 0,
+     "explain": "always بتوضع قبل الفعل الأساسي."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "«sometimes» معناها «أحيانًا».",
+     "answer": true,
+     "explain": "sometimes = أحيانًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "She ................ eats fish. (نادرًا)",
+     "options": [
+      "rarely",
+      "always",
+      "usually",
+      "often"
+     ],
+     "answer": 0,
+     "explain": "rarely = نادرًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "كلمة «usually» معناها:",
+     "options": [
+      "عادةً",
+      "أبدًا",
+      "دائمًا",
+      "أحيانًا"
+     ],
+     "answer": 0,
+     "explain": "usually = عادةً / غالبًا."
+    },
+    {
+     "type": "order",
+     "topic": "Sentence",
+     "q": "رتّب الكلمات لتكوين جملة:",
+     "items": [
+      "I",
+      "always",
+      "eat",
+      "breakfast"
+     ],
+     "explain": "الجملة: I always eat breakfast."
+    },
+    {
+     "type": "match",
+     "topic": "Vocabulary",
+     "q": "Match each word with its meaning:",
+     "pairs": [
+      [
+       "teacher",
+       "مدرّس"
+      ],
+      [
+       "doctor",
+       "طبيب"
+      ],
+      [
+       "farmer",
+       "مزارع"
+      ]
+     ],
+     "explain": "teacher مدرّس، doctor طبيب، farmer مزارع."
+    }
+   ]
+  },
+  {
+   "title": "Present Simple",
+   "unit": "Connect 5 · المضارع البسيط",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "I ................ to school every day.",
+     "options": [
+      "go",
+      "goes",
+      "going",
+      "went"
+     ],
+     "answer": 0,
+     "explain": "مع I بنستخدم الفعل بدون إضافة s."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "She ................ English well.",
+     "options": [
+      "speaks",
+      "speak",
+      "speaking",
+      "spoke"
+     ],
+     "answer": 0,
+     "explain": "مع he/she/it بنضيف s للفعل: speaks."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "They ................ TV in the evening.",
+     "options": [
+      "watch",
+      "watches",
+      "watching",
+      "watched"
+     ],
+     "answer": 0,
+     "explain": "مع they بنستخدم الفعل بدون s."
+    },
+    {
+     "type": "tf",
+     "topic": "Grammar",
+     "q": "الجملة «He play football» صحيحة.",
+     "answer": false,
+     "explain": "الصح: He plays football، لأن مع he بنضيف s."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "كلمة «breakfast» معناها:",
+     "options": [
+      "فطار",
+      "غدا",
+      "عشا",
+      "سناك"
+     ],
+     "answer": 0,
+     "explain": "breakfast = وجبة الفطار."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "He ................ up at seven o'clock.",
+     "options": [
+      "wakes",
+      "wake",
+      "waking",
+      "woke"
+     ],
+     "answer": 0,
+     "explain": "مع he بنضيف s: wakes."
+    },
+    {
+     "type": "order",
+     "topic": "Sentence",
+     "q": "رتّب الكلمات لتكوين جملة:",
+     "items": [
+      "I",
+      "go",
+      "to",
+      "school"
+     ],
+     "explain": "الجملة: I go to school."
+    },
+    {
+     "type": "dict",
+     "topic": "Spelling",
+     "q": "Write the missing word: \"I go to ___ every day\".",
+     "answer": "school",
+     "accept": [
+      "School"
+     ],
+     "explain": "school = المدرسة، وبتتكتب s-c-h-o-o-l."
+    }
+   ]
+  },
+  {
+   "title": "Plurals & Articles",
+   "unit": "Connect 5 · الجمع وأدوات النكرة",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Plurals",
+     "q": "جمع كلمة «book»:",
+     "options": [
+      "books",
+      "bookes",
+      "bookies",
+      "book"
+     ],
+     "answer": 0,
+     "explain": "بنضيف s: books."
+    },
+    {
+     "type": "mcq",
+     "topic": "Plurals",
+     "q": "جمع كلمة «box»:",
+     "options": [
+      "boxes",
+      "boxs",
+      "boxies",
+      "boxen"
+     ],
+     "answer": 0,
+     "explain": "الكلمات اللي بتخلص بـ x بنضيف es: boxes."
+    },
+    {
+     "type": "mcq",
+     "topic": "Plurals",
+     "q": "جمع كلمة «man»:",
+     "options": [
+      "men",
+      "mans",
+      "mens",
+      "man"
+     ],
+     "answer": 0,
+     "explain": "man جمعها شاذة: men."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "I have ................ apple.",
+     "options": [
+      "an",
+      "a",
+      "the",
+      "—"
+     ],
+     "answer": 0,
+     "explain": "بنستخدم an قبل الكلمات اللي بتبدأ بحرف متحرك: an apple."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "This is ................ pen.",
+     "options": [
+      "a",
+      "an",
+      "the",
+      "—"
+     ],
+     "answer": 0,
+     "explain": "pen بتبدأ بحرف ساكن، فنستخدم a."
+    },
+    {
+     "type": "tf",
+     "topic": "Plurals",
+     "q": "«childs» هي جمع child الصحيح.",
+     "answer": false,
+     "explain": "الصح: children."
+    },
+    {
+     "type": "mcq",
+     "topic": "Articles",
+     "q": "بنستخدم «an» قبل الكلمات اللي بتبدأ بـ:",
+     "options": [
+      "حرف متحرك (a, e, i, o, u)",
+      "حرف ساكن زي b أو t",
+      "رقم زي 5 أو 10",
+      "اسم علم لشخص"
+     ],
+     "answer": 0,
+     "explain": "an قبل a/e/i/o/u زي an egg, an orange."
+    },
+    {
+     "type": "dict",
+     "topic": "Spelling",
+     "q": "Write the missing word: \"The ___ is blue\".",
+     "answer": "sky",
+     "accept": [],
+     "explain": "sky = السماء."
+    }
+   ]
+  },
+  {
+   "title": "Prepositions & Places",
+   "unit": "Connect 5 · حروف الجر والأماكن",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Prepositions",
+     "q": "The cat is ................ the table. (تحت)",
+     "options": [
+      "under",
+      "on",
+      "in",
+      "over"
+     ],
+     "answer": 0,
+     "explain": "under = تحت."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions",
+     "q": "The book is ................ the bag. (جوه)",
+     "options": [
+      "in",
+      "on",
+      "under",
+      "next to"
+     ],
+     "answer": 0,
+     "explain": "in = جوه."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions",
+     "q": "«next to» معناها:",
+     "options": [
+      "بجانب",
+      "فوق",
+      "تحت",
+      "خلف"
+     ],
+     "answer": 0,
+     "explain": "next to = بجانب."
+    },
+    {
+     "type": "tf",
+     "topic": "Prepositions",
+     "q": "«on» معناها «تحت».",
+     "answer": false,
+     "explain": "on = على سطح حاجة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Prepositions",
+     "q": "The school is ................ the left.",
+     "options": [
+      "on",
+      "in",
+      "at",
+      "under"
+     ],
+     "answer": 0,
+     "explain": "بنقول on the left / on the right."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "«behind the door» معناها:",
+     "options": [
+      "خلف الباب",
+      "فوق الباب",
+      "تحت الباب",
+      "جوه الباب"
+     ],
+     "answer": 0,
+     "explain": "behind = خلف."
+    },
+    {
+     "type": "order",
+     "topic": "Sentence",
+     "q": "رتّب الكلمات لتكوين جملة:",
+     "items": [
+      "The",
+      "cat",
+      "is",
+      "under",
+      "the table"
+     ],
+     "explain": "الجملة: The cat is under the table."
+    }
+   ]
+  },
+  {
+   "title": "Unit 1 — Vocabulary",
+   "unit": "Unit 1 · Food, Nature, and Culture",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« a crocodile » is:",
+     "options": [
+      "تمساح",
+      "سمكة",
+      "عصفور",
+      "ضفدع"
+     ],
+     "answer": 0,
+     "explain": "crocodile = تمساح، من مفردات وحدة الطعام والطبيعة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« a branch » means:",
+     "options": [
+      "فرع في شجرة",
+      "جذر",
+      "ورقة",
+      "زهرة"
+     ],
+     "answer": 0,
+     "explain": "branch = فرع الشجرة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« shade » means:",
+     "options": [
+      "ظل",
+      "ضوء قوي",
+      "مطر",
+      "رياح"
+     ],
+     "answer": 0,
+     "explain": "shade = ظل، مثل ظل الشجرة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« a recipe » is:",
+     "options": [
+      "وصفة طعام",
+      "فاتورة",
+      "تذكرة",
+      "خريطة"
+     ],
+     "answer": 0,
+     "explain": "recipe = وصفة لتحضير طعام."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« a flyer » is:",
+     "options": [
+      "ورقة إعلانية",
+      "كتاب",
+      "مجلة",
+      "خطاب رسمي"
+     ],
+     "answer": 0,
+     "explain": "flyer ورقة صغيرة للدعاية، مثل إعلان مطعم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« selfish » describes someone who:",
+     "options": [
+      "thinks only about himself",
+      "helps everyone",
+      "cares for nature",
+      "works in a team"
+     ],
+     "answer": 0,
+     "explain": "selfish = أناني يفكر في نفسه فقط."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« insects » are:",
+     "options": [
+      "حشرات",
+      "طيور",
+      "أسماك",
+      "زهور"
+     ],
+     "answer": 0,
+     "explain": "insects = حشرات."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« care for » means:",
+     "options": [
+      "يعتني بـ",
+      "يتجاهل",
+      "يبيع",
+      "يكسر"
+     ],
+     "answer": 0,
+     "explain": "care for = يعتني أو يهتم."
+    }
+   ]
+  },
+  {
+   "title": "Unit 1 — Adverbs of frequency",
+   "unit": "Unit 1 · Food, Nature, and Culture",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« always » means:",
+     "options": [
+      "دائمًا",
+      "أبدًا",
+      "أحيانًا",
+      "نادرًا"
+     ],
+     "answer": 0,
+     "explain": "always = دائمًا (100%)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« never » means:",
+     "options": [
+      "أبدًا",
+      "دائمًا",
+      "غالبًا",
+      "أحيانًا"
+     ],
+     "answer": 0,
+     "explain": "never = أبدًا (0%)."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« sometimes » means:",
+     "options": [
+      "أحيانًا",
+      "دائمًا",
+      "أبدًا",
+      "دومًا"
+     ],
+     "answer": 0,
+     "explain": "sometimes = أحيانًا."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« I ___ eat fish on Fridays. » — التكرار المعتاد:",
+     "options": [
+      "always",
+      "never",
+      "not",
+      "no"
+     ],
+     "answer": 0,
+     "explain": "always تعبر عن عادة متكررة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« She ___ eats sweets. » (٠٪) — الكلمة الصحيحة:",
+     "options": [
+      "never",
+      "always",
+      "often",
+      "usually"
+     ],
+     "answer": 0,
+     "explain": "never تعبر عن عدم التكرار."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "ظرف التكرار عادة يأتي:",
+     "options": [
+      "قبل الفعل الرئيسي وبعد فعل be",
+      "في نهاية الجملة فقط",
+      "في بداية السؤال",
+      "لا مكان محدد"
+     ],
+     "answer": 0,
+     "explain": "قبل الفعل الأساسي، وبعد am/is/are."
+    }
+   ]
+  },
+  {
+   "title": "Unit 2 — Body vocabulary",
+   "unit": "Unit 2 · My Healthy Body",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« lungs » are:",
+     "options": [
+      "الرئتان",
+      "الكبد",
+      "المعدة",
+      "القلب"
+     ],
+     "answer": 0,
+     "explain": "lungs = الرئتان، عضو التنفس."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« blood vessels » are:",
+     "options": [
+      "الأوعية الدموية",
+      "العظام",
+      "العضلات",
+      "الأعصاب"
+     ],
+     "answer": 0,
+     "explain": "blood vessels = الأوعية الدموية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« oxygen » is:",
+     "options": [
+      "الأكسجين",
+      "الحديد",
+      "الماء",
+      "الملح"
+     ],
+     "answer": 0,
+     "explain": "oxygen = الأكسجين الذي يحتاجه الجسم."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« nutrients » are:",
+     "options": [
+      "العناصر الغذائية",
+      "الفيتامينات فقط",
+      "الماء فقط",
+      "الأملاح فقط"
+     ],
+     "answer": 0,
+     "explain": "nutrients = العناصر الغذائية المفيدة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« fit » means:",
+     "options": [
+      "لائق بدنيًا",
+      "مريض",
+      "متعب",
+      "كسول"
+     ],
+     "answer": 0,
+     "explain": "fit = في حالة بدنية جيدة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« stressed » means:",
+     "options": [
+      "متوتر",
+      "مرتاح",
+      "سعيد",
+      "نشيط"
+     ],
+     "answer": 0,
+     "explain": "stressed = تحت ضغط أو توتر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« mental health » means:",
+     "options": [
+      "الصحة النفسية",
+      "صحة العظام",
+      "صحة الأسنان",
+      "صحة الجلد"
+     ],
+     "answer": 0,
+     "explain": "mental health = الصحة النفسية."
+    }
+   ]
+  },
+  {
+   "title": "Unit 2 — a/an, some/any",
+   "unit": "Unit 2 · My Healthy Body",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« I eat ___ apple every day. »",
+     "options": [
+      "an",
+      "a",
+      "some",
+      "any"
+     ],
+     "answer": 0,
+     "explain": "قبل حرف متحرك نستخدم an."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« She has ___ orange. »",
+     "options": [
+      "an",
+      "a",
+      "the",
+      "some"
+     ],
+     "answer": 0,
+     "explain": "orange تبدأ بحرف متحرك، فنستخدم an."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« There is ___ milk in the fridge. »",
+     "options": [
+      "some",
+      "any",
+      "a",
+      "an"
+     ],
+     "answer": 0,
+     "explain": "some في الجمل المثبتة مع غير المعدود."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« Is there ___ water? »",
+     "options": [
+      "any",
+      "some",
+      "a",
+      "an"
+     ],
+     "answer": 0,
+     "explain": "any في السؤال والنفي."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« I don't have ___ money. »",
+     "options": [
+      "any",
+      "some",
+      "a",
+      "an"
+     ],
+     "answer": 0,
+     "explain": "في النفي نستخدم any."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« a » تُستخدم قبل:",
+     "options": [
+      "اسم مفرد يبدأ بحرف ساكن",
+      "جمع",
+      "غير معدود",
+      "حرف متحرك"
+     ],
+     "answer": 0,
+     "explain": "a قبل الساكن، an قبل المتحرك."
+    }
+   ]
+  },
+  {
+   "title": "Unit 3 — Weather and past simple",
+   "unit": "Unit 3 · When Nature Changes",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« a flood » is:",
+     "options": [
+      "فيضان",
+      "جفاف",
+      "عاصفة ثلجية",
+      "زلزال"
+     ],
+     "answer": 0,
+     "explain": "flood = فيضان."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« a drought » is:",
+     "options": [
+      "جفاف",
+      "فيضان",
+      "حرارة شديدة",
+      "عاصفة"
+     ],
+     "answer": 0,
+     "explain": "drought = جفاف بسبب قلة المطر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« a heatwave » is:",
+     "options": [
+      "موجة حارة",
+      "موجة برد",
+      "أمطار غزيرة",
+      "رياح شديدة"
+     ],
+     "answer": 0,
+     "explain": "heatwave = موجة حرارة شديدة."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« Yesterday, it ___ heavily. » (past of rain)",
+     "options": [
+      "rained",
+      "rains",
+      "raining",
+      "rain"
+     ],
+     "answer": 0,
+     "explain": "الماضي البسيط: rained."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« They ___ go to school yesterday. » (negative)",
+     "options": [
+      "didn't",
+      "don't",
+      "doesn't",
+      "aren't"
+     ],
+     "answer": 0,
+     "explain": "النفي في الماضي: didn't + المصدر."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« ___ you see the storm? » (past question)",
+     "options": [
+      "Did",
+      "Do",
+      "Does",
+      "Are"
+     ],
+     "answer": 0,
+     "explain": "السؤال في الماضي يبدأ بـ Did."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« Where ___ you go last week? »",
+     "options": [
+      "did",
+      "do",
+      "does",
+      "are"
+     ],
+     "answer": 0,
+     "explain": "Wh-question في الماضي تستخدم did."
+    }
+   ]
+  },
+  {
+   "title": "Unit 4 — Places and prepositions of time",
+   "unit": "Unit 4 · My Community",
+   "questions": [
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« a bakery » is a place where you buy:",
+     "options": [
+      "خبز",
+      "كتب",
+      "أدوية",
+      "ملابس"
+     ],
+     "answer": 0,
+     "explain": "bakery = مخبز."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« a supermarket » is:",
+     "options": [
+      "سوبر ماركت",
+      "مستشفى",
+      "مدرسة",
+      "محطة"
+     ],
+     "answer": 0,
+     "explain": "supermarket = متجر كبير للمواد الغذائية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« a community center » is:",
+     "options": [
+      "مركز خدمة المجتمع",
+      "مصنع",
+      "مطار",
+      "بنك"
+     ],
+     "answer": 0,
+     "explain": "community center مكان للأنشطة والخدمات المجتمعية."
+    },
+    {
+     "type": "mcq",
+     "topic": "Vocabulary",
+     "q": "« a barn » is:",
+     "options": [
+      "مخزن أو حظيرة للماشية والغلال",
+      "مكتب",
+      "مقهى",
+      "مكتبة"
+     ],
+     "answer": 0,
+     "explain": "barn = حظيرة/مخزن في الريف."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« We meet ___ Friday. » — حرف الزمن الصحيح:",
+     "options": [
+      "on",
+      "in",
+      "at",
+      "by"
+     ],
+     "answer": 0,
+     "explain": "مع أيام الأسبوع نستخدم on."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« The class starts ___ 9 o'clock. »",
+     "options": [
+      "at",
+      "in",
+      "on",
+      "for"
+     ],
+     "answer": 0,
+     "explain": "مع الساعة نستخدم at."
+    },
+    {
+     "type": "mcq",
+     "topic": "Grammar",
+     "q": "« It is hot ___ summer. »",
+     "options": [
+      "in",
+      "on",
+      "at",
+      "to"
+     ],
+     "answer": 0,
+     "explain": "مع الفصول والشهور نستخدم in."
+    }
+   ]
+  }
+ ],
+ "core": true
 }
