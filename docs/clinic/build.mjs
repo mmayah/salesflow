@@ -9,6 +9,7 @@ const SCRIPTS = [
   'core/registry.js',
   'core/store.js',
   'modules/clinic/index.js',
+  'modules/clinic/reports.js',
   'drugs-data.js',
   'app.js'
 ];
