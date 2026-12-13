@@ -720,12 +720,18 @@ function render() {
   }
   document.body.classList.remove('no-auth');
   let html = '';
+  /* شريط حالة: أوفلاين ولا متصل */
+  const strip = !SRV.on
+    ? '<div style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:12.5px;display:flex;gap:8px;align-items:center;justify-content:space-between">' +
+      '<span>⚡ أوفلاين — كل حاجة بتتحفظ على الجهاز ده' + (srvBase() ? '' : ' · مفيش سيرفر مربوط') + '</span>' +
+      '<button class="btn ghost sm" data-act="srv-link" style="padding:4px 10px;font-size:12px">' + (srvBase() ? 'ربط تاني' : 'ربط سيرفر') + '</button></div>'
+    : '';
   const scr = REG.screen(r.name);
   if (r.name === 'settings' && !can('settings')) html = noPerm();
   else if (scr) html = scr(r.arg);
   else if (r.name === 'audit') html = viewAudit();
   else html = REG.screen('queue') ? REG.screen('queue')() : noPerm();
-  q('#app').innerHTML = html;
+  q('#app').innerHTML = strip + html;
   renderTabs(r.name);
   const hook = REG.screenHook(r.name);
   if (hook && hook.after) hook.after(r.arg);
