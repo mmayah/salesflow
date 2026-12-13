@@ -437,14 +437,7 @@ html.dark .att-th{background-color:#0f1829}
 <body>
 <div id="app"></div>
 
-<nav id="tabbar">
-  <a class="tab" data-tab="queue" href="#/queue"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span><b>الدور</b></a>
-  <a class="tab" data-tab="booking" href="#/booking"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></span><b>حجز</b></a>
-  <a class="tab" data-tab="patients" href="#/patients"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3.2 2.5-5.2 5.5-5.2s5.5 2 5.5 5.2"/><path d="M16 5.5a3 3 0 010 5.6M17.5 20c0-2.2-.6-3.6-1.7-4.6"/></svg></span><b>المرضى</b></a>
-  <a class="tab" data-tab="drugs" href="#/drugs"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/></svg></span><b>الأدوية</b></a>
-  <a class="tab" data-tab="reports" href="#/reports"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><b>تقارير</b></a>
-  <a class="tab" data-tab="settings" href="#/settings"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2M12 18.5v2M4.2 7.5l1.7 1M18.1 15.5l1.7 1M4.2 16.5l1.7-1M18.1 8.5l1.7-1"/></svg></span><b>الإعدادات</b></a>
-</nav>
+<nav id="tabbar"></nav>
 
 <div id="appFoot"></div>
 
@@ -452,6 +445,166 @@ html.dark .att-th{background-color:#0f1829}
 <div id="print"></div>
 <div id="toast"></div>
 <script>
+/* ===== core/registry.js ===== */
+/* ============================================================
+   Clinic Core — سجل الوحدات والصلاحيات (module registry)
+   الطبقة اللي بتخلي نفس البرنامج يشتغل كعيادة أو هوسبيتال:
+   كل وحدة (module) بتسجل نفسها: تاباتها، شاشاتها، صلاحياتها.
+   الكور مالوش أي كود خاص بالعيادة أو الهوسبيتال.
+   ============================================================ */
+(function (global) {
+  'use strict';
+
+  const Core = {
+    version: '1.0.0',
+    roles: {},        /* key -> { label, perms:Set } */
+    modules: {},      /* id  -> { id, label, edition, enabledByDefault, tabs[], screens{} } */
+    screens: {},      /* route name -> render fn */
+    tabs: [],         /* { id, label, icon, perm, module, order } */
+
+    /* ---------- roles / permissions ---------- */
+    registerRole: function (key, def) {
+      if (!key) throw new Error('role key required');
+      this.roles[key] = { key: key, label: (def && def.label) || key, perms: new Set((def && def.perms) || []) };
+      return this.roles[key];
+    },
+    extendRole: function (key, perms) {
+      const r = this.roles[key];
+      if (!r) throw new Error('unknown role: ' + key);
+      (perms || []).forEach(p => r.perms.add(p));
+      return r;
+    },
+    roleLabel: function (key) { return (this.roles[key] && this.roles[key].label) || key || ''; },
+    can: function (role, perm) {
+      const r = this.roles[role];
+      if (!r) return false;
+      if (r.perms.has('*')) return true;
+      return r.perms.has(perm);
+    },
+
+    /* ---------- modules ---------- */
+    registerModule: function (def) {
+      if (!def || !def.id) throw new Error('module id required');
+      const mod = Object.assign({ label: def.id, edition: 'clinic', enabledByDefault: false, tabs: [], screens: {} }, def);
+      this.modules[mod.id] = mod;
+      (mod.tabs || []).forEach(t => {
+        this.tabs.push(Object.assign({ module: mod.id }, t));
+      });
+      Object.keys(mod.screens || {}).forEach(name => { this.screens[name] = mod.screens[name]; });
+      return mod;
+    },
+    /* شاشة إضافية لوحدة موجودة (بعد التسجيل) */
+    addScreen: function (name, fn, moduleId) {
+      this.screens[name] = fn;
+      return fn;
+    },
+    isEnabled: function (id, flags) {
+      const m = this.modules[id];
+      if (!m) return false;
+      if (flags && typeof flags[id] === 'boolean') return flags[id];
+      return !!m.enabledByDefault;
+    },
+    enabledModules: function (flags) {
+      return Object.keys(this.modules).filter(id => this.isEnabled(id, flags));
+    },
+    tabsFor: function (role, flags) {
+      return this.tabs
+        .filter(t => this.isEnabled(t.module, flags) && (!t.perm || this.can(role, t.perm)))
+        .sort((a, b) => (a.order || 0) - (b.order || 0));
+    },
+    screen: function (name) { return this.screens[name] || null; }
+  };
+
+  global.ClinicCore = Core;
+})(window);
+
+
+/* ===== core/store.js ===== */
+/* ============================================================
+   Clinic Core — طبقة البيانات (store)
+   أي وحدة بتقرأ/تكتب من هنا، مش من الـ db مباشرة.
+   ============================================================ */
+(function (global) {
+  'use strict';
+  const Core = global.ClinicCore;
+  if (!Core) throw new Error('registry.js لازم يتحمل قبل store.js');
+
+  const listeners = [];
+  const COLLECTIONS = ['patients', 'appts', 'visits', 'drugs', 'users', 'audit'];
+
+  Core.store = {
+    db: null,
+    _save: null,
+
+    attach: function (db) { this.db = db; return this; },
+    bindSave: function (fn) { this._save = fn; return this; },
+
+    on: function (fn) { if (typeof fn === 'function') listeners.push(fn); return this; },
+    emit: function (what) {
+      listeners.forEach(f => { try { f(what); } catch (e) { } });
+    },
+
+    list: function (name) {
+      if (!this.db) return [];
+      if (COLLECTIONS.indexOf(name) !== -1) {
+        if (!Array.isArray(this.db[name])) this.db[name] = [];
+        return this.db[name];
+      }
+      return this.db[name] || null;
+    },
+    byId: function (name, id) {
+      const arr = this.list(name);
+      return Array.isArray(arr) ? (arr.find(r => r && r.id === id) || null) : null;
+    },
+    upsert: function (name, rec) {
+      if (!rec || !rec.id) throw new Error('record needs id');
+      const arr = this.list(name);
+      const i = arr.findIndex(r => r && r.id === rec.id);
+      if (i === -1) arr.push(rec); else arr[i] = Object.assign({}, arr[i], rec);
+      this.emit(name);
+      return rec;
+    },
+    remove: function (name, id) {
+      const arr = this.list(name);
+      const i = arr.findIndex(r => r && r.id === id);
+      if (i !== -1) { arr.splice(i, 1); this.emit(name); return true; }
+      return false;
+    },
+    save: function () {
+      if (typeof this._save === 'function') this._save();
+      this.emit('save');
+    },
+    collections: COLLECTIONS.slice()
+  };
+})(window);
+
+
+/* ===== modules/clinic/index.js ===== */
+/* ============================================================
+   وحدة العيادة — تاباتها وصلاحياتها وشاشاتها
+   (شاشات العيادة نفسها لسه في app.js — المرحلة (ب) بتنقلها هنا)
+   ============================================================ */
+(function (C) {
+  'use strict';
+
+  C.registerModule({
+    id: 'clinic',
+    label: 'العيادة',
+    edition: 'clinic',
+    enabledByDefault: true,
+    tabs: [
+      { id: 'queue', label: 'الدور', perm: 'queue', order: 1, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>' },
+      { id: 'booking', label: 'حجز', perm: 'booking', order: 2, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>' },
+      { id: 'patients', label: 'المرضى', perm: 'patients', order: 3, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3.2 2.5-5.2 5.5-5.2s5.5 2 5.5 5.2"/><path d="M16 5.5a3 3 0 010 5.6M17.5 20c0-2.2-.6-3.6-1.7-4.6"/></svg>' },
+      { id: 'drugs', label: 'الأدوية', perm: 'drugs', order: 4, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/></svg>' },
+      { id: 'reports', label: 'تقارير', perm: 'reports', order: 5, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>' },
+      { id: 'settings', label: 'الإعدادات', perm: 'settings', order: 6, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2M12 18.5v2M4.2 7.5l1.7 1M18.1 15.5l1.7 1M4.2 16.5l1.7-1M18.1 8.5l1.7-1"/></svg>' }
+    ]
+  });
+})(window.ClinicCore);
+
+
+/* ===== drugs-data.js ===== */
 /* ============================================================
    قاعدة الأدوية المصرية — وحدة بيانات مستقلة (توصل أوفلاين مع البرنامج)
    كل سطر: [الاسم التجاري, الشكل الدوائي, التخصص, الجرعة, التكرار, المدة, الطريق, المادة الفعالة]
@@ -937,8 +1090,8 @@ const DRUGS_DB = [
   ["ضمادة لاصقة مطهرة", "ضمادة", "عام", "واحدة", "تغيير يومي", "حسب الحاجة", "موضعي", "بوفيدون أيودين"],
 ];
 
-</script>
-<script>
+
+/* ===== app.js ===== */
 /* ============================================================
    نظام إدارة العيادة — Clinic Management (offline-first, Arabic RTL)
    ============================================================ */
@@ -1128,7 +1281,7 @@ function blankDB() {
   return {
     v: 1,
     clinic: { name: 'العيادة', doctor: 'د. ', spec: '', address: '', phone: '', footer: '', logo: '' },
-    settings: { fee: 100, currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, fontFamily: 'system', accent: 'royal', paper: 'a4', devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
+    settings: { fee: 100, currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, fontFamily: 'system', accent: 'royal', paper: 'a4', modules: { clinic: true }, devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
     users: [], audit: [],
     patients: [], appts: [], visits: [],
     drugs: drugSeed(),
@@ -1334,12 +1487,25 @@ function gamaMark(cls) { return '<span class="gama-mark ' + (cls || 'gama-xs') +
 /* ---------------- users, roles, session, audit ---------------- */
 const SKEY = 'clinic_session_v1';
 let SESSION = null;
-const ROLE_LABEL = { manager: 'مدير', reception: 'استقبال', doctor: 'دكتور' };
-const PERMS = {
-  manager: ['queue', 'booking', 'patients', 'drugs', 'reports', 'settings', 'visit', 'money', 'audit', 'users'],
-  reception: ['queue', 'booking', 'patients', 'money', 'reports', 'ticket', 'receipt', 'print-file'],
-  doctor: ['queue', 'patients', 'drugs', 'visit', 'rx', 'print-visit', 'print-file']
-};
+const REG = window.ClinicCore;
+const ROLE_LABEL = {};
+const PERMS = {};
+(function registerClinicRoles() {
+  REG.registerRole('manager', { label: 'مدير', perms: ['queue', 'booking', 'patients', 'drugs', 'reports', 'settings', 'visit', 'money', 'audit', 'users'] });
+  REG.registerRole('reception', { label: 'استقبال', perms: ['queue', 'booking', 'patients', 'money', 'reports', 'ticket', 'receipt', 'print-file'] });
+  REG.registerRole('doctor', { label: 'دكتور', perms: ['queue', 'patients', 'drugs', 'visit', 'rx', 'print-visit', 'print-file'] });
+  Object.keys(REG.roles).forEach(function (k) {
+    ROLE_LABEL[k] = REG.roles[k].label;
+    PERMS[k] = Array.from(REG.roles[k].perms);
+  });
+})();
+function moduleFlags() { return (db.settings && db.settings.modules) || {}; }
+function syncRoleMaps() {
+  Object.keys(REG.roles).forEach(function (k) {
+    ROLE_LABEL[k] = REG.roles[k].label;
+    PERMS[k] = Array.from(REG.roles[k].perms);
+  });
+}
 function loadSession() { try { SESSION = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { SESSION = null; } }
 function saveSession() { try { localStorage.setItem(SKEY, JSON.stringify(SESSION)); } catch (e) { } }
 function me() {
@@ -1347,7 +1513,7 @@ function me() {
   const u = db.users.find(x => x.id === SESSION.userId);
   return (u && u.active !== false) ? u : null;
 }
-function can(p) { const u = me(); return !!u && (PERMS[u.role] || []).indexOf(p) !== -1; }
+function can(p) { const u = me(); return !!u && REG.can(u.role, p); }
 function audit(action, detail) {
   const u = me();
   db.audit.unshift({
@@ -1582,6 +1748,33 @@ const TABS = [
   ['reports', '📊', 'تقارير'],
   ['settings', '⚙️', 'الإعدادات']
 ];
+
+/* ---------------- module registry glue ---------------- */
+function renderTabs(activeName) {
+  const bar = q('#tabbar');
+  if (!bar) return;
+  const role = (me() || {}).role;
+  const tabs = REG.tabsFor(role, moduleFlags());
+  const active = (activeName === 'visit' || activeName === 'patient') ? '' : activeName;
+  bar.innerHTML = tabs.map(function (t) {
+    return '<a class="tab' + (t.id === active ? ' on' : '') + '" data-tab="' + t.id + '" href="#/' + t.id + '">' +
+      '<span class="ic">' + (t.icon || '') + '</span><b>' + esc(t.label) + '</b></a>';
+  }).join('');
+}
+let screensRegistered = false;
+function registerClinicScreens() {
+  if (screensRegistered) return;
+  screensRegistered = true;
+  REG.addScreen('queue', viewQueue, 'clinic');
+  REG.addScreen('booking', viewBooking, 'clinic');
+  REG.addScreen('patients', viewPatients, 'clinic');
+  REG.addScreen('drugs', viewDrugs, 'clinic');
+  REG.addScreen('reports', viewReports, 'clinic');
+  REG.addScreen('settings', viewSettings, 'clinic');
+  REG.addScreen('visit', viewVisit, 'clinic');
+  REG.addScreen('patient', viewPatient, 'clinic');
+}
+
 function render() {
   const r = route();
   const foot = q('#appFoot');
@@ -1600,21 +1793,13 @@ function render() {
   }
   document.body.classList.remove('no-auth');
   let html = '';
-  if (r.name === 'visit') html = viewVisit(r.arg);
-  else if (r.name === 'patient') html = viewPatient(r.arg);
-  else if (r.name === 'booking') html = viewBooking();
-  else if (r.name === 'patients') html = viewPatients();
-  else if (r.name === 'drugs') html = viewDrugs();
-  else if (r.name === 'reports') html = viewReports();
-  else if (r.name === 'settings') html = can('settings') ? viewSettings() : noPerm();
+  const scr = REG.screen(r.name);
+  if (r.name === 'settings' && !can('settings')) html = noPerm();
+  else if (scr) html = scr(r.arg);
   else if (r.name === 'audit') html = viewAudit();
-  else html = viewQueue();
+  else html = REG.screen('queue') ? REG.screen('queue')() : viewQueue();
   q('#app').innerHTML = html;
-  qa('#tabbar .tab').forEach(t => {
-    const ok = (PERMS[me().role] || []).indexOf(t.dataset.tab) !== -1;
-    t.style.display = ok ? '' : 'none';
-    t.classList.toggle('on', ok && t.dataset.tab === (r.name === 'visit' || r.name === 'patient' ? '' : r.name));
-  });
+  renderTabs(r.name);
   if (r.name === 'visit') afterVisitRender();
   if (r.name === 'patient') renderAtts(r.arg);
   if (r.name === 'settings') storageInfo();
@@ -2908,6 +3093,15 @@ function viewSettings() {
     '<button class="btn danger sm" data-act="logout">خروج من الحساب (' + esc((me() || {}).name || '') + ')</button>' +
     '</div>' +
     '<div class="card">' +
+    '<h3>وحدات البرنامج</h3>' +
+    Object.keys(REG.modules).map(function (id) {
+      const m = REG.modules[id], on = REG.isEnabled(id, s.modules || {});
+      return '<div class="r-row"><span>' + esc(m.label) + '<div class="muted" style="font-size:11.5px">' + esc(m.edition) + '</div></span>' +
+        '<button class="btn ghost sm" data-act="toggle-module" data-id="' + id + '">' + (on ? 'مفعّلة ✓' : 'مقفولة') + '</button></div>';
+    }).join('') +
+    '<p class="hint">نسخة العيادة بتشغّل وحدة العيادة بس. وحدات الهوسبيتال بتتضاف هنا وتشتغل بنفس البرنامج ونفس السيرفر.</p>' +
+    '</div>' +
+    '<div class="card">' +
     '<h3>سيرفر العيادة</h3>' +
     srvCard() +
     '</div>' +
@@ -3110,6 +3304,16 @@ document.addEventListener('click', function (ev) {
     case 'save-user': saveUser(q('#sheetHost').dataset.user || ''); break;
     case 'open-audit': go('/audit'); break;
     case 'set-theme2': setAppTheme(el.dataset.theme); break;
+    case 'toggle-module': {
+      const id = el.dataset.id;
+      if (!REG.modules[id]) break;
+      db.settings.modules = db.settings.modules || {};
+      const now = !REG.isEnabled(id, db.settings.modules);
+      db.settings.modules[id] = now;
+      save(); render(); audit('تشغيل/إيقاف وحدة', id + ' → ' + (now ? 'مفعّلة' : 'مقفولة'));
+      toast(now ? 'الوحدة اشتغلت' : 'الوحدة اتقفلت');
+      break;
+    }
     case 'save-settings': saveSettings(); break;
     case 'save-dev': saveDev(); break;
     case 'set-theme': setTheme(el.dataset.theme); break;
@@ -3167,6 +3371,8 @@ document.addEventListener('change', function (ev) {
 function boot() {
   load();
   loadSession();
+  if (window.ClinicCore && ClinicCore.store) { ClinicCore.store.attach(db); ClinicCore.store.bindSave(save); }
+  registerClinicScreens();
   srvProbe().then(async function (on) {
     if (on) {
       if (SESSION) {
