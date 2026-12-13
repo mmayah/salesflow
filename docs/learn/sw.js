@@ -1,8 +1,8 @@
 /* نجّوم المذاكرة — service worker: أوفلاين كامل + تحديث محتوى */
-var CACHE = 'nogoom-v186';
+var CACHE = 'nogoom-v187';
 var SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
-  'js/state.js', 'js/audio.js', 'js/content.js', 'js/app.js', 'js/games.js', 'js/minigames.js',
+  'js/state.js', 'js/audio.js', 'js/content.js', 'js/app.js', 'js/games.js', 'js/minigames.js', 'js/tofas-data.js', 'js/tofas.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'content/index.json'
 ];
