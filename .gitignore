@@ -11,3 +11,11 @@ server-nahhas/updater.js
 server-nahhas/apply-update.js
 server-nahhas/rollback.js
 server-nahhas/rollback-now.js
+
+# android: web app copied in at build time
+android-clinic/app/src/main/assets/www/
+android-clinic/local.properties
+android-clinic/.gradle/
+android-clinic/app/build/
+android-clinic/build/
+*.apk
