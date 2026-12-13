@@ -911,12 +911,93 @@ async function srvPush(retry) {
     if (r.ok) { const j = await r.json(); if (j && j.version) { SRV.version = j.version; SRV.last = new Date(); } }
   } catch (e) { } finally { SRV.busy = false; }
 }
+let SRVINFO = null, srvInfoBusy = false;
+function srvInfoLoad(force) {
+  if (!SRV.on || srvInfoBusy) return Promise.resolve(SRVINFO);
+  if (SRVINFO && !force) return Promise.resolve(SRVINFO);
+  srvInfoBusy = true;
+  return fetch('api/info', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { if (j) SRVINFO = j; })
+    .catch(function () { })
+    .then(function () { srvInfoBusy = false; return SRVINFO; });
+}
+const arDate = iso => { try { return new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return iso || '—'; } };
+
 function srvCard() {
   if (!SRV.on) return '<p class="muted" style="font-size:12.5px">البرنامج شغال محلي على الجهاز ده بس (مفيش سيرفر عيادة متصل).</p>';
+  if (!SRVINFO) { srvInfoLoad(true).then(function () { render(); }); }
+  const I = SRVINFO || {};
+  const lb = I.lastBackup || {};
   return '<div class="r-row"><span>سيرفر العيادة</span><b>متصل ✓</b></div>' +
+    '<div class="r-row"><span>إصدار البرنامج على السيرفر</span><b>' + esc(I.ver || '—') + '</b></div>' +
     '<div class="r-row"><span>نسخة البيانات</span><b>' + SRV.version + '</b></div>' +
-    '<div class="r-row"><span>آخر مزامنة</span><b>' + (SRV.last ? esc(SRV.last.toLocaleTimeString('ar-EG')) : '—') + '</b></div>' +
-    '<p class="hint">كل الأجهزة على نفس شبكة العيادة بتشوف نفس البيانات. صفحة الانضمام فيها QR: <a href="join" target="_blank">join</a></p>';
+    '<div class="r-row"><span>آخر مزامنة من الجهاز ده</span><b>' + (SRV.last ? esc(SRV.last.toLocaleTimeString('ar-EG')) : '—') + '</b></div>' +
+    '<div class="r-row"><span>آخر نسخة احتياطية</span><b>' + (lb.at ? esc(arDate(lb.at)) + ' · ' + esc(lb.tag || '') : '—') + '</b></div>' +
+    '<div class="r-row"><span>النسخ الاحتياطية</span><b>' + num(I.backups) + ' + ' + num(I.dbSnapshots) + ' نسخة قاعدة بيانات</b></div>' +
+    '<div class="r-row"><span>مسار البيانات على السيرفر</span><b style="direction:ltr;font-size:11px">' + esc(I.dataPath || '—') + '</b></div>' +
+    '<div class="btns" style="margin-top:10px">' +
+    '<button class="btn ghost sm" data-act="srv-backup">نسخة احتياطية الآن</button>' +
+    '<button class="btn ghost sm" data-act="srv-update">تحديث البرنامج</button>' +
+    '<button class="btn ghost sm" data-act="srv-update-file">تحديث من ملف</button>' +
+    '<button class="btn ghost sm" data-act="srv-rollback">رجوع للنسخة السابقة</button>' +
+    '<button class="btn ghost sm" data-act="srv-join">صفحة الانضمام (QR)</button>' +
+    '<button class="btn ghost sm" data-act="srv-refresh">تحديث البيانات</button>' +
+    '</div>' +
+    '<input type="file" id="updFile" accept=".zip" style="display:none">' +
+    '<p class="hint">كل الأجهزة على نفس شبكة العيادة بتشوف نفس البيانات. التحديث بياخد نسخة احتياطية الأول وبيستبدل ملفات البرنامج بس — البيانات مش بتتلمس.</p>';
+}
+
+async function srvBackupNow() {
+  try {
+    const r = await fetch('api/backup', { method: 'POST' });
+    const j = await r.json();
+    if (j && j.ok) { toast('اتعملت نسخة احتياطية'); audit('نسخة احتياطية', j.file || ''); }
+    else toast('النسخة الاحتياطية فشلت');
+  } catch (e) { toast('مش قادر أوصل للسيرفر'); }
+  await srvInfoLoad(true); render();
+}
+
+async function srvUpdateCheck() {
+  let j = null;
+  try {
+    const r = await fetch('api/update/check', { method: 'POST' });
+    j = await r.json();
+  } catch (e) { return uiAlert('error', 'مش قادر يتحقق من التحديث', 'اتأكد إن السيرفر شغال والإنترنت متاح على الجهاز اللي عليه السيرفر.'); }
+  if (!j || !j.ok) return uiAlert('error', 'التحديث مش متاح', (j && j.error) || 'حاول تاني بعد شوية.');
+  if (!j.newer) return uiAlert('success', 'أنت على آخر إصدار', 'الإصدار اللي عندك (' + (j.current || (SRVINFO && SRVINFO.ver) || '') + ') هو آخر إصدار معتمد.');
+  const okGo = await uiConfirm('فيه إصدار جديد ' + j.latest, 'البرنامج هينزّل التحديث، ياخد نسخة احتياطية من البيانات الأول، يقفل، يستبدل ملفات البرنامج بس، ويفتح تاني. البيانات مش بتتلمس. تحب نكمل؟', { okText: 'حدّث' });
+  if (!okGo) return;
+  toast('بنزّل التحديث… ممكن ياخد دقيقة');
+  try {
+    const r2 = await fetch('api/update/apply', { method: 'POST' });
+    const j2 = await r2.json();
+    if (j2 && j2.ok) { audit('تحديث البرنامج', (j2.from || '') + ' ← ' + (j2.to || '')); return uiAlert('success', 'التحديث اتطبق', 'البرنامج هيفتح تاني لوحده بعد لحظات. لو مافتحش، دبل كليك على start.cmd.'); }
+    return uiAlert('error', 'التحديث فشل', (j2 && j2.error) || 'البيانات زي ما هي. حاول تاني أو استخدم «تحديث من ملف».');
+  } catch (e) { return uiAlert('error', 'التحديث فشل', 'الاتصال بالسيرفر اتقطع أثناء التحديث. البيانات زي ما هي — افتح البرنامج تاني وشوف.'); }
+}
+
+async function srvUpdateFromFile(file) {
+  if (!file) return;
+  const okGo = await uiConfirm('تحديث من ملف', 'هيتم التحقق من الملف، وأخذ نسخة احتياطية، واستبدال ملفات البرنامج بس. البيانات مش بتتلمس. نكمل؟', { okText: 'حدّث' });
+  if (!okGo) return;
+  toast('بنرفع الملف…');
+  try {
+    const r = await fetch('api/update/file', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+    const j = await r.json();
+    if (j && j.ok) return uiAlert('success', 'التحديث اتطبق', 'البرنامج هيفتح تاني لوحده بعد لحظات.');
+    return uiAlert('error', 'التحديث فشل', (j && j.error) || 'الملف مش صالح.');
+  } catch (e) { return uiAlert('error', 'التحديث فشل', 'الاتصال اتقطع أثناء رفع الملف.'); }
+}
+
+async function srvRollback() {
+  const okGo = await uiConfirm('رجوع للنسخة السابقة', 'هيرجع ملفات البرنامج اللي كانت قبل آخر تحديث. البيانات الحالية بتتنسخ الأول وبعدين ترجع قاعدة البيانات اللي قبل التحديث. متأكد؟', { danger: true, okText: 'ارجع' });
+  if (!okGo) return;
+  try {
+    const r = await fetch('api/update/rollback', { method: 'POST' });
+    const j = await r.json();
+    if (j && j.ok) { audit('رجوع للنسخة السابقة', String(j.to || '')); return uiAlert('success', 'رجعت للنسخة السابقة', 'البرنامج هيفتح تاني لوحده بعد لحظات.'); }
+    return uiAlert('error', 'الرجوع فشل', (j && j.error) || 'مفيش نسخة سابقة محفوظة.');
+  } catch (e) { return uiAlert('error', 'الرجوع فشل', 'الاتصال بالسيرفر اتقطع.'); }
 }
 
 /* ---------------- medical attachments (IndexedDB) ---------------- */
@@ -1112,6 +1193,12 @@ document.addEventListener('click', async function (ev) {
     case 'set-font': setFont(el.dataset.scale); break;
     case 'set-font-family': setFontFamily(el.dataset.font); break;
     case 'set-paper': setPaper(el.dataset.paper); break;
+    case 'srv-backup': srvBackupNow(); break;
+    case 'srv-update': srvUpdateCheck(); break;
+    case 'srv-update-file': { const i = q('#updFile'); if (i) i.click(); break; }
+    case 'srv-rollback': srvRollback(); break;
+    case 'srv-join': window.open('join', '_blank'); break;
+    case 'srv-refresh': await srvInfoLoad(true); render(); toast('اتحدث'); break;
     case 'pick-logo': { const i = q('#logoFile'); if (i) i.click(); break; }
     case 'del-logo': { db.clinic.logo = ''; save(); render(); toast('تم مسح اللوجو'); break; }
     case 'demo': {
@@ -1137,6 +1224,7 @@ document.addEventListener('input', function (ev) {
 document.addEventListener('change', function (ev) {
   if (ev.target.id === 'importFile' && ev.target.files && ev.target.files[0]) importData(ev.target.files[0]);
   if (ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) handleLogo(ev.target.files[0]);
+  if (ev.target.id === 'updFile' && ev.target.files && ev.target.files[0]) srvUpdateFromFile(ev.target.files[0]);
 });
 
 /* ---------------- boot ---------------- */
@@ -1303,6 +1391,10 @@ function boot() {
     srvPushSoon: srvPushSoon,
     srvPush: srvPush,
     srvCard: srvCard,
+    srvInfoLoad: srvInfoLoad,
+    srvBackupNow: srvBackupNow,
+    srvUpdateCheck: srvUpdateCheck,
+    srvRollback: srvRollback,
     ATT_KIND: ATT_KIND,
     get idbP() { return idbP; },
     set idbP(v) { idbP = v; },
