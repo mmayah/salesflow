@@ -34,7 +34,7 @@ function VAging(){const s=store(),rows=agingRows(s);
  let h='<div class=wlcm>⏳ أعمار الديون <small>· المديونية موزّعة على عمر كل فاتورة</small></div>'
  +'<div class=cards><div class=card><small>إجمالي المديونيات</small><b class=over>'+num(T.total)+'</b></div><div class=card><small>عدد العملاء المدينين</small><b>'+rows.length+'</b></div></div>'
  +locBar(agingGov,agingArea,'setAgingGov','setAgingArea')
- +'<div class="bar2 noprint"><button class=add sm onclick="printAs(\'portrait\')">🖨 طباعة / PDF</button> <button class="add sm grey" onclick="exportAgingXlsx()">💾 إكسل</button></div>'
+ +'<div class="bar2 noprint"><button class=add sm onclick="printAs(\'portrait\')">🖨 طباعة / PDF</button> <button class="add sm grey" onclick="exportAgingXlsx()">🗎 إكسل</button></div>'
  +'<div class="sec noprint">'+(rows.length?rows.map(r=>'<div class=dcard><div class=row onclick="go(\'cust-'+r.c.id+'\')"><span class=g><b>'+esc(r.c.name)+'</b> <small>'+esc(r.c.gov||'')+(r.A.oldest?' · أقدم فاتورة '+r.A.oldest.days+' يوم':'')+'</small></span><b class=over>'+num(r.A.total)+'</b></div>'+grid(r.A)+'</div>').join(''):'<p class=hint>مفيش مديونيات 👍</p>')
  +'<div style="border-top:2px solid #0F4C3F;margin-top:10px;padding-top:8px;display:flex;justify-content:space-between"><b>الإجمالي</b><b>'+num(T.total)+'</b></div>'+grid(T)+'</div>'
  +'<div class="sec printonly pinvw"><div class=pinv>'+printHead(s,'أعمار الديون')+tw+'</div></div>'
@@ -96,12 +96,12 @@ function dueGroup(list){if(!list.length)return '<p class=hint>مفيش حد.</p>
  const G={};list.forEach(x=>{const g=x.c.gov||'بدون محافظة',a=x.c.area||'بدون مركز';((G[g]=G[g]||{})[a]=G[g][a]||[]).push(x)});
  return Object.keys(G).map(g=>Object.keys(G[g]).map(a=>{const arr=G[g][a].sort((p,q)=>q.L.balance-p.L.balance),t=r2(arr.reduce((z,x)=>z+x.L.balance,0));
   return '<div class=ghead><span>'+esc(g)+' · '+esc(a)+' <small>· '+arr.length+' عميل</small></span><b>'+num(t)+'</b></div>'
-  +arr.map(x=>'<div class=dcard><div class=row onclick="go(\'cust-'+x.c.id+'\')"><span class=g><b>'+esc(x.c.name)+'</b><br><small>'+(x.c.address?'🏠 '+esc(x.c.address)+' · ':'')+'يوم '+x.cd+(x.paid?' · ✅ اتحصّل منه الشهر ده':'')+'</small></span>'+(x.c.phone?'<a class="add sm noprint" href="tel:'+esc(x.c.phone)+'" onclick="event.stopPropagation()">📞</a>':'')+'<b class=over>'+num(x.L.balance)+'</b></div></div>').join('')}).join('')).join('')}
+  +arr.map(x=>'<div class=dcard><div class=row onclick="go(\'cust-'+x.c.id+'\')"><span class=g><b>'+esc(x.c.name)+'</b><br><small>'+(x.c.address?'🏠 '+esc(x.c.address)+' · ':'')+'يوم '+x.cd+(x.paid?' · ✔ اتحصّل منه الشهر ده':'')+'</small></span>'+(x.c.phone?'<a class="add sm noprint" href="tel:'+esc(x.c.phone)+'" onclick="event.stopPropagation()">☎</a>':'')+'<b class=over>'+num(x.L.balance)+'</b></div></div>').join('')}).join('')).join('')}
 function VDue(){const s=store(),R=dueData(s),sum=a=>r2(a.reduce((z,x)=>z+x.L.balance,0));
- return '<div class=wlcm>📅 مطلوب تحصيله</div><div class=cards><div class=card><small>النهاردة</small><b>'+R.today.length+' عميل</b><small>'+num(sum(R.today))+' ج</small></div><div class=card><small>الأسبوع ده</small><b>'+R.week.length+' عميل</b><small>'+num(sum(R.week))+' ج</small></div><div class=card><small>متأخر</small><b class=over>'+R.late.length+' عميل</b><small>'+num(sum(R.late))+' ج</small></div></div>'
+ return '<div class=wlcm>🗓 مطلوب تحصيله</div><div class=cards><div class=card><small>النهاردة</small><b>'+R.today.length+' عميل</b><small>'+num(sum(R.today))+' ج</small></div><div class=card><small>الأسبوع ده</small><b>'+R.week.length+' عميل</b><small>'+num(sum(R.week))+' ج</small></div><div class=card><small>متأخر</small><b class=over>'+R.late.length+' عميل</b><small>'+num(sum(R.late))+' ج</small></div></div>'
  +'<div class="bar2 noprint"><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة</button></div>'
  +'<div class=sec><h3>🟢 النهاردة (يوم '+new Date().getDate()+')</h3>'+dueGroup(R.today)+'</div>'
- +'<div class=sec><h3>🔴 متأخر: عدّى يوم تحصيله ومحصّلش منه الشهر ده</h3>'+dueGroup(R.late)+'</div>'
+ +'<div class=sec><h3>● متأخر: عدّى يوم تحصيله ومحصّلش منه الشهر ده</h3>'+dueGroup(R.late)+'</div>'
  +'<div class=sec><h3>🗓 الأيام الـ7 الجاية</h3>'+dueGroup(R.week)+'</div>'
  +(R.nodays?'<p class=hint>فيه '+R.nodays+' عميل عليهم فلوس ومالهمش يوم تحصيل متحدد، حدد اليوم من بيانات العميل علشان يظهروا هنا.</p>':'')}
 
@@ -135,7 +135,7 @@ function repProdHtml(s,m){const c=s.cfg,rows=prodRows(s,m);
  const body=rows.length?rows.map((r,i)=>'<tr'+(i%2?' class=alt':'')+'><td class=nm>'+esc(r.name)+'</td><td>'+num(r.q)+'</td><td class=n>'+num(r.val)+'</td></tr>').join(''):'<tr><td colspan=3 class=hint>مفيش مبيعات في الشهر ده</td></tr>';
  return '<div class="noprint"><div class=wlcm>📦 مبيعات الأصناف <small>· '+mname(m)+'</small></div>'
  +'<div class=sfbar><button class="add sm" onclick="shiftRep(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftRep(1)">‹</button></div>'
- +'<div class=bar2><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة / PDF</button> <button class="add sm" onclick="exportRepXlsx()">💾 إكسل</button></div></div>'
+ +'<div class=bar2><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة / PDF</button> <button class="add sm" onclick="exportRepXlsx()">🗎 إكسل</button></div></div>'
  +'<div class=rep><div class=rhead><img class=lw src="'+repLogo()+'" alt=""><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small><h2>مبيعات الأصناف — '+mname(m)+'</h2></div>'
  +'<table class=rt><tr><th>الصنف</th><th>الكمية (علب)</th><th>القيمة (ج)</th></tr>'+body+'<tr><th>الإجمالي</th><th>'+num(T.q)+'</th><th class=n>'+num(T.val)+'</th></tr></table>'
  +'<p class=hint>الكميات بعد خصم المرتجعات، والقيمة بعد خصم السطر وخصم العميل. تاريخ الطباعة: '+fdate(TODAY())+'</p></div>'}
@@ -149,9 +149,9 @@ function expRows(s,lim){const t0=new Date(TODAY()+'T00:00:00'),out=[];
  return out.sort((a,b)=>a.d-b.d)}
 function repExpHtml(s){const c=s.cfg,rows=expRows(s,expLim),lbl=expLim>=365?'سنة':expLim+' يوم';
  const body=rows.length?rows.map((r,i)=>'<tr'+(i%2?' class=alt':'')+'><td class=nm>'+esc(r.cu.name||'')+'</td><td class=nm>'+esc(r.name)+'</td><td>'+esc(r.batch||'—')+'</td><td>'+esc(fexp(r.exp))+'</td><td>'+num(r.q)+'</td><td class="n '+(r.d<0?'over':'')+'">'+(r.d<0?'منتهي':'باقي '+r.d)+'</td></tr>').join(''):'<tr><td colspan=6 class=hint>مفيش أصناف صلاحيتها قربت 👍</td></tr>';
- return '<div class="noprint"><div class=wlcm>⏰ الصلاحية <small>· أصناف في السوق صلاحيتها قربت</small></div>'
+ return '<div class="noprint"><div class=wlcm>⏱ الصلاحية <small>· أصناف في السوق صلاحيتها قربت</small></div>'
  +'<div class="bar2" style="flex-wrap:wrap;gap:6px">'+[[30,'٣٠ يوم'],[60,'٦٠ يوم'],[90,'٩٠ يوم'],[365,'سنة']].map(x=>'<button class="add sm '+(expLim===x[0]?'':'grey')+'" onclick="setExpLim('+x[0]+')">'+x[1]+'</button>').join('')+'</div>'
- +'<div class=bar2><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة / PDF</button> <button class="add sm" onclick="exportExpXlsx()">💾 إكسل</button></div></div>'
+ +'<div class=bar2><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة / PDF</button> <button class="add sm" onclick="exportExpXlsx()">🗎 إكسل</button></div></div>'
  +'<div class=rep><div class=rhead><img class=lw src="'+repLogo()+'" alt=""><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small><h2>أصناف صلاحيتها قربت (خلال '+lbl+')</h2></div>'
  +'<table class=rt><tr><th>العميل</th><th>الصنف</th><th>التشغيلة</th><th>الصلاحية</th><th>الكمية</th><th>الباقي</th></tr>'+body+'</table>'
  +'<p class=hint>محسوبة من بنود الفواتير اللي لسه مع العملاء (بعد خصم المرتجعات). الصلاحية آخر الشهر المكتوب. تاريخ الطباعة: '+fdate(TODAY())+'</p></div>'}
@@ -173,7 +173,7 @@ function VRep(){const s=store(),m=repMonth,c=s.cfg;
  const G={};rows.forEach(r=>{const g=r.c.gov||'بدون محافظة';const o=G[g]=G[g]||{buy:0,col:0,debt:0,n:0};o.buy+=r.buy;o.col+=r.col;o.debt+=Math.max(0,r.L.balance);o.n+=r.n});
  const tr=(a,b,cls)=>'<tr><td>'+a+'</td><td class="n '+(cls||'')+'">'+b+'</td></tr>';
  const tb=(h,body)=>'<table class=rt><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+body+'</table>';
- let h=repBar()+'<div class="noprint"><div class=wlcm>📊 تقرير شهري</div><div class=sfbar><button class="add sm" onclick="shiftRep(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftRep(1)">‹</button></div><div class=bar2><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة التقرير</button> <button class="add sm" onclick="exportXlsx()">💾 نسخة احتياطية (إكسل)</button> <button class="add sm grey" onclick="crMonth(0);go(\'collrep\')">📄 كشف التحصيلات PDF</button></div></div>';
+ let h=repBar()+'<div class="noprint"><div class=wlcm>📊 تقرير شهري</div><div class=sfbar><button class="add sm" onclick="shiftRep(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftRep(1)">‹</button></div><div class=bar2><button class="add sm grey" onclick="printAs(\'portrait\')">🖨 طباعة التقرير</button> <button class="add sm" onclick="exportXlsx()">🗎 نسخة احتياطية (إكسل)</button> <button class="add sm grey" onclick="crMonth(0);go(\'collrep\')">🗎 كشف التحصيلات PDF</button></div></div>';
  h+='<div class=rep><div class=rhead><img class=lw src="'+GWORD+'" alt=""><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small>'+((c.cr||c.tax)?'<small>'+(c.cr?'س.ت: '+esc(c.cr):'')+(c.cr&&c.tax?' · ':'')+(c.tax?'ب.ض: '+esc(c.tax):'')+'</small>':'')+(c.address?'<small>'+esc(c.address)+(c.phone?' · '+esc(c.phone):'')+'</small>':'')+''+(c.rep?'<small>المندوب: '+esc(c.rep)+'</small>':'')+'<h2>تقرير شهر '+mname(m)+'</h2></div>'
  +tb(['البند','القيمة'],tr('عدد الفواتير',invs.length)+tr('مبيعات الشهر (ج)',num(sales))+tr('اتحصّل في الشهر (ج)',num(coll))+tr('إجمالي المتبقي عند العملاء حاليًا (ج)',num(out),'over')+(+c.target?tr('هدف التحصيل',num(c.target))+tr('نسبة تحقيق الهدف',Math.round(coll/c.target*100)+'%'):''))
  +'<h3>حسب المحافظة</h3>'+tb(['المحافظة','المبيعات','التحصيل','المتبقي'],Object.keys(G).sort((a,b)=>G[b].buy-G[a].buy).map(g=>'<tr><td>'+esc(g)+'</td><td class=n>'+num(G[g].buy)+'</td><td class=n>'+num(G[g].col)+'</td><td class="n over">'+num(G[g].debt)+'</td></tr>').join('')||'<tr><td colspan=4>لا يوجد</td></tr>')
@@ -242,9 +242,9 @@ function collItems(s,from,to){const nm=id=>cust(s,id)||{name:'؟'},it=[];
 function VCollRep(){const s=store(),c=s.cfg,from=crFrom,to=crTo,it=collItems(s,from,to),tot=r2(it.reduce((a,x)=>a+x.amt,0));
  const per={};it.forEach(x=>{const k=x.c.name;per[k]=r2((per[k]||0)+x.amt)});
  const pk=Object.keys(per).sort((a,b)=>per[b]-per[a]);
- let h='<div class=noprint><div class=wlcm>📄 كشف التحصيلات</div><div class=sec><div class=inl><label class=fl>من<input type=date value="'+from+'" onchange="crSet(\'from\',this.value)"></label><label class=fl>إلى<input type=date value="'+to+'" onchange="crSet(\'to\',this.value)"></label></div>'
+ let h='<div class=noprint><div class=wlcm>🗎 كشف التحصيلات</div><div class=sec><div class=inl><label class=fl>من<input type=date value="'+from+'" onchange="crSet(\'from\',this.value)"></label><label class=fl>إلى<input type=date value="'+to+'" onchange="crSet(\'to\',this.value)"></label></div>'
  +'<div class=bar2><button class="add sm grey" onclick="crMonth(0)">الشهر ده</button> <button class="add sm grey" onclick="crMonth(-1)">الشهر اللي فات</button></div>'
- +'<div class=bar2><button class="add sm" onclick="printAs(\'portrait\')">📄 حفظ PDF / طباعة</button></div><p class=hint>دوس «حفظ PDF / طباعة» وبعدين اختار «حفظ كـ PDF» من شاشة الطباعة، وابعت الملف للإدارة.</p></div></div>'
+ +'<div class=bar2><button class="add sm" onclick="printAs(\'portrait\')">🗎 حفظ PDF / طباعة</button></div><p class=hint>دوس «حفظ PDF / طباعة» وبعدين اختار «حفظ كـ PDF» من شاشة الطباعة، وابعت الملف للإدارة.</p></div></div>'
  +'<div class=rep><div class=rhead><img class=lw src="'+GLOGO+'" alt=""><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small>'+((c.cr||c.tax)?'<small>'+(c.cr?'س.ت: '+esc(c.cr):'')+(c.cr&&c.tax?' · ':'')+(c.tax?'ب.ض: '+esc(c.tax):'')+'</small>':'')+(c.address?'<small>'+esc(c.address)+(c.phone?' · '+esc(c.phone):'')+'</small>':'')+'<h2>كشف التحصيلات</h2><small>من '+fdate(from)+' إلى '+fdate(to)+(c.rep?' · المندوب: '+esc(c.rep):'')+'</small></div>'
  +'<table class=rt><thead><tr><th>#</th><th>يوم التحصيل</th><th>العميل</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>'
  +(it.length?it.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+fdate(x.date)+'</td><td>'+esc(x.c.name)+'<small class=hint> '+esc(locTxt(x.c))+'</small></td><td class=n>'+num(x.amt)+'</td><td>'+esc(x.note)+'</td></tr>').join(''):'<tr><td colspan=5>مفيش تحصيلات في الفترة دي</td></tr>')
@@ -307,7 +307,7 @@ function VDep(){const s=store(),m=repMonth,D=stmtData(s,m);
  if(!depDraft)depDraft={date:TODAY(),amount:'',method:'cash',receipt:'',note:''};
  const dl=depsOf(s).filter(d=>mkey(d.date)===m).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  const row=(l,v,cls)=>'<div class=row><span class=g>'+l+'</span><b'+(cls?' class='+cls:'')+'>'+num(v)+'</b></div>';
- return '<div class=wlcm>💸 توريد للشركة</div>'
+ return '<div class=wlcm>💰 توريد للشركة</div>'
  +'<div class="noprint"><div class=sfbar><button class="add sm" onclick="shiftRep(-1)">›</button><b style="flex:1;text-align:center">'+mname(m)+'</b><button class="add sm" onclick="shiftRep(1)">‹</button></div></div>'
  +'<div class=sec><h3>تسجيل توريد جديد</h3><div class=inl><label class=fl>المبلغ (جنيه)<input type=number step=0.01 min=0 value="'+esc(depDraft.amount)+'" oninput="setDep(\'amount\',this.value)"></label><label class=fl>التاريخ<input type=date value="'+esc(depDraft.date)+'" oninput="setDep(\'date\',this.value)"></label></div>'
  +'<div class=inl><label class=fl>الطريقة<select onchange="setDep(\'method\',this.value)"><option value=cash '+(depDraft.method!=='bank'?'selected':'')+'>كاش</option><option value=bank '+(depDraft.method==='bank'?'selected':'')+'>تحويل بنكي</option></select></label><label class=fl>رقم إيصال التوريد<input value="'+esc(depDraft.receipt)+'" oninput="setDep(\'receipt\',this.value)"></label></div>'
@@ -315,7 +315,7 @@ function VDep(){const s=store(),m=repMonth,D=stmtData(s,m);
  +'<button class="add" onclick="saveDep()">＋ سجّل التوريد</button><p class=hint>التوريد بيتحسب في بيان الشهر بس، ومش بيغيّر أي فاتورة أو تحصيل قديم.</p></div>'
  +'<div class=sec><h3>توريدات '+mname(m)+'</h3>'+(dl.length?dl.map(d=>'<div class=row><span class=g>'+fdate(d.date)+' · '+(d.method==='bank'?'تحويل بنكي':'كاش')+(d.receipt?' · إيصال '+esc(d.receipt):'')+(d.note?'<br><small>'+esc(d.note)+'</small>':'')+'</span><b>'+num(d.amount)+'</b><button class=x onclick="delDep('+d.id+')">✕</button></div>').join(''):'<p class=hint>مفيش توريد في الشهر ده.</p>')+'</div>'
  +'<div class=sec><h3>ملخص '+mname(m)+'</h3>'+row('رصيد أول الشهر',D.open)+row('إجمالي التحصيل',D.tin)+row('إجمالي التوريد',D.tout)+row('المتبقي معاك آخر الشهر',D.close,'over')
- +'<button class="add sm grey" onclick="setRepTab(\'stmt\')">📄 بيان الشهر للطباعة</button></div>'}
+ +'<button class="add sm grey" onclick="setRepTab(\'stmt\')">🗎 بيان الشهر للطباعة</button></div>'}
 window.setDep=(k,v)=>{if(!depDraft)depDraft={date:TODAY(),amount:'',method:'cash',receipt:'',note:''};depDraft[k]=v};
 window.saveDep=()=>{const s=store(),a=r2(+depDraft.amount||0);
  if(!(a>0)){alert('اكتب مبلغ التوريد الأول.');return}
@@ -387,7 +387,7 @@ function thApply(){const t=thGet(),a=ACCENTS[t.a]||ACCENTS[0],d=t.m==='dark';
  if(!document.getElementById('thmprint')){const p=document.createElement('style');p.id='thmprint';p.textContent='@media print{body{background:#fff!important;color:#000!important}}';document.head.appendChild(p)}
 }
 function lookTab(){const t=thGet();
- return '<div class=sec><h3>الوضع</h3><div class=inl><button class="add sm '+(t.m==='dark'?'grey':'')+'" onclick="thSetMode(\'light\')">☀ لايت</button><button class="add sm '+(t.m==='dark'?'':'grey')+'" onclick="thSetMode(\'dark\')">🌙 دارك</button></div><p class=hint>الاختيار بيتحفظ على الجهاز ويفضل زي ما هو.</p></div>'
+ return '<div class=sec><h3>الوضع</h3><div class=inl><button class="add sm '+(t.m==='dark'?'grey':'')+'" onclick="thSetMode(\'light\')">☀ لايت</button><button class="add sm '+(t.m==='dark'?'':'grey')+'" onclick="thSetMode(\'dark\')">☽ دارك</button></div><p class=hint>الاختيار بيتحفظ على الجهاز ويفضل زي ما هو.</p></div>'
  +'<div class=sec><h3>لون التطبيق</h3><div class=inl>'+ACCENTS.map((c,i)=>'<button onclick="thSetAccent('+i+')" title="'+c[0]+'" style="flex:none;padding:0;min-height:0;width:44px;height:44px;border-radius:50%;border:3px solid '+(i===t.a?'#ffd75e':'transparent')+';background:'+c[1]+';cursor:pointer"></button>').join('')+'</div><p class=hint>اللون الحالي: '+ACCENTS[t.a][0]+'.</p></div>'+fontSec()}
 
 /* ===== الحساب ===== */
@@ -405,7 +405,7 @@ function accTab(){const em=(window.cloudUserEmail?cloudUserEmail():'');
  return '<div class=sec><h3>الحساب</h3><p class=hint>الإيميل الحالي: <b dir=ltr>'+esc(em||'—')+'</b></p></div>'
  +'<div class=sec><h3>تغيير الإيميل</h3><label class=fl>الإيميل الجديد<input id=accnew type=email dir=ltr placeholder="new@example.com" autocomplete=email></label><label class=fl>كلمة السر الحالية<input id=accmailpw type=password autocomplete=current-password></label><button class="add sm" onclick="accChangeEmail()">تغيير الإيميل</button><p class=hint>هيتبعت لينك تأكيد على الإيميل الجديد، والإيميل ما بيتغيرش غير لما تفتح اللينك وتأكده.</p></div>'
  +'<div class=sec><h3>تغيير كلمة السر</h3><label class=fl>كلمة السر الحالية<input id=accpw0 type=password autocomplete=current-password></label><label class=fl>كلمة السر الجديدة<input id=accpw1 type=password autocomplete=new-password></label><label class=fl>تأكيد كلمة السر الجديدة<input id=accpw2 type=password autocomplete=new-password></label><button class="add sm" onclick="accChangePw()">تغيير كلمة السر</button><p class=hint>كلمة السر الحالية مطلوبة للتأكيد. لو ظهر إن لازم تسجيل دخول حديث، اخرج وادخل تاني وجرب.</p></div>'
- +'<div class=sec><h3>الجلسة</h3><button class="add sm grey" onclick="cloudSignOut()">🔒 خروج من الحساب</button></div>'}
+ +'<div class=sec><h3>الجلسة</h3><button class="add sm grey" onclick="cloudSignOut()">⚿ خروج من الحساب</button></div>'}
 window.accChangePw=async()=>{const a=document.getElementById('accpw0'),b=document.getElementById('accpw1'),c2=document.getElementById('accpw2');
  if(!a||!b||!c2)return;const cur=a.value,nw=b.value,cf=c2.value;
  if(!cur){alert('اكتب كلمة السر الحالية.');return}
