@@ -193,12 +193,13 @@ select{appearance:none;background-image:url("data:image/svg+xml;charset=utf8,%3C
 
 /* tabbar */
 #tabbar{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);
-  border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);
+  border-top:1px solid var(--line);display:flex;gap:2px;
   padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:40;max-width:900px;margin:0 auto}
+#tabbar .tab{flex:1 1 0;min-width:0}
 .tab{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border-radius:12px;color:var(--muted);font-size:11px}
 .tab .ic{display:block;width:22px;height:22px;opacity:.7}
 .tab .ic svg{width:100%;height:100%}
-.tab b{font-weight:600}
+.tab b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tab.on{color:var(--primary-d)}
 .tab.on .ic{opacity:1}
 
@@ -232,7 +233,7 @@ select{appearance:none;background-image:url("data:image/svg+xml;charset=utf8,%3C
 .follow-row{display:flex;gap:8px;align-items:flex-end}
 .follow-row .field{flex:1}
 .follow-row .btn{min-height:44px}
-#tabbar{grid-template-columns:repeat(6,1fr)}
+#tabbar{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 .tab{font-size:10.5px}
 
 /* last visit */
