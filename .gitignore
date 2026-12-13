@@ -16,3 +16,9 @@ server-clinic/dist/
 server-clinic/data/
 server-clinic/node.7z
 server-clinic/7zr.exe
+
+# clinic server: generated from shared/server-update at build time
+server-clinic/updater.js
+server-clinic/apply-update.js
+server-clinic/rollback.js
+server-clinic/rollback-now.js

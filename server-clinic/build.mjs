@@ -14,6 +14,17 @@ const OUT = path.join(HERE, 'public');
 const PKG = JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8'));
 const VER = PKG.version;
 const die = m => { console.error('✖ ' + m); process.exit(1); };
+const SHARED = process.env.SHARED_UPDATE || path.join(HERE, '..', 'shared', 'server-update');
+const SHARED_FILES = ['updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js'];
+
+/* ---------- ملفات التحديث المشتركة (نفسها مع المستشفى) ---------- */
+if (!fs.existsSync(SHARED)) die('مجلد الملفات المشتركة مش موجود: ' + SHARED);
+for (const f of SHARED_FILES) {
+  const src = path.join(SHARED, f);
+  if (!fs.existsSync(src)) die('ناقص في المشترك: ' + f);
+  fs.copyFileSync(src, path.join(HERE, f));
+}
+console.log('✔ ملفات التحديث المشتركة اتزامنت (' + SHARED_FILES.length + ' ملف)');
 const read = p => fs.readFileSync(p, 'utf8');
 
 /* ---------- نسخ ملفات الواجهة ---------- */
@@ -39,7 +50,8 @@ const checks = [
   ['الواجهة فيها service worker', html.includes("serviceWorker.register")],
   ['البرنامج فيه كل الشاشات', ['modules/clinic/visit.js', 'modules/clinic/queue.js', 'modules/clinic/patients.js'].every(m => html.includes(m))],
   ['server.js بيفتح SQLite', read(path.join(HERE, 'server.js')).includes("require('node:sqlite')")],
-  ['server.js فيه نسخ احتياطي', read(path.join(HERE, 'server.js')).includes('function backup(')]
+  ['server.js فيه نسخ احتياطي', read(path.join(HERE, 'server.js')).includes('function backup(')],
+  ['product.json موجود', fs.existsSync(path.join(HERE, 'product.json'))]
 ];
 let bad = 0;
 for (const [n, ok] of checks) { console.log((ok ? '✔ ' : '✖ ') + n); if (!ok) bad++; }
@@ -53,7 +65,7 @@ if (process.argv.includes('--zip')) {
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(stage, { recursive: true });
   const files = ['server.js', 'updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js',
-    'package.json', 'start.cmd', 'rollback.cmd', 'README-AR.txt'];
+    'product.json', 'package.json', 'start.cmd', 'rollback.cmd', 'README-AR.txt'];
   for (const f of files) {
     if (!fs.existsSync(path.join(HERE, f))) continue;
     let t = fs.readFileSync(path.join(HERE, f), 'utf8').replace(/\r\n/g, '\n');
@@ -66,7 +78,7 @@ if (process.argv.includes('--zip')) {
   /* الكود المصدري عشان أي تعديل جاي يتبني من جديد */
   fs.mkdirSync(path.join(stage, 'source'), { recursive: true });
   fs.copyFileSync(path.join(HERE, 'build.mjs'), path.join(stage, 'source', 'build.mjs'));
-  for (const f of ['server.js', 'updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js']) {
+  for (const f of ['server.js', 'updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js', 'product.json']) {
     if (fs.existsSync(path.join(HERE, f))) fs.copyFileSync(path.join(HERE, f), path.join(stage, 'source', f));
   }
   if (full) {

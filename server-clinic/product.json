@@ -1,0 +1,9 @@
+{
+  "product": "clinic",
+  "name": "Clinic Server",
+  "tagPrefix": "clinic-server-",
+  "assetPrefix": "Clinic-Server-",
+  "userAgent": "clinic-server",
+  "zipInner": "Clinic-Server",
+  "requiredFiles": ["server.js", "updater.js", "apply-update.js", "rollback.js", "rollback-now.js", "product.json"]
+}

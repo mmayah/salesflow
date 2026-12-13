@@ -12,9 +12,25 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 
 const REPO = 'mmayah/salesflow';
-const TAGRE = /^clinic-server-(\d+\.\d+\.\d+)$/;
-/* اسم الملف ممكن يكون Clinic-Server-1.2.3.zip أو Clinic-Server-1.2.3-full.zip */
-const ASSETRE = /^Clinic-Server-(\d+\.\d+\.\d+)(-full)?\.zip$/;
+
+/* ---------- هوية المنتج ----------
+   نفس ملفات التحديث بتشتغل مع أكتر من منتج (العيادة، المستشفى…).
+   كل منتج بيحط product.json جنب server.js فيه:
+   name, tagPrefix, assetPrefix, userAgent, requiredFiles, zipInner
+   فأي تعديل هنا لازم يطلع إصدار جديد للمنتجين مع بعض. */
+function loadProduct() {
+  const f = path.join(__dirname, 'product.json');
+  let p = {};
+  try { p = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); }
+  catch (e) { throw new Error('product.json مش موجود أو مش مقروء جنب updater.js — لازم يكون فيه اسم المنتج وإعداداته'); }
+  if (!p.tagPrefix || !p.assetPrefix) throw new Error('product.json ناقص: tagPrefix / assetPrefix');
+  return p;
+}
+const PRODUCT = loadProduct();
+const esc_re = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const TAGRE = new RegExp('^' + esc_re(PRODUCT.tagPrefix) + '(\\d+\\.\\d+\\.\\d+)$');
+/* اسم الملف ممكن يكون <assetPrefix>1.2.3.zip أو <assetPrefix>1.2.3-full.zip */
+const ASSETRE = new RegExp('^' + esc_re(PRODUCT.assetPrefix) + '(\\d+\\.\\d+\\.\\d+)(-full)?\\.zip$');
 /* علامة الاستقرار: ملف اسمه stable.txt في الإصدار، جواه رقم/أرقام النسخ المعتمدة */
 const STABLE_ASSET = /^stable\.txt$/i;
 /* في حالة الاختبار المحلي بس: عنوان بديل لملف الإصدارات */
@@ -41,7 +57,7 @@ function requiredFiles(root) {
       if (/\.js$/i.test(r2)) walk(r2);
     }
   }
-  for (const f of ['server.js', 'apply-update.js', 'rollback.js', 'rollback-now.js', 'updater.js']) {
+  for (const f of (PRODUCT.requiredFiles || ['server.js', 'apply-update.js', 'rollback.js', 'rollback-now.js', 'updater.js'])) {
     if (fs.existsSync(path.join(root, f))) walk(f);
   }
   return need;
@@ -58,7 +74,7 @@ function getJson(url, hops) {
   hops = hops || 0;
   return new Promise((resolve, reject) => {
     const mod = String(url).startsWith('http://') ? http : https;
-    const req = mod.get(url, { headers: { 'User-Agent': 'clinic-server', 'Accept': 'application/vnd.github+json' } }, res => {
+    const req = mod.get(url, { headers: { 'User-Agent': PRODUCT.userAgent || 'instinct-server', 'Accept': 'application/vnd.github+json' } }, res => {
       if ([301, 302, 307, 308].includes(res.statusCode) && res.headers.location && hops < 5) {
         res.resume(); return resolve(getJson(res.headers.location, hops + 1));
       }
@@ -78,7 +94,7 @@ function getText(url, hops) {
   hops = hops || 0;
   return new Promise((resolve, reject) => {
     const mod = String(url).startsWith('http://') ? http : https;
-    const req = mod.get(url, { headers: { 'User-Agent': 'clinic-server', 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' } }, res => {
+    const req = mod.get(url, { headers: { 'User-Agent': PRODUCT.userAgent || 'instinct-server', 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' } }, res => {
       if ([301, 302, 307, 308].includes(res.statusCode) && res.headers.location && hops < 5) {
         res.resume(); return resolve(getText(res.headers.location, hops + 1));
       }
@@ -98,7 +114,7 @@ function download(url, dest, expectSize, expectSha, hops) {
   return new Promise((resolve, reject) => {
     const mod = String(url).startsWith('http://') ? http : https;
     const part = dest + '.part';
-    const req = mod.get(url, { headers: { 'User-Agent': 'clinic-server' } }, res => {
+    const req = mod.get(url, { headers: { 'User-Agent': PRODUCT.userAgent || 'instinct-server' } }, res => {
       if ([301, 302, 307, 308].includes(res.statusCode) && res.headers.location && hops < 5) {
         res.resume(); return resolve(download(res.headers.location, dest, expectSize, expectSha, hops + 1));
       }
@@ -325,7 +341,7 @@ function makeUpdater(ctx) {
       steps.push('backup:' + dataBk);
 
       /* 2) تجهيز الملف والتحقق */
-      const zip = path.join(UPD, 'Clinic-Server-' + info.latest + '.zip');
+      const zip = path.join(UPD, (PRODUCT.assetPrefix || 'App-') + info.latest + '.zip');
       if (file) {
         fs.copyFileSync(file, zip);
         const sz = fs.statSync(zip).size;
@@ -341,7 +357,7 @@ function makeUpdater(ctx) {
       fs.rmSync(stage, { recursive: true, force: true });
       const n = unzip(zip, stage);
       steps.push('unzip:' + n);
-      /* الزيب ممكن يكون جواه فولدر واحد (زي Clinic-Server/) */
+      /* الزيب ممكن يكون جواه فولدر واحد (زي <zipInner>/) */
       let root = stage;
       if (!fs.existsSync(path.join(root, 'package.json'))) {
         const subs = fs.readdirSync(stage, { withFileTypes: true }).filter(e => e.isDirectory());

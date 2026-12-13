@@ -803,7 +803,7 @@ window.addEventListener('afterprint', () => {
 
 
 /* ---------------- server sync (clinic LAN server) ---------------- */
-let SRV = { on: false, version: 0, last: null, busy: false };
+let SRV = { on: false, version: 0, last: null, busy: false, pulled: false };
 let applyingRemote = false;
 const DEVICE_PREFS = ['theme', 'fontScale', 'fontFamily', 'paper'];
 const tsOf = r => Date.parse((r && (r.updatedAt || r.createdAt || r.ts)) || 0) || 0;
@@ -870,7 +870,7 @@ async function srvPull(force) {
     if (!j || typeof j.version !== 'number') return false;
     if (!force && j.version === SRV.version && SRV.last) return false;
     applyRemote(j.state, !!MEDKEY);
-    SRV.version = j.version; SRV.last = new Date();
+    SRV.version = j.version; SRV.last = new Date(); SRV.pulled = true;
     return true;
   } catch (e) { return false; }
 }
@@ -880,14 +880,20 @@ function srvPushSoon() {
   clearTimeout(pushTimer);
   pushTimer = setTimeout(srvPush, 400);
 }
-async function srvPush() {
+async function srvPush(retry) {
   if (!SRV.on || SRV.busy) return;
+  /* مفيش كتابة على السيرفر قبل أول سحب ناجح: جهاز لسه مفتوح وماسحبش
+     ماينفعش يبعت نسخة ناقصة تكتب فوق بيانات العيادة. */
+  if (!SRV.pulled) return;
+  /* جهاز فاضي تمامًا (مفيش مستخدمين ولا مرضى) مش بيبعت — حماية من المسح بالغلط */
+  if (!db.users.length && !db.patients.length && !db.appts.length) return;
   SRV.busy = true;
   try {
     const settings = Object.assign({}, db.settings);
     DEVICE_PREFS.forEach(k => { delete settings[k]; });
     const body = {
       med: !!MEDKEY,
+      base: SRV.version,
       state: {
         clinic: db.clinic, settings: settings, patients: db.patients, appts: db.appts,
         drugs: db.drugs, users: db.users, audit: db.audit.slice(0, 1000),
@@ -895,6 +901,13 @@ async function srvPush() {
       }
     };
     const r = await fetch('api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.status === 409) {
+      /* في تعديل تاني على السيرفر بعد آخر سحب: نسحب ونندمج وبعدين نبعت مرة واحدة بس */
+      SRV.busy = false;
+      await srvPull(true);
+      if (!retry) return srvPush(true);
+      return;
+    }
     if (r.ok) { const j = await r.json(); if (j && j.version) { SRV.version = j.version; SRV.last = new Date(); } }
   } catch (e) { } finally { SRV.busy = false; }
 }

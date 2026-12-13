@@ -91,6 +91,28 @@ function saveState() {
 }
 
 /* ---------------- نسخ احتياطي ---------------- */
+/* نسخة من قاعدة البيانات نفسها (ملف .db) — أقوى من نسخة JSON لأنها بتشتغل
+   حتى لو فيه عطل في كود الحفظ نفسه. بتتنفذ عند التشغيل وقبل أي مسح. */
+const DBBK = path.join(BK, 'db');
+function dbSnapshot(tag) {
+  try {
+    fs.mkdirSync(DBBK, { recursive: true });
+    try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (e) { }
+    const name = tag + '-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.db';
+    fs.copyFileSync(DBF, path.join(DBBK, name));
+    const files = fs.readdirSync(DBBK).filter(f => f.endsWith('.db')).sort();
+    while (files.length > 40) { try { fs.unlinkSync(path.join(DBBK, files.shift())); } catch (_) { } }
+    log('db snapshot: ' + name);
+    return name;
+  } catch (e) { log('db snapshot failed: ' + (e && e.message)); return null; }
+}
+const COLLS = ['patients', 'appts', 'visits', 'drugs', 'users'];
+function collCounts(s) {
+  const o = {};
+  COLLS.forEach(c => { o[c] = ((s && s[c]) || []).length; });
+  return o;
+}
+
 function backup(tag) {
   try {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -134,6 +156,7 @@ function restoreBackup(name) {
   if (!fs.existsSync(file)) throw new Error('الملف مش موجود');
   const j = JSON.parse(fs.readFileSync(file, 'utf8'));
   if (!j || !j.state) throw new Error('الملف مش نسخة احتياطية صالحة');
+  dbSnapshot('pre-restore');
   backup('before-restore');
   state = Object.assign(emptyState(), j.state);
   version = (version || 0) + 1;
@@ -171,13 +194,38 @@ function countRecords(s) {
   s = s || {};
   return (s.patients || []).length + (s.appts || []).length + (s.visits || []).length + (s.drugs || []).length;
 }
-function applyPush(incoming, withMed) {
-  if (!incoming) return;
-  /* حماية: لو الحفظة دي هتقلل البيانات بشكل كبير، خد نسخة أمان قبلها */
-  const before = countRecords(state), after = countRecords(incoming);
-  if (before > 5 && after < before * BIG_CHANGE) {
-    backup('before-big-change');
-    log('big change detected: ' + before + ' -> ' + after + ' (backup taken)');
+/* بيرجع {ok, conflict, deleted} — conflict معناها إن الجهاز اللي بعت عنده نسخة قديمة
+   لسطور اتغيرت على السيرفر بعده. بنرفض الحفظة (409) عشان الجهاز يسحب الأول ويدمج
+   وبعدين يبعت تاني، بدل ما يكتب فوق تعديل حد تاني. */
+function applyPush(incoming, withMed, base) {
+  if (!incoming) return { ok: true };
+  const countsBefore = collCounts(state);
+
+  /* كشف التعارض: أي سطر جاي من الجهاز أقدم من اللي على السيرفر */
+  const conflicts = [];
+  COLLS.forEach(c => {
+    const cur = new Map();
+    (state[c] || []).forEach(r => { if (r && r.id) cur.set(r.id, r); });
+    (incoming[c] || []).forEach(r => {
+      if (!r || !r.id) return;
+      const sv = cur.get(r.id);
+      if (sv && ts(r) < ts(sv)) conflicts.push(c + ':' + r.id);
+    });
+  });
+  if (conflicts.length && typeof base === 'number' && base < version) {
+    log('push conflict: ' + conflicts.length + ' rows (base ' + base + ' < ' + version + ')');
+    return { ok: false, conflict: true, version: version, rows: conflicts.slice(0, 20) };
+  }
+
+  /* حماية قبل أي مسح: لو أي مجموعة هتقل ٢٠٪ أو أكتر، خد نسخة من قاعدة البيانات الأول */
+  const willShrink = COLLS.filter(c => {
+    const a = countsBefore[c], b = ((incoming[c] || []).length);
+    return a >= 5 && b < a * 0.8;
+  });
+  if (willShrink.length) {
+    const snap = dbSnapshot('predelete');
+    backup('predelete');
+    log('predelete guard: ' + willShrink.join(',') + ' (' + JSON.stringify(countsBefore) + ') snapshot=' + snap);
   }
   state.clinic = Object.assign({}, state.clinic, incoming.clinic || {});
   state.settings = Object.assign({}, state.settings, incoming.settings || {});
@@ -192,6 +240,7 @@ function applyPush(incoming, withMed) {
   }
   version++;
   saveState();
+  return { ok: true, deleted: willShrink.length > 0 };
 }
 function publicState(withMed) {
   const out = {
@@ -250,8 +299,9 @@ const server = http.createServer(async (req, res) => {
       const raw = await readBody(req, 60);
       let body;
       try { body = JSON.parse(raw); } catch (e) { return send(res, 400, { ok: false, error: 'bad json' }); }
-      applyPush(body.state, !!body.med);
-      return send(res, 200, { ok: true, version: version, savedAt: savedAt });
+      const r = applyPush(body.state, !!body.med, body.base);
+      if (r.conflict) return send(res, 409, { ok: false, conflict: true, version: version, savedAt: savedAt, rows: r.rows });
+      return send(res, 200, { ok: true, version: version, savedAt: savedAt, protected: !!r.deleted });
     }
     if (p === '/api/backup' && m === 'POST') {
       const name = backup('manual');
@@ -271,6 +321,7 @@ const server = http.createServer(async (req, res) => {
         ok: true, app: 'clinic', ver: APP_VER, version: version, savedAt: savedAt,
         urls: urls, port: PORT, dataPath: DATA, backupDir: BK,
         backups: listBackups().length, lastBackup: metaGet('lastBackup') || null,
+        dbSnapshots: (() => { try { return fs.readdirSync(DBBK).filter(f => f.endsWith('.db')).length; } catch (e) { return 0; } })(),
         update: { check: metaGet('updCheck') || null, apply: metaGet('updApply') || null, rollback: metaGet('updRollbackDone') || null }
       });
     }
@@ -395,6 +446,7 @@ function banner(port) {
 (async () => {
   loadState();
   backup('start');
+  dbSnapshot('startup');
   if (SELFTEST) {
     const ok = !!kvGet('state');
     console.log(ok ? 'selftest ok' : 'selftest failed');

@@ -29,7 +29,9 @@ const job = readJob();
 const progBk = (job && job.progBk) || path.join(UPD, 'prog-backup');
 console.log('');
 console.log('  ============================================================');
-console.log('   CLINIC SERVER - ROLLBACK TO PREVIOUS VERSION');
+let pname = 'SERVER';
+try { pname = String(JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'product.json'), 'utf8')).name || pname).toUpperCase(); } catch (e) { }
+console.log('   ' + pname + ' - ROLLBACK TO PREVIOUS VERSION');
 console.log('  ============================================================');
 if (!fs.existsSync(progBk)) {
   console.log('   مش لاقي ملفات النسخة السابقة في:');
