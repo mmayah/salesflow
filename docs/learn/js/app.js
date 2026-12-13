@@ -25,7 +25,7 @@
   /* ---------- تأكيد الخروج ---------- */
   var guard = null, pendingNav = null;
   function normId(id) { return String(id || '').replace(/^scr-/, ''); }
-  var APP_VER = '3.4';
+  var APP_VER = '3.5';
   window.APP_VER = APP_VER;
   function setGuard(label, screen, opts) {
     opts = opts || {};
