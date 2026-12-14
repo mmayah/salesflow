@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.6';
+const APP_VER='0.36.7';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -70,7 +70,7 @@ function emptyState(){return{
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
  patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','refunds','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTypes','subs','mealTpl','meals'];
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','refunds','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTypes','subs','mealTpl','meals','soap'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة بتتشال من الذاكرة وبتتحفظ في s._del
    لأجل تتزامن مع السيرفر وترجع بالاستعادة، بدون ما تظهر في أي شاشة. */
 const SNAP={};
@@ -584,9 +584,9 @@ const TRIAGE={'red':'أحمر — حالة حرجة','yellow':'أصفر — مت
 const triageCls=t=>t==='red'?'over':(t==='yellow'?'warn':'ok');
 
 /* منتقي المريض المشترك */
-const PK={adm:{pid:0,q:''},or:{pid:0,q:''},ord:{pid:0,q:''}};
+const PK={adm:{pid:0,q:''},or:{pid:0,q:''},ord:{pid:0,q:''},soap:{pid:0,q:''}};
 window.pkSet=(k,v)=>{PK[k].q=v;render();const i=document.querySelector('.filters input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
-window.pkPick=(k,id)=>{PK[k].pid=+id;PK[k].q='';render()};
+window.pkPick=(k,id)=>{PK[k].pid=+id;PK[k].q='';if(k==='soap'){go('soap-'+id);return}render()};
 window.pkClear=k=>{PK[k].pid=0;PK[k].q='';render()};
 function picker(k,title){
  const s=store(),q=PK[k].q.trim().toLowerCase();
@@ -2063,6 +2063,86 @@ window.printMeals=()=>{const s=store(),t=TODAY(),list=(s.meals||[]).filter(x=>!x
  w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف الوجبات</title><link rel=stylesheet href="style.css"></head><body>'
   +PRINT.doc({title:'كشف وجبات اليوم — '+fdate(t),body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
+
+/* ===== 0.36.8 (دفعة ٤): ملاحظة الطبيب SOAP + الاعتماد ===== */
+function soapOf(s,pid){return (s.soap||[]).filter(x=>!x.deleted&&(!pid||+x.patient===+pid)).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id)}
+function VSoap(pid){const s=store(),p=pid?pat(s,+pid):null;
+ let h='<div class=crumb><a href="#" onclick="go(\'patients\');return false">← المرضى</a></div>';
+ if(!p)return h+picker('soap','ملاحظة طبية — اختر المريض');
+ h+='<div class=mtop><h3>'+ICO.doc+' ملاحظات طبية — '+esc(p.name)+'</h3>'
+  +(canAct('medEdit')?'<button class=add onclick="soapNew('+p.id+')">➕ ملاحظة جديدة</button>':'')+'</div>';
+ if(snOn==='soapnew'||window.__soapDraft&&window.__soapDraft.patient===+p.id){}
+ const d=window.__soapDraft&&window.__soapDraft.patient===+p.id?window.__soapDraft:null;
+ if(d){
+  h+='<div class=sec><h3>ملاحظة جديدة — '+fdate(TODAY())+'</h3>'
+   +'<form class=fcard onsubmit="soapSave(event)">'
+   +'<label>الشكوى والتاريخ المرضي (S)<textarea name=sub rows=3 placeholder="ما يشكو منه المريض وتاريخ الأعراض">'+esc(d.sub||'')+'</textarea></label>'
+   +'<label>الفحص الإكليني (O)<textarea name=obj rows=3 placeholder="العلامات الحيوية والفحص">'+esc(d.obj||'')+'</textarea></label>'
+   +'<label>التشخيص (A)<textarea name=ass rows=2 placeholder="التشخيص أو التشخيصات المحتملة">'+esc(d.ass||'')+'</textarea></label>'
+   +'<label>الخطة (P)<textarea name=plan rows=3 placeholder="العلاج والطلبات والمتابعة">'+esc(d.plan||'')+'</textarea></label>'
+   +'<label>مرفقات (تحاليل/أشعة PDF أو صورة)<input type=file id=soapfile multiple accept="image/*,application/pdf"></label>'
+   +((d.files||[]).length?'<p class=hint>مرفقات: '+d.files.map(f=>esc(f.name)).join(' · ')+'</p>':'')
+   +'<div class=fbtns><button class=add>حفظ كمسودة</button><button class="add grey" type=button onclick="__soapDraft=null;render()">إلغاء</button></div></form></div>';
+ }
+ const list=soapOf(s,p.id);
+ h+='<div class=sec><h3>الملاحظات ('+list.length+')</h3>';
+ h+=list.length?list.map(n=>'<div class=panel><div class=invrow><span class=no>'+fdate(n.date)+(n.at?' · '+esc(n.at):'')+'</span>'
+   +'<span class=m><b>'+esc(n.by||'—')+'</b><br><small>'+(n.signed?'✅ معتمدة — '+esc(n.signedBy||'')+' · '+esc(n.signedAt||''):'📝 مسودة')+'</small></span>'
+   +'<b>'+(n.signed?'':'قابلة للتعديل')+'</b></div>'
+   +'<table class=ptbl><tr><th style="width:22%">S</th><td>'+esc(n.sub||'—')+'</td></tr>'
+   +'<tr><th>O</th><td>'+esc(n.obj||'—')+'</td></tr>'
+   +'<tr><th>A</th><td>'+esc(n.ass||'—')+'</td></tr>'
+   +'<tr><th>P</th><td>'+esc(n.plan||'—')+'</td></tr>'
+   +((n.files||[]).length?'<tr><th>مرفقات</th><td>'+n.files.map((f,ix)=>f.data?'<a href="'+f.data+'" download="'+esc(f.name)+'">'+esc(f.name)+'</a>':esc(f.name)).join(' · ')+'</td></tr>':'')
+   +'</table>'
+   +'<div class=fbtns>'+(n.signed?'':'<button class="add sm" onclick="soapSign('+n.id+')">✅ اعتماد الملاحظة</button> ')
+   +'<button class="add sm grey" onclick="soapPrint('+n.id+')">'+ICO.printer+' طباعة</button>'
+   +(!n.signed&&canAct('medEdit')?'<button class="x" onclick="soapDel('+n.id+')">حذف</button>':'')+'</div></div>').join('')
+  :'<p class=hint>لا توجد ملاحظات بعد.</p>';
+ h+='</div>';
+ return h}
+function soapFiles(){return new Promise(res=>{
+ const inp=document.getElementById('soapfile');
+ if(!inp||!inp.files||!inp.files.length)return res([]);
+ const out=[];let left=inp.files.length;
+ Array.from(inp.files).slice(0,5).forEach(f=>{
+  if(f.size>2*1024*1024){out.push({name:f.name,err:'أكبر من 2 ميجا'});if(--left===0)res(out);return}
+  const r=new FileReader();
+  r.onload=()=>{out.push({name:f.name,type:f.type,data:String(r.result)||''});if(--left===0)res(out)};
+  r.onerror=()=>{out.push({name:f.name,err:'تعذر القراءة'});if(--left===0)res(out)};
+  r.readAsDataURL(f)});
+ if(!left)res(out)})}
+window.soapNew=pid=>{window.__soapDraft={patient:+pid,sub:'',obj:'',ass:'',plan:''};render()};
+window.soapSave=async e=>{e.preventDefault();const s=store(),f=Object.fromEntries(new FormData(e.target));
+ const d=window.__soapDraft;if(!d)return;
+ const sub=String(f.sub||'').trim(),obj=String(f.obj||'').trim(),ass=String(f.ass||'').trim(),plan=String(f.plan||'').trim();
+ if(!sub&&!obj&&!ass&&!plan)return warn('الملاحظة فاضية','الملاحظة');
+ const files=await soapFiles();
+ s.soap=s.soap||[];const n={id:nid(s,'soap'),patient:+d.patient,date:TODAY(),at:NOWT(),sub,obj,ass,plan,
+  signed:0,by:(curUser()||{}).name||'',files};
+ s.soap.push(n);AUD('add','ملاحظة طبية',n.id,'ملاحظة للمريض '+((pat(s,n.patient)||{}).name||''));
+ window.__soapDraft=null;save(s);render();toast('تم حفظ الملاحظة كمسودة')};
+window.soapSign=async id=>{const s=store(),n=(s.soap||[]).find(x=>+x.id===+id);if(!n||!canAct('medEdit'))return;
+ if(!(await ask('بعد الاعتماد لا يمكن تعديل الملاحظة. تعتمدها؟','اعتماد الملاحظة','اعتمد')))return;
+ n.signed=1;n.signedAt=NOWT();n.signedBy=(curUser()||{}).name||'';
+ AUD('lock','ملاحظة طبية',n.id,'اعتماد ملاحظة للمريض '+((pat(s,n.patient)||{}).name||''));
+ save(s);render();toast('تم اعتماد الملاحظة — بقت غير قابلة للتعديل')};
+window.soapDel=async id=>{const s=store(),n=(s.soap||[]).find(x=>+x.id===+id);if(!n||n.signed||!canAct('medEdit'))return;
+ if(!(await ask('المسودة ستُحذف.','حذف الملاحظة؟','احذف')))return;
+ softDel(s,'soap',id);save(s);render();toast('تم الحذف')};
+window.soapPrint=id=>{const s=store(),n=(s.soap||[]).find(x=>+x.id===+id);if(!n)return;
+ const p=pat(s,n.patient)||{};
+ const body='<table class="inv-tbl"><tbody>'
+  +'<tr><th style="width:22%">S — الشكوى والتاريخ</th><td>'+esc(n.sub||'—')+'</td></tr>'
+  +'<tr><th>O — الفحص الإكليني</th><td>'+esc(n.obj||'—')+'</td></tr>'
+  +'<tr><th>A — التشخيص</th><td>'+esc(n.ass||'—')+'</td></tr>'
+  +'<tr><th>P — الخطة</th><td>'+esc(n.plan||'—')+'</td></tr></tbody></table>'
+  +(n.signed?'<p>معتمدة بواسطة: <b>'+esc(n.signedBy||'')+'</b> — '+esc(n.signedAt||'')+'</p>':'<p>مسودة غير معتمدة</p>');
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>ملاحظة طبية</title><link rel=stylesheet href="style.css"></head><body>'
+  +PRINT.doc({title:'ملاحظة طبية',sub:(p.name||'')+(p.no?' — ملف '+p.no:'')+' · '+fdate(n.date),body:body})
+  +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
 /* ===== 0.36.5: دليل الشاشة (؟) ===== */
 const GUIDES={
  today:{t:'الرئيسية',s:['اختر القسم الذي تريد العمل عليه من البطاقات.','الأرقام أعلى كل بطاقة تعني عدد العناصر الموجودة داخله.','استخدم شريط البحث أعلى الصفحة للبحث عن مريض بالاسم أو رقم الملف.','شريط الإشعارات المتحرك يعرض آخر تسجيلات المرضى والفواتير والصرف.']},
@@ -2592,6 +2672,7 @@ function render(){applyUI();
  else if(route==='mkt')h=VMarketing();
  else if(route==='ct')h=VContracts();
  else if(route==='meals')h=VMeals();
+ else if(route.indexOf('soap-')===0)h=VSoap(+route.slice(5));
  else if(route==='empdocs')h=VEmpDocs();
  else if(route==='ins')h=VIns();
  else if(route.startsWith('close-'))h=VClose(+route.slice(6));
@@ -3289,11 +3370,25 @@ function VStock(){const s=store();
  h+='<div class=quick>'+(canAct('stockEdit')?'<button class="add qbtn2" onclick="go(\'dispense\')">💊 صرف دواء لمريض</button>':'')+VStockButtons(s)+'</div>';
  h+='<div class=filters><input placeholder="🔍 بحث بالصنف" value="'+esc(stkQ)+'" oninput="stkSearch(this.value)"></div>';
  if(!list.length)h+='<p class=hint>'+(s.items.length?'لا توجد نتايج.':'لا توجد أصناف — اضغط «صنف جديد».')+'</p>';
- else h+='<table class=ptbl><tr><th>الصنف</th><th>الرصيد</th><th>الوحدة</th><th>سعر البيع</th><th>الحد الأدنى</th><th></th></tr>'
-  +list.slice(0,300).map(i=>{const qy=stockQty(s,i.id),lo=qy<=(+i.min||0);
+ else h+='<table class=ptbl><tr><th>الصنف</th><th>الرصيد</th><th>متاح (غير منتهي)</th><th>منتهي</th><th>الوحدة</th><th>سعر البيع</th><th></th></tr>'
+  +list.slice(0,300).map(i=>{const qy=stockQty(s,i.id),av=stockAvail(s,i.id),ex=stockExpired(s,i.id),lo=av<=(+i.min||0);
    return '<tr><td><b>'+esc(i.name)+'</b>'+(i.cat?' <small class=hint>'+esc(i.cat)+'</small>':'')+'</td>'
-   +'<td'+(lo?' class=over':'')+'><b>'+num(qy)+'</b></td><td>'+esc(i.unit||'')+'</td><td>'+num(i.sell)+'</td><td>'+num(i.min)+'</td>'
+   +'<td><b>'+num(qy)+'</b></td>'
+   +'<td'+(lo?' class=over':'')+'><b>'+num(av)+'</b></td>'
+   +'<td'+(ex>0?' class=over':'')+'>'+(ex>0?num(ex):'—')+'</td>'
+   +'<td>'+esc(i.unit||'')+'</td><td>'+num(i.sell)+'</td>'
    +'<td><button class="add sm" onclick="go(\'item-'+i.id+'\')">عرض</button></td></tr>'}).join('')+'</table>';
+ /* 0.36.7: تقرير الصلاحية — دفعات منتهية أو قاربت */
+ const soon=[];(s.items||[]).forEach(it=>lotsOf(s,it.id).forEach(l=>{
+  if(!l.exp)return;const d=dayDiff(l.exp,TODAY());
+  if(d!==null&&d<=90)soon.push({it:it.name,id:it.id,batch:l.batch,exp:l.exp,qty:l.qty,d})}));
+ if(soon.length){
+  soon.sort((a,b)=>a.d-b.d);
+  h+='<div class=sec><h3>تقرير الصلاحية (٩٠ يوم)</h3><table class=ptbl><tr><th>الصنف</th><th>التشغيلة</th><th>الانتهاء</th><th>الكمية</th><th>الحالة</th></tr>'
+   +soon.slice(0,50).map(x=>'<tr><td>'+esc(x.it)+'</td><td dir=ltr>'+esc(x.batch||'—')+'</td><td dir=ltr>'+esc(x.exp)+'</td><td>'+num(x.qty)+'</td>'
+    +'<td'+(x.d<0?' class=over':'')+'>'+(x.d<0?'منتهي':'باقي '+x.d+' يوم')+'</td></tr>').join('')+'</table>'
+   +'<p class=hint>الصرف بياخد من الدفعات غير المنتهية فقط (الأقرب انتهاءً أولًا)، والصنف اللي كل رصيده منتهي مش بيتصرف.</p></div>';
+ }
  return h}
 window.stkSearch=v=>{stkQ=v;render();const i=document.querySelector('.filters input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
 
@@ -3579,9 +3674,12 @@ window.rxDispenseSave=async(ev,id)=>{ev.preventDefault();if(!canAct('rxDispense'
   const q=Math.max(1,+f.get('qty'+i)||l.qty||1),pr=f.get('pr'+i)!==null?(+f.get('pr'+i)||0):0;
   pick.push({item:l.item,drug:l.drug,qty:q,price:pr})});
  if(!pick.length)return warn('اختر دواء واحد على الأقل','الصرف');
- const short=pick.filter(x=>stockQty(s,x.item)<x.qty);
- if(short.length){const names=short.map(x=>x.drug+' (المتاح '+num(stockQty(s,x.item))+')').join('، ');
-  if(!(await ask('الرصيد مش كفاية في: '+names+'. تحب تصرف أيضًا؟','الرصيد قليل','صرف أيضًا')))return}
+ /* 0.36.7: الصرف من الدفعات غير المنتهية فقط */
+ const expiredOnly=pick.filter(x=>stockAvail(s,x.item)<=0&&stockExpired(s,x.item)>0);
+ if(expiredOnly.length)return warn('كل رصيد '+expiredOnly.map(x=>x.drug).join('، ')+' منتهي الصلاحية — لازم إتلاف أو استلام دفعة جديدة قبل الصرف','صلاحية منتهية');
+ const short=pick.filter(x=>stockAvail(s,x.item)<x.qty);
+ if(short.length){const names=short.map(x=>x.drug+' (المتاح غير المنتهي '+num(stockAvail(s,x.item))+')').join('، ');
+  if(!(await ask('المتاح غير المنتهي مش كفاية في: '+names+'. تحب تصرف أيضًا؟','الرصيد قليل','صرف أيضًا')))return}
  const tot=pick.reduce((t,x)=>t+x.qty*x.price,0);
  const _lk=countLockFor(s,pick.map(x=>+x.item));if(_lk)return warn(countLockMsg(_lk),'الجرد شغال');
  const v={id:nid(s,'invoices'),no:String(+s.cfg.invno||1),patient:+rx.patient,date:TODAY(),clinic:0,
@@ -3589,9 +3687,15 @@ window.rxDispenseSave=async(ev,id)=>{ev.preventDefault();if(!canAct('rxDispense'
   paid:Math.max(0,+f.get('paid')||0),notes:'صرف من الصيدلية',rx:rx.id,
   by:(curUser()||{}).name||'',created:Date.now()};
  s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);
- for(const x of pick)s.moves.push({id:nid(s,'moves'),item:x.item,type:'out',qty:x.qty,date:TODAY(),at:NOWT(),
-  note:'صرف روشتة '+(rx.no||rx.id)+' — '+((pat(s,rx.patient)||{}).name||''),patient:+rx.patient,invoice:v.id,rx:rx.id,
-  by:(curUser()||{}).name||''});
+ for(const x of pick){const fp=fefoPick(s,x.item,x.qty);
+  const cost=(()=>{const it=(s.items||[]).find(i=>+i.id===+x.item);return it?(+it.buy||0):0})();
+  if(!fp.length)s.moves.push({id:nid(s,'moves'),item:x.item,type:'out',qty:x.qty,date:TODAY(),at:NOWT(),cost,
+   note:'صرف روشتة '+(rx.no||rx.id)+' — '+((pat(s,rx.patient)||{}).name||''),patient:+rx.patient,invoice:v.id,rx:rx.id,
+   by:(curUser()||{}).name||''});
+  else fp.forEach(pt=>s.moves.push({id:nid(s,'moves'),item:x.item,type:'out',qty:pt.qty,date:TODAY(),at:NOWT(),cost,
+   batch:pt.batch||'',exp:pt.exp||'',
+   note:'صرف روشتة '+(rx.no||rx.id)+' — '+((pat(s,rx.patient)||{}).name||''),patient:+rx.patient,invoice:v.id,rx:rx.id,
+   by:(curUser()||{}).name||''}))}
  const all=(rx.lines||[]).filter(l=>l.item).length===pick.length;
  rx.status=all?'dispensed':'partial';rx.invoice=v.id;rx.dispAt=new Date().toISOString();rx.dispBy=(curUser()||{}).name||'';
  AUD('rxDispense','روشتة',rx.id,'صرف روشتة '+rx.no+' — '+num(tot)+' ج');
@@ -7327,6 +7431,14 @@ const lotsOf=(s,id)=>{
  lots.sort((a,b)=>(a.exp||'9999-99-99').localeCompare(b.exp||'9999-99-99'));
  for(const l of lots){if(outs<=0)break;const take=Math.min(outs,l.qty);l.qty=r2(l.qty-take);outs=r2(outs-take)}
  return lots.filter(l=>l.qty>0)};
+/* 0.36.7: المتاح فعليًا = الدفعات غير المنتهية فقط (FEFO) */
+function stockAvail(s,id){return r2(lotsOf(s,id).filter(l=>!l.exp||String(l.exp)>=TODAY()).reduce((t,l)=>t+(+l.qty||0),0))}
+function stockExpired(s,id){return r2(lotsOf(s,id).filter(l=>l.exp&&String(l.exp)<TODAY()).reduce((t,l)=>t+(+l.qty||0),0))}
+function fefoPick(s,id,qty){
+ const lots=lotsOf(s,id).filter(l=>!l.exp||String(l.exp)>=TODAY());
+ const out=[];let need=r2(+qty||0);
+ for(const l of lots){if(need<=0)break;const take=Math.min(need,l.qty);out.push({batch:l.batch,exp:l.exp,qty:r2(take)});need=r2(need-take)}
+ return out}
 const lotStatus=exp=>{if(!exp)return {k:'',txt:'بدون صلاحية',cls:''};
  const d=dayDiff(exp,TODAY());
  if(d===null)return {k:'',txt:'—',cls:''};
