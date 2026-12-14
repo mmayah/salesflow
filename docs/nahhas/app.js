@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.40';
+const APP_VER='0.36.41';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -116,6 +116,17 @@ function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(!(s.expCats||[]).length)s.expCats=d.expCats;
  if(!(s.accounts||[]).length)s.accounts=d.accounts;
  if(!(s.banks||[]).length)s.banks=d.banks;
+ /* 0.36.41: التأمين الصحي الشامل — جهة جاهزة ومقفولة لحد ما يتم التعاقد */
+ try{ s.payers=s.payers||[];
+  if(!s.payers.some(x=>x.code==='UHIA')){
+   s.payers.push({id:(s.payers.reduce((m,x)=>Math.max(m,+x.id||0),0))+1,code:'UHIA',
+    name:'التأمين الصحي الشامل — الهيئة العامة للتأمين الصحي الشامل (UHIA)',
+    kind:'uhia',cover:0,active:0,phone:'',tariff:[],note:'جهة جاهزة — تُفعّل بعد التعاقد'})}
+  s.accounts=s.accounts||[];
+  if(!s.accounts.some(a=>String(a.code)==='1215')){
+   s.accounts.push({id:(s.accounts.reduce((m,a)=>Math.max(m,+a.id||0),0))+1,code:'1215',
+    name:'مدينون — التأمين الصحي الشامل',type:'asset',nature:'مدين'})}
+ }catch(e){}
  if(!(s.beds||[]).length)s.beds=d.beds;
  if(!(s.ors||[]).length)s.ors=d.ors;
  // تصليح الأرقام: أي عنصر بدون id أو مكرر بياخد رقم جديد (لا توجد بيانات بتتمسح)
@@ -1942,7 +1953,13 @@ window.hqPick=id=>{const i=document.getElementById('hq');if(i)i.value='';
 
 /* ===== المرحلة الخامسة (ب): الشركات والتأمين ===== */
 const payerObj=(s,id)=>(s.payers||[]).find(x=>x.id===+id);
-const payerKindTxt=k=>k==='ins'?'تأمين':'شركة';
+/* 0.36.41: تعريفة الجهة — لو فيه سعر للخدمة في تعريفة الجهة، هو اللي بيتحسب للجهة */
+const payerTariff=(s,payerId,svc)=>{
+ const py=payerObj(s,payerId);if(!py||!Array.isArray(py.tariff))return null;
+ const hit=py.tariff.find(t=>String(t.name||'').trim()===String(svc||'').trim());
+ return hit?(+hit.price||0):null};
+const payerActive=py=>py&&py.active!==0;
+const payerKindTxt=k=>k==='ins'?'تأمين':(k==='uhia'?'تأمين صحي شامل':'شركة');
 function applyPayer(s,v){
  const p=pat(s,v.patient),pid=+((v.payerId)||(p&&p.payerId)||0);
  if(!pid){v.payerId=0;v.payer='cash';v.payerName='';v.cover=0;v.compShare=0;return v}
@@ -1968,11 +1985,19 @@ function VInsurance(){const s=store(),list=s.payers||[];
  h+='<div class=cards><div class=card><small>جهات</small><b>'+list.length+'</b></div>'
   +'<div class=card><small>إجمالي مستحق عليهم</small><b>'+num(list.reduce((t,x)=>t+compDue(s,x.id).due,0))+'</b></div></div>';
  h+='<div class=sec><h3>الجهات</h3>';
- h+=list.length?'<table class=ptbl><tr><th>الجهة</th><th>النوع</th><th>نسبة التحمل</th><th>مستحق</th><th></th></tr>'
+ h+=list.length?'<table class=ptbl><tr><th>الجهة</th><th>النوع</th><th>الحالة</th><th>نسبة التحمل</th><th>مستحق</th><th>محصل</th><th>متأخر</th><th></th></tr>'
   +list.map(x=>{const d=compDue(s,x.id);
-   return '<tr><td><b>'+esc(x.name)+'</b></td><td>'+payerKindTxt(x.kind)+'</td><td>'+num(x.cover)+'%</td>'
-   +'<td'+(d.due>0?' class=over':'')+'><b>'+num(d.due)+'</b></td>'
-   +'<td><button class="add sm" onclick="go(\'stmt-'+x.id+'\')">كشف حساب</button></td></tr>'}).join('')+'</table>'
+   const tariffN=Array.isArray(x.tariff)?x.tariff.length:0;
+   return '<tr><td><b>'+esc(x.name)+'</b>'+(tariffN?'<br><small class=hint>تعريفة خاصة: '+tariffN+' خدمة</small>':'')+'</td>'
+   +'<td>'+payerKindTxt(x.kind)+'</td>'
+   +'<td>'+(x.active===0?'<span class=hint>غير مفعّلة</span>':'<b style="color:#0f7b4f">مفعّلة</b>')+'</td>'
+   +'<td>'+num(x.cover)+'%</td>'
+   +'<td'+(d.due>0?' class=over':'')+'><b>'+num(d.due)+'</b></td><td>'+num(d.paid)+'</td>'
+   +'<td'+(d.due>0?' class=over':'')+'>'+num(d.due)+'</td>'
+   +'<td><button class="add sm" onclick="go(\'stmt-'+x.id+'\')">كشف حساب</button>'
+   +(canAct('payerEdit')?' <button class="add sm grey" onclick="payerTariffAdd('+x.id+')">➕ تعريفة</button>':'')
+   +(canAct('payerEdit')?' <button class="add sm grey" onclick="payerToggle('+x.id+')">'+(x.active===0?'تفعيل':'تعطيل')+'</button>':'')
+   +'</td></tr>'}).join('')+'</table>'
   :'<p class=hint>لا توجد جهات — أضف شركة أو تأمين.</p>';
  h+='</div>';
  h+='<div class=sec><h3>تحصيلات الشهر</h3>';
@@ -1996,6 +2021,28 @@ window.payerDel=async id=>{const s=store();
  if((s.invoices||[]).some(v=>+v.payerId===id))return warn('توجد فواتير على هذه الجهة — لا يمكن حذفها','غير ممكن');
  if(!(await ask('ستُحذف الجهة من القائمة.','حذف الجهة؟','احذف')))return;
  softDel(s,'payers',id);save(s);render()};
+window.payerToggle=async id=>{if(!canAct('payerEdit'))return toast('غير مسموح');
+ const s=store(),x=payerObj(s,id);if(!x)return;
+ const on=x.active===0;
+ if(on&&!(await ask('تفعيل «'+x.name+'» كجهة دفع في الفواتير؟ متأكد إن التعاقد خلص؟','تفعيل الجهة؟','فعّل')))return;
+ x.active=on?1:0;x.activeAt=on?NOWT():'';
+ AUD('cfg','جهة دفع',id,(on?'تفعيل':'تعطيل')+' جهة «'+x.name+'»');
+ save(s);render();toast(on?'الجهة اتفعّلت':'الجهة اتعطّلت')};
+window.payerTariffAdd=async id=>{if(!canAct('payerEdit'))return toast('غير مسموح');
+ const s=store(),x=payerObj(s,id);if(!x)return;
+ const nm=await prompt2('اسم الخدمة في تعريفة الجهة (نفس اسم الخدمة عندك)','');if(nm===null)return;
+ if(!String(nm).trim())return warn('اكتب اسم الخدمة','الخدمة');
+ const pr=await prompt2('سعر الجهة للخدمة (ج)','');if(pr===null)return;
+ const chk=moneyNum(pr,'سعر التعريفة');if(!chk.ok)return warn(chk.msg,'سعر التعريفة');
+ x.tariff=Array.isArray(x.tariff)?x.tariff:[];
+ const hit=x.tariff.find(t=>t.name===String(nm).trim());
+ if(hit)hit.price=chk.val;else x.tariff.push({name:String(nm).trim(),price:chk.val});
+ AUD('cfg','تعريفة جهة',id,'سعر «'+String(nm).trim()+'» في تعريفة '+x.name+' = '+num(chk.val)+' ج');
+ save(s);render();toast('اتضافت للتعريفة')};
+window.payerTariffDel=async(id,nm)=>{if(!canAct('payerEdit'))return toast('غير مسموح');
+ const s=store(),x=payerObj(s,id);if(!x||!Array.isArray(x.tariff))return;
+ x.tariff=x.tariff.filter(t=>t.name!==nm);AUD('cfg','تعريفة جهة',id,'حذف «'+nm+'» من تعريفة '+x.name);
+ save(s);render()};
 window.payerCover=async(id,val)=>{const s=store(),x=payerObj(s,id);if(!x)return;
  const v=Math.max(0,Math.min(100,+val||0));if(v===+x.cover)return;
  x.cover=v;save(s);render();toast('اتحدثت النسبة')};
@@ -2033,7 +2080,7 @@ function VPatientPayer(s,p){
  const cur=+((p.payerId)||0),py=payerObj(s,cur);
  return '<div class=sec><h3>🏢 جهة الدفع</h3><div class=panel>'
  +'<label>الجهة<select onchange="patPayerSet('+p.id+',this.value)"><option value=0 '+(cur?'':'selected')+'>نقدي (المريض)</option>'
- +(s.payers||[]).map(x=>'<option value="'+x.id+'" '+(cur===x.id?'selected':'')+'>'+esc(x.name)+' — '+payerKindTxt(x.kind)+'</option>').join('')+'</select></label>'
+ +(s.payers||[]).filter(payerActive).map(x=>'<option value="'+x.id+'" '+(cur===x.id?'selected':'')+'>'+esc(x.name)+' — '+payerKindTxt(x.kind)+'</option>').join('')+'</select></label>'
  +(cur?'<label>نسبة تحمل الجهة % (المريض بيدفع الباقي)<input type=number min=0 max=100 value="'+(p.cover!=null&&p.cover!==''?p.cover:(py?py.cover:0))+'" onchange="patCoverSet('+p.id+',this.value)"></label>':'')
  +'<p class=hint>لو المريض على شركة أو تأمين، الفواتير الجديدة بتتحسب عليه بنسبة التحمل أوتوماتيك.</p></div></div>'}
 window.patPayerSet=(pid,v)=>{const s=store(),p=pat(s,pid);if(!p)return;
@@ -4397,6 +4444,7 @@ function render(){applyUI();
  else if(route.startsWith('pay-'))h=VPaySheet(+route.slice(4));
  else if(route.startsWith('res-'))h=VOrderResult(+route.slice(4));
  else if(route.startsWith('tl-'))h=VTimeline(+route.slice(3));
+ else if(route==='insurance')h=VInsurance();
  else if(route==='claims')h=VClaims();
  else if(route==='claim-new')h=VClaimNew();
  else if(route==='rep-claims')h=VRepClaims();
@@ -4923,7 +4971,7 @@ function VInvNew(){const s=store(),c=s.cfg;
    +(snOn==='clinic'?snForm():'')
    +'<label class=fl>جهة الدفع<select onchange="invSet(\'payer\',this.value)">'
    +Object.entries(PAYERS).map(([k,v])=>'<option value="'+k+'" '+(d.payer===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label></div>'
-   +((d.payer&&d.payer!=='cash')?'<label class=fl>الجهة<select onchange="invSet(\'payerId\',this.value,1)"><option value="">— اختر جهة مسجلة —</option>'+(s.payers||[]).map(py=>'<option value="'+py.id+'" '+(+d.payerId===py.id?'selected':'')+'>'+esc(py.name)+(py.cover?' · '+py.cover+'%':'')+'</option>').join('')+'</select>'
+   +((d.payer&&d.payer!=='cash')?'<label class=fl>الجهة<select onchange="invSet(\'payerId\',this.value,1)"><option value="">— اختر جهة مسجلة —</option>'+(s.payers||[]).filter(payerActive).map(py=>'<option value="'+py.id+'" '+(+d.payerId===py.id?'selected':'')+'>'+esc(py.name)+(py.cover?' · '+py.cover+'%':'')+'</option>').join('')+'</select>'
      +'<button class="add sm" type=button onclick="snStart(\'payer\',\'invpay\')">➕ جهة جديدة</button></label>'
      +(snOn==='payer'?snForm():''):'')
    +'</div>';
