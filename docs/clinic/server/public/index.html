@@ -1969,6 +1969,7 @@ function viewSettings() {
     '<div class="card">' +
     '<h3>سيرفر العيادة</h3>' +
     A.srvCard() +
+    A.diagCard() +
     '</div>' +
     '<div class="card">' +
     '<h3>مساحة التخزين</h3>' +
@@ -3322,7 +3323,12 @@ function beginPrint(html, mode) {
   applyPaper(mode || 'a4');
   q('#print').innerHTML = '<div class="print-body">' + html + '</div>' + printFoot();
   document.documentElement.classList.add('printing');
-  setTimeout(() => { window.print(); }, 60);
+  setTimeout(function () {
+    try {
+      if (window.AndroidApp && AndroidApp.printPage) { AndroidApp.printPage(); return; }
+    } catch (e) { }
+    window.print();
+  }, 120);
 }
 function setPaper(v) {
   db.settings.paper = (v === '80mm' ? '80mm' : 'a4');
@@ -3759,7 +3765,17 @@ let dSearch = '', dSpec = '';
 /* ---------------- settings ---------------- */
 
 function exportData() {
-  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const json = JSON.stringify(db, null, 2);
+  /* في تطبيق الأندرويد بنحفظ الملف عن طريق أندرويد نفسه (مفيش تنزيل في الـWebView) */
+  try {
+    if (window.AndroidApp && AndroidApp.saveFile) {
+      AndroidApp.saveFile('clinic-backup-' + dateKey() + '.json', btoa(unescape(encodeURIComponent(json))));
+      audit('تنزيل نسخة احتياطية', '');
+      toast('اتحفظت في التنزيلات');
+      return;
+    }
+  } catch (e) { }
+  const blob = new Blob([json], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'clinic-backup-' + dateKey() + '.json';
@@ -3775,8 +3791,11 @@ function importData(file) {
     try {
       const obj = JSON.parse(rd.result);
       if (!obj || !Array.isArray(obj.patients)) throw new Error('bad');
-      if (!confirm('استبدال بيانات الجهاز بالنسخة المستوردة؟ (' + obj.patients.length + ' مريض)')) return;
-      db = obj; save(); render(); audit('استيراد نسخة احتياطية', ''); toast('تم الاستيراد');
+      uiConfirm('استيراد نسخة احتياطية', 'هيتم استبدال بيانات الجهاز بالنسخة المستوردة (' + obj.patients.length + ' مريض). البيانات الحالية بتتحفظ في نسخة محلية الأول.', { danger: true, okText: 'استورد' }).then(function (ok) {
+        if (!ok) return;
+        localBackup();
+        db = obj; save(); render(); audit('استيراد نسخة احتياطية', ''); toast('تم الاستيراد');
+      });
     } catch (e) { toast('الملف مش نسخة صحيحة'); }
   };
   rd.readAsText(file);
@@ -3866,6 +3885,12 @@ document.addEventListener('click', async function (ev) {
     case 'set-font-family': setFontFamily(el.dataset.font); break;
     case 'set-paper': setPaper(el.dataset.paper); break;
     case 'srv-link': srvLinkSheet(); break;
+    case 'diag-refresh': render(); break;
+    case 'diag-copy': {
+      const txt = diagInfo().map(r => r[0] + ': ' + r[1]).join('\n');
+      try { await navigator.clipboard.writeText(txt); toast('اتنسخ التشخيص'); } catch (e) { uiAlert('error', 'التشخيص', txt); }
+      break;
+    }
     case 'srv-save-base': srvSaveBase(); break;
     case 'srv-sync': srvSyncNow(); break;
     case 'local-backup': { const ok = localBackup(); toast(ok ? 'اتعملت نسخة على الموبايل' : 'مساحة الجهاز مش كفاية للنسخة'); render(); break; }
@@ -3908,6 +3933,46 @@ document.addEventListener('change', function (ev) {
   if (ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) handleLogo(ev.target.files[0]);
   if (ev.target.id === 'updFile' && ev.target.files && ev.target.files[0]) srvUpdateFromFile(ev.target.files[0]);
 });
+
+/* ---------------- تشخيص + عرض أي خطأ على الشاشة ---------------- */
+function errBox(msg) {
+  try {
+    let b = document.getElementById('errBox');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'errBox';
+      b.style.cssText = 'position:fixed;inset-inline:8px;bottom:64px;z-index:99999;background:#fef2f2;border:1px solid #fca5a5;color:#7f1d1d;border-radius:12px;padding:10px 12px;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.15);max-height:40vh;overflow:auto;direction:rtl';
+      document.body.appendChild(b);
+    }
+    b.innerHTML = '<b style="display:block;margin-bottom:4px">حصل خطأ في البرنامج — صوّر الشاشة دي وابعتها</b>' +
+      '<div style="direction:ltr;text-align:left;font-family:monospace;font-size:11px;white-space:pre-wrap">' + esc(String(msg).slice(0, 600)) + '</div>' +
+      '<button class="btn ghost sm" style="margin-top:6px" onclick="this.parentNode.remove()">قفل</button>';
+  } catch (e) { }
+}
+function diagInfo() {
+  const out = [];
+  out.push(['العنوان', location.origin + location.pathname]);
+  out.push(['نوع التشغيل', (window.AndroidApp ? 'تطبيق أندرويد' : (location.protocol === 'file:' ? 'ملف محلي' : 'متصفح'))]);
+  if (window.AndroidApp && AndroidApp.info) { try { out.push(['الجهاز', AndroidApp.info()]); } catch (e) { } }
+  out.push(['المتصفح/WebView', navigator.userAgent.slice(0, 90)]);
+  out.push(['التخزين المحلي', (function () { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return 'شغال'; } catch (e) { return 'مقفول!'; } })()]);
+  out.push(['التشفير (crypto)', (window.crypto && crypto.subtle ? 'متاح' : 'مش متاح!')]);
+  out.push(['حجم البيانات المحفوظة', (function () { try { return (JSON.stringify(localStorage).length / 1024).toFixed(0) + ' ك.ب'; } catch (e) { return '—'; } })()]);
+  out.push(['المرضى/المواعيد/الزيارات', db.patients.length + ' / ' + db.appts.length + ' / ' + db.visits.length]);
+  out.push(['عنوان السيرفر', srvBase() || '(نفس الجهاز)']);
+  out.push(['متصل بالسيرفر', SRV.on ? 'أيوه' : 'لأ']);
+  out.push(['عمليات مستنية الرفع', String(pendingCount())]);
+  out.push(['آخر مزامنة', lastSyncAt() ? arDate(new Date(lastSyncAt()).toISOString()) : '—']);
+  out.push(['النسخ المحلية', String(localSnapshots().length)]);
+  out.push(['إصدار البرنامج', (SRVINFO && SRVINFO.ver) || '—']);
+  return out;
+}
+function diagCard() {
+  return '<div class="card"><h3>تشخيص</h3>' +
+    diagInfo().map(r => '<div class="r-row"><span>' + esc(r[0]) + '</span><b style="direction:ltr;font-size:11px;max-width:60%;text-align:left">' + esc(r[1]) + '</b></div>').join('') +
+    '<div class="btns" style="margin-top:8px"><button class="btn ghost sm" data-act="diag-copy">نسخ التشخيص</button><button class="btn ghost sm" data-act="diag-refresh">تحديث</button></div>' +
+    '</div>';
+}
 
 /* ---------------- boot ---------------- */
 function boot() {
@@ -4073,6 +4138,9 @@ function boot() {
     srvPushSoon: srvPushSoon,
     srvPush: srvPush,
     srvCard: srvCard,
+    diagCard: diagCard,
+    diagInfo: diagInfo,
+    errBox: errBox,
     srvInfoLoad: srvInfoLoad,
     srvBase: srvBase,
     srvSetBase: srvSetBase,
@@ -4135,8 +4203,11 @@ function boot() {
     navigator.serviceWorker.register('sw.js').catch(() => { });
   }
 }
+window.addEventListener('error', function (e) { errBox((e.message || 'خطأ') + (e.filename ? '\n' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
+window.addEventListener('unhandledrejection', function (e) { errBox('Promise: ' + ((e.reason && (e.reason.message || e.reason)) || 'خطأ')); });
+
 let booted = false;
-function bootOnce() { if (booted) return; booted = true; boot(); }
+function bootOnce() { if (booted) return; booted = true; try { boot(); } catch (e) { errBox(e && (e.stack || e.message) || e); } }
 document.addEventListener('DOMContentLoaded', bootOnce);
 if (document.readyState !== 'loading') bootOnce();
 

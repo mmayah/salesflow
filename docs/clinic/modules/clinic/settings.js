@@ -98,6 +98,7 @@ function viewSettings() {
     '<div class="card">' +
     '<h3>سيرفر العيادة</h3>' +
     A.srvCard() +
+    A.diagCard() +
     '</div>' +
     '<div class="card">' +
     '<h3>مساحة التخزين</h3>' +
