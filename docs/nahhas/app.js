@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.36';
+const APP_VER='0.36.37';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2348,12 +2348,12 @@ function VBoard(){const s=store(),rows=boardRows(s),F=window.__boardF||{};
  let h='<div class=mtop><h3>🛏 لوحة إشغال الغرف</h3>'
   +'<button class="add sm" onclick="printBoard()">'+ICO.printer+' طباعة A4</button></div>';
  h+='<div class="cards bdcards">'
-  +'<div class="card bdc bdc-tot"><small>إجمالي الأسرّة</small><b>'+all.length+'</b></div>'
-  +'<div class="card bdc bdc-busy"><small>مشغول</small><b>'+busy+'</b></div>'
-  +'<div class="card bdc bdc-free"><small>فاضي</small><b>'+free+'</b></div>'
-  +'<div class="card bdc bdc-pct"><small>نسبة الإشغال</small><b>'+pct+'%</b></div>'
-  +'<div class="card bdc bdc-clean"><small>في انتظار تنظيف</small><b>'+clean+'</b></div>'
-  +(oos?'<div class="card bdc bdc-oos"><small>خارج الخدمة</small><b>'+oos+'</b></div>':'')+'</div>';
+  +'<div class="card bdc bdc-pct"><small>📊 نسبة الإشغال</small><b>'+pct+'%</b></div>'
+  +'<div class="card bdc bdc-tot"><small>🛏 إجمالي الأسرّة</small><b>'+all.length+'</b></div>'
+  +'<div class="card bdc bdc-busy"><small>🔴 مشغول</small><b>'+busy+'</b></div>'
+  +'<div class="card bdc bdc-free"><small>🟢 فاضي</small><b>'+free+'</b></div>'
+  +'<div class="card bdc bdc-clean"><small>🟠 في انتظار تنظيف</small><b>'+clean+'</b></div>'
+  +(oos?'<div class="card bdc bdc-oos"><small>⚪ خارج الخدمة</small><b>'+oos+'</b></div>':'')+'</div>';
  h+='<div class=filters>'
   +'<input placeholder="🔍 رقم الغرفة أو اسم المريض" value="'+esc(F.q||'')+'" oninput="boardSet(\'q\',this.value)">'
   +'<select onchange="boardSet(\'dept\',this.value)"><option value="">كل الأقسام</option>'
@@ -2376,10 +2376,11 @@ function VBoard(){const s=store(),rows=boardRows(s),F=window.__boardF||{};
        :'<div class=bc-pt><small>'+(r.st.k==='clean'?'في انتظار التعقيم':(r.st.k==='oos'?'خارج الخدمة':'جاهزة للتنويم'))+'</small></div>')
      +'<div class=bc-act>'
      +(a?'<button class="add sm grey" onclick="event.stopPropagation();go(\'adm-'+a.id+'\')">الملف</button>':'')
-     +(!a&&r.st.k==='clean'?'<button class="add sm" onclick="event.stopPropagation();bedClean('+r.b.id+')">تم التعقيم</button>':'')
-     +(!a&&r.st.k==='free'?'<button class="add sm grey" onclick="event.stopPropagation();bedFlag('+r.b.id+',\'clean\')">تنظيف</button>':'')
-     +(!a&&r.st.k==='free'?'<button class="add sm grey" onclick="event.stopPropagation();bedFlag('+r.b.id+',\'oos\')">صيانة</button>':'')
-     +(!a&&r.st.k==='oos'?'<button class="add sm grey" onclick="event.stopPropagation();bedBack('+r.b.id+')">رجوع للخدمة</button>':'')
+     +(!a&&r.st.k==='free'?'<button class="bc-primary" onclick="event.stopPropagation();admStartAt('+r.d.id+','+r.b.id+')">＋ تنويم</button>':'')
+     +(!a&&r.st.k==='clean'?'<button class="bc-primary" onclick="event.stopPropagation();bedClean('+r.b.id+')">✔ تم التعقيم</button>':'')
+     +(!a&&r.st.k==='free'?'<button class="bc-mini" title="تحويل للتنظيف" onclick="event.stopPropagation();bedFlag('+r.b.id+',\'clean\')">🧹</button>':'')
+     +(!a&&r.st.k==='free'?'<button class="bc-mini" title="خارج الخدمة / صيانة" onclick="event.stopPropagation();bedFlag('+r.b.id+',\'oos\')">🔧</button>':'')
+     +(!a&&r.st.k==='oos'?'<button class="bc-mini" title="رجوع للخدمة" onclick="event.stopPropagation();bedBack('+r.b.id+')">↩</button>':'')
      +'</div></div>'}).join('')
    +'</div></div>'}).join(''):'<p class=hint>مفيش أسرّة مطابقة للفلتر. ضيف الأقسام والأسرّة من الإعدادات.</p>';
  return h}
