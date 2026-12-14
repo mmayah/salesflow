@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.50';
+const APP_VER='0.36.51';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1372,9 +1372,14 @@ window.issueSave=async e=>{e.preventDefault();if(!canAct('issueDept'))return toa
  const s=store(),f=new FormData(e.target),dept=+f.get('dept')||0,lines=[];
  s.items.forEach(i=>{const q=+(f.get('q_'+i.id)||0);if(q>0)lines.push({item:i.id,qty:q})});
  if(!lines.length)return warn('أدخل كمية لصنف واحد على الأقل','الأصناف');
+ /* 0.36.51: ممنوع الصرف بأكثر من الرصيد — إلا مدير بسباب مسجّل (الرصيد السالب بيكسر تكلفة المخزون والميزانية) */
  const short=lines.filter(l=>stockQty(s,l.item)<l.qty);
- if(short.length){const names=short.map(l=>(item(s,l.item)||{}).name).join('، ');
-  if(!(await ask('الرصيد أقل من الكمية المطلوبة في: '+names+'. تحب تصرف أيضًا؟','الرصيد قليل','صرف أيضًا')))return}
+ if(short.length){const names=short.map(l=>(item(s,l.item)||{}).name+' (المتاح '+num(stockQty(s,l.item))+')').join('، ');
+  if(!isAdmin())return warn('الرصيد مش كفاية في: '+names+' — سجّل استلام المشتريات الأول أو اعمل جرد معتمد يصحّح الرصيد، وبعدها اصرف.','رصيد غير كافٍ');
+  const why=await prompt2('صرف بأكثر من الرصيد في: '+names+' — اكتب سبب الاستثناء (هيتسجل في سجل النشاط)','');
+  if(why===null)return;
+  if(!String(why).trim())return warn('لازم سبب للاستثناء','السبب');
+  AUD('edit','صرف مخزون',dept,'صرف بأكثر من الرصيد — '+names+' — السبب: '+String(why).trim().slice(0,140))}
  const dep=(s.departments||[]).find(d=>d.id===dept);
  const _lk=countLockFor(s,lines.map(l=>+l.item));if(_lk)return warn(countLockMsg(_lk),'الجرد شغال');
  lines.forEach(l=>{s.moves.push({id:nid(s,'moves'),item:l.item,type:'out',qty:l.qty,date:TODAY(),at:NOWT(),
