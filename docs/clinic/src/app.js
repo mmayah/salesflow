@@ -1044,13 +1044,33 @@ function route() {
   const parts = h.split('/');
   return { name: parts[0] || 'queue', arg: parts[1] || '' };
 }
+/* ---------------- أيقونات SVG ---------------- */
+const ICONS = {
+  queue: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2.2"/></svg>',
+  booking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>',
+  patients: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M17 8.5a2.6 2.6 0 1 1 0 5"/><path d="M18 20c0-2.2-.8-3.8-2-4.8"/></svg>',
+  drugs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.2" y="9.2" width="17.6" height="5.6" rx="2.8" transform="rotate(-35 12 12)"/><path d="M9.4 6.8l5.2 10.4"/></svg>',
+  reports: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M4.5 4.5l1.8 1.8M17.7 17.7l1.8 1.8M2.8 12h2.6M18.6 12h2.6M4.5 19.5l1.8-1.8M17.7 6.3l1.8-1.8"/></svg>',
+  id: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M14 10h4M14 14h4M6 16.5c.6-1.4 1.7-2 3-2s2.4.6 3 2"/></svg>',
+  money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="6.5" width="19" height="11" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6 10v4M18 10v4"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l7 3v5.5c0 4.3-3 7.6-7 9.5-4-1.9-7-5.2-7-9.5V6l7-3z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+  print: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 9V4h10v5"/><rect x="3.5" y="9" width="17" height="7" rx="2"/><path d="M7 16h10v4H7z"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 18h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 7 9.5 4.3 4.3 0 0 0 7 18z"/></svg>',
+  code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/></svg>'
+};
+function ico(name, cls) { return '<span class="ico-svg ' + (cls || '') + '">' + (ICONS[name] || ICONS.spark) + '</span>'; }
+
 const TABS = [
-  ['queue', '📋', 'الدور'],
-  ['booking', '🗓️', 'حجز'],
-  ['patients', '👥', 'المرضى'],
-  ['drugs', '💊', 'الأدوية'],
-  ['reports', '📊', 'تقارير'],
-  ['settings', '⚙️', 'الإعدادات']
+  ['queue', 'queue', 'الدور'],
+  ['booking', 'booking', 'حجز'],
+  ['patients', 'patients', 'المرضى'],
+  ['drugs', 'drugs', 'الأدوية'],
+  ['reports', 'reports', 'تقارير'],
+  ['settings', 'settings', 'الإعدادات']
 ];
 
 /* ---------------- module registry glue ---------------- */
@@ -1062,7 +1082,7 @@ function renderTabs(activeName) {
   const active = (activeName === 'visit' || activeName === 'patient') ? '' : activeName;
   bar.innerHTML = tabs.map(function (t) {
     return '<a class="tab' + (t.id === active ? ' on' : '') + '" data-tab="' + t.id + '" href="#/' + t.id + '">' +
-      '<span class="ic">' + (t.icon || '') + '</span><b>' + esc(t.label) + '</b></a>';
+      '<span class="ic">' + (ICONS[t.icon] || t.icon || '') + '</span><b>' + esc(t.label) + '</b></a>';
   }).join('');
 }
 let screensRegistered = false;
@@ -1934,7 +1954,7 @@ function diagInfo() {
   return out;
 }
 function diagCard() {
-  return '<div class="card"><h3>تشخيص</h3>' +
+  return '<div class="card" data-sec="dev"><h3>تشخيص</h3>' +
     diagInfo().map(r => '<div class="r-row"><span>' + esc(r[0]) + '</span><b style="direction:ltr;font-size:11px;max-width:60%;text-align:left">' + esc(r[1]) + '</b></div>').join('') +
     '<div class="btns" style="margin-top:8px"><button class="btn ghost sm" data-act="diag-copy">نسخ التشخيص</button><button class="btn ghost sm" data-act="diag-refresh">تحديث</button></div>' +
     '</div>';
@@ -1969,6 +1989,8 @@ function boot() {
     money: money,
     ageFrom: ageFrom,
     SPECIALTIES: SPECIALTIES,
+    ICONS: ICONS,
+    ico: ico,
     FORMS: FORMS,
     DOSES: DOSES,
     FREQS: FREQS,

@@ -582,6 +582,41 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
 .wiz-card.on{border-color:var(--primary,#0ea5a4);box-shadow:0 0 0 3px rgba(14,165,164,.14)}
 .wiz-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px}
 
+/* ---- أيقونات وشكل عام ---- */
+.ico-svg{display:inline-flex;align-items:center;justify-content:center}
+.ico-svg svg{width:18px;height:18px}
+.tab .ic svg{width:22px;height:22px}
+.card h3{display:flex;align-items:center;gap:8px}
+.card h3 .ico-svg{color:var(--primary,#0ea5a4)}
+.sec-nav{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch}
+.sec-chip{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:62px;padding:8px 6px;border-radius:14px;
+  border:1px solid var(--line,#e2e8f0);background:var(--card,#fff);color:var(--muted,#475569);font-family:inherit;font-size:11px;cursor:pointer}
+.sec-chip .ico-svg svg{width:20px;height:20px}
+.sec-chip:active{background:var(--soft,#f1f5f9)}
+.card{border-radius:16px}
+.page-head h1{letter-spacing:.2px}
+
+/* ---- فهرس الإعدادات ---- */
+.set-grid{display:grid;gap:8px;grid-template-columns:1fr}
+@media(min-width:640px){.set-grid{grid-template-columns:1fr 1fr}}
+.set-tile{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;gap:2px 10px;text-align:right;
+  background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:16px;padding:12px;cursor:pointer;
+  font-family:inherit;color:inherit;align-items:center}
+.set-tile:active{background:var(--soft,#f1f5f9)}
+.set-ic{grid-row:1 / span 2;width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb, var(--primary,#0ea5a4) 12%, #fff);color:var(--primary,#0ea5a4)}
+.set-ic svg{width:22px;height:22px}
+.set-tile b{font-size:14px}
+.set-d{font-size:11.5px;color:var(--muted,#64748b);line-height:1.45}
+/* قسم واحد بس ظاهر */
+.sec-facility .card[data-sec]:not([data-sec="facility"]),
+.sec-doctors .card[data-sec]:not([data-sec="doctors"]),
+.sec-lists .card[data-sec]:not([data-sec="lists"]),
+.sec-money .card[data-sec]:not([data-sec="money"]),
+.sec-print .card[data-sec]:not([data-sec="print"]),
+.sec-backup .card[data-sec]:not([data-sec="backup"]),
+.sec-dev .card[data-sec]:not([data-sec="dev"]){display:none}
+
 </style>
 <style id="pageSize">@page{size:A4;margin:12mm 12mm 18mm 12mm}</style>
 </head>
@@ -2542,12 +2577,43 @@ function tplSheetHTML(kind, q) {
   'use strict';
   const A = C.bridge();
 
-function viewSettings() {
+const SECTIONS = [
+  { k: 'facility', ic: 'id', t: 'المنشأة والهوية', d: 'اسم المكان، الطبيب، نوع المكان، معالج الإعداد' },
+  { k: 'doctors', ic: 'users', t: 'الدكاترة والمستخدمين', d: 'الحسابات، التخصصات، الصلاحيات، بيانات الطبيب' },
+  { k: 'lists', ic: 'list', t: 'الأدوية والقوائم', d: 'تخصص العيادة، قوائم الشكوى والتشخيص' },
+  { k: 'money', ic: 'money', t: 'الأسعار والتأمين', d: 'سعر الكشف، الاستشارة، الازدحام، شركات التأمين' },
+  { k: 'print', ic: 'print', t: 'الطباعة والمظهر', d: 'اللوجو والختم، مقاس الإيصال، الألوان والخط' },
+  { k: 'backup', ic: 'cloud', t: 'النسخ والمزامنة', d: 'سيرفر العيادة، التخزين، النسخ الاحتياطي' },
+  { k: 'dev', ic: 'code', t: 'المطور والبرنامج', d: 'بيانات المطوّر، الوحدات، عن البرنامج' }
+];
+let setQ = '';
+
+function viewSettings(sec) {
+  if (!sec) {
+    const tiles = SECTIONS.filter(function (x) { return !setQ || (x.t + ' ' + x.d).indexOf(setQ) >= 0; });
+    return '<div class="page">' +
+      '<div class="page-head"><h1>الإعدادات</h1></div>' +
+      '<div class="search"><input id="setSearch" type="search" placeholder="ابحث في الإعدادات…" value="' + A.esc(setQ) + '"></div>' +
+      '<div class="set-grid">' + tiles.map(function (x) {
+        return '<button class="set-tile" data-act="set-open" data-id="' + x.k + '">' +
+          '<span class="set-ic">' + A.ico(x.ic) + '</span>' +
+          '<b>' + A.esc(x.t) + '</b><span class="set-d">' + A.esc(x.d) + '</span></button>';
+      }).join('') + (tiles.length ? '' : '<div class="muted" style="padding:14px;text-align:center">مفيش قسم بالاسم ده</div>') +
+      '</div></div>';
+  }
+  const meta = SECTIONS.find(function (x) { return x.k === sec; }) || SECTIONS[0];
+  const body = settingsBody();
+  return '<div class="page sec-view sec-' + meta.k + '">' +
+    '<div class="page-head"><button class="btn ghost sm" data-act="back">‹ الإعدادات</button><h1>' + A.esc(meta.t) + '</h1></div>' +
+    '<div class="page">' + body.replace(/^<div class="page">/, '') + '</div>';
+}
+
+function settingsBody() {
   const c = A.db.clinic, s = A.db.settings;
   return '<div class="page">' +
     '<div class="page-head"><h1>الإعدادات</h1></div>' +
-    '<div class="card">' +
-    '<h3>المستخدمين والصلاحيات</h3>' +
+    '<div class="card" data-sec="doctors">' +
+    '<h3>' + A.ico('users') + 'المستخدمين والصلاحيات</h3>' +
     '<p class="hint">كل مستخدم له دور: <b>مدير</b> (كل حاجة) · <b>استقبال</b> (الدور والحجز والمرضى والفلوس — بدون أي بيانات طبية) · <b>دكتور</b> (الدور والمرضى والروشتة). اضغط على أي مستخدم لتعديله.</p>' +
     A.db.users.map(function (u) {
       return '<div class="r-row" data-act="edit-user" data-id="' + u.id + '" style="cursor:pointer"><span>' + A.esc(u.name) +
@@ -2558,8 +2624,8 @@ function viewSettings() {
     '<button class="btn ghost" data-act="open-audit">سجل التدقيق</button></div>' +
     '<button class="btn danger sm" data-act="logout">خروج من الحساب (' + A.esc((A.me() || {}).name || '') + ')</button>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>الشكل والمظهر</h3>' +
+    '<div class="card" data-sec="print">' +
+    '<h3>' + A.ico('spark') + 'الشكل والمظهر</h3>' +
     '<div class="field"><span>لون البرنامج (ثيم)</span><div class="swatches">' +
     Object.keys(A.THEMES).map(function (k) {
       const th = A.THEMES[k], p = (s.theme === 'dark' ? th.D : th.L);
@@ -2598,8 +2664,8 @@ function viewSettings() {
     '<input type="file" id="stampFile" accept="image/*" hidden>' +
     '</div>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>بيانات العيادة (بتظهر في الروشتة)</h3>' +
+    '<div class="card" data-sec="facility">' +
+    '<h3>' + A.ico('id') + 'بيانات العيادة</h3>' +
     '<div class="grid2">' +
     A.field('اسم العيادة', A.input('name', c.name)) +
     A.field('اسم الطبيب', A.input('doctor', c.doctor)) +
@@ -2608,35 +2674,50 @@ function viewSettings() {
     '</div>' +
     A.field('العنوان', A.input('address', c.address)) +
     A.field('سطر أسفل الروشتة', A.input('footer', c.footer, 'placeholder="مثال: العيادة مفتوحة يوميًا من 5 لـ 10 م"')) +
-    '<div class="grid2">' +
-    A.field('قيمة الكشف الافتراضية', A.input('fee', s.fee, 'inputmode="decimal"')) +
-    A.field('العملة', A.input('currency', s.currency)) +
+    A.field('نوع المكان', A.select('placeType',
+      [{ v: 'clinic', t: 'عيادة فردية — اسم الدكتور بس' }, { v: 'polyclinic', t: 'بولي كلينك — اسم البولي كلينك + اسم الدكتور' },
+       { v: 'dispensary', t: 'مستوصف خيري — اسم المستوصف' }], s.placeType || 'clinic'), 'بيغيّر هوية الروشتة والتقرير') +
+    (s.placeType === 'polyclinic' ? A.field('بولي كلينك (أكتر من دكتور)', '<label class="sw-row"><input type="checkbox" data-f="polyclinic"' + (s.polyclinic ? ' checked' : '') + '><span>مفعّل — كل دكتور ليه دوره وحساباته</span></label>') : '') +
+    '<button class="btn primary block" data-act="save-settings">حفظ</button>' +
     '</div>' +
+
+    '<div class="card" data-sec="money">' +
+    '<h3>' + A.ico('money') + 'الأسعار والاستشارة</h3>' +
     '<div class="grid2">' +
-    A.field('قيمة الاستشارة (المتابعة)', A.input('consultFee', s.consultFee || s.fee, 'inputmode="decimal"'), 'فاضي أو صفر = نفس قيمة الكشف') +
+    A.field('قيمة الكشف', A.input('fee', s.fee, 'inputmode="decimal"')) +
+    A.field('العملة', A.input('currency', s.currency)) +
+    A.field('قيمة الاستشارة', A.input('consultFee', s.consultFee || s.fee, 'inputmode="decimal"'), 'فاضي أو صفر = نفس الكشف') +
     A.field('مدة المتابعة (أيام)', A.input('consultDays', s.consultDays || 7, 'inputmode="numeric"')) +
     '</div>' +
     '<div class="grid2">' +
-    A.field('تنبيه الازدحام عند (عدد مستنيين)', A.input('crowdN', s.crowdN || 8, 'inputmode="numeric"')) +
+    A.field('تنبيه الازدحام عند (عدد)', A.input('crowdN', s.crowdN || 8, 'inputmode="numeric"')) +
     A.field('أو انتظار أطول من (دقيقة)', A.input('crowdMin', s.crowdMin || 45, 'inputmode="numeric"')) +
     '</div>' +
+    A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل — كارت تنبيه في شاشة الدور</span></label>') +
+    A.field('إرسال الروشتة واتساب', '<label class="sw-row"><input type="checkbox" data-f="waOn"' + (s.waOn === false ? '' : ' checked') + '><span>مفعّل — رسالة جاهزة على رقم المريض</span></label>') +
+    '<button class="btn primary block" data-act="save-settings">حفظ</button>' +
+    '</div>' +
+
+    '<div class="card" data-sec="money">' +
+    '<h3>' + A.ico('shield') + 'شركات التأمين المتعاقدة</h3>' +
+    A.field('الشركات والنسب', insurersHTML(), 'نسبة التغطية وسعر الكشف التعاقدي لكل شركة') +
+    '</div>' +
+
+    '<div class="card" data-sec="lists">' +
+    '<h3>' + A.ico('list') + 'الأدوية والقوائم الجاهزة</h3>' +
     A.field('تخصص العيادة (فلترة الأدوية)', A.select('drugSpec',
       [{ v: '', t: 'كل التخصصات' }].concat((A.SPECIALTIES || []).map(function (x) { return { v: x, t: x }; })),
-      s.drugSpec || ''), 'قائمة أدوية الروشتة هتعرض أدوية التخصص ده بس + البحث') +
-    A.field('شركات التأمين المتعاقدة', insurersHTML(), 'نسبة التغطية وسعر الكشف التعاقدي لكل شركة') +
-    A.field('قوائم الشكوى والتشخيص', tplManageHTML(), 'بتظهر للدكتور كأزرار جاهزة في شاشة الكشف — التخصص: ' + A.tplSpec()) +
-    A.field('نوع المكان (بيغيّر هوية الروشتة والتقرير)', A.select('placeType',
-      [{ v: 'clinic', t: 'عيادة فردية — اسم الدكتور بس' }, { v: 'polyclinic', t: 'بولي كلينك — اسم البولي كلينك + اسم الدكتور' },
-       { v: 'dispensary', t: 'مستوصف خيري — اسم المستوصف' }], s.placeType || 'clinic')) +
-(s.placeType === 'polyclinic' ? A.field('بولي كلينك (أكتر من دكتور)', '<label class="sw-row"><input type="checkbox" data-f="polyclinic"' + (s.polyclinic ? ' checked' : '') + '><span>مفعّل — كل دكتور ليه دوره وحساباته، والاستقبال واحد</span></label>') : '') +
-    A.field('معالج الإعداد', '<button class="btn ghost block" data-act="open-wizard">افتح معالج الإعداد من الأول</button>', 'تغيّر نوع المكان أو الاسم أو الدكاترة من غير ما تفقد أي بيانات') +
-    A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل — كارت تنبيه في شاشة الدور (مجاني)</span></label>') +
-    A.field('إرسال الروشتة واتساب', '<label class="sw-row"><input type="checkbox" data-f="waOn"' + (s.waOn === false ? '' : ' checked') + '><span>مفعّل — يفتح واتساب على رقم المريض برسالة جاهزة (مجاني)</span></label>') +
+      s.drugSpec || ''), 'قائمة الروشتة هتعرض أدوية التخصص ده بس') +
+    A.field('قوائم الشكوى والتشخيص', tplManageHTML(), 'بتظهر للدكتور كأزرار جاهزة — التخصص: ' + A.tplSpec()) +
+    '<button class="btn primary block" data-act="save-settings">حفظ</button>' +
     '</div>' +
-    '<button class="btn primary block" data-act="save-settings">حفظ الإعدادات</button>' +
+
+    '<div class="card" data-sec="facility">' +
+    '<h3>' + A.ico('spark') + 'معالج الإعداد</h3>' +
+    A.field('إعادة الإعداد', '<button class="btn ghost block" data-act="open-wizard">افتح معالج الإعداد</button>', 'تغيّر نوع المكان أو الاسم أو الدكاترة من غير ما تفقد بيانات') +
     '</div>' +
-    '<div class="card">' +
-    '<h3>مقاس الإيصال</h3>' +
+    '<div class="card" data-sec="print">' +
+    '<h3>' + A.ico('print') + 'مقاس الإيصال</h3>' +
     '<div class="seg">' +
     '<button class="seg-btn ' + (A.paperMode() === 'a4' ? 'on' : '') + '" data-act="set-paper" data-paper="a4">A4 (افتراضي)</button>' +
     '<button class="seg-btn ' + (A.paperMode() === '80mm' ? 'on' : '') + '" data-act="set-paper" data-paper="80mm">حراري ٨٠ مم</button>' +
@@ -2644,16 +2725,16 @@ function viewSettings() {
     '<p class="hint">ده بيخص الإيصال بس. الروشتة والملف الطبي والتقارير وتذكرة الدور بيطلعوا دايمًا على A4. وتقدر كمان تختار المقاس وقت الطباعة نفسها من زرار «إيصال».</p>' +
     '<div class="quick"><button class="btn ghost" data-act="print-report">معاينة طباعة التقرير</button></div>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>بيانات المطوّر (بتظهر في فوتر أسفل كل صفحة في كل المطبوعات)</h3>' +
+    '<div class="card" data-sec="dev">' +
+    '<h3>' + A.ico('code') + 'بيانات المطوّر</h3>' +
     '<div class="grid2">' +
     A.field('الاسم', A.input('devName', s.devName || 'GAMA SOLUTIONS')) +
     A.field('التليفون', A.input('devPhone', s.devPhone || '01023909945', 'inputmode="tel"')) +
     '</div>' +
     '<button class="btn ghost block" data-act="save-dev">حفظ بيانات المطوّر</button>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>وحدات البرنامج</h3>' +
+    '<div class="card" data-sec="dev">' +
+    '<h3>' + A.ico('list') + 'وحدات البرنامج</h3>' +
     Object.keys(A.REG.modules).map(function (id) {
       const m = A.REG.modules[id], on = A.REG.isEnabled(id, s.modules || {});
       return '<div class="r-row"><span>' + A.esc(m.label) + '<div class="muted" style="font-size:11.5px">' + A.esc(m.edition) + '</div></span>' +
@@ -2661,20 +2742,20 @@ function viewSettings() {
     }).join('') +
     '<p class="hint">نسخة العيادة بتشغّل وحدة العيادة بس. وحدات الهوسبيتال بتتضاف هنا وتشتغل بنفس البرنامج ونفس السيرفر.</p>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>بيانات الطبيب (بتظهر في الروشتة)</h3>' +
+    '<div class="card" data-sec="doctors">' +
+    '<h3>' + A.ico('patients') + 'بيانات الطبيب (بتظهر في الروشتة)</h3>' +
     A.doctorsCard() +
-    '</div><div class="card">' +
-    '<h3>سيرفر العيادة</h3>' +
+    '</div><div class="card" data-sec="backup">' +
+    '<h3>' + A.ico('cloud') + 'سيرفر العيادة</h3>' +
     A.srvCard() +
     A.diagCard() +
     '</div>' +
-    '<div class="card">' +
-    '<h3>مساحة التخزين</h3>' +
+    '<div class="card" data-sec="backup">' +
+    '<h3>' + A.ico('cloud') + 'مساحة التخزين</h3>' +
     '<div id="storageBox"></div>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>النسخ الاحتياطي</h3>' +
+    '<div class="card" data-sec="backup">' +
+    '<h3>' + A.ico('shield') + 'النسخ الاحتياطي</h3>' +
     '<p class="hint">البيانات محفوظة على الجهاز ده بس. نزّل نسخة احتياطية كل فترة، أو استوردها على جهاز تاني (الموبايل، التابلت، الكمبيوتر).</p>' +
     '<div class="quick">' +
     '<button class="btn ghost" data-act="export">تنزيل نسخة احتياطية</button>' +
@@ -2683,8 +2764,8 @@ function viewSettings() {
     '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
     '<div class="muted-count">آخر حفظ: ' + A.esc(new Date().toLocaleString('ar-EG')) + ' · ' + A.db.patients.length + ' مريض · ' + A.db.visits.length + ' زيارة</div>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>عن البرنامج</h3>' +
+    '<div class="card" data-sec="dev">' +
+    '<h3>' + A.ico('spark') + 'عن البرنامج</h3>' +
     '<p class="hint">نظام إدارة العيادة — نسخة 0.4. شغال أوفلاين بالكامل على الجهاز. المزامنة بين أجهزة العيادة في النسخة اللي بعدها.</p>' +
     '<div class="brand-box">' + A.gamaMark('gama-lg') +
     '<div class="brand-name">' + A.esc(s.devName || 'GAMA SOLUTIONS') + '</div>' +
@@ -2769,6 +2850,14 @@ async function storageInfo() {
 
   C.addActions({
     "save-settings": async function (el, id) { saveSettings(); },
+    "set-open": async function (el, id) { A.go('/settings/' + id); },
+    "set-jump": async function (el, id) {
+      const k = el.dataset.id;
+      const map = { id: 'بيانات العيادة', money: 'قيمة الكشف', users: 'المستخدمين والصلاحيات', list: 'قوائم الشكوى', shield: 'شركات التأمين', cloud: 'سيرفر العيادة', print: 'مقاس الإيصال', code: 'بيانات المطوّر' };
+      const cards = [].slice.call(document.querySelectorAll('#app .card'));
+      const t = cards.find(function (c) { return c.textContent.indexOf(map[k] || '') >= 0; });
+      if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
     "ins-add": async function (el, id) {
       const n = A.q('#insName'), c = A.q('#insCov'), f = A.q('#insFee');
       const name = (n && n.value || '').trim();
@@ -2801,6 +2890,8 @@ async function storageInfo() {
     },
     "save-dev": async function (el, id) { saveDev(); },
   });
+
+  C.addInput('setSearch', function (ev) { setQ = ev.target.value.trim(); A.render(); });
 })(window.ClinicCore);
 
 
@@ -4406,13 +4497,33 @@ function route() {
   const parts = h.split('/');
   return { name: parts[0] || 'queue', arg: parts[1] || '' };
 }
+/* ---------------- أيقونات SVG ---------------- */
+const ICONS = {
+  queue: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2.2"/></svg>',
+  booking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>',
+  patients: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M17 8.5a2.6 2.6 0 1 1 0 5"/><path d="M18 20c0-2.2-.8-3.8-2-4.8"/></svg>',
+  drugs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.2" y="9.2" width="17.6" height="5.6" rx="2.8" transform="rotate(-35 12 12)"/><path d="M9.4 6.8l5.2 10.4"/></svg>',
+  reports: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M4.5 4.5l1.8 1.8M17.7 17.7l1.8 1.8M2.8 12h2.6M18.6 12h2.6M4.5 19.5l1.8-1.8M17.7 6.3l1.8-1.8"/></svg>',
+  id: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M14 10h4M14 14h4M6 16.5c.6-1.4 1.7-2 3-2s2.4.6 3 2"/></svg>',
+  money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="6.5" width="19" height="11" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6 10v4M18 10v4"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l7 3v5.5c0 4.3-3 7.6-7 9.5-4-1.9-7-5.2-7-9.5V6l7-3z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+  print: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 9V4h10v5"/><rect x="3.5" y="9" width="17" height="7" rx="2"/><path d="M7 16h10v4H7z"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 18h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 7 9.5 4.3 4.3 0 0 0 7 18z"/></svg>',
+  code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/></svg>'
+};
+function ico(name, cls) { return '<span class="ico-svg ' + (cls || '') + '">' + (ICONS[name] || ICONS.spark) + '</span>'; }
+
 const TABS = [
-  ['queue', '📋', 'الدور'],
-  ['booking', '🗓️', 'حجز'],
-  ['patients', '👥', 'المرضى'],
-  ['drugs', '💊', 'الأدوية'],
-  ['reports', '📊', 'تقارير'],
-  ['settings', '⚙️', 'الإعدادات']
+  ['queue', 'queue', 'الدور'],
+  ['booking', 'booking', 'حجز'],
+  ['patients', 'patients', 'المرضى'],
+  ['drugs', 'drugs', 'الأدوية'],
+  ['reports', 'reports', 'تقارير'],
+  ['settings', 'settings', 'الإعدادات']
 ];
 
 /* ---------------- module registry glue ---------------- */
@@ -4424,7 +4535,7 @@ function renderTabs(activeName) {
   const active = (activeName === 'visit' || activeName === 'patient') ? '' : activeName;
   bar.innerHTML = tabs.map(function (t) {
     return '<a class="tab' + (t.id === active ? ' on' : '') + '" data-tab="' + t.id + '" href="#/' + t.id + '">' +
-      '<span class="ic">' + (t.icon || '') + '</span><b>' + esc(t.label) + '</b></a>';
+      '<span class="ic">' + (ICONS[t.icon] || t.icon || '') + '</span><b>' + esc(t.label) + '</b></a>';
   }).join('');
 }
 let screensRegistered = false;
@@ -5296,7 +5407,7 @@ function diagInfo() {
   return out;
 }
 function diagCard() {
-  return '<div class="card"><h3>تشخيص</h3>' +
+  return '<div class="card" data-sec="dev"><h3>تشخيص</h3>' +
     diagInfo().map(r => '<div class="r-row"><span>' + esc(r[0]) + '</span><b style="direction:ltr;font-size:11px;max-width:60%;text-align:left">' + esc(r[1]) + '</b></div>').join('') +
     '<div class="btns" style="margin-top:8px"><button class="btn ghost sm" data-act="diag-copy">نسخ التشخيص</button><button class="btn ghost sm" data-act="diag-refresh">تحديث</button></div>' +
     '</div>';
@@ -5331,6 +5442,8 @@ function boot() {
     money: money,
     ageFrom: ageFrom,
     SPECIALTIES: SPECIALTIES,
+    ICONS: ICONS,
+    ico: ico,
     FORMS: FORMS,
     DOSES: DOSES,
     FREQS: FREQS,

@@ -551,3 +551,38 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
 .wiz-card span{font-size:12px;color:var(--muted,#64748b);line-height:1.5}
 .wiz-card.on{border-color:var(--primary,#0ea5a4);box-shadow:0 0 0 3px rgba(14,165,164,.14)}
 .wiz-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px}
+
+/* ---- أيقونات وشكل عام ---- */
+.ico-svg{display:inline-flex;align-items:center;justify-content:center}
+.ico-svg svg{width:18px;height:18px}
+.tab .ic svg{width:22px;height:22px}
+.card h3{display:flex;align-items:center;gap:8px}
+.card h3 .ico-svg{color:var(--primary,#0ea5a4)}
+.sec-nav{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch}
+.sec-chip{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:62px;padding:8px 6px;border-radius:14px;
+  border:1px solid var(--line,#e2e8f0);background:var(--card,#fff);color:var(--muted,#475569);font-family:inherit;font-size:11px;cursor:pointer}
+.sec-chip .ico-svg svg{width:20px;height:20px}
+.sec-chip:active{background:var(--soft,#f1f5f9)}
+.card{border-radius:16px}
+.page-head h1{letter-spacing:.2px}
+
+/* ---- فهرس الإعدادات ---- */
+.set-grid{display:grid;gap:8px;grid-template-columns:1fr}
+@media(min-width:640px){.set-grid{grid-template-columns:1fr 1fr}}
+.set-tile{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;gap:2px 10px;text-align:right;
+  background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:16px;padding:12px;cursor:pointer;
+  font-family:inherit;color:inherit;align-items:center}
+.set-tile:active{background:var(--soft,#f1f5f9)}
+.set-ic{grid-row:1 / span 2;width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb, var(--primary,#0ea5a4) 12%, #fff);color:var(--primary,#0ea5a4)}
+.set-ic svg{width:22px;height:22px}
+.set-tile b{font-size:14px}
+.set-d{font-size:11.5px;color:var(--muted,#64748b);line-height:1.45}
+/* قسم واحد بس ظاهر */
+.sec-facility .card[data-sec]:not([data-sec="facility"]),
+.sec-doctors .card[data-sec]:not([data-sec="doctors"]),
+.sec-lists .card[data-sec]:not([data-sec="lists"]),
+.sec-money .card[data-sec]:not([data-sec="money"]),
+.sec-print .card[data-sec]:not([data-sec="print"]),
+.sec-backup .card[data-sec]:not([data-sec="backup"]),
+.sec-dev .card[data-sec]:not([data-sec="dev"]){display:none}

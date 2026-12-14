@@ -5,12 +5,43 @@
   'use strict';
   const A = C.bridge();
 
-function viewSettings() {
+const SECTIONS = [
+  { k: 'facility', ic: 'id', t: 'المنشأة والهوية', d: 'اسم المكان، الطبيب، نوع المكان، معالج الإعداد' },
+  { k: 'doctors', ic: 'users', t: 'الدكاترة والمستخدمين', d: 'الحسابات، التخصصات، الصلاحيات، بيانات الطبيب' },
+  { k: 'lists', ic: 'list', t: 'الأدوية والقوائم', d: 'تخصص العيادة، قوائم الشكوى والتشخيص' },
+  { k: 'money', ic: 'money', t: 'الأسعار والتأمين', d: 'سعر الكشف، الاستشارة، الازدحام، شركات التأمين' },
+  { k: 'print', ic: 'print', t: 'الطباعة والمظهر', d: 'اللوجو والختم، مقاس الإيصال، الألوان والخط' },
+  { k: 'backup', ic: 'cloud', t: 'النسخ والمزامنة', d: 'سيرفر العيادة، التخزين، النسخ الاحتياطي' },
+  { k: 'dev', ic: 'code', t: 'المطور والبرنامج', d: 'بيانات المطوّر، الوحدات، عن البرنامج' }
+];
+let setQ = '';
+
+function viewSettings(sec) {
+  if (!sec) {
+    const tiles = SECTIONS.filter(function (x) { return !setQ || (x.t + ' ' + x.d).indexOf(setQ) >= 0; });
+    return '<div class="page">' +
+      '<div class="page-head"><h1>الإعدادات</h1></div>' +
+      '<div class="search"><input id="setSearch" type="search" placeholder="ابحث في الإعدادات…" value="' + A.esc(setQ) + '"></div>' +
+      '<div class="set-grid">' + tiles.map(function (x) {
+        return '<button class="set-tile" data-act="set-open" data-id="' + x.k + '">' +
+          '<span class="set-ic">' + A.ico(x.ic) + '</span>' +
+          '<b>' + A.esc(x.t) + '</b><span class="set-d">' + A.esc(x.d) + '</span></button>';
+      }).join('') + (tiles.length ? '' : '<div class="muted" style="padding:14px;text-align:center">مفيش قسم بالاسم ده</div>') +
+      '</div></div>';
+  }
+  const meta = SECTIONS.find(function (x) { return x.k === sec; }) || SECTIONS[0];
+  const body = settingsBody();
+  return '<div class="page sec-view sec-' + meta.k + '">' +
+    '<div class="page-head"><button class="btn ghost sm" data-act="back">‹ الإعدادات</button><h1>' + A.esc(meta.t) + '</h1></div>' +
+    '<div class="page">' + body.replace(/^<div class="page">/, '') + '</div>';
+}
+
+function settingsBody() {
   const c = A.db.clinic, s = A.db.settings;
   return '<div class="page">' +
     '<div class="page-head"><h1>الإعدادات</h1></div>' +
-    '<div class="card">' +
-    '<h3>المستخدمين والصلاحيات</h3>' +
+    '<div class="card" data-sec="doctors">' +
+    '<h3>' + A.ico('users') + 'المستخدمين والصلاحيات</h3>' +
     '<p class="hint">كل مستخدم له دور: <b>مدير</b> (كل حاجة) · <b>استقبال</b> (الدور والحجز والمرضى والفلوس — بدون أي بيانات طبية) · <b>دكتور</b> (الدور والمرضى والروشتة). اضغط على أي مستخدم لتعديله.</p>' +
     A.db.users.map(function (u) {
       return '<div class="r-row" data-act="edit-user" data-id="' + u.id + '" style="cursor:pointer"><span>' + A.esc(u.name) +
@@ -21,8 +52,8 @@ function viewSettings() {
     '<button class="btn ghost" data-act="open-audit">سجل التدقيق</button></div>' +
     '<button class="btn danger sm" data-act="logout">خروج من الحساب (' + A.esc((A.me() || {}).name || '') + ')</button>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>الشكل والمظهر</h3>' +
+    '<div class="card" data-sec="print">' +
+    '<h3>' + A.ico('spark') + 'الشكل والمظهر</h3>' +
     '<div class="field"><span>لون البرنامج (ثيم)</span><div class="swatches">' +
     Object.keys(A.THEMES).map(function (k) {
       const th = A.THEMES[k], p = (s.theme === 'dark' ? th.D : th.L);
@@ -61,8 +92,8 @@ function viewSettings() {
     '<input type="file" id="stampFile" accept="image/*" hidden>' +
     '</div>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>بيانات العيادة (بتظهر في الروشتة)</h3>' +
+    '<div class="card" data-sec="facility">' +
+    '<h3>' + A.ico('id') + 'بيانات العيادة</h3>' +
     '<div class="grid2">' +
     A.field('اسم العيادة', A.input('name', c.name)) +
     A.field('اسم الطبيب', A.input('doctor', c.doctor)) +
@@ -71,35 +102,50 @@ function viewSettings() {
     '</div>' +
     A.field('العنوان', A.input('address', c.address)) +
     A.field('سطر أسفل الروشتة', A.input('footer', c.footer, 'placeholder="مثال: العيادة مفتوحة يوميًا من 5 لـ 10 م"')) +
-    '<div class="grid2">' +
-    A.field('قيمة الكشف الافتراضية', A.input('fee', s.fee, 'inputmode="decimal"')) +
-    A.field('العملة', A.input('currency', s.currency)) +
+    A.field('نوع المكان', A.select('placeType',
+      [{ v: 'clinic', t: 'عيادة فردية — اسم الدكتور بس' }, { v: 'polyclinic', t: 'بولي كلينك — اسم البولي كلينك + اسم الدكتور' },
+       { v: 'dispensary', t: 'مستوصف خيري — اسم المستوصف' }], s.placeType || 'clinic'), 'بيغيّر هوية الروشتة والتقرير') +
+    (s.placeType === 'polyclinic' ? A.field('بولي كلينك (أكتر من دكتور)', '<label class="sw-row"><input type="checkbox" data-f="polyclinic"' + (s.polyclinic ? ' checked' : '') + '><span>مفعّل — كل دكتور ليه دوره وحساباته</span></label>') : '') +
+    '<button class="btn primary block" data-act="save-settings">حفظ</button>' +
     '</div>' +
+
+    '<div class="card" data-sec="money">' +
+    '<h3>' + A.ico('money') + 'الأسعار والاستشارة</h3>' +
     '<div class="grid2">' +
-    A.field('قيمة الاستشارة (المتابعة)', A.input('consultFee', s.consultFee || s.fee, 'inputmode="decimal"'), 'فاضي أو صفر = نفس قيمة الكشف') +
+    A.field('قيمة الكشف', A.input('fee', s.fee, 'inputmode="decimal"')) +
+    A.field('العملة', A.input('currency', s.currency)) +
+    A.field('قيمة الاستشارة', A.input('consultFee', s.consultFee || s.fee, 'inputmode="decimal"'), 'فاضي أو صفر = نفس الكشف') +
     A.field('مدة المتابعة (أيام)', A.input('consultDays', s.consultDays || 7, 'inputmode="numeric"')) +
     '</div>' +
     '<div class="grid2">' +
-    A.field('تنبيه الازدحام عند (عدد مستنيين)', A.input('crowdN', s.crowdN || 8, 'inputmode="numeric"')) +
+    A.field('تنبيه الازدحام عند (عدد)', A.input('crowdN', s.crowdN || 8, 'inputmode="numeric"')) +
     A.field('أو انتظار أطول من (دقيقة)', A.input('crowdMin', s.crowdMin || 45, 'inputmode="numeric"')) +
     '</div>' +
+    A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل — كارت تنبيه في شاشة الدور</span></label>') +
+    A.field('إرسال الروشتة واتساب', '<label class="sw-row"><input type="checkbox" data-f="waOn"' + (s.waOn === false ? '' : ' checked') + '><span>مفعّل — رسالة جاهزة على رقم المريض</span></label>') +
+    '<button class="btn primary block" data-act="save-settings">حفظ</button>' +
+    '</div>' +
+
+    '<div class="card" data-sec="money">' +
+    '<h3>' + A.ico('shield') + 'شركات التأمين المتعاقدة</h3>' +
+    A.field('الشركات والنسب', insurersHTML(), 'نسبة التغطية وسعر الكشف التعاقدي لكل شركة') +
+    '</div>' +
+
+    '<div class="card" data-sec="lists">' +
+    '<h3>' + A.ico('list') + 'الأدوية والقوائم الجاهزة</h3>' +
     A.field('تخصص العيادة (فلترة الأدوية)', A.select('drugSpec',
       [{ v: '', t: 'كل التخصصات' }].concat((A.SPECIALTIES || []).map(function (x) { return { v: x, t: x }; })),
-      s.drugSpec || ''), 'قائمة أدوية الروشتة هتعرض أدوية التخصص ده بس + البحث') +
-    A.field('شركات التأمين المتعاقدة', insurersHTML(), 'نسبة التغطية وسعر الكشف التعاقدي لكل شركة') +
-    A.field('قوائم الشكوى والتشخيص', tplManageHTML(), 'بتظهر للدكتور كأزرار جاهزة في شاشة الكشف — التخصص: ' + A.tplSpec()) +
-    A.field('نوع المكان (بيغيّر هوية الروشتة والتقرير)', A.select('placeType',
-      [{ v: 'clinic', t: 'عيادة فردية — اسم الدكتور بس' }, { v: 'polyclinic', t: 'بولي كلينك — اسم البولي كلينك + اسم الدكتور' },
-       { v: 'dispensary', t: 'مستوصف خيري — اسم المستوصف' }], s.placeType || 'clinic')) +
-(s.placeType === 'polyclinic' ? A.field('بولي كلينك (أكتر من دكتور)', '<label class="sw-row"><input type="checkbox" data-f="polyclinic"' + (s.polyclinic ? ' checked' : '') + '><span>مفعّل — كل دكتور ليه دوره وحساباته، والاستقبال واحد</span></label>') : '') +
-    A.field('معالج الإعداد', '<button class="btn ghost block" data-act="open-wizard">افتح معالج الإعداد من الأول</button>', 'تغيّر نوع المكان أو الاسم أو الدكاترة من غير ما تفقد أي بيانات') +
-    A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل — كارت تنبيه في شاشة الدور (مجاني)</span></label>') +
-    A.field('إرسال الروشتة واتساب', '<label class="sw-row"><input type="checkbox" data-f="waOn"' + (s.waOn === false ? '' : ' checked') + '><span>مفعّل — يفتح واتساب على رقم المريض برسالة جاهزة (مجاني)</span></label>') +
+      s.drugSpec || ''), 'قائمة الروشتة هتعرض أدوية التخصص ده بس') +
+    A.field('قوائم الشكوى والتشخيص', tplManageHTML(), 'بتظهر للدكتور كأزرار جاهزة — التخصص: ' + A.tplSpec()) +
+    '<button class="btn primary block" data-act="save-settings">حفظ</button>' +
     '</div>' +
-    '<button class="btn primary block" data-act="save-settings">حفظ الإعدادات</button>' +
+
+    '<div class="card" data-sec="facility">' +
+    '<h3>' + A.ico('spark') + 'معالج الإعداد</h3>' +
+    A.field('إعادة الإعداد', '<button class="btn ghost block" data-act="open-wizard">افتح معالج الإعداد</button>', 'تغيّر نوع المكان أو الاسم أو الدكاترة من غير ما تفقد بيانات') +
     '</div>' +
-    '<div class="card">' +
-    '<h3>مقاس الإيصال</h3>' +
+    '<div class="card" data-sec="print">' +
+    '<h3>' + A.ico('print') + 'مقاس الإيصال</h3>' +
     '<div class="seg">' +
     '<button class="seg-btn ' + (A.paperMode() === 'a4' ? 'on' : '') + '" data-act="set-paper" data-paper="a4">A4 (افتراضي)</button>' +
     '<button class="seg-btn ' + (A.paperMode() === '80mm' ? 'on' : '') + '" data-act="set-paper" data-paper="80mm">حراري ٨٠ مم</button>' +
@@ -107,16 +153,16 @@ function viewSettings() {
     '<p class="hint">ده بيخص الإيصال بس. الروشتة والملف الطبي والتقارير وتذكرة الدور بيطلعوا دايمًا على A4. وتقدر كمان تختار المقاس وقت الطباعة نفسها من زرار «إيصال».</p>' +
     '<div class="quick"><button class="btn ghost" data-act="print-report">معاينة طباعة التقرير</button></div>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>بيانات المطوّر (بتظهر في فوتر أسفل كل صفحة في كل المطبوعات)</h3>' +
+    '<div class="card" data-sec="dev">' +
+    '<h3>' + A.ico('code') + 'بيانات المطوّر</h3>' +
     '<div class="grid2">' +
     A.field('الاسم', A.input('devName', s.devName || 'GAMA SOLUTIONS')) +
     A.field('التليفون', A.input('devPhone', s.devPhone || '01023909945', 'inputmode="tel"')) +
     '</div>' +
     '<button class="btn ghost block" data-act="save-dev">حفظ بيانات المطوّر</button>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>وحدات البرنامج</h3>' +
+    '<div class="card" data-sec="dev">' +
+    '<h3>' + A.ico('list') + 'وحدات البرنامج</h3>' +
     Object.keys(A.REG.modules).map(function (id) {
       const m = A.REG.modules[id], on = A.REG.isEnabled(id, s.modules || {});
       return '<div class="r-row"><span>' + A.esc(m.label) + '<div class="muted" style="font-size:11.5px">' + A.esc(m.edition) + '</div></span>' +
@@ -124,20 +170,20 @@ function viewSettings() {
     }).join('') +
     '<p class="hint">نسخة العيادة بتشغّل وحدة العيادة بس. وحدات الهوسبيتال بتتضاف هنا وتشتغل بنفس البرنامج ونفس السيرفر.</p>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>بيانات الطبيب (بتظهر في الروشتة)</h3>' +
+    '<div class="card" data-sec="doctors">' +
+    '<h3>' + A.ico('patients') + 'بيانات الطبيب (بتظهر في الروشتة)</h3>' +
     A.doctorsCard() +
-    '</div><div class="card">' +
-    '<h3>سيرفر العيادة</h3>' +
+    '</div><div class="card" data-sec="backup">' +
+    '<h3>' + A.ico('cloud') + 'سيرفر العيادة</h3>' +
     A.srvCard() +
     A.diagCard() +
     '</div>' +
-    '<div class="card">' +
-    '<h3>مساحة التخزين</h3>' +
+    '<div class="card" data-sec="backup">' +
+    '<h3>' + A.ico('cloud') + 'مساحة التخزين</h3>' +
     '<div id="storageBox"></div>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>النسخ الاحتياطي</h3>' +
+    '<div class="card" data-sec="backup">' +
+    '<h3>' + A.ico('shield') + 'النسخ الاحتياطي</h3>' +
     '<p class="hint">البيانات محفوظة على الجهاز ده بس. نزّل نسخة احتياطية كل فترة، أو استوردها على جهاز تاني (الموبايل، التابلت، الكمبيوتر).</p>' +
     '<div class="quick">' +
     '<button class="btn ghost" data-act="export">تنزيل نسخة احتياطية</button>' +
@@ -146,8 +192,8 @@ function viewSettings() {
     '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
     '<div class="muted-count">آخر حفظ: ' + A.esc(new Date().toLocaleString('ar-EG')) + ' · ' + A.db.patients.length + ' مريض · ' + A.db.visits.length + ' زيارة</div>' +
     '</div>' +
-    '<div class="card">' +
-    '<h3>عن البرنامج</h3>' +
+    '<div class="card" data-sec="dev">' +
+    '<h3>' + A.ico('spark') + 'عن البرنامج</h3>' +
     '<p class="hint">نظام إدارة العيادة — نسخة 0.4. شغال أوفلاين بالكامل على الجهاز. المزامنة بين أجهزة العيادة في النسخة اللي بعدها.</p>' +
     '<div class="brand-box">' + A.gamaMark('gama-lg') +
     '<div class="brand-name">' + A.esc(s.devName || 'GAMA SOLUTIONS') + '</div>' +
@@ -232,6 +278,14 @@ async function storageInfo() {
 
   C.addActions({
     "save-settings": async function (el, id) { saveSettings(); },
+    "set-open": async function (el, id) { A.go('/settings/' + id); },
+    "set-jump": async function (el, id) {
+      const k = el.dataset.id;
+      const map = { id: 'بيانات العيادة', money: 'قيمة الكشف', users: 'المستخدمين والصلاحيات', list: 'قوائم الشكوى', shield: 'شركات التأمين', cloud: 'سيرفر العيادة', print: 'مقاس الإيصال', code: 'بيانات المطوّر' };
+      const cards = [].slice.call(document.querySelectorAll('#app .card'));
+      const t = cards.find(function (c) { return c.textContent.indexOf(map[k] || '') >= 0; });
+      if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
     "ins-add": async function (el, id) {
       const n = A.q('#insName'), c = A.q('#insCov'), f = A.q('#insFee');
       const name = (n && n.value || '').trim();
@@ -264,4 +318,6 @@ async function storageInfo() {
     },
     "save-dev": async function (el, id) { saveDev(); },
   });
+
+  C.addInput('setSearch', function (ev) { setQ = ev.target.value.trim(); A.render(); });
 })(window.ClinicCore);
