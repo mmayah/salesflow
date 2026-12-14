@@ -853,3 +853,31 @@ html,body{overflow-x:hidden;max-width:100%}
 .dr-sub:hover{background:var(--surface-2);color:var(--text)}
 .dr-sub.on{color:var(--brand-fg);font-weight:700}
 .mtop h3 svg{width:20px;height:20px;vertical-align:-4px;color:var(--brand-fg)}
+
+
+/* ===== 0.36.2: رسمة الهيكل التنظيمي (بوستر) ===== */
+.orgwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:10px 8px 14px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px}
+.org{display:flex;flex-direction:column;align-items:center;min-width:max-content}
+.org-root{background:var(--brand);color:#fff;border-radius:10px;padding:8px 22px;font-weight:800;font-size:.95rem;text-align:center;box-shadow:0 2px 6px rgba(20,40,80,.18)}
+.org-root small{display:block;font-weight:500;font-size:.7rem;opacity:.9;margin-top:1px}
+.org-bus{width:2px;height:10px;background:#9fb2cd}
+.org-cols{display:flex;gap:10px;align-items:flex-start;position:relative;padding-top:12px}
+.org-cols::before{content:'';position:absolute;top:0;right:24px;left:24px;height:2px;background:#9fb2cd}
+.org-col{display:flex;flex-direction:column;align-items:center;position:relative;padding-top:10px;min-width:136px}
+.org-col::before{content:'';position:absolute;top:0;right:50%;width:2px;height:10px;background:#9fb2cd}
+.org-head{background:#eef3fb;border:2px solid var(--brand);color:#1b3a7a;border-radius:9px;padding:6px 8px;font-weight:800;font-size:.8rem;text-align:center;width:100%;line-height:1.2}
+.org-head small{display:block;font-weight:500;font-size:.66rem;color:#456;margin-top:1px}
+.org-list{list-style:none;margin:0;padding:7px 0 0;width:100%;position:relative}
+.org-list::before{content:'';position:absolute;top:0;right:50%;width:2px;height:7px;background:#9fb2cd}
+.org-list li{position:relative;background:#fff;border:1px solid #cfd8e3;border-radius:8px;padding:6px 8px;font-size:.74rem;font-weight:700;margin:0 0 5px;text-align:center;color:#16233a;line-height:1.2}
+.org-list li small{display:block;font-weight:400;font-size:.64rem;color:#6b7785;margin-top:1px}
+.org-list li::before{content:'';position:absolute;top:-5px;right:50%;width:1px;height:5px;background:#cfd8e3}
+@media print{.orgwrap{border:0;background:#fff;overflow:visible}.org{min-width:0}.org-list li{font-size:9pt;padding:5px 7px;border-color:#c3ccd8}.org-head{font-size:10pt}.org-root{font-size:12pt}}
+
+/* ===== 0.36.2: مقاسات أيقونات العناوين ===== */
+h3 svg,.sec h3 svg,.mtop h3 svg{width:18px;height:18px;vertical-align:-3px;flex:0 0 auto}
+@media(max-width:520px){h3 svg,.sec h3 svg,.mtop h3 svg{width:16px;height:16px;vertical-align:-2px}}
+
+.orgdrag{display:none;margin:0 0 6px;font-size:.78rem;color:#6b7785}
+@media(max-width:760px){.orgdrag{display:block}}
+@media(max-width:760px){.org-col{min-width:118px}.org-list li{font-size:.7rem;padding:5px 6px}.org-head{font-size:.76rem;padding:5px 6px}.org-root{font-size:.86rem;padding:7px 16px}}

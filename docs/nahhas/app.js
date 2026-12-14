@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.1';
+const APP_VER='0.36.2';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -3333,18 +3333,15 @@ function VUnits(){const s=store();
    +'<select name=head><option value=0>— المسؤول —</option>'+emps.map(e=>'<option value="'+e.id+'">'+esc(e.name)+'</option>').join('')+'</select>'
    +'<button class=add>＋</button></form></div>';
  }
- if(!units.length)h+='<p class=hint>مفيش وحدات — ضيف أول وحدة (مثال: الإدارة، التمريض، المعمل).</p>';
- else{
-  const roots=units.filter(u=>!u.parent);
-  const kids=p=>units.filter(u=>+u.parent===+p);
-  const line=(u,dep)=>{const head=u.head?(empOf(s,u.head)||{}).name:'';
-   const cnt=emps.filter(e=>+e.unit===+u.id).length;
-   let x='<div style="padding:4px 0 4px '+(dep*22)+'px"><b>'+esc(u.name)+'</b>'
-    +(head?' <small class=hint>— مسؤول: '+esc(head)+'</small>':'')
-    +' <small class=hint>('+cnt+' موظف)</small></div>';
-   kids(u.id).forEach(k=>{x+=line(k,dep+1)});
-   return x};
-  h+='<div class=sec><h3>الشجرة</h3>'+roots.map(u=>line(u,0)).join('')+'</div>';
+ if(!units.length){
+  h+='<div class=panel><p class=hint>مفيش وحدات لسه. اضغط «الهيكل المقترح» عشان يتحمّل هيكل مستشفى كامل جاهز، وبعدها تعدّل فيه براحتك.</p>'
+   +(canAct('unitEdit')?'<button class=add onclick="unitSeed()">'+ICO.tree+' حمّل الهيكل المقترح</button>':'')+'</div>';
+ }else{
+  h+='<div class=sec><h3>'+ICO.tree+' الشجرة</h3><p class="hint orgdrag">اسحب الرسمة يمين وشمال عشان تشوف كل الأقسام.</p><div class=treewrap>'+unitTree(s)+'</div></div>';
+  h+='<div class="panel noprint"><button class="add sm" onclick="printUnits(\'A4\')">'+ICO.printer+' طباعة A4</button>'
+   +' <button class="add sm" onclick="printUnits(\'A3\')">'+ICO.printer+' طباعة A3 (بوستر)</button>'
+   +' <button class="add sm grey" onclick="printUnits(\'fit\')">ملء الصفحة</button>'
+   +(canAct('unitEdit')?' <button class="add sm grey" onclick="unitSeed()">استكمال الهيكل المقترح</button>':'')+'</div>';
   h+='<div class=sec><h3>الوحدات ('+units.length+')</h3><table class=ptbl><tr><th>الوحدة</th><th>تابعة لـ</th><th>المسؤول</th><th>موظفين</th></tr>'
    +units.map(u=>'<tr><td><b>'+esc(u.name)+'</b></td><td><small>'+esc(u.parent?unitName(s,u.parent):'—')+'</small></td>'
    +'<td><small>'+esc(u.head?((empOf(s,u.head)||{}).name||''):'—')+'</small></td>'
@@ -3357,6 +3354,84 @@ function VUnits(){const s=store();
    +'<td><small>'+esc(e.mgr?((empOf(s,e.mgr)||{}).name||''):'—')+'</small></td></tr>').join('')+'</table>'
    :'<p class=hint>مفيش موظفين.</p>')+'</div>';
  return h}
+/* ---------- الهيكل التنظيمي: رسمة شجرة ---------- */
+const UNIT_TPL=[
+ ['المدير العام',0],
+ ['مدير طبي','المدير العام'],
+ ['مدير تمريض','المدير العام'],
+ ['مدير إداري ومالي','المدير العام'],
+ ['مسؤول الجودة وسلامة المريض','المدير العام'],
+ ['العيادات الخارجية','مدير طبي'],
+ ['الطوارئ','مدير طبي'],
+ ['القسم الداخلي','مدير طبي'],
+ ['غرفة العمليات','مدير طبي'],
+ ['الحضانات','مدير طبي'],
+ ['المعمل والأشعة','مدير طبي'],
+ ['الصيدلية','مدير طبي'],
+ ['المشرحة','مدير طبي'],
+ ['السجلات الطبية','مدير طبي'],
+ ['الإسعاف','مدير طبي'],
+ ['تمريض العيادات','مدير تمريض'],
+ ['تمريض الداخلي','مدير تمريض'],
+ ['تمريض العمليات','مدير تمريض'],
+ ['تمريض الحضانات','مدير تمريض'],
+ ['الاستقبال والتسجيل','مدير إداري ومالي'],
+ ['الحسابات والخزينة','مدير إداري ومالي'],
+ ['الموارد البشرية','مدير إداري ومالي'],
+ ['المخازن والمشتريات','مدير إداري ومالي'],
+ ['الصيانة والأجهزة','مدير إداري ومالي'],
+ ['الأمن والنظافة','مدير إداري ومالي'],
+ ['مكافحة العدوى','مسؤول الجودة وسلامة المريض'],
+ ['شكاوى المرضى','مسؤول الجودة وسلامة المريض']
+];
+function unitStaffName(s,u){
+ const head=u.head?((empOf(s,u.head)||{}).name||''):'';
+ if(head)return head;
+ const list=(s.employees||[]).filter(e=>+e.unit===+u.id&&e.active!==false);
+ return list.length===1?(list[0].name||''):'';
+}
+function unitBox(s,u,cls){const nm=unitStaffName(s,u);
+ return '<div class="'+(cls||'org-item')+'">'+esc(u.name)+(nm?'<small>'+esc(nm)+'</small>':'')+'</div>'}
+function unitTree(s){
+ const units=(s.units||[]).slice();
+ if(!units.length)return '';
+ const kids=id=>units.filter(u=>+u.parent===+id);
+ const roots=units.filter(u=>!u.parent||!units.some(x=>+x.id===+u.parent));
+ let h='<div class=orgwrap><div class=org>';
+ h+=roots.map(r=>{
+  const cols=kids(r.id);
+  let x='<div class="org-root">'+esc(r.name)+(unitStaffName(s,r)?'<small>'+esc(unitStaffName(s,r))+'</small>':'')+'</div>';
+  if(!cols.length)return x;
+  x+='<div class=org-bus></div><div class=org-cols>';
+  x+=cols.map(c=>{
+   const its=kids(c.id);
+   return '<div class=org-col><div class=org-head>'+esc(c.name)+(unitStaffName(s,c)?'<small>'+esc(unitStaffName(s,c))+'</small>':'')+'</div>'
+    +(its.length?'<ul class=org-list>'+its.map(i=>'<li>'+esc(i.name)+(unitStaffName(s,i)?'<small>'+esc(unitStaffName(s,i))+'</small>':'')+'</li>').join('')+'</ul>':'')
+    +'</div>'}).join('');
+  return x+'</div>'}).join('');
+ return h+'</div></div>'}
+window.unitSeed=()=>{if(!canAct('unitEdit'))return toast('مش مسموح');
+ const s=store();if(!s.units)s.units=[];
+ const byName={};s.units.forEach(u=>{byName[u.name]=u.id});
+ let added=0;
+ for(const [name,parent] of UNIT_TPL){
+  if(byName[name])continue;
+  const id=nid(s,'units');
+  s.units.push({id,name,parent:parent?(byName[parent]||0):0,head:0});
+  byName[name]=id;added++}
+ if(!added)return toast('الهيكل موجود بالفعل');
+ save(s);render();toast('اتضاف '+added+' وحدة للهيكل')};
+window.unitPrintHTML=(size)=>{const s=store();
+ const page=size==='A3'?'size:A3 landscape':(size==='fit'?'size:auto':"size:A4 landscape");
+ const zoom=size==='A3'?'1.95':(size==='fit'?'1.55':'1.32');
+ return '<html dir=rtl><head><meta charset=utf-8><title>الهيكل التنظيمي</title><link rel=stylesheet href="style.css">'
+  +'<style>@page{'+page+';margin:6mm}body{padding:0;background:#fff}.orgwrap{border:0;background:#fff;overflow:visible}'
+  +'.org{min-width:0}.orgwrap{zoom:'+zoom+';display:flex;justify-content:center}</style></head><body>'
+  +PRINT.doc({title:'الهيكل التنظيمي — مستشفى النحاس التخصصي',sub:'التسلسل: المدير العام ← المدراء ← الأقسام',body:unitTree(s)})
+  +'</body></html>'};
+window.printUnits=(size)=>{const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write(unitPrintHTML(size)+'\n<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print()},300)}</scr'+'ipt>');
+ w.document.close()};
 window.unitAdd=(ev)=>{ev.preventDefault();if(!canAct('unitEdit'))return toast('مش مسموح');
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
  const name=String(f.name||'').trim();if(!name)return warn('اكتب اسم الوحدة','الاسم');
