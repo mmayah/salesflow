@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.2';
+const APP_VER='0.36.3';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -70,7 +70,7 @@ function emptyState(){return{
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
  patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','refunds','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs'];
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','refunds','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة بتتشال من الذاكرة وبتتحفظ في s._del
    عشان تتزامن مع السيرفر وترجع بالاستعادة، من غير ما تظهر في أي شاشة. */
 const SNAP={};
@@ -1715,7 +1715,7 @@ const GROUPS=[
  {k:'medical', t:'المرضى والعيادات', ic:'users', d:'المرضى · العيادات · الداخلي · التمريض · الطوارئ', items:['patients','queue','inpatient','nursing','er']},
  {k:'clinical',t:'الخدمات الطبية',  ic:'lab',   d:'العمليات · الطلبات · المعمل والأشعة · الحضانات · المشرحة', items:['or','orders','lab','incubators','morgue']},
  {k:'hr',      t:'الموارد البشرية',  ic:'hr',    d:'الهيكل · الموظفين · الحضور · الإجازات · الإضافي · الجزاءات · المرتبات', items:['units','hr','att','empdocs','ins','leaves','ot','pen','payroll']},
- {k:'money',   t:'الحسابات والمالية', ic:'cash',  d:'الفواتير · الشركات · المطالبات · الخزينة والبنوك · العهد · الحسابات', items:['invoices','insurance','claims','banks','custody','accounts']},
+ {k:'money',   t:'الحسابات والمالية', ic:'cash',  d:'الفواتير · الشركات · المطالبات · الخزينة والبنوك · العهد · الحسابات', items:['invoices','insurance','claims','banks','custody','accounts','mkt']},
  {k:'store',   t:'المخازن والمشتريات', ic:'box',  d:'المخزون · الصيدلية · المشتريات', items:['stock','pharmacy','materials']},
  {k:'assets',  t:'الأصول والصيانة',  ic:'gear',  d:'الأصول والإهلاك · الصيانة والأجهزة · الإسعاف', items:['assets','maintenance','ambulance']},
  {k:'quality', t:'الجودة',           ic:'shield',d:'مؤشرات · جولات تفتيش · شكاوى', items:['quality']},
@@ -1835,6 +1835,116 @@ window.printBanks=()=>{const s=store(),list=(s.banks||[]).filter(b=>b.active!==0
   +'<p>إجمالي الأرصدة الافتتاحية: <b>'+num(list.reduce((t,b)=>t+(+b.opening||0),0))+' ج</b></p>';
  w.document.write('<html dir=rtl><head><meta charset=utf-8><title>الخزينة والبنوك</title><link rel=stylesheet href="style.css"></head><body>'
   +PRINT.doc({title:'الخزينة والبنوك',body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+
+
+/* ===== 0.36.3: التسويق والافتتاح ===== */
+const MKT_PHASES=[{k:'w1',t:'قبل الافتتاح بأسبوع'},{k:'day',t:'يوم الافتتاح'},{k:'after',t:'بعد الافتتاح'}];
+const MKT_TPL=[
+ {name:'لافتة واجهة المستشفى',budget:0},{name:'بوسترات وبروشورات',budget:0},
+ {name:'إعلانات ممولة (فيسبوك/إنستجرام)',budget:0},{name:'حفل الافتتاح وضيافة',budget:0},
+ {name:'هدايا وتوزيعات',budget:0},{name:'مطبوعات ولوحات إرشادية',budget:0},
+ {name:'تصوير ودعاية طبية',budget:0},{name:'تسويق أونلاين وشهر أول',budget:0}];
+const MKT_TASKS=[
+ {name:'تحديد موعد الافتتاح وتأكيده',phase:'w1'},{name:'دعوة الأطباء والشركاء',phase:'w1'},
+ {name:'تجهيز اللافتة والبوسترات',phase:'w1'},{name:'حملة الإعلانات الممولة تبدأ',phase:'w1'},
+ {name:'تجهيز بروتوكول الافتتاح والضيافة',phase:'w1'},{name:'تأكيد حضور الضيوف',phase:'w1'},
+ {name:'استقبال الضيوف وجولة الأقسام',phase:'day'},{name:'تصوير الافتتاح ونشر البوستات',phase:'day'},
+ {name:'تشغيل العيادات الخارجية بأسبوع تجربة',phase:'day'},
+ {name:'متابعة أول 50 مريض وتقييم الخدمة',phase:'after'},{name:'تقرير مصروفات الافتتاح مقابل الميزانية',phase:'after'},
+ {name:'حملة تسويق أول شهر (أونلاين + ميداني)',phase:'after'}];
+const mktSpent=(s,id)=>(s.expenses||[]).filter(e=>!e.deleted&&+e.mk===+id).reduce((t,e)=>t+(+e.amt||0),0);
+const mktPhaseTxt=k=>((MKT_PHASES.find(x=>x.k===k)||{}).t||'');
+function VMarketing(){const s=store();
+ const items=(s.mktItems||[]).filter(x=>!x.deleted),tasks=(s.mktTasks||[]).filter(x=>!x.deleted);
+ const bud=items.reduce((t,x)=>t+(+x.budget||0),0),spent=items.reduce((t,x)=>t+mktSpent(s,x.id),0);
+ const done=tasks.filter(t=>t.done).length;
+ let h='<div class=mtop><h3>'+ICO.chart+' التسويق والافتتاح</h3>'
+  +(canAct('expense')?'<button class=add onclick="mktItemAdd()">➕ بند صرف</button>':'')+'</div>';
+ h+='<p class=hint>كل بند له ميزانية معتمدة، وأي مصروف بيتسجل هنا بينزل حركة في يومية الخزنة تلقائي. مهام الافتتاح بمراحل: قبل الافتتاح بأسبوع · يوم الافتتاح · بعد الافتتاح.</p>';
+ h+='<div class=cards><div class=card><small>الميزانية المعتمدة</small><b>'+num(bud)+'</b></div>'
+  +'<div class=card><small>المصروف الفعلي</small><b>'+num(spent)+'</b></div>'
+  +'<div class=card><small>المتبقي</small><b class="'+(bud-spent<0?'over':'')+'">'+num(bud-spent)+'</b></div>'
+  +'<div class=card><small>مهام الافتتاح</small><b>'+done+' / '+tasks.length+'</b></div></div>';
+ if(!items.length){
+  h+='<div class=panel><p class=hint>مفيش بنود لسه. اضغط «حمّل بنود جاهزة» هتلاقي بنود صرف الافتتاح المعتادة + قايمة مهام الافتتاح، وتعدّل الميزانية براحتك.</p>'
+   +(canAct('expense')?'<button class=add onclick="mktSeed()">'+ICO.chart+' حمّل بنود ومهام جاهزة</button>':'')+'</div>';
+ }else{
+  h+='<div class=sec><h3>بنود الصرف</h3><table class=ptbl><tr><th>البند</th><th>الميزانية</th><th>المصروف</th><th>الفرق</th><th>الحالة</th><th></th></tr>'
+   +items.map(x=>{const sp=mktSpent(s,x.id),df=(+x.budget||0)-sp;
+    const st=sp<=0?'لم يبدأ':(sp>(+x.budget||0)?'تجاوز الميزانية':'جاري');
+    return '<tr><td><b>'+esc(x.name)+'</b></td><td>'+num(x.budget||0)+'</td><td>'+num(sp)+'</td>'
+     +'<td class="'+(df<0?'over':'')+'">'+num(df)+'</td><td>'+st+'</td><td>'
+     +(canAct('expense')?'<button class="add sm" onclick="mktSpend('+x.id+')">مصروف</button> <button class="add sm grey" onclick="mktBudget('+x.id+')">الميزانية</button> <button class="x" onclick="mktItemDel('+x.id+')">✕</button>':'')
+     +'</td></tr>'}).join('')+'</table>'
+   +'<p class=hint>الإجمالي: ميزانية <b>'+num(bud)+'</b> ج · مصروف <b>'+num(spent)+'</b> ج · متبقي <b>'+num(bud-spent)+'</b> ج</p></div>';
+ }
+ h+='<div class=sec><h3>مهام الافتتاح</h3>';
+ if(canAct('expense'))h+='<form class=inl onsubmit="mktTaskAdd(event)">'
+  +'<input name=name placeholder="المهمة" style="flex:2" required>'
+  +'<select name=phase>'+MKT_PHASES.map(p=>'<option value="'+p.k+'">'+p.t+'</option>').join('')+'</select>'
+  +'<select name=owner><option value=0>— المسؤول —</option>'+(s.employees||[]).filter(e=>e.active!==false).map(e=>'<option value="'+e.id+'">'+esc(e.name)+'</option>').join('')+'</select>'
+  +'<input type=date name=date value="'+TODAY()+'"><button class=add>＋</button></form>';
+ if(tasks.length){
+  MKT_PHASES.forEach(ph=>{const list=tasks.filter(t=>t.phase===ph.k);if(!list.length)return;
+   h+='<h4>'+ph.t+'</h4><table class=ptbl><tr><th>المهمة</th><th>المسؤول</th><th>التاريخ</th><th>الحالة</th><th></th></tr>'
+    +list.map(t=>{const e=(s.employees||[]).find(x=>+x.id===+t.owner)||{};
+     return '<tr><td'+(t.done?' style="text-decoration:line-through;opacity:.6"':'')+'><b>'+esc(t.name)+'</b></td>'
+      +'<td>'+esc(e.name||'—')+'</td><td dir=ltr>'+esc(t.date||'—')+'</td><td>'+(t.done?'خلصت':'مفتوحة')+'</td><td>'
+      +(canAct('expense')?(t.done?'<button class="add sm grey" onclick="mktTaskDone('+t.id+')">رجّع</button>':'<button class="add sm" onclick="mktTaskDone('+t.id+')">خلصت</button>')
+        +' <button class="x" onclick="mktTaskDel('+t.id+')">✕</button>':'')+'</td></tr>'}).join('')+'</table>'});
+ } else h+='<p class=hint>مفيش مهام لسه — ضيف مهمة من الفورم فوق.</p>';
+ h+='</div><div class="panel noprint"><button class="add sm" onclick="printMkt()">'+ICO.printer+' طباعة A4</button></div>';
+ return h}
+window.mktSeed=async()=>{const s=store();if(!canAct('expense'))return toast('مش مسموح');
+ if(!(await ask('هنضيف '+MKT_TPL.length+' بنود صرف و'+MKT_TASKS.length+' مهمة افتتاح. الميزانيات هتكون صفر لحد ما تكتبها.','بنود ومهام جاهزة؟','ضيف')))return;
+ s.mktItems=s.mktItems||[];s.mktTasks=s.mktTasks||[];
+ MKT_TPL.forEach(x=>{if(s.mktItems.some(y=>!y.deleted&&y.name===x.name))return;s.mktItems.push({id:nid(s,'mktItems'),name:x.name,budget:+x.budget||0,created:TODAY()})});
+ MKT_TASKS.forEach(x=>{if(s.mktTasks.some(y=>!y.deleted&&y.name===x.name))return;s.mktTasks.push({id:nid(s,'mktTasks'),name:x.name,phase:x.phase,owner:0,date:'',done:0})});
+ AUD('add','تسويق',0,'بنود ومهام افتتاح جاهزة');save(s);render();toast('اتضافت — اكتب الميزانيات')};
+window.mktItemAdd=async()=>{const s=store();if(!canAct('expense'))return toast('مش مسموح');
+ const name=await prompt2('اسم بند الصرف (لافتة / بوسترات / إعلان ممول...)','');if(name===null)return;if(!String(name).trim())return warn('اكتب اسم البند','البند');
+ const b=await prompt2('الميزانية المعتمدة (ج)','0');if(b===null)return;
+ s.mktItems=s.mktItems||[];s.mktItems.push({id:nid(s,'mktItems'),name:String(name).trim(),budget:+String(b).replace(/[^0-9.-]/g,'')||0,created:TODAY()});
+ AUD('add','بند تسويق',0,String(name).trim());save(s);render();toast('اتضاف البند')};
+window.mktBudget=async id=>{const s=store(),x=(s.mktItems||[]).find(y=>+y.id===+id);if(!x||!canAct('expense'))return;
+ const b=await prompt2('الميزانية المعتمدة لـ «'+x.name+'» (ج)',String(+x.budget||0));if(b===null)return;
+ x.budget=+String(b).replace(/[^0-9.-]/g,'')||0;AUD('edit','بند تسويق',x.id,'ميزانية '+x.name+' = '+num(x.budget));save(s);render();toast('اتعدلت الميزانية')};
+window.mktItemDel=async id=>{const s=store(),x=(s.mktItems||[]).find(y=>+y.id===+id);if(!x||!canAct('expense'))return;
+ const sp=mktSpent(s,x.id);
+ if(!(await ask('«'+x.name+'» هيتشال من القايمة.'+(sp?' المصروفات المسجلة عليه ('+num(sp)+' ج) هتفضل في يومية الخزنة.':''),'حذف البند؟','احذف')))return;
+ AUD('del','بند تسويق',x.id,x.name);softDel(s,'mktItems',x.id);save(s);render();toast('اتشال')};
+window.mktSpend=async id=>{const s=store(),x=(s.mktItems||[]).find(y=>+y.id===+id);if(!x||!canAct('expense'))return;
+ const amt=await prompt2('المبلغ المصروف على «'+x.name+'» (ج)','');if(amt===null)return;
+ const a=r2(+String(amt).replace(/[^0-9.-]/g,'')||0);if(!(a>0))return warn('اكتب مبلغ صحيح','المبلغ');
+ const note=await prompt2('بيان المصروف (مثال: دفعة لشركة الدعاية)','تسويق — '+x.name);if(note===null)return;
+ const ex={id:nid(s,'expenses'),date:TODAY(),at:NOWT(),t:String(note||'').trim()||('تسويق — '+x.name),amt:a,cat:0,cc:0,mk:+x.id,
+  by:(curUser()||{}).name||(curUser()||{}).u||''};
+ s.expenses.push(ex);AUD('add','مصروف تسويق',ex.id,ex.t+' — '+num(a)+' ج');save(s);render();toast('اتسجل ونزل في يومية الخزنة')};
+window.mktTaskAdd=e=>{e.preventDefault();const s=store();if(!canAct('expense'))return toast('مش مسموح');
+ const f=Object.fromEntries(new FormData(e.target)),name=String(f.name||'').trim();if(!name)return warn('اكتب المهمة','المهمة');
+ s.mktTasks=s.mktTasks||[];s.mktTasks.push({id:nid(s,'mktTasks'),name,phase:f.phase||'w1',owner:+f.owner||0,date:String(f.date||''),done:0});
+ AUD('add','مهمة افتتاح',0,name);save(s);render();toast('اتضافت')};
+window.mktTaskDone=id=>{const s=store(),t=(s.mktTasks||[]).find(x=>+x.id===+id);if(!t||!canAct('expense'))return;
+ t.done=t.done?0:1;AUD('edit','مهمة افتتاح',t.id,(t.done?'خلصت ':'مفتوحة ')+t.name);save(s);render()};
+window.mktTaskDel=async id=>{const s=store(),t=(s.mktTasks||[]).find(x=>+x.id===+id);if(!t||!canAct('expense'))return;
+ if(!(await ask('«'+t.name+'» هتتشال من قايمة المهام.','حذف المهمة؟','احذف')))return;
+ AUD('del','مهمة افتتاح',t.id,t.name);softDel(s,'mktTasks',t.id);save(s);render();toast('اتشالت')};
+window.printMkt=()=>{const s=store(),items=(s.mktItems||[]).filter(x=>!x.deleted),tasks=(s.mktTasks||[]).filter(x=>!x.deleted);
+ const bud=items.reduce((t,x)=>t+(+x.budget||0),0),spent=items.reduce((t,x)=>t+mktSpent(s,x.id),0);
+ let body='<table class="inv-tbl"><thead><tr><th>البند</th><th>الميزانية</th><th>المصروف</th><th>الفرق</th><th>الحالة</th></tr></thead><tbody>'
+  +items.map(x=>{const sp=mktSpent(s,x.id),df=(+x.budget||0)-sp;
+   return '<tr><td>'+esc(x.name)+'</td><td>'+num(x.budget||0)+'</td><td>'+num(sp)+'</td><td>'+num(df)+'</td><td>'+(sp<=0?'لم يبدأ':(sp>(+x.budget||0)?'تجاوز':'جاري'))+'</td></tr>'}).join('')
+  +'<tr><td><b>الإجمالي</b></td><td><b>'+num(bud)+'</b></td><td><b>'+num(spent)+'</b></td><td><b>'+num(bud-spent)+'</b></td><td></td></tr></tbody></table>';
+ body+='<h4 style="margin:14px 0 6px">مهام الافتتاح</h4>';
+ MKT_PHASES.forEach(ph=>{const list=tasks.filter(t=>t.phase===ph.k);if(!list.length)return;
+  body+='<p style="margin:8px 0 4px"><b>'+ph.t+'</b></p><table class="inv-tbl"><thead><tr><th>المهمة</th><th>المسؤول</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>'
+   +list.map(t=>{const e=(s.employees||[]).find(x=>+x.id===+t.owner)||{};
+    return '<tr><td>'+esc(t.name)+'</td><td>'+esc(e.name||'—')+'</td><td>'+esc(t.date||'—')+'</td><td>'+(t.done?'خلصت':'مفتوحة')+'</td></tr>'}).join('')+'</tbody></table>'});
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>التسويق والافتتاح</title><link rel=stylesheet href="style.css"></head><body>'
+  +PRINT.doc({title:'التسويق والافتتاح — خطة الصرف والمهام',sub:'الميزانية '+num(bud)+' ج · المصروف '+num(spent)+' ج · المتبقي '+num(bud-spent)+' ج',body:body})
+  +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
 function VAtt(){const s=store(),t=TODAY(),m=MONTH();
@@ -2009,6 +2119,7 @@ function render(){applyUI();
  else if(route==='ot')h=VOt();
  else if(route==='pen')h=VPen();
  else if(route==='units')h=VUnits();
+ else if(route==='mkt')h=VMarketing();
  else if(route==='empdocs')h=VEmpDocs();
  else if(route==='ins')h=VIns();
  else if(route.startsWith('close-'))h=VClose(+route.slice(6));
@@ -3342,8 +3453,8 @@ function VUnits(){const s=store();
    +' <button class="add sm" onclick="printUnits(\'A3\')">'+ICO.printer+' طباعة A3 (بوستر)</button>'
    +' <button class="add sm grey" onclick="printUnits(\'fit\')">ملء الصفحة</button>'
    +(canAct('unitEdit')?' <button class="add sm grey" onclick="unitSeed()">استكمال الهيكل المقترح</button>':'')+'</div>';
-  h+='<div class=sec><h3>الوحدات ('+units.length+')</h3><table class=ptbl><tr><th>الوحدة</th><th>تابعة لـ</th><th>المسؤول</th><th>موظفين</th></tr>'
-   +units.map(u=>'<tr><td><b>'+esc(u.name)+'</b></td><td><small>'+esc(u.parent?unitName(s,u.parent):'—')+'</small></td>'
+  h+='<div class=sec><h3>الوحدات ('+units.length+')</h3><p class=hint>● موجود من الافتتاح · ○ مخطط له لاحقًا (اللي معلّم ○ مش بيطلع في البوستر). دوس على العلامة عشان تغيّرها.</p><table class=ptbl><tr><th>الحالة</th><th>الوحدة</th><th>تابعة لـ</th><th>المسؤول</th><th>موظفين</th></tr>'
+   +units.map(u=>'<tr><td>'+(canAct('unitEdit')?'<button class="add sm '+(+u.plan?'grey':'')+'" onclick="unitPlan('+u.id+')">'+(+u.plan?'○ مخطط':'● موجود')+'</button>':(+u.plan?'○':'●'))+'</td><td><b>'+esc(u.name)+'</b></td><td><small>'+esc(u.parent?unitName(s,u.parent):'—')+'</small></td>'
    +'<td><small>'+esc(u.head?((empOf(s,u.head)||{}).name||''):'—')+'</small></td>'
    +'<td>'+emps.filter(e=>+e.unit===+u.id).length+'</td></tr>').join('')+'</table></div>';
  }
@@ -3356,33 +3467,48 @@ function VUnits(){const s=store();
  return h}
 /* ---------- الهيكل التنظيمي: رسمة شجرة ---------- */
 const UNIT_TPL=[
- ['المدير العام',0],
+ ['مجلس الإدارة',0],
+ ['المدير العام','مجلس الإدارة'],
+ ['المدير التنفيذي (نائب المدير العام)','المدير العام'],
+ ['مكتب المدير العام','المدير التنفيذي (نائب المدير العام)'],
+ ['الشئون القانونية','المدير التنفيذي (نائب المدير العام)'],
+ ['العلاقات العامة والتسويق','المدير التنفيذي (نائب المدير العام)'],
  ['مدير طبي','المدير العام'],
- ['مدير تمريض','المدير العام'],
- ['مدير إداري ومالي','المدير العام'],
- ['مسؤول الجودة وسلامة المريض','المدير العام'],
  ['العيادات الخارجية','مدير طبي'],
- ['الطوارئ','مدير طبي'],
  ['القسم الداخلي','مدير طبي'],
  ['غرفة العمليات','مدير طبي'],
+ ['وحدة التعقيم المركزي CSSD','مدير طبي'],
  ['الحضانات','مدير طبي'],
  ['المعمل والأشعة','مدير طبي'],
- ['الصيدلية','مدير طبي'],
- ['المشرحة','مدير طبي'],
- ['السجلات الطبية','مدير طبي'],
- ['الإسعاف','مدير طبي'],
+ ['بنك الدم','مدير طبي'],
+ ['وحدة الغسيل الكلوي','مدير طبي'],
+ ['العلاج الطبيعي والتأهيل','مدير طبي'],
+ ['العلاج النفسي والخدمة الاجتماعية','مدير طبي'],
+ ['التغذية العلاجية والمطبخ','مدير طبي'],
+ ['الطوارئ','مدير طبي'],
+ ['الإسعاف','الطوارئ'],
+ ['مدير تمريض','المدير العام'],
  ['تمريض العيادات','مدير تمريض'],
  ['تمريض الداخلي','مدير تمريض'],
  ['تمريض العمليات','مدير تمريض'],
  ['تمريض الحضانات','مدير تمريض'],
+ ['مدير إداري ومالي','المدير العام'],
  ['الاستقبال والتسجيل','مدير إداري ومالي'],
  ['الحسابات والخزينة','مدير إداري ومالي'],
  ['الموارد البشرية','مدير إداري ومالي'],
  ['المخازن والمشتريات','مدير إداري ومالي'],
- ['الصيانة والأجهزة','مدير إداري ومالي'],
+ ['الصيانة العامة','مدير إداري ومالي'],
+ ['الهندسة الطبية','مدير إداري ومالي'],
+ ['تكنولوجيا المعلومات IT','مدير إداري ومالي'],
+ ['التدريب والتعليم الطبي المستمر','مدير إداري ومالي'],
  ['الأمن والنظافة','مدير إداري ومالي'],
+ ['المشرحة','مدير إداري ومالي'],
+ ['السجلات الطبية','مدير إداري ومالي'],
+ ['مسؤول الجودة وسلامة المريض','المدير العام'],
  ['مكافحة العدوى','مسؤول الجودة وسلامة المريض'],
- ['شكاوى المرضى','مسؤول الجودة وسلامة المريض']
+ ['شكاوى المرضى','مسؤول الجودة وسلامة المريض'],
+ ['السلامة والصحة المهنية','مسؤول الجودة وسلامة المريض'],
+ ['الصيدلية','المدير العام']
 ];
 function unitStaffName(s,u){
  const head=u.head?((empOf(s,u.head)||{}).name||''):'';
@@ -3392,21 +3518,28 @@ function unitStaffName(s,u){
 }
 function unitBox(s,u,cls){const nm=unitStaffName(s,u);
  return '<div class="'+(cls||'org-item')+'">'+esc(u.name)+(nm?'<small>'+esc(nm)+'</small>':'')+'</div>'}
-function unitTree(s){
- const units=(s.units||[]).slice();
- if(!units.length)return '';
+function unitMark(u){return (+u.plan? '<span class="org-flag plan">○</span>' : '<span class="org-flag">●</span>')}
+function unitTree(s,forPrint){
+ const all=(s.units||[]).slice();
+ if(!all.length)return '';
+ const units=forPrint?all.filter(u=>!+u.plan):all;
  const kids=id=>units.filter(u=>+u.parent===+id);
  const roots=units.filter(u=>!u.parent||!units.some(x=>+x.id===+u.parent));
- let h='<div class=orgwrap><div class=org>';
- h+=roots.map(r=>{
+ const nm=u=>unitStaffName(s,u);
+ let h='<div class="orgwrap'+(forPrint?' org-print':'')+'"><div class=org>';
+ h+=roots.map(r0=>{
+  const chain=[r0];let r=r0;
+  while(kids(r.id).length===1){r=kids(r.id)[0];chain.push(r)}
+  let x=chain.map((c,i)=>(i?'<div class=org-bus></div>':'')+'<div class="org-root'+(i?' org-lvl'+i:'')+'">'+unitMark(c)+esc(c.name)+(nm(c)?'<small>'+esc(nm(c))+'</small>':'')+'</div>').join('');
   const cols=kids(r.id);
-  let x='<div class="org-root">'+esc(r.name)+(unitStaffName(s,r)?'<small>'+esc(unitStaffName(s,r))+'</small>':'')+'</div>';
   if(!cols.length)return x;
   x+='<div class=org-bus></div><div class=org-cols>';
   x+=cols.map(c=>{
    const its=kids(c.id);
-   return '<div class=org-col><div class=org-head>'+esc(c.name)+(unitStaffName(s,c)?'<small>'+esc(unitStaffName(s,c))+'</small>':'')+'</div>'
-    +(its.length?'<ul class=org-list>'+its.map(i=>'<li>'+esc(i.name)+(unitStaffName(s,i)?'<small>'+esc(unitStaffName(s,i))+'</small>':'')+'</li>').join('')+'</ul>':'')
+   return '<div class=org-col><div class=org-head>'+unitMark(c)+esc(c.name)+(nm(c)?'<small>'+esc(nm(c))+'</small>':'')+'</div>'
+    +(its.length?'<ul class=org-list>'+its.map(i=>{const sub=kids(i.id);
+      return '<li>'+unitMark(i)+esc(i.name)+(nm(i)?'<small>'+esc(nm(i))+'</small>':'')
+       +(sub.length?'<ul class=org-sub>'+sub.map(g=>'<li>'+unitMark(g)+esc(g.name)+(nm(g)?' <i>'+esc(nm(g))+'</i>':'')+'</li>').join('')+'</ul>':'')+'</li>'}).join('')+'</ul>':'')
     +'</div>'}).join('');
   return x+'</div>'}).join('');
  return h+'</div></div>'}
@@ -3417,18 +3550,40 @@ window.unitSeed=()=>{if(!canAct('unitEdit'))return toast('مش مسموح');
  for(const [name,parent] of UNIT_TPL){
   if(byName[name])continue;
   const id=nid(s,'units');
-  s.units.push({id,name,parent:parent?(byName[parent]||0):0,head:0});
+  s.units.push({id,name,parent:parent?(byName[parent]||0):0,head:0,plan:0});
   byName[name]=id;added++}
  if(!added)return toast('الهيكل موجود بالفعل');
  save(s);render();toast('اتضاف '+added+' وحدة للهيكل')};
+window.unitPlan=id=>{if(!canAct('unitEdit'))return toast('مش مسموح');
+ const s=store(),u=(s.units||[]).find(x=>+x.id===+id);if(!u)return;
+ u.plan=+u.plan?0:1;AUD('edit','وحدة',u.id,(u.plan?'مخطط: ':'موجود: ')+u.name);save(s);render();toast(u.plan?'اتعلمت «مخطط له لاحقًا»':'اتعلمت «موجود من الافتتاح»')};
 window.unitPrintHTML=(size)=>{const s=store();
- const page=size==='A3'?'size:A3 landscape':(size==='fit'?'size:auto':"size:A4 landscape");
- const zoom=size==='A3'?'1.95':(size==='fit'?'1.55':'1.32');
+ const pg=size==='A3'?'size:A3 landscape':"size:A4 landscape";
+ const sz=size==='A3'?'A3':'A4';
+ const js="window.addEventListener('load',function(){(function(){var SZ='"+sz+"';"
+ +"var mm=3.7795,pg=SZ==='A3'?[420,297]:[297,210];"
+ +"var pw=pg[0]*mm-2*17,ph=pg[1]*mm-2*17;"
+ +"var doc=document.querySelector('.inv.doc');"
+ +"function fit(w){w.style.zoom='1';var inner=w.querySelector('.org')||w;"
+ +"var o=doc.getBoundingClientRect().height-inner.getBoundingClientRect().height;"
+ +"var avail=ph-o-6;var z=Math.min(pw/(inner.scrollWidth+2),avail/(inner.scrollHeight+2));return z}"
+ +"var ws=[].slice.call(document.querySelectorAll('.orgwrap'));var z=fit(ws[0]);"
+ +"if(z<0.62&&ws.length===1){"
+ +"var w=ws[0],cols=[].slice.call(w.querySelectorAll('.org-col'));"
+ +"if(cols.length>2){var half=Math.ceil(cols.length/2);"
+ +"var w2=w.cloneNode(true);var c2=[].slice.call(w2.querySelectorAll('.org-col'));"
+ +"cols.slice(half).forEach(function(c){c.parentNode.removeChild(c)});"
+ +"c2.slice(0,half).forEach(function(c){c.parentNode.removeChild(c)});"
+ +"w2.style.pageBreakBefore='always';w.parentNode.insertBefore(w2,w.nextSibling);"
+ +"ws=[w,w2];z=Math.min(fit(ws[0]),fit(ws[1]));}}"
+ +"ws.forEach(function(w){w.style.zoom=String(z)});"
+ +"setTimeout(function(){window.print()},600);})();});";
  return '<html dir=rtl><head><meta charset=utf-8><title>الهيكل التنظيمي</title><link rel=stylesheet href="style.css">'
-  +'<style>@page{'+page+';margin:6mm}body{padding:0;background:#fff}.orgwrap{border:0;background:#fff;overflow:visible}'
-  +'.org{min-width:0}.orgwrap{zoom:'+zoom+';display:flex;justify-content:center}</style></head><body>'
-  +PRINT.doc({title:'الهيكل التنظيمي — مستشفى النحاس التخصصي',sub:'التسلسل: المدير العام ← المدراء ← الأقسام',body:unitTree(s)})
-  +'</body></html>'};
+  +'<style>@page{'+pg+';margin:6mm}body{padding:0;background:#fff;margin:0}'
+  +'.orgwrap{border:0;background:#fff;overflow:visible;display:flex;justify-content:center;margin:0 auto}'
+  +'.org{min-width:0}.inv.doc{padding:0;max-width:none;width:100%}</style></head><body>'
+  +PRINT.doc({title:'الهيكل التنظيمي — مستشفى النحاس التخصصي',sub:'التسلسل: المدير العام ← المدراء ← الأقسام',body:unitTree(s,true)})
+  +'<scr'+'ipt>'+js+'</scr'+'ipt></body></html>'};
 window.printUnits=(size)=>{const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
  w.document.write(unitPrintHTML(size)+'\n<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print()},300)}</scr'+'ipt>');
  w.document.close()};

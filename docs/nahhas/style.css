@@ -881,3 +881,14 @@ h3 svg,.sec h3 svg,.mtop h3 svg{width:18px;height:18px;vertical-align:-3px;flex:
 .orgdrag{display:none;margin:0 0 6px;font-size:.78rem;color:#6b7785}
 @media(max-width:760px){.orgdrag{display:block}}
 @media(max-width:760px){.org-col{min-width:118px}.org-list li{font-size:.7rem;padding:5px 6px}.org-head{font-size:.76rem;padding:5px 6px}.org-root{font-size:.86rem;padding:7px 16px}}
+
+/* ===== 0.36.3: علامات الهيكل (موجود/مخطط) والأقسام الفرعية ===== */
+.org-flag{font-size:.7em;margin-left:4px;color:#2f9e44;vertical-align:1px}
+.org-flag.plan{color:#b08900}
+.org-root .org-flag{color:#c7f0d0}
+.org-root .org-flag.plan{color:#ffe08a}
+.org-lvl1{background:#1e3f86;font-size:.88rem;padding:7px 20px}
+.org-sub{list-style:none;margin:4px 0 0;padding:0;border-top:1px dashed #dbe3ee;padding-top:3px}
+.org-sub li{background:none;border:0;padding:2px 0;margin:0;font-weight:500;font-size:.66rem;color:#4a5a72;text-align:center}
+.org-sub li i{font-style:normal;color:#7c8899}
+@media print{.org-flag{color:#2f9e44}.org-flag.plan{display:none}}
