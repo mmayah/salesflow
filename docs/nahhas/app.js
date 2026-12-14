@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.37';
+const APP_VER='0.36.38';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -916,7 +916,21 @@ window.erAdmit=async id=>{const s=store(),c=(s.er||[]).find(x=>x.id===id);if(!c)
  c.status='admitted';save(s);PK.adm.pid=p.id;admDept=(s.departments||[{}])[0].id||0;go('adm-new')};
 window.erClose=async id=>{const s=store(),c=(s.er||[]).find(x=>x.id===id);if(!c)return;
  const v=await prompt2('النتيجة / ملاحظات الخروج','اتعالج وخرج');
- if(v===null)return;c.status='closed';c.outcome=v;save(s);render();toast('اتقفلت الحالة')};
+ if(v===null)return;
+ /* 0.36.38: كل زيارة طوارئ لازم تتحسب — بند على حساب المريض قبل قفل الحالة */
+ const p=await erEnsurePatient(s,c);
+ const feeTxt=await prompt2('قيمة زيارة الطوارئ (ج)',String((+((s.cfg||{}).erFee)||0)||''));
+ if(feeTxt===null)return;
+ const chk=moneyNum(feeTxt,'قيمة زيارة الطوارئ');
+ if(!chk.ok)return warn(chk.msg+' — زيارة الطوارئ لازم تتحسب','قيمة الزيارة');
+ s.charges=s.charges||[];
+ s.charges.push({id:nid(s,'charges'),patient:+p.id,date:TODAY(),kind:'طوارئ',
+  desc:'زيارة طوارئ — '+(c.complaint||'').slice(0,60),qty:1,price:chk.val,net:chk.val,er:c.id,
+  by:(curUser()||{}).name||(curUser()||{}).u||''});
+ if(!(s.cfg||{}).erFee)s.cfg.erFee=chk.val;
+ c.status='closed';c.outcome=v;c.fee=chk.val;
+ AUD('edit','طوارئ',c.id,'قفل حالة طوارئ '+c.no+' — زيارة '+num(chk.val)+' ج على حساب '+p.name);
+ save(s);render();toast('اتقفلت الحالة واتحسبت زيارة '+num(chk.val)+' ج')};
 
 /* ===== غرفة العمليات ===== */
 function VOR(){const s=store(),list=(s.surgeries||[]).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
