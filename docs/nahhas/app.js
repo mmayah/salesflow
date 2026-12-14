@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.10';
+const APP_VER='0.36.12';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1273,7 +1273,7 @@ function advPlan(s,id,amount,exclPid){const out=[];let left=r2(+amount||0);
   if(take>0){out.push({id:o.a.id,amt:take});left=r2(left-take)}}
  return out}
 function advSuggest(s,id){return r2(advPlan(s,id,1e9,0).reduce((t,u)=>t+u.amt,0))}
-const payDed=r=>r2((+r.ded||0)+(+r.advDed||0)+(+r.other||0));
+const payDed=r=>r2((+r.ded||0)+(+r.advDed||0)+(+r.other||0)+(+r.absDed||0)+(+r.lateDed||0));
 const payNet=r=>r2((+r.base||0)+(+r.allow||0)+(+r.extra||0)-payDed(r));
 const payTot=p=>r2((p.rows||[]).reduce((t,r)=>t+payNet(r),0));
 const payAdvTot=p=>r2((p.rows||[]).reduce((t,r)=>t+(+r.advDed||0),0));
@@ -1285,7 +1285,8 @@ function VPayroll(){const s=store(),m=payMonth;
   +(canAct('payrollRun')?'<button class=add onclick="payrollMake()">➕ مسير الشهر</button>':'')
   +((cur&&!cur.lock&&canAct('payrollRun'))?'<button class="add grey" onclick="payRefresh('+cur.id+')">🔄 تحديث من الإضافي/الجزاءات</button>':'')
   +'<button class="add grey" onclick="go(\'rep-pay\')">📊 تقرير المرتبات</button></div>';
- h+='<div class=filters><label style="display:flex;gap:8px;align-items:center">الشهر <input type=month value="'+esc(m)+'" onchange="paySetMonth(this.value)" style="max-width:170px"></label></div>';
+ h+='<div class=filters><label style="display:flex;gap:8px;align-items:center">الشهر <input type=month value="'+esc(m)+'" onchange="paySetMonth(this.value)" style="max-width:170px"></label>'
+  +(canAct('payrollRun')?'<label style="display:flex;gap:6px;align-items:center;margin-inline-start:12px"><input type=checkbox '+(+payCfg(s).absentOn===1?'checked':'')+' onchange="paySetAbsent(this.checked)"> احتساب الغياب للموظف اللي مالوش خطة ورديات</label>':'')+'</div>';
  if(cur){
   const tot=payTot(cur);
   h+='<div class=cards><div class=card><small>عدد الموظفين</small><b>'+cur.rows.length+'</b></div>'
@@ -1293,16 +1294,18 @@ function VPayroll(){const s=store(),m=payMonth;
    +'<div class=card><small>سلف مخصومة</small><b>'+num(payAdvTot(cur))+'</b></div>'
    +'<div class="card"><small>الحالة</small><b>'+(cur.lock?'🔒 معتمد':'✏ مفتوح')+'</b></div></div>';
   h+='<div class=sec><h3>مسير '+monName(m)+(cur.lock?' <span class=tag>معتمد — للقراءة فقط</span>':'')+'</h3>'
-   +'<table class=ptbl><tr><th>الموظف</th><th>أساسي</th><th>بدلات</th><th>الحضور</th><th>إضافي</th><th>سلفة</th><th>خصم</th><th>الصافي</th><th>قسيمة</th></tr>'
+   +'<table class=ptbl><tr><th>الموظف</th><th>أساسي</th><th>بدلات</th><th>الحضور</th><th>إضافي</th><th>غياب</th><th>تأخير</th><th>سلفة</th><th>خصم</th><th>الصافي</th><th>قسيمة</th></tr>'
    +cur.rows.map(r=>{const am=attMonth(s,r.emp,m);
     return '<tr><td><b>'+esc(r.name)+'</b></td><td>'+num(r.base)+'</td><td>'+num(r.allow)+'</td>'
-    +'<td><small>'+am.days+' يوم'+(am.late?' · تأخير '+am.late+' د':'')+(am.ot?' · إضافي '+am.ot+' د':'')+'</small></td>'
+    +'<td><small>'+(r.noPlan?'بدون خطة ورديات — لا يُحتسب غياب':am.days+' يوم'+(r.attAbs?' · غياب '+r.attAbs:'')+(am.late?' · تأخير '+am.late+' د':'')+(am.ot?' · إضافي '+am.ot+' د':''))+'</small></td>'
     +'<td>'+(ed?'<input type=number value="'+(+r.extra||0)+'" min=0 step=1 style="max-width:90px" onchange="payRow('+cur.id+','+r.emp+',\'extra\',this.value)">':num(r.extra))+'</td>'
+    +'<td>'+(ed?'<input type=number value="'+(+r.absDed||0)+'" min=0 step=1 style="max-width:90px" onchange="payRow('+cur.id+','+r.emp+',\'absDed\',this.value)">':num(r.absDed))+(+r.attAbs?'<br><small class=hint>'+r.attAbs+' يوم</small>':'')+'</td>'
+    +'<td>'+(ed?'<input type=number value="'+(+r.lateDed||0)+'" min=0 step=1 style="max-width:90px" onchange="payRow('+cur.id+','+r.emp+',\'lateDed\',this.value)">':num(r.lateDed))+(+r.attLate?'<br><small class=hint>'+r.attLate+' د</small>':'')+'</td>'
     +'<td>'+(ed?'<input type=number value="'+(+r.advDed||0)+'" min=0 step=1 style="max-width:90px" onchange="payRow('+cur.id+','+r.emp+',\'advDed\',this.value)">':num(r.advDed))+'</td>'
     +'<td>'+(ed?'<input type=number value="'+(+r.other||0)+'" min=0 step=1 style="max-width:90px" onchange="payRow('+cur.id+','+r.emp+',\'other\',this.value)">'+(+r.ded?'<br><small class=hint>تأمينات/جزاءات: '+num(r.ded)+'</small>':''):num(payDed(r)-(+r.advDed||0)))+'</td>'
     +'<td><b>'+num(payNet(r))+'</b></td>'
     +'<td><button class="add sm grey" onclick="go(\'slip-'+cur.id+'-'+r.emp+'\')">🧾</button></td></tr>'}).join('')
-   +'<tr><td><b>الإجمالي</b></td><td colspan=6></td><td><b>'+num(tot)+' ج</b></td><td></td></tr></table>'
+   +'<tr><td><b>الإجمالي</b></td><td colspan=8></td><td><b>'+num(tot)+' ج</b></td><td></td></tr></table>'
    +'<div class=fbtns><button class="add sm" onclick="go(\'pay-'+cur.id+'\')">'+ICO.printer+' مسير للطباعة</button>'
    +(cur.lock?(canAct('payrollRun')?'<button class="add sm grey" onclick="payLock('+cur.id+',1)">🔓 فتح المسير</button>':'')
      :(canAct('payrollRun')?'<button class="add sm" onclick="payLock('+cur.id+',0)">🔒 اعتماد المسير</button>':''))
@@ -1320,13 +1323,20 @@ window.payrollMake=async()=>{if(!canAct('payrollRun'))return toast('غير مس�
  const emps=(s.employees||[]).filter(e=>e.active!==false);
  if(!emps.length)return warn('لا توجد موظفين','الموظفين');
  const rows=emps.map(e=>{const plan=advPlan(s,e.id,1e9,0),advDed=r2(plan.reduce((t,u)=>t+u.amt,0));
-  return {emp:e.id,name:e.name,base:+e.salary||0,allow:+e.allow||0,extra:hrExtraFor(s,e.id,m),advDed,other:0,ded:hrDedFor(s,e.id,m),advUse:plan}});
+  const ap=attPayCalc(s,e.id,m);
+  return {emp:e.id,name:e.name,base:+e.salary||0,allow:+e.allow||0,
+   extra:r2(hrExtraFor(s,e.id,m)+ap.otAmt),advDed,other:0,ded:hrDedFor(s,e.id,m),advUse:plan,
+   attOt:ap.otAmt,absDed:ap.absentDed,lateDed:ap.lateDed,attAbs:ap.abs,attLate:ap.lateMin,attOtMin:ap.otMin,noPlan:ap.noPlan}});
  const p={id:nid(s,'payrolls'),month:m,date:TODAY(),rows,lock:false,by:(curUser()||{}).name||''};
  if(!s.payrolls)s.payrolls=[];
  s.payrolls.push(p);
  expSet(s,'payroll',p.id,payTot(p),'مرتبات '+monName(m));
  AUD('run','مسير مرتبات',p.id,'مسير '+monName(m)+' — '+rows.length+' موظف — صافي '+num(payTot(p)));
  save(s);render();toast('تم مسير '+monName(m)+' واتسجل مصروف')};
+window.paySetAbsent=v=>{const s=store();if(!canAct('payrollRun'))return toast('غير مسموح');
+ const c=payCfg(s);c.absentOn=v?1:0;
+ AUD('edit','مسير مرتبات',0,(v?'تشغيل':'إيقاف')+' احتساب الغياب بدون خطة ورديات');
+ save(s);render();toast(v?'الغياب هيُحتسب لأي موظف بدون خطة':'الغياب مش هيُحتسب غير بخطة ورديات')};
 window.payRow=(pid,emp,k,v)=>{const s=store(),p=(s.payrolls||[]).find(x=>+x.id===+pid);if(!p||p.lock)return;
  const r=p.rows.find(x=>+x.emp===+emp);if(!r)return;
  const val=Math.max(0,+v||0);
@@ -2570,17 +2580,22 @@ function shRuleWarn(s,emp,date,shift){
  const same=(s.shiftAssign||[]).filter(a=>+a.emp===+emp&&a.date===date&&+a.shift!==+shift);
  if(same.length)w.push('الموظف عليه وردية أخرى في نفس اليوم');
  const prev=shFor(s,emp,shAddDays(date,-1)),pd=prev?defs.find(x=>+x.id===+prev.shift):null;
- if(pd&&pd.to&&def.from){let gap=shMin(def.from)-shMin(pd.to);if(gap<=0)gap+=1440;
+ if(pd&&pd.to&&def.from){
+  /* 0.36.11: الوردية اللي بتنتهي 00:00 نهايتها 1440 دقيقة، مش صفر */
+  let pe=shMin(pd.to);if(pe<=shMin(pd.from))pe+=1440;
+  let cs=shMin(def.from);if(cs<pe)cs+=1440;
+  const gap=cs-pe;
   if(gap<8*60)w.push('راحة '+Math.round(gap/6)/10+' ساعة فقط بعد وردية أمس (المطلوب ٨)')}
  let hrs=0;const ws=shWeekStart(date);
- for(let i=0;i<7;i++){const a=shFor(s,emp,shAddDays(ws,i));if(!a||+a.shift===+shift)continue;
+ for(let i=0;i<7;i++){const _d=shAddDays(ws,i);if(_d===date)continue;
+  const a=shFor(s,emp,_d);if(!a)continue;
   const dd=defs.find(x=>+x.id===+a.shift);if(dd)hrs+=shHours(dd.from,dd.to)}
  hrs+=shHours(def.from,def.to);
  if(hrs>SH_MAX_WEEK)w.push('ساعات الأسبوع '+hrs+' ساعة (الحد '+SH_MAX_WEEK+')');
  return w}
 const SHG={dept:0,week:''};
-function shEmps(s,dept){const all=(s.employees||[]).filter(e=>!e.left);
- if(!dept)return all;const m=all.filter(e=>+e.dept===+dept);return m.length?m:all}
+function shEmps(s,dept){const all=(s.employees||[]).filter(e=>!e.left&&e.active!==false);
+ if(!dept)return all;return all.filter(e=>+e.dept===+dept)}
 function VShifts(){const s=store(),defs=shDefs(s),deps=s.departments||[];
  let h='<div class=mtop><h3>'+ICO.clock+' جدول الورديات</h3>'
   +(canAct('deptEdit')?'<button class=add onclick="shDefAdd()">➕ وردية جديدة</button>':'')+'</div>';
@@ -2744,7 +2759,7 @@ function attMonth(s,emp,m){const rows=(s.att||[]).filter(a=>+a.emp===+emp&&Strin
 function attUnmatched(s){const emps=s.employees||[];
  const bad=(s.attPunch||[]).filter(p=>!emps.some(e=>+e.id===+p.emp));
  const noPlan=(s.attPunch||[]).filter(p=>emps.some(e=>+e.id===+p.emp)&&!shFor(s,p.emp,p.date));
- const open=(s.att||[]).filter(a=>a.status==='present'&&!a.out&&String(a.date)<TODAY());
+ const open=(s.att||[]).filter(a=>a.status==='present'&&!a.out);
  return {bad:bad,noPlan:noPlan,open:open}}
 function attNormDate(v){const x=String(v||'').trim();
  let m=x.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);if(m)return m[1]+'-'+pad2(m[2])+'-'+pad2(m[3]);
@@ -2789,7 +2804,9 @@ window.attImpSave=async()=>{const s=store();if(!ATTIMP||!ATTIMP.rows.length)retu
  const ok=ATTIMP.rows.filter(r=>r.emp);
  if(!ok.length)return warn('لا يوجد صف واحد مطابق لموظف','الاستيراد');
  const dates=[...new Set(ok.map(r=>r.date))];
- if(!(await ask('هيتحفظ '+ok.length+' بصمة على '+dates.length+' يوم. تُسجل الوسطى فقط، والأولى دخول والأخيرة خروج.','حفظ البصمات؟','احفظ')))return;
+ const _new=ok.filter(r=>!(s.attPunch||[]).some(p=>+p.emp===+r.emp&&p.date===r.date&&String(p.time).slice(0,5)===r.time));
+ if(!_new.length)return warn('كل البصمات في الملف مسجلة بالفعل — لا يوجد جديد','الاستيراد');
+ if(!(await ask('سيتم حفظ '+_new.length+' بصمة جديدة على '+dates.length+' يوم (من إجمالي '+ok.length+' صف مطابق). تُسجل الوسطى فقط، والأولى دخول والأخيرة خروج.','حفظ البصمات؟','احفظ')))return;
  let added=0,dup=0;const touched=new Set();
  ok.forEach(r=>{if(attPunchAdd(s,r.emp,r.date,r.time,'file','imp:'+r.line)){added++;touched.add(r.emp+'|'+r.date)}else dup++});
  touched.forEach(k=>{const p=k.split('|');attApply(s,+p[0],p[1])});
@@ -4319,6 +4336,46 @@ const daysBetween=(a,b)=>{if(!a||!b)return 0;const d1=new Date(a+'T00:00:00'),d2
 const leaveBal=(s,emp)=>{const e=empOf(s,emp)||{};const base=+e.leaveBal||0;
  const used=(s.leaves||[]).filter(l=>+l.emp===+emp&&l.status==='approved'&&l.kind==='annual').reduce((t,l)=>t+(+l.days||0),0);
  return r2(base-used)};
+/* 0.36.11: حساب المرتب من الحضور الفعلي (غياب · تأخير · إضافي) */
+function payCfg(s){if(!s.cfg||typeof s.cfg!=='object')s.cfg={};
+ if(!s.cfg.pay||typeof s.cfg.pay!=='object')s.cfg.pay={};
+ const c=s.cfg.pay;
+ if(c.dayDiv===undefined)c.dayDiv=30;
+ if(c.otFactor===undefined)c.otFactor=1.5;
+ if(c.lateGrace===undefined)c.lateGrace=15;
+ if(c.absentMode===undefined)c.absentMode='day';
+ if(c.absentOn===undefined)c.absentOn=0;
+ return c}
+function attPayCalc(s,emp,month){
+ const c=payCfg(s),e=empOf(s,emp)||{};
+ const base=+e.salary||0,dayDiv=+c.dayDiv||30;
+ const daily=r2(base/dayDiv),hourly=r2(daily/8);
+ const y=+String(month).slice(0,4),mo=+String(month).slice(5,7);
+ const last=new Date(y,mo,0).getDate();
+ let sched=0,abs=0;
+ for(let d=1;d<=last;d++){
+  const ds=month+'-'+pad2(d);
+  if(ds>TODAY())break;
+  const pl=shFor(s,emp,ds);
+  const a=attOf(s,emp,ds);
+  if(pl&&+pl.shift){sched++;if(!a||!a.in)abs++}
+ }
+ /* 0.36.12: مفيش خصم غياب من غير خطة ورديات — إلا لو المدير فعّل «احتساب الغياب» صراحة */
+ const noPlan=(sched===0);
+ if(noPlan&&+c.absentOn===1){
+  for(let d=1;d<=last;d++){
+   const ds=month+'-'+pad2(d);if(ds>TODAY())break;
+   const dow=new Date(ds+'T00:00:00').getDay();
+   if(dow===5)continue;
+   sched++;
+   const a=attOf(s,emp,ds);if(!a||!a.in)abs++}}
+ const rows=(s.att||[]).filter(a=>+a.emp===+emp&&String(a.date).slice(0,7)===month);
+ const lateMin=rows.reduce((t,a)=>t+Math.max(0,(+a.late||0)-(+c.lateGrace||0)),0);
+ const otMin=rows.reduce((t,a)=>t+(+a.ot||0),0);
+ const absentDed=r2(abs*daily);
+ const lateDed=r2((lateMin/60)*hourly);
+ const otAmt=r2((otMin/60)*hourly*(+c.otFactor||1.5));
+ return {sched:sched,abs:abs,lateMin:lateMin,otMin:otMin,absentDed:absentDed,lateDed:lateDed,otAmt:otAmt,daily:daily,hourly:hourly,noPlan:noPlan}}
 const hrExtraFor=(s,emp,month)=>{
  const ot=(s.ot||[]).filter(o=>+o.emp===+emp&&o.status==='approved'&&String(o.date).slice(0,7)===month).reduce((t,o)=>t+(+o.amt||0),0);
  const bo=(s.pen||[]).filter(p=>+p.emp===+emp&&p.status==='approved'&&p.kind==='bonus'&&String(p.date).slice(0,7)===month).reduce((t,p)=>t+(+p.amt||0),0);
@@ -4721,8 +4778,10 @@ window.insEditAsk=async(id)=>{if(!canAct('insEdit'))return toast('غير مسم�
 /* ---------- مسير المرتبات: تحديث من الإضافي والجزاءات ---------- */
 window.payRefresh=async(pid)=>{if(!canAct('payrollRun'))return toast('غير مسموح');
  const s=store(),p=(s.payrolls||[]).find(x=>+x.id===+pid);if(!p||p.lock)return toast('المسير مقفول');
- if(!(await ask('سيتم تحديث الإضافي والخصومات من الإضافي والجزاءات المعتمدة وتأمينات الشهر. تكمل؟','تحديث المسير','حدّث')))return;
- (p.rows||[]).forEach(r=>{r.extra=hrExtraFor(s,r.emp,p.month);r.ded=hrDedFor(s,r.emp,p.month)});
+ if(!(await ask('سيتم تحديث الإضافي والخصومات من الحضور الفعلي (غياب وتأخير وإضافي) ومن الإضافي والجزاءات المعتمدة وتأمينات الشهر. تكمل؟','تحديث المسير','حدّث')))return;
+ (p.rows||[]).forEach(r=>{const ap=attPayCalc(s,r.emp,p.month);
+  r.extra=r2(hrExtraFor(s,r.emp,p.month)+ap.otAmt);r.ded=hrDedFor(s,r.emp,p.month);
+  r.attOt=ap.otAmt;r.absDed=ap.absentDed;r.lateDed=ap.lateDed;r.attAbs=ap.abs;r.attLate=ap.lateMin;r.attOtMin=ap.otMin;r.noPlan=ap.noPlan});
  /* 0.36.5 (إصلاح): مصروف المرتبات يتحدّث مع صافي المسير بعد أي تحديث، وإلا الحسابات تطلع فرق مستحق */
  expSet(s,'payroll',p.id,payTot(p),'مرتبات '+monName(p.month));
  AUD('edit','مسير مرتبات',p.id,'تحديث من الإضافي/الجزاءات '+monName(p.month)+' — صافي '+num(payTot(p)));
