@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.16';
+const APP_VER='0.36.17';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1344,6 +1344,8 @@ window.payRow=(pid,emp,k,v)=>{const s=store(),p=(s.payrolls||[]).find(x=>+x.id==
   const amt=Math.min(r2(val),cap);r.advDed=amt;r.advUse=advPlan(s,r.emp,amt,p.id);
   if(r2(r.advUse.reduce((t,u)=>t+u.amt,0))<amt)toast('السلف المتاحة أقل من المبلغ — اتحسب المتاح')}
  else if(k==='other')r.other=r2(val);
+ else if(k==='absDed')r.absDed=r2(val);
+ else if(k==='lateDed')r.lateDed=r2(val);
  else if(k==='extra')r.extra=r2(val);
  else if(k==='ded')r.ded=r2(val);
  expSet(s,'payroll',pid,payTot(p),'مرتبات '+monName(p.month));
@@ -2482,13 +2484,19 @@ function ctApplyToInvoice(s,v){
  v.ctSub=+m.id;
  if(t.kind==='باكدج'){
   v.ctDisc=0;const used=[];
+  const extraLines=[];
   for(const it of (v.items||[])){
    const left=ctPkgLeft(m,t).find(r=>r.left>0&&((r.sid&&it.sid&&+r.sid===+it.sid)||(!r.sid||!it.sid)&&r.name===it.name));
    if(!left)continue;
-   const q=Math.min(+it.qty||1,left.left);
-   it.price=0;it.pkg=1;
-   m.used=m.used||[];m.used.push({name:left.name,sid:left.sid||it.sid||0,qty:q,invoice:v.id,date:TODAY()});
-   used.push({name:it.name,qty:q})}
+   const want=+it.qty||1,q=Math.min(want,left.left),over=r2(want-q);
+   const unitPrice=+it.price||0;
+   if(q>0){
+    m.used=m.used||[];m.used.push({name:left.name,sid:left.sid||it.sid||0,qty:q,invoice:v.id,date:TODAY()});
+    used.push({name:left.name,qty:q})}
+   /* 0.36.17: الزيادة عن رصيد الباكدج تتحاسب بالسعر العادي */
+   if(over>0){extraLines.push({name:it.name,price:unitPrice,qty:over,code:it.code,sid:it.sid||0,code:it.code})}
+   it.qty=q||want;it.price=q>0?0:unitPrice;if(q>0)it.pkg=1}
+  if(extraLines.length){v.items=v.items.concat(extraLines)}
   if(used.length)v.pkgUse=used;
  }else{
   const c=ctDiscCalc(s,v);
@@ -3070,6 +3078,141 @@ window.kpiPrint=()=>{const s=store(),m=MONTH();
   +PRINT.doc({title:'مؤشرات التشغيل',sub:mname(m),body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
+
+/* ===== 0.36.17: العهد النثرية (Petty Cash) ===== */
+const PTY_CATS=['شاي وسكر وضيافة','نظافة ومستلزمات','صيانة بسيطة','مواصلات','أدوات مكتبية','مستلزمات طبية سريعة','أخرى'];
+const ptyAcc=()=> '1150', ptyExpAcc=()=> '5310';
+function ptyPots(s){if(!Array.isArray(s.petty))s.petty=[];return s.petty}
+function ptyBal(s,pot){return r2((s.pettyTx||[]).filter(x=>+x.pot===+pot&&!x.canceled)
+ .reduce((t,x)=>t+(x.kind==='expense'?-(+x.amt||0):(x.kind==='feed'?(+x.amt||0):(+x.amt||0))),0))}
+function ptySpent(s,pot,m){return r2((s.pettyTx||[]).filter(x=>+x.pot===+pot&&!x.canceled&&x.kind==='expense'&&String(x.date).slice(0,7)===m)
+ .reduce((t,x)=>t+(+x.amt||0),0))}
+function ptyState(s,p){const b=ptyBal(s,p.id),cap=+p.cap||0;
+ return {bal:b,low:cap>0&&b<=cap*0.2,used:cap>0?Math.min(100,Math.round((1-b/cap)*100)):0}}
+function VPetty(){const s=store(),pots=ptyPots(s),m=MONTH();
+ const emps=(s.employees||[]).filter(e=>!e.left);
+ let h='<div class=mtop><h3>'+ICO.cash+' العهد النثرية</h3>'
+  +(canAct('expense')?'<button class=add onclick="ptyAddPot()">➕ عهدة جديدة</button>':'')+'</div>';
+ h+='<p class=hint>كل قسم له عهدة نثرية وأمين عهدة وسقف مصروف. المصروف النثري بيتسجل من هنا وبينزل على حساب «مصروفات نثرية» — مش مصروفات طبية.</p>';
+ if(!pots.length){h+='<div class=panel><p class=hint>لا توجد عهد بعد. اضغط «عهدة جديدة».</p></div>';return h}
+ h+='<div class=cards>'+pots.map(p=>{const st=ptyState(s,p);
+  return '<div class=card onclick="go(\'pty-'+p.id+'\')" style="cursor:pointer"><small>'+esc(p.name)+'</small><b class="'+(st.low?'over':'')+'">'+num(st.bal)+' ج</b>'
+   +'<small>'+(st.low?'⚠ محتاجة تغذية':'أمين: '+esc(p.keeperName||'—'))+'</small></div>'}).join('')+'</div>';
+ h+='<div class=sec><h3>العهد</h3><table class=ptbl><tr><th>العهدة</th><th>القسم</th><th>أمين العهدة</th><th>السقف</th><th>الرصيد</th><th>استهلاك</th><th>مصروف الشهر</th><th></th></tr>'
+  +pots.map(p=>{const st=ptyState(s,p);
+   return '<tr><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.dept||'—')+'</td><td>'+esc(p.keeperName||'—')+'</td><td>'+num(p.cap||0)+'</td>'
+   +'<td class="'+(st.low?'over':'')+'"><b>'+num(st.bal)+'</b></td><td>'+st.used+'%</td><td>'+num(ptySpent(s,p.id,m))+'</td>'
+   +'<td><button class="add sm" onclick="go(\'pty-'+p.id+'\')">فتح</button></td></tr>'}).join('')+'</table></div>';
+ h+='<div class="panel noprint"><button class="add sm" onclick="ptyPrintAll()">'+ICO.printer+' طباعة كشف العهد A4</button></div>';
+ return h}
+window.ptyAddPot=async()=>{const s=store();if(!canAct('expense'))return toast('غير مسموح');
+ const name=await prompt2('اسم العهدة (مثال: عهدة الاستقبال)','');if(name===null||!String(name).trim())return;
+ const deps=(s.departments||[]).map(d=>d.name);
+ const dept=deps.length?await promptSel('القسم',deps,deps[0]):'';if(dept===null)return;
+ const emps=(s.employees||[]).filter(e=>!e.left);
+ const keeper=emps.length?await promptSel('أمين العهدة',emps.map(e=>e.name),emps[0].name):'';if(keeper===null)return;
+ const cap=await prompt2('سقف العهدة (ج)','5000');if(cap===null)return;
+ const k=emps.find(e=>e.name===keeper);
+ ptyPots(s).push({id:nid(s,'petty'),name:String(name).trim(),dept:String(dept||''),keeper:k?+k.id:0,keeperName:String(keeper||''),
+  cap:r2(+String(cap).replace(/[^0-9.]/g,'')||0),active:1,by:(curUser()||{}).name||''});
+ AUD('add','عهدة نثرية',0,String(name).trim());save(s);render();toast('تمت إضافة العهدة')};
+window.ptyFeed=async id=>{const s=store(),p=ptyPots(s).find(x=>+x.id===+id);if(!p||!canAct('expense'))return;
+ const v=await prompt2('مبلغ تغذية العهدة (من الخزينة)','');if(v===null)return;
+ const amt=r2(+String(v).replace(/[^0-9.]/g,'')||0);if(!(amt>0))return warn('أدخل مبلغ صحيح','التغذية');
+ if(!(await ask('هيتحول '+num(amt)+' ج من الخزينة إلى «'+p.name+'».','تغذية العهدة؟','حوّل')))return;
+ s.pettyTx=s.pettyTx||[];
+ s.pettyTx.push({id:nid(s,'pettyTx'),pot:+p.id,date:TODAY(),at:NOWT(),kind:'feed',amt:amt,desc:'تغذية عهدة',
+  by:(curUser()||{}).name||''});
+ AUD('exp','عهدة نثرية',p.id,'تغذية '+p.name+' — '+num(amt)+' ج');save(s);render();toast('اتغذت العهدة')};
+window.ptySpend=async id=>{const s=store(),p=ptyPots(s).find(x=>+x.id===+id);if(!p||!canAct('expense'))return;
+ const bal=ptyBal(s,p.id);
+ const cat=await promptSel('بند الصرف',PTY_CATS,PTY_CATS[0]);if(cat===null)return;
+ const v=await prompt2('المبلغ (ج) (الرصيد المتاح '+num(bal)+')','');if(v===null)return;
+ const amt=r2(+String(v).replace(/[^0-9.]/g,'')||0);if(!(amt>0))return warn('أدخل مبلغ صحيح','المصروف');
+ if(amt>bal)return warn('الرصيد في العهدة '+num(bal)+' ج — مش كفاية. غذّي العهدة الأول.','رصيد غير كافٍ');
+ const desc=await prompt2('الوصف (إيه اللي اتصرف)','');if(desc===null||!String(desc).trim())return;
+ const st=ptyState(s,p);
+ if(st.used>=80&&!(await ask('تحذير: العهدة استهلكت '+st.used+'% من السقف. تكمل؟','العهدة قربت تخلص','كمّل')))return;
+ s.pettyTx=s.pettyTx||[];
+ const tx={id:nid(s,'pettyTx'),pot:+p.id,date:TODAY(),at:NOWT(),kind:'expense',cat:cat,amt:amt,desc:String(desc).trim(),
+  by:(curUser()||{}).name||'',receipt:''};
+ s.pettyTx.push(tx);
+ AUD('exp','عهدة نثرية',p.id,'مصروف '+cat+' — '+num(amt)+' ج — '+tx.desc);
+ save(s);render();toast('اتسجل المصروف')};
+window.ptyReceipt=async id=>{const s=store(),tx=(s.pettyTx||[]).find(x=>+x.id===+id);if(!tx)return;
+ const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+ inp.onchange=()=>{const f=(inp.files||[])[0];if(!f)return;
+  if(f.size>400000)return warn('الصورة كبيرة — خدها بأقل جودة (أقل من ٤٠٠ ك.ب)','الإيصال');
+  const rd=new FileReader();rd.onload=()=>{const s2=store();const t2=(s2.pettyTx||[]).find(x=>+x.id===+id);if(!t2)return;
+   t2.receipt=String(rd.result||'');save(s2);render();toast('اتربط الإيصال')};rd.readAsDataURL(f)};
+ inp.click()};
+window.ptyCancelTx=async id=>{const s=store(),tx=(s.pettyTx||[]).find(x=>+x.id===+id);if(!tx||!canAct('expense'))return;
+ if(tx.canceled)return;
+ const why=await prompt2('سبب الإلغاء','');if(why===null||!String(why).trim())return;
+ tx.canceled=1;tx.cancelReason=String(why).trim();tx.canceledBy=(curUser()||{}).name||'';tx.canceledAt=new Date().toISOString();
+ AUD('edit','عهدة نثرية',tx.pot,'إلغاء حركة — '+tx.cancelReason);save(s);render();toast('اتلغت الحركة وفضلت في السجل')};
+window.ptyReconcile=async id=>{const s=store(),p=ptyPots(s).find(x=>+x.id===+id);if(!p||!canAct('expense'))return;
+ const bal=ptyBal(s,p.id);
+ const cash=await prompt2('النقدية الموجودة فعليًا (ج)','');if(cash===null)return;
+ const recs=await prompt2('قيمة الإيصالات غير المسجلة (ج)','0');if(recs===null)return;
+ const c=r2(+String(cash).replace(/[^0-9.]/g,'')||0),rc=r2(+String(recs).replace(/[^0-9.]/g,'')||0);
+ const diff=r2(c+rc-bal);
+ if(!(await ask('الرصيد الدفتري '+num(bal)+' ج · النقدية '+num(c)+' + إيصالات '+num(rc)+' = '+num(r2(c+rc))+' ج<br>الفرق: <b>'+num(diff)+'</b> ج. تحفظ التسوية؟','تسوية العهدة','احفظ')))return;
+ s.pettyTx=s.pettyTx||[];
+ s.pettyTx.push({id:nid(s,'pettyTx'),pot:+p.id,date:TODAY(),at:NOWT(),kind:'adjust',amt:diff,
+  desc:'تسوية جرد — نقدية '+num(c)+' + إيصالات '+num(rc),by:(curUser()||{}).name||''});
+ AUD('edit','عهدة نثرية',p.id,'تسوية جرد — فرق '+num(diff)+' ج');save(s);render();toast('اتسجلت التسوية')};
+function VPettyOne(id){const s=store(),p=ptyPots(s).find(x=>+x.id===+id);
+ if(!p)return '<p class=hint>العهدة غير موجودة.</p>';
+ const st=ptyState(s,p),m=MONTH();
+ const tx=(s.pettyTx||[]).filter(x=>+x.pot===+p.id).slice().sort((a,b)=>String(b.date+b.at).localeCompare(String(a.date+a.at)));
+ let h='<div class=crumb><a href="#" onclick="go(\'petty\');return false">← العهد النثرية</a></div>';
+ h+='<div class=phead><div class=pav>'+ICO.cash+'</div><div class=pinfo><h2>'+esc(p.name)+'</h2>'
+  +'<div class=pmata><span>'+esc(p.dept||'')+'</span><span>أمين: '+esc(p.keeperName||'—')+'</span>'
+  +'<span>السقف: '+num(p.cap||0)+' ج</span><span class="'+(st.low?'over':'ok')+'">الرصيد: '+num(st.bal)+' ج</span>'
+  +(st.low?'<span class=over>⚠ محتاجة تغذية</span>':'')+'</div></div></div>';
+ h+='<div class="panel noprint"><button class="add sm" onclick="ptyFeed('+p.id+')">💰 تغذية العهدة</button> '
+  +'<button class="add sm" onclick="ptySpend('+p.id+')">🧾 مصروف نثري</button> '
+  +'<button class="add sm grey" onclick="ptyReconcile('+p.id+')">⚖️ تسوية جرد</button> '
+  +'<button class="add sm grey" onclick="ptyPrintOne('+p.id+')">'+ICO.printer+' طباعة الكشف</button></div>';
+ h+='<div class=sec><h3>الحركات ('+tx.length+')</h3>'
+  +(tx.length?'<table class=ptbl><tr><th>التاريخ</th><th>النوع</th><th>البند</th><th>الوصف</th><th>المبلغ</th><th>بواسطة</th><th>إيصال</th><th></th></tr>'
+   +tx.slice(0,200).map(x=>'<tr'+(x.canceled?' style="opacity:.55"':'')+'><td>'+fdate(x.date)+'</td>'
+    +'<td>'+(x.kind==='feed'?'تغذية':x.kind==='adjust'?'تسوية':'مصروف')+'</td><td>'+esc(x.cat||'—')+'</td><td>'+esc(x.desc||'')+'</td>'
+    +'<td>'+(x.kind==='expense'?'<b class=over>−'+num(x.amt)+'</b>':'<b class=ok>+'+num(x.amt)+'</b>')+'</td>'
+    +'<td><small>'+esc(x.by||'')+'</small></td>'
+    +'<td>'+(x.receipt?'<span class=ok>✓</span>':(x.kind==='expense'?'<button class="add sm grey" onclick="ptyReceipt('+x.id+')">📎</button>':'—'))+'</td>'
+    +'<td>'+(x.canceled?'<small class=over>ملغاة</small>':(canAct('expense')?'<button class="add sm grey" onclick="ptyCancelTx('+x.id+')">إلغاء</button>':''))+'</td></tr>').join('')+'</table>'
+   :'<p class=hint>لا توجد حركات.</p>')+'</div>';
+ /* تقرير البنود */
+ const byCat={};tx.filter(x=>!x.canceled&&x.kind==='expense'&&String(x.date).slice(0,7)===m).forEach(x=>byCat[x.cat||'أخرى']=r2((byCat[x.cat||'أخرى']||0)+(+x.amt||0)));
+ const tot=Object.values(byCat).reduce((t,v)=>t+v,0);
+ h+='<div class=sec><h3>مصروف الشهر — '+mname(m)+'</h3>'
+  +(tot?'<table class=ptbl><tr><th>البند</th><th>المبلغ</th><th>النسبة</th></tr>'
+   +Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+num(v)+'</td><td>'+Math.round(v/tot*100)+'%</td></tr>').join('')
+   +'<tr><td><b>الإجمالي</b></td><td><b>'+num(tot)+'</b></td><td></td></tr></table>'
+   :'<p class=hint>لا يوجد مصروف هذا الشهر.</p>')+'</div>';
+ return h}
+window.ptyPrintOne=id=>{const s=store(),p=ptyPots(s).find(x=>+x.id===+id);if(!p)return;
+ const st=ptyState(s,p),tx=(s.pettyTx||[]).filter(x=>+x.pot===+p.id&&!x.canceled);
+ const body='<p>العهدة: <b>'+esc(p.name)+'</b> · القسم: '+esc(p.dept||'')+' · أمين العهدة: '+esc(p.keeperName||'')+' · السقف: '+num(p.cap||0)+' ج · الرصيد: <b>'+num(st.bal)+' ج</b></p>'
+  +'<table class="inv-tbl"><thead><tr><th>التاريخ</th><th>النوع</th><th>البند</th><th>الوصف</th><th>المبلغ</th></tr></thead><tbody>'
+  +tx.map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+(x.kind==='feed'?'تغذية':x.kind==='adjust'?'تسوية':'مصروف')+'</td><td>'+esc(x.cat||'')+'</td><td>'+esc(x.desc||'')+'</td><td>'+num(x.amt)+'</td></tr>').join('')
+  +'</tbody></table>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف عهدة نثرية</title><link rel=stylesheet href="style.css"></head><body>'
+  +PRINT.doc({title:'كشف عهدة نثرية — '+esc(p.name),body:body,signs:['أمين العهدة','المدير المالي']})
+  +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+window.ptyPrintAll=()=>{const s=store(),pots=ptyPots(s),m=MONTH();
+ const body='<table class="inv-tbl"><thead><tr><th>العهدة</th><th>القسم</th><th>أمين العهدة</th><th>السقف</th><th>الرصيد</th><th>مصروف الشهر</th></tr></thead><tbody>'
+  +pots.map(p=>{const st=ptyState(s,p);return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.dept||'')+'</td><td>'+esc(p.keeperName||'')+'</td><td>'+num(p.cap||0)+'</td><td>'+num(st.bal)+'</td><td>'+num(ptySpent(s,p.id,m))+'</td></tr>'}).join('')
+  +'</tbody></table>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف العهد النثرية</title><link rel=stylesheet href="style.css"></head><body>'
+  +PRINT.doc({title:'كشف العهد النثرية',sub:mname(m),body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+
 function VAtt(){const s=store(),t=TODAY(),m=MONTH(),c=attCfg(s);
  const emps=(s.employees||[]).filter(e=>!e.left);
  const rows=emps.map(e=>({e:e,d:attDay(s,e.id,t)}));
@@ -3335,6 +3478,7 @@ function render(){applyUI();
  if(REGS[route]&&route!=='quality')h=VReg(route);
  else if(route==='quality')h=VQuality();
  else if(route==='kpi')h=VKpi();
+
  else if(route.startsWith('q-'))h=VQualityRec(+route.slice(2));
  else if(route==='banks')h=VBank();
  else if(route==='att')h=VAtt();
@@ -4659,7 +4803,8 @@ function attPayCalc(s,emp,month){
    sched++;
    const a=attOf(s,emp,ds);if(!a||!a.in)abs++}}
  const rows=(s.att||[]).filter(a=>+a.emp===+emp&&String(a.date).slice(0,7)===month);
- const lateMin=rows.reduce((t,a)=>t+Math.max(0,(+a.late||0)-(+c.lateGrace||0)),0);
+ /* 0.36.17: السماحية بتتخصم مرة واحدة في حساب الحضور — مش تاني هنا */
+ const lateMin=rows.reduce((t,a)=>t+(+a.late||0),0);
  const otMin=rows.reduce((t,a)=>t+(+a.ot||0),0);
  const absentDed=r2(abs*daily);
  const lateDed=r2((lateMin/60)*hourly);
@@ -6036,7 +6181,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  h+='<div class=panel style="margin-top:14px"><b>الإصدار <span dir=ltr>'+APP_VER+'</span></b>'
   +' <span class=hint>· بناء <span dir=ltr>'+APP_BUILD+'</span></span>'
   +' <button class="add sm grey" onclick="appReload()" style="margin-inline-start:8px">🔄 تحديث البرنامج</button>'
-  +'<p class=hint style="margin:8px 0 0">الرقم هذا هو نفسه الذي في الكود واللي في ملف التثبيت و APK. لو الرقم الذي عندك أقدم من آخر إصدار، اضغط «تحديث البرنامج» أو نزّل النسخة الجديدة.</p></div>';
+  +'<p class=hint style="margin:8px 0 0">هذا الرقم هو نفسه الموجود في الكود وفي ملف التثبيت و APK. لو الرقم الذي عندك أقدم من آخر إصدار، اضغط «تحديث البرنامج» أو نزّل النسخة الجديدة.</p></div>';
  h+=(window.cloudPanel?cloudPanel():'');
  return h}
 window.cfgSave=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),s=store();
@@ -6290,6 +6435,16 @@ function ledger(s){
   const ac=accByCode(s,'4170');
   push(py.date,'إيراد عقد/عضوية'+(py.ct?' — '+((s.subs||[]).find(x=>+x.id===+py.ct)||{}).name||'':''),'ctpay:'+py.id,
    [{acc:cash,dr:+py.amt},{acc:ac?ac.id:C('4190'),cr:+py.amt}])});
+ /* ١.ج) العهد النثرية: تغذية (خزينة → عهدة) ومصروف (عهدة → مصروفات نثرية) */
+ (s.pettyTx||[]).forEach(tx=>{if(tx.canceled)return;
+  const amt=r2(+tx.amt||0);if(!amt)return;
+  const pAcc=ensureAcc(s,'1150','عهد نثرية','asset','مدين');
+  const eAcc=ensureAcc(s,'5310','مصروفات نثرية','expense','مدين');
+  const pname=((s.petty||[]).find(p=>+p.id===+tx.pot)||{}).name||'عهدة';
+  if(tx.kind==='feed')push(tx.date,'تغذية عهدة نثرية — '+pname,'ptyfeed:'+tx.id,[{acc:pAcc,dr:amt},{acc:cash,cr:amt}]);
+  else if(tx.kind==='expense')push(tx.date,'مصروف نثري — '+(tx.cat||'')+' — '+pname,'pty:'+tx.id,[{acc:eAcc,dr:amt},{acc:pAcc,cr:amt}]);
+  else if(tx.kind==='adjust'&&amt>0)push(tx.date,'زيادة تسوية عهدة — '+pname,'ptyadj:'+tx.id,[{acc:pAcc,dr:amt},{acc:ensureAcc(s,'2300','مستحقات أخرى','liability','دائن'),cr:amt}]);
+  else if(tx.kind==='adjust'&&amt<0)push(tx.date,'عجز تسوية عهدة — '+pname,'ptyadj:'+tx.id,[{acc:eAcc,dr:r2(-amt)},{acc:pAcc,cr:r2(-amt)}])});
  /* ٢) تحصيل المرضى */
  (s.pays||[]).forEach(py=>{if(!(+py.amt>0)||py.kind==='contract')return;
   push(py.date,'تحصيل فاتورة','pay:'+py.id,[{acc:cash,dr:+py.amt},{acc:patAr,cr:+py.amt}])});
@@ -6363,7 +6518,8 @@ function ledger(s){
   const rows=p.rows||[];if(!rows.length)return;
   let exp=0,net=0,adv=0;
   rows.forEach(r=>{const gross=r2((+r.base||0)+(+r.allow||0)+(+r.extra||0));
-   const ded=r2((+r.ded||0)+(+r.other||0));
+   /* 0.36.17: خصم الغياب والتأخير لازم يدخل في قيد الرواتب وإلا 2200 يفضل عليه فرق */
+   const ded=r2((+r.ded||0)+(+r.other||0)+(+r.absDed||0)+(+r.lateDed||0));
    const use=r2((r.advUse||[]).reduce((t,u)=>t+(+u.amt||0),0))||r2(+r.advDed||0);
    const n=r2(gross-ded-use);
    if(n<0)return;exp=r2(exp+gross-ded);net=r2(net+n);adv=r2(adv+use)});
@@ -8256,7 +8412,7 @@ const lotsOf=(s,id)=>{
  return lots.filter(l=>l.qty>0)};
 /* 0.36.7: المتاح فعليًا = الدفعات غير المنتهية فقط (FEFO) */
 /* 0.36.8: تقييم المخزون — آخر سعر أو متوسط مرجّح حسب الإعداد */
-function stockValMethod(s){return ((s.cfg&&s.cfg.acc&&s.cfg.acc.valMethod)||'last')}
+function stockValMethod(s){return ((s.cfg&&s.cfg.acc&&s.cfg.acc.valMethod)||'avg')}
 function stockUnitCost(s,id){
  const it=(s.items||[]).find(i=>+i.id===+id)||{};
  if(stockValMethod(s)!=='avg')return +it.buy||0;
@@ -8350,7 +8506,7 @@ const ICO={
  unlock:SV('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>'),
  star:SV('<path d="M12 4l2.4 5 5.6.8-4 3.9.9 5.5L12 16.6 7.1 19.2l.9-5.5-4-3.9 5.6-.8z"/>')
 };
-const ICO_OF={today:'home',chat:'chat',patients:'users',queue:'queue',inpatient:'bed',nursing:'bed',er:'er',or:'or',orders:'orders',lab:'lab',materials:'box',insurance:'shield',claims:'claims',hr:'hr',payroll:'cash',invoices:'inv',stock:'stock',pharmacy:'pill',accounts:'acc',reports:'rep',kpi:'rep',incidents:'inc',settings:'gear',units:'tree',empdocs:'doc',ins:'heart',leaves:'cal',ot:'clock',pen:'gavel',custody:'bag',banks:'bank',att:'clock',attimp:'doc',attmobile:'clock',attdev:'gear',attset:'gear',attunmatched:'inc',shifts:'clock',shiftgrid:'clock',shiftswap:'clock',assets:'stock',maintenance:'gear',quality:'shield',incubators:'bed',morgue:'doc',ambulance:'er'};
+const ICO_OF={today:'home',chat:'chat',patients:'users',queue:'queue',inpatient:'bed',nursing:'bed',er:'er',or:'or',orders:'orders',lab:'lab',materials:'box',insurance:'shield',claims:'claims',hr:'hr',payroll:'cash',invoices:'inv',stock:'stock',pharmacy:'pill',accounts:'acc',reports:'rep',kpi:'rep',incidents:'inc',settings:'gear',units:'tree',empdocs:'doc',ins:'heart',leaves:'cal',ot:'clock',pen:'gavel',custody:'bag',banks:'bank',petty:'cash',att:'clock',attimp:'doc',attmobile:'clock',attdev:'gear',attset:'gear',attunmatched:'inc',shifts:'clock',shiftgrid:'clock',shiftswap:'clock',assets:'stock',maintenance:'gear',quality:'shield',incubators:'bed',morgue:'doc',ambulance:'er'};
 const icOf=k=>ICO[ICO_OF[k]]||ICO.more;
 /* الأقسام على الرئيسية */
 function homeSections(u){
