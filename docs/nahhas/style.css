@@ -844,3 +844,12 @@ html,body{overflow-x:hidden;max-width:100%}
 .dr-id{min-width:0;display:flex;flex-direction:column;gap:2px}
 .dr-id b{font-size:.88rem;line-height:1.25;color:var(--text);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .dr-me{font-weight:700;color:var(--text);font-size:.9rem;padding:4px 6px 8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+
+/* ===== 0.36.0: كروت الأقسام الكبيرة + دراور متداخل ===== */
+.seccard{position:relative}
+.scn{position:absolute;top:7px;inset-inline-start:9px;background:#eef3fb;color:var(--brand);font-size:.7rem;font-weight:800;border-radius:999px;padding:1px 7px;line-height:1.5}
+.dr-subitems{display:flex;flex-direction:column;gap:1px;margin:0 0 6px;padding-inline-start:16px}
+.dr-sub{background:none;border:0;font:inherit;font-size:.82rem;color:var(--muted);text-align:start;padding:6px 10px;border-radius:8px;cursor:pointer}
+.dr-sub:hover{background:var(--surface-2);color:var(--text)}
+.dr-sub.on{color:var(--brand-fg);font-weight:700}
+.mtop h3 svg{width:20px;height:20px;vertical-align:-4px;color:var(--brand-fg)}
