@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.35.2';
+const APP_VER='0.35.3';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1760,7 +1760,11 @@ function render(){applyUI();
  const u=curUser();if(!u)return;
  const nav=document.getElementById('nav'),hb=document.querySelector('.hbtns');
  if(hb)hb.innerHTML='<span class=hsearch><input id=hq placeholder="🔍 بحث مريض" autocomplete=off oninput="hqSet(this.value)"><div id=hqr class=hqres></div></span>'
-  +'<span class=who>👤 '+esc(u.name||u.u)+' <small>v'+APP_VER+'</small></span><button class=bell onclick="logout()" title="خروج / تبديل مستخدم">⏏</button>';
+  +'<span class=who title="'+esc(u.name||u.u)+'" style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 11px;white-space:nowrap;max-width:300px;flex:0 0 auto">'
+  +'<span style="font-size:.95rem;line-height:1">👤</span>'
+  +'<span style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem;line-height:1.2">'+esc(u.name||u.u)+'</span>'
+  +'<b style="background:#fff;color:var(--brand);font-size:.66rem;border-radius:999px;padding:2px 9px;font-weight:700;white-space:nowrap;flex:0 0 auto">'+esc(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||''))+'</b></span>'
+  +'<button class="bell hblog" onclick="logout()" title="خروج / تبديل مستخدم">⏏</button>';
  if(!canPage(pageOf(route)))route=homePage();
  nav.innerHTML=Object.entries(TABS).filter(([k])=>canPage(k)).map(([k,v])=>'<button class="'+(pageOf(route)===k?'on':'')+'" onclick="go(\''+k+'\')">'+v+'</button>').join('');
  /* 0.12.0: دراور + شريط سفلي للموبايل */
@@ -1784,6 +1788,7 @@ function render(){applyUI();
  let h;
  if(route==='user-new')h=VUser('new');
  else if(route.startsWith('user-'))h=VUser(decodeURIComponent(route.slice(5)));
+ else if(route.startsWith('settings-'))h=VSettingsSection(decodeURIComponent(route.slice(9)));
  else if(route==='incidents')h=VIncidents();
  else if(route.startsWith('incident-'))h=VIncident(+route.slice(9));
  else if(route.startsWith('band-'))h=VBand(+route.slice(5));
@@ -4108,7 +4113,7 @@ function printWardReport(){const s=store(),m=repMonth,r=accRange(m);
  accPrint(html,'تقرير الأقسام')}
 
 /* ===== الإعدادات ===== */
-function VSettings(){const s=store(),c=s.cfg,a=accCfg(s);
+function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  let h=tickSettingsBox(s);
  h+='<h3>🔄 تحديث البرنامج</h3><div class=panel id=upd-box>'
  +'<div class=hint>النسخة الحالية: <b>v'+APP_VER+'</b> — '+(updIsServer()?'نسخة السيرفر':'نسخة الويب (GitHub Pages)')+'</div>'
@@ -6761,4 +6766,89 @@ function pwaPanel() {
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { try { navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { } });
+}
+
+/* ================= الإعدادات مقسّمة أقسام (0.35.3) =================
+   الصفحة القديمة كانت بتعرض ٢٨ قسم ورا بعض في صفحة واحدة طويلة (أكتر من ١١ ألف بكسل).
+   دلوقتي: فهرس كروت + بحث، وكل قسم في شاشته لوحده مع زر رجوع.
+   المحتوى نفسه ما اتغيرش — بنقسّم نفس الـHTML اللي بترجّعه VSettingsAll على الأقسام. */
+const SET_CATS=[
+ {k:'org',   i:'🏥', t:'المنشأة والهوية',      d:'اسم المستشفى، العنوان، بيانات الفاتورة، وشكل البرنامج'},
+ {k:'users', i:'👥', t:'المستخدمون والصلاحيات', d:'الحسابات، الأدوار، وصلاحيات مخصّصة'},
+ {k:'dept',  i:'🏢', t:'الأقسام والعيادات',     d:'العيادات، الدكاترة، الأقسام والأسرّة، غرف العمليات'},
+ {k:'price', i:'💵', t:'الأسعار والخدمات',      d:'الخدمات، مراكز التكلفة، بنود المصروفات، الضريبة، الحسابات'},
+ {k:'backup',i:'💾', t:'النسخ الاحتياطي والسيرفر', d:'النسخة اليومية، الفلاشة، الإيميل، التشفير، الاسترجاع'},
+ {k:'dev',   i:'🛠', t:'المطور والبرنامج',       d:'التحديث، التشغيل مع الويندوز، مكان البيانات، الموديولات، الأجهزة'},
+ {k:'more',  i:'⚙️', t:'إعدادات تانية',          d:'التنبيهات وباقي الإعدادات'}
+];
+const SET_MAP=[
+ ['بيانات المستشفى','org'],['شكل البرنامج','org'],
+ ['المستخدمين','users'],
+ ['العيادات','dept'],['الدكاترة','dept'],['الأقسام والأسرّة','dept'],['غرف العمليات','dept'],
+ ['الخدمات والأسعار','price'],['مراكز التكلفة','price'],['بنود المصروفات','price'],['ضريبة القيمة المضافة','price'],['إعدادات الحسابات','price'],
+ ['نسخة احتياطية','backup'],['حالة النسخ الاحتياطي','backup'],['النسخة المحلية اليومية','backup'],['عند إغلاق السيرفر','backup'],
+ ['النسخة اليومية على الإيميل','backup'],['تشفير النسخ','backup'],['الرجوع من نسخة','backup'],['النسخة اليومية على السحابة','backup'],['السيرفر','backup'],
+ ['تحديث البرنامج','dev'],['تشغيل السيرفر مع الويندوز','dev'],['مكان البيانات على السيرفر','dev'],['الموديولات','dev'],
+ ['خزنة الملف الطبي','dev'],['دخول الأجهزة','dev'],['تثبيت البرنامج','dev']
+];
+function setTitleOf(chunk){
+  const m=/<h3>([\s\S]*?)<\/h3>/.exec(chunk);
+  if(!m)return '';
+  return m[1].replace(/^[^\p{L}]+/u,'').replace(/\s*\(.*$/,'').trim();
+}
+function setChunks(){
+  /* مش بنعمل كاش للـHTML — الإعدادات بتعرض بيانات حيّة (مستخدمين، خدمات…)، فبنقسّم كل مرة */
+  let html='';
+  try{html=VSettingsAll();}catch(e){html='<div class=panel><p class=hint>مش قادر أقرأ الإعدادات: '+esc(e.message)+'</p></div>';}
+  const raw=String(html||'').split(/(?=<h3>)/);
+  const out={};
+  SET_CATS.forEach(c=>{out[c.k]=[]});
+  for(const ch of raw){
+    if(!ch||!ch.trim())continue;
+    const t=setTitleOf(ch);
+    let k='more';
+    if(t){ for(const [name,cat] of SET_MAP){ if(t.indexOf(name)===0){k=cat;break} } }
+    (out[k]=out[k]||[]).push(ch);
+  }
+  return out;
+}
+function setCount(k){const p=setChunks()[k];return (p||[]).length}
+function VSettings(){
+  const counts={};SET_CATS.forEach(c=>counts[c.k]=setCount(c.k));
+  const cards=SET_CATS.filter(c=>counts[c.k]).map(c=>
+    '<button class=setcard data-k="'+c.k+'" data-txt="'+esc((c.t+' '+c.d+' '+(setChunks()[c.k]||[]).map(setTitleOf).join(' ')).toLowerCase())+'" onclick="go(\'settings-'+c.k+'\')">'
+    +'<span class=setico>'+c.i+'</span>'
+    +'<span class=settxt><b>'+esc(c.t)+'</b><em>'+esc(c.d)+'</em></span>'
+    +'<span class=setn>'+counts[c.k]+'</span>'
+    +'<span class=setar>‹</span></button>').join('');
+  return '<div class=sethead><h2>⚙ الإعدادات</h2><p class=hint>اختار القسم اللي محتاجه — كل قسم في شاشته لوحده.</p></div>'
+   +'<div class=setsearch><input id=setq placeholder="🔍 دوّر على إعداد… (مثال: نسخة، مستخدمين، ضريبة، طباعة)" oninput="setFilter(this.value)" autocomplete=off></div>'
+   +'<div class=setgrid id=setgrid>'+cards+'</div>'
+   +'<div id=setqres class=setqres></div>'
+   +'<p class=hint style="margin-top:14px"><button class="add sm grey" onclick="go(\'settings-all\')">عرض كل الإعدادات في صفحة واحدة</button></p>';
+}
+window.setFilter=function(v){
+  const q=String(v||'').trim().toLowerCase();
+  const grid=document.getElementById('setgrid'),res=document.getElementById('setqres');
+  if(!q){ if(grid)grid.style.display=''; if(res)res.innerHTML=''; return }
+  const parts=setChunks();
+  let hits='';
+  SET_CATS.forEach(c=>{
+    const secs=(parts[c.k]||[]).map(setTitleOf).filter(t=>t&&t.toLowerCase().indexOf(q)>=0);
+    const catHit=(c.t+' '+c.d).toLowerCase().indexOf(q)>=0;
+    if(secs.length||catHit){
+      hits+='<button class=setcard onclick="go(\'settings-'+c.k+'\')"><span class=setico>'+c.i+'</span>'
+        +'<span class=settxt><b>'+esc(c.t)+'</b><em>'+esc(secs.length?secs.join(' · '):c.d)+'</em></span><span class=setar>‹</span></button>';
+    }
+  });
+  if(grid)grid.style.display='none';
+  if(res)res.innerHTML=hits||'<div class=panel><p class=hint>مفيش إعداد بالاسم ده. جرّب كلمة تانية.</p></div>';
+};
+function VSettingsSection(key){
+  const cat=SET_CATS.find(c=>c.k===key);
+  const bar='<div class=setbar><button class="add sm grey" onclick="go(\'settings\')">‹ كل الإعدادات</button>'
+    +'<span class=setcrumb>'+(cat?cat.i+' '+esc(cat.t):'⚙ إعدادات')+'</span></div>';
+  if(key==='all')return bar+'<div class=setall>'+VSettingsAll()+'</div>';
+  const parts=(setChunks()[key]||[]);
+  return bar+(parts.length?parts.join(''):'<div class=panel><p class=hint>مفيش إعدادات في القسم ده.</p></div>');
 }

@@ -739,3 +739,45 @@ button .emo .ic{width:1.05em;height:1.05em}
 .vmod>span{font-size:14px;font-weight:600;color:#26313f}
 .vmod .tag{font-size:12px;color:#1F7A3F;background:#eaf6ec;border-radius:8px;padding:3px 8px}
 @media print{.vmods,.vmod{display:none}}
+
+/* ===== 0.35.3: هيدر نضيف + إعدادات بأقسام ===== */
+header{padding:8px 16px;gap:10px;flex-wrap:nowrap;align-items:center}
+header .brandwrap{flex:0 0 auto;gap:8px;align-items:center}
+header .blogo{height:34px;width:34px}
+header h1#brand{font-size:1.02rem;line-height:1.2;margin:0}
+header .btxt small{font-size:.6rem;letter-spacing:.6px;opacity:.8}
+header #nav{flex:1 1 auto;display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;padding:0 4px;min-width:0}
+header #nav::-webkit-scrollbar{display:none}
+header #nav button{flex:0 0 auto;white-space:nowrap;font-size:.82rem;padding:6px 11px}
+header .hbtns{margin-inline-start:0;flex:0 0 auto;gap:8px;order:2}
+header .who{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.16);border-radius:999px;padding:4px 10px 4px 5px;max-width:290px;flex:0 0 auto}
+header .who .whon{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem;line-height:1.2}
+header .whorole{background:rgba(255,255,255,.92);color:var(--brand);font-size:.66rem;border-radius:999px;padding:2px 8px;font-weight:700;white-space:nowrap;flex:0 0 auto}
+header .whoic{opacity:.9}
+header .hblog{font-size:1rem;padding:4px 6px}
+header .hsearch input{width:170px}
+@media(max-width:820px){
+  header{flex-wrap:wrap;row-gap:6px}
+  header #nav{order:3;flex:1 1 100%}
+  header .hsearch input{width:130px}
+  header .who .whon{display:none}
+}
+@media print{header,#nav,.hbtns,.mnu,#bnav,#tick{display:none!important}}
+
+.sethead h2{margin:0 0 2px;font-size:1.25rem}
+.setsearch{margin:12px 0 14px}
+.setsearch input{width:100%;max-width:520px;padding:11px 14px;border-radius:12px;border:1px solid #d6dfea;font:inherit;background:#fff}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.setcard{display:flex;align-items:center;gap:12px;width:100%;text-align:right;background:#fff;border:1px solid #e2e8f2;border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit;transition:.15s;box-shadow:0 1px 2px rgba(20,40,80,.04)}
+.setcard:hover{border-color:var(--brand);box-shadow:0 6px 18px rgba(20,40,80,.08);transform:translateY(-1px)}
+.setico{flex:0 0 auto;width:42px;height:42px;border-radius:12px;background:#eef3fb;display:flex;align-items:center;justify-content:center;font-size:1.25rem}
+.settxt{flex:1 1 auto;display:flex;flex-direction:column;gap:3px;min-width:0}
+.settxt b{font-size:.98rem;color:#16233a}
+.settxt em{font-style:normal;font-size:.78rem;color:#6b7785;line-height:1.45}
+.setn{flex:0 0 auto;background:#eef3fb;color:var(--brand);font-weight:700;font-size:.75rem;border-radius:999px;padding:3px 9px}
+.setar{flex:0 0 auto;color:#b8c4d6;font-size:1.1rem}
+.setbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.setcrumb{font-weight:700;color:#16233a;font-size:1.02rem}
+.setqres .setcard{margin-bottom:10px}
+.setall .h3,.setall h3{margin-top:18px}
+@media print{.setbar,.setsearch{display:none!important}}
