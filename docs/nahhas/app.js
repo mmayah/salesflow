@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.61';
+const APP_VER='0.36.62';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -35,7 +35,7 @@ function wordsInt(n){if(n===0)return 'صفر';const p=[];
  if(m)p.push(grp(m,'مليون','مليونان','ملايين'));
  if(th)p.push(grp(th,'ألف','ألفان','آلاف'));
  if(r)p.push(w999(r));return p.join(' و')}
-/* 0.36.61: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
+/* 0.36.62: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
 function tafMoney(n,one,two,pl,acc){
  if(n===1)return one+' واحد';
  if(n===2)return two;
@@ -373,7 +373,7 @@ const PRINT={
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
-  /* 0.36.61: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
+  /* 0.36.62: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
   if(o.title)h+='<div class=doc-ttl>'+esc(o.title)+'</div>';
   if(o.sub)h+='<div class=doc-sub>'+esc(o.sub)+'</div>';
   if(o.meta&&o.meta.length)h+='<div class=inv-line>'+o.meta.map(m=>'<div>'+m+'</div>').join('')+'</div>';
@@ -383,7 +383,7 @@ const PRINT={
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot||('اطبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
-  /* 0.36.61: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
+  /* 0.36.62: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
   try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc((store().cfg||{}).name||'')+(o.title?' — '+esc(o.title):'')+'</div>';
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>';
@@ -1710,7 +1710,7 @@ function expSet(s,kind,ref,amt,text,date){
   cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.expenses.push(e);return e}
 
-/* ---------- نسخة احتياطية مشفّرة (0.36.61) ---------- */
+/* ---------- نسخة احتياطية مشفّرة (0.36.62) ---------- */
 const BKK='nahhas.bkkey', BKC='nahhas.bkcode', BKP='nahhas.bkpass', BKW='nahhas.bkwrap';
 const BKMINPASS=8, BKITER=150000, BKABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const bkHasCrypto=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
@@ -2214,13 +2214,15 @@ function VInsurance(){const s=store(),list=s.payers||[];
   if(soon.length)h+='<div class="panel" style="border-color:#c2410c"><b style="color:#c2410c">تنبيه: عقود قربت تنتهي</b><p class=hint>'
    +soon.map(x=>esc(x.name)+' — تنتهي '+fdate(x.contractTo)).join(' · ')+'</p></div>'}catch(e){}
  h+='<div class=sec><h3>الجهات</h3>';
- h+=list.length?'<table class=ptbl><tr><th>الجهة</th><th>النوع</th><th>الحالة</th><th>نسبة التحمل</th><th>مستحق</th><th>محصل</th><th>متأخر</th><th></th></tr>'
+ h+=list.length?'<table class=ptbl><tr><th>الجهة</th><th>النوع</th><th>العقد</th><th>الحالة</th><th>نسبة التحمل</th><th>مستحق</th><th>محصل</th><th>متأخر</th><th></th></tr>'
   +list.map(x=>{const d=compDue(s,x.id);
    const tariffN=Array.isArray(x.tariff)?x.tariff.length:0;
    return '<tr><td><b>'+esc(x.name)+'</b>'+(tariffN?'<br><small class=hint>تعريفة خاصة: '+tariffN+' خدمة</small>'
      +'<div style="margin-top:4px">'+(x.tariff||[]).map(t=>'<span class=hint>'+esc(t.name)+' = '+num(t.price)+' ج'
       +(canAct('payerEdit')?' <button class="x" title="حذف من التعريفة" onclick="payerTariffDel('+x.id+',&quot;'+esc(t.name)+'&quot;)">✕</button>':'')+'</span>').join(' ')+'</div>':'')+'</td>'
    +'<td>'+payerKindTxt(x.kind)+'</td>'
+   +'<td><small>'+(x.contractFrom?fdate(x.contractFrom):'—')+' → '+(x.contractTo?fdate(x.contractTo):'—')
+     +(x.contractTo?('<br>'+(dayDiff(x.contractTo,TODAY())<0?'<b style="color:#b91c1c">منتهي</b>':('باقي '+dayDiff(x.contractTo,TODAY())+' يوم'))):'')+'</small></td>'
    +'<td>'+(x.active===0?'<span class=hint>غير مفعّلة</span>':'<b style="color:#0f7b4f">مفعّلة</b>')+'</td>'
    +'<td>'+num(x.cover)+'%</td>'
    +'<td'+(d.due>0?' class=over':'')+'><b>'+num(d.due)+'</b></td><td>'+num(d.paid)+'</td>'
@@ -2291,7 +2293,16 @@ window.payerCfg=async id=>{if(!canAct('payerEdit'))return toast('غير مسمو
  const hn=await prompt2('مهلة الموافقة للحالات العادية (ساعات)',String((x.auth&&x.auth.normal)||48));if(hn===null)return;
  const hu=await prompt2('مهلة الموافقة للحالات العاجلة (ساعات)',String((x.auth&&x.auth.urgent)||2));if(hu===null)return;
  const sh=await prompt2('نسبة تحمل المريض % (سيبه فاضي = حسب العقد، مفيش افتراضي في النظام)',''+(x.patientShare!=null?x.patientShare:''));if(sh===null)return;
- x.contractFrom=String(from||'').trim();x.contractTo=String(to||'').trim();
+ const df=String(from||'').trim(),dt=String(to||'').trim();
+ if(df&&!/^\d{4}-\d{2}-\d{2}$/.test(df))return warn('تاريخ البداية لازم يكون بالشكل 2027-01-01','العقد');
+ if(dt&&!/^\d{4}-\d{2}-\d{2}$/.test(dt))return warn('تاريخ النهاية لازم يكون بالشكل 2029-12-31','العقد');
+ if(df&&dt){
+  if(dt<df)return warn('نهاية العقد ('+dt+') قبل بدايته ('+df+')','العقد');
+  const lim=new Date(df+'T00:00:00');lim.setFullYear(lim.getFullYear()+3);
+  const limS=lim.toISOString().slice(0,10);
+  if(dt>limS)return warn('مدة العقد أقصاها ٣ سنوات: من '+df+' لأقصى '+limS+'. عدّل تاريخ النهاية.','العقد');
+ }
+ x.contractFrom=df;x.contractTo=dt;
  x.auth={normal:Math.max(1,+hn||48),urgent:Math.max(1,+hu||2)};
  x.patientShare=(String(sh).trim()==='')?null:Math.max(0,Math.min(100,+String(sh).replace(/[^0-9.]/g,'')||0));
  AUD('cfg','جهة دفع',id,'إعدادات '+x.name+' — عقد '+(x.contractFrom||'—')+' إلى '+(x.contractTo||'—')
@@ -6911,11 +6922,12 @@ function VClaim(id){const s=store(),c=claimById(s,id);
   +'<div class=card><small>خصم الجهة</small><b>'+num(t.deducted)+'</b></div>'
   +'<div class=card><small>محصّل</small><b>'+num(t.paid)+'</b></div>'
   +'<div class=card><small>الباقي</small><b>'+num(t.remain)+'</b></div></div>';
- h+='<table class=ptbl><tr><th>فاتورة</th><th>التاريخ</th><th>المريض</th><th>الفاتورة</th><th>نسبة التغطية</th><th>المطالبة</th><th></th></tr>'
+ h+='<table class=ptbl><tr><th>فاتورة</th><th>التاريخ</th><th>المريض</th><th>كود UHIA</th><th>الفاتورة</th><th>نسبة التغطية</th><th>المطالبة</th><th></th></tr>'
   +(c.items||[]).map(i=>'<tr><td>'+esc(i.invNo)+'</td><td>'+fdate(i.date)+'</td><td>'+esc(i.patient)+'</td>'
+   +'<td><small dir=ltr>'+esc(uhiaOfInv(s,i.invId)||'—')+'</small></td>'
    +'<td>'+num(i.total)+'</td><td>'+(+i.cover||0)+'%</td><td><b>'+num(i.claimAmt)+'</b></td>'
    +'<td>'+(st==='draft'&&canAct('claimNew')?'<button class=x onclick="claimRmInv('+c.id+','+i.invId+')">✕</button>':'')+'</td></tr>').join('')
-  +'<tr><td colspan=5><b>الإجمالي</b></td><td colspan=2><b>'+num(t.total)+'</b></td></tr></table>';
+  +'<tr><td colspan=6><b>الإجمالي</b></td><td colspan=2><b>'+num(t.total)+'</b></td></tr></table>';
  if(c.reason)h+='<p class=hint><b>سبب الرفض / الخصم:</b> '+esc(c.reason)+'</p>';
  if(c.notes)h+='<p class=hint><b>ملاحظات:</b> '+esc(c.notes)+'</p>';
  h+='<div class=fbtns>';
@@ -7033,10 +7045,13 @@ function VClaimApprove(id){const s=store(),c=claimById(s,id);
  return h}
 
 /* ---------- الطباعة ---------- */
-function claimRows(s,c){return (c.items||[]).map(i=>[esc(i.invNo),fdate(i.date),esc(i.patient),num(i.total),(+i.cover||0)+'%',num(i.claimAmt)])}
+function uhiaOfInv(s,invId){const v=(s.invoices||[]).find(x=>x.id===+invId);if(!v)return '';
+ return ((v.services||[]).map(l=>{const sv=(s.services||[]).find(x=>String(x.name||'').trim()===String(l.name||'').trim());
+  return sv&&String(sv.uhia||'').trim()?String(sv.uhia).trim():''}).filter(Boolean).join(' · '))}
+function claimRows(s,c){return (c.items||[]).map(i=>[esc(i.invNo),fdate(i.date),esc(i.patient),esc(uhiaOfInv(s,i.invId)||'—'),num(i.total),(+i.cover||0)+'%',num(i.claimAmt)])}
 function printClaim(id){const s=store(),c=claimById(s,id);if(!c)return;
  const py=payerObj(s,c.payer)||{},t=claimTotals(c);
- const body=PRINT.tbl(['فاتورة','التاريخ','المريض','قيمة الفاتورة','التغطية','المطالبة'],claimRows(s,c))
+ const body=PRINT.tbl(['فاتورة','التاريخ','المريض','كود UHIA','قيمة الفاتورة','التغطية','المطالبة'],claimRows(s,c))
   +'<div class=sec><table class=ptbl><tr><th>إجمالي المطالبة</th><th>المعتمد</th><th>الخصم</th><th>المحصّل</th><th>الباقي</th></tr>'
   +'<tr><td>'+num(t.total)+'</td><td>'+num(t.approved)+'</td><td>'+num(t.deducted)+'</td><td>'+num(t.paid)+'</td><td>'+num(t.remain)+'</td></tr></table></div>'
   +(c.reason?'<div class=inv-note>ملاحظات الجهة: '+esc(c.reason)+'</div>':'');
@@ -7638,12 +7653,13 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  h+='<h3>💵 الخدمات والأسعار</h3><div class=panel><p class=hint>الخدمات هذه بتظهر كأزرار جوه الفاتورة. السعر والتصنيف ومركز التكلفة بيتظبطوا من هنا.</p>'
  +(()=>{const miss=(s.services||[]).filter(x=>!x.deleted&&!+x.cc);return miss.length?('<div class=warnbox>⚠ <b>'+miss.length+' خدمة بدون مركز تكلفة</b> — إيرادها بيروح «إيرادات أخرى» ومش هتظهر في أرباح الأقسام: '+miss.slice(0,6).map(x=>esc(x.name)).join(' · ')+(miss.length>6?' …':'')+' <button class="add sm" onclick="svcClassify()">تصنيف سريع</button></div>'):''})()
  +'<div class=fbtns style="margin-bottom:8px"><button class="add sm" onclick="go(\'svc-print\')">'+ICO.printer+' طباعة قائمة الأسعار</button></div>'
- +'<table class=ptbl><tr><th>الخدمة</th><th>التصنيف</th><th>مركز التكلفة</th><th>السعر</th><th>ضريبة %</th><th></th></tr>'
+ +'<table class=ptbl><tr><th>الخدمة</th><th>التصنيف</th><th>مركز التكلفة</th><th>السعر</th><th>ضريبة %</th><th>كود UHIA</th><th></th></tr>'
  +(s.services||[]).map(sv=>'<tr><td>'+esc(sv.name)+'</td>'
   +'<td><input list=svccats value="'+esc(sv.cat||'')+'" onchange="srvEdit('+sv.id+',\'cat\',this.value)" style="max-width:120px"></td>'
   +'<td><select onchange="srvEdit('+sv.id+',\'cc\',this.value)"><option value=0>—</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'"'+(+sv.cc===c.id?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></td>'
   +'<td><input type=number min=0 step=0.01 value="'+(+sv.price||0)+'" onchange="srvPrice('+sv.id+',this.value)" style="max-width:110px"></td>'
   +'<td><input type=number min=0 max=100 step=0.01 value="'+(sv.vat!=null&&sv.vat!==''?(+sv.vat):'')+'" placeholder="—" onchange="srvEdit('+sv.id+',\'vat\',this.value)" style="max-width:80px"></td>'
+  +'<td><input value="'+esc(sv.uhia||'')+'" placeholder="كود الهيئة" dir=ltr onchange="srvEdit('+sv.id+',\'uhia\',this.value)" style="max-width:130px"></td>'
   +'<td><button class=x onclick="srvDel('+sv.id+')">✕</button></td></tr>').join('')+'</table>'
  +'<datalist id=svccats>'+dlOpts((s.services||[]).map(x=>x.cat).concat(['كشف','استشارة','عمليات','أشعة','تحاليل','إجراءات']))+'</datalist>'
  +'<form class=inl onsubmit="srvAdd(event)"><input name=name placeholder="خدمة جديدة" required>'
@@ -8676,9 +8692,10 @@ function VLabTests(){const s=store();
   +'<div class=mtop><h3>📋 كتالوج الفحوصات ('+L.length+')</h3>'
   +'<button class="add sm" onclick="labSyncAsk()">🔄 مزامنة من الخدمات</button>'
   +'<button class="add sm grey" onclick="printLabCatalog()">'+ICO.printer+' طباعة قائمة الأسعار</button></div>';
- h+='<div class=panel><table class=ptbl><tr><th>الفحص</th><th>النوع</th><th>السعر</th><th>العينة</th><th>الوحدة</th><th>المعدل</th><th>دقايق</th><th></th></tr>'
+ h+='<div class=panel><table class=ptbl><tr><th>الفحص</th><th>النوع</th><th>السعر</th><th>كود UHIA</th><th>العينة</th><th>الوحدة</th><th>المعدل</th><th>دقايق</th><th></th></tr>'
   +L.map(t=>'<tr><td><b>'+esc(t.name)+'</b></td><td>'+esc(t.cat)+'</td>'
    +'<td><input value="'+(+t.price||0)+'" type=number min=0 step=0.01 style="width:90px" onchange="labTset('+t.id+',\'price\',this.value)"></td>'
+   +'<td><input value="'+esc(t.uhia||'')+'" placeholder="كود الهيئة" dir=ltr style="width:120px" onchange="labTset('+t.id+',\'uhia\',this.value)"></td>'
    +'<td><input value="'+esc(t.sample||'')+'" style="width:90px" onchange="labTset('+t.id+',\'sample\',this.value)"></td>'
    +'<td><input value="'+esc(t.unit||'')+'" style="width:80px" onchange="labTset('+t.id+',\'unit\',this.value)"></td>'
    +'<td><input value="'+esc(t.range||'')+'" style="width:110px" onchange="labTset('+t.id+',\'range\',this.value)"></td>'
