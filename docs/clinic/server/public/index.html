@@ -353,6 +353,8 @@ html.dark .brand-name{color:#5eead4}
 @media print{
   html,body,html.dark,html.dark body{background:#fff!important;color:#111!important;padding:0;margin:0}
   body > *:not(#print){display:none!important}
+  #print .print-body{padding:12mm 12mm 18mm}
+  html.paper-80 #print .print-body{padding:4mm 4mm 16mm}
   .swal-bg,.swal,.swal-box,.toast-box,#toast,#sheetHost,#app,#appFoot,#tabbar,.gq-wrap,.sheet{display:none!important;visibility:hidden!important}
   #print,#print *{color:#111}
   .rx-cname,.t-name,.pf-title{color:var(--primary-d)!important}
@@ -851,6 +853,7 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
       '<div class="stat"><b>' + U.money(byPay.ins) + '</b><span>تأمين</span></div>' +
       '<div class="stat"><b>' + U.money(byPay.free) + '</b><span>مجاني</span></div>' +
       '</div></div>' +
+      (insCard(U) ) +
       (A.db.settings.polyclinic && !scope ? '<div class="card"><h3>حساب كل دكتور النهاردة</h3>' +
         (docsList().length ? docsList().map(u => {
           const mine = today.filter(a => a.doctorId === u.id);
@@ -871,6 +874,60 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
       '<div class="r-row"><span>عدد الأدوية في القوائم</span><b>' + store.list('drugs').length + '</b></div>' +
       '</div></div>';
   }
+
+/* ---------- التأمين: مستحقات الشركات + تقرير مطالبات ---------- */
+function monthKey() { return A.dateKey().slice(0, 7); }
+function claimsOf(insId, monthOnly) {
+  const m = monthKey();
+  return A.db.appts.filter(a => a.insurerId && a.status !== 'cancelled' &&
+    (!insId || a.insurerId === insId) && (!monthOnly || String(a.date || '').slice(0, 7) === m));
+}
+function insCard(U) {
+  const list = A.db.insurers || [];
+  if (!list.length) return '';
+  const rows = list.map(x => {
+    const c = claimsOf(x.id, false);
+    const company = c.reduce((s, a) => s + A.num(a.companyShare), 0);
+    const got = c.filter(a => a.claimPaid).reduce((s, a) => s + A.num(a.companyShare), 0);
+    const patient = c.reduce((s, a) => s + A.num(a.patientShare != null ? a.patientShare : 0), 0);
+    return '<div class="r-row"><span>' + U.esc(x.name) + ' · ' + c.length + ' حالة' +
+      '<div class="muted" style="font-size:11.5px">حصة المرضى ' + U.money(patient) + ' · اتحصل ' + U.money(got) + '</div></span>' +
+      '<b>' + U.money(company) + '</b>' +
+      '<button class="btn sm ghost" data-act="print-claims" data-id="' + x.id + '">مطالبة</button></div>';
+  }).join('');
+  return '<div class="card"><h3>مستحقات شركات التأمين</h3>' + rows +
+    '<div class="muted" style="font-size:11.5px;padding:6px 4px">الرقم الكبير = إجمالي حصة الشركة من كل الحالات. «مطالبة» بتطبع كشف بالحالات الشهرية.</div></div>';
+}
+function printClaims(insId) {
+  const ins = A.insurerOf(insId);
+  const c = claimsOf(insId, true).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const total = c.reduce((s, a) => s + A.num(a.fee), 0);
+  const company = c.reduce((s, a) => s + A.num(a.companyShare), 0);
+  const patient = c.reduce((s, a) => s + A.num(a.patientShare != null ? a.patientShare : a.fee), 0);
+  const html = '<div class="rx-sheet">' +
+    '<div class="rx-h"><div class="rx-h-l">' + A.logoHTML('rx-logo') +
+    '<div><div class="rx-cname">' + A.esc(A.db.clinic.name || 'العيادة') + '</div>' + A.doctorCardHTML(A.doctorOf({})) + '</div></div></div>' +
+    '<div class="pf-title">مطالبة تأمين — ' + A.esc(ins ? ins.name : 'كل الشركات') + '</div>' +
+    '<div class="rep-h">شهر ' + A.esc(monthKey()) + ' · ' + c.length + ' حالة</div>' +
+    '<table class="rx-table"><thead><tr><th>#</th><th>المريض</th><th>التاريخ</th><th>الإجمالي</th><th>حصة الشركة</th><th>حصة المريض</th><th>الحالة</th></tr></thead><tbody>' +
+    c.map((a, i) => {
+      const p = A.patient(a.patientId) || {};
+      return '<tr><td>' + (i + 1) + '</td><td>' + A.esc(p.name || '') + '</td><td>' + A.esc(String(a.date || '').slice(0, 10)) + '</td>' +
+        '<td>' + A.money(a.fee) + '</td><td>' + A.money(a.companyShare || 0) + '</td><td>' + A.money(a.patientShare != null ? a.patientShare : a.fee) + '</td>' +
+        '<td>' + (a.claimPaid ? 'اتحصلت' : 'مستحقة') + '</td></tr>';
+    }).join('') +
+    '</tbody></table>' +
+    '<div class="rep-h">الإجماليات</div>' +
+    '<table class="rx-table"><tbody>' +
+    '<tr><td>إجمالي الفواتير</td><td>' + A.money(total) + '</td></tr>' +
+    '<tr><td><b>حصة الشركة (المطالبة)</b></td><td><b>' + A.money(company) + '</b></td></tr>' +
+    '<tr><td>حصة المرضى</td><td>' + A.money(patient) + '</td></tr>' +
+    '</tbody></table>' +
+    '<div class="rx-foot"><div class="rx-sign">توقيع وختم الطبيب: ____________</div>' + A.stampHTML('rx-stamp') + '</div>' +
+    '</div>';
+  A.beginPrint(html);
+  A.audit('طباعة مطالبة تأمين', ins ? ins.name : 'كل الشركات');
+}
 
 function printReport() {
   const c = A.db.clinic, d = A.dateKey();
@@ -952,6 +1009,12 @@ function printReport() {
   C.addActions({
     'print-report': async function (el, id) { printReport(); A.audit('طباعة تقرير', ''); },
     'rep-doc': async function (el, id) { repDoc = id || ''; A.render(); },
+    'claim-paid': async function (el, id) {
+      const a = A.apptOf(id); if (!a) return;
+      a.claimPaid = !a.claimPaid; a.updatedAt = A.nowISO(); A.save(); A.render();
+      A.audit(a.claimPaid ? 'تحصيل مطالبة من شركة' : 'إلغاء تحصيل مطالبة', (A.patient(a.patientId) || {}).name || '');
+    },
+    'print-claims': async function (el, id) { printClaims(id || ''); },
     'day-summary': async function (el, id) {
       const t = daySummaryText();
       let ok = false;
@@ -1264,7 +1327,7 @@ function medReportSheet(patientId) {
     '<div class="muted">لـ ' + A.esc(p.name) + ' — ملف #' + A.esc(p.code) + '</div>' +
     A.field('اسم الموظف / العامل', A.input('empName', p.name || '')) +
     A.field('جهة العمل (الشركة / الجهة)', A.input('employer', '', 'placeholder="اسم جهة العمل"')) +
-    A.field('التشخيص / الحالة', A.textarea('dx', last.diagnosis || '', 'rows="2"')) +
+    A.field('التشخيص / الحالة', A.textarea('dx', last.diagnosis || last.complaint || '', 'rows="2"')) +
     '<div class="grid2">' +
     A.field('مدة الإجازة (أيام)', A.input('days', '3', 'inputmode="numeric"')) +
     A.field('تاريخ التقرير', A.input('date', A.dateKey(), 'type="date"')) +
@@ -1285,7 +1348,7 @@ function printMedReport() {
   const html = '<div class="rx-sheet mr-sheet">' +
     '<div class="rx-h"><div class="rx-h-l">' + A.logoHTML('rx-logo') +
     '<div><div class="rx-cname">' + A.esc(c.name || 'العيادة') + '</div>' + A.doctorCardHTML(doc) + '</div></div>' +
-    '<div class="rx-h-r"><div class="rx-rx">MD</div></div></div>' +
+    '</div>' +
     '<div class="mr-title">تقرير طبي</div>' +
     '<div class="mr-row"><span>التاريخ</span><b>' + A.esc(A.fmtDay(f.date || A.dateKey())) + '</b></div>' +
     '<div class="mr-row"><span>اسم الموظف</span><b>' + A.esc(f.empName || p.name || '') + '</b></div>' +
@@ -1638,6 +1701,9 @@ function receptionSheet(apptId) {
     '</div>' +
     A.field('العنوان', A.input('address', p.address, 'placeholder="اختياري"')) +
     (A.db.settings.polyclinic ? A.field('الدكتور المسؤول', A.select('doctorId', doctorOptions(), a ? (a.doctorId || '') : '')) : '') +
+    (A.activeInsurers().length ? A.field('شركة التأمين',
+      A.select('insurerId', [{ v: '', t: 'بدون تأمين (كاش)' }].concat(A.activeInsurers().map(x => ({ v: x.id, t: x.name + ' — تغطية ' + A.num(x.coverage) + '%' }))),
+        a ? (a.insurerId || '') : '')) + '<div id="insHint" class="hint" style="margin:-4px 0 8px"></div>' : '') +
     A.field('الشكوى / سبب الزيارة', A.textarea('complaint', a ? A.complaintOf(a) : '', 'placeholder="اختياري — الدكتور يقدر يزودها بعدين"')) +
     '<div class="pay-box">' +
     '<div class="grid2">' +
@@ -1654,6 +1720,24 @@ function receptionSheet(apptId) {
   });
   A.q('#sheetHost').dataset.appt = apptId || '';
   /* البولي كلينك: لما الاستقبال يختار دكتور، قيمة الكشف تاخد سعر الدكتور لو محدد */
+  const insSel = A.q('#sheetHost select[data-f="insurerId"]');
+  if (insSel) {
+    const upd = function () {
+      const feeIn = A.q('#sheetHost [data-f="fee"]');
+      const hint = A.q('#insHint');
+      const ins = A.insurerOf(insSel.value);
+      if (ins && ins.fee && feeIn) feeIn.value = ins.fee;
+      if (hint) {
+        if (!ins) { hint.textContent = ''; return; }
+        const sp = A.splitBill(feeIn ? feeIn.value : 0, ins.id);
+        hint.textContent = 'حصة الشركة ' + A.money(sp.company) + ' · المريض بيدفع ' + A.money(sp.patient);
+      }
+    };
+    insSel.addEventListener('change', upd);
+    const feeIn2 = A.q('#sheetHost [data-f="fee"]');
+    if (feeIn2) feeIn2.addEventListener('input', upd);
+    upd();
+  }
   const ds = A.q('#sheetHost select[data-f="doctorId"]');
   if (ds) ds.addEventListener('change', function () {
     const u = A.db.users.find(x => x.id === ds.value);
@@ -1695,6 +1779,15 @@ function saveReception(apptId) {
   a.status = 'waiting';
   a.fee = A.num(f.fee); a.paid = !!f.paid; a.pay = f.pay;
   if (A.db.settings.polyclinic && f.doctorId) a.doctorId = f.doctorId;
+  if (A.q('#sheetHost select[data-f="insurerId"]')) {
+    const ins = A.insurerOf(f.insurerId);
+    const sp = A.splitBill(a.fee, f.insurerId);
+    a.insurerId = ins ? ins.id : '';
+    a.insurerName = ins ? ins.name : '';
+    a.coverage = ins ? sp.coverage : 0;
+    a.companyShare = sp.company;
+    a.patientShare = sp.patient;
+  }
   A.setComplaint(a.id, f.complaint || '');
   a.updatedAt = A.nowISO();
   A.save(); A.closeSheet(); A.render();
@@ -2310,7 +2403,10 @@ function printReceipt(apptId, mode) {
     '<div class="r-row"><span>ملف</span><b>#' + A.esc(p.code || '') + '</b></div>' +
     '<div class="r-row"><span>البيان</span><b>كشف — دور ' + A.esc(a.queueNo) + '</b></div>' +
     '<div class="r-row"><span>طريقة الدفع</span><b>' + A.esc(payName) + '</b></div>' +
+    (a.insurerId ? '<div class="r-row"><span>شركة التأمين</span><b>' + A.esc(a.insurerName || '') + ' (' + A.num(a.coverage) + '%)</b></div>' +
+      '<div class="r-row"><span>حصة الشركة</span><b>' + A.money(a.companyShare || 0) + '</b></div>' : '') +
     '<div class="r-total"><span>الإجمالي</span><b>' + A.money(a.fee) + '</b></div>' +
+    (a.insurerId ? '<div class="r-row"><span>المدفوع من المريض</span><b>' + A.money(a.patientShare != null ? a.patientShare : a.fee) + '</b></div>' : '') +
     A.stampHTML('r-stamp') +
     '<div class="r-foot">شكرًا — ' + A.esc(c.phone || '') + '</div>' +
     '</div>';
@@ -2501,6 +2597,7 @@ function viewSettings() {
     A.field('تخصص العيادة (فلترة الأدوية)', A.select('drugSpec',
       [{ v: '', t: 'كل التخصصات' }].concat((A.SPECIALTIES || []).map(function (x) { return { v: x, t: x }; })),
       s.drugSpec || ''), 'قائمة أدوية الروشتة هتعرض أدوية التخصص ده بس + البحث') +
+    A.field('شركات التأمين المتعاقدة', insurersHTML(), 'نسبة التغطية وسعر الكشف التعاقدي لكل شركة') +
     A.field('قوائم الشكوى والتشخيص', tplManageHTML(), 'بتظهر للدكتور كأزرار جاهزة في شاشة الكشف — التخصص: ' + A.tplSpec()) +
     A.field('بولي كلينك (أكتر من دكتور)', '<label class="sw-row"><input type="checkbox" data-f="polyclinic"' + (s.polyclinic ? ' checked' : '') + '><span>مفعّل — كل دكتور ليه دوره وحساباته، والاستقبال واحد</span></label>') +
     A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل — كارت تنبيه في شاشة الدور (مجاني)</span></label>') +
@@ -2568,6 +2665,20 @@ function viewSettings() {
     '</div>';
 }
 
+function insurersHTML() {
+  const list = A.db.insurers || [];
+  return (list.length ? list.map(x => '<div class="r-row"><span>' + A.esc(x.name) +
+      '<div class="muted" style="font-size:11.5px">تغطية ' + A.num(x.coverage) + '%' +
+      (x.fee ? ' · كشف تعاقدي ' + A.money(x.fee) : '') + '</div></span>' +
+      '<button class="btn danger sm" data-act="ins-del" data-id="' + x.id + '">حذف</button></div>').join('')
+      : '<div class="muted" style="font-size:12.5px">مفيش شركات مضافة. ضيف شركة التأمين اللي بتتعاقد معاها.</div>') +
+    '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' +
+    '<input id="insName" class="dp-q" style="margin:0;flex:2;min-width:120px" placeholder="اسم الشركة">' +
+    '<input id="insCov" class="dp-q" style="margin:0;flex:1;min-width:70px" inputmode="numeric" placeholder="تغطية %">' +
+    '<input id="insFee" class="dp-q" style="margin:0;flex:1;min-width:80px" inputmode="decimal" placeholder="سعر الكشف">' +
+    '<button class="btn sm ghost" data-act="ins-add">إضافة</button></div>';
+}
+
 function tplManageHTML() {
   const spec = A.tplSpec();
   const row = (kind, label) => {
@@ -2627,6 +2738,19 @@ async function storageInfo() {
 
   C.addActions({
     "save-settings": async function (el, id) { saveSettings(); },
+    "ins-add": async function (el, id) {
+      const n = A.q('#insName'), c = A.q('#insCov'), f = A.q('#insFee');
+      const name = (n && n.value || '').trim();
+      if (!name) { A.toast('اكتب اسم الشركة'); return; }
+      const ins = { id: A.uid('ins'), name: name, coverage: Math.max(0, Math.min(100, A.num(c && c.value) || 0)),
+        fee: A.num(f && f.value) || 0, active: true, createdAt: A.nowISO() };
+      A.db.insurers.push(ins); A.save(); A.render(); A.audit('إضافة شركة تأمين', name); A.toast('اتضافت');
+    },
+    "ins-del": async function (el, id) {
+      const ins = A.insurerOf(id); if (!ins) return;
+      if (!(await A.uiConfirm('حذف شركة التأمين؟', 'الفواتير القديمة مش هتتأثر — بس مش هتقدر تختارها تاني.', { danger: true, okText: 'احذف' }))) return;
+      A.db.insurers = A.db.insurers.filter(x => x.id !== id); A.save(); A.render(); A.toast('اتشالت');
+    },
     "tpl-add": async function (el, id) {
       const kind = el.dataset.kind || 'diagnoses';
       const inp = A.q('#tplNew_' + kind);
@@ -3399,6 +3523,17 @@ function seedTemplates() {
   });
   return out;
 }
+function insurerOf(id) { return (db.insurers || []).find(x => x.id === id) || null; }
+function activeInsurers() { return (db.insurers || []).filter(x => x.active !== false); }
+/* تقسيم الفاتورة بين الشركة والمريض: السعر التعاقدي للشركة بيكسب، وبعده نسبة التغطية */
+function splitBill(fee, insId, coverageOverride) {
+  const total = num(fee);
+  const ins = insurerOf(insId);
+  if (!ins) return { total: total, company: 0, patient: total, coverage: 0, insurer: null };
+  const cov = Math.max(0, Math.min(100, coverageOverride != null && coverageOverride !== '' ? num(coverageOverride) : num(ins.coverage)));
+  const company = Math.round(total * cov) / 100;
+  return { total: total, company: company, patient: Math.round((total - company) * 100) / 100, coverage: cov, insurer: ins };
+}
 function tplSpec() {
   const s = db.settings.drugSpec || '';
   if (s) return s;
@@ -3419,6 +3554,7 @@ function blankDB() {
     patients: [], appts: [], visits: [],
     drugs: drugSeed(),
     templates: seedTemplates(),
+    insurers: [],
     createdAt: nowISO()
   };
 }
@@ -3429,7 +3565,7 @@ function load() {
   try { db = JSON.parse(raw); } catch (e) { db = blankDB(); }
   db.clinic = db.clinic || blankDB().clinic;
   db.settings = Object.assign(blankDB().settings, db.settings || {});
-  ['patients', 'appts', 'visits', 'drugs', 'users', 'audit'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
+  ['patients', 'appts', 'visits', 'drugs', 'users', 'audit', 'insurers'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
   if (!THEMES[db.settings.accent]) db.settings.accent = 'royal';
   if (!db.drugs.length) db.drugs = blankDB().drugs;
   if (!db.templates || typeof db.templates !== 'object' || !db.templates.complaints) {
@@ -4097,7 +4233,7 @@ function drugOptions(selected, spec) {
 /* ---------------- printing ---------------- */
 function setPageSize(css) { const el = q('#pageSize'); if (el) el.textContent = css; }
 function paperMode() { return db.settings.paper === '80mm' ? '80mm' : 'a4'; }   /* مقاس الإيصال فقط */
-function pageCSS(m) { return (m || 'a4') === '80mm' ? '@page{size:80mm auto;margin:4mm 4mm 14mm 4mm}' : '@page{size:A4;margin:12mm 12mm 18mm 12mm}'; }
+function pageCSS(m) { return (m || 'a4') === '80mm' ? '@page{size:80mm auto;margin:0}' : '@page{size:A4;margin:0}'; }
 function applyPaper(m) {
   const mode = m || 'a4';
   document.documentElement.classList.toggle('paper-a4', mode === 'a4');
@@ -5053,6 +5189,9 @@ function boot() {
     openUrl: openUrl,
     crowdN: crowdN,
     crowdMin: crowdMin,
+    insurerOf: insurerOf,
+    activeInsurers: activeInsurers,
+    splitBill: splitBill,
     tplSpec: tplSpec,
     tplOf: tplOf,
     consultOfVisit: consultOfVisit,

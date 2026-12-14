@@ -162,7 +162,7 @@ function medReportSheet(patientId) {
     '<div class="muted">لـ ' + A.esc(p.name) + ' — ملف #' + A.esc(p.code) + '</div>' +
     A.field('اسم الموظف / العامل', A.input('empName', p.name || '')) +
     A.field('جهة العمل (الشركة / الجهة)', A.input('employer', '', 'placeholder="اسم جهة العمل"')) +
-    A.field('التشخيص / الحالة', A.textarea('dx', last.diagnosis || '', 'rows="2"')) +
+    A.field('التشخيص / الحالة', A.textarea('dx', last.diagnosis || last.complaint || '', 'rows="2"')) +
     '<div class="grid2">' +
     A.field('مدة الإجازة (أيام)', A.input('days', '3', 'inputmode="numeric"')) +
     A.field('تاريخ التقرير', A.input('date', A.dateKey(), 'type="date"')) +
@@ -183,7 +183,7 @@ function printMedReport() {
   const html = '<div class="rx-sheet mr-sheet">' +
     '<div class="rx-h"><div class="rx-h-l">' + A.logoHTML('rx-logo') +
     '<div><div class="rx-cname">' + A.esc(c.name || 'العيادة') + '</div>' + A.doctorCardHTML(doc) + '</div></div>' +
-    '<div class="rx-h-r"><div class="rx-rx">MD</div></div></div>' +
+    '</div>' +
     '<div class="mr-title">تقرير طبي</div>' +
     '<div class="mr-row"><span>التاريخ</span><b>' + A.esc(A.fmtDay(f.date || A.dateKey())) + '</b></div>' +
     '<div class="mr-row"><span>اسم الموظف</span><b>' + A.esc(f.empName || p.name || '') + '</b></div>' +

@@ -75,6 +75,7 @@
       '<div class="stat"><b>' + U.money(byPay.ins) + '</b><span>تأمين</span></div>' +
       '<div class="stat"><b>' + U.money(byPay.free) + '</b><span>مجاني</span></div>' +
       '</div></div>' +
+      (insCard(U) ) +
       (A.db.settings.polyclinic && !scope ? '<div class="card"><h3>حساب كل دكتور النهاردة</h3>' +
         (docsList().length ? docsList().map(u => {
           const mine = today.filter(a => a.doctorId === u.id);
@@ -95,6 +96,60 @@
       '<div class="r-row"><span>عدد الأدوية في القوائم</span><b>' + store.list('drugs').length + '</b></div>' +
       '</div></div>';
   }
+
+/* ---------- التأمين: مستحقات الشركات + تقرير مطالبات ---------- */
+function monthKey() { return A.dateKey().slice(0, 7); }
+function claimsOf(insId, monthOnly) {
+  const m = monthKey();
+  return A.db.appts.filter(a => a.insurerId && a.status !== 'cancelled' &&
+    (!insId || a.insurerId === insId) && (!monthOnly || String(a.date || '').slice(0, 7) === m));
+}
+function insCard(U) {
+  const list = A.db.insurers || [];
+  if (!list.length) return '';
+  const rows = list.map(x => {
+    const c = claimsOf(x.id, false);
+    const company = c.reduce((s, a) => s + A.num(a.companyShare), 0);
+    const got = c.filter(a => a.claimPaid).reduce((s, a) => s + A.num(a.companyShare), 0);
+    const patient = c.reduce((s, a) => s + A.num(a.patientShare != null ? a.patientShare : 0), 0);
+    return '<div class="r-row"><span>' + U.esc(x.name) + ' · ' + c.length + ' حالة' +
+      '<div class="muted" style="font-size:11.5px">حصة المرضى ' + U.money(patient) + ' · اتحصل ' + U.money(got) + '</div></span>' +
+      '<b>' + U.money(company) + '</b>' +
+      '<button class="btn sm ghost" data-act="print-claims" data-id="' + x.id + '">مطالبة</button></div>';
+  }).join('');
+  return '<div class="card"><h3>مستحقات شركات التأمين</h3>' + rows +
+    '<div class="muted" style="font-size:11.5px;padding:6px 4px">الرقم الكبير = إجمالي حصة الشركة من كل الحالات. «مطالبة» بتطبع كشف بالحالات الشهرية.</div></div>';
+}
+function printClaims(insId) {
+  const ins = A.insurerOf(insId);
+  const c = claimsOf(insId, true).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const total = c.reduce((s, a) => s + A.num(a.fee), 0);
+  const company = c.reduce((s, a) => s + A.num(a.companyShare), 0);
+  const patient = c.reduce((s, a) => s + A.num(a.patientShare != null ? a.patientShare : a.fee), 0);
+  const html = '<div class="rx-sheet">' +
+    '<div class="rx-h"><div class="rx-h-l">' + A.logoHTML('rx-logo') +
+    '<div><div class="rx-cname">' + A.esc(A.db.clinic.name || 'العيادة') + '</div>' + A.doctorCardHTML(A.doctorOf({})) + '</div></div></div>' +
+    '<div class="pf-title">مطالبة تأمين — ' + A.esc(ins ? ins.name : 'كل الشركات') + '</div>' +
+    '<div class="rep-h">شهر ' + A.esc(monthKey()) + ' · ' + c.length + ' حالة</div>' +
+    '<table class="rx-table"><thead><tr><th>#</th><th>المريض</th><th>التاريخ</th><th>الإجمالي</th><th>حصة الشركة</th><th>حصة المريض</th><th>الحالة</th></tr></thead><tbody>' +
+    c.map((a, i) => {
+      const p = A.patient(a.patientId) || {};
+      return '<tr><td>' + (i + 1) + '</td><td>' + A.esc(p.name || '') + '</td><td>' + A.esc(String(a.date || '').slice(0, 10)) + '</td>' +
+        '<td>' + A.money(a.fee) + '</td><td>' + A.money(a.companyShare || 0) + '</td><td>' + A.money(a.patientShare != null ? a.patientShare : a.fee) + '</td>' +
+        '<td>' + (a.claimPaid ? 'اتحصلت' : 'مستحقة') + '</td></tr>';
+    }).join('') +
+    '</tbody></table>' +
+    '<div class="rep-h">الإجماليات</div>' +
+    '<table class="rx-table"><tbody>' +
+    '<tr><td>إجمالي الفواتير</td><td>' + A.money(total) + '</td></tr>' +
+    '<tr><td><b>حصة الشركة (المطالبة)</b></td><td><b>' + A.money(company) + '</b></td></tr>' +
+    '<tr><td>حصة المرضى</td><td>' + A.money(patient) + '</td></tr>' +
+    '</tbody></table>' +
+    '<div class="rx-foot"><div class="rx-sign">توقيع وختم الطبيب: ____________</div>' + A.stampHTML('rx-stamp') + '</div>' +
+    '</div>';
+  A.beginPrint(html);
+  A.audit('طباعة مطالبة تأمين', ins ? ins.name : 'كل الشركات');
+}
 
 function printReport() {
   const c = A.db.clinic, d = A.dateKey();
@@ -176,6 +231,12 @@ function printReport() {
   C.addActions({
     'print-report': async function (el, id) { printReport(); A.audit('طباعة تقرير', ''); },
     'rep-doc': async function (el, id) { repDoc = id || ''; A.render(); },
+    'claim-paid': async function (el, id) {
+      const a = A.apptOf(id); if (!a) return;
+      a.claimPaid = !a.claimPaid; a.updatedAt = A.nowISO(); A.save(); A.render();
+      A.audit(a.claimPaid ? 'تحصيل مطالبة من شركة' : 'إلغاء تحصيل مطالبة', (A.patient(a.patientId) || {}).name || '');
+    },
+    'print-claims': async function (el, id) { printClaims(id || ''); },
     'day-summary': async function (el, id) {
       const t = daySummaryText();
       let ok = false;

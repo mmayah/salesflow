@@ -192,6 +192,17 @@ function seedTemplates() {
   });
   return out;
 }
+function insurerOf(id) { return (db.insurers || []).find(x => x.id === id) || null; }
+function activeInsurers() { return (db.insurers || []).filter(x => x.active !== false); }
+/* تقسيم الفاتورة بين الشركة والمريض: السعر التعاقدي للشركة بيكسب، وبعده نسبة التغطية */
+function splitBill(fee, insId, coverageOverride) {
+  const total = num(fee);
+  const ins = insurerOf(insId);
+  if (!ins) return { total: total, company: 0, patient: total, coverage: 0, insurer: null };
+  const cov = Math.max(0, Math.min(100, coverageOverride != null && coverageOverride !== '' ? num(coverageOverride) : num(ins.coverage)));
+  const company = Math.round(total * cov) / 100;
+  return { total: total, company: company, patient: Math.round((total - company) * 100) / 100, coverage: cov, insurer: ins };
+}
 function tplSpec() {
   const s = db.settings.drugSpec || '';
   if (s) return s;
@@ -212,6 +223,7 @@ function blankDB() {
     patients: [], appts: [], visits: [],
     drugs: drugSeed(),
     templates: seedTemplates(),
+    insurers: [],
     createdAt: nowISO()
   };
 }
@@ -222,7 +234,7 @@ function load() {
   try { db = JSON.parse(raw); } catch (e) { db = blankDB(); }
   db.clinic = db.clinic || blankDB().clinic;
   db.settings = Object.assign(blankDB().settings, db.settings || {});
-  ['patients', 'appts', 'visits', 'drugs', 'users', 'audit'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
+  ['patients', 'appts', 'visits', 'drugs', 'users', 'audit', 'insurers'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
   if (!THEMES[db.settings.accent]) db.settings.accent = 'royal';
   if (!db.drugs.length) db.drugs = blankDB().drugs;
   if (!db.templates || typeof db.templates !== 'object' || !db.templates.complaints) {
@@ -890,7 +902,7 @@ function drugOptions(selected, spec) {
 /* ---------------- printing ---------------- */
 function setPageSize(css) { const el = q('#pageSize'); if (el) el.textContent = css; }
 function paperMode() { return db.settings.paper === '80mm' ? '80mm' : 'a4'; }   /* مقاس الإيصال فقط */
-function pageCSS(m) { return (m || 'a4') === '80mm' ? '@page{size:80mm auto;margin:4mm 4mm 14mm 4mm}' : '@page{size:A4;margin:12mm 12mm 18mm 12mm}'; }
+function pageCSS(m) { return (m || 'a4') === '80mm' ? '@page{size:80mm auto;margin:0}' : '@page{size:A4;margin:0}'; }
 function applyPaper(m) {
   const mode = m || 'a4';
   document.documentElement.classList.toggle('paper-a4', mode === 'a4');
@@ -1846,6 +1858,9 @@ function boot() {
     openUrl: openUrl,
     crowdN: crowdN,
     crowdMin: crowdMin,
+    insurerOf: insurerOf,
+    activeInsurers: activeInsurers,
+    splitBill: splitBill,
     tplSpec: tplSpec,
     tplOf: tplOf,
     consultOfVisit: consultOfVisit,

@@ -441,7 +441,10 @@ function printReceipt(apptId, mode) {
     '<div class="r-row"><span>ملف</span><b>#' + A.esc(p.code || '') + '</b></div>' +
     '<div class="r-row"><span>البيان</span><b>كشف — دور ' + A.esc(a.queueNo) + '</b></div>' +
     '<div class="r-row"><span>طريقة الدفع</span><b>' + A.esc(payName) + '</b></div>' +
+    (a.insurerId ? '<div class="r-row"><span>شركة التأمين</span><b>' + A.esc(a.insurerName || '') + ' (' + A.num(a.coverage) + '%)</b></div>' +
+      '<div class="r-row"><span>حصة الشركة</span><b>' + A.money(a.companyShare || 0) + '</b></div>' : '') +
     '<div class="r-total"><span>الإجمالي</span><b>' + A.money(a.fee) + '</b></div>' +
+    (a.insurerId ? '<div class="r-row"><span>المدفوع من المريض</span><b>' + A.money(a.patientShare != null ? a.patientShare : a.fee) + '</b></div>' : '') +
     A.stampHTML('r-stamp') +
     '<div class="r-foot">شكرًا — ' + A.esc(c.phone || '') + '</div>' +
     '</div>';

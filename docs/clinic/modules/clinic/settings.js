@@ -86,6 +86,7 @@ function viewSettings() {
     A.field('تخصص العيادة (فلترة الأدوية)', A.select('drugSpec',
       [{ v: '', t: 'كل التخصصات' }].concat((A.SPECIALTIES || []).map(function (x) { return { v: x, t: x }; })),
       s.drugSpec || ''), 'قائمة أدوية الروشتة هتعرض أدوية التخصص ده بس + البحث') +
+    A.field('شركات التأمين المتعاقدة', insurersHTML(), 'نسبة التغطية وسعر الكشف التعاقدي لكل شركة') +
     A.field('قوائم الشكوى والتشخيص', tplManageHTML(), 'بتظهر للدكتور كأزرار جاهزة في شاشة الكشف — التخصص: ' + A.tplSpec()) +
     A.field('بولي كلينك (أكتر من دكتور)', '<label class="sw-row"><input type="checkbox" data-f="polyclinic"' + (s.polyclinic ? ' checked' : '') + '><span>مفعّل — كل دكتور ليه دوره وحساباته، والاستقبال واحد</span></label>') +
     A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل — كارت تنبيه في شاشة الدور (مجاني)</span></label>') +
@@ -153,6 +154,20 @@ function viewSettings() {
     '</div>';
 }
 
+function insurersHTML() {
+  const list = A.db.insurers || [];
+  return (list.length ? list.map(x => '<div class="r-row"><span>' + A.esc(x.name) +
+      '<div class="muted" style="font-size:11.5px">تغطية ' + A.num(x.coverage) + '%' +
+      (x.fee ? ' · كشف تعاقدي ' + A.money(x.fee) : '') + '</div></span>' +
+      '<button class="btn danger sm" data-act="ins-del" data-id="' + x.id + '">حذف</button></div>').join('')
+      : '<div class="muted" style="font-size:12.5px">مفيش شركات مضافة. ضيف شركة التأمين اللي بتتعاقد معاها.</div>') +
+    '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' +
+    '<input id="insName" class="dp-q" style="margin:0;flex:2;min-width:120px" placeholder="اسم الشركة">' +
+    '<input id="insCov" class="dp-q" style="margin:0;flex:1;min-width:70px" inputmode="numeric" placeholder="تغطية %">' +
+    '<input id="insFee" class="dp-q" style="margin:0;flex:1;min-width:80px" inputmode="decimal" placeholder="سعر الكشف">' +
+    '<button class="btn sm ghost" data-act="ins-add">إضافة</button></div>';
+}
+
 function tplManageHTML() {
   const spec = A.tplSpec();
   const row = (kind, label) => {
@@ -212,6 +227,19 @@ async function storageInfo() {
 
   C.addActions({
     "save-settings": async function (el, id) { saveSettings(); },
+    "ins-add": async function (el, id) {
+      const n = A.q('#insName'), c = A.q('#insCov'), f = A.q('#insFee');
+      const name = (n && n.value || '').trim();
+      if (!name) { A.toast('اكتب اسم الشركة'); return; }
+      const ins = { id: A.uid('ins'), name: name, coverage: Math.max(0, Math.min(100, A.num(c && c.value) || 0)),
+        fee: A.num(f && f.value) || 0, active: true, createdAt: A.nowISO() };
+      A.db.insurers.push(ins); A.save(); A.render(); A.audit('إضافة شركة تأمين', name); A.toast('اتضافت');
+    },
+    "ins-del": async function (el, id) {
+      const ins = A.insurerOf(id); if (!ins) return;
+      if (!(await A.uiConfirm('حذف شركة التأمين؟', 'الفواتير القديمة مش هتتأثر — بس مش هتقدر تختارها تاني.', { danger: true, okText: 'احذف' }))) return;
+      A.db.insurers = A.db.insurers.filter(x => x.id !== id); A.save(); A.render(); A.toast('اتشالت');
+    },
     "tpl-add": async function (el, id) {
       const kind = el.dataset.kind || 'diagnoses';
       const inp = A.q('#tplNew_' + kind);

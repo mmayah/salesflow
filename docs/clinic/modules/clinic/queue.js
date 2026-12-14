@@ -131,6 +131,9 @@ function receptionSheet(apptId) {
     '</div>' +
     A.field('العنوان', A.input('address', p.address, 'placeholder="اختياري"')) +
     (A.db.settings.polyclinic ? A.field('الدكتور المسؤول', A.select('doctorId', doctorOptions(), a ? (a.doctorId || '') : '')) : '') +
+    (A.activeInsurers().length ? A.field('شركة التأمين',
+      A.select('insurerId', [{ v: '', t: 'بدون تأمين (كاش)' }].concat(A.activeInsurers().map(x => ({ v: x.id, t: x.name + ' — تغطية ' + A.num(x.coverage) + '%' }))),
+        a ? (a.insurerId || '') : '')) + '<div id="insHint" class="hint" style="margin:-4px 0 8px"></div>' : '') +
     A.field('الشكوى / سبب الزيارة', A.textarea('complaint', a ? A.complaintOf(a) : '', 'placeholder="اختياري — الدكتور يقدر يزودها بعدين"')) +
     '<div class="pay-box">' +
     '<div class="grid2">' +
@@ -147,6 +150,24 @@ function receptionSheet(apptId) {
   });
   A.q('#sheetHost').dataset.appt = apptId || '';
   /* البولي كلينك: لما الاستقبال يختار دكتور، قيمة الكشف تاخد سعر الدكتور لو محدد */
+  const insSel = A.q('#sheetHost select[data-f="insurerId"]');
+  if (insSel) {
+    const upd = function () {
+      const feeIn = A.q('#sheetHost [data-f="fee"]');
+      const hint = A.q('#insHint');
+      const ins = A.insurerOf(insSel.value);
+      if (ins && ins.fee && feeIn) feeIn.value = ins.fee;
+      if (hint) {
+        if (!ins) { hint.textContent = ''; return; }
+        const sp = A.splitBill(feeIn ? feeIn.value : 0, ins.id);
+        hint.textContent = 'حصة الشركة ' + A.money(sp.company) + ' · المريض بيدفع ' + A.money(sp.patient);
+      }
+    };
+    insSel.addEventListener('change', upd);
+    const feeIn2 = A.q('#sheetHost [data-f="fee"]');
+    if (feeIn2) feeIn2.addEventListener('input', upd);
+    upd();
+  }
   const ds = A.q('#sheetHost select[data-f="doctorId"]');
   if (ds) ds.addEventListener('change', function () {
     const u = A.db.users.find(x => x.id === ds.value);
@@ -188,6 +209,15 @@ function saveReception(apptId) {
   a.status = 'waiting';
   a.fee = A.num(f.fee); a.paid = !!f.paid; a.pay = f.pay;
   if (A.db.settings.polyclinic && f.doctorId) a.doctorId = f.doctorId;
+  if (A.q('#sheetHost select[data-f="insurerId"]')) {
+    const ins = A.insurerOf(f.insurerId);
+    const sp = A.splitBill(a.fee, f.insurerId);
+    a.insurerId = ins ? ins.id : '';
+    a.insurerName = ins ? ins.name : '';
+    a.coverage = ins ? sp.coverage : 0;
+    a.companyShare = sp.company;
+    a.patientShare = sp.patient;
+  }
   A.setComplaint(a.id, f.complaint || '');
   a.updatedAt = A.nowISO();
   A.save(); A.closeSheet(); A.render();
