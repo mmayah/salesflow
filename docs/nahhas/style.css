@@ -1016,3 +1016,10 @@ svg.ic{width:1em;height:1em;flex:0 0 auto;vertical-align:-.15em}
     animation:none!important;transform:none!important;padding:5px 44px 5px 10px!important;line-height:1.55;font-size:.8rem}
   .tick-i{display:inline}
 }
+
+/* 0.36.65: الطباعة A4 عرضها ~794px فبتقع في قواعد الموبايل — نرجّع الجداول لطبيعتها في الطباعة */
+@media print{
+  table{display:table!important;overflow:visible!important;white-space:normal!important}
+  .inv-tbl{display:table!important;table-layout:auto!important;width:100%!important;white-space:normal!important}
+  .inv-tbl th,.inv-tbl td{width:auto!important;word-break:normal!important;overflow-wrap:anywhere}
+}
