@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.29';
+const APP_VER='0.36.30';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -5213,7 +5213,11 @@ window.pharmRetSave=async(ev,invId)=>{ev.preventDefault();if(!canAct('pharmRetur
   lines.push({name:it.name,qty:Math.min(q,max),price:+it.price||0})});
  const use=lines.filter(l=>l.qty>0);
  if(!use.length)return warn('أدخل كمية في بند واحد على الأقل','المرتجع');
- const amt=use.reduce((t,l)=>t+l.qty*l.price,0);
+ /* 0.36.30: سعر المرتجع بعد الخصم والضريبة — بنسبة صافي الفاتورة لإجمالي بنودها */
+ const _sub=r2((v.items||[]).reduce((t,i)=>t+r2((+i.price||0)*(+i.qty||0)),0));
+ const _ratio=_sub>0?r2(invTotal(v)/_sub):1;
+ use.forEach(l=>{l.price=r2(l.price*_ratio)});
+ const amt=r2(use.reduce((t,l)=>t+r2(l.qty*l.price),0));
  const r={id:nid(s,'returns'),inv:v.id,patient:v.patient,date:TODAY(),at:NOWT(),
   items:use,amt,reason:String(f.get('reason')||'').trim(),by:(curUser()||{}).name||'',created:Date.now()};
  s.returns.push(r);
@@ -5225,12 +5229,23 @@ window.pharmRetSave=async(ev,invId)=>{ev.preventDefault();if(!canAct('pharmRetur
  applyRetCredit(s,v.patient);
  let _cashBack=0;
  if(canAct('refund')&&amt>0){
-  const _go=await ask('ترجع '+num(amt)+' ج نقدي للمريض من الخزنة الآن؟ لو «لأ» هتتحسب رصيد على حسابه يستخدمه في فاتورة جاية.','رد نقدي','ارجع نقدي');
+  /* 0.36.30: ممنوع رد نقدي أكبر من اللي اتدفع فعلًا على الفاتورة */
+  const _paid=r2((s.pays||[]).filter(p=>+p.invoice===+v.id).reduce((t,p)=>t+(+p.amt||0),0));
+  const _refd=r2((s.refunds||[]).filter(r=>+r.inv===+v.id).reduce((t,r)=>t+(+r.amt||0),0));
+  const _cap=r2(Math.max(0,_paid-_refd));
+  if(_cap<0.01){
+   save(s);
+   AUD('refund','رد نقدي',0,'مرتجع فاتورة '+v.no+' — مفيش مدفوع يترد نقدي؛ اتسجل رصيد دائن '+num(amt)+' ج');
+   toast('اتسجل المرتجع كرصيد للمريض — مفيش مدفوع على الفاتورة يترد نقدي');
+   go('pharmacy');return}
+  const _go=await ask('المرتجع '+num(amt)+' ج — المدفوع على الفاتورة '+num(_paid)+' ج. أعلى مبلغ يترد نقدي '+num(_cap)+' ج. نرجّع النقدي؟','رد نقدي','ارجع نقدي');
   if(_go===true){
-   const rf={id:nid(s,'refunds'),inv:v.id,patient:v.patient,ret:r.id,amt:r2(amt),date:TODAY(),at:NOWT(),
+   const _rfAmt=r2(Math.min(amt,_cap));
+   if(amt>_cap+0.01)warn('الفرق '+num(r2(amt-_cap))+' ج اتحول رصيد للمريض — مينفعش يترد نقدي أكتر من المدفوع.','رد نقدي أقل من المرتجع');
+   const rf={id:nid(s,'refunds'),inv:v.id,patient:v.patient,ret:r.id,amt:_rfAmt,date:TODAY(),at:NOWT(),
     reason:r.reason||'',by:(curUser()||{}).name||(curUser()||{}).u||''};
-   s.refunds.push(rf);_cashBack=amt;
-   AUD('refund','رد نقدي',rf.id,'مرتجع فاتورة '+v.no+' — '+num(amt)+' ج نقدي');
+   s.refunds.push(rf);_cashBack=_rfAmt;
+   AUD('refund','رد نقدي',rf.id,'مرتجع فاتورة '+v.no+' — '+num(_rfAmt)+' ج نقدي');
   }
  }
  save(s);toast(_cashBack?('تم التسجيل المرتجع واترد '+num(_cashBack)+' ج نقدي'):'تم التسجيل المرتجع');go(_cashBack?'pharmret':'pharmacy')};
@@ -8797,23 +8812,40 @@ setTimeout(()=>{try{if(updIsServer()&&curUser())updLoad()}catch(e){}},6500);
 const CHG_KINDS=['إقامة','عمليات','طوارئ','مستلزمات','عيادة','معمل','أشعة','أخرى'];
 const chgOf=(s,pid)=>(s.charges||[]).filter(c=>+c.patient===+pid)
  .sort((a,b)=>String(a.date).localeCompare(String(b.date))||(+a.id-+b.id));
+/* 0.36.30: كشف الحساب لازم يجمع كل الفواتير (عيادة/تحاليل/عمليات/صيدلية/إقامة) + الخدمات غير المفوترة ناقص كل المدفوع */
+const patStmt=(s,pid)=>{
+ const invs=(s.invoices||[]).filter(v=>+v.patient===+pid&&!v.canceled&&!v.deleted);
+ const rows=invs.map(v=>{
+  const tot=r2(invTotal(v));
+  const paid=r2((s.pays||[]).filter(p=>+p.invoice===+v.id).reduce((t,p)=>t+(+p.amt||0),0));
+  const ret=r2((s.returns||[]).filter(r=>+r.inv===+v.id).reduce((t,r)=>t+(+r.amt||0),0));
+  return {v,tot,paid,ret,due:r2(tot-paid)}});
+ const chg=chgOf(s,pid).filter(c=>!+c.invId);
+ const uninv=r2(chg.reduce((t,c)=>t+(+c.net||0),0));
+ const totI=r2(rows.reduce((t,x)=>t+x.tot,0)), paidI=r2(rows.reduce((t,x)=>t+x.paid,0));
+ return {rows,chg,totI,paidI,uninv,grand:r2(totI+uninv),due:r2(totI+uninv-paidI)}};
 const chgSum=(s,pid)=>{const rows=chgOf(s,pid);
  const tot=r2(rows.reduce((t,c)=>t+(+c.net||0),0));
  const inv=r2(rows.filter(c=>+c.invId>0).reduce((t,c)=>t+(+c.net||0),0));
- const paid=r2(patInvs(s,pid).reduce((t,v)=>t+invPaid(s,v),0));
- return {rows,tot,inv,uninv:r2(tot-inv),paid,due:r2(tot-paid)}};
+ const st=patStmt(s,pid);
+ return {rows,tot,inv,uninv:r2(tot-inv),paid:st.paidI,due:st.due,stmt:st}};
 function VPatAcc(pid){const s=store(),p=pat(s,pid);
  if(!p)return '<p class=hint>المريض غير موجود. <a href="#" onclick="go(\'patients\');return false">رجوع</a></p>';
- const a=chgSum(s,pid);
- const rows=a.rows.map(c=>{const v=c.invId?(s.invoices||[]).find(x=>+x.id===+c.invId):null;
-  return [fdate(c.date),esc(c.kind),esc(c.desc),num(c.qty),{html:num(c.price)},{html:num(c.net)},
-   v?('فاتورة '+esc(v.no)):'غير مفوترة']});
+ const a=chgSum(s,pid),ST=a.stmt;
+ const rows=ST.rows.map(x=>[fdate(x.v.date),'فاتورة '+esc(x.v.no),esc(x.v.clinic?clinicName(s,x.v.clinic):'—'),
+   {html:num(x.tot)},{html:num(x.paid)},{html:num(x.ret)},{html:num(x.due)}]);
+ const chgRows=ST.chg.map(c=>[fdate(c.date),esc(c.kind),esc(c.desc),num(c.qty),{html:num(c.price)},{html:num(c.net)},'غير مفوترة']);
  return '<div class=crumb><a href="#" onclick="go(\'patient-'+pid+'\');return false">← ملف المريض</a></div>'
  +PRINT.doc({title:'كشف حساب مريض',sub:esc(p.name)+' — ملف '+(esc(p.no)||'—'),
    meta:['التاريخ : '+fdate(TODAY()),'الهاتف : '+(esc(p.phone)||'—')],
-   body:(a.rows.length?PRINT.tbl([{t:'التاريخ',w:'12%'},{t:'الخدمة',w:'11%'},{t:'البيان',w:'31%'},{t:'عدد',w:'7%'},{t:'السعر',w:'11%'},{t:'الإجمالي',w:'11%'},{t:'الفاتورة',w:'13%'}],rows)
-     :'<p class=hint>لا توجد خدمات مسجلة على الحساب.</p>'),
-   totals:[{k:'إجمالي الخدمات',v:a.tot},{k:'المفوتر',v:a.inv},{k:'غير المفوتر',v:a.uninv},{k:'المدفوع',v:a.paid},{k:'المتبقي',v:a.due,grand:true}],
+   body:'<div class=doc-sub>الفواتير ('+ST.rows.length+')</div>'
+     +(ST.rows.length?PRINT.tbl([{t:'التاريخ'},{t:'الفاتورة'},{t:'العيادة / النوع'},{t:'الإجمالي'},{t:'المدفوع'},{t:'مرتجع'},{t:'المتبقي'}],rows)
+      :'<p class=hint>لا توجد فواتير.</p>')
+     +'<div class=doc-sub>خدمات غير مفوترة ('+ST.chg.length+')</div>'
+     +(ST.chg.length?PRINT.tbl([{t:'التاريخ'},{t:'النوع'},{t:'البيان'},{t:'عدد'},{t:'السعر'},{t:'الإجمالي'},{t:'الفاتورة'}],chgRows)
+      :'<p class=hint>لا توجد خدمات غير مفوترة.</p>'),
+   totals:[{k:'إجمالي الفواتير',v:ST.totI},{k:'خدمات غير مفوترة',v:ST.uninv},{k:'إجمالي المستحق',v:ST.grand},
+    {k:'المدفوع',v:ST.paidI},{k:'المتبقي',v:ST.due,grand:true}],
    signs:['الحسابات','المريض']})
  +'<div class="panel noprint">'
  +(canAct('chargeAdd')?'<button class="add sm" onclick="go(\'chg-new-'+pid+'\')">➕ خدمة على الحساب</button> ':'')
