@@ -180,6 +180,16 @@ function settingsBody() {
     A.srvCard() +
     A.diagCard() +
     '</div>' +
+    A.emailCardHTML() +
+    '<div class="card" data-sec="backup">' +
+    '<h3>' + A.ico('shield') + 'استرجاع من نسخة</h3>' +
+    '<p class="hint" style="margin-top:0">بتختار ملف النسخة (اللي نزّلته من البرنامج أو اللي وصلك على الإيميل) والبرنامج بياخد نسخة من الوضع الحالي الأول، وبعدها بيرجّع البيانات.</p>' +
+    '<div class="quick">' +
+    '<button class="btn primary" data-act="pick-import">استرجع من ملف على الجهاز</button>' +
+    '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
+    '</div>' +
+    '<div class="muted" style="font-size:11.5px;margin-top:6px">نسخ السيرفر التلقائية موجودة في كارت «سيرفر العيادة» فوق.</div>' +
+    '</div>' +
     '<div class="card" data-sec="backup">' +
     '<h3>' + A.ico('cloud') + 'مساحة التخزين</h3>' +
     '<div id="storageBox"></div>' +
@@ -277,7 +287,7 @@ async function storageInfo() {
   box.innerHTML = html;
 }
 
-  C.addScreen('settings', viewSettings, 'clinic', { after: storageInfo });
+  C.addScreen('settings', viewSettings, 'clinic', { after: function (arg) { storageInfo(); if (arg === 'backup') A.emailLoad(); } });
 
   C.addActions({
     "save-settings": async function (el, id) { saveSettings(); },

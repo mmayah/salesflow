@@ -586,3 +586,15 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
 .sec-print .card[data-sec]:not([data-sec="print"]),
 .sec-backup .card[data-sec]:not([data-sec="backup"]),
 .sec-dev .card[data-sec]:not([data-sec="dev"]){display:none}
+
+/* ---- سجل إرسال البريد ---- */
+.em-log{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.em-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;padding:7px 9px;border-radius:10px;
+  border:1px solid var(--line,#e2e8f0);background:var(--card,#fff)}
+.em-row b{font-size:12px}
+.em-row.ok{border-color:#a7f3d0;background:#f0fdf4}
+.em-row.ok b{color:#047857}
+.em-row.bad{border-color:#fecaca;background:#fef2f2}
+.em-row.bad b{color:#b91c1c}
+.em-row span{color:var(--muted,#64748b)}
+.em-row em{flex-basis:100%;font-style:normal;color:#b91c1c;font-size:11.5px}

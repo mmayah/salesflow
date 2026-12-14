@@ -173,6 +173,15 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** فتح لينك برّه التطبيق (صفحة الانضمام QR مثلًا). */
+        @JavascriptInterface
+        public void openUrl(String url) {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+                catch (Exception e) { Toast.makeText(MainActivity.this, "مش قادر أفتح اللينك", Toast.LENGTH_LONG).show(); }
+            });
+        }
+
         @JavascriptInterface
         public String info() {
             return Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")";

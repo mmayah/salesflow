@@ -315,6 +315,152 @@ const nowISO = () => new Date().toISOString();
 const log = (...a) => { try { console.log(...a); } catch (_) {} };
 const updater = makeUpdater({ ROOT: ROOT, DATA: DATA, APP_VER: APP_VER, log: log, metaGet: metaGet, metaSet: metaSet });
 
+
+/* ---------------- البريد اليومي (SMTP) ----------------
+   إعدادات البريد بتتخزن على السيرفر في data/email.json (مش بتوصل للعميل تاني)،
+   والباسورد بيتبعت مرة واحدة من شاشة الإعدادات. */
+const EMAIL_CFG = path.join(DATA, 'email.json');
+function emailGet() {
+  try { return JSON.parse(fs.readFileSync(EMAIL_CFG, 'utf8')); } catch (e) { return { enabled: false, time: '21:00', host: 'smtp.gmail.com', port: 465, secure: true, from: '', to: '', user: '', pass: '', log: [] }; }
+}
+function emailSave(cfg) {
+  try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(EMAIL_CFG, JSON.stringify(cfg, null, 1), { mode: 0o600 }); } catch (e) { log('email save fail', e.message); }
+}
+function emailPublic(c) {
+  return { enabled: !!c.enabled, time: c.time || '21:00', host: c.host || 'smtp.gmail.com', port: c.port || 465,
+    secure: c.secure !== false, from: c.from || '', to: c.to || c.from || '', hasPass: !!c.pass,
+    lastSent: c.lastSent || '', lastResult: c.lastResult || null };
+}
+function emailLog(c, entry) {
+  c.log = ([entry].concat(c.log || [])).slice(0, 30);
+  c.lastResult = entry; emailSave(c);
+}
+
+/* SMTP بسيط: TLS مباشر (465) أو STARTTLS (587) + AUTH LOGIN + مرفق واحد */
+function smtpSend(cfg, msg) {
+  return new Promise((resolve, reject) => {
+    const tls = require('tls'), net = require('net');
+    const host = cfg.host || 'smtp.gmail.com', port = +(cfg.port || 465);
+    const secure = cfg.secure !== false;
+    let sock, buf = '', step = 0, done = false;
+    const steps = [];
+    const b64 = s => Buffer.from(s, 'utf8').toString('base64');
+    const from = cfg.from || cfg.user, to = cfg.to || from;
+    const boundary = 'clinic' + Date.now();
+    const bodyText = msg.text || '';
+    const payload =
+      'From: ' + from + '\r\nTo: ' + to + '\r\nSubject: =?UTF-8?B?' + b64(msg.subject || 'Clinic') + '?=\r\n' +
+      'MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="' + boundary + '"\r\n\r\n' +
+      '--' + boundary + '\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n' +
+      b64(bodyText).replace(/(.{76})/g, '$1\r\n') + '\r\n' +
+      (msg.fileName && msg.fileBase64 ? '--' + boundary + '\r\nContent-Type: application/json; name="' + msg.fileName + '"\r\n' +
+        'Content-Disposition: attachment; filename="' + msg.fileName + '"\r\nContent-Transfer-Encoding: base64\r\n\r\n' +
+        msg.fileBase64.replace(/(.{76})/g, '$1\r\n') + '\r\n' : '') +
+      '--' + boundary + '--\r\n';
+
+    const fail = e => { if (done) return; done = true; try { sock && sock.destroy(); } catch (_) { } reject(e); };
+    const ok = () => { if (done) return; done = true; try { sock.end(); } catch (_) { } resolve(true); };
+    const write = s => { try { sock.write(s + '\r\n'); } catch (e) { fail(e); } };
+
+    const onLine = line => {
+      const code = parseInt(line.slice(0, 3), 10);
+      if (step === 0) {                       /* greeting */
+        if (code !== 220) return fail(new Error('SMTP: ' + line));
+        write('EHLO clinic'); step = 1; return;
+      }
+      if (step === 1) {
+        if (line.indexOf('250-') === 0) return;   /* multi-line EHLO */
+        if (code !== 250) return fail(new Error('EHLO: ' + line));
+        if (!secure) { write('STARTTLS'); step = 2; return; }
+        write('AUTH LOGIN'); step = 4; return;
+      }
+      if (step === 2) {
+        if (code !== 220) return fail(new Error('STARTTLS: ' + line));
+        sock = tls.connect({ socket: sock, servername: host }, () => { buf = ''; write('EHLO clinic'); step = 3; });
+        sock.on('data', onData); sock.on('error', fail); return;
+      }
+      if (step === 3) { if (line.indexOf('250-') === 0) return; write('AUTH LOGIN'); step = 4; return; }
+      if (step === 4) { write(b64(cfg.user || cfg.from)); step = 5; return; }
+      if (step === 5) { write(b64(cfg.pass || '')); step = 6; return; }
+      if (step === 6) {
+        if (code !== 235) return fail(new Error('AUTH: ' + line));
+        write('MAIL FROM:<' + from + '>'); step = 7; return;
+      }
+      if (step === 7) { if (code !== 250) return fail(new Error('MAIL: ' + line)); write('RCPT TO:<' + to + '>'); step = 8; return; }
+      if (step === 8) { if (code !== 250 && code !== 251) return fail(new Error('RCPT: ' + line)); write('DATA'); step = 9; return; }
+      if (step === 9) { if (code !== 354) return fail(new Error('DATA: ' + line)); write(payload.replace(/\r\n\./g, '\r\n..') + '\r\n.'); step = 10; return; }
+      if (step === 10) { if (code !== 250) return fail(new Error('SEND: ' + line)); write('QUIT'); return ok(); }
+    };
+    function onData(chunk) {
+      buf += chunk.toString('utf8');
+      let i;
+      while ((i = buf.indexOf('\r\n')) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 2);
+        try { onLine(line); } catch (e) { fail(e); }
+      }
+    }
+    try {
+      if (secure) { sock = tls.connect({ host: host, port: port, servername: host }, () => { }); }
+      else { sock = net.connect({ host: host, port: port }, () => { }); }
+      sock.setTimeout(30000, () => fail(new Error('SMTP timeout')));
+      sock.on('data', onData);
+      sock.on('error', fail);
+    } catch (e) { fail(e); }
+  });
+}
+
+function emailSummaryText() {
+  const d = new Date();
+  const key = d.toISOString().slice(0, 10);
+  let st = {};
+  try { st = publicState(false) || {}; } catch (e) { }
+  const appts = (st.appts || []).filter(a => a.date === key && a.status !== 'cancelled');
+  const paid = appts.filter(a => a.paid);
+  const total = paid.reduce((s, a) => s + (+a.fee || 0), 0);
+  const consults = appts.filter(a => a.type === 'consult').length;
+  const ins = appts.filter(a => a.insurerId);
+  const insShare = ins.reduce((s, a) => s + (+a.companyShare || 0), 0);
+  return 'ملخص يوم ' + key + '\n' +
+    '• عدد المرضى: ' + appts.length + ' (كشوف ' + (appts.length - consults) + ' · استشارات ' + consults + ')\n' +
+    '• المحصل: ' + total + ' ج.م\n' +
+    (ins.length ? '• تأمين: ' + ins.length + ' حالة · حصة الشركات ' + insShare + ' ج.م\n' : '') +
+    '• المرضى المسجلين: ' + ((st.patients || []).length) + ' · الزيارات: ' + ((st.visits || []).length) + '\n' +
+    '\nالنسخة الاحتياطية الكاملة في المرفق.\n— برنامج العيادة';
+}
+
+async function emailSendNow(reason) {
+  const c = emailGet();
+  if (!c.from || !c.pass) { emailLog(c, { at: nowISO(), ok: false, reason: reason || 'manual', error: 'مفيش بيانات بريد محفوظة' }); return { ok: false, error: 'no-config' }; }
+  const stamp = nowISO().slice(0, 19).replace(/[:T]/g, '-');
+  const fileName = 'clinic-backup-' + stamp + '.json';
+  let fileBase64 = '';
+  try {
+    const st = publicState(true);
+    fileBase64 = Buffer.from(JSON.stringify({ app: 'clinic', ver: APP_VER, savedAt: nowISO(), state: st }), 'utf8').toString('base64');
+  } catch (e) { }
+  try {
+    await smtpSend(c, { subject: 'نسخة العيادة اليومية — ' + new Date().toISOString().slice(0, 10), text: emailSummaryText(), fileName, fileBase64 });
+    c.lastSent = nowISO();
+    emailLog(c, { at: nowISO(), ok: true, reason: reason || 'manual', to: c.to || c.from });
+    return { ok: true };
+  } catch (e) {
+    emailLog(c, { at: nowISO(), ok: false, reason: reason || 'manual', error: String(e.message || e).slice(0, 200) });
+    return { ok: false, error: String(e.message || e).slice(0, 200) };
+  }
+}
+
+/* إرسال يومي: بيتأكد كل دقيقة، ولو الوقت جه والنهارده مابعتش، يبعت */
+setInterval(function () {
+  const c = emailGet();
+  if (!c.enabled) return;
+  const now = new Date();
+  const hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+  if (hm !== (c.time || '21:00')) return;
+  const today = now.toISOString().slice(0, 10);
+  if ((c.lastSent || '').slice(0, 10) === today) return;
+  emailSendNow('daily').then(function (r) { log('daily email:', r.ok ? 'sent' : r.error); });
+}, 60000);
+
 /* ---------------- السيرفر ---------------- */
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -404,6 +550,25 @@ const server = http.createServer(async (req, res) => {
       send(res, 200, Object.assign({ ok: true }, r));
       setTimeout(() => process.exit(0), 1500);
       return;
+    }
+    if (p === '/api/email/config' && m === 'GET') {
+      return send(res, 200, { ok: true, config: emailPublic(emailGet()) });
+    }
+    if (p === '/api/email/config' && m === 'POST') {
+      const body = JSON.parse(await readBody(req, 2) || '{}');
+      const c = emailGet();
+      ['enabled', 'time', 'host', 'port', 'secure', 'from', 'to', 'user'].forEach(function (k) { if (body[k] !== undefined) c[k] = body[k]; });
+      if (body.pass) c.pass = body.pass;
+      emailSave(c);
+      return send(res, 200, { ok: true, config: emailPublic(c) });
+    }
+    if (p === '/api/email/send' && m === 'POST') {
+      const r = await emailSendNow('manual');
+      return send(res, 200, r);
+    }
+    if (p === '/api/email/log') {
+      const c = emailGet();
+      return send(res, 200, { ok: true, log: (c.log || []).slice(0, 20), config: emailPublic(c) });
     }
     if (p === '/api/update/file' && m === 'POST') {
       try {

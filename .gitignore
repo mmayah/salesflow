@@ -19,3 +19,12 @@ android-clinic/.gradle/
 android-clinic/app/build/
 android-clinic/build/
 *.apk
+
+# clinic server: generated at build time
+server-clinic/public/
+server-clinic/dist/
+server-clinic/data/
+server-clinic/updater.js
+server-clinic/apply-update.js
+server-clinic/rollback.js
+server-clinic/rollback-now.js

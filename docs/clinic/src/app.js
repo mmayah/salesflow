@@ -1597,6 +1597,135 @@ function srvCard() {
     '<p class="hint">التحديث بياخد نسخة احتياطية الأول وبيستبدل ملفات البرنامج بس — البيانات مش بتتلمس.</p>';
 }
 
+/* ---------------- البريد اليومي (ملخص + نسخة احتياطية) ---------------- */
+const EMAIL_Q = 'clinic_email_queue_v1';
+let EMAIL_INFO = null;
+
+function emailQueue() { try { return JSON.parse(localStorage.getItem(EMAIL_Q) || '[]'); } catch (e) { return []; } }
+function emailQueueAdd(item) {
+  const q = emailQueue(); q.push(item); try { localStorage.setItem(EMAIL_Q, JSON.stringify(q.slice(-20))); } catch (e) { }
+}
+function emailQueueClear() { try { localStorage.removeItem(EMAIL_Q); } catch (e) { } }
+
+function daySummaryForEmail() {
+  const d = dateKey();
+  const appts = db.appts.filter(a => a.date === d && a.status !== 'cancelled');
+  const paid = appts.filter(a => a.paid);
+  const total = paid.reduce((s, a) => s + num(a.fee), 0);
+  const consults = appts.filter(a => a.type === 'consult').length;
+  const ins = appts.filter(a => a.insurerId);
+  const insShare = ins.reduce((s, a) => s + num(a.companyShare), 0);
+  const NL = String.fromCharCode(10);
+  return ['ملخص يوم ' + d,
+    '• عدد المرضى: ' + appts.length + ' (كشوف ' + (appts.length - consults) + ' · استشارات ' + consults + ')',
+    '• المحصل: ' + money(total),
+    (ins.length ? '• تأمين: ' + ins.length + ' حالة · حصة الشركات ' + money(insShare) : ''),
+    '• المرضى المسجلين: ' + db.patients.length + ' · الزيارات: ' + db.visits.length,
+    '', 'النسخة الاحتياطية الكاملة في المرفق.', '— برنامج العيادة'].filter(Boolean).join(NL);
+}
+
+function backupPayloadB64() {
+  const json = JSON.stringify({ app: 'clinic', ver: '1.0.18', savedAt: nowISO(), state: plainDB() }, null, 0);
+  return btoa(unescape(encodeURIComponent(json)));
+}
+
+function emailCardHTML() {
+  const e = EMAIL_INFO || { enabled: false, time: '21:00', from: '', to: '', hasPass: false, host: 'smtp.gmail.com', port: 465 };
+  const q = emailQueue().length;
+  const srv = SRV.on && srvBase();
+  return '<div class="card" data-sec="backup">' +
+    '<h3>' + ico('cloud') + 'البريد اليومي (ملخص + نسخة احتياطية)</h3>' +
+    (srv ? '' : '<p class="hint" style="margin-top:0">الإرسال بيتم من سيرفر العيادة، فلازم تربط السيرفر الأول (كارت «سيرفر العيادة» تحت). لحد ما تربطه، الطلبات بتتحفظ في طابور وتتبعت أول ما يتوصل.</p>') +
+    field('بريد المرسل (Gmail)', input('emFrom', e.from, 'dir="ltr" inputmode="email" placeholder="name@gmail.com"')) +
+    field('بريد المستلم', input('emTo', e.to || e.from, 'dir="ltr" inputmode="email" placeholder="نفس المرسل لو فاضي"')) +
+    '<div class="grid2">' +
+    field('كلمة سر التطبيق', '<input type="password" data-f="emPass" dir="ltr" placeholder="' + (e.hasPass ? '•••••• محفوظة' : '16 حرف من جوجل') + '">') +
+    field('وقت الإرسال اليومي', '<input type="time" data-f="emTime" value="' + esc(e.time || '21:00') + '">') +
+    '</div>' +
+    field('مفتاح الإرسال اليومي', '<label class="sw-row"><input type="checkbox" data-f="emOn"' + (e.enabled ? ' checked' : '') + '><span>مفعّل — يبعت كل يوم في الوقت المحدد</span></label>') +
+    '<div class="quick" style="margin-top:6px">' +
+    '<button class="btn ghost" data-act="email-save">حفظ إعدادات البريد</button>' +
+    '<button class="btn primary" data-act="email-send">ابعت نسخة دلوقتي</button>' +
+    '</div>' +
+    (q ? '<div class="muted" style="font-size:12px;margin-top:6px">في ' + q + ' طلب في الطابور مستني اتصال بالسيرفر.</div>' : '') +
+    '<div id="emLog" class="em-log">' + emailLogHTML() + '</div>' +
+    '</div>';
+}
+
+function shortErr(t) {
+  t = String(t || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= 110) return t;
+  return t.slice(0, 107) + '…';
+}
+
+function emailLogHTML() {
+  const e = EMAIL_INFO;
+  if (!e) return '<div class="muted" style="font-size:12px;padding:8px 0">بتحميل سجل الإرسال…</div>';
+  const log = e.log || [];
+  if (!log.length) return '<div class="muted" style="font-size:12px;padding:8px 0">مفيش محاولات إرسال لسه.</div>';
+  return log.slice(0, 6).map(function (x) {
+    return '<div class="em-row ' + (x.ok ? 'ok' : 'bad') + '">' +
+      '<b>' + (x.ok ? '✓ اتبعت' : '✕ فشل') + '</b>' +
+      '<span>' + esc((x.at || '').replace('T', ' ').slice(0, 16)) + ' · ' + esc(x.reason === 'daily' ? 'تلقائي' : 'يدوي') + '</span>' +
+      (x.error ? '<em title="' + esc(x.error) + '">' + esc(shortErr(x.error)) + '</em>' : '') + '</div>';
+  }).join('');
+}
+
+function emailLoad() {
+  if (!SRV.on || !srvBase()) { EMAIL_INFO = null; return Promise.resolve(null); }
+  return Promise.all([
+    fetch(apiUrl('api/email/config'), { cache: 'no-store' }).then(r => r.ok ? r.json() : null),
+    fetch(apiUrl('api/email/log'), { cache: 'no-store' }).then(r => r.ok ? r.json() : null)
+  ]).then(function (a) {
+    const cfg = (a[0] && a[0].config) || null;
+    const lg = (a[1] && a[1].log) || [];
+    EMAIL_INFO = cfg ? Object.assign({}, cfg, { log: lg }) : null;
+    const box = q('#emLog'); if (box) box.innerHTML = emailLogHTML();
+    return EMAIL_INFO;
+  }).catch(function () { EMAIL_INFO = null; return null; });
+}
+
+async function emailSave() {
+  const g = k => { const el = q('#app [data-f="' + k + '"]'); return el ? el.value : undefined; };
+  const body = {
+    enabled: !!(q('#app [data-f="emOn"]') || {}).checked,
+    from: (g('emFrom') || '').trim(),
+    to: (g('emTo') || '').trim(),
+    time: g('emTime') || '21:00'
+  };
+  const pass = g('emPass');
+  if (pass) body.pass = pass;
+  if (!body.from) { toast('اكتب بريد المرسل'); return; }
+  if (!SRV.on || !srvBase()) { toast('اربط سيرفر العيادة الأول'); return; }
+  try {
+    const r = await fetch(apiUrl('api/email/config'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (j && j.ok) { EMAIL_INFO = Object.assign({}, j.config, { log: (EMAIL_INFO || {}).log || [] }); audit('حفظ إعدادات البريد', body.from); toast('اتحفظت إعدادات البريد'); render(); }
+    else toast('الحفظ فشل');
+  } catch (e) { toast('مش قادر أوصل للسيرفر'); }
+}
+
+async function emailSendNow() {
+  const item = { at: nowISO(), text: daySummaryForEmail() };
+  if (!SRV.on || !srvBase()) { emailQueueAdd(item); toast('مفيش سيرفر — الطلب اتحفظ في الطابور'); render(); return; }
+  try {
+    const r = await fetch(apiUrl('api/email/send'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subject: 'نسخة العيادة اليومية' }) });
+    const j = await r.json();
+    if (j && j.ok) { toast('اتبعت على البريد'); audit('إرسال نسخة بالبريد', ''); }
+    else { emailQueueAdd(item); toast('الإرسال فشل — اتحفظ في الطابور: ' + ((j && j.error) || '')); }
+  } catch (e) { emailQueueAdd(item); toast('مش قادر أوصل للسيرفر — الطلب في الطابور'); }
+  emailLoad();
+}
+
+async function emailFlushQueue() {
+  const qq = emailQueue(); if (!qq.length || !SRV.on || !srvBase()) return;
+  try {
+    const r = await fetch(apiUrl('api/email/send'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subject: 'نسخة العيادة اليومية (من الطابور)' }) });
+    const j = await r.json();
+    if (j && j.ok) { emailQueueClear(); toast('اتبعتت النسخ اللي في الطابور'); }
+  } catch (e) { }
+}
+
 async function srvBackupNow() {
   try {
     const r = await fetch(apiUrl('api/backup'), { method: 'POST' });
@@ -1888,6 +2017,9 @@ document.addEventListener('click', async function (ev) {
     case 'wiz-finish': { await wizFinish(); break; }
     case 'open-wizard': { wiz = null; wizStep = 1; wizEdit = true; go('/setup'); break; }
     case 'pick-stamp': { const i = q('#stampFile'); if (i) i.click(); break; }
+    case 'pick-import': { const i = q('#importFile'); if (i) i.click(); break; }
+    case 'email-save': { await emailSave(); break; }
+    case 'email-send': { await emailSendNow(); break; }
     case 'hard-reload': {
       (async function () {
         try {
@@ -2100,6 +2232,8 @@ function boot() {
     setFontFamily: setFontFamily,
     logoHTML: logoHTML,
     stampHTML: stampHTML,
+    emailCardHTML: emailCardHTML,
+    emailLoad: emailLoad,
     placeType: placeType,
     placeLabel: placeLabel,
     rxHeaderHTML: rxHeaderHTML,

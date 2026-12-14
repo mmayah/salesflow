@@ -10,8 +10,8 @@ android {
         applicationId "com.gamapharm.clinic"
         minSdk 23
         targetSdk 34
-        versionCode 10004
-        versionName "1.0.4"
+        versionCode 10018
+        versionName "1.0.18"
     }
 
     buildTypes {
