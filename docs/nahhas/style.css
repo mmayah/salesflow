@@ -902,3 +902,8 @@ h3 svg,.sec h3 svg,.mtop h3 svg{width:18px;height:18px;vertical-align:-3px;flex:
 .gdol{margin:0;padding-inline-start:20px;line-height:1.9;font-size:.92rem}
 .gdft{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 @media(max-width:520px){#gdbtn{bottom:92px;left:10px}.gbtn{width:36px;height:36px}}
+
+/* ===== 0.36.6: فلتر الطلبات ===== */
+.ordfbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.ordf{font-size:.8rem;padding:6px 10px;min-width:0;flex:0 0 auto;border-radius:8px}
+@media(max-width:520px){.ordf{font-size:.74rem;padding:5px 8px}}

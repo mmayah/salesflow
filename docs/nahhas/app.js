@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.5';
+const APP_VER='0.36.6';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -811,6 +811,7 @@ window.orCancel=async id=>{const s=store(),x=(s.surgeries||[]).find(y=>y.id===id
 
 /* ===== طلبات المعمل والأشعة ===== */
 const ordCats=['تحاليل','أشعة'];
+window.ordFilter=k=>{window.__ordFilter=k;render()};
 function VOrders(){const s=store(),list=(s.orders||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  let h='<div class=mtop><h3>🧪 طلبات المعمل والأشعة</h3>'+(canAct('orderAdd')?'<button class=add onclick="PK.ord.pid=0;go(\'order-new\')">➕ طلب جديد</button>':'')+'</div>';
  h+='<div class=cards><div class=card><small>طلبات اليوم</small><b>'+list.filter(x=>x.date===TODAY()).length+'</b></div>'
@@ -818,11 +819,20 @@ function VOrders(){const s=store(),list=(s.orders||[]).slice().sort((a,b)=>Strin
   +'<div class=card><small>تم تنفيذها</small><b>'+list.filter(x=>x.status==='done').length+'</b></div>'
   +'<div class=card><small>نتيجة جاهزة</small><b>'+list.filter(x=>x.status==='ready').length+'</b></div></div>';
  h+='<div class=sec><h3>الطلبات</h3>';
- h+=list.length?'<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المريض</th><th>النوع</th><th>الفحوصات</th><th>الحالة</th><th></th></tr>'
-  +list.slice(0,80).map(o=>{const p=pat(s,o.patient);return '<tr><td>'+esc(o.no)+'</td><td>'+fdate(o.date)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td>'
+ /* 0.36.6: فلتر بالحالة + إجراءات سريعة من القايمة نفسها */
+ const fl=window.__ordFilter||'all';
+ const F=[['all','الكل'],['requested','مطلوب'],['done','تم التنفيذ'],['ready','جاهزة'],['closed','مغلقة'],['canceled','ملغية']];
+ h+='<div class="quick ordfbar">' + F.map(([k,t])=>'<button class="add sm ordf '+(fl===k?'':'grey')+'" onclick="ordFilter(\''+k+'\')">'+t+'</button>').join(' ')+'</div>';
+ const shown=fl==='all'?list:list.filter(o=>o.status===fl);
+ h+=shown.length?'<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المريض</th><th>النوع</th><th>الفحوصات</th><th>الحالة</th><th></th></tr>'
+  +shown.slice(0,80).map(o=>{const p=pat(s,o.patient);
+   const quick=(o.status==='requested'?'<button class="add sm" onclick="orderDone('+o.id+')">تم</button> ':'')
+    +(o.status==='ready'?'<button class="add sm" onclick="orderClose('+o.id+')">إغلاق</button> ':'')
+    +((o.status!=='closed'&&o.status!=='canceled')?'<button class="add sm grey" onclick="orderCancel('+o.id+')">إلغاء</button> ':'');
+   return '<tr><td>'+esc(o.no)+(o.prio==='urgent'?' <b style="color:#B42318">عاجل</b>':'')+'</td><td>'+fdate(o.date)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td>'
    +'<td>'+ordKindTxt(o.kind)+'</td><td><small>'+esc(ordItems(o))+'</small></td><td>'+ordStatusTxt(o)+(o.invoiced?' · فاتورة':'')+'</td>'
-   +'<td><button class="add sm" onclick="go(\'order-'+o.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
-  :'<p class=hint>لا توجد طلبات معلّقة.</p>';
+   +'<td>'+quick+'<button class="add sm grey" onclick="go(\'order-'+o.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
+  :'<p class=hint>لا توجد طلبات في هذا الفلتر.</p>';
  h+='</div>';return h}
 
 function VOrderForm(){const s=store();
@@ -834,6 +844,7 @@ function VOrderForm(){const s=store();
  ordCats.forEach(cat=>{const g=svs.filter(x=>x.cat===cat);if(!g.length)return;
   h+='<h4 class=ogroup>'+cat+'</h4><div class=permgrid>'+g.map(x=>'<label class=chk><input type=checkbox name=sv value="'+x.id+'"> '+esc(x.name)+(x.price?' · '+num(x.price):'')+'</label>').join('')+'</div>'});
  h+=''
+ +'<label>الأولوية<select name=prio><option value=normal>عادي</option><option value=urgent>عاجل</option></select></label>'
  +'<label>فحص إضافي (اختياري)<input name=extra placeholder="اسم الفحص — لو مش في القائمة"></label>'
  +'<label>ملاحظات<textarea name=notes rows=2></textarea></label>'
  +'<div class=fbtns><button class=add>حفظ الطلب</button><button class="add grey" type=button onclick="go(\'orders\')">رجوع</button></div></form>';
@@ -850,7 +861,8 @@ window.orderSave=e=>{e.preventDefault();if(!canAct('orderAdd'))return toast('غ�
  const labSel=ids.some(id=>{const sv=(s.services||[]).find(x=>x.id===id);return sv&&sv.cat==='تحاليل'});
  const kind=(radSel&&!labSel)?'rad':'lab';
  const o={id:nid(s,'orders'),no:'',patient:+PK.ord.pid,kind,items,date:TODAY(),
-  status:'requested',invoiced:0,notes:String(f.notes||'').trim(),by:(curUser()||{}).name||(curUser()||{}).u||''};
+  status:'requested',prio:(f.prio==='urgent'?'urgent':'normal'),invoiced:0,notes:String(f.notes||'').trim(),
+  at:NOWT(),by:(curUser()||{}).name||(curUser()||{}).u||''};
  o.no=String(o.id);s.orders.push(o);
  const _v=orderBill(s,o);if(_v)o.invoiced=_v.id;
  save(s);PK.ord.pid=0;go('order-'+o.id);
@@ -871,8 +883,14 @@ function VOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
   +'<div class=fbtns><button class="add sm" onclick="orderResultSave('+o.id+')">💾 حفظ النتائج</button></div></div>';
  h+=(tot?'<p class=hint>الإجمالي: <b>'+num(tot)+' ج</b></p>':'')
  +(o.notes?'<p class=hint>ملاحظات: '+esc(o.notes)+'</p>':'')
+ +(o.doneAt?'<p class=hint>تم التنفيذ '+esc(o.doneAt)+' — '+esc(o.doneBy||'')+'</p>':'')
+ +(o.status==='canceled'?'<p class=hint>ملغي: '+esc(o.cancelReason||'')+' — '+esc(o.cancelAt||'')+'</p>':'')
+ +(o.status==='closed'?'<p class=hint>مغلق '+esc(o.closedAt||'')+' — '+esc(o.closedBy||'')+'</p>':'')
  +'<div class=fbtns>'
  +(o.status==='requested'&&can?'<button class="add sm" onclick="orderDone('+o.id+')">✔ تم التنفيذ</button> ':'')
+ +(o.status==='ready'&&can?'<button class="add sm" onclick="orderClose('+o.id+')">🔒 إغلاق الطلب</button> ':'')
+ +((o.status!=='closed'&&o.status!=='canceled')&&can?'<button class="add sm grey" onclick="orderCancel('+o.id+')">✕ إلغاء الطلب</button> ':'')
+ +(can?'<button class="add sm grey" onclick="orderPrio('+o.id+')">⚡ الأولوية</button> ':'')
  +(o.status!=='ready'&&can?'<button class="add sm" onclick="orderReady('+o.id+')">📋 النتيجة جاهزة</button> ':'')
  +(tot>0&&!o.invoiced&&canAct('invNew')?'<button class="add sm" onclick="orderInvoice('+o.id+')">🧾 اعمل فاتورة</button> ':'')
  +(o.invoiced?'<button class="add sm grey" onclick="go(\'inv-'+o.invoiced+'\')">الفاتورة</button> ':'')
@@ -881,7 +899,22 @@ function VOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
  +'<button class="add sm grey" onclick="go(\'orders\')">رجوع</button></div></div>';
  return h}
 window.orderDone=async id=>{const s=store(),o=(s.orders||[]).find(x=>x.id===id);if(!o)return;
- o.status='done';o.items.forEach(i=>i.done=true);save(s);render();toast('تم التسجيل التنفيذ')};
+ o.status='done';o.items.forEach(i=>i.done=true);
+ o.doneAt=NOWT();o.doneBy=(curUser()||{}).name||'';
+ AUD('edit','طلب',o.id,'تم تنفيذ طلب '+o.no);save(s);render();toast('تم تسجيل التنفيذ')};
+window.orderCancel=async id=>{const s=store(),o=(s.orders||[]).find(x=>x.id===id);if(!o)return;
+ if(o.status==='closed')return toast('الطلب مغلق');
+ const r=await prompt2('سبب الإلغاء','');if(r===null)return;
+ if(!String(r).trim())return warn('اكتب سبب الإلغاء','السبب');
+ o.status='canceled';o.cancelReason=String(r).trim();o.cancelAt=NOWT();o.cancelBy=(curUser()||{}).name||'';
+ AUD('edit','طلب',o.id,'إلغاء طلب '+o.no+' — '+o.cancelReason);save(s);render();toast('تم إلغاء الطلب')};
+window.orderClose=async id=>{const s=store(),o=(s.orders||[]).find(x=>x.id===id);if(!o)return;
+ if(!(await ask('إغلاق الطلب رقم '+o.no+' بعد اكتمال النتيجة؟','إغلاق طلب','أغلق')))return;
+ o.status='closed';o.closedAt=NOWT();o.closedBy=(curUser()||{}).name||'';
+ AUD('edit','طلب',o.id,'إغلاق طلب '+o.no);save(s);render();toast('تم إغلاق الطلب')};
+window.orderPrio=async id=>{const s=store(),o=(s.orders||[]).find(x=>x.id===id);if(!o)return;
+ const v=await promptSel('أولوية الطلب',['عادي','عاجل'],o.prio==='urgent'?'عاجل':'عادي');if(v===null)return;
+ o.prio=(v==='عاجل')?'urgent':'normal';AUD('edit','طلب',o.id,'أولوية '+o.no+' — '+v);save(s);render()};
 function orderBill(s,o){
  const items=(o.items||[]).filter(i=>+i.price>0);
  if(!items.length)return null;
@@ -1526,7 +1559,8 @@ window.supPayAsk=async id=>{const s=store(),x=(s.suppliers||[]).find(y=>y.id===i
  save(s);render();toast('تم التسجيل السداد')};
 
 /* ===== المرحلة الخامسة (أ): إلغاء استلام، نتائج الفحوصات، تقارير، بحث سريع ===== */
-const ordStatusTxt=o=>o&&o.status==='ready'?'النتيجة جاهزة':(o&&o.status==='done'?'تم التنفيذ':'مطلوب');
+const ORD_ST2={requested:'مطلوب',done:'تم التنفيذ',ready:'النتيجة جاهزة',closed:'مغلق',canceled:'ملغي'};
+const ordStatusTxt=o=>(ORD_ST2[(o&&o.status)||'requested']||'مطلوب')+(o&&o.prio==='urgent'?' · عاجل':'');
 
 /* 1) إلغاء استلام أمر شراء (قيد عكسي) */
 window.poCancel=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===id);if(!o)return;
