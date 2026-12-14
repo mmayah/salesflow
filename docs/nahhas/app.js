@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.62';
+const APP_VER='0.36.63';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -35,7 +35,7 @@ function wordsInt(n){if(n===0)return 'صفر';const p=[];
  if(m)p.push(grp(m,'مليون','مليونان','ملايين'));
  if(th)p.push(grp(th,'ألف','ألفان','آلاف'));
  if(r)p.push(w999(r));return p.join(' و')}
-/* 0.36.62: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
+/* 0.36.63: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
 function tafMoney(n,one,two,pl,acc){
  if(n===1)return one+' واحد';
  if(n===2)return two;
@@ -373,7 +373,7 @@ const PRINT={
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
-  /* 0.36.62: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
+  /* 0.36.63: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
   if(o.title)h+='<div class=doc-ttl>'+esc(o.title)+'</div>';
   if(o.sub)h+='<div class=doc-sub>'+esc(o.sub)+'</div>';
   if(o.meta&&o.meta.length)h+='<div class=inv-line>'+o.meta.map(m=>'<div>'+m+'</div>').join('')+'</div>';
@@ -383,7 +383,7 @@ const PRINT={
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot||('اطبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
-  /* 0.36.62: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
+  /* 0.36.63: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
   try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc((store().cfg||{}).name||'')+(o.title?' — '+esc(o.title):'')+'</div>';
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>';
@@ -553,7 +553,8 @@ function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup
     if(a){setSession(a.u);route=homePage();return render()}}}catch(e){}}
   clearSession();return renderLogin()}
  const h=decodeURIComponent(String(location.hash||'').replace(/^#/,''));
- route=(h&&canPage(pageOf(h)))?h:homePage();render()}
+ const _sv=(()=>{try{return localStorage.getItem('nahhas.route')||''}catch(e){return ''}})();
+ route=(h&&canPage(pageOf(h)))?h:((_sv&&canPage(pageOf(_sv)))?_sv:homePage());render()}
 
 /* ===== إدارة المستخدمين ===== */
 /* مصفوفة الصلاحيات: كل الشاشات × كل المستخدمين */
@@ -1710,7 +1711,7 @@ function expSet(s,kind,ref,amt,text,date){
   cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.expenses.push(e);return e}
 
-/* ---------- نسخة احتياطية مشفّرة (0.36.62) ---------- */
+/* ---------- نسخة احتياطية مشفّرة (0.36.63) ---------- */
 const BKK='nahhas.bkkey', BKC='nahhas.bkcode', BKP='nahhas.bkpass', BKW='nahhas.bkwrap';
 const BKMINPASS=8, BKITER=150000, BKABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const bkHasCrypto=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
@@ -4649,7 +4650,9 @@ function nhOvOpen(){try{if(document.querySelector('.swal2-container'))return 'sw
  return document.body.classList.contains('drawer-open')?'drawer':''}
 function nhCloseOv(){try{if(document.querySelector('.swal2-container')&&window.Swal&&Swal.close){Swal.close();return}}catch(e){}
  try{if(window.drClose)drClose()}catch(e){}}
-function go(r){if(!canPage(pageOf(r))){toast('غير مسموح لك بالصفحة دي');r=homePage()}route=r;if(!nhPop)nhPush(r);render();window.scrollTo(0,0)}
+function go(r){if(!canPage(pageOf(r))){toast('غير مسموح لك بالصفحة دي');r=homePage()}route=r;
+ try{if(r==='today'||r.indexOf('g-')===0||TABS[r])localStorage.setItem('nahhas.route',r)}catch(e){}
+ if(!nhPop)nhPush(r);render();window.scrollTo(0,0)}
 window.addEventListener('popstate',function(ev){
  if(!curUser())return;
  if(nhOvOpen()){nhCloseOv();nhPush(route);return}
@@ -4699,9 +4702,10 @@ function render(){applyUI();
   +'<b class=whorole>'+esc(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||''))+'</b></span>'
   +'<button class="bell hblog" onclick="logout()" title="خروج / تبديل مستخدم">'+ICO.out+'</button>';
  if(!canPage(pageOf(route)))route=homePage();
- {const _pg=pageOf(route),_grp=groupOf(_pg);
- nav.innerHTML=(canPage('today')?'<button class="'+(_pg==='today'?'on':'')+'" onclick="go(\'today\')">الرئيسية</button>':'')
-  +groupsOn().map(x=>'<button class="'+(x.items.indexOf(_pg)>=0?'on':'')+'" onclick="go(\'g-'+x.g.k+'\')">'+esc(x.g.t)+'</button>').join('')
+ {const _isG=String(route).indexOf('g-')===0;const _pg=pageOf(route);
+ const _grp=_isG?GROUPS.find(g=>g.k===String(route).slice(2)):groupOf(_pg);
+ nav.innerHTML=(canPage('today')?'<button class="'+((!_isG&&_pg==='today')?'on':'')+'" onclick="go(\'today\')">الرئيسية</button>':'')
+  +groupsOn().map(x=>'<button class="'+((x.g===_grp||(!_isG&&x.items.indexOf(_pg)>=0))?'on':'')+'" onclick="go(\'g-'+x.g.k+'\')">'+esc(x.g.t)+'</button>').join('')
   +(canPage('settings')?'<button class="'+(_pg==='settings'?'on':'')+'" onclick="go(\'settings\')">الإعدادات</button>':'');}
  /* 0.12.0: دراور + شريط سفلي للموبايل */
  const _mn=document.querySelector('.mnu');if(_mn)_mn.innerHTML=ICO.menu;
@@ -4718,8 +4722,11 @@ function render(){applyUI();
  try{renderTick()}catch(e){}
  const _bn=document.getElementById('bnav');
  if(_bn){const items=[['today','الرئيسية'],['patients','المرضى'],['queue','العيادات'],['invoices','الفواتير']].filter(([k])=>canPage(k)).concat([['more','المزيد']]);
-  _bn.innerHTML=items.map(([k,l])=>{
-   const on=k==='more'?false:pageOf(route)===k;
+  const _bt=['today','patients','queue','invoices'];
+ const _rt=String(route||'today');
+ const _bpg=_rt.indexOf('g-')===0?'__grp':pageOf(_rt);
+ _bn.innerHTML=items.map(([k,l])=>{
+   const on=(k==='more')?(_bt.indexOf(_bpg)<0):(_bpg===k);
    const act=k==='more'?'drOpen()':('go(\''+k+'\')');
    return '<button class="'+(on?'on':'')+'" onclick="'+act+'">'+icOf(k)+'<span>'+l+'</span></button>'}).join('')}
  const onb=nav.querySelector('button.on');if(onb&&nav.scrollWidth>nav.clientWidth+4){

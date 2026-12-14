@@ -1007,3 +1007,11 @@ svg.ic{width:1em;height:1em;flex:0 0 auto;vertical-align:-.15em}
   .inv-tbl thead{display:table-header-group!important}
   .doc-wrap>thead{display:table-header-group!important}
 }
+
+/* 0.36.63: شريط الإشعارات على الموبايل — يلف بدل ما يتقطع من الطرفين */
+@media(max-width:600px){
+  #tick{height:auto;min-height:32px}
+  .tick-track{white-space:normal!important;min-width:0!important;width:auto!important;display:block!important;
+    animation:none!important;transform:none!important;padding:5px 44px 5px 10px!important;line-height:1.55;font-size:.8rem}
+  .tick-i{display:inline}
+}
