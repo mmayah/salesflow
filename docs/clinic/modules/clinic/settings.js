@@ -196,6 +196,7 @@ function settingsBody() {
     '</div>' +
     '<div class="card" data-sec="dev">' +
     '<h3>' + A.ico('spark') + 'عن البرنامج</h3>' +
+    A.field('تحديث النسخة', '<button class="btn ghost block" data-act="hard-reload">امسح الكاش وحدّث النسخة</button>', 'لو اللينك فتح على نسخة قديمة') +
     '<p class="hint">نظام إدارة العيادة — نسخة 0.4. شغال أوفلاين بالكامل على الجهاز. المزامنة بين أجهزة العيادة في النسخة اللي بعدها.</p>' +
     '<div class="brand-box">' + A.gamaMark('gama-lg') +
     '<div class="brand-name">' + A.esc(s.devName || 'GAMA SOLUTIONS') + '</div>' +

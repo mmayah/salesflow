@@ -1888,6 +1888,16 @@ document.addEventListener('click', async function (ev) {
     case 'wiz-finish': { await wizFinish(); break; }
     case 'open-wizard': { wiz = null; wizStep = 1; wizEdit = true; go('/setup'); break; }
     case 'pick-stamp': { const i = q('#stampFile'); if (i) i.click(); break; }
+    case 'hard-reload': {
+      (async function () {
+        try {
+          if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
+          if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); }
+        } catch (e) { }
+        location.reload(true);
+      })();
+      break;
+    }
     case 'del-stamp': {
       if (!db.clinic.stamp) break;
       db.clinic.stamp = ''; save(); render(); audit('حذف ختم العيادة', ''); toast('اتشال الختم'); break;
