@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.24';
+const APP_VER='0.36.25';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -130,7 +130,7 @@ function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  /* 0.36.5: تأكيد وجود حساب ضريبة القيمة المضافة المستحقة */
  if(!(s.accounts||[]).some(a=>String(a.code)==='2210')){s.accounts=s.accounts||[];
   s.accounts.push({id:(s.accounts.reduce((m,a)=>Math.max(m,+a.id||0),0))+1,code:'2210',name:'ضريبة القيمة المضافة مستحقة',type:'liability',nature:'دائن'})}
- [['5350','خصومات شركات وتأمين','expense','مدين'],['1500','مجمع إهلاك الأصول','asset','دائن'],['5400','مصروف الإهلاك','expense','مدين'],['4170','إيراد عضويات وعقود','revenue','دائن']].forEach(([c,n,t,nat])=>{
+ [['5345','مصروفات نثرية','expense','مدين'],['5350','خصومات شركات وتأمين','expense','مدين'],['1500','مجمع إهلاك الأصول','asset','دائن'],['5400','مصروف الإهلاك','expense','مدين'],['4170','إيراد عضويات وعقود','revenue','دائن']].forEach(([c,n,t,nat])=>{
   if(!(s.accounts||[]).some(a=>String(a.code)===c)){s.accounts=s.accounts||[];
    s.accounts.push({id:(s.accounts.reduce((m,a)=>Math.max(m,+a.id||0),0))+1,code:c,name:n,type:t,nature:nat})}})
  _ensureChatSetup(s);
@@ -363,8 +363,19 @@ function AUDD(action,entity,ref,before,after,extra,only){
   const last=AUD_PEND[AUD_PEND.length-1];
   if(last)last.chg=chg;
  }catch(e){AUD(action,entity,ref,extra||'')}}
-const AUD_AR={view:'فتح',add:'إضافة',edit:'تعديل',del:'حذف',pay:'تحصيل',exp:'مصروف',run:'تشغيل',lock:'اعتماد',unlock:'فتح',login:'دخول',print:'طباعة',cfg:'إعدادات',dispAllergy:'صرف برغم حساسية',dispExpired:'صرف منتهي الصلاحية',critLab:'نتيجة حرجة',critAck:'إقرار نتيجة حرجة',chargeAdd:'خدمة على حساب مريض',medEdit:'ملف طبي',incEdit:'سجل حوادث'};
-const audAct=a=>AUD_AR[a]||a;
+const AUD_AR={view:'فتح',add:'إضافة',edit:'تعديل',del:'حذف',pay:'تحصيل',exp:'مصروف',run:'تشغيل',lock:'اعتماد',unlock:'فتح',login:'دخول',print:'طباعة',cfg:'إعدادات',
+ jrnl:'تسوية يدوية',jrnlDel:'حذف تسوية',transfer:'تحويل',recv:'استلام',cancel:'إلغاء',adjust:'تسوية',approve:'اعتماد',import:'استيراد',close:'إغلاق',feed:'تغذية عهدة',
+ orReport:'تقرير عملية',orStatus:'حالة عملية',labTest:'تحليل معمل',labDraw:'سحب عينة',labResult:'نتيجة تحليل',labVerify:'مراجعة تحليل',labDeliver:'تسليم نتيجة',
+ claimNew:'مطالبة جديدة',claimSubmit:'تقديم مطالبة',claimApprove:'اعتماد مطالبة',claimReject:'رفض مطالبة',claimPay:'تحصيل مطالبة',claimDel:'حذف مطالبة',
+ vitalAdd:'علامات حيوية',medAdd:'إضافة دواء',medGive:'إعطاء دواء',noteAdd:'ملاحظة',writeOff:'شطب مخزون',rxDispense:'صرف روشتة',pharmReturn:'مرتجع صيدلية',
+ refund:'مرتجع',instrSend:'إرسال تعليمات',instrNudge:'تنبيه',instrEscalate:'تصعيد',instrAck:'إقرار تعليمات',handover:'تسليم وردية',
+ custodyNew:'عهدة جديدة',custodyClose:'إغلاق عهدة',countNew:'جرد جديد',countCancel:'إلغاء جرد',countApprove:'اعتماد جرد',
+ chatSend:'رسالة شات',chatGroupNew:'مجموعة شات',attImport:'استيراد بصمات',admTransfer:'نقل مريض',admDischarge:'خروج مريض',accCfg:'إعدادات الحسابات',dispAllergy:'صرف برغم حساسية',dispExpired:'صرف منتهي الصلاحية',critLab:'نتيجة حرجة',critAck:'إقرار نتيجة حرجة',chargeAdd:'خدمة على حساب مريض',medEdit:'ملف طبي',incEdit:'سجل حوادث'};
+const NH_UNKACT={};
+const audAct=a=>{const k=String(a||'');
+ if(!k)return '—';
+ if(AUD_AR[k])return AUD_AR[k];
+ NH_UNKACT[k]=1;return 'إجراء آخر';};
 function VAudit(){const s=store();
  const rows=(s.audit||[]).slice().reverse();
  const uf=audFilter.u||'',af=audFilter.a||'',df=audFilter.d||'';
@@ -2005,17 +2016,24 @@ function cashLog(s){
  const ids=[accIdOf(s,ACCC.cash),accIdOf(s,ACCC.bank)].filter(x=>+x>0);
  const openTot=r2((s.banks||[]).filter(b=>b.active!==0).reduce((t,b)=>t+(+b.opening||0),0));
  const out=[];
- ledger(s).forEach(e=>{(e.lines||[]).forEach(l=>{if(ids.indexOf(+l.acc)<0)return;
+ ledger(s).forEach(e=>{if(String(e.src||'').indexOf('bankopen:')===0)return; /* 0.36.25: الافتتاحي محسوب مرة واحدة */
+  (e.lines||[]).forEach(l=>{if(ids.indexOf(+l.acc)<0)return;
   const dr=r2(+l.dr||0),cr=r2(+l.cr||0);if(!dr&&!cr)return;
   out.push({date:e.date,desc:e.desc,src:e.src,dr:dr,cr:cr})})});
  out.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  let run=openTot;out.forEach(x=>{run=r2(run+x.dr-x.cr);x.bal=run});
- return {openTot:openTot,rows:out,close:r2(run)}}
+ let ledgerBal=null;
+ try{const M=accMap(s);ledgerBal=r2(ids.reduce((t,id)=>t+accBalOf(M,id),0))}catch(e){}
+ return {openTot:openTot,rows:out,close:r2(run),ledgerBal:ledgerBal,
+  gap:(ledgerBal===null?null:r2(run-ledgerBal))}}
 function VBankLog(){const s=store(),L=cashLog(s);
  const rows=L.rows.slice().reverse();
  const din=r2(L.rows.reduce((t,x)=>t+x.dr,0)),dout=r2(L.rows.reduce((t,x)=>t+x.cr,0));
  let h='<div class=mtop><h3>'+ICO.cash+' سجل حركة الخزينة</h3></div>';
  h+='<p class=hint>كل حركة داخلة أو خارجة من الخزائن والبنوك — من الفواتير والتحصيل والمصروفات والمرتبات، والتسويات اليدوية. الرصيد بيتحدّث مع كل حركة.</p>';
+ if(L.gap!==null&&Math.abs(L.gap)>0.01)
+  h+='<div class="panel" style="border-color:#c00"><b style="color:#c00">تنبيه: الرصيد الجاري مش مطابق لرصيد الخزينة في الدفتر.</b>'
+   +'<p class=hint>الجاري '+num(L.close)+' ج · الدفتر '+num(L.ledgerBal)+' ج · الفرق '+num(L.gap)+' ج. بلّغ المحاسب قبل الاعتماد على الأرقام.</p></div>';
  h+='<div class=cards><div class=card><small>رصيد بداية التشغيل</small><b>'+num(L.openTot)+'</b></div>'
   +'<div class=card><small>الداخل</small><b>'+num(din)+'</b></div>'
   +'<div class=card><small>الخارج</small><b>'+num(dout)+'</b></div>'
@@ -2055,7 +2073,8 @@ function VBank(){const s=store(),list=(s.banks||[]).filter(b=>b.active!==0);
   +(lastRows.length?'<table class=ptbl><tr><th>التاريخ</th><th>البيان</th><th>المصدر</th><th>داخل</th><th>خارج</th><th>الرصيد</th></tr>'
    +lastRows.map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+esc(x.desc)+'</td><td><small>'+esc(cashSrcTxt(x.src))+'</small></td>'
     +'<td>'+(x.dr?num(x.dr):'')+'</td><td>'+(x.cr?num(x.cr):'')+'</td><td><b>'+num(x.bal)+'</b></td></tr>').join('')+'</table>'
-   +'<p class=hint>آخر ٨ حركات — الرصيد الحالي '+num(CL.close)+' ج.</p>'
+   +'<p class=hint>آخر ٨ حركات — الرصيد الحالي '+num(CL.close)+' ج'
+    +(CL.gap!==null&&Math.abs(CL.gap)>0.01?' — <b style="color:#c00">تنبيه: مش مطابق لرصيد الدفتر ('+num(CL.ledgerBal)+' ج)</b>':'')+'.</p>'
    :'<p class=hint>لا توجد حركات على الخزينة بعد.</p>')
   +'<div class="panel noprint"><button class="add sm" onclick="go(\'bank-log\')">📜 كل الحركات</button> '
   +'<button class="add sm" onclick="printBankLog()">'+ICO.printer+' طباعة سجل الحركة</button></div></div>';
@@ -3398,7 +3417,8 @@ function VActivity(){const s=store();
       +'<td><small>'+esc(r.detail||'')+'</small></td>')
    +'<td><small>'+esc(r.dev||'—')+'</small></td></tr>'}).join('')+'</table>'
   +'<p class=hint>السجل غير قابل للتعديل أو الحذف — بيتحفظ تلقائي مع كل إجراء في البرنامج.</p>'
-  +(audUnkList().length?'<p class=hint>أقسام محتاجة تسمية: '+esc(audUnkList().slice(0,10).join(' · '))+'</p>':'')+'</div>';
+  +(audUnkList().length?'<p class=hint>أقسام محتاجة تسمية: '+esc(audUnkList().slice(0,10).join(' · '))+'</p>':'')
+  +(Object.keys(NH_UNKACT).length?'<p class=hint>إجراءات محتاجة تسمية: '+esc(Object.keys(NH_UNKACT).slice(0,10).join(' · '))+'</p>':'')+'</div>';
  if(!ACT_TMR)ACT_TMR=setInterval(()=>{try{if(route==='activity')render()}catch(e){}},15000);
  return h}
 window.actSet=(k,v)=>{ACTF[k]=v||'';render()};
@@ -6966,10 +6986,26 @@ const accByCode=(s,c)=>(s.accounts||[]).find(a=>String(a.code)===String(c))||nul
 const accIdOf=(s,c)=>{const a=accByCode(s,c);return a?a.id:0};
 /* 0.36.5: إنشاء حساب تلقائيًا لو غير موجود (ضريبة، أرصدة افتتاحية) */
 function ensureAcc(s,code,name,type,nature){
- const ex=accByCode(s,code);if(ex)return ex.id;
  s.accounts=s.accounts||[];
- const id=(s.accounts.reduce((m,a)=>Math.max(m,+a.id||0),0))+1;
- s.accounts.push({id,code:String(code),name,type,nature});return id}
+ const want=String(name||'').trim();
+ const newId=()=>(s.accounts.reduce((m,a)=>Math.max(m,+a.id||0),0))+1;
+ const byCode=accByCode(s,code);
+ if(byCode){
+  /* 0.36.25: الكود لوحده مش كفاية — لازم الاسم يطابق كمان */
+  if(String(byCode.name||'').trim()===want)return byCode.id;
+  const byName=(s.accounts||[]).find(a=>String(a.name||'').trim()===want);
+  if(byName)return byName.id;
+  const base=String(code).replace(/\D/g,'');
+  let free='';
+  for(let i=1;i<100&&!free;i++){
+   const cand=(base.length===4)?base.slice(0,2)+String(+base.slice(2)+i).padStart(2,'0'):String((+base||0)+i);
+   if(!(s.accounts||[]).some(a=>String(a.code)===cand))free=cand}
+  if(!free)throw new Error('مش لاقي كود حساب فاضي لـ«'+want+'» — الكود '+code+' مستخدم لحساب تاني');
+  const id=newId();
+  s.accounts.push({id,code:free,name:want,type:type||'expense',nature:nature||'مدين'});
+  return id}
+ const id=newId();
+ s.accounts.push({id,code:String(code),name:want,type:type||'expense',nature:nature||'مدين'});return id}
 const accNm=(s,id)=>{const a=(s.accounts||[]).find(x=>x.id===+id);return a?a.name:''};
 const accCodeOf=(s,id)=>{const a=(s.accounts||[]).find(x=>x.id===+id);return a?a.code:''};
 const accTypeOf=(s,id)=>{const a=(s.accounts||[]).find(x=>x.id===+id);return a?a.type:''};
@@ -7040,7 +7076,7 @@ function ledger(s){
  (s.pettyTx||[]).forEach(tx=>{if(tx.canceled)return;
   const amt=r2(+tx.amt||0);if(!amt)return;
   const pAcc=ensureAcc(s,'1150','عهد نثرية','asset','مدين');
-  const eAcc=ensureAcc(s,'5310','مصروفات نثرية','expense','مدين');
+  const eAcc=ensureAcc(s,'5345','مصروفات نثرية','expense','مدين');
   const pname=((s.petty||[]).find(p=>+p.id===+tx.pot)||{}).name||'عهدة';
   if(tx.kind==='feed')push(tx.date,'تغذية عهدة نثرية — '+pname,'ptyfeed:'+tx.id,[{acc:pAcc,dr:amt},{acc:cash,cr:amt}]);
   else if(tx.kind==='expense')push(tx.date,'مصروف نثري — '+(tx.cat||'')+' — '+pname,'pty:'+tx.id,[{acc:eAcc,dr:amt},{acc:pAcc,cr:amt}]);
