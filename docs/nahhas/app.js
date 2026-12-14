@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.27';
+const APP_VER='0.36.28';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -163,6 +163,20 @@ const pat=(s,id)=>s.patients.find(p=>p.id===+id);
 const clinicName=(s,id)=>{const c=(s.clinics||[]).find(x=>x.id===+id);return c?c.name:''};
 const docName=(s,id)=>{const d=(s.doctors||[]).find(x=>x.id===+id);return d?d.name:''};
 const invSub=o=>r2((o.items||[]).reduce((t,i)=>t+(+i.price||0)*(+i.qty||0),0));
+/* 0.36.28: تحقق مركزي من أي مبلغ/كمية — أرقام عادية بس، وأكبر من صفر */
+function moneyNum(v,label,opt){
+ const o=opt||{};const raw=String(v==null?'':v).trim().replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+ if(!raw)return {ok:false,msg:'أدخل '+(label||'المبلغ')};
+ if(!/^-?\d+(\.\d{1,2})?$/.test(raw))return {ok:false,msg:(label||'المبلغ')+' لازم يكون رقم عادي (ممنوع صيغة علمية أو حروف)'};
+ const n=r2(parseFloat(raw));
+ if(!isFinite(n))return {ok:false,msg:(label||'المبلغ')+' غير صحيح'};
+ if(o.allowZero?n<0:n<=0)return {ok:false,msg:(label||'المبلغ')+' لازم يكون أكبر من صفر'};
+ if(o.max!=null&&n>o.max+0.001)return {ok:false,msg:(label||'المبلغ')+' أكبر من المسموح ('+num(o.max)+' ج)'};
+ return {ok:true,val:n}}
+/* 0.36.28: أي يوم اتقفل ممنوع يتعدل أو يتحذف فيه — التصحيح بتسوية عكسية في يوم جديد */
+function dayLocked(s,date){const d=String(date||'').slice(0,10);if(!d)return null;
+ return (s.closings||[]).find(c=>String(c.date||'').slice(0,10)===d)||null}
+function lockedMsg(d){return 'اليوم '+fdate(d)+' اتقفل — ممنوع التعديل أو الحذف فيه. التصحيح بيتعمل بتسوية عكسية في يوم جديد.'}
 const invTotal=o=>Math.max(0,r2(invSub(o)-(+o.disc||0)-(o.ctOff?0:(+o.ctDisc||0))+(+o.vat||0)));
 const vatCfg=s=>({on:!!(s.cfg&&s.cfg.vat&&s.cfg.vat.on),rate:Math.max(0,Math.min(100,+((s.cfg&&s.cfg.vat&&s.cfg.vat.rate)||0)))});
 const vatRateFor=(s,name)=>{const vc=vatCfg(s);if(!vc.on)return 0;
@@ -3877,6 +3891,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='hr'||r==='emp-new'||r.startsWith('emp-'))return 'hr';
  if(r==='payroll'||r.startsWith('pay-')||r.startsWith('slip-'))return 'payroll';
  if(r==='bank-log')return 'banks';
+ if(r==='books-check')return 'accounts';
  if(r==='accounts'||r.startsWith('acc-'))return 'accounts';
  if(r==='lab-tests')return 'settings';
  if(r==='lab'||r.startsWith('lab-')||r.startsWith('labres-')||r==='labcrit'||r==='rep-lab')return 'lab';
@@ -4089,6 +4104,7 @@ function render(){applyUI();
  else if(route==='acc-sheet')h=VAccSheet();
  else if(route==='acc-aging')h=VAccAging();
  else if(route==='acc-entry')h=VAccEntry();
+ else if(route==='books-check')h=VBooksCheck();
  else h=(V[route]||VToday)();
  const app=document.getElementById('app');app.innerHTML=h;wrapTables(app);
  if(route!==lastRoute){app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');lastRoute=route}
@@ -4711,18 +4727,18 @@ window.invEdit=id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return
 window.collect=async id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;
  const due=invDue(s,v);
  const val=await prompt2('المبلغ المحصّل (الباقي '+num(due)+')',String(due));
- if(val===null)return;const amt=+val;
- if(!(amt>0))return warn('أدخل مبلغ صح','التحصيل');
- if(amt>due){
-  if(!isAdmin()&&!canAct('jrnlNew'))return warn('المبلغ أكبر من الباقي ('+num(due)+' ج). تحصيل الزيادة يحتاج موافقة مدير.','تحصيل أكبر من الباقي');
-  if(!(await ask('المبلغ '+num(amt)+' ج أكبر من الباقي '+num(due)+' ج. الموافقة تُسجَّل باسمك.','تحصيل أكبر من الباقي','موافقة وتحصيل')))return;
-  AUD('edit','تحصيل',id,'موافقة مدير: تحصيل '+num(amt)+' ج على متبقي '+num(due)+' ج')}
+ if(val===null)return;
+ const chk=moneyNum(val,'المبلغ المحصّل');
+ if(!chk.ok)return warn(chk.msg,'التحصيل');
+ const amt=chk.val;
+ if(amt>due+0.001)return warn('المبلغ '+num(amt)+' ج أكبر من الباقي على الفاتورة ('+num(due)+' ج). سجّل الباقي بس — وأي زيادة تتحول لرصيد للمريض بتسوية منفصلة.','تحصيل أكبر من الباقي');
  const py={id:nid(s,'pays'),invoice:+id,amt:r2(amt),date:TODAY(),at:NOWT(),by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.pays.push(py);
  AUD('pay','تحصيل',v.id,'تحصيل '+num(r2(amt))+' ج على فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name);
  save(s);toast('تم التسجيل التحصيل');render()};
 window.invDel=async id=>{if(!canAct('delInv'))return toast('غير مسموح');
  const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;
+ if(dayLocked(s,v.date))return warn(lockedMsg(v.date),'اليوم مقفول');
  if(!(await ask('الفاتورة رقم '+v.no+' ستُحذف، ومعها التحصيلات المرتبطة بها.','حذف الفاتورة؟','احذف')))return;
  AUD('del','فاتورة',v.id,'حذف فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name+' — '+num(invTotal(v))+' ج');
  softDel(s,'invoices',id);softDelWhere(s,'pays',p=>+p.invoice===+id);save(s);go('invoices');toast('اتحذفت')};
@@ -5898,6 +5914,7 @@ window.expAdd=async e=>{e.preventDefault();if(!need('expense'))return;const f=Ob
  AUD('add','مصروف',ex.id,ex.t+' — '+num(ex.amt)+' ج · '+(expCatName(s,ex.cat)||'غير مصنف')+(ex.cc?' · '+ccName(s,ex.cc):''));
  save(s);render();toast('تم التسجيل المصروف')};
 window.expDel=async id=>{if(!need('expense'))return;const s=store(),ex=s.expenses.find(e=>e.id===id);
+ if(ex&&dayLocked(s,ex.date))return warn(lockedMsg(ex.date),'اليوم مقفول');
  if(!(await ask((ex?'"'+ex.t+'" ':'')+'سيُحذف من سجل حركة الخزينة.','حذف المصروف؟','احذف')))return;
  AUD('del','مصروف',id,ex?(ex.t+' — '+num(ex.amt)+' ج'):'');
  softDel(s,'expenses',id);save(s);render()};
@@ -7174,6 +7191,43 @@ function ledger(s){
  (s.jrnl||[]).forEach(j=>push(j.date,j.desc,'man:'+j.id,j.lines));
  return E.sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.src).localeCompare(String(b.src)))}
 
+/* 0.36.28: فحص آلي للدفاتر — أي فرق بين الحركات والقيود بيظهر هنا */
+function auditBooks(s){
+ const out=[];
+ const push=(k,m)=>out.push({k:k,m:m});
+ let M={};try{M=accMap(s)}catch(e){push('ledger','تعذر بناء الدفتر: '+(e&&e.message||e))}
+ const ids=[accIdOf(s,ACCC.cash),accIdOf(s,ACCC.bank)].filter(x=>+x>0);
+ try{
+  const CL=cashLog(s);
+  if(CL.gap!==null&&Math.abs(CL.gap)>0.01)
+   push('cash','الخزينة والبنوك: الحركات '+num(CL.close)+' ج · الدفتر '+num(CL.ledgerBal)+' ج · الفرق '+num(CL.gap)+' ج');
+ }catch(e){push('cash','تعذر فحص الخزينة')}
+ try{
+  const L=ledger(s);let dr=0,cr=0;L.forEach(e=>(e.lines||[]).forEach(l=>{dr=r2(dr+(+l.dr||0));cr=r2(cr+(+l.cr||0))}));
+  if(Math.abs(r2(dr-cr))>0.01)push('balance','الدفتر غير متوازن: مدين '+num(dr)+' · دائن '+num(cr));
+ }catch(e){push('balance','تعذر فحص توازن الدفتر')}
+ try{
+  const bal=accBalOf(M,accIdOf(s,ACCC.stock));
+  const mv=r2((s.moves||[]).reduce((t,m)=>t+((+m.qty||0)*(+m.cost||0))*(m.type==='out'?-1:1),0));
+  if(Math.abs(r2(bal-mv))>0.5)push('stock','المخزون: حركات '+num(mv)+' ج · حساب المخزون في الدفتر '+num(bal)+' ج');
+ }catch(e){push('stock','تعذر فحص المخزون')}
+ /* كل تحصيل لازم يخص فاتورة موجودة، وكل فاتورة مدفوعة لازم يكون لها قيد */
+ try{
+  const invIds={};(s.invoices||[]).forEach(v=>invIds[+v.id]=v);
+  (s.pays||[]).forEach(py=>{if(!invIds[+py.invoice])push('orphan','تحصيل '+num(py.amt)+' ج على فاتورة مش موجودة #'+py.invoice)});
+  (s.invoices||[]).forEach(v=>{const paid=r2((s.pays||[]).filter(x=>+x.invoice===+v.id).reduce((t,x)=>t+(+x.amt||0),0));
+   const tot=invTotal(v);
+   if(paid>tot+0.01)push('overpay','فاتورة '+v.no+': مدفوع '+num(paid)+' ج أكبر من إجماليها '+num(tot)+' ج')});
+ }catch(e){push('invoices','تعذر فحص الفواتير')}
+ return out}
+function VBooksCheck(){const s=store(),iss=auditBooks(s);
+ let h='<div class=mtop><h3>🔍 فحص الدفاتر</h3></div>';
+ h+='<p class=hint>فحص آلي: مجموع الخزينة والبنك والمخزون من الحركات لازم يساوي أرصدتهم في الدفتر، والدفتر لازم يكون متوازن. أي فرق بيظهر هنا بالأرقام.</p>';
+ h+=iss.length?'<div class="panel" style="border-color:#c00"><b style="color:#c00">'+iss.length+' مشكلة محاسبية</b><ul>'
+   +iss.map(x=>'<li>'+esc(x.m)+'</li>').join('')+'</ul></div>'
+  :'<div class="panel" style="border-color:#0a0"><b style="color:#0a0">الدفاتر متطابقة — مفيش أي فرق</b><p class=hint>الخزينة والبنك والمخزون مطابقين للدفتر، والدفتر متوازن.</p></div>';
+ h+='<div class=quick noprint><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
+ return h}
 function accMap(s,from,to){
  const M={};
  ledger(s).forEach(e=>{if(from&&e.date<from)return;if(to&&e.date>to)return;
@@ -7228,6 +7282,7 @@ function VAcc(){const s=store(),m=repMonth,r=accRange(m);
   +'<button class="add qbtn2 grey" onclick="go(\'acc-trial\')">⚖ ميزان الأرصدة</button>'
   +'<button class="add qbtn2 grey" onclick="go(\'acc-income\')">📈 قائمة الدخل</button>'
   +'<button class="add qbtn2 grey" onclick="go(\'acc-sheet\')">🏦 الميزانية العمومية</button>'
+  +'<button class="add qbtn2 grey" onclick="go(\'books-check\')">🔍 فحص الدفاتر</button>'
   +'<button class="add qbtn2 grey" onclick="go(\'acc-aging\')">⏳ أعمار الديون</button>'
   +(canAct('jrnlNew')?'<button class="add qbtn2" onclick="go(\'acc-entry\')">＋ تسوية يدوية</button>':'')+'</div>';
  h+='<div class=sec><h3>آخر التسويات المحاسبية — '+fdate(r.from)+' إلى '+fdate(r.to)+'</h3><p class=hint>عدد التسويات في الفترة: '+inM.length+' — كلها مولّدة أوتوماتيك من الفواتير والتحصيل والمصاريف والمرتبات والمشتريات والسلف.</p>';
@@ -7433,6 +7488,7 @@ window.jrnlAdd=function(ev){ev.preventDefault();
  AUD('jrnl','تسوية يدوية',j.id,j.desc+' — '+num(dr)+' ج');
  save(s);toast('اتحفظ القيد');go('acc-journal')};
 window.jrnlDel=async function(id){if(!canAct('jrnlDel'))return toast('غير مسموح');
+ {const _s=store(),_j=(_s.jrnl||[]).find(x=>+x.id===+id);if(_j&&dayLocked(_s,_j.date))return warn(lockedMsg(_j.date),'اليوم مقفول');}
  const s=store(),j=(s.jrnl||[]).find(x=>x.id===+id);if(!j)return;
  if(!(await ask('حذف القيد "'+j.desc+'"؟','تأكيد','احذف')))return;
  s.jrnl=(s.jrnl||[]).filter(x=>x.id!==+id);
@@ -7988,11 +8044,8 @@ window.countApprove=async id=>{if(!canAct('countApprove'))return toast('غير �
   const e={id:nid(s,'expenses'),date:TODAY(),at:NOWT(),
    t:'فروق جرد '+c.no+(tot>0?' (زيادة)':' (عجز)'),amt:r2(-tot),src:'count',ref:c.id,cat,cc,by:who};
   s.expenses.push(e);
-  const accStock=accIdOf(s,'1300'),accLoss=countLossAccId(s),accGain=accIdOf(s,'4190');
-  const j={id:nid(s,'jrnl'),date:TODAY(),desc:'تسوية جرد '+c.no+' — '+countScopeTxt(s,c),
-   lines:tot<0?[{acc:accLoss,dr:r2(-tot),cr:0},{acc:accStock,dr:0,cr:r2(-tot)}]
-              :[{acc:accStock,dr:r2(tot),cr:0},{acc:accGain,dr:0,cr:r2(tot)}],by:who};
-  s.jrnl.push(j)}
+  /* 0.36.28: حركة المخزون هي اللي بتعمل القيد — ممنوع قيد يدوي زيادة (كان بيسجل الفرق مرتين) */
+ }
  AUD('countApprove','جرد',c.id,'اعتماد '+c.no+' — '+counted.length+' صنف — قيمة الفرق '+num(tot)+' ج');
  save(s);toast('اتعمد الجرد واتعملت التسوية ('+adjN+' حركة)');go('count-'+c.id)};
 
@@ -8803,7 +8856,7 @@ window.chgToInv=pid=>{const s=store(),a=chgSum(s,pid);
 const ALLER_SEV=['خفيفة','متوسطة','شديدة'];
 const HIST_KINDS=['مرض مزمن','عملية سابقة','تاريخ عائلي','ملاحظة'];
 const CONSENT_KINDS=['عملية','إجراء طبي','تخدير','دخول مستشفى'];
-const medOf=(s,pid,k)=>{const rows=(s[k]||[]).filter(r=>+r.patient===+pid);
+const medOf=(s,pid,k)=>{const rows=(s[k]||[]).filter(r=>+r.patient===+pid&&!r.canceled);
  const list=(VMEDC.indexOf(k)<0)?rows:rows.map(vRowOpen).filter(Boolean);
  return list.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(+a.id-+b.id))};
 const medAllergies=pid=>medOf(store(),pid,'allergies');
@@ -8884,8 +8937,15 @@ window.medSave=async(e,pid,k)=>{e.preventDefault();if(!canAct('medEdit'))return 
  /* الخزنة الطبية: ممنوع نكتب نص طبي في سجل التدقيق — السجل بيتزامن مع السيرفر */
  AUD('add','ملف طبي',pid,({allergies:'حساسية جديدة',medHist:'تاريخ مرضي',dxs:'تشخيص',plans:'خطة علاج',consents:'موافقة'})[k]||'سطر في الملف الطبي');
  save(s);render();toast('تم التسجيل في الملف الطبي')};
-window.medDel=(k,id,pid)=>{const s=store();ask('هتشيل السطر هذا من الملف الطبي؟','تأكيد الحذف','احذف').then(ok=>{if(!ok)return;
- s[k]=(s[k]||[]).filter(r=>+r.id!==+id);AUD('del','ملف طبي',pid,'حذف سطر من '+k);save(s);toast('تم الحذف');render()})};
+/* 0.36.28: ممنوع حذف نهائي في الملف الطبي — إلغاء بسبب، والسطر يفضل ظاهر */
+window.medDel=async(k,id,pid)=>{const s=store(),row=(s[k]||[]).find(r=>+r.id===+id);if(!row)return;
+ if(!(await ask('السطر هيتلغى بسبب، ويفضل ظاهر في السجل — مفيش حذف نهائي.','إلغاء السطر؟','كمّل')))return;
+ const why=await prompt2('سبب الإلغاء (إجباري)','');if(why===null)return;
+ if(!String(why).trim())return warn('لازم تكتب سبب الإلغاء','سبب الإلغاء');
+ row.canceled=1;row.cancelReason=String(why).trim();
+ row.cancelBy=(curUser()||{}).name||(curUser()||{}).u||'';row.cancelAt=NOWT();row.cancelDate=TODAY();
+ AUD('cancel','ملف طبي',pid,'إلغاء سطر من '+k+' — السبب: '+row.cancelReason);
+ save(s);toast('اتلغى السطر بسبب — السجل محفوظ');render()};
 window.medPrint=pid=>{if(vIsLocked())return warn('الملف الطبي مقفول — افتح الخزنة الأول.','الملف الطبي');const s=store(),p=pat(s,pid);
  const al=medOf(s,pid,'allergies'),hi=medOf(s,pid,'medHist'),dx=medOf(s,pid,'dxs'),pl=medOf(s,pid,'plans'),cn=medOf(s,pid,'consents');
  const T=(head,rows)=>rows.length?PRINT.tbl(head.map(t=>({t})),rows.map(r=>r)):'<p class=hint>لا يوجد.</p>';
