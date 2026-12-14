@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.39';
+const APP_VER='0.36.40';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1548,12 +1548,14 @@ function VPayroll(){const s=store(),m=payMonth;
    +'<div class=fbtns><button class="add sm" onclick="go(\'pay-'+cur.id+'\')">'+ICO.printer+' كشف رواتب للطباعة</button>'
    +(cur.lock?(canAct('payrollRun')?'<button class="add sm grey" onclick="payLock('+cur.id+',1)">🔓 فتح الكشف</button>':'')
      :(canAct('payrollRun')?'<button class="add sm" onclick="payLock('+cur.id+',0)">🔒 اعتماد الكشف</button>':''))
+   +(cur.lock&&!cur.paid&&canAct('payrollRun')?'<button class="add sm" style="background:#0f7b4f" onclick="payPay('+cur.id+')">💵 صرف المرتبات</button>':'')
+   +'<span class=hint>'+(cur.paid?'✅ مصروف '+(cur.paidAt||''):(cur.lock?'معتمد — لسه ما اتصرفش':'مسودة — مش معتمد ومفيش فلوس هتخرج'))+'</span>'
    +'</div></div>';
  }else h+='<p class=hint>لا يوجد كشف رواتب لشهر '+monName(m)+' — اضغط «كشف الشهر».</p>';
  if(cur&&!cur.lock&&cur.attSig&&cur.attSig!==attSig(s,m))
   h+='<div class=warnbox>⚠ فيه بصمات اتغيرت بعد إنشاء الكشف — الأرقام المعروضة من البصمات الحالية، والخصومات المحفوظة على حالة إنشاء الكشف. اضغط «تحديث من الحضور» عشان يتطابقوا.</div>';
  h+='<div class=sec><h3>كشوف الرواتب السابقة ('+pay.length+')</h3>';
- h+=pay.length?pay.map(p=>'<div class=invrow><span class=no>'+esc(monName(p.month))+'</span><span class=m><b>'+num(payTot(p))+' ج</b><br><small>'+p.rows.length+' موظف'+(p.lock?' · معتمد':'')+'</small></span>'
+ h+=pay.length?pay.map(p=>'<div class=invrow><span class=no>'+esc(monName(p.month))+'</span><span class=m><b>'+num(payTot(p))+' ج</b><br><small>'+p.rows.length+' موظف'+(p.paid?' · مصروف':(p.lock?' · معتمد':' · مسودة'))+'</small></span>'
    +'<button class="add sm" onclick="go(\'pay-'+p.id+'\')">عرض</button></div>').join(''):'<p class=hint>لا توجد كشوف الرواتب.</p>';
  h+='</div>';
  return h}
@@ -1568,12 +1570,14 @@ window.payrollMake=async()=>{if(!canAct('payrollRun'))return toast('غير مس�
   return {emp:e.id,name:e.name,base:+e.salary||0,allow:+e.allow||0,
    extra:r2(hrExtraFor(s,e.id,m)+ap.otAmt),advDed,other:0,ded:hrDedFor(s,e.id,m),advUse:plan,
    attOt:ap.otAmt,absDed:ap.absentDed,lateDed:ap.lateDed,attAbs:ap.abs,attLate:ap.lateMin,attOtMin:ap.otMin,noPlan:ap.noPlan}});
- const p={id:nid(s,'payrolls'),month:m,date:TODAY(),rows,lock:false,by:(curUser()||{}).name||'',attSig:attSig(s,m)};
+ /* 0.36.40: صافي سالب أو صفر ممنوع — الكشف مسودة لحد الاعتماد ومفيش فلوس تخرج قبل الصرف */
+ const bad=rows.filter(r=>payNet(r)<=0);
+ if(bad.length)return warn('فيه '+bad.length+' موظف صافي مرتبهم صفر أو بالسالب ('+bad.slice(0,5).map(r=>r.name).join(' · ')+'). قلّل الخصومات أو سجّلها كسلفة، وبعدين اعمل الكشف.','صافي مرتب غير صحيح');
+ const p={id:nid(s,'payrolls'),month:m,date:TODAY(),rows,lock:false,draft:true,by:(curUser()||{}).name||'',attSig:attSig(s,m)};
  if(!s.payrolls)s.payrolls=[];
  s.payrolls.push(p);
- expSet(s,'payroll',p.id,payTot(p),'مرتبات '+monName(m));
- AUD('run','كشف رواتب',p.id,'كشف رواتب '+monName(m)+' — '+rows.length+' موظف — صافي '+num(payTot(p)));
- save(s);render();toast('تم إنشاء كشف رواتب '+monName(m)+' واتسجل مصروف')};
+ AUD('run','كشف رواتب',p.id,'كشف رواتب '+monName(m)+' (مسودة) — '+rows.length+' موظف — صافي '+num(payTot(p)));
+ save(s);render();toast('اتعمل كشف '+monName(m)+' كمسودة — اعتمده وبعدها اصرفه')};
 window.paySetAbsent=v=>{const s=store();if(!canAct('payrollRun'))return toast('غير مسموح');
  const c=payCfg(s);c.absentOn=v?1:0;
  AUD('edit','كشف رواتب',0,(v?'تشغيل':'إيقاف')+' احتساب الغياب بدون خطة ورديات');
@@ -1589,14 +1593,26 @@ window.payRow=(pid,emp,k,v)=>{const s=store(),p=(s.payrolls||[]).find(x=>+x.id==
  else if(k==='lateDed')r.lateDed=r2(val);
  else if(k==='extra')r.extra=r2(val);
  else if(k==='ded')r.ded=r2(val);
- expSet(s,'payroll',pid,payTot(p),'مرتبات '+monName(p.month));
+ if(payNet(r)<=0){r.other=(+r.other||0);warn('صافي '+r.name+' بقى '+num(payNet(r))+' ج — لازم يبقى أكبر من صفر','صافي غير صحيح')}
  save(s);render()};
 window.payLock=async(id,unlock)=>{if(!canAct('payrollRun'))return toast('غير مسموح');
  const s=store(),p=(s.payrolls||[]).find(x=>+x.id===+id);if(!p)return;
  if(!(await ask(unlock?'الكشف هيرجع قابل للتعديل. الخصومات المسجلة ستبقى كما هي.':'بعد الاعتماد الكشف بيتقفل ومش ممكن يتعدل. تقدر تفتحه تاني لو احتجت.',unlock?'فتح الكشف؟':'اعتماد الكشف؟',unlock?'افتح':'اعتمد')))return;
  p.lock=!unlock;p.lockAt=unlock?'':NOWT();p.lockBy=unlock?'':((curUser()||{}).name||'');
+ if(!unlock)p.draft=false; else p.draft=!p.paid;
  AUD(unlock?'unlock':'lock','كشف رواتب',p.id,(unlock?'فتح ':'اعتماد ')+monName(p.month));
- save(s);render();toast(unlock?'الكشف تم الفتح':'الكشف اتاعتمد')};
+ save(s);render();toast(unlock?'الكشف تم الفتح':'الكشف اتاعتمد — الفلوس لسه ما خرجتش؛ اضغط «صرف المرتبات»')};
+/* 0.36.40: صرف المرتبات — هنا بس بتخرج فلوس من الخزنة */
+window.payPay=async id=>{if(!canAct('payrollRun'))return toast('غير مسموح');
+ const s=store(),p=(s.payrolls||[]).find(x=>+x.id===+id);if(!p)return;
+ if(p.draft||!p.lock)return warn('الكشف لسه مسودة — اعتمده الأول قبل الصرف','مش معتمد');
+ if(p.paid)return warn('الكشف اتصرف قبل كده','مصروف بالفعل');
+ const amt=r2(payTot(p));
+ if(!(await ask('صرف '+num(amt)+' ج مرتبات '+monName(p.month)+' من الخزنة؟','صرف المرتبات','اصرف')))return;
+ expSet(s,'payroll',p.id,amt,'مرتبات '+monName(p.month));
+ p.paid=1;p.paidAt=NOWT();p.paidBy=(curUser()||{}).name||'';
+ AUD('exp','كشف رواتب',p.id,'صرف مرتبات '+monName(p.month)+' — '+num(amt)+' ج');
+ save(s);render();toast('اتصرفت المرتبات — '+num(amt)+' ج')};
 function VPaySheet(id){const s=store(),p=(s.payrolls||[]).find(x=>+x.id===+id);
  if(!p)return '<p class=hint>الكشف غير موجود.</p>';
  const tot=payTot(p);
@@ -7519,6 +7535,7 @@ function ledger(s){
   push(o.dateRecv||o.date,'أمر شراء '+(o.no||o.id),'po:'+o.id,[{acc:C(ACCC.stock),dr:amt},{acc:supAp,cr:amt}])});
  /* ٦) كشف الرواتب: مصروف المرتب مقابل مستحق + خصم السلف */
  (s.payrolls||[]).forEach(p=>{
+  if(p.draft)return; /* 0.36.40: الكشف المسودة مش بيتقيد ومش بيصرف */
   const rows=p.rows||[];if(!rows.length)return;
   let exp=0,net=0,adv=0;
   rows.forEach(r=>{const gross=r2((+r.base||0)+(+r.allow||0)+(+r.extra||0));
