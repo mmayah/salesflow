@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.32';
+const APP_VER='0.36.33';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -880,7 +880,16 @@ function VOr(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===id);
 window.orDone=async id=>{const s=store(),x=(s.surgeries||[]).find(y=>y.id===id);if(!x)return;
  if(!(await ask('العملية هتتسجل كـ«تمت».','تأكيد','تمت')))return;x.status='done';save(s);render();toast('تم التسجيل')};
 window.orCancel=async id=>{const s=store(),x=(s.surgeries||[]).find(y=>y.id===id);if(!x)return;
- if(!(await ask('الحجز هيتلغي.','إلغاء العملية؟','الغِ')))return;x.status='cancelled';save(s);render();toast('اتلغت')};
+ if(!(await ask('الحجز هيتلغي.','إلغاء العملية؟','الغِ')))return;
+ /* 0.36.33: لو العملية محمّلة على فاتورة، الإلغاء لازم يعكسها */
+ if(x.invoiced){
+  const v=(s.invoices||[]).find(y=>+y.id===+x.invoiced);
+  if(v&&invPaid(s,v)>0)return warn('العملية محمّلة على فاتورة '+v.no+' وعليها مدفوع. اعمل مرتجع أو تسوية الأول.','الفاتورة عليها مدفوع');
+  if(v){v.items=(v.items||[]).filter(i=>+i.order!==+x.id&&+i.surgery!==+x.id);
+   try{applyPayer(s,v);recalcVat(s,v)}catch(e){}
+   AUD('edit','فاتورة',v.id,'إلغاء عملية — اتشالت من فاتورة '+v.no);}
+  x.invoiced=0}
+ x.status='cancelled';save(s);render();toast('اتلغت')};
 
 /* ===== طلبات المعمل والأشعة ===== */
 const ordCats=['تحاليل','أشعة'];
@@ -979,8 +988,16 @@ window.orderCancel=async id=>{const s=store(),o=(s.orders||[]).find(x=>x.id===id
  if(o.status==='closed')return toast('الطلب مغلق');
  const r=await prompt2('سبب الإلغاء','');if(r===null)return;
  if(!String(r).trim())return warn('اكتب سبب الإلغاء','السبب');
+ /* 0.36.33: إلغاء الطلب لازم يعكس الفاتورة — ممنوع يفضل البند محمّل على المريض */
+ if(o.invoiced){
+  const v=(s.invoices||[]).find(x=>+x.id===+o.invoiced);
+  if(v&&invPaid(s,v)>0)return warn('الطلب محمّل على فاتورة '+v.no+' وعليها مدفوع '+num(invPaid(s,v))+' ج. اعمل مرتجع أو تسوية على الفاتورة الأول، وبعدها الغِ الطلب.','الفاتورة عليها مدفوع');
+  if(v){v.items=(v.items||[]).filter(i=>+i.order!==+o.id);
+   try{applyPayer(s,v);recalcVat(s,v)}catch(e){}
+   AUD('edit','فاتورة',v.id,'إلغاء طلب '+o.no+' — اتشال من فاتورة '+v.no);}
+  o.invoiced=0}
  o.status='canceled';o.cancelReason=String(r).trim();o.cancelAt=NOWT();o.cancelBy=(curUser()||{}).name||'';
- AUD('edit','طلب',o.id,'إلغاء طلب '+o.no+' — '+o.cancelReason);save(s);render();toast('تم إلغاء الطلب')};
+ AUD('edit','طلب',o.id,'إلغاء طلب '+o.no+' — '+o.cancelReason);save(s);render();toast('تم إلغاء الطلب واتشال من الفاتورة')};
 window.orderClose=async id=>{const s=store(),o=(s.orders||[]).find(x=>x.id===id);if(!o)return;
  if(!(await ask('إغلاق الطلب رقم '+o.no+' بعد اكتمال النتيجة؟','إغلاق طلب','أغلق')))return;
  o.status='closed';o.closedAt=NOWT();o.closedBy=(curUser()||{}).name||'';
@@ -1769,6 +1786,8 @@ function applyPayer(s,v){
  v.payerId=pid;v.payer=py.kind||'company';v.payerName=py.name;
  const c=(p&&p.cover!=null&&p.cover!=='')?+p.cover:(+py.cover||0);
  v.cover=Math.max(0,Math.min(100,c));
+ /* 0.36.33: الترتيب الصح — بنود ← خصم ← صافي ← ضريبة على الصافي ← تقسيم بين الشركة والمريض */
+ try{recalcVat(s,v)}catch(e){}
  v.compShare=r2(invTotal(v)*v.cover/100);
  return v}
 const compDue=(s,pid)=>{
