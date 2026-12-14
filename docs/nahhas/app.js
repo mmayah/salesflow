@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.63';
+const APP_VER='0.36.64';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -35,7 +35,7 @@ function wordsInt(n){if(n===0)return 'صفر';const p=[];
  if(m)p.push(grp(m,'مليون','مليونان','ملايين'));
  if(th)p.push(grp(th,'ألف','ألفان','آلاف'));
  if(r)p.push(w999(r));return p.join(' و')}
-/* 0.36.63: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
+/* 0.36.64: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
 function tafMoney(n,one,two,pl,acc){
  if(n===1)return one+' واحد';
  if(n===2)return two;
@@ -84,8 +84,8 @@ function emptyState(){return{
  ors:[{id:1,name:'غرفة عمليات 1'}],
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
- patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','refunds','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTypes','subs','mealTpl','meals','soap'];
+ patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','refunds','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTypes','subs','mealTpl','meals','soap'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة بتتشال من الذاكرة وبتتحفظ في s._del
    لأجل تتزامن مع السيرفر وترجع بالاستعادة، بدون ما تظهر في أي شاشة. */
 const SNAP={};
@@ -132,6 +132,7 @@ function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(!(s.accounts||[]).length)s.accounts=d.accounts;
  if(!(s.banks||[]).length)s.banks=d.banks;
  /* 0.36.41: التأمين الصحي الشامل — جهة جاهزة ومقفولة لحد ما يتم التعاقد */
+ try{ s.supPays=s.supPays||[]; }catch(e){}
  try{ s.payers=s.payers||[];
   if(!s.payers.some(x=>x.code==='UHIA')){
    s.payers.push({id:(s.payers.reduce((m,x)=>Math.max(m,+x.id||0),0))+1,code:'UHIA',
@@ -373,7 +374,7 @@ const PRINT={
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
-  /* 0.36.63: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
+  /* 0.36.64: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
   if(o.title)h+='<div class=doc-ttl>'+esc(o.title)+'</div>';
   if(o.sub)h+='<div class=doc-sub>'+esc(o.sub)+'</div>';
   if(o.meta&&o.meta.length)h+='<div class=inv-line>'+o.meta.map(m=>'<div>'+m+'</div>').join('')+'</div>';
@@ -383,7 +384,7 @@ const PRINT={
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot||('اطبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
-  /* 0.36.63: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
+  /* 0.36.64: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
   try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc((store().cfg||{}).name||'')+(o.title?' — '+esc(o.title):'')+'</div>';
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>';
@@ -1295,9 +1296,11 @@ function VMaterials(){const s=store();
    +(canAct('poNew')?'<button class="add sm" onclick="go(\'po-new\')">اطلب</button>':'')+'</div>').join('')+'</div></div>';
  h+='<div class=sec><h3>أوامر الشراء ('+pos.length+')</h3>';
  h+=pos.length?'<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المورد</th><th>القيمة</th><th>الحالة</th><th></th></tr>'
-  +pos.slice(0,60).map(o=>'<tr><td>'+esc(o.no)+'</td><td>'+fdate(o.date)+'</td><td>'+esc(supName(s,o.supplier)||'—')+'</td>'
-   +'<td>'+num(poTotal(o))+'</td><td>'+(o.status==='received'?'<span class=ok>مستلم '+fdate(o.dateRecv)+'</span>':'<span class=warn>مفتوح</span>')+'</td>'
-   +'<td><button class="add sm" onclick="go(\'po-'+o.id+'\')">عرض</button></td></tr>').join('')+'</table>'
+  +pos.slice(0,60).map(o=>{const _rm=poRemain(s,o),_pd=poPaidAmt(s,o.id);
+   return '<tr><td>'+esc(o.no)+'</td><td>'+fdate(o.date)+'</td><td>'+esc(supName(s,o.supplier)||'—')+'</td>'
+   +'<td>'+num(poTotal(o))+'<div class=hint>مدفوع '+num(_pd)+' · باقي '+num(_rm)+'</div></td>'
+   +'<td>'+(o.status==='received'?('<span class=ok>مستلم '+fdate(o.dateRecv)+'</span>'+(o.status==='received'&&_rm<=0.009?'<div class=ok>مسدد بالكامل ✓</div>':'')):'<span class=warn>مفتوح</span>')+'</td>'
+   +'<td><button class="add sm" onclick="go(\'po-'+o.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
   :'<p class=hint>لا توجد أوامر شراء.</p>';
  h+='</div>';
  h+='<div class=sec><h3>الموردين ('+(s.suppliers||[]).length+')</h3><div class=panel>';
@@ -1711,7 +1714,7 @@ function expSet(s,kind,ref,amt,text,date){
   cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.expenses.push(e);return e}
 
-/* ---------- نسخة احتياطية مشفّرة (0.36.63) ---------- */
+/* ---------- نسخة احتياطية مشفّرة (0.36.64) ---------- */
 const BKK='nahhas.bkkey', BKC='nahhas.bkcode', BKP='nahhas.bkpass', BKW='nahhas.bkwrap';
 const BKMINPASS=8, BKITER=150000, BKABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const bkHasCrypto=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
@@ -1918,6 +1921,7 @@ function VSup(id){const s=store(),x=supObj(s,id);
  +'<div class="card"><small>الباقي علينا</small><b'+(st.due>0?' class=over':'')+'>'+num(st.due)+'</b></div></div>'
  +'<div class=fbtns><button class="add sm" onclick="go(\'supstmt-'+x.id+'\')">'+ICO.printer+' كشف حساب</button>'
  +(st.due>0&&canAct('expense')?'<button class="add sm" onclick="supPayAsk('+x.id+')">💰 سداد</button>':'')
+ +'<button class="add sm grey" onclick="go(\'sup-pays-'+x.id+'\')">🧾 سندات الصرف</button>'
  +'<button class="add sm grey" onclick="go(\'materials\')">رجوع</button></div></div>';
  if(canAct('supplierEdit')){
   h+='<div class=sec><h3>✏ بيانات المورد</h3><form class=fcard onsubmit="supSave(event,'+x.id+')">'
@@ -1966,9 +1970,147 @@ window.supSave=(e,id)=>{e.preventDefault();if(!canAct('supplierEdit'))return toa
  x.name=name;x.contact=String(f.contact||'').trim();x.phone=String(f.phone||'').trim();
  x.address=String(f.address||'').trim();x.open=r2(f.open);x.notes=String(f.notes||'').trim();
  AUD('edit','مورد',x.id,'تعديل بيانات '+x.name);save(s);render();toast('اتحفظت بيانات المورد')};
+/* ===== 0.36.64: سندات صرف الموردين · توزيع الدفعات · أعمار المديونيات ===== */
+const METH={cash:'نقدي',transfer:'تحويل بنكي',cheque:'شيك'};
+const methTxt=k=>METH[k]||'نقدي';
+const pvNo=s=>{const n=(s.supPays||[]).reduce((m,v)=>Math.max(m,+(String(v.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'PV-'+String(n).padStart(4,'0')};
+const poPaidAmt=(s,poId)=>r2((s.supPays||[]).reduce((t,v)=>t+((v.alloc||[]).filter(a=>+a.po===+poId).reduce((x,a)=>x+(+a.amt||0),0)),0));
+const poRemain=(s,p)=>r2(Math.max(0,poTotal(p)-poPaidAmt(s,p.id)));
+const supPayList=(s,id)=>(s.supPays||[]).filter(v=>id==null||+v.supplier===+id).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
+const supPayObj=(s,id)=>(s.supPays||[]).find(v=>v.id===+id);
+const openPOs=(s,id)=>(s.purchases||[]).filter(p=>+p.supplier===+id&&p.status==='received'&&poRemain(s,p)>0)
+ .sort((a,b)=>String(a.dateRecv||a.date).localeCompare(String(b.dateRecv||b.date))||a.id-b.id);
+function VPaySup(id){const s=store(),x=supObj(s,id);
+ if(!x)return '<p class=hint>المورد غير موجود.</p>';
+ const b=supBal(s,id),ops=openPOs(s,id);
+ let h='<div class=crumb><a href="#" onclick="go(\'sup-'+x.id+'\');return false">← '+esc(x.name)+'</a></div>';
+ h+='<div class=panel><h3>💸 سداد لمورد — '+esc(x.name)+'</h3>'
+  +'<p class=hint>الباقي للمورد: <b>'+num(b.due)+' ج</b>'+(b.adv>0?' · دفعة مقدمة سابقة: '+num(b.adv)+' ج':'')+'</p>'
+  +'<form onsubmit="supPaySave(event,'+x.id+')">'
+  +'<div class=inl><label class=fl>المبلغ (ج)<input name=amt type=number min=0.01 step=0.01 required></label>'
+  +'<label class=fl>طريقة الدفع<select name=method><option value=cash>نقدي</option><option value=transfer>تحويل بنكي</option><option value=cheque>شيك</option></select></label>'
+  +'<label class=fl>رقم الشيك / مرجع التحويل<input name=chk placeholder="—"></label></div>'
+  +'<label class=fl>البيان<input name=note placeholder="سداد دفعة من الحساب"></label>';
+ if(ops.length){
+  h+='<div class=sec><h3>توزيع الدفعة على أوامر الشراء</h3><table class=ptbl><tr><th>أمر الشراء</th><th>الاستلام</th><th>القيمة</th><th>مدفوع</th><th>الباقي</th><th>توزيع</th></tr>'
+   +ops.map(p=>'<tr><td>'+esc(p.no||p.id)+'</td><td>'+fdate(p.dateRecv||p.date)+'</td><td>'+num(poTotal(p))+'</td>'
+    +'<td>'+num(poPaidAmt(s,p.id))+'</td><td><b>'+num(poRemain(s,p))+'</b></td>'
+    +'<td><input name="al_'+p.id+'" type=number min=0 step=0.01 placeholder="0" style="max-width:110px"></td></tr>').join('')+'</table>'
+   +'<p class=hint>سيب الخانات فاضية لو الدفعة على الحساب. أي جزء مش موزّع بيتسجل «دفعة مقدمة للموردين».</p></div>';
+ }else h+='<p class=hint>مفيش أوامر شراء مستلمة ومفتوحة للمورد — الدفعة هتتسجل على الحساب.</p>';
+ h+='<div class=fbtns"><button class=add>💾 سجّل السداد واطبع السند</button> <button type=button class="add sm grey" onclick="go(\'sup-'+x.id+'\')">رجوع</button></div></form></div>';
+ return h}
+window.supPaySave=async(e,id)=>{e.preventDefault();
+ const s=store(),x=supObj(s,id);if(!x)return;
+ if(!Array.isArray(s.supPays))s.supPays=[];
+ const f=Object.fromEntries(new FormData(e.target));
+ const amt=r2(+f.amt||0);if(!(amt>0))return warn('أدخل مبلغ صح','السداد');
+ const alloc=[];let sum=0;
+ openPOs(s,id).forEach(p=>{const v=r2(+f['al_'+p.id]||0);if(v>0){alloc.push({po:p.id,amt:v});sum=r2(sum+v)}});
+ if(sum>amt+0.01)return warn('مجموع التوزيع ('+num(sum)+' ج) أكبر من المبلغ المدفوع ('+num(amt)+' ج)','التوزيع');
+ for(const a of alloc){const p=(s.purchases||[]).find(y=>y.id===+a.po);
+  if(p&&a.amt>poRemain(s,p)+0.01)return warn('التوزيع على أمر '+(p.no||p.id)+' أكبر من الباقي ('+num(poRemain(s,p))+' ج)','التوزيع')}
+ const b=supBal(s,id),rest=r2(amt-sum),dueNow=r2(Math.max(0,b.due));
+ if(rest>dueNow+0.01){
+  if(!(await ask('الباقي للمورد '+num(dueNow)+' ج، والجزء غير الموزّع '+num(rest)+' ج. الزيادة هتتسجل «دفعة مقدمة للموردين» (أصل في الميزانية).','المبلغ أكبر من الباقي','سجّل الزيادة دفعة مقدمة')))return}
+ const ac=expAutoCat(s,'supplierPay'),expId=nid(s,'expenses');
+ const adv=r2(Math.max(0,amt-dueNow));
+ const exp={id:expId,date:TODAY(),at:NOWT(),t:'سداد لمورد — '+x.name,amt:amt,src:'supplierPay',ref:id,
+  adv:adv>0.01?adv:0,cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||''};
+ s.expenses.push(exp);
+ const v={id:nid(s,'supPays'),no:pvNo(s),date:TODAY(),at:NOWT(),supplier:id,amt:amt,alloc:alloc,
+  adv:adv>0.01?adv:0,method:String(f.method||'cash'),chk:String(f.chk||'').trim(),note:String(f.note||'').trim(),
+  expId:expId,by:(curUser()||{}).name||''};
+ s.supPays.push(v);
+ AUD('add','سند صرف',v.id,v.no+' — '+x.name+' — '+num(amt)+' ج'+(alloc.length?' · موزّع على '+alloc.length+' أمر':''));
+ save(s);go('pv-'+v.id);toast('اتسجل السداد '+v.no)};
+function pvBody(s,v){const al=(v.alloc||[]).map(a=>{const p=(s.purchases||[]).find(y=>y.id===+a.po)||{};
+  return [esc(p.no||a.po),fdate(p.dateRecv||p.date),{html:num(a.amt)}]});
+ return (al.length?PRINT.tbl(['أمر الشراء','تاريخ الاستلام','المبلغ الموزع (ج)'],al)
+   :'<div class=inv-note>دفعة على الحساب — غير موزّعة على أوامر شراء.</div>')
+  +'<div class="inv-line" style="margin-top:10px"><div><b>المبلغ كتابةً:</b> '+esc(tafqeet(v.amt))+'</div></div>'}
+function VPv(id){const s=store(),v=supPayObj(s,id);
+ if(!v)return '<p class=hint>السند غير موجود.</p>';
+ const x=supObj(s,v.supplier)||{};
+ const meta=['رقم السند : '+esc(v.no),'التاريخ : '+fdate(v.date),'طريقة الدفع : '+methTxt(v.method)];
+ if(v.chk)meta.push('شيك / مرجع : '+esc(v.chk));
+ if(v.note)meta.push('البيان : '+esc(v.note));
+ return '<div class="crumb noprint"><a href="#" onclick="go(\'sup-'+v.supplier+'\');return false">← '+esc(x.name||'المورد')+'</a></div>'
+  +PRINT.doc({title:'سند صرف — إيصال دفع مورد',sub:x.name||'',
+   meta:meta,body:pvBody(s,v),
+   totals:[{k:'المبلغ المدفوع',v:v.amt,grand:true}].concat(v.adv>0?[{k:'منها دفعة مقدمة',v:v.adv}]:[]),
+   signs:['المستلم','أمين الخزينة','المدير'],
+   note:'السند مستند صرف معتمد — أي تصحيح يكون بسند جديد.'})
+  +PRINT.bar('sup-'+v.supplier)}
+function VSupPays(id){const s=store(),L=supPayList(s,id==null?null:id);
+ const x=id!=null?supObj(s,id):null;
+ const tot=r2(L.reduce((t,v)=>t+(+v.amt||0),0));
+ let h='<div class=crumb><a href="#" onclick="go(\''+(x?'sup-'+x.id:'materials')+'\');return false">← '+(x?esc(x.name):'المشتريات')+'</a></div>'
+  +'<div class=mtop><h3>🧾 سجل سندات الصرف'+(x?' — '+esc(x.name):'')+' ('+L.length+')</h3>'
+  +'<button class="add sm grey" onclick="printSupPays('+(id==null?'null':id)+')">'+ICO.printer+' طباعة السجل</button></div>';
+ h+='<div class=cards><div class=card><small>عدد السندات</small><b>'+L.length+'</b></div>'
+  +'<div class=card><small>إجمالي المدفوع</small><b>'+num(tot)+'</b></div></div>';
+ h+=L.length?'<table class=ptbl><tr><th>السند</th><th>التاريخ</th><th>المورد</th><th>المبلغ</th><th>طريقة الدفع</th><th>موزّع</th><th></th></tr>'
+  +L.map(v=>'<tr><td><b dir=ltr>'+esc(v.no)+'</b></td><td>'+fdate(v.date)+'</td><td>'+esc((supObj(s,v.supplier)||{}).name||'—')+'</td>'
+   +'<td><b>'+num(v.amt)+'</b></td><td>'+methTxt(v.method)+(v.chk?' <small class=hint>'+esc(v.chk)+'</small>':'')+'</td>'
+   +'<td>'+((v.alloc||[]).length?v.alloc.length+' أمر':'—')+'</td>'
+   +'<td><button class="add sm grey" onclick="go(\'pv-'+v.id+'\')">عرض / طباعة</button></td></tr>').join('')+'</table>'
+  :'<p class=hint>لا توجد سندات صرف بعد.</p>';
+ return h}
+function supAgeRows(s){const t=TODAY(),out=[];
+ (s.suppliers||[]).forEach(x=>{
+  const rows=(s.purchases||[]).filter(p=>+p.supplier===+x.id&&p.status==='received');
+  const b={d0:0,d30:0,d60:0,d90:0,d90p:0};
+  rows.forEach(p=>{const rem=poRemain(s,p);if(rem<=0)return;
+   const dd=dayDiff(t,p.dateRecv||p.date);
+   if(!(dd>0))b.d0=r2(b.d0+rem);else if(dd<=30)b.d30=r2(b.d30+rem);else if(dd<=60)b.d60=r2(b.d60+rem);
+   else if(dd<=90)b.d90=r2(b.d90+rem);else b.d90p=r2(b.d90p+rem)});
+  const tot=r2(b.d0+b.d30+b.d60+b.d90+b.d90p);
+  if(tot>0||supBal(s,x.id).adv>0)out.push({x:x,b:b,tot:tot,adv:supBal(s,x.id).adv})});
+ return out}
+function VRepSupAge(s){const rows=supAgeRows(s);
+ const T=k=>r2(rows.reduce((t,r)=>t+r.b[k],0));
+ let h='<div class=sec><h3>📊 أعمار مديونيات الموردين</h3>'
+  +'<div class="fbtns noprint"><button class="add sm grey" onclick="printSupAge()">'+ICO.printer+' طباعة A4</button></div>';
+ if(!rows.length)return h+'<p class=hint>لا توجد مديونيات مستحقة للموردين.</p></div>';
+ h+='<table class=ptbl><tr><th>المورد</th><th>غير مستحق</th><th>١–٣٠</th><th>٣١–٦٠</th><th>٦١–٩٠</th><th>أكثر من ٩٠</th><th>الإجمالي</th></tr>'
+  +rows.map(r=>'<tr><td><b>'+esc(r.x.name)+'</b>'+(r.adv>0?'<div class=hint style="color:#0a7">دفعة مقدمة '+num(r.adv)+'</div>':'')+'</td>'
+   +'<td>'+num(r.b.d0)+'</td><td>'+num(r.b.d30)+'</td><td>'+num(r.b.d60)+'</td><td>'+num(r.b.d90)+'</td><td'+(r.b.d90p>0?' class=over':'')+'>'+num(r.b.d90p)+'</td><td><b>'+num(r.tot)+'</b></td></tr>').join('')
+  +'<tr><td><b>الإجمالي</b></td><td><b>'+num(T('d0'))+'</b></td><td><b>'+num(T('d30'))+'</b></td><td><b>'+num(T('d60'))+'</b></td><td><b>'+num(T('d90'))+'</b></td><td><b>'+num(T('d90p'))+'</b></td><td><b>'+num(r2(T('d0')+T('d30')+T('d60')+T('d90')+T('d90p')))+'</b></td></tr></table>'
+  +'<p class=hint>الأعمار محسوبة من تاريخ استلام أمر الشراء (أو تاريخ فاتورة المورد لو مسجل) على الباقي غير المدفوع لكل أمر.</p></div>';
+ return h}
+window.printSupAge=()=>{const s=store(),rows=supAgeRows(s);
+ const T=k=>r2(rows.reduce((t,r)=>t+r.b[k],0));
+ const rws=rows.map(r=>[esc(r.x.name),{html:num(r.b.d0)},{html:num(r.b.d30)},{html:num(r.b.d60)},{html:num(r.b.d90)},{html:num(r.b.d90p)},{html:'<b>'+num(r.tot)+'</b>'}])
+   .concat([[{html:'<b>الإجمالي</b>'},{html:'<b>'+num(T('d0'))+'</b>'},{html:'<b>'+num(T('d30'))+'</b>'},{html:'<b>'+num(T('d60'))+'</b>'},{html:'<b>'+num(T('d90'))+'</b>'},{html:'<b>'+num(T('d90p'))+'</b>'},{html:'<b>'+num(r2(T('d0')+T('d30')+T('d60')+T('d90')+T('d90p')))+'</b>'}]])
+ const body=PRINT.tbl([{t:'المورد',w:'26%'},{t:'غير مستحق',w:'11%'},{t:'١–٣٠',w:'11%'},{t:'٣١–٦٠',w:'11%'},{t:'٦١–٩٠',w:'11%'},{t:'أكثر من ٩٠',w:'13%'},{t:'الإجمالي',w:'17%'}],rws)
+  +(rows.length?'':'<p class=hint>لا توجد مديونيات.</p>');
+ accPrint(PRINT.doc({title:'أعمار مديونيات الموردين',sub:s.cfg.name,
+  meta:['التاريخ : '+fdate(TODAY())],body:body,
+  note:'الأعمار من تاريخ الاستلام على الباقي غير المدفوع لكل أمر شراء.'}),'أعمار المديونيات')};
+window.printSupBal=()=>{const s=store(),sups=(s.suppliers||[]);
+ const rows=sups.map(x=>{const b=supBal(s,x.id);return {x:x,b:b}}).filter(r=>r.b.recv>0||r.b.paid>0||+r.x.open>0);
+ const T=k=>r2(rows.reduce((t,r)=>t+(+r.b[k]||0),0));
+ const rws=rows.map(r=>[esc(r.x.name),{html:num(r.b.recv)},{html:num(r.b.paid)},{html:num(r.b.adv)},{html:'<b>'+num(r.b.due)+'</b>'}])
+   .concat([[{html:'<b>الإجمالي</b>'},{html:'<b>'+num(T('recv'))+'</b>'},{html:'<b>'+num(T('paid'))+'</b>'},{html:'<b>'+num(T('adv'))+'</b>'},{html:'<b>'+num(T('due'))+'</b>'}]])
+ const body=PRINT.tbl([{t:'المورد',w:'34%'},{t:'مشتريات مستلمة',w:'18%'},{t:'مدفوع',w:'16%'},{t:'دفعة مقدمة',w:'15%'},{t:'الباقي',w:'17%'}],rws)
+  +(rows.length?'':'<p class=hint>لا توجد أرصدة موردين.</p>');
+ accPrint(PRINT.doc({title:'أرصدة الموردين',sub:s.cfg.name,
+  meta:['التاريخ : '+fdate(TODAY()),'عدد الموردين : '+rows.length],body:body,
+  totals:[{k:'إجمالي المستحق للموردين',v:T('due'),grand:true}],
+  note:'الباقي = أوامر الشراء المستلمة − المدفوعات − الدفعات المقدمة.'}),'أرصدة الموردين')};
+window.printSupPays=id=>{const s=store(),L=supPayList(s,id==null?null:id);
+ const rws=L.map(v=>[esc(v.no),fdate(v.date),esc((supObj(s,v.supplier)||{}).name||'—'),methTxt(v.method),{html:num(v.amt)}])
+   .concat([[{html:'<b>الإجمالي</b>'},'','','',{html:'<b>'+num(r2(L.reduce((t,v)=>t+(+v.amt||0),0)))+'</b>'}]])
+ const body=PRINT.tbl([{t:'السند',w:'14%'},{t:'التاريخ',w:'15%'},{t:'المورد',w:'27%'},{t:'طريقة الدفع',w:'15%'},{t:'المبلغ (ج)',w:'15%'}],rws)
+  +(L.length?'':'<p class=hint>لا توجد سندات.</p>');
+ accPrint(PRINT.doc({title:'سجل سندات صرف الموردين',sub:s.cfg.name,
+  meta:['التاريخ : '+fdate(TODAY()),'عدد السندات : '+L.length],body:body}),'سجل السندات')};
 function VRepSup(s){
  const sups=s.suppliers||[];
- let h='<div class=sec><h3>🚚 أرصدة الموردين</h3>';
+ let h='<div class=sec><h3>🚚 أرصدة الموردين</h3>'
+  +'<div class="fbtns noprint"><button class="add sm grey" onclick="printSupBal()">'+ICO.printer+' طباعة الأرصدة A4</button>'
+  +'<button class="add sm grey" onclick="go(\'sup-pays\')">🧾 سجل سندات الصرف</button></div>';
  if(!sups.length)return h+emptyAdd('لا توجد موردين بعد.','مورد جديد','materials','supplierEdit')+'</div>';
  h+='<table class=ptbl><tr><th>المورد</th><th>مشتريات مستلمة</th><th>مسدد</th><th>الباقي</th><th></th></tr>'
   +sups.map(x=>{const b=supBal(s,x.id);
@@ -1976,25 +2118,12 @@ function VRepSup(s){
    +'<td'+(b.due>0?' class=over':'')+'><b>'+num(b.due)+'</b>'+(b.adv>0?'<div class=hint style="color:#0a7">دفعة مقدمة '+num(b.adv)+' ج</div>':'')+'</td>'
    +'<td>'+(b.due>0&&canAct('expense')?'<button class="add sm" onclick="supPayAsk('+x.id+')">سداد</button>':'')+'</td></tr>'}).join('')
   +'</table>';
- h+='<p class=hint>الباقي = قيمة أوامر الشراء المستلمة ناقص الذي اتصرف للمورد من هنا. السداد بيتسجل مصروف في سجل حركة الخزينة. ممنوع تدفع أكتر من الباقي: أي زيادة تتسجل «دفعة مقدمة للموردين» (أصل) مش تتحسب سداد.</p></div>';
+ h+='<p class=hint>الباقي = قيمة أوامر الشراء المستلمة ناقص الذي اتصرف للمورد من هنا. السداد بيتسجل مصروف في سجل حركة الخزينة وبسند صرف مطبوع. ممنوع تدفع أكتر من الباقي: أي زيادة تتسجل «دفعة مقدمة للموردين» (أصل) مش تتحسب سداد.</p></div>';
+ h+=VRepSupAge(s);
  return h}
-window.supPayAsk=async id=>{const s=store(),x=(s.suppliers||[]).find(y=>y.id===id);if(!x)return;
- const b=supBal(s,id);
- const v=await prompt2('المبلغ المسدد لـ '+x.name+' (الباقي '+num(b.due)+' ج)','');
- if(v===null)return;
- const amt=+String(v).replace(/[^0-9.]/g,'');
- if(!(amt>0))return warn('أدخل مبلغ صح','السداد');
- /* 0.36.49: سقف الدفع — ممنوع يدفع للمورد أكتر من الباقي عليه إلا لو الزيادة اتسجلت دفعة مقدمة (أصل) */
- const _due=r2(Math.max(0,+b.due||0)),_adv=r2(amt-_due);
- if(_adv>0.01){
-  if(!(await ask('الباقي للمورد '+num(_due)+' ج، والمبلغ المدخل '+num(r2(amt))+' ج — الزيادة '+num(_adv)+' ج مش هتلاقي مقابلها فاتورة. تتسجل «دفعة مقدمة للمورد» (أصل في الميزانية)؟','المبلغ أكبر من الباقي','سجّل الزيادة دفعة مقدمة')))return;
-  AUD('edit','سداد مورد',id,'دفعة مقدمة للمورد '+x.name+' — '+num(_adv)+' ج (الباقي كان '+num(_due)+' ج)')}
- const ac=expAutoCat(s,'supplierPay');
- const e={id:nid(s,'expenses'),date:TODAY(),at:NOWT(),t:'سداد لمورد — '+x.name,amt:r2(amt),src:'supplierPay',ref:id,
-  adv:_adv>0.01?r2(_adv):0,
-  cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||(curUser()||{}).u||''};
- s.expenses.push(e);AUD('add','سداد مورد',id,'سداد '+num(r2(amt))+' ج لـ '+x.name);
- save(s);render();toast('تم التسجيل السداد')};
+window.supPayAsk=id=>{const s=store(),x=supObj(s,id);if(!x)return;
+ if(!canAct('expense'))return toast('غير مسموح');
+ go('sup-pay-'+id)};
 
 /* ===== المرحلة الخامسة (أ): إلغاء استلام، نتائج الفحوصات، تقارير، بحث سريع ===== */
 const ORD_ST2={requested:'مطلوب',done:'تم التنفيذ',ready:'النتيجة جاهزة',closed:'مغلق',canceled:'ملغي'};
@@ -4622,7 +4751,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='er'||r==='er-new'||r.startsWith('er-'))return 'er';
  if(r==='or'||r==='or-new'||r.startsWith('or-'))return 'or';
  if(r==='orders'||r==='order-new'||r.startsWith('order-'))return 'orders';
- if(r==='materials'||r==='po-new'||r.startsWith('po-')||r==='issue-new'||r.startsWith('sup-')||r.startsWith('supstmt-'))return 'materials';
+ if(r==='materials'||r==='po-new'||r.startsWith('po-')||r==='issue-new'||r.startsWith('sup-')||r.startsWith('supstmt-')||r.startsWith('pv-')||r==='sup-pays'||r.startsWith('sup-pays-'))return 'materials';
  if(r==='insurance'||r.startsWith('stmt-'))return 'insurance';
  if(r==='claims'||r==='claim-new'||r==='rep-claims'||r.startsWith('claim-'))return 'claims';
  if(r.startsWith('res-'))return 'orders';
@@ -4809,6 +4938,10 @@ function render(){applyUI();
  else if(route==='rep-exp')h=VRepExp();
  else if(route==='svc-print')h=VPriceList();
  else if(route.startsWith('supstmt-'))h=VSupStmt(+route.slice(8));
+ else if(route==='sup-pays')h=VSupPays(null);
+ else if(route.startsWith('sup-pays-'))h=VSupPays(+route.slice(9));
+ else if(route.startsWith('sup-pay-'))h=VPaySup(+route.slice(8));
+ else if(route.startsWith('pv-'))h=VPv(+route.slice(3));
  else if(route==='perms')h=VPerms();
  else if(route==='perms-print')h=VPermsPrint();
  else if(route.startsWith('sup-'))h=VSup(+route.slice(4));
