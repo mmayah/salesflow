@@ -65,19 +65,18 @@ function viewSettings() {
     A.field('سطر أسفل الروشتة', A.input('footer', c.footer, 'placeholder="مثال: العيادة مفتوحة يوميًا من 5 لـ 10 م"')) +
     '<div class="grid2">' +
     A.field('قيمة الكشف الافتراضية', A.input('fee', s.fee, 'inputmode="decimal"')) +
-    '<div class="grid2">' +
-    A.field('قيمة الاستشارة (المتابعة)', A.input('consultFee', s.consultFee || s.fee, 'inputmode="decimal"'), 'سيبه فاضي أو صفر = نفس قيمة الكشف') +
-    A.field('مدة المتابعة الافتراضية (أيام)', A.input('consultDays', s.consultDays || 7, 'inputmode="numeric"')) +
-    '</div>' +
-    '<div class="grid2">' +
-    A.field('تنبيه ازدحام الدور عند (عدد)', A.input('crowdN', s.crowdN || 8, 'inputmode="numeric"'), 'لو عدد المستنيين وصل للرقم ده') +
-    A.field('أو انتظار أطول من (دقيقة)', A.input('crowdMin', s.crowdMin || 45, 'inputmode="numeric"'), 'لو حد قعد مستني أكتر من كده') +
-    '</div>' +
-    '<div class="grid2">' +
-    A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل</span></label>', 'مجاني — بيتحكم في كارت التنبيه في شاشة الدور') +
-    A.field('إرسال الروشتة واتساب', '<label class="sw-row"><input type="checkbox" data-f="waOn"' + (s.waOn === false ? '' : ' checked') + '><span>مفعّل</span></label>', 'مجاني — بيفتح واتساب على رقم المريض برسالة جاهزة') +
-    '</div>' +
     A.field('العملة', A.input('currency', s.currency)) +
+    '</div>' +
+    '<div class="grid2">' +
+    A.field('قيمة الاستشارة (المتابعة)', A.input('consultFee', s.consultFee || s.fee, 'inputmode="decimal"'), 'فاضي أو صفر = نفس قيمة الكشف') +
+    A.field('مدة المتابعة (أيام)', A.input('consultDays', s.consultDays || 7, 'inputmode="numeric"')) +
+    '</div>' +
+    '<div class="grid2">' +
+    A.field('تنبيه الازدحام عند (عدد مستنيين)', A.input('crowdN', s.crowdN || 8, 'inputmode="numeric"')) +
+    A.field('أو انتظار أطول من (دقيقة)', A.input('crowdMin', s.crowdMin || 45, 'inputmode="numeric"')) +
+    '</div>' +
+    A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل — كارت تنبيه في شاشة الدور (مجاني)</span></label>') +
+    A.field('إرسال الروشتة واتساب', '<label class="sw-row"><input type="checkbox" data-f="waOn"' + (s.waOn === false ? '' : ' checked') + '><span>مفعّل — يفتح واتساب على رقم المريض برسالة جاهزة (مجاني)</span></label>') +
     '</div>' +
     '<button class="btn primary block" data-act="save-settings">حفظ الإعدادات</button>' +
     '</div>' +
