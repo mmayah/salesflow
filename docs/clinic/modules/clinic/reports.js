@@ -19,6 +19,8 @@
     const byPay = { cash: 0, card: 0, ins: 0, free: 0 };
     paid.forEach(a => { byPay[a.pay || 'cash'] = (byPay[a.pay || 'cash'] || 0) + U.num(a.fee); });
     const doneCount = today.filter(a => a.status === 'done').length;
+    const consults = today.filter(a => a.type === 'consult').length;
+    const exams = today.filter(a => a.type !== 'consult').length;
 
     let week = '';
     for (let i = 6; i >= 0; i--) {
@@ -40,7 +42,14 @@
 
     return '<div class="page">' +
       '<div class="page-head"><h1>التقارير</h1></div>' +
-      '<div class="quick"><button class="btn ghost" data-act="print-report">طباعة التقرير (A4)</button></div>' +
+      '<div class="quick"><button class="btn ghost" data-act="print-report">طباعة التقرير (A4)</button>' +
+      '<button class="btn ghost" data-act="day-summary">نسخ ملخص اليوم</button></div>' +
+      '<div class="card"><h3>ملخص سريع للنهاردة</h3>' +
+      '<div class="r-row"><span>مرضى / كشوف / استشارات</span><b>' + today.length + ' · ' + exams + ' · ' + consults + '</b></div>' +
+      '<div class="r-row"><span>محصل (كاش + فيزا + تأمين)</span><b>' + U.money(total) + '</b></div>' +
+      '<div class="r-row"><span>لسه في الانتظار</span><b>' + today.filter(a => a.status === 'waiting').length + '</b></div>' +
+      '<div class="muted" style="font-size:12.5px;padding:0 4px 4px">زر «نسخ ملخص اليوم» بينسخ الأرقام كنص جاهز تبعته للمدير على واتساب.</div>' +
+      '</div>' +
       '<div class="hero"><div class="hero-top"><div><div class="hero-hi">' + U.money(total) + '</div>' +
       '<div class="hero-date">محصل اليوم · ' + today.length + ' مريض · ' + doneCount + ' كشف مكتمل</div></div></div>' +
       '<div class="stats">' +
@@ -55,6 +64,8 @@
       (U.can('visit') && topDx.length ? '<div class="card"><h3>أكتر تشخيصات (٣٠ يوم)</h3>' +
         topDx.map(n => '<div class="r-row"><span>' + U.esc(n) + '</span><b>' + dxCount[n] + '</b></div>').join('') + '</div>' : '') +
       '<div class="card"><h3>أرقام عامة</h3>' +
+      '<div class="r-row"><span>كشوف النهاردة</span><b>' + exams + '</b></div>' +
+      '<div class="r-row"><span>استشارات النهاردة</span><b>' + consults + '</b></div>' +
       '<div class="r-row"><span>عدد المرضى</span><b>' + store.list('patients').length + '</b></div>' +
       '<div class="r-row"><span>عدد الزيارات</span><b>' + visits.length + '</b></div>' +
       '<div class="r-row"><span>عدد الأدوية في القوائم</span><b>' + store.list('drugs').length + '</b></div>' +
@@ -113,8 +124,40 @@ function printReport() {
 }
 
   C.addScreen('reports', viewReports, 'clinic');
+  function daySummaryText() {
+    const U = C.ui, d = U.dateKey();
+    const appts = A.db.appts.filter(a => a.date === d && a.status !== 'cancelled');
+    const paid = appts.filter(a => a.paid);
+    const total = paid.reduce((s, a) => s + U.num(a.fee), 0);
+    const consults = appts.filter(a => a.type === 'consult').length;
+    const waiting = appts.filter(a => a.status === 'waiting').length;
+    const done = appts.filter(a => a.status === 'done').length;
+    const since = U.dateKey(new Date(Date.now() - 30 * 864e5));
+    const dx = {};
+    A.db.visits.filter(v => (v.date || '') >= since).forEach(v => { if (v.diagnosis) dx[v.diagnosis] = (dx[v.diagnosis] || 0) + 1; });
+    const topDx = Object.keys(dx).sort((x, y) => dx[y] - dx[x]).slice(0, 3);
+    return (A.db.clinic.name || 'العيادة') + ' — ملخص ' + U.fmtDay(d) + '\n' +
+      '• المرضى: ' + appts.length + ' (كشوف ' + (appts.length - consults) + ' · استشارات ' + consults + ')\n' +
+      '• خلصوا: ' + done + ' · لسه مستنيين: ' + waiting + '\n' +
+      '• المحصل: ' + U.money(total) + '\n' +
+      (topDx.length ? '• أكتر تشخيصات الشهر: ' + topDx.map(n => n + ' (' + dx[n] + ')').join('، ') + '\n' : '') +
+      '— من برنامج العيادة';
+  }
   C.addActions({
     'print-report': async function (el, id) { printReport(); A.audit('طباعة تقرير', ''); },
+    'day-summary': async function (el, id) {
+      const t = daySummaryText();
+      let ok = false;
+      try {
+        const ta = document.createElement('textarea'); ta.value = t;
+        ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        ok = document.execCommand('copy'); ta.remove();
+      } catch (e) { ok = false; }
+      if (!ok) { try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { ok = false; } }
+      if (ok) { A.toast('ملخص اليوم اتنسخ — ابعته للمدير'); A.audit('نسخ ملخص اليوم', ''); }
+      else A.uiAlert('info', 'ملخص اليوم', t);
+    },
   });
 })(window.ClinicCore);
 

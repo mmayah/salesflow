@@ -187,7 +187,7 @@ function blankDB() {
   return {
     v: 1,
     clinic: { name: 'العيادة', doctor: 'د. ', spec: '', address: '', phone: '', footer: '', logo: '' },
-    settings: { fee: 100, currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, fontFamily: 'system', accent: 'royal', paper: 'a4', modules: { clinic: true }, devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
+    settings: { fee: 100, consultFee: 0, consultDays: 7, crowdN: 8, crowdMin: 45, currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, fontFamily: 'system', accent: 'royal', paper: 'a4', modules: { clinic: true }, devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
     users: [], audit: [],
     patients: [], appts: [], visits: [],
     drugs: drugSeed(),
@@ -672,6 +672,69 @@ function handleLogo(file) {
   rd.readAsDataURL(file);
 }
 
+
+/* ---------------- بحث فوري (كل الشاشات) ---------------- */
+let gqTimer = 0;
+function quickBar() {
+  return '<div class="gq-wrap"><input id="gq" class="gq" type="search" autocomplete="off" ' +
+    'placeholder="ابحث باسم المريض أو التليفون أو رقم الملف…" aria-label="بحث فوري">' +
+    '<div id="gqRes" class="gq-res"></div></div>';
+}
+function gqHit(p, q) {
+  const vs = visitsOf(p.id);
+  const last = vs.length ? (vs[0].date || '').slice(0, 10) : '';
+  return '<div class="gq-row" data-pid="' + esc(p.id) + '">' +
+    '<span class="gq-av">' + esc((p.name || '؟').trim().charAt(0)) + '</span>' +
+    '<span class="gq-t"><b>' + esc(p.name) + '</b>' +
+    '<small>ملف #' + esc(p.code) + (p.phone ? ' · ' + esc(p.phone) : '') + (p.age ? ' · ' + esc(p.age) + ' سنة' : '') +
+    (last ? ' · آخر زيارة ' + esc(fmtDayShort(last)) : '') + '</small></span>' +
+    '<span class="gq-go">‹</span></div>';
+}
+function gqRun(v) {
+  const box = q('#gqRes'); if (!box) return;
+  const term = String(v || '').trim();
+  if (term.length < 1) { box.innerHTML = ''; box.classList.remove('on'); return; }
+  const t = term.toLowerCase();
+  const digits = term.replace(/[^0-9]/g, '');
+  const hits = db.patients.filter(p => {
+    const n = (p.name || '').toLowerCase(), ph = String(p.phone || '').replace(/[^0-9]/g, '');
+    return n.indexOf(t) >= 0 || String(p.code || '').indexOf(term) >= 0 || (digits.length >= 3 && ph.indexOf(digits) >= 0);
+  }).slice(0, 8);
+  box.innerHTML = hits.length ? hits.map(p => gqHit(p, term)).join('')
+    : '<div class="gq-empty">مفيش مريض بالاسم ده — جرّب رقم التليفون أو رقم الملف</div>';
+  box.classList.add('on');
+}
+function gqClear() { const g = q('#gq'), b = q('#gqRes'); if (g) g.value = ''; if (b) { b.innerHTML = ''; b.classList.remove('on'); } }
+function bindQuickKeys() {
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'gq') { clearTimeout(gqTimer); gqTimer = setTimeout(() => gqRun(e.target.value), 90); }
+  });
+  document.addEventListener('click', function (e) {
+    const row = e.target.closest ? e.target.closest('#gqRes .gq-row') : null;
+    if (row) { const pid = row.dataset.pid; gqClear(); go('/patient/' + pid); }
+  });
+  document.addEventListener('keydown', function (e) {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+    if (e.key === 'Escape') {
+      const box = q('#gqRes');
+      if (box && box.classList.contains('on')) { gqClear(); return; }
+      const host = q('#sheetHost');
+      if (host && host.classList.contains('on')) { closeSheet(); return; }
+    }
+    if (typing) {
+      if (e.key === 'Enter' && e.ctrlKey) {
+        const b = q('[data-act="save-visit"]'); if (b) { e.preventDefault(); b.click(); }
+      }
+      return;
+    }
+    if (e.key === '/') { const g = q('#gq'); if (g) { e.preventDefault(); g.focus(); } }
+    else if (e.altKey && (e.key === 'n' || e.key === 'N' || e.code === 'KeyN')) {
+      const b = q('[data-act="new-walkin"]'); if (b) { e.preventDefault(); b.click(); }
+    }
+  });
+}
+
 /* ---------------- router ---------------- */
 function go(hash) { if (location.hash === '#' + hash) render(); else location.hash = hash; }
 function route() {
@@ -731,7 +794,7 @@ function render() {
   else if (scr) html = scr(r.arg);
   else if (r.name === 'audit') html = viewAudit();
   else html = REG.screen('queue') ? REG.screen('queue')() : noPerm();
-  q('#app').innerHTML = strip + html;
+  q('#app').innerHTML = strip + (can('patients') && r.name !== 'settings' ? quickBar() : '') + html;
   renderTabs(r.name);
   const hook = REG.screenHook(r.name);
   if (hook && hook.after) hook.after(r.arg);
@@ -956,6 +1019,102 @@ function srvInfoLoad(force) {
     .then(function () { srvInfoBusy = false; return SRVINFO; });
 }
 const arDate = iso => { try { return new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return iso || '—'; } };
+
+/* ---------------- بيانات الطبيب (بتظهر في هيدر الروشتة) ----------------
+   بتتخزن على حساب المستخدم نفسه (u.profile) عشان لو فيه أكتر من دكتور
+   كل واحد ببياناته وروشته. أي حقل فاضي بيرجع للبيانات العامة في الإعدادات. */
+function doctorOf(visit) {
+  const u = (visit && visit.doctorId) ? db.users.find(x => x.id === visit.doctorId)
+    : (visit && visit.doctor ? db.users.find(x => x.role === 'doctor' && x.name === visit.doctor) : null);
+  const p = (u && u.profile) || {};
+  const c = db.clinic || {};
+  return {
+    name: (u && u.name) || (visit && visit.doctor) || c.doctor || '',
+    title: p.title || '',
+    spec: p.spec || c.spec || '',
+    creds: p.creds || '',
+    hours: p.hours || '',
+    address: p.address || c.address || '',
+    phone: p.phone || c.phone || '',
+    license: p.license || '',
+    logo: p.logo || c.logo || ''
+  };
+}
+function doctorCardHTML(d, cls) {
+  return '<div class="' + (cls || 'rx-cdoc') + '">' +
+    (d.title ? A_esc(d.title) + ' ' : '') + A_esc(d.name) + '</div>' +
+    (d.spec ? '<div class="rx-cmeta">' + A_esc(d.spec) + '</div>' : '') +
+    (d.creds ? '<div class="rx-cmeta rx-creds">' + A_esc(d.creds) + '</div>' : '') +
+    (d.hours ? '<div class="rx-cmeta">مواعيد العيادة: ' + A_esc(d.hours) + '</div>' : '') +
+    ((d.address || d.phone) ? '<div class="rx-cmeta">' + A_esc(d.address || '') + (d.phone ? (d.address ? ' · ' : '') + 'ت: ' + A_esc(d.phone) : '') + '</div>' : '') +
+    (d.license ? '<div class="rx-cmeta">ترخيص: ' + A_esc(d.license) + '</div>' : '');
+}
+const A_esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function doctorSheet(id) {
+  const u = db.users.find(x => x.id === id) || {};
+  const pr = u.profile || {};
+  sheet('بيانات الطبيب — ' + (u.name || ''),
+    field('اللقب / الدرجة', input('title', pr.title, 'placeholder="أ.د / د. / أستاذ"')) +
+    field('التخصص', input('spec', pr.spec, 'placeholder="مثال: باطنة وأمراض القلب"')) +
+    field('الشهادات / الجامعة', textarea('creds', pr.creds, 'rows="2" placeholder="مثال: بكالوريوس طب القصر العيني — دكتوراه القلب، جامعة عين شمس"')) +
+    field('مواعيد العيادة', input('hours', pr.hours, 'placeholder="السبت والثلاثاء ٥–٩ م"')) +
+    '<div class="grid2">' + field('تليفون العيادة', input('phone', pr.phone)) + field('رقم الترخيص (اختياري)', input('license', pr.license)) + '</div>' +
+    field('عنوان العيادة', input('address', pr.address)) +
+    '<p class="hint">البيانات دي بتظهر تحت اسم الطبيب في الروشتة المطبوعة والتذكرة والإيصال. أي خانة تسيبها فاضية بتاخد القيمة العامة من إعدادات العيادة.</p>',
+    { saveAct: 'save-doctor', saveLabel: 'حفظ' });
+  q('#sheetHost').dataset.doc = id || '';
+}
+function saveDoctor() {
+  const f = collect(q('#sheetHost'));
+  const id = q('#sheetHost').dataset.doc;
+  const u = db.users.find(x => x.id === id); if (!u) return;
+  u.profile = {
+    title: f.title || '', spec: f.spec || '', creds: f.creds || '', hours: f.hours || '',
+    phone: f.phone || '', license: f.license || '', address: f.address || '', logo: (u.profile || {}).logo || ''
+  };
+  u.updatedAt = nowISO();
+  save(); closeSheet(); render(); audit('تعديل بيانات طبيب', u.name);
+  toast('اتحفظت بيانات الطبيب');
+}
+function doctorsCard() {
+  const docs = db.users.filter(u => u.role === 'doctor' || (u.profile && (u.profile.spec || u.profile.creds)));
+  if (!docs.length) return '<p class="muted" style="font-size:12.5px">مفيش دكاترة مسجلين. ضيف دكتور من «المستخدمين والصلاحيات» الأول، وبعدين تكتب بياناته هنا.</p>';
+  return docs.map(function (u) {
+    const d = doctorOf({ doctorId: u.id });
+    return '<div class="r-row"><span>' + esc((d.title ? d.title + ' ' : '') + d.name) +
+      '<div class="muted" style="font-size:11.5px">' + esc(d.spec || 'من غير تخصص') + (d.creds ? ' · ' + esc(d.creds.slice(0, 40)) : '') + '</div></span>' +
+      '<button class="btn ghost sm" data-act="edit-doctor" data-id="' + u.id + '">تعديل</button></div>';
+  }).join('');
+}
+
+/* ---------------- الاستشارة (متابعة بعد الكشف) ----------------
+   الاستشارة بتتخزن كموعد في نفس جدول المواعيد بنوع 'consult' ومربوطة
+   بالكشف الأصلي (srcApptId)، فبتظهر في الدور وبتتزامن مع السيرفر
+   من غير أي تغيير في صيغة البيانات. */
+function openUrl(u) { try { if (window.AndroidApp && AndroidApp.openUrl) { AndroidApp.openUrl(u); return; } } catch (e) { } window.open(u, '_blank'); }
+function crowdN() { const v = num(db.settings.crowdN); return v > 0 ? v : 8; }
+function crowdMin() { const v = num(db.settings.crowdMin); return v > 0 ? v : 45; }
+function consultFee() { const v = num(db.settings.consultFee); return v > 0 ? v : num(db.settings.fee); }
+function consultDays() { const v = num(db.settings.consultDays); return v > 0 ? v : 7; }
+function consultOfVisit(visitId) { return db.appts.find(a => a.type === 'consult' && a.srcVisitId === visitId && a.status !== 'cancelled') || null; }
+function consultsToday() { const d = dateKey(); return db.appts.filter(a => a.type === 'consult' && a.status !== 'cancelled' && a.date === d); }
+function consultsLate() { const d = dateKey(); return db.appts.filter(a => a.type === 'consult' && a.status === 'booked' && a.date && a.date < d); }
+function makeConsult(fromAppt, visit, o) {
+  o = o || {};
+  const date = o.date || dateKey();
+  const c = {
+    id: uid('a'), patientId: (visit && visit.patientId) || (fromAppt && fromAppt.patientId),
+    date: date, time: o.time || '', queueNo: nextQueue(date),
+    type: 'consult', status: 'booked',
+    fee: o.fee != null ? num(o.fee) : consultFee(), paid: false, pay: 'cash',
+    srcApptId: (fromAppt && fromAppt.id) || '', srcVisitId: (visit && visit.id) || '',
+    note: o.note || '', createdAt: nowISO(), updatedAt: nowISO(), by: (me() || {}).name || ''
+  };
+  db.appts.push(c);
+  audit('حجز استشارة متابعة', ((patient(c.patientId) || {}).name || '') + ' — ' + date + (c.time ? ' ' + c.time : ''));
+  return c;
+}
 
 /* ---------------- حالة المزامنة + نسخ محلية على الموبايل ---------------- */
 const LSYNC_KEY = 'clinic_last_sync';
@@ -1353,6 +1512,8 @@ document.addEventListener('click', async function (ev) {
     case 'set-font': setFont(el.dataset.scale); break;
     case 'set-font-family': setFontFamily(el.dataset.font); break;
     case 'set-paper': setPaper(el.dataset.paper); break;
+    case 'edit-doctor': doctorSheet(id); break;
+    case 'save-doctor': saveDoctor(); break;
     case 'srv-link': srvLinkSheet(); break;
     case 'diag-refresh': render(); break;
     case 'diag-copy': {
@@ -1373,7 +1534,7 @@ document.addEventListener('click', async function (ev) {
     case 'srv-update': srvUpdateCheck(); break;
     case 'srv-update-file': { const i = q('#updFile'); if (i) i.click(); break; }
     case 'srv-rollback': srvRollback(); break;
-    case 'srv-join': window.open(joinUrl(), '_blank'); break;
+    case 'srv-join': { try { if (window.AndroidApp && AndroidApp.openUrl) { AndroidApp.openUrl(joinUrl()); break; } } catch (e) { } window.open(joinUrl(), '_blank'); break; }
     case 'srv-refresh': await srvInfoLoad(true); render(); toast('اتحدث'); break;
     case 'pick-logo': { const i = q('#logoFile'); if (i) i.click(); break; }
     case 'del-logo': { db.clinic.logo = ''; save(); render(); toast('تم مسح اللوجو'); break; }
@@ -1608,6 +1769,19 @@ function boot() {
     srvPush: srvPush,
     srvCard: srvCard,
     diagCard: diagCard,
+    doctorOf: doctorOf,
+    doctorCardHTML: doctorCardHTML,
+    doctorSheet: doctorSheet,
+    doctorsCard: doctorsCard,
+    consultFee: consultFee,
+    consultDays: consultDays,
+    openUrl: openUrl,
+    crowdN: crowdN,
+    crowdMin: crowdMin,
+    consultOfVisit: consultOfVisit,
+    consultsToday: consultsToday,
+    consultsLate: consultsLate,
+    makeConsult: makeConsult,
     diagInfo: diagInfo,
     errBox: errBox,
     srvInfoLoad: srvInfoLoad,
@@ -1677,6 +1851,7 @@ window.addEventListener('unhandledrejection', function (e) { errBox('Promise: ' 
 
 let booted = false;
 function bootOnce() { if (booted) return; booted = true; try { boot(); } catch (e) { errBox(e && (e.stack || e.message) || e); } }
+bindQuickKeys();
 document.addEventListener('DOMContentLoaded', bootOnce);
 if (document.readyState !== 'loading') bootOnce();
 

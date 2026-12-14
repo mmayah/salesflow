@@ -16,6 +16,7 @@ function viewQueue() {
   let rows = list.map(a => {
     const p = A.patient(a.patientId) || {};
     const st = A.STATUS[a.status] || A.STATUS.booked;
+    const isConsult = a.type === 'consult';
     const repeat = A.db.appts.filter(x => x.date === d && x.patientId === a.patientId && x.status !== 'cancelled').length > 1;
     let act = '';
     if (a.status === 'booked') act = A.can('money') ? '<button class="btn sm primary" data-act="receive" data-id="' + a.id + '">استلام ودفع</button>' : '';
@@ -28,9 +29,10 @@ function viewQueue() {
       '<div class="qnum">' + A.esc(a.queueNo) + '</div>' +
       '<div class="qmain">' +
       '<div class="qname"><span class="qn" data-act="openpatient" data-id="' + a.patientId + '">' + A.esc(p.name || '—') + '</span>' + A.chip(st.t, st.c) +
+      (isConsult ? '<span class="chip soft" title="متابعة بعد كشف سابق">استشارة</span>' : '') +
       (repeat ? '<span class="chip soft" title="نفس المريض له دور تاني النهاردة">زيارة تانية</span>' : '') + '</div>' +
       '<div class="qmeta">' + (p.age ? A.esc(p.age) + ' سنة · ' : '') + (p.sex === 'f' ? 'أنثى' : 'ذكر') +
-      ' · ملف ' + A.esc(p.code || '—') + ' · ' + (a.type === 'phone' ? 'تليفون' : 'حضور') +
+      ' · ملف ' + A.esc(p.code || '—') + ' · ' + (a.type === 'phone' ? 'تليفون' : (isConsult ? 'استشارة متابعة' : 'حضور')) +
       (a.time ? ' · ' + A.esc(A.fmtTime(a.time)) : '') + (a.paid ? ' · مدفوع' : '') + '</div>' +
       (act ? '<div class="qacts">' + act + '</div>' : '') +
       '</div>' +
@@ -39,7 +41,47 @@ function viewQueue() {
 
   if (!list.length) rows = A.emptyBox('📋', 'مفيش مرضى في الدور النهاردة', 'اضغط «دور جديد» لما المريض يجي، أو احجز من تبويب «حجز».');
 
-  return '<div class="page">' +
+  /* تنبيه ازدحام الدور */
+  function waitMin(a) {
+    const t = Date.parse(a.updatedAt || a.createdAt || '');
+    if (!t) return 0;
+    return Math.max(0, Math.round((Date.now() - t) / 60000));
+  }
+  const wList = list.filter(a => a.status === 'waiting');
+  const waits = wList.map(waitMin).sort((x, y) => y - x);
+  const maxWait = waits.length ? waits[0] : 0;
+  const avgWait = waits.length ? Math.round(waits.reduce((s, x) => s + x, 0) / waits.length) : 0;
+  const crowded = wList.length >= A.crowdN() || maxWait >= A.crowdMin();
+  const crowdCard = (wList.length > 1)
+    ? '<div class="card' + (crowded ? ' crowd-alert' : '') + '" style="margin-bottom:10px">' +
+      '<div class="r-row"><span>' + (crowded ? '⚠️ الدور زحم' : '⏱️ انتظار الدور') + '</span>' +
+      '<b>' + wList.length + ' مستني · أطول انتظار ' + maxWait + ' د · المتوسط ' + avgWait + ' د</b></div>' +
+      (crowded ? '<div class="muted" style="font-size:12.5px;padding:0 4px 4px">' +
+        (wList.length >= A.crowdN() ? 'العدد وصل ' + wList.length + ' (الحد ' + A.crowdN() + '). ' : '') +
+        (maxWait >= A.crowdMin() ? 'فيه مريض مستني ' + maxWait + ' دقيقة (الحد ' + A.crowdMin() + '). ' : '') +
+        'ممكن تطمن اللي مستني أو توزّعهم على دكتور تاني.</div>' : '') +
+      '</div>'
+    : '';
+  /* تنبيه الاستقبال: استشارات النهاردة والمتأخرة */
+  const cToday = A.consultsToday(), cLate = A.consultsLate();
+  const consultAlert = (cToday.length || cLate.length)
+    ? '<div class="card" style="margin-bottom:10px">' +
+      '<div class="r-row"><span>استشارات النهاردة</span><b>' + cToday.length + '</b></div>' +
+      (cLate.length ? '<div class="r-row"><span style="color:#b45309">استشارات متأخرة (ماجاتش)</span><b style="color:#b45309">' + cLate.length + '</b></div>' +
+        cLate.slice(0, 5).map(function (c) {
+          const p = A.patient(c.patientId) || {};
+          return '<div class="r-row"><span>' + A.esc(p.name || '—') + ' · ' + A.esc(A.fmtDayShort(c.date)) + '</span>' +
+            '<button class="btn ghost sm" data-act="consult-done" data-id="' + c.id + '">جاهز</button></div>';
+        }).join('') : '') +
+      (cToday.length ? cToday.slice(0, 5).map(function (c) {
+        const p = A.patient(c.patientId) || {};
+        return '<div class="r-row"><span>' + A.esc(p.name || '—') + (c.time ? ' · ' + A.esc(A.fmtTime(c.time)) : '') + '</span>' +
+          '<b>' + A.money(c.fee) + '</b></div>';
+      }).join('') : '') +
+      '</div>'
+    : '';
+
+  return '<div class="page">' + crowdCard + consultAlert +
     '<div class="hero">' +
     '<div class="hero-top"><div class="hero-id">' + A.logoHTML('hero-logo') +
     '<div class="hero-meta"><div class="hero-hi" title="' + A.esc(A.db.clinic.name || 'العيادة') + '">' + A.esc(A.db.clinic.name || 'العيادة') + '</div>' +
@@ -154,6 +196,13 @@ function quickVisit(patientId) {
   C.addScreen('queue', viewQueue, 'clinic');
 
   C.addActions({
+    'consult-done': async function (el, id) {
+      const c = A.apptOf(id); if (!c) return;
+      const today = A.dateKey();
+      c.date = today; c.queueNo = A.nextQueue(today); c.status = 'waiting'; c.updatedAt = A.nowISO();
+      A.save(); A.render(); A.audit('استشارة وصلت', (A.patient(c.patientId) || {}).name || '');
+      A.toast('الاستشارة دخلت الدور');
+    },
     "new-walkin": async function (el, id) { receptionSheet(''); },
     "receive": async function (el, id) { receptionSheet(id); },
     "save-walkin": async function (el, id) { saveReception(''); },

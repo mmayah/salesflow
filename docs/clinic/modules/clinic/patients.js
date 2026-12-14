@@ -119,6 +119,8 @@ function viewPatient(id) {
       (lines.length ? '<ul class="rx-mini">' + lines.map(l => '<li>' + A.esc(C.api.lineText(l)) + '</li>').join('') + '</ul>' : '') +
       (v.advice ? '<div class="vc-line"><i>تعليمات:</i> ' + A.esc(v.advice) + '</div>' : '') +
       '<div class="vc-foot"><button class="btn sm ghost" data-act="print-visit" data-id="' + v.id + '">طباعة الروشتة</button>' +
+      '<button class="btn sm ghost" data-act="repeat-visit" data-id="' + v.id + '" title="كشف جديد بنفس الأدوية">إعادة صرف</button>' +
+      (p.phone ? '<button class="btn sm ghost" data-act="wa-visit" data-id="' + v.id + '" title="إرسال ملخص على واتساب">واتساب</button>' : '') +
       '<button class="btn sm ghost" data-act="edit-visit" data-id="' + v.id + '">تعديل</button></div>' +
       '</div>';
   }).join('');
@@ -302,6 +304,44 @@ function printPatientFile(pid) {
     "save-att": async function (el, id) { saveAtt(); },
     "open-att": async function (el, id) { openAtt(id); },
     "print-file": async function (el, id) { printPatientFile(id); A.audit('طباعة ملف طبي', (A.patient(id) || {}).name || ''); },
+    "repeat-visit": async function (el, id) {
+      const v = A.db.visits.find(x => x.id === id); if (!v) return;
+      const p = A.patient(v.patientId); if (!p) return;
+      const n = (v.lines || []).filter(l => l.drugId || l.drugName).length;
+      const ok = await A.uiConfirm('إعادة صرف روشتة', 'هيتفتح كشف جديد لـ ' + p.name + ' بنفس ' + n + ' دواء — تعدّل اللي تحبه قبل الحفظ.', { okText: 'افتح الكشف' });
+      if (!ok) return;
+      const today = A.dateKey();
+      const a = { id: A.uid('a'), patientId: p.id, date: today, time: '', queueNo: A.nextQueue(today),
+        type: 'walkin', status: 'with_doctor', fee: A.num(A.db.settings.fee), paid: false, pay: 'cash',
+        complaint: '', srcVisitId: v.id, createdAt: A.nowISO(), updatedAt: A.nowISO() };
+      A.db.appts.push(a); A.save();
+      const d = C.api.newDraft(a, p);
+      d.lines = (v.lines || []).filter(l => l.drugId || l.drugName).map(l => Object.assign({}, l));
+      if (!d.lines.length) d.lines = [{ drugId: '', dose: '', freq: '', dur: '', route: '', note: '' }];
+      d.diagnosis = v.diagnosis || ''; d.complaint = v.complaint || ''; d.next = '';
+      A.draft = d; A.audit('إعادة صرف روشتة', p.name);
+      A.go('/visit/' + a.id);
+    },
+    "wa-visit": async function (el, id) {
+      const v = A.db.visits.find(x => x.id === id); if (!v) return;
+      const p = A.patient(v.patientId) || {};
+      let ph = String(p.phone || '').replace(/[^0-9]/g, '');
+      if (!ph) { A.toast('مفيش رقم تليفون للمريض'); return; }
+      if (ph.indexOf('00') === 0) ph = ph.slice(2);
+      else if (ph.charAt(0) === '0') ph = '20' + ph.slice(1);
+      else if (ph.indexOf('20') !== 0 && ph.length <= 10) ph = '20' + ph;
+      const doc = A.doctorOf(v);
+      const lines = (v.lines || []).filter(l => l.drugId || l.drugName).map(l => '• ' + C.api.lineText(l)).join('\n');
+      const t = (A.db.clinic.name || 'العيادة') + '\n' +
+        (doc && doc.name ? doc.name + (doc.spec ? ' — ' + doc.spec : '') + '\n' : '') +
+        'المريض: ' + (p.name || '') + '\n' + (v.date ? 'التاريخ: ' + String(v.date).slice(0, 10) + '\n' : '') +
+        (v.diagnosis ? 'التشخيص: ' + v.diagnosis + '\n' : '') +
+        (lines ? 'الأدوية:\n' + lines + '\n' : '') +
+        (v.advice ? 'تعليمات: ' + v.advice + '\n' : '') +
+        (v.next ? 'المتابعة: ' + v.next + '\n' : '');
+      A.audit('إرسال روشتة واتساب', p.name || '');
+      A.openUrl('https://wa.me/' + ph + '?text=' + encodeURIComponent(t));
+    },
     "followup": async function (el, id) { followupSheet(id); },
     "save-followup": async function (el, id) { saveFollowup(); },
   });

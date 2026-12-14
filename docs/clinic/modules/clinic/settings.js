@@ -65,6 +65,14 @@ function viewSettings() {
     A.field('سطر أسفل الروشتة', A.input('footer', c.footer, 'placeholder="مثال: العيادة مفتوحة يوميًا من 5 لـ 10 م"')) +
     '<div class="grid2">' +
     A.field('قيمة الكشف الافتراضية', A.input('fee', s.fee, 'inputmode="decimal"')) +
+    '<div class="grid2">' +
+    A.field('قيمة الاستشارة (المتابعة)', A.input('consultFee', s.consultFee || s.fee, 'inputmode="decimal"'), 'سيبه فاضي أو صفر = نفس قيمة الكشف') +
+    A.field('مدة المتابعة الافتراضية (أيام)', A.input('consultDays', s.consultDays || 7, 'inputmode="numeric"')) +
+    '</div>' +
+    '<div class="grid2">' +
+    A.field('تنبيه ازدحام الدور عند (عدد)', A.input('crowdN', s.crowdN || 8, 'inputmode="numeric"'), 'لو عدد المستنيين وصل للرقم ده') +
+    A.field('أو انتظار أطول من (دقيقة)', A.input('crowdMin', s.crowdMin || 45, 'inputmode="numeric"'), 'لو حد قعد مستني أكتر من كده') +
+    '</div>' +
     A.field('العملة', A.input('currency', s.currency)) +
     '</div>' +
     '<button class="btn primary block" data-act="save-settings">حفظ الإعدادات</button>' +
@@ -96,6 +104,9 @@ function viewSettings() {
     '<p class="hint">نسخة العيادة بتشغّل وحدة العيادة بس. وحدات الهوسبيتال بتتضاف هنا وتشتغل بنفس البرنامج ونفس السيرفر.</p>' +
     '</div>' +
     '<div class="card">' +
+    '<h3>بيانات الطبيب (بتظهر في الروشتة)</h3>' +
+    A.doctorsCard() +
+    '</div><div class="card">' +
     '<h3>سيرفر العيادة</h3>' +
     A.srvCard() +
     A.diagCard() +
@@ -131,6 +142,10 @@ function saveSettings() {
   A.db.clinic.name = f.name; A.db.clinic.doctor = f.doctor; A.db.clinic.spec = f.spec;
   A.db.clinic.phone = f.phone; A.db.clinic.address = f.address; A.db.clinic.footer = f.footer;
   A.db.settings.fee = A.num(f.fee); A.db.settings.currency = f.currency || 'ج.م';
+  A.db.settings.consultFee = A.num(f.consultFee);
+  A.db.settings.consultDays = Math.max(1, A.num(f.consultDays) || 7);
+  A.db.settings.crowdN = Math.max(1, A.num(f.crowdN) || 8);
+  A.db.settings.crowdMin = Math.max(5, A.num(f.crowdMin) || 45);
   A.save(); A.render(); A.audit('تعديل إعدادات العيادة', ''); A.toast('تم حفظ الإعدادات');
 }
 

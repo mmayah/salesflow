@@ -92,6 +92,7 @@ function viewVisit(apptId) {
   return '<div class="page visit-page">' +
     '<div class="page-head"><button class="btn ghost sm" data-act="back">‹ رجوع</button>' +
     '<div class="ph-acts"><button class="btn ghost sm" data-act="openpatient" data-id="' + p.id + '">الملف الطبي</button>' +
+    (a.type === 'consult' ? '<span class="chip soft">استشارة متابعة</span>' : '') +
     '<span class="muted">دور ' + A.esc(a.queueNo) + '</span></div></div>' +
 
     '<div class="pat-head card">' +
@@ -137,11 +138,48 @@ function viewVisit(apptId) {
     '</div>' +
     '</div>' +
 
+    consultCard(p, a) +
     '<div class="sticky-actions">' +
     '<button class="btn ghost" data-act="save-visit" data-finish="0">حفظ</button>' +
     '<button class="btn primary" data-act="save-visit" data-finish="1">حفظ وطباعة</button>' +
     '<button class="btn dark" data-act="save-visit" data-finish="2">إنهاء الكشف</button>' +
     '</div>' +
+    '</div>';
+}
+
+/* كارت الاستشارة: الدكتور يحدد ميعاد المتابعة من التقويم، والسعر افتراضي من الإعدادات */
+function consultCard(p, a) {
+  const existing = A.consultOfVisit(A.draft.id || '');
+  if (existing) {
+    return '<div class="card"><h3>استشارة متابعة محجوزة</h3>' +
+      '<div class="r-row"><span>الميعاد</span><b>' + A.esc(A.fmtDayShort(existing.date)) + (existing.time ? ' · ' + A.esc(A.fmtTime(existing.time)) : '') + '</b></div>' +
+      '<div class="r-row"><span>القيمة</span><b>' + A.money(existing.fee) + '</b></div>' +
+      (existing.note ? '<div class="r-row"><span>ملاحظة</span><b>' + A.esc(existing.note) + '</b></div>' : '') +
+      '<div class="btns" style="margin-top:8px">' +
+      '<button class="btn ghost sm" data-act="consult-cancel" data-id="' + existing.id + '">إلغاء الاستشارة</button>' +
+      '</div></div>';
+  }
+  const d = A.draft;
+  const def = A.consultDays();
+  if (!d.consDate) {
+    const t = new Date(); t.setDate(t.getDate() + def);
+    d.consDate = A.dateKey(t);
+  }
+  if (d.consFee == null || d.consFee === '') d.consFee = A.consultFee();
+  const on = !!d.consOn;
+  return '<div class="card">' +
+    '<h3>استشارة متابعة</h3>' +
+    '<label class="check"><input type="checkbox" data-v="consOn"' + (on ? ' checked' : '') + '> المريض محتاج استشارة متابعة</label>' +
+    (on ? '<div class="grid2" style="margin-top:8px">' +
+      A.field('ميعاد الاستشارة', '<input type="date" data-f="consDate" value="' + A.esc(d.consDate || '') + '">') +
+      A.field('الساعة', '<input type="time" data-f="consTime" value="' + A.esc(d.consTime || '') + '">') +
+      '</div>' +
+      '<div class="grid2">' +
+      A.field('قيمة الاستشارة', A.input('consFee', d.consFee, 'inputmode="decimal"')) +
+      A.field('ملاحظة على الاستشارة (اختياري)', A.input('consNote', d.consNote || '', 'placeholder="مثال: متابعة ضغط"')) +
+      '</div>' +
+      '<p class="hint">الاستشارة هتتحجز كموعد في نفس اليوم المختار، وهتظهر في الدور وفي الروشتة المطبوعة، وقيمتها بتتسجل في الإيراد منفصلة. الافتراضي ' + A.consultDays() + ' يوم — بيتغير من الإعدادات.</p>'
+      : '<p class="hint">لو المريض محتاج متابعة بعد ' + A.consultDays() + ' يوم، علّم الخانة واختار الميعاد من التقويم.</p>') +
     '</div>';
 }
 
@@ -152,7 +190,11 @@ function afterVisitRender() {
     el.addEventListener('input', () => { A.draft[el.dataset.f] = el.value; });
   });
   A.qa('.visit-page [data-v]').forEach(el => {
-    el.addEventListener('change', () => { A.draft[el.dataset.v] = el.checked; });
+    el.addEventListener('change', () => {
+      A.draft[el.dataset.v] = el.checked;
+      /* كارت الاستشارة بيتفتح/يتقفل فورًا */
+      if (el.dataset.v === 'consOn') A.render();
+    });
   });
   A.qa('#rxLines [data-line]').forEach(el => {
     el.addEventListener('change', () => onLineChange(el));
@@ -199,7 +241,7 @@ function saveVisit(mode) {
       return { drugId: l.drugId, drugName: d ? d.name : (l.drugName || ''), dose: l.dose, freq: l.freq, dur: l.dur, route: l.route, note: l.note || '' };
     }),
     advice: A.draft.advice, next: A.draft.next, fee: A.num(A.draft.fee), paid: !!A.draft.paid, pay: A.draft.pay,
-    doctor: A.db.clinic.doctor || '', updatedAt: A.nowISO()
+    doctor: A.db.clinic.doctor || '', doctorId: (A.me() || {}).id || '', updatedAt: A.nowISO()
   };
   if (!v) { v = Object.assign({ id: A.uid('v'), createdAt: A.nowISO() }, data); A.db.visits.push(v); A.draft.id = v.id; }
   else { Object.assign(v, data); }
@@ -209,6 +251,18 @@ function saveVisit(mode) {
     if (mode === 2) a.doneAt = A.nowISO();
     a.updatedAt = A.nowISO();
   }
+  /* استشارة المتابعة: بتتحجز مرة واحدة لكل كشف */
+  if (A.draft.consOn && A.draft.consDate) {
+    const dup = A.consultOfVisit(v.id);
+    if (!dup) {
+      A.makeConsult(a, v, { date: A.draft.consDate, time: A.draft.consTime || '', fee: A.draft.consFee, note: A.draft.consNote || '' });
+    } else {
+      dup.date = A.draft.consDate; dup.time = A.draft.consTime || ''; dup.fee = A.num(A.draft.consFee);
+      dup.note = A.draft.consNote || ''; dup.updatedAt = A.nowISO();
+    }
+  }
+  /* ربط الزيارة بالكشف الأصلي لو دي استشارة */
+  if (a && a.type === 'consult' && a.srcApptId) { v.srcApptId = a.srcApptId; v.isConsult = true; }
   A.save();
   A.audit(mode === 2 ? 'إنهاء كشف' : 'حفظ زيارة', (A.patient(v.patientId) || {}).name || '');
   A.uiAlert('success', mode === 2 ? 'تم إنهاء الكشف' : 'تم حفظ الزيارة', 'الروشتة جاهزة للطباعة من ملف المريض.');
@@ -241,8 +295,7 @@ function printVisit(visitId) {
     '<div class="rx-sheet">' +
     '<div class="rx-h">' +
     '<div class="rx-h-l">' + A.logoHTML('rx-logo') + '<div><div class="rx-cname">' + A.esc(c.name || 'العيادة') + '</div>' +
-    '<div class="rx-cdoc">' + A.esc(c.doctor || '') + (c.spec ? ' — ' + A.esc(c.spec) : '') + '</div>' +
-    '<div class="rx-cmeta">' + A.esc(c.address || '') + (c.phone ? ' · ت: ' + A.esc(c.phone) : '') + '</div></div></div>' +
+    A.doctorCardHTML(A.doctorOf(v)) + '</div></div>' +
     '<div class="rx-h-r"><div class="rx-rx">Rx</div></div>' +
     '</div>' +
     '<div class="rx-pt">' +
@@ -258,6 +311,13 @@ function printVisit(visitId) {
     '<tbody>' + rows + '</tbody></table>' +
     (v.advice ? '<div class="rx-advice"><b>تعليمات:</b> ' + A.esc(v.advice) + '</div>' : '') +
     (v.next ? '<div class="rx-advice"><b>المتابعة:</b> ' + A.esc(v.next) + '</div>' : '') +
+    (function () {
+      const c = A.consultOfVisit(v.id);
+      if (!c) return '';
+      return '<div class="rx-advice" style="border:1.5px solid #111;padding:6px 10px;margin-top:6px">' +
+        '<b>ميعاد الاستشارة:</b> ' + A.esc(A.fmtDay(c.date)) + (c.time ? ' — الساعة ' + A.esc(A.fmtTime(c.time)) : '') +
+        (c.note ? ' · ' + A.esc(c.note) : '') + '</div>';
+    })() +
     '<div class="rx-foot"><div class="rx-sign">توقيع الطبيب: ______________________</div>' +
     '<div class="rx-cfoot">' + A.esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div>' +
     '</div>';
@@ -271,6 +331,8 @@ function printTicket(apptId) {
   const c = A.db.clinic;
   const html = '<div class="ticket">' + A.logoHTML('t-logo') +
     '<div class="t-name">' + A.esc(c.name || 'العيادة') + '</div>' +
+    (function () { const d = A.doctorOf(a); return '<div class="t-doc">' + A.esc((d.title ? d.title + ' ' : '') + d.name) + (d.spec ? ' — ' + A.esc(d.spec) : '') + '</div>' +
+      (d.hours ? '<div class="t-doc" style="font-weight:400">' + A.esc(d.hours) + '</div>' : ''); })() +
     '<div class="t-lbl">رقم الدور</div>' +
     '<div class="t-num">' + A.esc(a.queueNo) + '</div>' +
     '<div class="t-p">' + A.esc(p.name || '') + '</div>' +
