@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.46';
+const APP_VER='0.36.47';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2878,10 +2878,18 @@ function VContracts(){const s=store();
  const _discT=r2(subs.reduce((t,m)=>t+(+m.discUsed||0),0));
  const disc=(s.invoices||[]).filter(v=>!v.deleted).reduce((t,v)=>t+invCtDisc(s,v),0);
  const soon=act.filter(m=>m.end&&String(m.end)<=addDays(TODAY(),30));
+ const _hasTypes=types.length>0;
  let h='<div class=mtop><h3>'+ICO.users+' العضويات والعقود</h3>'
-  +(canAct('expense')?'<button class=add onclick="ctSubAdd()">➕ مشترك/موظف</button> <button class="add sm grey" onclick="ctTypeAdd()">➕ نوع عقد</button>':'')+'</div>';
+  +(canAct('expense')?'<button class=add onclick="ctTypeAdd()">١) نوع اشتراك جديد</button> <button class="add sm '+(types.length?'':'grey')+'" onclick="ctSubAdd()">٢) إضافة مشترك</button>':'')+'</div>';
+ h+='<div class=panel style="background:#f8fafc;border-color:#cbd5e1"><b>الخطوات بالترتيب:</b>'
+  +'<ol class=hint style="margin:6px 18px 0 0;padding:0">'
+  +'<li><b>اعمل نوع اشتراك</b> الأول (زرار «١) نوع اشتراك جديد»): الاسم · السعر السنوي · المدة · نسب الخصم أو بنود الباكدج.</li>'
+  +'<li><b>أضف المشترك</b> (زرار «٢) إضافة مشترك»): اختار النوع، واربطه بملف مريض — الربط هو اللي بيخلي الخصم يتطبق في الفاتورة.</li>'
+  +'<li><b>سجّل الدفع</b> من شاشة المشترك (كارت) أو من الخزينة، وبعدها أي فاتورة للمريض ده الخصم بينزل لوحده في سطر «خصم اشتراك».</li></ol>'
+  +(_hasTypes?'':'<p class=hint style="color:#b42318"><b>مفيش أنواع اشتراك لسه — ابدأ بالخطوة ١.</b></p>')
+  +'</div>';
  h+='<p class=hint>ثلاثة أنواع: عضوية فردية/عائلية · عقد شركة لموظفيها · باكدج بنود مدفوعة مقدمًا. الخصم يُحسب تلقائيًا في الفاتورة في سطر منفصل، ولا يُطبق خصمان على البند نفسه.</p>';
- h+='<p class=hint><b>محاسبيًا:</b> قيمة العقد تُحسب إيرادًا بتاريخ الدفع، ولا يوجد استرداد بعد ١٤ يومًا من الدفع.</p>';
+ h+='<p class=hint><b>محاسبيًا:</b> قيمة الاشتراك تُسجل «إيرادات مقدمة» يوم الدفع، وتتحول إيراد شهر بشهر تلقائيًا — مش إيراد مرة واحدة.</p>';
  h+='<div class=cards><div class=card><small>مشتركون نشطون</small><b>'+act.length+'</b></div>'
   +'<div class=card><small>إيراد العقود</small><b>'+num(rev)+'</b></div>'
   +'<div class=card><small>خصومات تحملها المستشفى</small><b>'+num(disc)+'</b></div>'
@@ -2990,17 +2998,17 @@ function ctNextNo(s){let mx=0;for(const m of (s.subs||[])){const n=+String(m.no|
 window.ctSubAdd=async()=>{const s=store();if(!canAct('expense'))return toast('غير مسموح');
  const types=(s.ctTypes||[]).filter(x=>!x.deleted);
  if(!types.length)return warn('أضف نوع عقد أولًا','لا توجد أنواع');
- const ti=await prompt2('رقم النوع: '+types.map(t=>t.id+'='+t.name).join(' · '),String(types[0].id));if(ti===null)return;
- const t=ctType(s,+ti);if(!t)return warn('نوع غير صحيح','النوع');
+ const _pick=await promptSel('١) نوع الاشتراك',types.map(t=>t.name),types[0].name);if(_pick===null)return;
+ const t=types.find(x=>x.name===_pick);if(!t)return warn('اختر نوع من القائمة','النوع');
  /* 0.36.10: ربط المشترك بملف مريض من أول لحظة */
  const _ps=(s.patients||[]).filter(p=>!p.deleted).slice(-400);
  let _pid=0;
  if(_ps.length){const _opts=['بدون ربط'].concat(_ps.map(p=>p.name+(p.no?' — '+p.no:'')));
-  const _pk=await promptSel('اربط المشترك بملف مريض (ليعمل الخصم تلقائيًا)',_opts,'بدون ربط');
+  const _pk=await promptSel('٢) اربط المشترك بملف مريض (الربط هو اللي بيخلي الخصم ينزل في الفاتورة)',_opts,'بدون ربط');
   if(_pk===null)return;
   if(_pk!=='بدون ربط'){const _p=_ps.find(x=>(x.name+(x.no?' — '+x.no:''))===_pk);if(_p)_pid=+_p.id}}
  const _pn=_pid?(pat(s,_pid)||{}).name:'';
- const name=await prompt2(t.kind==='شركات'?'اسم الشركة/المصنع/المدرسة':'اسم المشترك',_pn||'');if(name===null||!String(name).trim())return;
+ const name=await prompt2('٣) '+(t.kind==='شركات'?'اسم الشركة/المصنع/المدرسة':'اسم المشترك'),_pn||'');if(name===null||!String(name).trim())return;
  const phone=await prompt2('الهاتف','');if(phone===null)return;
  const count=await prompt2('عدد المشمولين (موظفين/أفراد)','1');if(count===null)return;
  const start=await prompt2('تاريخ البداية (سنة-شهر-يوم)',TODAY());if(start===null)return;
@@ -5079,8 +5087,13 @@ function VInvNew(){const s=store(),c=s.cfg;
  if(invPid&&!d.patient)d.patient=+invPid;
  const p=d.patient?pat(s,+d.patient):null;
  const sub=invSub(d),net=Math.max(0,r2(sub-(+d.disc||0)));
+ /* 0.36.47: معاينة خصم الاشتراك قبل الحفظ عشان الموظف يشوفه */
+ let _ctPrev=null;
+ if(p){try{const _c=ctDiscCalc(s,{patient:+d.patient,items:d.items||[]});if(_c)_ctPrev=_c}catch(e){}}
  let h='<div class=crumb><a href="#" onclick="invDraft=null;invPid=null;go(\'invoices\');return false">← الفواتير</a></div>'
   +'<div class=wlcm>🧾 فاتورة جديدة <small>· رقم '+esc(+c.invno||1)+'</small></div>';
+ if(_ctPrev)h+='<div class="panel" style="border-color:#0f7b4f;background:#f0fdf4"><b style="color:#0f7b4f">مريض مشترك — «'+esc(_ctPrev.type.name||'باقة')+'»</b>'
+  +'<p class=hint>خصم الاشتراك: <b>'+num(_ctPrev.amt)+' ج</b> ('+_ctPrev.detail.map(x=>esc(x.name)+' '+x.rate+'%').join(' · ')+') — بينزل تلقائي في سطر «خصم اشتراك» عند الحفظ.</p></div>';
  /* اختيار المريض */
  if(!p){
   const q=(d.q||'').trim().toLowerCase();
