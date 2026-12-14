@@ -853,7 +853,17 @@ function printFoot() {
   const p = db.settings.devPhone || '01023909945';
   return '<div class="print-foot">' + gamaMark('gama-xs') + '<span>' + esc(n) + ' — ' + esc(p) + '</span></div>';
 }
+function closeOverlays() {
+  try { document.querySelectorAll('.swal-bg,.swal,.toast-box').forEach(function (el) { el.remove(); }); } catch (e) { }
+  try {
+    const host = q('#sheetHost');
+    if (host) { host.innerHTML = ''; host.classList.remove('on'); }
+    const t = q('#toast'); if (t) { t.innerHTML = ''; t.classList.remove('on'); }
+    document.body.classList.remove('locked');
+  } catch (e) { }
+}
 function beginPrint(html, mode) {
+  closeOverlays();
   applyPaper(mode || 'a4');
   q('#print').innerHTML = '<div class="print-body">' + html + '</div>' + printFoot();
   document.documentElement.classList.add('printing');

@@ -322,7 +322,8 @@ html.dark .brand-name{color:#5eead4}
 
 @media print{
   html,body,html.dark,html.dark body{background:#fff!important;color:#111!important;padding:0;margin:0}
-  #app,#appFoot,#tabbar,#sheetHost,#toast{display:none!important}
+  body > *:not(#print){display:none!important}
+  .swal-bg,.swal,.swal-box,.toast-box,#toast,#sheetHost,#app,#appFoot,#tabbar,.gq-wrap,.sheet{display:none!important;visibility:hidden!important}
   #print,#print *{color:#111}
   .rx-cname,.t-name,.pf-title{color:var(--primary-d)!important}
   .rx-table th{background:var(--primary-d)!important;color:#fff!important}
