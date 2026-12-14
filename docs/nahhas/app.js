@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.57';
+const APP_VER='0.36.58';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2461,8 +2461,13 @@ window.bankAdd=async()=>{if(!canAct('cashEdit'))return toast('غير مسموح'
 window.bankDel=async id=>{const s=store(),b=(s.banks||[]).find(x=>+x.id===id);if(!b)return;
  if(!canAct('cashEdit'))return toast('غير مسموح');
  if((s.banks||[]).filter(x=>x.active!==0).length<=1)return warn('يجب أن تبقى خزنة واحدة على الأقل','غير ممكن');
- if(!(await ask('«'+b.name+'» هتتقفل ومش هتظهر في القائمة.','حذف الخزنة؟','احذف')))return;
- b.active=0;save(s);render();toast('اتقفلت')};
+ if(!(await ask('«'+b.name+'» هتتقفل ومش هتظهر في القائمة — رصيدها وحركتها هتفضل في الدفتر.','إقفال الخزنة؟','كمّل')))return;
+ /* 0.36.58: إقفال الخزنة بسبب مسجل */
+ const why=await prompt2('سبب إقفال الخزنة (إجباري)','');if(why===null)return;
+ if(!String(why).trim())return warn('لازم تكتب سبب الإقفال','السبب');
+ b.active=0;b.stopReason=String(why).trim();b.stopBy=(curUser()||{}).name||'';b.stopAt=NOWT();
+ AUD('cancel','خزنة',b.id,'إقفال الخزنة '+b.name+' — السبب: '+b.stopReason);
+ save(s);render();toast('اتقفلت الخزنة')};
 window.printBanks=()=>{const s=store(),list=(s.banks||[]).filter(b=>b.active!==0);
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
  const body='<table class="inv-tbl"><thead><tr><th>الاسم</th><th>النوع</th><th>رقم الحساب</th><th>رصيد بداية التشغيل</th></tr></thead><tbody>'
@@ -8437,9 +8442,9 @@ function VLabResult(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
  const ats=(o.files||[]);
  h+='<div class=sec><h3>📎 مرفقات النتيجة ('+ats.length+')</h3>';
  h+=ats.length?ats.map((f2,ix)=>'<div class=invrow><span class=no>'+esc(f2.name||'ملف')+'</span>'
-   +'<span class=m><small>'+esc(f2.at||'')+' — '+esc(f2.by||'')+'</small></span>'
-   +'<button class="add sm" onclick="labFileOpen('+o.id+','+ix+')">فتح</button> '
-   +(canAct('labResult')?'<button class="add sm grey" onclick="labFileDel('+o.id+','+ix+')">حذف</button>':'')+'</div>').join('')
+   +'<span class=m><small>'+esc(f2.at||'')+' — '+esc(f2.by||'')+(f2.canceled?' — <b style="color:#b42318">ملغي: '+esc(f2.cancelReason||'')+'</b>':'')+'</small></span>'
+   +(f2.canceled?'':('<button class="add sm" onclick="labFileOpen('+o.id+','+ix+')">فتح</button> '
+   +(canAct('labResult')?'<button class="add sm grey" onclick="labFileDel('+o.id+','+ix+')">إلغاء</button>':'')))+'</div>').join('')
   :'<p class=hint>لا توجد مرفقات.</p>';
  if(canAct('labResult'))h+='<button class="add sm" onclick="labFileUp('+o.id+')">📎 إضافة مرفق (صورة/PDF)</button>';
  h+='</div>';
@@ -8461,9 +8466,14 @@ window.labFileOpen=(id,ix)=>{const s=store(),o=(s.orders||[]).find(x=>+x.id===+i
  w.document.close()};
 window.labFileDel=async(id,ix)=>{const s=store(),o=(s.orders||[]).find(x=>+x.id===+id);if(!o||!o.files||!o.files[ix])return;
  if(!canAct('labResult'))return toast('غير مسموح');
- if(!(await ask('هيتشال المرفق من الطلب.','حذف مرفق؟','احذف')))return;
- const nm=o.files[ix].name;o.files.splice(ix,1);
- AUD('del','طلب',o.id,'حذف مرفق نتيجة — '+nm);save(s);render();toast('اتشال المرفق')};
+ const f2=o.files[ix];if(f2.canceled)return toast('المرفق ملغي بالفعل');
+ /* 0.36.58: ممنوع الحذف النهائي — إلغاء بسبب والسطر يفضل في الطلب */
+ if(!(await ask('المرفق «'+esc(f2.name||'')+'» هيتلغي بسبب ويفضل مسجل في الطلب (مش هيتفتح تاني).','إلغاء المرفق؟','كمّل')))return;
+ const why=await prompt2('سبب إلغاء المرفق (إجباري)','');if(why===null)return;
+ if(!String(why).trim())return warn('لازم تكتب سبب الإلغاء','سبب الإلغاء');
+ f2.canceled=1;f2.cancelReason=String(why).trim();f2.cancelBy=(curUser()||{}).name||'';f2.cancelAt=NOWT();
+ AUD('cancel','طلب',o.id,'إلغاء مرفق نتيجة '+f2.name+' — السبب: '+f2.cancelReason);
+ save(s);render();toast('اتلغى المرفق والسجل محفوظ')};
 window.labSaveResult=function(ev,id){ev.preventDefault();
  if(!canAct('labResult'))return toast('غير مسموح');
  const s=store(),o=(s.orders||[]).find(x=>x.id===+id);if(!o)return;
