@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.25';
+const APP_VER='0.36.26';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -6985,16 +6985,22 @@ const ACCC={cash:'1100',bank:'1110',patAr:'1200',compAr:'1210',stock:'1300',advE
 const accByCode=(s,c)=>(s.accounts||[]).find(a=>String(a.code)===String(c))||null;
 const accIdOf=(s,c)=>{const a=accByCode(s,c);return a?a.id:0};
 /* 0.36.5: إنشاء حساب تلقائيًا لو غير موجود (ضريبة، أرصدة افتتاحية) */
+const NH_ACCWARN={};
 function ensureAcc(s,code,name,type,nature){
  s.accounts=s.accounts||[];
  const want=String(name||'').trim();
  const newId=()=>(s.accounts.reduce((m,a)=>Math.max(m,+a.id||0),0))+1;
+ /* 0.36.26: الاسم المكرر على كود تاني ممنوع — بنرجّع الحساب الموجود بدل ما نعمل توأم */
+ const byNameFirst=(s.accounts||[]).find(a=>String(a.name||'').trim()===want);
+ if(byNameFirst){
+  if(String(byNameFirst.code)!==String(code))NH_ACCWARN['dupname:'+want]=String(byNameFirst.code);
+  return byNameFirst.id}
  const byCode=accByCode(s,code);
  if(byCode){
   /* 0.36.25: الكود لوحده مش كفاية — لازم الاسم يطابق كمان */
   if(String(byCode.name||'').trim()===want)return byCode.id;
-  const byName=(s.accounts||[]).find(a=>String(a.name||'').trim()===want);
-  if(byName)return byName.id;
+  const byName2=(s.accounts||[]).find(a=>String(a.name||'').trim()===want);
+  if(byName2)return byName2.id;
   const base=String(code).replace(/\D/g,'');
   let free='';
   for(let i=1;i<100&&!free;i++){
@@ -7208,6 +7214,11 @@ function VAcc(){const s=store(),m=repMonth,r=accRange(m);
  const advB=accBalOf(M,accIdOf(s,ACCC.advEmp));
  const L=ledger(s),inM=L.filter(e=>e.date>=r.from&&e.date<=r.to);
  let h='<div class=mtop><h3>🧮 الحسابات والأرباح</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
+ const _seenNm={},_dupNm=[];
+ (s.accounts||[]).forEach(a=>{const k=String(a.name||'').trim();if(!k)return;
+  if(_seenNm[k])_dupNm.push(k+' ('+_seenNm[k]+' · '+a.code+')');else _seenNm[k]=a.code});
+ if(_dupNm.length)h+='<div class="panel" style="border-color:#c00"><b style="color:#c00">تنبيه: أسماء حسابات مكررة على أكواد مختلفة</b>'
+  +'<p class=hint>'+esc(_dupNm.slice(0,10).join(' · '))+' — لازم يتوحدوا في حساب واحد عشان التقارير تطلع صح.</p></div>';
  h+='<div class=cards><div class=card><small>إيرادات '+mname(m)+'</small><b>'+num(tr)+'</b></div>'
   +'<div class=card><small>مصاريف '+mname(m)+'</small><b class="'+(te?'over':'')+'">'+num(te)+'</b></div>'
   +'<div class=card><small>صافي '+mname(m)+' (استحقاق)</small><b class="'+(net<0?'over':'')+'">'+num(net)+'</b><small class=hint>إيراد مستحق ناقص مصروف — غير صافي التقارير (نقدي)</small></div>'
