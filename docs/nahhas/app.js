@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.43';
+const APP_VER='0.36.44';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -224,7 +224,7 @@ const patRetCredit=(s,pid)=>{const rs=r2((s.returns||[]).filter(r=>+r.patient===
  return r2(rs-used-cash)};
 const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-invPaid(s,o)-retUseOf(o));
 /* 0.36.32: مصدر واحد لأرقام المدير — كل الشاشات بتنادي على الدالتين دول */
-const patDues=s=>r2((s.invoices||[]).filter(v=>!v.canceled&&!v.deleted).reduce((t,v)=>t+invDue(s,v),0));
+const patDues=s=>r2((s.invoices||[]).filter(v=>!v.canceled&&!v.deleted).reduce((t,v)=>t+Math.max(0,invDue(s,v)),0));
 function cashIn(s,date,monthFilter){
  const inD=date?((d)=>String(d||'').slice(0,10)===date):(monthFilter?((d)=>String(d||'').slice(0,7)===monthFilter):(()=>true));
  const pays=r2((s.pays||[]).filter(p=>inD(p.date)).reduce((x,p)=>x+(+p.amt||0),0));
@@ -7555,7 +7555,10 @@ function ledger(s){
  /* ١) الفواتير: خزينة/مدينون مقابل إيراد موزّع على مراكز التكلفة */
  (s.invoices||[]).forEach(v=>{
   const tot=invTotal(v);if(!(tot>0))return;
-  const paid=r2(+v.paid||0),comp=r2(+v.compShare||0),ar=r2(tot-paid-comp);
+  const paid=r2(+v.paid||0);
+  /* 0.36.44: تحصيل أكبر من إجمالي الفاتورة مايكسرش القيد — الزيادة بتروح رصيد دائن للمريض */
+  const overpay=paid>tot+0.001?r2(paid-tot):0;
+  const comp=r2(+v.compShare||0),ar=r2(tot-r2(Math.min(paid,tot))-comp);
   const L=[];
   if(paid>0)L.push({acc:cash,dr:paid});
   if(comp>0)L.push({acc:compAr,dr:comp});
@@ -7574,6 +7577,7 @@ function ledger(s){
     done=r2(done+amt);if(amt>0)L.push({acc:C(code),cr:amt})})}
   /* 0.36.5: الضريبة تروح حساب مستحق (التزام) بدل ما تتحسب إيراد */
   if(vatAmt>0){const vatAcc=accByCode(s,'2210');L.push({acc:vatAcc?vatAcc.id:C(ACCC.otherAp),cr:vatAmt});}
+  if(overpay>0)L.push({acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),cr:overpay});
   const p=pat(s,v.patient);
   push(v.date,'فاتورة '+(v.no||v.id)+(p?' — '+p.name:''),'inv:'+v.id,L)});
  /* ١.ب) تحصيلات العقود والعضويات: إيراد منفصل */
@@ -7593,7 +7597,16 @@ function ledger(s){
   else if(tx.kind==='adjust'&&amt<0)push(tx.date,'عجز تسوية عهدة — '+pname,'ptyadj:'+tx.id,[{acc:eAcc,dr:r2(-amt)},{acc:pAcc,cr:r2(-amt)}])});
  /* ٢) تحصيل المرضى */
  (s.pays||[]).forEach(py=>{if(!(+py.amt>0)||py.kind==='contract')return;
-  push(py.date,'تحصيل فاتورة','pay:'+py.id,[{acc:cash,dr:+py.amt},{acc:patAr,cr:+py.amt}])});
+  /* 0.36.44: التحصيل مقسوم — الجزء اللي جوّه الفاتورة يقفل مدينون، والزيادة دفعة مقدمة (التزام) */
+  const _inv=(s.invoices||[]).find(x=>+x.id===+py.invoice);
+  const _tot=_inv?r2(invTotal(_inv)):0;
+  const _paidBefore=r2((s.pays||[]).filter(q=>+q.invoice===+py.invoice&&(+q.id<+py.id)).reduce((t,q)=>t+(+q.amt||0),0))+(+((_inv||{}).paid)||0);
+  const _room=r2(Math.max(0,_tot-_paidBefore));
+  const _inPart=r2(Math.min(+py.amt||0,_room)),_exPart=r2((+py.amt||0)-_inPart);
+  const _L=[{acc:cash,dr:+py.amt}];
+  if(_inPart>0)_L.push({acc:patAr,cr:_inPart});
+  if(_exPart>0)_L.push({acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),cr:_exPart});
+  push(py.date,'تحصيل فاتورة','pay:'+py.id,_L)});
  /* ٢.ب) مرتجعات: تخفيض الإيراد مقابل تخفيض مدينون المرضى (أو رصيد للمريض) */
  (s.returns||[]).forEach(r=>{const amt=r2(+r.amt||0);if(!(amt>0))return;
   const v=invById(s,r.inv);const fname=((r.items||[])[0]||{}).name;
@@ -7622,7 +7635,8 @@ function ledger(s){
   else push(cl.date,'زيادة خزنة غير مفسّرة يوم '+fdate(cl.date),'close:'+cl.id,[{acc:cash,dr:d},{acc:_otherAp,cr:d}])});
  /* ٢.هـ) رد نقدي لمرتجع: بيقلل رصيد المريض وبيطلع من الخزنة */
  (s.refunds||[]).forEach(rf=>{const amt=r2(+rf.amt||0);if(!(amt>0))return;
-  push(rf.date,'رد نقدي مرتجع','rf:'+rf.id,[{acc:patAr,dr:amt},{acc:cash,cr:amt}])});
+  /* 0.36.44: الرد النقدي بيقفل «دفعات مقدمة من المرضى» مش مدينون الفواتير */
+  push(rf.date,'رد نقدي مرتجع','rf:'+rf.id,[{acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),dr:amt},{acc:cash,cr:amt}])});
  /* ٣) تحصيل الشركات والتأمين */
  (s.compPays||[]).forEach(cp=>{if(!(+cp.amt>0))return;
   push(cp.date,'تحصيل من شركة/تأمين','cpay:'+cp.id,[{acc:cash,dr:+cp.amt},{acc:compAr,cr:+cp.amt}])});
@@ -7707,7 +7721,13 @@ function auditBooks(s){
  try{ledger(s);(NHLEDGER_BAD||[]).forEach(x=>push('entry','قيد مرفوض ('+x.src+') '+(x.desc||'')+' — '+x.why))}catch(e){push('entry','تعذر فحص القيود')}
  /* 0.36.32: مستحق المرضى لازم يطابق حساب المرضى في الدفتر */
  try{const _pd=patDues(s),_pa=accBalOf(M,accIdOf(s,ACCC.patAr));
-  if(Math.abs(r2(_pd-_pa))>0.01)push('ar','مستحق المرضى '+num(_pd)+' ج · حساب المرضى في الدفتر '+num(_pa)+' ج · الفرق '+num(r2(_pd-_pa))+' ج')}catch(e){}
+  if(Math.abs(r2(_pd-_pa))>0.01){
+   const _ov=(s.invoices||[]).map(v=>{const t=r2(invTotal(v));const p=r2(invPaid(s,v));
+     return p>t+0.01?{no:v.no,amt:r2(p-t)}:null}).filter(Boolean);
+   const _rf=(s.refunds||[]).filter(r=>!(s.returns||[]).some(x=>+x.id===+r.ret));
+   push('ar','مستحق المرضى '+num(_pd)+' ج · حساب المرضى في الدفتر '+num(_pa)+' ج · الفرق '+num(r2(_pd-_pa))+' ج');
+   if(_ov.length)push('ar','منها فواتير مدفوعة أكتر من إجماليها: '+_ov.map(x=>'#'+x.no+' ('+num(x.amt)+' ج)').join(' · '));
+   if(_rf.length)push('ar','ومنها ردود نقدية بدون مرتجع مقابل: '+num(r2(_rf.reduce((t,r)=>t+(+r.amt||0),0)))+' ج في '+_rf.length+' حركة')}}catch(e){}
  /* كل تحصيل لازم يخص فاتورة موجودة، وكل فاتورة مدفوعة لازم يكون لها قيد */
  try{
   const invIds={};(s.invoices||[]).forEach(v=>invIds[+v.id]=v);
