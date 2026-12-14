@@ -892,3 +892,13 @@ h3 svg,.sec h3 svg,.mtop h3 svg{width:18px;height:18px;vertical-align:-3px;flex:
 .org-sub li{background:none;border:0;padding:2px 0;margin:0;font-weight:500;font-size:.66rem;color:#4a5a72;text-align:center}
 .org-sub li i{font-style:normal;color:#7c8899}
 @media print{.org-flag{color:#2f9e44}.org-flag.plan{display:none}}
+
+/* ===== 0.36.5: دليل الشاشة ===== */
+#gdbtn{position:fixed;left:12px;bottom:96px;z-index:60}
+.gbtn{width:40px;height:40px;border-radius:50%;border:0;background:#2C58B7;color:#fff;font-size:1.15rem;font-weight:800;box-shadow:0 4px 12px rgba(20,40,80,.28);cursor:pointer}
+.gdwrap{position:fixed;inset:0;background:rgba(8,18,36,.55);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
+.gdb{background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:82vh;overflow:auto;padding:14px 16px}
+.gdhd{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px;font-size:1.02rem}
+.gdol{margin:0;padding-inline-start:20px;line-height:1.9;font-size:.92rem}
+.gdft{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:520px){#gdbtn{bottom:92px;left:10px}.gbtn{width:36px;height:36px}}
