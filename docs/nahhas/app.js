@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.12';
+const APP_VER='0.36.14';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2209,7 +2209,7 @@ window.guideBtn=()=>{const s=store(),off=!!((s.cfg&&s.cfg.ui)||{}).guideOff;
  return '<button class="gbtn noprint" onclick="showGuide()" title="دليل الشاشة">؟</button>'};
 /* ===== 0.36.5: العضويات والعقود (عضوية فردية/عائلية · عقود شركات · باكدجات) ===== */
 const CT_KINDS=['فردي','عائلي','شركات','باكدج'];
-const CT_RATES=[{k:'Exam',t:'كشف'},{k:'Surg',t:'عمليات'},{k:'Lab',t:'تحاليل وأشعة'},{k:'Room',t:'إقامة/غرفة'}];
+const CT_RATES=[{k:'Exam',t:'كشف'},{k:'Surg',t:'عمليات'},{k:'Lab',t:'تحاليل'},{k:'Ash',t:'أشعة'},{k:'Room',t:'إقامة/غرفة'},{k:'Meal',t:'وجبات'}];
 function ctAddMonths(iso,n){const d=new Date(String(iso)+'T00:00:00');if(isNaN(d))return iso;
  d.setMonth(d.getMonth()+(+n||12));const p=x=>String(x).padStart(2,'0');
  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
@@ -2217,9 +2217,21 @@ function ctType(s,id){return (s.ctTypes||[]).find(x=>+x.id===+id)||null}
 function ctTypeName(s,id){const t=ctType(s,id);return t?t.name:''}
 function ctStatus(m){if(!m)return 'canceled';if(m.status==='canceled')return 'canceled';
  if(m.end&&String(m.end)<TODAY())return 'expired';return 'active'}
+/* 0.36.13: هل الاشتراك متسدد ولا مستحق الدفع */
+function ctDue(s,m){const t=ctType(s,m.type)||{};
+ const price=r2(+t.price||0);
+ const paid=r2((s.pays||[]).filter(p=>p.kind==='contract'&&+p.ct===+m.id).reduce((x,p)=>x+(+p.amt||0),0));
+ return {price:price,paid:paid,due:r2(Math.max(0,price-paid)),ok:paid>=price-0.01}}
+function ctStateTxt(s,m){const st=ctStatus(m),d=ctDue(s,m);
+ if(st==='canceled')return {k:'canceled',t:'ملغي',cls:'over'};
+ if(st==='expired')return {k:'expired',t:'منتهي',cls:'over'};
+ if(!d.ok)return {k:'due',t:'مستحق الدفع',cls:'over'};
+ return {k:'active',t:'ساري',cls:'ok'}}
 function ctLineKind(s,name){const sv=(s.services||[]).find(x=>x.name===name)||{},cat=String(sv.cat||''),n=String(name||'');
  if(/عملي|جراح/.test(n))return 'Surg';
- if(cat==='تحاليل'||cat==='أشعة'||/تحليل|أشعة|أشعه|سونار|رسم/.test(n))return 'Lab';
+ if(/وجب|وجبة|فطار|غداء|عشاء|سناك/.test(n)||cat==='وجبات')return 'Meal';
+ if(cat==='أشعة'||/أشعة|أشعه|سونار|رسم/.test(n))return 'Ash';
+ if(cat==='تحاليل'||/تحليل/.test(n))return 'Lab';
  if(/إقامة|غرفة|سرير/.test(n))return 'Room';
  if(/كشف|استشار|زيارة|متابعة/.test(n)||cat==='عيادات'||cat==='خدمات')return 'Exam';
  return ''}
@@ -2261,7 +2273,8 @@ function VContracts(){const s=store();
  else h+='<div class=sec><h3>أنواع العقود</h3><table class=ptbl><tr><th>النوع</th><th>الفئة</th><th>القيمة</th><th>المدة</th><th>كشف</th><th>عمليات</th><th>تحاليل</th><th>إقامة</th><th>بنود الباكدج</th><th></th></tr>'
   +types.map(t=>'<tr><td><b>'+esc(t.name)+'</b></td><td>'+esc(t.kind||'—')+'</td><td>'+num(t.price||0)+'</td><td>'+(+t.months||12)+' شهر</td>'
    +'<td>'+(t.kind==='باكدج'?'—':num(t.disExam||0)+'%')+'</td><td>'+(t.kind==='باكدج'?'—':num(t.disSurg||0)+'%')+'</td>'
-   +'<td>'+(t.kind==='باكدج'?'—':num(t.disLab||0)+'%')+'</td><td>'+(t.kind==='باكدج'?'—':num(t.disRoom||0)+'%')+'</td>'
+   +'<td>'+(t.kind==='باكدج'?'—':num(t.disLab||0)+'%')+'</td><td>'+(t.kind==='باكدج'?'—':num(t.disAsh||0)+'%')+'</td>'
+   +'<td>'+(t.kind==='باكدج'?'—':num(t.disRoom||0)+'%')+'</td><td>'+(t.kind==='باكدج'?'—':num(t.disMeal||0)+'%')+'</td>'
    +'<td>'+(t.kind==='باكدج'?((t.items||[]).length+' بند'):'—')+'</td>'
    +'<td>'+(canAct('expense')?'<button class="add sm grey" onclick="ctTypeEdit('+t.id+')">تعديل</button> <button class="x" onclick="ctTypeDel('+t.id+')">✕</button>':'')+'</td></tr>').join('')+'</table></div>';
  h+='<div class=sec><h3>المشتركون ('+subs.length+')</h3>';
@@ -2273,7 +2286,7 @@ function VContracts(){const s=store();
    return '<tr><td dir=ltr>'+esc(m.no||'—')+'</td><td><b>'+esc(m.name)+'</b>'+(+m.count>1?' <small>('+m.count+' أفراد)</small>':'')
     +(_pat?'<br><small class=ok>🔗 ملف المريض: '+esc(_pat.name||'')+'</small>':(canAct('expense')?'<br><button class="add sm grey" onclick="ctLink('+m.id+')">🔗 ربط بمريض</button>':''))+'</td>'
     +'<td>'+esc(t.name||'—')+'</td><td><small>'+esc(comp||'—')+'</small></td><td dir=ltr>'+esc(m.start||'—')+'</td><td dir=ltr>'+esc(m.end||'—')+'</td>'
-    +'<td'+(st!=='active'?' class=over':'')+'>'+(st==='active'?'سارية':(st==='expired'?'منتهية':'ملغاة'))+'</td>'
+    +'<td class="'+(ctStateTxt(s,m).cls)+'">'+esc(ctStateTxt(s,m).t)+(ctDue(s,m).due>0?'<br><small>مستحق '+num(ctDue(s,m).due)+' ج</small>':'')+'</td>'
     +'<td>'+(left==null?'—':num(left))+'</td><td>'
     +(canAct('expense')?'<button class="add sm" onclick="ctRenew('+m.id+')">تجديد</button> '
       +(t.kind==='باكدج'?'<button class="add sm grey" onclick="ctPkgView('+m.id+')">الاستهلاك</button> ':'')
@@ -2289,6 +2302,20 @@ function VContracts(){const s=store();
    const rv=ms.reduce((x,m)=>x+(s.pays||[]).filter(p=>p.kind==='contract'&&+p.ct===+m.id).reduce((a,p)=>a+(+p.amt||0),0),0),dc=ms.reduce((x,m)=>x+(+m.discUsed||0),0);
    const use=t.kind==='باكدج'&&ms.length?Math.round(ms.reduce((x,m)=>x+(1-(ctPkgValueLeft(m,t)/Math.max(1,+t.price||1))),0)/ms.length*100):null;
    return '<tr><td><b>'+esc(t.name)+'</b></td><td>'+ms.length+'</td><td>'+num(rv)+'</td><td>'+num(dc)+'</td><td><b>'+num(rv-dc)+'</b></td><td>'+(use==null?'—':use+'%')+'</td></tr>'}).join('')+'</table></div>';
+ /* 0.36.13: تقرير المشتركين — الحالات والمستحق عليهم */
+ const _st={active:0,expired:0,due:0,canceled:0};let _dueT=0;
+ subs.forEach(m=>{const k=ctStateTxt(s,m).k;_st[k]=(_st[k]||0)+1;const d=ctDue(s,m).due;if(k!=='canceled')_dueT=r2(_dueT+d)});
+ h+='<div class=sec><h3>تقرير المشتركين</h3><div class=cards>'
+  +'<div class=card><small>ساري</small><b>'+(_st.active||0)+'</b></div>'
+  +'<div class=card><small>مستحق الدفع</small><b class=over>'+(_st.due||0)+'</b></div>'
+  +'<div class=card><small>منتهي</small><b>'+(_st.expired||0)+'</b></div>'
+  +'<div class=card><small>إجمالي المستحق</small><b>'+num(_dueT)+'</b></div></div>';
+ const _dueList=subs.map(m=>({m:m,d:ctDue(s,m),st:ctStateTxt(s,m)})).filter(x=>x.d.due>0&&x.st.k!=='canceled');
+ h+=_dueList.length?'<table class=ptbl><tr><th>المشترك</th><th>رقم العضوية</th><th>المريض</th><th>القيمة</th><th>المدفوع</th><th>المستحق</th><th>ينتهي</th></tr>'
+  +_dueList.map(x=>'<tr><td><b>'+esc(x.m.name)+'</b></td><td dir=ltr>'+esc(x.m.no||'')+'</td>'
+   +'<td>'+(x.m.patient?esc((pat(s,x.m.patient)||{}).name||'—'):'—')+'</td><td>'+num(x.d.price)+'</td><td>'+num(x.d.paid)+'</td>'
+   +'<td class=over><b>'+num(x.d.due)+'</b></td><td dir=ltr>'+esc(x.m.end||'')+'</td></tr>').join('')+'</table>'
+  :'<p class=hint>لا يوجد مستحق على المشتركين.</p></div>';
  h+='<div class="panel noprint"><button class="add sm" onclick="printContracts()">'+ICO.printer+' طباعة كشف المشتركين</button></div>';
  return h}
 window.ctTypeAdd=async()=>{const s=store();if(!canAct('expense'))return toast('غير مسموح');
@@ -2356,6 +2383,17 @@ window.ctSubAdd=async()=>{const s=store();if(!canAct('expense'))return toast('غ
  const m={id:nid(s,'subs'),no:ctNextNo(s),name:String(name).trim(),type:+t.id,phone:String(phone||'').trim(),
   count:+count||1,start:String(start),end:String(end),status:'active',paid:0,discUsed:0,used:[],company:0,patient:_pid,
   by:(curUser()||{}).name||(curUser()||{}).u||'',created:TODAY()};
+ /* 0.36.13: المشترك لازم يكون مريض في سجل المرضى */
+ if(!m.patient){
+  let _p=(s.patients||[]).find(x=>!x.deleted&&String(x.name||'').trim()===m.name&&String(x.phone||'').trim()===String(m.phone||'').trim());
+  if(!_p){
+   const _no=String(+((s.cfg||{}).fileno||1));
+   _p={id:nid(s,'patients'),no:_no,name:m.name,phone:m.phone||'',nid:'',sex:'ذكر',gov:'المنوفية',markaz:'الشهداء',
+    addr:'',notes:'مشترك — '+(t.name||''),created:TODAY(),docs:[]};
+   s.patients=s.patients||[];s.patients.push(_p);
+   s.cfg=s.cfg||{};s.cfg.fileno=(+s.cfg.fileno||1)+1;
+   AUD('add','مريض',_p.id,'ملف مريض تلقائي للمشترك '+m.name)}
+  m.patient=+_p.id}
  s.subs=s.subs||[];s.subs.push(m);
  const payIt=await ask('تحصيل قيمة العقد ('+num(t.price||0)+' ج) الآن وتسجيلها إيراد عقود؟','تحصيل قيمة العقد؟','تحصيل');
  if(payIt&&+t.price>0){m.paid=r2(+t.price||0);
@@ -2817,6 +2855,163 @@ function attDoorCode(s){const c=attCfg(s);
  const seed=String((s.cfg&&(s.cfg.cr||s.cfg.name))||'nahhas')+TODAY();
  let h=0;for(let i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))%1000000;
  return ('00000'+h).slice(-6)}
+
+/* ===== 0.36.14: قسم الجودة — تسلسل كامل بدون حذف ===== */
+const Q_KINDS=['جولة تفتيش','شكوى','مؤشر جودة','حادث وشيك'];
+const Q_STATES={open:{t:'مفتوح',cls:'over'},progress:{t:'قيد المعالجة',cls:''},escalated:{t:'مرفوع للمدير',cls:'over'},closed:{t:'مغلق',cls:'ok'},canceled:{t:'ملغي',cls:''}};
+const qState=k=>Q_STATES[k]||Q_STATES.open;
+function qList(s){return (s.quality||[]).filter(x=>!x.deleted)}
+function qOfficers(s){const c=(s.cfg&&s.cfg.quality)||{};return (c.officers||[]).map(id=>(s.employees||[]).find(e=>+e.id===+id)).filter(Boolean)}
+function qOfficerNames(s){const o=qOfficers(s);return o.length?o.map(e=>e.name).join(' · '):'لم يُحدَّد مسؤول جودة'}
+function qAdd(s,o){if(!Array.isArray(s.quality))s.quality=[];
+ const r=Object.assign({id:nid(s,'quality'),date:TODAY(),at:NOWT(),status:'open',seen:[],log:[],
+  createdBy:(curUser()||{}).name||'',createdAt:new Date().toISOString()},o);
+ r.seen=[{who:r.createdBy,at:r.createdAt}];
+ r.log.push({at:r.createdAt,who:r.createdBy,what:'إنشاء السجل'});
+ s.quality.push(r);return r}
+function qTouch(s,r){const who=(curUser()||{}).name||'';if(!who)return;
+ if(!Array.isArray(r.seen))r.seen=[];
+ if(!r.seen.some(x=>x.who===who)){r.seen.push({who:who,at:new Date().toISOString()});r.log.push({at:new Date().toISOString(),who:who,what:'اطّلع على السجل'})}}
+function qDays(a,b){const d1=new Date(a),d2=new Date(b);if(isNaN(d1)||isNaN(d2))return 0;return Math.max(0,Math.round((d2-d1)/86400000))}
+function VQuality(){const s=store(),list=qList(s),off=qOfficers(s);
+ const cnt={open:0,progress:0,escalated:0,closed:0,canceled:0};list.forEach(x=>cnt[x.status||'open']=(cnt[x.status||'open']||0)+1);
+ const openN=cnt.open+cnt.progress+cnt.escalated;
+ let h='<div class=mtop><h3>'+ICO.shield+' الجودة</h3>'
+  +(canAct('deptEdit')?'<button class=add onclick="qNew()">➕ ملاحظة جديدة</button>':'')
+  +(canAct('deptEdit')?'<button class="add sm grey" onclick="qSetOfficers()">👤 مسؤول الجودة</button>':'')+'</div>';
+ h+='<p class=hint>مسؤول الجودة: <b>'+esc(qOfficerNames(s))+'</b></p>';
+ h+='<div class=cards><div class=card><small>مفتوح</small><b class=over>'+cnt.open+'</b></div>'
+  +'<div class=card><small>قيد المعالجة</small><b>'+cnt.progress+'</b></div>'
+  +'<div class=card><small>مرفوع للمدير</small><b class=over>'+cnt.escalated+'</b></div>'
+  +'<div class=card><small>مغلق</small><b class=ok>'+cnt.closed+'</b></div></div>';
+ const rows=list.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
+ h+='<div class=sec><h3>الملاحظات ('+rows.length+')</h3>';
+ h+=rows.length?'<table class=ptbl><tr><th>التاريخ</th><th>النوع</th><th>القسم/المكان</th><th>الملاحظة</th><th>المسؤول</th><th>الحالة</th><th></th></tr>'
+  +rows.slice(0,200).map(x=>{const st=qState(x.status);
+   return '<tr><td>'+fdate(x.date)+'</td><td><small>'+esc(x.kind||'')+'</small></td><td>'+esc(x.place||x.unit||'—')+'</td>'
+   +'<td>'+esc(String(x.issue||x.desc||'').slice(0,60))+'</td><td>'+esc(x.ownerName||'—')+'</td>'
+   +'<td class="'+st.cls+'"><b>'+esc(st.t)+'</b></td>'
+   +'<td><button class="add sm" onclick="go(\'q-'+x.id+'\')">فتح</button></td></tr>'}).join('')+'</table>'
+  :'<p class=hint>لا توجد ملاحظات مسجلة.</p>';
+ h+='</div>';
+ /* تقرير */
+ const closed=list.filter(x=>x.status==='closed'&&x.closedAt);
+ const avg=closed.length?Math.round(closed.reduce((t,x)=>t+qDays(x.createdAt,x.closedAt),0)/closed.length*10)/10:0;
+ const byDept={};list.forEach(x=>{const k=x.place||x.unit||'غير محدد';byDept[k]=(byDept[k]||0)+1});
+ const rep=Object.entries(byDept).filter(([k,v])=>v>1).sort((a,b)=>b[1]-a[1]);
+ h+='<div class=sec><h3>تقرير الجودة</h3><div class=cards>'
+  +'<div class=card><small>مفتوح</small><b>'+cnt.open+'</b></div>'
+  +'<div class=card><small>قيد المعالجة</small><b>'+cnt.progress+'</b></div>'
+  +'<div class=card><small>مرفوع للمدير</small><b>'+cnt.escalated+'</b></div>'
+  +'<div class=card><small>مغلق</small><b>'+cnt.closed+'</b></div>'
+  +'<div class=card><small>ملغي</small><b>'+cnt.canceled+'</b></div>'
+  +'<div class=card><small>متوسط زمن الإغلاق</small><b>'+avg+' يوم</b></div></div>';
+ h+=rep.length?'<p class=hint>ملاحظات متكررة: '+rep.map(([k,v])=>esc(k)+' ('+v+')').join(' · ')+'</p>':'';
+ h+='<div class="panel noprint"><button class="add sm" onclick="qPrintReport()">'+ICO.printer+' طباعة تقرير الجودة A4</button></div></div>';
+ return h}
+window.qSetOfficers=async()=>{const s=store();if(!canAct('deptEdit'))return toast('غير مسموح');
+ const emps=(s.employees||[]).filter(e=>!e.left);
+ if(!emps.length)return warn('أضف موظفين أولًا','مسؤول الجودة');
+ const cur=qOfficers(s).map(e=>e.name);
+ const pick=await promptSel('مسؤول الجودة (الحالي: '+(cur.join(' · ')||'لا أحد')+')',emps.map(e=>e.name).concat(['إلغاء التعيين']),cur[0]||emps[0].name);
+ if(pick===null)return;
+ s.cfg=s.cfg||{};s.cfg.quality=s.cfg.quality||{};
+ if(pick==='إلغاء التعيين'){s.cfg.quality.officers=[]}
+ else{const e=emps.find(x=>x.name===pick);if(!e)return;s.cfg.quality.officers=[+e.id]}
+ AUD('edit','جودة',0,'مسؤول الجودة: '+((s.cfg.quality.officers||[]).map(id=>((s.employees||[]).find(e=>+e.id===+id)||{}).name).filter(Boolean).join(' · ')||'لا أحد'));
+ save(s);render();toast('تم التحديث')};
+window.qNew=async()=>{const s=store();if(!canAct('deptEdit'))return toast('غير مسموح');
+ const kind=await promptSel('نوع الملاحظة',Q_KINDS,Q_KINDS[0]);if(kind===null)return;
+ const deps=(s.departments||[]).map(d=>d.name);
+ const place=await promptSel('المكان / القسم',deps.length?deps:['المستشفى'],(deps[0]||'المستشفى'));if(place===null)return;
+ const issue=await prompt2('الملاحظة — شاف إيه بالظبط؟','');if(issue===null||!String(issue).trim())return;
+ const okRep=await promptSel('التقرير مظبوط ولا مش مظبوط؟',['مظبوط','مش مظبوط','محتاج توضيح'],'مظبوط');if(okRep===null)return;
+ const action=await prompt2('الإجراء التصحيحي المقترح','');if(action===null)return;
+ const emps=(s.employees||[]).filter(e=>!e.left);
+ const owner=emps.length?await promptSel('المسؤول عن التنفيذ',emps.map(e=>e.name),emps[0].name):'';if(owner===null)return;
+ const target=await prompt2('تاريخ الاستهداف (سنة-شهر-يوم)',TODAY());if(target===null)return;
+ const r=qAdd(s,{kind:kind,place:place,issue:String(issue).trim(),reportOk:okRep,action:String(action||'').trim(),
+  owner:emps.find(e=>e.name===owner)?+emps.find(e=>e.name===owner).id:0,ownerName:String(owner||''),target:String(target).slice(0,10)});
+ AUD('add','جودة',r.id,kind+' — '+place+' — '+String(issue).slice(0,60));
+ save(s);go('q-'+r.id);toast('اتسجلت الملاحظة')};
+function VQualityRec(id){const s=store(),r=qList(s).find(x=>+x.id===+id);
+ if(!r)return '<p class=hint>السجل غير موجود.</p>';
+ qTouch(s,r);save(s);
+ const st=qState(r.status);
+ let h='<div class=crumb><a href="#" onclick="go(\'quality\');return false">← الجودة</a></div>';
+ h+='<div class=phead><div class=pav>'+ICO.shield+'</div><div class=pinfo><h2>'+esc(r.kind||'ملاحظة جودة')+'</h2>'
+  +'<div class=pmata><span>'+fdate(r.date)+' '+esc(r.at||'')+'</span><span>'+esc(r.place||r.unit||'')+'</span>'
+  +'<span class="'+st.cls+'">'+esc(st.t)+'</span></div></div></div>';
+ h+='<div class=sec><h3>التسلسل</h3><table class=ptbl>'
+  +'<tr><th>المكان / القسم</th><td>'+esc(r.place||r.unit||'—')+'</td></tr>'
+  +'<tr><th>المشكلة / الملاحظة</th><td>'+esc(r.issue||r.desc||'')+'</td></tr>'
+  +'<tr><th>التقرير مظبوط؟</th><td>'+esc(r.reportOk||'—')+'</td></tr>'
+  +'<tr><th>الإجراء التصحيحي</th><td>'+esc(r.action||'—')+'</td></tr>'
+  +'<tr><th>المسؤول عن التنفيذ</th><td>'+esc(r.ownerName||'—')+'</td></tr>'
+  +'<tr><th>تاريخ الاستهداف</th><td>'+fdate(r.target||'')+'</td></tr>'
+  +'<tr><th>النتيجة</th><td>'+esc(r.result||'—')+'</td></tr>'
+  +'<tr><th>سجّلها</th><td>'+esc(r.createdBy||'—')+' — '+esc((r.createdAt||'').slice(0,16).replace('T',' '))+'</td></tr>'
+  +'</table></div>';
+ h+='<div class=sec><h3>مين شاف</h3><p class=hint>'+(r.seen||[]).map(x=>esc(x.who)+' ('+esc((x.at||'').slice(0,16).replace('T',' '))+')').join(' · ')+'</p></div>';
+ h+='<div class=sec><h3>السجل الزمني</h3>'+(r.log||[]).slice().reverse().map(x=>'<div class=invrow><span class=no>'+esc((x.at||'').slice(0,16).replace('T',' '))+'</span><span class=m>'+esc(x.what)+' — <b>'+esc(x.who||'')+'</b></span></div>').join('')+'</div>';
+ h+='<div class=panel noprint>';
+ if(canAct('deptEdit')&&r.status!=='closed'&&r.status!=='canceled'){
+  h+='<button class="add sm" onclick="qClose('+r.id+')">✅ إنهاء الموضوع</button> '
+   +'<button class="add sm grey" onclick="qEscalate('+r.id+')">⬆ رفع للمدير</button> '
+   +'<button class="add sm grey" onclick="qCancel('+r.id+')">✕ إلغاء السجل (بسبب)</button> '}
+ if(canAct('deptEdit')&&r.status==='escalated')h+='<button class="add sm" onclick="qClose('+r.id+')">✅ إنهاء الموضوع</button> ';
+ h+='<button class="add sm grey" onclick="qPrintRec('+r.id+')">'+ICO.printer+' طباعة A4</button></div>';
+ return h}
+window.qClose=async id=>{const s=store(),r=qList(s).find(x=>+x.id===+id);if(!r||!canAct('deptEdit'))return;
+ const res=await prompt2('النتيجة النهائية','');if(res===null)return;
+ const note=await prompt2('ملاحظة الإغلاق','');if(note===null)return;
+ r.status='closed';r.result=String(res||'').trim();r.closeNote=String(note||'').trim();
+ r.closedAt=new Date().toISOString();r.closedBy=(curUser()||{}).name||'';
+ r.log.push({at:r.closedAt,who:r.closedBy,what:'إنهاء الموضوع — '+(r.result||'')+(r.closeNote?' / '+r.closeNote:'')});
+ AUD('edit','جودة',r.id,'إنهاء الموضوع — '+(r.result||''));save(s);render();toast('اتقفل الموضوع')};
+window.qEscalate=async id=>{const s=store(),r=qList(s).find(x=>+x.id===+id);if(!r||!canAct('deptEdit'))return;
+ const why=await prompt2('سبب الرفع للمدير','');if(why===null||!String(why).trim())return;
+ r.status='escalated';r.escalatedAt=new Date().toISOString();r.escalatedBy=(curUser()||{}).name||'';
+ r.escalateReason=String(why).trim();
+ r.log.push({at:r.escalatedAt,who:r.escalatedBy,what:'رفع للمدير — '+r.escalateReason});
+ AUD('edit','جودة',r.id,'رفع للمدير — '+r.escalateReason);save(s);render();toast('اترفع للمدير')};
+window.qCancel=async id=>{const s=store(),r=qList(s).find(x=>+x.id===+id);if(!r||!canAct('deptEdit'))return;
+ const why=await prompt2('سبب الإلغاء (مسجّل بالخطأ؟)','');if(why===null||!String(why).trim())return;
+ r.status='canceled';r.cancelReason=String(why).trim();r.canceledAt=new Date().toISOString();r.canceledBy=(curUser()||{}).name||'';
+ r.log.push({at:r.canceledAt,who:r.canceledBy,what:'إلغاء السجل — '+r.cancelReason});
+ AUD('edit','جودة',r.id,'إلغاء سجل جودة — '+r.cancelReason);save(s);render();toast('اتلغى السجل وفضل في الأرشيف')};
+window.qPrintRec=id=>{const s=store(),r=qList(s).find(x=>+x.id===+id);if(!r)return;
+ const st=qState(r.status);
+ const body='<table class="inv-tbl"><tbody>'
+  +'<tr><th style="width:32%">النوع</th><td>'+esc(r.kind||'')+'</td></tr>'
+  +'<tr><th>المكان / القسم</th><td>'+esc(r.place||r.unit||'')+'</td></tr>'
+  +'<tr><th>المشكلة</th><td>'+esc(r.issue||r.desc||'')+'</td></tr>'
+  +'<tr><th>التقرير مظبوط؟</th><td>'+esc(r.reportOk||'—')+'</td></tr>'
+  +'<tr><th>الإجراء التصحيحي</th><td>'+esc(r.action||'—')+'</td></tr>'
+  +'<tr><th>المسؤول</th><td>'+esc(r.ownerName||'—')+'</td></tr>'
+  +'<tr><th>تاريخ الاستهداف</th><td>'+fdate(r.target||'')+'</td></tr>'
+  +'<tr><th>النتيجة</th><td>'+esc(r.result||'—')+'</td></tr>'
+  +'<tr><th>الحالة</th><td>'+esc(st.t)+'</td></tr>'
+  +'<tr><th>سجّلها</th><td>'+esc(r.createdBy||'')+'</td></tr></tbody></table>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سجل جودة</title><link rel=stylesheet href="style.css"></head><body>'
+  +PRINT.doc({title:'سجل جودة — '+esc(r.kind||''),sub:'رقم '+r.id+' · '+fdate(r.date),body:body,signs:['مسؤول الجودة','مدير الجودة']})
+  +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+window.qPrintReport=()=>{const s=store(),list=qList(s);
+ const cnt={open:0,progress:0,escalated:0,closed:0,canceled:0};list.forEach(x=>cnt[x.status||'open']=(cnt[x.status||'open']||0)+1);
+ const body='<p>مسؤول الجودة: <b>'+esc(qOfficerNames(s))+'</b></p>'
+  +'<table class="inv-tbl"><thead><tr><th>مفتوح</th><th>قيد المعالجة</th><th>مرفوع للمدير</th><th>مغلق</th><th>ملغي</th></tr></thead><tbody><tr>'
+  +'<td>'+cnt.open+'</td><td>'+cnt.progress+'</td><td>'+cnt.escalated+'</td><td>'+cnt.closed+'</td><td>'+cnt.canceled+'</td></tr></tbody></table>'
+  +'<table class="inv-tbl" style="margin-top:10px"><thead><tr><th>التاريخ</th><th>النوع</th><th>المكان</th><th>الملاحظة</th><th>المسؤول</th><th>الحالة</th></tr></thead><tbody>'
+  +list.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+esc(x.kind||'')+'</td><td>'+esc(x.place||x.unit||'')+'</td>'
+   +'<td>'+esc(String(x.issue||x.desc||'').slice(0,80))+'</td><td>'+esc(x.ownerName||'')+'</td><td>'+esc(qState(x.status).t)+'</td></tr>').join('')
+  +'</tbody></table>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>تقرير الجودة</title><link rel=stylesheet href="style.css"></head><body>'
+  +PRINT.doc({title:'تقرير الجودة',sub:'عدد السجلات: '+list.length,body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+
 function VAtt(){const s=store(),t=TODAY(),m=MONTH(),c=attCfg(s);
  const emps=(s.employees||[]).filter(e=>!e.left);
  const rows=emps.map(e=>({e:e,d:attDay(s,e.id,t)}));
@@ -3079,7 +3274,9 @@ function render(){applyUI();
   }catch(e){}try{if(document.documentElement.scrollLeft||document.body.scrollLeft||window.scrollX)window.scrollTo(0,window.scrollY)}catch(e){}}
  const V={today:VToday,patients:VPatients,queue:VQueue,inpatient:VInpatient,er:VER,or:VOR,orders:VOrders,materials:VMaterials,insurance:VInsurance,hr:VHr,payroll:VPayroll,invoices:VInvoices,stock:VStock,reports:VReports,settings:VSettings};
  let h;
- if(REGS[route])h=VReg(route);
+ if(REGS[route]&&route!=='quality')h=VReg(route);
+ else if(route==='quality')h=VQuality();
+ else if(route.startsWith('q-'))h=VQualityRec(+route.slice(2));
  else if(route==='banks')h=VBank();
  else if(route==='att')h=VAtt();
  else if(route==='attimp')h=VAttImp();
@@ -3258,28 +3455,35 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
  return h}
 
 /* ===== المرضى ===== */
-let patQ='',patGov='',patMarkaz='';
+let patQ='',patGov='',patMarkaz='',patSubsOnly=0;
 function VPatients(){const s=store();
  const q=patQ.trim().toLowerCase();
  let list=s.patients.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));
  if(patGov)list=list.filter(p=>p.gov===patGov);
  if(patMarkaz)list=list.filter(p=>p.markaz===patMarkaz);
- if(q)list=list.filter(p=>[p.name,p.phone,p.nid,p.no].some(x=>String(x||'').toLowerCase().includes(q)));
+ const _subOf=pid=>(store().subs||[]).find(m=>!m.deleted&&+m.patient===+pid&&ctStatus(m)!=='canceled')||null;
+ if(patSubsOnly)list=list.filter(p=>!!_subOf(p.id));
+ if(q)list=list.filter(p=>{const _m=_subOf(p.id);
+  return [p.name,p.phone,p.nid,p.no,(_m?_m.no:'')].some(x=>String(x||'').toLowerCase().includes(q))});
  const centers=patGov?((s.govs.find(g=>g.name===patGov)||{}).centers||[]):[];
  let h='<div class=mtop><h3>👥 المرضى ('+s.patients.length+')</h3>'
   +(canAct('patientEdit')?'<button class=add onclick="go(\'patient-new\')">➕ مريض جديد</button>':'')+'</div>';
- h+='<div class=filters><input placeholder="🔍 بحث بالاسم أو التليفون أو الرقم القومي أو رقم الملف" value="'+esc(patQ)+'" oninput="patSearch(this.value)">'
+ h+='<div class=filters><input placeholder="🔍 بحث بالاسم أو التليفون أو رقم الملف أو رقم العضوية" value="'+esc(patQ)+'" oninput="patSearch(this.value)">'
+  +'<button class="add sm'+(patSubsOnly?'':' grey')+'" onclick="patToggleSubs()">🎫 '+(patSubsOnly?'عرض كل المرضى':'المشتركين فقط')+'</button>'
   +'<select onchange="patSetGov(this.value)"><option value="">كل المحافظات</option>'+s.govs.map(g=>'<option value="'+esc(g.name)+'" '+(patGov===g.name?'selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select>'
   +(patGov?'<select onchange="patSetMarkaz(this.value)"><option value="">كل المراكز</option>'+centers.map(c=>'<option value="'+esc(c)+'" '+(patMarkaz===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select>':'')+'</div>';
  if(!list.length)h+='<p class=hint>'+(s.patients.length?'لا توجد نتايج للبحث ده.':'لا توجد مرضى مسجلين — اضغط «مريض جديد».')+'</p>';
  else h+='<table class=ptbl><tr><th>رقم الملف</th><th>الاسم</th><th>التليفون</th><th>السن</th><th>المنطقة</th><th>عليه</th><th></th></tr>'
   +list.slice(0,300).map(p=>{const bal=patBalance(s,p.id);
-   return '<tr><td>'+esc(p.no)+'</td><td><b>'+esc(p.name)+'</b>'+(p.sex==='أنثى'?' <small class=hint>أنثى</small>':'')+'</td>'
+   const _m=_subOf(p.id),_st=_m?ctStateTxt(s,_m):null;
+   return '<tr><td>'+esc(p.no)+'</td><td><b>'+esc(p.name)+'</b>'+(p.sex==='أنثى'?' <small class=hint>أنثى</small>':'')
+   +(_m?' <span class="'+( _st.cls)+'" style="font-size:11px">🎫 '+esc(_st.t)+' · '+esc(_m.no||'')+'</span>':'')+'</td>'
    +'<td dir=ltr>'+esc(p.phone||'')+'</td><td>'+(age(p.birth)||'')+'</td><td><small>'+esc(locTxt(p))+'</small></td>'
    +'<td'+(bal>0?' class=over':'')+'>'+(bal?num(bal):'—')+'</td>'
    +'<td><button class="add sm" onclick="go(\'patient-'+p.id+'\')">الملف</button></td></tr>'}).join('')+'</table>'
   +(list.length>300?'<p class=hint>بيظهر أول 300 — استخدم البحث.</p>':'');
  return h}
+window.patToggleSubs=()=>{patSubsOnly=patSubsOnly?0:1;render()};
 window.patSearch=v=>{patQ=v;const s=store();render();
  const i=document.querySelector('.filters input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
 window.patSetGov=v=>{patGov=v;patMarkaz='';render()};
@@ -3300,7 +3504,8 @@ function VPatient(id){const s=store();const isNew=!id;
    +'<h2>'+esc(p.name)+'</h2>'
    +'<div class=pmata><span>📁 ملف <b>'+esc(p.no)+'</b></span>'+(p.phone?'<span dir=ltr>📞 '+esc(p.phone)+'</span>':'')
    +(p.sex?'<span>'+esc(p.sex)+'</span>':'')+(age(p.birth)?'<span>'+age(p.birth)+' سنة</span>':'')
-   +(locTxt(p)?'<span>📍 '+esc(locTxt(p))+'</span>':'')+(ctFor(s,p.id)?'<span class=ok>🎫 مشترك: '+esc((ctType(s,(ctFor(s,p.id)||{}).type)||{}).name||'')+'</span>':'')+(bal>0?'<span class=over>عليه <b>'+num(bal)+'</b> ج</span>':(bal<0?'<span class=ok>له رصيد <b>'+num(-bal)+'</b> ج</span>':''))+'</div></div></div>';
+   +(locTxt(p)?'<span>📍 '+esc(locTxt(p))+'</span>':'')+(ctFor(s,p.id)?(()=>{const _m=ctFor(s,p.id),_st=ctStateTxt(s,_m),_d=ctDue(s,_m);
+   return '<span class="'+(_st.cls==='ok'?'ok':'over')+'">🎫 '+esc(ctTypeName(s,_m.type)||'عضوية')+' · '+esc(_st.t)+' · '+esc(_m.no||'')+(_d.due>0?' · مستحق '+num(_d.due)+' ج':'')+'</span>'})():'')+(bal>0?'<span class=over>عليه <b>'+num(bal)+'</b> ج</span>':(bal<0?'<span class=ok>له رصيد <b>'+num(-bal)+'</b> ج</span>':''))+'</div></div></div>';
   h+='<div class=quick>'
    +'<button class="add" onclick="bookFor('+p.id+')">📋 حجز في عيادة</button>'
    +(canAct('invNew')?'<button class="add" onclick="newInvFor('+p.id+')">🧾 فاتورة جديدة</button>':'')
@@ -3636,12 +3841,14 @@ function VInvoices(){const s=store();
  const q=invQ.trim().toLowerCase();
  let list=s.invoices.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
  if(invMonth)list=list.filter(v=>mkey(v.date)===invMonth);
- if(q)list=list.filter(v=>{const p=pat(s,v.patient);return String(v.no||'').includes(q)||(p&&String(p.name||'').toLowerCase().includes(q))});
+ if(q)list=list.filter(v=>{const p=pat(s,v.patient);
+  const _m=(s.subs||[]).find(m=>!m.deleted&&+m.patient===+v.patient)||null;
+  return String(v.no||'').includes(q)||(p&&String(p.name||'').toLowerCase().includes(q))||(_m&&String(_m.no||'').toLowerCase().includes(q))});
  if(invSt==='due')list=list.filter(v=>invDue(s,v)>0);
  if(invSt==='paid')list=list.filter(v=>invDue(s,v)<=0);
  const tot=list.reduce((t,v)=>t+invTotal(v),0),due=list.reduce((t,v)=>t+invDue(s,v),0);
  let h='<div class=mtop><h3>🧾 الفواتير</h3>'+(canAct('invNew')?'<button class=add onclick="invDraft=null;invPid=null;go(\'inv-new\')">➕ فاتورة جديدة</button>':'')+'</div>';
- h+='<div class=filters><input placeholder="🔍 رقم الفاتورة أو اسم المريض" value="'+esc(invQ)+'" oninput="invSearch(this.value)">'
+ h+='<div class=filters><input placeholder="🔍 رقم الفاتورة أو اسم المريض أو رقم العضوية" value="'+esc(invQ)+'" oninput="invSearch(this.value)">'
   +'<select onchange="invSetMonth(this.value)">'+monthOpts(s,invMonth)+'</select>'
   +'<select onchange="invSetSt(this.value)"><option value="">الكل</option><option value="due" '+(invSt==='due'?'selected':'')+'>عليها باقي</option><option value="paid" '+(invSt==='paid'?'selected':'')+'>مدفوعة</option></select></div>';
  h+='<div class=cards><div class=card><small>عدد الفواتير</small><b>'+list.length+'</b></div>'
