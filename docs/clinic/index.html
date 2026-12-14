@@ -2602,10 +2602,12 @@ function viewSettings(sec) {
       '</div></div>';
   }
   const meta = SECTIONS.find(function (x) { return x.k === sec; }) || SECTIONS[0];
-  const body = settingsBody();
+  const body = settingsBody()
+    .replace('<div class="page-head"><h1>الإعدادات</h1></div>', '')
+    .replace(/^<div class="page">/, '');
   return '<div class="page sec-view sec-' + meta.k + '">' +
     '<div class="page-head"><button class="btn ghost sm" data-act="back">‹ الإعدادات</button><h1>' + A.esc(meta.t) + '</h1></div>' +
-    '<div class="page">' + body.replace(/^<div class="page">/, '') + '</div>';
+    '<div>' + body + '</div>';
 }
 
 function settingsBody() {
