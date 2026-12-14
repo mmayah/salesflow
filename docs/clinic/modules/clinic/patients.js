@@ -142,6 +142,7 @@ function viewPatient(id) {
     (A.can('visit') ? '<button class="btn primary block" data-act="quick-visit" data-id="' + p.id + '">كشف جديد</button>' : '') +
     '<a class="btn ghost block" href="tel:' + A.esc(p.phone || '') + '">اتصل</a>' +
     (A.can('visit') ? '<button class="btn ghost block" data-act="print-file" data-id="' + p.id + '">طباعة الملف الطبي</button>' : '') +
+    (A.can('visit') ? '<button class="btn ghost block" data-act="med-report" data-id="' + p.id + '">تقرير طبي لجهة العمل</button>' : '') +
     '</div>' +
     (A.can('visit') && drugChips ? '<div class="sec"><h3>أدوية اتكتبت له قبل كده</h3><div class="chips">' + drugChips + '</div></div>' : '') +
     (A.can('visit')
@@ -151,6 +152,51 @@ function viewPatient(id) {
       '<button class="btn ghost sm" data-act="add-att" data-id="' + p.id + '">＋ مرفق</button></div>' +
       '<div id="attBox"></div></div>' : '') +
     '</div>';
+}
+
+function medReportSheet(patientId) {
+  const p = A.patient(patientId); if (!p) return;
+  const vs = A.visitsOf(patientId);
+  const last = vs[0] || {};
+  A.sheet('تقرير طبي لجهة العمل',
+    '<div class="muted">لـ ' + A.esc(p.name) + ' — ملف #' + A.esc(p.code) + '</div>' +
+    A.field('اسم الموظف / العامل', A.input('empName', p.name || '')) +
+    A.field('جهة العمل (الشركة / الجهة)', A.input('employer', '', 'placeholder="اسم جهة العمل"')) +
+    A.field('التشخيص / الحالة', A.textarea('dx', last.diagnosis || '', 'rows="2"')) +
+    '<div class="grid2">' +
+    A.field('مدة الإجازة (أيام)', A.input('days', '3', 'inputmode="numeric"')) +
+    A.field('تاريخ التقرير', A.input('date', A.dateKey(), 'type="date"')) +
+    '</div>' +
+    A.field('التوصيات', A.textarea('recs', 'يحتاج راحة تامة لمدة المذكورة، مع الاستمرار على العلاج الموصوف، ومراجعة العيادة بعد انتهاء الإجازة.', 'rows="3"')),
+    { saveAct: 'save-med-report', saveLabel: 'طباعة التقرير' });
+  A.q('#sheetHost').dataset.pid = patientId;
+}
+
+function printMedReport() {
+  const host = A.q('#sheetHost');
+  const f = A.collect(host);
+  const pid = host.dataset.pid;
+  const p = A.patient(pid) || {};
+  const c = A.db.clinic;
+  const days = A.num(f.days) || 0;
+  const doc = A.doctorOf({});
+  const html = '<div class="rx-sheet mr-sheet">' +
+    '<div class="rx-h"><div class="rx-h-l">' + A.logoHTML('rx-logo') +
+    '<div><div class="rx-cname">' + A.esc(c.name || 'العيادة') + '</div>' + A.doctorCardHTML(doc) + '</div></div>' +
+    '<div class="rx-h-r"><div class="rx-rx">MD</div></div></div>' +
+    '<div class="mr-title">تقرير طبي</div>' +
+    '<div class="mr-row"><span>التاريخ</span><b>' + A.esc(A.fmtDay(f.date || A.dateKey())) + '</b></div>' +
+    '<div class="mr-row"><span>اسم الموظف</span><b>' + A.esc(f.empName || p.name || '') + '</b></div>' +
+    (f.employer ? '<div class="mr-row"><span>جهة العمل</span><b>' + A.esc(f.employer) + '</b></div>' : '') +
+    '<div class="mr-row"><span>السن</span><b>' + A.esc(p.age || '—') + ' سنة</b></div>' +
+    '<div class="mr-body"><b>التشخيص / الحالة:</b><br>' + A.esc(f.dx || '—') + '</div>' +
+    (days ? '<div class="mr-row"><span>مدة الإجازة</span><b>' + days + ' يوم</b></div>' : '') +
+    '<div class="mr-body"><b>التوصيات:</b><br>' + A.esc(f.recs || '') + '</div>' +
+    '<div class="mr-foot"><div class="rx-sign">توقيع وختم الطبيب: ____________</div>' + A.stampHTML('rx-stamp') + '</div>' +
+    '</div>';
+  A.closeSheet();
+  A.beginPrint(html);
+  A.audit('تقرير طبي لجهة عمل', (p.name || '') + (f.employer ? ' — ' + f.employer : ''));
 }
 
 function followupSheet(patientId) {
@@ -343,6 +389,8 @@ function printPatientFile(pid) {
       A.audit('إرسال روشتة واتساب', p.name || '');
       A.openUrl('https://wa.me/' + ph + '?text=' + encodeURIComponent(t));
     },
+    "med-report": async function (el, id) { medReportSheet(id); },
+    "save-med-report": async function (el, id) { printMedReport(); },
     "followup": async function (el, id) { followupSheet(id); },
     "save-followup": async function (el, id) { saveFollowup(); },
   });

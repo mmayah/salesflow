@@ -52,6 +52,14 @@ function viewSettings() {
     '</div>' +
     '<input type="file" id="logoFile" accept="image/*" hidden>' +
     '</div>' +
+    '<div class="field"><span>ختم العيادة (بيظهر في الروشتة والتقرير الطبي والإيصال)</span>' +
+    '<div class="logo-row">' +
+    (A.db.clinic.stamp ? '<img class="logo-prev" src="' + A.db.clinic.stamp + '" alt="ختم">' : '<div class="logo-empty">مفيش ختم</div>') +
+    '<div class="logo-btns"><button class="btn ghost sm" data-act="pick-stamp">' + (A.db.clinic.stamp ? 'تغيير الختم' : 'رفع الختم') + '</button>' +
+    (A.db.clinic.stamp ? '<button class="btn danger sm" data-act="del-stamp">مسح</button>' : '') + '</div>' +
+    '</div>' +
+    '<input type="file" id="stampFile" accept="image/*" hidden>' +
+    '</div>' +
     '</div>' +
     '<div class="card">' +
     '<h3>بيانات العيادة (بتظهر في الروشتة)</h3>' +
@@ -78,6 +86,7 @@ function viewSettings() {
     A.field('تخصص العيادة (فلترة الأدوية)', A.select('drugSpec',
       [{ v: '', t: 'كل التخصصات' }].concat((A.SPECIALTIES || []).map(function (x) { return { v: x, t: x }; })),
       s.drugSpec || ''), 'قائمة أدوية الروشتة هتعرض أدوية التخصص ده بس + البحث') +
+    A.field('قوائم الشكوى والتشخيص', tplManageHTML(), 'بتظهر للدكتور كأزرار جاهزة في شاشة الكشف — التخصص: ' + A.tplSpec()) +
     A.field('بولي كلينك (أكتر من دكتور)', '<label class="sw-row"><input type="checkbox" data-f="polyclinic"' + (s.polyclinic ? ' checked' : '') + '><span>مفعّل — كل دكتور ليه دوره وحساباته، والاستقبال واحد</span></label>') +
     A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل — كارت تنبيه في شاشة الدور (مجاني)</span></label>') +
     A.field('إرسال الروشتة واتساب', '<label class="sw-row"><input type="checkbox" data-f="waOn"' + (s.waOn === false ? '' : ' checked') + '><span>مفعّل — يفتح واتساب على رقم المريض برسالة جاهزة (مجاني)</span></label>') +
@@ -144,6 +153,20 @@ function viewSettings() {
     '</div>';
 }
 
+function tplManageHTML() {
+  const spec = A.tplSpec();
+  const row = (kind, label) => {
+    const list = A.tplOf(kind, spec);
+    return '<div style="margin-bottom:8px"><div class="muted" style="font-size:12px;margin-bottom:4px">' + label + ' (' + list.length + ')</div>' +
+      '<div class="chips">' + list.map(t => '<span class="chip">' + A.esc(t) +
+        ' <b data-act="tpl-del" data-kind="' + kind + '" data-v="' + A.esc(t) + '" style="cursor:pointer;opacity:.6">✕</b></span>').join('') + '</div>' +
+      '<div style="display:flex;gap:6px;margin-top:6px">' +
+      '<input id="tplNew_' + kind + '" class="dp-q" style="margin:0;flex:1" placeholder="أضف عنصر جديد">' +
+      '<button class="btn sm ghost" data-act="tpl-add" data-kind="' + kind + '">إضافة</button></div></div>';
+  };
+  return row('complaints', 'الشكوى') + row('diagnoses', 'التشخيص');
+}
+
 function saveSettings() {
   const f = A.collect(A.q('#app'));
   A.db.clinic.name = f.name; A.db.clinic.doctor = f.doctor; A.db.clinic.spec = f.spec;
@@ -189,6 +212,23 @@ async function storageInfo() {
 
   C.addActions({
     "save-settings": async function (el, id) { saveSettings(); },
+    "tpl-add": async function (el, id) {
+      const kind = el.dataset.kind || 'diagnoses';
+      const inp = A.q('#tplNew_' + kind);
+      const v = (inp && inp.value || '').trim();
+      if (!v) { A.toast('اكتب العنصر الأول'); return; }
+      const spec = A.tplSpec();
+      const t = A.db.templates || (A.db.templates = { complaints: {}, diagnoses: {} });
+      t[kind] = t[kind] || {}; t[kind][spec] = t[kind][spec] || [];
+      if (t[kind][spec].indexOf(v) < 0) t[kind][spec].push(v);
+      A.save(); A.render(); A.toast('اتضاف');
+    },
+    "tpl-del": async function (el, id) {
+      const kind = el.dataset.kind, v = el.dataset.v, spec = A.tplSpec();
+      const t = A.db.templates || {}; const list = (t[kind] || {})[spec] || [];
+      t[kind][spec] = list.filter(x => x !== v);
+      A.save(); A.render(); A.toast('اتشال');
+    },
     "save-dev": async function (el, id) { saveDev(); },
   });
 })(window.ClinicCore);

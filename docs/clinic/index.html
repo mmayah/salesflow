@@ -543,6 +543,17 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
 .dc-custom{color:#0f766e}
 .dc-doses{font-size:12px;margin-top:4px;color:#334155}
 
+/* ---- الختم ---- */
+.rx-stamp,.r-stamp{display:block;max-height:22mm;max-width:34mm;object-fit:contain;margin:2mm 0 0 auto;opacity:.95}
+.r-stamp{max-height:18mm;margin:3mm auto 0}
+.mr-sheet{font-size:12pt;line-height:1.9}
+.mr-title{text-align:center;font-size:15pt;font-weight:800;margin:2mm 0 6mm;letter-spacing:.5px}
+.mr-row{display:flex;gap:3mm;padding:1.5mm 0;border-bottom:1px dashed #cbd5e1}
+.mr-row span{color:#475569;min-width:32mm}
+.mr-row b{font-weight:700}
+.mr-body{margin:5mm 0;padding:3mm;border:1px solid #cbd5e1;border-radius:3mm;min-height:28mm}
+.mr-foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10mm}
+
 </style>
 <style id="pageSize">@page{size:A4;margin:12mm 12mm 18mm 12mm}</style>
 </head>
@@ -1000,7 +1011,7 @@ function drugRowsHTML() {
       (n ? '<span class="dc-use" title="عدد مرات الكتابة">' + n + '×</span>' : '') + '</div>' +
       '<div class="dc-meta">' + A.esc(d.form || '') + (d.spec ? ' · ' + A.esc(d.spec) : '') +
       (d.custom ? ' · <span class="dc-custom">مضاف</span>' : '') + '</div>' +
-      '<div class="dc-doses">' + A.esc([d.dose, d.freq, d.dur].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="dc-doses">' + A.esc([d.dose, d.freq, d.dur, d.qty ? 'كمية ' + d.qty : ''].filter(Boolean).join(' · ')) + '</div>' +
       '</div>';
   }).join('') + '</div>';
 }
@@ -1035,6 +1046,7 @@ function drugSheet(id) {
     A.field('التكرار', A.select('freq', [''].concat(A.FREQS), d.freq)) +
     A.field('المدة', A.select('dur', [''].concat(A.DURS), d.dur)) +
     A.field('الطريقة', A.select('route', [''].concat(A.ROUTES), d.route)) +
+    A.field('الكمية الافتراضية', A.input('qty', d.qty, 'placeholder="مثال: 20 قرص — بتتملي في الروشتة"')) +
     '</div>' +
     '<label class="check"><input type="checkbox" data-f="active"' + (d.active !== false ? ' checked' : '') + '> ظاهر في قائمة الروشتة</label>' +
     (id ? '<div class="danger-zone"><button class="btn danger sm" data-act="del-drug" data-id="' + id + '">حذف الدواء من القائمة</button></div>' : '');
@@ -1052,13 +1064,13 @@ function saveDrug() {
   const id = A.q('#sheetHost').dataset.did;
   if (!f.name) { A.toast('اكتب اسم الدواء'); return; }
   if (id) {
-    Object.assign(A.drugOf(id), { name: f.name, form: f.form, spec: f.spec, dose: f.dose, freq: f.freq, dur: f.dur, route: f.route, active: !!f.active, updatedAt: A.nowISO() });
+    Object.assign(A.drugOf(id), { name: f.name, form: f.form, spec: f.spec, dose: f.dose, freq: f.freq, dur: f.dur, route: f.route, qty: f.qty || '', active: !!f.active, updatedAt: A.nowISO() });
   } else {
-    const d = { id: A.uid('d'), name: f.name, form: f.form, spec: f.spec, dose: f.dose, freq: f.freq, dur: f.dur, route: f.route, active: !!f.active, custom: true, createdAt: A.nowISO() };
+    const d = { id: A.uid('d'), name: f.name, form: f.form, spec: f.spec, dose: f.dose, freq: f.freq, dur: f.dur, route: f.route, qty: f.qty || '', active: !!f.active, custom: true, createdAt: A.nowISO() };
     A.db.drugs.push(d);
     // if opened from the visit screen, add it as a line
     if (A.draft && A.q('#sheetHost').dataset.fromVisit === '1') {
-      A.draft.lines.push({ drugId: d.id, dose: d.dose, freq: d.freq, dur: d.dur, route: d.route, note: '' });
+      A.draft.lines.push({ drugId: d.id, dose: d.dose, freq: d.freq, dur: d.dur, route: d.route, qty: d.qty || '', note: '' });
     }
   }
   A.save(); A.closeSheet(); A.render();
@@ -1232,6 +1244,7 @@ function viewPatient(id) {
     (A.can('visit') ? '<button class="btn primary block" data-act="quick-visit" data-id="' + p.id + '">كشف جديد</button>' : '') +
     '<a class="btn ghost block" href="tel:' + A.esc(p.phone || '') + '">اتصل</a>' +
     (A.can('visit') ? '<button class="btn ghost block" data-act="print-file" data-id="' + p.id + '">طباعة الملف الطبي</button>' : '') +
+    (A.can('visit') ? '<button class="btn ghost block" data-act="med-report" data-id="' + p.id + '">تقرير طبي لجهة العمل</button>' : '') +
     '</div>' +
     (A.can('visit') && drugChips ? '<div class="sec"><h3>أدوية اتكتبت له قبل كده</h3><div class="chips">' + drugChips + '</div></div>' : '') +
     (A.can('visit')
@@ -1241,6 +1254,51 @@ function viewPatient(id) {
       '<button class="btn ghost sm" data-act="add-att" data-id="' + p.id + '">＋ مرفق</button></div>' +
       '<div id="attBox"></div></div>' : '') +
     '</div>';
+}
+
+function medReportSheet(patientId) {
+  const p = A.patient(patientId); if (!p) return;
+  const vs = A.visitsOf(patientId);
+  const last = vs[0] || {};
+  A.sheet('تقرير طبي لجهة العمل',
+    '<div class="muted">لـ ' + A.esc(p.name) + ' — ملف #' + A.esc(p.code) + '</div>' +
+    A.field('اسم الموظف / العامل', A.input('empName', p.name || '')) +
+    A.field('جهة العمل (الشركة / الجهة)', A.input('employer', '', 'placeholder="اسم جهة العمل"')) +
+    A.field('التشخيص / الحالة', A.textarea('dx', last.diagnosis || '', 'rows="2"')) +
+    '<div class="grid2">' +
+    A.field('مدة الإجازة (أيام)', A.input('days', '3', 'inputmode="numeric"')) +
+    A.field('تاريخ التقرير', A.input('date', A.dateKey(), 'type="date"')) +
+    '</div>' +
+    A.field('التوصيات', A.textarea('recs', 'يحتاج راحة تامة لمدة المذكورة، مع الاستمرار على العلاج الموصوف، ومراجعة العيادة بعد انتهاء الإجازة.', 'rows="3"')),
+    { saveAct: 'save-med-report', saveLabel: 'طباعة التقرير' });
+  A.q('#sheetHost').dataset.pid = patientId;
+}
+
+function printMedReport() {
+  const host = A.q('#sheetHost');
+  const f = A.collect(host);
+  const pid = host.dataset.pid;
+  const p = A.patient(pid) || {};
+  const c = A.db.clinic;
+  const days = A.num(f.days) || 0;
+  const doc = A.doctorOf({});
+  const html = '<div class="rx-sheet mr-sheet">' +
+    '<div class="rx-h"><div class="rx-h-l">' + A.logoHTML('rx-logo') +
+    '<div><div class="rx-cname">' + A.esc(c.name || 'العيادة') + '</div>' + A.doctorCardHTML(doc) + '</div></div>' +
+    '<div class="rx-h-r"><div class="rx-rx">MD</div></div></div>' +
+    '<div class="mr-title">تقرير طبي</div>' +
+    '<div class="mr-row"><span>التاريخ</span><b>' + A.esc(A.fmtDay(f.date || A.dateKey())) + '</b></div>' +
+    '<div class="mr-row"><span>اسم الموظف</span><b>' + A.esc(f.empName || p.name || '') + '</b></div>' +
+    (f.employer ? '<div class="mr-row"><span>جهة العمل</span><b>' + A.esc(f.employer) + '</b></div>' : '') +
+    '<div class="mr-row"><span>السن</span><b>' + A.esc(p.age || '—') + ' سنة</b></div>' +
+    '<div class="mr-body"><b>التشخيص / الحالة:</b><br>' + A.esc(f.dx || '—') + '</div>' +
+    (days ? '<div class="mr-row"><span>مدة الإجازة</span><b>' + days + ' يوم</b></div>' : '') +
+    '<div class="mr-body"><b>التوصيات:</b><br>' + A.esc(f.recs || '') + '</div>' +
+    '<div class="mr-foot"><div class="rx-sign">توقيع وختم الطبيب: ____________</div>' + A.stampHTML('rx-stamp') + '</div>' +
+    '</div>';
+  A.closeSheet();
+  A.beginPrint(html);
+  A.audit('تقرير طبي لجهة عمل', (p.name || '') + (f.employer ? ' — ' + f.employer : ''));
 }
 
 function followupSheet(patientId) {
@@ -1433,6 +1491,8 @@ function printPatientFile(pid) {
       A.audit('إرسال روشتة واتساب', p.name || '');
       A.openUrl('https://wa.me/' + ph + '?text=' + encodeURIComponent(t));
     },
+    "med-report": async function (el, id) { medReportSheet(id); },
+    "save-med-report": async function (el, id) { printMedReport(); },
     "followup": async function (el, id) { followupSheet(id); },
     "save-followup": async function (el, id) { saveFollowup(); },
   });
@@ -1822,6 +1882,7 @@ function lineText(l) {
   if (l.freq) parts.push(l.freq);
   if (l.dur) parts.push(l.dur);
   if (l.route) parts.push(l.route);
+  if (l.qty) parts.push('الكمية: ' + l.qty);
   return parts.join(' — ');
 }
 
@@ -1829,7 +1890,7 @@ function newDraft(appt, p) {
   return {
     apptId: appt ? appt.id : '', patientId: p.id, id: '',
     complaint: A.complaintOf(appt), bp: '', temp: '', pulse: '', weight: '', rbs: '',
-    diagnosis: '', lines: [{ drugId: '', dose: '', freq: '', dur: '', route: '', note: '' }],
+    diagnosis: '', lines: [{ drugId: '', dose: '', freq: '', dur: '', route: '', qty: '', note: '' }],
     advice: '', next: '',
     fee: appt ? A.num(appt.fee) : A.num(A.db.settings.fee),
     paid: appt ? !!appt.paid : true, pay: appt ? (appt.pay || 'cash') : 'cash',
@@ -1842,7 +1903,7 @@ function draftFromVisit(v) {
     apptId: v.apptId || '', patientId: v.patientId, id: v.id,
     complaint: v.complaint || '', bp: (v.vitals || {}).bp || '', temp: (v.vitals || {}).temp || '',
     pulse: (v.vitals || {}).pulse || '', weight: (v.vitals || {}).weight || '', rbs: (v.vitals || {}).rbs || '',
-    diagnosis: v.diagnosis || '', lines: (v.lines || []).map(l => Object.assign({ drugId: '', dose: '', freq: '', dur: '', route: '', note: '' }, l)),
+    diagnosis: v.diagnosis || '', lines: (v.lines || []).map(l => Object.assign({ drugId: '', dose: '', freq: '', dur: '', route: '', qty: '', note: '' }, l)),
     advice: v.advice || '', next: v.next || '', fee: A.num(v.fee), paid: !!v.paid, pay: v.pay || 'cash',
     doctor: v.doctor || A.db.clinic.doctor || ''
   };
@@ -1887,6 +1948,16 @@ function pickDrug(i) {
   setTimeout(function () { const el = A.q('#drugQ'); if (el) el.focus(); }, 150);
 }
 
+function tplChipsHTML(kind, cur) {
+  const list = A.tplOf(kind, A.tplSpec());
+  if (!list.length) return '';
+  const head = list.slice(0, 10);
+  return '<div class="chips tpl-chips">' + head.map(t =>
+    '<button type="button" class="chip' + (cur && cur.indexOf(t) >= 0 ? ' on' : '') + '" data-act="tpl-pick" data-kind="' + kind + '" data-v="' + A.esc(t) + '">' + A.esc(t) + '</button>').join('') +
+    (list.length > 10 ? '<button type="button" class="chip soft" data-act="tpl-more" data-kind="' + kind + '">المزيد (' + list.length + ')</button>' : '') +
+    '</div>';
+}
+
 function lineHTML(l, i, spec) {
   const d = A.drugOf(l.drugId);
   const form = d ? d.form : 'قرص';
@@ -1902,6 +1973,7 @@ function lineHTML(l, i, spec) {
     '<label>التكرار<select data-line="freq" data-i="' + i + '">' + ['', ...A.FREQS].map(o => '<option value="' + A.esc(o) + '"' + (o === l.freq ? ' selected' : '') + '>' + A.esc(o || '—') + '</option>').join('') + '</select></label>' +
     '<label>المدة<select data-line="dur" data-i="' + i + '">' + ['', ...A.DURS].map(o => '<option value="' + A.esc(o) + '"' + (o === l.dur ? ' selected' : '') + '>' + A.esc(o || '—') + '</option>').join('') + '</select></label>' +
     '<label>الطريقة<select data-line="route" data-i="' + i + '">' + ['', ...A.ROUTES].map(o => '<option value="' + A.esc(o) + '"' + (o === l.route ? ' selected' : '') + '>' + A.esc(o || '—') + '</option>').join('') + '</select></label>' +
+    '<label>الكمية<input data-line="qty" data-i="' + i + '" value="' + A.esc(l.qty || '') + '" placeholder="مثال: 20 قرص"></label>' +
     '</div>' +
     '<input class="rx-note" data-line="note" data-i="' + i + '" value="' + A.esc(l.note || '') + '" placeholder="ملاحظة للصيدلي (اختياري)">' +
     '</div>';
@@ -1949,7 +2021,7 @@ function viewVisit(apptId) {
 
     (lastVisitCard(p.id)) +
     '<div class="card">' +
-    A.field('الشكوى', A.textarea('complaint', A.draft.complaint, 'rows="2" placeholder="اللي المريض بيشتكي منه"')) +
+    A.field('الشكوى', tplChipsHTML('complaints', A.draft.complaint) + A.textarea('complaint', A.draft.complaint, 'rows="2" placeholder="اللي المريض بيشتكي منه — أو اختار من فوق"')) +
     '<div class="vitals">' +
     '<label>الضغط' + A.input('bp', A.draft.bp, 'placeholder="120/80"') + '</label>' +
     '<label>الحرارة' + A.input('temp', A.draft.temp, 'inputmode="decimal" placeholder="37"') + '</label>' +
@@ -1957,7 +2029,7 @@ function viewVisit(apptId) {
     '<label>الوزن' + A.input('weight', A.draft.weight, 'inputmode="decimal" placeholder="70"') + '</label>' +
     '<label>سكر عشوائي' + A.input('rbs', A.draft.rbs, 'inputmode="numeric" placeholder="110"') + '</label>' +
     '</div>' +
-    A.field('التشخيص', A.input('diagnosis', A.draft.diagnosis, 'placeholder="مثال: التهاب حلق"' )) +
+    A.field('التشخيص', tplChipsHTML('diagnoses', A.draft.diagnosis) + A.input('diagnosis', A.draft.diagnosis, 'placeholder="مثال: التهاب حلق — أو اختار من فوق"')) +
     '</div>' +
 
     '<div class="card rx-card">' +
@@ -2051,8 +2123,9 @@ function onLineChange(el) {
   if (key === 'drugId') {
     const d = A.drugOf(el.value);
     if (d) {
-      line.dose = d.dose || ''; line.freq = d.freq || ''; line.dur = d.dur || ''; line.route = d.route || '';
+      line.dose = d.dose || ''; line.freq = d.freq || ''; line.dur = d.dur || ''; line.route = d.route || ''; line.qty = d.qty || '';
       const row = el.closest('.rx-line');
+      const q = row.querySelector('[data-line="qty"]'); if (q) q.value = line.qty;
       const sets = { dose: line.dose, freq: line.freq, dur: line.dur, route: line.route };
       Object.keys(sets).forEach(k => {
         const s = row.querySelector('[data-line="' + k + '"]');
@@ -2068,19 +2141,34 @@ function onLineChange(el) {
   }
 }
 
+function learnTemplate(kind, value) {
+  const raw = String(value || '').trim();
+  if (!raw) return;
+  const parts = raw.split(/[،,\n]+/).map(x => x.trim()).filter(x => x.length > 1 && x.length < 60);
+  if (!parts.length) return;
+  const spec = A.tplSpec();
+  const t = A.db.templates || (A.db.templates = { complaints: {}, diagnoses: {} });
+  t[kind] = t[kind] || {}; t[kind][spec] = t[kind][spec] || [];
+  let changed = false;
+  parts.forEach(p => { if (t[kind][spec].indexOf(p) < 0) { t[kind][spec].push(p); changed = true; } });
+  if (changed) { A.db.templates = t; A.save(); }
+}
+
 function saveVisit(mode) {
   if (!A.draft) return;
   const a = A.apptOf(A.draft.apptId);
   const p = A.patient(A.draft.patientId);
   const lines = A.draft.lines.filter(l => l.drugId || l.drugName);
   let v = A.draft.id ? A.visitOf(A.draft.id) : null;
+  learnTemplate('complaints', A.draft.complaint);
+  learnTemplate('diagnoses', A.draft.diagnosis);
   const data = {
     patientId: A.draft.patientId, apptId: A.draft.apptId, date: a ? a.date : A.dateKey(),
     complaint: A.draft.complaint, diagnosis: A.draft.diagnosis,
     vitals: { bp: A.draft.bp, temp: A.draft.temp, pulse: A.draft.pulse, weight: A.draft.weight, rbs: A.draft.rbs },
     lines: lines.map(l => {
       const d = A.drugOf(l.drugId);
-      return { drugId: l.drugId, drugName: d ? d.name : (l.drugName || ''), dose: l.dose, freq: l.freq, dur: l.dur, route: l.route, note: l.note || '' };
+      return { drugId: l.drugId, drugName: d ? d.name : (l.drugName || ''), dose: l.dose, freq: l.freq, dur: l.dur, route: l.route, qty: l.qty || '', note: l.note || '' };
     }),
     advice: A.draft.advice, next: A.draft.next, fee: A.num(A.draft.fee), paid: !!A.draft.paid, pay: A.draft.pay,
     doctor: A.db.clinic.doctor || '', doctorId: (A.me() || {}).id || '', updatedAt: A.nowISO()
@@ -2127,11 +2215,13 @@ function printVisit(visitId) {
   const p = A.patient(v.patientId) || {};
   const c = A.db.clinic;
   const lines = (v.lines || []).filter(l => l.drugName || l.drugId);
+  const hasQty = lines.some(l => l.qty);
   const rows = lines.map((l, i) =>
     '<tr><td class="n">' + (i + 1) + '</td><td class="d">' + A.esc(l.drugName) +
     (l.note ? '<div class="lnote">' + A.esc(l.note) + '</div>' : '') + '</td>' +
     '<td>' + A.esc(l.dose || '') + '</td><td>' + A.esc(l.freq || '') + '</td>' +
-    '<td>' + A.esc(l.dur || '') + '</td><td>' + A.esc(l.route || '') + '</td></tr>').join('');
+    '<td>' + A.esc(l.dur || '') + '</td><td>' + A.esc(l.route || '') + '</td>' +
+    (hasQty ? '<td>' + A.esc(l.qty || '') + '</td>' : '') + '</tr>').join('');
 
   const html =
     '<div class="rx-sheet">' +
@@ -2149,7 +2239,7 @@ function printVisit(visitId) {
     (v.complaint || v.diagnosis ? '<div class="rx-dx">' +
       (v.complaint ? '<div><b>الشكوى:</b> ' + A.esc(v.complaint) + '</div>' : '') +
       (v.diagnosis ? '<div><b>التشخيص:</b> ' + A.esc(v.diagnosis) + '</div>' : '') + '</div>' : '') +
-    '<table class="rx-table"><thead><tr><th class="n">#</th><th class="d">الدواء</th><th>الجرعة</th><th>التكرار</th><th>المدة</th><th>الطريقة</th></tr></thead>' +
+    '<table class="rx-table"><thead><tr><th class="n">#</th><th class="d">الدواء</th><th>الجرعة</th><th>التكرار</th><th>المدة</th><th>الطريقة</th>' + (hasQty ? '<th>الكمية</th>' : '') + '</tr></thead>' +
     '<tbody>' + rows + '</tbody></table>' +
     (v.advice ? '<div class="rx-advice"><b>تعليمات:</b> ' + A.esc(v.advice) + '</div>' : '') +
     (v.next ? '<div class="rx-advice"><b>المتابعة:</b> ' + A.esc(v.next) + '</div>' : '') +
@@ -2160,7 +2250,7 @@ function printVisit(visitId) {
         '<b>ميعاد الاستشارة:</b> ' + A.esc(A.fmtDay(c.date)) + (c.time ? ' — الساعة ' + A.esc(A.fmtTime(c.time)) : '') +
         (c.note ? ' · ' + A.esc(c.note) : '') + '</div>';
     })() +
-    '<div class="rx-foot"><div class="rx-sign">توقيع الطبيب: ______________________</div>' +
+    '<div class="rx-foot"><div class="rx-sign">توقيع الطبيب: ______________________</div>' + A.stampHTML('rx-stamp') +
     '<div class="rx-cfoot">' + A.esc(c.footer || (c.name + ' — ' + (c.phone || ''))) + '</div></div>' +
     '</div>';
 
@@ -2221,6 +2311,7 @@ function printReceipt(apptId, mode) {
     '<div class="r-row"><span>البيان</span><b>كشف — دور ' + A.esc(a.queueNo) + '</b></div>' +
     '<div class="r-row"><span>طريقة الدفع</span><b>' + A.esc(payName) + '</b></div>' +
     '<div class="r-total"><span>الإجمالي</span><b>' + A.money(a.fee) + '</b></div>' +
+    A.stampHTML('r-stamp') +
     '<div class="r-foot">شكرًا — ' + A.esc(c.phone || '') + '</div>' +
     '</div>';
   A.beginPrint(html, mode || A.paperMode());
@@ -2234,6 +2325,33 @@ function printReceipt(apptId, mode) {
   C.provide('renderRx', renderRx);
 
   C.addActions({
+    "tpl-pick": async function (el, id) {
+      const kind = el.dataset.kind, v = el.dataset.v || '';
+      if (!A.draft || !v) return;
+      const fld = kind === 'complaints' ? 'complaint' : 'diagnosis';
+      const cur = String(A.draft[fld] || '').trim();
+      A.draft[fld] = cur ? (cur.indexOf(v) >= 0 ? cur : cur + '، ' + v) : v;
+      A.render();
+    },
+    "tpl-more": async function (el, id) {
+      const kind = el.dataset.kind || 'diagnoses';
+      A.sheet(kind === 'complaints' ? 'قائمة الشكوى' : 'قائمة التشخيص',
+        '<input id="tplQ" class="dp-q" type="search" autocomplete="off" placeholder="ابحث…">' +
+        '<div id="tplList" class="dp-list">' + tplSheetHTML(kind, '') + '</div>',
+        { footer: false });
+      A.q('#sheetHost').dataset.kind = kind;
+      setTimeout(function () { const q = A.q('#tplQ'); if (q) q.focus(); }, 150);
+    },
+    "tpl-set": async function (el, id) {
+      const host = A.q('#sheetHost');
+      const kind = el.dataset.kind || (host && host.dataset.kind) || 'diagnoses';
+      const v = el.dataset.v || '';
+      if (!A.draft || !v) return;
+      const fld = kind === 'complaints' ? 'complaint' : 'diagnosis';
+      const cur = String(A.draft[fld] || '').trim();
+      A.draft[fld] = cur ? (cur.indexOf(v) >= 0 ? cur : cur + '، ' + v) : v;
+      A.closeSheet(); A.render();
+    },
     "pick-drug": async function (el, id) { pickDrug(Number(el.dataset.i || 0)); },
     "set-drug": async function (el, id) {
       const host = A.q('#sheetHost');
@@ -2241,7 +2359,7 @@ function printReceipt(apptId, mode) {
       const d = A.drugOf(id); if (!d || !A.draft || !A.draft.lines[i]) return;
       const line = A.draft.lines[i];
       line.drugId = d.id; line.drugName = d.name;
-      line.dose = d.dose || ''; line.freq = d.freq || ''; line.dur = d.dur || ''; line.route = d.route || '';
+      line.dose = d.dose || ''; line.freq = d.freq || ''; line.dur = d.dur || ''; line.route = d.route || ''; line.qty = d.qty || '';
       A.closeSheet(); A.render();
     },
     "openvisit": async function (el, id) { { A.draft = draftFor(id); A.go('/visit/' + id); return; } },
@@ -2269,6 +2387,21 @@ function printReceipt(apptId, mode) {
         else { const a = A.apptOf(v.apptId); if (a) A.go('/visit/' + a.id); else { A.toast('الزيارة دي من غير دور'); } }
         return;
       } },
+  });
+function tplSheetHTML(kind, q) {
+  const term = String(q || '').trim().toLowerCase();
+  let list = A.tplOf(kind, A.tplSpec());
+  if (term) list = list.filter(t => t.toLowerCase().indexOf(term) >= 0);
+  if (!list.length) return '<div class="dp-empty">مفيش عناصر — المدير يقدر يزوّد من الإعدادات.</div>';
+  return list.map(t => '<div class="dp-row" data-act="tpl-set" data-kind="' + kind + '" data-v="' + A.esc(t) + '"><span class="dp-n">' + A.esc(t) + '</span></div>').join('') +
+    '<div class="dp-foot">التخصص: ' + A.esc(A.tplSpec()) + ' — ' + list.length + ' عنصر</div>';
+}
+
+  C.addInput('tplQ', function (ev) {
+    const host = A.q('#sheetHost');
+    const kind = (host && host.dataset.kind) || 'diagnoses';
+    const box = A.q('#tplList');
+    if (box) box.innerHTML = tplSheetHTML(kind, ev.target.value);
   });
   C.addInput('drugQ', function (ev) {
     const host = A.q('#sheetHost');
@@ -2334,6 +2467,14 @@ function viewSettings() {
     '</div>' +
     '<input type="file" id="logoFile" accept="image/*" hidden>' +
     '</div>' +
+    '<div class="field"><span>ختم العيادة (بيظهر في الروشتة والتقرير الطبي والإيصال)</span>' +
+    '<div class="logo-row">' +
+    (A.db.clinic.stamp ? '<img class="logo-prev" src="' + A.db.clinic.stamp + '" alt="ختم">' : '<div class="logo-empty">مفيش ختم</div>') +
+    '<div class="logo-btns"><button class="btn ghost sm" data-act="pick-stamp">' + (A.db.clinic.stamp ? 'تغيير الختم' : 'رفع الختم') + '</button>' +
+    (A.db.clinic.stamp ? '<button class="btn danger sm" data-act="del-stamp">مسح</button>' : '') + '</div>' +
+    '</div>' +
+    '<input type="file" id="stampFile" accept="image/*" hidden>' +
+    '</div>' +
     '</div>' +
     '<div class="card">' +
     '<h3>بيانات العيادة (بتظهر في الروشتة)</h3>' +
@@ -2360,6 +2501,7 @@ function viewSettings() {
     A.field('تخصص العيادة (فلترة الأدوية)', A.select('drugSpec',
       [{ v: '', t: 'كل التخصصات' }].concat((A.SPECIALTIES || []).map(function (x) { return { v: x, t: x }; })),
       s.drugSpec || ''), 'قائمة أدوية الروشتة هتعرض أدوية التخصص ده بس + البحث') +
+    A.field('قوائم الشكوى والتشخيص', tplManageHTML(), 'بتظهر للدكتور كأزرار جاهزة في شاشة الكشف — التخصص: ' + A.tplSpec()) +
     A.field('بولي كلينك (أكتر من دكتور)', '<label class="sw-row"><input type="checkbox" data-f="polyclinic"' + (s.polyclinic ? ' checked' : '') + '><span>مفعّل — كل دكتور ليه دوره وحساباته، والاستقبال واحد</span></label>') +
     A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل — كارت تنبيه في شاشة الدور (مجاني)</span></label>') +
     A.field('إرسال الروشتة واتساب', '<label class="sw-row"><input type="checkbox" data-f="waOn"' + (s.waOn === false ? '' : ' checked') + '><span>مفعّل — يفتح واتساب على رقم المريض برسالة جاهزة (مجاني)</span></label>') +
@@ -2426,6 +2568,20 @@ function viewSettings() {
     '</div>';
 }
 
+function tplManageHTML() {
+  const spec = A.tplSpec();
+  const row = (kind, label) => {
+    const list = A.tplOf(kind, spec);
+    return '<div style="margin-bottom:8px"><div class="muted" style="font-size:12px;margin-bottom:4px">' + label + ' (' + list.length + ')</div>' +
+      '<div class="chips">' + list.map(t => '<span class="chip">' + A.esc(t) +
+        ' <b data-act="tpl-del" data-kind="' + kind + '" data-v="' + A.esc(t) + '" style="cursor:pointer;opacity:.6">✕</b></span>').join('') + '</div>' +
+      '<div style="display:flex;gap:6px;margin-top:6px">' +
+      '<input id="tplNew_' + kind + '" class="dp-q" style="margin:0;flex:1" placeholder="أضف عنصر جديد">' +
+      '<button class="btn sm ghost" data-act="tpl-add" data-kind="' + kind + '">إضافة</button></div></div>';
+  };
+  return row('complaints', 'الشكوى') + row('diagnoses', 'التشخيص');
+}
+
 function saveSettings() {
   const f = A.collect(A.q('#app'));
   A.db.clinic.name = f.name; A.db.clinic.doctor = f.doctor; A.db.clinic.spec = f.spec;
@@ -2471,9 +2627,92 @@ async function storageInfo() {
 
   C.addActions({
     "save-settings": async function (el, id) { saveSettings(); },
+    "tpl-add": async function (el, id) {
+      const kind = el.dataset.kind || 'diagnoses';
+      const inp = A.q('#tplNew_' + kind);
+      const v = (inp && inp.value || '').trim();
+      if (!v) { A.toast('اكتب العنصر الأول'); return; }
+      const spec = A.tplSpec();
+      const t = A.db.templates || (A.db.templates = { complaints: {}, diagnoses: {} });
+      t[kind] = t[kind] || {}; t[kind][spec] = t[kind][spec] || [];
+      if (t[kind][spec].indexOf(v) < 0) t[kind][spec].push(v);
+      A.save(); A.render(); A.toast('اتضاف');
+    },
+    "tpl-del": async function (el, id) {
+      const kind = el.dataset.kind, v = el.dataset.v, spec = A.tplSpec();
+      const t = A.db.templates || {}; const list = (t[kind] || {})[spec] || [];
+      t[kind][spec] = list.filter(x => x !== v);
+      A.save(); A.render(); A.toast('اتشال');
+    },
     "save-dev": async function (el, id) { saveDev(); },
   });
 })(window.ClinicCore);
+
+
+/* ===== templates-data.js ===== */
+/* قوائم جاهزة للشكوى والتشخيص لكل تخصص — المدير يقدر يزوّد عليها من الإعدادات */
+const CLINICAL_TEMPLATES = {
+  'عام': {
+    complaints: ['حرارة', 'صداع', 'دوخة', 'إجهاد عام', 'فقدان الشهية', 'ألم بالجسم', 'تعب مستمر'],
+    diagnoses: ['التهاب فيروسي', 'نزلة برد', 'إجهاد عام', 'أنيميا', 'عدوى بكتيرية']
+  },
+  'باطنة': {
+    complaints: ['ألم في المعدة', 'حموضة', 'إسهال', 'إمساك', 'قيء', 'انتفاخ', 'ألم في الصدر', 'ضيق نفس', 'خفقان', 'عطش وزغللة', 'نزول وزن', 'اصفرار'],
+    diagnoses: ['التهاب المعدة', 'ارتجاع مريئي', 'القولون العصبي', 'نزلة معوية', 'التهاب الكبد الفيروسي', 'جرثومة المعدة', 'أنيميا نقص حديد', 'سكري من النوع الثاني', 'ارتفاع ضغط الدم', 'التهاب الحلق', 'التهاب شعبي', 'حصوات مرارة']
+  },
+  'عظام': {
+    complaints: ['ألم في الظهر', 'ألم في الركبة', 'ألم في الكتف', 'تورم في المفصل', 'عدم القدرة على الحركة', 'ألم بعد إصابة', 'تنميل في الأطراف'],
+    diagnoses: ['خشونة الركبة', 'الديسك', 'شد عضلي', 'التهاب أوتار', 'كسر', 'التواء مفصل', 'خشونة الفقرات', 'عرق النسا']
+  },
+  'أطفال': {
+    complaints: ['حرارة', 'كحة', 'رشح', 'إسهال', 'قيء', 'رفض الرضاعة', 'بكاء مستمر', 'طفح جلدي', 'تشنج'],
+    diagnoses: ['التهاب حلق', 'التهاب الأذن الوسطى', 'نزلة معوية', 'التهاب رئوي', 'حساسية جلدية', 'التهاب لوزتين', 'مغص', 'نقص فيتامين د']
+  },
+  'قلب': {
+    complaints: ['ألم في الصدر', 'ضيق نفس', 'خفقان', 'تورم في القدمين', 'دوخة عند الوقوف', 'إجهاد سريع'],
+    diagnoses: ['ارتفاع ضغط الدم', 'ذبحة صدرية', 'قصور في وظائف القلب', 'عدم انتظام ضربات القلب', 'التهاب pericardium', 'ارتفاع الكوليسترول']
+  },
+  'جلدية': {
+    complaints: ['هرش', 'طفح جلدي', 'تساقط شعر', 'حبوب', 'بقع جلدية', 'جفاف الجلد', 'تغير لون الأظافر'],
+    diagnoses: ['حساسية جلدية', 'حبوب شباب', 'إكزيما', 'فطريات جلدية', 'صدفية', 'التهاب جريبات', 'تساقط شعر تكاثري', 'الثعلبة']
+  },
+  'أنف وأذن': {
+    complaints: ['ألم في الأذن', 'ضعف السمع', 'طنين', 'انسداد الأنف', 'رشح', 'عطس', 'بحة صوت', 'التهاب الحلق'],
+    diagnoses: ['التهاب الأذن الوسطى', 'التهاب الجيوب الأنفية', 'حساسية الأنف', 'التهاب اللوزتين', 'شمع في الأذن', 'التهاب الحلق']
+  },
+  'عيون': {
+    complaints: ['زغللة', 'حرقان في العين', 'احمرار العين', 'إفرازات', 'ألم في العين', 'صداع مع القراءة'],
+    diagnoses: ['التهاب ملتحمة', 'نقص النظر', 'جفاف العين', 'شعيرة', 'المياه البيضاء', 'ارتفاع ضغط العين']
+  },
+  'أسنان': {
+    complaints: ['ألم في الضرس', 'تورم اللثة', 'نزيف اللثة', 'حساسية للأكل', 'كسر سن'],
+    diagnoses: ['تسوس الأسنان', 'التهاب اللثة', 'التهاب لب السن', 'خراج سني']
+  },
+  'نساء وتوليد': {
+    complaints: ['ألم في الحوض', 'اضطراب الدورة', 'إفرازات', 'تأخر الحمل', 'حكة', 'ألم أثناء الدورة'],
+    diagnoses: ['التهاب مهبلي', 'تكيس المبايض', 'اضطراب الدورة الشهرية', 'التهاب بولي', 'تأخر حمل', 'ألم بطن سفلي']
+  },
+  'مسالك': {
+    complaints: ['حرقان في البول', 'تكرار البول', 'ألم في الخاصرة', 'دم في البول', 'صعوبة التبول'],
+    diagnoses: ['التهاب المسالك البولية', 'حصوات كلى', 'التهاب البروستاتا', 'حصوة حالب', 'التهاب مثانة']
+  },
+  'جهاز هضمي': {
+    complaints: ['ألم في المعدة', 'حموضة', 'انتفاخ', 'إسهال مزمن', 'دم في البراز', 'إمساك'],
+    diagnoses: ['جرثومة المعدة', 'القولون العصبي', 'التهاب القولون التقرحي', 'ارتجاع مريئي', 'التهاب المعدة']
+  },
+  'صدر': {
+    complaints: ['كحة مزمنة', 'ضيق نفس', 'صفير في الصدر', 'كحة بالدم', 'ألم في الصدر مع الكحة'],
+    diagnoses: ['حساسية صدرية', 'التهاب شعبي', 'التهاب رئوي', 'انسداد رئوي مزمن', 'ربو شعبي']
+  },
+  'نفسية': {
+    complaints: ['قلق', 'اكتئاب', 'اضطراب نوم', 'عصبية', 'ضعف تركيز', 'نوبات هلع'],
+    diagnoses: ['اضطراب القلق العام', 'اكتئاب', 'أرق', 'وسواس قهري', 'نوبات هلع']
+  },
+  'مخ وأعصاب': {
+    complaints: ['صداع', 'دوخة', 'تنميل', 'ضعف في الأطراف', 'رجفة', 'نسيان', 'تشنج'],
+    diagnoses: ['الصداع النصفي', 'التهاب أعصاب طرفية', 'جلطة دماغية', 'صرع', 'الشقيقة', 'دوار دهليزي']
+  }
+};
 
 
 /* ===== drugs-data.js ===== */
@@ -3151,6 +3390,26 @@ function migrateDrugs() {
   return added;
 }
 
+function seedTemplates() {
+  const src = (typeof CLINICAL_TEMPLATES !== 'undefined') ? CLINICAL_TEMPLATES : {};
+  const out = { complaints: {}, diagnoses: {} };
+  Object.keys(src).forEach(function (k) {
+    out.complaints[k] = (src[k].complaints || []).slice();
+    out.diagnoses[k] = (src[k].diagnoses || []).slice();
+  });
+  return out;
+}
+function tplSpec() {
+  const s = db.settings.drugSpec || '';
+  if (s) return s;
+  const c = (db.clinic.spec || '').trim();
+  return (c && CLINICAL_TEMPLATES && CLINICAL_TEMPLATES[c]) ? c : 'عام';
+}
+function tplOf(kind, spec) {
+  const t = db.templates || seedTemplates();
+  const m = t[kind] || {};
+  return (m[spec] || m['عام'] || []).slice();
+}
 function blankDB() {
   return {
     v: 1,
@@ -3159,6 +3418,7 @@ function blankDB() {
     users: [], audit: [],
     patients: [], appts: [], visits: [],
     drugs: drugSeed(),
+    templates: seedTemplates(),
     createdAt: nowISO()
   };
 }
@@ -3172,6 +3432,10 @@ function load() {
   ['patients', 'appts', 'visits', 'drugs', 'users', 'audit'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
   if (!THEMES[db.settings.accent]) db.settings.accent = 'royal';
   if (!db.drugs.length) db.drugs = blankDB().drugs;
+  if (!db.templates || typeof db.templates !== 'object' || !db.templates.complaints) {
+    const seed = seedTemplates();
+    db.templates = Object.assign(seed, db.templates || {});
+  }
   if (!db.drugsMigrated2) { migrateDrugs(); db.drugsMigrated2 = true; save(); }
   db.legacyVisits = db.visits || [];
   db.visits = [];
@@ -3613,6 +3877,30 @@ function setFontFamily(k) { db.settings.fontFamily = FONTS[k] ? k : 'system'; sa
 function logoHTML(cls) {
   const src = db.clinic.logo;
   return src ? '<img class="' + (cls || 'rx-logo') + '" src="' + src + '" alt="لوجو">' : '';
+}
+function stampHTML(cls) {
+  const src = db.clinic.stamp;
+  return src ? '<img class="' + (cls || 'rx-stamp') + '" src="' + src + '" alt="ختم">' : '';
+}
+function handleStamp(file) {
+  const rd = new FileReader();
+  rd.onload = function () {
+    const img = new Image();
+    img.onload = function () {
+      const max = 300;
+      let w = img.width, h = img.height;
+      const s = Math.min(1, max / Math.max(w, h));
+      w = Math.round(w * s); h = Math.round(h * s);
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      db.clinic.stamp = cv.toDataURL('image/png');
+      save(); render(); audit('تغيير ختم العيادة', ''); toast('تم حفظ الختم');
+    };
+    img.onerror = function () { toast('الملف مش صورة صالحة'); };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
 }
 function devLine() {
   const n = db.settings.devName || 'GAMA SOLUTIONS';
@@ -4517,6 +4805,11 @@ document.addEventListener('click', async function (ev) {
     case 'srv-join': { try { if (window.AndroidApp && AndroidApp.openUrl) { AndroidApp.openUrl(joinUrl()); break; } } catch (e) { } window.open(joinUrl(), '_blank'); break; }
     case 'srv-refresh': await srvInfoLoad(true); render(); toast('اتحدث'); break;
     case 'pick-logo': { const i = q('#logoFile'); if (i) i.click(); break; }
+    case 'pick-stamp': { const i = q('#stampFile'); if (i) i.click(); break; }
+    case 'del-stamp': {
+      if (!db.clinic.stamp) break;
+      db.clinic.stamp = ''; save(); render(); audit('حذف ختم العيادة', ''); toast('اتشال الختم'); break;
+    }
     case 'del-logo': { db.clinic.logo = ''; save(); render(); toast('تم مسح اللوجو'); break; }
     case 'demo': {
       if (db.patients.length && !(await uiConfirm('تحميل بيانات تجريبية؟', 'هيضيف 3 مرضى وزيارتين على البيانات الموجودة.', { okText: 'حمّل' }))) return;
@@ -4541,6 +4834,7 @@ document.addEventListener('input', function (ev) {
 document.addEventListener('change', function (ev) {
   if (ev.target.id === 'importFile' && ev.target.files && ev.target.files[0]) importData(ev.target.files[0]);
   if (ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) handleLogo(ev.target.files[0]);
+  if (ev.target.id === 'stampFile' && ev.target.files && ev.target.files[0]) handleStamp(ev.target.files[0]);
   if (ev.target.id === 'updFile' && ev.target.files && ev.target.files[0]) srvUpdateFromFile(ev.target.files[0]);
 });
 
@@ -4711,6 +5005,7 @@ function boot() {
     FONTS: FONTS,
     setFontFamily: setFontFamily,
     logoHTML: logoHTML,
+    stampHTML: stampHTML,
     devLine: devLine,
     handleLogo: handleLogo,
     go: go,
@@ -4758,6 +5053,8 @@ function boot() {
     openUrl: openUrl,
     crowdN: crowdN,
     crowdMin: crowdMin,
+    tplSpec: tplSpec,
+    tplOf: tplOf,
     consultOfVisit: consultOfVisit,
     consultsToday: consultsToday,
     consultsLate: consultsLate,

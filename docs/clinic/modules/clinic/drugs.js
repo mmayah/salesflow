@@ -37,7 +37,7 @@ function drugRowsHTML() {
       (n ? '<span class="dc-use" title="عدد مرات الكتابة">' + n + '×</span>' : '') + '</div>' +
       '<div class="dc-meta">' + A.esc(d.form || '') + (d.spec ? ' · ' + A.esc(d.spec) : '') +
       (d.custom ? ' · <span class="dc-custom">مضاف</span>' : '') + '</div>' +
-      '<div class="dc-doses">' + A.esc([d.dose, d.freq, d.dur].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="dc-doses">' + A.esc([d.dose, d.freq, d.dur, d.qty ? 'كمية ' + d.qty : ''].filter(Boolean).join(' · ')) + '</div>' +
       '</div>';
   }).join('') + '</div>';
 }
@@ -72,6 +72,7 @@ function drugSheet(id) {
     A.field('التكرار', A.select('freq', [''].concat(A.FREQS), d.freq)) +
     A.field('المدة', A.select('dur', [''].concat(A.DURS), d.dur)) +
     A.field('الطريقة', A.select('route', [''].concat(A.ROUTES), d.route)) +
+    A.field('الكمية الافتراضية', A.input('qty', d.qty, 'placeholder="مثال: 20 قرص — بتتملي في الروشتة"')) +
     '</div>' +
     '<label class="check"><input type="checkbox" data-f="active"' + (d.active !== false ? ' checked' : '') + '> ظاهر في قائمة الروشتة</label>' +
     (id ? '<div class="danger-zone"><button class="btn danger sm" data-act="del-drug" data-id="' + id + '">حذف الدواء من القائمة</button></div>' : '');
@@ -89,13 +90,13 @@ function saveDrug() {
   const id = A.q('#sheetHost').dataset.did;
   if (!f.name) { A.toast('اكتب اسم الدواء'); return; }
   if (id) {
-    Object.assign(A.drugOf(id), { name: f.name, form: f.form, spec: f.spec, dose: f.dose, freq: f.freq, dur: f.dur, route: f.route, active: !!f.active, updatedAt: A.nowISO() });
+    Object.assign(A.drugOf(id), { name: f.name, form: f.form, spec: f.spec, dose: f.dose, freq: f.freq, dur: f.dur, route: f.route, qty: f.qty || '', active: !!f.active, updatedAt: A.nowISO() });
   } else {
-    const d = { id: A.uid('d'), name: f.name, form: f.form, spec: f.spec, dose: f.dose, freq: f.freq, dur: f.dur, route: f.route, active: !!f.active, custom: true, createdAt: A.nowISO() };
+    const d = { id: A.uid('d'), name: f.name, form: f.form, spec: f.spec, dose: f.dose, freq: f.freq, dur: f.dur, route: f.route, qty: f.qty || '', active: !!f.active, custom: true, createdAt: A.nowISO() };
     A.db.drugs.push(d);
     // if opened from the visit screen, add it as a line
     if (A.draft && A.q('#sheetHost').dataset.fromVisit === '1') {
-      A.draft.lines.push({ drugId: d.id, dose: d.dose, freq: d.freq, dur: d.dur, route: d.route, note: '' });
+      A.draft.lines.push({ drugId: d.id, dose: d.dose, freq: d.freq, dur: d.dur, route: d.route, qty: d.qty || '', note: '' });
     }
   }
   A.save(); A.closeSheet(); A.render();

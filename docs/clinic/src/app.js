@@ -183,6 +183,26 @@ function migrateDrugs() {
   return added;
 }
 
+function seedTemplates() {
+  const src = (typeof CLINICAL_TEMPLATES !== 'undefined') ? CLINICAL_TEMPLATES : {};
+  const out = { complaints: {}, diagnoses: {} };
+  Object.keys(src).forEach(function (k) {
+    out.complaints[k] = (src[k].complaints || []).slice();
+    out.diagnoses[k] = (src[k].diagnoses || []).slice();
+  });
+  return out;
+}
+function tplSpec() {
+  const s = db.settings.drugSpec || '';
+  if (s) return s;
+  const c = (db.clinic.spec || '').trim();
+  return (c && CLINICAL_TEMPLATES && CLINICAL_TEMPLATES[c]) ? c : 'عام';
+}
+function tplOf(kind, spec) {
+  const t = db.templates || seedTemplates();
+  const m = t[kind] || {};
+  return (m[spec] || m['عام'] || []).slice();
+}
 function blankDB() {
   return {
     v: 1,
@@ -191,6 +211,7 @@ function blankDB() {
     users: [], audit: [],
     patients: [], appts: [], visits: [],
     drugs: drugSeed(),
+    templates: seedTemplates(),
     createdAt: nowISO()
   };
 }
@@ -204,6 +225,10 @@ function load() {
   ['patients', 'appts', 'visits', 'drugs', 'users', 'audit'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
   if (!THEMES[db.settings.accent]) db.settings.accent = 'royal';
   if (!db.drugs.length) db.drugs = blankDB().drugs;
+  if (!db.templates || typeof db.templates !== 'object' || !db.templates.complaints) {
+    const seed = seedTemplates();
+    db.templates = Object.assign(seed, db.templates || {});
+  }
   if (!db.drugsMigrated2) { migrateDrugs(); db.drugsMigrated2 = true; save(); }
   db.legacyVisits = db.visits || [];
   db.visits = [];
@@ -645,6 +670,30 @@ function setFontFamily(k) { db.settings.fontFamily = FONTS[k] ? k : 'system'; sa
 function logoHTML(cls) {
   const src = db.clinic.logo;
   return src ? '<img class="' + (cls || 'rx-logo') + '" src="' + src + '" alt="لوجو">' : '';
+}
+function stampHTML(cls) {
+  const src = db.clinic.stamp;
+  return src ? '<img class="' + (cls || 'rx-stamp') + '" src="' + src + '" alt="ختم">' : '';
+}
+function handleStamp(file) {
+  const rd = new FileReader();
+  rd.onload = function () {
+    const img = new Image();
+    img.onload = function () {
+      const max = 300;
+      let w = img.width, h = img.height;
+      const s = Math.min(1, max / Math.max(w, h));
+      w = Math.round(w * s); h = Math.round(h * s);
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      db.clinic.stamp = cv.toDataURL('image/png');
+      save(); render(); audit('تغيير ختم العيادة', ''); toast('تم حفظ الختم');
+    };
+    img.onerror = function () { toast('الملف مش صورة صالحة'); };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
 }
 function devLine() {
   const n = db.settings.devName || 'GAMA SOLUTIONS';
@@ -1549,6 +1598,11 @@ document.addEventListener('click', async function (ev) {
     case 'srv-join': { try { if (window.AndroidApp && AndroidApp.openUrl) { AndroidApp.openUrl(joinUrl()); break; } } catch (e) { } window.open(joinUrl(), '_blank'); break; }
     case 'srv-refresh': await srvInfoLoad(true); render(); toast('اتحدث'); break;
     case 'pick-logo': { const i = q('#logoFile'); if (i) i.click(); break; }
+    case 'pick-stamp': { const i = q('#stampFile'); if (i) i.click(); break; }
+    case 'del-stamp': {
+      if (!db.clinic.stamp) break;
+      db.clinic.stamp = ''; save(); render(); audit('حذف ختم العيادة', ''); toast('اتشال الختم'); break;
+    }
     case 'del-logo': { db.clinic.logo = ''; save(); render(); toast('تم مسح اللوجو'); break; }
     case 'demo': {
       if (db.patients.length && !(await uiConfirm('تحميل بيانات تجريبية؟', 'هيضيف 3 مرضى وزيارتين على البيانات الموجودة.', { okText: 'حمّل' }))) return;
@@ -1573,6 +1627,7 @@ document.addEventListener('input', function (ev) {
 document.addEventListener('change', function (ev) {
   if (ev.target.id === 'importFile' && ev.target.files && ev.target.files[0]) importData(ev.target.files[0]);
   if (ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) handleLogo(ev.target.files[0]);
+  if (ev.target.id === 'stampFile' && ev.target.files && ev.target.files[0]) handleStamp(ev.target.files[0]);
   if (ev.target.id === 'updFile' && ev.target.files && ev.target.files[0]) srvUpdateFromFile(ev.target.files[0]);
 });
 
@@ -1743,6 +1798,7 @@ function boot() {
     FONTS: FONTS,
     setFontFamily: setFontFamily,
     logoHTML: logoHTML,
+    stampHTML: stampHTML,
     devLine: devLine,
     handleLogo: handleLogo,
     go: go,
@@ -1790,6 +1846,8 @@ function boot() {
     openUrl: openUrl,
     crowdN: crowdN,
     crowdMin: crowdMin,
+    tplSpec: tplSpec,
+    tplOf: tplOf,
     consultOfVisit: consultOfVisit,
     consultsToday: consultsToday,
     consultsLate: consultsLate,
