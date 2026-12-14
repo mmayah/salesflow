@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.54';
+const APP_VER='0.36.55';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2838,7 +2838,7 @@ window.guideBtn=()=>{const s=store(),off=!!((s.cfg&&s.cfg.ui)||{}).guideOff;
  return '<button class="gbtn noprint" onclick="showGuide()" title="دليل الشاشة">؟</button>'};
 /* ===== 0.36.5: العضويات والعقود (عضوية فردية/عائلية · عقود شركات · باكدجات) ===== */
 const CT_KINDS=['فردي','عائلي','شركات','باكدج'];
-const CT_RATES=[{k:'Exam',t:'كشف'},{k:'Surg',t:'عمليات'},{k:'Lab',t:'تحاليل'},{k:'Ash',t:'أشعة'},{k:'Room',t:'إقامة/غرفة'},{k:'Meal',t:'وجبات'}];
+const CT_RATES=[{k:'Exam',t:'كشف'},{k:'Surg',t:'عمليات'},{k:'Lab',t:'تحاليل'},{k:'Ash',t:'أشعة'},{k:'Room',t:'إقامة/غرفة'},{k:'Meal',t:'وجبات'},{k:'Pharm',t:'صيدلية'}];
 function ctAddMonths(iso,n){const d=new Date(String(iso)+'T00:00:00');if(isNaN(d))return iso;
  d.setMonth(d.getMonth()+(+n||12));const p=x=>String(x).padStart(2,'0');
  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
@@ -2857,7 +2857,8 @@ function ctStateTxt(s,m){const st=ctStatus(m),d=ctDue(s,m);
  if(st==='expired')return {k:'expired',t:'منتهي',cls:'over'};
  if(!d.ok)return {k:'due',t:'مستحق الدفع',cls:'over'};
  return {k:'active',t:'ساري',cls:'ok'}}
-function ctLineKind(s,name){const sv=(s.services||[]).find(x=>x.name===name)||{},cat=String(sv.cat||''),n=String(name||'');
+function ctLineKind(s,name,pharm){const sv=(s.services||[]).find(x=>x.name===name)||{},cat=String(sv.cat||''),n=String(name||'');
+ if(pharm&&!cat)return 'Pharm';
  if(/عملي|جراح/.test(n))return 'Surg';
  if(/وجب|وجبة|فطار|غداء|عشاء|سناك/.test(n)||cat==='وجبات')return 'Meal';
  if(cat==='أشعة'||/أشعة|أشعه|سونار|رسم/.test(n))return 'Ash';
@@ -2877,14 +2878,26 @@ function ctFor(s,pid){if(!pid)return null;
  return list[0]||null}
 function ctDiscCalc(s,v){const m=ctFor(s,v.patient);if(!m)return null;
  const t=ctType(s,m.type);if(!t||t.kind==='باكدج')return null;
- let amt=0;const detail=[];
+ /* 0.36.55: خصم الصيدلية (سابع نسبة) + سقف استخدام شهري لكل بند */
+ const _ph=!!v.rx||/صرف من الصيدلية/.test(String(v.notes||''));
+ const month=String(v.date||TODAY()).slice(0,7);
+ m.usage=(m.usage||[]).filter(u=>(+u.invoice||0)!==(+v.id||0));
+ const usedQty=k=>r2((m.usage||[]).filter(u=>u.month===month&&u.k===k).reduce((x,u)=>x+(+u.qty||0),0));
+ const added={};
+ let amt=0;const detail=[],over=[];
  for(const it of (v.items||[])){
   if(it.ctSkip)continue;
-  const k=ctLineKind(s,it.name);if(!k)continue;
+  const k=ctLineKind(s,it.name,_ph);if(!k)continue;
   const r=+t['dis'+k]||0;if(!r)continue;
-  const base=r2((+it.price||0)*(+it.qty||1)),d=r2(base*r/100);
+  const q=Math.max(1,+it.qty||1),cap=+(((t.caps||{})[k])||0);
+  if(cap>0&&usedQty(k)+(added[k]||0)+q>cap){over.push({name:it.name,k:k,cap:cap,used:r2(usedQty(k)+(added[k]||0))});continue}
+  added[k]=r2((added[k]||0)+q);
+  const base=r2((+it.price||0)*q),d=r2(base*r/100);
   if(d>0){amt=r2(amt+d);detail.push({name:it.name,rate:r,d})}}
- if(amt<=0)return null;return {sub:m,type:t,amt,detail}}
+ /* 0.36.55: تسجيل الاستخدام مرة واحدة بعد ما نخلص بنود الفاتورة */
+ for(const k in added){if(added[k]>0)m.usage.push({month:month,k:k,qty:added[k],invoice:+v.id||0,date:v.date||TODAY()})}
+ if(over.length)v.ctCapWarn=over;
+ if(amt<=0)return null;return {sub:m,type:t,amt,detail,over:over}}
 function invCtDisc(s,v){if(!v||v.ctOff)return 0;return +v.ctDisc||0}
 function VContracts(){const s=store();
  const types=(s.ctTypes||[]).filter(x=>!x.deleted),subs=(s.subs||[]).filter(x=>!x.deleted);
@@ -2919,12 +2932,14 @@ function VContracts(){const s=store();
   +'<div class=card><small>خصومات تحملها المستشفى</small><b>'+num(disc)+'</b></div>'
   +'<div class=card><small>تجديد خلال ٣٠ يومًا</small><b>'+soon.length+'</b></div></div>';
  if(!types.length)h+='<div class=panel><p class=hint>لا توجد أنواع عقود بعد. أضف نوعًا (عضوية أو عقد شركة أو باكدج) ثم أضف المشتركين.</p></div>';
- else h+='<div class=sec><h3>أنواع العقود</h3><table class=ptbl><tr><th>النوع</th><th>الفئة</th><th>القيمة</th><th>المدة</th><th>كشف</th><th>عمليات</th><th>تحاليل</th><th>إقامة</th><th>بنود الباكدج</th><th></th></tr>'
+ else h+='<div class=sec><h3>أنواع العقود</h3><table class=ptbl><tr><th>النوع</th><th>الفئة</th><th>القيمة</th><th>المدة</th><th>كشف</th><th>عمليات</th><th>صيدلية</th><th>تحاليل</th><th>إقامة</th><th>بنود الباكدج</th><th>سقف شهري</th><th></th></tr>'
   +types.map(t=>'<tr><td><b>'+esc(t.name)+'</b></td><td>'+esc(t.kind||'—')+'</td><td>'+num(t.price||0)+'</td><td>'+(+t.months||12)+' شهر</td>'
-   +'<td>'+(t.kind==='باكدج'?'—':num(t.disExam||0)+'%')+'</td><td>'+(t.kind==='باكدج'?'—':num(t.disSurg||0)+'%')+'</td>'
+   +'<td>'+(t.kind==='باكدج'?'—':num(t.disExam||0)+'%')+'</td><td>'+(t.kind==='باكدج'?'—':num(t.disSurg||0)+'%')+'</td><td>'+(t.kind==='باكدج'?'—':num(t.disPharm||0)+'%')+'</td>'
    +'<td>'+(t.kind==='باكدج'?'—':num(t.disLab||0)+'%')+'</td><td>'+(t.kind==='باكدج'?'—':num(t.disAsh||0)+'%')+'</td>'
    +'<td>'+(t.kind==='باكدج'?'—':num(t.disRoom||0)+'%')+'</td><td>'+(t.kind==='باكدج'?'—':num(t.disMeal||0)+'%')+'</td>'
    +'<td>'+(t.kind==='باكدج'?((t.items||[]).length+' بند'):'—')+'</td>'
+   +'<td>'+(t.kind==='باكدج'?'—':(()=>{const cp=t.caps||{};const n=CT_RATES.filter(r=>+cp[r.k]>0).length;return n?(n+' بند'):'—'})())+'</td>'
+   +'<td>'+(canAct('expense')&&t.kind!=='باكدج'?'<button class="add sm grey" onclick="ctCapsEdit('+t.id+')">سقوف</button>':'')+'</td>'
    +'<td>'+(canAct('expense')?'<button class="add sm grey" onclick="ctTypeEdit('+t.id+')">تعديل</button> <button class="x" onclick="ctTypeDel('+t.id+')">✕</button>':'')+'</td></tr>').join('')+'</table></div>';
  h+='<div class=sec><h3>المشتركون ('+subs.length+')</h3>';
  h+=subs.length?'<table class=ptbl><tr><th>الرقم</th><th>الاسم</th><th>النوع</th><th>الجهة</th><th>من</th><th>إلى</th><th>الحالة</th><th>المتبقي</th><th></th></tr>'
@@ -2999,6 +3014,12 @@ window.ctTypeAdd=async()=>{const s=store();if(!canAct('expense'))return toast('�
  }
  s.ctTypes=s.ctTypes||[];t.id=nid(s,'ctTypes');s.ctTypes.push(t);
  AUD('add','نوع عقد',t.id,t.name);save(s);render();toast('تمت إضافة النوع')};
+window.ctCapsEdit=async id=>{const s=store(),t=ctType(s,id);if(!t||!canAct('expense'))return;
+ t.caps=t.caps||{};
+ for(const r of CT_RATES){const v=await prompt2('سقف استخدام «'+r.t+'» في الشهر (0 = بلا سقف)',String(+t.caps[r.k]||0));
+  if(v===null)return;t.caps[r.k]=Math.max(0,Math.round(+String(v).replace(/[^0-9]/g,'')||0))}
+ AUD('edit','نوع عقد',t.id,'سقوف شهرية — '+CT_RATES.map(r=>r.t+' '+(+t.caps[r.k]||0)).join(' · '));
+ save(s);render();toast('اتحفظت السقوف الشهرية')};
 window.ctTypeEdit=async id=>{const s=store(),t=ctType(s,id);if(!t||!canAct('expense'))return;
  const name=await prompt2('اسم النوع',t.name);if(name===null)return;t.name=String(name).trim()||t.name;
  const price=await prompt2('القيمة (ج)',String(+t.price||0));if(price===null)return;t.price=r2(+String(price).replace(/[^0-9.-]/g,'')||0);
@@ -3124,7 +3145,8 @@ window.printContracts=()=>{const s=store(),subs=(s.subs||[]).filter(x=>!x.delete
  w.document.close()};
 /* ربط الفاتورة: خصم العقد + استهلاك الباكدج */
 function ctApplyToInvoice(s,v){
- if(v.id){for(const mm of (s.subs||[])){if((mm.used||[]).some(x=>+x.invoice===+v.id))mm.used=mm.used.filter(x=>+x.invoice!==+v.id);
+ if(v.id){for(const mm of (s.subs||[])){if((mm.usage||[]).some(x=>+x.invoice===+v.id))mm.usage=mm.usage.filter(x=>+x.invoice!==+v.id);
+  if((mm.used||[]).some(x=>+x.invoice===+v.id))mm.used=mm.used.filter(x=>+x.invoice!==+v.id);
   if(+v.ctDisc)mm.discUsed=Math.max(0,r2((+mm.discUsed||0)-(+v.ctDisc||0)))}}
  const m=ctFor(s,v.patient);if(!m){v.ctDisc=0;v.ctSub=0;return}
  const t=ctType(s,m.type)||{};
@@ -5119,6 +5141,7 @@ function VInvNew(){const s=store(),c=s.cfg;
  let h='<div class=crumb><a href="#" onclick="invDraft=null;invPid=null;go(\'invoices\');return false">← الفواتير</a></div>'
   +'<div class=wlcm>🧾 فاتورة جديدة <small>· رقم '+esc(+c.invno||1)+'</small></div>';
  if(_ctPrev)h+='<div class="panel" style="border-color:#0f7b4f;background:#f0fdf4"><b style="color:#0f7b4f">مريض مشترك — «'+esc(_ctPrev.type.name||'باقة')+'»</b>'
+  +((_ctPrev.over&&_ctPrev.over.length)?'<p style="color:#b42318"><b>تحذير سقف الاستخدام الشهري:</b> '+_ctPrev.over.map(x=>esc(x.name)+' (المسموح '+x.cap+' في الشهر — استُخدم '+x.used+') بالسعر الكامل').join(' · ')+'</p>':'')
   +'<p class=hint>خصم الاشتراك: <b>'+num(_ctPrev.amt)+' ج</b> ('+_ctPrev.detail.map(x=>esc(x.name)+' '+x.rate+'%').join(' · ')+') — بينزل تلقائي في سطر «خصم اشتراك» عند الحفظ.</p></div>';
  /* اختيار المريض */
  if(!p){
@@ -5700,6 +5723,8 @@ window.rxDispenseSave=async(ev,id)=>{ev.preventDefault();if(!canAct('rxDispense'
   items:pick.map(x=>({name:x.drug,price:x.price,qty:x.qty})),disc:0,
   paid:Math.max(0,+f.get('paid')||0),notes:'صرف من الصيدلية',rx:rx.id,
   by:(curUser()||{}).name||'',created:Date.now()};
+ /* 0.36.55: فاتورة الصيدلية بتاخد خصم الاشتراك (نسبة الصيدلية) زي أي فاتورة */
+ applyPayer(s,v);ctApplyToInvoice(s,v);recalcVat(s,v);
  s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);
  for(const x of pick){const fp=fefoPick(s,x.item,x.qty);
   const cost=(()=>{const it=(s.items||[]).find(i=>+i.id===+x.item);return it?(+it.buy||0):0})();
