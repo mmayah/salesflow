@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.67';
+const APP_VER='0.36.68';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -35,7 +35,7 @@ function wordsInt(n){if(n===0)return 'صفر';const p=[];
  if(m)p.push(grp(m,'مليون','مليونان','ملايين'));
  if(th)p.push(grp(th,'ألف','ألفان','آلاف'));
  if(r)p.push(w999(r));return p.join(' و')}
-/* 0.36.67: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
+/* 0.36.68: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
 function tafMoney(n,one,two,pl,acc){
  if(n===1)return one+' واحد';
  if(n===2)return two;
@@ -84,8 +84,8 @@ function emptyState(){return{
  ors:[{id:1,name:'غرفة عمليات 1'}],
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
- patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],poRecvs:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','poRecvs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','refunds','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTypes','subs','mealTpl','meals','soap'];
+ patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],poRecvs:[],rfqs:[],rfqQuotes:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','poRecvs','rfqs','rfqQuotes','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','refunds','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTypes','subs','mealTpl','meals','soap'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة بتتشال من الذاكرة وبتتحفظ في s._del
    لأجل تتزامن مع السيرفر وترجع بالاستعادة، بدون ما تظهر في أي شاشة. */
 const SNAP={};
@@ -132,7 +132,7 @@ function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(!(s.accounts||[]).length)s.accounts=d.accounts;
  if(!(s.banks||[]).length)s.banks=d.banks;
  /* 0.36.41: التأمين الصحي الشامل — جهة جاهزة ومقفولة لحد ما يتم التعاقد */
- try{ s.supPays=s.supPays||[];s.poRecvs=s.poRecvs||[]; }catch(e){}
+ try{ s.supPays=s.supPays||[];s.poRecvs=s.poRecvs||[];s.rfqs=s.rfqs||[];s.rfqQuotes=s.rfqQuotes||[]; }catch(e){}
  try{ (s.purchases||[]).forEach(p=>{if(p&&p.status==='ordered')p.status='approved'}) }catch(e){}
  try{ s.payers=s.payers||[];
   if(!s.payers.some(x=>x.code==='UHIA')){
@@ -377,7 +377,7 @@ const PRINT={
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
-  /* 0.36.67: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
+  /* 0.36.68: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
   if(o.title)h+='<div class=doc-ttl>'+esc(o.title)+'</div>';
   if(o.sub)h+='<div class=doc-sub>'+esc(o.sub)+'</div>';
   if(o.meta&&o.meta.length)h+='<div class=inv-line>'+o.meta.map(m=>'<div>'+m+'</div>').join('')+'</div>';
@@ -387,7 +387,7 @@ const PRINT={
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot||('اطبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
-  /* 0.36.67: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
+  /* 0.36.68: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
   try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc((store().cfg||{}).name||'')+(o.title?' — '+esc(o.title):'')+'</div>';
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>';
@@ -1292,6 +1292,7 @@ function VMaterials(){const s=store();
   +'<div class=card><small>أوامر شراء معلّقة</small><b class="'+(open.length?'over':'')+'">'+open.length+'</b></div>'
   +'<div class=card><small>أصناف تحت الحد الأدنى</small><b class="'+(low.length?'over':'')+'">'+low.length+'</b></div></div>';
  h+='<div class=quick>'
+  +(canAct('rfqNew')?'<button class="add qbtn2" onclick="go(\'rfq-new\')">📨 طلب عرض سعر</button>':'')
   +(canAct('issueDept')?'<button class="add qbtn2" onclick="go(\'issue-new\')">📤 صرف للمخزن بالأقسام</button>':'')
   +'<button class="add qbtn2 grey" onclick="go(\'stock\')">💊 المخزون</button></div>';
  if(low.length)h+='<div class=sec><h3>⚠ أصناف قربت تخلص</h3><div class=panel>'
@@ -1825,7 +1826,7 @@ function expSet(s,kind,ref,amt,text,date){
   cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.expenses.push(e);return e}
 
-/* ---------- نسخة احتياطية مشفّرة (0.36.67) ---------- */
+/* ---------- نسخة احتياطية مشفّرة (0.36.68) ---------- */
 const BKK='nahhas.bkkey', BKC='nahhas.bkcode', BKP='nahhas.bkpass', BKW='nahhas.bkwrap';
 const BKMINPASS=8, BKITER=150000, BKABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const bkHasCrypto=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
@@ -2088,7 +2089,7 @@ window.supSave=(e,id)=>{e.preventDefault();if(!canAct('supplierEdit'))return toa
  x.name=name;x.contact=String(f.contact||'').trim();x.phone=String(f.phone||'').trim();
  x.address=String(f.address||'').trim();x.open=r2(f.open);x.notes=String(f.notes||'').trim();
  AUD('edit','مورد',x.id,'تعديل بيانات '+x.name);save(s);render();toast('اتحفظت بيانات المورد')};
-/* ===== 0.36.67: سندات صرف الموردين · توزيع الدفعات · أعمار المديونيات ===== */
+/* ===== 0.36.68: سندات صرف الموردين · توزيع الدفعات · أعمار المديونيات ===== */
 const METH={cash:'نقدي',transfer:'تحويل بنكي',cheque:'شيك'};
 const methTxt=k=>METH[k]||'نقدي';
 const pvNo=s=>{const n=(s.supPays||[]).reduce((m,v)=>Math.max(m,+(String(v.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'PV-'+String(n).padStart(4,'0')};
@@ -2224,6 +2225,164 @@ window.printSupPays=id=>{const s=store(),L=supPayList(s,id==null?null:id);
   +(L.length?'':'<p class=hint>لا توجد سندات.</p>');
  accPrint(PRINT.doc({title:'سجل سندات صرف الموردين',
   meta:['التاريخ : '+fdate(TODAY()),'عدد السندات : '+L.length],body:body}),'سجل السندات')};
+/* ===== 0.36.68: طلب عرض سعر (RFQ) ومقارنة العروض ===== */
+const rfqNo=s=>{const n=(s.rfqs||[]).reduce((m,x)=>Math.max(m,+(String(x.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'RFQ-'+String(n).padStart(4,'0')};
+const rfqObj=(s,id)=>(s.rfqs||[]).find(x=>x.id===+id);
+const rfqQuotesOf=(s,id)=>(s.rfqQuotes||[]).filter(q=>+q.rfq===+id);
+const quoteOf=(s,rfqId,supId)=>(s.rfqQuotes||[]).find(q=>+q.rfq===+rfqId&&+q.supplier===+supId);
+const PAYT=['نقدي','٣٠ يوم','٦٠ يوم','٩٠ يوم'];
+function rfqCheapest(s,id){const Q=rfqQuotesOf(s,id).filter(q=>q.status!=='cancelled');
+ if(!Q.length)return null;return Q.slice().sort((a,b)=>(+a.total||0)-(+b.total||0))[0]}
+function rfqFastest(s,id){const Q=rfqQuotesOf(s,id).filter(q=>q.status!=='cancelled'&&+q.leadDays>0);
+ if(!Q.length)return null;return Q.slice().sort((a,b)=>(+a.leadDays||999)-(+b.leadDays||999))[0]}
+function VRfqNew(){const s=store(),sups=(s.suppliers||[]).filter(x=>x.active!==0);
+ const items=(s.items||[]).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));
+ let h='<div class="crumb noprint"><a href="#" onclick="go(\'materials\');return false">← المشتريات</a></div>'
+  +'<div class=panel><h3>📨 طلب عرض سعر جديد</h3>'
+  +'<form onsubmit="rfqSave(event)">'
+  +'<div class=inl><label class=fl>التاريخ<input name=date type=date value="'+TODAY()+'"></label>'
+  +'<label class=fl>مطلوب التوريد قبل<input name=needBy type=date></label>'
+  +'<label class=fl>آخر موعد لاستلام العروض<input name=dueDate type=date></label></div>';
+ h+='<h4 class=ogroup>الموردين المطلوب منهم عرض</h4>'
+  +(sups.length?'<div class=pogrid>'+sups.map(x=>'<label class="porow"><span>'+esc(x.name)+'</span><input type=checkbox name="sup_'+x.id+'" style="width:auto"></label>').join('')+'</div>'
+   :'<p class=hint>لازم تضيف موردين الأول.</p>');
+ h+='<h4 class=ogroup>الأصناف والكميات</h4>';
+ h+=items.length?'<div class=pogrid>'+items.map(i=>'<label class=porow><span>'+esc(i.name)+'</span><input type=number name="q_'+i.id+'" min=0 step=1 value=0 inputmode=numeric></label>').join('')+'</div>'
+  :'<p class=hint>لا توجد أصناف.</p>';
+ h+='<label class=fl>ملاحظات / مواصفات مطلوبة<input name=notes placeholder="مثال: منشأ أوروبي — صلاحية لا تقل عن سنة"></label>'
+  +'<div class=fbtns"><button class=add>💾 إنشاء طلب عرض السعر</button> <button type=button class="add sm grey" onclick="go(\'materials\')">رجوع</button></div></form></div>';
+ return h}
+window.rfqSave=e=>{e.preventDefault();const s=store();
+ if(!canAct('rfqNew'))return toast('غير مسموح');
+ if(!Array.isArray(s.rfqs))s.rfqs=[];
+ const f=Object.fromEntries(new FormData(e.target));
+ const sups=(s.suppliers||[]).filter(x=>f['sup_'+x.id]).map(x=>+x.id);
+ if(!sups.length)return warn('اختار مورد واحد على الأقل','الموردين');
+ const items=[];(s.items||[]).forEach(i=>{const q=r2(+f['q_'+i.id]||0);if(q>0)items.push({item:+i.id,name:i.name,qty:q})});
+ if(!items.length)return warn('أدخل كمية لصنف واحد على الأقل','الأصناف');
+ const r={id:nid(s,'rfqs'),no:rfqNo(s),date:String(f.date||TODAY()),needBy:String(f.needBy||''),dueDate:String(f.dueDate||''),
+  suppliers:sups,items:items,notes:String(f.notes||'').trim(),status:'open',by:(curUser()||{}).name||'',at:NOWT()};
+ s.rfqs.push(r);
+ AUD('add','طلب عرض سعر',r.id,r.no+' — '+sups.length+' مورد — '+items.length+' صنف');
+ save(s);go('rfq-'+r.id);toast('اتعمل '+r.no)};
+function VRfq(id){const s=store(),r=rfqObj(s,id);
+ if(!r)return '<p class=hint>طلب عرض السعر غير موجود.</p>';
+ const Q=rfqQuotesOf(s,id),ch=rfqCheapest(s,id),fa=rfqFastest(s,id);
+ const stTxt=r.status==='awarded'?'تم الاختيار':(r.status==='cancelled'?'ملغي':'مفتوح');
+ let h='<div class="crumb noprint"><a href="#" onclick="go(\'materials\');return false">← المشتريات</a></div>'
+  +'<div class=panel><h3>📨 '+esc(r.no)+' — طلب عرض سعر <span class="'+ (r.status==='awarded'?'ok':'warn') +'">'+stTxt+'</span></h3>'
+  +'<p class=hint>التاريخ '+fdate(r.date)+(r.needBy?' · مطلوب قبل '+fdate(r.needBy):'')+(r.dueDate?' · آخر موعد للعروض '+fdate(r.dueDate):'')+'</p>'
+  +(r.notes?'<p class=hint><b>ملاحظات:</b> '+esc(r.notes)+'</p>':'')
+  +'<div class=fbtns noprint"><button class="add sm" onclick="printRfq('+r.id+')">'+ICO.printer+' طباعة طلب عرض السعر A4</button>'
+  +'<button class="add sm grey" onclick="go(\'materials\')">رجوع</button></div></div>';
+ h+='<div class=sec><h3>الأصناف المطلوبة</h3><table class=ptbl><tr><th>الصنف</th><th>الكمية</th></tr>'
+  +r.items.map(i=>'<tr><td>'+esc(i.name)+'</td><td>'+num(i.qty)+'</td></tr>').join('')+'</table></div>';
+ h+='<div class=sec><h3>الموردين والعروض ('+Q.length+' من '+r.suppliers.length+')</h3>'
+  +'<table class=ptbl><tr><th>المورد</th><th>العرض</th><th>الإجمالي</th><th>مدة التوريد</th><th>الدفع</th><th>الجودة</th><th>صلاحية العرض</th><th>الحالة</th><th></th></tr>'
+  +r.suppliers.map(sid=>{const x=supObj(s,sid)||{},q=quoteOf(s,r.id,sid);
+    if(!q)return '<tr><td>'+esc(x.name||('#'+sid))+'</td><td colspan=7 class=hint>لسه مفيش عرض</td>'
+      +'<td>'+(canAct('rfqQuote')?'<button class="add sm" onclick="go(\'rfq-q-'+r.id+'-'+sid+'\')">➕ سجّل عرض</button>':'')+'</td></tr>';
+    const isCh=ch&&+ch.id===+q.id,isFa=fa&&+fa.id===+q.id;
+    const diff=ch&&+ch.total>0?Math.round(((+q.total||0)-(+ch.total||0))/(+ch.total||1)*1000)/10:0;
+    return '<tr><td><b>'+esc(x.name||('#'+sid))+'</b></td><td>'+esc(q.no||('#'+q.id))+'</td>'
+      +'<td><b>'+num(q.total)+'</b>'+(diff>0?'<div class=hint>+'+diff+'% عن الأرخص</div>':(diff===0?'<div class=ok>الأرخص</div>':''))+'</td>'
+      +'<td>'+(+q.leadDays||0)+' يوم'+(isFa?' <span class=ok>الأسرع</span>':'')+'</td>'
+      +'<td>'+esc(q.payTerms||'—')+'</td><td>'+esc(q.quality||'—')+'</td><td>'+(q.validUntil?fdate(q.validUntil):'—')+'</td>'
+      +'<td>'+(q.status==='won'?'<b class=ok>فائز</b>':(q.status==='lost'?'<span class=hint>لم يُختر</span>':'<span class=warn>مفتوح</span>'))+'</td>'
+      +'<td>'+(r.status!=='awarded'&&canAct('rfqQuote')?'<button class="add sm grey" onclick="go(\'rfq-q-'+r.id+'-'+sid+'\')">تعديل</button> ':'')
+      +(r.status!=='awarded'&&canPickQuote()?'<button class="add sm" onclick="rfqPick('+r.id+','+q.id+')">✔ اختيار</button>':'')+'</td></tr>'}).join('')+'</table></div>';
+ if(r.status==='awarded'){
+  const wq=(s.rfqQuotes||[]).find(q=>+q.id===+r.awardedQuote);
+  h+='<div class=panel style="border-color:#0f7b4f"><b class=ok>تم اختيار عرض '+esc((supObj(s,r.awardedTo)||{}).name||'')+'</b>'
+   +'<p class=hint>اختاره '+esc(r.awardedBy||'—')+' في '+(r.awardedAt?fdate(r.awardedAt):'—')
+   +(r.awardReason?' · السبب: '+esc(r.awardReason):'')
+   +(wq?' · الإجمالي '+num(wq.total)+' ج':'')+'</p>'
+   +(r.poId?'<p class=hint>اتحول لأمر شراء رقم '+esc((s.purchases||[]).find(p=>p.id===+r.poId)?((s.purchases||[]).find(p=>p.id===+r.poId).no):r.poId)+'</p>'
+     :'<button class="add sm" onclick="rfqToPO('+r.id+')">➕ حوّله لأمر شراء</button>')+'</div>';
+ }
+ return h}
+function VRfqQuote(id,sid){const s=store(),r=rfqObj(s,id);
+ if(!r)return '<p class=hint>الطلب غير موجود.</p>';
+ const x=supObj(s,sid)||{},q=quoteOf(s,r.id,sid)||{items:[]};
+ const priceOf=it=>{const l=(q.items||[]).find(z=>+z.item===+it.item);return l?l.price:''};
+ let h='<div class="crumb noprint"><a href="#" onclick="go(\'rfq-'+r.id+'\');return false">← '+esc(r.no)+'</a></div>'
+  +'<div class=panel><h3>📝 عرض سعر — '+esc(x.name||('#'+sid))+'</h3>'
+  +'<form onsubmit="rfqQuoteSave(event,'+r.id+','+sid+')">';
+ h+='<table class=ptbl><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr>'
+  +r.items.map(it=>'<tr><td>'+esc(it.name)+'</td><td>'+num(it.qty)+'</td>'
+   +'<td><input name="p_'+it.item+'" type=number min=0 step=0.01 value="'+esc(priceOf(it))+'" style="max-width:120px" oninput="rqCalc(this.form)"></td>'
+   +'<td class=rqline data-q="'+it.qty+'" data-n="'+it.item+'">—</td></tr>').join('')+'</table>';
+ h+='<div class=inl><label class=fl>مدة التوريد (أيام)<input name=leadDays type=number min=0 step=1 value="'+(q.leadDays||'')+'"></label>'
+  +'<label class=fl>شروط الدفع<select name=payTerms>'+PAYT.map(t=>'<option'+(q.payTerms===t?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'
+  +'<label class=fl>صلاحية العرض<input name=validUntil type=date value="'+(q.validUntil||'')+'"></label></div>'
+  +'<label class=fl>المواصفات / الجودة<input name=quality value="'+esc(q.quality||'')+'" placeholder="مثال: منشأ أوروبي — GMP"></label>'
+  +'<label class=fl>ملاحظات<input name=notes value="'+esc(q.notes||'')+'"></label>'
+  +'<p class=hint>إجمالي العرض: <b id=rqTotal>'+(q.total?num(q.total)+' ج':'—')+'</b></p>'
+  +'<div class=fbtns"><button class=add>💾 حفظ العرض</button> <button type=button class="add sm grey" onclick="go(\'rfq-'+r.id+'\')">رجوع</button></div></form></div>';
+ return h}
+window.rqCalc=form=>{let tot=0;(form.querySelectorAll('.rqline')||[]).forEach(td=>{const n=+td.getAttribute('data-n'),q=+td.getAttribute('data-q');
+ const inp=form.querySelector('input[name="p_'+n+'"]');const p=+((inp&&inp.value)||0);const v=r2(q*p);tot=r2(tot+v);td.textContent=p>0?num(v):'—'});
+ const el=form.querySelector('#rqTotal');if(el)el.textContent=tot>0?num(tot)+' ج':'—';return tot};
+window.rfqQuoteSave=(e,id,sid)=>{e.preventDefault();const s=store();
+ if(!canAct('rfqQuote'))return toast('غير مسموح');
+ if(!Array.isArray(s.rfqQuotes))s.rfqQuotes=[];
+ const r=rfqObj(s,id);if(!r)return;
+ if(r.status==='awarded')return warn('تم اختيار العرض خلاص — مينفعش تعدل عروض الطلب ده.','غير ممكن');
+ const f=Object.fromEntries(new FormData(e.target));
+ const items=[];let total=0;
+ r.items.forEach(it=>{const p=+f['p_'+it.item]||0;items.push({item:+it.item,price:p});total=r2(total+(+it.qty||0)*p)});
+ if(!(total>0))return warn('أدخل سعر لصنف واحد على الأقل','العرض');
+ let q=quoteOf(s,r.id,sid);
+ if(!q){q={id:nid(s,'rfqQuotes'),no:'Q-'+(s.rfqQuotes.length+1),rfq:r.id,supplier:+sid,status:'open',at:NOWT()};s.rfqQuotes.push(q)}
+ q.items=items;q.total=total;q.leadDays=+f.leadDays||0;q.payTerms=String(f.payTerms||'نقدي');
+ q.validUntil=String(f.validUntil||'');q.quality=String(f.quality||'').trim();q.notes=String(f.notes||'').trim();
+ q.date=TODAY();q.by=(curUser()||{}).name||'';
+ AUD('edit','عرض سعر',q.id,(supObj(s,sid)||{}).name+' — '+r.no+' — '+num(total)+' ج');
+ save(s);go('rfq-'+r.id);toast('اتحفظ العرض')};
+window.rfqPick=async(rfqId,qid)=>{const s=store(),r=rfqObj(s,rfqId),q=(s.rfqQuotes||[]).find(x=>x.id===+qid);
+ if(!r||!q)return;
+ if(!canPickQuote())return warn('اختيار العرض من صلاحية المدير (أو المسؤول لو السويتش مفتوح).','غير مسموح');
+ if(r.status==='awarded')return warn('اتختار عرض للطلب ده خلاص.','غير ممكن');
+ const ch=rfqCheapest(s,rfqId);
+ const diff=ch&&+ch.total>0?Math.round(((+q.total||0)-(+ch.total||0))/(+ch.total||1)*1000)/10:0;
+ let reason='';
+ if(diff>0){
+  const v=await prompt2('العرض المختار أغلى من الأرخص ('+((supObj(s,ch.supplier)||{}).name||'')+' بـ '+num(ch.total)+' ج) بفرق '+diff+'%. اكتب سبب الاختيار (مطلوب):','');
+  if(v===null)return;
+  reason=String(v||'').trim();
+  if(!reason)return warn('لازم تكتب سبب اختيار عرض أغلى','السبب');
+ }
+ const ok=await ask('هيتقفل الطلب على '+((supObj(s,q.supplier)||{}).name||'')+' بإجمالي '+num(q.total)+' ج، وباقي العروض تتقفل «لم يُختر».','تأكيد اختيار العرض؟','اختار');
+ if(!ok)return;
+ r.status='awarded';r.awardedTo=+q.supplier;r.awardedQuote=q.id;r.awardedAt=TODAY();
+ r.awardedBy=(curUser()||{}).name||'';r.awardReason=reason;
+ (s.rfqQuotes||[]).forEach(z=>{if(+z.rfq===+r.id)z.status=(+z.id===+q.id)?'won':'lost'});
+ AUD('lock','طلب عرض سعر',r.id,'اختيار عرض '+((supObj(s,q.supplier)||{}).name||'')+' — '+num(q.total)+' ج'
+  +(ch?' · الأرخص كان '+((supObj(s,ch.supplier)||{}).name||'')+' بـ '+num(ch.total):'')
+  +(reason?' · سبب اختيار الأغلى: '+reason:''));
+ save(s);render();toast('اتختار العرض')};
+window.rfqToPO=async id=>{const s=store(),r=rfqObj(s,id);if(!r)return;
+ if(!canAct('poNew'))return toast('غير مسموح');
+ if(r.poId)return toast('متحول لأمر شراء بالفعل');
+ const q=(s.rfqQuotes||[]).find(x=>+x.id===+r.awardedQuote);
+ if(!q)return warn('مفيش عرض مختار','غير ممكن');
+ const items=r.items.map(it=>{const l=(q.items||[]).find(z=>+z.item===+it.item)||{};
+  return {item:+it.item,name:it.name,qty:+it.qty||0,price:+l.price||0}});
+ const o={id:nid(s,'purchases'),no:'',supplier:+r.awardedTo,date:TODAY(),expDate:r.needBy||'',
+  items:items,status:'draft',dateRecv:'',notes:'من طلب عرض سعر '+r.no,
+  invNo:'',invDate:'',by:(curUser()||{}).name||'',rfq:r.id};
+ o.no=String(o.id);s.purchases.push(o);r.poId=o.id;
+ AUD('add','مشتريات',o.id,'أمر شراء من '+r.no+' — '+(supObj(s,r.awardedTo)||{}).name+' — '+num(poTotal(o))+' ج');
+ save(s);go('po-'+o.id);toast('اتحول لأمر شراء مسودة')};
+window.printRfq=id=>{const s=store(),r=rfqObj(s,id);if(!r)return;
+ const rows=r.items.map(it=>[esc(it.name),{html:num(it.qty)}]);
+ const body=PRINT.tbl([{t:'الصنف',w:'70%'},{t:'الكمية',w:'30%'}],rows)
+  +'<div class=inv-note style="margin-top:10px">نرجو إرسال عرض السعر موضحًا: سعر الوحدة · مدة التوريد · شروط الدفع · المواصفات/الجودة · صلاحية العرض.</div>'
+  +(r.notes?'<div class=inv-note>ملاحظات: '+esc(r.notes)+'</div>':'');
+ accPrint(PRINT.doc({title:'طلب عرض سعر',sub:r.no,
+  meta:['التاريخ : '+fdate(r.date)].concat(r.needBy?['مطلوب التوريد قبل : '+fdate(r.needBy)]:[])
+    .concat(r.dueDate?['آخر موعد لاستلام العروض : '+fdate(r.dueDate)]:[]),
+  body:body,signs:['المشتريات','المدير']}),'طلب عرض سعر '+r.no)};
 function VApprPerm(s){const c=apprCfg(s);
  if(!isAdmin())return '';
  const sw=(k,l,d)=>'<div class="invrow"><span class=no>'+esc(l)+'<div class=hint>'+esc(d)+'</div></span>'
@@ -4881,7 +5040,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='er'||r==='er-new'||r.startsWith('er-'))return 'er';
  if(r==='or'||r==='or-new'||r.startsWith('or-'))return 'or';
  if(r==='orders'||r==='order-new'||r.startsWith('order-'))return 'orders';
- if(r==='materials'||r==='po-new'||r.startsWith('po-')||r==='issue-new'||r.startsWith('sup-')||r.startsWith('supstmt-')||r.startsWith('pv-')||r==='sup-pays'||r.startsWith('sup-pays-'))return 'materials';
+ if(r==='materials'||r==='po-new'||r.startsWith('po-')||r==='issue-new'||r.startsWith('sup-')||r.startsWith('supstmt-')||r.startsWith('pv-')||r==='sup-pays'||r.startsWith('sup-pays-')||r==='rfq-new'||r.startsWith('rfq-'))return 'materials';
  if(r==='insurance'||r.startsWith('stmt-'))return 'insurance';
  if(r==='claims'||r==='claim-new'||r==='rep-claims'||r.startsWith('claim-'))return 'claims';
  if(r.startsWith('res-'))return 'orders';
@@ -5069,6 +5228,9 @@ function render(){applyUI();
  else if(route==='svc-print')h=VPriceList();
  else if(route.startsWith('supstmt-'))h=VSupStmt(+route.slice(8));
  else if(route.startsWith('po-recv-'))h=VPoRecv(+route.slice(8));
+ else if(route==='rfq-new')h=VRfqNew();
+ else if(route.indexOf('rfq-q-')===0){const _p=route.slice(6).split('-');h=VRfqQuote(+_p[0],+_p[1])}
+ else if(route.startsWith('rfq-'))h=VRfq(+route.slice(4));
  else if(route==='sup-pays')h=VSupPays(null);
  else if(route.startsWith('sup-pays-'))h=VSupPays(+route.slice(9));
  else if(route.startsWith('sup-pay-'))h=VPaySup(+route.slice(8));
