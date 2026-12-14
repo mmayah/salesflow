@@ -75,6 +75,10 @@ function viewSettings() {
     A.field('تنبيه الازدحام عند (عدد مستنيين)', A.input('crowdN', s.crowdN || 8, 'inputmode="numeric"')) +
     A.field('أو انتظار أطول من (دقيقة)', A.input('crowdMin', s.crowdMin || 45, 'inputmode="numeric"')) +
     '</div>' +
+    A.field('تخصص العيادة (فلترة الأدوية)', A.select('drugSpec',
+      [{ v: '', t: 'كل التخصصات' }].concat((A.SPECIALTIES || []).map(function (x) { return { v: x, t: x }; })),
+      s.drugSpec || ''), 'قائمة أدوية الروشتة هتعرض أدوية التخصص ده بس + البحث') +
+    A.field('بولي كلينك (أكتر من دكتور)', '<label class="sw-row"><input type="checkbox" data-f="polyclinic"' + (s.polyclinic ? ' checked' : '') + '><span>مفعّل — كل دكتور ليه دوره وحساباته، والاستقبال واحد</span></label>') +
     A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل — كارت تنبيه في شاشة الدور (مجاني)</span></label>') +
     A.field('إرسال الروشتة واتساب', '<label class="sw-row"><input type="checkbox" data-f="waOn"' + (s.waOn === false ? '' : ' checked') + '><span>مفعّل — يفتح واتساب على رقم المريض برسالة جاهزة (مجاني)</span></label>') +
     '</div>' +
@@ -151,6 +155,8 @@ function saveSettings() {
   A.db.settings.crowdMin = Math.max(5, A.num(f.crowdMin) || 45);
   A.db.settings.crowdOn = f.crowdOn !== false;
   A.db.settings.waOn = f.waOn !== false;
+  A.db.settings.drugSpec = f.drugSpec || '';
+  A.db.settings.polyclinic = !!f.polyclinic;
   A.save(); A.render(); A.audit('تعديل إعدادات العيادة', ''); A.toast('تم حفظ الإعدادات');
 }
 

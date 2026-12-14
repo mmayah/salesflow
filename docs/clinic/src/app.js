@@ -187,7 +187,7 @@ function blankDB() {
   return {
     v: 1,
     clinic: { name: 'العيادة', doctor: 'د. ', spec: '', address: '', phone: '', footer: '', logo: '' },
-    settings: { fee: 100, consultFee: 0, consultDays: 7, crowdN: 8, crowdMin: 45, crowdOn: true, waOn: true, currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, fontFamily: 'system', accent: 'royal', paper: 'a4', modules: { clinic: true }, devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
+    settings: { fee: 100, consultFee: 0, consultDays: 7, crowdN: 8, crowdMin: 45, crowdOn: true, waOn: true, polyclinic: false, drugSpec: '', currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, fontFamily: 'system', accent: 'royal', paper: 'a4', modules: { clinic: true }, devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
     users: [], audit: [],
     patients: [], appts: [], visits: [],
     drugs: drugSeed(),

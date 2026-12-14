@@ -47,13 +47,46 @@ function draftFor(apptId) {
   return newDraft(a, A.patient(a.patientId) || { id: a.patientId, name: '—' });
 }
 
+function drugSpecFilter() {
+  const s = A.db.settings.drugSpec || '';
+  return (s && s !== 'all') ? s : '';
+}
+function drugPickHTML(i, q) {
+  const spec = drugSpecFilter();
+  const term = String(q || '').trim().toLowerCase();
+  let list = A.db.drugs.filter(d => d.active !== false);
+  if (spec) list = list.filter(d => (d.spec || 'عام') === spec);
+  if (term) list = list.filter(d => (d.name || '').toLowerCase().indexOf(term) >= 0 ||
+    (d.form || '').toLowerCase().indexOf(term) >= 0 || (d.spec || '').toLowerCase().indexOf(term) >= 0);
+  const total = list.length;
+  list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const shown = list.slice(0, 80);
+  return (shown.length
+    ? shown.map(d => '<div class="dp-row" data-act="set-drug" data-i="' + i + '" data-id="' + A.esc(d.id) + '">' +
+        '<span class="dp-n">' + A.esc(d.name) + '</span>' +
+        '<span class="dp-m">' + A.esc(d.spec || 'عام') + ' · ' + A.esc(d.form || '') + '</span></div>').join('')
+    : '<div class="dp-empty">مفيش دواء بالاسم ده' + (spec ? ' في تخصص ' + A.esc(spec) : '') + '</div>') +
+    '<div class="dp-foot">' + (spec ? 'التخصص: ' + A.esc(spec) + ' — ' : 'كل التخصصات — ') +
+    'بيظهر ' + shown.length + ' من ' + total + (term ? ' نتيجة' : ' دواء') + '</div>';
+}
+function pickDrug(i) {
+  A.sheet('اختيار دواء',
+    '<input id="drugQ" class="dp-q" type="search" autocomplete="off" placeholder="اكتب اسم الدواء…">' +
+    '<div id="drugList" class="dp-list">' + drugPickHTML(i, '') + '</div>',
+    { footer: false });
+  A.q('#sheetHost').dataset.line = String(i);
+  setTimeout(function () { const el = A.q('#drugQ'); if (el) el.focus(); }, 150);
+}
+
 function lineHTML(l, i, spec) {
   const d = A.drugOf(l.drugId);
   const form = d ? d.form : 'قرص';
   const doseOpts = ['', ...(A.DOSES[form] || A.DOSES['قرص'])];
   return '<div class="rx-line" data-i="' + i + '">' +
     '<div class="rx-top"><span class="rx-num">' + (i + 1) + '</span>' +
-    '<select class="rx-drug" data-line="drugId" data-i="' + i + '">' + A.drugOptions(l.drugId, spec) + '</select>' +
+    '<button type="button" class="rx-drug rx-drug-btn" data-act="pick-drug" data-i="' + i + '">' +
+    (d ? A.esc(d.name) : (l.drugName ? A.esc(l.drugName) : '— اختر دواء —')) +
+    '<span class="rx-drug-q">بحث</span></button>' +
     '<button class="x" data-act="del-line" data-i="' + i + '" aria-label="حذف">✕</button></div>' +
     '<div class="rx-grid">' +
     '<label>الجرعة<select data-line="dose" data-i="' + i + '">' + doseOpts.map(o => '<option value="' + A.esc(o) + '"' + (o === l.dose ? ' selected' : '') + '>' + A.esc(o || '—') + '</option>').join('') + '</select></label>' +
@@ -384,6 +417,16 @@ function printReceipt(apptId, mode) {
   C.provide('renderRx', renderRx);
 
   C.addActions({
+    "pick-drug": async function (el, id) { pickDrug(Number(el.dataset.i || 0)); },
+    "set-drug": async function (el, id) {
+      const host = A.q('#sheetHost');
+      const i = Number(el.dataset.i != null ? el.dataset.i : (host && host.dataset.line) || 0);
+      const d = A.drugOf(id); if (!d || !A.draft || !A.draft.lines[i]) return;
+      const line = A.draft.lines[i];
+      line.drugId = d.id; line.drugName = d.name;
+      line.dose = d.dose || ''; line.freq = d.freq || ''; line.dur = d.dur || ''; line.route = d.route || '';
+      A.closeSheet(); A.render();
+    },
     "openvisit": async function (el, id) { { A.draft = draftFor(id); A.go('/visit/' + id); return; } },
     "add-line": async function (el, id) { A.draft.lines.push({ drugId: '', dose: '', freq: '', dur: '', route: '', note: '' }); renderRx(); },
     "del-line": async function (el, id) { A.draft.lines.splice(Number(el.dataset.i), 1); renderRx(); },
@@ -409,5 +452,11 @@ function printReceipt(apptId, mode) {
         else { const a = A.apptOf(v.apptId); if (a) A.go('/visit/' + a.id); else { A.toast('الزيارة دي من غير دور'); } }
         return;
       } },
+  });
+  C.addInput('drugQ', function (ev) {
+    const host = A.q('#sheetHost');
+    const i = Number((host && host.dataset.line) || 0);
+    const box = A.q('#drugList');
+    if (box) box.innerHTML = drugPickHTML(i, ev.target.value);
   });
 })(window.ClinicCore);

@@ -7,7 +7,10 @@
 
 function viewQueue() {
   const d = A.dateKey();
-  const list = A.db.appts.filter(a => a.date === d && a.status !== 'cancelled').sort((a, b) => A.num(a.queueNo) - A.num(b.queueNo));
+  const meU = A.me() || {};
+  const onlyMine = !!A.db.settings.polyclinic && meU.role === 'doctor';
+  const list = A.db.appts.filter(a => a.date === d && a.status !== 'cancelled' && (!onlyMine || a.doctorId === meU.id))
+    .sort((a, b) => A.num(a.queueNo) - A.num(b.queueNo));
   const waiting = list.filter(a => a.status === 'waiting').length;
   const withDoc = list.filter(a => a.status === 'with_doctor').length;
   const done = list.filter(a => a.status === 'done').length;
@@ -33,7 +36,8 @@ function viewQueue() {
       (repeat ? '<span class="chip soft" title="نفس المريض له دور تاني النهاردة">زيارة تانية</span>' : '') + '</div>' +
       '<div class="qmeta">' + (p.age ? A.esc(p.age) + ' سنة · ' : '') + (p.sex === 'f' ? 'أنثى' : 'ذكر') +
       ' · ملف ' + A.esc(p.code || '—') + ' · ' + (a.type === 'phone' ? 'تليفون' : (isConsult ? 'استشارة متابعة' : 'حضور')) +
-      (a.time ? ' · ' + A.esc(A.fmtTime(a.time)) : '') + (a.paid ? ' · مدفوع' : '') + '</div>' +
+      (a.time ? ' · ' + A.esc(A.fmtTime(a.time)) : '') + (a.paid ? ' · مدفوع' : '') +
+      (A.db.settings.polyclinic ? ' · ' + A.esc((A.db.users.find(u => u.id === a.doctorId) || {}).name || 'من غير دكتور') : '') + '</div>' +
       (act ? '<div class="qacts">' + act + '</div>' : '') +
       '</div>' +
       '</div>';
@@ -103,6 +107,16 @@ function viewQueue() {
     '</div>';
 }
 
+function doctorList() {
+  return A.db.users.filter(u => u.role === 'doctor' && u.active !== false);
+}
+function doctorOptions(sel) {
+  const list = doctorList();
+  return [{ v: '', t: list.length ? '— اختر الدكتور —' : 'مفيش دكاترة مسجلين' }]
+    .concat(list.map(u => ({ v: u.id, t: u.name })))
+    .map(o => o);
+}
+
 function receptionSheet(apptId) {
   const a = apptId ? A.apptOf(apptId) : null;
   const p = a ? (A.patient(a.patientId) || {}) : {};
@@ -115,6 +129,7 @@ function receptionSheet(apptId) {
     A.field('النوع', A.select('sex', [{ v: 'm', t: 'ذكر' }, { v: 'f', t: 'أنثى' }], p.sex || 'm')) +
     '</div>' +
     A.field('العنوان', A.input('address', p.address, 'placeholder="اختياري"')) +
+    (A.db.settings.polyclinic ? A.field('الدكتور المسؤول', A.select('doctorId', doctorOptions(), a ? (a.doctorId || '') : '')) : '') +
     A.field('الشكوى / سبب الزيارة', A.textarea('complaint', a ? A.complaintOf(a) : '', 'placeholder="اختياري — الدكتور يقدر يزودها بعدين"')) +
     '<div class="pay-box">' +
     '<div class="grid2">' +
@@ -156,13 +171,15 @@ function saveReception(apptId) {
     a = {
       id: A.uid('a'), patientId: p.id, date: A.dateKey(), time: '', queueNo: A.nextQueue(A.dateKey()),
       type: 'walkin', status: 'waiting', fee: A.num(f.fee), paid: !!f.paid, pay: f.pay,
-      urgent: !!f.urgent, createdAt: A.nowISO(), updatedAt: A.nowISO()
+      urgent: !!f.urgent, doctorId: A.db.settings.polyclinic ? (f.doctorId || '') : '',
+      createdAt: A.nowISO(), updatedAt: A.nowISO()
     };
     if (f.urgent) a.queueNo = 0.5;
     A.db.appts.push(a);
   }
   a.status = 'waiting';
   a.fee = A.num(f.fee); a.paid = !!f.paid; a.pay = f.pay;
+  if (A.db.settings.polyclinic && f.doctorId) a.doctorId = f.doctorId;
   A.setComplaint(a.id, f.complaint || '');
   a.updatedAt = A.nowISO();
   A.save(); A.closeSheet(); A.render();
@@ -172,6 +189,8 @@ function saveReception(apptId) {
 
 function startVisit(apptId) {
   const a = A.apptOf(apptId); if (!a) return;
+  const meU = A.me() || {};
+  if (A.db.settings.polyclinic && !a.doctorId && meU.role === 'doctor') a.doctorId = meU.id;
   if (a.status === 'booked') a.status = 'waiting';
   a.status = 'with_doctor';
   if (!a.paid) { /* doctor can still see; reception handles money */ }
@@ -186,7 +205,8 @@ function quickVisit(patientId) {
   const a = {
     id: A.uid('a'), patientId: p.id, date: A.dateKey(), time: '', queueNo: A.nextQueue(A.dateKey()),
     type: 'walkin', status: 'with_doctor', fee: A.num(A.db.settings.fee), paid: false, pay: 'cash',
-    complaint: '', createdAt: A.nowISO(), updatedAt: A.nowISO()
+    complaint: '', doctorId: (A.db.settings.polyclinic && (A.me() || {}).role === 'doctor') ? (A.me() || {}).id : '',
+    createdAt: A.nowISO(), updatedAt: A.nowISO()
   };
   A.db.appts.push(a); A.save();
   A.draft = C.api.newDraft(a, p);

@@ -5,13 +5,22 @@
 (function (C) {
   'use strict';
   const A = C.bridge();
+  let repDoc = '';   /* فلتر الدكتور في وضع البولي كلينك */
+  function docScope() {
+    if (!A.db.settings.polyclinic) return '';
+    const meU = A.me() || {};
+    if (meU.role === 'doctor') return meU.id;
+    return repDoc;
+  }
+  function docsList() { return A.db.users.filter(u => u.role === 'doctor' && u.active !== false); }
 
   function viewReports() {
     const U = C.ui;
     const store = C.store;
     const d = U.dateKey();
-    const appts = store.list('appts');
-    const visits = store.list('visits');
+    const scope = docScope();
+    const appts = store.list('appts').filter(a => !scope || a.doctorId === scope);
+    const visits = store.list('visits').filter(v => !scope || v.doctorId === scope);
 
     const today = appts.filter(a => a.date === d && a.status !== 'cancelled');
     const paid = today.filter(a => a.paid);
@@ -43,6 +52,11 @@
 
     return '<div class="page">' +
       '<div class="page-head"><h1>التقارير</h1></div>' +
+      (A.db.settings.polyclinic && (A.me() || {}).role !== 'doctor' ?
+        '<div class="chips" style="margin-bottom:8px">' +
+        '<button class="btn sm ' + (scope ? 'ghost' : 'primary') + '" data-act="rep-doc" data-id="">كل الدكاترة</button>' +
+        docsList().map(u => '<button class="btn sm ' + (scope === u.id ? 'primary' : 'ghost') + '" data-act="rep-doc" data-id="' + u.id + '">' + U.esc(u.name) + '</button>').join('') +
+        '</div>' : '') +
       '<div class="quick"><button class="btn ghost" data-act="print-report">طباعة التقرير (A4)</button>' +
       '<button class="btn ghost" data-act="day-summary">نسخ ملخص اليوم</button></div>' +
       '<div class="card"><h3>ملخص سريع للنهاردة</h3>' +
@@ -61,6 +75,13 @@
       '<div class="stat"><b>' + U.money(byPay.ins) + '</b><span>تأمين</span></div>' +
       '<div class="stat"><b>' + U.money(byPay.free) + '</b><span>مجاني</span></div>' +
       '</div></div>' +
+      (A.db.settings.polyclinic && !scope ? '<div class="card"><h3>حساب كل دكتور النهاردة</h3>' +
+        (docsList().length ? docsList().map(u => {
+          const mine = today.filter(a => a.doctorId === u.id);
+          const sum = mine.filter(a => a.paid).reduce((s, a) => s + U.num(a.fee), 0);
+          return '<div class="r-row"><span>' + U.esc(u.name) + ' · ' + mine.length + ' مريض</span><b>' + U.money(sum) + '</b></div>';
+        }).join('') : '<div class="muted" style="font-size:12.5px">ضيف الدكاترة من «المستخدمين والصلاحيات» وهتلاقي حساب كل واحد هنا.</div>') +
+        '</div>' : '') +
       '<div class="card"><h3>آخر ٧ أيام</h3>' + week + '</div>' +
       (U.can('visit') && topDrugs.length ? '<div class="card"><h3>أكتر أدوية اتكتبت (٣٠ يوم)</h3>' +
         topDrugs.map(n => '<div class="r-row"><span>' + U.esc(n) + '</span><b>' + drugCount[n] + '</b></div>').join('') + '</div>' : '') +
@@ -77,7 +98,9 @@
 
 function printReport() {
   const c = A.db.clinic, d = A.dateKey();
-  const today = A.db.appts.filter(a => a.date === d && a.status !== 'cancelled');
+  const scope = docScope();
+  const scopeName = scope ? ((A.db.users.find(u => u.id === scope) || {}).name || '') : '';
+  const today = A.db.appts.filter(a => a.date === d && a.status !== 'cancelled' && (!scope || a.doctorId === scope));
   const paid = today.filter(a => a.paid);
   const total = paid.reduce((s, a) => s + A.num(a.fee), 0);
   const byPay = { cash: 0, card: 0, ins: 0, free: 0 };
@@ -89,7 +112,7 @@ function printReport() {
   for (let i = 6; i >= 0; i--) {
     const dt = new Date(); dt.setDate(dt.getDate() - i);
     const k = A.dateKey(dt);
-    const day = A.db.appts.filter(a => a.date === k && a.status !== 'cancelled');
+    const day = A.db.appts.filter(a => a.date === k && a.status !== 'cancelled' && (!scope || a.doctorId === scope));
     const sum = day.filter(a => a.paid).reduce((s, a) => s + A.num(a.fee), 0);
     week += '<tr><td>' + A.esc(A.fmtDayShort(k)) + '</td><td>' + day.length + '</td><td>' + A.money(sum) + '</td></tr>';
   }
@@ -107,7 +130,7 @@ function printReport() {
     '<div class="rx-cdoc">' + A.esc(c.doctor || '') + (c.spec ? ' — ' + A.esc(c.spec) : '') + '</div>' +
     '<div class="rx-cmeta">' + A.esc(c.address || '') + (c.phone ? ' · ت: ' + A.esc(c.phone) : '') + '</div></div></div>' +
     '<div class="rx-h-r"><div class="rx-rx">📊</div></div></div>' +
-    '<div class="pf-title">تقرير العيادة</div>' +
+    '<div class="pf-title">تقرير العيادة' + (scopeName ? ' — د. ' + A.esc(scopeName) : '') + '</div>' +
     '<div class="rx-pt"><div><b>التاريخ:</b> ' + A.esc(A.fmtDay(d)) + '</div><div><b>مرضى اليوم:</b> ' + today.length + '</div>' +
     '<div><b>كشف مكتمل:</b> ' + today.filter(a => a.status === 'done').length + '</div><div><b>محصل اليوم:</b> ' + A.money(total) + '</div></div>' +
     '<div class="rep-h">تحصيل اليوم حسب طريقة الدفع</div>' +
@@ -152,6 +175,7 @@ function printReport() {
   }
   C.addActions({
     'print-report': async function (el, id) { printReport(); A.audit('طباعة تقرير', ''); },
+    'rep-doc': async function (el, id) { repDoc = id || ''; A.render(); },
     'day-summary': async function (el, id) {
       const t = daySummaryText();
       let ok = false;

@@ -5,31 +5,56 @@
   'use strict';
   const A = C.bridge();
 
+let dSort = 'name';        /* name | spec | use */
+let dInit = false;
+
+function usageMap() {
+  const m = {};
+  (A.db.visits || []).forEach(v => (v.lines || []).forEach(l => {
+    if (l.drugId) m[l.drugId] = (m[l.drugId] || 0) + 1;
+  }));
+  return m;
+}
+
 function drugRowsHTML() {
   const term = A.dSearch.trim().toLowerCase();
   let list = A.db.drugs.slice();
   if (term) list = list.filter(d => (d.name || '').toLowerCase().includes(term) ||
-    (d.ingredient || '').toLowerCase().includes(term) || (d.spec || '').includes(term));
+    (d.ingredient || '').toLowerCase().includes(term) || (d.spec || '').includes(term) || (d.form || '').includes(term));
   if (A.dSpec) list = list.filter(d => (d.spec || 'عام') === A.dSpec);
-  list.sort((a, b) => (a.spec || '').localeCompare(b.spec || '') || a.name.localeCompare(b.name));
-  if (!list.length) return A.emptyBox('💊', 'مفيش أدوية', 'ضيف أول دواء بالزرار فوق.');
-  const CAP = 80;
+  const use = usageMap();
+  if (dSort === 'use') list.sort((a, b) => (use[b.id] || 0) - (use[a.id] || 0) || (a.name || '').localeCompare(b.name || ''));
+  else if (dSort === 'spec') list.sort((a, b) => (a.spec || '').localeCompare(b.spec || '') || (a.name || '').localeCompare(b.name || ''));
+  else list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  if (!list.length) return A.emptyBox('💊', 'مفيش أدوية', 'ضيف أول دواء بالزرار فوق، أو غيّر البحث/التخصص.');
+  const CAP = 120;
   const shown = list.slice(0, CAP);
-  const more = list.length > CAP ? '<div class="muted-count">بيظهر أول ' + CAP + ' من ' + list.length + ' دواء — اكتب في البحث أو اختار تخصص لتضييق النتيجة.</div>' : '';
-  return more + '<div class="list">' + shown.map(d =>
-    '<div class="row drug-row" data-act="edit-drug" data-id="' + d.id + '">' +
-    '<div class="rmain"><b>' + A.esc(d.name) + '</b>' +
-    '<span>' + A.esc(d.form) + (d.spec ? ' · ' + A.esc(d.spec) : '') + (d.ingredient ? ' · ' + A.esc(d.ingredient) : '') + ' · ' + A.esc([d.dose, d.freq, d.dur].filter(Boolean).join(' / ')) + '</span></div>' +
-    '<div class="racts">' + (d.custom ? '<span class="chip soft">مضاف</span>' : '') + '<span class="chev">‹</span></div></div>').join('') + '</div>';
+  const more = list.length > CAP ? '<div class="muted-count">بيظهر أول ' + CAP + ' من ' + list.length + ' دواء — ضيّق البحث أو اختار تخصص.</div>' : '';
+  return more + '<div class="drug-grid">' + shown.map(d => {
+    const n = use[d.id] || 0;
+    return '<div class="drug-card" data-act="edit-drug" data-id="' + d.id + '">' +
+      '<div class="dc-top"><b>' + A.esc(d.name) + '</b>' +
+      (n ? '<span class="dc-use" title="عدد مرات الكتابة">' + n + '×</span>' : '') + '</div>' +
+      '<div class="dc-meta">' + A.esc(d.form || '') + (d.spec ? ' · ' + A.esc(d.spec) : '') +
+      (d.custom ? ' · <span class="dc-custom">مضاف</span>' : '') + '</div>' +
+      '<div class="dc-doses">' + A.esc([d.dose, d.freq, d.dur].filter(Boolean).join(' · ')) + '</div>' +
+      '</div>';
+  }).join('') + '</div>';
 }
 
 function viewDrugs() {
+  if (!dInit) { A.dSpec = A.db.settings.drugSpec || ''; dInit = true; }
+  const all = A.db.drugs.filter(d => !A.dSpec || (d.spec || 'عام') === A.dSpec);
+  const sortBtn = (k, t) => '<button class="chip ' + (dSort === k ? 'on' : '') + '" data-act="sort-drugs" data-sort="' + k + '">' + t + '</button>';
   return '<div class="page">' +
     '<div class="page-head"><h1>الأدوية</h1><button class="btn primary" data-act="add-drug">＋ دواء جديد</button></div>' +
     '<p class="hint">القوائم دي اللي الدكتور بيختار منها في الروشتة. ضيف أدوية تخصصك بجرعاتها الافتراضية عشان الكتابة تبقى أسرع.</p>' +
-    '<div class="search"><input id="dSearch" type="search" placeholder="ابحث باسم الدواء" value="' + A.esc(A.dSearch) + '"></div>' +
-    '<div class="chips filter">' + ['', ...A.SPECIALTIES].map(s => '<button class="chip ' + (A.dSpec === s ? 'on' : '') + '" data-act="filter-spec" data-spec="' + A.esc(s) + '">' + A.esc(s || 'الكل') + '</button>').join('') + '</div>' +
-    '<div class="muted-count" id="dCount">' + A.db.drugs.filter(d => !A.dSpec || (d.spec || 'عام') === A.dSpec).length + ' دواء</div>' +
+    '<div class="search"><input id="dSearch" type="search" placeholder="ابحث بالاسم أو المادة الفعالة أو الشكل" value="' + A.esc(A.dSearch) + '"></div>' +
+    '<div class="chips filter">' + ['', ...A.SPECIALTIES].map(s2 => '<button class="chip ' + (A.dSpec === s2 ? 'on' : '') + '" data-act="filter-spec" data-spec="' + A.esc(s2) + '">' + A.esc(s2 || 'الكل') + '</button>').join('') + '</div>' +
+    '<div class="drug-bar">' +
+    '<span class="muted-count" id="dCount">' + all.length + ' دواء</span>' +
+    '<span class="drug-sort">ترتيب: ' + sortBtn('name', 'أبجدي') + sortBtn('spec', 'تخصص') + sortBtn('use', 'الأكثر استخدامًا') + '</span>' +
+    '</div>' +
     '<div id="dList">' + drugRowsHTML() + '</div>' +
     '</div>';
 }
@@ -89,6 +114,7 @@ function saveDrug() {
         A.db.drugs = A.db.drugs.filter(d => d.id !== id); A.save(); A.closeSheet(); A.render(); A.audit('حذف دواء', id); A.toast('تم الحذف'); return;
       } },
     "filter-spec": async function (el, id) { A.dSpec = el.dataset.spec; A.render(); },
+    "sort-drugs": async function (el, id) { dSort = el.dataset.sort || 'name'; A.render(); },
   });
 
   C.addInput('dSearch', function (ev) {A.dSearch = ev.target.value;
