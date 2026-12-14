@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.35.3';
+const APP_VER='0.35.4';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -297,7 +297,7 @@ const PRINT={
   h+='<div class=doc-foot><span>'+esc(o.foot||('اطبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
   h+='</div>';
   return h},
- bar(back){return '<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة A4</button> '
+ bar(back){return '<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
   +(back?'<button class="add sm grey" onclick="go(\''+back+'\')">رجوع</button>':'')+'</div>'},
  tbl(heads,rows,opts){
   opts=opts||{};
@@ -334,7 +334,7 @@ function VAudit(){const s=store();
   +'<input type=date value="'+esc(df)+'" onchange="audSet(\'d\',this.value)"></div>';
  h+='<div class=sec><table class=ptbl><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>على إيه</th><th>تفاصيل</th></tr>'
   +list.map(r=>'<tr><td><small>'+esc((r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)))+'</small></td><td>'+esc(r.name||r.u)+'</td><td>'+esc(audAct(r.action))+'</td><td>'+esc(r.entity)+(r.ref?' #'+r.ref:'')+'</td><td><small>'+esc(r.detail||'')+'</small></td></tr>').join('')+'</table></div>';
- h+='<div class="panel noprint"><button class="add sm" onclick="printAudit()">🖨 طباعة A4</button></div>';
+ h+='<div class="panel noprint"><button class="add sm" onclick="printAudit()">'+ICO.printer+' طباعة A4</button></div>';
  return h}
 window.audSet=(k,v)=>{audFilter[k]=v||'';render()};
 window.printAudit=()=>{const s=store(),rows=(s.audit||[]).slice().reverse().slice(0,400);
@@ -436,7 +436,7 @@ function VPerms(){const us=usersStore().users.slice().sort((a,b)=>String(a.u).lo
  return '<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>'
  +'<div class=panel><h3>🔐 مصفوفة الصلاحيات</h3>'
  +'<p class=hint>الصفوف = الشاشات والأزرار. الأعمدة = المستخدمين. ✓ يعني مسموح، — يعني ممنوع. المدير عنده كل حاجة دايماً.</p>'
- +'<div class=fbtns><button class="add sm" onclick="go(\'perms-print\')">🖨 طباعة المصفوفة</button>'
+ +'<div class=fbtns><button class="add sm" onclick="go(\'perms-print\')">'+ICO.printer+' طباعة المصفوفة</button>'
  +'<button class="add sm grey" onclick="go(\'settings\')">رجوع</button></div></div>'
  +'<div class=sec><h3>الشاشات</h3>'+PRINT.tbl(heads,rows)+'</div>'
  +'<div class=sec><h3>الأزرار الحساسة</h3>'+PRINT.tbl(heads,rowsA)+'</div>'}
@@ -573,7 +573,7 @@ function picker(k,title){
  if(qpOn==='pk:'+k)h+=qpForm();
  return h}
 function selPat(k){const s=store(),p=pat(s,PK[k].pid);
- return '<p class=selp>👤 <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class=x onclick="pkClear(\''+k+'\')">✕</button></p>'}
+ return '<p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class=x onclick="pkClear(\''+k+'\')">✕</button></p>'}
 
 /* ===== الأقسام الداخلية ===== */
 let admDept=0;
@@ -632,7 +632,7 @@ function VAdm(id){const s=store(),a=(s.admissions||[]).find(x=>x.id===id);
  +(a.doctor?'<div>الدكتور : <b>'+esc(a.doctor)+'</b></div>':'')+'</div>'
  +'<table class=inv-tbl><tr><th>التشخيص</th><th>ملاحظات</th></tr><tr><td>'+esc(a.dx||'—')+'</td><td>'+esc(a.notes||'—')+'</td></tr></table>'
  +'<div class=inv-sign><span>التمريض</span><span>الدكتور</span></div></div>'
- +'<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة</button> '
+ +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة</button> '
  +(p?'<button class="add sm grey" onclick="go(\'patient-'+p.id+'\')">ملف المريض</button> ':'')
  +(a.status==='active'&&canAct('admit')?'<button class="add sm" onclick="admDischarge('+a.id+')">🏠 إخلاء</button> ':'')
  +(a.status==='discharged'?'<span class=hint>✅ تم الخروج '+fdate(a.dateOut)+'</span> ':'')
@@ -851,7 +851,7 @@ function VOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
  +(tot>0&&!o.invoiced&&canAct('invNew')?'<button class="add sm" onclick="orderInvoice('+o.id+')">🧾 اعمل فاتورة</button> ':'')
  +(o.invoiced?'<button class="add sm grey" onclick="go(\'inv-'+o.invoiced+'\')">الفاتورة</button> ':'')
  +(o.invoiced&&(()=>{const _v=s.invoices.find(x=>x.id===+o.invoiced);return _v&&invPaid(s,_v)===0})()?'<button class="add sm grey" onclick="orderUnbill('+o.id+')">إلغاء التحميل</button> ':'')
- +'<button class="add sm grey" onclick="go(\'res-'+o.id+'\')">🖨 نتيجة للطباعة</button> '
+ +'<button class="add sm grey" onclick="go(\'res-'+o.id+'\')">'+ICO.printer+' نتيجة للطباعة</button> '
  +'<button class="add sm grey" onclick="go(\'orders\')">رجوع</button></div></div>';
  return h}
 window.orderDone=async id=>{const s=store(),o=(s.orders||[]).find(x=>x.id===id);if(!o)return;
@@ -1042,7 +1042,7 @@ function VPo(id){const s=store(),o=(s.purchases||[]).find(x=>x.id===id);
    totals:[{k:'إجمالي أمر الشراء',v:poTotal(o),grand:true}],
    note:o.notes||'',
    signs:['المشتريات','المخزن']})
- +'<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة A4</button> '
+ +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
  +(o.status==='ordered'&&canAct('poRecv')?'<button class="add sm" onclick="poReceive('+o.id+')">📥 استلام يدخل المخزن</button> ':'')
  +(o.status==='received'?'<span class=hint>✅ اتستلم واتضاف للمخزن واتسجل مصروف '+num(poTotal(o))+' ج</span> '
  +(canAct('poRecv')?'<button class="add sm grey" onclick="poCancel('+o.id+')">↩ إلغاء الاستلام</button> ':''):'')
@@ -1160,7 +1160,7 @@ function VEmp(id){const s=store(),x=empObj(s,id);
  const hist=(s.att||[]).filter(a=>+a.emp===+x.id).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,30);
  const advs=empAdvances(s,x.id),advOpen=r2(advs.reduce((tt,a)=>tt+advDue(s,a),0));
  let h='<div class=crumb><a href="#" onclick="go(\'hr\');return false">← الموظفين</a></div>'
-  +'<div class=panel><h3>👤 '+esc(x.name)+(x.active===false?' <span class=tag>موقوف</span>':'')+'</h3>'
+  +'<div class=panel><h3>'+ICO.users+' '+esc(x.name)+(x.active===false?' <span class=tag>موقوف</span>':'')+'</h3>'
   +'<p class=hint>'+esc([x.job,x.dept?deptName(s,x.dept):'',x.phone].filter(Boolean).join(' · '))+'</p>'
   +'<div class=cards><div class=card><small>المرتب الأساسي</small><b>'+num(x.salary)+'</b></div>'
   +'<div class=card><small>بدلات</small><b>'+num(x.allow)+'</b></div>'
@@ -1239,7 +1239,7 @@ function VPayroll(){const s=store(),m=payMonth;
     +'<td><b>'+num(payNet(r))+'</b></td>'
     +'<td><button class="add sm grey" onclick="go(\'slip-'+cur.id+'-'+r.emp+'\')">🧾</button></td></tr>').join('')
    +'<tr><td><b>الإجمالي</b></td><td colspan=5></td><td><b>'+num(tot)+' ج</b></td><td></td></tr></table>'
-   +'<div class=fbtns><button class="add sm" onclick="go(\'pay-'+cur.id+'\')">🖨 مسير للطباعة</button>'
+   +'<div class=fbtns><button class="add sm" onclick="go(\'pay-'+cur.id+'\')">'+ICO.printer+' مسير للطباعة</button>'
    +(cur.lock?(canAct('payrollRun')?'<button class="add sm grey" onclick="payLock('+cur.id+',1)">🔓 فتح المسير</button>':'')
      :(canAct('payrollRun')?'<button class="add sm" onclick="payLock('+cur.id+',0)">🔒 اعتماد المسير</button>':''))
    +'</div></div>';
@@ -1425,7 +1425,7 @@ function VSup(id){const s=store(),x=supObj(s,id);
  +'<div class=cards><div class=card><small>مشتريات مستلمة</small><b>'+num(st.recv)+'</b></div>'
  +'<div class=card><small>المسدد</small><b>'+num(st.paid)+'</b></div>'
  +'<div class="card"><small>الباقي علينا</small><b'+(st.due>0?' class=over':'')+'>'+num(st.due)+'</b></div></div>'
- +'<div class=fbtns><button class="add sm" onclick="go(\'supstmt-'+x.id+'\')">🖨 كشف حساب</button>'
+ +'<div class=fbtns><button class="add sm" onclick="go(\'supstmt-'+x.id+'\')">'+ICO.printer+' كشف حساب</button>'
  +(st.due>0&&canAct('expense')?'<button class="add sm" onclick="supPayAsk('+x.id+')">💰 سداد</button>':'')
  +'<button class="add sm grey" onclick="go(\'materials\')">رجوع</button></div></div>';
  if(canAct('supplierEdit')){
@@ -1589,7 +1589,7 @@ function VTimeline(id){const s=store(),p=pat(s,id);
   +rows.map(r=>'<tr><td>'+fdate(r.d)+'</td><td>'+esc(r.t||'—')+'</td><td>'+r.k+'</td><td><small>'+esc(r.x)+'</small></td>'
    +'<td>'+(r.go?'<button class="add sm" onclick="go(\''+r.go+'\')">عرض</button>':'')+'</td></tr>').join('')+'</table>'
   :'<p class=hint>مفيش حركة مسجلة.</p>';
- h+='<div class=fbtns noprint"><button class="add sm" onclick="window.print()">🖨 طباعة</button>'
+ h+='<div class=fbtns noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة</button>'
   +'<button class="add sm grey" onclick="go(\'patient-'+p.id+'\')">رجوع</button></div></div>';
  return h}
 
@@ -1689,7 +1689,7 @@ function VStmt(id){const s=store(),x=payerObj(s,id);
     +(pays.length?PRINT.tbl([{t:'التاريخ',w:'22%'},{t:'المبلغ (ج)',w:'24%'},{t:'ملاحظات'}],payRows):'<p class=hint>مفيش تحصيلات.</p>'),
    totals:[{k:'إجمالي المستحق',v:d.inv},{k:'المحصل',v:d.paid},{k:'الباقي',v:d.due,grand:true}],
    signs:['الحسابات','الجهة']})
- +'<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة A4</button> '
+ +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
  +(d.due>0&&canAct('payerEdit')?'<button class="add sm" onclick="payerPayAsk('+x.id+')">💰 تسجيل تحصيل</button> ':'')
  +'<button class="add sm grey" onclick="go(\'insurance\')">رجوع</button></div>'}
 function VPatientPayer(s,p){
@@ -1760,11 +1760,11 @@ function render(){applyUI();
  const u=curUser();if(!u)return;
  const nav=document.getElementById('nav'),hb=document.querySelector('.hbtns');
  if(hb)hb.innerHTML='<span class=hsearch><input id=hq placeholder="🔍 بحث مريض" autocomplete=off oninput="hqSet(this.value)"><div id=hqr class=hqres></div></span>'
-  +'<span class=who title="'+esc(u.name||u.u)+'" style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 11px;white-space:nowrap;max-width:300px;flex:0 0 auto">'
-  +'<span style="font-size:.95rem;line-height:1">👤</span>'
-  +'<span style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem;line-height:1.2">'+esc(u.name||u.u)+'</span>'
-  +'<b style="background:#fff;color:var(--brand);font-size:.66rem;border-radius:999px;padding:2px 9px;font-weight:700;white-space:nowrap;flex:0 0 auto">'+esc(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||''))+'</b></span>'
-  +'<button class="bell hblog" onclick="logout()" title="خروج / تبديل مستخدم">⏏</button>';
+  +'<span class=who title="'+esc(u.name||u.u)+'">'
+  +'<span class=whoic>'+ICO.users+'</span>'
+  +'<span class=whon>'+esc(u.name||u.u)+'</span>'
+  +'<b class=whorole>'+esc(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||''))+'</b></span>'
+  +'<button class="bell hblog" onclick="logout()" title="خروج / تبديل مستخدم">'+ICO.out+'</button>';
  if(!canPage(pageOf(route)))route=homePage();
  nav.innerHTML=Object.entries(TABS).filter(([k])=>canPage(k)).map(([k,v])=>'<button class="'+(pageOf(route)===k?'on':'')+'" onclick="go(\''+k+'\')">'+v+'</button>').join('');
  /* 0.12.0: دراور + شريط سفلي للموبايل */
@@ -1772,7 +1772,7 @@ function render(){applyUI();
  const _dr=document.getElementById('drawer');
  if(_dr)_dr.innerHTML='<div class=dr-top><img src="img/icon-192.png" alt="" class=dr-logo><div><b>مستشفى النحاس</b><div class=dr-sub>التخصصي · v'+APP_VER+'</div></div>'
   +'<button class="dr-x" onclick="drClose()">'+ICO.close+'</button></div>'
-  +'<div class=dr-me>👤 '+esc(u.name||u.u)+'</div>'
+  +'<div class=dr-me>'+ICO.users+' '+esc(u.name||u.u)+'</div>'
   +'<div class=dr-list>'+Object.entries(TABS).filter(([k])=>canPage(k)).map(([k,v])=>
     '<button class="dr-item '+(pageOf(route)===k?'on':'')+'" onclick="drGo(\''+k+'\')">'+icOf(k)+'<span>'+v+'</span></button>').join('')+'</div>'
   +'<button class="dr-item dr-out" onclick="logout()">'+ICO.out+'<span>خروج / تبديل مستخدم</span></button>';
@@ -1783,7 +1783,10 @@ function render(){applyUI();
    const on=k==='more'?false:pageOf(route)===k;
    const act=k==='more'?'drOpen()':('go(\''+k+'\')');
    return '<button class="'+(on?'on':'')+'" onclick="'+act+'">'+icOf(k)+'<span>'+l+'</span></button>'}).join('')}
- const onb=nav.querySelector('button.on');if(onb&&nav.scrollWidth>nav.clientWidth+4){try{onb.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
+ const onb=nav.querySelector('button.on');if(onb&&nav.scrollWidth>nav.clientWidth+4){
+  try{const nr=nav.getBoundingClientRect(),br=onb.getBoundingClientRect();
+   if(br.left<nr.left||br.right>nr.right){const d=(br.left-nr.left)-(nr.width-br.width)/2;const mx=Math.max(0,nav.scrollWidth-nav.clientWidth);nav.scrollLeft=Math.max(-mx,Math.min(0,(nav.scrollLeft||0)+d))}
+  }catch(e){}try{if(document.documentElement.scrollLeft||document.body.scrollLeft||window.scrollX)window.scrollTo(0,window.scrollY)}catch(e){}}
  const V={today:VToday,patients:VPatients,queue:VQueue,inpatient:VInpatient,er:VER,or:VOR,orders:VOrders,materials:VMaterials,insurance:VInsurance,hr:VHr,payroll:VPayroll,invoices:VInvoices,stock:VStock,reports:VReports,settings:VSettings};
  let h;
  if(route==='user-new')h=VUser('new');
@@ -1931,7 +1934,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
   +'<div class=card><small>على الحساب (شركات/تأمين) النهاردة</small><b>'+num(credit)+'</b></div></div>';
  h+=VTodayInpatient(s);
  h+='<div class=quick>'
-  +(canAct('patientEdit')?'<button class="add qbtn2" onclick="go(\'patient-new\')">👤 مريض جديد</button>':'')
+  +(canAct('patientEdit')?'<button class="add qbtn2" onclick="go(\'patient-new\')">'+ICO.users+' مريض جديد</button>':'')
   +'<button class="add qbtn2" onclick="go(\'queue\')">📋 حجز في عيادة</button>'
   +(canAct('invNew')?'<button class="add qbtn2" onclick="go(\'inv-new\')">🧾 فاتورة جديدة</button>':'')
   +(canAct('stockEdit')?'<button class="add qbtn2 grey" onclick="go(\'dispense\')">💊 صرف دواء</button>':'')+'</div>';
@@ -1996,11 +1999,11 @@ function VPatient(id){const s=store();const isNew=!id;
    +'<button class="add" onclick="bookFor('+p.id+')">📋 حجز في عيادة</button>'
    +(canAct('invNew')?'<button class="add" onclick="newInvFor('+p.id+')">🧾 فاتورة جديدة</button>':'')
    +(canAct('stockEdit')?'<button class="add grey" onclick="go(\'dispense\')">💊 صرف دواء</button>':'')
-   +'<button class="add" onclick="go(\'band-'+p.id+'\')">🖨 سوار وملصقات</button>'
+   +'<button class="add" onclick="go(\'band-'+p.id+'\')">'+ICO.printer+' سوار وملصقات</button>'
    +'<button class="add" onclick="go(\'med-'+p.id+'\')">🩺 الملف الطبي</button>'
    +'<button class="add grey" onclick="go(\'patacc-'+p.id+'\')">🧾 حساب المريض</button>'
    +'<button class="add grey" onclick="go(\'tl-'+p.id+'\')">📋 حركة المريض</button>'
-   +'<button class="add sm grey" onclick="window.print()">🖨 طباعة الملف</button></div>';
+   +'<button class="add sm grey" onclick="window.print()">'+ICO.printer+' طباعة الملف</button></div>';
   h+='<div class=sec><h3>🩺 الزيارات والمواعيد ('+appts.length+')</h3>'
    +(appts.length?appts.slice(0,20).map(a=>'<div class=invrow><span class=no>'+fdate(a.date)+'</span><span class=m><b>'+esc(clinicName(s,a.clinic))+'</b>'
      +(a.doctor?' · '+esc(docName(s,a.doctor)):'')+'<br><small>'+esc(a.time||'')+' · '+esc(stName(a.status))+'</small></span>'
@@ -2021,7 +2024,7 @@ function VPatient(id){const s=store();const isNew=!id;
  h+=patAdmSections(s,p);
  h+='<div class=sec><h3>✏ تعديل البيانات</h3>';
  }
- h+='<form class=fcard onsubmit="patSave(event,'+(isNew?0:p.id)+')"><h3>'+(isNew?'👤 مريض جديد':'تعديل بيانات '+esc(p.name))+'</h3>'
+ h+='<form class=fcard onsubmit="patSave(event,'+(isNew?0:p.id)+')"><h3>'+(isNew?''+ICO.users+' مريض جديد':'تعديل بيانات '+esc(p.name))+'</h3>'
   +'<label>الاسم بالكامل<input name=name value="'+esc(d.name||'')+'" required autofocus></label>'
   +'<label>التليفون<input name=phone value="'+esc(d.phone||'')+'" inputmode=tel dir=ltr></label>'
   +'<label>الرقم القومي (اختياري)<input name=nid value="'+esc(d.nid||'')+'" inputmode=numeric dir=ltr maxlength=14></label>'
@@ -2079,7 +2082,7 @@ function VQueue(){const s=store();
  if(bookMode||bookPid!==null){
  h+='<div class=sec><h3>📋 حجز في '+esc(clinicName(s,cl)||'عيادة')+'</h3>';
  if(p){
-  h+='<form class=fcard onsubmit="bookSave(event)"><p class=selp>👤 <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class="x" onclick="bookPid=null;render()">✕</button></p>'
+  h+='<form class=fcard onsubmit="bookSave(event)"><p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class="x" onclick="bookPid=null;render()">✕</button></p>'
    +'<label>الميعاد<input name=time type=time value="'+esc(bookTime||NOWT())+'"></label>'
    +'<label>الدكتور<select name=doctor><option value="">— اختياري —</option>'+s.doctors.filter(d=>!d.clinic||+d.clinic===cl).map(d=>'<option value="'+d.id+'" '+(+bookDoc===d.id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select>'
    +'<button class="add sm" type=button onclick="snStart(\'doctor\',\'bookdoc\','+cl+')">➕ دكتور جديد</button></label>'
@@ -2133,7 +2136,7 @@ function qpBlank(){return {name:'',phone:'',nid:'',sex:'ذكر',birth:'',gov:'ا
 window.qpStart=w=>{qpOn=w;qpD=qpBlank();qpDup=null;render()};
 window.qpCancel=()=>{qpOn='';qpD=null;qpDup=null;render()};
 function qpForm(){const s=store();const d=qpD||qpBlank();
- let h='<div class="sec qpf"><h3>👤 مريض جديد</h3>';
+ let h='<div class="sec qpf"><h3>'+ICO.users+' مريض جديد</h3>';
  if(qpDup){const dp=pat(s,qpDup);
   h+='<div class=qpd><b>⚠ المريض موجود بالفعل:</b> '+esc(dp.name)+' — ملف '+esc(dp.no)+(dp.phone?' · '+esc(dp.phone):'')
    +' <a href="#" onclick="qpUseExisting('+dp.id+');return false">افتح ملفه واستخدمه</a>'
@@ -2364,13 +2367,13 @@ function VInvNew(){const s=store(),c=s.cfg;
  if(!p){
   const q=(d.q||'').trim().toLowerCase();
   const hits=q?s.patients.filter(x=>[x.name,x.phone,x.no].some(y=>String(y||'').toLowerCase().includes(q))).slice(0,8):[];
-  h+='<div class=sec><h3>👤 المريض</h3><div class=filters><input placeholder="🔍 ابحث باسم المريض أو التليفون" value="'+esc(d.q||'')+'" oninput="invPatSearch(this.value)"></div>';
+  h+='<div class=sec><h3>'+ICO.users+' المريض</h3><div class=filters><input placeholder="🔍 ابحث باسم المريض أو التليفون" value="'+esc(d.q||'')+'" oninput="invPatSearch(this.value)"></div>';
   h+=q?(hits.length?hits.map(x=>'<div class=invrow onclick="invPick('+x.id+')" style="cursor:pointer"><span class=no>'+esc(x.no)+'</span><span class=m><b>'+esc(x.name)+'</b><br><small dir=ltr>'+esc(x.phone||'')+'</small></span><button class="add sm">اختار</button></div>').join('')
     :'<p class=hint>مفيش مريض بالاسم ده. <button class="add sm" onclick="qpStart(\'inv\')">➕ سجّله كمريض جديد</button></p>')
    :'<p class=hint>اكتب اسم المريض للبحث.</p>';
   h+='</div>';
  }else{
-  h+='<div class=sec><p class=selp>👤 <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class="x" onclick="invDraft.patient=\'\';invDraft.q=\'\';render()">✕</button></p>'
+  h+='<div class=sec><p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class="x" onclick="invDraft.patient=\'\';invDraft.q=\'\';render()">✕</button></p>'
    +'<div class=inl><label class=fl>التاريخ<input type=date value="'+esc(d.date)+'" onchange="invSet(\'date\',this.value)"></label>'
    +'<label class=fl>العيادة<select onchange="invSet(\'clinic\',this.value)"><option value="">—</option>'+s.clinics.map(cl=>'<option value="'+cl.id+'" '+(+d.clinic===cl.id?'selected':'')+'>'+esc(cl.name)+'</option>').join('')+'</select></label>'
    +'<button class="add sm" type=button onclick="snStart(\'clinic\',\'invclinic\')">➕ عيادة جديدة</button>'
@@ -2472,7 +2475,7 @@ function VInv(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
   after:'<div class=inv-words><b>المبلغ بالحروف :</b> '+esc(tafqeet(invTotal(v)))+'</div>',
   note:[v.notes,c.footer].filter(Boolean).join(' — '),
   signs:['الخزنة','المريض']})
- +'<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة A4</button> '
+ +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
  +(due>0&&canAct('collect')?'<button class="add sm" onclick="collect('+v.id+')">💵 تحصيل '+num(due)+'</button> ':'')
  +(canAct('invNew')?'<button class="add sm grey" onclick="invEdit('+v.id+')">✏ تعديل</button> ':'')
  +(canAct('delInv')?'<button class=x onclick="invDel('+v.id+')">حذف</button> ':'')
@@ -2593,7 +2596,7 @@ function VDispense(){const s=store();
   return h;
  }
  const p=pat(s,disPid);
- h+='<p class=selp>👤 <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+'</small> <button type=button class="x" onclick="disPid=null;render()">✕</button></p>';
+ h+='<p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+'</small> <button type=button class="x" onclick="disPid=null;render()">✕</button></p>';
  h+='<div class=sec><h3>➕ ضيف صنف</h3><form class=inl onsubmit="disAdd(event)">'
   +'<select name=item style="flex:3">'+s.items.map(i=>'<option value="'+i.id+'">'+esc(i.name)+' — رصيد '+num(stockQty(s,i.id))+'</option>').join('')+'</select>'
   +'<input name=qty type=number min=1 step=1 value=1 style="max-width:90px">'
@@ -2725,7 +2728,7 @@ function VRxForm(pid){const s=store();
  const docs=s.doctors||[];
  let h='<div class=crumb><a href="#" onclick="go(\'pharmacy\');return false">← الصيدلية</a></div>'
   +'<div class=wlcm>'+(rxEditId?'✏️ تعديل روشتة':'📝 روشتة جديدة')+'</div>'
-  +'<p class=selp>👤 <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no||'')+'</small></p>'
+  +'<p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no||'')+'</small></p>'
   +'<form class=fcard onsubmit="rxSave(event)"><h3>بيانات الروشتة</h3>'
   +'<label>التشخيص<input name=dx value="'+esc(rxDx)+'" placeholder="التشخيص (اختياري)"></label>'
   +'<label>الدكتور<select name=doctor><option value="">—</option>'+docs.map(d=>'<option value="'+esc(d.name)+'">'+esc(d.name)+'</option>').join('')+'</select></label>'
@@ -2768,9 +2771,9 @@ function VRx(id){const s=store(),rx=rxObj(s,id);
  const canDisp=canAct('rxDispense')&&rx.status==='new';
  let h='<div class=crumb><a href="#" onclick="go(\'pharmacy\');return false">← الصيدلية</a></div>'
   +'<div class=mtop><h3>📝 روشتة رقم '+esc(rx.no||rx.id)+'</h3>'
-  +'<button class="add sm grey" onclick="printRx('+rx.id+')">🖨 طباعة الروشتة</button>'
+  +'<button class="add sm grey" onclick="printRx('+rx.id+')">'+ICO.printer+' طباعة الروشتة</button>'
   +(rx.status==='new'&&canAct('rxNew')?'<button class="add sm grey" onclick="rxEdit('+rx.id+')">✏️ تعديل</button>':'')
-  +(inv?'<button class="add sm grey" onclick="printDispense('+inv.id+')">🖨 إيصال الصرف</button>':'')+'</div>';
+  +(inv?'<button class="add sm grey" onclick="printDispense('+inv.id+')">'+ICO.printer+' إيصال الصرف</button>':'')+'</div>';
  h+='<div class=cards><div class=card><small>المريض</small><b>'+esc(p.name||'—')+'</b></div>'
   +'<div class=card><small>ملف</small><b>'+esc(p.no||'—')+'</b></div>'
   +'<div class=card><small>التاريخ</small><b>'+fdate(rx.date)+'</b></div>'
@@ -2835,7 +2838,7 @@ function VPharmRet(){const s=store();
   +rets.map(r=>{const p=pat(s,r.patient)||{};return '<tr><td>'+fdate(r.date)+'</td><td>'+esc(p.name||'—')+'</td>'
    +'<td><small>'+esc((r.items||[]).map(l=>l.name+' ×'+num(l.qty)).join(' · '))+'</small></td>'
    +'<td>'+num(r.amt)+'</td><td><small>'+esc(r.reason||'—')+'</small></td>'
-   +'<td><button class="add sm grey" onclick="printPharmReturn('+r.id+')">🖨 إيصال</button></td></tr>'}).join('')+'</table>'
+   +'<td><button class="add sm grey" onclick="printPharmReturn('+r.id+')">'+ICO.printer+' إيصال</button></td></tr>'}).join('')+'</table>'
   :'<p class=hint>مفيش مرتجعات لسه.</p>';
  return h}
 function VPharmRetForm(invId){const s=store(),v=invById(s,invId);
@@ -2843,7 +2846,7 @@ function VPharmRetForm(invId){const s=store(),v=invById(s,invId);
  const p=pat(s,v.patient)||{};
  let h='<div class=crumb><a href="#" onclick="go(\'pharmret\');return false">← المرتجع</a></div>'
   +'<div class=wlcm>↩ مرتجع من فاتورة '+esc(v.no)+'</div>'
-  +'<p class=selp>👤 <b>'+esc(p.name||'—')+'</b> <small>'+fdate(v.date)+' — إجمالي '+num(invTotal(v))+' ج</small></p>'
+  +'<p class=selp>'+ICO.users+' <b>'+esc(p.name||'—')+'</b> <small>'+fdate(v.date)+' — إجمالي '+num(invTotal(v))+' ج</small></p>'
   +'<form class=fcard onsubmit="pharmRetSave(event,'+v.id+')"><h3>البنود المرتجعة</h3>'
   +'<table class=ptbl><tr><th>الصنف</th><th>الكمية المصرّفة</th><th>مرتجع قبل كده</th><th>يرجع</th></tr>'
   +(v.items||[]).map((it,i)=>{const done=retQtyOf(s,v.id,it.name);const max=Math.max(0,(+it.qty||0)-done);
@@ -2901,7 +2904,7 @@ function VRepPharm(){const s=store(),d=pharmDay;
  const buyVal=closeQ*0; // القيمة بتتحسب بالصنف تحت
  let h='<div class=mtop><h3>📊 تقرير الصيدلية اليومي</h3>'
   +'<input type=date value="'+esc(d)+'" onchange="pharmDaySet(this.value)">'
-  +'<button class="add grey" onclick="printPharmDay(\''+esc(d)+'\')">🖨 طباعة A4</button></div>';
+  +'<button class="add grey" onclick="printPharmDay(\''+esc(d)+'\')">'+ICO.printer+' طباعة A4</button></div>';
  h+='<div class=cards><div class=card><small>رصيد افتتاحي (كمية)</small><b>'+num(openQ)+'</b></div>'
   +'<div class=card><small>وارد</small><b>'+num(inQ)+'</b></div>'
   +'<div class=card><small>منصرف</small><b>'+num(outQ)+'</b></div>'
@@ -3004,7 +3007,7 @@ function VLeaves(){const s=store();
  const emps=(s.employees||[]).filter(e=>e.active!==false);
  let h='<div class=crumb><a href="#" onclick="go(\'hr\');return false">← الموظفين</a></div>'
   +'<div class=mtop><h3>🌴 الإجازات والأرصدة</h3>'
-  +(canAct('leaveApprove')?'<button class="add grey" onclick="printLeaveBalance()">🖨 أرصدة الإجازات</button>':'')+'</div>';
+  +(canAct('leaveApprove')?'<button class="add grey" onclick="printLeaveBalance()">'+ICO.printer+' أرصدة الإجازات</button>':'')+'</div>';
  h+='<div class=cards><div class=card><small>طلبات معلقة</small><b class="'+(pend.length?'over':'')+'">'+pend.length+'</b></div>'
   +'<div class=card><small>موظفين</small><b>'+emps.length+'</b></div>'
   +'<div class=card><small>إجمالي أرصدة سنوية</small><b>'+num(emps.reduce((t,e)=>t+leaveBal(s,e.id),0))+'</b></div></div>';
@@ -3192,7 +3195,7 @@ function VEmpDocs(){const s=store();
  const exp=rows.filter(d=>d.to&&String(d.to)<t);
  let h='<div class=crumb><a href="#" onclick="go(\'hr\');return false">← الموظفين</a></div>'
   +'<div class=mtop><h3>📄 مستندات الموظفين</h3>'
-  +'<button class="add grey" onclick="printEmpDocs(0)">🖨 كشف المستندات</button></div>';
+  +'<button class="add grey" onclick="printEmpDocs(0)">'+ICO.printer+' كشف المستندات</button></div>';
  h+='<div class=cards><div class=card><small>مستندات</small><b>'+rows.length+'</b></div>'
   +'<div class=card><small>خلص تاريخها</small><b class="'+(exp.length?'over':'')+'">'+exp.length+'</b></div></div>';
  if(canAct('empDocEdit')){
@@ -3233,7 +3236,7 @@ function VIns(){const s=store();
  const totComp=emps.reduce((t,e)=>t+r2((+e.insBase||0)*(+e.insCompShare||0)/100),0);
  let h='<div class=crumb><a href="#" onclick="go(\'hr\');return false">← الموظفين</a></div>'
   +'<div class=mtop><h3>🏦 التأمينات الاجتماعية</h3>'
-  +'<button class="add grey" onclick="printInsReport(\''+m+'\')">🖨 تقرير التأمينات A4</button></div>';
+  +'<button class="add grey" onclick="printInsReport(\''+m+'\')">'+ICO.printer+' تقرير التأمينات A4</button></div>';
  h+='<div class=cards><div class=card><small>حصة الموظفين / شهر</small><b>'+num(totEmp)+'</b></div>'
   +'<div class=card><small>حصة المستشفى / شهر</small><b>'+num(totComp)+'</b></div>'
   +'<div class=card><small>الإجمالي</small><b>'+num(totEmp+totComp)+'</b></div></div>';
@@ -3330,7 +3333,7 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
   +'<button class="add qbtn2 grey" onclick="go(\'rep-exp\')">📂 مصروفات حسب البند</button>'
   +'<button class="add qbtn2 grey" onclick="go(\'rep-pay\')">💰 تقرير المرتبات</button>'
   +(canPage('accounts')?'<button class="add qbtn2" onclick="go(\'accounts\')">🧮 الحسابات والأرباح</button>':'')
-  +'<button class="add qbtn2 grey" onclick="window.print()">🖨 طباعة الصفحة</button></div>';
+  +'<button class="add qbtn2 grey" onclick="window.print()">'+ICO.printer+' طباعة الصفحة</button></div>';
  /* خزنة اليوم */
  h+='<div class=sec><h3>💰 خزنة النهاردة — '+fdate(t)+'</h3>'
   +'<div class=cards><div class=card><small>فواتير النهاردة</small><b>'+num(invT.reduce((x,v)=>x+invTotal(v),0))+'</b><small class=hint>'+invT.length+' فاتورة</small></div>'
@@ -3415,7 +3418,7 @@ function VClose(id){const s=store(),c=s.cfg,x=(s.closings||[]).find(y=>y.id===id
   +x.services.map(v=>'<tr><td>'+esc(v.name)+'</td><td>'+v.qty+'</td><td>'+num(v.amt)+'</td></tr>').join('')+'</table>':'')
  +((x.expList||[]).length?'<table class=inv-tbl><tr><th>مصروف</th><th>المبلغ</th></tr>'+x.expList.map(e=>'<tr><td>'+esc(e.t)+'</td><td>'+num(e.amt)+'</td></tr>').join('')+'</table>':'')
  +'<div class=inv-sign><span>المحاسب</span><span>المدير</span></div></div>'
- +'<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة</button> <button class="add sm grey" onclick="go(\'reports\')">رجوع</button></div>'}
+ +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة</button> <button class="add sm grey" onclick="go(\'reports\')">رجوع</button></div>'}
 
 function VRepMonth(){const s=store(),m=repMonth;
  if(!repFrom)repFrom=m+'-01';if(!repTo)repTo=TODAY();
@@ -3447,7 +3450,7 @@ function VRepMonth(){const s=store(),m=repMonth;
  +(Object.keys(byClinic).length?'<table class=inv-tbl><tr><th>العيادة</th><th>المبيعات</th></tr>'+Object.entries(byClinic).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+num(v)+'</td></tr>').join('')+'</table>':'')
  +(Object.keys(svc).length?'<table class=inv-tbl><tr><th>الخدمة</th><th>العدد</th><th>الإجمالي</th></tr>'+Object.entries(svc).sort((a,b)=>b[1].amt-a[1].amt).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+v.qty+'</td><td>'+num(v.amt)+'</td></tr>').join('')+'</table>':'')
  +'<div class=inv-sign><span>المحاسب</span><span>المدير</span></div></div>'
- +'<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة</button> <button class="add sm grey" onclick="go(\'reports\')">رجوع</button></div>'}
+ +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة</button> <button class="add sm grey" onclick="go(\'reports\')">رجوع</button></div>'}
 
 window.repRange=(f,t)=>{if(f)repFrom=f;if(t)repTo=t;render()};
 /* ===== المرحلة 0.7.1: التأمينات والمطالبات ===== */
@@ -3497,7 +3500,7 @@ function VClaims(){const s=store();
     ['paid','مسددة'],['rejected','مرفوضة'],['all','الكل']]
    .map(([k,v])=>'<option value="'+k+'" '+(clSt===k?'selected':'')+'>'+v+'</option>').join('')
   +'</select><button class="add qbtn2 grey" onclick="go(\'rep-claims\')">📊 تقرير المطالبات</button>'
-  +'<button class="add qbtn2 grey" onclick="printClaimsList()">🖨 طباعة كشف المطالبات</button></div>';
+  +'<button class="add qbtn2 grey" onclick="printClaimsList()">'+ICO.printer+' طباعة كشف المطالبات</button></div>';
  h+='<div class=sec><table class=ptbl><tr><th>رقم</th><th>الجهة</th><th>الفترة</th><th>عدد الفواتير</th><th>المبلغ</th><th>المعتمد</th><th>الحالة</th><th></th></tr>'
   +(L.length?L.slice(0,150).map(c=>{const py=payerObj(s,c.payer)||{},t=claimTotals(c);
    return '<tr><td>'+esc(c.no||c.id)+'</td><td><b>'+esc(py.name||'—')+'</b></td>'
@@ -3564,7 +3567,7 @@ function VClaim(id){const s=store(),c=claimById(s,id);
  if(st==='submitted'&&canAct('claimApprove'))h+='<button class="add sm" onclick="go(\'claimapr-'+c.id+'\')">✔ تسجيل رد الجهة</button> ';
  if(['approved','partial'].includes(st)&&canAct('claimPay'))h+='<button class="add sm" onclick="claimPay('+c.id+')">💵 تسجيل التحصيل</button> ';
  if(['draft','submitted'].includes(st)&&canAct('claimApprove'))h+='<button class="add sm grey" onclick="claimRejectAsk('+c.id+')">✖ رفض</button> ';
- h+='<button class="add sm grey" onclick="printClaim('+c.id+')">🖨 طباعة المطالبة</button> ';
+ h+='<button class="add sm grey" onclick="printClaim('+c.id+')">'+ICO.printer+' طباعة المطالبة</button> ';
  if(st==='draft'&&canAct('claimNew'))h+='<button class="add sm grey" onclick="claimDel('+c.id+')">🗑 حذف المسودة</button> ';
  h+='<button class="add sm grey" onclick="go(\'claims\')">رجوع</button></div></div>';
  return h}
@@ -3687,7 +3690,7 @@ function VRepClaims(){const s=store(),m=repMonth,r=accRange(m);
   byPayer[k].paid=r2(byPayer[k].paid+t.paid);byPayer[k].rem=r2(byPayer[k].rem+t.remain)});
  let h='<div class=mtop><h3>📊 تقرير المطالبات</h3><button class="add sm grey" onclick="go(\'claims\')">رجوع</button></div>';
  h+='<div class=quick noprint><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select>'
-  +'<button class="add sm grey" onclick="printClaimReport()">🖨 طباعة A4</button></div>';
+  +'<button class="add sm grey" onclick="printClaimReport()">'+ICO.printer+' طباعة A4</button></div>';
  h+='<div class=cards><div class=card><small>مطالبات الشهر</small><b>'+L.length+'</b></div>'
   +'<div class=card><small>إجمالي المطالبات</small><b>'+num(tot)+'</b></div>'
   +'<div class=card><small>معتمد</small><b>'+num(appr)+'</b></div>'
@@ -3809,12 +3812,12 @@ function VAdmCare(id){const s=store(),a=admById(s,id);
   :'<p class=hint>مفيش تسليمات.</p>')+'</div>';
  // أزرار
  h+='<div class=fbtns>';
- h+='<button class="add sm grey" onclick="printVitals('+a.id+')">🖨 العلامات الحيوية</button> ';
- h+='<button class="add sm grey" onclick="printMeds('+a.id+')">🖨 سجل الأدوية</button> ';
- h+='<button class="add sm grey" onclick="printHandover('+a.id+')">🖨 تسليم الوردية</button> ';
+ h+='<button class="add sm grey" onclick="printVitals('+a.id+')">'+ICO.printer+' العلامات الحيوية</button> ';
+ h+='<button class="add sm grey" onclick="printMeds('+a.id+')">'+ICO.printer+' سجل الأدوية</button> ';
+ h+='<button class="add sm grey" onclick="printHandover('+a.id+')">'+ICO.printer+' تسليم الوردية</button> ';
  if(a.status==='active'&&canAct('admit'))h+='<button class="add sm" onclick="go(\'admtra-'+a.id+'\')">🔀 نقل سرير</button> ';
  if(a.status==='active'&&canAct('admit'))h+='<button class="add sm" onclick="go(\'admout-'+a.id+'\')">🏠 خروج</button> ';
- if(a.status==='discharged')h+='<button class="add sm" onclick="printDischarge('+a.id+')">🖨 تقرير الخروج</button> ';
+ if(a.status==='discharged')h+='<button class="add sm" onclick="printDischarge('+a.id+')">'+ICO.printer+' تقرير الخروج</button> ';
  h+='<button class="add sm grey" onclick="go(\'adm-'+a.id+'\')">ورقة التنويم</button> ';
  h+='<button class="add sm grey" onclick="go(\'nursing\')">رجوع</button></div></div>';
  return h}
@@ -4006,7 +4009,7 @@ function VOrFull(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===+id);
  if(canAct('orManage')&&st==='scheduled')h+='<button class="add sm" onclick="orStatus('+x.id+',\'in_theatre\')">▶ دخل العمليات</button> ';
  if(canAct('orManage')&&st==='in_theatre')h+='<button class="add sm" onclick="orStatus('+x.id+',\'done\')">✔ خلصت</button> ';
  if(canAct('orManage')&&['scheduled','in_theatre'].includes(st))h+='<button class="add sm grey" onclick="orStatus('+x.id+',\'cancelled\')">✖ إلغاء</button> ';
- h+='<button class="add sm grey" onclick="printOpReport('+x.id+')">🖨 تقرير العملية</button> ';
+ h+='<button class="add sm grey" onclick="printOpReport('+x.id+')">'+ICO.printer+' تقرير العملية</button> ';
  h+='<button class="add sm grey" onclick="go(\'or\')">رجوع</button></div></div>';
  return h}
 window.orPreSave=async function(ev,id){ev.preventDefault();const s=store(),x=(s.surgeries||[]).find(y=>y.id===+id);
@@ -4077,7 +4080,7 @@ function VRepWard(){const s=store(),m=repMonth,r=accRange(m);
  const ops=(s.surgeries||[]).filter(x=>inM(x.date));
  let h='<div class=mtop><h3>📊 تقرير الأقسام والعمليات</h3><button class="add sm grey" onclick="go(\'inpatient\')">رجوع</button></div>';
  h+='<div class=quick noprint><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select>'
-  +'<button class="add sm grey" onclick="printWardReport()">🖨 طباعة A4</button></div>';
+  +'<button class="add sm grey" onclick="printWardReport()">'+ICO.printer+' طباعة A4</button></div>';
  h+='<div class=cards><div class=card><small>منومين دلوقتي</small><b>'+act.length+'</b></div>'
   +'<div class=card><small>إشغال الأسرّة</small><b>'+occ+'%</b></div>'
   +'<div class=card><small>دخول الشهر</small><b>'+inMonth.length+'</b></div>'
@@ -4124,7 +4127,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +(updIsServer()&&canAct('updateSys')?'<div class=panel2 style="margin-top:10px">'
    +'<b>مفيش نت؟</b> نزّل ملف النسخة على فلاشة أو موبايل وحدّث من الملف:'
    +'<div style="margin-top:8px"><label class="filebtn" for=upd-file>📁 اختيار ملف النسخة (zip)</label>'
-   +'<input type=file accept=".zip" id=upd-file onchange="updFile(this)" style="position:absolute;left:-9999px">'
+   +'<input type=file accept=".zip" id=upd-file onchange="updFile(this)" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);inset-inline-start:0;top:0">'
    +'<span id=upd-fname class=hint style="margin-right:8px">مفيش ملف مختار</span></div>'
    +'<div class=hint style="margin-top:6px">البرنامج بيتأكد إن الملف سليم ورقم نسخته أحدث، وبعدين بيعمل نسخة احتياطية ويحدّث ويفتح نفسه تاني.</div>'
    +'<button class="add sm grey" style="margin-top:8px" onclick="updBkTest()">🧪 اختبر استرجاع النسخة الاحتياطية</button>'
@@ -4167,7 +4170,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<button class=add>＋ ضيف دكتور</button></form></div>';
 
  h+='<h3>💵 الخدمات والأسعار</h3><div class=panel><p class=hint>الخدمات دي بتظهر كأزرار جوه الفاتورة. السعر والتصنيف ومركز التكلفة بيتظبطوا من هنا.</p>'
- +'<div class=fbtns style="margin-bottom:8px"><button class="add sm" onclick="go(\'svc-print\')">🖨 طباعة قائمة الأسعار</button></div>'
+ +'<div class=fbtns style="margin-bottom:8px"><button class="add sm" onclick="go(\'svc-print\')">'+ICO.printer+' طباعة قائمة الأسعار</button></div>'
  +'<table class=ptbl><tr><th>الخدمة</th><th>التصنيف</th><th>مركز التكلفة</th><th>السعر</th><th>ضريبة %</th><th></th></tr>'
  +(s.services||[]).map(sv=>'<tr><td>'+esc(sv.name)+'</td>'
   +'<td><input list=svccats value="'+esc(sv.cat||'')+'" onchange="srvEdit('+sv.id+',\'cat\',this.value)" style="max-width:120px"></td>'
@@ -4563,7 +4566,7 @@ function VAccJournal(){const s=store(),m=repMonth,r=accRange(m);
  h+='<div class=quick noprint><input placeholder="🔍 بحث في البيان" value="'+esc(q)+'" oninput="window.jq=this.value;render()">'
   +'<select onchange="window.jacc=this.value;render()"><option value="">كل الحسابات</option>'
   +(s.accounts||[]).map(a=>'<option value="'+a.id+'" '+(accSel==a.id?'selected':'')+'>'+esc(a.code+' — '+a.name)+'</option>').join('')+'</select>'
-  +'<button class="add" onclick="printAccJournal()">🖨 طباعة A4</button>'
+  +'<button class="add" onclick="printAccJournal()">'+ICO.printer+' طباعة A4</button>'
   +'<button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
  h+='<div class=sec><table class=ptbl><tr><th>التاريخ</th><th>البيان</th><th>الحساب</th><th>مدين</th><th>دائن</th></tr>'
   +L.map(e=>e.lines.map((l,i)=>'<tr>'+(i?'<td></td><td></td>':'<td>'+fdate(e.date)+'</td><td>'+esc(e.desc)+'</td>')
@@ -4578,7 +4581,7 @@ function VAccTrial(){const s=store(),m=repMonth,r=accRange(m);
   const bal=r2(x.dr-x.cr);
   return {a,dr:x.dr,cr:x.cr,bal}}).filter(x=>x.dr||x.cr);
  let h='<div class=mtop><h3>⚖ ميزان المراجعة</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
- h+='<div class=quick noprint><button class="add" onclick="printAccTrial()">🖨 طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
+ h+='<div class=quick noprint><button class="add" onclick="printAccTrial()">'+ICO.printer+' طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
  h+='<div class=cards><div class=card><small>إجمالي مدين</small><b>'+num(tdr)+'</b></div>'
   +'<div class=card><small>إجمالي دائن</small><b>'+num(tcr)+'</b></div>'
   +'<div class=card><small>الفرق</small><b class="'+(Math.abs(r2(tdr-tcr))>0.01?'over':'')+'">'+num(r2(tdr-tcr))+'</b></div></div>';
@@ -4591,7 +4594,7 @@ function VAccIncome(){const s=store(),m=repMonth,r=accRange(m);
  const p=accPL(s,r.from,r.to);
  const pm=prevMonth(m),pr=accRange(pm),pp=accPL(s,pr.from,pr.to);
  let h='<div class=mtop><h3>📈 قائمة الدخل</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
- h+='<div class=quick noprint><button class="add" onclick="printAccIncome()">🖨 طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
+ h+='<div class=quick noprint><button class="add" onclick="printAccIncome()">'+ICO.printer+' طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
  h+='<div class=cards><div class=card><small>الإيرادات</small><b>'+num(p.tr)+'</b></div>'
   +'<div class=card><small>المصاريف</small><b class=over>'+num(p.te)+'</b></div>'
   +'<div class=card><small>صافي الربح</small><b class="'+(p.net<0?'over':'')+'">'+num(p.net)+'</b></div>'
@@ -4616,7 +4619,7 @@ function VAccSheet(){const s=store(),m=repMonth,r=accRange(m);
  const ta=r2(assets.reduce((t,x)=>t+x[1],0)),tl=r2(liab.reduce((t,x)=>t+x[1],0));
  const eq=r2(cap+p.net),diff=r2(ta-tl-eq);
  let h='<div class=mtop><h3>🏦 الميزانية العمومية</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
- h+='<div class=quick noprint><button class="add" onclick="printAccSheet()">🖨 طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
+ h+='<div class=quick noprint><button class="add" onclick="printAccSheet()">'+ICO.printer+' طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
  h+='<div class=sec><h3>الأصول</h3><table class=ptbl><tr><th>البند</th><th>المبلغ</th></tr>'
   +assets.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td></tr>').join('')
   +'<tr><th>إجمالي الأصول</th><th>'+num(ta)+'</th></tr></table>';
@@ -4637,7 +4640,7 @@ function VAccAging(){const s=store(),t=TODAY();
  const pats=mk((s.invoices||[]).map(v=>({name:(pat(s,v.patient)||{}).name||'—',date:v.date,amt:invDue(s,v)})).filter(x=>x.amt>0));
  const comps=mk((s.payers||[]).map(py=>{const d=compDue(s,py.id);return {name:py.name,date:py.date||t,amt:d.due}}).filter(x=>x.amt>0));
  let h='<div class=mtop><h3>⏳ أعمار الديون</h3></div>';
- h+='<div class=quick noprint><button class="add" onclick="printAccAging()">🖨 طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
+ h+='<div class=quick noprint><button class="add" onclick="printAccAging()">'+ICO.printer+' طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
  const tbl=(ttl,x)=>{let r='<div class=sec><h3>'+ttl+'</h3><div class=cards>'
    +'<div class=card><small>حتى 30 يوم</small><b>'+num(x[0])+'</b></div>'
    +'<div class=card><small>31–60</small><b>'+num(x[30])+'</b></div>'
@@ -4850,7 +4853,7 @@ function VLabOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
  if(st==='resulted'&&canAct('labVerify'))h+='<button class="add sm" onclick="labVerify('+o.id+')">✔ اعتماد النتيجة</button> ';
  if(st==='verified'&&canAct('labResult'))h+='<button class="add sm" onclick="go(\'labres-'+o.id+'\')">✍ تعديل النتيجة</button> ';
  if(['verified','delivered'].includes(st)&&canAct('labResult'))h+='<button class="add sm grey" onclick="labDeliver('+o.id+')">📤 تم التسليم</button> ';
- if(ordHasResult(o))h+='<button class="add sm grey" onclick="'+(isRad?'printRadReport':'printLabResult')+'('+o.id+')">🖨 طباعة التقرير</button> ';
+ if(ordHasResult(o))h+='<button class="add sm grey" onclick="'+(isRad?'printRadReport':'printLabResult')+'('+o.id+')">'+ICO.printer+' طباعة التقرير</button> ';
  h+='<button class="add sm grey" onclick="go(\'lab\')">رجوع</button></div>';
  h+='</div>';
  return h}
@@ -4937,7 +4940,7 @@ function VLabTests(){const s=store();
  const L=labList(s).slice().sort((a,b)=>String(a.cat).localeCompare(String(b.cat))||String(a.name).localeCompare(String(b.name),'ar'));
  let h='<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>'
   +'<div class=mtop><h3>📋 كتالوج الفحوصات ('+L.length+')</h3>'
-  +'<button class="add sm grey" onclick="printLabCatalog()">🖨 طباعة قائمة الأسعار</button></div>';
+  +'<button class="add sm grey" onclick="printLabCatalog()">'+ICO.printer+' طباعة قائمة الأسعار</button></div>';
  h+='<div class=panel><table class=ptbl><tr><th>الفحص</th><th>النوع</th><th>السعر</th><th>العينة</th><th>الوحدة</th><th>المعدل</th><th>دقايق</th><th></th></tr>'
   +L.map(t=>'<tr><td><b>'+esc(t.name)+'</b></td><td>'+esc(t.cat)+'</td>'
    +'<td><input value="'+(+t.price||0)+'" type=number min=0 step=0.01 style="width:90px" onchange="labTset('+t.id+',\'price\',this.value)"></td>'
@@ -5021,7 +5024,7 @@ function VRepLab(){const s=store(),m=repMonth,r=accRange(m);
    const d=(b-a)/60000;if(isFinite(d)&&d>=0){t+=d;n++}});
   return n?Math.round(t/n):0})();
  let h='<div class=mtop><h3>📊 تقرير المعمل والأشعة</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
- h+='<div class=quick noprint><button class="add" onclick="printRepLab()">🖨 طباعة A4</button>'
+ h+='<div class=quick noprint><button class="add" onclick="printRepLab()">'+ICO.printer+' طباعة A4</button>'
   +'<button class="add grey" onclick="go(\'lab\')">رجوع</button></div>';
  h+='<div class=cards><div class=card><small>طلبات تحاليل</small><b>'+lab.length+'</b></div>'
   +'<div class=card><small>طلبات أشعة</small><b>'+rad.length+'</b></div>'
@@ -5163,7 +5166,7 @@ function VCount(id){const s=store(),c=countById(s,id);
  const val=lines.reduce((t,l)=>{if(l.actual==null||l.actual==='')return t;const it=item(s,l.item)||{};return t+r2(((+l.actual||0)-stockQty(s,l.item))*(+it.buy||0))},0);
  let h='<div class=crumb><a href="#" onclick="go(\'stocktake\');return false">← الجرد</a></div>'
   +'<div class=mtop><h3>📋 جرد '+(c.no||'')+' — '+esc(countScopeTxt(s,c))+'</h3>'
-  +'<button class="add sm grey" onclick="printCountSheet('+c.id+')">🖨 ورقة الجرد</button></div>';
+  +'<button class="add sm grey" onclick="printCountSheet('+c.id+')">'+ICO.printer+' ورقة الجرد</button></div>';
  h+='<div class=cards><div class=card><small>أصناف الجرد</small><b>'+num(lines.length)+'</b></div>'
   +'<div class=card><small>اتعدّت</small><b id=c-cnt>'+num(counted)+'</b></div>'
   +'<div class=card><small>لسه</small><b id=c-left>'+num(lines.length-counted)+'</b></div>'
@@ -5193,7 +5196,7 @@ function VCount(id){const s=store(),c=countById(s,id);
   h+='<div class=panel noprint style="margin-top:12px">'
   +(canAct('countApprove')?'<button class=add onclick="countApprove('+c.id+')">✅ اعتماد الجرد وعمل التسوية</button> ':'<p class=hint>اعتماد الجرد بيتعمل من المدير.</p>')
   +(canAct('countApprove')?'<button class="add grey" onclick="countCancel('+c.id+')">إلغاء الجرد</button>':'')+'</div>'}
- else if(c.status==='approved')h+='<div class=panel noprint style="margin-top:12px"><button class="add sm grey" onclick="printCountAdj('+c.id+')">🖨 إشعار تسوية الجرد</button></div>';
+ else if(c.status==='approved')h+='<div class=panel noprint style="margin-top:12px"><button class="add sm grey" onclick="printCountAdj('+c.id+')">'+ICO.printer+' إشعار تسوية الجرد</button></div>';
  return h}
 window.cntFilter=v=>{cntQ=v;render();const i=document.querySelector('.filters input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
 window.countDiff=(cid,iid,v)=>{const s=store(),c=countById(s,cid);if(!c||c.status!=='open')return;
@@ -5366,7 +5369,7 @@ function VCustody(){const s=store();
  h+='<div class=cards><div class=card><small>عهد مفتوحة</small><b>'+open.length+'</b></div>'
   +'<div class=card><small>قيمتها التقديرية</small><b>'+num(val)+'</b></div>'
   +'<div class=card><small>موظفين مستلمين</small><b>'+Object.keys(byEmp).length+'</b></div></div>';
- if(open.length)h+='<div class=panel noprint><button class="add sm grey" onclick="printCustodyReport()">🖨 تقرير العهد المفتوحة</button></div>';
+ if(open.length)h+='<div class=panel noprint><button class="add sm grey" onclick="printCustodyReport()">'+ICO.printer+' تقرير العهد المفتوحة</button></div>';
  if(!all.length)h+='<p class=hint>لسه مفيش عهد. اضغط «عهدة جديدة» تسلّم جهاز أو صنف لموظف وتطبع ورقة توقيع.</p>';
  else h+='<table class=ptbl><tr><th>رقم</th><th>الصنف / الجهاز</th><th>المستلم</th><th>التاريخ</th><th>القيمة</th><th>الحالة</th><th></th></tr>'
   +all.slice(0,300).map(c=>'<tr><td><b>'+esc(c.no||'')+'</b></td><td>'+esc(c.name||'')+(c.qty>1?' <small class=hint>× '+num(c.qty)+'</small>':'')+'</td>'
@@ -5433,7 +5436,7 @@ function VCustodyOne(id){const s=store(),c=custodyById(s,id);
  const open=c.status==='open';
  let h='<div class=crumb><a href="#" onclick="go(\'custody\');return false">← العهد</a></div>'
   +'<div class=mtop><h3>🤝 عهدة '+(c.no||'')+'</h3>'
-  +'<button class="add sm grey" onclick="printCustody('+c.id+')">🖨 ورقة العهدة</button></div>';
+  +'<button class="add sm grey" onclick="printCustody('+c.id+')">'+ICO.printer+' ورقة العهدة</button></div>';
  h+='<div class=cards><div class=card><small>الحالة</small><b>'+(open?'مفتوحة':'مقفولة')+'</b></div>'
   +'<div class=card><small>الكمية</small><b>'+num(c.qty||1)+'</b></div>'
   +'<div class=card><small>القيمة التقديرية</small><b>'+num(c.value||0)+'</b></div></div>';
@@ -5594,7 +5597,7 @@ function VChats(){const s=store(),me=chatMe(s);
   +(canAct('instrSend')?'<button class="add sm" onclick="go(\'instr-new\')">📌 تعليم جديد</button> ':'')
   +(canAct('chatAdmin')?'<button class="add sm grey" onclick="go(\'chatg-new\')">👥 مجموعة جديدة</button> ':'')
   +'<button class="add sm grey" onclick="go(\'instrs\')">📋 التعليمات</button>'
-  +'<button class="add sm grey" onclick="chatPickMe()">👤 تغيير اسمي</button>'
+  +'<button class="add sm grey" onclick="chatPickMe()">'+ICO.users+' تغيير اسمي</button>'
   +'<button class="add sm grey" onclick="chatArchToggle()">'+(typeof _archView!=='undefined'&&_archView?'📥 رجوع للمحادثات':'📦 المؤرشفة ('+num(chatArch().length)+')')+'</button></div>';
  const arch=chatArch();
  const ths=chatThreads(s,me).filter(t=>_archView?arch.includes(t.thr):!arch.includes(t.thr))
@@ -5760,7 +5763,7 @@ function VInstr(id){const s=store(),me=chatMe(s),i=instrById(s,id);
   return [esc(em.name||('#'+e)),esc(em.job||''),a?'✅ أكد':'⏳ لسه',a?esc(chatFmt(Date.parse(a.at)||0)):'']});
  let h='<div class=crumb><a href="#" onclick="go(\'instrs\');return false">← التعليمات</a></div>'
   +'<div class=mtop><h3>📌 '+esc(i.no)+'</h3>'
-  +'<button class="add sm grey" onclick="printInstr('+i.id+')">🖨 ورقة التعليمات</button></div>'
+  +'<button class="add sm grey" onclick="printInstr('+i.id+')">'+ICO.printer+' ورقة التعليمات</button></div>'
   +'<div class=sec><div style="white-space:pre-wrap;font-size:15px;line-height:1.9">'+esc(i.text)+'</div>'
   +'<div class=hint style="margin-top:8px">من: '+esc(i.byName||'')+' — '+esc(chatFmt(i.ts))+' — '
   +(i.toKind==='all'?'كل الموظفين':'مجموعة '+esc((chatGroupOf(s,i.groupId)||{}).name||''))
@@ -6033,7 +6036,7 @@ function VPatAcc(pid){const s=store(),p=pat(s,pid);
  +'<div class="panel noprint">'
  +(canAct('chargeAdd')?'<button class="add sm" onclick="go(\'chg-new-'+pid+'\')">➕ خدمة على الحساب</button> ':'')
  +(canAct('invNew')&&a.uninv>0?'<button class="add sm" onclick="chgToInv('+pid+')">🧾 فاتورة من غير المفوتر</button> ':'')
- +'<button class="add sm" onclick="window.print()">🖨 طباعة A4</button> '
+ +'<button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
  +'<button class="add sm grey" onclick="go(\'patient-'+pid+'\')">رجوع</button></div>'
  +'<div class="panel noprint"><h3>تفاصيل الخدمات ('+a.rows.length+')</h3>'
  +(a.rows.length?a.rows.slice().reverse().map(c=>'<div class=invrow><span class=no>'+fdate(c.date)+'</span>'
@@ -6102,7 +6105,7 @@ function VMedFile(pid){const s=store(),p=pat(s,pid);
  h+='<div class=phead><div class=pav>🩺</div><div class=pinfo><h2>الملف الطبي — '+esc(p.name)+'</h2>'
   +'<div class=pmata><span>📁 ملف <b>'+esc(p.no)+'</b></span>'+(age(p.birth)?'<span>'+age(p.birth)+' سنة</span>':'')
   +(p.sex?'<span>'+esc(p.sex)+'</span>':'')+(al.length?'<span class=over>⚠️ حساسية: '+al.length+'</span>':'')+'</div></div></div>';
- h+='<div class="panel noprint"><button class="add sm" onclick="medPrint('+pid+')">🖨 طباعة الملف الطبي A4</button> '
+ h+='<div class="panel noprint"><button class="add sm" onclick="medPrint('+pid+')">'+ICO.printer+' طباعة الملف الطبي A4</button> '
   +'<button class="add sm grey" onclick="go(\'patacc-'+pid+'\')">🧾 حساب المريض</button></div>';
  // الحساسية
  h+=medBox(pid,'⚠️ الحساسية',al.length?al.length+' مسجلة':'',al.map(r=>row(r,'<b>'+esc(r.substance)+'</b> — '+esc(r.reaction||'')
@@ -6216,7 +6219,7 @@ function bandHTML(pid,forPrint){const s=store(),p=pat(s,pid);
 function VBand(pid){const s=store(),p=pat(s,pid);
  if(!p)return '<p class=hint>المريض مش موجود. <a href="#" onclick="go(\'patients\');return false">رجوع</a></p>';
  return '<div class=crumb><a href="#" onclick="go(\'patient-'+pid+'\');return false">← ملف المريض</a></div>'
- +'<div class="panel noprint"><button class="add sm" onclick="bandPrint('+pid+')">🖨 طباعة السوار والملصقات A4</button> '
+ +'<div class="panel noprint"><button class="add sm" onclick="bandPrint('+pid+')">'+ICO.printer+' طباعة السوار والملصقات A4</button> '
  +'<button class="add sm grey" onclick="go(\'med-'+pid+'\')">🩺 الملف الطبي</button></div>'
  +'<div class=bandwrap>'+bandHTML(pid,false)+'</div>'}
 window.bandPrint=pid=>{const w=window.open('','_blank');
@@ -6287,7 +6290,7 @@ function VIncident(id){const s=store(),r=(s.incidents||[]).find(x=>+x.id===+id);
  return '<div class=crumb><a href="#" onclick="go(\'incidents\');return false">← سجل الحوادث</a></div>'
  +PRINT.doc({title:(r.kind==='مرض معدٍ'?'إبلاغ عن مرض معدٍ':'تقرير حادثة'),sub:(c.name||''),
    meta:['رقم السجل : '+r.id,'التاريخ : '+fdate(r.date)],body,signs:['مسؤول الجودة','مدير المستشفى']})
- +'<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة A4</button> '
+ +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
  +(r.notified!=='تم'&&canAct('incEdit')?'<button class="add sm" onclick="incNotify('+r.id+')">📤 تسجيل الإبلاغ للجهات</button> ':'')
  +'<button class="add sm grey" onclick="go(\'incidents\')">رجوع</button></div>'}
 
@@ -6315,7 +6318,7 @@ function VLabCrit(){const s=store();
    +'<div class=doc-sub>تم الإقرار عليها (آخر 30)</div>'
    +(done.length?'<table class=ptbl>'+head+done.map(o=>row(o,true)).join('')+'</table>':'<p class=hint>مفيش.</p>'),
    signs:['مسؤول المعمل','الدكتور المعالج']})
- +'<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة A4</button> '
+ +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
  +'<button class="add sm grey" onclick="go(\'lab\')">رجوع</button></div>'}
 window.labCritAck=id=>{const s=store(),o=(s.orders||[]).find(x=>x.id===+id);if(!o)return;
  if(!canAct('labResult'))return toast('مش مسموح');
@@ -6396,7 +6399,7 @@ function VExpiring(){const s=store();
    +'<div class=doc-sub>كل التشغيلات المسجلة ('+rows.length+')</div>'
    +(rows.length?'<table class=ptbl>'+head+rows.map(tr).join('')+'</table>':'<p class=hint>مفيش تشغيلات مسجلة — سجّل تاريخ الانتهاء من شاشة الصنف (تسوية وارد) أو من المشتريات.</p>'),
    signs:['الصيدلي','مدير المستشفى']})
- +'<div class="panel noprint"><button class="add sm" onclick="window.print()">🖨 طباعة A4</button> '
+ +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
  +'<button class="add sm grey" onclick="go(\'stock\')">رجوع</button></div>'}
 
 
@@ -6425,6 +6428,7 @@ const ICO={
  rep:SV('<path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l3-4 3 2 4-6"/>'),
  inc:SV('<path d="M12 3l9 17H3z"/><path d="M12 9v5M12 17h.01"/>'),
  gear:SV('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>'),
+ printer:SV('<path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M8 17h8v4H8z"/>'),
  more:SV('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'),
  menu:SV('<path d="M4 7h16M4 12h16M4 17h16"/>'),
  close:SV('<path d="M6 6l12 12M18 6L6 18"/>'),

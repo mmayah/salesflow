@@ -647,7 +647,7 @@
     h += '<p class=hint>كلمة سر النسخة (لو مشفّرة): <input name=pass type=password dir=ltr style="width:200px" placeholder="لو مش مشفّرة سيبه فاضي"></p>';
     h += '</form>';
     h += '<p class=hint>أو اختار ملف من الجهاز (نفس الملف اللي نزّلته من الإيميل):</p>';
-    h += '<p><label class=filebtn for=bk-file>📁 اختيار ملف النسخة</label><input type=file id=bk-file onchange="restUpload(this)" style="position:absolute;left:-9999px"> <span id=bk-fname class=hint>مفيش ملف مختار</span></p>';
+    h += '<p><label class=filebtn for=bk-file>📁 اختيار ملف النسخة</label><input type=file id=bk-file onchange="restUpload(this)" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);inset-inline-start:0;top:0"> <span id=bk-fname class=hint>مفيش ملف مختار</span></p>';
     h += '<div id=nh-bk-rres class=hint></div>';
     return h;
   }
