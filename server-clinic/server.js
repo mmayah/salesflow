@@ -391,11 +391,23 @@ function smtpSend(cfg, msg) {
       if (step === 9) { if (code !== 354) return fail(new Error('DATA: ' + line)); write(payload.replace(/\r\n\./g, '\r\n..') + '\r\n.'); step = 10; return; }
       if (step === 10) { if (code !== 250) return fail(new Error('SEND: ' + line)); write('QUIT'); return ok(); }
     };
+    /* ردود SMTP ممكن تيجي على أكتر من سطر (535-... وبعدها 535 ...).
+       بنجمعهم في سطر واحد، وإلا الرسالة بتتقطع في نصها (زي «go to» وبعدها اللينك). */
+    let multi = '';
     function onData(chunk) {
       buf += chunk.toString('utf8');
       let i;
       while ((i = buf.indexOf('\r\n')) >= 0) {
         const line = buf.slice(0, i); buf = buf.slice(i + 2);
+        const cont = line.length > 3 && line.charAt(3) === '-';
+        if (multi) {
+          multi += ' ' + line.slice(4);
+          if (cont) continue;
+          const full = multi; multi = '';
+          try { onLine(full); } catch (e) { fail(e); }
+          continue;
+        }
+        if (cont) { multi = line.slice(0, 3) + ' ' + line.slice(4); continue; }
         try { onLine(line); } catch (e) { fail(e); }
       }
     }

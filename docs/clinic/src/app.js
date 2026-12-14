@@ -1625,7 +1625,7 @@ function daySummaryForEmail() {
 }
 
 function backupPayloadB64() {
-  const json = JSON.stringify({ app: 'clinic', ver: '1.0.18', savedAt: nowISO(), state: plainDB() }, null, 0);
+  const json = JSON.stringify({ app: 'clinic', ver: '1.0.19', savedAt: nowISO(), state: plainDB() }, null, 0);
   return btoa(unescape(encodeURIComponent(json)));
 }
 
@@ -1652,6 +1652,17 @@ function emailCardHTML() {
     '</div>';
 }
 
+function emailErrAr(t) {
+  const s = String(t || '');
+  if (/535|BadCredentials|Username and Password not accepted|AUTH/i.test(s)) return 'بيانات الدخول غلط — اتأكد من بريد المرسل وكلمة سر التطبيق (App Password)';
+  if (/ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(s)) return 'مش لاقي سيرفر البريد — اتأكد من اتصال النت';
+  if (/ETIMEDOUT|timeout/i.test(s)) return 'السيرفر مش بيرد — جرب تاني بعد شوية';
+  if (/ECONNREFUSED/i.test(s)) return 'السيرفر رافض الاتصال — اتأكد من المنفذ (465 أو 587)';
+  if (/certificate|self.signed|SSL|TLS/i.test(s)) return 'مشكلة في شهادة الأمان';
+  if (/550|551|553|RCPT/i.test(s)) return 'بريد المستلم مرفوض — اتأكد من العنوان';
+  return shortErr(s);
+}
+
 function shortErr(t) {
   t = String(t || '').replace(/\s+/g, ' ').trim();
   if (t.length <= 110) return t;
@@ -1667,7 +1678,7 @@ function emailLogHTML() {
     return '<div class="em-row ' + (x.ok ? 'ok' : 'bad') + '">' +
       '<b>' + (x.ok ? '✓ اتبعت' : '✕ فشل') + '</b>' +
       '<span>' + esc((x.at || '').replace('T', ' ').slice(0, 16)) + ' · ' + esc(x.reason === 'daily' ? 'تلقائي' : 'يدوي') + '</span>' +
-      (x.error ? '<em title="' + esc(x.error) + '">' + esc(shortErr(x.error)) + '</em>' : '') + '</div>';
+      (x.error ? '<em title="' + esc(shortErr(x.error)) + '">' + esc(emailErrAr(x.error)) + '</em>' : '') + '</div>';
   }).join('');
 }
 
