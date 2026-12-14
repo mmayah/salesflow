@@ -997,3 +997,13 @@ h3 svg,.sec h3 svg,.mtop h3 svg{width:18px;height:18px;vertical-align:-3px;flex:
 .selp svg,.selp .ic{width:1.1em;height:1.1em;flex:0 0 auto;vertical-align:-.15em}
 svg.ic{width:1em;height:1em;flex:0 0 auto;vertical-align:-.15em}
 .selpat svg,.picked svg,.wlcm svg{width:1.1em;height:1.1em}
+
+/* 0.36.60b: ضبط حجم جدول الطباعة — لازم يكون في آخر الملف وبـ!important
+   لأن قواعد .inv-tbl العادية بعد بلوك الطباعة بتلغيها */
+@media print{
+  .inv-tbl{font-size:10px!important}
+  .inv-tbl th,.inv-tbl td{padding:0.4mm 1.5mm!important;line-height:1.3!important}
+  .inv-tbl tr{break-inside:avoid!important;page-break-inside:avoid!important}
+  .inv-tbl thead{display:table-header-group!important}
+  .doc-wrap>thead{display:table-header-group!important}
+}
