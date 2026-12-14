@@ -111,17 +111,17 @@ app = between(app,
   "function nid(s,k){if(!s._id)s._id={};\n const slot=NH.slot()||1,lo=slot*1000000,key='d'+slot+'_'+k;\n let v=+(s._id[key])||0;if(!v)v=lo;\n for(const it of (s[k]||[])){const x=+it.id;if(x>v&&x<lo+1000000)v=x}\n v++;s._id[key]=v;return v}",
   'nid');
 
-/* النسخة الاحتياطية: من وإلى السيرفر */
+/* النسخة الاحتياطية: من وإلى السيرفر — التشفير على المتصفح بمفتاح الجهاز */
 app = between(app,
-  "window.backupNow=()=>{",
-  "toast('اتنزلت النسخة: '+name);render()};",
-  "window.backupNow=async()=>{const name=await NH.backupDownload();if(name){toast('اتنزلت النسخة: '+name);render()}};",
+  "window.backupNow=async()=>{",
+  "toast('اتنزلت نسخة مشفّرة: '+name);render()};",
+  "window.backupNow=async()=>{\n if(!bkHasCrypto())return warn('التشفير محتاج البرنامج يفتح من https أو localhost أو من نسخة الديسكتوب. النسخة غير المشفّرة اتلغت لحماية بيانات المرضى.','النسخة المشفّرة');\n if(!bkSetUp())return warn('اعمل إعداد النسخة المشفّرة الأول: كلمة سر واحدة + كود استرجاع.','النسخة المشفّرة');\n const key=bkKeyLocal();if(!key)return warn('مفتاح التشفير مش موجود على الجهاز. اعمل إعداد من جديد.','النسخة المشفّرة');\n const payload=await NH.backupRaw();if(!payload)return;\n const iv=crypto.getRandomValues(new Uint8Array(12));\n const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(payload)));\n const head={app:'el-nahas-hmis',enc:'AES-GCM',iv:bkB64(iv),ver:APP_VER,at:new Date().toISOString(),ct:bkB64(ct)};\n let w=null;try{w=JSON.parse(localStorage.getItem(BKW)||'null')}catch(e){}\n if(w)head.pw=w;\n const name='nahhas-backup-'+bkStamp()+'.nhbak';\n bkSave(new Blob([JSON.stringify(head)],{type:'application/octet-stream'}),name);\n localStorage.setItem(BKAT,String(Date.now()));toast('اتنزلت نسخة مشفّرة: '+name);render()};",
   'backupNow');
 
 app = between(app,
   "window.backupRestore=async ev=>{",
   "save(store());toast('اترجعت النسخة ✅');render()};",
-  "window.backupRestore=async ev=>{\n const f=ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;\n let p=null;try{p=JSON.parse(await f.text())}catch(e){}\n if(!p||!p.data||!Array.isArray(p.data.patients))return warn('الملف ده مش نسخة من البرنامج','النسخة');\n const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف';\n const ok=await ask('النسخة دي فيها '+cnt+' (نسخة '+String(p.ver||'؟')+' بتاريخ '+String(p.at||'').slice(0,10)+'). كل البيانات الذي على السيرفر الآن هتتبدل بالنسخة دي.','رجّع النسخة؟','رجّع النسخة');\n if(!ok)return;\n const rr=await NH.restore(p);\n if(!rr.ok)return warn(rr.msg||'مش عارف أرجّع النسخة','النسخة');\n toast('اترجعت النسخة ✅');render()};",
+  "window.backupRestore=async ev=>{\n const f=ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;\n const clear=()=>{try{ev.target.value=''}catch(e){}};\n let p=null;try{p=JSON.parse(await f.text())}catch(e){}\n if(!p||typeof p!=='object'){clear();return warn('الملف ده مش نسخة من البرنامج','النسخة')}\n if(p.enc==='AES-GCM'){const u=await bkUnseal(p);if(!u){clear();return}p=u}\n else{const okp=await ask('النسخة دي غير مشفّرة — أي حد يلاقي الملف يقدر يقرا بيانات المرضى. هرجعها زي ما هي، وبعد كده اعمل نسخة مشفّرة.','نسخة غير محمية','كمّل');if(!okp){clear();return}}\n if(!p.data||!Array.isArray(p.data.patients)){clear();return warn('الملف ده مش نسخة من البرنامج','النسخة')}\n const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';\n const sz=(f.size>=1048576?Math.round(f.size/1048576*10)/10+' م.ب':Math.round(f.size/1024)+' ك.ب');\n const when=(p.at?new Date(p.at).toLocaleString('ar-EG'):'—');\n const ok=await ask('النسخة: '+String(p.ver||'؟')+'\\nتاريخ النسخة: '+when+'\\nحجم الملف: '+sz+'\\nالمحتوى: '+cnt+'\\n\\nكل البيانات اللي على السيرفر دلوقتي هتتبدل بالنسخة دي. تأكد إنك متأكد.','استرجاع نسخة؟','أيوه، استرجع');\n clear();\n if(!ok)return;\n const rr=await NH.restore(p);\n if(!rr.ok)return warn(rr.msg||'مش عارف أرجّع النسخة','النسخة');\n toast('اترجعت النسخة ✅');render()};",
   'backupRestore');
 
 /* التشغيل: بانتظار السيرفر قبل أي حاجة */

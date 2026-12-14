@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.60';
+const APP_VER='0.36.61';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -35,7 +35,7 @@ function wordsInt(n){if(n===0)return 'صفر';const p=[];
  if(m)p.push(grp(m,'مليون','مليونان','ملايين'));
  if(th)p.push(grp(th,'ألف','ألفان','آلاف'));
  if(r)p.push(w999(r));return p.join(' و')}
-/* 0.36.60: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
+/* 0.36.61: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
 function tafMoney(n,one,two,pl,acc){
  if(n===1)return one+' واحد';
  if(n===2)return two;
@@ -373,7 +373,7 @@ const PRINT={
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
-  /* 0.36.60: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
+  /* 0.36.61: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
   if(o.title)h+='<div class=doc-ttl>'+esc(o.title)+'</div>';
   if(o.sub)h+='<div class=doc-sub>'+esc(o.sub)+'</div>';
   if(o.meta&&o.meta.length)h+='<div class=inv-line>'+o.meta.map(m=>'<div>'+m+'</div>').join('')+'</div>';
@@ -383,7 +383,7 @@ const PRINT={
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot||('اطبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
-  /* 0.36.60: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
+  /* 0.36.61: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
   try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc((store().cfg||{}).name||'')+(o.title?' — '+esc(o.title):'')+'</div>';
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>';
@@ -1710,25 +1710,147 @@ function expSet(s,kind,ref,amt,text,date){
   cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.expenses.push(e);return e}
 
-/* ---------- نسخة احتياطية ---------- */
-window.backupNow=()=>{
+/* ---------- نسخة احتياطية مشفّرة (0.36.61) ---------- */
+const BKK='nahhas.bkkey', BKC='nahhas.bkcode', BKP='nahhas.bkpass', BKW='nahhas.bkwrap';
+const BKMINPASS=8, BKITER=150000, BKABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const bkHasCrypto=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
+const bkB64=buf=>{const b=new Uint8Array(buf);let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s)};
+const bkUnb64=s=>{const bin=atob(s);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b};
+function bkEnc(bytes){let bits=0,val=0,out='';const a=new Uint8Array(bytes);
+ for(let i=0;i<a.length;i++){val=(val<<8)|a[i];bits+=8;while(bits>=5){out+=BKABC[(val>>>(bits-5))&31];bits-=5}}
+ if(bits>0)out+=BKABC[(val<<(5-bits))&31];return out}
+function bkDec(str){const s=String(str||'').toUpperCase().replace(/[^0-9A-Z]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');
+ let bits=0,val=0;const out=[];
+ for(const ch of s){const i=BKABC.indexOf(ch);if(i<0)return null;val=((val<<5)|i)>>>0;bits+=5;
+  if(bits>=8){out.push((val>>>(bits-8))&255);bits-=8}}
+ return out.length?new Uint8Array(out):null}
+const bkFmt=c=>String(c||'').replace(/(.{5})(?=.)/g,'$1-');
+const bkSetUp=()=>!!localStorage.getItem(BKK);
+const bkKeyLocal=()=>{const k=localStorage.getItem(BKK);if(!k)return null;try{const b=bkUnb64(k);return b&&b.length?b:null}catch(e){return null}};
+async function bkPwBits(pass,salt,iter){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pass)),'PBKDF2',false,['deriveBits']);
+ return crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:+iter||BKITER,hash:'SHA-256'},km,256)}
+async function bkPwKey(pass,salt,iter,usage){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pass)),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:+iter||BKITER,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,usage)}
+async function bkSetPass(pass){const salt=crypto.getRandomValues(new Uint8Array(16));
+ const bits=await bkPwBits(pass,salt,BKITER);
+ localStorage.setItem(BKP,JSON.stringify({salt:bkB64(salt),iter:BKITER,h:bkB64(bits)}));
+ const key=bkKeyLocal(); if(key){const w=await bkPwWrap(key,pass); localStorage.setItem(BKW,JSON.stringify(w))}}
+async function bkPwWrap(key,pass){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const kek=await bkPwKey(pass,salt,BKITER,['encrypt']);
+ const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},kek,key);
+ return {salt:bkB64(salt),iter:BKITER,iv:bkB64(iv),ct:bkB64(ct)}}
+async function bkPwUnwrap(w,pass){try{const kek=await bkPwKey(pass,bkUnb64(w.salt),+w.iter||BKITER,['decrypt']);
+  const buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:bkUnb64(w.iv)},kek,bkUnb64(w.ct));
+  const k=new Uint8Array(buf);return k.length?k:null}catch(e){return null}}
+async function bkCheckPass(pass){let o=null;try{o=JSON.parse(localStorage.getItem(BKP)||'null')}catch(e){}
+ if(!o)return true;
+ const bits=await bkPwBits(pass,bkUnb64(o.salt),+o.iter||BKITER);
+ return bkB64(bits)===o.h}
+function promptPass(title){return new Promise(res=>{const d=document.createElement('div');d.className='p2wrap';
+  d.innerHTML='<div class=p2box><h4>'+esc(title)+'</h4><input id=p2in type=password value="" dir=ltr autocomplete=new-password><div class=fbtns><button class=add id=p2ok>موافق</button><button class="add sm grey" id=p2no>إلغاء</button></div></div>';
+  document.body.appendChild(d);
+  const inp=d.querySelector('#p2in');inp.focus();
+  d.querySelector('#p2ok').onclick=()=>{const x=inp.value;d.remove();res(x)};
+  d.querySelector('#p2no').onclick=()=>{d.remove();res(null)};
+  inp.onkeydown=e=>{if(e.key==='Enter'){const x=inp.value;d.remove();res(x)}}})}
+window.promptPass=promptPass;
+const bkStamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');
+ return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())};
+function bkSave(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.appendChild(a);a.click();
+ setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},2500)}
+async function bkUnseal(p){
+ if(!bkHasCrypto()){warn('فتح النسخة المشفّرة محتاج البرنامج يفتح من https أو localhost أو من نسخة الديسكتوب.','النسخة المشفّرة');return null}
+ let raw=null;const lk=bkKeyLocal();if(lk)raw=await bkDecrypt(lk,p);
+ if(!raw){
+  const inp=await prompt2('النسخة دي مشفّرة. اكتب كود الاسترجاع أو كلمة سر البرنامج.','');
+  if(inp===null)return null;
+  const t=String(inp).trim(),asCode=bkDec(t);
+  if(asCode&&asCode.length>=16)raw=await bkDecrypt(asCode.length>32?asCode.slice(0,32):asCode,p);
+  if(!raw&&p.pw){const k2=await bkPwUnwrap(p.pw,t);if(k2)raw=await bkDecrypt(k2,p)}
+  if(!raw&&asCode&&asCode.length)raw=await bkDecrypt(asCode,p);
+ }
+ if(!raw){warn('الكود أو الكلمة غلط، أو الملف تالف. مفيش أي حاجة اتغيرت في البيانات.','النسخة المشفّرة');return null}
+ return raw}
+window.bkUnseal=bkUnseal;
+const bkImpKey=(bytes,usage)=>crypto.subtle.importKey('raw',bytes,{name:'AES-GCM'},false,usage);
+async function bkDecrypt(rawKey,p){try{
+ const key=await bkImpKey(rawKey,['decrypt']);
+ const buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:bkUnb64(p.iv)},key,bkUnb64(p.ct));
+ return JSON.parse(new TextDecoder().decode(buf))}catch(e){return null}}
+/* إعداد مرة واحدة: كلمة سر البرنامج + مفتاح عشوائي + كود الاسترجاع */
+window.bkSetup=async()=>{
+ if(!bkHasCrypto())return warn('التشفير محتاج البرنامج يفتح من https أو localhost أو من نسخة الديسكتوب.','النسخة المشفّرة');
+ const p1=await promptPass('كلمة سر البرنامج ('+BKMINPASS+' حروف على الأقل). هتتكتب مرة واحدة بس، والبرنامج يحفظ المشتق منها.');
+ if(p1===null)return;
+ if(String(p1).length<BKMINPASS)return warn('الكلمة قصيرة: لازم '+BKMINPASS+' حروف على الأقل.','النسخة المشفّرة');
+ const p2=await promptPass('اكتب الكلمة تاني للتأكيد');
+ if(p2===null)return;
+ if(String(p2)!==String(p1))return warn('الكلمتين مش زي بعض — مفيش حاجة اتظبطت.','النسخة المشفّرة');
+ const key=crypto.getRandomValues(new Uint8Array(16));
+ localStorage.setItem(BKK,bkB64(key));
+ const code=bkEnc(key);localStorage.setItem(BKC,code);
+ await bkSetPass(p1);
+ const w=await bkPwWrap(key,p1);localStorage.setItem(BKW,JSON.stringify(w));
+ render();
+ return warn('كود الاسترجاع بتاعك (اكتبه على ورق واحفظه بره الجهاز):\n\n'+bkFmt(code)+'\n\nالكود ده بديل كلمة السر في فتح أي نسخة احتياطية على أي جهاز. لو الجهاز باظ والكود ضاع، النسخ ما تتفتحش.','كود الاسترجاع')};
+window.bkShowCode=async()=>{
+ if(!bkSetUp())return warn('لسه مفيش إعداد للنسخة المشفّرة.','النسخة المشفّرة');
+ const pw=await promptPass('كلمة سر البرنامج');
+ if(pw===null)return;
+ if(!(await bkCheckPass(pw)))return warn('كلمة السر غلط.','النسخة المشفّرة');
+ const code=localStorage.getItem(BKC)||bkEnc(bkKeyLocal());
+ return warn('كود الاسترجاع:\n\n'+bkFmt(code),'كود الاسترجاع')};
+window.bkChangePass=async()=>{
+ if(!bkSetUp())return warn('لسه مفيش إعداد للنسخة المشفّرة.','النسخة المشفّرة');
+ const old=await promptPass('كلمة السر الحالية');
+ if(old===null)return;
+ if(!(await bkCheckPass(old)))return warn('كلمة السر الحالية غلط.','النسخة المشفّرة');
+ const p1=await promptPass('كلمة السر الجديدة ('+BKMINPASS+' حروف على الأقل)');
+ if(p1===null)return;
+ if(String(p1).length<BKMINPASS)return warn('الكلمة قصيرة: لازم '+BKMINPASS+' حروف على الأقل.','النسخة المشفّرة');
+ const p2=await promptPass('اكتب الكلمة الجديدة تاني');
+ if(p2===null)return;
+ if(String(p2)!==String(p1))return warn('الكلمتين مش زي بعض — مفيش حاجة اتغيرت.','النسخة المشفّرة');
+ await bkSetPass(p1);render();toast('اتغيرت كلمة السر ✅')};
+/* التصدير: تلقائي بمفتاح الجهاز، من غير أي سؤال */
+window.backupNow=async()=>{
+ if(!bkHasCrypto())return warn('التشفير محتاج البرنامج يفتح من https أو localhost أو من نسخة الديسكتوب. النسخة غير المشفّرة اتلغت لحماية بيانات المرضى.','النسخة المشفّرة');
+ if(!bkSetUp())return warn('اعمل إعداد النسخة المشفّرة الأول: كلمة سر واحدة + كود استرجاع.','النسخة المشفّرة');
+ const rawKey=bkKeyLocal();
+ if(!rawKey)return warn('مفتاح التشفير مش موجود على الجهاز. اعمل إعداد من جديد.','النسخة المشفّرة');
+ const key=await bkImpKey(rawKey,['encrypt']);
  const s=store(),u=localStorage.getItem('nahhas.users')||'';
  let users=null;try{users=u?JSON.parse(u):null}catch(e){}
  const payload={app:'el-nahas-hmis',ver:APP_VER,at:new Date().toISOString(),data:s,users};
- const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
- const d=new Date(),pad=n=>String(n).padStart(2,'0');
- const name='nahhas-backup-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+'.json';
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
- document.body.appendChild(a);a.click();
- setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},2500);
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(payload)));
+ const head={app:'el-nahas-hmis',enc:'AES-GCM',iv:bkB64(iv),ver:APP_VER,at:payload.at,ct:bkB64(ct)};
+ let w=null;try{w=JSON.parse(localStorage.getItem(BKW)||'null')}catch(e){}
+ if(w)head.pw=w;
+ const name='nahhas-backup-'+bkStamp()+'.nhbak';
+ bkSave(new Blob([JSON.stringify(head)],{type:'application/octet-stream'}),name);
  localStorage.setItem(BKAT,String(Date.now()));
- toast('اتنزلت النسخة: '+name);render()};
+ toast('اتنزلت نسخة مشفّرة: '+name);render()};
+/* الاسترجاع: مفتاح الجهاز تلقائي، أو كود الاسترجاع، أو كلمة السر */
 window.backupRestore=async ev=>{
  const f=ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;
+ const clear=()=>{try{ev.target.value=''}catch(e){}};
  let p=null;try{p=JSON.parse(await f.text())}catch(e){}
- if(!p||!p.data||!Array.isArray(p.data.patients))return warn('هذا الملف ليس نسخة من البرنامج','النسخة');
- const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف';
- const ok=await ask('النسخة هذه فيها '+cnt+' (نسخة '+String(p.ver||'؟')+' بتاريخ '+String(p.at||'').slice(0,10)+'). كل البيانات الذي على الجهاز الآن هتتبدل بالنسخة دي.','رجّع النسخة؟','رجّع النسخة');
+ if(!p||typeof p!=='object'){clear();return warn('هذا الملف ليس نسخة من البرنامج','النسخة')}
+ if(p.enc==='AES-GCM'){
+  const u=await bkUnseal(p);if(!u){clear();return}
+  p=u;
+ }else{
+  const okp=await ask('النسخة دي غير مشفّرة — أي حد يلاقي الملف يقدر يقرا بيانات المرضى. هرجعها زي ما هي، وبعد كده اعمل نسخة مشفّرة.','نسخة غير محمية','كمّل');
+  if(!okp){clear();return}
+ }
+ if(!p.data||!Array.isArray(p.data.patients)){clear();return warn('هذا الملف ليس نسخة من البرنامج','النسخة')}
+ const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';
+ const sz=(f.size>=1048576?Math.round(f.size/1048576*10)/10+' م.ب':Math.round(f.size/1024)+' ك.ب');
+ const when=(p.at?new Date(p.at).toLocaleString('ar-EG'):'—');
+ const ok=await ask('النسخة: '+String(p.ver||'؟')+'\nتاريخ النسخة: '+when+'\nحجم الملف: '+sz+'\nالمحتوى: '+cnt+'\n\nكل البيانات اللي على الجهاز دلوقتي هتتبدل بالنسخة دي. تأكد إنك متأكد.','استرجاع نسخة؟','أيوه، استرجع');
+ clear();
  if(!ok)return;
  localStorage.setItem('nahhas.v1',JSON.stringify(d));
  if(p.users&&Array.isArray(p.users.users))localStorage.setItem('nahhas.users',JSON.stringify(p.users));
@@ -1736,19 +1858,24 @@ window.backupRestore=async ev=>{
  save(store());toast('اترجعت النسخة ✅');render()};
 function VBkup(){const at=bkLast();
  const when=at?(fdate(new Date(at).toISOString().slice(0,10))+' · '+new Date(at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})):'لا توجد نسخة احتياطية';
- return '<h3>💾 نسخة احتياطية</h3><div class=panel>'
- +'<p class=hint>نزّل نسخة كل يوم أو كل أسبوع واحفظها على فلاشة أو ابعتها لنفسك. النسخة تضم كل شيء: المرضى والفواتير والمخزون والمشتريات والموظفين والمرتبات والمستخدمين.</p>'
+ const up=bkSetUp();
+ return '<h3>💾 نسخة احتياطية مشفّرة</h3><div class=panel>'
+ +'<p class=hint>كل نسخة بتطلع من البرنامج مشفّرة AES-GCM بمفتاح الجهاز، من غير ما تكتب أي حاجة. النسخة تضم كل شيء: المرضى والفواتير والمخزون والمشتريات والموظفين والمرتبات والمستخدمين.</p>'
+ +'<p class=hint>حالة الإعداد: <b>'+(up?'مظبوط ✅ — كلمة سر البرنامج وكود الاسترجاع متسجلين':'لسه ما اتعملش ⚠ — اعمل الإعداد مرة واحدة الأول')+'</b></p>'
  +'<p class=hint>آخر نسخة: <b>'+when+'</b></p>'
- +'<div class=fbtns"><button class="add" onclick="backupNow()">⬇ نزّل نسخة</button>'
- +'<label class="add grey" style="cursor:pointer;display:inline-block">⬆ رجّع من نسخة<input type=file accept=".json,application/json" onchange="backupRestore(event)" style="display:none"></label></div>'
- +'<p class=hint>«رجّع من نسخة» بيبدّل كل البيانات الحالية — خذ نسخة أولًا إن لم تكن متأكدًا.</p></div>'}
+ +'<div class=fbtns">'+(up?'<button class="add grey" onclick="bkSetup()">إعادة الإعداد</button>':'<button class="add" onclick="bkSetup()">⚙ إعداد النسخة المشفّرة</button>')
+ +'<button class="add" onclick="backupNow()">⬇ نزّل نسخة</button>'
+ +'<label class="add grey" style="cursor:pointer;display:inline-block">⬆ رجّع من نسخة<input type=file accept=".nhbak,.json,application/json,application/octet-stream" onchange="backupRestore(event)" style="display:none"></label></div>'
+ +'<div class="fbtns" style="margin-top:6px">'+(up?'<button class="add sm grey" onclick="bkShowCode()">اعرض كود الاسترجاع</button><button class="add sm grey" onclick="bkChangePass()">غيّر كلمة السر</button>':'')+'</div>'
+ +'<p class=hint>«رجّع من نسخة» بيبدّل كل البيانات الحالية — خذ نسخة أولًا إن لم تكن متأكدًا. لو الكود أو الكلمة ضاعوا، النسخة المشفّرة ما تتفتحش، وده مقصود.</p>'
+ +'<p class=hint>التشفير بيحمي الملف نفسه (الفلاشة أو الإيميل) — مش بيحمي الجهاز من اللي قاعد عليه.</p></div>'}
 function VTodayBackup(){const at=bkLast();
- if(at&&Date.now()-at<7*864e5)return '';
+ if(at&&Date.now()-at<3*864e5)return '';
  const s=store();
  if(!(s.patients||[]).length&&!(s.invoices||[]).length)return '';
  return '<div class=panel style="border-color:#B7791F;background:rgba(183,121,31,.08)">'
  +'<b>⚠ لا توجد نسخة احتياطية حديثة</b>'
- +'<p class=hint>'+(at?'آخر نسخة كانت '+fdate(new Date(at).toISOString().slice(0,10)):'لا توجد نسخة احتياطية من بياناتك')+' — نزّل نسخة لأجل بياناتك متضيعش لو الجهاز باظ.</p>'
+ +'<p class=hint>'+'آخر نسخة كانت يوم <b>'+(at?fdate(new Date(at).toISOString().slice(0,10)):'—')+'</b> — خد نسخة. لو الجهاز باظ من غير نسخة، مفيش طريقة ترجّع بيها البيانات.</p>'
  +'<button class="add sm" onclick="go(\'settings\')">افتح الإعدادات واعمل نسخة</button></div>'}
 
 /* ---------- تقارير المخزن والموردين ---------- */
