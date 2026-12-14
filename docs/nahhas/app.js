@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.72';
+const APP_VER='0.36.73';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -9,6 +9,7 @@ const r2=x=>Math.round((+x||0)*100)/100;
 const pad2=x=>String(x).padStart(2,'0');
 const TODAY=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
 const NOWT=()=>{const d=new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes())};
+const localDayISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fdate=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 const mkey=d=>String(d).slice(0,7);
 const MONARR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -35,7 +36,7 @@ function wordsInt(n){if(n===0)return 'صفر';const p=[];
  if(m)p.push(grp(m,'مليون','مليونان','ملايين'));
  if(th)p.push(grp(th,'ألف','ألفان','آلاف'));
  if(r)p.push(w999(r));return p.join(' و')}
-/* 0.36.72: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
+/* 0.36.73: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
 function tafMoney(n,one,two,pl,acc){
  if(n===1)return one+' واحد';
  if(n===2)return two;
@@ -259,6 +260,13 @@ function applyRetCredit(s,pid){
   const u=r2(Math.min(cred,d));v.retUse=r2(retUseOf(v)+u);cred=r2(cred-u);used=r2(used+u)}
  return used}
 const isCash=v=>!v.payer||v.payer==='cash';
+/* 0.36.73: استلام المخزون مش مصروف نقدي — شراء بالأجل لحد السداد. الإهلاك كمان مش نقدي. */
+const NONCASH_SRC=['po','dep'];
+const isCashExp=e=>NONCASH_SRC.indexOf(String((e&&e.src)||''))<0;
+function expSplit(s,pred){let cash=0,credit=0;
+ (s.expenses||[]).forEach(e=>{if(pred&&!pred(e))return;const a=+e.amt||0;
+  if(isCashExp(e))cash=r2(cash+a);else credit=r2(credit+a)});
+ return {cash:cash,credit:credit,total:r2(cash+credit)}}
 const PAYERS={cash:'نقدي',company:'شركة',insurance:'تأمين'};
 const payerTxt=v=>v&&v.payer&&v.payer!=='cash'?(PAYERS[v.payer]||'')+(v.payerName?' — '+v.payerName:''):'نقدي';
 const invStatus=(s,o)=>{const t=invTotal(o),p=invPaid(s,o);if(p>=t&&t>0)return 'paid';if(p>0)return 'part';return 'unpaid'};
@@ -377,7 +385,7 @@ const PRINT={
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
-  /* 0.36.72: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
+  /* 0.36.73: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
   if(o.title)h+='<div class=doc-ttl>'+esc(o.title)+'</div>';
   if(o.sub)h+='<div class=doc-sub>'+esc(o.sub)+'</div>';
   if(o.meta&&o.meta.length)h+='<div class=inv-line>'+o.meta.map(m=>'<div>'+m+'</div>').join('')+'</div>';
@@ -387,7 +395,7 @@ const PRINT={
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot||('اطبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
-  /* 0.36.72: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
+  /* 0.36.73: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
   try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc((store().cfg||{}).name||'')+(o.title?' — '+esc(o.title):'')+'</div>';
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>';
@@ -1314,7 +1322,7 @@ function VMaterials(){const s=store();
  h+=pos.length?'<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المورد</th><th>القيمة</th><th>الحالة</th><th></th></tr>'
   +pos.slice(0,60).map(o=>{const _rm=poRemain(s,o),_pd=poPaidAmt(s,o.id);
    return '<tr><td>'+esc(o.no)+'</td><td>'+fdate(o.date)+'</td><td>'+esc(supName(s,o.supplier)||'—')+'</td>'
-   +'<td>'+num(poTotal(o))+'<div class=hint>مدفوع '+num(_pd)+' · باقي '+num(_rm)+'</div></td>'
+   +'<td>'+num(poTotal(o))+(o.status==='cancelled'?'<div class=hint>ملغي — مفيش باقي</div>':'<div class=hint>مدفوع '+num(_pd)+' · باقي '+num(_rm)+'</div>')+'</td>'
    +'<td><span class="'+poStCls(o)+'">'+esc(poStTxt(o))+'</span>'+(o.status==='received'&&_rm<=0.009?'<div class=ok>مسدد بالكامل ✓</div>':'')+'</td>'
    +'<td><button class="add sm" onclick="go(\'po-'+o.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
   :'<p class=hint>لا توجد أوامر شراء.</p>';
@@ -1839,7 +1847,7 @@ function expSet(s,kind,ref,amt,text,date){
   cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.expenses.push(e);return e}
 
-/* ---------- نسخة احتياطية مشفّرة (0.36.72) ---------- */
+/* ---------- نسخة احتياطية مشفّرة (0.36.73) ---------- */
 const BKK='nahhas.bkkey', BKC='nahhas.bkcode', BKP='nahhas.bkpass', BKW='nahhas.bkwrap';
 const BKMINPASS=8, BKITER=150000, BKABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const bkHasCrypto=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
@@ -1986,7 +1994,8 @@ window.backupRestore=async ev=>{
  localStorage.setItem(BKAT,String(Date.now()));
  save(store());toast('اترجعت النسخة ✅');render()};
 function VBkup(){const at=bkLast();
- const when=at?(fdate(new Date(at).toISOString().slice(0,10))+' · '+new Date(at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})):'لا توجد نسخة احتياطية';
+ const _ld=at?new Date(at):null;
+ const when=at?(fdate(_ld.getFullYear()+'-'+String(_ld.getMonth()+1).padStart(2,'0')+'-'+String(_ld.getDate()).padStart(2,'0'))+' · '+_ld.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})):'لا توجد نسخة احتياطية';
  const up=bkSetUp();
  return '<h3>💾 نسخة احتياطية مشفّرة</h3><div class=panel>'
  +'<p class=hint>كل نسخة بتطلع من البرنامج مشفّرة AES-GCM بمفتاح الجهاز، من غير ما تكتب أي حاجة. النسخة تضم كل شيء: المرضى والفواتير والمخزون والمشتريات والموظفين والمرتبات والمستخدمين.</p>'
@@ -2004,7 +2013,7 @@ function VTodayBackup(){const at=bkLast();
  if(!(s.patients||[]).length&&!(s.invoices||[]).length)return '';
  return '<div class=panel style="border-color:#B7791F;background:rgba(183,121,31,.08)">'
  +'<b>⚠ لا توجد نسخة احتياطية حديثة</b>'
- +'<p class=hint>'+'آخر نسخة كانت يوم <b>'+(at?fdate(new Date(at).toISOString().slice(0,10)):'—')+'</b> — خد نسخة. لو الجهاز باظ من غير نسخة، مفيش طريقة ترجّع بيها البيانات.</p>'
+ +'<p class=hint>'+'آخر نسخة كانت يوم <b>'+(at?fdate(localDayISO(new Date(at))):'—')+'</b> — خد نسخة. لو الجهاز باظ من غير نسخة، مفيش طريقة ترجّع بيها البيانات.</p>'
  +'<div class=fbtns><button class="add sm" onclick="backupNow()">⬇ خد نسخة دلوقتي</button>'
  +'<button class="add sm grey" onclick="go(\'settings\')">افتح الإعدادات</button></div></div>'}
 
@@ -2051,8 +2060,8 @@ function VSup(id){const s=store(),x=supObj(s,id);
  +'<p class=hint>'+esc([x.contact,x.phone,x.address].filter(Boolean).join(' · ')||'لا توجد بيانات اتصال')+'</p>'
  +'<div class=cards><div class=card><small>مشتريات مستلمة</small><b>'+num(st.recv)+'</b></div>'
  +'<div class=card><small>المسدد</small><b>'+num(st.paid)+'</b></div>'
- +'<div class="card"><small>الباقي علينا</small><b'+(st.due>0?' class=over':'')+'>'+num(st.due)+'</b>'
-   +(st.paid>st.recv+0.009?'<div class=hint style="color:#0a7">دفعة مقدمة '+num(r2(st.paid-st.recv))+' ج</div>':'')+'</div></div>'
+ +'<div class="card"><small>مستحق عليك</small><b'+(st.due>0?' class=over':'')+'>'+num(Math.max(0,st.due))+'</b>'
+   +(st.paid>st.recv+0.009?'<div class=hint style="color:#0a7">دفعة مقدمة: '+num(r2(st.paid-st.recv))+' ج</div>':'')+'</div></div>'
  +'<div class=fbtns><button class="add sm" onclick="go(\'supstmt-'+x.id+'\')">'+ICO.printer+' كشف حساب</button>'
  +(st.due>0&&canAct('expense')?'<button class="add sm" onclick="supPayAsk('+x.id+')">💰 سداد</button>':'')
  +'<button class="add sm grey" onclick="go(\'sup-pays-'+x.id+'\')">🧾 سندات الصرف</button>'
@@ -2104,7 +2113,7 @@ window.supSave=(e,id)=>{e.preventDefault();if(!canAct('supplierEdit'))return toa
  x.name=name;x.contact=String(f.contact||'').trim();x.phone=String(f.phone||'').trim();
  x.address=String(f.address||'').trim();x.open=r2(f.open);x.notes=String(f.notes||'').trim();
  AUD('edit','مورد',x.id,'تعديل بيانات '+x.name);save(s);render();toast('اتحفظت بيانات المورد')};
-/* ===== 0.36.72: سندات صرف الموردين · توزيع الدفعات · أعمار المديونيات ===== */
+/* ===== 0.36.73: سندات صرف الموردين · توزيع الدفعات · أعمار المديونيات ===== */
 const METH={cash:'نقدي',transfer:'تحويل بنكي',cheque:'شيك'};
 const methTxt=k=>METH[k]||'نقدي';
 const pvNo=s=>{const n=(s.supPays||[]).reduce((m,v)=>Math.max(m,+(String(v.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'PV-'+String(n).padStart(4,'0')};
@@ -2240,7 +2249,7 @@ window.printSupPays=id=>{const s=store(),L=supPayList(s,id==null?null:id);
   +(L.length?'':'<p class=hint>لا توجد سندات.</p>');
  accPrint(PRINT.doc({title:'سجل سندات صرف الموردين',
   meta:['التاريخ : '+fdate(TODAY()),'عدد السندات : '+L.length],body:body}),'سجل السندات')};
-/* ===== 0.36.72: طلب عرض سعر (RFQ) ومقارنة العروض ===== */
+/* ===== 0.36.73: طلب عرض سعر (RFQ) ومقارنة العروض ===== */
 const rfqNo=s=>{const n=(s.rfqs||[]).reduce((m,x)=>Math.max(m,+(String(x.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'RFQ-'+String(n).padStart(4,'0')};
 const rfqObj=(s,id)=>(s.rfqs||[]).find(x=>x.id===+id);
 const rfqQuotesOf=(s,id)=>(s.rfqQuotes||[]).filter(q=>+q.rfq===+id);
@@ -2413,7 +2422,7 @@ window.printRfq=id=>{const s=store(),r=rfqObj(s,id);if(!r)return;
   meta:['التاريخ : '+fdate(r.date)].concat(r.needBy?['مطلوب التوريد قبل : '+fdate(r.needBy)]:[])
     .concat(r.dueDate?['آخر موعد لاستلام العروض : '+fdate(r.dueDate)]:[]),
   body:body,signs:['المشتريات','المدير']}),'طلب عرض سعر '+r.no)};
-/* ===== 0.36.72: طلب شراء داخلي من الأقسام ===== */
+/* ===== 0.36.73: طلب شراء داخلي من الأقسام ===== */
 const PR_ST={pending:'مستني اعتماد',approved:'معتمد',rejected:'مرفوض',converted:'اتحول لأمر شراء',cancelled:'ملغي'};
 const prNo=s=>{const n=(s.preqs||[]).reduce((m,x)=>Math.max(m,+(String(x.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'PR-'+String(n).padStart(4,'0')};
 const prObj=(s,id)=>(s.preqs||[]).find(x=>x.id===+id);
@@ -2559,6 +2568,9 @@ window.poCancel=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===id
   note:'إلغاء استلام أمر شراء '+o.no+' — '+reason,rev:1,by:(curUser()||{}).name||''})});
  const ex=expAuto(s,'po',o.id);
  if(ex)softDel(s,'expenses',ex.id);
+ /* 0.36.73: إلغاء الاستلام لازم يشيل سجلات الاستلام كمان — الدفتر بيترحّل منها */
+ (s.poRecvs||[]).filter(r=>+r.po===+o.id).forEach(r=>softDel(s,'poRecvs',r.id));
+ o.dateRecv='';
  o.status='cancelled';o.cancelReason=reason;o.cancelAt=TODAY();
  save(s);render();toast('اتلغى الاستلام ورجع المخزون والمصروف اتعكس')};
 
@@ -4295,7 +4307,7 @@ function attDayParse(s,text){
         inT=attNormTime(c[idx.in]),outT=attNormTime(c[idx.out]);
   const emp=code?attEmpMatch(s,code):null;
   let st='ok';
-  if(!date||(!inT&&!outT))st='bad';
+  if(!date||(!inT&&!outT)||!code)st='bad';
   else if(!emp)st='unknown';
   else if((s.att||[]).some(a=>+a.emp===+emp.id&&a.date===date))st='dup';
   else{const k=emp.id+'|'+date;if(seen[k])st='dup';else seen[k]=1}
@@ -5476,7 +5488,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
  const sales=invToday.reduce((x,v)=>x+invTotal(v),0);
  const coll=cashIn(s,t).net;
  const credit=invToday.reduce((x,v)=>x+(+v.compShare||0),0);
- const exp=(s.expenses||[]).filter(e=>e.date===t).reduce((x,e)=>x+(+e.amt||0),0);
+ const _ex=expSplit(s,e=>e.date===t),exp=_ex.cash,expCredit=_ex.credit;
  const dues=patDues(s);
  const low=s.items.filter(i=>stockQty(s,i.id)<=(+i.min||0));
  let h='<div class=wlcm>🏥 أهلاً '+esc(u.name||u.u)+' <small>· '+fdate(t)+'</small></div>';
@@ -5487,7 +5499,8 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
   +'<div class=card><small>في الانتظار</small><b>'+waiting.length+'</b></div>'
   +'<div class=card><small>فواتير اليوم</small><b>'+num(sales)+'</b><small class=hint>'+invToday.length+' فاتورة</small></div>'
   +'<div class=card><small>تحصيل صافي اليوم</small><b>'+num(coll)+'</b><small class=hint>بعد الرد النقدي</small></div>'
-  +'<div class=card><small>مصاريف اليوم</small><b class="'+(exp?'over':'')+'">'+num(exp)+'</b></div>'
+  +'<div class=card><small>مصاريف نقدية اليوم</small><b class="'+(exp?'over':'')+'">'+num(exp)+'</b>'
+   +(expCredit?'<small class=hint>+ مشتريات آجلة '+num(expCredit)+'</small>':'')+'</div>'
   +'<div class=card><small>صافي الدرج</small><b>'+num(coll-exp)+'</b></div>'
   +'<div class=card><small>مستحق على المرضى</small><b>'+num(dues)+'</b></div>'
   +'<div class=card><small>على الحساب (شركات/تأمين) اليوم</small><b>'+num(credit)+'</b></div></div>';
@@ -7254,17 +7267,19 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
  /* 0.36.8: المبيعات بدون ضريبة القيمة المضافة (نفس أساس الحسابات) */
  const sales=invM.reduce((x,v)=>x+r2(invTotal(v)-(+v.vat||0)),0);
  const collM=cashIn(s,null,m).net;
- const expM=(s.expenses||[]).filter(e=>inM(e.date)).reduce((x,e)=>x+(+e.amt||0),0);
- const invT=s.invoices.filter(v=>v.date===t),expT=(s.expenses||[]).filter(e=>e.date===t);
+ const _exM=expSplit(s,e=>inM(e.date)),expM=_exM.cash,expCreditM=_exM.credit;
+ const invT=s.invoices.filter(v=>v.date===t),_exT=expSplit(s,e=>e.date===t),expT=_exT.cash;
+ const expRowsT=(s.expenses||[]).filter(e=>e.date===t&&isCashExp(e));
  const refT=r2((s.refunds||[]).filter(r=>r.date===t).reduce((x,r)=>x+(+r.amt||0),0));
  const collT=cashIn(s,t).net;
  const creditT=invT.reduce((x,v)=>x+(+v.compShare||0),0);
- const expTSum=expT.reduce((x,e)=>x+(+e.amt||0),0);
+ const expTSum=r2(expT);
  const dues=patDues(s);
  let h='<div class=mtop><h3>📊 التقارير</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
  h+='<div class=cards><div class=card><small>مبيعات '+mname(m)+'</small><b>'+num(sales)+'</b><small class=hint>'+invM.length+' فاتورة</small></div>'
   +'<div class=card><small>تحصيل '+mname(m)+'</small><b>'+num(collM)+'</b></div>'
-  +'<div class=card><small>مصاريف '+mname(m)+'</small><b class="'+(expM?'over':'')+'">'+num(expM)+'</b></div>'
+  +'<div class=card><small>مصاريف نقدية '+mname(m)+'</small><b class="'+(expM?'over':'')+'">'+num(expM)+'</b>'
+   +(expCreditM?'<small class=hint>+ مشتريات آجلة '+num(expCreditM)+'</small>':'')+'</div>'
   +'<div class=card><small>صافي '+mname(m)+' (نقدي)</small><b>'+num(collM-expM)+'</b><small class=hint>تحصيل ناقص مصروف — غير صافي الحسابات (استحقاق)</small></div>'
   +'<div class=card><small>مستحق على المرضى</small><b>'+num(dues)+'</b></div></div>';
  h+='<div class=quick><button class="add qbtn2" onclick="go(\'rep-month\')">📅 تقرير الشهر</button>'
@@ -7284,7 +7299,7 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
  +'<select name=cat><option value=0>البند</option>'+(s.expCats||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
  +'<select name=cc><option value=0>مركز التكلفة</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
  +'<button class=add>تسجيل مصروف</button></form>';
- if(expT.length)h+='<table class=ptbl><tr><th>البيان</th><th>البند</th><th>المبلغ</th><th></th></tr>'+expT.map(e=>'<tr><td>'+esc(e.t)+(e.src?' <span class=tag>أوتوماتيك</span>':'')+'</td><td>'+esc(expCatName(s,e.cat)||'—')+'</td><td class=over>'+num(e.amt)+'</td><td>'+(canAct('expense')&&!e.src?'<button class=x onclick="expDel('+e.id+')">✕</button>':'')+'</td></tr>').join('')+'</table>';
+ if(expRowsT.length)h+='<table class=ptbl><tr><th>البيان</th><th>البند</th><th>المبلغ</th><th></th></tr>'+expRowsT.map(e=>'<tr><td>'+esc(e.t)+(e.src?' <span class=tag>أوتوماتيك</span>':'')+'</td><td>'+esc(expCatName(s,e.cat)||'—')+'</td><td class=over>'+num(e.amt)+'</td><td>'+(canAct('expense')&&!e.src?'<button class=x onclick="expDel('+e.id+')">✕</button>':'')+'</td></tr>').join('')+'</table>';
  if(invT.length)h+='<h4>فواتير اليوم</h4><table class=ptbl><tr><th>رقم</th><th>المريض</th><th>الإجمالي</th><th>الباقي</th></tr>'
   +invT.map(v=>{const p=pat(s,v.patient),due=invDue(s,v);return '<tr><td><a href="#" onclick="go(\'inv-'+v.id+'\');return false">'+esc(v.no)+'</a></td><td>'+esc(p?p.name:'')+'</td><td>'+num(invTotal(v))+'</td><td'+(due>0?' class=over':'')+'>'+(due>0?num(due):'—')+'</td></tr>'}).join('')+'</table>';
  if(canAct('closeDay'))h+='<div class=panel2 style="margin-top:10px"><b>جرد الخزنة قبل التقفيلة</b>'
@@ -7336,7 +7351,7 @@ window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
  for(const p of s.pays.filter(p=>p.date===t))byUser[p.by||'—']=r2((byUser[p.by||'—']||0)+(+p.amt||0));
  for(const v of invT)if(+v.paid)byUser[v.by||'—']=r2((byUser[v.by||'—']||0)+(+v.paid||0));
  /* 0.36.8: أمر الشراء مستحق للمورد مش نقدية خارجة من الدرج */
- const exp=expT.filter(e=>e.src!=='po').reduce((x,e)=>x+(+e.amt||0),0);
+ const exp=expT.filter(isCashExp).reduce((x,e)=>x+(+e.amt||0),0);
  const refT=r2((s.refunds||[]).filter(r=>r.date===t).reduce((x,r)=>x+(+r.amt||0),0));
  const _collNet=r2(coll-refT);
  if(!(await ask('تحصيل '+num(_collNet)+' ج'+(refT?' (بعد رد نقدي '+num(refT)+' ج)':'')+' · مصاريف '+num(exp)+' ج · صافي '+num(_collNet-exp)+' ج','تقفيلة اليوم؟','اقفل اليوم')))return;
@@ -8632,7 +8647,7 @@ function ledger(s){
   /* 0.36.10: تقييم الصرف بمتوسط التكلفة المرجّح لما يكون هو المختار في الإعدادات */
   const unit=(m.type==='out'&&stockValMethod(s)==='avg')?stockUnitCost(s,m.item):(m.cost!=null?+m.cost:(+it.buy||0));
   const cost=r2(unit*q);if(!(cost>0))return;
-  if(m.rev)return; /* 0.36.72: حركة عكس إلغاء استلام — مش استهلاك، والقيود بتتشال من سجل الاستلام نفسه */
+  if(m.rev)return; /* 0.36.73: حركة عكس إلغاء استلام — مش استهلاك، والقيود بتتشال من سجل الاستلام نفسه */
   if(m.type==='out')push(m.date,'تكلفة صرف مخزون — '+(it.name||''),'mv:'+m.id,[{acc:matAcc,dr:cost},{acc:stockAcc,cr:cost}]);
   else if(m.type==='in'){
    if(/افتتاح/.test(String(m.note||'')))push(m.date,'رصيد بداية التشغيل مخزون — '+(it.name||''),'mv:'+m.id,[{acc:stockAcc,dr:cost},{acc:C(ACCC.capital),cr:cost}]);
@@ -8684,8 +8699,9 @@ function ledger(s){
   if(e.src)return; /* po بيتقيد من أمر الشراء نفسه */
   const code=expCode(s,e.cat);
   push(e.date,e.t||'مصروف','exp:'+e.id,[{acc:C(code),dr:amt,cc:+e.cc||0},{acc:cash,cr:amt}])});
- /* ٥) المشتريات: مخزون مقابل موردين — من الاستلامات الفعلية فقط (0.36.72) */
+ /* ٥) المشتريات: مخزون مقابل موردين — من الاستلامات الفعلية فقط (0.36.73) */
  (s.purchases||[]).forEach(o=>{
+  if(o.status==='cancelled')return; /* 0.36.73: أمر ملغي = صفر قيود مهما كان */
   const R=poRecvsOf(s,o.id);
   if(R.length){
    R.forEach(r=>{const amt=r2(+r.amount||0);if(!(amt>0))return;
