@@ -88,6 +88,9 @@ function viewSettings() {
       s.drugSpec || ''), 'قائمة أدوية الروشتة هتعرض أدوية التخصص ده بس + البحث') +
     A.field('شركات التأمين المتعاقدة', insurersHTML(), 'نسبة التغطية وسعر الكشف التعاقدي لكل شركة') +
     A.field('قوائم الشكوى والتشخيص', tplManageHTML(), 'بتظهر للدكتور كأزرار جاهزة في شاشة الكشف — التخصص: ' + A.tplSpec()) +
+    A.field('نوع المكان (بيغيّر هوية الروشتة والتقرير)', A.select('placeType',
+      [{ v: 'clinic', t: 'عيادة فردية — اسم الدكتور بس' }, { v: 'polyclinic', t: 'بولي كلينك — اسم البولي كلينك + اسم الدكتور' },
+       { v: 'dispensary', t: 'مستوصف خيري — اسم المستوصف' }], s.placeType || 'clinic')) +
     A.field('بولي كلينك (أكتر من دكتور)', '<label class="sw-row"><input type="checkbox" data-f="polyclinic"' + (s.polyclinic ? ' checked' : '') + '><span>مفعّل — كل دكتور ليه دوره وحساباته، والاستقبال واحد</span></label>') +
     A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل — كارت تنبيه في شاشة الدور (مجاني)</span></label>') +
     A.field('إرسال الروشتة واتساب', '<label class="sw-row"><input type="checkbox" data-f="waOn"' + (s.waOn === false ? '' : ' checked') + '><span>مفعّل — يفتح واتساب على رقم المريض برسالة جاهزة (مجاني)</span></label>') +
@@ -194,6 +197,7 @@ function saveSettings() {
   A.db.settings.crowdOn = f.crowdOn !== false;
   A.db.settings.waOn = f.waOn !== false;
   A.db.settings.drugSpec = f.drugSpec || '';
+  A.db.settings.placeType = f.placeType || 'clinic';
   A.db.settings.polyclinic = !!f.polyclinic;
   A.save(); A.render(); A.audit('تعديل إعدادات العيادة', ''); A.toast('تم حفظ الإعدادات');
 }

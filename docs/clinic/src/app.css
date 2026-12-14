@@ -525,3 +525,12 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
 .mr-row b{font-weight:700}
 .mr-body{margin:5mm 0;padding:3mm;border:1px solid #cbd5e1;border-radius:3mm;min-height:28mm}
 .mr-foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10mm}
+
+/* ---- صلاحيات المستخدم ---- */
+.perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+@media(min-width:640px){.perm-grid{grid-template-columns:1fr 1fr 1fr}}
+.perm-item{display:flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:7px 9px}
+.perm-item input{width:16px;height:16px;accent-color:var(--primary,#0ea5a4)}
+/* ---- هوية المستند حسب نوع المكان ---- */
+.rx-fac-sub{font-size:8.5pt;color:#64748b;letter-spacing:.4px;margin-top:-1px}
+.rx-doc-line{font-size:12pt;font-weight:700;color:#111;margin-top:3px}

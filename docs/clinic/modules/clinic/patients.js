@@ -183,7 +183,7 @@ function printMedReport() {
   const doc = A.doctorOf({ doctorId: lastV.doctorId || (A.me() || {}).id || '' });
   const html = '<div class="rx-sheet mr-sheet">' +
     '<div class="rx-h"><div class="rx-h-l">' + A.logoHTML('rx-logo') +
-    '<div><div class="rx-cname">' + A.esc(c.name || 'العيادة') + '</div>' + A.doctorCardHTML(doc) + '</div></div>' +
+    '<div>' + A.rxHeaderHTML({ doctorId: lastV.doctorId || (A.me() || {}).id || '' }) + '</div></div>' +
     '</div>' +
     '<div class="mr-title">تقرير طبي</div>' +
     '<div class="mr-row"><span>التاريخ</span><b>' + A.esc(A.fmtDay(f.date || A.dateKey())) + '</b></div>' +

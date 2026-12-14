@@ -49,7 +49,7 @@ function draftFor(apptId) {
 }
 
 function drugSpecFilter() {
-  const s = A.db.settings.drugSpec || '';
+  const s = A.activeSpec() || '';
   return (s && s !== 'all') ? s : '';
 }
 function drugPickHTML(i, q) {
@@ -357,8 +357,7 @@ function printVisit(visitId) {
   const html =
     '<div class="rx-sheet">' +
     '<div class="rx-h">' +
-    '<div class="rx-h-l">' + A.logoHTML('rx-logo') + '<div><div class="rx-cname">' + A.esc(c.name || 'العيادة') + '</div>' +
-    A.doctorCardHTML(A.doctorOf(v)) + '</div></div>' +
+    '<div class="rx-h-l">' + A.logoHTML('rx-logo') + '<div>' + A.rxHeaderHTML(v) + '</div></div>' +
     '<div class="rx-h-r"><div class="rx-rx">Rx</div></div>' +
     '</div>' +
     '<div class="rx-pt">' +

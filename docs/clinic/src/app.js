@@ -203,8 +203,13 @@ function splitBill(fee, insId, coverageOverride) {
   const company = Math.round(total * cov) / 100;
   return { total: total, company: company, patient: Math.round((total - company) * 100) / 100, coverage: cov, insurer: ins };
 }
+function activeSpec() {
+  const u = me();
+  if (u && u.role === 'doctor' && u.spec) return u.spec;
+  return db.settings.drugSpec || '';
+}
 function tplSpec() {
-  const s = db.settings.drugSpec || '';
+  const s = activeSpec();
   if (s) return s;
   const c = (db.clinic.spec || '').trim();
   return (c && CLINICAL_TEMPLATES && CLINICAL_TEMPLATES[c]) ? c : 'عام';
@@ -218,7 +223,7 @@ function blankDB() {
   return {
     v: 1,
     clinic: { name: 'العيادة', doctor: 'د. ', spec: '', address: '', phone: '', footer: '', logo: '' },
-    settings: { fee: 100, consultFee: 0, consultDays: 7, crowdN: 8, crowdMin: 45, crowdOn: true, waOn: true, polyclinic: false, drugSpec: '', currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, fontFamily: 'system', accent: 'royal', paper: 'a4', modules: { clinic: true }, devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
+    settings: { fee: 100, consultFee: 0, consultDays: 7, crowdN: 8, crowdMin: 45, crowdOn: true, waOn: true, polyclinic: false, drugSpec: '', placeType: 'clinic', currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, fontFamily: 'system', accent: 'royal', paper: 'a4', modules: { clinic: true }, devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
     users: [], audit: [],
     patients: [], appts: [], visits: [],
     drugs: drugSeed(),
@@ -489,7 +494,12 @@ function me() {
   const u = db.users.find(x => x.id === SESSION.userId);
   return (u && u.active !== false) ? u : null;
 }
-function can(p) { const u = me(); return !!u && REG.can(u.role, p); }
+function can(p) {
+  const u = me();
+  if (!u) return false;
+  if (Array.isArray(u.perms)) return u.perms.indexOf(p) >= 0;
+  return REG.can(u.role, p);
+}
 function audit(action, detail) {
   const u = me();
   db.audit.unshift({
@@ -539,6 +549,7 @@ async function saveSetup() {
 async function saveUser(userId) {
   const f = collect(q('#sheetHost'));
   if (!f.name) { toast('اكتب الاسم'); return; }
+  if ((f.role || 'reception') === 'doctor' && !f.spec) { toast('اختار تخصص الدكتور الأول'); return; }
   let u = userId ? db.users.find(x => x.id === userId) : null;
   if (!u) { u = { id: uid('u'), createdAt: nowISO(), active: true }; db.users.push(u); }
   u.name = f.name.trim();
@@ -549,6 +560,16 @@ async function saveUser(userId) {
   } else if (!u.pin) { toast('لازم رقم سري للمستخدم الجديد'); return; }
   u.active = f.active !== false;
   u.fee = f.fee ? (Number(f.fee) || 0) : 0;
+  if (u.role === 'doctor') {
+    if (!f.spec) { toast('اختار تخصص الدكتور'); return; }
+    u.spec = f.spec;
+  } else { u.spec = f.spec || ''; }
+  const grid = q('#permGrid');
+  if (grid) {
+    const on = [];
+    grid.querySelectorAll('input[data-perm]').forEach(function (el) { if (el.checked) on.push(el.dataset.perm); });
+    u.perms = on;
+  }
   if ((u.role === 'manager' || u.role === 'doctor') && u.active !== false) {
     if (!MEDKEY) { toast('افتح البرنامج بحساب المدير الأول عشان الصلاحية الطبية'); return; }
     u.mkey = await wrapForPin(MEDKEY, u.pin);
@@ -599,6 +620,13 @@ function noPerm() {
     esc((me() || {}).name || '') + ' — ' + (ROLE_LABEL[(me() || {}).role] || '') + ') مش عنده صلاحية للشاشة دي.</p>' +
     '<button class="btn ghost" data-act="back">رجوع</button></div></div>';
 }
+const PERM_LABELS = [
+  { k: 'queue', t: 'الدور' }, { k: 'booking', t: 'الحجز' }, { k: 'patients', t: 'المرضى' },
+  { k: 'drugs', t: 'الأدوية' }, { k: 'visit', t: 'الكشف' }, { k: 'rx', t: 'الروشتة' },
+  { k: 'money', t: 'التحصيل' }, { k: 'reports', t: 'التقارير' }, { k: 'ticket', t: 'تذكرة الدور' },
+  { k: 'receipt', t: 'الإيصال' }, { k: 'print-visit', t: 'طباعة الروشتة' }, { k: 'print-file', t: 'طباعة الملف' },
+  { k: 'settings', t: 'الإعدادات' }, { k: 'users', t: 'المستخدمين' }, { k: 'audit', t: 'سجل التدقيق' }
+];
 function userSheet(id) {
   const u = id ? db.users.find(x => x.id === id) : null;
   sheet(u ? 'تعديل مستخدم' : 'مستخدم جديد',
@@ -608,10 +636,23 @@ function userSheet(id) {
     '</select></label>' +
     field(u ? 'رقم سري جديد (اختياري)' : 'الرقم السري (4-6 أرقام)', '<input type="password" inputmode="numeric" maxlength="6" data-f="pin">') +
     field('قيمة الكشف بتاعته (اختياري)', input('fee', u && u.fee ? u.fee : '', 'inputmode="decimal" placeholder="للدكاترة في البولي كلينك"')) +
+    field('تخصص الدكتور', '<select data-f="spec"><option value="">— اختر التخصص —</option>' +
+      SPECIALTIES.map(function (s) { return '<option value="' + esc(s) + '"' + ((u && u.spec) === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>', 'إجباري للدكتور — بيحدد الأدوية والأمراض اللي تظهر له') +
+    '<div class="field"><span>الصلاحيات</span><div class="perm-grid" id="permGrid">' +
+      PERM_LABELS.map(function (p) {
+        const on = u && Array.isArray(u.perms) ? u.perms.indexOf(p.k) >= 0 : (PERMS[u ? u.role : 'reception'] || []).indexOf(p.k) >= 0;
+        return '<label class="perm-item"><input type="checkbox" data-perm="' + p.k + '"' + (on ? ' checked' : '') + '><span>' + esc(p.t) + '</span></label>';
+      }).join('') + '</div><p class="hint">دي صلاحيات الحساب ده. لو سبتها زي ما هي بتاخد صلاحيات الدور الافتراضية.</p></div>' +
     (u ? '<label class="field"><span>الحساب شغال</span><input type="checkbox" data-f="active"' + (u.active === false ? '' : ' checked') + '></label>' : '') +
     '<p class="hint">المدير: كل حاجة. الاستقبال: الدور والحجز والمرضى والتحصيل والتقارير. الدكتور: الدور والمرضى والأدوية وكتابة الروشتة.</p>',
     { saveAct: 'save-user', saveLabel: 'حفظ', footer: true });
   q('#sheetHost').dataset.user = id || '';
+  const roleSel = q('#sheetHost [data-f="role"]');
+  const grid = q('#permGrid');
+  if (roleSel && grid) roleSel.addEventListener('change', function () {
+    const defs = PERMS[roleSel.value] || [];
+    grid.querySelectorAll('input[data-perm]').forEach(function (el) { el.checked = defs.indexOf(el.dataset.perm) >= 0; });
+  });
 }
 
 /* ---------------- look & feel ---------------- */
@@ -682,6 +723,32 @@ function setFontFamily(k) { db.settings.fontFamily = FONTS[k] ? k : 'system'; sa
 function logoHTML(cls) {
   const src = db.clinic.logo;
   return src ? '<img class="' + (cls || 'rx-logo') + '" src="' + src + '" alt="لوجو">' : '';
+}
+function placeType() { return db.settings.placeType || 'clinic'; }
+function placeLabel() {
+  return { clinic: 'عيادة فردية', polyclinic: 'بولي كلينك', dispensary: 'مستوصف خيري' }[placeType()] || 'عيادة فردية';
+}
+/* هيدر المستند: بيتغير حسب نوع المكان */
+function rxHeaderHTML(visit) {
+  const c = db.clinic || {};
+  const d = doctorOf(visit || {});
+  const t = placeType();
+  const fac = c.name || 'العيادة';
+  let h = '';
+  if (t === 'clinic') {
+    h += '<div class="rx-cname">' + esc(d.name || fac) + '</div>' + doctorCardHTML(Object.assign({}, d, { name: '' }));
+  } else if (t === 'polyclinic') {
+    h += '<div class="rx-cname">' + esc(fac) + '</div>' +
+      '<div class="rx-fac-sub">' + esc(placeLabel()) + '</div>' +
+      '<div class="rx-cdoc rx-doc-line">' + esc((d.title ? d.title + ' ' : '') + (d.name || '')) + '</div>' +
+      doctorCardHTML(Object.assign({}, d, { name: '' }));
+  } else {
+    h += '<div class="rx-cname">' + esc(fac) + '</div>' +
+      '<div class="rx-fac-sub">' + esc(placeLabel()) + '</div>' +
+      (d.name ? '<div class="rx-cdoc">' + esc((d.title ? d.title + ' ' : '') + d.name) + '</div>' : '') +
+      doctorCardHTML(Object.assign({}, d, { name: '' }));
+  }
+  return h;
 }
 function stampHTML(cls) {
   const src = db.clinic.stamp;
@@ -1817,6 +1884,10 @@ function boot() {
     setFontFamily: setFontFamily,
     logoHTML: logoHTML,
     stampHTML: stampHTML,
+    placeType: placeType,
+    placeLabel: placeLabel,
+    rxHeaderHTML: rxHeaderHTML,
+    activeSpec: activeSpec,
     devLine: devLine,
     handleLogo: handleLogo,
     go: go,
