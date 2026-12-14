@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.41';
+const APP_VER='0.36.42';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1959,6 +1959,24 @@ const payerTariff=(s,payerId,svc)=>{
  const hit=py.tariff.find(t=>String(t.name||'').trim()===String(svc||'').trim());
  return hit?(+hit.price||0):null};
 const payerActive=py=>py&&py.active!==0;
+/* 0.36.42: مهل الموافقة المسبقة — ٤٨ ساعة عادية · ساعتين عاجل · الطوارئ بلا موافقة مسبقة */
+const AUTH_TYPE={normal:{t:'عادية',hours:48},urgent:{t:'عاجلة',hours:2},emergency:{t:'طوارئ (بعدية)',hours:0}};
+function authDue(a){const ty=AUTH_TYPE[a.type]||AUTH_TYPE.normal;
+ if(!ty.hours)return null;
+ const from=new Date(a.requestedAt||Date.now());
+ return new Date(from.getTime()+ty.hours*3600000)}
+function authRemain(a){
+ if(a.status!=='pending')return null;
+ const due=authDue(a);if(!due)return {txt:'مش محتاجة موافقة مسبقة',over:false,h:0};
+ const ms=due-Date.now();const h=Math.round(Math.abs(ms)/3600000);
+ return {txt:(ms>=0?'باقي ':'متأخرة ')+h+' ساعة',over:ms<0,h:h}}
+const payerAuthCfg=(py,type)=>{const c=(py&&py.auth)||{};const ty=AUTH_TYPE[type]||AUTH_TYPE.normal;
+ return {hours:(c[type]!=null?+c[type]:ty.hours)}};
+/* سعر التعاقد سقف الإيراد — ممنوع فرق على مريض جهة تعاقد */
+function payerPriceCap(s,payerId,svc,normalPrice){
+ const t=payerTariff(s,payerId,svc);
+ if(t==null)return normalPrice;
+ return Math.min(normalPrice,t);}
 const payerKindTxt=k=>k==='ins'?'تأمين':(k==='uhia'?'تأمين صحي شامل':'شركة');
 function applyPayer(s,v){
  const p=pat(s,v.patient),pid=+((v.payerId)||(p&&p.payerId)||0);
@@ -1979,11 +1997,62 @@ const compDue=(s,pid)=>{
 const compPaySum=(s,date,month)=>{
  return (s.compPays||[]).filter(x=>month?String(x.date).slice(0,7)===month:x.date===date).reduce((t,x)=>t+(+x.amt||0),0)};
 
+function VAuths(){const s=store(),list=(s.auths||[]).slice().sort((a,b)=>String(b.requestedAt).localeCompare(String(a.requestedAt)));
+ const pend=list.filter(a=>a.status==='pending');
+ const late=pend.filter(a=>{const r=authRemain(a);return r&&r.over}).length;
+ let h='<div class=mtop><h3>📄 الموافقات المسبقة</h3>'
+  +(canAct('claimNew')?'<button class=add onclick="authNewAsk()">➕ موافقة جديدة</button>':'')+'</div>';
+ h+='<div class=cards><div class=card><small>معلّقة</small><b>'+pend.length+'</b></div>'
+  +'<div class="card"><small>متأخرة عن الميعاد</small><b class="'+(late?'over':'')+'">'+late+'</b></div>'
+  +'<div class=card><small>معتمدة</small><b>'+list.filter(a=>a.status==='approved').length+'</b></div>'
+  +'<div class=card><small>مرفوضة</small><b>'+list.filter(a=>a.status==='rejected').length+'</b></div></div>';
+ h+='<div class=sec><h3>الطلبات</h3>';
+ h+=list.length?'<table class=ptbl><tr><th>التاريخ</th><th>المريض</th><th>الجهة</th><th>النوع</th><th>الخدمة</th><th>المتبقي</th><th>الحالة</th><th></th></tr>'
+  +list.slice(0,80).map(a=>{const p=pat(s,a.patient)||{},py=payerObj(s,a.payer)||{},rem=authRemain(a);
+   const st=a.status==='pending'?(rem&&rem.over?'<b class=over>متأخرة</b>':'منتظر'):(a.status==='approved'?'معتمدة':(a.status==='rejected'?'مرفوضة':'منتهية'));
+   return '<tr><td>'+fdate(String(a.requestedAt||'').slice(0,10))+'</td><td><b>'+esc(p.name||'—')+'</b></td>'
+    +'<td><small>'+esc((py.name||'').slice(0,22))+'</small></td><td>'+esc((AUTH_TYPE[a.type]||{}).t||'')+'</td>'
+    +'<td><small>'+esc(a.service||'—')+'</small></td><td><small>'+(rem?esc(rem.txt):'—')+'</small></td>'
+    +'<td>'+st+'</td>'
+    +'<td>'+(a.status==='pending'&&canAct('claimApprove')?'<button class="add sm" onclick="authDecide('+a.id+',1)">اعتماد</button> <button class="add sm grey" onclick="authDecide('+a.id+',0)">رفض</button>':'')+'</td></tr>'}).join('')+'</table>'
+  :'<p class=hint>لا توجد موافقات مسبقة.</p>';
+ h+='</div><p class=hint>مهل الهيئة: عادية ٤٨ ساعة عمل · عاجلة ساعتين · الطوارئ لا تحتاج موافقة مسبقة (تُسجل بعدية).</p>';
+ return h}
+window.authNewAsk=async()=>{const s=store();
+ const pats=(s.patients||[]).map(p=>p.name+' — ملف '+p.no);
+ if(!pats.length)return warn('مفيش مرضى','الموافقة');
+ const who=await promptSel('المريض',pats,pats[0]);if(who===null)return;
+ const p=(s.patients||[])[pats.indexOf(who)];if(!p)return;
+ const pays=(s.payers||[]).filter(payerActive);
+ if(!pays.length)return warn('مفيش جهة دفع مفعّلة — فعّل جهة الأول','الجهة');
+ const pyName=await promptSel('الجهة',pays.map(x=>x.name),pays[0].name);if(pyName===null)return;
+ const py=pays.find(x=>x.name===pyName)||pays[0];
+ const ty=await promptSel('نوع الحالة',['عادية','عاجلة','طوارئ (بعدية)'],'عادية');if(ty===null)return;
+ const type=ty==='عاجلة'?'urgent':(ty.indexOf('طوارئ')>=0?'emergency':'normal');
+ const svc=await prompt2('الخدمة / الإجراء المطلوب','');if(svc===null)return;
+ if(!String(svc).trim())return warn('اكتب الخدمة','الخدمة');
+ const a={id:nid(s,'auths'),patient:p.id,payer:py.id,type:type,service:String(svc).trim(),
+  requestedAt:new Date().toISOString(),status:'pending',by:(curUser()||{}).name||''};
+ s.auths=s.auths||[];s.auths.push(a);
+ AUD('add','موافقة مسبقة',a.id,(AUTH_TYPE[type]||{}).t+' — '+a.service+' — '+(pat(s,p.id)||{}).name);
+ save(s);render();toast('اتسجلت الموافقة — الميعاد '+(AUTH_TYPE[type].hours?AUTH_TYPE[type].hours+' ساعة':'بعدية'))};
+window.authDecide=async(id,ok)=>{if(!canAct('claimApprove'))return toast('غير مسموح');
+ const s=store(),a=(s.auths||[]).find(x=>x.id===id);if(!a||a.status!=='pending')return;
+ const why=await prompt2(ok?'رقم الموافقة من الهيئة':'سبب الرفض','');if(why===null)return;
+ a.status=ok?'approved':'rejected';a.respondedAt=new Date().toISOString();a.decision=String(why||'').trim();
+ a.decidedBy=(curUser()||{}).name||'';
+ AUD(ok?'lock':'cancel','موافقة مسبقة',id,(ok?'اعتماد':'رفض')+' — '+a.service+' — '+a.decision);
+ save(s);render();toast(ok?'اتعمدت الموافقة':'اترفضت')};
 function VInsurance(){const s=store(),list=s.payers||[];
  let h='<div class=mtop><h3>🏢 الشركات والتأمين</h3>'
   +(canAct('payerEdit')?'<button class=add onclick="payerAddAsk()">➕ جهة جديدة</button>':'')+'</div>';
+ h+='<div class=quick noprint"><button class="add sm" onclick="go(\'auths\')">📄 الموافقات المسبقة</button></div>';
  h+='<div class=cards><div class=card><small>جهات</small><b>'+list.length+'</b></div>'
   +'<div class=card><small>إجمالي مستحق عليهم</small><b>'+num(list.reduce((t,x)=>t+compDue(s,x.id).due,0))+'</b></div></div>';
+ try{const soon=list.filter(x=>x.active!==0&&x.contractTo&&String(x.contractTo)>=TODAY()
+   &&dayDiff(x.contractTo,TODAY())!=null&&dayDiff(x.contractTo,TODAY())<=60);
+  if(soon.length)h+='<div class="panel" style="border-color:#c2410c"><b style="color:#c2410c">تنبيه: عقود قربت تنتهي</b><p class=hint>'
+   +soon.map(x=>esc(x.name)+' — تنتهي '+fdate(x.contractTo)).join(' · ')+'</p></div>'}catch(e){}
  h+='<div class=sec><h3>الجهات</h3>';
  h+=list.length?'<table class=ptbl><tr><th>الجهة</th><th>النوع</th><th>الحالة</th><th>نسبة التحمل</th><th>مستحق</th><th>محصل</th><th>متأخر</th><th></th></tr>'
   +list.map(x=>{const d=compDue(s,x.id);
@@ -1997,6 +2066,7 @@ function VInsurance(){const s=store(),list=s.payers||[];
    +'<td><button class="add sm" onclick="go(\'stmt-'+x.id+'\')">كشف حساب</button>'
    +(canAct('payerEdit')?' <button class="add sm grey" onclick="payerTariffAdd('+x.id+')">➕ تعريفة</button>':'')
    +(canAct('payerEdit')?' <button class="add sm grey" onclick="payerToggle('+x.id+')">'+(x.active===0?'تفعيل':'تعطيل')+'</button>':'')
+   +(canAct('payerEdit')?' <button class="add sm grey" onclick="payerCfg('+x.id+')">⚙ إعدادات</button>':'')
    +'</td></tr>'}).join('')+'</table>'
   :'<p class=hint>لا توجد جهات — أضف شركة أو تأمين.</p>';
  h+='</div>';
@@ -2043,6 +2113,19 @@ window.payerTariffDel=async(id,nm)=>{if(!canAct('payerEdit'))return toast('غي�
  const s=store(),x=payerObj(s,id);if(!x||!Array.isArray(x.tariff))return;
  x.tariff=x.tariff.filter(t=>t.name!==nm);AUD('cfg','تعريفة جهة',id,'حذف «'+nm+'» من تعريفة '+x.name);
  save(s);render()};
+window.payerCfg=async id=>{if(!canAct('payerEdit'))return toast('غير مسموح');
+ const s=store(),x=payerObj(s,id);if(!x)return;
+ const from=await prompt2('بداية العقد (YYYY-MM-DD) — سيبه فاضي لو لسه',x.contractFrom||'');if(from===null)return;
+ const to=await prompt2('نهاية العقد (YYYY-MM-DD) — العقد أقصاه ٣ سنوات',x.contractTo||'');if(to===null)return;
+ const hn=await prompt2('مهلة الموافقة للحالات العادية (ساعات)',String((x.auth&&x.auth.normal)||48));if(hn===null)return;
+ const hu=await prompt2('مهلة الموافقة للحالات العاجلة (ساعات)',String((x.auth&&x.auth.urgent)||2));if(hu===null)return;
+ const sh=await prompt2('نسبة تحمل المريض % (سيبه فاضي = حسب العقد، مفيش افتراضي في النظام)',''+(x.patientShare!=null?x.patientShare:''));if(sh===null)return;
+ x.contractFrom=String(from||'').trim();x.contractTo=String(to||'').trim();
+ x.auth={normal:Math.max(1,+hn||48),urgent:Math.max(1,+hu||2)};
+ x.patientShare=(String(sh).trim()==='')?null:Math.max(0,Math.min(100,+String(sh).replace(/[^0-9.]/g,'')||0));
+ AUD('cfg','جهة دفع',id,'إعدادات '+x.name+' — عقد '+(x.contractFrom||'—')+' إلى '+(x.contractTo||'—')
+  +' — مهل '+x.auth.normal+'/'+x.auth.urgent+' ساعة'+(x.patientShare!=null?' — تحمل المريض '+x.patientShare+'%':''));
+ save(s);render();toast('اتحفظت إعدادات الجهة')};
 window.payerCover=async(id,val)=>{const s=store(),x=payerObj(s,id);if(!x)return;
  const v=Math.max(0,Math.min(100,+val||0));if(v===+x.cover)return;
  x.cover=v;save(s);render();toast('اتحدثت النسبة')};
@@ -4239,6 +4322,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='hr'||r==='emp-new'||r.startsWith('emp-'))return 'hr';
  if(r==='payroll'||r.startsWith('pay-')||r.startsWith('slip-'))return 'payroll';
  if(r==='board')return 'inpatient';
+ if(r==='auths')return 'insurance';
  if(r==='bank-log')return 'banks';
  if(r==='books-check')return 'accounts';
  if(r==='accounts'||r.startsWith('acc-'))return 'accounts';
@@ -4445,6 +4529,7 @@ function render(){applyUI();
  else if(route.startsWith('res-'))h=VOrderResult(+route.slice(4));
  else if(route.startsWith('tl-'))h=VTimeline(+route.slice(3));
  else if(route==='insurance')h=VInsurance();
+ else if(route==='auths')h=VAuths();
  else if(route==='claims')h=VClaims();
  else if(route==='claim-new')h=VClaimNew();
  else if(route==='rep-claims')h=VRepClaims();
