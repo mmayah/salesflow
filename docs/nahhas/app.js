@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.48';
+const APP_VER='0.36.49';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1734,7 +1734,7 @@ function VRepStock(s,m){
 function supBal(s,id){
  const recv=(s.purchases||[]).filter(p=>+p.supplier===+id&&p.status==='received').reduce((t,p)=>t+poTotal(p),0);
  const paid=(s.expenses||[]).filter(e=>e.src==='supplierPay'&&+e.ref===+id).reduce((t,e)=>t+(+e.amt||0),0);
- return {recv:r2(recv),paid:r2(paid),due:r2(recv-paid)}}
+ return {recv:r2(recv),paid:r2(paid),due:r2(Math.max(0,recv-paid)),adv:r2(Math.max(0,paid-recv))}}
 function supObj(s,id){return (s.suppliers||[]).find(x=>x.id===+id)}
 function supStmt(s,id){const x=supObj(s,id)||{};
  const open=r2(+x.open||0);
@@ -1810,10 +1810,10 @@ function VRepSup(s){
  h+='<table class=ptbl><tr><th>المورد</th><th>مشتريات مستلمة</th><th>مسدد</th><th>الباقي</th><th></th></tr>'
   +sups.map(x=>{const b=supBal(s,x.id);
    return '<tr><td><b>'+esc(x.name)+'</b></td><td>'+num(b.recv)+'</td><td>'+num(b.paid)+'</td>'
-   +'<td'+(b.due>0?' class=over':'')+'><b>'+num(b.due)+'</b></td>'
+   +'<td'+(b.due>0?' class=over':'')+'><b>'+num(b.due)+'</b>'+(b.adv>0?'<div class=hint style="color:#0a7">دفعة مقدمة '+num(b.adv)+' ج</div>':'')+'</td>'
    +'<td>'+(b.due>0&&canAct('expense')?'<button class="add sm" onclick="supPayAsk('+x.id+')">سداد</button>':'')+'</td></tr>'}).join('')
   +'</table>';
- h+='<p class=hint>الباقي = قيمة أوامر الشراء المستلمة ناقص الذي اتصرف للمورد من هنا. السداد بيتسجل مصروف في سجل حركة الخزينة.</p></div>';
+ h+='<p class=hint>الباقي = قيمة أوامر الشراء المستلمة ناقص الذي اتصرف للمورد من هنا. السداد بيتسجل مصروف في سجل حركة الخزينة. ممنوع تدفع أكتر من الباقي: أي زيادة تتسجل «دفعة مقدمة للموردين» (أصل) مش تتحسب سداد.</p></div>';
  return h}
 window.supPayAsk=async id=>{const s=store(),x=(s.suppliers||[]).find(y=>y.id===id);if(!x)return;
  const b=supBal(s,id);
@@ -1821,8 +1821,14 @@ window.supPayAsk=async id=>{const s=store(),x=(s.suppliers||[]).find(y=>y.id===i
  if(v===null)return;
  const amt=+String(v).replace(/[^0-9.]/g,'');
  if(!(amt>0))return warn('أدخل مبلغ صح','السداد');
+ /* 0.36.49: سقف الدفع — ممنوع يدفع للمورد أكتر من الباقي عليه إلا لو الزيادة اتسجلت دفعة مقدمة (أصل) */
+ const _due=r2(Math.max(0,+b.due||0)),_adv=r2(amt-_due);
+ if(_adv>0.01){
+  if(!(await ask('الباقي للمورد '+num(_due)+' ج، والمبلغ المدخل '+num(r2(amt))+' ج — الزيادة '+num(_adv)+' ج مش هتلاقي مقابلها فاتورة. تتسجل «دفعة مقدمة للمورد» (أصل في الميزانية)؟','المبلغ أكبر من الباقي','سجّل الزيادة دفعة مقدمة')))return;
+  AUD('edit','سداد مورد',id,'دفعة مقدمة للمورد '+x.name+' — '+num(_adv)+' ج (الباقي كان '+num(_due)+' ج)')}
  const ac=expAutoCat(s,'supplierPay');
  const e={id:nid(s,'expenses'),date:TODAY(),at:NOWT(),t:'سداد لمورد — '+x.name,amt:r2(amt),src:'supplierPay',ref:id,
+  adv:_adv>0.01?r2(_adv):0,
   cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.expenses.push(e);AUD('add','سداد مورد',id,'سداد '+num(r2(amt))+' ج لـ '+x.name);
  save(s);render();toast('تم التسجيل السداد')};
@@ -5625,8 +5631,13 @@ function ddiCheck(s,lines){
  const names=lines.map(l=>String(l.drug||'').trim().toLowerCase());
  for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){
   const a=names[i],b=names[j];
-  const hit=pairs.find(p=>{const x=String(p.a||'').toLowerCase(),y=String(p.b||'').toLowerCase();
-   return (x===a&&y===b)||(x===b&&y===a)});
+  /* 0.36.49: مطابقة مرنة — اسم التداخل مش لازم يطابق اسم الصنف حرفيًا (جرعة/شكل/إضافة) */
+   const _n=t=>String(t||'').toLowerCase().replace(/[0-9٠-٩]/g,' ').replace(/[^\p{L}\s]/gu,' ').replace(/\s+/g,' ').trim();
+   const _like=(x,y)=>!!x&&!!y&&(x===y||x.includes(y)||y.includes(x));
+   const _ia=_n(itemIng(s,lines[i].item)),_ib=_n(itemIng(s,lines[j].item));
+   const hit=pairs.find(p=>{const x=_n(p.a),y=_n(p.b);
+    return (_like(a,x)&&_like(b,y))||(_like(a,y)&&_like(b,x))
+      ||(_ia&&_like(_ia,x)&&_ib&&_like(_ib,y))||(_ia&&_like(_ia,y)&&_ib&&_like(_ib,x))});
   if(hit)out.push({kind:'ddi',txt:'تداخل بين '+lines[i].drug+' و '+lines[j].drug+(hit.note?' — '+hit.note:'')});
   const ia=itemIng(s,lines[i].item),ib=itemIng(s,lines[j].item);
   if(ia&&ib&&ia===ib)out.push({kind:'dup',txt:'نفس المادة الفعالة في '+lines[i].drug+' و '+lines[j].drug+' ('+ia+')'});
@@ -7751,7 +7762,13 @@ function ledger(s){
  /* ٤) المصاريف: اليدوية + سداد الموردين (الباقي بيتقيد من مصدره) */
  (s.expenses||[]).forEach(e=>{
   const amt=r2(+e.amt||0);if(!(amt>0))return;
-  if(e.src==='supplierPay'){push(e.date,'سداد مورد','spay:'+e.id,[{acc:supAp,dr:amt},{acc:cash,cr:amt}]);return}
+  if(e.src==='supplierPay'){
+   /* 0.36.49: الجزء اللي مالوش مقابل فاتورة يروح «دفعات مقدمة للموردين» (أصل) مش يخلي حساب الموردين مدين */
+   const _adv=r2(Math.min(+e.adv||0,amt)),_duePart=r2(amt-_adv);
+   const _L=[];if(_duePart>0)_L.push({acc:supAp,dr:_duePart});
+   if(_adv>0)_L.push({acc:ensureAcc(s,'1210','دفعات مقدمة للموردين','asset','مدين'),dr:_adv});
+   _L.push({acc:cash,cr:amt});
+   push(e.date,'سداد مورد'+( _adv>0?' (منها دفعة مقدمة '+num(_adv)+' ج)':''),'spay:'+e.id,_L);return}
   if(e.src==='payroll'){push(e.date,'صرف مرتبات','ppay:'+e.id,[{acc:payAp,dr:amt},{acc:cash,cr:amt}]);return}
   if(e.src)return; /* po بيتقيد من أمر الشراء نفسه */
   const code=expCode(s,e.cat);
