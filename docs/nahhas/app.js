@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.65';
+const APP_VER='0.36.66';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -35,7 +35,7 @@ function wordsInt(n){if(n===0)return 'صفر';const p=[];
  if(m)p.push(grp(m,'مليون','مليونان','ملايين'));
  if(th)p.push(grp(th,'ألف','ألفان','آلاف'));
  if(r)p.push(w999(r));return p.join(' و')}
-/* 0.36.65: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
+/* 0.36.66: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
 function tafMoney(n,one,two,pl,acc){
  if(n===1)return one+' واحد';
  if(n===2)return two;
@@ -133,6 +133,7 @@ function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(!(s.banks||[]).length)s.banks=d.banks;
  /* 0.36.41: التأمين الصحي الشامل — جهة جاهزة ومقفولة لحد ما يتم التعاقد */
  try{ s.supPays=s.supPays||[]; }catch(e){}
+ try{ (s.purchases||[]).forEach(p=>{if(p&&p.status==='ordered')p.status='approved'}) }catch(e){}
  try{ s.payers=s.payers||[];
   if(!s.payers.some(x=>x.code==='UHIA')){
    s.payers.push({id:(s.payers.reduce((m,x)=>Math.max(m,+x.id||0),0))+1,code:'UHIA',
@@ -320,7 +321,7 @@ async function ask(text,title,okText){if(!hasSwal())return confirm(text);
 /* ===== المستخدمين والصلاحيات (محلي، بكلمة سر مشفّرة) ===== */
 const UKEY='nahhas.users', SKEY='nahhas.session', HITER=150000;
 const PAGE_DEF=[['today','الرئيسية'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل والأشعة'],['materials','المشتريات'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['board','لوحة الغرف'],['empdocs','مستندات الموظفين'],['ins','التأمينات الاجتماعية'],['leaves','الإجازات'],['ot','الوقت الإضافي'],['pen','الجزاءات والمكافآت'],['custody','العهد'],['units','الهيكل التنظيمي'],['attdev','جهاز البصمة'],['attset','إعداد الحضور'],['shiftgrid','توزيع الورديات'],['shiftswap','تبديل الورديات'],['honor','لوحة الشرف'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['stkloc','أماكن التخزين'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['kpi','مؤشرات التشغيل'],['activity','مركز النشاط'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['calibration','معايرة الأجهزة'],['infection','ترصد العدوى'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['petty','العهد النثرية'],['att','الحضور والانصراف'],['shifts','الورديات'],['attimp','استيراد بصمات'],['attmobile','بصمة موبايل'],['attunmatched','بصمات غير مطابقة'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','الشات'],['settings','الإعدادات']];
-const ACT_DEF=[['patientEdit','إضافة / تعديل مريض'],['chargeAdd','تحميل خدمة على حساب المريض'],['medEdit','الملف الطبي (تشخيص/حساسية/خطة/موافقة)'],['incEdit','سجل الحوادث والأمراض المعدية'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','تقفيلة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poRecv','استلام مشتريات'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','كشف الرواتب'],['payerEdit','الشركات والتأمين'],['jrnlNew','تسوية يدوية'],['jrnlDel','حذف تسوية يدوية'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات'],['deptEdit','سجلات الأقسام (أصول/صيانة/جودة/حضانات/مشرحة/إسعاف)'],['cashEdit','الخزينة والبنوك'],['roomRate','إدارة أسعار الغرف'],['updateSys','تحديث البرنامج'],['refund','رد نقدي لمرتجع']];
+const ACT_DEF=[['patientEdit','إضافة / تعديل مريض'],['chargeAdd','تحميل خدمة على حساب المريض'],['medEdit','الملف الطبي (تشخيص/حساسية/خطة/موافقة)'],['incEdit','سجل الحوادث والأمراض المعدية'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','تقفيلة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poApprove','اعتماد أمر شراء'],['poSend','تسجيل إرسال أمر للمورد'],['poRecv','استلام مشتريات'],['poRecvCancel','إلغاء استلام'],['reqNew','طلب شراء داخلي'],['reqApprove','اعتماد طلب شراء داخلي'],['rfqNew','طلب عرض سعر'],['rfqQuote','تسجيل عرض مورد'],['rfqPick','اختيار عرض'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','كشف الرواتب'],['payerEdit','الشركات والتأمين'],['jrnlNew','تسوية يدوية'],['jrnlDel','حذف تسوية يدوية'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات'],['deptEdit','سجلات الأقسام (أصول/صيانة/جودة/حضانات/مشرحة/إسعاف)'],['cashEdit','الخزينة والبنوك'],['roomRate','إدارة أسعار الغرف'],['updateSys','تحديث البرنامج'],['refund','رد نقدي لمرتجع']];
 const ROLES={
  reception:{label:'استقبال',pages:['today','chat','patients','queue','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd','chargeAdd']},
  doctor:{label:'دكتور',pages:['today','chat','patients','queue','inpatient','er','or','orders','pharmacy'],acts:['chatUse','patientEdit','admit','erIntake','orBook','orderAdd','labVerify','noteAdd','orManage','rxNew','medEdit','chargeAdd','incEdit']},
@@ -374,7 +375,7 @@ const PRINT={
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
-  /* 0.36.65: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
+  /* 0.36.66: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
   if(o.title)h+='<div class=doc-ttl>'+esc(o.title)+'</div>';
   if(o.sub)h+='<div class=doc-sub>'+esc(o.sub)+'</div>';
   if(o.meta&&o.meta.length)h+='<div class=inv-line>'+o.meta.map(m=>'<div>'+m+'</div>').join('')+'</div>';
@@ -384,7 +385,7 @@ const PRINT={
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot||('اطبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
-  /* 0.36.65: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
+  /* 0.36.66: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
   try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc((store().cfg||{}).name||'')+(o.title?' — '+esc(o.title):'')+'</div>';
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>';
@@ -1333,7 +1334,8 @@ function VPoForm(){const s=store();
   +'<label>المورد<select name=supplier>'+sups.map(x=>'<option value="'+x.id+'"'+(+poSup===x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>'
   +'<button class="add sm" type=button onclick="snStart(\'supplier\',\'posup\')">➕ مورد جديد</button></label>'
   +(snOn==='supplier'?snForm():'')
-  +'<label>التاريخ<input name=date type=date value="'+TODAY()+'"></label>'
+  +'<div class=inl><label class=fl>التاريخ<input name=date type=date value="'+TODAY()+'"></label>'
+  +'<label class=fl>تاريخ التوريد المتوقع<input name=expDate type=date></label></div>'
   +'<div class=inl><label class=fl>رقم فاتورة المورد (اختياري)<input name=invNo placeholder="زي 12345" dir=ltr></label>'
   +'<label class=fl>تاريخ فاتورة المورد<input name=invDate type=date></label></div>'
   +'<h4 class=ogroup>الأصناف — أدخل الكمية المطلوبة</h4>';
@@ -1350,17 +1352,23 @@ window.poSave=e=>{e.preventDefault();if(!canAct('poNew'))return toast('غير م
   if(q>0)items.push({item:i.id,name:i.name,qty:q,price:p})});
  if(!items.length)return warn('أدخل كمية لصنف واحد على الأقل','الأصناف');
  const o={id:nid(s,'purchases'),no:'',supplier:+f.get('supplier')||0,date:String(f.get('date')||TODAY()),
-  items,status:'ordered',dateRecv:'',notes:String(f.get('notes')||'').trim(),
+  expDate:String(f.get('expDate')||''),items,status:'draft',dateRecv:'',notes:String(f.get('notes')||'').trim(),
   invNo:String(f.get('invNo')||'').trim(),invDate:String(f.get('invDate')||''),
   by:(curUser()||{}).name||(curUser()||{}).u||''};
  o.no=String(o.id);s.purchases.push(o);save(s);go('po-'+o.id);toast('اتحفظ أمر الشراء')};
+const PO_ST={draft:'مسودة',approved:'معتمد',sent:'مرسل للمورد',partial:'مستلم جزئي',received:'مستلم',cancelled:'ملغي',ordered:'معتمد'};
+const poStTxt=o=>PO_ST[(o&&o.status)||'draft']||'مسودة';
+const poStCls=o=>{const t=(o&&o.status)||'draft';
+ return t==='received'?'ok':t==='cancelled'?'over':t==='partial'?'warn':t==='draft'?'hint':''};
 function VPo(id){const s=store(),o=(s.purchases||[]).find(x=>x.id===id);
  if(!o)return '<p class=hint>أمر الشراء غير موجود. <a href="#" onclick="go(\'materials\');return false">رجوع</a></p>';
- const stTxt=o.status==='received'?'مستلم':(o.status==='cancelled'?'ملغي':'مفتوح');
+ const stTxt=poStTxt(o);
  const rows=(o.items||[]).map(i=>[i.name,num(i.qty),num(i.price),{html:num((+i.qty||0)*(+i.price||0))}]);
- return '<div class=crumb><a href="#" onclick="go(\'materials\');return false">← المشتريات</a></div>'
+ return '<div class="crumb noprint"><a href="#" onclick="go(\'materials\');return false">← المشتريات</a></div>'
  +PRINT.doc({title:'أمر شراء',sub:'رقم '+o.no,
    meta:['التاريخ : '+fdate(o.date),'المورد : <b>'+esc(supName(s,o.supplier)||'—')+'</b>','الحالة : <b>'+stTxt+'</b>']
+     .concat(o.expDate?['التوريد المتوقع : '+fdate(o.expDate)]:[])
+     .concat(o.sentAt?['اترسل للمورد : '+fdate(o.sentAt)+(o.sentBy?' — '+esc(o.sentBy):'')]:[])
      .concat(o.status==='received'?['تاريخ الاستلام : '+fdate(o.dateRecv)]:[])
      .concat(o.invNo?['فاتورة المورد : <b>'+esc(o.invNo)+'</b>'+(o.invDate?' — '+fdate(o.invDate):'')]:[])
      .concat(o.status==='cancelled'?['سبب الإلغاء : '+esc(o.cancelReason||'')+' ('+fdate(o.cancelAt)+')']:[]),
@@ -1369,14 +1377,38 @@ function VPo(id){const s=store(),o=(s.purchases||[]).find(x=>x.id===id);
    note:o.notes||'',
    signs:['المشتريات','المخزن']})
  +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
- +(o.status==='ordered'&&canAct('poRecv')?'<button class="add sm" onclick="poReceive('+o.id+')">📥 استلام يدخل المخزن</button> ':'')
+ +((o.status==='draft'||o.status==='ordered')&&canAct('poApprove')?'<button class="add sm" onclick="poApprove('+o.id+')">✔ اعتماد الأمر</button> ':'')
+ +(['approved','ordered'].includes(o.status)&&canAct('poSend')?'<button class="add sm" onclick="poSentMark('+o.id+')">📤 سجّل إرساله للمورد</button> ':'')
+ +(['approved','ordered','sent','partial'].includes(o.status)&&canAct('poRecv')?'<button class="add sm" onclick="poReceive('+o.id+')">📥 استلام يدخل المخزن</button> ':'')
+ +(['draft','approved','ordered','sent'].includes(o.status)&&canAct('poNew')?'<button class="add sm grey" onclick="poCancelAsk('+o.id+')">✕ إلغاء الأمر</button> ':'')
  +(o.status==='received'?'<span class=hint>✅ اتستلم واتضاف للمخزن واتسجل مصروف '+num(poTotal(o))+' ج</span> '
- +(canAct('poRecv')?'<button class="add sm grey" onclick="poCancel('+o.id+')">↩ إلغاء الاستلام</button> ':''):'')
+ +(canAct('poRecvCancel')?'<button class="add sm grey" onclick="poCancel('+o.id+')">↩ إلغاء الاستلام</button> ':''):'')
  +(o.status==='cancelled'?'<span class=hint>↩ اتلغى الاستلام واتعكس المصروف</span> ':'')
  +'<button class="add sm grey" onclick="go(\'materials\')">رجوع</button></div>'}
+window.poApprove=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===id);if(!o)return;
+ if(!canAct('poApprove'))return toast('غير مسموح');
+ if(!['draft','ordered'].includes(o.status))return toast('الأمر في حالة '+poStTxt(o));
+ o.status='approved';o.approvedAt=NOWT();o.approvedBy=(curUser()||{}).name||'';
+ AUD('lock','مشتريات',o.id,'اعتماد أمر شراء '+o.no+' — '+(supName(s,o.supplier)||'')+' — '+num(poTotal(o))+' ج');
+ save(s);render();toast('اتعمد أمر الشراء')};
+window.poSentMark=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===id);if(!o)return;
+ if(!canAct('poSend'))return toast('غير مسموح');
+ if(!['approved','ordered'].includes(o.status))return toast('الأمر لازم يكون معتمد الأول');
+ if(!(await ask('هنسجل إن الأمر اترسل للمورد بتاريخ النهاردة، والطريقة: طباعة/PDF. مفيش إرسال أوتوماتيك من البرنامج.','تسجيل الإرسال؟','سجّل الإرسال')))return;
+ o.status='sent';o.sentAt=TODAY();o.sentBy=(curUser()||{}).name||'';o.sentMethod='print';
+ AUD('send','مشتريات',o.id,'إرسال أمر شراء '+o.no+' للمورد '+(supName(s,o.supplier)||'')+' — طباعة/PDF');
+ save(s);render();toast('اتسجل إرسال الأمر للمورد')};
+window.poCancelAsk=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===id);if(!o)return;
+ if(!canAct('poNew'))return toast('غير مسموح');
+ if(!['draft','approved','ordered','sent'].includes(o.status))return warn('الأمر في حالة '+poStTxt(o)+' — استخدم «إلغاء الاستلام» لو البضاعة وصلت.','غير ممكن');
+ const why=await prompt2('سبب إلغاء أمر الشراء','');if(why===null)return;
+ o.status='cancelled';o.cancelReason=String(why||'').trim();o.cancelAt=NOWT();
+ AUD('cancel','مشتريات',o.id,'إلغاء أمر شراء '+o.no+' — السبب: '+o.cancelReason);
+ save(s);render();toast('اتلغى الأمر')};
 window.poReceive=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===id);if(!o)return;
  if(!canAct('poRecv'))return toast('غير مسموح');
  if(o.status==='received')return toast('اتستلم سابقًا');
+ if(o.status==='draft')return warn('الأمر لسه مسودة — لازم يتعمد الأول قبل الاستلام.','غير ممكن');
  if(!(await ask('الأصناف هتتضاف لرصيد المخزن.','تأكيد الاستلام؟','استلم')))return;
  const _lk=countLockFor(s,(o.items||[]).map(i=>+i.item));if(_lk)return warn(countLockMsg(_lk),'الجرد شغال');
  (o.items||[]).forEach(i=>{s.moves.push({id:nid(s,'moves'),item:+i.item,type:'in',qty:+i.qty||0,date:TODAY(),at:NOWT(),
@@ -1714,7 +1746,7 @@ function expSet(s,kind,ref,amt,text,date){
   cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.expenses.push(e);return e}
 
-/* ---------- نسخة احتياطية مشفّرة (0.36.65) ---------- */
+/* ---------- نسخة احتياطية مشفّرة (0.36.66) ---------- */
 const BKK='nahhas.bkkey', BKC='nahhas.bkcode', BKP='nahhas.bkpass', BKW='nahhas.bkwrap';
 const BKMINPASS=8, BKITER=150000, BKABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const bkHasCrypto=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
@@ -1970,7 +2002,7 @@ window.supSave=(e,id)=>{e.preventDefault();if(!canAct('supplierEdit'))return toa
  x.name=name;x.contact=String(f.contact||'').trim();x.phone=String(f.phone||'').trim();
  x.address=String(f.address||'').trim();x.open=r2(f.open);x.notes=String(f.notes||'').trim();
  AUD('edit','مورد',x.id,'تعديل بيانات '+x.name);save(s);render();toast('اتحفظت بيانات المورد')};
-/* ===== 0.36.65: سندات صرف الموردين · توزيع الدفعات · أعمار المديونيات ===== */
+/* ===== 0.36.66: سندات صرف الموردين · توزيع الدفعات · أعمار المديونيات ===== */
 const METH={cash:'نقدي',transfer:'تحويل بنكي',cheque:'شيك'};
 const methTxt=k=>METH[k]||'نقدي';
 const pvNo=s=>{const n=(s.supPays||[]).reduce((m,v)=>Math.max(m,+(String(v.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'PV-'+String(n).padStart(4,'0')};
