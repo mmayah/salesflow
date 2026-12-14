@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.28';
+const APP_VER='0.36.29';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -3938,6 +3938,15 @@ function render(){applyUI();
  const u=curUser();if(!u)return;
  if(ACT_TMR&&route!=='activity'){try{clearInterval(ACT_TMR)}catch(e){}ACT_TMR=null}
  audLogView();
+ /* 0.36.29: شريط أحمر ظاهر لو فيه أي قيد مرفوض */
+ try{const _lnow=Date.now();
+  const _sig=(function(){try{const z=store();return [ (z.jrnl||[]).length,(z.invoices||[]).length,(z.pays||[]).length,(z.expenses||[]).length,(z.moves||[]).length,(z.counts||[]).length,(z.pettyTx||[]).length ].join(':')}catch(e){return 'x'}})();
+  if(!window.__ledchk||window.__ledsig!==_sig||_lnow-window.__ledchk>30000){window.__ledchk=_lnow;window.__ledsig=_sig;try{ledger(store())}catch(e){}}
+  let lb=document.getElementById('nh-ledbad');
+  if(!lb){lb=document.createElement('div');lb.id='nh-ledbad';document.body.appendChild(lb)}
+  if((NHLEDGER_BAD||[]).length){lb.innerHTML='<div class="panel" style="border-color:#c00;background:#fff5f5;margin:6px"><b style="color:#c00">تنبيه محاسبي: '
+   +NHLEDGER_BAD.length+' قيد مرفوض ومش داخل الدفتر.</b> <a href="#" onclick="go(\'books-check\');return false">اعرض التفاصيل في فحص الدفاتر</a></div>'}
+  else lb.innerHTML=''}catch(e){}
  /* 0.36.5: زر دليل الشاشة */
  try{let gb=document.getElementById('gdbtn');if(!gb){gb=document.createElement('div');gb.id='gdbtn';document.body.appendChild(gb)}
   gb.innerHTML=guideBtn()}catch(e){}
@@ -6998,6 +7007,7 @@ const accByCode=(s,c)=>(s.accounts||[]).find(a=>String(a.code)===String(c))||nul
 const accIdOf=(s,c)=>{const a=accByCode(s,c);return a?a.id:0};
 /* 0.36.5: إنشاء حساب تلقائيًا لو غير موجود (ضريبة، أرصدة افتتاحية) */
 const NH_ACCWARN={};
+const NHLEDGER_BAD=[];
 function ensureAcc(s,code,name,type,nature){
  s.accounts=s.accounts||[];
  const want=String(name||'').trim();
@@ -7047,12 +7057,15 @@ function accPrint(html,title){
 /* ---------- محرك القيود ---------- */
 function ledger(s){
  const E=[];
+ /* 0.36.29: القيد غير المتوازن ممنوع يتسقط بصمت — بيتسجل في سجل الأخطاء ويظهر للمستخدم */
+ const bad=[];
  const push=(date,desc,src,lines)=>{
   const L=(lines||[]).map(l=>({acc:+l.acc||0,dr:r2(+l.dr||0),cr:r2(+l.cr||0),cc:+l.cc||0})).filter(l=>l.acc&&(l.dr||l.cr));
-  if(L.length<2)return;
+  if(L.length<2){bad.push({src:String(src||''),desc:String(desc||''),why:'القيد أقل من سطرين أو فيه حساب غير معروف'});return}
   const dr=r2(L.reduce((t,l)=>t+l.dr,0)),cr=r2(L.reduce((t,l)=>t+l.cr,0));
-  if(Math.abs(r2(dr-cr))>0.01)return;
+  if(Math.abs(r2(dr-cr))>0.01){bad.push({src:String(src||''),desc:String(desc||''),why:'مدين '+num(dr)+' ≠ دائن '+num(cr)});return}
   E.push({date:String(date||''),desc:desc||'',src:src||'',dr,cr,lines:L})};
+ const _fin=()=>{try{NHLEDGER_BAD.length=0;bad.forEach(x=>NHLEDGER_BAD.push(x))}catch(e){};return E};
  const C=c=>accIdOf(s,c);
  const cash=C(ACCC.cash),patAr=C(ACCC.patAr),compAr=C(ACCC.compAr),advEmp=C(ACCC.advEmp),
   supAp=C(ACCC.supAp),payAp=C(ACCC.payAp),sal=C(ACCC.sal);
@@ -7189,7 +7202,7 @@ function ledger(s){
   push(a.date,'سلفة موظف','adv:'+a.id,[{acc:advEmp,dr:amt},{acc:cash,cr:amt}])});
  /* ٨) القيود اليدوية */
  (s.jrnl||[]).forEach(j=>push(j.date,j.desc,'man:'+j.id,j.lines));
- return E.sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.src).localeCompare(String(b.src)))}
+ return _fin().sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.src).localeCompare(String(b.src)))}
 
 /* 0.36.28: فحص آلي للدفاتر — أي فرق بين الحركات والقيود بيظهر هنا */
 function auditBooks(s){
@@ -7211,6 +7224,8 @@ function auditBooks(s){
   const mv=r2((s.moves||[]).reduce((t,m)=>t+((+m.qty||0)*(+m.cost||0))*(m.type==='out'?-1:1),0));
   if(Math.abs(r2(bal-mv))>0.5)push('stock','المخزون: حركات '+num(mv)+' ج · حساب المخزون في الدفتر '+num(bal)+' ج');
  }catch(e){push('stock','تعذر فحص المخزون')}
+ /* 0.36.29: أي قيد اترفض لازم يظهر — مش يتسقط بصمت */
+ try{ledger(s);(NHLEDGER_BAD||[]).forEach(x=>push('entry','قيد مرفوض ('+x.src+') '+(x.desc||'')+' — '+x.why))}catch(e){push('entry','تعذر فحص القيود')}
  /* كل تحصيل لازم يخص فاتورة موجودة، وكل فاتورة مدفوعة لازم يكون لها قيد */
  try{
   const invIds={};(s.invoices||[]).forEach(v=>invIds[+v.id]=v);
