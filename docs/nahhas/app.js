@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.34';
+const APP_VER='0.36.35';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -293,7 +293,7 @@ async function ask(text,title,okText){if(!hasSwal())return confirm(text);
 /* ===== المستخدمين والصلاحيات (محلي، بكلمة سر مشفّرة) ===== */
 const UKEY='nahhas.users', SKEY='nahhas.session', HITER=150000;
 const PAGE_DEF=[['today','الرئيسية'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل والأشعة'],['materials','المشتريات'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['honor','لوحة الشرف'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['stkloc','أماكن التخزين'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['kpi','مؤشرات التشغيل'],['activity','مركز النشاط'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['calibration','معايرة الأجهزة'],['infection','ترصد العدوى'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['petty','العهد النثرية'],['att','الحضور والانصراف'],['shifts','الورديات'],['attimp','استيراد بصمات'],['attmobile','بصمة موبايل'],['attunmatched','بصمات غير مطابقة'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','الشات'],['settings','الإعدادات']];
-const ACT_DEF=[['patientEdit','إضافة / تعديل مريض'],['chargeAdd','تحميل خدمة على حساب المريض'],['medEdit','الملف الطبي (تشخيص/حساسية/خطة/موافقة)'],['incEdit','سجل الحوادث والأمراض المعدية'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','تقفيلة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poRecv','استلام مشتريات'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','كشف الرواتب'],['payerEdit','الشركات والتأمين'],['jrnlNew','تسوية يدوية'],['jrnlDel','حذف تسوية يدوية'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات'],['deptEdit','سجلات الأقسام (أصول/صيانة/جودة/حضانات/مشرحة/إسعاف)'],['cashEdit','الخزينة والبنوك'],['updateSys','تحديث البرنامج'],['refund','رد نقدي لمرتجع']];
+const ACT_DEF=[['patientEdit','إضافة / تعديل مريض'],['chargeAdd','تحميل خدمة على حساب المريض'],['medEdit','الملف الطبي (تشخيص/حساسية/خطة/موافقة)'],['incEdit','سجل الحوادث والأمراض المعدية'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','تقفيلة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poRecv','استلام مشتريات'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','كشف الرواتب'],['payerEdit','الشركات والتأمين'],['jrnlNew','تسوية يدوية'],['jrnlDel','حذف تسوية يدوية'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات'],['deptEdit','سجلات الأقسام (أصول/صيانة/جودة/حضانات/مشرحة/إسعاف)'],['cashEdit','الخزينة والبنوك'],['roomRate','إدارة أسعار الغرف'],['updateSys','تحديث البرنامج'],['refund','رد نقدي لمرتجع']];
 const ROLES={
  reception:{label:'استقبال',pages:['today','chat','patients','queue','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd','chargeAdd']},
  doctor:{label:'دكتور',pages:['today','chat','patients','queue','inpatient','er','or','orders','pharmacy'],acts:['chatUse','patientEdit','admit','erIntake','orBook','orderAdd','labVerify','noteAdd','orManage','rxNew','medEdit','chargeAdd','incEdit']},
@@ -624,22 +624,34 @@ window.deptDel=async id=>{const s=store(),d=(s.departments||[]).find(x=>x.id===i
  if((s.moves||[]).some(m=>+m.dept===id))return warn('هذا القسم به حركات صرف من المخزن — لا يمكن حذفه','غير ممكن');
  if(!(await ask('القسم "'+d.name+'" سيُحذف.','حذف القسم؟','احذف')))return;
  softDel(s,'departments',id);save(s);render()};
-window.roomTypeAdd=async e=>{e.preventDefault();const s=store(),f=Object.fromEntries(new FormData(e.target));
+const canRoomRate=()=>{try{return isAdmin()||canAct('roomRate')}catch(e){return false}};
+window.roomTypeAdd=async e=>{e.preventDefault();if(!canRoomRate())return warn('تعديل أسعار الغرف صلاحية مدير','غير مسموح');
+ const s=store(),f=Object.fromEntries(new FormData(e.target));
  const name=String(f.name||'').trim();const chk=moneyNum(f.price,'سعر الليلة');
  if(!name)return warn('اكتب اسم النوع','اسم النوع');
  if(!chk.ok)return warn(chk.msg,'سعر الليلة');
  const rt=roomTypes(s);if(rt.some(t=>String(t.name).trim()===name))return warn('فيه نوع بنفس الاسم','نوع مكرر');
- rt.push({id:(rt.reduce((m,t)=>Math.max(m,+t.id||0),0))+1,name:name,price:chk.val});save(s);render();toast('اتضاف نوع الغرفة')};
-window.roomTypeEdit=async id=>{const s=store(),t=roomTypeOf(s,id);if(!t)return;
+ rt.push({id:(rt.reduce((m,t)=>Math.max(m,+t.id||0),0))+1,name:name,price:chk.val});
+ AUD('cfg','سعر غرفة',0,'إضافة نوع غرفة «'+name+'» بسعر '+num(chk.val)+' ج لليلة');
+ save(s);render();toast('اتضاف نوع الغرفة')};
+window.roomTypeEdit=async id=>{if(!canRoomRate())return warn('تعديل أسعار الغرف صلاحية مدير','غير مسموح');
+ const s=store(),t=roomTypeOf(s,id);if(!t)return;
  const nm=await prompt2('اسم النوع',t.name);if(nm===null)return;if(!String(nm).trim())return warn('اكتب اسم النوع','اسم النوع');
  const pr=await prompt2('سعر الليلة (ج)',String(t.price));if(pr===null)return;
  const chk=moneyNum(pr,'سعر الليلة');if(!chk.ok)return warn(chk.msg,'سعر الليلة');
- t.name=String(nm).trim();t.price=chk.val;save(s);render();toast('اتعدل النوع — الإقامات المفتوحة محفوظة بسعرها')};
-window.roomTypeDel=async id=>{const s=store(),t=roomTypeOf(s,id);if(!t)return;
+ const _oldN=t.name,_oldP=r2(t.price);
+ t.name=String(nm).trim();t.price=chk.val;
+ AUD('cfg','سعر غرفة',t.id,'تعديل نوع «'+_oldN+'»: الاسم «'+t.name+'» — السعر من '+num(_oldP)+' إلى '+num(t.price)+' ج لليلة');
+ save(s);render();toast('اتعدل النوع — الإقامات المفتوحة محفوظة بسعرها')};
+window.roomTypeDel=async id=>{if(!canRoomRate())return warn('تعديل أسعار الغرف صلاحية مدير','غير مسموح');
+ const s=store(),t=roomTypeOf(s,id);if(!t)return;
  if((s.beds||[]).some(b=>+b.rtype===+id))return warn('النوع مستخدم في غرف — غيّر نوع الغرف الأول','غير ممكن');
  if(!(await ask('النوع «'+t.name+'» هيتشال من القايمة.','حذف النوع؟','احذف')))return;
- s.cfg.roomTypes=roomTypes(s).filter(x=>+x.id!==+id);save(s);render()};
-window.bedTypeEdit=async id=>{const s=store(),b=bedObj(s,id);if(!b)return;
+ s.cfg.roomTypes=roomTypes(s).filter(x=>+x.id!==+id);
+ AUD('cfg','سعر غرفة',id,'حذف نوع غرفة «'+t.name+'» (كان '+num(t.price)+' ج)');save(s);render()};
+window.bedTypeEdit=async id=>{if(!canRoomRate())return warn('تعديل نوع الغرفة وسعرها صلاحية مدير','غير مسموح');
+ const s=store(),b=bedObj(s,id);if(!b)return;
+ const _before=bedRate(s,id);
  const names=roomTypes(s).map(t=>t.name);if(!names.length)return warn('أضف نوع غرفة الأول','مفيش أنواع');
  const cur=(roomTypeOf(s,b.rtype)||{}).name||names[0];
  const pick=await promptSel('نوع الغرفة',names,cur);if(pick===null)return;
@@ -647,6 +659,8 @@ window.bedTypeEdit=async id=>{const s=store(),b=bedObj(s,id);if(!b)return;
  const pr=await prompt2('سعر الليلة لهذه الغرفة (سيبه فاضي لاستخدام سعر النوع: '+num(t?t.price:0)+' ج)',''+(b.price!=null?b.price:''));
  if(pr===null)return;
  if(String(pr).trim()==='')b.price=null;else{const chk=moneyNum(pr,'سعر الليلة');if(!chk.ok)return warn(chk.msg,'سعر الليلة');b.price=chk.val}
+ const _after=bedRate(s,id);
+ AUD('cfg','سعر غرفة',id,'غرفة '+bedName(s,id)+': النوع من «'+(_before.type||'—')+'» إلى «'+(_after.type||'—')+'» — السعر من '+num(_before.price)+' إلى '+num(_after.price)+' ج');
  save(s);render();toast('اتظبطت الغرفة')};
 window.bedAdd=(e,dept)=>{e.preventDefault();const s=store(),f=Object.fromEntries(new FormData(e.target));
  const name=String(f.name||'').trim();if(!name)return;
@@ -761,6 +775,7 @@ function VAdmForm(){const s=store();
  return h}
 window.admSetDept=v=>{admDept=+v;render()};
 window.admSave=e=>{e.preventDefault();if(!canAct('admit'))return toast('غير مسموح');
+ if(dayLocked(store(),TODAY()))return warn(lockedMsg(TODAY()),'اليوم مقفول');
  const s=store(),f=Object.fromEntries(new FormData(e.target));
  if(!PK.adm.pid)return warn('اختر المريض','المريض');
  const bed=+f.bed;if(!bed)return warn('اختر السرير','السرير');
@@ -1159,7 +1174,7 @@ function VDeptBeds(s){
   h+='<div class=bedrow>'+db.map(b=>{const a=admAtBed(s,b.id);
    return '<span class="bedchip'+(a?' on':'')+'">'+esc(b.name)
    +' <small>'+esc((roomTypeOf(s,b.rtype)||{}).name||'بدون نوع')+' · '+num(bedRate(s,b.id).price)+' ج</small>'
-   +' <button class=x title="نوع الغرفة والسعر" onclick="bedTypeEdit('+b.id+')">⚙</button>'
+   +(canRoomRate()?' <button class=x title="نوع الغرفة والسعر" onclick="bedTypeEdit('+b.id+')">⚙</button>':'')
    +(a?' · '+esc((pat(s,a.patient)||{}).name||''):'')
    +(a?'':' <button class=x onclick="bedDel('+b.id+')">✕</button>')+'</span>'}).join('')
    +'<form class=inl style="margin-top:8px" onsubmit="bedAdd(event,'+d.id+')"><input name=name placeholder="اسم/رقم السرير" required style="max-width:150px"><button class="add sm">＋ سرير</button></form></div>';
@@ -1169,10 +1184,11 @@ function VDeptBeds(s){
  h+='<h3>🏨 أنواع الغرف وأسعار الليلة</h3><div class=panel>'
   +'<p class=hint>سعر النوع هو الافتراضي لكل غرفة من النوع ده. لو غرفة معينة لها سعر مختلف، حدّده من ⚙ جنب السرير.</p>'
   +roomTypes(s).map(t=>'<div class=invrow><span class=no>'+esc(t.name)+'</span><span class=m><small>سعر الليلة</small></span><b>'+num(t.price)+' ج</b>'
-   +'<button class="add sm grey" onclick="roomTypeEdit('+t.id+')">تعديل</button>'
-   +'<button class="x" onclick="roomTypeDel('+t.id+')">✕</button></div>').join('')
-  +'<form class=inl onsubmit="roomTypeAdd(event)"><input name=name placeholder="اسم النوع (عادية / فندقية …)" required style="max-width:200px">'
-  +'<input name=price type=number min=1 step=1 placeholder="سعر الليلة" required style="max-width:130px"><button class=add>＋ أضف نوع</button></form></div>';
+   +(canRoomRate()?'<button class="add sm grey" onclick="roomTypeEdit('+t.id+')">تعديل</button>'
+    +'<button class="x" onclick="roomTypeDel('+t.id+')">✕</button>':'')+'</div>').join('')
+  +(canRoomRate()?'<form class=inl onsubmit="roomTypeAdd(event)"><input name=name placeholder="اسم النوع (عادية / فندقية …)" required style="max-width:200px">'
+   +'<input name=price type=number min=1 step=1 placeholder="سعر الليلة" required style="max-width:130px"><button class=add>＋ أضف نوع</button></form>'
+   :'<p class=hint>تعديل الأسعار صلاحية مدير — تقدر تشوف السعر بس.</p>')+'</div>';
  h+='<h3>🔪 غرف العمليات</h3><div class=panel>'
  +((s.ors||[]).length?(s.ors||[]).map(r=>'<div class=invrow><span class=no>'+esc(r.name)+'</span><span class=m></span><button class="x" onclick="orRoomDel('+r.id+')">✕</button></div>').join(''):'<p class=hint>لا توجد غرف مسجلة.</p>')
  +'<form class=inl onsubmit="orRoomAdd(event)"><input name=name placeholder="اسم الغرفة" required><button class=add>＋ أضف غرفة</button></form></div>';
@@ -4811,6 +4827,7 @@ window.invAddService=id=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!s
  else{const empty=invDraft.items.find(l=>!l.name);if(empty){empty.name=sv.name;empty.price=sv.price;empty.qty=1;empty.sid=sv.id}else invDraft.items.push({name:sv.name,price:sv.price,qty:1,sid:sv.id})}
  render()};
 window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return warn('اختر المريض الأول','المريض');
+ if(!d.editing&&dayLocked(s,d.date||TODAY()))return warn(lockedMsg(d.date||TODAY()),'اليوم مقفول');
  if(d.payer&&d.payer!=='cash'&&!(+d.payerId))return warn('اختر الجهة من القائمة (أو أضف جهة جديدة) — الفاتورة لن تُحسب تأمينًا بدون جهة مسجلة','الجهة');
  const items=d.items.filter(l=>l.name&&+l.qty>0).map(l=>{const nm=String(l.name).trim();
   const sv=(s.services||[]).find(x=>x.name===nm);
@@ -9039,6 +9056,7 @@ function VChgForm(pid){const s=store(),p=pat(s,pid);
  +'<div class=fbtns><button class=add>تحميل على الحساب</button>'
  +'<button class="add grey" type=button onclick="go(\'patacc-'+pid+'\')">رجوع</button></div></form>'}
 window.chgSave=(e,pid)=>{e.preventDefault();if(!canAct('chargeAdd'))return toast('غير مسموح');
+ if(dayLocked(store(),TODAY()))return warn(lockedMsg(TODAY()),'اليوم مقفول');
  const s=store(),f=Object.fromEntries(new FormData(e.target));
  const qty=+f.qty||1,price=+f.price||0;
  const c={id:nid(s,'charges'),patient:+pid,date:f.date||TODAY(),kind:f.kind||'أخرى',
