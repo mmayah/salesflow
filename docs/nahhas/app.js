@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.35.6';
+const APP_VER='0.35.7';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1770,12 +1770,13 @@ function render(){applyUI();
  /* 0.12.0: دراور + شريط سفلي للموبايل */
  const _mn=document.querySelector('.mnu');if(_mn)_mn.innerHTML=ICO.menu;
  const _dr=document.getElementById('drawer');
- if(_dr)_dr.innerHTML='<div class=dr-top><img src="img/icon-192.png" alt="" class=dr-logo><div><b>مستشفى النحاس</b><div class=dr-sub>التخصصي · v'+APP_VER+'</div></div>'
+ if(_dr){const _rl=(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||''));
+  _dr.innerHTML='<div class=dr-top><img src="img/icon-192.png" alt="" class=dr-logo><div class=dr-id><b>مستشفى النحاس التخصصي</b><div class=dr-sub>'+esc(_rl)+' · v'+APP_VER+'</div></div>'
   +'<button class="dr-x" onclick="drClose()">'+ICO.close+'</button></div>'
-  +'<div class=dr-me>'+ICO.users+' '+esc(u.name||u.u)+'</div>'
+  +'<div class=dr-me>'+esc(u.name||u.u)+'</div>'
   +'<div class=dr-list>'+Object.entries(TABS).filter(([k])=>canPage(k)).map(([k,v])=>
     '<button class="dr-item '+(pageOf(route)===k?'on':'')+'" onclick="drGo(\''+k+'\')">'+icOf(k)+'<span>'+v+'</span></button>').join('')+'</div>'
-  +'<button class="dr-item dr-out" onclick="logout()">'+ICO.out+'<span>خروج / تبديل مستخدم</span></button>';
+  +'<button class="dr-item dr-out" onclick="logout()">'+ICO.out+'<span>خروج / تبديل مستخدم</span></button>';}
  try{renderTick()}catch(e){}
  const _bn=document.getElementById('bnav');
  if(_bn){const items=[['today','الرئيسية'],['patients','المرضى'],['queue','العيادات'],['invoices','الفواتير']].filter(([k])=>canPage(k)).concat([['more','المزيد']]);
