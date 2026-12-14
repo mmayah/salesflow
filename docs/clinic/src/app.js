@@ -1114,6 +1114,12 @@ function doctorOf(visit) {
   };
 }
 function doctorCardHTML(d, cls) {
+  const nm = String(d.name || '').replace(/^\s*(أ\.?د\.?|د\.?|أستاذ|prof\.?|dr\.?)\s*/i, '').trim();
+  if (!nm) return (d.spec || d.creds || d.hours || d.address || d.phone) ?
+    (d.spec ? '<div class="rx-cmeta">' + A_esc(d.spec) + '</div>' : '') +
+    (d.creds ? '<div class="rx-cmeta rx-creds">' + A_esc(d.creds) + '</div>' : '') +
+    (d.hours ? '<div class="rx-cmeta">مواعيد العيادة: ' + A_esc(d.hours) + '</div>' : '') +
+    ((d.address || d.phone) ? '<div class="rx-cmeta">' + A_esc(d.address || '') + (d.phone ? (d.address ? ' · ' : '') + 'ت: ' + A_esc(d.phone) : '') + '</div>' : '') : '';
   return '<div class="' + (cls || 'rx-cdoc') + '">' +
     (d.title ? A_esc(d.title) + ' ' : '') + A_esc(d.name) + '</div>' +
     (d.spec ? '<div class="rx-cmeta">' + A_esc(d.spec) + '</div>' : '') +

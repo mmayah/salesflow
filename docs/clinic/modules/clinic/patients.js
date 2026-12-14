@@ -179,7 +179,8 @@ function printMedReport() {
   const p = A.patient(pid) || {};
   const c = A.db.clinic;
   const days = A.num(f.days) || 0;
-  const doc = A.doctorOf({});
+  const lastV = A.visitsOf(pid)[0] || {};
+  const doc = A.doctorOf({ doctorId: lastV.doctorId || (A.me() || {}).id || '' });
   const html = '<div class="rx-sheet mr-sheet">' +
     '<div class="rx-h"><div class="rx-h-l">' + A.logoHTML('rx-logo') +
     '<div><div class="rx-cname">' + A.esc(c.name || 'العيادة') + '</div>' + A.doctorCardHTML(doc) + '</div></div>' +
