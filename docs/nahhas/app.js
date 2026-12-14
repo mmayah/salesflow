@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.33';
+const APP_VER='0.36.34';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -624,6 +624,30 @@ window.deptDel=async id=>{const s=store(),d=(s.departments||[]).find(x=>x.id===i
  if((s.moves||[]).some(m=>+m.dept===id))return warn('هذا القسم به حركات صرف من المخزن — لا يمكن حذفه','غير ممكن');
  if(!(await ask('القسم "'+d.name+'" سيُحذف.','حذف القسم؟','احذف')))return;
  softDel(s,'departments',id);save(s);render()};
+window.roomTypeAdd=async e=>{e.preventDefault();const s=store(),f=Object.fromEntries(new FormData(e.target));
+ const name=String(f.name||'').trim();const chk=moneyNum(f.price,'سعر الليلة');
+ if(!name)return warn('اكتب اسم النوع','اسم النوع');
+ if(!chk.ok)return warn(chk.msg,'سعر الليلة');
+ const rt=roomTypes(s);if(rt.some(t=>String(t.name).trim()===name))return warn('فيه نوع بنفس الاسم','نوع مكرر');
+ rt.push({id:(rt.reduce((m,t)=>Math.max(m,+t.id||0),0))+1,name:name,price:chk.val});save(s);render();toast('اتضاف نوع الغرفة')};
+window.roomTypeEdit=async id=>{const s=store(),t=roomTypeOf(s,id);if(!t)return;
+ const nm=await prompt2('اسم النوع',t.name);if(nm===null)return;if(!String(nm).trim())return warn('اكتب اسم النوع','اسم النوع');
+ const pr=await prompt2('سعر الليلة (ج)',String(t.price));if(pr===null)return;
+ const chk=moneyNum(pr,'سعر الليلة');if(!chk.ok)return warn(chk.msg,'سعر الليلة');
+ t.name=String(nm).trim();t.price=chk.val;save(s);render();toast('اتعدل النوع — الإقامات المفتوحة محفوظة بسعرها')};
+window.roomTypeDel=async id=>{const s=store(),t=roomTypeOf(s,id);if(!t)return;
+ if((s.beds||[]).some(b=>+b.rtype===+id))return warn('النوع مستخدم في غرف — غيّر نوع الغرف الأول','غير ممكن');
+ if(!(await ask('النوع «'+t.name+'» هيتشال من القايمة.','حذف النوع؟','احذف')))return;
+ s.cfg.roomTypes=roomTypes(s).filter(x=>+x.id!==+id);save(s);render()};
+window.bedTypeEdit=async id=>{const s=store(),b=bedObj(s,id);if(!b)return;
+ const names=roomTypes(s).map(t=>t.name);if(!names.length)return warn('أضف نوع غرفة الأول','مفيش أنواع');
+ const cur=(roomTypeOf(s,b.rtype)||{}).name||names[0];
+ const pick=await promptSel('نوع الغرفة',names,cur);if(pick===null)return;
+ const t=roomTypes(s).find(x=>x.name===pick);b.rtype=t?t.id:0;
+ const pr=await prompt2('سعر الليلة لهذه الغرفة (سيبه فاضي لاستخدام سعر النوع: '+num(t?t.price:0)+' ج)',''+(b.price!=null?b.price:''));
+ if(pr===null)return;
+ if(String(pr).trim()==='')b.price=null;else{const chk=moneyNum(pr,'سعر الليلة');if(!chk.ok)return warn(chk.msg,'سعر الليلة');b.price=chk.val}
+ save(s);render();toast('اتظبطت الغرفة')};
 window.bedAdd=(e,dept)=>{e.preventDefault();const s=store(),f=Object.fromEntries(new FormData(e.target));
  const name=String(f.name||'').trim();if(!name)return;
  s.beds.push({id:nid(s,'beds'),dept:+dept,name});save(s);render();toast('تمت الإضافة السرير')};
@@ -643,6 +667,36 @@ const ccName=(s,id)=>{const c=(s.costCenters||[]).find(x=>x.id===+id);return c?c
 const expCatName=(s,id)=>{const c=(s.expCats||[]).find(x=>x.id===+id);return c?c.name:''};
 const expCat=(s,id)=>(s.expCats||[]).find(x=>x.id===+id);
 const bedName=(s,id)=>{const b=(s.beds||[]).find(x=>x.id===+id);return b?b.name:''};
+/* 0.36.34: أنواع الغرف وأسعارها — سعر النوع افتراضي، وسعر الغرفة يتعدله لو حب */
+const roomTypes=s=>{if(!Array.isArray(s.cfg.roomTypes)||!s.cfg.roomTypes.length)
+ s.cfg.roomTypes=[{id:1,name:'عادية',price:600},{id:2,name:'فندقية',price:900}];
+ return s.cfg.roomTypes};
+const roomTypeOf=(s,id)=>(roomTypes(s)).find(t=>+t.id===+id)||null;
+const bedObj=(s,id)=>(s.beds||[]).find(b=>+b.id===+id)||null;
+/* سعر الليلة الفعلي للسرير: سعر الغرفة لو محدد، وإلا سعر نوعها */
+function bedRate(s,bedId){const b=bedObj(s,bedId);if(!b)return {price:0,type:'',typeId:0,override:false};
+ const t=roomTypeOf(s,b.rtype);
+ const ov=(b.price!=null&&b.price!=='')?+b.price:null;
+ return {price:ov!=null?ov:(t?+t.price||0:0),type:t?t.name:'',typeId:t?+t.id:0,override:ov!=null}}
+/* عدد الليالي والأيام بين وقتين */
+/* 0.36.34: الحساب بالليلة — عدد الليالي = فرق التواريخ (يوم الخروج مش محسوب)، وأقل حاجة ليلة واحدة */
+function stayCount(fromISO,toISO){
+ const a=fromISO?new Date(fromISO):null,b=toISO?new Date(toISO):new Date();
+ if(!a||isNaN(a)||isNaN(b))return {nights:0,days:0};
+ const dayA=new Date(a.getFullYear(),a.getMonth(),a.getDate()),dayB=new Date(b.getFullYear(),b.getMonth(),b.getDate());
+ const days=Math.max(0,Math.round((dayB-dayA)/86400000));
+ return {nights:Math.max(1,days),days:days}}
+/* إجمالي الإقامة: كل فترة (غرفة) بسعرها وعدد لياليها */
+function stayPeriods(s,a,toISO){
+ const end=toISO||new Date().toISOString();
+ let ps=(a.periods||[]).slice();
+ if(!ps.length)ps=[{bed:a.bed,rtype:a.roomType,rtypeName:a.roomTypeName,price:a.nightRate,from:a.atInISO||a.dateIn,to:end}];
+ return ps.map((x,i)=>{
+  const from=x.from||a.atInISO||a.dateIn;
+  const to=x.to||(i===ps.length-1?end:(ps[i+1]&&ps[i+1].from)||end);
+  const n=stayCount(from,to).nights;
+  return {bed:x.bed,rtype:x.rtype,type:x.rtypeName||(roomTypeOf(s,x.rtype)||{}).name||'',
+   price:+x.price||0,nights:n,amt:r2(n*(+x.price||0)),from:from,to:to}})}
 const admAtBed=(s,bed)=>(s.admissions||[]).find(a=>+a.bed===+bed&&a.status==='active');
 const activeAdm=s=>(s.admissions||[]).filter(a=>a.status==='active');
 const patAdm=(s,pid)=>(s.admissions||[]).find(a=>+a.patient===+pid&&a.status==='active');
@@ -711,9 +765,17 @@ window.admSave=e=>{e.preventDefault();if(!canAct('admit'))return toast('غير �
  if(!PK.adm.pid)return warn('اختر المريض','المريض');
  const bed=+f.bed;if(!bed)return warn('اختر السرير','السرير');
  if(admAtBed(s,bed))return warn('السرير هذا مشغول','السرير');
+ if((s.admissions||[]).some(x=>+x.patient===+PK.adm.pid&&x.status==='active'))return warn('المريض عنده تنويم مفتوح بالفعل — مينفعش يتنوم مرتين.','تنويم مكرر');
+ const _rt=bedRate(s,bed);
+ if(!(_rt.price>0))return warn('نوع الغرفة «'+(_rt.type||'غير محدد')+'» مالهوش سعر — حدده في الإعدادات قبل التنويم.','سعر الغرفة غير محدد');
  const a={id:nid(s,'admissions'),no:'',patient:+PK.adm.pid,dept:+f.dept||0,bed,
   doctor:String(f.doctor||'').trim(),dx:String(f.dx||'').trim(),notes:String(f.notes||'').trim(),
-  dateIn:TODAY(),dateOut:'',status:'active',by:(curUser()||{}).name||(curUser()||{}).u||''};
+  dateIn:TODAY(),atIn:NOWT(),atInISO:new Date().toISOString(),
+  /* السعر بيتثبت لحظة التنويم — تغيير الإعدادات بعد كده مايغيّرش الإقامات القديمة */
+  roomType:_rt.typeId,roomTypeName:_rt.type,nightRate:_rt.price,
+  periods:[{bed:bed,rtype:_rt.typeId,rtypeName:_rt.type,price:_rt.price,from:new Date().toISOString(),to:null}],
+  dateOut:'',atOut:'',atOutISO:'',nights:0,days:0,
+  status:'active',by:(curUser()||{}).name||(curUser()||{}).u||''};
  a.no=String(a.id);
  s.admissions.push(a);save(s);PK.adm.pid=0;admBed=0;go('adm-'+a.id);toast('اتنوم المريض')};
 
@@ -723,7 +785,9 @@ function VAdm(id){const s=store(),a=(s.admissions||[]).find(x=>x.id===id);
  return '<div class=inv><div class=inv-top><img src="img/icon-192.png" alt="" class=inv-logo><div class=inv-co><b>'+esc(c.name||'')+'</b><div class=inv-en>EL NAHAS SPECIALIZED HOSPITAL</div>'
  +'<div dir=ltr>'+esc([c.phone,c.landline].filter(Boolean).join(' — '))+'</div></div></div>'
  +'<div class=inv-line><div>ورقة تنويم رقم : <b>'+esc(a.no)+'</b></div><div>تاريخ الدخول : '+fdate(a.dateIn)+'</div>'
- +(a.status==='discharged'?'<div>تاريخ الخروج : '+fdate(a.dateOut)+'</div>':'')+'</div>'
+ +(a.status==='discharged'?'<div>تاريخ الخروج : '+fdate(a.dateOut)+' — '+esc(a.atOut||'')+'</div>':'')
+ +'<div>وقت الدخول : '+esc(a.atIn||'—')+(a.nightRate?' — نوع الغرفة : '+esc(a.roomTypeName||'—')+' — سعر الليلة : '+num(a.nightRate)+' ج':'')+'</div>'
+ +((a.nights||a.days)?'<div><b>مدة الإقامة : '+num(a.nights)+' ليلة / '+num(a.days)+' يوم</b></div>':'')+'</div>'
  +'<div class=inv-pt><div>المريض : <b>'+esc(p?p.name:'—')+'</b></div>'+(p?'<div>ملف : <b>'+esc(p.no)+'</b></div>':'')
  +'<div>القسم : <b>'+esc(deptName(s,a.dept))+'</b></div><div>السرير : <b>'+esc(bedName(s,a.bed))+'</b></div>'
  +(a.doctor?'<div>الدكتور : <b>'+esc(a.doctor)+'</b></div>':'')+'</div>'
@@ -738,8 +802,34 @@ function VAdm(id){const s=store(),a=(s.admissions||[]).find(x=>x.id===id);
  +'<button class="add sm grey" onclick="go(\'inpatient\')">رجوع</button></div>'}
 window.admDischarge=async id=>{const s=store(),a=(s.admissions||[]).find(x=>x.id===id);if(!a)return;
  if(!canAct('admit'))return toast('غير مسموح');
+ if(a.status==='discharged')return warn('المريض خرج بالفعل — ممنوع إخلاء مرتين.','خرج بالفعل');
+ /* 0.36.34: ممنوع خروج بمستحقات من غير اعتماد المدير */
+ const due=r2(patDues(s));
+ const p=pat(s,a.patient)||{};
+ let overBy='';
+ if(due>0.01){
+  if(!isAdmin())return warn('المريض عليه مستحقات '+num(due)+' ج. لازم تصفية الحساب أو اعتماد المدير.','مستحقات غير مسددة');
+  const why=await prompt2('المريض عليه '+num(due)+' ج. سبب الخروج على مسؤولية المدير (إجباري)','');
+  if(why===null)return; if(!String(why).trim())return warn('لازم تكتب سبب الخروج','سبب الخروج');
+  overBy=String(why).trim()}
  if(!(await ask('المريض هيخرج والسرير هيفضل فاضي.','إخلاء المريض؟','إخلاء')))return;
- a.status='discharged';a.dateOut=TODAY();save(s);render();toast('تم الإخلاء')};
+ const iso=new Date().toISOString();
+ a.status='discharged';a.dateOut=TODAY();a.atOut=NOWT();a.atOutISO=iso;
+ const st=stayCount(a.atInISO||a.dateIn,iso);a.nights=st.nights;a.days=st.days;
+ /* 0.36.34: بنود الإقامة على حساب المريض — فترة لكل غرفة، بالليلة وبسعرها المثبت */
+ try{const per=stayPeriods(s,a,iso);
+  per.forEach(px=>{if(!(px.nights>0)||!(px.price>0))return;
+   s.charges=s.charges||[];
+   s.charges.push({id:nid(s,'charges'),patient:+a.patient,date:TODAY(),kind:'إقامة',
+    desc:'إقامة — '+(px.type?'غرفة '+px.type:'غرفة')+' — '+px.nights+' ليالي × '+num(px.price),
+    qty:px.nights,price:px.price,net:r2(px.nights*px.price),adm:a.id,bed:px.bed,
+    by:(curUser()||{}).name||(curUser()||{}).u||''})});
+  a.stayAmt=r2(per.reduce((t,x)=>t+x.amt,0))}catch(e){}
+ if(Array.isArray(a.periods)&&a.periods.length){const lp=a.periods[a.periods.length-1];if(lp&&!lp.to)lp.to=iso}
+ if(overBy){a.dischargeOverride={reason:overBy,by:(curUser()||{}).name||(curUser()||{}).u||'',at:NOWT(),due:due};
+  AUD('edit','تنويم',a.id,'خروج على مسؤولية المدير — مستحقات '+num(due)+' ج — السبب: '+overBy)}
+ AUD('edit','تنويم',a.id,'خروج المريض — '+st.nights+' ليلة / '+st.days+' يوم');
+ save(s);render();toast('تم الإخلاء — '+st.nights+' ليلة / '+st.days+' يوم')};
 
 /* ===== الطوارئ ===== */
 function VER(){const s=store(),list=(s.er||[]).slice().sort((a,b)=>String(b.arrived).localeCompare(String(a.arrived)));
@@ -1067,11 +1157,22 @@ function VDeptBeds(s){
    +db.filter(b=>admAtBed(s,b.id)).length+' مشغول</small></span>'
    +'<button class="x" onclick="deptDel('+d.id+')">✕</button></div>';
   h+='<div class=bedrow>'+db.map(b=>{const a=admAtBed(s,b.id);
-   return '<span class="bedchip'+(a?' on':'')+'">'+esc(b.name)+(a?' · '+esc((pat(s,a.patient)||{}).name||''):'')
+   return '<span class="bedchip'+(a?' on':'')+'">'+esc(b.name)
+   +' <small>'+esc((roomTypeOf(s,b.rtype)||{}).name||'بدون نوع')+' · '+num(bedRate(s,b.id).price)+' ج</small>'
+   +' <button class=x title="نوع الغرفة والسعر" onclick="bedTypeEdit('+b.id+')">⚙</button>'
+   +(a?' · '+esc((pat(s,a.patient)||{}).name||''):'')
    +(a?'':' <button class=x onclick="bedDel('+b.id+')">✕</button>')+'</span>'}).join('')
    +'<form class=inl style="margin-top:8px" onsubmit="bedAdd(event,'+d.id+')"><input name=name placeholder="اسم/رقم السرير" required style="max-width:150px"><button class="add sm">＋ سرير</button></form></div>';
  });
  h+='<form class=inl onsubmit="deptAdd(event)"><input name=name placeholder="اسم القسم الجديد" required><button class=add>＋ أضف قسم</button></form></div>';
+ /* 0.36.34: أنواع الغرف وأسعار الليلة */
+ h+='<h3>🏨 أنواع الغرف وأسعار الليلة</h3><div class=panel>'
+  +'<p class=hint>سعر النوع هو الافتراضي لكل غرفة من النوع ده. لو غرفة معينة لها سعر مختلف، حدّده من ⚙ جنب السرير.</p>'
+  +roomTypes(s).map(t=>'<div class=invrow><span class=no>'+esc(t.name)+'</span><span class=m><small>سعر الليلة</small></span><b>'+num(t.price)+' ج</b>'
+   +'<button class="add sm grey" onclick="roomTypeEdit('+t.id+')">تعديل</button>'
+   +'<button class="x" onclick="roomTypeDel('+t.id+')">✕</button></div>').join('')
+  +'<form class=inl onsubmit="roomTypeAdd(event)"><input name=name placeholder="اسم النوع (عادية / فندقية …)" required style="max-width:200px">'
+  +'<input name=price type=number min=1 step=1 placeholder="سعر الليلة" required style="max-width:130px"><button class=add>＋ أضف نوع</button></form></div>';
  h+='<h3>🔪 غرف العمليات</h3><div class=panel>'
  +((s.ors||[]).length?(s.ors||[]).map(r=>'<div class=invrow><span class=no>'+esc(r.name)+'</span><span class=m></span><button class="x" onclick="orRoomDel('+r.id+')">✕</button></div>').join(''):'<p class=hint>لا توجد غرف مسجلة.</p>')
  +'<form class=inl onsubmit="orRoomAdd(event)"><input name=name placeholder="اسم الغرفة" required><button class=add>＋ أضف غرفة</button></form></div>';
@@ -6520,6 +6621,15 @@ window.admTransferSave=async function(ev,id){ev.preventDefault();const s=store()
  if(+bd.dept!==+(+f.dept||0))return toast('السرير ليس تابعًا للقسم المختار');
  if(admAtBed(s,bed)&&bed!==a.bed)return toast('السرير مشغول');
  const old=bedName(s,a.bed);
+ /* 0.36.34: نقل الغرفة يقفل فترة السعر القديمة ويفتح فترة بسعر الغرفة الجديدة */
+ try{const _nr=bedRate(s,bed);
+  if(!(_nr.price>0))return warn('نوع غرفة '+(_nr.type||'الجديدة')+' مالهوش سعر — حدده في الإعدادات الأول.','سعر الغرفة غير محدد');
+  const iso=new Date().toISOString();
+  if(!Array.isArray(a.periods)||!a.periods.length)
+   a.periods=[{bed:a.bed,rtype:a.roomType,rtypeName:a.roomTypeName,price:a.nightRate,from:a.atInISO||a.dateIn,to:iso}];
+  else{const lp=a.periods[a.periods.length-1];if(lp&&!lp.to)lp.to=iso}
+  a.periods.push({bed:bed,rtype:_nr.typeId,rtypeName:_nr.type,price:_nr.price,from:iso,to:null});
+ }catch(e){}
  a.bed=bed;a.dept=+f.dept||a.dept;
  if(!Array.isArray(a.moves))a.moves=[];
  a.moves.push({date:TODAY(),at:NOWT(),from:old,to:bedName(s,bed),by:(curUser()||{}).name||''});
