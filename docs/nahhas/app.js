@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.42';
+const APP_VER='0.36.43';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -806,6 +806,7 @@ window.admSave=e=>{e.preventDefault();if(!canAct('admit'))return toast('غير �
  if(admAtBed(s,bed))return warn('السرير هذا مشغول','السرير');
  if((s.admissions||[]).some(x=>+x.patient===+PK.adm.pid&&x.status==='active'))return warn('المريض عنده تنويم مفتوح بالفعل — مينفعش يتنوم مرتين.','تنويم مكرر');
  const _rt=bedRate(s,bed);
+ _rt.price=priceFor(s,PK.adm.pid,'إقامة — '+(_rt.type||'غرفة'),_rt.price);
  if(!(_rt.price>0))return warn('نوع الغرفة «'+(_rt.type||'غير محدد')+'» مالهوش سعر — حدده في الإعدادات قبل التنويم.','سعر الغرفة غير محدد');
  const a={id:nid(s,'admissions'),no:'',patient:+PK.adm.pid,dept:+f.dept||0,bed,
   doctor:String(f.doctor||'').trim(),dx:String(f.dx||'').trim(),notes:String(f.notes||'').trim(),
@@ -943,6 +944,7 @@ window.erClose=async id=>{const s=store(),c=(s.er||[]).find(x=>x.id===id);if(!c)
  if(feeTxt===null)return;
  const chk=moneyNum(feeTxt,'قيمة زيارة الطوارئ');
  if(!chk.ok)return warn(chk.msg+' — زيارة الطوارئ لازم تتحسب','قيمة الزيارة');
+ chk.val=priceFor(s,p.id,'زيارة طوارئ',chk.val);
  s.charges=s.charges||[];
  s.charges.push({id:nid(s,'charges'),patient:+p.id,date:TODAY(),kind:'طوارئ',
   desc:'زيارة طوارئ — '+(c.complaint||'').slice(0,60),qty:1,price:chk.val,net:chk.val,er:c.id,
@@ -1002,37 +1004,6 @@ window.orSave=e=>{e.preventDefault();if(!canAct('orBook'))return toast('غير �
   x.inv=v.id;AUD('add','فاتورة',v.id,'عملية '+x.no+' — '+num(_pr)+' ج');
  }
  save(s);PK.or.pid=0;go('or-'+x.id);toast(_pr>0?'اتحجزت العملية واتحملت على فاتورة':'اتحجزت العملية')};
-
-function VOr(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===id);
- if(!x)return '<p class=hint>العملية غير موجودة. <a href="#" onclick="go(\'or\');return false">رجوع</a></p>';
- const p=pat(s,x.patient);
- return '<div class=crumb><a href="#" onclick="go(\'or\');return false">← العمليات</a></div>'
- +'<div class="panel"><h3>🔪 عملية رقم '+esc(x.no)+'</h3>'
- +'<div class=invrow><span class=no>'+fdate(x.date)+'</span><span class=m><b>'+esc(x.procedure||'—')+'</b><br><small>'
- +esc([x.time,x.room,x.surgeon].filter(Boolean).join(' · '))+'</small></span><b>'+(x.status==='scheduled'?'محجوز':(x.status==='done'?'تم':'ملغي'))+'</b></div>'
- +'<p class=hint>المريض: <b>'+esc(p?p.name:'—')+'</b>'+(p?' — <a href="#" onclick="go(\'patient-'+p.id+'\');return false">ملف '+esc(p.no)+'</a>':'')+'</p>'
- +(x.anesth?'<p class=hint>التخدير: '+esc(x.anesth)+'</p>':'')
- +(x.team?'<p class=hint>الفريق: '+esc(x.team)+'</p>':'')
- +(x.notes?'<p class=hint>ملاحظات: '+esc(x.notes)+'</p>':'')
- +'<p class=hint>قيمة العملية: <b>'+num(+x.price||0)+'</b> ج'
- +(x.inv?' — <a href="#" onclick="go(\'inv-'+x.inv+'\');return false"><b>فاتورة رقم '+esc((invById(s,x.inv)||{}).no||x.inv)+'</b></a>':' — لم تُحمَّل على فاتورة')+'</p>'
- +'<div class=fbtns>'
- +(x.status==='scheduled'&&canAct('orBook')?'<button class="add sm" onclick="orDone('+x.id+')">✔ تمت العملية</button> ':'')
- +(x.status==='scheduled'&&canAct('orBook')?'<button class="add sm grey" onclick="orCancel('+x.id+')">إلغاء</button> ':'')
- +'<button class="add sm grey" onclick="go(\'or\')">رجوع</button></div></div>'}
-window.orDone=async id=>{const s=store(),x=(s.surgeries||[]).find(y=>y.id===id);if(!x)return;
- if(!(await ask('العملية هتتسجل كـ«تمت».','تأكيد','تمت')))return;x.status='done';save(s);render();toast('تم التسجيل')};
-window.orCancel=async id=>{const s=store(),x=(s.surgeries||[]).find(y=>y.id===id);if(!x)return;
- if(!(await ask('الحجز هيتلغي.','إلغاء العملية؟','الغِ')))return;
- /* 0.36.33: لو العملية محمّلة على فاتورة، الإلغاء لازم يعكسها */
- if(x.invoiced){
-  const v=(s.invoices||[]).find(y=>+y.id===+x.invoiced);
-  if(v&&invPaid(s,v)>0)return warn('العملية محمّلة على فاتورة '+v.no+' وعليها مدفوع. اعمل مرتجع أو تسوية الأول.','الفاتورة عليها مدفوع');
-  if(v){v.items=(v.items||[]).filter(i=>+i.order!==+x.id&&+i.surgery!==+x.id);
-   try{applyPayer(s,v);recalcVat(s,v)}catch(e){}
-   AUD('edit','فاتورة',v.id,'إلغاء عملية — اتشالت من فاتورة '+v.no);}
-  x.invoiced=0}
- x.status='cancelled';save(s);render();toast('اتلغت')};
 
 /* ===== طلبات المعمل والأشعة ===== */
 const ordCats=['تحاليل','أشعة'];
@@ -1149,7 +1120,8 @@ window.orderPrio=async id=>{const s=store(),o=(s.orders||[]).find(x=>x.id===id);
  const v=await promptSel('أولوية الطلب',['عادي','عاجل'],o.prio==='urgent'?'عاجل':'عادي');if(v===null)return;
  o.prio=(v==='عاجل')?'urgent':'normal';AUD('edit','طلب',o.id,'أولوية '+o.no+' — '+v);save(s);render()};
 function orderBill(s,o){
- const items=(o.items||[]).filter(i=>+i.price>0);
+ const items=(o.items||[]).filter(i=>+i.price>0)
+  .map(i=>Object.assign({},i,{price:priceFor(s,o.patient,i.name,i.price)}));
  if(!items.length)return null;
  let v=s.invoices.find(x=>+x.patient===+o.patient&&x.date===TODAY()&&invPaid(s,x)===0);
  if(!v){v={id:nid(s,'invoices'),no:String(+s.cfg.invno||1),patient:+o.patient,date:TODAY(),clinic:0,items:[],disc:0,paid:0,
@@ -1961,13 +1933,14 @@ const payerTariff=(s,payerId,svc)=>{
 const payerActive=py=>py&&py.active!==0;
 /* 0.36.42: مهل الموافقة المسبقة — ٤٨ ساعة عادية · ساعتين عاجل · الطوارئ بلا موافقة مسبقة */
 const AUTH_TYPE={normal:{t:'عادية',hours:48},urgent:{t:'عاجلة',hours:2},emergency:{t:'طوارئ (بعدية)',hours:0}};
-function authDue(a){const ty=AUTH_TYPE[a.type]||AUTH_TYPE.normal;
+function authDue(a,py){const ty=AUTH_TYPE[a.type]||AUTH_TYPE.normal;
  if(!ty.hours)return null;
+ const hrs=(payerAuthCfg(py||{auth:{}},a.type).hours)||ty.hours;
  const from=new Date(a.requestedAt||Date.now());
- return new Date(from.getTime()+ty.hours*3600000)}
-function authRemain(a){
+ return new Date(from.getTime()+hrs*3600000)}
+function authRemain(a,py){
  if(a.status!=='pending')return null;
- const due=authDue(a);if(!due)return {txt:'مش محتاجة موافقة مسبقة',over:false,h:0};
+ const due=authDue(a,py);if(!due)return {txt:'مش محتاجة موافقة مسبقة',over:false,h:0};
  const ms=due-Date.now();const h=Math.round(Math.abs(ms)/3600000);
  return {txt:(ms>=0?'باقي ':'متأخرة ')+h+' ساعة',over:ms<0,h:h}}
 const payerAuthCfg=(py,type)=>{const c=(py&&py.auth)||{};const ty=AUTH_TYPE[type]||AUTH_TYPE.normal;
@@ -1977,6 +1950,13 @@ function payerPriceCap(s,payerId,svc,normalPrice){
  const t=payerTariff(s,payerId,svc);
  if(t==null)return normalPrice;
  return Math.min(normalPrice,t);}
+/* 0.36.43: محرك التسعير الوحيد — كل سعر في النظام يمر من هنا */
+function priceFor(s,patientId,svcName,listPrice){
+ const p=patientId?pat(s,patientId):null;
+ const pid=+(p&&p.payerId)||0;
+ const base=+listPrice||0;
+ if(!pid)return base;
+ return payerPriceCap(s,pid,svcName,base)}
 const payerKindTxt=k=>k==='ins'?'تأمين':(k==='uhia'?'تأمين صحي شامل':'شركة');
 function applyPayer(s,v){
  const p=pat(s,v.patient),pid=+((v.payerId)||(p&&p.payerId)||0);
@@ -1999,7 +1979,7 @@ const compPaySum=(s,date,month)=>{
 
 function VAuths(){const s=store(),list=(s.auths||[]).slice().sort((a,b)=>String(b.requestedAt).localeCompare(String(a.requestedAt)));
  const pend=list.filter(a=>a.status==='pending');
- const late=pend.filter(a=>{const r=authRemain(a);return r&&r.over}).length;
+ const late=pend.filter(a=>{const r=authRemain(a,payerObj(s,a.payer));return r&&r.over}).length;
  let h='<div class=mtop><h3>📄 الموافقات المسبقة</h3>'
   +(canAct('claimNew')?'<button class=add onclick="authNewAsk()">➕ موافقة جديدة</button>':'')+'</div>';
  h+='<div class=cards><div class=card><small>معلّقة</small><b>'+pend.length+'</b></div>'
@@ -2008,7 +1988,7 @@ function VAuths(){const s=store(),list=(s.auths||[]).slice().sort((a,b)=>String(
   +'<div class=card><small>مرفوضة</small><b>'+list.filter(a=>a.status==='rejected').length+'</b></div></div>';
  h+='<div class=sec><h3>الطلبات</h3>';
  h+=list.length?'<table class=ptbl><tr><th>التاريخ</th><th>المريض</th><th>الجهة</th><th>النوع</th><th>الخدمة</th><th>المتبقي</th><th>الحالة</th><th></th></tr>'
-  +list.slice(0,80).map(a=>{const p=pat(s,a.patient)||{},py=payerObj(s,a.payer)||{},rem=authRemain(a);
+  +list.slice(0,80).map(a=>{const p=pat(s,a.patient)||{},py=payerObj(s,a.payer)||{},rem=authRemain(a,py);
    const st=a.status==='pending'?(rem&&rem.over?'<b class=over>متأخرة</b>':'منتظر'):(a.status==='approved'?'معتمدة':(a.status==='rejected'?'مرفوضة':'منتهية'));
    return '<tr><td>'+fdate(String(a.requestedAt||'').slice(0,10))+'</td><td><b>'+esc(p.name||'—')+'</b></td>'
     +'<td><small>'+esc((py.name||'').slice(0,22))+'</small></td><td>'+esc((AUTH_TYPE[a.type]||{}).t||'')+'</td>'
@@ -2057,7 +2037,9 @@ function VInsurance(){const s=store(),list=s.payers||[];
  h+=list.length?'<table class=ptbl><tr><th>الجهة</th><th>النوع</th><th>الحالة</th><th>نسبة التحمل</th><th>مستحق</th><th>محصل</th><th>متأخر</th><th></th></tr>'
   +list.map(x=>{const d=compDue(s,x.id);
    const tariffN=Array.isArray(x.tariff)?x.tariff.length:0;
-   return '<tr><td><b>'+esc(x.name)+'</b>'+(tariffN?'<br><small class=hint>تعريفة خاصة: '+tariffN+' خدمة</small>':'')+'</td>'
+   return '<tr><td><b>'+esc(x.name)+'</b>'+(tariffN?'<br><small class=hint>تعريفة خاصة: '+tariffN+' خدمة</small>'
+     +'<div style="margin-top:4px">'+(x.tariff||[]).map(t=>'<span class=hint>'+esc(t.name)+' = '+num(t.price)+' ج'
+      +(canAct('payerEdit')?' <button class="x" title="حذف من التعريفة" onclick="payerTariffDel('+x.id+',&quot;'+esc(t.name)+'&quot;)">✕</button>':'')+'</span>').join(' ')+'</div>':'')+'</td>'
    +'<td>'+payerKindTxt(x.kind)+'</td>'
    +'<td>'+(x.active===0?'<span class=hint>غير مفعّلة</span>':'<b style="color:#0f7b4f">مفعّلة</b>')+'</td>'
    +'<td>'+num(x.cover)+'%</td>'
@@ -2067,6 +2049,8 @@ function VInsurance(){const s=store(),list=s.payers||[];
    +(canAct('payerEdit')?' <button class="add sm grey" onclick="payerTariffAdd('+x.id+')">➕ تعريفة</button>':'')
    +(canAct('payerEdit')?' <button class="add sm grey" onclick="payerToggle('+x.id+')">'+(x.active===0?'تفعيل':'تعطيل')+'</button>':'')
    +(canAct('payerEdit')?' <button class="add sm grey" onclick="payerCfg('+x.id+')">⚙ إعدادات</button>':'')
+   +(canAct('payerEdit')?' <button class="add sm grey" onclick="payerCoverAsk('+x.id+')">نسبة التحمل</button>':'')
+   +(canAct('payerEdit')?' <button class="add sm grey" onclick="payerDel('+x.id+')">✕</button>':'')
    +'</td></tr>'}).join('')+'</table>'
   :'<p class=hint>لا توجد جهات — أضف شركة أو تأمين.</p>';
  h+='</div>';
@@ -2091,6 +2075,13 @@ window.payerDel=async id=>{const s=store();
  if((s.invoices||[]).some(v=>+v.payerId===id))return warn('توجد فواتير على هذه الجهة — لا يمكن حذفها','غير ممكن');
  if(!(await ask('ستُحذف الجهة من القائمة.','حذف الجهة؟','احذف')))return;
  softDel(s,'payers',id);save(s);render()};
+window.payerCoverAsk=async id=>{if(!canAct('payerEdit'))return toast('غير مسموح');
+ const s=store(),x=payerObj(s,id);if(!x)return;
+ const v=await prompt2('نسبة تحمل الجهة من الفاتورة %',String(x.cover||0));if(v===null)return;
+ const n=Math.max(0,Math.min(100,+String(v).replace(/[^0-9.]/g,'')||0));
+ const old=r2(x.cover);x.cover=n;
+ AUD('cfg','جهة دفع',id,'نسبة تحمل '+x.name+' من '+num(old)+'% إلى '+num(n)+'%');
+ save(s);render();toast('اتحدثت النسبة')};
 window.payerToggle=async id=>{if(!canAct('payerEdit'))return toast('غير مسموح');
  const s=store(),x=payerObj(s,id);if(!x)return;
  const on=x.active===0;
@@ -2178,14 +2169,14 @@ const TABS={today:'الرئيسية',patients:'المرضى',queue:'العياد
 
 /* ===== 0.36.0: الأقسام الكبيرة — كل قسم تحته شاشاته ===== */
 const GROUPS=[
- {k:'medical', t:'المرضى والعيادات', ic:'users', d:'المرضى · العيادات · الداخلي · التمريض · الطوارئ', items:['patients','queue','inpatient','nursing','er']},
+ {k:'medical', t:'المرضى والعيادات', ic:'users', d:'المرضى · العيادات · الداخلي · التمريض · الطوارئ', items:['patients','queue','inpatient','board','nursing','er']},
  {k:'clinical',t:'الخدمات الطبية',  ic:'lab',   d:'العمليات · الطلبات · المعمل والأشعة · الحضانات · المشرحة', items:['or','orders','lab','incubators','morgue','meals']},
  {k:'hr',      t:'الموارد البشرية',  ic:'hr',    d:'الهيكل · الموظفين · الحضور · الإجازات · الإضافي · الجزاءات · المرتبات', items:['units','hr','honor','att','shifts','empdocs','ins','leaves','ot','pen','payroll']},
  {k:'money',   t:'الحسابات والمالية', ic:'cash',  d:'الفواتير · الشركات · المطالبات · الخزينة والبنوك · العهد · الحسابات', items:['invoices','insurance','claims','banks','petty','custody','accounts','ct','mkt']},
  {k:'store',   t:'المخازن والمشتريات', ic:'box',  d:'المخزون · الصيدلية · المشتريات', items:['stock','stkloc','pharmacy','materials']},
  {k:'assets',  t:'الأصول والصيانة',  ic:'gear',  d:'الأصول والإهلاك · الصيانة والأجهزة · الإسعاف', items:['assets','maintenance','calibration','ambulance']},
  {k:'quality', t:'الجودة',           ic:'shield',d:'مؤشرات · جولات تفتيش · شكاوى', items:['quality','infection']},
- {k:'more',    t:'التقارير والسجلات', ic:'rep',   d:'التقارير · الحوادث · الشات', items:['reports','incidents','chat']}
+ {k:'more',    t:'التقارير والسجلات', ic:'rep',   d:'التقارير · الحوادث · الشات', items:['reports','kpi','activity','incidents','chat']}
 ];
 function groupOf(pg){for(const g of GROUPS){if(g.items.indexOf(pg)>=0)return g}return null}
 function groupsOn(){return GROUPS.map(g=>({g:g,items:g.items.filter(k=>canPage(k))})).filter(x=>x.items.length)}
@@ -4536,6 +4527,7 @@ function render(){applyUI();
  else if(route.startsWith('claim-add-'))h=VClaimAdd(+route.slice(10));
  else if(route.startsWith('claimapr-'))h=VClaimApprove(+route.slice(9));
  else if(route.startsWith('claim-'))h=VClaim(+route.slice(6));
+ else if(route==='lab-tests')h=VLabTests();
  else if(route==='lab')h=VLab();
  else if(route==='lab-tests')h=VLabTests();
  else if(route==='rep-lab')h=VRepLab();
@@ -5097,9 +5089,10 @@ window.invLine=(i,k,v,n)=>{if(!invDraft)return;invDraft.items[i][k]=n?+v:v;
 window.invDelLine=i=>{invDraft.items.splice(i,1);if(!invDraft.items.length)invDraft.items.push(newLine());render()};
 window.invAddLine=()=>{invDraft.items.push(newLine());render()};
 window.invAddService=id=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!sv||!invDraft)return;
- const ex=invDraft.items.find(l=>l.name===sv.name&&+l.price===+sv.price);
+ const _pr=priceFor(s,invDraft.patient,sv.name,sv.price);
+ const ex=invDraft.items.find(l=>l.name===sv.name&&+l.price===+_pr);
  if(ex)ex.qty=(+ex.qty||0)+1;
- else{const empty=invDraft.items.find(l=>!l.name);if(empty){empty.name=sv.name;empty.price=sv.price;empty.qty=1;empty.sid=sv.id}else invDraft.items.push({name:sv.name,price:sv.price,qty:1,sid:sv.id})}
+ else{const empty=invDraft.items.find(l=>!l.name);if(empty){empty.name=sv.name;empty.price=_pr;empty.qty=1;empty.sid=sv.id}else invDraft.items.push({name:sv.name,price:_pr,qty:1,sid:sv.id})}
  render()};
 window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return warn('اختر المريض الأول','المريض');
  if(!d.editing&&dayLocked(s,d.date||TODAY()))return warn(lockedMsg(d.date||TODAY()),'اليوم مقفول');
@@ -5602,6 +5595,7 @@ window.rxDispenseSave=async(ev,id)=>{ev.preventDefault();if(!canAct('rxDispense'
  const short=pick.filter(x=>stockAvail(s,x.item)<x.qty);
  if(short.length){const names=short.map(x=>x.drug+' (المتاح غير المنتهي '+num(stockAvail(s,x.item))+')').join('، ');
   if(!(await ask('المتاح غير المنتهي غير كافٍ في: '+names+'. تحب تصرف أيضًا؟','الرصيد قليل','صرف أيضًا')))return}
+ pick.forEach(x=>{x.price=priceFor(s,rx.patient,x.drug,x.price)});
  const tot=pick.reduce((t,x)=>t+x.qty*x.price,0);
  const _lk=countLockFor(s,pick.map(x=>+x.item));if(_lk)return warn(countLockMsg(_lk),'الجرد شغال');
  const v={id:nid(s,'invoices'),no:String(+s.cfg.invno||1),patient:+rx.patient,date:TODAY(),clinic:0,
@@ -8213,6 +8207,7 @@ window.labDeliver=async function(id){
 
 /* ---------- كتالوج الفحوصات ---------- */
 function VLabTests(){const s=store();
+ if(!canAct('labTest')&&!isAdmin())return '<p class=hint>كتالوج الفحوصات وأسعارها صلاحية «كتالوج الفحوصات» — مش مسموح.</p>';
  labSeed(s);
  const L=labList(s).slice().sort((a,b)=>String(a.cat).localeCompare(String(b.cat))||String(a.name).localeCompare(String(b.name),'ar'));
  let h='<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>'

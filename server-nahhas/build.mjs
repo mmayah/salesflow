@@ -93,11 +93,11 @@ app = between(app,
 
 /* أول مرة: بعد إنشاء المدير، بندخل بيه على السيرفر */
 app = once(app,
-  "  saveUsers(us);setSession(un);route='today';render();toast('اتعمل حساب المدير')}}",
-  "  saveUsers(us);const lr=await NH.login(un,p1);if(lr.ok)setSession(lr.u);route='today';render();toast('اتعمل حساب المدير')}}",
+  "  saveUsers(us);setSession(un);route='today';render();toast('تم حساب المدير')}}",
+  "  saveUsers(us);const lr=await NH.login(un,p1);if(lr.ok)setSession(lr.u);route='today';render();toast('تم حساب المدير')}}",
   'setup-submit');
 
-app = once(app, "بياناتك بتتحفظ على الجهاز.", "بياناتك بتتحفظ على السيرفر — مفيش نسخة على الأجهزة.", 'setup-hint');
+app = once(app, "بياناتك بتتحفظ على الجهاز.", "بياناتك بتتحفظ على السيرفر — لا توجد نسخة على الأجهزة.", 'setup-hint');
 
 app = once(app,
   "function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup();",
@@ -121,7 +121,7 @@ app = between(app,
 app = between(app,
   "window.backupRestore=async ev=>{",
   "save(store());toast('اترجعت النسخة ✅');render()};",
-  "window.backupRestore=async ev=>{\n const f=ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;\n let p=null;try{p=JSON.parse(await f.text())}catch(e){}\n if(!p||!p.data||!Array.isArray(p.data.patients))return warn('الملف ده مش نسخة من البرنامج','النسخة');\n const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف';\n const ok=await ask('النسخة دي فيها '+cnt+' (نسخة '+String(p.ver||'؟')+' بتاريخ '+String(p.at||'').slice(0,10)+'). كل البيانات اللي على السيرفر دلوقتي هتتبدل بالنسخة دي.','رجّع النسخة؟','رجّع النسخة');\n if(!ok)return;\n const rr=await NH.restore(p);\n if(!rr.ok)return warn(rr.msg||'مش عارف أرجّع النسخة','النسخة');\n toast('اترجعت النسخة ✅');render()};",
+  "window.backupRestore=async ev=>{\n const f=ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;\n let p=null;try{p=JSON.parse(await f.text())}catch(e){}\n if(!p||!p.data||!Array.isArray(p.data.patients))return warn('الملف ده مش نسخة من البرنامج','النسخة');\n const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف';\n const ok=await ask('النسخة دي فيها '+cnt+' (نسخة '+String(p.ver||'؟')+' بتاريخ '+String(p.at||'').slice(0,10)+'). كل البيانات الذي على السيرفر الآن هتتبدل بالنسخة دي.','رجّع النسخة؟','رجّع النسخة');\n if(!ok)return;\n const rr=await NH.restore(p);\n if(!rr.ok)return warn(rr.msg||'مش عارف أرجّع النسخة','النسخة');\n toast('اترجعت النسخة ✅');render()};",
   'backupRestore');
 
 /* التشغيل: بانتظار السيرفر قبل أي حاجة */
@@ -147,12 +147,12 @@ const checks = [
   ['app.js فيه NH.save', fs.readFileSync(path.join(OUT, 'app.js'), 'utf8').includes('const save0=s=>{const out=_prepSave(s);NH.save(out)};')],
   ['app.js فيه NH.boot', fs.readFileSync(path.join(OUT, 'app.js'), 'utf8').includes('\nNH.boot();')],
   ['index.html فيه net.js', fs.readFileSync(path.join(OUT, 'index.html'), 'utf8').includes('net.js?v=')],
-  ['index.html مفيش cloud.js', !fs.readFileSync(path.join(OUT, 'index.html'), 'utf8').includes('cloud.js')],
-  ['مفيش localStorage للبيانات في app.js', !fs.readFileSync(path.join(OUT, 'app.js'), 'utf8').includes("localStorage.getItem(KEY)")],
+  ['index.html لا توجد cloud.js', !fs.readFileSync(path.join(OUT, 'index.html'), 'utf8').includes('cloud.js')],
+  ['لا توجد localStorage للبيانات في app.js', !fs.readFileSync(path.join(OUT, 'app.js'), 'utf8').includes("localStorage.getItem(KEY)")],
   ['product.json موجود', fs.existsSync(path.join(HERE, 'product.json'))],
   ['product.json بيقول إن المنتج مستشفى', JSON.parse(fs.readFileSync(path.join(HERE, 'product.json'), 'utf8')).tagPrefix === 'nahhas-server-'],
   ['service.js موجود (server.js بيعمله require)', fs.existsSync(path.join(HERE, 'service.js'))],
-  ["كل ملفات require اللي في server.js موجودة", (function () { const src = fs.readFileSync(path.join(HERE, 'server.js'), 'utf8'); const m = src.match(/require\(['"]\.\/([^'"]+)['"]\)/g) || []; return m.every(x => { const n = x.replace(/.*\.\//, '').replace(/['"]\)$/, ''); return fs.existsSync(path.join(HERE, n)) || fs.existsSync(path.join(HERE, n + '.js')); }); })()]
+  ["كل ملفات require الذي في server.js موجودة", (function () { const src = fs.readFileSync(path.join(HERE, 'server.js'), 'utf8'); const m = src.match(/require\(['"]\.\/([^'"]+)['"]\)/g) || []; return m.every(x => { const n = x.replace(/.*\.\//, '').replace(/['"]\)$/, ''); return fs.existsSync(path.join(HERE, n)) || fs.existsSync(path.join(HERE, n + '.js')); }); })()]
 ];
 let bad = 0;
 for (const [n, ok] of checks) { console.log((ok ? '✔ ' : '✖ ') + n); if (!ok) bad++; }
@@ -169,19 +169,19 @@ if (process.argv.includes('--zip')) {
     if (!fs.existsSync(path.join(HERE, f))) continue;
     let t = fs.readFileSync(path.join(HERE, f), 'utf8').replace(/\r\n/g, '\n');
     if (f.endsWith('.cmd')) t = t.replace(/\n/g, '\r\n');          // ويندوز بيحب CRLF في الدوس
-    else if (f.endsWith('.txt')) t = '\ufeff' + t.replace(/\n/g, '\r\n');   // BOM عشان Notepad يقرا العربي صح
+    else if (f.endsWith('.txt')) t = '\ufeff' + t.replace(/\n/g, '\r\n');   // BOM لأجل Notepad يقرا العربي صح
     else t = t.replace(/\n/g, '\r\n');
     fs.writeFileSync(path.join(stage, f), t, 'utf8');
   }
   fs.cpSync(OUT, path.join(stage, 'public'), { recursive: true });
-  // الكود المصدري: عشان أي تعديل جاي يتبني من جديد
+  // الكود المصدري: لأجل أي تعديل جاي يتبني من جديد
   fs.mkdirSync(path.join(stage, 'source'), { recursive: true });
   fs.copyFileSync(path.join(HERE, 'build.mjs'), path.join(stage, 'source', 'build.mjs'));
   fs.copyFileSync(path.join(HERE, 'server.js'), path.join(stage, 'source', 'server.js'));
   fs.copyFileSync(path.join(HERE, 'bk.js'), path.join(stage, 'source', 'bk.js'));
   fs.cpSync(path.join(HERE, 'client'), path.join(stage, 'source', 'client'), { recursive: true });
   if (full) {
-    // المحرك مضغوط (node.7z) ومعاه أداة فكّه (7zr.exe) — كده الباكدج بيبقى أصغر من 25 ميجا
+    // المحرك مضغوط (node.7z) ومعاه أداة فكّه (7zr.exe) — بهذه الطريقة الباكدج بيبقى أصغر من 25 ميجا
     const node7z = path.join(HERE, 'node.7z');
     const z7r = path.join(HERE, '7zr.exe');
     if (!fs.existsSync(node7z) || !fs.existsSync(z7r)) die('النسخة الكاملة محتاجة node.7z و 7zr.exe جنب build.mjs');
@@ -194,7 +194,22 @@ if (process.argv.includes('--zip')) {
     const sz = (fs.statSync(path.join(dist, zipName)).size / 1048576).toFixed(2);
     console.log('✔ ' + path.join(dist, zipName) + '  (' + sz + ' MB)');
   } catch (e) {
-    console.log('ℹ مفيش zip هنا — ارفع الفولدر ' + stage);
+    console.log('ℹ لا توجد zip هنا — ارفع الفولدر ' + stage);
   }
 }
+/* 0.36.43: فحص آلي — أي شاشة أو دالة اتكتبت ومحدش بينادي عليها بتفشل البناء */
+try{
+  const src = fs.readFileSync(path.join(SRC, 'app.js'), 'utf8');
+  const countOf = (n) => (src.match(new RegExp('\\b' + n + '\\b', 'g')) || []).length;
+  const defs = new Set([...src.matchAll(/\nfunction ([A-Za-z_][A-Za-z0-9_]*)\s*\(/g)].map(m => m[1]));
+  const screens = [...defs].filter(n => /^V[A-Z]/.test(n));
+  const deadScreens = screens.filter(n => countOf(n) <= 1);
+  const deadFns = [...defs].filter(n => !/^V[A-Z]/.test(n) && countOf(n) <= 1);
+  if (deadScreens.length) {
+    console.log('✖ شاشات ميتة (مفيش أي نداء عليها): ' + deadScreens.join(' · '));
+    process.exit(1);
+  }
+  if (deadFns.length) console.log('ℹ دوال غير مستخدمة (تنبيه مش خطأ): ' + deadFns.join(' · '));
+  console.log('✔ فحص الموت: ' + screens.length + ' شاشة كلها مربوطة، مفيش شاشة يتيمة');
+} catch (e) { console.log('ℹ تعذر فحص الكود: ' + (e && e.message || e)); }
 console.log('✔ اتبنت نسخة السيرفر ' + VER + ' في ' + OUT);
