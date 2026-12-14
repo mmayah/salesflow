@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.70';
+const APP_VER='0.36.71';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -35,7 +35,7 @@ function wordsInt(n){if(n===0)return 'صفر';const p=[];
  if(m)p.push(grp(m,'مليون','مليونان','ملايين'));
  if(th)p.push(grp(th,'ألف','ألفان','آلاف'));
  if(r)p.push(w999(r));return p.join(' و')}
-/* 0.36.70: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
+/* 0.36.71: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
 function tafMoney(n,one,two,pl,acc){
  if(n===1)return one+' واحد';
  if(n===2)return two;
@@ -377,7 +377,7 @@ const PRINT={
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
-  /* 0.36.70: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
+  /* 0.36.71: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
   if(o.title)h+='<div class=doc-ttl>'+esc(o.title)+'</div>';
   if(o.sub)h+='<div class=doc-sub>'+esc(o.sub)+'</div>';
   if(o.meta&&o.meta.length)h+='<div class=inv-line>'+o.meta.map(m=>'<div>'+m+'</div>').join('')+'</div>';
@@ -387,7 +387,7 @@ const PRINT={
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot||('اطبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
-  /* 0.36.70: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
+  /* 0.36.71: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
   try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc((store().cfg||{}).name||'')+(o.title?' — '+esc(o.title):'')+'</div>';
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>';
@@ -596,6 +596,16 @@ function VUsers(){const us=usersStore();
   +'<button class="add sm" onclick="go(\'user-'+encodeURIComponent(u.u)+'\')">تعديل</button></div>').join('');
  h+='<div class=fbtns><button class="add sm" onclick="go(\'user-new\')">➕ مستخدم جديد</button>'
   +'<button class="add sm grey" onclick="go(\'perms\')">🔐 مصفوفة الصلاحيات</button></div></div>';
+ h+='<h3>الأدوار وصلاحياتها</h3><div class=panel><p class=hint>دي الأدوار الجاهزة — تختار الدور للمستخدم فيتعين له الصلاحيات دي، وتقدر تعدّلها بعدين من مصفوفة الصلاحيات.</p>'
+  +Object.entries(ROLES).map(([k,v])=>{
+    if(k==='admin'||k==='user')return '';
+    const acts=(v.acts||[]).map(a=>{const d=ACT_DEF.find(x=>x[0]===a);return d?d[1]:a});
+    return '<div class=invrow><span class=no><b>'+esc(v.label)+'</b></span><span class=m><small>'
+      +(v.pages||[]).length+' صفحة · '+(v.acts||[]).length+' صلاحية'
+      +(acts.length?'<br>'+esc(acts.slice(0,10).join(' · '))+(acts.length>10?' …':''):'')+'</small></span></div>'}).join('')
+  +'<div class=invrow><span class=no><b>مدير النظام</b></span><span class=m><small>كل الصفحات وكل الصلاحيات — ومش بيتقفل</small></span></div>'
+  +'<div class=invrow><span class=no><b>مخصص</b></span><span class=m><small>تبدأ فاضية وتحدد الصلاحيات بنفسك</small></span></div>'
+  +'</div>';
  return h}
 
 function VUser(key){const us=usersStore();const isNew=key==='new';
@@ -1828,7 +1838,7 @@ function expSet(s,kind,ref,amt,text,date){
   cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.expenses.push(e);return e}
 
-/* ---------- نسخة احتياطية مشفّرة (0.36.70) ---------- */
+/* ---------- نسخة احتياطية مشفّرة (0.36.71) ---------- */
 const BKK='nahhas.bkkey', BKC='nahhas.bkcode', BKP='nahhas.bkpass', BKW='nahhas.bkwrap';
 const BKMINPASS=8, BKITER=150000, BKABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const bkHasCrypto=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
@@ -1994,7 +2004,8 @@ function VTodayBackup(){const at=bkLast();
  return '<div class=panel style="border-color:#B7791F;background:rgba(183,121,31,.08)">'
  +'<b>⚠ لا توجد نسخة احتياطية حديثة</b>'
  +'<p class=hint>'+'آخر نسخة كانت يوم <b>'+(at?fdate(new Date(at).toISOString().slice(0,10)):'—')+'</b> — خد نسخة. لو الجهاز باظ من غير نسخة، مفيش طريقة ترجّع بيها البيانات.</p>'
- +'<button class="add sm" onclick="go(\'settings\')">افتح الإعدادات واعمل نسخة</button></div>'}
+ +'<div class=fbtns><button class="add sm" onclick="backupNow()">⬇ خد نسخة دلوقتي</button>'
+ +'<button class="add sm grey" onclick="go(\'settings\')">افتح الإعدادات</button></div></div>'}
 
 /* ---------- تقارير المخزن والموردين ---------- */
 function repDeptUse(s,m){const rows={};
@@ -2091,7 +2102,7 @@ window.supSave=(e,id)=>{e.preventDefault();if(!canAct('supplierEdit'))return toa
  x.name=name;x.contact=String(f.contact||'').trim();x.phone=String(f.phone||'').trim();
  x.address=String(f.address||'').trim();x.open=r2(f.open);x.notes=String(f.notes||'').trim();
  AUD('edit','مورد',x.id,'تعديل بيانات '+x.name);save(s);render();toast('اتحفظت بيانات المورد')};
-/* ===== 0.36.70: سندات صرف الموردين · توزيع الدفعات · أعمار المديونيات ===== */
+/* ===== 0.36.71: سندات صرف الموردين · توزيع الدفعات · أعمار المديونيات ===== */
 const METH={cash:'نقدي',transfer:'تحويل بنكي',cheque:'شيك'};
 const methTxt=k=>METH[k]||'نقدي';
 const pvNo=s=>{const n=(s.supPays||[]).reduce((m,v)=>Math.max(m,+(String(v.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'PV-'+String(n).padStart(4,'0')};
@@ -2227,7 +2238,7 @@ window.printSupPays=id=>{const s=store(),L=supPayList(s,id==null?null:id);
   +(L.length?'':'<p class=hint>لا توجد سندات.</p>');
  accPrint(PRINT.doc({title:'سجل سندات صرف الموردين',
   meta:['التاريخ : '+fdate(TODAY()),'عدد السندات : '+L.length],body:body}),'سجل السندات')};
-/* ===== 0.36.70: طلب عرض سعر (RFQ) ومقارنة العروض ===== */
+/* ===== 0.36.71: طلب عرض سعر (RFQ) ومقارنة العروض ===== */
 const rfqNo=s=>{const n=(s.rfqs||[]).reduce((m,x)=>Math.max(m,+(String(x.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'RFQ-'+String(n).padStart(4,'0')};
 const rfqObj=(s,id)=>(s.rfqs||[]).find(x=>x.id===+id);
 const rfqQuotesOf=(s,id)=>(s.rfqQuotes||[]).filter(q=>+q.rfq===+id);
@@ -2400,7 +2411,7 @@ window.printRfq=id=>{const s=store(),r=rfqObj(s,id);if(!r)return;
   meta:['التاريخ : '+fdate(r.date)].concat(r.needBy?['مطلوب التوريد قبل : '+fdate(r.needBy)]:[])
     .concat(r.dueDate?['آخر موعد لاستلام العروض : '+fdate(r.dueDate)]:[]),
   body:body,signs:['المشتريات','المدير']}),'طلب عرض سعر '+r.no)};
-/* ===== 0.36.70: طلب شراء داخلي من الأقسام ===== */
+/* ===== 0.36.71: طلب شراء داخلي من الأقسام ===== */
 const PR_ST={pending:'مستني اعتماد',approved:'معتمد',rejected:'مرفوض',converted:'اتحول لأمر شراء',cancelled:'ملغي'};
 const prNo=s=>{const n=(s.preqs||[]).reduce((m,x)=>Math.max(m,+(String(x.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'PR-'+String(n).padStart(4,'0')};
 const prObj=(s,id)=>(s.preqs||[]).find(x=>x.id===+id);
