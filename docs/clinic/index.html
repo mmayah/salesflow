@@ -565,6 +565,23 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
 .rx-fac-sub{font-size:8.5pt;color:#64748b;letter-spacing:.4px;margin-top:-1px}
 .rx-doc-line{font-size:12pt;font-weight:700;color:#111;margin-top:3px}
 
+/* ---- معالج الإعداد ---- */
+.wiz-bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding-bottom:2px}
+.wiz-dot{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted,#64748b);border:1px solid var(--line,#e2e8f0);
+  border-radius:999px;padding:5px 9px;white-space:nowrap;background:var(--card,#fff)}
+.wiz-dot b{width:18px;height:18px;border-radius:50%;background:#e2e8f0;color:#475569;display:flex;align-items:center;justify-content:center;font-size:11px}
+.wiz-dot.on{border-color:var(--primary,#0ea5a4);color:var(--primary,#0ea5a4);font-weight:700}
+.wiz-dot.on b{background:var(--primary,#0ea5a4);color:#fff}
+.wiz-dot.done b{background:#10b981;color:#fff}
+.wiz-cards{display:grid;gap:8px}
+@media(min-width:640px){.wiz-cards{grid-template-columns:1fr 1fr}}
+.wiz-card{display:flex;flex-direction:column;gap:4px;text-align:right;background:var(--card,#fff);border:1.5px solid var(--line,#e2e8f0);
+  border-radius:14px;padding:12px;cursor:pointer;font-family:inherit;color:inherit}
+.wiz-card b{font-size:14px}
+.wiz-card span{font-size:12px;color:var(--muted,#64748b);line-height:1.5}
+.wiz-card.on{border-color:var(--primary,#0ea5a4);box-shadow:0 0 0 3px rgba(14,165,164,.14)}
+.wiz-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px}
+
 </style>
 <style id="pageSize">@page{size:A4;margin:12mm 12mm 18mm 12mm}</style>
 </head>
@@ -2611,7 +2628,8 @@ function viewSettings() {
     A.field('نوع المكان (بيغيّر هوية الروشتة والتقرير)', A.select('placeType',
       [{ v: 'clinic', t: 'عيادة فردية — اسم الدكتور بس' }, { v: 'polyclinic', t: 'بولي كلينك — اسم البولي كلينك + اسم الدكتور' },
        { v: 'dispensary', t: 'مستوصف خيري — اسم المستوصف' }], s.placeType || 'clinic')) +
-    A.field('بولي كلينك (أكتر من دكتور)', '<label class="sw-row"><input type="checkbox" data-f="polyclinic"' + (s.polyclinic ? ' checked' : '') + '><span>مفعّل — كل دكتور ليه دوره وحساباته، والاستقبال واحد</span></label>') +
+(s.placeType === 'polyclinic' ? A.field('بولي كلينك (أكتر من دكتور)', '<label class="sw-row"><input type="checkbox" data-f="polyclinic"' + (s.polyclinic ? ' checked' : '') + '><span>مفعّل — كل دكتور ليه دوره وحساباته، والاستقبال واحد</span></label>') : '') +
+    A.field('معالج الإعداد', '<button class="btn ghost block" data-act="open-wizard">افتح معالج الإعداد من الأول</button>', 'تغيّر نوع المكان أو الاسم أو الدكاترة من غير ما تفقد أي بيانات') +
     A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل — كارت تنبيه في شاشة الدور (مجاني)</span></label>') +
     A.field('إرسال الروشتة واتساب', '<label class="sw-row"><input type="checkbox" data-f="waOn"' + (s.waOn === false ? '' : ' checked') + '><span>مفعّل — يفتح واتساب على رقم المريض برسالة جاهزة (مجاني)</span></label>') +
     '</div>' +
@@ -3890,6 +3908,85 @@ async function saveSetup() {
   audit('إنشاء حساب المدير', u.name);
   go('/queue'); render(); toast('تم إنشاء الحساب');
 }
+function wizSaveStep() {
+  const w = wizState();
+  const steps = wizSteps();
+  const step = steps[wizStep - 1];
+  const g = function (k) { const el = q('#app [data-f="' + k + '"]'); return el ? el.value : undefined; };
+  if (step === 'اسم المنشأة') {
+    if (g('facName') !== undefined) w.facName = (g('facName') || '').trim();
+    if (g('docName') !== undefined) w.docName = (g('docName') || '').trim();
+    if (g('docSpec') !== undefined) w.docSpec = g('docSpec') || '';
+    if (!w.facName) { toast('اكتب اسم المكان'); return false; }
+    if (w.placeType === 'clinic' && !w.docName) { toast('اكتب اسم الطبيب'); return false; }
+    if (w.placeType === 'clinic' && !w.docSpec) { toast('اختار تخصص الطبيب'); return false; }
+  }
+  if (step === 'الدكاترة') {
+    qa('#app [data-wdoc="name"]').forEach(function (el) { w.doctors[Number(el.dataset.i)].name = el.value.trim(); });
+    qa('#app [data-wdoc="spec"]').forEach(function (el) { w.doctors[Number(el.dataset.i)].spec = el.value; });
+    w.doctors = w.doctors.filter(function (d) { return d.name; });
+    if (!w.doctors.length) { toast('ضيف دكتور واحد على الأقل'); return false; }
+    const bad = w.doctors.filter(function (d) { return !d.spec; });
+    if (bad.length) { toast('اختار تخصص لكل دكتور'); return false; }
+  }
+  if (step === 'الأسعار والمواعيد') {
+    if (g('fee') !== undefined) w.fee = num(g('fee')) || 0;
+    if (g('hours') !== undefined) w.hours = (g('hours') || '').trim();
+    if (g('insName') !== undefined) w.insName = (g('insName') || '').trim();
+    if (g('insCov') !== undefined) w.insCov = num(g('insCov'));
+    if (g('insFee') !== undefined) w.insFee = g('insFee');
+  }
+  return true;
+}
+async function wizFinish() {
+  const w = wizState();
+  if (!wizEdit) {
+    const name = (q('#app [data-f="adminName"]') || {}).value || '';
+    const pin = (q('#app [data-f="pin"]') || {}).value || '';
+    const pin2 = (q('#app [data-f="pin2"]') || {}).value || '';
+    if (!name.trim()) { toast('اكتب اسم المدير'); return; }
+    if (!/^\d{4,6}$/.test(pin)) { toast('الرقم السري 4-6 أرقام'); return; }
+    if (pin !== pin2) { toast('الرقمين مش متطابقين'); return; }
+    const u = { id: uid('u'), name: name.trim(), role: 'manager', pin: pin, active: true, createdAt: nowISO() };
+    MEDKEY = await makeMedicalKey();
+    u.mkey = await wrapForPin(MEDKEY, pin);
+    db.users.push(u);
+    SESSION = { userId: u.id, ts: Date.now() }; saveSession();
+    w.adminName = name.trim();
+  }
+  db.settings.placeType = w.placeType;
+  db.settings.polyclinic = w.placeType === 'polyclinic';
+  db.settings.fee = num(w.fee) || db.settings.fee;
+  db.settings.drugSpec = w.placeType === 'clinic' ? (w.docSpec || db.settings.drugSpec) : db.settings.drugSpec;
+  db.clinic.name = w.facName || db.clinic.name;
+  if (w.placeType === 'clinic') db.clinic.doctor = w.docName || db.clinic.doctor;
+  if (w.hours) db.clinic.footer = w.hours;
+  /* الدكاترة */
+  if (w.placeType === 'polyclinic') {
+    w.doctors.forEach(function (d) {
+      const ex = db.users.find(function (x) { return x.role === 'doctor' && x.name === d.name; });
+      if (ex) { ex.spec = d.spec; return; }
+      db.users.push({ id: uid('u'), name: d.name, role: 'doctor', spec: d.spec, pin: '', active: false,
+        perms: PERMS.doctor.slice(), createdAt: nowISO(), note: 'اتضاف من معالج الإعداد — حدد له رقم سري من الإعدادات' });
+    });
+  } else if (w.placeType === 'clinic' && w.docName) {
+    db.clinic.doctor = w.docName;
+  }
+  /* تأمين */
+  if (w.insName) {
+    const ex = (db.insurers || []).find(function (x) { return x.name === w.insName; });
+    if (ex) { ex.coverage = num(w.insCov); ex.fee = num(w.insFee) || ex.fee; }
+    else db.insurers.push({ id: uid('ins'), name: w.insName, coverage: num(w.insCov), fee: num(w.insFee) || 0, active: true, createdAt: nowISO() });
+  }
+  if (Array.isArray(db.legacyVisits) && db.legacyVisits.length) db.visits = db.legacyVisits;
+  db.legacyVisits = [];
+  save();
+  audit(wizEdit ? 'تعديل إعداد المكان' : 'إعداد أول تشغيل', placeLabel() + ' — ' + (db.clinic.name || ''));
+  wiz = null; wizStep = 1; wizEdit = false;
+  applyLook(); go('/queue'); render();
+  toast(wizEdit ? 'تم حفظ إعداد المكان' : 'تم الإعداد — أهلاً بيك');
+}
+
 async function saveUser(userId) {
   const f = collect(q('#sheetHost'));
   if (!f.name) { toast('اكتب الاسم'); return; }
@@ -3924,17 +4021,110 @@ async function saveUser(userId) {
   audit(userId ? 'تعديل مستخدم' : 'إضافة مستخدم', u.name + ' — ' + (ROLE_LABEL[u.role] || ''));
   toast('تم حفظ المستخدم');
 }
+let wiz = null;          /* مسودة معالج الإعداد */
+let wizStep = 1;
+let wizEdit = false;
+
+function wizState() {
+  if (!wiz) {
+    const c = db.clinic || {}, st = db.settings || {};
+    wiz = {
+      placeType: st.placeType || 'clinic',
+      facName: c.name || '',
+      docName: c.doctor || '',
+      docSpec: st.drugSpec || '',
+      hours: c.footer || '',
+      fee: st.fee || 100,
+      insName: (db.insurers && db.insurers[0] && db.insurers[0].name) || '',
+      insCov: (db.insurers && db.insurers[0] && db.insurers[0].coverage) || 80,
+      insFee: (db.insurers && db.insurers[0] && db.insurers[0].fee) || '',
+      doctors: (db.users || []).filter(u => u.role === 'doctor').map(u => ({ name: u.name, spec: u.spec || '' })),
+      adminName: '', pin: '', pin2: ''
+    };
+    if (!wiz.doctors.length && wiz.placeType === 'polyclinic') wiz.doctors = [{ name: '', spec: '' }];
+  }
+  return wiz;
+}
+function wizSteps() {
+  return wizState().placeType === 'polyclinic'
+    ? ['نوع المكان', 'اسم المنشأة', 'الدكاترة', 'الأسعار والمواعيد', 'حساب المدير']
+    : ['نوع المكان', 'اسم المنشأة', 'الأسعار والمواعيد', 'حساب المدير'];
+}
+function wizBar() {
+  const steps = wizSteps();
+  return '<div class="wiz-bar">' + steps.map(function (t, i) {
+    const n = i + 1;
+    return '<div class="wiz-dot' + (n === wizStep ? ' on' : (n < wizStep ? ' done' : '')) + '">' +
+      '<b>' + n + '</b><span>' + esc(t) + '</span></div>';
+  }).join('') + '</div>';
+}
+function wizBody() {
+  const w = wizState();
+  const steps = wizSteps();
+  const step = steps[wizStep - 1];
+  if (step === 'نوع المكان') {
+    return '<p class="hint" style="margin-top:0">اختار نوع المكان عشان البرنامج يظبط نفسه عليه — تقدر تغيّره بعدين من الإعدادات.</p>' +
+      '<div class="wiz-cards">' +
+      '<button class="wiz-card' + (w.placeType === 'clinic' ? ' on' : '') + '" data-act="wiz-place" data-v="clinic">' +
+      '<b>عيادة خاصة بدكتور واحد</b><span>دور واحد، روشتة باسم الدكتور، مفيش اختيار دكتور ولا حسابات منفصلة.</span></button>' +
+      '<button class="wiz-card' + (w.placeType === 'polyclinic' ? ' on' : '') + '" data-act="wiz-place" data-v="polyclinic">' +
+      '<b>بولي كلينك (أكتر من دكتور)</b><span>صالة انتظار واحدة، دور لكل دكتور، حساب وتخصص وصلاحيات لكل دكتور، وتقارير منفصلة.</span></button>' +
+      '<button class="wiz-card' + (w.placeType === 'dispensary' ? ' on' : '') + '" data-act="wiz-place" data-v="dispensary">' +
+      '<b>مستوصف خيري</b><span>اسم المستوصف على الروشتة والتقرير، والكشف ممكن يكون مجاني أو رمزي.</span></button>' +
+      '</div>';
+  }
+  if (step === 'اسم المنشأة') {
+    return field('اسم المكان (زي ما يظهر على الروشتة والتقرير)', input('facName', w.facName, 'placeholder="مثال: مركز النيل الطبي"')) +
+      (w.placeType === 'clinic' ? field('اسم الطبيب', input('docName', w.docName, 'placeholder="د. محمد النحاس"')) +
+        field('تخصص الطبيب', '<select data-f="docSpec"><option value="">— اختر التخصص —</option>' +
+          SPECIALTIES.map(function (x) { return '<option value="' + esc(x) + '"' + (w.docSpec === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>') : '') +
+      (w.placeType === 'polyclinic' ? '<p class="hint">اسم البولي كلينك هو اللي هيظهر فوق في الروشتة، وتحته اسم كل دكتور.</p>' : '');
+  }
+  if (step === 'الدكاترة') {
+    return '<p class="hint" style="margin-top:0">ضيف الدكاترة وتخصص كل واحد. كل دكتور هيشوف أدوية وأمراض تخصصه.</p>' +
+      w.doctors.map(function (d, i) {
+        return '<div class="grid2" style="align-items:end">' +
+          field('اسم الدكتور ' + (i + 1), '<input data-wdoc="name" data-i="' + i + '" value="' + esc(d.name) + '" placeholder="د. ...">') +
+          field('التخصص', '<select data-wdoc="spec" data-i="' + i + '"><option value="">— اختر —</option>' +
+            SPECIALTIES.map(function (x) { return '<option value="' + esc(x) + '"' + (d.spec === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>') +
+          '</div>';
+      }).join('') +
+      '<button class="btn ghost sm" data-act="wiz-add-doc">＋ دكتور تاني</button>';
+  }
+  if (step === 'الأسعار والمواعيد') {
+    return '<div class="grid2">' +
+      field('سعر الكشف', input('fee', w.fee, 'inputmode="decimal"')) +
+      field('مواعيد العمل', input('hours', w.hours, 'placeholder="السبت والثلاثاء ٥–٩ م"')) +
+      '</div>' +
+      '<div class="card" style="margin-top:8px"><h3>تأمين (اختياري)</h3>' +
+      field('اسم شركة التأمين', input('insName', w.insName, 'placeholder="سيبه فاضي لو مفيش"')) +
+      '<div class="grid2">' +
+      field('نسبة التغطية %', input('insCov', w.insCov, 'inputmode="numeric"')) +
+      field('سعر الكشف التعاقدي', input('insFee', w.insFee, 'inputmode="decimal"')) +
+      '</div></div>';
+  }
+  if (step === 'حساب المدير') {
+    return (wizEdit ? '<p class="hint" style="margin-top:0">إنت في وضع التعديل — الحساب الحالي زي ما هو.</p>' :
+      field('اسم المدير', input('adminName', w.adminName, 'placeholder="اسم اللي هيدير البرنامج"')) +
+      field('الرقم السري (4-6 أرقام)', '<input type="password" inputmode="numeric" maxlength="6" data-f="pin">') +
+      field('تأكيد الرقم السري', '<input type="password" inputmode="numeric" maxlength="6" data-f="pin2">')) +
+      '<p class="hint">بعد كده تقدر تضيف حسابات الاستقبال والدكاترة وتظبط صلاحياتهم من الإعدادات.</p>';
+  }
+  return '';
+}
 function viewSetup() {
+  const steps = wizSteps();
+  const last = wizStep >= steps.length;
   return '<div class="page auth">' +
-    '<div class="auth-brand">' + gamaMark('gama-lg') + '<h1>أهلاً بيك</h1>' +
-    '<p class="muted">أول تشغيل: اعمل حساب المدير (الاسم + رقم سري 4-6 أرقام).</p></div>' +
-    '<div class="card">' +
-    field('الاسم', input('name', '', 'placeholder="مثال: د. محمد النحاس"')) +
-    field('الرقم السري', '<input type="password" inputmode="numeric" maxlength="6" data-f="pin">') +
-    field('تأكيد الرقم السري', '<input type="password" inputmode="numeric" maxlength="6" data-f="pin2">') +
-    '<button class="btn primary block" data-act="save-setup">إنشاء الحساب</button>' +
-    '<p class="hint">تقدر بعد كده تضيف حسابات للاستقبال والدكتور من الإعدادات.</p>' +
-    '</div></div>';
+    '<div class="auth-brand">' + gamaMark('gama-lg') + '<h1>' + (wizEdit ? 'إعداد المكان' : 'أهلاً بيك') + '</h1>' +
+    '<p class="muted">خطوة ' + wizStep + ' من ' + steps.length + ' — ' + esc(steps[wizStep - 1]) + '</p></div>' +
+    wizBar() +
+    '<div class="card">' + wizBody() +
+    '<div class="wiz-actions">' +
+    (wizStep > 1 ? '<button class="btn ghost" data-act="wiz-back">‹ رجوع</button>' : '<span></span>') +
+    (last ? '<button class="btn primary" data-act="wiz-finish">' + (wizEdit ? 'حفظ الإعدادات' : 'خلّص الإعداد وابدأ') + '</button>'
+      : '<button class="btn primary" data-act="wiz-next">التالي ›</button>') +
+    '</div></div></div>';
 }
 function viewLogin() {
   const us = db.users.filter(u => u.active !== false);
@@ -4243,6 +4433,12 @@ function render() {
   const r = route();
   const foot = q('#appFoot');
   if (foot) foot.innerHTML = gamaMark('gama-xs') + '<span>' + esc(db.settings.devName || 'GAMA SOLUTIONS') + ' — ' + esc(db.settings.devPhone || '01023909945') + '</span>';
+  if (r.name === 'setup') {
+    document.body.classList.add('no-auth');
+    q('#app').innerHTML = viewSetup();
+    window.scrollTo(0, 0);
+    return;
+  }
   if (!db.users.length) {
     document.body.classList.add('no-auth');
     q('#app').innerHTML = viewSetup();
@@ -5027,6 +5223,12 @@ document.addEventListener('click', async function (ev) {
     case 'srv-join': { try { if (window.AndroidApp && AndroidApp.openUrl) { AndroidApp.openUrl(joinUrl()); break; } } catch (e) { } window.open(joinUrl(), '_blank'); break; }
     case 'srv-refresh': await srvInfoLoad(true); render(); toast('اتحدث'); break;
     case 'pick-logo': { const i = q('#logoFile'); if (i) i.click(); break; }
+    case 'wiz-next': { if (wizSaveStep()) { wizStep++; render(); } break; }
+    case 'wiz-back': { if (wizStep > 1) { wizStep--; render(); } break; }
+    case 'wiz-place': { wizState().placeType = el.dataset.v; if (el.dataset.v === 'polyclinic' && !wiz.doctors.length) wiz.doctors = [{ name: '', spec: '' }]; render(); break; }
+    case 'wiz-add-doc': { wizSaveStep(); wizState().doctors.push({ name: '', spec: '' }); render(); break; }
+    case 'wiz-finish': { await wizFinish(); break; }
+    case 'open-wizard': { wiz = null; wizStep = 1; wizEdit = true; go('/setup'); break; }
     case 'pick-stamp': { const i = q('#stampFile'); if (i) i.click(); break; }
     case 'del-stamp': {
       if (!db.clinic.stamp) break;
