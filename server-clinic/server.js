@@ -447,8 +447,9 @@ async function emailSendNow(reason) {
   const fileName = 'clinic-backup-' + stamp + '.json';
   let fileBase64 = '';
   try {
-    const st = publicState(true);
-    fileBase64 = Buffer.from(JSON.stringify({ app: 'clinic', ver: APP_VER, savedAt: nowISO(), state: st }), 'utf8').toString('base64');
+    /* النسخة الكاملة اللي على السيرفر — بالبيانات الطبية لو جهاز بيمفتاح طبي بعتها.
+       (مش publicState، عشان منسيبش حاجة بره النسخة الاحتياطية) */
+    fileBase64 = Buffer.from(JSON.stringify({ app: 'clinic', ver: APP_VER, savedAt: nowISO(), state: state }), 'utf8').toString('base64');
   } catch (e) { }
   try {
     await smtpSend(c, { subject: 'نسخة العيادة اليومية — ' + new Date().toISOString().slice(0, 10), text: emailSummaryText(), fileName, fileBase64 });

@@ -155,6 +155,7 @@ const SEED_DRUGS = [
 
 /* ---------------- storage ---------------- */
 const KEY = 'clinic_db_v1';
+const APPVER = '1.0.20';
 let db = null;
 
 
@@ -1625,7 +1626,7 @@ function daySummaryForEmail() {
 }
 
 function backupPayloadB64() {
-  const json = JSON.stringify({ app: 'clinic', ver: '1.0.19', savedAt: nowISO(), state: plainDB() }, null, 0);
+  const json = JSON.stringify({ app: 'clinic', ver: APPVER, savedAt: nowISO(), state: plainDB() }, null, 0);
   return btoa(unescape(encodeURIComponent(json)));
 }
 
@@ -1719,6 +1720,7 @@ async function emailSave() {
 async function emailSendNow() {
   const item = { at: nowISO(), text: daySummaryForEmail() };
   if (!SRV.on || !srvBase()) { emailQueueAdd(item); toast('مفيش سيرفر — الطلب اتحفظ في الطابور'); render(); return; }
+  try { await srvPush(); } catch (e) { }
   try {
     const r = await fetch(apiUrl('api/email/send'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subject: 'نسخة العيادة اليومية' }) });
     const j = await r.json();
@@ -1902,11 +1904,22 @@ function importData(file) {
   rd.onload = () => {
     try {
       const obj = JSON.parse(rd.result);
-      if (!obj || !Array.isArray(obj.patients)) throw new Error('bad');
-      uiConfirm('استيراد نسخة احتياطية', 'هيتم استبدال بيانات الجهاز بالنسخة المستوردة (' + obj.patients.length + ' مريض). البيانات الحالية بتتحفظ في نسخة محلية الأول.', { danger: true, okText: 'استورد' }).then(function (ok) {
+      /* الملف ممكن يكون: تصدير البرنامج مباشرة، أو نسخة السيرفر، أو مرفق الإيميل —
+         كله نفس البيانات بس متغلفة بشكل مختلف. */
+      const data = (obj && obj.state && Array.isArray(obj.state.patients)) ? obj.state
+        : (obj && Array.isArray(obj.patients) ? obj : null);
+      if (!data) throw new Error('bad');
+      const fromMail = !!(obj && obj.app === 'clinic');
+      uiConfirm('استرجاع من نسخة', 'هيتم استبدال بيانات الجهاز بالنسخة المستوردة (' + data.patients.length + ' مريض). البيانات الحالية بتتحفظ في نسخة محلية الأول.', { danger: true, okText: 'استرجع' }).then(function (ok) {
         if (!ok) return;
         localBackup();
-        db = obj; save(); render(); audit('استيراد نسخة احتياطية', ''); toast('تم الاستيراد');
+        const prev = db;
+        db = Object.assign(blankDB(), data);
+        /* حماية: نسخة مفيهاش مستخدمين ما تقفلش البرنامج على الكل */
+        if (!(db.users || []).length && (prev.users || []).length) db.users = prev.users;
+        if (!(db.drugs || []).length && (prev.drugs || []).length) db.drugs = prev.drugs;
+        if (fromMail && !(data.visits || []).length) toast('اتسترجع — ملحوظة: النسخة دي مفيهاش سجلات طبية');
+        save(); render(); audit('استرجاع من نسخة', fromMail ? 'من الإيميل' : ''); toast('تم الاسترجاع');
       });
     } catch (e) { toast('الملف مش نسخة صحيحة'); }
   };
@@ -2151,6 +2164,7 @@ function boot() {
     ROUTES: ROUTES,
     SEED_DRUGS: SEED_DRUGS,
     KEY: KEY,
+    APPVER: APPVER,
     get db() { return db; },
     set db(v) { db = v; },
     drugRowsFromDB: drugRowsFromDB,

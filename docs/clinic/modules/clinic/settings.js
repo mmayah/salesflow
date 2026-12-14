@@ -186,7 +186,6 @@ function settingsBody() {
     '<p class="hint" style="margin-top:0">بتختار ملف النسخة (اللي نزّلته من البرنامج أو اللي وصلك على الإيميل) والبرنامج بياخد نسخة من الوضع الحالي الأول، وبعدها بيرجّع البيانات.</p>' +
     '<div class="quick">' +
     '<button class="btn primary" data-act="pick-import">استرجع من ملف على الجهاز</button>' +
-    '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
     '</div>' +
     '<div class="muted" style="font-size:11.5px;margin-top:6px">نسخ السيرفر التلقائية موجودة في كارت «سيرفر العيادة» فوق.</div>' +
     '</div>' +
@@ -207,7 +206,7 @@ function settingsBody() {
     '<div class="card" data-sec="dev">' +
     '<h3>' + A.ico('spark') + 'عن البرنامج</h3>' +
     A.field('تحديث النسخة', '<button class="btn ghost block" data-act="hard-reload">امسح الكاش وحدّث النسخة</button>', 'لو اللينك فتح على نسخة قديمة') +
-    '<p class="hint">نظام إدارة العيادة — نسخة 0.4. شغال أوفلاين بالكامل على الجهاز. المزامنة بين أجهزة العيادة في النسخة اللي بعدها.</p>' +
+    '<p class="hint">نظام إدارة العيادة — نسخة ' + A.esc(A.APPVER || '') + '. شغال أوفلاين بالكامل على الجهاز، وبيتزامن مع سيرفر العيادة لما يكون مربوط.</p>' +
     '<div class="brand-box">' + A.gamaMark('gama-lg') +
     '<div class="brand-name">' + A.esc(s.devName || 'GAMA SOLUTIONS') + '</div>' +
     '<div class="brand-sub">تطوير وتشغيل أنظمة إدارة — ' + A.esc(s.devPhone || '01023909945') + '</div></div>' +
