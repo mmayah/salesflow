@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.44';
+const APP_VER='0.36.45';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2645,7 +2645,8 @@ window.mealAdd=async e=>{e.preventDefault();const s=store();if(!canAct('deptEdit
    items:[{name:'وجبات — '+tp.name,price:r2(+tp.price||0),qty,code:'4190'}],disc:0,paid:0,vat:0,payer:'cash',by:(curUser()||{}).name||''};
   v.vat=invVatCalc(s,v.items);
   /* 0.36.10: فاتورة الوجبة بتعدي على التأمين والخصومات زي أي فاتورة */
-  applyPayer(s,v);ctApplyToInvoice(s,v);recalcVat(s,v);
+  applyPayer(s,v);ctApplyToInvoice(s,v);
+ if(v.ctOver&&v.ctOver.length)return warn('الكمية أكبر من رصيد الباقة: '+v.ctOver.map(x=>x.name+' (المتاح '+num(x.left||0)+')').join(' · ')+' — قلّل الكمية أو اعملها فاتورة منفصلة بالسعر العادي.','تجاوز حد الباقة');recalcVat(s,v);
   s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);x.invoice=v.id;
   AUD('add','فاتورة وجبات',v.id,'وجبات '+tp.name+' × '+qty+' — '+(pat(s,pid)||{}).name);
  }else if(bill==='package'){const m=ctFor(s,pid);const t=m?ctType(s,m.type):null;
@@ -2805,6 +2806,7 @@ function ctAddMonths(iso,n){const d=new Date(String(iso)+'T00:00:00');if(isNaN(d
 function ctType(s,id){return (s.ctTypes||[]).find(x=>+x.id===+id)||null}
 function ctTypeName(s,id){const t=ctType(s,id);return t?t.name:''}
 function ctStatus(m){if(!m)return 'canceled';if(m.status==='canceled')return 'canceled';
+ if(m.status==='suspended')return 'suspended';
  if(m.end&&String(m.end)<TODAY())return 'expired';return 'active'}
 /* 0.36.13: هل الاشتراك متسدد ولا مستحق الدفع */
 function ctDue(s,m){const t=ctType(s,m.type)||{};
@@ -2838,6 +2840,7 @@ function ctDiscCalc(s,v){const m=ctFor(s,v.patient);if(!m)return null;
  const t=ctType(s,m.type);if(!t||t.kind==='باكدج')return null;
  let amt=0;const detail=[];
  for(const it of (v.items||[])){
+  if(it.ctSkip)continue;
   const k=ctLineKind(s,it.name);if(!k)continue;
   const r=+t['dis'+k]||0;if(!r)continue;
   const base=r2((+it.price||0)*(+it.qty||1)),d=r2(base*r/100);
@@ -2848,6 +2851,16 @@ function VContracts(){const s=store();
  const types=(s.ctTypes||[]).filter(x=>!x.deleted),subs=(s.subs||[]).filter(x=>!x.deleted);
  const act=subs.filter(m=>ctStatus(m)==='active');
  const rev=(s.pays||[]).filter(p=>p.kind==='contract').reduce((t,p)=>t+(+p.amt||0),0);
+ /* 0.36.45: الإيراد المقدّم (التزام) والمكتسب فعليًا + تنبيه الانتهاء */
+ const _unearnedAcc=accIdOf(s,'2106');
+ let _unearned=0,_earned=0;
+ try{const _M=accMap(s);_unearned=r2(-accBalOf(_M,_unearnedAcc));
+  _earned=r2(rev-_unearned)}catch(e){}
+ const _soon=subs.filter(m=>ctStatus(m)==='active'&&m.end&&String(m.end)>=TODAY()
+  &&dayDiff(m.end,TODAY())!=null&&dayDiff(m.end,TODAY())<=30);
+ const _renewed=subs.filter(m=>+m.renewCount>0).length;
+ const _renewRate=subs.length?Math.round(_renewed/subs.length*100):0;
+ const _discT=r2(subs.reduce((t,m)=>t+(+m.discUsed||0),0));
  const disc=(s.invoices||[]).filter(v=>!v.deleted).reduce((t,v)=>t+invCtDisc(s,v),0);
  const soon=act.filter(m=>m.end&&String(m.end)<=addDays(TODAY(),30));
  let h='<div class=mtop><h3>'+ICO.users+' العضويات والعقود</h3>'
@@ -2905,6 +2918,14 @@ function VContracts(){const s=store();
    +'<td>'+(x.m.patient?esc((pat(s,x.m.patient)||{}).name||'—'):'—')+'</td><td>'+num(x.d.price)+'</td><td>'+num(x.d.paid)+'</td>'
    +'<td class=over><b>'+num(x.d.due)+'</b></td><td dir=ltr>'+esc(x.m.end||'')+'</td></tr>').join('')+'</table>'
   :'<p class=hint>لا يوجد مستحق على المشتركين.</p></div>';
+ h+='<div class=cards>'
+  +'<div class="card"><small>إيراد الاشتراكات المحصّل</small><b>'+num(rev)+'</b></div>'
+  +'<div class="card"><small>إيراد مكتسب</small><b>'+num(_earned)+'</b></div>'
+  +'<div class="card"><small>إيرادات مقدمة (غير مكتسبة)</small><b class="over">'+num(_unearned)+'</b><small class=hint>التزام في الميزانية</small></div>'
+  +'<div class="card"><small>معدل التجديد</small><b>'+_renewRate+'%</b></div>'
+  +'<div class="card"><small>خصومات المشتركين</small><b>'+num(_discT)+'</b></div></div>';
+ if(_soon.length)h+='<div class="panel" style="border-color:#c2410c"><b style="color:#c2410c">تنبيه: '+_soon.length+' اشتراك ينتهي خلال ٣٠ يوم</b><p class=hint>'
+  +_soon.map(m=>esc(m.name)+' — '+fdate(m.end)).join(' · ')+'</p></div>';
  h+='<div class="panel noprint"><button class="add sm" onclick="printContracts()">'+ICO.printer+' طباعة كشف المشتركين</button></div>';
  return h}
 window.ctTypeAdd=async()=>{const s=store();if(!canAct('expense'))return toast('غير مسموح');
@@ -3065,6 +3086,9 @@ function ctApplyToInvoice(s,v){
   v.ctDisc=0;const used=[];
   const extraLines=[];
   for(const it of (v.items||[])){
+   const rowAll=ctPkgLeft(m,t).find(r=>(r.sid&&it.sid&&+r.sid===+it.sid)||r.name===it.name);
+   if(rowAll&&rowAll.left<=0){ /* الباقة خلصت — الكمية الزيادة مرفوضة */
+    v.ctOver=(v.ctOver||[]);v.ctOver.push({name:it.name,over:+it.qty||1,left:0});continue}
    const left=ctPkgLeft(m,t).find(r=>r.left>0&&((r.sid&&it.sid&&+r.sid===+it.sid)||(!r.sid||!it.sid)&&r.name===it.name));
    if(!left)continue;
    const want=+it.qty||1,q=Math.min(want,left.left),over=r2(want-q);
@@ -3073,11 +3097,21 @@ function ctApplyToInvoice(s,v){
     m.used=m.used||[];m.used.push({name:left.name,sid:left.sid||it.sid||0,qty:q,invoice:v.id,date:TODAY()});
     used.push({name:left.name,qty:q})}
    /* 0.36.17: الزيادة عن رصيد الباكدج تتحاسب بالسعر العادي */
-   if(over>0){extraLines.push({name:it.name,price:unitPrice,qty:over,code:it.code,sid:it.sid||0,code:it.code})}
+   /* 0.36.45: تجاوز حد الباقة بيترفض — مش بيتحاسب بالسعر العادي من غير ما حد يعرف */
+   if(over>0){v.ctOver=(v.ctOver||[]);v.ctOver.push({name:it.name,over:over,left:left.left})}
    it.qty=q||want;it.price=q>0?0:unitPrice;if(q>0)it.pkg=1}
-  if(extraLines.length){v.items=v.items.concat(extraLines)}
   if(used.length)v.pkgUse=used;
  }else{
+  /* 0.36.45: الخدمات المشمولة/غير المشمولة صريحة */
+  const _inc=(t.inc||[]).map(x=>String(x).trim()).filter(Boolean);
+  const _exc=(t.exc||[]).map(x=>String(x).trim()).filter(Boolean);
+  if(_inc.length||_exc.length){
+   v.items=(v.items||[]).map(it=>{
+    const nm=String(it.name||'').trim();
+    const excluded=_exc.indexOf(nm)>=0;
+    const notIncluded=_inc.length>0&&_inc.indexOf(nm)<0;
+    if(excluded||notIncluded)return Object.assign({},it,{ctSkip:1});
+    return it})}
   const c=ctDiscCalc(s,v);
   v.ctDisc=c?c.amt:0;
   if(c){m.discUsed=r2((+m.discUsed||0)+c.amt)}
@@ -5101,6 +5135,8 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
   const sv=(s.services||[]).find(x=>x.name===nm);
   return {name:nm,price:+l.price||0,qty:+l.qty||1,code:revCode(s,sv?sv.cc:0),sid:sv?+sv.id:0}});
  if(!items.length)return warn('أضف خدمة واحدة على الأقل','الفاتورة');
+ {const _ov=(invDraft.items||[]).filter(l=>l&&l.ctOver);
+  if(_ov.length)return warn('الكمية أكبر من رصيد الباقة: '+_ov.map(l=>l.name+' (المتاح '+num(l.left||0)+')').join(' · ')+' — قلّل الكمية أو اعملها فاتورة منفصلة بالسعر العادي.','تجاوز حد الباقة')}
  if(d.editing){const ex=s.invoices.find(x=>x.id===+d.editing);
   if(ex){
    const _paidNow=r2((s.pays||[]).filter(p=>+p.invoice===+ex.id).reduce((t,p)=>t+(+p.amt||0),0));
@@ -5112,6 +5148,7 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
    ex.disc=canAct('discount')?(+d.disc||0):ex.disc;ex.notes=String(d.notes||'').trim();
    ex.payer=d.payer||'cash';ex.payerId=+d.payerId||0;ex.payerName=String(d.payerName||'').trim();
    applyPayer(s,ex);ctApplyToInvoice(s,ex);
+   if(ex.ctOver&&ex.ctOver.length)return warn('الكمية أكبر من رصيد الباقة: '+ex.ctOver.map(x=>x.name+' (المتاح '+num(x.left||0)+')').join(' · ')+' — قلّل الكمية أو اعملها فاتورة منفصلة بالسعر العادي.','تجاوز حد الباقة');
    recalcVat(s,ex);
    if(d.paid!=='')ex.paid=Math.max(0,+d.paid||0);
    AUD('edit','فاتورة',ex.id,'تعديل فاتورة '+ex.no+' — '+(pat(s,ex.patient)||{}).name+' — '+num(invTotal(ex))+' ج');
@@ -5126,6 +5163,7 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
  if(canAct('discount')&&(+d.paid||0)>0&&r2((+d.paid||0))>invTotal(Object.assign({},v,{vat:v.vat}))+0.01){
   if(!(await ask('المدفوع ('+num(+d.paid)+' ج) أكبر من إجمالي الفاتورة. تسجّل كما هو؟','المدفوع أكبر من الإجمالي','سجّل')))return}
  applyPayer(s,v);ctApplyToInvoice(s,v);
+ if(v.ctOver&&v.ctOver.length)return warn('الكمية أكبر من رصيد الباقة: '+v.ctOver.map(x=>x.name+' (المتاح '+num(x.left||0)+')').join(' · ')+' — قلّل الكمية أو اعملها فاتورة منفصلة بالسعر العادي.','تجاوز حد الباقة');
  recalcVat(s,v);
  s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);applyRetCredit(s,v.patient);
  AUD('add','فاتورة',v.id,'فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name+' — '+num(invTotal(v))+' ج'+(isCash(v)?' نقدي':' — '+payerTxt(v)));
@@ -5156,7 +5194,7 @@ function VInv(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
  const totals=[]
   .concat((+v.disc||0)?[{k:'الإجمالي',v:sub},{k:'الخصم',v:v.disc}]:[])
   .concat((+v.vat||0)?[{k:'ضريبة القيمة المضافة',v:v.vat}]:[])
-  .concat((+v.ctDisc||0)?[{k:'خصم عضوية/عقد',v:v.ctDisc}]:[])
+  .concat((+v.ctDisc||0)?[{k:'خصم اشتراك — '+((ctType(s,((ctFor(s,v.patient)||{}).type))||{}).name||'باقة'),v:v.ctDisc}]:[])
   .concat([{k:'الإجمالي المستحق',v:invTotal(v),grand:true}])
   .concat((+v.retUse>0)?[{k:'خصم من رصيد مرتجع',v:v.retUse}]:[])
   .concat([{k:'المدفوع',v:paid}])
@@ -7580,11 +7618,32 @@ function ledger(s){
   if(overpay>0)L.push({acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),cr:overpay});
   const p=pat(s,v.patient);
   push(v.date,'فاتورة '+(v.no||v.id)+(p?' — '+p.name:''),'inv:'+v.id,L)});
- /* ١.ب) تحصيلات العقود والعضويات: إيراد منفصل */
+ /* ١.ب) تحصيلات العضويات: إيراد مقدّم (التزام) — والاعتراف الشهري تحت */
  (s.pays||[]).forEach(py=>{if(py.kind!=='contract'||!(+py.amt>0))return;
-  const ac=accByCode(s,'4170');
-  push(py.date,'إيراد عقد/عضوية'+(py.ct?' — '+((s.subs||[]).find(x=>+x.id===+py.ct)||{}).name||'':''),'ctpay:'+py.id,
-   [{acc:cash,dr:+py.amt},{acc:ac?ac.id:C('4190'),cr:+py.amt}])});
+  const unearned=ensureAcc(s,'2106','إيرادات مقدمة — اشتراكات','liability','دائن');
+  push(py.date,'اشتراك مقدّم'+(py.ct?' — '+((s.subs||[]).find(x=>+x.id===+py.ct)||{}).name||'':''),'ctpay:'+py.id,
+   [{acc:cash,dr:+py.amt},{acc:unearned,cr:+py.amt}])});
+ /* ١.ج) الاعتراف الشهري التلقائي: حصة كل شهر من الاشتراك تتحول إيراد */
+ (s.pays||[]).filter(py=>py.kind==='contract'&&(+py.amt>0)).forEach(py=>{
+  const sub=(s.subs||[]).find(x=>+x.id===+py.ct)||null;
+  const ty=sub?ctType(s,sub.type):null;
+  const months=Math.max(1,+((ty&&ty.months)||0)||12);
+  const amt=r2(+py.amt||0);if(!(amt>0))return;
+  const start=String((sub&&sub.start)||py.date||TODAY()).slice(0,10);
+  const per=r2(amt/months);
+  const sd=new Date(start);if(isNaN(sd))return;
+  const now=new Date();now.setHours(23,59,59,999);
+  let done=0;
+  for(let i=0;i<months;i++){
+   const d=new Date(sd.getFullYear(),sd.getMonth()+i+1,0); /* آخر يوم في الشهر المستحق */
+   if(d>now)break;
+   const isLast=(i===months-1);
+   const val=isLast?r2(amt-done):per;done=r2(done+val);
+   if(!(val>0))continue;
+   const dd=d.toISOString().slice(0,10);
+   push(dd,'اعتراف شهري — اشتراك '+(sub?sub.no||sub.name:''),'ctrec:'+py.id+':'+i,
+    [{acc:ensureAcc(s,'2106','إيرادات مقدمة — اشتراكات','liability','دائن'),dr:val},
+     {acc:C('4170'),cr:val}])}});
  /* ١.ج) العهد النثرية: تغذية (خزينة → عهدة) ومصروف (عهدة → مصروفات نثرية) */
  (s.pettyTx||[]).forEach(tx=>{if(tx.canceled)return;
   const amt=r2(+tx.amt||0);if(!amt)return;
