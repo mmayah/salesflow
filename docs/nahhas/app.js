@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.55';
+const APP_VER='0.36.56';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2845,14 +2845,16 @@ function ctAddMonths(iso,n){const d=new Date(String(iso)+'T00:00:00');if(isNaN(d
 function ctType(s,id){return (s.ctTypes||[]).find(x=>+x.id===+id)||null}
 function ctTypeName(s,id){const t=ctType(s,id);return t?t.name:''}
 function ctStatus(m){if(!m)return 'canceled';if(m.status==='canceled')return 'canceled';
+ if(m.status==='upgraded')return 'upgraded';
  if(m.status==='suspended')return 'suspended';
  if(m.end&&String(m.end)<TODAY())return 'expired';return 'active'}
 /* 0.36.13: هل الاشتراك متسدد ولا مستحق الدفع */
 function ctDue(s,m){const t=ctType(s,m.type)||{};
  const price=r2(+t.price||0);
- const paid=r2((s.pays||[]).filter(p=>p.kind==='contract'&&+p.ct===+m.id).reduce((x,p)=>x+(+p.amt||0),0));
+ const paid=r2((s.pays||[]).filter(p=>p.kind==='contract'&&+p.ct===+m.id&&!p.transfer).reduce((x,p)=>x+(+p.amt||0),0));
  return {price:price,paid:paid,due:r2(Math.max(0,price-paid)),ok:paid>=price-0.01}}
 function ctStateTxt(s,m){const st=ctStatus(m),d=ctDue(s,m);
+ if(st==='upgraded')return {k:'upgraded',t:'اترقّى',cls:'ok'};
  if(st==='canceled')return {k:'canceled',t:'ملغي',cls:'over'};
  if(st==='expired')return {k:'expired',t:'منتهي',cls:'over'};
  if(!d.ok)return {k:'due',t:'مستحق الدفع',cls:'over'};
@@ -2874,7 +2876,8 @@ function ctPkgLeft(m,t){const items=(t&&t.items)||[],used=(m&&m.used)||[];
   return {name:i.name,sid:+i.sid||0,qty:+i.qty||1,used:u,left:Math.max(0,(+i.qty||1)-u),price:+i.price||0}})}
 function ctPkgValueLeft(m,t){return r2(ctPkgLeft(m,t).reduce((a,x)=>a+x.left*x.price,0))}
 function ctFor(s,pid){if(!pid)return null;
- const list=(s.subs||[]).filter(m=>!m.deleted&&+m.patient===+pid&&ctStatus(m)==='active');
+ const list=(s.subs||[]).filter(m=>!m.deleted&&+m.patient===+pid&&ctStatus(m)==='active')
+  .sort((a,b)=>String(b.start||'').localeCompare(String(a.start||''))||(+b.id-+a.id));
  return list[0]||null}
 function ctDiscCalc(s,v){const m=ctFor(s,v.patient);if(!m)return null;
  const t=ctType(s,m.type);if(!t||t.kind==='باكدج')return null;
@@ -2960,7 +2963,7 @@ function VContracts(){const s=store();
  h+='</div>';
  if(soon.length)h+='<div class=sec><h3>تنبيهات التجديد</h3><table class=ptbl><tr><th>المشترك</th><th>ينتهي</th><th>النوع</th><th></th></tr>'
   +soon.map(m=>'<tr><td><b>'+esc(m.name)+'</b></td><td dir=ltr>'+esc(m.end)+'</td><td>'+esc(ctTypeName(s,m.type)||'—')+'</td>'
-   +'<td>'+(canAct('expense')?'<button class="add sm" onclick="ctRenew('+m.id+')">تجديد</button>':'')+'</td></tr>').join('')+'</table></div>';
+   +'<td>'+(canAct('expense')?'<button class="add sm" onclick="ctRenew('+m.id+')">تجديد</button>'+(ctStatus(m)==='active'?' <button class="add sm grey" onclick="ctUpgrade('+m.id+')">⬆ ترقية</button>':''):'')+'</td></tr>').join('')+'</table></div>';
  if(types.length)h+='<div class=sec><h3>تقرير لكل نوع</h3><table class=ptbl><tr><th>النوع</th><th>مشتركون</th><th>إيراد</th><th>خصومات</th><th>الصافي</th><th>نسبة الاستخدام</th></tr>'
   +types.map(t=>{const ms=subs.filter(m=>+m.type===+t.id);
    const rv=ms.reduce((x,m)=>x+(s.pays||[]).filter(p=>p.kind==='contract'&&+p.ct===+m.id).reduce((a,p)=>a+(+p.amt||0),0),0),dc=ms.reduce((x,m)=>x+(+m.discUsed||0),0);
@@ -3098,6 +3101,54 @@ window.ctLinkFromPatient=async pid=>{const s=store(),p=pat(s,pid);if(!p)return;
  const m=subs.find(x=>((x.no||'')+' — '+x.name+' ('+ctTypeName(s,x.type)+')')===pick);if(!m)return;
  m.patient=+pid;AUD('edit','مشترك',m.id,'ربط '+m.name+' بملف المريض '+p.name);
  save(s);render();toast('اتربطت العضوية بملف '+p.name)};
+/* 0.36.56: ترقية شريحة — الفرق نقدية، وغير المكتسب يتحول داخليًا للاشتراك الجديد */
+function ctRecognizedTo(s,py,until){
+ const sub=(s.subs||[]).find(x=>+x.id===+py.ct)||null;
+ const ty=sub?ctType(s,sub.type):null;
+ const months=Math.max(1,+((ty&&ty.months)||0)||12);
+ const amt=r2(+py.amt||0);if(!(amt>0))return 0;
+ const start=String((sub&&sub.start)||py.date||TODAY()).slice(0,10);
+ const sd=new Date(start+'T00:00:00');if(isNaN(sd))return 0;
+ const per=r2(amt/months),stop=new Date(String(until)+'T00:00:00');
+ let done=0;
+ for(let i=0;i<months;i++){
+  const d=new Date(sd.getFullYear(),sd.getMonth()+i+1,0);
+  if(d>stop)break;
+  const isLast=(i===months-1),val=isLast?r2(amt-done):per;done=r2(done+val)}
+ return done}
+window.ctUpgrade=async id=>{const s=store(),m=(s.subs||[]).find(x=>!x.deleted&&+x.id===+id);
+ if(!m||!canAct('expense'))return toast('غير مسموح');
+ if(ctStatus(m)!=='active')return warn('الاشتراك ده مش ساري — الترقية للساري بس','ترقية');
+ const cur=ctType(s,m.type)||{};
+ const types=(s.ctTypes||[]).filter(t=>!t.deleted&&+t.id!==+m.type&&String(t.kind||'')===String(cur.kind||'')&&+t.price>+cur.price);
+ if(!types.length)return warn('مفيش شريحة أعلى من نفس الفئة — أضف نوع بسعر أعلى الأول','ترقية');
+ const pick=await promptSel('ارقّي «'+m.name+'» لأي شريحة؟',types.map(t=>t.name+' — '+num(t.price)+' ج'),types[0].name+' — '+num(types[0].price));
+ if(pick===null)return;
+ const t2=types.find(t=>pick.indexOf(t.name+' — ')===0)||types[0];
+ const diff=r2((+t2.price||0)-(+cur.price||0));
+ if(!(diff>0))return warn('الشريحة الجديدة لازم تكون أغلى','ترقية');
+ const upDate=TODAY();
+ const pays=(s.pays||[]).filter(p=>p.kind==='contract'&&+p.ct===+m.id&&!(+p.transfer));
+ const paidAll=r2(pays.reduce((t,p)=>t+(+p.amt||0),0));
+ const recognized=r2(pays.reduce((t,p)=>t+ctRecognizedTo(s,p,upDate),0));
+ const unearned=r2(Math.max(0,paidAll-recognized));
+ if(!(await ask('ترقية من «'+(cur.name||'')+'» لـ «'+(t2.name||'')+'» — الفرق <b>'+num(diff)+' ج</b> يتدفع الآن.<br>القديم يتقفل '+fdate(upDate)+': اتعرف إيراد <b>'+num(recognized)+' ج</b>، وغير المكتسب <b>'+num(unearned)+' ج</b> يتحول للاشتراك الجديد بدون حركة نقدية.<br>الجديد '+(+t2.months||12)+' شهر من '+fdate(upDate)+'. تكمل؟','ترقية شريحة','رقّي')))return;
+ /* ١) القديم: يتقفل بتاريخ الترقية ووقف الاعتراف عليه */
+ m.status='upgraded';m.upgradedAt=upDate;m.upgradedTo=+t2.id;m.prevEnd=m.end;m.end=upDate;
+ pays.forEach(p=>{p.cutAt=upDate});
+ /* ٢) الجديد */
+ const nm={id:nid(s,'subs'),no:ctNextNo(s),name:m.name,type:+t2.id,phone:m.phone||'',count:+m.count||1,
+  start:upDate,end:ctAddMonths(upDate,+t2.months||12),status:'active',paid:0,discUsed:0,used:[],usage:[],
+  company:+m.company||0,patient:+m.patient||0,by:(curUser()||{}).name||(curUser()||{}).u||'',created:upDate,fromSub:+m.id};
+ s.subs=s.subs||[];s.subs.push(nm);
+ /* ٣) الفرق نقدية + غير المكتسب تحويل داخلي (بدون نقدية) */
+ s.pays=s.pays||[];
+ s.pays.push({id:nid(s,'pays'),invoice:0,ct:+nm.id,kind:'contract',amt:diff,date:upDate,at:NOWT(),
+  note:'فرق ترقية شريحة — '+(cur.name||'')+' ← '+(t2.name||''),by:(curUser()||{}).name||''});
+ if(unearned>0)s.pays.push({id:nid(s,'pays'),invoice:0,ct:+nm.id,kind:'contract',amt:unearned,transfer:1,date:upDate,at:NOWT(),
+  note:'تحويل إيراد مقدّم من '+(m.no||''),by:(curUser()||{}).name||''});
+ AUD('edit','مشترك',m.id,'ترقية شريحة '+m.name+': '+(cur.name||'')+' ← '+(t2.name||'')+' — فرق '+num(diff)+' ج · اتعرف '+num(recognized)+' ج · اتحول غير مكتسب '+num(unearned)+' ج · اشتراك جديد '+(nm.no||''));
+ save(s);render();toast('اترقّى — اشتراك جديد '+nm.no+' والفرق '+num(diff)+' ج')};
 window.ctRenew=async id=>{const s=store(),m=(s.subs||[]).find(x=>+x.id===+id);if(!m||!canAct('expense'))return;
  const t=ctType(s,m.type)||{};
  const start=await prompt2('تاريخ بداية التجديد',TODAY());if(start===null)return;
@@ -7750,6 +7801,7 @@ function ledger(s){
   push(v.date,'فاتورة '+(v.no||v.id)+(p?' — '+p.name:''),'inv:'+v.id,L)});
  /* ١.ب) تحصيلات العضويات: إيراد مقدّم (التزام) — والاعتراف الشهري تحت */
  (s.pays||[]).forEach(py=>{if(py.kind!=='contract'||!(+py.amt>0))return;
+  if(py.transfer)return; /* 0.36.56: تحويل داخلي بين اشتراكين — مش نقدية ومش قيد جديد */
   const unearned=ensureAcc(s,'2106','إيرادات مقدمة — اشتراكات','liability','دائن');
   push(py.date,'اشتراك مقدّم'+(py.ct?' — '+((s.subs||[]).find(x=>+x.id===+py.ct)||{}).name||'':''),'ctpay:'+py.id,
    [{acc:cash,dr:+py.amt},{acc:unearned,cr:+py.amt}])});
@@ -7767,6 +7819,8 @@ function ledger(s){
   for(let i=0;i<months;i++){
    const d=new Date(sd.getFullYear(),sd.getMonth()+i+1,0); /* آخر يوم في الشهر المستحق */
    if(d>now)break;
+   /* 0.36.56: بعد الترقية الاعتراف القديم بيقف عند تاريخ الترقية */
+   if(py.cutAt&&d>new Date(String(py.cutAt)+'T00:00:00'))break;
    const isLast=(i===months-1);
    const val=isLast?r2(amt-done):per;done=r2(done+val);
    if(!(val>0))continue;
