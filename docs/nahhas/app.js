@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.58';
+const APP_VER='0.36.59';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -35,8 +35,23 @@ function wordsInt(n){if(n===0)return 'صفر';const p=[];
  if(m)p.push(grp(m,'مليون','مليونان','ملايين'));
  if(th)p.push(grp(th,'ألف','ألفان','آلاف'));
  if(r)p.push(w999(r));return p.join(' و')}
+/* 0.36.59: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
+function tafMoney(n,one,two,pl,acc){
+ if(n===1)return one+' واحد';
+ if(n===2)return two;
+ const w=wordsInt(n),last=String(w).split(' و').pop();
+ /* المضاف للمئات والآلاف: مائتا جنيه · ألف جنيه · ألفا جنيه */
+ if(/(مائة|مائتان|ألف|ألفان|مليون|مليونان)$/.test(last)){
+  const c=w.replace(/مائتان$/,'مائتا').replace(/ألفان$/,'ألفا').replace(/مليونان$/,'مليونا');
+  return c+' '+one}
+ if(n>=3&&n<=10)return w+' '+pl;
+ return w+' '+acc}
 function tafqeet(v){v=r2(v);const i=Math.floor(v),f=Math.round((v-i)*100);
- let t=wordsInt(i)+' جنيه';if(f)t+=' و'+wordsInt(f)+' قرش';return t+' فقط لا غير'}
+ let t='';
+ if(i>0)t=tafMoney(i,'جنيه','جنيهان','جنيهات','جنيهاً');
+ if(f>0)t+=(t?' و':'')+tafMoney(f,'قرش','قرشان','قروش','قرشاً');
+ if(!t)t='صفر جنيه';
+ return 'فقط '+t+' لا غير'}
 
 /* ===== المحافظات والمراكز ===== */
 const GOVS=[['المنوفية',['الشهداء','شبين الكوم','تلا','قويسنا','بركة السبع','منوف','أشمون','الباجور','السادات','سرس الليان']],
