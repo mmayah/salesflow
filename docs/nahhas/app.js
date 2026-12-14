@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.35';
+const APP_VER='0.36.36';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -335,7 +335,11 @@ const PRINT={
   o=o||{};
   const u=(curUser()||{});
   const when=new Date().toLocaleString('ar-EG');
-  let h='<div class="inv doc">'+PRINT.head();
+  let h='<div class="inv doc">';
+  /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
+  try{const cc=(store().cfg)||{};
+   h+='<div class="doc-runhead">'+esc(cc.name||'')+(o.title?' — '+esc(o.title):'')+(o.sub?' — '+esc(o.sub):'')+'</div>'}catch(e){}
+  h+=PRINT.head();
   if(o.title)h+='<div class=doc-ttl>'+esc(o.title)+'</div>';
   if(o.sub)h+='<div class=doc-sub>'+esc(o.sub)+'</div>';
   if(o.meta&&o.meta.length)h+='<div class=inv-line>'+o.meta.map(m=>'<div>'+m+'</div>').join('')+'</div>';
@@ -1997,7 +2001,7 @@ window.patCoverSet=(pid,v)=>{const s=store(),p=pat(s,pid);if(!p)return;
  p.cover=Math.max(0,Math.min(100,+v||0));save(s);render()};
 
 /* ===== التوجيه ===== */
-const TABS={today:'الرئيسية',patients:'المرضى',queue:'العيادات',inpatient:'الداخلي',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',insurance:'الشركات',claims:'المطالبات',hr:'الموظفين',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',pharmacy:'الصيدلية',accounts:'الحسابات',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',maintenance:'الصيانة والأجهزة',quality:'الجودة',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'الشات',settings:'الإعدادات',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
+const TABS={today:'الرئيسية',patients:'المرضى',queue:'العيادات',inpatient:'الداخلي',board:'لوحة الغرف',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',insurance:'الشركات',claims:'المطالبات',hr:'الموظفين',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',pharmacy:'الصيدلية',accounts:'الحسابات',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',maintenance:'الصيانة والأجهزة',quality:'الجودة',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'الشات',settings:'الإعدادات',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
 
 /* ===== 0.36.0: الأقسام الكبيرة — كل قسم تحته شاشاته ===== */
 const GROUPS=[
@@ -2294,6 +2298,101 @@ function admTrBedOpts(s,a,dept){
 window.admTrDept=(dept,id)=>{const s=store(),a=admById(s,id);if(!a)return;
  const el=document.getElementById('trBed');if(el)el.innerHTML=admTrBedOpts(s,a,dept)};
 window.admStartAt=(dept,bed)=>{PK.adm.pid=0;admDept=+dept;admBed=+bed;go('adm-new')};
+
+/* ===== 0.36.36: لوحة إشغال الأسرّة (Room Board) ===== */
+const BED_ST={free:{t:'فاضي',c:'bst-free'},busy:{t:'مشغول',c:'bst-busy'},clean:{t:'تنظيف',c:'bst-clean'},oos:{t:'خارج الخدمة',c:'bst-oos'}};
+function bedStatus(s,b){const a=admAtBed(s,b.id);
+ if(a)return {k:'busy',a:a};
+ if(b.oos)return {k:'oos'};
+ if(b.clean)return {k:'clean'};
+ return {k:'free'}}
+window.bedClean=async id=>{const s=store(),b=bedObj(s,id);if(!b)return;
+ if(!canAct('admit'))return toast('غير مسموح');
+ if(admAtBed(s,id))return warn('السرير مشغول — مينفعش يتعلّم للتنظيف','غير ممكن');
+ if(!(await ask('تم تعقيم الغرفة؟ هتتحول من «تنظيف» إلى «فاضي».','تأكيد التعقيم','تم التعقيم')))return;
+ b.clean=0;b.cleanBy=(curUser()||{}).name||'';b.cleanAt=NOWT();
+ AUD('edit','غرفة',id,'تعقيم غرفة '+b.name+' — اتحولت لفاضي');
+ save(s);render();toast('الغرفة بقت فاضية')};
+window.bedFlag=async(id,k)=>{const s=store(),b=bedObj(s,id);if(!b)return;
+ if(!canAct('admit'))return toast('غير مسموح');
+ if(admAtBed(s,id))return warn('السرير مشغول','غير ممكن');
+ const why=await prompt2(k==='clean'?'سبب تحويل الغرفة للتنظيف':'سبب إخراج الغرفة من الخدمة (صيانة…)','');
+ if(why===null)return; if(!String(why).trim())return warn('اكتب السبب','السبب');
+ if(k==='clean'){b.clean=1}else{b.oos=1}
+ AUD('edit','غرفة',id,(k==='clean'?'تحويل غرفة ':'إخراج غرفة ')+b.name+(k==='clean'?' للتنظيف':' من الخدمة')+' — السبب: '+String(why).trim());
+ save(s);render();toast('اتسجلت الحالة')};
+window.bedBack=async id=>{const s=store(),b=bedObj(s,id);if(!b)return;
+ if(!canAct('admit'))return toast('غير مسموح');
+ b.oos=0;b.clean=0;
+ AUD('edit','غرفة',id,'رجوع غرفة '+b.name+' للخدمة');save(s);render();toast('الغرفة رجعت للخدمة')};
+window.boardSet=(k,v)=>{window.__boardF=window.__boardF||{};if(v)window.__boardF[k]=v;else delete window.__boardF[k];render()};
+function boardRows(s){
+ const F=window.__boardF||{};
+ const q=String(F.q||'').trim();
+ const out=[];
+ (s.departments||[]).forEach(d=>{
+  if(F.dept&&+F.dept!==+d.id)return;
+  (s.beds||[]).filter(b=>+b.dept===+d.id).forEach(b=>{
+   const st=bedStatus(s,b),rt=bedRate(s,b.id);
+   if(F.st&&st.k!==F.st)return;
+   if(F.rt&&+F.rt!==+(b.rtype||0))return;
+   const p=st.a?pat(s,st.a.patient):null;
+   if(q&&!(String(b.name||'').indexOf(q)>=0||(p&&String(p.name||'').indexOf(q)>=0)))return;
+   out.push({b,st,rt,p,d})})});
+ return out}
+function VBoard(){const s=store(),rows=boardRows(s),F=window.__boardF||{};
+ const all=(s.beds||[]).filter(b=>!(b.deleted));
+ const stAll=all.map(b=>bedStatus(s,b).k);
+ const busy=stAll.filter(k=>k==='busy').length,free=stAll.filter(k=>k==='free').length,clean=stAll.filter(k=>k==='clean').length,oos=stAll.filter(k=>k==='oos').length;
+ const pct=all.length?Math.round(busy/all.length*100):0;
+ let h='<div class=mtop><h3>🛏 لوحة إشغال الغرف</h3>'
+  +'<button class="add sm" onclick="printBoard()">'+ICO.printer+' طباعة A4</button></div>';
+ h+='<div class="cards bdcards">'
+  +'<div class="card bdc bdc-tot"><small>إجمالي الأسرّة</small><b>'+all.length+'</b></div>'
+  +'<div class="card bdc bdc-busy"><small>مشغول</small><b>'+busy+'</b></div>'
+  +'<div class="card bdc bdc-free"><small>فاضي</small><b>'+free+'</b></div>'
+  +'<div class="card bdc bdc-pct"><small>نسبة الإشغال</small><b>'+pct+'%</b></div>'
+  +'<div class="card bdc bdc-clean"><small>في انتظار تنظيف</small><b>'+clean+'</b></div>'
+  +(oos?'<div class="card bdc bdc-oos"><small>خارج الخدمة</small><b>'+oos+'</b></div>':'')+'</div>';
+ h+='<div class=filters>'
+  +'<input placeholder="🔍 رقم الغرفة أو اسم المريض" value="'+esc(F.q||'')+'" oninput="boardSet(\'q\',this.value)">'
+  +'<select onchange="boardSet(\'dept\',this.value)"><option value="">كل الأقسام</option>'
+   +(s.departments||[]).map(d=>'<option value="'+d.id+'"'+(+F.dept===+d.id?' selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select>'
+  +'<select onchange="boardSet(\'rt\',this.value)"><option value="">كل أنواع الغرف</option>'
+   +roomTypes(s).map(t=>'<option value="'+t.id+'"'+(+F.rt===+t.id?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select>'
+  +'<select onchange="boardSet(\'st\',this.value)"><option value="">كل الحالات</option>'
+   +Object.keys(BED_ST).map(k=>'<option value="'+k+'"'+(F.st===k?' selected':'')+'>'+BED_ST[k].t+'</option>').join('')+'</select></div>';
+ const groups={};rows.forEach(r=>{(groups[r.d.id]=groups[r.d.id]||{d:r.d,list:[]}).list.push(r)});
+ const keys=Object.keys(groups);
+ h+=keys.length?keys.map(k=>{const g=groups[k];
+  return '<div class=bdgroup><h4>🏢 '+esc(g.d.name)+' <small>('+g.list.length+' سرير)</small></h4><div class=bdcards2>'
+   +g.list.map(r=>{const st=BED_ST[r.st.k],a=r.st.a,p=r.p;
+    const nights=a?stayCount(a.atInISO||a.dateIn,null).nights:0;
+    return '<div class="bedcard '+st.c+'" '+(a?'onclick="go(\'adm-'+a.id+'\')"':'onclick="admStartAt('+r.d.id+','+r.b.id+')"')+'>'
+     +'<div class=bc-top><b class=bc-no>'+esc(r.b.name)+'</b><span class="bc-st">'+st.t+'</span></div>'
+     +'<div class=bc-type>'+esc(r.rt.type||'بدون نوع')+' · <b>'+num(r.rt.price)+' ج</b>/ليلة</div>'
+     +(a?'<div class=bc-pt><b>'+esc(p?p.name:'—')+'</b><small>دخول '+fdate(a.dateIn)+' · '+nights+' ليالي</small>'
+        +'<small>'+esc(a.doctor||'—')+' · '+esc(payerTxt({payer:(p&&p.payerId)?'company':'cash',payerName:(p&&p.payerId)?(payerObj(s,p.payerId)||{}).name:''})||'نقدي')+'</small></div>'
+       :'<div class=bc-pt><small>'+(r.st.k==='clean'?'في انتظار التعقيم':(r.st.k==='oos'?'خارج الخدمة':'جاهزة للتنويم'))+'</small></div>')
+     +'<div class=bc-act>'
+     +(a?'<button class="add sm grey" onclick="event.stopPropagation();go(\'adm-'+a.id+'\')">الملف</button>':'')
+     +(!a&&r.st.k==='clean'?'<button class="add sm" onclick="event.stopPropagation();bedClean('+r.b.id+')">تم التعقيم</button>':'')
+     +(!a&&r.st.k==='free'?'<button class="add sm grey" onclick="event.stopPropagation();bedFlag('+r.b.id+',\'clean\')">تنظيف</button>':'')
+     +(!a&&r.st.k==='free'?'<button class="add sm grey" onclick="event.stopPropagation();bedFlag('+r.b.id+',\'oos\')">صيانة</button>':'')
+     +(!a&&r.st.k==='oos'?'<button class="add sm grey" onclick="event.stopPropagation();bedBack('+r.b.id+')">رجوع للخدمة</button>':'')
+     +'</div></div>'}).join('')
+   +'</div></div>'}).join(''):'<p class=hint>مفيش أسرّة مطابقة للفلتر. ضيف الأقسام والأسرّة من الإعدادات.</p>';
+ return h}
+window.printBoard=()=>{const s=store(),rows=boardRows(s);
+ const body=PRINT.tbl([{t:'القسم'},{t:'الغرفة'},{t:'النوع'},{t:'سعر الليلة'},{t:'الحالة'},{t:'المريض'},{t:'دخول'},{t:'ليالي'},{t:'الطبيب'}],
+  rows.map(r=>{const a=r.st.a,p=r.p;return [esc(r.d.name),esc(r.b.name),esc(r.rt.type||'—'),num(r.rt.price),
+   BED_ST[r.st.k].t,p?esc(p.name):'—',a?fdate(a.dateIn):'—',a?num(stayCount(a.atInISO||a.dateIn,null).nights):'—',a?esc(a.doctor||'—'):'—']}));
+ const busy=rows.filter(r=>r.st.k==='busy').length;
+ const html=PRINT.doc({title:'لوحة إشغال الغرف',sub:s.cfg.name,meta:['التاريخ : '+fdate(TODAY())+' — '+NOWT()],
+  body:body,totals:[{k:'إجمالي الأسرّة',v:rows.length},{k:'مشغول',v:busy},{k:'فاضي',v:rows.filter(r=>r.st.k==='free').length},
+   {k:'نسبة الإشغال %',v:rows.length?Math.round(busy/rows.length*100):0,grand:true}],
+  signs:['مسؤول الوردية','مدير التمريض']});
+ accPrint(html,'لوحة إشغال الغرف')};
 function admMapHTML(s){
  const beds=(s.beds||[]).filter(b=>b.active!==0);
  if(!beds.length)return '<p class=hint>لا توجد أسرّة مسجلة. أضف أقسامًا وأسرّة من الإعدادات.</p>';
@@ -4051,6 +4150,7 @@ function pageOf(r){if(!r)return 'today';
  if(r.startsWith('tl-'))return 'patients';
  if(r==='hr'||r==='emp-new'||r.startsWith('emp-'))return 'hr';
  if(r==='payroll'||r.startsWith('pay-')||r.startsWith('slip-'))return 'payroll';
+ if(r==='board')return 'inpatient';
  if(r==='bank-log')return 'banks';
  if(r==='books-check')return 'accounts';
  if(r==='accounts'||r.startsWith('acc-'))return 'accounts';
@@ -4155,6 +4255,7 @@ function render(){applyUI();
  else if(route.startsWith('pty-'))h=VPettyOne(+route.slice(4));
 
  else if(route.startsWith('q-'))h=VQualityRec(+route.slice(2));
+ else if(route==='board')h=VBoard();
  else if(route==='banks')h=VBank();
  else if(route==='bank-log')h=VBankLog();
  else if(route==='att')h=VAtt();
@@ -4870,7 +4971,15 @@ function VInv(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
  const pays=(s.pays||[]).filter(x=>x.invoice===v.id);
  const meta=['فاتورة رقم : <b>'+esc(v.no)+'</b>','التاريخ : '+fdate(v.date)]
   .concat(v.clinic?[esc(clinicName(s,v.clinic))]:[]);
- const pt='<div class=inv-pt><div>المريض : <b>'+esc(p?p.name:'—')+'</b></div>'
+ const adm=(s.admissions||[]).filter(a=>+a.patient===+v.patient).sort((a,b)=>String(b.dateIn).localeCompare(String(a.dateIn)))[0];
+ const admLine=adm?('<div class=inv-pt style="margin-top:6px">'
+   +'<div>القسم : <b>'+esc(deptName(s,adm.dept))+'</b></div>'
+   +'<div>السرير : <b>'+esc(bedName(s,adm.bed))+'</b>'+(adm.roomTypeName?' — '+esc(adm.roomTypeName):'')+'</div>'
+   +(adm.doctor?'<div>الطبيب المعالج : <b>'+esc(adm.doctor)+'</b></div>':'')
+   +'<div>دخول : '+fdate(adm.dateIn)+' '+esc(adm.atIn||'')+' — خروج : '+(adm.dateOut?fdate(adm.dateOut)+' '+esc(adm.atOut||''):'لم يخرج')+'</div>'
+   +((adm.nights||adm.days)?'<div>مدة الإقامة : <b>'+num(adm.nights)+' ليلة / '+num(adm.days)+' يوم</b></div>':'')
+   +'</div>'):'';
+ const pt=admLine+'<div class=inv-pt><div>المريض : <b>'+esc(p?p.name:'—')+'</b></div>'
   +(p&&p.no?'<div>ملف : <b>'+esc(p.no)+'</b></div>':'')
   +(p&&p.phone?'<div dir=ltr>'+esc(p.phone)+'</div>':'')
   +'<div>جهة الدفع : <b>'+esc(payerTxt(v))+'</b></div>'

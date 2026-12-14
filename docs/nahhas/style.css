@@ -907,3 +907,57 @@ h3 svg,.sec h3 svg,.mtop h3 svg{width:18px;height:18px;vertical-align:-3px;flex:
 .ordfbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .ordf{font-size:.8rem;padding:6px 10px;min-width:0;flex:0 0 auto;border-radius:8px}
 @media(max-width:520px){.ordf{font-size:.74rem;padding:5px 8px}}
+
+/* ===== 0.36.36: رأس متكرر في كل صفحة طباعة ===== */
+.doc-runhead{display:none}
+@media print{
+ .doc-runhead{display:block;position:fixed;top:0;right:0;left:0;font-size:11px;color:#333;
+  border-bottom:1px solid #999;padding-bottom:3px;margin-bottom:6px;background:#fff}
+ .doc{padding-top:26px}
+}
+
+/* ===== 0.36.36: لوحة إشغال الغرف ===== */
+.bdcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.bdc{border-radius:12px;padding:10px 12px;border:1px solid #e3e6ea;background:#fff}
+.bdc small{display:block;font-size:.72rem;color:#667085;margin-bottom:4px}
+.bdc b{font-size:1.5rem;line-height:1}
+.bdc-tot{border-color:#c7d2fe;background:#eef2ff}
+.bdc-busy{border-color:#fecaca;background:#fef2f2}.bdc-busy b{color:#b42318}
+.bdc-free{border-color:#bbf7d0;background:#f0fdf4}.bdc-free b{color:#15803d}
+.bdc-clean{border-color:#fed7aa;background:#fff7ed}.bdc-clean b{color:#c2410c}
+.bdc-oos{border-color:#d1d5db;background:#f3f4f6}.bdc-oos b{color:#4b5563}
+.bdc-pct{border-color:#bae6fd;background:#f0f9ff}.bdc-pct b{color:#0369a1}
+.bdgroup{margin:14px 0}
+.bdgroup h4{margin:0 0 8px;font-size:.95rem;color:#334155}
+.bdgroup h4 small{color:#94a3b8;font-weight:400}
+.bdcards2{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.bedcard{border:2px solid #e3e6ea;border-radius:14px;padding:10px 12px;cursor:pointer;background:#fff;
+ transition:transform .08s,box-shadow .12s;display:flex;flex-direction:column;gap:6px;min-height:118px}
+.bedcard:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(15,23,42,.12)}
+.bc-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.bc-no{font-size:1.05rem}
+.bc-st{font-size:.7rem;padding:2px 8px;border-radius:999px;background:#eef2f7;color:#334155;white-space:nowrap}
+.bc-type{font-size:.74rem;color:#475569}
+.bc-pt{display:flex;flex-direction:column;gap:2px;font-size:.78rem}
+.bc-pt small{color:#64748b;font-size:.72rem}
+.bc-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.bst-free{border-color:#22c55e;background:#f0fdf4}
+.bst-free .bc-st{background:#dcfce7;color:#15803d}
+.bst-busy{border-color:#ef4444;background:#fef2f2}
+.bst-busy .bc-st{background:#fee2e2;color:#b42318}
+.bst-clean{border-color:#f97316;background:#fff7ed}
+.bst-clean .bc-st{background:#ffedd5;color:#c2410c}
+.bst-oos{border-color:#9ca3af;background:#f3f4f6}
+.bst-oos .bc-st{background:#e5e7eb;color:#4b5563}
+@media(max-width:640px){
+ .bdcards2{grid-template-columns:1fr}
+ .bdc b{font-size:1.25rem}
+}
+@media print{
+ .bedcard{break-inside:avoid;border-color:#000!important;background:#fff!important}
+ .bc-st{background:#fff!important;border:1px solid #000;color:#000!important}
+ .bst-busy .bc-st::before{content:"● "}
+ .bst-free .bc-st::before{content:"○ "}
+ .bst-clean .bc-st::before{content:"◐ "}
+ .bst-oos .bc-st::before{content:"✕ "}
+}
