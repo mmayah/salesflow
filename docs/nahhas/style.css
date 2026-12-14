@@ -343,16 +343,27 @@ html.dense main{padding-top:14px}
   .cashier{display:block}
 }
 @page{
-  size:A4;margin:12mm 10mm 16mm 10mm;
+  size:A4;margin:14mm 10mm 16mm 10mm;
   @bottom-center{
     content:"صفحة " counter(page) " من " counter(pages);
     font-family:'Cairo',system-ui,Tahoma,sans-serif;font-size:9pt;color:#5a6478;
   }
 }
+/* 0.36.60: ورقة مطبوعة برأس متكرر — الرأس جوّه thead عشان يتكرر في كل صفحة */
+.doc-wrap{width:100%;border-collapse:collapse}
+.doc-wrap>thead>tr>td{border:0;padding:0}
+.doc-wrap>tbody>tr>td{border:0;padding:0;vertical-align:top}
 @media print{
-  .inv-tbl thead{display:table-header-group}
-  .inv-tbl tr{break-inside:avoid;page-break-inside:avoid}
-  .doc-foot{margin-top:6mm}
+  .doc-wrap>thead{display:table-header-group}
+  .doc-wrap>tbody>tr>td{padding-top:2mm}
+  /* 0.36.60: منع تقطيع أي سطر */
+    .inv-tbl{break-inside:auto}
+  .inv-tbl thead{display:table-header-group;break-inside:avoid}
+  .inv-tbl tr{break-inside:avoid;page-break-inside:avoid;break-after:auto}
+  .inv-tbl td,.inv-tbl th{break-inside:avoid}
+  .doc-ttl,.doc-sub{break-after:avoid}
+  .inv-tot,.inv-note,.inv-sign,.doc-foot{break-inside:avoid}
+  .doc-foot{margin-top:4mm}
 }
 
 /* ===== المستخدمين والصلاحيات ===== */
@@ -908,13 +919,8 @@ h3 svg,.sec h3 svg,.mtop h3 svg{width:18px;height:18px;vertical-align:-3px;flex:
 .ordf{font-size:.8rem;padding:6px 10px;min-width:0;flex:0 0 auto;border-radius:8px}
 @media(max-width:520px){.ordf{font-size:.74rem;padding:5px 8px}}
 
-/* ===== 0.36.36: رأس متكرر في كل صفحة طباعة ===== */
-.doc-runhead{display:none}
-@media print{
- .doc-runhead{display:block;position:fixed;top:0;right:0;left:0;font-size:11px;color:#333;
-  border-bottom:1px solid #999;padding-bottom:3px;margin-bottom:6px;background:#fff}
- .doc{padding-top:26px}
-}
+/* ===== 0.36.60: سطر الرأس بقى جزء من thead المتكرر — مفيش fixed ===== */
+.doc-runhead{font-size:11px;color:#333;border-bottom:1px solid #999;padding-bottom:3px;margin-bottom:4px}
 
 /* ===== 0.36.36: لوحة إشغال الغرف ===== */
 .bdcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
