@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.8';
+const APP_VER='0.36.9';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -255,7 +255,7 @@ async function ask(text,title,okText){if(!hasSwal())return confirm(text);
 
 /* ===== المستخدمين والصلاحيات (محلي، بكلمة سر مشفّرة) ===== */
 const UKEY='nahhas.users', SKEY='nahhas.session', HITER=150000;
-const PAGE_DEF=[['today','الرئيسية'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل والأشعة'],['materials','المشتريات'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['att','الحضور والانصراف'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','الشات'],['settings','الإعدادات']];
+const PAGE_DEF=[['today','الرئيسية'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل والأشعة'],['materials','المشتريات'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['att','الحضور والانصراف'],['shifts','الورديات'],['attimp','استيراد بصمات'],['attmobile','بصمة موبايل'],['attunmatched','بصمات غير مطابقة'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','الشات'],['settings','الإعدادات']];
 const ACT_DEF=[['patientEdit','إضافة / تعديل مريض'],['chargeAdd','تحميل خدمة على حساب المريض'],['medEdit','الملف الطبي (تشخيص/حساسية/خطة/موافقة)'],['incEdit','سجل الحوادث والأمراض المعدية'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','تقفيلة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poRecv','استلام مشتريات'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','مسير المرتبات'],['payerEdit','الشركات والتأمين'],['jrnlNew','قيد يدوي'],['jrnlDel','حذف قيد يدوي'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات'],['deptEdit','سجلات الأقسام (أصول/صيانة/جودة/حضانات/مشرحة/إسعاف)'],['cashEdit','الخزينة والبنوك'],['updateSys','تحديث البرنامج'],['refund','رد نقدي لمرتجع']];
 const ROLES={
  reception:{label:'استقبال',pages:['today','chat','patients','queue','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd','chargeAdd']},
@@ -1176,10 +1176,10 @@ function VHr(){const s=store(),t=TODAY();
    +'<button class="add sm" onclick="go(\'emp-'+x.id+'\')">ملف</button></div>').join(''):emptyAdd('لا توجد موظفين بعد.','موظف جديد','emp-new','empEdit');
  h+='</div>';
  return h}
-window.attIn=id=>{const s=store(),t=TODAY();if(attOf(s,id,t))return;
- s.att.push({id:nid(s,'att'),emp:+id,date:t,in:NOWT(),out:'',status:'present',by:(curUser()||{}).name||''});save(s);render();toast('تم التسجيل الحضور')};
-window.attOut=id=>{const s=store(),t=TODAY(),a=attOf(s,id,t);if(!a)return;
- a.out=NOWT();save(s);render();toast('تم التسجيل الانصراف')};
+window.attIn=id=>{const s=store(),t=TODAY();if(attPunches(s,id,t).length)return toast('فيه بصمة مسجلة بالفعل');
+ attPunchAdd(s,id,t,NOWT(),'manual','in');attApply(s,id,t);save(s);render();toast('تم تسجيل الحضور')};
+window.attOut=id=>{const s=store(),t=TODAY();if(!attPunches(s,id,t).length)return toast('سجّل الحضور الأول');
+ attPunchAdd(s,id,t,NOWT(),'manual','out',true);attApply(s,id,t);save(s);render();toast('تم تسجيل الانصراف')};
 
 function VEmpForm(id){const s=store(),x=id?empObj(s,id):null,isNew=!x;
  let h='<div class=crumb><a href="#" onclick="go(\'hr\');return false">← الموظفين</a></div>';
@@ -1192,6 +1192,8 @@ function VEmpForm(id){const s=store(),x=id?empObj(s,id):null,isNew=!x;
   +'<label class=fl>بدلات<input name=allow type=number min=0 step=1 inputmode=numeric value="'+(isNew?0:(+x.allow||0))+'"></label></div>'
   +'<div class=inl><label class=fl>الوحدة التنظيمية<select name=unit><option value=0>—</option>'+(s.units||[]).map(u=>'<option value="'+u.id+'"'+((!isNew&&+x.unit===+u.id)?' selected':'')+'>'+esc(u.name)+'</option>').join('')+'</select></label>'
   +'<label class=fl>المدير المباشر<select name=mgr><option value=0>—</option>'+(s.employees||[]).filter(e=>e.active!==false&&(!id||+e.id!==+id)).map(e=>'<option value="'+e.id+'"'+((!isNew&&+x.mgr===+e.id)?' selected':'')+'>'+esc(e.name)+'</option>').join('')+'</select></label></div>'
+  +'<div class=inl><label class=fl>كود الموظف (للبصمة)<input name=code value="'+(isNew?'':esc(x.code||''))+'" placeholder="101"></label>'
+  +'<label class=fl>الرقم السري للحضور (٤ أرقام)<input name=attPin inputmode=numeric maxlength=8 value="'+(isNew?'':esc(x.attPin||''))+'" placeholder="اختياري"></label></div>'
   +'<label class=fl>رصيد الإجازات السنوي (يوم)<input name=leaveBal type=number min=0 step=1 value="'+(isNew?21:(+x.leaveBal||0))+'" style="max-width:140px"></label>'
   +'<label>تاريخ التعيين<input name=hired type=date value="'+(isNew?TODAY():esc(x.hired||TODAY()))+'"></label>'
   +'<label>ملاحظات<textarea name=notes rows=2>'+(isNew?'':esc(x.notes||''))+'</textarea></label>'
@@ -1203,6 +1205,7 @@ window.empSave=(e,id)=>{e.preventDefault();if(!canAct('empEdit'))return toast('�
  if(!x){x={id:nid(s,'employees'),active:true,by:(curUser()||{}).name||''};s.employees.push(x)}
  x.name=name;x.job=String(f.job||'').trim();x.dept=+f.dept||0;x.phone=String(f.phone||'').trim();
  x.salary=+f.salary||0;x.allow=+f.allow||0;x.unit=+f.unit||0;x.mgr=+f.mgr||0;x.leaveBal=+f.leaveBal||0;x.hired=String(f.hired||TODAY());x.notes=String(f.notes||'').trim();
+ x.code=String(f.code||'').trim();x.attPin=String(f.attPin||'').trim();
  x.updated=TODAY();
  AUD(id?'edit':'add','موظف',x.id,(id?'تعديل ':'إضافة ')+x.name+(x.salary?' — مرتب '+num(x.salary):''));
  save(s);go(id?('emp-'+id):'hr');toast(id?'اتعدلت البيانات':'تمت الإضافة الموظف')};
@@ -1290,14 +1293,16 @@ function VPayroll(){const s=store(),m=payMonth;
    +'<div class=card><small>سلف مخصومة</small><b>'+num(payAdvTot(cur))+'</b></div>'
    +'<div class="card"><small>الحالة</small><b>'+(cur.lock?'🔒 معتمد':'✏ مفتوح')+'</b></div></div>';
   h+='<div class=sec><h3>مسير '+monName(m)+(cur.lock?' <span class=tag>معتمد — للقراءة فقط</span>':'')+'</h3>'
-   +'<table class=ptbl><tr><th>الموظف</th><th>أساسي</th><th>بدلات</th><th>إضافي</th><th>سلفة</th><th>خصم</th><th>الصافي</th><th>قسيمة</th></tr>'
-   +cur.rows.map(r=>'<tr><td><b>'+esc(r.name)+'</b></td><td>'+num(r.base)+'</td><td>'+num(r.allow)+'</td>'
+   +'<table class=ptbl><tr><th>الموظف</th><th>أساسي</th><th>بدلات</th><th>الحضور</th><th>إضافي</th><th>سلفة</th><th>خصم</th><th>الصافي</th><th>قسيمة</th></tr>'
+   +cur.rows.map(r=>{const am=attMonth(s,r.emp,m);
+    return '<tr><td><b>'+esc(r.name)+'</b></td><td>'+num(r.base)+'</td><td>'+num(r.allow)+'</td>'
+    +'<td><small>'+am.days+' يوم'+(am.late?' · تأخير '+am.late+' د':'')+(am.ot?' · إضافي '+am.ot+' د':'')+'</small></td>'
     +'<td>'+(ed?'<input type=number value="'+(+r.extra||0)+'" min=0 step=1 style="max-width:90px" onchange="payRow('+cur.id+','+r.emp+',\'extra\',this.value)">':num(r.extra))+'</td>'
     +'<td>'+(ed?'<input type=number value="'+(+r.advDed||0)+'" min=0 step=1 style="max-width:90px" onchange="payRow('+cur.id+','+r.emp+',\'advDed\',this.value)">':num(r.advDed))+'</td>'
     +'<td>'+(ed?'<input type=number value="'+(+r.other||0)+'" min=0 step=1 style="max-width:90px" onchange="payRow('+cur.id+','+r.emp+',\'other\',this.value)">'+(+r.ded?'<br><small class=hint>تأمينات/جزاءات: '+num(r.ded)+'</small>':''):num(payDed(r)-(+r.advDed||0)))+'</td>'
     +'<td><b>'+num(payNet(r))+'</b></td>'
-    +'<td><button class="add sm grey" onclick="go(\'slip-'+cur.id+'-'+r.emp+'\')">🧾</button></td></tr>').join('')
-   +'<tr><td><b>الإجمالي</b></td><td colspan=5></td><td><b>'+num(tot)+' ج</b></td><td></td></tr></table>'
+    +'<td><button class="add sm grey" onclick="go(\'slip-'+cur.id+'-'+r.emp+'\')">🧾</button></td></tr>'}).join('')
+   +'<tr><td><b>الإجمالي</b></td><td colspan=6></td><td><b>'+num(tot)+' ج</b></td><td></td></tr></table>'
    +'<div class=fbtns><button class="add sm" onclick="go(\'pay-'+cur.id+'\')">'+ICO.printer+' مسير للطباعة</button>'
    +(cur.lock?(canAct('payrollRun')?'<button class="add sm grey" onclick="payLock('+cur.id+',1)">🔓 فتح المسير</button>':'')
      :(canAct('payrollRun')?'<button class="add sm" onclick="payLock('+cur.id+',0)">🔒 اعتماد المسير</button>':''))
@@ -1768,13 +1773,13 @@ window.patCoverSet=(pid,v)=>{const s=store(),p=pat(s,pid);if(!p)return;
  p.cover=Math.max(0,Math.min(100,+v||0));save(s);render()};
 
 /* ===== التوجيه ===== */
-const TABS={today:'الرئيسية',patients:'المرضى',queue:'العيادات',inpatient:'الداخلي',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',insurance:'الشركات',claims:'المطالبات',hr:'الموظفين',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',pharmacy:'الصيدلية',accounts:'الحسابات',reports:'التقارير',incidents:'الحوادث',assets:'الأصول والإهلاك',maintenance:'الصيانة والأجهزة',quality:'الجودة',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',att:'الحضور والانصراف',units:'الهيكل التنظيمي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'الشات',settings:'الإعدادات',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
+const TABS={today:'الرئيسية',patients:'المرضى',queue:'العيادات',inpatient:'الداخلي',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',insurance:'الشركات',claims:'المطالبات',hr:'الموظفين',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',pharmacy:'الصيدلية',accounts:'الحسابات',reports:'التقارير',incidents:'الحوادث',assets:'الأصول والإهلاك',maintenance:'الصيانة والأجهزة',quality:'الجودة',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'الشات',settings:'الإعدادات',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
 
 /* ===== 0.36.0: الأقسام الكبيرة — كل قسم تحته شاشاته ===== */
 const GROUPS=[
  {k:'medical', t:'المرضى والعيادات', ic:'users', d:'المرضى · العيادات · الداخلي · التمريض · الطوارئ', items:['patients','queue','inpatient','nursing','er']},
  {k:'clinical',t:'الخدمات الطبية',  ic:'lab',   d:'العمليات · الطلبات · المعمل والأشعة · الحضانات · المشرحة', items:['or','orders','lab','incubators','morgue','meals']},
- {k:'hr',      t:'الموارد البشرية',  ic:'hr',    d:'الهيكل · الموظفين · الحضور · الإجازات · الإضافي · الجزاءات · المرتبات', items:['units','hr','att','empdocs','ins','leaves','ot','pen','payroll']},
+ {k:'hr',      t:'الموارد البشرية',  ic:'hr',    d:'الهيكل · الموظفين · الحضور · الإجازات · الإضافي · الجزاءات · المرتبات', items:['units','hr','att','shifts','empdocs','ins','leaves','ot','pen','payroll']},
  {k:'money',   t:'الحسابات والمالية', ic:'cash',  d:'الفواتير · الشركات · المطالبات · الخزينة والبنوك · العهد · الحسابات', items:['invoices','insurance','claims','banks','custody','accounts','ct','mkt']},
  {k:'store',   t:'المخازن والمشتريات', ic:'box',  d:'المخزون · الصيدلية · المشتريات', items:['stock','pharmacy','materials']},
  {k:'assets',  t:'الأصول والصيانة',  ic:'gear',  d:'الأصول والإهلاك · الصيانة والأجهزة · الإسعاف', items:['assets','maintenance','ambulance']},
@@ -1825,6 +1830,7 @@ function VReg(k){const R=REGS[k];if(!R)return '<div class=panel><p class=hint>ا
  let h='<div class=mtop><h3>'+ICO[R.ico]+' '+esc(R.t)+'</h3>'
   +(canAct('deptEdit')?'<button class=add onclick="regAdd(\''+k+'\')">➕ إضافة</button>':'')+'</div>';
  h+='<p class=hint>'+esc(R.d)+'</p>';
+ if(regFormK===k)h+=regFormHTML(k);
  const list=regList(k);
  h+='<div class=cards><div class=card><small>عدد السجلات</small><b>'+list.length+'</b></div>'
   +(k==='assets'?'<div class=card><small>إجمالي القيمة</small><b>'+num(list.reduce((t,x)=>t+(+x.cost||0),0))+'</b></div>'
@@ -1836,28 +1842,45 @@ function VReg(k){const R=REGS[k];if(!R)return '<div class=panel><p class=hint>ا
  h+='<div class=sec>'+regTable(k)+'</div>';
  h+='<div class="panel noprint"><button class="add sm" onclick="regPrint(\''+k+'\')">'+ICO.printer+' طباعة A4</button></div>';
  return h}
-window.regAdd=async k=>{const R=REGS[k];if(!R)return;
+/* 0.36.9: إضافة السجل في نموذج واحد بدل صناديق متتابعة */
+let regFormK=null;
+const regOptsFor=(k,key)=>{const st=store();
+ if(key==='status')return ['مفتوح','شغال','مغلق','تم'];
+ if(key==='kind')return k==='maintenance'?['وقائية','إصلاح']:['جولة','شكوى','مؤشر'];
+ if(key==='unit')return (st.units||[]).map(u=>u.name).concat((st.departments||[]).map(d=>d.name)).filter(Boolean);
+ if(key==='dept')return (st.departments||[]).map(d=>d.name).filter(Boolean);
+ if(key==='doctor')return (st.doctors||[]).map(d=>d.name).concat((st.employees||[]).filter(e=>/دكتور|طبيب/.test(String(e.job||''))).map(e=>e.name));
+ if(key==='tech')return (st.maintenance||[]).map(x=>x.tech).filter(Boolean);
+ if(key==='device')return (st.assets||[]).map(a=>a.name).filter(Boolean).concat((st.maintenance||[]).map(x=>x.device).filter(Boolean));
+ if(key==='patient')return (st.patients||[]).slice(-200).map(p=>p.name).filter(Boolean);
+ if(key==='cause')return ['هبوط حاد في الدورة الدموية','فشل تنفسي','جلطة قلبية','نزيف دماغي','فشل كلوي','أخرى'];
+ if(key==='driver')return (st.employees||[]).filter(e=>/سواق|سائق/.test(String(e.job||''))).map(e=>e.name);
+ if(key==='car')return (st.ambulance||[]).map(x=>x.car).filter(Boolean);
+ return null};
+function regFormHTML(k){const R=REGS[k];if(!R)return '';
+ let h='<form class=fcard onsubmit="regSave(event,\''+k+'\')"><h3>➕ إضافة — '+esc(R.t)+'</h3>';
+ for(const [key,label,type] of R.f){
+  const opts=regOptsFor(k,key);
+  if(opts&&opts.length)h+='<label>'+esc(label)+'<select name="'+key+'">'+opts.map(o=>'<option>'+esc(o)+'</option>').join('')+'</select></label>';
+  else if(type==='d')h+='<label>'+esc(label)+'<input type=date name="'+key+'" value="'+TODAY()+'"></label>';
+  else if(type==='n')h+='<label>'+esc(label)+'<input type=number step=any min=0 name="'+key+'"></label>';
+  else h+='<label>'+esc(label)+'<input name="'+key+'" autocomplete=off></label>'}
+ h+='<div class=fbtns><button class=add>حفظ</button> <button type=button class="add sm grey" onclick="regCancel()">إلغاء</button></div></form>';
+ return h}
+window.regAdd=k=>{const R=REGS[k];if(!R)return;
  if(!canAct('deptEdit'))return toast('غير مسموح لك بالإضافة');
- const st=store();
- const optsFor=(key)=>{
-  if(key==='status')return ['مفتوح','شغال','مغلق','تم'];
-  if(key==='kind')return k==='maintenance'?['وقائية','إصلاح']:['جولة','شكوى','مؤشر'];
-  if(key==='unit'||key==='dept')return (st.units||[]).map(u=>u.name).concat((st.departments||[]).map(d=>d.name));
-  if(key==='doctor')return (st.doctors||[]).map(d=>d.name).concat((st.employees||[]).filter(e=>/دكتور|طبيب/.test(String(e.job||''))).map(e=>e.name));
-  if(key==='tech')return (st.maintenance||[]).map(x=>x.tech).filter(Boolean);
-  if(key==='device')return (st.assets||[]).map(a=>a.name).filter(Boolean).concat((st.maintenance||[]).map(x=>x.device).filter(Boolean));
-  if(key==='patient')return (st.patients||[]).slice(-200).map(p=>p.name).filter(Boolean);
-  if(key==='cause')return ['هبوط حاد في الدورة الدموية','فشل تنفسي','جلطة قلبية','نزيف دماغي','فشل كلوي','أخرى'];
-  return null};
- const o={};for(const [key,label,type] of R.f){
-  const opts=optsFor(key);
-  const v=opts&&opts.length?await promptSel(label,opts,opts[0]):await prompt2(label,type==='d'?TODAY():'');
-  if(v===null)return;
-  o[key]=type==='n'?(+String(v).replace(/[^0-9.]/g,'')||0):String(v).trim()}
+ regFormK=k;render();setTimeout(()=>{const el=document.querySelector('.fcard input,.fcard select');if(el)el.focus()},60)};
+window.regCancel=()=>{regFormK=null;render()};
+window.regSave=async(ev,k)=>{ev.preventDefault();const R=REGS[k];if(!R)return;
+ if(!canAct('deptEdit'))return toast('غير مسموح لك بالإضافة');
+ const f=Object.fromEntries(new FormData(ev.target)),o={};
+ for(const [key,label,type] of R.f){
+  const raw=f[key]===undefined?'':String(f[key]).trim();
+  o[key]=type==='n'?(+raw.replace(/[^0-9.]/g,'')||0):raw}
  if(!Object.values(o).some(v=>v!==''&&v!==0))return warn('لا توجد بيانات','الإضافة');
  const s=store();if(!s[k])s[k]=[];
  s[k].push(Object.assign({id:nid(s,k),at:NOWT(),by:(curUser()||{}).name||''},o));
- save(s);render();toast('تمت الإضافة السجل')};
+ save(s);regFormK=null;render();toast('تمت الإضافة السجل')};
 window.regDel=async(k,id)=>{const s=store(),x=(s[k]||[]).find(y=>+y.id===id);if(!x)return;
  if(!canAct('deptEdit'))return toast('غير مسموح');
  if(!(await ask('السجل هيتشال من القائمة (بيتحفظ في المحذوفات).','حذف السجل؟','احذف')))return;
@@ -1921,27 +1944,17 @@ function admOcc(s){
  const beds=(s.beds||[]).filter(b=>b.active!==0);
  const used=beds.filter(b=>admAtBed(s,b.id)).length;
  return {total:beds.length,used,free:beds.length-used,pct:beds.length?Math.round(used/beds.length*100):0}}
-window.admTransfer=async id=>{const s=store(),a=(s.admissions||[]).find(x=>+x.id===+id);
- if(!a||!canAct('admit'))return toast('غير مسموح');
- const deps=s.departments||[];
- if(!deps.length)return warn('لا توجد أقسام','الأقسام');
- const cur=deptName(s,a.dept)||'—';
- const dep=await promptSel('القسم الجديد (الحالي: '+cur+')',deps.map(d=>d.name),cur);
- if(dep===null)return;
- const d=deps.find(x=>x.name===dep);if(!d)return;
- const free=admFreeBeds(s,d.id);
- if(!free.length)return warn('لا توجد أسرّة فاضية في '+dep,'السرير');
- const bn=await promptSel('السرير',free.map(b=>b.name),free[0].name);
- if(bn===null)return;
- const bed=free.find(b=>b.name===bn);if(!bed)return;
- const fromBed=bedName(s,a.bed)||'—';
- if(!(await ask('نقل المريض من '+cur+' / '+fromBed+' إلى '+dep+' / '+bn+'؟','نقل مريض','انقل')))return;
- a.moves=a.moves||[];
- a.moves.push({at:NOWT(),date:TODAY(),fromDept:+a.dept||0,fromBed:+a.bed||0,toDept:+d.id,toBed:+bed.id,
-  by:(curUser()||{}).name||''});
- a.dept=+d.id;a.bed=+bed.id;a.transferAt=NOWT();
- AUD('edit','نقل مريض',a.id,'نقل من '+cur+'/'+fromBed+' إلى '+dep+'/'+bn);
- save(s);render();toast('تم نقل المريض إلى '+dep+' / '+bn)};
+/* 0.36.9: مسار نقل واحد — الزرار بيفتح شاشة النقل نفسها */
+window.admTransfer=id=>{go('admtra-'+id)};
+function admTrBedOpts(s,a,dept){
+ const beds=(s.beds||[]).filter(b=>b.active!==0&&+b.dept===+dept);
+ if(!beds.length)return '<option value="">لا توجد أسرّة في القسم</option>';
+ return beds.map(b=>{const occ=admAtBed(s,b.id),isCur=+b.id===+a.bed;
+  const pp=occ?pat(s,occ.patient):null;
+  const lbl=b.name+(isCur?' — السرير الحالي':occ?' — مشغول: '+((pp&&pp.name)||''):' — فاضي');
+  return '<option value="'+b.id+'"'+(occ&&!isCur?' disabled':'')+(isCur?' selected':'')+'>'+esc(lbl)+'</option>'}).join('')}
+window.admTrDept=(dept,id)=>{const s=store(),a=admById(s,id);if(!a)return;
+ const el=document.getElementById('trBed');if(el)el.innerHTML=admTrBedOpts(s,a,dept)};
 window.admStartAt=(dept,bed)=>{PK.adm.pid=0;admDept=+dept;admBed=+bed;go('adm-new')};
 function admMapHTML(s){
  const beds=(s.beds||[]).filter(b=>b.active!==0);
@@ -2494,29 +2507,413 @@ window.printMkt=()=>{const s=store(),items=(s.mktItems||[]).filter(x=>!x.deleted
   +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
-function VAtt(){const s=store(),t=TODAY(),m=MONTH();
- const emps=(s.employees||[]).filter(e=>!e.left);
- const today=(s.att||[]).filter(a=>a.date===t);
- const present=today.filter(a=>a.status==='present').length;
- let h='<div class=mtop><h3>'+ICO.hr+' الحضور والانصراف</h3></div>';
- h+='<div class=cards><div class=card><small>الموظفين</small><b>'+emps.length+'</b></div>'
-  +'<div class=card><small>حاضر اليوم</small><b>'+present+'</b></div>'
-  +'<div class=card><small>غياب اليوم</small><b>'+Math.max(0,emps.length-present)+'</b></div>'
-  +'<div class=card><small>الشهر</small><b>'+mname(m)+'</b></div></div>';
- h+='<div class=sec><h3>حضور اليوم — '+fdate(t)+'</h3>';
- h+=today.length?'<table class=ptbl><tr><th>الموظف</th><th>حضور</th><th>انصراف</th><th>الحالة</th></tr>'
-  +today.map(a=>{const e=(s.employees||[]).find(x=>+x.id===+a.emp)||{};
-   return '<tr><td><b>'+esc(e.name||'—')+'</b></td><td dir=ltr>'+esc(a.in||'—')+'</td><td dir=ltr>'+esc(a.out||'—')+'</td>'
-   +'<td>'+(a.status==='present'?'حاضر':esc(a.status||''))+'</td></tr>'}).join('')+'</table>'
-  :'<p class=hint>لا توجد تسجيل حضور اليوم.</p>';
- h+='</div><div class=sec><h3>ملخص الشهر — '+mname(m)+'</h3>';
- h+=emps.length?'<table class=ptbl><tr><th>الموظف</th><th>أيام حضور</th><th>أيام الشهر</th><th>تسجيل اليوم</th></tr>'
-  +emps.map(e=>{const a=attOf(s,e.id,t);
-   return '<tr><td>'+esc(e.name)+'</td><td><b>'+attInMonth(s,e.id,m)+'</b></td><td>'+new Date(+m.slice(0,4),+m.slice(5,7),0).getDate()+'</td>'
-   +'<td>'+(canAct('attMark')?(a?'<button class="add sm grey" onclick="attOut('+e.id+')">انصراف</button>':'<button class="add sm" onclick="attIn('+e.id+')">حاضر</button>'):'—')+'</td></tr>'}).join('')+'</table>'
-  :'<p class=hint>لا توجد موظفين مسجلين.</p>';
- h+='</div><div class="panel noprint"><button class="add sm" onclick="printAtt()">'+ICO.printer+' طباعة A4</button></div>';
+
+/* ===== 0.36.9: جدول الورديات (تعريفات + توزيع شهري + قواعد راحة + تبديل + طباعة) ===== */
+const SH_DEF=[{id:1,name:'صباحي',from:'08:00',to:'16:00'},{id:2,name:'مسائي',from:'16:00',to:'00:00'},{id:3,name:'ليلي',from:'00:00',to:'08:00'}];
+const SH_DAYS=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+const SH_MAX_WEEK=48;
+function shDefs(s){if(!Array.isArray(s.shifts)||!s.shifts.length)s.shifts=SH_DEF.map(x=>Object.assign({},x,{depts:[]}));return s.shifts}
+const shMin=t=>{const p=String(t||'0:0').split(':');return (+p[0]||0)*60+(+p[1]||0)};
+function shHours(from,to){let d=shMin(to)-shMin(from);if(d<=0)d+=1440;return Math.round(d/6)/10}
+function shAddDays(d,n){const dt=new Date(d+'T00:00:00');dt.setDate(dt.getDate()+n);return dt.getFullYear()+'-'+pad2(dt.getMonth()+1)+'-'+pad2(dt.getDate())}
+function shWeekStart(d){const dt=new Date(d+'T00:00:00');const back=(dt.getDay()+1)%7;dt.setDate(dt.getDate()-back);return dt.getFullYear()+'-'+pad2(dt.getMonth()+1)+'-'+pad2(dt.getDate())}
+function shFor(s,emp,date){return (s.shiftAssign||[]).find(a=>+a.emp===+emp&&a.date===date)||null}
+function shSet(s,emp,date,shift,dept){if(!Array.isArray(s.shiftAssign))s.shiftAssign=[];
+ const ex=shFor(s,emp,date);
+ if(!shift){if(ex)s.shiftAssign=s.shiftAssign.filter(a=>a!==ex);return}
+ if(ex){ex.shift=+shift;ex.dept=+dept||ex.dept;ex.by=(curUser()||{}).name||'';ex.at=NOWT();return}
+ s.shiftAssign.push({id:nid(s,'shiftAssign'),emp:+emp,date:date,shift:+shift,dept:+dept||0,by:(curUser()||{}).name||'',at:NOWT()})}
+function shRuleWarn(s,emp,date,shift){
+ const w=[],defs=shDefs(s),def=defs.find(x=>+x.id===+shift)||{};
+ const same=(s.shiftAssign||[]).filter(a=>+a.emp===+emp&&a.date===date&&+a.shift!==+shift);
+ if(same.length)w.push('الموظف عليه وردية أخرى في نفس اليوم');
+ const prev=shFor(s,emp,shAddDays(date,-1)),pd=prev?defs.find(x=>+x.id===+prev.shift):null;
+ if(pd&&pd.to&&def.from){let gap=shMin(def.from)-shMin(pd.to);if(gap<=0)gap+=1440;
+  if(gap<8*60)w.push('راحة '+Math.round(gap/6)/10+' ساعة فقط بعد وردية أمس (المطلوب ٨)')}
+ let hrs=0;const ws=shWeekStart(date);
+ for(let i=0;i<7;i++){const a=shFor(s,emp,shAddDays(ws,i));if(!a||+a.shift===+shift)continue;
+  const dd=defs.find(x=>+x.id===+a.shift);if(dd)hrs+=shHours(dd.from,dd.to)}
+ hrs+=shHours(def.from,def.to);
+ if(hrs>SH_MAX_WEEK)w.push('ساعات الأسبوع '+hrs+' ساعة (الحد '+SH_MAX_WEEK+')');
+ return w}
+const SHG={dept:0,week:''};
+function shEmps(s,dept){const all=(s.employees||[]).filter(e=>!e.left);
+ if(!dept)return all;const m=all.filter(e=>+e.dept===+dept);return m.length?m:all}
+function VShifts(){const s=store(),defs=shDefs(s),deps=s.departments||[];
+ let h='<div class=mtop><h3>'+ICO.clock+' جدول الورديات</h3>'
+  +(canAct('deptEdit')?'<button class=add onclick="shDefAdd()">➕ وردية جديدة</button>':'')+'</div>';
+ h+='<p class=hint>الورديات بتتعرّف مرة واحدة، وبعدها توزّع الموظفين على الأيام. القواعد بتتحقق تلقائيًا: مفيش ورديتين في نفس اليوم، راحة ٨ ساعات على الأقل بين الورديات، والحد الأسبوعي '+SH_MAX_WEEK+' ساعة.</p>';
+ h+='<div class=cards><div class=card><small>الورديات</small><b>'+defs.length+'</b></div>'
+  +'<div class=card><small>أسابيع موزّعة</small><b>'+[...new Set((s.shiftAssign||[]).map(a=>shWeekStart(a.date)))].length+'</b></div>'
+  +'<div class=card><small>طلبات تبديل معلقة</small><b>'+(s.shiftSwap||[]).filter(x=>x.status==='pending').length+'</b></div></div>';
+ h+='<div class=sec><h3>تعريف الورديات</h3><table class=ptbl><tr><th>الوردية</th><th>من</th><th>إلى</th><th>الساعات</th><th>الأقسام</th><th></th></tr>'
+  +defs.map(d=>'<tr><td><b>'+esc(d.name)+'</b></td><td dir=ltr>'+esc(d.from)+'</td><td dir=ltr>'+esc(d.to)+'</td><td>'+shHours(d.from,d.to)+'</td>'
+   +'<td>'+(d.depts&&d.depts.length?esc(d.depts.map(x=>deptName(s,x)||'').filter(Boolean).join(' · ')):'كل الأقسام')+'</td>'
+   +'<td>'+(canAct('deptEdit')?'<button class="add sm grey" onclick="shDefEdit('+d.id+')">تعديل</button>':'')+'</td></tr>').join('')+'</table></div>';
+ h+='<div class="panel noprint"><button class="add sm" onclick="go(\'shiftgrid\')">📅 توزيع الورديات وطباعة الجدول</button> <button class="add sm grey" onclick="go(\'shiftswap\')">🔄 طلبات التبديل</button></div>';
  return h}
+window.shDefAdd=async()=>{const s=store();if(!canAct('deptEdit'))return toast('غير مسموح');
+ const name=await prompt2('اسم الوردية (مثال: صباحي)','');if(name===null)return;if(!String(name).trim())return warn('أدخل الاسم','الوردية');
+ const from=await prompt2('بداية الوردية (ساعة:دقيقة)','08:00');if(from===null)return;
+ const to=await prompt2('نهاية الوردية (ساعة:دقيقة)','16:00');if(to===null)return;
+ if(!/^\d{1,2}:\d{2}$/.test(String(from))||!/^\d{1,2}:\d{2}$/.test(String(to)))return warn('اكتب الوقت بصيغة 08:00','الوقت');
+ const st=store();shDefs(st);st.shifts.push({id:nid(st,'shifts'),name:String(name).trim(),from:String(from),to:String(to),depts:[]});
+ save(st);render();toast('تمت إضافة الوردية')};
+window.shDefEdit=async id=>{const s=store(),d=shDefs(s).find(x=>+x.id===+id);if(!d)return;
+ if(!canAct('deptEdit'))return toast('غير مسموح');
+ const name=await prompt2('اسم الوردية',d.name);if(name===null)return;
+ const from=await prompt2('البداية',d.from);if(from===null)return;
+ const to=await prompt2('النهاية',d.to);if(to===null)return;
+ d.name=String(name).trim()||d.name;d.from=String(from);d.to=String(to);save(s);render();toast('تم التعديل')};
+function VShiftGrid(){const s=store(),defs=shDefs(s),deps=s.departments||[];
+ if(!SHG.week)SHG.week=shWeekStart(TODAY());
+ if(!SHG.dept)SHG.dept=(deps[0]||{}).id||0;
+ const ws=SHG.week,emps=shEmps(s,SHG.dept),days=[];
+ for(let i=0;i<7;i++)days.push(shAddDays(ws,i));
+ let h='<div class=mtop><h3>'+ICO.clock+' توزيع الورديات — أسبوع '+fdate(ws)+'</h3></div>';
+ h+='<div class=sec><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">'
+  +'<label style="margin:0">القسم<select onchange="shGridDept(this.value)"><option value=0>كل الأقسام</option>'
+  +deps.map(d=>'<option value="'+d.id+'"'+(+SHG.dept===+d.id?' selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'
+  +'<button class="add sm grey" onclick="shGridMove(-7)">◀ الأسبوع السابق</button>'
+  +'<button class="add sm grey" onclick="shGridMove(7)">الأسبوع التالي ▶</button>'
+  +'<button class="add sm grey" onclick="shGridToday()">هذا الأسبوع</button>'
+  +(canAct('deptEdit')?'<button class="add sm" onclick="shCopyPrev()">📋 نسخ الأسبوع السابق</button>':'')
+  +'<button class="add sm" onclick="shPrintWeek()">'+ICO.printer+' طباعة الأسبوع A4</button></div></div>';
+ h+='<div class=sec><table class=ptbl style="font-size:12px"><tr><th style="min-width:120px">الموظف</th>'
+  +days.map((d,i)=>'<th>'+SH_DAYS[i]+'<br><small>'+fdate(d).slice(0,5)+'</small></th>').join('')+'</tr>';
+ h+=emps.length?emps.map(e=>'<tr><td><b>'+esc(e.name)+'</b></td>'+days.map(d=>{
+   const a=shFor(s,e.id,d),df=a?defs.find(x=>+x.id===+a.shift):null;
+   const warnTxt=df?shRuleWarn(s,e.id,d,df.id).length:'';
+   return '<td style="cursor:pointer'+(df?'':'')+'" onclick="shCell('+e.id+',\''+d+'\')">'
+    +(df?'<b>'+esc(df.name)+'</b>'+(warnTxt?' <span style="color:#b45309">⚠</span>':'')+'<br><small dir=ltr>'+esc(df.from)+'-'+esc(df.to)+'</small>':'<span style="color:#94a3b8">—</span>')+'</td>'}).join('')+'</tr>').join('')
+  :'<tr><td colspan=8 class=hint>لا يوجد موظفين في هذا القسم.</td></tr>';
+ h+='</table><p class=hint>اضغط على أي خانة عشان تختار الوردية أو «راحة».</p></div>';
+ h+='<div class=sec><h3>تغطية الأيام</h3><table class=ptbl><tr><th>الوردية</th>'+days.map((d,i)=>'<th>'+SH_DAYS[i]+'</th>').join('')+'</tr>'
+  +defs.map(df=>'<tr><td><b>'+esc(df.name)+'</b></td>'+days.map(d=>{const n=(s.shiftAssign||[]).filter(a=>a.date===d&&+a.shift===+df.id&&emps.some(e=>+e.id===+a.emp)).length;
+    return '<td'+(n?'':' style="color:#b91c1c"')+'>'+n+'</td>'}).join('')+'</tr>').join('')+'</table></div>';
+ return h}
+window.shGridDept=v=>{SHG.dept=+v||0;render()};
+window.shGridMove=n=>{SHG.week=shAddDays(SHG.week,+n);render()};
+window.shGridToday=()=>{SHG.week=shWeekStart(TODAY());render()};
+window.shCell=async(emp,date)=>{const s=store();
+ if(!canAct('deptEdit'))return toast('غير مسموح');
+ const defs=shDefs(s),cur=shFor(s,emp,date);
+ const opts=defs.map(d=>d.name).concat(['راحة']).concat(cur?'إلغاء التوزيع':'');
+ const pick=await promptSel('الوردية — '+((s.employees||[]).find(e=>+e.id===+emp)||{}).name+' · '+fdate(date),opts,cur?(defs.find(d=>+d.id===+cur.shift)||{}).name||'راحة':'راحة');
+ if(pick===null)return;
+ if(pick==='إلغاء التوزيع'){shSet(s,emp,date,0,SHG.dept);save(s);render();return toast('اتشال التوزيع')}
+ if(pick==='راحة'){shSet(s,emp,date,0,SHG.dept);save(s);render();return toast('يوم راحة')}
+ const df=defs.find(d=>d.name===pick);if(!df)return;
+ const w=shRuleWarn(s,emp,date,df.id);
+ if(w.length){const ok=await ask('تحذير:<br>'+w.join('<br>')+'<br><br>تحفظ برضه؟','قواعد الراحة','احفظ');if(!ok)return}
+ shSet(s,emp,date,df.id,SHG.dept);save(s);render();toast('تم التوزيع')};
+window.shCopyPrev=async()=>{const s=store();if(!canAct('deptEdit'))return toast('غير مسموح');
+ const prev=shAddDays(SHG.week,-7),emps=shEmps(s,SHG.dept);
+ const src=(s.shiftAssign||[]).filter(a=>a.date>=prev&&a.date<=shAddDays(prev,6)&&emps.some(e=>+e.id===+a.emp));
+ if(!src.length)return warn('الأسبوع السابق فاضي — مفيش حاجة تتنقل','نسخ الأسبوع');
+ if(!(await ask('هيتم نسخ '+src.length+' توزيع من أسبوع '+fdate(prev)+' لهذا الأسبوع. الموجود هيتغيّر.','نسخ الأسبوع السابق؟','انسخ')))return;
+ let n=0;src.forEach(a=>{const nd=shAddDays(a.date,7);shSet(s,a.emp,nd,a.shift,a.dept||SHG.dept);n++});
+ save(s);render();toast('اتنسخ '+n+' توزيع')};
+window.shPrintWeek=()=>{const s=store(),defs=shDefs(s),emps=shEmps(s,SHG.dept),ws=SHG.week,days=[];
+ for(let i=0;i<7;i++)days.push(shAddDays(ws,i));
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ const head=['الموظف'].concat(days.map((d,i)=>SH_DAYS[i]+' '+fdate(d).slice(0,5)));
+ const rows=emps.map(e=>[esc(e.name)].concat(days.map(d=>{const a=shFor(s,e.id,d),df=a?defs.find(x=>+x.id===+a.shift):null;
+   return df?esc(df.name)+'<br><small dir=ltr>'+esc(df.from)+'-'+esc(df.to)+'</small>':'راحة'})));
+ const body='<table class="inv-tbl"><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'
+  +rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>جدول الورديات</title><link rel=stylesheet href="style.css"></head><body>'
+  +PRINT.doc({title:'جدول الورديات — '+deptName(s,SHG.dept),sub:'أسبوع '+fdate(ws)+' إلى '+fdate(days[6]),body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+function VShiftSwap(){const s=store(),defs=shDefs(s);
+ if(!Array.isArray(s.shiftSwap))s.shiftSwap=[];
+ const emps=(s.employees||[]).filter(e=>!e.left),list=s.shiftSwap.slice().reverse();
+ let h='<div class=mtop><h3>🔄 طلبات تبديل الورديات</h3>'
+  +(canAct('deptEdit')?'<button class=add onclick="shSwapNew()">➕ طلب تبديل</button>':'')+'</div>';
+ h+='<p class=hint>الطلب بيفضل «معلّق» لحد ما المدير يوافق، والموافقة بتطبّق التبديل فعليًا على الجدول وبتتسجل في سجل التدقيق.</p>';
+ h+=list.length?'<table class=ptbl><tr><th>الموظف</th><th>يومه</th><th>مع</th><th>يوم الطرف التاني</th><th>الحالة</th><th></th></tr>'
+  +list.map(x=>{const e1=emps.find(e=>+e.id===+x.emp)||{},e2=emps.find(e=>+e.id===+x.withEmp)||{};
+   return '<tr><td>'+esc(e1.name||'—')+'</td><td>'+fdate(x.date)+'</td><td>'+esc(e2.name||'—')+'</td><td>'+fdate(x.withDate)+'</td>'
+   +'<td>'+(x.status==='pending'?'<b style="color:#b45309">معلّق</b>':x.status==='approved'?'<b style="color:#15803d">تمت الموافقة</b>':'<span style="color:#b91c1c">مرفوض</span>')+'</td>'
+   +'<td>'+(x.status==='pending'&&canAct('deptEdit')?'<button class="add sm" onclick="shSwapDecide('+x.id+',1)">موافقة</button> <button class="add sm grey" onclick="shSwapDecide('+x.id+',0)">رفض</button>':'')+'</td></tr>'}).join('')+'</table>'
+  :'<p class=hint>لا توجد طلبات تبديل.</p>';
+ return h}
+window.shSwapNew=async()=>{const s=store(),emps=(s.employees||[]).filter(e=>!e.left);
+ if(!canAct('deptEdit'))return toast('غير مسموح');
+ if(emps.length<2)return warn('محتاج موظفين اتنين على الأقل','تبديل');
+ const n1=await promptSel('الموظف الأول',emps.map(e=>e.name),emps[0].name);if(n1===null)return;
+ const e1=emps.find(e=>e.name===n1);if(!e1)return;
+ const d1=await prompt2('يومه (سنة-شهر-يوم)',TODAY());if(d1===null)return;
+ const n2=await promptSel('يتبدل مع',emps.filter(e=>+e.id!==+e1.id).map(e=>e.name),'');
+ if(n2===null)return;const e2=emps.find(e=>e.name===n2);if(!e2)return;
+ const d2=await prompt2('يوم الطرف التاني',String(d1));if(d2===null)return;
+ const st=store();if(!Array.isArray(st.shiftSwap))st.shiftSwap=[];
+ st.shiftSwap.push({id:nid(st,'shiftSwap'),emp:+e1.id,date:String(d1).slice(0,10),withEmp:+e2.id,withDate:String(d2).slice(0,10),
+  status:'pending',by:(curUser()||{}).name||'',at:NOWT()});
+ save(st);render();toast('اتسجل الطلب — مستني موافقة المدير')};
+window.shSwapDecide=async(id,ok)=>{const s=store(),x=(s.shiftSwap||[]).find(y=>+y.id===+id);if(!x)return;
+ if(!canAct('deptEdit'))return toast('غير مسموح');
+ if(ok){
+  const a1=shFor(s,x.emp,x.date),a2=shFor(s,x.withEmp,x.withDate);
+  if(!a1&&!a2)return warn('مفيش ورديات متسجلة في اليومين دول','تبديل');
+  const s1=a1?a1.shift:0,s2=a2?a2.shift:0,d1=a1?a1.dept:0,d2=a2?a2.dept:0;
+  shSet(s,x.emp,x.date,s2,d2||d1);shSet(s,x.withEmp,x.withDate,s1,d1||d2);
+  x.status='approved';x.decidedBy=(curUser()||{}).name||'';x.decidedAt=NOWT();
+  AUD('edit','تبديل وردية',x.id,'موافقة على تبديل بين الموظف '+x.emp+' والموظف '+x.withEmp);
+ } else {x.status='rejected';x.decidedBy=(curUser()||{}).name||'';x.decidedAt=NOWT();
+  AUD('edit','تبديل وردية',x.id,'رفض طلب تبديل')}
+ save(s);render();toast(ok?'تمت الموافقة والتطبيق':'اترفض')};
+
+/* ===== 0.36.9: الحضور والانصراف — ٣ قنوات (جهاز / ملف / موبايل أو QR) ===== */
+const ATT_SRC={device:'جهاز البصمة',file:'ملف مستورد',manual:'يدوي',mobile:'موبايل',qr:'QR'};
+function attCfg(s){if(!s.cfg||typeof s.cfg!=='object')s.cfg={};
+ if(!s.cfg.att||typeof s.cfg.att!=='object')s.cfg.att={};
+ const c=s.cfg.att;
+ if(c.device===undefined)c.device=0;if(c.file===undefined)c.file=1;
+ if(c.mobile===undefined)c.mobile=1;if(c.qr===undefined)c.qr=0;
+ if(c.grace===undefined)c.grace=15;if(c.otGrace===undefined)c.otGrace=15;
+ if(!c.devicePort)c.devicePort=4370;if(c.deviceIp===undefined)c.deviceIp='';if(c.devModel===undefined)c.devModel='';
+ return c}
+function attPunchAdd(s,emp,date,time,src,raw,force){if(!Array.isArray(s.attPunch))s.attPunch=[];
+ const t=String(time).slice(0,5);
+ if(!force&&(s.attPunch||[]).some(p=>+p.emp===+emp&&p.date===date&&String(p.time).slice(0,5)===t))return false;
+ s.attPunch.push({id:nid(s,'attPunch'),emp:+emp,date:date,time:t,src:src||'manual',raw:raw||'',by:(curUser()||{}).name||'',at:NOWT()});
+ return true}
+function attPunches(s,emp,date){return (s.attPunch||[]).filter(p=>+p.emp===+emp&&p.date===date).sort((a,b)=>shMin(a.time)-shMin(b.time))}
+function attDay(s,emp,date){const ps=attPunches(s,emp,date);if(!ps.length)return null;
+ const c=attCfg(s),plan=shFor(s,emp,date),def=plan?shDefs(s).find(d=>+d.id===+plan.shift):null;
+ const inT=ps[0].time,outT=ps.length>1?ps[ps.length-1].time:'';
+ let late=0,ot=0,early=0,outMin=0;
+ if(outT){outMin=shMin(outT);if(outMin<shMin(inT))outMin+=1440}
+ if(def){const st0=shMin(def.from);late=Math.max(0,shMin(inT)-st0-(+c.grace||0));
+  if(outT){let e2=shMin(def.to);if(e2<=st0)e2+=1440;ot=Math.max(0,outMin-e2-(+c.otGrace||0));early=Math.max(0,e2-outMin)}}
+ return {in:inT,out:outT,mid:Math.max(0,ps.length-2),late:late,ot:ot,early:early,
+  src:(ps[0].src||''),punches:ps.length,plan:def?def.name:'',planFrom:def?def.from:'',planTo:def?def.to:''}}
+function attApply(s,emp,date){const d=attDay(s,emp,date);if(!d)return null;
+ if(!Array.isArray(s.att))s.att=[];
+ let r=attOf(s,emp,date);
+ if(!r){r={id:nid(s,'att'),emp:+emp,date:date};s.att.push(r)}
+ Object.assign(r,{in:d.in,out:d.out,mid:d.mid,late:d.late,ot:d.ot,early:d.early,punches:d.punches,
+  status:'present',src:d.src,plan:d.plan,by:(curUser()||{}).name||''});
+ return r}
+function attMonth(s,emp,m){const rows=(s.att||[]).filter(a=>+a.emp===+emp&&String(a.date).slice(0,7)===m);
+ const late=rows.reduce((t,a)=>t+(+a.late||0),0),ot=rows.reduce((t,a)=>t+(+a.ot||0),0);
+ return {days:rows.length,late:late,ot:ot,lateH:Math.round(late/6)/10,otH:Math.round(ot/6)/10,open:rows.filter(a=>!a.out).length}}
+function attUnmatched(s){const emps=s.employees||[];
+ const bad=(s.attPunch||[]).filter(p=>!emps.some(e=>+e.id===+p.emp));
+ const noPlan=(s.attPunch||[]).filter(p=>emps.some(e=>+e.id===+p.emp)&&!shFor(s,p.emp,p.date));
+ const open=(s.att||[]).filter(a=>a.status==='present'&&!a.out&&String(a.date)<TODAY());
+ return {bad:bad,noPlan:noPlan,open:open}}
+function attNormDate(v){const x=String(v||'').trim();
+ let m=x.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);if(m)return m[1]+'-'+pad2(m[2])+'-'+pad2(m[3]);
+ m=x.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);if(m)return m[3]+'-'+pad2(m[2])+'-'+pad2(m[1]);
+ m=x.match(/^(\d{4})(\d{2})(\d{2})$/);if(m)return m[1]+'-'+m[2]+'-'+m[3];
+ return ''}
+function attNormTime(v){const x=String(v||'').trim();
+ let m=x.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);if(m)return pad2(m[1])+':'+m[2];
+ m=x.match(/^(\d{3,4})$/);if(m){const t=('000'+m[1]).slice(-4);return t.slice(0,2)+':'+t.slice(2)}
+ return ''}
+function attEmpMatch(s,code){const c=String(code||'').trim();if(!c)return null;
+ const emps=(s.employees||[]).filter(e=>!e.left);
+ return emps.find(e=>String(e.code||'')===c)||emps.find(e=>String(e.no||'')===c)||
+  emps.find(e=>String(e.id)===c)||emps.find(e=>String(e.name||'').trim()===c)||null}
+function attParse(s,text){const lines=String(text||'').replace(/\r/g,'').split('\n').filter(l=>l.trim());
+ if(!lines.length)return {rows:[],errs:['الملف فاضي'],delim:','};
+ const delim=lines[0].indexOf('\t')>=0?'\t':(lines[0].indexOf(';')>=0?';':',');
+ const hasHdr=/كود|رقم|code|id|no|تاريخ|date|وقت|time/i.test(lines[0]);
+ const hdr=lines[0].split(delim).map(x=>x.trim());
+ const idx={code:-1,date:-1,time:-1};
+ let i=0;
+ if(hasHdr){hdr.forEach((h,k)=>{if(/كود|رقم|code|^id$|^no$/i.test(h)&&idx.code<0)idx.code=k;
+  else if(/تاريخ|date/i.test(h)&&idx.date<0)idx.date=k;else if(/وقت|ساعة|time/i.test(h)&&idx.time<0)idx.time=k});i=1}
+ if(idx.code<0)idx.code=0;if(idx.date<0)idx.date=1;if(idx.time<0)idx.time=2;
+ const rows=[],errs=[];
+ for(;i<lines.length;i++){const c=lines[i].split(delim).map(x=>x.trim().replace(/^"|"$/g,''));
+  if(c.length<3){errs.push('سطر '+(i+1)+': أقل من ٣ خانات');continue}
+  const emp=attEmpMatch(s,c[idx.code]);
+  const d=attNormDate(c[idx.date]),t=attNormTime(c[idx.time]);
+  if(!d||!t){errs.push('سطر '+(i+1)+': تاريخ أو وقت غير مقروء');continue}
+  rows.push({line:i+1,code:c[idx.code],date:d,time:t,emp:emp?+emp.id:0,name:emp?emp.name:''})}
+ return {rows:rows,errs:errs,delim:delim}}
+let ATTIMP=null;
+function attImpLoad(txt,name){const s=store();const r=attParse(s,txt);
+ ATTIMP={rows:r.rows,errs:r.errs,name:name};render()}
+window.attImpFile=async ev=>{const f=(ev.target.files||[])[0];if(!f)return;
+ if(/\.xlsx?$/i.test(f.name))return warn('ملف Excel: افتحه واعمله «حفظ باسم → CSV» وبعدها ارفعه هنا. (قراءة xlsx مباشرة محتاجة مكتبة إضافية)','صيغة الملف');
+ const txt=await f.text();attImpLoad(txt,f.name)};
+window.attImpText=()=>{const el=document.getElementById('attTxt');if(!el)return;
+ attImpLoad(el.value,'لصق يدوي')};
+window.attImpSave=async()=>{const s=store();if(!ATTIMP||!ATTIMP.rows.length)return warn('مفيش صفوف','الاستيراد');
+ const ok=ATTIMP.rows.filter(r=>r.emp);
+ if(!ok.length)return warn('مفيش ولا صف اتطابق مع موظف','الاستيراد');
+ const dates=[...new Set(ok.map(r=>r.date))];
+ if(!(await ask('هيتحفظ '+ok.length+' بصمة على '+dates.length+' يوم. الوسطى بتتسجل بس، والأول دخول والآخر خروج.','حفظ البصمات؟','احفظ')))return;
+ let added=0,dup=0;const touched=new Set();
+ ok.forEach(r=>{if(attPunchAdd(s,r.emp,r.date,r.time,'file','imp:'+r.line)){added++;touched.add(r.emp+'|'+r.date)}else dup++});
+ touched.forEach(k=>{const p=k.split('|');attApply(s,+p[0],p[1])});
+ AUD('attImport','بصمات',0,'استيراد '+added+' بصمة من '+ATTIMP.name);
+ save(s);ATTIMP=null;render();toast('اتحفظ '+added+' بصمة'+(dup?' · '+dup+' مكررة':''))};
+window.attImpClear=()=>{ATTIMP=null;render()};
+function attDoorCode(s){const c=attCfg(s);
+ const seed=String((s.cfg&&(s.cfg.cr||s.cfg.name))||'nahhas')+TODAY();
+ let h=0;for(let i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))%1000000;
+ return ('00000'+h).slice(-6)}
+function VAtt(){const s=store(),t=TODAY(),m=MONTH(),c=attCfg(s);
+ const emps=(s.employees||[]).filter(e=>!e.left);
+ const rows=emps.map(e=>({e:e,d:attDay(s,e.id,t)}));
+ const present=rows.filter(r=>r.d).length;
+ const lateN=rows.filter(r=>r.d&&r.d.late>0).length;
+ const un=attUnmatched(s);
+ let h='<div class=mtop><h3>'+ICO.hr+' الحضور والانصراف</h3>'
+  +(canAct('deptEdit')?'<button class="add sm grey" onclick="go(\'attset\')">⚙️ إعداد القنوات</button>':'')+'</div>';
+ h+='<div class=cards><div class=card><small>حاضر اليوم</small><b>'+present+' / '+emps.length+'</b></div>'
+  +'<div class=card><small>متأخر</small><b>'+lateN+'</b></div>'
+  +'<div class=card><small>بصمات غير مطابقة</small><b>'+(un.bad.length+un.noPlan.length+un.open.length)+'</b></div>'
+  +'<div class=card><small>الشهر</small><b>'+mname(m)+'</b></div></div>';
+ h+='<div class=sec><h3>قنوات التسجيل</h3><div class=quick>'
+  +'<button class="add qbtn2" onclick="go(\'attimp\')">📄 استيراد ملف'+(c.file?'':' (مقفول)')+'</button>'
+  +'<button class="add qbtn2" onclick="go(\'attmobile\')">📱 بصمة موبايل'+(c.mobile||c.qr?'':' (مقفول)')+'</button>'
+  +'<button class="add qbtn2" onclick="go(\'attdev\')">🖐 جهاز البصمة'+(c.device?'':' (غير مفعّل)')+'</button>'
+  +'<button class="add qbtn2" onclick="go(\'attunmatched\')">⚠️ بصمات غير مطابقة</button></div></div>';
+ h+='<div class=sec><h3>حضور اليوم — '+fdate(t)+'</h3>';
+ h+=rows.length?'<table class=ptbl><tr><th>الموظف</th><th>الوردية</th><th>حضور</th><th>انصراف</th><th>بصمات</th><th>تأخير</th><th>إضافي</th><th>المصدر</th><th></th></tr>'
+  +rows.map(r=>{const d=r.d;const lateM=d&&d.late>0?'<b style="color:#b45309">'+d.late+' د</b>':'—';
+   const otM=d&&d.ot>0?'<b style="color:#15803d">'+d.ot+' د</b>':'—';
+   return '<tr><td><b>'+esc(r.e.name)+'</b></td>'
+   +'<td>'+(d&&d.plan?esc(d.plan)+'<br><small dir=ltr>'+esc(d.planFrom)+'-'+esc(d.planTo)+'</small>':'<small style="color:#94a3b8">بدون وردية</small>')+'</td>'
+   +'<td dir=ltr>'+(d?esc(d.in):'—')+'</td><td dir=ltr>'+(d&&d.out?esc(d.out):'—')+'</td>'
+   +'<td>'+(d?d.punches:'0')+'</td><td>'+lateM+'</td><td>'+otM+'</td>'
+   +'<td><small>'+esc(d?ATT_SRC[d.src]||d.src:'—')+'</small></td>'
+   +'<td>'+(canAct('attMark')?(d&&d.out?'':'<button class="add sm'+(d?' grey':'')+'" onclick="attPunchNow('+r.e.id+')">بصمة</button>'):'')+'</td></tr>'}).join('')+'</table>'
+  :'<p class=hint>لا يوجد موظفين — أضف موظف.</p>';
+ h+='</div><div class=sec><h3>ملخص الشهر — '+mname(m)+'</h3>';
+ h+=emps.length?'<table class=ptbl><tr><th>الموظف</th><th>أيام حضور</th><th>إجمالي التأخير</th><th>إجمالي الإضافي</th><th>أيام بدون انصراف</th></tr>'
+  +emps.map(e=>{const a=attMonth(s,e.id,m);
+   return '<tr><td>'+esc(e.name)+'</td><td><b>'+a.days+'</b></td><td>'+a.lateH+' س ('+a.late+' د)</td>'
+   +'<td>'+a.otH+' س ('+a.ot+' د)</td><td'+(a.open?' style="color:#b91c1c"':'')+'>'+a.open+'</td></tr>'}).join('')+'</table>'
+  :'<p class=hint>لا يوجد موظفين.</p></div>';
+ h+='<div class="panel noprint"><button class="add sm" onclick="printAtt()">'+ICO.printer+' طباعة A4</button></div>';
+ return h}
+window.attPunchNow=async id=>{const s=store(),t=TODAY();if(!canAct('attMark'))return toast('غير مسموح');
+ const ps=attPunches(s,id,t);
+ attPunchAdd(s,id,t,NOWT(),'manual',ps.length?'out':'in',true);
+ attApply(s,id,t);save(s);render();toast(ps.length?'تم تسجيل الانصراف':'تم تسجيل الحضور')};
+window.attSetToggle=async(k)=>{const s=store();if(!canAct('deptEdit'))return toast('غير مسموح');
+ const c=attCfg(s);c[k]=c[k]?0:1;save(s);render();toast((c[k]?'اتفعّلت ':'اتقفلت ')+(ATT_SRC[k]||k))};
+function VAttSet(){const s=store(),c=attCfg(s);
+ const sw=(k,label,note)=>'<div class=invrow><span class=no>'+label+'</span><span class=m><small>'+note+'</small></span>'
+  +'<button class="add sm'+(c[k]?'':' grey')+'" onclick="attSetToggle(\''+k+'\')">'+(c[k]?'مفعّل':'مقفول')+'</button></div>';
+ let h='<div class=crumb><a href="#" onclick="go(\'att\');return false">← الحضور والانصراف</a></div>';
+ h+='<div class=sec><h3>⚙️ قنوات تسجيل الحضور</h3>';
+ h+=sw('device','جهاز بصمة على نفس الشبكة','سحب تلقائي — يفضل جاهز لحد ما نعرف موديل الجهاز');
+ h+=sw('file','استيراد ملف Excel / CSV','معاينة قبل الحفظ + مطابقة برقم الموظف');
+ h+=sw('mobile','حضور من الموبايل','الموظف يختار اسمه ويكتب رقمه السري');
+ h+=sw('qr','كود الباب (QR)','كود يومي على باب القسم — الموظف يكتبه في الموبايل');
+ h+='</div><form class=fcard onsubmit="attSetSave(event)"><h3>ضبط الحساب</h3>'
+  +'<div class=inl><label class=fl>سماحية التأخير (دقيقة)<input name=grace type=number min=0 value="'+(+c.grace||0)+'"></label>'
+  +'<label class=fl>أقل مدة إضافي (دقيقة)<input name=otGrace type=number min=0 value="'+(+c.otGrace||0)+'"></label></div>'
+  +'<label>IP جهاز البصمة<input name=deviceIp dir=ltr value="'+esc(c.deviceIp||'')+'" placeholder="192.168.1.201"></label>'
+  +'<label>بورت الجهاز<input name=devicePort type=number value="'+(+c.devicePort||4370)+'"></label>'
+  +'<label>موديل الجهاز (لو معروف)<input name=devModel value="'+esc(c.devModel||'')+'" placeholder="ZKTeco K40 / 4370 ..."></label>'
+  +'<div class=fbtns><button class=add>حفظ الإعدادات</button></div></form>';
+ h+='<div class=sec><h3>كود الباب اليوم</h3><p style="font-size:28px;font-weight:800;letter-spacing:6px;direction:ltr">'+attDoorCode(s)+'</p>'
+  +'<p class=hint>الكود بيتغير كل يوم تلقائيًا. اطبعه وعلّقه على باب القسم.</p>'
+  +'<button class="add sm" onclick="attDoorPrint()">'+ICO.printer+' طباعة ورقة الباب A4</button></div>';
+ return h}
+window.attSetSave=ev=>{ev.preventDefault();if(!canAct('deptEdit'))return toast('غير مسموح');
+ const s=store(),c=attCfg(s),f=Object.fromEntries(new FormData(ev.target));
+ c.grace=Math.max(0,+f.grace||0);c.otGrace=Math.max(0,+f.otGrace||0);
+ c.deviceIp=String(f.deviceIp||'').trim();c.devicePort=+f.devicePort||4370;c.devModel=String(f.devModel||'').trim();
+ save(s);go('att');toast('اتحفظت الإعدادات')};
+window.attDoorPrint=()=>{const s=store(),w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ const body='<div style="text-align:center;padding:40px 0"><div style="font-size:22px;margin-bottom:10px">كود حضور اليوم</div>'
+  +'<div style="font-size:64px;font-weight:800;letter-spacing:12px;direction:ltr">'+attDoorCode(s)+'</div>'
+  +'<div style="margin-top:16px">'+fdate(TODAY())+'</div>'
+  +'<div style="margin-top:28px;font-size:16px">افتح البرنامج من الموبايل ← الحضور والانصراف ← بصمة موبايل ← اكتب الكود</div></div>';
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كود الباب</title><link rel=stylesheet href="style.css"></head><body>'
+  +PRINT.doc({title:'كود حضور اليوم',sub:'باب القسم',body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+function VAttImp(){const s=store(),c=attCfg(s);
+ let h='<div class=crumb><a href="#" onclick="go(\'att\');return false">← الحضور والانصراف</a></div>';
+ h+='<div class=sec><h3>📄 استيراد بصمات من ملف</h3>';
+ if(!c.file)h+='<div class=warnbox>قناة الملف مقفولة من الإعدادات.</div>';
+ h+='<p class=hint>الملف لازم يكون CSV أو نص بسيط، وفيه ٣ خانات: <b>رقم الموظف · التاريخ · الوقت</b>. لو فيه عنوان (كود/تاريخ/وقت) البرنامج بيعرفه لوحده. صيغ التاريخ المقبولة: 2026-12-14 أو 14/12/2026. الوقت: 08:30 أو 0830.</p>';
+ h+='<div class=fcard><label>اختيار ملف<input type=file accept=".csv,.txt,.tsv" onchange="attImpFile(event)"></label>'
+  +'<label>أو الصق البيانات هنا<textarea id=attTxt rows=5 placeholder="101,2026-12-14,08:12&#10;101,2026-12-14,16:05"></textarea></label>'
+  +'<div class=fbtns><button class="add sm" onclick="attImpText()">معاينة</button></div></div>';
+ if(ATTIMP){const rows=ATTIMP.rows,ok=rows.filter(r=>r.emp).length,bad=rows.length-ok;
+  h+='<div class=sec><h3>معاينة — '+esc(ATTIMP.name||'')+'</h3>'
+   +'<div class=cards><div class=card><small>صفوف</small><b>'+rows.length+'</b></div>'
+   +'<div class=card><small>اتطابقت</small><b>'+ok+'</b></div>'
+   +'<div class=card><small>مش متطابقة</small><b>'+bad+'</b></div></div>';
+  h+='<table class=ptbl><tr><th>سطر</th><th>رقم الموظف</th><th>الموظف</th><th>التاريخ</th><th>الوقت</th><th>الحالة</th></tr>'
+   +rows.slice(0,200).map(r=>'<tr><td>'+r.line+'</td><td dir=ltr>'+esc(r.code)+'</td><td>'+(r.name?esc(r.name):'<span style="color:#b91c1c">غير معروف</span>')+'</td>'
+   +'<td dir=ltr>'+esc(r.date)+'</td><td dir=ltr>'+esc(r.time)+'</td>'
+   +'<td>'+(r.emp?'<span style="color:#15803d">جاهز</span>':'<span style="color:#b91c1c">هيتجاهل</span>')+'</td></tr>').join('')+'</table>';
+  if(ATTIMP.errs&&ATTIMP.errs.length)h+='<div class=warnbox>'+ATTIMP.errs.slice(0,10).map(esc).join('<br>')+'</div>';
+  h+='<div class=fbtns><button class=add onclick="attImpSave()">حفظ البصمات</button> <button class="add grey" onclick="attImpClear()">إلغاء</button></div></div>'}
+ return h}
+function VAttMobile(){const s=store(),c=attCfg(s),emps=(s.employees||[]).filter(e=>!e.left);
+ let h='<div class=crumb><a href="#" onclick="go(\'att\');return false">← الحضور والانصراف</a></div>';
+ h+='<div class=sec><h3>📱 بصمة من الموبايل</h3>';
+ if(!c.mobile&&!c.qr)return h+'<div class=warnbox>قناة الموبايل مقفولة من الإعدادات.</div></div>';
+ h+='<p class=hint>اختار اسمك، اكتب رقمك السري'+(c.qr?'، واكتب كود الباب اللي على باب القسم':'')+'، واضغط «بصمة». أول بصمة في اليوم = حضور، وآخر بصمة = انصراف.</p>';
+ h+='<form class=fcard onsubmit="attMobilePunch(event)">'
+  +'<label>الموظف<select name=emp required><option value="">— اختار —</option>'+emps.map(e=>'<option value="'+e.id+'">'+esc(e.name)+'</option>').join('')+'</select></label>'
+  +'<label>الرقم السري (٤ أرقام)<input name=pin type=password inputmode=numeric maxlength=8 autocomplete=off></label>'
+  +(c.qr?'<label>كود الباب<input name=door inputmode=numeric maxlength=6 placeholder="'+attDoorCode(s)+'"></label>':'')
+  +'<div class=fbtns><button class=add>بصمة</button></div></form>';
+ const t=TODAY();
+ h+='<div class=sec><h3>بصمات النهاردة</h3>';
+ const rows=emps.map(e=>({e:e,ps:attPunches(s,e.id,t)})).filter(r=>r.ps.length);
+ h+=rows.length?'<table class=ptbl><tr><th>الموظف</th><th>البصمات</th></tr>'
+  +rows.map(r=>'<tr><td>'+esc(r.e.name)+'</td><td dir=ltr>'+r.ps.map(p=>esc(p.time)).join(' · ')+'</td></tr>').join('')+'</table>'
+  :'<p class=hint>مفيش بصمات النهاردة.</p>';
+ return h+'</div>'}
+window.attMobilePunch=async ev=>{ev.preventDefault();const s=store(),c=attCfg(s),f=Object.fromEntries(new FormData(ev.target));
+ const emp=+f.emp;if(!emp)return toast('اختار الموظف');
+ const e=(s.employees||[]).find(x=>+x.id===emp);if(!e)return toast('الموظف غير موجود');
+ if(e.attPin&&String(f.pin||'')!==String(e.attPin))return toast('الرقم السري غلط');
+ if(c.qr&&String(f.door||'').trim()!==attDoorCode(s))return toast('كود الباب غلط');
+ const t=TODAY(),ps=attPunches(s,emp,t);
+ attPunchAdd(s,emp,t,NOWT(),c.qr?'qr':'mobile',ps.length?'out':'in',true);
+ attApply(s,emp,t);save(s);render();toast(ps.length?'تم تسجيل الانصراف '+NOWT():'تم تسجيل الحضور '+NOWT())};
+function VAttDev(){const s=store(),c=attCfg(s);
+ let h='<div class=crumb><a href="#" onclick="go(\'att\');return false">← الحضور والانصراف</a></div>';
+ h+='<div class=sec><h3>🖐 جهاز البصمة على الشبكة</h3>';
+ h+=c.device?'<p>القناة <b>مفعّلة</b>.</p>':'<div class=warnbox>القناة مقفولة — فعّلها من إعداد القنوات بعد ما الجهاز يوصل.</div>';
+ h+='<p class=hint>السحب التلقائي محتاج موديل الجهاز (ZKTeco 4370 أو غيره) عشان البروتوكول يتظبط. اللي جاهز دلوقتي: مكان الإعدادات، اختبار الاتصال بالشبكة، وقواعد التحويل والربط بالورديات — وكلها شغالة على البصمات اللي بتيجي من الملف أو الموبايل لحد ما الجهاز يتحدد.</p>';
+ h+='<div class=cards><div class=card><small>IP</small><b dir=ltr>'+(c.deviceIp?esc(c.deviceIp):'—')+'</b></div>'
+  +'<div class=card><small>البورت</small><b dir=ltr>'+(+c.devicePort||4370)+'</b></div>'
+  +'<div class=card><small>الموديل</small><b>'+(c.devModel?esc(c.devModel):'غير محدد')+'</b></div></div>';
+ h+='<div class="panel noprint"><button class="add sm" onclick="attDevTest()">اختبار الاتصال</button> <button class="add sm grey" onclick="go(\'attset\')">تعديل الإعدادات</button></div>';
+ h+='<div id=attDevOut></div></div>';
+ return h}
+window.attDevTest=async()=>{const s=store(),c=attCfg(s),box=document.getElementById('attDevOut');
+ if(!c.deviceIp)return warn('اكتب IP الجهاز في الإعدادات الأول','جهاز البصمة');
+ if(box)box.innerHTML='<p class=hint>بيحاول يوصل…</p>';
+ const url='http://'+c.deviceIp+':'+(+c.devicePort||4370)+'/iclock/cdata?SN=test&options=all';
+ let msg='';
+ try{const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),6000);
+  await fetch(url,{mode:'no-cors',signal:ctl.signal});clearTimeout(tm);
+  msg='<div class=warnbox style="background:#ecfdf5">وصلنا للشبكة على '+esc(c.deviceIp)+':'+(+c.devicePort||4370)+'. السحب التلقائي هيتظبط لما نحدد الموديل.</div>'}
+ catch(err){msg='<div class=warnbox>مش قادر يوصل لـ '+esc(c.deviceIp)+': '+(+c.devicePort||4370)+' — راجع إن الجهاز على نفس الشبكة والكابل.</div>'}
+ if(box)box.innerHTML=msg};
+function VAttUnmatched(){const s=store(),un=attUnmatched(s);
+ let h='<div class=crumb><a href="#" onclick="go(\'att\');return false">← الحضور والانصراف</a></div>';
+ h+='<div class=sec><h3>⚠️ بصمات غير مطابقة</h3>';
+ h+='<p class=hint>بصمات مش عارفين نربطها بموظف، أو موظف بصم ومفيش له وردية مخططة، أو موظف دخل ومخرجش.</p>';
+ h+='<div class=cards><div class=card><small>رقم غير معروف</small><b>'+un.bad.length+'</b></div>'
+  +'<div class=card><small>بدون وردية</small><b>'+un.noPlan.length+'</b></div>'
+  +'<div class=card><small>بدون انصراف</small><b>'+un.open.length+'</b></div></div>';
+ const tbl=(title,rows,fmt)=>'<div class=sec><h3>'+title+'</h3>'+(rows.length?'<table class=ptbl><tr><th>الموظف / الكود</th><th>التاريخ</th><th>الوقت</th><th>المصدر</th></tr>'
+  +rows.slice(0,100).map(fmt).join('')+'</table>':'<p class=hint>مفيش.</p>')+'</div>';
+ h+=tbl('أرقام غير معروفة في الموظفين',un.bad,p=>'<tr><td dir=ltr>'+esc(p.emp)+'</td><td>'+fdate(p.date)+'</td><td dir=ltr>'+esc(p.time)+'</td><td>'+esc(ATT_SRC[p.src]||p.src||'')+'</td></tr>');
+ h+=tbl('بصمات بدون وردية مخططة',un.noPlan,p=>{const e=(s.employees||[]).find(x=>+x.id===+p.emp)||{};
+  return '<tr><td>'+esc(e.name||'—')+'</td><td>'+fdate(p.date)+'</td><td dir=ltr>'+esc(p.time)+'</td><td>'+esc(ATT_SRC[p.src]||p.src||'')+'</td></tr>'});
+ h+=tbl('دخلوا ومخرجوش',un.open,a=>{const e=(s.employees||[]).find(x=>+x.id===+a.emp)||{};
+  return '<tr><td>'+esc(e.name||'—')+'</td><td>'+fdate(a.date)+'</td><td dir=ltr>'+esc(a.in||'')+'</td><td>'+esc(ATT_SRC[a.src]||'')+'</td></tr>'});
+ return h+'</div>'}
 window.printAtt=()=>{const s=store(),t=TODAY(),today=(s.att||[]).filter(a=>a.date===t);
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
  const body='<table class="inv-tbl"><thead><tr><th>الموظف</th><th>حضور</th><th>انصراف</th><th>الحالة</th></tr></thead><tbody>'
@@ -2626,6 +3023,14 @@ function render(){applyUI();
  if(REGS[route])h=VReg(route);
  else if(route==='banks')h=VBank();
  else if(route==='att')h=VAtt();
+ else if(route==='attimp')h=VAttImp();
+ else if(route==='attmobile')h=VAttMobile();
+ else if(route==='attdev')h=VAttDev();
+ else if(route==='attset')h=VAttSet();
+ else if(route==='attunmatched')h=VAttUnmatched();
+ else if(route==='shifts')h=VShifts();
+ else if(route==='shiftgrid')h=VShiftGrid();
+ else if(route==='shiftswap')h=VShiftSwap();
  else if(route.indexOf('g-')===0)h=VGroup(route.slice(2));
  else if(route==='user-new')h=VUser('new');
  else if(route.startsWith('user-'))h=VUser(decodeURIComponent(route.slice(5)));
@@ -4905,14 +5310,18 @@ function VAdmTransfer(id){const s=store(),a=admById(s,id);if(!a)return '<p class
  let h='<div class=crumb><a href="#" onclick="go(\'care-'+a.id+'\');return false">← ملف الرعاية</a></div>';
  h+='<form class=fcard onsubmit="admTransferSave(event,'+a.id+')"><h3>🔀 نقل سرير</h3>'
   +'<p class=hint>السرير الحالي: <b>'+esc(bedName(s,a.bed))+'</b> — '+esc(deptName(s,a.dept))+'</p>'
-  +'<label>القسم<select name=dept>'+((s.departments||[]).map(d=>'<option value="'+d.id+'" '+(+a.dept===d.id?'selected':'')+'>'+esc(d.name)+'</option>').join(''))+'</select></label>'
-  +'<label>السرير الجديد<select name=bed>'+((s.beds||[]).filter(b=>!admAtBed(s,b.id)||b.id===a.bed).map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join(''))+'</select></label>'
+  +'<label>القسم<select name=dept onchange="admTrDept(this.value,'+a.id+')">'+((s.departments||[]).map(d=>'<option value="'+d.id+'" '+(+a.dept===d.id?'selected':'')+'>'+esc(d.name)+'</option>').join(''))+'</select></label>'
+  +'<label>السرير الجديد<select name=bed id=trBed>'+admTrBedOpts(s,a,a.dept)+'</select></label>'
+  +'<p class=hint>السراير المشغولة ظاهرة بعلامة «مشغول» ومش قابلة للاختيار.</p>'
   +'<div class=fbtns><button class=add>نقل</button> <button type=button class="add sm grey" onclick="go(\'care-'+a.id+'\')">رجوع</button></div></form>';
  return h}
 window.admTransferSave=async function(ev,id){ev.preventDefault();const s=store(),a=admById(s,id);
  if(!a||!canAct('admit'))return toast('غير مسموح');
  const f=Object.fromEntries(new FormData(ev.target));
  const bed=+f.bed;if(!bed)return toast('اختر السرير');
+ const bd=(s.beds||[]).find(b=>+b.id===bed);
+ if(!bd)return toast('السرير غير موجود');
+ if(+bd.dept!==+(+f.dept||0))return toast('السرير مش تابع للقسم المختار');
  if(admAtBed(s,bed)&&bed!==a.bed)return toast('السرير مشغول');
  const old=bedName(s,a.bed);
  a.bed=bed;a.dept=+f.dept||a.dept;
@@ -7545,7 +7954,7 @@ const ICO={
  unlock:SV('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>'),
  star:SV('<path d="M12 4l2.4 5 5.6.8-4 3.9.9 5.5L12 16.6 7.1 19.2l.9-5.5-4-3.9 5.6-.8z"/>')
 };
-const ICO_OF={today:'home',chat:'chat',patients:'users',queue:'queue',inpatient:'bed',nursing:'bed',er:'er',or:'or',orders:'orders',lab:'lab',materials:'box',insurance:'shield',claims:'claims',hr:'hr',payroll:'cash',invoices:'inv',stock:'stock',pharmacy:'pill',accounts:'acc',reports:'rep',incidents:'inc',settings:'gear',units:'tree',empdocs:'doc',ins:'heart',leaves:'cal',ot:'clock',pen:'gavel',custody:'bag',banks:'bank',att:'clock',assets:'stock',maintenance:'gear',quality:'shield',incubators:'bed',morgue:'doc',ambulance:'er'};
+const ICO_OF={today:'home',chat:'chat',patients:'users',queue:'queue',inpatient:'bed',nursing:'bed',er:'er',or:'or',orders:'orders',lab:'lab',materials:'box',insurance:'shield',claims:'claims',hr:'hr',payroll:'cash',invoices:'inv',stock:'stock',pharmacy:'pill',accounts:'acc',reports:'rep',incidents:'inc',settings:'gear',units:'tree',empdocs:'doc',ins:'heart',leaves:'cal',ot:'clock',pen:'gavel',custody:'bag',banks:'bank',att:'clock',attimp:'doc',attmobile:'clock',attdev:'gear',attset:'gear',attunmatched:'inc',shifts:'clock',shiftgrid:'clock',shiftswap:'clock',assets:'stock',maintenance:'gear',quality:'shield',incubators:'bed',morgue:'doc',ambulance:'er'};
 const icOf=k=>ICO[ICO_OF[k]]||ICO.more;
 /* الأقسام على الرئيسية */
 function homeSections(u){
@@ -7661,7 +8070,7 @@ const MODS = {
   store:     { label: 'المخزون والمشتريات', pages: ['stock', 'materials'] },
   pharmacy:  { label: 'الصيدلية', pages: ['pharmacy'] },
   insurance: { label: 'الشركات والمطالبات', pages: ['insurance', 'claims'] },
-  hr:        { label: 'الموظفين والمرتبات', pages: ['hr', 'payroll'] },
+  hr:        { label: 'الموظفين والمرتبات والورديات', pages: ['hr', 'payroll', 'att', 'shifts', 'shiftgrid', 'shiftswap', 'attimp', 'attmobile', 'attdev', 'attset', 'attunmatched', 'leaves', 'ot', 'pen'] },
   accounts:  { label: 'الحسابات', pages: ['accounts'] },
   reports:   { label: 'التقارير', pages: ['reports'] },
   incidents: { label: 'الحوادث والأمراض المعدية', pages: ['incidents'] }
