@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.31';
+const APP_VER='0.36.32';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -212,6 +212,15 @@ const patRetCredit=(s,pid)=>{const rs=r2((s.returns||[]).filter(r=>+r.patient===
  const cash=r2((s.refunds||[]).filter(r=>+r.patient===+pid).reduce((t,r)=>t+(+r.amt||0),0));
  return r2(rs-used-cash)};
 const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-invPaid(s,o)-retUseOf(o));
+/* 0.36.32: مصدر واحد لأرقام المدير — كل الشاشات بتنادي على الدالتين دول */
+const patDues=s=>r2((s.invoices||[]).filter(v=>!v.canceled&&!v.deleted).reduce((t,v)=>t+invDue(s,v),0));
+function cashIn(s,date,monthFilter){
+ const inD=date?((d)=>String(d||'').slice(0,10)===date):(monthFilter?((d)=>String(d||'').slice(0,7)===monthFilter):(()=>true));
+ const pays=r2((s.pays||[]).filter(p=>inD(p.date)).reduce((x,p)=>x+(+p.amt||0),0));
+ const withInv=r2((s.invoices||[]).filter(v=>inD(v.date)&&isCash(v)).reduce((x,v)=>x+(+v.paid||0),0));
+ const comp=r2((s.compPays||[]).filter(c=>inD(c.date)).reduce((x,c)=>x+(+c.amt||0),0));
+ const refs=r2((s.refunds||[]).filter(r=>inD(r.date)).reduce((x,r)=>x+(+r.amt||0),0));
+ return {gross:r2(pays+withInv+comp),refunds:refs,net:r2(pays+withInv+comp-refs)}}
 function applyRetCredit(s,pid){
  let cred=patRetCredit(s,pid);if(!(cred>0))return 0;
  const invs=(s.invoices||[]).filter(v=>v.patient===+pid).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
@@ -3833,7 +3842,9 @@ window.attMobilePunch=async ev=>{ev.preventDefault();const s=store(),c=attCfg(s)
 function VAttDev(){const s=store(),c=attCfg(s);
  let h='<div class=crumb><a href="#" onclick="go(\'att\');return false">← الحضور والانصراف</a></div>';
  h+='<div class=sec><h3>🖐 جهاز البصمة على الشبكة</h3>';
- h+=c.device?'<p>القناة <b>مفعّلة</b>.</p>':'<div class=warnbox>القناة مقفولة — فعّلها من إعداد القنوات بعد ما الجهاز يوصل.</div>';
+ h+='<div class=warnbox><b>السحب المباشر من جهاز البصمة غير مفعّل.</b><br>'
+  +'البصمات بتتسحب حاليًا من <b>ملف مستورد</b> أو من <b>الموبايل</b> — وده اللي شغال فعليًا. الاتصال المباشر بالجهاز محتاج موديل الجهاز وبروتوكوله، ولسه مش متفعّل.</div>';
+ h+=c.device?'<p class=hint>خيار الجهاز مسجّل كـ«مفعّل» في الإعدادات، بس السحب التلقائي نفسه لسه مش مبني.</p>':'<p class=hint>خيار الجهاز في الإعدادات مقفول.</p>';
  h+='<p class=hint>السحب التلقائي يحتاج معرفة موديل الجهاز (ZKTeco 4370 أو غيره) لضبط بروتوكول الاتصال. الجاهز الآن: مكان الإعدادات، واختبار الاتصال بالشبكة، وقواعد التحويل والربط بالورديات — وكلها تعمل على البصمات الواردة من الملف أو الموبايل حتى يُحدد الجهاز.</p>';
  h+='<div class=cards><div class=card><small>IP</small><b dir=ltr>'+(c.deviceIp?esc(c.deviceIp):'—')+'</b></div>'
   +'<div class=card><small>البورت</small><b dir=ltr>'+(+c.devicePort||4370)+'</b></div>'
@@ -4156,10 +4167,10 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
  const waiting=s.appts.filter(a=>a.date===t&&a.status==='waiting');
  const invToday=s.invoices.filter(v=>v.date===t);
  const sales=invToday.reduce((x,v)=>x+invTotal(v),0);
- const coll=(s.pays||[]).filter(p=>p.date===t).reduce((x,p)=>x+(+p.amt||0),0)+invToday.filter(isCash).reduce((x,v)=>x+(+v.paid||0),0)+compPaySum(s,t);
+ const coll=cashIn(s,t).net;
  const credit=invToday.reduce((x,v)=>x+(+v.compShare||0),0);
  const exp=(s.expenses||[]).filter(e=>e.date===t).reduce((x,e)=>x+(+e.amt||0),0);
- const dues=s.invoices.reduce((x,v)=>x+invDue(s,v),0);
+ const dues=patDues(s);
  const low=s.items.filter(i=>stockQty(s,i.id)<=(+i.min||0));
  let h='<div class=wlcm>🏥 أهلاً '+esc(u.name||u.u)+' <small>· '+fdate(t)+'</small></div>';
  h+=homeSections(u);
@@ -4168,7 +4179,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
   +'<div class=card><small>مرضى اليوم</small><b>'+todays.length+'</b></div>'
   +'<div class=card><small>في الانتظار</small><b>'+waiting.length+'</b></div>'
   +'<div class=card><small>فواتير اليوم</small><b>'+num(sales)+'</b><small class=hint>'+invToday.length+' فاتورة</small></div>'
-  +'<div class=card><small>تحصيل اليوم</small><b>'+num(coll)+'</b></div>'
+  +'<div class=card><small>تحصيل صافي اليوم</small><b>'+num(coll)+'</b><small class=hint>بعد الرد النقدي</small></div>'
   +'<div class=card><small>مصاريف اليوم</small><b class="'+(exp?'over':'')+'">'+num(exp)+'</b></div>'
   +'<div class=card><small>صافي الدرج</small><b>'+num(coll-exp)+'</b></div>'
   +'<div class=card><small>مستحق على المرضى</small><b>'+num(dues)+'</b></div>'
@@ -5894,14 +5905,14 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
  const invM=s.invoices.filter(v=>inM(v.date));
  /* 0.36.8: المبيعات بدون ضريبة القيمة المضافة (نفس أساس الحسابات) */
  const sales=invM.reduce((x,v)=>x+r2(invTotal(v)-(+v.vat||0)),0);
- const collM=(s.pays||[]).filter(p=>inM(p.date)).reduce((x,p)=>x+(+p.amt||0),0)+invM.reduce((x,v)=>x+(+v.paid||0),0)+compPaySum(s,null,m);
+ const collM=cashIn(s,null,m).net;
  const expM=(s.expenses||[]).filter(e=>inM(e.date)).reduce((x,e)=>x+(+e.amt||0),0);
  const invT=s.invoices.filter(v=>v.date===t),expT=(s.expenses||[]).filter(e=>e.date===t);
  const refT=r2((s.refunds||[]).filter(r=>r.date===t).reduce((x,r)=>x+(+r.amt||0),0));
- const collT=r2((s.pays||[]).filter(p=>p.date===t).reduce((x,p)=>x+(+p.amt||0),0)+invT.filter(isCash).reduce((x,v)=>x+(+v.paid||0),0)+compPaySum(s,t)-refT);
+ const collT=cashIn(s,t).net;
  const creditT=invT.reduce((x,v)=>x+(+v.compShare||0),0);
  const expTSum=expT.reduce((x,e)=>x+(+e.amt||0),0);
- const dues=s.invoices.reduce((x,v)=>x+invDue(s,v),0);
+ const dues=patDues(s);
  let h='<div class=mtop><h3>📊 التقارير</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
  h+='<div class=cards><div class=card><small>مبيعات '+mname(m)+'</small><b>'+num(sales)+'</b><small class=hint>'+invM.length+' فاتورة</small></div>'
   +'<div class=card><small>تحصيل '+mname(m)+'</small><b>'+num(collM)+'</b></div>'
@@ -5963,6 +5974,7 @@ window.expDel=async id=>{if(!need('expense'))return;const s=store(),ex=s.expense
  AUD('del','مصروف',id,ex?(ex.t+' — '+num(ex.amt)+' ج'):'');
  softDel(s,'expenses',id);save(s);render()};
 window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
+ if((s.closings||[]).some(c=>String(c.date||'').slice(0,10)===t))return warn('يوم '+fdate(t)+' اتقفل قبل كده — ممنوع تقفيلة تانية لنفس اليوم.','مقفول بالفعل');
  const invT=s.invoices.filter(v=>v.date===t),expT=s.expenses.filter(e=>e.date===t);
  if(!invT.length&&!expT.length&&!(s.pays||[]).some(p=>p.date===t))return warn('لا توجد حركة اليوم تُقفل','التقفيلة');
  /* 0.36.5 (إصلاح): تحصيل اليوم = كل التحصيلات المسجلة اليوم + المدفوع مع الفواتير اليوم (نقدي أو تأمين)
@@ -7261,6 +7273,9 @@ function auditBooks(s){
  }catch(e){push('stock','تعذر فحص المخزون')}
  /* 0.36.29: أي قيد اترفض لازم يظهر — مش يتسقط بصمت */
  try{ledger(s);(NHLEDGER_BAD||[]).forEach(x=>push('entry','قيد مرفوض ('+x.src+') '+(x.desc||'')+' — '+x.why))}catch(e){push('entry','تعذر فحص القيود')}
+ /* 0.36.32: مستحق المرضى لازم يطابق حساب المرضى في الدفتر */
+ try{const _pd=patDues(s),_pa=accBalOf(M,accIdOf(s,ACCC.patAr));
+  if(Math.abs(r2(_pd-_pa))>0.01)push('ar','مستحق المرضى '+num(_pd)+' ج · حساب المرضى في الدفتر '+num(_pa)+' ج · الفرق '+num(r2(_pd-_pa))+' ج')}catch(e){}
  /* كل تحصيل لازم يخص فاتورة موجودة، وكل فاتورة مدفوعة لازم يكون لها قيد */
  try{
   const invIds={};(s.invoices||[]).forEach(v=>invIds[+v.id]=v);
@@ -7323,7 +7338,8 @@ function VAcc(){const s=store(),m=repMonth,r=accRange(m);
   +'<div class=card><small>صافي '+mname(m)+' (استحقاق)</small><b class="'+(net<0?'over':'')+'">'+num(net)+'</b><small class=hint>إيراد مستحق ناقص مصروف — غير صافي التقارير (نقدي)</small></div>'
   +'<div class=card><small>الخزينة</small><b>'+num(cashB)+'</b></div>'
   +'<div class=card><small>البنك</small><b>'+num(bankB)+'</b></div>'
-  +'<div class=card><small>مستحق على المرضى</small><b>'+num(patAr)+'</b></div>'
+  +'<div class=card><small>مستحق على المرضى</small><b>'+num(patDues(s))+'</b>'
+   +(Math.abs(r2(patDues(s)-patAr))>0.01?'<small class=hint>حساب المرضى في الدفتر: '+num(patAr)+' — الفرق '+num(r2(patDues(s)-patAr))+'</small>':'')+'</div>'
   +'<div class=card><small>مستحق على الشركات</small><b>'+num(compAr)+'</b></div>'
   +'<div class=card><small>مستحق للموردين</small><b>'+num(supAp)+'</b></div>'
   +'<div class=card><small>مستحق مرتبات</small><b>'+num(payAp)+'</b></div>'
@@ -7363,16 +7379,19 @@ function VAccJournal(){const s=store(),m=repMonth,r=accRange(m);
 function VAccTrial(){const s=store(),m=repMonth,r=accRange(m);
  const M=accMap(s,r.from,r.to);
  let tdr=0,tcr=0;
- const rows=(s.accounts||[]).map(a=>{const x=M[a.id]||{dr:0,cr:0};tdr=r2(tdr+x.dr);tcr=r2(tcr+x.cr);
-  const bal=r2(x.dr-x.cr);
-  return {a,dr:x.dr,cr:x.cr,bal}}).filter(x=>x.dr||x.cr);
+ /* 0.36.32: الأرصدة تراكمية من بداية التشغيل لحد آخر الشهر، وحركة الشهر عمود إضافي */
+ const MC=accMap(s,null,r.to);
+ const rows=(s.accounts||[]).map(a=>{const x=M[a.id]||{dr:0,cr:0};const c=MC[a.id]||{dr:0,cr:0};
+  tdr=r2(tdr+c.dr);tcr=r2(tcr+c.cr);
+  const bal=r2(c.dr-c.cr);
+  return {a,dr:x.dr,cr:x.cr,bal,mv:r2((x.dr-x.cr)-bal),cb:bal}}).filter(x=>x.dr||x.cr||x.bal);
  let h='<div class=mtop><h3>⚖ ميزان الأرصدة</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
  h+='<div class=quick noprint><button class="add" onclick="printAccTrial()">'+ICO.printer+' طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
  h+='<div class=cards><div class=card><small>إجمالي مدين</small><b>'+num(tdr)+'</b></div>'
   +'<div class=card><small>إجمالي دائن</small><b>'+num(tcr)+'</b></div>'
   +'<div class=card><small>الفرق</small><b class="'+(Math.abs(r2(tdr-tcr))>0.01?'over':'')+'">'+num(r2(tdr-tcr))+'</b></div></div>';
- h+='<div class=sec><table class=ptbl><tr><th>الكود</th><th>الحساب</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr>'
-  +rows.map(x=>'<tr><td>'+esc(x.a.code)+'</td><td>'+esc(x.a.name)+'</td><td>'+num(x.dr)+'</td><td>'+num(x.cr)+'</td><td'+(x.bal<0?' class=over':'')+'>'+num(Math.abs(x.bal))+' '+(x.bal<0?'دائن':'مدين')+'</td></tr>').join('')
+ h+='<div class=sec><h3>الأرصدة التراكمية لحد '+mname(m)+'</h3><table class=ptbl><tr><th>الكود</th><th>الحساب</th><th>مدين (الشهر)</th><th>دائن (الشهر)</th><th>حركة الشهر</th><th>الرصيد التراكمي</th></tr>'
+  +rows.map(x=>'<tr><td>'+esc(x.a.code)+'</td><td>'+esc(x.a.name)+'</td><td>'+num(x.dr)+'</td><td>'+num(x.cr)+'</td><td>'+num(x.mv)+'</td><td'+(x.bal<0?' class=over':'')+'>'+num(Math.abs(x.bal))+' '+(x.bal<0?'دائن':'مدين')+'</td></tr>').join('')
   +'</table></div>';
  return h}
 
