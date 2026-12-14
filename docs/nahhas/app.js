@@ -6530,7 +6530,7 @@ window.tickSave=e=>{e.preventDefault();const s=store(),f=Object.fromEntries(new 
  save(s);toast('اتحفظ شريط الإشعارات');render()};
 
 /* 0.21.0: الإقلاع في آخر الملف بعد تعريف كل الدوال والثوابت (كان بيكسر إعادة التحميل) */
-setTimeout(function(){applyUI();bootAuth()},0);
+
 
 /* ================= 0.34.0 — بوابة الموديولات · خزنة الملف الطبي · دخول الأجهزة بالـQR · تثبيت على الموبايل =================
    كل حاجة هنا مضافة من غير ما تتغير أي بيانات موجودة:
@@ -6856,3 +6856,6 @@ function VSettingsSection(key){
   const parts=(setChunks()[key]||[]);
   return bar+(parts.length?parts.join(''):'<div class=panel><p class=hint>مفيش إعدادات في القسم ده.</p></div>');
 }
+
+/* الإقلاع في آخر الملف بعد تعريف كل الدوال والثوابت (بوابة الموديولات MODS كانت بتتقرأ قبل تعريفها) */
+applyUI();bootAuth();
