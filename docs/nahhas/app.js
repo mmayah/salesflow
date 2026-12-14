@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.22';
+const APP_VER='0.36.23';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -345,10 +345,12 @@ function AUD(action,entity,ref,detail){
  }catch(e){}
 }
 /* 0.36.18: تسجيل التغيير على مستوى الحقل (قبل/بعد) */
-function AUDD(action,entity,ref,before,after,extra){
+const AUD_FLD={name:'الاسم',phone:'التليفون',nid:'الرقم القومي',sex:'النوع',birth:'تاريخ الميلاد',gov:'المحافظة',markaz:'المركز',addr:'العنوان',notes:'ملاحظات',nation:'الجنسية',marital:'الحالة الاجتماعية',blood:'فصيلة الدم',updated_at:'تاريخ التعديل',salary:'المرتب',allow:'البدلات',job:'الوظيفة',dept:'القسم',hired:'تاريخ التعيين',code:'الكود',attPin:'الرقم السري',photo:'الصورة',ing:'المادة الفعالة',alt:'البدائل',buy:'سعر الشراء',sell:'سعر البيع',min:'الحد الأدنى',qty:'الكمية',amt:'المبلغ',price:'السعر',status:'الحالة',date:'التاريخ',time:'الوقت',disc:'الخصم',paid:'المدفوع',vat:'الضريبة',payer:'الجهة',cover:'نسبة التحمل',type:'النوع',kind:'النوع',result:'النتيجة',action:'الإجراء',ownerName:'المسؤول',target:'تاريخ الاستهداف',issue:'الملاحظة',place:'المكان',reportOk:'التقرير مظبوط؟'};
+const audFld=k=>AUD_FLD[k]||k;
+function AUDD(action,entity,ref,before,after,extra,only){
  try{
   const chg={};const a=before||{},b=after||{};
-  const keys=[...new Set(Object.keys(a).concat(Object.keys(b)))];
+  const keys=Array.isArray(only)?only:[...new Set(Object.keys(a).concat(Object.keys(b)))];
   let n=0;
   for(const k of keys){
    if(n>=15)break;
@@ -356,12 +358,12 @@ function AUDD(action,entity,ref,before,after,extra){
    if(typeof va==='object'||typeof vb==='object')continue;
    if(String(va===undefined?'':va)===String(vb===undefined?'':vb))continue;
    chg[k]={from:String(va===undefined?'':va).slice(0,80),to:String(vb===undefined?'':vb).slice(0,80)};n++}
-  const names=Object.keys(chg).slice(0,6).map(k=>k).join(' · ');
+  const names=Object.keys(chg).slice(0,6).map(k=>audFld(k)).join(' · ');
   AUD(action,entity,ref,(extra?extra+' — ':'')+'تغيّر: '+(names||'بدون تفاصيل'));
   const last=AUD_PEND[AUD_PEND.length-1];
   if(last)last.chg=chg;
  }catch(e){AUD(action,entity,ref,extra||'')}}
-const AUD_AR={add:'إضافة',edit:'تعديل',del:'حذف',pay:'تحصيل',exp:'مصروف',run:'تشغيل',lock:'اعتماد',unlock:'فتح',login:'دخول',print:'طباعة',cfg:'إعدادات',dispAllergy:'صرف برغم حساسية',dispExpired:'صرف منتهي الصلاحية',critLab:'نتيجة حرجة',critAck:'إقرار نتيجة حرجة',chargeAdd:'خدمة على حساب مريض',medEdit:'ملف طبي',incEdit:'سجل حوادث'};
+const AUD_AR={view:'فتح',add:'إضافة',edit:'تعديل',del:'حذف',pay:'تحصيل',exp:'مصروف',run:'تشغيل',lock:'اعتماد',unlock:'فتح',login:'دخول',print:'طباعة',cfg:'إعدادات',dispAllergy:'صرف برغم حساسية',dispExpired:'صرف منتهي الصلاحية',critLab:'نتيجة حرجة',critAck:'إقرار نتيجة حرجة',chargeAdd:'خدمة على حساب مريض',medEdit:'ملف طبي',incEdit:'سجل حوادث'};
 const audAct=a=>AUD_AR[a]||a;
 function VAudit(){const s=store();
  const rows=(s.audit||[]).slice().reverse();
@@ -373,12 +375,12 @@ function VAudit(){const s=store();
   +'<select onchange="audSet(\'a\',this.value)"><option value="">كل العمليات</option>'+Object.keys(AUD_AR).map(k=>'<option value="'+k+'"'+(k===af?' selected':'')+'>'+AUD_AR[k]+'</option>').join('')+'</select>'
   +'<input type=date value="'+esc(df)+'" onchange="audSet(\'d\',this.value)"></div>';
  h+='<div class=sec><table class=ptbl><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>على إيه</th><th>تفاصيل</th></tr>'
-  +list.map(r=>'<tr><td><small>'+esc((r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)))+'</small></td><td>'+esc(r.name||r.u)+'</td><td>'+esc(audAct(r.action))+'</td><td>'+esc(r.entity)+(r.ref?' #'+r.ref:'')+'</td><td><small>'+esc(r.detail||'')+'</small></td></tr>').join('')+'</table></div>';
+  +list.map(r=>'<tr><td><small>'+esc((r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)))+'</small></td><td>'+esc(r.name||r.u)+'</td><td>'+esc(audAct(r.action))+'</td><td>'+esc((r.action==='view'&&r.detail)?r.detail:(r.entity||'')+(r.ref?' #'+r.ref:''))+'</td><td><small>'+esc(r.action==='view'?'—':(r.detail||''))+'</small></td></tr>').join('')+'</table></div>';
  h+='<div class="panel noprint"><button class="add sm" onclick="printAudit()">'+ICO.printer+' طباعة A4</button></div>';
  return h}
 window.audSet=(k,v)=>{audFilter[k]=v||'';render()};
 window.printAudit=()=>{const s=store(),rows=(s.audit||[]).slice().reverse().slice(0,400);
- const body=PRINT.tbl(['الوقت','المستخدم','العملية','على إيه','تفاصيل'],rows.map(r=>[(r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)),r.name||r.u,audAct(r.action),(r.entity||'')+(r.ref?' #'+r.ref:''),{html:'<small>'+esc(r.detail||'')+'</small>'}]));
+ const body=PRINT.tbl(['الوقت','المستخدم','العملية','على إيه','تفاصيل'],rows.map(r=>[(r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)),r.name||r.u,audAct(r.action),((r.action==='view'&&r.detail)?r.detail:(r.entity||'')+(r.ref?' #'+r.ref:'')),{html:'<small>'+esc(r.action==='view'?'—':(r.detail||''))+'</small>'}]));
  const w=window.open('','_blank');if(!w)return toast('المتصفح منع فتح نافذة الطباعة');
  w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سجل التدقيق</title><link rel=stylesheet href="style.css"></head><body>'+PRINT.doc({title:'سجل التدقيق',body:body})+'\n<script>window.onload=function(){window.print()}</script></body></html>');
  w.document.close()};
@@ -1592,7 +1594,7 @@ function VRepSup(s){
    +'<td'+(b.due>0?' class=over':'')+'><b>'+num(b.due)+'</b></td>'
    +'<td>'+(b.due>0&&canAct('expense')?'<button class="add sm" onclick="supPayAsk('+x.id+')">سداد</button>':'')+'</td></tr>'}).join('')
   +'</table>';
- h+='<p class=hint>الباقي = قيمة أوامر الشراء المستلمة ناقص الذي اتصرف للمورد من هنا. السداد بيتسجل مصروف في يومية الخزنة.</p></div>';
+ h+='<p class=hint>الباقي = قيمة أوامر الشراء المستلمة ناقص الذي اتصرف للمورد من هنا. السداد بيتسجل مصروف في سجل حركة الخزينة.</p></div>';
  return h}
 window.supPayAsk=async id=>{const s=store(),x=(s.suppliers||[]).find(y=>y.id===id);if(!x)return;
  const b=supBal(s,id);
@@ -2608,7 +2610,7 @@ function VMarketing(){const s=store();
  const done=tasks.filter(t=>t.done).length;
  let h='<div class=mtop><h3>'+ICO.rep+' التسويق والافتتاح</h3>'
   +(canAct('expense')?'<button class=add onclick="mktItemAdd()">➕ بند صرف</button>':'')+'</div>';
- h+='<p class=hint>كل بند له ميزانية معتمدة، وأي مصروف بيتسجل هنا بينزل حركة في يومية الخزنة تلقائي. مهام الافتتاح بمراحل: قبل الافتتاح بأسبوع · يوم الافتتاح · بعد الافتتاح.</p>';
+ h+='<p class=hint>كل بند له ميزانية معتمدة، وأي مصروف بيتسجل هنا بينزل حركة في سجل حركة الخزينة تلقائي. مهام الافتتاح بمراحل: قبل الافتتاح بأسبوع · يوم الافتتاح · بعد الافتتاح.</p>';
  h+='<div class=cards><div class=card><small>الميزانية المعتمدة</small><b>'+num(bud)+'</b></div>'
   +'<div class=card><small>المصروف الفعلي</small><b>'+num(spent)+'</b></div>'
   +'<div class=card><small>المتبقي</small><b class="'+(bud-spent<0?'over':'')+'">'+num(bud-spent)+'</b></div>'
@@ -2659,7 +2661,7 @@ window.mktBudget=async id=>{const s=store(),x=(s.mktItems||[]).find(y=>+y.id===+
  x.budget=+String(b).replace(/[^0-9.-]/g,'')||0;AUD('edit','بند تسويق',x.id,'ميزانية '+x.name+' = '+num(x.budget));save(s);render();toast('اتعدلت الميزانية')};
 window.mktItemDel=async id=>{const s=store(),x=(s.mktItems||[]).find(y=>+y.id===+id);if(!x||!canAct('expense'))return;
  const sp=mktSpent(s,x.id);
- if(!(await ask('«'+x.name+'» سيُحذف من القائمة.'+(sp?' المصروفات المسجلة عليه ('+num(sp)+' ج) ستبقى في يومية الخزنة.':''),'حذف البند؟','احذف')))return;
+ if(!(await ask('«'+x.name+'» سيُحذف من القائمة.'+(sp?' المصروفات المسجلة عليه ('+num(sp)+' ج) ستبقى في سجل حركة الخزينة.':''),'حذف البند؟','احذف')))return;
  AUD('del','بند تسويق',x.id,x.name);softDel(s,'mktItems',x.id);save(s);render();toast('تم الحذف')};
 window.mktSpend=async id=>{const s=store(),x=(s.mktItems||[]).find(y=>+y.id===+id);if(!x||!canAct('expense'))return;
  const amt=await prompt2('المبلغ المصروف على «'+x.name+'» (ج)','');if(amt===null)return;
@@ -2667,7 +2669,7 @@ window.mktSpend=async id=>{const s=store(),x=(s.mktItems||[]).find(y=>+y.id===+i
  const note=await prompt2('بيان المصروف (مثال: دفعة لشركة الدعاية)','تسويق — '+x.name);if(note===null)return;
  const ex={id:nid(s,'expenses'),date:TODAY(),at:NOWT(),t:String(note||'').trim()||('تسويق — '+x.name),amt:a,cat:0,cc:0,mk:+x.id,
   by:(curUser()||{}).name||(curUser()||{}).u||''};
- s.expenses.push(ex);AUD('add','مصروف تسويق',ex.id,ex.t+' — '+num(a)+' ج');save(s);render();toast('تم التسجيل ونزل في يومية الخزنة')};
+ s.expenses.push(ex);AUD('add','مصروف تسويق',ex.id,ex.t+' — '+num(a)+' ج');save(s);render();toast('تم التسجيل ونزل في سجل حركة الخزينة')};
 window.mktTaskAdd=e=>{e.preventDefault();const s=store();if(!canAct('expense'))return toast('غير مسموح');
  const f=Object.fromEntries(new FormData(e.target)),name=String(f.name||'').trim();if(!name)return warn('أدخل المهمة','المهمة');
  s.mktTasks=s.mktTasks||[];s.mktTasks.push({id:nid(s,'mktTasks'),name,phase:f.phase||'w1',owner:+f.owner||0,date:String(f.date||''),done:0});
@@ -3296,6 +3298,8 @@ window.ptyPrintAll=()=>{const s=store(),pots=ptyPots(s),m=MONTH();
 
 
 /* ===== 0.36.18: مركز النشاط والسجل ===== */
+const AUD_SEC={patient:'المرضى',emp:'الموظفين',empfile:'ملف الموظف',inv:'الفواتير',incident:'الحوادث',adm:'الداخلي',care:'ملف الرعاية',rx:'الصيدلية',lab:'المعمل والأشعة',ord:'الطلبات',po:'المشتريات',q:'الجودة',ct:'العضويات',pay:'كشف الرواتب',slip:'قسيمة راتب',med:'الملف الطبي',band:'السوار',tl:'حركة المريض',patacc:'حساب المريض',settings:'الإعدادات',hr:'الموظفين',stock:'المخزون',stkloc:'أماكن التخزين',accounts:'الحسابات',reports:'التقارير',today:'الرئيسية',activity:'مركز النشاط',petty:'العهد النثرية',kpi:'مؤشرات التشغيل',honor:'لوحة الشرف',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',att:'الحضور',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',quality:'الجودة',infection:'ترصد العدوى',calibration:'المعايرة',assets:'الأصول',maintenance:'الصيانة',empdocs:'مستندات الموظفين',units:'الهيكل',leaves:'الإجازات',ot:'الإضافي',pen:'الجزاءات',custody:'العهد',banks:'الخزينة',meals:'المطبخ',mkt:'التسويق',chat:'الشات',queue:'العيادات',inpatient:'الداخلي',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',materials:'المشتريات',insurance:'الشركات',claims:'المطالبات',invoices:'الفواتير',pharmacy:'الصيدلية',incidents:'الحوادث',ambulance:'الإسعاف',morgue:'المشرحة',incubators:'الحضانات'};
+const audSec=k=>AUD_SEC[k]||k||'—';
 const ACT_SENS=['del','cancel','unlock','dispAllergy','dispExpired','discount','refund','ptyCancel'];
 let ACTF={u:'',sec:'',a:'',from:'',to:'',q:''},ACT_TMR=null;
 function actRows(s){return (s.audit||[]).slice().reverse()}
@@ -3326,16 +3330,19 @@ function VActivity(){const s=store();
   +'<div class=card><small>آخر تحديث</small><b id=actlast>'+NOWT()+'</b></div></div>';
  h+='<div class=filters><input placeholder="🔍 بحث في التفاصيل أو السجل" value="'+esc(ACTF.q)+'" oninput="actSet(\'q\',this.value)">'
   +'<select onchange="actSet(\'u\',this.value)"><option value="">كل المستخدمين</option>'+us.map(u=>'<option value="'+esc(u)+'"'+(u===ACTF.u?' selected':'')+'>'+esc(u)+'</option>').join('')+'</select>'
-  +'<select onchange="actSet(\'sec\',this.value)"><option value="">كل الأقسام</option>'+secs.map(x=>'<option value="'+esc(x)+'"'+(x===ACTF.sec?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'
+  +'<select onchange="actSet(\'sec\',this.value)"><option value="">كل الأقسام</option>'+secs.map(x=>'<option value="'+esc(x)+'"'+(x===ACTF.sec?' selected':'')+'>'+esc(audSec(x))+'</option>').join('')+'</select>'
   +'<select onchange="actSet(\'a\',this.value)"><option value="">كل العمليات</option>'+Object.keys(AUD_AR).map(k=>'<option value="'+k+'"'+(k===ACTF.a?' selected':'')+'>'+AUD_AR[k]+'</option>').join('')+'</select>'
   +'<input type=date value="'+esc(ACTF.from)+'" onchange="actSet(\'from\',this.value)">'
   +'<input type=date value="'+esc(ACTF.to)+'" onchange="actSet(\'to\',this.value)"></div>';
  h+='<div class=sec><table class=ptbl><tr><th>الوقت</th><th>المستخدم</th><th>القسم</th><th>العملية</th><th>على إيه</th><th>التفاصيل</th><th>الجهاز</th></tr>'
   +list.map(r=>{const sens=ACT_SENS.indexOf(r.action)>=0;
    return '<tr'+(sens?' style="background:#fff5f5"':'')+'><td><small dir=ltr>'+esc((r.d||'')+' '+(r.sec||r.t||''))+'</small></td>'
-   +'<td>'+esc(r.name||r.u||'')+'</td><td><small>'+esc(r.section||'—')+'</small></td>'
-   +'<td>'+esc(audAct(r.action))+'</td><td>'+esc(r.entity||'')+(r.ref?' #'+r.ref:'')+'</td>'
-   +'<td><small>'+esc(r.detail||'')+'</small></td><td><small>'+esc(r.dev||'—')+'</small></td></tr>'}).join('')+'</table>'
+   +'<td>'+esc(r.name||r.u||'')+'</td><td><small>'+esc(audSec(r.section))+'</small></td>'
+   +(r.action==='view'&&r.detail
+     ?'<td>'+esc(audAct(r.action))+'</td><td>'+esc(r.detail)+'</td><td><small>—</small></td>'
+     :'<td>'+esc(audAct(r.action))+'</td><td>'+esc(r.entity||'')+(r.ref?' #'+r.ref:'')+'</td>'
+      +'<td><small>'+esc(r.detail||'')+'</small></td>')
+   +'<td><small>'+esc(r.dev||'—')+'</small></td></tr>'}).join('')+'</table>'
   +'<p class=hint>السجل غير قابل للتعديل أو الحذف — بيتحفظ تلقائي مع كل إجراء في البرنامج.</p></div>';
  if(!ACT_TMR)ACT_TMR=setInterval(()=>{try{if(route==='activity')render()}catch(e){}},15000);
  return h}
@@ -3828,14 +3835,14 @@ let AUD_LASTVIEW='';
 function audLogView(){
  try{
   if(AUD_LASTVIEW===route)return;AUD_LASTVIEW=route;
-  const m=route.match(/^(patient|inv|emp|care|adm|rx|lab|ord|po|q|ct|slip|pay|incident|med|band|tl|patacc)-(.+)$/);
+  const m=route.match(/^(patient|inv|empfile|emp|care|adm|rx|lab|ord|po|q|ct|slip|pay|incident|med|band|tl|patacc)-(.+)$/);
   if(!m)return;
-  const kind={patient:'ملف مريض',inv:'فاتورة',emp:'ملف موظف',care:'ملف رعاية',adm:'تنويم',rx:'روشتة',lab:'طلب معمل',ord:'طلب',po:'أمر شراء',q:'سجل جودة',ct:'عضوية',slip:'قسيمة راتب',pay:'كشف رواتب',incident:'حادث',med:'ملف طبي',band:'سوار',tl:'حركة مريض',patacc:'حساب مريض'}[m[1]]||'سجل';
+  const kind={patient:'ملف مريض',inv:'فاتورة',empfile:'ملف موظف',emp:'ملف موظف',care:'ملف رعاية',adm:'تنويم',rx:'روشتة',lab:'طلب معمل',ord:'طلب',po:'أمر شراء',q:'سجل جودة',ct:'عضوية',slip:'قسيمة راتب',pay:'كشف رواتب',incident:'حادث',med:'ملف طبي',band:'سوار',tl:'حركة مريض',patacc:'حساب مريض'}[m[1]]||'سجل';
   let nm='';
   try{const _s=store();
    if(m[1]==='patient')nm=(pat(_s,m[2])||{}).name||'';
    else if(m[1]==='inv'){const v=(_s.invoices||[]).find(x=>+x.id===+m[2]);nm=v?((pat(_s,v.patient)||{}).name||''):''}
-   else if(m[1]==='emp')nm=(empOf(_s,m[2])||{}).name||'';
+   else if(m[1]==='emp'||m[1]==='empfile')nm=(empOf(_s,m[2])||{}).name||'';
   }catch(e){}
   AUD('view',kind,m[2],'فتح '+kind+' #'+m[2]+(nm?' — '+nm:''));
   save(store());
@@ -4195,7 +4202,8 @@ window.patSave=(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))return to
  p.name=name;p.phone=String(f.phone||'').trim();p.nid=nidv;p.sex=f.sex||'ذكر';p.birth=f.birth||'';
  p.gov=f.gov||'';p.markaz=markaz;p.addr=String(f.addr||'').trim();p.notes=String(f.notes||'').trim();
  p.marital=String(f.marital||'').trim();p.blood=String(f.blood||'').trim();p.nation=String(f.nation||'').trim()||'مصري';p.updated_at=Date.now();
- AUDD(id?'edit':'add','مريض',p.id,_before,p,(id?'تعديل ':'تسجيل ')+name+' — ملف '+p.no+(p.phone?' — '+p.phone:''));
+ AUDD(id?'edit':'add','مريض',p.id,_before,p,(id?'تعديل ':'تسجيل ')+name+' — ملف '+p.no+(p.phone?' — '+p.phone:''),
+  ['name','phone','nid','sex','birth','gov','markaz','addr','notes','marital','blood']);
  save(s);toast(id?'اتحفظت البيانات ✅':'تم التسجيل المريض — ملف '+p.no);pDraft=null;go('patient-'+p.id)};
 window.bookFor=pid=>{bookPid=+pid;bookMode=true;go('queue')};
 window.newInvFor=pid=>{invDraft=null;invPid=+pid;go('inv-new')};
@@ -5790,7 +5798,7 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
  if(invT.length)h+='<h4>فواتير اليوم</h4><table class=ptbl><tr><th>رقم</th><th>المريض</th><th>الإجمالي</th><th>الباقي</th></tr>'
   +invT.map(v=>{const p=pat(s,v.patient),due=invDue(s,v);return '<tr><td><a href="#" onclick="go(\'inv-'+v.id+'\');return false">'+esc(v.no)+'</a></td><td>'+esc(p?p.name:'')+'</td><td>'+num(invTotal(v))+'</td><td'+(due>0?' class=over':'')+'>'+(due>0?num(due):'—')+'</td></tr>'}).join('')+'</table>';
  if(canAct('closeDay'))h+='<div class=panel2 style="margin-top:10px"><b>جرد الخزنة قبل التقفيلة</b>'
-  +'<p class=hint>المتوقع في الدرج: <b>'+num(collT-expTSum)+'</b> ج. عُدّ النقدية الذي في الدرج واكتبها — الفرق بيتسجل عجز أو زيادة في التقفيلة وفي القيود.</p>'
+  +'<p class=hint>المتوقع في الدرج: <b>'+num(collT-expTSum)+'</b> ج. عُدّ النقدية الذي في الدرج واكتبها — الفرق بيتسجل عجز أو زيادة في التقفيلة وفي التسويات المحاسبية.</p>'
   +'<label class=fl>النقدية الفعلية<input type=number min=0 step=0.01 value="'+(closeCash===''?'':closeCash)+'" placeholder="اتساب فاضية = زي المتوقع" oninput="closeCash=this.value"></label>'
   +'</div>'
   +'<button class="add t13big" onclick="closeDay()">🧾 تقفيلة اليوم وطباعة التقرير</button>';
@@ -5819,7 +5827,7 @@ window.expAdd=async e=>{e.preventDefault();if(!need('expense'))return;const f=Ob
  AUD('add','مصروف',ex.id,ex.t+' — '+num(ex.amt)+' ج · '+(expCatName(s,ex.cat)||'غير مصنف')+(ex.cc?' · '+ccName(s,ex.cc):''));
  save(s);render();toast('تم التسجيل المصروف')};
 window.expDel=async id=>{if(!need('expense'))return;const s=store(),ex=s.expenses.find(e=>e.id===id);
- if(!(await ask((ex?'"'+ex.t+'" ':'')+'سيُحذف من يومية الخزنة.','حذف المصروف؟','احذف')))return;
+ if(!(await ask((ex?'"'+ex.t+'" ':'')+'سيُحذف من سجل حركة الخزينة.','حذف المصروف؟','احذف')))return;
  AUD('del','مصروف',id,ex?(ex.t+' — '+num(ex.amt)+' ج'):'');
  softDel(s,'expenses',id);save(s);render()};
 window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
@@ -7124,7 +7132,7 @@ function VAcc(){const s=store(),m=repMonth,r=accRange(m);
   +'<button class="add qbtn2 grey" onclick="go(\'acc-sheet\')">🏦 الميزانية العمومية</button>'
   +'<button class="add qbtn2 grey" onclick="go(\'acc-aging\')">⏳ أعمار الديون</button>'
   +(canAct('jrnlNew')?'<button class="add qbtn2" onclick="go(\'acc-entry\')">＋ تسوية يدوية</button>':'')+'</div>';
- h+='<div class=sec><h3>آخر القيود — '+fdate(r.from)+' إلى '+fdate(r.to)+'</h3><p class=hint>عدد القيود في الفترة: '+inM.length+' — كلها مولّدة أوتوماتيك من الفواتير والتحصيل والمصاريف والمرتبات والمشتريات والسلف.</p>';
+ h+='<div class=sec><h3>آخر التسويات المحاسبية — '+fdate(r.from)+' إلى '+fdate(r.to)+'</h3><p class=hint>عدد التسويات في الفترة: '+inM.length+' — كلها مولّدة أوتوماتيك من الفواتير والتحصيل والمصاريف والمرتبات والمشتريات والسلف.</p>';
  h+='<table class=ptbl><tr><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th></th></tr>'
   +inM.slice(-15).reverse().map(e=>'<tr><td>'+fdate(e.date)+'</td><td>'+esc(e.desc)+'</td><td>'+num(e.dr)+'</td><td>'+num(e.cr)+'</td><td>'+(e.src.startsWith('man:')&&canAct('jrnlDel')?'<button class=x onclick="jrnlDel('+e.src.slice(4)+')">✕</button>':'')+'</td></tr>').join('')
   +'</table></div>';
@@ -7145,7 +7153,7 @@ function VAccJournal(){const s=store(),m=repMonth,r=accRange(m);
  h+='<div class=sec><table class=ptbl><tr><th>التاريخ</th><th>البيان</th><th>الحساب</th><th>مدين</th><th>دائن</th></tr>'
   +L.map(e=>e.lines.map((l,i)=>'<tr>'+(i?'<td></td><td></td>':'<td>'+fdate(e.date)+'</td><td>'+esc(e.desc)+'</td>')
    +'<td>'+esc(accNm(s,l.acc))+'</td><td>'+(l.dr?num(l.dr):'')+'</td><td>'+(l.cr?num(l.cr):'')+'</td></tr>').join('')).join('')
-  +'</table><p class=hint>عدد القيود: '+L.length+' — إجمالي مدين '+num(r2(L.reduce((t,e)=>t+e.dr,0)))+' / إجمالي دائن '+num(r2(L.reduce((t,e)=>t+e.cr,0)))+'</p></div>';
+  +'</table><p class=hint>عدد التسويات: '+L.length+' — إجمالي مدين '+num(r2(L.reduce((t,e)=>t+e.dr,0)))+' / إجمالي دائن '+num(r2(L.reduce((t,e)=>t+e.cr,0)))+'</p></div>';
  return h}
 
 function VAccTrial(){const s=store(),m=repMonth,r=accRange(m);
@@ -7182,22 +7190,23 @@ function VAccIncome(){const s=store(),m=repMonth,r=accRange(m);
  h+='<p class=hint>الصافي = '+num(p.tr)+' − '+num(p.te)+' = <b>'+num(p.net)+'</b> ج</p></div>';
  return h}
 
-function VAccSheet(){const s=store(),m=repMonth,r=accRange(m);
- const M=accMap(s,null,r.to);
- const g=id=>accBalOf(M,accIdOf(s,id));
- const accByC=c=>accByCode(s,c);
- const gv=c=>{const a=accByC(c);return a?accBalOf(M,a.id):0};
- const depAcc=gv('1500'), vatAcc=gv('2210');
- /* 0.36.8: الميزانية تشمل كل الحسابات — مجمع الإهلاك (أصل مقابل) والضريبة المستحقة (التزام) */
- const assets=[['الخزينة',g(ACCC.cash)],['البنك',g(ACCC.bank)],['مدينون مرضى',g(ACCC.patAr)],
-  ['مدينون شركات وتأمين',g(ACCC.compAr)],['المخزون',g(ACCC.stock)],['سلف موظفين',g(ACCC.advEmp)],
-  ['(-) مجمع إهلاك الأصول',depAcc]];
- const liab=[['موردون',-g(ACCC.supAp)],['مستحق مرتبات',-g(ACCC.payAp)],['مستحقات أخرى',-g(ACCC.otherAp)],
-  ['ضريبة القيمة المضافة مستحقة',-vatAcc]];
- const cap=-g(ACCC.capital),re=-g(ACCC.re);
- const p=accPL(s,'',r.to);
+/* 0.36.23: الميزانية بتتبني من دليل الحسابات نفسه — أي حساب جديد يظهر تلقائيًا */
+function accSheetData(s,to){
+ const M=accMap(s,null,to);
+ const rows=Object.keys(M).map(id=>{const a=(s.accounts||[]).find(x=>+x.id===+id);
+  return a?{a:a,b:accBalOf(M,+id)}:null}).filter(x=>x&&Math.abs(x.b)>0.005);
+ const assets=rows.filter(x=>x.a.type==='asset').map(x=>[x.a.name,x.b]);
+ const liab=rows.filter(x=>x.a.type==='liability').map(x=>[x.a.name,-x.b]);
+ const equity=rows.filter(x=>x.a.type==='equity').map(x=>[x.a.name,-x.b]);
+ const p=accPL(s,'',to);
+ const unknown=rows.filter(x=>['asset','liability','equity','revenue','expense'].indexOf(x.a.type)<0).map(x=>x.a.name);
  const ta=r2(assets.reduce((t,x)=>t+x[1],0)),tl=r2(liab.reduce((t,x)=>t+x[1],0));
- const eq=r2(cap+p.net),diff=r2(ta-tl-eq);
+ const teq=r2(equity.reduce((t,x)=>t+x[1],0));
+ const eq=r2(teq+p.net);
+ return {assets:assets,liab:liab,equity:equity,net:p.net,ta:ta,tl:tl,teq:teq,eq:eq,diff:r2(ta-tl-eq),unknown:unknown,M:M}}
+function VAccSheet(){const s=store(),m=repMonth,r=accRange(m);
+ const D=accSheetData(s,r.to);
+ const assets=D.assets,liab=D.liab,ta=D.ta,tl=D.tl,eq=D.eq,diff=D.diff,cap=D.teq;
  let h='<div class=mtop><h3>🏦 الميزانية العمومية</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
  h+='<div class=quick noprint><button class="add" onclick="printAccSheet()">'+ICO.printer+' طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
  h+='<div class=sec><h3>الأصول</h3><table class=ptbl><tr><th>البند</th><th>المبلغ</th></tr>'
@@ -7205,10 +7214,10 @@ function VAccSheet(){const s=store(),m=repMonth,r=accRange(m);
   +'<tr><th>إجمالي الأصول</th><th>'+num(ta)+'</th></tr></table>';
  h+='<h3>الخصوم وحقوق الملكية</h3><table class=ptbl><tr><th>البند</th><th>المبلغ</th></tr>'
   +liab.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td></tr>').join('')
-  +'<tr><td>رأس المال</td><td>'+num(cap)+'</td></tr>'
-  +'<tr><td>أرباح محتجزة (صافي النشاط)</td><td>'+num(p.net)+'</td></tr>'
+  +D.equity.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td></tr>').join('')
+  +'<tr><td>أرباح محتجزة (صافي النشاط)</td><td>'+num(D.net)+'</td></tr>'
   +'<tr><th>الإجمالي</th><th>'+num(r2(tl+eq))+'</th></tr></table>';
- h+='<p class="hint'+(Math.abs(diff)>0.01?' over':'')+'">'+(Math.abs(diff)>0.01?'فرق في الميزانية: '+num(diff)+' ج — راجع القيود اليدوية':'الميزانية متوازنة ✔ (أصول = خصوم + حقوق ملكية)')+'</p></div>';
+ h+='<p class="hint'+(Math.abs(diff)>0.01?' over':'')+'">'+(Math.abs(diff)>0.01?'فرق في الميزانية: '+num(diff)+' ج — راجع الأرصدة الناقصة في الميزانية'+(D.unknown.length?' (حسابات غير مصنفة: '+esc(D.unknown.join(' · '))+')':''):'الميزانية متوازنة ✔ (أصول = خصوم + حقوق ملكية)')+'</p></div>';
  return h}
 
 function VAccAging(){const s=store(),t=TODAY();
@@ -7285,19 +7294,15 @@ function printAccIncome(){
   signs:['المحاسب','المدير المالي','مدير المستشفى']});
  accPrint(html,'قائمة الدخل')}
 function printAccSheet(){
- const s=store(),m=repMonth,r=accRange(m),M=accMap(s,null,r.to);
- const g=id=>accBalOf(M,accIdOf(s,id));
- const assets=[['الخزينة',g(ACCC.cash)],['البنك',g(ACCC.bank)],['مدينون مرضى',g(ACCC.patAr)],
-  ['مدينون شركات وتأمين',g(ACCC.compAr)],['المخزون',g(ACCC.stock)],['سلف موظفين',g(ACCC.advEmp)]];
- const liab=[['موردون',-g(ACCC.supAp)],['مستحق مرتبات',-g(ACCC.payAp)],['مستحقات أخرى',-g(ACCC.otherAp)]];
- const cap=-g(ACCC.capital),p=accPL(s,'',r.to);
- const ta=r2(assets.reduce((t,x)=>t+x[1],0)),tl=r2(liab.reduce((t,x)=>t+x[1],0));
+ const s=store(),m=repMonth,r=accRange(m);
+ const D=accSheetData(s,r.to);
+ const assets=D.assets,liab=D.liab,ta=D.ta,tl=D.tl;
  const body='<h4>الأصول</h4>'+PRINT.tbl([{t:'البند'},{t:'المبلغ'}],assets.map(x=>[esc(x[0]),num(x[1])]))
   +'<h4>الخصوم وحقوق الملكية</h4>'+PRINT.tbl([{t:'البند'},{t:'المبلغ'}],
-   liab.map(x=>[esc(x[0]),num(x[1])]).concat([['رأس المال',num(cap)],['أرباح محتجزة',num(p.net)]]));
+   liab.map(x=>[esc(x[0]),num(x[1])]).concat(D.equity.map(x=>[esc(x[0]),num(x[1])])).concat([['أرباح محتجزة',num(D.net)]]));
  const html=PRINT.doc({title:'الميزانية العمومية',sub:s.cfg.name,meta:['كما في '+fdate(r.to)],
   body:body,
-  totals:[{k:'إجمالي الأصول',v:ta},{k:'إجمالي الخصوم + حقوق الملكية',v:r2(tl+cap+p.net),grand:true}],
+  totals:[{k:'إجمالي الأصول',v:ta},{k:'إجمالي الخصوم + حقوق الملكية',v:r2(tl+D.eq),grand:true}],
   signs:['المحاسب','المدير المالي','مدير المستشفى']});
  accPrint(html,'الميزانية العمومية')}
 function printAccAging(){
@@ -9163,7 +9168,7 @@ function tickSettingsBox(s){
    +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0">'
     +auto.map(([k,l])=>'<label style="flex-direction:row;align-items:center;gap:6px"><input type=checkbox name=auto_'+k+' '+(c.auto[k]?'checked':'')+'> '+l+'</label>').join('')
    +'</div>'
-   +'<div class=hint>مصادر «حركة السيستم» تظهر للمدير فقط. باقي المستخدمين يرون الرسائل المكتوبة هنا.</div>'
+   +'<div class=hint>مصادر «الحركة التلقائية من النظام» تظهر للمدير فقط. باقي المستخدمين يرون الرسائل المكتوبة هنا.</div>'
    +'<div class=fbtns><button class=add>حفظ الشريط</button></div></form>'
    :'<div class=hint>تعديل الشريط للمدير فقط. الظاهر لك الآن: '+(tickLines(s).map(l=>l.t).join(' • ')||'لا توجد رسايل')+'</div>')
  +'</div>'}
