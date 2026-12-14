@@ -73,6 +73,10 @@ function viewSettings() {
     A.field('تنبيه ازدحام الدور عند (عدد)', A.input('crowdN', s.crowdN || 8, 'inputmode="numeric"'), 'لو عدد المستنيين وصل للرقم ده') +
     A.field('أو انتظار أطول من (دقيقة)', A.input('crowdMin', s.crowdMin || 45, 'inputmode="numeric"'), 'لو حد قعد مستني أكتر من كده') +
     '</div>' +
+    '<div class="grid2">' +
+    A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل</span></label>', 'مجاني — بيتحكم في كارت التنبيه في شاشة الدور') +
+    A.field('إرسال الروشتة واتساب', '<label class="sw-row"><input type="checkbox" data-f="waOn"' + (s.waOn === false ? '' : ' checked') + '><span>مفعّل</span></label>', 'مجاني — بيفتح واتساب على رقم المريض برسالة جاهزة') +
+    '</div>' +
     A.field('العملة', A.input('currency', s.currency)) +
     '</div>' +
     '<button class="btn primary block" data-act="save-settings">حفظ الإعدادات</button>' +
@@ -146,6 +150,8 @@ function saveSettings() {
   A.db.settings.consultDays = Math.max(1, A.num(f.consultDays) || 7);
   A.db.settings.crowdN = Math.max(1, A.num(f.crowdN) || 8);
   A.db.settings.crowdMin = Math.max(5, A.num(f.crowdMin) || 45);
+  A.db.settings.crowdOn = f.crowdOn !== false;
+  A.db.settings.waOn = f.waOn !== false;
   A.save(); A.render(); A.audit('تعديل إعدادات العيادة', ''); A.toast('تم حفظ الإعدادات');
 }
 

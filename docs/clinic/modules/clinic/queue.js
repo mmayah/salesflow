@@ -52,7 +52,7 @@ function viewQueue() {
   const maxWait = waits.length ? waits[0] : 0;
   const avgWait = waits.length ? Math.round(waits.reduce((s, x) => s + x, 0) / waits.length) : 0;
   const crowded = wList.length >= A.crowdN() || maxWait >= A.crowdMin();
-  const crowdCard = (wList.length > 1)
+  const crowdCard = (A.db.settings.crowdOn !== false && wList.length > 1)
     ? '<div class="card' + (crowded ? ' crowd-alert' : '') + '" style="margin-bottom:10px">' +
       '<div class="r-row"><span>' + (crowded ? '⚠️ الدور زحم' : '⏱️ انتظار الدور') + '</span>' +
       '<b>' + wList.length + ' مستني · أطول انتظار ' + maxWait + ' د · المتوسط ' + avgWait + ' د</b></div>' +

@@ -20,6 +20,7 @@
     paid.forEach(a => { byPay[a.pay || 'cash'] = (byPay[a.pay || 'cash'] || 0) + U.num(a.fee); });
     const doneCount = today.filter(a => a.status === 'done').length;
     const consults = today.filter(a => a.type === 'consult').length;
+    const consultMoney = paid.filter(a => a.type === 'consult').reduce((s, a) => s + U.num(a.fee), 0);
     const exams = today.filter(a => a.type !== 'consult').length;
 
     let week = '';
@@ -51,7 +52,9 @@
       '<div class="muted" style="font-size:12.5px;padding:0 4px 4px">زر «نسخ ملخص اليوم» بينسخ الأرقام كنص جاهز تبعته للمدير على واتساب.</div>' +
       '</div>' +
       '<div class="hero"><div class="hero-top"><div><div class="hero-hi">' + U.money(total) + '</div>' +
-      '<div class="hero-date">محصل اليوم · ' + today.length + ' مريض · ' + doneCount + ' كشف مكتمل</div></div></div>' +
+      '<div class="hero-date">محصل اليوم · ' + today.length + ' مريض · ' + doneCount + ' كشف مكتمل</div>' +
+      (consultMoney > 0 ? '<div class="hero-date">منها استشارة: ' + U.money(consultMoney) + ' (' + consults + ')</div>' : '') +
+      '</div></div>' +
       '<div class="stats">' +
       '<div class="stat"><b>' + U.money(byPay.cash) + '</b><span>كاش</span></div>' +
       '<div class="stat"><b>' + U.money(byPay.card) + '</b><span>فيزا</span></div>' +
@@ -65,7 +68,7 @@
         topDx.map(n => '<div class="r-row"><span>' + U.esc(n) + '</span><b>' + dxCount[n] + '</b></div>').join('') + '</div>' : '') +
       '<div class="card"><h3>أرقام عامة</h3>' +
       '<div class="r-row"><span>كشوف النهاردة</span><b>' + exams + '</b></div>' +
-      '<div class="r-row"><span>استشارات النهاردة</span><b>' + consults + '</b></div>' +
+      '<div class="r-row"><span>استشارات النهاردة (جوّه الإيراد)</span><b>' + consults + (consultMoney > 0 ? ' · ' + U.money(consultMoney) : '') + '</b></div>' +
       '<div class="r-row"><span>عدد المرضى</span><b>' + store.list('patients').length + '</b></div>' +
       '<div class="r-row"><span>عدد الزيارات</span><b>' + visits.length + '</b></div>' +
       '<div class="r-row"><span>عدد الأدوية في القوائم</span><b>' + store.list('drugs').length + '</b></div>' +
@@ -79,6 +82,8 @@ function printReport() {
   const total = paid.reduce((s, a) => s + A.num(a.fee), 0);
   const byPay = { cash: 0, card: 0, ins: 0, free: 0 };
   paid.forEach(a => { byPay[a.pay || 'cash'] = (byPay[a.pay || 'cash'] || 0) + A.num(a.fee); });
+  const consultCount = today.filter(a => a.type === 'consult' && a.paid).length;
+  const consultMoney = paid.filter(a => a.type === 'consult').reduce((s, a) => s + A.num(a.fee), 0);
   const payName = { cash: 'كاش', card: 'فيزا', ins: 'تأمين', free: 'مجاني' };
   let week = '';
   for (let i = 6; i >= 0; i--) {
@@ -108,7 +113,9 @@ function printReport() {
     '<div class="rep-h">تحصيل اليوم حسب طريقة الدفع</div>' +
     '<table class="rx-table"><thead><tr><th>الطريقة</th><th>المبلغ</th></tr></thead><tbody>' +
     ['cash', 'card', 'ins', 'free'].map(k => '<tr><td>' + payName[k] + '</td><td>' + A.money(byPay[k]) + '</td></tr>').join('') +
-    '<tr><td><b>الإجمالي</b></td><td><b>' + A.money(total) + '</b></td></tr></tbody></table>' +
+    '<tr><td><b>الإجمالي</b></td><td><b>' + A.money(total) + '</b></td></tr>' +
+    (consultMoney > 0 ? '<tr><td>منها استشارة (' + consultCount + ')</td><td>' + A.money(consultMoney) + '</td></tr>' : '') +
+    '</tbody></table>' +
     '<div class="rep-h">آخر ٧ أيام</div>' +
     '<table class="rx-table"><thead><tr><th>اليوم</th><th>عدد المرضى</th><th>المحصل</th></tr></thead><tbody>' + week + '</tbody></table>' +
     (topDrugs.length ? '<div class="rep-h">أكتر أدوية اتكتبت (٣٠ يوم)</div>' +

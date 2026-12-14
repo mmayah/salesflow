@@ -120,7 +120,7 @@ function viewPatient(id) {
       (v.advice ? '<div class="vc-line"><i>تعليمات:</i> ' + A.esc(v.advice) + '</div>' : '') +
       '<div class="vc-foot"><button class="btn sm ghost" data-act="print-visit" data-id="' + v.id + '">طباعة الروشتة</button>' +
       '<button class="btn sm ghost" data-act="repeat-visit" data-id="' + v.id + '" title="كشف جديد بنفس الأدوية">إعادة صرف</button>' +
-      (p.phone ? '<button class="btn sm ghost" data-act="wa-visit" data-id="' + v.id + '" title="إرسال ملخص على واتساب">واتساب</button>' : '') +
+      (p.phone && A.db.settings.waOn !== false ? '<button class="btn sm ghost" data-act="wa-visit" data-id="' + v.id + '" title="إرسال ملخص على واتساب">واتساب</button>' : '') +
       '<button class="btn sm ghost" data-act="edit-visit" data-id="' + v.id + '">تعديل</button></div>' +
       '</div>';
   }).join('');
@@ -323,6 +323,7 @@ function printPatientFile(pid) {
       A.go('/visit/' + a.id);
     },
     "wa-visit": async function (el, id) {
+      if (A.db.settings.waOn === false) { A.toast('إرسال الواتساب متوقف من الإعدادات'); return; }
       const v = A.db.visits.find(x => x.id === id); if (!v) return;
       const p = A.patient(v.patientId) || {};
       let ph = String(p.phone || '').replace(/[^0-9]/g, '');

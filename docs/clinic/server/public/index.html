@@ -508,6 +508,9 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
 .gq-go{color:var(--muted,#94a3b8);font-size:18px}
 .gq-empty{padding:12px;font-size:12.5px;color:var(--muted,#64748b);text-align:center}
 .crowd-alert{border:1px solid #fcd34d;background:#fffbeb}
+.sw-row{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line,#e2e8f0);border-radius:12px;background:var(--card,#fff)}
+.sw-row input{width:18px;height:18px;accent-color:var(--primary,#0ea5a4)}
+.sw-row span{font-size:13.5px}
 
 </style>
 <style id="pageSize">@page{size:A4;margin:12mm 12mm 18mm 12mm}</style>
@@ -751,6 +754,7 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
     paid.forEach(a => { byPay[a.pay || 'cash'] = (byPay[a.pay || 'cash'] || 0) + U.num(a.fee); });
     const doneCount = today.filter(a => a.status === 'done').length;
     const consults = today.filter(a => a.type === 'consult').length;
+    const consultMoney = paid.filter(a => a.type === 'consult').reduce((s, a) => s + U.num(a.fee), 0);
     const exams = today.filter(a => a.type !== 'consult').length;
 
     let week = '';
@@ -782,7 +786,9 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
       '<div class="muted" style="font-size:12.5px;padding:0 4px 4px">زر «نسخ ملخص اليوم» بينسخ الأرقام كنص جاهز تبعته للمدير على واتساب.</div>' +
       '</div>' +
       '<div class="hero"><div class="hero-top"><div><div class="hero-hi">' + U.money(total) + '</div>' +
-      '<div class="hero-date">محصل اليوم · ' + today.length + ' مريض · ' + doneCount + ' كشف مكتمل</div></div></div>' +
+      '<div class="hero-date">محصل اليوم · ' + today.length + ' مريض · ' + doneCount + ' كشف مكتمل</div>' +
+      (consultMoney > 0 ? '<div class="hero-date">منها استشارة: ' + U.money(consultMoney) + ' (' + consults + ')</div>' : '') +
+      '</div></div>' +
       '<div class="stats">' +
       '<div class="stat"><b>' + U.money(byPay.cash) + '</b><span>كاش</span></div>' +
       '<div class="stat"><b>' + U.money(byPay.card) + '</b><span>فيزا</span></div>' +
@@ -796,7 +802,7 @@ html.dark .swal.error .swal-ic,html.dark .swal.danger .swal-ic{background:#3b161
         topDx.map(n => '<div class="r-row"><span>' + U.esc(n) + '</span><b>' + dxCount[n] + '</b></div>').join('') + '</div>' : '') +
       '<div class="card"><h3>أرقام عامة</h3>' +
       '<div class="r-row"><span>كشوف النهاردة</span><b>' + exams + '</b></div>' +
-      '<div class="r-row"><span>استشارات النهاردة</span><b>' + consults + '</b></div>' +
+      '<div class="r-row"><span>استشارات النهاردة (جوّه الإيراد)</span><b>' + consults + (consultMoney > 0 ? ' · ' + U.money(consultMoney) : '') + '</b></div>' +
       '<div class="r-row"><span>عدد المرضى</span><b>' + store.list('patients').length + '</b></div>' +
       '<div class="r-row"><span>عدد الزيارات</span><b>' + visits.length + '</b></div>' +
       '<div class="r-row"><span>عدد الأدوية في القوائم</span><b>' + store.list('drugs').length + '</b></div>' +
@@ -810,6 +816,8 @@ function printReport() {
   const total = paid.reduce((s, a) => s + A.num(a.fee), 0);
   const byPay = { cash: 0, card: 0, ins: 0, free: 0 };
   paid.forEach(a => { byPay[a.pay || 'cash'] = (byPay[a.pay || 'cash'] || 0) + A.num(a.fee); });
+  const consultCount = today.filter(a => a.type === 'consult' && a.paid).length;
+  const consultMoney = paid.filter(a => a.type === 'consult').reduce((s, a) => s + A.num(a.fee), 0);
   const payName = { cash: 'كاش', card: 'فيزا', ins: 'تأمين', free: 'مجاني' };
   let week = '';
   for (let i = 6; i >= 0; i--) {
@@ -839,7 +847,9 @@ function printReport() {
     '<div class="rep-h">تحصيل اليوم حسب طريقة الدفع</div>' +
     '<table class="rx-table"><thead><tr><th>الطريقة</th><th>المبلغ</th></tr></thead><tbody>' +
     ['cash', 'card', 'ins', 'free'].map(k => '<tr><td>' + payName[k] + '</td><td>' + A.money(byPay[k]) + '</td></tr>').join('') +
-    '<tr><td><b>الإجمالي</b></td><td><b>' + A.money(total) + '</b></td></tr></tbody></table>' +
+    '<tr><td><b>الإجمالي</b></td><td><b>' + A.money(total) + '</b></td></tr>' +
+    (consultMoney > 0 ? '<tr><td>منها استشارة (' + consultCount + ')</td><td>' + A.money(consultMoney) + '</td></tr>' : '') +
+    '</tbody></table>' +
     '<div class="rep-h">آخر ٧ أيام</div>' +
     '<table class="rx-table"><thead><tr><th>اليوم</th><th>عدد المرضى</th><th>المحصل</th></tr></thead><tbody>' + week + '</tbody></table>' +
     (topDrugs.length ? '<div class="rep-h">أكتر أدوية اتكتبت (٣٠ يوم)</div>' +
@@ -1119,7 +1129,7 @@ function viewPatient(id) {
       (v.advice ? '<div class="vc-line"><i>تعليمات:</i> ' + A.esc(v.advice) + '</div>' : '') +
       '<div class="vc-foot"><button class="btn sm ghost" data-act="print-visit" data-id="' + v.id + '">طباعة الروشتة</button>' +
       '<button class="btn sm ghost" data-act="repeat-visit" data-id="' + v.id + '" title="كشف جديد بنفس الأدوية">إعادة صرف</button>' +
-      (p.phone ? '<button class="btn sm ghost" data-act="wa-visit" data-id="' + v.id + '" title="إرسال ملخص على واتساب">واتساب</button>' : '') +
+      (p.phone && A.db.settings.waOn !== false ? '<button class="btn sm ghost" data-act="wa-visit" data-id="' + v.id + '" title="إرسال ملخص على واتساب">واتساب</button>' : '') +
       '<button class="btn sm ghost" data-act="edit-visit" data-id="' + v.id + '">تعديل</button></div>' +
       '</div>';
   }).join('');
@@ -1322,6 +1332,7 @@ function printPatientFile(pid) {
       A.go('/visit/' + a.id);
     },
     "wa-visit": async function (el, id) {
+      if (A.db.settings.waOn === false) { A.toast('إرسال الواتساب متوقف من الإعدادات'); return; }
       const v = A.db.visits.find(x => x.id === id); if (!v) return;
       const p = A.patient(v.patientId) || {};
       let ph = String(p.phone || '').replace(/[^0-9]/g, '');
@@ -1407,7 +1418,7 @@ function viewQueue() {
   const maxWait = waits.length ? waits[0] : 0;
   const avgWait = waits.length ? Math.round(waits.reduce((s, x) => s + x, 0) / waits.length) : 0;
   const crowded = wList.length >= A.crowdN() || maxWait >= A.crowdMin();
-  const crowdCard = (wList.length > 1)
+  const crowdCard = (A.db.settings.crowdOn !== false && wList.length > 1)
     ? '<div class="card' + (crowded ? ' crowd-alert' : '') + '" style="margin-bottom:10px">' +
       '<div class="r-row"><span>' + (crowded ? '⚠️ الدور زحم' : '⏱️ انتظار الدور') + '</span>' +
       '<b>' + wList.length + ' مستني · أطول انتظار ' + maxWait + ' د · المتوسط ' + avgWait + ' د</b></div>' +
@@ -2160,6 +2171,10 @@ function viewSettings() {
     A.field('تنبيه ازدحام الدور عند (عدد)', A.input('crowdN', s.crowdN || 8, 'inputmode="numeric"'), 'لو عدد المستنيين وصل للرقم ده') +
     A.field('أو انتظار أطول من (دقيقة)', A.input('crowdMin', s.crowdMin || 45, 'inputmode="numeric"'), 'لو حد قعد مستني أكتر من كده') +
     '</div>' +
+    '<div class="grid2">' +
+    A.field('تنبيه ازدحام الدور', '<label class="sw-row"><input type="checkbox" data-f="crowdOn"' + (s.crowdOn === false ? '' : ' checked') + '><span>مفعّل</span></label>', 'مجاني — بيتحكم في كارت التنبيه في شاشة الدور') +
+    A.field('إرسال الروشتة واتساب', '<label class="sw-row"><input type="checkbox" data-f="waOn"' + (s.waOn === false ? '' : ' checked') + '><span>مفعّل</span></label>', 'مجاني — بيفتح واتساب على رقم المريض برسالة جاهزة') +
+    '</div>' +
     A.field('العملة', A.input('currency', s.currency)) +
     '</div>' +
     '<button class="btn primary block" data-act="save-settings">حفظ الإعدادات</button>' +
@@ -2233,6 +2248,8 @@ function saveSettings() {
   A.db.settings.consultDays = Math.max(1, A.num(f.consultDays) || 7);
   A.db.settings.crowdN = Math.max(1, A.num(f.crowdN) || 8);
   A.db.settings.crowdMin = Math.max(5, A.num(f.crowdMin) || 45);
+  A.db.settings.crowdOn = f.crowdOn !== false;
+  A.db.settings.waOn = f.waOn !== false;
   A.save(); A.render(); A.audit('تعديل إعدادات العيادة', ''); A.toast('تم حفظ الإعدادات');
 }
 
@@ -2949,7 +2966,7 @@ function blankDB() {
   return {
     v: 1,
     clinic: { name: 'العيادة', doctor: 'د. ', spec: '', address: '', phone: '', footer: '', logo: '' },
-    settings: { fee: 100, consultFee: 0, consultDays: 7, crowdN: 8, crowdMin: 45, currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, fontFamily: 'system', accent: 'royal', paper: 'a4', modules: { clinic: true }, devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
+    settings: { fee: 100, consultFee: 0, consultDays: 7, crowdN: 8, crowdMin: 45, crowdOn: true, waOn: true, currency: 'ج.م', followup: 7, fileStart: 1001, theme: 'light', fontScale: 1, fontFamily: 'system', accent: 'royal', paper: 'a4', modules: { clinic: true }, devName: 'GAMA SOLUTIONS', devPhone: '01023909945' },
     users: [], audit: [],
     patients: [], appts: [], visits: [],
     drugs: drugSeed(),
