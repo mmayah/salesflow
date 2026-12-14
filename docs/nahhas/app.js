@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.45';
+const APP_VER='0.36.46';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -673,6 +673,17 @@ window.roomTypeDel=async id=>{if(!canRoomRate())return warn('تعديل أسعا
  if(!(await ask('النوع «'+t.name+'» هيتشال من القايمة.','حذف النوع؟','احذف')))return;
  s.cfg.roomTypes=roomTypes(s).filter(x=>+x.id!==+id);
  AUD('cfg','سعر غرفة',id,'حذف نوع غرفة «'+t.name+'» (كان '+num(t.price)+' ج)');save(s);render()};
+window.bedsBulkType=async()=>{if(!canRoomRate())return warn('تعديل أسعار الغرف صلاحية مدير','غير مسموح');
+ const s=store(),names=roomTypes(s).map(t=>t.name);
+ if(!names.length)return warn('أضف نوع غرفة الأول','مفيش أنواع');
+ const pick=await promptSel('نوع الغرفة لكل الأسرّة اللي بدون نوع',names,names[0]);if(pick===null)return;
+ const t=roomTypes(s).find(x=>x.name===pick);if(!t)return;
+ const miss=(s.beds||[]).filter(b=>!b.rtype||!roomTypeOf(s,b.rtype));
+ if(!miss.length)return toast('كل الأسرّة ليها نوع بالفعل');
+ if(!(await ask('هيتحدد نوع «'+t.name+'» ('+num(t.price)+' ج/ليلة) لـ'+miss.length+' سرير بدون نوع.','ضبط أنواع الأسرّة؟','اضبط')))return;
+ miss.forEach(b=>{b.rtype=t.id});
+ AUD('cfg','سعر غرفة',0,'ضبط نوع «'+t.name+'» لـ'+miss.length+' سرير');
+ save(s);render();toast('اتظبط نوع '+miss.length+' سرير')};
 window.bedTypeEdit=async id=>{if(!canRoomRate())return warn('تعديل نوع الغرفة وسعرها صلاحية مدير','غير مسموح');
  const s=store(),b=bedObj(s,id);if(!b)return;
  const _before=bedRate(s,id);
@@ -962,7 +973,7 @@ function VOR(){const s=store(),list=(s.surgeries||[]).slice().sort((a,b)=>(a.dat
  h+='<div class=cards><div class=card><small>عمليات اليوم</small><b>'+t.length+'</b></div>'
   +'<div class=card><small>محجوز جاي</small><b>'+soon.length+'</b></div>'
   +'<div class=card><small>غرف العمليات</small><b>'+((s.ors||[]).length)+'</b></div></div>';
- h+='<div class=sec><h3>جهؤلاء العمليات</h3>';
+ h+='<div class=sec><h3>جدول العمليات</h3>';
  h+=list.length?'<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>الوقت</th><th>المريض</th><th>العملية</th><th>الجراح</th><th>الغرفة</th><th>الحالة</th><th></th></tr>'
   +list.slice(0,80).map(x=>{const p=pat(s,x.patient);return '<tr><td>'+esc(x.no)+'</td><td>'+fdate(x.date)+'</td><td>'+esc(x.time||'')+'</td>'
    +'<td><b>'+esc(p?p.name:'—')+'</b></td><td><small>'+esc(x.procedure||'')+'</small></td><td>'+esc(x.surgeon||'—')+'</td>'
@@ -1198,7 +1209,8 @@ function VDeptBeds(s){
     +'<button class="x" onclick="roomTypeDel('+t.id+')">✕</button>':'')+'</div>').join('')
   +(canRoomRate()?'<form class=inl onsubmit="roomTypeAdd(event)"><input name=name placeholder="اسم النوع (عادية / فندقية …)" required style="max-width:200px">'
    +'<input name=price type=number min=1 step=1 placeholder="سعر الليلة" required style="max-width:130px"><button class=add>＋ أضف نوع</button></form>'
-   :'<p class=hint>تعديل الأسعار صلاحية مدير — تقدر تشوف السعر بس.</p>')+'</div>';
+   :'<p class=hint>تعديل الأسعار صلاحية مدير — تقدر تشوف السعر بس.</p>')
+  +(canRoomRate()?'<div class="panel noprint"><button class="add sm" onclick="bedsBulkType()">ضبط نوع الغرفة لكل الأسرّة اللي بدون نوع</button></div>':'')+'</div>';
  h+='<h3>🔪 غرف العمليات</h3><div class=panel>'
  +((s.ors||[]).length?(s.ors||[]).map(r=>'<div class=invrow><span class=no>'+esc(r.name)+'</span><span class=m></span><button class="x" onclick="orRoomDel('+r.id+')">✕</button></div>').join(''):'<p class=hint>لا توجد غرف مسجلة.</p>')
  +'<form class=inl onsubmit="orRoomAdd(event)"><input name=name placeholder="اسم الغرفة" required><button class=add>＋ أضف غرفة</button></form></div>';
@@ -2515,6 +2527,9 @@ function VBoard(){const s=store(),rows=boardRows(s),F=window.__boardF||{};
   +'<div class="card bdc bdc-free"><small>🟢 فاضي</small><b>'+free+'</b></div>'
   +'<div class="card bdc bdc-clean"><small>🟠 في انتظار تنظيف</small><b>'+clean+'</b></div>'
   +(oos?'<div class="card bdc bdc-oos"><small>⚪ خارج الخدمة</small><b>'+oos+'</b></div>':'')+'</div>';
+ try{const _miss=all.filter(b=>!b.rtype||!roomTypeOf(s,b.rtype));
+  if(_miss.length)h+='<div class="panel" style="border-color:#c2410c"><b style="color:#c2410c">'+_miss.length+' سرير من غير نوع غرفة — مش هينفع يتنوّم عليها.</b> '
+   +(canRoomRate()?'<button class="add sm" onclick="bedsBulkType()">ضبط نوع لكل الأسرّة</button>':'<span class=hint>كلّم المدير يظبط الأنواع من الإعدادات.</span>')+'</div>'}catch(e){}
  h+='<div class=filters>'
   +'<input placeholder="🔍 رقم الغرفة أو اسم المريض" value="'+esc(F.q||'')+'" oninput="boardSet(\'q\',this.value)">'
   +'<select onchange="boardSet(\'dept\',this.value)"><option value="">كل الأقسام</option>'
@@ -4387,7 +4402,8 @@ function audLogView(){
    else if(m[1]==='inv'){const v=(_s.invoices||[]).find(x=>+x.id===+m[2]);nm=v?((pat(_s,v.patient)||{}).name||''):''}
    else if(m[1]==='emp'||m[1]==='empfile')nm=(empOf(_s,m[2])||{}).name||'';
   }catch(e){}
-  AUD('view',kind,m[2],'فتح '+kind+' #'+m[2]+(nm?' — '+nm:''));
+  const _isId=/^\d+$/.test(String(m[2]));
+  AUD('view',kind,_isId?m[2]:0,'فتح '+kind+(_isId?' #'+m[2]:'')+(nm?' — '+nm:''));
   save(store());
  }catch(e){}}
 function render(){applyUI();
@@ -7067,9 +7083,9 @@ const WHO_KEYS=[
  {k:'timeOut',t:'٢) قبل الشق الجراحي',items:[['team'],['patient'],['abx'],['imaging'],['sterile']]},
  {k:'signOut',t:'٣) بعد الإغلاق',items:[['count'],['specimen'],['equip'],['recovery']]}];
 function VOrFull(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===+id);
+ if(!x)return '<p class=hint>العملية غير موجودة — الرقم '+esc(String(id))+' مش موجود. <a href="#" onclick="go(\'or\');return false">رجوع للعمليات</a></p>';
  const _orPriceLine='<p class=hint>قيمة العملية: <b>'+num(+x.price||0)+'</b> ج'
   +(x.inv?' — <a href="#" onclick="go(\'inv-'+x.inv+'\');return false"><b>فاتورة رقم '+esc((invById(s,x.inv)||{}).no||x.inv)+'</b></a>':' — لم تُحمَّل على فاتورة')+'</p>';
- if(!x)return '<p class=hint>العملية غير موجودة. <a href="#" onclick="go(\'or\');return false">رجوع</a></p>';
  const p=pat(s,x.patient)||{},st=x.status||'scheduled';
  const adm=(s.admissions||[]).find(a=>+a.patient===+x.patient&&a.status==='active');
  let h='<div class=crumb><a href="#" onclick="go(\'or\');return false">← العمليات</a></div>';
@@ -9808,7 +9824,7 @@ function VExpiring(){const s=store();
 
 
 /* ============ 0.12.0: أيقونات SVG محلية (أوفلاين، لا توجد CDN) ============ */
-const SV=(d,extra)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+(extra||'')+'</svg>';
+const SV=(d,extra)=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+(extra||'')+'</svg>';
 const ICO={
  home:SV('<path d="M3 11l9-7 9 7v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-6h6v6"/>'),
  chat:SV('<path d="M21 12a8 8 0 0 1-8 8H8l-4 3v-6a8 8 0 0 1 8-8h1a8 8 0 0 1 8 3z"/>'),

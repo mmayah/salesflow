@@ -986,3 +986,8 @@ h3 svg,.sec h3 svg,.mtop h3 svg{width:18px;height:18px;vertical-align:-3px;flex:
 @media print{
  .bc-primary,.bc-mini{border:1px solid #000;background:#fff;color:#000}
 }
+
+/* ===== 0.36.46: أيقونات SVG متقاسّة في كل مكان ===== */
+.selp svg,.selp .ic{width:1.1em;height:1.1em;flex:0 0 auto;vertical-align:-.15em}
+svg.ic{width:1em;height:1em;flex:0 0 auto;vertical-align:-.15em}
+.selpat svg,.picked svg,.wlcm svg{width:1.1em;height:1.1em}
