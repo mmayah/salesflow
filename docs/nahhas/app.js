@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.38';
+const APP_VER='0.36.39';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -596,9 +596,18 @@ window.userReset=async key=>{const us=usersStore(),u=us.users.find(x=>x.u===key)
  const np=await prompt2('أدخل كلمة السر الجديدة للمستخدم '+u.u);
  if(!np)return;if(String(np).length<4)return warn('كلمة السر 4 حروف/أرقام على الأقل','كلمة السر');
  u.salt=rnd(16);u.hash=await pbk(String(np),u.salt);saveUsers(us);toast('اتغيرت كلمة السر')};
+/* 0.36.39: ممنوع حذف مستخدم نهائيًا — تعطيل مع سبب، والحساب يفضل في السجل */
 window.userDel=async key=>{const us=usersStore(),u=us.users.find(x=>x.u===key);if(!u)return;
- if(!(await ask('المستخدم '+u.u+' سيُحذف نهائيًا. الفواتير والبيانات الخاصة به لن تُحذف.','حذف المستخدم؟','احذف')))return;
- us.users=us.users.filter(x=>x.u!==key);saveUsers(us);toast('اتحذف');go('settings')};
+ if(!(await ask('المستخدم '+u.u+' هيتعطّل ومش هيقدر يدخل. الحساب وسجله هيفضلوا محفوظين.','تعطيل المستخدم؟','كمّل')))return;
+ const why=await prompt2('سبب التعطيل (إجباري)','');if(why===null)return;
+ if(!String(why).trim())return warn('لازم تكتب سبب التعطيل','السبب');
+ u.disabled=true;u.disabledReason=String(why).trim();u.disabledBy=(curUser()||{}).name||'';u.disabledAt=new Date().toISOString();
+ AUD('lock','مستخدم',0,'تعطيل المستخدم '+u.u+' — السبب: '+u.disabledReason);
+ saveUsers(us);toast('اتعطّل المستخدم');go('settings')};
+window.userEnable=async key=>{const us=usersStore(),u=us.users.find(x=>x.u===key);if(!u)return;
+ if(!isAdmin())return toast('غير مسموح');
+ u.disabled=false;u.disabledReason='';AUD('unlock','مستخدم',0,'إعادة تشغيل المستخدم '+u.u);
+ saveUsers(us);toast('اتشغّل');go('settings')};
 
 /* prompt2: إدخال نص جوه الصفحة (prompt() مش شغال في برنامج الكمبيوتر) */
 function prompt2(title,val){return new Promise(res=>{const d=document.createElement('div');d.className='p2wrap';
@@ -1279,8 +1288,12 @@ window.supAdd=e=>{e.preventDefault();if(!canAct('supplierEdit'))return toast('غ
  s.suppliers.push(sp);AUD('add','مورد',sp.id,name+(sp.phone?' — '+sp.phone:''));
  save(s);render();toast('تمت الإضافة المورد')};
 window.supDel=async id=>{const s=store(),x=(s.suppliers||[]).find(y=>y.id===id);if(!x)return;
- if(!(await ask('المورد "'+x.name+'" سيُحذف من القائمة.','حذف المورد؟','احذف')))return;
- softDel(s,'suppliers',id);save(s);render()};
+ if(!(await ask('المورد "'+x.name+'" هيتوقف ومش هيظهر في القوائم. فواتيره وأوامره هتفضل محفوظة.','إيقاف المورد؟','كمّل')))return;
+ const why=await prompt2('سبب الإيقاف (إجباري)','');if(why===null)return;
+ if(!String(why).trim())return warn('لازم تكتب سبب الإيقاف','السبب');
+ x.active=0;x.stopReason=String(why).trim();x.stopBy=(curUser()||{}).name||'';x.stopAt=NOWT();
+ AUD('cancel','مورد',id,'إيقاف المورد '+x.name+' — السبب: '+x.stopReason);
+ save(s);render();toast('اتوقف المورد')};
 
 function VPoForm(){const s=store();
  let h='<div class=crumb><a href="#" onclick="go(\'materials\');return false">← المشتريات</a></div>';
@@ -2134,11 +2147,8 @@ window.regSave=async(ev,k)=>{ev.preventDefault();const R=REGS[k];if(!R)return;
 window.regDel=async(k,id)=>{const s=store(),x=(s[k]||[]).find(y=>+y.id===id);if(!x)return;
  if(!canAct('deptEdit'))return toast('غير مسموح');
  /* 0.36.15: مفيش حذف — إلا تصحيح إدخال في نفس اليوم وبموافقة المدير */
+ /* 0.36.39: مفيش حذف نهائي خالص — حتى تصحيح نفس اليوم بقى إلغاء بسبب */
  const sameDay=String(x.at||'').slice(0,10)===TODAY()||String(x.date||'')===TODAY();
- if(sameDay&&isAdmin()){
-  if(!(await ask('السجل اتسجل النهارده — تحب تشيله نهائيًا (تصحيح إدخال)؟','إلغاء إدخال اليوم؟','شيله')))return;
-  AUD('del',REGS[k]?REGS[k].t:k,x.id,'حذف تصحيحي لنفس اليوم');
-  softDel(s,k,id);save(s);render();return toast('اتشال')}
  const why=await prompt2('سبب الإلغاء (السجل هيفضل ظاهر ومعلّم «ملغي»)','');if(why===null||!String(why).trim())return;
  x.status='ملغي';x.cancelReason=String(why).trim();x.canceledAt=new Date().toISOString();x.canceledBy=(curUser()||{}).name||'';
  AUD('edit',REGS[k]?REGS[k].t:k,x.id,'إلغاء سجل — '+x.cancelReason);
@@ -6499,10 +6509,12 @@ window.claimPay=async function(id){const s=store(),c=claimById(s,id);if(!c)retur
  AUD('claimPay','تحصيل مطالبة',c.id,'مبلغ '+num(t.remain)+' ج');
  save(s);render();toast('تم التسجيل التحصيل')};
 window.claimDel=async function(id){const s=store(),c=claimById(s,id);if(!c||c.status!=='draft')return;
- if(!(await ask('حذف المطالبة المسودة؟','حذف','احذف')))return;
- softDel(s,'claims',+id);
- AUD('claimDel','حذف مطالبة',id,'');
- save(s);go('claims');toast('اتشالت')};
+ if(!(await ask('المطالبة المسودة هتتلغي بسبب وتفضل في السجل.','إلغاء المطالبة؟','كمّل')))return;
+ const why=await prompt2('سبب الإلغاء (إجباري)','');if(why===null)return;
+ if(!String(why).trim())return warn('لازم تكتب سبب الإلغاء','السبب');
+ c.status='canceled';c.cancelReason=String(why).trim();c.cancelBy=(curUser()||{}).name||'';c.cancelAt=NOWT();
+ AUD('cancel','مطالبة',id,'إلغاء مطالبة — السبب: '+c.cancelReason);
+ save(s);go('claims');toast('اتلغت المطالبة')};
 
 /* ---------- شاشة رد الجهة ---------- */
 function VClaimApprove(id){const s=store(),c=claimById(s,id);
@@ -6703,8 +6715,14 @@ window.vitalAdd=async function(ev,id){ev.preventDefault();const s=store(),a=admB
  AUD('vitalAdd','علامات حيوية',a.id,'مريض '+a.no);
  save(s);render();toast('تم تسجيل العلامات')};
 window.vitalDel=async function(id,vid){const s=store(),a=admById(s,id);if(!a||!canAct('vitalAdd'))return;
- a.vitals=(a.vitals||[]).filter(x=>x.id!==+vid);AUD('vitalAdd','حذف علامات',a.id,'');
- save(s);render();toast('اتشالت')};
+ /* 0.36.39: ممنوع حذف نهائي للعلامات الحيوية — إلغاء بسبب */
+ const row=(a.vitals||[]).find(x=>+x.id===+vid);if(!row)return;
+ if(!(await ask('قراءة العلامات الحيوية هتتلغي بسبب وتفضل في السجل.','إلغاء القراءة؟','كمّل')))return;
+ const why=await prompt2('سبب الإلغاء (إجباري)','');if(why===null)return;
+ if(!String(why).trim())return warn('لازم تكتب سبب الإلغاء','سبب الإلغاء');
+ row.canceled=1;row.cancelReason=String(why).trim();row.cancelBy=(curUser()||{}).name||'';row.cancelAt=NOWT();
+ AUD('cancel','علامات حيوية',a.id,'إلغاء قراءة '+esc(row.at||'')+' — السبب: '+row.cancelReason);
+ save(s);render();toast('اتلغت القراءة — السجل محفوظ')};
 window.medAdd=async function(ev,id){ev.preventDefault();const s=store(),a=admById(s,id);
  if(!a||!canAct('medGive'))return toast('غير مسموح');
  const f=Object.fromEntries(new FormData(ev.target));
@@ -9119,7 +9137,7 @@ setTimeout(()=>{try{if(updIsServer()&&curUser())updLoad()}catch(e){}},6500);
 
 /* ============ 0.11.0 — البند 2: كل خدمة على حساب المريض ============ */
 const CHG_KINDS=['إقامة','عمليات','طوارئ','مستلزمات','عيادة','معمل','أشعة','أخرى'];
-const chgOf=(s,pid)=>(s.charges||[]).filter(c=>+c.patient===+pid)
+const chgOf=(s,pid)=>(s.charges||[]).filter(c=>+c.patient===+pid&&!c.canceled)
  .sort((a,b)=>String(a.date).localeCompare(String(b.date))||(+a.id-+b.id));
 /* 0.36.30: كشف الحساب لازم يجمع كل الفواتير (عيادة/تحاليل/عمليات/صيدلية/إقامة) + الخدمات غير المفوترة ناقص كل المدفوع */
 const patStmt=(s,pid)=>{
@@ -9190,10 +9208,17 @@ window.chgSave=(e,pid)=>{e.preventDefault();if(!canAct('chargeAdd'))return toast
  s.charges.push(c);
  AUD('add','حساب مريض',pid,'خدمة '+c.kind+' — '+c.desc+' — '+num(c.net)+' ج');
  save(s);go('patacc-'+pid);toast('اتحمّلت الخدمة على حساب المريض')};
-window.chgDel=(id,pid)=>{const s=store(),c=(s.charges||[]).find(x=>+x.id===+id);if(!c)return;
- if(c.invId)return warn('الخدمة هذه متفوترة — تُحذف من الفاتورة أولًا','غير ممكن');
- ask('هتشيل الخدمة «'+c.desc+'» من حساب المريض؟','تأكيد الحذف','احذف').then(ok=>{if(!ok)return;
-  s.charges=s.charges.filter(x=>+x.id!==+id);save(s);toast('اتشالت');render()})};
+window.chgDel=async(id,pid)=>{const s=store(),c=(s.charges||[]).find(x=>+x.id===+id);if(!c)return;
+ if(!canAct('chargeAdd'))return toast('غير مسموح');
+ if(c.invId)return warn('الخدمة هذه متفوترة — تُعالج من الفاتورة','غير ممكن');
+ if(dayLocked(s,c.date))return warn(lockedMsg(c.date),'اليوم مقفول');
+ /* 0.36.39: ممنوع حذف نهائي — إلغاء بسبب والسطر يفضل في السجل */
+ if(!(await ask('الخدمة «'+c.desc+'» هتتلغي بسبب وتفضل في سجل المريض.','إلغاء الخدمة؟','كمّل')))return;
+ const why=await prompt2('سبب الإلغاء (إجباري)','');if(why===null)return;
+ if(!String(why).trim())return warn('لازم تكتب سبب الإلغاء','سبب الإلغاء');
+ c.canceled=1;c.cancelReason=String(why).trim();c.cancelBy=(curUser()||{}).name||'';c.cancelAt=NOWT();
+ AUD('cancel','حساب مريض',pid,'إلغاء خدمة «'+c.desc+'» ('+num(c.net)+' ج) — السبب: '+c.cancelReason);
+ save(s);render();toast('اتلغت الخدمة — السجل محفوظ')};
 window.chgToInv=pid=>{const s=store(),a=chgSum(s,pid);
  if(a.uninv<=0)return toast('لا توجد خدمات غير مفوترة');
  const rows=a.rows.filter(c=>!c.invId);
