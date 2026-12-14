@@ -28,6 +28,7 @@ function viewQueue() {
     else if (a.status === 'with_doctor') act = A.can('visit') ? '<button class="btn sm primary" data-act="openvisit" data-id="' + a.id + '">متابعة الكشف</button>' : '';
     else if (a.status === 'done') act = A.can('patients') ? '<button class="btn sm ghost" data-act="openpatient" data-id="' + a.patientId + '">الملف</button>' : '';
     if (a.paid && A.can('money')) act += '<button class="btn sm ghost" data-act="print-receipt" data-id="' + a.id + '">إيصال</button>';
+    if (A.db.settings.polyclinic && A.can('money') && a.status !== 'done') act += '<button class="btn sm ghost" data-act="reassign" data-id="' + a.id + '">تحويل لدكتور</button>';
     return '<div class="qrow ' + st.c + '">' +
       '<div class="qnum">' + A.esc(a.queueNo) + '</div>' +
       '<div class="qmain">' +
@@ -145,6 +146,13 @@ function receptionSheet(apptId) {
     saveLabel: a ? 'تأكيد الاستلام' : 'تسجيل في الدور'
   });
   A.q('#sheetHost').dataset.appt = apptId || '';
+  /* البولي كلينك: لما الاستقبال يختار دكتور، قيمة الكشف تاخد سعر الدكتور لو محدد */
+  const ds = A.q('#sheetHost select[data-f="doctorId"]');
+  if (ds) ds.addEventListener('change', function () {
+    const u = A.db.users.find(x => x.id === ds.value);
+    const feeIn = A.q('#sheetHost [data-f="fee"]');
+    if (u && u.fee && feeIn) feeIn.value = u.fee;
+  });
 }
 
 function saveReception(apptId) {
@@ -229,5 +237,23 @@ function quickVisit(patientId) {
     "save-receive": async function (el, id) { saveReception(A.q('#sheetHost').dataset.appt || ''); },
     "start": async function (el, id) { startVisit(id); },
     "quick-visit": async function (el, id) { quickVisit(id); },
+    "reassign": async function (el, id) {
+      const a = A.apptOf(id); if (!a) return;
+      A.sheet('تحويل المريض لدكتور',
+        A.field('الدكتور', A.select('doctorId', doctorOptions(), a.doctorId || '')),
+        { saveAct: 'save-reassign', saveLabel: 'حوّل' });
+      A.q('#sheetHost').dataset.appt = id;
+    },
+    "save-reassign": async function (el, id) {
+      const host = A.q('#sheetHost');
+      const a = A.apptOf(host.dataset.appt); if (!a) return;
+      const f = A.collect(host);
+      a.doctorId = f.doctorId || '';
+      a.updatedAt = A.nowISO();
+      A.save(); A.closeSheet(); A.render();
+      const u = A.db.users.find(x => x.id === a.doctorId);
+      A.audit('تحويل مريض لدكتور', (A.patient(a.patientId) || {}).name + ' → ' + ((u && u.name) || 'من غير دكتور'));
+      A.toast('اتحوّل لـ ' + ((u && u.name) || 'من غير دكتور'));
+    },
   });
 })(window.ClinicCore);

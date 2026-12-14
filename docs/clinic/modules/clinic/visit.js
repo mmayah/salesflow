@@ -389,6 +389,14 @@ function receiptSheet(apptId) {
     { footer: false });
 }
 
+function docNameOf(a) {
+  if (A.db.settings.polyclinic && a && a.doctorId) {
+    const u = A.db.users.find(x => x.id === a.doctorId);
+    if (u) return u.name;
+  }
+  return (A.db.clinic.doctor || '');
+}
+
 function printReceipt(apptId, mode) {
   const a = A.apptOf(apptId); if (!a) return;
   const p = A.patient(a.patientId) || {};
@@ -396,7 +404,7 @@ function printReceipt(apptId, mode) {
   const payName = { cash: 'كاش', card: 'فيزا', ins: 'تأمين', free: 'مجاني' }[a.pay] || 'كاش';
   const html = '<div class="ticket receipt">' + A.logoHTML('t-logo') +
     '<div class="t-name">' + A.esc(c.name || 'العيادة') + '</div>' +
-    '<div class="t-p">' + A.esc(c.doctor || '') + '</div>' +
+    '<div class="t-p">' + A.esc(docNameOf(a)) + '</div>' +
     '<div class="r-title">إيصال دفع</div>' +
     '<div class="r-row"><span>التاريخ</span><b>' + A.esc(A.fmtDayShort(a.date)) + '</b></div>' +
     '<div class="r-row"><span>المريض</span><b>' + A.esc(p.name || '') + '</b></div>' +

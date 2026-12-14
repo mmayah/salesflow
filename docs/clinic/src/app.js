@@ -511,6 +511,7 @@ async function saveUser(userId) {
     u.pin = f.pin;
   } else if (!u.pin) { toast('لازم رقم سري للمستخدم الجديد'); return; }
   u.active = f.active !== false;
+  u.fee = f.fee ? (Number(f.fee) || 0) : 0;
   if ((u.role === 'manager' || u.role === 'doctor') && u.active !== false) {
     if (!MEDKEY) { toast('افتح البرنامج بحساب المدير الأول عشان الصلاحية الطبية'); return; }
     u.mkey = await wrapForPin(MEDKEY, u.pin);
@@ -569,6 +570,7 @@ function userSheet(id) {
     Object.keys(ROLE_LABEL).map(k => '<option value="' + k + '"' + ((u ? u.role : 'reception') === k ? ' selected' : '') + '>' + ROLE_LABEL[k] + '</option>').join('') +
     '</select></label>' +
     field(u ? 'رقم سري جديد (اختياري)' : 'الرقم السري (4-6 أرقام)', '<input type="password" inputmode="numeric" maxlength="6" data-f="pin">') +
+    field('قيمة الكشف بتاعته (اختياري)', input('fee', u && u.fee ? u.fee : '', 'inputmode="decimal" placeholder="للدكاترة في البولي كلينك"')) +
     (u ? '<label class="field"><span>الحساب شغال</span><input type="checkbox" data-f="active"' + (u.active === false ? '' : ' checked') + '></label>' : '') +
     '<p class="hint">المدير: كل حاجة. الاستقبال: الدور والحجز والمرضى والتحصيل والتقارير. الدكتور: الدور والمرضى والأدوية وكتابة الروشتة.</p>',
     { saveAct: 'save-user', saveLabel: 'حفظ', footer: true });
