@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.49';
+const APP_VER='0.36.50';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -6666,6 +6666,10 @@ function VClaim(id){const s=store(),c=claimById(s,id);
  if(st==='submitted'&&canAct('claimApprove'))h+='<button class="add sm" onclick="go(\'claimapr-'+c.id+'\')">✔ تسجيل رد الجهة</button> ';
  if(['approved','partial'].includes(st)&&canAct('claimPay'))h+='<button class="add sm" onclick="claimPay('+c.id+')">💵 تسجيل التحصيل</button> ';
  if(['draft','submitted'].includes(st)&&canAct('claimApprove'))h+='<button class="add sm grey" onclick="claimRejectAsk('+c.id+')">✖ رفض</button> ';
+ /* 0.36.50: مسار الاستئناف — الشكوى للجنة المركزية قبل أي قضاء، والقرار خلال ٣ أشهر */
+ if(['rejected','partial','paid'].includes(st)&&canAct('claimApprove')&&!(c.appeal&&c.appeal.at))h+='<button class="add sm grey" onclick="claimAppealAsk('+c.id+')">⚖ استئناف أمام اللجنة</button> ';
+ if(c.appeal&&c.appeal.at&&!c.appeal.decidedAt&&canAct('claimApprove'))h+='<button class="add sm" onclick="claimAppealDecide('+c.id+')">✔ تسجيل قرار الاستئناف</button> ';
+ if(c.appeal&&c.appeal.at)h+='<div class=panel style="border-color:#c2410c"><b>استئناف مسجل</b><p class=hint>مرجع الشكوى: '+esc(c.appeal.no||'—')+' · السبب: '+esc(c.appeal.note||'')+' · مهلة القرار: <b>'+fdate(c.appeal.due||'')+'</b>'+(c.appeal.decidedAt?' · القرار: '+(+c.appeal.granted>0?'اعتماد إضافي '+num(c.appeal.granted)+' ج':'مرفوض'):' · <b>لسه مستني قرار</b>')+'</p></div>';
  h+='<button class="add sm grey" onclick="printClaim('+c.id+')">'+ICO.printer+' طباعة المطالبة</button> ';
  if(st==='draft'&&canAct('claimNew'))h+='<button class="add sm grey" onclick="claimDel('+c.id+')">🗑 حذف المسودة</button> ';
  h+='<button class="add sm grey" onclick="go(\'claims\')">رجوع</button></div></div>';
@@ -6711,6 +6715,25 @@ window.claimRejectAsk=async function(id){const s=store(),c=claimById(s,id);if(!c
  c.status='rejected';c.reason=(typeof r==='string'&&r.trim())?r.trim():'مرفوضة من الجهة';c.approvedAmt=0;c.deducted=0;
  AUD('claimReject','رفض مطالبة',c.id,c.reason);
  save(s);render();toast('تم التسجيل الرفض')};
+window.claimAppealAsk=async function(id){const s=store(),c=claimById(s,id);if(!c||!canAct('claimApprove'))return toast('غير مسموح');
+ if(c.appeal&&c.appeal.at)return toast('الاستئناف مسجل بالفعل');
+ const no=await prompt2('رقم/مرجع الشكوى لدى الهيئة (اختياري)','');if(no===null)return;
+ const why=await prompt2('سبب الاستئناف (إجباري)','');if(why===null)return;
+ if(!String(why).trim())return warn('لازم تكتب سبب الاستئناف','الاستئناف');
+ const d=new Date();const due=new Date(d.getTime()+90*86400000);
+ const f=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+ c.appeal={at:NOWT(),no:String(no||'').trim(),why:String(why).trim(),due:f(due),by:(curUser()||{}).name||(curUser()||{}).u||''};
+ AUD('edit','مطالبة',c.id,'استئناف مطالبة '+(c.no||c.id)+' — مهلة القرار '+c.appeal.due+' — السبب: '+c.appeal.why.slice(0,120));
+ save(s);render();toast('اتسجل الاستئناف — مهلة القرار ٣ أشهر')};
+window.claimAppealDecide=async function(id){const s=store(),c=claimById(s,id);if(!c||!c.appeal||!canAct('claimApprove'))return;
+ const v=await prompt2('المبلغ الإضافي المعتمد في الاستئناف (اكتب 0 لو اتأكد الرفض)','0');if(v===null)return;
+ const amt=r2(+String(v).replace(/[^0-9.]/g,'')||0);
+ c.approvedAmt=r2((+c.approvedAmt||0)+amt);
+ const t=claimTotals(c);
+ c.status=(+c.paidAmt||0)>=t.approved-t.deducted&&(+c.paidAmt||0)>0?'paid':(t.approved>=t.total?'approved':(t.approved>0?'partial':'rejected'));
+ c.appeal.decidedAt=NOWT();c.appeal.granted=amt;
+ AUD('edit','مطالبة',c.id,'قرار استئناف '+(c.no||c.id)+' — '+(amt>0?'اعتماد إضافي '+num(amt)+' ج':'مرفوض'));
+ save(s);render();toast(amt>0?'اتسجل قرار الاستئناف — زاد المعتمد '+num(amt)+' ج':'اتسجل رفض الاستئناف')};
 window.claimApproveSave=async function(ev){ev.preventDefault();const f=ev.target,s=store();
  const c=claimById(s,f.cid.value);if(!c)return;
  const t=claimTotals(c);
