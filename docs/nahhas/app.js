@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.52';
+const APP_VER='0.36.53';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -5188,7 +5188,7 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
  if(d.payer&&d.payer!=='cash'&&!(+d.payerId))return warn('اختر الجهة من القائمة (أو أضف جهة جديدة) — الفاتورة لن تُحسب تأمينًا بدون جهة مسجلة','الجهة');
  const items=d.items.filter(l=>l.name&&+l.qty>0).map(l=>{const nm=String(l.name).trim();
   const sv=(s.services||[]).find(x=>x.name===nm);
-  return {name:nm,price:+l.price||0,qty:+l.qty||1,code:revCode(s,sv?sv.cc:0),sid:sv?+sv.id:0}});
+  return {name:nm,price:+l.price||0,qty:+l.qty||1,code:svcRevCode(s,sv),sid:sv?+sv.id:0}});
  if(!items.length)return warn('أضف خدمة واحدة على الأقل','الفاتورة');
  {const _ov=(invDraft.items||[]).filter(l=>l&&l.ctOver);
   if(_ov.length)return warn('الكمية أكبر من رصيد الباقة: '+_ov.map(l=>l.name+' (المتاح '+num(l.left||0)+')').join(' · ')+' — قلّل الكمية أو اعملها فاتورة منفصلة بالسعر العادي.','تجاوز حد الباقة')}
@@ -7385,6 +7385,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<button class=add>＋ أضف دكتور</button></form></div>';
 
  h+='<h3>💵 الخدمات والأسعار</h3><div class=panel><p class=hint>الخدمات هذه بتظهر كأزرار جوه الفاتورة. السعر والتصنيف ومركز التكلفة بيتظبطوا من هنا.</p>'
+ +(()=>{const miss=(s.services||[]).filter(x=>!x.deleted&&!+x.cc);return miss.length?('<div class=warnbox>⚠ <b>'+miss.length+' خدمة بدون مركز تكلفة</b> — إيرادها بيروح «إيرادات أخرى» ومش هتظهر في أرباح الأقسام: '+miss.slice(0,6).map(x=>esc(x.name)).join(' · ')+(miss.length>6?' …':'')+' <button class="add sm" onclick="svcClassify()">تصنيف سريع</button></div>'):''})()
  +'<div class=fbtns style="margin-bottom:8px"><button class="add sm" onclick="go(\'svc-print\')">'+ICO.printer+' طباعة قائمة الأسعار</button></div>'
  +'<table class=ptbl><tr><th>الخدمة</th><th>التصنيف</th><th>مركز التكلفة</th><th>السعر</th><th>ضريبة %</th><th></th></tr>'
  +(s.services||[]).map(sv=>'<tr><td>'+esc(sv.name)+'</td>'
@@ -7639,6 +7640,14 @@ const accTypeOf=(s,id)=>{const a=(s.accounts||[]).find(x=>x.id===+id);return a?a
 const REV_BY_CC={'العيادات':'4100','القسم الداخلي':'4110','العناية المركزة':'4110','غرفة العمليات':'4120',
  'الطوارئ':'4130','المعمل':'4140','الأشعة':'4150','الصيدلية':'4160'};
 function revCode(s,cc){return REV_BY_CC[ccName(s,cc)]||'4190'}
+/* 0.36.53: خدمة بدون مركز تكلفة تتعرّف من تصنيفها بدل ما كل الإيراد يروح «إيرادات أخرى» */
+const REV_BY_CAT={'كشف':'4100','استشارة':'4100','عيادات':'4100','عملية':'4120','عمليات':'4120','أشعة':'4150','تحاليل':'4140','معمل':'4140','صيدلية':'4160','داخلي':'4110','طوارئ':'4130'};
+function svcRevCode(s,sv){if(!sv)return revCode(s,0);
+ if(+sv.cc)return revCode(s,+sv.cc);
+ const c=String(sv.cat||'').trim();
+ if(c&&REV_BY_CAT[c])return REV_BY_CAT[c];
+ for(const k in REV_BY_CAT){if(c&&(c.indexOf(k)>=0||k.indexOf(c)>=0))return REV_BY_CAT[k]}
+ return revCode(s,0)}
 const EXP_BY_CAT={'مرتبات وأجور':'5100','مستلزمات طبية':'5200','أدوية':'5200','كهرباء ومياه':'5300',
  'إيجار':'5310','صيانة':'5320','نقل وانتقالات':'5330','مصاريف إدارية':'5340'};
 function expCode(s,cat){return EXP_BY_CAT[expCatName(s,cat)]||'5390'}
@@ -7687,7 +7696,7 @@ function ledger(s){
   const grp={};let sub=0;
   (v.items||[]).forEach(it=>{const amt=r2((+it.price||0)*(+it.qty||0));if(!(amt>0))return;
    const sv=(s.services||[]).find(x=>x.name===it.name);
-   const code=it.code||revCode(s,sv?sv.cc:0); /* 0.36.5: كود الإيراد محفوظ مع الفاتورة — تعديل/حذف خدمة ما يغيّرش أرقام الشهور القديمة */
+   const code=it.code||svcRevCode(s,sv); /* 0.36.5: كود الإيراد محفوظ مع الفاتورة — تعديل/حذف خدمة ما يغيّرش أرقام الشهور القديمة */
    grp[code]=r2((grp[code]||0)+amt);sub=r2(sub+amt)});
   const vatAmt=r2(+v.vat||0);
   const revTot=r2(tot-vatAmt);
@@ -7752,7 +7761,7 @@ function ledger(s){
  /* ٢.ب) مرتجعات: تخفيض الإيراد مقابل تخفيض مدينون المرضى (أو رصيد للمريض) */
  (s.returns||[]).forEach(r=>{const amt=r2(+r.amt||0);if(!(amt>0))return;
   const v=invById(s,r.inv);const fname=((r.items||[])[0]||{}).name;
-  const sv=(s.services||[]).find(x=>x.name===fname);const code=revCode(s,sv?sv.cc:0);
+  const sv=(s.services||[]).find(x=>x.name===fname);const code=svcRevCode(s,sv);
   push(r.date,'مرتجع فاتورة '+(v?(v.no||v.id):'—')+(r.patient?' — '+((pat(s,r.patient)||{}).name||''):''),'ret:'+r.id,
    [{acc:C(code),dr:amt},{acc:patAr,cr:amt}])});
  /* ٢.ج) تكلفة صرف المخزون: كل صرف بيتحمل كمصروف بسعر الشراء (استلام المشتريات محسوب في قيد أمر الشراء) */
@@ -8180,14 +8189,37 @@ const ORD_ST={requested:'مطلوب',collected:'تم سحب العينة',result
 const ordStTxt=o=>ORD_ST[(o||{}).status]||'مطلوب';
 function ordNextSt(o){const i=ORD_STEPS.indexOf((o||{}).status);return i>=0&&i<ORD_STEPS.length-1?ORD_STEPS[i+1]:''}
 const ordKindTxt2=k=>k==='rad'?'أشعة':'تحاليل';
+/* 0.36.53: تصنيف سريع للخدمات اللي من غير مركز تكلفة */
+window.svcClassify=async()=>{const s=store();if(!canAct('expense'))return toast('غير مسموح');
+ const miss=(s.services||[]).filter(x=>!x.deleted&&!+x.cc);
+ if(!miss.length)return toast('كل الخدمات عندها مركز تكلفة');
+ const opts=(s.costCenters||[]).map(c=>c.name);
+ if(!opts.length)return warn('مفيش مراكز تكلفة — أضف مركز الأول','مراكز التكلفة');
+ let done=0;
+ for(const sv of miss){const pick=await promptSel('مركز تكلفة «'+sv.name+'»',opts,opts[0]);if(pick===null)break;
+  const c=(s.costCenters||[]).find(x=>x.name===pick);if(!c)continue;
+  sv.cc=+c.id;done++;AUD('edit','خدمة',sv.id,sv.name+' — مركز التكلفة '+c.name)}
+ save(s);render();toast('اتصنفت '+done+' خدمة')};
 function labSeed(s){
  if(!Array.isArray(s.labTests))s.labTests=[];
- if(s.labTests.length)return;
- let n=0;
- (s.services||[]).filter(x=>x.cat==='تحاليل'||x.cat==='أشعة').forEach(x=>{
-  s.labTests.push({id:++n,name:x.name,cat:x.cat,price:+x.price||0,sample:'',tube:'',unit:'',range:'',
-   mins:x.cat==='أشعة'?120:60,cc:+x.cc||0,active:1})});
-}
+ if(!s.labTests.length){let n=0;
+  (s.services||[]).filter(x=>x.cat==='تحاليل'||x.cat==='أشعة').forEach(x=>{
+   s.labTests.push({id:++n,name:x.name,cat:x.cat,price:+x.price||0,sample:'',tube:'',unit:'',range:'',
+    mins:x.cat==='أشعة'?120:60,cc:+x.cc||0,active:1})})}
+ labSync(s)}
+/* 0.36.53: مزامنة كتالوج المعمل/الأشعة مع الخدمات — أي خدمة جديدة بتصنيف تحاليل/أشعة بتظهر في الطلبات */
+function labSync(s){
+ if(!Array.isArray(s.labTests))s.labTests=[];
+ const isLab=x=>{const c=String(x.cat||'').trim();return c==='تحاليل'||c==='أشعة'||c==='معمل'||c==='راديولوجي'};
+ let added=0;
+ (s.services||[]).filter(x=>!x.deleted&&isLab(x)).forEach(x=>{
+  const nm=String(x.name||'').trim();if(!nm)return;
+  if((s.labTests||[]).some(t=>!t.deleted&&String(t.name||'').trim()===nm))return;
+  const cat=String(x.cat||'').trim()==='أشعة'?'أشعة':'تحاليل';
+  s.labTests.push({id:nid(s,'labTests'),name:nm,cat:cat,price:+x.price||0,sample:'',tube:'',unit:'',range:'',
+   mins:cat==='أشعة'?120:60,cc:+x.cc||0,active:1,fromSvc:+x.id||0});
+  added++});
+ return added}
 const labList=s=>s.labTests||[];
 const labT=(s,id)=>labList(s).find(x=>x.id===+id);
 const ordItemsTxt=o=>(o.items||[]).map(i=>i.name).join('، ');
@@ -8374,12 +8406,16 @@ window.labDeliver=async function(id){
  AUD('labDeliver','تسليم نتيجة',o.id,'طلب '+(o.no||o.id));save(s);render();toast('تم التسجيل التسليم')};
 
 /* ---------- كتالوج الفحوصات ---------- */
+window.labSyncAsk=()=>{const s=store();if(!canAct('labTest')&&!isAdmin())return toast('غير مسموح');
+ const n=labSync(s);save(s);render();
+ toast(n?('اتضافت '+n+' خدمة لكتالوج الفحوصات'):'مفيش خدمات جديدة محتاجة مزامنة')};
 function VLabTests(){const s=store();
  if(!canAct('labTest')&&!isAdmin())return '<p class=hint>كتالوج الفحوصات وأسعارها صلاحية «كتالوج الفحوصات» — مش مسموح.</p>';
  labSeed(s);
  const L=labList(s).slice().sort((a,b)=>String(a.cat).localeCompare(String(b.cat))||String(a.name).localeCompare(String(b.name),'ar'));
  let h='<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>'
   +'<div class=mtop><h3>📋 كتالوج الفحوصات ('+L.length+')</h3>'
+  +'<button class="add sm" onclick="labSyncAsk()">🔄 مزامنة من الخدمات</button>'
   +'<button class="add sm grey" onclick="printLabCatalog()">'+ICO.printer+' طباعة قائمة الأسعار</button></div>';
  h+='<div class=panel><table class=ptbl><tr><th>الفحص</th><th>النوع</th><th>السعر</th><th>العينة</th><th>الوحدة</th><th>المعدل</th><th>دقايق</th><th></th></tr>'
   +L.map(t=>'<tr><td><b>'+esc(t.name)+'</b></td><td>'+esc(t.cat)+'</td>'
