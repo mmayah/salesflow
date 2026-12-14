@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.53';
+const APP_VER='0.36.54';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -7091,8 +7091,21 @@ window.admSumPrint=function(id){const s=store(),a=admById(s,id);if(!a)return;
   +'<tr><th>ملاحظات وتوصيات بعد الخروج</th><td>'+esc(a.outNote||'—')+'</td></tr>'
   +'<tr><th>الدكتور المعالج</th><td>'+esc(a.outDoctor||a.doctor||'')+'</td></tr>'
   +'</tbody></table>'
-  +(vit.length?'<h4>آخر العلامات الحيوية</h4><table class="inv-tbl"><thead><tr><th>التاريخ</th><th>الوقت</th><th>ضغط</th><th>نبض</th><th>حرارة</th><th>تنفس</th><th>سكر</th></tr></thead><tbody>'
-   +vit.map(v=>'<tr><td>'+fdate(v.date)+'</td><td dir=ltr>'+esc(v.at||'')+'</td><td dir=ltr>'+esc(v.bp||'—')+'</td><td>'+esc(v.pulse||'—')+'</td><td>'+esc(v.temp||'—')+'</td><td>'+esc(v.rr||'—')+'</td><td>'+esc(v.sugar||'—')+'</td></tr>').join('')+'</tbody></table>':'');
+  +(vit.length?'<h4>آخر العلامات الحيوية</h4><table class="inv-tbl"><thead><tr><th>التاريخ</th><th>الوقت</th><th>ضغط</th><th>نبض</th><th>حرارة</th><th>تنفس</th><th>أكسجين</th><th>سكر</th></tr></thead><tbody>'
+   +vit.map(v=>'<tr><td>'+fdate(v.date)+'</td><td dir=ltr>'+esc(v.at||'')+'</td><td dir=ltr>'+esc(v.bp||'—')+'</td><td>'+esc(v.pulse||'—')+'</td><td>'+esc(v.temp||'—')+'</td><td>'+esc(v.resp||v.rr||'—')+'</td><td>'+esc(v.spo2||'—')+'</td><td>'+esc(v.sugar||'—')+'</td></tr>').join('')+'</tbody></table>':'')
+  /* 0.36.54: الموقف المالي في ملخص الخروج — عشان الطبيب/الإدارة يشوفوا المتبقي قبل التسليم */
+  +(()=>{const invs=(s.invoices||[]).filter(v=>!v.deleted&&+v.patient===+a.patient);
+    if(!invs.length)return '<h4>الموقف المالي</h4><p class=hint>لا توجد فواتير على المريض.</p>';
+    const tot=r2(invs.reduce((t,v)=>t+invTotal(v),0));
+    const comp=r2(invs.reduce((t,v)=>t+(+v.compShare||0),0));
+    const paid=r2(invs.reduce((t,v)=>t+invPaid(s,v),0));
+    const due=r2(invs.reduce((t,v)=>t+invDue(s,v),0));
+    return '<h4>الموقف المالي</h4><table class="inv-tbl"><tbody>'
+     +'<tr><th style="width:30%">إجمالي الفواتير</th><td>'+num(tot)+' ج</td></tr>'
+     +(comp>0?'<tr><th>نصيب جهة التأمين/الشركة</th><td>'+num(comp)+' ج</td></tr>':'')
+     +'<tr><th>المدفوع</th><td>'+num(paid)+' ج</td></tr>'
+     +'<tr><th>المتبقي</th><td><b>'+num(due)+' ج</b></td></tr>'
+     +'</tbody></table>'})();
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
  w.document.write('<html dir=rtl><head><meta charset=utf-8><title>ملخص خروج</title><link rel=stylesheet href="style.css"></head><body>'
   +PRINT.doc({title:'ملخص خروج طبي',sub:'ملف تنويم '+(a.no||a.id),body:body,signs:['الطبيب المعالج','مدير المستشفى']})
