@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.3';
+const APP_VER='0.36.4';
 const APP_BUILD='2026-12-08';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -3566,7 +3566,7 @@ window.unitPrintHTML=(size)=>{const s=store();
  +"var doc=document.querySelector('.inv.doc');"
  +"function fit(w){w.style.zoom='1';var inner=w.querySelector('.org')||w;"
  +"var o=doc.getBoundingClientRect().height-inner.getBoundingClientRect().height;"
- +"var avail=ph-o-6;var z=Math.min(pw/(inner.scrollWidth+2),avail/(inner.scrollHeight+2));return z}"
+ +"var avail=ph-o-26;var z=Math.min(pw/(inner.scrollWidth+2),avail/(inner.scrollHeight+2));return z}"
  +"var ws=[].slice.call(document.querySelectorAll('.orgwrap'));var z=fit(ws[0]);"
  +"if(z<0.62&&ws.length===1){"
  +"var w=ws[0],cols=[].slice.call(w.querySelectorAll('.org-col'));"
@@ -3577,11 +3577,21 @@ window.unitPrintHTML=(size)=>{const s=store();
  +"w2.style.pageBreakBefore='always';w.parentNode.insertBefore(w2,w.nextSibling);"
  +"ws=[w,w2];z=Math.min(fit(ws[0]),fit(ws[1]));}}"
  +"ws.forEach(function(w){w.style.zoom=String(z)});"
- +"setTimeout(function(){window.print()},600);})();});";
+ +"var w0=ws[0];var used=doc.getBoundingClientRect().height;var slackPx=ph-used-8;"
+ +"if(slackPx>10){w0.style.marginTop=Math.round(slackPx/2)+\"px\"}"
++"setTimeout(function(){window.print()},600);})();});";
  return '<html dir=rtl><head><meta charset=utf-8><title>الهيكل التنظيمي</title><link rel=stylesheet href="style.css">'
-  +'<style>@page{'+pg+';margin:6mm}body{padding:0;background:#fff;margin:0}'
+  +'<style>@page{'+pg+';margin:5mm}body{padding:0;background:#fff;margin:0}'
   +'.orgwrap{border:0;background:#fff;overflow:visible;display:flex;justify-content:center;margin:0 auto}'
-  +'.org{min-width:0}.inv.doc{padding:0;max-width:none;width:100%}</style></head><body>'
+  +'.org{min-width:0}.inv.doc{padding:0 0 20px;max-width:none;width:100%;box-sizing:border-box}'
+  +'.inv-top{display:flex;justify-content:flex-start;align-items:center;gap:9px;border-bottom:2px solid #14213d;padding-bottom:5px;margin-bottom:5px;overflow:hidden}'
+  +'.inv-logo{height:38px;width:38px;flex:none;object-fit:contain}'
+  +'.inv-co{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:flex-start;gap:14px;white-space:nowrap;overflow:hidden;font-size:8.6pt;color:#222}'
+  +'.inv-co b{font-size:12pt;white-space:nowrap}.inv-co div{font-size:8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +'.inv-en{display:none}'
+  +'.doc-ttl{font-size:13.5pt;margin:3px 0 1px}.doc-sub{font-size:8.6pt;margin:0 0 4px;color:#444}'
+  +'.doc-foot{position:fixed;bottom:0;right:0;left:0;font-size:7pt;padding:3px 0 0;margin:0;border-top:1px solid #999;white-space:nowrap;overflow:hidden;justify-content:center}'
+  +'</style></head><body>'
   +PRINT.doc({title:'الهيكل التنظيمي — مستشفى النحاس التخصصي',sub:'التسلسل: المدير العام ← المدراء ← الأقسام',body:unitTree(s,true)})
   +'<scr'+'ipt>'+js+'</scr'+'ipt></body></html>'};
 window.printUnits=(size)=>{const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
