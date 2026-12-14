@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.66';
+const APP_VER='0.36.67';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -35,7 +35,7 @@ function wordsInt(n){if(n===0)return 'صفر';const p=[];
  if(m)p.push(grp(m,'مليون','مليونان','ملايين'));
  if(th)p.push(grp(th,'ألف','ألفان','آلاف'));
  if(r)p.push(w999(r));return p.join(' و')}
-/* 0.36.66: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
+/* 0.36.67: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
 function tafMoney(n,one,two,pl,acc){
  if(n===1)return one+' واحد';
  if(n===2)return two;
@@ -84,8 +84,8 @@ function emptyState(){return{
  ors:[{id:1,name:'غرفة عمليات 1'}],
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
- patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','refunds','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTypes','subs','mealTpl','meals','soap'];
+ patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],poRecvs:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','poRecvs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','refunds','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTypes','subs','mealTpl','meals','soap'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة بتتشال من الذاكرة وبتتحفظ في s._del
    لأجل تتزامن مع السيرفر وترجع بالاستعادة، بدون ما تظهر في أي شاشة. */
 const SNAP={};
@@ -132,7 +132,7 @@ function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(!(s.accounts||[]).length)s.accounts=d.accounts;
  if(!(s.banks||[]).length)s.banks=d.banks;
  /* 0.36.41: التأمين الصحي الشامل — جهة جاهزة ومقفولة لحد ما يتم التعاقد */
- try{ s.supPays=s.supPays||[]; }catch(e){}
+ try{ s.supPays=s.supPays||[];s.poRecvs=s.poRecvs||[]; }catch(e){}
  try{ (s.purchases||[]).forEach(p=>{if(p&&p.status==='ordered')p.status='approved'}) }catch(e){}
  try{ s.payers=s.payers||[];
   if(!s.payers.some(x=>x.code==='UHIA')){
@@ -321,7 +321,7 @@ async function ask(text,title,okText){if(!hasSwal())return confirm(text);
 /* ===== المستخدمين والصلاحيات (محلي، بكلمة سر مشفّرة) ===== */
 const UKEY='nahhas.users', SKEY='nahhas.session', HITER=150000;
 const PAGE_DEF=[['today','الرئيسية'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل والأشعة'],['materials','المشتريات'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['board','لوحة الغرف'],['empdocs','مستندات الموظفين'],['ins','التأمينات الاجتماعية'],['leaves','الإجازات'],['ot','الوقت الإضافي'],['pen','الجزاءات والمكافآت'],['custody','العهد'],['units','الهيكل التنظيمي'],['attdev','جهاز البصمة'],['attset','إعداد الحضور'],['shiftgrid','توزيع الورديات'],['shiftswap','تبديل الورديات'],['honor','لوحة الشرف'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['stkloc','أماكن التخزين'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['kpi','مؤشرات التشغيل'],['activity','مركز النشاط'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['calibration','معايرة الأجهزة'],['infection','ترصد العدوى'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['petty','العهد النثرية'],['att','الحضور والانصراف'],['shifts','الورديات'],['attimp','استيراد بصمات'],['attmobile','بصمة موبايل'],['attunmatched','بصمات غير مطابقة'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','الشات'],['settings','الإعدادات']];
-const ACT_DEF=[['patientEdit','إضافة / تعديل مريض'],['chargeAdd','تحميل خدمة على حساب المريض'],['medEdit','الملف الطبي (تشخيص/حساسية/خطة/موافقة)'],['incEdit','سجل الحوادث والأمراض المعدية'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','تقفيلة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poApprove','اعتماد أمر شراء'],['poSend','تسجيل إرسال أمر للمورد'],['poRecv','استلام مشتريات'],['poRecvCancel','إلغاء استلام'],['reqNew','طلب شراء داخلي'],['reqApprove','اعتماد طلب شراء داخلي'],['rfqNew','طلب عرض سعر'],['rfqQuote','تسجيل عرض مورد'],['rfqPick','اختيار عرض'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','كشف الرواتب'],['payerEdit','الشركات والتأمين'],['jrnlNew','تسوية يدوية'],['jrnlDel','حذف تسوية يدوية'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات'],['deptEdit','سجلات الأقسام (أصول/صيانة/جودة/حضانات/مشرحة/إسعاف)'],['cashEdit','الخزينة والبنوك'],['roomRate','إدارة أسعار الغرف'],['updateSys','تحديث البرنامج'],['refund','رد نقدي لمرتجع']];
+const ACT_DEF=[['patientEdit','إضافة / تعديل مريض'],['chargeAdd','تحميل خدمة على حساب المريض'],['medEdit','الملف الطبي (تشخيص/حساسية/خطة/موافقة)'],['incEdit','سجل الحوادث والأمراض المعدية'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','تقفيلة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poApprove','اعتماد أمر شراء'],['poSend','تسجيل إرسال أمر للمورد'],['poRecv','استلام مشتريات'],['poRecvCancel','إلغاء استلام'],['poCancelOrder','إلغاء أمر شراء'],['reqNew','طلب شراء داخلي'],['reqApprove','اعتماد طلب شراء داخلي'],['rfqNew','طلب عرض سعر'],['rfqQuote','تسجيل عرض مورد'],['rfqPick','اختيار عرض'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','كشف الرواتب'],['payerEdit','الشركات والتأمين'],['jrnlNew','تسوية يدوية'],['jrnlDel','حذف تسوية يدوية'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات'],['deptEdit','سجلات الأقسام (أصول/صيانة/جودة/حضانات/مشرحة/إسعاف)'],['cashEdit','الخزينة والبنوك'],['roomRate','إدارة أسعار الغرف'],['updateSys','تحديث البرنامج'],['refund','رد نقدي لمرتجع']];
 const ROLES={
  reception:{label:'استقبال',pages:['today','chat','patients','queue','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd','chargeAdd']},
  doctor:{label:'دكتور',pages:['today','chat','patients','queue','inpatient','er','or','orders','pharmacy'],acts:['chatUse','patientEdit','admit','erIntake','orBook','orderAdd','labVerify','noteAdd','orManage','rxNew','medEdit','chargeAdd','incEdit']},
@@ -330,6 +330,8 @@ const ROLES={
  pharmacist:{label:'صيدلي',pages:['today','chat','patients','stock','pharmacy','invoices'],acts:['chatUse','stockEdit','rxNew','rxDispense','pharmReturn','countDo','custodyEdit','refund']},
  lab:{label:'فني معمل/أشعة',pages:['today','chat','patients','orders','lab'],acts:['chatUse','labDraw','labResult','orderAdd']},
  claims:{label:'مسؤول مطالبات',pages:['today','chat','patients','insurance','claims','reports'],acts:['chatUse','claimNew','claimSubmit','claimApprove','claimPay']},
+ purch:{label:'مسؤول المشتريات',pages:['today','chat','materials','stock','reports'],acts:['chatUse','supplierEdit','poNew','poSend','poRecv','poRecvCancel','reqNew','rfqNew','rfqQuote','issueDept','countDo']},
+ fin:{label:'مدير مالي',pages:['today','chat','materials','stock','accounts','reports','invoices'],acts:['chatUse','supplierEdit','poNew','expense','closeDay','collect','jrnlNew','cashEdit']},
  user:{label:'مخصص',pages:['today'],acts:[]}};
 const hex=b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
 const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return hex(a)};
@@ -375,7 +377,7 @@ const PRINT={
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
-  /* 0.36.66: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
+  /* 0.36.67: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
   if(o.title)h+='<div class=doc-ttl>'+esc(o.title)+'</div>';
   if(o.sub)h+='<div class=doc-sub>'+esc(o.sub)+'</div>';
   if(o.meta&&o.meta.length)h+='<div class=inv-line>'+o.meta.map(m=>'<div>'+m+'</div>').join('')+'</div>';
@@ -385,7 +387,7 @@ const PRINT={
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot||('اطبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
-  /* 0.36.66: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
+  /* 0.36.67: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
   try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc((store().cfg||{}).name||'')+(o.title?' — '+esc(o.title):'')+'</div>';
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>';
@@ -1363,7 +1365,7 @@ const poStCls=o=>{const t=(o&&o.status)||'draft';
 function VPo(id){const s=store(),o=(s.purchases||[]).find(x=>x.id===id);
  if(!o)return '<p class=hint>أمر الشراء غير موجود. <a href="#" onclick="go(\'materials\');return false">رجوع</a></p>';
  const stTxt=poStTxt(o);
- const rows=(o.items||[]).map(i=>[i.name,num(i.qty),num(i.price),{html:num((+i.qty||0)*(+i.price||0))}]);
+ const rows=(o.items||[]).map(i=>[i.name,num(i.qty),num(poRecvQty(s,o.id,i.item)),num(poRemainQty(s,o,i)),num(i.price),{html:num(poRecvQty(s,o.id,i.item)*(+i.price||0))}]);
  return '<div class="crumb noprint"><a href="#" onclick="go(\'materials\');return false">← المشتريات</a></div>'
  +PRINT.doc({title:'أمر شراء',sub:'رقم '+o.no,
    meta:['التاريخ : '+fdate(o.date),'المورد : <b>'+esc(supName(s,o.supplier)||'—')+'</b>','الحالة : <b>'+stTxt+'</b>']
@@ -1372,22 +1374,42 @@ function VPo(id){const s=store(),o=(s.purchases||[]).find(x=>x.id===id);
      .concat(o.status==='received'?['تاريخ الاستلام : '+fdate(o.dateRecv)]:[])
      .concat(o.invNo?['فاتورة المورد : <b>'+esc(o.invNo)+'</b>'+(o.invDate?' — '+fdate(o.invDate):'')]:[])
      .concat(o.status==='cancelled'?['سبب الإلغاء : '+esc(o.cancelReason||'')+' ('+fdate(o.cancelAt)+')']:[]),
-   body:PRINT.tbl([{t:'الصنف',w:'46%'},{t:'الكمية',w:'14%'},{t:'السعر',w:'20%'},{t:'الإجمالي'}],rows),
-   totals:[{k:'إجمالي أمر الشراء',v:poTotal(o),grand:true}],
+   body:PRINT.tbl([{t:'الصنف',w:'30%'},{t:'المطلوب',w:'12%'},{t:'المستلم',w:'12%'},{t:'الباقي',w:'12%'},{t:'السعر',w:'14%'},{t:'قيمة المستلم'}],rows),
+   totals:[{k:'إجمالي أمر الشراء',v:poTotal(o)},{k:'المستلم فعليًا',v:poRecvVal(s,o)},{k:'الباقي (لسه)',v:poOpenVal(s,o),grand:true}],
    note:o.notes||'',
    signs:['المشتريات','المخزن']})
  +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
- +((o.status==='draft'||o.status==='ordered')&&canAct('poApprove')?'<button class="add sm" onclick="poApprove('+o.id+')">✔ اعتماد الأمر</button> ':'')
+ +((o.status==='draft'||o.status==='ordered')&&canApprovePO()?'<button class="add sm" onclick="poApprove('+o.id+')">✔ اعتماد الأمر</button> ':'')
  +(['approved','ordered'].includes(o.status)&&canAct('poSend')?'<button class="add sm" onclick="poSentMark('+o.id+')">📤 سجّل إرساله للمورد</button> ':'')
- +(['approved','ordered','sent','partial'].includes(o.status)&&canAct('poRecv')?'<button class="add sm" onclick="poReceive('+o.id+')">📥 استلام يدخل المخزن</button> ':'')
- +(['draft','approved','ordered','sent'].includes(o.status)&&canAct('poNew')?'<button class="add sm grey" onclick="poCancelAsk('+o.id+')">✕ إلغاء الأمر</button> ':'')
+ +(['approved','ordered','sent','partial'].includes(o.status)&&canAct('poRecv')?'<button class="add sm" onclick="go(\'po-recv-'+o.id+'\')">📥 استلام</button> ':'')
+ +(['draft','approved','ordered','sent'].includes(o.status)&&canAct('poCancelOrder')?'<button class="add sm grey" onclick="poCancelAsk('+o.id+')">✕ إلغاء الأمر</button> ':'')
  +(o.status==='received'?'<span class=hint>✅ اتستلم واتضاف للمخزن واتسجل مصروف '+num(poTotal(o))+' ج</span> '
  +(canAct('poRecvCancel')?'<button class="add sm grey" onclick="poCancel('+o.id+')">↩ إلغاء الاستلام</button> ':''):'')
  +(o.status==='cancelled'?'<span class=hint>↩ اتلغى الاستلام واتعكس المصروف</span> ':'')
  +'<button class="add sm grey" onclick="go(\'materials\')">رجوع</button></div>'}
+function apprCfg(s){s=s||store();const c=(s.cfg&&s.cfg.appr)||{};
+ return {purchApprove:!!c.purchApprove,purchPick:!!c.purchPick,finApprove:!!c.finApprove,selfApprove:!!c.selfApprove}}
+function canApprovePO(){const u=curUser();if(!u)return false;if(u.role==='admin')return true;
+ const c=apprCfg(store());
+ if(u.role==='purch')return c.purchApprove;
+ if(u.role==='fin')return c.finApprove;
+ return false}
+function canPickQuote(){const u=curUser();if(!u)return false;if(u.role==='admin')return true;
+ const c=apprCfg(store());return u.role==='purch'&&c.purchPick}
+window.apprSet=(k,v)=>{const s=store();if(!isAdmin())return toast('غير مسموح');
+ if(!s.cfg.appr)s.cfg.appr={};
+ const lbl={purchApprove:'المسؤول عن المشتريات يعتمد أوامر الشراء',purchPick:'المسؤول عن المشتريات يختار العرض الفائز',finApprove:'المدير المالي يعتمد أوامر الشراء',selfApprove:'السماح للمسؤول بالاعتماد حتى لأوامره هو'};
+ s.cfg.appr[k]=!!v;
+ AUD('cfg','صلاحيات الاعتماد',0,(lbl[k]||k)+' — '+(v?'فتح':'قفل'));
+ save(s);render();toast((v?'اتفتح: ':'اتقفل: ')+(lbl[k]||k))};
 window.poApprove=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===id);if(!o)return;
- if(!canAct('poApprove'))return toast('غير مسموح');
+ if(!canApprovePO())return warn('الأمر محتاج اعتماد المدير — مفيش صلاحية اعتماد أوامر شراء لدورك.','فصل المهام');
  if(!['draft','ordered'].includes(o.status))return toast('الأمر في حالة '+poStTxt(o));
+ const _me=(curUser()||{}).name||(curUser()||{}).u||'';
+ if(o.by&&String(o.by)===String(_me)){
+  if(!isAdmin()&&!apprCfg(s).selfApprove)return warn('الأمر محتاج اعتماد المدير — مينفعش اللي عمل الأمر هو اللي يعتمده.','فصل المهام');
+  AUD('lock','مشتريات',o.id,'تجاوز فصل المهام — '+_me+' اعتمد أمر عمله بنفسه');
+ }
  o.status='approved';o.approvedAt=NOWT();o.approvedBy=(curUser()||{}).name||'';
  AUD('lock','مشتريات',o.id,'اعتماد أمر شراء '+o.no+' — '+(supName(s,o.supplier)||'')+' — '+num(poTotal(o))+' ج');
  save(s);render();toast('اتعمد أمر الشراء')};
@@ -1399,26 +1421,83 @@ window.poSentMark=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===
  AUD('send','مشتريات',o.id,'إرسال أمر شراء '+o.no+' للمورد '+(supName(s,o.supplier)||'')+' — طباعة/PDF');
  save(s);render();toast('اتسجل إرسال الأمر للمورد')};
 window.poCancelAsk=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===id);if(!o)return;
- if(!canAct('poNew'))return toast('غير مسموح');
+ if(!canAct('poCancelOrder'))return toast('غير مسموح');
  if(!['draft','approved','ordered','sent'].includes(o.status))return warn('الأمر في حالة '+poStTxt(o)+' — استخدم «إلغاء الاستلام» لو البضاعة وصلت.','غير ممكن');
  const why=await prompt2('سبب إلغاء أمر الشراء','');if(why===null)return;
  o.status='cancelled';o.cancelReason=String(why||'').trim();o.cancelAt=NOWT();
  AUD('cancel','مشتريات',o.id,'إلغاء أمر شراء '+o.no+' — السبب: '+o.cancelReason);
  save(s);render();toast('اتلغى الأمر')};
-window.poReceive=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===id);if(!o)return;
+function VPoRecv(id){const s=store(),o=(s.purchases||[]).find(x=>x.id===id);
+ if(!o)return '<p class=hint>أمر الشراء غير موجود.</p>';
+ const open=(o.items||[]).filter(it=>poRemainQty(s,o,it)>0);
+ let h='<div class="crumb noprint"><a href="#" onclick="go(\'po-'+o.id+'\');return false">← أمر '+esc(o.no)+'</a></div>'
+  +'<div class=panel><h3>📥 استلام أمر شراء '+esc(o.no)+' — '+esc(supName(s,o.supplier)||'—')+'</h3>'
+  +'<p class=hint>اكتب الكمية المستلمة في كل سطر. اللي مش وصل سيبها فاضية ويفضل الأمر مفتوح للاستلام الجاي.</p>'
+  +'<form onsubmit="poRecvSave(event,'+o.id+')">';
+ h+='<table class=ptbl><tr><th>الصنف</th><th>المطلوب</th><th>اتستلم قبل كده</th><th>الباقي</th><th>السعر</th><th>الكمية المستلمة الآن</th></tr>'
+  +open.map(it=>'<tr><td><b>'+esc(it.name)+'</b></td><td>'+num(it.qty)+'</td><td>'+num(poRecvQty(s,o.id,it.item))+'</td>'
+   +'<td><b>'+num(poRemainQty(s,o,it))+'</b></td><td>'+num(it.price)+'</td>'
+   +'<td><input name="r_'+it.item+'" type=number min=0 step=0.01 max="'+poRemainQty(s,o,it)+'" placeholder="0" style="max-width:110px"></td></tr>').join('')
+  +'</table>';
+ h+='<div class=inl><label class=fl>رقم فاتورة المورد<input name=invNo value="'+esc(o.invNo||'')+'" placeholder="زي 12345" dir=ltr></label>'
+  +'<label class=fl>تاريخ فاتورة المورد<input name=invDate type=date value="'+esc(o.invDate||'')+'"></label>'
+  +'<label class=fl>تاريخ الاستلام<input name=date type=date value="'+TODAY()+'"></label></div>'
+  +'<label class=fl>ملاحظات الاستلام<input name=note placeholder="—"></label>'
+  +'<div class=fbtns"><button class=add>💾 سجّل الاستلام</button> <button type=button class="add sm grey" onclick="go(\'po-'+o.id+'\')">رجوع</button></div></form>';
+ const R=poRecvsOf(s,o.id);
+ if(R.length){
+  h+='<div class=sec><h3>دفعات الاستلام ('+R.length+')</h3><table class=ptbl><tr><th>التاريخ</th><th>فاتورة المورد</th><th>القيمة</th><th>بواسطة</th><th></th></tr>'
+   +R.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id).map(r=>'<tr><td>'+fdate(r.date)+'</td><td>'+esc(r.invNo||'—')+'</td>'
+    +'<td><b>'+num(r.amount)+'</b></td><td>'+esc(r.by||'—')+'</td>'
+    +'<td>'+(canAct('poRecvCancel')?'<button class="add sm grey" onclick="poRecvCancelAsk('+r.id+')">↩ إلغاء الدفعة</button>':'')+'</td></tr>').join('')+'</table></div>';
+ }
+ h+='</div>';
+ return h}
+window.poRecvSave=async(e,id)=>{e.preventDefault();
+ const s=store(),o=(s.purchases||[]).find(x=>x.id===id);if(!o)return;
  if(!canAct('poRecv'))return toast('غير مسموح');
- if(o.status==='received')return toast('اتستلم سابقًا');
- if(o.status==='draft')return warn('الأمر لسه مسودة — لازم يتعمد الأول قبل الاستلام.','غير ممكن');
- if(!(await ask('الأصناف هتتضاف لرصيد المخزن.','تأكيد الاستلام؟','استلم')))return;
- const _lk=countLockFor(s,(o.items||[]).map(i=>+i.item));if(_lk)return warn(countLockMsg(_lk),'الجرد شغال');
- (o.items||[]).forEach(i=>{s.moves.push({id:nid(s,'moves'),item:+i.item,type:'in',qty:+i.qty||0,date:TODAY(),at:NOWT(),
-  note:'استلام أمر شراء '+o.no+(supName(s,o.supplier)?' — '+supName(s,o.supplier):''),
-  batch:String(i.batch||'').trim(),exp:String(i.exp||'').trim(),by:(curUser()||{}).name||''});
-  const it=item(s,i.item);if(it&&+i.price>0)it.buy=+i.price});
- o.status='received';o.dateRecv=TODAY();
- expSet(s,'po',o.id,poTotal(o),'مشتريات — أمر شراء '+o.no+(supName(s,o.supplier)?' — '+supName(s,o.supplier):''));
- AUD('recv','مشتريات',o.id,'استلام أمر '+o.no+' — '+(supName(s,o.supplier)||'بدون مورد')+' — '+num(poTotal(o))+' ج');
- save(s);render();toast('اتستلم واتضاف للمخزن واتسجل مصروف')};
+ if(!Array.isArray(s.poRecvs))s.poRecvs=[];
+ const f=Object.fromEntries(new FormData(e.target));
+ const lines=[];let amount=0;
+ (o.items||[]).forEach(it=>{const q=r2(+f['r_'+it.item]||0);if(q<=0)return;
+  if(q>poRemainQty(s,o,it)+0.001)return;
+  lines.push({item:+it.item,name:it.name,qty:q,price:+it.price||0});amount=r2(amount+q*(+it.price||0))});
+ if(!lines.length)return warn('مفيش كميات مستلمة — اكتب كمية في سطر واحد على الأقل.','الاستلام');
+ const over=(o.items||[]).find(it=>r2(+f['r_'+it.item]||0)>poRemainQty(s,o,it)+0.001);
+ if(over)return warn('الكمية المستلمة في «'+over.name+'» أكبر من الباقي ('+num(poRemainQty(s,o,over))+' ج).','الاستلام');
+ const _lk=countLockFor(s,lines.map(l=>+l.item));if(_lk)return warn(countLockMsg(_lk),'الجرد شغال');
+ const rec={id:nid(s,'poRecvs'),po:o.id,date:String(f.date||TODAY()),invNo:String(f.invNo||'').trim(),
+  invDate:String(f.invDate||''),lines:lines,amount:amount,note:String(f.note||'').trim(),
+  by:(curUser()||{}).name||'',at:NOWT()};
+ s.poRecvs.push(rec);
+ lines.forEach(l=>{s.moves.push({id:nid(s,'moves'),item:+l.item,type:'in',qty:+l.qty||0,date:rec.date,at:NOWT(),
+  note:'استلام أمر شراء '+o.no+(rec.invNo?' — فاتورة '+rec.invNo:''),batch:'',exp:'',by:rec.by});
+  const it=item(s,l.item);if(it&&+l.price>0)it.buy=+l.price});
+ if(rec.invNo){o.invNo=rec.invNo;o.invDate=rec.invDate}
+ const done=(o.items||[]).every(it=>poRemainQty(s,o,it)<=0.001);
+ o.status=done?'received':'partial';
+ if(done)o.dateRecv=rec.date;
+ expSet(s,'po',o.id,poRecvVal(s,o),'مشتريات — أمر شراء '+o.no+(supName(s,o.supplier)?' — '+supName(s,o.supplier):''));
+ AUD('recv','مشتريات',o.id,'استلام '+(done?'كامل':'جزئي')+' أمر '+o.no+' — '+num(amount)+' ج'+(rec.invNo?' — فاتورة '+rec.invNo:''));
+ save(s);render();toast(done?'اتستلم الأمر بالكامل ✅':'اتسجل استلام جزئي — الأمر لسه مفتوح')};
+window.poRecvCancelAsk=async rid=>{const s=store(),r=(s.poRecvs||[]).find(x=>x.id===+rid);if(!r)return;
+ if(!canAct('poRecvCancel'))return toast('غير مسموح');
+ const o=(s.purchases||[]).find(x=>x.id===+r.po);if(!o)return;
+ const short=(r.lines||[]).filter(l=>stockQty(s,l.item)<(+l.qty||0));
+ if(short.length)return warn('مش ممكن تلغي الدفعة: الرصيد مش كافي في '+short.map(l=>l.name+' (المتاح '+num(stockQty(s,l.item))+')').join('، ')+' — غالبًا اتصرف بعد الاستلام.','غير ممكن');
+ const v=await prompt2('سبب إلغاء دفعة الاستلام (مطلوب)','');if(v===null)return;
+ const reason=String(v||'').trim();if(!reason)return warn('لازم تكتب السبب','السبب');
+ (r.lines||[]).forEach(l=>{s.moves.push({id:nid(s,'moves'),item:+l.item,type:'out',qty:+l.qty||0,date:TODAY(),at:NOWT(),
+  note:'إلغاء دفعة استلام أمر '+o.no+' — '+reason,by:(curUser()||{}).name||''})});
+ softDel(s,'poRecvs',r.id);
+ const rest=poRecvsOf(s,o.id);
+ const done=(o.items||[]).every(it=>poRemainQty(s,o,it)<=0.001);
+ o.status=done?'received':(rest.length?'partial':(o.sentAt?'sent':'approved'));
+ if(!done)o.dateRecv='';
+ const val=poRecvVal(s,o);
+ if(val>0)expSet(s,'po',o.id,val,'مشتريات — أمر شراء '+o.no); else {const ex=expAuto(s,'po',o.id);if(ex)softDel(s,'expenses',ex.id)}
+ AUD('cancel','مشتريات',o.id,'إلغاء دفعة استلام '+fdate(r.date)+' — '+reason);
+ save(s);render();toast('اتلغت الدفعة ورجع المخزون والمصروف اتعكس')};
 
 function VIssueForm(){const s=store();
  let h='<div class=crumb><a href="#" onclick="go(\'materials\');return false">← المشتريات</a></div>';
@@ -1746,7 +1825,7 @@ function expSet(s,kind,ref,amt,text,date){
   cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.expenses.push(e);return e}
 
-/* ---------- نسخة احتياطية مشفّرة (0.36.66) ---------- */
+/* ---------- نسخة احتياطية مشفّرة (0.36.67) ---------- */
 const BKK='nahhas.bkkey', BKC='nahhas.bkcode', BKP='nahhas.bkpass', BKW='nahhas.bkwrap';
 const BKMINPASS=8, BKITER=150000, BKABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const bkHasCrypto=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
@@ -1929,18 +2008,25 @@ function VRepStock(s,m){
   :'<p class=hint>لا توجد صرف أقسام الشهر ده.</p>';
  h+='</div>';
  return h}
+const poRecvsOf=(s,poId)=>(s.poRecvs||[]).filter(r=>+r.po===+poId);
+const poRecvQty=(s,poId,itemId)=>r2(poRecvsOf(s,poId).reduce((t,r)=>t+((r.lines||[]).filter(l=>+l.item===+itemId).reduce((x,l)=>x+(+l.qty||0),0)),0));
+function poRecvVal(s,o){const R=poRecvsOf(s,o.id);
+ if(R.length)return r2(R.reduce((t,r)=>t+(+r.amount||0),0));
+ return (o.status==='received')?poTotal(o):0}
+const poRemainQty=(s,o,it)=>r2(Math.max(0,(+it.qty||0)-poRecvQty(s,o.id,it.item)));
+function poOpenVal(s,o){return r2((o.items||[]).reduce((t,it)=>t+poRemainQty(s,o,it)*(+it.price||0),0))}
 function supBal(s,id){
- const recv=(s.purchases||[]).filter(p=>+p.supplier===+id&&p.status==='received').reduce((t,p)=>t+poTotal(p),0);
+ const recv=(s.purchases||[]).filter(p=>+p.supplier===+id&&(p.status==='received'||p.status==='partial')).reduce((t,p)=>t+poRecvVal(s,p),0);
  const paid=(s.expenses||[]).filter(e=>e.src==='supplierPay'&&+e.ref===+id).reduce((t,e)=>t+(+e.amt||0),0);
  return {recv:r2(recv),paid:r2(paid),due:r2(Math.max(0,recv-paid)),adv:r2(Math.max(0,paid-recv))}}
 function supObj(s,id){return (s.suppliers||[]).find(x=>x.id===+id)}
 function supStmt(s,id){const x=supObj(s,id)||{};
  const open=r2(+x.open||0);
- const pos=(s.purchases||[]).filter(p=>+p.supplier===+id&&p.status==='received')
+ const pos=(s.purchases||[]).filter(p=>+p.supplier===+id&&(p.status==='received'||p.status==='partial'))
    .sort((a,b)=>String(a.dateRecv||a.date).localeCompare(String(b.dateRecv||b.date))||a.id-b.id);
  const pays=(s.expenses||[]).filter(e=>e.src==='supplierPay'&&+e.ref===+id)
    .sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
- const recv=r2(pos.reduce((t,p)=>t+poTotal(p),0)),paid=r2(pays.reduce((t,e)=>t+(+e.amt||0),0));
+ const recv=r2(pos.reduce((t,p)=>t+poRecvVal(s,p),0)),paid=r2(pays.reduce((t,e)=>t+(+e.amt||0),0));
  return {open,pos,pays,recv,paid,due:r2(open+recv-paid)}}
 function VSup(id){const s=store(),x=supObj(s,id);
  if(!x)return '<p class=hint>المورد غير موجود. <a href="#" onclick="go(\'materials\');return false">رجوع</a></p>';
@@ -2002,15 +2088,15 @@ window.supSave=(e,id)=>{e.preventDefault();if(!canAct('supplierEdit'))return toa
  x.name=name;x.contact=String(f.contact||'').trim();x.phone=String(f.phone||'').trim();
  x.address=String(f.address||'').trim();x.open=r2(f.open);x.notes=String(f.notes||'').trim();
  AUD('edit','مورد',x.id,'تعديل بيانات '+x.name);save(s);render();toast('اتحفظت بيانات المورد')};
-/* ===== 0.36.66: سندات صرف الموردين · توزيع الدفعات · أعمار المديونيات ===== */
+/* ===== 0.36.67: سندات صرف الموردين · توزيع الدفعات · أعمار المديونيات ===== */
 const METH={cash:'نقدي',transfer:'تحويل بنكي',cheque:'شيك'};
 const methTxt=k=>METH[k]||'نقدي';
 const pvNo=s=>{const n=(s.supPays||[]).reduce((m,v)=>Math.max(m,+(String(v.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'PV-'+String(n).padStart(4,'0')};
 const poPaidAmt=(s,poId)=>r2((s.supPays||[]).reduce((t,v)=>t+((v.alloc||[]).filter(a=>+a.po===+poId).reduce((x,a)=>x+(+a.amt||0),0)),0));
-const poRemain=(s,p)=>r2(Math.max(0,poTotal(p)-poPaidAmt(s,p.id)));
+const poRemain=(s,p)=>r2(Math.max(0,poRecvVal(s,p)-poPaidAmt(s,p.id)));
 const supPayList=(s,id)=>(s.supPays||[]).filter(v=>id==null||+v.supplier===+id).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
 const supPayObj=(s,id)=>(s.supPays||[]).find(v=>v.id===+id);
-const openPOs=(s,id)=>(s.purchases||[]).filter(p=>+p.supplier===+id&&p.status==='received'&&poRemain(s,p)>0)
+const openPOs=(s,id)=>(s.purchases||[]).filter(p=>+p.supplier===+id&&(p.status==='received'||p.status==='partial')&&poRemain(s,p)>0)
  .sort((a,b)=>String(a.dateRecv||a.date).localeCompare(String(b.dateRecv||b.date))||a.id-b.id);
 function VPaySup(id){const s=store(),x=supObj(s,id);
  if(!x)return '<p class=hint>المورد غير موجود.</p>';
@@ -2091,7 +2177,7 @@ function VSupPays(id){const s=store(),L=supPayList(s,id==null?null:id);
  return h}
 function supAgeRows(s){const t=TODAY(),out=[];
  (s.suppliers||[]).forEach(x=>{
-  const rows=(s.purchases||[]).filter(p=>+p.supplier===+x.id&&p.status==='received');
+  const rows=(s.purchases||[]).filter(p=>+p.supplier===+x.id&&(p.status==='received'||p.status==='partial'));
   const b={d0:0,d30:0,d60:0,d90:0,d90p:0};
   rows.forEach(p=>{const rem=poRemain(s,p);if(rem<=0)return;
    const dd=dayDiff(t,p.dateRecv||p.date);
@@ -2138,6 +2224,18 @@ window.printSupPays=id=>{const s=store(),L=supPayList(s,id==null?null:id);
   +(L.length?'':'<p class=hint>لا توجد سندات.</p>');
  accPrint(PRINT.doc({title:'سجل سندات صرف الموردين',
   meta:['التاريخ : '+fdate(TODAY()),'عدد السندات : '+L.length],body:body}),'سجل السندات')};
+function VApprPerm(s){const c=apprCfg(s);
+ if(!isAdmin())return '';
+ const sw=(k,l,d)=>'<div class="invrow"><span class=no>'+esc(l)+'<div class=hint>'+esc(d)+'</div></span>'
+  +'<span class=m><label class=chk style="display:inline-flex;gap:8px;align-items:center"><input type=checkbox '+(c[k]?'checked':'')+' onchange="apprSet(\''+k+'\',this.checked)"> '+(c[k]?'مفتوح':'مقفول')+'</label></span></div>';
+ return '<h3>🔐 صلاحيات الاعتماد</h3><div class=panel>'
+  +'<p class=hint>دي صلاحيات فلوس — أي فتح أو قفل بيتسجل في سجل النشاط باسمك ووقته. الفحص بيتم لحظة التنفيذ مش وقت فتح الشاشة.</p>'
+  +sw('purchApprove','المسؤول عن المشتريات يعتمد أوامر الشراء','لو مقفول: أوامر الشراء بتتعمد من المدير بس')
+  +sw('purchPick','المسؤول عن المشتريات يختار العرض الفائز','لو مقفول: اختيار عرض المورد من المدير بس')
+  +sw('finApprove','المدير المالي يعتمد أوامر الشراء','يفيد لو المدير غايب')
+  +sw('selfApprove','السماح للمسؤول بالاعتماد حتى لأوامره هو','لو مفتوح بيسقط فصل المهام — وبيتسجل في السجل')
+  +'<div class="invrow"><span class=no>المدير<div class=hint>دور «مدير النظام»</div></span><span class=m><b style="color:#0f7b4f">دايمًا يقدر — مش بيتقفل</b></span></div>'
+  +'</div>'}
 function VRepSup(s){
  const sups=s.suppliers||[];
  let h='<div class=sec><h3>🚚 أرصدة الموردين</h3>'
@@ -4970,6 +5068,7 @@ function render(){applyUI();
  else if(route==='rep-exp')h=VRepExp();
  else if(route==='svc-print')h=VPriceList();
  else if(route.startsWith('supstmt-'))h=VSupStmt(+route.slice(8));
+ else if(route.startsWith('po-recv-'))h=VPoRecv(+route.slice(8));
  else if(route==='sup-pays')h=VSupPays(null);
  else if(route.startsWith('sup-pays-'))h=VSupPays(+route.slice(9));
  else if(route.startsWith('sup-pay-'))h=VPaySup(+route.slice(8));
@@ -7857,6 +7956,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
 
  h+=VDeptBeds(s);
  h+=VBkup();
+ h+=VApprPerm(s);
  h+='<h3>🎨 شكل البرنامج</h3>'+VLook();
  if(isAdmin())h+=VUsers();
  h+='<div class=panel style="margin-top:14px"><b>الإصدار <span dir=ltr>'+APP_VER+'</span></b>'
