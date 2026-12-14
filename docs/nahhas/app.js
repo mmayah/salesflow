@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.23';
+const APP_VER='0.36.24';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -330,7 +330,7 @@ function audDev(){try{
  const br=(ua.match(/(Chrome|Firefox|Safari|Edg)\/[0-9.]+/)||[''])[0];
  return (os||'جهاز')+(br?' · '+br.split('/')[0]:'')+(location.hostname?' · '+location.hostname:'');
 }catch(e){return ''}}
-function audRoute(){try{return String(location.hash||'').replace(/^#/,'').split('-')[0]||'today'}catch(e){return ''}}
+function audRoute(){try{let h=String(location.hash||'').replace(/^#/,'');try{h=decodeURIComponent(h)}catch(e2){}h=String(h).replace(/-\d+$/,'');return h||'today'}catch(e){return ''}}
 function AUD(action,entity,ref,detail){
  try{
   const u=curUser()||{},d=new Date();
@@ -1998,6 +1998,44 @@ window.regPrint=k=>{const R=REGS[k];if(!R)return;
  w.document.close()};
 
 /* ===== 0.36.1: الخزينة والبنوك + الحضور والانصراف ===== */
+const CASH_SRC={inv:'فاتورة',pay:'تحصيل',exp:'مصروف',spay:'سداد مورد',ppay:'صرف مرتبات',pr:'كشف رواتب',adv:'سلفة',po:'أمر شراء',dep:'إهلاك',man:'تسوية يدوية',ref:'مرتجع',chg:'خدمة على حساب مريض',disp:'صرف دواء',ct:'عضوية',meal:'وجبة',tr:'تحويل'};
+function cashSrcTxt(src){const k=String(src||'').split(':')[0];return CASH_SRC[k]||'الحركة التلقائية من النظام'}
+/* 0.36.24: سجل حركة الخزينة — كل حركة داخلة أو خارجة من الخزائن والبنوك بالرصيد الجاري */
+function cashLog(s){
+ const ids=[accIdOf(s,ACCC.cash),accIdOf(s,ACCC.bank)].filter(x=>+x>0);
+ const openTot=r2((s.banks||[]).filter(b=>b.active!==0).reduce((t,b)=>t+(+b.opening||0),0));
+ const out=[];
+ ledger(s).forEach(e=>{(e.lines||[]).forEach(l=>{if(ids.indexOf(+l.acc)<0)return;
+  const dr=r2(+l.dr||0),cr=r2(+l.cr||0);if(!dr&&!cr)return;
+  out.push({date:e.date,desc:e.desc,src:e.src,dr:dr,cr:cr})})});
+ out.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ let run=openTot;out.forEach(x=>{run=r2(run+x.dr-x.cr);x.bal=run});
+ return {openTot:openTot,rows:out,close:r2(run)}}
+function VBankLog(){const s=store(),L=cashLog(s);
+ const rows=L.rows.slice().reverse();
+ const din=r2(L.rows.reduce((t,x)=>t+x.dr,0)),dout=r2(L.rows.reduce((t,x)=>t+x.cr,0));
+ let h='<div class=mtop><h3>'+ICO.cash+' سجل حركة الخزينة</h3></div>';
+ h+='<p class=hint>كل حركة داخلة أو خارجة من الخزائن والبنوك — من الفواتير والتحصيل والمصروفات والمرتبات، والتسويات اليدوية. الرصيد بيتحدّث مع كل حركة.</p>';
+ h+='<div class=cards><div class=card><small>رصيد بداية التشغيل</small><b>'+num(L.openTot)+'</b></div>'
+  +'<div class=card><small>الداخل</small><b>'+num(din)+'</b></div>'
+  +'<div class=card><small>الخارج</small><b>'+num(dout)+'</b></div>'
+  +'<div class=card><small>الرصيد الحالي</small><b>'+num(L.close)+'</b></div></div>';
+ h+='<div class=quick noprint><button class="add" onclick="printBankLog()">'+ICO.printer+' طباعة A4</button>'
+  +'<button class="add grey" onclick="go(\'banks\')">رجوع</button></div>';
+ h+='<div class=sec><h3>الحركات ('+L.rows.length+')</h3>'
+  +(rows.length?'<table class=ptbl><tr><th>التاريخ</th><th>البيان</th><th>المصدر</th><th>داخل</th><th>خارج</th><th>الرصيد</th></tr>'
+   +rows.map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+esc(x.desc)+'</td><td><small>'+esc(cashSrcTxt(x.src))+'</small></td>'
+    +'<td>'+(x.dr?num(x.dr):'')+'</td><td>'+(x.cr?num(x.cr):'')+'</td><td><b>'+num(x.bal)+'</b></td></tr>').join('')+'</table>'
+   :'<p class=hint>لا توجد حركات على الخزينة بعد.</p>')+'</div>';
+ return h}
+window.printBankLog=()=>{
+ const s=store(),L=cashLog(s);
+ const rows=L.rows.slice().reverse().map(x=>[esc(fdate(x.date)),esc(x.desc),esc(cashSrcTxt(x.src)),x.dr?num(x.dr):'',x.cr?num(x.cr):'',num(x.bal)]);
+ const body=PRINT.tbl([{t:'التاريخ'},{t:'البيان'},{t:'المصدر'},{t:'داخل'},{t:'خارج'},{t:'الرصيد'}],rows);
+ const html=PRINT.doc({title:'سجل حركة الخزينة',sub:s.cfg.name,meta:['كل الحركات بالرصيد الجاري'],
+  body:body,totals:[{k:'رصيد بداية التشغيل',v:L.openTot},{k:'الرصيد الحالي',v:L.close,grand:true}],
+  signs:['أمين الخزينة','المحاسب','المدير المالي']});
+ accPrint(html,'سجل حركة الخزينة')};
 function VBank(){const s=store(),list=(s.banks||[]).filter(b=>b.active!==0);
  let h='<div class=mtop><h3>'+ICO.cash+' الخزينة والبنوك</h3>'
   +(canAct('cashEdit')?'<button class=add onclick="bankAdd()">➕ خزنة / حساب بنك</button>':'')+'</div>';
@@ -2011,7 +2049,17 @@ function VBank(){const s=store(),list=(s.banks||[]).filter(b=>b.active!==0);
   +list.map(b=>'<tr><td><b>'+esc(b.name||'')+'</b></td><td>'+(b.kind==='bank'?'بنك':'نقدية')+'</td><td dir=ltr>'+esc(b.acc||'—')+'</td>'
    +'<td>'+num(b.opening||0)+'</td><td>'+(canAct('cashEdit')?'<button class="add sm grey" onclick="bankDel('+b.id+')">حذف</button>':'')+'</td></tr>').join('')+'</table>'
   :'<p class=hint>لا توجد خزائن — أضف خزنة رئيسية.</p>';
- h+='</div><div class="panel noprint"><button class="add sm" onclick="printBanks()">'+ICO.printer+' طباعة A4</button></div>';
+ h+='</div>';
+ const CL=cashLog(s),lastRows=CL.rows.slice(-8).reverse();
+ h+='<div class=sec><h3>📜 سجل حركة الخزينة ('+CL.rows.length+')</h3>'
+  +(lastRows.length?'<table class=ptbl><tr><th>التاريخ</th><th>البيان</th><th>المصدر</th><th>داخل</th><th>خارج</th><th>الرصيد</th></tr>'
+   +lastRows.map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+esc(x.desc)+'</td><td><small>'+esc(cashSrcTxt(x.src))+'</small></td>'
+    +'<td>'+(x.dr?num(x.dr):'')+'</td><td>'+(x.cr?num(x.cr):'')+'</td><td><b>'+num(x.bal)+'</b></td></tr>').join('')+'</table>'
+   +'<p class=hint>آخر ٨ حركات — الرصيد الحالي '+num(CL.close)+' ج.</p>'
+   :'<p class=hint>لا توجد حركات على الخزينة بعد.</p>')
+  +'<div class="panel noprint"><button class="add sm" onclick="go(\'bank-log\')">📜 كل الحركات</button> '
+  +'<button class="add sm" onclick="printBankLog()">'+ICO.printer+' طباعة سجل الحركة</button></div></div>';
+ h+='<div class="panel noprint"><button class="add sm" onclick="printBanks()">'+ICO.printer+' طباعة A4</button></div>';
  return h}
 window.bankAdd=async()=>{if(!canAct('cashEdit'))return toast('غير مسموح');
  const name=await prompt2('اسم الخزنة أو البنك','');if(name===null)return;if(!String(name).trim())return warn('أدخل الاسم','الاسم');
@@ -2278,8 +2326,8 @@ const GUIDES={
  units:{t:'الهيكل التنظيمي',s:['اضغط «حمّل الهيكل المقترح» لتحميل الهيكل الكامل.','غيّر اسم أي وحدة أو أضف وحدة واختر تبعيتها.','اختر «المسؤول» من قائمة الموظفين ليظهر اسمه في المربع.','علّم الوحدة «مخطط له» إن لم تكن جاهزة، فلن تظهر في الطباعة.','«طباعة A3» تخرج بوسترًا كاملًا للحيطة.']},
  hr:{t:'الموظفون',s:['أضف الموظف ببياناته ومرتبه ووحدته.','من هنا تصل إلى الحضور، الإجازات، الوقت الإضافي، الجزاءات والمرتبات.','«إيقاف موظف» يمنع ظهوره في الكشف الجديد مع الاحتفاظ ببياناته.']},
  payroll:{t:'المرتبات',s:['اختر الشهر واضغط «كشف الشهر» لإنشاء الكشف.','عدّل الإضافي أو الخصم لكل موظف مباشرة.','«تحديث من الإضافي والجزاءات» يعيد الحساب من السجلات المعتمدة.','«اعتماد» يقفل الكشف ويمنع تعديله.']},
- banks:{t:'الخزينة والبنوك',s:['أضف خزنة نقدية أو حساب بنكي برصيده الافتتاحي.','رصيد بداية التشغيل بيتسجل تلقائي في الحسابات على رأس المال.','التحصيلات والمصروفات تُسجَّل من شاشة اليومية.']},
- accounts:{t:'الحسابات والأرباح',s:['يومية: كل الحركات المولدة تلقائيًا من الفواتير والتحصيل والمصروف.','ميزان الأرصدة وقائمة الدخل من الأزرار أعلى الشاشة.','«صافي الشهر (استحقاق)» يعني بعد كل المستحقات حتى لو لسه ما اتحصّلتش، و«صافي التقارير (نقدي)» يعني اللي دخل الدرج فعلًا لأن الأول يشمل غير المحصَّل.']},
+ banks:{t:'الخزينة والبنوك',s:['أضف خزنة نقدية أو حساب بنكي برصيده الافتتاحي.','رصيد بداية التشغيل بيتسجل تلقائي في الحسابات على رأس المال.','التحصيلات والمصروفات تُسجَّل من «سجل حركة الخزينة».']},
+ accounts:{t:'الحسابات والأرباح',s:['«الحركة التلقائية من النظام»: كل حركة مولدة من فواتير أو تحصيل أو مصروف أو مرتبات بتظهر في دفتر اليومية بعلامة «تلقائي من النظام»، والتسويات اليدوية بعلامة «تسوية يدوية».','ميزان الأرصدة وقائمة الدخل من الأزرار أعلى الشاشة.','«صافي الشهر (استحقاق)» يعني بعد كل المستحقات حتى لو لسه ما اتحصّلتش، و«صافي التقارير (نقدي)» يعني اللي دخل الدرج فعلًا لأن الأول يشمل غير المحصَّل.']},
  reports:{t:'التقارير',s:['اختر الشهر من القائمة أعلى الشاشة.','«تقرير الشهر» يعرض تفصيل الأقسام والمصاريف.','«صافي الشهر (نقدي)» تعني التحصيل ناقص المصروف الفعلي.']},
  stock:{t:'المخزون',s:['أضف الأصناف بسعر الشراء والحد الأدنى.','«حركة» لتسجيل وارد أو منصرف، واختر «رصيد بداية التشغيل» للكمية الافتتاحية.','الحد الأدنى يُنبّه عند نقص الرصيد.']},
  meals:{t:'المطبخ والوجبات',s:['أضف قوالب الوجبات أولًا (فطار عادي، غداء سكري…) بسعر البيع والتكلفة.','من «طلب وجبة» اختر المريض والوجبة والعدد والتحميل.','«محمّل على المريض» تُنشأ فاتورة بند «وجبات» تلقائيًا.','«ضمن الإقامة» أو «مجاني» لا تُنشئ فاتورة، و«من الباكدج» يسجل استهلاكًا من باكدج المريض.','«أمر» لطباعة أمر المطبخ، و«طباعة كشف الوجبات» لقائمة اليوم.']},
@@ -3298,8 +3346,14 @@ window.ptyPrintAll=()=>{const s=store(),pots=ptyPots(s),m=MONTH();
 
 
 /* ===== 0.36.18: مركز النشاط والسجل ===== */
-const AUD_SEC={patient:'المرضى',emp:'الموظفين',empfile:'ملف الموظف',inv:'الفواتير',incident:'الحوادث',adm:'الداخلي',care:'ملف الرعاية',rx:'الصيدلية',lab:'المعمل والأشعة',ord:'الطلبات',po:'المشتريات',q:'الجودة',ct:'العضويات',pay:'كشف الرواتب',slip:'قسيمة راتب',med:'الملف الطبي',band:'السوار',tl:'حركة المريض',patacc:'حساب المريض',settings:'الإعدادات',hr:'الموظفين',stock:'المخزون',stkloc:'أماكن التخزين',accounts:'الحسابات',reports:'التقارير',today:'الرئيسية',activity:'مركز النشاط',petty:'العهد النثرية',kpi:'مؤشرات التشغيل',honor:'لوحة الشرف',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',att:'الحضور',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',quality:'الجودة',infection:'ترصد العدوى',calibration:'المعايرة',assets:'الأصول',maintenance:'الصيانة',empdocs:'مستندات الموظفين',units:'الهيكل',leaves:'الإجازات',ot:'الإضافي',pen:'الجزاءات',custody:'العهد',banks:'الخزينة',meals:'المطبخ',mkt:'التسويق',chat:'الشات',queue:'العيادات',inpatient:'الداخلي',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',materials:'المشتريات',insurance:'الشركات',claims:'المطالبات',invoices:'الفواتير',pharmacy:'الصيدلية',incidents:'الحوادث',ambulance:'الإسعاف',morgue:'المشرحة',incubators:'الحضانات'};
-const audSec=k=>AUD_SEC[k]||k||'—';
+const AUD_SEC={'acc-sheet':'الميزانية العمومية','acc-journal':'دفتر اليومية','acc-entry':'التسويات المحاسبية','acc-trial':'ميزان الأرصدة','acc-income':'قائمة الدخل','acc-aging':'أعمار الديون','bank-log':'سجل حركة الخزينة','audit':'سجل التدقيق','perms':'الصلاحيات','empfile':'ملف الموظف','adm-new':'تنويم جديد','admout':'خروج مريض','admtra':'حركة مريض','labres':'نتيجة معمل','lab-tests':'قائمة التحاليل','stkloc':'أماكن التخزين','count-new':'جرد','custody':'العهد','custody-new':'عهد جديدة','item-new':'صنف جديد','issue-new':'صرف مخزون','empdocs':'مستندات الموظفين',patient:'المرضى',emp:'الموظفين',empfile:'ملف الموظف',inv:'الفواتير',incident:'الحوادث',adm:'الداخلي',care:'ملف الرعاية',rx:'الصيدلية',lab:'المعمل والأشعة',ord:'الطلبات',po:'المشتريات',q:'الجودة',ct:'العضويات',pay:'كشف الرواتب',slip:'قسيمة راتب',med:'الملف الطبي',band:'السوار',tl:'حركة المريض',patacc:'حساب المريض',settings:'الإعدادات',hr:'الموظفين',stock:'المخزون',stkloc:'أماكن التخزين',accounts:'الحسابات',reports:'التقارير',today:'الرئيسية',activity:'مركز النشاط',petty:'العهد النثرية',kpi:'مؤشرات التشغيل',honor:'لوحة الشرف',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',att:'الحضور',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',quality:'الجودة',infection:'ترصد العدوى',calibration:'المعايرة',assets:'الأصول',maintenance:'الصيانة',empdocs:'مستندات الموظفين',units:'الهيكل',leaves:'الإجازات',ot:'الإضافي',pen:'الجزاءات',custody:'العهد',banks:'الخزينة',meals:'المطبخ',mkt:'التسويق',chat:'الشات',queue:'العيادات',inpatient:'الداخلي',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',materials:'المشتريات',insurance:'الشركات',claims:'المطالبات',invoices:'الفواتير',pharmacy:'الصيدلية',incidents:'الحوادث',ambulance:'الإسعاف',morgue:'المشرحة',incubators:'الحضانات'};
+const NH_UNKSEC={};
+const audSec=k=>{const key=String(k||'');
+ if(!key)return '—';
+ if(AUD_SEC[key])return AUD_SEC[key];
+ try{const pg=pageOf(key),f=PAGE_DEF.find(x=>x[0]===pg);if(f)return f[1]}catch(e){}
+ NH_UNKSEC[key]=1;return 'قسم آخر';};
+const audUnkList=()=>Object.keys(NH_UNKSEC);
 const ACT_SENS=['del','cancel','unlock','dispAllergy','dispExpired','discount','refund','ptyCancel'];
 let ACTF={u:'',sec:'',a:'',from:'',to:'',q:''},ACT_TMR=null;
 function actRows(s){return (s.audit||[]).slice().reverse()}
@@ -3343,7 +3397,8 @@ function VActivity(){const s=store();
      :'<td>'+esc(audAct(r.action))+'</td><td>'+esc(r.entity||'')+(r.ref?' #'+r.ref:'')+'</td>'
       +'<td><small>'+esc(r.detail||'')+'</small></td>')
    +'<td><small>'+esc(r.dev||'—')+'</small></td></tr>'}).join('')+'</table>'
-  +'<p class=hint>السجل غير قابل للتعديل أو الحذف — بيتحفظ تلقائي مع كل إجراء في البرنامج.</p></div>';
+  +'<p class=hint>السجل غير قابل للتعديل أو الحذف — بيتحفظ تلقائي مع كل إجراء في البرنامج.</p>'
+  +(audUnkList().length?'<p class=hint>أقسام محتاجة تسمية: '+esc(audUnkList().slice(0,10).join(' · '))+'</p>':'')+'</div>';
  if(!ACT_TMR)ACT_TMR=setInterval(()=>{try{if(route==='activity')render()}catch(e){}},15000);
  return h}
 window.actSet=(k,v)=>{ACTF[k]=v||'';render()};
@@ -3451,7 +3506,6 @@ function empDocScore(s,emp){const st=empDocStatus(s,emp).filter(x=>x.req.req);
  return {ok:ok,total:st.length,pct:st.length?Math.round(ok/st.length*100):100}}
 function VEmpFile(id){const s=store(),e=empOf(s,id);if(!e)return '<p class=hint>الموظف غير موجود.</p>';
  if(!canAct('empDocEdit')&&!isAdmin())return '<p class=hint>ملف الموظف متاح لشؤون العاملين فقط.</p>';
- AUD('view','ملف موظف',e.id,'فتح ملف '+e.name);save(store());
  const st=empDocStatus(s,e.id),sc=empDocScore(s,e.id);
  const miss=st.filter(x=>x.state==='missing'&&x.req.req),exp=st.filter(x=>x.state==='expired'),soon=st.filter(x=>x.state==='soon');
  let h='<div class=crumb><a href="#" onclick="go(\'hr\');return false">← الموظفين</a></div>';
@@ -3807,6 +3861,7 @@ function pageOf(r){if(!r)return 'today';
  if(r.startsWith('tl-'))return 'patients';
  if(r==='hr'||r==='emp-new'||r.startsWith('emp-'))return 'hr';
  if(r==='payroll'||r.startsWith('pay-')||r.startsWith('slip-'))return 'payroll';
+ if(r==='bank-log')return 'banks';
  if(r==='accounts'||r.startsWith('acc-'))return 'accounts';
  if(r==='lab-tests')return 'settings';
  if(r==='lab'||r.startsWith('lab-')||r.startsWith('labres-')||r==='labcrit'||r==='rep-lab')return 'lab';
@@ -3901,6 +3956,7 @@ function render(){applyUI();
 
  else if(route.startsWith('q-'))h=VQualityRec(+route.slice(2));
  else if(route==='banks')h=VBank();
+ else if(route==='bank-log')h=VBankLog();
  else if(route==='att')h=VAtt();
  else if(route==='attimp')h=VAttImp();
  else if(route==='attmobile')h=VAttMobile();
@@ -7150,8 +7206,9 @@ function VAccJournal(){const s=store(),m=repMonth,r=accRange(m);
   +(s.accounts||[]).map(a=>'<option value="'+a.id+'" '+(accSel==a.id?'selected':'')+'>'+esc(a.code+' — '+a.name)+'</option>').join('')+'</select>'
   +'<button class="add" onclick="printAccJournal()">'+ICO.printer+' طباعة A4</button>'
   +'<button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
- h+='<div class=sec><table class=ptbl><tr><th>التاريخ</th><th>البيان</th><th>الحساب</th><th>مدين</th><th>دائن</th></tr>'
-  +L.map(e=>e.lines.map((l,i)=>'<tr>'+(i?'<td></td><td></td>':'<td>'+fdate(e.date)+'</td><td>'+esc(e.desc)+'</td>')
+ const srcTxt=e=>String(e.src||'').startsWith('man:')?'تسوية يدوية':'تلقائي من النظام';
+ h+='<div class=sec><table class=ptbl><tr><th>التاريخ</th><th>البيان</th><th>المصدر</th><th>الحساب</th><th>مدين</th><th>دائن</th></tr>'
+  +L.map(e=>e.lines.map((l,i)=>'<tr>'+(i?'<td></td><td></td><td></td>':'<td>'+fdate(e.date)+'</td><td>'+esc(e.desc)+'</td><td><small>'+esc(srcTxt(e))+'</small></td>')
    +'<td>'+esc(accNm(s,l.acc))+'</td><td>'+(l.dr?num(l.dr):'')+'</td><td>'+(l.cr?num(l.cr):'')+'</td></tr>').join('')).join('')
   +'</table><p class=hint>عدد التسويات: '+L.length+' — إجمالي مدين '+num(r2(L.reduce((t,e)=>t+e.dr,0)))+' / إجمالي دائن '+num(r2(L.reduce((t,e)=>t+e.cr,0)))+'</p></div>';
  return h}
@@ -7266,8 +7323,8 @@ function printAccJournal(){
  if(window.jq)L=L.filter(e=>e.desc.includes(String(window.jq)));
  if(window.jacc)L=L.filter(e=>e.lines.some(l=>l.acc===+window.jacc));
  const rows=[];L.forEach(e=>e.lines.forEach((l,i)=>rows.push([
-  i?'':{html:'<span>'+fdate(e.date)+'</span>'},i?'':esc(e.desc),esc(accNm(s,l.acc)),l.dr?num(l.dr):'',l.cr?num(l.cr):''])));
- const tot=PRINT.tbl([{t:'التاريخ'},{t:'البيان'},{t:'الحساب'},{t:'مدين'},{t:'دائن'}],rows);
+  i?'':{html:'<span>'+fdate(e.date)+'</span>'},i?'':esc(e.desc),i?'':esc(String(e.src||'').startsWith('man:')?'تسوية يدوية':'تلقائي من النظام'),esc(accNm(s,l.acc)),l.dr?num(l.dr):'',l.cr?num(l.cr):''])));
+ const tot=PRINT.tbl([{t:'التاريخ'},{t:'البيان'},{t:'المصدر'},{t:'الحساب'},{t:'مدين'},{t:'دائن'}],rows);
  const html=PRINT.doc({title:'دفتر اليومية',sub:s.cfg.name,meta:accMeta(s,m),
   body:tot+'<div class=inv-tot><div class=grand><span>إجمالي مدين</span><b>'+num(r2(L.reduce((t,e)=>t+e.dr,0)))+'</b></div>'
    +'<div><span>إجمالي دائن</span><b>'+num(r2(L.reduce((t,e)=>t+e.cr,0)))+'</b></div></div>',
