@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.30';
+const APP_VER='0.36.31';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -151,12 +151,26 @@ function _prepSave(s){
  for(const t of ARR){const dead=(s._del&&Array.isArray(s._del[t]))?s._del[t]:[];if(dead.length)out[t]=(Array.isArray(s[t])?s[t]:[]).concat(dead)}
  return out}
 const save0=s=>{const out=_prepSave(s);localStorage.setItem(KEY,JSON.stringify(out));localStorage.setItem(KEY+'.mt',String(Date.now()));localStorage.setItem(KEY+'.dirty','1');if(window.cloudPush)cloudPush()};
+/* 0.36.31: الذرّية — أي حفظ بيدخّل قيد مرفوض بيترفض كله، فمفيش نص حركة بيتم */
+let TXBASE=null;
+const txSig=()=>{try{ledger(store());return (NHLEDGER_BAD||[]).map(b=>b.src+'|'+b.why).sort().join('~')}catch(e){return ''}};
 const save=s=>{
+ try{
+  try{ledger(s)}catch(e){}
+  const after=(NHLEDGER_BAD||[]).map(b=>b.src+'|'+b.why).sort().join('~');
+  if(TXBASE===null)TXBASE=after;
+  else if(after&&after!==TXBASE){
+   try{window.__txfail=(NHLEDGER_BAD||[]).slice(0,3)}catch(e){}
+   try{Swal.fire({icon:'error',title:'العملية اترفضت — مفيش حاجة اتسجلت',text:'الحركة كانت هتنتج قيد غير مقبول في الدفتر، فاتلغت كلها. راجع «فحص الدفاتر».'})}catch(e){}
+   return false}
+ }catch(e){}
  if(AUD_PEND.length){if(!Array.isArray(s.audit))s.audit=[];
   const last=s.audit.length?(+s.audit[s.audit.length-1].id||0):0;
   AUD_PEND.splice(0).forEach((e,i)=>{e.id=last+i+1;s.audit.push(e)});
   if(s.audit.length>3000)s.audit=s.audit.slice(-3000)}
- save0(s)};
+ save0(s);
+ try{TXBASE=txSig()}catch(e){}
+ return true};
 
 /* ===== مساعدات البيانات ===== */
 const pat=(s,id)=>s.patients.find(p=>p.id===+id);
@@ -4672,7 +4686,13 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
   return {name:nm,price:+l.price||0,qty:+l.qty||1,code:revCode(s,sv?sv.cc:0),sid:sv?+sv.id:0}});
  if(!items.length)return warn('أضف خدمة واحدة على الأقل','الفاتورة');
  if(d.editing){const ex=s.invoices.find(x=>x.id===+d.editing);
-  if(ex){ex.patient=+d.patient;ex.date=d.date||ex.date;ex.clinic=+d.clinic||0;ex.items=items;ex.vat=invVatCalc(s,items);
+  if(ex){
+   const _paidNow=r2((s.pays||[]).filter(p=>+p.invoice===+ex.id).reduce((t,p)=>t+(+p.amt||0),0));
+   const _prev=Object.assign({},ex,{items:items,vat:invVatCalc(s,items),disc:canAct('discount')?(+d.disc||0):ex.disc});
+   applyPayer(s,_prev);recalcVat(s,_prev);
+   if(_paidNow>0&&r2(invTotal(_prev))+0.01<_paidNow)
+    return warn('الفاتورة الجديدة إجماليها '+num(invTotal(_prev))+' ج والمدفوع عليها '+num(_paidNow)+' ج. مينفعش تخفض الفاتورة تحت المدفوع — اعمل مرتجع أو تسوية فرق.','تعديل مرفوض');
+   ex.patient=+d.patient;ex.date=d.date||ex.date;ex.clinic=+d.clinic||0;ex.items=items;ex.vat=invVatCalc(s,items);
    ex.disc=canAct('discount')?(+d.disc||0):ex.disc;ex.notes=String(d.notes||'').trim();
    ex.payer=d.payer||'cash';ex.payerId=+d.payerId||0;ex.payerName=String(d.payerName||'').trim();
    applyPayer(s,ex);ctApplyToInvoice(s,ex);
