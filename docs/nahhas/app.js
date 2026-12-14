@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.56';
+const APP_VER='0.36.57';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -4869,7 +4869,7 @@ window.pGov=v=>{const w=document.getElementById('pmark');if(!w)return;const s=st
  const nw=document.getElementById('newmarkw');if(nw)nw.style.display='none'};
 window.pMark=v=>{const w=document.getElementById('newmarkw');if(!w)return;
  const isNew=v==='__new';w.style.display=isNew?'':'none';if(isNew){const i=w.querySelector('input');if(i)i.focus()}};
-window.patSave=(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))return toast('غير مسموح');
+window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))return toast('غير مسموح');
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
  const name=String(f.name||'').trim();if(!name)return warn('أدخل اسم المريض','الاسم');
  const _before=id?Object.assign({},pat(s,id)||{}):{};
@@ -4877,6 +4877,19 @@ window.patSave=(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))return to
  if(markaz==='__new')markaz=String(f.newmark||'').trim();
  if(markaz){const g=s.govs.find(x=>x.name===f.gov);if(g&&!g.centers.includes(markaz))g.centers.push(markaz)}
  const nidv=String(f.nid||'').replace(/\D/g,'');
+ /* 0.36.57: منع التسجيل المكرر — الرقم القومي يمنع، والاسم/التليفون بيسأل ويعرض الملفات الموجودة */
+ if(!id){
+  const _nz=x=>String(x||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
+  if(nidv){const dup=(s.patients||[]).find(x=>!x.deleted&&String(x.nid||'').replace(/\D/g,'')===nidv);
+   if(dup)return warn('الرقم القومي ده مسجل بالفعل للمريض «'+dup.name+'» — ملف رقم '+dup.no+'. افتح ملفه بدل ما تسجل مريض جديد.','مريض مكرر')}
+  const phv=String(f.phone||'').replace(/\D/g,'');
+  const nz=_nz(name);
+  const cands=(s.patients||[]).filter(x=>!x.deleted&&((nz&&_nz(x.name)===nz)||(phv&&String(x.phone||'').replace(/\D/g,'')===phv)));
+  if(cands.length){
+   const list=cands.slice(0,4).map(x=>esc(x.name)+' — ملف '+esc(x.no||'')+(x.phone?' — <span dir=ltr>'+esc(x.phone)+'</span>':'')).join(' · ');
+   if(!(await ask('فيه مريض مسجل بنفس الاسم أو التليفون:<br><b>'+list+'</b><br><br>لو ده نفس الشخص، افتح ملفه بدل ما تسجل جديد. تسجّل مريض جديد برضه؟','مريض مكرر','سجّل جديد')))return;
+   AUD('edit','مريض',0,'تسجيل مريض جديد رغم التشابه مع: '+cands.slice(0,4).map(x=>x.name+' #'+x.no).join(' · '))}
+ }
  let p=id?pat(s,id):null;
  if(!p){p={id:nid(s,'patients'),no:'',created:TODAY(),createdAt:Date.now(),by:(curUser()||{}).u||''};
   p.no=String(+s.cfg.fileno||1);s.cfg.fileno=(+s.cfg.fileno||1)+1;s.patients.push(p)}
