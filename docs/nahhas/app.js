@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.103';
+const APP_VER='0.36.104';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -5495,7 +5495,7 @@ function render(){applyUI();
  if(!canPage(pageOf(route)))route=homePage();
  {const _isG=String(route).indexOf('g-')===0;const _pg=pageOf(route);
  const _grp=_isG?GROUPS.find(g=>g.k===String(route).slice(2)):groupOf(_pg);
- nav.innerHTML=(canPage('today')?'<button class="'+((!_isG&&_pg==='today')?'on':'')+'" onclick="go(\'today\')">الرئيسية</button>':'')
+ nav.innerHTML=(canPage('devset')?'<button class="'+((!_isG&&_pg==='devset')?'on':'')+'" onclick="go(\'devset\')">GAMA</button>':'')+(canPage('today')?'<button class="'+((!_isG&&_pg==='today')?'on':'')+'" onclick="go(\'today\')">الرئيسية</button>':'')
   +groupsOn().map(x=>'<button class="'+((x.g===_grp||(!_isG&&x.items.indexOf(_pg)>=0))?'on':'')+'" onclick="go(\'g-'+x.g.k+'\')">'+esc(x.g.t)+'</button>').join('')
   +(canPage('settings')?'<button class="'+(_pg==='settings'?'on':'')+'" onclick="go(\'settings\')">الإعدادات</button>':'');}
  /* 0.12.0: دراور + شريط سفلي للموبايل */
@@ -5505,7 +5505,7 @@ function render(){applyUI();
   _dr.innerHTML='<div class=dr-top><img src="'+(u.role==='dev'?'img/gama-icon.svg':'img/icon-192.png')+'" alt="" class=dr-logo><div class=dr-id><b>'+(u.role==='dev'?GAMA_NAME:'مستشفى النحاس التخصصي')+'</b><div class=dr-sub>'+esc(u.role==='dev'?'إعدادات النظام':_rl)+' · v'+APP_VER+'</div></div>'
   +'<button class="dr-x" onclick="drClose()">'+ICO.close+'</button></div>'
   +'<div class=dr-me>'+esc(u.name||u.u)+'</div>'
-  +'<div class=dr-list>'+(canPage('today')?'<button class="dr-item '+(pageOf(route)==='today'?'on':'')+'" onclick="drGo(\'today\')">'+ICO.home+'<span>الرئيسية</span></button>':'')
+  +'<div class=dr-list>'+(canPage('devset')?'<button class="dr-item '+(pageOf(route)==='devset'?'on':'')+'" onclick="drGo(\'devset\')"><span>GAMA SOLUTIONS</span></button>':'')+(canPage('today')?'<button class="dr-item '+(pageOf(route)==='today'?'on':'')+'" onclick="drGo(\'today\')">'+ICO.home+'<span>الرئيسية</span></button>':'')
   +groupsOn().map(x=>'<button class="dr-item '+(x.items.indexOf(pageOf(route))>=0?'on':'')+'" onclick="drGo(\'g-'+x.g.k+'\')">'+ICO[x.g.ic]+'<span>'+esc(x.g.t)+'</span></button>'
     +'<div class=dr-subitems>'+x.items.map(k=>'<button class="dr-sub '+(pageOf(route)===k?'on':'')+'" onclick="drGo(\''+k+'\')"><span>'+esc(TABS[k]||k)+'</span></button>').join('')+'</div>').join('')
   +(canPage('settings')?'<button class="dr-item '+(pageOf(route)==='settings'?'on':'')+'" onclick="drGo(\'settings\')">'+ICO.gear+'<span>الإعدادات</span></button>':'')+'</div>'
@@ -11843,7 +11843,8 @@ function VSettings(){
     +'<span class=settxt><b>'+esc(c.t)+'</b><em>'+esc(c.d)+'</em></span>'
     +'<span class=setn>'+counts[c.k]+'</span>'
     +'<span class=setar>‹</span></button>').join('');
-  return quickBkPanel()+'<div class=sethead><h2>⚙ الإعدادات</h2><p class=hint>اختر القسم الذي محتاجه — كل قسم في شاشته لوحده.</p></div>'
+  const _devLink=(curUser()&&curUser().role==='dev')?('<div class=panel style="border-color:#B42318"><b>🔐 GAMA SOLUTIONS</b><p class=hint>إعدادات النظام الحساسة: الإيميل والسحابة والسيرفر والتحديث والتشفير والنسخ — في صفحة واحدة.</p><button class="add sm" onclick="go(\'devset\')">افتح إعدادات المطور</button></div>'):'';
+  return _devLink+quickBkPanel()+'<div class=sethead><h2>⚙ الإعدادات</h2><p class=hint>اختر القسم الذي محتاجه — كل قسم في شاشته لوحده.</p></div>'
    +'<div class=setsearch><input id=setq placeholder="🔍 دوّر على إعداد… (مثال: نسخة، مستخدمين، ضريبة، طباعة)" oninput="setFilter(this.value)" autocomplete=off></div>'
    +'<div class=setgrid id=setgrid>'+cards+'</div>'
    +'<div id=setqres class=setqres></div>'
