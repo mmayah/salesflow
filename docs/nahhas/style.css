@@ -45,7 +45,9 @@ main.enter{animation:fadeUp .26s ease-out}
 @keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--gap);margin-bottom:16px}
+.cards:not(.ptbl){display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--gap);margin-bottom:16px}
+/* 0.36.114: جدول عليه كلاس cards (لوضع الكروت على الموبايل) مايتحولش لشبكة على الشاشات الكبيرة */
+table.ptbl.cards{display:table;width:100%}
 .card,.panel{background:var(--surface);border-radius:var(--r);padding:14px;box-shadow:var(--shadow)}
 .card b{font-size:1.7rem;display:block;color:var(--brand-fg);font-variant-numeric:tabular-nums}
 .card{transition:transform .18s,box-shadow .18s}

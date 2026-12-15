@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.113';
+const APP_VER='0.36.114';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -12126,7 +12126,9 @@ function tblPolishOne(t){
  if(!t||t.dataset.pol==='1')return;
  t.dataset.pol='1';
  t.classList.add('utbl');
- if(!t.parentElement||!t.parentElement.classList.contains('tblwrap')){
+ const _p=t.parentElement;
+ const _hasWrap=_p&&(_p.classList.contains('tblwrap')||_p.classList.contains('tscroll'));
+ if(!_hasWrap){
   const w=document.createElement('div');w.className='tblwrap';
   t.parentNode.insertBefore(w,t);w.appendChild(t);
  }
