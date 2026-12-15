@@ -155,6 +155,60 @@
     if (typeof window.render === 'function' && !document.hidden && !busyUI()) { try { window.render(); } catch (e) { console.warn(e); } }
   }
 
+  /* ---------- مقارنة تفصيلية بين نسختي ونسخة السيرفر ---------- */
+  var FLBL = { name: 'الاسم', no: 'الرقم', patient: 'المريض', date: 'التاريخ', amt: 'المبلغ', paid: 'المدفوع',
+    price: 'السعر', qty: 'الكمية', net: 'الصافي', desc: 'البيان', kind: 'النوع', notes: 'ملاحظات', total: 'الإجمالي',
+    disc: 'الخصم', vat: 'الضريبة', payer: 'الجهة', compShare: 'حصة التأمين', items: 'البنود', bed: 'السرير',
+    status: 'الحالة', by: 'بواسطة', month: 'الشهر', method: 'طريقة الدفع', ref: 'المرجع', reason: 'السبب',
+    updated_at: 'آخر تحديث', updatedAt: 'آخر تحديث', at: 'الوقت', sec: 'الثانية', section: 'الشاشة', detail: 'التفاصيل',
+    invId: 'الفاتورة', uses: 'الاستخدام', canceled: 'ملغي', op: 'العملية', val: 'القيمة', act: 'الإجراء', user: 'المستخدم' };
+  var FHIDE = { rev: 1, updatedAt: 1, updatedBy: 1, updated_at: 1, sec: 1, _del: 1 };
+  function esc2(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function sval(v) {
+    if (v == null) return '';
+    if (Array.isArray(v)) {
+      if (v.length && v[0] && typeof v[0] === 'object' && ('price' in v[0] || 'name' in v[0])) {
+        var t = v.slice(0, 6).map(function (x) { return (x.name || '') + ' ' + (x.price != null ? x.price : '') + ((x.qty && +x.qty !== 1) ? ' × ' + x.qty : ''); }).join(' · ');
+        if (v.length > 6) t += ' … +' + (v.length - 6);
+        return t;
+      }
+    }
+    if (typeof v === 'object') { try { v = JSON.stringify(v); } catch (e) { v = String(v); } }
+    v = String(v); return v.length > 90 ? v.slice(0, 90) + '…' : v;
+  }
+  function diffTable(c) {
+    var local = ((S && S[c.coll]) || []).filter(function (r) { return +r.id === +c.id; })[0];
+    var theirs = c.rec;
+    if (!local || !theirs) return '';
+    var keys = [];
+    Object.keys(theirs).forEach(function (k) { if (!FHIDE[k]) keys.push(k); });
+    Object.keys(local).forEach(function (k) { if (!FHIDE[k] && keys.indexOf(k) < 0) keys.push(k); });
+    var rows = '';
+    keys.forEach(function (k) {
+      var a = sval(local[k]), b = sval(theirs[k]);
+      if (a === b) return;
+      rows += '<tr><td style="padding:3px 6px;border-bottom:1px solid #eee;font-weight:700;white-space:nowrap">' + esc2(FLBL[k] || k)
+        + '</td><td dir=auto style="padding:3px 6px;border-bottom:1px solid #eee;background:#eef7ee;word-break:break-word">' + esc2(a)
+        + '</td><td dir=auto style="padding:3px 6px;border-bottom:1px solid #eee;background:#fdf0f0;word-break:break-word">' + esc2(b) + '</td></tr>';
+    });
+    if (!rows) rows = '<tr><td colspan=3 style="padding:4px">مفيش فرق في القيم الظاهرة — الفرق في وقت/ترتيب الحفظ</td></tr>';
+    return '<div style="margin:6px 0"><b>' + esc2(c.coll) + ' #' + esc2(c.id)
+      + (c.label ? ' — ' + esc2(c.label) : '') + '</b>'
+      + '<table dir=rtl style="width:100%;border-collapse:collapse;font-size:12px;margin-top:3px">'
+      + '<tr><th style="padding:3px 6px;border-bottom:1px solid #ccc">الحقل</th>'
+      + '<th style="padding:3px 6px;border-bottom:1px solid #ccc">نسختي</th>'
+      + '<th style="padding:3px 6px;border-bottom:1px solid #ccc">نسختهم</th></tr>' + rows + '</table>'
+      + (c.by ? '<small>آخر تعديل عندهم: ' + esc2(c.by) + (c.at ? ' · ' + esc2(c.at) : '') + '</small>' : '')
+      + '</div>';
+  }
+  /* 0.36.84: خد نسخة السيرفر للسجل المتعارض — الشاشة تعرض الحقيقة مش التعديل المرفوض */
+  function takeTheirs(c) {
+    if (!c || !c.rec || !S) return;
+    var arr = S[c.coll] || [], i;
+    for (i = 0; i < arr.length; i++) if (+arr[i].id === +c.id) { arr[i] = JSON.parse(JSON.stringify(c.rec)); break; }
+    var b = BASE.get(c.coll) || new Map();
+    b.set(+c.id, JSON.stringify(c.rec)); BASE.set(c.coll, b);
+  }
   /* ---------- الحفظ ---------- */
   function flush(ms) {
     clearTimeout(saveT);
@@ -194,9 +248,12 @@
           var _txt = _cf.slice(0, 5).map(function (c) {
             return (c.coll || '') + ' #' + c.id + (c.by ? ' — آخر تعديل: ' + c.by + (c.at ? ' · ' + c.at : '') : '');
           }).join('\n');
+          var _det = _cf.filter(function (c) { return c.coll !== 'audit'; }).slice(0, 6).map(diffTable).join('');
+          _cf.forEach(takeTheirs);
           pull(false).then(function () {
+            safeRender();
             setBar('bad', 'حركة مالية متعارضة — اترفضت بالكامل.\n' + _txt);
-            if (window.Swal) Swal.fire({ title: 'تعارض في حركة مالية', html: 'السجل ده اتعدل من جهاز تاني بعد ما فتحته.<br><b>مفيش دمج للحركات المالية</b> — البيانات اتحدّثت من السيرفر، ابدأ الحركة من جديد.<br><small dir=rtl style="white-space:pre-wrap">' + _txt + '</small>', icon: 'error', confirmButtonText: 'تمام' });
+            if (window.Swal) Swal.fire({ title: 'تعارض في حركة مالية', html: '<div dir=rtl>السجل ده اتعدل من جهاز تاني بعد ما فتحته.<br><b>مفيش دمج للحركات المالية</b> — البيانات اتحدّثت من السيرفر، ابدأ الحركة من جديد.</div>' + _det + '<small dir=rtl style="white-space:pre-wrap">' + _txt + '</small>', icon: 'error', confirmButtonText: 'تمام' });
           });
           return;
         }
@@ -215,10 +272,13 @@
           if (!req2.length) { setBar('bad', 'مش قادر أفرض نسختك — حدّث الصفحة وجرب تاني'); return; }
           frozen = _p; sending = false; doFlush();
         };
-        var _theirs = function () { pull(false).then(function () { setBar('ok', 'اتاخدت نسخة السيرفر — راجع الشاشة قبل أي تعديل جديد'); }); };
+        var _det2 = _cf.filter(function (c) { return c.coll !== 'audit'; }).slice(0, 6).map(diffTable).join('');
+        var _theirs = function () { _cf.forEach(takeTheirs); pull(false).then(function () { safeRender(); setBar('ok', 'اتاخدت نسخة السيرفر — راجع الشاشة قبل أي تعديل جديد'); }); };
         if (window.Swal) {
           Swal.fire({ title: 'تعارض: السجل اتعدل من جهاز تاني',
-            html: 'اللي اتغير عندك وعندهم:<br><small dir=rtl style="white-space:pre-wrap">' + _lines + '</small>',
+            html: '<div dir=rtl>اللي اتغير عندك وعندهم بالتفصيل:</div>' + _det2
+              + '<small dir=rtl style="white-space:pre-wrap">' + _lines + '</small>',
+            width: 720,
             icon: 'warning', showCancelButton: true, confirmButtonText: 'استخدم نسختي', cancelButtonText: 'استخدم نسختهم' })
             .then(function (r) { if (r.isConfirmed) _mine(); else _theirs(); });
         } else { _mine(); }

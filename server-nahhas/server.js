@@ -1313,7 +1313,8 @@ async function handleApi(req, res, url) {
       if (prevRev > 0 && myRev <= prevRev) {
         conflicts.push({ coll: String(coll), id: +r.id, mine: myRev, theirs: prevRev,
           by: (prev && prev.updatedBy) || '', at: (prev && prev.updatedAt) || '',
-          label: (prev && (prev.no || prev.name || prev.t || '')) || '' });
+          label: (prev && (prev.no || prev.name || prev.t || '')) || '',
+          rec: (conflicts.length < 6 ? prev : undefined) });
       }
     }
     if (conflicts.length) {
