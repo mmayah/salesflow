@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.99';
+const APP_VER='0.36.100';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -549,15 +549,15 @@ const setSession=u=>localStorage.setItem(SKEY,JSON.stringify({u,t:Date.now()}));
 const clearSession=()=>localStorage.removeItem(SKEY);
 function curUser(){const s=session();if(!s)return null;const us=usersStore();
  const u=us.users.find(x=>x.u===s.u);if(!u||u.disabled)return null;return u}
-const isAdmin=()=>{const u=curUser();return !!(u&&u.role==='admin')};
+const isAdmin=()=>{const u=curUser();return !!(u&&(u.role==='admin'||u.role==='dev'))};   /* 0.36.100: المطور أعلى صلاحية */
 function canPage(p){const u=curUser();if(!u)return false;
  /* 0.36.93: صفحة إعدادات المطور (GAMA SOLUTIONS) لحساب المطور بس — مش للمدير ولا أي دور تاني */
- if(p==='devset')return u.role==='dev';
+ if(p==='devset')return u.role==='dev';   /* 0.36.100: صفحة المطور للمطور بس — المدير مش بيشوفها */
  if(!modPageOn(p))return false;
  const par=PAGE_PARENT[p];if(par&&!modPageOn(par))return false;
- if(u.role==='admin')return true;
+ if(u.role==='admin'||u.role==='dev')return true;
  return u.perm.pages.includes(p)}
-function canAct(a){const u=curUser();if(!u)return false;if(u.role==='admin')return true;return u.perm.acts.includes(a)}
+function canAct(a){const u=curUser();if(!u)return false;if(u.role==='admin'||u.role==='dev')return true;return u.perm.acts.includes(a)}
 /* 0.36.94: المطور بيشوف أدوات التحديث/السيرفر في صفحته */
 const isDevU=()=>{try{const u=curUser();return !!(u&&u.role==='dev')}catch(e){return false}};
 const canUpd=()=>{try{return canUpd()||isDevU()}catch(e){return false}};
@@ -5463,7 +5463,6 @@ function render(){applyUI();
  try{const hh='#'+encodeURIComponent(route);if(!nhPop&&location.hash!==hh)history.replaceState({nh:route},'',hh)}catch(e){}
  const u=curUser();if(!u)return;
  brandMode(u.role==='dev');
- if(u.role==='dev'&&pageOf(route)!=='devset')route='devset';   /* 0.36.93: المطور مالوش صفحات مستشفى */
  if(ACT_TMR&&route!=='activity'){try{clearInterval(ACT_TMR)}catch(e){}ACT_TMR=null}
  audLogView();
  /* 0.36.29: شريط أحمر ظاهر لو فيه أي قيد مرفوض */
@@ -10560,6 +10559,8 @@ function updIsServer(){try{return !!(window.NH&&typeof NH.updateCheck==='functio
 function verCmp(a,b){const x=String(a||'0').split('.').map(n=>+n||0),y=String(b||'0').split('.').map(n=>+n||0);
  for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return 1;if((x[i]||0)<(y[i]||0))return -1}return 0}
 let _updInfo=null;
+/* 0.36.100: حجم التحديث بالميجا — عشان محمد على نت موبايل محدود */
+function fmtSize(b){const n=+b||0;if(!n)return '—';const mb=n/1048576;return (mb>=10?mb.toFixed(1):mb.toFixed(2)).replace(/\.0+$/,'')+' ميجا ('+n.toLocaleString('en-US')+' بايت)'}
 window.updCheck=async()=>{
  const box=document.getElementById('upd-res');if(!box)return;
  box.innerHTML='<span class=hint>بيدور على تحديث…</span>';
@@ -10591,6 +10592,7 @@ window.updCheck=async()=>{
    +'<div class=hint>الملف المحمّل: <span dir=ltr>'+esc(updFileTxt())+'</span></div>'
    +'<button class="add sm grey" onclick="updCheck()">تحقق تاني</button>';return}
  box.innerHTML='<div class=updbox>⬆ توجد نسخة جديدة: <b>v'+esc(r.latest)+'</b> (انت على v'+esc(r.current||APP_VER)+')</div>'
+  +'<div class=hint>حجم التحديث: <b>'+esc(fmtSize(r.size))+'</b>'+(r.kind==='app'?' — ملف الكود بس (المحرك موجود عندك)':'')+'</div>'
   +'<div class=hint>الملف المحمّل: <span dir=ltr>'+esc(updFileTxt())+'</span> · آخر نسخة على السيرفر: <span dir=ltr>'+esc(r.latest||'—')+'</span></div>'
   +(updIsServer()&&canUpd()
     ?'<div class=hint>التحديث بيعمل نسخة احتياطية من البيانات الأول، وبعدها بينزّل النسخة الجديدة ويفتح البرنامج تلقائيًا.</div>'
@@ -10628,7 +10630,9 @@ window.updApply=async()=>{
  let r=null;
  try{r=await NH.updateApply()}catch(e){r={ok:false,error:(e&&e.message)||''}}
  if(!r||r.ok===false){if(box)box.innerHTML='<div class=warnbox>التحديث ماحصلش: '+esc(String((r&&r.error)||'خطأ'))+'</div><button class="add sm grey" onclick="updCheck()">جرّب تاني</button>';return}
+ const _dl=(()=>{try{const st=(r.steps||[]).find(x=>/^download:/.test(String(x)));if(st)return +String(st).split(':')[1];const f=(r.steps||[]).find(x=>/^file:/.test(String(x)));return f?+String(f).split(':')[1]:0}catch(e){return 0}})();
  if(box)box.innerHTML='<div class=okbox>✅ اتحدّث لـ v'+esc(r.to||'')+'. البرنامج بيعيد التشغيل نفسه…</div>'
+  +(_dl?'<div class=hint>اللي اتنزّل فعلًا: <b>'+esc(fmtSize(_dl))+'</b>'+(r.size&&+r.size!==_dl?' (المتوقع '+esc(fmtSize(r.size))+')':'')+'</div>':'')
   +'<div class=hint>نسخة البيانات الاحتياطية: <span dir=ltr>'+esc(r.backup||'')+'</span></div>';
  /* نستنى السيرفر يرجع بالنسخة الجديدة */
  for(let i=0;i<40;i++){

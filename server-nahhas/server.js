@@ -576,7 +576,7 @@ async function pathCheck(dir) {
 }
 
 const updater = makeUpdater({ ROOT: ROOT, DATA: DATA, APP_VER: APP_VER, log: log, metaGet: metaGet, metaSet: metaSet });
-const isAdmin = u => !!u && (u.role === 'admin');
+const isAdmin = u => !!u && (u.role === 'admin' || u.role === 'dev');   /* 0.36.100: المطور أعلى صلاحية */
 /* 0.36.93: حساب المطور (GAMA SOLUTIONS) — مش دور مستشفى، ومحدش يشوفه */
 const isDev = u => !!u && (u.role === 'dev');
 
@@ -694,7 +694,6 @@ const EMP_SECRET = ['salary', 'allow', 'ins', 'insurance', 'bonus', 'ded', 'net'
 
 function userPages(u) {
   if (!u) return [];
-  if (u.role === 'dev') return ['devset'];              /* المطور: صفحة إعدادات المطور بس — مفيش صفحات مستشفى */
   if (u.role === 'admin') return null;                 // null = كل حاجة
   const p = (u.perm && Array.isArray(u.perm.pages)) ? u.perm.pages.slice() : [];
   return p;
@@ -1459,8 +1458,6 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/save' && m === 'POST') {
-    /* 0.36.93: حساب المطور للقراءة بس — أي محاولة حفظ بتتجاهل بهدوء ومفيش حاجة بتتكتب */
-    if (isDev(a.u)) return send(res, 200, { ok: true, version: getVer(), ignored: true });
     const b = await readBody(req);
     const saveId = String(b.saveId || '');
     if (!saveId) return send(res, 400, { ok: false, error: 'saveId مطلوب' });
@@ -1578,9 +1575,11 @@ async function handleApi(req, res, url) {
       const b = await readBody(req);
       const incoming = Array.isArray(b.users) ? b.users : [];
       const firstRun = usersCount() === 0;
-      if (!firstRun && a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'المستخدمين للمدير بس' });
+      if (!firstRun && a.u.role !== 'admin' && !isDev(a.u)) return send(res, 403, { ok: false, error: 'المستخدمين للمدير بس' });
       /* 0.36.93: حساب المطور مش بيتعمل ولا بيتشال من أي حد غير المطور */
       const _devCaller = isDev(a.u);
+      /* 0.36.100: ممنوع يمسح آخر حساب مطور بالغلط من شاشة المستخدمين */
+      if (_devCaller && devUsersCount() > 0 && !incoming.some(x => x && x.role === 'dev')) return send(res, 400, { ok: false, error: 'مش من حقك تمسح حساب المطور من شاشة المستخدمين — الحساب ده أساسي' });
       if (!_devCaller && incoming.some(x => x && x.role === 'dev')) return send(res, 403, { ok: false, error: 'مش من حقك تعمل حساب مطور' });
       if (firstRun && !(incoming.length === 1 && incoming[0].role === 'admin')) return send(res, 400, { ok: false, error: 'أول حساب لازم يكون المدير' });
       try {
