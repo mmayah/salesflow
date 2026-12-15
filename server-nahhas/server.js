@@ -399,12 +399,12 @@ async function mailSendDaily(force) {
   if (_uncertain) err = 'السيرفر ماردش في الوقت المحدد — الرسالة اتبعتت على الأرجح، راجع بريدك';
   const out = { ok: sent === atts.length, uncertain: _uncertain, parts: atts.length, sent: sent, err: err, errRaw: errRaw, day: snap.day, size: buf.length };
   metaSet('mailLast', { at: nowISO(), day: snap.day, ok: out.ok, state: out.ok ? 'ok' : (_uncertain ? 'uncertain' : 'failed'),
-    err: err, errRaw: errRaw, parts: atts.length, sent: sent, size: buf.length, to: c.to, enc: !!(enc.on && enc.pass), file: fname });
+    err: err, errRaw: errRaw, parts: atts.length, sent: sent, size: buf.length, to: c.to, enc: true, file: fname });
   if (out.ok) metaSet('mailOkAt', nowISO());
   /* سجل الرفع الخارجي + الاحتفاظ بآخر (keep) نسخة في السجل */
   try {
     const logList = (metaGet('bkMailLog') || []).filter(x => x && x.day !== snap.day);
-    logList.push({ at: nowISO(), day: snap.day, ok: out.ok, state: out.ok ? 'ok' : (_uncertain ? 'uncertain' : 'failed'), parts: atts.length, sent: sent, size: buf.length, file: fname, enc: !!(enc.on && enc.pass) });
+    logList.push({ at: nowISO(), day: snap.day, ok: out.ok, state: out.ok ? 'ok' : (_uncertain ? 'uncertain' : 'failed'), parts: atts.length, sent: sent, size: buf.length, file: fname, enc: true });
     while (logList.length > c.keep) logList.shift();
     metaSet('bkMailLog', logList);
   } catch (_) {}
