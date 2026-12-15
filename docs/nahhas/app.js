@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.101';
+const APP_VER='0.36.102';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -560,7 +560,7 @@ function canPage(p){const u=curUser();if(!u)return false;
 function canAct(a){const u=curUser();if(!u)return false;if(u.role==='admin'||u.role==='dev')return true;return u.perm.acts.includes(a)}
 /* 0.36.94: المطور بيشوف أدوات التحديث/السيرفر في صفحته */
 const isDevU=()=>{try{const u=curUser();return !!(u&&u.role==='dev')}catch(e){return false}};
-const canUpd=()=>{try{return canUpd()||isDevU()}catch(e){return false}};
+const canUpd=()=>{try{return isDevU()}catch(e){return false}};   /* 0.36.102: التحديث للمطور بس */
 function need(a){if(canAct(a))return true;toast('غير مسموح لك بالإجراء ده');return false}
 async function verifyPass(pass,acc){try{return (await pbk(pass,acc.salt))===acc.hash}catch(e){return false}}
 
@@ -11771,7 +11771,6 @@ const SET_CATS=[
  {k:'users', i:'👥', t:'المستخدمون والصلاحيات', d:'الحسابات، الأدوار، وصلاحيات مخصّصة'},
  {k:'dept',  i:'🏢', t:'الأقسام والعيادات',     d:'العيادات، الدكاترة، الأقسام والأسرّة، غرف العمليات'},
  {k:'price', i:'💵', t:'الأسعار والخدمات',      d:'الخدمات، مراكز التكلفة، بنود المصروفات، الضريبة، الحسابات'},
- {k:'upd',   i:'🔄', t:'تحديث البرنامج',        d:'التحقق من نسخة جديدة، تنزيلها وتثبيتها، والرجوع لنسخة قديمة'},
  {k:'backup',i:'💾', t:'النسخ الاحتياطي والسيرفر', d:'النسخة اليومية، الفلاشة، الإيميل، التشفير، الاسترجاع'},
  {k:'dev',   i:'🛠', t:'المطور والبرنامج',       d:'التحديث، التشغيل مع الويندوز، مكان البيانات، الموديولات، الأجهزة'},
  {k:'more',  i:'⚙️', t:'إعدادات تانية',          d:'التنبيهات وباقي الإعدادات'}
@@ -11783,7 +11782,7 @@ const SET_MAP=[
  ['الخدمات والأسعار','price'],['مراكز التكلفة','price'],['بنود المصروفات','price'],['ضريبة القيمة المضافة','price'],['إعدادات الحسابات','price'],
  ['نسخة احتياطية','backup'],['حالة النسخ الاحتياطي','backup'],['النسخة المحلية اليومية','backup'],['عند إغلاق السيرفر','backup'],
  ['النسخة اليومية على الإيميل','backup'],['تشفير النسخ','backup'],['الرجوع من نسخة','backup'],['النسخة اليومية على السحابة','backup'],['السيرفر','backup'],
- ['تحديث البرنامج','upd'],['تشغيل السيرفر مع الويندوز','dev'],['مكان البيانات على السيرفر','dev'],['الموديولات','dev'],
+['تشغيل السيرفر مع الويندوز','dev'],['مكان البيانات على السيرفر','dev'],['الموديولات','dev'],
  ['خزنة الملف الطبي','dev'],['دخول الأجهزة','dev'],['تثبيت البرنامج','dev']
 ];
 function setTitleOf(chunk){
@@ -11792,7 +11791,7 @@ function setTitleOf(chunk){
   return m[1].replace(/^[^\p{L}]+/u,'').replace(/\s*\(.*$/,'').trim();
 }
 /* 0.36.92: الأقسام الحساسة (إيميل/سحابة/سيرفر/تحديث/تشفير/خزنة الملف الطبي) بتظهر في صفحة «إعدادات المدير» للمدير بس */
-const SET_SENSITIVE=['النسخة اليومية على الإيميل','النسخة اليومية على السحابة','السيرفر','تشغيل السيرفر مع الويندوز',
+const SET_SENSITIVE=['النسخة اليومية على الإيميل','النسخة اليومية على السحابة','السيرفر','تحديث البرنامج','تشغيل السيرفر مع الويندوز',
  'مكان البيانات على السيرفر','النسخة المحلية اليومية','تشفير النسخ','دخول الأجهزة','الرجوع من نسخة','حالة النسخ الاحتياطي'];
 /* 0.36.93: كل إعدادات النسخ والسيرفر والإيميل على صفحة المطور — والمستخدم العادي معاه زرار نسخة واحدة بس */
 function isSensitiveTitle(t){return !!t&&SET_SENSITIVE.some(x=>t.indexOf(x)===0)}
@@ -11866,7 +11865,11 @@ function VSettingsSection(key){
   const cat=SET_CATS.find(c=>c.k===key);
   const bar='<div class=setbar><button class="add sm grey" onclick="go(\'settings\')">‹ كل الإعدادات</button>'
     +'<span class=setcrumb>'+(cat?cat.i+' '+esc(cat.t):'⚙ إعدادات')+'</span></div>';
-  if(key==='all')return bar+'<div class=setall>'+VSettingsAll()+'</div>';
+  if(key==='all'){
+   /* 0.36.102: صفحة «كل الإعدادات» كمان بتخفي الأقسام الحساسة عن غير المطور */
+   let _all='';try{_all=VSettingsAll()}catch(e){_all='';}
+   if(!isDevU()){_all=String(_all).split(/(?=<h3>)/).filter(ch=>{const t=setTitleOf(ch);return !(ch.trim()&&isSensitiveTitle(t))}).join('')}
+   return bar+'<div class=setall>'+_all+'</div>'}
   const parts=(setChunks()[key]||[]);
   return bar+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد إعدادات في القسم ده.</p></div>');
 }

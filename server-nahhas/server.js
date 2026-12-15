@@ -1019,7 +1019,7 @@ async function handleApi(req, res, url) {
   const a = firstRunUsers ? { tok: '', u: { u: 'setup', role: 'admin' } } : auth(req);
   /* 0.36.92: الإعدادات الحساسة (إيميل/سحابة/تحديث/خدمة/تشخيص/نسخ) للمدير فقط — على السيرفر مش في الواجهة بس.
      /api/db/info و/api/db/use|accept|rollback مستثناة لأنها صفحة الإنقاذ وقت القاعدة الفاضية. */
-  if (/^\/api\/(mail|cloud|service|diag|devices|restore|local|bk\/[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u))) {
+  if (/^\/api\/(mail|cloud|update|service|diag|devices|restore|local|bk\/[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u))) {
     return send(res, 403, { ok: false, error: 'الإعدادات دي للمطور بس' });
   }
   if (p === '/api/db/use' && m === 'POST') {
@@ -1345,7 +1345,7 @@ async function handleApi(req, res, url) {
 
   /* ---------- تحديث البرنامج (0.10.0) ---------- */
   if (p === '/api/update/check' && m === 'POST') {
-    if (!isDev(a.u) && !isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير أو المطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
     try {
       const info = await updater.check();
       metaSet('updCheck', { at: nowISO(), cur: APP_VER, latest: info.latest, newer: info.newer });
@@ -1358,7 +1358,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/update/info') {
-    if (!isDev(a.u) && !isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير أو المطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
     return send(res, 200, {
       ok: true, ver: APP_VER, check: metaGet('updCheck') || null, apply: metaGet('updApply') || null,
       rollback: metaGet('updRollback') || null, rollbackDone: metaGet('updRollbackDone') || null,
@@ -1369,7 +1369,7 @@ async function handleApi(req, res, url) {
 
   /* تحديث من ملف (زيب على فلاشة) — نفس مسار التحديث بالتحقق الكامل */
   if (p === '/api/update/file' && m === 'POST') {
-    if (!isDev(a.u) && !isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير أو المطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
     try {
       fs.mkdirSync(path.join(DATA, 'update'), { recursive: true });
       const dest = path.join(DATA, 'update', 'upload-' + Date.now() + '.zip');
@@ -1433,7 +1433,7 @@ async function handleApi(req, res, url) {
     } catch (e) { log('write expect failed', e.message); }
   }
   if (p === '/api/update/apply' && m === 'POST') {
-    if (!isDev(a.u) && !isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير أو المطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
     let r;
     writeUpdateExpect();
     try { r = await updater.apply({ port: (server.address() || {}).port || PORT0, who: a.u.u }); }
@@ -1450,7 +1450,7 @@ async function handleApi(req, res, url) {
 
   /* رجوع للنسخة السابقة (0.32.0) — بضغطة المدير بس */
   if (p === '/api/update/rollback' && m === 'POST') {
-    if (!isDev(a.u) && !isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير أو المطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
     let r;
     try { r = await updater.rollback({ port: (server.address() || {}).port || PORT0, who: a.u.u }); }
     catch (e) { log('rollback failed:', e.message); return send(res, 200, { ok: false, error: e.message }); }
