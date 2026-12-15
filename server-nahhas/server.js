@@ -840,7 +840,8 @@ const ACT_NAME = {
   expense: 'تسجيل مصروف', cashEdit: 'الخزينة والبنوك', jrnlDel: 'حذف تسوية يدوية',
   countApprove: 'اعتماد فروق الجرد', payrollRun: 'كشف الرواتب', deptEdit: 'سجلات الأقسام',
   custodyEdit: 'العهد', poRecv: 'استلام مشتريات', poNew: 'أمر شراء',
-  collect: 'تحصيل مبلغ', chargeAdd: 'تحميل خدمة على حساب المريض'
+  collect: 'تحصيل مبلغ', chargeAdd: 'تحميل خدمة على حساب المريض',
+  expApprove: 'اعتماد مصروف', jrnlEdit: 'تعديل قيد مرحّل', countApprove: 'اعتماد فروق جرد', periodClose: 'فتح/قفل فترة مالية'
 };
 const DEL_ACT = {
   invoices: 'delInv', refunds: 'refund', expenses: 'expense', closings: 'closeDay', moves: 'stockEdit',
@@ -896,6 +897,13 @@ function actViolations(u, b){
       } else if(!hasAct(u, 'stockEdit')) push('stockEdit', 'تعديل حركة مخزون #' + r.id);
     }
     if(coll === 'closings' && old && !hasAct(u, 'closeDay')) push('closeDay', 'تعديل تقفيلة اليوم');
+    /* 0.36.133: فصل مهام محاسبي — اعتماد مصروف · اعتماد فروق جرد · تعديل قيد مرحّل */
+    if(coll === 'expenses' && old && ('approved' in r) && (!!r.approved !== !!old.approved) && !hasAct(u, 'expApprove'))
+      push('expApprove', 'اعتماد مصروف #' + r.id);
+    if(coll === 'counts' && old && ('approved' in r) && (!!r.approved !== !!old.approved) && !hasAct(u, 'countApprove'))
+      push('countApprove', 'اعتماد فروق جرد #' + r.id);
+    if(coll === 'jrnl' && old && (old.posted || old.locked) && !hasAct(u, 'jrnlEdit'))
+      push('jrnlEdit', 'تعديل قيد مرحّل #' + r.id + ' — التصحيح بقيد عكسي');
     if(coll === 'expenses' && !hasAct(u, 'expense') && !AUTO_EXP_SRC.test(String(r.src || '')))
       push('expense', 'تسجيل مصروف يدوي' + (old ? ' #' + r.id : ''));
   }
