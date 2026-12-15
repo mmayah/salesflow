@@ -742,6 +742,8 @@ const isDev = u => !!u && (u.role === 'dev');
 const COLL_PAGES = {
   /* 0.36.91: مجموعات كانت بتتحفظ محليًا ومش معروفة للسيرفر (كانت بتترفض أو متتزامنش) */
   prepays: ['patients', 'invoices', 'accounts', 'reports'],
+  purInv: ['materials', 'stock', 'accounts', 'reports'],
+  maintOrders: ['assets', 'maintenance', 'materials', 'accounts', 'reports'],
   insPays: ['ins', 'hr', 'accounts'],
   apprReq: ['banks', 'accounts', 'invoices'],
   refunds: ['invoices', 'accounts', 'pharmacy', 'reports'],
@@ -812,7 +814,78 @@ const COLL_PAGES = {
   instrs: ['chat']
 };
 /* بيانات مرجعية كل الشاشات محتاجاها (مش فيها بيانات مرضى ولا فلوس) */
-const CORE_COLLS = ['cfg', 'govs', '_id', 'clinics', 'doctors', 'services', 'departments', 'units', 'costCenters', 'expCats', 'labTests', 'items'];
+const CORE_COLLS = ['cfg', 'govs', '_id', 'clinics', 'doctors', 'services', 'departments', 'units', 'items'];
+/* ---------- 0.36.123: صلاحيات على مستوى الفعل مش المجموعة ----------
+   الشاشة بتخفي الزرار، وده مش كفاية: أي حد يقدر يبعت نداء مباشر للسيرفر.
+   هنا بنفحص الفعل نفسه (خصم/حذف فاتورة/تقفيل/رد نقدي/تعديل سعر/حركة مخزون/مصروف)
+   قبل أي كتابة، والقرار 403 برسالة عربية واضحة + سطر في سجل التدقيق. */
+function userActs(u){ return (u && u.perm && Array.isArray(u.perm.acts)) ? u.perm.acts : []; }
+function hasAct(u, act){ if(!u) return false; if(u.role === 'admin' || u.role === 'dev') return true; return userActs(u).includes(act); }
+const ACT_NAME = {
+  discount: 'عمل خصم', delInv: 'حذف فاتورة', closeDay: 'تقفيلة اليوم', refund: 'رد نقدي',
+  priceEdit: 'تعديل الأسعار', stockEdit: 'تعديل المخزون', issueDept: 'صرف مخزون للأقسام',
+  expense: 'تسجيل مصروف', cashEdit: 'الخزينة والبنوك', jrnlDel: 'حذف تسوية يدوية',
+  countApprove: 'اعتماد فروق الجرد', payrollRun: 'كشف الرواتب', deptEdit: 'سجلات الأقسام',
+  custodyEdit: 'العهد', poRecv: 'استلام مشتريات', poNew: 'أمر شراء',
+  collect: 'تحصيل مبلغ', chargeAdd: 'تحميل خدمة على حساب المريض'
+};
+const DEL_ACT = {
+  invoices: 'delInv', refunds: 'refund', expenses: 'expense', closings: 'closeDay', moves: 'stockEdit',
+  counts: 'countApprove', banks: 'cashEdit', jrnl: 'jrnlDel', advances: 'cashEdit', supPays: 'cashEdit',
+  payrolls: 'payrollRun', assets: 'deptEdit', disposals: 'deptEdit', maintOrders: 'deptEdit',
+  purInv: 'poRecv', purchases: 'poNew', poRecvs: 'poRecv', prepays: 'collect', charges: 'chargeAdd',
+  custody: 'custodyEdit'
+};
+const NEW_ACT = { closings: 'closeDay', services: 'priceEdit', refunds: 'refund' };
+const PRICE_FIELDS = ['price', 'price2', 'cost', 'buy', 'sell', 'sellDisc', 'examFee', 'roomPrice', 'privatePrice', 'fee', 'amount'];
+const AUTO_EXP_SRC = /^(issue|maint|dispense|count|dispose|purchase)/;
+function _recJson(coll, id){ try { const r = st('SELECT json FROM rec WHERE coll=? AND id=?').get(String(coll), +id); return r ? JSON.parse(r.json) : null; } catch (e) { return null; } }
+function _priceChanged(o, n){
+  if(!o || !n) return false;
+  for(const f of PRICE_FIELDS) if((f in o) || (f in n)) { if((+o[f] || 0) !== (+n[f] || 0)) return true; }
+  return false;
+}
+function _discSig(r){
+  if(!r) return '';
+  return JSON.stringify([+r.disc || 0, +r.discPct || 0, +r.ctDisc || 0, r.ctOff ? 1 : 0, +r.insDisc || 0,
+    (r.items || []).map(i => [+i.disc || 0, +i.discPct || 0])]);
+}
+function actViolations(u, b){
+  const out = [], del = b.del || {}, ops = b.ops || {};
+  const push = (act, why) => out.push({ act: act, why: why });
+  for(const coll in del) for(const id of (del[coll] || [])){
+    const act = DEL_ACT[coll];
+    if(act && !hasAct(u, act)) push(act, (ACT_NAME[act] || act) + ' — حذف ' + coll + ' #' + id);
+  }
+  for(const coll in ops) for(const r of (ops[coll] || [])){
+    if(!r || r.id == null) continue;
+    const old = _recJson(coll, r.id);
+    if(!old){ const act = NEW_ACT[coll]; if(act && !hasAct(u, act)) push(act, (ACT_NAME[act] || act) + ' — إضافة ' + coll); }
+    if((coll === 'invoices' || coll === 'charges' || coll === 'prepays') && old && _discSig(old) !== _discSig(r) && !hasAct(u, 'discount'))
+      push('discount', 'تعديل خصم على ' + coll + ' #' + r.id);
+    if((coll === 'services' || coll === 'items' || coll === 'labTests') && old && _priceChanged(old, r) && !hasAct(u, 'priceEdit'))
+      push('priceEdit', 'تعديل سعر في ' + coll + ' #' + r.id);
+    if(coll === 'moves'){
+      if(!old){
+        /* الحركة مسموحة لو صاحبها عنده الفعل اللي بيولّدها: صرف قسم · عملية · صرف روشتة · مرتجع صيدلية · تحويل · أو تعديل مخزون عام */
+        const rk = String(r.refKind || ''), why = String(r.why || '');
+        let okMove = hasAct(u, 'stockEdit');
+        if(!okMove && rk === 'issue' && hasAct(u, 'issueDept')) okMove = true;
+        if(!okMove && rk === 'surgery' && hasAct(u, 'orManage')) okMove = true;
+        if(!okMove && rk === 'dispense' && hasAct(u, 'rxDispense')) okMove = true;
+        if(!okMove && /مرتجع/.test(why) && hasAct(u, 'pharmReturn')) okMove = true;
+        if(!okMove && /صرف/.test(why) && hasAct(u, 'issueDept')) okMove = true;
+        if(!okMove) push('stockEdit', 'حركة مخزون مش من صلاحيتك (تعديل المخزون)');
+      } else if(!hasAct(u, 'stockEdit')) push('stockEdit', 'تعديل حركة مخزون #' + r.id);
+    }
+    if(coll === 'closings' && old && !hasAct(u, 'closeDay')) push('closeDay', 'تعديل تقفيلة اليوم');
+    if(coll === 'expenses' && !hasAct(u, 'expense') && !AUTO_EXP_SRC.test(String(r.src || '')))
+      push('expense', 'تسجيل مصروف يدوي' + (old ? ' #' + r.id : ''));
+  }
+  return out;
+}
+/* قراءة القوائم المرجعية: بنخلي الأصول/المراكز/بنود المصروف/الفحوصات حسب الدور زي المصفوفة */
+const ROLE_ONLY_COLLS = ['costCenters', 'expCats', 'labTests'];
 /* ---------- 0.34.0: بوابة الموديولات ----------
    كل تنصيب ليه ملف data/site.json فيه الموديولات المفتوحة:
    { "site": "clinic", "mods": { "inpatient": 0, "pharmacy": 0 } }
@@ -1101,7 +1174,10 @@ async function handleApi(req, res, url) {
     return send(res, 503, { ok: false, error: 'db-guard', msg: 'البرنامج واقف: قاعدة بيانات فاضية بعد تحديث — افتح الشاشة الرئيسية واختار القاعدة الصح' });
   }
   if (p === '/api/db/info') {
-    return send(res, 200, { ok: true, guard: dbGuardOn(), warn: DB_WARN });
+    /* 0.36.123: تفاصيل القاعدة للمدير بس — غير كده بنقول بس هل فيه مشكلة */
+    const _a = auth(req);
+    if(_a && isAdmin(_a.u)) return send(res, 200, { ok: true, guard: dbGuardOn(), warn: DB_WARN });
+    return send(res, 200, { ok: true, guard: dbGuardOn(), warn: DB_WARN ? { kind: (DB_WARN.kind || '') } : null });
   }
   if (p === '/api/hello') {
     return send(res, 200, { app: 'nahhas-server', ver: APP_VER, setup: hospUsersCount() === 0, users: hospUsersCount(), devSetup: (isLoopback(req) && devUsersCount() === 0), dbWarn: DB_WARN, time: nowISO() });
@@ -1664,6 +1740,15 @@ async function handleApi(req, res, url) {
         log('deny write', a.u.u, uniq.join(','));
         return send(res, 403, { ok: false, error: 'مش من حقك تعدّل: ' + uniq.join('، ') });
       }
+      /* 0.36.123: فحص الفعل نفسه (خصم/حذف/تقفيل/رد/سعر/مخزون/مصروف) */
+      const vActs = actViolations(a.u, b);
+      if (vActs.length) {
+        const lbl = Array.from(new Set(vActs.map(x => x.why))).join(' | ');
+        const acts = Array.from(new Set(vActs.map(x => x.act))).join(',');
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyAct', acts + ' :: ' + lbl); } catch (_) {}
+        log('deny act', a.u.u, acts);
+        return send(res, 403, { ok: false, error: 'مش من حقك العملية دي: ' + lbl, acts: Array.from(new Set(vActs.map(x => x.act))) });
+      }
     }
     /* 0.34.0: قبل أي حفظ بيمسح جزء كبير من البيانات، بنعمل نسخة أمان على القرص الأول.
        لو حصل مسح بالغلط (جهاز قديم/تبديل مستخدم/سيرفر رجع فاضي) البيانات ترجع بضغطة. */
@@ -1825,7 +1910,12 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/users') {
-    if (m === 'GET') return send(res, 200, { ok: true, users: visUsers(a.u) });
+    if (m === 'GET') {
+      /* 0.36.123: قايمة المستخدمين للمدير بس — أي حد تاني يشوف حسابه هو بس */
+      if (isAdmin(a.u)) return send(res, 200, { ok: true, users: visUsers(a.u) });
+      const me = visUsers(a.u).filter(x => String(x.u).toLowerCase() === String(a.u.u).toLowerCase());
+      return send(res, 200, { ok: true, users: me, self: true });
+    }
     if (m === 'POST') {
       const b = await readBody(req);
       const incoming = Array.isArray(b.users) ? b.users : [];
@@ -1871,8 +1961,13 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/backup' && m === 'GET') {
-    /* 0.36.107: زرار «نسخة احتياطية» بينزّل ملف مشفر دايمًا — مفيش نسخة مفتوحة تطلع من السيرفر.
-       المطور بس بياخد نسخة كاملة بالحسابات. */
+    /* 0.36.124: النسخة الاحتياطية للمدير والمطور بس — أي دور تاني 403 + سطر في سجل التدقيق.
+       الملف متشفر دايمًا، والمطور بس بياخد نسخة كاملة بالحسابات. */
+    if (!(a && isAdmin(a.u))) {
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), (a && a.u && a.u.u) || 'anon', 'denyBackup', 'محاولة تنزيل نسخة احتياطية'); } catch (_) {}
+      log('deny backup', (a && a.u && a.u.u) || 'anon');
+      return send(res, 403, { ok: false, error: 'النسخة الاحتياطية للمدير بس — كلم مدير المستشفى' });
+    }
     const _full = isDev(a.u);
     const payload = { app: 'el-nahas-hmis', ver: APP_VER, at: nowISO(), data: fullState(),
       users: { ver: 1, users: _full ? listUsers(true).filter(u => u.role !== 'dev') : visUsers(a.u) } };
