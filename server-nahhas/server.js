@@ -809,6 +809,7 @@ const COLL_PAGES = {
   expCats: ['accounts', 'settings'],
   counts: ['stock'],
   custody: ['stock'],
+  periods: ['accounts', 'settings'],
   chatGroups: ['chat'],
   msgs: ['chat'],
   instrs: ['chat'],
@@ -864,8 +865,20 @@ function _discSig(r){
   return JSON.stringify([+r.disc || 0, +r.discPct || 0, +r.ctDisc || 0, r.ctOff ? 1 : 0, +r.insDisc || 0,
     (r.items || []).map(i => [+i.disc || 0, +i.discPct || 0])]);
 }
+/* 0.36.135: الفترات المالية المقفولة — مفيش حركة مالية على شهر مقفول غير بصلاحية periodClose */
+const FIN_DATE_COLLS = ['invoices', 'pays', 'expenses', 'jrnl', 'closings', 'refunds', 'prepays', 'charges', 'purInv', 'purchases', 'poRecvs', 'supPays', 'compPays', 'claims', 'payrolls', 'banks'];
+function closedMonths() {
+  try {
+    const rows = st("SELECT json FROM rec WHERE coll='periods'").all();
+    const out = new Set();
+    for (const r of rows) { const p = JSON.parse(r.json); if (p && p.closed && p.month) out.add(String(p.month)); }
+    return out;
+  } catch (e) { return new Set(); }
+}
 function actViolations(u, b){
   const out = [], del = b.del || {}, ops = b.ops || {};
+  const _cm = closedMonths();
+  const _periodOK = !_cm.size || hasAct(u, 'periodClose');
   const push = (act, why) => out.push({ act: act, why: why });
   for(const coll in del) for(const id of (del[coll] || [])){
     /* 0.36.128: حذف ملف مريض للمدير بس — الملف بيشيل فواتير وزيارات ورصيد */
@@ -879,6 +892,9 @@ function actViolations(u, b){
     if(!r || r.id == null) continue;
     const old = _recJson(coll, r.id);
     if(!old){ const act = NEW_ACT[coll]; if(act && !hasAct(u, act)) push(act, (ACT_NAME[act] || act) + ' — إضافة ' + coll); }
+    /* فترة مالية مقفولة */
+    if(!_periodOK && FIN_DATE_COLLS.includes(coll) && String(r.date || '').slice(0, 7) && _cm.has(String(r.date).slice(0, 7)))
+      push('periodClose', 'حركة على شهر مقفول (' + String(r.date).slice(0, 7) + ') في ' + coll);
     if((coll === 'invoices' || coll === 'charges' || coll === 'prepays') && old && _discSig(old) !== _discSig(r) && !hasAct(u, 'discount'))
       push('discount', 'تعديل خصم على ' + coll + ' #' + r.id);
     if((coll === 'services' || coll === 'items' || coll === 'labTests') && old && _priceChanged(old, r) && !hasAct(u, 'priceEdit'))

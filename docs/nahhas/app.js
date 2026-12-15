@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.133';
+const APP_VER='0.36.135';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -87,7 +87,7 @@ function emptyState(){return{
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
  patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],poRecvs:[],rfqs:[],rfqQuotes:[],preqs:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],prepays:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','refunds','insPays','apprReq','prepays','assets','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTypes','subs','mealTpl','meals','soap'];
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTypes','subs','mealTpl','meals','soap'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة بتتشال من الذاكرة وبتتحفظ في s._del
    لأجل تتزامن مع السيرفر وترجع بالاستعادة، بدون ما تظهر في أي شاشة. */
 const SNAP={};
@@ -4591,14 +4591,15 @@ function VContracts(){const s=store();
    const comp=m.company?((s.subs||[]).find(x=>+x.id===+m.company)||{}).name:'';
    const left=t.kind==='باكدج'?ctPkgValueLeft(m,t):null;
    const _pat=m.patient?(pat(s,m.patient)||{}):null;
-   return '<tr><td dir=ltr>'+esc(m.no||'—')+'</td><td><b>'+esc(m.name)+'</b>'+(+m.count>1?' <small>('+m.count+' أفراد)</small>':'')
+   return '<tr><td dir=ltr>'+esc(m.cardNo||m.no||'—')+(m.contractPrintAt?'<br><small class=hint>آخر طباعة عقد: '+esc(String(m.contractPrintAt).slice(0,10))+'</small>':'')+'</td><td><b>'+esc(m.name)+'</b>'+(+m.count>1?' <small>('+m.count+' أفراد)</small>':'')
     +(_pat?'<br><small class=ok>🔗 ملف المريض: '+esc(_pat.name||'')+'</small>':(canAct('expense')?'<br><button class="add sm grey" onclick="ctLink('+m.id+')">🔗 ربط بمريض</button>':''))+'</td>'
     +'<td>'+esc(t.name||'—')+'</td><td><small>'+esc(comp||'—')+'</small></td><td dir=ltr>'+esc(m.start||'—')+'</td><td dir=ltr>'+esc(m.end||'—')+'</td>'
     +'<td class="'+(ctStateTxt(s,m).cls)+'">'+esc(ctStateTxt(s,m).t)+(ctDue(s,m).due>0?'<br><small>مستحق '+num(ctDue(s,m).due)+' ج</small>':'')+'</td>'
     +'<td>'+(left==null?'—':num(left))+'</td><td>'
     +(canAct('expense')?'<button class="add sm" onclick="ctRenew('+m.id+')">تجديد</button> '
       +(t.kind==='باكدج'?'<button class="add sm grey" onclick="ctPkgView('+m.id+')">الاستهلاك</button> ':'')
-      +'<button class="add sm grey" onclick="ctCard('+m.id+')">كارت</button> '
+      +'<button class="add sm" onclick="ctContract('+m.id+')">عقد</button> '
+      +'<button class="add sm grey" onclick="ctCard('+m.id+')">كارنيه</button> '
       +(st==='canceled'?'':'<button class="x" onclick="ctCancel('+m.id+')">✕</button>'):'')
     +'</td></tr>'}).join('')+'</table>':'<p class=hint>لا يوجد مشتركون بعد.</p>';
  h+='</div>';
@@ -4632,7 +4633,9 @@ function VContracts(){const s=store();
   +'<div class="card"><small>خصومات المشتركين</small><b>'+num(_discT)+'</b></div></div>';
  if(_soon.length)h+='<div class="panel" style="border-color:#c2410c"><b style="color:#c2410c">تنبيه: '+_soon.length+' اشتراك ينتهي خلال ٣٠ يوم</b><p class=hint>'
   +_soon.map(m=>esc(m.name)+' — '+fdate(m.end)).join(' · ')+'</p></div>';
- h+='<div class="panel noprint"><button class="add sm" onclick="printContracts()">'+ICO.printer+' طباعة كشف المشتركين</button></div>';
+ h+='<div class="panel noprint"><button class="add sm" onclick="printContracts()">'+ICO.printer+' طباعة كشف المشتركين</button> '
+  +'<button class="add sm grey" onclick="printCards()">'+ICO.printer+' طباعة كارنيهات العضوية (٨ في الصفحة)</button> '
+  +'<button class="add sm grey" onclick="ctTermsEdit()">شروط العقد (إصدار جديد)</button></div>';
  return h}
 window.ctTypeAdd=async()=>{const s=store();if(!canAct('expense'))return noPerm('expense');
  const kind=await prompt2('الفئة: فردي / عائلي / شركات / باكدج','فردي');if(kind===null)return;
@@ -4716,7 +4719,8 @@ window.ctSubAdd=async()=>{const s=store();if(!canAct('expense'))return noPerm('e
    s.cfg=s.cfg||{};s.cfg.fileno=(+s.cfg.fileno||1)+1;
    AUD('add','مريض',_p.id,'ملف مريض تلقائي للمشترك '+m.name)}
   m.patient=+_p.id}
- s.subs=s.subs||[];s.subs.push(m);
+ s.subs=s.subs||[];m.cardNo=ctCardNoFor(s,m);m.snapshot=ctSnap(s,m);m.signedAt='';
+ s.subs.push(m);
  const payIt=await ask('تحصيل قيمة العقد ('+num(t.price||0)+' ج) الآن؟ المبلغ يتسجل «إيرادات مقدمة» (التزام) ويتحول إيراد شهر بشهر — مش إيراد مرة واحدة.','تحصيل قيمة العقد؟','تحصيل');
  if(payIt&&+t.price>0){m.paid=r2(+t.price||0);
   s.pays=s.pays||[];s.pays.push({id:nid(s,'pays'),invoice:0,ct:+m.id,kind:'contract',amt:m.paid,date:TODAY(),at:NOWT(),
@@ -4795,7 +4799,11 @@ window.ctRenew=async id=>{const s=store(),m=(s.subs||[]).find(x=>+x.id===+id);if
  const start=await prompt2('تاريخ بداية التجديد',TODAY());if(start===null)return;
  const end=await prompt2('تاريخ النهاية',ctAddMonths(start,t.months||12));if(end===null)return;
  const price=await prompt2('قيمة التجديد (ج)',String(+t.price||0));if(price===null)return;
+ ctCardNoFor(s,m);
  m.start=String(start);m.end=String(end);m.status='active';
+ m.renewals=m.renewals||[];
+ m.renewals.push({start:String(start),end:String(end),price:r2(+String(price).replace(/[^0-9.-]/g,'')||0),
+  at:new Date().toISOString(),by:(curUser()||{}).name||(curUser()||{}).u||''});
  const amt=r2(+String(price).replace(/[^0-9.-]/g,'')||0);
  if(amt>0){m.paid=r2((+m.paid||0)+amt);
   s.pays=s.pays||[];s.pays.push({id:nid(s,'pays'),invoice:0,ct:+m.id,kind:'contract',amt,date:TODAY(),at:NOWT(),
@@ -4814,20 +4822,145 @@ window.ctPkgView=id=>{const s=store(),m=(s.subs||[]).find(x=>+x.id===+id);if(!m)
   +PRINT.doc({title:'كشف استهلاك باكدج — '+esc(m.name),sub:'رقم: '+esc(m.no||'')+' · من '+esc(m.start||'')+' إلى '+esc(m.end||''),body:body})
   +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
-window.ctCard=id=>{const s=store(),m=(s.subs||[]).find(x=>+x.id===+id);if(!m)return;
- const t=ctType(s,m.type)||{};
- const body='<div style="border:2px solid #2C58B7;border-radius:12px;padding:14px;margin-top:8px">'
-  +'<div style="font-size:1.1rem;font-weight:800">'+esc(m.name)+'</div>'
-  +'<div>رقم الاشتراك: <b dir=ltr>'+esc(m.no||'')+'</b></div>'
-  +'<div>النوع: <b>'+esc(t.name||'')+'</b>'+(t.kind?' ('+esc(t.kind)+')':'')+'</div>'
-  +'<div>سارٍ من '+esc(m.start||'')+' إلى '+esc(m.end||'')+'</div>'
-  +(t.kind==='باكدج'?'<div>المتبقي من الباكدج: <b>'+num(ctPkgValueLeft(m,t))+' ج</b></div>'
-   :'<div>الخصومات: كشف '+num(t.disExam||0)+'% · عمليات '+num(t.disSurg||0)+'% · تحاليل '+num(t.disLab||0)+'% · إقامة '+num(t.disRoom||0)+'%</div>')
-  +'<div style="margin-top:8px;font-size:.85rem">هذه البطاقة شخصية — تُقدَّم عند الكشف.</div></div>';
+/* ============================================================
+   0.36.135: عقد العضوية + كارنيه العضوية (تصميم معتمد)
+   ============================================================ */
+const CT_TERMS_V1=[
+ 'يمنح هذا العقد العضو حق الانتفاع بالخصومات المبينة في جدول الخصومات أعلاه عند تلقيه الخدمة داخل المستشفى، وذلك خلال مدة العضوية المذكورة.',
+ 'العضوية شخصية وليست قابلة للتحويل أو الإعارة أو الاستخدام من الغير، ويجب تقديم كارنيه العضوية قبل إصدار الفاتورة.',
+ 'الخصم لا يُجمع مع أي عرض أو خصم آخر، ويُطبق على أسعار الخدمات المعلنة وقت تقديم الخدمة.',
+ 'حدود الاستخدام الشهرية المبينة في الجدول حدود قصوى، وما يزيد عليها يُحاسب بالسعر الكامل دون خصم.',
+ 'الحالات المستثناة من الخصم صراحةً: الأدوية والمستلزمات التي تُصرف خارج المستشفى، والأطراف الصناعية والأجهزة والمستلزمات الطبية، والخدمات التي تتحمل تكلفتها جهات التأمين أو الشركات، وغسيل الكلى والعلاج الطبيعي والتطعيمات، والخدمات التجميلية غير العلاجية، وأي خدمة يقرر الطبيب المعالج أنها خارج نطاق العضوية.',
+ 'لا يجوز استخدام العضوية في وجود مستحقات متأخرة على العضو، ويجوز للمستشفى إيقاف الخصم حتى تمام السداد.',
+ 'قيمة الاشتراك غير قابلة للاسترداد بعد التوقيع، إلا إذا لم يقدم المستشفى للعضو أي خدمة خلال مدة العضوية.',
+ 'ينتهي العقد بانتهاء مدته دون حاجة إلى تنبيه، ويجوز تجديده باتفاق الطرفين وسداد قيمة التجديد.',
+ 'يقر العضو بصحة بياناته المذكورة في هذا العقد، ويلتزم بإبلاغ المستشفى كتابةً بأي تغيير فيها.',
+ 'يخضع هذا العقد لأحكام القانون المصري، ويُسعى إلى حل أي نزاع ودياً قبل اللجوء إلى القضاء.'
+];
+function ctTermsCfg(s){const c=(s.cfg||{});let t=c.ctTerms;
+ if(!t||!t.text)t={ver:1,date:TODAY(),text:CT_TERMS_V1.join('\n')};
+ return t}
+function ctCardNoFor(s,m){
+ if(m.cardNo)return m.cardNo;
+ const yr=String(m.start||TODAY()).slice(0,4)||String(TODAY()).slice(0,4);
+ let mx=0;
+ for(const x of (s.subs||[])){const mm=String(x.cardNo||'').match(/^MB-(\d{4})-(\d+)$/);if(mm&&mm[1]===yr&&+mm[2]>mx)mx=+mm[2]}
+ m.cardNo='MB-'+yr+'-'+String(mx+1).padStart(4,'0');
+ return m.cardNo}
+function ctSnap(s,m){
+ const t=ctType(s,m.type)||{},tc=ctTermsCfg(s);
+ const disc={},caps={};const cp=t.caps||{};
+ CT_RATES.forEach(r=>{disc[r.k]=+t['dis'+r.k]||0;if(+cp[r.k]>0)caps[r.k]=+cp[r.k]});
+ return {typeName:t.name||'',kind:t.kind||'',price:r2(+t.price||0),months:+t.months||12,
+  disc:disc,caps:caps,termsVer:+tc.ver||1,termsDate:tc.date||'',termsText:tc.text||'',at:new Date().toISOString()}}
+function ctSnapOf(s,m){if(m.snapshot&&m.snapshot.termsText)return m.snapshot;return ctSnap(s,m)}
+window.ctSign=async id=>{const s=store(),m=(s.subs||[]).find(x=>!x.deleted&&+x.id===+id);if(!m)return;
+ if(!canAct('expense'))return noPerm('expense');
+ if(!(await ask('سيتم تثبيت شروط العقد ونسب الخصم الحالية على العضوية «'+m.name+'» — أي تعديل بعد ذلك على نوع العضوية لن يغيّر هذا العقد.','توقيع العقد؟','أوقّع')))return;
+ ctCardNoFor(s,m);m.snapshot=ctSnap(s,m);m.signedAt=new Date().toISOString();
+ m.signedBy=(curUser()||{}).name||(curUser()||{}).u||'';
+ AUD('edit','عضوية',m.id,'توقيع عقد '+m.cardNo+' — '+m.name);save(s);render();toast('تم توقيع العقد '+m.cardNo)};
+window.ctTermsEdit=async()=>{const s=store(),u=curUser()||{};
+ if(!(canAct('periodClose')||u.role==='admin'||u.role==='manager'||u.role==='fin'||u.role==='dev'))return noPerm('periodClose');
+ const tc=ctTermsCfg(s);
+ const v=await prompt2('إصدار الشروط رقم',String(+tc.ver||1));if(v===null)return;
+ const d=await prompt2('تاريخ سريان الإصدار (سنة-شهر-يوم)',tc.date||TODAY());if(d===null)return;
+ const tx=await prompt2('نص الشروط والأحكام (كل بند في سطر — تُرقّم تلقائياً)',tc.text||'');if(tx===null)return;
+ s.cfg=s.cfg||{};s.cfg.ctTerms={ver:+v||1,date:String(d),text:String(tx||'')};
+ AUD('edit','شروط العضوية',0,'إصدار رقم '+(+v||1));save(s);render();toast('تم تحديث الشروط — إصدار '+(+v||1))};
+function qrSVG(txt,mm){try{
+ if(typeof qrcode!=='function')return '';
+ const q=qrcode(0,'M');q.addData(String(txt));q.make();
+ return '<div class=qrbox style="width:'+mm+'mm;height:'+mm+'mm">'+q.createSvgTag({cellSize:2,margin:0,scalable:true})+'</div>'}catch(e){return ''}}
+function ctPatLink(s,m){try{const pid=+((m||{}).patient||0);if(!pid)return '';
+ return location.origin+location.pathname+'#patient-'+pid}catch(e){return ''}}
+function ctContractBody(s,m){
+ const sn=ctSnapOf(s,m),t=ctType(s,m.type)||{};
+ const p=m.patient?pat(s,m.patient):null;
+ const rows=[['اسم العضو',esc(m.name)],['الرقم القومي',esc((p&&p.nid)||m.nid||'—')],
+  ['التليفون',esc(m.phone||(p&&p.phone)||'—')],['العنوان',esc((p&&p.addr)||m.addr||'—')],
+  ['رقم العضوية','<b dir=ltr>'+esc(m.cardNo||ctCardNoFor(s,m))+'</b>'],
+  ['نوع العضوية',esc(sn.typeName||'—')],['تاريخ البداية',esc(m.start||'—')],['تاريخ النهاية',esc(m.end||'—')],
+  ['قيمة الاشتراك',num(sn.price||+t.price||0)+' ج'],['طريقة الدفع',esc(m.payWay||'نقدي')],
+  ['عدد المشمولين',num(m.count||1)],['سجّله',esc(m.by||'—')]];
+ let h='<div class=ct-sec><h4>أولاً: بيانات العضو</h4><table class="inv-tbl ct-2col"><tbody>';
+ for(let i=0;i<rows.length;i+=2){
+  h+='<tr><td class=ct-k>'+rows[i][0]+'</td><td>'+rows[i][1]+'</td>'
+   +(rows[i+1]?'<td class=ct-k>'+rows[i+1][0]+'</td><td>'+rows[i+1][1]+'</td>':'<td colspan=2></td>')+'</tr>'}
+ h+='</tbody></table></div>';
+ if(sn.kind==='باكدج'){
+  const items=(t.items||[]);
+  h+='<div class=ct-sec><h4>ثانياً: بنود الباكدج المشمولة</h4><table class=inv-tbl><thead><tr><th>البند</th><th>عدد المرات</th><th>قيمة البند</th></tr></thead><tbody>'
+   +items.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+num(x.qty||1)+'</td><td>'+num(x.price||0)+' ج</td></tr>').join('')+'</tbody></table></div>';
+ }else{
+  h+='<div class=ct-sec><h4>ثانياً: جدول الخصومات وحدود الاستخدام</h4><table class=inv-tbl><thead><tr><th>التصنيف</th><th>نسبة الخصم</th><th>حد الاستخدام الشهري</th></tr></thead><tbody>'
+   +CT_RATES.map(r=>'<tr><td>'+r.t+'</td><td><b>'+num(sn.disc[r.k]||0)+'%</b></td><td>'+(sn.caps[r.k]?num(sn.caps[r.k])+' مرة':'—')+'</td></tr>').join('')
+   +'</tbody></table></div>';
+ }
+ const lines=String(sn.termsText||'').split('\n').filter(x=>String(x).trim());
+ h+='<div class=ct-sec><h4>ثالثاً: الشروط والأحكام</h4><ol class=ct-terms>'
+  +lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'
+  +'<p class=ct-ver>إصدار الشروط رقم '+(+sn.termsVer||1)+' — تاريخ السريان: '+esc(sn.termsDate||'')+'</p></div>';
+ h+='<div class=ct-signs><div class=ct-sg><span>توقيع العضو</span><i></i><small>'+esc(m.name)+'</small></div>'
+  +'<div class=ct-sg><span>عن المستشفى</span><i></i><small>الاسم / التوقيع</small></div>'
+  +'<div class=ct-sg><span>التاريخ</span><i></i><small>'+esc(String(m.signedAt||'').slice(0,10)||TODAY())+'</small></div>'
+  +'<div class=ct-sg><span>ختم المستشفى</span><i class=stamp></i><small>&nbsp;</small></div></div>';
+ return h}
+window.ctContract=async id=>{const s=store(),m=(s.subs||[]).find(x=>!x.deleted&&+x.id===+id);if(!m)return;
+ ctCardNoFor(s,m);if(!m.snapshot)m.snapshot=ctSnap(s,m);
+ const body=ctContractBody(s,m);
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كارت اشتراك</title><link rel=stylesheet href="style.css"></head><body>'
-  +PRINT.doc({title:'كارت اشتراك',body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
- w.document.close()};
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>عقد عضوية — '+esc(m.cardNo)+'</title>'
+  +'<link rel=stylesheet href="style.css"><style>@page{size:A4;margin:12mm}body{background:#fff}</style></head><body>'
+  +PRINT.doc({title:'عقد عضوية',sub:'رقم العضوية: '+esc(m.cardNo)+' · '+(m.signedAt?'موقّع بتاريخ '+esc(String(m.signedAt).slice(0,10)):'غير موقّع'),body:body})
+  +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close();
+ m.contractPrintAt=new Date().toISOString();
+ try{const p=m.patient?pat(s,m.patient):null;
+  if(p){p.docs=p.docs||[];
+   if(!p.docs.some(d=>d.kind==='contract'&&+d.ref===+m.id))
+    p.docs.push({id:nid(s,'patients'),kind:'contract',ref:+m.id,name:'عقد عضوية '+m.cardNo,at:TODAY(),by:(curUser()||{}).name||''})}
+ }catch(e){}
+ AUD('print','عضوية',m.id,'طباعة عقد '+m.cardNo);save(s)};
+const CT_COLOR={'ذهبية':'#B8860B','فضية':'#6B7280','بلاتينية':'#2F3A45','شركات':'#2C58B7'};
+function ctColorOf(name){const n=String(name||'');for(const k in CT_COLOR){if(n.indexOf(k)>=0)return CT_COLOR[k]}return '#2C58B7'}
+function ctCardHTML(s,m,side){
+ const sn=ctSnapOf(s,m),c=(s.cfg||{});
+ const col=ctColorOf(sn.typeName||(ctType(s,m.type)||{}).name);
+ const qr=side==='front'?qrSVG(ctPatLink(s,m)||m.cardNo,15):'';
+ if(side==='back')return '<div class="mcard back"><div class=cb-h>'+esc(c.name||'مستشفى النحاس التخصصي')+'</div>'
+  +'<div class=cb-l>هذا الكارنيه غير قابل للتحويل — يُستخدم بمعرفة صاحبه فقط.</div>'
+  +'<div class=cb-l>الخصومات تُطبَّق عند تقديم الكارنيه قبل إصدار الفاتورة.</div>'
+  +'<div class=cb-l>ساري حتى <b dir=ltr>'+esc(m.end||'—')+'</b></div>'
+  +'<div class=cb-l>تليفون: <span dir=ltr>'+esc(c.phone||'—')+'</span> · '+esc(c.address||'')+'</div>'
+  +'<div class=cb-sg>توقيع العضو</div></div>';
+ return '<div class="mcard front"><div class=cf-top><img src="img/icon-192.png" class=cf-logo><div class=cf-co><b>'+esc(c.name||'مستشفى النحاس التخصصي')+'</b><small>EL NAHAS SPECIALIZED HOSPITAL</small></div></div>'
+  +'<div class=cf-band style="background:'+col+'">'+esc(sn.typeName||'عضوية')+'</div>'
+  +'<div class=cf-body><div class=cf-txt><div class=cf-nm>'+esc(m.name)+'</div>'
+  +'<div class="cf-no" dir=ltr>'+esc(m.cardNo||ctCardNoFor(s,m))+'</div>'
+  +'<div class=cf-v>ساري حتى <b dir=ltr>'+esc(m.end||'—')+'</b></div></div>'+qr+'</div></div>'}
+window.ctCard=id=>{const s=store(),m=(s.subs||[]).find(x=>!x.deleted&&+x.id===+id);if(!m)return;
+ ctCardNoFor(s,m);
+ const body='<div class="msheet one">'+ctCardHTML(s,m,'front')+ctCardHTML(s,m,'back')+'</div>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كارنيه '+esc(m.cardNo)+'</title>'
+  +'<link rel=stylesheet href="style.css"><style>@page{size:A4;margin:10mm}body{background:#fff}</style></head><body>'+body
+  +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close();m.cardPrintAt=new Date().toISOString();AUD('print','عضوية',m.id,'طباعة كارنيه '+m.cardNo);save(s)};
+window.printCards=()=>{const s=store();if(!canAct('expense'))return noPerm('expense');
+ const ms=(s.subs||[]).filter(x=>!x.deleted&&ctStatus(x)!=='canceled');
+ if(!ms.length)return warn('لا توجد عضويات للطباعة','الطباعة');
+ const grp=[];for(let i=0;i<ms.length;i+=8)grp.push(ms.slice(i,i+8));
+ let pages='';
+ grp.forEach((g,gi)=>{
+  pages+='<div class="msheet'+(gi?' pgbr':'')+'">'+g.map(m=>ctCardHTML(s,m,'front')).join('')+'</div>';
+  pages+='<div class="msheet pgbr">'+g.map(m=>ctCardHTML(s,m,'back')).join('')+'</div>'});
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كارنيهات العضوية</title>'
+  +'<link rel=stylesheet href="style.css"><style>@page{size:A4;margin:10mm}body{background:#fff}</style></head><body>'+pages
+  +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close();AUD('print','عضوية',0,'طباعة كارنيهات — '+ms.length);save(s)};
+
 window.printContracts=()=>{const s=store(),subs=(s.subs||[]).filter(x=>!x.deleted);
  const body='<table class="inv-tbl"><thead><tr><th>الرقم</th><th>الاسم</th><th>النوع</th><th>من</th><th>إلى</th><th>الحالة</th><th>الهاتف</th></tr></thead><tbody>'
   +subs.map(m=>{const st=ctStatus(m);return '<tr><td>'+esc(m.no||'')+'</td><td>'+esc(m.name)+'</td><td>'+esc(ctTypeName(s,m.type))+'</td><td>'+esc(m.start||'')+'</td><td>'+esc(m.end||'')+'</td><td>'+(st==='active'?'سارية':(st==='expired'?'منتهية':'ملغاة'))+'</td><td>'+esc(m.phone||'')+'</td></tr>'}).join('')+'</tbody></table>';
@@ -6715,6 +6848,13 @@ function patVisitSummary(s,p){
 }
 /* 0.36.134: قفل ملف المريض — لو مفتوح عند موظف تاني بيظهر تنبيه بدل ما نكتب فوق شغله */
 const _lockAsked={};
+function lockInvoiceFile(iid){
+ try{
+  if(!iid||!window.NH||!NH.lock||_lockAsked['inv'+iid])return;
+  _lockAsked['inv'+iid]=1;
+  NH.lock('invoices',iid).then(r=>{if(r&&r.locked){window.__lockInv={id:+iid,by:r.by};try{render()}catch(e){}}});
+ }catch(e){}
+}
 function lockPatientFile(pid){
  try{
   if(!pid||!window.NH||!NH.lock||_lockAsked[pid])return;
@@ -7373,6 +7513,7 @@ function VInv(id){const h=VInvCore(id);
  if(h.indexOf('doc-wrap')>=0)return h;
  return (h.indexOf('class=inv')>=0)?PRINT.wrapDoc(h,'فاتورة'):h}
 function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
+ lockInvoiceFile(id);
  if(!v)return '<p class=hint>الفاتورة غير موجودة. <a href="#" onclick="go(\'invoices\');return false">رجوع</a></p>';
  const p=pat(s,v.patient),due=invDue(s,v),paid=invPaid(s,v),sub=invSub(v);
  const pays=(s.pays||[]).filter(x=>x.invoice===v.id);
@@ -7386,7 +7527,8 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
    +'<div>دخول : '+fdate(adm.dateIn)+' '+esc(adm.atIn||'')+' — خروج : '+(adm.dateOut?fdate(adm.dateOut)+' '+esc(adm.atOut||''):'لم يخرج')+'</div>'
    +((adm.nights||adm.days)?'<div>مدة الإقامة : <b>'+num(adm.nights)+' ليلة / '+num(adm.days)+' يوم</b></div>':'')
    +'</div>'):'';
- const pt=admLine+'<div class=inv-pt><div>المريض : <b>'+esc(p?p.name:'—')+'</b></div>'
+ const lk=(window.__lockInv&&+window.__lockInv.id===+id)?('<div class=lockban>🔒 هذه الفاتورة مفتوحة الآن عند <b>'+esc(window.__lockInv.by||'')+'</b> — أي تعديل قد يتعارض مع تعديله.</div>'):'';
+ const pt=lk+admLine+'<div class=inv-pt><div>المريض : <b>'+esc(p?p.name:'—')+'</b></div>'
   +(p&&p.no?'<div>ملف : <b>'+esc(p.no)+'</b></div>':'')
   +(p&&p.phone?'<div dir=ltr>'+esc(p.phone)+'</div>':'')
   +'<div>جهة الدفع : <b>'+esc(payerTxt(v))+'</b></div>'
@@ -10331,6 +10473,35 @@ function accPL(s,from,to){
  return {rev,exp,tr,te,net:r2(tr-te),M}}
 
 /* ---------- شاشة الحسابات ---------- */
+/* 0.36.135: الفترات المالية — شهر مقفول مفيش حركة مالية عليه غير بصلاحية periodClose */
+function periodClosed(s,month){return (s.periods||[]).some(p=>p&&p.closed&&String(p.month)===String(month))}
+window.periodToggle=async month=>{
+ if(!canAct('periodClose'))return noPerm('periodClose');
+ const s=store();s.periods=s.periods||[];
+ const cur=s.periods.find(p=>String(p.month)===String(month));
+ const closed=!!(cur&&cur.closed);
+ if(!closed){
+  if(!(await ask('سيتم إقفال الشهر '+month+' — لن تُقبل أي حركة مالية عليه بعد ذلك (إلا بصلاحية فتح الفترات).','إقفال فترة مالية؟','أقفل')))return;
+  if(cur){cur.closed=true;cur.closedAt=new Date().toISOString();cur.closedBy=(curUser()||{}).name||''}
+  else s.periods.push({id:nid(s,'periods'),month:String(month),closed:true,closedAt:new Date().toISOString(),closedBy:(curUser()||{}).name||''});
+  AUD('edit','فترة مالية',0,'إقفال شهر '+month);
+ }else{
+  if(!(await ask('سيتم إعادة فتح الشهر '+month+' — يمكن تسجيل حركات مالية عليه مرة أخرى.','إعادة فتح فترة مالية؟','أفتح')))return;
+  cur.closed=false;cur.openedAt=new Date().toISOString();cur.openedBy=(curUser()||{}).name||'';
+  AUD('edit','فترة مالية',0,'إعادة فتح شهر '+month+' — بواسطة '+((curUser()||{}).name||''));
+ }
+ save(s);render();toast('تم تحديث الفترة')};
+function periodsPanel(s){
+ if(!canPage('accounts')&&!canPage('reports'))return '';
+ const now=new Date();const months=[];
+ for(let i=0;i<12;i++){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+ let h='<div class=sec><h3>🗓 الفترات المالية</h3><div class=panel><p class=hint>الشهر المقفول ما تُقبل عليه أي حركة مالية (فاتورة · تحصيل · مصروف · قيد) من أي دور غير المدير أو صاحب صلاحية الفترات.</p>';
+ h+='<table class=ptbl><tr><th>الشهر</th><th>الحالة</th><th>بواسطة</th><th></th></tr>'
+  +months.map(mo=>{const p=(s.periods||[]).find(x=>String(x.month)===mo);const cl=!!(p&&p.closed);
+   return '<tr><td dir=ltr>'+mo+'</td><td>'+(cl?'<b class=over>مقفول</b>':'<b class=ok>مفتوح</b>')+'</td><td>'+esc(cl?(p.closedBy||''):'')+'</td>'
+    +'<td>'+(canAct('periodClose')?'<button class="add sm '+(cl?'grey':'')+'" onclick="periodToggle(\''+mo+'\')">'+(cl?'إعادة فتح':'إقفال')+'</button>':'')+'</td></tr>'}).join('')+'</table></div></div>';
+ return h;
+}
 function VAcc(){const s=store(),m=repMonth,r=accRange(m);
  /* 0.36.135: مصروفات بانتظار الاعتماد (فوق 5000 ج) — تظهر للمدير المالي والمدير */
  const _pend=(s.expenses||[]).filter(e=>e.approved===false);
@@ -10351,6 +10522,7 @@ function VAcc(){const s=store(),m=repMonth,r=accRange(m);
  const L=ledger(s),inM=L.filter(e=>e.date>=r.from&&e.date<=r.to);
  let h='<div class=mtop><h3>🧮 الحسابات والأرباح</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
  h+=_pendHTML;
+ h+=periodsPanel(s);
  const _seenNm={},_dupNm=[];
  (s.accounts||[]).forEach(a=>{const k=String(a.name||'').trim();if(!k)return;
   if(_seenNm[k])_dupNm.push(k+' ('+_seenNm[k]+' · '+a.code+')');else _seenNm[k]=a.code});

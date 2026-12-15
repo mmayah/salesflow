@@ -1117,3 +1117,42 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
 .bc-edit{display:flex;gap:6px;align-items:center;margin:4px 0 2px}
 .bc-edit select{font-size:11px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface);max-width:110px}
 .bc-edit input{font-size:11px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+
+.lockban{background:#fff6e5;border:1px solid #e0a800;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px}
+
+/* ===== 0.36.135: عقد العضوية + الكارنيه ===== */
+.ct-sec{margin:10px 0 14px}
+.ct-sec h4{font-size:14px;margin:0 0 6px;padding:4px 8px;background:#eef2f8;border-right:3px solid #2C58B7}
+.ct-2col td{padding:4px 6px;border:1px solid #cbd5e1;font-size:12.5px}
+.ct-2col td.ct-k{background:#f7f9fc;font-weight:700;width:16%}
+.ct-terms{margin:6px 18px 0 0;padding:0;font-size:12px;line-height:1.8;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.ct-terms li{margin-bottom:4px;max-width:100%;overflow-wrap:anywhere}
+.ct-ver{margin-top:8px;font-size:12px;font-weight:700;color:#334155}
+.ct-signs{display:flex;gap:10px;margin-top:22px}
+.ct-sg{flex:1;text-align:center;font-size:12px}
+.ct-sg span{display:block;font-weight:700;margin-bottom:4px}
+.ct-sg i{display:block;border-bottom:1px solid #333;height:26px;margin:0 4px}
+.ct-sg i.stamp{height:52px;border:1px dashed #999;border-radius:50%;width:52px;margin:0 auto}
+.ct-sg small{display:block;color:#64748b;margin-top:3px}
+.mcard{line-height:1.3;width:85.6mm;height:54mm;box-sizing:border-box;border:.4mm solid #334155;border-radius:3mm;overflow:hidden;position:relative;background:#fff;font-family:Cairo,Tahoma,sans-serif;color:#0f172a;display:inline-block;vertical-align:top;margin:0 1mm 2mm 0}
+.msheet{display:block}
+.msheet.one{margin:4mm 0}
+.pgbr{page-break-before:always}
+.mcard .cf-top{display:flex;align-items:center;gap:2mm;padding:2.2mm 3mm 1.2mm}
+.mcard .cf-logo{width:9mm;height:9mm;object-fit:contain}
+.mcard .cf-co b{display:block;font-size:3.1mm;line-height:1.3}
+.mcard .cf-co small{display:block;font-size:1.9mm;color:#475569;letter-spacing:.2px}
+.mcard .cf-band{color:#fff;font-size:2.9mm;font-weight:800;padding:.9mm 3mm;letter-spacing:.2px}
+.mcard .cf-body{display:flex;justify-content:space-between;align-items:flex-end;padding:1.8mm 3mm 0}
+.mcard .cf-txt{flex:1;min-width:0}
+.mcard .cf-nm{font-size:4.1mm;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcard .cf-no{font-size:2.9mm;font-weight:700;color:#1e3a8a;margin-top:.8mm;letter-spacing:.3px;white-space:nowrap}
+.mcard .cf-body{gap:2mm}
+.mcard.front .cf-txt{padding-inline-end:1.5mm}
+.mcard .cf-v{font-size:2.5mm;margin-top:.8mm;color:#334155}
+.mcard .qrbox{flex:0 0 auto}
+.mcard .qrbox svg{width:100%;height:100%;display:block}
+.mcard.back{padding:2.6mm 3mm;display:inline-flex;flex-direction:column;gap:1mm;text-align:right}
+.mcard .cb-h{font-size:2.9mm;font-weight:800;color:#1e3a8a}
+.mcard .cb-l{font-size:2.2mm;line-height:1.45;color:#334155}
+.mcard .cb-sg{margin-top:auto;font-size:2.3mm;color:#475569;border-top:.3mm dashed #94a3b8;padding-top:1mm;text-align:center}
