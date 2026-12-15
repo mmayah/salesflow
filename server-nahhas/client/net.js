@@ -76,8 +76,11 @@
     mode = kind;
     var d = bar();
     d.className = 'nh-' + kind;
+    d.style.display = '';
     var t = d.querySelector('.nh-txt'); if (t) t.textContent = txt;
   }
+  /* 0.36.97: قبل تسجيل الدخول مفيش «انقطاع» — الشريط بيتخفي بدل ما يخض الموظف */
+  function hideBar() { try { mode = 'idle'; var d = bar(); d.className = 'nh-idle'; d.style.display = 'none'; } catch (e) {} }
   function okBar() { lastOkAt = Date.now(); setBar('ok', 'متصل بالسيرفر · محفوظ ' + hhmm()); }
 
   /* ---------- قواعد البيانات في الذاكرة ---------- */
@@ -391,6 +394,9 @@
         if (+v.version > VER) await pull(true);
         else if (mode === 'bad') { okBar(); if (hasPending()) doFlush(); }
       } catch (e) {
+        var _st = e && e.status;
+        var _logged = false; try { _logged = !!(typeof curUser === 'function' && curUser()); } catch (x) {}
+        if (_st === 401 || _st === 403 || !_logged) { hideBar(); return; }   /* مش مسجل دخول ≠ السيرفر وقع */
         if (hasPending()) setBar('bad', 'مفيش اتصال بالسيرفر — اللي كتبته لسه مش محفوظ');
         else setBar('bad', 'مفيش اتصال بالسيرفر');
       }

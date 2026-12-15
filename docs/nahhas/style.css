@@ -1040,3 +1040,5 @@ svg.ic{width:1em;height:1em;flex:0 0 auto;vertical-align:-.15em}
 .devbox{max-width:360px;margin:16px auto 0;padding:14px;border:1px solid #c7d2fe;border-radius:12px;background:#f5f6fb;text-align:right}
 .devbox b{display:block;margin-bottom:6px;color:#0b0f24}
 .devbox form{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+/* 0.36.97 — رسالة نجاح في شاشة الدخول */
+.lg-ok{color:#1F7A3F;background:#eaf7ee;border:1px solid #b7e2c4;border-radius:8px;padding:8px 10px;margin:6px 0;font-weight:600}

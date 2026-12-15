@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.96';
+const APP_VER='0.36.97';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -599,11 +599,11 @@ function devInitBox(){
   +'<form id=dev-form><input name=p type=password placeholder="باسورد المطور" autocomplete=new-password required dir=ltr>'
   +'<input name=p2 type=password placeholder="اكتبه تاني" autocomplete=new-password required dir=ltr>'
   +'<button class=add>إنشاء حساب المطور</button></form></div>'}
-function renderLogin(msg){const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
+function renderLogin(msg,ok){const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
  const hb=document.querySelector('.hbtns');if(hb)hb.innerHTML='<span class=who>v'+APP_VER+'</span>';
  document.getElementById('app').innerHTML='<div class=gate><img src="img/logo.png" alt="" class=gate-logo>'
   +'<h2>مستشفى النحاس التخصصي <small>دخول</small></h2><p class=gate-en>EL NAHAS SPECIALIZED HOSPITAL</p>'
-  +(msg?'<p class=lg-err>'+esc(msg)+'</p>':'')
+  +(msg?'<p class="'+(ok?'lg-ok':'lg-err')+'">'+esc(msg)+'</p>':'')
   +'<form id=lg-form><input name=u placeholder="اسم المستخدم" autocomplete=username required dir=ltr>'
   +'<input name=p type=password placeholder="كلمة السر" autocomplete=current-password required dir=ltr>'
   +'<button class=add>دخول</button></form>'
@@ -621,7 +621,7 @@ function renderLogin(msg){const nav=document.getElementById('nav');if(nav)nav.in
   if(p1!==p2)return renderLogin('الباسوردين مش زي بعض');
   const r=await NH.devInit(p1);
   if(!r||!r.ok)return renderLogin((r&&r.msg)||'مش عارف أعمل الحساب');
-  return renderLogin('تم — اتعمل حساب المطور. سجّل دخول باسم gama')};
+  return renderLogin('تم — اتعمل حساب المطور. سجّل دخول باسم gama',true)};
  const f=document.getElementById('lg-form');
  f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);
   const un=String(d.get('u')||'').trim(),pw=String(d.get('p')||'');
@@ -638,7 +638,7 @@ const quickBtn=()=>isTrialWeb()?'<div class=trialbox><b>نسخة تجربة عل
 function renderSetup(msg){const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
  document.getElementById('app').innerHTML='<div class=gate><img src="img/logo.png" alt="" class=gate-logo>'
   +'<h2>أول مرة</h2><p class=gate-en>EL NAHAS SPECIALIZED HOSPITAL</p><p class=hint>اعمل حساب المدير (صاحب المستشفى). منه هتضيف الموظفين وتحدد كل واحد يشوف إيه.</p>'
-  +(msg?'<p class=lg-err>'+esc(msg)+'</p>':'')
+  +(msg?'<p class="'+(ok?'lg-ok':'lg-err')+'">'+esc(msg)+'</p>':'')
   +'<form id=st-form><input name=name placeholder="اسمك (بيظهر فوق)" required>'
   +'<input name=u placeholder="اسم المستخدم للدخول" autocomplete=username required dir=ltr>'
   +'<input name=p type=password placeholder="كلمة السر" autocomplete=new-password required dir=ltr>'
@@ -11767,6 +11767,7 @@ const SET_CATS=[
  {k:'users', i:'👥', t:'المستخدمون والصلاحيات', d:'الحسابات، الأدوار، وصلاحيات مخصّصة'},
  {k:'dept',  i:'🏢', t:'الأقسام والعيادات',     d:'العيادات، الدكاترة، الأقسام والأسرّة، غرف العمليات'},
  {k:'price', i:'💵', t:'الأسعار والخدمات',      d:'الخدمات، مراكز التكلفة، بنود المصروفات، الضريبة، الحسابات'},
+ {k:'upd',   i:'🔄', t:'تحديث البرنامج',        d:'التحقق من نسخة جديدة، تنزيلها وتثبيتها، والرجوع لنسخة قديمة'},
  {k:'backup',i:'💾', t:'النسخ الاحتياطي والسيرفر', d:'النسخة اليومية، الفلاشة، الإيميل، التشفير، الاسترجاع'},
  {k:'dev',   i:'🛠', t:'المطور والبرنامج',       d:'التحديث، التشغيل مع الويندوز، مكان البيانات، الموديولات، الأجهزة'},
  {k:'more',  i:'⚙️', t:'إعدادات تانية',          d:'التنبيهات وباقي الإعدادات'}
@@ -11778,7 +11779,7 @@ const SET_MAP=[
  ['الخدمات والأسعار','price'],['مراكز التكلفة','price'],['بنود المصروفات','price'],['ضريبة القيمة المضافة','price'],['إعدادات الحسابات','price'],
  ['نسخة احتياطية','backup'],['حالة النسخ الاحتياطي','backup'],['النسخة المحلية اليومية','backup'],['عند إغلاق السيرفر','backup'],
  ['النسخة اليومية على الإيميل','backup'],['تشفير النسخ','backup'],['الرجوع من نسخة','backup'],['النسخة اليومية على السحابة','backup'],['السيرفر','backup'],
- ['تحديث البرنامج','dev'],['تشغيل السيرفر مع الويندوز','dev'],['مكان البيانات على السيرفر','dev'],['الموديولات','dev'],
+ ['تحديث البرنامج','upd'],['تشغيل السيرفر مع الويندوز','dev'],['مكان البيانات على السيرفر','dev'],['الموديولات','dev'],
  ['خزنة الملف الطبي','dev'],['دخول الأجهزة','dev'],['تثبيت البرنامج','dev']
 ];
 function setTitleOf(chunk){
@@ -11787,7 +11788,7 @@ function setTitleOf(chunk){
   return m[1].replace(/^[^\p{L}]+/u,'').replace(/\s*\(.*$/,'').trim();
 }
 /* 0.36.92: الأقسام الحساسة (إيميل/سحابة/سيرفر/تحديث/تشفير/خزنة الملف الطبي) بتظهر في صفحة «إعدادات المدير» للمدير بس */
-const SET_SENSITIVE=['النسخة اليومية على الإيميل','النسخة اليومية على السحابة','السيرفر','تحديث البرنامج','تشغيل السيرفر مع الويندوز',
+const SET_SENSITIVE=['النسخة اليومية على الإيميل','النسخة اليومية على السحابة','السيرفر','تشغيل السيرفر مع الويندوز',
  'مكان البيانات على السيرفر','النسخة المحلية اليومية','تشفير النسخ','دخول الأجهزة','الرجوع من نسخة','حالة النسخ الاحتياطي'];
 /* 0.36.93: كل إعدادات النسخ والسيرفر والإيميل على صفحة المطور — والمستخدم العادي معاه زرار نسخة واحدة بس */
 function isSensitiveTitle(t){return !!t&&SET_SENSITIVE.some(x=>t.indexOf(x)===0)}
@@ -11811,13 +11812,14 @@ function setChunks(){
 function setCount(k){const p=setChunks()[k];return (p||[]).length}
 /* 0.36.93: صفحة إعدادات المطور — GAMA SOLUTIONS — لحساب المطور بس، ومحجوبة عن مدير المستشفى وكل الأدوار */
 const GAMA_LOGO='img/gama-logo-white.svg';
+const DEV_ALSO=['تحديث البرنامج'];   /* 0.36.97: التحديث متاح للمدير كمان، وبيظهر في صفحة المطور */
 const GAMA_NAME='GAMA SOLUTIONS';
 function VDevSet(){
  setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
  const u=curUser();
  if(!u||u.role!=='dev')return '<div class=panel><p class=hint>الصفحة دي مش موجودة.</p></div>';
  let html='';try{html=VSettingsAll();}catch(e){html='';}
- const parts=String(html||'').split(/(?=<h3>)/).filter(ch=>{const t=setTitleOf(ch);return ch.trim()&&isSensitiveTitle(t)});
+ const parts=String(html||'').split(/(?=<h3>)/).filter(ch=>{const t=setTitleOf(ch);return ch.trim()&&(isSensitiveTitle(t)||DEV_ALSO.some(x=>t.indexOf(x)===0))});
  let h='<div class=gama-head>'
   +'<div class=gama-sub>كل الإعدادات الحساسة في مكان واحد — للمطور فقط</div></div>';
  h+='<div class=panel style="border-color:#B42318"><b>🔒 إعدادات حساسة — للمطور فقط</b>'
