@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.122';
+const APP_VER='0.36.123';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -3689,6 +3689,7 @@ function regTable(k){const R=REGS[k],list=regList(k);
   +list.map(x=>'<tr'+(x.status==='ملغي'?' style="opacity:.55"':'')+'>'+R.row(x).map(c=>'<td>'+c+'</td>').join('')
    +'<td>'+(x.status==='ملغي'?'<small class=over>ملغي</small>':'<button class="add sm grey" onclick="regDel(\''+k+'\','+x.id+')">إلغاء</button>')+'</td></tr>').join('')+'</table>'}
 function VReg(k){const R=REGS[k];if(!R)return '<div class=panel><p class=hint>الشاشة غير موجودة.</p></div>';
+ const s=store();
  let h='<div class=mtop><h3>'+ICO[R.ico]+' '+esc(R.t)+'</h3>'
   +(canAct('deptEdit')?'<button class=add onclick="regAdd(\''+k+'\')">➕ إضافة</button>':'')+'</div>';
  h+='<p class=hint>'+esc(R.d)+'</p>';
