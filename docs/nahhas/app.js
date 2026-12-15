@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.127';
+const APP_VER='0.36.130';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -840,7 +840,7 @@ window.userSave=async(ev,key)=>{ev.preventDefault();const f=Object.fromEntries(n
  if(u&&u.role==='dev'&&!isDevU())return warn('حساب المطور مايتعدلش من هنا','غير مسموح');   /* 0.36.105 */
  if(!u){const salt=rnd(16);u={u:un,name:name||un,role:'user',salt,hash:await pbk(pw,salt),disabled:false,perm:{pages:[],acts:[]},created:Date.now()};us.users.push(u)}
  u.name=name||u.u;
- if(pw){if(pw.length<4)return warn('كلمة السر 4 حروف/أرقام على الأقل','كلمة السر');u.salt=rnd(16);u.hash=await pbk(pw,u.salt)}
+ if(pw){if(pw.length<8)return warn('كلمة السر 8 حروف/أرقام على الأقل (زي حساب المطور)','كلمة السر');u.salt=rnd(16);u.hash=await pbk(pw,u.salt)}
  if(u.role!=='admin'){
   u.role=String(f.role||'user');
   const pg=[...ev.target.querySelectorAll('input[name=pg]:checked')].map(x=>x.value);
@@ -1169,6 +1169,9 @@ window.admSave=e=>{e.preventDefault();if(!canAct('admit'))return noPerm('admit')
  const s=store(),f=Object.fromEntries(new FormData(e.target));
  if(!PK.adm.pid)return warn('اختر المريض','المريض');
  const bed=+f.bed;if(!bed)return warn('اختر السرير','السرير');
+ /* 0.36.128: التنويم محتاج دكتور وتشخيص مبدئي */
+ if(!String(f.doctor||'').trim())return warn('اكتب اسم الطبيب المسؤول عن التنويم','الطبيب');
+ if(!String(f.dx||'').trim())return warn('اكتب التشخيص المبدئي — مطلوب قبل التنويم','التشخيص المبدئي');
  if(admAtBed(s,bed))return warn('السرير هذا مشغول','السرير');
  if((s.admissions||[]).some(x=>+x.patient===+PK.adm.pid&&x.status==='active'))return warn('المريض عنده تنويم مفتوح بالفعل — مينفعش يتنوم مرتين.','تنويم مكرر');
  const _rt=bedRate(s,bed);
@@ -1344,6 +1347,11 @@ function VOrForm(){const s=store();
 window.orSave=e=>{e.preventDefault();if(!canAct('orBook'))return noPerm('orBook');
  const s=store(),f=Object.fromEntries(new FormData(e.target));
  if(!PK.or.pid)return warn('اختر المريض','المريض');
+ /* 0.36.128: العملية محتاجة نوعها وجراحها، والتاريخ مش في الماضي، وسعر أكبر من صفر أو مجاني صريح */
+ if(!String(f.procedure||'').trim())return warn('اكتب نوع العملية','نوع العملية');
+ if(!String(f.surgeon||'').trim())return warn('اكتب اسم الجراح','الجراح');
+ if(String(f.date||'')&&String(f.date)<TODAY())return warn('تاريخ العملية في الماضي — اختر تاريخ اليوم أو بعده.','تاريخ العملية');
+ if(!(+f.price>0))return warn('سعر العملية لازم يكون أكبر من صفر — لو مجانية أو تأمين حددها صريح.','سعر العملية');
  const x={id:nid(s,'surgeries'),no:'',patient:+PK.or.pid,date:String(f.date||TODAY()),time:String(f.time||''),
   procedure:String(f.procedure||'').trim(),surgeon:String(f.surgeon||'').trim(),anesth:String(f.anesth||'').trim(),
   room:String(f.room||''),team:String(f.team||'').trim(),notes:String(f.notes||'').trim(),status:'scheduled',
@@ -1693,6 +1701,9 @@ window.poSave=e=>{e.preventDefault();if(!canAct('poNew'))return noPerm('poNew');
  s.items.forEach(i=>{const q=+(f.get('q_'+i.id)||0),p=+(f.get('p_'+i.id)||0);
   if(q>0)items.push({item:i.id,name:i.name,qty:q,price:p})});
  if(!items.length)return warn('أدخل كمية لصنف واحد على الأقل','الأصناف');
+ /* 0.36.128: أمر الشراء لازم مورد وسعر أكبر من صفر */
+ if(!(+f.get('supplier')>0))return warn('اختر المورد — أمر الشراء مش ينفع من غير مورد.','المورد');
+ {const _bad=items.filter(x=>!(+x.price>0));if(_bad.length)return warn('سعر الشراء لازم يكون أكبر من صفر في: '+_bad.map(x=>x.name).join(' · '),'سعر الشراء');}
  const o={id:nid(s,'purchases'),no:'',supplier:+f.get('supplier')||0,date:String(f.get('date')||TODAY()),
   expDate:String(f.get('expDate')||''),items,status:'draft',dateRecv:'',notes:String(f.get('notes')||'').trim(),
   invNo:String(f.get('invNo')||'').trim(),invDate:String(f.get('invDate')||''),
@@ -3763,6 +3774,13 @@ window.regSave=async(ev,k)=>{ev.preventDefault();const R=REGS[k];if(!R)return;
   const raw=f[key]===undefined?'':String(f[key]).trim();
   o[key]=type==='n'?(+raw.replace(/[^0-9.]/g,'')||0):raw}
  if(!Object.values(o).some(v=>v!==''&&v!==0))return warn('لا توجد بيانات','الإضافة');
+ /* 0.36.128: الأصول — اسم وتكلفة وعمر وتاريخ مش في المستقبل */
+ if(k==='assets'){
+  if(!String(o.name||'').trim())return warn('اكتب اسم الأصل/الجهاز','اسم الأصل');
+  if(!(+o.cost>0))return warn('قيمة الأصل لازم تكون أكبر من صفر','القيمة');
+  if(!(+o.life>0))return warn('العمر الافتراضي لازم يكون أكبر من صفر (بالسنين)','العمر بالسنين');
+  if(o.date&&String(o.date)>TODAY())return warn('تاريخ الشراء في المستقبل — اكتب تاريخ صح.','تاريخ الشراء');
+ }
  const s=store();if(!s[k])s[k]=[];
  s[k].push(Object.assign({id:nid(s,k),at:NOWT(),by:(curUser()||{}).name||''},o));
  save(s);regFormK=null;render();toast('تمت الإضافة السجل')};
@@ -4030,6 +4048,51 @@ function bedsDefaultType(){
   return n;
  }catch(e){return 0}
 }
+/* 0.36.128: تقرير «بيانات ناقصة» — السجلات القديمة الناقصة تفضل شغالة، وبتظهر هنا للتصحيح. */
+function VDataGaps(){
+ const s=store(),rows=[];
+ const add=(kind,label,what,page,route)=>rows.push({kind,label,what,page,route});
+ (s.patients||[]).filter(p=>!p.deleted).forEach(p=>{
+  const ph=String(p.phone||'').replace(/\D/g,'');
+  if(!ph)add('مريض','ملف '+(p.no||p.id)+' — '+(p.name||''),'مفيش تليفون','patients','patient-'+p.id);
+  else if(!/^01[0-9]{9}$/.test(ph))add('مريض','ملف '+(p.no||p.id)+' — '+(p.name||''),'تليفون مش 11 رقم ('+ph+')','patients','patient-'+p.id);
+  if(p.birth&&String(p.birth)>TODAY())add('مريض','ملف '+(p.no||p.id)+' — '+(p.name||''),'تاريخ ميلاد في المستقبل','patients','patient-'+p.id);
+ });
+ (s.items||[]).filter(i=>!i.deleted).forEach(i=>{
+  if(!(+i.sell>0))add('صنف',i.name||'—','سعر بيع صفر','stock','item-'+i.id);
+  if(!(+i.min>0))add('صنف',i.name||'—','حد أدنى صفر','stock','item-'+i.id);
+ });
+ (s.assets||[]).forEach(a=>{
+  if(!(+a.cost>0))add('أصل',a.name||'—','قيمة صفر','assets','assets');
+  if(!(+a.life>0))add('أصل',a.name||'—','عمر افتراضي صفر','assets','assets');
+ });
+ (s.invoices||[]).filter(v=>!v.canceled).forEach(v=>{ if(!(invTotal(v)>0))add('فاتورة',v.no||('#'+v.id),'إجمالي صفر','invoices','inv-'+v.id); });
+ (s.admissions||[]).forEach(a=>{
+  if(!String(a.doctor||'').trim())add('تنويم',a.no||('#'+a.id),'مفيش طبيب','inpatient','adm-'+a.id);
+  if(!String(a.dx||'').trim())add('تنويم',a.no||('#'+a.id),'مفيش تشخيص مبدئي','inpatient','adm-'+a.id);
+ });
+ let h='<div class=mtop><h3>🔎 بيانات ناقصة</h3>'
+  +'<button class="add sm" onclick="printDataGaps()">'+ICO.printer+' طباعة A4</button></div>'
+  +'<p class=hint>دي السجلات القديمة اللي ناقصة بيانات مطلوبة. النظام مش بيوقفها — بتفضل شغالة زي ما هي، وتصحّحها من هنا لما تحب.</p>';
+ h+='<div class=cards><div class=card><small>عدد النواقص</small><b>'+rows.length+'</b></div>';
+ ['مريض','صنف','أصل','فاتورة','تنويم'].forEach(k=>{const n=rows.filter(r=>r.kind===k).length;if(n)h+='<div class=card><small>'+k+'</small><b>'+n+'</b></div>'});
+ h+='</div>';
+ h+=rows.length?'<table class=ptbl><tr><th>النوع</th><th>السجل</th><th>الناقص</th><th></th></tr>'
+  +rows.slice(0,500).map(r=>'<tr><td>'+esc(r.kind)+'</td><td>'+esc(r.label)+'</td><td><b class=over>'+esc(r.what)+'</b></td>'
+   +'<td>'+(r.route&&r.route!==r.page?'<button class="add sm" onclick="go(\''+r.route+'\')">افتح</button>':'<button class="add sm grey" onclick="go(\''+r.page+'\')">افتح</button>')+'</td></tr>').join('')+'</table>'
+  :'<p class=hint>مفيش بيانات ناقصة — كل السجلات مكتملة.</p>';
+ return h;
+}
+window.printDataGaps=()=>{const s=store();
+ const rows=[];
+ (s.patients||[]).filter(p=>!p.deleted).forEach(p=>{const ph=String(p.phone||'').replace(/\D/g,'');
+  if(!ph||!/^01[0-9]{9}$/.test(ph))rows.push(['مريض',(p.name||'')+' — ملف '+(p.no||p.id),!ph?'مفيش تليفون':'تليفون مش 11 رقم']);});
+ (s.items||[]).filter(i=>!i.deleted).forEach(i=>{if(!(+i.sell>0))rows.push(['صنف',i.name||'—','سعر بيع صفر']);if(!(+i.min>0))rows.push(['صنف',i.name||'—','حد أدنى صفر']);});
+ (s.assets||[]).forEach(a=>{if(!(+a.cost>0))rows.push(['أصل',a.name||'—','قيمة صفر']);});
+ (s.invoices||[]).filter(v=>!v.canceled).forEach(v=>{if(!(invTotal(v)>0))rows.push(['فاتورة',v.no||('#'+v.id),'إجمالي صفر']);});
+ const body=PRINT.tbl([{t:'النوع'},{t:'السجل'},{t:'الناقص'}],rows.map(r=>[esc(r[0]),esc(r[1]),esc(r[2])]));
+ accPrint(PRINT.doc({title:'بيانات ناقصة',sub:s.cfg.name,meta:['التاريخ : '+fdate(TODAY())],body:body,
+  totals:[{k:'عدد النواقص',v:rows.length,grand:true}],signs:['مسؤول الجودة','مدير المستشفى']}),'بيانات ناقصة')};
 function VBoard(){bedsDefaultType();const s=store(),rows=boardRows(s),F=window.__boardF||{};
  const all=(s.beds||[]).filter(b=>!(b.deleted));
  const stAll=all.map(b=>bedStatus(s,b).k);
@@ -6015,6 +6078,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='lab-tests')return 'settings';
  if(r==='lab'||r.startsWith('lab-')||r.startsWith('labres-')||r==='labcrit'||r==='rep-lab')return 'lab';
  if(r==='invoices'||r==='inv-new'||r.startsWith('inv-'))return 'invoices';
+ if(r==='datagaps')return 'reports';
  if(r==='stock'||r==='item-new'||r.startsWith('item-')||r==='dispense'||r==='stocktake'||r==='count-new'||r.startsWith('count-')||r==='custody'||r==='custody-new'||r.startsWith('custody-'))return 'stock';
  if(r==='chat'||r.startsWith('chat')||r==='instrs'||r.startsWith('instr'))return 'chat';
  if(r==='reports'||r.startsWith('rep-')||r.startsWith('close-'))return 'reports';
@@ -6132,6 +6196,7 @@ function render(){applyUI();
 
  else if(route.startsWith('q-'))h=VQualityRec(+route.slice(2));
  else if(route==='board')h=VBoard();
+ else if(route==='datagaps')h=VDataGaps();
  else if(route==='banks')h=VBank();
  else if(route==='bank-log')h=VBankLog();
  else if(route==='att')h=VAtt();
@@ -6533,6 +6598,14 @@ window.pMark=v=>{const w=document.getElementById('newmarkw');if(!w)return;
 window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))return noPerm('patientEdit');
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
  const name=String(f.name||'').trim();if(!name)return warn('أدخل اسم المريض','الاسم');
+ /* 0.36.128: تليفون المريض 11 رقم يبدأ بـ 01، وتاريخ الميلاد مش في المستقبل.
+    0.36.129: القاعدة على الجديد أو اللي اتغير بس — السجلات القديمة الناقصة تتعدل عادي. */
+ const _ph0=String(f.phone||'').replace(/\D/g,'');
+ const _oldP=id?(pat(s,id)||{}):{};
+ const _oldPh=String(_oldP.phone||'').replace(/\D/g,'');
+ if(_ph0&&_ph0!==_oldPh&&!/^01[0-9]{9}$/.test(_ph0))return warn('التليفون لازم 11 رقم ويبدأ بـ 01 — اللي مكتوب: '+esc(String(f.phone||'')),'التليفون');
+ const _bd0=String(f.birth||'');
+ if(_bd0&&_bd0!==String(_oldP.birth||'')&&_bd0>TODAY())return warn('تاريخ الميلاد في المستقبل — اكتب تاريخ صح.','تاريخ الميلاد');
  const _before=id?Object.assign({},pat(s,id)||{}):{};
  let markaz=String(f.markaz||'').trim();
  if(markaz==='__new')markaz=String(f.newmark||'').trim();
@@ -7025,6 +7098,12 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
   const sv=(s.services||[]).find(x=>x.name===nm);
   return {name:nm,price:+l.price||0,qty:+l.qty||1,code:svcRevCode(s,sv),sid:sv?+sv.id:0}});
  if(!items.length)return warn('أضف خدمة واحدة على الأقل','الفاتورة');
+ /* 0.36.128: مفيش بند بسعر صفر من غير سبب، ومفيش فاتورة بإجمالي صفر */
+ {const _zero=items.filter(i=>!(+i.price>0));
+  if(_zero.length){const _ok=await ask('بنود بسعر صفر: '+_zero.map(i=>esc(i.name)).join(' · ')+'<br>لو دي مجانية أو على التأمين كمّل، وإلا صحّح السعر.','بند بسعر صفر','كمّل (مجاني/تأمين)');if(!_ok)return;}}
+ {const _sum=r2(items.reduce((t,i)=>t+r2((+i.price||0)*(+i.qty||1)),0));
+  const _net=r2(_sum-(+d.disc||0)-(d.ctOff?0:(+d.ctDisc||0))+(+d.vat||0));
+  if(!(_net>0))return warn('إجمالي الفاتورة صفر — أضف بند بسعر، أو قلّل الخصم.','إجمالي الفاتورة');}
  {const _ov=(invDraft.items||[]).filter(l=>l&&l.ctOver);
   if(_ov.length)return warn('الكمية أكبر من رصيد الباقة: '+_ov.map(l=>l.name+' (المتاح '+num(l.left||0)+')').join(' · ')+' — قلّل الكمية أو اعملها فاتورة منفصلة بالسعر العادي.','تجاوز حد الباقة')}
  if(d.editing){const ex=s.invoices.find(x=>x.id===+d.editing);
@@ -7242,9 +7321,13 @@ function VItem(id){const s=store();const isNew=!id;const it=isNew?null:item(s,id
   h+='</div>';
  }
  return h}
-window.itemSave=(ev,id)=>{ev.preventDefault();if(!canAct('stockEdit'))return noPerm('stockEdit');
+window.itemSave=async(ev,id)=>{ev.preventDefault();if(!canAct('stockEdit'))return noPerm('stockEdit');
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
  const name=String(f.name||'').trim();if(!name)return warn('أدخل اسم الصنف','الاسم');
+ /* 0.36.128: سعر البيع والحد الأدنى لازم أكبر من صفر، وسعر الشراء صفر بيسأل */
+ if(!(+f.sell>0))return warn('سعر البيع لازم يكون أكبر من صفر — ده سعر الصرف للمريض.','سعر البيع');
+ if(!(+f.min>0))return warn('الحد الأدنى لازم يكون أكبر من صفر — ده اللي بينبهك قبل ما الصنف يخلص.','الحد الأدنى');
+ if(!(+f.buy>0)){const _ok=await ask('سعر الشراء صفر — المخزون هيتحسب بتكلفة صفر والتقارير هتطلع غلط.<br>تحب تكمّل كده؟','سعر الشراء صفر','كمّل كده');if(!_ok)return;}
  let it=id?item(s,id):null;
  if(!it){it={id:nid(s,'items'),name,unit:'',cat:'',buy:0,sell:0,min:0,created:TODAY()};s.items.push(it)}
  it.name=name;it.unit=String(f.unit||'').trim();it.cat=String(f.cat||'').trim();
@@ -8349,7 +8432,9 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
  const creditT=insDue(s);
  const expTSum=r2(expT);
  const dues=patDues(s);
- let h='<div class=mtop><h3>📊 التقارير</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
+ let h='<div class=mtop><h3>📊 التقارير</h3><div class=fbtns style="margin:0">'
+  +'<button class="add grey" onclick="go(\'datagaps\')">🔎 بيانات ناقصة</button>'
+  +'<select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div></div>';
  h+='<div class=cards><div class=card><small>مبيعات '+mname(m)+'</small><b>'+num(sales)+'</b><small class=hint>'+invM.length+' فاتورة</small></div>'
   +'<div class=card><small>تحصيل '+mname(m)+'</small><b>'+num(collM)+'</b></div>'
   +'<div class=card><small>مصاريف نقدية '+mname(m)+'</small><b class="'+(expM?'over':'')+'">'+num(expM)+'</b>'

@@ -15,8 +15,9 @@
   var saveT = null, retryT = null, pollT = null, booted = false;
 
   /* ---------- أدوات ---------- */
-  var ARRS = ['patients', 'appts', 'invoices', 'pays', 'items', 'moves', 'expenses', 'closings', 'clinics', 'doctors', 'services', 'govs', 'departments', 'ors', 'beds', 'admissions', 'er', 'surgeries', 'orders', 'suppliers', 'purchases', 'employees', 'att', 'payrolls', 'payers', 'compPays', 'prepays', 'refunds', 'returns', 'charges', 'insPays', 'apprReq', 'assets', 'petty', 'pettyTx', 'quality', 'attPunch', 'auths', 'shiftAssign', 'shiftSwap', 'honor', 'locations', 'disposals'];
+  var ARRS = ['patients', 'appts', 'invoices', 'pays', 'items', 'moves', 'expenses', 'closings', 'clinics', 'doctors', 'services', 'govs', 'departments', 'ors', 'beds', 'admissions', 'er', 'surgeries', 'orders', 'suppliers', 'purchases', 'employees', 'att', 'payrolls', 'payers', 'compPays', 'prepays', 'refunds', 'returns', 'charges', 'insPays', 'apprReq', 'assets', 'petty', 'pettyTx', 'quality', 'attPunch', 'auths', 'shiftAssign', 'shiftSwap', 'honor', 'locations', 'disposals', 'purInv', 'maintOrders'];
   function colls() { try { return ARR; } catch (e) { return ARRS; } }
+  var WRITABLE;   /* 0.36.130: من /api/state — undefined = لسه ما وصلتش (مفيش إرسال)، null = مدير (كل حاجة) */
   function uid() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('') + Date.now().toString(36); }
   function hhmm() { var d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -116,8 +117,15 @@
 
   function buildPayload() {
     if (!S) return null;
+
     var ops = {}, del = {}, newIds = {};
+    /* 0.36.130: مفيش إرسال لمجموعة المستخدم مش من حقه يكتبها — كانت بترجع 403/409 وتضيّع الحفظ كله */
+    var _wr = WRITABLE;
     colls().forEach(function (c) {
+      /* 0.36.130: نبعت المجموعات المسموح بيها بس. لو القايمة لسه ما وصلتش، نبعت اللي السيرفر بعتهالنا فعلاً —
+         كده البيانات الافتراضية المحلية لمجموعات ممنوعة (حسابات/بنوك/بنود مصروف) ما تتبعتش وتضيّع الحفظ. */
+      if (_wr === undefined) { if (!SEEN[c]) return; }
+      else if (_wr && _wr.indexOf(c) < 0) return;
       var b = BASE.get(c) || new Map();
       var cur = new Map();
       (S[c] || []).forEach(function (r) { cur.set(+r.id, JSON.stringify(r)); });
@@ -252,6 +260,10 @@
       frozen = null; sending = false; failN = 0;
       applyAcked(p);
       VER = +r.version || VER;
+      /* 0.36.130: لو السيرفر خطّى كوليكشنز مش من حق المستخدم، بنقوله — والباقي بيتحفظ عادي */
+      /* 0.36.130: كوليكشنز مش من حق المستخدم بتتخطى بصمت (بيانات داخلية زي الحسابات والبنوك)
+         — الحفظ بيكمل عادي، والمنع الحقيقي للأفعال الحساسة بيرجع 403 برسالة واضحة. */
+      if (r.skipped && r.skipped.length) { try { console.warn('skipped (not permitted): ' + r.skipped.join(', ')); } catch (e) {} }
       if (r.fixed && r.fixed.length) {
         r.fixed.forEach(function (f) {
           var inv = (S.invoices || []).filter(function (v) { return +v.id === +f.id; })[0];
@@ -383,6 +395,7 @@
       VER = +r.version || 0;
       if (r.lan && r.lan.length) LAN = r.lan;
       if (+r.port) SPORT = +r.port;
+      WRITABLE = (r.writable === undefined) ? undefined : r.writable;
       var changed = mergeRemote(r.state);
       if (changed && full !== false) safeRender();
       if (mode === 'bad') okBar();

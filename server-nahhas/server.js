@@ -779,7 +779,7 @@ const COLL_PAGES = {
   govs: ['settings', 'patients'],
   departments: ['settings', 'hr'],
   ors: ['or', 'settings'],
-  beds: ['inpatient', 'settings'],
+  beds: ['inpatient', 'settings', 'board'],
   admissions: ['inpatient', 'nursing', 'er'],
   er: ['er', 'inpatient'],
   surgeries: ['or'],
@@ -811,7 +811,20 @@ const COLL_PAGES = {
   custody: ['stock'],
   chatGroups: ['chat'],
   msgs: ['chat'],
-  instrs: ['chat']
+  instrs: ['chat'],
+  /* 0.36.130: مجموعات كانت بتترفض لأنها مش معروفة للسيرفر */
+  poRecvs: ['materials', 'stock'],
+  rfqs: ['materials'],
+  rfqQuotes: ['materials'],
+  preqs: ['materials', 'stock'],
+  supPays: ['materials', 'accounts'],
+  ctTypes: ['ct', 'settings'],
+  subs: ['ct', 'mkt'],
+  mktItems: ['mkt'],
+  mktTasks: ['mkt'],
+  mealTpl: ['meals'],
+  meals: ['meals'],
+  soap: ['patients', 'nursing']
 };
 /* بيانات مرجعية كل الشاشات محتاجاها (مش فيها بيانات مرضى ولا فلوس) */
 const CORE_COLLS = ['cfg', 'govs', '_id', 'clinics', 'doctors', 'services', 'departments', 'units', 'items'];
@@ -854,6 +867,10 @@ function actViolations(u, b){
   const out = [], del = b.del || {}, ops = b.ops || {};
   const push = (act, why) => out.push({ act: act, why: why });
   for(const coll in del) for(const id of (del[coll] || [])){
+    /* 0.36.128: حذف ملف مريض للمدير بس — الملف بيشيل فواتير وزيارات ورصيد */
+    if(coll === 'patients' && !(u.role === 'admin' || u.role === 'dev')){
+      push('patientDel', 'حذف ملف مريض — للمدير بس (أو اعمل له أرشفة)'); continue;
+    }
     const act = DEL_ACT[coll];
     if(act && !hasAct(u, act)) push(act, (ACT_NAME[act] || act) + ' — حذف ' + coll + ' #' + id);
   }
@@ -1586,7 +1603,9 @@ async function handleApi(req, res, url) {
   }
   if (p === '/api/address') return send(res, 200, { ok: true, lan: lanAddresses(), port: (server.address() || {}).port || PORT0 });
 
-  if (p === '/api/state') return send(res, 200, { ok: true, version: getVer(), state: filterState(a.u, fullState()), lan: lanAddresses(), port: (server.address() || {}).port || PORT0 });
+  if (p === '/api/state') return send(res, 200, { ok: true, version: getVer(), state: filterState(a.u, fullState()), lan: lanAddresses(), port: (server.address() || {}).port || PORT0,
+    /* 0.36.130: المجموعات اللي المستخدم ده يقدر يكتب فيها — العميل بيبعت الفروق عليها بس */
+    writable: (a && isAdmin(a.u)) ? null : Object.keys(COLL_PAGES).filter(c => canColl(a.u, c)).concat(['audit']) });
 
   /* ---------- تحديث البرنامج (0.10.0) ---------- */
   if (p === '/api/update/check' && m === 'POST') {
@@ -1727,18 +1746,49 @@ async function handleApi(req, res, url) {
     // منع تصادم الأرقام بين الأجهزة
     /* صلاحيات الكتابة: ممنوع تكتب في مجموعة مش من حقك */
     if (!isAdmin(a.u)) {
-      const bad = [];
-      for (const coll in (b.ops || {})) if (!canColl(a.u, coll)) bad.push(coll);
-      for (const coll in (b.del || {})) if (!canColl(a.u, coll)) bad.push(coll);
+      /* 0.36.130: الحفظ ما بيضيعش كله عشان كوليكشن واحد مش من حق المستخدم.
+         الكوليكشنز المرفوضة بتتشال من الطلب، والباقي بيتحفظ، والرد بيرجّع قايمة «skipped»
+         عشان الشاشة تقول للمستخدم إيه اللي اتخطى. أي فعل حساس (خصم/حذف/سعر/تقفيل/رد/مخزون/مصروف)
+         لسه بيترفض بـ403 من فحص الفعل اللي تحت. */
+      const skipped = [], denied = [];
+      const _allowAny = [];   /* 0.36.130: مجموعات مسموحة لأي مستخدم (فاضية حاليًا) */
+      const _recExists = (coll, id) => { try { return !!st('SELECT 1 x FROM rec WHERE coll=? AND id=?').get(String(coll), +id); } catch (e) { return false; } };
+      /* مجموعة مش من حق المستخدم:
+         · لو كل اللي باعته سجلات موجودة عنده على السيرفر (بيانات داخلية زي الحسابات والبنوك) → بتتخطى بصمت والحفظ بيكمل.
+         · لو بيحاول يعمل سجل جديد أو يمسح → 403 برسالة واضحة. */
+      for (const coll in (b.ops || {})) {
+        if (_allowAny.includes(coll) || canColl(a.u, coll)) continue;
+        const rows = b.ops[coll] || [];
+        const allKnown = rows.length > 0 && rows.every(r => r && r.id != null && _recExists(coll, r.id));
+        if (allKnown) { skipped.push(coll); delete b.ops[coll]; if (b.newIds) delete b.newIds[coll]; }
+        else denied.push(coll);
+      }
+      for (const coll in (b.del || {})) if (!_allowAny.includes(coll) && !canColl(a.u, coll)) denied.push(coll);
       const meta = b.meta || {};
       const pages = userPages(a.u) || [];
-      if (meta.cfg && !pages.includes('settings')) bad.push('cfg');
-      if (meta.govs && !pages.includes('settings')) bad.push('govs');
-      if (bad.length) {
-        const uniq = Array.from(new Set(bad));
+      /* عدّادات الأرقام (fileno/invno/…) بتتحدث لأي مستخدم من غير صلاحية الإعدادات —
+         من غيرها إنشاء مريض أو فاتورة كان بيرجع 403 ويفشل الحفظ كله. أي إعداد تاني لازم صلاحية. */
+      if (meta.cfg && !pages.includes('settings')) {
+        const _picked = {}, _other = [];
+        for (const k in meta.cfg) { if (/no$/i.test(k) && typeof meta.cfg[k] === 'number') _picked[k] = meta.cfg[k]; else _other.push(k); }
+        delete b.meta.cfg;
+        if (Object.keys(_picked).length) b._cfgCounters = _picked;
+        /* أي إعداد حقيقي (مش عدّاد رقم) بيتخطى بصمت — شاشة الإعدادات أصلاً مش متاحة لغير المدير،
+           والعميل بيعمل تعديلات محلية على cfg (زي أنواع الغرف الافتراضية) مش المفروض تفشل الحفظ. */
+        if (_other.length) skipped.push('cfg');
+      }
+      if (meta.govs && !pages.includes('settings')) denied.push('govs');
+      if (denied.length) {
+        const uniq = Array.from(new Set(denied));
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyWrite', uniq.join(',')); } catch (_) {}
         log('deny write', a.u.u, uniq.join(','));
         return send(res, 403, { ok: false, error: 'مش من حقك تعدّل: ' + uniq.join('، ') });
+      }
+      if (skipped.length) {
+        const uniq = Array.from(new Set(skipped));
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'skipWrite', uniq.join(',')); } catch (_) {}
+        log('skip write', a.u.u, uniq.join(','));
+        b._skipped = uniq;
       }
       /* 0.36.123: فحص الفعل نفسه (خصم/حذف/تقفيل/رد/سعر/مخزون/مصروف) */
       const vActs = actViolations(a.u, b);
@@ -1816,13 +1866,14 @@ async function handleApi(req, res, url) {
         for (const coll in (b.del || {})) for (const id of b.del[coll]) { dl.run(String(coll), +id); n++; }
         const meta = b.meta || {};
         if (meta.cfg) metaSet('cfg', meta.cfg);
+        else if (b._cfgCounters) { const _c = metaGet('cfg') || {}; for (const k in b._cfgCounters) _c[k] = b._cfgCounters[k]; metaSet('cfg', _c); }
         if (meta.govs) metaSet('govs', meta.govs);
         if (meta.ids) metaSet('_id', meta.ids);
         const fixed = fixInvoiceNumbers();
         const version = bumpVer();
         st('INSERT INTO saves(save_id,at) VALUES(?,?)').run(saveId, nowISO());
         st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'save', JSON.stringify({ n, version, fixed: fixed.length }));
-        return { ok: true, version, fixed, snapshot: preSnap || undefined };
+        return { ok: true, version, fixed, snapshot: preSnap || undefined, skipped: (b._skipped && b._skipped.length) ? b._skipped : undefined };
       });
     } catch (e) {
       log('save error:', e.message);
