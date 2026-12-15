@@ -25,6 +25,35 @@ const OPEN_BROWSER = !process.argv.includes('--no-open');
 
 fs.mkdirSync(DATA, { recursive: true });
 const DBF = path.join(DATA, 'nahhas.db');
+/* 0.36.88: لو التحديث ساب قاعدة فاضية، بنرجّع بيانات ما قبل التحديث تلقائيًا قبل أي فتح */
+let AUTORESTORE = null;
+try {
+  const expF = path.join(DATA, 'update', 'expect.json');
+  if (fs.existsSync(expF)) {
+    let exp = null; try { exp = JSON.parse(fs.readFileSync(expF, 'utf8')); } catch (_) { }
+    const cur = fs.existsSync(DBF) ? dbCountsOf(DBF) : { rows: 0, users: 0 };
+    if (exp && +exp.rows > 0 && cur && cur.rows < +exp.rows) {
+      const cands = [];
+      try {
+        for (const f of fs.readdirSync(path.join(DATA, 'backups'))) {
+          const q = path.join(DATA, 'backups', f, 'nahhas.db');
+          if (fs.existsSync(q)) cands.push(q);
+        }
+      } catch (_) { }
+      cands.sort().reverse();
+      for (const q of cands) {
+        const c = dbCountsOf(q);
+        if (!c || c.rows < +exp.rows) continue;
+        try { if (fs.existsSync(DBF)) fs.copyFileSync(DBF, DBF + '.empty-' + Date.now()); } catch (_) { }
+        fs.copyFileSync(q, DBF);
+        try { fs.rmSync(DBF + '-wal', { force: true }); } catch (_) { }
+        try { fs.rmSync(DBF + '-shm', { force: true }); } catch (_) { }
+        AUTORESTORE = { from: q, rows: c.rows, expected: +exp.rows, at: new Date().toISOString() };
+        break;
+      }
+    }
+  }
+} catch (e) { console.error('auto-restore failed:', e.message); }
 const db = new DatabaseSync(DBF);
 db.exec('PRAGMA journal_mode=WAL');
 db.exec('PRAGMA synchronous=FULL');
@@ -767,9 +796,56 @@ function sendFile(res, f) {
     res.end(buf);
   });
 }
+/* 0.36.88: مانع الإقلاع — الحالة الوحيدة: قاعدة فاضية بعد تحديث وكان فيه بيانات */
+function dbGuardOn() {
+  try {
+    if (!DB_WARN || DB_WARN.kind !== 'after-update') return false;
+    const ack = metaGet('dbWarnAck');
+    if (ack && ack.at && ack.expected === (DB_WARN.expected && DB_WARN.expected.rows)) return false;
+    return true;
+  } catch (e) { return false; }
+}
+function escHtml(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function warnPage() {
+  const w = DB_WARN || {};
+  const exp = (w.expected && w.expected.rows) || 0;
+  const rows = (w.others || []).map(o =>
+    '<tr><td dir=ltr style="padding:6px;border-bottom:1px solid #eee;font-size:12px">' + escHtml(o.file) + '</td>'
+    + '<td style="padding:6px;border-bottom:1px solid #eee">' + o.rows + ' سجل</td>'
+    + '<td style="padding:6px;border-bottom:1px solid #eee">' + escHtml(String(o.at || '').slice(0, 16).replace('T', ' ')) + '</td>'
+    + '<td style="padding:6px;border-bottom:1px solid #eee"><button onclick="useDb(' + JSON.stringify(o.file).replace(/"/g, '&quot;') + ')" style="padding:6px 10px;cursor:pointer">افتح القاعدة دي</button></td></tr>').join('');
+  return '<!doctype html><html lang=ar dir=rtl><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">'
+    + '<title>تحذير: قاعدة بيانات فاضية</title><style>body{font-family:system-ui,Segoe UI,Tahoma,sans-serif;background:#fff5f5;color:#111;margin:0;padding:24px}'
+    + '.box{max-width:900px;margin:auto;background:#fff;border:2px solid #B42318;border-radius:12px;padding:20px}'
+    + 'h1{color:#B42318;font-size:20px;margin:0 0 10px}p{line-height:1.7;margin:8px 0}table{width:100%;border-collapse:collapse;margin-top:10px}'
+    + 'button{font:inherit;border-radius:8px;border:1px solid #B42318;background:#B42318;color:#fff;padding:8px 14px;cursor:pointer}'
+    + 'button.sec{background:#fff;color:#B42318}input{font:inherit;padding:6px;border:1px solid #ccc;border-radius:6px;width:160px}'
+    + '.row{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}.muted{color:#666;font-size:13px}</style></head><body><div class=box>'
+    + '<h1>⚠ البرنامج فتح قاعدة بيانات فاضية بعد تحديث — كان متوقع ' + exp + ' سجل.</h1>'
+    + '<p><b>متسجلش أي بيانات هنا.</b> القاعدة الحالية: <span dir=ltr style="font-size:12px">' + escHtml(w.db || DBF) + '</span> — فيها ' + (w.rows || 0) + ' سجل.</p>'
+    + ((w.others || []).length
+      ? '<p>فيه قواعد بيانات تانية فيها بيانات على الجهاز. اختار واحدة عشان البرنامج يشتغل عليها (بيتعمل نسخة أمان من الحالية الأول):</p>'
+        + '<table><tr><th style="text-align:right;padding:6px">المسار</th><th style="text-align:right;padding:6px">السجلات</th><th style="text-align:right;padding:6px">آخر تعديل</th><th></th></tr>' + rows + '</table>'
+      : '<p>مفيش قاعدة بيانات تانية فيها بيانات اتلقيت جانب البرنامج. هات ملف <b>nahhas.db</b> من النسخة الاحتياطية (فلاشة أو <span dir=ltr>data\backups</span>) وحطه في فولدر <span dir=ltr>data</span> والسيرفر مقفول.</p>')
+    + '<div class=row><button class=sec onclick="rollback()">↩ رجوع للنسخة السابقة</button></div>'
+    + '<div class=row><input id=cf placeholder="اكتب: متأكد" ><button class=sec onclick="accept()">أنا متأكد إن دي قاعدة جديدة فعلاً — كمّل</button></div>'
+    + '<p class=muted id=msg></p>'
+    + '<script>'
+    + 'function msg(t){document.getElementById("msg").textContent=t||""}'
+    + 'async function post(p,b){const r=await fetch(p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b||{})});let j={};try{j=await r.json()}catch(e){};return j}'
+    + 'async function useDb(f){if(!confirm("هيتم فتح القاعدة دي:\n"+f+"\n\nنسخة أمان من القاعدة الحالية بتتعمل الأول. تكمل؟"))return;msg("بيحوّل…");const j=await post("/api/db/use",{file:f});if(j.ok){location.reload()}else msg(j.error||"فشل")}'
+    + 'async function rollback(){if(!confirm("هرجع لملفات وبيانات النسخة السابقة. تكمل؟"))return;msg("بيرجع…");const j=await post("/api/db/rollback",{});if(j.ok){msg("تم — البرنامج بيعيد التشغيل");setTimeout(()=>location.reload(),6000)}else msg(j.error||"فشل")}'
+    + 'async function accept(){const v=document.getElementById("cf").value.trim();if(v!=="متأكد"){msg("اكتب كلمة: متأكد");return}const j=await post("/api/db/accept",{word:v});if(j.ok){location.reload()}else msg(j.error||"فشل")}'
+    + '</script></div></body></html>';
+}
 function serveStatic(req, res, u) {
   let p = decodeURIComponent(String(u).split('?')[0]);
   if (p === '/' || p === '') p = '/index.html';
+  if (dbGuardOn() && (p === '/index.html' || /\.html?$/i.test(p) || !path.extname(p))) {
+    const b = Buffer.from(warnPage(), 'utf8');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': b.length });
+    return res.end(b);
+  }
   const f = path.normalize(path.join(PUB, p));
   if (!f.startsWith(PUB)) { res.writeHead(403); return res.end('forbidden'); }
   fs.stat(f, (e, s) => {
@@ -814,6 +890,12 @@ async function handleApi(req, res, url) {
   const p = url.pathname;
   const m = req.method.toUpperCase();
 
+  if (dbGuardOn() && p === '/api/save') {
+    return send(res, 503, { ok: false, error: 'db-guard', msg: 'البرنامج واقف: قاعدة بيانات فاضية بعد تحديث — افتح الشاشة الرئيسية واختار القاعدة الصح' });
+  }
+  if (p === '/api/db/info') {
+    return send(res, 200, { ok: true, guard: dbGuardOn(), warn: DB_WARN });
+  }
   if (p === '/api/hello') {
     return send(res, 200, { app: 'nahhas-server', ver: APP_VER, setup: usersCount() === 0, users: usersCount(), dbWarn: DB_WARN, time: nowISO() });
   }
@@ -860,6 +942,45 @@ async function handleApi(req, res, url) {
 
   const firstRunUsers = (p === '/api/users' && m === 'POST' && usersCount() === 0);
   const a = firstRunUsers ? { tok: '', u: { u: 'setup', role: 'admin' } } : auth(req);
+  if (p === '/api/db/use' && m === 'POST') {
+    const _who = (a && a.u && a.u.u) || 'local';
+    if (!(a && isAdmin(a.u)) && !dbGuardOn()) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    const b = await readBody(req);
+    const f = String(b.file || '');
+    const cand = (DB_WARN && DB_WARN.others || []).find(o => o.file === f);
+    if (!cand) return send(res, 400, { ok: false, error: 'المسار مش في القائمة' });
+    try {
+      const bak = DBF + '.before-switch-' + Date.now();
+      try { fs.copyFileSync(DBF, bak); } catch (_) { }
+      db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+      try { db.close(); } catch (_) { }
+      fs.copyFileSync(f, DBF);
+      try { fs.rmSync(DBF + '-wal', { force: true }); } catch (_) { }
+      try { fs.rmSync(DBF + '-shm', { force: true }); } catch (_) { }
+      try { fs.rmSync(path.join(DATA, 'update', 'expect.json'), { force: true }); } catch (_) { }
+      log('db switched to ' + f + ' by ' + _who + ' (backup ' + bak + ')');
+      setTimeout(() => process.exit(0), 600);
+      return send(res, 200, { ok: true, from: f, restart: true });
+    } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+  }
+  if (p === '/api/db/accept' && m === 'POST') {
+    const _who = (a && a.u && a.u.u) || 'local';
+    if (!(a && isAdmin(a.u)) && !dbGuardOn()) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    const b = await readBody(req);
+    if (String(b.word || '').trim() !== 'متأكد') return send(res, 400, { ok: false, error: 'اكتب كلمة التأكيد' });
+    try {
+      metaSet('dbWarnAck', { at: nowISO(), by: _who, expected: (DB_WARN && DB_WARN.expected && DB_WARN.expected.rows) || 0 });
+      st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), _who, 'dbWarnAccept', JSON.stringify({ expected: DB_WARN && DB_WARN.expected }));
+      fs.rmSync(path.join(DATA, 'update', 'expect.json'), { force: true });
+    } catch (e) { }
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/db/rollback' && m === 'POST') {
+    const _who = (a && a.u && a.u.u) || 'local';
+    if (!(a && isAdmin(a.u)) && !dbGuardOn()) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    try { const r = await updater.rollback({ port: (server.address() || {}).port || PORT0, who: _who }); return send(res, 200, Object.assign({ ok: true }, r)); }
+    catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+  }
   if (!a) return send(res, 401, { ok: false, error: 'مش مسجل دخول' });
 
   if (p === '/api/logout' && m === 'POST') {
@@ -881,7 +1002,8 @@ async function handleApi(req, res, url) {
         blocked: !!d.blocked, agent: d.agent || '', sessions: st('SELECT COUNT(*) c FROM sess_dev WHERE fp=?').get(d.fp).c })) });
   }
   if (p === '/api/devices/action' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    const _who = (a && a.u && a.u.u) || 'local';
+    if (!(a && isAdmin(a.u)) && !dbGuardOn()) return send(res, 403, { ok: false, error: 'للمدير بس' });
     const b = await readBody(req);
     const fp = String(b.fp || '');
     const act = String(b.action || '');
@@ -1114,7 +1236,8 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/diag') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    const _who = (a && a.u && a.u.u) || 'local';
+    if (!(a && isAdmin(a.u)) && !dbGuardOn()) return send(res, 403, { ok: false, error: 'للمدير بس' });
     const counts = {};
     let total = 0;
     for (const r of st('SELECT coll, COUNT(*) c FROM rec GROUP BY coll').all()) { counts[r.coll] = r.c; total += r.c; }
@@ -1625,6 +1748,13 @@ let DB_WARN = null;
 function bootDbCheck() {
   try {
     const rows = st('SELECT COUNT(*) c FROM rec').get().c, us = st('SELECT COUNT(*) c FROM users').get().c;
+    if (AUTORESTORE && rows > 0) {
+      DB_WARN = null;
+      log('!! AUTO-RESTORED data after update: from ' + AUTORESTORE.from + ' rows=' + rows + ' (expected ' + AUTORESTORE.expected + ')');
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'system', 'autoRestoreData', JSON.stringify(AUTORESTORE)); } catch (_) { }
+      try { fs.rmSync(path.join(DATA, 'update', 'expect.json'), { force: true }); } catch (_) { }
+      return;
+    }
     const expF = path.join(DATA, 'update', 'expect.json');
     let exp = null; try { exp = JSON.parse(fs.readFileSync(expF, 'utf8')); } catch (_) { }
     if (rows > 0 || us > 0) {
