@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.109';
+const APP_VER='0.36.110';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2133,10 +2133,23 @@ async function bkUnseal(p){
  return raw}
 window.bkUnseal=bkUnseal;
 const bkImpKey=(bytes,usage)=>crypto.subtle.importKey('raw',bytes,{name:'AES-GCM'},false,usage);
+/* 0.36.110: ضغط gzip قبل التشفير على الويب (لو المتصفح بيدعمه) وفك الضغط وقت الاسترجاع */
+async function bkGzBytes(bytes){
+ try{if(!window.CompressionStream)return null;
+  const cs=new CompressionStream('gzip');
+  const w=cs.writable.getWriter();w.write(bytes);w.close();
+  return new Uint8Array(await new Response(cs.readable).arrayBuffer())}catch(e){return null}}
+async function bkUnGzBytes(bytes){
+ try{if(!window.DecompressionStream)return bytes;
+  const ds=new DecompressionStream('gzip');
+  const w=ds.writable.getWriter();w.write(bytes);w.close();
+  return new Uint8Array(await new Response(ds.readable).arrayBuffer())}catch(e){return bytes}}
 async function bkDecrypt(rawKey,p){try{
  const key=await bkImpKey(rawKey,['decrypt']);
  const buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:bkUnb64(p.iv)},key,bkUnb64(p.ct));
- return JSON.parse(new TextDecoder().decode(buf))}catch(e){return null}}
+ let bytes=new Uint8Array(buf);
+ if(p.gz)bytes=await bkUnGzBytes(bytes);
+ return JSON.parse(new TextDecoder().decode(bytes))}catch(e){return null}}
 /* إعداد مرة واحدة: كلمة سر البرنامج + مفتاح عشوائي + كود الاسترجاع */
 window.bkSetup=async()=>{
  if(!bkHasCrypto())return warn('التشفير محتاج البرنامج يفتح من https أو localhost أو من نسخة الديسكتوب.','النسخة المشفّرة');
@@ -2182,8 +2195,11 @@ window.backupNow=async()=>{
  let users=null;try{users=u?JSON.parse(u):null}catch(e){}
  const payload={app:'el-nahas-hmis',ver:APP_VER,at:new Date().toISOString(),data:s,users};
  const iv=crypto.getRandomValues(new Uint8Array(12));
- const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(payload)));
+ const raw=new TextEncoder().encode(JSON.stringify(payload));
+ const gz=await bkGzBytes(raw);
+ const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,gz||raw);
  const head={app:'el-nahas-hmis',enc:'AES-GCM',iv:bkB64(iv),ver:APP_VER,at:payload.at,ct:bkB64(ct)};
+ if(gz)head.gz=1;
  let w=null;try{w=JSON.parse(localStorage.getItem(BKW)||'null')}catch(e){}
  if(w)head.pw=w;
  const name='nahhas-backup-'+bkStamp()+'.nhbak';

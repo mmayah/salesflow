@@ -272,6 +272,8 @@ function bkRestoreBuf(buf, pass, who) {
       data = bk.decrypt(data, pw);
     }
   }
+  /* 0.36.110: لو الملف مضغوط gzip من غير تشفير، بنفك الضغط الأول */
+  if (bk.isPlainGz && bk.isPlainGz(data)) { try { data = bk.gunzip(data); } catch (e) { throw new Error('الملف المضغوط تالف'); } }
   if (data.length > 3 && data.slice(0, 1).toString('utf8') === '{') {
     let payload = null;
     try { payload = JSON.parse(data.toString('utf8')); } catch (e) { throw new Error('الملف تالف'); }
