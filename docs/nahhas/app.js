@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.75';
+const APP_VER='0.36.76';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -36,7 +36,7 @@ function wordsInt(n){if(n===0)return 'صفر';const p=[];
  if(m)p.push(grp(m,'مليون','مليونان','ملايين'));
  if(th)p.push(grp(th,'ألف','ألفان','آلاف'));
  if(r)p.push(w999(r));return p.join(' و')}
-/* 0.36.75: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
+/* 0.36.76: صياغة عربية صح — جنيه واحد · جنيهان · جنيهات · جنيهاً · قرش/قرشان/قروش/قرشاً */
 function tafMoney(n,one,two,pl,acc){
  if(n===1)return one+' واحد';
  if(n===2)return two;
@@ -260,7 +260,7 @@ function applyRetCredit(s,pid){
   const u=r2(Math.min(cred,d));v.retUse=r2(retUseOf(v)+u);cred=r2(cred-u);used=r2(used+u)}
  return used}
 const isCash=v=>!v.payer||v.payer==='cash';
-/* 0.36.75: استلام المخزون مش مصروف نقدي — شراء بالأجل لحد السداد. الإهلاك كمان مش نقدي. */
+/* 0.36.76: استلام المخزون مش مصروف نقدي — شراء بالأجل لحد السداد. الإهلاك كمان مش نقدي. */
 const NONCASH_SRC=['po','dep'];
 const isCashExp=e=>NONCASH_SRC.indexOf(String((e&&e.src)||''))<0;
 function expSplit(s,pred){let cash=0,credit=0;
@@ -385,7 +385,7 @@ const PRINT={
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
-  /* 0.36.75: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
+  /* 0.36.76: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
   if(o.title)h+='<div class=doc-ttl>'+esc(o.title)+'</div>';
   if(o.sub)h+='<div class=doc-sub>'+esc(o.sub)+'</div>';
   if(o.meta&&o.meta.length)h+='<div class=inv-line>'+o.meta.map(m=>'<div>'+m+'</div>').join('')+'</div>';
@@ -395,7 +395,7 @@ const PRINT={
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot||('اطبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
-  /* 0.36.75: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
+  /* 0.36.76: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
   try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc((store().cfg||{}).name||'')+(o.title?' — '+esc(o.title):'')+'</div>';
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>';
@@ -788,9 +788,11 @@ function stayCount(fromISO,toISO){
  const dayA=new Date(a.getFullYear(),a.getMonth(),a.getDate()),dayB=new Date(b.getFullYear(),b.getMonth(),b.getDate());
  const days=Math.max(0,Math.round((dayB-dayA)/86400000));
  return {nights:Math.max(1,days),days:days}}
-/* 0.36.75: نص الليالي بالعربي السليم + تطبيق الخروج في مكان واحد */
+/* 0.36.76: نص الليالي بالعربي السليم + تطبيق الخروج في مكان واحد */
 const nightsTxt=n=>{n=+n||0;return n===1?'ليلة واحدة':n===2?'ليلتان':num(n)+' ليالي'};
 function admNightsNow(a){return stayCount(a.atInISO||a.dateIn,a.atOutISO||new Date().toISOString()).nights}
+const _finTxt=(s,a)=>{const v=a.finalInv?(s.invoices||[]).find(x=>+x.id===+a.finalInv):null;
+ return v?' — فاتورة نهائية '+v.no+' بـ '+num(invTotal(v))+' ج':''};
 function admApplyDischarge(s,a,iso){
  const st=stayCount(a.atInISO||a.dateIn,iso);
  a.status='discharged';a.dateOut=TODAY();a.atOut=NOWT();a.atOutISO=iso;
@@ -804,6 +806,8 @@ function admApplyDischarge(s,a,iso){
     by:(curUser()||{}).name||(curUser()||{}).u||''})});
   a.stayAmt=r2(per.reduce((t,x)=>t+x.amt,0))}catch(e){}
  if(Array.isArray(a.periods)&&a.periods.length){const lp=a.periods[a.periods.length-1];if(lp&&!lp.to)lp.to=iso}
+ /* 0.36.76: الخروج بيعمل فاتورة نهائية بكل خدمة لسه ما اتحسبتش على فاتورة — مفيش خدمة تتنسى */
+ try{const inv=billUnbilled(s,a.patient,'فاتورة خروج — تنويم '+a.no,a.dateIn);if(inv)a.finalInv=inv.id}catch(e){}
  return st}
 /* إجمالي الإقامة: كل فترة (غرفة) بسعرها وعدد لياليها */
 function stayPeriods(s,a,toISO){
@@ -935,12 +939,12 @@ window.admDischarge=async id=>{const s=store(),a=(s.admissions||[]).find(x=>x.id
   overBy=String(why).trim()}
  if(!(await ask('المريض هيخرج والسرير هيفضل فاضي.','إخلاء المريض؟','إخلاء')))return;
  const iso=new Date().toISOString();
- /* 0.36.75: الخروج بقى في دالة واحدة — نفس الحساب من أي زر */
+ /* 0.36.76: الخروج بقى في دالة واحدة — نفس الحساب من أي زر */
  const st=admApplyDischarge(s,a,iso);
  if(overBy){a.dischargeOverride={reason:overBy,by:(curUser()||{}).name||(curUser()||{}).u||'',at:NOWT(),due:due};
   AUD('edit','تنويم',a.id,'خروج على مسؤولية المدير — مستحقات '+num(due)+' ج — السبب: '+overBy)}
  AUD('edit','تنويم',a.id,'خروج المريض — '+st.nights+' ليلة / '+st.days+' يوم');
- save(s);render();toast('تم الإخلاء — '+st.nights+' ليلة / '+st.days+' يوم')};
+ save(s);render();toast('تم الإخلاء — '+st.nights+' ليلة / '+st.days+' يوم'+_finTxt(s,a))};
 
 /* ===== الطوارئ ===== */
 function VER(){const s=store(),list=(s.er||[]).slice().sort((a,b)=>String(b.arrived).localeCompare(String(a.arrived)));
@@ -1854,7 +1858,7 @@ function expSet(s,kind,ref,amt,text,date){
   cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.expenses.push(e);return e}
 
-/* ---------- نسخة احتياطية مشفّرة (0.36.75) ---------- */
+/* ---------- نسخة احتياطية مشفّرة (0.36.76) ---------- */
 const BKK='nahhas.bkkey', BKC='nahhas.bkcode', BKP='nahhas.bkpass', BKW='nahhas.bkwrap';
 const BKMINPASS=8, BKITER=150000, BKABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const bkHasCrypto=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
@@ -2120,7 +2124,7 @@ window.supSave=(e,id)=>{e.preventDefault();if(!canAct('supplierEdit'))return toa
  x.name=name;x.contact=String(f.contact||'').trim();x.phone=String(f.phone||'').trim();
  x.address=String(f.address||'').trim();x.open=r2(f.open);x.notes=String(f.notes||'').trim();
  AUD('edit','مورد',x.id,'تعديل بيانات '+x.name);save(s);render();toast('اتحفظت بيانات المورد')};
-/* ===== 0.36.75: سندات صرف الموردين · توزيع الدفعات · أعمار المديونيات ===== */
+/* ===== 0.36.76: سندات صرف الموردين · توزيع الدفعات · أعمار المديونيات ===== */
 const METH={cash:'نقدي',transfer:'تحويل بنكي',cheque:'شيك'};
 const methTxt=k=>METH[k]||'نقدي';
 const pvNo=s=>{const n=(s.supPays||[]).reduce((m,v)=>Math.max(m,+(String(v.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'PV-'+String(n).padStart(4,'0')};
@@ -2256,7 +2260,7 @@ window.printSupPays=id=>{const s=store(),L=supPayList(s,id==null?null:id);
   +(L.length?'':'<p class=hint>لا توجد سندات.</p>');
  accPrint(PRINT.doc({title:'سجل سندات صرف الموردين',
   meta:['التاريخ : '+fdate(TODAY()),'عدد السندات : '+L.length],body:body}),'سجل السندات')};
-/* ===== 0.36.75: طلب عرض سعر (RFQ) ومقارنة العروض ===== */
+/* ===== 0.36.76: طلب عرض سعر (RFQ) ومقارنة العروض ===== */
 const rfqNo=s=>{const n=(s.rfqs||[]).reduce((m,x)=>Math.max(m,+(String(x.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'RFQ-'+String(n).padStart(4,'0')};
 const rfqObj=(s,id)=>(s.rfqs||[]).find(x=>x.id===+id);
 const rfqQuotesOf=(s,id)=>(s.rfqQuotes||[]).filter(q=>+q.rfq===+id);
@@ -2429,7 +2433,7 @@ window.printRfq=id=>{const s=store(),r=rfqObj(s,id);if(!r)return;
   meta:['التاريخ : '+fdate(r.date)].concat(r.needBy?['مطلوب التوريد قبل : '+fdate(r.needBy)]:[])
     .concat(r.dueDate?['آخر موعد لاستلام العروض : '+fdate(r.dueDate)]:[]),
   body:body,signs:['المشتريات','المدير']}),'طلب عرض سعر '+r.no)};
-/* ===== 0.36.75: طلب شراء داخلي من الأقسام ===== */
+/* ===== 0.36.76: طلب شراء داخلي من الأقسام ===== */
 const PR_ST={pending:'مستني اعتماد',approved:'معتمد',rejected:'مرفوض',converted:'اتحول لأمر شراء',cancelled:'ملغي'};
 const prNo=s=>{const n=(s.preqs||[]).reduce((m,x)=>Math.max(m,+(String(x.no||'').replace(/[^0-9]/g,''))||0),0)+1;return 'PR-'+String(n).padStart(4,'0')};
 const prObj=(s,id)=>(s.preqs||[]).find(x=>x.id===+id);
@@ -2575,7 +2579,7 @@ window.poCancel=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===id
   note:'إلغاء استلام أمر شراء '+o.no+' — '+reason,rev:1,by:(curUser()||{}).name||''})});
  const ex=expAuto(s,'po',o.id);
  if(ex)softDel(s,'expenses',ex.id);
- /* 0.36.75: إلغاء الاستلام لازم يشيل سجلات الاستلام كمان — الدفتر بيترحّل منها */
+ /* 0.36.76: إلغاء الاستلام لازم يشيل سجلات الاستلام كمان — الدفتر بيترحّل منها */
  (s.poRecvs||[]).filter(r=>+r.po===+o.id).forEach(r=>softDel(s,'poRecvs',r.id));
  o.dateRecv='';
  o.status='cancelled';o.cancelReason=reason;o.cancelAt=TODAY();
@@ -7939,10 +7943,10 @@ window.admOutSave=async function(ev,id){ev.preventDefault();const s=store(),a=ad
  const f=Object.fromEntries(new FormData(ev.target));
  a.dxOut=String(f.dxOut||'').trim();a.outNote=String(f.outNote||'').trim();
  a.outDoctor=String(f.outDoctor||'').trim();
- /* 0.36.75: نفس حساب admDischarge — ليالي + خدمة إقامة + atOut */
+ /* 0.36.76: نفس حساب admDischarge — ليالي + خدمة إقامة + atOut */
  const st=admApplyDischarge(s,a,new Date().toISOString());
  AUD('admDischarge','خروج مريض',a.id,'إقامة '+st.nights+' ليلة / '+st.days+' يوم');
- save(s);go('care-'+a.id);toast('تم تسجيل الخروج — '+st.nights+' ليلة / '+st.days+' يوم')};
+ save(s);go('care-'+a.id);toast('تم تسجيل الخروج — '+st.nights+' ليلة / '+st.days+' يوم'+_finTxt(s,a))};
 /* 0.36.19: ملخص خروج طبي A4 */
 window.admSumPrint=function(id){const s=store(),a=admById(s,id);if(!a)return;
  const p=pat(s,a.patient)||{},dept=deptName(s,a.dept)||'';
@@ -8659,7 +8663,7 @@ function ledger(s){
   /* 0.36.10: تقييم الصرف بمتوسط التكلفة المرجّح لما يكون هو المختار في الإعدادات */
   const unit=(m.type==='out'&&stockValMethod(s)==='avg')?stockUnitCost(s,m.item):(m.cost!=null?+m.cost:(+it.buy||0));
   const cost=r2(unit*q);if(!(cost>0))return;
-  if(m.rev)return; /* 0.36.75: حركة عكس إلغاء استلام — مش استهلاك، والقيود بتتشال من سجل الاستلام نفسه */
+  if(m.rev)return; /* 0.36.76: حركة عكس إلغاء استلام — مش استهلاك، والقيود بتتشال من سجل الاستلام نفسه */
   if(m.type==='out')push(m.date,'تكلفة صرف مخزون — '+(it.name||''),'mv:'+m.id,[{acc:matAcc,dr:cost},{acc:stockAcc,cr:cost}]);
   else if(m.type==='in'){
    if(/افتتاح/.test(String(m.note||'')))push(m.date,'رصيد بداية التشغيل مخزون — '+(it.name||''),'mv:'+m.id,[{acc:stockAcc,dr:cost},{acc:C(ACCC.capital),cr:cost}]);
@@ -8712,9 +8716,9 @@ function ledger(s){
   if(e.src)return; /* po بيتقيد من أمر الشراء نفسه */
   const code=expCode(s,e.cat);
   push(e.date,e.t||'مصروف','exp:'+e.id,[{acc:C(code),dr:amt,cc:+e.cc||0},{acc:cash,cr:amt}])});
- /* ٥) المشتريات: مخزون مقابل موردين — من الاستلامات الفعلية فقط (0.36.75) */
+ /* ٥) المشتريات: مخزون مقابل موردين — من الاستلامات الفعلية فقط (0.36.76) */
  (s.purchases||[]).forEach(o=>{
-  if(o.status==='cancelled')return; /* 0.36.75: أمر ملغي = صفر قيود مهما كان */
+  if(o.status==='cancelled')return; /* 0.36.76: أمر ملغي = صفر قيود مهما كان */
   const R=poRecvsOf(s,o.id);
   if(R.length){
    R.forEach(r=>{const amt=r2(+r.amount||0);if(!(amt>0))return;
@@ -8807,7 +8811,7 @@ function accMap(s,from,to){
    if(l.cc){const c=m.cc[l.cc]||(m.cc[l.cc]={dr:0,cr:0});c.dr=r2(c.dr+l.dr);c.cr=r2(c.cr+l.cr)}})});
  return M}
 const accBalOf=(M,id)=>{const x=M[id]||{dr:0,cr:0};return r2(x.dr-x.cr)};
-/* 0.36.75: المستحق على الشركات/التأمين من الدفتر نفسه — مصدر واحد لكل الشاشات */
+/* 0.36.76: المستحق على الشركات/التأمين من الدفتر نفسه — مصدر واحد لكل الشاشات */
 const insDue=s=>{const id=accIdOf(s,ACCC.compAr);if(!id)return 0;let b=0;
  (ledger(s)||[]).forEach(e=>(e.lines||[]).forEach(l=>{if(+l.acc===id)b+=(+l.dr||0)-(+l.cr||0)}));return r2(b)};
 function accRange(m){
@@ -10400,7 +10404,7 @@ const patStmt=(s,pid)=>{
  const rows=invs.map(v=>{
   const tot=r2(invTotal(v));
   const comp=r2(+v.compShare||0);
-  /* 0.36.75: المدفوع والمتبقي من نفس دوال الفاتورة (بتحسب حصة التأمين والمرتجع المستخدم) */
+  /* 0.36.76: المدفوع والمتبقي من نفس دوال الفاتورة (بتحسب حصة التأمين والمرتجع المستخدم) */
   const paid=invPaid(s,v);
   const ret=r2((s.returns||[]).filter(r=>+r.inv===+v.id).reduce((t,r)=>t+(+r.amt||0),0));
   return {v,tot,comp,paid,ret,due:invDue(s,v)}});
@@ -10408,7 +10412,7 @@ const patStmt=(s,pid)=>{
  const uninv=r2(chg.reduce((t,c)=>t+(+c.net||0),0));
  const totI=r2(rows.reduce((t,x)=>t+x.tot,0)),paidI=r2(rows.reduce((t,x)=>t+x.paid,0));
  const compI=r2(rows.reduce((t,x)=>t+x.comp,0)),dueI=r2(rows.reduce((t,x)=>t+x.due,0));
- return {rows,chg,totI,compI,paidI,uninv,grand:r2(totI+uninv),due:r2(dueI+uninv)}};
+ return {rows,chg,totI,compI,paidI,dueI,uninv,grand:r2(totI+uninv),due:r2(dueI+uninv)}};
 const chgSum=(s,pid)=>{const rows=chgOf(s,pid);
  const tot=r2(rows.reduce((t,c)=>t+(+c.net||0),0));
  const inv=r2(rows.filter(c=>+c.invId>0).reduce((t,c)=>t+(+c.net||0),0));
@@ -10429,12 +10433,14 @@ function VPatAcc(pid){const s=store(),p=pat(s,pid);
      +'<div class=doc-sub>خدمات غير مفوترة ('+ST.chg.length+')</div>'
      +(ST.chg.length?PRINT.tbl([{t:'التاريخ'},{t:'النوع'},{t:'البيان'},{t:'عدد'},{t:'السعر'},{t:'الإجمالي'},{t:'الفاتورة'}],chgRows)
       :'<p class=hint>لا توجد خدمات غير مفوترة.</p>'),
-   totals:[{k:'إجمالي الفواتير',v:ST.totI},{k:'حصة التأمين/الشركة',v:ST.compI},{k:'خدمات غير مفوترة',v:ST.uninv},
-    {k:'المدفوع',v:ST.paidI},{k:'المتبقي على المريض',v:ST.due,grand:true}],
+   totals:[{k:'إجمالي الفواتير',v:ST.totI},{k:'حصة التأمين/الشركة',v:ST.compI},{k:'المدفوع',v:ST.paidI},
+    {k:'المتبقي على المريض من الفواتير',v:ST.dueI,grand:true},
+    {k:'خدمات لسه ما اتحسبتش على فاتورة',v:ST.uninv}],
    signs:['الحسابات','المريض']})
  +'<div class="panel noprint">'
+ +((a.uninv>0&&canAct('invNew'))?'<div class=panel style="border-color:#B42318"><b style="color:#B42318">⚠ فيه خدمات بـ '+num(a.uninv)+' ج لسه ما اتحسبتش على أي فاتورة</b><p class=hint>لو ما اتحوّلتش لفاتورة، فلوسها مش هتتطالب. استخدم زر «فوترة الخدمات غير المفوترة».</p></div>':'')
  +(canAct('chargeAdd')?'<button class="add sm" onclick="go(\'chg-new-'+pid+'\')">➕ خدمة على الحساب</button> ':'')
- +(canAct('invNew')&&a.uninv>0?'<button class="add sm" onclick="chgToInv('+pid+')">🧾 فاتورة بدون المفوتر</button> ':'')
+ +(canAct('invNew')&&a.uninv>0?'<button class="add sm" onclick="chgToInv('+pid+')">🧾 فوترة الخدمات غير المفوترة ('+num(a.uninv)+' ج)</button> ':'')
  +'<button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
  +'<button class="add sm grey" onclick="go(\'patient-'+pid+'\')">رجوع</button></div>'
  +'<div class="panel noprint"><h3>تفاصيل الخدمات ('+a.rows.length+')</h3>'
@@ -10477,17 +10483,29 @@ window.chgDel=async(id,pid)=>{const s=store(),c=(s.charges||[]).find(x=>+x.id===
  c.canceled=1;c.cancelReason=String(why).trim();c.cancelBy=(curUser()||{}).name||'';c.cancelAt=NOWT();
  AUD('cancel','حساب مريض',pid,'إلغاء خدمة «'+c.desc+'» ('+num(c.net)+' ج) — السبب: '+c.cancelReason);
  save(s);render();toast('اتلغت الخدمة — السجل محفوظ')};
-window.chgToInv=pid=>{const s=store(),a=chgSum(s,pid);
- if(a.uninv<=0)return toast('لا توجد خدمات غير مفوترة');
- const rows=a.rows.filter(c=>!c.invId);
- const v={id:nid(s,'invoices'),no:String(+s.cfg.invno||1),patient:+pid,date:TODAY(),clinic:0,
-  items:rows.map(c=>({name:c.kind+' — '+c.desc,price:+c.net||0,qty:1})),disc:0,paid:0,
-  notes:'من حساب المريض',payer:'cash',payerName:'',
-  by:(curUser()||{}).name||(curUser()||{}).u||'',created:Date.now()};
- applyPayer(s,v);
- s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);
+/* 0.36.76: فوترة كل الخدمات غير المفوترة — مصدر واحد لزر الشاشة وللخروج */
+function billUnbilled(s,pid,note,mergeFrom){
+ const rows=chgOf(s,pid).filter(c=>!c.invId);
+ if(!rows.length)return null;
+ const newItems=rows.map(c=>({name:c.kind+' — '+c.desc,price:+c.net||0,qty:1}));
+ /* لو فيه فاتورة مفتوحة لنفس المريض من نفس الفترة، الخدمات بتتضاف عليها بدل فاتورة تانية */
+ let v=null;
+ if(mergeFrom){const cand=(s.invoices||[]).filter(x=>+x.patient===+pid&&!x.canceled&&!x.deleted
+   &&String(x.date||'')>=String(mergeFrom)&&invDue(s,x)>0.01);
+  cand.sort((a,b)=>String(b.date).localeCompare(String(a.date))||(+b.id-+a.id));v=cand[0]||null}
+ if(v){v.items=(v.items||[]).concat(newItems);
+  v.notes=String(v.notes||'')+(v.notes?' · ':'')+(note||'خدمات إضافية');
+  recalcVat(s,v);applyPayer(s,v)}
+ else{v={id:nid(s,'invoices'),no:String(+s.cfg.invno||1),patient:+pid,date:TODAY(),clinic:0,
+   items:newItems,disc:0,paid:0,notes:note||'من حساب المريض',payer:'cash',payerName:'',
+   by:(curUser()||{}).name||(curUser()||{}).u||'',created:Date.now()};
+  applyPayer(s,v);
+  s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v)}
  rows.forEach(c=>{c.invId=v.id});
- AUD('add','فاتورة',v.id,'فاتورة '+v.no+' من حساب المريض — '+num(invTotal(v))+' ج');
+ AUD('add','فاتورة',v.id,'فاتورة '+v.no+(note?' — '+note:'')+' — '+num(invTotal(v))+' ج');
+ return v}
+window.chgToInv=pid=>{const s=store();const v=billUnbilled(s,pid,'من حساب المريض');
+ if(!v)return toast('لا توجد خدمات غير مفوترة');
  save(s);go('inv-'+v.id);toast('اتعملت الفاتورة رقم '+v.no)};
 
 
