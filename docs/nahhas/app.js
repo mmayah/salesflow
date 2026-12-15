@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.88';
+const APP_VER='0.36.89';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2096,7 +2096,7 @@ window.backupRestore=async ev=>{
   const u=await bkUnseal(p);if(!u){clear();return}
   p=u;
  }else{
-  const okp=await ask('النسخة دي غير مشفّرة — أي حد يلاقي الملف يقدر يقرا بيانات المرضى. هرجعها زي ما هي، وبعد كده اعمل نسخة مشفّرة.','نسخة غير محمية','كمّل');
+  const okp=await ask('ملف النسخة الاحتياطية ده **مش مشفّر** — أي حد يلاقيه (فلاشة/إيميل) يقدر يقرا بيانات المرضى.\n\n(ده عن ملف النسخة بس. قاعدة البيانات على جهاز السيرفر nahhas.db مش مشفّرة في كل الإصدارات — التشفير بيتظبط على ملفات النسخ.)\n\nهرجعها زي ما هي، وبعد كده اعمل نسخة مشفّرة.','ملف النسخة غير مشفّر','كمّل');
   if(!okp){clear();return}
  }
  if(!p.data||!Array.isArray(p.data.patients)){clear();return warn('هذا الملف ليس نسخة من البرنامج','النسخة')}
@@ -2123,7 +2123,8 @@ function VBkup(){const at=bkLast();
  +'<label class="add grey" style="cursor:pointer;display:inline-block">⬆ رجّع من نسخة<input type=file accept=".nhbak,.json,application/json,application/octet-stream" onchange="backupRestore(event)" style="display:none"></label></div>'
  +'<div class="fbtns" style="margin-top:6px">'+(up?'<button class="add sm grey" onclick="bkShowCode()">اعرض كود الاسترجاع</button><button class="add sm grey" onclick="bkChangePass()">غيّر كلمة السر</button>':'')+'</div>'
  +'<p class=hint>«رجّع من نسخة» بيبدّل كل البيانات الحالية — خذ نسخة أولًا إن لم تكن متأكدًا. لو الكود أو الكلمة ضاعوا، النسخة المشفّرة ما تتفتحش، وده مقصود.</p>'
- +'<p class=hint>التشفير بيحمي الملف نفسه (الفلاشة أو الإيميل) — مش بيحمي الجهاز من اللي قاعد عليه.</p></div>'}
+ +'<p class=hint>التشفير بيحمي الملف نفسه (الفلاشة أو الإيميل) — مش بيحمي الجهاز من اللي قاعد عليه.</p>'
+ +'<p class=hint><b>للدقة:</b> «قاعدة البيانات» اللي شغالة على جهاز السيرفر (ملف <span dir=ltr>data\\nahhas.db</span>) مش مشفّرة — حمايتها إن الجهاز نفسه مقفول ومحدش بيقعد عليه. اللي بيتشفّر هو «ملف النسخة الاحتياطية» اللي بتطلعه على فلاشة أو إيميل.</p></div>'}
 function VTodayBackup(){const at=bkLast();
  if(at&&Date.now()-at<3*864e5)return '';
  const s=store();
