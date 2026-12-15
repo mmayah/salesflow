@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.89';
+const APP_VER='0.36.90';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -269,7 +269,9 @@ function cashIn(s,date,monthFilter){
  const withInv=r2((s.invoices||[]).filter(v=>inD(v.date)&&isCash(v)).reduce((x,v)=>x+(+v.paid||0),0));
  const comp=r2((s.compPays||[]).filter(c=>inD(c.date)).reduce((x,c)=>x+(+c.amt||0),0));
  const refs=r2((s.refunds||[]).filter(r=>inD(r.date)).reduce((x,r)=>x+(+r.amt||0),0));
- return {gross:r2(pays+withInv+comp),refunds:refs,net:r2(pays+withInv+comp-refs)}}
+ /* 0.36.90: الدفعات المقدمة النقدية فلوس داخلة الدرج — كانت بتتسجل في الخزينة والدفتر وبس */
+ const ppIn=r2((s.prepays||[]).filter(p=>inD(p.date)&&!p.canceled&&String(p.method||'cash')!=='bank').reduce((x,p)=>x+(+p.amt||0),0));
+ return {gross:r2(pays+withInv+comp+ppIn),prepay:ppIn,refunds:refs,net:r2(pays+withInv+comp+ppIn-refs)}}
 function applyRetCredit(s,pid){
  let cred=patRetCredit(s,pid);if(!(cred>0))return 0;
  const invs=(s.invoices||[]).filter(v=>v.patient===+pid).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
@@ -6216,7 +6218,10 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
  save(s);invDraft=null;invPid=null;go('inv-'+v.id);toast('اتحفظت الفاتورة رقم '+v.no);setTimeout(()=>{try{window.print()}catch(e){}},500)};
 
 /* عرض/طباعة الفاتورة */
-function VInv(id){const h=VInvCore(id);return (h.indexOf('class=inv')>=0)?PRINT.wrapDoc(h,'فاتورة'):h}
+function VInv(id){const h=VInvCore(id);
+ /* 0.36.90: VInvCore بيرجّع مستند كامل بترويسته — ممنوع نلفّه تاني (كانت الترويسة تطلع مرتين) */
+ if(h.indexOf('doc-wrap')>=0)return h;
+ return (h.indexOf('class=inv')>=0)?PRINT.wrapDoc(h,'فاتورة'):h}
 function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
  if(!v)return '<p class=hint>الفاتورة غير موجودة. <a href="#" onclick="go(\'invoices\');return false">رجوع</a></p>';
  const p=pat(s,v.patient),due=invDue(s,v),paid=invPaid(s,v),sub=invSub(v);
@@ -7550,13 +7555,17 @@ window.expDel=async id=>{if(!need('expense'))return;const s=store(),ex=s.expense
 window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
  if((s.closings||[]).some(c=>String(c.date||'').slice(0,10)===t&&!c.canceled))return warn('يوم '+fdate(t)+' اتقفل قبل كده — ممنوع تقفيلة تانية لنفس اليوم.','مقفول بالفعل');
  const invT=s.invoices.filter(v=>v.date===t),expT=s.expenses.filter(e=>e.date===t);
- if(!invT.length&&!expT.length&&!(s.pays||[]).some(p=>p.date===t))return warn('لا توجد حركة اليوم تُقفل','التقفيلة');
+ const _ppT0=r2((s.prepays||[]).filter(p=>String(p.date||'').slice(0,10)===t&&!p.canceled).reduce((x,p)=>x+(+p.amt||0),0));
+ if(!invT.length&&!expT.length&&!(s.pays||[]).some(p=>p.date===t)&&!_ppT0)return warn('لا توجد حركة اليوم تُقفل','التقفيلة');
  /* 0.36.5 (إصلاح): تحصيل اليوم = كل التحصيلات المسجلة اليوم + المدفوع مع الفواتير اليوم (نقدي أو تأمين)
     سابقًا كان بيسقط المدفوع على فواتير التأمين والفرق كان بيتحسب «زيادة في الخزنة» ويتسجل إيراد مضاعف */
+ /* 0.36.90: الدفعات المقدمة النقدية جزء من تحصيل الدرج (الاسترداد بيتخصم من الردود تحت) */
+ const ppT=r2((s.prepays||[]).filter(p=>String(p.date||'').slice(0,10)===t&&!p.canceled&&String(p.method||'cash')!=='bank').reduce((x,p)=>x+(+p.amt||0),0));
  const coll=r2((s.pays||[]).filter(p=>p.date===t).reduce((x,p)=>x+(+p.amt||0),0)
   +invT.reduce((x,v)=>x+(+v.paid||0),0)
   /* 0.36.8: تحصيل المطالبات من الشركات يدخل الدرج */
-  +(s.compPays||[]).filter(cp=>cp.date===t).reduce((x,cp)=>x+(+cp.amt||0),0));
+  +(s.compPays||[]).filter(cp=>cp.date===t).reduce((x,cp)=>x+(+cp.amt||0),0)
+  +ppT);
  /* 0.36.83: حصة الشركات/التأمين = مجموع compShare مش إجمالي الفواتير غير النقدية */
  const credit=invT.reduce((x,v)=>x+(+v.compShare||0),0);
  const byUser={};
@@ -7579,6 +7588,7 @@ window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
  const _actual=_hasCash?r2(+closeCash):_expected;
  const _diff=r2(_actual-_expected);
  const x={id:nid(s,'closings'),date:t,at:NOWT(),invCount:invT.length,cashExpected:_expected,cashActual:_actual,cashDiff:_diff,refund:refT,
+  prepay:ppT,
   sales:r2(invT.reduce((a,v)=>a+invTotal(v),0)-r2((s.returns||[]).filter(r=>r.date===t).reduce((a,r)=>a+(+r.amt||0),0))),ret:r2((s.returns||[]).filter(r=>r.date===t).reduce((a,r)=>a+(+r.amt||0),0)),coll:r2(coll),exp:r2(exp),net:r2(coll-refT-exp),
   byClinic,credit:r2(credit),byUser,services:Object.entries(svc).map(([name,v])=>({name,qty:v.qty,amt:v.amt})),
   expList:expT.map(e=>({t:e.t,amt:e.amt})),by:(curUser()||{}).name||(curUser()||{}).u||''};
@@ -8441,6 +8451,8 @@ function printWardReport(){const s=store(),m=repMonth,r=accRange(m);
 
 /* ===== الإعدادات ===== */
 function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
+ /* 0.36.90: الأقسام اللي بتسأل السيرفر بتتحمّل عند فتح الإعدادات، مش مرة واحدة بعد الإقلاع */
+ setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
  let h=tickSettingsBox(s);
  h+='<h3>🔄 تحديث البرنامج</h3><div class=panel id=upd-box>'
  +'<div class=hint>النسخة الحالية: <b>v'+APP_VER+'</b> — '+(updIsServer()?'نسخة السيرفر':'نسخة الويب (GitHub Pages)')+'</div>'
@@ -10574,10 +10586,22 @@ window.updRollback=async()=>{
 
 /* ---------- 0.10.0: التشغيل التلقائي مع ويندوز ---------- */
 let _svc=null;
-window.svcLoad=async()=>{
+/* 0.36.90: أي قسم بيسأل السيرفر بيتنادى لما القسم يتفتح — ومع إعادة محاولة بدل التعليق */
+function secBootLoads(){
+  try{if(updIsServer()&&curUser()){svcLoad();updLoad();diagLoad();if(typeof updBkInfo==='function')updBkInfo()}}catch(e){}
+}
+window.svcLoad=async(tries)=>{
  const box=document.getElementById('svc-res');if(!box||!updIsServer())return;
- const st=await NH.serviceStatus();_svc=st;
- if(st&&st.ok===false&&st.error){box.innerHTML='<div class=warnbox>'+esc(st.error)+'</div>';return}
+ if(tries==null)tries=2;
+ box.innerHTML='<span class=hint>بيسأل عن حالة التشغيل التلقائي…</span>';
+ let st=null,_err='';
+ try{st=await NH.serviceStatus()}catch(e){_err=(e&&e.message)||''}
+ if(!st){
+  if(tries>0){setTimeout(()=>{try{svcLoad(tries-1)}catch(e){}},800);return}
+  box.innerHTML='<div class=warnbox>تعذّر قراءة حالة التشغيل التلقائي'+(esc(_err)?' — '+esc(_err):'')+'</div>'
+   +'<button class="add sm grey" onclick="svcLoad(2)">🔄 حاول تاني</button>';return}
+ _svc=st;
+ if(st&&st.ok===false&&st.error){box.innerHTML='<div class=warnbox>'+esc(st.error)+'</div><button class="add sm grey" onclick="svcLoad(2)">🔄 حاول تاني</button>';return}
  if(!st||st.supported===false){box.innerHTML='<div class=hint>'+esc((st&&st.note)||'التشغيل التلقائي متاح على ويندوز فقط.')+'</div>';return}
  if(st.installed)box.innerHTML='<div class=okbox>✅ التشغيل التلقائي مفعّل — السيرفر بيقوم لوحده مع الجهاز، ولو وقع بترجع لوحدها.</div>'
   +'<div class=hint>الحالة: '+esc(st.state||'')+(st.next?' — المرة الجاية: '+esc(st.next):'')+'</div>'
@@ -10610,11 +10634,17 @@ setTimeout(()=>{try{if(updIsServer()&&curUser())svcLoad()}catch(e){}},6000);
 function fmtDT(iso){if(!iso)return '-';const d=new Date(iso);if(isNaN(d))return String(iso);
  const p2=n=>String(n).padStart(2,'0');
  return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' — '+p2(d.getHours())+':'+p2(d.getMinutes())}
-window.updLoad=async()=>{
+window.updLoad=async(tries)=>{
  const box=document.getElementById('upd-info');if(!box)return;
  if(!updIsServer()){box.innerHTML='<div class=hint>نسخة الويب بتحدّث نفسها من الموقع — لا توجد ملفات تتنزّل على الجهاز.</div>';return}
- const i=await NH.updateInfo();
- if(!i||i.ok===false){box.innerHTML='';return}
+ if(tries==null)tries=2;
+ box.innerHTML='<span class=hint>بيسأل السيرفر عن حالة التحديث…</span>';
+ let i=null,_err='';
+ try{i=await NH.updateInfo()}catch(e){_err=(e&&e.message)||''}
+ if(!i||i.ok===false){
+  if(tries>0){setTimeout(()=>{try{updLoad(tries-1)}catch(e){}},800);return}
+  box.innerHTML='<div class=warnbox>تعذّر قراءة حالة التحديث من السيرفر'+(esc(_err)?' — '+esc(_err):'')+'</div>'
+   +'<button class="add sm grey" onclick="updLoad(2)">🔄 حاول تاني</button>';return}
  const ck=i.check, ap=i.apply, bk=i.backup, vr=i.verify, lr=i.lastResult;
  const lrBox=(lr&&lr.ok===false&&lr.rolledBack===true)
   ?'<div class=warnbox style="margin-bottom:8px">⚠ آخر تحديث لـ v'+esc(lr.to||'')+' فشل، والبرنامج رجع تلقائيًا للنسخة السابقة v'+esc(lr.from||'')+' — البيانات كما هي. السبب: '+esc(String(lr.err||'').slice(0,200))+'</div>'
@@ -11453,12 +11483,20 @@ window.modToggle = k => {
 };
 
 /* ---------- 1.5) مكان البيانات: مسار قاعدة البيانات وعدد السجلات ---------- */
-window.diagLoad = async function () {
+window.diagLoad = async function (tries) {
   const box = document.getElementById('diag-box');
   if (!box || !updIsServer()) return;
   if (!canAct('updateSys')) { box.innerHTML = '<div class=hint>للمدير فقط.</div>'; return; }
-  const d = await NH.diag();
-  if (!d || d.ok === false) { box.innerHTML = '<div class=warnbox>' + esc((d && d.error) || 'تعذّر قراءة حالة السيرفر') + '</div>'; return; }
+  if (tries == null) tries = 2;
+  box.innerHTML = '<span class=hint>بيسأل السيرفر عن مكان قاعدة البيانات وعدد السجلات…</span>';
+  let d = null, _err = '';
+  try { d = await NH.diag(); } catch (e) { _err = (e && e.message) || ''; }
+  if (!d || d.ok === false) {
+    if (tries > 0) { setTimeout(() => { try { diagLoad(tries - 1); } catch (e) { } }, 800); return; }
+    box.innerHTML = '<div class=warnbox>' + esc((d && d.error) || ('تعذّر قراءة حالة السيرفر' + (_err ? ' — ' + _err : ''))) + '</div>'
+      + '<button class="add sm grey" onclick="diagLoad(2)">🔄 حاول تاني</button>';
+    return;
+  }
   const names = { patients: 'مرضى', appts: 'حجوزات', invoices: 'فواتير', pays: 'مدفوعات', items: 'أصناف', moves: 'حركات مخزون',
     admissions: 'تنويم', employees: 'موظفين', users: 'مستخدمين', audit: 'سجل تدقيق', orders: 'طلبات', rxs: 'روشتات',
     expenses: 'مصروفات', closings: 'تقفيلات', clinics: 'عيادات', doctors: 'دكاترة', services: 'خدمات وأسعار',
@@ -11720,6 +11758,7 @@ window.setFilter=function(v){
   if(res)res.innerHTML=hits||'<div class=panel><p class=hint>لا توجد إعداد بالاسم ده. جرّب كلمة تانية.</p></div>';
 };
 function VSettingsSection(key){
+  setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
   const cat=SET_CATS.find(c=>c.k===key);
   const bar='<div class=setbar><button class="add sm grey" onclick="go(\'settings\')">‹ كل الإعدادات</button>'
     +'<span class=setcrumb>'+(cat?cat.i+' '+esc(cat.t):'⚙ إعدادات')+'</span></div>';

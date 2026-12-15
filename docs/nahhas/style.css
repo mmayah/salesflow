@@ -1011,7 +1011,10 @@ svg.ic{width:1em;height:1em;flex:0 0 auto;vertical-align:-.15em}
 
 /* 0.36.63: شريط الإشعارات على الموبايل — يلف بدل ما يتقطع من الطرفين */
 @media(max-width:600px){
-  #tick{height:auto;min-height:32px}
+  /* 0.36.90: شريط الإشعارات على الموبايل سطر واحد بدل ما ياكل الشاشة */
+  #tick{height:30px;min-height:30px;max-height:30px;white-space:nowrap;overflow:hidden}
+  #tick .tick-track{white-space:nowrap;overflow:hidden}
+  #tick .tick-i{white-space:nowrap;max-width:78vw;overflow:hidden;text-overflow:ellipsis}
   .tick-track{white-space:normal!important;min-width:0!important;width:auto!important;display:block!important;
     animation:none!important;transform:none!important;padding:5px 44px 5px 10px!important;line-height:1.55;font-size:.8rem}
   .tick-i{display:inline}

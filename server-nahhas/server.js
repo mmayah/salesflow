@@ -797,11 +797,20 @@ function sendFile(res, f) {
   });
 }
 /* 0.36.88: مانع الإقلاع — الحالة الوحيدة: قاعدة فاضية بعد تحديث وكان فيه بيانات */
+/* 0.36.90: المانع بيشتغل في الحالتين — بعد تحديث، أو فولدر جديد شايف قاعدة تانية فيها بيانات */
+function dbWarnScope() {
+  if (!DB_WARN) return '';
+  return String(DB_WARN.kind || '') + '|' + ((DB_WARN.expected && DB_WARN.expected.rows) || 0)
+    + '|' + (((DB_WARN.others || [])[0] || {}).file || '');
+}
 function dbGuardOn() {
   try {
-    if (!DB_WARN || DB_WARN.kind !== 'after-update') return false;
+    if (!DB_WARN) return false;
+    const after = DB_WARN.kind === 'after-update';
+    const newFolder = DB_WARN.kind === 'empty-db' && (DB_WARN.others || []).length > 0;
+    if (!after && !newFolder) return false;
     const ack = metaGet('dbWarnAck');
-    if (ack && ack.at && ack.expected === (DB_WARN.expected && DB_WARN.expected.rows)) return false;
+    if (ack && ack.at && ack.scope === dbWarnScope()) return false;
     return true;
   } catch (e) { return false; }
 }
@@ -821,7 +830,9 @@ function warnPage() {
     + 'button{font:inherit;border-radius:8px;border:1px solid #B42318;background:#B42318;color:#fff;padding:8px 14px;cursor:pointer}'
     + 'button.sec{background:#fff;color:#B42318}input{font:inherit;padding:6px;border:1px solid #ccc;border-radius:6px;width:160px}'
     + '.row{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}.muted{color:#666;font-size:13px}</style></head><body><div class=box>'
-    + '<h1>⚠ البرنامج فتح قاعدة بيانات فاضية بعد تحديث — كان متوقع ' + exp + ' سجل.</h1>'
+    + '<h1>' + (w.kind === 'after-update'
+        ? ('⚠ البرنامج فتح قاعدة بيانات فاضية بعد تحديث — كان متوقع ' + exp + ' سجل.')
+        : '⚠ البرنامج فتح قاعدة بيانات فاضية — وفيه قاعدة بيانات تانية فيها بيانات على نفس الجهاز.') + '</h1>'
     + '<p><b>متسجلش أي بيانات هنا.</b> القاعدة الحالية: <span dir=ltr style="font-size:12px">' + escHtml(w.db || DBF) + '</span> — فيها ' + (w.rows || 0) + ' سجل.</p>'
     + ((w.others || []).length
       ? '<p>فيه قواعد بيانات تانية فيها بيانات على الجهاز. اختار واحدة عشان البرنامج يشتغل عليها (بيتعمل نسخة أمان من الحالية الأول):</p>'
@@ -969,7 +980,7 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     if (String(b.word || '').trim() !== 'متأكد') return send(res, 400, { ok: false, error: 'اكتب كلمة التأكيد' });
     try {
-      metaSet('dbWarnAck', { at: nowISO(), by: _who, expected: (DB_WARN && DB_WARN.expected && DB_WARN.expected.rows) || 0 });
+      metaSet('dbWarnAck', { at: nowISO(), by: _who, scope: dbWarnScope(), expected: (DB_WARN && DB_WARN.expected && DB_WARN.expected.rows) || 0 });
       st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), _who, 'dbWarnAccept', JSON.stringify({ expected: DB_WARN && DB_WARN.expected }));
       fs.rmSync(path.join(DATA, 'update', 'expect.json'), { force: true });
     } catch (e) { }
