@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.135';
+const APP_VER='0.36.136';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -424,7 +424,7 @@ const UKEY='nahhas.users', SKEY='nahhas.session', HITER=150000;
 const PAGE_DEF=[['today','الرئيسية'],['devset','GAMA SOLUTIONS'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل والأشعة'],['materials','المشتريات'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['board','لوحة الغرف'],['empdocs','مستندات الموظفين'],['ins','التأمينات الاجتماعية'],['leaves','الإجازات'],['ot','الوقت الإضافي'],['pen','الجزاءات والمكافآت'],['custody','العهد'],['units','الهيكل التنظيمي'],['attdev','جهاز البصمة'],['attset','إعداد الحضور'],['shiftgrid','توزيع الورديات'],['shiftswap','تبديل الورديات'],['honor','لوحة الشرف'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['stkloc','أماكن التخزين'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['kpi','مؤشرات التشغيل'],['activity','مركز النشاط'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['calibration','معايرة الأجهزة'],['infection','ترصد العدوى'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['petty','العهد النثرية'],['att','الحضور والانصراف'],['shifts','الورديات'],['attimp','استيراد بصمات'],['attmobile','بصمة موبايل'],['attunmatched','بصمات غير مطابقة'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','الشات'],['settings','الإعدادات']];
 const ACT_DEF=[['expApprove','اعتماد مصروف'],['periodClose','فتح/قفل فترة مالية'],['jrnlEdit','تعديل قيد مرحّل'],['shiftEdit','تعديل الورديات'],['patientEdit','إضافة / تعديل مريض'],['chargeAdd','تحميل خدمة على حساب المريض'],['medEdit','الملف الطبي (تشخيص/حساسية/خطة/موافقة)'],['incEdit','سجل الحوادث والأمراض المعدية'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','تقفيلة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poApprove','اعتماد أمر شراء'],['poSend','تسجيل إرسال أمر للمورد'],['poRecv','استلام مشتريات'],['poRecvCancel','إلغاء استلام'],['poCancelOrder','إلغاء أمر شراء'],['reqNew','طلب شراء داخلي'],['reqApprove','اعتماد طلب شراء داخلي'],['rfqNew','طلب عرض سعر'],['rfqQuote','تسجيل عرض مورد'],['rfqPick','اختيار عرض'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','كشف الرواتب'],['payerEdit','الشركات والتأمين'],['jrnlNew','تسوية يدوية'],['jrnlDel','حذف تسوية يدوية'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات'],['deptEdit','سجلات الأقسام (أصول/صيانة/جودة/حضانات/مشرحة/إسعاف)'],['cashEdit','الخزينة والبنوك'],['roomRate','إدارة أسعار الغرف'],['updateSys','تحديث البرنامج'],['refund','رد نقدي لمرتجع']];
 const ROLES={
- reception:{label:'استقبال',pages:['today','chat','patients','queue','board','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd','chargeAdd','admit']},
+ reception:{label:'استقبال',pages:['today','chat','patients','queue','follow','board','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd','chargeAdd','admit']},
  doctor:{label:'دكتور',pages:['today','chat','patients','queue','inpatient','er','or','orders','pharmacy'],acts:['chatUse','patientEdit','admit','erIntake','orBook','orderAdd','labVerify','noteAdd','orManage','rxNew','medEdit','chargeAdd','incEdit','reqNew']},
  nurse:{label:'تمريض',pages:['today','chat','patients','queue','inpatient','er','orders','stock'],acts:['chatUse','patientEdit','orderAdd','issueDept','labDraw','vitalAdd','medGive','noteAdd','handover','custodyEdit','incEdit','reqNew']},
  pharmacist:{label:'صيدلي',pages:['today','chat','patients','stock','pharmacy','invoices'],acts:['chatUse','stockEdit','rxNew','rxDispense','pharmReturn','countDo','custodyEdit','refund']},
@@ -3732,7 +3732,7 @@ window.patCoverSet=(pid,v)=>{const s=store(),p=pat(s,pid);if(!p)return;
  p.cover=Math.max(0,Math.min(100,+v||0));save(s);render()};
 
 /* ===== التوجيه ===== */
-const TABS={devset:'GAMA SOLUTIONS',today:'الرئيسية',patients:'المرضى',queue:'العيادات',inpatient:'الداخلي',board:'لوحة الغرف',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',insurance:'الشركات',claims:'المطالبات',hr:'الموظفين',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',pharmacy:'الصيدلية',accounts:'الحسابات',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',maintenance:'الصيانة والأجهزة',quality:'الجودة',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'الشات',settings:'الإعدادات',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
+const TABS={devset:'GAMA SOLUTIONS',today:'الرئيسية',patients:'المرضى',queue:'العيادات',follow:'المتابعة',inpatient:'الداخلي',board:'لوحة الغرف',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',insurance:'الشركات',claims:'المطالبات',hr:'الموظفين',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',pharmacy:'الصيدلية',accounts:'الحسابات',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',maintenance:'الصيانة والأجهزة',quality:'الجودة',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'الشات',settings:'الإعدادات',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
 
 /* ===== 0.36.0: الأقسام الكبيرة — كل قسم تحته شاشاته ===== */
 const GROUPS=[
@@ -4873,6 +4873,11 @@ function qrSVG(txt,mm){try{
  const q=qrcode(0,'M');q.addData(String(txt));q.make();
  return '<div class=qrbox style="width:'+mm+'mm;height:'+mm+'mm">'+q.createSvgTag({cellSize:2,margin:0,scalable:true})+'</div>'}catch(e){return ''}}
 function ctPatLink(s,m){try{const pid=+((m||{}).patient||0);if(!pid)return '';
+ /* 0.36.136: على السيرفر الكارنيه بيفتح بوابة المريض، وعلى الويب بيفتح ملف المريض */
+ const host=String(location.hostname||'');
+ const onServer=host&&host!=='localhost'?!/github\.io$/.test(host):true;
+ const pt=pat(s,pid)||{};
+ if(onServer&&pt.no)return location.origin+'/portal.html?no='+encodeURIComponent(String(pt.no));
  return location.origin+location.pathname+'#patient-'+pid}catch(e){return ''}}
 function ctContractBody(s,m){
  const sn=ctSnapOf(s,m),t=ctType(s,m.type)||{};
@@ -6264,6 +6269,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='incidents'||r.startsWith('incident-'))return 'incidents';
  if(r==='patients'||r==='patient-new'||r.startsWith('patient-')||r.startsWith('patacc-')||r.startsWith('chg-new-')||r.startsWith('med-')||r.startsWith('band-'))return 'patients';
  if(r==='queue'||r.startsWith('appt-'))return 'queue';
+ if(r==='follow')return 'queue';
  if(r==='inpatient'||r==='adm-new'||r.startsWith('adm-'))return 'inpatient';
  if(r==='nursing'||r==='rep-ward'||r.startsWith('care-'))return 'nursing';
  if(r==='pharmacy'||r==='rep-pharm'||r==='pharmret'||r.startsWith('pharmret-')||r.startsWith('rxnew-')||r.startsWith('rx-'))return 'pharmacy';
@@ -6396,7 +6402,7 @@ function render(){applyUI();
   try{const nr=nav.getBoundingClientRect(),br=onb.getBoundingClientRect();
    if(br.left<nr.left||br.right>nr.right){const d=(br.left-nr.left)-(nr.width-br.width)/2;const mx=Math.max(0,nav.scrollWidth-nav.clientWidth);nav.scrollLeft=Math.max(-mx,Math.min(0,(nav.scrollLeft||0)+d))}
   }catch(e){}try{if(document.documentElement.scrollLeft||document.body.scrollLeft||window.scrollX)window.scrollTo(0,window.scrollY)}catch(e){}}
- const V={today:VToday,patients:VPatients,queue:VQueue,inpatient:VInpatient,er:VER,or:VOR,orders:VOrders,materials:VMaterials,insurance:VInsurance,hr:VHr,payroll:VPayroll,invoices:VInvoices,stock:VStock,reports:VReports,settings:VSettings};
+ const V={today:VToday,patients:VPatients,queue:VQueue,follow:VFollow,inpatient:VInpatient,er:VER,or:VOR,orders:VOrders,materials:VMaterials,insurance:VInsurance,hr:VHr,payroll:VPayroll,invoices:VInvoices,stock:VStock,reports:VReports,settings:VSettings};
  let h;
  if(REGS[route]&&route!=='quality')h=VReg(route);
  else if(route==='quality')h=VQuality();
@@ -6615,6 +6621,49 @@ function recResultsHTML(){
    +'</span></div>'}).join('');
 }
 window.admPatient=pid=>{try{PK.adm.pid=+pid}catch(e){}go('adm-new')};
+/* 0.36.136: قائمة متابعة الاستقبال — مستحق · مواعيد قريبة · فواتير غير مدفوعة */
+function VFollow(){const s=store(),t=TODAY();
+ const pats=(s.patients||[]).filter(p=>!p.deleted);
+ const byId=new Map(pats.map(p=>[+p.id,p]));
+ const dues=new Map();
+ (s.invoices||[]).filter(v=>!v.deleted&&!v.canceled).forEach(v=>{const d=invDue(s,v);if(d>0.01)dues.set(+v.patient,(dues.get(+v.patient)||0)+d)});
+ const soon=(s.appts||[]).filter(a=>!a.deleted&&String(a.date)>=t&&String(a.date)<=addDays(t,7));
+ const soonBy=new Map();
+ soon.forEach(a=>{if(!soonBy.has(+a.patient))soonBy.set(+a.patient,[]);soonBy.get(+a.patient).push(a)});
+ const pids=new Set([...dues.keys(),...soonBy.keys()]);
+ const rows=[...pids].map(pid=>{const p=byId.get(pid)||{name:'—'};
+  return {pid,p,due:r2(dues.get(pid)||0),appts:(soonBy.get(pid)||[]).sort((a,b)=>String(a.date).localeCompare(String(b.date)))}})
+  .filter(x=>x.p)
+  .sort((a,b)=>(b.due-a.due)||(String((a.appts[0]||{}).date||'')<String((b.appts[0]||{}).date||'')?-1:1));
+ let h='<div class=mtop><h3>📋 قائمة المتابعة</h3>'
+  +'<button class="add sm grey" onclick="render()">تحديث</button></div>'
+  +'<div class=cards><div class=card><small>مرضى عليهم مستحق</small><b>'+dues.size+'</b></div>'
+  +'<div class=card><small>مواعيد خلال ٧ أيام</small><b>'+soon.length+'</b></div>'
+  +'<div class=card><small>إجمالي المستحق</small><b class=over>'+num(r2([...dues.values()].reduce((a,b)=>a+b,0)))+'</b></div>'
+  +'<div class=card><small>عدد المتابعات</small><b>'+rows.length+'</b></div></div>';
+ if(!rows.length)return h+'<div class=panel><p class=hint>لا يوجد ما يحتاج متابعة الآن — كل المستحقات مسددة ولا مواعيد قريبة.</p></div>';
+ h+='<div class=panel><table class=ptbl><tr><th>المريض</th><th>الهاتف</th><th>المستحق</th><th>أقرب موعد</th><th>إجراء</th></tr>'
+  +rows.map(x=>{const a=x.appts[0];
+   return '<tr><td><b>'+esc(x.p.name)+'</b>'+(x.p.no?' <small class=hint>ملف '+esc(x.p.no)+'</small>':'')+'</td>'
+    +'<td dir=ltr>'+(x.p.phone?'<a href="tel:'+esc(x.p.phone)+'">'+esc(x.p.phone)+'</a>':'—')+'</td>'
+    +'<td>'+(x.due>0?'<b class=over>'+num(x.due)+'</b>':'—')+'</td>'
+    +'<td>'+(a?'<span dir=ltr>'+esc(a.date)+'</span> '+esc(a.at||'')+(a.doctor?' — '+esc(a.doctor):''):'—')+'</td>'
+    +'<td><button class="add sm" onclick="go(\'patient-'+x.pid+'\')">ملف المريض</button>'
+    +(x.due>0?' <button class="add sm grey" onclick="followCollect('+x.pid+')">تحصيل</button>':'')
+    +(a?' <button class="add sm grey" onclick="followCheckin('+a.id+')">تسجيل حضور</button>':'')+'</td></tr>'}).join('')+'</table></div>'
+  +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة القائمة</button></div>';
+ return h}
+window.followCollect=pid=>{const s=store();
+ const inv=(s.invoices||[]).filter(v=>!v.deleted&&!v.canceled&&+v.patient===+pid&&invDue(s,v)>0.01)
+  .sort((a,b)=>String(a.date).localeCompare(String(b.date)))[0];
+ if(!inv)return warn('لا توجد فاتورة مستحقة لهذا المريض','تحصيل');
+ go('invoice-'+inv.id)};
+window.followCheckin=aid=>{const s=store(),a=(s.appts||[]).find(x=>+x.id===+aid);if(!a)return;
+ if(a.status==='waiting')return toast('المريض مسجل في الانتظار بالفعل');
+ a.status='waiting';a.checkedInAt=NOWT();
+ AUD('edit','موعد',a.id,'تسجيل حضور من قائمة المتابعة — '+((pat(s,a.patient)||{}).name||''));
+ save(s);render();toast('تم تسجيل الحضور')};
+
 function VReception(){
  const s=store(),t=TODAY();
  const today=(s.appts||[]).filter(a=>a.date===t);
@@ -6630,7 +6679,8 @@ function VReception(){
  let h='<div class=mtop><h3>🛎️ الاستقبال — '+fdate(t)+'</h3>'
   +'<div class=fbtns style="margin:0">'
   +(canAct('patientEdit')?'<button class="add" onclick="go(\'patient-new\')">➕ مريض جديد</button>':'')
-  +'<button class=add onclick="bookNew()">📋 حجز جديد</button></div></div>';
+  +'<button class=add onclick="bookNew()">📋 حجز جديد</button>'
+  +'<button class="add grey" onclick="go(\'follow\')">📋 قائمة المتابعة</button></div></div>';
  /* عدادات */
  h+='<div class=cards>'
   +'<div class="card"><small>في الانتظار الآن</small><b class="'+(waiting?'over':'')+'">'+waiting+'</b></div>'

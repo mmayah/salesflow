@@ -1029,6 +1029,9 @@ const listUsers = (full) => st('SELECT json FROM users ORDER BY u').all().map(r 
 
 /* ---------- الجلسات ---------- */
 const LOGIN_TRIES = new Map();
+/* 0.36.136: بوابة المريض — جلسات قصيرة ومحاولات محدودة */
+const PORTAL_TOK = new Map();
+const PORTAL_TRIES = new Map();
 const DEV_LIMIT = 14;
 function devList() { try { return st('SELECT * FROM dev_reg ORDER BY last_at DESC').all(); } catch (e) { return []; } }
 function devActive() { return devList().filter(d => !d.blocked); }
@@ -1283,6 +1286,54 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true, token: tok, u: u.u, name: u.name || u.u, users: visUsers(u) });
   }
 
+  /* ---------- 0.36.136: بوابة المريض — قراءة فقط ---------- */
+  if (p === '/api/portal/login' && m === 'POST') {
+    const ip = String((req.socket && req.socket.remoteAddress) || '');
+    const t = PORTAL_TRIES.get(ip) || { n: 0, at: 0 };
+    if (Date.now() - t.at > 60000) { t.n = 0; t.at = Date.now(); }
+    if (t.n > 15) return send(res, 429, { ok: false, msg: 'محاولات كثيرة — انتظر دقيقة ثم أعد المحاولة' });
+    t.n++; t.at = t.at || Date.now(); PORTAL_TRIES.set(ip, t);
+    const b = await readBody(req);
+    const norm = v => String(v == null ? '' : v).replace(/[\s\-]/g, '');
+    const idv = norm(b.id), code = norm(b.code);
+    if (!idv || !code) return send(res, 400, { ok: false, msg: 'أدخل الرقم القومي أو رقم التليفون ورقم الملف' });
+    const s = fullState();
+    const cand = (s.patients || []).filter(x => !x.deleted && (norm(x.nid) === idv || norm(x.phone) === idv));
+    const pt = cand.find(x => norm(x.no) === code);
+    if (!pt) {
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'portal', 'portalDeny', ip.slice(0, 24)); } catch (_) {}
+      return send(res, 401, { ok: false, msg: 'البيانات غير مطابقة — راجع الاستقبال' });
+    }
+    const tok = crypto.randomBytes(24).toString('hex');
+    PORTAL_TOK.set(tok, { pid: +pt.id, exp: Date.now() + 30 * 60000 });
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'portal', 'portalLogin', 'ملف ' + (+pt.id)); } catch (_) {}
+    return send(res, 200, { ok: true, token: tok, name: String(pt.name || '') });
+  }
+  if (p === '/api/portal/data' && m === 'GET') {
+    const tk = String(url.searchParams.get('t') || '') || String((req.headers.authorization || '') || '').replace(/^Bearer /i, '');
+    const sess = PORTAL_TOK.get(tk);
+    if (!sess || sess.exp < Date.now()) return send(res, 401, { ok: false, msg: 'انتهت الجلسة — سجّل الدخول مرة أخرى' });
+    const s = fullState();
+    const pid = sess.pid;
+    const pt = (s.patients || []).find(x => +x.id === pid) || {};
+    const r2 = n => Math.round((+n || 0) * 100) / 100;
+    const pays = (s.pays || []).filter(x => !x.deleted);
+    const invs = (s.invoices || []).filter(v => !v.deleted && +v.patient === pid).map(v => {
+      const tot = r2(v.total);
+      const paid = r2(pays.filter(x => +x.invoice === +v.id).reduce((a, x) => a + (+x.amt || 0), 0));
+      return { no: String(v.no || ''), date: String(v.date || ''), total: tot, paid: paid, due: r2(tot - paid), status: (tot - paid) <= 0.01 ? 'مدفوعة' : (paid > 0 ? 'مدفوعة جزئيًا' : 'غير مدفوعة') };
+    }).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 25);
+    const today = nowISO().slice(0, 10);
+    const appts = (s.appts || []).filter(a => !a.deleted && +a.patient === pid)
+      .map(a => ({ date: String(a.date || ''), at: String(a.at || a.time || ''), doctor: String(a.doctor || ''), clinic: String(a.clinic || ''), state: String(a.status || '') }))
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const subs = (s.subs || []).filter(x => !x.deleted && +x.patient === pid)
+      .map(x => { const t = (s.ctTypes || []).find(y => +y.id === +x.type) || {}; return { cardNo: String(x.cardNo || ''), type: String((x.snapshot && x.snapshot.typeName) || t.name || ''), start: String(x.start || ''), end: String(x.end || ''), active: String(x.status || '') !== 'canceled' }; });
+    const docs = (Array.isArray(pt.docs) ? pt.docs : []).map(d => ({ name: String(d.name || ''), at: String(d.at || '') }));
+    const due = r2(invs.reduce((a, v) => a + Math.max(0, v.due), 0));
+    return send(res, 200, { ok: true, patient: { name: String(pt.name || ''), no: String(pt.no || ''), phone: String(pt.phone || '') },
+      due: due, invoices: invs, appts: appts, subs: subs, docs: docs, today: today });
+  }
   const firstRunUsers = (p === '/api/users' && m === 'POST' && hospUsersCount() === 0);
   const a = firstRunUsers ? { tok: '', u: { u: 'setup', role: 'admin' } } : auth(req);
   /* 0.36.92: الإعدادات الحساسة (إيميل/سحابة/تحديث/خدمة/تشخيص/نسخ) للمدير فقط — على السيرفر مش في الواجهة بس.

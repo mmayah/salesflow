@@ -46,7 +46,7 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 for (const f of ['style.css', 'fonts.css', 'manifest.json', 'sw.js']) fs.copyFileSync(path.join(SRC, f), path.join(OUT, f));
 /* صفحات ثابتة بتخص نسخة السيرفر (كود الدخول بالـQR) */
-for (const f of ['join.html', 'qrcode.js']) { const src = path.join(HERE, 'public-src', f); if (fs.existsSync(src)) fs.copyFileSync(src, path.join(OUT, f)); }
+for (const f of ['join.html', 'qrcode.js', 'portal.html']) { const src = path.join(HERE, 'public-src', f); if (fs.existsSync(src)) fs.copyFileSync(src, path.join(OUT, f)); }
 fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify({ ver: VER, at: new Date().toISOString() }), 'utf8');
 for (const d of ['fonts', 'img', 'vendor']) fs.cpSync(path.join(SRC, d), path.join(OUT, d), { recursive: true });
 fs.copyFileSync(path.join(HERE, 'client', 'net.js'), path.join(OUT, 'net.js'));
