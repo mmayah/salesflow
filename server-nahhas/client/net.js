@@ -124,8 +124,9 @@
       /* 0.7.5 soft delete: tombstones live in S._del and must stay as rows, never as deletes */
       ((S._del && S._del[c]) || []).forEach(function (r) { if (r && r.id != null) cur.set(+r.id, JSON.stringify(r)); });
       cur.forEach(function (j, id) {
-        if (b.get(id) !== j) {
-          var row = JSON.parse(j);
+        var row0; try { row0 = JSON.parse(j); } catch (e) { row0 = {}; }
+        if (normJ(b.get(id)) !== norm(row0)) {
+          var row = row0;
           /* 0.36.83: كل سجل بياخد rev متزايد — السيرفر بيرفض الحفظ الأقدم */
           var prevJ = b.get(id), prevRev = 0;
           if (prevJ) { try { prevRev = +(JSON.parse(prevJ).rev || 0); } catch (e) {} }
@@ -183,6 +184,11 @@
     updated_at: 'آخر تحديث', updatedAt: 'آخر تحديث', at: 'الوقت', sec: 'الثانية', section: 'الشاشة', detail: 'التفاصيل',
     invId: 'الفاتورة', uses: 'الاستخدام', canceled: 'ملغي', op: 'العملية', val: 'القيمة', act: 'الإجراء', user: 'المستخدم' };
   var FHIDE = { rev: 1, updatedAt: 1, updatedBy: 1, updated_at: 1, sec: 1, _del: 1 };
+  /* 0.36.119: المقارنة بتتجاهل حقول الحفظ — من غير كده السجل اللي ما اتغيرش كان بيتبعت كل حفظة
+     ورقم rev بتاعه بيزيد، فبتحصل تعارضات وهمية وحلقة حفظ مستمرة */
+  var BOOK = { rev: 1, updatedAt: 1, updatedBy: 1, updated_at: 1 };
+  function norm(o) { try { var c = {}; Object.keys(o || {}).forEach(function (k) { if (!BOOK[k]) c[k] = o[k]; }); return JSON.stringify(c); } catch (e) { return JSON.stringify(o); } }
+  function normJ(j) { try { return norm(JSON.parse(j)); } catch (e) { return String(j); } }
   function esc2(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function sval(v) {
     if (v == null) return '';
@@ -211,7 +217,7 @@
         + '</td><td dir=auto style="padding:3px 6px;border-bottom:1px solid #eee;background:#eef7ee;word-break:break-word">' + esc2(a)
         + '</td><td dir=auto style="padding:3px 6px;border-bottom:1px solid #eee;background:#fdf0f0;word-break:break-word">' + esc2(b) + '</td></tr>';
     });
-    if (!rows) rows = '<tr><td colspan=3 style="padding:4px">مفيش فرق في القيم الظاهرة — الفرق في وقت/ترتيب الحفظ</td></tr>';
+    if (!rows) rows = '<tr><td colspan=3 style="padding:4px">القيم متطابقة — الفرق بس في وقت الحفظ</td></tr>';
     return '<div style="margin:6px 0"><b>' + esc2(c.coll) + ' #' + esc2(c.id)
       + (c.label ? ' — ' + esc2(c.label) : '') + '</b>'
       + '<table dir=rtl style="width:100%;border-collapse:collapse;font-size:12px;margin-top:3px">'
@@ -341,7 +347,7 @@
       var local = new Map();
       (S[c] || []).forEach(function (r) { local.set(+r.id, r); });
       var dirty = new Set();
-      local.forEach(function (r, id) { if (b.get(id) !== JSON.stringify(r)) dirty.add(id); });
+      local.forEach(function (r, id) { if (normJ(b.get(id)) !== norm(r)) dirty.add(id); });
       var rem = remote[c] || [];
       var remIds = new Set(rem.map(function (r) { return +r.id; }));
       var out = [];
@@ -350,7 +356,7 @@
         if (dirty.has(id)) { out.push(local.get(id)); changed = true; }
         else {
           var old = local.get(id);
-          if (!old || JSON.stringify(old) !== JSON.stringify(r)) changed = true;
+          if (!old || norm(old) !== norm(r)) changed = true;
           out.push(r);
         }
       });

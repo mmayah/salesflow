@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.118';
+const APP_VER='0.36.119';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -893,6 +893,14 @@ window.roomTypeAdd=async e=>{e.preventDefault();if(!canRoomRate())return warn('�
  rt.push({id:(rt.reduce((m,t)=>Math.max(m,+t.id||0),0))+1,name:name,price:chk.val});
  AUD('cfg','سعر غرفة',0,'إضافة نوع غرفة «'+name+'» بسعر '+num(chk.val)+' ج لليلة');
  save(s);render();toast('اتضاف نوع الغرفة')};
+/* 0.36.119: تعديل سعر نوع الغرفة من صفحة الأسعار والخدمات على طول (نفس التعريف اللي في الإعدادات) */
+window.rtPrice=(id,v)=>{if(!canRoomRate())return warn('تعديل أسعار الغرف صلاحية مدير','غير مسموح');
+ const s=store(),t=roomTypeOf(s,id);if(!t)return;
+ const chk=moneyNum(v,'سعر الليلة');if(!chk.ok)return warn(chk.msg,'سعر الليلة');
+ const old=r2(t.price);if(old===chk.val)return;
+ t.price=chk.val;
+ AUD('cfg','سعر غرفة',t.id,'سعر الليلة لنوع «'+t.name+'» من '+num(old)+' إلى '+num(t.price)+' ج');
+ save(s);render();toast('اتحفظ سعر «'+t.name+'» — '+num(t.price)+' ج لليلة')};
 window.roomTypeEdit=async id=>{if(!canRoomRate())return warn('تعديل أسعار الغرف صلاحية مدير','غير مسموح');
  const s=store(),t=roomTypeOf(s,id);if(!t)return;
  const nm=await prompt2('اسم النوع',t.name);if(nm===null)return;if(!String(nm).trim())return warn('اكتب اسم النوع','اسم النوع');
@@ -1482,16 +1490,13 @@ function VDeptBeds(s){
    +'<form class=inl style="margin-top:8px" onsubmit="bedAdd(event,'+d.id+')"><input name=name placeholder="اسم/رقم السرير" required style="max-width:150px"><button class="add sm">＋ سرير</button></form></div>';
  });
  h+='<form class=inl onsubmit="deptAdd(event)"><input name=name placeholder="اسم القسم الجديد" required><button class=add>＋ أضف قسم</button></form></div>';
- /* 0.36.34: أنواع الغرف وأسعار الليلة */
- h+='<h3>🏨 أنواع الغرف وأسعار الليلة</h3><div class=panel>'
-  +'<p class=hint>سعر النوع هو الافتراضي لكل غرفة من النوع ده. لو غرفة معينة لها سعر مختلف، حدّده من ⚙ جنب السرير.</p>'
-  +roomTypes(s).map(t=>'<div class=invrow><span class=no>'+esc(t.name)+'</span><span class=m><small>سعر الليلة</small></span><b>'+num(t.price)+' ج</b>'
-   +(canRoomRate()?'<button class="add sm grey" onclick="roomTypeEdit('+t.id+')">تعديل</button>'
-    +'<button class="x" onclick="roomTypeDel('+t.id+')">✕</button>':'')+'</div>').join('')
-  +(canRoomRate()?'<form class=inl onsubmit="roomTypeAdd(event)"><input name=name placeholder="اسم النوع (عادية / فندقية …)" required style="max-width:200px">'
-   +'<input name=price type=number min=1 step=1 placeholder="سعر الليلة" required style="max-width:130px"><button class=add>＋ أضف نوع</button></form>'
-   :'<p class=hint>تعديل الأسعار صلاحية مدير — تقدر تشوف السعر بس.</p>')
-  +(canRoomRate()?'<div class="panel noprint"><button class="add sm" onclick="bedsBulkType()">ضبط نوع الغرفة لكل الأسرّة اللي بدون نوع</button></div>':'')+'</div>';
+ /* 0.36.119: أنواع الغرف وأسعارها بقت في قسم «الأسعار والخدمات» — تعريف واحد بس، وهنا بنوجّه له */
+ h+='<h3>🏨 أنواع الغرف</h3><div class=panel>'
+  +'<p class=hint>أنواع الغرف وأسعارها بتتعرف في مكان واحد: <b>الإعدادات ← الأسعار والخدمات ← أنواع الغرف وأسعارها</b>. من هنا بتحدد نوع كل سرير بس.</p>'
+  +roomTypes(s).map(t=>'<div class=invrow><span class=no>'+esc(t.name)+'</span><span class=m><small>'+num(t.price)+' ج / ليلة · '+((s.beds||[]).filter(b=>+b.rtype===+t.id).length)+' سرير</small></span></div>').join('')
+  +(canRoomRate()?'<div class=fbtns style="margin-top:8px"><button class="add sm" onclick="go(\'settings-price\')">💵 افتح صفحة الأسعار</button>'
+    +'<button class="add sm grey" onclick="bedsBulkType()">ضبط نوع لكل الأسرّة اللي بدون نوع</button></div>':'')
+  +'</div>';
  h+='<h3>🔪 غرف العمليات</h3><div class=panel>'
  +((s.ors||[]).length?(s.ors||[]).map(r=>'<div class=invrow><span class=no>'+esc(r.name)+'</span><span class=m></span><button class="x" onclick="orRoomDel('+r.id+')">✕</button></div>').join(''):'<p class=hint>لا توجد غرف مسجلة.</p>')
  +'<form class=inl onsubmit="orRoomAdd(event)"><input name=name placeholder="اسم الغرفة" required><button class=add>＋ أضف غرفة</button></form></div>';
@@ -3519,11 +3524,12 @@ window.admTrDept=(dept,id)=>{const s=store(),a=admById(s,id);if(!a)return;
 window.admStartAt=(dept,bed)=>{PK.adm.pid=0;admDept=+dept;admBed=+bed;go('adm-new')};
 
 /* ===== 0.36.36: لوحة إشغال الأسرّة (Room Board) ===== */
-const BED_ST={free:{t:'فاضي',c:'bst-free'},busy:{t:'مشغول',c:'bst-busy'},clean:{t:'تنظيف',c:'bst-clean'},oos:{t:'خارج الخدمة',c:'bst-oos'}};
+const BED_ST={free:{t:'فاضي',c:'bst-free'},busy:{t:'مشغول',c:'bst-busy'},res:{t:'محجوزة',c:'bst-res'},clean:{t:'تنظيف',c:'bst-clean'},oos:{t:'خارج الخدمة',c:'bst-oos'}};
 function bedStatus(s,b){const a=admAtBed(s,b.id);
  if(a)return {k:'busy',a:a};
  if(b.oos)return {k:'oos'};
  if(b.clean)return {k:'clean'};
+ if(b.res)return {k:'res'};
  return {k:'free'}}
 window.bedClean=async id=>{const s=store(),b=bedObj(s,id);if(!b)return;
  if(!canAct('admit'))return toast('غير مسموح');
@@ -3540,6 +3546,30 @@ window.bedFlag=async(id,k)=>{const s=store(),b=bedObj(s,id);if(!b)return;
  if(k==='clean'){b.clean=1}else{b.oos=1}
  AUD('edit','غرفة',id,(k==='clean'?'تحويل غرفة ':'إخراج غرفة ')+b.name+(k==='clean'?' للتنظيف':' من الخدمة')+' — السبب: '+String(why).trim());
  save(s);render();toast('اتسجلت الحالة')};
+/* 0.36.119: حجز الغرفة قبل التنويم وإلغاء الحجز */
+window.bedReserve=async id=>{const s=store(),b=bedObj(s,id);if(!b)return;
+ if(!canAct('admit'))return toast('غير مسموح');
+ if(admAtBed(s,id))return warn('السرير مشغول','غير ممكن');
+ const nm=await prompt2('اسم المريض المحجوز له (اختياري)','');
+ if(nm===null)return;
+ b.res={name:String(nm||'').trim(),at:NOWT()};
+ AUD('edit','غرفة',id,'حجز غرفة '+b.name+(nm?' لـ '+String(nm).trim():''));
+ save(s);render();toast('اتحجزت الغرفة')};
+window.bedUnreserve=async id=>{const s=store(),b=bedObj(s,id);if(!b)return;
+ if(!canAct('admit'))return toast('غير مسموح');
+ b.res=null;AUD('edit','غرفة',id,'إلغاء حجز غرفة '+b.name);save(s);render();toast('اتلغى الحجز')};
+/* تغيير نوع الغرفة من نفس كارت الغرفة (نفس تعريف صفحة الأسعار) */
+window.bedSetType=(id,v)=>{if(!canRoomRate())return warn('تعديل نوع الغرفة صلاحية مدير','غير مسموح');
+ const s=store(),b=bedObj(s,id);if(!b)return;
+ const t=roomTypeOf(s,v);if(!t)return;
+ const old=(roomTypeOf(s,b.rtype)||{}).name||'بدون نوع';
+ b.rtype=t.id;AUD('edit','غرفة',id,'نوع غرفة '+b.name+' من «'+old+'» إلى «'+t.name+'»');
+ save(s);render();toast('نوع الغرفة: '+t.name)};
+/* 0.36.119: رجوع سعر الغرفة لسعر النوع (لو كان متحدد سعر خاص للغرفة) */
+window.bedPriceClear=id=>{const s=store(),b=bedObj(s,id);if(!b)return;
+ if(!canRoomRate())return warn('تعديل أسعار الغرف صلاحية مدير','غير مسموح');
+ b.price=null;AUD('edit','غرفة',id,'إرجاع سعر غرفة '+b.name+' لسعر نوعها');
+ save(s);render();toast('رجع سعر النوع')};
 window.bedBack=async id=>{const s=store(),b=bedObj(s,id);if(!b)return;
  if(!canAct('admit'))return toast('غير مسموح');
  b.oos=0;b.clean=0;
@@ -3562,7 +3592,7 @@ function boardRows(s){
 function VBoard(){const s=store(),rows=boardRows(s),F=window.__boardF||{};
  const all=(s.beds||[]).filter(b=>!(b.deleted));
  const stAll=all.map(b=>bedStatus(s,b).k);
- const busy=stAll.filter(k=>k==='busy').length,free=stAll.filter(k=>k==='free').length,clean=stAll.filter(k=>k==='clean').length,oos=stAll.filter(k=>k==='oos').length;
+ const busy=stAll.filter(k=>k==='busy').length,free=stAll.filter(k=>k==='free').length,clean=stAll.filter(k=>k==='clean').length,oos=stAll.filter(k=>k==='oos').length,res=stAll.filter(k=>k==='res').length;
  const pct=all.length?Math.round(busy/all.length*100):0;
  let h='<div class=mtop><h3>🛏 لوحة إشغال الغرف</h3>'
   +'<button class="add sm" onclick="printBoard()">'+ICO.printer+' طباعة A4</button></div>';
@@ -3571,6 +3601,7 @@ function VBoard(){const s=store(),rows=boardRows(s),F=window.__boardF||{};
   +'<div class="card bdc bdc-tot"><small>🛏 إجمالي الأسرّة</small><b>'+all.length+'</b></div>'
   +'<div class="card bdc bdc-busy"><small>🔴 مشغول</small><b>'+busy+'</b></div>'
   +'<div class="card bdc bdc-free"><small>🟢 فاضي</small><b>'+free+'</b></div>'
+  +(res?'<div class="card bdc bdc-res"><small>🔵 محجوزة</small><b>'+res+'</b></div>':'')
   +'<div class="card bdc bdc-clean"><small>🟠 في انتظار تنظيف</small><b>'+clean+'</b></div>'
   +(oos?'<div class="card bdc bdc-oos"><small>⚪ خارج الخدمة</small><b>'+oos+'</b></div>':'')+'</div>';
  try{const _miss=all.filter(b=>!b.rtype||!roomTypeOf(s,b.rtype));
@@ -3595,11 +3626,23 @@ function VBoard(){const s=store(),rows=boardRows(s),F=window.__boardF||{};
      +'<div class=bc-type>'+esc(r.rt.type||'بدون نوع')+' · <b>'+num(r.rt.price)+' ج</b>/ليلة</div>'
      +(a?'<div class=bc-pt><b>'+esc(p?p.name:'—')+'</b><small>دخول '+fdate(a.dateIn)+' · '+nights+' ليالي</small>'
         +'<small>'+esc(a.doctor||'—')+' · '+esc(payerTxt({payer:(p&&p.payerId)?'company':'cash',payerName:(p&&p.payerId)?(payerObj(s,p.payerId)||{}).name:''})||'نقدي')+'</small></div>'
-       :'<div class=bc-pt><small>'+(r.st.k==='clean'?'في انتظار التعقيم':(r.st.k==='oos'?'خارج الخدمة':'جاهزة للتنويم'))+'</small></div>')
+       :'<div class=bc-pt><small>'+(r.st.k==='clean'?'في انتظار التعقيم':(r.st.k==='oos'?'خارج الخدمة':(r.st.k==='res'?('محجوزة'+((r.b.res&&r.b.res.name)?' — '+esc(r.b.res.name):'')):'جاهزة للتنويم')))+'</small></div>')
+     +'<div class=bc-edit noprint">'
+     +(canRoomRate()?'<select onchange="event.stopPropagation();bedSetType('+r.b.id+',this.value)">'
+        +'<option value="">النوع…</option>'+roomTypes(s).map(t=>'<option value="'+t.id+'"'+(+r.b.rtype===+t.id?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select>'
+        +'<input type=number min=0 step=0.01 value="'+(+r.rt.price||0)+'" title="سعر الليلة لنوع '+esc(r.rt.type||'—')+'" onchange="event.stopPropagation();rtPrice('+r.rt.typeId+',this.value)" style="max-width:92px">'
+        +(r.rt.override?'<button class="bc-mini" title="السعر ده خاص بالغرفة — رجّعه لسعر النوع" onclick="event.stopPropagation();bedPriceClear('+r.b.id+')">↩</button>':'')
+        :'')
+     +'</div>'
      +'<div class=bc-act>'
      +(a?'<button class="add sm grey" onclick="event.stopPropagation();go(\'adm-'+a.id+'\')">الملف</button>':'')
+     +(a&&canAct('admit')?'<button class="bc-mini" title="نقل لغرفة تانية" onclick="event.stopPropagation();admTransfer('+a.id+')">🔀</button>':'')
+     +(a&&canAct('admit')?'<button class="bc-mini" title="خروج المريض" onclick="event.stopPropagation();go(\'admout-'+a.id+'\')">🏠</button>':'')
      +(!a&&r.st.k==='free'?'<button class="bc-primary" onclick="event.stopPropagation();admStartAt('+r.d.id+','+r.b.id+')">＋ تنويم</button>':'')
      +(!a&&r.st.k==='clean'?'<button class="bc-primary" onclick="event.stopPropagation();bedClean('+r.b.id+')">✔ تم التعقيم</button>':'')
+     +(!a&&r.st.k==='free'?'<button class="bc-mini" title="حجز الغرفة" onclick="event.stopPropagation();bedReserve('+r.b.id+')">📌</button>':'')
+     +(!a&&r.st.k==='res'?'<button class="bc-primary" onclick="event.stopPropagation();admStartAt('+r.d.id+','+r.b.id+')">＋ تنويم</button>':'')
+     +(!a&&r.st.k==='res'?'<button class="bc-mini" title="إلغاء الحجز" onclick="event.stopPropagation();bedUnreserve('+r.b.id+')">✕</button>':'')
      +(!a&&r.st.k==='free'?'<button class="bc-mini" title="تحويل للتنظيف" onclick="event.stopPropagation();bedFlag('+r.b.id+',\'clean\')">🧹</button>':'')
      +(!a&&r.st.k==='free'?'<button class="bc-mini" title="خارج الخدمة / صيانة" onclick="event.stopPropagation();bedFlag('+r.b.id+',\'oos\')">🔧</button>':'')
      +(!a&&r.st.k==='oos'?'<button class="bc-mini" title="رجوع للخدمة" onclick="event.stopPropagation();bedBack('+r.b.id+')">↩</button>':'')
@@ -5921,7 +5964,8 @@ function VPatient(id){const s=store();const isNew=!id;
     h+='<div class=panel style="border:2px solid var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--surface))">'
      +'<b style="color:var(--ok)">✅ تم الحجز</b>'
      +'<div class=hint style="margin:6px 0 0">العيادة: <b>'+esc(clinicName(s,_bd.clinic))+'</b> · الطبيب: <b>'+esc(_bd.doctor?docName(s,_bd.doctor):'غير محدد')+'</b> · الميعاد: <b dir=ltr>'+esc(_bd.time||'—')+'</b> · رقم الدور: <b>'+esc(_bd.no)+'</b> · '+fdate(_bd.date)+'</div>'
-     +'<div class=fbtns style="margin-top:8px">'
+     +'<div class=hint style="margin-top:4px">سعر الكشف: <b>'+num(_bd.fee||0)+' ج</b></div>'
+   +'<div class=fbtns style="margin-top:8px">'
      +'<button class="add sm" onclick="go(\'patient-'+p.id+'\');bookDoneClose()">📁 افتح ملف المريض</button>'
      +'<button class="add sm grey" onclick="go(\'queue\');bookDoneClose()">📋 الطابور</button>'
      +'<button class="add sm grey" onclick="bookDoneClose()">إخفاء</button></div></div>';
@@ -6024,6 +6068,19 @@ function bookSuggest(s,p){
   return {clinic:+cl.id,why:'آخر زيارة له كانت في '+cl.name+' ('+fdate(last.date)+')'};
  }catch(e){return null}
 }
+/* 0.36.119: سعر الكشف من صفحة الأسعار — بند تصنيفه كشف/استشارة، مربوط بعيادة أو دكتور */
+function examFeeFor(s,clinicId,doctorId){
+ const sv=(s.services||[]).filter(x=>!x.deleted&&/كشف|استشار/.test(String(x.cat||'')+' '+String(x.name||'')));
+ const doc=(s.doctors||[]).find(d=>+d.id===+doctorId);
+ const byDoc=doc?sv.filter(x=>+x.doc===+doc.id)[0]:null;
+ const byClinic=sv.filter(x=>+x.clinic===+clinicId)[0];
+ const general=sv.filter(x=>!+x.clinic&&!+x.doc)[0];
+ const pick=byDoc||byClinic||general||sv[0]||null;
+ let price=pick?(+pick.price||0):0;
+ if(doc&&doc.fee!=null&&String(doc.fee)!==''&&+doc.fee>0)price=+doc.fee;
+ return {price:price,name:pick?pick.name:'كشف',svc:pick?+pick.id:0,has:!!pick||!!(doc&&+doc.fee>0)};
+}
+window.examFeeFor=examFeeFor;
 window.newInvFor=pid=>{invDraft=null;invPid=+pid;invBack=0;go('inv-new')};
 /* 0.36.117: من كارت «تم الكشف» — فاتورة جاهزة ببنود الكشف + الخدمات غير المفوترة، والرجوع لملف المريض بعد الحفظ */
 window.invFromVisit=apptId=>{
@@ -6037,7 +6094,8 @@ window.invFromVisit=apptId=>{
  const exam=svc.filter(isExam);
  const words=String(cl.name||'').replace(/عيادة|مركز|ال/g,' ').split(/\s+/).filter(w=>w.length>2);
  const pick=exam.find(x=>words.some(w=>String(x.name||'').indexOf(w)>=0))||exam[0];
- const fee=+cl.fee||+cl.price||(pick?+pick.price||0:0);
+ const _af=(a.fee!=null&&String(a.fee)!==''&&+a.fee>0)?+a.fee:null;
+ const fee=_af!=null?_af:(+cl.fee||+cl.price||(pick?+pick.price||0:0));
  const items=[];
  items.push({name:(pick&&pick.name)||('كشف '+((cl.name)||'عيادة')),price:fee,qty:1,charge:0,appt:+a.id});
  const chg=(s.charges||[]).filter(c=>+c.patient===+p.id&&!c.canceled&&!c.invId);
@@ -6085,6 +6143,9 @@ function VQueue(){const s=store();
    +'<button class="add sm" type=button onclick="snStart(\'doctor\',\'bookdoc\','+cl+')">➕ دكتور جديد</button></label>'
    +(snOn==='doctor'?snForm():'')
    +'<label>ملاحظة<input name=notes value="'+esc(bookNote)+'" placeholder="شكوى / سبب الزيارة"></label>'
+   +(()=>{const fx=examFeeFor(s,cl,+bookDoc);return '<div class=panel style="border-color:var(--line);background:var(--surface2);margin:6px 0">'
+     +'<b>💵 سعر الكشف: '+num(fx.price)+' ج</b> <small class=hint>'+esc(fx.name)+(fx.has?' — من قائمة الأسعار':' — مفيش بند كشف متسجل، حدده من الإعدادات')+'</small>'
+     +'<div class=hint style="margin-top:4px">السعر بيتحفظ مع الحجز، ولو اتغير بعدين الحجز ده بيفضل بسعره.</div></div>'})()
    +'<div class=fbtns><button class=add>حجز في الطابور</button><button class="add grey" type=button onclick="bookPid=null;render()">إلغاء</button></div></form>';
  }else if(!p){
   const q=bookQ.trim().toLowerCase();
@@ -6310,11 +6371,13 @@ window.bookSave=ev=>{ev.preventDefault();if(!bookPid)return;
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
  const cl=+qClinic,date=TODAY();
  const no=todayAppts(s,cl).reduce((mx,a)=>Math.max(mx,+a.no||0),0)+1;
+ const _fx=examFeeFor(s,cl,+f.doctor||0);
  const a={id:nid(s,'appts'),no:String(no),patient:+bookPid,clinic:cl,doctor:+f.doctor||0,date,time:f.time||NOWT(),
-  status:'waiting',notes:String(f.notes||'').trim(),by:(curUser()||{}).u||'',created:Date.now()};
+  status:'waiting',notes:String(f.notes||'').trim(),by:(curUser()||{}).u||'',created:Date.now(),
+  fee:+_fx.price||0,feeName:_fx.name||'كشف',feeSvc:+_fx.svc||0};
  s.appts.push(a);save(s);
  /* 0.36.116: بعد الحجز — تأكيد واضح والرجوع لملف المريض بنفس السياق */
- window.bookDone={pid:+a.patient,clinic:+a.clinic,doctor:+a.doctor||0,time:a.time||'',no:a.no,date:a.date,id:a.id};
+ window.bookDone={pid:+a.patient,clinic:+a.clinic,doctor:+a.doctor||0,time:a.time||'',no:a.no,date:a.date,id:a.id,fee:+a.fee||0};
  bookPid=null;bookMode=false;qClinic=null;bookClinicChosen=false;bookTime='';bookNote='';bookDoc='';
  go('patient-'+a.patient);toast('اتحجز — رقم الدور '+a.no)};
 window.bookDoneClose=()=>{window.bookDone=null;render()};
@@ -8780,12 +8843,14 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<select name=clinic><option value="">كل العيادات</option>'+s.clinics.map(cl=>'<option value="'+cl.id+'">'+esc(cl.name)+'</option>').join('')+'</select>'
  +'<button class=add>＋ أضف دكتور</button></form></div>';
 
- h+='<h3>💵 الخدمات والأسعار</h3><div class=panel><p class=hint>الخدمات هذه بتظهر كأزرار جوه الفاتورة. السعر والتصنيف ومركز التكلفة بيتظبطوا من هنا.</p>'
+ h+='<h3>💵 الخدمات والأسعار</h3><div class=panel><p class=hint>الخدمات هذه بتظهر كأزرار جوه الفاتورة. السعر والتصنيف ومركز التكلفة بيتظبطوا من هنا. بند تصنيفه «كشف» مربوط بعيادة هو اللي بيظهر كسعر الكشف في شاشة الحجز ويترحّل للفاتورة.</p>'
  +(()=>{const miss=(s.services||[]).filter(x=>!x.deleted&&!+x.cc);return miss.length?('<div class=warnbox>⚠ <b>'+miss.length+' خدمة بدون مركز تكلفة</b> — إيرادها بيروح «إيرادات أخرى» ومش هتظهر في أرباح الأقسام: '+miss.slice(0,6).map(x=>esc(x.name)).join(' · ')+(miss.length>6?' …':'')+' <button class="add sm" onclick="svcClassify()">تصنيف سريع</button></div>'):''})()
  +'<div class=fbtns style="margin-bottom:8px"><button class="add sm" onclick="go(\'svc-print\')">'+ICO.printer+' طباعة قائمة الأسعار</button></div>'
- +'<table class=ptbl><tr><th>الخدمة</th><th>التصنيف</th><th>مركز التكلفة</th><th>السعر</th><th>ضريبة %</th><th>كود UHIA</th><th></th></tr>'
+ +'<table class=ptbl><tr><th>الخدمة</th><th>التصنيف</th><th>العيادة</th><th>مركز التكلفة</th><th>السعر</th><th>ضريبة %</th><th>كود UHIA</th><th></th></tr>'
  +(s.services||[]).map(sv=>'<tr><td>'+esc(sv.name)+'</td>'
   +'<td><input list=svccats value="'+esc(sv.cat||'')+'" onchange="srvEdit('+sv.id+',\'cat\',this.value)" style="max-width:120px"></td>'
+  +'<td><select onchange="srvEdit('+sv.id+',\'clinic\',this.value)" style="max-width:120px"><option value=0>كل العيادات</option>'
+    +(s.clinics||[]).map(cl=>'<option value="'+cl.id+'"'+(+sv.clinic===+cl.id?' selected':'')+'>'+esc(cl.name)+'</option>').join('')+'</select></td>'
   +'<td><select onchange="srvEdit('+sv.id+',\'cc\',this.value)"><option value=0>—</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'"'+(+sv.cc===c.id?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></td>'
   +'<td><input type=number min=0 step=0.01 value="'+(+sv.price||0)+'" onchange="srvPrice('+sv.id+',this.value)" style="max-width:110px"></td>'
   +'<td><input type=number min=0 max=100 step=0.01 value="'+(sv.vat!=null&&sv.vat!==''?(+sv.vat):'')+'" placeholder="—" onchange="srvEdit('+sv.id+',\'vat\',this.value)" style="max-width:80px"></td>'
@@ -8794,9 +8859,21 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<datalist id=svccats>'+dlOpts((s.services||[]).map(x=>x.cat).concat(['كشف','استشارة','عمليات','أشعة','تحاليل','إجراءات']))+'</datalist>'
  +'<form class=inl onsubmit="srvAdd(event)"><input name=name placeholder="خدمة جديدة" required>'
  +'<input name=cat list=svccats placeholder="التصنيف (عيادات/أشعة…)" style="max-width:150px">'
+ +'<select name=clinic style="max-width:130px"><option value=0>كل العيادات</option>'+(s.clinics||[]).map(cl=>'<option value="'+cl.id+'">'+esc(cl.name)+'</option>').join('')+'</select>'
  +'<select name=cc><option value=0>مركز التكلفة</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
  +'<input name=price type=number min=0 step=0.01 placeholder="السعر" style="max-width:110px">'
  +'<input name=vat type=number min=0 max=100 step=0.01 placeholder="ضريبة %" style="max-width:90px"><button class=add>＋ أضف خدمة</button></form></div>';
+ h+='<h3>🛏 أنواع الغرف وأسعارها</h3><div class=panel><p class=hint>التعريف والسعر هنا مرة واحدة: تحدد نوع السرير من شاشة الأسرّة، والفاتورة بتسحب سعر الليلة من نفس السعر ده. تعديل السعر بيسري على الليالي الجديدة، والليالي المسجلة قبل كده تفضل بسعرها.</p>'
+ +'<table class=ptbl><tr><th>نوع الغرفة</th><th>سعر الليلة (ج)</th><th>أسرّة بالنوع ده</th><th></th></tr>'
+ +roomTypes(s).map(t=>'<tr><td><b>'+esc(t.name)+'</b></td>'
+   +'<td><input type=number min=0 step=0.01 value="'+(+t.price||0)+'" onchange="rtPrice('+t.id+',this.value)" style="max-width:110px"></td>'
+   +'<td>'+((s.beds||[]).filter(b=>+b.rtype===+t.id).length)+'</td>'
+   +'<td><button class=x onclick="roomTypeDel('+t.id+')">✕</button></td></tr>').join('')+'</table>'
+ +'<form class=inl onsubmit="roomTypeAdd(event)"><input name=name placeholder="اسم النوع (عادية / فندقية …)" required style="max-width:200px">'
+ +'<input name=price type=number min=0 step=0.01 placeholder="سعر الليلة" style="max-width:120px"><button class=add>＋ أضف نوع غرفة</button></form>'
+ +'<div class=fbtns style="margin-top:8px"><button class="add sm grey" onclick="go(\'beds\')">🛏 شاشة الأسرّة وتحديد الأنواع</button></div>'
+ +'</div>';
+
 
  h+='<h3>🏷 مراكز التكلفة</h3><div class=panel><p class=hint>مركز التكلفة بيقول الإيراد والمصروف جاي من فين: عيادات، داخلي، معمل، إدارة… منه بنطلع أرباح كل قسم لوحده.</p>'
  +'<table class=ptbl><tr><th>المركز</th><th>النوع</th><th></th></tr>'
@@ -8843,7 +8920,7 @@ window.docDel=async id=>{const s=store(),d=s.doctors.find(x=>x.id===id);if(!d)re
  softDel(s,'doctors',id);save(s);render()};
 window.srvAdd=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),s=store();
  const name=String(f.name||'').trim();if(!name)return;
- s.services.push({id:nid(s,'services'),name,price:r2(f.price),cat:String(f.cat||'').trim(),cc:+f.cc||0,vat:(f.vat===''||f.vat==null)?'':Math.max(0,Math.min(100,+f.vat||0))});
+ s.services.push({id:nid(s,'services'),name,price:r2(f.price),cat:String(f.cat||'').trim(),clinic:+f.clinic||0,cc:+f.cc||0,vat:(f.vat===''||f.vat==null)?'':Math.max(0,Math.min(100,+f.vat||0))});
  AUD('add','خدمة',0,name+' — '+num(r2(f.price)));save(s);render();toast('اتضافت الخدمة')};
 window.srvPrice=(id,v)=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!sv)return;sv.price=+v||0;AUD('edit','خدمة',sv.id,'سعر '+sv.name+' = '+num(sv.price));save(s);toast('اتغير السعر')};
 function vatPanel(s){const vc=vatCfg(s);
@@ -8859,7 +8936,7 @@ window.vatSave=e=>{e.preventDefault();if(!isAdmin())return toast('غير مسم�
  AUD('edit','إعداد الضريبة',0,(s.cfg.vat.on?'مفعّلة ':'مقفولة ')+s.cfg.vat.rate+'%');
  save(s);render();toast(s.cfg.vat.on?'الضريبة اتفعلت':'الضريبة مقفولة')};
 window.srvEdit=(id,k,v)=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!sv)return;
- sv[k]=(k==='cc'||k==='vat')?(String(v)===''?null:(+v||0)):String(v||'').trim();AUD('edit','خدمة',sv.id,sv.name+' — '+k+' = '+String(sv[k]));save(s);toast('اتحفظ')};
+ sv[k]=(k==='cc'||k==='vat'||k==='clinic'||k==='doc')?(String(v)===''?null:(+v||0)):String(v||'').trim();AUD('edit','خدمة',sv.id,sv.name+' — '+k+' = '+String(sv[k]));save(s);toast('اتحفظ')};
 window.srvDel=async id=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!sv)return;
  if(!(await ask('الخدمة "'+sv.name+'" ستُحذف من أزرار الفاتورة. الفواتير القديمة لن تتأثر.','حذف الخدمة؟','احذف')))return;
  softDel(s,'services',id);save(s);render()};
@@ -8891,14 +8968,18 @@ window.expCatDel=async id=>{if(!isAdmin())return toast('غير مسموح');
 function VPriceList(){const s=store();
  const svs=(s.services||[]).slice().sort((a,b)=>String(a.cat||'').localeCompare(String(b.cat||''),'ar')||String(a.name).localeCompare(String(b.name),'ar'));
  const cats=[...new Set(svs.map(x=>x.cat||'خدمات'))];
+ const _rts=roomTypes(s);
+ const _rtBlock=_rts.length?('<div class=doc-sub style="margin:12px 0 6px">أنواع الغرف (الإقامة)</div>'
+  +PRINT.tbl([{t:'نوع الغرفة',w:'52%'},{t:'عدد الأسرّة',w:'24%'},{t:'سعر الليلة (ج)'}],
+    _rts.map(t=>[t.name,String((s.beds||[]).filter(b=>+b.rtype===+t.id).length),{html:'<b>'+num(t.price)+'</b>'}]))):'';
  const body=cats.map(c=>{
    const rows=svs.filter(x=>(x.cat||'خدمات')===c).map(x=>[x.name,ccName(s,x.cc)||'—',{html:'<b>'+num(x.price)+'</b>'}]);
    return '<div class=doc-sub style="margin:12px 0 6px">'+esc(c)+'</div>'
     +PRINT.tbl([{t:'الخدمة',w:'52%'},{t:'مركز التكلفة',w:'26%'},{t:'السعر (ج)'}],rows)}).join('');
  return '<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>'
  +PRINT.doc({title:'قائمة أسعار الخدمات',sub:'سارية من '+fdate(TODAY()),
-   meta:['عدد الخدمات : '+svs.length,'عدد التصنيفات : '+cats.length],
-   body:body||'<p class=hint>لا توجد خدمات مسجلة.</p>',
+   meta:['عدد الخدمات : '+svs.length,'عدد التصنيفات : '+cats.length,'أنواع الغرف : '+_rts.length],
+   body:(body+_rtBlock)||'<p class=hint>لا توجد خدمات مسجلة.</p>',
    note:'الأسعار هذه بتتطبق على الفواتير الجديدة. أي تغيير في السعر بيسري من تاريخه.',
    signs:['مدير الحسابات','مدير المستشفى']})
  +PRINT.bar('settings')}
@@ -12013,7 +12094,7 @@ const SET_MAP=[
  ['بيانات المستشفى','org'],['شكل البرنامج','org'],
  ['المستخدمين','users'],
  ['العيادات','dept'],['الدكاترة','dept'],['الأقسام والأسرّة','dept'],['غرف العمليات','dept'],
- ['الخدمات والأسعار','price'],['مراكز التكلفة','price'],['بنود المصروفات','price'],['ضريبة القيمة المضافة','price'],['إعدادات الحسابات','price'],
+ ['الخدمات والأسعار','price'],['أنواع الغرف وأسعارها','price'],['مراكز التكلفة','price'],['بنود المصروفات','price'],['ضريبة القيمة المضافة','price'],['إعدادات الحسابات','price'],
  ['نسخة احتياطية','backup'],['حالة النسخ الاحتياطي','backup'],['النسخة المحلية اليومية','backup'],['عند إغلاق السيرفر','backup'],
  ['النسخة اليومية على الإيميل','backup'],['تشفير النسخ','backup'],['الرجوع من نسخة','backup'],['النسخة اليومية على السحابة','backup'],['السيرفر','backup'],
 ['تشغيل السيرفر مع الويندوز','dev'],['مكان البيانات على السيرفر','dev'],['الموديولات','dev'],

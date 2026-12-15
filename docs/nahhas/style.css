@@ -1109,3 +1109,11 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
   .utbl th:first-child,.utbl td:first-child{min-width:120px;max-width:220px}
   .utbl td.cut{max-width:200px}
 }
+
+/* 0.36.119: كارت الغرفة المحجوزة + صف تعديل النوع والسعر جوه الكارت */
+.bst-res{border-color:#3b82f6;background:#eff6ff}
+.bst-res .bc-st{background:#dbeafe;color:#1d4ed8}
+.bdc-res{background:#eff6ff;border-color:#bfdbfe}
+.bc-edit{display:flex;gap:6px;align-items:center;margin:4px 0 2px}
+.bc-edit select{font-size:11px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface);max-width:110px}
+.bc-edit input{font-size:11px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
