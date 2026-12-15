@@ -109,6 +109,8 @@ const lbCfg = () => {
   const t = /^([0-2]?\d):([0-5]\d)$/.test(String(c.time || '')) ? String(c.time) : '23:00';
   return { dir: String(c.dir || ''), keep: Math.max(1, Math.min(60, +c.keep || BK_KEEP)), time: t };
 };
+/* 0.36.92: وضع اختبار للنسخة اليومية — يتخطى شرط الساعة عشان يتجرّب من غير انتظار يوم */
+const BK_TEST = (process.env.NH_BK_TEST === '1') || process.argv.includes('--bk-test');
 /* وقت النسخة المحلية اليومي */
 function bkTime() { const t = lbCfg().time.split(':'); return { h: +t[0] || 0, m: +t[1] || 0 }; }
 function bkDueNow() {
@@ -116,6 +118,7 @@ function bkDueNow() {
   const last = metaGet('lbLast') || {};
   if (last.day === day) return false;                 /* عملنا نسخة النهاردة خلاص */
   const t = bkTime(), n = new Date();
+  if (BK_TEST) { log('bk test mode: treating scheduled time as due'); return true; }
   const passed = n.getHours() > t.h || (n.getHours() === t.h && n.getMinutes() >= t.m);
   if (passed) return true;
   if (!last.at) return true;                          /* أول مرة */
@@ -974,6 +977,11 @@ async function handleApi(req, res, url) {
 
   const firstRunUsers = (p === '/api/users' && m === 'POST' && usersCount() === 0);
   const a = firstRunUsers ? { tok: '', u: { u: 'setup', role: 'admin' } } : auth(req);
+  /* 0.36.92: الإعدادات الحساسة (إيميل/سحابة/تحديث/خدمة/تشخيص/نسخ) للمدير فقط — على السيرفر مش في الواجهة بس.
+     /api/db/info و/api/db/use|accept|rollback مستثناة لأنها صفحة الإنقاذ وقت القاعدة الفاضية. */
+  if (/^\/api\/(mail|cloud|update|service|diag|backup)(\/|$)/.test(p) && !(a && isAdmin(a.u))) {
+    return send(res, 403, { ok: false, error: 'الإعدادات دي للمدير بس' });
+  }
   if (p === '/api/db/use' && m === 'POST') {
     const _who = (a && a.u && a.u.u) || 'local';
     if (!(a && isAdmin(a.u)) && !dbGuardOn()) return send(res, 403, { ok: false, error: 'للمدير بس' });
@@ -1840,8 +1848,9 @@ if (process.argv.includes('--close-run')) {
     runClose(sig).finally(() => { try { db.close(); } catch (e) { } process.exit(0); });
   };
   ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'].forEach(sig => { try { process.on(sig, () => _bye(sig)); } catch (e) { } });
-  setTimeout(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 60 * 1000);
-  setInterval(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, 5 * 60 * 1000);
+  setTimeout(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, BK_TEST ? 3000 : 60 * 1000);
+  setInterval(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, BK_TEST ? 30 * 1000 : 5 * 60 * 1000);
+  if (BK_TEST) log('BK TEST MODE on — local daily backup runs within seconds (NH_BK_TEST=1)');
   setTimeout(() => { cloud.tick().catch(() => {}); }, 90 * 1000);
   setInterval(() => { cloud.tick().catch(() => {}); }, 15 * 60 * 1000);
   setTimeout(() => { try { mailTick(); } catch (e) { log('mail tick failed:', e.message); } }, 100 * 1000);
