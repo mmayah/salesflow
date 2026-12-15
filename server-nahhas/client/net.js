@@ -499,6 +499,14 @@
       }
     },
 
+    /* 0.36.105: تغيير كلمة سر حساب المطور من صفحته */
+    devPass: async function (oldP, newP) {
+      try {
+        var r = await req('/api/dev/password', { method: 'POST', body: JSON.stringify({ old: String(oldP || ''), new: String(newP || '') }) });
+        return { ok: !!(r && r.ok), relogin: !!(r && r.relogin) };
+      } catch (e) { return { ok: false, msg: (e.body && e.body.error) || 'مش عارف أغيّر كلمة السر' }; }
+    },
+
     verify: async function (pass) {
       try { var r = await req('/api/verify', { method: 'POST', body: JSON.stringify({ p: String(pass) }) }); return !!r.ok; }
       catch (e) { return false; }

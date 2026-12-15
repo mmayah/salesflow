@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.104';
+const APP_VER='0.36.105';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -699,8 +699,10 @@ function VPermsPrint(){const us=usersStore().users.slice().sort((a,b)=>String(a.
    signs:['مدير المستشفى','مسؤول النظام']})
  +PRINT.bar('perms')}
 function VUsers(){const us=usersStore();
+ /* 0.36.105: حساب المطور مش ظاهر في قايمة المستخدمين غير للمطور */
+ const _vu=isDevU()?us.users:us.users.filter(x=>x.role!=='dev');
  let h='<h3>المستخدمين</h3><div class=panel><p class=hint>كل مستخدم يرى الصفحات والأزرار التي تحددها له. المدير يرى كل شيء.</p>';
- h+=us.users.map(u=>'<div class=invrow><span class=no>'+esc(u.u)+'</span><span class=m><b>'+esc(u.name||u.u)+'</b><br><small>'
+ h+=_vu.map(u=>'<div class=invrow><span class=no>'+esc(u.u)+'</span><span class=m><b>'+esc(u.name||u.u)+'</b><br><small>'
   +(u.role==='admin'?'مدير':(ROLES[u.role]?ROLES[u.role].label:'موظف'))+(u.disabled?' · متوقف':'')+' · '
   +(u.role==='admin'?'كل الصلاحيات':(u.perm.pages.length+' صفحة'))+'</small></span>'
   +'<button class="add sm" onclick="go(\'user-'+encodeURIComponent(u.u)+'\')">تعديل</button></div>').join('');
@@ -721,6 +723,7 @@ function VUsers(){const us=usersStore();
 function VUser(key){const us=usersStore();const isNew=key==='new';
  const u=isNew?{u:'',name:'',role:'reception',perm:{pages:ROLES.reception.pages.slice(),acts:ROLES.reception.acts.slice()},disabled:false}:us.users.find(x=>x.u===key);
  if(!u)return '<p class=hint>المستخدم غير موجود.</p>';
+ if(u.role==='dev'&&!isDevU())return '<p class=hint>المستخدم غير موجود.</p>';   /* 0.36.105 */
  const dis=isNew?'':' readonly';
  let h='<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>'
  +'<form class=fcard onsubmit="userSave(event,\''+encodeURIComponent(isNew?'':u.u)+'\')"><h3>'+(isNew?'مستخدم جديد':'تعديل '+esc(u.name||u.u))+'</h3>'
@@ -747,7 +750,9 @@ window.userSave=async(ev,key)=>{ev.preventDefault();const f=Object.fromEntries(n
  if(!un)return warn('أدخل اسم المستخدم','الاسم');
  const dup=us.users.find(x=>x.u.toLowerCase()===un.toLowerCase()&&x.u!==key);
  if(dup)return warn('الاسم هذا مستخدم بالفعل','اسم المستخدم');
+ if(!isDevU()&&un.toLowerCase()==='gama')return warn('اسم المستخدم ده محجوز للمطور','اسم المستخدم');   /* 0.36.105 */
  let u=key?us.users.find(x=>x.u===key):null;
+ if(u&&u.role==='dev'&&!isDevU())return warn('حساب المطور مايتعدلش من هنا','غير مسموح');   /* 0.36.105 */
  if(!u){const salt=rnd(16);u={u:un,name:name||un,role:'user',salt,hash:await pbk(pw,salt),disabled:false,perm:{pages:[],acts:[]},created:Date.now()};us.users.push(u)}
  u.name=name||u.u;
  if(pw){if(pw.length<4)return warn('كلمة السر 4 حروف/أرقام على الأقل','كلمة السر');u.salt=rnd(16);u.hash=await pbk(pw,u.salt)}
@@ -759,11 +764,13 @@ window.userSave=async(ev,key)=>{ev.preventDefault();const f=Object.fromEntries(n
  }
  saveUsers(us);toast('اتحفظ ✅');go('settings')};
 window.userReset=async key=>{const us=usersStore(),u=us.users.find(x=>x.u===key);if(!u)return;
+ if(u.role==='dev'&&!isDevU())return warn('حساب المطور مايتعدلش من هنا','غير مسموح');   /* 0.36.105 */
  const np=await prompt2('أدخل كلمة السر الجديدة للمستخدم '+u.u);
  if(!np)return;if(String(np).length<4)return warn('كلمة السر 4 حروف/أرقام على الأقل','كلمة السر');
  u.salt=rnd(16);u.hash=await pbk(String(np),u.salt);saveUsers(us);toast('اتغيرت كلمة السر')};
 /* 0.36.39: ممنوع حذف مستخدم نهائيًا — تعطيل مع سبب، والحساب يفضل في السجل */
 window.userDel=async key=>{const us=usersStore(),u=us.users.find(x=>x.u===key);if(!u)return;
+ if(u.role==='dev'&&!isDevU())return warn('حساب المطور مايتعدلش من هنا','غير مسموح');   /* 0.36.105 */
  if(!(await ask('المستخدم '+u.u+' هيتعطّل ومش هيقدر يدخل. الحساب وسجله هيفضلوا محفوظين.','تعطيل المستخدم؟','كمّل')))return;
  const why=await prompt2('سبب التعطيل (إجباري)','');if(why===null)return;
  if(!String(why).trim())return warn('لازم تكتب سبب التعطيل','السبب');
@@ -771,6 +778,7 @@ window.userDel=async key=>{const us=usersStore(),u=us.users.find(x=>x.u===key);i
  AUD('lock','مستخدم',0,'تعطيل المستخدم '+u.u+' — السبب: '+u.disabledReason);
  saveUsers(us);toast('اتعطّل المستخدم');go('settings')};
 window.userEnable=async key=>{const us=usersStore(),u=us.users.find(x=>x.u===key);if(!u)return;
+ if(u.role==='dev'&&!isDevU())return warn('حساب المطور مايتعدلش من هنا','غير مسموح');   /* 0.36.105 */
  if(!isAdmin())return toast('غير مسموح');
  u.disabled=false;u.disabledReason='';AUD('unlock','مستخدم',0,'إعادة تشغيل المستخدم '+u.u);
  saveUsers(us);toast('اتشغّل');go('settings')};
@@ -11823,6 +11831,38 @@ function setCount(k){const p=setChunks()[k];return (p||[]).length}
 const GAMA_LOGO='img/gama-logo-white.svg';
 const DEV_ALSO=['تحديث البرنامج'];   /* 0.36.97: التحديث متاح للمدير كمان، وبيظهر في صفحة المطور */
 const GAMA_NAME='GAMA SOLUTIONS';
+/* 0.36.105: كلمة سر حساب المطور — بتتغير من هنا بس، وكل الجلسات بتتقفل بعدها */
+function devPassPanel(){
+ return '<div class=panel><b>\u{1F511} كلمة سر حساب المطور</b>'
+  +'<p class=hint>حساب GAMA مايتعدلش من شاشة المستخدمين — لا مدير المستشفى ولا المحاسب يقدر يشوفه أو يغيّر كلمة سره أو يعطّله. التغيير من هنا بس، وبعد التغيير كل الأجهزة اللي داخلة بالحساب بتخرج وتدخل من جديد.</p>'
+  +'<form onsubmit="devPassSave(event)">'
+  +'<label>كلمة السر الحالية<input name=old type=password dir=ltr autocomplete=current-password required></label>'
+  +'<label>كلمة السر الجديدة<input name=nw type=password dir=ltr autocomplete=new-password required></label>'
+  +'<label>تأكيد الجديدة<input name=nw2 type=password dir=ltr autocomplete=new-password required></label>'
+  +'<p class=hint>8 حروف/أرقام على الأقل، ولازم حروف وأرقام مع بعض.</p>'
+  +'<div class=fbtns><button class=add>غيّر كلمة السر</button></div></form></div>';
+}
+window.devPassSave=async ev=>{ev.preventDefault();
+ const f=ev.target,o=String((f.old||{}).value||''),n=String((f.nw||{}).value||''),n2=String((f.nw2||{}).value||'');
+ if(!o)return warn('اكتب كلمة السر الحالية','كلمة السر');
+ if(n.length<8)return warn('كلمة السر الجديدة 8 حروف/أرقام على الأقل','كلمة السر');
+ if(!/[A-Za-z]/.test(n)||!/[0-9]/.test(n))return warn('لازم حروف وأرقام مع بعض','كلمة السر');
+ if(n!==n2)return warn('كلمتا السر غير متطابقتين','كلمة السر');
+ if(n===o)return warn('الجديدة لازم تختلف عن الحالية','كلمة السر');
+ let r={ok:false,msg:'مش عارف أغيّر كلمة السر'};
+ try{
+  if(window.NH&&NH.devPass){r=await NH.devPass(o,n)}
+  else{
+   const us=usersStore(),cu=curUser()||{},u=us.users.find(x=>String(x.u||'').toLowerCase()===String(cu.u||'').toLowerCase());
+   if(!u)return warn('الحساب مش موجود','كلمة السر');
+   if((await pbk(o,u.salt))!==u.hash)return warn('كلمة السر الحالية غلط','كلمة السر');
+   u.salt=rnd(16);u.hash=await pbk(n,u.salt);u.passAt=new Date().toISOString();saveUsers(us);r={ok:true};
+  }
+ }catch(e){r={ok:false,msg:'مش عارف أغيّر كلمة السر'}}
+ if(!r.ok)return warn(r.msg||'كلمة السر الحالية غلط','كلمة السر');
+ toast('اتغيرت كلمة السر ✅');
+ setTimeout(()=>{try{clearSession()}catch(e){}setTimeout(()=>{try{location.reload()}catch(e){}},200)},900);
+};
 function VDevSet(){
  setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
  const u=curUser();
@@ -11833,6 +11873,7 @@ function VDevSet(){
   +'<div class=gama-sub>كل الإعدادات الحساسة في مكان واحد — للمطور فقط</div></div>';
  h+='<div class=panel style="border-color:#B42318"><b>🔒 إعدادات حساسة — للمطور فقط</b>'
   +'<p class=hint>الإيميل والنسخ على السحابة والسيرفر والتحديث والتشفير ودخول الأجهزة. الصفحة دي مش ظاهرة لمدير المستشفى ولا لأي مستخدم تاني، والسيرفر بيرفض أي قراءة أو حفظ ليها من غير حساب المطور — حتى لو حد ناداها على طول.</p></div>';
+ h+=devPassPanel();
  h+=parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد أقسام حساسة معروضة الآن.</p></div>';
  return h}
 function VSettings(){

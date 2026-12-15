@@ -1585,6 +1585,26 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok });
   }
 
+  /* 0.36.105: المطور بيغيّر كلمة سره بنفسه — لازم كلمة السر الحالية، وكل الجلسات بتتقفل بعد التغيير */
+  if (p === '/api/dev/password' && m === 'POST') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    const b = await readBody(req);
+    const oldP = String(b.old || ''), newP = String(b.new || '');
+    const row = st('SELECT json FROM users WHERE u=?').get(a.u.u);
+    const u = row ? JSON.parse(row.json) : null;
+    if (!u || !u.salt || pbk(oldP, u.salt) !== String(u.hash)) return send(res, 400, { ok: false, error: 'كلمة السر الحالية غلط' });
+    if (newP.length < 8) return send(res, 400, { ok: false, error: 'كلمة السر الجديدة 8 حروف/أرقام على الأقل' });
+    if (!/[A-Za-z]/.test(newP) || !/[0-9]/.test(newP)) return send(res, 400, { ok: false, error: 'لازم حروف وأرقام مع بعض' });
+    if (newP === oldP) return send(res, 400, { ok: false, error: 'الجديدة لازم تختلف عن الحالية' });
+    const salt = crypto.randomBytes(16).toString('hex');
+    u.salt = salt; u.hash = pbk(newP, salt); u.passAt = nowISO();
+    st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run(String(u.u), JSON.stringify(u));
+    try { st('DELETE FROM sessions WHERE u=?').run(String(u.u)); } catch (e) {}
+    st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'password', 'تغيير كلمة سر حساب المطور');
+    log('dev password changed');
+    return send(res, 200, { ok: true, relogin: true });
+  }
+
   if (p === '/api/users') {
     if (m === 'GET') return send(res, 200, { ok: true, users: visUsers(a.u) });
     if (m === 'POST') {
@@ -1597,6 +1617,14 @@ async function handleApi(req, res, url) {
       /* 0.36.100: ممنوع يمسح آخر حساب مطور بالغلط من شاشة المستخدمين */
       if (_devCaller && devUsersCount() > 0 && !incoming.some(x => x && x.role === 'dev')) return send(res, 400, { ok: false, error: 'مش من حقك تمسح حساب المطور من شاشة المستخدمين — الحساب ده أساسي' });
       if (!_devCaller && incoming.some(x => x && x.role === 'dev')) return send(res, 403, { ok: false, error: 'مش من حقك تعمل حساب مطور' });
+      /* 0.36.105: حساب المطور مايتعدلش من أي دور تاني — لا كلمة سر ولا دور ولا تعطيل */
+      if (!_devCaller) {
+        const _devNames = new Set(st("SELECT u FROM users WHERE json LIKE ?").all('%\"role\":\"dev\"%').map(r => String(r.u).toLowerCase()));
+        if (incoming.some(x => x && _devNames.has(String(x.u || '').toLowerCase()))) return send(res, 403, { ok: false, error: 'حساب المطور مش من حقك تعدله' });
+        /* 0.36.105: وممنوع يعمل حساب باسم المطور */
+        _devNames.add('gama');
+        if (incoming.some(x => x && _devNames.has(String(x.u || '').toLowerCase()))) return send(res, 403, { ok: false, error: 'اسم المستخدم ده محجوز للمطور' });
+      }
       if (firstRun && !(incoming.length === 1 && incoming[0].role === 'admin')) return send(res, 400, { ok: false, error: 'أول حساب لازم يكون المدير' });
       try {
         tx(() => {
