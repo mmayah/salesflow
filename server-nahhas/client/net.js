@@ -523,6 +523,17 @@
       }
       return j;
     },
+    /* 0.36.112: جدول النسخ الاحتياطي */
+    bkSched: async function () { try { return await req('/api/bk/sched'); } catch (e) { return null; } },
+    bkSchedSave: async function (c) {
+      try { return await req('/api/bk/sched', { method: 'POST', body: JSON.stringify(c) }); }
+      catch (e) { return { ok: false, error: (e.body && e.body.error) || e.message }; }
+    },
+    bkRun: async function (what) {
+      try { return await req('/api/bk/run', { method: 'POST', body: JSON.stringify({ what: what }) }); }
+      catch (e) { return { ok: false, error: (e.body && e.body.error) || e.message }; }
+    },
+
     bkKeyStatus: async function () { try { return await req('/api/bk/key'); } catch (e) { return null; } },
     bkKeyShow: async function () {
       try { return await req('/api/bk/key/show', { method: 'POST', body: '{}' }); }

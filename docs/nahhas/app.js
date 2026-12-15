@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.111';
+const APP_VER='0.36.112';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -11940,6 +11940,50 @@ window.devPassSave=async ev=>{ev.preventDefault();
  toast('اتغيرت كلمة السر ✅');
  setTimeout(()=>{try{clearSession()}catch(e){}setTimeout(()=>{try{location.reload()}catch(e){}},200)},900);
 };
+/* 0.36.112: جدول النسخ الاحتياطي — كل ساعة (محلي + فلاشة) · كل 6 ساعات إيميل · يومية */
+function bkSchedPanel(){
+ if(!(window.NH&&NH.bkSched))return '';
+ return '<div class=panel><b>\u{1F5D3} جدول النسخ الاحتياطي</b>'
+  +'<p class=hint>نسخة ساعية على الجهاز/الفلاشة (آخر 24) · نسخة على الإيميل كل 6 ساعات · نسخة يومية كاملة (آخر 30).</p>'
+  +'<div id=bkschedbox><p class=hint>بيحمّل…</p></div></div>';
+}
+window.loadBkSched=async()=>{
+ const box=document.getElementById('bkschedbox');if(!box)return;
+ if(!(window.NH&&NH.bkSched)){box.innerHTML='<p class=hint>الجدول بيشتغل في نسخة السيرفر بس.</p>';return}
+ const r=await NH.bkSched();
+ if(!r||!r.ok){box.innerHTML='<p class=hint>مش عارف أقرأ الجدول دلوقتي.</p>';return}
+ const c=r.sched||{},h=r.hourly||{},m=r.mail||{},d=r.daily||{},dir=r.dir||{};
+ const t=x=>x?String(x).slice(0,16).replace('T',' '):'—';
+ const bad=dir.ok===false;
+ box.innerHTML=(bad?'<div class=warnbox style="margin-bottom:8px">⚠ '+esc(dir.err||'المسار مش موجود')+'</div>':'')
+  +'<table class=ptbl><tr><th>النوع</th><th>آخر نسخة</th><th>الحالة</th></tr>'
+  +'<tr><td>ساعية (آخر '+esc(c.hKeep||24)+')</td><td><small>'+esc(t(h.at))+'</small></td><td>'+esc(h.ok===false?('فشل: '+(h.err||'')):(h.file?'✓ '+h.file:'لسه'))+'</td></tr>'
+  +'<tr><td>إيميل (كل '+esc(Math.round((c.mMin||360)/60))+' ساعة)</td><td><small>'+esc(t(m.at))+'</small></td><td>'+esc(m.ok?'✓ اتبعتت':(m.err||'لسه'))+'</td></tr>'
+  +'<tr><td>يومية (آخر '+esc(c.dKeep||30)+')</td><td><small>'+esc(t(d.at))+'</small></td><td>'+esc(d.name||'—')+'</td></tr>'
+  +'<tr><td>المساحة على الفلاشة</td><td><small>'+esc(dir.usedMb!=null?dir.usedMb+' ميجا':'—')+'</small></td><td>'+esc(dir.files!=null?dir.files+' نسخة':'—')+'</td></tr>'
+  +'</table>'
+  +'<div class=fbtns style="margin-top:10px">'
+  +'<label class=chk><input type=checkbox id=schH '+(c.hOn?'checked':'')+'> ساعية</label>'
+  +'<label class=chk>كل <input id=schHm type=number value="'+esc(c.hMin||60)+'" style="width:70px" min=5> دقيقة · نحتفظ <input id=schHk type=number value="'+esc(c.hKeep||24)+'" style="width:60px" min=2></label>'
+  +'<label class=chk><input type=checkbox id=schM '+(c.mOn?'checked':'')+'> إيميل كل <input id=schMm type=number value="'+esc(c.mMin||360)+'" style="width:70px" min=30> دقيقة</label>'
+  +'<label class=chk><input type=checkbox id=schD '+(c.dOn?'checked':'')+'> يومية نحتفظ <input id=schDk type=number value="'+esc(c.dKeep||30)+'" style="width:60px" min=2></label>'
+  +'</div><div class=fbtns><button class="add sm" onclick="bkSchedSave()">حفظ الجدول</button>'
+  +'<button class="add sm grey" onclick="bkRunNow(\'hourly\')">نسخة ساعية دلوقتي</button>'
+  +'<button class="add sm grey" onclick="bkRunNow(\'daily\')">نسخة يومية دلوقتي</button></div>';
+};
+window.bkSchedSave=async()=>{
+ const v=id=>{const e=document.getElementById(id);return e?e.value:''};
+ const on=id=>{const e=document.getElementById(id);return e?!!e.checked:true};
+ const r=await NH.bkSchedSave({hOn:on('schH'),hMin:+v('schHm')||60,hKeep:+v('schHk')||24,mOn:on('schM'),mMin:+v('schMm')||360,dOn:on('schD'),dKeep:+v('schDk')||30});
+ if(!r||!r.ok)return warn((r&&r.error)||'مش عارف أحفظ','الجدول');
+ toast('اتحفظ الجدول ✅');loadBkSched();
+};
+window.bkRunNow=async(what)=>{
+ const r=await NH.bkRun(what);
+ if(!r||!r.ok)return warn((r&&r.error)||'مش عارف أعمل النسخة','النسخة');
+ toast('تمت النسخة ✅');loadBkSched();
+};
+setTimeout(()=>{try{loadBkSched()}catch(e){}},60);
 /* 0.36.107: مفتاح الاسترجاع — بيتعرض مرة واحدة بس، وبعدها يتولّد جديد لو ضاع */
 function bkKeyPanel(){
  const web=!(window.NH&&NH.bkKeyStatus);
@@ -12017,6 +12061,8 @@ function VDevSet(){
   +'<div class=gama-sub>كل الإعدادات الحساسة في مكان واحد — للمطور فقط</div></div>';
  h+='<div class=panel style="border-color:#B42318"><b>🔒 إعدادات حساسة — للمطور فقط</b>'
   +'<p class=hint>الإيميل والنسخ على السحابة والسيرفر والتحديث والتشفير ودخول الأجهزة. الصفحة دي مش ظاهرة لمدير المستشفى ولا لأي مستخدم تاني، والسيرفر بيرفض أي قراءة أو حفظ ليها من غير حساب المطور — حتى لو حد ناداها على طول.</p></div>';
+ h+=bkSchedPanel();
+ setTimeout(()=>{try{loadBkSched()}catch(e){}},40);
  h+=bkKeyPanel();
  setTimeout(()=>{try{loadBkKey()}catch(e){}},40);
  h+=devPassPanel();

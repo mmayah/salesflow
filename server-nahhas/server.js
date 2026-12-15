@@ -65,10 +65,62 @@ try {
     }
   }
 } catch (e) { console.error('auto-restore failed:', e.message); }
-const db = new DatabaseSync(DBF);
-db.exec('PRAGMA journal_mode=WAL');
-db.exec('PRAGMA synchronous=FULL');
-db.exec('PRAGMA busy_timeout=8000');
+/* 0.36.112: لو ملف القاعدة تالف (قطع كهرباء/قرص)، بنرجّع آخر نسخة سليمة قبل الفتح — عشان البرنامج يقوم مش يقف */
+function dbHeaderOk() {
+  try {
+    const fd = fs.openSync(DBF, 'r');
+    const b = Buffer.alloc(16); const n = fs.readSync(fd, b, 0, 16, 0); fs.closeSync(fd);
+    if (!n) return true;                                  /* ملف جديد فاضي */
+    return b.slice(0, 15).toString('latin1') === 'SQLite format 3';
+  } catch (e) { return true; }
+}
+function restoreFromNewestBackup(why) {
+  try {
+    const cands = fs.readdirSync(path.join(DATA, 'backups')).filter(f => /^(nahhas-\d{4}-\d{2}-\d{2}\.db|startup-\d{4}-\d{2}-\d{2}-\d+)\.db\.nhbak$/.test(f))
+      .map(f => ({ f: f, m: fs.statSync(path.join(DATA, 'backups',  f)).mtimeMs })).sort((a, b) => b.m - a.m);
+    for (const c of cands) {
+      const plain = require('./bkkey.js').makeKeys(DATA).open(fs.readFileSync(path.join(DATA, 'backups',  c.f)));
+      if (!plain || plain.length < 100) continue;
+      const tmp = path.join(DATA, 'backups',  '.recover-' + Date.now() + '.db');
+      fs.writeFileSync(tmp, plain);
+      const cnt = dbCountsOf(tmp);
+      if (!cnt || !cnt.rows) { try { fs.rmSync(tmp, { force: true }); } catch (_) { } continue; }
+      try { fs.copyFileSync(DBF, DBF + '.corrupt-' + Date.now()); } catch (_) { }
+      fs.copyFileSync(tmp, DBF);
+      try { fs.rmSync(tmp, { force: true }); } catch (_) { }
+      try { fs.rmSync(DBF + '-wal', { force: true }); } catch (_) { }
+      try { fs.rmSync(DBF + '-shm', { force: true }); } catch (_) { }
+      console.log('!! DB recovered from backup (' + why + '): ' + c.f + ' rows=' + cnt.rows);
+      return { file: c.f, rows: cnt.rows, why: why };
+    }
+  } catch (e) { console.log('recover failed: ' + e.message); }
+  return null;
+}
+let _recovered = null;
+if (!dbHeaderOk()) { _recovered = restoreFromNewestBackup('header-bad'); }
+let db;
+try { db = new DatabaseSync(DBF); }
+catch (e) {
+  log('!! DB open failed: ' + e.message);
+  _recovered = _recovered || restoreFromNewestBackup('open-failed');
+  try { db = new DatabaseSync(DBF); } catch (e2) { log('!! DB still unreadable — starting a new file'); try { fs.renameSync(DBF, DBF + '.bad-' + Date.now()); } catch (_) { } db = new DatabaseSync(DBF); }
+}
+try {
+  db.exec('PRAGMA journal_mode=WAL');
+  db.exec('PRAGMA synchronous=FULL');
+  db.exec('PRAGMA busy_timeout=8000');
+} catch (e) {
+  console.log('!! DB unusable (' + e.message + ') — starting a fresh file, old kept aside');
+  try { db.close(); } catch (_) { }
+  try { fs.renameSync(DBF, DBF + '.bad-' + Date.now()); } catch (_) { }
+  try { fs.rmSync(DBF + '-wal', { force: true }); } catch (_) { }
+  try { fs.rmSync(DBF + '-shm', { force: true }); } catch (_) { }
+  db = new DatabaseSync(DBF);
+  db.exec('PRAGMA journal_mode=WAL');
+  db.exec('PRAGMA synchronous=FULL');
+  db.exec('PRAGMA busy_timeout=8000');
+  _recovered = _recovered || { file: '', why: 'unrecoverable:' + e.message, fresh: true };
+}
 db.exec(`CREATE TABLE IF NOT EXISTS rec(coll TEXT NOT NULL,id INTEGER NOT NULL,json TEXT NOT NULL,PRIMARY KEY(coll,id))`);
 db.exec(`CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL)`);
 db.exec(`CREATE TABLE IF NOT EXISTS users(u TEXT PRIMARY KEY COLLATE NOCASE,json TEXT NOT NULL)`);
@@ -289,6 +341,70 @@ function bkRestoreBuf(buf, pass, who) {
   throw new Error('الملف ده مش نسخة من البرنامج');
 }
 
+/* 0.36.112: جدول النسخ الاحتياطي — كل ساعة (محلي + فلاشة، آخر 24) · كل 6 ساعات إيميل · يومية (آخر 30) */
+function bkSchedCfg() {
+  const c = metaGet('bkSched') || {};
+  return {
+    hOn: c.hOn !== 0, hMin: Math.max(5, +c.hMin || 60), hKeep: Math.max(2, +c.hKeep || 24),
+    mOn: c.mOn !== 0, mMin: Math.max(30, +c.mMin || 360),
+    dOn: c.dOn !== 0, dKeep: Math.max(2, +c.dKeep || 30)
+  };
+}
+function bkDirStatus() {
+  const c = lbCfg(); const dir = String(c.dir || '').trim();
+  if (!dir) return { path: '', ok: null, err: '' };
+  try {
+    if (!fs.existsSync(dir)) return { path: dir, ok: false, err: 'الفلاشة/المسار مش موجود — النسخ المحلي واقف' };
+    let used = 0, n = 0;
+    for (const f of fs.readdirSync(dir)) {
+      if (!/\.nhbak$/i.test(f)) continue;
+      try { used += fs.statSync(path.join(dir, f)).size; n++; } catch (_) { }
+    }
+    return { path: dir, ok: true, err: '', files: n, usedMb: Math.round(used / 1048576 * 10) / 10 };
+  } catch (e) { return { path: dir, ok: false, err: e.message }; }
+}
+function bkHourly() {
+  const c = bkSchedCfg();
+  const now = new Date();
+  const stamp = ymd(now) + '-' + String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0') + String(now.getSeconds()).padStart(2, '0');
+  const name = 'hour-' + stamp + '.db.nhbak';
+  const tmp = path.join(BKD, '.h-' + Date.now() + '.db');
+  try {
+    db.exec("VACUUM INTO '" + tmp.replace(/'/g, "''") + "'");
+    const sealed = bkkey.seal(fs.readFileSync(tmp));
+    try { fs.rmSync(tmp, { force: true }); } catch (_) { }
+    fs.writeFileSync(path.join(BKD, name), sealed);
+    /* التقادم: آخر hKeep نسخة ساعية */
+    const list = fs.readdirSync(BKD).filter(f => /^hour-.*\.db\.nhbak$/.test(f)).sort();
+    while (list.length > c.hKeep) { const f = list.shift(); try { fs.unlinkSync(path.join(BKD, f)); } catch (_) { } }
+    const d = String(lbCfg().dir || '').trim();
+    let copy = null;
+    if (d) {
+      copy = lbCopy(d, name);
+      const dl = fs.existsSync(d) ? fs.readdirSync(d).filter(f => /^hour-.*\.db\.nhbak$/.test(f)).sort() : [];
+      while (dl.length > c.hKeep) { const f = dl.shift(); try { fs.unlinkSync(path.join(d, f)); } catch (_) { } }
+    }
+    const out = { at: nowISO(), ok: true, file: name, size: sealed.length, copy: copy, dir: bkDirStatus() };
+    metaSet('bkHourly', out);
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'system', 'bkHourly', name + ' ' + sealed.length + (copy && copy.ok ? ' +copy' : (copy ? ' copy-fail:' + copy.err : ''))); } catch (_) { }
+    log('hourly backup: ' + name + ' ' + sealed.length + ' bytes' + (copy && copy.ok ? ' +copy' : ''));
+    return out;
+  } catch (e) {
+    const out = { at: nowISO(), ok: false, err: e.message };
+    metaSet('bkHourly', out); log('hourly backup failed: ' + e.message); return out;
+  }
+}
+function bkSchedTick() {
+  const c = bkSchedCfg();
+  const now = Date.now();
+  const h = metaGet('bkHourly') || {};
+  const m = metaGet('mailLast') || {};
+  const d = metaGet('lbLast') || {};
+  if (c.hOn && (!h.at || now - Date.parse(h.at) >= c.hMin * 60000)) { try { bkHourly(); } catch (e) { log('hourly tick: ' + e.message); } }
+  if (c.mOn && (!m.at || now - Date.parse(m.at) >= c.mMin * 60000)) { try { mailTick(); } catch (e) { log('mail tick: ' + e.message); } }
+  if (c.dOn && (!d.at || now - Date.parse(d.at) >= 24 * 3600000 || d.day !== ymd())) { try { lbTick(); } catch (e) { log('daily tick: ' + e.message); } }
+  try { metaSet('bkSchedStatus', { at: nowISO(), dir: bkDirStatus() }); } catch (_) { }
+}
 function lbTick() {
   const day = ymd();
   let last = metaGet('lbLast');
@@ -1638,6 +1754,35 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok });
   }
 
+  /* 0.36.112: جدول النسخ الاحتياطي — قراءة/حفظ (للمطور بس) + حالة كاملة */
+  if (p === '/api/bk/sched' && (m === 'GET' || m === 'POST')) {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    if (m === 'POST') {
+      const b = await readBody(req);
+      const c = bkSchedCfg();
+      const n = {
+        hOn: b.hOn === undefined ? c.hOn : !!b.hOn, hMin: Math.max(5, +b.hMin || c.hMin), hKeep: Math.max(2, +b.hKeep || c.hKeep),
+        mOn: b.mOn === undefined ? c.mOn : !!b.mOn, mMin: Math.max(30, +b.mMin || c.mMin),
+        dOn: b.dOn === undefined ? c.dOn : !!b.dOn, dKeep: Math.max(2, +b.dKeep || c.dKeep)
+      };
+      metaSet('bkSched', n);
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'bkSched', JSON.stringify(n)); } catch (_) { }
+      return send(res, 200, { ok: true, sched: n });
+    }
+    return send(res, 200, { ok: true, sched: bkSchedCfg(), hourly: metaGet('bkHourly') || null, daily: metaGet('lbLast') || null,
+      mail: metaGet('mailLast') || null, dir: bkDirStatus(), at: nowISO() });
+  }
+  if (p === '/api/bk/run' && m === 'POST') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    const b = await readBody(req);
+    const what = String(b.what || 'hourly');
+    try {
+      if (what === 'hourly') return send(res, 200, { ok: true, r: bkHourly() });
+      if (what === 'daily') return send(res, 200, { ok: true, r: lbSnapshot() });
+      if (what === 'mail') { const r = await mailSendDaily(true); return send(res, 200, { ok: true, r: r }); }
+    } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+  }
+
   /* 0.36.107: مفتاح تشفير النسخ الاحتياطية ومفتاح الاسترجاع — للمطور بس */
   if (p === '/api/bk/key' && m === 'GET') {
     if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
@@ -1772,7 +1917,8 @@ async function handleApi(req, res, url) {
       ok: true, ver: APP_VER, version: getVer(), user: a.u.u, role: a.u.role,
       users: usersCount(), invoices: st("SELECT COUNT(*) n FROM rec WHERE coll='invoices'").get().n,
       patients: st("SELECT COUNT(*) n FROM rec WHERE coll='patients'").get().n,
-      backupAt: metaGet('backupAt') || null, db: DBF, size: (fs.statSync(DBF).size / 1048576).toFixed(1) + ' MB'
+      backupAt: metaGet('backupAt') || null, db: DBF, size: (fs.statSync(DBF).size / 1048576).toFixed(1) + ' MB',
+      dbHealth: DB_HEALTH || metaGet('dbHealth') || null
     });
   }
 
@@ -2004,6 +2150,44 @@ function findOtherDbs() {
   return out;
 }
 let DB_WARN = null;
+/* 0.36.112: فحص سلامة قاعدة البيانات عند كل إقلاع — لو فيه تلف بنرجّع آخر نسخة سليمة ونقول للمستخدم */
+let DB_HEALTH = _recovered ? { at: nowISO(), db: DBF, ok: true, restoredFrom: _recovered.file, prevDetail: _recovered.why } : null;
+function dbIntegrity() {
+  try {
+    const r = db.prepare('PRAGMA integrity_check').all();
+    const txt = (r && r.length ? (r[0].integrity_check || Object.values(r[0])[0]) : '') + '';
+    return { ok: txt.toLowerCase() === 'ok', detail: txt.slice(0, 200) };
+  } catch (e) { return { ok: false, detail: e.message }; }
+}
+function bootIntegrityCheck() {
+  const h = dbIntegrity();
+  DB_HEALTH = Object.assign({}, DB_HEALTH || {}, { at: nowISO(), db: DBF }, h);
+  try { metaSet('dbHealth', DB_HEALTH); } catch (_) { }
+  if (h.ok) { log('db integrity: ok'); return; }
+  log('!! DB INTEGRITY FAILED: ' + h.detail);
+  try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'system', 'dbCorrupt', h.detail); } catch (_) { }
+  /* بنجرّب نسترجع من آخر نسخة سليمة عندنا (محلية مشفرة) */
+  try {
+    const cands = fs.readdirSync(BKD).filter(f => /^nahhas-\d{4}-\d{2}-\d{2}\.db\.nhbak$/.test(f)).sort().reverse();
+    for (const f of cands) {
+      const p2 = bkkey.open(fs.readFileSync(path.join(BKD, f)));
+      if (!p2 || p2.length < 100) continue;
+      const tmp = path.join(BKD, '.restore-corrupt-' + Date.now() + '.db');
+      fs.writeFileSync(tmp, p2);
+      const c2 = dbCountsOf(tmp);
+      if (!c2 || !c2.rows) { try { fs.rmSync(tmp, { force: true }); } catch (_) { } continue; }
+      try { if (fs.existsSync(DBF)) fs.copyFileSync(DBF, DBF + '.corrupt-' + Date.now()); } catch (_) { }
+      try { fs.copyFileSync(tmp, DBF); } catch (e) { log('restore corrupt failed: ' + e.message); }
+      try { fs.rmSync(tmp, { force: true }); } catch (_) { }
+      try { fs.rmSync(DBF + '-wal', { force: true }); } catch (_) { }
+      try { fs.rmSync(DBF + '-shm', { force: true }); } catch (_) { }
+      DB_HEALTH = Object.assign({ at: nowISO(), db: DBF, ok: true, restoredFrom: f, prevDetail: h.detail }, {});
+      log('db restored from backup after corruption: ' + f + ' rows=' + c2.rows);
+      return DB_HEALTH;
+    }
+  } catch (e) { log('corrupt restore failed: ' + e.message); }
+  return DB_HEALTH;
+}
 function bootDbCheck() {
   try {
     const rows = st('SELECT COUNT(*) c FROM rec').get().c, us = st('SELECT COUNT(*) c FROM users').get().c;
@@ -2050,6 +2234,7 @@ if (!process.argv.includes('--close-run')) try {
 } catch (e) { log('boot snapshot failed', e.message); }
 
 try { bootDbCheck(); } catch (e) { log('bootDbCheck failed', e.message); }
+try { bootIntegrityCheck(); } catch (e) { log('bootIntegrityCheck failed', e.message); }
 
 if (process.argv.includes('--close-run')) {
   /* بيتشغل من start.cmd بعد ما السيرفر يقفل: نسخة + فلاشة + إيميل، وبعدها خروج */
@@ -2063,15 +2248,15 @@ if (process.argv.includes('--close-run')) {
     _closing = true;
     log('shutdown signal', sig);
     setTimeout(() => { try { db.close(); } catch (e) { } process.exit(0); }, CLOSE_MAX_MS + 5000).unref();
-    runClose(sig).finally(() => { try { db.close(); } catch (e) { } process.exit(0); });
+    try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (e) { log('checkpoint on close failed: ' + e.message); }
+    runClose(sig).finally(() => { try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (e) { } try { db.close(); } catch (e) { } process.exit(0); });
   };
   ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'].forEach(sig => { try { process.on(sig, () => _bye(sig)); } catch (e) { } });
-  setTimeout(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, BK_TEST ? 3000 : 60 * 1000);
-  setInterval(() => { try { lbTick(); } catch (e) { log('local backup tick failed:', e.message); } }, BK_TEST ? 30 * 1000 : 5 * 60 * 1000);
+  setTimeout(() => { try { bkSchedTick(); } catch (e) { log('backup tick failed:', e.message); } }, BK_TEST ? 3000 : 60 * 1000);
+  setInterval(() => { try { bkSchedTick(); } catch (e) { log('backup tick failed:', e.message); } }, BK_TEST ? 20 * 1000 : 60 * 1000);
   if (BK_TEST) log('BK TEST MODE on — local daily backup runs within seconds (NH_BK_TEST=1)');
   setTimeout(() => { cloud.tick().catch(() => {}); }, 90 * 1000);
   setInterval(() => { cloud.tick().catch(() => {}); }, 15 * 60 * 1000);
-  setTimeout(() => { try { mailTick(); } catch (e) { log('mail tick failed:', e.message); } }, 100 * 1000);
-  setInterval(() => { try { mailTick(); } catch (e) { log('mail tick failed:', e.message); } }, 10 * 60 * 1000);
+  /* 0.36.112: الإيميل بقى جزء من جدول النسخ (bkSchedTick) */
 }
 
