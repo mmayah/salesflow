@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.114';
+const APP_VER='0.36.115';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -10692,7 +10692,10 @@ window.updCheck=async()=>{
   +'<button class="add sm grey" onclick="updCheck()">تحقق تاني</button>';
 };
 /* 0.36.86: إعادة تحميل بمسار جديد — الكاش القديم مش هيقدر يخدم الصفحة */
-window.updReload=()=>{try{location.replace(location.pathname+'?u='+Date.now())}catch(e){try{location.reload()}catch(_){}}};
+window.updReload=()=>{
+ /* 0.36.115: لو فيه لوب إعادة تحميل، ما نلفّش تاني — نمسح الكاش والـSW ونحمّل مرة واحدة */
+ if(window.__nhLoop&&window.NH_HARD_RELOAD)return NH_HARD_RELOAD();
+ try{location.replace(location.pathname+'?u='+Date.now())}catch(e){try{if(window.NH_RELOAD)NH_RELOAD();else location.reload()}catch(_){}}};
 function updFileTxt(){try{const sc=[...document.scripts].map(x=>x.src).filter(x=>/app\.js/.test(x))[0]||'';
  const m=/app\.js\?v=([^&]+)/.exec(sc);return m?('app.js?v='+m[1]):(sc?sc.split('/').pop():'—')}catch(e){return '—'}}
 function updLatestSet(v){const el=document.getElementById('upd-latest');if(el)el.textContent=v||'—'}
@@ -10708,7 +10711,21 @@ window.updStaleWatch=async()=>{
   b.style.cssText='position:sticky;top:0;z-index:9999;background:#B42318;color:#fff;padding:10px 14px;text-align:center;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)';
   document.body.insertBefore(b,document.body.firstChild)}
  b.innerHTML='⚠ لسه على نسخة قديمة (v'+esc(APP_VER)+') — النسخة المنشورة v'+esc(latest)+'. امسح الكاش (Ctrl+Shift+R) أو اقفل التطبيق وافتحه من جديد. '
-  +'<button class="add sm" style="margin-inline-start:10px" onclick="updReload()">🔄 حدّث الصفحة</button>'};
+  +'<button class="add sm" style="margin-inline-start:10px" onclick="updReload()">🔄 حدّث الصفحة</button>';
+ /* 0.36.115: نسخة قديمة مخزنة؟ نفصل الـservice worker القديم ونعيد التحميل مرة واحدة بس (بحارس اللوب) */
+ try{
+  const K='nh.swfix';const tried=sessionStorage.getItem(K);
+  if(!tried&&!window.__nhLoop){
+   sessionStorage.setItem(K,String(latest));
+   if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){
+    navigator.serviceWorker.getRegistrations().then(rs=>{rs.forEach(r=>{try{r.unregister()}catch(e){}});
+     try{if(window.caches&&caches.keys)caches.keys().then(ks=>ks.forEach(k=>{try{caches.delete(k)}catch(e){}}))}catch(e){}
+     setTimeout(()=>{try{if(window.NH_RELOAD)NH_RELOAD();else location.reload()}catch(e){}},250);
+    }).catch(()=>{});
+   }
+  }
+ }catch(e){}
+};
 try{window.addEventListener('load',()=>{setTimeout(()=>{try{updStaleWatch()}catch(e){}},1800)})}catch(e){}
 window.updApply=async()=>{
  if(!updIsServer())return updReload();

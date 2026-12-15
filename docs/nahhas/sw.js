@@ -26,7 +26,8 @@ self.addEventListener('fetch', e => {
   if (url.pathname.indexOf('/api/') >= 0) return;
   /* الصفحات: من الشبكة الأول (عشان النسخة الجديدة تظهر)، ومن الكاش لو مفيش نت */
   if (req.mode === 'navigate' || /\.html?$/.test(url.pathname)) {
-    e.respondWith(fetch(req).then(r => {
+    /* 0.36.115: الصفحة دايمًا من الشبكة (no-store) — الكاش للطوارئ بس، عشان مفيش نسخة قديمة تعلق */
+    e.respondWith(fetch(req, { cache: 'no-store' }).then(r => {
       if (r && r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(req, c)); }
       return r;
     }).catch(() => caches.match(req).then(h => h || caches.match('./index.html'))));

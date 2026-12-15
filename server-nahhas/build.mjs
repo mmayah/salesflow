@@ -135,7 +135,7 @@ fs.writeFileSync(path.join(OUT, 'app.js'), app, 'utf8');
 /* ---------- index.html ---------- */
 let html = read(path.join(SRC, 'index.html'));
 const before = html;
-html = html.replace(/<script src="app(?:\.[0-9.]+)?\.js(?:\?v=[^"]*)?"><\/script><script type="module" src="cloud\.js"><\/script>/,
+html = html.replace(/<script src="app(?:\.[0-9.]+)?\.js(?:\?v=[^"]*)?"><\/script><script type="module" src="cloud\.js(?:\?v=[^"]*)?"><\/script>/,
   '<script src="net.js?v=' + VER + '"></script><script src="app.js?v=' + VER + '"></script>');
 html = html.replace(/style(?:\.[0-9.]+)?\.css(?:\?v=[0-9.]+)?/g, 'style.css?v=' + VER);
 if (html === before) die('مش لاقي سكربتات index.html');
