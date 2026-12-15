@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.116';
+const APP_VER='0.36.118';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -168,6 +168,7 @@ function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  s.patients.forEach(p=>{if(!Array.isArray(p.docs))p.docs=[]});
  return s}
 function _prepSave(s){
+ try{NH_DIRTY=false}catch(e){}
  const now=Date.now();
  for(const t of ARR){
   if(!SNAP[t])SNAP[t]={};
@@ -181,6 +182,40 @@ function _prepSave(s){
  for(const t of ARR){const dead=(s._del&&Array.isArray(s._del[t]))?s._del[t]:[];if(dead.length)out[t]=(Array.isArray(s[t])?s[t]:[]).concat(dead)}
  return out}
 const save0=s=>{const out=_prepSave(s);localStorage.setItem(KEY,JSON.stringify(out));localStorage.setItem(KEY+'.mt',String(Date.now()));localStorage.setItem(KEY+'.dirty','1');if(window.cloudPush)cloudPush()};
+/* 0.36.118: تنبيه الإغلاق/التحديث يظهر بس لو فيه تعديل حقيقي مش متحفظ */
+let NH_DIRTY=false, NH_LEAVE=false;
+const nhDirty=()=>NH_DIRTY||(typeof nhPending==='function'&&nhPending());
+function nhMarkDirty(t){
+ try{
+  if(!t||!t.tagName)return;const tag=String(t.tagName).toUpperCase();
+  if(tag!=='INPUT'&&tag!=='SELECT'&&tag!=='TEXTAREA')return;
+  if(t.type==='search'||t.type==='button'||t.type==='submit')return;
+  if(t.disabled||t.readOnly)return;
+  if(t.closest&&t.closest('.noprint')&&tag==='INPUT'&&t.type==='search')return;
+  if(!t.closest||!t.closest('form'))return;
+  NH_DIRTY=true;
+ }catch(e){}
+}
+document.addEventListener('input',e=>nhMarkDirty(e.target),true);
+document.addEventListener('change',e=>nhMarkDirty(e.target),true);
+window.nhDirty=nhDirty;
+window.addEventListener('beforeunload',e=>{
+ if(NH_LEAVE)return;
+ if(!nhDirty())return;
+ e.preventDefault();e.returnValue='';return '';
+});
+window.addEventListener('keydown',e=>{
+ const k=e.key||'';
+ const reload=(k==='F5')||((e.ctrlKey||e.metaKey)&&(k==='r'||k==='R'));
+ if(!reload||NH_LEAVE)return;
+ if(!nhDirty())return;
+ e.preventDefault();e.stopPropagation();
+ const saving=(typeof window.nhSaving==='function')&&window.nhSaving();
+ if(window.Swal)Swal.fire({title:'تحديث الصفحة؟',icon:'warning',showCancelButton:true,
+  confirmButtonText:'حدّث الصفحة',cancelButtonText:'أكمل شغلي',
+  html:'<div dir=rtl>'+(saving?'فيه حفظ لسه بيتم على السيرفر — لو حدّثت دلوقتي ممكن الشغل ده يتوه.':'فيه تعديلات في الشاشة لسه ما اتحفظتش — لو حدّثت هتضيع.')+'</div>'})
+  .then(r=>{if(r.isConfirmed){NH_LEAVE=true;location.reload()}});
+},true);
 /* 0.36.31: الذرّية — أي حفظ بيدخّل قيد مرفوض بيترفض كله، فمفيش نص حركة بيتم */
 let TXBASE=null;
 const txSig=()=>{try{ledger(store());return (NHLEDGER_BAD||[]).map(b=>b.src+'|'+b.why).sort().join('~')}catch(e){return ''}};
@@ -5989,7 +6024,29 @@ function bookSuggest(s,p){
   return {clinic:+cl.id,why:'آخر زيارة له كانت في '+cl.name+' ('+fdate(last.date)+')'};
  }catch(e){return null}
 }
-window.newInvFor=pid=>{invDraft=null;invPid=+pid;go('inv-new')};
+window.newInvFor=pid=>{invDraft=null;invPid=+pid;invBack=0;go('inv-new')};
+/* 0.36.117: من كارت «تم الكشف» — فاتورة جاهزة ببنود الكشف + الخدمات غير المفوترة، والرجوع لملف المريض بعد الحفظ */
+window.invFromVisit=apptId=>{
+ const s=store(),a=(s.appts||[]).find(x=>+x.id===+apptId);
+ if(!a)return warn('الحجز مش موجود','فاتورة');
+ const p=pat(s,a.patient);if(!p)return warn('المريض مش موجود','فاتورة');
+ const cl=(s.clinics||[]).find(c=>+c.id===+a.clinic)||{};
+ /* سعر الكشف: سعر العيادة لو متسجّل، وإلا أول خدمة تصنيفها «كشف/استشارة» — ونفضّل اللي اسمها فيه تخصص العيادة */
+ const svc=(s.services||[]);
+ const isExam=x=>/كشف|استشار/.test(String(x.cat||'')+' '+String(x.name||''));
+ const exam=svc.filter(isExam);
+ const words=String(cl.name||'').replace(/عيادة|مركز|ال/g,' ').split(/\s+/).filter(w=>w.length>2);
+ const pick=exam.find(x=>words.some(w=>String(x.name||'').indexOf(w)>=0))||exam[0];
+ const fee=+cl.fee||+cl.price||(pick?+pick.price||0:0);
+ const items=[];
+ items.push({name:(pick&&pick.name)||('كشف '+((cl.name)||'عيادة')),price:fee,qty:1,charge:0,appt:+a.id});
+ const chg=(s.charges||[]).filter(c=>+c.patient===+p.id&&!c.canceled&&!c.invId);
+ chg.forEach(c=>items.push({name:(c.desc||c.kind||'خدمة'),price:+c.price||0,qty:+c.qty||1,charge:+c.id}));
+ invDraft={patient:+p.id,date:TODAY(),clinic:+a.clinic||'',payer:'cash',payerName:'',items:items,disc:0,paid:'',notes:'',appt:+a.id};
+ invPid=+p.id;invBack=+p.id;
+ go('inv-new');
+ toast(chg.length?('فاتورة جاهزة: كشف + '+chg.length+' خدمة'):'فاتورة جاهزة بسعر الكشف');
+};
 
 /* ===== العيادات والطابور ===== */
 let qClinic=null, bookPid=null, bookMode=false, bookQ='', bookTime='', bookDoc='', bookNote='';
@@ -6057,7 +6114,7 @@ function VQueue(){const s=store();
    :'<p class=hint>لا توجد حد مستني.</p>')+'</div>';
  if(done.length)h+='<div class=sec><h3>✅ تم الكشف ('+done.length+')</h3>'
   +done.map(a=>{const pp=pat(s,a.patient);return '<div class="qrow done"><span class=qno>#'+esc(a.no)+'</span><span class=m><b>'+esc(pp?pp.name:'')+'</b><br><small>'+esc(a.time||'')+'</small></span>'
-   +(canAct('invNew')?'<button class="add sm" onclick="newInvFor('+a.patient+')">فاتورة</button>':'')+'</div>'}).join('')+'</div>';
+   +(canAct('invNew')?'<button class="add sm" onclick="invFromVisit('+a.id+')">🧾 فاتورة</button>':'')+'</div>'}).join('')+'</div>';
  if(canc.length)h+='<p class=hint>ملغي اليوم: '+canc.length+'</p>';
  return h}
 window.qSet=id=>{
@@ -6272,7 +6329,7 @@ window.apptCancel=async id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)
  a.status='cancelled';a.cancelledAt=NOWT();save(s);render()};
 
 /* ===== الفواتير ===== */
-let invMonth=TODAY().slice(0,7), invQ='', invSt='', invDraft=null, invPid=null;
+let invMonth=TODAY().slice(0,7), invQ='', invSt='', invDraft=null, invPid=null, invBack=0;
 function VInvoices(){const s=store();
  const q=invQ.trim().toLowerCase();
  let list=s.invoices.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
@@ -6421,7 +6478,15 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
  recalcVat(s,v);
  s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);applyRetCredit(s,v.patient);settlePrepay(s,v.patient,'فاتورة '+v.no)
  AUD('add','فاتورة',v.id,'فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name+' — '+num(invTotal(v))+' ج'+(isCash(v)?' نقدي':' — '+payerTxt(v)));
- save(s);invDraft=null;invPid=null;go('inv-'+v.id);toast('اتحفظت الفاتورة رقم '+v.no);setTimeout(()=>{try{window.print()}catch(e){}},500)};
+ /* 0.36.117: ربط الخدمات اللي جوه الفاتورة بحساب المريض عشان ما تتطلبش مرتين */
+ try{
+  const _ids=(d.items||[]).map(x=>+x.charge||0).filter(Boolean);
+  if(_ids.length){s.charges=(s.charges||[]).map(c=>_ids.indexOf(+c.id)>=0?Object.assign({},c,{invId:v.id}):c)}
+ }catch(e){}
+ const _back=+invBack||0;
+ save(s);invDraft=null;invPid=null;invBack=0;
+ if(_back){go('patient-'+_back);toast('اتحفظت الفاتورة رقم '+v.no)}
+ else{go('inv-'+v.id);toast('اتحفظت الفاتورة رقم '+v.no);setTimeout(()=>{try{window.print()}catch(e){}},500)}};
 
 /* عرض/طباعة الفاتورة */
 function VInv(id){const h=VInvCore(id);
@@ -11136,7 +11201,21 @@ window.chgSave=(e,pid)=>{e.preventDefault();if(!canAct('chargeAdd'))return toast
  if(!c.desc)return warn('أدخل بيان الخدمة','البيان');
  s.charges.push(c);
  AUD('add','حساب مريض',pid,'خدمة '+c.kind+' — '+c.desc+' — '+num(c.net)+' ج');
- save(s);go('patacc-'+pid);toast('اتحمّلت الخدمة على حساب المريض')};
+ save(s);
+ /* 0.36.117: لو فيه فاتورة مفتوحة لنفس المريض الخدمة تدخلها، وإلا نعمل فاتورة جاهزة بيها */
+ try{
+  if(invDraft&&+invDraft.patient===+pid){
+   invDraft.items=(invDraft.items||[]).filter(x=>x&&((+x.price||0)>0||(x.name||'').trim()));
+   invDraft.items.push({name:c.desc||c.kind,price:+c.price||0,qty:+c.qty||1,charge:+c.id});
+   invBack=+pid;
+   toast('اتضافت على الفاتورة المفتوحة');
+   go('inv-new');return;
+  }
+  invDraft={patient:+pid,date:TODAY(),clinic:'',payer:'cash',payerName:'',items:[{name:c.desc||c.kind,price:+c.price||0,qty:+c.qty||1,charge:+c.id}],disc:0,paid:'',notes:''};
+  invPid=+pid;invBack=+pid;
+  go('inv-new');toast('اتعملت فاتورة بالخدمة');return;
+ }catch(e){}
+ go('patacc-'+pid);toast('اتحمّلت الخدمة على حساب المريض')};
 window.chgDel=async(id,pid)=>{const s=store(),c=(s.charges||[]).find(x=>+x.id===+id);if(!c)return;
  if(!canAct('chargeAdd'))return toast('غير مسموح');
  if(c.invId)return warn('الخدمة هذه متفوترة — تُعالج من الفاتورة','غير ممكن');

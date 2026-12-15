@@ -324,9 +324,12 @@
     }
   }
   function hasPending() {
+    /* 0.36.118: من غير جلسة مسجّلة مفيش شغل «مستني يتحفظ» — كان بينبّه غلط على شاشة الدخول */
+    if (!TOKEN) return false;
     if (sending || frozen) return true;
     try { return !!buildPayload(); } catch (e) { return false; }
   }
+  window.nhSaving = function () { return !!sending; };
 
   /* ---------- السحب من السيرفر ---------- */
   function mergeRemote(remote) {
