@@ -1661,11 +1661,24 @@ const cloud = makeCloud({
 });
 
 /* 0.36.93: إنشاء/تغيير حساب المطور من سطر الأوامر — محمد بس اللي قاعد على الجهاز
-   الاستخدام:  El-Nahas-Server.exe --dev-pass "كلمة السر" [--dev-user gama]
+   الاستخدام:  دوس دبل كليك على create-dev-account.cmd  (أسهل طريقة)
+   أو:  node server.js --dev-pass "كلمة السر" [--dev-user gama]
    أو متغيرات بيئة: NH_DEV_PASS / NH_DEV_USER  */
 function devBoot() {
   const i = process.argv.indexOf('--dev-pass');
   const j = process.argv.indexOf('--dev-user');
+  /* 0.36.95: لو الأمر اتكتب من غير باسورد — رسالة واضحة بدل ما يعلّق */
+  if (i > 0) {
+    const nxt = String(process.argv[i + 1] || '');
+    if (!nxt || nxt.indexOf('--') === 0) {
+      console.log('');
+      console.log('  لازم تحدد باسورد بعد --dev-pass');
+      console.log('  مثال:  create-dev-account.cmd   (أسهل طريقة — بيسألك عن الباسورد)');
+      console.log('  أو:    node server.js --dev-pass "كلمة السر"');
+      console.log('');
+      process.exit(1);
+    }
+  }
   const pw = String((i > 0 ? process.argv[i + 1] || '' : '') || process.env.NH_DEV_PASS || '');
   if (!pw) return false;
   const un = String((j > 0 ? process.argv[j + 1] || '' : '') || process.env.NH_DEV_USER || 'gama').trim() || 'gama';
