@@ -323,8 +323,11 @@ const isCash=v=>!v.payer||v.payer==='cash';
 /* 0.36.83: استلام المخزون مش مصروف نقدي — شراء بالأجل لحد السداد. الإهلاك كمان مش نقدي. */
 const NONCASH_SRC=['po','dep'];
 const isCashExp=e=>NONCASH_SRC.indexOf(String((e&&e.src)||''))<0;
+/* 0.36.135: المصروف فوق 5000 محتاج اعتماد المدير المالي — غير المعتمد ما يتحسبش في التقارير */
+const EXP_APPROVE_LIMIT=5000;
+const expApproved=e=>!(e&&e.approved===false);
 function expSplit(s,pred){let cash=0,credit=0;
- (s.expenses||[]).forEach(e=>{if(pred&&!pred(e))return;const a=+e.amt||0;
+ (s.expenses||[]).forEach(e=>{if(pred&&!pred(e))return;if(!expApproved(e))return;const a=+e.amt||0;
   if(isCashExp(e))cash=r2(cash+a);else credit=r2(credit+a)});
  return {cash:cash,credit:credit,total:r2(cash+credit)}}
 const PAYERS={cash:'نقدي',company:'شركة',insurance:'تأمين'};
@@ -8706,9 +8709,18 @@ window.expAdd=async e=>{e.preventDefault();if(!need('expense'))return;const f=Ob
    AUD('edit','مصروف',0,'موافقة مدير: صرف '+num(amt)+' ج على رصيد '+num(cash)+' ج')}}catch(_){}
  const ex={id:nid(s,'expenses'),date:_dg.date,at:NOWT(),t:String(f.t||'').trim(),amt,
   cat:+f.cat||0,cc:+f.cc||0,by:(curUser()||{}).name||(curUser()||{}).u||''};
+ /* 0.36.135: فوق 5000 ج ومش من حقك الاعتماد → يتسجل معلّق لحد ما المدير المالي يعتمده */
+ if(amt>EXP_APPROVE_LIMIT&&!canAct('expApprove')){ex.approved=false;ex.needApprove=true;}
  s.expenses.push(ex);
  AUD('add','مصروف',ex.id,ex.t+' — '+num(ex.amt)+' ج · '+(expCatName(s,ex.cat)||'غير مصنف')+(ex.cc?' · '+ccName(s,ex.cc):''));
- save(s);render();toast('تم التسجيل المصروف')};
+ save(s);render();
+ if(ex.approved===false)toast('تم تسجيل المصروف — بانتظار اعتماد المدير المالي (أكبر من '+num(EXP_APPROVE_LIMIT)+' ج)');
+ else toast('تم تسجيل المصروف')};
+window.expApprove=async id=>{
+ if(!canAct('expApprove'))return noPerm('expApprove');
+ const s=store(),ex=(s.expenses||[]).find(e=>+e.id===+id);if(!ex)return;
+ ex.approved=true;delete ex.needApprove;ex.approvedBy=(curUser()||{}).name||'';ex.approvedAt=new Date().toISOString();
+ AUD('edit','مصروف',ex.id,'اعتماد مصروف '+num(ex.amt)+' ج');save(s);render();toast('تم اعتماد المصروف')};
 window.expDel=async id=>{if(!need('expense'))return;const s=store(),ex=s.expenses.find(e=>e.id===id);
  if(ex&&dayLocked(s,ex.date))return warn(lockedMsg(ex.date),'اليوم مقفول');
  if(!(await ask((ex?'"'+ex.t+'" ':'')+'سيُحذف من سجل حركة الخزينة.','حذف المصروف؟','احذف')))return;
@@ -10320,6 +10332,16 @@ function accPL(s,from,to){
 
 /* ---------- شاشة الحسابات ---------- */
 function VAcc(){const s=store(),m=repMonth,r=accRange(m);
+ /* 0.36.135: مصروفات بانتظار الاعتماد (فوق 5000 ج) — تظهر للمدير المالي والمدير */
+ const _pend=(s.expenses||[]).filter(e=>e.approved===false);
+ let _pendHTML='';
+ if(_pend.length&&canAct('expApprove')){
+  _pendHTML='<div class=sec><h3>⏳ مصروفات بانتظار الاعتماد ('+_pend.length+')</h3><div class=panel>'
+   +_pend.slice(0,20).map(e=>'<div class=invrow><span class=no>'+num(e.amt)+'</span><span class=m><b>'+esc(e.t||'')+'</b>'
+    +'<br><small>'+fdate(e.date)+' · '+esc(e.by||'')+' · '+(expCatName(s,e.cat)||'غير مصنف')+'</small></span>'
+    +'<button class="add sm" onclick="expApprove('+e.id+')">اعتماد</button></div>').join('')
+   +'<p class=hint>المصروف فوق '+num(EXP_APPROVE_LIMIT)+' ج ما يتحسبش في التقارير قبل الاعتماد.</p></div></div>';
+ }
  const {tr,te,net}=accPL(s,r.from,r.to);
  const M=accMap(s,null,r.to);
  const cashB=accBalOf(M,accIdOf(s,ACCC.cash)),bankB=accBalOf(M,accIdOf(s,ACCC.bank));
@@ -10328,6 +10350,7 @@ function VAcc(){const s=store(),m=repMonth,r=accRange(m);
  const advB=accBalOf(M,accIdOf(s,ACCC.advEmp));
  const L=ledger(s),inM=L.filter(e=>e.date>=r.from&&e.date<=r.to);
  let h='<div class=mtop><h3>🧮 الحسابات والأرباح</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
+ h+=_pendHTML;
  const _seenNm={},_dupNm=[];
  (s.accounts||[]).forEach(a=>{const k=String(a.name||'').trim();if(!k)return;
   if(_seenNm[k])_dupNm.push(k+' ('+_seenNm[k]+' · '+a.code+')');else _seenNm[k]=a.code});

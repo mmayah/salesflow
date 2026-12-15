@@ -129,6 +129,12 @@ const CASES = String.raw`
  ok('كمية عشرية', invTotal({items:[{price:100,qty:0.5}]}), 50);
  ok('سعر سالب بيتصفّر', invTotal({items:[{price:-100,qty:1}]}), 0);
  ok('فاتورة بخصم أكبر من الإجمالي = صفر', invTotal({items:[{price:100,qty:1}],disc:500}), 0);
+ /* اعتماد المصروف */
+ const s6=emptyState();
+ s6.expenses=[{date:'2026-12-15',amt:8000,cat:1,approved:false},{date:'2026-12-15',amt:2000,cat:1}];
+ ok('المصروف غير المعتمد ما يتحسبش', expSplit(s6,e=>e.date==='2026-12-15').cash, 2000);
+ s6.expenses[0].approved=true;
+ ok('بعد الاعتماد يتحسب', expSplit(s6,e=>e.date==='2026-12-15').cash, 10000);
  const mn=moneyNum('abc','مبلغ'); ok('نص مكان رقم مرفوض', mn.ok?1:0, 0);
  const mn2=moneyNum('-5','مبلغ'); ok('مبلغ سالب مرفوض', mn2.ok?1:0, 0);
  return R.join('\n');
