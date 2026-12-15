@@ -15,7 +15,7 @@
   var saveT = null, retryT = null, pollT = null, booted = false;
 
   /* ---------- أدوات ---------- */
-  var ARRS = ['patients', 'appts', 'invoices', 'pays', 'items', 'moves', 'expenses', 'closings', 'clinics', 'doctors', 'services', 'govs', 'departments', 'ors', 'beds', 'admissions', 'er', 'surgeries', 'orders', 'suppliers', 'purchases', 'employees', 'att', 'payrolls', 'payers', 'compPays'];
+  var ARRS = ['patients', 'appts', 'invoices', 'pays', 'items', 'moves', 'expenses', 'closings', 'clinics', 'doctors', 'services', 'govs', 'departments', 'ors', 'beds', 'admissions', 'er', 'surgeries', 'orders', 'suppliers', 'purchases', 'employees', 'att', 'payrolls', 'payers', 'compPays', 'prepays', 'refunds', 'returns', 'charges', 'insPays', 'apprReq', 'assets', 'petty', 'pettyTx', 'quality', 'attPunch', 'auths', 'shiftAssign', 'shiftSwap', 'honor', 'locations', 'disposals'];
   function colls() { try { return ARR; } catch (e) { return ARRS; } }
   function uid() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('') + Date.now().toString(36); }
   function hhmm() { var d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }

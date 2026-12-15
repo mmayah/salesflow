@@ -24,7 +24,12 @@ const PORT0 = +(PORT_ARG || process.env.PORT || 8080);
 const OPEN_BROWSER = !process.argv.includes('--no-open');
 
 fs.mkdirSync(DATA, { recursive: true });
-const DBF = path.join(DATA, 'nahhas.db');
+let DBF = path.join(DATA, 'nahhas.db');
+/* 0.36.91: «افتح القاعدة دي» بيسجّل مسار القاعدة — السيرفر يفتحها مكان قاعدة فولدره بدون نسخ ولا لمس أي ملف */
+try {
+  const _pj = JSON.parse(fs.readFileSync(path.join(DATA, 'dbpath.json'), 'utf8'));
+  if (_pj && _pj.file && fs.existsSync(_pj.file)) { DBF = String(_pj.file); console.log('db path override:', DBF); }
+} catch (_) { }
 /* 0.36.88: لو التحديث ساب قاعدة فاضية، بنرجّع بيانات ما قبل التحديث تلقائيًا قبل أي فتح */
 let AUTORESTORE = null;
 try {
@@ -575,6 +580,22 @@ const isAdmin = u => !!u && (u.role === 'admin');
    المدير بيشوف ويكتب كل حاجة. غيره بيتفلتر له الحالة قبل ما تنزل الجهاز،
    وأي كتابة لمجموعة مش من حقه بترجع 403. */
 const COLL_PAGES = {
+  /* 0.36.91: مجموعات كانت بتتحفظ محليًا ومش معروفة للسيرفر (كانت بتترفض أو متتزامنش) */
+  prepays: ['patients', 'invoices', 'accounts', 'reports'],
+  insPays: ['ins', 'hr', 'accounts'],
+  apprReq: ['banks', 'accounts', 'invoices'],
+  refunds: ['invoices', 'accounts', 'pharmacy', 'reports'],
+  assets: ['assets', 'accounts'],
+  disposals: ['assets'],
+  locations: ['stkloc', 'stock'],
+  honor: ['honor', 'hr'],
+  petty: ['petty', 'accounts'],
+  pettyTx: ['petty', 'accounts'],
+  quality: ['quality'],
+  shiftAssign: ['shiftgrid', 'shifts', 'hr'],
+  shiftSwap: ['shiftswap', 'shifts', 'hr'],
+  attPunch: ['att', 'attimp', 'hr'],
+  auths: ['insurance', 'claims'],
   patients: ['patients', 'queue', 'inpatient', 'er', 'or', 'lab', 'pharmacy', 'invoices', 'nursing', 'claims', 'insurance'],
   charges: ['patients', 'invoices', 'accounts'],
   allergies: ['patients'],
@@ -961,16 +982,21 @@ async function handleApi(req, res, url) {
     const cand = (DB_WARN && DB_WARN.others || []).find(o => o.file === f);
     if (!cand) return send(res, 400, { ok: false, error: 'المسار مش في القائمة' });
     try {
-      const bak = DBF + '.before-switch-' + Date.now();
-      try { fs.copyFileSync(DBF, bak); } catch (_) { }
-      db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
-      try { db.close(); } catch (_) { }
-      fs.copyFileSync(f, DBF);
-      try { fs.rmSync(DBF + '-wal', { force: true }); } catch (_) { }
-      try { fs.rmSync(DBF + '-shm', { force: true }); } catch (_) { }
+      /* 0.36.91: بنسجّل مسار القاعدة المختارة ونفتحها زي ما هي — مفيش نسخ ولا خطر على WAL */
+      fs.writeFileSync(path.join(DATA, 'dbpath.json'), JSON.stringify({ file: f, at: nowISO(), by: _who }, null, 2), 'utf8');
       try { fs.rmSync(path.join(DATA, 'update', 'expect.json'), { force: true }); } catch (_) { }
-      log('db switched to ' + f + ' by ' + _who + ' (backup ' + bak + ')');
-      setTimeout(() => process.exit(0), 600);
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), _who, 'dbSwitch', f); } catch (_) { }
+      log('db switched to ' + f + ' by ' + _who);
+      /* 0.36.91: لازم نرجّع السيرفر بنفسنا — process.exit لوحده بيسيب البرنامج مقفول لو مش متسطب كخدمة */
+      const _port = (server.address() || {}).port || PORT0;
+      try {
+        /* نسيب العملية القديمة تخرج الأول (وإلا البورت هيفضل مشغول والسيرفر الجديد ياخد بورت تاني) */
+        const _code = 'setTimeout(function(){var cp=require("child_process");var ch=cp.spawn(process.execPath,["server.js","--port=' + _port + '","--no-open"],{cwd:' + JSON.stringify(ROOT) + ',detached:true,stdio:"ignore",windowsHide:true});ch.unref();process.exit(0)},2500)';
+        const ch = require('child_process').spawn(process.execPath, ['-e', _code], { cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: true });
+        ch.unref();
+        log('server restart scheduled on port ' + _port + ' (helper pid ' + ch.pid + ')');
+      } catch (e) { log('restart after db switch failed: ' + e.message); }
+      setTimeout(() => process.exit(0), 1000);
       return send(res, 200, { ok: true, from: f, restart: true });
     } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
   }
