@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.115';
+const APP_VER='0.36.116';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -5879,6 +5879,19 @@ function VPatient(id){const s=store();const isNew=!id;
    +(locTxt(p)?'<span>📍 '+esc(locTxt(p))+'</span>':'')+(ctFor(s,p.id)?(()=>{const _m=ctFor(s,p.id),_st=ctStateTxt(s,_m),_d=ctDue(s,_m);
    return '<span class="'+(_st.cls==='ok'?'ok':'over')+'">🎫 '+esc(ctTypeName(s,_m.type)||'عضوية')+' · '+esc(_st.t)+' · '+esc(_m.no||'')+(_d.due>0?' · مستحق '+num(_d.due)+' ج':'')+'</span>'})():'')+(bal>0?'<span class=over>عليه <b>'+num(bal)+'</b> ج</span>':(bal<0?'<span class=ok>له رصيد <b>'+num(-bal)+'</b> ج</span>':''))+'</div></div></div>';
   h+=dischOverrideCard(s,_ovAdm);
+  /* 0.36.116: كارت تأكيد الحجز بعد الحجز مباشرة */
+  try{
+   const _bd=window.bookDone;
+   if(_bd&&+_bd.pid===+p.id){
+    h+='<div class=panel style="border:2px solid var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--surface))">'
+     +'<b style="color:var(--ok)">✅ تم الحجز</b>'
+     +'<div class=hint style="margin:6px 0 0">العيادة: <b>'+esc(clinicName(s,_bd.clinic))+'</b> · الطبيب: <b>'+esc(_bd.doctor?docName(s,_bd.doctor):'غير محدد')+'</b> · الميعاد: <b dir=ltr>'+esc(_bd.time||'—')+'</b> · رقم الدور: <b>'+esc(_bd.no)+'</b> · '+fdate(_bd.date)+'</div>'
+     +'<div class=fbtns style="margin-top:8px">'
+     +'<button class="add sm" onclick="go(\'patient-'+p.id+'\');bookDoneClose()">📁 افتح ملف المريض</button>'
+     +'<button class="add sm grey" onclick="go(\'queue\');bookDoneClose()">📋 الطابور</button>'
+     +'<button class="add sm grey" onclick="bookDoneClose()">إخفاء</button></div></div>';
+   }
+  }catch(e){}
   h+='<div class=quick>'
    +'<button class="add" onclick="bookFor('+p.id+')">📋 حجز في عيادة</button>'
    +(canAct('invNew')?'<button class="add" onclick="newInvFor('+p.id+')">🧾 فاتورة جديدة</button>':'')
@@ -5964,13 +5977,26 @@ window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))retu
  AUDD(id?'edit':'add','مريض',p.id,_before,p,(id?'تعديل ':'تسجيل ')+name+' — ملف '+p.no+(p.phone?' — '+p.phone:''),
   ['name','phone','nid','sex','birth','gov','markaz','addr','notes','marital','blood']);
  save(s);toast(id?'اتحفظت البيانات ✅':'تم التسجيل المريض — ملف '+p.no);pDraft=null;go('patient-'+p.id)};
-window.bookFor=pid=>{bookPid=+pid;bookMode=true;go('queue')};
+window.bookFor=pid=>{bookPid=+pid;bookMode=true;qClinic=null;bookClinicChosen=false;go('queue')};
+/* 0.36.116: اختيار العيادة صريح — مفيش عيادة افتراضية. الاقتراح بس لو عنده تاريخ زيارة فعلي */
+function bookSuggest(s,p){
+ try{
+  if(!p)return null;
+  const mine=(s.appts||[]).filter(a=>+a.patient===+p.id).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  if(!mine.length)return null;
+  const last=mine[0],cl=(s.clinics||[]).find(c=>+c.id===+last.clinic);
+  if(!cl)return null;
+  return {clinic:+cl.id,why:'آخر زيارة له كانت في '+cl.name+' ('+fdate(last.date)+')'};
+ }catch(e){return null}
+}
 window.newInvFor=pid=>{invDraft=null;invPid=+pid;go('inv-new')};
 
 /* ===== العيادات والطابور ===== */
 let qClinic=null, bookPid=null, bookMode=false, bookQ='', bookTime='', bookDoc='', bookNote='';
 function VQueue(){const s=store();
- if(!qClinic||!s.clinics.some(c=>c.id===+qClinic))qClinic=(s.clinics[0]||{}).id||0;
+ /* 0.36.116: في وضع الحجز مفيش عيادة افتراضية — لازم يختار بنفسه */
+ if(bookMode||bookPid!==null){ if(qClinic&&!s.clinics.some(c=>c.id===+qClinic))qClinic=null; }
+ else if(!qClinic||!s.clinics.some(c=>c.id===+qClinic))qClinic=(s.clinics[0]||{}).id||0;
  const cl=+qClinic, todays=todayAppts(s,cl);
  const called=calledList(s,cl), waiting=waitingList(s,cl);
  const done=todays.filter(a=>a.status==='done'), canc=todays.filter(a=>a.status==='cancelled');
@@ -5981,8 +6007,21 @@ function VQueue(){const s=store();
  /* الحجز */
  const p=bookPid?pat(s,bookPid):null;
  if(bookMode||bookPid!==null){
- h+='<div class=sec><h3>📋 حجز في '+esc(clinicName(s,cl)||'عيادة')+'</h3>';
- if(p){
+ const _sug=bookSuggest(s,p);
+ h+='<div class=sec><h3>📋 حجز عيادة'+(p?(' — '+esc(p.name)):'')+'</h3>';
+ /* 0.36.116: اختيار العيادة الأول — صريح ومفيش افتراضي */
+ h+='<div class=panel style="margin-bottom:10px"><b>١) اختر العيادة</b>'
+  +'<div class=clinicbar style="margin-top:8px">'+(s.clinics||[]).map(c=>{
+     const on=(+qClinic===+c.id);
+     const sug=_sug&&+_sug.clinic===+c.id;
+     return '<button type=button class="cbtn '+(on?'on':'')+'" onclick="qSet('+c.id+')">'+esc(c.name)+(sug?' <span style="font-size:.72rem;opacity:.85">· مقترحة</span>':'')+'</button>'}).join('')+'</div>'
+  +(_sug?'<p class=hint style="margin:6px 0 0">المقترحة: <b>'+esc(clinicName(s,_sug.clinic))+'</b> — '+esc(_sug.why)+'. تقدر تختار غيرها.</p>':'<p class=hint style="margin:6px 0 0">مفيش اقتراح — مفيش زيارات سابقة للمريض. اختر العيادة المناسبة.</p>')
+  +'</div>';
+ if(p&&!qClinic){
+  h+='<p class=hint>اختر العيادة الأول فوق، وبعدها هيظهر فورم الحجز.</p>';
+ }
+ if(p&&qClinic){
+  h+='<p class=hint>٢) بيانات الحجز في <b>'+esc(clinicName(s,cl))+'</b></p>';
   h+='<form class=fcard onsubmit="bookSave(event)"><p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class="x" onclick="bookPid=null;render()">✕</button></p>'
    +'<label>الميعاد<input name=time type=time value="'+esc(bookTime||NOWT())+'"></label>'
    +'<label>الدكتور<select name=doctor><option value="">— اختياري —</option>'+s.doctors.filter(d=>!d.clinic||+d.clinic===cl).map(d=>'<option value="'+d.id+'" '+(+bookDoc===d.id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select>'
@@ -5990,7 +6029,7 @@ function VQueue(){const s=store();
    +(snOn==='doctor'?snForm():'')
    +'<label>ملاحظة<input name=notes value="'+esc(bookNote)+'" placeholder="شكوى / سبب الزيارة"></label>'
    +'<div class=fbtns><button class=add>حجز في الطابور</button><button class="add grey" type=button onclick="bookPid=null;render()">إلغاء</button></div></form>';
- }else{
+ }else if(!p){
   const q=bookQ.trim().toLowerCase();
   const hits=q?s.patients.filter(x=>[x.name,x.phone,x.no,x.nid].some(y=>String(y||'').toLowerCase().includes(q))).slice(0,8):[];
   h+='<div class=filters><input placeholder="🔍 ابحث باسم المريض أو التليفون" value="'+esc(bookQ)+'" oninput="bookSearch(this.value)"><button class="add sm" type=button onclick="qpStart(\'book\')">➕ مريض جديد</button></div>';
@@ -6021,7 +6060,10 @@ function VQueue(){const s=store();
    +(canAct('invNew')?'<button class="add sm" onclick="newInvFor('+a.patient+')">فاتورة</button>':'')+'</div>'}).join('')+'</div>';
  if(canc.length)h+='<p class=hint>ملغي اليوم: '+canc.length+'</p>';
  return h}
-window.qSet=id=>{qClinic=+id;bookPid=null;bookQ='';render()};
+window.qSet=id=>{
+ /* 0.36.116: في وضع الحجز اختيار العيادة يكمّل الحجز في نفس الشاشة — مش يخرج من سياق المريض */
+ if(bookMode||bookPid!==null){qClinic=+id;bookClinicChosen=true;render();return}
+ qClinic=+id;bookPid=null;bookQ='';render()};
 window.bookNew=()=>{bookMode=true;bookPid=null;bookQ='';render()};
 window.bookClose=()=>{bookMode=false;bookPid=null;bookQ='';render()};
 window.bookSearch=v=>{bookQ=v;render();const i=document.querySelector('.filters input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
@@ -6213,7 +6255,12 @@ window.bookSave=ev=>{ev.preventDefault();if(!bookPid)return;
  const no=todayAppts(s,cl).reduce((mx,a)=>Math.max(mx,+a.no||0),0)+1;
  const a={id:nid(s,'appts'),no:String(no),patient:+bookPid,clinic:cl,doctor:+f.doctor||0,date,time:f.time||NOWT(),
   status:'waiting',notes:String(f.notes||'').trim(),by:(curUser()||{}).u||'',created:Date.now()};
- s.appts.push(a);save(s);bookPid=null;bookMode=false;bookTime='';bookNote='';bookDoc='';toast('اتحجز — رقم الدور '+a.no);render()};
+ s.appts.push(a);save(s);
+ /* 0.36.116: بعد الحجز — تأكيد واضح والرجوع لملف المريض بنفس السياق */
+ window.bookDone={pid:+a.patient,clinic:+a.clinic,doctor:+a.doctor||0,time:a.time||'',no:a.no,date:a.date,id:a.id};
+ bookPid=null;bookMode=false;qClinic=null;bookClinicChosen=false;bookTime='';bookNote='';bookDoc='';
+ go('patient-'+a.patient);toast('اتحجز — رقم الدور '+a.no)};
+window.bookDoneClose=()=>{window.bookDone=null;render()};
 window.apptCall=id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
  s.appts.forEach(x=>{if(x.date===a.date&&+x.clinic===+a.clinic&&x.status==='called'&&x.id!==a.id)x.status='done'});
  a.status='called';a.calledAt=NOWT();save(s);render()};
