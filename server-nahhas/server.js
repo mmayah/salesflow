@@ -1752,7 +1752,7 @@ async function handleApi(req, res, url) {
     const dup = st('SELECT 1 x FROM saves WHERE save_id=?').get(saveId);
     if (dup) return send(res, 200, { ok: true, version: getVer(), dup: true });
     // منع تصادم الأرقام بين الأجهزة
-    /* صلاحيات الكتابة: ممنوع تكتب في مجموعة مش من حقك */
+    /* صلاحيات الكتابة: ممنوع تكتب في مجموعة ليست لديك صلاحية */
     if (!isAdmin(a.u)) {
       /* 0.36.130: الحفظ ما بيضيعش كله عشان كوليكشن واحد مش من حق المستخدم.
          الكوليكشنز المرفوضة بتتشال من الطلب، والباقي بيتحفظ، والرد بيرجّع قايمة «skipped»
@@ -1790,7 +1790,7 @@ async function handleApi(req, res, url) {
         const uniq = Array.from(new Set(denied));
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyWrite', uniq.join(',')); } catch (_) {}
         log('deny write', a.u.u, uniq.join(','));
-        return send(res, 403, { ok: false, error: 'مش من حقك تعدّل: ' + uniq.join('، ') });
+        return send(res, 403, { ok: false, error: 'ليست لديك صلاحية التعديل: ' + uniq.join('، ') });
       }
       if (skipped.length) {
         const uniq = Array.from(new Set(skipped));
@@ -1805,7 +1805,7 @@ async function handleApi(req, res, url) {
         const acts = Array.from(new Set(vActs.map(x => x.act))).join(',');
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyAct', acts + ' :: ' + lbl); } catch (_) {}
         log('deny act', a.u.u, acts);
-        return send(res, 403, { ok: false, error: 'مش من حقك العملية دي: ' + lbl, acts: Array.from(new Set(vActs.map(x => x.act))) });
+        return send(res, 403, { ok: false, error: 'ليست لديك صلاحية هذه العملية: ' + lbl, acts: Array.from(new Set(vActs.map(x => x.act))) });
       }
     }
     /* 0.34.0: قبل أي حفظ بيمسح جزء كبير من البيانات، بنعمل نسخة أمان على القرص الأول.
@@ -1983,12 +1983,12 @@ async function handleApi(req, res, url) {
       /* 0.36.93: حساب المطور مش بيتعمل ولا بيتشال من أي حد غير المطور */
       const _devCaller = isDev(a.u);
       /* 0.36.100: ممنوع يمسح آخر حساب مطور بالغلط من شاشة المستخدمين */
-      if (_devCaller && devUsersCount() > 0 && !incoming.some(x => x && x.role === 'dev')) return send(res, 400, { ok: false, error: 'مش من حقك تمسح حساب المطور من شاشة المستخدمين — الحساب ده أساسي' });
-      if (!_devCaller && incoming.some(x => x && x.role === 'dev')) return send(res, 403, { ok: false, error: 'مش من حقك تعمل حساب مطور' });
+      if (_devCaller && devUsersCount() > 0 && !incoming.some(x => x && x.role === 'dev')) return send(res, 400, { ok: false, error: 'ليست لديك صلاحية تمسح حساب المطور من شاشة المستخدمين — الحساب ده أساسي' });
+      if (!_devCaller && incoming.some(x => x && x.role === 'dev')) return send(res, 403, { ok: false, error: 'ليست لديك صلاحية تعمل حساب مطور' });
       /* 0.36.105: حساب المطور مايتعدلش من أي دور تاني — لا كلمة سر ولا دور ولا تعطيل */
       if (!_devCaller) {
         const _devNames = new Set(st("SELECT u FROM users WHERE json LIKE ?").all('%\"role\":\"dev\"%').map(r => String(r.u).toLowerCase()));
-        if (incoming.some(x => x && _devNames.has(String(x.u || '').toLowerCase()))) return send(res, 403, { ok: false, error: 'حساب المطور مش من حقك تعدله' });
+        if (incoming.some(x => x && _devNames.has(String(x.u || '').toLowerCase()))) return send(res, 403, { ok: false, error: 'حساب المطور ليست لديك صلاحية تعدله' });
         /* 0.36.105: وممنوع يعمل حساب باسم المطور */
         _devNames.add('gama');
         if (incoming.some(x => x && _devNames.has(String(x.u || '').toLowerCase()))) return send(res, 403, { ok: false, error: 'اسم المستخدم ده محجوز للمطور' });

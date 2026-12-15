@@ -331,8 +331,8 @@
         /* 0.34.0: ممنوع تعديل — مفيش فايدة من إعادة المحاولة، والرسالة لازم تكون واضحة */
         frozen = null;
         var m403 = (e.body && (e.body.error || e.body.msg)) || e.message || '';
-        setBar('bad', 'مش من حقك تعدّل البيانات دي — ' + m403);
-        if (typeof toast === 'function') toast('مش من حقك تعدّل: ' + m403);
+        setBar('bad', 'ليست لديك صلاحية التعديل البيانات دي — ' + m403);
+        if (typeof toast === 'function') toast('ليست لديك صلاحية التعديل: ' + m403);
         return;
       }
       failN++;
