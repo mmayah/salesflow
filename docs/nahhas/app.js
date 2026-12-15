@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.112';
+const APP_VER='0.36.113';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -12116,3 +12116,62 @@ function VSettingsSection(key){
 
 /* الإقلاع في آخر الملف بعد تعريف كل الدوال والثوابت (بوابة الموديولات MODS كانت بتتقرأ قبل تعريفها) */
 applyUI();bootAuth();
+
+/* ============================================================
+   0.36.113: تلميع الجداول — يُطبّق على كل جدول في أي شاشة تلقائيًا
+   (رأس ثابت، أعمدة أرقام LTR، قص النصوص مع tooltip، سكرول للجدول فقط)
+   ============================================================ */
+const TBL_NUM=/^[\s\-+]?[\d٠-٩.,:٪%\/]+\s*(ج|جم|جنيه|م\.?ب|ك|كجم|يوم|ساعة|دقيقة|ث)?\s*$/;
+function tblPolishOne(t){
+ if(!t||t.dataset.pol==='1')return;
+ t.dataset.pol='1';
+ t.classList.add('utbl');
+ if(!t.parentElement||!t.parentElement.classList.contains('tblwrap')){
+  const w=document.createElement('div');w.className='tblwrap';
+  t.parentNode.insertBefore(w,t);w.appendChild(t);
+ }
+ const rows=t.rows||[];
+ if(!rows.length)return;
+ const head=rows[0];
+ const isHead=!!(head&&head.cells&&head.cells.length&&/^TH$/i.test(head.cells[0].tagName));
+ const hcells=isHead?head.cells:[];
+ for(let c=0;c<hcells.length;c++){
+  const txt=(hcells[c].textContent||'').trim();
+  if(/مبلغ|سعر|قيمة|إجمالي|اجمالى|خصم|مدفوع|متبقي|رصيد|كمية|عدد|تاريخ|وقت|ساعة|رقم|كود|هاتف|تليفون|سن|عمر|نسبة|٪|%/.test(txt))hcells[c].classList.add('num');
+ }
+ for(let r=(isHead?1:0);r<rows.length;r++){
+  const cells=rows[r].cells||[];
+  for(let c=0;c<cells.length;c++){
+   const td=cells[c];
+   if(!td||td.dataset.pol==='1')continue;
+   td.dataset.pol='1';
+   const txt=(td.textContent||'').trim();
+   if(!txt)continue;
+   if(c>0&&TBL_NUM.test(txt)&&txt.length<=18){td.classList.add('num');continue}
+   if(txt.length>32){
+    td.classList.add('cut');
+    if(!td.getAttribute('title'))td.setAttribute('title',txt);
+   }
+  }
+ }
+ /* صفوف فاضية/رسائل داخل الجدول */
+ if(rows.length===1&&isHead){const tr=document.createElement('tr');tr.className='tbl-empty';
+  const td=document.createElement('td');td.colSpan=Math.max(1,hcells.length);td.textContent='لا توجد بيانات';
+  tr.appendChild(td);t.appendChild(tr)}
+}
+function tblPolish(){
+ try{
+  const root=document.getElementById('app')||document.body;
+  root.querySelectorAll('table:not(.utbl)').forEach(tblPolishOne);
+ }catch(e){}
+}
+let _tblT=null;
+function tblPolishSoon(){clearTimeout(_tblT);_tblT=setTimeout(tblPolish,60)}
+try{
+ const root=document.getElementById('app');
+ if(root&&window.MutationObserver){
+  new MutationObserver(tblPolishSoon).observe(root,{childList:true,subtree:true});
+ }
+ window.addEventListener('load',()=>setTimeout(tblPolish,300));
+ document.addEventListener('click',()=>setTimeout(tblPolish,150),true);
+}catch(e){}
