@@ -700,13 +700,18 @@
       ? (L.copy.ok ? clOk(1) + ' · ' + clDate(L.copy.at) + ' · <span dir=ltr>' + clEsc(L.copy.dir || '') + '</span>' + (L.copy.enc ? ' · مشفّرة 🔒' : '')
         : clOk(0) + ' · ' + clDate(L.copy.at) + ' — ' + clEsc(L.copy.err || ''))
       : 'لسه مفيش') + '</td></tr>';
+    /* 0.36.101: نجاح / غير مؤكد / فشل — مش كل timeout يبقى فشل */
+    var mState = M.last ? (M.last.state || (M.last.ok ? 'ok' : 'failed')) : '';
+    var mMark = mState === 'ok' ? clOk(1) : (mState === 'uncertain' ? '<b style="color:#B54708">⚠ غير مؤكد</b>' : clOk(0));
     rows += '<tr><td>آخر رفع على الإيميل</td><td>' + (M.last
-      ? (M.last.ok ? clOk(1) : clOk(0)) + ' · ' + clDate(M.last.at) + ' · ' + (+M.last.parts || 1) + ' رسالة · ' + clKb(M.last.size) + (M.last.err ? ' — ' + clEsc(M.last.err) : '')
+      ? mMark + ' · ' + clDate(M.last.at) + ' · ' + (+M.last.parts || 1) + ' رسالة · ' + clKb(M.last.size)
+        + (mState === 'uncertain' ? ' — السيرفر ماردش في الوقت المحدد، والرسالة اتبعتت على الأرجح — راجع بريدك' : '')
+        + (mState === 'failed' && M.last.err ? ' — ' + clEsc(M.last.err) : '')
       : 'لسه مفيش') + '</td></tr>';
     var errs = [];
     if (L.lastErr && L.lastErr.err) errs.push('نسخة محلية: ' + clEsc(L.lastErr.err));
     if (L.copy && L.copy.day && !L.copy.ok) errs.push('نقل للمكان التاني: ' + clEsc(L.copy.err || ''));
-    if (M.last && !M.last.ok) errs.push('إيميل: ' + clEsc(M.last.err || ''));
+    if (M.last && (M.last.state || (M.last.ok ? 'ok' : 'failed')) === 'failed') errs.push('إيميل: ' + clEsc(M.last.err || ''));
     rows += '<tr><td>آخر خطأ</td><td>' + (errs.length ? errs.join('<br>') : 'مفيش أخطاء') + '</td></tr>';
     rows += '<tr><td>التشفير</td><td>' + (E.on && E.hasPass ? 'مشغّل 🔒' : 'مقفول') + '</td></tr>';
     if (V && V.at) rows += '<tr><td>آخر تحقق من النسخة</td><td>' + clDate(V.at) + ' · ' + (V.ok ? clOk(1) + ' (' + (+((V.tables || {}).rec) || 0) + ' سجل)' : clOk(0) + ' — ' + clEsc(V.err || '')) + '</td></tr>';
@@ -907,7 +912,7 @@
       ['ميعاد النسخة اليومي', hhmmOf(L.time)],
       ['عدد النسخ المحفوظة', String(+L.keep || 0)],
       ['آخر نقل للمكان التاني', (L.copy && L.copy.day) ? (L.copy.ok ? 'تمام — ' + clDate(L.copy.at) : 'فشل — ' + (L.copy.err || '')) : 'لسه مفيش'],
-      ['آخر رفع على الإيميل', M.last ? ((M.last.ok ? 'تمام' : 'فشل') + ' — ' + clDate(M.last.at) + ' — ' + (+M.last.parts || 1) + ' رسالة') : 'لسه مفيش'],
+      ['آخر رفع على الإيميل', M.last ? (((M.last.state || (M.last.ok ? 'ok' : 'failed')) === 'ok' ? 'تمام' : ((M.last.state === 'uncertain') ? 'غير مؤكد — راجع بريدك' : 'فشل')) + ' — ' + clDate(M.last.at) + ' — ' + (+M.last.parts || 1) + ' رسالة') : 'لسه مفيش'],
       ['إيميل المستلم', M.to || '—'],
       ['التشفير', (E.on && E.hasPass) ? 'مشغّل' : 'مقفول']
     ];

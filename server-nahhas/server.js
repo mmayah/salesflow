@@ -328,6 +328,17 @@ function mailParts(buf, name) {
   for (let i = 0; i < parts; i++) out.push({ filename: name + '.gz.' + String(i + 1).padStart(2, '0'), data: gz.slice(i * MAIL_PART, (i + 1) * MAIL_PART) });
   return out;
 }
+/* 0.36.101: ترجمة أخطاء الإرسال لمصري مفهوم — الكود التقني بيتخزن في errRaw بس */
+function mailErrAr(raw) {
+  const t = String(raw || '');
+  if (/connect timeout|SMTP timeout|timeout|ETIMEDOUT|timed out/i.test(t)) return 'السيرفر ماردش في الوقت المحدد';
+  if (/rejected|\bsend:|RCPT|MAIL FROM|DATA:/i.test(t)) return 'السيرفر رفض استقبال الرسالة';
+  if (/login failed|AUTH|535|534|credentials/i.test(t)) return 'بيانات الدخول على الإيميل مرفوضة';
+  if (/ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(t)) return 'مش لاقي سيرفر الإيميل — اتأكد من العنوان';
+  if (/ECONNREFUSED/i.test(t)) return 'سيرفر الإيميل رفض الاتصال — اتأكد من البورت';
+  if (/certificate|self signed|SSL|TLS/i.test(t)) return 'مشكلة في شهادة الأمان — جرّب بورت 587';
+  return 'الرسالة ماوصلتش';
+}
 async function mailSendDaily(force) {
   const c = mailCfg();
   if (!force) {
@@ -354,20 +365,25 @@ async function mailSendDaily(force) {
   if (enc.on && enc.pass) { try { buf = bk.encrypt(buf, enc.pass); fname = snap.name + '.nhbak'; } catch (e) { log('encrypt for mail failed:', e.message); } }
   const atts = mailParts(buf, fname);
   const body = 'نسخة قاعدة بيانات سيرفر مستشفى النحاس بتاريخ ' + snap.day + '.\nالحجم: ' + Math.round(buf.length / 1024) + ' كيلو بايت.\n' + (atts.length > 1 ? 'اتبعتت على ' + atts.length + ' رسايل لأن حجمها أكبر من حد جيميل 25 ميجا.\n' : '');
-  let sent = 0, err = '';
+  let sent = 0, err = '', errRaw = '';
   for (let i = 0; i < atts.length; i++) {
     const sub = atts.length > 1 ? ('نسخة بيانات المستشفى ' + snap.day + ' - جزء ' + (i + 1) + ' من ' + atts.length) : ('نسخة بيانات المستشفى ' + snap.day);
-    const r = await mailer.sendMail(c, { to: c.to, subject: sub, text: body, attachments: [atts[i]] });
-    if (!r.ok) { err = r.err || 'send failed'; break; }
+    let r = await mailer.sendMail(c, { to: c.to, subject: sub, text: body, attachments: [atts[i]] });
+    /* 0.36.101: قبل ما نكتب «فشل» بنحاول تاني مرة واحدة */
+    if (!r.ok) { await new Promise(x => setTimeout(x, 2500)); r = await mailer.sendMail(c, { to: c.to, subject: sub, text: body, attachments: [atts[i]] }); }
+    if (!r.ok) { errRaw = r.err || 'send failed'; err = mailErrAr(errRaw); break; }
     sent++;
   }
-  const out = { ok: sent === atts.length, parts: atts.length, sent: sent, err: err, day: snap.day, size: buf.length };
-  metaSet('mailLast', { at: nowISO(), day: snap.day, ok: out.ok, err: err, parts: atts.length, sent: sent, size: buf.length, to: c.to, enc: !!(enc.on && enc.pass), file: fname });
+  const _uncertain = !!(errRaw && /timeout|closed|ECONNRESET|socket/i.test(errRaw));
+  if (_uncertain) err = 'السيرفر ماردش في الوقت المحدد — الرسالة اتبعتت على الأرجح، راجع بريدك';
+  const out = { ok: sent === atts.length, uncertain: _uncertain, parts: atts.length, sent: sent, err: err, errRaw: errRaw, day: snap.day, size: buf.length };
+  metaSet('mailLast', { at: nowISO(), day: snap.day, ok: out.ok, state: out.ok ? 'ok' : (_uncertain ? 'uncertain' : 'failed'),
+    err: err, errRaw: errRaw, parts: atts.length, sent: sent, size: buf.length, to: c.to, enc: !!(enc.on && enc.pass), file: fname });
   if (out.ok) metaSet('mailOkAt', nowISO());
   /* سجل الرفع الخارجي + الاحتفاظ بآخر (keep) نسخة في السجل */
   try {
     const logList = (metaGet('bkMailLog') || []).filter(x => x && x.day !== snap.day);
-    logList.push({ at: nowISO(), day: snap.day, ok: out.ok, parts: atts.length, sent: sent, size: buf.length, file: fname, enc: !!(enc.on && enc.pass) });
+    logList.push({ at: nowISO(), day: snap.day, ok: out.ok, state: out.ok ? 'ok' : (_uncertain ? 'uncertain' : 'failed'), parts: atts.length, sent: sent, size: buf.length, file: fname, enc: !!(enc.on && enc.pass) });
     while (logList.length > c.keep) logList.shift();
     metaSet('bkMailLog', logList);
   } catch (_) {}

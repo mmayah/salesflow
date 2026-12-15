@@ -65,7 +65,11 @@ function connect(host, port, secure, ms) {
   return new Promise((resolve, reject) => {
     const opts = { host: host, port: port, servername: host };
     const sock = secure ? tls.connect(opts, () => resolve(sock)) : net.connect(opts, () => resolve(sock));
+    /* 0.36.101: مؤقّت الاتصال بيتقفل أول ما نوصل — كان بيفضل شغال بعد ما الرسالة تتقبل،
+       فيقطع الاتصال بعد 25 ثانية ويكتب «فشل» والرسالة تكون وصلت خلاص. */
     sock.setTimeout(ms || 30000, () => { try { sock.destroy(new Error('connect timeout')); } catch (_) {} });
+    sock.once('connect', () => { try { sock.setTimeout(0); } catch (_) {} });
+    sock.once('secureConnect', () => { try { sock.setTimeout(0); } catch (_) {} });
     sock.once('error', reject);
   });
 }
@@ -116,6 +120,7 @@ function buildMessage(o) {
 
 /* ---------- الإرسال ---------- */
 async function sendMail(cfg, msg) {
+  let accepted = false;
   const host = String(cfg.host || 'smtp.gmail.com').trim();
   const port = +cfg.port || 465;
   const secure = port === 465 || cfg.secure === true;
@@ -184,14 +189,15 @@ async function sendMail(cfg, msg) {
     });
     c.write(dotStuff(raw) + '\r\n.\r\n');
     r = await c.read(120000);
-    if (r.code !== 250) throw new Error('send: ' + r.lines.join(' '));
-
+    if (r.code !== 250) throw new Error('rejected: ' + r.lines.join(' '));
+    accepted = true;                      /* السيرفر قبل الرسالة — أي حاجة بعد كده مش فشل إرسال */
     try { c.write('QUIT\r\n'); } catch (_) {}
-    c.close();
-    return { ok: true };
+    try { c.close(); } catch (_) {}
+    return { ok: true, accepted: true };
   } catch (e) {
     try { if (c) c.close(); } catch (_) {}
-    return { ok: false, err: e.message || String(e) };
+    if (accepted) return { ok: true, accepted: true, warn: 'sent-without-quit' };
+    return { ok: false, accepted: false, err: e.message || String(e) };
   }
 }
 
