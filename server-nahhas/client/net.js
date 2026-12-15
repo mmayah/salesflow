@@ -574,19 +574,18 @@
       return r;
     },
 
+    /* 0.36.111: نفس ملف .nhbak المشفر المضغوط اللي بتيجي من السيرفر — فورمات واحد في كل حاجة.
+       (قبل كده كانت الدالة دي بتقرا رد /api/backup كأنه JSON، والرد بقى ملف خام، فكانت بتنزّل ملف فاضي) */
     backupDownload: async function () {
       try {
-        var r = await req('/api/backup', { timeout: 60000 });
-        var blob = new Blob([JSON.stringify(r)], { type: 'application/json' });
-        var d = new Date(), pad = function (n) { return String(n).padStart(2, '0'); };
-        var name = 'nahhas-backup-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
-        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+        var r = await NH.backupFile();
+        var a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = r.name;
         document.body.appendChild(a); a.click();
         setTimeout(function () { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 2500);
         try { localStorage.setItem('nahhas.backup.at', String(Date.now())); } catch (e) {}
-        return name;
+        return r.name;
       } catch (e) {
-        if (typeof warn === 'function') warn((e.body && e.body.error) || 'مش عارف أجيب النسخة من السيرفر', 'النسخة');
+        if (typeof warn === 'function') warn((e.body && e.body.error) || e.message || 'مش عارف أجيب النسخة من السيرفر', 'النسخة');
         return null;
       }
     },

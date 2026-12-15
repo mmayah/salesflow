@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.110';
+const APP_VER='0.36.111';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -609,11 +609,13 @@ window.switchUser=()=>logout();
 /* 0.36.93: زرار «نسخة احتياطية» لأي مستخدم — الملف بينزل على جهازه هو، مش على السيرفر */
 window.quickBackup=async()=>{
  try{
-  if(updIsServer()&&window.NH&&typeof NH.backupDownload==='function'){
+  /* 0.36.111: فورمات واحد — .nhbak مشفر ومضغوط في نسخة السيرفر وفي نسخة الويب */
+  if(window.NH&&typeof NH.backupDownload==='function'){
    toast('بنجهّز النسخة…');
    const n=await NH.backupDownload();
    if(n)toast('اتنزلت نسخة احتياطية على جهازك: '+n);
    return}
+  if(typeof backupNow==='function'){return await backupNow()}
   const s=store(),us=usersStore();
   const payload={app:'el-nahas-hmis',ver:APP_VER,at:new Date().toISOString(),data:s,
    users:{ver:1,users:us.users.map(u=>{const c=Object.assign({},u);delete c.hash;delete c.salt;return c})}};
