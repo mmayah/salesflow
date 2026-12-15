@@ -577,6 +577,8 @@ async function pathCheck(dir) {
 
 const updater = makeUpdater({ ROOT: ROOT, DATA: DATA, APP_VER: APP_VER, log: log, metaGet: metaGet, metaSet: metaSet });
 const isAdmin = u => !!u && (u.role === 'admin');
+/* 0.36.93: حساب المطور (GAMA SOLUTIONS) — مش دور مستشفى، ومحدش يشوفه */
+const isDev = u => !!u && (u.role === 'dev');
 
 /* ---------- صلاحيات على السيرفر (0.11.0) ----------
    كل مجموعة بيانات مربوطة بالشاشات اللي ليها حق تشوفها أو تكتبها.
@@ -692,6 +694,7 @@ const EMP_SECRET = ['salary', 'allow', 'ins', 'insurance', 'bonus', 'ded', 'net'
 
 function userPages(u) {
   if (!u) return [];
+  if (u.role === 'dev') return ['devset'];              /* المطور: صفحة إعدادات المطور بس — مفيش صفحات مستشفى */
   if (u.role === 'admin') return null;                 // null = كل حاجة
   const p = (u.perm && Array.isArray(u.perm.pages)) ? u.perm.pages.slice() : [];
   return p;
@@ -706,7 +709,7 @@ function canColl(u, coll) {
 }
 function filterState(u, stObj) {
   const pages = userPages(u);
-  const all = pages === null;
+  const all = pages === null || (u && u.role === 'dev');   /* المطور بيقرأ كل حاجة عشان شاشة إعداداته تشتغل، ومش بيكتب بيانات مستشفى */
   const mods = effMods(stObj);
   const off = offColls(mods);
   const out = {};
@@ -736,6 +739,10 @@ function fullState() {
   return out;
 }
 const usersCount = () => st('SELECT COUNT(*) n FROM users').get().n;
+/* 0.36.93: حساب المطور مش ظاهر في أي قايمة مستخدمين إلا للمطور نفسه */
+const visUsers = (u) => listUsers(false).filter(x => isDev(u) || x.role !== 'dev');
+/* عدد مستخدمي المستشفى من غير حساب المطور — عشان شاشة أول مرة تفضل تظهر للمدير */
+const hospUsersCount = () => st('SELECT COUNT(*) n FROM users WHERE json NOT LIKE ?').get('%"role":"dev"%').n;
 
 /* ---------- المستخدمين ---------- */
 const pbk = (pass, salt) => crypto.pbkdf2Sync(String(pass), String(salt), HITER, 32, 'sha256').toString('hex');
@@ -932,7 +939,7 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true, guard: dbGuardOn(), warn: DB_WARN });
   }
   if (p === '/api/hello') {
-    return send(res, 200, { app: 'nahhas-server', ver: APP_VER, setup: usersCount() === 0, users: usersCount(), dbWarn: DB_WARN, time: nowISO() });
+    return send(res, 200, { app: 'nahhas-server', ver: APP_VER, setup: hospUsersCount() === 0, users: hospUsersCount(), dbWarn: DB_WARN, time: nowISO() });
   }
 
   if (p === '/api/login' && m === 'POST') {
@@ -972,15 +979,15 @@ async function handleApi(req, res, url) {
     if (fp) st('INSERT OR REPLACE INTO sess_dev(tok,fp,at) VALUES(?,?,?)').run(tok, fp, nowISO());
     st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u.u, 'login', ip);
     log('login:', u.u);
-    return send(res, 200, { ok: true, token: tok, u: u.u, name: u.name || u.u, users: listUsers(false) });
+    return send(res, 200, { ok: true, token: tok, u: u.u, name: u.name || u.u, users: visUsers(u) });
   }
 
-  const firstRunUsers = (p === '/api/users' && m === 'POST' && usersCount() === 0);
+  const firstRunUsers = (p === '/api/users' && m === 'POST' && hospUsersCount() === 0);
   const a = firstRunUsers ? { tok: '', u: { u: 'setup', role: 'admin' } } : auth(req);
   /* 0.36.92: الإعدادات الحساسة (إيميل/سحابة/تحديث/خدمة/تشخيص/نسخ) للمدير فقط — على السيرفر مش في الواجهة بس.
      /api/db/info و/api/db/use|accept|rollback مستثناة لأنها صفحة الإنقاذ وقت القاعدة الفاضية. */
-  if (/^\/api\/(mail|cloud|update|service|diag|backup)(\/|$)/.test(p) && !(a && isAdmin(a.u))) {
-    return send(res, 403, { ok: false, error: 'الإعدادات دي للمدير بس' });
+  if (/^\/api\/(mail|cloud|update|service|diag|devices|restore|local|bk\/[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u))) {
+    return send(res, 403, { ok: false, error: 'الإعدادات دي للمطور بس' });
   }
   if (p === '/api/db/use' && m === 'POST') {
     const _who = (a && a.u && a.u.u) || 'local';
@@ -1034,14 +1041,14 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bootstrap') {
-    return send(res, 200, { ok: true, ver: APP_VER, version: getVer(), state: filterState(a.u, fullState()), users: listUsers(false), backupAt: metaGet('backupAt') || null, lan: lanAddresses(), port: (server.address() || {}).port || PORT0, time: nowISO() });
+    return send(res, 200, { ok: true, ver: APP_VER, version: getVer(), state: filterState(a.u, fullState()), users: visUsers(a.u), backupAt: metaGet('backupAt') || null, lan: lanAddresses(), port: (server.address() || {}).port || PORT0, time: nowISO() });
   }
 
   if (p === '/api/version') return send(res, 200, { ok: true, version: getVer(), time: nowISO() });
 
   /* 0.36.83: شاشة الأجهزة — عرض · حجب/فك حجب · طرد · إعداد الأدمن من جهاز واحد */
   if (p === '/api/devices' && m === 'GET') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'دخول الأجهزة للمطور بس' });
     return send(res, 200, { ok: true, limit: DEV_LIMIT, single: adminSingleOn(), adminBind: st('SELECT * FROM admin_bind').all(),
       devices: devList().map(d => ({ fp: d.fp, name: d.name || '', ip: d.ip || '', user: d.user || '', first: d.first_at || '', last: d.last_at || '',
         blocked: !!d.blocked, agent: d.agent || '', sessions: st('SELECT COUNT(*) c FROM sess_dev WHERE fp=?').get(d.fp).c })) });
@@ -1081,7 +1088,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/backup/verify' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
     try {
       const last = metaGet('lbLast') || {};
       const r = bkVerify(last.name);
@@ -1090,14 +1097,14 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/local' && m === 'GET') {
-    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'النسخة المحلية للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخة المحلية للمطور بس' });
     const c = lbCfg();
     const e = bkEncCfg();
     return send(res, 200, { ok: true, dir: c.dir, keep: c.keep, time: c.time, last: metaGet('lbLast') || null, lastErr: metaGet('lbLastErr') || null, copy: metaGet('lbCopy') || null, count: lbList().length, enc: { on: e.on, hasPass: !!e.pass } });
   }
 
   if (p === '/api/local' && m === 'POST') {
-    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'النسخة المحلية للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخة المحلية للمطور بس' });
     const b = await readBody(req);
     const dir = String(b.dir || '').trim();
     const keep = Math.max(1, Math.min(60, +b.keep || BK_KEEP));
@@ -1110,7 +1117,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/local/now' && m === 'POST') {
-    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'النسخة المحلية للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخة المحلية للمطور بس' });
     try {
       const snap = lbSnapshot();
       const c = lbCfg();
@@ -1122,7 +1129,7 @@ async function handleApi(req, res, url) {
 
   /* ---------- الإغلاق الآمن + الفلاشة + فحص مسار النسخة ---------- */
   if (p === '/api/close/status' && m === 'GET') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
     const c = closeCfg();
     return send(res, 200, {
       ok: true, cfg: c, last: metaGet('closeLast') || null, log: (metaGet('closeLog') || []).slice(-20),
@@ -1130,7 +1137,7 @@ async function handleApi(req, res, url) {
     });
   }
   if (p === '/api/close/cfg' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
     const b = await readBody(req);
     const cur = closeCfg();
     const cfg = { on: b.on == null ? cur.on : !!b.on, usb: b.usb == null ? cur.usb : !!b.usb, mail: b.mail == null ? cur.mail : !!b.mail };
@@ -1139,23 +1146,23 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true, cfg: closeCfg() });
   }
   if (p === '/api/close/now' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
     try { return send(res, 200, { ok: true, result: await closeSequence('manual') }); }
     catch (e) { return send(res, 200, { ok: false, error: e.message }); }
   }
   if (p === '/api/backup/pathcheck' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
     const b = await readBody(req);
     return send(res, 200, Object.assign({ ok: true }, await pathCheck(b.dir)));
   }
   if (p === '/api/backup/usb' && m === 'GET') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
     return send(res, 200, { ok: true, drives: usbDrives(), last: metaGet('usbLast') || null });
   }
 
   /* ---------- النسخ الاحتياطي: حالة / تشفير / تجربة / استرجاع ---------- */
   if (p === '/api/bk/status' && m === 'GET') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
     const c = lbCfg(), e = bkEncCfg(), m2 = mailCfg();
     return send(res, 200, {
       ok: true,
@@ -1167,7 +1174,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bk/enc' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'تشفير النسخ للمطور بس' });
     const b = await readBody(req);
     const cur = metaGet('bkEnc') || {};
     const on = b.on == null ? !!cur.on : !!b.on;
@@ -1181,7 +1188,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bk/test' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
     const b = await readBody(req);
     const what = String(b.what || 'all');
     const out = { ok: true, local: null, mail: null };
@@ -1208,7 +1215,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bk/restore' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمطور بس' });
     const b = await readBody(req);
     const f = String(b.path || '').trim();
     if (!f) return send(res, 400, { ok: false, error: 'اكتب مسار ملف النسخة' });
@@ -1220,7 +1227,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bk/restore-upload' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمطور بس' });
     let raw = null;
     try { raw = await readRaw(req, 200 * 1024 * 1024); } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
     let pass = '';
@@ -1232,12 +1239,12 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/mail' && m === 'GET') {
-    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'الإيميل للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الإيميل للمطور بس' });
     return send(res, 200, mailState());
   }
 
   if (p === '/api/mail' && m === 'POST') {
-    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'الإيميل للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الإيميل للمطور بس' });
     const b = await readBody(req);
     const cur = metaGet('mail') || {};
     const next = {
@@ -1264,13 +1271,13 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/mail/now' && m === 'POST') {
-    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'الإيميل للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الإيميل للمطور بس' });
     try { const r = await mailSendDaily(true); return send(res, 200, r); }
     catch (e) { return send(res, 400, { ok: false, error: e.message }); }
   }
 
   if (p === '/api/mail/test' && m === 'POST') {
-    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'الإيميل للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الإيميل للمطور بس' });
     try {
       const c = mailCfg();
       if (!c.user || !c.hasPass || !c.to) return send(res, 400, { ok: false, error: 'الإيميل أو الباسورد أو المستلم ناقص' });
@@ -1282,7 +1289,7 @@ async function handleApi(req, res, url) {
 
   if (p === '/api/diag') {
     const _who = (a && a.u && a.u.u) || 'local';
-    if (!(a && isAdmin(a.u)) && !dbGuardOn()) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التشخيص للمطور بس' });
     const counts = {};
     let total = 0;
     for (const r of st('SELECT coll, COUNT(*) c FROM rec GROUP BY coll').all()) { counts[r.coll] = r.c; total += r.c; }
@@ -1305,7 +1312,7 @@ async function handleApi(req, res, url) {
 
   /* ---------- تحديث البرنامج (0.10.0) ---------- */
   if (p === '/api/update/check' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
     try {
       const info = await updater.check();
       metaSet('updCheck', { at: nowISO(), cur: APP_VER, latest: info.latest, newer: info.newer });
@@ -1328,7 +1335,7 @@ async function handleApi(req, res, url) {
 
   /* تحديث من ملف (زيب على فلاشة) — نفس مسار التحديث بالتحقق الكامل */
   if (p === '/api/update/file' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
     try {
       fs.mkdirSync(path.join(DATA, 'update'), { recursive: true });
       const dest = path.join(DATA, 'update', 'upload-' + Date.now() + '.zip');
@@ -1360,11 +1367,11 @@ async function handleApi(req, res, url) {
 
   /* ---------- التشغيل التلقائي مع ويندوز ---------- */
   if (p === '/api/service/status') {
-    try { return send(res, 200, Object.assign({ ok: true, admin: isAdmin(a.u) }, service.status())); }
+    try { return send(res, 200, Object.assign({ ok: true, admin: isAdmin(a.u), dev: isDev(a.u) }, service.status())); }
     catch (e) { return send(res, 200, { ok: false, error: e.message }); }
   }
   if (p === '/api/service/install' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التشغيل التلقائي للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التشغيل التلقائي للمطور بس' });
     try {
       const svc = service.install((server.address() || {}).port || PORT0);
       try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'serviceOn', 'auto start enabled'); } catch (_) {}
@@ -1372,7 +1379,7 @@ async function handleApi(req, res, url) {
     } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
   }
   if (p === '/api/service/remove' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التشغيل التلقائي للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التشغيل التلقائي للمطور بس' });
     try {
       const svc = service.remove();
       try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'serviceOff', 'auto start disabled'); } catch (_) {}
@@ -1392,7 +1399,7 @@ async function handleApi(req, res, url) {
     } catch (e) { log('write expect failed', e.message); }
   }
   if (p === '/api/update/apply' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
     let r;
     writeUpdateExpect();
     try { r = await updater.apply({ port: (server.address() || {}).port || PORT0, who: a.u.u }); }
@@ -1409,7 +1416,7 @@ async function handleApi(req, res, url) {
 
   /* رجوع للنسخة السابقة (0.32.0) — بضغطة المدير بس */
   if (p === '/api/update/rollback' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
     let r;
     try { r = await updater.rollback({ port: (server.address() || {}).port || PORT0, who: a.u.u }); }
     catch (e) { log('rollback failed:', e.message); return send(res, 200, { ok: false, error: e.message }); }
@@ -1433,6 +1440,8 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/save' && m === 'POST') {
+    /* 0.36.93: حساب المطور للقراءة بس — أي محاولة حفظ بتتجاهل بهدوء ومفيش حاجة بتتكتب */
+    if (isDev(a.u)) return send(res, 200, { ok: true, version: getVer(), ignored: true });
     const b = await readBody(req);
     const saveId = String(b.saveId || '');
     if (!saveId) return send(res, 400, { ok: false, error: 'saveId مطلوب' });
@@ -1545,16 +1554,20 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/users') {
-    if (m === 'GET') return send(res, 200, { ok: true, users: listUsers(false) });
+    if (m === 'GET') return send(res, 200, { ok: true, users: visUsers(a.u) });
     if (m === 'POST') {
       const b = await readBody(req);
       const incoming = Array.isArray(b.users) ? b.users : [];
       const firstRun = usersCount() === 0;
       if (!firstRun && a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'المستخدمين للمدير بس' });
+      /* 0.36.93: حساب المطور مش بيتعمل ولا بيتشال من أي حد غير المطور */
+      const _devCaller = isDev(a.u);
+      if (!_devCaller && incoming.some(x => x && x.role === 'dev')) return send(res, 403, { ok: false, error: 'مش من حقك تعمل حساب مطور' });
       if (firstRun && !(incoming.length === 1 && incoming[0].role === 'admin')) return send(res, 400, { ok: false, error: 'أول حساب لازم يكون المدير' });
       try {
         tx(() => {
           const olds = new Map(st('SELECT json FROM users').all().map(r => { const u = JSON.parse(r.json); return [String(u.u).toLowerCase(), u]; }));
+          const _devRows = _devCaller ? [] : Array.from(olds.values()).filter(u => u.role === 'dev');
           st('DELETE FROM users').run();
           const put = st('INSERT INTO users(u,json) VALUES(?,?)');
           for (const u of incoming) {
@@ -1568,6 +1581,7 @@ async function handleApi(req, res, url) {
             if (!rec.perm || typeof rec.perm !== 'object') rec.perm = { pages: [], acts: [] };
             put.run(String(rec.u), JSON.stringify(rec));
           }
+          for (const d of _devRows) if (!incoming.some(x => x && String(x.u || '').toLowerCase() === String(d.u).toLowerCase())) put.run(String(d.u), JSON.stringify(d));
         });
       } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
       st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'users', JSON.stringify({ n: incoming.length }));
@@ -1576,12 +1590,14 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/backup' && m === 'GET') {
-    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'النسخة الاحتياطية للمدير بس' });
-    return send(res, 200, { app: 'el-nahas-hmis', ver: APP_VER, at: nowISO(), data: fullState(), users: { ver: 1, users: listUsers(true) } });
+    /* 0.36.93: زرار «نسخة احتياطية» متاح لأي مستخدم — بينزّل الملف على جهازه. المطور بس بياخد نسخة كاملة بالحسابات. */
+    const _full = isDev(a.u);
+    return send(res, 200, { app: 'el-nahas-hmis', ver: APP_VER, at: nowISO(), data: fullState(),
+      users: { ver: 1, users: _full ? listUsers(true).filter(u => u.role !== 'dev') : visUsers(a.u) } });
   }
 
   if (p === '/api/restore' && m === 'POST') {
-    if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمدير بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمطور بس' });
     const b = await readBody(req, 96 * 1024 * 1024);
     const p2 = b.payload || b;
     try { const r = doRestore(p2, a.u.u, 'file'); return send(res, 200, { ok: true, version: r.version }); }
@@ -1623,9 +1639,11 @@ function doRestore(p2, who, note) {
     if (d.govs) metaSet('govs', d.govs);
     if (d._id) metaSet('_id', d._id);
     if (p2.users && Array.isArray(p2.users.users) && p2.users.users.length) {
+      const _keepDev = st('SELECT json FROM users').all().map(r => JSON.parse(r.json)).filter(u => u.role === 'dev');
       st('DELETE FROM users').run();
       const put = st('INSERT INTO users(u,json) VALUES(?,?)');
       for (const u of p2.users.users) if (u && u.u) put.run(String(u.u), JSON.stringify(u));
+      for (const d of _keepDev) if (!p2.users.users.some(x => x && String(x.u || '').toLowerCase() === String(d.u).toLowerCase())) put.run(String(d.u), JSON.stringify(d));
     }
     metaSet('backupAt', Date.now());
     bumpVer();
@@ -1641,6 +1659,27 @@ const cloud = makeCloud({
   restore: (payload, who, note) => doRestore(payload, who, note),
   log, audit: (u, k, dt) => st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u, k, dt)
 });
+
+/* 0.36.93: إنشاء/تغيير حساب المطور من سطر الأوامر — محمد بس اللي قاعد على الجهاز
+   الاستخدام:  El-Nahas-Server.exe --dev-pass "كلمة السر" [--dev-user gama]
+   أو متغيرات بيئة: NH_DEV_PASS / NH_DEV_USER  */
+function devBoot() {
+  const i = process.argv.indexOf('--dev-pass');
+  const j = process.argv.indexOf('--dev-user');
+  const pw = String((i > 0 ? process.argv[i + 1] || '' : '') || process.env.NH_DEV_PASS || '');
+  if (!pw) return false;
+  const un = String((j > 0 ? process.argv[j + 1] || '' : '') || process.env.NH_DEV_USER || 'gama').trim() || 'gama';
+  const salt = crypto.randomBytes(16).toString('hex');
+  const ex = st('SELECT json FROM users WHERE u=?').get(un);
+  const rec = Object.assign(ex ? JSON.parse(ex.json) : {}, {
+    u: un, name: 'GAMA SOLUTIONS', role: 'dev', salt: salt, hash: pbk(pw, salt),
+    disabled: false, perm: { pages: ['devset'], acts: [] }, created: (ex ? JSON.parse(ex.json).created : nowISO())
+  });
+  st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run(un, JSON.stringify(rec));
+  st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), un, 'devBoot', 'dev account set');
+  log('✔ حساب المطور «' + un + '» اتظبط. شغّل السيرفر تاني من غير الأمر ده.');
+  return true;
+}
 
 /* ---------- السيرفر ---------- */
 const server = http.createServer((req, res) => {
@@ -1735,6 +1774,7 @@ function start(port, tries) {
     console.error('server start failed:', e.message);
     process.exit(1);
   });
+  if (devBoot()) { try { process.exit(0); } catch (e) {} }
   server.listen(port, '0.0.0.0');
 }
 /* 0.36.87: حماية من فتح قاعدة فاضية بالغلط (تحديث، فولدر جديد، تشغيل من مسار مختلف)

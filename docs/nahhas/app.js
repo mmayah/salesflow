@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.92';
+const APP_VER='0.36.93';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -185,6 +185,8 @@ const save0=s=>{const out=_prepSave(s);localStorage.setItem(KEY,JSON.stringify(o
 let TXBASE=null;
 const txSig=()=>{try{ledger(store());return (NHLEDGER_BAD||[]).map(b=>b.src+'|'+b.why).sort().join('~')}catch(e){return ''}};
 const save=s=>{
+ /* 0.36.93: حساب المطور للقراءة بس — مش بيكتب أي بيانات مستشفى */
+ try{const _cu=curUser();if(_cu&&_cu.role==='dev')return true}catch(e){}
  try{
   try{ledger(s)}catch(e){}
   const after=(NHLEDGER_BAD||[]).map(b=>b.src+'|'+b.why).sort().join('~');
@@ -344,6 +346,12 @@ const THEMES={
  plum:{label:'بنفسجي',brand:'#2f1b46',brand2:'#4a2b6b',accent:'#e0b64a',ink:'#2f1b46',bg:'#f4eff9',surface2:'#faf7fd',text:'#241a33',muted:'#6b5c80',line:'#ded3ec',darkBg:'#150f1f',darkSurface:'#1f1729',darkSurface2:'#2a2036'}};
 function uiGet(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  const u=(s&&s.cfg&&s.cfg.ui)||{};return Object.assign({},UI_DEF,u)}
+/* 0.36.93: صفحة المطور بهوية GAMA SOLUTIONS — اسم المستشفى مش بيظهر فيها */
+function brandMode(on){try{
+ const b=document.getElementById('brand'),lg=document.querySelector('.blogo'),sm=document.querySelector('.btxt small'),fi=document.querySelector('link[rel="icon"]');
+ if(on){if(b)b.textContent='GAMA SOLUTIONS';if(sm)sm.textContent='GAMA SOLUTIONS';if(lg)lg.src='img/gama-icon.svg';if(fi)fi.href='img/gama-icon-32.png';document.title='GAMA SOLUTIONS — إعدادات النظام'}
+ else{if(b)b.textContent='مستشفى النحاس التخصصي';if(sm)sm.textContent='EL NAHAS SPECIALIZED HOSPITAL';if(lg)lg.src='img/icon-192.png';if(fi)fi.href='img/favicon.png';document.title='مستشفى النحاس التخصصي — إدارة'}
+}catch(e){}}
 function applyUI(u){u=u||uiGet();
  const t=THEMES[u.theme]||THEMES.nahhas,r=document.documentElement.style,dark=!!u.dark;
  r.setProperty('--brand',t.brand);r.setProperty('--brand-2',t.brand2);r.setProperty('--accent',t.accent);
@@ -375,7 +383,7 @@ async function ask(text,title,okText){if(!hasSwal())return confirm(text);
 
 /* ===== المستخدمين والصلاحيات (محلي، بكلمة سر مشفّرة) ===== */
 const UKEY='nahhas.users', SKEY='nahhas.session', HITER=150000;
-const PAGE_DEF=[['today','الرئيسية'],['adminset','إعدادات المدير'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل والأشعة'],['materials','المشتريات'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['board','لوحة الغرف'],['empdocs','مستندات الموظفين'],['ins','التأمينات الاجتماعية'],['leaves','الإجازات'],['ot','الوقت الإضافي'],['pen','الجزاءات والمكافآت'],['custody','العهد'],['units','الهيكل التنظيمي'],['attdev','جهاز البصمة'],['attset','إعداد الحضور'],['shiftgrid','توزيع الورديات'],['shiftswap','تبديل الورديات'],['honor','لوحة الشرف'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['stkloc','أماكن التخزين'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['kpi','مؤشرات التشغيل'],['activity','مركز النشاط'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['calibration','معايرة الأجهزة'],['infection','ترصد العدوى'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['petty','العهد النثرية'],['att','الحضور والانصراف'],['shifts','الورديات'],['attimp','استيراد بصمات'],['attmobile','بصمة موبايل'],['attunmatched','بصمات غير مطابقة'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','الشات'],['settings','الإعدادات']];
+const PAGE_DEF=[['today','الرئيسية'],['devset','GAMA SOLUTIONS'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل والأشعة'],['materials','المشتريات'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['board','لوحة الغرف'],['empdocs','مستندات الموظفين'],['ins','التأمينات الاجتماعية'],['leaves','الإجازات'],['ot','الوقت الإضافي'],['pen','الجزاءات والمكافآت'],['custody','العهد'],['units','الهيكل التنظيمي'],['attdev','جهاز البصمة'],['attset','إعداد الحضور'],['shiftgrid','توزيع الورديات'],['shiftswap','تبديل الورديات'],['honor','لوحة الشرف'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['stkloc','أماكن التخزين'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['kpi','مؤشرات التشغيل'],['activity','مركز النشاط'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['calibration','معايرة الأجهزة'],['infection','ترصد العدوى'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['petty','العهد النثرية'],['att','الحضور والانصراف'],['shifts','الورديات'],['attimp','استيراد بصمات'],['attmobile','بصمة موبايل'],['attunmatched','بصمات غير مطابقة'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','الشات'],['settings','الإعدادات']];
 const ACT_DEF=[['patientEdit','إضافة / تعديل مريض'],['chargeAdd','تحميل خدمة على حساب المريض'],['medEdit','الملف الطبي (تشخيص/حساسية/خطة/موافقة)'],['incEdit','سجل الحوادث والأمراض المعدية'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','تقفيلة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poApprove','اعتماد أمر شراء'],['poSend','تسجيل إرسال أمر للمورد'],['poRecv','استلام مشتريات'],['poRecvCancel','إلغاء استلام'],['poCancelOrder','إلغاء أمر شراء'],['reqNew','طلب شراء داخلي'],['reqApprove','اعتماد طلب شراء داخلي'],['rfqNew','طلب عرض سعر'],['rfqQuote','تسجيل عرض مورد'],['rfqPick','اختيار عرض'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','كشف الرواتب'],['payerEdit','الشركات والتأمين'],['jrnlNew','تسوية يدوية'],['jrnlDel','حذف تسوية يدوية'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات'],['deptEdit','سجلات الأقسام (أصول/صيانة/جودة/حضانات/مشرحة/إسعاف)'],['cashEdit','الخزينة والبنوك'],['roomRate','إدارة أسعار الغرف'],['updateSys','تحديث البرنامج'],['refund','رد نقدي لمرتجع']];
 const ROLES={
  reception:{label:'استقبال',pages:['today','chat','patients','queue','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd','chargeAdd']},
@@ -543,8 +551,8 @@ function curUser(){const s=session();if(!s)return null;const us=usersStore();
  const u=us.users.find(x=>x.u===s.u);if(!u||u.disabled)return null;return u}
 const isAdmin=()=>{const u=curUser();return !!(u&&u.role==='admin')};
 function canPage(p){const u=curUser();if(!u)return false;
- /* 0.36.92: صفحة الإعدادات الحساسة للمدير بس — حتى لو الصلاحية اتكتبت لمستخدم تاني */
- if(p==='adminset')return u.role==='admin';
+ /* 0.36.93: صفحة إعدادات المطور (GAMA SOLUTIONS) لحساب المطور بس — مش للمدير ولا أي دور تاني */
+ if(p==='devset')return u.role==='dev';
  if(!modPageOn(p))return false;
  const par=PAGE_PARENT[p];if(par&&!modPageOn(par))return false;
  if(u.role==='admin')return true;
@@ -560,6 +568,25 @@ window.logout=async()=>{if(!(await ask('هترجع لشاشة الدخول.','ت
  clearSession();renderLogin()};
 window.switchUser=()=>logout();
 
+/* 0.36.93: زرار «نسخة احتياطية» لأي مستخدم — الملف بينزل على جهازه هو، مش على السيرفر */
+window.quickBackup=async()=>{
+ try{
+  if(updIsServer()&&window.NH&&typeof NH.backupDownload==='function'){
+   toast('بنجهّز النسخة…');
+   const n=await NH.backupDownload();
+   if(n)toast('اتنزلت نسخة احتياطية على جهازك: '+n);
+   return}
+  const s=store(),us=usersStore();
+  const payload={app:'el-nahas-hmis',ver:APP_VER,at:new Date().toISOString(),data:s,
+   users:{ver:1,users:us.users.map(u=>{const c=Object.assign({},u);delete c.hash;delete c.salt;return c})}};
+  const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
+  const d=new Date(),p2=n=>String(n).padStart(2,'0');
+  const name='nahhas-backup-'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'-'+p2(d.getHours())+p2(d.getMinutes())+'.json';
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},2500);
+  toast('اتنزلت نسخة احتياطية على جهازك: '+name);
+ }catch(e){warn('مش عارف أعمل النسخة: '+((e&&e.message)||e),'النسخة الاحتياطية')}
+};
 function renderLogin(msg){const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
  const hb=document.querySelector('.hbtns');if(hb)hb.innerHTML='<span class=who>v'+APP_VER+'</span>';
  document.getElementById('app').innerHTML='<div class=gate><img src="img/logo.png" alt="" class=gate-logo>'
@@ -681,7 +708,7 @@ function VUser(key){const us=usersStore();const isNew=key==='new';
  if(!isNew&&u.role==='admin')h+='<p class=hint>هذا حساب المدير — يرى كل شيء ويضيف المستخدمين.</p>';
  else{
   h+='<label>الوظيفة<select name=role onchange="rolePre(this.value)">'+Object.entries(ROLES).map(([k,v])=>'<option value="'+k+'" '+(u.role===k?'selected':'')+'>'+v.label+'</option>').join('')+'</select></label>';
-  h+='<h4>الصفحات المسموحة</h4><div class=permgrid>'+PAGE_DEF.map(([k,l])=>'<label class=chk><input type=checkbox name=pg value="'+k+'"'+(u.perm.pages.includes(k)?' checked':'')+'> '+l+'</label>').join('')+'</div>';
+  h+='<h4>الصفحات المسموحة</h4><div class=permgrid>'+PAGE_DEF.filter(([k])=>k!=='devset').map(([k,l])=>'<label class=chk><input type=checkbox name=pg value="'+k+'"'+(u.perm.pages.includes(k)?' checked':'')+'> '+l+'</label>').join('')+'</div>';
   h+='<h4>أزرار حساسة</h4><div class=permgrid>'+ACT_DEF.map(([k,l])=>'<label class=chk><input type=checkbox name=ac value="'+k+'"'+(u.perm.acts.includes(k)?' checked':'')+'> '+l+'</label>').join('')+'</div>';
   h+='<label class=chk><input type=checkbox name=dis'+(u.disabled?' checked':'')+'> حساب متوقف (مايقدرش يدخل)</label>';
  }
@@ -3047,7 +3074,7 @@ window.patCoverSet=(pid,v)=>{const s=store(),p=pat(s,pid);if(!p)return;
  p.cover=Math.max(0,Math.min(100,+v||0));save(s);render()};
 
 /* ===== التوجيه ===== */
-const TABS={adminset:'إعدادات المدير',today:'الرئيسية',patients:'المرضى',queue:'العيادات',inpatient:'الداخلي',board:'لوحة الغرف',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',insurance:'الشركات',claims:'المطالبات',hr:'الموظفين',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',pharmacy:'الصيدلية',accounts:'الحسابات',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',maintenance:'الصيانة والأجهزة',quality:'الجودة',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'الشات',settings:'الإعدادات',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
+const TABS={devset:'GAMA SOLUTIONS',today:'الرئيسية',patients:'المرضى',queue:'العيادات',inpatient:'الداخلي',board:'لوحة الغرف',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',insurance:'الشركات',claims:'المطالبات',hr:'الموظفين',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',pharmacy:'الصيدلية',accounts:'الحسابات',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',maintenance:'الصيانة والأجهزة',quality:'الجودة',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'الشات',settings:'الإعدادات',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
 
 /* ===== 0.36.0: الأقسام الكبيرة — كل قسم تحته شاشاته ===== */
 const GROUPS=[
@@ -5413,6 +5440,8 @@ function render(){applyUI();
  try{sessionStorage.removeItem('nh.rl')}catch(e){}
  try{const hh='#'+encodeURIComponent(route);if(!nhPop&&location.hash!==hh)history.replaceState({nh:route},'',hh)}catch(e){}
  const u=curUser();if(!u)return;
+ brandMode(u.role==='dev');
+ if(u.role==='dev'&&pageOf(route)!=='devset')route='devset';   /* 0.36.93: المطور مالوش صفحات مستشفى */
  if(ACT_TMR&&route!=='activity'){try{clearInterval(ACT_TMR)}catch(e){}ACT_TMR=null}
  audLogView();
  /* 0.36.29: شريط أحمر ظاهر لو فيه أي قيد مرفوض */
@@ -5432,25 +5461,27 @@ function render(){applyUI();
   +'<span class=who title="'+esc(u.name||u.u)+'">'
   +'<span class=whoic>'+ICO.users+'</span>'
   +'<span class=whon>'+esc(u.name||u.u)+'</span>'
-  +'<b class=whorole>'+esc(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||''))+'</b></span>'
+  +'<b class=whorole>'+esc(u.role==='dev'?GAMA_NAME:(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||'')))+'</b></span>'
+  +'<button class="bell" onclick="quickBackup()" title="نسخة احتياطية على جهازك">💾</button>'
   +'<button class="bell hblog" onclick="logout()" title="خروج / تبديل مستخدم">'+ICO.out+'</button>';
  if(!canPage(pageOf(route)))route=homePage();
  {const _isG=String(route).indexOf('g-')===0;const _pg=pageOf(route);
  const _grp=_isG?GROUPS.find(g=>g.k===String(route).slice(2)):groupOf(_pg);
- nav.innerHTML=(canPage('today')?'<button class="'+((!_isG&&_pg==='today')?'on':'')+'" onclick="go(\'today\')">الرئيسية</button>':'')
+ nav.innerHTML=(canPage('devset')?'<button class="'+((!_isG&&_pg==='devset')?'on':'')+'" onclick="go(\'devset\')">GAMA</button>':'')+(canPage('today')?'<button class="'+((!_isG&&_pg==='today')?'on':'')+'" onclick="go(\'today\')">الرئيسية</button>':'')
   +groupsOn().map(x=>'<button class="'+((x.g===_grp||(!_isG&&x.items.indexOf(_pg)>=0))?'on':'')+'" onclick="go(\'g-'+x.g.k+'\')">'+esc(x.g.t)+'</button>').join('')
   +(canPage('settings')?'<button class="'+(_pg==='settings'?'on':'')+'" onclick="go(\'settings\')">الإعدادات</button>':'');}
  /* 0.12.0: دراور + شريط سفلي للموبايل */
  const _mn=document.querySelector('.mnu');if(_mn)_mn.innerHTML=ICO.menu;
  const _dr=document.getElementById('drawer');
- if(_dr){const _rl=(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||''));
+ if(_dr){const _rl=(u.role==='dev'?GAMA_NAME:(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||'')));
   _dr.innerHTML='<div class=dr-top><img src="img/icon-192.png" alt="" class=dr-logo><div class=dr-id><b>مستشفى النحاس التخصصي</b><div class=dr-sub>'+esc(_rl)+' · v'+APP_VER+'</div></div>'
   +'<button class="dr-x" onclick="drClose()">'+ICO.close+'</button></div>'
   +'<div class=dr-me>'+esc(u.name||u.u)+'</div>'
-  +'<div class=dr-list>'+(canPage('today')?'<button class="dr-item '+(pageOf(route)==='today'?'on':'')+'" onclick="drGo(\'today\')">'+ICO.home+'<span>الرئيسية</span></button>':'')
+  +'<div class=dr-list>'+(canPage('devset')?'<button class="dr-item '+(pageOf(route)==='devset'?'on':'')+'" onclick="drGo(\'devset\')"><span>GAMA SOLUTIONS</span></button>':'')+(canPage('today')?'<button class="dr-item '+(pageOf(route)==='today'?'on':'')+'" onclick="drGo(\'today\')">'+ICO.home+'<span>الرئيسية</span></button>':'')
   +groupsOn().map(x=>'<button class="dr-item '+(x.items.indexOf(pageOf(route))>=0?'on':'')+'" onclick="drGo(\'g-'+x.g.k+'\')">'+ICO[x.g.ic]+'<span>'+esc(x.g.t)+'</span></button>'
     +'<div class=dr-subitems>'+x.items.map(k=>'<button class="dr-sub '+(pageOf(route)===k?'on':'')+'" onclick="drGo(\''+k+'\')"><span>'+esc(TABS[k]||k)+'</span></button>').join('')+'</div>').join('')
   +(canPage('settings')?'<button class="dr-item '+(pageOf(route)==='settings'?'on':'')+'" onclick="drGo(\'settings\')">'+ICO.gear+'<span>الإعدادات</span></button>':'')+'</div>'
+  +'<button class="dr-item" onclick="drClose();quickBackup()"><span>💾 نسخة احتياطية على جهازي</span></button>'
   +'<button class="dr-item dr-out" onclick="logout()">'+ICO.out+'<span>خروج / تبديل مستخدم</span></button>';}
  try{renderTick()}catch(e){}
  const _bn=document.getElementById('bnav');
@@ -5539,7 +5570,7 @@ function render(){applyUI();
  else if(route==='empdocs')h=VEmpDocs();
  else if(route==='ins')h=VIns();
  else if(route==='inspay')h=VInsPay();
- else if(route==='adminset')h=VAdminSet();
+ else if(route==='devset')h=VDevSet();
  else if(route==='apprq')h=VApprQ();
  else if(route.startsWith('close-'))h=VClose(+route.slice(6));
  else if(route==='rep-month')h=VRepMonth();
@@ -8466,10 +8497,11 @@ function printWardReport(){const s=store(),m=repMonth,r=accRange(m);
 
 /* ===== الإعدادات ===== */
 function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
- const _adminLink=isAdmin()?'<div class=panel style="border-color:#B42318"><b>🔐 إعدادات المدير</b><p class=hint>الإيميل والسحابة والسيرفر والتحديث والتشفير — في صفحة واحدة، للمدير فقط.</p><button class="add sm" onclick="go(\'adminset\')">افتح إعدادات المدير</button></div>':'';
+ const _quickBk='<div class=panel><b>💾 نسخة احتياطية</b><p class=hint>دوس الزرار ينزّل ملف نسخة كاملة على الجهاز اللي إنت قاعد عليه (مش على السيرفر) — احفظه على فلاشة أو مكان آمن.</p><button class="add sm" onclick="quickBackup()">💾 اعمل نسخة احتياطية دلوقتي</button></div>';
+ const _adminLink=(curUser()&&curUser().role==='dev')?'<div class=panel style="border-color:#B42318"><b>🔐 GAMA SOLUTIONS</b><p class=hint>إعدادات النظام الحساسة (الإيميل، السحابة، السيرفر، التحديث، التشفير) — للمطور فقط.</p><button class="add sm" onclick="go(\'devset\')">افتح إعدادات المطور</button></div>':'';
  /* 0.36.90: الأقسام اللي بتسأل السيرفر بتتحمّل عند فتح الإعدادات، مش مرة واحدة بعد الإقلاع */
  setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
- let h=_adminLink+tickSettingsBox(s);
+ let h=_adminLink+_quickBk+tickSettingsBox(s);
  h+='<h3>🔄 تحديث البرنامج</h3><div class=panel id=upd-box>'
  +'<div class=hint>النسخة الحالية: <b>v'+APP_VER+'</b> — '+(updIsServer()?'نسخة السيرفر':'نسخة الويب (GitHub Pages)')+'</div>'
  +'<div class=hint>الملف المحمّل: <span dir=ltr id=upd-file>'+esc(updFileTxt())+'</span> · آخر نسخة على السيرفر: <span dir=ltr id=upd-latest>…</span></div>'
@@ -11732,7 +11764,8 @@ function setTitleOf(chunk){
 }
 /* 0.36.92: الأقسام الحساسة (إيميل/سحابة/سيرفر/تحديث/تشفير/خزنة الملف الطبي) بتظهر في صفحة «إعدادات المدير» للمدير بس */
 const SET_SENSITIVE=['النسخة اليومية على الإيميل','النسخة اليومية على السحابة','السيرفر','تحديث البرنامج','تشغيل السيرفر مع الويندوز',
- 'مكان البيانات على السيرفر','النسخة المحلية اليومية','تشفير النسخ','دخول الأجهزة','خزنة الملف الطبي','الرجوع من نسخة','حالة النسخ الاحتياطي'];
+ 'مكان البيانات على السيرفر','النسخة المحلية اليومية','تشفير النسخ','دخول الأجهزة','الرجوع من نسخة','حالة النسخ الاحتياطي'];
+/* 0.36.93: كل إعدادات النسخ والسيرفر والإيميل على صفحة المطور — والمستخدم العادي معاه زرار نسخة واحدة بس */
 function isSensitiveTitle(t){return !!t&&SET_SENSITIVE.some(x=>t.indexOf(x)===0)}
 function setChunks(){
   /* مش بنعمل كاش للـHTML — الإعدادات بتعرض بيانات حيّة (مستخدمين، خدمات…)، فبنقسّم كل مرة */
@@ -11752,14 +11785,22 @@ function setChunks(){
   return out;
 }
 function setCount(k){const p=setChunks()[k];return (p||[]).length}
-/* 0.36.92: صفحة إعدادات المدير — الإعدادات الحساسة في مكان واحد، ومحجوبة عن أي حد تاني */
-function VAdminSet(){
- if(!isAdmin())return '<div class=panel><p class=hint>الصفحة دي للمدير بس.</p></div>';
+/* 0.36.93: صفحة إعدادات المطور — GAMA SOLUTIONS — لحساب المطور بس، ومحجوبة عن مدير المستشفى وكل الأدوار */
+const GAMA_LOGO='img/gama-logo-white.svg';
+const GAMA_NAME='GAMA SOLUTIONS';
+function VDevSet(){
+ setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
+ const u=curUser();
+ if(!u||u.role!=='dev')return '<div class=panel><p class=hint>الصفحة دي مش موجودة.</p></div>';
  let html='';try{html=VSettingsAll();}catch(e){html='';}
  const parts=String(html||'').split(/(?=<h3>)/).filter(ch=>{const t=setTitleOf(ch);return ch.trim()&&isSensitiveTitle(t)});
- let h='<div class=setbar><button class="add sm grey" onclick="go(\'settings\')">‹ كل الإعدادات</button><span class=setcrumb>🔐 إعدادات المدير</span></div>';
- h+='<div class=panel style="border-color:#B42318"><b>🔐 إعدادات حساسة — للمدير فقط</b>'
-  +'<p class=hint>الإيميل والنسخ والسيرفر والتحديث وتشفير النسخ وخزنة الملف الطبي. المستخدمين التانيين مش بيشوفوا الصفحة دي، والسيرفر بيرفض أي قراءة أو حفظ ليها من غير المدير.</p></div>';
+ let h='<div class=gama-head>'
+  +'<img src="'+GAMA_LOGO+'" alt="'+GAMA_NAME+'" class=gama-logo style="display:none" onload="this.style.display=\'block\';var t=document.getElementById(\'gama-txt\');if(t)t.style.display=\'none\'" onerror="this.remove()">'
+  +'<div class=gama-txt id=gama-txt>'+GAMA_NAME+'</div>'
+  +'<img src="img/gama-logo-ar.svg" alt="جاما سوليوشنز" class=gama-ar>'
+  +'<div class=gama-sub>إعدادات النظام — للمطور فقط</div></div>';
+ h+='<div class=panel style="border-color:#B42318"><b>🔒 إعدادات حساسة — للمطور فقط</b>'
+  +'<p class=hint>الإيميل والنسخ على السحابة والسيرفر والتحديث والتشفير ودخول الأجهزة. الصفحة دي مش ظاهرة لمدير المستشفى ولا لأي مستخدم تاني، والسيرفر بيرفض أي قراءة أو حفظ ليها من غير حساب المطور — حتى لو حد ناداها على طول.</p></div>';
  h+=parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد أقسام حساسة معروضة الآن.</p></div>';
  return h}
 function VSettings(){

@@ -1026,3 +1026,11 @@ svg.ic{width:1em;height:1em;flex:0 0 auto;vertical-align:-.15em}
   .inv-tbl{display:table!important;table-layout:auto!important;width:100%!important;white-space:normal!important}
   .inv-tbl th,.inv-tbl td{width:auto!important;word-break:normal!important;overflow-wrap:anywhere}
 }
+
+/* ===== 0.36.93 — هوية صفحة إعدادات المطور GAMA SOLUTIONS ===== */
+.gama-head{display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px 14px;margin:0 0 14px;border:1px solid #1f2937;border-radius:14px;background:linear-gradient(135deg,#0f172a,#1e293b)}
+.gama-head .gama-logo{height:34px;max-width:300px;object-fit:contain;margin:6px 0}
+.gama-head .gama-ar{height:20px;max-width:190px;object-fit:contain;opacity:.9;margin-top:4px}
+.gama-head .gama-txt{font-family:system-ui,Segoe UI,Arial,sans-serif;font-weight:800;letter-spacing:.22em;font-size:26px;color:#f8fafc;text-align:center;direction:ltr;line-height:1.2}
+.gama-head .gama-sub{color:#94a3b8;font-size:12.5px}
+@media print{.gama-head{background:#fff!important;border-color:#333!important}.gama-head .gama-txt{color:#111!important}.gama-head .gama-sub{color:#444!important}}
