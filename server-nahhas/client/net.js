@@ -499,6 +499,11 @@
       }
     },
 
+    /* 0.36.106: أحداث السيرفر (تحديث/رجوع/فتح قاعدة) لمركز النشاط */
+    srvAudit: async function () {
+      try { var r = await req('/api/audit'); return (r && r.rows) || []; } catch (e) { return null; }
+    },
+
     /* 0.36.105: تغيير كلمة سر حساب المطور من صفحته */
     devPass: async function (oldP, newP) {
       try {

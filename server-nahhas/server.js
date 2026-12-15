@@ -863,6 +863,14 @@ function dbGuardOn() {
     return true;
   } catch (e) { return false; }
 }
+/* 0.36.106: كل عملية إنقاذ بتتسجل بمين وامتى ومن أنهي جهاز */
+function reqInfo(req) {
+  try {
+    const ip = String((req.socket && req.socket.remoteAddress) || '').replace('::ffff:', '');
+    const ua = String(req.headers['user-agent'] || '').slice(0, 120);
+    return { ip: ip, ua: ua, at: nowISO() };
+  } catch (e) { return { ip: '', ua: '', at: nowISO() }; }
+}
 function escHtml(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function warnPage() {
   const w = DB_WARN || {};
@@ -894,7 +902,7 @@ function warnPage() {
     + 'function msg(t){document.getElementById("msg").textContent=t||""}'
     + 'async function post(p,b){const r=await fetch(p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b||{})});let j={};try{j=await r.json()}catch(e){};return j}'
     + 'async function useDb(f){if(!confirm("هيتم فتح القاعدة دي:\n"+f+"\n\nنسخة أمان من القاعدة الحالية بتتعمل الأول. تكمل؟"))return;msg("بيحوّل…");const j=await post("/api/db/use",{file:f});if(j.ok){location.reload()}else msg(j.error||"فشل")}'
-    + 'async function rollback(){if(!confirm("هرجع لملفات وبيانات النسخة السابقة. تكمل؟"))return;msg("بيرجع…");const j=await post("/api/db/rollback",{});if(j.ok){msg("تم — البرنامج بيعيد التشغيل");setTimeout(()=>location.reload(),6000)}else msg(j.error||"فشل")}'
+    + 'async function rollback(){if(!confirm("هرجع لملفات وبيانات النسخة السابقة. تكمل؟"))return;const w=(prompt("تأكيد نهائي: اكتب كلمة رجوع")||"").trim();if(w!=="رجوع"){msg("لازم تكتب كلمة: رجوع");return}msg("بيرجع…");const j=await post("/api/db/rollback",{confirm:w});if(j.ok){msg("تم — البرنامج بيعيد التشغيل");setTimeout(()=>location.reload(),6000)}else msg(j.error||"فشل")}'
     + 'async function accept(){const v=document.getElementById("cf").value.trim();if(v!=="متأكد"){msg("اكتب كلمة: متأكد");return}const j=await post("/api/db/accept",{word:v});if(j.ok){location.reload()}else msg(j.error||"فشل")}'
     + '</script></div></body></html>';
 }
@@ -1024,7 +1032,8 @@ async function handleApi(req, res, url) {
   }
   if (p === '/api/db/use' && m === 'POST') {
     const _who = (a && a.u && a.u.u) || 'local';
-    if (!(a && isAdmin(a.u)) && !dbGuardOn()) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    /* 0.36.106: المدير والمطور بس — المحاسب وأي دور تاني 403 (والمسموح من غير جلسة في وضع الإنقاذ بس) */
+    if (!(a && isAdmin(a.u)) && !(dbGuardOn() && !a)) return send(res, 403, { ok: false, error: 'للمدير بس' });
     const b = await readBody(req);
     const f = String(b.file || '');
     const cand = (DB_WARN && DB_WARN.others || []).find(o => o.file === f);
@@ -1033,7 +1042,7 @@ async function handleApi(req, res, url) {
       /* 0.36.91: بنسجّل مسار القاعدة المختارة ونفتحها زي ما هي — مفيش نسخ ولا خطر على WAL */
       fs.writeFileSync(path.join(DATA, 'dbpath.json'), JSON.stringify({ file: f, at: nowISO(), by: _who }, null, 2), 'utf8');
       try { fs.rmSync(path.join(DATA, 'update', 'expect.json'), { force: true }); } catch (_) { }
-      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), _who, 'dbSwitch', f); } catch (_) { }
+      try { const _i = reqInfo(req); st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), _who, 'dbSwitch', JSON.stringify({ file: f, from: DBF, ip: _i.ip, ua: _i.ua })); } catch (_) { }
       log('db switched to ' + f + ' by ' + _who);
       /* 0.36.91: لازم نرجّع السيرفر بنفسنا — process.exit لوحده بيسيب البرنامج مقفول لو مش متسطب كخدمة */
       const _port = (server.address() || {}).port || PORT0;
@@ -1050,7 +1059,7 @@ async function handleApi(req, res, url) {
   }
   if (p === '/api/db/accept' && m === 'POST') {
     const _who = (a && a.u && a.u.u) || 'local';
-    if (!(a && isAdmin(a.u)) && !dbGuardOn()) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    if (!(a && isAdmin(a.u)) && !(dbGuardOn() && !a)) return send(res, 403, { ok: false, error: 'للمدير بس' });
     const b = await readBody(req);
     if (String(b.word || '').trim() !== 'متأكد') return send(res, 400, { ok: false, error: 'اكتب كلمة التأكيد' });
     try {
@@ -1062,9 +1071,30 @@ async function handleApi(req, res, url) {
   }
   if (p === '/api/db/rollback' && m === 'POST') {
     const _who = (a && a.u && a.u.u) || 'local';
-    if (!(a && isAdmin(a.u)) && !dbGuardOn()) return send(res, 403, { ok: false, error: 'للمدير بس' });
-    try { const r = await updater.rollback({ port: (server.address() || {}).port || PORT0, who: _who }); return send(res, 200, Object.assign({ ok: true }, r)); }
-    catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+    if (!(a && isAdmin(a.u)) && !(dbGuardOn() && !a)) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    const b = await readBody(req).catch(() => ({}));
+    /* 0.36.106: الرجوع للنسخة السابقة لازم تأكيد صريح بكلمة «رجوع» */
+    if (String((b && b.confirm) || '').trim() !== 'رجوع') return send(res, 400, { ok: false, error: 'لازم تكتب كلمة رجوع للتأكيد' });
+    try {
+      const _i = reqInfo(req);
+      const r = await updater.rollback({ port: (server.address() || {}).port || PORT0, who: _who });
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), _who, 'dbRollback', JSON.stringify({ from: APP_VER, to: (r && r.to) || '', ip: _i.ip, ua: _i.ua })); } catch (_) { }
+      log('db rollback by ' + _who + ' from ' + _i.ip);
+      return send(res, 200, Object.assign({ ok: true }, r));
+    }
+    catch (e) {
+      try { const _i = reqInfo(req); st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), _who, 'dbRollbackFail', JSON.stringify({ err: e.message, ip: _i.ip })); } catch (_) { }
+      return send(res, 200, { ok: false, error: e.message });
+    }
+  }
+
+  /* 0.36.106: مركز النشاط — آخر أحداث السيرفر (تحديث، رجوع، فتح قاعدة، نسخ احتياطي) للمدير والمطور */
+  if (p === '/api/audit' && m === 'GET') {
+    if (!a) return send(res, 401, { ok: false, error: 'مش مسجل دخول' });
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    let rows = [];
+    try { rows = st('SELECT id,at,u,kind,detail FROM audit ORDER BY id DESC LIMIT 200').all(); } catch (e) { rows = []; }
+    return send(res, 200, { ok: true, rows: rows });
   }
   if (!a) return send(res, 401, { ok: false, error: 'مش مسجل دخول' });
 

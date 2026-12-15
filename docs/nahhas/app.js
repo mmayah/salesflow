@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.105';
+const APP_VER='0.36.106';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -523,7 +523,39 @@ const audAct=a=>{const k=String(a||'');
  if(!k)return '—';
  if(AUD_AR[k])return AUD_AR[k];
  NH_UNKACT[k]=1;return 'إجراء آخر';};
+/* 0.36.106: أحداث السيرفر (تحديث البرنامج، الرجوع للنسخة السابقة، فتح قاعدة بيانات) — تظهر للمدير والمطور */
+const SRV_AUD_AR={update:'تحديث البرنامج',updateFile:'تحديث من ملف',updateCheck:'فحص تحديث',rollback:'رجوع للنسخة السابقة',
+ dbRollback:'رجوع للنسخة السابقة (صفحة الإنقاذ)',dbRollbackFail:'محاولة رجوع فاشلة',dbSwitch:'فتح قاعدة بيانات تانية',
+ dbWarnAccept:'تأكيد البدء بقاعدة جديدة',backupVerify:'فحص نسخة احتياطية',restore:'رجوع من نسخة احتياطية',
+ autoRestoreData:'استرجاع تلقائي للبيانات بعد تحديث',login:'دخول',password:'تغيير كلمة سر المطور',devInit:'إنشاء حساب المطور',
+ devBoot:'تجهيز حساب المطور',users:'تعديل المستخدمين',save:'حفظ',cfg:'إعدادات',closeCfg:'إغلاق إعدادات',
+ denyWrite:'رفض كتابة',denyAdminDevice:'رفض دخول جهاز مدير',devBlock:'حجب جهاز',devUnblock:'فك حجب جهاز',devKick:'طرد جهاز',
+ serviceOn:'تشغيل تلقائي مع ويندوز',serviceOff:'إيقاف التشغيل التلقائي',bkEnc:'إعداد التشفير',preDeleteSnapshot:'نسخة أمان قبل حذف',
+ conflict:'تعارض حفظ',rollbackFile:'رجوع من ملف'};
+let _srvAud=null;
+function srvAuditPanel(){
+ if(!(window.NH&&NH.srvAudit))return '';
+ return '<div class=sec id=srvaud><h4>\u{1F5A5} أحداث السيرفر (تحديث البرنامج · الرجوع للنسخة السابقة · فتح قاعدة بيانات)</h4>'
+  +'<div id=srvaudbox><p class=hint>بيحمّل…</p></div></div>';
+}
+window.loadSrvAudit=async()=>{
+ const box=document.getElementById('srvaudbox');if(!box)return;
+ if(!(window.NH&&NH.srvAudit)){box.innerHTML='<p class=hint>أحداث السيرفر تظهر في نسخة السيرفر بس.</p>';return}
+ if(_srvAud===null){_srvAud=await NH.srvAudit()}
+ if(_srvAud===null){box.innerHTML='<p class=hint>مش عارف أقرأ أحداث السيرفر دلوقتي — جرّب تحديث الصفحة.</p>';return}
+ if(!_srvAud.length){box.innerHTML='<p class=hint>مفيش أحداث على السيرفر لسه.</p>';return}
+ const det=(x,kind)=>{try{const o=JSON.parse(x||'{}');const p=[];
+   if(kind==='save'&&o.n)p.push('حفظ '+o.n+' سجل — نسخة '+o.version+(o.fixed?' · '+o.fixed+' تصحيح':''));
+   if(kind==='users'&&o.n)p.push('قايمة المستخدمين: '+o.n+' مستخدم');
+   if(o.file)p.push('القاعدة: '+o.file);if(o.from&&o.to)p.push(o.from+' → '+o.to);
+   if(o.from&&!o.to)p.push('من: '+o.from);if(o.ip)p.push('الجهاز: '+o.ip);if(o.err)p.push('خطأ: '+o.err);
+   return p.length?p.join(' · '):(typeof x==='string'?x:String(x||''))}catch(e){return String(x||'')}};
+ box.innerHTML='<table class=ptbl><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr>'
+  +_srvAud.slice(0,80).map(r=>'<tr><td><small>'+esc(String(r.at||'').slice(0,16).replace('T',' '))+'</small></td><td>'+esc(r.u||'')+'</td><td>'
+   +esc(SRV_AUD_AR[r.kind]||r.kind)+'</td><td><small>'+esc(det(r.detail,r.kind))+'</small></td></tr>').join('')+'</table>';
+};
 function VAudit(){const s=store();
+ setTimeout(()=>{try{loadSrvAudit()}catch(e){}},30);
  const rows=(s.audit||[]).slice().reverse();
  const uf=audFilter.u||'',af=audFilter.a||'',df=audFilter.d||'';
  let list=rows.filter(r=>(!uf||r.u===uf)&&(!af||r.action===af)&&(!df||(r.d||String(r.at).slice(0,10))===df)).slice(0,400);
@@ -534,13 +566,16 @@ function VAudit(){const s=store();
   +'<input type=date value="'+esc(df)+'" onchange="audSet(\'d\',this.value)"></div>';
  h+='<div class=sec><table class=ptbl><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>على إيه</th><th>تفاصيل</th></tr>'
   +list.map(r=>'<tr><td><small>'+esc((r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)))+'</small></td><td>'+esc(r.name||r.u)+'</td><td>'+esc(audAct(r.action))+'</td><td>'+esc((r.action==='view'&&r.detail)?r.detail:(r.entity||'')+(r.ref?' #'+r.ref:''))+'</td><td><small>'+esc(r.action==='view'?'—':(r.detail||''))+'</small></td></tr>').join('')+'</table></div>';
+ h+=srvAuditPanel();
  h+='<div class="panel noprint"><button class="add sm" onclick="printAudit()">'+ICO.printer+' طباعة A4</button></div>';
  return h}
 window.audSet=(k,v)=>{audFilter[k]=v||'';render()};
 window.printAudit=()=>{const s=store(),rows=(s.audit||[]).slice().reverse().slice(0,400);
+ const _srvRows=(_srvAud||[]).slice(0,80).map(r=>[String(r.at||'').slice(0,16).replace('T',' '),r.u||'',SRV_AUD_AR[r.kind]||r.kind,String(r.detail||'').slice(0,120)]);
+ const bodySrv=_srvRows.length?('<div class=sec><h4>أحداث السيرفر</h4>'+PRINT.tbl(['الوقت','المستخدم','العملية','التفاصيل'],_srvRows)+'</div>'):'';
  const body=PRINT.tbl(['الوقت','المستخدم','العملية','على إيه','تفاصيل'],rows.map(r=>[(r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)),r.name||r.u,audAct(r.action),((r.action==='view'&&r.detail)?r.detail:(r.entity||'')+(r.ref?' #'+r.ref:'')),{html:'<small>'+esc(r.action==='view'?'—':(r.detail||''))+'</small>'}]));
  const w=window.open('','_blank');if(!w)return toast('المتصفح منع فتح نافذة الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سجل التدقيق</title><link rel=stylesheet href="style.css"></head><body>'+PRINT.doc({title:'سجل التدقيق',body:body})+'\n<script>window.onload=function(){window.print()}</script></body></html>');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سجل التدقيق</title><link rel=stylesheet href="style.css"></head><body>'+PRINT.doc({title:'سجل التدقيق',body:body+bodySrv})+'\n<script>window.onload=function(){window.print()}</script></body></html>');
  w.document.close()};
 
 
