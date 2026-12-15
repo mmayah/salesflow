@@ -5350,6 +5350,13 @@ function pageOf(r){if(!r)return 'today';
  if(r==='chat'||r.startsWith('chat')||r==='instrs'||r.startsWith('instr'))return 'chat';
  if(r==='reports'||r.startsWith('rep-')||r.startsWith('close-'))return 'reports';
  if(r==='svc-print'||r==='perms'||r==='perms-print')return 'settings';
+ /* 0.36.86: أي شاشة معروفة باسمها تتعلّم على مجموعتها الصح مش على «الإعدادات» */
+ if(r.startsWith('prepay-'))return 'patients';
+ if(r==='inspay')return 'ins';
+ if(r==='apprq')return 'banks';
+ if(r.startsWith('q-'))return 'quality';
+ if(typeof TABS!=='undefined'&&TABS[r])return r;
+ if(typeof REGS!=='undefined'&&REGS[r])return r;
  return 'settings'}
 function homePage(){const p=PAGE_DEF.find(([k])=>canPage(k));return p?p[0]:'today'}
 let nhPop=0;
