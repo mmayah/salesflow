@@ -151,6 +151,23 @@
     if (document.querySelector('.swal2-container,.nh-gate')) return true;
     return false;
   }
+  /* 0.36.87: لو السيرفر فتح قاعدة فاضية وفيه قاعدة تانية فيها بيانات — تحذير أحمر ثابت فوق الشاشة */
+  function showDbWarn(w) {
+    var el = document.getElementById('nh-dbwarn');
+    if (!w) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'nh-dbwarn'; el.className = 'noprint';
+      el.style.cssText = 'position:sticky;top:0;z-index:9999;background:#B42318;color:#fff;padding:10px 14px;text-align:center;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)';
+      document.body.insertBefore(el, document.body.firstChild);
+    }
+    var others = (w.others || []).map(function (o) { return o.file + ' — ' + o.rows + ' سجل'; }).join(' · ');
+    var head = (w.kind === 'after-update')
+      ? '⚠ بعد التحديث البرنامج فتح قاعدة بيانات فاضية — كان متوقع ' + ((w.expected && w.expected.rows) || 0) + ' سجل.'
+      : '⚠ البرنامج شغال على قاعدة بيانات فاضية.';
+    el.innerHTML = '<span dir=rtl>' + head
+      + (others ? '<br><small>فيه قاعدة بيانات تانية فيها بيانات: ' + others + '</small>' : '')
+      + '<br><small>متسجلش أي بيانات جديدة قبل ما تراجع. الانسحاب: زر «رجوع للنسخة السابقة» في الإعدادات، أو رجّع ملف nahhas.db من نسخة احتياطية.</small></span>';
+  }
   function safeRender() {
     if (typeof window.render === 'function' && !document.hidden && !busyUI()) { try { window.render(); } catch (e) { console.warn(e); } }
   }
@@ -529,6 +546,7 @@
       }
       if (!hello) { offlineScreen(); return; }
       NEEDSETUP = !!hello.setup;
+      try { showDbWarn(hello.dbWarn); } catch (e) { }
       if (TOKEN) {
         try { await NH.loadState(); }
         catch (e) {

@@ -815,7 +815,7 @@ async function handleApi(req, res, url) {
   const m = req.method.toUpperCase();
 
   if (p === '/api/hello') {
-    return send(res, 200, { app: 'nahhas-server', ver: APP_VER, setup: usersCount() === 0, users: usersCount(), time: nowISO() });
+    return send(res, 200, { app: 'nahhas-server', ver: APP_VER, setup: usersCount() === 0, users: usersCount(), dbWarn: DB_WARN, time: nowISO() });
   }
 
   if (p === '/api/login' && m === 'POST') {
@@ -1173,6 +1173,7 @@ async function handleApi(req, res, url) {
         ws.on('finish', resolve);
         req.pipe(ws);
       });
+      writeUpdateExpect();
       const r = await updater.apply({ port: (server.address() || {}).port || PORT0, who: a.u.u, file: dest });
       try {
         metaSet('updApply', { at: nowISO(), from: APP_VER, to: r.to, by: a.u.u, backup: r.backup, kind: 'file' });
@@ -1211,9 +1212,21 @@ async function handleApi(req, res, url) {
     } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
   }
 
+  /* 0.36.87: قبل أي تحديث بنسجّل أعداد البيانات المتوقعة — بعد الإقلاع لو الأعداد أقل، بنحذّر ونقول السبب */
+  function writeUpdateExpect() {
+    try {
+      const rows = st('SELECT COUNT(*) c FROM rec').get().c;
+      const users = st('SELECT COUNT(*) c FROM users').get().c;
+      const d = path.join(DATA, 'update');
+      fs.mkdirSync(d, { recursive: true });
+      fs.writeFileSync(path.join(d, 'expect.json'), JSON.stringify({ rows: rows, users: users, from: APP_VER, at: nowISO() }, null, 2), 'utf8');
+      log('update expect written rows=' + rows + ' users=' + users);
+    } catch (e) { log('write expect failed', e.message); }
+  }
   if (p === '/api/update/apply' && m === 'POST') {
     if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمدير بس' });
     let r;
+    writeUpdateExpect();
     try { r = await updater.apply({ port: (server.address() || {}).port || PORT0, who: a.u.u }); }
     catch (e) { log('update apply failed:', e.message); return send(res, 200, { ok: false, error: e.message }); }
     try {
@@ -1556,6 +1569,80 @@ function start(port, tries) {
   });
   server.listen(port, '0.0.0.0');
 }
+/* 0.36.87: حماية من فتح قاعدة فاضية بالغلط (تحديث، فولدر جديد، تشغيل من مسار مختلف)
+   لو القاعدة الحالية فاضية وفيه قاعدة تانية فيها بيانات جانبنا — بنحذّر بصوت عالي ونسجّل المكان. */
+function dbCountsOf(file) {
+  try {
+    const { DatabaseSync } = require('node:sqlite');
+    const d = new DatabaseSync(file, { readOnly: true });
+    const rows = d.prepare('SELECT COUNT(*) c FROM rec').get().c;
+    const users = d.prepare('SELECT COUNT(*) c FROM users').get().c;
+    try { d.close(); } catch (_) { }
+    return { rows: rows, users: users };
+  } catch (e) { return null; }
+}
+function findOtherDbs() {
+  const out = [], seen = new Set();
+  const push = f => {
+    try {
+      const rp = path.resolve(f);
+      if (seen.has(rp) || rp === path.resolve(DBF)) return;
+      seen.add(rp);
+      if (!fs.existsSync(rp)) return;
+      const stt = fs.statSync(rp);
+      if (!stt.isFile() || stt.size < 4096) return;
+      const c = dbCountsOf(rp);
+      if (c && c.rows > 0) out.push({ file: rp, rows: c.rows, users: c.users, at: stt.mtime.toISOString(), size: stt.size });
+    } catch (_) { }
+  };
+  try { for (const f of fs.readdirSync(BKD)) if (/\.db$/i.test(f)) push(path.join(BKD, f)); } catch (_) { }
+  try { for (const f of fs.readdirSync(path.join(DATA, 'backups'))) { const q = path.join(DATA, 'backups', f, 'nahhas.db'); push(q); } } catch (_) { }
+  const SKIPDIR = /^(windows|program files|program files \(x86\)|programdata|\$recycle\.bin|system volume information|node_modules|appdata|recovery|perflogs|msocache|config\.msi)$/i;
+  let budget = 400;
+  for (const base of [path.dirname(ROOT), path.dirname(path.dirname(ROOT))]) {
+    if (budget <= 0) break;
+    try {
+      for (const e of fs.readdirSync(base, { withFileTypes: true })) {
+        if (budget <= 0) break;
+        if (!e.isDirectory() || SKIPDIR.test(e.name) || e.name.charAt(0) === '.') continue;
+        budget--;
+        push(path.join(base, e.name, 'data', 'nahhas.db'));
+        try {
+          for (const e2 of fs.readdirSync(path.join(base, e.name), { withFileTypes: true })) {
+            if (budget <= 0) break;
+            if (!e2.isDirectory() || SKIPDIR.test(e2.name) || e2.name.charAt(0) === '.') continue;
+            budget--;
+            push(path.join(base, e.name, e2.name, 'data', 'nahhas.db'));
+          }
+        } catch (_) { }
+      }
+    } catch (_) { }
+  }
+  out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  return out;
+}
+let DB_WARN = null;
+function bootDbCheck() {
+  try {
+    const rows = st('SELECT COUNT(*) c FROM rec').get().c, us = st('SELECT COUNT(*) c FROM users').get().c;
+    const expF = path.join(DATA, 'update', 'expect.json');
+    let exp = null; try { exp = JSON.parse(fs.readFileSync(expF, 'utf8')); } catch (_) { }
+    if (rows > 0 || us > 0) {
+      DB_WARN = null;
+      try { fs.rmSync(expF, { force: true }); } catch (_) { }
+      return;
+    }
+    const others = findOtherDbs().slice(0, 5);
+    if (exp && +exp.rows > 0) {
+      DB_WARN = { kind: 'after-update', rows: rows, users: us, db: DBF, expected: exp, others: others, at: nowISO() };
+    } else if (others.length) {
+      DB_WARN = { kind: 'empty-db', rows: rows, users: us, db: DBF, others: others, at: nowISO() };
+    } else { DB_WARN = null; return; }
+    log('!! EMPTY DB WARNING (' + DB_WARN.kind + '): ' + DBF + ' rows=' + rows + ' users=' + us
+      + (exp ? ' expected rows=' + exp.rows : '') + ' | other dbs: ' + others.map(o => o.file + ' (' + o.rows + ')').join(' | '));
+    try { fs.writeFileSync(path.join(DATA, 'empty-db-warning.json'), JSON.stringify(DB_WARN, null, 2), 'utf8'); } catch (_) { }
+  } catch (e) { log('db check failed', e.message); }
+}
 /* 0.34.0: نسخة أمان عند كل إقلاع — لو حصل أي مسح بالغلط، آخر حالة معروفة موجودة على القرص */
 if (!process.argv.includes('--close-run')) try {
   const bootName = 'startup-' + ymd() + '-' + String(Date.now()).slice(-6) + '.db';
@@ -1568,6 +1655,8 @@ if (!process.argv.includes('--close-run')) try {
   }
   metaSet('lastBoot', { at: nowISO(), rows: total0 });
 } catch (e) { log('boot snapshot failed', e.message); }
+
+try { bootDbCheck(); } catch (e) { log('bootDbCheck failed', e.message); }
 
 if (process.argv.includes('--close-run')) {
   /* بيتشغل من start.cmd بعد ما السيرفر يقفل: نسخة + فلاشة + إيميل، وبعدها خروج */
