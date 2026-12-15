@@ -142,6 +142,41 @@ if (html === before) die('مش لاقي سكربتات index.html');
 html = html.replace(/\?v=[0-9.]+/g, '?v=' + VER);
 fs.writeFileSync(path.join(OUT, 'index.html'), html, 'utf8');
 
+/* ---------- 0.36.83: شاشة الأجهزة (سيرفر) ---------- */
+app = once(app, "else if(route==='books-check')h=VBooksCheck();",
+  "else if(route==='books-check')h=VBooksCheck();\n else if(route==='devices')h=VDevices();", 'route-devices');
+
+app = once(app, "function VBooksCheck(){",
+`function VDevices(){
+ if(typeof NH==='undefined'||!NH.devices)return '<p class=hint>شاشة الأجهزة متاحة في نسخة السيرفر بس.</p>';
+ if(!window.__devData){NH.devices().then(function(d){window.__devData=d||{ok:false};render()});
+  return '<div class=panel><h3>🖥️ الأجهزة</h3><p class=hint>بيتحميل…</p></div>'}
+ const d=window.__devData;
+ if(!d.ok)return '<div class=panel><h3>🖥️ الأجهزة</h3><p class=hint>'+esc(d.error||'مش قادر أجيب قائمة الأجهزة')+'</p>'
+  +'<button class="add sm grey" onclick="devRefresh()">حاول تاني</button></div>';
+ const list=d.devices||[];
+ let h='<div class=mtop><h3>🖥️ الأجهزة ('+list.length+' / '+d.limit+')</h3><button class="add sm" onclick="devRefresh()">🔄 تحديث</button></div>';
+ h+='<div class=panel><div class=invrow><span class=no>الأدمن من جهاز واحد<div class=hint>مقفول = الأدمن يدخل من أي جهاز. مفتوح = جلسة الأدمن مربوطة بجهاز واحد بس.</div></span>'
+  +'<span class=m><label class=chk><input type=checkbox '+(d.single?'checked':'')+' onchange="devSingle(this.checked)"> '+(d.single?'مفتوح':'مقفول')+'</label></span></div></div>';
+ h+=list.length?'<table class=ptbl><tr><th>الجهاز</th><th>IP</th><th>آخر ظهور</th><th>المستخدم</th><th>الحالة</th><th></th></tr>'
+  +list.map(x=>'<tr><td><b>'+esc(x.name||'جهاز')+'</b><div class=hint dir=ltr>'+esc(String(x.fp||'').slice(0,14))+'</div></td>'
+   +'<td dir=ltr>'+esc(x.ip||'—')+'</td><td><small>'+esc(x.last||'—')+'</small></td><td>'+esc(x.user||'—')+'</td>'
+   +'<td>'+(x.blocked?'<span class=over>محجوب</span>':(x.sessions?'<span class=ok>متصل</span>':'<span class=hint>مش متصل</span>'))+'</td>'
+   +'<td><button class="add sm grey" onclick="devAct(\''+esc(x.fp)+'\',\''+(x.blocked?'unblock':'block')+'\')">'+(x.blocked?'فك الحجب':'حجب')+'</button> '
+   +'<button class="add sm grey" onclick="devAct(\''+esc(x.fp)+'\',\'kick\')">اطرد</button></td></tr>').join('')+'</table>'
+  :'<p class=hint>مفيش أجهزة مسجلة بعد.</p>';
+ return h}
+window.devRefresh=function(){window.__devData=null;render()};
+window.devAct=async function(fp,action){
+ const r=await NH.devAction(fp,action);
+ if(r&&r.ok){window.__devData=null;render();toast(action==='kick'?'اتطرد الجهاز':(action==='block'?'اتحجب الجهاز':'اتفك الحجب'))}
+ else warn((r&&r.error)||'مش قادر أنفذ','الأجهزة')};
+window.devSingle=async function(on){
+ const r=await NH.devAction('','single',on);
+ if(r&&r.ok){window.__devData=null;render();toast(on?'الإعداد اتفعّل — الأدمن من جهاز واحد':'الإعداد اتقفل — الأدمن من أي جهاز')}
+ else warn((r&&r.error)||'مش قادر أغيّر الإعداد','الأجهزة')};
+function VBooksCheck(){`, 'screen-devices');
+
 /* ---------- فحص ---------- */
 const checks = [
   ['app.js فيه NH.save', fs.readFileSync(path.join(OUT, 'app.js'), 'utf8').includes('const save0=s=>{const out=_prepSave(s);NH.save(out)};')],

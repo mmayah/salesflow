@@ -122,7 +122,12 @@
       ((S._del && S._del[c]) || []).forEach(function (r) { if (r && r.id != null) cur.set(+r.id, JSON.stringify(r)); });
       cur.forEach(function (j, id) {
         if (b.get(id) !== j) {
-          (ops[c] = ops[c] || []).push(JSON.parse(j));
+          var row = JSON.parse(j);
+          /* 0.36.83: كل سجل بياخد rev متزايد — السيرفر بيرفض الحفظ الأقدم */
+          var prevJ = b.get(id), prevRev = 0;
+          if (prevJ) { try { prevRev = +(JSON.parse(prevJ).rev || 0); } catch (e) {} }
+          if (!(+row.rev > prevRev)) row.rev = prevRev + 1;
+          (ops[c] = ops[c] || []).push(row);
           if (!b.has(id)) (newIds[c] = newIds[c] || []).push(id);
         }
       });
@@ -182,10 +187,41 @@
     } catch (e) {
       sending = false;
       if (e.status === 409) {
-        frozen = null;
-        pull(false).then(function () {
-          setBar('bad', 'في تعارض مع جهاز تاني في نفس السجل — البيانات اللي كتبتها على الشاشة. اقفل الصفحة وافتحها تاني.');
-        });
+        var _b = e.body || {};
+        var _cf = _b.conflicts || [];
+        if (_b.hard) {
+          frozen = null;
+          var _txt = _cf.slice(0, 5).map(function (c) {
+            return (c.coll || '') + ' #' + c.id + (c.by ? ' — آخر تعديل: ' + c.by + (c.at ? ' · ' + c.at : '') : '');
+          }).join('\n');
+          pull(false).then(function () {
+            setBar('bad', 'حركة مالية متعارضة — اترفضت بالكامل.\n' + _txt);
+            if (window.Swal) Swal.fire({ title: 'تعارض في حركة مالية', html: 'السجل ده اتعدل من جهاز تاني بعد ما فتحته.<br><b>مفيش دمج للحركات المالية</b> — البيانات اتحدّثت من السيرفر، ابدأ الحركة من جديد.<br><small dir=rtl style="white-space:pre-wrap">' + _txt + '</small>', icon: 'error', confirmButtonText: 'تمام' });
+          });
+          return;
+        }
+        /* تعارض عادي: مقارنة وقرار */
+        var _p = frozen; frozen = null;
+        var _lines = _cf.slice(0, 6).map(function (c) {
+          return (c.coll || '') + ' #' + c.id + ' — عندك نسخة ' + (c.mine || 0) + ' · عندهم ' + (c.theirs || 0) + (c.by ? ' (' + c.by + ')' : '');
+        }).join('\n');
+        var _mine = function () {
+          var req2 = [];
+          _cf.forEach(function (c) {
+            var coll = c.coll, id = +c.id;
+            var inOps = ((_p && _p.ops && _p.ops[coll]) || []).filter(function (r) { return +r.id === id; })[0];
+            if (inOps) { inOps.rev = (+c.theirs || 0) + 1; req2.push(coll + ':' + id); }
+          });
+          if (!req2.length) { setBar('bad', 'مش قادر أفرض نسختك — حدّث الصفحة وجرب تاني'); return; }
+          frozen = _p; sending = false; doFlush();
+        };
+        var _theirs = function () { pull(false).then(function () { setBar('ok', 'اتاخدت نسخة السيرفر — راجع الشاشة قبل أي تعديل جديد'); }); };
+        if (window.Swal) {
+          Swal.fire({ title: 'تعارض: السجل اتعدل من جهاز تاني',
+            html: 'اللي اتغير عندك وعندهم:<br><small dir=rtl style="white-space:pre-wrap">' + _lines + '</small>',
+            icon: 'warning', showCancelButton: true, confirmButtonText: 'استخدم نسختي', cancelButtonText: 'استخدم نسختهم' })
+            .then(function (r) { if (r.isConfirmed) _mine(); else _theirs(); });
+        } else { _mine(); }
         return;
       }
       if (e.status === 401) {
@@ -333,6 +369,10 @@
       } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; }
     },
     backupVerify: async function () { try { return await req('/api/backup/verify', { method: 'POST', body: '{}', timeout: 60000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
+    devices: async function () { try { return await req('/api/devices'); } catch (e) { return { ok: false, error: (e && (e.body && e.body.error)) || e.message }; } },
+    devAction: async function (fp, action, on) {
+      var _me = ''; try { _me = localStorage.getItem('nahhas.dev.fp') || ''; } catch (e) {}
+      try { return await req('/api/devices/action', { method: 'POST', body: JSON.stringify({ fp: fp || _me, action: action, on: !!on }) }); } catch (e) { return { ok: false, error: (e && (e.body && e.body.error)) || e.message }; } },
     diag: async function () { try { return await req('/api/diag', { timeout: 15000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
     serviceStatus: async function () { try { return await req('/api/service/status', { timeout: 20000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
     serviceInstall: async function () { try { return await req('/api/service/install', { method: 'POST', body: '{}', timeout: 60000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
@@ -348,7 +388,15 @@
 
     login: async function (u, p) {
       try {
-        var r = await req('/api/login', { method: 'POST', body: JSON.stringify({ u: u, p: p }) });
+        /* 0.36.83: بصمة جهاز ثابتة (مش IP) للحد الأقصى 14 جهاز وللحجب والطرد */
+        var _fp = '';
+        try {
+          _fp = localStorage.getItem('nahhas.dev.fp') || '';
+          if (!_fp) { _fp = 'fp-' + Math.random().toString(36).slice(2) + '-' + Date.now().toString(36); localStorage.setItem('nahhas.dev.fp', _fp); }
+        } catch (e) {}
+        var _dn = '';
+        try { _dn = localStorage.getItem('nahhas.dev.name') || ''; } catch (e) {}
+        var r = await req('/api/login', { method: 'POST', body: JSON.stringify({ u: u, p: p, dev: _fp, devName: _dn, agent: navigator.userAgent || '' }) });
         TOKEN = r.token; localStorage.setItem(TK, TOKEN);
         if (r.users) USERS = { ver: 1, users: r.users };
         await NH.loadState();

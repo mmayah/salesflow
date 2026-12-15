@@ -34,6 +34,10 @@ db.exec(`CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL)`);
 db.exec(`CREATE TABLE IF NOT EXISTS users(u TEXT PRIMARY KEY COLLATE NOCASE,json TEXT NOT NULL)`);
 db.exec(`CREATE TABLE IF NOT EXISTS saves(save_id TEXT PRIMARY KEY,at TEXT NOT NULL)`);
 db.exec(`CREATE TABLE IF NOT EXISTS sessions(tok TEXT PRIMARY KEY,u TEXT NOT NULL,at TEXT NOT NULL,exp INTEGER NOT NULL)`);
+/* 0.36.83: سجل الأجهزة — حد أقصى 14 جهاز، بصمة جهاز مش IP، وحجب/طرد */
+db.exec(`CREATE TABLE IF NOT EXISTS dev_reg(fp TEXT PRIMARY KEY,name TEXT,ip TEXT,user TEXT,first_at TEXT,last_at TEXT,blocked INTEGER DEFAULT 0,agent TEXT)`);
+db.exec(`CREATE TABLE IF NOT EXISTS sess_dev(tok TEXT PRIMARY KEY,fp TEXT,at TEXT)`);
+db.exec(`CREATE TABLE IF NOT EXISTS admin_bind(u TEXT PRIMARY KEY,fp TEXT,at TEXT)`);
 db.exec(`CREATE TABLE IF NOT EXISTS devices(slot INTEGER PRIMARY KEY,at TEXT NOT NULL,note TEXT)`);
 db.exec(`CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,at TEXT,u TEXT,kind TEXT,detail TEXT)`);
 
@@ -690,6 +694,24 @@ const listUsers = (full) => st('SELECT json FROM users ORDER BY u').all().map(r 
 
 /* ---------- الجلسات ---------- */
 const LOGIN_TRIES = new Map();
+const DEV_LIMIT = 14;
+function devList() { try { return st('SELECT * FROM dev_reg ORDER BY last_at DESC').all(); } catch (e) { return []; } }
+function devActive() { return devList().filter(d => !d.blocked); }
+function adminSingleOn() { return metaGet('adminSingle') === '1'; }
+function devTouch(fp, name, ip, u, agent) {
+  if (!fp) return { ok: true };
+  const ex = st('SELECT * FROM dev_reg WHERE fp=?').get(String(fp));
+  if (ex) {
+    if (ex.blocked) return { ok: false, blocked: true };
+    st('UPDATE dev_reg SET last_at=?,ip=?,user=?,name=COALESCE(?,name),agent=COALESCE(?,agent) WHERE fp=?')
+      .run(nowISO(), String(ip || ''), String(u || ''), name || null, agent || null, String(fp));
+    return { ok: true };
+  }
+  if (devActive().length >= DEV_LIMIT) return { ok: false, limit: true, active: devActive().length };
+  st('INSERT INTO dev_reg(fp,name,ip,user,first_at,last_at,blocked,agent) VALUES(?,?,?,?,?,?,0,?)')
+    .run(String(fp), String(name || 'جهاز جديد'), String(ip || ''), String(u || ''), nowISO(), nowISO(), String(agent || ''));
+  return { ok: true, added: true };
+}
 function auth(req) {
   const h = String(req.headers['authorization'] || '');
   const t = (h.replace(/^Bearer\s+/i, '') || String(req.headers['x-nh-token'] || '')).trim();
@@ -811,8 +833,26 @@ async function handleApi(req, res, url) {
     const u = JSON.parse(row.json);
     if (u.disabled) return send(res, 403, { ok: false, msg: 'المستخدم متوقف — كلم مدير المستشفى' });
     if (!u.salt || !u.hash || pbk(pw, u.salt) !== String(u.hash)) return send(res, 401, { ok: false, msg: 'كلمة السر غلط' });
+    /* 0.36.83: حد الأجهزة + إعداد «الأدمن من جهاز واحد» */
+    const fp = String(b.dev || '').trim();
+    if (fp) {
+      const dv = devTouch(fp, String(b.devName || '').trim(), ip, u.u, String(b.agent || '').slice(0, 120));
+      if (!dv.ok) {
+        if (dv.blocked) return send(res, 403, { ok: false, msg: 'الجهاز ده محجوب من المدير — كلم مدير المستشفى' });
+        return send(res, 403, { ok: false, msg: 'وصلنا للحد الأقصى (' + DEV_LIMIT + ' جهاز). اقفل جهاز مش مستخدم من شاشة الأجهزة الأول.', limit: true });
+      }
+    }
+    if (u.role === 'admin' && adminSingleOn()) {
+      const bind = st('SELECT * FROM admin_bind WHERE u=?').get(u.u);
+      if (bind && fp && bind.fp !== fp) {
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u.u, 'denyAdminDevice', fp.slice(0, 12)); } catch (_) {}
+        return send(res, 403, { ok: false, msg: 'إعداد «الأدمن من جهاز واحد» مفعّل — الدخول كأدمن من الجهاز ده ممنوع. الجهاز المعتمد اتسجل قبل كده.', singleDevice: true });
+      }
+      if (!bind && fp) st('INSERT INTO admin_bind(u,fp,at) VALUES(?,?,?)').run(u.u, fp, nowISO());
+    }
     const tok = crypto.randomBytes(32).toString('hex');
     st('INSERT INTO sessions(tok,u,at,exp) VALUES(?,?,?,?)').run(tok, u.u, nowISO(), Date.now() + SESSION_DAYS * 864e5);
+    if (fp) st('INSERT OR REPLACE INTO sess_dev(tok,fp,at) VALUES(?,?,?)').run(tok, fp, nowISO());
     st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u.u, 'login', ip);
     log('login:', u.u);
     return send(res, 200, { ok: true, token: tok, u: u.u, name: u.name || u.u, users: listUsers(false) });
@@ -832,6 +872,46 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/version') return send(res, 200, { ok: true, version: getVer(), time: nowISO() });
+
+  /* 0.36.83: شاشة الأجهزة — عرض · حجب/فك حجب · طرد · إعداد الأدمن من جهاز واحد */
+  if (p === '/api/devices' && m === 'GET') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    return send(res, 200, { ok: true, limit: DEV_LIMIT, single: adminSingleOn(), adminBind: st('SELECT * FROM admin_bind').all(),
+      devices: devList().map(d => ({ fp: d.fp, name: d.name || '', ip: d.ip || '', user: d.user || '', first: d.first_at || '', last: d.last_at || '',
+        blocked: !!d.blocked, agent: d.agent || '', sessions: st('SELECT COUNT(*) c FROM sess_dev WHERE fp=?').get(d.fp).c })) });
+  }
+  if (p === '/api/devices/action' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    const b = await readBody(req);
+    const fp = String(b.fp || '');
+    const act = String(b.action || '');
+    if (act === 'block' || act === 'unblock') {
+      st('UPDATE dev_reg SET blocked=? WHERE fp=?').run(act === 'block' ? 1 : 0, fp);
+      if (act === 'block') st('DELETE FROM sessions WHERE tok IN (SELECT tok FROM sess_dev WHERE fp=?)').run(fp);
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, act === 'block' ? 'devBlock' : 'devUnblock', fp.slice(0, 16)); } catch (_) {}
+      return send(res, 200, { ok: true });
+    }
+    if (act === 'kick') {
+      const r = st('DELETE FROM sessions WHERE tok IN (SELECT tok FROM sess_dev WHERE fp=?)').run(fp);
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'devKick', fp.slice(0, 16)); } catch (_) {}
+      return send(res, 200, { ok: true, kicked: r.changes || 0 });
+    }
+    if (act === 'single') {
+      const on = b.on ? '1' : '0';
+      const was = adminSingleOn() ? '1' : '0';
+      metaSet('adminSingle', on);
+      if (!b.on) st('DELETE FROM admin_bind').run();
+      /* أول ما يتفتح: نربط الإعداد بالجهاز اللي فتحه */
+      if (b.on) {
+        const _fp = String(b.fp || '').trim();
+        if (_fp) st('INSERT OR REPLACE INTO admin_bind(u,fp,at) VALUES(?,?,?)').run(a.u.u, _fp, nowISO());
+      }
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'cfg',
+        'الأدمن من جهاز واحد — من ' + (was === '1' ? 'مفتوح' : 'مقفول') + ' إلى ' + (on === '1' ? 'مفتوح' : 'مقفول')); } catch (_) {}
+      return send(res, 200, { ok: true, single: on === '1' });
+    }
+    return send(res, 400, { ok: false, error: 'إجراء غير معروف' });
+  }
 
   if (p === '/api/backup/verify' && m === 'POST') {
     if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمدير بس' });
@@ -1213,15 +1293,35 @@ async function handleApi(req, res, url) {
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'preDeleteSnapshot', preSnap + ' ' + risky.coll + ' ' + risky.del + '/' + risky.total); } catch (_) {}
       }
     } catch (e) { log('snapshot failed', e.message); }
+    /* 0.36.83: حماية تعارض على مستوى السجل — كل سجل له rev، والحفظ الأقدم بيترفض */
+    const HARD_COLLS = ['invoices','pays','refunds','expenses','moves','closings','supPays','claims','compPays','jrnl','charges','poRecvs','purchases','banks','payrolls'];
     const conflicts = [];
-    const ins = b.newIds || {};
     const incoming = {};
     for (const coll in (b.ops || {})) for (const r of b.ops[coll]) if (r && r.id != null) incoming[coll + ':' + (+r.id)] = JSON.stringify(r);
+    const ins = b.newIds || {};
     for (const coll in ins) for (const id of ins[coll]) {
       const ex = st('SELECT json FROM rec WHERE coll=? AND id=?').get(coll, +id);
-      if (ex && ex.json !== incoming[coll + ':' + (+id)]) conflicts.push({ coll, id: +id });
+      if (ex && ex.json !== incoming[coll + ':' + (+id)]) conflicts.push({ coll, id: +id, why: 'same-new-id' });
     }
-    if (conflicts.length) return send(res, 409, { ok: false, error: 'conflict', conflicts, version: getVer() });
+    for (const coll in (b.ops || {})) for (const r of b.ops[coll]) {
+      if (!r || r.id == null) continue;
+      const ex = st('SELECT json FROM rec WHERE coll=? AND id=?').get(String(coll), +r.id);
+      if (!ex) continue;
+      let prev = null; try { prev = JSON.parse(ex.json); } catch (_) {}
+      const prevRev = +(prev && prev.rev || 0);
+      const myRev = +(r.rev || 0);
+      if (prevRev > 0 && myRev <= prevRev) {
+        conflicts.push({ coll: String(coll), id: +r.id, mine: myRev, theirs: prevRev,
+          by: (prev && prev.updatedBy) || '', at: (prev && prev.updatedAt) || '',
+          label: (prev && (prev.no || prev.name || prev.t || '')) || '' });
+      }
+    }
+    if (conflicts.length) {
+      const hard = conflicts.some(c => HARD_COLLS.indexOf(String(c.coll)) >= 0);
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'conflict',
+        JSON.stringify({ n: conflicts.length, hard, colls: conflicts.map(c => c.coll + ':' + c.id) })); } catch (_) {}
+      return send(res, 409, { ok: false, error: 'conflict', hard, conflicts, version: getVer() });
+    }
     let out;
     try {
       out = tx(() => {
@@ -1230,7 +1330,11 @@ async function handleApi(req, res, url) {
         const dl = st('DELETE FROM rec WHERE coll=? AND id=?');
         for (const coll in (b.ops || {})) for (const r of b.ops[coll]) {
           if (!r || r.id == null) continue;
-          up.run(String(coll), +r.id, JSON.stringify(r)); n++;
+          const _row = Object.assign({}, r);
+          _row.rev = +(r.rev || 0) || 1;
+          _row.updatedAt = nowISO();
+          _row.updatedBy = (a.u && a.u.u) || '';
+          up.run(String(coll), +r.id, JSON.stringify(_row)); n++;
         }
         for (const coll in (b.del || {})) for (const id of b.del[coll]) { dl.run(String(coll), +id); n++; }
         const meta = b.meta || {};
