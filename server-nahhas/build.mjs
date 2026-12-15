@@ -200,7 +200,7 @@ if (process.argv.includes('--zip')) {
   const stage = path.join(dist, 'El-Nahas-Server');
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(stage, { recursive: true });
-  for (const f of ['server.js', 'cloud.js', 'dpapi.js', 'mail.js', 'bk.js', 'updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js', 'product.json', 'service.js', 'package.json', 'start.cmd', 'rollback.cmd', 'create-dev-account.cmd', '1-انشئ-حساب-المطور.cmd', 'README-AR.txt', 'TEST-3-DEVICES-AR.txt', 'CLOUD-SETUP-AR.txt']) {
+  for (const f of ['server.js', 'cloud.js', 'dpapi.js', 'mail.js', 'bk.js', 'bkkey.js', 'updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js', 'product.json', 'service.js', 'package.json', 'start.cmd', 'rollback.cmd', 'create-dev-account.cmd', '1-انشئ-حساب-المطور.cmd', 'README-AR.txt', 'TEST-3-DEVICES-AR.txt', 'CLOUD-SETUP-AR.txt']) {
     if (!fs.existsSync(path.join(HERE, f))) continue;
     let t = fs.readFileSync(path.join(HERE, f), 'utf8').replace(/\r\n/g, '\n');
     if (f.endsWith('.cmd')) t = t.replace(/\n/g, '\r\n');          // ويندوز بيحب CRLF في الدوس
@@ -242,6 +242,30 @@ if (process.argv.includes('--zip')) {
       execFileSync('zip', ['-r', '-q', path.join(dist, appZip), 'El-Nahas-Server'], { cwd: appDir });
       const asz = (fs.statSync(path.join(dist, appZip)).size / 1048576).toFixed(2);
       console.log('✔ ' + path.join(dist, appZip) + '  (' + asz + ' MB)');
+      /* 0.36.109: فحص إجباري — أي ملف كود في النسخة الكاملة لازم يكون في ملف التحديث الصغير، وإلا البناء يفشل */
+      {
+        const chk = path.join(dist, '.chk-app');
+        fs.rmSync(chk, { recursive: true, force: true });
+        fs.mkdirSync(chk, { recursive: true });
+        execFileSync('unzip', ['-q', path.join(dist, appZip), '-d', chk]);
+        const listAll = (root, base) => {
+          const out = [];
+          const walk = (d, rel) => {
+            for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+              const r = rel ? rel + '/' + e.name : e.name;
+              if (e.isDirectory()) walk(path.join(d, e.name), r); else out.push(r);
+            }
+          };
+          walk(root, base || '');
+          return out;
+        };
+        const fullFiles = listAll(stage).filter(f => !/^node\.7z$/.test(f) && !/^7zr\.exe$/.test(f) && !/^source\//.test(f));
+        const appFiles = new Set(listAll(path.join(chk, 'El-Nahas-Server')));
+        const missing = fullFiles.filter(f => !appFiles.has(f));
+        fs.rmSync(chk, { recursive: true, force: true });
+        if (missing.length) die('ملف التحديث الصغير ناقص ملفات: ' + missing.join(', ') + ' — البناء اتوقف');
+        console.log('✔ فحص ملف التحديث الصغير: ' + appFiles.size + ' ملف، مفيش ناقص');
+      }
       fs.rmSync(appDir, { recursive: true, force: true });
     } catch (e) { console.log('ℹ ملف التحديث الصغير مش اتعمل: ' + e.message); }
   } catch (e) {
