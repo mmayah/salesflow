@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.93';
+const APP_VER='0.36.94';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -348,9 +348,9 @@ function uiGet(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  const u=(s&&s.cfg&&s.cfg.ui)||{};return Object.assign({},UI_DEF,u)}
 /* 0.36.93: صفحة المطور بهوية GAMA SOLUTIONS — اسم المستشفى مش بيظهر فيها */
 function brandMode(on){try{
- const b=document.getElementById('brand'),lg=document.querySelector('.blogo'),sm=document.querySelector('.btxt small'),fi=document.querySelector('link[rel="icon"]');
- if(on){if(b)b.textContent='GAMA SOLUTIONS';if(sm)sm.textContent='GAMA SOLUTIONS';if(lg)lg.src='img/gama-icon.svg';if(fi)fi.href='img/gama-icon-32.png';document.title='GAMA SOLUTIONS — إعدادات النظام'}
- else{if(b)b.textContent='مستشفى النحاس التخصصي';if(sm)sm.textContent='EL NAHAS SPECIALIZED HOSPITAL';if(lg)lg.src='img/icon-192.png';if(fi)fi.href='img/favicon.png';document.title='مستشفى النحاس التخصصي — إدارة'}
+ const b=document.getElementById('brand'),lg=document.querySelector('.blogo'),sm=document.querySelector('.btxt small'),fi=document.querySelector('link[rel="icon"]'),who=document.querySelector('.who');
+ if(on){if(b)b.textContent='إعدادات النظام';if(sm){sm.textContent='';sm.style.display='none'}if(lg){lg.src='img/gama-logo.svg';lg.classList.add('blogo-wide')}if(who)who.style.display='none';if(fi)fi.href='img/gama-icon-32.png';document.title='GAMA SOLUTIONS — إعدادات النظام'}
+ else{if(b)b.textContent='مستشفى النحاس التخصصي';if(sm){sm.textContent='EL NAHAS SPECIALIZED HOSPITAL';sm.style.display=''}if(lg){lg.src='img/icon-192.png';lg.classList.remove('blogo-wide')}if(who)who.style.display='';if(fi)fi.href='img/favicon.png';document.title='مستشفى النحاس التخصصي — إدارة'}
 }catch(e){}}
 function applyUI(u){u=u||uiGet();
  const t=THEMES[u.theme]||THEMES.nahhas,r=document.documentElement.style,dark=!!u.dark;
@@ -558,6 +558,9 @@ function canPage(p){const u=curUser();if(!u)return false;
  if(u.role==='admin')return true;
  return u.perm.pages.includes(p)}
 function canAct(a){const u=curUser();if(!u)return false;if(u.role==='admin')return true;return u.perm.acts.includes(a)}
+/* 0.36.94: المطور بيشوف أدوات التحديث/السيرفر في صفحته */
+const isDevU=()=>{try{const u=curUser();return !!(u&&u.role==='dev')}catch(e){return false}};
+const canUpd=()=>{try{return canUpd()||isDevU()}catch(e){return false}};
 function need(a){if(canAct(a))return true;toast('غير مسموح لك بالإجراء ده');return false}
 async function verifyPass(pass,acc){try{return (await pbk(pass,acc.salt))===acc.hash}catch(e){return false}}
 
@@ -5464,20 +5467,21 @@ function render(){applyUI();
   +'<b class=whorole>'+esc(u.role==='dev'?GAMA_NAME:(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||'')))+'</b></span>'
   +'<button class="bell" onclick="quickBackup()" title="نسخة احتياطية على جهازك">💾</button>'
   +'<button class="bell hblog" onclick="logout()" title="خروج / تبديل مستخدم">'+ICO.out+'</button>';
+ if(u.role==='dev'&&hb){const _w=hb.querySelector('.who');if(_w)_w.style.display='none'}   /* 0.36.94: صفحة المطور من غير كارت المستخدم */
  if(!canPage(pageOf(route)))route=homePage();
  {const _isG=String(route).indexOf('g-')===0;const _pg=pageOf(route);
  const _grp=_isG?GROUPS.find(g=>g.k===String(route).slice(2)):groupOf(_pg);
- nav.innerHTML=(canPage('devset')?'<button class="'+((!_isG&&_pg==='devset')?'on':'')+'" onclick="go(\'devset\')">GAMA</button>':'')+(canPage('today')?'<button class="'+((!_isG&&_pg==='today')?'on':'')+'" onclick="go(\'today\')">الرئيسية</button>':'')
+ nav.innerHTML=(canPage('today')?'<button class="'+((!_isG&&_pg==='today')?'on':'')+'" onclick="go(\'today\')">الرئيسية</button>':'')
   +groupsOn().map(x=>'<button class="'+((x.g===_grp||(!_isG&&x.items.indexOf(_pg)>=0))?'on':'')+'" onclick="go(\'g-'+x.g.k+'\')">'+esc(x.g.t)+'</button>').join('')
   +(canPage('settings')?'<button class="'+(_pg==='settings'?'on':'')+'" onclick="go(\'settings\')">الإعدادات</button>':'');}
  /* 0.12.0: دراور + شريط سفلي للموبايل */
  const _mn=document.querySelector('.mnu');if(_mn)_mn.innerHTML=ICO.menu;
  const _dr=document.getElementById('drawer');
  if(_dr){const _rl=(u.role==='dev'?GAMA_NAME:(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||'')));
-  _dr.innerHTML='<div class=dr-top><img src="img/icon-192.png" alt="" class=dr-logo><div class=dr-id><b>مستشفى النحاس التخصصي</b><div class=dr-sub>'+esc(_rl)+' · v'+APP_VER+'</div></div>'
+  _dr.innerHTML='<div class=dr-top><img src="'+(u.role==='dev'?'img/gama-icon.svg':'img/icon-192.png')+'" alt="" class=dr-logo><div class=dr-id><b>'+(u.role==='dev'?GAMA_NAME:'مستشفى النحاس التخصصي')+'</b><div class=dr-sub>'+esc(u.role==='dev'?'إعدادات النظام':_rl)+' · v'+APP_VER+'</div></div>'
   +'<button class="dr-x" onclick="drClose()">'+ICO.close+'</button></div>'
   +'<div class=dr-me>'+esc(u.name||u.u)+'</div>'
-  +'<div class=dr-list>'+(canPage('devset')?'<button class="dr-item '+(pageOf(route)==='devset'?'on':'')+'" onclick="drGo(\'devset\')"><span>GAMA SOLUTIONS</span></button>':'')+(canPage('today')?'<button class="dr-item '+(pageOf(route)==='today'?'on':'')+'" onclick="drGo(\'today\')">'+ICO.home+'<span>الرئيسية</span></button>':'')
+  +'<div class=dr-list>'+(canPage('today')?'<button class="dr-item '+(pageOf(route)==='today'?'on':'')+'" onclick="drGo(\'today\')">'+ICO.home+'<span>الرئيسية</span></button>':'')
   +groupsOn().map(x=>'<button class="dr-item '+(x.items.indexOf(pageOf(route))>=0?'on':'')+'" onclick="drGo(\'g-'+x.g.k+'\')">'+ICO[x.g.ic]+'<span>'+esc(x.g.t)+'</span></button>'
     +'<div class=dr-subitems>'+x.items.map(k=>'<button class="dr-sub '+(pageOf(route)===k?'on':'')+'" onclick="drGo(\''+k+'\')"><span>'+esc(TABS[k]||k)+'</span></button>').join('')+'</div>').join('')
   +(canPage('settings')?'<button class="dr-item '+(pageOf(route)==='settings'?'on':'')+'" onclick="drGo(\'settings\')">'+ICO.gear+'<span>الإعدادات</span></button>':'')+'</div>'
@@ -8496,8 +8500,9 @@ function printWardReport(){const s=store(),m=repMonth,r=accRange(m);
  accPrint(html,'تقرير الأقسام')}
 
 /* ===== الإعدادات ===== */
+function quickBkPanel(){return '<div class=panel><b>💾 نسخة احتياطية</b><p class=hint>دوس الزرار ينزّل ملف نسخة كاملة على الجهاز اللي إنت قاعد عليه (مش على السيرفر) — احفظه على فلاشة أو مكان آمن.</p><button class="add sm" onclick="quickBackup()">💾 اعمل نسخة احتياطية دلوقتي</button></div>';}
 function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
- const _quickBk='<div class=panel><b>💾 نسخة احتياطية</b><p class=hint>دوس الزرار ينزّل ملف نسخة كاملة على الجهاز اللي إنت قاعد عليه (مش على السيرفر) — احفظه على فلاشة أو مكان آمن.</p><button class="add sm" onclick="quickBackup()">💾 اعمل نسخة احتياطية دلوقتي</button></div>';
+ const _quickBk=quickBkPanel();
  const _adminLink=(curUser()&&curUser().role==='dev')?'<div class=panel style="border-color:#B42318"><b>🔐 GAMA SOLUTIONS</b><p class=hint>إعدادات النظام الحساسة (الإيميل، السحابة، السيرفر، التحديث، التشفير) — للمطور فقط.</p><button class="add sm" onclick="go(\'devset\')">افتح إعدادات المطور</button></div>':'';
  /* 0.36.90: الأقسام اللي بتسأل السيرفر بتتحمّل عند فتح الإعدادات، مش مرة واحدة بعد الإقلاع */
  setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
@@ -8506,10 +8511,10 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<div class=hint>النسخة الحالية: <b>v'+APP_VER+'</b> — '+(updIsServer()?'نسخة السيرفر':'نسخة الويب (GitHub Pages)')+'</div>'
  +'<div class=hint>الملف المحمّل: <span dir=ltr id=upd-file>'+esc(updFileTxt())+'</span> · آخر نسخة على السيرفر: <span dir=ltr id=upd-latest>…</span></div>'
  +'<div class=hint>لا توجد أي تحديث أوتوماتيك — البرنامج يتحقق وينزّل فقط عند الضغط على الزر، ولا يعرض غير النسخ المعلّمة «مستقرة».</div>'
- +'<div id=upd-res style="margin-top:8px">'+(canAct('updateSys')?'<button class="add sm" onclick="updCheck()">🔍 تحقق من التحديث</button>':'<span class=hint>التحديث للمدير فقط.</span>')+'</div>'
+ +'<div id=upd-res style="margin-top:8px">'+(canUpd()?'<button class="add sm" onclick="updCheck()">🔍 تحقق من التحديث</button>':'<span class=hint>التحديث للمدير فقط.</span>')+'</div>'
  +'<div id=upd-info style="margin-top:10px"></div>'
  +'<div id=upd-rb style="margin-top:10px"></div>'
- +(updIsServer()&&canAct('updateSys')?'<div class=panel2 style="margin-top:10px">'
+ +(updIsServer()&&canUpd()?'<div class=panel2 style="margin-top:10px">'
    +'<b>لا توجد نت؟</b> نزّل ملف النسخة على فلاشة أو موبايل وحدّث من الملف:'
    +'<div style="margin-top:8px"><label class="filebtn" for=upd-file>📁 اختيار ملف النسخة (zip)</label>'
    +'<input type=file accept=".zip" id=upd-file onchange="updFile(this)" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);inset-inline-start:0;top:0">'
@@ -10568,7 +10573,7 @@ window.updCheck=async()=>{
    +'<button class="add sm grey" onclick="updCheck()">تحقق تاني</button>';return}
  box.innerHTML='<div class=updbox>⬆ توجد نسخة جديدة: <b>v'+esc(r.latest)+'</b> (انت على v'+esc(r.current||APP_VER)+')</div>'
   +'<div class=hint>الملف المحمّل: <span dir=ltr>'+esc(updFileTxt())+'</span> · آخر نسخة على السيرفر: <span dir=ltr>'+esc(r.latest||'—')+'</span></div>'
-  +(updIsServer()&&canAct('updateSys')
+  +(updIsServer()&&canUpd()
     ?'<div class=hint>التحديث بيعمل نسخة احتياطية من البيانات الأول، وبعدها بينزّل النسخة الجديدة ويفتح البرنامج تلقائيًا.</div>'
      +'<button class="add sm" onclick="updApply()">⬇ حدّث الآن</button>'
     :'<div class=hint>اقفل الصفحة وافتحها تاني، أو اضغط:</div><button class="add sm" onclick="updReload()">🔄 حدّث الصفحة</button>')
@@ -10595,7 +10600,7 @@ window.updStaleWatch=async()=>{
 try{window.addEventListener('load',()=>{setTimeout(()=>{try{updStaleWatch()}catch(e){}},1800)})}catch(e){}
 window.updApply=async()=>{
  if(!updIsServer())return updReload();
- if(!canAct('updateSys'))return toast('التحديث للمدير فقط');
+ if(!canUpd())return toast('التحديث للمدير فقط');
  const info=_updInfo||{};
  const ok=await ask('النسخة الذي عندك: v'+esc(APP_VER)+' → النسخة المعتمدة: v'+esc(info.latest||'')+'.\nسيُعمل أولًا نسخة احتياطية كاملة (البيانات + ملفات البرنامج)، وبعدها التنزيل والتأكد من البصمة، وبعدها البرنامج يقفل ويفتح نفسه تاني.\nلو حدثت أي مشكلة فهناك زر «رجوع للنسخة السابقة». لا تغلق البرنامج في النص.','تحديث البرنامج؟','حدّث');
  if(!ok)return;
@@ -10616,7 +10621,7 @@ window.updApply=async()=>{
 /* 0.32.0 — لا توجد أي فحص أو تحديث أوتوماتيك: كل حاجة بضغطة من المستخدم بس */
 window.updRollback=async()=>{
  if(!updIsServer())return;
- if(!canAct('updateSys'))return toast('التحديث للمدير فقط');
+ if(!canUpd())return toast('التحديث للمدير فقط');
  const i=await NH.updateInfo();
  const rb=i&&i.rollback;
  if(!rb||!rb.from)return toast('لا توجد نسخة سابقة مسجلة');
@@ -10664,7 +10669,7 @@ window.svcLoad=async(tries)=>{
   +'<div class=hint>محتاج تفتح البرنامج مرة واحدة بصلاحية مسؤول (Run as administrator).</div>';
 };
 window.svcOn=async()=>{
- if(!updIsServer())return;if(!canAct('updateSys'))return toast('للمدير فقط');
+ if(!updIsServer())return;if(!canUpd())return toast('للمدير فقط');
  const ok=await ask('ستُعمل مهمة مجدولة في ويندوز تجعل السيرفر يقوم وحده مع الجهاز، ولو توقف يعود وحده. لازم البرنامج يكون مفتوح بصلاحية مسؤول.','تفعيل التشغيل التلقائي؟','فعّل');
  if(!ok)return;
  const r=await NH.serviceInstall();
@@ -10673,7 +10678,7 @@ window.svcOn=async()=>{
  else if(box)box.innerHTML='<div class=warnbox>'+esc((r&&r.error)||'تعذّر تفعيله')+'</div>';
 };
 window.svcOff=async()=>{
- if(!updIsServer())return;if(!canAct('updateSys'))return toast('للمدير فقط');
+ if(!updIsServer())return;if(!canUpd())return toast('للمدير فقط');
  const ok=await ask('سيُلغى التشغيل التلقائي — السيرفر لن يقوم وحده مع الجهاز.','إلغاء التشغيل التلقائي؟','الغي');
  if(!ok)return;
  const r=await NH.serviceRemove();
@@ -10722,7 +10727,7 @@ window.updFile=async inp=>{
  const f=inp&&inp.files&&inp.files[0];
  const fn=document.getElementById('upd-fname');if(fn)fn.textContent=f?f.name:'لا توجد ملف مختار';
  if(!f)return;
- if(!canAct('updateSys')){toast('التحديث للمدير فقط');inp.value='';return}
+ if(!canUpd()){toast('التحديث للمدير فقط');inp.value='';return}
  const ok=await ask('الملف: '+esc(f.name)+' ('+num(Math.round(f.size/1048576*10)/10)+' م.ب).\nهذا الملف جلبتَه بنفسك (ليس من النسخ المعتمدة التي يعرضها البرنامج).\nسيُعمل أولًا نسخة احتياطية كاملة (البيانات + ملفات البرنامج)، وبعدها التحديث وفتح البرنامج مرة أخرى. ولو حدثت مشكلة فهناك «رجوع للنسخة السابقة».','تحديث من ملف؟','حدّث');
  if(!ok){inp.value='';return}
  const box=document.getElementById('upd-res');
@@ -11527,7 +11532,7 @@ function modsPanel(s) {
   return h + '</div>';
 }
 window.modToggle = k => {
-  if (!canAct('updateSys')) return toast('للمدير فقط');
+  if (!canUpd()) return toast('للمدير فقط');
   const s = store(); if (!s.cfg.mods) s.cfg.mods = {};
   s.cfg.mods[k] = (s.cfg.mods[k] === 0) ? 1 : 0;
   AUD('edit', 'إعدادات', 'موديول', k + (s.cfg.mods[k] === 0 ? ' مقفول' : ' مفتوح'));
@@ -11539,7 +11544,7 @@ window.modToggle = k => {
 window.diagLoad = async function (tries) {
   const box = document.getElementById('diag-box');
   if (!box || !updIsServer()) return;
-  if (!canAct('updateSys')) { box.innerHTML = '<div class=hint>للمدير فقط.</div>'; return; }
+  if (!canUpd()) { box.innerHTML = '<div class=hint>للمدير فقط.</div>'; return; }
   if (tries == null) tries = 2;
   box.innerHTML = '<span class=hint>بيسأل السيرفر عن مكان قاعدة البيانات وعدد السجلات…</span>';
   let d = null, _err = '';
@@ -11654,7 +11659,7 @@ async function vMigrate() {
   return n;
 }
 window.vaultSetup = async () => {
-  if (!canAct('updateSys')) return toast('للمدير فقط');
+  if (!canUpd()) return toast('للمدير فقط');
   const v = vCfg();
   if (v && v.k) return warn('الخزنة معمولة سابقًا. لو نسيت الرقم السري، لازم نسخة احتياطية أو مسح الخزنة.', 'الخزنة الطبية');
   const p1 = await vAskPin('أدخل رقم سري للخزنة الطبية (٤ أرقام أو أكتر)', 'التالي');
@@ -11795,23 +11800,20 @@ function VDevSet(){
  let html='';try{html=VSettingsAll();}catch(e){html='';}
  const parts=String(html||'').split(/(?=<h3>)/).filter(ch=>{const t=setTitleOf(ch);return ch.trim()&&isSensitiveTitle(t)});
  let h='<div class=gama-head>'
-  +'<img src="'+GAMA_LOGO+'" alt="'+GAMA_NAME+'" class=gama-logo style="display:none" onload="this.style.display=\'block\';var t=document.getElementById(\'gama-txt\');if(t)t.style.display=\'none\'" onerror="this.remove()">'
-  +'<div class=gama-txt id=gama-txt>'+GAMA_NAME+'</div>'
-  +'<img src="img/gama-logo-ar.svg" alt="جاما سوليوشنز" class=gama-ar>'
-  +'<div class=gama-sub>إعدادات النظام — للمطور فقط</div></div>';
+  +'<div class=gama-sub>كل الإعدادات الحساسة في مكان واحد — للمطور فقط</div></div>';
  h+='<div class=panel style="border-color:#B42318"><b>🔒 إعدادات حساسة — للمطور فقط</b>'
   +'<p class=hint>الإيميل والنسخ على السحابة والسيرفر والتحديث والتشفير ودخول الأجهزة. الصفحة دي مش ظاهرة لمدير المستشفى ولا لأي مستخدم تاني، والسيرفر بيرفض أي قراءة أو حفظ ليها من غير حساب المطور — حتى لو حد ناداها على طول.</p></div>';
  h+=parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد أقسام حساسة معروضة الآن.</p></div>';
  return h}
 function VSettings(){
   const counts={};SET_CATS.forEach(c=>counts[c.k]=setCount(c.k));
-  const cards=SET_CATS.filter(c=>counts[c.k]).map(c=>
+  const cards=SET_CATS.filter(c=>counts[c.k]&&(isDevU()||(c.k!=='backup'&&c.k!=='dev'))).map(c=>
     '<button class=setcard data-k="'+c.k+'" data-txt="'+esc((c.t+' '+c.d+' '+(setChunks()[c.k]||[]).map(setTitleOf).join(' ')).toLowerCase())+'" onclick="go(\'settings-'+c.k+'\')">'
     +'<span class=setico>'+c.i+'</span>'
     +'<span class=settxt><b>'+esc(c.t)+'</b><em>'+esc(c.d)+'</em></span>'
     +'<span class=setn>'+counts[c.k]+'</span>'
     +'<span class=setar>‹</span></button>').join('');
-  return '<div class=sethead><h2>⚙ الإعدادات</h2><p class=hint>اختر القسم الذي محتاجه — كل قسم في شاشته لوحده.</p></div>'
+  return quickBkPanel()+'<div class=sethead><h2>⚙ الإعدادات</h2><p class=hint>اختر القسم الذي محتاجه — كل قسم في شاشته لوحده.</p></div>'
    +'<div class=setsearch><input id=setq placeholder="🔍 دوّر على إعداد… (مثال: نسخة، مستخدمين، ضريبة، طباعة)" oninput="setFilter(this.value)" autocomplete=off></div>'
    +'<div class=setgrid id=setgrid>'+cards+'</div>'
    +'<div id=setqres class=setqres></div>'

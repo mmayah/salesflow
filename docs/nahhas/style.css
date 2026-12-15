@@ -1034,3 +1034,5 @@ svg.ic{width:1em;height:1em;flex:0 0 auto;vertical-align:-.15em}
 .gama-head .gama-txt{font-family:system-ui,Segoe UI,Arial,sans-serif;font-weight:800;letter-spacing:.22em;font-size:26px;color:#f8fafc;text-align:center;direction:ltr;line-height:1.2}
 .gama-head .gama-sub{color:#94a3b8;font-size:12.5px}
 @media print{.gama-head{background:#fff!important;border-color:#333!important}.gama-head .gama-txt{color:#111!important}.gama-head .gama-sub{color:#444!important}}
+/* 0.36.94 — لوجو GAMA في الهيدر (عرض أفقي) */
+.blogo.blogo-wide{height:26px;width:auto;max-width:180px;object-fit:contain}
