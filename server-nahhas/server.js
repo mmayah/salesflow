@@ -1859,7 +1859,11 @@ async function handleApi(req, res, url) {
       /* مجموعة مش من حق المستخدم:
          · لو كل اللي باعته سجلات موجودة عنده على السيرفر (بيانات داخلية زي الحسابات والبنوك) → بتتخطى بصمت والحفظ بيكمل.
          · لو بيحاول يعمل سجل جديد أو يمسح → 403 برسالة واضحة. */
+      /* 0.36.138: مجموعات مرجعية (محافظات/إعدادات/عدّادات) بتتخطى بهدوء لأي مستخدم —
+         مش بيانات يكتبها الموظف، وكانت بتفشّل حفظ الإقفال والفاتورة عند غير المدير */
+      const META_COLLS = ['govs', 'cfg', '_id', 'ids'];
       for (const coll in (b.ops || {})) {
+        if (META_COLLS.includes(coll)) { skipped.push(coll); delete b.ops[coll]; if (b.newIds) delete b.newIds[coll]; continue; }
         if (_allowAny.includes(coll) || canColl(a.u, coll)) continue;
         const rows = b.ops[coll] || [];
         const allKnown = rows.length > 0 && rows.every(r => r && r.id != null && _recExists(coll, r.id));
@@ -1880,7 +1884,8 @@ async function handleApi(req, res, url) {
            والعميل بيعمل تعديلات محلية على cfg (زي أنواع الغرف الافتراضية) مش المفروض تفشل الحفظ. */
         if (_other.length) skipped.push('cfg');
       }
-      if (meta.govs && !pages.includes('settings')) denied.push('govs');
+      /* 0.36.138: المحافظات مرجع للقراءة بس — كانت بتفشّل حفظ الإقفال/الفاتورة عند غير المدير */
+      if (meta.govs && !pages.includes('settings')) { delete b.meta.govs; skipped.push('govs'); }
       if (denied.length) {
         const uniq = Array.from(new Set(denied));
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyWrite', uniq.join(',')); } catch (_) {}
