@@ -30,7 +30,7 @@ const PRODUCT = loadProduct();
 const esc_re = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const TAGRE = new RegExp('^' + esc_re(PRODUCT.tagPrefix) + '(\\d+\\.\\d+\\.\\d+)$');
 /* اسم الملف ممكن يكون <assetPrefix>1.2.3.zip أو <assetPrefix>1.2.3-full.zip */
-const ASSETRE = new RegExp('^' + esc_re(PRODUCT.assetPrefix) + '(\\d+\\.\\d+\\.\\d+)(-full)?\\.zip$');
+const ASSETRE = new RegExp('^' + esc_re(PRODUCT.assetPrefix) + '(\\d+\\.\\d+\\.\\d+)(-full|-app)?\\.zip$');
 /* علامة الاستقرار: ملف اسمه stable.txt في الإصدار، جواه رقم/أرقام النسخ المعتمدة */
 const STABLE_ASSET = /^stable\.txt$/i;
 /* في حالة الاختبار المحلي بس: عنوان بديل لملف الإصدارات */
@@ -223,6 +223,8 @@ function readZipVersion(file) {
 function makeUpdater(ctx) {
   const { ROOT, DATA, APP_VER, log } = ctx;
   const UPD = path.join(DATA, 'update');
+  /* المحرك (node.exe أو node.7z) موجود في فولدر البرنامج؟ */
+  const enginePresent = () => { try { return fs.existsSync(path.join(ROOT, 'node.exe')) || fs.existsSync(path.join(ROOT, 'node.7z')); } catch (e) { return false; } };
   let busy = false;
   let last = null;
 
@@ -273,7 +275,10 @@ function makeUpdater(ctx) {
       const m = TAGRE.exec(String(r.tag_name || ''));
       if (!m) continue;
       const assets = (r.assets || []).filter(a => ASSETRE.test(String(a.name || '')));
-      const asset = assets.find(a => /-full\.zip$/i.test(String(a.name || ''))) || assets[0];
+      const fullA = assets.find(a => /-full\.zip$/i.test(String(a.name || '')));
+      const appA = assets.find(a => /-app\.zip$/i.test(String(a.name || '')));
+      /* 0.36.99: لو المحرك موجود عند المستخدم نزّل ملف الكود بس (~1.6 ميجا) بدل الكامل (23 ميجا) */
+      const asset = (enginePresent() && appA) ? appA : (fullA || assets[0]);
       rels.push({ ver: m[1], rel: r, asset: asset });
     }
     if (!rels.length) throw new Error('مفيش إصدارات للبرنامج على GitHub');
@@ -303,6 +308,7 @@ function makeUpdater(ctx) {
     const out = {
       current: APP_VER, latest: best.ver, newer: vcmp(best.ver, APP_VER) > 0, stable: true,
       url: best.asset.browser_download_url, size: best.asset.size,
+      kind: /-app\.zip$/i.test(String(best.asset.name || '')) ? 'app' : 'full',
       digest: best.asset.digest ? String(best.asset.digest).replace(/^sha256:/, '') : '',
       notes: String(best.rel.body || '').slice(0, 1200), at: best.rel.published_at || '',
       stableAt: st.at || ''
