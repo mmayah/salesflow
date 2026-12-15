@@ -224,10 +224,26 @@ if (process.argv.includes('--zip')) {
     fs.copyFileSync(z7r, path.join(stage, '7zr.exe'));
   }
   const zipName = 'El-Nahas-Server-' + VER + (full ? '-full' : '') + '.zip';
+  /* 0.36.98: ملف تحديث صغير للكود بس — من غير المحرك (node.7z) وأداة فكّه والمصدر.
+     الـupdater بيجرّبه الأول لما يكون المحرك موجود عند المستخدم، فالتحديث بيبقى ~2 ميجا بدل 23. */
   try {
     execFileSync('zip', ['-r', '-q', path.join(dist, zipName), 'El-Nahas-Server'], { cwd: dist });
     const sz = (fs.statSync(path.join(dist, zipName)).size / 1048576).toFixed(2);
     console.log('✔ ' + path.join(dist, zipName) + '  (' + sz + ' MB)');
+    try {
+      const appDir = path.join(dist, 'app-only');
+      fs.rmSync(appDir, { recursive: true, force: true });
+      fs.mkdirSync(appDir, { recursive: true });
+      fs.cpSync(stage, path.join(appDir, 'El-Nahas-Server'), {
+        recursive: true,
+        filter: (src) => !/[\\/]node\.7z$/.test(src) && !/[\\/]7zr\.exe$/.test(src) && !/[\\/]source([\\/]|$)/.test(src)
+      });
+      const appZip = 'El-Nahas-Server-' + VER + '-app.zip';
+      execFileSync('zip', ['-r', '-q', path.join(dist, appZip), 'El-Nahas-Server'], { cwd: appDir });
+      const asz = (fs.statSync(path.join(dist, appZip)).size / 1048576).toFixed(2);
+      console.log('✔ ' + path.join(dist, appZip) + '  (' + asz + ' MB)');
+      fs.rmSync(appDir, { recursive: true, force: true });
+    } catch (e) { console.log('ℹ ملف التحديث الصغير مش اتعمل: ' + e.message); }
   } catch (e) {
     console.log('ℹ لا توجد zip هنا — ارفع الفولدر ' + stage);
   }
