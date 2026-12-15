@@ -1,9 +1,22 @@
 /* sw.js — كاش الواجهة عشان البرنامج يفتح أسرع ويتثبت على الموبايل.
-   بيانات المرضى مش بتتخزن هنا: البرنامج بيقرا ويكتب على السيرفر بس. */
-const CACHE = 'nahhas-shell-v1';
-self.addEventListener('install', () => { self.skipWaiting(); });
+   بيانات المرضى مش بتتخزن هنا: البرنامج بيقرا ويكتب على السيرفر بس.
+   0.36.86: اسم الكاش بيتغيّر مع كل إصدار (من version.json) — أي كاش قديم يتمسح لوحده. */
+const CACHE_BASE = 'nahhas-shell-';
+let CACHE = CACHE_BASE + 'v2';
+self.addEventListener('install', e => {
+  e.waitUntil((async () => {
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      const j = await r.json();
+      if (j && j.ver) CACHE = CACHE_BASE + String(j.ver);
+    } catch (_) { }
+    await self.skipWaiting();
+  })());
+});
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k.indexOf(CACHE_BASE) === 0 && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;

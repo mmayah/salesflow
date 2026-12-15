@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.85';
+const APP_VER='0.36.86';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -8436,6 +8436,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  let h=tickSettingsBox(s);
  h+='<h3>🔄 تحديث البرنامج</h3><div class=panel id=upd-box>'
  +'<div class=hint>النسخة الحالية: <b>v'+APP_VER+'</b> — '+(updIsServer()?'نسخة السيرفر':'نسخة الويب (GitHub Pages)')+'</div>'
+ +'<div class=hint>الملف المحمّل: <span dir=ltr id=upd-file>'+esc(updFileTxt())+'</span> · آخر نسخة على السيرفر: <span dir=ltr id=upd-latest>…</span></div>'
  +'<div class=hint>لا توجد أي تحديث أوتوماتيك — البرنامج يتحقق وينزّل فقط عند الضغط على الزر، ولا يعرض غير النسخ المعلّمة «مستقرة».</div>'
  +'<div id=upd-res style="margin-top:8px">'+(canAct('updateSys')?'<button class="add sm" onclick="updCheck()">🔍 تحقق من التحديث</button>':'<span class=hint>التحديث للمدير فقط.</span>')+'</div>'
  +'<div id=upd-info style="margin-top:10px"></div>'
@@ -10486,18 +10487,39 @@ window.updCheck=async()=>{
    +(r.reason?'<div class=hint>'+esc(String(r.reason))+'</div>':'')
    +'<div class=hint>النسخة الذي عندك: v'+esc(r.current||APP_VER)+'</div>'
    +'<button class="add sm grey" onclick="updCheck()">تحقق تاني</button>';return}
+ updLatestSet(r.latest||'');
  if(!r.newer){
   box.innerHTML='<div class=okbox>انت على آخر نسخة معتمدة ✅ (v'+esc(r.current||APP_VER)+')</div>'
    +(r.latest?'<div class=hint>آخر نسخة معتمدة متاحة: v'+esc(r.latest)+'</div>':'')
+   +'<div class=hint>الملف المحمّل: <span dir=ltr>'+esc(updFileTxt())+'</span></div>'
    +'<button class="add sm grey" onclick="updCheck()">تحقق تاني</button>';return}
  box.innerHTML='<div class=updbox>⬆ توجد نسخة جديدة: <b>v'+esc(r.latest)+'</b> (انت على v'+esc(r.current||APP_VER)+')</div>'
+  +'<div class=hint>الملف المحمّل: <span dir=ltr>'+esc(updFileTxt())+'</span> · آخر نسخة على السيرفر: <span dir=ltr>'+esc(r.latest||'—')+'</span></div>'
   +(updIsServer()&&canAct('updateSys')
     ?'<div class=hint>التحديث بيعمل نسخة احتياطية من البيانات الأول، وبعدها بينزّل النسخة الجديدة ويفتح البرنامج تلقائيًا.</div>'
      +'<button class="add sm" onclick="updApply()">⬇ حدّث الآن</button>'
     :'<div class=hint>اقفل الصفحة وافتحها تاني، أو اضغط:</div><button class="add sm" onclick="updReload()">🔄 حدّث الصفحة</button>')
   +'<button class="add sm grey" onclick="updCheck()">تحقق تاني</button>';
 };
-window.updReload=()=>{try{location.reload()}catch(e){}};
+/* 0.36.86: إعادة تحميل بمسار جديد — الكاش القديم مش هيقدر يخدم الصفحة */
+window.updReload=()=>{try{location.replace(location.pathname+'?u='+Date.now())}catch(e){try{location.reload()}catch(_){}}};
+function updFileTxt(){try{const sc=[...document.scripts].map(x=>x.src).filter(x=>/app\.js/.test(x))[0]||'';
+ const m=/app\.js\?v=([^&]+)/.exec(sc);return m?('app.js?v='+m[1]):(sc?sc.split('/').pop():'—')}catch(e){return '—'}}
+function updLatestSet(v){const el=document.getElementById('upd-latest');if(el)el.textContent=v||'—'}
+/* 0.36.86: لو الصفحة المحمّلة أقدم من النسخة المنشورة — تنبيه ظاهر مش صامت */
+window.updStaleWatch=async()=>{
+ if(updIsServer())return;
+ let j=null;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;j=await r.json()}catch(e){return}
+ const latest=String((j&&j.ver)||'');if(!latest)return;
+ updLatestSet(latest);
+ if(verCmp(latest,APP_VER)<=0){const b=document.getElementById('nh-stale');if(b)b.remove();return}
+ let b=document.getElementById('nh-stale');
+ if(!b){b=document.createElement('div');b.id='nh-stale';b.className='noprint';
+  b.style.cssText='position:sticky;top:0;z-index:9999;background:#B42318;color:#fff;padding:10px 14px;text-align:center;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)';
+  document.body.insertBefore(b,document.body.firstChild)}
+ b.innerHTML='⚠ لسه على نسخة قديمة (v'+esc(APP_VER)+') — النسخة المنشورة v'+esc(latest)+'. امسح الكاش (Ctrl+Shift+R) أو اقفل التطبيق وافتحه من جديد. '
+  +'<button class="add sm" style="margin-inline-start:10px" onclick="updReload()">🔄 حدّث الصفحة</button>'};
+try{window.addEventListener('load',()=>{setTimeout(()=>{try{updStaleWatch()}catch(e){}},1800)})}catch(e){}
 window.updApply=async()=>{
  if(!updIsServer())return updReload();
  if(!canAct('updateSys'))return toast('التحديث للمدير فقط');
@@ -11610,7 +11632,7 @@ function pwaPanel() {
       : '<div class=hint>إن لم يظهر الزر: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية».</div>');
 }
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => { try { navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { } });
+  window.addEventListener('load', () => { try { navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(() => { }); } catch (e) { } });
 }
 
 /* ================= الإعدادات مقسّمة أقسام (0.35.3) =================
