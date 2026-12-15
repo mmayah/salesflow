@@ -423,7 +423,7 @@ const ACT_DEF=[['expApprove','اعتماد مصروف'],['periodClose','فتح/�
 const ROLES={
  reception:{label:'استقبال',pages:['today','chat','patients','queue','board','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd','chargeAdd','admit']},
  doctor:{label:'دكتور',pages:['today','chat','patients','queue','inpatient','er','or','orders','pharmacy'],acts:['chatUse','patientEdit','admit','erIntake','orBook','orderAdd','labVerify','noteAdd','orManage','rxNew','medEdit','chargeAdd','incEdit','reqNew']},
- nurse:{label:'تمريض',pages:['today','chat','patients','queue','inpatient','er','orders','stock','materials'],acts:['chatUse','patientEdit','orderAdd','issueDept','labDraw','vitalAdd','medGive','noteAdd','handover','custodyEdit','incEdit','reqNew']},
+ nurse:{label:'تمريض',pages:['today','chat','patients','queue','inpatient','er','orders','stock'],acts:['chatUse','patientEdit','orderAdd','issueDept','labDraw','vitalAdd','medGive','noteAdd','handover','custodyEdit','incEdit','reqNew']},
  pharmacist:{label:'صيدلي',pages:['today','chat','patients','stock','pharmacy','invoices'],acts:['chatUse','stockEdit','rxNew','rxDispense','pharmReturn','countDo','custodyEdit','refund']},
  lab:{label:'فني معمل',pages:['today','chat','patients','orders','lab'],acts:['chatUse','labDraw','labResult','orderAdd']},
  radiology:{label:'فني أشعة',pages:['today','chat','patients','orders'],acts:['chatUse','labDraw','labResult','orderAdd']},
@@ -635,6 +635,28 @@ const clearSession=()=>localStorage.removeItem(SKEY);
 function curUser(){const s=session();if(!s)return null;const us=usersStore();
  const u=us.users.find(x=>x.u===s.u);if(!u||u.disabled)return null;return u}
 const isAdmin=()=>{const u=curUser();return !!(u&&(u.role==='admin'||u.role==='dev'))};   /* 0.36.100: المطور أعلى صلاحية */
+/* 0.36.134: الدكتور يرى مرضاه فقط — بنربط حساب المستخدم بسجل الطبيب بالاسم أو بالمعرّف */
+function curDocId(){
+ try{
+  const u=curUser();if(!u||u.role!=='doctor')return 0;
+  const s=store(),ds=s.doctors||[];
+  if(u.docId&&ds.some(d=>+d.id===+u.docId))return +u.docId;
+  const byName=ds.find(d=>String(d.name||'').trim()===String(u.name||'').trim());
+  if(byName)return +byName.id;
+  return 0;
+ }catch(e){return 0}
+}
+/* هل المريض ده من مرضى الدكتور الحالي؟ (له موعد أو تنويم أو عملية معه) */
+function patOfDoc(s,pid){
+ const doc=curDocId();if(!doc)return true;
+ const nm=String(((s.doctors||[]).find(d=>+d.id===doc)||{}).name||'');
+ return (s.appts||[]).some(a=>+a.patient===+pid&&+a.doctor===doc)
+  ||(s.admissions||[]).some(a=>+a.patient===+pid&&String(a.doctor||'').trim()===nm)
+  ||(s.surgeries||[]).some(a=>+a.patient===+pid&&String(a.surgeon||'').trim()===nm);
+}
+function patsVisible(s){const list=(s.patients||[]).filter(p=>!p.deleted);
+ if(!curDocId())return list;
+ return list.filter(p=>patOfDoc(s,p.id));}
 function canPage(p){const u=curUser();if(!u)return false;
  /* 0.36.93: صفحة إعدادات المطور (GAMA SOLUTIONS) لحساب المطور بس — مش للمدير ولا أي دور تاني */
  if(p==='devset')return u.role==='dev';   /* 0.36.100: صفحة المطور للمطور بس — المدير مش بيشوفها */
@@ -6498,7 +6520,8 @@ function VReception(){
    return '<div class=qclinic><div class=qch><b>'+esc(c.name)+'</b><span class=hint>'+w.length+' منتظر · '+cl.length+' بينادي</span></div>'
     +(cl.length?'<div class=qcalled>🔔 بينادي: <b>'+esc((pat(s,cl[0].patient)||{}).name||'')+'</b></div>':'')
     +w.map(a=>{const p=pat(s,a.patient)||{};const mins=recMins(a.time);
-     return '<div class=invrow><span class=no>#'+esc(a.no||'')+'</span><span class=m><b>'+esc(p.name||'')+'</b><br><small dir=ltr>'+esc(p.phone||'')+'</small></span>'
+     return '<div class=invrow><span class=no>#'+esc(a.no||'')+'</span><span class=m><b>'+esc(p.name||'')+'</b><br><small dir=ltr>'+esc(p.phone||'')+'</small>'
+      +(a.by?'<br><small>سجّل الوصول: '+esc(a.by)+'</small>':'')+'</span>'
       +'<span class="tag '+(mins>30?'off':'')+'">'+mins+' دقيقة</span>'
       +'<button class="add sm" onclick="go(\'patient-'+a.patient+'\')">الملف</button></div>'}).join('')
     +'</div>'}).join(''):'<p class=hint>لا توجد عيادات معرّفة.</p>';
@@ -6615,7 +6638,10 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
 let patQ='',patGov='',patMarkaz='',patSubsOnly=0;
 function VPatients(){const s=store();
  const q=patQ.trim().toLowerCase();
+ /* 0.36.134: الدكتور يرى مرضاه فقط في القائمة؛ والبحث بيجيب أي مريض ببيانات أساسية */
+ const _docOnly=!!curDocId();
  let list=s.patients.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));
+ if(_docOnly&&!patQ.trim())list=list.filter(p=>patOfDoc(s,p.id));
  if(patGov)list=list.filter(p=>p.gov===patGov);
  if(patMarkaz)list=list.filter(p=>p.markaz===patMarkaz);
  const _subOf=pid=>(store().subs||[]).find(m=>!m.deleted&&+m.patient===+pid&&ctStatus(m)!=='canceled')||null;
@@ -6684,6 +6710,15 @@ function patVisitSummary(s,p){
   +'</div></div></div>';
  return h;
 }
+/* 0.36.134: قفل ملف المريض — لو مفتوح عند موظف تاني بيظهر تنبيه بدل ما نكتب فوق شغله */
+const _lockAsked={};
+function lockPatientFile(pid){
+ try{
+  if(!pid||!window.NH||!NH.lock||_lockAsked[pid])return;
+  _lockAsked[pid]=1;
+  NH.lock('patients',pid).then(r=>{if(r&&r.locked){window.__lockBy={id:+pid,by:r.by};try{render()}catch(e){}}});
+ }catch(e){}
+}
 function VPatient(id){const s=store();const isNew=!id;
  const p=isNew?null:pat(s,id);
  if(!isNew&&!p)return '<p class=hint>المريض غير موجود. <a href="#" onclick="go(\'patients\');return false">رجوع</a></p>';
@@ -6692,6 +6727,7 @@ function VPatient(id){const s=store();const isNew=!id;
  const centers=((s.govs.find(g=>g.name===d.gov)||{}).centers||[]);
  let h='<div class=crumb><a href="#" onclick="go(\'patients\');return false">← المرضى</a></div>';
  if(!isNew){
+  lockPatientFile(p.id);
   const bal=patBalance(s,p.id),invs=patInvs(s,p.id),appts=patAppts(s,p.id),moves=(s.moves||[]).filter(m=>m.patient===p.id);
   const _ovAdm=(s.admissions||[]).filter(x=>+x.patient===+p.id&&x.dischargeOverride)
    .sort((a,b)=>String(b.dateOut||'').localeCompare(String(a.dateOut||''))||(+b.id-+a.id))[0];
@@ -6701,6 +6737,7 @@ function VPatient(id){const s=store();const isNew=!id;
    +(p.sex?'<span>'+esc(p.sex)+'</span>':'')+(age(p.birth)?'<span>'+age(p.birth)+' سنة</span>':'')
    +(locTxt(p)?'<span>📍 '+esc(locTxt(p))+'</span>':'')+(ctFor(s,p.id)?(()=>{const _m=ctFor(s,p.id),_st=ctStateTxt(s,_m),_d=ctDue(s,_m);
    return '<span class="'+(_st.cls==='ok'?'ok':'over')+'">🎫 '+esc(ctTypeName(s,_m.type)||'عضوية')+' · '+esc(_st.t)+' · '+esc(_m.no||'')+(_d.due>0?' · مستحق '+num(_d.due)+' ج':'')+'</span>'})():'')+(bal>0?'<span class=over>عليه <b>'+num(bal)+'</b> ج</span>':(bal<0?'<span class=ok>له رصيد <b>'+num(-bal)+'</b> ج</span>':''))+'</div></div></div>';
+  try{if(window.__lockBy&&+window.__lockBy.id===+p.id)h+='<div class=panel style="border-color:#B7791F;background:rgba(183,121,31,.08)"><b>⚠ هذا الملف مفتوح عند '+esc(window.__lockBy.by||'')+'</b><p class=hint>لا يمكن حفظ تعديلات عليه في الوقت نفسه — يمكنك الاطلاع فقط.</p></div>'}catch(e){}
   h+=dischOverrideCard(s,_ovAdm);
   /* 0.36.116: كارت تأكيد الحجز بعد الحجز مباشرة */
   try{

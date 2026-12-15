@@ -466,6 +466,9 @@
     online: function () { return mode === 'ok' || mode === 'work'; },
 
     save: function (s) { if (s) S = s; flush(120); },
+    /* 0.36.134: قفل السجل المفتوح للتعديل */
+    lock: function (coll, id) { return req('/api/lock', { method: 'POST', body: JSON.stringify({ coll: coll, id: id }) }).catch(function () { return null; }); },
+    unlock: function (coll, id) { return req('/api/unlock', { method: 'POST', body: JSON.stringify({ coll: coll, id: id }) }).catch(function () { return null; }); },
 
     /* 0.10.0 — تحديث البرنامج */
     hello: async function () { return await req('/api/hello', { timeout: 6000 }); },

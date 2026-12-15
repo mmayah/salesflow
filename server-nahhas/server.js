@@ -978,6 +978,10 @@ function filterState(u, stObj) {
   if (mods) out.cfg = Object.assign({}, stObj.cfg || {}, { mods: mods });
   return out;
 }
+/* 0.36.134: أقفال السجلات المفتوحة للتعديل (في الذاكرة — بتفك بالحفظ أو الخروج أو 5 دقايق سكون) */
+const LOCKS = new Map();
+const LOCK_TTL = 5 * 60 * 1000;
+function lockGet(k) { const r = LOCKS.get(k); if (!r) return null; if (Date.now() - r.at > LOCK_TTL) { LOCKS.delete(k); return null; } return r; }
 const service = makeService({ ROOT: ROOT, DATA: DATA, log: log });
 
 function fullState() {
@@ -1610,6 +1614,30 @@ async function handleApi(req, res, url) {
     });
   }
   if (p === '/api/address') return send(res, 200, { ok: true, lan: lanAddresses(), port: (server.address() || {}).port || PORT0 });
+
+  /* ---------- 0.36.134: قفل السجل — «مفتوح عند فلان» لمنع الكتابة فوق شغل بعض ---------- */
+  if (p === '/api/lock' && m === 'POST') {
+    const b = await readBody(req);
+    const coll = String(b.coll || ''), id = +b.id || 0;
+    if (!coll || !id) return send(res, 400, { ok: false, error: 'السجل غير محدد' });
+    const key = coll + ':' + id;
+    const cur = lockGet(key);
+    if (cur && String(cur.u) !== String(a.u.u)) return send(res, 200, { ok: false, locked: true, by: cur.name || cur.u, at: cur.at });
+    LOCKS.set(key, { u: a.u.u, name: a.u.name || a.u.u, at: Date.now() });
+    return send(res, 200, { ok: true, locked: false });
+  }
+  if (p === '/api/unlock' && m === 'POST') {
+    const b = await readBody(req);
+    const key = String(b.coll || '') + ':' + (+b.id || 0);
+    const cur = LOCKS.get(key);
+    if (cur && String(cur.u) === String(a.u.u)) LOCKS.delete(key);
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/locks' && m === 'GET') {
+    const out = {};
+    for (const [k, v] of LOCKS) { if (Date.now() - v.at > LOCK_TTL) { LOCKS.delete(k); continue; } out[k] = { by: v.name, at: v.at }; }
+    return send(res, 200, { ok: true, locks: out });
+  }
 
   if (p === '/api/state') return send(res, 200, { ok: true, version: getVer(), state: filterState(a.u, fullState()), lan: lanAddresses(), port: (server.address() || {}).port || PORT0,
     /* 0.36.130: المجموعات اللي المستخدم ده يقدر يكتب فيها — العميل بيبعت الفروق عليها بس */
