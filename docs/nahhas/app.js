@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.106';
+const APP_VER='0.36.107';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2079,6 +2079,12 @@ function bkDec(str){const s=String(str||'').toUpperCase().replace(/[^0-9A-Z]/g,'
  return out.length?new Uint8Array(out):null}
 const bkFmt=c=>String(c||'').replace(/(.{5})(?=.)/g,'$1-');
 const bkSetUp=()=>!!localStorage.getItem(BKK);
+/* 0.36.107: مفتاح الجهاز بيتعمل لوحده أول مرة — مفيش باسورد على المستخدم، والاسترجاع بيمشي لوحده */
+function bkAutoKey(){let k=bkKeyLocal();if(k)return k;
+ k=crypto.getRandomValues(new Uint8Array(32));   /* AES-256 */
+ localStorage.setItem(BKK,bkB64(k));
+ try{if(!localStorage.getItem(BKC))localStorage.setItem(BKC,bkEnc(k))}catch(e){}
+ return k}
 const bkKeyLocal=()=>{const k=localStorage.getItem(BKK);if(!k)return null;try{const b=bkUnb64(k);return b&&b.length?b:null}catch(e){return null}};
 async function bkPwBits(pass,salt,iter){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pass)),'PBKDF2',false,['deriveBits']);
  return crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:+iter||BKITER,hash:'SHA-256'},km,256)}
@@ -2169,9 +2175,8 @@ window.bkChangePass=async()=>{
 /* التصدير: تلقائي بمفتاح الجهاز، من غير أي سؤال */
 window.backupNow=async()=>{
  if(!bkHasCrypto())return warn('التشفير محتاج البرنامج يفتح من https أو localhost أو من نسخة الديسكتوب. النسخة غير المشفّرة اتلغت لحماية بيانات المرضى.','النسخة المشفّرة');
- if(!bkSetUp())return warn('اعمل إعداد النسخة المشفّرة الأول: كلمة سر واحدة + كود استرجاع.','النسخة المشفّرة');
- const rawKey=bkKeyLocal();
- if(!rawKey)return warn('مفتاح التشفير مش موجود على الجهاز. اعمل إعداد من جديد.','النسخة المشفّرة');
+ const rawKey=bkAutoKey();
+ if(!rawKey)return warn('مفتاح التشفير مش موجود على الجهاز.','النسخة المشفّرة');
  const key=await bkImpKey(rawKey,['encrypt']);
  const s=store(),u=localStorage.getItem('nahhas.users')||'';
  let users=null;try{users=u?JSON.parse(u):null}catch(e){}
@@ -2189,6 +2194,25 @@ window.backupNow=async()=>{
 window.backupRestore=async ev=>{
  const f=ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;
  const clear=()=>{try{ev.target.value=''}catch(e){}};
+ /* 0.36.107: نسخة السيرفر — الملف بيترفع للسيرفر ويفكه بمفتاحه، من غير أي باسورد */
+ if(window.NH&&NH.restoreUpload){
+  let buf=null;try{buf=await f.arrayBuffer()}catch(e){}
+  if(!buf){clear();return warn('مش عارف أقرأ الملف','النسخة')}
+  const go2=async key=>{
+   try{const r=await NH.restoreUpload(buf,key);clear();toast('تم الاسترجاع — نسخة البيانات '+(r.version||''));
+     setTimeout(()=>{try{location.reload()}catch(e){}},1200);return true}
+   catch(e){
+    if(e.needKey&&!key){
+      const ok=await ask('النسخة دي مشفرة ومفتاح السيرفر مش بيفتحها (يعني جاية من جهاز/تنصيب تاني).\n\nعندك مفتاح استرجاع؟','فتح النسخة','عندي مفتاح');
+      if(!ok){clear();return true}
+      const k=await prompt2('الصق مفتاح الاسترجاع (اللي اتحفظ في صفحة GAMA)','');
+      if(k===null){clear();return true}
+      return await go2(String(k).trim());
+    }
+    clear();warn((e&&e.message)||'الاسترجاع ماحصلش','النسخة');return true;
+   }};
+  return await go2('');
+ }
  let p=null;try{p=JSON.parse(await f.text())}catch(e){}
  if(!p||typeof p!=='object'){clear();return warn('هذا الملف ليس نسخة من البرنامج','النسخة')}
  if(p.enc==='AES-GCM'){
@@ -11898,6 +11922,73 @@ window.devPassSave=async ev=>{ev.preventDefault();
  toast('اتغيرت كلمة السر ✅');
  setTimeout(()=>{try{clearSession()}catch(e){}setTimeout(()=>{try{location.reload()}catch(e){}},200)},900);
 };
+/* 0.36.107: مفتاح الاسترجاع — بيتعرض مرة واحدة بس، وبعدها يتولّد جديد لو ضاع */
+function bkKeyPanel(){
+ const web=!(window.NH&&NH.bkKeyStatus);
+ return '<div class=panel><b>\u{1F511} مفتاح الاسترجاع (تشفير النسخ الاحتياطية)</b>'
+  +'<p class=hint>كل نسخة احتياطية بتطلع من البرنامج (محلية · فلاشة · إيميل · تنزيل) بتتكتب مشفرة بمفتاح على السيرفر. '
+  +'الاسترجاع من جوه البرنامج بيفك التشفير لوحده — مفيش باسورد على حد.</p>'
+  +'<p class=hint>مفتاح الاسترجاع ده بيفتح أي نسخة على أي جهاز لو الجهاز أو البرنامج ضاع. بيتعرض <b>مرة واحدة بس</b> — اطبعه أو احفظه على ورق في مكان آمن.</p>'
+  +'<div id=bkkeybox><p class=hint>بيحمّل…</p></div></div>';
+}
+window.loadBkKey=async()=>{
+ const box=document.getElementById('bkkeybox');if(!box)return;
+ if(!(window.NH&&NH.bkKeyStatus)){box.innerHTML='<button class="add sm" onclick="bkKeyWeb()">اعرض مفتاح الاسترجاع</button>';return}
+ const st=await NH.bkKeyStatus();
+ if(!st||!st.ok){box.innerHTML='<p class=hint>مش عارف أقرأ حالة المفتاح دلوقتي.</p>';return}
+ box.innerHTML=(st.shown
+   ?'<p class=hint>✅ المفتاح الأساسي اتعرض قبل كده ('+esc(String(st.createdAt||'').slice(0,10))+') ومش بيتعرض تاني. لو ضاع، ولّد مفتاح جديد — النسخ القديمة هتفضل تتفتح بالمفتاح القديم.</p>'
+   :'<p class=hint>المفتاح لسه مااتعرضش. اعرضه دلوقتي مرة واحدة.</p>')
+  +'<div class=fbtns>'
+  +(st.shown?'':'<button class="add sm" onclick="bkKeyShow()">🔑 اعرض مفتاح الاسترجاع</button>')
+  +'<button class="add sm grey" onclick="bkKeyRegen()">♻ توليد مفتاح جديد</button></div>';
+};
+window.bkKeyShow=async()=>{
+ const r=await NH.bkKeyShow();
+ if(!r||!r.ok)return warn((r&&r.error)||'مش عارف أعرض المفتاح','مفتاح الاسترجاع');
+ bkKeyPresent(r.key,'مفتاح الاسترجاع — اتعرض مرة واحدة ومش هيتعرض تاني');
+};
+window.bkKeyRegen=async()=>{
+ const ok=await ask('توليد مفتاح جديد: المفتاح القديم بيتحفظ في السلسلة فالنسخ القديمة تفضل تتفتح، بس أي حد معاه المفتاح القديم يفضل يقدر يفتح النسخ القديمة.\n\nالنسخ الجديدة هتتشفّر بالمفتاح الجديد. تكمل؟','مفتاح استرجاع جديد','ولّد');
+ if(!ok)return;
+ const w=await prompt2('اكتب كلمة: جديد');
+ if(w===null)return;
+ const r=await NH.bkKeyRegen(String(w).trim());
+ if(!r||!r.ok)return warn((r&&r.error)||'مش عارف أولّد مفتاح','مفتاح الاسترجاع');
+ bkKeyPresent(r.key,'مفتاح استرجاع جديد — اتعرض مرة واحدة ومش هيتعرض تاني');
+};
+window.bkKeyWeb=async()=>{
+ if(!bkHasCrypto())return warn('التشفير محتاج البرنامج يفتح من https أو localhost','مفتاح الاسترجاع');
+ if(localStorage.getItem('nahhas.bkshown')==='1'&&!confirm('المفتاح اتعرض قبل كده. تعرضه تاني؟ (لو حد شافه، ولّد مفتاح جديد من نسخة السيرفر)'))return;
+ bkAutoKey();
+ const code=localStorage.getItem(BKC)||bkEnc(bkKeyLocal());
+ localStorage.setItem('nahhas.bkshown','1');
+ bkKeyPresent(bkFmt(code),'مفتاح الاسترجاع (نسخة الويب)');
+};
+window.bkKeyPresent=(key,title)=>{
+ const k=String(key||'');
+ const body='<div dir=ltr style="font:700 18px/2 monospace;letter-spacing:1px;background:#f6f7fb;border:1px solid #dde2ee;border-radius:10px;padding:14px;word-break:break-all">'+esc(k)+'</div>'
+  +'<p class=hint style="margin-top:10px">اكتبه على ورق أو اطبعه وحطه في مكان آمن — بيه تنفتح أي نسخة احتياطية على أي جهاز.</p>'
+  +'<div class=fbtns><button class="add sm" onclick="bkKeyTxt()">⬇ نزّل ملف نصي</button>'
+  +'<button class="add sm grey" onclick="bkKeyPrint()">🖨 اطبع</button></div>';
+ window._bkKey=k;window._bkTitle=title||'مفتاح الاسترجاع';
+ try{Swal.fire({title:esc(window._bkTitle),html:body,width:640,confirmButtonText:'تمام'})}catch(e){warn(k,window._bkTitle)};
+};
+window.bkKeyTxt=()=>{
+ const k=window._bkKey||'';
+ const txt='مستشفى النحاس التخصصي — مفتاح استرجاع النسخ الاحتياطية\n\n'+k+'\n\nتاريخ الطباعة: '+new Date().toLocaleString('ar-EG')+'\n\nبيه تنفتح أي نسخة احتياطية مشفرة على أي جهاز. احفظه في مكان آمن.\n';
+ bkSave(new Blob([txt],{type:'text/plain;charset=utf-8'}),'nahhas-recovery-key.txt');
+};
+window.bkKeyPrint=()=>{
+ const k=window._bkKey||'';
+ const html=PRINT.doc({title:'مفتاح استرجاع النسخ الاحتياطية',sub:(store().cfg||{}).name||'',
+  meta:['التاريخ: '+fdate(TODAY())],
+  body:'<div class=sec><h4>المفتاح</h4><p dir=ltr style="font:700 20px/2 monospace;letter-spacing:2px;word-break:break-all">'+esc(k)+'</p></div>'
+   +'<div class=sec><h4>تعليمات</h4><p>المفتاح ده بيفتح أي نسخة احتياطية مشفرة على أي جهاز. يُحفظ في مكان آمن بعيد عن جهاز السيرفر.</p>'
+   +'<p>الاسترجاع العادي من جوه البرنامج مش محتاج المفتاح — المفتاح للطوارئ فقط.</p></div>'});
+ accPrint(html,'مفتاح الاسترجاع');
+};
+setTimeout(()=>{try{loadBkKey()}catch(e){}},60);
 function VDevSet(){
  setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
  const u=curUser();
@@ -11908,6 +11999,8 @@ function VDevSet(){
   +'<div class=gama-sub>كل الإعدادات الحساسة في مكان واحد — للمطور فقط</div></div>';
  h+='<div class=panel style="border-color:#B42318"><b>🔒 إعدادات حساسة — للمطور فقط</b>'
   +'<p class=hint>الإيميل والنسخ على السحابة والسيرفر والتحديث والتشفير ودخول الأجهزة. الصفحة دي مش ظاهرة لمدير المستشفى ولا لأي مستخدم تاني، والسيرفر بيرفض أي قراءة أو حفظ ليها من غير حساب المطور — حتى لو حد ناداها على طول.</p></div>';
+ h+=bkKeyPanel();
+ setTimeout(()=>{try{loadBkKey()}catch(e){}},40);
  h+=devPassPanel();
  h+=parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد أقسام حساسة معروضة الآن.</p></div>';
  return h}

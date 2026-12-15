@@ -499,6 +499,40 @@
       }
     },
 
+    /* 0.36.107: تنزيل نسخة احتياطية مشفرة من السيرفر (المفتاح على السيرفر — مفيش باسورد على المستخدم) */
+    backupFile: async function () {
+      var h = {}; if (TOKEN) h['Authorization'] = 'Bearer ' + TOKEN;
+      var r = await fetch('/api/backup', { method: 'GET', headers: h, cache: 'no-store' });
+      if (!r.ok) { var j = null; try { j = await r.json(); } catch (e) {} throw new Error((j && (j.error || j.msg)) || ('HTTP ' + r.status)); }
+      var b = await r.blob();
+      var cd = r.headers.get('content-disposition') || '';
+      var m = /filename="([^"]+)"/.exec(cd);
+      return { blob: b, name: (m && m[1]) || ('nahhas-backup-' + Date.now() + '.nhbak'), size: b.size };
+    },
+    /* 0.36.107: استرجاع ملف نسخة مشفرة — بمفاتيح السيرفر، أو بمفتاح الاسترجاع لو المستخدم لصقه */
+    restoreUpload: async function (buf, reckey) {
+      var h = { 'Content-Type': 'application/octet-stream' };
+      if (TOKEN) h['Authorization'] = 'Bearer ' + TOKEN;
+      if (reckey) h['x-nh-reckey'] = String(reckey);
+      var r = await fetch('/api/restore', { method: 'POST', headers: h, body: buf, cache: 'no-store' });
+      var j = null; try { j = await r.json(); } catch (e) {}
+      if (!r.ok || !(j && j.ok)) {
+        var er = new Error((j && (j.error || j.msg)) || ('HTTP ' + r.status));
+        er.status = r.status; er.body = j; er.needKey = !!(j && j.needKey);
+        throw er;
+      }
+      return j;
+    },
+    bkKeyStatus: async function () { try { return await req('/api/bk/key'); } catch (e) { return null; } },
+    bkKeyShow: async function () {
+      try { return await req('/api/bk/key/show', { method: 'POST', body: '{}' }); }
+      catch (e) { return { ok: false, error: (e.body && e.body.error) || e.message }; }
+    },
+    bkKeyRegen: async function (word) {
+      try { return await req('/api/bk/key/regen', { method: 'POST', body: JSON.stringify({ confirm: String(word || '') }) }); }
+      catch (e) { return { ok: false, error: (e.body && e.body.error) || e.message }; }
+    },
+
     /* 0.36.106: أحداث السيرفر (تحديث/رجوع/فتح قاعدة) لمركز النشاط */
     srvAudit: async function () {
       try { var r = await req('/api/audit'); return (r && r.rows) || []; } catch (e) { return null; }

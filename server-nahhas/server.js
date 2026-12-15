@@ -43,6 +43,12 @@ try {
         for (const f of fs.readdirSync(path.join(DATA, 'backups'))) {
           const q = path.join(DATA, 'backups', f, 'nahhas.db');
           if (fs.existsSync(q)) cands.push(q);
+          if (/\.db\.nhbak$/i.test(f)) {
+            try {
+              const p = bkkey.open(fs.readFileSync(path.join(DATA, 'backups', f)));
+              if (p && p.length > 16) { const t = path.join(DATA, 'backups', '.auto-' + f + '.db'); fs.writeFileSync(t, p); cands.push(t); }
+            } catch (_) { }
+          }
         }
       } catch (_) { }
       cands.sort().reverse();
@@ -100,6 +106,8 @@ const bumpVer = () => { const v = getVer() + 1; metaSet('version', v); return v;
 
 /* ---------- النسخة المحلية اليومية (VACUUM INTO) ---------- */
 const BKD = path.join(DATA, 'backups');
+/* 0.36.107: مفتاح تشفير النسخ الاحتياطية + مفتاح الاسترجاع */
+const bkkey = require('./bkkey.js').makeKeys(DATA);
 fs.mkdirSync(BKD, { recursive: true });
 const BK_KEEP = 14;
 const BKRE = /^nahhas-\d{4}-\d{2}-\d{2}\.db$/;
@@ -148,14 +156,17 @@ function lbPrune(dir, keep) {
 }
 function lbSnapshot() {
   const day = ymd();
-  const name = 'nahhas-' + day + '.db';
+  const name = 'nahhas-' + day + '.db.nhbak';
   const dst = path.join(BKD, name);
   const tmp = path.join(BKD, '.tmp-' + Date.now() + '.db');
   try { fs.rmSync(tmp, { force: true }); } catch (_) {}
   db.exec("VACUUM INTO '" + tmp.replace(/'/g, "''") + "'");
+  /* 0.36.107: النسخة المحلية بتتكتب مشفرة دايمًا — مفيش ملف نسخة مفتوح على الجهاز */
+  const sealed = bkkey.seal(fs.readFileSync(tmp));
+  try { fs.rmSync(tmp, { force: true }); } catch (_) {}
   try { fs.rmSync(dst, { force: true }); } catch (_) {}
-  fs.renameSync(tmp, dst);
-  const size = fs.statSync(dst).size;
+  fs.writeFileSync(dst, sealed);
+  const size = sealed.length;
   metaSet('lbLast', { at: nowISO(), day: day, size: size, name: name });
   metaSet('lbLastErr', null);
   lbPrune(BKD, lbCfg().keep);
@@ -167,18 +178,13 @@ function lbCopy(dir, name) {
     if (!fs.existsSync(dir)) return { ok: false, err: 'المسار مش موجود (الفلاشة مش موصولة؟)' };
     const src = path.join(BKD, name);
     if (!fs.existsSync(src)) return { ok: false, err: 'مفيش نسخة النهاردة' };
-    const enc = bkEncCfg();
-    let outName = name, bytes = fs.statSync(src).size;
-    if (enc.on && enc.pass) {
-      outName = name + '.nhbak';
-      const buf = bk.encrypt(fs.readFileSync(src), enc.pass);
-      fs.writeFileSync(path.join(dir, outName), buf);
-      bytes = buf.length;
-    } else {
-      fs.copyFileSync(src, path.join(dir, name));
-    }
+    /* 0.36.107: أي ملف بيتنقل بره بيتنقل مشفر — لو لقينا ملف قديم مفتوح بيتقفل قبل النقل */
+    let outName = name, buf = fs.readFileSync(src);
+    if (!bkkey.isEnc(buf)) buf = bkkey.seal(buf);
+    if (!/\.nhbak$/i.test(outName)) outName += '.nhbak';
+    fs.writeFileSync(path.join(dir, outName), buf);
     lbPrune(dir, lbCfg().keep);
-    return { ok: true, file: outName, size: bytes, enc: !!(enc.on && enc.pass) };
+    return { ok: true, file: outName, size: buf.length, enc: true };
   } catch (e) { return { ok: false, err: e.message }; }
 }
 /* ---------- اختبار استرجاع حقيقي للنسخة الاحتياطية ----------
@@ -197,13 +203,23 @@ function bkVerify(name) {
   const out = { at: nowISO(), name: name || '', ok: false, err: '', tables: {}, live: {}, version: null, liveVersion: getVer() };
   try {
     if (!name || !fs.existsSync(f) || !fs.statSync(f).isFile()) { out.err = 'ملف النسخة مش موجود'; return out; }
-    const bdb = new DatabaseSync(f, { readOnly: true });
+    /* 0.36.107: النسخة بقت مشفرة — بنفكها في ملف مؤقت للفحص وبعدين بنمسحه */
+    let _read = f, _tmpv = '';
+    const _raw = fs.readFileSync(f);
+    if (bkkey.isEnc(_raw)) {
+      const _p = bkkey.open(_raw);
+      if (!_p) { out.err = 'النسخة مشفرة ومش عارف أفتحها'; metaSet('lbVerify', out); return out; }
+      _tmpv = path.join(BKD, '.verify-' + Date.now() + '.db');
+      fs.writeFileSync(_tmpv, _p); _read = _tmpv;
+    }
+    const bdb = new DatabaseSync(_read, { readOnly: true });
     const cnt = (d, t) => { try { return d.prepare('SELECT COUNT(*) n FROM ' + t).get().n; } catch (e) { return -1; } };
     for (const t of ['rec', 'users', 'meta']) { out.tables[t] = cnt(bdb, t); out.live[t] = cnt(db, t); }
     try { out.version = JSON.parse((bdb.prepare("SELECT v FROM meta WHERE k='version'").get() || {}).v || '0'); } catch (_) { out.version = 0; }
     bdb.close();
     out.ok = out.tables.rec > 0 && out.tables.users > 0 && out.tables.rec <= out.live.rec + 5;
     if (!out.ok) out.err = 'النسخة ناقصة أو مش مطابقة';
+    if (_tmpv) { try { fs.rmSync(_tmpv, { force: true }); } catch (_) { } }
   } catch (e) { out.err = e.message; }
   metaSet('lbVerify', out);
   try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'system', 'backupVerify', out.name + ' ok=' + out.ok + ' rows=' + out.tables.rec + '/' + out.live.rec + (out.err ? ' err=' + out.err : '')); } catch (_) {}
@@ -248,9 +264,13 @@ function dbRestoreFrom(file, who) {
 function bkRestoreBuf(buf, pass, who) {
   let data = buf;
   if (bk.isEnc(data)) {
-    const pw = String(pass || '') || bkEncCfg().pass;
-    if (!pw) throw new Error('الملف مشفر — اكتب كلمة سر النسخة');
-    data = bk.decrypt(data, pw);
+    const opened = bkkey.open(data, String(pass || ''));
+    if (opened) data = opened;
+    else {
+      const pw = String(pass || '') || bkEncCfg().pass;
+      if (!pw) throw new Error('الملف مشفر — محتاج مفتاح الاسترجاع');
+      data = bk.decrypt(data, pw);
+    }
   }
   if (data.length > 3 && data.slice(0, 1).toString('utf8') === '{') {
     let payload = null;
@@ -361,8 +381,9 @@ async function mailSendDaily(force) {
   }
   let buf, fname = snap.name;
   try { buf = fs.readFileSync(path.join(BKD, snap.name)); } catch (e) { return { ok: false, err: 'read: ' + e.message, parts: 0, sent: 0 }; }
-  const enc = bkEncCfg();
-  if (enc.on && enc.pass) { try { buf = bk.encrypt(buf, enc.pass); fname = snap.name + '.nhbak'; } catch (e) { log('encrypt for mail failed:', e.message); } }
+  /* 0.36.107: المرفق مشفر دايمًا — لو الملف مش مشفر لأي سبب بنقفله قبل الإرسال */
+  if (!bkkey.isEnc(buf)) buf = bkkey.seal(buf);
+  if (!/\.nhbak$/i.test(fname)) fname += '.nhbak';
   const atts = mailParts(buf, fname);
   const body = 'نسخة قاعدة بيانات سيرفر مستشفى النحاس بتاريخ ' + snap.day + '.\nالحجم: ' + Math.round(buf.length / 1024) + ' كيلو بايت.\n' + (atts.length > 1 ? 'اتبعتت على ' + atts.length + ' رسايل لأن حجمها أكبر من حد جيميل 25 ميجا.\n' : '');
   let sent = 0, err = '', errRaw = '';
@@ -1615,6 +1636,27 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok });
   }
 
+  /* 0.36.107: مفتاح تشفير النسخ الاحتياطية ومفتاح الاسترجاع — للمطور بس */
+  if (p === '/api/bk/key' && m === 'GET') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    return send(res, 200, Object.assign({ ok: true }, bkkey.status()));
+  }
+  if (p === '/api/bk/key/show' && m === 'POST') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    const r = bkkey.showOnce();
+    if (!r.ok) return send(res, 400, { ok: false, error: r.error });
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'bkKeyShow', 'عرض مفتاح الاسترجاع مرة واحدة'); } catch (_) { }
+    return send(res, 200, { ok: true, key: r.key });
+  }
+  if (p === '/api/bk/key/regen' && m === 'POST') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    const b = await readBody(req);
+    if (String((b && b.confirm) || '').trim() !== 'جديد') return send(res, 400, { ok: false, error: 'لازم تكتب كلمة: جديد' });
+    const r = bkkey.regen();
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'bkKeyRegen', 'توليد مفتاح استرجاع جديد (النسخ القديمة تفضل تتفتح)'); } catch (_) { }
+    return send(res, 200, { ok: true, key: r.key });
+  }
+
   /* 0.36.105: المطور بيغيّر كلمة سره بنفسه — لازم كلمة السر الحالية، وكل الجلسات بتتقفل بعد التغيير */
   if (p === '/api/dev/password' && m === 'POST') {
     if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
@@ -1682,14 +1724,39 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/backup' && m === 'GET') {
-    /* 0.36.93: زرار «نسخة احتياطية» متاح لأي مستخدم — بينزّل الملف على جهازه. المطور بس بياخد نسخة كاملة بالحسابات. */
+    /* 0.36.107: زرار «نسخة احتياطية» بينزّل ملف مشفر دايمًا — مفيش نسخة مفتوحة تطلع من السيرفر.
+       المطور بس بياخد نسخة كاملة بالحسابات. */
     const _full = isDev(a.u);
-    return send(res, 200, { app: 'el-nahas-hmis', ver: APP_VER, at: nowISO(), data: fullState(),
-      users: { ver: 1, users: _full ? listUsers(true).filter(u => u.role !== 'dev') : visUsers(a.u) } });
+    const payload = { app: 'el-nahas-hmis', ver: APP_VER, at: nowISO(), data: fullState(),
+      users: { ver: 1, users: _full ? listUsers(true).filter(u => u.role !== 'dev') : visUsers(a.u) } };
+    let buf;
+    try { buf = bkkey.seal(Buffer.from(JSON.stringify(payload), 'utf8')); }
+    catch (e) { return send(res, 500, { ok: false, error: 'مش عارف أشفر النسخة: ' + e.message }); }
+    const _nm = 'nahhas-backup-' + ymd() + '-' + String(Date.now()).slice(-5) + '.nhbak';
+    res.writeHead(200, {
+      'Content-Type': 'application/octet-stream', 'Content-Length': buf.length, 'Cache-Control': 'no-store',
+      'Content-Disposition': 'attachment; filename="' + _nm + '"'
+    });
+    res.end(buf);
+    return;
   }
 
   if (p === '/api/restore' && m === 'POST') {
     if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمطور بس' });
+    /* 0.36.107: ملف النسخة بيوصل خام (مشفر) — بنفكه بمفاتيح السيرفر، ولو مش عرفنا بنطلب مفتاح الاسترجاع */
+    const _ct = String(req.headers['content-type'] || '');
+    if (/octet-stream|zip|binary/i.test(_ct)) {
+      const _buf = await readRaw(req, 96 * 1024 * 1024);
+      const _rk = String(req.headers['x-nh-reckey'] || '');
+      try {
+        const r = bkRestoreBuf(_buf, _rk, a.u.u);
+        st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'restoreFile', JSON.stringify({ kind: r.kind, by: _rk ? 'recovery-key' : 'server-key', size: _buf.length }));
+        return send(res, 200, { ok: true, version: r.version, kind: r.kind });
+      } catch (e) {
+        const _need = /مشفر|مفتاح الاسترجاع|كلمة سر/.test(String(e.message));
+        return send(res, _need ? 400 : 500, { ok: false, error: e.message, needKey: _need });
+      }
+    }
     const b = await readBody(req, 96 * 1024 * 1024);
     const p2 = b.payload || b;
     try { const r = doRestore(p2, a.u.u, 'file'); return send(res, 200, { ok: true, version: r.version }); }
@@ -1965,11 +2032,15 @@ function bootDbCheck() {
 }
 /* 0.34.0: نسخة أمان عند كل إقلاع — لو حصل أي مسح بالغلط، آخر حالة معروفة موجودة على القرص */
 if (!process.argv.includes('--close-run')) try {
-  const bootName = 'startup-' + ymd() + '-' + String(Date.now()).slice(-6) + '.db';
+  /* 0.36.107: نسخة الإقلاع بقت مشفرة زي كل النسخ — مفيش ملف قاعدة مفتوح في فولدر النسخ */
+  const bootName = 'startup-' + ymd() + '-' + String(Date.now()).slice(-6) + '.db.nhbak';
   const total0 = st('SELECT COUNT(*) c FROM rec').get().c;
   if (total0 > 0) {
-    db.exec("VACUUM INTO '" + path.join(BKD, bootName).replace(/'/g, "''") + "'");
-    const list = fs.readdirSync(BKD).filter(f => /^startup-.*\.db$/.test(f)).sort();
+    const _tmp0 = path.join(BKD, '.boot-' + Date.now() + '.db');
+    db.exec("VACUUM INTO '" + _tmp0.replace(/'/g, "''") + "'");
+    fs.writeFileSync(path.join(BKD, bootName), bkkey.seal(fs.readFileSync(_tmp0)));
+    try { fs.rmSync(_tmp0, { force: true }); } catch (_) { }
+    const list = fs.readdirSync(BKD).filter(f => /^startup-.*\.db(\.nhbak)?$/.test(f)).sort();
     while (list.length > 10) { const f = list.shift(); try { fs.unlinkSync(path.join(BKD, f)); } catch (_) {} }
     log('boot snapshot', bootName, 'rows', total0);
   }
