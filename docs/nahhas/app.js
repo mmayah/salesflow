@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.95';
+const APP_VER='0.36.96';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -590,6 +590,15 @@ window.quickBackup=async()=>{
   toast('اتنزلت نسخة احتياطية على جهازك: '+name);
  }catch(e){warn('مش عارف أعمل النسخة: '+((e&&e.message)||e),'النسخة الاحتياطية')}
 };
+/* 0.36.96: خانة إنشاء حساب المطور — بتظهر بس لو السيرفر قال إن ده جهاز السيرفر نفسه ومفيش حساب مطور */
+function devInitBox(){
+ let on=false;try{on=!!(window.NH&&typeof NH.devSetup==='function'&&NH.devSetup())}catch(e){on=false}
+ if(!on)return '';
+ return '<div class=devbox><b>🛠 إنشاء حساب المطور (GAMA SOLUTIONS)</b>'
+  +'<p class=hint>مرة واحدة بس، ومن جهاز السيرفر نفسه. الباسورد 8 حروف/أرقام على الأقل — وده باسورد محمد شخصيًا، ما يتشاركش.</p>'
+  +'<form id=dev-form><input name=p type=password placeholder="باسورد المطور" autocomplete=new-password required dir=ltr>'
+  +'<input name=p2 type=password placeholder="اكتبه تاني" autocomplete=new-password required dir=ltr>'
+  +'<button class=add>إنشاء حساب المطور</button></form></div>'}
 function renderLogin(msg){const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
  const hb=document.querySelector('.hbtns');if(hb)hb.innerHTML='<span class=who>v'+APP_VER+'</span>';
  document.getElementById('app').innerHTML='<div class=gate><img src="img/logo.png" alt="" class=gate-logo>'
@@ -598,12 +607,21 @@ function renderLogin(msg){const nav=document.getElementById('nav');if(nav)nav.in
   +'<form id=lg-form><input name=u placeholder="اسم المستخدم" autocomplete=username required dir=ltr>'
   +'<input name=p type=password placeholder="كلمة السر" autocomplete=current-password required dir=ltr>'
   +'<button class=add>دخول</button></form>'
+  +devInitBox()
   +'<p class=hint>أول مرة على الجهاز ده؟ <a href="#" onclick="renderSetup();return false"><b>اعمل حساب المدير</b></a></p>'
   +quickBtn()
   +(updIsServer()
      ?'<p class=hint>الحساب والبيانات على سيرفر المستشفى — نفس الحساب بيشتغل من أي جهاز على الشبكة.</p>'
      :'<p class=hint>الحساب والبيانات تُحفظ في هذا المتصفح فقط — وليست نفس حساب نسخة السيرفر على الكمبيوتر.</p>')
   +'<p class=hint>الإصدار '+APP_VER+'</p></div>';
+ const _df=document.getElementById('dev-form');
+ if(_df)_df.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(_df);
+  const p1=String(d.get('p')||''),p2=String(d.get('p2')||'');
+  if(p1.length<8)return renderLogin('الباسورد 8 حروف/أرقام على الأقل');
+  if(p1!==p2)return renderLogin('الباسوردين مش زي بعض');
+  const r=await NH.devInit(p1);
+  if(!r||!r.ok)return renderLogin((r&&r.msg)||'مش عارف أعمل الحساب');
+  return renderLogin('تم — اتعمل حساب المطور. سجّل دخول باسم gama')};
  const f=document.getElementById('lg-form');
  f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);
   const un=String(d.get('u')||'').trim(),pw=String(d.get('p')||'');
@@ -626,6 +644,7 @@ function renderSetup(msg){const nav=document.getElementById('nav');if(nav)nav.in
   +'<input name=p type=password placeholder="كلمة السر" autocomplete=new-password required dir=ltr>'
   +'<input name=p2 type=password placeholder="كلمة السر تاني" autocomplete=new-password required dir=ltr>'
   +'<button class=add>إنشاء الحساب</button></form>'
+  +devInitBox()
   +'<p class=hint>عندك حساب بالفعل على الجهاز ده؟ <a href="#" onclick="renderLogin();return false"><b>دخول</b></a></p>'
   +quickBtn()
   +'<p class=hint>الإصدار '+APP_VER+' — بياناتك بتتحفظ على الجهاز.</p></div>';

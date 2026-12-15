@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var TK = 'nh.tk', DEVK = 'nh.dev', SKEY = 'nahhas.session';
-  var S = null, USERS = { ver: 1, users: [] }, VER = 0, SLOT = 0, NEEDSETUP = false;
+  var S = null, USERS = { ver: 1, users: [] }, VER = 0, SLOT = 0, NEEDSETUP = false, DEVREADY = false;
   var LAN = [], SPORT = 0;
   var TOKEN = localStorage.getItem(TK) || '';
   var BASE = new Map(), MB = { cfg: 'null', govs: 'null', ids: 'null' };
@@ -424,6 +424,15 @@
     },
     slot: function () { return SLOT; },
     needSetup: function () { return NEEDSETUP; },
+    /* 0.36.96: خانة إنشاء حساب المطور — السيرفر هو اللي بيقول هل مسموح (loopback + مفيش حساب مطور) */
+    devSetup: function () { return !!DEVREADY; },
+    devInit: async function (pass) {
+      try {
+        var r = await req('/api/dev/init', { method: 'POST', body: JSON.stringify({ p: String(pass || '') }) });
+        DEVREADY = false;
+        return { ok: true, u: (r && r.u) || 'gama' };
+      } catch (e) { return { ok: false, msg: (e.body && e.body.error) || e.message || 'مش عارف أعمل الحساب' }; }
+    },
     version: function () { return VER; },
     pending: hasPending,
     online: function () { return mode === 'ok' || mode === 'work'; },
@@ -546,6 +555,7 @@
       }
       if (!hello) { offlineScreen(); return; }
       NEEDSETUP = !!hello.setup;
+      DEVREADY = !!hello.devSetup;
       try { showDbWarn(hello.dbWarn); } catch (e) { }
       if (TOKEN) {
         try { await NH.loadState(); }

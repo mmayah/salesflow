@@ -1,6 +1,6 @@
 {
   "name": "el-nahas-server",
-  "version": "0.36.95",
+  "version": "0.36.96",
   "private": true,
   "description": "El Nahas Specialized Hospital — local server (Node + SQLite), serves the app to every device on the hospital network",
   "main": "server.js",

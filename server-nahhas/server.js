@@ -743,6 +743,9 @@ const usersCount = () => st('SELECT COUNT(*) n FROM users').get().n;
 const visUsers = (u) => listUsers(false).filter(x => isDev(u) || x.role !== 'dev');
 /* عدد مستخدمي المستشفى من غير حساب المطور — عشان شاشة أول مرة تفضل تظهر للمدير */
 const hospUsersCount = () => st('SELECT COUNT(*) n FROM users WHERE json NOT LIKE ?').get('%"role":"dev"%').n;
+/* 0.36.96: حساب المطور بيتعمل من شاشة الدخول — من جهاز السيرفر نفسه (loopback) وبس، ومرة واحدة */
+const devUsersCount = () => st('SELECT COUNT(*) n FROM users WHERE json LIKE ?').get('%"role":"dev"%').n;
+const isLoopback = (req) => { try { const a = String((req.socket && req.socket.remoteAddress) || ''); return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1'; } catch (e) { return false; } };
 
 /* ---------- المستخدمين ---------- */
 const pbk = (pass, salt) => crypto.pbkdf2Sync(String(pass), String(salt), HITER, 32, 'sha256').toString('hex');
@@ -939,7 +942,22 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true, guard: dbGuardOn(), warn: DB_WARN });
   }
   if (p === '/api/hello') {
-    return send(res, 200, { app: 'nahhas-server', ver: APP_VER, setup: hospUsersCount() === 0, users: hospUsersCount(), dbWarn: DB_WARN, time: nowISO() });
+    return send(res, 200, { app: 'nahhas-server', ver: APP_VER, setup: hospUsersCount() === 0, users: hospUsersCount(), devSetup: (isLoopback(req) && devUsersCount() === 0), dbWarn: DB_WARN, time: nowISO() });
+  }
+
+  /* 0.36.96: إنشاء حساب المطور من الواجهة — loopback بس، ومرة واحدة في العمر */
+  if (p === '/api/dev/init' && m === 'POST') {
+    if (!isLoopback(req)) return send(res, 403, { ok: false, error: 'إنشاء حساب المطور من جهاز السيرفر نفسه بس' });
+    if (devUsersCount() > 0) return send(res, 409, { ok: false, error: 'حساب المطور موجود بالفعل — سجّل دخول باسم gama' });
+    const b = await readBody(req);
+    const pw = String(b.p || '');
+    if (pw.length < 8) return send(res, 400, { ok: false, error: 'الباسورد 8 حروف/أرقام على الأقل' });
+    const salt = crypto.randomBytes(16).toString('hex');
+    const rec = { u: 'gama', name: 'GAMA SOLUTIONS', role: 'dev', salt: salt, hash: pbk(pw, salt), disabled: false, perm: { pages: ['devset'], acts: [] }, created: nowISO() };
+    st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run('gama', JSON.stringify(rec));
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'gama', 'devInit', 'dev account created from UI (loopback)'); } catch (_) {}
+    log('dev account created from UI');
+    return send(res, 200, { ok: true, u: 'gama' });
   }
 
   if (p === '/api/login' && m === 'POST') {
