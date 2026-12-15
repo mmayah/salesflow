@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.84';
+const APP_VER='0.36.85';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -86,7 +86,7 @@ function emptyState(){return{
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
  patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],poRecvs:[],rfqs:[],rfqQuotes:[],preqs:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],prepays:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','poRecvs','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','refunds','insPays','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTypes','subs','mealTpl','meals','soap'];
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','poRecvs','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','refunds','insPays','apprReq','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTypes','subs','mealTpl','meals','soap'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة بتتشال من الذاكرة وبتتحفظ في s._del
    لأجل تتزامن مع السيرفر وترجع بالاستعادة، بدون ما تظهر في أي شاشة. */
 const SNAP={};
@@ -256,7 +256,8 @@ const retSumOf=(s,invId)=>r2((s.returns||[]).filter(r=>+r.inv===+invId).reduce((
 const retUseOf=v=>r2(+((v&&v.retUse)||0));
 const patRetCredit=(s,pid)=>{const rs=r2((s.returns||[]).filter(r=>+r.patient===+pid).reduce((t,r)=>t+(+r.amt||0),0));
  const used=r2((s.invoices||[]).filter(v=>v.patient===+pid).reduce((t,v)=>t+retUseOf(v),0));
- const cash=r2((s.refunds||[]).filter(r=>+r.patient===+pid).reduce((t,r)=>t+(+r.amt||0),0));
+ /* 0.36.85: استرداد الدفعة المقدمة متسجل في استخدامات الدفعة — ميتخصمش تاني من رصيد المريض */
+ const cash=r2((s.refunds||[]).filter(r=>!r.prepay&&+r.patient===+pid).reduce((t,r)=>t+(+r.amt||0),0));
  return r2(rs-used-cash)};
 const ppUseOf=v=>r2(+((v&&v.ppUse)||0));
 const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-invPaid(s,o)-retUseOf(o)-ppUseOf(o));
@@ -3261,7 +3262,9 @@ window.printBankLog=()=>{
   signs:['أمين الخزينة','المحاسب','المدير المالي']});
  accPrint(html,'سجل حركة الخزينة')};
 function VBank(){const s=store(),list=(s.banks||[]).filter(b=>b.active!==0);
+ const _pend=(s.apprReq||[]).filter(x=>x.status==='pending').length;
  let h='<div class=mtop><h3>'+ICO.cash+' الخزينة والبنوك</h3>'
+  +(isAdmin()?'<button class=add onclick="go(\'apprq\')">🔔 طلبات اعتماد'+( _pend?' ('+_pend+')':'')+'</button> ':'')
   +(canAct('cashEdit')?'<button class=add onclick="bankAdd()">➕ خزنة / حساب بنك</button>':'')+'</div>';
  h+='<p class=hint>كل خزنة أو حساب بنك للمستشفى برصيده الافتتاحي. التحصيلات والمصروفات بتتسجل في «الحسابات».</p>';
  const cash=list.filter(b=>b.kind!=='bank'),bk=list.filter(b=>b.kind==='bank');
@@ -5512,6 +5515,7 @@ function render(){applyUI();
  else if(route==='empdocs')h=VEmpDocs();
  else if(route==='ins')h=VIns();
  else if(route==='inspay')h=VInsPay();
+ else if(route==='apprq')h=VApprQ();
  else if(route.startsWith('close-'))h=VClose(+route.slice(6));
  else if(route==='rep-month')h=VRepMonth();
  else if(route==='rep-pay')h=VRepPay();
@@ -10690,7 +10694,13 @@ window.prepayRefund=async function(id){
  if(chk.val>open+0.001)return warn('أكبر من المتاح','الاسترداد');
  const g=assertDayOpen(s,TODAY(),'استرداد دفعة مقدمة');if(!g.ok)return;
  const gate=refundGate(s,chk.val);
- if(!gate.ok)return warn('استرداد '+num(chk.val)+' ج محتاج اعتماد المدير — '+gate.why,'اعتماد المدير مطلوب');
+ if(!gate.ok){
+  /* 0.36.85: مش رفض جاف — طلب اعتماد بيظهر في قائمة المدير */
+  s.apprReq=s.apprReq||[];
+  s.apprReq.push({id:nid(s,'apprReq'),kind:'prepay',prepay:+pp.id,patient:+pp.patient,amt:chk.val,why:gate.why,
+   date:g.date,by:(curUser()||{}).name||(curUser()||{}).u||'',at:NOWT(),status:'pending'});
+  AUD('add','طلب اعتماد',pp.id,'طلب رد نقدي '+num(chk.val)+' ج من دفعة مقدمة '+pp.no+' — '+gate.why);
+  save(s);render();return toast('اتسجل طلب اعتماد للمدير — رد '+num(chk.val)+' ج')}
  const cash=cashOnHand(s);
  if(chk.val>cash+0.001)return warn('الخزينة فيها '+num(cash)+' ج بس','رصيد الخزينة لا يكفي');
  pp.uses=(pp.uses||[]).concat([{date:g.date,amt:chk.val,ref:'استرداد',noled:1}]);
@@ -10699,6 +10709,61 @@ window.prepayRefund=async function(id){
   reason:'استرداد دفعة مقدمة '+pp.no,by:(curUser()||{}).name||'',apprBy:gate.by||''});
  AUD('refund','رد نقدي',pp.id,'استرداد دفعة مقدمة '+pp.no+' — '+num(chk.val)+' ج'+(gate.by?' — باعتماد '+gate.by:''));
  save(s);render();toast('اتسجل استرداد '+num(chk.val)+' ج')};
+/* 0.36.85: طلبات اعتماد المدير (رد نقدي لدفعة مقدمة) */
+window.apprApprove=async function(id){
+ const s=store();if(!isAdmin())return toast('اعتماد الطلبات للمدير بس');
+ const q=(s.apprReq||[]).find(x=>+x.id===+id);if(!q||q.status!=='pending')return;
+ const dg=assertDayOpen(s,TODAY(),'اعتماد رد نقدي');if(!dg.ok)return;
+ if(String(q.kind)==='prepay'){
+  const pp=(s.prepays||[]).find(x=>+x.id===+q.prepay);if(!pp)return warn('الدفعة مش موجودة','اعتماد');
+  const open=r2(prepayOpen(pp));
+  if(q.amt>open+0.001)return warn('المتبقي في الدفعة '+num(open)+' ج بس','اعتماد');
+  const csh=cashOnHand(s);if(q.amt>csh+0.001)return warn('الخزينة فيها '+num(csh)+' ج بس','رصيد الخزينة لا يكفي');
+  pp.uses=(pp.uses||[]).concat([{date:dg.date,amt:q.amt,ref:'استرداد',noled:1}]);
+  s.refunds=s.refunds||[];
+  const rf={id:nid(s,'refunds'),patient:+q.patient,prepay:pp.id,amt:q.amt,date:dg.date,at:NOWT(),
+   reason:'استرداد دفعة مقدمة '+pp.no,by:q.by||'',apprBy:(curUser()||{}).name||''};
+  s.refunds.push(rf);
+  AUD('refund','رد نقدي',pp.id,'اعتماد رد نقدي '+num(q.amt)+' ج — دفعة مقدمة '+pp.no+' — باعتماد '+((curUser()||{}).name||''))}
+ q.status='approved';q.apprBy=(curUser()||{}).name||'';q.apprAt=NOWT();
+ save(s);render();toast('اتعتمد الطلب واتسجل الرد النقدي')};
+window.apprReject=async function(id){
+ const s=store();if(!isAdmin())return toast('اعتماد الطلبات للمدير بس');
+ const q=(s.apprReq||[]).find(x=>+x.id===+id);if(!q||q.status!=='pending')return;
+ const why=await prompt2('سبب رفض الطلب (اختياري)','');if(why===null)return;
+ q.status='rejected';q.rejBy=(curUser()||{}).name||'';q.rejAt=NOWT();q.rejWhy=String(why||'').trim();
+ AUD('edit','طلب اعتماد',q.id,'رفض طلب رد نقدي '+num(q.amt)+' ج'+(q.rejWhy?' — '+q.rejWhy:''));
+ save(s);render();toast('اترفض الطلب')};
+function VApprQ(){const s=store();
+ const list=(s.apprReq||[]).slice().sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+ const pend=list.filter(x=>x.status==='pending');
+ const rows=pend.map(q=>'<tr><td>'+fdate(q.date)+'</td><td>'+esc((pat(s,q.patient)||{}).name||'—')+'</td>'
+  +'<td>'+esc(q.kind==='prepay'?'دفعة مقدمة':'مرتجع')+'</td><td><b>'+num(q.amt)+'</b></td>'
+  +'<td>'+esc(q.why||'')+'</td><td>'+esc(q.by||'—')+'</td>'
+  +'<td><button class="add sm" onclick="apprApprove('+q.id+')">✔ اعتماد</button> '
+  +'<button class="add sm grey" onclick="apprReject('+q.id+')">✖ رفض</button></td></tr>').join('');
+ const done=list.filter(x=>x.status!=='pending').slice(0,20).map(q=>'<tr><td>'+fdate(q.date)+'</td>'
+  +'<td>'+esc((pat(s,q.patient)||{}).name||'—')+'</td><td>'+num(q.amt)+'</td>'
+  +'<td>'+(q.status==='approved'?'<b style="color:#0a0">معتمد</b>':'<b style="color:#c00">مرفوض</b>')+'</td>'
+  +'<td>'+esc(q.apprBy||q.rejBy||'—')+'</td></tr>').join('');
+ let h='<div class=mtop><h3>🔔 طلبات اعتماد المدير ('+pend.length+')</h3>'
+  +'<button class="add grey" onclick="printApprQ()">'+ICO.printer+' طباعة A4</button></div>';
+ h+='<div class=sec><h3>معلقة</h3>'+(pend.length
+  ?'<table class=ptbl><tr><th>التاريخ</th><th>المريض</th><th>النوع</th><th>المبلغ (ج)</th><th>السبب</th><th>مقدم الطلب</th><th></th></tr>'+rows+'</table>'
+  :'<p class=hint>مفيش طلبات معلقة.</p>')+'</div>';
+ h+='<div class=sec><h3>آخر القرارات</h3>'+(done.length
+  ?'<table class=ptbl><tr><th>التاريخ</th><th>المريض</th><th>المبلغ</th><th>الحالة</th><th>بواسطة</th></tr>'+done+'</table>'
+  :'<p class=hint>لا يوجد.</p>')+'</div>';
+ return h}
+function printApprQ(){const s=store();
+ const list=(s.apprReq||[]).slice().sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));
+ const rows=list.map(q=>[fdate(q.date),esc((pat(s,q.patient)||{}).name||'—'),esc(q.kind==='prepay'?'دفعة مقدمة':'مرتجع'),
+  {html:num(q.amt)},esc(q.status==='pending'?'معلق':(q.status==='approved'?'معتمد':'مرفوض')),esc(q.by||'—'),esc(q.apprBy||q.rejBy||'—')]);
+ const html=PRINT.doc({title:'طلبات اعتماد ردود نقدية',sub:s.cfg.name,
+  meta:['التاريخ: '+fdate(TODAY()),'عدد الطلبات: '+list.length],
+  body:(rows.length?PRINT.tbl(['التاريخ','المريض','النوع','المبلغ (ج)','الحالة','مقدم الطلب','اعتماد'],rows):'<p>لا يوجد طلبات.</p>'),
+  signs:['المدير المالي','المدير']});
+ accPrint(html,'طلبات الاعتماد')}
 function VPrepay(id){const s=store(),pp=(s.prepays||[]).find(x=>+x.id===+id);
  if(!pp)return '<p class=hint>الدفعة غير موجودة.</p>';
  const p=pat(s,pp.patient)||{},open=r2(prepayOpen(pp));
