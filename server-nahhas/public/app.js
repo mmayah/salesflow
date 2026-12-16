@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.171';
+const APP_VER='0.36.172';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -648,12 +648,25 @@ function VAudit(){const s=store();
  const uf=audFilter.u||'',af=audFilter.a||'',df=audFilter.d||'';
  let list=rows.filter(r=>(!uf||r.u===uf)&&(!af||r.action===af)&&(!df||(r.d||String(r.at).slice(0,10))===df)).slice(0,400);
  const us=[...new Set(rows.map(r=>r.u).filter(Boolean))];
- let h='<div class=mtop><h3>🕵 سجل التدقيق ('+rows.length+')</h3></div>';
- h+='<div class=filters><select onchange="audSet(\'u\',this.value)"><option value="">كل المستخدمين</option>'+us.map(u=>'<option value="'+esc(u)+'"'+(u===uf?' selected':'')+'>'+esc(u)+'</option>').join('')+'</select>'
+ /* 0.36.172: سجل تدقيق موحّد — أحداث البرنامج وأحداث السيرفر في جدول واحد بمصدر واضح */
+ const srvAll=(window._srvAud||[]).map(r=>({_srv:1,at:String(r.at||''),u:String(r.u||''),name:String(r.u||''),
+  action:'srv',kind:String(r.kind||''),label:(typeof SRV_AUD_AR!=='undefined'&&SRV_AUD_AR[r.kind])||String(r.kind||''),
+  detail:String(r.detail||''),d:String(r.at||'').slice(0,10),t:String(r.at||'').slice(11,16)}));
+ const qf=String(audFilter.q||'').trim();
+ const hit=r=>!qf||[r.u,r.name,r.detail,r.entity,r.label,audAct(r.action)].join(' ').indexOf(qf)>=0;
+ const uni=list.map(r=>Object.assign({},r,{label:audAct(r.action)})).concat(srvAll.filter(r=>(!uf||r.u===uf)&&(!df||r.d===df)&&hit(r)))
+  .filter(hit).sort((a,b)=>String(b.d+' '+(b.t||'')).localeCompare(String(a.d+' '+(a.t||'')))).slice(0,500);
+ let h='<div class=mtop><h3>🕵 سجل التدقيق ('+uni.length+')</h3></div>';
+ h+='<div class=filters><input placeholder="🔍 دوّر باسم المستخدم أو التفاصيل" value="'+esc(qf)+'" oninput="audSet(\'q\',this.value)">'
+  +'<select onchange="audSet(\'u\',this.value)"><option value="">كل المستخدمين</option>'+us.map(u=>'<option value="'+esc(u)+'"'+(u===uf?' selected':'')+'>'+esc(u)+'</option>').join('')+'</select>'
   +'<select onchange="audSet(\'a\',this.value)"><option value="">كل العمليات</option>'+Object.keys(AUD_AR).map(k=>'<option value="'+k+'"'+(k===af?' selected':'')+'>'+AUD_AR[k]+'</option>').join('')+'</select>'
   +'<input type=date value="'+esc(df)+'" onchange="audSet(\'d\',this.value)"></div>';
- h+='<div class=sec><table class=ptbl><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>على إيه</th><th>تفاصيل</th></tr>'
-  +list.map(r=>'<tr><td><small>'+esc((r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)))+'</small></td><td>'+esc(r.name||r.u)+'</td><td>'+esc(audAct(r.action))+'</td><td>'+esc((r.action==='view'&&r.detail)?r.detail:(r.entity||'')+(r.ref?' #'+r.ref:''))+'</td><td><small>'+esc(r.action==='view'?'—':(r.detail||''))+'</small></td></tr>').join('')+'</table></div>';
+ h+='<div class=sec><table class="ptbl cards"><tr class=hrow><th>الوقت</th><th>المصدر</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr>'
+  +uni.map(r=>'<tr><td data-l="الوقت"><small>'+esc((r.d||'')+(r.t?' '+r.t:''))+'</small></td>'
+   +'<td data-l="المصدر">'+(r._srv?'<b>السيرفر</b>':'البرنامج')+'</td>'
+   +'<td data-l="المستخدم">'+esc(r.name||r.u)+'</td>'
+   +'<td data-l="العملية">'+esc(r._srv?r.label:audAct(r.action))+'</td>'
+   +'<td data-l="التفاصيل"><small>'+esc(String(r._srv?r.detail:(r.action==='view'?(r.detail||''):((r.entity||'')+(r.ref?' #'+r.ref:'')+(r.detail?' — '+r.detail:'')))).slice(0,160))+'</small></td></tr>').join('')+'</table></div>';
  h+=srvAuditPanel();
  h+='<div class="panel noprint"><button class="add sm" onclick="printAudit()">'+ICO.printer+' طباعة A4</button></div>';
  return h}
@@ -1413,6 +1426,25 @@ function VOR(){const s=store(),list=(s.surgeries||[]).slice().sort((a,b)=>(a.dat
   :'<p class=hint>لا توجد عمليات محجوزة.</p>';
  h+='</div>';return h}
 
+/* 0.36.172: دكاترة حسب التخصص — الجراح من الجراحين والتخدير من التخدير */
+function docSpecOf(d){return String((d&&(d.spec||d.specialty||d.speciality))||'').trim()}
+function orDocs(s,want){
+ const all=(s.doctors||[]).filter(d=>d&&!d.deleted&&d.name);
+ const hit=all.filter(d=>{const sp=docSpecOf(d);return sp&&sp.indexOf(want)>=0});
+ if(hit.length)return hit;
+ /* لو مفيش تخصصات مسجلة بعد: منعرضش كل الدكاترة في التخدير — بنسيب القائمة فاضية ونسأل المستخدم يضيف */
+ return want==='تخدير'?[]:all;
+}
+window.orAddAnesth=async()=>{
+ const s=store();
+ if(!canAct('orManage')&&!canAct('orBook'))return noPerm('orBook');
+ const nm=await prompt2('اسم طبيب التخدير الجديد','');
+ if(nm===null)return;
+ const name=String(nm||'').trim();
+ if(name.length<3)return warn('اكتب اسم الطبيب (٣ حروف على الأقل).','اسم طبيب التخدير');
+ if((s.doctors||[]).some(d=>d&&!d.deleted&&String(d.name).trim()===name))return warn('الاسم ده موجود بالفعل في الدكاترة.','اسم مكرر');
+ s.doctors.push({id:nid(s,'doctors'),name:name,clinic:0,spec:'تخدير',deleted:false,created:Date.now()});
+ save(s);render();toast('اتضاف دكتور التخدير: '+name)};
 function VOrForm(){const s=store();
  let h='<div class=crumb><a href="#" onclick="go(\'or\');return false">← العمليات</a></div>';
  if(!PK.or.pid)return h+picker('or','حجز عملية لمريض');
@@ -1421,10 +1453,12 @@ function VOrForm(){const s=store();
  +'<div class=inl><label class=fl>التاريخ<input name=date type=date value="'+TODAY()+'"></label>'
  +'<label class=fl>الوقت<input name=time type=time lang="en-GB" value="09:00"></label></div>'
  +'<label>نوع العملية<input name=procedure placeholder="مثال: استئصال الزائدة"></label>'
- +'<label>الجراح<input name=surgeon list=docsdl2 placeholder="اسم الجراح"><datalist id=docsdl2>'+(s.doctors||[]).map(d=>'<option>'+esc(d.name)+'</option>').join('')+'</datalist></label>'
- +'<label>طبيب التخدير<input name=anesth list=docsdl2 placeholder="أدخل أو اختر"></label>'
+ /* 0.36.172: الجراح من دكاترة الجراحة، والتخدير من دكاترة التخدير بس */
+ +'<label>الجراح<input name=surgeon list=orsur placeholder="اسم الجراح"><datalist id=orsur>'+orDocs(s,'جراح').map(d=>'<option>'+esc(d.name)+'</option>').join('')+'</datalist></label>'
+ +'<label>طبيب التخدير<span class=orline><input name=anesth list=oran placeholder="اختر طبيب التخدير"><datalist id=oran>'+orDocs(s,'تخدير').map(d=>'<option>'+esc(d.name)+'</option>').join('')+'</datalist>'
+ +'<button type=button class="add sm grey" onclick="orAddAnesth()">＋ دكتور تخدير</button></span></label>'
  +'<label>غرفة العمليات<select name=room>'+(s.ors||[]).map(r=>'<option value="'+esc(r.name)+'">'+esc(r.name)+'</option>').join('')+'</select></label>'
- +'<label>قيمة العملية (تتحمل على فاتورة المريض)<input name=price type=number min=0 step=0.01 placeholder="اختياري — سيبها فاضية لو هتتحمل من الفاتورة"></label>'
+ +'<label>قيمة العملية (اختياري — سيبها فاضية لو هتتحمل من الفاتورة)<input name=price type=number min=0 step=0.01 inputmode=decimal placeholder="مثال: 5000 — أو سيبها فاضية"></label>'
  +'<label>فريق العمليات<input name=team placeholder="تمريض / مساعدين"></label>'
  +'<label>ملاحظات<textarea name=notes rows=2></textarea></label>'
  +'<div class=fbtns><button class=add>حجز العملية</button><button class="add grey" type=button onclick="go(\'or\')">رجوع</button></div></form>';
@@ -1436,7 +1470,8 @@ window.orSave=e=>{e.preventDefault();if(!canAct('orBook'))return noPerm('orBook'
  if(!String(f.procedure||'').trim())return warn('اكتب نوع العملية','نوع العملية');
  if(!String(f.surgeon||'').trim())return warn('اكتب اسم الجراح','الجراح');
  if(String(f.date||'')&&String(f.date)<TODAY())return warn('تاريخ العملية في الماضي — اختر تاريخ اليوم أو بعده.','تاريخ العملية');
- if(!(+f.price>0))return warn('سعر العملية لازم يكون أكبر من صفر — لو مجانية أو تأمين حددها صريح.','سعر العملية');
+ /* 0.36.172: القيمة اختيارية زي ما مكتوب في الخانة — الحجز ما يقفش عشانها */
+ if(String(f.price||'').trim()!==''&&!(+f.price>=0))return warn('قيمة العملية لازم تكون رقم صفر أو أكبر — أو سيب الخانة فاضية.','قيمة العملية');
  const x={id:nid(s,'surgeries'),no:'',patient:+PK.or.pid,date:String(f.date||TODAY()),time:String(f.time||''),
   procedure:String(f.procedure||'').trim(),surgeon:String(f.surgeon||'').trim(),anesth:String(f.anesth||'').trim(),
   room:String(f.room||''),team:String(f.team||'').trim(),notes:String(f.notes||'').trim(),status:'scheduled',
@@ -6911,7 +6946,34 @@ function audLogView(){
   AUD('view',kind,_isId?m[2]:0,'فتح '+kind+(_isId?' #'+m[2]:'')+(nm?' — '+nm:''));
   save(store());
  }catch(e){}}
-function render(){applyUI();
+/* 0.36.172: التاريخ بيتعرض يوم/شهر/سنة تحت كل حقل تاريخ (المتصفح بيعرضه بصيغة الجهاز) */
+function dateHints(){
+ try{
+  document.querySelectorAll('input[type=date]').forEach(el=>{
+   let nx=el.nextElementSibling;
+   if(!nx||!nx.classList||!nx.classList.contains('dformats')){
+    nx=document.createElement('small');nx.className='dformats';
+    el.parentNode.insertBefore(nx,el.nextSibling);
+   }
+   nx.textContent=el.value?('التاريخ: '+fdate(el.value)):'التاريخ: يوم/شهر/سنة';
+   if(!el.__dh){el.__dh=1;el.addEventListener('change',dateHints);el.addEventListener('input',dateHints)}
+  });
+ }catch(e){}
+}
+function helpFabScroll(){
+ try{
+  var b=document.getElementById('gdbtn');if(!b)return;
+  if(b.__hs)return;b.__hs=1;
+  var last=window.scrollY||0;
+  window.addEventListener('scroll',function(){
+   var y=window.scrollY||0;
+   if(y>last+8)b.classList.add('gd-hide');
+   else if(y<last-8)b.classList.remove('gd-hide');
+   last=y;
+  },{passive:true});
+ }catch(e){}
+}
+function render(){applyUI();try{setTimeout(dateHints,0);setTimeout(helpFabScroll,0)}catch(e){}
  try{sessionStorage.removeItem('nh.rl')}catch(e){}
  try{const hh='#'+encodeURIComponent(route);if(!nhPop&&location.hash!==hh)history.replaceState({nh:route},'',hh)}catch(e){}
  const u=curUser();if(!u)return;
@@ -9380,10 +9442,11 @@ function VPharmRetForm(invId){const s=store(),v=invById(s,invId);
   +'<form class=fcard onsubmit="pharmRetSave(event,'+v.id+')"><h3>البنود المرتجعة</h3>'
   +'<table class=ptbl><tr><th>الصنف</th><th>الكمية المصرّفة</th><th>مرتجع سابقًا</th><th>يرجع</th></tr>'
   +(v.items||[]).map((it,i)=>{const done=retQtyOf(s,v.id,it.name);const max=Math.max(0,(+it.qty||0)-done);
-   return '<tr><td>'+esc(it.name)+'</td><td>'+num(it.qty)+'</td><td>'+num(done)+'</td>'
-   +'<td><input name=q'+i+' type=number min=0 max="'+max+'" step=1 value=0 style="max-width:90px"'+(max?'':' disabled')+'></td></tr>'}).join('')+'</table>'
+   return '<tr><td data-l="الصنف">'+esc(it.name)+'</td><td data-l="الكمية المصرّفة">'+num(it.qty)+'</td><td data-l="مرتجع سابقًا">'+num(done)+'</td>'
+   /* 0.36.172: خانة الكمية بلابل واضح + «المتاح» جنبها — كانت بتطلع من غير عنوان على الموبايل */
+   +'<td data-l="الكمية المرتجعة"><span class=retq><input name=q'+i+' type=number min=0 max="'+max+'" step=1 value=0 inputmode=numeric'+(max?'':' disabled')+'><small class=hint>المتاح: '+num(max)+'</small></span></td></tr>'}).join('')+'</table>'
   +'<label>سبب المرتجع<input name=reason placeholder="مثال: الدواء غير مناسب / زيادة كمية"></label>'
-  +'<div class=fbtns><button class=add>تسجيل المرتجع</button><button class="add grey" type=button onclick="go(\'pharmret\')">رجوع</button></div></form>';
+  +'<div class="fbtns retbar"><button class=add type=submit>✅ تسجيل المرتجع</button><button class="add grey" type=button onclick="go(\'pharmret\')">رجوع</button></div></form>';
  return h}
 window.pharmRetSave=async(ev,invId)=>{ev.preventDefault();if(!canAct('pharmReturn'))return noPerm('pharmReturn');
  const s=store(),v=invById(s,invId);if(!v)return;
@@ -10180,7 +10243,7 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
  const expTSum=r2(expT);
  const dues=patDues(s);
  let h='<div class=mtop><h3>📊 التقارير</h3><div class=fbtns style="margin:0">'
-  +'<button class="add grey" onclick="go(\'datagaps\')">🔎 بيانات ناقصة</button>'
+  +'<button class="add sm" style="white-space:nowrap" onclick="go(\'datagaps\')">🔎 بيانات ناقصة</button>'
   +'<select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div></div>';
  h+='<div class=cards><div class=card><small>مبيعات '+mname(m)+'</small><b>'+num(sales)+'</b><small class=hint>'+invM.length+' فاتورة</small></div>'
   +'<div class=card><small>تحصيل '+mname(m)+'</small><b>'+num(collM)+'</b></div>'

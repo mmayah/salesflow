@@ -140,7 +140,11 @@ html = html.replace(/<script src="app(?:\.[0-9.]+)?\.js(?:\?v=[^"]*)?"><\/script
 html = html.replace(/style(?:\.[0-9.]+)?\.css(?:\?v=[0-9.]+)?/g, 'style.css?v=' + VER);
 if (html === before) die('مش لاقي سكربتات index.html');
 html = html.replace(/\?v=[0-9.]+/g, '?v=' + VER);
+/* 0.36.172: نسخة المستشفى من غير أي بيانات تجريبية — الملفات بتتشال من الحزمة خالص (حمل أقل ١ ميجا) */
+html = html.replace(/<script src="demo-data\.js[^"]*"><\/script>/g, '');
+html = html.replace(/<script src="demo-seed\.js[^"]*"><\/script>/g, '');
 fs.writeFileSync(path.join(OUT, 'index.html'), html, 'utf8');
+for (const f of ['demo-data.js', 'demo-seed.js']) { try { fs.rmSync(path.join(OUT, f), { force: true }); } catch (e) {} }
 /* 0.36.153: نفس أرقام الكاش بستربنج تتكتب في نسخة الويب المنشورة (docs/nahhas) — نسخة المصدر زي ما هي */
 try {
   let srcHtml = read(path.join(SRC, 'index.html'));

@@ -1557,3 +1557,50 @@ body.nh-demo-on{padding-top:var(--nh-demo-h,30px)!important}
   h1,h2,h3,h4,.doc-sub,.sec h3,.sec h4{page-break-after:avoid;break-after:avoid}
   .doc-sub{margin-top:10px}
 }
+
+/* ============================================================
+   0.36.172: موبايل — كل عنصر لمس ≥ 44px، وشريط تابات واضح،
+   وأزرار ثابتة بتسيب مساحة تحت المحتوى.
+   ============================================================ */
+@media(max-width:700px){
+  /* ١) أهداف اللمس */
+  button,.add,.add.sm,.add.grey,.add.sm.grey,.chip,.cbtn,.qbtn2,.setcard,.tab,
+  .subtabs .st,.fbtns button,.mtop button,.invbtns button,a.add,
+  input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea{
+    min-height:44px!important;
+  }
+  .add.sm,.add.sm.grey{font-size:.95rem!important;padding:10px 14px!important;line-height:1.3!important}
+  .chip,.cbtn,.qbtn2{font-size:.95rem!important;padding:10px 14px!important}
+  .subtabs .st{min-height:44px!important;font-size:13px!important;padding:9px 14px!important}
+  .bell,.mnu,.hbtns button{min-width:44px!important;min-height:44px!important;display:inline-flex;align-items:center;justify-content:center}
+  .crumb a{min-height:44px!important;display:inline-flex;align-items:center;padding:8px 10px!important}
+  td button,.ptbl button,.invrow button{min-height:44px!important;min-width:44px!important}
+  .x{min-width:44px!important;min-height:44px!important}
+  /* ٢) شريط التابات الفرعي: مقصوص من الطرفين + مؤشر سحب */
+  #subtabs{position:relative}
+  .subtabs{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding-inline:12px!important}
+  .subtabs::after{content:'';position:sticky;inset-inline-end:0;flex:0 0 22px;
+    background:linear-gradient(to left,rgba(255,255,255,.95),rgba(255,255,255,0));pointer-events:none}
+  .subtabs .st{scroll-snap-align:start}
+  /* ٣) الأزرار الثابتة أسفل الفورم ما تغطيش الحقول */
+  .fbtns,.retbar{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .fcard{padding-bottom:8px}
+  body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+  /* ٤) زرار المساعدة العائم أصغر وبيخف مع التمرير */
+  #gdbtn,.gbtn{width:44px!important;min-width:44px!important;height:44px!important;bottom:calc(84px + env(safe-area-inset-bottom))!important;
+    font-size:1rem!important;opacity:.9;transition:opacity .2s,transform .2s}
+  #gdbtn.gd-hide,.gbtn.gd-hide{opacity:0;transform:scale(.6);pointer-events:none}
+  .dr-x{min-width:44px!important;min-height:44px!important}
+  /* ٥) شريط الإشعارات العلوي: ما يتقصش */
+  #notifbar,.notifbar,.nbar{white-space:normal!important;overflow:visible!important;
+    height:auto!important;padding:6px 10px!important;line-height:1.5!important}
+  /* ٦) خانة الكمية في مرتجع الصيدلية */
+  .retq{display:flex;align-items:center;gap:8px;width:100%}
+  .retq input{flex:1 1 auto;min-width:90px!important;font-size:1.05rem!important;text-align:center}
+  .orline{display:flex;align-items:center;gap:6px}
+  .orline input{flex:1 1 auto}
+  .orline .add.sm{flex:0 0 auto;white-space:nowrap}
+}
+/* ٧) التاريخ بصيغة يوم/شهر/سنة — التلميح تحت أي حقل تاريخ */
+.dformats{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+#nh-demo-bar button{min-height:44px!important;padding:8px 12px!important;font-size:12.5px!important}

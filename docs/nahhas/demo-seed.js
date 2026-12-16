@@ -41,12 +41,13 @@
     b.setAttribute('dir', 'rtl');
     b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#FEF3C7;color:#7A4B00;' +
       'border-bottom:1px solid #E9C46A;font:600 12px/1.4 Cairo,system-ui,Tahoma,sans-serif;display:flex;' +
-      'gap:8px;align-items:center;justify-content:center;padding:3px 8px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden';
+      'gap:8px;align-items:center;justify-content:center;padding:6px 10px;flex-wrap:wrap;white-space:normal;overflow:visible;row-gap:6px;text-align:center';
     var sp = document.createElement('span');
-    sp.textContent = 'نسخة تجريبية — بيانات وهمية';
+    var narrow = (window.innerWidth || 400) < 430;
+    sp.textContent = narrow ? 'نسخة تجريبية' : 'نسخة تجريبية — بيانات وهمية';
     var bt = document.createElement('button');
-    bt.textContent = 'ابدأ فاضي (امسح التجريبي)';
-    bt.style.cssText = 'font:inherit;background:#fff;color:#7A4B00;border:1px solid #E9C46A;border-radius:8px;padding:2px 10px;cursor:pointer';
+    bt.textContent = narrow ? 'ابدأ فاضي' : 'ابدأ فاضي (امسح التجريبي)';
+    bt.style.cssText = 'font:inherit;background:#fff;color:#7A4B00;border:1px solid #E9C46A;border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer';
     bt.onclick = function () {
       try {
         localStorage.removeItem(K); localStorage.removeItem(UK); localStorage.removeItem(SK);
@@ -56,7 +57,7 @@
     };
     var bl = document.createElement('button');
     bl.textContent = 'حمّل البيانات التجريبية';
-    bl.style.cssText = 'font:inherit;background:#7A4B00;color:#fff;border:0;border-radius:8px;padding:2px 10px;cursor:pointer';
+    bl.style.cssText = 'font:inherit;background:#7A4B00;color:#fff;border:0;border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer';
     bl.onclick = function () {
       var cur2 = null; try { cur2 = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
       var has = !!(cur2 && Array.isArray(cur2.patients) && cur2.patients.length > 0);
