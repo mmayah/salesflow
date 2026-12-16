@@ -1,0 +1,6 @@
+El Nahas Hospital - server addresses
+
+Open from any device on the same network:
+http://172.20.65.19:8093
+
+On this PC: http://localhost:8093

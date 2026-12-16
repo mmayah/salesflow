@@ -48,7 +48,7 @@ for (const f of ['style.css', 'fonts.css', 'manifest.json', 'sw.js']) fs.copyFil
 /* صفحات ثابتة بتخص نسخة السيرفر (كود الدخول بالـQR) */
 for (const f of ['join.html', 'qrcode.js', 'portal.html']) { const src = path.join(HERE, 'public-src', f); if (fs.existsSync(src)) fs.copyFileSync(src, path.join(OUT, f)); }
 fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify({ ver: VER, at: new Date().toISOString() }), 'utf8');
-for (const d of ['fonts', 'img', 'vendor']) fs.cpSync(path.join(SRC, d), path.join(OUT, d), { recursive: true });
+for (const d of ['fonts', 'img', 'vendor', 'docs']) { const _p = path.join(SRC, d); if (fs.existsSync(_p)) fs.cpSync(_p, path.join(OUT, d), { recursive: true }); }
 fs.copyFileSync(path.join(HERE, 'client', 'net.js'), path.join(OUT, 'net.js'));
 
 /* ---------- app.js ---------- */
@@ -200,7 +200,7 @@ if (process.argv.includes('--zip')) {
   const stage = path.join(dist, 'El-Nahas-Server');
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(stage, { recursive: true });
-  for (const f of ['server.js', 'cloud.js', 'dpapi.js', 'mail.js', 'bk.js', 'bkkey.js', 'updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js', 'product.json', 'service.js', 'package.json', 'start.cmd', 'diagnose.cmd', 'network-setup.cmd', 'rollback.cmd', 'create-dev-account.cmd', '1-انشئ-حساب-المطور.cmd', 'README-AR.txt', 'TEST-3-DEVICES-AR.txt', 'CLOUD-SETUP-AR.txt']) {
+  for (const f of ['server.js', 'cloud.js', 'dpapi.js', 'mail.js', 'bk.js', 'bkkey.js', 'updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js', 'product.json', 'service.js', 'package.json', 'start.cmd', 'diagnose.cmd', 'network-setup.cmd', 'check.cmd', 'rollback.cmd', 'create-dev-account.cmd', '1-انشئ-حساب-المطور.cmd', 'README-AR.txt', 'TEST-3-DEVICES-AR.txt', 'CLOUD-SETUP-AR.txt']) {
     if (!fs.existsSync(path.join(HERE, f))) continue;
     let t = fs.readFileSync(path.join(HERE, f), 'utf8').replace(/\r\n/g, '\n');
     if (f.endsWith('.cmd')) t = t.replace(/\n/g, '\r\n');          // ويندوز بيحب CRLF في الدوس

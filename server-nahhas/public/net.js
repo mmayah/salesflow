@@ -179,6 +179,8 @@
       el.style.cssText = 'position:sticky;top:0;z-index:9999;background:#B42318;color:#fff;padding:10px 14px;text-align:center;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)';
       document.body.insertBefore(el, document.body.firstChild);
     }
+    /* 0.36.146: غير المدير بيشوف رسالة عامة بس — مفيش مسارات ولا أحجام قواعد */
+    if (w.msg && !w.others && !w.expected) { el.innerHTML = '<span dir=rtl>' + w.msg + '</span>'; return; }
     var others = (w.others || []).map(function (o) { return o.file + ' — ' + o.rows + ' سجل'; }).join(' · ');
     var head = (w.kind === 'after-update')
       ? '⚠ بعد التحديث البرنامج فتح قاعدة بيانات فاضية — كان متوقع ' + ((w.expected && w.expected.rows) || 0) + ' سجل.'

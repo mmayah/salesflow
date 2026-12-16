@@ -1262,10 +1262,15 @@ async function handleApi(req, res, url) {
     /* 0.36.123: تفاصيل القاعدة للمدير بس — غير كده بنقول بس هل فيه مشكلة */
     const _a = auth(req);
     if(_a && isAdmin(_a.u)) return send(res, 200, { ok: true, guard: dbGuardOn(), warn: DB_WARN });
-    return send(res, 200, { ok: true, guard: dbGuardOn(), warn: DB_WARN ? { kind: (DB_WARN.kind || '') } : null });
+    return send(res, 200, { ok: true, guard: dbGuardOn(), warn: DB_WARN ? { kind: (DB_WARN.kind || '') } : undefined });
   }
   if (p === '/api/hello') {
-    return send(res, 200, { app: 'nahhas-server', ver: APP_VER, setup: hospUsersCount() === 0, users: hospUsersCount(), devSetup: (isLoopback(req) && devUsersCount() === 0), dbWarn: DB_WARN, time: nowISO() });
+    /* 0.36.146: تفاصيل القاعدة (مسارات/أحجام) للأدمن أو من نفس جهاز السيرفر وقت أول تشغيل بس */
+    const _ha = auth(req);
+    const _nousers = hospUsersCount() === 0;
+    const _canSee = (_ha && isAdmin(_ha.u)) || (_nousers && isLoopback(req));
+    const _w = DB_WARN ? (_canSee ? DB_WARN : { kind: (DB_WARN.kind || 'db'), msg: 'قاعدة البيانات غير جاهزة — اتصل بالمدير' }) : null;
+    return send(res, 200, { app: 'nahhas-server', ver: APP_VER, setup: _nousers, users: hospUsersCount(), devSetup: (isLoopback(req) && devUsersCount() === 0), dbWarn: _w, dbLocked: !!DB_WARN, time: nowISO() });
   }
 
   /* 0.36.96: إنشاء حساب المطور من الواجهة — loopback بس، ومرة واحدة في العمر */

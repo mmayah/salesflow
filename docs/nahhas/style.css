@@ -1276,3 +1276,141 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
   .tseg{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important}
   .tseg>button{flex:0 0 auto;white-space:nowrap}
 }
+
+/* 0.36.146: شريط التنقل الثانوي + البحث السريع */
+.subtabs{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:6px 10px;background:#fff;
+  border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:30;scrollbar-width:thin}
+.subtabs .st-lbl{flex:0 0 auto;font-size:12px;font-weight:800;color:#64748b;margin-inline-end:4px}
+.subtabs .st{flex:0 0 auto;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:999px;
+  padding:6px 12px;font:600 13px Cairo,sans-serif;cursor:pointer;white-space:nowrap;min-height:34px}
+.subtabs .st.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+@media(max-width:768px){.subtabs{padding:6px}.subtabs .st{min-height:40px;font-size:13px}}
+.qk-on{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:8vh 12px}
+.qk-box{background:#fff;border-radius:12px;width:100%;max-width:640px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.qk-box input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:600 15px Cairo,sans-serif}
+.qk-res{margin-top:8px;max-height:52vh;overflow:auto}
+.qk-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;cursor:pointer}
+.qk-row:hover{background:#eff6ff}
+.qk-ic{flex:0 0 24px;text-align:center}
+.qk-t{font-weight:700}
+.qk-s{color:#64748b;font-size:12px;margin-inline-start:auto}
+.qk-hint{margin-top:6px;font-size:11px;color:#94a3b8;text-align:center}
+.add.on2{background:#15803d!important;border-color:#15803d!important;color:#fff!important}
+/* 0.36.146: عارض المستندات */
+.docframe{width:100%;height:calc(100vh - 210px);min-height:420px;border:0;display:block;background:#f8fafc}
+@media(max-width:768px){.docframe{height:calc(100vh - 240px);min-height:360px}}
+/* 0.36.146: معاينة مستند على الموبايل بدل iframe فاضي */
+.docframe{height:70vh;min-height:480px}
+.doccard{padding:10px}
+.docprev{width:100%;height:auto;border:1px solid #cbd5e1;border-radius:8px;display:block;background:#fff}
+.docnote{margin:8px 0}
+.docnote b{font-size:13px}
+@media(max-width:768px){.docframe{height:70vh;min-height:420px}}
+
+/* ===== 0.36.146: موبايل — هيدر سطر واحد + تابات بسطر واحد + معاينة مستند محدودة ===== */
+.docprev{max-height:40vh;width:auto;max-width:100%;margin:0 auto;object-fit:contain}
+.doccard .docnote{margin:6px 0}
+.doccard .fbtns{gap:8px;margin-top:6px}
+@media(max-width:820px){.doccard .fbtns{display:flex;flex-wrap:wrap}.doccard .fbtns>*{flex:1 1 46%}}
+@media(max-width:820px){
+ /* المنيو الرئيسي بيتحوّل لأيقونة ☰ والدراور — مفيش صف تابات أفقي في الهيدر */
+ header #nav{display:none!important}
+ header{flex-wrap:nowrap!important;row-gap:0!important;padding:6px 10px!important;gap:6px!important;min-height:0}
+ header .brandwrap{flex:0 0 auto;gap:6px}
+ header .blogo{height:30px;width:30px}
+ header h1#brand{font-size:.95rem;line-height:1.1;max-width:52vw}
+ header .hbtns{margin-inline-start:auto;flex:0 0 auto;gap:2px;order:2}
+ header .hbtns .bell{padding:5px 7px;font-size:1rem;line-height:1}
+ header .who{display:none!important}
+ .hsearch{display:none!important}
+ #subtabs{position:sticky;top:0;z-index:30}
+ .subtabs{padding:4px 8px!important;gap:5px!important;min-height:0}
+ .subtabs .st{min-height:32px!important;font-size:12.5px!important;padding:4px 10px!important}
+ .subtabs .st-lbl{font-size:11px!important}
+}
+/* 0.36.146: كارت المستند على الموبايل — كله في شاشة واحدة */
+.linklike{background:none;border:0;color:#1d4ed8;font:inherit;font-size:12px;text-decoration:underline;padding:6px 2px;cursor:pointer}
+.docnote{display:block}
+.docnote .hint{display:inline;font-size:12px}
+@media(max-width:820px){
+ .docprev{max-height:32vh}
+ .doccard{padding:8px}
+ .doccard .fbtns{display:flex;flex-wrap:nowrap;gap:6px;margin-top:6px}
+ .doccard .fbtns>*{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;font-size:12.5px;padding:8px 4px}
+ .dochead .ph-act{display:none}
+ .dochead{margin-bottom:6px}
+ .dochead h2{font-size:1.15rem}
+ .dochead .hint{font-size:11.5px}
+ header .hbtns .bell[onclick="quickBackup()"],header .hbtns .bell[onclick="logout()"]{display:none}
+}
+/* 0.36.146: صف الفلاتر على الموبايل — يلتف بدل ما يعمل سكرول أفقي */
+@media(max-width:820px){
+ .filters{flex-wrap:wrap;gap:6px}
+ .filters input{flex:1 1 100%;min-width:0}
+ .filters select,.filters button{flex:1 1 46%;min-width:0}
+}
+
+/* ===== 0.36.146: ملف المريض كمركز عمل ===== */
+.patstick{position:sticky;top:46px;z-index:22;background:var(--surface);border:1px solid var(--line);
+ border-radius:12px;padding:8px 12px;margin:8px 0;box-shadow:0 6px 18px rgba(15,27,51,.08);
+ display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.patstick .ps-main{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
+.patstick .ps-main b{font-size:1.02rem}
+.patstick .ps-tel{color:var(--brand-fg);font-size:.85rem;text-decoration:none}
+.patstick .ps-chips{display:flex;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
+.patstick .chip{font-size:.72rem;border-radius:999px;padding:3px 9px;border:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
+.patstick .chip.ok{border-color:#1F7A3F;color:#1F7A3F;background:color-mix(in srgb,#1F7A3F 10%,transparent)}
+.patstick .chip.over{border-color:#B42318;color:#B42318;background:color-mix(in srgb,#B42318 9%,transparent)}
+.patstick .chip.grey{color:var(--muted)}
+.ptl{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ptl-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:.85rem}
+.ptl-row:last-child{border-bottom:0}
+.ptl-ic{width:20px;text-align:center}
+.ptl-t{flex:1 1 auto;min-width:0}
+.ptl-amt{color:#B42318;white-space:nowrap}
+.ptl-d{color:var(--muted);font-size:.76rem;white-space:nowrap}
+/* الدرج */
+.pdr{position:fixed;inset:0;background:rgba(10,18,35,.55);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
+.pdr-box{background:var(--surface);border-radius:14px;max-width:760px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden}
+.pdr-top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.pdr-top b{font-size:.95rem}
+.pdr-top .hint{margin-inline-start:auto;font-size:.78rem}
+.pdr-x{border:0;background:transparent;font-size:1.1rem;cursor:pointer;color:var(--muted);padding:2px 6px}
+.pdr-hint{margin:8px 14px 0;font-size:.82rem;padding:6px 10px;border-radius:8px;background:var(--surface-2)}
+.pdr-hint.ok{border:1px solid #1F7A3F;color:#1F7A3F}
+.pdr-hint.over{border:1px solid #B42318;color:#B42318}
+.pdr-body{padding:10px 14px 16px;max-height:calc(100vh - 150px);overflow:auto}
+@media(max-width:820px){
+ .patstick{top:42px;padding:6px 10px;gap:4px 8px}
+ .patstick .ps-chips{margin-inline-start:0;width:100%}
+ .patstick .chip{font-size:.68rem;padding:2px 7px}
+ .pdr{padding:0;align-items:stretch}
+ .pdr-box{max-width:none;border-radius:0;min-height:100vh}
+ .pdr-body{max-height:none}
+ .ptl-d{font-size:.7rem}
+ .ptl-row{flex-wrap:wrap}
+}
+@media(max-width:820px){.patstick .chip.grey{display:none}.patstick .ps-main b{font-size:.95rem}}
+.pdr-body .crumb{display:none}
+.pdr-body .fcard{border:0;padding:0;margin:0;background:transparent}
+/* 0.36.146: شريط إجراءات ملف المريض — سطر واحد بيتزحلق على الموبايل */
+@media(max-width:820px){
+ .patstick{top:84px}
+ .quick.patab{display:flex;flex-wrap:nowrap!important;overflow-x:auto;gap:6px;position:sticky;top:176px;z-index:21;
+  background:var(--surface);padding:6px 6px;border:1px solid var(--line);border-radius:10px;margin:6px 0 10px;
+  box-shadow:0 4px 12px rgba(15,27,51,.06);scrollbar-width:none;-ms-overflow-style:none}
+ .quick.patab::-webkit-scrollbar{display:none}
+ .quick.patab .add{flex:0 0 auto!important;white-space:nowrap;font-size:12.5px;padding:7px 11px;min-height:0}
+}
+@media(max-width:820px){.patphead{display:none}}   /* الكارت الكبير مكرر مع الهيدر الثابت على الموبايل */
+/* 0.36.146: صيغة التاريخ + فوتر ثابت في درج الموبايل */
+.dfmt{display:inline-block;margin-inline-start:6px;font-size:11.5px;color:var(--muted);direction:ltr}
+@media(max-width:820px){
+ .pdr-box{display:flex;flex-direction:column;height:100vh;max-height:100vh}
+ .pdr-body{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;
+  padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ .pdr-body .fbtns{position:sticky;bottom:0;z-index:3;background:var(--surface);
+  margin:0 -14px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);box-shadow:0 -6px 16px rgba(15,27,51,.08)}
+ .pdr-body .fbtns .add{flex:1 1 46%}
+}
