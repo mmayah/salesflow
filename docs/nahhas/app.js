@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.165';
+const APP_VER='0.36.166';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -298,13 +298,14 @@ const retUseOf=v=>r2(+((v&&v.retUse)||0));
 /* 0.36.157: خدمات اتحملت على الحساب ولسه مش متفترة — رقم منفصل وواضح */
 const unbilledOf=(s,pid)=>r2((s.charges||[]).filter(c=>c&&!c.invId&&!c.canceled&&(pid==null||+c.patient===+pid)).reduce((t,c)=>t+((+c.net||0)||((+c.price||0)*(+c.qty||1))),0));
 const cashRefundOn=(s,invId)=>r2((s.refunds||[]).filter(r=>+r.inv===+invId).reduce((t,r)=>t+(+r.amt||0),0));
-const patRetCredit=(s,pid)=>{const rs=r2((s.returns||[]).filter(r=>+r.patient===+pid).reduce((t,r)=>t+(+r.amt||0),0));
+const patRetCredit=(s,pid)=>{/* 0.36.166: نصيب المريض من المرتجع (الإجمالي − حصة الجهة) */
+ const rs=r2((s.returns||[]).filter(r=>+r.patient===+pid).reduce((t,r)=>t+((r.patientAmt!=null)?(+r.patientAmt||0):(+r.amt||0)),0));
  const used=r2((s.invoices||[]).filter(v=>v.patient===+pid).reduce((t,v)=>t+retUseOf(v),0));
  /* 0.36.85: استرداد الدفعة المقدمة متسجل في استخدامات الدفعة — ميتخصمش تاني من رصيد المريض */
  const cash=r2((s.refunds||[]).filter(r=>!r.prepay&&+r.patient===+pid).reduce((t,r)=>t+(+r.amt||0),0));
  return r2(rs-used-cash)};
 const ppUseOf=v=>r2(+((v&&v.ppUse)||0));
-const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-invPaid(s,o)-retUseOf(o)-ppUseOf(o));
+const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-(+o.retCompCut||0)-invPaid(s,o)-retUseOf(o)-ppUseOf(o));
 /* 0.36.32: مصدر واحد لأرقام المدير — كل الشاشات بتنادي على الدالتين دول */
 /* 0.36.156: المستحق على المرضى = صافي رصيد كل مريض (بعد الدفعات المقدمة والمرتجعات) مش مجموع باقي الفواتير */
 const patDues=s=>r2((s.patients||[]).reduce((t,p)=>t+Math.max(0,patBalance(s,p.id)),0));
@@ -328,7 +329,7 @@ function applyRetCredit(s,pid){
  let used=0;
  for(const v of invs){if(cred<=0)break;
   /* 0.36.156: الباقي لازم يخصم المخصص من الدفعة المقدمة (ppUse) — وإلا المرتجع بيتحسب مرتين والفاتورة تبقى بالسالب */
-  const d=r2(invTotal(v)-(+v.compShare||0)-invPaid(s,v)-retUseOf(v)-ppUseOf(v));
+  const d=r2(invTotal(v)-(+v.compShare||0)-(+v.retCompCut||0)-invPaid(s,v)-retUseOf(v)-ppUseOf(v));
   if(!(d>0.001))continue;
   const u=r2(Math.min(cred,d));v.retUse=r2(retUseOf(v)+u);cred=r2(cred-u);used=r2(used+u)}
  return used}
@@ -373,7 +374,7 @@ function settlePrepay(s,pid,ref){let cr=patPrepay(s,pid);if(!(cr>0.001))return 0
   .sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
  let used=0;
  for(const v of invs){if(cr<=0.001)break;
-  const d=r2(invTotal(v)-(+v.compShare||0)-invPaid(s,v)-retUseOf(v)-ppUseOf(v));
+  const d=r2(invTotal(v)-(+v.compShare||0)-(+v.retCompCut||0)-invPaid(s,v)-retUseOf(v)-ppUseOf(v));
   if(!(d>0.001))continue;
   const take=applyPrepay(s,pid,Math.min(cr,d),ref||('فاتورة '+v.no));
   if(!(take>0.001))break;
@@ -9359,6 +9360,8 @@ window.pharmRetSave=async(ev,invId)=>{ev.preventDefault();if(!canAct('pharmRetur
  s.returns.push(r);
  /* 0.36.164: المرتجع بيقلل حصة الجهة بنسبتها — الجهة ما تفضلش مستحق عليها خدمة مرتجعة */
  const _coverPct=Math.max(0,Math.min(100,+v.cover||0));
+ const _totR0=invTotal(v)||0,_vatR0=(+v.vat>0&&_totR0>0)?r2((+v.vat||0)*amt/_totR0):0,_netR0=r2(amt-_vatR0);
+ r.payerPart=r2(Math.min(_netR0,_coverPct>0?_netR0*_coverPct/100:0));r.patientAmt=r2(amt-r.payerPart);
  if(_coverPct>0&&+v.compShare>0){
   const _totR=invTotal(v)||0;
   const _vatR=(+v.vat>0&&_totR>0)?r2((+v.vat||0)*amt/_totR):0;
@@ -11648,11 +11651,14 @@ function ledger(s){
   const paid=r2(+v.paid||0);
   /* 0.36.44: تحصيل أكبر من إجمالي الفاتورة مايكسرش القيد — الزيادة بتروح رصيد دائن للمريض */
   const overpay=paid>tot+0.001?r2(paid-tot):0;
-  const comp=r2(+v.compShare||0),retu=r2(+v.retUse||0),ar=r2(tot-r2(Math.min(paid,tot))-comp-retu);
+  /* 0.36.166: الحصة الأصلية = الحالية + المسحوب بالمرتجعات (ممنوع خصم مزدوج) */
+  const comp=r2((+v.compShare||0)+(+v.retCompCut||0)),retu=r2(+v.retUse||0),ar=r2(tot-r2(Math.min(paid,tot))-comp-retu);
   const L=[];
   if(paid>0)L.push({acc:cash,dr:paid});
   if(comp>0)L.push({acc:compAr,dr:comp});
   if(ar>0)L.push({acc:patAr,dr:ar});
+  /* 0.36.166: لو المدفوع أكبر من نصيب المريض (زي فاتورة جهة مدفوعة بالكامل) الفرق رصيد له مش مدينون سالب */
+  else if(ar<-0.001)L.push({acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),cr:r2(-ar)});
   if(retu>0)L.push({acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),dr:retu});
   const grp={};let sub=0;
   (v.items||[]).forEach(it=>{const amt=r2((+it.price||0)*(+it.qty||0));if(!(amt>0))return;
