@@ -1472,3 +1472,27 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
 /* 0.36.150: تسمية «الرصيد بعد الحركة» تظهر في كارت الموبايل بس */
 @media(min-width:769px){.mbal-lbl{display:none}}
 @media(max-width:768px){.mbal-lbl{font-size:13px;color:#64748b;font-weight:700}}
+
+/* 0.36.151: كارت المريض السريع — ٤ أزرار كبيرة */
+.patquick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 10px}
+.patquick .pq{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:14px;
+ background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:700;font-size:13px;min-height:64px;justify-content:center}
+.patquick .pq span{font-size:20px;line-height:1}
+.patquick .pq:active{transform:scale(.97)}
+.patquick .pq.dis{opacity:.45;pointer-events:none}
+@media(max-width:768px){.patquick .pq{min-height:72px;font-size:13.5px}}
+
+/* 0.36.151: أزرار الصفوف والأزرار الصغيرة — 40px+ للمس */
+@media(max-width:768px){
+  .add.sm,.ptl-row .add.sm,.invrow .add.sm{min-height:40px!important;padding:8px 12px!important}
+  .gdbtn{min-height:44px!important;min-width:44px!important}
+  #nh-demo-bar button{min-height:40px!important}
+}
+
+/* 0.36.151: مجموعات أزرار ملف المريض على الموبايل — شبكة ٢×٢ بدل سكرول أفقي */
+@media(max-width:768px){
+  .quick.patab{display:block!important;overflow:visible!important}
+  .quick.patab .abg{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible!important;width:100%;margin-bottom:8px}
+  .quick.patab .abg .abg-h{grid-column:1 / -1}
+  .quick.patab .abg button{width:100%;min-height:44px;white-space:normal;line-height:1.25}
+}

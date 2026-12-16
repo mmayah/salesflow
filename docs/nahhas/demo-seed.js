@@ -12,14 +12,27 @@
   var cur = null;
   try { cur = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { cur = null; }
   var hasData = !!(cur && Array.isArray(cur.patients) && cur.patients.length > 0);
-  if (!hasData) {
+  window.__nhDemoLoad = function () {
     try {
       localStorage.setItem(K, JSON.stringify(D.state));
       localStorage.setItem(UK, JSON.stringify({ ver: 1, users: D.users }));
       localStorage.setItem(SK, JSON.stringify({ u: D.session, t: Date.now() }));
       localStorage.setItem('nh.demo', '1');
-    } catch (e) {}
-  }
+      localStorage.setItem('nh.demo.ver', '0.36.151');
+      try { localStorage.removeItem(OFF); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  };
+  if (!hasData) window.__nhDemoLoad();
+  /* جلسة تلقائية كمدير في النسخة التجريبية */
+  try {
+    var sess = null; try { sess = JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) {}
+    var us = null; try { us = JSON.parse(localStorage.getItem(UK) || 'null'); } catch (e) {}
+    if ((!sess || !sess.u) && us && Array.isArray(us.users) && us.users.length) {
+      var adm = us.users.filter(function (x) { return x.role === 'admin' && !x.disabled })[0] || us.users[0];
+      if (adm) localStorage.setItem(SK, JSON.stringify({ u: adm.u, t: Date.now() }));
+    }
+  } catch (e) {}
   function bar() {
     if (!isPages) return;
     if (document.getElementById('nh-demo-bar')) return;
@@ -41,7 +54,17 @@
       } catch (e) {}
       location.replace(location.pathname);
     };
-    b.appendChild(sp); b.appendChild(bt);
+    var bl = document.createElement('button');
+    bl.textContent = 'حمّل البيانات التجريبية';
+    bl.style.cssText = 'font:inherit;background:#7A4B00;color:#fff;border:0;border-radius:8px;padding:2px 10px;cursor:pointer';
+    bl.onclick = function () {
+      var cur2 = null; try { cur2 = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
+      var has = !!(cur2 && Array.isArray(cur2.patients) && cur2.patients.length > 0);
+      if (has && !window.confirm('فيه بيانات موجودة بالفعل. تحميل البيانات التجريبية هيستبدلها. تكمل؟')) return;
+      if (window.__nhDemoLoad()) location.reload();
+      else alert('مش قادر أحفظ البيانات — مساحة المتصفح ممكن تكون مليانة.');
+    };
+    b.appendChild(sp); b.appendChild(bl); b.appendChild(bt);
     document.body.insertBefore(b, document.body.firstChild);
     /* الدرج لازم يبقى فوق شريط الديمو عشان عنوانه وزرار إغلاقه يبانوا */
     var st0 = document.createElement('style');

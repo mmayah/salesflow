@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.150';
+const APP_VER='0.36.151';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -7455,6 +7455,18 @@ window.patDraw=(k,pid)=>{
   if(!qClinic){const _c0=(store().clinics||[]).filter(c=>!c.deleted)[0];if(_c0)qClinic=+_c0.id}
   bookClinicChosen=!!qClinic}
  render();window.scrollTo(0,0);setTimeout(()=>{try{__tfmt()}catch(e){}try{__dfmt&&__dfmt()}catch(e){}},60)};
+/* 0.36.151: سحب الدرج لتحت من الهيدر بيقفله */
+(function(){
+ var sy=null;
+ document.addEventListener('touchstart',function(e){
+  try{var t=e.target;var d=t&&t.closest?t.closest('.pdr-top'):null;sy=d?e.touches[0].clientY:null}catch(x){sy=null}
+ },{passive:true});
+ document.addEventListener('touchmove',function(e){
+  if(sy==null)return;
+  try{var dy=e.touches[0].clientY-sy;if(dy>70){sy=null;patDrawClose()}}catch(x){}
+ },{passive:true});
+ document.addEventListener('touchend',function(){sy=null},{passive:true});
+})();
 window.patDrawClose=()=>{const k=PD?String(PD.k):'';PD=null;try{rxOpenId=0}catch(e){}
  if(k==='book'){bookPid=null;bookMode=false;qClinic=null;bookClinicChosen=false;bookTime='';bookNote='';bookDoc=''}
  render()};
@@ -7709,6 +7721,14 @@ function VPatient(id,edit){const s=store();const isNew=!id;
    +(locTxt(p)?'<span>📍 '+esc(locTxt(p))+'</span>':'')+(ctFor(s,p.id)?(()=>{const _m=ctFor(s,p.id),_st=ctStateTxt(s,_m),_d=ctDue(s,_m);
    return '<span class="'+(_st.cls==='ok'?'ok':'over')+'">🎫 '+esc(ctTypeName(s,_m.type)||'عضوية')+' · '+esc(_st.t)+' · '+esc(_m.no||'')+(_d.due>0?' · مستحق '+num(_d.due)+' ج':'')+'</span>'})():'')+(bal>0?'<span class=over>عليه <b>'+num(bal)+'</b> ج</span>':(bal<0?'<span class=ok>له رصيد <b>'+num(-bal)+'</b> ج</span>':''))+'</div></div></div>';
   try{if(window.__lockBy&&+window.__lockBy.id===+p.id)h+='<div class=panel style="border-color:#B7791F;background:rgba(183,121,31,.08)"><b>⚠ هذا الملف مفتوح عند '+esc(window.__lockBy.by||'')+'</b><p class=hint>لا يمكن حفظ تعديلات عليه في الوقت نفسه — يمكنك الاطلاع فقط.</p></div>'}catch(e){}
+  /* 0.36.151: كارت المريض السريع — اتصال · واتساب · حجز · الملف */
+  {const _ph=String(p.phone||'').replace(/[^0-9+]/g,'');
+   h+='<div class=patquick noprint>'
+    +(_ph?'<a class=pq href="tel:'+esc(_ph)+'"><span>📞</span>اتصال</a>':'<a class="pq dis" href="#" onclick="return false"><span>📞</span>اتصال</a>')
+    +(_ph?'<a class=pq target="_blank" rel="noopener" href="https://wa.me/2'+esc(_ph.replace(/^\+?2?/,''))+'"><span>💬</span>واتساب</a>':'<a class="pq dis" href="#" onclick="return false"><span>💬</span>واتساب</a>')
+    +'<a class=pq href="#" onclick="patDraw(\'book\','+p.id+');return false"><span>📋</span>حجز</a>'
+    +'<a class=pq href="#" onclick="go(\'med-'+p.id+'\');return false"><span>🩺</span>الملف</a>'
+    +'</div>';}
   h+=patStickyHead(s,p,bal);
   h+=dischOverrideCard(s,_ovAdm);
   /* 0.36.116: كارت تأكيد الحجز بعد الحجز مباشرة */
