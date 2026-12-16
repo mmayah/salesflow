@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.167';
+const APP_VER='0.36.168';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2475,6 +2475,20 @@ window.bkChangePass=async()=>{
  if(String(p2)!==String(p1))return warn('الكلمتين مش زي بعض — لا يوجد حاجة اتغيرت.','النسخة المشفّرة');
  await bkSetPass(p1);render();toast('اتغيرت كلمة السر ✅')};
 /* التصدير: تلقائي بمفتاح الجهاز، من غير أي سؤال */
+/* 0.36.168: نسخة أمان حقيقية قبل أي استرجاع — بتتكتب فعلًا وبتظهر بتاريخها */
+function bkPreSnapshot(){
+ try{
+  const v1=localStorage.getItem('nahhas.v1')||'';
+  const us=localStorage.getItem('nahhas.users')||'';
+  const at=Date.now();
+  localStorage.setItem('nahhas.preRestore',JSON.stringify({at,v1,users:us,ver:APP_VER}));
+  localStorage.setItem('nahhas.preRestoreAt',String(at));
+  const okBack=localStorage.getItem('nahhas.preRestoreAt');
+  return {ok:String(okBack)===String(at),at,size:v1.length};
+ }catch(e){return {ok:false,at:0,size:0,why:String(e&&e.message||e)}}
+}
+window.bkPreSnapshot=bkPreSnapshot;
+window.bkPreLast=()=>{const v=+localStorage.getItem('nahhas.preRestoreAt')||0;return v||0};
 window.backupNow=async()=>{
  /* 0.36.107: النسخة بتتشفّر على السيرفر بمفتاحه — مفيش باسورد على المستخدم ومفيش ملف مفتوح */
  if(!(window.NH&&NH.backupFile))return warn('النسخة الاحتياطية بتيجي من السيرفر في النسخة دي','النسخة');
@@ -2525,9 +2539,12 @@ window.backupRestore=async ev=>{
  const ok=await ask('النسخة: '+String(p.ver||'؟')+'\nتاريخ النسخة: '+when+'\nحجم الملف: '+sz+'\nالمحتوى: '+cnt+'\n\nكل البيانات اللي على السيرفر دلوقتي هتتبدل بالنسخة دي. تأكد إنك متأكد.','استرجاع نسخة؟','أيوه، استرجع');
  clear();
  if(!ok)return;
+ const _pre=bkPreSnapshot();
+ if(!_pre.ok)return warn('مش قادر أعمل نسخة أمان قبل الاسترجاع — بياناتك الحالية زي ما هي. جرّب تفضّي مساحة على الجهاز.','النسخة الأمان');
  const rr=await NH.restore(p);
  if(!rr.ok)return warn(rr.msg||'مش عارف أرجّع النسخة','النسخة');
- toast('اترجعت النسخة ✅');render()};
+ warn('تم الاسترجاع بنجاح ✅<br><br><b>سجّل الدخول تاني بكلمة السر</b> — الجلسة بتتقفل بعد الاسترجاع لحماية البيانات.','تم الاسترجاع');
+ try{setTimeout(()=>{try{location.reload()}catch(e){}},1500)}catch(e){}};
 function VBkup(){const at=bkLast();
  const _ld=at?new Date(at):null;
  const when=at?(fdate(_ld.getFullYear()+'-'+String(_ld.getMonth()+1).padStart(2,'0')+'-'+String(_ld.getDate()).padStart(2,'0'))+' · '+_ld.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})):'لا توجد نسخة احتياطية';
@@ -2536,6 +2553,7 @@ function VBkup(){const at=bkLast();
  +'<p class=hint>كل نسخة بتطلع من البرنامج مشفّرة AES-GCM بمفتاح الجهاز، من غير ما تكتب أي حاجة. النسخة تضم كل شيء: المرضى والفواتير والمخزون والمشتريات والموظفين والمرتبات والمستخدمين.</p>'
  +'<p class=hint>حالة الإعداد: <b>'+(up?'مظبوط ✅ — كلمة سر البرنامج وكود الاسترجاع متسجلين':'لم يتم بعد ⚠ — اعمل الإعداد مرة واحدة الأول')+'</b></p>'
  +'<p class=hint>آخر نسخة: <b>'+when+'</b></p>'
+ +((bkPreLast())?('<p class=hint>آخر نسخة أمان قبل استرجاع: <b>'+new Date(bkPreLast()).toLocaleString('ar-EG')+'</b></p>'):'')
  +'<div class=fbtns">'+(up?'<button class="add grey" onclick="bkSetup()">إعادة الإعداد</button>':'<button class="add" onclick="bkSetup()">⚙ إعداد النسخة المشفّرة</button>')
  +'<button class="add" onclick="backupNow()">⬇ نزّل نسخة</button>'
  +'<label class="add grey" style="cursor:pointer;display:inline-block">⬆ رجّع من نسخة<input type=file accept=".nhbak,.json,application/json,application/octet-stream" onchange="backupRestore(event)" style="display:none"></label></div>'
@@ -8992,14 +9010,16 @@ function VDispense(){const s=store();
  if(!disPid){
   const q=disQ.trim().toLowerCase();
   const hits=q?s.patients.filter(x=>[x.name,x.phone,x.no].some(y=>String(y||'').toLowerCase().includes(q))).slice(0,8):[];
-  h+='<div class=filters><input placeholder="🔍 ابحث باسم المريض" value="'+esc(disQ)+'" oninput="disSearch(this.value)"><button class="add sm" type=button onclick="qpStart(\'disp\')">➕ مريض جديد</button></div>';
+  h+='<div class=filters><input placeholder="🔍 ابحث باسم المريض" value="'+esc(disQ)+'" oninput="disSearch(this.value)"><button class="add sm" type=button onclick="qpStart(\'disp\')">➕ مريض جديد</button>'
+   +'<button class="add sm grey" type=button onclick="disPid=-1;disLines=[];disPaid=\'\';render()">🛒 بيع نقدي (بدون مريض)</button></div>';
   h+=q?(hits.length?hits.map(x=>'<div class=invrow onclick="disPick('+x.id+')" style="cursor:pointer"><span class=no>'+esc(x.no)+'</span><span class=m><b>'+esc(x.name)+'</b><br><small dir=ltr>'+esc(x.phone||'')+'</small></span><button class="add sm">اختر</button></div>').join('')
    :'<p class=hint>لا توجد مريض بالاسم ده.</p>'):'<p class=hint>أدخل اسم المريض.</p>';
   if(qpOn==='disp')h+=qpForm();
   return h;
  }
- const p=pat(s,disPid);
- h+='<p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+'</small> <button type=button class="x" onclick="disPid=null;render()">✕</button></p>';
+ const _walk=(+disPid===-1);
+ const p=_walk?{name:'بيع نقدي — بدون مريض',no:'—'}:pat(s,disPid);
+ h+='<p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>'+(_walk?'إيصال بيع نقدي':('ملف '+esc(p.no)))+'</small> <button type=button class="x" onclick="disPid=null;render()">✕</button></p>';
  h+='<div class=sec><h3>➕ أضف صنف</h3><form class=inl onsubmit="disAdd(event)">'
   +'<select name=item style="flex:3">'+s.items.map(i=>'<option value="'+i.id+'">'+esc(i.name)+' — رصيد '+num(stockQty(s,i.id))+'</option>').join('')+'</select>'
   +'<input name=qty type=number min=1 step=1 value=1 style="max-width:90px">'
@@ -9029,8 +9049,9 @@ window.disAdd=ev=>{ev.preventDefault();const f=Object.fromEntries(new FormData(e
 window.disDel=i=>{disLines.splice(i,1);render()};
 window.disSetPaid=v=>{disPaid=v};
 window.disSave=async()=>{const s=store();if(!disPid||!disLines.length)return;
+ const _walk=(+disPid===-1);
  /* 0.11.0: تنبيه تعارض مع الحساسية المسجلة في الملف الطبي */
- const _al=(s.allergies||[]).filter(a=>+a.patient===+disPid);
+ const _al=_walk?[]:(s.allergies||[]).filter(a=>+a.patient===+disPid);
  const _hit=[];
  for(const l of disLines){const hs=allergyHit(_al,l.name);
   for(const a of hs)_hit.push('«'+l.name+'» ↔ حساسية '+a.substance+' ('+(a.severity||'')+')')}
@@ -9058,20 +9079,21 @@ window.disSave=async()=>{const s=store();if(!disPid||!disLines.length)return;
   AUD('dispExpired','صرف',disPid,'صرف من تشغيلة منتهية — '+_exp.join(' | '));
  }
  const tot=disLines.reduce((t,l)=>t+l.qty*l.price,0);
- const v={id:nid(s,'invoices'),no:String(+s.cfg.invno||1),patient:+disPid,date:TODAY(),clinic:0,
+ const v={id:nid(s,'invoices'),no:String(+s.cfg.invno||1),patient:_walk?0:+disPid,date:TODAY(),clinic:0,pos:_walk?1:0,
   items:disLines.map(l=>({name:l.name,price:l.price,qty:l.qty})),disc:0,
-  paid:Math.max(0,+disPaid||0),notes:'صرف من الصيدلية',by:(curUser()||{}).name||(curUser()||{}).u||'',created:Date.now()};
+  paid:Math.max(0,+disPaid||0),notes:_walk?'بيع نقدي — صيدلية':'صرف من الصيدلية',by:(curUser()||{}).name||(curUser()||{}).u||'',created:Date.now()};
  s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);
  for(const l of disLines){
   const parts=(l.fefo||[]).map(x=>'تشغيلة '+(x.lot.batch||'—')+(x.lot.exp?' / انتهاء '+fdate(x.lot.exp):'')+' × '+num(x.take));
   const _m=mvAdd(s,{item:l.item,type:'out',qty:l.qty,date:TODAY(),
-   why:'صرف لمريض: '+(pat(s,disPid)||{}).name,refKind:'dispense',refId:+v.id,
+   why:_walk?'بيع نقدي — صيدلية':('صرف لمريض: '+((pat(s,disPid)||{}).name||'')),refKind:_walk?'sale':'dispense',refId:+v.id,
    note:'صرف لمريض'+(parts.length?' — '+parts.join(' + '):'')});
-  if(_m){_m.lots=(l.fefo||[]).map(x=>({batch:x.lot.batch,exp:x.lot.exp,qty:x.take}));_m.patient=+disPid;_m.invoice=v.id}}
+  if(_m){_m.lots=(l.fefo||[]).map(x=>({batch:x.lot.batch,exp:x.lot.exp,qty:x.take}));_m.patient=_walk?0:+disPid;_m.invoice=v.id}}
  /* 0.36.122: تكلفة الصرف لمريض (COGS) مربوطة بالفاتورة */
  try{const _c=stockCostOf(s,disLines.map(l=>({item:l.item,qty:l.qty})));
   costExpense(s,'cogs',v.id,_c,'تكلفة صرف — فاتورة '+v.no,TODAY(),'مستلزمات طبية','الصيدلية')}catch(e){}
- save(s);disPid=null;disLines=[];disPaid='';go('inv-'+v.id);toast('اتصرف — فاتورة '+v.no)};
+ AUD('add',_walk?'بيع نقدي':'صرف',v.id,(_walk?'بيع نقدي — ':'صرف — ')+'فاتورة '+v.no+' — '+num(tot)+' ج');
+ save(s);disPid=null;disLines=[];disPaid='';go('inv-'+v.id);toast(_walk?('اتسجل البيع النقدي — إيصال '+v.no):('اتصرف — فاتورة '+v.no))};
 
 /* ============================================================
    المرحلة 0.7.3: الصيدلية — روشتات وصرف ومرتجع وتقرير يومي
