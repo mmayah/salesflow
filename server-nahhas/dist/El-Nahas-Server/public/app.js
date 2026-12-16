@@ -7453,7 +7453,7 @@ window.patDraw=(k,pid)=>{
  if(String(k)==='book'){bookPid=+pid;bookMode=true;
   if(!qClinic){const _c0=(store().clinics||[]).filter(c=>!c.deleted)[0];if(_c0)qClinic=+_c0.id}
   bookClinicChosen=!!qClinic}
- render();window.scrollTo(0,0)};
+ render();window.scrollTo(0,0);setTimeout(()=>{try{__tfmt()}catch(e){}try{__dfmt&&__dfmt()}catch(e){}},60)};
 window.patDrawClose=()=>{const k=PD?String(PD.k):'';PD=null;
  if(k==='book'){bookPid=null;bookMode=false;qClinic=null;bookClinicChosen=false;bookTime='';bookNote='';bookDoc=''}
  render()};
