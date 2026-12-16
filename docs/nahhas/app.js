@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.152';
+const APP_VER='0.36.153';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -7615,8 +7615,10 @@ function patBookForm(s,p){
     const sl=docSlots(s,did,TODAY());
     if(!sl.length){
      const oth=docs.filter(d=>+d.id!==did).map(d=>({d,sl:docSlots(s,d.id,TODAY())})).filter(x=>x.sl.length);
+     const freeOk=(canPage('settings')||isAdmin())&&((store().cfg||{}).freeBooking!==false);
      return '<div class="pdr-hint over">مفيش مواعيد متاحة لـ'+esc(docName(s,did))+' النهارده — الشيفت خلص أو محجوز بالكامل.</div>'
-      +(oth.length?'<div class=suggest><b>متاح مع:</b> '+oth.slice(0,3).map(x=>esc(docName(s,x.d.id))+' <b dir=ltr>'+x.sl[0]+'</b>').join(' · ')+'</div>':'');
+      +(oth.length?'<div class=suggest><b>متاح مع:</b> '+oth.slice(0,3).map(x=>esc(docName(s,x.d.id))+' <b dir=ltr>'+x.sl[0]+'</b>').join(' · ')+'</div>':'')
+      +(freeOk?'<label>وقت يدوي (خارج الجدول — للمدير)<input name=time type=time lang=en-GB value="'+esc(bookTime||NOWT())+'"></label>':'');
     }
     const others=docs.filter(d=>+d.id!==did).map(d=>({d,sl:docSlots(s,d.id,TODAY())})).filter(x=>x.sl.length);
     const sug=others.length?('<div class=suggest><b>متاح مع دكاترة تانية في نفس العيادة:</b> '
@@ -7625,7 +7627,7 @@ function patBookForm(s,p){
       +sl.map(t=>'<button type=button class="slot'+(String(bookTime||'')===t?' on':'')+'" onclick="patBookSlot(\''+t+'\')">'+t+'</button>').join('')
       +'</div>'+sug+'</div>';
   })()
-  +'<input type=hidden name=time value="'+esc(bookTime||'')+'">'
+  +((()=>{const did=+bookDoc||0;return (did&&docWorks(s,did,TODAY())&&docSlots(s,did,TODAY()).length)?('<input type=hidden name=time value="'+esc(bookTime||'')+'">'):''})())
   +'<label>ملاحظات<input name=notes placeholder="اختياري"></label>'
   +'<div class=fbtns><button class=add>حجز</button>'
   +'<button class="add grey" type=button onclick="patDrawClose()">إلغاء</button></div></form>';
@@ -8074,10 +8076,23 @@ function VQueue(){const s=store();
  if(p&&qClinic){
   h+='<p class=hint>٢) بيانات الحجز في <b>'+esc(clinicName(s,cl))+'</b></p>';
   h+='<form class=fcard onsubmit="bookSave(event)"><p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class="x" onclick="bookPid=null;render()">✕</button></p>'
-   +'<label>الميعاد<input name=time type=time lang="en-GB" value="'+esc(bookTime||NOWT())+'"></label>'
-   +'<label>الدكتور<select name=doctor><option value="">— اختياري —</option>'+s.doctors.filter(d=>!d.clinic||+d.clinic===cl).map(d=>'<option value="'+d.id+'" '+(+bookDoc===d.id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select>'
+   +'<label>الدكتور (مطلوب)<select name=doctor required onchange="bookDoc=+this.value;bookTime=\'\';render()">'
+    +'<option value="">— اختر الدكتور —</option>'+s.doctors.filter(d=>!d.deleted&&(!d.clinic||+d.clinic===cl)).map(d=>'<option value="'+d.id+'" '+(+bookDoc===d.id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select>'
    +'<button class="add sm" type=button onclick="snStart(\'doctor\',\'bookdoc\','+cl+')">➕ دكتور جديد</button></label>'
    +(snOn==='doctor'?snForm():'')
+   +(()=>{const did=+bookDoc||0;
+     if(!did)return '<div class=hint>اختار الدكتور عشان تظهر المواعيد المتاحة.</div>';
+     if(!docWorks(s,did,TODAY()))return '<div class="pdr-hint over">'+esc(docName(s,did))+' مش شغال النهارده — اختار طبيب تاني من نفس العيادة.</div>';
+     const sl=docSlots(s,did,TODAY());
+     if(!sl.length){
+      const freeOk=(canPage('settings')||isAdmin())&&((store().cfg||{}).freeBooking!==false);
+      return '<div class="pdr-hint over">مفيش مواعيد متاحة لـ'+esc(docName(s,did))+' النهارده — الشيفت خلص أو محجوز بالكامل.</div>'
+       +(freeOk?'<label>وقت يدوي (خارج الجدول — للمدير)<input name=time type=time lang=en-GB value="'+esc(bookTime||NOWT())+'"></label>':'');
+     }
+     return '<div class=slots><div class=slots-h>المواعيد المتاحة — '+esc(docName(s,did))+'</div><div class=slots-g>'
+      +sl.map(t=>'<button type=button class="slot'+(String(bookTime||'')===t?' on':'')+'" onclick="bookTime=\''+t+'\';render()">'+t+'</button>').join('')+'</div></div>';
+    })()
+   +((()=>{const did=+bookDoc||0;return (did&&docWorks(s,did,TODAY())&&docSlots(s,did,TODAY()).length)?('<input type=hidden name=time value="'+esc(bookTime||'')+'">'):''})())
    +'<label>ملاحظة<input name=notes value="'+esc(bookNote)+'" placeholder="شكوى / سبب الزيارة"></label>'
    +(()=>{const fx=examFeeFor(s,cl,+bookDoc);return '<div class=panel style="border-color:var(--line);background:var(--surface2);margin:6px 0">'
      +'<b>💵 سعر الكشف: '+num(fx.price)+' ج</b> <small class=hint>'+esc(fx.name)+(fx.has?' — من قائمة الأسعار':' — لا يوجد بند كشف متسجل، حدده من الإعدادات')+'</small>'
@@ -8314,7 +8329,8 @@ window.bookSave=ev=>{ev.preventDefault();if(!bookPid)return;
  if(_time&&String(date)===TODAY()&&_time<=NOWT())return warn('الميعاد ده عدّى وقته ('+_time+'). اختار ميعاد جاي من الشرائح المتاحة.','ميعاد عدّى');
  if(_doc&&_time){
   const sl=docSlots(s,_doc,date,{includePast:true});
-  if(docWorks(s,_doc,date)&&sl.indexOf(_time)<0){
+  const freeOk=(canPage('settings')||isAdmin())&&((s.cfg||{}).freeBooking!==false);
+  if(!freeOk&&docWorks(s,_doc,date)&&sl.indexOf(_time)<0){
    const clash=(s.appts||[]).some(x=>+x.doctor===_doc&&String(x.date)===date&&String(x.time||'').slice(0,5)===_time&&x.status!=='cancelled');
    return warn(clash?docName(s,_doc)+' محجوز في الميعاد ده — اختار ميعاد تاني.':'الميعاد '+_time+' مش من شيفت '+docName(s,_doc)+' — اختار من الشرائح المتاحة.',clash?'ميعاد محجوز':'خارج الشيفت');
   }
@@ -8380,9 +8396,18 @@ window.apptDone=id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
  a.status='done';a.doneAt=NOWT();save(s);render();
  toast('تم الكشف — اتولدت فاتورة '+num(a.fee)+' ج')};
 window.apptCancel=async id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
- if(!(await ask('هيتلغى حجز '+((pat(s,a.patient)||{}).name||'')+' الساعة '+String(a.time||'')+'. تقدر تكتب سبب الإلغاء بعد كده (اختياري).','إلغاء الحجز؟','الغي الحجز')))return;
  let why='';
- try{const v=await prompt2('سبب الإلغاء (اختياري)',a.cancelReason||'');if(v!==null)why=String(v||'').trim()}catch(e){}
+ try{
+  if(!hasSwal()){ if(!confirm('إلغاء الحجز؟'))return; }
+  else{
+   const r=await SA().fire({icon:'question',title:'إلغاء الحجز؟',
+    html:'هيتلغى حجز <b>'+esc((pat(s,a.patient)||{}).name||'')+'</b> الساعة <b dir=ltr>'+esc(String(a.time||''))+'</b>.',
+    input:'text',inputPlaceholder:'سبب الإلغاء (اختياري)',showCancelButton:true,
+    confirmButtonText:'الغي الحجز',cancelButtonText:'رجوع'});
+   if(!r.isConfirmed)return;
+   why=String(r.value||'').trim();
+  }
+ }catch(e){return}
  a.status='cancelled';a.cancelledAt=NOWT();if(why)a.cancelReason=why;
  try{AUD('edit','حجز',a.id,'إلغاء حجز '+a.no+(why?' — '+why:''))}catch(e){}
  save(s);render();toast('اتلغى الحجز'+(why?' — '+why:''))};
@@ -9904,6 +9929,8 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
  const _exM=expSplit(s,e=>inM(e.date)),expM=_exM.cash,expCreditM=_exM.credit;
  const invT=s.invoices.filter(v=>v.date===t),_exT=expSplit(s,e=>e.date===t),expT=_exT.cash;
  const expRowsT=(s.expenses||[]).filter(e=>e.date===t&&isCashExp(e));
+ /* 0.36.153: refsT كانت مستخدمة قبل تعريفها → شاشة التقارير كانت بتقع */
+ const refsT=(s.refunds||[]).filter(r=>r.date===t);
  const refT=r2(refsT.reduce((x,r)=>x+(+r.amt||0),0));
  const collT=cashIn(s,t).net;
  const creditT=insDue(s);

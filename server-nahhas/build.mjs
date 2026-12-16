@@ -141,6 +141,12 @@ html = html.replace(/style(?:\.[0-9.]+)?\.css(?:\?v=[0-9.]+)?/g, 'style.css?v=' 
 if (html === before) die('مش لاقي سكربتات index.html');
 html = html.replace(/\?v=[0-9.]+/g, '?v=' + VER);
 fs.writeFileSync(path.join(OUT, 'index.html'), html, 'utf8');
+/* 0.36.153: نفس أرقام الكاش بستربنج تتكتب في نسخة الويب المنشورة (docs/nahhas) — نسخة المصدر زي ما هي */
+try {
+  let srcHtml = read(path.join(SRC, 'index.html'));
+  srcHtml = srcHtml.replace(/\?v=[0-9.]+/g, '?v=' + VER);
+  fs.writeFileSync(path.join(SRC, 'index.html'), srcHtml, 'utf8');
+} catch (e) {}
 
 /* ---------- 0.36.83: شاشة الأجهزة (سيرفر) ---------- */
 app = once(app, "else if(route==='books-check')h=VBooksCheck();",

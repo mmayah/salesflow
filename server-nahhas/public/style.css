@@ -1534,3 +1534,12 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
 /* 0.36.152: ارتفاع شريط الديمو كمتغير (يتلغي في الطباعة) */
 body.nh-demo-on{padding-top:var(--nh-demo-h,30px)!important}
 @media print{body.nh-demo-on{padding-top:0!important}}
+
+/* 0.36.153: الطباعة تخفي كل عناصر الواجهة في أي شاشة (أزرار/روابط/فلاتر/كروت سريعة) */
+@media print{
+  button,.add,.x,.pq,.patquick,.crumb,.fbtns,.filters,.quick,.slots,.tabs,#subtabs,#bnav,#nav,
+  #nh-demo-bar,.gdbtn,.invrow button,.ptl-row button,input[type=checkbox],.pdr,.noprint{display:none!important}
+  input,select,textarea{border:0!important;background:transparent!important;padding:0!important}
+  a{color:inherit!important;text-decoration:none!important}
+  .doc,.doc *{color:#000!important}
+}
