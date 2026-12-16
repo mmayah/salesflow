@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.163';
+const APP_VER='0.36.164';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -3690,7 +3690,8 @@ function applyPayer(s,v){
  v.cover=Math.max(0,Math.min(100,c));
  /* 0.36.33: الترتيب الصح — بنود ← خصم ← صافي ← ضريبة على الصافي ← تقسيم بين الشركة والمريض */
  try{recalcVat(s,v)}catch(e){}
- v.compShare=r2(invTotal(v)*v.cover/100);
+ /* 0.36.164: حصة الجهة على الصافي قبل الضريبة — الضريبة على المريض بالكامل */
+ v.compShare=r2((invTotal(v)-(+v.vat||0))*v.cover/100);
  return v}
 /* 0.36.83: مستحق الجهة = نفس منطق الدفتر بالظبط: حصة الفواتير − تحصيلات الجهة − خسارة الاعتماد (مرفوض + خصم) */
 const compDue=(s,pid)=>{
@@ -8690,6 +8691,11 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
   items,disc:canAct('discount')?(+d.disc||0):0,paid:Math.max(0,+d.paid||0),notes:String(d.notes||'').trim(),
   payer:d.payer||'cash',payerId:+d.payerId||0,payerName:String(d.payerName||'').trim(),
   by:(curUser()||{}).name||(curUser()||{}).u||'',created:Date.now()};
+ /* 0.36.164: أي سعر مختلف عن قائمة الأسعار بيتسجل — أيًا كان مسار الكتابة */
+ try{items.forEach(it=>{const _svc=(s.services||[]).find(x=>+x.id===+(it.svc||it.svcId||0));
+  if(_svc&&Math.abs((+_svc.price||0)-(+it.price||0))>0.001&&!it.priceDiff){
+   it.priceDiff={from:+_svc.price||0,to:+it.price||0,by:(curUser()||{}).name||'',at:NOWT(),why:'سعر مكتوب يدوي في الفاتورة'};
+   AUD('edit','فاتورة',0,'سعر مختلف عن القائمة — '+String(it.name||'')+' من '+num(+_svc.price||0)+' إلى '+num(+it.price||0))}})}catch(e){}
  v.vat=invVatCalc(s,items);
  if(canAct('discount')&&(+d.paid||0)>0&&r2((+d.paid||0))>invTotal(Object.assign({},v,{vat:v.vat}))+0.01){
   if(!(await ask('المدفوع ('+num(+d.paid)+' ج) أكبر من إجمالي الفاتورة. تسجّل كما هو؟','المدفوع أكبر من الإجمالي','سجّل')))return}
@@ -8741,6 +8747,8 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
   .concat((+v.vat||0)?[{k:'ضريبة القيمة المضافة',v:v.vat}]:[])
   .concat((+v.ctDisc||0)?[{k:'خصم اشتراك — '+((ctType(s,((ctFor(s,v.patient)||{}).type))||{}).name||'باقة'),v:v.ctDisc}]:[])
   .concat([{k:'الإجمالي المستحق',v:invTotal(v),grand:true}])
+  .concat((+v.compShare>0)?[{k:'حصة الجهة ('+num(v.cover)+'% من '+num(r2(invTotal(v)-(+v.vat||0)))+')',v:v.compShare}]:[])
+  .concat((+v.vat>0&&+v.compShare>0)?[{k:'ضريبة '+num(v.vat)+' على المريض',v:v.vat}]:[])
   .concat((+v.retUse>0)?[{k:'خصم من رصيد مرتجع',v:v.retUse}]:[])
   .concat([{k:'المدفوع',v:paid}])
   .concat(retSumOf(s,v.id)>0?[{k:'مرتجعات (إشعار دائن)',v:retSumOf(s,v.id)}]:[])
@@ -9346,6 +9354,10 @@ window.pharmRetSave=async(ev,invId)=>{ev.preventDefault();if(!canAct('pharmRetur
  const r={id:nid(s,'returns'),inv:v.id,patient:v.patient,date:TODAY(),at:NOWT(),
   items:use,amt,reason:String(f.get('reason')||'').trim(),by:(curUser()||{}).name||'',created:Date.now()};
  s.returns.push(r);
+ /* 0.36.164: المرتجع بيقلل حصة الجهة بنسبتها — الجهة ما تفضلش مستحق عليها خدمة مرتجعة */
+ const _coverPct=Math.max(0,Math.min(100,+v.cover||0));
+ if(_coverPct>0&&+v.compShare>0){const _cut=r2(Math.min(+v.compShare,amt*_coverPct/100));
+  v.compShare=r2((+v.compShare||0)-_cut);v.retCompCut=r2((+v.retCompCut||0)+_cut)}
  const _lkp=countLockFor(s,use.map(l=>{const x=(s.items||[]).find(i=>i.name===l.name);return x?+x.id:0}));if(_lkp)return warn(countLockMsg(_lkp),'الجرد شغال');
  for(const l of use){const itm=(s.items||[]).find(i=>i.name===l.name);
   if(itm)mvAdd(s,{item:itm.id,type:'in',qty:l.qty,date:TODAY(),
@@ -11137,6 +11149,15 @@ window.priceEditsPrint=()=>{
   rows.push([fdate(c.date),esc(p.name||('#'+c.patient)),esc(c.desc||c.kind||''),{html:num(+c.priceEdit.from||0)},
    {html:num(+c.priceEdit.to||0)},{html:num(r2((+c.priceEdit.to||0)-(+c.priceEdit.from||0)))},esc(c.priceEdit.by||''),esc(c.priceEdit.why||'—')]);
  });
+ /* 0.36.164: بنود الفواتير بسعر مختلف عن القائمة */
+ (s.invoices||[]).filter(v=>!v.canceled&&!v.deleted).forEach(v=>{
+  if(m&&String(v.date||'').slice(0,7)!==m)return;
+  const p=pat(s,v.patient)||{};
+  (v.items||[]).filter(it=>it&&it.priceDiff).forEach(it=>{
+   rows.push([fdate(v.date),esc(p.name||('#'+v.patient)),esc(it.name||''),{html:num(+it.priceDiff.from||0)},
+    {html:num(+it.priceDiff.to||0)},{html:num(r2((+it.priceDiff.to||0)-(+it.priceDiff.from||0)))},esc(it.priceDiff.by||''),esc(it.priceDiff.why||'—')]);
+  });
+ });
  accPrint(PRINT.doc({title:'تقرير تعديلات الأسعار',sub:'شهر '+mname(m),
   meta:['التاريخ : '+fdate(TODAY()),'عدد التعديلات : '+rows.length],
   body:(rows.length?PRINT.tbl([{t:'التاريخ'},{t:'المريض'},{t:'البند'},{t:'سعر القائمة'},{t:'السعر المستخدم'},{t:'الفرق'},{t:'الموظف'},{t:'السبب'}],rows):'<p class=hint>لا توجد تعديلات.</p>'),
@@ -11701,8 +11722,14 @@ function ledger(s){
   const v=invById(s,r.inv);const fname=((r.items||[])[0]||{}).name;
   const sv=(s.services||[]).find(x=>x.name===fname);const code=svcRevCode(s,sv);
   /* 0.36.83: رصيد المرتجع التزام على المستشفى (2105) مش مدينون سالب — والرد النقدي بيقفله */
-  push(r.date,'مرتجع فاتورة '+(v?(v.no||v.id):'—')+(r.patient?' — '+((pat(s,r.patient)||{}).name||''):''),'ret:'+r.id,
-   [{acc:C(code),dr:amt},{acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),cr:amt}])});
+  /* 0.36.164: الجزء اللي الجهة كانت هتدفعه يتخصم من مدينون الجهات مش رصيد للمريض */
+  const _cp=Math.max(0,Math.min(100,+((v||{}).cover||0)));
+  const _payerPart=r2(Math.min(amt,_cp>0?amt*_cp/100:0));
+  const _ptPart=r2(amt-_payerPart);
+  const _lines=[{acc:C(code),dr:amt}];
+  if(_payerPart>0)_lines.push({acc:ensureAcc(s,'1210','مدينون الجهات والتأمين','asset','مدين'),cr:_payerPart});
+  if(_ptPart>0)_lines.push({acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),cr:_ptPart});
+  push(r.date,'مرتجع فاتورة '+(v?(v.no||v.id):'—')+(r.patient?' — '+((pat(s,r.patient)||{}).name||''):''),'ret:'+r.id,_lines)});
  /* ٢.ج) تكلفة صرف المخزون: كل صرف بيتحمل كمصروف بسعر الشراء (استلام المشتريات محسوب في قيد أمر الشراء) */
  const stockAcc=C(ACCC.stock),matAcc=C(ACCC.mat);
  (s.moves||[]).forEach(m=>{const q=+m.qty||0;if(!(q>0))return;
