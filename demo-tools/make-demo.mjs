@@ -153,9 +153,12 @@ const suppliers = [
 ];
 const shifts = [{ id: 9861, name: 'صباحي', from: '08:00', to: '16:00' }, { id: 9862, name: 'مسائي', from: '16:00', to: '00:00' }, { id: 9863, name: 'ليلي', from: '00:00', to: '08:00' }];
 const payers = [
-  { id: 9851, name: 'شركة الدلتا للأدوية', code: 'DLT', kind: 'شركة', phone: '01000112233', disc: 10, tariff: [], deleted: false },
-  { id: 9852, name: 'نقابة المهندسين — تعاقد', code: 'ENG', kind: 'نقابة', phone: '01000223344', disc: 15, tariff: [], deleted: false }
+  { id: 9851, name: 'شركة الدلتا للأدوية', code: 'DLT', kind: 'شركة', phone: '01000112233', disc: 10, cover: 10, tariff: [], deleted: false },
+  { id: 9852, name: 'نقابة المهندسين — تعاقد', code: 'ENG', kind: 'نقابة', phone: '01000223344', disc: 15, cover: 15, tariff: [], deleted: false }
 ];
+/* 0.36.163: مرضى تابعين لجهات دفع — عشان فواتير الشركات/التأمين تتجرب */
+[0, 4, 9].forEach(i => { if (patients[i]) patients[i].payerId = 9851 });
+[2, 6].forEach(i => { if (patients[i]) patients[i].payerId = 9852 });
 const banks = [
   { id: 1, name: 'الخزينة الرئيسية', kind: 'cash', opening: 150000, active: 1 },
   { id: 2, name: 'بنك مصر — حساب المستشفى', kind: 'bank', opening: 300000, active: 1 }

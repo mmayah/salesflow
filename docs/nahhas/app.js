@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.162';
+const APP_VER='0.36.163';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -4972,8 +4972,13 @@ window.ctSubAdd=async()=>{const s=store();if(!canAct('expense'))return noPerm('e
  const count=await prompt2('عدد المشمولين (موظفين/أفراد)','1');if(count===null)return;
  const start=await prompt2('تاريخ البداية (سنة-شهر-يوم)',TODAY());if(start===null)return;
  const end=await prompt2('تاريخ النهاية',ctAddMonths(start,t.months));if(end===null)return;
+ /* 0.36.163: تحقق التواريخ والمبلغ قبل الحفظ — ممنوع عضوية بـ start=0/end=0 */
+ const _sv=String(start||'').trim(),_ev=String(end||'').trim();
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(_sv))return warn('تاريخ البداية لازم يكون تاريخ صحيح (سنة-شهر-يوم).','تاريخ البداية');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(_ev))return warn('تاريخ النهاية لازم يكون تاريخ صحيح (سنة-شهر-يوم).','تاريخ النهاية');
+ if(_ev<=_sv)return warn('تاريخ النهاية لازم يكون بعد تاريخ البداية ('+fdate(_sv)+').','تواريخ العضوية');
  const m={id:nid(s,'subs'),no:ctNextNo(s),name:String(name).trim(),type:+t.id,phone:String(phone||'').trim(),
-  count:+count||1,start:String(start),end:String(end),status:'active',paid:0,discUsed:0,used:[],company:0,patient:_pid,
+  count:+count||1,start:_sv,end:_ev,status:'active',paid:0,discUsed:0,used:[],company:0,patient:_pid,
   by:(curUser()||{}).name||(curUser()||{}).u||'',created:TODAY()};
  /* 0.36.13: المشترك لازم يكون مريض في سجل المرضى */
  if(!m.patient){
@@ -5033,14 +5038,19 @@ window.ctAddForPatient=async pid=>{const s=store(),p=pat(s,pid);if(!p)return;
  const end=await prompt2('تاريخ النهاية',ctAddMonths(start,t.months||12));if(end===null)return;
  const payTxt=await prompt2('المبلغ المدفوع الآن من الاشتراك ('+num(+t.price||0)+' ج) — صفر لو مش هيدفع دلوقتي',String(+t.price||0));
  if(payTxt===null)return;
+ const _sv2=String(start||'').trim(),_ev2=String(end||'').trim();
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(_sv2))return warn('تاريخ البداية لازم يكون تاريخ صحيح (سنة-شهر-يوم).','تاريخ البداية');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(_ev2))return warn('تاريخ النهاية لازم يكون تاريخ صحيح (سنة-شهر-يوم).','تاريخ النهاية');
+ if(_ev2<=_sv2)return warn('تاريخ النهاية لازم يكون بعد تاريخ البداية ('+fdate(_sv2)+').','تواريخ العضوية');
+ if(!(/^\d+(\.\d+)?$/.test(String(payTxt).trim())))return warn('المبلغ المدفوع لازم يكون رقم موجب — اكتب 0 لو مش هيدفع دلوقتي.','المبلغ المدفوع');
  const amt=r2(Math.max(0,Math.min(+t.price||0,+String(payTxt).replace(/[^0-9.-]/g,'')||0)));
  let m=pend;
  if(!m){
   m={id:nid(s,'subs'),no:ctNextNo(s),name:p.name,type:+t.id,phone:String(p.phone||''),count:1,
-   start:String(start),end:String(end),status:'pending',paid:0,discUsed:0,used:[],company:0,patient:+pid,
+   start:_sv2,end:_ev2,status:'pending',paid:0,discUsed:0,used:[],company:0,patient:+pid,
    by:(curUser()||{}).name||(curUser()||{}).u||'',created:TODAY()};
   s.subs=s.subs||[];s.subs.push(m);
- }else{m.type=+t.id;m.start=String(start);m.end=String(end)}
+ }else{m.type=+t.id;m.start=_sv2;m.end=_ev2}
  if(amt>0){
   s.pays=s.pays||[];s.pays.push({id:nid(s,'pays'),invoice:0,ct:+m.id,kind:'contract',amt:amt,date:TODAY(),at:NOWT(),
    by:(curUser()||{}).name||(curUser()||{}).u||''});
