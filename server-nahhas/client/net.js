@@ -295,6 +295,15 @@
       req('/api/version').then(function (v) { if (+v.version > VER) pollNow(); }).catch(function () {});
     } catch (e) {
       sending = false;
+      /* 0.36.171: رفض من حماية التزامن (مخزون/حجز) — رسالة واضحة + سحب الحقيقة من السيرفر */
+      if (e.status === 409 && e.body && e.body.guard) {
+        frozen = null;
+        var _gm = e.body.error || 'العملية اترفضت — حد تاني سبقك';
+        setBar('bad', _gm);
+        if (typeof toast === 'function') toast(_gm);
+        pull(false).then(function () { safeRender(); }).catch(function () { });
+        return;
+      }
       if (e.status === 409) {
         var _b = e.body || {};
         var _cf = _b.conflicts || [];

@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.170';
+const APP_VER='0.36.171';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -302,7 +302,8 @@ const patRetCredit=(s,pid)=>{/* 0.36.166: نصيب المريض من المرت�
  const rs=r2((s.returns||[]).filter(r=>+r.patient===+pid&&!r.pos).reduce((t,r)=>t+((r.patientAmt!=null)?(+r.patientAmt||0):(+r.amt||0)),0));
  const used=r2((s.invoices||[]).filter(v=>v.patient===+pid).reduce((t,v)=>t+retUseOf(v),0));
  /* 0.36.85: استرداد الدفعة المقدمة متسجل في استخدامات الدفعة — ميتخصمش تاني من رصيد المريض */
- const cash=r2((s.refunds||[]).filter(r=>!r.prepay&&+r.patient===+pid).reduce((t,r)=>t+(+r.amt||0),0));
+ /* 0.36.171: الرد النقدي لبيع نقدي ممنوع يدخل في رصيد مرتجع أي مريض (ولا «مريض صفر») */
+ const cash=r2((s.refunds||[]).filter(r=>!r.prepay&&!r.pos&&+r.patient===+pid).reduce((t,r)=>t+(+r.amt||0),0));
  return r2(rs-used-cash)};
 const ppUseOf=v=>r2(+((v&&v.ppUse)||0));
 const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-(+o.retCompCut||0)-invPaid(s,o)-retUseOf(o)-ppUseOf(o)-(+((o&&o.posRet)||0)));
@@ -384,12 +385,12 @@ const patBalance=(s,pid)=>{const invs=(s.invoices||[]).filter(v=>v.patient===+pi
  return r2(invs.reduce((t,v)=>t+invDue(s,v),0)-patRetCredit(s,pid)-patPrepay(s,pid))};
 /* 0.36.146: المستحق الكلي = مستحق الفواتير + مستحق العضوية (غير مفعّلة/سارية عليها متبقي/منتهية عليها متبقي) */
 function patTotalDue(s,pid){
- const inv=r2((s.invoices||[]).filter(v=>v.patient===+pid&&!v.canceled&&!v.deleted).reduce((t,v)=>t+invDue(s,v),0)
+ const inv=r2((s.invoices||[]).filter(v=>v.patient===+pid&&!v.pos&&!v.canceled&&!v.deleted).reduce((t,v)=>t+invDue(s,v),0)
   -patRetCredit(s,pid)-patPrepay(s,pid));
  const ms=(s.subs||[]).filter(m=>!m.deleted&&+m.patient===+pid);
  const mem=r2(ms.reduce((t,m)=>t+Math.max(0,ctDue(s,m).due||0),0));
  return r2(Math.max(0,inv)+Math.max(0,mem))}
-const patInvs=(s,pid)=>(s.invoices||[]).filter(v=>v.patient===+pid).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
+const patInvs=(s,pid)=>(s.invoices||[]).filter(v=>v.patient===+pid&&!v.pos).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
 const patAppts=(s,pid)=>(s.appts||[]).filter(a=>a.patient===+pid).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
 const todayAppts=(s,cl)=>s.appts.filter(a=>a.date===TODAY()&&(cl?(+a.clinic===+cl):true));
 const waitingList=(s,cl)=>todayAppts(s,cl).filter(a=>a.status==='waiting').sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))||a.id-b.id);
@@ -7806,7 +7807,8 @@ window.patPrintLast=pid=>{
 /* 0.36.149: دفتر حساب المريض — مدين/دائن برصيد جاري + تخصيص الدفعات المقدمة FIFO */
 function patLedger(s,pid){
  const rows=[];
- const invs=(s.invoices||[]).filter(v=>+v.patient===+pid&&!v.canceled&&!v.deleted);
+ /* 0.36.171: فاتورة البيع النقدي ممنوع تظهر في دفتر حساب أي مريض */
+ const invs=(s.invoices||[]).filter(v=>+v.patient===+pid&&!v.pos&&!v.canceled&&!v.deleted);
  invs.forEach(v=>{
   const share=r2(invTotal(v)-(+v.compShare||0));
   if(share>0.001)rows.push({d:String(v.date||''),t:'00:00',seq:'1',doc:'فاتورة '+(v.no||''),debit:share,credit:0,go:'inv-'+v.id});
@@ -7822,7 +7824,7 @@ function patLedger(s,pid){
   rows.push({d:String(x.date||''),t:String(x.at||'23:59'),seq:'4',doc:'دفعة مقدمة '+(x.no||''),debit:0,credit:r2(+x.amt||0)});
   (x.uses||[]).forEach(u=>rows.push({d:String(u.date||x.date||''),t:String(u.at||'23:58'),seq:'5',doc:'تخصيص '+(u.ref||'دفعة مقدمة'),debit:0,credit:0,memo:r2(+u.amt||0)}));
  });
- (s.refunds||[]).filter(r=>+r.patient===+pid).forEach(r=>{
+ (s.refunds||[]).filter(r=>+r.patient===+pid&&!r.pos).forEach(r=>{
   rows.push({d:String(r.date||''),t:String(r.at||'23:57'),seq:'4',doc:'رد نقدي'+(r.prepay?' — دفعة مقدمة':' — مرتجع'),debit:r2(+r.amt||0),credit:0});
  });
  rows.sort((a,b)=>{const ka=String(a.d)+' '+(String(a.t||'').padStart(5,'0')||'00:00')+String(a.seq||0);const kb=String(b.d)+' '+(String(b.t||'').padStart(5,'0')||'00:00')+String(b.seq||0);return ka.localeCompare(kb)});
@@ -8505,11 +8507,13 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
   /* 0.36.158: المسار الحر للمدير كمان بيمنع تكرار نفس الدكتور في نفس الوقت من غير تأكيد صريح */
   if(freeOk){const _clash=(s.appts||[]).filter(x=>+x.doctor===_doc&&String(x.date)===date&&String(x.time||'').slice(0,5)===_time&&x.status!=='cancelled');
    if(_clash.length){const _p=pat(s,_clash[0].patient)||{};
-    if(!(await ask(docName(s,_doc)+' عنده حجز في الوقت ده ('+_time+') للمريض '+(_p.name||'—')+'. لو كمّلت هيبقى عند الدكتور حجزين في نفس الوقت.','تعارض في الميعاد','كمّل برغم التعارض')))return}}
+    if(!(await ask(docName(s,_doc)+' عنده حجز في الوقت ده ('+_time+') للمريض '+(_p.name||'—')+'. لو كمّلت هيبقى عند الدكتور حجزين في نفس الوقت.','تعارض في الميعاد','كمّل برغم التعارض')))return
+    window.__apptOverlap=true /* 0.36.171: تأكيد صريح — السيرفر بيسمح بالتعارض المسجّل */}}
  }
  const a={id:nid(s,'appts'),no:String(no),patient:+bookPid,clinic:cl,doctor:+f.doctor||0,date,time:_time||NOWT(),
   status:'waiting',notes:String(f.notes||'').trim(),by:(curUser()||{}).u||'',created:Date.now(),
   fee:+_fx.price||0,feeName:_fx.name||'كشف',feeSvc:+_fx.svc||0};
+ if(window.__apptOverlap){a.overlap=1;window.__apptOverlap=false}
  s.appts.push(a);save(s);
  /* 0.36.116: بعد الحجز — تأكيد واضح والرجوع لملف المريض بنفس السياق */
  window.bookDone={pid:+a.patient,clinic:+a.clinic,doctor:+a.doctor||0,time:a.time||'',no:a.no,date:a.date,id:a.id,fee:+a.fee||0};
@@ -11764,9 +11768,12 @@ function ledger(s){
   const comp=r2((+v.compShare||0)+(+v.retCompCut||0)),retu=r2(+v.retUse||0),
    ar=r2(tot-posRet-r2(Math.min(paid,tot))+posRef-comp-retu);
   const L=[];
+  /* 0.36.171: فاتورة البيع النقدي ممنوع تلمس مدينون المرضى — أي باقٍ يروح «مدينون بيع نقدي» */
+  const _posInv=(+v.pos===1);
+  const _arAcc=_posInv?ensureAcc(s,'1205','مدينون بيع نقدي','asset','مدين'):patAr;
   if(paid>0)L.push({acc:cash,dr:paid});
   if(comp>0)L.push({acc:compAr,dr:comp});
-  if(ar>0)L.push({acc:patAr,dr:ar});
+  if(ar>0)L.push({acc:_arAcc,dr:ar});
   /* 0.36.166: لو المدفوع أكبر من نصيب المريض (زي فاتورة جهة مدفوعة بالكامل) الفرق رصيد له مش مدينون سالب */
   else if(ar<-0.001)L.push({acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),cr:r2(-ar)});
   if(retu>0)L.push({acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),dr:retu});

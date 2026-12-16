@@ -32,6 +32,7 @@ const out=await ev(`(async()=>{
  const balOf=(z,code)=>{const a=accByCode(z,code);return a?r2(accBalOf(accMap(z),a.id)):null};
  const stockOf=(z,iid)=>r2((z.moves||[]).filter(m=>+m.item===+iid).reduce((t,m)=>t+(m.type==='out'?-(+m.qty||0):(+m.qty||0)),0));
  const arOf=z=>{const id=accIdOf(z,ACCC.patAr);return id?r2(accBalOf(accMap(z),id)):0};
+ const arPos=z=>{const a=accByCode(z,'1205');return a?r2(accBalOf(accMap(z),a.id)):0};
  const b={cash:cashOnHand(store()),rev:revOf(store()),pre:balOf(store(),'2105'),stock:stockOf(store(),it.id),dues:patDues(store()),ar:arOf(store())};
  const f=document.createElement('form');
  const i0=document.createElement('input');i0.name='q0';i0.value='1';f.appendChild(i0);
@@ -71,6 +72,22 @@ const out=await ev(`(async()=>{
  const fresh=res.pos.neg.filter(x=>!res.pos.negBefore.includes(x));
  if(fresh.length)bad('حسابات سالبة جديدة: '+fresh.join(' · '));
 
+ /* سيناريو ١ب: رد تاني على نفس الفاتورة — رصيد «مريض صفر» لازم يفضل صفر */
+ const f1b=document.createElement('form');
+ const k0=document.createElement('input');k0.name='q0';k0.value='1';f1b.appendChild(k0);
+ const kr=document.createElement('input');kr.name='reason';kr.value='رد تاني';f1b.appendChild(kr);
+ document.body.appendChild(f1b);
+ window.ask=async()=>true;
+ try{await window.pharmRetSave({preventDefault(){},target:f1b},990001)}catch(e){bad('الرد التاني: '+String(e&&e.message||e))}
+ const a1b=store();const v1b=(a1b.invoices||[]).find(v=>+v.id===990001)||{};
+ const pat0=(z)=>({credit:r2(patRetCredit(z,0)),ledger:r2(patLedger(z,0).bal),ar:r2(arOf(z)),
+  invPaid:r2(+((z.invoices||[]).find(v=>+v.id===990001)||{}).paid||0),posRet:r2(+v1b.posRet||0)});
+ res.pos1b=pat0(a1b);
+ if(Math.abs(res.pos1b.credit)>0.001)bad('ردين: patRetCredit لمريض صفر = '+res.pos1b.credit);
+ if(Math.abs(res.pos1b.ledger)>0.001)bad('ردين: دفتر مريض صفر = '+res.pos1b.ledger);
+ if(Math.abs(r2(res.pos1b.ar-b.ar))>0.001)bad('ردين: مدينون المرضى اتغير: '+r2(res.pos1b.ar-b.ar));
+ if(!(Math.abs(res.pos1b.invPaid-0)<0.01))bad('ردين: المدفوع المفروض صفر — طلع '+res.pos1b.invPaid);
+
  /* سيناريو تاني: فاتورة نقدية متدفوعة جزئيًا (30 مدفوع 20) ثم مرتجع 10 → الباقي 10 والباقي في المدينون 10 */
  const s2=JSON.parse(JSON.stringify(store()));
  s2.returns=[];s2.refunds=[];s2.pays=[];s2.prepays=[];
@@ -86,12 +103,15 @@ const out=await ev(`(async()=>{
  try{await window.pharmRetSave({preventDefault(){},target:f2},990002)}catch(e){bad('سيناريو الدفع الجزئي: '+String(e&&e.message||e))}
  const a2=store();const v2=(a2.invoices||[]).find(v=>+v.id===990002)||{};
  const M2=accMap(a2);let dr2=0,cr2=0;Object.keys(M2).forEach(k=>{dr2=r2(dr2+(+M2[k].dr||0));cr2=r2(cr2+(+M2[k].cr||0))});
- res.pos2={paid:v2.paid,due:r2(invDue(a2,v2)),posRet:v2.posRet,arBefore:b2.ar,arAfter:r2(arOf(a2)),arDelta:r2(arOf(a2)-b2.ar),cashDelta:r2(cashOnHand(a2)-b2.cash),balanceDiff:r2(dr2-cr2)};
+ res.pos2={paid:v2.paid,arPos:r2(arPos(a2)),due:r2(invDue(a2,v2)),posRet:v2.posRet,arBefore:b2.ar,arAfter:r2(arOf(a2)),arDelta:r2(arOf(a2)-b2.ar),cashDelta:r2(cashOnHand(a2)-b2.cash),balanceDiff:r2(dr2-cr2)};
  if(!(Math.abs(r2(v2.paid)-10)<0.01))bad('جزئي: المدفوع ما نقصش: '+v2.paid);
  if(!(Math.abs(r2(invDue(a2,v2))-10)<0.01))bad('جزئي: الباقي المفروض 10 — طلع '+r2(invDue(a2,v2)));
- if(!(Math.abs(r2(arOf(a2))-10)<0.01))bad('جزئي: مدينون المفروض يفضل 10 (ما يزيدش) — طلع '+r2(arOf(a2)));
+ if(Math.abs(r2(arOf(a2)))>0.001)bad('جزئي: مدينون المرضى المفروض صفر — طلع '+r2(arOf(a2)));
+ if(!(Math.abs(r2(arPos(a2))-10)<0.01))bad('جزئي: مدينون بيع نقدي المفروض 10 — طلع '+r2(arPos(a2)));
  if(r2(arOf(a2)-b2.ar)>0.01)bad('جزئي: مدينون زاد بعد الرد النقدي: +'+r2(arOf(a2)-b2.ar));
  if(Math.abs(r2(dr2-cr2))>0.01)bad('جزئي: الدفتر مش متوازن '+r2(dr2-cr2));
+ if(Math.abs(r2(patRetCredit(a2,0)))>0.001)bad('جزئي: patRetCredit لمريض صفر = '+r2(patRetCredit(a2,0)));
+ if(Math.abs(r2(patLedger(a2,0).bal))>0.001)bad('جزئي: دفتر مريض صفر = '+r2(patLedger(a2,0).bal));
 
  /* ===== ٢) طباعة كل تقارير الصيدلية ===== */
  let printed=0,lastLen=0;

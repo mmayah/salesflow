@@ -1231,10 +1231,13 @@ function fixInvoiceNumbers() {
   const rows = st("SELECT id,json FROM rec WHERE coll='invoices'").all();
   if (!rows.length) return [];
   const list = rows.map(r => ({ id: r.id, o: JSON.parse(r.json) }));
+  /* 0.36.171: الأرقام اللي من نوع INV-2026-0001 كانت بتتحسب NaN فكلها تتحسب «مكررة» وتترقم 1,2,3 —
+     ده كان بيضيّع ترقيم السيرفر. دلوقتي الأرقام الرقمية بس هي اللي بتتصحح. */
+  const numOf = o => { const t = String((o && o.no) == null ? '' : o.no).trim(); return /^\d+$/.test(t) ? +t : 0; };
   let maxNo = 0;
-  for (const x of list) { const n = +String(x.o.no || 0); if (n > maxNo) maxNo = n; }
+  for (const x of list) { const n = numOf(x.o); if (n > maxNo) maxNo = n; }
   const by = new Map();
-  for (const x of list) { const n = +String(x.o.no || 0); if (!by.has(n)) by.set(n, []); by.get(n).push(x); }
+  for (const x of list) { const n = numOf(x.o); if (n <= 0) continue; if (!by.has(n)) by.set(n, []); by.get(n).push(x); }
   const fixed = [];
   const upd = st("UPDATE rec SET json=? WHERE coll='invoices' AND id=?");
   for (const [n, arr] of by) {
@@ -1882,6 +1885,65 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true, slot });
   }
 
+
+/* ---------- 0.36.171: حماية التزامن على السيرفر (مخزون + حجوزات) ----------
+   المشكلة: جهازين بيقروا نفس الرصيد في نفس اللحظة ويصرفوا الاتنين، أو بيحجزوا نفس ميعاد الدكتور.
+   الحل: السيرفر نفسه يرفض العملية التانية قبل ما تتكتب — مش الشاشة. */
+const r2s = n => Math.round((+n || 0) * 100) / 100;
+function dbCollRows(coll) {
+  try {
+    return st('SELECT id,json FROM rec WHERE coll=?').all(String(coll))
+      .map(x => { try { return JSON.parse(x.json); } catch (e) { return null; } }).filter(Boolean);
+  } catch (e) { return []; }
+}
+function stockGuard(b) {
+  const inc = (b.ops && b.ops.moves) || [];
+  if (!inc.length) return [];
+  const bal = {};
+  dbCollRows('moves').forEach(m => {
+    const q = +m.qty || 0; if (!m.item) return;
+    bal[+m.item] = r2s((bal[+m.item] || 0) + (m.type === 'out' ? -q : q));
+  });
+  const out = [];
+  for (const m of inc) {
+    if (!m || !m.item) continue;
+    const it = +m.item, q = +m.qty || 0;
+    if (m.type === 'out') {
+      const have = r2s(bal[it] || 0);
+      if (q > have + 0.001) {
+        const nm = (dbCollRows('items').find(x => +x.id === it) || {}).name || ('#' + it);
+        out.push({ kind: 'stock', item: it, name: nm, need: q, have: have,
+          msg: 'الرصيد ما يكفيش — ' + nm + ': المتاح ' + have + ' والمطلوب ' + q + ' (حد صرف في نفس اللحظة). الحفظة اترفضت بالكامل.' });
+      } else bal[it] = r2s(have - q);
+    } else bal[it] = r2s((bal[it] || 0) + q);
+  }
+  return out;
+}
+function apptGuard(b) {
+  const inc = (b.ops && b.ops.appts) || [];
+  if (!inc.length) return [];
+  const dead = r => /cancel|ملغ|deleted/i.test(String((r && r.status) || ''));
+  const keyOf = r => String(+r.doctor || 0) + '|' + String(r.date || '') + '|' + String(r.time || '').slice(0, 5);
+  const slot = new Map();
+  dbCollRows('appts').forEach(a => {
+    if (!a || dead(a) || !a.doctor || !a.date || !a.time) return;
+    slot.set(keyOf(a), +a.id);
+  });
+  const out = [];
+  for (const a of inc) {
+    if (!a || dead(a) || !a.doctor || !a.date || !a.time) continue;
+    if (+a.overlap === 1) continue;              /* المدير أكّد التعارض صريح */
+    const k = keyOf(a), ex = slot.get(k);
+    if (ex != null && +ex !== +a.id) {
+      const dn = (dbCollRows('doctors').find(d => +d.id === +a.doctor) || {}).name || ('#' + a.doctor);
+      out.push({ kind: 'appt', id: +a.id, doctor: +a.doctor, date: a.date, time: a.time,
+        msg: dn + ' عنده حجز في نفس الوقت (' + a.date + ' ' + String(a.time).slice(0, 5) + ') — الحجز ده مش هيتسجل.' });
+    } else slot.set(k, +a.id);
+  }
+  return out;
+}
+function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
+
   if (p === '/api/save' && m === 'POST') {
     const b = await readBody(req);
     const saveId = String(b.saveId || '');
@@ -1956,6 +2018,13 @@ async function handleApi(req, res, url) {
       try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyMatch', _mB.join(' | ')); } catch (_) {}
       log('deny match', a.u.u, _mB.join(' | '));
       return send(res, 403, { ok: false, error: 'ممنوع السداد: ' + _mB.join('، ') + ' — لازم اعتماد الفرق من المدير أو مدير الحسابات بسبب مكتوب من شاشة فاتورة الشراء.' });
+    }
+    /* 0.36.171: حماية التزامن — مخزون وحجوزات: العملية التانية بتترفض قبل أي كتابة */
+    const _gv = saveGuards(b);
+    if (_gv.length) {
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denySync', JSON.stringify(_gv.map(x => x.kind + ':' + (x.item || x.id)))); } catch (_) {}
+      log('deny sync', a.u.u, _gv.map(x => x.msg).join(' | '));
+      return send(res, 409, { ok: false, error: _gv[0].msg, guard: _gv[0].kind, items: _gv });
     }
     /* 0.34.0: قبل أي حفظ بيمسح جزء كبير من البيانات، بنعمل نسخة أمان على القرص الأول.
        لو حصل مسح بالغلط (جهاز قديم/تبديل مستخدم/سيرفر رجع فاضي) البيانات ترجع بضغطة. */
