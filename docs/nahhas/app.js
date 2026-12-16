@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.160';
+const APP_VER='0.36.162';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -4073,9 +4073,11 @@ window.regSave=async(ev,k)=>{ev.preventDefault();const R=REGS[k];if(!R)return;
  const _REQ={maintenance:[['device','اسم الجهاز / الأصل']],calibration:[['device','اسم الجهاز']],
   incubators:[['no','رقم الحضانة']],morgue:[['name','اسم المتوفى']],
   infection:[['patient','اسم المريض'],['organism','الميكروب / التشخيص']],
-  ambulance:[['patient','اسم المريض']],quality:[['desc','وصف الجولة / الشكوى']]};
- for(const [key,lbl] of (_REQ[k]||[])){if(!String(o[key]||'').trim())return warn('اكتب '+lbl+' — مينفعش تسجل سجل فاضي.','حقل مطلوب')}
- if(!_REQ[k]){const _first=(R.f.find(x=>x[2]==='t')||[])[0];if(_first&&!String(o[_first]||'').trim())return warn('اكتب '+((R.f.find(x=>x[0]===_first)||[])[1]||'الحقل الأساسي')+' — مينفعش تسجل سجل فاضي.','حقل مطلوب')}
+  ambulance:[['car','رقم العربية'],['plate','اللوحة']],quality:[['desc','وصف الجولة / الشكوى']]};
+ /* 0.36.161: كل سجل لازم حقل نصي أساسي — حتى لو فيه قوائم بتتعبى لوحدها (زي الإسعاف) */
+ const _req=(_REQ[k]||[]).slice();
+ if(k!=='assets'){const _ft=R.f.find(x=>x[2]==='t');if(_ft&&!_req.some(r=>r[0]===_ft[0]))_req.push([_ft[0],_ft[1]])}
+ for(const [key,lbl] of _req){if(!String(o[key]===undefined?'':o[key]).trim())return warn('اكتب '+lbl+' — مينفعش تسجل سجل فاضي.','حقل مطلوب')}
  /* 0.36.128: الأصول — اسم وتكلفة وعمر وتاريخ مش في المستقبل */
  if(k==='assets'){
   if(!String(o.name||'').trim())return warn('اكتب اسم الأصل/الجهاز','اسم الأصل');
@@ -5060,9 +5062,11 @@ window.ctPayFor=async id=>{const s=store(),m=(s.subs||[]).find(x=>!x.deleted&&+x
   by:(curUser()||{}).name||(curUser()||{}).u||''});
  m.paid=r2((+m.paid||0)+amt);
  const d=ctDue(s,m);
- if(d.due<=0.01){ctActivate(s,m);AUD('edit','عضوية',m.id,'تفعيل بعد سداد كامل — '+m.cardNo);toast('تم تفعيل العضوية '+m.cardNo)}
- else{toast('تم تسجيل '+num(amt)+' ج — متبقي '+num(d.due)+' ج للتفعيل')}
- save(s);render()};
+ /* 0.36.162: الحفظ الأول وبعده الرسالة — ممنوع وعد قبل ما الحفظ ينجح */
+ const _activated=d.due<=0.01;
+ if(_activated){ctActivate(s,m);AUD('edit','عضوية',m.id,'تفعيل بعد سداد كامل — '+m.cardNo)}
+ save(s);render();
+ toast(_activated?('تم تفعيل العضوية '+m.cardNo):('تم تسجيل '+num(amt)+' ج — متبقي '+num(d.due)+' ج للتفعيل'))};
 /* 0.36.56: ترقية شريحة — الفرق نقدية، وغير المكتسب يتحول داخليًا للاشتراك الجديد */
 function ctRecognizedTo(s,py,until){
  const sub=(s.subs||[]).find(x=>+x.id===+py.ct)||null;
@@ -8148,13 +8152,13 @@ function VQueue(){const s=store();
   h+='<form class=fcard onsubmit="bookSave(event)"><p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class="x" onclick="bookPid=null;render()">✕</button></p>'
    +'<label>الدكتور (مطلوب)<select name=doctor required onchange="bookDoc=+this.value;bookTime=\'\';render()">'
     +'<option value="">— اختر الدكتور —</option>'+s.doctors.filter(d=>!d.deleted&&(!d.clinic||+d.clinic===cl)).map(d=>'<option value="'+d.id+'" '+(+bookDoc===d.id?'selected':'')+'>'+esc(d.name)+(docWorks(s,d.id,BD)?'':' — في إجازة')+'</option>').join('')+'</select>'
-   +(bookDoc&&!docWorks(s,bookDoc,BD)?'<p class="pdr-hint over">'+esc(docName(s,bookDoc))+' في إجازة النهارده — اختار دكتور تاني أو يوم تاني.</p>':'')
+   +(bookDoc&&!docWorks(s,bookDoc,BD)?'<p class="pdr-hint over">'+esc(docName(s,bookDoc))+' في إجازة يوم '+fdate(BD)+' — اختار دكتور تاني أو يوم تاني.</p>':'')
    +'<button class="add sm" type=button onclick="snStart(\'doctor\',\'bookdoc\','+cl+')">➕ دكتور جديد</button></label>'
    +'<label>تاريخ الحجز<input type=date name=date value="'+esc(BD)+'" min="'+TODAY()+'" onchange="bookDate=this.value;bookTime=\'\';render()"></label>'
    +(snOn==='doctor'?snForm():'')
    +(()=>{const did=+bookDoc||0;
      if(!did)return '<div class=hint>اختار الدكتور عشان تظهر المواعيد المتاحة.</div>';
-     if(!docWorks(s,did,BD))return '<div class="pdr-hint over">'+esc(docName(s,did))+' مش شغال النهارده — اختار طبيب تاني من نفس العيادة.</div>';
+     if(!docWorks(s,did,BD))return '<div class="pdr-hint over">'+esc(docName(s,did))+' مش شغال يوم '+fdate(BD)+' — اختار طبيب تاني من نفس العيادة.</div>';
      const sl=docSlots(s,did,BD);
      if(!sl.length){
       const freeOk=(canPage('settings')||isAdmin())&&((store().cfg||{}).freeBooking!==false);
@@ -8396,7 +8400,8 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
  const cl=+qClinic,date=String(f.date||bookDate||TODAY());
  if(String(date)<TODAY())return warn('تاريخ الحجز في الماضي — اختار يوم النهارده أو بعده.','تاريخ غير صحيح');
- const no=todayAppts(s,cl).reduce((mx,a)=>Math.max(mx,+a.no||0),0)+1;
+ /* 0.36.162: رقم الدور لنفس اليوم ونفس العيادة — مش لمواعيد النهاردة */
+ const no=(s.appts||[]).filter(a=>String(a.date)===String(date)&&(+a.clinic===+cl)).reduce((mx,a)=>Math.max(mx,+a.no||0),0)+1;
  const _fx=examFeeFor(s,cl,+f.doctor||0);
  const _doc=+f.doctor||0,_time=String(f.time||'').trim();
  if(_time&&String(date)===TODAY()&&_time<=NOWT())return warn('الميعاد ده عدّى وقته ('+_time+'). اختار ميعاد جاي من الشرائح المتاحة.','ميعاد عدّى');
@@ -8407,7 +8412,7 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
    const clash=(s.appts||[]).some(x=>+x.doctor===_doc&&String(x.date)===date&&String(x.time||'').slice(0,5)===_time&&x.status!=='cancelled');
    return warn(clash?docName(s,_doc)+' محجوز في الميعاد ده — اختار ميعاد تاني.':'الميعاد '+_time+' مش من شيفت '+docName(s,_doc)+' — اختار من الشرائح المتاحة.',clash?'ميعاد محجوز':'خارج الشيفت');
   }
-  if(!docWorks(s,_doc,date))return warn(docName(s,_doc)+' مش شغال النهارده — اختار طبيب تاني أو يوم تاني.','إجازة');
+  if(!docWorks(s,_doc,date))return warn(docName(s,_doc)+' مش شغال يوم '+fdate(date)+' — اختار طبيب تاني أو يوم تاني.','إجازة');
   /* 0.36.158: المسار الحر للمدير كمان بيمنع تكرار نفس الدكتور في نفس الوقت من غير تأكيد صريح */
   if(freeOk){const _clash=(s.appts||[]).filter(x=>+x.doctor===_doc&&String(x.date)===date&&String(x.time||'').slice(0,5)===_time&&x.status!=='cancelled');
    if(_clash.length){const _p=pat(s,_clash[0].patient)||{};
@@ -8444,9 +8449,9 @@ window.apptEdit=async id=>{
   const p0=pat(s,clash[0].patient)||{};
   if(!(await ask(docName(s,nd)+' عنده حجز في الوقت ده ('+nt+') للمريض '+(p0.name||'—')+'. لو كمّلت هيبقى عند الدكتور حجزين في نفس الوقت.','تعارض في الميعاد','كمّل برغم التعارض')))return}
  if(String(d)===TODAY()&&nt<=NOWT())return warn('الوقت ده عدّى ('+nt+') — اختار وقت جاي.','ميعاد عدّى');
- const old=String(a.time||'')+' · '+docName(s,a.doctor);
+ const oldDate=String(a.date||''),old=String(a.time||'')+' · '+docName(s,a.doctor);
  a.date=d;a.time=nt;a.doctor=+nd||0;a.editedAt=NOWT();a.editedBy=(curUser()||{}).name||'';
- try{AUD('edit','حجز',a.id,'تعديل ميعاد الحجز '+esc(a.no||a.id)+' من '+old+' إلى '+nt+' · '+docName(s,nd))}catch(e){}
+ try{AUD('edit','حجز',a.id,'تعديل ميعاد الحجز '+esc(a.no||a.id)+' من '+fdate(oldDate)+' '+old+' إلى '+fdate(d)+' '+nt+' · '+docName(s,nd))}catch(e){}
  save(s);render();toast('اتعدل الميعاد — '+(a.no||a.id)+' الساعة '+nt)};
 window.apptCall=id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
  s.appts.forEach(x=>{if(x.date===a.date&&+x.clinic===+a.clinic&&x.status==='called'&&x.id!==a.id)x.status='done'});
@@ -9353,7 +9358,12 @@ window.pharmRetSave=async(ev,invId)=>{ev.preventDefault();if(!canAct('pharmRetur
    const _extra=r2(amt-_cap);
    const _pick=await ask('المطلوب رد '+num(amt)+' ج نقدي، والمدفوع على الفاتورة '+num(_paid)+' ج بس. أقصى رد نقدي مسموح '+num(_cap)+' ج.<br>'
     +'<b>مش هيترد '+num(amt)+' ج.</b> تحب ترد '+num(_cap)+' ج نقدي والباقي '+num(_extra)+' ج يتحول رصيد للمريض؟','الرد النقدي أكبر من المدفوع','رد '+num(_cap)+' والباقي رصيد');
-   if(_pick!==true)return warn('اتلغى الرد النقدي — المرتجع '+num(amt)+' ج لسه مسجل كرصيد للمريض. لو عايز ترد مبلغ تاني، اعمله من شاشة الردود.','الرد النقدي اتلغى');
+   if(_pick!==true){
+    /* 0.36.162: الحفظ قبل أي خروج — المرتجع ما يضيعش */
+    save(s);
+    AUD('refund','رد نقدي مرفوض',r.id,'مرتجع فاتورة '+v.no+' — اتلغى الرد النقدي واتسجل المرتجع '+num(amt)+' ج كرصيد للمريض');
+    toast('اتسجل المرتجع '+num(amt)+' ج كرصيد للمريض — والرد النقدي اتلغى');
+    go('pharmacy');return}
   }
   const _go=await ask('المرتجع '+num(amt)+' ج — المدفوع على الفاتورة '+num(_paid)+' ج. أعلى مبلغ يترد نقدي '+num(_cap)+' ج. نرجّع النقدي؟','رد نقدي','ارجع نقدي');
   if(_go===true){
