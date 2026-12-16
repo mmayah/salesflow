@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.173';
+const APP_VER='0.36.174';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -87,7 +87,7 @@ function emptyState(){return{
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
  patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],poRecvs:[],rfqs:[],rfqQuotes:[],preqs:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],prepays:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap'];
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','orCats','orOps','docRates','docPays','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة بتتشال من الذاكرة وبتتحفظ في s._del
    لأجل تتزامن مع السيرفر وترجع بالاستعادة، بدون ما تظهر في أي شاشة. */
 const SNAP={};
@@ -670,8 +670,9 @@ function VAudit(){const s=store();
 window.audSet=(k,v)=>{audFilter[k]=v||'';render()};
 window.printAudit=()=>{const s=store(),rows=(s.audit||[]).slice().reverse().slice(0,400);
  const _srvRows=(_srvAud||[]).slice(0,80).map(r=>[String(r.at||'').slice(0,16).replace('T',' '),r.u||'',SRV_AUD_AR[r.kind]||r.kind,String(r.detail||'').slice(0,120)]);
- const bodySrv=_srvRows.length?('<div class=sec><h4>أحداث السيرفر</h4>'+PRINT.tbl(['الوقت','المستخدم','العملية','التفاصيل'],_srvRows)+'</div>'):'';
- const body=PRINT.tbl(['الوقت','المستخدم','العملية','على إيه','تفاصيل'],rows.map(r=>[(r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)),r.name||r.u,audAct(r.action),((r.action==='view'&&r.detail)?r.detail:(r.entity||'')+(r.ref?' #'+r.ref:'')),{html:'<small>'+esc(r.action==='view'?'—':(r.detail||''))+'</small>'}]));
+ const bodySrv=_srvRows.length?('<div class=sec><h4>أحداث السيرفر</h4>'+PRINT.tbl(['الوقت','المصدر','المستخدم','العملية','التفاصيل'],_srvRows.map(r=>[r[0],'السيرفر',r[1],r[2],r[3]]))+'</div>'):'';
+ /* 0.36.174: عمود «المصدر» في الطباعة زي الشاشة */
+ const body=PRINT.tbl(['الوقت','المصدر','المستخدم','العملية','على إيه','تفاصيل'],rows.map(r=>[(r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)),'البرنامج',r.name||r.u,audAct(r.action),((r.action==='view'&&r.detail)?r.detail:(r.entity||'')+(r.ref?' #'+r.ref:'')),{html:'<small>'+esc(r.action==='view'?'—':(r.detail||''))+'</small>'}]));
  const w=window.open('','_blank');if(!w)return toast('المتصفح منع فتح نافذة الطباعة');
  w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سجل التدقيق</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'+PRINT.doc({title:'سجل التدقيق',body:body+bodySrv})+'\n<script>window.onload=function(){window.print()}</script></body></html>');
  w.document.close()};
@@ -1432,22 +1433,240 @@ window.erClose=async id=>{const s=store(),c=(s.er||[]).find(x=>x.id===id);if(!c)
  save(s);render();toast('اتقفلت الحالة واتحسبت زيارة '+num(chk.val)+' ج')};
 
 /* ===== غرفة العمليات ===== */
-function VOR(){const s=store(),list=(s.surgeries||[]).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+function VOR(){const s=store();orSeed(s);
+ const tab=window.orTab||'list';
  let h='<div class=mtop><h3>🔪 غرفة العمليات</h3>'+(canAct('orBook')?'<button class=add onclick="PK.or.pid=0;go(\'or-new\')">➕ حجز عملية</button>':'')+'</div>';
+ h+='<div class="quick ortabs">'+[['list','📋 الجدول'],['cat','📚 قايمة العمليات والأسعار'],['dues','💰 مستحقات الأطباء'],['rep','📊 تقارير العمليات']]
+  .map(([k,t])=>'<button class="add sm '+(tab===k?'':'grey')+'" onclick="orTabSet(\''+k+'\')">'+t+'</button>').join(' ')+'</div>';
+ if(tab==='cat')return h+VOrCatalog(s);
+ if(tab==='dues')return h+VOrDues(s);
+ if(tab==='rep')return h+VOrReports(s);
+ const list=(s.surgeries||[]).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
  const t=list.filter(x=>x.date===TODAY()&&x.status==='scheduled');
  const soon=list.filter(x=>x.status==='scheduled'&&x.date>=TODAY());
+ const adjN=list.filter(x=>(x.priceAdj||[]).length).length;
  h+='<div class=cards><div class=card><small>عمليات اليوم</small><b>'+t.length+'</b></div>'
   +'<div class=card><small>محجوز جاي</small><b>'+soon.length+'</b></div>'
-  +'<div class=card><small>غرف العمليات</small><b>'+((s.ors||[]).length)+'</b></div></div>';
+  +'<div class=card><small>غرف العمليات</small><b>'+((s.ors||[]).length)+'</b></div>'
+  +'<div class=card><small>تعديلات سعر</small><b>'+adjN+'</b></div></div>';
  h+='<div class=sec><h3>جدول العمليات</h3>';
- h+=list.length?'<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>الوقت</th><th>المريض</th><th>العملية</th><th>الجراح</th><th>الغرفة</th><th>الحالة</th><th></th></tr>'
-  +list.slice(0,80).map(x=>{const p=pat(s,x.patient);return '<tr><td>'+esc(x.no)+'</td><td>'+fdate(x.date)+'</td><td>'+esc(x.time||'')+'</td>'
-   +'<td><b>'+esc(p?p.name:'—')+'</b></td><td><small>'+esc(x.procedure||'')+'</small></td><td>'+esc(x.surgeon||'—')+'</td>'
-   +'<td>'+esc(x.room||'—')+'</td><td>'+(x.status==='scheduled'?'محجوز':(x.status==='done'?'تم':'ملغي'))+'</td>'
-   +'<td><button class="add sm" onclick="go(\'or-'+x.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
+ h+=list.length?'<table class="ptbl cards"><tr class=hrow><th>رقم</th><th>التاريخ</th><th>الوقت</th><th>المريض</th><th>العملية</th><th>الجراح</th><th>الغرفة</th><th>القيمة</th><th>الحالة</th><th></th></tr>'
+  +list.slice(0,80).map(x=>{const p=pat(s,x.patient);return '<tr><td data-l="رقم">'+esc(x.no)+'</td><td data-l="التاريخ">'+fdate(x.date)+'</td><td data-l="الوقت">'+esc(x.time||'')+'</td>'
+   +'<td data-l="المريض"><b>'+esc(p?p.name:'—')+'</b></td><td data-l="العملية"><small>'+esc(x.procedure||'')+'</small></td><td data-l="الجراح">'+esc(x.surgeon||'—')+'</td>'
+   +'<td data-l="الغرفة">'+esc(x.room||'—')+'</td><td data-l="القيمة">'+num(+x.price||0)+'</td>'
+   +'<td data-l="الحالة">'+(x.status==='scheduled'?'محجوز':(x.status==='done'?'تم':'ملغي'))+'</td>'
+   +'<td data-l=""><button class="add sm" onclick="go(\'or-'+x.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
   :'<p class=hint>لا توجد عمليات محجوزة.</p>';
  h+='</div>';return h}
+window.orTabSet=k=>{window.orTab=k;render()};
 
+/* قايمة العمليات والأسعار: ٣ طبقات + سعر خاص لكل دكتور */
+function VOrCatalog(s){
+ let h='<div class=sec><h3>📚 العمليات والأسعار</h3><p class=hint>كل قسم وليه بنوده. السعر الاسترشادي = إجمالي العملية، وبعده نصيب المستشفى ونصيب الدكتور (نسبة أو مبلغ ثابت). أي تعديل بيتحفظ فورًا وبيتسجل.</p>';
+ (s.orCats||[]).forEach(c=>{
+  const ops=orOpsOf(s,c.id);
+  h+='<h4 style="margin:14px 0 6px">'+esc(c.name)+(c.maternity?' <small class=hint>(قايمة توليد)</small>':'')+'</h4>'
+   +'<table class="ptbl cards"><tr class=hrow><th>العملية</th><th>السعر الاسترشادي</th><th>نصيب المستشفى</th><th>نصيب الدكتور</th><th></th></tr>'
+   +(ops.length?ops.map(o=>'<tr>'
+    +'<td data-l="العملية"><b>'+esc(o.name)+'</b></td>'
+    +'<td data-l="السعر"><input type=number min=0 step=0.01 value="'+(+o.price||0)+'" onchange="orOpSet('+o.id+',\'price\',this.value)" style="max-width:120px"></td>'
+    +'<td data-l="المستشفى"><span class=orline><input type=number min=0 step=0.01 value="'+(+o.hospVal||0)+'" onchange="orOpSet('+o.id+',\'hospVal\',this.value)" style="max-width:90px">'
+     +'<select onchange="orOpSet('+o.id+',\'hospMode\',this.value)"><option value=pct'+(o.hospMode!=='fixed'?' selected':'')+'>%</option><option value=fixed'+(o.hospMode==='fixed'?' selected':'')+'>ج</option></select></span></td>'
+    +'<td data-l="الدكتور"><span class=orline><input type=number min=0 step=0.01 value="'+(+o.docVal||0)+'" onchange="orOpSet('+o.id+',\'docVal\',this.value)" style="max-width:90px">'
+     +'<select onchange="orOpSet('+o.id+',\'docMode\',this.value)"><option value=pct'+(o.docMode!=='fixed'?' selected':'')+'>%</option><option value=fixed'+(o.docMode==='fixed'?' selected':'')+'>ج</option></select></span></td>'
+    +'<td data-l=""><button class=x onclick="orOpDel('+o.id+')">✕</button></td></tr>').join(''):'<tr><td colspan=5><small class=hint>مفيش عمليات في القسم ده.</small></td></tr>')
+   +'</table>'
+   +'<form class=inl onsubmit="orOpAdd(event,'+c.id+')"><input name=name placeholder="عملية جديدة في '+esc(c.name)+'" required>'
+   +'<input name=price type=number min=0 step=0.01 placeholder="السعر" style="max-width:120px" required>'
+   +'<button class=add>＋ أضف عملية</button></form>';
+ });
+ h+='</div>';
+ /* سعر خاص لكل دكتور */
+ const surg=(s.doctors||[]).filter(d=>!d.deleted&&/جراح/.test(docSpecOf(d)));
+ const pick=window.orRateDoc||(surg[0]||{}).id||0;
+ h+='<div class=sec><h3>💵 سعر خاص لكل دكتور</h3><p class=hint>الدكتور بيحدد سعره لكل عملية. لو مفيش سعر خاص، بيتمشي سعر القائمة.</p>'
+  +'<div class=filters><select onchange="orRateDocSet(this.value)">'+(surg.length?surg.map(d=>'<option value="'+d.id+'"'+(+d.id===+pick?' selected':'')+'>'+esc(d.name)+'</option>').join(''):'<option value="">مفيش جراحين</option>')+'</select></div>';
+ if(pick){
+  const rows=[];
+  (s.orCats||[]).forEach(c=>orOpsOf(s,c.id).forEach(o=>rows.push({c:c,o:o,r:orRate(s,pick,o.id)})));
+  h+='<table class="ptbl cards"><tr class=hrow><th>القسم</th><th>العملية</th><th>سعر القائمة</th><th>سعره هو</th><th></th></tr>'
+   +rows.map(x=>'<tr><td data-l="القسم"><small>'+esc(x.c.name)+'</small></td><td data-l="العملية">'+esc(x.o.name)+'</td>'
+    +'<td data-l="القائمة">'+num(x.o.price)+'</td>'
+    +'<td data-l="سعره"><input type=number min=0 step=0.01 value="'+(x.r.custom?x.r.price:'')+'" placeholder="سعر القائمة" onchange="orDocRateSet('+pick+','+x.o.id+',this.value)" style="max-width:120px"></td>'
+    +'<td data-l="">'+(x.r.custom?'<button class=x onclick="orDocRateSet('+pick+','+x.o.id+',\'\')">✕</button>':'')+'</td></tr>').join('')+'</table>';
+ }
+ h+='</div>';
+ return h;
+}
+window.orOpSet=(id,k,v)=>{if(!isAdmin()&&!canPage('settings'))return noPerm('priceEdit');
+ const s=store(),o=orOp(s,id);if(!o)return;
+ const old=o[k];o[k]=(k==='hospMode'||k==='docMode')?String(v):r2(+v||0);
+ AUD('edit','عملية',id,'تعديل '+k+' لعملية '+o.name+' من '+old+' إلى '+o[k]);
+ save(s);render()};
+window.orOpDel=async id=>{const s=store(),o=orOp(s,id);if(!o)return;
+ if(!(await ask('حذف العملية «'+o.name+'» من القايمة؟ العمليات المحجوزة القديمة تفضل زي ما هي.','حذف عملية','احذف')))return;
+ o.deleted=true;AUD('del','عملية',id,o.name);save(s);render()};
+window.orOpAdd=(e,cat)=>{e.preventDefault();if(!isAdmin()&&!canPage('settings'))return noPerm('priceEdit');
+ const f=Object.fromEntries(new FormData(e.target)),s=store();
+ const name=String(f.name||'').trim();if(!name)return;
+ s.orOps.push({id:nid(s,'orOps'),cat:+cat,name:name,price:r2(+f.price||0),hospMode:'pct',hospVal:30,docMode:'pct',docVal:70,deleted:false});
+ AUD('add','عملية',0,'عملية جديدة: '+name+' — '+num(f.price));save(s);render();toast('اتضافت العملية')};
+window.orRateDocSet=v=>{window.orRateDoc=+v;render()};
+window.orDocRateSet=(doc,op,v)=>{
+ if(!isAdmin()&&!canPage('settings'))return noPerm('priceEdit');
+ const s=store();let r=(s.docRates||[]).find(x=>+x.doc===+doc&&+x.op===+op);
+ const val=String(v||'').trim();
+ if(!val){if(r){s.docRates=s.docRates.filter(x=>x!==r);AUD('del','سعر دكتور',doc,'مسح سعر خاص لعملية '+((orOp(s,op)||{}).name||op))}}
+ else{if(!r){r={id:nid(s,'docRates'),doc:+doc,op:+op};s.docRates.push(r)}
+  const old=+r.price||0;r.price=r2(+val||0);
+  AUD('edit','سعر دكتور',doc,'سعر خاص لعملية '+((orOp(s,op)||{}).name||op)+' — من '+num(old)+' إلى '+num(r.price))}
+ save(s);render()};
+
+/* مستحقات الأطباء */
+function VOrDues(s){
+ const docs=(s.doctors||[]).filter(d=>!d.deleted&&(s.surgeries||[]).some(x=>+x.surgeonId===+d.id));
+ let h='<div class=sec><h3>💰 مستحقات الأطباء</h3><p class=hint>نصيب كل دكتور من العمليات، والمدفوع له، والباقي.</p>';
+ const rows=docs.map(d=>({d:d,q:docDues(s,d.id)})).filter(x=>x.q.count);
+ h+=rows.length?'<table class="ptbl cards"><tr class=hrow><th>الدكتور</th><th>عدد العمليات</th><th>المستحق</th><th>المدفوع</th><th>الباقي</th><th></th></tr>'
+  +rows.map(x=>'<tr><td data-l="الدكتور"><b>'+esc(x.d.name)+'</b></td><td data-l="العمليات">'+x.q.count+'</td>'
+   +'<td data-l="المستحق">'+num(x.q.earned)+'</td><td data-l="المدفوع">'+num(x.q.paid)+'</td>'
+   +'<td data-l="الباقي"><b style="color:'+(x.q.due>0?'#B42318':'#1F7A3F')+'">'+num(x.q.due)+'</b></td>'
+   +'<td data-l="">'+(x.q.due>0?'<button class="add sm" onclick="orDocPay('+x.d.id+')">💵 صرف</button>':'')+'</td></tr>').join('')+'</table>'
+  :'<p class=hint>مفيش مستحقات مسجلة — المستحقات بتتولد لما عملية تتحجز بسعر فيه نصيب للدكتور.</p>';
+ h+='</div>';
+ const pays=(s.docPays||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,30);
+ if(pays.length){
+  h+='<div class=sec><h3>آخر الصرفيات</h3><table class="ptbl cards"><tr class=hrow><th>التاريخ</th><th>الدكتور</th><th>المبلغ</th><th>بواسطة</th></tr>'
+   +pays.map(p=>'<tr><td data-l="التاريخ">'+fdate(p.date)+'</td><td data-l="الدكتور">'+esc((((s.doctors||[]).find(d=>+d.id===+p.doc))||{}).name||'—')+'</td>'
+    +'<td data-l="المبلغ">'+num(+p.amt||0)+'</td><td data-l="بواسطة">'+esc(p.by||'—')+'</td></tr>').join('')+'</table></div>';
+ }
+ return h;
+}
+window.orDocPay=async doc=>{
+ if(!canAct('orManage')&&!isAdmin())return noPerm('orManage');
+ const s=store(),q=docDues(s,doc);if(!(q.due>0))return toast('مفيش مستحق');
+ const v=await prompt2('المبلغ اللي هيتصرف للدكتور (الباقي '+num(q.due)+' ج)',''+q.due);
+ if(v===null)return;
+ const amt=r2(+v||0);
+ if(!(amt>0))return warn('اكتب مبلغ أكبر من صفر','المبلغ');
+ if(amt>q.due+0.01)return warn('المبلغ أكبر من المستحق ('+num(q.due)+' ج)','مبلغ أكبر من المستحق');
+ const dg=assertDayOpen(s,TODAY(),'صرف مستحقات');if(!dg.ok)return;
+ const p={id:nid(s,'docPays'),doc:+doc,amt:amt,date:dg.date,at:NOWT(),by:(curUser()||{}).name||(curUser()||{}).u||''};
+ s.docPays.push(p);
+ AUD('pay','مستحقات طبيب',p.id,'صرف '+num(amt)+' ج لـ'+(((s.doctors||[]).find(d=>+d.id===+doc))||{}).name);
+ save(s);render();toast('اتصرف '+num(amt)+' ج')};
+
+/* تقارير العمليات */
+function VOrReports(s){
+ const list=(s.surgeries||[]).filter(x=>!x.canceled);
+ const byCat={};list.forEach(x=>{const k=x.catName||'—';byCat[k]=byCat[k]||{n:0,amt:0};byCat[k].n++;byCat[k].amt=r2(byCat[k].amt+(+x.price||0))});
+ const total=r2(list.reduce((t,x)=>t+(+x.price||0),0));
+ const hosp=r2(list.reduce((t,x)=>t+(+x.hospPart||0),0));
+ const docp=r2(list.reduce((t,x)=>t+(+x.docPart||0),0));
+ const adj=list.filter(x=>(x.priceAdj||[]).length);
+ let h='<div class=cards><div class=card><small>عدد العمليات</small><b>'+list.length+'</b></div>'
+  +'<div class=card><small>إجمالي القيمة</small><b>'+num(total)+'</b></div>'
+  +'<div class=card><small>نصيب المستشفى</small><b>'+num(hosp)+'</b></div>'
+  +'<div class=card><small>نصيب الأطباء</small><b>'+num(docp)+'</b></div></div>';
+ h+='<div class=sec><h3>حسب القسم</h3><table class="ptbl cards"><tr class=hrow><th>القسم</th><th>عدد</th><th>القيمة</th></tr>'
+  +Object.keys(byCat).map(k=>'<tr><td data-l="القسم"><b>'+esc(k)+'</b></td><td data-l="عدد">'+byCat[k].n+'</td><td data-l="القيمة">'+num(byCat[k].amt)+'</td></tr>').join('')+'</table></div>';
+ h+='<div class=sec><h3>تعديلات الأسعار ('+adj.length+')</h3>'
+  +(adj.length?'<table class="ptbl cards"><tr class=hrow><th>العملية</th><th>من</th><th>إلى</th><th>السبب</th><th>بواسطة</th></tr>'
+   +adj.map(x=>{const a=(x.priceAdj||[])[0]||{};return '<tr><td data-l="العملية"><small>'+esc(x.procedure||'')+' #'+esc(x.no)+'</small></td>'
+    +'<td data-l="من">'+num(a.from)+'</td><td data-l="إلى">'+num(a.to)+'</td><td data-l="السبب"><small>'+esc(a.reason||'')+'</small></td>'
+    +'<td data-l="بواسطة"><small>'+esc(a.by||'')+'</small></td></tr>'}).join('')+'</table>'
+   :'<p class=hint>مفيش تعديلات سعر.</p>')+'</div>';
+ h+='<div class="panel noprint"><button class="add sm" onclick="printOrReport()">'+ICO.printer+' طباعة A4</button></div>';
+ return h;
+}
+window.printOrBooking=id=>{
+ const s=store(),x=(s.surgeries||[]).find(v=>+v.id===+id);if(!x)return;
+ const p=pat(s,x.patient)||{};
+ accPrint(PRINT.doc({title:'نموذج حجز عملية',sub:s.cfg.name,
+  meta:['رقم الحجز: '+esc(x.no),'التاريخ: '+fdate(x.date)+' — '+esc(x.time||''),'القسم: '+esc(x.catName||'—')],
+  body:'<table class=inv-tbl><tr><th>البيان</th><th>التفاصيل</th></tr>'
+   +'<tr><td>المريض</td><td>'+esc(p.name||'—')+' — ملف '+(p.no||'—')+'</td></tr>'
+   +'<tr><td>العملية</td><td>'+esc(x.procedure||'')+'</td></tr>'
+   +'<tr><td>الجراح</td><td>'+esc(x.surgeon||'—')+'</td></tr>'
+   +'<tr><td>طبيب التخدير</td><td>'+esc(x.anesth||'—')+'</td></tr>'
+   +'<tr><td>غرفة العمليات</td><td>'+esc(x.room||'—')+'</td></tr>'
+   +'<tr><td>الفريق</td><td>'+esc(x.team||'—')+'</td></tr>'
+   +'<tr><td>القيمة</td><td><b>'+num(+x.price||0)+' ج</b></td></tr>'
+   +'<tr><td>ملاحظات</td><td>'+esc(x.notes||'—')+'</td></tr></table>',
+  totals:[{k:'الإجمالي',v:+x.price||0,grand:true}],
+  signs:['المريض / الولي','الاستقبال','الجراح']}),'حجز عملية')};
+window.printOrConsent=id=>{
+ const s=store(),x=(s.surgeries||[]).find(v=>+v.id===+id);if(!x)return;
+ const p=pat(s,x.patient)||{};
+ const body='<div style="font-size:13.5px;line-height:2;text-align:right">'
+  +'<p>أقر أنا / <b>'+esc(p.name||'—')+'</b> — ملف رقم '+esc(p.no||'—')+'، بموافقتي على إجراء عملية <b>'+esc(x.procedure||'')+'</b> '
+  +'التي سيجريها <b>'+esc(x.surgeon||'—')+'</b> بتخدير من <b>'+esc(x.anesth||'—')+'</b> بتاريخ '+fdate(x.date)+' في '+esc(x.room||'غرفة العمليات')+'.</p>'
+  +'<p>وقد شرح لي الطبيب طبيعة العملية والفوائد والمخاطر المحتملة والبدائل، وأُتيحت لي الفرصة لطرح الأسئلة، وأوافق على الإجراء وما قد يستلزمه من إجراءات إضافية أثناء العملية.</p>'
+  +'<p>قيمة العملية: <b>'+num(+x.price||0)+' ج</b> — وأتحمل فروق الإقامة والعلاج الإضافي إن وجدت.</p></div>'
+  +'<table class=inv-tbl style="margin-top:14px"><tr><th>المريض / الولي</th><th>الجراح</th><th>طبيب التخدير</th><th>الشاهد</th></tr>'
+  +'<tr><td style="height:52px"></td><td></td><td></td><td></td></tr></table>';
+ accPrint(PRINT.doc({title:'موافقة على إجراء عملية',sub:s.cfg.name,
+  meta:['رقم الحجز: '+esc(x.no),'التاريخ: '+fdate(TODAY())],body:body,signs:[]}),'موافقة عملية')};
+window.printOrReport=()=>{
+ const s=store(),list=(s.surgeries||[]).filter(x=>!x.canceled);
+ const rows=list.map(x=>[esc(x.no),fdate(x.date),esc((pat(s,x.patient)||{}).name||'—'),esc(x.catName||''),esc(x.procedure||''),
+  esc(x.surgeon||''),num(+x.price||0),num(+x.hospPart||0),num(+x.docPart||0)]);
+ accPrint(PRINT.doc({title:'تقرير العمليات',sub:s.cfg.name,meta:['التاريخ : '+fdate(TODAY()),'عدد العمليات : '+list.length],
+  body:PRINT.tbl(['رقم','التاريخ','المريض','القسم','العملية','الجراح','القيمة','المستشفى','الدكتور'],rows),
+  totals:[{k:'الإجمالي',v:r2(list.reduce((t,x)=>t+(+x.price||0),0))},
+   {k:'نصيب المستشفى',v:r2(list.reduce((t,x)=>t+(+x.hospPart||0),0))},
+   {k:'نصيب الأطباء',v:r2(list.reduce((t,x)=>t+(+x.docPart||0),0)),grand:true}],
+  signs:['مدير العمليات','مدير المستشفى']}),'تقرير العمليات')};
+
+/* ===== 0.36.174: موديول العمليات — كتالوج أقسام وعمليات بثلاث طبقات أسعار ===== */
+const OR_SEED_CATS=[
+ {name:'جراحة عامة',ops:[['استئصال الزائدة الدودية',9000],['استئصال المرارة بالمنظار',14000],['فتق إربي',8000],['فتق سري',7000],['بواسير',6000],['شرخ شرجي',4500]]},
+ {name:'عظام',ops:[['تثبيت كسر بشرائح ومسامير',18000],['تغيير مفصل فخذ',45000],['تغيير مفصل ركبة',42000],['تنظير مفصل الركبة',16000],['تجبير كسر بسيط',3500],['تركيب شريحة فخذ',22000]]},
+ {name:'قلب',ops:[['قسطرة تشخيصية',12000],['قسطرة علاجية بدعامة',38000],['تغيير صمام قلب',90000],['تخطيط قلب بالمجهود',900]]},
+ {name:'مسالك',ops:[['تفتيت حصوة بالمنظار',15000],['استئصال بروستاتا',20000],['تركيب دعامة حالب',9000],['منظار مثانة',5000]]},
+ {name:'أنف وأذن وحنجرة',ops:[['استئصال اللوزتين',7500],['تسليك الجيوب بالمنظار',11000],['تجميل الأنف',25000],['تركيب أنبوبة تهوية بالأذن',6000]]},
+ {name:'نساء وتوليد',ops:[['ولادة طبيعية',7000],['ولادة قيصرية',15000],['ولادة قيصرية طارئة',18000],['استئصال رحم',22000],['منظار رحم تشخيصي',6000]]},
+ {name:'أطفال',ops:[['فتق إربي أطفال',6500],['نزول خصية',8000],['استئصال لوزتين أطفال',7000]]},
+ {name:'أسنان',ops:[['خلع ضرس جراحي',1500],['حشو عصب',1200],['تركيب تاج',3000]]},
+];
+function orSeed(s){
+ if((s.orCats||[]).length)return false;
+ s.orCats=[];s.orOps=[];
+ let cid=1,oid=1;
+ OR_SEED_CATS.forEach(c=>{
+  const cat={id:cid++,name:c.name,maternity:/توليد/.test(c.name)?1:0};
+  s.orCats.push(cat);
+  c.ops.forEach(([nm,pr])=>{
+   s.orOps.push({id:oid++,cat:cat.id,name:nm,price:+pr||0,hospMode:'pct',hospVal:30,docMode:'pct',docVal:70,deleted:false})});
+ });
+ return true;
+}
+function orCat(s,id){return (s.orCats||[]).find(c=>+c.id===+id)||null}
+function orOp(s,id){return (s.orOps||[]).find(o=>+o.id===+id&&!o.deleted)||null}
+function orOpsOf(s,cat){return (s.orOps||[]).filter(o=>!o.deleted&&+o.cat===+cat)}
+/* السعر الفعّال: سعر خاص للدكتور لو موجود، وإلا سعر القائمة */
+function orRate(s,doc,op){
+ const o=orOp(s,op);if(!o)return null;
+ const dr=(s.docRates||[]).find(x=>+x.doc===+doc&&+x.op===+op);
+ const price=r2(dr&&dr.price!=null&&+dr.price>0?+dr.price:+o.price);
+ const hm=(dr&&dr.hospMode)||o.hospMode||'pct',hv=(dr&&dr.hospVal!=null)?+dr.hospVal:+o.hospVal;
+ const dm=(dr&&dr.docMode)||o.docMode||'pct',dv=(dr&&dr.docVal!=null)?+dr.docVal:+o.docVal;
+ return {price:price,hospMode:hm,hospVal:hv,docMode:dm,docVal:dv,custom:!!dr};
+}
+/* تقسيم السعر: نصيب المستشفى ونصيب الدكتور */
+function orSplit(price,rate){
+ const p=r2(+price||0);if(!rate)return {hosp:p,doc:0};
+ const h=rate.hospMode==='pct'?r2(p*(+rate.hospVal||0)/100):r2(+rate.hospVal||0);
+ const d=rate.docMode==='pct'?r2(p*(+rate.docVal||0)/100):r2(+rate.docVal||0);
+ if(h+d>p+0.01){const t=r2(h+d);return {hosp:r2(p*h/t),doc:r2(p*d/t)}}
+ return {hosp:h,doc:d};
+}
+function docDues(s,doc){
+ const rows=(s.surgeries||[]).filter(x=>!x.canceled&&(!doc||+x.surgeonId===+doc||String(x.surgeon||'')===String((((s.doctors||[]).find(d=>+d.id===+doc))||{}).name||'')));
+ const earned=r2(rows.reduce((t,x)=>t+(+x.docPart||0),0));
+ const paid=r2((s.docPays||[]).filter(p=>!doc||+p.doc===+doc).reduce((t,p)=>t+(+p.amt||0),0));
+ return {earned:earned,paid:paid,due:r2(earned-paid),count:rows.length};
+}
 /* 0.36.172: دكاترة حسب التخصص — الجراح من الجراحين والتخدير من التخدير */
 function docSpecOf(d){return String((d&&(d.spec||d.specialty||d.speciality))||'').trim()}
 function orDocs(s,want){
@@ -1487,53 +1706,121 @@ window.orAddDoc=async(spec)=>{
 window.orAddAnesth=()=>orAddDoc('تخدير');
 window.orAddSurgeon=()=>orAddDoc('جراحة');
 function VOrForm(){const s=store();
+ if(orSeed(s))save(s);
  let h='<div class=crumb><a href="#" onclick="go(\'or\');return false">← العمليات</a></div>';
  if(!PK.or.pid)return h+picker('or','حجز عملية لمريض');
  h+=selPat('or');
+ const cats=s.orCats||[];
+ const cat0=window.orFormCat||(cats[0]||{}).id||0;
+ const ops=orOpsOf(s,cat0);
+ const op0=window.orFormOp&&ops.some(o=>+o.id===+window.orFormOp)?+window.orFormOp:(ops[0]||{}).id||0;
+ const surg=orDocs(s,'جراح'),an=orDocs(s,'تخدير');
+ const rate=orRate(s,0,op0);
+ const price0=window.orFormPrice!=null?window.orFormPrice:(rate?rate.price:0);
  h+='<form class=fcard onsubmit="orSave(event)"><h3>بيانات العملية</h3>'
+ +'<label>القسم<select name=cat onchange="orCatPick(this.value)">'+cats.map(c=>'<option value="'+c.id+'"'+(+c.id===+cat0?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label>'
+ +'<label>العملية<select name=op required onchange="orOpPick(this.value)">'
+  +(ops.length?ops.map(o=>'<option value="'+o.id+'"'+(+o.id===+op0?' selected':'')+'>'+esc(o.name)+' — '+num(o.price)+' ج</option>').join(''):'<option value="">مفيش عمليات في القسم ده</option>')
+  +'</select></label>'
+ +'<label>الجراح<span class=orline><select name=surgeon required onchange="orOpPick(document.querySelector(\'[name=op]\').value)">'
+  +(surg.length?('<option value="">— اختر الجراح —</option>'+surg.map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join('')):'<option value="">مفيش جراحين مسجلين</option>')+'</select>'
+  +'<button type=button class="add sm grey" onclick="orAddSurgeon()">＋ جراح</button></span></label>'
+ +(surg.length?'':'<p class=hint style="color:#B42318">مفيش دكاترة بتخصص «جراحة» — ضيف تخصص الدكتور من الإعدادات ← الدكاترة.</p>')
+ +'<label>طبيب التخدير<span class=orline><select name=anesth required>'
+  +(an.length?('<option value="">— اختر طبيب التخدير —</option>'+an.map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join('')):'<option value="">مفيش دكاترة تخدير</option>')+'</select>'
+  +'<button type=button class="add sm grey" onclick="orAddAnesth()">＋ دكتور تخدير</button></span></label>'
+ +(an.length?'':'<p class=hint style="color:#B42318">مفيش دكاترة تخدير — اضغط «＋ دكتور تخدير» وضيف واحد.</p>')
  +'<div class=inl><label class=fl>التاريخ<input name=date type=date value="'+TODAY()+'"></label>'
  +'<label class=fl>الوقت<input name=time type=time lang="en-GB" value="09:00"></label></div>'
- +'<label>نوع العملية<input name=procedure placeholder="مثال: استئصال الزائدة"></label>'
- /* 0.36.172: الجراح من دكاترة الجراحة، والتخدير من دكاترة التخدير بس */
- +'<label>الجراح<span class=orline><select name=surgeon required>'+(orDocs(s,'جراح').length?('<option value="">— اختر الجراح —</option>'+orDocs(s,'جراح').map(d=>'<option>'+esc(d.name)+'</option>').join('')):'<option value="">مفيش جراحين مسجلين</option>')+'</select>'
- +'<button type=button class="add sm grey" onclick="orAddSurgeon()">＋ جراح</button></span></label>'
- +(orDocs(s,'جراح').length?'':'<p class=hint style="color:#B42318">مفيش دكاترة بتخصص «جراحة» — ضيف تخصص الدكتور من الإعدادات ← الدكاترة.</p>')
- +'<label>طبيب التخدير<span class=orline><select name=anesth required>'+(orDocs(s,'تخدير').length?('<option value="">— اختر طبيب التخدير —</option>'+orDocs(s,'تخدير').map(d=>'<option>'+esc(d.name)+'</option>').join('')):'<option value="">مفيش دكاترة تخدير</option>')+'</select>'
- +'<button type=button class="add sm grey" onclick="orAddAnesth()">＋ دكتور تخدير</button></span></label>'
- +(orDocs(s,'تخدير').length?'':'<p class=hint style="color:#B42318">مفيش دكاترة تخدير — اضغط «＋ دكتور تخدير» وضيف واحد.</p>')
- +'<label>غرفة العمليات<select name=room>'+(s.ors||[]).map(r=>'<option value="'+esc(r.name)+'">'+esc(r.name)+'</option>').join('')+'</select></label>'
- +'<label>قيمة العملية (اختياري — سيبها فاضية لو هتتحمل من الفاتورة)<input name=price type=number min=0 step=0.01 inputmode=decimal placeholder="مثال: 5000 — أو سيبها فاضية"></label>'
+ +'<label>غرفة العمليات<select name=room>'+((s.ors||[]).length?(s.ors||[]).map(r=>'<option value="'+esc(r.name)+'">'+esc(r.name)+'</option>').join(''):'<option value="">—</option>')+'</select></label>'
+ +'<label>قيمة العملية (ج)<input name=price type=number min=0 step=0.01 inputmode=decimal value="'+(+price0||0)+'" oninput="orPriceSet(this.value)"></label>'
+ +'<div id=orsplit class=orpsplit></div>'
  +'<label>فريق العمليات<input name=team placeholder="تمريض / مساعدين"></label>'
  +'<label>ملاحظات<textarea name=notes rows=2></textarea></label>'
- +'<div class=fbtns><button class=add>حجز العملية</button><button class="add grey" type=button onclick="go(\'or\')">رجوع</button></div></form>';
+ +'<div class=fbtns><button class=add type=submit>✅ حجز العملية</button><button class="add grey" type=button onclick="go(\'or\')">رجوع</button></div></form>';
+ setTimeout(()=>{try{orSplitShow()}catch(e){}},0);
  return h}
-window.orSave=e=>{e.preventDefault();if(!canAct('orBook'))return noPerm('orBook');
+window.orCatPick=cat=>{
+ const s=store();window.orFormCat=+cat;window.orFormOp=0;
+ const ops=orOpsOf(s,cat),sel=document.querySelector('select[name=op]');
+ if(!sel)return;
+ sel.innerHTML=ops.length?ops.map(o=>'<option value="'+o.id+'">'+esc(o.name)+' — '+num(o.price)+' ج</option>').join(''):'<option value="">مفيش عمليات في القسم ده</option>';
+ window.orFormOp=ops.length?+ops[0].id:0;
+ const pr=document.querySelector('input[name=price]');
+ if(pr&&ops.length){const r0=orRate(s,0,ops[0].id);pr.value=(r0?r0.price:0)}
+ orSplitShow();
+};
+window.orOpPick=op=>{
+ const s=store();window.orFormOp=+op||0;
+ const sv=document.querySelector('select[name=surgeon]');
+ const doc=sv?+sv.value||0:0;
+ const r0=orRate(s,doc,op);
+ const pr=document.querySelector('input[name=price]');
+ if(pr&&r0){pr.value=r0.price;window.orFormPrice=r0.price}
+ orSplitShow();
+};
+window.orPriceSet=v=>{window.orFormPrice=r2(+v||0);orSplitShow()};
+function orSplitShow(){
+ const s=store();
+ const cat=document.querySelector('select[name=cat]'),op=document.querySelector('select[name=op]');
+ const sv=document.querySelector('select[name=surgeon]'),pr=document.querySelector('input[name=price]');
+ const box=document.getElementById('orsplit');if(!box)return;
+ const doc=sv?+sv.value||0:0;
+ const rate=orRate(s,doc,op?+op.value:0);
+ const price=r2(+(pr?pr.value:0)||0);
+ const sp=orSplit(price,rate);
+ box.innerHTML='<div class=orc3><span>إجمالي العملية: <b>'+num(price)+' ج</b></span>'
+  +'<span>نصيب المستشفى: <b>'+num(sp.hosp)+' ج</b></span>'
+  +'<span>نصيب الدكتور: <b>'+num(sp.doc)+' ج</b></span></div>'
+  +(rate&&rate.custom?'<small class=hint>سعر خاص للدكتور ده (مش سعر القائمة)</small>':'');
+}
+window.orSave=async e=>{e.preventDefault();if(!canAct('orBook'))return noPerm('orBook');
  const s=store(),f=Object.fromEntries(new FormData(e.target));
  if(!PK.or.pid)return warn('اختر المريض','المريض');
- /* 0.36.128: العملية محتاجة نوعها وجراحها، والتاريخ مش في الماضي، وسعر أكبر من صفر أو مجاني صريح */
- if(!String(f.procedure||'').trim())return warn('اكتب نوع العملية','نوع العملية');
- if(!String(f.surgeon||'').trim())return warn('اكتب اسم الجراح','الجراح');
+ const op=orOp(s,f.op);
+ if(!op)return warn('اختار العملية من القايمة','العملية');
+ const sv=document.querySelector('select[name=surgeon]');
+ if(!sv||!+sv.value)return warn('اختار الجراح','الجراح');
+ const anSel=document.querySelector('select[name=anesth]');
+ if(!anSel||!+anSel.value)return warn('اختار طبيب التخدير','طبيب التخدير');
  if(String(f.date||'')&&String(f.date)<TODAY())return warn('تاريخ العملية في الماضي — اختر تاريخ اليوم أو بعده.','تاريخ العملية');
- /* 0.36.172: القيمة اختيارية زي ما مكتوب في الخانة — الحجز ما يقفش عشانها */
- if(String(f.price||'').trim()!==''&&!(+f.price>=0))return warn('قيمة العملية لازم تكون رقم صفر أو أكبر — أو سيب الخانة فاضية.','قيمة العملية');
+ let price=r2(+(f.price||0)||0);
+ if(price<0)price=0;
+ const rate=orRate(s,+sv.value,op.id);
+ const listPrice=rate?rate.price:0;
+ const adj=[];
+ if(price>0&&price!==listPrice){
+  if(!canAct('discount')&&!(curUser()||{}).role==='admin'){/* الريسبشن يقدر يعدّل بموافقة ضمن حد الخصم */}
+  const why=await prompt2('السعر مختلف عن القائمة ('+num(listPrice)+' ج) → '+num(price)+' ج. اكتب السبب (اتفاق مع الدكتور / حالة خاصة):','');
+  if(why===null)return;
+  const rsn=String(why||'').trim();
+  if(rsn.length<3)return warn('اكتب سبب تعديل السعر (٣ حروف على الأقل).','سبب التعديل');
+  adj.push({by:(curUser()||{}).name||(curUser()||{}).u||'',at:new Date().toISOString(),from:listPrice,to:price,reason:rsn});
+ }
+ const sp=orSplit(price,rate);
  const x={id:nid(s,'surgeries'),no:'',patient:+PK.or.pid,date:String(f.date||TODAY()),time:String(f.time||''),
-  procedure:String(f.procedure||'').trim(),surgeon:String(f.surgeon||'').trim(),anesth:String(f.anesth||'').trim(),
+  cat:+f.cat||0,catName:(orCat(s,f.cat)||{}).name||'',opId:op.id,procedure:op.name,
+  surgeon:sv.options[sv.selectedIndex].textContent.trim(),surgeonId:+sv.value,
+  anesth:anSel.options[anSel.selectedIndex].textContent.trim(),anesthId:+anSel.value,
   room:String(f.room||''),team:String(f.team||'').trim(),notes:String(f.notes||'').trim(),status:'scheduled',
-  by:(curUser()||{}).name||(curUser()||{}).u||''};
- x.no=String(x.id);x.price=r2(+f.price||0);s.surgeries.push(x);
- const _pr=+x.price||0;
- if(_pr>0){
+  by:(curUser()||{}).name||(curUser()||{}).u||'',
+  price:price,listPrice:listPrice,hospPart:sp.hosp,docPart:sp.doc,priceAdj:adj};
+ x.no=String(x.id);s.surgeries.push(x);
+ if(price>0){
+  const it={name:'عملية: '+op.name,price:price,qty:1,or:x.id};
   const v={id:nid(s,'invoices'),no:String(+s.cfg.invno||1),patient:+x.patient,date:TODAY(),clinic:0,
-   items:[{name:'عملية: '+(x.procedure||'—'),price:_pr,qty:1,or:x.id}],disc:0,paid:0,vat:invVatCalc(s,[{name:'عملية: '+(x.procedure||'—'),price:_pr,qty:1}]),
-   notes:'عملية رقم '+x.no,payer:'cash',payerName:'',by:(curUser()||{}).name||(curUser()||{}).u||'',created:Date.now()};
+   items:[it],disc:0,paid:0,vat:invVatCalc(s,[it]),notes:'عملية رقم '+x.no+' — '+x.catName,
+   payer:'cash',payerName:'',by:x.by,created:Date.now()};
   s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);
-  /* 0.36.121: خصم العضوية لازم ينزل على فاتورة العملية زي أي فاتورة */
   try{applyPayer(s,v)}catch(e){}
   try{ctApplyToInvoice(s,v)}catch(e){}
   try{recalcVat(s,v)}catch(e){}
-  x.inv=v.id;AUD('add','فاتورة',v.id,'عملية '+x.no+' — '+num(_pr)+' ج');
+  x.inv=v.id;
+  AUD('add','فاتورة',v.id,'عملية '+x.no+' — '+num(price)+' ج · مستشفى '+num(sp.hosp)+' · دكتور '+num(sp.doc));
  }
- save(s);PK.or.pid=0;go('or-'+x.id);toast(_pr>0?'اتحجزت العملية واتحملت على فاتورة':'اتحجزت العملية')};
+ if(adj.length)AUD('edit','عملية',x.id,'تعديل سعر عملية '+x.no+' من '+num(listPrice)+' إلى '+num(price)+' — السبب: '+adj[0].reason);
+ save(s);PK.or.pid=0;window.orFormOp=0;window.orFormPrice=null;go('or-'+x.id);
+ toast(price>0?'اتحجزت العملية واتحملت على فاتورة':'اتحجزت العملية')};
 
 /* ===== طلبات المعمل والأشعة ===== */
 const ordCats=['تحاليل','أشعة'];
@@ -7057,7 +7344,7 @@ function helpFabScroll(){
   },{passive:true});
  }catch(e){}
 }
-function render(){applyUI();try{setTimeout(helpFabScroll,0)}catch(e){}
+function render(){applyUI();try{const _s0=store();if(orSeed(_s0))save(_s0)}catch(e){}try{setTimeout(helpFabScroll,0)}catch(e){}
  try{sessionStorage.removeItem('nh.rl')}catch(e){}
  try{const hh='#'+encodeURIComponent(route);if(!nhPop&&location.hash!==hh)history.replaceState({nh:route},'',hh)}catch(e){}
  const u=curUser();if(!u)return;
@@ -11184,6 +11471,15 @@ function VOrFull(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===+id);
   +(adm?' · <a href="#" onclick="go(\'care-'+adm.id+'\');return false">ملف التنويم '+esc(adm.no||adm.id)+'</a>':'')+'</p>';
  if(x.team)h+='<p class=hint>الفريق: '+esc(x.team)+'</p>';
  h+=_orPriceLine;
+ /* 0.36.174: نصيب المستشفى والدكتور + تعديلات السعر + طباعة النموذج والموافقة */
+ h+='<div class=orc3><span>القسم: <b>'+esc(x.catName||'—')+'</b></span>'
+  +'<span>نصيب المستشفى: <b>'+num(+x.hospPart||0)+' ج</b></span>'
+  +'<span>نصيب الدكتور: <b>'+num(+x.docPart||0)+' ج</b></span></div>';
+ if((x.priceAdj||[]).length){
+  h+='<p class=hint>تعديلات السعر: '+(x.priceAdj||[]).map(a=>num(a.from)+' → '+num(a.to)+' ('+esc(a.reason||'')+' — '+esc(a.by||'')+')').join(' · ')+'</p>';
+ }
+ h+='<div class=fbtns style="margin:8px 0"><button class="add sm" onclick="printOrBooking('+x.id+')">'+ICO.printer+' نموذج حجز</button>'
+  +'<button class="add sm grey" onclick="printOrConsent('+x.id+')">'+ICO.printer+' موافقة عملية</button></div>';
  // تشيك ليست ما قبل العملية
  const po=x.preOp||{};
  h+='<h4>✅ تجهيز ما قبل العملية</h4>';
@@ -11989,6 +12285,14 @@ function ledger(s){
    if(_payerPart>0)_lines.push({acc:C(ACCC.compAr),cr:_payerPart});
    if(_ptPart>0)_lines.push({acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),cr:_ptPart});}
   push(r.date,'مرتجع فاتورة '+(v?(v.no||v.id):'—')+(r.patient?' — '+((pat(s,r.patient)||{}).name||''):''),'ret:'+r.id,_lines)});
+ /* ٠.36.174: نصيب الأطباء من العمليات — مصروف مقابل التزام، والصرف بيقفل الالتزام */
+ (s.surgeries||[]).forEach(x=>{const d=r2(+x.docPart||0);if(!(d>0)||x.canceled)return;
+  push(x.date,'نصيب دكتور — عملية '+(x.no||x.id)+' '+String(x.procedure||''),'or:'+x.id,
+   [{acc:ensureAcc(s,'5310','أتعاب الأطباء','expense','مدين'),dr:d},
+    {acc:ensureAcc(s,'2150','مستحقات الأطباء','liability','دائن'),cr:d}])});
+ (s.docPays||[]).forEach(py=>{const a=r2(+py.amt||0);if(!(a>0))return;
+  push(py.date,'صرف مستحقات طبيب','dp:'+py.id,
+   [{acc:ensureAcc(s,'2150','مستحقات الأطباء','liability','دائن'),dr:a},{acc:cash,cr:a}])});
  /* ٢.ج) تكلفة صرف المخزون: كل صرف بيتحمل كمصروف بسعر الشراء (استلام المشتريات محسوب في قيد أمر الشراء) */
  const stockAcc=C(ACCC.stock),matAcc=C(ACCC.mat);
  (s.moves||[]).forEach(m=>{const q=+m.qty||0;if(!(q>0))return;

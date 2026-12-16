@@ -36,7 +36,8 @@ ok(out.orLists.hasAddBtn,'زرار «＋ دكتور تخدير» موجود');
 const before=(await ev("(store().surgeries||[]).length"));
 out.orSubmit=await ev(`(async()=>{
  const f=document.querySelector('form.fcard');
- f.querySelector('[name=procedure]').value='استئصال الزائدة';
+ const opSel=f.querySelector('[name=op]');
+ if(opSel){const ov=([...opSel.options].filter(o=>o.value)[0]||{}).value;if(ov)opSel.value=ov}
  const sv=[...f.querySelectorAll('[name=surgeon] option')].filter(o=>o.value)[0];
  const av=[...f.querySelectorAll('[name=anesth] option')].filter(o=>o.value)[0];
  if(sv)f.querySelector('[name=surgeon]').value=sv.value;
@@ -87,7 +88,7 @@ ok((ar.anSaved&&ar.anSaved[0]&&ar.anSaved[0].ph==='01000000000'),'التليفو
 const keep=await ev(`(async()=>{
  const f=document.querySelector('form.fcard');
  if(!f)return JSON.stringify({noForm:true});
- f.querySelector('[name=procedure]').value='استئصال المرارة';
+ const opSel=f.querySelector('[name=op]');const opVal=opSel?([...opSel.options].filter(o=>o.value)[0]||{}).value:'';if(opSel&&opVal)opSel.value=opVal;
  const sv=[...f.querySelectorAll('[name=surgeon] option')].filter(o=>o.value)[0];
  if(sv)f.querySelector('[name=surgeon]').value=sv.value;
  const b=[...document.querySelectorAll('button')].find(x=>/دكتور تخدير/.test(x.textContent));
@@ -96,11 +97,11 @@ const keep=await ev(`(async()=>{
  inp.value='د. فورمة 01111111111';document.querySelector('#p2ok').click();
  await new Promise(r=>setTimeout(r,900));
  const f2=document.querySelector('form.fcard');
- return JSON.stringify({proc:f2?f2.querySelector('[name=procedure]').value:'',surgeon:f2?f2.querySelector('[name=surgeon]').value:'',
+ return JSON.stringify({opVal:opVal,proc:f2&&f2.querySelector('[name=op]')?f2.querySelector('[name=op]').value:'',surgeon:f2?f2.querySelector('[name=surgeon]').value:'',
   inList:[...f2.querySelectorAll('[name=anesth] option')].some(o=>/فورمة/.test(o.textContent))});
 })()`);
 const kp=JSON.parse(keep||'{}');
-ok(kp.proc==='استئصال المرارة','إضافة دكتور ما مسحتش «نوع العملية»: '+JSON.stringify(kp.proc));
+ok(kp.proc&&kp.proc===kp.opVal,'إضافة دكتور ما مسحتش «العملية»: '+JSON.stringify(kp.proc)+' / '+JSON.stringify(kp.opVal));
 ok(!!kp.surgeon,'إضافة دكتور ما مسحتش «الجراح»: '+JSON.stringify(kp.surgeon));
 ok(kp.inList===true,'الدكتور الجديد ظهر في قايمة التخدير فورًا');
 

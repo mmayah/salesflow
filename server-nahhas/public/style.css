@@ -1641,3 +1641,25 @@ body.nh-demo-on{padding-top:var(--nh-demo-h,30px)!important}
   .gd-hbtn{display:inline-flex!important}
 }
 @media(min-width:761px){.gd-hbtn{display:none!important}}
+/* 0.36.174: موديول العمليات */
+.ortabs{flex-wrap:wrap;gap:6px;margin:8px 0}
+.orpsplit{margin:6px 0 12px}
+.orc3{display:flex;flex-wrap:wrap;gap:10px 18px;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;font-size:.92rem}
+.orc3 b{color:var(--brand)}
+@media(max-width:760px){.orc3{flex-direction:column;gap:4px}.ortabs .add.sm{flex:1 1 46%}}
+
+/* 0.36.174: حد اللمس الأدنى لكل المقاسات — 44px للموبايل/التابلت و40px للديسكتوب */
+@media(min-width:761px){
+  button,input[type=button],input[type=submit],input[type=reset],select,textarea,
+  a[href],a.btn,[onclick],[role=button],.chip,.cbtn,.tab,.st,.x,.add,.sm,.icon-btn,.btn,
+  td button,li button,span[onclick],div[onclick],label[onclick],summary{min-height:42px!important}
+  button,.x,.icon-btn,.chip,.cbtn,.st,.tab,td button,span[onclick],div[onclick],a.btn{min-width:42px!important}
+  .add.sm,.add.sm.grey,.ptl-row .add.sm,.invrow .add.sm,.fbtns .add.sm,.tm-cbtns .add.sm,
+  table.utbl td .add.sm,table.utbl td .add{min-height:42px!important;min-width:42px!important}
+  #app a[href]{min-height:42px!important;display:inline-flex;align-items:center}
+  p a[href],small a[href],.hint a[href]{min-height:0!important;display:inline}
+  .subtabs .st{min-height:42px!important;padding:8px 12px!important;font-size:13px!important}
+  #subtabs .st{min-height:42px!important;padding:8px 12px!important}
+  .crumb a{min-height:42px!important;display:inline-flex;align-items:center;padding:8px 10px!important}
+}

@@ -3,6 +3,7 @@
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {spawn} from 'node:child_process';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const [W,H]=String(process.env.VP||'360x800').split('x').map(Number);
+const MIN=Number(process.env.MIN||43.5);
 const DBG=Number(process.env.DBG||10251);const PROF=fs.mkdtempSync(path.join(os.tmpdir(),'nh-t44-'));
 const ch=spawn('google-chrome',['--headless=new','--remote-debugging-port='+DBG,'--user-data-dir='+PROF,'--no-first-run','--disable-gpu','--window-size='+W+','+H,'--host-resolver-rules=MAP demo.github.io 127.0.0.1:8099','about:blank'],{stdio:'ignore'});
 let list=null;for(let i=0;i<40;i++){try{list=await (await fetch('http://127.0.0.1:'+DBG+'/json/list')).json();if(list.find(x=>x.type==='page'))break}catch(e){}await sleep(300)}
@@ -23,7 +24,7 @@ const probe=`(()=>{
   const st=getComputedStyle(el);
   if(st.visibility==='hidden'||st.display==='none'||+st.opacity===0)return;
   total++;
-  if(r.height<43.5||r.width<43.5){
+  if(r.height<${MIN}||r.width<${MIN}){
    const path=(el.tagName.toLowerCase())+((el.id)?('#'+el.id):'')+((el.className&&String(el.className).trim())?('.'+String(el.className).trim().split(/\\s+/).slice(0,2).join('.')):'');
    small.push({p:path,t:(el.textContent||'').trim().slice(0,16),w:Math.round(r.width),h:Math.round(r.height)})}
  });
