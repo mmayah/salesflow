@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.155';
+const APP_VER='0.36.156';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -303,7 +303,8 @@ const patRetCredit=(s,pid)=>{const rs=r2((s.returns||[]).filter(r=>+r.patient===
 const ppUseOf=v=>r2(+((v&&v.ppUse)||0));
 const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-invPaid(s,o)-retUseOf(o)-ppUseOf(o));
 /* 0.36.32: مصدر واحد لأرقام المدير — كل الشاشات بتنادي على الدالتين دول */
-const patDues=s=>r2((s.invoices||[]).filter(v=>!v.canceled&&!v.deleted).reduce((t,v)=>t+Math.max(0,invDue(s,v)),0));
+/* 0.36.156: المستحق على المرضى = صافي رصيد كل مريض (بعد الدفعات المقدمة والمرتجعات) مش مجموع باقي الفواتير */
+const patDues=s=>r2((s.patients||[]).reduce((t,p)=>t+Math.max(0,patBalance(s,p.id)),0));
 function cashIn(s,date,monthFilter){
  const inD=date?((d)=>String(d||'').slice(0,10)===date):(monthFilter?((d)=>String(d||'').slice(0,7)===monthFilter):(()=>true));
  const pays=r2((s.pays||[]).filter(p=>inD(p.date)).reduce((x,p)=>x+(+p.amt||0),0));
@@ -318,8 +319,9 @@ function applyRetCredit(s,pid){
  const invs=(s.invoices||[]).filter(v=>v.patient===+pid).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
  let used=0;
  for(const v of invs){if(cred<=0)break;
-  const d=r2(invTotal(v)-(+v.compShare||0)-invPaid(s,v)-retUseOf(v));
-  if(!(d>0))continue;
+  /* 0.36.156: الباقي لازم يخصم المخصص من الدفعة المقدمة (ppUse) — وإلا المرتجع بيتحسب مرتين والفاتورة تبقى بالسالب */
+  const d=r2(invTotal(v)-(+v.compShare||0)-invPaid(s,v)-retUseOf(v)-ppUseOf(v));
+  if(!(d>0.001))continue;
   const u=r2(Math.min(cred,d));v.retUse=r2(retUseOf(v)+u);cred=r2(cred-u);used=r2(used+u)}
  return used}
 const isCash=v=>!v.payer||v.payer==='cash';
@@ -638,7 +640,7 @@ window.printAudit=()=>{const s=store(),rows=(s.audit||[]).slice().reverse().slic
  const bodySrv=_srvRows.length?('<div class=sec><h4>أحداث السيرفر</h4>'+PRINT.tbl(['الوقت','المستخدم','العملية','التفاصيل'],_srvRows)+'</div>'):'';
  const body=PRINT.tbl(['الوقت','المستخدم','العملية','على إيه','تفاصيل'],rows.map(r=>[(r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)),r.name||r.u,audAct(r.action),((r.action==='view'&&r.detail)?r.detail:(r.entity||'')+(r.ref?' #'+r.ref:'')),{html:'<small>'+esc(r.action==='view'?'—':(r.detail||''))+'</small>'}]));
  const w=window.open('','_blank');if(!w)return toast('المتصفح منع فتح نافذة الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سجل التدقيق</title><link rel=stylesheet href="style.css"></head><body>'+PRINT.doc({title:'سجل التدقيق',body:body+bodySrv})+'\n<script>window.onload=function(){window.print()}</script></body></html>');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سجل التدقيق</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'+PRINT.doc({title:'سجل التدقيق',body:body+bodySrv})+'\n<script>window.onload=function(){window.print()}</script></body></html>');
  w.document.close()};
 
 
@@ -4106,7 +4108,7 @@ window.jciPrint=id=>{const s=store(),r=(s.incidents||[]).find(x=>+x.id===+id);if
   +'<tr><th>مُبلِّغ</th><td>'+esc((r.jci&&r.jci.by)||r.by||'')+'</td></tr>'
   +'</tbody></table>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>تبليغ حدث جسيم</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>تبليغ حدث جسيم</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'تبليغ حدث جسيم — جهار',sub:'إقرار الجودة وسلامة المرضى',body:body,signs:['مسؤول الجودة','مدير المستشفى']})
   +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
@@ -4115,7 +4117,7 @@ window.regPrint=k=>{const R=REGS[k];if(!R)return;
  const list=regList(k);
  const body='<table class="inv-tbl"><thead><tr>'+R.cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'
   +list.map(x=>'<tr>'+R.row(x).map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>'+esc(R.t)+'</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>'+esc(R.t)+'</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:R.t,sub:'عدد السجلات: '+list.length,body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
@@ -4123,48 +4125,64 @@ window.regPrint=k=>{const R=REGS[k];if(!R)return;
 const CASH_SRC={inv:'فاتورة',pay:'تحصيل',exp:'مصروف',spay:'سداد مورد',ppay:'صرف مرتبات',pr:'كشف رواتب',adv:'سلفة',po:'أمر شراء',dep:'إهلاك',man:'تسوية يدوية',ref:'مرتجع',chg:'خدمة على حساب مريض',disp:'صرف دواء',ct:'عضوية',meal:'وجبة',tr:'تحويل'};
 function cashSrcTxt(src){const k=String(src||'').split(':')[0];return CASH_SRC[k]||'الحركة التلقائية من النظام'}
 /* 0.36.24: سجل حركة الخزينة — كل حركة داخلة أو خارجة من الخزائن والبنوك بالرصيد الجاري */
-function cashLog(s){
- const ids=[accIdOf(s,ACCC.cash),accIdOf(s,ACCC.bank)].filter(x=>+x>0);
- const openTot=r2((s.banks||[]).filter(b=>b.active!==0).reduce((t,b)=>t+(+b.opening||0),0));
+function cashLog(s,which){
+ /* 0.36.156: كل حساب لوحده — الخزينة والبنك ما يتخلطوش في رصيد واحد */
+ const ids=(which==='cash')?[accIdOf(s,ACCC.cash)]:(which==='bank')?[accIdOf(s,ACCC.bank)]:[accIdOf(s,ACCC.cash),accIdOf(s,ACCC.bank)];
+ const _ids=ids.filter(x=>+x>0);
+ const _bk=(s.banks||[]).filter(b=>b.active!==0&&(which?((which==='bank')?b.kind==='bank':b.kind!=='bank'):true));
+ const openTot=r2(_bk.reduce((t,b)=>t+(+b.opening||0),0));
  const out=[];
  ledger(s).forEach(e=>{if(String(e.src||'').indexOf('bankopen:')===0)return; /* 0.36.25: الافتتاحي محسوب مرة واحدة */
-  (e.lines||[]).forEach(l=>{if(ids.indexOf(+l.acc)<0)return;
+  (e.lines||[]).forEach(l=>{if(_ids.indexOf(+l.acc)<0)return;
   const dr=r2(+l.dr||0),cr=r2(+l.cr||0);if(!dr&&!cr)return;
   out.push({date:e.date,desc:e.desc,src:e.src,dr:dr,cr:cr})})});
  out.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  let run=openTot;out.forEach(x=>{run=r2(run+x.dr-x.cr);x.bal=run});
  let ledgerBal=null;
- try{const M=accMap(s);ledgerBal=r2(ids.reduce((t,id)=>t+accBalOf(M,id),0))}catch(e){}
+ try{const M=accMap(s);ledgerBal=r2(_ids.reduce((t,id)=>t+accBalOf(M,id),0))}catch(e){}
  return {openTot:openTot,rows:out,close:r2(run),ledgerBal:ledgerBal,
   gap:(ledgerBal===null?null:r2(run-ledgerBal))}}
-function VBankLog(){const s=store(),L=cashLog(s);
- const rows=L.rows.slice().reverse();
- const din=r2(L.rows.reduce((t,x)=>t+x.dr,0)),dout=r2(L.rows.reduce((t,x)=>t+x.cr,0));
- let h='<div class=mtop><h3>'+ICO.cash+' سجل حركة الخزينة</h3></div>';
- h+='<p class=hint>كل حركة داخلة أو خارجة من الخزائن والبنوك — من الفواتير والتحصيل والمصروفات والمرتبات، والتسويات اليدوية. الرصيد بيتحدّث مع كل حركة.</p>';
- if(L.gap!==null&&Math.abs(L.gap)>0.01)
-  h+='<div class="panel" style="border-color:#c00"><b style="color:#c00">تنبيه: الرصيد الجاري مش مطابق لرصيد الخزينة في الدفتر.</b>'
-   +'<p class=hint>الجاري '+num(L.close)+' ج · الدفتر '+num(L.ledgerBal)+' ج · الفرق '+num(L.gap)+' ج. بلّغ المحاسب قبل الاعتماد على الأرقام.</p></div>';
- h+='<div class=cards><div class=card><small>رصيد بداية التشغيل</small><b>'+num(L.openTot)+'</b></div>'
-  +'<div class=card><small>الداخل</small><b>'+num(din)+'</b></div>'
-  +'<div class=card><small>الخارج</small><b>'+num(dout)+'</b></div>'
-  +'<div class=card><small>الرصيد الحالي</small><b>'+num(L.close)+'</b></div></div>';
+function VBankLog(){
+ const s=store();
+ const blocks=[['cash','الخزينة','نقدية'],['bank','البنك','حساب بنكي']].map(([k,label,kind])=>{
+  const L=cashLog(s,k);
+  const din=r2(L.rows.reduce((t,x)=>t+x.dr,0)),dout=r2(L.rows.reduce((t,x)=>t+x.cr,0));
+  return {k,label,kind,L,din,dout,rows:L.rows.slice().reverse()};
+ });
+ let h='<div class=mtop><h3>'+ICO.cash+' سجل حركة الخزينة والبنك</h3></div>';
+ h+='<p class=hint>كل حساب لوحده برصيده: الخزينة (النقدية) والبنك (التحويلات). التحصيل والمصروف بيتسجلوا على الحساب اللي اتدفع بيه فعلًا.</p>';
+ blocks.forEach(B=>{
+  const L=B.L;
+  if(L.gap!==null&&Math.abs(L.gap)>0.01)
+   h+='<div class="panel" style="border-color:#c00"><b style="color:#c00">تنبيه: رصيد '+B.label+' الجاري مش مطابق للدفتر.</b>'
+    +'<p class=hint>الجاري '+num(L.close)+' ج · الدفتر '+num(L.ledgerBal)+' ج · الفرق '+num(L.gap)+' ج.</p></div>';
+  h+='<div class=sec><h3>'+B.label+' ('+B.kind+')</h3>'
+   +'<div class=cards><div class=card><small>رصيد بداية التشغيل</small><b>'+num(L.openTot)+'</b></div>'
+   +'<div class=card><small>الداخل</small><b>'+num(B.din)+'</b></div>'
+   +'<div class=card><small>الخارج</small><b>'+num(B.dout)+'</b></div>'
+   +'<div class=card><small>الرصيد الحالي</small><b>'+num(L.close)+'</b></div></div>'
+   +'<h3>الحركات ('+L.rows.length+')</h3>'
+   +(B.rows.length?'<table class=ptbl><tr><th>التاريخ</th><th>البيان</th><th>المصدر</th><th>داخل</th><th>خارج</th><th>الرصيد</th></tr>'
+    +B.rows.map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+esc(x.desc)+'</td><td><small>'+esc(cashSrcTxt(x.src))+'</small></td>'
+     +'<td>'+(x.dr?num(x.dr):'')+'</td><td>'+(x.cr?num(x.cr):'')+'</td><td><b>'+num(x.bal)+'</b></td></tr>').join('')+'</table>'
+    :'<p class=hint>لا توجد حركات على '+B.label+' بعد.</p>')+'</div>';
+ });
  h+='<div class=quick noprint><button class="add" onclick="printBankLog()">'+ICO.printer+' طباعة A4</button>'
   +'<button class="add grey" onclick="go(\'banks\')">رجوع</button></div>';
- h+='<div class=sec><h3>الحركات ('+L.rows.length+')</h3>'
-  +(rows.length?'<table class=ptbl><tr><th>التاريخ</th><th>البيان</th><th>المصدر</th><th>داخل</th><th>خارج</th><th>الرصيد</th></tr>'
-   +rows.map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+esc(x.desc)+'</td><td><small>'+esc(cashSrcTxt(x.src))+'</small></td>'
-    +'<td>'+(x.dr?num(x.dr):'')+'</td><td>'+(x.cr?num(x.cr):'')+'</td><td><b>'+num(x.bal)+'</b></td></tr>').join('')+'</table>'
-   :'<p class=hint>لا توجد حركات على الخزينة بعد.</p>')+'</div>';
  return h}
 window.printBankLog=()=>{
- const s=store(),L=cashLog(s);
- const rows=L.rows.slice().reverse().map(x=>[esc(fdate(x.date)),esc(x.desc),esc(cashSrcTxt(x.src)),x.dr?num(x.dr):'',x.cr?num(x.cr):'',num(x.bal)]);
- const body=PRINT.tbl([{t:'التاريخ'},{t:'البيان'},{t:'المصدر'},{t:'داخل'},{t:'خارج'},{t:'الرصيد'}],rows);
- const html=PRINT.doc({title:'سجل حركة الخزينة',sub:s.cfg.name,meta:['كل الحركات بالرصيد الجاري'],
-  body:body,totals:[{k:'رصيد بداية التشغيل',v:L.openTot},{k:'الرصيد الحالي',v:L.close,grand:true}],
-  signs:['أمين الخزينة','المحاسب','المدير المالي']});
- accPrint(html,'سجل حركة الخزينة')};
+ const s=store();
+ let body='',totals=[];
+ [['cash','الخزينة'],['bank','البنك']].forEach(([k,label])=>{
+  const L=cashLog(s,k);
+  const rows=L.rows.slice().reverse().map(x=>[esc(fdate(x.date)),esc(x.desc),esc(cashSrcTxt(x.src)),x.dr?num(x.dr):'',x.cr?num(x.cr):'',num(x.bal)]);
+  body+='<h3 style="margin:10px 0 4px">'+label+'</h3>'
+   +(rows.length?PRINT.tbl([{t:'التاريخ'},{t:'البيان'},{t:'المصدر'},{t:'داخل'},{t:'خارج'},{t:'الرصيد'}],rows):'<p>لا توجد حركات.</p>');
+  totals.push({k:'رصيد '+label+' الافتتاحي',v:L.openTot},{k:'رصيد '+label+' الحالي',v:L.close});
+ });
+ const html=PRINT.doc({title:'سجل حركة الخزينة والبنك',sub:s.cfg.name,meta:['كل حساب برصيده'],
+  body:body,totals:totals,signs:['أمين الخزينة','المحاسب','المدير المالي']});
+ accPrint(html,'سجل حركة الخزينة والبنك')};
 function VBank(){const s=store(),list=(s.banks||[]).filter(b=>b.active!==0);
  const _pend=(s.apprReq||[]).filter(x=>x.status==='pending').length;
  let h='<div class=mtop><h3>'+ICO.cash+' الخزينة والبنوك</h3>'
@@ -4217,7 +4235,7 @@ window.printBanks=()=>{const s=store(),list=(s.banks||[]).filter(b=>b.active!==0
  const body='<table class="inv-tbl"><thead><tr><th>الاسم</th><th>النوع</th><th>رقم الحساب</th><th>رصيد بداية التشغيل</th></tr></thead><tbody>'
   +list.map(b=>'<tr><td>'+esc(b.name||'')+'</td><td>'+(b.kind==='bank'?'بنك':'نقدية')+'</td><td>'+esc(b.acc||'—')+'</td><td>'+num(b.opening||0)+'</td></tr>').join('')+'</tbody></table>'
   +'<p>إجمالي الأرصدة الافتتاحية: <b>'+num(list.reduce((t,b)=>t+(+b.opening||0),0))+' ج</b></p>';
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>الخزينة والبنوك</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>الخزينة والبنوك</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'الخزينة والبنوك',body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
@@ -4549,7 +4567,7 @@ window.mealPrint=id=>{const s=store(),x=(s.meals||[]).find(y=>+y.id===+id);if(!x
   +'<tr><th>المصدر</th><td>'+esc(x.source||'')+'</td></tr>'
   +'<tr><th>التاريخ</th><td>'+fdate(x.date)+'</td></tr></tbody></table>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>أمر وجبة</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>أمر وجبة</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'أمر وجبة — المطبخ',body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 window.printMeals=()=>{const s=store(),t=TODAY(),list=(s.meals||[]).filter(x=>!x.deleted&&x.date===t);
@@ -4558,7 +4576,7 @@ window.printMeals=()=>{const s=store(),t=TODAY(),list=(s.meals||[]).filter(x=>!x
    return '<tr><td>'+esc(p.name||'')+'</td><td>'+esc(tp.name||'')+'</td><td>'+esc(x.diet||'')+'</td><td>'+num(x.qty||1)+'</td><td>'+esc(x.source||'')+'</td><td>'+esc(MEAL_BILL[x.bill]||'')+'</td></tr>'}).join('')
   +'</tbody></table>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف الوجبات</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف الوجبات</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'كشف وجبات اليوم — '+fdate(t),body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
@@ -4637,7 +4655,7 @@ window.soapPrint=id=>{const s=store(),n=(s.soap||[]).find(x=>+x.id===+id);if(!n)
   +'<tr><th>P — الخطة</th><td>'+esc(n.plan||'—')+'</td></tr></tbody></table>'
   +(n.signed?'<p>معتمدة بواسطة: <b>'+esc(n.signedBy||'')+'</b> — '+esc(n.signedAt||'')+'</p>':'<p>مسودة غير معتمدة</p>');
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>ملاحظة طبية</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>ملاحظة طبية</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'ملاحظة طبية',sub:(p.name||'')+(p.no?' — ملف '+p.no:'')+' · '+fdate(n.date),body:body})
   +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
@@ -5084,7 +5102,7 @@ window.ctPkgView=id=>{const s=store(),m=(s.subs||[]).find(x=>+x.id===+id);if(!m)
   +rows.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+r.qty+'</td><td>'+r.used+'</td><td><b>'+r.left+'</b></td><td>'+num(r.left*r.price)+'</td></tr>').join('')
   +'</tbody></table><p>إجمالي المتبقي من قيمة الباكدج: <b>'+num(ctPkgValueLeft(m,t))+' ج</b></p>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>استهلاك باكدج</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>استهلاك باكدج</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'كشف استهلاك باكدج — '+esc(m.name),sub:'رقم: '+esc(m.no||'')+' · من '+esc(m.start||'')+' إلى '+esc(m.end||''),body:body})
   +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
@@ -5388,7 +5406,7 @@ window.printContracts=()=>{const s=store(),subs=(s.subs||[]).filter(x=>!x.delete
  const body='<table class="inv-tbl"><thead><tr><th>الرقم</th><th>الاسم</th><th>النوع</th><th>من</th><th>إلى</th><th>الحالة</th><th>الهاتف</th></tr></thead><tbody>'
   +subs.map(m=>{const st=ctStatus(m);return '<tr><td>'+esc(m.no||'')+'</td><td>'+esc(m.name)+'</td><td>'+esc(ctTypeName(s,m.type))+'</td><td>'+esc(m.start||'')+'</td><td>'+esc(m.end||'')+'</td><td>'+(st==='active'?'سارية':(st==='expired'?'منتهية':'ملغاة'))+'</td><td>'+esc(m.phone||'')+'</td></tr>'}).join('')+'</tbody></table>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف المشتركين</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف المشتركين</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'كشف المشتركين والعقود',sub:'العدد: '+subs.length,body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 /* ربط الفاتورة: خصم العقد + استهلاك الباكدج */
@@ -5538,7 +5556,7 @@ window.printMkt=()=>{const s=store(),items=(s.mktItems||[]).filter(x=>!x.deleted
    +list.map(t=>{const e=(s.employees||[]).find(x=>+x.id===+t.owner)||{};
     return '<tr><td>'+esc(t.name)+'</td><td>'+esc(e.name||'—')+'</td><td>'+esc(t.date||'—')+'</td><td>'+(t.done?'منتهية':'مفتوحة')+'</td></tr>'}).join('')+'</tbody></table>'});
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>التسويق والافتتاح</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>التسويق والافتتاح</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'التسويق والافتتاح — خطة الصرف والمهام',sub:'الميزانية '+num(bud)+' ج · المصروف '+num(spent)+' ج · المتبقي '+num(bud-spent)+' ج',body:body})
   +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
@@ -5663,7 +5681,7 @@ window.shPrintWeek=()=>{const s=store(),defs=shDefs(s),emps=shEmps(s,SHG.dept),w
    return df?esc(df.name)+'<br><small dir=ltr>'+esc(df.from)+'-'+esc(df.to)+'</small>':'راحة'})));
  const body='<table class="inv-tbl"><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'
   +rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>جدول الورديات</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>جدول الورديات</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'جدول الورديات — '+deptName(s,SHG.dept),sub:'أسبوع '+fdate(ws)+' إلى '+fdate(days[6]),body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 function VShiftSwap(){const s=store(),defs=shDefs(s);
@@ -5961,7 +5979,7 @@ window.qPrintRec=id=>{const s=store(),r=qList(s).find(x=>+x.id===+id);if(!r)retu
   +'<tr><th>الحالة</th><td>'+esc(st.t)+'</td></tr>'
   +'<tr><th>سجّلها</th><td>'+esc(r.createdBy||'')+'</td></tr></tbody></table>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سجل جودة</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سجل جودة</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'سجل جودة — '+esc(r.kind||''),sub:'رقم '+r.id+' · '+fdate(r.date),body:body,signs:['مسؤول الجودة','مدير الجودة']})
   +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
@@ -5975,7 +5993,7 @@ window.qPrintReport=()=>{const s=store(),list=qList(s);
    +'<td>'+esc(String(x.issue||x.desc||'').slice(0,80))+'</td><td>'+esc(x.ownerName||'')+'</td><td>'+esc(qState(x.status).t)+'</td></tr>').join('')
   +'</tbody></table>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>تقرير الجودة</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>تقرير الجودة</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'تقرير الجودة',sub:'عدد السجلات: '+list.length,body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
@@ -6025,7 +6043,7 @@ window.kpiPrint=()=>{const s=store(),m=MONTH();
   +'<table class="inv-tbl"><thead><tr><th>الطبيب</th><th>زيارات</th></tr></thead><tbody>'
   +Object.entries(byDoc).sort((a,b)=>b[1]-a[1]).map(([d,n])=>'<tr><td>'+esc(d)+'</td><td>'+n+'</td></tr>').join('')+'</tbody></table>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>مؤشرات التشغيل</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>مؤشرات التشغيل</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'مؤشرات التشغيل',sub:mname(m),body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
@@ -6160,7 +6178,7 @@ window.ptyPrintOne=id=>{const s=store(),p=ptyPots(s).find(x=>+x.id===+id);if(!p)
   +tx.map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+(x.kind==='feed'?'تغذية':x.kind==='adjust'?'تسوية':'مصروف')+'</td><td>'+esc(x.cat||'')+'</td><td>'+esc(x.desc||'')+'</td><td>'+num(x.amt)+'</td></tr>').join('')
   +'</tbody></table>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف عهدة نثرية</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف عهدة نثرية</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'كشف عهدة نثرية — '+esc(p.name),body:body,signs:['أمين العهدة','المدير المالي']})
   +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
@@ -6169,7 +6187,7 @@ window.ptyPrintAll=()=>{const s=store(),pots=ptyPots(s),m=MONTH();
   +pots.map(p=>{const st=ptyState(s,p);return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.dept||'')+'</td><td>'+esc(p.keeperName||'')+'</td><td>'+num(p.cap||0)+'</td><td>'+num(st.bal)+'</td><td>'+num(ptySpent(s,p.id,m))+'</td></tr>'}).join('')
   +'</tbody></table>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف العهد النثرية</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف العهد النثرية</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'كشف العهد النثرية',sub:mname(m),body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
@@ -6247,7 +6265,7 @@ window.actPrint=()=>{const s=store(),rows=actFiltered(s).slice(0,600);
   rows.map(r=>[(r.d||'')+' '+(r.sec||r.t||''),r.name||r.u||'',r.section||'',audAct(r.action),
    (r.entity||'')+(r.ref?' #'+r.ref:''),{html:'<small>'+esc(String(r.detail||'').slice(0,90))+'</small>'}]));
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>مركز النشاط</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>مركز النشاط</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'مركز النشاط والسجل',sub:'عدد السطور: '+rows.length,body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
@@ -6388,7 +6406,7 @@ window.empReqPrint=id=>{const s=store(),e=empOf(s,id);if(!e)return;
   +list.map(r=>'<tr><td style="height:26px">☐</td><td>'+esc(r.n)+'</td><td>'+(r.req?'إلزامي':'اختياري')+'</td><td></td></tr>').join('')
   +'</tbody></table><p style="margin-top:12px">ملاحظة: المستندات التي لها تاريخ انتهاء (البطاقة · الرخصة · الشهادة الصحية) يُرجى تقديمها سارية.</p>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>المطلوب منك</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>المطلوب منك</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'المطلوب منك — استكمال ملف التوظيف',sub:(c.name||''),body:body,signs:['شؤون العاملين','توقيع الموظف']})
   +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
@@ -6401,7 +6419,7 @@ window.empDocPrint=id=>{const s=store(),e=empOf(s,id);if(!e)return;
    +'<td>'+esc(x.doc?(x.doc.no||''):'')+'</td><td>'+fdate(x.doc?(x.doc.from||''):'')+'</td><td>'+fdate(x.doc?(x.doc.to||''):'')+'</td></tr>').join('')
   +'</tbody></table>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف مستندات الموظف</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف مستندات الموظف</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'كشف مستندات الموظف',body:body,signs:['شؤون العاملين']})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
@@ -6567,7 +6585,7 @@ window.attDoorPrint=()=>{const s=store(),w=window.open('','_blank');if(!w)return
   +'<div style="font-size:64px;font-weight:800;letter-spacing:12px;direction:ltr">'+attDoorCode(s)+'</div>'
   +'<div style="margin-top:16px">'+fdate(TODAY())+'</div>'
   +'<div style="margin-top:28px;font-size:16px">افتح البرنامج من الموبايل ← الحضور والانصراف ← بصمة موبايل ← اكتب الكود</div></div>';
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كود الباب</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كود الباب</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'كود حضور اليوم',sub:'باب القسم',body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 function VAttImp(){const s=store(),c=attCfg(s);
@@ -6662,7 +6680,7 @@ window.printAtt=()=>{const s=store(),t=TODAY(),today=(s.att||[]).filter(a=>a.dat
  const body='<table class="inv-tbl"><thead><tr><th>الموظف</th><th>حضور</th><th>انصراف</th><th>الحالة</th></tr></thead><tbody>'
   +today.map(a=>{const e=(s.employees||[]).find(x=>+x.id===+a.emp)||{};
    return '<tr><td>'+esc(e.name||'—')+'</td><td>'+esc(a.in||'—')+'</td><td>'+esc(a.out||'—')+'</td><td>'+(a.status==='present'?'حاضر':esc(a.status||''))+'</td></tr>'}).join('')+'</tbody></table>';
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>الحضور والانصراف</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>الحضور والانصراف</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'الحضور والانصراف — '+fdate(t),body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
@@ -8663,14 +8681,14 @@ window.payReceipt=id=>{const s=store(),x=(s.pays||[]).find(y=>+y.id===+id);if(!x
  const v=(s.invoices||[]).find(y=>+y.id===+x.invoice)||{};
  const p=pat(s,v.patient)||{},c=s.cfg||{};
  const paidAll=r2((s.pays||[]).filter(y=>+y.invoice===+x.invoice&&!y.deleted).reduce((t,y)=>t+(+y.amt||0),0));
- const due=Math.max(0,r2((+v.total||0)-(+v.disc||0)-paidAll));
+ const due=Math.max(0,r2(invTotal(v)-paidAll));
  const meta=['رقم السند : <b dir=ltr>'+esc(x.no||'—')+'</b>','التاريخ : <span dir=ltr>'+esc(x.date||'')+'</span> · الوقت : '+esc(x.at||''),
   'طريقة الدفع : '+esc(methTxt(x.method||'cash'))];
  const pt='<div class=inv-pt><div>المريض : <b>'+esc(p.name||'—')+'</b></div><div>ملف : <b>'+esc(p.no||'—')+'</b></div>'
   +'<div>التليفون : <span dir=ltr>'+esc(p.phone||'—')+'</span></div><div>فاتورة : <b>'+esc(v.no||'—')+'</b></div></div>';
  const body=pt+'<div class=inv-line style="margin-top:8px"><div><b>المبلغ المحصّل:</b> '+num(x.amt)+' ج</div>'
   +'<div><b>كتابةً:</b> '+esc(tafqeet(x.amt))+'</div></div>'
-  +'<div class=inv-line><div>إجمالي الفاتورة: '+num(r2((+v.total||0)-(+v.disc||0)))+' ج</div>'
+  +'<div class=inv-line><div>إجمالي الفاتورة: '+num(invTotal(v))+' ج</div>'
   +'<div>المحصّل كله: '+num(paidAll)+' ج</div><div>الباقي: <b>'+num(due)+' ج</b></div></div>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
  w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سند تحصيل '+(x.no||'')+'</title>'
@@ -10696,7 +10714,7 @@ window.admSumPrint=function(id){const s=store(),a=admById(s,id);if(!a)return;
      +'<tr><th>المتبقي</th><td><b>'+num(due)+' ج</b></td></tr>'
      +'</tbody></table>'})();
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>ملخص خروج</title><link rel=stylesheet href="style.css"></head><body>'
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>ملخص خروج</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'ملخص خروج طبي',sub:'ملف تنويم '+(a.no||a.id),body:body,signs:['الطبيب المعالج','مدير المستشفى']})
   +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
@@ -10740,8 +10758,9 @@ function printDischarge(id){const s=store(),a=admById(s,id);if(!a)return;
   body:'<div class=sec><h4>التشخيص عند الدخول</h4><p>'+esc(a.dx||'—')+'</p></div>'
    +'<div class=sec><h4>التشخيص النهائي</h4><p>'+esc(a.dxOut||a.dx||'—')+'</p></div>'
    +'<div class=sec><h4>الملاحظات والتوصيات</h4><p>'+esc(a.outNote||'—')+'</p></div>'
-   +'<div class=sec><h4>الأدوية أثناء الإقامة</h4>'+PRINT.tbl(['الدواء','الجرعة','الطريقة','التكرار'],
-     (a.meds||[]).map(m=>[esc(m.drug),esc(m.dose||''),esc(m.route||''),esc(m.freq||'')]))+'</div>',
+   +'<div class=sec><h4>الأدوية أثناء الإقامة</h4>'+((a.meds||[]).length
+     ?PRINT.tbl(['الدواء','الجرعة','الطريقة','التكرار'],(a.meds||[]).map(m=>[esc(m.drug),esc(m.dose||''),esc(m.route||''),esc(m.freq||'')]))
+     :'<p>لا توجد أدوية مسجلة أثناء الإقامة.</p>')+'</div>',
   signs:[(a.outDoctor||a.doctor||'الدكتور المعالج'),'التمريض']});
  accPrint(html,'تقرير خروج')}
 /* ---------- العمليات (شاشة كاملة) ---------- */
@@ -11416,7 +11435,7 @@ function prevMonth(m){const y=+String(m).slice(0,4),mo=+String(m).slice(5,7);
  return (mo===1?String(y-1)+'-12':String(y)+'-'+String(mo-1).padStart(2,'0'))}
 function accPrint(html,title){
  const w=window.open('','_blank');if(!w)return toast('المتصفح منع فتح نافذة الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title'+'>'+title+'</title><link rel=stylesheet href="style.css"></head><body>'+html+'\n<script>window.onload=function(){window.print()}<\/script></body></html>');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title'+'>'+title+'</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'+html+'\n<script>window.onload=function(){window.print()}<\/script></body></html>');
  try{w.document.close()}catch(e){}}
 
 /* ---------- محرك القيود ---------- */
@@ -11515,7 +11534,9 @@ function ledger(s){
   const _paidBefore=r2((s.pays||[]).filter(q=>+q.invoice===+py.invoice&&(+q.id<+py.id)).reduce((t,q)=>t+(+q.amt||0),0))+(+((_inv||{}).paid)||0);
   const _room=r2(Math.max(0,_tot-_paidBefore));
   const _inPart=r2(Math.min(+py.amt||0,_room)),_exPart=r2((+py.amt||0)-_inPart);
-  const _L=[{acc:cash,dr:+py.amt}];
+  /* 0.36.156: التحصيل البنكي يروح البنك مش الخزينة */
+  const _pyAcc=(String(py.method||'cash')==='bank')?C(ACCC.bank):cash;
+  const _L=[{acc:_pyAcc,dr:+py.amt}];
   if(_inPart>0)_L.push({acc:patAr,cr:_inPart});
   if(_exPart>0)_L.push({acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),cr:_exPart});
   push(py.date,'تحصيل فاتورة','pay:'+py.id,_L)});
@@ -11591,12 +11612,15 @@ function ledger(s){
    const _adv=r2(Math.min(+e.adv||0,amt)),_duePart=r2(amt-_adv);
    const _L=[];if(_duePart>0)_L.push({acc:supAp,dr:_duePart});
    if(_adv>0)_L.push({acc:ensureAcc(s,'1210','دفعات مقدمة للموردين','asset','مدين'),dr:_adv});
-   _L.push({acc:cash,cr:amt});
+   const _spv=(s.supPays||[]).find(x=>+x.id===+e.ref)||{};
+   _L.push({acc:(String(_spv.method||'cash')==='bank')?C(ACCC.bank):cash,cr:amt});
    push(e.date,'سداد مورد'+( _adv>0?' (منها دفعة مقدمة '+num(_adv)+' ج)':''),'spay:'+e.id,_L);return}
   if(e.src==='payroll'){push(e.date,'صرف مرتبات','ppay:'+e.id,[{acc:payAp,dr:amt},{acc:cash,cr:amt}]);return}
   if(e.src)return; /* po بيتقيد من أمر الشراء نفسه */
   const code=expCode(s,e.cat);
-  push(e.date,e.t||'مصروف','exp:'+e.id,[{acc:C(code),dr:amt,cc:+e.cc||0},{acc:cash,cr:amt}])});
+  /* 0.36.156: المصروف البنكي يتخصم من البنك */
+  const _exAcc=(String(e.method||e.payWay||'cash')==='bank')?C(ACCC.bank):cash;
+  push(e.date,e.t||'مصروف','exp:'+e.id,[{acc:C(code),dr:amt,cc:+e.cc||0},{acc:_exAcc,cr:amt}])});
  /* ٥) المشتريات: مخزون مقابل موردين — من الاستلامات الفعلية فقط (0.36.83) */
  (s.purchases||[]).forEach(o=>{
   if(o.status==='cancelled')return; /* 0.36.83: أمر ملغي = صفر قيود مهما كان */
@@ -13821,7 +13845,7 @@ window.medPrint=pid=>{if(vIsLocked())return warn('الملف الطبي مقفو
   body,signs:['الدكتور المعالج','المريض / ولي الأمر']});
  const w=window.open('','_blank');
  if(!w)return toast('المتصفح منع فتح نافذة الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>الملف الطبي</title><link rel=stylesheet href="style.css"></head><body>'+html+'</body></html>');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>الملف الطبي</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'+html+'</body></html>');
  w.document.close();setTimeout(()=>{try{w.print()}catch(e){}},500)};
 
 
@@ -13860,7 +13884,7 @@ function VBand(pid){const s=store(),p=pat(s,pid);
  +'<div class=bandwrap>'+bandHTML(pid,false)+'</div>'}
 window.bandPrint=pid=>{const w=window.open('','_blank');
  if(!w)return toast('المتصفح منع فتح نافذة الطباعة');
- w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سوار وملصقات</title><link rel=stylesheet href="style.css"></head><body class=printbody>'+bandHTML(pid,true)+'</body></html>');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سوار وملصقات</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body class=printbody>'+bandHTML(pid,true)+'</body></html>');
  w.document.close();setTimeout(()=>{try{w.print()}catch(e){}},600)};
 
 

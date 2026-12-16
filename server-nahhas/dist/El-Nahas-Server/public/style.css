@@ -1539,7 +1539,8 @@ body.nh-demo-on{padding-top:var(--nh-demo-h,30px)!important}
 @media print{
   button,.add,.x,.pq,.patquick,.crumb,.fbtns,.filters,.quick,.slots,.tabs,#subtabs,#bnav,#nav,
   #nh-demo-bar,.gdbtn,.invrow button,.ptl-row button,input[type=checkbox],.pdr,.noprint{display:none!important}
-  input,select,textarea{border:0!important;background:transparent!important;padding:0!important}
+  select,.doc select{display:none!important}
+  input,textarea{border:0!important;background:transparent!important;padding:0!important}
   a{color:inherit!important;text-decoration:none!important}
   .doc,.doc *{color:#000!important}
 }
