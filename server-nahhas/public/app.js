@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.153';
+const APP_VER='0.36.154';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -14761,7 +14761,9 @@ function tblPolishOne(t){
  const head=rows[0];
  const isHead=!!(head&&head.cells&&head.cells.length&&/^TH$/i.test(head.cells[0].tagName));
  /* 0.36.141: الجداول هنا من غير thead — بنعلّم صف العناوين عشان يختفي في وضع الكارت على الموبايل */
- if(isHead){head.classList.add('tbl-hd');if(head.parentElement&&head.parentElement.tagName==='TBODY')head.parentElement.classList.add('tbl-body')}
+ if(isHead){head.classList.add('tbl-hd');if(head.parentElement&&head.parentElement.tagName==='TBODY')head.parentElement.classList.add('tbl-body');
+  /* 0.36.154: رأس الجدول يتكرر في كل صفحة طباعة */
+  try{if(!t.tHead){const tb=head.parentElement;if(tb&&tb.tagName==='TBODY'){const th=document.createElement('thead');tb.removeChild(head);th.appendChild(head);t.insertBefore(th,tb)}}}catch(e){} }
  const hcells=isHead?head.cells:[];
  for(let c=0;c<hcells.length;c++){
   const txt=(hcells[c].textContent||'').trim();
