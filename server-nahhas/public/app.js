@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.140';
+const APP_VER='0.36.141';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1696,10 +1696,13 @@ function VMaterials(){const s=store();
  h+='</div>';
  }
  if(MT==='inv'){ h+='<div class=sec><h3>فواتير الشراء ('+_pinv.length+')</h3>';
- h+=_pinv.length?'<table class=ptbl><tr><th>رقم</th><th>تاريخ الفاتورة</th><th>المورد</th><th>فاتورة المورد</th><th>الإجمالي</th><th>أمر شراء</th><th></th></tr>'
+ h+=_pinv.length?'<table class=ptbl><tr><th>رقم</th><th>تاريخ الفاتورة</th><th>المورد</th><th>فاتورة المورد</th><th>الإجمالي</th><th>الاستحقاق</th><th>المطابقة</th><th>أمر شراء</th><th></th></tr>'
   +_pinv.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,60).map(v=>'<tr>'
    +'<td>'+esc(v.no)+'</td><td>'+fdate(v.date)+'</td><td>'+esc(supName(s,v.supplier)||'—')+'</td>'
    +'<td>'+esc(v.invNo||'—')+'</td><td><b>'+num(v.total)+'</b></td>'
+   +'<td dir=ltr>'+(v.dueDate?(String(v.dueDate)<TODAY()?'<b class=over>'+esc(v.dueDate)+'</b>':esc(v.dueDate)):'—')+'</td>'
+   +'<td>'+(()=>{const m=v.match||purMatch(s,v);if(m.nopo)return '<span class=hint>بدون أمر</span>';
+     return m.ok?'<span class=ok>مطابقة</span>':(purVarOk(v)?'<span class=ok>فرق معتمد</span>':'<b class=over>'+esc(purMatchTxt(m))+'</b>')})()+'</td>'
    +'<td>'+(v.poId?esc((((s.purchases||[]).find(p=>+p.id===+v.poId))||{}).no||'—'):'—')+'</td>'
    +'<td><button class="add sm" onclick="go(\'purinv-'+v.id+'\')">عرض</button></td></tr>').join('')+'</table>'
   :'<p class=hint>لا توجد فواتير شراء بعد.</p>';
@@ -2547,6 +2550,30 @@ function supStmt(s,id){const x=supObj(s,id)||{};
    .sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
  const recv=r2(docs.reduce((t,d)=>t+(+d.amt||0),0)),paid=r2(pays.reduce((t,e)=>t+(+e.amt||0),0));
  return {open,docs,pos:(s.purchases||[]).filter(p=>+p.supplier===+id&&(p.status==='received'||p.status==='partial')),pays,recv,paid,due:r2(open+recv-paid)}}
+/* ===== 0.36.140: المطابقة الثلاثية — أمر الشراء × الاستلام × فاتورة المورد ===== */
+function purMatch(s,v){
+ const po=+((v||{}).poId)?(s.purchases||[]).find(p=>+p.id===+v.poId):null;
+ if(!po)return {ok:true,nopo:true,qty:[],price:[]};
+ const qty=[],price=[];
+ (v.lines||[]).forEach(l=>{
+  const recv=poRecvQty(s,po.id,l.item),inv=+l.qty||0;
+  if(inv>recv+0.001)qty.push({name:l.name||'',recv:r2(recv),inv:r2(inv)});
+  const pi=(po.items||[]).find(x=>+x.item===+l.item);
+  if(pi&&+pi.price>0&&(+l.buy||0)>+pi.price+0.009)price.push({name:l.name||'',po:r2(+pi.price),inv:r2(+l.buy||0)})});
+ return {ok:!qty.length&&!price.length,nopo:false,qty:qty,price:price}};
+function purMatchTxt(m){if(!m)return '—';if(m.nopo)return 'بدون أمر شراء';
+ if(m.ok)return 'مطابقة ✓';
+ const a=[];if((m.qty||[]).length)a.push('فرق كمية');if((m.price||[]).length)a.push('فرق سعر');
+ return a.join(' + ')}
+function purVarOk(v){return !!(v&&v.variance&&v.variance.by)}
+function canVarApprove(){const u=curUser()||{};return u.role==='manager'||u.role==='fin'||u.role==='admin'||u.role==='dev'}
+window.purVarApprove=async id=>{const s=store(),v=(s.purInv||[]).find(x=>+x.id===+id);if(!v)return;
+ if(!canVarApprove())return warn('اعتماد فرق المطابقة صلاحية المدير أو مدير الحسابات بس','المطابقة الثلاثية');
+ const m=v.match||purMatch(s,v);
+ const rs=await prompt2('سبب اعتماد الفرق (مطلوب) — '+(purMatchTxt(m)),'');if(rs===null)return;
+ const reason=String(rs).trim();if(!reason)return warn('لازم تكتب سبب الاعتماد','السبب');
+ v.variance={by:(curUser()||{}).name||(curUser()||{}).u||'',role:(curUser()||{}).role||'',reason:reason,at:new Date().toISOString()};
+ AUD('edit','فاتورة شراء',v.id,'اعتماد فرق مطابقة '+v.no+' — '+reason);save(s);render();toast('تم اعتماد الفرق')};
 /* ===== 0.36.122: فواتير الشراء ===== */
 let purDraft=null;
 const purLineSell=l=>r2((+l.sell||0)*(1-(+l.sellDisc||0)/100));
@@ -2644,6 +2671,8 @@ window.purSave=async()=>{const s=store(),d=purDraft;if(!d)return;
  v.no=String(v.id);
  /* 0.36.140: الاستحقاق من شروط سداد المورد */
  v.dueDate=supDueDate(s,v.supplier,v.date);
+ /* 0.36.140: نتيجة المطابقة الثلاثية بتتحفظ مع الفاتورة */
+ const _m=purMatch(s,v);v.match={ok:_m.ok,nopo:!!_m.nopo,qty:_m.qty,price:_m.price,at:new Date().toISOString()};
  s.purInv=s.purInv||[];s.purInv.push(v);
  /* المخزون: لو البضاعة اتستلمت على أمر شراء متسجل، لا يوجد حركة تانية (ممنوع رصيد مزدوج) */
  if(!already){
@@ -2668,6 +2697,14 @@ function VPurInv(id){const s=store(),v=(s.purInv||[]).find(x=>+x.id===+id);
   +' · تاريخ الفاتورة: '+fdate(v.date)+(v.recvDate?' · استلام: '+fdate(v.recvDate):'')+(po?' · أمر شراء '+esc(po.no):'')
   +(v.dueDate?' · <b>الاستحقاق: '+fdate(v.dueDate)+'</b>':'')+'</p>'
   +(v.dueDate&&String(v.dueDate)<TODAY()?'<p class=hint style="color:#b42318"><b>⚠ متأخرة عن الاستحقاق</b></p>':'')
+  +(()=>{const m=v.match||purMatch(s,v);
+    let t='<p class=hint>المطابقة الثلاثية: '+(m.ok?'<b class=ok>مطابقة ✓</b>':'<b class=over>'+esc(purMatchTxt(m))+'</b>')
+     +(purVarOk(v)?' · <b class=ok>اعتماد فرق: '+esc((v.variance||{}).by||'')+'</b>':'')+'</p>';
+    if(!m.ok&&(m.qty||[]).length)t+='<p class=hint>فرق كمية: '+m.qty.map(x=>esc(x.name)+' — مستلم '+num(x.recv)+' · مفوتر '+num(x.inv)).join(' · ')+'</p>';
+    if(!m.ok&&(m.price||[]).length)t+='<p class=hint>فرق سعر: '+m.price.map(x=>esc(x.name)+' — أمر '+num(x.po)+' · فاتورة '+num(x.inv)).join(' · ')+'</p>';
+    if(!m.ok&&!purVarOk(v)&&canVarApprove())t+='<p><button class="add sm" onclick="purVarApprove('+v.id+')">✔ اعتماد فرق المطابقة</button></p>';
+    if(purVarOk(v))t+='<p class=hint>سبب الاعتماد: '+esc((v.variance||{}).reason||'')+'</p>';
+    return t})()
   +'<table class=ptbl><tr><th>الصنف</th><th>الكمية</th><th>سعر الشراء</th><th>سعر البيع</th><th>خصم %</th><th>البيع بعد الخصم</th><th>الإجمالي</th></tr>'
   +(v.lines||[]).map(l=>'<tr><td>'+esc(l.name)+'</td><td>'+num(l.qty)+'</td><td>'+num(l.buy)+'</td><td>'+num(l.sell)+'</td>'
    +'<td>'+(+l.sellDisc?num(l.sellDisc)+'%':'—')+'</td><td><b>'+num(l.sellNet)+'</b></td><td>'+num(l.net)+'</td></tr>').join('')
@@ -2883,12 +2920,14 @@ window.itemLabel=async id=>{const s=store(),it=(s.items||[]).find(x=>+x.id===+id
  const nTxt=await prompt2('عدد الملصقات',String(it.packQty||1));if(nTxt===null)return;
  const n=Math.max(1,Math.min(120,+String(nTxt).replace(/[^0-9]/g,'')||1));
  const per=Math.max(1,Math.floor(190/(S.w+2)))*Math.max(1,Math.floor(270/(S.h+2)));
- const one='<div class=lbl style="width:'+S.w+'mm;height:'+S.h+'mm">'
+ const _exp=itemNextExp(s,it.id);
+ const _sm=S.h<=25?' sm':'';
+ const one='<div class="lbl'+_sm+'" style="width:'+S.w+'mm;height:'+S.h+'mm">'
   +'<div class=lbl-n>'+esc(it.name)+'</div>'
   +'<svg class=lbl-b data-bar="'+esc(it.bar)+'"></svg>'
   +'<div class=lbl-c dir=ltr>'+esc(it.bar)+'</div>'
-  +'<div class=lbl-p>'+num(+it.sell||0)+' ج</div>'
-  +(itemNextExp(s,it.id)?'<div class=lbl-e>ينتهي '+esc(itemNextExp(s,it.id))+'</div>':'')+'</div>';
+  +'<div class=lbl-f><span class=lbl-p>'+num(+it.sell||0)+' ج</span>'
+  +(_exp?'<span class=lbl-e>ينتهي '+esc(_exp)+'</span>':'')+'</div></div>';
  const sheets=[];
  for(let i=0;i<n;i+=per)sheets.push('<div class=lblsheet>'+Array(Math.min(per,n-i)).fill(one).join('')+'</div>');
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
@@ -2899,7 +2938,14 @@ window.itemLabel=async id=>{const s=store(),it=(s.items||[]).find(x=>+x.id===+id
   +'.lbl-n{font:700 2.6mm/1.2 Cairo,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'
   +'.lbl-e{font:700 2.2mm/1 Cairo,sans-serif;text-align:center;color:#b42318}'
   +'.lbl-b{width:100%;height:8mm}.lbl-c{font:600 2.4mm/1 monospace;text-align:center;letter-spacing:.3px}'
-  +'.lbl-p{font:800 3mm/1 Cairo,sans-serif;text-align:center}</style></head><body>'+sheets.join('')+'</body></html>');
+  +'.lbl-p{font:800 3mm/1 Cairo,sans-serif;text-align:center}'
+  +'.lbl-f{display:flex;align-items:center;justify-content:space-between;gap:1mm}'
+  +'.lbl-f .lbl-e{text-align:left}'
+  +'.lbl.sm .lbl-n{font-size:2.3mm;line-height:1.15}'
+  +'.lbl.sm .lbl-b{height:6.5mm}'
+  +'.lbl.sm .lbl-p{font-size:2.6mm}'
+  +'.lbl.sm .lbl-e{font-size:1.9mm}'
+  +'.lbl.sm .lbl-c{font-size:2.1mm}</style></head><body>'+sheets.join('')+'</body></html>');
  w.document.close();
  try{
   const svgs=[...w.document.querySelectorAll('svg[data-bar]')];
@@ -3025,6 +3071,12 @@ window.supPaySave=async(e,id)=>{e.preventDefault();
  if(sum>amt+0.01)return warn('مجموع التوزيع ('+num(sum)+' ج) أكبر من المبلغ المدفوع ('+num(amt)+' ج)','التوزيع');
  for(const a of alloc){const p=(s.purchases||[]).find(y=>y.id===+a.po);
   if(p&&a.amt>poRemain(s,p)+0.01)return warn('التوزيع على أمر '+(p.no||p.id)+' أكبر من الباقي ('+num(poRemain(s,p))+' ج)','التوزيع')}
+ /* 0.36.140: ممنوع سداد أمر شراء فيه فرق مطابقة من غير اعتماد فرق بسبب */
+ const _bad=[];
+ for(const a of alloc){
+  const _vs=(s.purInv||[]).filter(v=>!v.canceled&&+v.poId===+a.po);
+  for(const v of _vs){const m=v.match||purMatch(s,v);if(!m.ok&&!purVarOk(v))_bad.push({no:v.no,txt:purMatchTxt(m)})}}
+ if(_bad.length)return warn('ممنوع السداد: فاتورة الشراء '+_bad.map(x=>x.no+' ('+x.txt+')').join('، ')+' فيها فرق مع أمر الشراء/الاستلام.<br>لازم اعتماد الفرق من المدير أو مدير الحسابات بسبب مكتوب، من شاشة الفاتورة.','المطابقة الثلاثية');
  const b=supBal(s,id),rest=r2(amt-sum),dueNow=r2(Math.max(0,b.due));
  if(rest>dueNow+0.01){
   if(!(await ask('الباقي للمورد '+num(dueNow)+' ج، والجزء غير الموزّع '+num(rest)+' ج. الزيادة هتتسجل «دفعة مقدمة للموردين» (أصل في الميزانية).','المبلغ أكبر من الباقي','سجّل الزيادة دفعة مقدمة')))return}
@@ -4557,13 +4609,17 @@ function ctDue(s,m){const t=ctType(s,m.type)||{};
  const price=r2(+t.price||0);
  const paid=r2((s.pays||[]).filter(p=>p.kind==='contract'&&+p.ct===+m.id&&!p.transfer).reduce((x,p)=>x+(+p.amt||0),0));
  return {price:price,paid:paid,due:r2(Math.max(0,price-paid)),ok:paid>=price-0.01}}
+/* 0.36.141: حالتين واضحتين بس — «غير مفعّلة بانتظار السداد» و«سارية عليها متبقي»
+   + تلميح صغير يشرح الفرق، وحالة مستقلة للمنتهية اللي عليها متبقي. */
 function ctStateTxt(s,m){const st=ctStatus(m),d=ctDue(s,m);
- if(st==='pending')return {k:'pending',t:'بانتظار السداد',cls:'over'};
- if(st==='upgraded')return {k:'upgraded',t:'اترقّى',cls:'ok'};
- if(st==='canceled')return {k:'canceled',t:'ملغي',cls:'over'};
- if(st==='expired')return {k:'expired',t:'منتهي',cls:'over'};
- if(!d.ok)return {k:'due',t:'مستحق الدفع',cls:'over'};
- return {k:'active',t:'ساري',cls:'ok'}}
+ if(st==='pending')return {k:'pending',t:'غير مفعّلة — بانتظار سداد الاشتراك',cls:'over',
+  hint:'العضوية لسه ما اشتغلتش: مفيش خصم ومفيش كارنيه ساري غير بعد سداد الاشتراك بالكامل.'};
+ if(st==='upgraded')return {k:'upgraded',t:'اترقّى لنوع أعلى',cls:'ok',hint:'العضوية اتحولت لنوع أعلى.'};
+ if(st==='canceled')return {k:'canceled',t:'ملغية',cls:'over',hint:'العضوية ملغية بأمر الإدارة.'};
+ if(st==='expired')return {k:'expired',t:'منتهية',cls:'over',hint:'انتهت المدة — التجديد بيفتح عضوية جديدة.'};
+ if(!d.ok)return {k:'due',t:'سارية — عليها متبقي',cls:'over',
+  hint:'العضوية شغالة والخصم بيتطبق، بس فيه مبلغ من الاشتراك لسه ما اتدفعش.'};
+ return {k:'active',t:'سارية',cls:'ok',hint:'العضوية شغالة والاشتراك مسدد بالكامل.'}}
 function ctLineKind(s,name,pharm){const sv=(s.services||[]).find(x=>x.name===name)||{},cat=String(sv.cat||''),n=String(name||'');
  if(pharm&&!cat)return 'Pharm';
  if(/عملي|جراح/.test(n))return 'Surg';
@@ -6901,6 +6957,21 @@ function VFollow(){const s=store(),t=TODAY();
   +'<div class=card><small>مواعيد خلال ٧ أيام</small><b>'+soon.length+'</b></div>'
   +'<div class=card><small>إجمالي المستحق</small><b class=over>'+num(r2([...dues.values()].reduce((a,b)=>a+b,0)))+'</b></div>'
   +'<div class=card><small>عدد المتابعات</small><b>'+rows.length+'</b></div></div>';
+ /* 0.36.141: تنبيه عضويات منتهية عليها متبقي + عضويات لسه ما اشتغلتش */
+ const _mem=(s.subs||[]).filter(x=>!x.deleted).map(m=>({m:m,st:ctStatus(m),d:ctDue(s,m)}));
+ const _expDue=_mem.filter(x=>x.st==='expired'&&x.d.due>0.01);
+ const _pend=_mem.filter(x=>x.st==='pending');
+ const _memSum=r2(_expDue.reduce((t,x)=>t+x.d.due,0));
+ if(_expDue.length||_pend.length){
+  h+='<div class=panel style="border-color:#b42318"><b style="color:#b42318">⚠ متابعة العضويات</b>';
+  if(_expDue.length)h+='<p class=hint><b>'+_expDue.length+' عضوية منتهية وعليها متبقي '+num(_memSum)+' ج</b> — العضو مش بياخد خصم دلوقتي والمبلغ لسه على حسابه. اتصل بيه وجدّد أو حصّل.</p>'
+   +'<table class=ptbl><tr><th>العضو</th><th>رقم العضوية</th><th>انتهت في</th><th>المتبقي</th><th>إجراء</th></tr>'
+   +_expDue.slice(0,20).map(x=>'<tr><td><b>'+esc(x.m.name)+'</b></td><td dir=ltr>'+esc(x.m.cardNo||'—')+'</td>'
+    +'<td dir=ltr>'+esc(x.m.end||'—')+'</td><td><b class=over>'+num(x.d.due)+'</b></td>'
+    +'<td><button class="add sm" onclick="ctPayFor('+x.m.id+')">💵 سداد وتجديد</button> <button class="add sm grey" onclick="ctContract('+x.m.id+')">عقد</button></td></tr>').join('')+'</table>';
+  if(_pend.length)h+='<p class=hint style="margin-top:8px"><b>'+_pend.length+' عضوية غير مفعّلة</b> — لسه بانتظار سداد الاشتراك، ومفيش خصم بيتطبق عليها.</p>';
+  h+='</div>';
+ }
  if(!rows.length)return h+'<div class=panel><p class=hint>لا يوجد ما يحتاج متابعة الآن — كل المستحقات مسددة ولا مواعيد قريبة.</p></div>';
  h+='<div class=panel><table class=ptbl><tr><th>المريض</th><th>الهاتف</th><th>المستحق</th><th>أقرب موعد</th><th>إجراء</th></tr>'
   +rows.map(x=>{const a=x.appts[0];
@@ -7099,27 +7170,37 @@ function VPatMemberships(s){
  const all=(s.subs||[]).filter(x=>!x.deleted);
  const st=m=>ctStatus(m);
  const actN=all.filter(m=>st(m)==='active').length, pendN=all.filter(m=>st(m)==='pending').length;
+ const dueN=all.filter(m=>st(m)==='active'&&ctDue(s,m).due>0.01).length;
+ const expN=all.filter(m=>['expired','canceled'].includes(st(m))).length;
+ const expDueN=all.filter(m=>st(m)==='expired'&&ctDue(s,m).due>0.01).length;
  let list=all.slice().sort((a,b)=>String(b.created||'').localeCompare(String(a.created||''))||(+b.id-+a.id));
  if(patCtFilter==='active')list=list.filter(m=>st(m)==='active');
  if(patCtFilter==='pending')list=list.filter(m=>st(m)==='pending');
  if(patCtFilter==='expired')list=list.filter(m=>['expired','canceled'].includes(st(m)));
+ if(patCtFilter==='expdue')list=list.filter(m=>st(m)==='expired'&&ctDue(s,m).due>0.01);
  if(patCtFilter==='soon')list=list.filter(m=>st(m)==='active'&&m.end&&String(m.end)>=TODAY()&&String(m.end)<=addDays(TODAY(),30));
  if(patCtFilter==='due')list=list.filter(m=>ctDue(s,m).due>0.01);
  let h='<div class=tseg style="margin-bottom:8px">'
   +'<button class="'+(window.__patTab==='ct'?'':'on')+'" onclick="patTabGo(\'\')">المرضى</button>'
-  +'<button class="'+(window.__patTab==='ct'?'on':'')+'" onclick="patTabGo(\'ct\')">العضويات ('+actN+' سارية · '+pendN+' بانتظار السداد)</button></div>';
+  +'<button class="'+(window.__patTab==='ct'?'on':'')+'" onclick="patTabGo(\'ct\')">العضويات</button></div>'
+  +'<div class=ctsum><span class="cs ok"><b>'+actN+'</b> سارية</span>'
+  +'<span class="cs warn"><b>'+pendN+'</b> بانتظار السداد</span>'
+  +'<span class="cs due"><b>'+dueN+'</b> عليها متبقي</span>'
+  +'<span class="cs over"><b>'+expN+'</b> منتهية</span></div>';
  h+='<div class=fbtns style="margin-bottom:8px">'
   +(canAct('expense')?'<button class=add onclick="ctNewPick()">➕ عضوية جديدة</button>':'')
   +'<button class="add grey" onclick="printContracts()">'+ICO.printer+' طباعة كشف العضويات</button></div>';
  h+='<div class=filters>'
-  +[['all','الكل ('+all.length+')'],['active','سارية ('+actN+')'],['pending','بانتظار السداد ('+pendN+')'],['due','عليها متبقي'],['soon','تنتهي خلال ٣٠ يوم'],['expired','منتهية/ملغاة']]
+  +[['all','الكل ('+all.length+')'],['active','سارية ('+actN+')'],['pending','بانتظار السداد ('+pendN+')'],
+    ['due','عليها متبقي ('+dueN+')'],['soon','تنتهي خلال ٣٠ يوم'],['expired','منتهية/ملغاة ('+expN+')'],
+    ['expdue','⚠ منتهية وعليها متبقي ('+expDueN+')']]
    .map(([k,t])=>'<button class="'+(patCtFilter===k?'on':'')+'" onclick="patCtF(\''+k+'\')">'+t+'</button>').join('')+'</div>';
  if(!list.length)return h+'<div class=panel><p class=hint>لا توجد عضويات مطابقة للفلتر.</p></div>';
  h+='<table class=ptbl><tr><th>الاسم</th><th>رقم العضوية</th><th>النوع</th><th>الحالة</th><th>ينتهي</th><th>المتبقي</th><th>إجراءات</th></tr>'
   +list.slice(0,300).map(m=>{const p=m.patient?pat(s,m.patient):null;const d=ctDue(s,m),stx=ctStateTxt(s,m);
    return '<tr><td><b>'+esc(m.name)+'</b>'+(p?'<br><small class=hint>ملف '+esc(p.no||'')+'</small>':'')+'</td>'
     +'<td dir=ltr>'+esc(m.cardNo||'—')+'</td><td>'+esc(ctTypeName(s,m.type)||'—')+'</td>'
-    +'<td class="'+stx.cls+'">'+esc(stx.t)+'</td><td dir=ltr>'+esc(m.end||'—')+'</td>'
+    +'<td class="'+stx.cls+'">'+esc(stx.t)+(stx.hint?' <span class=hint title="'+esc(stx.hint)+'" style="cursor:help">ⓘ</span>':'')+'</td><td dir=ltr>'+esc(m.end||'—')+'</td>'
     +'<td>'+(d.due>0.01?'<b class=over>'+num(d.due)+'</b>':'—')+'</td>'
     +'<td>'+(p?'<button class="add sm" onclick="go(\'patient-'+p.id+'\')">ملف العضو</button> ':'')
     +(canAct('expense')?(st(m)==='pending'?'<button class="add sm" onclick="ctPayFor('+m.id+')">سداد المتبقي</button> '
@@ -7151,10 +7232,17 @@ function VPatients(){const s=store();
  if(q)list=list.filter(p=>{const _m=_subOf(p.id);
   return [p.name,p.phone,p.nid,p.no,(_m?_m.no:'')].some(x=>String(x||'').toLowerCase().includes(q))});
  const centers=patGov?((s.govs.find(g=>g.name===patGov)||{}).centers||[]):[];
- const _ctA=(s.subs||[]).filter(x=>!x.deleted&&ctStatus(x)==='active').length,_ctP=(s.subs||[]).filter(x=>!x.deleted&&ctStatus(x)==='pending').length;
+ const _ctL=(s.subs||[]).filter(x=>!x.deleted);
+ const _ctA=_ctL.filter(x=>ctStatus(x)==='active').length,_ctP=_ctL.filter(x=>ctStatus(x)==='pending').length;
+ const _ctD=_ctL.filter(x=>ctStatus(x)==='active'&&ctDue(s,x).due>0.01).length;
+ const _ctE=_ctL.filter(x=>['expired','canceled'].includes(ctStatus(x))).length;
  let h='<div class=tseg style="margin-bottom:8px">'
   +'<button class="on" onclick="patTabGo(\'\')">المرضى ('+s.patients.length+')</button>'
-  +'<button onclick="patTabGo(\'ct\')">العضويات ('+_ctA+' سارية · '+_ctP+' بانتظار السداد)</button></div>'
+  +'<button onclick="patTabGo(\'ct\')">العضويات</button></div>'
+  +'<div class=ctsum><span class="cs ok"><b>'+_ctA+'</b> سارية</span>'
+  +'<span class="cs warn"><b>'+_ctP+'</b> بانتظار السداد</span>'
+  +'<span class="cs due"><b>'+_ctD+'</b> عليها متبقي</span>'
+  +'<span class="cs over"><b>'+_ctE+'</b> منتهية</span></div>'
   +'<div class=mtop><h3>👥 المرضى ('+s.patients.length+')</h3>'
   +(canAct('patientEdit')?'<button class=add onclick="go(\'patient-new\')">➕ مريض جديد</button>':'')+'</div>';
  h+='<div class=filters><input placeholder="🔍 بحث بالاسم أو التليفون أو رقم الملف أو رقم العضوية" value="'+esc(patQ)+'" oninput="patSearch(this.value)">'
@@ -13909,6 +13997,8 @@ function tblPolishOne(t){
  if(!rows.length)return;
  const head=rows[0];
  const isHead=!!(head&&head.cells&&head.cells.length&&/^TH$/i.test(head.cells[0].tagName));
+ /* 0.36.141: الجداول هنا من غير thead — بنعلّم صف العناوين عشان يختفي في وضع الكارت على الموبايل */
+ if(isHead){head.classList.add('tbl-hd');if(head.parentElement&&head.parentElement.tagName==='TBODY')head.parentElement.classList.add('tbl-body')}
  const hcells=isHead?head.cells:[];
  for(let c=0;c<hcells.length;c++){
   const txt=(hcells[c].textContent||'').trim();
@@ -13919,6 +14009,8 @@ function tblPolishOne(t){
   for(let c=0;c<cells.length;c++){
    const td=cells[c];
    if(!td||td.dataset.pol==='1')continue;
+   /* 0.36.141: لابل العمود على كل خلية — بيستخدم في عرض الكارت على الموبايل */
+   if(hcells[c]&&!td.hasAttribute('data-l'))td.setAttribute('data-l',(hcells[c].textContent||'').trim());
    td.dataset.pol='1';
    const txt=(td.textContent||'').trim();
    if(!txt)continue;

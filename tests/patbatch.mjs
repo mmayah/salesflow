@@ -61,10 +61,11 @@ async function login(u){
 /* ===== أ) تاب العضويات جوه صفحة المرضى ===== */
 await login('mgr1');
 await ev("go('patients');1");await sleep(1200);
-let tab=await ev("(()=>{const b=[...document.querySelectorAll('button')].find(x=>/العضويات \\(/.test(x.textContent));"
- +"return {found:!!b,txt:b?b.textContent.trim():''}})()");
+let tab=await ev("(()=>{const b=[...document.querySelectorAll('button')].filter(x=>/patTabGo/.test(x.getAttribute('onclick')||''))"
+ +".find(x=>/^العضويات/.test(x.textContent.trim()));const cs=[...document.querySelectorAll('.ctsum .cs')].map(x=>x.innerText.replace(/\\s+/g,' ').trim());"
+ +"return {found:!!b,txt:b?b.textContent.trim():'',sum:cs.join(' | ')}})()");
 ok(tab&&tab.found,'فيه تاب «العضويات» جوه صفحة المرضى',JSON.stringify(tab));
-ok(tab&&/1 سارية/.test(tab.txt)&&/1 بانتظار/.test(tab.txt),'التاب فيه عدّاد سارية/بانتظار',JSON.stringify(tab));
+ok(tab&&/سارية/.test(tab.sum)&&/بانتظار السداد/.test(tab.sum)&&/عليها متبقي/.test(tab.sum)&&/منتهية/.test(tab.sum)&&String(tab.sum).split('|').length===4,'شريط الملخص بيغطي كل الحالات (سارية · بانتظار · عليها متبقي · منتهية)',JSON.stringify(tab));
 await ev("patTabGo('ct');1");await sleep(1000);
 let tb=await ev("(()=>{const t=document.querySelector('table.ptbl');if(!t)return {rows:0};"
  +"const head=[...t.rows[0].cells].map(c=>c.innerText.trim());"
@@ -74,13 +75,19 @@ let tb=await ev("(()=>{const t=document.querySelector('table.ptbl');if(!t)return
 ok(tb&&tb.rows===2,'التاب بيعرض العضويات (٢)',JSON.stringify(tb));
 ok(tb&&tb.head.join('|').indexOf('رقم العضوية')>=0&&tb.head.join('|').indexOf('المتبقي')>=0,'الأعمدة: الاسم · رقم العضوية · النوع · الحالة · ينتهي · المتبقي',JSON.stringify(tb.head));
 ok(tb&&tb.newBtn===true,'فيه زر «➕ عضوية جديدة»',JSON.stringify(tb));
-ok(tb&&tb.filters.length===6,'فيه فلاتر (الكل/سارية/بانتظار السداد/متبقي/٣٠ يوم/منتهية)',JSON.stringify(tb.filters));
+ok(tb&&tb.filters.length===7&&tb.filters.join(' ').indexOf('منتهية وعليها متبقي')>=0,'فيه ٧ فلاتر منها «⚠ منتهية وعليها متبقي»',JSON.stringify(tb.filters));
 let pay=await ev("(()=>{const t=document.querySelector('table.ptbl');const btns=[...t.querySelectorAll('button')].map(b=>b.textContent.trim());"
  +"return {pay:btns.some(x=>/سداد/.test(x)),ct:btns.filter(x=>/عقد/.test(x)).length,card:btns.filter(x=>/كارنيه/.test(x)).length,file:btns.filter(x=>/ملف العضو/.test(x)).length}})()");
 ok(pay&&pay.pay===true&&pay.ct===2&&pay.card===2,'كل صف فيه عقد + كارنيه، والمعلّق فيه «سداد المتبقي»',JSON.stringify(pay));
 await ev("patCtF('pending');1");await sleep(700);
 let fl=await ev("(()=>{const t=document.querySelector('table.ptbl');return {rows:t?t.rows.length-1:0,txt:t?t.innerText:''}})()");
-ok(fl&&fl.rows===1&&/سلمى/.test(fl.txt),'فلتر «بانتظار السداد» بيفلتر صح',JSON.stringify(fl));
+ok(fl&&fl.rows===1&&/سلمى/.test(fl.txt)&&/غير مفعّلة/.test(fl.txt),'فلتر «بانتظار السداد» بيفلتر صح والحالة «غير مفعّلة — بانتظار سداد الاشتراك»',JSON.stringify(fl));
+await ev("patCtF('expdue');1");await sleep(600);
+let edf=await ev("(()=>{const t=document.querySelector('table.ptbl');return {rows:t?t.rows.length-1:0,txt:t?t.innerText:''}})()");
+ok(edf&&edf.rows===0,'فلتر «منتهية وعليها متبقي» شغال (مفيش في البيانات)',JSON.stringify(edf));
+await ev("patCtF('all');1");await sleep(500);
+let hint=await ev("(()=>{const t=document.querySelector('table.ptbl');return {tip:t?t.querySelectorAll('td span[title]').length:0,txt:t?t.innerText:''}})()");
+ok(hint&&hint.tip>=2,'جنب الحالة تلميح ⓘ يشرح الفرق بين الحالتين',JSON.stringify(hint));
 await ev("patCtF('soon');1");await sleep(700);
 let fl2=await ev("(()=>{const t=document.querySelector('table.ptbl');return {rows:t?t.rows.length-1:0,txt:t?t.innerText:''}})()");
 ok(fl2&&fl2.rows===1&&/محمد/.test(fl2.txt),'فلتر «تنتهي خلال ٣٠ يوم» بيفلتر صح',JSON.stringify(fl2));
@@ -89,7 +96,7 @@ await login('rec1');
 await ev("go('patients');1");await sleep(1000);
 await ev("patTabGo('ct');1");await sleep(900);
 let rc=await ev("(()=>{const btns=[...document.querySelectorAll('button')].map(b=>b.textContent.trim());"
- +"return {newBtn:btns.some(x=>/عضوية جديدة/.test(x)),pay:btns.some(x=>/سداد المتبقي/.test(x)),tab:btns.some(x=>/العضويات \\(/.test(x))}})()");
+ +"return {newBtn:btns.some(x=>/عضوية جديدة/.test(x)),pay:btns.some(x=>/سداد المتبقي/.test(x)),tab:[...document.querySelectorAll('button')].some(x=>/patTabGo/.test(x.getAttribute('onclick')||'')&&/^العضويات/.test(x.textContent.trim()))}})()");
 ok(rc&&rc.tab===true&&rc.newBtn===false&&rc.pay===false,'الاستقبال بيشوف التاب بس مفيش إضافة/سداد (نفس صلاحية العضويات)',JSON.stringify(rc));
 /* ===== ب) كارت المورد + الاستحقاق ===== */
 await login('mgr1');

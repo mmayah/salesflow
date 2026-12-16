@@ -876,6 +876,40 @@ function closedMonths() {
     return out;
   } catch (e) { return new Set(); }
 }
+/* 0.36.140: المطابقة الثلاثية على السيرفر — ممنوع سداد أمر شراء فيه فرق كمية/سعر
+   من غير اعتماد فرق بسبب من المدير أو مدير الحسابات. */
+function matchBlock(b) {
+  const pays = (b.ops && b.ops.supPays) || [];
+  if (!pays.length) return [];
+  const out = [];
+  let invRows = null, recvRows = null;
+  for (const p of pays) {
+    if (!p || !(p.alloc || []).length) continue;
+    try { if (_recJson('supPays', +p.id)) continue; } catch (e) { }
+    for (const a of (p.alloc || [])) {
+      let po = null;
+      try { po = _recJson('purchases', +a.po); } catch (e) { }
+      if (!po) continue;
+      try {
+        if (!invRows) invRows = st("SELECT json FROM rec WHERE coll='purInv'").all().map(r => JSON.parse(r.json));
+        if (!recvRows) recvRows = st("SELECT json FROM rec WHERE coll='poRecvs'").all().map(r => JSON.parse(r.json));
+      } catch (e) { return out }
+      const recvs = recvRows.filter(r => +r.po === +po.id);
+      const recvQty = (item) => recvs.reduce((t, r) => t + ((r.lines || []).filter(l => +l.item === +item).reduce((x, l) => x + (+l.qty || 0), 0)), 0);
+      for (const v of invRows.filter(v => !v.canceled && +v.poId === +po.id)) {
+        if (v.variance && v.variance.by) continue;
+        let bad = '';
+        for (const l of (v.lines || [])) {
+          if ((+l.qty || 0) > recvQty(l.item) + 0.001) { bad = 'فرق كمية'; break }
+          const pi = (po.items || []).find(x => +x.item === +l.item);
+          if (pi && +pi.price > 0 && (+l.buy || 0) > +pi.price + 0.009) { bad = 'فرق سعر'; break }
+        }
+        if (bad) out.push('فاتورة ' + (v.no || v.id) + ' (' + bad + ')');
+      }
+    }
+  }
+  return Array.from(new Set(out));
+}
 function actViolations(u, b){
   const out = [], del = b.del || {}, ops = b.ops || {};
   const _cm = closedMonths();
@@ -1908,6 +1942,13 @@ async function handleApi(req, res, url) {
         log('deny act', a.u.u, acts);
         return send(res, 403, { ok: false, error: 'ليست لديك صلاحية هذه العملية: ' + lbl, acts: Array.from(new Set(vActs.map(x => x.act))) });
       }
+    }
+    /* 0.36.140: بوابة المطابقة الثلاثية — السداد ممنوع قبل اعتماد الفرق */
+    const _mB = matchBlock(b);
+    if (_mB.length) {
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyMatch', _mB.join(' | ')); } catch (_) {}
+      log('deny match', a.u.u, _mB.join(' | '));
+      return send(res, 403, { ok: false, error: 'ممنوع السداد: ' + _mB.join('، ') + ' — لازم اعتماد الفرق من المدير أو مدير الحسابات بسبب مكتوب من شاشة فاتورة الشراء.' });
     }
     /* 0.34.0: قبل أي حفظ بيمسح جزء كبير من البيانات، بنعمل نسخة أمان على القرص الأول.
        لو حصل مسح بالغلط (جهاز قديم/تبديل مستخدم/سيرفر رجع فاضي) البيانات ترجع بضغطة. */
