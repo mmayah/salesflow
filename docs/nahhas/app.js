@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.166';
+const APP_VER='0.36.167';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2495,6 +2495,25 @@ window.backupNow=async()=>{
  localStorage.setItem(BKAT,String(Date.now()));
  toast('اتنزلت نسخة مشفّرة: '+name);render()};
 /* الاسترجاع: مفتاح الجهاز تلقائي، أو كود الاسترجاع، أو كلمة السر */
+/* 0.36.167: فحص سلامة ملف النسخة — بيرجع سبب واضح لو الملف ناقص أو تالف */
+function bkValidate(p){
+ const need=['patients','invoices','pays','items','moves','expenses','accounts','banks','appts','suppliers'];
+ if(!p||typeof p!=='object')return {ok:false,why:'الملف مش نسخة من البرنامج (مش JSON صالح).'}
+ if(!p.data||typeof p.data!=='object')return {ok:false,why:'الملف مافيهوش بيانات البرنامج — يمكن يكون ملف تاني أو النسخة ناقصة.'}
+ const d=p.data;
+ if(!Array.isArray(d.patients))return {ok:false,why:'النسخة ناقصة: مفيش قائمة مرضى فيها.'}
+ if(!Array.isArray(d.invoices))return {ok:false,why:'النسخة ناقصة: مفيش قائمة فواتير فيها.'}
+ const bad=need.filter(k=>d[k]!==undefined&&!Array.isArray(d[k]));
+ if(bad.length)return {ok:false,why:'النسخة تالفة: حقول مش في شكلها الصح ('+bad.join(' · ')+').'}
+ const missing=need.filter(k=>d[k]===undefined);
+ if(missing.length>3)return {ok:false,why:'النسخة ناقصة جدًا: ناقصها '+missing.length+' أقسام أساسية ('+missing.slice(0,4).join(' · ')+' …).'}
+ const noId=(d.patients||[]).filter(x=>!x||x.id==null).length;
+ if(noId>0)return {ok:false,why:'النسخة تالفة: فيها '+noId+' مريض من غير رقم — غالبًا الملف اتقطع.'}
+ const invNoPat=(d.invoices||[]).filter(v=>!v||v.patient==null).length;
+ if(invNoPat>0)return {ok:false,why:'النسخة تالفة: فيها '+invNoPat+' فاتورة من غير مريض.'}
+ return {ok:true,cnt:{patients:(d.patients||[]).length,invoices:(d.invoices||[]).length,items:(d.items||[]).length,moves:(d.moves||[]).length,users:(p.users&&p.users.users?p.users.users.length:0)}}
+}
+window.bkValidate=bkValidate;
 window.backupRestore=async ev=>{
  const f=ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;
  const clear=()=>{try{ev.target.value=''}catch(e){}};
@@ -2526,14 +2545,23 @@ window.backupRestore=async ev=>{
   const okp=await ask('ملف النسخة الاحتياطية ده **مش مشفّر** — أي حد يلاقيه (فلاشة/إيميل) يقدر يقرا بيانات المرضى.\n\n(ده عن ملف النسخة بس. قاعدة البيانات على جهاز السيرفر nahhas.db مش مشفّرة في كل الإصدارات — التشفير بيتظبط على ملفات النسخ.)\n\nهرجعها زي ما هي، وبعد كده اعمل نسخة مشفّرة.','ملف النسخة غير مشفّر','كمّل');
   if(!okp){clear();return}
  }
- if(!p.data||!Array.isArray(p.data.patients)){clear();return warn('هذا الملف ليس نسخة من البرنامج','النسخة')}
+ /* 0.36.167: تحقق كامل من سلامة النسخة قبل أي لمس للبيانات */
+ const _v=bkValidate(p);
+ if(!_v.ok){clear();return warn(_v.why+'<br><br><b>بياناتك الحالية زي ما هي — مفيش أي تغيير.</b>','النسخة غير صالحة')}
  const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';
  const sz=(f.size>=1048576?Math.round(f.size/1048576*10)/10+' م.ب':Math.round(f.size/1024)+' ك.ب');
  const when=(p.at?new Date(p.at).toLocaleString('ar-EG'):'—');
  const ok=await ask('النسخة: '+String(p.ver||'؟')+'\nتاريخ النسخة: '+when+'\nحجم الملف: '+sz+'\nالمحتوى: '+cnt+'\n\nكل البيانات اللي على الجهاز الآن هتتبدل بالنسخة دي. تأكد إنك متأكد.','استرجاع نسخة؟','أيوه، استرجع');
  clear();
  if(!ok)return;
+ /* 0.36.167: نسخة أمان تلقائية قبل الاسترجاع — لو حصل أي خطأ نرجعها */
+ const _prev=localStorage.getItem('nahhas.v1')||'';
+ let _snapOk=true;try{localStorage.setItem('nahhas.preRestore',JSON.stringify({at:Date.now(),v1:_prev}))}catch(e){_snapOk=false}
  localStorage.setItem('nahhas.v1',JSON.stringify(d));
+ /* تحقق بعد الكتابة: العدد المطلوب اتكتب فعلًا وإلا نرجع النسخة الأمان */
+ try{const _chk=JSON.parse(localStorage.getItem('nahhas.v1')||'{}');
+  if((_chk.patients||[]).length!==(d.patients||[]).length)throw new Error('count mismatch')}
+ catch(e){try{localStorage.setItem('nahhas.v1',_prev)}catch(_){}clear();return warn('الاسترجاع ماحصلش صح — رجّعنا بياناتك القديمة زي ما كانت. جرّب ملف نسخة تاني.','الاسترجاع اتلغى')}
  if(p.users&&Array.isArray(p.users.users))localStorage.setItem('nahhas.users',JSON.stringify(p.users));
  localStorage.setItem(BKAT,String(Date.now()));
  save(store());toast('اترجعت النسخة ✅');render()};
@@ -8743,7 +8771,7 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
   +(p&&p.no?'<div>ملف : <b>'+esc(p.no)+'</b></div>':'')
   +(p&&p.phone?'<div dir=ltr>'+esc(p.phone)+'</div>':'')
   +'<div>جهة الدفع : <b>'+esc(payerTxt(v))+'</b></div>'
-  +(+v.compShare>0?'<div>تحمل الجهة : <b>'+num(v.compShare)+' ج</b> — على المريض : <b>'+num(invTotal(v)-v.compShare)+' ج</b></div>':'')+'</div>';
+  +(+v.compShare>0?'<div>تحمل الجهة : <b>'+num(v.compShare)+' ج</b> — نصيب المريض قبل المرتجعات : <b>'+num(invTotal(v)-v.compShare)+' ج</b></div>':'')+'</div>';
  const items=PRINT.tbl([{t:'م',w:'6%'},{t:'البيان',w:'44%'},{t:'العدد',w:'12%'},{t:'السعر',w:'19%'},{t:'الإجمالي'}],
   v.items.map((it,i)=>[String(i+1),it.name,num(it.qty),num(it.price),{html:'<b>'+num((+it.price||0)*(+it.qty||0))+'</b>'}]));
  const totals=[]
