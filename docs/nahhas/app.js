@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.138';
+const APP_VER='0.36.139';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -6267,7 +6267,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='user-new'||r.startsWith('user-'))return 'settings';
  if(r==='today')return 'today';
  if(r==='incidents'||r.startsWith('incident-'))return 'incidents';
- if(r==='patients'||r==='patient-new'||r.startsWith('patient-')||r.startsWith('patacc-')||r.startsWith('chg-new-')||r.startsWith('med-')||r.startsWith('band-'))return 'patients';
+ if(r==='patients'||r==='patient-new'||r.startsWith('patient-edit-')||r.startsWith('patient-')||r.startsWith('patacc-')||r.startsWith('chg-new-')||r.startsWith('med-')||r.startsWith('band-'))return 'patients';
  if(r==='queue'||r.startsWith('appt-'))return 'queue';
  if(r==='follow')return 'queue';
  if(r==='inpatient'||r==='adm-new'||r.startsWith('adm-'))return 'inpatient';
@@ -6437,7 +6437,8 @@ function render(){applyUI();
  else if(route.startsWith('prepay-new-'))h=VPrepayForm(+route.slice(11));
  else if(route.startsWith('prepay-'))h=VPrepay(+route.slice(7));
  else if(route==='patient-new')h=VPatient(0);
- else if(route.startsWith('patient-'))h=VPatient(+route.slice(8));
+ else if(route.startsWith('patient-edit-'))h=VPatient(+route.slice(13),true);
+ else if(route.startsWith('patient-'))h=VPatient(+route.slice(8),false);
  else if(route==='inv-new')h=VInvNew();
  else if(route.startsWith('inv-'))h=VInv(+route.slice(4));
  else if(route==='item-new')h=VItem(0);
@@ -6912,7 +6913,9 @@ function lockPatientFile(pid){
   NH.lock('patients',pid).then(r=>{if(r&&r.locked){window.__lockBy={id:+pid,by:r.by};try{render()}catch(e){}}});
  }catch(e){}
 }
-function VPatient(id){const s=store();const isNew=!id;
+function VPatient(id,edit){const s=store();const isNew=!id;
+ /* 0.36.139: ملف المريض يفتح للعرض افتراضيًا — التعديل بزر مستقل */
+ const editMode=isNew||edit===true;
  const p=isNew?null:pat(s,id);
  if(!isNew&&!p)return '<p class=hint>المريض غير موجود. <a href="#" onclick="go(\'patients\');return false">رجوع</a></p>';
  if(isNew&&(!pDraft||pDraft.id!==0))pDraft={id:0,name:'',phone:'',nid:'',sex:'ذكر',birth:'',gov:'المنوفية',markaz:'الشهداء',addr:'',notes:''};
@@ -6947,6 +6950,7 @@ function VPatient(id){const s=store();const isNew=!id;
    }
   }catch(e){}
   h+='<div class=quick>'
+   +(canAct('patientEdit')?'<button class="add" onclick="go(\'patient-edit-'+p.id+'\')">✏ تعديل البيانات</button>':'')
    +'<button class="add" onclick="bookFor('+p.id+')">📋 حجز في عيادة</button>'
    +(canAct('orBook')?'<button class="add" onclick="go(\'or-new\')">🔪 حجز عملية</button>':'')
    +(canAct('admit')?'<button class="add" onclick="go(\'adm-new\')">🛏 تنويم / دخول غرفة</button>':'')
@@ -6978,11 +6982,26 @@ function VPatient(id){const s=store();const isNew=!id;
     +'<p class=hint>رصيد المرتجعات المتاح للخصم: <b>'+num(patRetCredit(s,p.id))+' ج</b></p></div>';}
   if(moves.length)h+='<div class=sec><h3>💊 صرف دواء ('+moves.length+')</h3>'
    +moves.slice(-15).reverse().map(m=>'<div class=invrow><span class=no>'+fdate(m.date)+'</span><span class=m><b>'+esc((item(s,m.item)||{}).name||'')+'</b><br><small>'+esc(m.note||'')+'</small></span><b>'+num(m.qty)+'</b></div>').join('')+'</div>';
+  /* 0.36.139: الخدمات الأخيرة وآخر نشاط — في وضع العرض */
+  try{
+   const _chg=(s.charges||[]).filter(c=>+c.patient===+p.id&&!c.canceled).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,10);
+   if(_chg.length)h+='<div class=sec><h3>🧪 الخدمات الأخيرة ('+_chg.length+')</h3><table class=ptbl><tr><th>التاريخ</th><th>الخدمة</th><th>القيمة</th><th>الحالة</th></tr>'
+    +_chg.map(c=>'<tr><td dir=ltr>'+esc(c.date||'')+'</td><td>'+esc(c.kind||'')+(c.desc?' — '+esc(c.desc):'')+'</td><td>'+num(c.net||0)+'</td>'
+     +'<td>'+(c.invId?'مفوترة':'<b class=over>غير مفوترة</b>')+'</td></tr>').join('')+'</table></div>';
+   const _acts=[];
+   appts.forEach(a=>_acts.push({d:String(a.date||''),t:'موعد — '+stName(a.status)+(a.doctor?' · '+docName(s,a.doctor):'')}));
+   invs.forEach(v=>_acts.push({d:String(v.date||''),t:'فاتورة '+(v.no||'')+' — '+num(invTotal(v))+' ج'}));
+   _chg.forEach(c=>_acts.push({d:String(c.date||''),t:'خدمة: '+esc(c.kind||'')}));
+   (s.admissions||[]).filter(x=>+x.patient===+p.id).forEach(x=>_acts.push({d:String(x.dateIn||''),t:'تنويم — '+(x.status==='active'?'قائم':'منتهي')}));
+   const _last=_acts.filter(x=>x.d).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,6);
+   if(_last.length)h+='<div class=sec><h3>🕘 آخر نشاط</h3><div class=panel>'
+    +_last.map(x=>'<div class=row><span>'+esc(x.t)+'</span><b dir=ltr>'+esc(fdate(x.d))+'</b></div>').join('')+'</div></div>';
+  }catch(e){}
   h+=VPatientPayer(s,p);
  h+=patAdmSections(s,p);
- h+='<div class=sec><h3>✏ تعديل البيانات</h3>';
+ /* 0.36.139: في وضع العرض مفيش فورم — زر تعديل بس */
  }
- h+='<form class=fcard onsubmit="patSave(event,'+(isNew?0:p.id)+')"><h3>'+(isNew?''+ICO.users+' مريض جديد':'تعديل بيانات '+esc(p.name))+'</h3>'
+ if(editMode)h+='<form class=fcard onsubmit="patSave(event,'+(isNew?0:p.id)+')"><h3>'+(isNew?''+ICO.users+' مريض جديد':'تعديل بيانات '+esc(p.name))+'</h3>'
   +'<label>الاسم بالكامل<input name=name value="'+esc(d.name||'')+'" required autofocus></label>'
   +'<label>التليفون<input name=phone value="'+esc(d.phone||'')+'" inputmode=tel dir=ltr></label>'
   +'<label>الرقم القومي (اختياري)<input name=nid value="'+esc(d.nid||'')+'" inputmode=numeric dir=ltr maxlength=14></label>'
