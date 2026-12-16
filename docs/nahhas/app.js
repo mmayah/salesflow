@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.154';
+const APP_VER='0.36.155';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -3570,7 +3570,7 @@ function repClinicRev(s,m){
  const invs=s.invoices.filter(v=>String(v.date).slice(0,7)===m);
  const byC={},byD={};
  invs.forEach(v=>{
-  const ck=v.clinic?clinicName(s,v.clinic):'بدون عيادة';
+  const ck=v.clinic?clinicName(s,v.clinic):'خدمات عامة (إقامة/عمليات/صيدلية)';
   byC[ck]=byC[ck]||{n:0,amt:0};byC[ck].n++;byC[ck].amt=r2(byC[ck].amt+invTotal(v));
   const ap=(s.appts||[]).find(a=>+a.patient===+v.patient&&a.date===v.date&&(+a.clinic===+v.clinic||!v.clinic));
   const dk=ap&&ap.doctor?docName(s,ap.doctor)||'—':'بدون دكتور';
@@ -8482,7 +8482,7 @@ function VInvNew(){const s=store(),c=s.cfg;
  }else{
   h+='<div class=sec><p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(p.phone):'')+'</small> <button type=button class="x" onclick="invDraft.patient=\'\';invDraft.q=\'\';render()">✕</button></p>'
    +'<div class=inl><label class=fl>التاريخ<input type=date value="'+esc(d.date)+'" onchange="invSet(\'date\',this.value)"></label>'
-   +'<label class=fl>العيادة<select onchange="invSet(\'clinic\',this.value)"><option value="">—</option>'+s.clinics.map(cl=>'<option value="'+cl.id+'" '+(+d.clinic===cl.id?'selected':'')+'>'+esc(cl.name)+'</option>').join('')+'</select></label>'
+   +'<label class=fl>العيادة / التصنيف<select onchange="invSet(\'clinic\',this.value)"><option value="">خدمات عامة (بدون عيادة)</option>'+s.clinics.map(cl=>'<option value="'+cl.id+'" '+(+d.clinic===cl.id?'selected':'')+'>'+esc(cl.name)+'</option>').join('')+'</select></label>'
    +'<button class="add sm" type=button onclick="snStart(\'clinic\',\'invclinic\')">➕ عيادة جديدة</button>'
    +(snOn==='clinic'?snForm():'')
    +'<label class=fl>جهة الدفع<select onchange="invSet(\'payer\',this.value)">'
@@ -10048,7 +10048,7 @@ window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
  const _warnTxt=(_unpaid>0.01||_unbilled>0.01||_pend>0)?('\n\n⚠ قبل القفل:\n'+(_unpaid>0.01?'• فواتير غير محصلة: '+num(_unpaid)+' ج\n':'')
    +(_unbilled>0.01?'• خدمات غير مفوترة اليوم: '+num(_unbilled)+' ج\n':'')+(_pend>0?'• مطالبات معلقة: '+_pend+'\n':'')):'';
  if(!(await ask((_isDay?'إقفال اليوم كله':'إقفال ورديتك')+' — تحصيل '+num(_collNet)+' ج'+(refT?' (بعد رد نقدي '+num(refT)+' ج)':'')+' · مصاريف '+num(exp)+' ج · صافي '+num(_collNet-exp)+' ج'+_warnTxt,(_isDay?'إقفال اليوم؟':'إقفال ورديتي؟'),(_isDay?'اقفل اليوم':'اقفل ورديتي'))))return;
- const byClinic={};for(const v of invT){const k=v.clinic?clinicName(s,v.clinic):'بدون عيادة';byClinic[k]=r2((byClinic[k]||0)+invTotal(v))}
+ const byClinic={};for(const v of invT){const k=v.clinic?clinicName(s,v.clinic):'خدمات عامة (إقامة/عمليات/صيدلية)';byClinic[k]=r2((byClinic[k]||0)+invTotal(v))}
  const svc={};for(const v of invT)for(const it of v.items){svc[it.name]=svc[it.name]||{qty:0,amt:0};svc[it.name].qty+=+it.qty||0;svc[it.name].amt=r2(svc[it.name].amt+(+it.price||0)*(+it.qty||0))}
  const _expected=r2(_collNet-exp);
  const _hasCash=(closeCash!==''&&closeCash!=null&&!isNaN(+closeCash));
@@ -10132,7 +10132,7 @@ function VRepMonth(){const s=store(),m=repMonth;
  for(const rf of (s.refunds||[]))add(rf.date,'coll',-(+rf.amt||0));
  const rows=Object.entries(days).sort((a,b)=>b[0].localeCompare(a[0]));
  const T=rows.reduce((t,[,v])=>({sales:r2(t.sales+v.sales),coll:r2(t.coll+v.coll),exp:r2(t.exp+v.exp),ret:r2(t.ret+v.ret),inv:t.inv+v.inv}),{sales:0,coll:0,exp:0,inv:0,ret:0});
- const byClinic={};for(const v of s.invoices){if(!inR(v.date))continue;const k=v.clinic?clinicName(s,v.clinic):'بدون عيادة';byClinic[k]=r2((byClinic[k]||0)+invTotal(v))}
+ const byClinic={};for(const v of s.invoices){if(!inR(v.date))continue;const k=v.clinic?clinicName(s,v.clinic):'خدمات عامة (إقامة/عمليات/صيدلية)';byClinic[k]=r2((byClinic[k]||0)+invTotal(v))}
  const svc={};for(const v of s.invoices){if(!inR(v.date))continue;for(const it of v.items){svc[it.name]=svc[it.name]||{qty:0,amt:0};svc[it.name].qty+=+it.qty||0;svc[it.name].amt=r2(svc[it.name].amt+(+it.price||0)*(+it.qty||0))}}
  const c=s.cfg;
  return '<div class=crumb><a href="#" onclick="go(\'reports\');return false">← التقارير</a></div>'
