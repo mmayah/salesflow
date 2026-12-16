@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.168';
+const APP_VER='0.36.169';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -299,7 +299,7 @@ const retUseOf=v=>r2(+((v&&v.retUse)||0));
 const unbilledOf=(s,pid)=>r2((s.charges||[]).filter(c=>c&&!c.invId&&!c.canceled&&(pid==null||+c.patient===+pid)).reduce((t,c)=>t+((+c.net||0)||((+c.price||0)*(+c.qty||1))),0));
 const cashRefundOn=(s,invId)=>r2((s.refunds||[]).filter(r=>+r.inv===+invId).reduce((t,r)=>t+(+r.amt||0),0));
 const patRetCredit=(s,pid)=>{/* 0.36.166: نصيب المريض من المرتجع (الإجمالي − حصة الجهة) */
- const rs=r2((s.returns||[]).filter(r=>+r.patient===+pid).reduce((t,r)=>t+((r.patientAmt!=null)?(+r.patientAmt||0):(+r.amt||0)),0));
+ const rs=r2((s.returns||[]).filter(r=>+r.patient===+pid&&!r.pos).reduce((t,r)=>t+((r.patientAmt!=null)?(+r.patientAmt||0):(+r.amt||0)),0));
  const used=r2((s.invoices||[]).filter(v=>v.patient===+pid).reduce((t,v)=>t+retUseOf(v),0));
  /* 0.36.85: استرداد الدفعة المقدمة متسجل في استخدامات الدفعة — ميتخصمش تاني من رصيد المريض */
  const cash=r2((s.refunds||[]).filter(r=>!r.prepay&&+r.patient===+pid).reduce((t,r)=>t+(+r.amt||0),0));
@@ -2488,6 +2488,31 @@ function bkPreSnapshot(){
 }
 window.bkPreSnapshot=bkPreSnapshot;
 window.bkPreLast=()=>{const v=+localStorage.getItem('nahhas.preRestoreAt')||0;return v||0};
+/* 0.36.169: الرجوع من نسخة الأمان بضغطة واحدة — بتأكيد، وبنسخة أمان من الوضع الحالي قبلها */
+window.bkRestorePre=async()=>{
+ const raw=localStorage.getItem('nahhas.preRestore');
+ if(!raw)return warn('مفيش نسخة أمان محفوظة على الجهاز.','نسخة الأمان');
+ let p=null;try{p=JSON.parse(raw)}catch(e){}
+ if(!p||!p.v1)return warn('نسخة الأمان مش مقروءة — بياناتك زي ما هي.','نسخة الأمان');
+ let d=null;try{d=JSON.parse(p.v1)}catch(e){}
+ if(!d||typeof d!=='object')return warn('نسخة الأمان تالفة — بياناتك زي ما هي.','نسخة الأمان');
+ const at=+p.at||0,when=at?new Date(at).toLocaleString('ar-EG'):'—';
+ const cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';
+ const ok=await ask('هترجّع نسخة الأمان اللي اتاخدت قبل آخر استرجاع ('+when+').<br>المحتوى: '+cnt+'<br><br><b>كل البيانات الحالية هتتبدل بالنسخة دي.</b> متأكد؟','رجوع من نسخة الأمان','أيوه، ارجّع النسخة');
+ if(ok!==true)return;
+ const cur={at:Date.now(),v1:localStorage.getItem('nahhas.v1')||'',users:localStorage.getItem('nahhas.users')||'',ver:APP_VER};
+ const _prev=localStorage.getItem('nahhas.v1')||'';
+ try{
+  localStorage.setItem('nahhas.v1',JSON.stringify(d));
+  const chk=JSON.parse(localStorage.getItem('nahhas.v1')||'{}');
+  if((chk.patients||[]).length!==(d.patients||[]).length)throw new Error('count mismatch');
+ }catch(e){try{localStorage.setItem('nahhas.v1',_prev)}catch(_){};return warn('الرجوع ماحصلش — بياناتك القديمة زي ما هي. جرّب تاني.','الرجوع اتلغى')}
+ if(p.users)try{localStorage.setItem('nahhas.users',p.users)}catch(e){}
+ try{localStorage.setItem('nahhas.preRestore',JSON.stringify(cur));localStorage.setItem('nahhas.preRestoreAt',String(cur.at))}catch(e){}
+ localStorage.setItem(BKAT,String(Date.now()));
+ save(store());
+ warn('تم الرجوع لنسخة الأمان ✅<br><br>النسخة اللي كانت على الجهاز اتسجلت كنسخة أمان جديدة، فتقدر ترجع عنها.<br><b>سجّل الدخول تاني بكلمة السر</b>.','رجوع من نسخة الأمان');
+ try{setTimeout(()=>{try{location.reload()}catch(e){}},1500)}catch(e){}};
 window.backupNow=async()=>{
  if(!bkHasCrypto())return warn('التشفير محتاج البرنامج يفتح من https أو localhost أو من نسخة الديسكتوب. النسخة غير المشفّرة اتلغت لحماية بيانات المرضى.','النسخة المشفّرة');
  const rawKey=bkAutoKey();
@@ -2592,7 +2617,8 @@ function VBkup(){const at=bkLast();
  +'<p class=hint>كل نسخة بتطلع من البرنامج مشفّرة AES-GCM بمفتاح الجهاز، من غير ما تكتب أي حاجة. النسخة تضم كل شيء: المرضى والفواتير والمخزون والمشتريات والموظفين والمرتبات والمستخدمين.</p>'
  +'<p class=hint>حالة الإعداد: <b>'+(up?'مظبوط ✅ — كلمة سر البرنامج وكود الاسترجاع متسجلين':'لم يتم بعد ⚠ — اعمل الإعداد مرة واحدة الأول')+'</b></p>'
  +'<p class=hint>آخر نسخة: <b>'+when+'</b></p>'
- +((bkPreLast())?('<p class=hint>آخر نسخة أمان قبل استرجاع: <b>'+new Date(bkPreLast()).toLocaleString('ar-EG')+'</b></p>'):'')
+ +((bkPreLast())?('<p class=hint>آخر نسخة أمان قبل استرجاع: <b>'+new Date(bkPreLast()).toLocaleString('ar-EG')+'</b></p>'
+   +'<div class=fbtns style="margin-top:6px"><button class="add grey" onclick="bkRestorePre()">↩ رجّع من نسخة الأمان ('+new Date(bkPreLast()).toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit'})+' '+new Date(bkPreLast()).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+')</button></div>'):'')
  +'<div class=fbtns">'+(up?'<button class="add grey" onclick="bkSetup()">إعادة الإعداد</button>':'<button class="add" onclick="bkSetup()">⚙ إعداد النسخة المشفّرة</button>')
  +'<button class="add" onclick="backupNow()">⬇ نزّل نسخة</button>'
  +'<label class="add grey" style="cursor:pointer;display:inline-block">⬆ رجّع من نسخة<input type=file accept=".nhbak,.json,application/json,application/octet-stream" onchange="backupRestore(event)" style="display:none"></label></div>'
@@ -9374,7 +9400,7 @@ function VPharmRet(){const s=store();
  const rets=(s.returns||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id).slice(0,40);
  h+='<h3 style="margin-top:18px">آخر المرتجعات</h3>';
  h+=rets.length?'<table class=ptbl><tr><th>التاريخ</th><th>المريض</th><th>البنود</th><th>القيمة</th><th>السبب</th><th></th></tr>'
-  +rets.map(r=>{const p=pat(s,r.patient)||{};return '<tr><td>'+fdate(r.date)+'</td><td>'+esc(p.name||'—')+'</td>'
+  +rets.map(r=>{const p=pat(s,r.patient)||{};return '<tr><td>'+fdate(r.date)+'</td><td>'+esc(r.pos?'بيع نقدي':(p.name||'—'))+'</td>'
    +'<td><small>'+esc((r.items||[]).map(l=>l.name+' ×'+num(l.qty)).join(' · '))+'</small></td>'
    +'<td>'+num(r.amt)+'</td><td><small>'+esc(r.reason||'—')+'</small></td>'
    +'<td><button class="add sm grey" onclick="printPharmReturn('+r.id+')">'+ICO.printer+' إيصال</button></td></tr>'}).join('')+'</table>'
@@ -9407,7 +9433,17 @@ window.pharmRetSave=async(ev,invId)=>{ev.preventDefault();if(!canAct('pharmRetur
  const _ratio=_sub>0?r2(invTotal(v)/_sub):1;
  use.forEach(l=>{l.price=r2(l.price*_ratio)});
  const amt=r2(use.reduce((t,l)=>t+r2(l.qty*l.price),0));
- const r={id:nid(s,'returns'),inv:v.id,patient:v.patient,date:TODAY(),at:NOWT(),
+ /* 0.36.169: البيع النقدي ملوش مريض — المرتجع رد كاش من الخزينة، وممنوع أي رصيد على «مريض صفر» */
+ const _pos=(+v.pos===1)||!(+v.patient>0);
+ if(_pos&&amt>0){
+  const _dgr0=assertDayOpen(s,TODAY(),'رد نقدي');
+  if(!_dgr0.ok)return;
+  const _cash0=cashOnHand(s);
+  if(amt>_cash0+0.001)return warn('الخزينة فيها '+num(_cash0)+' ج بس — مش كفاية لرد '+num(amt)+' ج كاش. قلل الكمية أو راجع وردية الخزنة.','رصيد الخزينة لا يكفي');
+  const _gate0=refundGate(s,amt);
+  if(!_gate0.ok)return warn('رد '+num(amt)+' ج كاش محتاج اعتماد المدير — '+_gate0.why+'. نادِ المدير يتمم الرد.','اعتماد المدير مطلوب');
+ }
+ const r={id:nid(s,'returns'),inv:v.id,patient:_pos?0:v.patient,pos:_pos?1:0,date:TODAY(),at:NOWT(),
   items:use,amt,reason:String(f.get('reason')||'').trim(),by:(curUser()||{}).name||'',created:Date.now()};
  s.returns.push(r);
  /* 0.36.164: المرتجع بيقلل حصة الجهة بنسبتها — الجهة ما تفضلش مستحق عليها خدمة مرتجعة */
@@ -9425,8 +9461,18 @@ window.pharmRetSave=async(ev,invId)=>{ev.preventDefault();if(!canAct('pharmRetur
   if(itm)mvAdd(s,{item:itm.id,type:'in',qty:l.qty,date:TODAY(),
    why:'مرتجع صيدلية — فاتورة '+v.no,refKind:'return',refId:+r.id,note:'مرتجع'})}
  AUD('pharmReturn','مرتجع',r.id,'مرتجع فاتورة '+v.no+' — '+num(amt)+' ج');
- applyRetCredit(s,v.patient);
+ if(!_pos)applyRetCredit(s,v.patient);
  let _cashBack=0;
+ /* 0.36.169: مرتجع البيع النقدي — رد كاش من الخزينة وقيد عكسي (نقدية دائن / إيراد مدين / مخزون) */
+ if(_pos&&amt>0){
+  const _dgr=assertDayOpen(s,TODAY(),'رد نقدي');
+  const _gate=refundGate(s,amt);
+  const rf={id:nid(s,'refunds'),inv:v.id,patient:0,pos:1,ret:r.id,amt,date:(_dgr&&_dgr.date)||TODAY(),at:NOWT(),
+   reason:r.reason||'',by:(curUser()||{}).name||(curUser()||{}).u||'',apprBy:(_gate&&_gate.by)||''};
+  s.refunds.push(rf);_cashBack=amt;
+  AUD('refund','رد نقدي — بيع نقدي',rf.id,'مرتجع بيع نقدي فاتورة '+v.no+' — '+num(amt)+' ج نقدي من الخزينة');
+  save(s);toast('تم تسجيل المرتجع واترد '+num(amt)+' ج كاش');go('pharmacy');return;
+ }
  if(canAct('refund')&&amt>0){
   /* 0.36.30: ممنوع رد نقدي أكبر من اللي اتدفع فعلًا على الفاتورة */
   const _paid=r2((s.pays||[]).filter(p=>+p.invoice===+v.id).reduce((t,p)=>t+(+p.amt||0),0));
@@ -9536,7 +9582,7 @@ function printPharmReturn(id){const s=store(),r=(s.returns||[]).find(x=>+x.id===
  const p=pat(s,r.patient)||{};const v=invById(s,r.inv);
  const rows=(r.items||[]).map(l=>[esc(l.name),num(l.qty),num(l.price),num(l.qty*l.price)]);
  const html=PRINT.doc({title:'إشعار مرتجع صيدلية',sub:s.cfg.name,
-  meta:['المريض: '+esc(p.name||'—'),'فاتورة صرف رقم: '+esc(v?v.no:r.inv),'التاريخ: '+fdate(r.date)]
+  meta:[(r.pos?'العميل: بيع نقدي':'المريض: '+esc(p.name||'—')),'فاتورة صرف رقم: '+esc(v?v.no:r.inv),'التاريخ: '+fdate(r.date)]
    .concat(r.reason?['السبب: '+esc(r.reason)]:[]),
   body:PRINT.tbl(['الصنف','الكمية','السعر','القيمة'],rows),
   totals:[{k:'قيمة المرتجع',v:+r.amt||0,grand:true}],
@@ -9544,6 +9590,8 @@ function printPharmReturn(id){const s=store(),r=(s.returns||[]).find(x=>+x.id===
  accPrint(html,'إشعار مرتجع')}
 function printPharmDay(d){const s=store();d=d||pharmDay;
  const all=s.moves||[],isRet=m=>String(m.note||'').indexOf('مرتجع')>=0;
+ /* 0.36.169: isWO كانت مستخدمة من غير تعريف — الطباعة كانت بترمي خطأ ومفيش ورقة */
+ const isWO=m=>String(m.note||'').indexOf('إتلاف')===0;
  const before=all.filter(m=>String(m.date)<d);
  const openQ=before.reduce((t,m)=>t+(m.type==='out'?-(+m.qty||0):(+m.qty||0)),0);
  const today=all.filter(m=>String(m.date)===d&&!isWO(m));
@@ -11797,8 +11845,12 @@ function ledger(s){
   const _ptPart=r2(amt-_payerPart);
   const _lines=[{acc:C(code),dr:_netPart}];
   if(_vatPart>0)_lines.push({acc:ensureAcc(s,'2210','ضريبة القيمة المضافة مستحقة','liability','دائن'),dr:_vatPart});
-  if(_payerPart>0)_lines.push({acc:C(ACCC.compAr),cr:_payerPart});
-  if(_ptPart>0)_lines.push({acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),cr:_ptPart});
+  /* 0.36.169: مرتجع البيع النقدي بيرد كاش من الخزينة — مفيش أي رصيد على مريض */
+  const _posR=(+r.pos===1)||(!!v&&((+v.pos===1)||!(+v.patient>0)));
+  if(_posR){if(amt>0)_lines.push({acc:cash,cr:amt})}
+  else{
+   if(_payerPart>0)_lines.push({acc:C(ACCC.compAr),cr:_payerPart});
+   if(_ptPart>0)_lines.push({acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),cr:_ptPart});}
   push(r.date,'مرتجع فاتورة '+(v?(v.no||v.id):'—')+(r.patient?' — '+((pat(s,r.patient)||{}).name||''):''),'ret:'+r.id,_lines)});
  /* ٢.ج) تكلفة صرف المخزون: كل صرف بيتحمل كمصروف بسعر الشراء (استلام المشتريات محسوب في قيد أمر الشراء) */
  const stockAcc=C(ACCC.stock),matAcc=C(ACCC.mat);
@@ -11832,6 +11884,7 @@ function ledger(s){
    push(u.date||pp.date,'استخدام دفعة مقدمة — '+((pat(s,pp.patient)||{}).name||''),'ppu:'+pp.id+':'+i,
     [{acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),dr:ua},{acc:patAr,cr:ua}])})});
  (s.refunds||[]).forEach(rf=>{const amt=r2(+rf.amt||0);if(!(amt>0))return;
+  if(rf.pos)return; /* 0.36.169: مرتجع البيع النقدي اتقيد في سطر المرتجع (نقدية دائن) — ممنوع يتقيد مرتين */
   /* 0.36.44: الرد النقدي بيقفل «دفعات مقدمة من المرضى» مش مدينون الفواتير */
   push(rf.date,'رد نقدي مرتجع','rf:'+rf.id,[{acc:ensureAcc(s,'2105','دفعات مقدمة من المرضى','liability','دائن'),dr:amt},{acc:cash,cr:amt}])});
  /* ٣) تحصيل الشركات والتأمين */
