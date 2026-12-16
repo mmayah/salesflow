@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.148';
+const APP_VER='0.36.149';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -6728,7 +6728,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='stock'||r==='item-new'||r.startsWith('item-')||r==='dispense'||r==='stocktake'||r==='count-new'||r.startsWith('count-')||r==='custody'||r==='custody-new'||r.startsWith('custody-'))return 'stock';
  if(r==='chat'||r.startsWith('chat')||r==='instrs'||r.startsWith('instr'))return 'chat';
  if(r==='reports'||r.startsWith('rep-')||r.startsWith('close-'))return 'reports';
- if(r==='svc-print'||r==='perms'||r==='perms-print')return 'settings';
+ if(r==='svc-print'||r==='perms'||r==='perms-print'||r==='price-edits')return 'settings';
  /* 0.36.86: أي شاشة معروفة باسمها تتعلّم على مجموعتها الصح مش على «الإعدادات» */
  if(r.startsWith('prepay-'))return 'patients';
  if(r==='inspay')return 'ins';
@@ -6925,6 +6925,7 @@ function render(){applyUI();
  else if(route==='rep-pay')h=VRepPay();
  else if(route==='rep-exp')h=VRepExp();
  else if(route==='svc-print')h=VPriceList();
+ else if(route==='price-edits')h=VPriceEdits();
  else if(route.startsWith('supstmt-'))h=VSupStmt(+route.slice(8));
  else if(route.startsWith('po-recv-'))h=VPoRecv(+route.slice(8));
  else if(route==='rfq-new')h=VRfqNew();
@@ -7519,7 +7520,7 @@ function patBookForm(s,p){
  const _zero=!(+fx.price>0);
  return (_zero
   ?'<div class="pdr-hint over">⚠ سعر الكشف غير محدد لعيادة '+esc(cl.name)+' — الحجز هيتم، والكشف هيتسجل بدون تحميل لحد ما تحدّد السعر. '
-   +'<a href="#" onclick="patDrawClose();go(\'settings\');return false">حدّد السعر من الأسعار</a></div>'
+   +'<a href="#" onclick="patDrawClose();go(\'settings-price\');return false">حدّد السعر من الأسعار</a></div>'
   :'<div class=pdr-hint>سعر الكشف: <b>'+num(fx.price||0)+' ج</b> · '+(fx.name?esc(fx.name):'كشف')+'</div>')
   +'<form class=fcard onsubmit="bookSave(event)">'
   +'<label>العيادة<select onchange="patBookClinic(this.value)">'+cls.map(c=>'<option value="'+c.id+'" '+(+c.id===+cl.id?'selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label>'
@@ -7538,6 +7539,66 @@ window.patPrintLast=pid=>{
  const w=window.open(location.pathname+'#inv-'+v.id,'_blank');
  if(!w)return warn('المتصفح منع فتح التاب — اسمح بالنوافذ المنبثقة','طباعة الفاتورة');
  toast('فتحت فاتورة '+v.no+' في تاب جديد — اطبعها من هناك')};
+/* 0.36.149: دفتر حساب المريض — مدين/دائن برصيد جاري + تخصيص الدفعات المقدمة FIFO */
+function patLedger(s,pid){
+ const rows=[];
+ const invs=(s.invoices||[]).filter(v=>+v.patient===+pid&&!v.canceled&&!v.deleted);
+ invs.forEach(v=>{
+  const share=r2(invTotal(v)-(+v.compShare||0));
+  if(share>0.001)rows.push({d:String(v.date||''),doc:'فاتورة '+(v.no||''),debit:share,credit:0,go:'inv-'+v.id});
+  const ru=retUseOf(v);
+  if(ru>0.001)rows.push({d:String(v.date||''),doc:'مرتجع مخصوم — فاتورة '+(v.no||''),debit:0,credit:ru});
+  const pu=ppUseOf(v);
+  if(pu>0.001)rows.push({d:String(v.date||''),doc:'تخصيص دفعة مقدمة على فاتورة '+(v.no||''),debit:0,credit:0,memo:pu});
+ });
+ (s.pays||[]).filter(x=>+x.invoice>0&&invs.some(i=>+i.id===+x.invoice)&&!(+x.amt<=0)).forEach(x=>{
+  rows.push({d:String(x.date||''),doc:'تحصيل'+(x.way==='bank'?' — بنك':x.way==='wallet'?' — محفظة':''),debit:0,credit:r2(+x.amt||0)});
+ });
+ (s.prepays||[]).filter(x=>+x.patient===+pid&&!x.canceled).forEach(x=>{
+  rows.push({d:String(x.date||''),doc:'دفعة مقدمة '+(x.no||''),debit:0,credit:r2(+x.amt||0)});
+  (x.uses||[]).forEach(u=>rows.push({d:String(u.date||x.date||''),doc:'تخصيص '+(u.ref||'دفعة مقدمة'),debit:0,credit:0,memo:r2(+u.amt||0)}));
+ });
+ (s.refunds||[]).filter(r=>+r.patient===+pid).forEach(r=>{
+  rows.push({d:String(r.date||''),doc:'رد نقدي'+(r.prepay?' — دفعة مقدمة':' — مرتجع'),debit:r2(+r.amt||0),credit:0});
+ });
+ rows.sort((a,b)=>String(a.d).localeCompare(String(b.d)));
+ let bal=0;rows.forEach(r=>{bal=r2(bal+(+r.debit||0)-(+r.credit||0));r.bal=bal});
+ const totD=r2(rows.reduce((t,r)=>t+(+r.debit||0),0));
+ const totC=r2(rows.reduce((t,r)=>t+(+r.credit||0),0));
+ return {rows,totD,totC,bal,prepay:patPrepay(s,pid)};
+}
+window.patLedgerAlloc=pid=>{
+ if(!canAct('collect'))return noPerm('collect');
+ const s=store(),p=pat(s,pid);
+ const used=settlePrepay(s,+pid,'تخصيص يدوي من دفتر الحساب');
+ if(!(used>0.001))return toast('مفيش رصيد دفعة مقدمة متاح للتخصيص');
+ try{AUD('edit','دفتر حساب',+pid,'تخصيص دفعات مقدمة '+num(used)+' ج — '+((p||{}).name||''))}catch(e){}
+ save(s);render();toast('اتخصص '+num(used)+' ج من الدفعات المقدمة على أقدم الفواتير');
+};
+window.patLedgerPrint=pid=>{
+ const s=store(),p=pat(s,pid);if(!p)return;
+ const L=patLedger(s,pid);
+ const rows=L.rows.map(r=>[fdate(r.d),esc(r.doc),r.debit?{html:num(r.debit)}:'',r.credit?{html:num(r.credit)}:'',
+   r.memo?{html:'('+num(r.memo)+')'}:'' ,{html:num(r.bal)}]);
+ accPrint(PRINT.doc({title:'دفتر حساب مريض',sub:esc(p.name)+' — ملف '+(esc(p.no)||'—'),
+  meta:['التاريخ : '+fdate(TODAY()),'الهاتف : '+(esc(p.phone)||'—')],
+  body:'<div class=doc-sub>الحركة ('+L.rows.length+')</div>'+
+   (L.rows.length?PRINT.tbl([{t:'التاريخ'},{t:'المستند'},{t:'مدين'},{t:'دائن'},{t:'تخصيص (بيان)'},{t:'الرصيد'}],rows):'<p class=hint>لا توجد حركة.</p>'),
+  totals:[{k:'إجمالي المدين',v:L.totD},{k:'إجمالي الدائن',v:L.totC},{k:'الرصيد',v:L.bal,grand:true},{k:'رصيد دفعات مقدمة متبقٍ',v:L.prepay}],
+  signs:['الحسابات','المريض']}),'دفتر حساب '+p.name);
+};
+function patLedgerHTML(s,p){
+ const L=patLedger(s,p.id);
+ return '<div class=panel><div class=hint>الرصيد الجاري: <b class="'+(L.bal>0?'over':'')+'">'+num(Math.abs(L.bal))+' ج '+(L.bal>0?'عليه':'له')+'</b>'
+  +' · دفعات مقدمة متبقية: <b>'+num(L.prepay)+' ج</b></div>'
+  +'<div class=fbtns><button class="add sm" onclick="patLedgerAlloc('+p.id+')">⚖ خصص الدفعات المقدمة (FIFO)</button>'
+  +'<button class="add sm grey" onclick="patLedgerPrint('+p.id+')">'+ICO.printer+' طباعة A4</button></div>'
+  +'<table class=ptbl><tr><th>التاريخ</th><th>المستند</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr>'
+  +(L.rows.length?L.rows.slice().reverse().map(r=>'<tr><td dir=ltr>'+esc(fdate(r.d))+'</td><td>'+esc(r.doc)+(r.memo?' <small class=hint>('+num(r.memo)+' مخصص)</small>':'')+'</td>'
+    +'<td>'+(r.debit?num(r.debit):'—')+'</td><td>'+(r.credit?num(r.credit):'—')+'</td><td><b>'+num(r.bal)+'</b></td></tr>').join('')
+   :'<tr><td colspan=5 class=hint>لا توجد حركة على الحساب.</td></tr>')
+  +'</table></div>';
+}
 function patDrawerHTML(s,p){
  if(!PD||+PD.pid!==+p.id)return '';
  const MAP={
@@ -7547,6 +7608,7 @@ function patDrawerHTML(s,p){
   book:['📋 حجز في عيادة',()=>patBookForm(s,p)],
   or:['🔪 حجز عملية',()=>{PK.or.pid=p.id;return VOrForm()}],
   adm:['🛏 تنويم / دخول غرفة',()=>{PK.adm.pid=p.id;return VAdmForm()}],
+  ledger:['📒 دفتر حساب المريض',()=>patLedgerHTML(s,p)],
   inv:['🧾 فاتورة جديدة',()=>{if(!invDraft||+invDraft.patient!==+p.id){invDraft={patient:+p.id,date:TODAY(),clinic:'',payer:'cash',payerName:'',items:[newLine(s)],disc:0,paid:'',notes:''};invPid=+p.id}return VInvNew()}]};
  const m=MAP[PD.k];if(!m)return '';
  const d=patDiscTxt(s,p.id);
@@ -7612,6 +7674,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
    +(canAct('collect')?'<button class="add" onclick="go(\'patacc-'+p.id+'\')">💵 تحصيل</button>':'')
    +(canAct('collect')?'<button class="add grey" onclick="patDraw(\'prepay\','+p.id+')">💳 دفعة مقدمة</button>':'')
    +'<button class="add grey" onclick="go(\'patacc-'+p.id+'\')">🧾 حساب المريض</button>'
+   +'<button class="add grey" onclick="patDraw(\'ledger\','+p.id+')">📒 دفتر الحساب</button>'
    +'<button class="add grey" onclick="patPrintLast('+p.id+')">🖨 طباعة آخر فاتورة</button>'
    +'</div>'
    +'<div class=abg><span class=abg-h>إداري</span>'
@@ -7745,6 +7808,36 @@ function examFeeFor(s,clinicId,doctorId){
  return {price:price,name:pick?pick.name:'كشف',svc:pick?+pick.id:0,has:!!pick||!!(doc&&+doc.fee>0)};
 }
 window.examFeeFor=examFeeFor;
+/* 0.36.149: مين يقدر يعدّل قائمة الأسعار — المدير أو اللي عنده شاشة الإعدادات */
+const canEditPrices=()=>{try{return isAdmin()||canPage('settings')}catch(e){return false}};
+/* 0.36.149: تعديل سعر البند وقت التحميل — للفاتورة الحالية بس، مفتوح افتراضيًا ويقدر المدير يقفله */
+const canPriceOverride=()=>{try{const c=(store().cfg||{});return c.priceOverride!==false}catch(e){return true}};
+window.canEditPrices=canEditPrices;window.canPriceOverride=canPriceOverride;
+function priceReqAdd(pid,clinic,appt){
+ try{
+  const s=store();
+  s.apprReq=s.apprReq||[];
+  s.apprReq.push({id:nid(s,'apprReq'),kind:'price',clinic:+clinic||0,patient:+pid||0,appt:+appt||0,
+   date:TODAY(),at:NOWT(),by:(curUser()||{}).name||(curUser()||{}).u||'',status:'pending'});
+  save(s);
+  AUD('add','طلب سعر',+pid,'سعر كشف ناقص — '+(clinicName(s,clinic)||'عيادة'));
+  toast('اتبعت للمدير — هيظهر في شاشة الأسعار');
+ }catch(e){toast('مش قادر أسجل الطلب')}
+}
+window.priceReqAdd=priceReqAdd;
+window.priceReqFix=id=>{
+ const s=store(),r=(s.apprReq||[]).find(x=>+x.id===+id);if(!r)return;
+ const sv=(s.services||[]).find(x=>!x.deleted&&+x.clinic===+r.clinic&&/كشف|استشار/.test(String(x.cat||'')+' '+String(x.name||'')))
+  ||(s.services||[]).find(x=>!x.deleted&&+x.clinic===+r.clinic);
+ if(sv){const el=document.querySelector('input[onchange*="srvPrice('+sv.id+',"]');if(el){el.scrollIntoView({block:'center'});try{el.focus();el.select()}catch(e){}return toast('عدّل سعر «'+sv.name+'» هنا')}}
+ toast('مفيش بند كشف مربوط بالعيادة دي — ضيفه من الجدول تحت')};
+function priceReqResolve(s,clinicId){
+ try{
+  let n=0;
+  (s.apprReq||[]).forEach(r=>{if(r.kind==='price'&&r.status==='pending'&&(!clinicId||+r.clinic===+clinicId)){r.status='done';r.doneAt=NOWT();n++}});
+  return n;
+ }catch(e){return 0}
+}
 window.newInvFor=pid=>{invDraft=null;invPid=+pid;invBack=0;go('inv-new')};
 /* 0.36.117: من كارت «تم الكشف» — فاتورة جاهزة ببنود الكشف + الخدمات غير المفوترة، والرجوع لملف المريض بعد الحفظ */
 window.invFromVisit=apptId=>{
@@ -8063,11 +8156,21 @@ window.apptDone=id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
    a.status='done';a.doneAt=NOWT();a.noFee=1;a.noFeeAt=NOWT();save(s);render();
    try{AUD('edit','حجز',a.id,'كشف بدون تحميل — سعر الكشف غير محدد: '+_cn)}catch(e){}
    try{
-    if(!hasSwal()){alert('الكشف اتسجل بدون تحميل. سعر الكشف غير محدد لـ'+_cn+' — حدّده من شاشة الخدمات والأسعار أو احمّل الخدمة يدويًا من ملف المريض.');}
-    else SA().fire({icon:'warning',title:'سعر الكشف غير محدد',
-     html:'الكشف اتسجل للمريض <b>بدون تحميل</b>.<br>سعر الكشف غير محدد لعيادة <b>'+esc(_cn)+'</b> — حدّده من شاشة «الخدمات والأسعار» أو احمّل الخدمة يدويًا من ملف المريض.',
-     showCancelButton:true,confirmButtonText:'افتح شاشة الأسعار',cancelButtonText:'لاحقًا'})
-     .then(r=>{if(r.isConfirmed)go('settings')});
+    const _canP=canEditPrices();
+    if(!hasSwal()){
+     alert('الكشف اتسجل بدون تحميل. سعر الكشف غير محدد لـ'+_cn+(_canP?' — حدّده من شاشة الخدمات والأسعار.':' — كلّم المدير يحدده، أو احمّل خدمة بسعر من قائمة الأسعار.'));
+    } else if(_canP){
+     SA().fire({icon:'warning',title:'سعر الكشف غير محدد',
+      html:'الكشف اتسجل للمريض <b>بدون تحميل</b>.<br>سعر الكشف غير محدد لعيادة <b>'+esc(_cn)+'</b> — حدّده من شاشة «الخدمات والأسعار» أو احمّل الخدمة يدويًا من ملف المريض.',
+      showCancelButton:true,confirmButtonText:'افتح شاشة الأسعار',cancelButtonText:'لاحقًا'})
+      .then(r=>{if(r.isConfirmed)go('settings-price')});
+    } else {
+     SA().fire({icon:'warning',title:'سعر الكشف غير محدد',
+      html:'سعر الكشف غير محدد لعيادة <b>'+esc(_cn)+'</b> — كلّم المدير يحدده.<br>'
+       +'<small>الكشف اتسجل بدون تحميل. تقدر تحمّل خدمة بسعر من قائمة الأسعار، أو تسجل دفعة مقدمة / خدمة على الحساب.</small>',
+      showDenyButton:true,showCancelButton:true,confirmButtonText:'حمّل الخدمة يدويًا',denyButtonText:'إبلاغ المدير',cancelButtonText:'لاحقًا'})
+      .then(r=>{if(r.isConfirmed){patDraw('chg',+a.patient)}else if(r.isDenied){priceReqAdd(+a.patient,a.clinic,a.id)}});
+    }
    }catch(e){}
    return;
   }
@@ -8095,6 +8198,8 @@ window.apptCancel=async id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)
 
 /* ===== الفواتير ===== */
 let invMonth=TODAY().slice(0,7), invQ='', invSt='', invDraft=null, invPid=null, invBack=0;
+/* 0.36.149: سعر بند الخدمة — سعر القائمة والخدمة المختارة (لتسجيل أي تعديل) */
+let chgCatPrice=0, chgSvc=0;
 function VInvoices(){const s=store();
  const q=invQ.trim().toLowerCase();
  let list=s.invoices.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
@@ -10598,6 +10703,41 @@ function printWardReport(){const s=store(),m=repMonth,r=accRange(m);
 
 /* ===== الإعدادات ===== */
 function quickBkPanel(){return '<div class=panel><b>💾 نسخة احتياطية</b><p class=hint>اضغط الزرار ينزّل ملف نسخة كاملة على الجهاز اللي إنت قاعد عليه (مش على السيرفر) — احفظه على فلاشة أو مكان آمن.</p><button class="add sm" onclick="quickBackup()">💾 اعمل نسخة احتياطية الآن</button></div>';}
+/* 0.36.149: تقرير تعديلات الأسعار — كل بند اتغيّر سعره وقت التحميل: مين/امتى/القديم/الجديد/السبب */
+function VPriceEdits(){const s=store(),m=repMonth;
+ const rows=[];
+ (s.charges||[]).filter(c=>c&&c.priceEdit&&!c.canceled).forEach(c=>{
+  const p=pat(s,c.patient)||{};
+  rows.push({date:String(c.date||''),patient:p.name||('#'+c.patient),no:p.no||'',desc:c.desc||c.kind||'',
+   from:+c.priceEdit.from||0,to:+c.priceEdit.to||0,by:c.priceEdit.by||'',at:c.priceEdit.at||'',why:c.priceEdit.why||''});
+ });
+ const inM=rows.filter(r=>!m||String(r.date).slice(0,7)===m).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const diff=r2(inM.reduce((t,r)=>t+(r.to-r.from),0));
+ let h='<div class=mtop><h3>✍ تعديلات الأسعار</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
+ h+='<div class=cards><div class=card><small>عدد التعديلات</small><b>'+inM.length+'</b></div>'
+  +'<div class=card><small>فرق السعر (ج)</small><b class="'+(diff<0?'over':'')+'">'+num(diff)+'</b></div></div>';
+ h+='<div class=quick><button class="add" onclick="priceEditsPrint()">'+ICO.printer+' طباعة A4</button>'
+  +'<button class="add grey" onclick="go(\'settings\')">رجوع</button></div>';
+ h+='<table class=ptbl><tr><th>التاريخ</th><th>المريض</th><th>البند</th><th>سعر القائمة</th><th>السعر المستخدم</th><th>الفرق</th><th>الموظف</th><th>السبب</th></tr>'
+  +(inM.length?inM.map(r=>'<tr><td dir=ltr>'+esc(fdate(r.date))+'</td><td>'+esc(r.patient)+' <small class=hint>'+esc(r.no)+'</small></td>'
+    +'<td>'+esc(r.desc)+'</td><td>'+num(r.from)+'</td><td><b>'+num(r.to)+'</b></td>'
+    +'<td class="'+(r.to<r.from?'over':'')+'">'+num(r2(r.to-r.from))+'</td><td>'+esc(r.by)+' <small class=hint dir=ltr>'+esc(r.at||'')+'</small></td><td>'+esc(r.why||'—')+'</td></tr>').join('')
+   :'<tr><td colspan=8 class=hint>مفيش تعديلات في الفترة دي.</td></tr>')
+  +'</table>';
+ return h}
+window.priceEditsPrint=()=>{
+ const s=store(),m=repMonth,rows=[];
+ (s.charges||[]).filter(c=>c&&c.priceEdit&&!c.canceled).forEach(c=>{
+  if(m&&String(c.date||'').slice(0,7)!==m)return;
+  const p=pat(s,c.patient)||{};
+  rows.push([fdate(c.date),esc(p.name||('#'+c.patient)),esc(c.desc||c.kind||''),{html:num(+c.priceEdit.from||0)},
+   {html:num(+c.priceEdit.to||0)},{html:num(r2((+c.priceEdit.to||0)-(+c.priceEdit.from||0)))},esc(c.priceEdit.by||''),esc(c.priceEdit.why||'—')]);
+ });
+ accPrint(PRINT.doc({title:'تقرير تعديلات الأسعار',sub:'شهر '+mname(m),
+  meta:['التاريخ : '+fdate(TODAY()),'عدد التعديلات : '+rows.length],
+  body:(rows.length?PRINT.tbl([{t:'التاريخ'},{t:'المريض'},{t:'البند'},{t:'سعر القائمة'},{t:'السعر المستخدم'},{t:'الفرق'},{t:'الموظف'},{t:'السبب'}],rows):'<p class=hint>لا توجد تعديلات.</p>'),
+  signs:['الحسابات','مدير المستشفى']}),'تعديلات الأسعار');
+};
 function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  const _quickBk=quickBkPanel();
  const _adminLink=(curUser()&&curUser().role==='dev')?'<div class=panel style="border-color:#B42318"><b>🔐 GAMA SOLUTIONS</b><p class=hint>إعدادات النظام الحساسة (الإيميل، السحابة، السيرفر، التحديث، التشفير) — للمطور فقط.</p><button class="add sm" onclick="go(\'devset\')">افتح إعدادات المطور</button></div>':'';
@@ -10679,7 +10819,20 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<select name=clinic style="max-width:130px"><option value=0>كل العيادات</option>'+(s.clinics||[]).map(cl=>'<option value="'+cl.id+'">'+esc(cl.name)+'</option>').join('')+'</select>'
  +'<select name=cc><option value=0>مركز التكلفة</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
  +'<input name=price type=number min=0 step=0.01 placeholder="السعر" style="max-width:110px">'
- +'<input name=vat type=number min=0 max=100 step=0.01 placeholder="ضريبة %" style="max-width:90px"><button class=add>＋ أضف خدمة</button></form></div>';
+ +'<input name=vat type=number min=0 max=100 step=0.01 placeholder="ضريبة %" style="max-width:90px"><button class=add>＋ أضف خدمة</button></form>'
+ +(()=>{const pq=(s.apprReq||[]).filter(r=>r.kind==='price'&&r.status==='pending');
+   if(!pq.length)return '';
+   return '<div style="border:1px solid #B42318;border-radius:10px;padding:8px;margin:10px 0"><b style="color:#B42318">⚠ طلبات سعر ناقص ('+pq.length+')</b>'
+    +'<p class=hint>الاستقبال بلّغ إن سعر الكشف مش محدد. حدّد السعر من الجدول فوق والطلب هيتشال لوحده.</p>'
+    +pq.slice(0,10).map(r=>'<div class=invrow><span class=no>'+fdate(r.date)+'</span><span class=m><b>'+esc(clinicName(s,r.clinic)||'عيادة')+'</b><br><small>'
+      +esc(r.by||'')+' · '+esc(r.at||'')+(r.patient?' · '+esc((pat(s,r.patient)||{}).name||''):'')+'</small></span>'
+      +'<button class="add sm grey" onclick="priceReqFix('+r.id+')">حدّد السعر</button></div>').join('')+'</div>'})()
+ +'<hr style="margin:12px 0;border:0;border-top:1px solid var(--line)">'
+ +'<b>✍ تعديل سعر البند وقت التحميل</b>'
+ +'<p class=hint>مفتوح افتراضيًا: الاستقبال يقدر يكتب سعر البند للفاتورة اللي بيحمّلها. التعديل <b>للفاتورة دي بس</b> — ما بيلمسش قائمة الأسعار. كل تعديل بيتسجل باسم الموظف والوقت والسبب ويظهر في تقرير «تعديلات الأسعار».</p>'
+ +'<form class=inl onsubmit="priceOnInvSave(event)"><label class=fl><input type=checkbox name=on '+(((s.cfg||{}).priceOverride!==false)?'checked':'')+'> السماح للاستقبال بتعديل سعر البند وقت التحميل</label>'
+ +'<button class=add>حفظ</button></form>'
+ +'<div class=fbtns><button class="add sm grey" onclick="go(\'price-edits\')">'+ICO.printer+' تقرير تعديلات الأسعار</button></div></div>';
  h+='<h3>🤝 أسعار الجهات (التعاقد)</h3><div class=panel>'
  +'<p class=hint>سعر المريض النهائي = الأقل بين سعر القائمة وتعريفة جهته. الجدول ده للعرض — التعريفة بتتعدل من شاشة الجهات.</p>'
  +(()=>{const py=(s.payers||[]).filter(x=>!x.deleted);
@@ -10765,13 +10918,22 @@ window.srvAdd=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.t
  const _sv={name,price:r2(f.price),cat:String(f.cat||'').trim()};
  if(_isExamSvc(_sv)&&!(+_sv.price>0))return warn('بند الكشف/الاستشارة لازم يكون له سعر أكبر من صفر — من غيره «تم الكشف» مش هيعرف يعمل فاتورة.','سعر الكشف');
  s.services.push({id:nid(s,'services'),name,price:r2(f.price),cat:String(f.cat||'').trim(),clinic:+f.clinic||0,cc:+f.cc||0,vat:(f.vat===''||f.vat==null)?'':Math.max(0,Math.min(100,+f.vat||0))});
- AUD('add','خدمة',0,name+' — '+num(r2(f.price)));save(s);render();toast('اتضافت الخدمة')};
+ AUD('add','خدمة',0,name+' — '+num(r2(f.price)));
+ const _rq=(r2(f.price)>0)?priceReqResolve(s,+f.clinic||0):0;
+ save(s);render();toast('اتضافت الخدمة'+(_rq?' — اتشال '+_rq+' طلب سعر ناقص':''))};
 /* 0.36.148: بند الكشف/الاستشارة ماينفعش سعره صفر — ده السعر اللي بيتحوّل لفاتورة تلقائي */
 const _isExamSvc=x=>/كشف|استشار/.test(String((x&&x.cat)||'')+' '+String((x&&x.name)||''));
+window.priceOnInvSave=e=>{e.preventDefault();if(!isAdmin()&&!canPage('settings'))return toast('ليست لديك صلاحية');
+ const s=store(),f=Object.fromEntries(new FormData(e.target));
+ s.cfg=s.cfg||{};s.cfg.priceOverride=!!f.on;
+ try{AUD('edit','إعداد',0,'تعديل سعر البند وقت التحميل: '+(s.cfg.priceOverride?'مسموح':'مقفول'))}catch(x){}
+ save(s);render();toast(s.cfg.priceOverride?'الاستقبال يقدر يعدّل سعر البند':'تعديل سعر البند مقفول — من قائمة الأسعار بس')};
 window.srvPrice=(id,v)=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!sv)return;
  const n=r2(+String(v).replace(/[^0-9.]/g,'')||0);
  if(_isExamSvc(sv)&&!(n>0)){warn('سعر بند «'+sv.name+'» لازم يكون أكبر من صفر — البند ده هو سعر الكشف اللي بيتحوّل لفاتورة تلقائي عند «تم الكشف».','سعر الكشف');render();return}
- sv.price=n;AUD('edit','خدمة',sv.id,'سعر '+sv.name+' = '+num(sv.price));save(s);toast('اتغير السعر')};
+ sv.price=n;AUD('edit','خدمة',sv.id,'سعر '+sv.name+' = '+num(sv.price));
+ const _rq=(n>0)?priceReqResolve(s,sv.clinic||0):0;
+ save(s);render();toast('اتغير السعر'+(_rq?' — اتشال '+_rq+' طلب سعر ناقص':''))};
 function vatPanel(s){const vc=vatCfg(s);
  return '<h3>🧾 ضريبة القيمة المضافة</h3><div class=panel>'
  +'<p class=hint>مقفولة افتراضيًا — لا توجد أي ضريبة بتتحسب على أي فاتورة وهي مقفولة. لو تم تسجيل المستشفى في الضريبة، افتحها وحدد النسبة، وستظهر كسطر في الفاتورة والتقارير. الفواتير القديمة لا تتأثر، ويمكن تحديد نسبة مختلفة لأي صنف أو خدمة.</p>'
@@ -11347,7 +11509,19 @@ function VAcc(){const s=store(),m=repMonth,r=accRange(m);
  const L=ledger(s),inM=L.filter(e=>e.date>=r.from&&e.date<=r.to);
  let h='<div class=mtop><h3>🧮 الحسابات والأرباح</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
  h+=_pendHTML;
- h+=periodsPanel(s);
+ /* 0.36.149: داشبورد اليوم — مدفوعات ومصروفات وصافي */
+ {const _td=TODAY();
+  const _cin=cashIn(s,_td);
+  const _expT=r2((s.expenses||[]).filter(e=>String(e.date||'').slice(0,10)===_td&&e.approved!==false).reduce((t,e)=>t+(+e.amt||0),0));
+  const _invT=(s.invoices||[]).filter(v=>String(v.date||'').slice(0,10)===_td&&!v.canceled&&!v.deleted).length;
+  const _netT=r2(_cin.net-_expT);
+  h+='<div class=cards>'
+   +'<div class=card><small>مدفوعات اليوم</small><b>'+num(_cin.net)+'</b><small class=hint>داخل '+num(_cin.gross)+' · مرتجعات '+num(_cin.refunds)+'</small></div>'
+   +'<div class="card"><small>مصروفات اليوم</small><b class="'+(_expT?'over':'')+'">'+num(_expT)+'</b></div>'
+   +'<div class=card><small>صافي اليوم</small><b class="'+(_netT<0?'over':'')+'">'+num(_netT)+'</b></div>'
+   +'<div class=card><small>فواتير اليوم</small><b>'+_invT+'</b></div>'
+   +'<div class=card><small>دفعات مقدمة اليوم</small><b>'+num(_cin.prepay)+'</b></div></div>';
+ }
  const _seenNm={},_dupNm=[];
  (s.accounts||[]).forEach(a=>{const k=String(a.name||'').trim();if(!k)return;
   if(_seenNm[k])_dupNm.push(k+' ('+_seenNm[k]+' · '+a.code+')');else _seenNm[k]=a.code});
@@ -11371,6 +11545,7 @@ function VAcc(){const s=store(),m=repMonth,r=accRange(m);
   +'<button class="add qbtn2 grey" onclick="go(\'books-check\')">🔍 فحص الدفاتر</button>'
   +'<button class="add qbtn2 grey" onclick="go(\'acc-aging\')">⏳ أعمار الديون</button>'
   +(canAct('jrnlNew')?'<button class="add qbtn2" onclick="go(\'acc-entry\')">＋ تسوية يدوية</button>':'')+'</div>';
+ h+=periodsPanel(s);
  h+='<div class=sec><h3>آخر التسويات المحاسبية — '+fdate(r.from)+' إلى '+fdate(r.to)+'</h3><p class=hint>عدد التسويات في الفترة: '+inM.length+' — كلها مولّدة أوتوماتيك من الفواتير والتحصيل والمصاريف والمرتبات والمشتريات والسلف.</p>';
  h+='<table class=ptbl><tr><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th></th></tr>'
   +inM.slice(-15).reverse().map(e=>'<tr><td>'+fdate(e.date)+'</td><td>'+esc(e.desc)+'</td><td>'+num(e.dr)+'</td><td>'+num(e.cr)+'</td><td>'+(e.src.startsWith('man:')&&canAct('jrnlDel')?'<button class=x onclick="jrnlDel('+e.src.slice(4)+')">✕</button>':'')+'</td></tr>').join('')
@@ -13164,13 +13339,28 @@ function VChgForm(pid){const s=store(),p=pat(s,pid);
  return '<div class=crumb><a href="#" onclick="go(\'patacc-'+pid+'\');return false">← حساب المريض</a></div>'
  +'<form class=fcard onsubmit="chgSave(event,'+pid+')"><h3>خدمة على حساب '+esc(p.name)+'</h3>'
  +'<label>نوع الخدمة<select name=kind>'+CHG_KINDS.map(k=>'<option>'+k+'</option>').join('')+'</select></label>'
+ +(()=>{const svs=(s.services||[]).filter(x=>!x.deleted&&+x.price>0);
+   return svs.length?'<label>من قائمة الأسعار (اختياري)<select onchange="chgPick(this.value)"><option value="">— اختر خدمة بسعر —</option>'
+    +svs.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' — '+num(+x.price)+' ج</option>').join('')+'</select></label>':''})()
  +'<label>البيان<input name=desc required placeholder="مثال: يوم إقامة / عملية استئصال المرارة"></label>'
  +'<label>العدد<input name=qty type=number step=0.01 min=0.01 value=1></label>'
- +'<label>سعر الوحدة (ج)<input name=price type=number step=0.01 min=0 value=0></label>'
+ +'<label>سعر الوحدة (ج)<input name=price id=chgPrice type=number step=0.01 min=0 value="'+(chgCatPrice||0)+'"'
+   +((canEditPrices()||canPriceOverride())?'':' readonly title="السعر من قائمة الأسعار — طلب تعديله من المدير"')+'></label>'
+ +'<label>سبب تعديل السعر (اختياري)<input name=why placeholder="مثال: اتفاق مع المريض / سعر خاص"></label>'
+ +((chgCatPrice>0)?'<div class=hint>سعر القائمة: <b>'+num(chgCatPrice)+' ج</b> — لو غيّرته، التغيير للفاتورة دي بس ومش بيلمس قائمة الأسعار.</div>':'')
  +'<label>التاريخ<input name=date type=date value="'+TODAY()+'"></label>'
  +'<label>ملاحظات<input name=notes></label>'
  +'<div class=fbtns><button class=add>تحميل على حساب المريض (بدون دفع)</button>'
  +'<button class="add grey" type=button onclick="go(\'patacc-'+pid+'\')">رجوع</button></div></form>'}
+window.chgPick=v=>{
+ const s=store(),sv=(s.services||[]).find(x=>+x.id===+v);if(!sv)return;
+ const f=document.querySelector('.pdr-box form')||document.querySelector('form.fcard');
+ if(!f)return;
+ const d=f.querySelector('[name=desc]');if(d)d.value=sv.name;
+ const pr=f.querySelector('[name=price]');if(pr)pr.value=(+sv.price||0);
+ chgCatPrice=+sv.price||0;chgSvc=+sv.id||0;
+ try{const k=f.querySelector('[name=kind]');if(k&&/كشف|استشار/.test(String(sv.cat||'')))k.value='كشف'}catch(e){}
+};
 window.chgSave=(e,pid)=>{e.preventDefault();if(!canAct('chargeAdd'))return noPerm('chargeAdd');
  if(dayLocked(store(),TODAY()))return warn(lockedMsg(TODAY()),'اليوم مقفول');
  const s=store(),f=Object.fromEntries(new FormData(e.target));
@@ -13178,6 +13368,16 @@ window.chgSave=(e,pid)=>{e.preventDefault();if(!canAct('chargeAdd'))return noPer
  const c={id:nid(s,'charges'),patient:+pid,date:f.date||TODAY(),kind:f.kind||'أخرى',
   desc:String(f.desc||'').trim(),qty,price,net:r2(qty*price),invId:0,
   notes:String(f.notes||'').trim(),by:(curUser()||{}).name||(curUser()||{}).u||''};
+ /* 0.36.149: تعديل سعر بند = للفاتورة دي بس + يتسجل مين وامتى والقديم والجديد والسبب */
+ try{
+  const _cat=+chgCatPrice||0;
+  if(_cat>0&&Math.abs(r2(price)-r2(_cat))>0.001){
+   if(!canEditPrices()&&!canPriceOverride())return warn('تعديل سعر البند مقفول — كلّم المدير يعدّل السعر في قائمة الأسعار.','سعر البند');
+   c.priceEdit={from:r2(_cat),to:r2(price),by:c.by,at:NOWT(),date:c.date,why:String(f.why||'').trim(),svc:+chgSvc||0};
+   AUD('edit','سعر بند',pid,'سعر «'+c.desc+'» من '+num(_cat)+' إلى '+num(price)+' ج'+(c.priceEdit.why?' — '+c.priceEdit.why:''));
+  }else if(String(f.why||'').trim()&&!(price>0)){return warn('سعر الوحدة لازم يكون أكبر من صفر','سعر الوحدة')}
+ }catch(e){}
+ chgCatPrice=0;chgSvc=0;
  /* 0.36.84: بند الإقامة اليدوي بيتعلّم على التنويم النشط لكي مايتحسبش مرتين */
  if(String(c.kind)==='إقامة'){const _ad=(s.admissions||[]).filter(x=>+x.patient===+pid&&x.status==='active')
   .sort((a,b)=>String(b.dateIn||'').localeCompare(String(a.dateIn||'')))[0];if(_ad)c.adm=_ad.id}
