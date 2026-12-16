@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.151';
+const APP_VER='0.36.152';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -7523,6 +7523,49 @@ function patTimeline(s,p){
   +(x.go?'<button class="add sm grey" onclick="go(\''+x.go+'\')">عرض</button>':'')+'</div>').join('')+'</div></div>';
  return h;
 }
+/* 0.36.152: جداول الأطباء والشيفتات — شرائح جاهزة بدل وقت حر */
+const DAY_AR=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function docSched(d){
+ d=d||{};
+ const days=Array.isArray(d.days)&&d.days.length?d.days:[0,1,2,3,4,5,6];
+ const from=/^\d{2}:\d{2}$/.test(String(d.from||''))?d.from:'09:00';
+ const to=/^\d{2}:\d{2}$/.test(String(d.to||''))?d.to:'14:00';
+ const slot=Math.max(5,Math.min(120,+d.slot||20));
+ const off=Array.isArray(d.off)?d.off:[];
+ return {days,from,to,slot,off,maxDay:+d.maxDay||0};
+}
+function docWorks(s,docId,dateStr){
+ const d=(s.doctors||[]).find(x=>+x.id===+docId);if(!d)return false;
+ const sc=docSched(d);
+ if(sc.off.indexOf(String(dateStr))>=0)return false;
+ const wd=new Date(String(dateStr)+'T00:00:00').getDay();
+ return sc.days.indexOf(wd)>=0;
+}
+function docSlots(s,docId,dateStr,opts){
+ opts=opts||{};
+ const d=(s.doctors||[]).find(x=>+x.id===+docId);if(!d)return [];
+ const sc=docSched(d);
+ if(!docWorks(s,docId,dateStr))return [];
+ const taken={};
+ (s.appts||[]).filter(a=>+a.doctor===+docId&&String(a.date)===String(dateStr)&&a.status!=='cancelled')
+  .forEach(a=>{taken[String(a.time||'').slice(0,5)]=1});
+ const nowMin=(()=>{const n=new Date();return n.getHours()*60+n.getMinutes()})();
+ const toM=t=>{const m=String(t||'0:0').split(':');return (+m[0]||0)*60+(+m[1]||0)};
+ const pad=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ const out=[];
+ for(let t=toM(sc.from);t+sc.slot<=toM(sc.to);t+=sc.slot){
+  const hh=pad(t);
+  if(taken[hh])continue;
+  if(!opts.includePast&&String(dateStr)===TODAY()&&t<=nowMin)continue;
+  out.push(hh);
+ }
+ if(sc.maxDay>0){
+  const cnt=(s.appts||[]).filter(a=>+a.doctor===+docId&&String(a.date)===String(dateStr)&&a.status!=='cancelled').length;
+  if(cnt>=sc.maxDay)return [];
+ }
+ return out;
+}
+window.docSched=docSched;window.docSlots=docSlots;window.docWorks=docWorks;
 function patBookForm(s,p){
  const cls=(s.clinics||[]).filter(c=>!c.deleted);
  if(!cls.length)return '<p class=hint>مفيش عيادات مسجلة — ضيف عيادة من الإعدادات الأول.</p>';
@@ -7536,12 +7579,31 @@ function patBookForm(s,p){
   :'<div class=pdr-hint>سعر الكشف: <b>'+num(fx.price||0)+' ج</b> · '+(fx.name?esc(fx.name):'كشف')+'</div>')
   +'<form class=fcard onsubmit="bookSave(event)">'
   +'<label>العيادة<select onchange="patBookClinic(this.value)">'+cls.map(c=>'<option value="'+c.id+'" '+(+c.id===+cl.id?'selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label>'
-  +'<label>الطبيب<select name=doctor><option value=0>— بدون تحديد —</option>'+docs.map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join('')+'</select></label>'
-  +'<label>الوقت<input name=time type=time lang="en-GB" value="'+NOWT()+'"></label>'
+  +'<label>الطبيب<select name=doctor onchange="patBookDoc(this.value)"><option value=0>— بدون تحديد —</option>'+docs.map(d=>'<option value="'+d.id+'" '+(+bookDoc===+d.id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'
+  +(()=>{
+    const did=+bookDoc||0;
+    if(!did)return '<div class=hint>اختار الطبيب الأول عشان تظهر المواعيد المتاحة.</div>';
+    if(!docWorks(s,did,TODAY()))return '<div class="pdr-hint over">د. '+esc(docName(s,did))+' مش شغال النهارده ('+DAY_AR[new Date(TODAY()+'T00:00:00').getDay()]+') — اختار طبيب تاني من نفس العيادة.</div>';
+    const sl=docSlots(s,did,TODAY());
+    if(!sl.length){
+     const oth=docs.filter(d=>+d.id!==did).map(d=>({d,sl:docSlots(s,d.id,TODAY())})).filter(x=>x.sl.length);
+     return '<div class="pdr-hint over">مفيش مواعيد متاحة لـ'+esc(docName(s,did))+' النهارده — الشيفت خلص أو محجوز بالكامل.</div>'
+      +(oth.length?'<div class=suggest><b>متاح مع:</b> '+oth.slice(0,3).map(x=>esc(docName(s,x.d.id))+' <b dir=ltr>'+x.sl[0]+'</b>').join(' · ')+'</div>':'');
+    }
+    const others=docs.filter(d=>+d.id!==did).map(d=>({d,sl:docSlots(s,d.id,TODAY())})).filter(x=>x.sl.length);
+    const sug=others.length?('<div class=suggest><b>متاح مع دكاترة تانية في نفس العيادة:</b> '
+      +others.slice(0,3).map(x=>esc(docName(s,x.d.id))+' <b dir=ltr>'+x.sl[0]+'</b>').join(' · ')+'</div>'):'';
+    return '<div class=slots><div class=slots-h>المواعيد المتاحة — '+esc(docName(s,did))+'</div><div class=slots-g>'
+      +sl.map(t=>'<button type=button class="slot'+(String(bookTime||'')===t?' on':'')+'" onclick="patBookSlot(\''+t+'\')">'+t+'</button>').join('')
+      +'</div>'+sug+'</div>';
+  })()
+  +'<input type=hidden name=time value="'+esc(bookTime||'')+'">'
   +'<label>ملاحظات<input name=notes placeholder="اختياري"></label>'
   +'<div class=fbtns><button class=add>حجز</button>'
   +'<button class="add grey" type=button onclick="patDrawClose()">إلغاء</button></div></form>';
 }
+window.patBookDoc=v=>{bookDoc=+v||0;bookTime='';if(PD)bookPid=+PD.pid;bookMode=true;render()};
+window.patBookSlot=t=>{bookTime=String(t||'');if(PD)bookPid=+PD.pid;bookMode=true;render()};
 window.patBookClinic=v=>{qClinic=+v;if(PD)bookPid=+PD.pid;bookMode=true;render()};
 /* 0.36.147: طباعة فاتورة/إيصال من ملف المريض من غير ما تسيبه — بتفتح في تاب جديد */
 window.patPrintLast=pid=>{
@@ -8008,7 +8070,7 @@ function VQueue(){const s=store();
  h+='<div class=sec><h3>🔔 بياناته ('+called.length+')</h3>'
   +(called.length?called.map(a=>{const pp=pat(s,a.patient);
    return '<div class="qrow called"><span class=qno>#'+esc(a.no)+'</span><span class=m><b>'+esc(pp?pp.name:'')+'</b><br><small>'+esc(a.time||'')+(a.doctor?' · '+esc(docName(s,a.doctor)):'')+'</small></span>'
-   +'<button class="add sm" onclick="apptDone('+a.id+')">✅ تم الكشف</button><button class="x" onclick="apptCancel('+a.id+')">✕</button></div>'}).join('')
+   +'<button class="add sm" onclick="apptDone('+a.id+')">✅ تم الكشف</button><button class="add sm grey" onclick="apptCancel('+a.id+')">🚫 إلغاء</button></div>'}).join('')
   :'<p class=hint>لا توجد حد بياناته الآن.</p>')+'</div>';
  h+='<div class=sec><h3>⏳ مستنيين ('+waiting.length+')</h3>'
   +(waiting.length?'<button class="add qnext" onclick="callNext()">🔔 استدعاء الذي بعده</button>'
@@ -8017,7 +8079,7 @@ function VQueue(){const s=store();
     +(a.notes?'<br><small>'+esc(a.notes)+'</small>':'')+'<br><small>'+esc(a.time||'')+(a.doctor?' · '+esc(docName(s,a.doctor)):'')+'</small></span>'
     +'<button class="add sm" onclick="apptCall('+a.id+')">استدعاء</button>'
     +'<button class="add sm grey" onclick="go(\'patient-'+a.patient+'\')">الملف</button>'
-    +'<button class="x" onclick="apptCancel('+a.id+')">✕</button></div>'}).join('')
+    +'<button class="add sm grey" onclick="apptCancel('+a.id+')">🚫 إلغاء</button></div>'}).join('')
    :'<p class=hint>لا توجد حد مستني.</p>')+'</div>';
  if(done.length)h+='<div class=sec><h3>✅ تم الكشف ('+done.length+')</h3>'
   +done.map(a=>{const pp=pat(s,a.patient);return '<div class="qrow done"><span class=qno>#'+esc(a.no)+'</span><span class=m><b>'+esc(pp?pp.name:'')+'</b><br><small>'+esc(a.time||'')+'</small></span>'
@@ -8220,7 +8282,17 @@ window.bookSave=ev=>{ev.preventDefault();if(!bookPid)return;
  const cl=+qClinic,date=TODAY();
  const no=todayAppts(s,cl).reduce((mx,a)=>Math.max(mx,+a.no||0),0)+1;
  const _fx=examFeeFor(s,cl,+f.doctor||0);
- const a={id:nid(s,'appts'),no:String(no),patient:+bookPid,clinic:cl,doctor:+f.doctor||0,date,time:f.time||NOWT(),
+ const _doc=+f.doctor||0,_time=String(f.time||'').trim();
+ if(_time&&String(date)===TODAY()&&_time<=NOWT())return warn('الميعاد ده عدّى وقته ('+_time+'). اختار ميعاد جاي من الشرائح المتاحة.','ميعاد عدّى');
+ if(_doc&&_time){
+  const sl=docSlots(s,_doc,date,{includePast:true});
+  if(docWorks(s,_doc,date)&&sl.indexOf(_time)<0){
+   const clash=(s.appts||[]).some(x=>+x.doctor===_doc&&String(x.date)===date&&String(x.time||'').slice(0,5)===_time&&x.status!=='cancelled');
+   return warn(clash?docName(s,_doc)+' محجوز في الميعاد ده — اختار ميعاد تاني.':'الميعاد '+_time+' مش من شيفت '+docName(s,_doc)+' — اختار من الشرائح المتاحة.',clash?'ميعاد محجوز':'خارج الشيفت');
+  }
+  if(!docWorks(s,_doc,date))return warn(docName(s,_doc)+' مش شغال النهارده — اختار طبيب تاني أو يوم تاني.','إجازة');
+ }
+ const a={id:nid(s,'appts'),no:String(no),patient:+bookPid,clinic:cl,doctor:+f.doctor||0,date,time:_time||NOWT(),
   status:'waiting',notes:String(f.notes||'').trim(),by:(curUser()||{}).u||'',created:Date.now(),
   fee:+_fx.price||0,feeName:_fx.name||'كشف',feeSvc:+_fx.svc||0};
  s.appts.push(a);save(s);
@@ -8280,8 +8352,12 @@ window.apptDone=id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
  a.status='done';a.doneAt=NOWT();save(s);render();
  toast('تم الكشف — اتولدت فاتورة '+num(a.fee)+' ج')};
 window.apptCancel=async id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
- if(!(await ask('سيُلغى الحجز.','إلغاء الحجز؟','الغي')))return;
- a.status='cancelled';a.cancelledAt=NOWT();save(s);render()};
+ if(!(await ask('هيتلغى حجز '+((pat(s,a.patient)||{}).name||'')+' الساعة '+String(a.time||'')+'. تقدر تكتب سبب الإلغاء بعد كده (اختياري).','إلغاء الحجز؟','الغي الحجز')))return;
+ let why='';
+ try{const v=await prompt2('سبب الإلغاء (اختياري)',a.cancelReason||'');if(v!==null)why=String(v||'').trim()}catch(e){}
+ a.status='cancelled';a.cancelledAt=NOWT();if(why)a.cancelReason=why;
+ try{AUD('edit','حجز',a.id,'إلغاء حجز '+a.no+(why?' — '+why:''))}catch(e){}
+ save(s);render();toast('اتلغى الحجز'+(why?' — '+why:''))};
 
 /* ===== الفواتير ===== */
 let invMonth=TODAY().slice(0,7), invQ='', invSt='', invDraft=null, invPid=null, invBack=0;
@@ -8915,6 +8991,15 @@ window.rxSave=ev=>{ev.preventDefault();if(!canAct('rxNew'))return noPerm('rxNew'
  go('rx-'+rx.id)};
 
 function VRx(id){const s=store(),rx=rxObj(s,id);
+ if(rx){
+  /* 0.36.152: روشتة ببنود items بدل lines — نوحّدها ونربط الدواء بالمخزون بالاسم */
+  const _src=Array.isArray(rx.lines)&&rx.lines.length?rx.lines:(Array.isArray(rx.items)?rx.items:[]);
+  rx.lines=_src.map(l=>{const nm=String(l.drug||l.name||'').trim();
+   let it=+l.item||0;
+   if(!it){const f=(s.items||[]).find(x=>!x.deleted&&String(x.name||'').trim()===nm);if(f)it=+f.id}
+   return Object.assign({},l,{drug:nm,item:it,qty:+l.qty||1,dose:l.dose||'',freq:l.freq||l.dose||''})});
+ }
+
  if(!rx)return '<p class=hint>الروشتة غير موجودة. <a href="#" onclick="go(\'pharmacy\');return false">رجوع</a></p>';
  const p=rxPat(s,rx),inv=rx.invoice?invById(s,rx.invoice):null;
  const canDisp=canAct('rxDispense')&&rx.status==='new';
@@ -10884,7 +10969,19 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  h+='<h3>👨‍⚕️ الدكاترة</h3><div class=panel>'
  +((s.doctors||[]).length?s.doctors.map(d=>'<div class=invrow><span class=no>'+esc(d.name)+'</span><span class=m><small>'+esc(clinicName(s,d.clinic)||'كل العيادات')+'</small></span>'
   +'<label class=fl style="margin:0 8px 0 0;font-size:11px">سعر الكشف<input type=number min=0 step=0.01 value="'+(+d.fee||0)+'" onchange="docFee('+d.id+',this.value)" style="max-width:100px" title="سيبه صفر لاستخدام سعر العيادة"></label>'
-  +'<button class="x" onclick="docDel('+d.id+')">✕</button></div>').join(''):'<p class=hint>لا توجد دكاترة مسجلين — تقدر تسجلهم أو تسيبها فاضية.</p>')
+  +'<button class="x" onclick="docDel('+d.id+')">✕</button></div>'
+  +(()=>{const sc=docSched(d);
+    return '<div class=docsch><div class=dsrow><b>شيفت د. '+esc(d.name)+'</b>'
+     +'<span class=hint>أيام: '+sc.days.map(x=>DAY_AR[x]).join(' · ')+'</span></div>'
+     +'<div class=dsgrid>'
+     +'<label class=fl>من<input type=time lang=en-GB value="'+sc.from+'" onchange="docSchedSet('+d.id+',\'from\',this.value)"></label>'
+     +'<label class=fl>إلى<input type=time lang=en-GB value="'+sc.to+'" onchange="docSchedSet('+d.id+',\'to\',this.value)"></label>'
+     +'<label class=fl>مدة الكشف (د)<input type=number min=5 max=120 step=5 value="'+sc.slot+'" onchange="docSchedSet('+d.id+',\'slot\',this.value)" style="max-width:90px"></label>'
+     +'<label class=fl>أقصى مرضى/يوم<input type=number min=0 step=1 value="'+sc.maxDay+'" onchange="docSchedSet('+d.id+',\'maxDay\',this.value)" style="max-width:90px" title="صفر = بدون حد"></label>'
+     +'</div><div class=dscdays>'+DAY_AR.map((nm,i)=>'<label class=dsc'+(sc.days.indexOf(i)>=0?' on':'')+'><input type=checkbox '+(sc.days.indexOf(i)>=0?'checked':'')+' onchange="docDay('+d.id+','+i+',this.checked)"> '+nm+'</label>').join('')+'</div>'
+     +'<div class=fbtns><button class="add sm grey" onclick="docOffDay('+d.id+')">➕ يوم إجازة / إغلاق</button>'
+     +(sc.off.length?'<span class=hint>إجازات: '+sc.off.slice(0,4).map(esc).join(' · ')+'</span>':'')+'</div></div>'})()
+  +'</div>').join(''):'<p class=hint>لا توجد دكاترة مسجلين — تقدر تسجلهم أو تسيبها فاضية.</p>')
  +'<form class=inl onsubmit="docAdd(event)"><input name=name placeholder="اسم الدكتور" required>'
  +'<select name=clinic><option value="">كل العيادات</option>'+s.clinics.map(cl=>'<option value="'+cl.id+'">'+esc(cl.name)+'</option>').join('')+'</select>'
  +'<button class=add>＋ أضف دكتور</button></form></div>';
@@ -10993,6 +11090,32 @@ window.docAdd=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.t
  const name=String(f.name||'').trim();if(!name)return;
  s.doctors.push({id:nid(s,'doctors'),name,clinic:+f.clinic||0});save(s);render();toast('تمت الإضافة الدكتور')};
 /* 0.36.120: سعر كشف خاص بالدكتور — صفر = يستخدم سعر بند الكشف بتاع العيادة */
+window.docSchedSet=(id,k,v)=>{
+ if(!canPage('settings'))return noPerm('patientEdit');
+ const s=store(),d=(s.doctors||[]).find(x=>+x.id===+id);if(!d)return;
+ if(k==='slot')d.slot=Math.max(5,Math.min(120,+v||20));
+ else if(k==='maxDay')d.maxDay=Math.max(0,+v||0);
+ else d[k]=String(v||'');
+ AUD('edit','شيفت دكتور',d.id,k+' = '+d[k]);save(s);render();toast('اتحفظ شيفت د. '+d.name)};
+window.docDay=(id,day,on)=>{
+ if(!canPage('settings'))return noPerm('patientEdit');
+ const s=store(),d=(s.doctors||[]).find(x=>+x.id===+id);if(!d)return;
+ const sc=docSched(d);let days=sc.days.slice();
+ if(on){if(days.indexOf(day)<0)days.push(day)}else days=days.filter(x=>x!==day);
+ days.sort((a,b)=>a-b);
+ if(!days.length)return warn('لازم يكون فيه يوم عمل واحد على الأقل','شيفت الدكتور');
+ d.days=days;save(s);render()};
+window.docOffDay=async id=>{
+ if(!canPage('settings'))return noPerm('patientEdit');
+ const s=store(),d=(s.doctors||[]).find(x=>+x.id===+id);if(!d)return;
+ const v=await prompt2('تاريخ الإجازة أو الإغلاق (YYYY-MM-DD)',TODAY());
+ if(v===null)return;
+ const dt=String(v||'').trim();
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dt))return warn('اكتب التاريخ بالشكل 2026-12-20','تاريخ الإجازة');
+ const sc=docSched(d);const off=(sc.off||[]).slice();
+ if(off.indexOf(dt)>=0)return toast('اليوم ده مسجل إجازة بالفعل');
+ off.push(dt);d.off=off;
+ AUD('edit','شيفت دكتور',d.id,'إجازة '+dt);save(s);render();toast('اتسجلت إجازة '+dt)};
 window.docFee=(id,v)=>{if(!isAdmin())return toast('صلاحية مدير');
  const s=store(),d=s.doctors.find(x=>+x.id===+id);if(!d)return;
  const n=Math.max(0,r2(+String(v).replace(/[^0-9.]/g,'')||0));

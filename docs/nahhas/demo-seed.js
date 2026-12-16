@@ -73,7 +73,9 @@
     function fit() {
       try {
         var h = b.offsetHeight || 30;
-        document.body.style.setProperty('padding-top', h + 'px', 'important');
+        /* ارتفاع الشريط كمتغير CSS — عشان قاعدة الطباعة تقدر تلغيه */
+        document.documentElement.style.setProperty('--nh-demo-h', h + 'px');
+        document.body.classList.add('nh-demo-on');
         /* الهيدر لاصق (sticky) — لازم ينزل تحت الشريط */
         var hd = document.querySelector('header');
         if (hd) hd.style.setProperty('top', h + 'px', 'important');

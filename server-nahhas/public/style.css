@@ -1496,3 +1496,41 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
   .quick.patab .abg .abg-h{grid-column:1 / -1}
   .quick.patab .abg button{width:100%;min-height:44px;white-space:normal;line-height:1.25}
 }
+
+/* 0.36.152: شرائح المواعيد */
+.slots{margin:8px 0 4px}
+.slots-h{font-size:13px;font-weight:800;color:#475569;margin-bottom:6px}
+.slots-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.slots-g .slot{border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:10px;padding:10px 6px;
+ font:800 14px/1 Cairo,system-ui,Tahoma,sans-serif;cursor:pointer;min-height:44px}
+.slots-g .slot.on{background:var(--brand);border-color:var(--brand);color:#fff}
+
+/* 0.36.152: محرر شيفت الدكتور */
+.docsch{margin:8px 0 0;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;background:var(--surface-2)}
+.dsrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.dsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.dscdays{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.dsc{border:1px solid #cbd5e1;border-radius:999px;padding:6px 10px;font-size:13px;background:#fff;cursor:pointer;display:flex;gap:4px;align-items:center}
+.dsc.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.dsc input{width:auto;margin:0}
+
+/* 0.36.152: اقتراح دكتور بديل */
+.suggest{margin-top:8px;padding:8px 10px;border-radius:10px;background:#EFF6FF;border:1px solid #BFDBFE;font-size:13px;color:#1E3A8A}
+
+/* 0.36.152: طباعة نضيفة — المستند لوحده على A4 بدون أي واجهة */
+@media print{
+  header,#nav,#subtabs,#tick,#bnav,#drawer,#dback,.hbtns,.mnu,.quick,.fbtns,.noprint,
+  #nh-demo-bar,#nh-loopbar,#nh-stale,#nh-dbwarn,.gdbtn,.tick-track{display:none!important}
+  html,body{background:#fff!important;padding:0!important;margin:0!important}
+  body{padding-top:0!important}
+  main#app{padding:0!important;margin:0!important;max-width:none!important}
+  .doc,.panel,.fcard{box-shadow:none!important;border:0!important;margin:0!important;padding:0!important;width:100%!important}
+  .doc{page-break-after:auto}
+  .doc table{page-break-inside:auto}
+  .doc tr{page-break-inside:avoid;page-break-after:auto}
+  @page{size:A4;margin:12mm}
+}
+
+/* 0.36.152: ارتفاع شريط الديمو كمتغير (يتلغي في الطباعة) */
+body.nh-demo-on{padding-top:var(--nh-demo-h,30px)!important}
+@media print{body.nh-demo-on{padding-top:0!important}}
