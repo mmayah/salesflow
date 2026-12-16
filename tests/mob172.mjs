@@ -22,19 +22,25 @@ await ev(`(()=>{const s=store();
  if(!(s.doctors||[]).some(d=>String(d.spec||'').indexOf('جراح')>=0)){s.doctors.push({id:990002,name:'د. سامي جراحة',spec:'جراحة',deleted:false})}
  save(s);PK.or.pid=(s.patients||[])[0].id;go('or-new');return 1})()`);
 await sleep(1200);
-out.orLists=await ev(`(()=>{const a=[...document.querySelectorAll('#orsur option')].map(o=>o.textContent);
- const b=[...document.querySelectorAll('#oran option')].map(o=>o.textContent);
+out.orLists=await ev(`(()=>{const a=[...document.querySelectorAll('select[name=surgeon] option')].map(o=>o.textContent).filter(t=>!/اختر|مفيش/.test(t));
+ const b=[...document.querySelectorAll('select[name=anesth] option')].map(o=>o.textContent).filter(t=>!/اختر|مفيش/.test(t));
  return {surgeons:a,anesth:b,hasAddBtn:!!document.querySelector('button[onclick*=orAddAnesth]')}})()`);
-ok(out.orLists.surgeons.some(x=>/سامي/.test(x))&&!out.orLists.surgeons.some(x=>/هالة/.test(x)),'قائمة الجراح: '+JSON.stringify(out.orLists.surgeons));
-ok(out.orLists.anesth.some(x=>/هالة/.test(x))&&!out.orLists.anesth.some(x=>/سامي/.test(x)),'قائمة التخدير: '+JSON.stringify(out.orLists.anesth));
+const sSpec=await ev("JSON.stringify((store().doctors||[]).filter(d=>!d.deleted).map(d=>[d.name,String(d.spec||'')]))");
+const specs=JSON.parse(sSpec||'[]');
+const surgNames=specs.filter(x=>/جراح/.test(x[1])).map(x=>x[0]);
+const anNames=specs.filter(x=>/تخدير/.test(x[1])).map(x=>x[0]);
+ok(surgNames.length>0&&out.orLists.surgeons.length===surgNames.length&&out.orLists.surgeons.every(n=>surgNames.includes(n)),'قائمة الجراح = دكاترة تخصص الجراحة بس: '+JSON.stringify(out.orLists.surgeons));
+ok(anNames.length>0&&out.orLists.anesth.length===anNames.length&&out.orLists.anesth.every(n=>anNames.includes(n)),'قائمة التخدير = دكاترة التخدير بس: '+JSON.stringify(out.orLists.anesth));
 ok(out.orLists.hasAddBtn,'زرار «＋ دكتور تخدير» موجود');
 
 const before=(await ev("(store().surgeries||[]).length"));
 out.orSubmit=await ev(`(async()=>{
  const f=document.querySelector('form.fcard');
  f.querySelector('[name=procedure]').value='استئصال الزائدة';
- f.querySelector('[name=surgeon]').value='د. سامي جراحة';
- f.querySelector('[name=anesth]').value='د. هالة تخدير';
+ const sv=[...f.querySelectorAll('[name=surgeon] option')].filter(o=>o.value)[0];
+ const av=[...f.querySelectorAll('[name=anesth] option')].filter(o=>o.value)[0];
+ if(sv)f.querySelector('[name=surgeon]').value=sv.value;
+ if(av)f.querySelector('[name=anesth]').value=av.value;
  f.querySelector('[name=price]').value='';
  f.querySelector('[name=date]').value=TODAY();
  f.querySelector('[name=time]').value='10:30';
@@ -44,6 +50,81 @@ out.orSubmit=await ev(`(async()=>{
  return {title:sw?sw.textContent.trim().slice(0,80):'',count:(store().surgeries||[]).length,route:location.hash};
 })()`);
 ok(out.orSubmit.count===before+1,'حجز العملية اتحفظ من غير سعر (كان '+before+' بقى '+out.orSubmit.count+')'+(out.orSubmit.title?' · رسالة: '+out.orSubmit.title:''));
+
+/* ---------- ١ب) إضافة دكتور تخدير وجراح من شاشة العملية (من الموبايل) ---------- */
+await ev("PK.or.pid=(store().patients||[])[0].id;go('or-new');1");await sleep(1000);
+const addRes=await ev(`(async()=>{
+ const out={};
+ const add=async(re,label)=>{
+  const b=[...document.querySelectorAll('button')].find(x=>new RegExp(re).test(x.textContent));
+  if(!b)return label+':no-btn';
+  b.click();await new Promise(r=>setTimeout(r,500));
+  const inp=document.querySelector('#p2in');if(!inp)return label+':no-prompt';
+  inp.value='د. اختبار '+label+' 01000000000';
+  document.querySelector('#p2ok').click();
+  await new Promise(r=>setTimeout(r,1000));
+  return label+':ok';
+ };
+ out.an=await add('دكتور تخدير','تخدير');
+ out.su=await add('جراح','جراحة');
+ const s=store();
+ const an=(s.doctors||[]).filter(d=>/اختبار تخدير/.test(String(d.name||'')));
+ const su=(s.doctors||[]).filter(d=>/اختبار جراحة/.test(String(d.name||'')));
+ const anOpts=[...document.querySelectorAll('select[name=anesth] option')].map(o=>o.textContent);
+ const suOpts=[...document.querySelectorAll('select[name=surgeon] option')].map(o=>o.textContent);
+ out.anSaved=an.map(d=>({n:d.name,spec:d.spec,ph:d.phone||''}));
+ out.suSaved=su.map(d=>({n:d.name,spec:d.spec,ph:d.phone||''}));
+ out.anInList=anOpts.some(t=>/اختبار تخدير/.test(t));
+ out.suInList=suOpts.some(t=>/اختبار جراحة/.test(t));
+ return JSON.stringify(out);
+})()`);
+const ar=JSON.parse(addRes||'{}');
+ok(ar.anSaved&&ar.anSaved.length===1&&ar.anSaved[0].spec==='تخدير'&&ar.anInList,'إضافة دكتور تخدير من الموبايل: '+JSON.stringify(ar.anSaved)+' · ظهر في القايمة: '+ar.anInList);
+ok(ar.suSaved&&ar.suSaved.length===1&&ar.suSaved[0].spec==='جراحة'&&ar.suInList,'إضافة جراح من الموبايل: '+JSON.stringify(ar.suSaved)+' · ظهر في القايمة: '+ar.suInList);
+ok((ar.anSaved&&ar.anSaved[0]&&ar.anSaved[0].ph==='01000000000'),'التليفون اتسجل مع الاسم');
+
+/* ---------- ١ج) إضافة دكتور ما تمسحش الفورم ---------- */
+const keep=await ev(`(async()=>{
+ const f=document.querySelector('form.fcard');
+ if(!f)return JSON.stringify({noForm:true});
+ f.querySelector('[name=procedure]').value='استئصال المرارة';
+ const sv=[...f.querySelectorAll('[name=surgeon] option')].filter(o=>o.value)[0];
+ if(sv)f.querySelector('[name=surgeon]').value=sv.value;
+ const b=[...document.querySelectorAll('button')].find(x=>/دكتور تخدير/.test(x.textContent));
+ b.click();await new Promise(r=>setTimeout(r,500));
+ const inp=document.querySelector('#p2in');if(!inp)return JSON.stringify({noPrompt:true});
+ inp.value='د. فورمة 01111111111';document.querySelector('#p2ok').click();
+ await new Promise(r=>setTimeout(r,900));
+ const f2=document.querySelector('form.fcard');
+ return JSON.stringify({proc:f2?f2.querySelector('[name=procedure]').value:'',surgeon:f2?f2.querySelector('[name=surgeon]').value:'',
+  inList:[...f2.querySelectorAll('[name=anesth] option')].some(o=>/فورمة/.test(o.textContent))});
+})()`);
+const kp=JSON.parse(keep||'{}');
+ok(kp.proc==='استئصال المرارة','إضافة دكتور ما مسحتش «نوع العملية»: '+JSON.stringify(kp.proc));
+ok(!!kp.surgeon,'إضافة دكتور ما مسحتش «الجراح»: '+JSON.stringify(kp.surgeon));
+ok(kp.inList===true,'الدكتور الجديد ظهر في قايمة التخدير فورًا');
+
+/* ---------- ١د) تعديل الميعاد بمنتقي حقيقي ---------- */
+const ed=await ev(`(async()=>{
+ const s=store();const a=(s.appts||[]).filter(x=>x.status==='waiting')[0];
+ if(!a)return JSON.stringify({noAppt:true});
+ window.apptEdit(a.id);
+ await new Promise(r=>setTimeout(r,700));
+ const dt=document.querySelector('#pd-date'),tm=document.querySelector('#pd-time');
+ if(!dt)return JSON.stringify({noPicker:true});
+ const nd=new Date(Date.now()+3*86400000).toISOString().slice(0,10);
+ dt.value=nd;tm.value='11:45';
+ document.querySelector('#pd-ok').click();
+ await new Promise(r=>setTimeout(r,700));
+ /* اختيار الدكتور بيجي بعد المنتقي */
+ const ds=document.querySelector('#p2sel');if(ds){document.querySelector('#p2ok').click();await new Promise(r=>setTimeout(r,700))}
+ const c=document.querySelector('.swal2-confirm');if(c){c.click();await new Promise(r=>setTimeout(r,700))}
+ const c2=document.querySelector('.swal2-confirm');if(c2){c2.click();await new Promise(r=>setTimeout(r,700))}
+ const a2=store().appts.find(x=>+x.id===+a.id)||{};
+ return JSON.stringify({old:a.date+' '+a.time,now:a2.date+' '+a2.time,want:nd+' 11:45'});
+})()`);
+const e2=JSON.parse(ed||'{}');
+ok(e2.now===e2.want,'تعديل الميعاد بالمنتقي: من '+e2.old+' إلى '+e2.now+' (المطلوب '+e2.want+')');
 
 /* ---------- ٢) مرتجع الصيدلية من الواجهة ---------- */
 await ev(`(()=>{const s=store();const cand=(s.invoices||[]).filter(v=>(v.items||[]).some(it=>(+it.qty||0)>0)&&!s.returns.some(r=>+r.inv===+v.id));const inv=cand[0]||(s.invoices||[])[0];
@@ -78,11 +159,11 @@ const audit=await ev(`(()=>{const small=[];let total=0;
   const r=el.getBoundingClientRect();if(!r.width||!r.height)return;const st=getComputedStyle(el);
   if(st.visibility==='hidden'||st.display==='none'||+st.opacity===0)return;total++;
   if(r.height<43.5||r.width<43.5)small.push({t:(el.textContent||'').trim().slice(0,18),c:String(el.className||'').slice(0,20),w:Math.round(r.width),h:Math.round(r.height)})});
- const dh=[...document.querySelectorAll('.dformats')].map(x=>x.textContent.trim());
+ const dh=[...document.querySelectorAll('.dfmt')].map(x=>x.textContent.trim()).filter(Boolean);
  return {total,smallCount:small.length,small:small.slice(0,8),dates:dh.slice(0,3)}})()`);
 out.audit=audit;
 ok(audit.smallCount===0,'أهداف اللمس < 44px: '+audit.smallCount+' من '+audit.total+(audit.smallCount?' — '+JSON.stringify(audit.small):''));
-ok(audit.dates.length>0&&/يوم\/شهر|التاريخ: \d/.test(audit.dates[0]||''),'تلميح التاريخ: '+JSON.stringify(audit.dates[0]||''));
+ok(audit.dates.length>0&&/=\s*\d{2}\/\d{2}\/\d{4}/.test(audit.dates[0]||''),'تلميح التاريخ: '+JSON.stringify(audit.dates[0]||''));
 console.log(JSON.stringify(out,null,1));
 try{ch.kill()}catch(e){}
 console.log('===== فحص موبايل 0.36.172: '+(fails?fails+' فشل':'كله نجح')+' =====');

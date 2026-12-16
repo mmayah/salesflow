@@ -23,7 +23,12 @@ const doctors = [
   { id: 9611, name: 'د. أحمد سامي', clinic: 9601, fee: 250, from: '09:00', to: '23:00', slot: 20, days: [0,1,2,3,4,5,6], off: [], maxDay: 0 }, { id: 9612, name: 'د. هدى فتحي', clinic: 9602, fee: 200, from: '09:00', to: '21:00', slot: 15, days: [0,1,2,3,4,6], off: [], maxDay: 0 },
   { id: 9613, name: 'د. طارق عبد العال', clinic: 9603, fee: 300, from: '10:00', to: '18:00', slot: 30, days: [0,1,2,3,4,5,6], off: [], maxDay: 0 }, { id: 9614, name: 'د. منى الشريف', clinic: 9604, fee: 300, from: '09:00', to: '22:00', slot: 20, days: [0,1,2,3,4,5,6], off: [], maxDay: 0 },
   { id: 9615, name: 'د. خالد رمضان', clinic: 9605, fee: 250, from: '09:00', to: '23:00', slot: 20, days: [0,1,2,3,4,5,6], off: [], maxDay: 0 }, { id: 9616, name: 'د. ياسمين كامل', clinic: 9608, fee: 350, from: '09:00', to: '20:00', slot: 25, days: [0,1,2,3,4,5], off: [], maxDay: 0 }
-].map(d => Object.assign({ deleted: false, from: '09:00', to: '23:00', slot: 20, days: [0,1,2,3,4,5,6], off: [], maxDay: 0 }, d));
+].map(d => Object.assign({ deleted: false, from: '09:00', to: '23:00', slot: 20, days: [0,1,2,3,4,5,6], off: [], maxDay: 0 }, d))
+ .map(d => Object.assign(d, { spec: ({9611:'باطنة',9612:'أطفال',9613:'جراحة',9614:'نساء وتوليد',9615:'عظام',9616:'قلب'})[d.id] || '' }));
+/* 0.36.173: دكاترة تخدير للتجربة (قايمة التخدير بتختار منهم بس) */
+doctors.push({ id: 9617, name: 'د. هالة منصور', clinic: 0, fee: 0, spec: 'تخدير', deleted: false, from: '08:00', to: '20:00', slot: 30, days: [0,1,2,3,4,5,6], off: [], maxDay: 0 });
+doctors.push({ id: 9618, name: 'د. عمرو شاكر', clinic: 0, fee: 0, spec: 'تخدير', deleted: false, from: '08:00', to: '20:00', slot: 30, days: [0,1,2,3,4,5,6], off: [], maxDay: 0 });
+doctors.push({ id: 9619, name: 'د. ماجد عبد الله', clinic: 9603, fee: 350, spec: 'جراحة', deleted: false, from: '10:00', to: '18:00', slot: 30, days: [0,1,2,3,4,5,6], off: [], maxDay: 0 });
 const services = [
   [9601, 'كشف باطنة', 'كشف', 250], [9602, 'كشف أطفال', 'كشف', 200], [9603, 'كشف جراحة', 'كشف', 300],
   [9604, 'كشف نساء وتوليد', 'كشف', 300], [9605, 'كشف عظام', 'كشف', 250], [9606, 'كشف أنف وأذن', 'كشف', 200],

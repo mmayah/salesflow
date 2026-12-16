@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.172';
+const APP_VER='0.36.173';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -966,6 +966,29 @@ window.userEnable=async key=>{const us=usersStore(),u=us.users.find(x=>x.u===key
  saveUsers(us);toast('اتشغّل');go('settings')};
 
 /* prompt2: إدخال نص جوه الصفحة (prompt() مش شغال في برنامج الكمبيوتر) */
+/* 0.36.173: منتقي تاريخ ووقت حقيقي — التحقق جوه الحوار وما يقفلش لو الإدخال غلط */
+function promptDateTime(title,dateVal,timeVal,check){
+ return new Promise(res=>{
+  const d=document.createElement('div');d.className='p2wrap';
+  d.innerHTML='<div class=p2box><h4>'+esc(title)+'</h4>'
+   +'<label class=fl>التاريخ<input id=pd-date type=date value="'+esc(dateVal||'')+'"></label>'
+   +'<label class=fl>الوقت<input id=pd-time type=time value="'+esc(timeVal||'')+'" lang="en-GB"></label>'
+   +'<p id=pd-err style="color:#B42318;font-weight:700;margin:6px 0;display:none"></p>'
+   +'<div class=fbtns><button class=add id=pd-ok>موافق</button><button class="add sm grey" id=pd-no>إلغاء</button></div></div>';
+  document.body.appendChild(d);
+  const err=d.querySelector('#pd-err');
+  const show=m=>{err.textContent=m;err.style.display='block'};
+  d.querySelector('#pd-ok').onclick=()=>{
+   const dv=String(d.querySelector('#pd-date').value||''),tv=String(d.querySelector('#pd-time').value||'');
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(dv))return show('اختار التاريخ من المنتقي الأول.');
+   if(!/^\d{2}:\d{2}$/.test(tv))return show('اختار الوقت من المنتقي.');
+   const why=check?check(dv,tv):'';
+   if(why)return show(why);
+   d.remove();res({date:dv,time:tv})};
+  d.querySelector('#pd-no').onclick=()=>{d.remove();res(null)};
+ });
+}
+window.promptDateTime=promptDateTime;
 function prompt2(title,val){return new Promise(res=>{const d=document.createElement('div');d.className='p2wrap';
   d.innerHTML='<div class=p2box><h4>'+esc(title)+'</h4><input id=p2in type=text value="'+esc(val||'')+'" dir=ltr><div class=fbtns><button class=add id=p2ok>موافق</button><button class="add sm grey" id=p2no>إلغاء</button></div></div>';
   document.body.appendChild(d);
@@ -1431,19 +1454,38 @@ function orDocs(s,want){
  const all=(s.doctors||[]).filter(d=>d&&!d.deleted&&d.name);
  const hit=all.filter(d=>{const sp=docSpecOf(d);return sp&&sp.indexOf(want)>=0});
  if(hit.length)return hit;
- /* لو مفيش تخصصات مسجلة بعد: منعرضش كل الدكاترة في التخدير — بنسيب القائمة فاضية ونسأل المستخدم يضيف */
- return want==='تخدير'?[]:all;
+ /* 0.36.173: مفيش دكاترة بالتخصص ده = قائمة فاضية برسالة — ممنوع نعرض كل الدكاترة */
+ return [];
 }
-window.orAddAnesth=async()=>{
+/* 0.36.173: إضافة دكتور من شاشة العملية — الاسم والتليفون بس، والتخصص بيتحدد من الزرار */
+window.orAddDoc=async(spec)=>{
  const s=store();
- if(!canAct('orManage')&&!canAct('orBook'))return noPerm('orBook');
- const nm=await prompt2('اسم طبيب التخدير الجديد','');
+ if(!canAct('orManage')&&!canAct('orBook')&&!canAct('patientEdit'))return noPerm('orBook');
+ const nm=await prompt2('اسم دكتور '+spec+' الجديد (الاسم والتليفون بس)','');
  if(nm===null)return;
- const name=String(nm||'').trim();
- if(name.length<3)return warn('اكتب اسم الطبيب (٣ حروف على الأقل).','اسم طبيب التخدير');
+ let name=String(nm||'').trim(),phone='';
+ const mt=name.match(/[\d٠-٩][\d\s+٠-٩-]{5,}/);
+ if(mt){phone=mt[0].trim();name=name.replace(mt[0],'').trim()}
+ if(name.length<3)return warn('اكتب اسم الطبيب (٣ حروف على الأقل).','اسم الدكتور');
  if((s.doctors||[]).some(d=>d&&!d.deleted&&String(d.name).trim()===name))return warn('الاسم ده موجود بالفعل في الدكاترة.','اسم مكرر');
- s.doctors.push({id:nid(s,'doctors'),name:name,clinic:0,spec:'تخدير',deleted:false,created:Date.now()});
- save(s);render();toast('اتضاف دكتور التخدير: '+name)};
+ const d={id:nid(s,'doctors'),name:name,clinic:0,spec:spec,deleted:false,created:Date.now()};
+ if(phone)d.phone=phone;
+ s.doctors.push(d);
+ save(s);
+ /* 0.36.173: ممنوع render كامل — كان بيمسح اللي المستخدم كتبه في الفورم. بنضيف الخيار في القايمة بس */
+ try{
+  const sel=document.querySelector(spec==='تخدير'?'select[name=anesth]':'select[name=surgeon]');
+  if(sel){
+   const ph=[...sel.options].find(o=>!o.value);
+   if(ph&&ph.textContent.indexOf('مفيش')>=0)ph.remove();
+   const o=document.createElement('option');o.value=name;o.textContent=name;sel.appendChild(o);sel.value=name;
+   const hint=sel.closest('label')&&sel.closest('label').parentNode?null:null;
+  }
+ }catch(e){}
+ try{toast('اتضاف دكتور '+spec+': '+name)}catch(e){}
+};
+window.orAddAnesth=()=>orAddDoc('تخدير');
+window.orAddSurgeon=()=>orAddDoc('جراحة');
 function VOrForm(){const s=store();
  let h='<div class=crumb><a href="#" onclick="go(\'or\');return false">← العمليات</a></div>';
  if(!PK.or.pid)return h+picker('or','حجز عملية لمريض');
@@ -1453,9 +1495,12 @@ function VOrForm(){const s=store();
  +'<label class=fl>الوقت<input name=time type=time lang="en-GB" value="09:00"></label></div>'
  +'<label>نوع العملية<input name=procedure placeholder="مثال: استئصال الزائدة"></label>'
  /* 0.36.172: الجراح من دكاترة الجراحة، والتخدير من دكاترة التخدير بس */
- +'<label>الجراح<input name=surgeon list=orsur placeholder="اسم الجراح"><datalist id=orsur>'+orDocs(s,'جراح').map(d=>'<option>'+esc(d.name)+'</option>').join('')+'</datalist></label>'
- +'<label>طبيب التخدير<span class=orline><input name=anesth list=oran placeholder="اختر طبيب التخدير"><datalist id=oran>'+orDocs(s,'تخدير').map(d=>'<option>'+esc(d.name)+'</option>').join('')+'</datalist>'
+ +'<label>الجراح<span class=orline><select name=surgeon required>'+(orDocs(s,'جراح').length?('<option value="">— اختر الجراح —</option>'+orDocs(s,'جراح').map(d=>'<option>'+esc(d.name)+'</option>').join('')):'<option value="">مفيش جراحين مسجلين</option>')+'</select>'
+ +'<button type=button class="add sm grey" onclick="orAddSurgeon()">＋ جراح</button></span></label>'
+ +(orDocs(s,'جراح').length?'':'<p class=hint style="color:#B42318">مفيش دكاترة بتخصص «جراحة» — ضيف تخصص الدكتور من الإعدادات ← الدكاترة.</p>')
+ +'<label>طبيب التخدير<span class=orline><select name=anesth required>'+(orDocs(s,'تخدير').length?('<option value="">— اختر طبيب التخدير —</option>'+orDocs(s,'تخدير').map(d=>'<option>'+esc(d.name)+'</option>').join('')):'<option value="">مفيش دكاترة تخدير</option>')+'</select>'
  +'<button type=button class="add sm grey" onclick="orAddAnesth()">＋ دكتور تخدير</button></span></label>'
+ +(orDocs(s,'تخدير').length?'':'<p class=hint style="color:#B42318">مفيش دكاترة تخدير — اضغط «＋ دكتور تخدير» وضيف واحد.</p>')
  +'<label>غرفة العمليات<select name=room>'+(s.ors||[]).map(r=>'<option value="'+esc(r.name)+'">'+esc(r.name)+'</option>').join('')+'</select></label>'
  +'<label>قيمة العملية (اختياري — سيبها فاضية لو هتتحمل من الفاتورة)<input name=price type=number min=0 step=0.01 inputmode=decimal placeholder="مثال: 5000 — أو سيبها فاضية"></label>'
  +'<label>فريق العمليات<input name=team placeholder="تمريض / مساعدين"></label>'
@@ -7012,7 +7057,7 @@ function helpFabScroll(){
   },{passive:true});
  }catch(e){}
 }
-function render(){applyUI();try{setTimeout(dateHints,0);setTimeout(helpFabScroll,0)}catch(e){}
+function render(){applyUI();try{setTimeout(helpFabScroll,0)}catch(e){}
  try{sessionStorage.removeItem('nh.rl')}catch(e){}
  try{const hh='#'+encodeURIComponent(route);if(!nhPop&&location.hash!==hh)history.replaceState({nh:route},'',hh)}catch(e){}
  const u=curUser();if(!u)return;
@@ -7039,7 +7084,8 @@ function render(){applyUI();try{setTimeout(dateHints,0);setTimeout(helpFabScroll
   +'<b class=whorole>'+esc(u.role==='dev'?GAMA_NAME:(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||'')))+'</b></span>'
   +'<button class="bell" onclick="quickBackup()" title="نسخة احتياطية على جهازك">💾</button>'
   +'<button class="bell hblog" onclick="logout()" title="خروج / تبديل مستخدم">'+ICO.out+'</button>'
-  +'<button class="bell" onclick="qkOpen()" title="بحث سريع (Ctrl+K)">🔎</button>';
+  +'<button class="bell" onclick="qkOpen()" title="بحث سريع (Ctrl+K)">🔎</button>'
+  +'<button class="bell gd-hbtn" onclick="showGuide()" title="دليل الشاشة">؟</button>';
  if(u.role==='dev'&&hb){const _w=hb.querySelector('.who');if(_w)_w.style.display='none'}   /* 0.36.94: صفحة المطور من غير كارت المستخدم */
  if(!canPage(pageOf(route)))route=homePage();
  {const _isG=String(route).indexOf('g-')===0;const _pg=pageOf(route);
@@ -8588,12 +8634,13 @@ window.apptEdit=async id=>{
  const s=store(),a=(s.appts||[]).find(x=>+x.id===+id);
  if(!a)return warn('الحجز غير موجود','تعديل الميعاد');
  if(a.status==='done'||a.status==='called')return warn('الحجز ده اتنفذ خلاص — مينفعش يتعدل. اعمل حجز جديد لو محتاج.','تعديل الميعاد');
- const dt=await prompt2('تاريخ الحجز (YYYY-MM-DD) — الحالي '+fdate(a.date||TODAY()),String(a.date||TODAY()));if(dt===null)return;
- const nd0=String(dt).trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(nd0))return warn('اكتب التاريخ بالشكل 2026-12-20','التاريخ');
- if(nd0<TODAY())return warn('التاريخ في الماضي — اختار يوم النهارده أو بعده.','تاريخ غير صحيح');
- const d=nd0;
- const t=await prompt2('الوقت الجديد (HH:MM) — الحالي '+String(a.time||'—'),String(a.time||NOWT()));if(t===null)return;
- const nt=String(t).trim();if(!/^[0-2]?[0-9]:[0-5][0-9]$/.test(nt))return warn('اكتب الوقت بالشكل 09:30','الوقت');
+ /* 0.36.173: منتقي تاريخ ووقت حقيقي — والتحقق جوه الحوار */
+ const pick=await promptDateTime('تعديل ميعاد الحجز '+String(a.no||a.id),String(a.date||TODAY()),String(a.time||NOWT()).slice(0,5),(dv,tv)=>{
+  if(dv<TODAY())return 'التاريخ في الماضي — اختار النهارده أو بعده.';
+  if(dv===TODAY()&&tv<=NOWT())return 'الوقت ده عدّى ('+tv+') — اختار وقت جاي.';
+  return ''});
+ if(!pick)return;
+ const d=pick.date,nt=pick.time;
  const docs=(s.doctors||[]).filter(x=>!x.deleted&&(!x.clinic||+x.clinic===+a.clinic));
  const dopt=await promptSel('الدكتور — الحالي '+docName(s,a.doctor),docs.map(x=>x.name+(docWorks(s,x.id,d)?'':' — في إجازة')),docName(s,a.doctor));
  if(dopt===null)return;
@@ -8607,6 +8654,7 @@ window.apptEdit=async id=>{
  const oldDate=String(a.date||''),old=String(a.time||'')+' · '+docName(s,a.doctor);
  a.date=d;a.time=nt;a.doctor=+nd||0;a.editedAt=NOWT();a.editedBy=(curUser()||{}).name||'';
  try{AUD('edit','حجز',a.id,'تعديل ميعاد الحجز '+esc(a.no||a.id)+' من '+fdate(oldDate)+' '+old+' إلى '+fdate(d)+' '+nt+' · '+docName(s,nd))}catch(e){}
+ if(window.bookDone&&+window.bookDone.id===+a.id){window.bookDone.date=d;window.bookDone.time=nt;window.bookDone.doctor=+nd||0}
  save(s);render();toast('اتعدل الميعاد — '+(a.no||a.id)+' الساعة '+nt)};
 window.apptCall=id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
  s.appts.forEach(x=>{if(x.date===a.date&&+x.clinic===+a.clinic&&x.status==='called'&&x.id!==a.id)x.status='done'});
@@ -11417,6 +11465,8 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
      +(sc.off.length?'<span class=hint>إجازات: '+sc.off.slice(0,4).map(esc).join(' · ')+'</span>':'')+'</div></div>'})()
   +'</div>').join(''):'<p class=hint>لا توجد دكاترة مسجلين — تقدر تسجلهم أو تسيبها فاضية.</p>')
  +'<form class=inl onsubmit="docAdd(event)"><input name=name placeholder="اسم الدكتور" required>'
+ +'<select name=spec required><option value="">— التخصص —</option>'+DOC_SPECS.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select>'
+ +'<input name=phone placeholder="تليفون (اختياري)" inputmode=tel>'
  +'<select name=clinic><option value="">كل العيادات</option>'+s.clinics.map(cl=>'<option value="'+cl.id+'">'+esc(cl.name)+'</option>').join('')+'</select>'
  +'<button class=add>＋ أضف دكتور</button></form></div>';
 
@@ -11520,9 +11570,16 @@ window.clDel=async id=>{const s=store(),cl=s.clinics.find(x=>x.id===id);if(!cl)r
  const used=s.appts.filter(a=>+a.clinic===id).length;
  if(!(await ask('العيادة "'+cl.name+'" ستُحذف من القائمة.'+(used?' الزيارات القديمة ('+used+') ستبقى كما هي.':''),'حذف العيادة؟','احذف')))return;
  AUD('del','عيادة',id,cl.name);softDel(s,'clinics',id);save(s);render()};
+const DOC_SPECS=['باطنة','أطفال','جراحة','تخدير','نساء وتوليد','عظام','قلب','أنف وأذن وحنجرة','مسالك','أسنان','جلدية','رمد','أشعة','تحاليل','طوارئ'];
 window.docAdd=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),s=store();
  const name=String(f.name||'').trim();if(!name)return;
- s.doctors.push({id:nid(s,'doctors'),name,clinic:+f.clinic||0});save(s);render();toast('تمت الإضافة الدكتور')};
+ /* 0.36.173: التخصص إجباري — من غيره الدكتور ما يظهرش في قوايم العمليات والتخدير */
+ const spec=String(f.spec||'').trim();
+ if(!spec)return warn('اختار تخصص الدكتور — التخصص بيحدد ظهوره في قوايم الجراحين والتخدير.','التخصص مطلوب');
+ if((s.doctors||[]).some(d=>d&&!d.deleted&&String(d.name).trim()===name))return warn('الاسم ده موجود بالفعل.','اسم مكرر');
+ const d={id:nid(s,'doctors'),name,spec,clinic:+f.clinic||0,deleted:false};
+ if(String(f.phone||'').trim())d.phone=String(f.phone).trim();
+ s.doctors.push(d);save(s);render();toast('اتضاف الدكتور '+name+' — تخصص '+spec)};
 /* 0.36.120: سعر كشف خاص بالدكتور — صفر = يستخدم سعر بند الكشف بتاع العيادة */
 window.docSchedSet=(id,k,v)=>{
  if(!canPage('settings'))return noPerm('patientEdit');

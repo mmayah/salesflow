@@ -1438,7 +1438,7 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
 /* 0.36.150: ممر الموبايل — مساحات لمس مريحة وخط مقروء (390px وما فوق) */
 @media(max-width:768px){
   button.add,.add,.qbtn2,.bell,.pdr-x,button.x{min-height:44px}
-  .add.sm{min-height:40px;padding:8px 12px}
+  .add.sm{padding:8px 12px}
   #subtabs .st{min-height:44px!important;padding:10px 14px!important;font-size:14px!important}
   .filters input,.filters select,.quick input,.quick select,.inl input,.inl select{min-height:44px}
   input,select,textarea{font-size:16px}
@@ -1484,9 +1484,9 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
 
 /* 0.36.151: أزرار الصفوف والأزرار الصغيرة — 40px+ للمس */
 @media(max-width:768px){
-  .add.sm,.ptl-row .add.sm,.invrow .add.sm{min-height:40px!important;padding:8px 12px!important}
+  .add.sm,.ptl-row .add.sm,.invrow .add.sm{padding:8px 12px!important}
   .gdbtn{min-height:44px!important;min-width:44px!important}
-  #nh-demo-bar button{min-height:40px!important}
+  #nh-demo-bar button{padding:8px 12px!important}
 }
 
 /* 0.36.151: مجموعات أزرار ملف المريض على الموبايل — شبكة ٢×٢ بدل سكرول أفقي */
@@ -1587,6 +1587,8 @@ body.nh-demo-on{padding-top:var(--nh-demo-h,30px)!important}
   .fcard{padding-bottom:8px}
   body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
   /* ٤) زرار المساعدة العائم أصغر وبيخف مع التمرير */
+  #gdbtn{display:none!important}
+  .gd-hbtn{display:inline-flex!important;align-items:center;justify-content:center;width:44px;height:44px;font-weight:800}
   #gdbtn,.gbtn{width:44px!important;min-width:44px!important;height:44px!important;bottom:calc(84px + env(safe-area-inset-bottom))!important;
     font-size:1rem!important;opacity:.9;transition:opacity .2s,transform .2s}
   #gdbtn.gd-hide,.gbtn.gd-hide{opacity:0;transform:scale(.6);pointer-events:none}
@@ -1604,3 +1606,38 @@ body.nh-demo-on{padding-top:var(--nh-demo-h,30px)!important}
 /* ٧) التاريخ بصيغة يوم/شهر/سنة — التلميح تحت أي حقل تاريخ */
 .dformats{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
 #nh-demo-bar button{min-height:44px!important;padding:8px 12px!important;font-size:12.5px!important}
+
+/* 0.36.173: قاعدة عامة — أي عنصر تفاعلي على الموبايل ≥ 44px (شاملة الأزرار اللي جوه الجداول والشرائح والروابط) */
+@media(max-width:760px){
+  button,input[type=button],input[type=submit],input[type=reset],select,textarea,
+  a[href],a.btn,[onclick],[role=button],.chip,.cbtn,.tab,.st,.x,.add,.sm,.icon-btn,.btn,
+  td button,li button,span[onclick],div[onclick],label[onclick],summary{
+    min-height:44px!important;
+  }
+  button,.x,.icon-btn,.chip,.cbtn,.st,.tab,td button,span[onclick],div[onclick],a.btn{
+    min-width:44px!important;
+  }
+  /* الروابط النصية جوه فقرة مش بتاخد عرض 44 — بس ارتفاع اللمس */
+  p a[href],small a[href],.hint a[href]{min-width:0!important}
+  button,.x,.icon-btn,.chip,.cbtn,.st,.tab,td button{padding-top:9px!important;padding-bottom:9px!important}
+}
+/* 0.36.173: قواعد أعلى تخصيصًا تتغلب على أي min-height قديم (40/36/32) */
+@media(max-width:760px){
+  .add.sm,.add.sm.grey,.ptl-row .add.sm,.invrow .add.sm,.fbtns .add.sm,.tm-cbtns .add.sm,
+  #nh-demo-bar button,table.utbl td .add.sm,table.utbl td .add{min-height:44px!important;min-width:44px!important}
+  td[onclick],tr[onclick],td a[href],table a[href]{min-height:44px!important;display:inline-flex;align-items:center}
+  .filters input,.filters select,.sfbar input,.sfbar select{min-width:120px!important;width:auto!important;min-height:44px!important}
+  .gbtn,.bc-mini{width:44px!important;height:44px!important}
+}
+@media(max-width:760px){
+  #app a[href]{min-height:44px!important;display:inline-flex;align-items:center}
+  #app td[onclick],#app tr[onclick],#app td[onclick] a{min-height:44px!important;padding-top:9px!important;padding-bottom:9px!important;display:inline-flex;align-items:center}
+  #app td[onclick]{display:table-cell}
+}
+
+/* 0.36.173: شريط التابات الفرعي يفضل تحت الهيدر وهو بيسكرول */
+@media(max-width:760px){
+  #subtabs{position:sticky!important;top:var(--nh-demo-h,0px)!important;z-index:35!important;background:var(--surface)}
+  .gd-hbtn{display:inline-flex!important}
+}
+@media(min-width:761px){.gd-hbtn{display:none!important}}
