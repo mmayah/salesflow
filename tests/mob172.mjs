@@ -42,7 +42,7 @@ out.orSubmit=await ev(`(async()=>{
  const av=[...f.querySelectorAll('[name=anesth] option')].filter(o=>o.value)[0];
  if(sv)f.querySelector('[name=surgeon]').value=sv.value;
  if(av)f.querySelector('[name=anesth]').value=av.value;
- f.querySelector('[name=price]').value='';
+ /* 0.36.175: أي سعر مختلف عن القايمة بيسأل عن سبب — هنا بنسيب سعر القايمة */
  f.querySelector('[name=date]').value=TODAY();
  f.querySelector('[name=time]').value='10:30';
  f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
