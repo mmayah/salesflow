@@ -22,7 +22,7 @@ const out=await ev(`(async()=>{
  const s=JSON.parse(JSON.stringify(store()));
  s.returns=[];s.refunds=[];s.pays=[];s.prepays=[];
  const it=(s.items||[]).find(i=>+i.sell>0)||{id:1,name:'صنف تجريبي',sell:10,buy:5};
- const inv={id:990001,no:'POS-990001',patient:0,pos:1,date:TODAY(),items:[{name:it.name,price:10,qty:3}],paid:30,vat:0,disc:0};
+ const inv={id:990001,no:'POS-990001',patient:0,pos:1,date:TODAY(),items:[{name:it.name,price:10,qty:2}],paid:20,vat:0,disc:0};
  s.invoices=[inv];
  s.moves=[{id:990001,item:it.id,type:'in',qty:10,date:TODAY(),note:'رصيد افتتاحي'},
   {id:990004,item:it.id,type:'out',qty:4,date:TODAY(),note:'صرف سابق',by:'اختبار'}];
@@ -31,7 +31,8 @@ const out=await ev(`(async()=>{
   if(a&&String(a.code).slice(0,1)==='4')t=r2(t+((+M[k].cr||0)-(+M[k].dr||0)))});return t};
  const balOf=(z,code)=>{const a=accByCode(z,code);return a?r2(accBalOf(accMap(z),a.id)):null};
  const stockOf=(z,iid)=>r2((z.moves||[]).filter(m=>+m.item===+iid).reduce((t,m)=>t+(m.type==='out'?-(+m.qty||0):(+m.qty||0)),0));
- const b={cash:cashOnHand(store()),rev:revOf(store()),pre:balOf(store(),'2105'),stock:stockOf(store(),it.id),dues:patDues(store())};
+ const arOf=z=>{const id=accIdOf(z,ACCC.patAr);return id?r2(accBalOf(accMap(z),id)):0};
+ const b={cash:cashOnHand(store()),rev:revOf(store()),pre:balOf(store(),'2105'),stock:stockOf(store(),it.id),dues:patDues(store()),ar:arOf(store())};
  const f=document.createElement('form');
  const i0=document.createElement('input');i0.name='q0';i0.value='1';f.appendChild(i0);
  const ir=document.createElement('input');ir.name='reason';ir.value='زيادة كمية';f.appendChild(ir);
@@ -40,11 +41,13 @@ const out=await ev(`(async()=>{
  try{await window.pharmRetSave({preventDefault(){},target:f},990001)}catch(e){bad('pharmRetSave رمت خطأ: '+String(e&&e.message||e))}
  const a=store();
  const ret=(a.returns||[]).slice(-1)[0]||{},rf=(a.refunds||[]).slice(-1)[0]||{};
- const A={cash:cashOnHand(a),rev:revOf(a),pre:balOf(a,'2105'),stock:stockOf(a,it.id),dues:patDues(a)};
+ const A={cash:cashOnHand(a),rev:revOf(a),pre:balOf(a,'2105'),stock:stockOf(a,it.id),dues:patDues(a),ar:arOf(a)};
+ const _inv=(a.invoices||[]).find(v=>+v.id===990001)||{};
  res.pos={ret:{pos:ret.pos,patient:ret.patient,amt:ret.amt},refund:{pos:rf.pos,patient:rf.patient,amt:rf.amt},
   cashBefore:b.cash,cashAfter:A.cash,cashDelta:r2(A.cash-b.cash),revDelta:r2(A.rev-b.rev),
   preBefore:b.pre,preAfter:A.pre,stockBefore:b.stock,stockAfter:A.stock,
-  invoiceRetUse:(a.invoices.find(v=>+v.id===990001)||{}).retUse||0,duesBefore:b.dues,duesAfter:A.dues};
+  invoiceRetUse:(a.invoices||[]).find(v=>+v.id===990001).retUse||0,duesBefore:b.dues,duesAfter:A.dues,
+  paidBefore:20,paidAfter:_inv.paid,dueAfter:invDue(a,_inv),arBefore:b.ar,arAfter:A.ar,arDelta:r2(A.ar-b.ar),posRet:_inv.posRet,posRef:_inv.posRef};
  if(!(ret.pos===1&&+ret.patient===0))bad('المرتجع مش مسجل كبيع نقدي (pos=1, patient=0)');
  if(!(rf.pos===1&&+rf.patient===0))bad('مفيش رد نقدي مسجل للبيع النقدي');
  if(!(Math.abs(r2(A.cash-b.cash)+10)<0.01))bad('الخزينة ما نقصتش بقيمة المرتجع: '+r2(A.cash-b.cash));
@@ -53,6 +56,10 @@ const out=await ev(`(async()=>{
  if(!(A.stock===b.stock+1))bad('المخزون ما رجعش: '+b.stock+' → '+A.stock);
  if(+((a.invoices.find(v=>+v.id===990001)||{}).retUse||0)>0)bad('الفاتورة النقدية اتخصم منها رصيد مرتجع (أثر على ملف مريض)');
  if(JSON.stringify(b.dues)!==JSON.stringify(A.dues))bad('مستحق المرضى اتغير بعد مرتجع نقدي');
+ if(!(Math.abs(r2(_inv.paid)-10)<0.01))bad('المدفوع على فاتورة البيع النقدي ما نقصش بمقدار الرد: '+_inv.paid);
+ if(!(Math.abs(r2(invDue(a,_inv)))<0.01))bad('الباقي على فاتورة البيع النقدي مش صفر بعد الرد: '+r2(invDue(a,_inv)));
+ if(!(Math.abs(r2(A.ar-b.ar))<0.01))bad('مدينون المرضى اتغير بعد مرتجع نقدي: '+r2(A.ar-b.ar));
+ if(!(Math.abs(r2(A.ar))<0.01))bad('مريض صفر عليه مدينون '+r2(A.ar)+' ج');
  // توازن الدفتر وسلبيات
  const M=accMap(a);let dr=0,cr=0;Object.keys(M).forEach(k=>{dr=r2(dr+(+M[k].dr||0));cr=r2(cr+(+M[k].cr||0))});
  res.pos.balance={dr,cr,diff:r2(dr-cr)};
@@ -63,6 +70,28 @@ const out=await ev(`(async()=>{
  res.pos.neg=negList(a);
  const fresh=res.pos.neg.filter(x=>!res.pos.negBefore.includes(x));
  if(fresh.length)bad('حسابات سالبة جديدة: '+fresh.join(' · '));
+
+ /* سيناريو تاني: فاتورة نقدية متدفوعة جزئيًا (30 مدفوع 20) ثم مرتجع 10 → الباقي 10 والباقي في المدينون 10 */
+ const s2=JSON.parse(JSON.stringify(store()));
+ s2.returns=[];s2.refunds=[];s2.pays=[];s2.prepays=[];
+ s2.invoices=[{id:990002,no:'POS-990002',patient:0,pos:1,date:TODAY(),items:[{name:it.name,price:10,qty:3}],paid:20,vat:0,disc:0}];
+ s2.moves=[{id:990011,item:it.id,type:'in',qty:10,date:TODAY(),note:'رصيد افتتاحي'},{id:990012,item:it.id,type:'out',qty:4,date:TODAY(),note:'صرف سابق'}];
+ localStorage.setItem('nahhas.v1',JSON.stringify(s2));
+ const b2={ar:arOf(store()),cash:cashOnHand(store())};
+ const f2=document.createElement('form');
+ const j0=document.createElement('input');j0.name='q0';j0.value='1';f2.appendChild(j0);
+ const jr=document.createElement('input');jr.name='reason';jr.value='مرتجع جزئي';f2.appendChild(jr);
+ document.body.appendChild(f2);
+ window.ask=async()=>true;
+ try{await window.pharmRetSave({preventDefault(){},target:f2},990002)}catch(e){bad('سيناريو الدفع الجزئي: '+String(e&&e.message||e))}
+ const a2=store();const v2=(a2.invoices||[]).find(v=>+v.id===990002)||{};
+ const M2=accMap(a2);let dr2=0,cr2=0;Object.keys(M2).forEach(k=>{dr2=r2(dr2+(+M2[k].dr||0));cr2=r2(cr2+(+M2[k].cr||0))});
+ res.pos2={paid:v2.paid,due:r2(invDue(a2,v2)),posRet:v2.posRet,arBefore:b2.ar,arAfter:r2(arOf(a2)),arDelta:r2(arOf(a2)-b2.ar),cashDelta:r2(cashOnHand(a2)-b2.cash),balanceDiff:r2(dr2-cr2)};
+ if(!(Math.abs(r2(v2.paid)-10)<0.01))bad('جزئي: المدفوع ما نقصش: '+v2.paid);
+ if(!(Math.abs(r2(invDue(a2,v2))-10)<0.01))bad('جزئي: الباقي المفروض 10 — طلع '+r2(invDue(a2,v2)));
+ if(!(Math.abs(r2(arOf(a2))-10)<0.01))bad('جزئي: مدينون المفروض يفضل 10 (ما يزيدش) — طلع '+r2(arOf(a2)));
+ if(r2(arOf(a2)-b2.ar)>0.01)bad('جزئي: مدينون زاد بعد الرد النقدي: +'+r2(arOf(a2)-b2.ar));
+ if(Math.abs(r2(dr2-cr2))>0.01)bad('جزئي: الدفتر مش متوازن '+r2(dr2-cr2));
 
  /* ===== ٢) طباعة كل تقارير الصيدلية ===== */
  let printed=0,lastLen=0;

@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.169';
+const APP_VER='0.36.170';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -308,7 +308,7 @@ const patRetCredit=(s,pid)=>{/* 0.36.166: نصيب المريض من المرت�
  const cash=r2((s.refunds||[]).filter(r=>!r.prepay&&+r.patient===+pid).reduce((t,r)=>t+(+r.amt||0),0));
  return r2(rs-used-cash)};
 const ppUseOf=v=>r2(+((v&&v.ppUse)||0));
-const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-(+o.retCompCut||0)-invPaid(s,o)-retUseOf(o)-ppUseOf(o));
+const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-(+o.retCompCut||0)-invPaid(s,o)-retUseOf(o)-ppUseOf(o)-(+((o&&o.posRet)||0)));
 /* 0.36.32: مصدر واحد لأرقام المدير — كل الشاشات بتنادي على الدالتين دول */
 /* 0.36.156: المستحق على المرضى = صافي رصيد كل مريض (بعد الدفعات المقدمة والمرتجعات) مش مجموع باقي الفواتير */
 const patDues=s=>r2((s.patients||[]).reduce((t,p)=>t+Math.max(0,patBalance(s,p.id)),0));
@@ -9403,6 +9403,8 @@ window.pharmRetSave=async(ev,invId)=>{ev.preventDefault();if(!canAct('pharmRetur
   if(amt>_cash0+0.001)return warn('الخزينة فيها '+num(_cash0)+' ج بس — مش كفاية لرد '+num(amt)+' ج كاش. قلل الكمية أو راجع وردية الخزنة.','رصيد الخزينة لا يكفي');
   const _gate0=refundGate(s,amt);
   if(!_gate0.ok)return warn('رد '+num(amt)+' ج كاش محتاج اعتماد المدير — '+_gate0.why+'. نادِ المدير يتمم الرد.','اعتماد المدير مطلوب');
+  const _paidOn=r2(+v.paid||0);
+  if(amt>_paidOn+0.01)return warn('قيمة المرتجع '+num(amt)+' ج أكبر من المدفوع على الفاتورة ('+num(_paidOn)+' ج). سجّل التحصيل الناقص الأول، أو قلل الكمية.','المرتجع أكبر من المدفوع');
  }
  const r={id:nid(s,'returns'),inv:v.id,patient:_pos?0:v.patient,pos:_pos?1:0,date:TODAY(),at:NOWT(),
   items:use,amt,reason:String(f.get('reason')||'').trim(),by:(curUser()||{}).name||'',created:Date.now()};
@@ -9431,7 +9433,11 @@ window.pharmRetSave=async(ev,invId)=>{ev.preventDefault();if(!canAct('pharmRetur
   const rf={id:nid(s,'refunds'),inv:v.id,patient:0,pos:1,ret:r.id,amt,date:(_dgr&&_dgr.date)||TODAY(),at:NOWT(),
    reason:r.reason||'',by:(curUser()||{}).name||(curUser()||{}).u||'',apprBy:(_gate&&_gate.by)||''};
   s.refunds.push(rf);_cashBack=amt;
-  AUD('refund','رد نقدي — بيع نقدي',rf.id,'مرتجع بيع نقدي فاتورة '+v.no+' — '+num(amt)+' ج نقدي من الخزينة');
+  /* 0.36.170: المدفوع على فاتورة البيع النقدي يقل بقيمة الرد، والمرتجع يتخصم من نفس الفاتورة */
+  v.paid=r2(Math.max(0,(+v.paid||0)-amt));
+  v.posRef=r2((+v.posRef||0)+amt);
+  v.posRet=r2((+v.posRet||0)+amt);
+  AUD('refund','رد نقدي — بيع نقدي',rf.id,'مرتجع بيع نقدي فاتورة '+v.no+' — '+num(amt)+' ج نقدي من الخزينة — المدفوع بقى '+num(v.paid)+' ج');
   save(s);toast('تم تسجيل المرتجع واترد '+num(amt)+' ج كاش');go('pharmacy');return;
  }
  if(canAct('refund')&&amt>0){
@@ -11709,11 +11715,15 @@ function ledger(s){
  /* ١) الفواتير: خزينة/مدينون مقابل إيراد موزّع على مراكز التكلفة */
  (s.invoices||[]).forEach(v=>{
   const tot=invTotal(v);if(!(tot>0))return;
-  const paid=r2(+v.paid||0);
+  /* 0.36.170: فاتورة البيع النقدي — المدفوع المسجل صافي بعد الردود، والقيد بيستخدم المدفوع الأصلي */
+  const posRef=r2(+v.posRef||0),posRet=r2(+v.posRet||0);
+  const paid=r2((+v.paid||0)+posRef);
   /* 0.36.44: تحصيل أكبر من إجمالي الفاتورة مايكسرش القيد — الزيادة بتروح رصيد دائن للمريض */
   const overpay=paid>tot+0.001?r2(paid-tot):0;
   /* 0.36.166: الحصة الأصلية = الحالية + المسحوب بالمرتجعات (ممنوع خصم مزدوج) */
-  const comp=r2((+v.compShare||0)+(+v.retCompCut||0)),retu=r2(+v.retUse||0),ar=r2(tot-r2(Math.min(paid,tot))-comp-retu);
+  /* 0.36.170: الباقي على فاتورة البيع النقدي = الإجمالي − المرتجع النقدي − المدفوع الصافي (المدفوع الأصلي − المردود) */
+  const comp=r2((+v.compShare||0)+(+v.retCompCut||0)),retu=r2(+v.retUse||0),
+   ar=r2(tot-posRet-r2(Math.min(paid,tot))+posRef-comp-retu);
   const L=[];
   if(paid>0)L.push({acc:cash,dr:paid});
   if(comp>0)L.push({acc:compAr,dr:comp});
