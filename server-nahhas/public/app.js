@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.147';
+const APP_VER='0.36.148';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -7483,7 +7483,7 @@ function patTimeline(s,p){
  const ev=[],pid=+p.id;
  const D=x=>String(x||'').slice(0,10),TM=x=>{const m=String(x||'').match(/(\d{2}):(\d{2})/);return m?m[0]:''};
  try{(s.appts||[]).filter(a=>+a.patient===pid).forEach(a=>ev.push({d:D(a.date),t:TM(a.time),ic:'📋',k:'موعد',
-  tx:clinicName(s,a.clinic)+(a.doctor?' · '+docName(s,a.doctor):'')+' — '+stName(a.status),go:'queue'}))}catch(e){}
+  tx:clinicName(s,a.clinic)+(a.doctor?' · '+docName(s,a.doctor):'')+' — '+stName(a.status)+(a.noFee?' · بدون تحميل (السعر غير محدد)':''),go:'queue'}))}catch(e){}
  try{(s.charges||[]).filter(c=>+c.patient===pid&&!c.canceled).forEach(c=>ev.push({d:D(c.date),t:'',ic:'🧪',k:'خدمة',
   tx:esc(c.kind||'')+(c.desc?' — '+esc(c.desc):'')+(c.invId?'':' · غير مفوترة'),amt:+c.net||0,go:''}))}catch(e){}
  try{(s.orders||[]).filter(o=>+o.patient===pid).forEach(o=>ev.push({d:D(o.date),t:'',ic:'🔬',k:'طلب',
@@ -7516,7 +7516,11 @@ function patBookForm(s,p){
  const cl=cls.find(c=>+c.id===+qClinic)||cls[0];
  const docs=(s.doctors||[]).filter(d=>!d.deleted&&(!d.clinic||+d.clinic===+cl.id));
  const fx=examFeeFor(s,cl.id,0);
- return '<div class=pdr-hint>سعر الكشف: <b>'+num(fx.price||0)+' ج</b> · '+(fx.name?esc(fx.name):'كشف')+'</div>'
+ const _zero=!(+fx.price>0);
+ return (_zero
+  ?'<div class="pdr-hint over">⚠ سعر الكشف غير محدد لعيادة '+esc(cl.name)+' — الحجز هيتم، والكشف هيتسجل بدون تحميل لحد ما تحدّد السعر. '
+   +'<a href="#" onclick="patDrawClose();go(\'settings\');return false">حدّد السعر من الأسعار</a></div>'
+  :'<div class=pdr-hint>سعر الكشف: <b>'+num(fx.price||0)+' ج</b> · '+(fx.name?esc(fx.name):'كشف')+'</div>')
   +'<form class=fcard onsubmit="bookSave(event)">'
   +'<label>العيادة<select onchange="patBookClinic(this.value)">'+cls.map(c=>'<option value="'+c.id+'" '+(+c.id===+cl.id?'selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label>'
   +'<label>الطبيب<select name=doctor><option value=0>— بدون تحديد —</option>'+docs.map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join('')+'</select></label>'
@@ -8053,7 +8057,20 @@ window.callNext=()=>{const s=store(),cl=+qClinic,w=waitingList(s,cl);if(!w.lengt
 window.apptDone=id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
  /* 0.36.147: «تم الكشف» يولّد بند + فاتورة بسعر الكشف المحفوظ على الحجز — مفيش كشف من غير فلوس */
  if(!a.invId&&!a.chgId){
-  if(!(+a.fee>0))return warn('الحجز ده مالوش سعر كشف محفوظ — حدد سعر الكشف في الإعدادات أو عدّل الحجز قبل «تم الكشف».','سعر الكشف');
+  if(!(+a.fee>0)){
+   /* 0.36.148: مفيش سعر كشف → الكشف يتسجل بدون تحميل + تنبيه واضح برابط لشاشة الأسعار */
+   const _cn=clinicName(s,a.clinic)||'العيادة';
+   a.status='done';a.doneAt=NOWT();a.noFee=1;a.noFeeAt=NOWT();save(s);render();
+   try{AUD('edit','حجز',a.id,'كشف بدون تحميل — سعر الكشف غير محدد: '+_cn)}catch(e){}
+   try{
+    if(!hasSwal()){alert('الكشف اتسجل بدون تحميل. سعر الكشف غير محدد لـ'+_cn+' — حدّده من شاشة الخدمات والأسعار أو احمّل الخدمة يدويًا من ملف المريض.');}
+    else SA().fire({icon:'warning',title:'سعر الكشف غير محدد',
+     html:'الكشف اتسجل للمريض <b>بدون تحميل</b>.<br>سعر الكشف غير محدد لعيادة <b>'+esc(_cn)+'</b> — حدّده من شاشة «الخدمات والأسعار» أو احمّل الخدمة يدويًا من ملف المريض.',
+     showCancelButton:true,confirmButtonText:'افتح شاشة الأسعار',cancelButtonText:'لاحقًا'})
+     .then(r=>{if(r.isConfirmed)go('settings')});
+   }catch(e){}
+   return;
+  }
   const _fee=r2(+a.fee);
   const c={id:nid(s,'charges'),patient:+a.patient,date:TODAY(),kind:'كشف',qty:1,price:_fee,net:_fee,invId:0,
    desc:(clinicName(s,a.clinic)||'عيادة')+(a.doctor?' / '+docName(s,a.doctor):''),appt:+a.id,
@@ -10745,9 +10762,16 @@ window.docDel=async id=>{const s=store(),d=s.doctors.find(x=>x.id===id);if(!d)re
  softDel(s,'doctors',id);save(s);render()};
 window.srvAdd=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),s=store();
  const name=String(f.name||'').trim();if(!name)return;
+ const _sv={name,price:r2(f.price),cat:String(f.cat||'').trim()};
+ if(_isExamSvc(_sv)&&!(+_sv.price>0))return warn('بند الكشف/الاستشارة لازم يكون له سعر أكبر من صفر — من غيره «تم الكشف» مش هيعرف يعمل فاتورة.','سعر الكشف');
  s.services.push({id:nid(s,'services'),name,price:r2(f.price),cat:String(f.cat||'').trim(),clinic:+f.clinic||0,cc:+f.cc||0,vat:(f.vat===''||f.vat==null)?'':Math.max(0,Math.min(100,+f.vat||0))});
  AUD('add','خدمة',0,name+' — '+num(r2(f.price)));save(s);render();toast('اتضافت الخدمة')};
-window.srvPrice=(id,v)=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!sv)return;sv.price=+v||0;AUD('edit','خدمة',sv.id,'سعر '+sv.name+' = '+num(sv.price));save(s);toast('اتغير السعر')};
+/* 0.36.148: بند الكشف/الاستشارة ماينفعش سعره صفر — ده السعر اللي بيتحوّل لفاتورة تلقائي */
+const _isExamSvc=x=>/كشف|استشار/.test(String((x&&x.cat)||'')+' '+String((x&&x.name)||''));
+window.srvPrice=(id,v)=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!sv)return;
+ const n=r2(+String(v).replace(/[^0-9.]/g,'')||0);
+ if(_isExamSvc(sv)&&!(n>0)){warn('سعر بند «'+sv.name+'» لازم يكون أكبر من صفر — البند ده هو سعر الكشف اللي بيتحوّل لفاتورة تلقائي عند «تم الكشف».','سعر الكشف');render();return}
+ sv.price=n;AUD('edit','خدمة',sv.id,'سعر '+sv.name+' = '+num(sv.price));save(s);toast('اتغير السعر')};
 function vatPanel(s){const vc=vatCfg(s);
  return '<h3>🧾 ضريبة القيمة المضافة</h3><div class=panel>'
  +'<p class=hint>مقفولة افتراضيًا — لا توجد أي ضريبة بتتحسب على أي فاتورة وهي مقفولة. لو تم تسجيل المستشفى في الضريبة، افتحها وحدد النسبة، وستظهر كسطر في الفاتورة والتقارير. الفواتير القديمة لا تتأثر، ويمكن تحديد نسبة مختلفة لأي صنف أو خدمة.</p>'
