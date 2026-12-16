@@ -2,65 +2,103 @@
 chcp 65001 >nul
 title El Nahas Hospital - Server
 cd /d "%~dp0"
+setlocal EnableExtensions
 
-if exist "%~dp0node.exe" goto run
+rem ============================================================
+rem  0.36.143: غلاف التشغيل — مسارات مطلقة، فحص الملفات، لوج،
+rem  وآخر ٢٠ سطر من مخرجات node بدل رسالة «server stopped» المبهمة.
+rem ============================================================
 
-rem ---------- أول تشغيل: نفك المحرك من node.7z (من غير إنترنت) ----------
-if not exist "%~dp0node.7z" goto trysystem
-if not exist "%~dp0\7zr.exe" goto trysystem
+set "APP=%~dp0"
+set "ENTRY=%APP%server.js"
+if not exist "%ENTRY%" if exist "%APP%El-Nahas-Server.exe" goto runexe
 
-echo.
-echo   First run only: unpacking the engine.
-echo   About half a minute. No internet needed.
-echo   Please leave this window open until it finishes.
-echo.
-"%~dp0\7zr.exe" x "%~dp0node.7z" -y >nul
-if exist "%~dp0node.exe" goto unpacked
-echo.
-echo   Unpacking did not work. Trying the internet instead.
-echo.
-goto trysystem
+rem ---------- فحص ملف السيرفر قبل أي تشغيل ----------
+if not exist "%ENTRY%" goto noentry
 
-:unpacked
-echo   Done.
-echo.
+rem ---------- المحرك: node.exe في نفس المجلد أو node من النظام ----------
+if exist "%APP%node.exe" goto havenode
 
-:trysystem
+if exist "%APP%node.7z" if exist "%APP%\7zr.exe" (
+  echo.
+  echo   First run only: unpacking the engine.
+  echo   About half a minute. No internet needed.
+  echo   Please leave this window open until it finishes.
+  echo.
+  "%APP%\7zr.exe" x "%APP%node.7z" -y >nul
+)
+if exist "%APP%node.exe" goto havenode
+
 where node >nul 2>nul
-if not errorlevel 1 goto runsystem
+if errorlevel 1 goto noengine
+set "NODE=node"
+goto mklog
+
+:havenode
+set "NODE=%APP%node.exe"
+
+:mklog
+if not exist "%APP%logs" mkdir "%APP%logs" 2>nul
+set "LOG=%APP%logs\server-%DATE:~-4%%DATE:~3,2%%DATE:~0,2%.log"
+set "LOG=%LOG: =_%"
 
 echo.
-echo   First run only: downloading the engine (about 35 MB).
-echo   This needs internet once. After that it works offline.
+echo   El Nahas server starting...
+echo   Folder : %APP%
+echo   Log    : %LOG%
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; try { Invoke-WebRequest -UseBasicParsing -Uri 'https://nodejs.org/dist/v22.23.5/node-v22.23.5-win-x64.zip' -OutFile 'node-dl.zip'; Expand-Archive -Path 'node-dl.zip' -DestinationPath 'node-tmp' -Force; Copy-Item 'node-tmp\node-v22.23.5-win-x64\node.exe' -Destination 'node.exe' -Force; Remove-Item -Recurse -Force 'node-tmp','node-dl.zip' } catch { Write-Host $_.Exception.Message }"
-if exist "%~dp0node.exe" goto run
+
+"%NODE%" "%ENTRY%" %* > "%LOG%" 2>&1
+set "RC=%ERRORLEVEL%"
+
+rem آخر ٢٠ سطر من مخرجات السيرفر — عشان السبب يبان في نفس النافذة
+if exist "%LOG%" powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 20"
+
 echo.
-echo   ------------------------------------------------------------
-echo    The engine could not be prepared.
-echo    1) Check that node.7z and 7zr.exe are in this folder, then
-echo       run start.cmd again.
-echo    2) Or check the internet on this PC and run start.cmd again.
-echo    3) Or ask Mohamed for the file node.exe and put it here.
-echo   ------------------------------------------------------------
+echo ================================================================
+echo  El Nahas server stopped.  Exit code: %RC%
+echo  Folder : %APP%
+echo  Log    : %LOG%
+echo  If that was not on purpose, send this log file (not a photo).
+echo ================================================================
+echo.
+pause
+exit /b %RC%
+
+:noentry
+echo.
+echo ================================================================
+echo   [!] server.js is missing from this folder:
+echo       %ENTRY%
+echo   [!] ملف السيرفر مش موجود في المسار ده:
+echo       %ENTRY%
+echo.
+echo   Fix / الحل:
+echo   1) Unzip the server package again into this same folder
+echo      (Extract All ... choose C:\hospital\t\El-Nahas-Server)
+echo   2) Make sure you see these files here: server.js, package.json,
+echo      node.exe, public\  (a folder), start.cmd
+echo   ================================================================
+echo.
 pause
 exit /b 1
 
-:runsystem
-node server.js
-node server.js --close-run
-goto after
-
-:run
-"%~dp0node.exe" server.js
-rem بعد ما السيرفر يقفل: نسخة + فلاشة + إيميل (لو مفعّلين) قبل ما النافذة تتقفل
-"%~dp0node.exe" server.js --close-run
-
-:after
+:noengine
 echo.
 echo ================================================================
-echo  El Nahas server stopped.
-echo  If that was not on purpose, take a photo of the text above
-echo  and send it.
-echo ================================================================
+echo   [!] The engine (node.exe) is missing and node is not installed.
+echo   [!] المحرك node.exe مش موجود.
+echo   1) Make sure node.7z and 7zr.exe are in this folder, run start.cmd again.
+echo   2) Or install Node.js v22 from nodejs.org and run start.cmd again.
+echo   ================================================================
+echo.
 pause
+exit /b 1
+
+:runexe
+"%APP%El-Nahas-Server.exe" %*
+set "RC=%ERRORLEVEL%"
+echo.
+echo  El Nahas server stopped.  Exit code: %RC%
+pause
+exit /b %RC%

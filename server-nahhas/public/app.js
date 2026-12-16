@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.142';
+const APP_VER='0.36.143';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -5198,9 +5198,10 @@ function ctContractBody(s,m){
  const rows=[['اسم العضو',esc(m.name)],['الرقم القومي',esc((p&&p.nid)||m.nid||'—')],
   ['التليفون',esc(m.phone||(p&&p.phone)||'—')],['العنوان',esc((p&&p.addr)||m.addr||'—')],
   ['رقم العضوية','<b dir=ltr>'+esc(m.cardNo||ctCardNoFor(s,m))+'</b>'],
-  ['نوع العضوية',esc(sn.typeName||'—')],['تاريخ البداية',esc(m.start||'—')],['تاريخ النهاية',esc(m.end||'—')],
+  ['نوع العضوية',esc(sn.typeName||'—')],['تاريخ البداية','<span dir=ltr>'+esc(m.start||'—')+'</span>'],['تاريخ النهاية','<span dir=ltr>'+esc(m.end||'—')+'</span>'],
   ['قيمة الاشتراك',num(sn.price||+t.price||0)+' ج'],['طريقة الدفع',esc(m.payWay||'نقدي')],
-  ['عدد المشمولين',num(m.count||1)],['سجّله',esc(m.by||'—')]];
+  ['عدد المشمولين',num(m.count||1)],['سجّله',esc(m.by||'—')],
+  ['تاريخ التوقيع',m.signedAt?'<span dir=ltr>'+esc(String(m.signedAt).slice(0,10))+'</span>':'—']];
  let h='<div class=ct-sec><h4>أولاً: بيانات العضو</h4><table class="inv-tbl ct-2col"><tbody>';
  for(let i=0;i<rows.length;i+=2){
   h+='<tr><td class=ct-k>'+rows[i][0]+'</td><td>'+rows[i][1]+'</td>'
@@ -5218,19 +5219,31 @@ function ctContractBody(s,m){
  const lines=String(sn.termsText||'').split('\n').filter(x=>String(x).trim());
  h+='<div class=ct-sec><h4>ثالثاً: '+esc(sn.termsTitle||'الشروط والأحكام')+'</h4><ol class=ct-terms>'
   +lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'
-  +'<p class=ct-ver>إصدار الشروط رقم '+(+sn.termsVer||1)+' — تاريخ السريان: <span dir=ltr>'+esc(sn.termsDate||'')+'</span></p></div>';
+  +'<p class=ct-ver>نسخة الشروط: '+(+sn.termsVer||1)+' — تاريخ السريان: <span dir=ltr>'+esc(sn.termsDate||'')+'</span></p></div>';
  h+='<div class=ct-signs><div class=ct-sg><span>توقيع العضو</span><i></i><small>'+esc(m.name)+'</small></div>'
   +'<div class=ct-sg><span>عن المستشفى</span><i></i><small>الاسم / التوقيع</small></div>'
   +'<div class=ct-sg><span>التاريخ</span><i></i><small>'+esc(String(m.signedAt||'').slice(0,10)||TODAY())+'</small></div>'
   +'<div class=ct-sg><span>ختم المستشفى</span><i class=stamp></i><small>&nbsp;</small></div></div>';
  return h}
 window.ctContract=async id=>{const s=store(),m=(s.subs||[]).find(x=>!x.deleted&&+x.id===+id);if(!m)return;
+ /* 0.36.142: عقد بيتوقّع ما يطلعش فيه «—» — الرقم القومي والعنوان إجباريين (استثناء للمدير بسبب مسجّل) */
+ const _p0=m.patient?pat(s,m.patient):null;
+ const _miss=[];
+ if(!String((_p0||{}).nid||m.nid||'').trim())_miss.push('الرقم القومي');
+ if(!String((_p0||{}).addr||m.addr||'').trim())_miss.push('العنوان');
+ if(_miss.length){
+  if(!isMgrRole())return warn('مش هينفع نطبع العقد: '+_miss.join(' و ')+' ناقصين في ملف المريض.<br>استكملهم من ملف المريض الأول وبعدها اطبع.','بيانات ناقصة');
+  const _rs=await prompt2('سبب الطباعة قبل استكمال ('+_miss.join(' و ')+') — مطلوب','');
+  if(_rs===null)return;
+  if(!String(_rs).trim())return warn('لازم سبب مسجّل','السبب');
+  m.contractNoData={by:(curUser()||{}).name||(curUser()||{}).u||'',reason:String(_rs).trim(),at:new Date().toISOString(),missing:_miss};
+ }
  ctCardNoFor(s,m);if(!m.snapshot)m.snapshot=ctSnap(s,m);
  const body=ctContractBody(s,m);
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
  w.document.write('<html dir=rtl><head><meta charset=utf-8><title>عقد عضوية — '+esc(m.cardNo)+'</title>'
   +'<link rel=stylesheet href="style.css"><style>@page{size:A4;margin:12mm}body{background:#fff}</style></head><body>'
-  +PRINT.doc({title:'عقد عضوية',sub:'رقم العضوية: '+esc(m.cardNo)+' · '+(m.signedAt?'موقّع بتاريخ '+esc(String(m.signedAt).slice(0,10)):'غير موقّع'),body:body})
+  +PRINT.doc({title:'عقد عضوية',sub:'رقم العضوية: '+esc(m.cardNo)+' · '+(m.signedAt?'موقّع':'غير موقّع'),body:body})
   +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close();
  m.contractPrintAt=new Date().toISOString();
@@ -8040,7 +8053,9 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
  +(canAct('invNew')?'<button class="add sm grey" onclick="invEdit('+v.id+')">✏ تعديل</button> ':'')
  +(canAct('delInv')?'<button class=x onclick="invDel('+v.id+')">حذف</button> ':'')
  +'<button class="add sm grey" onclick="go(\'invoices\')">رجوع</button> <span class=hint>'+(due<=0?'✅ مدفوعة':'⏳ باقي '+num(due))+'</span></div>'
- +(pays.length?'<div class="panel noprint"><h4>التحصيلات</h4>'+pays.map(x=>'<div class=invrow><span class=no>'+fdate(x.date)+'</span><span class=m><small>'+esc(x.by||'')+'</small></span><b>'+num(x.amt)+'</b></div>').join('')+'</div>':'')}
+ +(pays.length?'<div class="panel noprint"><h4>التحصيلات</h4>'+pays.map(x=>'<div class=invrow><span class=no>'+esc(x.no||fdate(x.date))+'</span>'
+   +'<span class=m><small>'+esc(x.by||'')+' · '+fdate(x.date)+'</small></span><b>'+num(x.amt)+'</b>'
+   +' <button class="add sm grey" onclick="payReceipt('+x.id+')">🧾 سند تحصيل</button></div>').join('')+'</div>':'')}
 window.invEdit=id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;
  invDraft={patient:v.patient,date:v.date,clinic:v.clinic||'',items:v.items.map(i=>({name:i.name,price:i.price,qty:i.qty})),disc:v.disc||0,paid:'',notes:v.notes||'',editing:id};
  go('inv-new')};
@@ -8053,10 +8068,33 @@ window.collect=async id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)
  if(!chk.ok)return warn(chk.msg,'التحصيل');
  const amt=chk.val;
  if(amt>due+0.001)return warn('المبلغ '+num(amt)+' ج أكبر من الباقي على الفاتورة ('+num(due)+' ج). سجّل الباقي بس — وأي زيادة تتحول لرصيد للمريض بتسوية منفصلة.','تحصيل أكبر من الباقي');
- const py={id:nid(s,'pays'),invoice:+id,amt:r2(amt),date:_dg.date,at:NOWT(),by:(curUser()||{}).name||(curUser()||{}).u||''};
+ const py={id:nid(s,'pays'),no:'',_wn:'RCP',invoice:+id,amt:r2(amt),date:_dg.date,at:NOWT(),
+  method:'cash',by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.pays.push(py);
  AUD('pay','تحصيل',v.id,'تحصيل '+num(r2(amt))+' ج على فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name);
  save(s);toast('تم التسجيل التحصيل');render()};
+/* 0.36.143: سند تحصيل للمريض — A4 بالترويسة واللوجو، برقم سند مسلسل */
+window.payReceipt=id=>{const s=store(),x=(s.pays||[]).find(y=>+y.id===+id);if(!x)return;
+ const v=(s.invoices||[]).find(y=>+y.id===+x.invoice)||{};
+ const p=pat(s,v.patient)||{},c=s.cfg||{};
+ const paidAll=r2((s.pays||[]).filter(y=>+y.invoice===+x.invoice&&!y.deleted).reduce((t,y)=>t+(+y.amt||0),0));
+ const due=Math.max(0,r2((+v.total||0)-(+v.disc||0)-paidAll));
+ const meta=['رقم السند : <b dir=ltr>'+esc(x.no||'—')+'</b>','التاريخ : <span dir=ltr>'+esc(x.date||'')+'</span> · الوقت : '+esc(x.at||''),
+  'طريقة الدفع : '+esc(methTxt(x.method||'cash'))];
+ const pt='<div class=inv-pt><div>المريض : <b>'+esc(p.name||'—')+'</b></div><div>ملف : <b>'+esc(p.no||'—')+'</b></div>'
+  +'<div>التليفون : <span dir=ltr>'+esc(p.phone||'—')+'</span></div><div>فاتورة : <b>'+esc(v.no||'—')+'</b></div></div>';
+ const body=pt+'<div class=inv-line style="margin-top:8px"><div><b>المبلغ المحصّل:</b> '+num(x.amt)+' ج</div>'
+  +'<div><b>كتابةً:</b> '+esc(tafqeet(x.amt))+'</div></div>'
+  +'<div class=inv-line><div>إجمالي الفاتورة: '+num(r2((+v.total||0)-(+v.disc||0)))+' ج</div>'
+  +'<div>المحصّل كله: '+num(paidAll)+' ج</div><div>الباقي: <b>'+num(due)+' ج</b></div></div>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سند تحصيل '+(x.no||'')+'</title>'
+  +'<link rel=stylesheet href="style.css"><style>@page{size:A4;margin:14mm}body{background:#fff}</style></head><body>'
+  +PRINT.doc({title:'سند تحصيل',sub:esc(c.name||''),meta:meta,body:body,
+    totals:[{k:'المبلغ المحصّل',v:x.amt,grand:true}],signs:['المريض','أمين الخزينة','المحاسب']})
+  +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close();
+ AUD('print','تحصيل',x.id,'طباعة سند تحصيل '+(x.no||'')+' — '+num(x.amt)+' ج');save(s)};
 window.invDel=async id=>{if(!canAct('delInv'))return noPerm('delInv');
  const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;
  if(dayLocked(s,v.date))return warn(lockedMsg(v.date),'اليوم مقفول');

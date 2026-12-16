@@ -149,12 +149,19 @@
       if (SEEN[c]) b.forEach(function (v, id) { if (!cur.has(id)) rm.push(id); });
       if (rm.length) del[c] = rm;
     });
+    /* 0.36.143: المستندات اللي لسه من غير رقم — السيرفر بيدّيها رقم مسلسل ذري */
+    var wantNos = [];
+    Object.keys(ops).forEach(function (c) {
+      ops[c].forEach(function (r) { if (r && r._wn && !r.no) wantNos.push({ coll: c, id: +r.id, code: String(r._wn), date: String(r.date || r.dateIn || '') }); });
+    });
     var meta = {};
     if (JSON.stringify(S.cfg || null) !== MB.cfg) meta.cfg = S.cfg;
     if (JSON.stringify(S.govs || null) !== MB.govs) meta.govs = S.govs;
     if (JSON.stringify(S._id || null) !== MB.ids) meta.ids = S._id;
     if (!Object.keys(ops).length && !Object.keys(del).length && !Object.keys(meta).length) return null;
-    return { saveId: uid(), ops: ops, del: del, newIds: newIds, meta: meta, baseVersion: VER };
+    var out = { saveId: uid(), ops: ops, del: del, newIds: newIds, meta: meta, baseVersion: VER };
+    if (wantNos.length) out.wantNos = wantNos;
+    return out;
   }
 
   function busyUI() {
@@ -264,6 +271,14 @@
       /* 0.36.130: كوليكشنز مش من حق المستخدم بتتخطى بصمت (بيانات داخلية زي الحسابات والبنوك)
          — الحفظ بيكمل عادي، والمنع الحقيقي للأفعال الحساسة بيرجع 403 برسالة واضحة. */
       if (r.skipped && r.skipped.length) { try { console.warn('skipped (not permitted): ' + r.skipped.join(', ')); } catch (e) {} }
+      /* 0.36.143: أرقام المستندات اللي السيرفر دّاها — بتتثبت محليًا وتتشال علامة الانتظار */
+      if (r.nos && r.nos.length) {
+        r.nos.forEach(function (a) {
+          var row = (S[a.coll] || []).filter(function (x) { return +x.id === +a.id; })[0];
+          if (row) { row.no = a.no; try { delete row._wn; } catch (e) { } }
+        });
+        if (typeof render === 'function') { try { render(); } catch (e) { } }
+      }
       if (r.fixed && r.fixed.length) {
         r.fixed.forEach(function (f) {
           var inv = (S.invoices || []).filter(function (v) { return +v.id === +f.id; })[0];

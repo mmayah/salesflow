@@ -123,6 +123,8 @@ try {
 }
 db.exec(`CREATE TABLE IF NOT EXISTS rec(coll TEXT NOT NULL,id INTEGER NOT NULL,json TEXT NOT NULL,PRIMARY KEY(coll,id))`);
 db.exec(`CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL)`);
+/* 0.36.143: عدّاد ترقيم المستندات — ذري لكل (نوع، سنة) عشان ١٤ جهاز ما يطلعوش نفس الرقم */
+db.exec(`CREATE TABLE IF NOT EXISTS docno(code TEXT NOT NULL,year INTEGER NOT NULL,last INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(code,year))`);
 db.exec(`CREATE TABLE IF NOT EXISTS users(u TEXT PRIMARY KEY COLLATE NOCASE,json TEXT NOT NULL)`);
 db.exec(`CREATE TABLE IF NOT EXISTS saves(save_id TEXT PRIMARY KEY,at TEXT NOT NULL)`);
 db.exec(`CREATE TABLE IF NOT EXISTS sessions(tok TEXT PRIMARY KEY,u TEXT NOT NULL,at TEXT NOT NULL,exp INTEGER NOT NULL)`);
@@ -1970,6 +1972,28 @@ async function handleApi(req, res, url) {
       }
     } catch (e) { log('snapshot failed', e.message); }
     /* 0.36.83: حماية تعارض على مستوى السجل — كل سجل له rev، والحفظ الأقدم بيترفض */
+    /* 0.36.143: ترقيم المستندات على السيرفر — الرقم بيتحجز جوه الحفظ نفسه:
+       مفيش تكرار (عداد ذري) ومفيش فجوات (لو الحفظ فشل بعد كده الرقم مش بيتحفظ معاه حاجة) */
+    let _assigned = [];
+    if (Array.isArray(b.wantNos) && b.wantNos.length) {
+      const upNo = st('INSERT INTO docno(code,year,last) VALUES(?,?,1) ON CONFLICT(code,year) DO UPDATE SET last=last+1 RETURNING last');
+      for (const w of b.wantNos) {
+        try {
+          if (!w || !w.coll || w.id == null || !w.code) continue;
+          const row = ((b.ops || {})[w.coll] || []).find(r => r && +r.id === +w.id);
+          if (!row) continue;
+          const yr = +(String(w.date || row.date || row.dateIn || '').slice(0, 4)) || new Date().getFullYear();
+          const code = String(w.code).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6);
+          if (!code) continue;
+          const got = upNo.get(code, yr);
+          const seq = got && got.last != null ? +got.last : 1;
+          const no = code + '-' + yr + '-' + String(seq).padStart(4, '0');
+          row.no = no;
+          try { delete row._wn; } catch (e) { }
+          _assigned.push({ coll: w.coll, id: +w.id, no: no });
+        } catch (e) { log('docno fail', e.message); }
+      }
+    }
     const HARD_COLLS = ['invoices','pays','refunds','expenses','moves','closings','supPays','claims','compPays','jrnl','charges','poRecvs','purchases','banks','payrolls'];
     const conflicts = [];
     const incoming = {};
@@ -2023,7 +2047,8 @@ async function handleApi(req, res, url) {
         const version = bumpVer();
         st('INSERT INTO saves(save_id,at) VALUES(?,?)').run(saveId, nowISO());
         st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'save', JSON.stringify({ n, version, fixed: fixed.length }));
-        return { ok: true, version, fixed, snapshot: preSnap || undefined, skipped: (b._skipped && b._skipped.length) ? b._skipped : undefined };
+        return { ok: true, version, fixed, snapshot: preSnap || undefined, skipped: (b._skipped && b._skipped.length) ? b._skipped : undefined,
+          nos: (_assigned && _assigned.length) ? _assigned : undefined };
       });
     } catch (e) {
       log('save error:', e.message);
