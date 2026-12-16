@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var TK = 'nh.tk', DEVK = 'nh.dev', SKEY = 'nahhas.session';
-  var S = null, USERS = { ver: 1, users: [] }, VER = 0, SLOT = 0, NEEDSETUP = false;
+  var S = null, USERS = { ver: 1, users: [] }, VER = 0, SLOT = 0, NEEDSETUP = false, DEVREADY = false;
   var LAN = [], SPORT = 0;
   var TOKEN = localStorage.getItem(TK) || '';
   var BASE = new Map(), MB = { cfg: 'null', govs: 'null', ids: 'null' };
@@ -15,8 +15,9 @@
   var saveT = null, retryT = null, pollT = null, booted = false;
 
   /* ---------- أدوات ---------- */
-  var ARRS = ['patients', 'appts', 'invoices', 'pays', 'items', 'moves', 'expenses', 'closings', 'clinics', 'doctors', 'services', 'govs', 'departments', 'ors', 'beds', 'admissions', 'er', 'surgeries', 'orders', 'suppliers', 'purchases', 'employees', 'att', 'payrolls', 'payers', 'compPays'];
+  var ARRS = ['patients', 'appts', 'invoices', 'pays', 'items', 'moves', 'expenses', 'closings', 'clinics', 'doctors', 'services', 'govs', 'departments', 'ors', 'beds', 'admissions', 'er', 'surgeries', 'orders', 'suppliers', 'purchases', 'employees', 'att', 'payrolls', 'payers', 'compPays', 'prepays', 'refunds', 'returns', 'charges', 'insPays', 'apprReq', 'assets', 'petty', 'pettyTx', 'quality', 'attPunch', 'auths', 'shiftAssign', 'shiftSwap', 'honor', 'locations', 'disposals', 'purInv', 'maintOrders'];
   function colls() { try { return ARR; } catch (e) { return ARRS; } }
+  var WRITABLE;   /* 0.36.130: من /api/state — undefined = لسه ما وصلتش (مفيش إرسال)، null = مدير (كل حاجة) */
   function uid() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('') + Date.now().toString(36); }
   function hhmm() { var d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -76,8 +77,11 @@
     mode = kind;
     var d = bar();
     d.className = 'nh-' + kind;
+    d.style.display = '';
     var t = d.querySelector('.nh-txt'); if (t) t.textContent = txt;
   }
+  /* 0.36.97: قبل تسجيل الدخول مفيش «انقطاع» — الشريط بيتخفي بدل ما يخض الموظف */
+  function hideBar() { try { mode = 'idle'; var d = bar(); d.className = 'nh-idle'; d.style.display = 'none'; } catch (e) {} }
   function okBar() { lastOkAt = Date.now(); setBar('ok', 'متصل بالسيرفر · محفوظ ' + hhmm()); }
 
   /* ---------- قواعد البيانات في الذاكرة ---------- */
@@ -113,16 +117,29 @@
 
   function buildPayload() {
     if (!S) return null;
+
     var ops = {}, del = {}, newIds = {};
+    /* 0.36.130: مفيش إرسال لمجموعة المستخدم مش من حقه يكتبها — كانت بترجع 403/409 وتضيّع الحفظ كله */
+    var _wr = WRITABLE;
     colls().forEach(function (c) {
+      /* 0.36.130: نبعت المجموعات المسموح بيها بس. لو القايمة لسه ما وصلتش، نبعت اللي السيرفر بعتهالنا فعلاً —
+         كده البيانات الافتراضية المحلية لمجموعات ممنوعة (حسابات/بنوك/بنود مصروف) ما تتبعتش وتضيّع الحفظ. */
+      if (_wr === undefined) { if (!SEEN[c]) return; }
+      else if (_wr && _wr.indexOf(c) < 0) return;
       var b = BASE.get(c) || new Map();
       var cur = new Map();
       (S[c] || []).forEach(function (r) { cur.set(+r.id, JSON.stringify(r)); });
       /* 0.7.5 soft delete: tombstones live in S._del and must stay as rows, never as deletes */
       ((S._del && S._del[c]) || []).forEach(function (r) { if (r && r.id != null) cur.set(+r.id, JSON.stringify(r)); });
       cur.forEach(function (j, id) {
-        if (b.get(id) !== j) {
-          (ops[c] = ops[c] || []).push(JSON.parse(j));
+        var row0; try { row0 = JSON.parse(j); } catch (e) { row0 = {}; }
+        if (normJ(b.get(id)) !== norm(row0)) {
+          var row = row0;
+          /* 0.36.83: كل سجل بياخد rev متزايد — السيرفر بيرفض الحفظ الأقدم */
+          var prevJ = b.get(id), prevRev = 0;
+          if (prevJ) { try { prevRev = +(JSON.parse(prevJ).rev || 0); } catch (e) {} }
+          if (!(+row.rev > prevRev)) row.rev = prevRev + 1;
+          (ops[c] = ops[c] || []).push(row);
           if (!b.has(id)) (newIds[c] = newIds[c] || []).push(id);
         }
       });
@@ -146,10 +163,86 @@
     if (document.querySelector('.swal2-container,.nh-gate')) return true;
     return false;
   }
+  /* 0.36.87: لو السيرفر فتح قاعدة فاضية وفيه قاعدة تانية فيها بيانات — تحذير أحمر ثابت فوق الشاشة */
+  function showDbWarn(w) {
+    var el = document.getElementById('nh-dbwarn');
+    if (!w) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'nh-dbwarn'; el.className = 'noprint';
+      el.style.cssText = 'position:sticky;top:0;z-index:9999;background:#B42318;color:#fff;padding:10px 14px;text-align:center;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)';
+      document.body.insertBefore(el, document.body.firstChild);
+    }
+    var others = (w.others || []).map(function (o) { return o.file + ' — ' + o.rows + ' سجل'; }).join(' · ');
+    var head = (w.kind === 'after-update')
+      ? '⚠ بعد التحديث البرنامج فتح قاعدة بيانات فاضية — كان متوقع ' + ((w.expected && w.expected.rows) || 0) + ' سجل.'
+      : '⚠ البرنامج شغال على قاعدة بيانات فاضية.';
+    el.innerHTML = '<span dir=rtl>' + head
+      + (others ? '<br><small>فيه قاعدة بيانات تانية فيها بيانات: ' + others + '</small>' : '')
+      + '<br><small>متسجلش أي بيانات جديدة قبل ما تراجع. الانسحاب: زر «رجوع للنسخة السابقة» في الإعدادات، أو رجّع ملف nahhas.db من نسخة احتياطية.</small></span>';
+  }
   function safeRender() {
     if (typeof window.render === 'function' && !document.hidden && !busyUI()) { try { window.render(); } catch (e) { console.warn(e); } }
   }
 
+  /* ---------- مقارنة تفصيلية بين نسختي ونسخة السيرفر ---------- */
+  var FLBL = { name: 'الاسم', no: 'الرقم', patient: 'المريض', date: 'التاريخ', amt: 'المبلغ', paid: 'المدفوع',
+    price: 'السعر', qty: 'الكمية', net: 'الصافي', desc: 'البيان', kind: 'النوع', notes: 'ملاحظات', total: 'الإجمالي',
+    disc: 'الخصم', vat: 'الضريبة', payer: 'الجهة', compShare: 'حصة التأمين', items: 'البنود', bed: 'السرير',
+    status: 'الحالة', by: 'بواسطة', month: 'الشهر', method: 'طريقة الدفع', ref: 'المرجع', reason: 'السبب',
+    updated_at: 'آخر تحديث', updatedAt: 'آخر تحديث', at: 'الوقت', sec: 'الثانية', section: 'الشاشة', detail: 'التفاصيل',
+    invId: 'الفاتورة', uses: 'الاستخدام', canceled: 'ملغي', op: 'العملية', val: 'القيمة', act: 'الإجراء', user: 'المستخدم' };
+  var FHIDE = { rev: 1, updatedAt: 1, updatedBy: 1, updated_at: 1, sec: 1, _del: 1 };
+  /* 0.36.119: المقارنة بتتجاهل حقول الحفظ — من غير كده السجل اللي ما اتغيرش كان بيتبعت كل حفظة
+     ورقم rev بتاعه بيزيد، فبتحصل تعارضات وهمية وحلقة حفظ مستمرة */
+  var BOOK = { rev: 1, updatedAt: 1, updatedBy: 1, updated_at: 1 };
+  function norm(o) { try { var c = {}; Object.keys(o || {}).forEach(function (k) { if (!BOOK[k]) c[k] = o[k]; }); return JSON.stringify(c); } catch (e) { return JSON.stringify(o); } }
+  function normJ(j) { try { return norm(JSON.parse(j)); } catch (e) { return String(j); } }
+  function esc2(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function sval(v) {
+    if (v == null) return '';
+    if (Array.isArray(v)) {
+      if (v.length && v[0] && typeof v[0] === 'object' && ('price' in v[0] || 'name' in v[0])) {
+        var t = v.slice(0, 6).map(function (x) { return (x.name || '') + ' ' + (x.price != null ? x.price : '') + ((x.qty && +x.qty !== 1) ? ' × ' + x.qty : ''); }).join(' · ');
+        if (v.length > 6) t += ' … +' + (v.length - 6);
+        return t;
+      }
+    }
+    if (typeof v === 'object') { try { v = JSON.stringify(v); } catch (e) { v = String(v); } }
+    v = String(v); return v.length > 90 ? v.slice(0, 90) + '…' : v;
+  }
+  function diffTable(c) {
+    var local = ((S && S[c.coll]) || []).filter(function (r) { return +r.id === +c.id; })[0];
+    var theirs = c.rec;
+    if (!local || !theirs) return '';
+    var keys = [];
+    Object.keys(theirs).forEach(function (k) { if (!FHIDE[k]) keys.push(k); });
+    Object.keys(local).forEach(function (k) { if (!FHIDE[k] && keys.indexOf(k) < 0) keys.push(k); });
+    var rows = '';
+    keys.forEach(function (k) {
+      var a = sval(local[k]), b = sval(theirs[k]);
+      if (a === b) return;
+      rows += '<tr><td style="padding:3px 6px;border-bottom:1px solid #eee;font-weight:700;white-space:nowrap">' + esc2(FLBL[k] || k)
+        + '</td><td dir=auto style="padding:3px 6px;border-bottom:1px solid #eee;background:#eef7ee;word-break:break-word">' + esc2(a)
+        + '</td><td dir=auto style="padding:3px 6px;border-bottom:1px solid #eee;background:#fdf0f0;word-break:break-word">' + esc2(b) + '</td></tr>';
+    });
+    if (!rows) rows = '<tr><td colspan=3 style="padding:4px">القيم متطابقة — الفرق بس في وقت الحفظ</td></tr>';
+    return '<div style="margin:6px 0"><b>' + esc2(c.coll) + ' #' + esc2(c.id)
+      + (c.label ? ' — ' + esc2(c.label) : '') + '</b>'
+      + '<table dir=rtl style="width:100%;border-collapse:collapse;font-size:12px;margin-top:3px">'
+      + '<tr><th style="padding:3px 6px;border-bottom:1px solid #ccc">الحقل</th>'
+      + '<th style="padding:3px 6px;border-bottom:1px solid #ccc">نسختي</th>'
+      + '<th style="padding:3px 6px;border-bottom:1px solid #ccc">نسختهم</th></tr>' + rows + '</table>'
+      + (c.by ? '<small>آخر تعديل عندهم: ' + esc2(c.by) + (c.at ? ' · ' + esc2(c.at) : '') + '</small>' : '')
+      + '</div>';
+  }
+  /* 0.36.84: خد نسخة السيرفر للسجل المتعارض — الشاشة تعرض الحقيقة مش التعديل المرفوض */
+  function takeTheirs(c) {
+    if (!c || !c.rec || !S) return;
+    var arr = S[c.coll] || [], i;
+    for (i = 0; i < arr.length; i++) if (+arr[i].id === +c.id) { arr[i] = JSON.parse(JSON.stringify(c.rec)); break; }
+    var b = BASE.get(c.coll) || new Map();
+    b.set(+c.id, JSON.stringify(c.rec)); BASE.set(c.coll, b);
+  }
   /* ---------- الحفظ ---------- */
   function flush(ms) {
     clearTimeout(saveT);
@@ -167,6 +260,10 @@
       frozen = null; sending = false; failN = 0;
       applyAcked(p);
       VER = +r.version || VER;
+      /* 0.36.130: لو السيرفر خطّى كوليكشنز مش من حق المستخدم، بنقوله — والباقي بيتحفظ عادي */
+      /* 0.36.130: كوليكشنز مش من حق المستخدم بتتخطى بصمت (بيانات داخلية زي الحسابات والبنوك)
+         — الحفظ بيكمل عادي، والمنع الحقيقي للأفعال الحساسة بيرجع 403 برسالة واضحة. */
+      if (r.skipped && r.skipped.length) { try { console.warn('skipped (not permitted): ' + r.skipped.join(', ')); } catch (e) {} }
       if (r.fixed && r.fixed.length) {
         r.fixed.forEach(function (f) {
           var inv = (S.invoices || []).filter(function (v) { return +v.id === +f.id; })[0];
@@ -182,10 +279,47 @@
     } catch (e) {
       sending = false;
       if (e.status === 409) {
-        frozen = null;
-        pull(false).then(function () {
-          setBar('bad', 'في تعارض مع جهاز تاني في نفس السجل — البيانات اللي كتبتها على الشاشة. اقفل الصفحة وافتحها تاني.');
-        });
+        var _b = e.body || {};
+        var _cf = _b.conflicts || [];
+        if (_b.hard) {
+          frozen = null;
+          var _txt = _cf.slice(0, 5).map(function (c) {
+            return (c.coll || '') + ' #' + c.id + (c.by ? ' — آخر تعديل: ' + c.by + (c.at ? ' · ' + c.at : '') : '');
+          }).join('\n');
+          var _det = _cf.filter(function (c) { return c.coll !== 'audit'; }).slice(0, 6).map(diffTable).join('');
+          _cf.forEach(takeTheirs);
+          pull(false).then(function () {
+            safeRender();
+            setBar('bad', 'حركة مالية متعارضة — اترفضت بالكامل.\n' + _txt);
+            if (window.Swal) Swal.fire({ title: 'تعارض في حركة مالية', html: '<div dir=rtl>السجل ده اتعدل من جهاز تاني بعد ما فتحته.<br><b>مفيش دمج للحركات المالية</b> — البيانات اتحدّثت من السيرفر، ابدأ الحركة من جديد.</div>' + _det + '<small dir=rtl style="white-space:pre-wrap">' + _txt + '</small>', icon: 'error', confirmButtonText: 'تمام' });
+          });
+          return;
+        }
+        /* تعارض عادي: مقارنة وقرار */
+        var _p = frozen; frozen = null;
+        var _lines = _cf.slice(0, 6).map(function (c) {
+          return (c.coll || '') + ' #' + c.id + ' — عندك نسخة ' + (c.mine || 0) + ' · عندهم ' + (c.theirs || 0) + (c.by ? ' (' + c.by + ')' : '');
+        }).join('\n');
+        var _mine = function () {
+          var req2 = [];
+          _cf.forEach(function (c) {
+            var coll = c.coll, id = +c.id;
+            var inOps = ((_p && _p.ops && _p.ops[coll]) || []).filter(function (r) { return +r.id === id; })[0];
+            if (inOps) { inOps.rev = (+c.theirs || 0) + 1; req2.push(coll + ':' + id); }
+          });
+          if (!req2.length) { setBar('bad', 'مش قادر أفرض نسختك — حدّث الصفحة وجرب تاني'); return; }
+          frozen = _p; sending = false; doFlush();
+        };
+        var _det2 = _cf.filter(function (c) { return c.coll !== 'audit'; }).slice(0, 6).map(diffTable).join('');
+        var _theirs = function () { _cf.forEach(takeTheirs); pull(false).then(function () { safeRender(); setBar('ok', 'اتاخدت نسخة السيرفر — راجع الشاشة قبل أي تعديل جديد'); }); };
+        if (window.Swal) {
+          Swal.fire({ title: 'تعارض: السجل اتعدل من جهاز تاني',
+            html: '<div dir=rtl>اللي اتغير عندك وعندهم بالتفصيل:</div>' + _det2
+              + '<small dir=rtl style="white-space:pre-wrap">' + _lines + '</small>',
+            width: 720,
+            icon: 'warning', showCancelButton: true, confirmButtonText: 'استخدم نسختي', cancelButtonText: 'استخدم نسختهم' })
+            .then(function (r) { if (r.isConfirmed) _mine(); else _theirs(); });
+        } else { _mine(); }
         return;
       }
       if (e.status === 401) {
@@ -197,8 +331,8 @@
         /* 0.34.0: ممنوع تعديل — مفيش فايدة من إعادة المحاولة، والرسالة لازم تكون واضحة */
         frozen = null;
         var m403 = (e.body && (e.body.error || e.body.msg)) || e.message || '';
-        setBar('bad', 'مش من حقك تعدّل البيانات دي — ' + m403);
-        if (typeof toast === 'function') toast('مش من حقك تعدّل: ' + m403);
+        setBar('bad', 'ليست لديك صلاحية التعديل البيانات دي — ' + m403);
+        if (typeof toast === 'function') toast('ليست لديك صلاحية التعديل: ' + m403);
         return;
       }
       failN++;
@@ -208,9 +342,12 @@
     }
   }
   function hasPending() {
+    /* 0.36.118: من غير جلسة مسجّلة مفيش شغل «مستني يتحفظ» — كان بينبّه غلط على شاشة الدخول */
+    if (!TOKEN) return false;
     if (sending || frozen) return true;
     try { return !!buildPayload(); } catch (e) { return false; }
   }
+  window.nhSaving = function () { return !!sending; };
 
   /* ---------- السحب من السيرفر ---------- */
   function mergeRemote(remote) {
@@ -222,7 +359,7 @@
       var local = new Map();
       (S[c] || []).forEach(function (r) { local.set(+r.id, r); });
       var dirty = new Set();
-      local.forEach(function (r, id) { if (b.get(id) !== JSON.stringify(r)) dirty.add(id); });
+      local.forEach(function (r, id) { if (normJ(b.get(id)) !== norm(r)) dirty.add(id); });
       var rem = remote[c] || [];
       var remIds = new Set(rem.map(function (r) { return +r.id; }));
       var out = [];
@@ -231,7 +368,7 @@
         if (dirty.has(id)) { out.push(local.get(id)); changed = true; }
         else {
           var old = local.get(id);
-          if (!old || JSON.stringify(old) !== JSON.stringify(r)) changed = true;
+          if (!old || norm(old) !== norm(r)) changed = true;
           out.push(r);
         }
       });
@@ -258,6 +395,7 @@
       VER = +r.version || 0;
       if (r.lan && r.lan.length) LAN = r.lan;
       if (+r.port) SPORT = +r.port;
+      WRITABLE = (r.writable === undefined) ? undefined : r.writable;
       var changed = mergeRemote(r.state);
       if (changed && full !== false) safeRender();
       if (mode === 'bad') okBar();
@@ -278,6 +416,9 @@
         if (+v.version > VER) await pull(true);
         else if (mode === 'bad') { okBar(); if (hasPending()) doFlush(); }
       } catch (e) {
+        var _st = e && e.status;
+        var _logged = false; try { _logged = !!(typeof curUser === 'function' && curUser()); } catch (x) {}
+        if (_st === 401 || _st === 403 || !_logged) { hideBar(); return; }   /* مش مسجل دخول ≠ السيرفر وقع */
         if (hasPending()) setBar('bad', 'مفيش اتصال بالسيرفر — اللي كتبته لسه مش محفوظ');
         else setBar('bad', 'مفيش اتصال بالسيرفر');
       }
@@ -311,11 +452,23 @@
     },
     slot: function () { return SLOT; },
     needSetup: function () { return NEEDSETUP; },
+    /* 0.36.96: خانة إنشاء حساب المطور — السيرفر هو اللي بيقول هل مسموح (loopback + مفيش حساب مطور) */
+    devSetup: function () { return !!DEVREADY; },
+    devInit: async function (pass) {
+      try {
+        var r = await req('/api/dev/init', { method: 'POST', body: JSON.stringify({ p: String(pass || '') }) });
+        DEVREADY = false;
+        return { ok: true, u: (r && r.u) || 'gama' };
+      } catch (e) { return { ok: false, msg: (e.body && e.body.error) || e.message || 'مش عارف أعمل الحساب' }; }
+    },
     version: function () { return VER; },
     pending: hasPending,
     online: function () { return mode === 'ok' || mode === 'work'; },
 
     save: function (s) { if (s) S = s; flush(120); },
+    /* 0.36.134: قفل السجل المفتوح للتعديل */
+    lock: function (coll, id) { return req('/api/lock', { method: 'POST', body: JSON.stringify({ coll: coll, id: id }) }).catch(function () { return null; }); },
+    unlock: function (coll, id) { return req('/api/unlock', { method: 'POST', body: JSON.stringify({ coll: coll, id: id }) }).catch(function () { return null; }); },
 
     /* 0.10.0 — تحديث البرنامج */
     hello: async function () { return await req('/api/hello', { timeout: 6000 }); },
@@ -333,6 +486,10 @@
       } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; }
     },
     backupVerify: async function () { try { return await req('/api/backup/verify', { method: 'POST', body: '{}', timeout: 60000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
+    devices: async function () { try { return await req('/api/devices'); } catch (e) { return { ok: false, error: (e && (e.body && e.body.error)) || e.message }; } },
+    devAction: async function (fp, action, on) {
+      var _me = ''; try { _me = localStorage.getItem('nahhas.dev.fp') || ''; } catch (e) {}
+      try { return await req('/api/devices/action', { method: 'POST', body: JSON.stringify({ fp: fp || _me, action: action, on: !!on }) }); } catch (e) { return { ok: false, error: (e && (e.body && e.body.error)) || e.message }; } },
     diag: async function () { try { return await req('/api/diag', { timeout: 15000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
     serviceStatus: async function () { try { return await req('/api/service/status', { timeout: 20000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
     serviceInstall: async function () { try { return await req('/api/service/install', { method: 'POST', body: '{}', timeout: 60000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
@@ -348,7 +505,15 @@
 
     login: async function (u, p) {
       try {
-        var r = await req('/api/login', { method: 'POST', body: JSON.stringify({ u: u, p: p }) });
+        /* 0.36.83: بصمة جهاز ثابتة (مش IP) للحد الأقصى 14 جهاز وللحجب والطرد */
+        var _fp = '';
+        try {
+          _fp = localStorage.getItem('nahhas.dev.fp') || '';
+          if (!_fp) { _fp = 'fp-' + Math.random().toString(36).slice(2) + '-' + Date.now().toString(36); localStorage.setItem('nahhas.dev.fp', _fp); }
+        } catch (e) {}
+        var _dn = '';
+        try { _dn = localStorage.getItem('nahhas.dev.name') || ''; } catch (e) {}
+        var r = await req('/api/login', { method: 'POST', body: JSON.stringify({ u: u, p: p, dev: _fp, devName: _dn, agent: navigator.userAgent || '' }) });
         TOKEN = r.token; localStorage.setItem(TK, TOKEN);
         if (r.users) USERS = { ver: 1, users: r.users };
         await NH.loadState();
@@ -357,6 +522,64 @@
       } catch (e) {
         return { ok: false, msg: (e.body && e.body.msg) || e.message || 'مش عارف أسجل دخول' };
       }
+    },
+
+    /* 0.36.107: تنزيل نسخة احتياطية مشفرة من السيرفر (المفتاح على السيرفر — مفيش باسورد على المستخدم) */
+    backupFile: async function () {
+      var h = {}; if (TOKEN) h['Authorization'] = 'Bearer ' + TOKEN;
+      var r = await fetch('/api/backup', { method: 'GET', headers: h, cache: 'no-store' });
+      if (!r.ok) { var j = null; try { j = await r.json(); } catch (e) {} throw new Error((j && (j.error || j.msg)) || ('HTTP ' + r.status)); }
+      var b = await r.blob();
+      var cd = r.headers.get('content-disposition') || '';
+      var m = /filename="([^"]+)"/.exec(cd);
+      return { blob: b, name: (m && m[1]) || ('nahhas-backup-' + Date.now() + '.nhbak'), size: b.size };
+    },
+    /* 0.36.107: استرجاع ملف نسخة مشفرة — بمفاتيح السيرفر، أو بمفتاح الاسترجاع لو المستخدم لصقه */
+    restoreUpload: async function (buf, reckey) {
+      var h = { 'Content-Type': 'application/octet-stream' };
+      if (TOKEN) h['Authorization'] = 'Bearer ' + TOKEN;
+      if (reckey) h['x-nh-reckey'] = String(reckey);
+      var r = await fetch('/api/restore', { method: 'POST', headers: h, body: buf, cache: 'no-store' });
+      var j = null; try { j = await r.json(); } catch (e) {}
+      if (!r.ok || !(j && j.ok)) {
+        var er = new Error((j && (j.error || j.msg)) || ('HTTP ' + r.status));
+        er.status = r.status; er.body = j; er.needKey = !!(j && j.needKey);
+        throw er;
+      }
+      return j;
+    },
+    /* 0.36.112: جدول النسخ الاحتياطي */
+    bkSched: async function () { try { return await req('/api/bk/sched'); } catch (e) { return null; } },
+    bkSchedSave: async function (c) {
+      try { return await req('/api/bk/sched', { method: 'POST', body: JSON.stringify(c) }); }
+      catch (e) { return { ok: false, error: (e.body && e.body.error) || e.message }; }
+    },
+    bkRun: async function (what) {
+      try { return await req('/api/bk/run', { method: 'POST', body: JSON.stringify({ what: what }) }); }
+      catch (e) { return { ok: false, error: (e.body && e.body.error) || e.message }; }
+    },
+
+    bkKeyStatus: async function () { try { return await req('/api/bk/key'); } catch (e) { return null; } },
+    bkKeyShow: async function () {
+      try { return await req('/api/bk/key/show', { method: 'POST', body: '{}' }); }
+      catch (e) { return { ok: false, error: (e.body && e.body.error) || e.message }; }
+    },
+    bkKeyRegen: async function (word) {
+      try { return await req('/api/bk/key/regen', { method: 'POST', body: JSON.stringify({ confirm: String(word || '') }) }); }
+      catch (e) { return { ok: false, error: (e.body && e.body.error) || e.message }; }
+    },
+
+    /* 0.36.106: أحداث السيرفر (تحديث/رجوع/فتح قاعدة) لمركز النشاط */
+    srvAudit: async function () {
+      try { var r = await req('/api/audit'); return (r && r.rows) || []; } catch (e) { return null; }
+    },
+
+    /* 0.36.105: تغيير كلمة سر حساب المطور من صفحته */
+    devPass: async function (oldP, newP) {
+      try {
+        var r = await req('/api/dev/password', { method: 'POST', body: JSON.stringify({ old: String(oldP || ''), new: String(newP || '') }) });
+        return { ok: !!(r && r.ok), relogin: !!(r && r.relogin) };
+      } catch (e) { return { ok: false, msg: (e.body && e.body.error) || 'مش عارف أغيّر كلمة السر' }; }
     },
 
     verify: async function (pass) {
@@ -387,19 +610,18 @@
       return r;
     },
 
+    /* 0.36.111: نفس ملف .nhbak المشفر المضغوط اللي بتيجي من السيرفر — فورمات واحد في كل حاجة.
+       (قبل كده كانت الدالة دي بتقرا رد /api/backup كأنه JSON، والرد بقى ملف خام، فكانت بتنزّل ملف فاضي) */
     backupDownload: async function () {
       try {
-        var r = await req('/api/backup', { timeout: 60000 });
-        var blob = new Blob([JSON.stringify(r)], { type: 'application/json' });
-        var d = new Date(), pad = function (n) { return String(n).padStart(2, '0'); };
-        var name = 'nahhas-backup-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
-        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+        var r = await NH.backupFile();
+        var a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = r.name;
         document.body.appendChild(a); a.click();
         setTimeout(function () { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 2500);
         try { localStorage.setItem('nahhas.backup.at', String(Date.now())); } catch (e) {}
-        return name;
+        return r.name;
       } catch (e) {
-        if (typeof warn === 'function') warn((e.body && e.body.error) || 'مش عارف أجيب النسخة من السيرفر', 'النسخة');
+        if (typeof warn === 'function') warn((e.body && e.body.error) || e.message || 'مش عارف أجيب النسخة من السيرفر', 'النسخة');
         return null;
       }
     },
@@ -421,6 +643,8 @@
       }
       if (!hello) { offlineScreen(); return; }
       NEEDSETUP = !!hello.setup;
+      DEVREADY = !!hello.devSetup;
+      try { showDbWarn(hello.dbWarn); } catch (e) { }
       if (TOKEN) {
         try { await NH.loadState(); }
         catch (e) {
@@ -558,13 +782,18 @@
       ? (L.copy.ok ? clOk(1) + ' · ' + clDate(L.copy.at) + ' · <span dir=ltr>' + clEsc(L.copy.dir || '') + '</span>' + (L.copy.enc ? ' · مشفّرة 🔒' : '')
         : clOk(0) + ' · ' + clDate(L.copy.at) + ' — ' + clEsc(L.copy.err || ''))
       : 'لسه مفيش') + '</td></tr>';
+    /* 0.36.101: نجاح / غير مؤكد / فشل — مش كل timeout يبقى فشل */
+    var mState = M.last ? (M.last.state || (M.last.ok ? 'ok' : 'failed')) : '';
+    var mMark = mState === 'ok' ? clOk(1) : (mState === 'uncertain' ? '<b style="color:#B54708">⚠ غير مؤكد</b>' : clOk(0));
     rows += '<tr><td>آخر رفع على الإيميل</td><td>' + (M.last
-      ? (M.last.ok ? clOk(1) : clOk(0)) + ' · ' + clDate(M.last.at) + ' · ' + (+M.last.parts || 1) + ' رسالة · ' + clKb(M.last.size) + (M.last.err ? ' — ' + clEsc(M.last.err) : '')
+      ? mMark + ' · ' + clDate(M.last.at) + ' · ' + (+M.last.parts || 1) + ' رسالة · ' + clKb(M.last.size)
+        + (mState === 'uncertain' ? ' — السيرفر ماردش في الوقت المحدد، والرسالة اتبعتت على الأرجح — راجع بريدك' : '')
+        + (mState === 'failed' && M.last.err ? ' — ' + clEsc(M.last.err) : '')
       : 'لسه مفيش') + '</td></tr>';
     var errs = [];
     if (L.lastErr && L.lastErr.err) errs.push('نسخة محلية: ' + clEsc(L.lastErr.err));
     if (L.copy && L.copy.day && !L.copy.ok) errs.push('نقل للمكان التاني: ' + clEsc(L.copy.err || ''));
-    if (M.last && !M.last.ok) errs.push('إيميل: ' + clEsc(M.last.err || ''));
+    if (M.last && (M.last.state || (M.last.ok ? 'ok' : 'failed')) === 'failed') errs.push('إيميل: ' + clEsc(M.last.err || ''));
     rows += '<tr><td>آخر خطأ</td><td>' + (errs.length ? errs.join('<br>') : 'مفيش أخطاء') + '</td></tr>';
     rows += '<tr><td>التشفير</td><td>' + (E.on && E.hasPass ? 'مشغّل 🔒' : 'مقفول') + '</td></tr>';
     if (V && V.at) rows += '<tr><td>آخر تحقق من النسخة</td><td>' + clDate(V.at) + ' · ' + (V.ok ? clOk(1) + ' (' + (+((V.tables || {}).rec) || 0) + ' سجل)' : clOk(0) + ' — ' + clEsc(V.err || '')) + '</td></tr>';
@@ -765,7 +994,7 @@
       ['ميعاد النسخة اليومي', hhmmOf(L.time)],
       ['عدد النسخ المحفوظة', String(+L.keep || 0)],
       ['آخر نقل للمكان التاني', (L.copy && L.copy.day) ? (L.copy.ok ? 'تمام — ' + clDate(L.copy.at) : 'فشل — ' + (L.copy.err || '')) : 'لسه مفيش'],
-      ['آخر رفع على الإيميل', M.last ? ((M.last.ok ? 'تمام' : 'فشل') + ' — ' + clDate(M.last.at) + ' — ' + (+M.last.parts || 1) + ' رسالة') : 'لسه مفيش'],
+      ['آخر رفع على الإيميل', M.last ? (((M.last.state || (M.last.ok ? 'ok' : 'failed')) === 'ok' ? 'تمام' : ((M.last.state === 'uncertain') ? 'غير مؤكد — راجع بريدك' : 'فشل')) + ' — ' + clDate(M.last.at) + ' — ' + (+M.last.parts || 1) + ' رسالة') : 'لسه مفيش'],
       ['إيميل المستلم', M.to || '—'],
       ['التشفير', (E.on && E.hasPass) ? 'مشغّل' : 'مقفول']
     ];

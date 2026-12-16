@@ -1156,3 +1156,53 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
 .mcard .cb-h{font-size:2.9mm;font-weight:800;color:#1e3a8a}
 .mcard .cb-l{font-size:2.2mm;line-height:1.45;color:#334155}
 .mcard .cb-sg{margin-top:auto;font-size:2.3mm;color:#475569;border-top:.3mm dashed #94a3b8;padding-top:1mm;text-align:center}
+
+/* ============================================================
+   0.36.140: شاشة شروط العقد (بنود مرقّمة + معاينة + إصدارات)
+   ============================================================ */
+.pagehead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.pagehead h2{margin:0;font-size:19px}
+.pagehead .hint{margin:4px 0 0;font-size:12px;color:#475569}
+.pagehead .ph-act{display:flex;gap:6px;flex-wrap:wrap}
+.row2{display:flex;gap:10px;flex-wrap:wrap}
+.row2>label{flex:1 1 200px;min-width:0}
+.tm-grid{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.tm-edit{flex:1 1 420px;min-width:0}
+.tm-prev{flex:1 1 320px;min-width:0;position:sticky;top:8px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px;max-height:82vh;overflow:auto}
+.tm-pt{font-size:12px;font-weight:800;color:#334155;border-bottom:1px dashed #cbd5e1;padding-bottom:6px;margin-bottom:8px;display:flex;justify-content:space-between;gap:6px}
+.tm-doc{font-size:12px;color:#0f172a}
+.tm-dh{text-align:center;border-bottom:1.5px solid #334155;padding-bottom:6px;margin-bottom:8px}
+.tm-dh b{display:block;font-size:14px}
+.tm-dt{font-size:13px;font-weight:800;margin-top:2px}
+.tm-dh small{font-size:11px;color:#475569}
+.tm-note{margin:8px 0 0;font-size:11px;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:6px}
+.tm-cl{margin-top:10px;border-top:1px dashed #cbd5e1;padding-top:8px}
+.tm-clh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px}
+.tm-crow{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}
+.tm-cn{flex:0 0 22px;height:22px;border-radius:50%;background:#e2e8f0;color:#0f172a;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:4px}
+.tm-crow textarea{flex:1;min-width:0;font-family:inherit;font-size:13px;line-height:1.7;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;resize:vertical;min-height:44px;background:#fff}
+.tm-cbtns{flex:0 0 auto;display:flex;flex-direction:column;gap:3px}
+.tm-cbtns .add.sm{padding:1px 6px;font-size:11px;line-height:1.2;min-width:26px}
+@media(max-width:820px){.tm-prev{position:static;max-height:none}.tm-cbtns{flex-direction:row}}
+
+/* ============================================================
+   0.36.140: كارنيه العضوية — شكل لكل نوع (ذهبي/فضي/بلاتيني/شركات)
+   التمييز يفضل مقروء في الطباعة بالأبيض والأسود: شارة + شكل الإطار
+   ============================================================ */
+.mcard{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mcard .cf-bd{display:inline-block;width:2.4mm;height:2.4mm;margin-inline-end:1.3mm;vertical-align:-.2mm;background:#fff;border:.25mm solid #fff;box-sizing:border-box}
+.mcard .cf-bd.bd-gold{border-radius:0}
+.mcard .cf-bd.bd-silver{border-radius:50%}
+.mcard .cf-bd.bd-plat{width:2mm;height:2mm;transform:rotate(45deg)}
+.mcard .cf-bd.bd-corp{width:1.3mm;height:2.7mm;border-radius:.3mm}
+.mcard .qrbox{background:#fff;padding:.5mm;border-radius:.8mm}
+.mcard.gold{border:.9mm double #4A3500;background:linear-gradient(135deg,#FFFDF3 0%,#FBF0C9 30%,#E8C86A 62%,#FFF8DE 100%)}
+.mcard.silver{border:.45mm dashed #374151;background:linear-gradient(135deg,#FCFDFE 0%,#E6EBF1 35%,#C3CBD5 65%,#F4F7FA 100%)}
+.mcard.plat{border:1.2mm solid #0B0F14;background:linear-gradient(135deg,#37424E 0%,#1B222B 45%,#0E1319 70%,#2C3540 100%);color:#fff}
+.mcard.plat .cf-co small{color:#C7D0DA}
+.mcard.plat .cf-v{color:#E5EAF0}
+.mcard.plat .cf-no{color:#EAF0F7}
+.mcard.plat .cf-logo{background:#fff;border-radius:1mm;padding:.4mm}
+.mcard.corp{border:.4mm solid #1E3A8A;border-inline-start:3mm solid #1E40AF;background:linear-gradient(135deg,#FFFFFF 0%,#EAF1FF 45%,#D6E4FF 100%)}
+.mcard.std{border:.4mm solid #334155;background:#fff}
+.tm-draft{background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-size:11px;font-weight:800;border-radius:6px;padding:4px 6px;margin-bottom:8px;text-align:center}

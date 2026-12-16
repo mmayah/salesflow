@@ -819,6 +819,7 @@ const COLL_PAGES = {
   rfqQuotes: ['materials'],
   preqs: ['materials', 'stock'],
   supPays: ['materials', 'accounts'],
+  ctTerms: ['ct', 'settings'],
   ctTypes: ['ct', 'settings'],
   subs: ['ct', 'mkt'],
   mktItems: ['mkt'],
