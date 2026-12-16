@@ -124,6 +124,16 @@ await sleep(500);
 await ev("go('purinv-9601');1");await sleep(900);
 let iv=await ev("(()=>{const txt=document.body.innerText||'';return {due:/الاستحقاق/.test(txt),late:/متأخرة عن الاستحقاق/.test(txt)}})()");
 ok(iv&&iv.due===true,'فاتورة الشراء بتعرض تاريخ الاستحقاق',JSON.stringify(iv));
+/* ج) ربط مريض موجود: البيانات تتحمّل من السجل */
+await login('mgr1');
+let lk=await ev("(async()=>{const s=store();const p=(s.patients||[])[0];window.__calls=[];"
+ +"window.promptSel=async(t,o,d)=>{window.__calls.push(t);if(/نوع الاشتراك/.test(t))return o[0];"
+ +"if(/اربط المشترك/.test(t))return o.find(x=>x.indexOf(p.name)>=0)||d;return d};"
+ +"window.prompt2=async(t,d)=>{window.__calls.push(t);return d};window.ask=async()=>true;window.warn=()=>false;"
+ +"try{await ctSubAdd()}catch(e){return 'ERR '+e.message}"
+ +"const sub=(store().subs||[]).slice(-1)[0];"
+ +"return {phone:sub&&sub.phone,patPhone:p.phone,asked:(window.__calls||[]).filter(x=>/تليفون/.test(x)).length,name:sub&&sub.name,pid:sub&&sub.patient}})()");
+ok(lk&&lk.phone===lk.patPhone&&lk.asked===0,'ربط مريض موجود: التليفون اتاخد من السجل ومفيش سؤال للموظف',JSON.stringify(lk));
 ok(errs.length===0,'مفيش أخطاء جافاسكريبت',errs.join(' | '));
 const fail=rows.filter(x=>!x.ok).length;
 console.log('\n===== النتيجة: '+(rows.length-fail)+'/'+rows.length+' نجح · '+fail+' فشل =====');

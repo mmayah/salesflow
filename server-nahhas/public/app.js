@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.141';
+const APP_VER='0.36.142';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -4822,7 +4822,16 @@ window.ctSubAdd=async()=>{const s=store();if(!canAct('expense'))return noPerm('e
   if(_pk!=='بدون ربط'){const _p=_ps.find(x=>(x.name+(x.no?' — '+x.no:''))===_pk);if(_p)_pid=+_p.id}}
  const _pn=_pid?(pat(s,_pid)||{}).name:'';
  const name=await prompt2('٣) '+(t.kind==='شركات'?'اسم الشركة/المصنع/المدرسة':'اسم المشترك'),_pn||'');if(name===null||!String(name).trim())return;
- const phone=await prompt2('الهاتف','');if(phone===null)return;
+ /* 0.36.142: لو المشترك مربوط بملف مريض، التليفون بييجي من السجل تلقائي —
+    وما بنسألش الموظف تاني إلا لو المريض ملوش تليفون في السجل */
+ let phone=String((_pid?(pat(s,_pid)||{}).phone:'')||'').trim();
+ if(!phone){
+  const _ph=await prompt2('تليفون المشترك — المريض ملوش تليفون في السجل، اكتبه مرة واحدة وهيتحفظ في ملفه','');
+  if(_ph===null)return;
+  phone=String(_ph).trim();
+  if(phone&&_pid){const _rec=pat(s,_pid);if(_rec&&!_rec.phone){_rec.phone=phone;
+   AUD('edit','مريض',_rec.id,'تليفون اتضاف من شاشة العضوية — '+phone)}}
+ }
  const count=await prompt2('عدد المشمولين (موظفين/أفراد)','1');if(count===null)return;
  const start=await prompt2('تاريخ البداية (سنة-شهر-يوم)',TODAY());if(start===null)return;
  const end=await prompt2('تاريخ النهاية',ctAddMonths(start,t.months));if(end===null)return;
