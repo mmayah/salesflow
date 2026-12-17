@@ -293,9 +293,10 @@ async function runInstall() {
     try {
       if (fs.existsSync(srvExe)) {
         if (isWin()) {
-          /* 0.36.188: نافذة ظاهرة للسيرفر — أي خطأ يبان للمستخدم بدل ما يختفي */
-          const inner = '"' + srvExe + '" --no-open --service';
-          const c = spawn('cmd', ['/c', 'start', '"El-Nahas Server"', 'cmd', '/k', inner],
+          /* 0.36.188g: من غير cmd/start خالص — أي تمرير لعلامات تنصيص جوّه start
+             كان بيتفسّر غلط ويطلع «Windows cannot find 'Server\'». detached+windowsHide:false
+             بيدي العملية كونسول خاص بيها فيها بانر السيرفر وأي خطأ. */
+          const c = spawn(srvExe, ['--no-open', '--service'],
             { detached: true, stdio: 'ignore', cwd: TARGET, windowsHide: false });
           c.on('error', e => log('!! could not start server: ' + (e && e.message)));
           c.unref();
