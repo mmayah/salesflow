@@ -1,0 +1,43 @@
+/* فحص 0.36.188: المثبّت — ترميز عربي سليم لـPowerShell · رفع الصلاحيات · انتظار السيرفر · نافذة ظاهرة · تشخيص */
+import fs from 'node:fs';import path from 'node:path';import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const SRC='/tmp/repo/server-nahhas';
+const setup=require(path.join(SRC,'setup.js'));
+const code=fs.readFileSync(path.join(SRC,'setup.js'),'utf8');
+let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('✔ '+m)}else{fail++;console.log('✖ '+m)}};
+
+/* ١) الترميز: أي نص عربي بيروح لـPowerShell ويرجع زي ما هو */
+const ar='C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\برنامج المستشفى\\برنامج المستشفى.lnk';
+const b64=setup.psEncoded('Mk "'+ar+'"');
+const back=Buffer.from(b64,'base64').toString('utf16le');
+ok(back.indexOf(ar)>=0,'(١) المسار العربي بيرجع سليم من ترميز PowerShell ('+(back.indexOf(ar)>=0?'مطابق':'مختلف')+')');
+ok(/^[A-Za-z0-9+/=]+$/.test(b64),'(١) الترميز base64 صالح');
+ok(code.indexOf("'-EncodedCommand'")>=0,'(١) PowerShell بيتنادى بـ-EncodedCommand مش -Command');
+
+/* ٢) رفع الصلاحيات */
+ok(/function isElevated/.test(code)&&/net.*session/s.test(code),'(٢) فيه فحص صلاحيات (net session)');
+ok(/function elevateSelf/.test(code)&&/Start-Process.*-Verb RunAs/s.test(code),'(٢) فيه إعادة تشغيل بطلب موافقة إدارية');
+ok(/التثبيت محتاج موافقة إدارية/.test(code),'(٢) رسالة واضحة للمستخدم قبل طلب الموافقة');
+
+/* ٣) انتظار السيرفر وقراءة البورت الفعلي */
+ok(/waitServer\(PORT, PORT \+ 10, 30000\)/.test(code),'(٣) المثبّت بيستنى /api/hello على مدى البورتات (٣٠ ثانية)');
+ok(/server-url\.json/.test(code),'(٣) بيكتب البورت الفعلي في data/server-url.json');
+ok(/clientDir, 'server-url\.txt'/.test(code),'(٣) بيكتب عنوان العميل بالبورت الصح');
+
+/* ٤) نافذة ظاهرة + تشخيص عند الفشل */
+ok(/cmd'\, \['\/c', 'start', '"El-Nahas Server"', 'cmd', '\/k'/.test(code)||code.indexOf("'cmd', '/k', inner")>=0,'(٤) السيرفر بيتشغل في نافذة ظاهرة (cmd /k)');
+ok(/آخر ٢٠ سطر من سجل السيرفر/.test(code),'(٤) لو مردش بيعرض آخر ٢٠ سطر من السجل');
+ok(/البرنامج مافتحش/.test(code)&&!/=== تم التثبيت — البرنامج فتح ===/.test(code.split('البرنامج مافتحش')[0].slice(-400)),'(٤) رسالة الفشل منفصلة عن رسالة النجاح');
+ok(/start\.cmd/.test(code),'(٤) أدوات التشخيص (start.cmd) بتتنسخ مع التثبيت');
+
+/* ٥) الفايروول مدى مش بورت واحد */
+ok(/\$\{PORT\}-\$\{PORT \+ 10\}/.test(code),'(٥) قاعدة الفايروول بتغطي مدى البورتات');
+
+/* ٦) السيرفر نفسه: بيكتب البورت + بيسأل «إنت مين» + حماية من الرد المكرر */
+const srv=fs.readFileSync(path.join(SRC,'server.js'),'utf8');
+ok(/server-url\.json/.test(srv)&&/function sameProductOn/.test(srv),'(٦) السيرفر بيسأل البورت «إنت مين» قبل ما يزوّد');
+ok(/let done = false;/.test(srv),'(٦) رد الفحص مرة واحدة بس (كان بيعمل ERR_SERVER_ALREADY_LISTEN)');
+ok(/FATAL uncaught/.test(srv),'(٦) أي خطأ قاتل بيتكتب في السجل');
+
+console.log('\n===== فحص المثبّت 0.36.188: '+pass+' نجح · '+fail+' فشل =====');
+process.exit(fail?1:0);

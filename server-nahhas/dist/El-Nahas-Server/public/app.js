@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.187';
+const APP_VER='0.36.188';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -544,7 +544,10 @@ const PRINT={
 
   /* 0.36.83: الرأس واللوجو بقوا في thead المتكرر — مش هنا */
   if(o.title)h+='<div class=doc-ttl>'+esc(o.title)+'</div>';
-  if(o.sub)h+='<div class=doc-sub>'+esc(o.sub)+'</div>';
+  /* 0.36.188: السطر الفرعي بياخد اسم البرنامج — كان بيطبع اسم المستشفى فتطلع الورقة باسمين */
+  if(o.sub){let _sub=String(o.sub);try{const _hn=String(((store().cfg)||{}).name||'').trim(),_bn=brandOf();
+    if(_hn&&_hn!==_bn)_sub=_sub.split(_hn).join(_bn)}catch(e){}
+   h+='<div class=doc-sub>'+esc(_sub)+'</div>'}
   if(o.meta&&o.meta.length)h+='<div class=inv-line>'+o.meta.map(m=>'<div>'+m+'</div>').join('')+'</div>';
   h+=o.body||'';
   if(o.totals&&o.totals.length)h+='<div class=inv-tot>'+o.totals.map(t=>'<div class="'+(t.grand?'grand':'')+'"><span>'+esc(t.k)+'</span><b>'+num(t.v)+'</b></div>').join('')+'</div>';
@@ -12596,7 +12599,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<div class=hint>النسخة الحالية: <b>v'+APP_VER+'</b> — '+(updIsServer()?'نسخة السيرفر':'نسخة الويب (GitHub Pages)')+'</div>'
  +'<div class=hint>الملف المحمّل: <span dir=ltr id=upd-file>'+esc(updFileTxt())+'</span> · آخر نسخة على السيرفر: <span dir=ltr id=upd-latest>…</span></div>'
  +'<div class=hint>لا توجد أي تحديث أوتوماتيك — البرنامج يتحقق وينزّل فقط عند الضغط على الزر، ولا يعرض غير النسخ المعلّمة «مستقرة».</div>'
- +'<div id=upd-res style="margin-top:8px">'+(canUpd()?'<button class="add sm" onclick="updCheck()">🔍 تحقق من التحديث</button>':'<span class=hint>التحديث للمدير فقط.</span>')+'</div>'
+ +'<div id=upd-res style="margin-top:8px">'+(canUpd()?'<button class="add sm" onclick="updCheck()">🔍 تحقق من التحديث</button>':'<span class=hint>التحديث للمطور فقط.</span>')+'</div>'
  +'<div id=upd-info style="margin-top:10px"></div>'
  +'<div id=upd-rb style="margin-top:10px"></div>'
  +(updIsServer()&&canUpd()?'<div class=panel2 style="margin-top:10px">'
@@ -15071,7 +15074,7 @@ window.updStaleWatch=async()=>{
 try{window.addEventListener('load',()=>{setTimeout(()=>{try{updStaleWatch()}catch(e){}},1800)})}catch(e){}
 window.updApply=async()=>{
  if(!updIsServer())return updReload();
- if(!canUpd())return toast('التحديث للمدير فقط');
+ if(!canUpd())return toast('التحديث للمطور فقط');
  const info=_updInfo||{};
  const ok=await ask('النسخة الذي عندك: v'+esc(APP_VER)+' → النسخة المعتمدة: v'+esc(info.latest||'')+'.\nسيُعمل أولًا نسخة احتياطية كاملة (البيانات + ملفات البرنامج)، وبعدها التنزيل والتأكد من البصمة، وبعدها البرنامج يقفل ويفتح نفسه تاني.\nلو حدثت أي مشكلة فهناك زر «رجوع للنسخة السابقة». لا تغلق البرنامج في النص.','تحديث البرنامج؟','حدّث');
  if(!ok)return;
@@ -15094,7 +15097,7 @@ window.updApply=async()=>{
 /* 0.32.0 — لا توجد أي فحص أو تحديث أوتوماتيك: كل حاجة بضغطة من المستخدم بس */
 window.updRollback=async()=>{
  if(!updIsServer())return;
- if(!canUpd())return toast('التحديث للمدير فقط');
+ if(!canUpd())return toast('التحديث للمطور فقط');
  const i=await NH.updateInfo();
  const rb=i&&i.rollback;
  if(!rb||!rb.from)return toast('لا توجد نسخة سابقة مسجلة');
@@ -15134,21 +15137,27 @@ window.svcLoad=async(tries)=>{
  _svc=st;
  if(st&&st.ok===false&&st.error){box.innerHTML='<div class=warnbox>'+esc(st.error)+'</div><button class="add sm grey" onclick="svcLoad(2)">🔄 حاول تاني</button>';return}
  if(!st||st.supported===false){box.innerHTML='<div class=hint>'+esc((st&&st.note)||'التشغيل التلقائي متاح على ويندوز فقط.')+'</div>';return}
- if(st.installed)box.innerHTML='<div class=okbox>✅ التشغيل التلقائي مفعّل — السيرفر بيقوم لوحده مع الجهاز، ولو وقع بترجع لوحدها.</div>'
+ if(st.installed)box.innerHTML='<div class=okbox>✅ التشغيل التلقائي مفعّل ومتأكد منه — السيرفر بيقوم لوحده مع الجهاز.</div>'
   +'<div class=hint>الحالة: '+esc(st.state||'')+(st.next?' — المرة الجاية: '+esc(st.next):'')+'</div>'
   +'<button class="add sm grey" onclick="svcOff()">إلغاء التشغيل التلقائي</button>';
- else box.innerHTML='<div class=warnbox>التشغيل التلقائي غير مفعّل — إذا أُغلق الجهاز لن يقوم السيرفر وحده.</div>'
-  +'<button class="add sm" onclick="svcOn()">فعّل التشغيل التلقائي</button>'
-  +'<div class=hint>محتاج تفتح البرنامج مرة واحدة بصلاحية مسؤول (Run as administrator).</div>';
+ else box.innerHTML='<div class=warnbox>⚠️ التشغيل التلقائي <b>مش مفعّل</b> — لو الجهاز اتقفل، السيرفر مش هيقوم لوحده.'
+  +(st.reason?'<div class=hint>السبب: '+esc(st.reason)+'</div>':'')+'</div>'
+  +'<button class="add sm" onclick="svcOn()">فعّل دلوقتي</button>'
+  +'<div class=hint>هيظهر سؤال من ويندوز بيطلب صلاحية مسؤول — اضغط «نعم» وهو يظبط نفسه.</div>';
 };
 window.svcOn=async()=>{
  if(!updIsServer())return;if(!canUpd())return toast('للمدير فقط');
- const ok=await ask('ستُعمل مهمة مجدولة في ويندوز تجعل السيرفر يقوم وحده مع الجهاز، ولو توقف يعود وحده. لازم البرنامج يكون مفتوح بصلاحية مسؤول.','تفعيل التشغيل التلقائي؟','فعّل');
+ const ok=await ask('هيتعمل تشغيل تلقائي في ويندوز: السيرفر يقوم لوحده مع الجهاز. هيظهر سؤال من ويندوز بيطلب صلاحية مسؤول — اضغط «نعم».','تفعيل التشغيل التلقائي؟','فعّل');
  if(!ok)return;
  const r=await NH.serviceInstall();
  const box=document.getElementById('svc-res');
- if(r&&r.ok){toast('اتفعّل التشغيل التلقائي ✅');svcLoad()}
- else if(box)box.innerHTML='<div class=warnbox>'+esc((r&&r.error)||'تعذّر تفعيله')+'</div>';
+ /* 0.36.188f: مفيش «اتفعّل» غير بعد ما السيرفر يتحقق من المهمة نفسها */
+ if(r&&r.ok&&r.installed!==false){toast('اتفعّل التشغيل التلقائي ✅');svcLoad()}
+ else{
+  const msg=(r&&(r.error||r.reason))||'تعذّر تفعيله';
+  if(box)box.innerHTML='<div class=warnbox>'+esc(msg)+'</div><button class="add sm grey" onclick="svcLoad(2)">🔄 حاول تاني</button>';
+  toast('التشغيل التلقائي مش مفعّل: '+msg);
+ }
 };
 window.svcOff=async()=>{
  if(!updIsServer())return;if(!canUpd())return toast('للمدير فقط');
@@ -15200,7 +15209,7 @@ window.updFile=async inp=>{
  const f=inp&&inp.files&&inp.files[0];
  const fn=document.getElementById('upd-fname');if(fn)fn.textContent=f?f.name:'لا توجد ملف مختار';
  if(!f)return;
- if(!canUpd()){toast('التحديث للمدير فقط');inp.value='';return}
+ if(!canUpd()){toast('التحديث للمطور فقط');inp.value='';return}
  const ok=await ask('الملف: '+esc(f.name)+' ('+num(Math.round(f.size/1048576*10)/10)+' م.ب).\nهذا الملف جلبتَه بنفسك (ليس من النسخ المعتمدة التي يعرضها البرنامج).\nسيُعمل أولًا نسخة احتياطية كاملة (البيانات + ملفات البرنامج)، وبعدها التحديث وفتح البرنامج مرة أخرى. ولو حدثت مشكلة فهناك «رجوع للنسخة السابقة».','تحديث من ملف؟','حدّث');
  if(!ok){inp.value='';return}
  const box=document.getElementById('upd-res');

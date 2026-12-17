@@ -2,6 +2,11 @@
 /* مستشفى النحاس التخصصي — سيرفر محلي
    Node + SQLite (بدون أي مكتبات خارجية).
    البرنامج نفسه (public/) هو نسخة الويب المولّدة من docs/nahhas، بس الحفظ هنا على السيرفر. */
+/* 0.36.188e: تبديل ملف الـEXE نفسه (تحديث النسخة المحزومة) — لازم يكون أول حاجة قبل أي إعداد */
+if (process.argv.includes('--apply-exe')) {
+  require('./selfupdate.js').run(process.argv).then(c => process.exit(c || 0)).catch(e => { console.error('self-update failed:', e && e.message); process.exit(1); });
+  return;
+}
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -2529,6 +2534,15 @@ server.on('listening', () => {
         (urls.length ? urls.join('\n') : '(no network address found)') + '\n\n' +
         'On this PC: http://localhost:' + port + '\n', 'utf8');
     } catch (_) {}
+    /* 0.36.188: البورت الفعلي بيتكتب في ملفات — عشان المثبّت والعميل مايفترضوش 8080 */
+    try {
+      const _u = 'http://localhost:' + port + '/';
+      fs.writeFileSync(path.join(DATA, 'server-url.json'),
+        JSON.stringify({ port: port, url: _u, lan: urls, at: nowISO() }, null, 2), 'utf8');
+      try { fs.writeFileSync(path.join(ROOT, 'server-url.txt'), _u, 'utf8'); } catch (_) {}
+      const _cd = path.join(ROOT, 'client');
+      try { if (fs.existsSync(_cd)) fs.writeFileSync(path.join(_cd, 'server-url.txt'), _u, 'utf8'); } catch (_) {}
+    } catch (_) {}
     try {
       fs.writeFileSync(path.join(DATA, 'العنوان.txt'),
         'افتح من أي جهاز في نفس الشبكة:\n' + (urls.length ? urls.join('\n') : '(مفيش عنوان شبكة)') +
@@ -2543,10 +2557,42 @@ server.on('listening', () => {
     t.unref();
 });
 
+/* 0.36.188: البورت اللي عليه نسخة من نفس البرنامج — نستخدمه بدل ما نشغّل نسخة تانية على بورت تاني */
+function sameProductOn(port, cb) {
+  /* 0.36.188: الرد مرة واحدة بس — timeout و error ممكن يضربوا الاتنين فيتادى start() مرتين (ERR_SERVER_ALREADY_LISTEN) */
+  let done = false;
+  const once = v => { if (done) return; done = true; try { cb(v); } catch (e) { } };
+  try {
+    const req = require('http').get({ host: '127.0.0.1', port: port, path: '/api/hello', timeout: 1200 }, res => {
+      let b = ''; res.setEncoding('utf8');
+      res.on('data', d => { b += d; if (b.length > 4000) req.destroy(); });
+      res.on('end', () => { try { const j = JSON.parse(b); once(!!(j && (j.app === 'nahhas-server' || j.product === 'nahhas' || (j.ok && j.ver)))); } catch (e) { once(false); } });
+    });
+    req.on('timeout', () => { req.destroy(); once(false); });
+    req.on('error', () => once(false));
+  } catch (e) { once(false); }
+}
 function start(port, tries) {
   tries = tries || 0;
   server.once('error', e => {
-    if (e.code === 'EADDRINUSE' && tries < 10) { log('port', port, 'busy - trying', port + 1); return start(port + 1, tries + 1); }
+    if (e.code === 'EADDRINUSE' && tries < 10) {
+      return sameProductOn(port, mine => {
+        if (mine) {
+          log('برنامج المستشفى شغال بالفعل على البورت', port, '— هستخدمه ومش هشغّل نسخة تانية');
+          try {
+            const u = 'http://localhost:' + port + '/';
+            fs.writeFileSync(path.join(DATA, 'server-url.json'), JSON.stringify({ port: port, url: u, reuse: true, at: nowISO() }, null, 2), 'utf8');
+            try { fs.writeFileSync(path.join(ROOT, 'server-url.txt'), u, 'utf8'); } catch (_) {}
+            const _cd2 = path.join(ROOT, 'client');
+            try { if (fs.existsSync(_cd2)) fs.writeFileSync(path.join(_cd2, 'server-url.txt'), u, 'utf8'); } catch (_) {}
+          } catch (_) {}
+          console.log('\n  البرنامج شغال بالفعل: http://localhost:' + port + '/\n');
+          process.exit(0);
+        }
+        log('port', port, 'busy (برنامج تاني) - trying', port + 1);
+        start(port + 1, tries + 1);
+      });
+    }
     console.error('server start failed:', e.message);
     process.exit(1);
   });
@@ -2691,6 +2737,27 @@ if (!process.argv.includes('--close-run')) try {
 
 try { bootDbCheck(); } catch (e) { log('bootDbCheck failed', e.message); }
 try { bootIntegrityCheck(); } catch (e) { log('bootIntegrityCheck failed', e.message); }
+
+/* 0.36.188: علامة إقلاع تُكتب قبل أي حاجة — لو السيرفر مات فورًا بنعرف إنه بدأ أصلًا ولا لأ */
+try {
+  fs.mkdirSync(DATA, { recursive: true });
+  fs.writeFileSync(path.join(DATA, 'boot.txt'),
+    'started ' + new Date().toISOString() + '\nver ' + APP_VER + '\nnode ' + process.version +
+    '\nexe ' + process.execPath + '\nargv ' + JSON.stringify(process.argv.slice(1)) + '\nplatform ' + process.platform + '\n', 'utf8');
+} catch (_) { }
+
+/* 0.36.188: أي خطأ قاتل بيتكتب في السجل — عشان نعرف سبب توقّف السيرفر على ويندوز */
+try {
+  process.on('uncaughtException', e => {
+    try { log('FATAL uncaught: ' + (e && (e.stack || e.message || e))); } catch (_) { }
+    try { console.error('\n!! خطأ قاتل: ' + (e && (e.stack || e.message))); } catch (_) { }
+    setTimeout(() => process.exit(1), 300);
+  });
+  process.on('unhandledRejection', e => {
+    try { log('FATAL rejection: ' + (e && (e.stack || e.message || e))); } catch (_) { }
+    try { console.error('\n!! خطأ غير معالج: ' + (e && (e.stack || e.message))); } catch (_) { }
+  });
+} catch (_) { }
 
 if (process.argv.includes('--close-run')) {
   /* بيتشغل من start.cmd بعد ما السيرفر يقفل: نسخة + فلاشة + إيميل، وبعدها خروج */

@@ -17,5 +17,9 @@
     "v",
     "nahhas-server-"
   ],
-  "fixedTag": "latest"
+  "fixedTag": "latest",
+  "requiredFiles": [
+    "setup.js",
+    "selfupdate.js"
+  ]
 }

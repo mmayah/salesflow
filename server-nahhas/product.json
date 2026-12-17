@@ -18,7 +18,9 @@
     "bk.js",
     "bkkey.js",
     "dpapi.js",
-    "service.js"
+    "service.js",
+    "setup.js",
+    "selfupdate.js"
   ],
   "tagPrefixes": [
     "v",

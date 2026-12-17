@@ -96,9 +96,22 @@ pause
 exit /b 1
 
 :runexe
+echo.
+echo  ================================================================
+echo   El Nahas Hospital - server
+echo   Folder: %APP%
+echo   لو ظهر أي خطأ أحمر تحت، صوّر الشاشة دي كلها.
+echo  ================================================================
+echo.
 "%APP%El-Nahas-Server.exe" %*
 set "RC=%ERRORLEVEL%"
 echo.
 echo  El Nahas server stopped.  Exit code: %RC%
+if exist "%APP%data\log.txt" (
+  echo.
+  echo  ---- آخر ٢٠ سطر من سجل السيرفر ----
+  powershell -NoProfile -Command "Get-Content -Path '%APP%data\log.txt' -Tail 20 -ErrorAction SilentlyContinue"
+)
+echo.
 pause
 exit /b %RC%

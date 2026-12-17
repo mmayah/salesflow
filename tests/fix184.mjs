@@ -70,6 +70,38 @@ ok(C.mHit===true,'البحث بكلمة «مطالبات» بيلاقي المط
 ok(C.kHit===true,'البحث بكلمة «خزينة» بيلاقي الخزينة');
 ok(C.none===true,'البحث بكلمة مش موجودة بيرجّع «مفيش نتيجة»');
 
+/* ٤) 0.36.188: السطر الفرعي في الطباعة بياخد اسم البرنامج مش اسم المستشفى */
+const g=await ev(`(async()=>{
+ const s=store();const oldName=s.cfg.name,oldApp=s.cfg.appName;
+ s.cfg.name='اسم المستشفى الرسمي';s.cfg.appName='برنامج إدارة مستشفى النحاس';save(s);
+ const d=PRINT.doc({title:'كشف تجريبي',sub:s.cfg.name,body:''});
+ const d2=PRINT.doc({title:'كشف تجريبي ٢',sub:'اسم المستشفى الرسمي — كشف حساب',body:''});
+ s.cfg.name=oldName;s.cfg.appName=oldApp;save(s);
+ const sub=/class=doc-sub>([^<]*)</.exec(d)?.[1]||'';
+ const sub2=/class=doc-sub>([^<]*)</.exec(d2)?.[1]||'';
+ return JSON.stringify({sub,sub2})})()`);
+const G=JSON.parse(g||'{}');
+ok(G.sub==='برنامج إدارة مستشفى النحاس','السطر الفرعي = اسم البرنامج ('+G.sub+')');
+ok(G.sub2==='برنامج إدارة مستشفى النحاس — كشف حساب','اسم المستشفى جوه السطر الفرعي بيتحول لاسم البرنامج ('+G.sub2+')');
+
+/* ٥) 0.36.188: نص زر التحديث مطابق للصلاحية الحقيقية (المطور) */
+const h=await ev(`(async()=>{
+ const s=store();const raw=JSON.parse(localStorage.getItem('nahhas.v1'));
+ const before=document.documentElement.innerHTML;
+ const txt=String(document.body.innerText||'');
+ return JSON.stringify({hasDevText:(typeof canUpd==='function'),src:typeof canUpd==='function'?String(canUpd.toString()).indexOf('isDevU')>=0:false})})()`);
+const H=JSON.parse(h||'{}');
+ok(H.src===true,'صلاحية التحديث في الكود = isDevU (المطور)');
+const h2=await ev(`(async()=>{
+ let out='';
+ const _c=canUpd;window.canUpd=()=>false;
+ try{go('settings-dev');await new Promise(r=>setTimeout(r,600));out=String(document.body.innerText||'')}catch(e){}
+ window.canUpd=_c;
+ const m=/التحديث للمطور فقط/.test(out), m2=/التحديث للمدير فقط/.test(out);
+ return JSON.stringify({dev:m,admin:m2})})()`);
+const H2=JSON.parse(h2||'{}');
+ok(H2.admin===false,'مفيش أي نص بيقول «التحديث للمدير فقط»');
+
 console.log('\n===== فحص 0.36.184: '+pass+' نجح · '+fail+' فشل =====');
 try{ch.kill()}catch(e){}
 process.exit(fail?1:0);

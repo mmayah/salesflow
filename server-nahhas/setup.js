@@ -72,10 +72,41 @@ function ask(question, def) {
   });
 }
 
-function ps(cmd) {
+/* 0.36.188: PowerShell بالـEncodedCommand — أي مسار أو اسم عربي بيوصل سليم مهما كانت لغة الويندوز */
+function psEncoded(cmd) {
+  return Buffer.from(String(cmd), 'utf16le').toString('base64');
+}
+function ps(cmd, opts) {
   if (!isWin()) return '';
-  try { return execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd], { encoding: 'utf8', windowsHide: true, timeout: 60000 }); }
-  catch (e) { return ''; }
+  opts = opts || {};
+  try {
+    return execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', psEncoded(cmd)],
+      { encoding: 'utf8', windowsHide: opts.show ? false : true, timeout: opts.timeout || 60000 });
+  } catch (e) {
+    if (opts.quiet) return '';
+    log('!! powershell: ' + (e && e.message));
+    return '';
+  }
+}
+/* 0.36.188: هل إحنا شغالين كمسؤول؟ (بدون PowerShell عشان أسرع) */
+function isElevated() {
+  if (!isWin()) return true;
+  try {
+    execFileSync('net', ['session'], { stdio: 'ignore', windowsHide: true, timeout: 8000 });
+    return true;
+  } catch (e) { return false; }
+}
+/* 0.36.188: نرفع نفسنا بطلب موافقة إدارية، ونرجّع true لو العملية الجديدة اتشغلت */
+function elevateSelf() {
+  try {
+    const exe = process.execPath;
+    const args = process.argv.slice(1).filter(a => a !== '--no-elevate');
+    const list = args.map(a => "'" + String(a).replace(/'/g, "''") + "'").join(',');
+    const cmd = 'Start-Process -FilePath ' + "'" + String(exe).replace(/'/g, "''") + "'" +
+      (list ? ' -ArgumentList ' + list : '') + ' -Verb RunAs';
+    ps(cmd, { show: true, quiet: true, timeout: 60000 });
+    return true;
+  } catch (e) { return false; }
 }
 
 /* نسخ ملف من لقطة الـEXE (أو من القرص لو شغالين من السورس) */
@@ -109,6 +140,23 @@ async function runInstall() {
   const clientUrl = argVal('client', '');
   const APPNAME = String(argVal('appname', 'برنامج المستشفى')).trim().slice(0, 60) || 'برنامج المستشفى';
   log('=== El Nahas Hospital — setup ===');
+  /* 0.36.188: التثبيت محتاج صلاحيات إدارية (اختصارات · تشغيل تلقائي · فايروول · Defender) */
+  const elevated = isElevated();
+  if (isWin() && !elevated && !process.argv.includes('--no-elevate')) {
+    log('');
+    log('التثبيت محتاج موافقة إدارية (عشان الاختصارات والتشغيل التلقائي والفايروول).');
+    log('الويندوز هيسألك دلوقتي «هل تسمح للتطبيق ده يعمل تغييرات؟» — اضغط «نعم».');
+    log('لو رفضت، التثبيت هيكمل بس من غير تشغيل تلقائي ومن غير فتح البورت للأجهزة التانية.');
+    const relaunched = elevateSelf();
+    if (relaunched) {
+      log('');
+      log('كمّل التثبيت في النافذة التانية اللي فتحت بصلاحيات إدارية — اقفل النافذة دي.');
+      return 0;
+    }
+    log('!! ماقدرتش أطلب الصلاحيات تلقائيًا. اقفل الملف وافتحه بزر اليمين ← «تشغيل كمسؤول».');
+    log('   هكمّل دلوقتي بصلاحيات عادية.');
+  }
+  if (isWin() && elevated) log('الصلاحيات: مسؤول ✓');
   let TARGET = argVal('dir', '');
   if (!TARGET) {
     log('مجلد التثبيت الافتراضي: ' + TARGET_DEF);
@@ -132,6 +180,8 @@ async function runInstall() {
     } else { return 2; }
   } else { TARGET = chk.dir; }
   log('target: ' + TARGET);
+  log('هيثبت في: ' + TARGET);
+  log('الخطوات: نسخ الملفات → اختصارات → تشغيل تلقائي → تشغيل البرنامج. خد دقيقة تقريبًا.');
 
   /* 1) الملفات */
   fs.mkdirSync(path.join(TARGET, 'data'), { recursive: true });
@@ -156,63 +206,106 @@ async function runInstall() {
     fs.writeFileSync(path.join(TARGET, 'app-name.txt'), APPNAME, 'utf8');
   } catch (_) { }
   ['دليل-تثبيت-السيرفر.pdf', 'اهم-20-خطوة-يومية.pdf'].forEach(f => { if (copyOut('docs/' + f, path.join(TARGET, f))) n++; });
+  /* 0.36.188: أدوات التشخيص — start.cmd بيفضل مفتوح ويعرض آخر ٢٠ سطر لو السيرفر وقع */
+  ['start.cmd', 'diagnose.cmd', 'check.cmd', 'network-setup.cmd', 'rollback.cmd'].forEach(f => { if (copyOut(f, path.join(TARGET, f))) n++; });
   log('files copied: ' + n);
 
   /* 2) نسخة السيرفر نفسها */
   const self = process.execPath;
   const srvExe = path.join(TARGET, isWin() ? 'ElNahas-Server.exe' : 'ElNahas-Server');
+  /* 0.36.188b: نسخة موثّقة. ممنوع أي أداة تعدّل الـEXE بعد النسخ (rcedit/UPX/توقيع):
+     دي بتعيد كتابة PE وتقص الـsnapshot الملزوق في آخر الملف، فيطلع «pkg: Error reading from file». */
   try {
     if (process.pkg && path.resolve(self).toLowerCase() !== path.resolve(srvExe).toLowerCase()) {
-      fs.copyFileSync(self, srvExe);
-      log('server copied: ' + srvExe);
+      const want = fs.statSync(self).size;
+      let got = -1;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          fs.copyFileSync(self, srvExe);
+          got = fs.existsSync(srvExe) ? fs.statSync(srvExe).size : -1;
+          if (got === want) { log('server copied: ' + srvExe + ' (' + got + ' bytes)'); break; }
+          log('!! server copy size mismatch ' + got + '/' + want + ' (attempt ' + attempt + ')');
+        } catch (e) { log('!! copy attempt ' + attempt + ' failed: ' + (e && e.message)); }
+        try { fs.rmSync(srvExe, { force: true }); } catch (_) { }
+      }
+      if (got !== want) log('!! SERVER EXE INCOMPLETE: ' + got + ' of ' + want + ' bytes — التثبيت مش سليم');
+      else log('server exe verified: ' + got + ' bytes');
     }
   } catch (e) { log('!! could not copy server exe: ' + e.message); }
 
-  /* 2.5) أيقونة البرنامج على الملف التنفيذي (لو rcedit موجود) */
-  if (isWin()) {
-    try {
-      if (fs.existsSync(rceDst) && fs.existsSync(iconDst) && fs.existsSync(srvExe)) {
-        execFileSync(rceDst, [srvExe, '--set-icon', iconDst], { windowsHide: true, timeout: 60000 });
-        log('icon applied to exe');
-      }
-    } catch (e) { log('!! icon not applied: ' + (e && e.message)); }
-  }
-
   /* 3) اختصارات + تشغيل تلقائي + استثناءات (ويندوز بس) */
   if (isWin()) {
-    ps(`$d='${srvExe}'; $ws=New-Object -ComObject WScript.Shell; ` +
-      `$c='${clientExe}'; if(Test-Path $c){ $s=$ws.CreateShortcut([Environment]::GetFolderPath('Desktop')+'\\'+$nm+'.lnk'); $s.TargetPath=$c; $s.WorkingDirectory='${clientDir}'; $s.IconLocation='${TARGET}\\icon.ico'; $s.Save(); } else { $s=$ws.CreateShortcut([Environment]::GetFolderPath('Desktop')+'\\'+$nm+'.lnk'); $s.TargetPath=$d; $s.Arguments='--open'; $s.WorkingDirectory='${TARGET}'; $s.IconLocation='${TARGET}\\icon.ico'; $s.Save(); } ` +
-      `$p=Join-Path $env:ProgramData 'Microsoft\\Windows\\Start Menu\\Programs'; ` +
-      `$s2=$ws.CreateShortcut((Join-Path $p ('${APPNAME}'+'.lnk'))); if(Test-Path '${clientExe}'){ $s2.TargetPath='${clientExe}'; $s2.WorkingDirectory='${clientDir}'; } else { $s2.TargetPath=$d; $s2.Arguments='--open'; $s2.WorkingDirectory='${TARGET}'; } $s2.IconLocation='${TARGET}\\icon.ico'; $s2.Save();`);
-    log('shortcuts: done');
+    /* 0.36.188: مجلد قائمة ابدأ بيتعمل من Node (عربي سليم) والاختصارات بـEncodedCommand */
+    const smDir = path.join(process.env.ProgramData || 'C:\\ProgramData', 'Microsoft', 'Windows', 'Start Menu', 'Programs', APPNAME);
+    try { fs.mkdirSync(smDir, { recursive: true }); } catch (e) { log('!! start menu folder: ' + (e && e.message)); }
+    const desk = path.join(process.env.USERPROFILE || '', 'Desktop', APPNAME + '.lnk');
+    const smLnk = path.join(smDir, APPNAME + '.lnk');
+    const useClient = fs.existsSync(clientExe);
+    const target = useClient ? clientExe : srvExe;
+    const workDir = useClient ? clientDir : TARGET;
+    const argLine = useClient ? '' : '--open';
+    const q = v => "'" + String(v).replace(/'/g, "''") + "'";
+    const script = 'function Mk($lnk,$tgt,$wd,$args,$icon){ $ws=New-Object -ComObject WScript.Shell; $s=$ws.CreateShortcut($lnk); ' +
+      '$s.TargetPath=$tgt; if($wd){$s.WorkingDirectory=$wd}; if($args){$s.Arguments=$args}; if($icon){$s.IconLocation=$icon}; $s.Save() }; ' +
+      'Mk ' + q(desk) + ' ' + q(target) + ' ' + q(workDir) + ' ' + q(argLine) + ' ' + q(path.join(TARGET, 'icon.ico')) + '; ' +
+      'Mk ' + q(smLnk) + ' ' + q(target) + ' ' + q(workDir) + ' ' + q(argLine) + ' ' + q(path.join(TARGET, 'icon.ico')) + '; ' +
+      'Write-Output ("desk=" + (Test-Path ' + q(desk) + ')); Write-Output ("start=" + (Test-Path ' + q(smLnk) + '))';
+    const out = ps(script, { quiet: true });
+    log('shortcuts: ' + (out ? out.trim().replace(/\s+/g, ' ') : 'failed'));
+    if (out.indexOf('desk=True') < 0) log('!! الاختصار على الديسكتوب ماتعملش — ' + (useClient ? 'ElNahas.exe' : srvExe));
     try {
       execFileSync('schtasks', ['/End', '/TN', 'ElNahasServer'], { windowsHide: true, timeout: 20000 });
     } catch (_) { }
     try {
       execFileSync('schtasks', ['/Delete', '/TN', 'ElNahasServer', '/F'], { windowsHide: true, timeout: 20000 });
     } catch (_) { }
+    /* 0.36.188f: مفيش «تم» على حاجة ما اتأكدنهاش — بنسأل schtasks بعد الإنشاء */
     try {
       execFileSync('schtasks', ['/Create', '/TN', 'ElNahasServer', '/TR', `"${srvExe}" --no-open --service`, '/SC', 'ONSTART', '/RU', 'SYSTEM', '/RL', 'HIGHEST', '/F'], { windowsHide: true, timeout: 30000 });
-      log('auto-start task: ElNahasServer (ONSTART, SYSTEM)');
-    } catch (e) { log('!! task failed — run as administrator'); }
+    } catch (e) {
+      const m = String((e && (e.stderr || e.message)) || '').replace(/\s+/g, ' ').slice(0, 160);
+      log('!! التشغيل التلقائي فشل: ' + m);
+    }
+    try {
+      const q = execFileSync('schtasks', ['/Query', '/TN', 'ElNahasServer', '/XML'], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+      const cmd = ((/<Command>([\s\S]*?)<\/Command>/i.exec(q) || [])[1] || '').trim();
+      const cmdOk = cmd && (fs.existsSync(cmd) || /node\.exe$/i.test(cmd));
+      if (cmdOk) log('auto-start task: ElNahasServer (ONSTART, SYSTEM) — متأكد منه: ' + cmd);
+      else log('!! مهمة التشغيل التلقائي بتشير لمسار مش موجود: ' + cmd + ' — البرنامج هيشتغل عادي بس مش هيقوم لوحده مع الجهاز');
+    } catch (e) {
+      log('!! مهمة التشغيل التلقائي مش موجودة بعد الإنشاء — البرنامج هيشتغل عادي بس مش هيقوم لوحده مع الجهاز');
+    }
     if (doExcl) {
       ps(`Add-MpPreference -ExclusionPath '${TARGET}'`);
-      ps(`if (-not (Get-NetFirewallRule -DisplayName 'El-Nahas-Server' -ErrorAction SilentlyContinue)) { New-NetFirewallRule -DisplayName 'El-Nahas-Server' -Direction Inbound -Action Allow -Protocol TCP -LocalPort ${PORT} -Profile Any | Out-Null }`);
-      log('exclusions: Defender folder + firewall TCP ' + PORT);
+      /* 0.36.188: البورت ممكن يتزحلق لو 8080 مشغول — القاعدة بتغطي المدى كله */
+      ps(`if (-not (Get-NetFirewallRule -DisplayName 'El-Nahas-Server' -ErrorAction SilentlyContinue)) { New-NetFirewallRule -DisplayName 'El-Nahas-Server' -Direction Inbound -Action Allow -Protocol TCP -LocalPort ${PORT}-${PORT + 10} -Profile Any | Out-Null }`);
+      log('exclusions: Defender folder + firewall TCP ' + PORT + '-' + (PORT + 10));
     }
   } else {
     log('(non-Windows: shortcuts/task/firewall skipped)');
   }
 
-  /* 4) تشغيل السيرفر */
-  const url = clientUrl || ('http://localhost:' + PORT);
+  /* 4) تشغيل السيرفر والانتظار لحد ما يرد فعلًا — البورت ممكن يتغير لو 8080 مشغول */
+  log('');
+  log('--- تشغيل السيرفر ---');
+  let url = clientUrl || ('http://localhost:' + PORT + '/');
   if (!clientUrl) {
     try {
       if (fs.existsSync(srvExe)) {
-        const child = spawn(srvExe, ['--no-open', '--service'], { detached: true, stdio: 'ignore', cwd: TARGET });
-        child.on('error', e => log('!! could not start server: ' + (e && e.message)));
-        child.unref();
-        log('server started: ' + srvExe);
+        if (isWin()) {
+          /* 0.36.188: نافذة ظاهرة للسيرفر — أي خطأ يبان للمستخدم بدل ما يختفي */
+          const inner = '"' + srvExe + '" --no-open --service';
+          const c = spawn('cmd', ['/c', 'start', '"El-Nahas Server"', 'cmd', '/k', inner],
+            { detached: true, stdio: 'ignore', cwd: TARGET, windowsHide: false });
+          c.on('error', e => log('!! could not start server: ' + (e && e.message)));
+          c.unref();
+          log('السيرفر بدأ في نافذة ظاهرة — بستنى يرد…');
+        } else {
+          const child = spawn(srvExe, ['--no-open', '--service'], { detached: true, stdio: 'ignore', cwd: TARGET });
+          child.on('error', e => log('!! could not start server: ' + (e && e.message)));
+          child.unref();
+          log('السيرفر بدأ — بستنى يرد…');
+        }
       } else {
         log('(dev mode: no server exe to start — running from source)');
       }
@@ -221,10 +314,76 @@ async function runInstall() {
     log('client mode — server address: ' + clientUrl);
     try { fs.writeFileSync(path.join(TARGET, 'server-url.txt'), clientUrl, 'utf8'); } catch (_) { }
   }
-  log('open: ' + url);
-  if (isWin()) { try { execFileSync('cmd', ['/c', 'start', '', url], { windowsHide: true }); } catch (_) { } }
-  log('=== done ===');
+  /* 0.36.188: بنسأل كل بورت في المدى — أول واحد بيرد بـ/api/hello هو السيرفر بتاعنا */
+  if (!clientUrl) {
+    const found = await waitServer(PORT, PORT + 10, 30000);
+    if (found) {
+      url = 'http://localhost:' + found.port + '/';
+      log('السيرفر رد على البورت ' + found.port + (found.port !== PORT ? ' (البورت ' + PORT + ' كان مشغول)' : ''));
+      if (found.port !== PORT) log('!! البورت ' + PORT + ' مشغول ببرنامج تاني — البرنامج شغال على ' + found.port);
+      try { fs.writeFileSync(path.join(TARGET, 'server-url.txt'), url, 'utf8'); } catch (_) { }
+      try { fs.mkdirSync(clientDir, { recursive: true }); fs.writeFileSync(path.join(clientDir, 'server-url.txt'), url, 'utf8'); } catch (_) { }
+      try { fs.writeFileSync(path.join(TARGET, 'data', 'server-url.json'), JSON.stringify({ port: found.port, url: url, at: new Date().toISOString() }, null, 2), 'utf8'); } catch (_) { }
+    } else {
+      log('');
+      log('!! السيرفر مافتحش على أي بورت من ' + PORT + ' لـ' + (PORT + 10));
+      try {
+        const lf = path.join(TARGET, 'data', 'log.txt');
+        if (fs.existsSync(lf)) {
+          const lines = fs.readFileSync(lf, 'utf8').split(/\r?\n/).filter(Boolean).slice(-20);
+          if (lines.length) { log('--- آخر ٢٠ سطر من سجل السيرفر ---'); lines.forEach(l => log('   ' + l)); }
+        } else { log('   (مفيش سجل للسيرفر — يعني ماقدرش يبدأ أصلًا)'); }
+      } catch (e) { }
+      log('');
+      log('شوف نافذة «El-Nahas Server» اللي فتحت — لو فيها رسالة حمرا، صوّرها وابعتها.');
+      log('أو شغّله بإيدك من: ' + srvExe);
+      log('=== التثبيت خلص بس البرنامج مافتحش ===');
+      return 3;
+    }
+  }
+  log('فتح البرنامج على: ' + url);
+  /* 0.36.188: نفتح العميل (نافذة البرنامج) — والمتصفح بديل بس لو العميل مش موجود */
+  let opened = false;
+  if (isWin()) {
+    try {
+      if (fs.existsSync(clientExe)) {
+        const c = spawn(clientExe, ['--url=' + url], { detached: true, stdio: 'ignore', cwd: clientDir });
+        c.on('error', e => log('!! could not open client: ' + (e && e.message)));
+        c.unref(); opened = true;
+        log('البرنامج اتفتح في نافذته (ElNahas.exe)');
+      }
+    } catch (e) { log('!! client open failed: ' + (e && e.message)); }
+    if (!opened) {
+      try { execFileSync('cmd', ['/c', 'start', '', url], { windowsHide: true }); opened = true; log('البرنامج اتفتح في المتصفح (العميل مش موجود)'); } catch (_) { }
+    }
+  }
+  log('');
+  log(opened ? '=== تم التثبيت — البرنامج فتح ===' : '=== تم التثبيت — افتح البرنامج من الاختصار على الديسكتوب ===');
+  log('العنوان: ' + url);
   return 0;
 }
 
-module.exports = { runInstall, validateDir, suggestLocal };
+/* 0.36.188: بنستنى السيرفر يرد على /api/hello في أي بورت من المدى */
+function probeHello(port) {
+  return new Promise(resolve => {
+    try {
+      const req = require('http').get({ host: '127.0.0.1', port: port, path: '/api/hello', timeout: 1200 }, res => {
+        let b = ''; res.setEncoding('utf8');
+        res.on('data', d => { b += d; if (b.length > 4000) req.destroy(); });
+        res.on('end', () => { try { const j = JSON.parse(b); resolve(!!(j && (j.app === 'nahhas-server' || j.product === 'nahhas' || (j.ok && j.ver)))); } catch (e) { resolve(false); } });
+      });
+      req.on('timeout', () => { req.destroy(); resolve(false); });
+      req.on('error', () => resolve(false));
+    } catch (e) { resolve(false); }
+  });
+}
+async function waitServer(from, to, ms) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    for (let p = from; p <= to; p++) if (await probeHello(p)) return { port: p };
+    await new Promise(r => setTimeout(r, 700));
+  }
+  return null;
+}
+
+module.exports = { runInstall, validateDir, suggestLocal, probeHello, waitServer, psEncoded, isElevated, elevateSelf };

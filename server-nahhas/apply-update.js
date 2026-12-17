@@ -35,6 +35,15 @@ function copyTree(src, dst, tries) {
     const s = path.join(src, e.name), d = path.join(dst, e.name);
     if (e.isDirectory()) copyTree(s, d, tries);
     else if (e.isFile()) {
+      /* 0.36.188b: ممنوع استبدال أي ملف تنفيذي. البرنامج اللي شغّال ممكن يكون باسم غير
+         ElNahas-Server.exe (زي Server2.exe)، والكتابة فوق exe أثناء العمل بتكسره —
+         وكمان الـpkg بيلزق الـsnapshot في آخر الملف فأي إعادة كتابة بتقصه. */
+      if (/\.exe$/i.test(e.name)) { log('skip exe (never overwrite): ' + path.join(src, e.name)); continue; }
+      /* 0.36.188b: في النسخة المُحزَّمة (exe) الكود جوّه الملف نفسه — فمش بنرمي ملفات .js/.cmd
+         في الفولدر جنبه. بنحدّث الواجهة (public/) و package.json بس. */
+      if (process.pkg && path.dirname(src) === STAGE && !/\.(json)$/i.test(e.name)) {
+        log('skip loose file in packaged install: ' + e.name); continue;
+      }
       let last = null;
       for (let i = 0; i < tries; i++) {
         try { fs.copyFileSync(s, d); last = null; break; }

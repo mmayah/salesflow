@@ -40,6 +40,8 @@ const FIXED_TAG = String(PRODUCT.fixedTag || 'latest');
 const FIXED_RE = new RegExp('^' + esc_re(FIXED_TAG) + '$', 'i');
 /* اسم الملف ممكن يكون <assetPrefix>1.2.3.zip أو <assetPrefix>1.2.3-full.zip */
 const ASSETRE = new RegExp('^' + esc_re(PRODUCT.assetPrefix) + '(\\d+\\.\\d+\\.\\d+)(-full|-app)?\\.zip$');
+/* 0.36.188e: مثبّت/نسخة كاملة كـEXE — النسخة المحزومة بتتحدّث بتبديل الملف نفسه */
+const SETUPRE = new RegExp('^' + esc_re(PRODUCT.assetPrefix) + '(\\d+\\.\\d+\\.\\d+)-setup\\.exe$', 'i');
 /* علامة الاستقرار: ملف اسمه stable.txt في الإصدار، جواه رقم/أرقام النسخ المعتمدة */
 const STABLE_ASSET = /^stable\.txt$/i;
 /* في حالة الاختبار المحلي بس: عنوان بديل لملف الإصدارات */
@@ -328,11 +330,14 @@ function makeUpdater(ctx) {
       if (!r || r.draft) continue;
       const m = TAGRE.exec(String(r.tag_name || ''));
       if (!m) continue;
-      const assets = (r.assets || []).filter(a => ASSETRE.test(String(a.name || '')));
+      const allA = (r.assets || []);
+      const assets = allA.filter(a => ASSETRE.test(String(a.name || '')));
       const fullA = assets.find(a => /-full\.zip$/i.test(String(a.name || '')));
       const appA = assets.find(a => /-app\.zip$/i.test(String(a.name || '')));
-      /* 0.36.99: لو المحرك موجود عند المستخدم نزّل ملف الكود بس (~1.6 ميجا) بدل الكامل (23 ميجا) */
-      const asset = (enginePresent() && appA) ? appA : (fullA || assets[0]);
+      const setupA = allA.find(a => SETUPRE.test(String(a.name || '')));
+      /* 0.36.99: لو المحرك موجود عند المستخدم نزّل ملف الكود بس (~1.6 ميجا) بدل الكامل (23 ميجا).
+         0.36.188e: في النسخة المحزومة (exe) الكود جوّه الملف — التحديث = تبديل الـEXE نفسه. */
+      const asset = process.pkg ? setupA : ((enginePresent() && appA) ? appA : (fullA || assets[0]));
       rels.push({ ver: m[1], rel: r, asset: asset });
     }
     if (!rels.length) throw new Error('مفيش إصدارات للبرنامج على GitHub (لا ريلز ' + FIXED_TAG + ' ولا ريلز بالتاج ' + PREFIXES.join(' / ') + 'X.Y.Z)');
@@ -362,7 +367,8 @@ function makeUpdater(ctx) {
     const out = {
       current: APP_VER, latest: best.ver, newer: vcmp(best.ver, APP_VER) > 0, stable: true,
       url: best.asset.browser_download_url, size: best.asset.size,
-      kind: /-app\.zip$/i.test(String(best.asset.name || '')) ? 'app' : 'full',
+      kind: /\.exe$/i.test(String(best.asset.name || '')) ? 'exe'
+        : (/-app\.zip$/i.test(String(best.asset.name || '')) ? 'app' : 'full'),
       digest: best.asset.digest ? String(best.asset.digest).replace(/^sha256:/, '') : '',
       notes: String(best.rel.body || '').slice(0, 1200), at: best.rel.published_at || '',
       stableAt: st.at || ''
@@ -406,7 +412,8 @@ function makeUpdater(ctx) {
       steps.push('backup:' + dataBk);
 
       /* 2) تجهيز الملف والتحقق */
-      const zip = path.join(UPD, (PRODUCT.assetPrefix || 'App-') + info.latest + '.zip');
+      const isExeUpd = info.kind === 'exe';
+      const zip = path.join(UPD, (PRODUCT.assetPrefix || 'App-') + info.latest + (isExeUpd ? '-setup.exe' : '.zip'));
       if (file) {
         fs.copyFileSync(file, zip);
         const sz = fs.statSync(zip).size;
@@ -415,6 +422,24 @@ function makeUpdater(ctx) {
       } else {
         const got = await download(info.url, zip, info.size, info.digest);
         steps.push('download:' + got.bytes);
+      }
+
+      /* 2ب) النسخة المحزومة (exe): مفيش فك ضغط ولا ملفات .js — التحديث هو تبديل الـEXE نفسه.
+             البرنامج القديم بيفتح نسخة من نفسه بعلامة --apply-exe، وهي اللي بتستنى القديم يقفل،
+             تحرّك الاسم القديم جانبًا، تحط الجديد مكانه، وتشغّل الجديد. */
+      if (isExeUpd) {
+        const logF2 = path.join(UPD, 'apply-log.txt');
+        try { fs.writeFileSync(logF2, ''); } catch (_) { }
+        const ch = spawn(process.execPath,
+          ['--apply-exe', String(process.pid), zip, String(port), logF2, APP_VER, String(info.latest)],
+          { cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: true });
+        ch.unref();
+        steps.push('selfupdate:' + ch.pid);
+        try {
+          fs.writeFileSync(path.join(UPD, 'last-update.json'), JSON.stringify({ at: new Date().toISOString(), from: APP_VER, to: String(info.latest), dataBk: dataBk, port: port, mode: 'exe' }, null, 2), 'utf8');
+        } catch (_) { }
+        log('update: exe swap started pid', ch.pid, 'to', info.latest, 'by', who);
+        return { ok: true, from: APP_VER, to: info.latest, port, backup: dataBk, helperPid: ch.pid, steps, kind: 'exe' };
       }
 
       /* 3) فك الضغط في مجلد مؤقت */
