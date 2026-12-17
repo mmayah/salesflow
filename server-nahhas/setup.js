@@ -218,8 +218,31 @@ function walk(dir, base, out) {
    ده اللي عمل «port 8080 busy - trying 8081»: نسخة قديمة كانت واخدة البورت، والجديدة اتزحلقت.
    كمان الملف المقفول (EXE شغال) مش بيتنسخ فوقه — فالتنضيف لازم يبقى الأول. */
 function stopOldCopies() {
-  const res = { killed: [], tasks: [], startups: [], notes: [] };
+  const res = { killed: [], tasks: [], startups: [], services: [], serviceDel: [], portKill: [], notes: [] };
   if (!isWin()) return res;
+  /* 0.36.188r: خدمة ويندوز قديمة — لازم تتشال قبل أي نسخ ملفات.
+     الـtaskkill لوحده مش كفاية: الـSCM بيرجّع الخدمة تقوم تاني بعد ثانية، فالبورت بيفضل محجوز
+     والملف ElNahas-Server.exe بيفضل مفتوح فمينفعش يتكتب فوقه. */
+  try {
+    const out = ps([
+      "$ErrorActionPreference='SilentlyContinue'",
+      "$svc = Get-CimInstance Win32_Service | Where-Object { ($_.Name + ' ' + $_.DisplayName + ' ' + $_.PathName) -match 'nahhas' }",
+      "foreach ($s in $svc) {",
+      "  Write-Output ('SVC ' + $s.Name + ' | ' + $s.State + ' | ' + $s.PathName)",
+      "  Stop-Service -Name $s.Name -Force -ErrorAction SilentlyContinue",
+      "  $r = & sc.exe delete $s.Name 2>&1",
+      "  Write-Output ('DEL ' + $s.Name + ' -> ' + ($r -join ' '))",
+      "}",
+      "if (-not $svc) { Write-Output 'SVC none' }"
+    ].join('; '), { quiet: true, timeout: 90000 });
+    for (const line of String(out || '').split(/\r?\n/)) {
+      const t = line.trim();
+      if (!t) continue;
+      if (t.startsWith('SVC ') && t !== 'SVC none') { res.services.push(t.slice(4)); }
+      else if (t.startsWith('DEL ')) { res.serviceDel.push(t.slice(4)); }
+    }
+  } catch (e) { res.notes.push('service cleanup: ' + String((e && e.message) || e).slice(0, 80)); }
+
   const selfName = path.basename(process.execPath || '').toLowerCase();
   const names = ['ElNahas-Server.exe', 'ElNahas-Server2.exe', 'ElNahas-Server3.exe', 'Server2.exe', 'ElNahas-Server-Setup.exe']
     .filter(n => n.toLowerCase() !== selfName);
@@ -237,6 +260,20 @@ function stopOldCopies() {
   if (selfName !== 'elnahas.exe') {
     try { execFileSync('taskkill', ['/F', '/IM', 'ElNahas.exe'], { windowsHide: true, timeout: 15000, stdio: 'ignore' }); res.killed.push('ElNahas.exe'); } catch (_) { }
   }
+  /* اللي لسه واخد البورت بنفسه — بالـPID، مهما كان اسم الملف (نسخة قديمة أو منسوخة باسم تاني) */
+  try {
+    const out2 = ps([
+      "$ErrorActionPreference='SilentlyContinue'",
+      "$c = Get-NetTCPConnection -LocalPort " + PORT + " -State Listen",
+      "foreach ($x in $c) { $p = Get-Process -Id $x.OwningProcess; Write-Output ('PORT ' + $x.OwningProcess + ' | ' + $p.ProcessName + ' | ' + $p.Path) ; Stop-Process -Id $x.OwningProcess -Force }",
+      "if (-not $c) { Write-Output 'PORT none' }"
+    ].join('; '), { quiet: true, timeout: 60000 });
+    for (const line of String(out2 || '').split(/\r?\n/)) {
+      const t = line.trim();
+      if (t.startsWith('PORT ') && t !== 'PORT none') res.portKill.push(t.slice(5));
+    }
+  } catch (e) { res.notes.push('port owner: ' + String((e && e.message) || e).slice(0, 80)); }
+
   /* مهام تشغيل تلقائي قديمة (أسماء من النسخ اللي فاتت) */
   for (const t of ['ElNahasServer', 'ElNahasServer2', 'ElNahas', 'ElNahasServerTask']) {
     try { execFileSync('schtasks', ['/End', '/TN', t], { windowsHide: true, timeout: 15000, stdio: 'ignore' }); } catch (_) { }
@@ -306,7 +343,10 @@ async function runInstall() {
   if (isWin()) {
     log('بشوف فيه نسخة قديمة شغالة...');
     const cl = stopOldCopies();
+    if (cl.services.length) log('لقيت خدمة ويندوز قديمة: ' + cl.services.join(' · '));
+    if (cl.serviceDel.length) log('اتشالت الخدمة القديمة: ' + cl.serviceDel.join(' · '));
     if (cl.killed.length) log('اتقفلت نسخ شغالة: ' + cl.killed.join(' · '));
+    if (cl.portKill.length) log('اتقفل اللي كان واخد البورت: ' + cl.portKill.join(' · '));
     if (cl.tasks.length) log('اتشالت مهام تشغيل تلقائي قديمة: ' + cl.tasks.join(' · '));
     if (cl.startups.length) log('اتشالت اختصارات Startup قديمة: ' + cl.startups.join(' · '));
     for (const n of cl.notes) log('ملاحظة: ' + n);
@@ -381,17 +421,26 @@ async function runInstall() {
     if (process.pkg && path.resolve(self).toLowerCase() !== path.resolve(srvExe).toLowerCase()) {
       const want = fs.statSync(self).size;
       let got = -1;
-      for (let attempt = 1; attempt <= 2; attempt++) {
+      for (let attempt = 1; attempt <= 4; attempt++) {
         try {
           fs.copyFileSync(self, srvExe);
           got = fs.existsSync(srvExe) ? fs.statSync(srvExe).size : -1;
           if (got === want) { log('server copied: ' + srvExe + ' (' + got + ' bytes)'); break; }
           log('!! server copy size mismatch ' + got + '/' + want + ' (attempt ' + attempt + ')');
         } catch (e) { log('!! copy attempt ' + attempt + ' failed: ' + (e && e.message)); }
+        /* 0.36.188r: الملف مقفول = نسخة/خدمة قديمة لسه شغالة. ننضّف تاني وبعدين نعيد المحاولة. */
+        try { const again = stopOldCopies(); if (again.serviceDel.length || again.portKill.length) log('تنضيف تاني قبل إعادة النسخ: ' + again.serviceDel.concat(again.portKill).join(' · ')); } catch (_) { }
+        await new Promise(r => setTimeout(r, 1200));
         try { fs.rmSync(srvExe, { force: true }); } catch (_) { }
       }
-      if (got !== want) log('!! SERVER EXE INCOMPLETE: ' + got + ' of ' + want + ' bytes — التثبيت مش سليم');
-      else log('server exe verified: ' + got + ' bytes');
+      if (got !== want) {
+        log('!! SERVER EXE INCOMPLETE: ' + got + ' of ' + want + ' bytes — التثبيت مش سليم');
+        log('');
+        log('  الملف الجديد مش اتنسخ كامل، غالبًا لأن نسخة قديمة من البرنامج أو خدمة ويندوز كانت شغالة ومانعة الكتابة فوقه.');
+        log('  اقفل أي نسخة قديمة (أو شيل الخدمة القديمة) وشغّل ملف التثبيت تاني — التثبيت مش هيعتبر نفسه ناجح غلط.');
+        return await finishFail(4, 'ملف السيرفر ما اتنسخش كامل (' + got + ' من ' + want + ' بايت) — غالبًا نسخة أو خدمة قديمة شغالة');
+      }
+      log('server exe verified: ' + got + ' bytes');
     }
   } catch (e) { log('!! could not copy server exe: ' + e.message); }
 
@@ -529,17 +578,17 @@ async function runInstall() {
   }
   /* 0.36.188: بنسأل كل بورت في المدى — أول واحد بيرد بـ/api/hello هو السيرفر بتاعنا */
   if (!clientUrl) {
-    const found = await waitServer(PORT, PORT + 10, 30000);
+    const found = await waitServer(PORT, PORT, 30000);
     if (found) {
       url = 'http://localhost:' + found.port + '/';
-      log('السيرفر رد على البورت ' + found.port + (found.port !== PORT ? ' (البورت ' + PORT + ' كان مشغول)' : ''));
+      log('السيرفر رد على البورت ' + found.port);
       if (found.port !== PORT) log('!! البورت ' + PORT + ' مشغول ببرنامج تاني — البرنامج شغال على ' + found.port);
       try { fs.writeFileSync(path.join(TARGET, 'server-url.txt'), url, 'utf8'); } catch (_) { }
       try { fs.mkdirSync(clientDir, { recursive: true }); fs.writeFileSync(path.join(clientDir, 'server-url.txt'), url, 'utf8'); } catch (_) { }
       try { fs.writeFileSync(path.join(TARGET, 'data', 'server-url.json'), JSON.stringify({ port: found.port, url: url, at: new Date().toISOString() }, null, 2), 'utf8'); } catch (_) { }
     } else {
       log('');
-      log('!! السيرفر مافتحش على أي بورت من ' + PORT + ' لـ' + (PORT + 10));
+      log('!! السيرفر مافتحش على البورت ' + PORT);
       try {
         const lf = path.join(TARGET, 'data', 'log.txt');
         if (fs.existsSync(lf)) {
@@ -550,7 +599,7 @@ async function runInstall() {
       log('');
       log('شوف نافذة «El-Nahas Server» اللي فتحت — لو فيها رسالة حمرا، صوّرها وابعتها.');
       log('أو شغّله بإيدك من: ' + srvExe);
-      return await finishFail(3, 'السيرفر ما ردّش على أي بورت من 8080 لـ8090 — الملفات اتنسخت، بس البرنامج مش شغال');
+      return await finishFail(3, 'السيرفر ما ردّش على البورت ' + PORT + ' — الملفات اتنسخت، بس البرنامج مش شغال');
     }
   }
   log('فتح البرنامج على: ' + url);

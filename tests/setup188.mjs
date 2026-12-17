@@ -20,7 +20,7 @@ ok(/function elevateSelf/.test(code)&&/Start-Process.*-Verb RunAs/s.test(code),'
 ok(/التثبيت محتاج موافقة إدارية/.test(code),'(٢) رسالة واضحة للمستخدم قبل طلب الموافقة');
 
 /* ٣) انتظار السيرفر وقراءة البورت الفعلي */
-ok(/waitServer\(PORT, PORT \+ 10, 30000\)/.test(code),'(٣) المثبّت بيستنى /api/hello على مدى البورتات (٣٠ ثانية)');
+ok(/waitServer\(PORT, PORT, 30000\)/.test(code),'(٣) المثبّت بيستنى /api/hello على البورت 8080 بس (٣٠ ثانية) — مفيش تدوير على بورتات');
 ok(/server-url\.json/.test(code),'(٣) بيكتب البورت الفعلي في data/server-url.json');
 ok(/clientDir, 'server-url\.txt'/.test(code),'(٣) بيكتب عنوان العميل بالبورت الصح');
 
@@ -49,7 +49,10 @@ ok(/uncaughtException/.test(code) && /unhandledRejection/.test(code), '(٤) ال
 ok(/start\.cmd/.test(code),'(٤) أدوات التشخيص (start.cmd) بتتنسخ مع التثبيت');
 
 /* ٥) الفايروول مدى مش بورت واحد */
-ok(/\$\{PORT\}-\$\{PORT \+ 10\}/.test(code),'(٥) قاعدة الفايروول بتغطي مدى البورتات');
+ok(/\$\{PORT\}-\$\{PORT \+ 10\}/.test(code),'(٥) قاعدة الفايروول بتغطي البورت (المدى للتوافق مع نسخ قديمة)');
+ok(/Get-CimInstance Win32_Service/.test(code) && /sc\.exe delete/.test(code),'(٥) التنضيف بيشيل خدمة ويندوز قديمة (stop + delete) قبل النسخ');
+ok(/Get-NetTCPConnection -LocalPort/.test(code) && /Stop-Process/.test(code),'(٥) التنضيف بيقفل اللي واخد البورت بالـPID مهما كان اسمه');
+ok(/SERVER EXE INCOMPLETE/.test(code) && /finishFail\(4/.test(code),'(٥) لو ملف السيرفر ما اتنسخش كامل التثبيت بيفشل بصوت عالي بدل ما يقول تم');
 
 /* ٦) السيرفر نفسه: بيكتب البورت + بيسأل «إنت مين» + حماية من الرد المكرر */
 const srv=fs.readFileSync(path.join(SRC,'server.js'),'utf8');
