@@ -9,21 +9,26 @@
   try { if (localStorage.getItem(OFF) === '1') return; } catch (e) { return; }
   var D = window.__NH_DEMO_DATA;
   if (!D || !D.state) return;
+  /* 0.36.179: نسخة الديمو بتتغير مع نسخة البرنامج — الترقية بتحصل قبل إقلاع البرنامج فمفيش reload */
+  var DV = String(window.__NH_DEMO_VER || D.ver || '');
   var cur = null;
   try { cur = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { cur = null; }
   var hasData = !!(cur && Array.isArray(cur.patients) && cur.patients.length > 0);
+  var storedVer = '', wasDemo = false;
+  try { storedVer = localStorage.getItem('nh.demo.ver') || ''; wasDemo = localStorage.getItem('nh.demo') === '1'; } catch (e) {}
+  var staleDemo = hasData && wasDemo && !!DV && storedVer !== DV;
   window.__nhDemoLoad = function () {
     try {
       localStorage.setItem(K, JSON.stringify(D.state));
       localStorage.setItem(UK, JSON.stringify({ ver: 1, users: D.users }));
       localStorage.setItem(SK, JSON.stringify({ u: D.session, t: Date.now() }));
       localStorage.setItem('nh.demo', '1');
-      localStorage.setItem('nh.demo.ver', '0.36.151');
+      localStorage.setItem('nh.demo.ver', DV || '0');
       try { localStorage.removeItem(OFF); } catch (e) {}
       return true;
     } catch (e) { return false; }
   };
-  if (!hasData) window.__nhDemoLoad();
+  if (!hasData || staleDemo) window.__nhDemoLoad();
   /* جلسة تلقائية كمدير في النسخة التجريبية */
   try {
     var sess = null; try { sess = JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) {}

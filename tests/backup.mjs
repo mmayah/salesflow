@@ -52,7 +52,7 @@ let fails=0;const ok=(c,msg)=>{if(!c)fails++;console.log((c?'✔ ':'✖ ')+msg)}
 ok(r.validPayload,'نسخة سليمة بتتقبل');
 ok(r.rejected&&Object.values(r.rejected).every(Boolean),'كل الملفات التالفة اترفضت: '+JSON.stringify(r.rejected));
 ok(r.restoreMatches,'الاسترجاع رجّع نفس الأرقام: '+JSON.stringify(r.before)+' → '+JSON.stringify(r.afterRestore));
-ok(r.beforeFull&&r.beforeFull.cash===136740&&r.beforeFull.bank===280980,'أرصدة الخزينة/البنك قبل النسخ: '+JSON.stringify({cash:r.beforeFull&&r.beforeFull.cash,bank:r.beforeFull&&r.beforeFull.bank}));
+ok(r.beforeFull&&r.beforeFull.cash===118540&&r.beforeFull.bank===280980,'أرصدة الخزينة/البنك قبل النسخ: '+JSON.stringify({cash:r.beforeFull&&r.beforeFull.cash,bank:r.beforeFull&&r.beforeFull.bank}));
 ok(r.snapExists,'نسخة أمان اتاخدت قبل الاسترجاع');
 ok(r.rollbackMatches,'الرجوع من نسخة الأمان رجّع نفس الأرقام');
 console.log('===== فحص النسخ الاحتياطي: '+(fails?fails+' فشل':'كله نجح')+' =====');

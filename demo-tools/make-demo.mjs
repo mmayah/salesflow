@@ -218,13 +218,30 @@ const banks = [
   { id: 1, name: 'الخزينة الرئيسية', kind: 'cash', opening: 150000, active: 1 },
   { id: 2, name: 'بنك مصر — حساب المستشفى', kind: 'bank', opening: 300000, active: 1 }
 ];
+/* 0.36.179: أصول بأنواع وكميات + حصر أصول */
+const demoAssets = [
+  { id: 9911, code: 'AST-001', name: 'جهاز أشعة سينية ديجيتال', type: 'أجهزة طبية', qty: 1, cost: 850000, date: day(-420), life: 10, dept: 'الأشعة' },
+  { id: 9912, code: 'AST-002', name: 'جهاز سونار 4D', type: 'أجهزة طبية', qty: 2, cost: 320000, date: day(-360), life: 8, dept: 'النساء والتوليد' },
+  { id: 9913, code: 'AST-003', name: 'سرير مستشفى كهربائي', type: 'سراير', qty: 24, cost: 18500, date: day(-300), life: 12, dept: 'الداخلي' },
+  { id: 9914, code: 'AST-004', name: 'كرسي أسنان + وحدة', type: 'أجهزة طبية', qty: 2, cost: 145000, date: day(-280), life: 10, dept: 'الأسنان' },
+  { id: 9915, code: 'AST-005', name: 'مكتب استقبال + كراسي انتظار', type: 'أثاث', qty: 6, cost: 9500, date: day(-260), life: 15, dept: 'الاستقبال' },
+  { id: 9916, code: 'AST-006', name: 'جهاز تعقيم أوتوكليف', type: 'أجهزة طبية', qty: 2, cost: 95000, date: day(-240), life: 8, dept: 'التعقيم' },
+  { id: 9917, code: 'AST-007', name: 'مولد كهرباء احتياطي 100 ك.ف.أ', type: 'تجهيزات', qty: 1, cost: 420000, date: day(-400), life: 15, dept: 'الصيانة' },
+  { id: 9918, code: 'AST-008', name: 'سيارة إسعاف مجهزة', type: 'سيارات', qty: 1, cost: 950000, date: day(-330), life: 10, dept: 'الإسعاف' },
+  { id: 9919, code: 'AST-009', name: 'تكييف مركزي — وحدات', type: 'أجهزة غير طبية', qty: 12, cost: 22000, date: day(-350), life: 12, dept: 'الصيانة' },
+  { id: 9920, code: 'AST-010', name: 'أجهزة معمل (عدّاد دم + كيمياء)', type: 'أجهزة طبية', qty: 3, cost: 210000, date: day(-310), life: 8, dept: 'المعمل' }
+];
+const demoAssetCounts = [{ id: 9921, date: day(-5), at: '12:30', by: 'م. محمد النحاس',
+  rows: demoAssets.map(a => ({ asset: a.id, name: a.name, type: a.type, booked: a.qty, found: a.id === 9913 ? a.qty - 1 : (a.id === 9915 ? a.qty + 1 : a.qty),
+    diff: a.id === 9913 ? -1 : (a.id === 9915 ? 1 : 0) })), up: 1, dn: 1 }];
 const state = {
   patients, clinics, doctors, services, departments, roomTypes, beds, ors, appts, invoices, pays, prepays,
   charges, admissions, surgeries, rxs, returns, refunds: [], expenses: expenses.concat(demoExpenses),
   items: items.concat(supItems), moves, suppliers, shifts, payers, banks, purInv: demoPurInv, supPays: [],
-  employees, att, shiftAssign,
+  employees, att, shiftAssign, assets: demoAssets, assetCounts: demoAssetCounts,
   cfg: { name: 'مستشفى النحاس التخصصي', address: 'الشهداء — المنوفية — شارع المركز الصحي، بجوار الإدارة الصحية', phone: '01023909945', landline: '048-2345678', cr: '12345', tax: '300-123-456', footer: 'نسخة تجريبية — بيانات وهمية للتدريب فقط', invno: vid - 970001 + 1 }
 };
 const out = { pass: PASS, state, users, session: 'demo' };
-fs.writeFileSync('/tmp/repo/docs/nahhas/demo-data.js', '/* بيانات النسخة التجريبية — مولدة آليًا (لا تُعدّل يدويًا) */\nwindow.__NH_DEMO_DATA=' + JSON.stringify(out) + ';\n');
+const _ver = JSON.parse(fs.readFileSync('/tmp/repo/docs/nahhas/version.json', 'utf8')).ver;
+fs.writeFileSync('/tmp/repo/docs/nahhas/demo-data.js', '/* بيانات النسخة التجريبية — مولدة آليًا (لا تُعدّل يدويًا) */\nwindow.__NH_DEMO_VER=' + JSON.stringify(_ver) + ';\nwindow.__NH_DEMO_DATA=' + JSON.stringify(out) + ';\n');
 console.log('OK', (JSON.stringify(out).length / 1024).toFixed(0) + 'KB', 'patients', patients.length, 'appts', appts.length, 'invoices', invoices.length, 'pays', pays.length, 'exp', expenses.length);

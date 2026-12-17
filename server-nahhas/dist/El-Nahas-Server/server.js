@@ -787,6 +787,7 @@ const COLL_PAGES = {
   surgeries: ['or'],
   orders: ['orders', 'lab', 'rad', 'nursing', 'pharmacy'],
   docSettles: ['or', 'accounts'],
+  assetCounts: ['assets', 'capital', 'accounts'],
   suppliers: ['materials', 'stock'],
   purchases: ['materials'],
   employees: ['hr', 'payroll', 'chat', 'nursing', 'inpatient', 'er', 'or', 'queue', 'patients'],
