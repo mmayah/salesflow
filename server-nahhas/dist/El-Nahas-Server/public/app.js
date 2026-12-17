@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.184';
+const APP_VER='0.36.185';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -436,7 +436,7 @@ function uiGet(){let s=NH.state();
 /* 0.36.93: صفحة المطور بهوية GAMA SOLUTIONS — اسم المستشفى مش بيظهر فيها */
 function brandMode(on){try{
  const b=document.getElementById('brand'),lg=document.querySelector('.blogo'),sm=document.querySelector('.btxt small'),fi=document.querySelector('link[rel="icon"]'),who=document.querySelector('.who');
- if(on){if(b)b.textContent='إعدادات النظام';if(sm){sm.textContent='';sm.style.display='none'}if(lg){lg.src='img/gama-logo.svg';lg.classList.add('blogo-wide')}if(who)who.style.display='none';if(fi)fi.href='img/gama-icon-32.png';document.title='GAMA SOLUTIONS — إعدادات النظام'}
+ if(on){if(b)b.textContent='إعدادات النظام';if(sm){sm.textContent='';sm.style.display='none'}if(lg){lg.src=GAMA_LOGO_DARK;lg.classList.add('blogo-wide')}if(who)who.style.display='none';if(fi)fi.href='img/gama-icon-32.png';document.title='GAMA SOLUTIONS — إعدادات النظام'}
  else{if(b)b.textContent=brandOf();if(sm){sm.textContent=brandEnOf();sm.style.display=''}if(lg){lg.src=logoOf(store());lg.classList.remove('blogo-wide')}if(who)who.style.display='';if(fi)fi.href='img/favicon.png';document.title=brandOf()+' — إدارة'}
 }catch(e){}}
 function applyUI(u){u=u||uiGet();
@@ -16387,7 +16387,14 @@ function setChunks(){
 }
 function setCount(k){const p=setChunks()[k];return (p||[]).length}
 /* 0.36.93: صفحة إعدادات المطور — GAMA SOLUTIONS — لحساب المطور بس، ومحجوبة عن مدير المستشفى وكل الأدوار */
-const GAMA_LOGO='img/gama-logo-white.svg';
+/* 0.36.185: لوجو GAMA الأفقي — النسخة الفاتحة على الخلفية الغامقة والغامقة على الفاتحة */
+const GAMA_LOGO_LIGHT='img/gama-logo.svg';
+const GAMA_LOGO_DARK='img/gama-logo-white.svg';
+const GAMA_LOGO=GAMA_LOGO_DARK;
+function gamaLogo(bg,cls){const dark=bg==='dark';
+ return '<img class="gama-logo'+(cls?' '+cls:'')+'" src="'+(dark?GAMA_LOGO_DARK:GAMA_LOGO_LIGHT)+'" alt="GAMA SOLUTIONS">'}
+function gamaLogoHead(){return '<img class="gama-logo scr-only" src="'+GAMA_LOGO_DARK+'" alt="GAMA SOLUTIONS">'
+ +'<img class="gama-logo prt-only" src="'+GAMA_LOGO_LIGHT+'" alt="GAMA SOLUTIONS">'}
 const DEV_ALSO=['تحديث البرنامج'];   /* 0.36.97: التحديث متاح للمدير كمان، وبيظهر في صفحة المطور */
 const GAMA_NAME='GAMA SOLUTIONS';
 /* 0.36.105: كلمة سر حساب المطور — بتتغير من هنا بس، وكل الجلسات بتتقفل بعدها */
@@ -16540,6 +16547,7 @@ function VDevSet(){
  let html='';try{html=VSettingsAll();}catch(e){html='';}
  const parts=String(html||'').split(/(?=<h3>)/).filter(ch=>{const t=setTitleOf(ch);return ch.trim()&&(isSensitiveTitle(t)||DEV_ALSO.some(x=>t.indexOf(x)===0))});
  let h='<div class=gama-head>'
+  +gamaLogoHead()
   +'<div class=gama-sub>كل الإعدادات الحساسة في مكان واحد — للمطور فقط</div></div>';
  h+='<div class=panel style="border-color:#B42318"><b>🔒 إعدادات حساسة — للمطور فقط</b>'
   +'<p class=hint>الإيميل والنسخ على السحابة والسيرفر والتحديث والتشفير ودخول الأجهزة. الصفحة دي مش ظاهرة لمدير المستشفى ولا لأي مستخدم تاني، والسيرفر بيرفض أي قراءة أو حفظ ليها من غير حساب المطور — حتى لو حد ناداها على طول.</p></div>';
@@ -16558,7 +16566,7 @@ function VSettings(){
     +'<span class=settxt><b>'+esc(c.t)+'</b><em>'+esc(c.d)+'</em></span>'
     +'<span class=setn>'+counts[c.k]+'</span>'
     +'<span class=setar>‹</span></button>').join('');
-  const _devLink=(curUser()&&curUser().role==='dev')?('<div class=panel style="border-color:#B42318"><b>🔐 GAMA SOLUTIONS</b><p class=hint>إعدادات النظام الحساسة: الإيميل والسحابة والسيرفر والتحديث والتشفير والنسخ — في صفحة واحدة.</p><button class="add sm" onclick="go(\'devset\')">افتح إعدادات المطور</button></div>'):'';
+  const _devLink=(curUser()&&curUser().role==='dev')?('<div class=panel style="border-color:#B42318">'+gamaLogo(uiGet().dark?'dark':'light')+'<b>🔐 GAMA SOLUTIONS</b><p class=hint>إعدادات النظام الحساسة: الإيميل والسحابة والسيرفر والتحديث والتشفير والنسخ — في صفحة واحدة.</p><button class="add sm" onclick="go(\'devset\')">افتح إعدادات المطور</button></div>'):'';
   return _devLink+quickBkPanel()+'<div class=sethead><h2>⚙ الإعدادات</h2><p class=hint>اختر القسم الذي محتاجه — كل قسم في شاشته لوحده.</p></div>'
    +'<div class=setsearch><input id=setq placeholder="🔍 دوّر على إعداد… (مثال: نسخة، مستخدمين، ضريبة، طباعة)" oninput="setFilter(this.value)" autocomplete=off></div>'
    +'<div class=setgrid id=setgrid>'+cards+'</div>'
