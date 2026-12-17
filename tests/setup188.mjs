@@ -25,7 +25,10 @@ ok(/server-url\.json/.test(code),'(٣) بيكتب البورت الفعلي في
 ok(/clientDir, 'server-url\.txt'/.test(code),'(٣) بيكتب عنوان العميل بالبورت الصح');
 
 /* ٤) نافذة ظاهرة + تشخيص عند الفشل */
-ok(/cmd'\, \['\/c', 'start', '"El-Nahas Server"', 'cmd', '\/k'/.test(code)||code.indexOf("'cmd', '/k', inner")>=0,'(٤) السيرفر بيتشغل في نافذة ظاهرة (cmd /k)');
+/* 0.36.188h: بقى spawn مباشر من غير cmd/start — ده اللي كان بيطلع Windows cannot find 'Server\' */
+ok(/launchDetached\(srvExe, \['--no-open', '--service'\], TARGET/.test(code), '(٤) السيرفر بيتشغل بنافذة كونسول خاصة (spawn مباشر)');
+ok(!/'cmd'\s*,/.test(code), '(٤) مفيش أي تشغيل عبر cmd في المثبّت');
+ok(/windowsHide: o.hidden === true/.test(code) && /detached: true/.test(code), '(٤) التشغيل detached بكونسول ظاهر');
 ok(/آخر ٢٠ سطر من سجل السيرفر/.test(code),'(٤) لو مردش بيعرض آخر ٢٠ سطر من السجل');
 ok(/البرنامج مافتحش/.test(code)&&!/=== تم التثبيت — البرنامج فتح ===/.test(code.split('البرنامج مافتحش')[0].slice(-400)),'(٤) رسالة الفشل منفصلة عن رسالة النجاح');
 ok(/start\.cmd/.test(code),'(٤) أدوات التشخيص (start.cmd) بتتنسخ مع التثبيت');

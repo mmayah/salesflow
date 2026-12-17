@@ -124,6 +124,39 @@ function copyOut(rel, dest) {
   return 0;
 }
 
+/* 0.36.188h: تشغيل عملية مستقلة — من غير cmd ولا start ولا أي علامات تنصيص بنكتبها بإيدينا.
+   detached + windowsHide:false = كونسول خاص بالعملية على ويندوز. */
+function launchDetached(exe, args, cwd, opts) {
+  const o = opts || {};
+  const ch = spawn(exe, args || [], { cwd: cwd, detached: true, stdio: 'ignore', windowsHide: o.hidden === true });
+  ch.on('error', e => { try { if (o.onError) o.onError(e); } catch (_) { } });
+  ch.unref();
+  return ch;
+}
+
+/* 0.36.188h: بناء ملف الاختصارات (VBScript) — دالة مستقلة عشان تتختبر */
+function shortcutVbs(entries) {
+  const vq = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const lines = [
+    'Option Explicit',
+    'Dim ws, fso',
+    'Set ws = CreateObject("WScript.Shell")',
+    'Set fso = CreateObject("Scripting.FileSystemObject")',
+    'Sub Mk(p, t, w, a, i)',
+    '  Dim s',
+    '  Set s = ws.CreateShortcut(p)',
+    '  s.TargetPath = t',
+    '  If Len(w) > 0 Then s.WorkingDirectory = w',
+    '  If Len(a) > 0 Then s.Arguments = a',
+    '  If fso.FileExists(i) Then s.IconLocation = i',
+    '  s.Description = "El Nahas Hospital"',
+    '  s.Save',
+    'End Sub'
+  ];
+  for (const e of entries) lines.push('Mk ' + [e.lnk, e.target, e.workDir, e.args, e.icon].map(vq).join(', '));
+  return lines.join('\r\n');
+}
+
 function walk(dir, base, out) {
   let ents = [];
   try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return out; }
@@ -235,24 +268,49 @@ async function runInstall() {
 
   /* 3) اختصارات + تشغيل تلقائي + استثناءات (ويندوز بس) */
   if (isWin()) {
-    /* 0.36.188: مجلد قائمة ابدأ بيتعمل من Node (عربي سليم) والاختصارات بـEncodedCommand */
-    const smDir = path.join(process.env.ProgramData || 'C:\\ProgramData', 'Microsoft', 'Windows', 'Start Menu', 'Programs', APPNAME);
-    try { fs.mkdirSync(smDir, { recursive: true }); } catch (e) { log('!! start menu folder: ' + (e && e.message)); }
-    const desk = path.join(process.env.USERPROFILE || '', 'Desktop', APPNAME + '.lnk');
-    const smLnk = path.join(smDir, APPNAME + '.lnk');
+    /* 0.36.188h: أسماء إنجليزي على القرص (عربي في العنوان جوه البرنامج بس).
+       الاختصارات بتتعمل بـVBScript (cscript) مكتوب UTF-16LE — من غير PowerShell -Command. */
+    const SHORT = 'ElNahas';                       /* مجلد قائمة ابدأ */
+    const LNK_APP = 'ElNahas Hospital.lnk';        /* يفتح نافذة البرنامج */
+    const LNK_SRV = 'ElNahas Server.lnk';          /* يفتح نافذة السيرفر */
+    const smRoot = path.join(process.env.ProgramData || 'C:\\ProgramData', 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+    const smDir = path.join(smRoot, SHORT);
+    let smOk = true;
+    try { fs.mkdirSync(smDir, { recursive: true }); } catch (e) { smOk = false; log('تعذّر عمل مجلد قائمة ابدأ: ' + (e && e.message)); }
+    const desk = path.join(process.env.USERPROFILE || '', 'Desktop', LNK_APP);
+    const smLnk = path.join(smDir, LNK_APP);
+    const smSrv = path.join(smDir, LNK_SRV);
     const useClient = fs.existsSync(clientExe);
     const target = useClient ? clientExe : srvExe;
     const workDir = useClient ? clientDir : TARGET;
     const argLine = useClient ? '' : '--open';
-    const q = v => "'" + String(v).replace(/'/g, "''") + "'";
-    const script = 'function Mk($lnk,$tgt,$wd,$args,$icon){ $ws=New-Object -ComObject WScript.Shell; $s=$ws.CreateShortcut($lnk); ' +
-      '$s.TargetPath=$tgt; if($wd){$s.WorkingDirectory=$wd}; if($args){$s.Arguments=$args}; if($icon){$s.IconLocation=$icon}; $s.Save() }; ' +
-      'Mk ' + q(desk) + ' ' + q(target) + ' ' + q(workDir) + ' ' + q(argLine) + ' ' + q(path.join(TARGET, 'icon.ico')) + '; ' +
-      'Mk ' + q(smLnk) + ' ' + q(target) + ' ' + q(workDir) + ' ' + q(argLine) + ' ' + q(path.join(TARGET, 'icon.ico')) + '; ' +
-      'Write-Output ("desk=" + (Test-Path ' + q(desk) + ')); Write-Output ("start=" + (Test-Path ' + q(smLnk) + '))';
-    const out = ps(script, { quiet: true });
-    log('shortcuts: ' + (out ? out.trim().replace(/\s+/g, ' ') : 'failed'));
-    if (out.indexOf('desk=True') < 0) log('!! الاختصار على الديسكتوب ماتعملش — ' + (useClient ? 'ElNahas.exe' : srvExe));
+    const icon = path.join(TARGET, 'icon.ico');
+
+    const vbs = shortcutVbs([
+      { lnk: desk, target: target, workDir: workDir, args: argLine, icon: icon },
+      { lnk: smLnk, target: target, workDir: workDir, args: argLine, icon: icon },
+      { lnk: smSrv, target: srvExe, workDir: TARGET, args: '--no-open --service', icon: icon }
+    ]);
+    let shortErr = '';
+    const vbsFile = path.join(DATA, 'mk-shortcuts.vbs');
+    try {
+      fs.mkdirSync(DATA, { recursive: true });
+      fs.writeFileSync(vbsFile, '\ufeff' + vbs, 'utf16le');
+      execFileSync('cscript', ['//nologo', vbsFile], { windowsHide: true, timeout: 60000 });
+    } catch (e) {
+      shortErr = String((e && (e.message || e.code)) || '').slice(0, 200);
+      log('shortcut FAILED: ' + shortErr);
+    }
+    const haveDesk = fs.existsSync(desk), haveSm = fs.existsSync(smLnk);
+    if (haveDesk) log('shortcut ok: ' + desk); else log('shortcut FAILED: ' + desk + ' — ' + (shortErr || 'مش معروف'));
+    if (haveSm) log('shortcut ok: ' + smLnk); else log('shortcut FAILED: ' + smLnk + ' — ' + (shortErr || 'مش معروف'));
+    if (fs.existsSync(smSrv)) log('shortcut ok: ' + smSrv); else log('shortcut FAILED: ' + smSrv + ' — ' + (shortErr || 'مش معروف'));
+    if (!haveDesk && !haveSm) {
+      log('');
+      log('  ملاحظة: الاختصارات ما اتعملتش، بس البرنامج شغال عادي.');
+      log('  تفتحه من هنا: ' + (useClient ? clientExe : srvExe));
+      log('');
+    }
     try {
       execFileSync('schtasks', ['/End', '/TN', 'ElNahasServer'], { windowsHide: true, timeout: 20000 });
     } catch (_) { }
@@ -296,10 +354,7 @@ async function runInstall() {
           /* 0.36.188g: من غير cmd/start خالص — أي تمرير لعلامات تنصيص جوّه start
              كان بيتفسّر غلط ويطلع «Windows cannot find 'Server\'». detached+windowsHide:false
              بيدي العملية كونسول خاص بيها فيها بانر السيرفر وأي خطأ. */
-          const c = spawn(srvExe, ['--no-open', '--service'],
-            { detached: true, stdio: 'ignore', cwd: TARGET, windowsHide: false });
-          c.on('error', e => log('!! could not start server: ' + (e && e.message)));
-          c.unref();
+          launchDetached(srvExe, ['--no-open', '--service'], TARGET, { hidden: false, onError: e => log('تعذّر تشغيل السيرفر: ' + (e && e.message)) });
           log('السيرفر بدأ في نافذة ظاهرة — بستنى يرد…');
         } else {
           const child = spawn(srvExe, ['--no-open', '--service'], { detached: true, stdio: 'ignore', cwd: TARGET });
@@ -348,14 +403,14 @@ async function runInstall() {
   if (isWin()) {
     try {
       if (fs.existsSync(clientExe)) {
-        const c = spawn(clientExe, ['--url=' + url], { detached: true, stdio: 'ignore', cwd: clientDir });
-        c.on('error', e => log('!! could not open client: ' + (e && e.message)));
-        c.unref(); opened = true;
+        launchDetached(clientExe, ['--url=' + url], clientDir, { hidden: false, onError: e => log('تعذّر فتح نافذة البرنامج: ' + (e && e.message)) });
+        opened = true;
         log('البرنامج اتفتح في نافذته (ElNahas.exe)');
       }
     } catch (e) { log('!! client open failed: ' + (e && e.message)); }
     if (!opened) {
-      try { execFileSync('cmd', ['/c', 'start', '', url], { windowsHide: true }); opened = true; log('البرنامج اتفتح في المتصفح (العميل مش موجود)'); } catch (_) { }
+      /* 0.36.188h: من غير cmd/start — rundll32 بيفتح العنوان في المتصفح الافتراضي مباشرة */
+      try { execFileSync('rundll32', ['url.dll,FileProtocolHandler', url], { windowsHide: true, timeout: 20000 }); opened = true; log('البرنامج اتفتح في المتصفح (العميل مش موجود)'); } catch (_) { }
     }
   }
   log('');
@@ -387,4 +442,4 @@ async function waitServer(from, to, ms) {
   return null;
 }
 
-module.exports = { runInstall, validateDir, suggestLocal, probeHello, waitServer, psEncoded, isElevated, elevateSelf };
+module.exports = { runInstall, launchDetached, shortcutVbs, validateDir, suggestLocal, probeHello, waitServer, psEncoded, isElevated, elevateSelf };
