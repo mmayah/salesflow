@@ -12,12 +12,46 @@ namespace ElNahas
     {
         public const int Port = 8080;
 
+        /* 0.36.188s: سجل للعميل نفسه — عشان أي فشل يبقى مكتوب مش تخمين.
+           المسار: %LOCALAPPDATA%\ElNahas\client-log.txt */
+        private static readonly object _logLock = new object();
+        public static void Log(string msg)
+        {
+            try
+            {
+                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ElNahas");
+                Directory.CreateDirectory(dir);
+                var f = Path.Combine(dir, "client-log.txt");
+                try { if (File.Exists(f) && new FileInfo(f).Length > 200000) File.Delete(f); } catch { }
+                lock (_logLock)
+                    File.AppendAllText(f, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + msg + "\r\n");
+            }
+            catch { }
+        }
+        public static void LogError(string where, Exception ex)
+        {
+            if (ex == null) { Log(where + ": (بدون تفاصيل)"); return; }
+            Log(where + ": " + ex.GetType().Name + " 0x" + ((uint)ex.HResult).ToString("X8") + " — " + ex.Message);
+            try { if (ex.InnerException != null) Log("   inner: " + ex.InnerException.GetType().Name + " — " + ex.InnerException.Message); } catch { }
+            try { Log("   at: " + (ex.StackTrace ?? "").Split('\n')[0]); } catch { }
+        }
+
         [STAThread]
         private static void Main(string[] args)
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (s2, e2) => { LogError("thread", e2.Exception); MessageBox.Show("حصل خطأ في البرنامج.\n\n" + (e2.Exception != null ? e2.Exception.Message : "") + "\n\nالسجل: %LOCALAPPDATA%\\ElNahas\\client-log.txt", "البرنامج", MessageBoxButtons.OK, MessageBoxIcon.Error); };
+            AppDomain.CurrentDomain.UnhandledException += (s2, e2) => { LogError("appdomain", e2.ExceptionObject as Exception); };
             string url = ResolveUrl(args);
+            Log("=== بدء العميل " + Application.ProductVersion + " ===");
+            Log("exe: " + System.Reflection.Assembly.GetExecutingAssembly().Location);
+            Log("64-bit process: " + Environment.Is64BitProcess + " · OS: " + Environment.OSVersion.VersionString);
+            Log("url: " + url);
+            try { Log("WebView2 runtime: " + Microsoft.Web.WebView2.Core.CoreWebView2Environment.GetAvailableBrowserVersionString()); }
+            catch (Exception ex) { LogError("WebView2 runtime غير متاح", ex); }
+            try { Log("server alive: " + Alive(url)); } catch (Exception ex) { LogError("Alive", ex); }
             Application.Run(new MainForm(url));
         }
 
@@ -49,28 +83,66 @@ namespace ElNahas
             return preferred;
         }
 
-        public static bool Alive(string url)
+        /// <summary>0.36.188s: فحص واحد مسجّل — بنكتب العنوان والنتيجة أو نص الاستثناء بالحرف في client-log.txt</summary>
+        public static bool Probe(string url, string what, out string detail)
         {
+            detail = "";
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                using (var h = new HttpClient { Timeout = TimeSpan.FromSeconds(1.2) })
+                using (var h = new HttpClient { Timeout = TimeSpan.FromSeconds(1.5) })
                 {
-                    var r = h.GetAsync(new Uri(new Uri(url), "api/hello")).GetAwaiter().GetResult();
-                    if (!r.IsSuccessStatusCode) return false;
-                    var t = r.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-                    return t.IndexOf("nahhas-server", StringComparison.OrdinalIgnoreCase) >= 0;
+                    var r = h.GetAsync(new Uri(new Uri(url), what)).GetAwaiter().GetResult();
+                    var body = "";
+                    try { body = r.Content.ReadAsStringAsync().GetAwaiter().GetResult(); } catch { }
+                    sw.Stop();
+                    var shortBody = body != null && body.Length > 120 ? body.Substring(0, 120) : (body ?? "");
+                    detail = "HTTP " + (int)r.StatusCode + " " + sw.ElapsedMilliseconds + "ms · " + shortBody.Replace("\r", " ").Replace("\n", " ");
+                    var ok = r.IsSuccessStatusCode && body.IndexOf("nahhas-server", StringComparison.OrdinalIgnoreCase) >= 0;
+                    Log("probe " + url + what + " -> " + (ok ? "OK " : "FAIL ") + detail);
+                    return ok;
                 }
             }
-            catch { return false; }
+            catch (Exception ex)
+            {
+                sw.Stop();
+                var msg = ex.Message;
+                try { if (ex.InnerException != null) msg += " | " + ex.InnerException.GetType().Name + ": " + ex.InnerException.Message; } catch { }
+                detail = ex.GetType().Name + " 0x" + ((uint)ex.HResult).ToString("X8") + " " + sw.ElapsedMilliseconds + "ms · " + msg;
+                Log("probe " + url + what + " -> EXC " + detail);
+                return false;
+            }
+        }
+
+        public static bool Alive(string url)
+        {
+            string d;
+            return Probe(url, "api/hello", out d);
         }
 
         public static string Normalize(string u)
         {
             u = (u ?? "").Trim();
-            if (u.Length == 0) return "http://localhost:" + Port + "/";
+            if (u.Length == 0) u = "http://127.0.0.1:" + Port + "/";
             if (!u.StartsWith("http", StringComparison.OrdinalIgnoreCase)) u = "http://" + u;
             if (!u.EndsWith("/")) u += "/";
-            return u;
+            /* 0.36.188s: السيرفر بيسمع على IPv4 بس (0.0.0.0). على ويندوز «localhost» بيتحل لـ ::1 الأول،
+               فالاتصال بيفشل بـ ECONNREFUSED — المتصفح بيعمل IPv4/IPv6 fallback فبيشتغل، العميل لأ.
+               عشان كده بنحوّل localhost لـ 127.0.0.1 صريح. */
+            var local = u;
+            try
+            {
+                var b = new Uri(u);
+                if (string.Equals(b.Host, "localhost", StringComparison.OrdinalIgnoreCase))
+                {
+                    var nb = new UriBuilder(b) { Host = "127.0.0.1" };
+                    local = nb.Uri.ToString();
+                    if (!local.EndsWith("/")) local += "/";
+                    Log("العنوان كان " + u + " — بنستخدم " + local + " (السيرفر على IPv4)");
+                }
+            }
+            catch { }
+            return local;
         }
         /// <summary>مسار ملف السيرفر جنب العميل (..\ElNahas-Server.exe)</summary>
         public static string ServerExe()
@@ -110,6 +182,44 @@ namespace ElNahas
         }
 
         public static string FailReason = "";
+
+        /// <summary>فحص بدون كتابة سطر لكل محاولة (بنستخدمه في حلقة الانتظار)</summary>
+        private static bool AliveQuiet(string url)
+        {
+            try
+            {
+                using (var h = new HttpClient { Timeout = TimeSpan.FromSeconds(1.2) })
+                {
+                    var r = h.GetAsync(new Uri(new Uri(url), "api/hello")).GetAwaiter().GetResult();
+                    if (!r.IsSuccessStatusCode) return false;
+                    var t = r.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                    return t.IndexOf("nahhas-server", StringComparison.OrdinalIgnoreCase) >= 0;
+                }
+            }
+            catch { return false; }
+        }
+
+        /// <summary>آخر سطر مكتوب في data\log.txt بتاع السيرفر — عشان نعرف هو عمل إيه</summary>
+        private static string ServerLogTail()
+        {
+            try
+            {
+                var srv = ServerExe();
+                if (string.IsNullOrEmpty(srv)) return "";
+                var f = Path.Combine(Path.GetDirectoryName(srv), "data", "log.txt");
+                if (!File.Exists(f)) return "";
+                using (var fs2 = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (var sr = new StreamReader(fs2))
+                {
+                    var all = sr.ReadToEnd();
+                    var lines = all.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (lines.Length == 0) return "";
+                    var last = lines[lines.Length - 1].Trim();
+                    return last.Length > 200 ? last.Substring(0, 200) : last;
+                }
+            }
+            catch { return ""; }
+        }
 
         /// <summary>سبب فشل مكتوب من السيرفر نفسه بعد ما بدأنا ننتظر (مش سبب قديم مني)</summary>
         private static string FreshServerError(DateTime since)
@@ -152,6 +262,7 @@ namespace ElNahas
             }
             catch { }
             var started = DateTime.Now;
+            Log("السيرفر مش بيرد على " + url + " — بشغّله: " + srv);
             try
             {
                 var psi = new System.Diagnostics.ProcessStartInfo(srv, "--no-open --service")
@@ -168,12 +279,16 @@ namespace ElNahas
                 return false;
             }
             /* بنستنى ٢٤ ثانية بالكتير — وأول ما السيرفر يكتب سبب فشل، بنقف فورًا ونعرضه */
+            var lastLogged = "";
             for (int i = 0; i < 60; i++)
             {
                 await System.Threading.Tasks.Task.Delay(400);
-                if (Alive(url)) return true;
+                if (i == 2 || i == 10 || i == 30) { string dd; Probe(url, "api/hello", out dd); }   /* بنسجّل المحاولات المهمة بس */
+                if (AliveQuiet(url)) { Log("السيرفر رد بعد " + ((i + 1) * 400) + "ms"); return true; }
                 var why = FreshServerError(started);
-                if (!string.IsNullOrEmpty(why)) { FailReason = why; return false; }
+                if (!string.IsNullOrEmpty(why)) { Log("السيرفر كتب سبب فشل: " + why); FailReason = why; return false; }
+                var srvLog = ServerLogTail();
+                if (!string.IsNullOrEmpty(srvLog) && srvLog != lastLogged) { lastLogged = srvLog; Log("آخر سطر من سجل السيرفر: " + srvLog); }
             }
             var last = LastServerError();
             if (!string.IsNullOrEmpty(last)) FailReason = last;
@@ -361,7 +476,11 @@ namespace ElNahas
         /// <summary>رسالة الخطأ الحقيقية: بتفرّق بين «المكوّن مش موجود» و«موجود بس فشل»، وبتطبع الكود</summary>
         private void ShowEngineError(Exception ex, bool runtimeMissing, string runtimeVer)
         {
+            Program.LogError("WebView2 فشل التشغيل (runtimeMissing=" + runtimeMissing + ", ver=" + runtimeVer + ")", ex);
             ShowOffline();
+            /* 0.36.188s: مهما كان السبب، البرنامج مش هيفضل نافذة فاضية.
+               بنفتح البرنامج في المتصفح الافتراضي — نفس الحاجة اللي بتشتغل عادي. */
+            var openedInBrowser = false;
             var hr = ex != null ? ex.HResult : 0;
             var code = "0x" + ((uint)hr).ToString("X8");
             var admin = IsAdmin() ? "أيوه" : "لأ";
@@ -379,6 +498,9 @@ namespace ElNahas
                     try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
                         "https://go.microsoft.com/fwlink/p/?LinkId=2124703") { UseShellExecute = true }); } catch { }
                 }
+                /* البرنامج نفسه في المتصفح — يشتغل من غير أي مكوّن زيادة */
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_url) { UseShellExecute = true }); openedInBrowser = true; Program.Log("فتحت المتصفح على " + _url); } catch (Exception ex2) { Program.LogError("فتح المتصفح", ex2); }
+                if (openedInBrowser) { _msg.Text = "البرنامج فتح في المتصفح"; }
                 return;
             }
 
@@ -393,11 +515,11 @@ namespace ElNahas
             sb.AppendLine("البرنامج شغّال كمسؤول؟ " + admin);
             sb.AppendLine();
             sb.AppendLine("افتح البرنامج في المتصفح دلوقتي؟ (شغّال عادي على " + _url + ")");
-            var open = MessageBox.Show(sb.ToString(), "محرك العرض", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-            if (open == DialogResult.Yes)
-            {
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_url) { UseShellExecute = true }); } catch { }
-            }
+            sb.AppendLine();
+            sb.AppendLine("هفتح البرنامج في المتصفح دلوقتي — نفس البرنامج بالظبط، وكل حاجة بتتحفظ عادي.");
+            MessageBox.Show(sb.ToString(), "محرك العرض", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_url) { UseShellExecute = true }); openedInBrowser = true; Program.Log("فتحت المتصفح على " + _url); } catch (Exception ex2) { Program.LogError("فتح المتصفح", ex2); }
+            if (openedInBrowser) { _msg.Text = "البرنامج فتح في المتصفح"; }
         }
 
         /// <summary>نوافذ الطباعة: البرنامج بيفتح نافذة جديدة (window.open) لكل مستند A4 — لازم تفتح في نافذة WebView2 وإلا الطباعة تفشل</summary>
@@ -442,15 +564,25 @@ namespace ElNahas
 
         private static async System.Threading.Tasks.Task<bool> IsAlive(string url)
         {
-            try
+            return await System.Threading.Tasks.Task.Run(() =>
             {
-                using (var h = new HttpClient { Timeout = TimeSpan.FromSeconds(4) })
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                try
                 {
-                    var r = await h.GetAsync(new Uri(new Uri(url), "version.json"));
-                    return r.IsSuccessStatusCode;
+                    using (var h = new HttpClient { Timeout = TimeSpan.FromSeconds(4) })
+                    {
+                        var r = h.GetAsync(new Uri(new Uri(url), "version.json")).GetAwaiter().GetResult();
+                        sw.Stop();
+                        Program.Log("probe " + url + "version.json -> HTTP " + (int)r.StatusCode + " " + sw.ElapsedMilliseconds + "ms");
+                        return r.IsSuccessStatusCode;
+                    }
                 }
-            }
-            catch { return false; }
+                catch (Exception ex)
+                {
+                    Program.LogError("probe " + url + "version.json", ex);
+                    return false;
+                }
+            });
         }
 
         private void ShowApp()
