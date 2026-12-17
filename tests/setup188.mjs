@@ -30,7 +30,14 @@ ok(/launchDetached\(srvExe, \['--no-open', '--service'\], TARGET/.test(code), '(
 ok(!/'cmd'\s*,/.test(code), '(٤) مفيش أي تشغيل عبر cmd في المثبّت');
 ok(/windowsHide: o.hidden === true/.test(code) && /detached: true/.test(code), '(٤) التشغيل detached بكونسول ظاهر');
 ok(/آخر ٢٠ سطر من سجل السيرفر/.test(code),'(٤) لو مردش بيعرض آخر ٢٠ سطر من السجل');
-ok(/البرنامج مافتحش/.test(code)&&!/=== تم التثبيت — البرنامج فتح ===/.test(code.split('البرنامج مافتحش')[0].slice(-400)),'(٤) رسالة الفشل منفصلة عن رسالة النجاح');
+/* 0.36.188j: نهاية واضحة — ٣ سطور للنجاح، وسبب + مسار السجل للفشل، واستنى Enter في الحالتين */
+ok(/================= تم التثبيت =================/.test(code), '(٤) سطر «تم التثبيت» واضح');
+ok(/البرنامج: ' \+ \(fs.existsSync\(clientExe\)/.test(code), '(٤) سطر مسار البرنامج');
+ok(/الاختصار: ElNahas Hospital على الديسكتوب/.test(code), '(٤) سطر الاختصار');
+ok(/async function finishFail/.test(code) && /finishFail\(3,/.test(code), '(٤) الفشل بيمر على finishFail');
+ok(/finishFail[\s\S]{0,200}holdWindow\(\)/.test(code), '(٤) الفشل بيستنى Enter');
+ok(/تم التثبيت[\s\S]{0,400}await holdWindow\(\)/.test(code), '(٤) النجاح بيستنى Enter');
+ok(/uncaughtException/.test(code) && /unhandledRejection/.test(code), '(٤) الأعطال غير المتوقعة بتتسجل وبتستنى');
 ok(/start\.cmd/.test(code),'(٤) أدوات التشخيص (start.cmd) بتتنسخ مع التثبيت');
 
 /* ٥) الفايروول مدى مش بورت واحد */

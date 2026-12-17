@@ -21,8 +21,16 @@ const LOGFILE = (() => {
 })();
 function log(m) {
   const line = String(m);
-  try { console.log(line); } catch (_) { }
   try { if (LOGFILE) fs.appendFileSync(LOGFILE, '[' + new Date().toISOString() + '] ' + line + '\r\n'); } catch (_) { }
+  try { console.log(line); } catch (_) { }
+}
+/* 0.36.188j: نهاية موحدة — سبب واضح + مسار السجل + استنى Enter */
+async function finishFail(code, why) {
+  log('');
+  log('!! التثبيت ما اكتملش: ' + why);
+  log('سجل التثبيت: ' + LOGFILE);
+  await holdWindow();
+  return code;
 }
 async function holdWindow() {
   try {
@@ -32,6 +40,16 @@ async function holdWindow() {
   } catch (_) { }
 }
 function logReset() { try { if (LOGFILE) fs.writeFileSync(LOGFILE, ''); } catch (_) { } }
+/* 0.36.188j: أي عطل غير متوقع بيتكتب في السجل، والنافذة بتستنى عشان السبب يبان */
+async function holdAndExit(code) { try { await holdWindow(); } catch (_) { } process.exit(code); }
+process.on('uncaughtException', e => {
+  try { log('!! خطأ غير متوقع: ' + ((e && (e.stack || e.message)) || e)); } catch (_) { }
+  holdAndExit(1);
+});
+process.on('unhandledRejection', e => {
+  try { log('!! وعد مرفوض: ' + ((e && (e.stack || e.message)) || e)); } catch (_) { }
+  holdAndExit(1);
+});
 
 function argVal(name, def) {
   const a = process.argv.find(x => x.startsWith('--' + name + '='));
@@ -242,9 +260,9 @@ async function runInstall() {
     if (process.stdin && process.stdin.isTTY && !process.argv.includes('--silent')) {
       const a2 = await ask('اكتب مسار محلي تاني (Enter = ' + alt + ')', alt);
       const chk2 = validateDir(a2 || alt);
-      if (!chk2.ok) { log('!! ' + chk2.why + ' ' + chk2.hint); return 2; }
+      if (!chk2.ok) { log('!! ' + chk2.why + ' ' + chk2.hint); return await finishFail(2, chk2.why + ' ' + chk2.hint); }
       TARGET = chk2.dir;
-    } else { return 2; }
+    } else { return await finishFail(2, chk.why + ' ' + chk.hint); }
   } else { TARGET = chk.dir; }
   log('target: ' + TARGET);
   log('هيثبت في: ' + TARGET);
@@ -427,8 +445,7 @@ async function runInstall() {
       log('');
       log('شوف نافذة «El-Nahas Server» اللي فتحت — لو فيها رسالة حمرا، صوّرها وابعتها.');
       log('أو شغّله بإيدك من: ' + srvExe);
-      log('=== التثبيت خلص بس البرنامج مافتحش ===');
-      return 3;
+      return await finishFail(3, 'السيرفر ما ردّش على أي بورت من 8080 لـ8090 — الملفات اتنسخت، بس البرنامج مش شغال');
     }
   }
   log('فتح البرنامج على: ' + url);
@@ -448,9 +465,12 @@ async function runInstall() {
     }
   }
   log('');
-  log(opened ? '=== تم التثبيت — البرنامج فتح ===' : '=== تم التثبيت — افتح البرنامج من الاختصار على الديسكتوب ===');
+  log('================= تم التثبيت =================');
+  log('البرنامج: ' + (fs.existsSync(clientExe) ? clientExe : srvExe));
+  log('الاختصار: ElNahas Hospital على الديسكتوب');
   log('العنوان: ' + url);
   log('سجل التثبيت: ' + LOGFILE);
+  log('==============================================');
   await holdWindow();
   return 0;
 }
