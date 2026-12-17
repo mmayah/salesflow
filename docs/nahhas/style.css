@@ -1625,7 +1625,7 @@ body.nh-demo-on{padding-top:var(--nh-demo-h,30px)!important}
 @media(max-width:760px){
   .add.sm,.add.sm.grey,.ptl-row .add.sm,.invrow .add.sm,.fbtns .add.sm,.tm-cbtns .add.sm,
   #nh-demo-bar button,table.utbl td .add.sm,table.utbl td .add{min-height:44px!important;min-width:44px!important}
-  td[onclick],tr[onclick],td a[href],table a[href]{min-height:44px!important;display:inline-flex;align-items:center}
+  td[onclick],tr[onclick],td a[href],table a[href]{min-height:44px!important;display:inline-flex;align-items:center;justify-content:center;min-width:44px!important}
   .filters input,.filters select,.sfbar input,.sfbar select{min-width:120px!important;width:auto!important;min-height:44px!important}
   .gbtn,.bc-mini{width:44px!important;height:44px!important}
 }

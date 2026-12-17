@@ -149,13 +149,63 @@ for (let d = 1; d <= 15; d++) {
 }
 employees.forEach((e, i) => { for (let d = 0; d < 5; d++) shiftAssign.push({ id: saId++, emp: e.id, date: day(d), shift: 9861 + (i % 3), dept: e.dept, by: 'م. محمد النحاس' }); });
 
+/* 0.36.178: ديمو الموردين — بيانات كاملة + أصناف + فواتير + مدفوعات + مستحق غير صفري */
 const suppliers = [
-  { id: 9841, name: 'شركة النيل للمستلزمات الطبية', phone: '01001234567', addr: 'القاهرة — العتبة', notes: '' },
-  { id: 9842, name: 'مخازن الشفاء للأدوية', phone: '01109876543', addr: 'طنطا — شارع البحر', notes: '' },
-  { id: 9843, name: 'المصرية لأجهزة الأشعة', phone: '01223456789', addr: 'الجيزة — الدقي', notes: '' },
-  { id: 9844, name: 'أبو السعود للأدوية', phone: '01098765432', addr: 'شبين الكوم', notes: '' },
-  { id: 9845, name: 'شركة النظافة والتعقيم', phone: '01555667788', addr: 'الشهداء — المنوفية', notes: '' }
+  { id: 9841, name: 'شركة النيل للمستلزمات الطبية', kind: 'مستلزمات طبية', phone: '01001234567', address: 'القاهرة — العتبة — شارع الأزهر', addr: 'القاهرة — العتبة',
+    taxNo: '214-587-963', crNo: '15432', termsDays: 30, termsType: 'days', currency: 'EGP', creditLimit: 50000, openBal: 0, deleted: false },
+  { id: 9842, name: 'مخازن الشفاء للأدوية', kind: 'أدوية', phone: '01109876543', address: 'طنطا — شارع البحر — أمام المستشفى العام', addr: 'طنطا — شارع البحر',
+    taxNo: '301-774-215', crNo: '27891', termsDays: 45, termsType: 'days', currency: 'EGP', creditLimit: 80000, openBal: 0, deleted: false },
+  { id: 9843, name: 'المصرية لأجهزة الأشعة', kind: 'أجهزة', phone: '01223456789', address: 'الجيزة — الدقي — شارع التحرير', addr: 'الجيزة — الدقي',
+    taxNo: '188-632-447', crNo: '9021', termsDays: 60, termsType: 'days', currency: 'EGP', creditLimit: 200000, openBal: 0, deleted: false },
+  { id: 9844, name: 'أبو السعود للأدوية', kind: 'أدوية', phone: '01098765432', address: 'شبين الكوم — شارع جمال عبد الناصر', addr: 'شبين الكوم',
+    taxNo: '255-410-886', crNo: '33445', termsDays: 30, termsType: 'days', currency: 'EGP', creditLimit: 60000, openBal: 0, deleted: false },
+  { id: 9845, name: 'شركة النظافة والتعقيم', kind: 'خدمات', phone: '01555667788', address: 'الشهداء — المنوفية — شارع المركز الصحي', addr: 'الشهداء — المنوفية',
+    taxNo: '412-908-337', crNo: '41200', termsDays: 15, termsType: 'days', currency: 'EGP', creditLimit: 20000, openBal: 0, deleted: false },
+  { id: 9846, name: 'مؤسسة الدلتا للمستلزمات', kind: 'مستلزمات طبية', phone: '01066554433', address: 'المنصورة — شارع الجيش', addr: 'المنصورة',
+    taxNo: '377-125-604', crNo: '55112', termsDays: 30, termsType: 'days', currency: 'EGP', creditLimit: 45000, openBal: 0, deleted: false }
 ];
+/* أصناف المستلزمات — نفس الصنف عند أكتر من مورد بأسعار مختلفة (للمقارنة وتنبيه فرق السعر) */
+const supItems = [
+  { id: 9871, name: 'سرنجات 5 سم — علبة 100', unit: 'علبة', buy: 85, sell: 120, min: 10, cat: 'مستلزمات' },
+  { id: 9872, name: 'قفازات طبية لاتكس — علبة 100', unit: 'علبة', buy: 145, sell: 200, min: 12, cat: 'مستلزمات' },
+  { id: 9873, name: 'شاش طبي 10×10 — باكو 50', unit: 'باكو', buy: 60, sell: 90, min: 15, cat: 'مستلزمات' },
+  { id: 9874, name: 'محلول ملح 0.9% 500 مل', unit: 'زجاجة', buy: 18, sell: 28, min: 40, cat: 'مستلزمات' },
+  { id: 9875, name: 'كحول إيثيلي 70% لتر', unit: 'لتر', buy: 55, sell: 80, min: 20, cat: 'مستلزمات' },
+  { id: 9876, name: 'باراسيتامول 500 مجم — شريط', unit: 'شريط', buy: 6, sell: 10, min: 100, cat: 'أدوية' },
+  { id: 9877, name: 'أموكسيسيلين 500 مجم — كبسولة', unit: 'شريط', buy: 22, sell: 35, min: 60, cat: 'أدوية' },
+  { id: 9878, name: 'محلول تعقيم أسطح 5 لتر', unit: 'جالون', buy: 175, sell: 240, min: 8, cat: 'خدمات' }
+];
+supItems.forEach(it => { it.qty = 0; it.deleted = false; it.barcode = ''; it.code = String(it.id); it.sellDisc = 0; });
+/* فواتير شراء: ٢–٣ لكل مورد + مدفوعات جزئية عشان يفضل مستحق */
+const demoPurInv = [], demoExpenses = [];
+let pvId = 9881, pvExpId = 9891;
+const PUR = [
+  { sup: 9841, date: -32, invNo: 'NIL-4471', lines: [[9871, 40, 85], [9872, 30, 145], [9873, 50, 60]], pay: 5000 },
+  { sup: 9841, date: -12, invNo: 'NIL-4519', lines: [[9874, 120, 18], [9875, 40, 55]], pay: 1500 },
+  { sup: 9842, date: -26, invNo: 'SHF-2210', lines: [[9876, 400, 6], [9877, 150, 22]], pay: 3000 },
+  { sup: 9842, date: -9, invNo: 'SHF-2288', lines: [[9876, 600, 5.75], [9874, 80, 19]], pay: 2000 },
+  { sup: 9843, date: -20, invNo: 'EGY-7781', lines: [[9878, 12, 175]], pay: 1000 },
+  { sup: 9844, date: -15, invNo: 'ABS-3390', lines: [[9877, 200, 20.5], [9876, 300, 5.9]], pay: 2500 },
+  { sup: 9845, date: -6, invNo: 'NZD-1180', lines: [[9875, 60, 58], [9878, 10, 180]], pay: 1200 },
+  { sup: 9846, date: -4, invNo: 'DLT-6620', lines: [[9872, 25, 132], [9873, 40, 55], [9871, 30, 79]], pay: 2000 }
+];
+PUR.forEach((p, i) => {
+  const lines = p.lines.map(([item, qty, buy]) => {
+    const it = supItems.find(x => x.id === item) || {};
+    return { item, name: it.name || '', qty, buy, sell: it.sell || 0, sellDisc: 0, sellNet: it.sell || 0, net: qty * buy, exp: '', batch: '' };
+  });
+  const total = lines.reduce((t, l) => t + l.net, 0);
+  demoPurInv.push({ id: pvId, no: String(pvId), supplier: p.sup, invNo: p.invNo,
+    date: day(p.date), recvDate: day(p.date), poId: 0, discPct: 0, notes: '', lines, total: Math.round(total * 100) / 100,
+    by: 'أ. هدى مصطفى — استقبال', created: Date.now() - i * 86400e3, canceled: false });
+  lines.forEach(l => { const it = supItems.find(x => x.id === l.item); if (it) { it.qty += l.qty; it.buy = l.buy; it.lastBuy = l.buy; } });
+  if (p.pay > 0) {
+    demoExpenses.push({ id: pvExpId, date: day(p.date + 2), at: '11:30', t: 'سداد لمورد — ' + (suppliers.find(s => s.id === p.sup) || {}).name,
+      amt: p.pay, src: 'supplierPay', ref: p.sup, adv: 0, cat: 'مشتريات', cc: 0, by: 'أ. هدى مصطفى — استقبال' });
+    pvExpId++;
+  }
+  pvId++;
+});
 const shifts = [{ id: 9861, name: 'صباحي', from: '08:00', to: '16:00' }, { id: 9862, name: 'مسائي', from: '16:00', to: '00:00' }, { id: 9863, name: 'ليلي', from: '00:00', to: '08:00' }];
 const payers = [
   { id: 9851, name: 'شركة الدلتا للأدوية', code: 'DLT', kind: 'شركة', phone: '01000112233', disc: 10, cover: 10, tariff: [], deleted: false },
@@ -170,7 +220,8 @@ const banks = [
 ];
 const state = {
   patients, clinics, doctors, services, departments, roomTypes, beds, ors, appts, invoices, pays, prepays,
-  charges, admissions, surgeries, rxs, returns, refunds: [], expenses, items, moves, suppliers, shifts, payers, banks,
+  charges, admissions, surgeries, rxs, returns, refunds: [], expenses: expenses.concat(demoExpenses),
+  items: items.concat(supItems), moves, suppliers, shifts, payers, banks, purInv: demoPurInv, supPays: [],
   employees, att, shiftAssign,
   cfg: { name: 'مستشفى النحاس التخصصي', address: 'الشهداء — المنوفية — شارع المركز الصحي، بجوار الإدارة الصحية', phone: '01023909945', landline: '048-2345678', cr: '12345', tax: '300-123-456', footer: 'نسخة تجريبية — بيانات وهمية للتدريب فقط', invno: vid - 970001 + 1 }
 };
