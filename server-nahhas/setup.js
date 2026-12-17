@@ -369,43 +369,47 @@ async function runInstall() {
     try {
       execFileSync('schtasks', ['/Delete', '/TN', 'ElNahasServer', '/F'], { windowsHide: true, timeout: 20000 });
     } catch (_) { }
-    /* 0.36.188n: التشغيل التلقائي بحساب المستخدم (مش SYSTEM) — عشان DPAPI يفضل متسق،
-       وبنأكد بـschtasks /Query. ولو فشل: اختصار في Startup كخطة بديلة تلقائي. */
+    /* 0.36.188p: مهمة مخفية (wscript + run-hidden.vbs) بحساب المستخدم + إعادة تشغيل تلقائي عند الفشل.
+       بنكتب run-hidden.vbs جنب السيرفر، والمهمة بتشغّله — يعني مفيش أي نافذة كونسول. */
+    const winTask = require('./wintask.js');
+    const vbsHidden = path.join(TARGET, 'run-hidden.vbs');
     let taskOk = false, taskWhy = '';
     try {
-      execFileSync('schtasks', ['/End', '/TN', 'ElNahasServer'], { windowsHide: true, timeout: 20000 });
-    } catch (_) { }
-    try {
-      execFileSync('schtasks', ['/Create', '/TN', 'ElNahasServer', '/TR', `"${srvExe}" --no-open --service`,
-        '/SC', 'ONLOGON', '/RL', 'HIGHEST', '/F'], { windowsHide: true, timeout: 30000 });
+      fs.writeFileSync(vbsHidden, '\ufeff' + winTask.hiddenVbs(srvExe, '--no-open --service'), 'utf16le');
+      const xmlFile = winTask.writeTaskXml(path.join(DATA, 'task.xml'), { vbs: vbsHidden, workDir: TARGET });
+      try { execFileSync('schtasks', ['/End', '/TN', winTask.TASK], { windowsHide: true, timeout: 20000 }); } catch (_) { }
+      try { execFileSync('schtasks', ['/Delete', '/TN', winTask.TASK, '/F'], { windowsHide: true, timeout: 20000 }); } catch (_) { }
+      execFileSync('schtasks', ['/Create', '/TN', winTask.TASK, '/XML', xmlFile, '/F'], { windowsHide: true, timeout: 30000 });
     } catch (e) {
       taskWhy = String((e && (e.stderr || e.message)) || '').replace(/\s+/g, ' ').slice(0, 160);
     }
     try {
-      const q = execFileSync('schtasks', ['/Query', '/TN', 'ElNahasServer', '/XML'], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
-      const cmd = ((/<Command>([\s\S]*?)<\/Command>/i.exec(q) || [])[1] || '').trim();
-      const cmdOk = !!cmd && (fs.existsSync(cmd) || /node\.exe$/i.test(cmd));
+      const q = execFileSync('schtasks', ['/Query', '/TN', winTask.TASK, '/XML'], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+      const hasVbs = /run-hidden\.vbs/i.test(q);
       const hasTrigger = /<LogonTrigger|<BootTrigger/i.test(q);
-      if (cmdOk && hasTrigger) taskOk = true; else taskWhy = cmdOk ? 'المهمة مفيهاش تشغيل مع الدخول' : ('الأمر مش موجود: ' + cmd);
+      const hasRestart = /RestartOnFailure/i.test(q);
+      if (hasVbs && hasTrigger) { taskOk = true; if (!hasRestart) log('ملاحظة: إعادة التشغيل التلقائي مش متسجلة في المهمة'); }
+      else taskWhy = hasVbs ? 'المهمة مفيهاش تشغيل مع الدخول' : 'المهمة مش بتشغّل run-hidden.vbs';
     } catch (e) {
       if (!taskWhy) taskWhy = 'المهمة مش موجودة بعد الإنشاء (صلاحيات)';
     }
-    if (taskOk) log('task ok: ElNahasServer — بيقوم مع الدخول بحساب المستخدم');
+    if (taskOk) log('task ok: ' + winTask.TASK + ' — مخفي + بحساب المستخدم + يرجع لوحده لو وقع');
     else log('task FAILED: ' + (taskWhy || 'مش معروف'));
 
-    /* خطة بديلة: اختصار في مجلد Startup (بيشتغل مع دخول المستخدم بدون صلاحيات) */
+    /* خطة بديلة: اختصار مخفي في مجلد Startup (بيشغّل run-hidden.vbs كمان) */
     let startupLnk = '';
     if (!taskOk) {
       try {
         const su = path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup');
         fs.mkdirSync(su, { recursive: true });
         startupLnk = path.join(su, 'ElNahas Server.lnk');
-        const vbs2 = shortcutVbs([{ lnk: startupLnk, target: srvExe, workDir: TARGET, args: '--no-open --service', icon: path.join(TARGET, 'icon.ico') }]);
+        const wscriptExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'wscript.exe');
+        const vbs2 = shortcutVbs([{ lnk: startupLnk, target: wscriptExe, workDir: TARGET, args: '"' + vbsHidden + '"', icon: path.join(TARGET, 'icon.ico') }]);
         const f2 = path.join(DATA, 'mk-startup.vbs');
         fs.writeFileSync(f2, '\ufeff' + vbs2, 'utf16le');
         execFileSync('cscript', ['//nologo', f2], { windowsHide: true, timeout: 60000 });
       } catch (e) { startupLnk = ''; }
-      if (startupLnk && fs.existsSync(startupLnk)) log('startup ok: ' + startupLnk + ' (بديل المهمة)');
+      if (startupLnk && fs.existsSync(startupLnk)) log('startup ok: ' + startupLnk + ' (بديل المهمة — مخفي برضه)');
       else log('startup FAILED: الاختصار البديل ما اتعملش — التشغيل التلقائي مش متظبط');
     }
 
@@ -430,8 +434,8 @@ async function runInstall() {
           /* 0.36.188g: من غير cmd/start خالص — أي تمرير لعلامات تنصيص جوّه start
              كان بيتفسّر غلط ويطلع «Windows cannot find 'Server\'». detached+windowsHide:false
              بيدي العملية كونسول خاص بيها فيها بانر السيرفر وأي خطأ. */
-          launchDetached(srvExe, ['--no-open', '--service'], TARGET, { hidden: false, onError: e => log('تعذّر تشغيل السيرفر: ' + (e && e.message)) });
-          log('السيرفر بدأ في نافذة ظاهرة — بستنى يرد…');
+          launchDetached(srvExe, ['--no-open', '--service'], TARGET, { hidden: true, onError: e => log('تعذّر تشغيل السيرفر: ' + (e && e.message)) });
+          log('السيرفر بدأ مخفي — بستنى يرد… (أي خطأ بيتكتب في data\\log.txt)');
         } else {
           const child = spawn(srvExe, ['--no-open', '--service'], { detached: true, stdio: 'ignore', cwd: TARGET });
           child.on('error', e => log('!! could not start server: ' + (e && e.message)));

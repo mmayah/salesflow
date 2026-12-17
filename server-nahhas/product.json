@@ -20,7 +20,8 @@
     "dpapi.js",
     "service.js",
     "setup.js",
-    "selfupdate.js"
+    "selfupdate.js",
+    "wintask.js"
   ],
   "tagPrefixes": [
     "v",

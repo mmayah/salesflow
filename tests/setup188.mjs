@@ -25,9 +25,10 @@ ok(/server-url\.json/.test(code),'(٣) بيكتب البورت الفعلي في
 ok(/clientDir, 'server-url\.txt'/.test(code),'(٣) بيكتب عنوان العميل بالبورت الصح');
 
 /* ٤-ز) 0.36.188n: التشغيل التلقائي — مهمة ONLOGON بحساب المستخدم + تحقق + بديل Startup */
-ok(/\/SC', 'ONLOGON', '\/RL', 'HIGHEST'/.test(code), '(٤-ز) المهمة بتتعمل ONLOGON بحساب المستخدم');
+ok(/wintask\.js/.test(code) && /\/Create', '\/TN', winTask\.TASK, '\/XML'/.test(code), '(٤-ز) المهمة بتتعمل من XML (wintask) بحساب المستخدم');
+ok(/run-hidden\.vbs/.test(code), '(٤-ز) المهمة بتشغّل run-hidden.vbs (مفيش نافذة)');
 ok(!/'\/RU', 'SYSTEM'/.test(code), '(٤-ز) مفيش SYSTEM في إنشاء المهمة (DPAPI)');
-ok(/task ok: ElNahasServer/.test(code) && /task FAILED:/.test(code), '(٤-ز) اللوج بيقول task ok/task FAILED');
+ok(/task ok: ' \+ winTask\.TASK/.test(code) && /task FAILED:/.test(code), '(٤-ز) اللوج بيقول task ok/task FAILED');
 ok(/startup ok:/.test(code) && /Start Menu', 'Programs', 'Startup'/.test(code), '(٤-ز) فيه اختصار Startup بديل تلقائي');
 ok(/shortcutVbs\(\[\{ lnk: startupLnk/.test(code), '(٤-ز) الاختصار البديل بيتعمل بنفس طريقة VBS');
 
