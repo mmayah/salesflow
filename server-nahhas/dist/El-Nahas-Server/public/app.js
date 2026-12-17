@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.180';
+const APP_VER='0.36.181';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -5105,17 +5105,19 @@ window.docPrint=k=>{const d=docOf(k);if(!d)return;
 
 /* ===== 0.36.0: الأقسام الكبيرة — كل قسم تحته شاشاته ===== */
 const GROUPS=[
- {k:'medical', t:'المرضى والعيادات', ic:'users', d:'المرضى · العيادات · الداخلي · التمريض · الطوارئ', items:['patients','queue','inpatient','board','nursing','er']},
- {k:'clinical',t:'الخدمات الطبية',  ic:'lab',   d:'العمليات · الطلبات · المعمل والأشعة · الحضانات · المشرحة', items:['or','orders','lab','incubators','morgue','meals']},
- {k:'hr',      t:'الموارد البشرية',  ic:'hr',    d:'الهيكل · الموظفين · الحضور · الإجازات · الإضافي · الجزاءات · المرتبات', items:['units','hr','honor','att','shifts','empdocs','ins','leaves','ot','pen','payroll']},
- {k:'money',   t:'الحسابات والمالية', ic:'cash',  d:'الفواتير · الموردين · الشركات · المطالبات · الخزينة والبنوك · العهد · الحسابات', items:['invoices','suppliers','shareholders','insurance','claims','banks','petty','custody','accounts','ct','mkt']},
- {k:'store',   t:'المخازن والمشتريات', ic:'box',  d:'المخزون · الصيدلية · المشتريات · الموردين', items:['stock','materials','suppliers','stkloc','pharmacy']},
- {k:'assets',  t:'الأصول والصيانة',  ic:'gear',  d:'الأصول والإهلاك · رأس المال · الصيانة والأجهزة · الإسعاف', items:['assets','capital','maintenance','calibration','ambulance']},
- {k:'quality', t:'الجودة',           ic:'shield',d:'مؤشرات · جولات تفتيش · شكاوى', items:['quality','infection']},
- {k:'more',    t:'التقارير والسجلات', ic:'rep',   d:'التقارير · الحوادث · الشات', items:['reports','docs','kpi','activity','incidents','chat']}
+ {k:'medical', t:'المرضى والعيادات', ic:'users', d:'المرضى · العيادات · الداخلي · التمريض · الطوارئ', anchors:['patients','queue'], items:['patients','queue','inpatient','board','nursing','er']},
+ {k:'clinical',t:'الخدمات الطبية',  ic:'lab',   d:'العمليات · الطلبات · المعمل والأشعة · الحضانات · المشرحة', anchors:['or','orders'], items:['or','orders','lab','incubators','morgue','meals']},
+ {k:'hr',      t:'الموارد البشرية',  ic:'hr',    d:'الهيكل · الموظفين · الحضور · الإجازات · الإضافي · الجزاءات · المرتبات', anchors:['hr','att'], items:['units','hr','honor','att','shifts','empdocs','ins','leaves','ot','pen','payroll']},
+ {k:'money',   t:'الحسابات والمالية', ic:'cash',  d:'الفواتير · الموردين · الشركات · المطالبات · الخزينة والبنوك · العهد · الحسابات', anchors:['invoices','accounts'], items:['invoices','suppliers','shareholders','insurance','claims','banks','petty','custody','accounts','ct','mkt']},
+ {k:'store',   t:'المخازن والمشتريات', ic:'box',  d:'المخزون · الصيدلية · المشتريات · الموردين', anchors:['stock','materials'], items:['stock','materials','suppliers','stkloc','pharmacy']},
+ {k:'assets',  t:'الأصول والصيانة',  ic:'gear',  d:'الأصول والإهلاك · رأس المال · الصيانة والأجهزة · الإسعاف', anchors:['assets','capital'], items:['assets','capital','maintenance','calibration','ambulance']},
+ {k:'quality', t:'الجودة',           ic:'shield',d:'مؤشرات · جولات تفتيش · شكاوى', anchors:['quality'], items:['quality','infection']},
+ {k:'more',    t:'التقارير والسجلات', ic:'rep',   d:'التقارير · الحوادث · الشات', anchors:['reports'], items:['reports','docs','kpi','activity','incidents','chat']}
 ];
 function groupOf(pg){for(const g of GROUPS){if(g.items.indexOf(pg)>=0)return g}return null}
-function groupsOn(){return GROUPS.map(g=>({g:g,items:g.items.filter(k=>canPage(k))})).filter(x=>x.items.length)}
+function groupsOn(){return GROUPS.map(g=>({g:g,items:g.items.filter(k=>canPage(k))}))
+  /* 0.36.181: القسم المقفول (شاشاته الأساسية كلها مقفولة) يختفي من الرئيسية والقايمة زي التبويبات */
+  .filter(x=>x.items.length&&(!x.g.anchors||x.g.anchors.some(k=>canPage(k))))}
 /* ===== 0.36.0: سجلات الأقسام الجديدة (أصول · صيانة · جودة · حضانات · مشرحة · إسعاف) ===== */
 const REGS={
  assets:{t:'الأصول والإهلاك',ico:'gear',d:'كل أصل بنوعه وكميته وقيمته وإهلاكه السنوي وقيمته الدفترية',

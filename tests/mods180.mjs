@@ -121,6 +121,22 @@ const l=await ev(`(()=>JSON.stringify({on:depCfg(store()).on,dep:ledger(store())
 const L=JSON.parse(l||'{}');
 ok(L.on===false&&L.dep===0,'بعد القفل وإعادة التحميل: مقفول و٠ قيد');
 
-console.log('\n===== فحص الوحدات الاختيارية 0.36.180: '+pass+' نجح · '+fail+' فشل =====');
+/* ٧) كارت القسم المقفول يختفي من الرئيسية (0.36.181) */
+await ev(`(async()=>{const s=store();s.cfg.mods=s.cfg.mods||{};s.cfg.mods.store=0;save(s);
+ go('today');await new Promise(r=>setTimeout(r,900));return 1})()`);
+const m=await ev(`(async()=>{const t=document.body.innerText;
+ const cards=[...document.querySelectorAll('.seccard')].map(b=>b.innerText.replace(/\\n/g,' '));
+ return JSON.stringify({hasStore:t.indexOf('المخازن والمشتريات')>=0,
+  cardStore:cards.filter(c=>c.indexOf('المخازن')>=0).length,cards:cards.length,
+  stockOn:canPage('stock'),pharmOn:canPage('pharmacy')})})()`);
+const M=JSON.parse(m||'{}');
+ok(M.stockOn===false,'موديول المخازن مقفول');
+ok(M.cardStore===0,'كارت «المخازن والمشتريات» اختفى من الرئيسية');
+await ev(`(async()=>{const s=store();s.cfg.mods.store=1;save(s);go('today');await new Promise(r=>setTimeout(r,900));return 1})()`);
+const n2=await ev(`(()=>{const cards=[...document.querySelectorAll('.seccard')].map(b=>b.innerText.replace(/\\n/g,' '));
+ return JSON.stringify({cardStore:cards.filter(c=>c.indexOf('المخازن')>=0).length})})()`);
+ok(JSON.parse(n2||'{}').cardStore===1,'الكارت رجع بعد فتح الموديول');
+
+console.log('\n===== فحص الوحدات الاختيارية 0.36.181: '+pass+' نجح · '+fail+' فشل =====');
 try{ch.kill()}catch(e){}
 process.exit(fail?1:0);
