@@ -19,5 +19,10 @@
     "bkkey.js",
     "dpapi.js",
     "service.js"
-  ]
+  ],
+  "tagPrefixes": [
+    "v",
+    "nahhas-server-"
+  ],
+  "fixedTag": "latest"
 }

@@ -1,0 +1,15 @@
+{
+  "product": "clinic",
+  "title": "CLINIC SERVER",
+  "repo": "mmayah/salesflow",
+  "tagPrefix": "clinic-server-",
+  "assetPrefix": "Clinic-Server-",
+  "userAgent": "clinic-server",
+  "dbFile": "clinic.db",
+  "extraFiles": [],
+  "tagPrefixes": [
+    "v",
+    "clinic-server-"
+  ],
+  "fixedTag": "latest"
+}

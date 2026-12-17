@@ -1,0 +1,21 @@
+{
+  "product": "nahhas",
+  "title": "EL NAHAS HOSPITAL",
+  "repo": "mmayah/salesflow",
+  "tagPrefix": "nahhas-server-",
+  "assetPrefix": "El-Nahas-Server-",
+  "userAgent": "nahhas-server",
+  "dbFile": "nahhas.db",
+  "extraFiles": [
+    "service.js",
+    "cloud.js",
+    "mail.js",
+    "bk.js",
+    "dpapi.js"
+  ],
+  "tagPrefixes": [
+    "v",
+    "nahhas-server-"
+  ],
+  "fixedTag": "latest"
+}

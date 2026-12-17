@@ -23,12 +23,21 @@ function loadProduct() {
   let p = {};
   try { p = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); }
   catch (e) { throw new Error('product.json مش موجود أو مش مقروء جنب updater.js — لازم يكون فيه اسم المنتج وإعداداته'); }
-  if (!p.tagPrefix || !p.assetPrefix) throw new Error('product.json ناقص: tagPrefix / assetPrefix');
+  if (!(p.tagPrefix || (Array.isArray(p.tagPrefixes) && p.tagPrefixes.length)) || !p.assetPrefix)
+    throw new Error('product.json ناقص: tagPrefix / tagPrefixes / assetPrefix');
   return p;
 }
 const PRODUCT = loadProduct();
 const esc_re = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const TAGRE = new RegExp('^' + esc_re(PRODUCT.tagPrefix) + '(\\d+\\.\\d+\\.\\d+)$');
+/* 0.36.187: أكتر من بادئة مقبولة للتاج — القديمة (nahhas-server-) والجديدة (v).
+   ده اللي خلّى التحديث مايشوفش نسخ 0.36 خالص: product.json كان بيقول nahhas-server-
+   وكل النشر بقى بتاج v. البادئتين مقبولين دلوقتي فمفيش نسخة بتضيع في أي اتجاه. */
+const PREFIXES = (Array.isArray(PRODUCT.tagPrefixes) && PRODUCT.tagPrefixes.length)
+  ? PRODUCT.tagPrefixes.map(String) : [String(PRODUCT.tagPrefix || 'v')];
+const TAGRE = new RegExp('^(?:' + PREFIXES.map(esc_re).join('|') + ')(\\d+\\.\\d+\\.\\d+)$');
+/* 0.36.187: ريلز ثابت واحد (latest) بيتحدث جواه كل مرة — عشان مفيش ريلز جديد لكل نسخة */
+const FIXED_TAG = String(PRODUCT.fixedTag || 'latest');
+const FIXED_RE = new RegExp('^' + esc_re(FIXED_TAG) + '$', 'i');
 /* اسم الملف ممكن يكون <assetPrefix>1.2.3.zip أو <assetPrefix>1.2.3-full.zip */
 const ASSETRE = new RegExp('^' + esc_re(PRODUCT.assetPrefix) + '(\\d+\\.\\d+\\.\\d+)(-full|-app)?\\.zip$');
 /* علامة الاستقرار: ملف اسمه stable.txt في الإصدار، جواه رقم/أرقام النسخ المعتمدة */
@@ -266,9 +275,54 @@ function makeUpdater(ctx) {
     return { vers: new Set(), at: cands[0].at, err: 'علامة الاستقرار مش مقروءة (' + errs.join(' · ') + ')' };
   }
 
+  /* الريلز الثابت: كل النسخ بتتحط في ريلز واحد اسمه latest.
+     النسخة بتتقرا من stable.txt جواه، والملفات لازم تطابق نفس الرقم.
+     لو أي حاجة ناقصة أو مش متسقة بيرجع null والمتصل بيكمّل بالطريقة القديمة (ريلز لكل نسخة). */
+  async function checkFixed(rel) {
+    const assets = rel.assets || [];
+    const stA = assets.find(a => STABLE_ASSET.test(String(a.name || '')));
+    if (!stA || !stA.browser_download_url) return null;
+    const base = String(stA.browser_download_url);
+    const txt = await getText(base + (base.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + Date.now());
+    const vers = new Set(String(txt).match(/\d+\.\d+\.\d+/g) || []);
+    if (!vers.size) return null;
+    const zips = assets.filter(a => ASSETRE.test(String(a.name || '')));
+    const fullA = zips.find(a => /-full\.zip$/i.test(String(a.name || '')));
+    const appA = zips.find(a => /-app\.zip$/i.test(String(a.name || '')) && !/-full\.zip$/i.test(String(a.name || '')));
+    /* 0.36.99: لو المحرك موجود عند المستخدم نزّل ملف الكود بس بدل الكامل */
+    const pick = (enginePresent() && appA) ? appA : (fullA || appA || zips[0]);
+    if (!pick) return null;
+    const m = ASSETRE.exec(String(pick.name || ''));
+    const ver = (m && m[1]) || '';
+    if (!ver || !vers.has(ver)) return null;
+    return {
+      current: APP_VER, latest: ver, newer: vcmp(ver, APP_VER) > 0, stable: true,
+      url: pick.browser_download_url, size: pick.size,
+      kind: /-app\.zip$/i.test(String(pick.name || '')) ? 'app' : 'full',
+      digest: pick.digest ? String(pick.digest).replace(/^sha256:/, '') : '',
+      notes: String(rel.body || '').slice(0, 1200), at: rel.published_at || '',
+      stableAt: rel.published_at || '', source: 'fixed'
+    };
+  }
+
   async function check() {
     const rel = await getJson(API);
     const list = Array.isArray(rel) ? rel : [rel];
+    /* 0.36.187: الريلز الثابت الأول، ولو مش موجود أو مش متسق نرجع للطريقة القديمة */
+    const fixed = list.find(r => r && !r.draft && FIXED_RE.test(String(r.tag_name || '')));
+    if (fixed) {
+      try {
+        const fo = await checkFixed(fixed);
+        if (fo) {
+          last = fo;
+          log('update check (fixed ' + FIXED_TAG + '):', APP_VER, '->', fo.latest, fo.newer ? 'NEW' : 'same');
+          return fo;
+        }
+        log('fixed release present but unusable -> per-version releases');
+      } catch (e) {
+        log('fixed release check failed:', e.message, '-> per-version releases');
+      }
+    }
     const rels = [];
     for (const r of list) {
       if (!r || r.draft) continue;
@@ -281,7 +335,7 @@ function makeUpdater(ctx) {
       const asset = (enginePresent() && appA) ? appA : (fullA || assets[0]);
       rels.push({ ver: m[1], rel: r, asset: asset });
     }
-    if (!rels.length) throw new Error('مفيش إصدارات للبرنامج على GitHub');
+    if (!rels.length) throw new Error('مفيش إصدارات للبرنامج على GitHub (لا ريلز ' + FIXED_TAG + ' ولا ريلز بالتاج ' + PREFIXES.join(' / ') + 'X.Y.Z)');
     const st = await stableVers(list);
     if (!st.vers.size) {
       const out = {
