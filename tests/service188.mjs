@@ -78,7 +78,8 @@ const svc = makeService({ ROOT: TMP, DATA, log: m => { if (process.env.DBG) cons
   const st = svc.install(8080);
   ok(st && st.installed === true, '(٥) بعد install الحالة installed=true (متحققة)');
   const xml = fs.readFileSync(path.join(STATE, 'task.xml'), 'utf8').replace(/\u0000/g, '');
-  ok(/<Command>/.test(xml) && /BootTrigger/.test(xml), '(٥) المهمة فيها Command وBootTrigger');
+  ok(/<Command>/.test(xml) && /<LogonTrigger/.test(xml), '(٥) المهمة فيها Command وLogonTrigger (بحساب المستخدم)');
+  ok(!/S-1-5-18/.test(xml), '(٥) مش SYSTEM — عشان DPAPI يفضل متسق');
   ok(!/server\.js/.test(xml) || /node/.test(xml), '(٥) الأمر مش بيعتمد على server.js من غير محرك');
 }
 

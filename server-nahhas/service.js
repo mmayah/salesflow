@@ -53,6 +53,12 @@ function makeService(ctx) {
     };
   }
 
+  function userId() {
+    const d = process.env.USERDOMAIN || process.env.COMPUTERNAME || '.';
+    const u = process.env.USERNAME || '';
+    return u ? (d + '\\' + u) : '';
+  }
+
   function taskXml(port) {
     /* 0.36.188f: في النسخة المحزومة الأمر هو الـEXE نفسه — مفيش node.exe ولا server.js على القرص */
     const nodeExe = process.pkg ? process.execPath
@@ -63,8 +69,9 @@ function makeService(ctx) {
     return '<?xml version="1.0" encoding="UTF-16"?>\n'
       + '<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">\n'
       + '  <RegistrationInfo><Author>El-Nahas</Author><Description>El Nahas Hospital Server</Description></RegistrationInfo>\n'
-      + '  <Triggers><BootTrigger><Enabled>true</Enabled><Delay>PT20S</Delay></BootTrigger></Triggers>\n'
-      + '  <Principals><Principal id="Author"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>\n'
+      /* 0.36.188n: بحساب المستخدم (مش SYSTEM) — عشان DPAPI يفضل متسق بين التثبيت والتشغيل */
+      + '  <Triggers><LogonTrigger><Enabled>true</Enabled><Delay>PT20S</Delay></LogonTrigger></Triggers>\n'
+      + '  <Principals><Principal id="Author"><UserId>' + esc(userId()) + '</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>\n'
       + '  <Settings>\n'
       + '    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\n'
       + '    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\n'

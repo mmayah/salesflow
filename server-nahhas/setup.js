@@ -369,22 +369,46 @@ async function runInstall() {
     try {
       execFileSync('schtasks', ['/Delete', '/TN', 'ElNahasServer', '/F'], { windowsHide: true, timeout: 20000 });
     } catch (_) { }
-    /* 0.36.188f: مفيش «تم» على حاجة ما اتأكدنهاش — بنسأل schtasks بعد الإنشاء */
+    /* 0.36.188n: التشغيل التلقائي بحساب المستخدم (مش SYSTEM) — عشان DPAPI يفضل متسق،
+       وبنأكد بـschtasks /Query. ولو فشل: اختصار في Startup كخطة بديلة تلقائي. */
+    let taskOk = false, taskWhy = '';
     try {
-      execFileSync('schtasks', ['/Create', '/TN', 'ElNahasServer', '/TR', `"${srvExe}" --no-open --service`, '/SC', 'ONSTART', '/RU', 'SYSTEM', '/RL', 'HIGHEST', '/F'], { windowsHide: true, timeout: 30000 });
+      execFileSync('schtasks', ['/End', '/TN', 'ElNahasServer'], { windowsHide: true, timeout: 20000 });
+    } catch (_) { }
+    try {
+      execFileSync('schtasks', ['/Create', '/TN', 'ElNahasServer', '/TR', `"${srvExe}" --no-open --service`,
+        '/SC', 'ONLOGON', '/RL', 'HIGHEST', '/F'], { windowsHide: true, timeout: 30000 });
     } catch (e) {
-      const m = String((e && (e.stderr || e.message)) || '').replace(/\s+/g, ' ').slice(0, 160);
-      log('!! التشغيل التلقائي فشل: ' + m);
+      taskWhy = String((e && (e.stderr || e.message)) || '').replace(/\s+/g, ' ').slice(0, 160);
     }
     try {
       const q = execFileSync('schtasks', ['/Query', '/TN', 'ElNahasServer', '/XML'], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
       const cmd = ((/<Command>([\s\S]*?)<\/Command>/i.exec(q) || [])[1] || '').trim();
-      const cmdOk = cmd && (fs.existsSync(cmd) || /node\.exe$/i.test(cmd));
-      if (cmdOk) log('auto-start task: ElNahasServer (ONSTART, SYSTEM) — متأكد منه: ' + cmd);
-      else log('!! مهمة التشغيل التلقائي بتشير لمسار مش موجود: ' + cmd + ' — البرنامج هيشتغل عادي بس مش هيقوم لوحده مع الجهاز');
+      const cmdOk = !!cmd && (fs.existsSync(cmd) || /node\.exe$/i.test(cmd));
+      const hasTrigger = /<LogonTrigger|<BootTrigger/i.test(q);
+      if (cmdOk && hasTrigger) taskOk = true; else taskWhy = cmdOk ? 'المهمة مفيهاش تشغيل مع الدخول' : ('الأمر مش موجود: ' + cmd);
     } catch (e) {
-      log('!! مهمة التشغيل التلقائي مش موجودة بعد الإنشاء — البرنامج هيشتغل عادي بس مش هيقوم لوحده مع الجهاز');
+      if (!taskWhy) taskWhy = 'المهمة مش موجودة بعد الإنشاء (صلاحيات)';
     }
+    if (taskOk) log('task ok: ElNahasServer — بيقوم مع الدخول بحساب المستخدم');
+    else log('task FAILED: ' + (taskWhy || 'مش معروف'));
+
+    /* خطة بديلة: اختصار في مجلد Startup (بيشتغل مع دخول المستخدم بدون صلاحيات) */
+    let startupLnk = '';
+    if (!taskOk) {
+      try {
+        const su = path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup');
+        fs.mkdirSync(su, { recursive: true });
+        startupLnk = path.join(su, 'ElNahas Server.lnk');
+        const vbs2 = shortcutVbs([{ lnk: startupLnk, target: srvExe, workDir: TARGET, args: '--no-open --service', icon: path.join(TARGET, 'icon.ico') }]);
+        const f2 = path.join(DATA, 'mk-startup.vbs');
+        fs.writeFileSync(f2, '\ufeff' + vbs2, 'utf16le');
+        execFileSync('cscript', ['//nologo', f2], { windowsHide: true, timeout: 60000 });
+      } catch (e) { startupLnk = ''; }
+      if (startupLnk && fs.existsSync(startupLnk)) log('startup ok: ' + startupLnk + ' (بديل المهمة)');
+      else log('startup FAILED: الاختصار البديل ما اتعملش — التشغيل التلقائي مش متظبط');
+    }
+
     if (doExcl) {
       ps(`Add-MpPreference -ExclusionPath '${TARGET}'`);
       /* 0.36.188: البورت ممكن يتزحلق لو 8080 مشغول — القاعدة بتغطي المدى كله */
