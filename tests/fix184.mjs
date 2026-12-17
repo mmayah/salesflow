@@ -70,6 +70,34 @@ ok(C.mHit===true,'البحث بكلمة «مطالبات» بيلاقي المط
 ok(C.kHit===true,'البحث بكلمة «خزينة» بيلاقي الخزينة');
 ok(C.none===true,'البحث بكلمة مش موجودة بيرجّع «مفيش نتيجة»');
 
+/* ٤-ب) 0.36.188k: السطر المتكرر أعلى كل صفحة (doc-runhead) بياخد اسم البرنامج كمان */
+const rh=await ev(`(async()=>{
+ const s=store();const oldName=s.cfg.name,oldApp=s.cfg.appName;
+ s.cfg.name='اسم المستشفى الرسمي';s.cfg.appName='برنامج إدارة مستشفى النحاس';save(s);
+ const d=PRINT.doc({title:'كشف تجريبي',body:''});
+ const d3=(typeof PRINT.wrapDoc==='function')?PRINT.wrapDoc('<div>x</div>','عنوان'):'';
+ s.cfg.name=oldName;s.cfg.appName=oldApp;save(s);
+ const m=/class=doc-runhead>([\\s\\S]*?)<\\/div>/.exec(d);
+ const runhead=m?m[1]:'';
+ const m3=/class=doc-runhead>([\\s\\S]*?)<\\/div>/.exec(d3);
+ return JSON.stringify({runhead:runhead,runhead3:m3?m3[1]:'',app:'برنامج إدارة مستشفى النحاس',hosp:'اسم المستشفى الرسمي'});
+})()`);
+{
+ const r=JSON.parse(rh||'{}');
+ ok((r.runhead||'').indexOf(r.app)>=0,'(٤-ب) السطر المتكرر بياخد اسم البرنامج: '+JSON.stringify(r.runhead));
+ ok((r.runhead||'').indexOf(r.hosp)<0,'(٤-ب) السطر المتكرر مفيهوش اسم المستشفى');
+ if(r.runhead3!==undefined&&r.runhead3!=='') ok(r.runhead3.indexOf(r.app)>=0,'(٤-ب) wrapDoc كمان بياخد اسم البرنامج');
+}
+
+/* ٤-ج) 0.36.188k: نصوص صلاحية التحديث كلها «للمطور فقط» — مفيش «للمدير فقط» */
+{
+ const body=await ev('document.body.innerHTML');
+ const mgr=(String(body||'').match(/للمدير فقط/g)||[]).length;
+ ok(mgr===0,'(٤-ج) مفيش «للمدير فقط» في أي شاشة ('+mgr+')');
+ const src=await ev('(typeof canUpd==="function")?String(canUpd):""');
+ ok(/isDevU/.test(String(src||'')),'(٤-ج) canUpd لسه بيرجع صلاحية المطور');
+}
+
 /* ٤) 0.36.188: السطر الفرعي في الطباعة بياخد اسم البرنامج مش اسم المستشفى */
 const g=await ev(`(async()=>{
  const s=store();const oldName=s.cfg.name,oldApp=s.cfg.appName;

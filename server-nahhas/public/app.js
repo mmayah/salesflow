@@ -556,11 +556,11 @@ const PRINT={
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot||('اطبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
   /* 0.36.83: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
-  try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc((store().cfg||{}).name||'')+(o.title?' — '+esc(o.title):'')+'</div>';
+  try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc(brandOf())+(o.title?' — '+esc(o.title):'')+'</div>';
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>';
   return h},
- wrapDoc(h,title){try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc((store().cfg||{}).name||'')+(title?' — '+esc(title):'')+'</div>';
+ wrapDoc(h,title){try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc(brandOf())+(title?' — '+esc(title):'')+'</div>';
   return '<div class="inv doc"><table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table></div>'}catch(e){return h}},
  bar(back){return '<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
   +(back?'<button class="add sm grey" onclick="go(\''+back+'\')">رجوع</button>':'')+'</div>'},
@@ -15146,7 +15146,7 @@ window.svcLoad=async(tries)=>{
   +'<div class=hint>هيظهر سؤال من ويندوز بيطلب صلاحية مسؤول — اضغط «نعم» وهو يظبط نفسه.</div>';
 };
 window.svcOn=async()=>{
- if(!updIsServer())return;if(!canUpd())return toast('للمدير فقط');
+ if(!updIsServer())return;if(!canUpd())return toast('التحديث للمطور فقط');
  const ok=await ask('هيتعمل تشغيل تلقائي في ويندوز: السيرفر يقوم لوحده مع الجهاز. هيظهر سؤال من ويندوز بيطلب صلاحية مسؤول — اضغط «نعم».','تفعيل التشغيل التلقائي؟','فعّل');
  if(!ok)return;
  const r=await NH.serviceInstall();
@@ -15160,7 +15160,7 @@ window.svcOn=async()=>{
  }
 };
 window.svcOff=async()=>{
- if(!updIsServer())return;if(!canUpd())return toast('للمدير فقط');
+ if(!updIsServer())return;if(!canUpd())return toast('التحديث للمطور فقط');
  const ok=await ask('سيُلغى التشغيل التلقائي — السيرفر لن يقوم وحده مع الجهاز.','إلغاء التشغيل التلقائي؟','الغي');
  if(!ok)return;
  const r=await NH.serviceRemove();
@@ -16149,7 +16149,7 @@ window.modToggle = window.modSet;
 window.diagLoad = async function (tries) {
   const box = document.getElementById('diag-box');
   if (!box || !updIsServer()) return;
-  if (!canUpd()) { box.innerHTML = '<div class=hint>للمدير فقط.</div>'; return; }
+  if (!canUpd()) { box.innerHTML = '<div class=hint>التحديث للمطور فقط.</div>'; return; }
   if (tries == null) tries = 2;
   box.innerHTML = '<span class=hint>بيسأل السيرفر عن مكان قاعدة البيانات وعدد السجلات…</span>';
   let d = null, _err = '';
@@ -16264,7 +16264,7 @@ async function vMigrate() {
   return n;
 }
 window.vaultSetup = async () => {
-  if (!canUpd()) return toast('للمدير فقط');
+  if (!canUpd()) return toast('التحديث للمطور فقط');
   const v = vCfg();
   if (v && v.k) return warn('الخزنة معمولة سابقًا. لو نسيت الرقم السري، لازم نسخة احتياطية أو مسح الخزنة.', 'الخزنة الطبية');
   const p1 = await vAskPin('أدخل رقم سري للخزنة الطبية (٤ أرقام أو أكتر)', 'التالي');
