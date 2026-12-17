@@ -42,6 +42,19 @@ const c=await ev(`(()=>{const s=store();delete s.cfg.appName;delete s.cfg.logo;s
 const C=JSON.parse(c||'{}');
 ok(C.brand==='مستشفى النحاس التخصصي'&&C.logo==='img/nh-shield.png','لو مفيش اسم/شعار بيرجع للافتراضي (درع NH)');
 
+/* بعد إعادة تحميل كاملة: الاسم لازم يفضل في العنوان والهيدر (عيب جولة ٢٦) */
+await ev(`(()=>{const s=store();s.cfg.appName='برنامج مستشفى النحاس';s.cfg.appNameEn='NAHHAS HOSPITAL APP';save(s);return 1})()`);
+await send('Page.reload');await sleep(4500);
+const d2=await ev(`(()=>{const hdr=(document.getElementById('brand')||{}).textContent||'';
+ const sm=(document.querySelector('.btxt small')||{}).textContent||'';
+ const head=PRINT.head();
+ return JSON.stringify({title:document.title,hdr,sm,headEn:head.indexOf('NAHHAS HOSPITAL APP')>=0,headOld:head.indexOf('EL NAHAS SPECIALIZED HOSPITAL')>=0})})()`);
+const D2=JSON.parse(d2||'{}');
+ok(D2.title.indexOf('برنامج مستشفى النحاس')>=0,'بعد reload: عنوان النافذة بالاسم الجديد ('+D2.title+')');
+ok(D2.hdr.indexOf('برنامج مستشفى النحاس')>=0,'بعد reload: الهيدر بالاسم الجديد ('+D2.hdr+')');
+ok(D2.sm==='NAHHAS HOSPITAL APP','بعد reload: السطر الإنجليزي من الإعدادات ('+D2.sm+')');
+ok(D2.headEn===true&&D2.headOld===false,'الطباعة بتستخدم الاسم الإنجليزي الجديد');
+
 console.log('\n===== فحص الاسم والشعار 0.36.182: '+pass+' نجح · '+fail+' فشل =====');
 try{ch.kill()}catch(e){}
 process.exit(fail?1:0);

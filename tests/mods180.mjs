@@ -22,13 +22,13 @@ const a=await ev(`(async()=>{const g=GROUPS.filter(x=>x.k==='money')[0];
  const vis=groupsOn().filter(x=>x.g.k==='money')[0];
  go('accounts');await new Promise(r=>setTimeout(r,900));
  const t=document.body.innerText;
- return JSON.stringify({mods:Object.keys(MODS).length,share:modOn('shareholders'),
+ return JSON.stringify({mods:Object.keys(MODS).length,share:MODS.shareholders,PAGE_DEF:PAGE_DEF.map(x=>x[0]),
   can:canPage('shareholders'),inGroup:g.items.indexOf('shareholders')>=0,
   visItems:vis?vis.items:[],tabInPage:t.indexOf('المساهمون والأسهم')>=0,canMods:canMods()})})()`);
 const A=JSON.parse(a||'{}');
-ok(A.share===false,'وحدة المساهمين مقفولة افتراضيًا');
-ok(A.can===false,'صفحة المساهمين مش متاحة وهي مقفولة');
-ok(A.inGroup===true&&A.visItems.indexOf('shareholders')<0,'التبويب متعرّف عليه ومخفي من القايمة');
+ok(A.share===undefined,'وحدة المساهمين مش في قائمة الوحدات (اتشالت لحد ما تتبني)');
+ok((A.PAGE_DEF||[]).indexOf('shareholders')<0,'صفحة المساهمين مش موجودة في فهرس الشاشات');
+ok(A.inGroup===false&&A.visItems.indexOf('shareholders')<0,'التبويب مش موجود في القايمة');
 ok(A.tabInPage===false,'مفيش أي أثر للتبويب على شاشة الحسابات');
 ok(A.canMods===true,'المدير/المطور يقدر يفتح الوحدات');
 
@@ -43,29 +43,16 @@ const b=await ev(`(async()=>{go('mods');await new Promise(r=>setTimeout(r,900));
   soon:sh.indexOf('قيد الإنشاء')>=0,btns,descs,rows:rowsTxt.length})})()`);
 const B=JSON.parse(b||'{}');
 ok(B.has===true,'شاشة الوحدات الاختيارية موجودة');
-ok(B.share===true&&B.soon===true,'وحدة المساهمين ظاهرة ومعلّمة «قيد الإنشاء»');
-ok(B.btns>=12&&B.btns===B.rows,'كل وحدة ليها مفتاح ('+B.btns+')');
+ok(B.share===false,'وحدة المساهمين مش في شاشة الوحدات');
+ok(B.btns>=11&&B.btns===B.rows,'كل وحدة ليها مفتاح ('+B.btns+')');
 ok(B.descs===B.rows,'كل وحدة ليها وصف سطر ('+B.descs+')');
 
-/* ٣) فتح المساهمين → الشاشة والقايمة ترجع + سجل التدقيق */
-await ev(`(async()=>{go('mods');await new Promise(r=>setTimeout(r,700));modSet('shareholders');return 1})()`);
-await clickSwal();
-const c=await ev(`(async()=>{const s=store();
- const au=(s.audit||[]).filter(x=>String(x.entity||'')==='وحدة اختيارية').slice(-1)[0]||{};
- go('accounts');await new Promise(r=>setTimeout(r,900));
- const t=document.body.innerText;
- const vis=groupsOn().filter(x=>x.g.k==='money')[0];
- return JSON.stringify({on:modOn('shareholders'),can:canPage('shareholders'),
-  inVis:vis.items.indexOf('shareholders')>=0,tab:t.indexOf('المساهمون والأسهم')>=0,
-  aud:au.detail||'',audWho:au.name||au.u||'',audT:au.t||''})})()`);
-const C=JSON.parse(c||'{}');
-ok(C.on===true&&C.can===true,'الوحدة اتفتحت والصفحة بقت متاحة');
-ok(C.inVis===true&&C.tab===true,'التبويب ظهر في القايمة على الحسابات');
-ok(String(C.aud).indexOf('فتح')>=0,'سجل التدقيق فيه «فتح وحدة» ('+C.aud+')');
-ok(!!C.audWho&&!!C.audT,'السجل فيه مين وامتى ('+C.audWho+' · '+C.audT+')');
-const d=await ev(`(async()=>{go('shareholders');await new Promise(r=>setTimeout(r,800));
- return JSON.stringify({txt:document.body.innerText.indexOf('الوحدة مفتوحة')>=0})})()`);
-ok(JSON.parse(d||'{}').txt===true,'شاشة المساهمين بتفتح لما الوحدة مفتوحة');
+/* ٣) الوحدة المشالة مش بتظهر في الشاشة ولا في القايمة */
+const c3=await ev(`(async()=>{go('mods');await new Promise(r=>setTimeout(r,800));
+ const rows=[...document.querySelectorAll('.vmod')].map(x=>String(x.innerText||''));
+ return JSON.stringify({rows:rows.length,hasShare:rows.filter(x=>x.indexOf('المساهمين')>=0).length})})()`);
+const C3=JSON.parse(c3||'{}');
+ok(C3.hasShare===0,'«المساهمون والأسهم» مش في شاشة الوحدات');
 
 /* ٤) قفل وحدة حقيقية (الصيدلية) يخفي شاشتها ويقفلها، والفتح يرجّعها */
 await ev(`(async()=>{go('mods');await new Promise(r=>setTimeout(r,600));modSet('pharmacy');return 1})()`);

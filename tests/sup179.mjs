@@ -133,6 +133,28 @@ const G=JSON.parse(g||'{}');
 ok(G.ver===G.app,'نسخة الديمو اتحدثت لنسخة البرنامج ('+G.ver+')');
 ok(G.inv>0,'الديمو اترقّى تلقائيًا والفواتير رجعت ('+G.inv+' فاتورة)');
 
+/* ٧) 0.36.183: طباعة الكشف مستند A4 + «مورد جديد» فورم واحد */
+const h=await ev(`(async()=>{const s=store();
+ const sid=(s.suppliers||[])[0].id;
+ let printed=null;const _p=window.accPrint;window.accPrint=(h,t)=>{printed={h:h,t:t}};
+ try{printSupStmt(sid)}catch(e){}
+ window.accPrint=_p;
+ const okDoc=!!printed&&String(printed.h).indexOf('كشف حساب مورد')>=0&&String(printed.h).indexOf('حركة الحساب')>=0&&String(printed.h).indexOf('doc-wrap')>=0;
+ const isA4=!!printed&&String(printed.h).indexOf('doc-foot')>=0;
+ const before=(store().suppliers||[]).length;
+ go('sup-new');await new Promise(r=>setTimeout(r,800));
+ const f=document.querySelector('form.fcard');
+ const fields=f?[...f.querySelectorAll('input,select')].map(x=>x.name):[];
+ f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+ await new Promise(r=>setTimeout(r,500));
+ const after=(store().suppliers||[]).length;
+ return JSON.stringify({okDoc,isA4,fields,before,after,route:location.hash})})()`);
+const H=JSON.parse(h||'{}');
+ok(H.okDoc===true,'طباعة الكشف بقت مستند A4 مبني (مش window.print)');
+ok(H.isA4===true,'المستند فيه ترويسة/تذييل الطباعة الرسمي');
+ok((H.fields||[]).indexOf('name')>=0&&(H.fields||[]).indexOf('kind')>=0,'«مورد جديد» فورم واحد فيه الاسم والنوع');
+ok(H.after===H.before,'فورم فاضي مش بيضيف مورد وهمي ('+H.before+' → '+H.after+')');
+
 console.log('\n===== فحص الموردين 0.36.179: '+pass+' نجح · '+fail+' فشل =====');
 try{ch.kill()}catch(e){}
 process.exit(fail?1:0);

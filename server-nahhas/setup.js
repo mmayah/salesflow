@@ -107,6 +107,7 @@ function walk(dir, base, out) {
 async function runInstall() {
   const doExcl = process.argv.includes('--exclude');
   const clientUrl = argVal('client', '');
+  const APPNAME = String(argVal('appname', 'برنامج المستشفى')).trim().slice(0, 60) || 'برنامج المستشفى';
   log('=== El Nahas Hospital — setup ===');
   let TARGET = argVal('dir', '');
   if (!TARGET) {
@@ -143,6 +144,17 @@ async function runInstall() {
   if (copyOut('icon.ico', iconDst)) n++;
   const rceDst = path.join(TARGET, 'rcedit.exe');
   if (copyOut('rcedit.exe', rceDst)) n++;
+  /* 0.36.182: عميل ويندوز (WebView2) — نافذة البرنامج بدون متصفح */
+  const clientDir = path.join(TARGET, 'client');
+  const clientFiles = walk(path.join(SNAP, 'client'), 'client', []);
+  for (const rel of clientFiles) { if (copyOut(rel, path.join(TARGET, rel))) n++; }
+  const clientExe = path.join(clientDir, 'ElNahas.exe');
+  log('client files: ' + clientFiles.length);
+  try {
+    fs.writeFileSync(path.join(clientDir, 'server-url.txt'), (clientUrl || ('http://localhost:' + PORT + '/')), 'utf8');
+    fs.writeFileSync(path.join(clientDir, 'app-name.txt'), APPNAME, 'utf8');
+    fs.writeFileSync(path.join(TARGET, 'app-name.txt'), APPNAME, 'utf8');
+  } catch (_) { }
   ['دليل-تثبيت-السيرفر.pdf', 'اهم-20-خطوة-يومية.pdf'].forEach(f => { if (copyOut('docs/' + f, path.join(TARGET, f))) n++; });
   log('files copied: ' + n);
 
@@ -169,9 +181,9 @@ async function runInstall() {
   /* 3) اختصارات + تشغيل تلقائي + استثناءات (ويندوز بس) */
   if (isWin()) {
     ps(`$d='${srvExe}'; $ws=New-Object -ComObject WScript.Shell; ` +
-      `$s=$ws.CreateShortcut([Environment]::GetFolderPath('Desktop')+'\\El Nahas Hospital.lnk'); $s.TargetPath=$d; $s.Arguments='--open'; $s.WorkingDirectory='${TARGET}'; $s.IconLocation='${TARGET}\\icon.ico'; $s.Save(); ` +
+      `$c='${clientExe}'; if(Test-Path $c){ $s=$ws.CreateShortcut([Environment]::GetFolderPath('Desktop')+'\\'+$nm+'.lnk'); $s.TargetPath=$c; $s.WorkingDirectory='${clientDir}'; $s.IconLocation='${TARGET}\\icon.ico'; $s.Save(); } else { $s=$ws.CreateShortcut([Environment]::GetFolderPath('Desktop')+'\\'+$nm+'.lnk'); $s.TargetPath=$d; $s.Arguments='--open'; $s.WorkingDirectory='${TARGET}'; $s.IconLocation='${TARGET}\\icon.ico'; $s.Save(); } ` +
       `$p=Join-Path $env:ProgramData 'Microsoft\\Windows\\Start Menu\\Programs'; ` +
-      `$s2=$ws.CreateShortcut((Join-Path $p 'El Nahas Hospital.lnk')); $s2.TargetPath=$d; $s2.Arguments='--open'; $s2.WorkingDirectory='${TARGET}'; $s2.IconLocation='${TARGET}\\icon.ico'; $s2.Save();`);
+      `$s2=$ws.CreateShortcut((Join-Path $p ('${APPNAME}'+'.lnk'))); if(Test-Path '${clientExe}'){ $s2.TargetPath='${clientExe}'; $s2.WorkingDirectory='${clientDir}'; } else { $s2.TargetPath=$d; $s2.Arguments='--open'; $s2.WorkingDirectory='${TARGET}'; } $s2.IconLocation='${TARGET}\\icon.ico'; $s2.Save();`);
     log('shortcuts: done');
     try {
       execFileSync('schtasks', ['/End', '/TN', 'ElNahasServer'], { windowsHide: true, timeout: 20000 });
