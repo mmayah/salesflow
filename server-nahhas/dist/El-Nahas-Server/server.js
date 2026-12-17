@@ -11,11 +11,29 @@ const { DatabaseSync } = require('node:sqlite');
 const { makeCloud } = require('./cloud.js');
 const { makeUpdater } = require('./updater.js');
 const { makeService } = require('./service.js');
+const { runInstall } = require('./setup.js');
 
-const ROOT = __dirname;
-const PUB = path.join(ROOT, 'public');
+/* 0.36.182: نسخة EXE واحدة — الجذر هو فولدر الملف التنفيذي، وإلا فولدر السكربت */
+const ROOT = process.pkg ? path.dirname(process.execPath) : __dirname;
+/* 0.36.182: نفس الـEXE هو المثبّت — ElNahas-Setup.exe --install */
+const _isSetupExe = /setup/i.test(path.basename(process.execPath || ''));
+if (process.argv.includes('--install') || (_isSetupExe && !process.argv.includes('--server') && !process.argv.includes('--no-install'))) {
+  Promise.resolve(runInstall()).then(c => process.exit(c || 0)).catch(e => { console.error('setup failed:', e && e.message); process.exit(1); });
+  return;
+}
+/* 0.36.182: لو مفيش فولدر public جنب الـEXE، بنقرأ الواجهة المدمجة جوّه الملف نفسه */
+const PUB_EXT = path.join(ROOT, 'public');
+const PUB_SNAP = path.join(__dirname, 'public');
+const PUB = fs.existsSync(path.join(PUB_EXT, 'index.html')) ? PUB_EXT
+  : (fs.existsSync(path.join(PUB_SNAP, 'index.html')) ? PUB_SNAP : PUB_EXT);
 const DATA = path.join(ROOT, 'data');
-const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8').replace(/^\uFEFF/, ''));
+/* 0.36.182: package.json من جنب الـEXE، ولو مش موجود فالمدمج جوّه الملف */
+const PKG = (() => {
+  for (const f of [path.join(ROOT, 'package.json'), path.join(__dirname, 'package.json')]) {
+    try { return JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch (_) { }
+  }
+  return { version: '0.0.0' };
+})();
 const APP_VER = PKG.version;
 const HITER = 150000;                 // نفس عدد تكرارات التشفير اللي في البرنامج
 const SESSION_DAYS = 30;
@@ -1708,6 +1726,47 @@ async function handleApi(req, res, url) {
     } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
   }
 
+  /* 0.36.182: اسم البرنامج والشعار — بيتحفظ على السيرفر وبيعيد كتابة اختصارات ويندوز */
+  if (p === '/api/brand') {
+    if (req.method !== 'POST') return send(res, 405, { ok: false });
+    return readBody(req, 20000).then(b => {
+      let j = {}; try { j = JSON.parse(b || '{}'); } catch (_) { }
+      const appName = String(j.appName || '').trim().slice(0, 60);
+      const hospital = String(j.hospital || '').trim().slice(0, 80);
+      try {
+        fs.writeFileSync(path.join(DATA, 'app-name.json'),
+          JSON.stringify({ appName: appName, hospital: hospital, at: new Date().toISOString() }, null, 1), 'utf8');
+      } catch (_) { }
+      let made = 0;
+      if (process.platform === 'win32' && appName) {
+        const BS = String.fromCharCode(92);
+        const dq = function (x) { return String(x).split(BS).join(BS + BS); };
+        const nm = appName.replace(/['"]/g, '');
+        const exe = path.join(ROOT, 'ElNahas-Server.exe');
+        const psCmd = [
+          '$ws=New-Object -ComObject WScript.Shell;',
+          "$t='" + dq(exe) + "';",
+          "$dir='" + dq(ROOT) + "';",
+          "$nm='" + nm + "';",
+          "foreach($p in @([Environment]::GetFolderPath('Desktop'), (Join-Path $env:ProgramData 'Microsoft" + BS + "Windows" + BS + "Start Menu" + BS + "Programs'))){",
+          "  Get-ChildItem $p -Filter '*.lnk' -ErrorAction SilentlyContinue | ForEach-Object {",
+          "    $s=$ws.CreateShortcut($_.FullName);",
+          "    if($s.TargetPath -eq $t){",
+          "      $s.WorkingDirectory=$dir; $s.IconLocation=$t; $s.Save();",
+          "      $new=Join-Path $p ($nm+'.lnk');",
+          "      if($_.Name -ne ($nm+'.lnk')){ Move-Item -LiteralPath $_.FullName -Destination $new -Force; }",
+          "      $global:k = $global:k + 1;",
+          "    } } }",
+          "if($global:k -eq $null){0}else{$global:k}"
+        ].join(' ');
+        try {
+          execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psCmd], { windowsHide: true, timeout: 30000 });
+          made = 2;
+        } catch (_) { }
+      }
+      return send(res, 200, { ok: true, appName: appName, shortcuts: made, platform: process.platform });
+    }).catch(() => send(res, 400, { ok: false }));
+  }
   if (p === '/api/diag') {
     const _who = (a && a.u && a.u.u) || 'local';
     if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التشخيص للمطور بس' });

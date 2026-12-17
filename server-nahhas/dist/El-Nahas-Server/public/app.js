@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.181';
+const APP_VER='0.36.182';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -283,6 +283,13 @@ function assertDayOpen(s,date,what){
  warn('اليوم '+fdate(d)+' اتقفل — ممنوع تسجيل '+(what||'حركة')+' عليه. سجّلها في يوم مفتوح، أو خلّي المدير يفتح «'+LOCKED_POST_LBL+'».','اليوم مقفول');
  return {ok:false,date:d}}
 const invTotal=o=>Math.max(0,r2(invSub(o)-(+o.disc||0)-(o.ctOff?0:(+o.ctDisc||0))+(+o.vat||0)));
+/* 0.36.182: اسم البرنامج والشعار قابلين للتعديل من الإعدادات */
+const bkPrefix=()=>{const n=String(brandOf()).replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,'-').slice(0,40)||'nahhas';return n+'-backup-'};
+const brandOf=s=>String(((s||store()).cfg||{}).appName||((s||store()).cfg||{}).name||'مستشفى النحاس التخصصي').trim();
+const logoOf=s=>String(((s||store()).cfg||{}).logo||'img/nh-shield.png');
+function applyBrand(){try{const s=store();document.title=brandOf(s)+' — إدارة';
+ const lg=document.querySelector('.inv-logo');if(lg)lg.src=logoOf(s);
+ const b=document.getElementById('brand');if(b)b.textContent=brandOf(s);}catch(e){}}
 const vatCfg=s=>({on:!!(s.cfg&&s.cfg.vat&&s.cfg.vat.on),rate:Math.max(0,Math.min(100,+((s.cfg&&s.cfg.vat&&s.cfg.vat.rate)||0)))});
 /* 0.36.179: قيد الإهلاك الشهري اختياري — مقفول افتراضيًا ومش بيغيّر أي شاشة وهو مقفول */
 const depCfg=s=>({on:!!(s.cfg&&s.cfg.dep&&s.cfg.dep.on)});
@@ -425,7 +432,7 @@ function uiGet(){let s=NH.state();
 function brandMode(on){try{
  const b=document.getElementById('brand'),lg=document.querySelector('.blogo'),sm=document.querySelector('.btxt small'),fi=document.querySelector('link[rel="icon"]'),who=document.querySelector('.who');
  if(on){if(b)b.textContent='إعدادات النظام';if(sm){sm.textContent='';sm.style.display='none'}if(lg){lg.src='img/gama-logo.svg';lg.classList.add('blogo-wide')}if(who)who.style.display='none';if(fi)fi.href='img/gama-icon-32.png';document.title='GAMA SOLUTIONS — إعدادات النظام'}
- else{if(b)b.textContent='مستشفى النحاس التخصصي';if(sm){sm.textContent='EL NAHAS SPECIALIZED HOSPITAL';sm.style.display=''}if(lg){lg.src='img/icon-192.png';lg.classList.remove('blogo-wide')}if(who)who.style.display='';if(fi)fi.href='img/favicon.png';document.title='مستشفى النحاس التخصصي — إدارة'}
+ else{if(b)b.textContent='مستشفى النحاس التخصصي';if(sm){sm.textContent='EL NAHAS SPECIALIZED HOSPITAL';sm.style.display=''}if(lg){lg.src=logoOf(store());lg.classList.remove('blogo-wide')}if(who)who.style.display='';if(fi)fi.href='img/favicon.png';document.title='مستشفى النحاس التخصصي — إدارة'}
 }catch(e){}}
 function applyUI(u){u=u||uiGet();
  const t=THEMES[u.theme]||THEMES.nahhas,r=document.documentElement.style,dark=!!u.dark;
@@ -517,7 +524,7 @@ const PRINT={
   const ln=[c.address].filter(Boolean).join(' — ');
   const ph=[c.phone,c.landline].filter(Boolean).join(' — ');
   const reg=[c.cr?'س.ت '+c.cr:'',c.tax?'ب.ض '+c.tax:''].filter(Boolean).join(' — ');
-  return '<div class=inv-top><img src="img/icon-192.png" alt="" class=inv-logo><div class=inv-co><b>'+esc(c.name||'')+'</b>'
+  return '<div class=inv-top><img src="'+esc(c.logo||'img/nh-shield.png')+'" alt="" class=inv-logo><div class=inv-co><b>'+esc(c.name||'')+'</b>'
    +'<div class=inv-en>EL NAHAS SPECIALIZED HOSPITAL</div>'
    +(ln?'<div>'+esc(ln)+'</div>':'')
    +(ph?'<div dir=ltr>'+esc(ph)+'</div>':'')
@@ -755,7 +762,7 @@ window.quickBackup=async()=>{
    users:{ver:1,users:us.users.map(u=>{const c=Object.assign({},u);delete c.hash;delete c.salt;return c})}};
   const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
   const d=new Date(),p2=n=>String(n).padStart(2,'0');
-  const name='nahhas-backup-'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'-'+p2(d.getHours())+p2(d.getMinutes())+'.json';
+  const name=bkPrefix()+(d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'-'+p2(d.getHours())+p2(d.getMinutes()))+'.json';
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},2500);
   toast('اتنزلت نسخة احتياطية على جهازك: '+name);
@@ -6623,7 +6630,7 @@ function ctCardHTML(s,m,side){
   +'<div class=cb-l>ساري حتى <b dir=ltr>'+esc(m.end||'—')+'</b></div>'
   +'<div class=cb-l>تليفون: <span dir=ltr>'+esc(c.phone||'—')+'</span> · '+esc(c.address||'')+'</div>'
   +'<div class=cb-sg>توقيع العضو</div></div>';
- return '<div class="mcard front '+L.c+'"><div class=cf-top><img src="img/icon-192.png" class=cf-logo><div class=cf-co><b>'+esc(c.name||'مستشفى النحاس التخصصي')+'</b><small>EL NAHAS SPECIALIZED HOSPITAL</small></div></div>'
+ return '<div class="mcard front '+L.c+'"><div class=cf-top><img src="'+esc(logoOf(store()))+'" class=cf-logo><div class=cf-co><b>'+esc(c.name||'مستشفى النحاس التخصصي')+'</b><small>EL NAHAS SPECIALIZED HOSPITAL</small></div></div>'
   +'<div class=cf-band style="background:'+col+'"><span class="cf-bd '+L.bd+'"></span>'+esc(_tn||'عضوية')+'</div>'
   +'<div class=cf-body><div class=cf-txt><div class=cf-nm>'+esc(m.name)+'</div>'
   +'<div class="cf-no" dir=ltr>'+esc(m.cardNo||ctCardNoFor(s,m))+'</div>'
@@ -8104,7 +8111,8 @@ function helpFabScroll(){
   },{passive:true});
  }catch(e){}
 }
-function render(){applyUI();try{const _s0=store();const _c1=orSeed(_s0);const _c2=ordMigrate(_s0)>0;const _c3=radSeed(_s0)>0;if(_c1||_c2||_c3)save(_s0)}catch(e){}try{setTimeout(helpFabScroll,0)}catch(e){}
+function render(){
+ try{applyBrand()}catch(e){}applyUI();try{const _s0=store();const _c1=orSeed(_s0);const _c2=ordMigrate(_s0)>0;const _c3=radSeed(_s0)>0;if(_c1||_c2||_c3)save(_s0)}catch(e){}try{setTimeout(helpFabScroll,0)}catch(e){}
  try{sessionStorage.removeItem('nh.rl')}catch(e){}
  try{const hh='#'+encodeURIComponent(route);if(!nhPop&&location.hash!==hh)history.replaceState({nh:route},'',hh)}catch(e){}
  const u=curUser();if(!u)return;
@@ -8146,7 +8154,7 @@ function render(){applyUI();try{const _s0=store();const _c1=orSeed(_s0);const _c
  const _mn=document.querySelector('.mnu');if(_mn)_mn.innerHTML=ICO.menu;
  const _dr=document.getElementById('drawer');
  if(_dr){const _rl=(u.role==='dev'?GAMA_NAME:(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||'')));
-  _dr.innerHTML='<div class=dr-top><img src="'+(u.role==='dev'?'img/gama-icon.svg':'img/icon-192.png')+'" alt="" class=dr-logo><div class=dr-id><b>'+(u.role==='dev'?GAMA_NAME:'مستشفى النحاس التخصصي')+'</b><div class=dr-sub>'+esc(u.role==='dev'?'إعدادات النظام':_rl)+' · v'+APP_VER+'</div></div>'
+  _dr.innerHTML='<div class=dr-top><img src="'+(u.role==='dev'?'img/gama-icon.svg':esc(logoOf(store())))+'" alt="" class=dr-logo><div class=dr-id><b>'+(u.role==='dev'?GAMA_NAME:'مستشفى النحاس التخصصي')+'</b><div class=dr-sub>'+esc(u.role==='dev'?'إعدادات النظام':_rl)+' · v'+APP_VER+'</div></div>'
   +'<button class="dr-x" onclick="drClose()">'+ICO.close+'</button></div>'
   +'<div class=dr-me>'+esc(u.name||u.u)+'</div>'
   +'<div class=dr-list>'+(canPage('devset')?'<button class="dr-item '+(pageOf(route)==='devset'?'on':'')+'" onclick="drGo(\'devset\')"><span>GAMA SOLUTIONS</span></button>':'')+(canPage('today')?'<button class="dr-item '+(pageOf(route)==='today'?'on':'')+'" onclick="drGo(\'today\')">'+ICO.home+'<span>الرئيسية</span></button>':'')
@@ -11615,7 +11623,7 @@ function VRepMonth(){const s=store(),m=repMonth;
  const svc={};for(const v of s.invoices){if(!inR(v.date))continue;for(const it of v.items){svc[it.name]=svc[it.name]||{qty:0,amt:0};svc[it.name].qty+=+it.qty||0;svc[it.name].amt=r2(svc[it.name].amt+(+it.price||0)*(+it.qty||0))}}
  const c=s.cfg;
  return '<div class=crumb><a href="#" onclick="go(\'reports\');return false">← التقارير</a></div>'
- +'<div class=inv><div class=inv-top><img src="img/icon-192.png" alt="" class=inv-logo><div class=inv-co><b>'+esc(c.name||'')+'</b><div>تقرير من '+fdate(rF)+' إلى '+fdate(rT)+'</div></div></div>'
+ +'<div class=inv><div class=inv-top><img src="'+esc(logoOf(store()))+'" alt="" class=inv-logo><div class=inv-co><b>'+esc(c.name||'')+'</b><div>تقرير من '+fdate(rF)+' إلى '+fdate(rT)+'</div></div></div>'
  +'<table class=inv-tbl><tr><th>اليوم</th><th>فواتير</th><th>المبيعات</th><th>مرتجعات</th><th>التحصيل</th><th>المصاريف</th><th>الصافي</th></tr>'
  +rows.map(([d,v])=>'<tr><td>'+fdate(d)+'</td><td>'+v.inv+'</td><td>'+num(v.sales)+'</td><td>'+num(v.ret||0)+'</td><td>'+num(v.coll)+'</td><td>'+num(v.exp)+'</td><td>'+num(v.coll-v.exp)+'</td></tr>').join('')
  +'<tr class=grandrow><td><b>الإجمالي</b></td><td><b>'+T.inv+'</b></td><td><b>'+num(T.sales)+'</b></td><td><b>'+num(T.ret||0)+'</b></td><td><b>'+num(T.coll)+'</b></td><td><b>'+num(T.exp)+'</b></td><td><b>'+num(T.coll-T.exp)+'</b></td></tr></table>'
@@ -12543,6 +12551,11 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<h3>🏥 بيانات المستشفى (بتظهر في الفواتير والتقارير)</h3>'
  +'<form class=fcard onsubmit="cfgSave(event)">'
  +'<label>اسم المستشفى<input name=name value="'+esc(c.name||'')+'" required></label>'
+ +'<label>اسم البرنامج (اللي يظهر على الأيقونة وعنوان النافذة)<input name=appName value="'+esc(c.appName||'')+'" placeholder="برنامج المستشفى"></label>'
+ +'<div class=panel2 style="margin:6px 0"><b>شعار المستشفى</b><div class=hint>بيظهر في الطباعة وفي رأس البرنامج. صورة PNG أو JPG أقل من ٣٠٠ كيلو.</div>'
+ +'<div style="display:flex;align-items:center;gap:10px;margin-top:6px"><img id=logoPrev src="'+esc(c.logo||'img/icon-192.png')+'" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid #E2E8F0">'
+ +'<label class="filebtn" for=logoFile>📁 اختيار صورة</label><input type=file id=logoFile accept="image/png,image/jpeg" onchange="logoPick(event)" style="position:absolute;width:1px;height:1px;opacity:0">'
+ +'<button class="add sm grey" type=button onclick="logoClear()">مسح الشعار</button></div></div>'
  +'<label>العنوان<input name=address value="'+esc(c.address||'')+'"></label>'
  +'<label>تليفون / موبايل<input name=phone value="'+esc(c.phone||'')+'" dir=ltr></label>'
  +'<label>أرضي<input name=landline value="'+esc(c.landline||'')+'" dir=ltr></label>'
@@ -12670,9 +12683,23 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  h+=(window.cloudPanel?cloudPanel():'');
  return h}
 window.cfgSave=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),s=store();
- for(const k of['name','address','phone','landline','cr','tax','footer'])s.cfg[k]=String(f[k]||'').trim();
+ for(const k of['name','address','phone','landline','cr','tax','footer','appName'])s.cfg[k]=String(f[k]||'').trim();
  s.cfg.invno=Math.max(1,+f.invno||1);s.cfg.fileno=Math.max(1,+f.fileno||1);
- save(s);const b=document.getElementById('brand');if(b)b.textContent=s.cfg.name||'مستشفى النحاس التخصصي';toast('تم الحفظ ✅');render()};
+ if(window.__logoDraft!=null){s.cfg.logo=window.__logoDraft||'';window.__logoDraft=null}
+ save(s);applyBrand();
+ AUD('edit','هوية البرنامج',0,'اسم البرنامج: '+(s.cfg.appName||'—')+(s.cfg.logo?' · الشعار اتغير':''));
+ /* 0.36.182: الاختصارات على الديسكتوب وStart Menu بتتحدث بالاسم الجديد */
+ try{ if(updIsServer()) fetch('/api/brand',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({appName:s.cfg.appName||'',hospital:s.cfg.name||'',logo:!!s.cfg.logo})}).then(r=>r.json()).then(j=>{
+     if(j&&j.ok)toast('الاختصارات اتحدثت بالاسم الجديد');}).catch(()=>{}); }catch(err){}
+ toast('تم الحفظ ✅');render()};
+/* الشعار: صورة صغيرة تتخزن مع الإعدادات (حد ٣٠٠ كيلو) */
+window.logoPick=ev=>{const f=(ev.target.files||[])[0];if(!f)return;
+ if(f.size>300*1024)return warn('اللوجو لازم يكون أقل من ٣٠٠ كيلوبايت — اضغط الصورة الأول.','اللوجو كبير');
+ const r=new FileReader();r.onload=()=>{window.__logoDraft=String(r.result||'');
+  const pv=document.getElementById('logoPrev');if(pv)pv.src=window.__logoDraft;
+  toast('اللوجو اتجهّز — اضغط «حفظ البيانات»')};r.readAsDataURL(f)};
+window.logoClear=()=>{window.__logoDraft='';const pv=document.getElementById('logoPrev');if(pv)pv.src='img/icon-192.png';toast('اللوجو هيتشال بعد الحفظ')};
 /* 0.36.120: العيادة بتتربط بقسم — التقارير تجمع الاتنين */
 window.clDept=(id,v)=>{if(!isAdmin())return toast('صلاحية مدير');
  const s=store(),cl=(s.clinics||[]).find(x=>+x.id===+id);if(!cl)return;
