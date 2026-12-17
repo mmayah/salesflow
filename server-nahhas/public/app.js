@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.183';
+const APP_VER='0.36.184';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -243,6 +243,7 @@ const save=s=>{
   if(s.audit.length>3000)s.audit=s.audit.slice(-3000)}
  save0(s);
  try{TXBASE=txSig()}catch(e){}
+ try{applyBrand()}catch(e){}
  return true};
 
 /* ===== مساعدات البيانات ===== */
@@ -528,7 +529,7 @@ const PRINT={
   const ln=[c.address].filter(Boolean).join(' — ');
   const ph=[c.phone,c.landline].filter(Boolean).join(' — ');
   const reg=[c.cr?'س.ت '+c.cr:'',c.tax?'ب.ض '+c.tax:''].filter(Boolean).join(' — ');
-  return '<div class=inv-top><img src="'+esc(c.logo||'img/nh-shield.png')+'" alt="" class=inv-logo><div class=inv-co><b>'+esc(c.name||'')+'</b>'
+  return '<div class=inv-top><img src="'+esc(c.logo||'img/nh-shield.png')+'" alt="" class=inv-logo><div class=inv-co><b>'+esc(brandOf())+'</b>'
    +'<div class=inv-en>'+esc(brandEnOf())+'</div>'
    +(ln?'<div>'+esc(ln)+'</div>':'')
    +(ph?'<div dir=ltr>'+esc(ph)+'</div>':'')
@@ -8008,7 +8009,7 @@ window.printAtt=()=>{const s=store(),t=TODAY(),today=(s.att||[]).filter(a=>a.dat
  w.document.close()};
 
 /* 0.36.103: وصف قصير لكل شاشة يظهر في كروت القسم */
-const SCREEN_DESC={patients:'ملفات المرضى والبحث والتحميل',queue:'قائمة الانتظار العيادات والمواعيد',inpatient:'التنويم والأسرّة والإخلاء',board:'خريطة الغرف وحالتها',nursing:'التمريض والعلامات الحيوية',er:'استقبال الطوارئ',or:'جدول العمليات',orders:'طلبات المعمل والأشعة',lab:'الفحوصات والنتائج',incubators:'الحضانات',morgue:'المشرحة',meals:'المطبخ والوجبات',units:'الهيكل التنظيمي',hr:'ملفات الموظفين',honor:'لوحة الشرف',att:'الحضور والانصراف',shifts:'الورديات',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',payroll:'كشف المرتبات',invoices:'الفواتير والتحصيل',insurance:'الشركات والتأمين',claims:'المطالبات',banks:'الخزينة والبنوك',petty:'العهد النثرية',custody:'عهد الموظفين',accounts:'شجرة الحسابات والدفتر',ct:'العضويات والعقود',mkt:'التسويق والافتتاح',stock:'المخزون والأصناف',stkloc:'أماكن التخزين',pharmacy:'الصيدلية والروشتات',materials:'المشتريات وأوامر الشراء',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',calibration:'معايرة الأجهزة',ambulance:'الإسعاف',quality:'مؤشرات الجودة والملاحظات',infection:'ترصد العدوى',reports:'التقارير',kpi:'مؤشرات التشغيل',settings:'إعدادات البرنامج',devset:'GAMA SOLUTIONS'};
+const SCREEN_DESC={patients:'ملفات المرضى والبحث والتحميل',queue:'قائمة الانتظار العيادات والمواعيد',inpatient:'التنويم والأسرّة والإخلاء',board:'خريطة الغرف وحالتها',nursing:'التمريض والعلامات الحيوية',er:'استقبال الطوارئ',or:'جدول العمليات',orders:'طلبات المعمل والأشعة',lab:'الفحوصات والنتائج',incubators:'الحضانات',morgue:'المشرحة',meals:'المطبخ والوجبات',units:'الهيكل التنظيمي',hr:'ملفات الموظفين',honor:'لوحة الشرف',att:'الحضور والانصراف',shifts:'الورديات',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',payroll:'كشف المرتبات',invoices:'الفواتير والتحصيل',insurance:'الشركات والتأمين',claims:'المطالبات',banks:'الخزينة والبنوك',petty:'العهد النثرية',custody:'عهد الموظفين',accounts:'شجرة الحسابات والدفتر',ct:'العضويات والعقود',mkt:'التسويق والافتتاح',stock:'المخزون والأصناف',stkloc:'أماكن التخزين',pharmacy:'الصيدلية والروشتات',materials:'المشتريات وأوامر الشراء',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',calibration:'معايرة الأجهزة',ambulance:'الإسعاف',quality:'مؤشرات الجودة والملاحظات',infection:'ترصد العدوى',reports:'التقارير',kpi:'مؤشرات التشغيل',settings:'إعدادات البرنامج',devset:'GAMA SOLUTIONS',mods:'فتح وقفل الوحدات الاختيارية',follow:'متابعة المرضى',activity:'مركز النشاط',incidents:'سجل الحوادث',chat:'الشات الداخلي',docs:'مكتبة المستندات',suppliers:'الموردين وكشوفهم',stkloc:'أماكن التخزين',mkt:'التسويق والافتتاح',today:'الرئيسية والملخص اليومي'};
 function emptyBox(icon,title,hint){return '<div class=empty><div class=eic>'+icon+'</div><b>'+esc(title)+'</b>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</div>'}
 function VGroup(k){
  const g=GROUPS.find(x=>x.k===k); if(!g)return '<div class=panel><p class=hint>القسم غير موجود.</p></div>';
@@ -8044,18 +8045,21 @@ window.qkClose=()=>{const el=document.getElementById('qk');if(el){el.className='
 window.qkRun=q=>{
  const out=document.getElementById('qk-r');if(!out)return;
  const t=String(q||'').trim().toLowerCase();
- const rows=[];
- if(!t||'شاشات'.indexOf(t)>=0){
-  Object.keys(TABS).forEach(k=>{if(!canPage(k))return;
-   const nm=String(TABS[k]||k),ds=String((typeof SCREEN_DESC!=='undefined'&&SCREEN_DESC[k])||'');
-   if(!t||nm.toLowerCase().indexOf(t)>=0||ds.toLowerCase().indexOf(t)>=0)
-    rows.push({t:nm,s:ds||'شاشة',go:k,ic:'▦'})})}
+ const rows=[],scRows=[];
+ /* 0.36.184: الفهرس بيعرض كل الشاشات، والبحث بيلاقي أي جزء من اسم الشاشة أو وصفها أو مفتاحها */
+ const allScr=!t||'شاشات'.indexOf(t)>=0||'فهرس'.indexOf(t)>=0||'الشاشات'.indexOf(t)>=0;
+ Object.keys(TABS).forEach(k=>{if(!canPage(k))return;
+  const nm=String(TABS[k]||k),ds=String((typeof SCREEN_DESC!=='undefined'&&SCREEN_DESC[k])||'');
+  if(allScr||nm.toLowerCase().indexOf(t)>=0||ds.toLowerCase().indexOf(t)>=0||String(k).toLowerCase().indexOf(t)>=0)
+   scRows.push({t:nm,s:ds||'شاشة',go:k,ic:'▦'})});
+ rows.push.apply(rows,scRows);
  if(t.length>=1){
   const s=store(),ps=(s.patients||[]).filter(p=>!p.deleted).filter(p=>{
    const q2=String(p.name||'').toLowerCase(),no=String(p.no||''),ph=String(p.phone||'');
    return q2.indexOf(t)>=0||no.indexOf(t)>=0||ph.indexOf(t)>=0}).slice(0,8);
   ps.forEach(p=>rows.push({t:p.name,s:'ملف '+String(p.no||'')+(p.phone?' · '+p.phone:''),go:'patient-'+p.id,ic:'👤'}))}
- out.innerHTML=rows.length?rows.slice(0,14).map(r=>'<div class=qk-row onclick="qkClose();go(\''+r.go+'\')"><span class=qk-ic>'+r.ic+'</span>'
+ out.innerHTML=rows.length?(scRows.length?'<div class=qk-row style="cursor:default"><span class=qk-s>'+scRows.length+' شاشة</span></div>':'')
+  +rows.map(r=>'<div class=qk-row onclick="qkClose();go(\''+r.go+'\')"><span class=qk-ic>'+r.ic+'</span>'
   +'<span class=qk-t>'+esc(r.t)+'</span><span class=qk-s>'+esc(r.s)+'</span></div>').join('')
   :'<div class=qk-row><span class=qk-s>مفيش نتيجة</span></div>'};
 let route='today',lastRoute=null;
@@ -15641,7 +15645,7 @@ function bandHTML(pid,forPrint){const s=store(),p=pat(s,pid);
   ['القسم/السرير',a?(dept+' · '+bed):'غير منوّم'],['الهاتف',p.phone||'—'],['التاريخ',fdate(TODAY())]];
  const agx=(age(p.birth)?age(p.birth)+' سنة':'')+' · '+esc(p.sex||'')+' · '+fdate(TODAY());
  const band='<div class=wband>'
-  +'<div class=wb-l><div class=wb-co>'+esc(c.name||'')+'</div><div class=wb-en>'+esc(brandEnOf())+'</div>'
+  +'<div class=wb-l><div class=wb-co>'+esc(brandOf())+'</div><div class=wb-en>'+esc(brandEnOf())+'</div>'
   +'<div class=wb-nm>'+esc(p.name)+'</div>'
   +'<div class=wb-ln>ملف <b>'+esc(p.no||'')+'</b>'+(a?' · '+esc(dept)+' · سرير '+esc(bed):'')+'</div>'
   +'<div class=wb-ln>'+agx+'</div></div>'
