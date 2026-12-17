@@ -39,16 +39,13 @@ namespace ElNahas
             return "http://localhost:" + Port + "/";
         }
 
-        /// <summary>0.36.188: لو العنوان اللي في الملف مش بيرد، بندور على السيرفر في المدى 8080-8090</summary>
+        /// <summary>0.36.188r: البورت واحد بس (8080). مفيش تدوير على مدى بورتات —
+        /// لو العنوان مش بيرد، بنجرّب localhost:8080 وخلاص، ونقول السبب للمستخدم.</summary>
         public static string Discover(string preferred)
         {
             if (Alive(preferred)) return preferred;
-            for (int p = Port; p <= Port + 10; p++)
-            {
-                var u = "http://localhost:" + p + "/";
-                if (u == preferred) continue;
-                if (Alive(u)) return u;
-            }
+            var local = "http://localhost:" + Port + "/";
+            if (local != preferred && Alive(local)) return local;
             return preferred;
         }
 
@@ -112,11 +109,49 @@ namespace ElNahas
             catch { return ""; }
         }
 
+        public static string FailReason = "";
+
+        /// <summary>سبب فشل مكتوب من السيرفر نفسه بعد ما بدأنا ننتظر (مش سبب قديم مني)</summary>
+        private static string FreshServerError(DateTime since)
+        {
+            try
+            {
+                var srv = ServerExe();
+                if (string.IsNullOrEmpty(srv)) return "";
+                var f = Path.Combine(Path.GetDirectoryName(srv), "data", "last-error.txt");
+                if (!File.Exists(f)) return "";
+                if (File.GetLastWriteTime(f) < since.AddSeconds(-1)) return "";
+                var t = File.ReadAllText(f).Trim();
+                var i = t.IndexOf(' ');
+                var msg = i > 0 ? t.Substring(i + 1).Trim() : t;
+                return msg.Length > 400 ? msg.Substring(0, 400) : msg;
+            }
+            catch { return ""; }
+        }
+
         public static async System.Threading.Tasks.Task<bool> EnsureServer(string url)
         {
+            FailReason = "";
             if (Alive(url)) return true;
             var srv = ServerExe();
-            if (string.IsNullOrEmpty(srv)) return false;
+            if (string.IsNullOrEmpty(srv))
+            {
+                FailReason = "ملف السيرفر (ElNahas-Server.exe) مش موجود جنب البرنامج.";
+                return false;
+            }
+            /* ملف السيرفر المفروض يكون كبير (~100 ميجا). لو صغير يبقى التثبيت ما كملش
+               (غالبًا نسخة قديمة كانت شغالة ومنعت الكتابة فوق الملف). */
+            try
+            {
+                var sz = new FileInfo(srv).Length;
+                if (sz < 20L * 1024 * 1024)
+                {
+                    FailReason = "ملف السيرفر ناقص (" + (sz / 1048576) + " ميجا بس) — التثبيت ما كملش. شغّل ملف التثبيت تاني.";
+                    return false;
+                }
+            }
+            catch { }
+            var started = DateTime.Now;
             try
             {
                 var psi = new System.Diagnostics.ProcessStartInfo(srv, "--no-open --service")
@@ -127,14 +162,21 @@ namespace ElNahas
                 };
                 System.Diagnostics.Process.Start(psi);
             }
-            catch { return false; }
-            /* بنستنى لحد ٢٥ ثانية — السيرفر بيفتح القاعدة ويكتب ملفاته */
-            for (int i = 0; i < 50; i++)
+            catch (Exception ex)
             {
-                await System.Threading.Tasks.Task.Delay(500);
-                var u = Discover(url);
-                if (Alive(u)) return true;
+                FailReason = "مقدرتش أشغّل ملف السيرفر: " + ex.Message;
+                return false;
             }
+            /* بنستنى ٢٤ ثانية بالكتير — وأول ما السيرفر يكتب سبب فشل، بنقف فورًا ونعرضه */
+            for (int i = 0; i < 60; i++)
+            {
+                await System.Threading.Tasks.Task.Delay(400);
+                if (Alive(url)) return true;
+                var why = FreshServerError(started);
+                if (!string.IsNullOrEmpty(why)) { FailReason = why; return false; }
+            }
+            var last = LastServerError();
+            if (!string.IsNullOrEmpty(last)) FailReason = last;
             return false;
         }
 
@@ -181,7 +223,7 @@ namespace ElNahas
             };
             var sub = new Label
             {
-                Text = "اتأكد إن جهاز السيرفر شغال ومفتوح على الشبكة. بندور على: " + _url + " (وكمان 8080-8090)",
+                Text = "اتأكد إن جهاز السيرفر شغال ومفتوح على الشبكة. العنوان: " + _url,
                 Font = new Font("Segoe UI", 11F),
                 ForeColor = Color.FromArgb(70, 85, 105),
                 TextAlign = ContentAlignment.MiddleCenter,
@@ -268,7 +310,7 @@ namespace ElNahas
                         var srvPath = Program.ServerExe();
                         _msg.Text = "مفيش اتصال بالسيرفر";
                         ShowOffline();
-                        var _why = Program.LastServerError();
+                        var _why = !string.IsNullOrEmpty(Program.FailReason) ? Program.FailReason : Program.LastServerError();
                         MessageBox.Show(
                             (string.IsNullOrEmpty(_why)
                                 ? "السيرفر مش شغال ومقدرتش أشغّله.\n\n" +
