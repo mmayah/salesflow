@@ -16,6 +16,15 @@ await send('Emulation.setDeviceMetricsOverride',{width:1100,height:900,deviceSca
 await send('Page.navigate',{url:'http://demo.github.io:8099/nahhas/'});await sleep(4500);
 let pass=0,fail=0;const ok=(c,t)=>{if(c){pass++;console.log('✔ '+t)}else{fail++;console.log('✖ '+t)}};
 
+/* ٠) 0.36.186: كل ملف SVG للوجو تحت ٣٠ كيلو ومفيهوش خط مضمّن */
+const IMG='/tmp/repo/docs/nahhas/img';
+for(const fn of ['gama-logo.svg','gama-logo-white.svg','gama-icon.svg']){
+ const fp=path.join(IMG,fn);const sz=fs.statSync(fp).size;const body=fs.readFileSync(fp,'utf8');
+ ok(sz<30*1024,fn+' تحت ٣٠ كيلو ('+(sz/1024).toFixed(1)+' كيلو)');
+ ok(body.indexOf('base64')<0,fn+' مفيهوش خط مضمّن base64');
+ ok(body.indexOf('<text')<0,fn+' النص متحول لمسارات (مفيش <text>)');
+}
+
 /* ١) الملفات موجودة والأفقي (577×148) */
 const f=await ev(`(async()=>{const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r({w:i.naturalWidth,h:i.naturalHeight});i.onerror=()=>r(null);i.src=src});
  const a=await load('img/gama-logo.svg'),b=await load('img/gama-logo-white.svg');
