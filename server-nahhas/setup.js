@@ -11,7 +11,27 @@ const SNAP = __dirname;                       /* جوّه الـpkg: مجلد ا
 const TARGET_DEF = 'C:\\ElNahas';
 const PORT = 8080;
 
-function log(m) { try { console.log(m); } catch (_) { } }
+/* 0.36.188i: سجل دائم من أول سطر — النافذة ممكن تقفل في أي لحظة، والسبب لازم يفضل مكتوب */
+const LOGFILE = (() => {
+  const cands = [];
+  try { if (process.env.LOCALAPPDATA) cands.push(path.join(process.env.LOCALAPPDATA, 'ElNahas')); } catch (_) { }
+  try { cands.push(require('os').tmpdir()); } catch (_) { }
+  for (const d of cands) { try { fs.mkdirSync(d, { recursive: true }); return path.join(d, 'setup-log.txt'); } catch (_) { } }
+  return null;
+})();
+function log(m) {
+  const line = String(m);
+  try { console.log(line); } catch (_) { }
+  try { if (LOGFILE) fs.appendFileSync(LOGFILE, '[' + new Date().toISOString() + '] ' + line + '\r\n'); } catch (_) { }
+}
+async function holdWindow() {
+  try {
+    if (!process.stdin || !process.stdin.isTTY) return;
+    if (process.argv.includes('--silent')) return;
+    await ask('اضغط Enter للخروج', '');
+  } catch (_) { }
+}
+function logReset() { try { if (LOGFILE) fs.writeFileSync(LOGFILE, ''); } catch (_) { } }
 
 function argVal(name, def) {
   const a = process.argv.find(x => x.startsWith('--' + name + '='));
@@ -96,17 +116,25 @@ function isElevated() {
     return true;
   } catch (e) { return false; }
 }
-/* 0.36.188: نرفع نفسنا بطلب موافقة إدارية، ونرجّع true لو العملية الجديدة اتشغلت */
+/* 0.36.188i: نرفع نفسنا بطلب موافقة إدارية. بترجّع {ok, code} — ok=false يعني الطلب اترفض
+   أو ما اتفتحش، وساعتها بنكمّل بصلاحيات عادية بدل ما نقفل بصمت. */
 function elevateSelf() {
   try {
     const exe = process.execPath;
-    const args = process.argv.slice(1).filter(a => a !== '--no-elevate');
-    const list = args.map(a => "'" + String(a).replace(/'/g, "''") + "'").join(',');
-    const cmd = 'Start-Process -FilePath ' + "'" + String(exe).replace(/'/g, "''") + "'" +
-      (list ? ' -ArgumentList ' + list : '') + ' -Verb RunAs';
-    ps(cmd, { show: true, quiet: true, timeout: 60000 });
-    return true;
-  } catch (e) { return false; }
+    const args = process.argv.slice(1)
+      .filter(a => a !== '--no-elevate')
+      .filter(a => !/snapshot/i.test(a))
+      .filter(a => !/^--apply-exe$/.test(a));
+    if (!args.includes('--install')) args.unshift('--install');
+    const q = v => "'" + String(v).replace(/'/g, "''") + "'";
+    const list = args.map(q).join(',');
+    const cmd = 'Start-Process -FilePath ' + q(exe) + (list ? ' -ArgumentList ' + list : '') +
+      ' -Verb RunAs -Wait -PassThru | ForEach-Object { $_.ExitCode }';
+    const out = ps(cmd, { quiet: true, timeout: 1800000 });
+    const code = String(out || '').trim();
+    if (!code) return { ok: false, code: '' };
+    return { ok: true, code: code };
+  } catch (e) { return { ok: false, code: '', err: String(e && e.message) }; }
 }
 
 /* نسخ ملف من لقطة الـEXE (أو من القرص لو شغالين من السورس) */
@@ -172,7 +200,9 @@ async function runInstall() {
   const doExcl = process.argv.includes('--exclude');
   const clientUrl = argVal('client', '');
   const APPNAME = String(argVal('appname', 'برنامج المستشفى')).trim().slice(0, 60) || 'برنامج المستشفى';
+  logReset();
   log('=== El Nahas Hospital — setup ===');
+  log('سجل التثبيت: ' + LOGFILE);
   /* 0.36.188: التثبيت محتاج صلاحيات إدارية (اختصارات · تشغيل تلقائي · فايروول · Defender) */
   const elevated = isElevated();
   if (isWin() && !elevated && !process.argv.includes('--no-elevate')) {
@@ -181,13 +211,17 @@ async function runInstall() {
     log('الويندوز هيسألك دلوقتي «هل تسمح للتطبيق ده يعمل تغييرات؟» — اضغط «نعم».');
     log('لو رفضت، التثبيت هيكمل بس من غير تشغيل تلقائي ومن غير فتح البورت للأجهزة التانية.');
     const relaunched = elevateSelf();
-    if (relaunched) {
+    if (relaunched.ok) {
       log('');
-      log('كمّل التثبيت في النافذة التانية اللي فتحت بصلاحيات إدارية — اقفل النافذة دي.');
+      log('التثبيت اتنفذ في النافذة الإدارية (كود الخروج ' + relaunched.code + ').');
+      log('سجل التثبيت: ' + LOGFILE);
       return 0;
     }
-    log('!! ماقدرتش أطلب الصلاحيات تلقائيًا. اقفل الملف وافتحه بزر اليمين ← «تشغيل كمسؤول».');
-    log('   هكمّل دلوقتي بصلاحيات عادية.');
+    log('');
+    log('!! التثبيت ما اتنفذش بصلاحيات إدارية (الطلب اترفض أو ما ظهرش).');
+    log('   هكمّل دلوقتي بصلاحيات عادية: الملفات والسيرفر هيتظبطوا،');
+    log('   بس الاختصارات والتشغيل التلقائي وفايروول الشبكة ممكن ما يشتغلوش.');
+    log('   لو عايزهم: اقفل البرنامج، وافتح الملف بزر اليمين ← «تشغيل كمسؤول».');
   }
   if (isWin() && elevated) log('الصلاحيات: مسؤول ✓');
   let TARGET = argVal('dir', '');
@@ -416,6 +450,8 @@ async function runInstall() {
   log('');
   log(opened ? '=== تم التثبيت — البرنامج فتح ===' : '=== تم التثبيت — افتح البرنامج من الاختصار على الديسكتوب ===');
   log('العنوان: ' + url);
+  log('سجل التثبيت: ' + LOGFILE);
+  await holdWindow();
   return 0;
 }
 
