@@ -2589,8 +2589,14 @@ function start(port, tries) {
           console.log('\n  البرنامج شغال بالفعل: http://localhost:' + port + '/\n');
           process.exit(0);
         }
-        log('port', port, 'busy (برنامج تاني) - trying', port + 1);
-        start(port + 1, tries + 1);
+        /* 0.36.188q: مفيش زحلقة لبورت تاني. البورت واحد وثابت — إما نسختنا شغالة عليه،
+           أو فيه برنامج تاني واخده وده لازم يبان للمستخدم بدل ما يتوه. */
+        const msg = 'البورت ' + port + ' مشغول ببرنامج تاني (مش برنامج المستشفى) — مش هشتغل على بورت غيره.';
+        log('!! ' + msg);
+        log('   اقفل البرنامج اللي واخد ' + port + ' وشغّل السيرفر تاني، أو غيّر بورت البرنامج التاني.');
+        try { fs.writeFileSync(path.join(DATA, 'last-error.txt'), nowISO() + ' ' + msg + '\n', 'utf8'); } catch (_) { }
+        console.log('\n  ' + msg + '\n');
+        process.exit(3);
       });
     }
     console.error('server start failed:', e.message);

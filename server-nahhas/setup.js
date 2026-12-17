@@ -214,6 +214,66 @@ function walk(dir, base, out) {
   return out;
 }
 
+/* 0.36.188q: قبل ما ننسخ أي ملف — نقفل أي نسخة قديمة شغالة ونشيل أي تشغيل تلقائي قديم.
+   ده اللي عمل «port 8080 busy - trying 8081»: نسخة قديمة كانت واخدة البورت، والجديدة اتزحلقت.
+   كمان الملف المقفول (EXE شغال) مش بيتنسخ فوقه — فالتنضيف لازم يبقى الأول. */
+function stopOldCopies() {
+  const res = { killed: [], tasks: [], startups: [], notes: [] };
+  if (!isWin()) return res;
+  const selfName = path.basename(process.execPath || '').toLowerCase();
+  const names = ['ElNahas-Server.exe', 'ElNahas-Server2.exe', 'ElNahas-Server3.exe', 'Server2.exe', 'ElNahas-Server-Setup.exe']
+    .filter(n => n.toLowerCase() !== selfName);
+  for (const nm of names) {
+    let out = '';
+    try {
+      execFileSync('taskkill', ['/F', '/T', '/IM', nm], { windowsHide: true, timeout: 20000, stdio: ['ignore', 'pipe', 'pipe'] });
+      res.killed.push(nm);
+    } catch (e) {
+      out = String((e && (e.stdout || e.stderr || e.message)) || '');
+      if (!/not found|not running|غير موجود|لا يوجد|لم يتم العثور/i.test(out)) res.notes.push(nm + ': ' + out.replace(/\s+/g, ' ').slice(0, 80));
+    }
+  }
+  /* نافذة العميل القديمة (اسمها مختلف عن المثبّت) */
+  if (selfName !== 'elnahas.exe') {
+    try { execFileSync('taskkill', ['/F', '/IM', 'ElNahas.exe'], { windowsHide: true, timeout: 15000, stdio: 'ignore' }); res.killed.push('ElNahas.exe'); } catch (_) { }
+  }
+  /* مهام تشغيل تلقائي قديمة (أسماء من النسخ اللي فاتت) */
+  for (const t of ['ElNahasServer', 'ElNahasServer2', 'ElNahas', 'ElNahasServerTask']) {
+    try { execFileSync('schtasks', ['/End', '/TN', t], { windowsHide: true, timeout: 15000, stdio: 'ignore' }); } catch (_) { }
+    try { execFileSync('schtasks', ['/Delete', '/TN', t, '/F'], { windowsHide: true, timeout: 15000, stdio: 'ignore' }); res.tasks.push(t); } catch (_) { }
+  }
+  /* اختصارات Startup قديمة (Server2 / ElNahas) */
+  const dirs = [];
+  try { if (process.env.APPDATA) dirs.push(path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup')); } catch (_) { }
+  try { if (process.env.ProgramData) dirs.push(path.join(process.env.ProgramData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup')); } catch (_) { }
+  for (const d of dirs) {
+    let ents = [];
+    try { ents = fs.readdirSync(d); } catch (_) { continue; }
+    for (const f of ents) {
+      if (!/\.lnk$/i.test(f)) continue;
+      if (!/(elnahas|server2|النباس|النحاس)/i.test(f)) continue;
+      try { fs.rmSync(path.join(d, f), { force: true }); res.startups.push(f); } catch (_) { }
+    }
+  }
+  return res;
+}
+/* حالة البورت: فاضي / بتاعنا / بتاع برنامج تاني */
+function probePort(port) {
+  return new Promise(resolve => {
+    let done = false;
+    const fin = v => { if (!done) { done = true; resolve(v); } };
+    try {
+      const req = require('http').get({ host: '127.0.0.1', port: port, path: '/api/hello', timeout: 1000 }, r => {
+        let b = ''; r.setEncoding('utf8');
+        r.on('data', d => { b += d; if (b.length > 4000) req.destroy(); });
+        r.on('end', () => { let ours = false; try { const j = JSON.parse(b); ours = !!(j && j.app === 'nahhas-server'); } catch (_) { } fin(ours ? 'ours' : 'other'); });
+      });
+      req.on('timeout', () => { req.destroy(); fin('other'); });
+      req.on('error', e => fin(e && e.code === 'ECONNREFUSED' ? 'free' : 'other'));
+    } catch (_) { fin('other'); }
+  });
+}
+
 async function runInstall() {
   const doExcl = process.argv.includes('--exclude');
   const clientUrl = argVal('client', '');
@@ -242,6 +302,23 @@ async function runInstall() {
     log('   لو عايزهم: اقفل البرنامج، وافتح الملف بزر اليمين ← «تشغيل كمسؤول».');
   }
   if (isWin() && elevated) log('الصلاحيات: مسؤول ✓');
+  /* 0) تنضيف: أي نسخة قديمة شغالة أو تشغيل تلقائي قديم — قبل أي نسخ ملفات */
+  if (isWin()) {
+    log('بشوف فيه نسخة قديمة شغالة...');
+    const cl = stopOldCopies();
+    if (cl.killed.length) log('اتقفلت نسخ شغالة: ' + cl.killed.join(' · '));
+    if (cl.tasks.length) log('اتشالت مهام تشغيل تلقائي قديمة: ' + cl.tasks.join(' · '));
+    if (cl.startups.length) log('اتشالت اختصارات Startup قديمة: ' + cl.startups.join(' · '));
+    for (const n of cl.notes) log('ملاحظة: ' + n);
+    await new Promise(r => setTimeout(r, 700));
+    const st = await probePort(PORT);
+    if (st === 'free') log('البورت ' + PORT + ' فاضي ✓');
+    else if (st === 'ours') log('لسه فيه نسخة من البرنامج على ' + PORT + ' — هحاول أقفلها تاني.');
+    else {
+      log('!! البورت ' + PORT + ' مشغول ببرنامج تاني (مش برنامج المستشفى).');
+      log('   البرنامج مش بيشتغل على بورت تاني — اقفل البرنامج اللي واخد ' + PORT + ' الأول.');
+    }
+  }
   let TARGET = argVal('dir', '');
   if (!TARGET) {
     log('مجلد التثبيت الافتراضي: ' + TARGET_DEF);

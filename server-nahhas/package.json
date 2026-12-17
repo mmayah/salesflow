@@ -21,7 +21,11 @@
       "icon.ico",
       "rcedit.exe",
       "client/**/*",
-      "*.cmd"
+      "*.cmd",
+      "wintask.js",
+      "setup.js",
+      "dpapi.js",
+      "selfupdate.js"
     ]
   }
 }

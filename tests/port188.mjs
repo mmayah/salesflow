@@ -20,8 +20,10 @@ const P0=19500+Math.floor(Math.random()*300);
 const url=p=>'http://127.0.0.1:'+p;
 function startServer(port){
   const ch=spawn(process.execPath,['server.js','--port='+port,'--no-open'],{cwd:DIR,stdio:['ignore','pipe','pipe']});
-  let out='';ch.stdout.on('data',d=>out+=d);ch.stderr.on('data',d=>out+=d);
-  return {ch,out:()=>out};
+  let out='',code=null;
+  ch.stdout.on('data',d=>out+=d);ch.stderr.on('data',d=>out+=d);
+  const done=new Promise(r=>ch.on('close',c=>{code=c;r(out)}));
+  return {ch,out:()=>out,done:()=>done,code:()=>code};
 }
 async function up(port){for(let i=0;i<80;i++){try{const r=await fetch(url(port)+'/api/hello');if(r.ok)return await r.json()}catch(e){}await sleep(200)}return null}
 
@@ -53,16 +55,18 @@ ok(none===null,'(٣) waitServer بيرجع null لما مفيش سيرفر في 
 try{A.ch.kill('SIGKILL')}catch(e){}
 await sleep(600);
 
-/* (٤) بورت مشغول ببرنامج تاني → السيرفر ياخد اللي بعده ويكتبه */
+/* (٤) 0.36.188q: بورت مشغول ببرنامج تاني → مفيش زحلقة، خروج بكود 3 ورسالة واضحة */
 const blocker=net.createServer(()=>{});await new Promise(r=>blocker.listen(P0,'0.0.0.0',r));
 const C=startServer(P0);
-let helloC=null;
-for(let i=0;i<80;i++){try{const r=await fetch(url(P0+1)+'/api/hello');if(r.ok){helloC=await r.json();break}}catch(e){}await sleep(200)}
-ok(!!helloC,'(٤) السيرفر أخد البورت اللي بعده ('+(P0+1)+') لما '+P0+' كان مشغول ببرنامج تاني');
-await sleep(400);
-const uf2=fs.readFileSync(ufile,'utf8');
-ok(uf2.indexOf(':'+(P0+1))>=0,'(٤) server-url.txt اتحدث للبورت الجديد ('+uf2.trim()+')');
-try{C.ch.kill('SIGKILL')}catch(e){}
+const cOut=await C.done();
+ok(C.code()===3,'(٤) السيرفر خرج بكود 3 بدل ما ياخد بورت تاني ('+C.code()+')');
+ok(/مشغول ببرنامج تاني|بورت غيره/.test(cOut),'(٤) وقال إن البورت مشغول ببرنامج تاني');
+let slid=false;
+for(let i=1;i<=3;i++){try{const r=await fetch(url(P0+i)+'/api/hello');if(r.ok)slid=true}catch(e){}}
+ok(slid===false,'(٤) مفيش أي نسخة على البورتات اللي بعدها');
+let errTxt='';
+try{errTxt=fs.readFileSync(path.join(DIR,'data','last-error.txt'),'utf8')}catch(e){}
+ok(/مشغول ببرنامج تاني/.test(errTxt),'(٤) الخطأ متسجل في data/last-error.txt');
 try{blocker.close()}catch(e){}
 
 console.log('\n===== فحص البورت 0.36.188: '+pass+' نجح · '+fail+' فشل =====');
