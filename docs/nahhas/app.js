@@ -559,11 +559,11 @@ const PRINT={
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot||('طُبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
   /* 0.36.83: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
-  try{const _head=PRINT.head()+(o.title?'<div class=doc-runhead>'+esc(o.title)+'</div>':'');
+  try{const _head=PRINT.head();
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>';
   return h},
- wrapDoc(h,title){try{const _head=PRINT.head()+(title?'<div class=doc-runhead>'+esc(title)+'</div>':'');
+ wrapDoc(h,title){try{const _head=PRINT.head();
   return '<div class="inv doc"><table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table></div>'}catch(e){return h}},
  bar(back){return '<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
   +(back?'<button class="add sm grey" onclick="go(\''+back+'\')">رجوع</button>':'')+'</div>'},
