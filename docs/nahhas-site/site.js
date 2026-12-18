@@ -500,8 +500,10 @@
     if (!er) { bar.hidden = true; return; }
     bar.hidden = false;
     document.body.classList.add('has-er');
-    $('#erTxt').textContent = 'على مدار الساعة — ' + ar(h.erPhone);
-    $('#erCall').href = 'tel:' + er;
+    $('#erTxt').textContent = 'على مدار الساعة';
+    var ec = $('#erCall');
+    ec.href = 'tel:' + er;
+    ec.innerHTML = '<span class="i-phone" aria-hidden="true"></span> طوارئ ' + ar(h.erPhone);
   }
   function renderFab() {
     var h = D.hospital || {};
