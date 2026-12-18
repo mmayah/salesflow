@@ -158,11 +158,10 @@ function makeSite(d) {
         name: String(cfg.name || 'مستشفى النحاس التخصصي'),
         nameEn: 'EL NAHAS SPECIALIZED HOSPITAL',
         address: String(cfg.address || ''),
-        /* الرقم على موقع عام لازم يكون متسجل صريح: إما من إعدادات الموقع، أو رقم المستشفى
-           لو المدير غيّره من الإعدادات الافتراضية. غير كده مفيش رقم خالص. */
-        phone: String(c.phone || ((String(cfg.phone || '').trim() && String(cfg.phone).trim() !== FACTORY_PHONE) ? String(cfg.phone).trim() : '')),
+        /* نفس حقل الترويسة المطبوعة بالحرف: cfg.phone وإلا cfg.landline — مفيش رقم ثابت في الكود */
+        phone: String(cfg.phone || cfg.landline || ''),
         landline: String(cfg.landline || ''),
-        whatsapp: String(c.whatsapp || c.phone || ((String(cfg.phone || '').trim() && String(cfg.phone).trim() !== FACTORY_PHONE) ? String(cfg.phone).trim() : '')),
+        whatsapp: String(cfg.phone || cfg.landline || ''),
         email: String(c.email || ''),
         cr: String(cfg.cr || ''),
         tax: String(cfg.tax || ''),
