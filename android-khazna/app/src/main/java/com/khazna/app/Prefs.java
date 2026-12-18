@@ -16,6 +16,7 @@ public final class Prefs {
     private static final String K_AUTO = "auto_lock";
     private static final String K_APPS = "protected_apps";
     private static final String K_PINLEN = "pin_len";
+    private static final String K_SKIN = "skin";
 
     public static final String DEFAULT_PIN = "1234";
 
@@ -43,6 +44,15 @@ public final class Prefs {
 
     public static void setPin(Context c, String pin) {
         sp(c).edit().putString(K_PIN, hash(pin)).putInt(K_PINLEN, pin.length()).apply();
+    }
+
+    public static String skin(Context c) {
+        String s = sp(c).getString(K_SKIN, Skins.NOTES);
+        return s == null ? Skins.NOTES : s;
+    }
+
+    public static void setSkin(Context c, String skin) {
+        sp(c).edit().putString(K_SKIN, skin).apply();
     }
 
     public static int pinLength(Context c) {

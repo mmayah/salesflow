@@ -16,4 +16,14 @@
     <color name="lock_bg">#0B1014</color>
     <color name="lock_key">#1B232C</color>
     <color name="lock_dim">#94A3AD</color>
+    <color name="w_sky">#1D4E89</color>
+    <color name="w_sky2">#2E6FA7</color>
+    <color name="w_card">#25FFFFFF</color>
+    <color name="w_text">#FFFFFF</color>
+    <color name="w_dim">#D6E4F0</color>
+    <color name="cal_sel">#12A594</color>
+    <color name="ic_notes_bg">#FFF3E0</color>
+    <color name="ic_calc_bg">#12232B</color>
+    <color name="ic_weather_bg">#1D4E89</color>
+    <color name="ic_calendar_bg">#0E2A47</color>
 </resources>

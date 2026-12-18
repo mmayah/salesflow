@@ -8,6 +8,8 @@ import android.provider.Settings;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -93,6 +95,7 @@ public class SettingsActivity extends Activity {
         } catch (Exception ignored) {
         }
         versionText.setText(getString(R.string.version_label, version));
+        buildSkinRows();
     }
 
     @Override
@@ -102,6 +105,29 @@ public class SettingsActivity extends Activity {
         countText.setText(getString(R.string.apps_count, String.valueOf(n)));
         stylePerm(btnAccessibility, isAccessibilityOn());
         stylePerm(btnNotif, isNotificationAccessOn());
+    }
+
+    private void buildSkinRows() {
+        LinearLayout box = (LinearLayout) findViewById(R.id.skinList);
+        if (box == null) return;
+        box.removeAllViews();
+        final String current = Prefs.skin(this);
+        for (final String key : Skins.KEYS) {
+            View row = getLayoutInflater().inflate(R.layout.row_skin, box, false);
+            ((ImageView) row.findViewById(R.id.skinIcon)).setImageResource(Skins.iconRes(key));
+            ((TextView) row.findViewById(R.id.skinName)).setText(Skins.labelRes(key));
+            row.findViewById(R.id.skinCheck).setVisibility(
+                    key.equals(current) ? View.VISIBLE : View.INVISIBLE);
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Skins.apply(SettingsActivity.this, key);
+                    buildSkinRows();
+                    Toast.makeText(SettingsActivity.this, R.string.skin_changed, Toast.LENGTH_SHORT).show();
+                }
+            });
+            box.addView(row);
+        }
     }
 
     private void stylePerm(Button b, boolean on) {

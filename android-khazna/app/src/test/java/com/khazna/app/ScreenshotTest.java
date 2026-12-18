@@ -80,6 +80,38 @@ public class ScreenshotTest {
     }
 
     @Test
+    public void notes() throws Exception {
+        java.util.List<Notes.Note> list = new java.util.ArrayList<Notes.Note>();
+        String[][] seed = {{"تليفون السنتر", "رقم السنتر الجديد"}, {"بضاعة الصيدلية", "مطلوب اوردر بيتادين وشاش"},
+                {"فكرة للشغل", "اعرض على د. احمد الخطة الجديدة"}};
+        for (String[] row : seed) {
+            Notes.Note n = new Notes.Note();
+            n.title = row[0];
+            n.body = row[1];
+            n.ts = System.currentTimeMillis();
+            list.add(n);
+        }
+        Notes.save(context, list);
+        try (ActivityController<NotesActivity> c = Robolectric.buildActivity(NotesActivity.class).setup()) {
+            shoot(c.get(), "notes");
+        }
+    }
+
+    @Test
+    public void weather() throws Exception {
+        try (ActivityController<WeatherActivity> c = Robolectric.buildActivity(WeatherActivity.class).setup()) {
+            shoot(c.get(), "weather");
+        }
+    }
+
+    @Test
+    public void calendar() throws Exception {
+        try (ActivityController<CalendarActivity> c = Robolectric.buildActivity(CalendarActivity.class).setup()) {
+            shoot(c.get(), "calendar");
+        }
+    }
+
+    @Test
     public void settings() throws Exception {
         try (ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             shoot(c.get(), "settings");

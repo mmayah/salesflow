@@ -22,6 +22,7 @@ public class CalculatorActivity extends Activity implements View.OnClickListener
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Skins.ensure(this);
         setContentView(R.layout.activity_calculator);
         display = (TextView) findViewById(R.id.display);
         for (int id : KEYS) {

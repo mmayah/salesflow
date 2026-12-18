@@ -17,6 +17,13 @@
         <item name="android:colorAccent">@color/teal</item>
     </style>
 
+    <style name="Theme.Khazna.Weather" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/w_sky</item>
+        <item name="android:statusBarColor">@color/w_sky</item>
+        <item name="android:navigationBarColor">@color/w_sky</item>
+        <item name="android:colorAccent">@color/white</item>
+    </style>
+
     <style name="Theme.Khazna.Lock" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/lock_bg</item>
         <item name="android:statusBarColor">@color/lock_bg</item>
