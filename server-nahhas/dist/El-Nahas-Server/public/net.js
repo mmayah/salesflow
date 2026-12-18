@@ -18,7 +18,7 @@
   var saveT = null, retryT = null, pollT = null, booted = false;
 
   /* ---------- أدوات ---------- */
-  var ARRS = ['patients', 'appts', 'invoices', 'pays', 'items', 'moves', 'expenses', 'closings', 'clinics', 'doctors', 'services', 'govs', 'departments', 'ors', 'beds', 'admissions', 'er', 'surgeries', 'orders', 'suppliers', 'purchases', 'employees', 'att', 'payrolls', 'payers', 'compPays', 'prepays', 'refunds', 'returns', 'charges', 'insPays', 'apprReq', 'assets', 'petty', 'pettyTx', 'quality', 'attPunch', 'auths', 'shiftAssign', 'shiftSwap', 'honor', 'locations', 'disposals', 'purInv', 'maintOrders', 'shareholders', 'shAcc', 'shDiv', 'shareTx', 'bmMembers', 'bmMeetings', 'bmActs', 'jobDesc', 'nursingCalls', 'shifts'];
+  var ARRS = ['patients', 'appts', 'invoices', 'pays', 'items', 'moves', 'expenses', 'closings', 'clinics', 'doctors', 'services', 'govs', 'departments', 'ors', 'beds', 'admissions', 'er', 'surgeries', 'orders', 'suppliers', 'purchases', 'employees', 'att', 'payrolls', 'payers', 'compPays', 'prepays', 'refunds', 'returns', 'charges', 'insPays', 'apprReq', 'assets', 'petty', 'pettyTx', 'quality', 'attPunch', 'auths', 'shiftAssign', 'shiftSwap', 'honor', 'locations', 'disposals', 'purInv', 'maintOrders', 'shareholders', 'shAcc', 'shDiv', 'shareTx', 'bmMembers', 'bmMeetings', 'bmActs', 'jobDesc', 'nursingCalls', 'shifts', 'eiDocs'];
   function colls() { try { return ARR; } catch (e) { return ARRS; } }
   var WRITABLE;   /* 0.36.130: من /api/state — undefined = لسه ما وصلتش (مفيش إرسال)، null = مدير (كل حاجة) */
   function uid() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('') + Date.now().toString(36); }
@@ -646,6 +646,12 @@
       catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; }
     },
 
+    /* 0.36.197: توليد UUID للفاتورة الإلكترونية — السيرفر هو اللي بيقرر، والجهاز بياخد نتيجته */
+    eiIssue: async function (inv, serial) {
+      return await req('/api/ei/issue', { method: 'POST', body: JSON.stringify({ inv: +inv, serial: String(serial || '') }) });
+    },
+    /* 0.36.197: سحب فوري بعد عملية على السيرفر عشان الشاشة تعرض الحقيقة */
+    refresh: async function () { return await pull(true); },
     login: async function (u, p) {
       try {
         /* 0.36.83: بصمة جهاز ثابتة (مش IP) للحد الأقصى 14 جهاز وللحجب والطرد */

@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.196';
+const APP_VER='0.36.197';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -93,7 +93,7 @@ function emptyState(){return{
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
  patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],poRecvs:[],rfqs:[],rfqQuotes:[],preqs:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],prepays:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','orCats','orOps','docRates','docPays','docSettles','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','assetCounts','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap','shareholders','shAcc','shDiv','shareTx','bmMembers','bmMeetings','bmActs','jobDesc','nursingCalls','shifts'];
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','orCats','orOps','docRates','docPays','docSettles','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','assetCounts','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap','shareholders','shAcc','shDiv','shareTx','bmMembers','bmMeetings','bmActs','jobDesc','nursingCalls','shifts','eiDocs'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة بتتشال من الذاكرة وبتتحفظ في s._del
    لأجل تتزامن مع السيرفر وترجع بالاستعادة، بدون ما تظهر في أي شاشة. */
 const SNAP={};
@@ -178,6 +178,7 @@ function store(){let s=NH.state();
  return s}
 function _prepSave(s){
  try{NH_DIRTY=false}catch(e){}
+ try{if(s.eiDocs&&!Array.isArray(s.eiDocs)){const o=s.eiDocs;s.eiDocs=Object.keys(o).map(k=>Object.assign({id:+k||0,inv:+k||0},o[k]||{}))}}catch(e){}
  const now=Date.now();
  for(const t of ARR){
   if(!SNAP[t])SNAP[t]={};
@@ -18084,9 +18085,17 @@ const eiCfg=s=>{const c=((s.cfg||{}).ei)||{};const _ht=String(((s.cfg||{}).tax)|
  activity:String(c.activity||''),branch:String(c.branch||''),address:String(c.address||''),
  regNo:String(c.regNo||''),env:String(c.env||'test')}};
 const eiReady=s=>{const c=eiCfg(s);return !!(c.taxNo&&c.name&&c.activity)};
-const eiDocs=s=>(s.eiDocs||{});
-const eiOf=(s,id)=>eiDocs(s)[String(id)]||{};
-function eiSet(s,id,patch){s.eiDocs=s.eiDocs||{};const k=String(id);s.eiDocs[k]=Object.assign({},s.eiDocs[k]||{},patch);return s.eiDocs[k]}
+/* 0.36.197: eiDocs بقت مجموعة سجلات متزامنة (مصفوفة) زي pays — مش كائن محلي بيتطير مع الـRefresh */
+const eiDocs=s=>{
+ if(Array.isArray(s.eiDocs))return s.eiDocs;
+ const o=(s.eiDocs&&typeof s.eiDocs==='object')?s.eiDocs:{};
+ const arr=Object.keys(o).map(k=>Object.assign({id:+k||0,inv:+k||0},o[k]||{}));
+ s.eiDocs=arr;return arr};
+const eiOf=(s,id)=>{try{return eiDocs(s).find(d=>+d.inv===+id)||{}}catch(e){return {}}};
+function eiSet(s,id,patch){
+ const arr=eiDocs(s);let d=arr.find(x=>+x.inv===+id);
+ if(!d){d={id:nid(s,'eiDocs'),inv:+id};arr.push(d)}
+ Object.assign(d,patch);return d}
 const eiNet=v=>r2(invSub(v)-(+v.disc||0)-(+v.ctDisc||0));
 const eiTot=v=>r2(eiNet(v)+(+v.vat||0));
 function eiUuid(){
@@ -18172,8 +18181,20 @@ window.eiIssue=async id=>{
  const s=store(),v=(s.invoices||[]).find(x=>+x.id===+id);if(!v)return;
  if(!eiReady(s))return warn('كمّل إعدادات المنظومة الأول (الرقم الضريبي واسم النشاط وكود النشاط)','الإعدادات ناقصة');
  const d=eiOf(s,v.id);
- if(d.uuid)return toast('الفاتورة دي ليها UUID بالفعل');
+ if(d.uuid)return toast('الفاتورة دي ليها UUID بالفعل — '+String(d.uuid).slice(0,8)+'…');
  const serial='NH-'+String(v.date||TODAY()).slice(0,4)+'-'+String(v.no||v.id).padStart(5,'0');
+ /* 0.36.197: على السيرفر، التوليد قراره هو — جهازين مستحيل يولّدوا رقمين لنفس الفاتورة */
+ if(window.NH&&typeof NH.eiIssue==='function'){
+  try{
+   const r=await NH.eiIssue(+v.id,serial);
+   if(typeof NH.refresh==='function'){try{await NH.refresh()}catch(e){}}
+   if(r&&r.already){render();return warn('الفاتورة دي ليها UUID بالفعل — '+String((r.rec&&r.rec.uuid)||'').slice(0,8)+'…<br><small>اتولّد على جهاز تاني — الرقم نفسه هو المعتمد.</small>','متولّدة بالفعل')}
+   AUD('add','فاتورة إلكترونية',v.id,'توليد UUID للفاتورة #'+(v.no||v.id)+' — تسلسل '+((r&&r.rec&&r.rec.serial)||serial));
+   render();return toast('اتولّد UUID');
+  }catch(e){
+   return warn((e&&e.body&&(e.body.error||e.body.msg))||(e&&e.message)||'مش عارف أولّد UUID','خطأ');
+  }
+ }
  const uuid=eiUuid();
  eiSet(s,v.id,{uuid:uuid,serial:serial,issuedAt:new Date().toISOString()});
  AUD('add','فاتورة إلكترونية',v.id,'توليد UUID للفاتورة #'+(v.no||v.id)+' — تسلسل '+serial);

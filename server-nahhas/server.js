@@ -788,6 +788,7 @@ const COLL_PAGES = {
   shAcc: ['shareholders', 'accounts'],
   shDiv: ['shareholders', 'accounts'],
   shareTx: ['shareholders', 'capital'],
+  eiDocs: ['einvoice', 'invoices'],
   bmMembers: ['boardmtg'],
   bmMeetings: ['boardmtg'],
   bmActs: ['boardmtg'],
@@ -2165,6 +2166,22 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     const incoming = {};
     for (const coll in (b.ops || {})) for (const r of b.ops[coll]) if (r && r.id != null) incoming[coll + ':' + (+r.id)] = JSON.stringify(r);
     const ins = b.newIds || {};
+    /* 0.36.197: الفاتورة الإلكترونية — ممنوع UUID مكرر أو رقمين عالميين لنفس الفاتورة */
+    for (const r of (b.ops && b.ops.eiDocs) || []) {
+      if (!r || r.id == null || !r.uuid) continue;
+      const _ei = st("SELECT id,json FROM rec WHERE coll='eiDocs'").all();
+      for (const x of _ei) {
+        if (+x.id === +r.id) continue;
+        let o; try { o = JSON.parse(x.json); } catch (_) { continue; }
+        if (o.uuid && String(o.uuid) === String(r.uuid)) {
+          try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyEiDup', JSON.stringify({ uuid: r.uuid, id: +x.id })); } catch (_) { }
+          return send(res, 409, { ok: false, error: 'UUID مكرر — الرقم ده مسجل لفاتورة تانية', guard: 'eiDup', uuid: o.uuid });
+        }
+        if (o.uuid && +o.inv === +r.inv) {
+          return send(res, 409, { ok: false, error: 'الفاتورة ليها UUID بالفعل — ' + o.uuid, guard: 'eiDup', uuid: o.uuid, serial: o.serial || '' });
+        }
+      }
+    }
     /* 0.36.196: إقفال اليوم من جهازين = إقفالة واحدة — رسالة واضحة برقم الإقفالة الأولى (حتى لو نفس الـid) */
     for (const r of (b.ops && b.ops.closings) || []) {
       if (!r || r.id == null || r.canceled) continue;
@@ -2328,6 +2345,31 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     return send(res, 200, out);
   }
 
+  /* 0.36.197: توليد UUID للفاتورة الإلكترونية قرار السيرفر — جهازين مستحيل يولّدوا رقمين لنفس الفاتورة */
+  if (p === '/api/ei/issue' && m === 'POST') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'الفاتورة الإلكترونية للمدير والمطور بس' });
+    const b = await readBody(req);
+    const inv = +b.inv || 0;
+    if (!inv) return send(res, 400, { ok: false, error: 'رقم الفاتورة ناقص' });
+    const all = st("SELECT id,json FROM rec WHERE coll='eiDocs'").all().map(x => { let o = {}; try { o = JSON.parse(x.json); } catch (_) { } return { id: +x.id, o: o }; });
+    const has = all.find(x => +x.o.inv === inv && x.o.uuid);
+    if (has) return send(res, 200, { ok: true, already: true, rec: has.o });
+    const serial = String(b.serial || ('NH-' + ymd().slice(0, 4) + '-' + String(inv).padStart(5, '0'))).slice(0, 40);
+    const rec = { id: (Math.max(0, ...all.map(x => x.id)) + 1), inv: inv, uuid: crypto.randomUUID(), serial: serial, issuedAt: nowISO(), issuedBy: (a.u && a.u.u) || '' };
+    try {
+      tx(() => {
+        const dup = st("SELECT id,json FROM rec WHERE coll='eiDocs'").all().map(x => { let o = {}; try { o = JSON.parse(x.json); } catch (_) { } return o; }).find(o => +o.inv === inv && o.uuid);
+        if (dup) { const e = new Error('الفاتورة ليها UUID بالفعل'); e.eiDup = dup; throw e; }
+        st('INSERT INTO rec(coll,id,json) VALUES(?,?,?)').run('eiDocs', rec.id, JSON.stringify(rec));
+        bumpVer();
+        st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'eiIssue', JSON.stringify({ inv: inv, uuid: rec.uuid, serial: serial }));
+      });
+    } catch (e) {
+      if (e && e.eiDup) return send(res, 200, { ok: true, already: true, rec: e.eiDup });
+      return send(res, 500, { ok: false, error: e.message });
+    }
+    return send(res, 200, { ok: true, rec: rec, version: getVer() });
+  }
   if (p === '/api/verify' && m === 'POST') {
     const b = await readBody(req);
     const row = st('SELECT json FROM users WHERE u=?').get(a.u.u);
