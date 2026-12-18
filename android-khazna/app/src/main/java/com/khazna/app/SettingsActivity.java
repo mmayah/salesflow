@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -14,9 +15,9 @@ import android.widget.Toast;
 public class SettingsActivity extends Activity {
 
     private TextView countText;
-    private TextView accStatus;
-    private TextView notifStatus;
     private TextView versionText;
+    private Button btnAccessibility;
+    private Button btnNotif;
     private Switch swBio;
     private Switch swAuto;
 
@@ -26,12 +27,18 @@ public class SettingsActivity extends Activity {
         setContentView(R.layout.activity_settings);
 
         countText = (TextView) findViewById(R.id.countText);
-        accStatus = (TextView) findViewById(R.id.accStatus);
-        notifStatus = (TextView) findViewById(R.id.notifStatus);
         versionText = (TextView) findViewById(R.id.versionText);
+        btnAccessibility = (Button) findViewById(R.id.btnAccessibility);
+        btnNotif = (Button) findViewById(R.id.btnNotif);
         swBio = (Switch) findViewById(R.id.swBio);
         swAuto = (Switch) findViewById(R.id.swAuto);
 
+        findViewById(R.id.btnBack).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
         findViewById(R.id.rowPin).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -93,12 +100,14 @@ public class SettingsActivity extends Activity {
         super.onResume();
         int n = Prefs.protectedApps(this).size();
         countText.setText(getString(R.string.apps_count, String.valueOf(n)));
-        boolean acc = isAccessibilityOn();
-        accStatus.setText(acc ? R.string.on : R.string.off);
-        accStatus.setTextColor(getColor(acc ? R.color.teal : R.color.danger));
-        boolean notif = isNotificationAccessOn();
-        notifStatus.setText(notif ? R.string.on : R.string.off);
-        notifStatus.setTextColor(getColor(notif ? R.color.teal : R.color.danger));
+        stylePerm(btnAccessibility, isAccessibilityOn());
+        stylePerm(btnNotif, isNotificationAccessOn());
+    }
+
+    private void stylePerm(Button b, boolean on) {
+        if (b == null) return;
+        b.setText(on ? R.string.on : R.string.enable);
+        b.setTextColor(getColor(on ? R.color.text_dim : R.color.teal));
     }
 
     private boolean isAccessibilityOn() {

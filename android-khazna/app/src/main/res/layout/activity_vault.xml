@@ -39,17 +39,38 @@
             android:textSize="24sp" />
     </LinearLayout>
 
-    <TextView
+    <LinearLayout
         android:id="@+id/emptyHint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:lineSpacingExtra="6dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
         android:padding="30dp"
-        android:text="@string/vault_empty"
-        android:textColor="@color/text_dim"
-        android:textSize="15sp"
-        android:visibility="gone" />
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:lineSpacingExtra="6dp"
+            android:text="@string/vault_empty"
+            android:textColor="@color/text_dim"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/btnPick"
+            style="@style/RowBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@color/teal"
+            android:paddingLeft="22dp"
+            android:paddingRight="22dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:text="@string/picker_title"
+            android:textColor="@color/white" />
+    </LinearLayout>
 
     <ListView
         android:id="@+id/list"

@@ -20,7 +20,7 @@ import java.util.List;
 public class VaultActivity extends Activity {
 
     private ListView list;
-    private TextView emptyHint;
+    private View emptyHint;
     private final List<AppEntry> items = new ArrayList<AppEntry>();
 
     @Override
@@ -28,7 +28,13 @@ public class VaultActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_vault);
         list = (ListView) findViewById(R.id.list);
-        emptyHint = (TextView) findViewById(R.id.emptyHint);
+        emptyHint = (View) findViewById(R.id.emptyHint);
+        findViewById(R.id.btnPick).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(VaultActivity.this, AppPickerActivity.class));
+            }
+        });
         findViewById(R.id.btnSettings).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
