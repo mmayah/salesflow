@@ -8873,6 +8873,25 @@ window.ctNewPick=async()=>{if(!canAct('expense'))return noPerm('expense');
  const p=ps.find(x=>(x.name+(x.no?' — '+x.no:'')+(x.phone?' — '+x.phone:''))===pick);
  if(p)return ctAddForPatient(+p.id)};
 
+/* 0.36.192: قايمة المرضى كمستند A4 نضيف — مفيش أزرار ولا عدادات شاشة ولا عمود إجراءات */
+window.printPatients=()=>{
+ const s=store(),q=patQ.trim().toLowerCase();
+ let list=(s.patients||[]).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));
+ const _docOnly=!!curDocId();
+ if(_docOnly&&!patQ.trim())list=list.filter(p=>patOfDoc(s,p.id));
+ if(patGov)list=list.filter(p=>p.gov===patGov);
+ if(patMarkaz)list=list.filter(p=>p.markaz===patMarkaz);
+ if(patSubsOnly)list=list.filter(p=>{const m=(s.subs||[]).find(x=>!x.deleted&&+x.patient===+p.id&&ctStatus(x)!=='canceled');return !!m});
+ if(q)list=list.filter(p=>[p.name,p.phone,p.nid,p.no].some(x=>String(x||'').toLowerCase().includes(q)));
+ const due=p=>{try{return r2(patTotalDue(s,p.id)||0)}catch(e){return 0}};
+ const rows=list.map(p=>[esc(p.no||''),esc(p.name||''),esc(p.phone||''),esc(age(p.birth)||''),esc(locTxt(p)),due(p)?num(due(p)):'—']);
+ const tot=r2(list.reduce((t,p)=>t+due(p),0));
+ const flt=[patGov?('المحافظة: '+patGov):'',patMarkaz?('المركز: '+patMarkaz):'',patQ?('بحث: '+patQ):'',patSubsOnly?'العضويات السارية بس':''].filter(Boolean);
+ accPrint(PRINT.doc({title:'قايمة المرضى',sub:'كشف رسمي بأسماء المرضى وأرصدتهم',
+  meta:['التاريخ: '+fdate(TODAY()),'عدد المرضى: '+num(list.length)].concat(flt.length?[flt.join(' · ')]:[]),
+  body:rows.length?PRINT.tbl(['رقم الملف','الاسم','التليفون','السن','المنطقة','عليه'],[].concat(rows)):'<p class=hint>مفيش مرضى مطابقين للفلتر.</p>',
+  totals:[{k:'عدد المرضى',v:list.length},{k:'إجمالي المستحق عليهم',v:tot,grand:true}],
+  signs:moneySigns('موظف الاستقبال',['مدير المستشفى: (توقيع)'])}),'قايمة المرضى')};
 function VPatients(){const s=store();
  if(window.__patTab==='ct')return VPatMemberships(s);
  const q=patQ.trim().toLowerCase();
@@ -8893,11 +8912,14 @@ function VPatients(){const s=store();
  const _ctE=_ctL.filter(x=>['expired','canceled'].includes(ctStatus(x))).length;
  let h='<div class=tseg style="margin-bottom:8px">'
   +'<button class="on" onclick="patTabGo(\'\')">المرضى ('+s.patients.length+')</button>'
-  +'<button onclick="patTabGo(\'ct\')">العضويات</button></div>'
-  +'<div class=ctsum><span class="cs ok"><b>'+_ctA+'</b> سارية</span>'
-  +'<span class="cs warn"><b>'+_ctP+'</b> بانتظار السداد</span>'
-  +'<span class="cs due"><b>'+_ctD+'</b> عليها متبقي</span>'
-  +'<span class="cs over"><b>'+_ctE+'</b> منتهية</span></div>'
+  +'<button onclick="patTabGo(\'ct\')">العضويات</button>'
+  +'<button class="noprint" onclick="printPatients()">'+ICO.printer+' طباعة A4</button></div>'
+  /* 0.36.192: الكارت الصفري مش بيظهر — ورقة رسمية بأصفار بتوهم إن مفيش شغل */
+  +((_ctA+_ctP+_ctD+_ctE)?'<div class=ctsum>'
+    +(_ctA?'<span class="cs ok"><b>'+_ctA+'</b> سارية</span>':'')
+    +(_ctP?'<span class="cs warn"><b>'+_ctP+'</b> بانتظار السداد</span>':'')
+    +(_ctD?'<span class="cs due"><b>'+_ctD+'</b> عليها متبقي</span>':'')
+    +(_ctE?'<span class="cs over"><b>'+_ctE+'</b> منتهية</span>':'')+'</div>':'')
   +'<div class=mtop>'+(canAct('patientEdit')?'<button class=add onclick="go(\'patient-new\')">➕ مريض جديد</button>':'')+'</div>';
  h+='<div class=filters><input placeholder="🔍 بحث بالاسم أو التليفون أو رقم الملف أو رقم العضوية" value="'+esc(patQ)+'" oninput="patSearch(this.value)">'
   +'<button class="add sm '+(patSubsOnly?'on2':'grey')+'" onclick="patToggleSubs()" title="'+(patSubsOnly?'مفعّل — بيعرض المشتركين بس':'مقفول — بيعرض كل المرضى')+'">🎫 '
@@ -17073,8 +17095,10 @@ function VShareholders(){
   +'<p class=hint>رأس المال هنا هو الأسهم بس. فلوس المساهم اللي بتيجي كقرض بتتسجل في <b>حسابه الجاري</b> — التزام على المستشفى مش رأس مال. النسب محسوبة من إجمالي الأسهم، ومجموعها ١٠٠٪ دايمًا.</p>';
  h+='<div class=cards><div class=card><small>المساهمين</small><b>'+b.rows.length+'</b></div>'
   +'<div class=card><small>إجمالي الأسهم</small><b>'+num(b.tot)+'</b></div>'
-  +'<div class=card><small>رأس المال (اسمي = الأسهم × '+num(b.nominal)+')</small><b>'+num(r2((+b.tot||0)*(+b.nominal||0)))+'</b>'
-  +(Math.abs(r2((+b.tot||0)*(+b.nominal||0))-(+bp.br.cap||0))>0.01?'<div class=hint>دفتر الأستاذ فيه '+num(bp.br.cap)+' — الفرق '+num(r2((+b.tot||0)*(+b.nominal||0))-(+bp.br.cap||0))+'</div>':'')+'</div>'
+  +((+b.nominal||0)>0
+    ?'<div class=card><small>رأس المال الاسمي</small><b>'+num(r2((+b.tot||0)*(+b.nominal||0)))+'</b>'
+     +(Math.abs(r2((+b.tot||0)*(+b.nominal||0))-(+bp.br.cap||0))>0.01?'<div class=hint>دفتر الأستاذ فيه '+num(bp.br.cap)+'</div>':'')+'</div>'
+    :'<div class=card><small>رأس المال الاسمي</small><b class=hint>غير محددة</b></div>')
   +'<div class=card><small>علاوة الإصدار</small><b>'+num(bp.br.prem)+'</b></div>'
   +'<div class=card><small>المدفوع فعليًا للمساهمين</small><b>'+num(b.paid)+'</b></div>'
   +'<div class=card><small>سعر السهم الحالي</small><b>'+num(b.price)+'</b></div>'
@@ -17529,13 +17553,19 @@ window.printShSet=()=>{
   signs:moneySigns('المحاسب',['مدير المستشفى: (توقيع)'])}),'إعدادات المساهمين')};
 window.printShReg=()=>{
  const s=store(),b=shBook(s),bp=shBookPerShare(s,TODAY());
+ /* 0.36.192: ورقة من غير بيانات مابتطبعش أصفار — سطر واحد بيقول الحقيقة */
+ if(!b.rows.length){
+  return accPrint(PRINT.doc({title:'سجل المساهمين والأسهم',sub:s.cfg.name,
+   meta:['تاريخ التقرير: '+fdate(TODAY())],
+   body:'<p style="font-size:13px;margin:14px 0">لا يوجد مساهمون مسجلون.</p>',
+   signs:moneySigns('المحاسب',['مدير المستشفى: (توقيع)'])}),'سجل المساهمين')}
  const rows=b.rows.map(r=>[esc(r.sh.name||''),fdate(r.sh.date),num(r.sh.price0||0),num(r.shares),num(r.pct)+'%',num(r.paid),num(r.bal)]);
  accPrint(PRINT.doc({title:'سجل المساهمين والأسهم',sub:s.cfg.name,
   meta:['تاريخ التقرير: '+fdate(TODAY()),'الموظف: '+(curName()||'—'),'سعر السهم الحالي: '+num(b.price)+' ج'],
   body:PRINT.tbl(['المساهم','تاريخ الدخول','سعر السهم وقت الدخول','الأسهم','نسبة الملكية','المدفوع (ج)','الحساب الجاري (ج)'],rows)
    +'<div style="margin-top:8px;font-size:12px">النسب محسوبة من إجمالي الأسهم، ومجموعها ١٠٠٪. الحساب الجاري = قروض المساهم للمستشفى (التزام) وليس رأس مال.</div>',
   totals:[{k:'عدد المساهمين',v:b.rows.length},{k:'إجمالي الأسهم',v:b.tot},
-   {k:'رأس المال (اسمي = الأسهم × '+num(b.nominal)+')',v:r2((+b.tot||0)*(+b.nominal||0))},{k:'علاوة الإصدار',v:bp.br.prem},
+   ...((+b.nominal||0)>0?[{k:'رأس المال الاسمي',v:r2((+b.tot||0)*(+b.nominal||0))}]:[]),{k:'علاوة الإصدار',v:bp.br.prem},
    {k:'المدفوع فعليًا',v:b.paid},{k:'القيمة الدفترية للسهم (حقوق الملكية ÷ الأسهم)',v:bp.bv,grand:true}],
   signs:moneySigns('المحاسب',['مدير المستشفى: (توقيع)'])}),'سجل المساهمين')};
 window.printShStmt=id=>{
@@ -18476,7 +18506,9 @@ function VReception(){
   +'<button class="add" onclick="go(\'patient-new\')">➕ مريض جديد</button> '
   +'<button class="add" onclick="go(\'queue\')">📋 حجز موعد / قائمة الانتظار</button> '
   +'<button class="add" onclick="go(\'inv-new\')">🧾 فاتورة جديدة</button> '
-  +'<button class="add grey" onclick="go(\'patients\')">🔍 بحث مريض</button></div></div>';
+  +'<button class="add grey" onclick="go(\'patients\')">🔍 بحث مريض</button>'
+  +(canAct('closeDay')?'<button class="add grey" onclick="closeDay()">🧮 إقفال الوردية</button>':'')
+  +'</div></div>';
  const byClinic={};
  appts.forEach(a=>{const c=(s.clinics||[]).find(x=>+x.id===+a.clinic)||{};const k=c.name||'بدون عيادة';byClinic[k]=(byClinic[k]||0)+1});
  h+='<div class=sec><h3>المواعيد النهاردة</h3>'
@@ -18486,7 +18518,7 @@ function VReception(){
     const stt=String(a.status||'');
     return '<tr><td data-l="الوقت">'+esc(a.time||'—')+'</td><td data-l="المريض"><b>'+esc(p.name||'—')+'</b></td>'
     +'<td data-l="العيادة">'+esc(c.name||'—')+'</td>'
-    +'<td data-l="الحالة">'+esc(stt==='done'?'خلص':(stt==='in'?'داخل':((stt==='cancel'||stt==='cancelled')?'ملغي'+(a.cancelReason?' — '+String(a.cancelReason).slice(0,22):''):'مستني')))+'</td>'
+    +'<td data-l="الحالة">'+esc(stt==='done'?'خلص':(stt==='in'?'داخل':(stt==='cancel'?'ملغي':'مستني')))+'</td>'
     +'<td><button class="add sm grey" onclick="go(\'patient-'+a.patient+'\')">الملف</button></td></tr>'}).join('')+'</table>'
    :'<p class=hint>مفيش مواعيد النهاردة.</p>')+'</div>';
  h+='<div class="panel noprint"><button class="add sm grey" onclick="window.print()">'+ICO.printer+' طباعة A4</button></div>';
