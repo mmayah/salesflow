@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/lock_bg"
+    android:gravity="center_horizontal"
+    android:layoutDirection="rtl"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <ImageView
+        android:id="@+id/appIcon"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:layout_marginTop="34dp" />
+
+    <TextView
+        android:id="@+id/appName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:textColor="@color/white"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="@string/lock_subtitle"
+        android:textColor="@color/lock_dim"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/dots"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_marginTop="18dp"
+        android:gravity="center"
+        android:letterSpacing="0.2"
+        android:textColor="@color/teal"
+        android:textSize="26sp" />
+
+    <TextView
+        android:id="@+id/err"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/lock_wrong"
+        android:textColor="@color/danger"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <GridLayout
+        android:layout_width="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="6dp"
+        android:columnCount="3"
+        android:rowCount="4">
+
+        <Button
+            android:id="@+id/k1"
+            style="@style/PinKey"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_row="0"
+            android:layout_column="0"
+            android:layout_margin="7dp"
+            android:text="1" />
+        <Button
+            android:id="@+id/k2"
+            style="@style/PinKey"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_row="0"
+            android:layout_column="1"
+            android:layout_margin="7dp"
+            android:text="2" />
+        <Button
+            android:id="@+id/k3"
+            style="@style/PinKey"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_row="0"
+            android:layout_column="2"
+            android:layout_margin="7dp"
+            android:text="3" />
+        <Button
+            android:id="@+id/k4"
+            style="@style/PinKey"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_row="1"
+            android:layout_column="0"
+            android:layout_margin="7dp"
+            android:text="4" />
+        <Button
+            android:id="@+id/k5"
+            style="@style/PinKey"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_row="1"
+            android:layout_column="1"
+            android:layout_margin="7dp"
+            android:text="5" />
+        <Button
+            android:id="@+id/k6"
+            style="@style/PinKey"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_row="1"
+            android:layout_column="2"
+            android:layout_margin="7dp"
+            android:text="6" />
+        <Button
+            android:id="@+id/k7"
+            style="@style/PinKey"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_row="2"
+            android:layout_column="0"
+            android:layout_margin="7dp"
+            android:text="7" />
+        <Button
+            android:id="@+id/k8"
+            style="@style/PinKey"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_row="2"
+            android:layout_column="1"
+            android:layout_margin="7dp"
+            android:text="8" />
+        <Button
+            android:id="@+id/k9"
+            style="@style/PinKey"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_row="2"
+            android:layout_column="2"
+            android:layout_margin="7dp"
+            android:text="9" />
+        <Button
+            android:id="@+id/kBio"
+            style="@style/PinKey"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_row="3"
+            android:layout_column="0"
+            android:layout_margin="7dp"
+            android:text="بصمة" android:textSize="15sp" />
+        <Button
+            android:id="@+id/k0"
+            style="@style/PinKey"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_row="3"
+            android:layout_column="1"
+            android:layout_margin="7dp"
+            android:text="0" />
+        <Button
+            android:id="@+id/kDel"
+            style="@style/PinKey"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_row="3"
+            android:layout_column="2"
+            android:layout_margin="7dp"
+            android:text="⌫" />
+    </GridLayout>
+</LinearLayout>
