@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.194';
+const APP_VER='0.36.195';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -10414,7 +10414,7 @@ window.invDel=async id=>{if(!canAct('delInv'))return noPerm('delInv');
  AUD('del','فاتورة',v.id,'حذف فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name+' — '+num(invTotal(v))+' ج');
  /* 0.36.194: الفلوس اللي اتقبضت فعلًا ممنوع تختفي بصمت — بنسيب سطر عكس في اليومية */
  const _pays=(s.pays||[]).filter(p=>+p.invoice===+id&&!p.deleted);
- const _sum=r2(_pays.reduce((t,p)=>t+(+p.amt||0),0));
+ const _sum=r2(_pays.reduce((t,p)=>t+(+p.amt||0),0)+(+v.paid||0));
  if(_sum>0){
   s.pays.push({id:nid(s,'pays'),no:'',invoice:+id,amt:r2(-_sum),date:TODAY(),at:NOWT(),method:(_pays[0]||{}).method||'cash',
    kind:'reverse',reverseOf:+id,by:(curUser()||{}).name||(curUser()||{}).u||'',

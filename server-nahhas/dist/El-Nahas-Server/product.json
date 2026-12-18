@@ -14,13 +14,15 @@
     "rollback-now.js",
     "product.json",
     "cloud.js",
+    "site-public.js",
     "mail.js",
     "bk.js",
     "bkkey.js",
     "dpapi.js",
     "service.js",
     "setup.js",
-    "selfupdate.js"
+    "selfupdate.js",
+    "wintask.js"
   ],
   "tagPrefixes": [
     "v",

@@ -28,8 +28,11 @@ function makeService(ctx) {
     try { xml = String(sch(['/Query', '/TN', TASK, '/XML']) || '').replace(/\u0000/g, ''); }
     catch (e) {
       const msg = String((e && (e.stderr || e.message)) || '');
-      if (/Access is denied|5\b/i.test(msg) && !/cannot find|not exist|غير موجود/i.test(msg)) {
-        return { supported: true, installed: false, reason: 'مش قادر يقرا حالة المهمة (صلاحيات)' };
+      if (/Access is denied|access denied|5\b/i.test(msg) && !/cannot find|not exist|غير موجود/i.test(msg)) {
+        /* 0.36.188p: المهمة ممكن تكون موجودة — بس إحنا مش مسؤولين فمش قادرين نقراها.
+           ده مش «فشل»، ده «مش قادر أتحقق». */
+        return { supported: true, installed: null, unknown: true,
+          reason: 'مش قادر أقرا حالة المهمة من غير صلاحيات مسؤول' };
       }
       return { supported: true, installed: false, reason: 'المهمة مش موجودة' };
     }
@@ -45,7 +48,11 @@ function makeService(ctx) {
       st = ((/Status:\s*(.+)/i.exec(out) || [])[1] || '').trim();
       nx = ((/Next Run Time:\s*(.+)/i.exec(out) || [])[1] || '').trim();
     } catch (_) { }
-    const exeOk = !!command && (command === 'node.exe' || fs.existsSync(command));
+    /* 0.36.188p: الأمر ممكن يكون wscript.exe (المهمة المخفية) — ساعتها بنتأكد من ملف الـVBS اللي بيشغّله */
+    const argPath = (arguments_.match(/"([^"]+)"/) || [])[1] || '';
+    let exeOk;
+    if (/wscript|cscript/i.test(command)) exeOk = !!argPath && fs.existsSync(argPath);
+    else exeOk = !!command && (command === 'node.exe' || /^[a-zA-Z]+\.exe$/i.test(command) || fs.existsSync(command));
     const installed = exeOk && hasTrigger;
     return {
       supported: true, installed, state: st, next: nx, command, args: arguments_,
@@ -53,40 +60,13 @@ function makeService(ctx) {
     };
   }
 
-  function taskXml(port) {
-    /* 0.36.188f: في النسخة المحزومة الأمر هو الـEXE نفسه — مفيش node.exe ولا server.js على القرص */
-    const nodeExe = process.pkg ? process.execPath
-      : (fs.existsSync(path.join(ROOT, 'node.exe')) ? path.join(ROOT, 'node.exe') : 'node.exe');
-    const taskArgs = process.pkg ? ('--port=' + (+port || 8080) + ' --no-open --service')
-      : ('server.js --port=' + (+port || 8080) + ' --no-open');
-    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    return '<?xml version="1.0" encoding="UTF-16"?>\n'
-      + '<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">\n'
-      + '  <RegistrationInfo><Author>El-Nahas</Author><Description>El Nahas Hospital Server</Description></RegistrationInfo>\n'
-      + '  <Triggers><BootTrigger><Enabled>true</Enabled><Delay>PT20S</Delay></BootTrigger></Triggers>\n'
-      + '  <Principals><Principal id="Author"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>\n'
-      + '  <Settings>\n'
-      + '    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\n'
-      + '    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\n'
-      + '    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>\n'
-      + '    <AllowHardTerminate>true</AllowHardTerminate>\n'
-      + '    <StartWhenAvailable>true</StartWhenAvailable>\n'
-      + '    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>\n'
-      + '    <IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>\n'
-      + '    <AllowStartOnDemand>true</AllowStartOnDemand>\n'
-      + '    <Enabled>true</Enabled><Hidden>false</Hidden><RunOnlyIfIdle>false</RunOnlyIfIdle><WakeToRun>false</WakeToRun>\n'
-      + '    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>7</Priority>\n'
-      + '    <RestartOnFailure><Interval>PT1M</Interval><Count>999</Count></RestartOnFailure>\n'
-      + '  </Settings>\n'
-      + '  <Actions Context="Author"><Exec>\n'
-      + '    <Command>' + esc(nodeExe) + '</Command>\n'
-      + '    <Arguments>' + esc(taskArgs) + '</Arguments>\n'
-      + '    <WorkingDirectory>' + esc(ROOT) + '</WorkingDirectory>\n'
-      + '  </Exec></Actions>\n'
-      + '</Task>\n';
+  function userId() {
+    const d = process.env.USERDOMAIN || process.env.COMPUTERNAME || '.';
+    const u = process.env.USERNAME || '';
+    return u ? (d + '\\' + u) : '';
   }
 
-  /* إنشاء المهمة بصلاحية مسؤول: بنكتب سكربت صغير ونشغّله مرفوع (UAC)، وبعدين نتأكد فعليًا */
+  /* إنشاء المهمة بصلاحية مسؤول: سكربت صغير يتشغّل مرفوع (UAC)، وبعدين نتأكد فعليًا */
   function elevatedCreate() {
     const ps1 = path.join(DATA, 'svc-install.ps1');
     const done = path.join(DATA, 'svc-install.done');
@@ -116,22 +96,29 @@ function makeService(ctx) {
 
   function install(port) {
     if (!isWin) throw new Error('التشغيل التلقائي متاح على ويندوز بس');
-    const x = taskXml(port);
-    /* schtasks بيقرا XML بترميز UTF-16 */
-    fs.writeFileSync(xmlFile, Buffer.from('\ufeff' + x, 'utf16le'));
+    const winTask = require('./wintask.js');
+    /* 0.36.188p: نفس المهمة المخفية اللي المثبّت بيعملها — wscript + run-hidden.vbs */
+    const vbs = path.join(ROOT, 'run-hidden.vbs');
+    try {
+      if (!fs.existsSync(vbs)) {
+        const exe = process.pkg ? process.execPath : path.join(ROOT, 'node.exe');
+        fs.writeFileSync(vbs, '\ufeff' + winTask.hiddenVbs(exe, '--no-open --service'), 'utf16le');
+      }
+      winTask.writeTaskXml(xmlFile, { vbs: vbs, workDir: ROOT });
+    } catch (e) { throw new Error('مش قادر أجهّز ملف المهمة: ' + (e && e.message)); }
     let first = '';
     try { sch(['/Create', '/TN', TASK, '/XML', xmlFile, '/F']); }
     catch (e) { first = String((e && (e.stderr || e.message)) || '').slice(0, 300); log('service create (direct) failed:', first); }
     let st = status();
-    if (!st.installed) {
+    if (st.installed !== true) {
       log('service: trying elevated create');
       const res = elevatedCreate();
       log('service elevated create ->', res.slice(0, 200));
       if (/^ERR/.test(res)) throw new Error('مش قادر يفعّل التشغيل التلقائي: ' + res.replace(/^ERR\s*/, '').slice(0, 200));
       st = status();
     }
-    if (!st.installed) throw new Error('المهمة اتعملت بس التحقق فشل: ' + (st.reason || 'مش معروف'));
-    log('service installed + verified on port', port, 'cmd=', st.command);
+    if (st.installed !== true) throw new Error('المهمة اتعملت بس التحقق فشل: ' + (st.reason || 'مش معروف'));
+    log('service installed + verified: hidden task, cmd=', st.command || 'wscript');
     return st;
   }
 

@@ -338,6 +338,12 @@ html.dense main{padding-top:14px}
 /* ===== الطباعة ===== */
 @media print{
   header,footer,nav,.noprint{display:none!important}
+  /* 0.36.191: شريط النسخة التجريبية مش جزء من الورقة المطبوعة */
+  #nh-demo-bar{display:none!important}
+  #netbar,#statusbar,#stat,#nh-bar,.netbar,.statusbar,.toastwrap{display:none!important}
+  /* 0.36.193: عناصر الشاشة (القايمة الجانبية/الحدود) مش بتطبع */
+  #side,aside,.side,.sidebar,.app-side,#app>aside,body>aside{display:none!important}
+  body{border:0!important;box-shadow:none!important}
   .swal2-container,.swal2-toast,.swal2-popup,.p2wrap{display:none!important}
   body{overflow:visible!important}
   main{padding:0;max-width:none}

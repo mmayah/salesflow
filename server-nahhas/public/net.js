@@ -40,6 +40,7 @@
     var s = document.createElement('style'); s.id = 'nh-css';
     s.textContent = [
       '#nh-bar{position:fixed;inset-inline:0;bottom:0;z-index:99999;display:flex;align-items:center;gap:10px;',
+      '@media print{#nh-bar{display:none!important}}',
       'padding:6px 14px;font:600 13px/1.5 Cairo,system-ui,Tahoma,Arial,sans-serif;direction:rtl;',
       'box-shadow:0 -2px 10px rgba(0,0,0,.12);transition:background .2s}',
       '#nh-bar .nh-dot{width:9px;height:9px;border-radius:50%;background:#fff;flex:0 0 auto}',
@@ -118,7 +119,7 @@
   function buildPayload() {
     if (!S) return null;
 
-    var ops = {}, del = {}, newIds = {};
+    var ops = {}, del = {}, newIds = {}, bases = {};
     /* 0.36.130: مفيش إرسال لمجموعة المستخدم مش من حقه يكتبها — كانت بترجع 403/409 وتضيّع الحفظ كله */
     var _wr = WRITABLE;
     colls().forEach(function (c) {
@@ -139,6 +140,11 @@
           var prevJ = b.get(id), prevRev = 0;
           if (prevJ) { try { prevRev = +(JSON.parse(prevJ).rev || 0); } catch (e) {} }
           if (!(+row.rev > prevRev)) row.rev = prevRev + 1;
+          /* 0.36.195: بنبعت نسخة الأساس اللي الجهاز فتحها — بيها السيرفر يعرف
+             هل السجل اتغير من جهاز تاني، ويدمج الحقول المختلفة بدل ما يغطيها.
+             الأساس في ماب منفصل مش جوه الصف: الصف بيتخزن في BASE بعد الحفظ،
+             فلو الأساس جواه هيفضل يبان «متغير» ويعمل حلقة حفظ لا نهائية. */
+          if (prevJ) { try { bases[c + '|' + id] = JSON.parse(prevJ); } catch (e) { } }
           (ops[c] = ops[c] || []).push(row);
           if (!b.has(id)) (newIds[c] = newIds[c] || []).push(id);
         }
@@ -161,6 +167,7 @@
     if (!Object.keys(ops).length && !Object.keys(del).length && !Object.keys(meta).length) return null;
     var out = { saveId: uid(), ops: ops, del: del, newIds: newIds, meta: meta, baseVersion: VER };
     if (wantNos.length) out.wantNos = wantNos;
+    if (Object.keys(bases).length) out.bases = bases;
     return out;
   }
 
@@ -203,7 +210,7 @@
   var FHIDE = { rev: 1, updatedAt: 1, updatedBy: 1, updated_at: 1, sec: 1, _del: 1 };
   /* 0.36.119: المقارنة بتتجاهل حقول الحفظ — من غير كده السجل اللي ما اتغيرش كان بيتبعت كل حفظة
      ورقم rev بتاعه بيزيد، فبتحصل تعارضات وهمية وحلقة حفظ مستمرة */
-  var BOOK = { rev: 1, updatedAt: 1, updatedBy: 1, updated_at: 1 };
+  var BOOK = { rev: 1, updatedAt: 1, updatedBy: 1, updated_at: 1, _base: 1 };
   function norm(o) { try { var c = {}; Object.keys(o || {}).forEach(function (k) { if (!BOOK[k]) c[k] = o[k]; }); return JSON.stringify(c); } catch (e) { return JSON.stringify(o); } }
   function normJ(j) { try { return norm(JSON.parse(j)); } catch (e) { return String(j); } }
   function esc2(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -288,6 +295,16 @@
         });
         if (typeof toast === 'function') toast('رقم فاتورة كان مستخدم على جهاز تاني — اتسجل برقم ' + r.fixed[0].no);
       }
+      /* 0.36.195: السيرفر دمج حقول تانية — بناخد نسخته للسجلات المدمجة */
+      if (r.merged && r.merged.length) {
+        r.merged.forEach(function (m) {
+          var arr = S[m.coll] || [];
+          for (var i = 0; i < arr.length; i++) if (+arr[i].id === +m.id) { arr[i] = m.row; break; }
+          var bb = BASE.get(m.coll); if (bb) bb.set(+m.id, JSON.stringify(m.row));
+        });
+        if (typeof toast === 'function') toast('حد تاني كان بيعدل نفس السجل — اتدمجت تعديلاتكم');
+        safeRender();
+      }
       var again = buildPayload();
       if (again) { okBar(); setBar('work', 'بيتحفظ على السيرفر…'); frozen = again; sending = false; doFlush(); return; }
       okBar();
@@ -331,16 +348,38 @@
           _cf.forEach(function (c) {
             var coll = c.coll, id = +c.id;
             var inOps = ((_p && _p.ops && _p.ops[coll]) || []).filter(function (r) { return +r.id === id; })[0];
-            if (inOps) { inOps.rev = (+c.theirs || 0) + 1; req2.push(coll + ':' + id); }
+            if (inOps) {
+              inOps.rev = (+c.theirs || 0) + 1;
+              try { delete inOps._base; } catch (e) { }
+              /* 0.36.195: «استخدم نسختي» = مفيش دمج — بنمسح الأساس عشان السيرفر ياخد نسختنا زي ما هي */
+              if (_p.bases) { try { delete _p.bases[coll + '|' + id]; } catch (e) { } }
+              req2.push(coll + ':' + id);
+            }
           });
           if (!req2.length) { setBar('bad', 'مش قادر أفرض نسختك — حدّث الصفحة وجرب تاني'); return; }
           frozen = _p; sending = false; doFlush();
         };
         var _det2 = _cf.filter(function (c) { return c.coll !== 'audit'; }).slice(0, 6).map(diffTable).join('');
+        /* 0.36.195: لو نفس الحقل اتغير من الاتنين — مقارنة حقل بحقل */
+        var _fld = '';
+        _cf.forEach(function (c) {
+          if (!c.fields || !c.fields.length) return;
+          _fld += '<table dir=rtl style="width:100%;border-collapse:collapse;margin:6px 0;font-size:12px">'
+            + '<tr><th style="border:1px solid #ddd;padding:4px">الحقل</th><th style="border:1px solid #ddd;padding:4px">عندك</th><th style="border:1px solid #ddd;padding:4px">عندهم</th></tr>';
+          c.fields.forEach(function (k) {
+            var mv = '', tv = '';
+            (c.mineVals || []).forEach(function (x) { if (x.k === k) mv = x.v; });
+            (c.theirVals || []).forEach(function (x) { if (x.k === k) tv = x.v; });
+            _fld += '<tr><td style="border:1px solid #ddd;padding:4px">' + k + '</td>'
+              + '<td style="border:1px solid #ddd;padding:4px">' + String(mv == null ? '—' : mv) + '</td>'
+              + '<td style="border:1px solid #ddd;padding:4px">' + String(tv == null ? '—' : tv) + '</td></tr>';
+          });
+          _fld += '</table>';
+        });
         var _theirs = function () { _cf.forEach(takeTheirs); pull(false).then(function () { safeRender(); setBar('ok', 'اتاخدت نسخة السيرفر — راجع الشاشة قبل أي تعديل جديد'); }); };
         if (window.Swal) {
           Swal.fire({ title: 'تعارض: السجل اتعدل من جهاز تاني',
-            html: '<div dir=rtl>اللي اتغير عندك وعندهم بالتفصيل:</div>' + _det2
+            html: '<div dir=rtl>حد تاني عدّل نفس الملف بعد ما فتحته. الحقول اللي اتغيرت في الاتنين:</div>' + (_fld || _det2)
               + '<small dir=rtl style="white-space:pre-wrap">' + _lines + '</small>',
             width: 720,
             icon: 'warning', showCancelButton: true, confirmButtonText: 'استخدم نسختي', cancelButtonText: 'استخدم نسختهم' })
@@ -424,6 +463,10 @@
       WRITABLE = (r.writable === undefined) ? undefined : r.writable;
       var changed = mergeRemote(r.state);
       if (changed && full !== false) safeRender();
+      if (changed && full === 'poll') {
+        setBar('work', 'فيه تحديث جديد من جهاز تاني — اتحدّث على الشاشة');
+        if (typeof toast === 'function') toast('فيه تحديث جديد من جهاز تاني');
+      }
       if (mode === 'bad') okBar();
       return true;
     } catch (e) {
@@ -433,13 +476,18 @@
     }
   }
   function pollNow() { pull(true); }
+  /* 0.36.195: رجوع التركيز للشاشة = سحب فوري، ومنبّه واضح لو فيه تحديث جديد */
+  try {
+    window.addEventListener('focus', function () { if (!sending && !frozen) pull(true); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && !sending && !frozen) pull(true); });
+  } catch (e) { }
   function startPoll() {
     clearInterval(pollT);
     pollT = setInterval(async function () {
       if (document.hidden || sending || frozen) return;
       try {
         var v = await req('/api/version', { timeout: 8000 });
-        if (+v.version > VER) await pull(true);
+        if (+v.version > VER) await pull('poll');
         else if (mode === 'bad') { okBar(); if (hasPending()) doFlush(); }
       } catch (e) {
         var _st = e && e.status;
@@ -448,7 +496,7 @@
         if (hasPending()) setBar('bad', 'مفيش اتصال بالسيرفر — اللي كتبته لسه مش محفوظ');
         else setBar('bad', 'مفيش اتصال بالسيرفر');
       }
-    }, 4000);
+    }, 2000);
   }
 
   /* ---------- شاشة مفيش اتصال ---------- */
@@ -625,6 +673,9 @@
     loadState: async function () {
       var r = await req('/api/bootstrap');
       VER = +r.version || 0;
+      /* 0.36.195: لازم نعرف المجموعات المسموح بيها من أول تحميل — كانت بتتعرف بس جوه pull،
+         وأول حفظ على قاعدة فاضية كان بيتخطى كله بصمت */
+      WRITABLE = (r.writable === undefined) ? undefined : r.writable;
       S = r.state && Object.keys(r.state).length ? r.state : null;
       USERS = { ver: 1, users: r.users || [] };
       setBase(S || {});

@@ -1498,7 +1498,10 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bootstrap') {
-    return send(res, 200, { ok: true, ver: APP_VER, version: getVer(), state: filterState(a.u, fullState()), users: visUsers(a.u), backupAt: metaGet('backupAt') || null, lan: lanAddresses(), port: (server.address() || {}).port || PORT0, time: nowISO() });
+    /* 0.36.195: نفس قايمة writable اللي /api/state بيبعتها — من غيرها أول حفظ على قاعدة فاضية
+       كان بيتخطى كل المجموعات بصمت (SEEN فاضي) والبيانات تتوه من غير أي رسالة */
+    return send(res, 200, { ok: true, ver: APP_VER, version: getVer(), state: filterState(a.u, fullState()), users: visUsers(a.u), backupAt: metaGet('backupAt') || null, lan: lanAddresses(), port: (server.address() || {}).port || PORT0, time: nowISO(),
+      writable: (a && isAdmin(a.u)) ? null : Object.keys(COLL_PAGES).filter(c => canColl(a.u, c)).concat(['audit']) });
   }
 
   if (p === '/api/version') return send(res, 200, { ok: true, version: getVer(), time: nowISO() });
@@ -2156,6 +2159,9 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       const ex = st('SELECT json FROM rec WHERE coll=? AND id=?').get(coll, +id);
       if (ex && ex.json !== incoming[coll + ':' + (+id)]) conflicts.push({ coll, id: +id, why: 'same-new-id' });
     }
+    const mergedOut = [];
+    const _skipKeys = { rev: 1, updatedAt: 1, updatedBy: 1, updated_at: 1, _base: 1, _wn: 1 };
+    const _diff = (a, bb) => Object.keys(a || {}).filter(k => !_skipKeys[k] && JSON.stringify(a[k]) !== JSON.stringify(bb ? bb[k] : undefined));
     for (const coll in (b.ops || {})) for (const r of b.ops[coll]) {
       if (!r || r.id == null) continue;
       const ex = st('SELECT json FROM rec WHERE coll=? AND id=?').get(String(coll), +r.id);
@@ -2163,6 +2169,35 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       let prev = null; try { prev = JSON.parse(ex.json); } catch (_) {}
       const prevRev = +(prev && prev.rev || 0);
       const myRev = +(r.rev || 0);
+      /* 0.36.195: تعارض حقيقي = السجل اتغير على السيرفر بعد ما الجهاز ده فتحه.
+         بنقارن نسخة الأساس اللي الجهاز شايفها بالسجل الحالي، وندمج الحقول المختلفة،
+         ونرفض بس لما نفس الحقل اتغير من الاتنين. */
+      const _bk = String(coll) + '|' + (+r.id);
+      const base = (b.bases && b.bases[_bk] && typeof b.bases[_bk] === 'object') ? b.bases[_bk] : ((r._base && typeof r._base === 'object') ? r._base : null);
+      if (base && prevRev > 0) {
+        const theirF = _diff(prev, base), mineF = _diff(r, base);
+        if (!theirF.length) {
+          /* السيرفر ما اتغيرش عن الأساس — مفيش تعارض، بس نضمن إن الـrev طالع */
+          if (myRev <= prevRev) r.rev = prevRev + 1;
+        } else {
+          const overlap = mineF.filter(k => theirF.indexOf(k) >= 0);
+          if (!overlap.length) {
+            const merged = Object.assign({}, prev);
+            mineF.forEach(k => { merged[k] = r[k]; });
+            merged.rev = prevRev + 1;
+            Object.keys(r).forEach(k => { delete r[k]; });
+            Object.assign(r, merged);
+            mergedOut.push({ coll: String(coll), id: +r.id, row: merged });
+            continue;
+          }
+          conflicts.push({ coll: String(coll), id: +r.id, mine: myRev, theirs: prevRev, fields: overlap,
+            by: (prev && prev.updatedBy) || '', at: (prev && prev.updatedAt) || '',
+            label: (prev && (prev.no || prev.name || prev.t || '')) || '',
+            mineVals: overlap.map(k => ({ k: k, v: r[k] })), theirVals: overlap.map(k => ({ k: k, v: prev[k] })),
+            rec: (conflicts.length < 6 ? prev : undefined) });
+          continue;
+        }
+      }
       if (prevRev > 0 && myRev <= prevRev) {
         conflicts.push({ coll: String(coll), id: +r.id, mine: myRev, theirs: prevRev,
           by: (prev && prev.updatedBy) || '', at: (prev && prev.updatedAt) || '',
@@ -2185,6 +2220,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         for (const coll in (b.ops || {})) for (const r of b.ops[coll]) {
           if (!r || r.id == null) continue;
           const _row = Object.assign({}, r);
+          try { delete _row._base; } catch (e) { }
           _row.rev = +(r.rev || 0) || 1;
           _row.updatedAt = nowISO();
           _row.updatedBy = (a.u && a.u.u) || '';
@@ -2201,7 +2237,8 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         st('INSERT INTO saves(save_id,at) VALUES(?,?)').run(saveId, nowISO());
         st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'save', JSON.stringify({ n, version, fixed: fixed.length }));
         return { ok: true, version, fixed, snapshot: preSnap || undefined, skipped: (b._skipped && b._skipped.length) ? b._skipped : undefined,
-          nos: (_assigned && _assigned.length) ? _assigned : undefined };
+          nos: (_assigned && _assigned.length) ? _assigned : undefined,
+          merged: mergedOut.length ? mergedOut : undefined };
       });
     } catch (e) {
       log('save error:', e.message);
