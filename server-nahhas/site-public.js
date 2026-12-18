@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 
+const FACTORY_PHONE = '01023909945';   /* الرقم الافتراضي في البرنامج — مش رقم معلن للمرضى */
 const DAY_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
 function makeSite(d) {
@@ -27,6 +28,7 @@ function makeSite(d) {
     daysAhead: 14,            /* الحجز كام يوم لقدام */
     leadMin: 60,              /* أقل مهلة قبل الميعاد (دقايق) */
     showFees: true,           /* إظهار سعر الكشف */
+    phone: '',                /* رقم التليفون اللي يظهر على الموقع — فاضي = مفيش رقم */
     radNote: '',              /* سطر قسم الأشعة */
     email: '',
     updatedAt: ''
@@ -156,9 +158,11 @@ function makeSite(d) {
         name: String(cfg.name || 'مستشفى النحاس التخصصي'),
         nameEn: 'EL NAHAS SPECIALIZED HOSPITAL',
         address: String(cfg.address || ''),
-        phone: String(cfg.phone || ''),
+        /* الرقم على موقع عام لازم يكون متسجل صريح: إما من إعدادات الموقع، أو رقم المستشفى
+           لو المدير غيّره من الإعدادات الافتراضية. غير كده مفيش رقم خالص. */
+        phone: String(c.phone || ((String(cfg.phone || '').trim() && String(cfg.phone).trim() !== FACTORY_PHONE) ? String(cfg.phone).trim() : '')),
         landline: String(cfg.landline || ''),
-        whatsapp: String(c.whatsapp || cfg.phone || ''),
+        whatsapp: String(c.whatsapp || c.phone || ((String(cfg.phone || '').trim() && String(cfg.phone).trim() !== FACTORY_PHONE) ? String(cfg.phone).trim() : '')),
         email: String(c.email || ''),
         cr: String(cfg.cr || ''),
         tax: String(cfg.tax || ''),
@@ -334,6 +338,7 @@ function makeSite(d) {
       if ('on' in b) patch.on = !!b.on;
       if ('about' in b) patch.about = clean(b.about, 1200);
       if ('whatsapp' in b) patch.whatsapp = digits(b.whatsapp).slice(0, 15);
+      if ('phone' in b) patch.phone = digits(b.phone).slice(0, 15);
       if ('email' in b) patch.email = clean(b.email, 80);
       if ('mapq' in b) patch.mapq = clean(b.mapq, 200);
       if ('radNote' in b) patch.radNote = clean(b.radNote, 600);

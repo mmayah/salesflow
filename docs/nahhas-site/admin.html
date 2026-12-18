@@ -75,6 +75,10 @@ a.lnk{color:var(--blue);font-size:13.5px}
         <input name="whatsapp" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx">
         <small>فاضي = بياخد رقم المستشفى من الإعدادات.</small>
       </label>
+      <label>رقم التليفون اللي يظهر على الموقع
+        <input name="phone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx">
+        <small>لو سيبه فاضي، الموقع مش بيعرض أي رقم — والزائر بيتحوّل لصفحة التواصل.</small>
+      </label>
       <label>البريد الإلكتروني
         <input name="email" dir="ltr" placeholder="info@...">
       </label>
@@ -142,7 +146,7 @@ a.lnk{color:var(--blue);font-size:13.5px}
       if(!j.ok){localStorage.removeItem(TK);tok='';$('#loginCard').classList.remove('hide');$('#cfgWrap').classList.add('hide');if(j.__c===403)msg($('#loginMsg'),'الحساب ده مش مدير — إعدادات الموقع للمدير بس');return}
       $('#loginCard').classList.add('hide');$('#cfgWrap').classList.remove('hide');
       var c=j.cfg||{},f=$('#cf');
-      f.on.checked=!!c.on; f.about.value=c.about||''; f.whatsapp.value=c.whatsapp||''; f.email.value=c.email||'';
+      f.on.checked=!!c.on; f.about.value=c.about||''; f.whatsapp.value=c.whatsapp||''; f.phone.value=c.phone||''; f.email.value=c.email||'';
       f.mapq.value=c.mapq||''; f.radNote.value=c.radNote||''; f.daysAhead.value=c.daysAhead||14; f.leadMin.value=c.leadMin||60;
       $('#showFees').checked=c.showFees!==false;
       var hb=$('#hours'); hb.innerHTML='';
@@ -160,7 +164,7 @@ a.lnk{color:var(--blue);font-size:13.5px}
     var hours=[].map.call($('#hours').children,function(r){
       return {d:r.querySelector('[data-h=d]').value,from:r.querySelector('[data-h=from]').value,to:r.querySelector('[data-h=to]').value};
     }).filter(function(x){return x.d||x.from||x.to});
-    var body={on:f.on.checked,about:f.about.value,whatsapp:f.whatsapp.value,email:f.email.value,mapq:f.mapq.value,
+    var body={on:f.on.checked,about:f.about.value,whatsapp:f.whatsapp.value,phone:f.phone.value,email:f.email.value,mapq:f.mapq.value,
       radNote:f.radNote.value,daysAhead:+f.daysAhead.value,leadMin:+f.leadMin.value,showFees:$('#showFees').checked,hours:hours};
     msg(el,'بيحفظ...',true);
     api('/api/site/cfg',{method:'POST',body:JSON.stringify(body)}).then(function(j){

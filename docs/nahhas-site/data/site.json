@@ -7,9 +7,9 @@
     "name": "مستشفى النحاس التخصصي",
     "nameEn": "EL NAHAS SPECIALIZED HOSPITAL",
     "address": "الشهداء، المنوفية — شارع المركز الصحي، بجوار الإدارة الصحية",
-    "phone": "01023909945",
+    "phone": "",
     "landline": "",
-    "whatsapp": "01023909945",
+    "whatsapp": "",
     "email": "",
     "cr": "",
     "tax": "",
@@ -18,28 +18,103 @@
     "hours": [],
     "logo": "img/logo.png"
   },
-  "stats": { "clinics": 5, "doctors": 0, "departments": 2 },
+  "stats": {
+    "clinics": 5,
+    "doctors": 0,
+    "departments": 2
+  },
   "departments": [
-    { "id": 1, "name": "القسم الداخلي", "note": "" },
-    { "id": 2, "name": "العناية المركزة", "note": "" }
+    {
+      "id": 1,
+      "name": "القسم الداخلي",
+      "note": ""
+    },
+    {
+      "id": 2,
+      "name": "العناية المركزة",
+      "note": ""
+    }
   ],
   "clinics": [
-    { "id": 1, "name": "عيادة الباطنة", "doctors": 0 },
-    { "id": 2, "name": "عيادة الأطفال", "doctors": 0 },
-    { "id": 3, "name": "عيادة الجراحة", "doctors": 0 },
-    { "id": 4, "name": "عيادة النساء والتوليد", "doctors": 0 },
-    { "id": 5, "name": "عيادة الأسنان", "doctors": 0 }
+    {
+      "id": 1,
+      "name": "عيادة الباطنة",
+      "doctors": 0
+    },
+    {
+      "id": 2,
+      "name": "عيادة الأطفال",
+      "doctors": 0
+    },
+    {
+      "id": 3,
+      "name": "عيادة الجراحة",
+      "doctors": 0
+    },
+    {
+      "id": 4,
+      "name": "عيادة النساء والتوليد",
+      "doctors": 0
+    },
+    {
+      "id": 5,
+      "name": "عيادة الأسنان",
+      "doctors": 0
+    }
   ],
   "specialties": [],
   "doctors": [],
   "services": [
-    { "id": 1, "name": "كشف عيادة", "cat": "عيادات", "price": 0 },
-    { "id": 2, "name": "استشارة", "cat": "عيادات", "price": 0 },
-    { "id": 3, "name": "حقن", "cat": "خدمات", "price": 0 },
-    { "id": 4, "name": "غيار جروح", "cat": "خدمات", "price": 0 },
-    { "id": 6, "name": "تحليل دم", "cat": "تحاليل", "price": 0 }
+    {
+      "id": 1,
+      "name": "كشف عيادة",
+      "cat": "عيادات",
+      "price": 0
+    },
+    {
+      "id": 2,
+      "name": "استشارة",
+      "cat": "عيادات",
+      "price": 0
+    },
+    {
+      "id": 3,
+      "name": "حقن",
+      "cat": "خدمات",
+      "price": 0
+    },
+    {
+      "id": 4,
+      "name": "غيار جروح",
+      "cat": "خدمات",
+      "price": 0
+    },
+    {
+      "id": 6,
+      "name": "تحليل دم",
+      "cat": "تحاليل",
+      "price": 0
+    }
   ],
-  "radiology": { "note": "", "items": [{ "id": 5, "name": "أشعة عادية", "price": 0 }] },
-  "booking": { "on": false, "daysAhead": 14, "leadMin": 60, "showFees": true },
-  "mods": { "inpatient": true, "er": true, "lab": true }
+  "radiology": {
+    "note": "",
+    "items": [
+      {
+        "id": 5,
+        "name": "أشعة عادية",
+        "price": 0
+      }
+    ]
+  },
+  "booking": {
+    "on": false,
+    "daysAhead": 14,
+    "leadMin": 60,
+    "showFees": true
+  },
+  "mods": {
+    "inpatient": true,
+    "er": true,
+    "lab": true
+  }
 }

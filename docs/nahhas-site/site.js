@@ -138,12 +138,34 @@
   }
 
   /* ---------- اتصل بنا + الهيدر ---------- */
+  /* الأرقام في الهيرو: بتتعرض بس لو فيها قيمة حقيقية — صفر على موقع عام أسوأ من إنه مش موجود */
+  function renderFacts() {
+    var f = $('#heroFacts');
+    if (!f) return;
+    var st = D.stats || {};
+    var clinics = +(st.clinics || (D.clinics || []).length || 0);
+    var docs = +(st.doctors || (D.doctors || []).length || 0);
+    var items = [];
+    if (clinics > 0) items.push({ n: clinics, t: 'عيادات خارجية' });
+    if (docs > 0) items.push({ n: docs, t: 'أطباء وتخصصات' });
+    if (items.length < 2) { f.hidden = true; f.innerHTML = ''; return; }
+    f.hidden = false;
+    f.innerHTML = items.map(function (x) { return '<li><b>' + ar(x.n) + '</b><span>' + esc(x.t) + '</span></li>'; }).join('');
+  }
+
   function renderContact() {
     var h = D.hospital || {};
     var ph = tel(h.phone), land = tel(h.landline);
-    if (ph) { $('#hdrPhone').href = 'tel:' + ph; $('#hdrPhoneTxt').textContent = ar(h.phone); }
-    if (ph) $('#drPhone').href = 'tel:' + ph;
-    if (ph) $('#docEmptyCall').href = 'tel:' + ph;
+    if (ph) {
+      $('#hdrPhone').href = 'tel:' + ph; $('#hdrPhoneTxt').textContent = ar(h.phone);
+      $('#drPhone').href = 'tel:' + ph;
+      $('#docEmptyCall').href = 'tel:' + ph;
+    } else {
+      /* مفيش رقم مسجل في إعدادات المستشفى = مفيش رقم على الموقع */
+      $('#hdrPhone').href = '#contact'; $('#hdrPhoneTxt').textContent = 'تواصل معانا';
+      var drp = $('#drPhone'); drp.href = '#contact'; drp.textContent = 'تواصل مع المستشفى';
+      var dec = $('#docEmptyCall'); dec.href = '#contact'; dec.textContent = 'تواصل مع المستشفى';
+    }
     var cards = '';
     if (ph) cards += '<div class="cc"><span class="i-phone"></span><div><b>التليفون / واتساب</b><a href="tel:' + ph + '" dir="ltr">' + esc(h.phone) + '</a><small>للحجز والاستفسار</small></div></div>';
     if (land) cards += '<div class="cc"><span class="i-phone"></span><div><b>التليفون الأرضي</b><a href="tel:' + land + '" dir="ltr">' + esc(h.landline) + '</a><small>خلال ساعات العمل</small></div></div>';
@@ -171,12 +193,7 @@
     var st = D.stats || {};
     $('#artClinics').textContent = ar(st.clinics || (D.clinics || []).length || 0);
     $('#artDoctors').textContent = ar(st.doctors || (D.doctors || []).length || 0);
-    var f = $('#heroFacts');
-    if (f) {
-      var items = f.querySelectorAll('li b');
-      if (items[1]) items[1].textContent = ar(st.clinics || (D.clinics || []).length || 0);
-      if (items[2]) items[2].textContent = ar(st.doctors || (D.doctors || []).length || 0);
-    }
+    renderFacts();
     $('#yr').textContent = ar(new Date().getFullYear());
   }
 
@@ -216,8 +233,8 @@
       + '<p style="max-width:560px;margin:0 auto 14px">الصفحة دي مفتوحة من نسخة منشورة على الإنترنت مش متوصلة بسيرفر المستشفى، فمش هينفع نحجزلك هنا ونسيبك تفتكر إن الميعاد محجوز. '
       + 'كلمنا أو ابعتلنا على واتساب وهنحجزلك على طول — أو احجز من الاستقبال.</p>'
       + '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
-      + '<a class="btn btn-green" href="' + waLink('السلام عليكم، عايز أحجز ميعاد في مستشفى النحاس التخصصي') + '" target="_blank" rel="noopener"><span class="i-wa"></span> احجز على واتساب</a>'
-      + (h.phone ? '<a class="btn btn-line" href="tel:' + tel(h.phone) + '"><span class="i-phone"></span> ' + esc(h.phone) + '</a>' : '')
+      + (waNum(h.whatsapp) ? '<a class="btn btn-green" href="' + waLink('السلام عليكم، عايز أحجز ميعاد في مستشفى النحاس التخصصي') + '" target="_blank" rel="noopener"><span class="i-wa"></span> احجز على واتساب</a>' : '')
+      + (h.phone ? '<a class="btn btn-line" href="tel:' + tel(h.phone) + '"><span class="i-phone"></span> ' + esc(h.phone) + '</a>' : '<a class="btn btn-line" href="#contact">صفحة التواصل</a>')
       + '</div></div>';
   }
 
@@ -406,7 +423,7 @@
       + '</div>'
       + '<p class="muted" style="font-size:13.5px">الحجز مسجّل في جدول مواعيد المستشفى. لو محتاج تلغي أو تغيّر الميعاد كلمنا' + ((D.hospital || {}).phone ? ' على <b dir="ltr">' + esc(D.hospital.phone) + '</b>' : '') + '.</p>'
       + '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
-      + '<a class="btn btn-green" target="_blank" rel="noopener" href="' + waLink('حجزت ميعاد — رقم الحجز ' + j.ref + ' — ' + j.doctor + ' — ' + when) + '"><span class="i-wa"></span> ابعت التفاصيل على واتساب</a>'
+      + (waNum((D.hospital || {}).whatsapp) ? '<a class="btn btn-green" target="_blank" rel="noopener" href="' + waLink('حجزت ميعاد — رقم الحجز ' + j.ref + ' — ' + j.doctor + ' — ' + when) + '"><span class="i-wa"></span> ابعت التفاصيل على واتساب</a>' : '')
       + '<button class="btn btn-line" id="bkAgain">احجز ميعاد تاني</button></div>'
       + '</div>';
     var again = $('#bkAgain');
