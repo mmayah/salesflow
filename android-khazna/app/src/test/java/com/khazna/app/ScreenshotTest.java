@@ -112,6 +112,14 @@ public class ScreenshotTest {
     }
 
     @Test
+    public void calendarJan() throws Exception {
+        try (ActivityController<CalendarActivity> c = Robolectric.buildActivity(CalendarActivity.class).setup()) {
+            c.get().findViewById(R.id.next).performClick();
+            shoot(c.get(), "calendar-jan");
+        }
+    }
+
+    @Test
     public void settings() throws Exception {
         try (ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             shoot(c.get(), "settings");

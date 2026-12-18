@@ -37,4 +37,22 @@ public class CalcTest {
         assertEquals(h, Prefs.hash("1234"));
         org.junit.Assert.assertNotEquals(h, Prefs.hash("1235"));
     }
+
+    @Test
+    public void calendarStartsOnTheRealWeekday() {
+        // column 0 = Saturday (first column of an Arabic calendar)
+        assertEquals(3, Cal.column(java.time.LocalDate.of(2026, 12, 1)));   // Tuesday
+        assertEquals(6, Cal.column(java.time.LocalDate.of(2026, 12, 18)));  // Friday
+        assertEquals(0, Cal.column(java.time.LocalDate.of(2026, 12, 5)));   // Saturday
+        assertEquals(1, Cal.column(java.time.LocalDate.of(2026, 12, 6)));   // Sunday
+        assertEquals(6, Cal.column(java.time.LocalDate.of(2027, 1, 1)));    // Friday
+        assertEquals(1, Cal.column(java.time.LocalDate.of(2027, 1, 31)));   // Sunday
+    }
+
+    @Test
+    public void calendarKnowsMonthLengths() {
+        assertEquals(31, Cal.days(java.time.YearMonth.of(2026, 12)));
+        assertEquals(31, Cal.days(java.time.YearMonth.of(2027, 1)));
+        assertEquals(28, Cal.days(java.time.YearMonth.of(2027, 2)));
+    }
 }

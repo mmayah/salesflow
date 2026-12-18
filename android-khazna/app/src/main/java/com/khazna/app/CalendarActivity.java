@@ -8,7 +8,8 @@ import android.view.View;
 import android.widget.GridLayout;
 import android.widget.TextView;
 
-import java.util.Calendar;
+import java.time.LocalDate;
+import java.time.YearMonth;
 
 /** A month calendar. Tapping the same day three times opens the vault. */
 public class CalendarActivity extends Activity {
@@ -16,7 +17,7 @@ public class CalendarActivity extends Activity {
     private static final String[] MONTHS = {"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
             "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"};
 
-    private final Calendar shown = Calendar.getInstance();
+    private YearMonth shown = YearMonth.now();
     private int lastDay = -1;
     private int taps = 0;
 
@@ -25,45 +26,39 @@ public class CalendarActivity extends Activity {
         super.onCreate(savedInstanceState);
         Skins.ensure(this);
         setContentView(R.layout.activity_calendar);
-        shown.set(Calendar.DAY_OF_MONTH, 1);
         findViewById(R.id.prev).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                shown.add(Calendar.MONTH, -1);
+                shown = shown.minusMonths(1);
                 build();
             }
         });
         findViewById(R.id.next).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                shown.add(Calendar.MONTH, 1);
+                shown = shown.plusMonths(1);
                 build();
             }
         });
         build();
     }
-    // build()
 
     private void build() {
         ((TextView) findViewById(R.id.monthTitle))
-                .setText(MONTHS[shown.get(Calendar.MONTH)] + " " + shown.get(Calendar.YEAR));
+                .setText(MONTHS[shown.getMonthValue() - 1] + " " + shown.getYear());
 
         GridLayout grid = (GridLayout) findViewById(R.id.grid);
         grid.removeAllViews();
         grid.setColumnCount(7);
 
-        Calendar first = (Calendar) shown.clone();
-        first.set(Calendar.DAY_OF_MONTH, 1);
-        int column = (first.get(Calendar.DAY_OF_WEEK) + 5) % 7;
-        int days = first.getActualMaximum(Calendar.DAY_OF_MONTH);
-
-        Calendar today = Calendar.getInstance();
-        boolean sameMonth = today.get(Calendar.MONTH) == shown.get(Calendar.MONTH)
-                && today.get(Calendar.YEAR) == shown.get(Calendar.YEAR);
+        LocalDate today = LocalDate.now();
+        int column = Cal.column(shown.atDay(1));
+        int days = Cal.days(shown);
 
         for (int i = 0; i < column; i++) grid.addView(cell(null, false, 0));
         for (int d = 1; d <= days; d++) {
-            grid.addView(cell(Integer.valueOf(d), sameMonth && today.get(Calendar.DAY_OF_MONTH) == d, d));
+            boolean isToday = YearMonth.from(today).equals(shown) && today.getDayOfMonth() == d;
+            grid.addView(cell(Integer.valueOf(d), isToday, d));
         }
     }
 
