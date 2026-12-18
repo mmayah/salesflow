@@ -424,3 +424,17 @@ html.fs-2{font-size:19px}
 @media(max-width:1200px){.nav a{padding:8px 7px;font-size:14px}.only-desk{display:none}}
 @media(max-width:980px){.nav{display:none}}
 .hero-facts b{font-size:24px;color:var(--navy);font-weight:700}
+
+/* ===== إصلاح: الهيدر والشريط والأرقام المخفية ===== */
+[hidden]{display:none!important}
+.hdr{position:sticky;top:0;inset-inline:0}
+body.has-er .hdr{position:sticky;top:0}
+.hero{padding:48px 0 64px}
+.dept-hero{padding:40px 0 44px}
+.drawer{position:fixed;inset:0 0 auto;top:auto;margin-top:0;z-index:59;max-height:70vh;overflow:auto}
+@media(max-width:680px){
+  #erTxt{display:none}
+  .erbar{padding:7px 12px;font-size:13px}
+  .erbar-call{padding:5px 12px;font-size:13px}
+  .hero{padding:28px 0 46px}
+}
