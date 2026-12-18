@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مستشفى النحاس التخصصي — الشهداء، المنوفية</title>
+<meta name="description" content="مستشفى النحاس التخصصي بالشهداء، المنوفية — عيادات خارجية، قسم داخلي وعناية مركزة، حضانات، أشعة ومعمل، وغرفة عمليات. احجز ميعادك أونلاين.">
+<meta name="theme-color" content="#12305C">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/shield.png">
+<meta property="og:title" content="مستشفى النحاس التخصصي">
+<meta property="og:description" content="الشهداء، المنوفية — احجز ميعادك أونلاين في دقيقة.">
+<meta property="og:image" content="img/logo.png">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="fonts.css?v=1">
+<link rel="stylesheet" href="site.css?v=1">
+</head>
+<body>
+<a class="skip" href="#booking">تخطَّ إلى الحجز</a>
+
+<header class="hdr" id="hdr">
+  <div class="wrap hdr-in">
+    <a class="brand" href="#home" aria-label="مستشفى النحاس التخصصي">
+      <img src="img/shield.png" alt="" class="brand-mark" width="42" height="42">
+      <span class="brand-txt">
+        <b>مستشفى النحاس التخصصي</b>
+        <small>EL NAHAS SPECIALIZED HOSPITAL</small>
+      </span>
+    </a>
+    <nav class="nav" id="nav" aria-label="أقسام الموقع">
+      <a href="#about">عن المستشفى</a>
+      <a href="#departments">الأقسام</a>
+      <a href="#doctors">الأطباء</a>
+      <a href="#radiology">الأشعة</a>
+      <a href="#services">الخدمات</a>
+      <a href="#contact">اتصل بنا</a>
+    </nav>
+    <div class="hdr-cta">
+      <a class="btn btn-ghost only-desk" id="hdrPhone" href="tel:"><span class="i-phone" aria-hidden="true"></span><span id="hdrPhoneTxt">اتصل بينا</span></a>
+      <a class="btn btn-green" href="#booking">احجز ميعاد</a>
+      <button class="burger" id="burger" aria-label="القائمة" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+<div class="drawer" id="drawer" hidden>
+  <nav aria-label="قائمة الموبايل">
+    <a href="#about">عن المستشفى</a>
+    <a href="#departments">الأقسام والتخصصات</a>
+    <a href="#doctors">الأطباء</a>
+    <a href="#radiology">قسم الأشعة</a>
+    <a href="#services">الخدمات</a>
+    <a href="#booking">احجز ميعاد</a>
+    <a href="#contact">اتصل بنا</a>
+  </nav>
+  <a class="btn btn-green wide" href="#booking">احجز ميعاد</a>
+  <a class="btn btn-ghost wide" id="drPhone" href="tel:">اتصل بالمستشفى</a>
+</div>
+
+<main>
+<!-- ============ الواجهة ============ -->
+<section class="hero" id="home">
+  <div class="hero-bg" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="grid-dots"></span>
+  </div>
+  <div class="wrap hero-in">
+    <div class="hero-txt">
+      <span class="eyebrow"><span class="dot"></span> الشهداء — المنوفية</span>
+      <h1>رعاية طبية متكاملة<br><em>تحت سقف واحد</em></h1>
+      <p class="lead">عيادات خارجية في التخصصات المختلفة، قسم داخلي وعناية مركزة، حضانات، أشعة ومعمل، وغرفة عمليات — مع نظام إدارة يشغّل المواعيد والملفات من أول لحظة.</p>
+      <div class="hero-btns">
+        <a class="btn btn-green lg" href="#booking">احجز ميعادك أونلاين</a>
+        <a class="btn btn-line lg" href="#departments">شوف الأقسام</a>
+      </div>
+      <ul class="hero-facts" id="heroFacts">
+        <li><b>٥</b><span>أدوار خدمات طبية</span></li>
+        <li><b>—</b><span>عيادات خارجية</span></li>
+        <li><b>—</b><span>أطباء وتخصصات</span></li>
+      </ul>
+    </div>
+    <aside class="quick" aria-label="حجز سريع">
+      <div class="quick-h">
+        <span class="quick-ic" aria-hidden="true"><span class="i-cal"></span></span>
+        <div><b>احجز في دقيقة</b><small>اختار العيادة والدكتور والميعاد المتاح</small></div>
+      </div>
+      <label class="fld"><span>العيادة</span>
+        <select id="qClinic"><option value="">كل العيادات</option></select>
+      </label>
+      <label class="fld"><span>الدكتور</span>
+        <select id="qDoc"><option value="">كل الأطباء</option></select>
+      </label>
+      <button class="btn btn-navy wide" id="qGo">اعرض المواعيد المتاحة</button>
+      <p class="quick-note" id="quickNote">الحجز بيدخل مباشرة في جدول مواعيد الاستقبال.</p>
+    </aside>
+  </div>
+</section>
+
+<div class="strip">
+  <div class="wrap strip-in">
+    <span><span class="i-clock" aria-hidden="true"></span> استقبال وطوارئ</span>
+    <span><span class="i-steth" aria-hidden="true"></span> عيادات خارجية</span>
+    <span><span class="i-scan" aria-hidden="true"></span> أشعة ومعمل</span>
+    <span><span class="i-heart" aria-hidden="true"></span> عناية مركزة وحضانات</span>
+    <span><span class="i-bed" aria-hidden="true"></span> قسم داخلي وعمليات</span>
+  </div>
+</div>
+
+<!-- ============ عن المستشفى ============ -->
+<section class="sec" id="about">
+  <div class="wrap about-in">
+    <div class="about-txt">
+      <span class="eyebrow green">عن المستشفى</span>
+      <h2>مستشفى تخصصي في قلب الشهداء</h2>
+      <p id="aboutP">مستشفى النحاس التخصصي مستشفى خاص في الشهداء بمحافظة المنوفية، على خمسة أدوار، بيقدّم رعاية طبية متكاملة تحت سقف واحد: عيادات خارجية في التخصصات المختلفة، قسم داخلي وعناية مركزة، حضانات للأطفال، قسم أشعة ومعمل تحاليل، وغرفة عمليات.</p>
+      <p>الحجز والملفات والمواعيد كلها ماشية على نظام إدارة المستشفى — يعني ميعادك محفوظ في مكان واحد، والاستقبال شايفه، ومفيش حجز مكرر لنفس الميعاد.</p>
+      <div class="about-cards">
+        <div class="mini"><span class="i-user" aria-hidden="true"></span><b>ملف طبي لكل مريض</b><small>تاريخك ونتايجك في مكان واحد</small></div>
+        <div class="mini"><span class="i-shield" aria-hidden="true"></span><b>خصوصية البيانات</b><small>بيانات المرضى على سيرفر المستشفى</small></div>
+        <div class="mini"><span class="i-cal" aria-hidden="true"></span><b>مواعيد منظمة</b><small>ميعادك محجوز باسمك ومش بيتكرر</small></div>
+      </div>
+    </div>
+    <div class="about-art" aria-hidden="true">
+      <div class="art-card">
+        <img src="img/logo.png" alt="شعار مستشفى النحاس التخصصي">
+      </div>
+      <div class="art-badge"><b id="artClinics">—</b><small>عيادة</small></div>
+      <div class="art-badge two"><b id="artDoctors">—</b><small>طبيب</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ الأقسام ============ -->
+<section class="sec alt" id="departments">
+  <div class="wrap">
+    <div class="sec-h">
+      <span class="eyebrow green">الأقسام</span>
+      <h2>أقسام المستشفى والتخصصات</h2>
+      <p>خدمات على مدار اليوم في الأقسام دي، وكل قسم متصل بملف المريض والفواتير والمواعيد.</p>
+    </div>
+    <div class="dept-grid" id="deptGrid"></div>
+    <div class="spec-wrap" id="specWrap" hidden>
+      <h3>التخصصات المتاحة في العيادات</h3>
+      <div class="chips" id="specChips"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ العيادات ============ -->
+<section class="sec" id="clinics">
+  <div class="wrap">
+    <div class="sec-h">
+      <span class="eyebrow green">العيادات الخارجية</span>
+      <h2>اختار العيادة اللي محتاجها</h2>
+      <p>العيادات المتاحة للحجز أونلاين دلوقتي. القايمة بتتحدّث من نظام المستشفى.</p>
+    </div>
+    <div class="clinic-grid" id="clinicGrid"></div>
+  </div>
+</section>
+
+<!-- ============ الأطباء ============ -->
+<section class="sec alt" id="doctors">
+  <div class="wrap">
+    <div class="sec-h">
+      <span class="eyebrow green">فريق الأطباء</span>
+      <h2>الأطباء وجداولهم</h2>
+      <p>أيام وساعات كل دكتور بتيجي من جدول شغله في النظام — والمواعيد المعروضة للحجز هي المتاح فعلاً.</p>
+    </div>
+    <div class="doc-grid" id="docGrid"></div>
+    <div class="empty" id="docEmpty" hidden>
+      <span class="i-steth" aria-hidden="true"></span>
+      <b>جداول الأطباء بتتحدّث من إدارة المستشفى</b>
+      <p>قايمة الأطباء ومواعيدهم بتظهر هنا أول ما تتسجل في النظام. للحجز أو الاستفسار عن دكتور معيّن كلمنا.</p>
+      <a class="btn btn-green" id="docEmptyCall" href="tel:">اتصل بالمستشفى</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ الأشعة ============ -->
+<section class="sec rad" id="radiology">
+  <div class="wrap rad-in">
+    <div class="rad-txt">
+      <span class="eyebrow green">قسم الأشعة</span>
+      <h2>أشعة دقيقة ونتايج بتوصل لملفك</h2>
+      <p id="radNote">قسم الأشعة في المستشفى بيعمل الفحوصات التشخيصية، والتقرير بيتسجل في ملف المريض على النظام — تقدر تستلمه من الاستقبال أو من طبيبك المعالج.</p>
+      <ul class="tick" id="radList"></ul>
+      <a class="btn btn-navy" href="#booking">احجز ميعاد أشعة أو كشف</a>
+    </div>
+    <div class="rad-art" aria-hidden="true">
+      <div class="scan">
+        <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+        <span class="i-scan big"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ الخدمات ============ -->
+<section class="sec" id="services">
+  <div class="wrap">
+    <div class="sec-h">
+      <span class="eyebrow green">الخدمات</span>
+      <h2>خدمات وأسعار الكشف</h2>
+      <p>الأسعار المعروضة هي أسعار الكشف المسجّلة في نظام المستشفى. أي خدمات أو فحوصات تانية بتتحدد في الاستقبال.</p>
+    </div>
+    <div class="svc-grid" id="svcGrid"></div>
+  </div>
+</section>
+
+<!-- ============ الحجز ============ -->
+<section class="sec book-sec" id="booking">
+  <div class="wrap">
+    <div class="sec-h light">
+      <span class="eyebrow">الحجز أونلاين</span>
+      <h2>احجز ميعادك في ٤ خطوات</h2>
+      <p>اختار العيادة والدكتور والميعاد المتاح، وسيب بياناتك — الحجز بيدخل على طول في جدول مواعيد الاستقبال.</p>
+    </div>
+    <div class="book" id="book">
+      <ol class="steps" id="steps">
+        <li class="on"><b>١</b><span>العيادة</span></li>
+        <li><b>٢</b><span>الدكتور</span></li>
+        <li><b>٣</b><span>الميعاد</span></li>
+        <li><b>٤</b><span>بياناتك</span></li>
+      </ol>
+      <div class="book-body" id="bookBody"></div>
+    </div>
+    <p class="book-alt" id="bookAlt" hidden></p>
+  </div>
+</section>
+
+<!-- ============ اتصل بنا ============ -->
+<section class="sec alt" id="contact">
+  <div class="wrap">
+    <div class="sec-h">
+      <span class="eyebrow green">اتصل بنا</span>
+      <h2>إحنا قريبين منك</h2>
+      <p>العنوان وأرقام التواصل الرسمية للمستشفى.</p>
+    </div>
+    <div class="contact-in">
+      <div class="contact-cards" id="contactCards"></div>
+      <div class="map-card">
+        <iframe id="mapFrame" title="موقع المستشفى على الخريطة" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src=""></iframe>
+        <div class="map-foot">
+          <span id="mapAddr">—</span>
+          <a class="btn btn-ghost sm" id="mapLink" href="#" target="_blank" rel="noopener">افتح في الخرائط</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <img src="img/logo.png" alt="مستشفى النحاس التخصصي" width="120" height="120">
+      <p>مستشفى النحاس التخصصي — رعاية طبية متكاملة في الشهداء، المنوفية.</p>
+    </div>
+    <div class="foot-col">
+      <b>روابط سريعة</b>
+      <a href="#about">عن المستشفى</a>
+      <a href="#departments">الأقسام</a>
+      <a href="#doctors">الأطباء</a>
+      <a href="#booking">حجز ميعاد</a>
+    </div>
+    <div class="foot-col" id="footContact">
+      <b>تواصل</b>
+    </div>
+    <div class="foot-col">
+      <b>للموظفين</b>
+      <a href="../" id="staffLink">دخول نظام إدارة المستشفى</a>
+      <span class="hint">المواعيد والملفات والفواتير</span>
+    </div>
+  </div>
+  <div class="wrap foot-bot">
+    <span>© <span id="yr">2026</span> مستشفى النحاس التخصصي — كل الحقوق محفوظة.</span>
+    <span class="made">الموقع والحجز متصلين بنظام إدارة المستشفى</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="site.js?v=1"></script>
+</body>
+</html>

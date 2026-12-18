@@ -51,6 +51,15 @@ fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify({ ver: VER, at: 
 for (const d of ['fonts', 'img', 'vendor', 'docs']) { const _p = path.join(SRC, d); if (fs.existsSync(_p)) fs.cpSync(_p, path.join(OUT, d), { recursive: true }); }
 fs.copyFileSync(path.join(HERE, 'client', 'net.js'), path.join(OUT, 'net.js'));
 
+/* ---------- 0.36.191: الموقع العام للمستشفى (نفس مصدر docs/nahhas-site) ---------- */
+const SITEWEB = path.join(HERE, '..', 'docs', 'nahhas-site');
+if (fs.existsSync(path.join(SITEWEB, 'index.html'))) {
+  fs.cpSync(SITEWEB, path.join(OUT, 'site'), { recursive: true });
+  console.log('✔ الموقع العام اتنسخ لـ public/site');
+} else {
+  console.log('! مجلد الموقع docs/nahhas-site مش موجود — اتخطى');
+}
+
 /* ---------- app.js ---------- */
 let app = read(path.join(SRC, 'app.js'));
 

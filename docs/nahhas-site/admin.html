@@ -1,0 +1,172 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>إعدادات موقع المستشفى — مستشفى النحاس التخصصي</title>
+<meta name="robots" content="noindex"><link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="fonts.css?v=1">
+<style>
+:root{--navy:#12305C;--blue:#2C58B7;--green:#2FA84F;--line:#E2E9F4;--mut:#6B7C96;--ink:#0F1B2D}
+*{box-sizing:border-box}body{margin:0;font-family:'Cairo',system-ui,Tahoma,sans-serif;background:#F6F9FE;color:#3D4C63;font-size:16px;line-height:1.7}
+.wrap{max-width:820px;margin:0 auto;padding:26px 18px 60px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 0;margin-bottom:22px}
+.hin{max-width:820px;margin:0 auto;padding:0 18px;display:flex;align-items:center;gap:12px}
+.hin img{width:38px;height:38px;border-radius:10px}.hin b{color:var(--navy);font-size:17px}.hin small{color:var(--mut);font-size:12px;display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px}
+h2{color:var(--ink);font-size:19px;margin:0 0 4px}h3{color:var(--ink);font-size:16px;margin:22px 0 8px}
+p.hint{color:var(--mut);font-size:13.5px;margin:0 0 16px}
+label{display:block;margin-bottom:14px;font-size:14px;font-weight:600;color:var(--ink)}
+label small{display:block;font-weight:400;color:var(--mut);font-size:12.5px;margin-top:3px}
+input,textarea,select{width:100%;font-family:inherit;font-size:15px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;margin-top:6px;background:#fff;color:var(--ink)}
+input:focus,textarea:focus{outline:0;border-color:#4C7BE0;box-shadow:0 0 0 4px rgba(76,123,224,.13)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:11px;padding:12px 22px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:linear-gradient(180deg,var(--green),#1F8A3D);color:#fff}
+.btn.line{background:#fff;color:var(--navy);border:1.5px solid var(--line)}
+.btn[disabled]{opacity:.6}
+.sw{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:14.5px;font-weight:600;color:var(--ink)}
+.sw input{width:auto;margin:0}
+.msg{padding:12px 15px;border-radius:11px;font-size:14px;margin-bottom:14px;display:none}
+.msg.ok{display:block;background:#EAF7EE;border:1px solid #CFEBD8;color:#1F6B36}
+.msg.err{display:block;background:#FEF1F0;border:1px solid #F6C9C4;color:#A3221A}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.stat{background:#F7FAFF;border:1px solid var(--line);border-radius:12px;padding:10px 16px;text-align:center;min-width:96px}
+.stat b{display:block;font-size:20px;color:var(--navy)}.stat small{color:var(--mut);font-size:12px}
+a.lnk{color:var(--blue);font-size:13.5px}
+.hide{display:none}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+</style></head><body>
+<header><div class="hin"><img src="img/shield.png" alt=""><div><b>إعدادات موقع المستشفى</b><small>مستشفى النحاس التخصصي — نفس بيانات النظام</small></div></div></header>
+<div class="wrap">
+
+<div class="card" id="loginCard">
+  <h2>دخول المدير</h2>
+  <p class="hint">الصفحة دي بتتفتح بحساب المدير في نظام المستشفى. بيانات المرضى والأطباء بتتقرأ من النظام مباشرة.</p>
+  <div class="msg" id="loginMsg"></div>
+  <form id="lf">
+    <div class="row">
+      <label>اسم المستخدم<input name="u" autocomplete="username" required></label>
+      <label>كلمة السر<input name="p" type="password" autocomplete="current-password" required></label>
+    </div>
+    <button class="btn" type="submit">دخول</button>
+  </form>
+</div>
+
+<div id="cfgWrap" class="hide">
+  <div class="card">
+    <h2>نظرة سريعة</h2>
+    <div class="stats" id="stats"></div>
+    <p class="hint" id="baseInfo"></p>
+  </div>
+
+  <form class="card" id="cf">
+    <h2>نصوص الموقع</h2>
+    <p class="hint">اللي بتكتبه هنا بيظهر على الموقع العام على طول. الأطباء والعيادات والأسعار بتتعدل من شاشات النظام نفسها.</p>
+    <div class="msg" id="saveMsg"></div>
+
+    <label>الحجز الأونلاين
+      <span class="sw"><input type="checkbox" name="on" id="on"> مفتوح للحجز من الموقع</span>
+      <small>لو قفلته، الموقع بيقول للزائر إن الحجز بالتكلم مع الاستقبال.</small>
+    </label>
+
+    <label>نبذة عن المستشفى (تظهر في «عن المستشفى»)
+      <textarea name="about" rows="5" placeholder="اكتب نبذة قصيرة عن المستشفى..."></textarea>
+      <small>لو سيبتها فاضية، الموقع بيعرض نص افتراضي محترم.</small>
+    </label>
+
+    <div class="row">
+      <label>رقم الواتساب
+        <input name="whatsapp" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx">
+        <small>فاضي = بياخد رقم المستشفى من الإعدادات.</small>
+      </label>
+      <label>البريد الإلكتروني
+        <input name="email" dir="ltr" placeholder="info@...">
+      </label>
+    </div>
+
+    <label>عنوان البحث على الخريطة
+      <input name="mapq" placeholder="اسم المستشفى — الشهداء، المنوفية">
+      <small>فاضي = عنوان المستشفى من الإعدادات.</small>
+    </label>
+
+    <label>سطر قسم الأشعة
+      <textarea name="radNote" rows="3" placeholder="نبذة عن قسم الأشعة..."></textarea>
+    </label>
+
+    <h3>مواعيد العمل</h3>
+    <p class="hint">سطر لكل فترة. لو سيبتها فاضية، الموقع مش بيعرض مواعيد.</p>
+    <div id="hours"></div>
+    <button type="button" class="btn line" id="addHour">+ إضافة فترة</button>
+
+    <h3>قواعد الحجز</h3>
+    <div class="row">
+      <label>الحجز متاح لحد كام يوم قدام
+        <input name="daysAhead" type="number" min="1" max="90" step="1">
+      </label>
+      <label>أقل مهلة قبل الميعاد (دقايق)
+        <input name="leadMin" type="number" min="0" max="1440" step="5">
+      </label>
+    </div>
+    <label class="sw"><input type="checkbox" name="showFees" id="showFees"> إظهار أسعار الكشف على الموقع</label>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+      <button class="btn" type="submit">حفظ الإعدادات</button>
+      <a class="btn line" href="./" target="_blank" rel="noopener">فتح الموقع</a>
+      <a class="btn line" href="../">نظام المستشفى</a>
+    </div>
+  </form>
+</div>
+</div>
+<script>
+(function(){
+  var TK='nh.site.tok', tok=localStorage.getItem(TK)||'';
+  var $=function(s){return document.querySelector(s)};
+  function msg(el,t,ok){el.textContent=t||'';el.className='msg '+(ok?'ok':'err')}
+  function api(p,o){o=o||{};o.headers=Object.assign({'authorization':'Bearer '+tok,'content-type':'application/json'},o.headers||{});return fetch(p,o).then(function(r){return r.json().then(function(j){j.__c=r.status;return j})})}
+  function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  $('#lf').addEventListener('submit',function(e){
+    e.preventDefault();
+    var f=e.target, el=$('#loginMsg');
+    msg(el,'بيدخل...',true);
+    fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({u:f.u.value.trim(),p:f.p.value})})
+      .then(function(r){return r.json()})
+      .then(function(j){
+        if(!j.ok){return msg(el,j.msg||j.error||'الدخول فشل')}
+        tok=j.token; localStorage.setItem(TK,tok); el.className='msg'; load();
+      }).catch(function(){msg(el,'مفيش اتصال بالسيرفر')});
+  });
+  function hoursRow(h){
+    var d=document.createElement('div');d.className='row';d.style.marginBottom='10px';
+    d.innerHTML='<label>الأيام<input data-h="d" value="'+esc(h.d||'')+'" placeholder="السبت — الخميس"></label>'
+      +'<label>من — إلى<div style="display:flex;gap:8px"><input data-h="from" value="'+esc(h.from||'')+'" placeholder="09:00"><input data-h="to" value="'+esc(h.to||'')+'" placeholder="22:00"></div></label>';
+    return d;
+  }
+  function load(){
+    api('/api/site/cfg').then(function(j){
+      if(!j.ok){localStorage.removeItem(TK);tok='';$('#loginCard').classList.remove('hide');$('#cfgWrap').classList.add('hide');if(j.__c===403)msg($('#loginMsg'),'الحساب ده مش مدير — إعدادات الموقع للمدير بس');return}
+      $('#loginCard').classList.add('hide');$('#cfgWrap').classList.remove('hide');
+      var c=j.cfg||{},f=$('#cf');
+      f.on.checked=!!c.on; f.about.value=c.about||''; f.whatsapp.value=c.whatsapp||''; f.email.value=c.email||'';
+      f.mapq.value=c.mapq||''; f.radNote.value=c.radNote||''; f.daysAhead.value=c.daysAhead||14; f.leadMin.value=c.leadMin||60;
+      $('#showFees').checked=c.showFees!==false;
+      var hb=$('#hours'); hb.innerHTML='';
+      (c.hours&&c.hours.length?c.hours:[]).forEach(function(h){hb.appendChild(hoursRow(h))});
+      if(!hb.children.length)hb.appendChild(hoursRow({}));
+      $('#stats').innerHTML='<div class="stat"><b>'+((j.counts||{}).clinics||0)+'</b><small>عيادة</small></div>'
+        +'<div class="stat"><b>'+((j.counts||{}).doctors||0)+'</b><small>طبيب</small></div>'
+        +'<div class="stat"><b>'+((j.counts||{}).services||0)+'</b><small>خدمة</small></div>';
+      $('#baseInfo').textContent='اسم المستشفى والتليفون والعنوان بيتعدلوا من إعدادات النظام: '+((j.base||{}).name||'')+' — '+((j.base||{}).phone||'');
+    }).catch(function(){$('#loginMsg').textContent='مفيش اتصال'});
+  }
+  $('#addHour').addEventListener('click',function(){$('#hours').appendChild(hoursRow({}))});
+  $('#cf').addEventListener('submit',function(e){
+    e.preventDefault();var f=e.target,el=$('#saveMsg');
+    var hours=[].map.call($('#hours').children,function(r){
+      return {d:r.querySelector('[data-h=d]').value,from:r.querySelector('[data-h=from]').value,to:r.querySelector('[data-h=to]').value};
+    }).filter(function(x){return x.d||x.from||x.to});
+    var body={on:f.on.checked,about:f.about.value,whatsapp:f.whatsapp.value,email:f.email.value,mapq:f.mapq.value,
+      radNote:f.radNote.value,daysAhead:+f.daysAhead.value,leadMin:+f.leadMin.value,showFees:$('#showFees').checked,hours:hours};
+    msg(el,'بيحفظ...',true);
+    api('/api/site/cfg',{method:'POST',body:JSON.stringify(body)}).then(function(j){
+      if(j.ok)msg(el,'تم الحفظ — الموقع اتحدّث',true); else msg(el,j.error||'الحفظ فشل');
+    }).catch(function(){msg(el,'مفيش اتصال بالسيرفر')});
+  });
+  if(tok)load(); else {api('/api/site/cfg').then(function(j){if(j.ok)load()}).catch(function(){})}
+})();
+</script></body></html>

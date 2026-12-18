@@ -17,6 +17,7 @@ const { makeCloud } = require('./cloud.js');
 const { makeUpdater } = require('./updater.js');
 const { makeService } = require('./service.js');
 const { runInstall } = require('./setup.js');
+const { makeSite } = require('./site-public.js');
 
 /* 0.36.182: نسخة EXE واحدة — الجذر هو فولدر الملف التنفيذي، وإلا فولدر السكربت */
 const ROOT = process.pkg ? path.dirname(process.execPath) : __dirname;
@@ -180,6 +181,13 @@ const metaGet = k => { const r = st('SELECT v FROM meta WHERE k=?').get(k); retu
 const metaSet = (k, v) => st('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
 const getVer = () => +metaGet('version') || 0;
 const bumpVer = () => { const v = getVer() + 1; metaSet('version', v); return v; };
+/* 0.36.191: الموقع العام والحجز الأونلاين — وحدة مستقلة (site-public.js) */
+const sitePub = makeSite({
+  st: st, tx: tx, metaGet: metaGet, metaSet: metaSet, fullState: fullState, bumpVer: bumpVer,
+  nowISO: nowISO, log: log, DATA: DATA, send: send, readBody: readBody,
+  isAdmin: (u) => isAdmin(u), me: (req) => { const x = auth(req); return x ? x.u : null; },
+  appVer: () => APP_VER
+});
 
 /* ---------- النسخة المحلية اليومية (VACUUM INTO) ---------- */
 const BKD = path.join(DATA, 'backups');
@@ -1282,6 +1290,11 @@ function fixInvoiceNumbers() {
 async function handleApi(req, res, url) {
   const p = url.pathname;
   const m = req.method.toUpperCase();
+
+  /* 0.36.191: الموقع العام + الحجز — قبل تسجيل الدخول (زوار من بره) */
+  if (p.startsWith('/api/public/') || p === '/api/site/cfg') {
+    if (await sitePub.handle(req, res, url)) return;
+  }
 
   if (dbGuardOn() && p === '/api/save') {
     return send(res, 503, { ok: false, error: 'db-guard', msg: 'البرنامج واقف: قاعدة بيانات فاضية بعد تحديث — افتح الشاشة الرئيسية واختار القاعدة الصح' });
@@ -2483,6 +2496,7 @@ const server = http.createServer((req, res) => {
       return res.end(html);
     } catch (e) { res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('join page missing'); }
   }
+  if (url.pathname === '/site' || url.pathname === '/site/') return serveStatic(req, res, '/site/index.html');
   serveStatic(req, res, url.pathname);
 });
 
