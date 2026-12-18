@@ -31,6 +31,9 @@ input:focus,textarea:focus{outline:0;border-color:#4C7BE0;box-shadow:0 0 0 4px r
 a.lnk{color:var(--blue);font-size:13.5px}
 .hide{display:none}
 @media(max-width:600px){.row{grid-template-columns:1fr}}
+.tpl{background:#FFF8E6;border:1px solid #F5E2AE;border-radius:12px;padding:14px 16px;margin:0 0 18px}
+.tpl b{color:#7A5B12;display:block;margin-bottom:4px}
+.tpl p{color:#7A5B12;font-size:13px;margin:0 0 10px;line-height:1.7}
 </style></head><body>
 <header><div class="hin"><img src="img/shield.png" alt=""><div><b>إعدادات موقع المستشفى</b><small>مستشفى النحاس التخصصي — نفس بيانات النظام</small></div></div></header>
 <div class="wrap">
@@ -95,19 +98,33 @@ a.lnk{color:var(--blue);font-size:13.5px}
     <div id="hours"></div>
     <button type="button" class="btn line" id="addHour">+ إضافة فترة</button>
 
+    <div class="tpl" id="tplBox">
+      <b>قوالب جاهزة (مبدئية)</b>
+      <p>دوس على قالب فيملا الحقول بمعايير متعارف عليها في المستشفيات المصرية. القالب بيتحفظ معلّم <b>«مبدئي — راجع قبل النشر»</b> ومش بيظهر على الموقع لحد ما تعتمده من مربع الاعتماد تحت كل خانة.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn line" data-tpl="faq">قالب الأسئلة الشائعة</button>
+        <button type="button" class="btn line" data-tpl="radPrep">قالب تحضير الأشعة</button>
+        <button type="button" class="btn line" data-tpl="visiting">قالب مواعيد الزيارة</button>
+      </div>
+      <p class="hint" style="margin-top:8px">التأمينات سايبها فاضية عن قصد — أسماء شركات التأمين لازم تيجي من المستشفى نفسه.</p>
+    </div>
+
     <h3>الطوارئ والزيارة والتأمينات</h3>
     <div class="row">
       <label>رقم الطوارئ<input name="erPhone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"><small>لو فاضي، شريط الطوارئ مش بيظهر.</small></label>
       <label>العنوان العام للموقع (للـsitemap)<input name="siteUrl" dir="ltr" placeholder="https://..."></label>
     </div>
     <label>مواعيد الزيارة<textarea name="visiting" rows="2" placeholder="مثال: كل يوم من ٤ العصر لـ٨ بالليل"></textarea></label>
+    <label class="sw"><input type="checkbox" id="ap-visiting"> المحتوى ده معتمد للنشر على الموقع</label>
     <label>التأمينات والجهات المقبولة<textarea name="insurers" rows="3" placeholder="سطر لكل جهة"></textarea></label>
 
     <h3>قسم الأشعة — التحضير</h3>
     <label>تعليمات التحضير<textarea name="radPrep" rows="4" placeholder="اسم الفحص | التحضير&#10;أشعة مقطعية بالصبغة | صايم ٦ ساعات وممنوع شرب ميه قبلها بساعتين"></textarea><small>سطر لكل فحص بالشكل: الفحص | التحضير.</small></label>
+    <label class="sw"><input type="checkbox" id="ap-radPrep"> المحتوى ده معتمد للنشر على الموقع</label>
 
     <h3>الأسئلة الشائعة</h3>
     <label>أسئلة وأجوبة<textarea name="faq" rows="5" placeholder="السؤال | الجواب (سطر لكل سؤال)"></textarea></label>
+    <label class="sw"><input type="checkbox" id="ap-faq"> المحتوى ده معتمد للنشر على الموقع</label>
 
     <h3>قواعد الحجز</h3>
     <div class="row">
@@ -163,6 +180,8 @@ a.lnk{color:var(--blue);font-size:13.5px}
       f.radPrep.value=(c.radPrep||[]).map(function(x){return (x.exam||'')+' | '+(x.prep||'')}).join('\n');
       f.faq.value=(c.faq||[]).map(function(x){return (x.q||'')+' | '+(x.a||'')}).join('\n'); f.daysAhead.value=c.daysAhead||14; f.leadMin.value=c.leadMin||60;
       $('#showFees').checked=c.showFees!==false;
+      var dr=c.draft||{};
+      ['faq','radPrep','visiting'].forEach(function(k){var el=document.getElementById('ap-'+k);if(el)el.checked=!dr[k]});
       var hb=$('#hours'); hb.innerHTML='';
       (c.hours&&c.hours.length?c.hours:[]).forEach(function(h){hb.appendChild(hoursRow(h))});
       if(!hb.children.length)hb.appendChild(hoursRow({}));
@@ -172,6 +191,36 @@ a.lnk{color:var(--blue);font-size:13.5px}
       $('#baseInfo').textContent='اسم المستشفى والتليفون والعنوان بيتعدلوا من إعدادات النظام: '+((j.base||{}).name||'')+' — '+((j.base||{}).phone||'');
     }).catch(function(){$('#loginMsg').textContent='مفيش اتصال'});
   }
+
+  var TPL={
+    faq:[
+      ['إزاي أحجز ميعاد؟','من الموقع: اختار العيادة والدكتور واليوم والميعاد المتاح وسيب بياناتك، ويظهرلك رقم حجز. أو كلم الاستقبال.'],
+      ['إيه اللي أجيلبه معايا؟','الرقم القومي أو جواز السفر، والتقارير والأشعة والتحاليل القديمة، وقايمة الأدوية اللي بتاخدها، وبطاقة التأمين لو عندك.'],
+      ['هل لازم حجز مسبق؟','الأفضل تحجز قبلها عشان تلاقي ميعاد. الحالات الطارئة بتستقبلها الطوارئ في أي وقت.'],
+      ['هل المستشفى بتتعامل مع التأمين؟','اسأل الاستقبال عن جهة التأمين بتاعتك ونوع التغطية قبل الحجز، وهما هيقولولك الإجراءات.'],
+      ['إزاي أستلم نتائج التحاليل والأشعة؟','النتايج بتتسجل في ملفك على النظام، وتقدر تستلمها من الاستقبال أو من الطبيب المعالج.'],
+      ['لو محتاج إسعاف أو حالة طارئة؟','اتصل برقم الطوارئ على طول، والحالة بتتسجل في النظام أول ما توصل.'],
+      ['هل أقدر أأجل أو ألغي حجزي؟','أيوه، من صفحة «حجزي» على الموقع برقم الحجز وآخر ٤ أرقام من تليفونك — أو كلم الاستقبال.']
+    ],
+    radPrep:[
+      ['أشعة مقطعية أو رنين بالصبغة','صايم ٦ ساعات قبل الفحص، وممنوع أكل أو شرب قبلها بساعتين إلا لو الطبيب قال غير كده. قول للفني لو عندك حساسية أو مشكلة في الكلى.'],
+      ['أشعة تلفزيونية (سونار) على البطن','صايم ٦–٨ ساعات، وممنوع المشروبات الغازية. اشرب مية قبل الفحص لو الطبيب طلب.'],
+      ['رنين مغناطيسي (MRI)','شيل أي معادن قبل الدخول: مفاتيح، ساعة، بطاقات بنكية، أي حشوات معدنية. قول للفريق لو عندك منظم ضربات أو شرائح معدنية أو حمل.'],
+      ['أشعة عادية (X-ray)','غالبًا مفيش تحضير. قول للفني لو حامل أو ممكن تكوني حامل.']
+    ],
+    visiting:['الزيارة: كل يوم من ٤ العصر لـ٨ بالليل. يُفضّل تقليل عدد الزوار في العناية المركزة والالتزام بتعليمات التمريض.']
+  };
+  document.querySelectorAll('[data-tpl]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var k=b.getAttribute('data-tpl'), f=document.getElementById('cf');
+      if(k==='visiting'){f.visiting.value=TPL.visiting[0]}
+      else if(k==='faq'){f.faq.value=TPL.faq.map(function(x){return x[0]+' | '+x[1]}).join('\n')}
+      else {f.radPrep.value=TPL.radPrep.map(function(x){return x[0]+' | '+x[1]}).join('\n')}
+      var ap=document.getElementById('ap-'+k); if(ap) ap.checked=false;
+      var el=$('#saveMsg'); el.className='msg ok'; el.textContent='اتحط القالب — راجعه وبعدين علّم «معتمد للنشر» واحفظ.';
+    });
+  });
+
   $('#addHour').addEventListener('click',function(){$('#hours').appendChild(hoursRow({}))});
   $('#cf').addEventListener('submit',function(e){
     e.preventDefault();var f=e.target,el=$('#saveMsg');
@@ -180,7 +229,8 @@ a.lnk{color:var(--blue);font-size:13.5px}
     }).filter(function(x){return x.d||x.from||x.to});
     var lines=function(v){return String(v||'').split('\n').map(function(x){return x.trim()}).filter(Boolean)};
     var pairs=function(v,ka,kb){var o={};o[ka]=1;return lines(v).map(function(l){var p=l.split('|');var r={};r[ka]=(p[0]||'').trim();r[kb]=(p[1]||'').trim();return r})};
-    var body={on:f.on.checked,about:f.about.value,whatsapp:f.whatsapp.value,erPhone:f.erPhone.value,siteUrl:f.siteUrl.value,
+    var draft={faq:!$('#ap-faq').checked,radPrep:!$('#ap-radPrep').checked,visiting:!$('#ap-visiting').checked};
+    var body={draft:draft,on:f.on.checked,about:f.about.value,whatsapp:f.whatsapp.value,erPhone:f.erPhone.value,siteUrl:f.siteUrl.value,
       visiting:f.visiting.value,insurers:lines(f.insurers.value),radPrep:pairs(f.radPrep.value,'exam','prep'),faq:pairs(f.faq.value,'q','a'),email:f.email.value,mapq:f.mapq.value,
       radNote:f.radNote.value,daysAhead:+f.daysAhead.value,leadMin:+f.leadMin.value,showFees:$('#showFees').checked,hours:hours};
     msg(el,'بيحفظ...',true);

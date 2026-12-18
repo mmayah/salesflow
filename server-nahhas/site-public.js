@@ -24,7 +24,7 @@ function makeSite(d) {
     about: '',                /* نبذة عن المستشفى (فاضية = نص افتراضي محترم) */
     whatsapp: '',             /* لو فاضي بياخد رقم cfg.phone */
     mapq: '',                 /* عنوان البحث على الخريطة (فاضي = cfg.address) */
-    hours: [{ d: 'السبت — الخميس', from: '09:00', to: '22:00' }, { d: 'الجمعة', from: '14:00', to: '22:00' }],
+    hours: [],                /* مواعيد العمل — فاضية لحد ما المدير يكتبها (بتختفي من الموقع) */
     daysAhead: 14,            /* الحجز كام يوم لقدام */
     leadMin: 60,              /* أقل مهلة قبل الميعاد (دقايق) */
     showFees: true,           /* إظهار سعر الكشف */
@@ -37,6 +37,7 @@ function makeSite(d) {
     radPrep: [],              /* [{exam,prep}] تعليمات التحضير */
     deptText: {},             /* {clinicId: 'وصف القسم'} */
     siteUrl: '',              /* العنوان العام للموقع (للـsitemap/canonical) */
+    draft: {},                /* {faq:1,radPrep:1,visiting:1} — قالب مبدئي لسه مااتعتمدش للنشر */
     email: '',
     updatedAt: ''
   });
@@ -175,7 +176,7 @@ function makeSite(d) {
         mapq: String(c.mapq || cfg.address || ''),
         about: String(c.about || ''),
         erPhone: String(c.erPhone || ''),
-        visiting: String(c.visiting || ''),
+        visiting: (c.draft || {}).visiting ? '' : String(c.visiting || ''),
         hours: Array.isArray(c.hours) ? c.hours : CFG_DEF().hours,
         logo: 'img/logo.png'
       },
@@ -191,8 +192,9 @@ function makeSite(d) {
         items: radFromSvc.concat(radFromLab).map(x => ({ id: +x.id, name: String(x.name || ''), price: (c.showFees ? r2(x.price) : 0) }))
       },
       insurers: Array.isArray(c.insurers) ? c.insurers.filter(Boolean).slice(0, 40) : [],
-      faq: Array.isArray(c.faq) ? c.faq.filter(x => x && x.q).slice(0, 30) : [],
-      radPrep: Array.isArray(c.radPrep) ? c.radPrep.filter(x => x && x.exam).slice(0, 40) : [],
+      /* المحتوى المعلّم «قالب مبدئي» مش بينشر لحد ما المدير يعتمده */
+      faq: (!(c.draft || {}).faq && Array.isArray(c.faq)) ? c.faq.filter(x => x && x.q).slice(0, 30) : [],
+      radPrep: (!(c.draft || {}).radPrep && Array.isArray(c.radPrep)) ? c.radPrep.filter(x => x && x.exam).slice(0, 40) : [],
       siteUrl: String(c.siteUrl || ''),
       booking: { on: !!c.on, daysAhead: Math.max(1, Math.min(90, +c.daysAhead || 14)), leadMin: Math.max(0, +c.leadMin || 60), showFees: !!c.showFees },
       mods: { inpatient: !off('inpatient'), er: !off('er'), lab: !off('lab') }
@@ -496,6 +498,10 @@ function makeSite(d) {
       if ('leadMin' in b) patch.leadMin = Math.max(0, Math.min(1440, +b.leadMin || 0));
       if ('erPhone' in b) patch.erPhone = digits(b.erPhone).slice(0, 15);
       if ('visiting' in b) patch.visiting = clean(b.visiting, 300);
+      if ('draft' in b && b.draft && typeof b.draft === 'object') {
+        const dr = {}; for (const k of ['faq', 'radPrep', 'visiting']) if (b.draft[k]) dr[k] = 1;
+        patch.draft = dr;
+      }
       if ('siteUrl' in b) patch.siteUrl = String(b.siteUrl || '').trim().slice(0, 200);
       if ('insurers' in b && Array.isArray(b.insurers)) patch.insurers = b.insurers.map(x => clean(x, 60)).filter(Boolean).slice(0, 40);
       if ('faq' in b && Array.isArray(b.faq)) patch.faq = b.faq.slice(0, 30).map(x => ({ q: clean(x.q, 200), a: clean(x.a, 900) })).filter(x => x.q);
