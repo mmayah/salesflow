@@ -57,13 +57,23 @@
             android:textColor="@color/text_dim"
             android:textSize="15sp" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:lineSpacingExtra="4dp"
+            android:text="@string/vault_empty_hint"
+            android:textColor="@color/text_dim"
+            android:textSize="14sp" />
+
         <Button
             android:id="@+id/btnPick"
             style="@style/RowBtn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:background="@color/teal"
+            android:background="@drawable/btn_teal"
             android:paddingLeft="22dp"
             android:paddingRight="22dp"
             android:paddingTop="10dp"

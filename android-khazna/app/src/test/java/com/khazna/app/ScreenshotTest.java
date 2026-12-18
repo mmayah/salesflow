@@ -35,7 +35,7 @@ public class ScreenshotTest {
         Prefs.setPin(context, "1234");
         Prefs.setBiometric(context, true);
         HashSet<String> apps = new HashSet<String>();
-        apps.add("com.android.settings");
+        apps.add(context.getPackageName());
         apps.add("com.android.chrome");
         Prefs.setProtectedApps(context, apps);
     }
@@ -72,6 +72,14 @@ public class ScreenshotTest {
     }
 
     @Test
+    public void vaultEmpty() throws Exception {
+        Prefs.setProtectedApps(context, new HashSet<String>());
+        try (ActivityController<VaultActivity> c = Robolectric.buildActivity(VaultActivity.class).setup()) {
+            shoot(c.get(), "vault-empty");
+        }
+    }
+
+    @Test
     public void settings() throws Exception {
         try (ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             shoot(c.get(), "settings");
@@ -80,7 +88,7 @@ public class ScreenshotTest {
 
     @Test
     public void lock() throws Exception {
-        Intent i = new Intent(context, LockActivity.class).putExtra(LockActivity.EXTRA_PKG, "com.android.settings");
+        Intent i = new Intent(context, LockActivity.class).putExtra(LockActivity.EXTRA_PKG, context.getPackageName());
         try (ActivityController<LockActivity> c = Robolectric.buildActivity(LockActivity.class, i).setup()) {
             c.get().findViewById(R.id.k1).performClick();
             c.get().findViewById(R.id.k2).performClick();

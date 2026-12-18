@@ -31,7 +31,7 @@
             style="@style/RowBtn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@color/teal"
+            android:background="@drawable/btn_teal"
             android:text="@string/done"
             android:textColor="@color/white" />
     </LinearLayout>

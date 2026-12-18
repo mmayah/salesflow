@@ -57,6 +57,9 @@ public class ScreenFlowTest {
             Intent next = Shadows.shadowOf(c.get()).getNextStartedActivity();
             assertNotNull(next);
             assertEquals(VaultActivity.class.getName(), next.getComponent().getClassName());
+            // the secret code must not be evaluated and shown as a result
+            TextView shown = c.get().findViewById(R.id.display);
+            assertEquals("1234", shown.getText().toString());
         }
     }
 

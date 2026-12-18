@@ -85,7 +85,7 @@ public class LockActivity extends FragmentActivity implements View.OnClickListen
             icon.setImageDrawable(pm.getApplicationIcon(pkg));
             name.setText(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)));
         } catch (Exception e) {
-            name.setText(R.string.lock_unknown_app);
+            name.setText(pkg);
         }
     }
 

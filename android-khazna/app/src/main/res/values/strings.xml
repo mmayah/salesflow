@@ -7,7 +7,8 @@
     <string name="accessibility_desc">الخزنة محتاجة الخدمة دي عشان تعرف التطبيق المحمي فتح وتقفله قبل ما يبان. الخزنة مش بتقرأ محتوى الشاشة ولا بتسجل أي حاجة.</string>
     <string name="calc_error">خطأ</string>
     <string name="vault_title">الخزنة</string>
-    <string name="vault_empty">مفيش تطبيقات محمية لسه.\nمن الإعدادات اختار التطبيقات اللي عايز تقفلها.</string>
+    <string name="vault_empty">مفيش تطبيقات محمية لسه.</string>
+    <string name="vault_empty_hint">افتح الإعدادات (⚙ فوق) ← «اختار التطبيقات» ← علّم على اللي عايز تقفله.</string>
     <string name="vault_open">فتح</string>
     <string name="lock_title">التطبيق مقفول</string>
     <string name="lock_subtitle">اكتب الرقم السري أو استخدم البصمة</string>

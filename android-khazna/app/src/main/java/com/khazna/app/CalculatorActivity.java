@@ -32,6 +32,12 @@ public class CalculatorActivity extends Activity implements View.OnClickListener
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        render();
+    }
+
+    @Override
     public void onClick(View v) {
         int id = v.getId();
         if (id == R.id.kClear) {
@@ -52,8 +58,8 @@ public class CalculatorActivity extends Activity implements View.OnClickListener
         String expr = buf.toString().trim();
         if (expr.isEmpty()) return;
         if (isDigits(expr) && Prefs.checkPin(this, expr)) {
+            // no result is computed or shown: the screen goes straight to the vault
             buf.setLength(0);
-            render();
             startActivity(new Intent(this, VaultActivity.class));
             return;
         }
