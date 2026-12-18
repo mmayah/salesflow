@@ -784,6 +784,16 @@ const COLL_PAGES = {
   disposals: ['assets'],
   locations: ['stkloc', 'stock'],
   honor: ['honor', 'hr'],
+  shareholders: ['shareholders', 'capital', 'accounts'],
+  shAcc: ['shareholders', 'accounts'],
+  shDiv: ['shareholders', 'accounts'],
+  shareTx: ['shareholders', 'capital'],
+  bmMembers: ['boardmtg'],
+  bmMeetings: ['boardmtg'],
+  bmActs: ['boardmtg'],
+  jobDesc: ['jobdesc', 'hr'],
+  nursingCalls: ['nursing'],
+  shifts: ['shifts', 'shiftgrid', 'hr'],
   petty: ['petty', 'accounts'],
   pettyTx: ['petty', 'accounts'],
   quality: ['quality'],
@@ -2155,6 +2165,22 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     const incoming = {};
     for (const coll in (b.ops || {})) for (const r of b.ops[coll]) if (r && r.id != null) incoming[coll + ':' + (+r.id)] = JSON.stringify(r);
     const ins = b.newIds || {};
+    /* 0.36.196: إقفال اليوم من جهازين = إقفالة واحدة — رسالة واضحة برقم الإقفالة الأولى (حتى لو نفس الـid) */
+    for (const r of (b.ops && b.ops.closings) || []) {
+      if (!r || r.id == null || r.canceled) continue;
+      const _d = String(r.date || '').slice(0, 10), _sc = String(r.scope || 'day');
+      const hit = st("SELECT id,json FROM rec WHERE coll='closings'").all().find(x => {
+        let o; try { o = JSON.parse(x.json); } catch (_) { return false; }
+        if (o.canceled) return false;
+        return String(o.date || '').slice(0, 10) === _d && String(o.scope || 'day') === _sc;
+      });
+      if (hit) {
+        let o = {}; try { o = JSON.parse(hit.json); } catch (_) { }
+        const msg = 'اليوم مقفول بالفعل — الإقفالة رقم ' + (o.no || ('#' + hit.id)) + (o.by ? ' (بواسطة ' + o.by + ')' : '');
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyCloseDup', JSON.stringify({ id: +hit.id, no: o.no || '' })); } catch (_) { }
+        return send(res, 409, { ok: false, error: msg, guard: 'closing', closing: { id: +hit.id, no: o.no || '', by: o.by || '', date: _d, scope: _sc }, version: getVer() });
+      }
+    }
     for (const coll in ins) for (const id of ins[coll]) {
       const ex = st('SELECT json FROM rec WHERE coll=? AND id=?').get(coll, +id);
       if (ex && ex.json !== incoming[coll + ':' + (+id)]) conflicts.push({ coll, id: +id, why: 'same-new-id' });
@@ -2169,11 +2195,46 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       let prev = null; try { prev = JSON.parse(ex.json); } catch (_) {}
       const prevRev = +(prev && prev.rev || 0);
       const myRev = +(r.rev || 0);
-      /* 0.36.195: تعارض حقيقي = السجل اتغير على السيرفر بعد ما الجهاز ده فتحه.
-         بنقارن نسخة الأساس اللي الجهاز شايفها بالسجل الحالي، وندمج الحقول المختلفة،
-         ونرفض بس لما نفس الحقل اتغير من الاتنين. */
+      /* 0.36.196: القرار من الحقول اللي المستخدم عدّلها بس — مش من الـrev.
+         كل حقل بييجي مع قيمته الأصلية اللي المستخدم شافها وقت ما بدأ يعدّل:
+         - السيرفر زي الأصل → اكتب
+         - السيرفر زي اللي الجهاز عايزه → مفيش حاجة
+         - السيرفر بقى حاجة تانية → تعارض على الحقل ده بس
+         الحقول اللي المستخدم ما لمسهاش مبتتكتبش خالص، ففورم قديم مستحيل يمحو تعديل جهاز تاني. */
       const _bk = String(coll) + '|' + (+r.id);
       const base = (b.bases && b.bases[_bk] && typeof b.bases[_bk] === 'object') ? b.bases[_bk] : ((r._base && typeof r._base === 'object') ? r._base : null);
+      const pset = (b.patches && b.patches[_bk]) ? b.patches[_bk] : null;
+      if (prevRev > 0 && HARD_COLLS.indexOf(String(coll)) >= 0 && base && +(base.rev || 0) < prevRev) {
+        conflicts.push({ coll: String(coll), id: +r.id, mine: myRev, theirs: prevRev, fields: ['*'], hard: true,
+          by: (prev && prev.updatedBy) || '', at: (prev && prev.updatedAt) || '',
+          label: (prev && (prev.no || prev.name || prev.t || '')) || '',
+          rec: (conflicts.length < 6 ? prev : undefined) });
+        continue;
+      }
+      if (pset && Object.keys(pset).length) {
+        const merged = Object.assign({}, prev);
+        const bad = [];
+        for (const k of Object.keys(pset)) {
+          const cell = pset[k] || {};
+          const cur = prev[k], want = cell.v, was = (cell.b === undefined ? null : cell.b);
+          if (JSON.stringify(cur) === JSON.stringify(want)) continue;
+          if (JSON.stringify(cur === undefined ? null : cur) === JSON.stringify(was)) merged[k] = want;
+          else bad.push({ k: k, mine: want, theirs: (cur === undefined ? null : cur) });
+        }
+        if (bad.length) {
+          conflicts.push({ coll: String(coll), id: +r.id, mine: myRev, theirs: prevRev, fields: bad.map(x => x.k),
+            mineVals: bad.map(x => ({ k: x.k, v: x.mine })), theirVals: bad.map(x => ({ k: x.k, v: x.theirs })),
+            by: (prev && prev.updatedBy) || '', at: (prev && prev.updatedAt) || '',
+            label: (prev && (prev.no || prev.name || prev.t || '')) || '',
+            rec: (conflicts.length < 6 ? prev : undefined) });
+          continue;
+        }
+        merged.rev = prevRev + 1;
+        Object.keys(r).forEach(k => { delete r[k]; });
+        Object.assign(r, merged);
+        mergedOut.push({ coll: String(coll), id: +r.id, row: merged, merged: !!(base && _diff(prev, base).length) });
+        continue;
+      }
       if (base && prevRev > 0) {
         const theirF = _diff(prev, base), mineF = _diff(r, base);
         if (!theirF.length) {
@@ -2187,7 +2248,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
             merged.rev = prevRev + 1;
             Object.keys(r).forEach(k => { delete r[k]; });
             Object.assign(r, merged);
-            mergedOut.push({ coll: String(coll), id: +r.id, row: merged });
+            mergedOut.push({ coll: String(coll), id: +r.id, row: merged, merged: true });
             continue;
           }
           conflicts.push({ coll: String(coll), id: +r.id, mine: myRev, theirs: prevRev, fields: overlap,
@@ -2219,6 +2280,22 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         const dl = st('DELETE FROM rec WHERE coll=? AND id=?');
         for (const coll in (b.ops || {})) for (const r of b.ops[coll]) {
           if (!r || r.id == null) continue;
+          /* 0.36.196: إقفال اليوم من جهازين = إقفالة واحدة — الفحص جوه نفس المعاملة */
+          if (String(coll) === 'closings' && !r.canceled) {
+            const _d = String(r.date || '').slice(0, 10), _sc = String(r.scope || 'day');
+            const _dup = st("SELECT id,json FROM rec WHERE coll='closings'").all().find(x => {
+              if (+x.id === +r.id) return false;
+              let o; try { o = JSON.parse(x.json); } catch (_) { return false; }
+              if (o.canceled) return false;
+              return String(o.date || '').slice(0, 10) === _d && String(o.scope || 'day') === _sc;
+            });
+            if (_dup) {
+              let o = {}; try { o = JSON.parse(_dup.json); } catch (_) { }
+              const err = new Error('اليوم مقفول بالفعل — الإقفالة رقم ' + (o.no || ('#' + _dup.id)) + (o.by ? ' (بواسطة ' + o.by + ')' : ''));
+              err.dupClose = { id: +_dup.id, no: o.no || '', by: o.by || '', date: _d, scope: _sc };
+              throw err;
+            }
+          }
           const _row = Object.assign({}, r);
           try { delete _row._base; } catch (e) { }
           _row.rev = +(r.rev || 0) || 1;
@@ -2241,6 +2318,10 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
           merged: mergedOut.length ? mergedOut : undefined };
       });
     } catch (e) {
+      if (e && e.dupClose) {
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyCloseDup', JSON.stringify(e.dupClose)); } catch (_) { }
+        return send(res, 409, { ok: false, error: e.message, guard: 'closing', closing: e.dupClose, version: getVer() });
+      }
       log('save error:', e.message);
       return send(res, 500, { ok: false, error: 'مش عارف أحفظ: ' + e.message });
     }

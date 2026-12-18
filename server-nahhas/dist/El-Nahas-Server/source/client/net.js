@@ -8,6 +8,9 @@
   var LAN = [], SPORT = 0;
   var TOKEN = localStorage.getItem(TK) || '';
   var BASE = new Map(), MB = { cfg: 'null', govs: 'null', ids: 'null' };
+  /* 0.36.196: SBASE = نسخة السجل وقت آخر تأكيد من السيرفر (بمثابة «اللي المستخدم شافه»)
+     ومش بتتحدث مع السحب في الخلفية — بيها نعرف الحقول اللي المستخدم عدّلها بنفسه فعلًا */
+  var SBASE = new Map();
   /* 0.34.0: المجموعات اللي السيرفر بعتها في الجلسة دي. أي مجموعة مش هنا ممنوع نحذف منها — */
   /* كده مستخدم مش من حقه يشوف مجموعة مستحيل يمسحها، ومفيش مسح بالغلط لو السيرفر رجّع بيانات أقل. */
   var SEEN = {};
@@ -15,7 +18,7 @@
   var saveT = null, retryT = null, pollT = null, booted = false;
 
   /* ---------- أدوات ---------- */
-  var ARRS = ['patients', 'appts', 'invoices', 'pays', 'items', 'moves', 'expenses', 'closings', 'clinics', 'doctors', 'services', 'govs', 'departments', 'ors', 'beds', 'admissions', 'er', 'surgeries', 'orders', 'suppliers', 'purchases', 'employees', 'att', 'payrolls', 'payers', 'compPays', 'prepays', 'refunds', 'returns', 'charges', 'insPays', 'apprReq', 'assets', 'petty', 'pettyTx', 'quality', 'attPunch', 'auths', 'shiftAssign', 'shiftSwap', 'honor', 'locations', 'disposals', 'purInv', 'maintOrders'];
+  var ARRS = ['patients', 'appts', 'invoices', 'pays', 'items', 'moves', 'expenses', 'closings', 'clinics', 'doctors', 'services', 'govs', 'departments', 'ors', 'beds', 'admissions', 'er', 'surgeries', 'orders', 'suppliers', 'purchases', 'employees', 'att', 'payrolls', 'payers', 'compPays', 'prepays', 'refunds', 'returns', 'charges', 'insPays', 'apprReq', 'assets', 'petty', 'pettyTx', 'quality', 'attPunch', 'auths', 'shiftAssign', 'shiftSwap', 'honor', 'locations', 'disposals', 'purInv', 'maintOrders', 'shareholders', 'shAcc', 'shDiv', 'shareTx', 'bmMembers', 'bmMeetings', 'bmActs', 'jobDesc', 'nursingCalls', 'shifts'];
   function colls() { try { return ARR; } catch (e) { return ARRS; } }
   var WRITABLE;   /* 0.36.130: من /api/state — undefined = لسه ما وصلتش (مفيش إرسال)، null = مدير (كل حاجة) */
   function uid() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('') + Date.now().toString(36); }
@@ -87,12 +90,26 @@
 
   /* ---------- قواعد البيانات في الذاكرة ---------- */
   function setBase(remote) {
+    var oldBase = BASE;
     BASE = new Map();
     SEEN = {};
     Object.keys(remote || {}).forEach(function (k) { SEEN[k] = 1; });
     colls().forEach(function (c) {
       var m = new Map();
-      (remote[c] || []).forEach(function (r) { m.set(+r.id, JSON.stringify(r)); });
+      var sb = SBASE.get(c); if (!sb) { sb = new Map(); SBASE.set(c, sb); }
+      (remote[c] || []).forEach(function (r) { m.set(+r.id, JSON.stringify(r)); if (!sb.has(+r.id)) sb.set(+r.id, JSON.stringify(r)); });
+      /* 0.36.196: سطر عند الجهاز فيه تعديل لسه ما اتحفظش — أساسه يفضل زي ما المستخدم شافه،
+         عشان السحب في الخلفية ما يخليش الفورم القديم يبان «معدّل» في حقول ما لمسهاش */
+      var ob = oldBase && oldBase.get(c);
+      if (ob && S) {
+        var local = new Map();
+        (S[c] || []).forEach(function (r) { local.set(+r.id, r); });
+        ob.forEach(function (v, id) {
+          var lr = local.get(id);
+          if (!lr) return;
+          try { if (normJ(v) !== norm(lr)) m.set(id, v); } catch (e) {}
+        });
+      }
       BASE.set(c, m);
     });
     MB = {
@@ -105,11 +122,12 @@
   function applyAcked(p) {
     for (const coll in p.ops) {
       let m = BASE.get(coll); if (!m) { m = new Map(); BASE.set(coll, m); }
-      for (const r of p.ops[coll]) m.set(+r.id, JSON.stringify(r));
+      let sb = SBASE.get(coll); if (!sb) { sb = new Map(); SBASE.set(coll, sb); }
+      for (const r of p.ops[coll]) { m.set(+r.id, JSON.stringify(r)); sb.set(+r.id, JSON.stringify(r)); }
     }
     for (const coll in p.del) {
       const m = BASE.get(coll); if (!m) continue;
-      for (const id of p.del[coll]) m.delete(+id);
+      for (const id of p.del[coll]) { m.delete(+id); const sb = SBASE.get(coll); if (sb) sb.delete(+id); }
     }
     if (p.meta.cfg !== undefined) MB.cfg = JSON.stringify(p.meta.cfg);
     if (p.meta.govs !== undefined) MB.govs = JSON.stringify(p.meta.govs);
@@ -119,7 +137,7 @@
   function buildPayload() {
     if (!S) return null;
 
-    var ops = {}, del = {}, newIds = {}, bases = {};
+    var ops = {}, del = {}, newIds = {}, bases = {}, patches = {};
     /* 0.36.130: مفيش إرسال لمجموعة المستخدم مش من حقه يكتبها — كانت بترجع 403/409 وتضيّع الحفظ كله */
     var _wr = WRITABLE;
     colls().forEach(function (c) {
@@ -145,6 +163,26 @@
              الأساس في ماب منفصل مش جوه الصف: الصف بيتخزن في BASE بعد الحفظ،
              فلو الأساس جواه هيفضل يبان «متغير» ويعمل حلقة حفظ لا نهائية. */
           if (prevJ) { try { bases[c + '|' + id] = JSON.parse(prevJ); } catch (e) { } }
+          /* 0.36.196: بنبعت الحقول اللي المستخدم عدّلها بنفسه بس مع قيمتها الأصلية اللي شافها.
+             الحقل بيتحسب «معدّل» لو مختلف عن SBASE (آخر نسخة المستخدم شافها) ومختلف عن BASE (حالة السيرفر الحالية):
+             كده فورم مفتوح من زمان بقيمه قديمة مش بيبعت الحقول اللي ما لمسهاش، ومستحيل يمحو شغل جهاز تاني. */
+          if (prevJ) {
+            try {
+              var _sb = SBASE.get(c), _sbj = _sb && _sb.get(id), _seen = null;
+              try { _seen = _sbj ? JSON.parse(_sbj) : null; } catch (e) { _seen = null; }
+              var _b0 = JSON.parse(prevJ), _fl = {};
+              Object.keys(row).forEach(function (k) {
+                if (BOOK[k] || k === '_wn' || k === '_base') return;
+                var _sv = row[k], _fb = _seen ? _seen[k] : undefined, _cb = _b0[k];
+                if (JSON.stringify(_sv) === JSON.stringify(_fb)) return;   /* المستخدم ما عدّلش الحقل ده */
+                if (JSON.stringify(_sv) === JSON.stringify(_cb)) return;   /* نفس قيمة السيرفر أصلًا */
+                _fl[k] = { v: _sv, b: (_fb === undefined ? null : _fb) };
+              });
+              if (Object.keys(_fl).length) patches[c + '|' + id] = _fl;
+              /* سطر قديم مالوش ولا حقل معدّل = مفيش حاجة تتكتب — بنبعتهوش خالص */
+              if (!Object.keys(_fl).length) return;
+            } catch (e) { }
+          }
           (ops[c] = ops[c] || []).push(row);
           if (!b.has(id)) (newIds[c] = newIds[c] || []).push(id);
         }
@@ -168,6 +206,7 @@
     var out = { saveId: uid(), ops: ops, del: del, newIds: newIds, meta: meta, baseVersion: VER };
     if (wantNos.length) out.wantNos = wantNos;
     if (Object.keys(bases).length) out.bases = bases;
+    if (Object.keys(patches).length) out.patches = patches;
     return out;
   }
 
@@ -296,13 +335,17 @@
         if (typeof toast === 'function') toast('رقم فاتورة كان مستخدم على جهاز تاني — اتسجل برقم ' + r.fixed[0].no);
       }
       /* 0.36.195: السيرفر دمج حقول تانية — بناخد نسخته للسجلات المدمجة */
+      /* 0.36.196: السيرفر بيرجّع كل سطر اتكتب (merged) عشان نتبنى نسخته — التوست بس لما دمج حصل فعلًا */
       if (r.merged && r.merged.length) {
+        var _didMerge = false;
         r.merged.forEach(function (m) {
           var arr = S[m.coll] || [];
           for (var i = 0; i < arr.length; i++) if (+arr[i].id === +m.id) { arr[i] = m.row; break; }
           var bb = BASE.get(m.coll); if (bb) bb.set(+m.id, JSON.stringify(m.row));
+          var sbb = SBASE.get(m.coll); if (!sbb) { sbb = new Map(); SBASE.set(m.coll, sbb); } sbb.set(+m.id, JSON.stringify(m.row));
+          if (m.merged) _didMerge = true;
         });
-        if (typeof toast === 'function') toast('حد تاني كان بيعدل نفس السجل — اتدمجت تعديلاتكم');
+        if (_didMerge && typeof toast === 'function') toast('حد تاني كان بيعدل نفس السجل — اتدمجت تعديلاتكم');
         safeRender();
       }
       var again = buildPayload();
@@ -316,6 +359,16 @@
       if (e.status === 409 && e.body && e.body.guard) {
         frozen = null;
         var _gm = e.body.error || 'العملية اترفضت — حد تاني سبقك';
+        /* 0.36.196: إقفال مكرر — بنشيل الإقفالة المحلية المكررة عشان ما نفضلش نحاول نحفظها */
+        if (e.body.guard === 'closing' && e.body.closing && S && S.closings) {
+          try {
+            S.closings = S.closings.filter(function (c) {
+              if (!c || c.canceled) return true;
+              if (String(c.date || '').slice(0, 10) !== String(e.body.closing.date)) return true;
+              return String(c.scope || 'day') !== String(e.body.closing.scope);
+            });
+          } catch (err) { }
+        }
         setBar('bad', _gm);
         if (typeof toast === 'function') toast(_gm);
         pull(false).then(function () { safeRender(); }).catch(function () { });
@@ -370,6 +423,8 @@
             var mv = '', tv = '';
             (c.mineVals || []).forEach(function (x) { if (x.k === k) mv = x.v; });
             (c.theirVals || []).forEach(function (x) { if (x.k === k) tv = x.v; });
+            /* 0.36.196: الحقول اللي القيمة فيها متطابقة مش تعارض — متتعرضش */
+            if (JSON.stringify(mv == null ? null : mv) === JSON.stringify(tv == null ? null : tv)) return;
             _fld += '<tr><td style="border:1px solid #ddd;padding:4px">' + k + '</td>'
               + '<td style="border:1px solid #ddd;padding:4px">' + String(mv == null ? '—' : mv) + '</td>'
               + '<td style="border:1px solid #ddd;padding:4px">' + String(tv == null ? '—' : tv) + '</td></tr>';
@@ -380,7 +435,7 @@
         if (window.Swal) {
           Swal.fire({ title: 'تعارض: السجل اتعدل من جهاز تاني',
             html: '<div dir=rtl>حد تاني عدّل نفس الملف بعد ما فتحته. الحقول اللي اتغيرت في الاتنين:</div>' + (_fld || _det2)
-              + '<small dir=rtl style="white-space:pre-wrap">' + _lines + '</small>',
+              + (_fld ? '' : '<small dir=rtl style="white-space:pre-wrap">' + _lines + '</small>'),
             width: 720,
             icon: 'warning', showCancelButton: true, confirmButtonText: 'استخدم نسختي', cancelButtonText: 'استخدم نسختهم' })
             .then(function (r) { if (r.isConfirmed) _mine(); else _theirs(); });
@@ -451,7 +506,21 @@
     if (remote.govs && JSON.stringify(S.govs || null) !== MB.govs) { S.govs = remote.govs; changed = true; }
     if (remote._id && JSON.stringify(S._id || null) !== MB.ids) { S._id = remote._id; changed = true; }
     setBase(remote);
+    checkUnsynced();
     return changed;
+  }
+  /* 0.36.196: أي مجموعة فيها بيانات ومش داخلة في المزامنة — الشريط ما يقولش «محفوظ» عليها */
+  function checkUnsynced() {
+    try {
+      if (!S) return;
+      var known = {};
+      colls().forEach(function (c) { known[c] = 1; });
+      var bad = Object.keys(S).filter(function (k) {
+        return !known[k] && k.charAt(0) !== '_' && k !== 'cfg' && k !== 'govs' && k !== 'users' && Array.isArray(S[k]) && S[k].length;
+      });
+      if (bad.length) setBar('bad', 'بيانات مش بتتحفظ على السيرفر: ' + bad.join(' · '));
+      return bad;
+    } catch (e) { return []; }
   }
 
   async function pull(full) {
