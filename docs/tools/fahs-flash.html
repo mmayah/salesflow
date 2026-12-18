@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فاحص ملفات الريسيفر</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#0f172a;color:#e6edf7;margin:0;padding:24px;display:flex;justify-content:center}
+.wrap{width:100%;max-width:720px}
+h1{font-size:22px;margin:0 0 6px}
+p.sub{color:#8fa3bf;margin:0 0 20px;font-size:14px;line-height:1.7}
+#drop{border:2px dashed #2c58b7;border-radius:14px;padding:38px 20px;text-align:center;background:#131f36;cursor:pointer;transition:.15s}
+#drop.hot{background:#17294a;border-color:#3f7ae0}
+#drop b{display:block;font-size:17px;margin-bottom:6px}
+#drop span{color:#8fa3bf;font-size:13px}
+#out{margin-top:20px}
+.card{background:#131f36;border:1px solid #22314e;border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #1d2b45;font-size:14px}
+.row:last-child{border-bottom:0}
+.row .k{color:#8fa3bf}
+.row .v{font-weight:700;text-align:left;direction:ltr;unicode-bidi:plaintext}
+.verdict{border-radius:14px;padding:16px 18px;font-size:15px;line-height:1.8;font-weight:700}
+.ok{background:#0d2f22;border:1px solid #1e6b4a;color:#7ee2b0}
+.bad{background:#331416;border:1px solid #7a2530;color:#ff9aa6}
+.warn{background:#332a10;border:1px solid #7a5f25;color:#ffd88a}
+.small{font-size:13px;color:#8fa3bf;font-weight:400;margin-top:8px;line-height:1.8}
+</style></head><body><div class="wrap">
+<h1>فاحص ملفات الريسيفر</h1>
+<p class="sub">افتح الملف هنا على الكمبيوتر قبل ما تحمّله على الجهاز. كل حاجة بتحصل جوه المتصفح — الملف مش بيتبعت لأي مكان.</p>
+<div id="drop"><b>اسحب ملف .bin هنا أو دوس عليه</b><span>بيقرا أول جزء من الملف وآخره — مش بيعدّل فيه حاجة</span></div>
+<input id="f" type="file" accept=".bin,.abs,.udf,.sdx,.img,.zip" hidden>
+<div id="out"></div>
+</div>
+<script>
+const drop=document.getElementById('drop'), inp=document.getElementById('f'), out=document.getElementById('out');
+drop.onclick=()=>inp.click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('hot')};
+drop.ondragleave=()=>drop.classList.remove('hot');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('hot');if(e.dataTransfer.files[0])go(e.dataTransfer.files[0])};
+inp.onchange=e=>{if(e.target.files[0])go(e.target.files[0])};
+
+const asciiAt=(b,o,n)=>{let s='';for(let i=o;i<Math.min(b.length,o+n);i++){const c=b[i];s+=(c>=32&&c<127)?String.fromCharCode(c):'.'}return s};
+const findStr=(b,s)=>{const enc=new TextEncoder().encode(s);outer:for(let i=0;i<b.length-enc.length;i++){for(let j=0;j<enc.length;j++)if(b[i+j]!==enc[j])continue outer;return i}return -1};
+function entropy(b,from,to){const c=new Uint32Array(256);let n=0;for(let i=from;i<to;i++){c[b[i]]++;n++}let h=0;for(let i=0;i<256;i++){if(!c[i])continue;const p=c[i]/n;h-=p*Math.log2(p)}return h}
+
+async function go(file){
+  const buf=new Uint8Array(await file.arrayBuffer());
+  const size=buf.length;
+  const head=asciiAt(buf,0,64);
+  const tail=asciiAt(buf,Math.max(0,size-96),96);
+  const has=s=>findStr(buf,s)>=0;
+  const db15 = buf.length>4 && buf[0]===0x64 && buf[1]===0x62 && buf[2]===0x31 && buf[3]===0x35;
+  const gx = has('chipid=0x6605')||has('gx320x')||has('GX6605')||has('NationalChip');
+  const sunplus = has('Sunplus')||has('SUNPLUS')||has('1506')||has('1507')||has('2507');
+  const ali = has('ALi')||has('ALI3510');
+  const montage = has('Montage')||has('CS8001');
+  const yaffs = has('yaffs2'), romfs = has('romfs'), kernel = has('KERNEL')||has('root=/dev/mtdblock');
+  const h = entropy(buf, Math.min(size-1, 262144), Math.min(size, 262144+262144));
+  const encrypted = h>7.6;
+  const padFF = (()=>{let n=0;for(let i=Math.max(0,size-65536);i<size;i++)if(buf[i]===0xFF)n++;return n/65536})();
+
+  let kind='غير معروف', v='warn', vtxt='مش قادر أحدد نوع الملف من اللي قريته.', adv='';
+
+  if(db15){
+    kind='ملف قنوات صن بلص (User DB)'; v='ok';
+    vtxt='ده <b>ملف قنوات</b> لعائلة صن بلص (db15). آمن نسبيًا — أسوأ حاجة إنه يترفض أو ترتّب القنوات من الأول. مش بيفسد الجهاز زي السوفت.';
+    adv='برضه اعمل نسخة من ملفك الحالي قبل ما تحمّله.';
+  } else if(gx){
+    kind='فلاشة سوفت — معالج GX (NationalChip)'; v='bad';
+    vtxt='ده <b>سوفت وير كامل لمعالج GX</b> — مش ملف قنوات. لو جهازك مش GX بنفس رقم الهاردوير، تحميله ممكن يوقف الجهاز على اللمبة الحمراء.';
+    adv='متحدّثهوش غير لو متأكد إن معالج جهازك GX ونفس الـHW.';
+  } else if(sunplus){
+    kind='فلاشة سوفت — عائلة صن بلص'; v='bad';
+    vtxt='ده <b>سوفت وير كامل لعائلة صن بلص</b> — مش ملف قنوات. لازم يطابق المعالج بالظبط (1506G / 1506TV / 1506HV / 1507 …) وإلا الجهاز ممكن يقف.';
+    adv='لو عايز قنوات بس، دوّر على ملف User DB مش سوفت.';
+  } else if(ali){ kind='سوفت معالج ALi'; v='bad'; vtxt='ده سوفت لمعالج ALi — مش ملف قنوات.'; }
+  else if(montage){ kind='سوفت معالج Montage'; v='bad'; vtxt='ده سوفت لمعالج Montage — مش ملف قنوات.'; }
+
+  if(kind!=='غير معروف' && encrypted){
+    adv += ' وكمان قلب الملف <b>مشفّر/مضغوط</b> (إنتروبي '+h.toFixed(2)+')، فمش هينفع تقرا اللي جواه على الكمبيوتر.';
+  }
+
+  const fmt=n=>n.toLocaleString('en-US');
+  out.innerHTML=`
+  <div class="card">
+    <div class="row"><span class="k">اسم الملف</span><span class="v">${file.name.replace(/[<>&]/g,'')}</span></div>
+    <div class="row"><span class="k">الحجم</span><span class="v">${fmt(size)} بايت (${(size/1048576).toFixed(2)} ميجا)</span></div>
+    <div class="row"><span class="k">النوع</span><span class="v">${kind}</span></div>
+    <div class="row"><span class="k">أول 16 بايت</span><span class="v">${[...buf.slice(0,16)].map(x=>x.toString(16).padStart(2,'0')).join(' ')}</span></div>
+    <div class="row"><span class="k">إنتروبي (نسبة التشفير)</span><span class="v">${h.toFixed(2)} / 8</span></div>
+    <div class="row"><span class="k">فيه نظام ملفات؟</span><span class="v">${yaffs?'yaffs2':romfs?'romfs':kernel?'كيرنل': 'مش باين'}</span></div>
+  </div>
+  <div class="verdict ${v}">${vtxt}${adv?'<div class="small">'+adv+'</div>':''}</div>`;
+}
+</script></body></html>
