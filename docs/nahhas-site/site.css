@@ -438,3 +438,25 @@ body.has-er .hdr{position:sticky;top:0}
   .erbar-call{padding:5px 12px;font-size:13px}
   .hero{padding:28px 0 46px}
 }
+
+/* ===== موبايل: منع أي خروج عن عرض الشاشة ===== */
+html{overflow-x:hidden;max-width:100%}
+body{max-width:100%}
+@media(max-width:680px){
+  .hdr-in{gap:6px;padding:0 12px}
+  .brand-txt small{display:none}
+  .brand-txt b{font-size:14px;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+  .hdr-cta{gap:6px}
+  .hdr-cta .btn-green{padding:9px 12px;font-size:13.5px}
+  .fsz{padding:6px 8px;min-height:40px}
+  .burger{width:40px;height:40px}
+  .wrap{padding:0 14px}
+  .quick{padding:16px}
+  .steps li{padding:10px 4px;font-size:11px}
+  .slots{grid-template-columns:repeat(3,1fr)}
+  .sum div{font-size:13.5px}
+  .book-body{padding:14px}
+  .my-box{padding:14px}
+  .dept-hero{padding:28px 0 34px}
+  .erbar{font-size:12.5px}
+}
