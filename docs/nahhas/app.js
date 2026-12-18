@@ -18486,7 +18486,7 @@ function VReception(){
     const stt=String(a.status||'');
     return '<tr><td data-l="الوقت">'+esc(a.time||'—')+'</td><td data-l="المريض"><b>'+esc(p.name||'—')+'</b></td>'
     +'<td data-l="العيادة">'+esc(c.name||'—')+'</td>'
-    +'<td data-l="الحالة">'+esc(stt==='done'?'خلص':(stt==='in'?'داخل':(stt==='cancel'?'ملغي':'مستني')))+'</td>'
+    +'<td data-l="الحالة">'+esc(stt==='done'?'خلص':(stt==='in'?'داخل':((stt==='cancel'||stt==='cancelled')?'ملغي — '+esc(a.cancelReason||'').slice(0,18):'مستني')))+'</td>'
     +'<td><button class="add sm grey" onclick="go(\'patient-'+a.patient+'\')">الملف</button></td></tr>'}).join('')+'</table>'
    :'<p class=hint>مفيش مواعيد النهاردة.</p>')+'</div>';
  h+='<div class="panel noprint"><button class="add sm grey" onclick="window.print()">'+ICO.printer+' طباعة A4</button></div>';
