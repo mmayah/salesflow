@@ -487,6 +487,12 @@
   }
 
   /* ---------- شريط الطوارئ + الأزرار العائمة ---------- */
+  function renderDemo() {
+    var bar = $('#demoBar');
+    if (!bar) return;
+    if (D.demo) { bar.hidden = false; document.body.classList.add('has-demo'); }
+    else { bar.hidden = true; document.body.classList.remove('has-demo'); }
+  }
   function renderEmergency() {
     var h = D.hospital || {};
     var er = tel(h.erPhone || '');
@@ -695,7 +701,7 @@
       D = j || {};
       LIVE = !!j.online;
       renderClinics(); renderDocs(); renderSpecs(); renderRad(); renderSvc(); renderContact(); fillQuick(); renderBook();
-      renderEmergency(); renderFab(); renderExtras(); wireSeo();
+      renderDemo(); renderEmergency(); renderFab(); renderExtras(); wireSeo();
       document.documentElement.setAttribute('data-live', LIVE ? '1' : '0');
     }).catch(function () {
       D = { hospital: {}, clinics: [], doctors: [] };

@@ -38,6 +38,7 @@ function makeSite(d) {
     deptText: {},             /* {clinicId: 'وصف القسم'} */
     siteUrl: '',              /* العنوان العام للموقع (للـsitemap/canonical) */
     draft: {},                /* {faq:1,radPrep:1,visiting:1} — قالب مبدئي لسه مااتعتمدش للنشر */
+    demo: false,              /* بيانات تجريبية محمّلة — بيظهر شريط على الموقع */
     email: '',
     updatedAt: ''
   });
@@ -196,6 +197,7 @@ function makeSite(d) {
       faq: (!(c.draft || {}).faq && Array.isArray(c.faq)) ? c.faq.filter(x => x && x.q).slice(0, 30) : [],
       radPrep: (!(c.draft || {}).radPrep && Array.isArray(c.radPrep)) ? c.radPrep.filter(x => x && x.exam).slice(0, 40) : [],
       siteUrl: String(c.siteUrl || ''),
+      demo: !!c.demo,
       booking: { on: !!c.on, daysAhead: Math.max(1, Math.min(90, +c.daysAhead || 14)), leadMin: Math.max(0, +c.leadMin || 60), showFees: !!c.showFees },
       mods: { inpatient: !off('inpatient'), er: !off('er'), lab: !off('lab') }
     };
@@ -368,6 +370,98 @@ function makeSite(d) {
     return { ok: true, date: '', time: '', none: true };
   }
 
+  /* ---------------- بيانات تجريبية (للعرض) ---------------- */
+  const DEMO_DOCS = [
+    { n: 'د. أحمد النحاس', sp: 'باطنة', cl: 'عيادة الباطنة', days: [0, 1, 2, 3, 4, 6], from: '09:00', to: '14:00', slot: 20, fee: 150 },
+    { n: 'د. منى عبد الرحمن', sp: 'أطفال', cl: 'عيادة الأطفال', days: [0, 1, 3, 4, 6], from: '10:00', to: '15:00', slot: 15, fee: 120 },
+    { n: 'د. سامي فؤاد', sp: 'جراحة عامة', cl: 'عيادة الجراحة', days: [0, 2, 4], from: '16:00', to: '20:00', slot: 20, fee: 200 },
+    { n: 'د. هبة محمود', sp: 'نساء وتوليد', cl: 'عيادة النساء والتوليد', days: [0, 2, 4], from: '12:00', to: '17:00', slot: 20, fee: 180 },
+    { n: 'د. كريم عبد الله', sp: 'عظام', cl: 'عيادة العظام', days: [0, 1, 2, 3, 4, 5, 6], from: '17:00', to: '21:00', slot: 15, fee: 175 },
+    { n: 'د. نهى سليم', sp: 'قلب', cl: 'عيادة القلب', days: [0, 1, 2], from: '09:00', to: '13:00', slot: 20, fee: 250 },
+    { n: 'د. طارق منير', sp: 'أنف وأذن وحنجرة', cl: 'عيادة الأنف والأذن', days: [1, 3, 6], from: '15:00', to: '19:00', slot: 15, fee: 150 },
+    { n: 'د. ياسمين عادل', sp: 'جلدية', cl: 'عيادة الجلدية', days: [2, 4], from: '11:00', to: '16:00', slot: 15, fee: 130 }
+  ];
+  const DEMO_SVC = [
+    { name: 'كشف عيادة', cat: 'عيادات', price: 150 }, { name: 'استشارة', cat: 'عيادات', price: 100 },
+    { name: 'حقن', cat: 'خدمات', price: 40 }, { name: 'غيار جروح', cat: 'خدمات', price: 60 },
+    { name: 'أشعة عادية', cat: 'أشعة', price: 250 }, { name: 'أشعة مقطعية', cat: 'أشعة', price: 900 },
+    { name: 'أشعة تلفزيونية (سونار)', cat: 'أشعة', price: 300 }, { name: 'تحليل دم', cat: 'تحاليل', price: 80 }
+  ];
+  const DEMO_SETTINGS = {
+    demo: true,
+    hours: [{ d: 'السبت — الخميس', from: '09:00', to: '22:00' }, { d: 'الجمعة', from: '14:00', to: '22:00' }],
+    erPhone: '01000000000',
+    visiting: 'الزيارة كل يوم من ٤ العصر لـ٨ بالليل. العناية المركزة من ٥ لـ٧ بالليل وبموافقة التمريض.',
+    insurers: ['التأمين الصحي الشامل', 'شركات التأمين', 'نفقة الدولة', 'تعاقدات الشركات'],
+    radPrep: [
+      { exam: 'أشعة مقطعية أو رنين بالصبغة', prep: 'صايم ٦ ساعات قبل الفحص، وممنوع أكل أو شرب قبلها بساعتين إلا لو الطبيب قال غير كده. قول للفني لو عندك حساسية أو مشكلة في الكلى.' },
+      { exam: 'أشعة تلفزيونية (سونار) على البطن', prep: 'صايم ٦–٨ ساعات، وممنوع المشروبات الغازية. اشرب مية قبل الفحص لو الطبيب طلب.' },
+      { exam: 'رنين مغناطيسي (MRI)', prep: 'شيل أي معادن قبل الدخول: مفاتيح، ساعة، بطاقات بنكية. قول للفريق لو عندك منظم ضربات أو شرائح معدنية أو حمل.' },
+      { exam: 'أشعة عادية (X-ray)', prep: 'غالبًا مفيش تحضير. قول للفني لو حامل أو ممكن تكوني حامل.' }
+    ],
+    faq: [
+      { q: 'إزاي أحجز ميعاد؟', a: 'من الموقع: اختار العيادة والدكتور واليوم والميعاد المتاح وسيب بياناتك، ويظهرلك رقم حجز. أو كلم الاستقبال.' },
+      { q: 'إيه اللي أجيلبه معايا؟', a: 'الرقم القومي أو جواز السفر، والتقارير والأشعة والتحاليل القديمة، وقايمة الأدوية اللي بتاخدها، وبطاقة التأمين لو عندك.' },
+      { q: 'هل لازم حجز مسبق؟', a: 'الأفضل تحجز قبلها عشان تلاقي ميعاد. الحالات الطارئة بتستقبلها الطوارئ في أي وقت.' },
+      { q: 'هل المستشفى بتتعامل مع التأمين؟', a: 'اسأل الاستقبال عن جهة التأمين بتاعتك ونوع التغطية قبل الحجز، وهما هيقولولك الإجراءات.' },
+      { q: 'إزاي أستلم نتائج التحاليل والأشعة؟', a: 'النتايج بتتسجل في ملفك على النظام، وتقدر تستلمها من الاستقبال أو من الطبيب المعالج.' },
+      { q: 'لو محتاج إسعاف أو حالة طارئة؟', a: 'اتصل برقم الطوارئ على طول، والحالة بتتسجل في النظام أول ما توصل.' },
+      { q: 'هل أقدر أأجل أو ألغي حجزي؟', a: 'أيوه، من صفحة «حجزي» على الموقع برقم الحجز وآخر ٤ أرقام من تليفونك — أو كلم الاستقبال.' }
+    ],
+    draft: {}
+  };
+  function loadDemo() {
+    const s = fullState();
+    const out = { doctors: 0, clinics: 0, services: 0 };
+    tx(() => {
+      const ids = metaGet('_id') || {};
+      const rows = st("SELECT coll,id,json FROM rec WHERE coll IN ('clinics','doctors','services')").all().map(r => ({ c: r.coll, id: +r.id, o: JSON.parse(r.json) }));
+      const maxOf = c => rows.filter(x => x.c === c).reduce((m, x) => Math.max(m, x.id), 0);
+      let clMax = Math.max(+ids.clinics || 0, maxOf('clinics'));
+      let docMax = Math.max(+ids.doctors || 0, maxOf('doctors'));
+      let svcMax = Math.max(+ids.services || 0, maxOf('services'));
+      const ins = st('INSERT INTO rec(coll,id,json) VALUES(?,?,?)');
+      const clinicId = name => {
+        const ex = rows.find(x => x.c === 'clinics' && !x.o.deleted && String(x.o.name || '').trim() === name);
+        if (ex) return ex.id;
+        const id = ++clMax;
+        const o = { id: id, name: name, demo: 1 };
+        ins.run('clinics', id, JSON.stringify(o)); rows.push({ c: 'clinics', id: id, o: o }); out.clinics++;
+        return id;
+      };
+      DEMO_DOCS.forEach(d => {
+        if (rows.some(x => x.c === 'doctors' && !x.o.deleted && String(x.o.name || '').trim() === d.n)) return;
+        const id = ++docMax;
+        const o = { id: id, name: d.n, spec: d.sp, clinic: clinicId(d.cl), fee: d.fee, days: d.days, from: d.from, to: d.to, slot: d.slot, off: [], demo: 1 };
+        ins.run('doctors', id, JSON.stringify(o)); rows.push({ c: 'doctors', id: id, o: o }); out.doctors++;
+      });
+      DEMO_SVC.forEach(v => {
+        if (rows.some(x => x.c === 'services' && !x.o.deleted && String(x.o.name || '').trim() === v.name)) return;
+        const id = ++svcMax;
+        const o = { id: id, name: v.name, cat: v.cat, price: v.price, demo: 1 };
+        ins.run('services', id, JSON.stringify(o)); rows.push({ c: 'services', id: id, o: o }); out.services++;
+      });
+      metaSet('_id', Object.assign({}, ids, { clinics: clMax, doctors: docMax, services: svcMax }));
+    });
+    writeCfg(Object.assign({}, DEMO_SETTINGS, { updatedAt: nowISO() }));
+    bumpVer();
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'site', 'demoLoad', JSON.stringify(out)); } catch (_) { }
+    return out;
+  }
+  function clearDemo() {
+    let n = 0;
+    tx(() => {
+      const del = st("DELETE FROM rec WHERE coll IN ('doctors','services','clinics') AND json LIKE ?");
+      n = del.run('%"demo":1%').changes || 0;
+    });
+    const c = readCfg();
+    const keep = { on: c.on, daysAhead: c.daysAhead, leadMin: c.leadMin, showFees: c.showFees, about: c.about, mapq: c.mapq, radNote: c.radNote, siteUrl: c.siteUrl, email: c.email, whatsapp: c.whatsapp, phone: c.phone };
+    writeCfg(Object.assign({}, CFG_DEF(), keep, { demo: false, hours: [], erPhone: '', visiting: '', insurers: [], faq: [], radPrep: [], draft: {} }));
+    bumpVer();
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'site', 'demoClear', 'مسح ' + n + ' صف تجريبي'); } catch (_) { }
+    return { removed: n };
+  }
+
   /* ---------------- الراوتر ---------------- */
   async function handle(req, res, url) {
     const p = url.pathname, m = req.method.toUpperCase();
@@ -470,6 +564,14 @@ function makeSite(d) {
       const c = readCfg();
       if (!c.on) return send(res, 403, { ok: false, error: 'الحجز مقفول حاليًا.' }), true;
       return send(res, 200, nearest(s, c, +url.searchParams.get('clinic') || 0)), true;
+    }
+
+    /* بيانات تجريبية — للمدير بس */
+    if (p === '/api/site/demo' && m === 'POST') {
+      if (!isAdmin(d.me(req))) return send(res, 403, { ok: false, error: 'ده للمدير بس' }), true;
+      const b = await readBody(req) || {};
+      if (String(b.action) === 'clear') return send(res, 200, Object.assign({ ok: true }, clearDemo())), true;
+      return send(res, 200, Object.assign({ ok: true }, loadDemo())), true;
     }
 
     /* إعدادات الموقع — للمدير بس */

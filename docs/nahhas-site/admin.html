@@ -107,6 +107,11 @@ a.lnk{color:var(--blue);font-size:13.5px}
         <button type="button" class="btn line" data-tpl="visiting">قالب مواعيد الزيارة</button>
       </div>
       <p class="hint" style="margin-top:8px">التأمينات سايبها فاضية عن قصد — أسماء شركات التأمين لازم تيجي من المستشفى نفسه.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;border-top:1px dashed #E5CFA0;padding-top:10px">
+        <button type="button" class="btn" id="demoLoad">حمّل بيانات تجريبية كاملة</button>
+        <button type="button" class="btn line" id="demoClear">امسح البيانات التجريبية</button>
+      </div>
+      <p class="hint" style="margin-top:6px">البيانات التجريبية (أطباء · أسعار · مواعيد · أسئلة · تحضير · تأمينات) بتتحط في النظام نفسه وبتظهر على الموقع مع شريط «نسخة تجريبية». المسح بيشيل اللي اتحمّل بس — أي بيانات حقيقية مش بتتأثر.</p>
     </div>
 
     <h3>الطوارئ والزيارة والتأمينات</h3>
@@ -221,6 +226,24 @@ a.lnk{color:var(--blue);font-size:13.5px}
     });
   });
 
+  $('#demoLoad').addEventListener('click',function(){
+    if(!confirm('هيتم تحميل بيانات تجريبية (أطباء وأسعار ومواعيد) في النظام. تكمل؟'))return;
+    var el=$('#saveMsg'); el.className='msg ok'; el.textContent='بيحمّل…';
+    api('/api/site/demo',{method:'POST',body:JSON.stringify({action:'load'})}).then(function(j){
+      if(!j.ok)return msg(el,j.error||'فشل');
+      msg(el,'تم — أطباء '+j.doctors+' · عيادات '+j.clinics+' · خدمات '+j.services,true);
+      setTimeout(load,600);
+    }).catch(function(){msg(el,'مفيش اتصال')});
+  });
+  $('#demoClear').addEventListener('click',function(){
+    if(!confirm('هيتم مسح كل البيانات التجريبية. البيانات الحقيقية مش هتتأثر. تكمل؟'))return;
+    var el=$('#saveMsg'); el.className='msg ok'; el.textContent='بيمسح…';
+    api('/api/site/demo',{method:'POST',body:JSON.stringify({action:'clear'})}).then(function(j){
+      if(!j.ok)return msg(el,j.error||'فشل');
+      msg(el,'تم مسح '+j.removed+' صف تجريبي',true);
+      setTimeout(load,600);
+    }).catch(function(){msg(el,'مفيش اتصال')});
+  });
   $('#addHour').addEventListener('click',function(){$('#hours').appendChild(hoursRow({}))});
   $('#cf').addEventListener('submit',function(e){
     e.preventDefault();var f=e.target,el=$('#saveMsg');

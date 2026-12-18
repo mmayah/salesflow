@@ -1292,7 +1292,7 @@ async function handleApi(req, res, url) {
   const m = req.method.toUpperCase();
 
   /* 0.36.191: الموقع العام + الحجز — قبل تسجيل الدخول (زوار من بره) */
-  if (p.startsWith('/api/public/') || p === '/api/site/cfg') {
+  if (p.startsWith('/api/public/') || p.startsWith('/api/site/')) {
     if (await sitePub.handle(req, res, url)) return;
   }
 
