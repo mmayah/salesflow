@@ -13,10 +13,16 @@
 <meta property="og:image" content="img/logo.png">
 <meta property="og:type" content="website">
 <link rel="stylesheet" href="fonts.css?v=1">
-<link rel="stylesheet" href="site.css?v=1">
+<link rel="stylesheet" href="site.css?v=2">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="robots" content="index,follow">
 </head>
 <body>
 <a class="skip" href="#booking">تخطَّ إلى الحجز</a>
+<div class="erbar" id="erBar" hidden>
+  <span class="erbar-in"><span class="i-amb" aria-hidden="true"></span> <b>الطوارئ</b> <span id="erTxt"></span></span>
+  <a class="erbar-call" id="erCall" href="tel:"><span class="i-phone" aria-hidden="true"></span> اتصل بالطوارئ</a>
+</div>
 
 <header class="hdr" id="hdr">
   <div class="wrap hdr-in">
@@ -33,9 +39,11 @@
       <a href="#doctors">الأطباء</a>
       <a href="#radiology">الأشعة</a>
       <a href="#services">الخدمات</a>
+      <a href="#my">حجزي</a>
       <a href="#contact">اتصل بنا</a>
     </nav>
     <div class="hdr-cta">
+      <button class="fsz" id="fsz" aria-label="تكبير الخط" title="تكبير / تصغير الخط"><span>A</span><span class="big">A</span></button>
       <a class="btn btn-ghost only-desk" id="hdrPhone" href="tel:"><span class="i-phone" aria-hidden="true"></span><span id="hdrPhoneTxt">اتصل بينا</span></a>
       <a class="btn btn-green" href="#booking">احجز ميعاد</a>
       <button class="burger" id="burger" aria-label="القائمة" aria-expanded="false"><span></span><span></span><span></span></button>
@@ -50,6 +58,7 @@
     <a href="#radiology">قسم الأشعة</a>
     <a href="#services">الخدمات</a>
     <a href="#booking">احجز ميعاد</a>
+    <a href="#my">حجزي</a>
     <a href="#contact">اتصل بنا</a>
   </nav>
   <a class="btn btn-green wide" href="#booking">احجز ميعاد</a>
@@ -69,8 +78,9 @@
       <p class="lead">عيادات خارجية في التخصصات المختلفة، قسم داخلي وعناية مركزة، حضانات، أشعة ومعمل، وغرفة عمليات — مع نظام إدارة يشغّل المواعيد والملفات من أول لحظة.</p>
       <div class="hero-btns">
         <a class="btn btn-green lg" href="#booking">احجز ميعادك أونلاين</a>
-        <a class="btn btn-line lg" href="#departments">شوف الأقسام</a>
+        <button class="btn btn-line lg" id="nearestBtn"><span class="i-clock" aria-hidden="true"></span> أقرب ميعاد متاح</button>
       </div>
+      <p class="nearest-out" id="nearestOut" hidden></p>
       <ul class="hero-facts" id="heroFacts">
         <li><b>٥</b><span>أدوار خدمات طبية</span></li>
         <li><b>—</b><span>عيادات خارجية</span></li>
@@ -182,7 +192,7 @@
       <h2>أشعة دقيقة ونتايج بتوصل لملفك</h2>
       <p id="radNote">قسم الأشعة في المستشفى بيعمل الفحوصات التشخيصية، والتقرير بيتسجل في ملف المريض على النظام — تقدر تستلمه من الاستقبال أو من طبيبك المعالج.</p>
       <ul class="tick" id="radList"></ul>
-      <a class="btn btn-navy" href="#booking">احجز ميعاد أشعة أو كشف</a>
+      <a class="btn btn-navy" href="radiology.html">تفاصيل قسم الأشعة والتحضير</a>
     </div>
     <div class="rad-art" aria-hidden="true">
       <div class="scan">
@@ -223,6 +233,52 @@
       <div class="book-body" id="bookBody"></div>
     </div>
     <p class="book-alt" id="bookAlt" hidden></p>
+  </div>
+</section>
+
+
+<!-- ============ حجزي ============ -->
+<section class="sec alt" id="my">
+  <div class="wrap">
+    <div class="sec-h">
+      <span class="eyebrow green">حجزي</span>
+      <h2>تابع حجزك وأجّله أو الغيه</h2>
+      <p>اكتب رقم الحجز اللي وصلك بعد الحجز، وآخر ٤ أرقام من التليفون اللي حجزت بيه.</p>
+    </div>
+    <div class="my-box" id="myBox">
+      <form class="my-form" id="myForm" autocomplete="off">
+        <label class="fld"><span>رقم الحجز</span><input name="ref" placeholder="W261219-12" dir="ltr" required></label>
+        <label class="fld"><span>آخر ٤ أرقام من التليفون</span><input name="last4" inputmode="numeric" maxlength="4" placeholder="1234" dir="ltr" required></label>
+        <button class="btn btn-navy" type="submit">اعرض حجزي</button>
+      </form>
+      <div class="errline" id="myErr" hidden></div>
+      <div id="myOut" hidden></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ التأمينات + الزيارة ============ -->
+<section class="sec" id="insurance">
+  <div class="wrap two-col">
+    <div class="panel-box" id="insBox" hidden>
+      <h3><span class="i-shield" aria-hidden="true"></span> التأمينات والجهات المقبولة</h3>
+      <div class="chips" id="insChips"></div>
+    </div>
+    <div class="panel-box" id="visitBox" hidden>
+      <h3><span class="i-clock" aria-hidden="true"></span> مواعيد الزيارة</h3>
+      <p id="visitTxt"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ الأسئلة الشائعة ============ -->
+<section class="sec alt" id="faq">
+  <div class="wrap">
+    <div class="sec-h">
+      <span class="eyebrow green">أسئلة شائعة</span>
+      <h2>أسئلة بتتكرر</h2>
+    </div>
+    <div class="faq" id="faqList"></div>
   </div>
 </section>
 
@@ -276,7 +332,12 @@
   </div>
 </footer>
 
+<div class="fab" id="fab" hidden>
+  <a class="fab-b wa" id="fabWa" href="#" target="_blank" rel="noopener" aria-label="واتساب"><span class="i-wa" aria-hidden="true"></span></a>
+  <a class="fab-b call" id="fabCall" href="tel:" aria-label="اتصال"><span class="i-phone" aria-hidden="true"></span></a>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="site.js?v=1"></script>
+<script type="application/ld+json" id="ldjson">{"@context":"https://schema.org","@type":"Hospital","name":"مستشفى النحاس التخصصي","address":{"@type":"PostalAddress","addressLocality":"الشهداء","addressRegion":"المنوفية","addressCountry":"EG"}}</script>
+<script src="site.js?v=2"></script>
 </body>
 </html>

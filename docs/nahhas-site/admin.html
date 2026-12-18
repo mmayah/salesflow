@@ -95,6 +95,20 @@ a.lnk{color:var(--blue);font-size:13.5px}
     <div id="hours"></div>
     <button type="button" class="btn line" id="addHour">+ إضافة فترة</button>
 
+    <h3>الطوارئ والزيارة والتأمينات</h3>
+    <div class="row">
+      <label>رقم الطوارئ<input name="erPhone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"><small>لو فاضي، شريط الطوارئ مش بيظهر.</small></label>
+      <label>العنوان العام للموقع (للـsitemap)<input name="siteUrl" dir="ltr" placeholder="https://..."></label>
+    </div>
+    <label>مواعيد الزيارة<textarea name="visiting" rows="2" placeholder="مثال: كل يوم من ٤ العصر لـ٨ بالليل"></textarea></label>
+    <label>التأمينات والجهات المقبولة<textarea name="insurers" rows="3" placeholder="سطر لكل جهة"></textarea></label>
+
+    <h3>قسم الأشعة — التحضير</h3>
+    <label>تعليمات التحضير<textarea name="radPrep" rows="4" placeholder="اسم الفحص | التحضير&#10;أشعة مقطعية بالصبغة | صايم ٦ ساعات وممنوع شرب ميه قبلها بساعتين"></textarea><small>سطر لكل فحص بالشكل: الفحص | التحضير.</small></label>
+
+    <h3>الأسئلة الشائعة</h3>
+    <label>أسئلة وأجوبة<textarea name="faq" rows="5" placeholder="السؤال | الجواب (سطر لكل سؤال)"></textarea></label>
+
     <h3>قواعد الحجز</h3>
     <div class="row">
       <label>الحجز متاح لحد كام يوم قدام
@@ -144,7 +158,10 @@ a.lnk{color:var(--blue);font-size:13.5px}
       $('#loginCard').classList.add('hide');$('#cfgWrap').classList.remove('hide');
       var c=j.cfg||{},f=$('#cf');
       f.on.checked=!!c.on; f.about.value=c.about||''; f.whatsapp.value=c.whatsapp||''; f.email.value=c.email||'';
-      f.mapq.value=c.mapq||''; f.radNote.value=c.radNote||''; f.daysAhead.value=c.daysAhead||14; f.leadMin.value=c.leadMin||60;
+      f.mapq.value=c.mapq||''; f.radNote.value=c.radNote||''; f.erPhone.value=c.erPhone||''; f.siteUrl.value=c.siteUrl||'';
+      f.visiting.value=c.visiting||''; f.insurers.value=(c.insurers||[]).join('\n');
+      f.radPrep.value=(c.radPrep||[]).map(function(x){return (x.exam||'')+' | '+(x.prep||'')}).join('\n');
+      f.faq.value=(c.faq||[]).map(function(x){return (x.q||'')+' | '+(x.a||'')}).join('\n'); f.daysAhead.value=c.daysAhead||14; f.leadMin.value=c.leadMin||60;
       $('#showFees').checked=c.showFees!==false;
       var hb=$('#hours'); hb.innerHTML='';
       (c.hours&&c.hours.length?c.hours:[]).forEach(function(h){hb.appendChild(hoursRow(h))});
@@ -161,7 +178,10 @@ a.lnk{color:var(--blue);font-size:13.5px}
     var hours=[].map.call($('#hours').children,function(r){
       return {d:r.querySelector('[data-h=d]').value,from:r.querySelector('[data-h=from]').value,to:r.querySelector('[data-h=to]').value};
     }).filter(function(x){return x.d||x.from||x.to});
-    var body={on:f.on.checked,about:f.about.value,whatsapp:f.whatsapp.value,email:f.email.value,mapq:f.mapq.value,
+    var lines=function(v){return String(v||'').split('\n').map(function(x){return x.trim()}).filter(Boolean)};
+    var pairs=function(v,ka,kb){var o={};o[ka]=1;return lines(v).map(function(l){var p=l.split('|');var r={};r[ka]=(p[0]||'').trim();r[kb]=(p[1]||'').trim();return r})};
+    var body={on:f.on.checked,about:f.about.value,whatsapp:f.whatsapp.value,erPhone:f.erPhone.value,siteUrl:f.siteUrl.value,
+      visiting:f.visiting.value,insurers:lines(f.insurers.value),radPrep:pairs(f.radPrep.value,'exam','prep'),faq:pairs(f.faq.value,'q','a'),email:f.email.value,mapq:f.mapq.value,
       radNote:f.radNote.value,daysAhead:+f.daysAhead.value,leadMin:+f.leadMin.value,showFees:$('#showFees').checked,hours:hours};
     msg(el,'بيحفظ...',true);
     api('/api/site/cfg',{method:'POST',body:JSON.stringify(body)}).then(function(j){

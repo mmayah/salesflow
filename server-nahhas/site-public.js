@@ -30,6 +30,13 @@ function makeSite(d) {
     showFees: true,           /* إظهار سعر الكشف */
     phone: '',                /* رقم التليفون اللي يظهر على الموقع — فاضي = مفيش رقم */
     radNote: '',              /* سطر قسم الأشعة */
+    erPhone: '',              /* رقم الطوارئ */
+    visiting: '',             /* مواعيد الزيارة */
+    insurers: [],             /* التأمينات المقبولة */
+    faq: [],                  /* [{q,a}] */
+    radPrep: [],              /* [{exam,prep}] تعليمات التحضير */
+    deptText: {},             /* {clinicId: 'وصف القسم'} */
+    siteUrl: '',              /* العنوان العام للموقع (للـsitemap/canonical) */
     email: '',
     updatedAt: ''
   });
@@ -167,12 +174,15 @@ function makeSite(d) {
         tax: String(cfg.tax || ''),
         mapq: String(c.mapq || cfg.address || ''),
         about: String(c.about || ''),
+        erPhone: String(c.erPhone || ''),
+        visiting: String(c.visiting || ''),
         hours: Array.isArray(c.hours) ? c.hours : CFG_DEF().hours,
         logo: 'img/logo.png'
       },
       stats: { clinics: clinics.length, doctors: docs.length, departments: (s.departments || []).filter(x => !x.deleted).length },
       departments: (s.departments || []).filter(x => !x.deleted).map(x => ({ id: +x.id, name: String(x.name || ''), note: String(x.note || '') })),
-      clinics: clinics.map(x => ({ id: +x.id, name: String(x.name || ''), doctors: docOut.filter(y => +y.clinicId === +x.id).length })),
+      clinics: clinics.map(x => ({ id: +x.id, name: String(x.name || ''), doctors: docOut.filter(y => +y.clinicId === +x.id).length,
+        text: String((c.deptText || {})[x.id] || '') })),
       specialties: Object.keys(specs).map(k => ({ name: k, n: specs[k] })),
       doctors: docOut,
       services: services.filter(x => !/أشعة|اشعة|راديو/.test(String(x.cat || ''))).map(x => ({ id: +x.id, name: String(x.name || ''), cat: String(x.cat || ''), price: (c.showFees ? r2(x.price) : 0) })),
@@ -180,6 +190,10 @@ function makeSite(d) {
         note: String(c.radNote || ''),
         items: radFromSvc.concat(radFromLab).map(x => ({ id: +x.id, name: String(x.name || ''), price: (c.showFees ? r2(x.price) : 0) }))
       },
+      insurers: Array.isArray(c.insurers) ? c.insurers.filter(Boolean).slice(0, 40) : [],
+      faq: Array.isArray(c.faq) ? c.faq.filter(x => x && x.q).slice(0, 30) : [],
+      radPrep: Array.isArray(c.radPrep) ? c.radPrep.filter(x => x && x.exam).slice(0, 40) : [],
+      siteUrl: String(c.siteUrl || ''),
       booking: { on: !!c.on, daysAhead: Math.max(1, Math.min(90, +c.daysAhead || 14)), leadMin: Math.max(0, +c.leadMin || 60), showFees: !!c.showFees },
       mods: { inpatient: !off('inpatient'), er: !off('er'), lab: !off('lab') }
     };
@@ -289,6 +303,69 @@ function makeSite(d) {
     return res;
   }
 
+  /* ---------------- حجز المريض: رقم الحجز + آخر ٤ أرقام ---------------- */
+  const REF_RE = /^W(\d{6})-(\d{1,7})$/;
+  function parseRef(ref) {
+    const m = REF_RE.exec(String(ref || '').toUpperCase().replace(/\s/g, ''));
+    if (!m) return null;
+    const d = '20' + m[1].slice(0, 2) + '-' + m[1].slice(2, 4) + '-' + m[1].slice(4, 6);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(new Date(d + 'T00:00:00').getTime())) return null;
+    return { id: +m[2], date: d };
+  }
+  function statusText(a) {
+    if (String(a.status) === 'cancelled') return 'ملغي';
+    if (String(a.status) === 'done') return 'تم الكشف';
+    if (String(a.status) === 'called') return 'تحت الكشف';
+    return 'محجوز — في الانتظار';
+  }
+  /* بيرجّع الحجز لو رقم الحجز وآخر ٤ أرقام صح، وإلا null */
+  function findBooking(s, ref, last4) {
+    const r = parseRef(ref);
+    if (!r) return { err: 'رقم الحجز مش صح — اكتبه زي ما وصلك: W + ٦ أرقام + شرطة + رقم.' };
+    const a = (s.appts || []).find(x => +x.id === +r.id);
+    if (!a) return { err: 'مفيش حجز بالرقم ده.' };
+    const ph = digits(a.phone || '');
+    const l4 = digits(last4).slice(-4);
+    if (l4.length !== 4) return { err: 'اكتب آخر ٤ أرقام من تليفون الحجز.' };
+    if (!ph || ph.slice(-4) !== l4) return { err: 'البيانات مش مطابقة — راجع رقم الحجز وآخر ٤ أرقام من التليفون.' };
+    const doc = (s.doctors || []).find(x => +x.id === +a.doctor) || {};
+    const cl = (s.clinics || []).find(x => +x.id === +a.clinic) || {};
+    const pt = (s.patients || []).find(x => +x.id === +a.patient) || {};
+    return { a: a, doc: doc, cl: cl, pt: pt };
+  }
+  function bookingOut(a, doc, cl, pt) {
+    return {
+      ref: 'W' + String(a.date || '').slice(2).replace(/-/g, '') + '-' + a.id,
+      name: String((pt && pt.name) || a.name || ''), phone: '•••• ' + String(digits((a.phone || (pt && pt.phone) || ''))).slice(-4),
+      doctor: String(doc.name || ''), doctorId: +a.doctor || 0,
+      clinic: String(cl.name || ''), clinicId: +a.clinic || 0,
+      date: String(a.date || ''), time: String(a.time || '').slice(0, 5),
+      status: String(a.status || ''), statusText: statusText(a),
+      fee: +a.fee || 0, canChange: String(a.status || '') !== 'cancelled' && String(a.status || '') !== 'done'
+    };
+  }
+  /* أقرب ميعاد فاضي فعليًا */
+  function nearest(s, c, clinicId) {
+    const maxD = Math.max(1, Math.min(90, +c.daysAhead || 14));
+    const docs = (s.doctors || []).filter(x => !x.deleted && x.web !== false && (!clinicId || +x.clinic === +clinicId));
+    const today = todayStr();
+    for (let i = 0; i < maxD; i++) {
+      const day = addDays(today, i);
+      let best = null;
+      for (const d of docs) {
+        const sl = docSlots(s, d.id, day, { leadMin: c.leadMin });
+        if (!sl.length) continue;
+        if (!best || sl[0] < best.time) best = { doctorId: +d.id, doctor: String(d.name || ''), time: sl[0] };
+      }
+      if (best) {
+        const doc = docs.find(x => +x.id === best.doctorId) || {};
+        const c2 = (s.clinics || []).find(x => +x.id === +doc.clinic) || {};
+        return { ok: true, date: day, time: best.time, doctorId: best.doctorId, doctor: best.doctor, clinicId: +doc.clinic || 0, clinic: String(c2.name || '') };
+      }
+    }
+    return { ok: true, date: '', time: '', none: true };
+  }
+
   /* ---------------- الراوتر ---------------- */
   async function handle(req, res, url) {
     const p = url.pathname, m = req.method.toUpperCase();
@@ -320,6 +397,79 @@ function makeSite(d) {
       try { r = book(b); } catch (e) { log('web book error:', e.message); r = { code: 500, out: { ok: false, error: 'حصلت مشكلة مؤقتة — جرّب تاني أو كلم المستشفى.' } }; }
       return send(res, r.code, r.out), true;
     }
+    /* ---- حجزي: بحث / تأجيل / إلغاء ---- */
+    if (p === '/api/public/my/lookup' && m === 'POST') {
+      if (!rate(ip, 'mylook', 30, 900000)) return send(res, 429, { ok: false, error: 'محاولات كتير — استنى شوية.' }), true;
+      const b = await readBody(req) || {};
+      const s = fullState();
+      const r = findBooking(s, b.ref, b.last4);
+      if (r.err) return send(res, 404, { ok: false, error: r.err }), true;
+      return send(res, 200, Object.assign({ ok: true }, bookingOut(r.a, r.doc, r.cl, r.pt))), true;
+    }
+    if (p === '/api/public/my/reschedule' && m === 'POST') {
+      if (!rate(ip, 'mymove', 15, 900000)) return send(res, 429, { ok: false, error: 'محاولات كتير — استنى شوية.' }), true;
+      const b = await readBody(req) || {};
+      const c = readCfg();
+      const s = fullState();
+      const f = findBooking(s, b.ref, b.last4);
+      if (f.err) return send(res, 404, { ok: false, error: f.err }), true;
+      if (String(f.a.status) === 'cancelled') return send(res, 409, { ok: false, error: 'الحجز ده ملغي — اعمل حجز جديد.' }), true;
+      if (String(f.a.status) === 'done' || String(f.a.status) === 'called') return send(res, 409, { ok: false, error: 'الحجز اتنفذ — مينفعش يتأجل من الموقع. كلم الاستقبال.' }), true;
+      const day = String(b.date || ''), time = String(b.time || '').slice(0, 5);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(time)) return send(res, 400, { ok: false, error: 'اختار اليوم والميعاد الجديد.' }), true;
+      if (day < todayStr()) return send(res, 400, { ok: false, error: 'اليوم ده عدّى.' }), true;
+      if (day > addDays(todayStr(), Math.max(1, Math.min(90, +c.daysAhead || 14)))) return send(res, 400, { ok: false, error: 'التأجيل متاح لحد ' + (+c.daysAhead || 14) + ' يوم قدام.' }), true;
+      const free = docSlots(s, +f.a.doctor, day, { leadMin: c.leadMin });
+      if (free.indexOf(time) < 0) return send(res, 409, { ok: false, error: 'الميعاد ده مش متاح — اختار ميعاد تاني.' }), true;
+      const out = tx(() => {
+        const cur = st("SELECT json FROM rec WHERE coll='appts' AND id=?").get(+f.a.id);
+        if (!cur) return { code: 404, out: { ok: false, error: 'الحجز مش موجود.' } };
+        const a = JSON.parse(cur.json);
+        if (String(a.status) === 'cancelled') return { code: 409, out: { ok: false, error: 'الحجز ملغي.' } };
+        const clash = st("SELECT json FROM rec WHERE coll='appts'").all().map(r2 => JSON.parse(r2.json))
+          .some(x => +x.id !== +a.id && +x.doctor === +a.doctor && String(x.date) === day && String(x.time || '').slice(0, 5) === time && x.status !== 'cancelled');
+        if (clash) return { code: 409, out: { ok: false, error: 'الميعاد ده اتحجز في نفس اللحظة — اختار ميعاد تاني.' } };
+        const oldTxt = a.date + ' ' + String(a.time || '');
+        a.prevSlots = (Array.isArray(a.prevSlots) ? a.prevSlots : []).concat([oldTxt]).slice(-5);
+        a.date = day; a.time = time; a.movedAt = nowISO(); a.movedBy = 'patient';
+        st("UPDATE rec SET json=? WHERE coll='appts' AND id=?").run(JSON.stringify(a), +a.id);
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'site', 'webMove', 'تأجيل حجز #' + a.id + ' من ' + oldTxt + ' إلى ' + day + ' ' + time); } catch (_) { }
+        return { code: 200, out: { ok: true, ref: 'W' + String(day).slice(2).replace(/-/g, '') + '-' + a.id, from: oldTxt, to: day + ' ' + time } };
+      });
+      if (out.code === 200) bumpVer();
+      return send(res, out.code, out.out), true;
+    }
+    if (p === '/api/public/my/cancel' && m === 'POST') {
+      if (!rate(ip, 'mycancel', 15, 900000)) return send(res, 429, { ok: false, error: 'محاولات كتير — استنى شوية.' }), true;
+      const b = await readBody(req) || {};
+      const s = fullState();
+      const f = findBooking(s, b.ref, b.last4);
+      if (f.err) return send(res, 404, { ok: false, error: f.err }), true;
+      if (String(f.a.status) === 'cancelled') return send(res, 409, { ok: false, error: 'الحجز ملغي بالفعل.' }), true;
+      if (String(f.a.status) === 'done' || String(f.a.status) === 'called') return send(res, 409, { ok: false, error: 'الحجز اتنفذ — كلم الاستقبال.' }), true;
+      const out = tx(() => {
+        const cur = st("SELECT json FROM rec WHERE coll='appts' AND id=?").get(+f.a.id);
+        if (!cur) return { code: 404, out: { ok: false, error: 'الحجز مش موجود.' } };
+        const a = JSON.parse(cur.json);
+        a.status = 'cancelled';
+        a.cancelReason = 'المريض — من الموقع';
+        a.cancelledAt = nowISO();
+        a.notes = (String(a.notes || '') + ' — إلغاء من الموقع').slice(0, 250);
+        st("UPDATE rec SET json=? WHERE coll='appts' AND id=?").run(JSON.stringify(a), +a.id);
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'site', 'webCancel', 'إلغاء حجز #' + a.id + ' بواسطة المريض'); } catch (_) { }
+        return { code: 200, out: { ok: true, status: 'cancelled', statusText: 'ملغي' } };
+      });
+      if (out.code === 200) bumpVer();
+      return send(res, out.code, out.out), true;
+    }
+    if (p === '/api/public/nearest' && m === 'GET') {
+      if (!rate(ip, 'near', 60, 60000)) return send(res, 429, { ok: false, error: 'طلبات كتير — استنى دقيقة.' }), true;
+      const s = fullState();
+      const c = readCfg();
+      if (!c.on) return send(res, 403, { ok: false, error: 'الحجز مقفول حاليًا.' }), true;
+      return send(res, 200, nearest(s, c, +url.searchParams.get('clinic') || 0)), true;
+    }
+
     /* إعدادات الموقع — للمدير بس */
     if (p === '/api/site/cfg' && m === 'GET') {
       if (!isAdmin(d.me(req))) return send(res, 403, { ok: false, error: 'الإعدادات دي للمدير بس' }), true;
@@ -344,6 +494,15 @@ function makeSite(d) {
       if ('showFees' in b) patch.showFees = !!b.showFees;
       if ('daysAhead' in b) patch.daysAhead = Math.max(1, Math.min(90, +b.daysAhead || 14));
       if ('leadMin' in b) patch.leadMin = Math.max(0, Math.min(1440, +b.leadMin || 0));
+      if ('erPhone' in b) patch.erPhone = digits(b.erPhone).slice(0, 15);
+      if ('visiting' in b) patch.visiting = clean(b.visiting, 300);
+      if ('siteUrl' in b) patch.siteUrl = String(b.siteUrl || '').trim().slice(0, 200);
+      if ('insurers' in b && Array.isArray(b.insurers)) patch.insurers = b.insurers.map(x => clean(x, 60)).filter(Boolean).slice(0, 40);
+      if ('faq' in b && Array.isArray(b.faq)) patch.faq = b.faq.slice(0, 30).map(x => ({ q: clean(x.q, 200), a: clean(x.a, 900) })).filter(x => x.q);
+      if ('radPrep' in b && Array.isArray(b.radPrep)) patch.radPrep = b.radPrep.slice(0, 40).map(x => ({ exam: clean(x.exam, 80), prep: clean(x.prep, 500) })).filter(x => x.exam);
+      if ('deptText' in b && b.deptText && typeof b.deptText === 'object') {
+        const dt = {}; for (const k in b.deptText) dt[String(+k || k)] = clean(b.deptText[k], 900); patch.deptText = dt;
+      }
       if ('hours' in b && Array.isArray(b.hours)) patch.hours = b.hours.slice(0, 7).map(x => ({ d: clean(x.d, 40), from: clean(x.from, 5), to: clean(x.to, 5) }));
       const c = writeCfg(patch);
       try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), (d.me(req) || {}).u || '', 'siteCfg', JSON.stringify(patch).slice(0, 400)); } catch (_) { }

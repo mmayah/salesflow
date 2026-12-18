@@ -70,10 +70,11 @@
     var list = D.clinics || [];
     if (!list.length) { $('#clinicGrid').innerHTML = '<p class="muted">قايمة العيادات بتتحدّث من إدارة المستشفى.</p>'; return; }
     $('#clinicGrid').innerHTML = list.map(function (c) {
-      return '<button class="clinic" data-clinic="' + c.id + '">'
+      return '<div class="clinic-wrap"><button class="clinic" data-clinic="' + c.id + '">'
         + '<span class="clinic-ic"><span class="i-steth"></span></span>'
         + '<span><b>' + esc(c.name) + '</b><small>' + (c.doctors ? ar(c.doctors) + ' طبيب' : 'حجز من الاستقبال') + '</small></span>'
-        + '<span class="arrow">‹</span></button>';
+        + '<span class="arrow">‹</span></button>'
+        + '<a class="clinic-more" href="dept.html?id=' + c.id + '">تفاصيل القسم</a></div>';
     }).join('');
     $$('#clinicGrid .clinic').forEach(function (b) {
       b.addEventListener('click', function () { pickClinic(+b.getAttribute('data-clinic')); });
@@ -481,14 +482,216 @@
     $$('#drawer a').forEach(function (a) { a.addEventListener('click', function () { dr.hidden = true; b.setAttribute('aria-expanded', 'false'); }); });
   }
 
+  /* ---------- شريط الطوارئ + الأزرار العائمة ---------- */
+  function renderEmergency() {
+    var h = D.hospital || {};
+    var er = tel(h.erPhone || '');
+    var bar = $('#erBar');
+    if (!er) { bar.hidden = true; return; }
+    bar.hidden = false;
+    document.body.classList.add('has-er');
+    $('#erTxt').textContent = 'على مدار الساعة — ' + ar(h.erPhone);
+    $('#erCall').href = 'tel:' + er;
+  }
+  function renderFab() {
+    var h = D.hospital || {};
+    var wa = waNum(h.whatsapp), ph = tel(h.phone);
+    var f = $('#fab');
+    if (!wa && !ph) { f.hidden = true; return; }
+    f.hidden = false;
+    $('#fabWa').hidden = !wa;
+    if (wa) $('#fabWa').href = waLink('السلام عليكم، محتاج استفسار عن مستشفى النحاس التخصصي');
+    $('#fabCall').hidden = !ph;
+    if (ph) $('#fabCall').href = 'tel:' + ph;
+  }
+
+  /* ---------- التأمينات / الزيارة / الأسئلة ---------- */
+  function renderExtras() {
+    var ins = (D.insurers || []).filter(Boolean);
+    if (ins.length) {
+      $('#insBox').hidden = false;
+      $('#insChips').innerHTML = ins.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('');
+    }
+    var v = (D.hospital || {}).visiting || '';
+    if (v) { $('#visitBox').hidden = false; $('#visitTxt').textContent = v; }
+    var fq = (D.faq || []).filter(function (x) { return x && x.q; });
+    if (fq.length) {
+      $('#faqList').innerHTML = fq.map(function (x) {
+        return '<details><summary>' + esc(x.q) + '</summary><p>' + esc(x.a || '') + '</p></details>';
+      }).join('');
+    } else { $('#faq').hidden = true; }
+    if (!ins.length && !v) { $('#insurance').hidden = true; }
+  }
+
+  /* ---------- أقرب ميعاد متاح ---------- */
+  function wireNearest() {
+    var b = $('#nearestBtn'), out = $('#nearestOut');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      out.hidden = false; out.className = 'nearest-out'; out.textContent = 'بيدوّر على أقرب ميعاد…';
+      fetch('/api/public/nearest', { headers: { accept: 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j || !j.ok) throw new Error((j && j.error) || 'x');
+          if (j.none) { out.className = 'nearest-out bad'; out.textContent = 'مفيش مواعيد فاضية قدام في الفترة دي — كلم المستشفى ونحجزلك.'; return; }
+          var d = new Date(j.date + 'T00:00:00');
+          out.textContent = 'أقرب ميعاد: ' + DAYS[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + MON[d.getMonth()] + ' — ' + ar(j.time) + ' · ' + j.doctor + (j.clinic ? ' · ' + j.clinic : '');
+          S.clinic = +j.clinicId || 0; S.doctor = +j.doctorId || 0; S.date = j.date; S.time = ''; S.slots = [];
+          var go2 = document.createElement('button');
+          go2.className = 'btn btn-green sm'; go2.style.marginInlineStart = '12px'; go2.textContent = 'احجز الميعاد ده';
+          go2.addEventListener('click', function () { step(4); go('#booking'); });
+          out.appendChild(document.createElement('br')); out.appendChild(go2);
+        })
+        .catch(function () { out.className = 'nearest-out bad'; out.textContent = 'مش قادر أجيب المواعيد دلوقتي — جرّب تاني.'; });
+    });
+  }
+
+  /* ---------- حجزي ---------- */
+  var MY = { ref: '', last4: '', b: null };
+  function wireMy() {
+    var f = $('#myForm');
+    if (!f) return;
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var err = $('#myErr'), out = $('#myOut');
+      err.hidden = true; out.hidden = true;
+      MY.ref = (f.ref.value || '').trim().toUpperCase();
+      MY.last4 = (f.last4.value || '').replace(/\D/g, '').slice(-4);
+      if (!MY.ref || MY.last4.length !== 4) { err.textContent = 'اكتب رقم الحجز وآخر ٤ أرقام من التليفون.'; err.hidden = false; return; }
+      fetch('/api/public/my/lookup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ref: MY.ref, last4: MY.last4 }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j || !j.ok) { err.textContent = (j && j.error) || 'مش لاقي الحجز.'; err.hidden = false; return; }
+          MY.b = j; drawMy();
+        })
+        .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر — جرّب تاني.'; err.hidden = false; });
+    });
+  }
+  function drawMy() {
+    var b = MY.b, out = $('#myOut'), d = new Date(b.date + 'T00:00:00');
+    var when = DAYS[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + MON[d.getMonth()] + ' — ' + ar(b.time);
+    var live = b.status !== 'cancelled';
+    out.hidden = false;
+    out.innerHTML = '<div class="my-card">'
+      + '<div class="my-head"><span class="my-ref">' + esc(b.ref) + '</span>'
+      + '<span class="badge ' + (live ? 'ok' : 'off') + '">' + esc(b.statusText) + '</span></div>'
+      + '<div class="my-grid">'
+      + '<div><span>الاسم</span><b>' + esc(b.name) + '</b></div>'
+      + '<div><span>التليفون</span><b dir="ltr">' + esc(b.phone) + '</b></div>'
+      + '<div><span>العيادة</span><b>' + esc(b.clinic) + '</b></div>'
+      + '<div><span>الدكتور</span><b>' + esc(b.doctor) + '</b></div>'
+      + '<div><span>اليوم</span><b>' + esc(when) + '</b></div>'
+      + '<div><span>سعر الكشف</span><b>' + (b.fee > 0 ? money(b.fee) : 'في الاستقبال') + '</b></div>'
+      + '</div>'
+      + (b.canChange
+        ? '<div class="my-actions"><button class="btn btn-navy sm" id="myMoveBtn">أجّل لميعاد تاني</button>'
+        + '<button class="btn btn-line sm" id="myCancelBtn">الغِ الحجز</button></div>'
+        + '<div class="my-move" id="myMove"><p class="muted" style="font-size:13.5px;margin:0 0 10px">اختار اليوم والميعاد الجديد:</p>'
+        + '<div class="days" id="myDays"></div><div id="mySlots"></div>'
+        + '<div class="foot-btns"><button class="btn btn-green sm" id="myConfirm" disabled>تأكيد التأجيل</button></div></div>'
+        : '')
+      + '</div>';
+    if (!b.canChange) return;
+    var moveBtn = $('#myMoveBtn'), move = $('#myMove');
+    moveBtn.addEventListener('click', function () { move.classList.toggle('on'); if (move.classList.contains('on')) drawMyDays(); });
+    $('#myCancelBtn').addEventListener('click', function () {
+      if (!confirm('متأكد إنك عايز تلغي الحجز ' + b.ref + '؟')) return;
+      fetch('/api/public/my/cancel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ref: MY.ref, last4: MY.last4 }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j || !j.ok) return toast((j && j.error) || 'مش قادر ألغي');
+          MY.b.status = 'cancelled'; MY.b.statusText = 'ملغي'; MY.b.canChange = false;
+          drawMy(); toast('تم إلغاء الحجز');
+        }).catch(function () { toast('مش قادر ألغي — جرّب تاني'); });
+    });
+  }
+  function drawMyDays() {
+    var b = MY.b, doc = docById(b.doctorId);
+    var days = daysList().map(function (x) {
+      var works = doc && (doc.days || []).indexOf(x.wd) >= 0;
+      return '<button class="day' + (works ? '' : ' off') + '" data-mday="' + x.key + '"' + (works ? '' : ' disabled') + '>'
+        + '<b>' + DAYS[x.wd] + '</b><span class="n">' + ar(x.day) + '</span><span class="m">' + x.mon + '</span></button>';
+    }).join('');
+    $('#myDays').innerHTML = days;
+    $$('#myDays [data-mday]').forEach(function (el) {
+      el.addEventListener('click', function () { myDay(el.getAttribute('data-mday'), el); });
+    });
+  }
+  function myDay(key, el) {
+    $$('#myDays .day').forEach(function (x) { x.classList.remove('sel'); });
+    el.classList.add('sel');
+    $('#mySlots').innerHTML = '<p class="muted" style="margin-top:12px">بيجيب المواعيد…</p>';
+    fetch('/api/public/slots?doctor=' + encodeURIComponent(MY.b.doctorId) + '&date=' + encodeURIComponent(key))
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var sl = (j && j.slots) || [];
+        if (!sl.length) { $('#mySlots').innerHTML = '<p class="hintline" style="margin-top:12px">مفيش مواعيد فاضية في اليوم ده — جرّب يوم تاني.</p>'; return; }
+        $('#mySlots').innerHTML = '<div class="slots" style="margin-top:12px">' + sl.map(function (t) {
+          return '<button class="slot" data-mslot="' + t + '">' + ar(t) + '</button>';
+        }).join('') + '</div>';
+        $$('#mySlots [data-mslot]').forEach(function (sb) {
+          sb.addEventListener('click', function () {
+            $$('#mySlots .slot').forEach(function (x) { x.classList.remove('sel'); });
+            sb.classList.add('sel');
+            MY.newDate = key; MY.newTime = sb.getAttribute('data-mslot');
+            $('#myConfirm').disabled = false;
+          });
+        });
+      });
+  }
+  function wireMyConfirm() {
+    document.addEventListener('click', function (e) {
+      if (!e.target || e.target.id !== 'myConfirm') return;
+      var btn = e.target; btn.disabled = true; btn.textContent = 'بيأجل…';
+      fetch('/api/public/my/reschedule', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ref: MY.ref, last4: MY.last4, date: MY.newDate, time: MY.newTime }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j || !j.ok) { btn.disabled = false; btn.textContent = 'تأكيد التأجيل'; return toast((j && j.error) || 'مش قادر أجل'); }
+          toast('تم التأجيل');
+          fetch('/api/public/my/lookup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ref: j.ref || MY.ref, last4: MY.last4 }) })
+            .then(function (r) { return r.json(); }).then(function (k) { if (k && k.ok) { MY.b = k; MY.ref = k.ref; drawMy(); } });
+        }).catch(function () { btn.disabled = false; btn.textContent = 'تأكيد التأجيل'; toast('مش قادر أجل — جرّب تاني'); });
+    });
+  }
+
+  /* ---------- حجم الخط ---------- */
+  function wireFont() {
+    var b = $('#fsz'); if (!b) return;
+    var cur = +(localStorage.getItem('site.fs') || 0);
+    var apply = function () { document.documentElement.classList.remove('fs-1', 'fs-2'); if (cur === 1) document.documentElement.classList.add('fs-1'); if (cur === 2) document.documentElement.classList.add('fs-2'); };
+    apply();
+    b.addEventListener('click', function () { cur = (cur + 1) % 3; localStorage.setItem('site.fs', String(cur)); apply(); toast(cur === 0 ? 'حجم الخط الافتراضي' : (cur === 1 ? 'خط أكبر' : 'خط أكبر كتير')); });
+  }
+
+  /* ---------- بيانات جوجل + PWA ---------- */
+  function wireSeo() {
+    var h = D.hospital || {}, ld = $('#ldjson');
+    if (!ld) return;
+    var o = { '@context': 'https://schema.org', '@type': 'Hospital', name: h.name || 'مستشفى النحاس التخصصي', url: h.siteUrl || location.href };
+    if (h.phone) o.telephone = h.phone;
+    if (h.address) o.address = { '@type': 'PostalAddress', streetAddress: h.address, addressLocality: 'الشهداء', addressRegion: 'المنوفية', addressCountry: 'EG' };
+    if (h.hours && h.hours.length) o.openingHours = h.hours.map(function (x) { return (x.d || '') + ' ' + (x.from || '') + '-' + (x.to || ''); });
+    var sp = (D.specialties || []).map(function (x) { return x.name; });
+    if (sp.length) o.medicalSpecialty = sp;
+    if (h.erPhone) o.emergencyService = { '@type': 'EmergencyService', telephone: h.erPhone };
+    ld.textContent = JSON.stringify(o);
+    if (h.siteUrl) { var l = document.createElement('link'); l.rel = 'canonical'; l.href = h.siteUrl; document.head.appendChild(l); }
+  }
+  function wirePwa() {
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('sw.js').catch(function () { });
+    }
+  }
+
   /* ---------- تشغيل ---------- */
   function boot() {
     renderDepts();
-    header();
+    header(); wireFont(); wireNearest(); wireMy(); wireMyConfirm(); wirePwa();
     load().then(function (j) {
       D = j || {};
       LIVE = !!j.online;
       renderClinics(); renderDocs(); renderSpecs(); renderRad(); renderSvc(); renderContact(); fillQuick(); renderBook();
+      renderEmergency(); renderFab(); renderExtras(); wireSeo();
       document.documentElement.setAttribute('data-live', LIVE ? '1' : '0');
     }).catch(function () {
       D = { hospital: {}, clinics: [], doctors: [] };
