@@ -141,17 +141,19 @@
   }
 
   /* ---------- اتصل بنا + الهيدر ---------- */
-  /* الأرقام في الهيرو: بتتعرض بس لو فيها قيمة حقيقية — صفر على موقع عام أسوأ من إنه مش موجود */
+  /* الأرقام في الهيرو: كل رقم صفر يختفي لوحده — بنعرض اللي عنده رقم حقيقي بس */
   function renderFacts() {
     var f = $('#heroFacts');
     if (!f) return;
     var st = D.stats || {};
     var clinics = +(st.clinics || (D.clinics || []).length || 0);
+    var depts = +(st.departments || (D.departments || []).length || 0);
     var docs = +(st.doctors || (D.doctors || []).length || 0);
     var items = [];
     if (clinics > 0) items.push({ n: clinics, t: 'عيادات خارجية' });
+    if (depts > 0) items.push({ n: depts, t: 'أقسام' });
     if (docs > 0) items.push({ n: docs, t: 'أطباء وتخصصات' });
-    if (items.length < 2) { f.hidden = true; f.innerHTML = ''; return; }
+    if (!items.length) { f.hidden = true; f.innerHTML = ''; return; }
     f.hidden = false;
     f.innerHTML = items.map(function (x) { return '<li><b>' + ar(x.n) + '</b><span>' + esc(x.t) + '</span></li>'; }).join('');
   }
