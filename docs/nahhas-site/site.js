@@ -23,7 +23,9 @@
   function waLink(text) { return 'https://wa.me/' + waNum((D.hospital || {}).whatsapp) + (text ? '?text=' + encodeURIComponent(text) : ''); }
 
   /* ---------- تحميل البيانات ---------- */
+  var IS_STATIC = /\.github\.io$/i.test(location.hostname) || location.protocol === 'file:';
   function load() {
+    if (IS_STATIC) return fetch('data/site.json', { headers: { 'accept': 'application/json' } }).then(function (r) { return r.json(); }).then(function (j) { j.online = false; return j; });
     return fetch('/api/public/site', { headers: { 'accept': 'application/json' } })
       .then(function (r) { if (!r.ok) throw new Error('no-api'); return r.json(); })
       .then(function (j) { if (!j || !j.ok || !j.online) throw new Error('bad'); return j; })

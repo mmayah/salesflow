@@ -460,3 +460,12 @@ body{max-width:100%}
   .dept-hero{padding:28px 0 34px}
   .erbar{font-size:12.5px}
 }
+
+/* ===== إتاحة: تباين أعلى وروابط واضحة ===== */
+:root{--mut:#55657E}
+.eyebrow.green{color:#146B2E;background:#E9F7EE;border-color:#CBE9D6}
+.eyebrow{color:#1B4AA0}
+p a,.sum a,.my-card a,.cc a,.foot-col a{text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:.06em}
+.strip span{color:#E7EEFA}
+.quick-note,.hint,.muted,small{color:#55657E}
+.day b,.doc-meta,.svc small{color:#55657E}
