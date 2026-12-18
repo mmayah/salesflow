@@ -5,6 +5,12 @@ const APP_VER='0.36.190';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
+/* 0.36.191: يوم موحّد — التاريخ ممكن يتخزن ISO أو dd/mm/yyyy، والمقارنة لازم تبقى على اليوم */
+const dayOf=v=>{const x=String(v||'');let m=x.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ if(m)return m[1]+'-'+m[2]+'-'+m[3];
+ m=x.match(/^(\d{1,2})[\/](\d{1,2})[\/](\d{4})/);
+ if(m)return m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');
+ return x.slice(0,10)};
 const r2=x=>Math.round((+x||0)*100)/100;
 const pad2=x=>String(x).padStart(2,'0');
 const TODAY=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
@@ -530,7 +536,7 @@ const PRINT={
    +'<div class=inv-en>'+esc(brandEnOf())+'</div>'
    +(ln?'<div>'+esc(ln)+'</div>':'')
    +(ph?'<div dir=ltr>'+esc(ph)+'</div>':'')
-   +(reg?'<div>'+esc(reg)+'</div>':'')
+   +(reg?'<div>'+esc(reg).replace(/([0-9][0-9\-]{2,})/g,'<span dir=ltr>$1</span>')+'</div>':'')
    +'</div></div>'},
  doc(o){
   o=o||{};
@@ -551,13 +557,13 @@ const PRINT={
   if(o.after)h+=o.after;
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
-  h+='<div class=doc-foot><span>'+esc(o.foot||('اطبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
+  h+='<div class=doc-foot><span>'+esc(o.foot||('طُبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
   /* 0.36.83: الرأس واللوجو يتكرروا في أول كل صفحة (thead بيتكرر في الطباعة) */
-  try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc(brandOf())+(o.title?' — '+esc(o.title):'')+'</div>';
+  try{const _head=PRINT.head()+(o.title?'<div class=doc-runhead>'+esc(o.title)+'</div>':'');
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>';
   return h},
- wrapDoc(h,title){try{const _head=PRINT.head()+'<div class=doc-runhead>'+esc(brandOf())+(title?' — '+esc(title):'')+'</div>';
+ wrapDoc(h,title){try{const _head=PRINT.head()+(title?'<div class=doc-runhead>'+esc(title)+'</div>':'');
   return '<div class="inv doc"><table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table></div>'}catch(e){return h}},
  bar(back){return '<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
   +(back?'<button class="add sm grey" onclick="go(\''+back+'\')">رجوع</button>':'')+'</div>'},
@@ -1213,6 +1219,11 @@ async function admApplyDischarge(s,a,iso){
  /* 0.36.84: الفوترة الأول وبعدها البوابة على الرصيد الفعلي */
  const _snapChg=JSON.stringify(s.charges||[]),_snapInv=JSON.stringify(s.invoices||[]);
  const st=stayCount(a.atInISO||a.dateIn,iso);
+ /* 0.36.191: مفيش خروج بإقامة من غير سعر — بنوقف ونطلب سعر الغرفة */
+ try{const _per0=stayPeriods(s,a,iso);
+  const _unp=(_per0||[]).filter(x=>(+x.nights||0)>0&&!(+x.price>0));
+  if(_unp.length){a._dischBusy=0;
+   return {blocked:true,msg:'الإقامة مالهاش سعر — حدد سعر الغرفة الأول ('+(String(_unp[0].type||'').trim()||String(bedName(s,a.bed)||'غرفة'))+') قبل تسجيل الخروج.'}}}catch(e){}
  a.status='discharged';a.dateOut=TODAY();a.atOut=NOWT();a.atOutISO=iso;
  a.nights=st.nights;a.days=st.days;
  /* 0.36.84: لو الإقامة اتفوترت قبل الخروج متتحسبش تاني */
@@ -1384,6 +1395,7 @@ window.admDischarge=async id=>{const s=store(),a=(s.admissions||[]).find(x=>x.id
  /* 0.36.83: الخروج في دالة واحدة — نفس الحساب ونفس شرط المستحقات من أي زر */
  const st=await admApplyDischarge(s,a,new Date().toISOString());
  if(!st)return;
+ if(st.blocked)return warn(st.msg,'سعر الإقامة');
  AUD('edit','تنويم',a.id,'خروج المريض — '+nightsTxt(st.nights)+' / '+st.days+' يوم');
  save(s);render();toast('تم الإخلاء — '+nightsTxt(st.nights)+' / '+st.days+' يوم'+_finTxt(s,a))};
 
@@ -4256,7 +4268,7 @@ function VCapital(){
  return h;
 }
 window.printCapital=()=>{const s=store(),c=capitalSnap(s);const types=Object.keys(c.byType).sort();
- const rows=types.map(t=>{const x=c.byType[t];return [esc(t),x.count,x.qty,num(x.cost),num(x.dep),num(x.book)]});
+ const rows=types.map(t=>{const x=c.byType[t];return [esc(t),num(x.count),num(x.qty),num(x.cost),num(x.dep),num(x.book)]});
  accPrint(PRINT.doc({title:'رأس مال المستشفى',sub:s.cfg.name,
   meta:['تاريخ الحساب: '+fdate(TODAY()),'الموظف: '+(curName()||'—')],
   body:'<h4>الأصول بالنوع</h4>'+PRINT.tbl(['النوع','سجلات','وحدات','قيمة الشراء','إهلاك سنوي','القيمة الدفترية'],rows)
@@ -5233,9 +5245,16 @@ const GROUPS=[
  {k:'more',    t:'التقارير والسجلات', ic:'rep',   d:'التقارير · الحوادث · الشات', anchors:['reports'], items:['reports','docs','kpi','activity','incidents','chat','boardmtg']}
 ];
 function groupOf(pg){for(const g of GROUPS){if(g.items.indexOf(pg)>=0)return g}return null}
-function groupsOn(){return GROUPS.map(g=>({g:g,items:g.items.filter(k=>canPage(k))}))
+/* 0.36.190: كاش للقوايم — كانت بتتحسب في كل رسم (٤٠٠ مللي مع ٥٠٠٠ مريض) */
+let __grpCache=null,__grpKey='';
+function groupsOn(){
+ const u=curUser()||{};
+ const _key=(u.role||'')+'|'+(u.u||'')+'|'+JSON.stringify(((store().cfg||{}).mods)||{})+'|'+JSON.stringify(u.perm||{});
+ if(__grpCache&&__grpKey===_key)return __grpCache;
+ const _r=GROUPS.map(g=>({g:g,items:g.items.filter(k=>canPage(k))}))
   /* 0.36.181: القسم المقفول (شاشاته الأساسية كلها مقفولة) يختفي من الرئيسية والقايمة زي التبويبات */
-  .filter(x=>x.items.length&&(!x.g.anchors||x.g.anchors.some(k=>canPage(k))))}
+  .filter(x=>x.items.length&&(!x.g.anchors||x.g.anchors.some(k=>canPage(k))));
+ __grpKey=_key;__grpCache=_r;return _r}
 /* ===== 0.36.0: سجلات الأقسام الجديدة (أصول · صيانة · جودة · حضانات · مشرحة · إسعاف) ===== */
 const REGS={
  assets:{t:'الأصول والإهلاك',ico:'gear',d:'كل أصل بنوعه وكميته وقيمته وإهلاكه السنوي وقيمته الدفترية',
@@ -8387,7 +8406,8 @@ function render(){
  else if(route==='inspay')h=VInsPay();
  else if(route==='devset')h=VDevSet();
  else if(route==='apprq')h=VApprQ();
- else if(route.startsWith('close-'))h=VClose(+route.slice(6));
+ else if(route.startsWith('close-')){const _cid=+route.slice(6);
+   h=(isNaN(_cid)||_cid<=0)?('<div class=panel><b>مفيش إقفالة بالرقم ده</b><div class=hint>الإقفالة بتتعمل من زر «إقفال الوردية» في الاستقبال أو من الخزنة.</div><button class="add" onclick="go(\'today\')">رجوع للرئيسية</button></div>'):VClose(_cid)}
  else if(route==='rep-month')h=VRepMonth();
  else if(route==='rep-pay')h=VRepPay();
  else if(route==='rep-exp')h=VRepExp();
@@ -8702,7 +8722,7 @@ function VReception(){
   h+='<div class=sec><h3>ورديتي — '+esc(myName||'')+'</h3>';
   h+='<div class=cards><div class=card><small>تحصيلاتي اليوم</small><b>'+num(myPays)+'</b></div>'
    +'<div class=card><small>فواتيري اليوم</small><b>'+((s.invoices||[]).filter(v=>v.date===t&&String(v.by||'')===String(myName)).length)+'</b></div></div>';
-  h+=(canAct('closeDay')?'<div class=fbtns><button class=add onclick="go(\'close-new\')">🧮 إقفال الوردية</button></div>'
+  h+=(canAct('closeDay')?'<div class=fbtns><button class=add onclick="closeDay()">🧮 إقفال الوردية</button></div>'
    :'<p class=hint>إقفال الوردية محتاج صلاحية «إقفال اليوم» — كلّم المدير لو محتاجها.</p>');
   h+='</div>';
  } else if(recTabCur==='tom'){
@@ -8885,15 +8905,15 @@ function VPatients(){const s=store();
   +'<select onchange="patSetGov(this.value)"><option value="">كل المحافظات</option>'+s.govs.map(g=>'<option value="'+esc(g.name)+'" '+(patGov===g.name?'selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select>'
   +(patGov?'<select onchange="patSetMarkaz(this.value)"><option value="">كل المراكز</option>'+centers.map(c=>'<option value="'+esc(c)+'" '+(patMarkaz===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select>':'')+'</div>';
  if(!list.length)h+=s.patients.length?emptyBox('🔍','لا يوجد نتايج للبحث ده','جرّب اسم أو رقم تليفون تاني، أو اضغط «عرض كل المرضى».'):emptyBox('👥','لا يوجد مرضى مسجلين','اضغط «مريض جديد» لإضافة أول مريض.');
- else h+='<table class=ptbl><tr><th>رقم الملف</th><th>الاسم</th><th>التليفون</th><th>السن</th><th>المنطقة</th><th>عليه</th><th>إجراءات</th></tr>'
-  +list.slice(0,300).map(p=>{const bal=patTotalDue(s,p.id);
+ else h+='<table class=ptbl><tr><th>رقم الملف</th><th>الاسم</th><th>التليفون</th><th>السن</th><th>المنطقة</th><th>عليه</th><th class=noprint>إجراءات</th></tr>'
+  +list.slice(0,120).map(p=>{const bal=patTotalDue(s,p.id);
    const _m=_subOf(p.id),_st=_m?ctStateTxt(s,_m):null;
    return '<tr><td>'+esc(p.no)+'</td><td><b>'+esc(p.name)+'</b>'+(p.sex==='أنثى'?' <small class=hint>أنثى</small>':'')
    +(_m?' <span class="'+( _st.cls)+'" style="font-size:11px">🎫 '+esc(_st.t)+' · '+esc(_m.no||'')+'</span>':'')+'</td>'
    +'<td dir=ltr>'+esc(p.phone||'')+'</td><td>'+(age(p.birth)||'')+'</td><td><small>'+esc(locTxt(p))+'</small></td>'
    +'<td'+(bal>0?' class=over':'')+'>'+(bal?num(bal):'—')+'</td>'
-   +'<td><button class="add sm" onclick="go(\'patient-'+p.id+'\')">الملف</button></td></tr>'}).join('')+'</table>'
-  +(list.length>300?'<p class=hint>بيظهر أول 300 — استخدم البحث.</p>':'');
+   +'<td class=noprint><button class="add sm" onclick="go(\'patient-'+p.id+'\')">الملف</button></td></tr>'}).join('')+'</table>'
+  +(list.length>120?'<p class=hint>بيظهر أول 120 مريض من '+list.length+' — استخدم البحث أو الفلاتر للوصول لأي مريض.</p>':'');
  return h}
 window.patToggleSubs=()=>{patSubsOnly=patSubsOnly?0:1;render()};
 window.patSearch=v=>{patQ=v;const s=store();render();
@@ -10228,6 +10248,12 @@ window.invR80Html=id=>{
  return h;
 };
 window.invR80=id=>{const h=invR80Html(id);if(!h)return toast('الفاتورة مش موجودة');print80(h,'إيصال 80مم')};
+/* 0.36.191: طباعة A4 للفاتورة من نفس مستند الطباعة — بدون أزرار الشاشة */
+window.printInvA4=id=>{
+ const h=(window.__invDocs||{})[id];
+ if(!h)return warn('افتح الفاتورة الأول وبعدين اطبع','طباعة');
+ const s=store(),v=(s.invoices||[]).find(x=>+x.id===+id)||{};
+ accPrint(h,'فاتورة '+(v.no||id))};
 /* 0.36.188t: تفعيل الضريبة على فاتورة قديمة — بزرار واضح ومقصود، مش تلقائي عند أي تعديل. */
 window.invApplyVat=async id=>{
  const s=store(),v=(s.invoices||[]).find(x=>x.id===+id);if(!v)return toast('الفاتورة مش موجودة');
@@ -10279,13 +10305,16 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
   .concat(retSumOf(s,v.id)>0?[{k:'مرتجعات (إشعار دائن)',v:retSumOf(s,v.id)}]:[])
   .concat(cashRefundOn(s,v.id)>0?[{k:'مرتجع مردود نقدي',v:cashRefundOn(s,v.id)}]:[])
   .concat([{k:'الباقي',v:due}]);
- return PRINT.doc({meta,
+ const _doc=PRINT.doc({meta,
   body:pt+items,
   totals,
   after:'<div class=inv-words><b>المبلغ المستحق بالحروف :</b> '+esc(tafqeet(due))+'</div>',
   note:[v.notes,c.footer].filter(Boolean).join(' — '),
-  signs:['الخزنة','المريض']})
- +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
+  signs:['الخزنة','المريض']});
+ /* 0.36.191: الطباعة من صفحة طباعة نضيفة — مش window.print على الشاشة */
+ try{window.__invDocs=window.__invDocs||{};window.__invDocs[v.id]=_doc}catch(e){}
+ return _doc
+ +'<div class="panel noprint"><button class="add sm" onclick="printInvA4('+v.id+')">'+ICO.printer+' طباعة A4</button> '
  +(due>0&&canAct('collect')?'<button class="add sm" onclick="collect('+v.id+')">💵 تحصيل '+num(due)+'</button> ':'')
  +'<button class="add sm grey" onclick="invR80('+v.id+')">🧾 إيصال 80مم</button> '
  +(vatCfg(s).on&&!(+v.vat>0)&&!v.vatAppliedAt&&canAct('invNew')?'<button class="add sm grey" onclick="invApplyVat('+v.id+')">➕ طبّق الضريبة على الفاتورة دي</button> ':'')
@@ -11866,7 +11895,7 @@ function VClose(id){const s=store(),c=s.cfg,x=(s.closings||[]).find(y=>y.id===id
    +PRINT.tbl(['النتيجة','المبلغ (ج)'],[['صافي الدرج المتوقع',{html:'<b>'+num(r2(_rows.reduce((a,r)=>a+r[1],0)))+'</b>'}]])}
  if(Object.keys(x.byUser||{}).length)body+=PRINT.tbl(['الخزنة / المستخدم','تحصيل'],Object.entries(x.byUser).map(([k,v])=>[esc(k),{html:num(v)}]));
  if(Object.keys(x.byClinic||{}).length)body+=PRINT.tbl(['العيادة','الإجمالي'],Object.entries(x.byClinic).map(([k,v])=>[esc(k),{html:num(v)}]));
- if((x.services||[]).length)body+=PRINT.tbl(['الخدمة','العدد','الإجمالي'],x.services.map(v=>[esc(v.name),v.qty,{html:num(v.amt)}]));
+ if((x.services||[]).length)body+=PRINT.tbl(['الخدمة','العدد','الإجمالي'],x.services.map(v=>[esc(v.name),num(v.qty),{html:num(v.amt)}]));
  if((x.expList||[]).length)body+=PRINT.tbl(['مصروف','المبلغ'],x.expList.map(e=>[esc(e.t),{html:num(e.amt)}]));
  return PRINT.doc({title:'إقفالة يوم '+fdate(x.date),sub:esc(c.name||''),
    meta:['التاريخ : '+fdate(x.date)+(x.at?' · '+esc(x.at):''),'بواسطة : '+esc(x.by||'—')],
@@ -12419,6 +12448,7 @@ window.admOutSave=async function(ev,id){ev.preventDefault();const s=store(),a=ad
  /* 0.36.83: نفس حساب admDischarge — ليالي + خدمة إقامة + atOut */
  const st=await admApplyDischarge(s,a,new Date().toISOString());
  if(!st)return;
+ if(st.blocked)return warn(st.msg,'سعر الإقامة');
  AUD('admDischarge','خروج مريض',a.id,'إقامة '+nightsTxt(st.nights)+' / '+st.days+' يوم');
  save(s);go('care-'+a.id);toast('تم تسجيل الخروج — '+nightsTxt(st.nights)+' / '+st.days+' يوم'+_finTxt(s,a))};
 /* 0.36.19: ملخص خروج طبي A4 */
@@ -17043,7 +17073,8 @@ function VShareholders(){
   +'<p class=hint>رأس المال هنا هو الأسهم بس. فلوس المساهم اللي بتيجي كقرض بتتسجل في <b>حسابه الجاري</b> — التزام على المستشفى مش رأس مال. النسب محسوبة من إجمالي الأسهم، ومجموعها ١٠٠٪ دايمًا.</p>';
  h+='<div class=cards><div class=card><small>المساهمين</small><b>'+b.rows.length+'</b></div>'
   +'<div class=card><small>إجمالي الأسهم</small><b>'+num(b.tot)+'</b></div>'
-  +'<div class=card><small>رأس المال (اسمي = الأسهم × '+num(b.nominal)+')</small><b>'+num(bp.br.cap)+'</b></div>'
+  +'<div class=card><small>رأس المال (اسمي = الأسهم × '+num(b.nominal)+')</small><b>'+num(r2((+b.tot||0)*(+b.nominal||0)))+'</b>'
+  +(Math.abs(r2((+b.tot||0)*(+b.nominal||0))-(+bp.br.cap||0))>0.01?'<div class=hint>دفتر الأستاذ فيه '+num(bp.br.cap)+' — الفرق '+num(r2((+b.tot||0)*(+b.nominal||0))-(+bp.br.cap||0))+'</div>':'')+'</div>'
   +'<div class=card><small>علاوة الإصدار</small><b>'+num(bp.br.prem)+'</b></div>'
   +'<div class=card><small>المدفوع فعليًا للمساهمين</small><b>'+num(b.paid)+'</b></div>'
   +'<div class=card><small>سعر السهم الحالي</small><b>'+num(b.price)+'</b></div>'
@@ -17504,7 +17535,7 @@ window.printShReg=()=>{
   body:PRINT.tbl(['المساهم','تاريخ الدخول','سعر السهم وقت الدخول','الأسهم','نسبة الملكية','المدفوع (ج)','الحساب الجاري (ج)'],rows)
    +'<div style="margin-top:8px;font-size:12px">النسب محسوبة من إجمالي الأسهم، ومجموعها ١٠٠٪. الحساب الجاري = قروض المساهم للمستشفى (التزام) وليس رأس مال.</div>',
   totals:[{k:'عدد المساهمين',v:b.rows.length},{k:'إجمالي الأسهم',v:b.tot},
-   {k:'رأس المال (اسمي = الأسهم × '+num(b.nominal)+')',v:bp.br.cap},{k:'علاوة الإصدار',v:bp.br.prem},
+   {k:'رأس المال (اسمي = الأسهم × '+num(b.nominal)+')',v:r2((+b.tot||0)*(+b.nominal||0))},{k:'علاوة الإصدار',v:bp.br.prem},
    {k:'المدفوع فعليًا',v:b.paid},{k:'القيمة الدفترية للسهم (حقوق الملكية ÷ الأسهم)',v:bp.bv,grand:true}],
   signs:moneySigns('المحاسب',['مدير المستشفى: (توقيع)'])}),'سجل المساهمين')};
 window.printShStmt=id=>{
@@ -17560,9 +17591,32 @@ const bmOpen=s=>bmActs(s).filter(a=>['open','wip','late'].indexOf(String(a.statu
 const bmLate=s=>{const t=TODAY();return bmOpen(s).filter(a=>a.due&&String(a.due)<t)};
 const bmCan=s=>{try{const u=curUser()||{};return u.role==='admin'||u.role==='dev'}catch(e){return false}};
 function bmNo(s,y){const n=bmAll(s).filter(m=>String(m.year)===String(y)).reduce((t,m)=>Math.max(t,+String(m.no||0).replace(/[^0-9]/g,'')||0),0);return n+1}
-function bmAttend(s,m){const A=(m.attend||[]);const pres=A.filter(a=>String(a.state)==='present'||(String(a.state)==='proxy'&&((s.cfg||{}).bmProxyQuorum!==0))).length;
- const members=bmMembers(s).length;
- return {present:pres,members,quorum:pres*2>members,needed:Math.floor(members/2)+1}}
+function bmAttend(s,m){const A=(m.attend||[]);
+ const pres=A.filter(a=>String(a.state)==='present'||(String(a.state)==='proxy'&&((s.cfg||{}).bmProxyQuorum!==0))).length;
+ /* 0.36.191: النصاب من قايمة الأعضاء المثبتة على الاجتماع — مش من القايمة الحيّة */
+ const frozen=(m.snap&&Array.isArray(m.snap.members))?m.snap.members.length:(Array.isArray(m.memIds)?m.memIds.length:null);
+ const members=frozen!=null?frozen:bmMembers(s).length;
+ return {present:pres,members,quorum:pres*2>members,needed:Math.floor(members/2)+1,frozen:frozen!=null}}
+/* 0.36.191: أي تغيير بعد الاعتماد بيتحسب هنا ويطلع في ملحق منفصل — الأصل المعتمد ما بيتغيرش */
+function bmAnnex(s,m){
+ const out=[];if(!m.approvedAt||!m.snap)return out;
+ const sn=m.snap,live=bmMembers(s);
+ const liveIds=live.map(x=>+x.id),snapIds=(sn.members||[]).map(x=>+x.id);
+ live.filter(x=>snapIds.indexOf(+x.id)<0).forEach(x=>out.push('عضو اتضاف بعد الاعتماد: '+String(x.name||'')+(x.role?' — '+x.role:'')));
+ (sn.members||[]).filter(x=>liveIds.indexOf(+x.id)<0).forEach(x=>out.push('عضو كان في المحضر المعتمد ومش نشط دلوقتي: '+String(x.name||'')));
+ if(Array.isArray(sn.items)){
+  const ids=sn.items.map(it=>String(it.id));
+  (m.items||[]).filter(it=>ids.indexOf(String(it.id))<0).forEach(it=>out.push('بند اتضاف بعد الاعتماد: '+String(it.title||'')));
+  sn.items.forEach(si=>{const now=(m.items||[]).find(it=>String(it.id)===String(si.id));
+   if(now&&String(now.title||'')!==String(si.title||''))out.push('بند اتغيّر بعد الاعتماد: «'+String(si.title||'')+'» ← «'+String(now.title||'')+'»')});
+ }
+ if(Array.isArray(sn.acts)){
+  const ids=sn.acts.map(a=>String(a.id));
+  bmActsOf(s,m.id).filter(a=>ids.indexOf(String(a.id))<0).forEach(a=>out.push('قرار اتضاف بعد الاعتماد: '+String(a.text||'')));
+  sn.acts.forEach(sa=>{const now=bmActsOf(s,m.id).find(a=>String(a.id)===String(sa.id));
+   if(now&&String(now.status||'')!==String(sa.status||''))out.push('حالة قرار اتغيرت بعد الاعتماد: '+String(sa.text||'').slice(0,60)+' — '+(BM_ACT[sa.status]||'')+' ← '+(BM_ACT[now.status]||''))});
+ }
+ return out}
 function VBoardMtg(){
  const s=store(),L=bmAll(s),open=bmOpen(s),late=bmLate(s);
  if(!bmMembers(s).length){
@@ -17627,6 +17681,8 @@ window.bmCreate=e=>{e.preventDefault();
  const m={id:nid(s,'bmMeetings'),no:bmNo(s,y),year:y,type:String(f.type||'عادي'),date:d0,time:String(f.time||''),
   place:String(f.place||'').trim(),calledBy:String(f.calledBy||'').trim(),sec:String(f.sec||'').trim(),
   status:'draft',attend:[],created:Date.now(),
+  /* 0.36.191: الاجتماع بيتثبت على أعضائه وقت الإنشاء — إضافة عضو بعد كده مش بتغيّر نصابه */
+  memIds:bmMembers(s).map(x=>+x.id),quorumAt:{members:bmMembers(s).length,needed:Math.floor(bmMembers(s).length/2)+1},
   items:lines.map((t,i)=>({id:i+1,title:t,kind:'disc',disc:'',text:'',for:0,against:0,abstain:0,result:''}))};
  s.bmMeetings.push(m);
  AUD('add','اجتماع مجلس',m.id,'إنشاء اجتماع '+m.no+'/'+y+' — '+d0+' — '+m.items.length+' بند');
@@ -17873,7 +17929,10 @@ window.bmApprove=async id=>{
  /* صورة ثابتة من الأعضاء والحضور وقت الاعتماد */
  m.snap={at:m.approvedAt,members:bmMembers(s).map(x=>({id:+x.id,name:x.name,role:x.role||'عضو',sig:x.sig||''})),
   attend:(m.attend||[]).map(a=>({name:bmMemName(s,a.m),state:a.state,by:a.by||''})),
-  sec:String(m.sec||''),calledBy:String(m.calledBy||'')};
+  sec:String(m.sec||''),calledBy:String(m.calledBy||''),
+  items:(m.items||[]).map(it=>({id:it.id,title:it.title||'',kind:it.kind||'disc',disc:it.disc||'',text:it.text||'',
+   for:+it.for||0,against:+it.against||0,abstain:+it.abstain||0})),
+  acts:bmActsOf(s,m.id).map(a=>({id:a.id,kind:a.kind||'dec',text:a.text||'',owner:a.owner||'',due:a.due||'',status:a.status||'open'}))};
  AUD('edit','اجتماع مجلس',id,'اعتماد المحضر — نصاب '+q.present+'/'+q.members+' · '+((m.items||[]).length)+' بند');
  save(s);render();toast('اتعتمد المحضر واتقفل')};
 window.bmActOpen=async id=>{
@@ -17962,9 +18021,13 @@ window.printBmMinutes=id=>{
  const att=sn?sn.attend:(m.attend||[]).map(a=>({name:bmMemName(s,a.m),state:a.state,by:a.by||''}));
  const atOf=nm=>{const a=att.find(z=>String(z.name)===String(nm));if(!a)return 'غائب';return a.state==='present'?'حاضر':(a.state==='apology'?'معتذر':(a.state==='proxy'?'نيابة'+(a.by?' عن '+a.by:''):'غائب'))};
  const q=bmAttend(s,m);
- const items=(m.items||[]).map((it,i)=>[String(i+1),esc(it.title||''),esc(it.disc||'—'),esc(it.text||'—'),
+ /* 0.36.191: المحضر المعتمد بيتطبع من الصورة المثبتة بالكامل — مش من البيانات الحيّة */
+ const _items=((sn&&Array.isArray(sn.items))?sn.items:(m.items||[]));
+ const items=_items.map((it,i)=>[String(i+1),esc(it.title||''),esc(it.disc||'—'),esc(it.text||'—'),
    (+it.for||0)+' / '+(+it.against||0)+' / '+(+it.abstain||0)]);
- const acts=bmActsOf(s,m.id).map(a=>[esc(a.kind==='rec'?'توصية':'قرار'),esc(a.text||''),esc(a.owner||''),fdate(a.due),esc(BM_ACT[a.status]||'')]);
+ const _acts=((sn&&Array.isArray(sn.acts))?sn.acts:bmActsOf(s,m.id));
+ const acts=_acts.map(a=>[esc(a.kind==='rec'?'توصية':'قرار'),esc(a.text||''),esc(a.owner||''),fdate(a.due),esc(BM_ACT[a.status]||'')]);
+ const _annex=bmAnnex(s,m);
  const sigBlock=mems.map(x=>'<td style="text-align:center;vertical-align:bottom;padding:6px">'
    +(x.sig?'<img src="'+x.sig+'" style="max-height:46px;max-width:120px" alt="">':'<div style="height:46px"></div>')
    +'<div style="border-top:1px solid #333;font-size:11px;padding-top:3px">'+esc(x.name)+'<br><small>'+esc(x.role||'عضو')+'</small></div></td>').join('');
@@ -17977,6 +18040,9 @@ window.printBmMinutes=id=>{
    +'<h4 style="margin-top:10px">جدول الأعمال والمناقشة والتصويت</h4>'
    +PRINT.tbl(['م','البند','المناقشة','القرار/التوصية','موافق/مخالف/ممتنع'],items)
    +(acts.length?'<h4 style="margin-top:10px">القرارات والتوصيات والمتابعة</h4>'+PRINT.tbl(['النوع','النص','المسؤول','التنفيذ','الحالة'],acts):'')
+   +(_annex.length?'<h4 style="margin-top:12px">ملحق التغييرات بعد الاعتماد</h4>'
+     +'<div style="font-size:11px;margin-bottom:4px">الأصل المعتمد فوق ما اتغيرش. اللي اتغير بعد الاعتماد مسجل هنا لوحده.</div>'
+     +PRINT.tbl(['م','التغيير بعد الاعتماد'],_annex.map((t,i)=>[String(i+1),esc(t)])):'')
    +'<h4 style="margin-top:14px">التوقيعات</h4><table style="width:100%;border-collapse:collapse"><tr>'+sigBlock+'</tr></table>',
   totals:[{k:'عدد البنود',v:(m.items||[]).length},{k:'قرارات وتوصيات',v:acts.length},{k:'الحاضرون',v:q.present,grand:true}],
   signs:''}),'محضر اجتماع '+m.no)};
@@ -18004,7 +18070,9 @@ window.printBmOverdue=()=>{
    الإرسال الفعلي للمنظومة مش متوصل — والبرنامج بيقول ده بصراحة في كل شاشة.
    ============================================================ */
 const EI_ENV={test:'بيئة اختبار',prod:'بيئة إنتاج'};
-const eiCfg=s=>{const c=((s.cfg||{}).ei)||{};return {taxNo:String(c.taxNo||''),name:String(c.name||''),
+const eiCfg=s=>{const c=((s.cfg||{}).ei)||{};const _ht=String(((s.cfg||{}).tax)||'').trim();
+ /* 0.36.191: رقم ضريبي واحد بس — بيانات المستشفى هي المصدر، وإعدادات المنظومة بتقرأ منها */
+ return {taxNo:(_ht||String(c.taxNo||'')),fromHospital:!!_ht,name:String(c.name||''),
  activity:String(c.activity||''),branch:String(c.branch||''),address:String(c.address||''),
  regNo:String(c.regNo||''),env:String(c.env||'test')}};
 const eiReady=s=>{const c=eiCfg(s);return !!(c.taxNo&&c.name&&c.activity)};
@@ -18028,7 +18096,7 @@ function eiDoc(s,v){
  return {documentType:'I',documentTypeVersion:'1.0',internalID:String(v.no||v.id),
   documentSerial:d.serial||'',uuid:d.uuid||'',
   dateTimeIssued:String(v.date||TODAY())+'T00:00:00Z',
-  issuer:{name:c.name,taxRegistrationNumber:c.taxNo,activityCode:c.activity,branchID:c.branch,address:c.address},
+  issuer:{name:c.name,taxRegistrationNumber:String(c.taxNo||'').replace(/[^0-9]/g,''),activityCode:c.activity,branchID:c.branch,address:c.address},
   receiver:{name:String(p.name||'مريض نقدي'),type:'P',country:'EG',governate:'',regionCity:''},
   invoiceLines:lines,totalSalesAmount:sub,totalDiscountAmount:disc,netAmount:r2(sub-disc),
   totalAmount:r2(sub-disc+vat),taxTotals:[{taxType:'T1',amount:vat}],
@@ -18038,7 +18106,7 @@ function eiDoc(s,v){
 function eiTLV(tag,val){const u=new TextEncoder().encode(String(val));const o=new Uint8Array(2+u.length);o[0]=tag;o[1]=u.length;o.set(u,2);return o}
 function eiQR(s,v){
  const c=eiCfg(s),vat=r2(+v.vat||0),tot=eiTot(v);
- const parts=[eiTLV(1,c.name||''),eiTLV(2,c.taxNo||''),eiTLV(3,String(v.date||TODAY())+'T00:00:00Z'),
+ const parts=[eiTLV(1,c.name||''),eiTLV(2,String(c.taxNo||'').replace(/[^0-9]/g,'')),eiTLV(3,String(v.date||TODAY())+'T00:00:00Z'),
   eiTLV(4,tot.toFixed(2)),eiTLV(5,vat.toFixed(2))];
  const len=parts.reduce((t,p)=>t+p.length,0);const all=new Uint8Array(len);let off=0;
  parts.forEach(p=>{all.set(p,off);off+=p.length});
@@ -18140,12 +18208,13 @@ function VEISet(){
   +'<div class=mtop><h3>⚙ إعدادات منظومة الضريبة</h3><button class="add sm grey" onclick="go(\'einvoice\')">رجوع</button></div>'
   +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> البيانات دي بتاعت المستشفى عند مصلحة الضرائب — بتتكتب مرة واحدة هنا وبتطلع على كل فاتورة إلكترونية. مفيش أي بيانات اعتماد أو كلمات سر بتتخزن، والإرسال الفعلي مش متوصل.</div>'
   +'<form class=fcard onsubmit="eiSetSave(event)">'
-  +'<div class=inl><label class=fl>الرقم الضريبي للمستشفى<input name=taxNo dir=ltr value="'+esc(c.taxNo)+'" placeholder="مثال: 700000000" required></label>'
+  +'<div class=inl><label class=fl>الرقم الضريبي للمستشفى<input name=taxNo dir=ltr value="'+esc(c.taxNo)+'" placeholder="مثال: 700000000" '+(c.fromHospital?'readonly style="background:#f1f5f9"':'')+' required></label>'
   +'<label class=fl>كود النشاط<input name=activity dir=ltr value="'+esc(c.activity)+'" placeholder="مثال: 861001" required></label></div>'
   +'<label>اسم النشاط / المستشفى في الضريبة<input name=name value="'+esc(c.name)+'" placeholder="مستشفى النحاس التخصصي" required></label>'
   +'<div class=inl><label class=fl>الفرع<input name=branch value="'+esc(c.branch)+'" placeholder="الفرع الرئيسي"></label>'
   +'<label class=fl>البيئة<select name=env>'+Object.keys(EI_ENV).map(k=>'<option value="'+k+'"'+(c.env===k?' selected':'')+'>'+esc(EI_ENV[k])+'</option>').join('')+'</select></label></div>'
   +'<label>العنوان<input name=address value="'+esc(c.address)+'" placeholder="المحافظة — المدينة — الشارع"></label>'
+  +(c.fromHospital?'<div class=hint>الرقم ده بيتقري من <b>بيانات المستشفى</b> في الإعدادات — رقم واحد بس في البرنامج كله. عدّله من هناك.</div>':'')
   +'<div class=hint>ملاحظة: البرنامج مش بيخزن أي شهادة توقيع أو بيانات اعتماد للمنظومة — دي بتتطلب وقت الربط الفعلي.</div>'
   +'<div class=fbtns><button class=add>حفظ الإعدادات</button><button class="add grey" type=button onclick="go(\'einvoice\')">إلغاء</button></div></form>';
  return h;
@@ -18155,7 +18224,12 @@ window.eiSetSave=e=>{e.preventDefault();
  const f=Object.fromEntries(new FormData(e.target)),s=store();
  const taxNo=String(f.taxNo||'').trim(),name=String(f.name||'').trim(),act=String(f.activity||'').trim();
  if(!taxNo)return warn('الرقم الضريبي مطلوب','الرقم الضريبي');
- if(!/^[0-9]{3,20}$/.test(taxNo))return warn('الرقم الضريبي أرقام بس (٣ إلى ٢٠ رقم)','الرقم الضريبي');
+ const _taxDigits=String(taxNo).replace(/[^0-9]/g,'');
+ if(!/^[0-9]{3,20}$/.test(_taxDigits))return warn('الرقم الضريبي أرقام بس (٣ إلى ٢٠ رقم)','الرقم الضريبي');
+ /* 0.36.191: ممنوع رقمين ضريبيين — المنظومة والمستشفى لازم يتطابقوا */
+ const _hospTax=String(((s.cfg||{}).tax)||'').trim(),_hospDigits=_hospTax.replace(/[^0-9]/g,'');
+ if(_hospDigits&&_taxDigits!==_hospDigits)
+  return warn('الرقم الضريبي في المنظومة ('+_taxDigits+') مختلف عن الرقم المسجل في بيانات المستشفى ('+_hospDigits+'). رقم واحد بس لازم يفضل في البرنامج كله: عدّل بيانات المستشفى من الإعدادات، أو اكتب نفس الرقم هنا.','رقم ضريبي متعارض');
  if(!name)return warn('اسم النشاط مطلوب','اسم النشاط');
  if(!act)return warn('كود النشاط مطلوب','كود النشاط');
  const s0=store();s0.cfg=s0.cfg||{};
@@ -18197,6 +18271,7 @@ function VJDForm(){
   +'<div class=mtop><h3>'+(id?'✏ تعديل وصف وظيفي':'➕ وصف وظيفي جديد')+'</h3><button class="add sm grey" onclick="go(\'jobdesc\')">رجوع</button></div>'
   +'<form class=fcard onsubmit="jdSave(event)">'
   +'<label>المسمى الوظيفي<input name=title value="'+esc(f.title)+'" required placeholder="مثال: رئيس قسم التمريض"></label>'
+  +(!units.length?'<div class=hint style="color:#B45309"><b>مفيش وحدات في الهيكل</b> — أضف وحدة الأول من <a href="#" onclick="go(\'units\');return false">الهيكل التنظيمي</a>، وبعدها اربط الوظيفة بيها.</div>':'')
   +'<div class=inl><label class=fl>الوحدة التنظيمية<select name=unit><option value=0>— بدون —</option>'
    +units.map(u=>'<option value="'+u.id+'"'+(+f.unit===+u.id?' selected':'')+'>'+esc(u.name)+'</option>').join('')+'</select></label>'
   +'<label class=fl>يتبع مين<input name=reportsTo value="'+esc(f.reportsTo||'')+'" placeholder="مدير التمريض"></label></div>'
@@ -18384,12 +18459,12 @@ window.printSettle=pid=>{
 /* ---------- صفحة الاستقبال ---------- */
 function VReception(){
  const s=store(),t=TODAY();
- const appts=(s.appts||[]).filter(a=>String(a.date)===t);
- const newPats=(s.patients||[]).filter(p=>!p.deleted&&String(p.created||'').slice(0,10)===t);
- const todayInv=(s.invoices||[]).filter(v=>!v.canceled&&String(v.date)===t);
- const collected=r2((s.pays||[]).filter(p=>String(p.date)===t).reduce((x,p)=>x+(+p.amt||0),0));
+ const appts=(s.appts||[]).filter(a=>dayOf(a.date)===t);
+ const newPats=(s.patients||[]).filter(p=>!p.deleted&&dayOf(p.created)===t);
+ const todayInv=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&dayOf(v.date)===t);
+ const collected=r2((s.pays||[]).filter(p=>dayOf(p.date)===t).reduce((x,p)=>x+(+p.amt||0),0));
  const cashInv=r2(todayInv.reduce((x,v)=>x+invPaid(s,v),0));
- const waiting=(s.appts||[]).filter(a=>String(a.date)===t&&['','wait','booked'].indexOf(String(a.status||''))>=0).length;
+ const waiting=(s.appts||[]).filter(a=>dayOf(a.date)===t&&['','wait','booked'].indexOf(String(a.status||''))>=0).length;
  let h='<div class=mtop><h3>🛎 الاستقبال</h3></div>'
   +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> دي أول شاشة بيشوفها موظف الاستقبال: مين جاي النهاردة، ومين مستني، وكام مريض جديد، والتحصيل النهاردة. كل زرار هنا بيوصل لشاشة جاهزة من غير ما تدور في القوايم.</div>';
  h+='<div class=cards><div class=card><small>مواعيد النهاردة</small><b>'+appts.length+'</b></div>'
@@ -18434,6 +18509,8 @@ function VAttDirect(){
  let h='<div class=crumb><a href="#" onclick="go(\'attdev\');return false">← جهاز البصمة</a></div>'
   +'<div class=mtop><h3>📡 البصمة المباشرة</h3><button class="add sm grey" onclick="go(\'attdev\')">رجوع</button></div>'
   +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> جهاز البصمة بيتوصل بالشبكة وبيبعت البصمات للسيرفر لوحده — مفيش فلاشة ولا ملف بيتنقل. البرنامج بيستقبلها هنا، وبيربط كل بصمة بالموظف صاحب رقم البصمة، وبعد كده الاستيراد بيسجل الحضور والانصراف.</div>'
+  +(updIsServer()?'':'<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">البصمة المباشرة شغالة على جهاز السيرفر بس</b>'
+   +'<div class=hint>انت فاتح النسخة السحابية — العنوان اللي تحت ده عنوان الويب، ومش بيستقبل بث من جهاز البصمة. لو ظبطت الفني عليه، البصمات هتضيع من غير أي رسالة خطأ. استخدم <b>«استيراد البصمات»</b> من ملف على النسخة دي، أو شغّل نسخة السيرفر على جهاز في المستشفى.</div></div>')
   +'<div class=panel><b>إعداد الجهاز (مرة واحدة على شاشة الجهاز)</b><div class=hint>عنوان السيرفر: <b dir=ltr>'+esc(location.host||'—')+'</b> · المنفذ <b dir=ltr>'+(location.port||'80')+'</b> · المسار <b dir=ltr>/iclock/cdata</b> — أو من قائمة الجهاز: «Cloud Server / ADMS» وحط نفس العنوان.</div>'
   +'<div class=hint>لو الجهاز مش بيدعم البث المباشر، استخدم «استيراد بصمات» من ملف زي الأول.</div></div>';
  h+='<div id=attd-box class=panel><span class=hint>بنسأل السيرفر عن البصمات المستلمة…</span></div>';
