@@ -25,7 +25,7 @@
   /* ---------- تأكيد الخروج ---------- */
   var guard = null, pendingNav = null;
   function normId(id) { return String(id || '').replace(/^scr-/, ''); }
-  var APP_VER = '3.6';
+  var APP_VER = '3.7';
   window.APP_VER = APP_VER;
   function setGuard(label, screen, opts) {
     opts = opts || {};
@@ -686,7 +686,10 @@
     if (S.streak.count >= 7 && Store.award('streak7')) gained.push('أسبوع كامل');
     var lr = App.lastResult;
     if (lr && lr.total > 0 && lr.correct === lr.total && Store.award('perfect')) gained.push('مرحلة كاملة');
-    if (S.games && S.games.memory && S.games.puzzle && S.games.math && Store.award('games_all')) gained.push('صاحب الألعاب');
+    var hubGames = (window.Hub && Hub.ROSTER) ? Hub.ROSTER.length : 3;
+    var gotGames = 0;
+    if (S.games) for (var gk in S.games) if (S.games[gk]) gotGames++;
+    if (gotGames >= hubGames && Store.award('games_all')) gained.push('صاحب الألعاب');
     grades().forEach(function (g) {
       (g.subjects || []).forEach(function (s) {
         var n = (s.stages || []).length, full = n > 0;

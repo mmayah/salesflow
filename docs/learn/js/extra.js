@@ -287,7 +287,22 @@
   }
 
   /* ====================== جلسة الأسئلة ====================== */
+  /* أنواع الأسئلة اللي شاشة الجلسة بتعرف ترسمها فعلًا.
+     hotspot / listen / match / dict كانت بتكسر الشاشة (options مش موجودة) */
+  function playable(q) { return !!q && (q.type === 'mcq' || q.type === 'tf' || q.type === 'order'); }
+  function playableOnly(list, need) {
+    var out = list.filter(playable);
+    if (out.length < need) {
+      var extra = allQuestions(App.gradeId()).filter(playable);
+      out = out.concat(shuffle(extra).filter(function (q) { return out.indexOf(q) < 0; }));
+    }
+    return out;
+  }
+
   function startSession(opts) {
+    var want = (opts.qs || []).length;
+    opts.qs = playableOnly(opts.qs || [], want);
+    if (!opts.qs.length) { App.toast('مفيش أسئلة مناسبة للجلسة دي'); return; }
     X = { mode: opts.mode, qs: opts.qs, i: 0, correct: 0, answers: [], minutes: opts.minutes || 0, sid: opts.sid, grade: opts.grade, answered: false, orderSel: [] };
     if (opts.minutes) {
       X.endsAt = Date.now() + opts.minutes * 60000;
@@ -325,7 +340,8 @@
       $('sxClear').onclick = function () { q.orderSel = []; drawSlots(); };
       drawSlots();
     } else {
-      var raw = it.type === 'tf' ? ['صح ✔', 'خطأ ✘'] : it.options.slice();
+      var raw = it.type === 'tf' ? ['صح ✔', 'خطأ ✘'] : (it.options || []).slice();
+    if (!raw.length) { nextSession(); return; }
       var order = shuffle(raw.map(function (_, i) { return i; }));
       box.innerHTML = order.map(function (k, i) {
         return '<button class="opt" data-pick="' + k + '"><span class="k">' + ar(i + 1) + '</span><span>' + esc(raw[k]) + '</span></button>';
@@ -352,7 +368,7 @@
   function pick(idx) {
     var q = X, it = q.qs[q.i];
     var ok = it.type === 'tf' ? ((idx === 0) === it.answer) : (idx === it.answer);
-    var right = it.type === 'tf' ? (it.answer ? 'صح' : 'خطأ') : it.options[it.answer];
+    var right = it.type === 'tf' ? (it.answer ? 'صح' : 'خطأ') : ((it.options || [])[it.answer] || '');
     settle(ok, right);
   }
   function checkOrder() {
@@ -1227,7 +1243,7 @@
     applyPhoto: applyPhoto,
     planAutoNote: planAutoNote,
     startChampion: function () {
-      var pool = allQuestions(App.gradeId());
+      var pool = allQuestions(App.gradeId()).filter(playable);
       if (pool.length < 10) { App.toast('مفيش أسئلة كفاية'); return; }
       startSession({ mode: 'champ', qs: shuffle(pool).slice(0, 10), minutes: 2, grade: App.gradeId() });
     }

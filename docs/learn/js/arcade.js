@@ -5,12 +5,7 @@
   var esc = function (s) { return App.esc(s); };
   var raf = null, G = null;
 
-  var LADDER = [
-    { id: 'puzzle', name: 'بازل الصور', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="2.8" width="8.2" height="8.2" rx="1.8"/><rect x="13" y="2.8" width="8.2" height="8.2" rx="1.8"/><rect x="2.8" y="13" width="8.2" height="8.2" rx="1.8"/><circle cx="17.1" cy="17.1" r="4.1"/></svg>', need: 10, desc: 'قطّع صورة وركّبها تاني' },
-    { id: 'race', name: 'سباق عربية', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.4h16l-1.2-4.2a2.5 2.5 0 0 0-2.4-1.9H7.6a2.5 2.5 0 0 0-2.4 1.9z"/><rect x="2.8" y="16.4" width="18.4" height="2.6" rx="1.3"/><circle cx="7.4" cy="19.6" r="1.7"/><circle cx="16.6" cy="19.6" r="1.7"/></svg>', need: 25, desc: 'اجمع نجوم وابعد عن العوائق' },
-    { id: 'fish', name: 'صيد سمك', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12c3.4-3.8 6.8-3.8 9.8 0-3 3.8-6.4 3.8-9.8 0z"/><path d="M12.8 12l6.4-4v8z"/></svg>', need: 50, desc: '٦٠ ثانية صيد… وخد بالك من القنابل' },
-    { id: 'champ', name: 'تحدي الأبطال', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 2.8h10.8v4.4a5.4 5.4 0 0 1-10.8 0z"/><path d="M6.6 4.4H3.8v1.8a3.2 3.2 0 0 0 3.2 3.2M17.4 4.4h2.8v1.8a3.2 3.2 0 0 1-3.2 3.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10.9" y="12.2" width="2.2" height="3.4"/><rect x="7.4" y="15.6" width="9.2" height="2.6" rx="1.3"/><rect x="8.8" y="18.6" width="6.4" height="2.2" rx="1.1"/></svg>', need: 75, desc: '١٠ أسئلة صعبة في دقيقتين' }
-  ];
+  /* قائمة تحديات النجوم بقت في hub.js — هنا محرّكات اللعب بس */
 
   /* ---------- صور البازل (SVG محلي، مفيش نت) ---------- */
   function svg(body) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">' + body + '</svg>'); }
@@ -22,12 +17,7 @@
 
   /* ---------- البناء ---------- */
   function build() {
-    var games = $('scr-games');
-    var box = document.createElement('div');
-    box.id = 'arcadeBox';
-    var head = games.querySelector('.screenhead');
-    head.insertAdjacentElement('afterend', box);
-
+    if (document.getElementById('scr-puz')) return;
     screen('scr-puz', 'بازل الصور');
     screen('scr-race', 'سباق عربية');
     screen('scr-fish', 'صيد سمك');
@@ -43,40 +33,7 @@
       '<div class="gamefoot" id="' + id + 'Foot"></div>';
     $('app').insertBefore(s, $('tabbar'));
   }
-
-  function render() {
-    var box = $('arcadeBox');
-    if (!box) return;
-    var stars = Store.stageStars();
-    var next = LADDER.filter(function (l) { return stars < l.need; })[0];
-    var banner = next
-      ? 'فاضلك <b>' + ar(next.need - stars) + '</b> نجمة تفتح «' + next.name + '»'
-      : 'مبروك! فتحت كل تحديات النجوم <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.4l3-9.4 6.4 6.4z"/><path d="M13.4 4.4l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/><circle cx="18.4" cy="13.4" r="1.3"/><circle cx="19.6" cy="7.6" r="1"/></svg>';
-    box.innerHTML = '<div class="arcadehead"><h2>تحديات النجوم</h2><p>النجوم بتيجي من مراحل المواد · العملات بتفتح ألعاب تانية تحت</p></div>' +
-      '<div class="ladder"><div class="ladderbar"><i style="width:' + Math.min(100, Math.round(stars / 75 * 100)) + '%"></i></div>' +
-      '<div class="ladderdots">' + LADDER.map(function (l) {
-        var on = stars >= l.need;
-        return '<span class="ldot' + (on ? ' on' : '') + '">' + (on ? '✓' : ar(l.need)) + '</span>';
-      }).join('') + '</div><p class="ladtext">' + banner + '</p></div>' +
-      '<div class="arcadegrid">' + LADDER.map(function (l) {
-        var open = stars >= l.need, got = Store.arcadeStars(l.id);
-        return '<button class="acard' + (open ? '' : ' locked') + '" data-game="' + l.id + '">' +
-          '<span class="aicon">' + (open ? l.icon : '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="10" width="14.8" height="11" rx="2.6"/><path d="M8.2 10V7.6a3.8 3.8 0 0 1 7.6 0V10" fill="none" stroke="currentColor" stroke-width="2"/></svg>') + '</span>' +
-          '<span class="atext"><b>' + l.name + '</b><span>' + (open ? l.desc : 'تفتح بـ' + ar(l.need) + ' نجمة') + '</span></span>' +
-          '<span class="astars">' + [0, 1, 2].map(function (i) { return '<i' + (i < got ? ' class="on"' : '') + '>★</i>'; }).join('') + '</span></button>';
-      }).join('') + '</div>';
-    box.onclick = function (e) {
-      var b = e.target.closest('[data-game]'); if (!b) return;
-      var id = b.getAttribute('data-game');
-      var l = LADDER.filter(function (x) { return x.id === id; })[0];
-      if (Store.stageStars() < l.need) { Snd.wrong(); App.needMore('stars', l.need, Store.stageStars(), l.name); return; }
-      Snd.click();
-      if (id === 'puzzle') startPuzzle();
-      else if (id === 'race') startRace();
-      else if (id === 'fish') startFish();
-      else startChamp();
-    };
-  }
+  function render() { if (window.Hub) Hub.render(); }
 
   function finish(gameId, stars, score, msg) {
     App.clearGuard();
@@ -94,7 +51,7 @@
   var pz = null;
   function startPuzzle() {
     App.setGuard('اللعبة', 'puz', { back: 'scr-games', onExit: function () { if (window.Arcade) Arcade.stopAll(); } });
-    var best = Store.arcadeStars('puzzle');
+    var best = Store.arcadeStars('imgpuz');
     var n = best >= 2 ? 4 : (best >= 1 ? 4 : 3);
     var scene = SCENES[Math.floor(Math.random() * SCENES.length)];
     var tiles = n * n, order = [];
@@ -149,7 +106,7 @@
     if (isSolved(pz.order, pz.n)) {
       var secs = Math.round((Date.now() - pz.t0) / 1000);
       var stars = pz.n === 4 ? (secs <= 90 ? 3 : 2) : 1;
-      setTimeout(function () { finish('puzzle', stars, 20, 'خلّصت «' + pz.scene.name + '» في ' + ar(pz.moves) + ' حركة و' + ar(secs) + ' ثانية.'); }, 350);
+      setTimeout(function () { finish('imgpuz', stars, 20, 'خلّصت «' + pz.scene.name + '» في ' + ar(pz.moves) + ' حركة و' + ar(secs) + ' ثانية.'); }, 350);
     }
   }
   function isSolved(o, n) { for (var i = 0; i < o.length; i++) if (o[i] !== i) return false; return true; }
@@ -285,6 +242,9 @@
     Array.prototype.forEach.call(l, function (x) { x.remove(); });
   }
 
-  window.Arcade = { build: build, render: render, stopAll: stopAll, LADDER: LADDER };
+  window.Arcade = {
+    build: build, render: render, stopAll: stopAll, LADDER: [],
+    start: { imgpuz: startPuzzle, race: startRace, fish: startFish, champ: startChamp }
+  };
   document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { build(); }, 30); });
 })();

@@ -1,68 +1,10 @@
 /* نجّوم المذاكرة — الألعاب الصغيرة */
 (function () {
-  var S = Store.get();
   var $ = function (id) { return document.getElementById(id); };
   var ar = function (n) { return App.ar(n); };
-  var GAMES = [
-    { id: 'memory', name: 'لعبة الذاكرة', desc: 'اقلب كرتين متطابقتين وكمّل كل الأزواج', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6a3.5 3.5 0 0 0-6.4 2A3 3 0 0 0 4.2 9.7a3 3 0 0 0 1 4.4A3 3 0 0 0 8.2 19a3.4 3.4 0 0 0 3.8 1.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 4.6a3.5 3.5 0 0 1 6.4 2 3 3 0 0 1 1.4 3.1 3 3 0 0 1-1 4.4A3 3 0 0 1 15.8 19a3.4 3.4 0 0 1-3.8 1.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>', cost: 30 },
-    { id: 'puzzle', name: 'بازل الأرقام', desc: 'حرّك المربعات ورتّب الأرقام من ١ لـ٨', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="2.8" width="8.2" height="8.2" rx="1.8"/><rect x="13" y="2.8" width="8.2" height="8.2" rx="1.8"/><rect x="2.8" y="13" width="8.2" height="8.2" rx="1.8"/><circle cx="17.1" cy="17.1" r="4.1"/></svg>', cost: 40 },
-    { id: 'math', name: 'حساب سريع', desc: 'جاوب أكبر عدد من العمليات في ٦٠ ثانية', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 2.4 5 13.6h5.4L9.4 21.6 19 10.2h-6z"/></svg>', cost: 25 }
-  ];
-  var timers = {};
-  function clearTimer(k) { if (timers[k]) { clearInterval(timers[k]); timers[k] = null; } }
+  /* قائمة الألعاب بقت في hub.js — هنا محرّكات اللعب بس */
+  function render() { if (window.Hub) Hub.render(); }
 
-  function render() {
-    $('gamesCoins').textContent = ar(S.coins);
-    $('gamesList').innerHTML = GAMES.map(function (g) {
-      var owned = !!S.games[g.id];
-      var can = S.coins >= g.cost;
-      return '<div class="game"><span class="gi">' + g.icon + '</span>' +
-        '<span class="gt"><b>' + g.name + '</b><span>' + g.desc + '</span></span>' +
-        (owned
-          ? '<button class="btn primary small" data-play="' + g.id + '">العب</button>'
-          : '<button class="btn gold small" data-unlock="' + g.id + '">افتح · ' + ar(g.cost) + ' <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.6v8.8M9.8 9.6h3.5a2 2 0 0 1 0 4H9.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>') +
-        '</div>';
-    }).join('') +
-      '<div class="tip" style="margin-top:4px"><b>تكسب عملات منين؟</b> كل إجابة صح في المراحل بتديك ٥ عملات، وخلاص المرحلة بيديك مكافأة.</div>';
-    if (window.Arcade) Arcade.render();
-  }
-
-  var unlocking = {};
-  function unlock(id) {
-    var g = GAMES.filter(function (x) { return x.id === id; })[0]; if (!g) return;
-    /* الشراء مرة واحدة بس: لو اللعبة مفتوحة مفيش خصم تاني، ولو الضغط اتكرر بسرعة بنتجاهله */
-    if (S.games && S.games[id]) { try { App.toast('اللعبة دي مفتوحة خلاص'); } catch (e) {} return; }
-    if (unlocking[id]) return;
-    if (S.coins < g.cost) {
-      try { Snd.wrong(); } catch (e) {}
-      /* بدل توست بيختفي: رسالة تقوله ناقص كام عملة ومنين ييجيها وزرار للمراحل */
-      try { App.needMore('coins', g.cost, S.coins, g.name); } catch (e) {}
-      return;
-    }
-    unlocking[id] = true;
-    try {
-      S.coins -= g.cost; S.games[id] = true; Store.save();
-    } catch (e) {
-      unlocking[id] = false;
-      try { App.toast('مش قادر أكمّل الشراء، جرّب تاني'); } catch (e2) {}
-      return;
-    }
-    unlocking[id] = false;
-    /* الباقي بعد ما الضغطة تخلص: الصوت والرسم والشارات مش هيقدروا يعلّقوا الواجهة */
-    setTimeout(function () {
-      try { Snd.coin(); } catch (e) {}
-      try { App.renderTopbar(); render(); } catch (e) {}
-      try { App.checkBadges(); } catch (e) {}
-      try { App.toast('فتحت ' + g.name + '!'); } catch (e) {}
-    }, 0);
-  }
-
-  function play(id) {
-    Snd.click();
-    if (id === 'memory') startMemory();
-    else if (id === 'puzzle') startPuzzle();
-    else startMath();
-  }
 
   /* ---------- ذاكرة ---------- */
   var mem = null;
@@ -105,7 +47,7 @@
   }
   function winMemory() {
     App.clearGuard();
-    S.coins += 5; Store.save(); Snd.win(); App.renderTopbar();
+    Store.addCoins(5); Snd.win(); App.renderTopbar();
     App.openModal('مبروك! <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.4l3-9.4 6.4 6.4z"/><path d="M13.4 4.4l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/><circle cx="18.4" cy="13.4" r="1.3"/><circle cx="19.6" cy="7.6" r="1"/></svg>', '<p>خلّصت لعبة الذاكرة في <b>' + ar(mem.moves) + '</b> حركة، وكسبت <b>٥ عملات</b>.</p>');
     App.toast('+٥ عملات');
   }
@@ -147,7 +89,7 @@
     Snd.click(); drawPuzzle();
     var solved = puz.tiles.every(function (t, idx) { return idx === 8 ? t === 0 : t === idx + 1; });
     if (solved) {
-      S.coins += 8; Store.save(); Snd.win(); App.renderTopbar();
+      Store.addCoins(8); Snd.win(); App.renderTopbar();
       App.clearGuard();
       App.openModal('حلّيت البازل! <svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="2.8" width="8.2" height="8.2" rx="1.8"/><rect x="13" y="2.8" width="8.2" height="8.2" rx="1.8"/><rect x="2.8" y="13" width="8.2" height="8.2" rx="1.8"/><circle cx="17.1" cy="17.1" r="4.1"/></svg>', '<p>خلّصته في <b>' + ar(puz.moves) + '</b> حركة وكسبت <b>٨ عملات</b>.</p>');
       App.toast('+٨ عملات');
@@ -211,7 +153,7 @@
     clearTimer('math');
     var m = math; math = null;
     var coins = Math.floor(m.score / 2);
-    if (coins > 0) { S.coins += coins; Store.save(); App.renderTopbar(); }
+    if (coins > 0) { Store.addCoins(coins); App.renderTopbar(); }
     Snd.win();
     $('mathQ').textContent = 'خلص الوقت!';
     $('mathOpts').innerHTML = '';
@@ -220,14 +162,17 @@
   }
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-unlock],[data-play],[data-mem],[data-tile],[data-m]');
+    var t = e.target.closest('[data-mem],[data-tile],[data-m]');
     if (!t) return;
-    if (t.hasAttribute('data-unlock')) unlock(t.getAttribute('data-unlock'));
-    else if (t.hasAttribute('data-play')) play(t.getAttribute('data-play'));
-    else if (t.hasAttribute('data-mem')) memClick(+t.getAttribute('data-mem'));
+    if (t.hasAttribute('data-mem')) memClick(+t.getAttribute('data-mem'));
     else if (t.hasAttribute('data-tile')) puzClick(+t.getAttribute('data-tile'));
     else if (t.hasAttribute('data-m')) mathPick(+t.getAttribute('data-m'));
   });
 
-  window.Games = { render: render, GAMES: GAMES, stopAll: function () { clearTimer('math'); math = null; } };
+  window.Games = {
+    render: render,
+    GAMES: [],
+    stopAll: function () { clearTimer('math'); math = null; },
+    start: { memory: startMemory, puzzle: startPuzzle, math: startMath }
+  };
 })();

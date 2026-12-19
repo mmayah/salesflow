@@ -527,50 +527,8 @@
     if (window.Games) Games.render();
   }
 
-  /* ---------- التسجيل في قائمة الألعاب ---------- */
-  var MINE = [{ id: 'boss', name: 'مغامرة الوحوش', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><circle cx="9" cy="10.4" r="1.2" style="fill:#fff"/><circle cx="15" cy="10.4" r="1.2" style="fill:#fff"/><path d="M8.4 15c1.6 1.6 5.6 1.6 7.2 0" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>', desc: 'اهزم ٣ وحوش بإجاباتك الصح', cost: 45 },
-    { id: 'wordrace', name: 'سباق الكلمات', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 16.4h17.2l-1.4-3.8a2.4 2.4 0 0 0-2.3-1.6H7.4a2.4 2.4 0 0 0-2.3 1.6z"/><rect x="2.4" y="16.4" width="19.2" height="2.4" rx="1.2"/><circle cx="7" cy="19.4" r="1.5"/><circle cx="17" cy="19.4" r="1.5"/></svg>', desc: 'كل إجابة صح بتسبق العربية التانية', cost: 40 },
-    { id: 'numtower', name: 'برج الأرقام', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="4.6" width="18.4" height="4.4" rx="1.2"/><rect x="2.8" y="9.8" width="18.4" height="4.4" rx="1.2"/><rect x="2.8" y="15" width="18.4" height="4.4" rx="1.2"/></svg>', desc: 'جاوب قبل ما الكتلة تنزل وكمّل البرج', cost: 50 },
-    { id: 'concepts', name: 'مطابقة المفاهيم', icon: '<svg class="emi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 14.4l4.8-4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11.2 7.4 12.8 5.8a4 4 0 0 1 5.6 5.6l-1.6 1.6M8.8 11l-1.6 1.6a4 4 0 0 0 5.6 5.6l1.6-1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>', desc: 'وصّل كل مصطلح بمعناه قبل الوقت', cost: 35 }];
+  /* قائمة الألعاب بقت في hub.js — هنا محرّكات اللعب بس */
   var start = { boss: startBoss, wordrace: startWordRace, numtower: startNumTower, concepts: startConcepts };
-  function register() {
-    if (!window.Games || !Games.GAMES) return;
-    MINE.forEach(function (g) { if (!Games.GAMES.some(function (x) { return x.id === g.id; })) Games.GAMES.push(g); });
-    document.addEventListener('click', function (e) {
-      var b = e.target.closest && e.target.closest('[data-play]');
-      if (!b) return;
-      var id = b.getAttribute('data-play');
-      if (!start[id]) return;
-      e.preventDefault(); e.stopPropagation();
-      Snd.click(); start[id]();
-    }, true);
-    /* نجوم كل لعبة جنب اسمها */
-    /* ملاحظة مهمة: الكتابة في الـDOM جوه الـMutationObserver كانت بتولّد mutation جديد
-       فالمراقب يشتغل تاني… لول لا نهائي بيقفل الواجهة. بنكتب بس لما المحتوى يتغير فعلًا
-       وبنفصل المراقب وقت الكتابة. */
-    var obsBusy = false;
-    var obs = new MutationObserver(function () {
-      if (obsBusy) return;
-      obsBusy = true;
-      try {
-        MINE.forEach(function (g) {
-          var row = document.querySelector('[data-play="' + g.id + '"]');
-          if (!row) return;
-          var holder = row.parentNode.querySelector('.mgbest');
-          if (!holder) {
-            holder = document.createElement('span');
-            holder.className = 'mgbest';
-            row.parentNode.insertBefore(holder, row);
-          }
-          var n = best(g.id);
-          var html = [0, 1, 2].map(function (i) { return '<i class="' + (i < n ? 'on' : '') + '">★</i>'; }).join('');
-          if (holder.innerHTML !== html) holder.innerHTML = html;
-        });
-      } finally { obsBusy = false; }
-    });
-    var list = document.getElementById('gamesList');
-    if (list) obs.observe(list, { childList: true, subtree: true });
-  }
 
   /* ---------- أنماط ---------- */
   var css = document.createElement('style');
@@ -620,6 +578,5 @@
   ].join('\n');
   document.head.appendChild(css);
 
-  window.MiniGames = { register: register, best: best, start: start, state: function () { return act; } };
-  if (document.readyState !== 'loading') register(); else document.addEventListener('DOMContentLoaded', register);
+  window.MiniGames = { best: best, start: start, state: function () { return act; } };
 })();

@@ -8,9 +8,17 @@ SITE_URL="https://mmayah.github.io/salesflow/learn"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 WORK=/tmp/apk-build
 SDK=/tmp/sdk/android-13
-KEYSTORE=/tmp/apk/nogoom.keystore
-KS_PASS=nogoom123
+# مفتاح التوقيع جوه الريبو عشان كل بناء جاي يطلع بنفس التوقيع (التحديث يشتغل من غير ما نمسح التطبيق).
+# كلمة السر مش في الريبو: بتتقرا من متغير بيئة NOGOOM_KS_PASS أو من ملف بره الريبو.
+KEYSTORE="$REPO/tools/apk-src/nogoom.keystore"
 KS_ALIAS=nogoom
+if [ -n "${NOGOOM_KS_PASS:-}" ]; then
+  KS_PASS="$NOGOOM_KS_PASS"
+elif [ -f "$HOME/keys/nogoom-keystore.pass" ]; then
+  KS_PASS="$(cat "$HOME/keys/nogoom-keystore.pass")"
+else
+  echo "FAIL: كلمة سر مفتاح التوقيع مش موجودة (NOGOOM_KS_PASS أو ~/keys/nogoom-keystore.pass)"; exit 4
+fi
 
 cd "$REPO"
 git fetch -q origin main
