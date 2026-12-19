@@ -1801,3 +1801,9 @@ h3 svg{width:20px;height:20px;vertical-align:-4px;margin-inline-end:4px;color:#1
 .panel .row:last-child{border-bottom:0}
 .panel .row>span{color:#475569}
 .panel .row>b{color:#0f172a}
+
+/* 0.201 — سبب استبعاد البند في الفاتورة */
+.linewhy{display:block;color:#B45309;font-size:11px;font-weight:700;margin-top:2px;line-height:1.35}
+/* كارت المستفيد: البيانات موزّعة على العرض بدل ما تتكدس في ناحية */
+.shcard{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 18px;align-items:start}
+@media(max-width:600px){.shcard{grid-template-columns:1fr}}

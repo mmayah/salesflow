@@ -10369,7 +10369,11 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
   +(v.shield&&!v.shield.blocked&&+v.shieldShare>0?'<div>درع النحاس : <b>'+num(v.shieldShare)+' ج</b> مساهمة المستشفى — على الوعاء</div>':'')
   +(v.shield&&v.shield.blocked?'<div class=hint style="color:#B45309">درع النحاس: '+esc(v.shield.reason||'')+'</div>':'')+'</div>';
  const items=PRINT.tbl([{t:'م',w:'6%'},{t:'البيان',w:'44%'},{t:'العدد',w:'12%'},{t:'السعر',w:'19%'},{t:'الإجمالي'}],
-  v.items.map((it,i)=>[String(i+1),it.name,num(it.qty),num(it.price),{html:'<b>'+num((+it.price||0)*(+it.qty||0))+'</b>'}]));
+  v.items.map((it,i)=>{
+   /* 0.201: سبب كل بند مش مشمول أو متوقف — جنب البند نفسه */
+   const _ln=(v.shield&&!v.shield.blocked&&(v.shield.lines||[])[i])||null;
+   const _rs=_ln&&_ln.reason?'<br><small class="linewhy">درع النحاس: '+esc(_ln.reason)+'</small>':'';
+   return [String(i+1),{html:esc(it.name)+_rs},num(it.qty),num(it.price),{html:'<b>'+num((+it.price||0)*(+it.qty||0))+'</b>'}]}));
  /* 0.36.199: الفاتورة بتشرح نفسها — المعادلة كاملة ومسمّاة: الإجمالي · حصة التأمين · مدفوع المريض · المتبقي */
  const _cv=r2(+v.compShare||0),_sh=r2(+v.shieldShare||0),_tot=invTotal(v),_ps=r2(_tot-_cv-_sh);
  const totals=[]
@@ -10378,7 +10382,7 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
   .concat((+v.ctDisc||0)?[{k:'خصم اشتراك — '+((ctType(s,((ctFor(s,v.patient)||{}).type))||{}).name||'باقة'),v:v.ctDisc}]:[])
   .concat([{k:'إجمالي الفاتورة',v:_tot,grand:true}])
   .concat(_cv>0?[{k:'حصة التأمين / الجهة'+(+v.cover>0?' ('+num(v.cover)+'%)':''),v:_cv}]:[])
-  .concat(_sh>0?[{k:'مساهمة درع النحاس',v:_sh}]:[])
+  .concat(_sh>0?[{k:'مساهمة درع النحاس',v:_sh},{k:'متبقي وعاء المستفيد',v:Math.max(0,r2((+((v.shield||{}).left||0))-_sh))}]:[])
   .concat((_cv>0||_sh>0)?[{k:'إجمالي المريض',v:_ps}]:[])
   .concat([{k:'مدفوع المريض',v:paid}])
   .concat((+v.retUse>0)?[{k:'خصم من رصيد مرتجع',v:v.retUse}]:[])
@@ -19029,16 +19033,16 @@ function VShieldCard(id){
   const uses=(s.shieldUse||[]).filter(u=>+u.ben===+b.id&&!u.canceled).sort((a,c)=>String(c.date).localeCompare(String(a.date)));
   const deals=shieldDeals(s,b);
   let h='<div class=crumb><a href="#" onclick="go(\'ct\');return false">← درع النحاس</a></div>';
-  h+='<div class="panel"><div class=row><span><b>'+esc(p.name||b.name||'—')+'</b> · ملف '+esc(p.no||'')+'</span>'
+  h+='<div class="panel shcard"><div class=row style="grid-column:1/-1"><span><b>'+esc(p.name||b.name||'—')+'</b> · ملف '+esc(p.no||'')+'</span>'
    +'<span class="tag '+(st.cls==='ok'?'':'off')+'">'+esc(st.t)+'</span></div>'
-   +'<div class=hint>'+esc(st.hint)+'</div>'
+   +'<div class=hint style="grid-column:1/-1">'+esc(st.hint)+'</div>'
    +'<div class=row><span>المستوى</span><b>'+esc(shieldLevelTxt(b.level))+' — '+num(b.price||0)+' ج</b></div>'
    +'<div class=row><span>الجمعية</span><b>'+esc(b.org||'—')+'</b></div>'
    +'<div class=row><span>السن وقت التسجيل</span><b>'+(b.ageAtJoin!=null?num(b.ageAtJoin)+' سنة':'—')+(b.chronic?' · مرض مزمن':'')+'</b></div>'
    +'<div class=row><span>تاريخ التسجيل</span><b>'+fdate(b.joined)+'</b></div>'
    +(b.activatedAt?'<div class=row><span>التفعيل</span><b>'+fdate(b.activatedAt)+' — ينتهي '+fdate(shieldYearEnd(b))+'</b></div>':'')
    +'<div class=row><span>الوعاء</span><b>'+num(left)+' ج متبقي من '+num(pool)+'</b></div>'
-   +'<div class=poolbar><i style="width:'+pc+'%"></i></div>'
+   +'<div class=poolbar style="grid-column:1/-1"><i style="width:'+pc+'%"></i></div>'
    +(b.doc?'<div class=hint>تقرير المرض المزمن: <b>'+esc(b.doc)+'</b></div>':'')+'</div>';
   h+='<div class="panel noprint"><div class=fbtns>'
    +(st.k==='pending'?'<button class="add" onclick="shieldPayUI('+b.id+')">💵 تسجيل دفعة الجمعية</button> ':'')
