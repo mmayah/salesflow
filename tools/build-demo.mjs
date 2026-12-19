@@ -54,8 +54,12 @@ const main = () => {
   fs.rmSync(OUT, { recursive: true, force: true });
   copyTree(SRC, OUT);
   fs.copyFileSync(DATA, path.join(OUT, 'demo-data.js'));
-  const appFile = path.join(OUT, 'app.js');
-  const hits = rewriteKeys(appFile);
+  /* مفاتيح التخزين بتتغير في كل ملفات JS (app.js و cloud.js) — مش app.js بس */
+  let hits = 0;
+  for (const f of fs.readdirSync(OUT)) {
+    if (!f.endsWith('.js')) continue;
+    hits += rewriteKeys(path.join(OUT, f));
+  }
   const ver = (fs.readFileSync(path.join(SRC, 'version.json'), 'utf8').match(/"ver"\s*:\s*"([^"]+)"/) || [])[1] || '';
   const seedFile = path.join(OUT, 'demo-seed.js');
   if (!fs.existsSync(seedFile)) console.error('✖ demo-seed.js مش موجود في نسخة المنتج');

@@ -6,7 +6,7 @@ import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'htt
 import {getFirestore,doc,getDoc,setDoc,onSnapshot,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const FB={apiKey:"AIzaSyCmQnJtVmOTOC_8mYlcUXw_obm9npJVcAo",authDomain:"salesflow-ad591.firebaseapp.com",projectId:"salesflow-ad591",storageBucket:"salesflow-ad591.firebasestorage.app",messagingSenderId:"450219506556",appId:"1:450219506556:web:cea176fd47241a577242f9"};
 const app=initializeApp(FB),auth=getAuth(app),db=getFirestore(app);
-const KEY='nahhas.v1',MT=KEY+'.mt',DIRTY=KEY+'.dirty';
+const KEY='nahhas.v1.demo',MT=KEY+'.mt',DIRTY=KEY+'.dirty';
 const DEV=(()=>{let d=localStorage.getItem('sf.dev');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('sf.dev',d)}return d})();
 let uid=null,unsub=null,timer=null,st='',lastOk=localStorage.getItem('cf.lastsync')||'',shopEmail=localStorage.getItem('cf.shop')||'';
 const esc2=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

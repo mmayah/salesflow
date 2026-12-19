@@ -3,7 +3,7 @@
    - لو فيه بيانات موجودة أصلًا، ما بنكتبش فوقها.
    - زر واحد في الشريط يمسح التجريبي ويفتح فاضي. */
 (function () {
-  var K = 'nahhas.v1', UK = 'nahhas.users', SK = 'nahhas.session', OFF = 'nh.demo.off';
+  var K = 'nahhas.v1.demo', UK = 'nahhas.users.demo', SK = 'nahhas.session.demo', OFF = 'nh.demo.off';
   var isPages = /\.github\.io$/i.test(location.hostname);
   if (!isPages) return;                       /* الويب المنشور بس */
   try { if (localStorage.getItem(OFF) === '1') return; } catch (e) { return; }
