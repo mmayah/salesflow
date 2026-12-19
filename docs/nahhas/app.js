@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.200';
+const APP_VER='0.36.201';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -13,8 +13,10 @@ const dayOf=v=>{const x=String(v||'');let m=x.match(/^(\d{4})-(\d{2})-(\d{2})/);
  return x.slice(0,10)};
 const r2=x=>Math.round((+x||0)*100)/100;
 const pad2=x=>String(x).padStart(2,'0');
-const TODAY=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
-const NOWT=()=>{const d=new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes())};
+/* 0.201: في وضع العرض الساعة بتتثبّت على وقت مرجعي — الأرقام والحالات تفضل متسقة أي وقت يفتحه */
+const demoNow=()=>{try{const v=window.__NH_DEMO_NOW;if(!v)return null;const d=new Date(v);return isNaN(d.getTime())?null:d}catch(e){return null}};
+const TODAY=()=>{const d=demoNow()||new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+const NOWT=()=>{const d=demoNow()||new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes())};
 const localDayISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fdate=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 /* 0.36.91: تاريخ ناقص/غلط ما يعملش شهر «undefined» في التقارير */
@@ -307,6 +309,16 @@ const moneyAsk=async(title,rows,okTxt)=>{
   +'<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0"><span>المستخدم</span><b>'+esc(_u.name||_u.u||'')+'</b></div></div>';
  return await ask(body,title,okTxt||'تأكيد');
 };
+/* 0.201: كل مؤشر بيقول هو «اليوم» ولا «مفتوح حاليًا» ولا «الإجمالي» */
+const scTag=t=>'<small class="scope">'+esc(t)+'</small>';
+/* 0.201: شارة عمر الحالة — اليوم / منذ يومين / أكثر من أسبوع */
+const ageBadge=d=>{const _d=String(d||'').slice(0,10);if(!_d)return '';
+ const days=Math.round((new Date(TODAY()+'T00:00:00')-new Date(_d+'T00:00:00'))/86400000);
+ if(!(days>=0))return '';
+ if(days<=0)return '<span class="ageb ok">اليوم</span>';
+ if(days<=2)return '<span class="ageb warn">منذ '+days+' يوم</span>';
+ if(days<=7)return '<span class="ageb warn">منذ '+days+' أيام</span>';
+ return '<span class="ageb bad">أكثر من أسبوع</span>'};
 const fltBar=(k,ph)=>'<div class="panel noprint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
  +'<input value="'+esc(fltGet(k).q)+'" onchange="fltSet(\''+k+'\',this.value)" placeholder="'+esc(ph||'بحث')+'" autocomplete=off style="min-width:240px">'
  +'<button class="add sm grey" onclick="fltSet(\''+k+'\',\'\')">🔍 بحث</button>'
@@ -1437,7 +1449,7 @@ function VER(){const s=store(),_op=x=>(x.status==='waiting'||x.status==='in'||x.
  h+=list.length?'<table class=ptbl><tr><th>رقم</th><th>الاسم</th><th>الشكوى</th><th>التصنيف</th><th>الوقت</th><th>الحالة</th><th></th></tr>'
   +list.slice(0,60).map(c=>'<tr><td>'+esc(c.no)+'</td><td><b>'+esc(c.name)+'</b>'+(c.patient?' <small class=hint>ملف</small>':'')+'</td>'
    +'<td><small>'+esc(c.complaint||'—')+'</small></td><td class='+triageCls(c.triage)+'>'+esc((TRIAGE[c.triage]||'').split(' ')[0])+'</td>'
-   +'<td>'+esc(c.arrived||'')+'</td><td>'+(c.status==='waiting'?'في الانتظار':(c.status==='to_clinic'?'محوّل إلى العيادة':(c.status==='admitted'?'تم التنويم':'تم')))+'</td>'
+   +'<td>'+esc(c.arrived||'')+' '+ageBadge(c.date)+'</td><td>'+(c.status==='waiting'?'في الانتظار':(c.status==='to_clinic'?'محوّل إلى العيادة':(c.status==='admitted'?'تم التنويم':'تم')))+'</td>'
    +'<td><button class="add sm" onclick="go(\'er-'+c.id+'\')">عرض</button></td></tr>').join('')+'</table>'
   :'<p class=hint>لا توجد حالات طوارئ مسجلة.</p>';
  h+='</div>';return h}
@@ -3560,17 +3572,19 @@ function VBkup(){const at=bkLast();
  +'<p class=hint>«رجّع من نسخة» بيبدّل كل البيانات الحالية — خذ نسخة أولًا إن لم تكن متأكدًا. لو الكود أو الكلمة ضاعوا، النسخة المشفّرة ما تتفتحش، وده مقصود.</p>'
  +'<p class=hint>التشفير بيحمي الملف نفسه (الفلاشة أو الإيميل) — مش بيحمي الجهاز من اللي قاعد عليه.</p>'
  +((typeof isAdmin==='function'&&isAdmin())?'<p class=hint><b>للدقة:</b> «قاعدة البيانات» اللي شغالة على جهاز السيرفر (ملف <span dir=ltr>data\\nahhas.db</span>) مش مشفّرة — حمايتها إن الجهاز نفسه مقفول ومحدش بيقعد عليه. اللي بيتشفّر هو «ملف النسخة الاحتياطية» اللي بتطلعه على فلاشة أو إيميل.</p>':'<p class=hint><b>للدقة:</b> قاعدة البيانات اللي شغالة على جهاز السيرفر مش مشفّرة — حمايتها إن الجهاز نفسه مقفول. اللي بيتشفّر هو «ملف النسخة الاحتياطية».</p>')}
-function VTodayBackup(){const at=bkLast();
- /* 0.36.124: تحذير النسخة الاحتياطية وزرار «إنشاء نسخة» للمدير بس */
- if(!isAdmin())return '';
- if(at&&Date.now()-at<3*864e5)return '';
- const s=store();
- if(!(s.patients||[]).length&&!(s.invoices||[]).length)return '';
- return '<div class=panel style="border-color:#B7791F;background:rgba(183,121,31,.08)">'
- +'<b>⚠ لا توجد نسخة احتياطية حديثة</b>'
- +'<p class=hint>'+'آخر نسخة كانت يوم <b>'+(at?fdate(localDayISO(new Date(at))):'—')+'</b> — إنشاء نسخة. لو الجهاز باظ من غير نسخة، لا يوجد طريقة ترجّع بيها البيانات.</p>'
- +'<div class=fbtns><button class="add sm" onclick="backupNow()">⬇ إنشاء نسخة احتياطية الآن</button>'
- +'<button class="add sm grey" onclick="go(\'settings\')">افتح الإعدادات</button></div></div>'}
+/* 0.201: بدل رسالة «النسخة على فلاشة» — قصة الحماية الحقيقية: نسخ تلقائي على السيرفر + سجل تعديلات + صلاحيات */
+function VTodayProtect(){const s=store();
+ const at=bkLast();
+ const _au=(s.audit||[]).slice(-1)[0]||null;
+ const _sens=(s.audit||[]).filter(a=>['del','edit','add'].includes(String(a.act||''))&&['فاتورة','مصروف','مريض','مرتب','إقفال'].some(k=>String(a.kind||'').indexOf(k)>=0)).slice(-1)[0]||null;
+ return '<div class=panel style="border-color:#2563eb;background:#f0f7ff">'
+  +'<b>🛡 حماية البيانات</b>'
+  +'<div class=hint style="margin-top:6px">البيانات محفوظة على جهاز السيرفر، وبتتنسخ تلقائيًا، وكل تعديل بيتسجل باسم صاحبه.</div>'
+  +'<div class="row" style="margin-top:8px"><span>آخر نسخة احتياطية</span><b>'+(at?fdate(localDayISO(new Date(at))):'— لسه مفيش')+'</b></div>'
+  +'<div class=row><span>آخر عملية حساسة</span><b>'+(_sens?esc((_sens.act||'')+' — '+(_sens.kind||'')+' · '+(_sens.by||'')):'—')+'</b></div>'
+  +'<div class=fbtns style="margin-top:8px"><button class="add sm" onclick="backupNow()">⬇ خد نسخة دلوقتي</button>'
+  +(isAdmin()?'<button class="add sm grey" onclick="go(\'settings\')">إعدادات النسخ</button>':'')
+  +'<button class="add sm grey" onclick="go(\'activity\')">سجل التعديلات</button></div></div>'}
 
 /* ---------- تقارير المخزن والموردين ---------- */
 function repDeptUse(s,m){const rows={};
@@ -8795,21 +8809,21 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
   .filter(x=>x.item.id);
  let h='<div class=wlcm>🏥 أهلاً '+esc(u.name||u.u)+' <small>· '+fdate(t)+'</small></div>';
  h+=homeSections(u);
- h+=VTodayBackup();
+ h+=VTodayProtect();
  /* 0.36.125: أرقام الفلوس في الرئيسية لأصحاب صلاحية الحسابات/الخزينة بس.
     باقي الأدوار بتشوف أرقام تخص شغلها هي. */
  const canMoney=isAdmin()||canPage('accounts')||canPage('banks')||canPage('reports');
- let cards='<div class=card><small>مرضى اليوم</small><b>'+todays.length+'</b></div>'
-  +'<div class=card><small>في الانتظار</small><b>'+waiting.length+'</b></div>';
+ let cards='<div class=card><small>مرضى اليوم</small>'+scTag('اليوم')+'<b>'+todays.length+'</b></div>'
+  +'<div class=card><small>في الانتظار</small>'+scTag('مفتوح حاليًا')+'<b>'+waiting.length+'</b></div>';
  if(canMoney){
-  cards+='<div class=card><small>فواتير اليوم</small><b>'+num(sales)+'</b><small class=hint>'+invToday.length+' فاتورة</small></div>'
-   +'<div class=card><small>تحصيل صافي اليوم</small><b>'+num(coll)+'</b><small class=hint>بعد الرد النقدي</small></div>'
-   +'<div class=card><small>مصاريف نقدية اليوم</small><b class="'+(exp?'over':'')+'">'+num(exp)+'</b>'
+  cards+='<div class=card><small>فواتير اليوم</small>'+scTag('اليوم')+'<b>'+num(sales)+'</b><small class=hint>'+invToday.length+' فاتورة</small></div>'
+   +'<div class=card><small>تحصيل صافي اليوم</small>'+scTag('اليوم')+'<b>'+num(coll)+'</b><small class=hint>بعد الرد النقدي</small></div>'
+   +'<div class=card><small>مصاريف نقدية اليوم</small>'+scTag('اليوم')+'<b class="'+(exp?'over':'')+'">'+num(exp)+'</b>'
     +(expCredit?'<small class=hint>+ مشتريات آجلة '+num(expCredit)+'</small>':'')+'</div>'
-   +'<div class=card><small>صافي الدرج</small><b>'+num(coll-exp)+'</b></div>'
-   +'<div class=card><small>مستحق على المرضى</small><b>'+num(dues)+'</b></div>'
+   +'<div class=card><small>صافي الدرج</small>'+scTag('اليوم')+'<b>'+num(coll-exp)+'</b></div>'
+   +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b>'+num(dues)+'</b></div>'
    +'<div class=card><small>غير مفوتر (خدمات على الحساب)</small><b>'+num(unbilledOf(s))+'</b><small class=hint>لسه ما اتعملهاش فاتورة</small></div>'
-   +'<div class=card><small>مستحق على الشركات/التأمين</small><b>'+num(credit)+'</b></div>';
+   +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b>'+num(credit)+'</b></div>';
  } else {
   if(canPage('nursing')){
    const _dueOrders=(s.orders||[]).filter(o=>String(o.date||'')===t&&(o.status||'pending')==='pending').length;
