@@ -1782,3 +1782,11 @@ h3 svg{width:20px;height:20px;vertical-align:-4px;margin-inline-end:4px;color:#1
   .cards{grid-template-columns:1fr 1fr}
   .cards>.card:last-child:nth-child(odd){grid-column:1/-1}
 }
+
+/* 0.201 — شريط تمرير التبويبات الأفقي كان بيبان كمستطيل رمادي تحت التبويبات — اتشال */
+.subtabs{scrollbar-width:none;-ms-overflow-style:none}
+.subtabs::-webkit-scrollbar{height:0;display:none}
+
+/* 0.201 — شريط الأخبار: ارتفاع كافي عشان النص ما يتقصّش */
+@media(max-width:820px){#tick{height:34px;display:flex;align-items:center}
+ .tick-track{line-height:34px;white-space:nowrap}}
