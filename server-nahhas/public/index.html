@@ -1,5 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مستشفى النحاس التخصصي — إدارة</title><meta name="theme-color" content="#2C58B7"><link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="fonts.css?v=0.36.201"><link rel="stylesheet" href="style.css?v=0.36.201"></head><body>
+<title>مستشفى النحاس التخصصي — إدارة</title><meta name="theme-color" content="#2C58B7"><link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="fonts.css?v=0.36.202"><link rel="stylesheet" href="style.css?v=0.36.202"></head><body>
 <header><div class="brandwrap"><img src="img/icon-192.png" alt="" class="blogo"><span class="btxt"><h1 id="brand">مستشفى النحاس التخصصي</h1><small>EL NAHAS SPECIALIZED HOSPITAL</small></span></div><span class="hbtns"><button class="bell" onclick="quickBackup()" title="نسخة احتياطية على جهازك">💾</button><button class="bell" onclick="logout()" title="خروج / تبديل مستخدم">🔒</button></span><nav id="nav"></nav><button class="mnu bell" onclick="drOpen()" aria-label="القائمة"></button></header><div id="tick" class="noprint" aria-live="off"><span class="tick-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16H6l1.6-2.4V10a4.4 4.4 0 0 1 8.8 0v3.6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span><div class="tick-track" id="tick-track"></div></div><div id="dback" onclick="drClose()"></div><aside id="drawer" aria-hidden="true"></aside><nav id="bnav"></nav><main id="app"><div class="gate"><h2>🏥 مستشفى النحاس التخصصي</h2><p class="hint">جاري التحميل...</p></div></main>
 <script>
 /* 0.36.115: حارس لوب إعادة التحميل — لو الصفحة عملت reload أكتر من مرتين في 10 ثواني بنوقف ونقول للمستخدم */
@@ -110,4 +110,46 @@
  setTimeout(function(){ if(loading())probe(); },20000);
 })();
 </script>
-<script src="vendor/sweetalert2.all.min.js"></script><script src="qrcode.js?v=0.36.201"></script><script src="vendor/jsbarcode.min.js?v=0.36.201"></script><script src="net.js?v=0.36.201"></script><script src="app.js?v=0.36.201"></script></body></html>
+<script>
+/* 0.202: شاشة خطأ مستقلة تمامًا — مفيش أي اعتماد على متغيرات التطبيق،
+   بتشتغل حتى لو app.js وقع في أول سطر. */
+(function(){
+  var shown=false;
+  function panel(msg){
+    if(shown)return; shown=true;
+    try{
+      var d=document.createElement('div');
+      d.id='nh-fatal';
+      d.setAttribute('dir','rtl');
+      d.setAttribute('style','position:fixed;inset:0;z-index:2147483647;background:#0f172a;color:#fff;'
+        +'display:flex;align-items:center;justify-content:center;padding:18px;font:600 15px/1.7 Tahoma,sans-serif');
+      d.innerHTML='<div style="max-width:460px;background:#111c33;border:1px solid #334155;border-radius:16px;padding:18px">'
+        +'<div style="font-size:20px;font-weight:800;margin-bottom:8px">مشكلة في تحميل البرنامج</div>'
+        +'<div style="color:#cbd5e1;margin-bottom:6px">حصل خطأ ومحتاج تحديث الصفحة. بياناتك محفوظة زي ما هي.</div>'
+        +'<div style="color:#94a3b8;font-size:12px;word-break:break-word;margin-bottom:12px">'+String(msg||'').slice(0,180)+'</div>'
+        +'<button id="nh-fatal-1" style="font:inherit;background:#2563eb;color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer">تحديث الصفحة</button> '
+        +'<button id="nh-fatal-2" style="font:inherit;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer">تحديث ومسح الكاش</button>'
+        +'</div>';
+      document.body.appendChild(d);
+      document.getElementById('nh-fatal-1').onclick=function(){location.reload()};
+      document.getElementById('nh-fatal-2').onclick=function(){
+        try{localStorage.setItem('nh.tk','');}catch(e){}
+        try{if(window.caches){} }catch(e){}
+        try{location.replace(location.pathname+'?r='+Date.now())}catch(e){location.reload()}
+      };
+    }catch(e){}
+  }
+  window.addEventListener('error',function(ev){
+    var m=(ev&&(ev.message||(ev.error&&ev.error.message)))||'';
+    if(!m)return;
+    if(/Script error/i.test(m)&&!ev.filename)return;
+    panel(m);
+  });
+  window.addEventListener('unhandledrejection',function(ev){
+    var r=ev&&ev.reason; var m=(r&&(r.message||r))||'';
+    if(/fetch|network|Failed to fetch|HTTP/i.test(String(m)))return;
+    panel(String(m));
+  });
+})();
+</script>
+<script src="vendor/sweetalert2.all.min.js"></script><script src="qrcode.js?v=0.36.202"></script><script src="vendor/jsbarcode.min.js?v=0.36.202"></script><script src="net.js?v=0.36.202"></script><script src="app.js?v=0.36.202"></script></body></html>

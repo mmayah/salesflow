@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.201';
+const APP_VER='0.36.202';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -18780,111 +18780,6 @@ window.printAttDirect=async()=>{
   signs:moneySigns('مسؤول الحضور',['مدير الموارد البشرية: (توقيع)'])}),'بصمات مباشرة')};
 
 /* الإقلاع في آخر الملف بعد تعريف كل الدوال والثوابت (بوابة الموديولات MODS كانت بتتقرأ قبل تعريفها) */
-applyUI();bootAuth();
-
-/* ============================================================
-   0.36.113: تلميع الجداول — يُطبّق على كل جدول في أي شاشة تلقائيًا
-   (رأس ثابت، أعمدة أرقام LTR، قص النصوص مع tooltip، سكرول للجدول فقط)
-   ============================================================ */
-const TBL_NUM=/^[\s\-+]?[\d٠-٩.,:٪%\/]+\s*(ج|جم|جنيه|م\.?ب|ك|كجم|يوم|ساعة|دقيقة|ث)?\s*$/;
-function tblPolishOne(t){
- if(!t||t.dataset.pol==='1')return;
- t.dataset.pol='1';
- t.classList.add('utbl');
- const _p=t.parentElement;
- const _hasWrap=_p&&(_p.classList.contains('tblwrap')||_p.classList.contains('tscroll'));
- if(!_hasWrap){
-  const w=document.createElement('div');w.className='tblwrap';
-  t.parentNode.insertBefore(w,t);w.appendChild(t);
- }
- const rows=t.rows||[];
- if(!rows.length)return;
- const head=rows[0];
- const isHead=!!(head&&head.cells&&head.cells.length&&/^TH$/i.test(head.cells[0].tagName));
- /* 0.36.141: الجداول هنا من غير thead — بنعلّم صف العناوين عشان يختفي في وضع الكارت على الموبايل */
- if(isHead){head.classList.add('tbl-hd');if(head.parentElement&&head.parentElement.tagName==='TBODY')head.parentElement.classList.add('tbl-body');
-  /* 0.36.154: رأس الجدول يتكرر في كل صفحة طباعة */
-  try{if(!t.tHead){const tb=head.parentElement;if(tb&&tb.tagName==='TBODY'){const th=document.createElement('thead');tb.removeChild(head);th.appendChild(head);t.insertBefore(th,tb)}}}catch(e){} }
- const hcells=isHead?head.cells:[];
- for(let c=0;c<hcells.length;c++){
-  const txt=(hcells[c].textContent||'').trim();
-  if(/مبلغ|سعر|قيمة|إجمالي|اجمالى|خصم|مدفوع|متبقي|رصيد|كمية|عدد|تاريخ|وقت|ساعة|رقم|كود|هاتف|تليفون|سن|عمر|نسبة|٪|%/.test(txt))hcells[c].classList.add('num');
- }
- for(let r=(isHead?1:0);r<rows.length;r++){
-  const cells=rows[r].cells||[];
-  for(let c=0;c<cells.length;c++){
-   const td=cells[c];
-   if(!td||td.dataset.pol==='1')continue;
-   /* 0.36.141: لابل العمود على كل خلية — بيستخدم في عرض الكارت على الموبايل */
-   if(hcells[c]&&!td.hasAttribute('data-l'))td.setAttribute('data-l',(hcells[c].textContent||'').trim());
-   td.dataset.pol='1';
-   const txt=(td.textContent||'').trim();
-   if(!txt)continue;
-   if(c>0&&TBL_NUM.test(txt)&&txt.length<=18){td.classList.add('num');continue}
-   if(txt.length>32){
-    td.classList.add('cut');
-    if(!td.getAttribute('title'))td.setAttribute('title',txt);
-   }
-  }
- }
- /* صفوف فاضية/رسائل داخل الجدول */
- if(rows.length===1&&isHead){const tr=document.createElement('tr');tr.className='tbl-empty';
-  const td=document.createElement('td');td.colSpan=Math.max(1,hcells.length);td.textContent='لا توجد بيانات';
-  tr.appendChild(td);t.appendChild(tr)}
-}
-function tblPolish(){
- try{
-  const root=document.getElementById('app')||document.body;
-  root.querySelectorAll('table:not(.utbl)').forEach(tblPolishOne);
- }catch(e){}
-}
-let _tblT=null;
-function tblPolishSoon(){clearTimeout(_tblT);_tblT=setTimeout(tblPolish,60)}
-try{
- const root=document.getElementById('app');
- if(root&&window.MutationObserver){
-  new MutationObserver(tblPolishSoon).observe(root,{childList:true,subtree:true});
- }
- window.addEventListener('load',()=>setTimeout(tblPolish,300));
- document.addEventListener('click',()=>setTimeout(tblPolish,150),true);
-}catch(e){}
-
-/* 0.36.147: صيغة الوقت ٢٤ ساعة جانب كل حقل وقت — مهما كانت لغة المتصفح */
-window.t24=function(v){
- try{let x=String(v||'').trim();if(!x)return '';
-  const m=x.match(/^\s*(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);if(!m)return x;
-  let h=+m[1];const mi=m[2];const ap=(m[3]||'').toLowerCase();
-  if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;
-  return (h<10?'0':'')+h+':'+mi}catch(e){return String(v||'')}};
-window.__tfmt=function(){
- try{document.querySelectorAll('input[type=time]').forEach(i=>{
-  let sp=i.nextElementSibling;
-  if(!sp||!sp.classList||!sp.classList.contains('tfmt')){
-   sp=document.createElement('span');sp.className='tfmt';
-   if(i.parentNode)i.parentNode.insertBefore(sp,i.nextSibling)}
-  const t=t24(i.value);sp.textContent=t?('= '+t+' (٢٤ ساعة)'):''})}catch(e){}};
-setTimeout(()=>{try{__tfmt()}catch(e){}},400);
-setTimeout(()=>{try{__tfmt()}catch(e){}},1200);
-document.addEventListener('input',e=>{try{if(e.target&&e.target.type==='time')__tfmt()}catch(x){}},true);
-document.addEventListener('change',e=>{try{if(e.target&&e.target.type==='time')__tfmt()}catch(x){}},true);
-
-/* 0.36.146: صيغة التاريخ جانب حقول التاريخ — يوم/شهر/سنة ثابتة مهما كانت لغة المتصفح */
-window.__dfmt=function(){
- try{
-  document.querySelectorAll('input[type=date]').forEach(i=>{
-   let sp=i.nextElementSibling;
-   if(!sp||!sp.classList||!sp.classList.contains('dfmt')){
-    sp=document.createElement('span');sp.className='dfmt';
-    if(i.parentNode)i.parentNode.insertBefore(sp,i.nextSibling)}
-   const v=String(i.value||'');
-   const t=v?('= '+v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4)):'';
-   if(sp.textContent!==t)sp.textContent=t;
-   sp.style.display=t?'':'none'});
- }catch(e){}
-};
-document.addEventListener('change',e=>{if(e.target&&e.target.type==='date')try{__dfmt()}catch(_){}},true);
-setInterval(()=>{try{if(document.querySelector('input[type=date]'))__dfmt()}catch(e){}},1200);
-
 /* ============================================================
    0.201 — «درع النحاس»: برنامج المسؤولية المجتمعية
    المحرك والحسابات فقط (بدون شاشات) — الشروط من ملف محمد الرسمي.
@@ -18901,7 +18796,7 @@ const SHIELD_DEF={
   inpatOk:['غرفة','إقامة','رعاية','تمريض','سرير'],
   special:['عناية','حضانة','عملية','عمليات']
 };
-const shieldCfg=s=>{const c=(s.cfg&&s.cfg.shield)||{};
+function shieldCfg(s){const c=(s.cfg&&s.cfg.shield)||{};
   return Object.assign({},SHIELD_DEF,c,{pct:Object.assign({},SHIELD_DEF.pct,c.pct||{}),
     levels:Object.assign({},SHIELD_DEF.levels,c.levels||{})})};
 /* السن المعتمد = السن وقت التسجيل، ومبيتغيرش بعد كده */
@@ -18912,19 +18807,18 @@ const shieldAgeAt=(birth,on)=>{if(!birth)return null;
   if(d.getMonth()<b.getMonth()||(d.getMonth()===b.getMonth()&&d.getDate()<b.getDate()))a--;
   return a>=0?a:null};
 /* المستوى بيتحدد أوتوماتيك من السن والمرض المزمن */
-const shieldLevelOf=(age,chronic)=>age==null?'':(age>=55?'ge55':(chronic?'lt55c':'lt55'));
-const shieldLevelTxt=k=>({lt55:'أقل من ٥٥ سنة',lt55c:'أقل من ٥٥ ومزمن',ge55:'٥٥ سنة أو أكثر'}[k]||k||'');
-const shieldPriceOf=(s,k)=>r2(+((shieldCfg(s).levels||{})[k]||0));
+function shieldLevelOf(age,chronic){return age==null?'':(age>=55?'ge55':(chronic?'lt55c':'lt55'))}
+function shieldLevelTxt(k){return ({lt55:'أقل من ٥٥ سنة',lt55c:'أقل من ٥٥ ومزمن',ge55:'٥٥ سنة أو أكثر'}[k]||k||'')}
+function shieldPriceOf(s,k){return r2(+((shieldCfg(s).levels||{})[k]||0))}
 /* سنة العضوية: ١٢ شهر من تاريخ التفعيل، والرصيد مش بيرحّل */
-const shieldYearStart=b=>String((b&&b.activatedAt)||'').slice(0,10)||'';
-const shieldYearEnd=b=>{const st=shieldYearStart(b);if(!st)return '';
+function shieldYearStart(b){return String((b&&b.activatedAt)||'').slice(0,10)||''}
+function shieldYearEnd(b){const st=shieldYearStart(b);if(!st)return '';
   const d=new Date(st+'T00:00:00');if(isNaN(d.getTime()))return '';
   d.setMonth(d.getMonth()+12);return localDayISO(d)};
-const shieldUsed=(s,b)=>r2((s.shieldUse||[]).filter(u=>+u.ben===+b.id&&!u.canceled&&String(u.date||'')>=shieldYearStart(b)&&String(u.date||'')<=TODAY())
-  .reduce((t,u)=>t+(+u.hospShare||0),0));
-const shieldLeft=(s,b)=>r2(Math.max(0,(+b.pool||shieldCfg(s).pool)-shieldUsed(s,b)));
-const shieldClinicsInMonth=(s,b,month)=>r2((s.shieldUse||[]).filter(u=>+u.ben===+b.id&&!u.canceled&&u.kind==='clinic'&&String(u.date||'').slice(0,7)===String(month)).reduce((t,u)=>t+(+u.qty||1),0));
-const shieldDeals=(s,b)=>(s.shieldDeal||[]).filter(x=>+x.ben===+b.id&&!x.canceled);
+function shieldUsed(s,b){return r2((s.shieldUse||[]).filter(u=>+u.ben===+b.id&&!u.canceled&&String(u.date||'')>=shieldYearStart(b)&&String(u.date||'')<=TODAY()).reduce((t,u)=>t+(+u.hospShare||0),0))}
+function shieldLeft(s,b){return r2(Math.max(0,(+b.pool||shieldCfg(s).pool)-shieldUsed(s,b)))}
+function shieldClinicsInMonth(s,b,month){return r2((s.shieldUse||[]).filter(u=>+u.ben===+b.id&&!u.canceled&&u.kind==='clinic'&&String(u.date||'').slice(0,7)===String(month)).reduce((t,u)=>t+(+u.qty||1),0))}
+function shieldDeals(s,b){return (s.shieldDeal||[]).filter(x=>+x.ben===+b.id&&!x.canceled)}
 /* حالة المستفيد */
 function shieldState(s,b){
   if(!b)return {k:'none',t:'—',cls:''};
@@ -19292,3 +19186,109 @@ function shieldCommitInvoice(s,v){
       cat:0,cc:0,by:(curUser()||{}).name||'',shieldInv:+v.id,shieldBen:+v.shield.ben,kind:'shield'});
   }
 }
+
+applyUI();bootAuth();
+
+/* ============================================================
+   0.36.113: تلميع الجداول — يُطبّق على كل جدول في أي شاشة تلقائيًا
+   (رأس ثابت، أعمدة أرقام LTR، قص النصوص مع tooltip، سكرول للجدول فقط)
+   ============================================================ */
+const TBL_NUM=/^[\s\-+]?[\d٠-٩.,:٪%\/]+\s*(ج|جم|جنيه|م\.?ب|ك|كجم|يوم|ساعة|دقيقة|ث)?\s*$/;
+function tblPolishOne(t){
+ if(!t||t.dataset.pol==='1')return;
+ t.dataset.pol='1';
+ t.classList.add('utbl');
+ const _p=t.parentElement;
+ const _hasWrap=_p&&(_p.classList.contains('tblwrap')||_p.classList.contains('tscroll'));
+ if(!_hasWrap){
+  const w=document.createElement('div');w.className='tblwrap';
+  t.parentNode.insertBefore(w,t);w.appendChild(t);
+ }
+ const rows=t.rows||[];
+ if(!rows.length)return;
+ const head=rows[0];
+ const isHead=!!(head&&head.cells&&head.cells.length&&/^TH$/i.test(head.cells[0].tagName));
+ /* 0.36.141: الجداول هنا من غير thead — بنعلّم صف العناوين عشان يختفي في وضع الكارت على الموبايل */
+ if(isHead){head.classList.add('tbl-hd');if(head.parentElement&&head.parentElement.tagName==='TBODY')head.parentElement.classList.add('tbl-body');
+  /* 0.36.154: رأس الجدول يتكرر في كل صفحة طباعة */
+  try{if(!t.tHead){const tb=head.parentElement;if(tb&&tb.tagName==='TBODY'){const th=document.createElement('thead');tb.removeChild(head);th.appendChild(head);t.insertBefore(th,tb)}}}catch(e){} }
+ const hcells=isHead?head.cells:[];
+ for(let c=0;c<hcells.length;c++){
+  const txt=(hcells[c].textContent||'').trim();
+  if(/مبلغ|سعر|قيمة|إجمالي|اجمالى|خصم|مدفوع|متبقي|رصيد|كمية|عدد|تاريخ|وقت|ساعة|رقم|كود|هاتف|تليفون|سن|عمر|نسبة|٪|%/.test(txt))hcells[c].classList.add('num');
+ }
+ for(let r=(isHead?1:0);r<rows.length;r++){
+  const cells=rows[r].cells||[];
+  for(let c=0;c<cells.length;c++){
+   const td=cells[c];
+   if(!td||td.dataset.pol==='1')continue;
+   /* 0.36.141: لابل العمود على كل خلية — بيستخدم في عرض الكارت على الموبايل */
+   if(hcells[c]&&!td.hasAttribute('data-l'))td.setAttribute('data-l',(hcells[c].textContent||'').trim());
+   td.dataset.pol='1';
+   const txt=(td.textContent||'').trim();
+   if(!txt)continue;
+   if(c>0&&TBL_NUM.test(txt)&&txt.length<=18){td.classList.add('num');continue}
+   if(txt.length>32){
+    td.classList.add('cut');
+    if(!td.getAttribute('title'))td.setAttribute('title',txt);
+   }
+  }
+ }
+ /* صفوف فاضية/رسائل داخل الجدول */
+ if(rows.length===1&&isHead){const tr=document.createElement('tr');tr.className='tbl-empty';
+  const td=document.createElement('td');td.colSpan=Math.max(1,hcells.length);td.textContent='لا توجد بيانات';
+  tr.appendChild(td);t.appendChild(tr)}
+}
+function tblPolish(){
+ try{
+  const root=document.getElementById('app')||document.body;
+  root.querySelectorAll('table:not(.utbl)').forEach(tblPolishOne);
+ }catch(e){}
+}
+let _tblT=null;
+function tblPolishSoon(){clearTimeout(_tblT);_tblT=setTimeout(tblPolish,60)}
+try{
+ const root=document.getElementById('app');
+ if(root&&window.MutationObserver){
+  new MutationObserver(tblPolishSoon).observe(root,{childList:true,subtree:true});
+ }
+ window.addEventListener('load',()=>setTimeout(tblPolish,300));
+ document.addEventListener('click',()=>setTimeout(tblPolish,150),true);
+}catch(e){}
+
+/* 0.36.147: صيغة الوقت ٢٤ ساعة جانب كل حقل وقت — مهما كانت لغة المتصفح */
+window.t24=function(v){
+ try{let x=String(v||'').trim();if(!x)return '';
+  const m=x.match(/^\s*(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);if(!m)return x;
+  let h=+m[1];const mi=m[2];const ap=(m[3]||'').toLowerCase();
+  if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;
+  return (h<10?'0':'')+h+':'+mi}catch(e){return String(v||'')}};
+window.__tfmt=function(){
+ try{document.querySelectorAll('input[type=time]').forEach(i=>{
+  let sp=i.nextElementSibling;
+  if(!sp||!sp.classList||!sp.classList.contains('tfmt')){
+   sp=document.createElement('span');sp.className='tfmt';
+   if(i.parentNode)i.parentNode.insertBefore(sp,i.nextSibling)}
+  const t=t24(i.value);sp.textContent=t?('= '+t+' (٢٤ ساعة)'):''})}catch(e){}};
+setTimeout(()=>{try{__tfmt()}catch(e){}},400);
+setTimeout(()=>{try{__tfmt()}catch(e){}},1200);
+document.addEventListener('input',e=>{try{if(e.target&&e.target.type==='time')__tfmt()}catch(x){}},true);
+document.addEventListener('change',e=>{try{if(e.target&&e.target.type==='time')__tfmt()}catch(x){}},true);
+
+/* 0.36.146: صيغة التاريخ جانب حقول التاريخ — يوم/شهر/سنة ثابتة مهما كانت لغة المتصفح */
+window.__dfmt=function(){
+ try{
+  document.querySelectorAll('input[type=date]').forEach(i=>{
+   let sp=i.nextElementSibling;
+   if(!sp||!sp.classList||!sp.classList.contains('dfmt')){
+    sp=document.createElement('span');sp.className='dfmt';
+    if(i.parentNode)i.parentNode.insertBefore(sp,i.nextSibling)}
+   const v=String(i.value||'');
+   const t=v?('= '+v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4)):'';
+   if(sp.textContent!==t)sp.textContent=t;
+   sp.style.display=t?'':'none'});
+ }catch(e){}
+};
+document.addEventListener('change',e=>{if(e.target&&e.target.type==='date')try{__dfmt()}catch(_){}},true);
+setInterval(()=>{try{if(document.querySelector('input[type=date]'))__dfmt()}catch(e){}},1200);
+
