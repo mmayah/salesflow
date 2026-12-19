@@ -8147,6 +8147,9 @@ function VGroup(k){
 }
 /* 0.36.146: تنقّل من مستويين — القسم النشط + شريط ثانوي بكل شاشات القسم + بحث سريع (Ctrl+K) */
 function groupOfPage(pg){try{return (typeof groupOf==='function'?groupOf(pg):null)}catch(e){return null}}
+/* 0.201: أسماء مختصرة للتبويبات على الموبايل — مفيش اسم بيتقص في نص الكلمة */
+const SUB_SHORT={banks:'الخزينة',insurance:'الشركات',claims:'المطالبات',materials:'المشتريات',empdocs:'مستندات',attimp:'استيراد البصمات',attunmatched:'بصمات غير مطابقة',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',boardmtg:'اجتماعات المجلس',shareholders:'المساهمين',jobdesc:'الوصف الوظيفي',attdirect:'البصمة المباشرة'};
+const subTabLabel=k=>{try{if(window.innerWidth>600)return TABS[k]||k;return SUB_SHORT[k]||TABS[k]||k}catch(e){return TABS[k]||k}};
 function subTabsHTML(){
  const pg=pageOf(route),g=groupOfPage(pg);
  if(!g)return '';
@@ -8154,7 +8157,7 @@ function subTabsHTML(){
  if(items.length<1)return '';
  /* 0.201: اسم المجموعة مش بيتكرر في الشريط — التبويب النشط واضح بالخط والسطر السفلي */
  return '<div class=subtabs>'
-  +items.map(x=>'<button class="st'+(x===pg?' on':'')+'" onclick="go(\''+x+'\')">'+esc(TABS[x]||x)+'</button>').join('')
+  +items.map(x=>'<button class="st'+(x===pg?' on':'')+'" onclick="go(\''+x+'\')">'+esc(subTabLabel(x))+'</button>').join('')
   +'</div>'}
 window.qkOpen=()=>{
  let el=document.getElementById('qk');

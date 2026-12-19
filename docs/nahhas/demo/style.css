@@ -1772,3 +1772,13 @@ h3 svg{width:20px;height:20px;vertical-align:-4px;margin-inline-end:4px;color:#1
  .ptbl.cards td[data-l="الحالة"]{grid-column:2;justify-self:end;font-weight:800}
  .ptbl.cards td[data-l="الوقت"]{grid-column:1/-1;color:#475569}
 }
+
+/* 0.201 — موبايل: مفيش تراكب بين التبويبات وشريط الأخبار، ومفيش قص لأسماء التبويبات */
+@media(max-width:768px){
+  .subtabs{position:static;z-index:auto;-webkit-mask-image:none;mask-image:none}
+  .subtabs:after{display:none}
+  .subtabs .st{font-size:13px;padding:8px 12px}
+  main{padding-bottom:calc(84px + 40px + env(safe-area-inset-bottom))}
+  .cards{grid-template-columns:1fr 1fr}
+  .cards>.card:last-child:nth-child(odd){grid-column:1/-1}
+}
