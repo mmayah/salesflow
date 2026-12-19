@@ -1675,3 +1675,18 @@ body.nh-demo-on{padding-top:var(--nh-demo-h,30px)!important}
   #subtabs .st{min-height:42px!important;padding:8px 12px!important}
   .crumb a{min-height:42px!important;display:inline-flex;align-items:center;padding:8px 10px!important}
 }
+
+/* 0.36.199 — موبايل: تلميح سحب لقائمة التبويبات الفرعية + كروت أقصر */
+@media(max-width:768px){
+ .subtabs{position:relative;scroll-snap-type:x proximity;
+   -webkit-mask-image:linear-gradient(to left,transparent 0,#000 18px,#000 100%);
+   mask-image:linear-gradient(to left,transparent 0,#000 18px,#000 100%)}
+ .subtabs .st{scroll-snap-align:start}
+ .subtabs:after{content:'←';position:sticky;left:0;flex:0 0 auto;font-weight:900;color:#94a3b8;
+   padding:0 4px;background:linear-gradient(to right,#fff 40%,transparent)}
+ .card{padding:10px 12px}
+ .card h3,.card h4{margin:0 0 4px}
+ .card .muted,.card small{line-height:1.35}
+ .card .row{gap:6px}
+ .nh-demo-bar{font-size:11px;padding:4px 8px}
+}

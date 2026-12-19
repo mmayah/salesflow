@@ -29,13 +29,15 @@
     } catch (e) { return false; }
   };
   if (!hasData || staleDemo) window.__nhDemoLoad();
-  /* جلسة تلقائية كمدير في النسخة التجريبية */
+  /* 0.36.199: الدخول التلقائي في الديمو بدور محدود (استقبال) مش مدير — وصاحب المستشفى يقدر يدخل كمدير بلينك */
   try {
     var sess = null; try { sess = JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) {}
     var us = null; try { us = JSON.parse(localStorage.getItem(UK) || 'null'); } catch (e) {}
     if ((!sess || !sess.u) && us && Array.isArray(us.users) && us.users.length) {
-      var adm = us.users.filter(function (x) { return x.role === 'admin' && !x.disabled })[0] || us.users[0];
-      if (adm) localStorage.setItem(SK, JSON.stringify({ u: adm.u, t: Date.now() }));
+      var pick = us.users.filter(function (x) { return x.role === 'reception' && !x.disabled })[0]
+        || us.users.filter(function (x) { return x.role !== 'admin' && !x.disabled })[0]
+        || us.users[0];
+      if (pick) localStorage.setItem(SK, JSON.stringify({ u: pick.u, t: Date.now() }));
     }
   } catch (e) {}
   function bar() {
@@ -50,15 +52,20 @@
     var sp = document.createElement('span');
     var narrow = (window.innerWidth || 400) < 430;
     sp.textContent = narrow ? 'نسخة تجريبية' : 'نسخة تجريبية — بيانات وهمية';
-    var bt = document.createElement('button');
-    bt.textContent = narrow ? 'ابدأ فاضي' : 'ابدأ فاضي (امسح التجريبي)';
-    bt.style.cssText = 'font:inherit;background:#fff;color:#7A4B00;border:1px solid #E9C46A;border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer';
-    bt.onclick = function () {
+    /* 0.36.199: «ابدأ فاضي» اتشال من الشريط — بقى في الإعدادات. والشريط فيه لينك دخول المدير */
+    var bt = document.createElement('a');
+    bt.href = '#';
+    bt.textContent = 'ادخل كمدير';
+    bt.style.cssText = 'font:inherit;background:#fff;color:#7A4B00;border:1px solid #E9C46A;border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none';
+    bt.onclick = function (ev) {
+      ev.preventDefault();
       try {
-        localStorage.removeItem(K); localStorage.removeItem(UK); localStorage.removeItem(SK);
-        localStorage.removeItem('nh.demo'); localStorage.setItem(OFF, '1');
-      } catch (e) {}
-      location.replace(location.pathname);
+        var us2 = JSON.parse(localStorage.getItem(UK) || 'null');
+        var adm2 = us2 && Array.isArray(us2.users) ? us2.users.filter(function (x) { return x.role === 'admin' && !x.disabled })[0] : null;
+        if (!adm2) { alert('حساب المدير مش موجود في البيانات التجريبية.'); return; }
+        localStorage.setItem(SK, JSON.stringify({ u: adm2.u, t: Date.now() }));
+        location.reload();
+      } catch (e) { alert('مش قادر أبدّل الحساب.'); }
     };
     var bl = document.createElement('button');
     bl.textContent = 'حمّل البيانات التجريبية';
@@ -69,6 +76,14 @@
       if (has && !window.confirm('فيه بيانات موجودة بالفعل. تحميل البيانات التجريبية هيستبدلها. تكمل؟')) return;
       if (window.__nhDemoLoad()) location.reload();
       else alert('مش قادر أحفظ البيانات — مساحة المتصفح ممكن تكون مليانة.');
+    };
+    /* 0.36.199: مسح البيانات التجريبية من الإعدادات */
+    window.__nhDemoReset = function () {
+      try {
+        localStorage.removeItem(K); localStorage.removeItem(UK); localStorage.removeItem(SK);
+        localStorage.removeItem('nh.demo'); localStorage.setItem(OFF, '1');
+      } catch (e) {}
+      location.replace(location.pathname);
     };
     b.appendChild(sp); b.appendChild(bl); b.appendChild(bt);
     document.body.insertBefore(b, document.body.firstChild);
