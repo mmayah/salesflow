@@ -319,7 +319,11 @@ const ageBadge=d=>{const _d=String(d||'').slice(0,10);if(!_d)return '';
  if(days<=2)return '<span class="ageb warn">منذ '+days+' يوم</span>';
  if(days<=7)return '<span class="ageb warn">منذ '+days+' أيام</span>';
  return '<span class="ageb bad">أكثر من أسبوع</span>'};
-const fltBar=(k,ph)=>'<div class="panel noprint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+/* 0.201: تحميل تدريجي — ٤٠ سطر الأول وزرار «عرض المزيد» بدل ما الشاشة تتعرض كلها مرة واحدة */
+const listLim=k=>{try{return +((window.__lim||{})[k])||40}catch(e){return 40}};
+window.moreRows=k=>{window.__lim=window.__lim||{};window.__lim[k]=listLim(k)+40;render()};
+const moreBtn=(k,total)=>total>listLim(k)?'<div class="panel noprint" style="text-align:center"><button class="add sm grey" onclick="moreRows(\''+k+'\')">عرض المزيد ('+(total-listLim(k))+' الباقي)</button></div>':'';
+const fltBar=(k,ph)=>'<div class="panel noprint fltbar-sticky" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
  +'<input value="'+esc(fltGet(k).q)+'" onchange="fltSet(\''+k+'\',this.value)" placeholder="'+esc(ph||'بحث')+'" autocomplete=off style="min-width:240px">'
  +'<button class="add sm grey" onclick="fltSet(\''+k+'\',\'\')">🔍 بحث</button>'
  +(fltQ(k)?'<button class="add sm grey" onclick="fltClear(\''+k+'\')">✕ مسح</button><span class=hint>فلتر مفعّل: '+esc(fltGet(k).q)+'</span>':'')
@@ -1447,10 +1451,10 @@ function VER(){const s=store(),_op=x=>(x.status==='waiting'||x.status==='in'||x.
  h+=fltBar('er','بحث بالاسم أو رقم الحالة أو الشكوى');
  h+='<div class=sec><h3>الحالات</h3>';
  h+=list.length?'<table class=ptbl><tr><th>رقم</th><th>الاسم</th><th>الشكوى</th><th>التصنيف</th><th>الوقت</th><th>الحالة</th><th></th></tr>'
-  +list.slice(0,60).map(c=>'<tr><td>'+esc(c.no)+'</td><td><b>'+esc(c.name)+'</b>'+(c.patient?' <small class=hint>ملف</small>':'')+'</td>'
+  +list.slice(0,listLim('er')).map(c=>'<tr><td>'+esc(c.no)+'</td><td><b>'+esc(c.name)+'</b>'+(c.patient?' <small class=hint>ملف</small>':'')+'</td>'
    +'<td><small>'+esc(c.complaint||'—')+'</small></td><td class='+triageCls(c.triage)+'>'+esc((TRIAGE[c.triage]||'').split(' ')[0])+'</td>'
    +'<td>'+esc(c.arrived||'')+' '+ageBadge(c.date)+'</td><td>'+(c.status==='waiting'?'في الانتظار':(c.status==='to_clinic'?'محوّل إلى العيادة':(c.status==='admitted'?'تم التنويم':'تم')))+'</td>'
-   +'<td><button class="add sm" onclick="go(\'er-'+c.id+'\')">عرض</button></td></tr>').join('')+'</table>'
+   +'<td><button class="add sm" onclick="go(\'er-'+c.id+'\')">عرض</button></td></tr>').join('')+'</table>'+moreBtn('er',list.length)
   :'<p class=hint>لا توجد حالات طوارئ مسجلة.</p>';
  h+='</div>';return h}
 
@@ -1549,11 +1553,11 @@ function VOR(){const s=store();orSeed(s);
   +'<button class="add sm grey" onclick="orAllSet()">'+(orAll?'عرض النهارده فقط':'عرض كل التواريخ')+'</button>';
 window.orAllSet=()=>{window.orAll=!window.orAll;render()};
  h+=list.length?'<table class="ptbl cards"><tr class=hrow><th>رقم</th><th>التاريخ</th><th>الوقت</th><th>المريض</th><th>العملية</th><th>الجراح</th><th>الغرفة</th><th>القيمة</th><th>الحالة</th><th></th></tr>'
-  +list.slice(0,80).map(x=>{const p=pat(s,x.patient);return '<tr><td data-l="رقم">'+esc(x.no)+'</td><td data-l="التاريخ">'+fdate(x.date)+'</td><td data-l="الوقت">'+esc(x.time||'')+'</td>'
+  +list.slice(0,listLim('or')).map(x=>{const p=pat(s,x.patient);return '<tr><td data-l="رقم">'+esc(x.no)+'</td><td data-l="التاريخ">'+fdate(x.date)+'</td><td data-l="الوقت">'+esc(x.time||'')+'</td>'
    +'<td data-l="المريض"><b>'+esc(p?p.name:'—')+'</b></td><td data-l="العملية"><small>'+esc(x.procedure||'')+'</small></td><td data-l="الجراح">'+esc(x.surgeon||'—')+'</td>'
    +'<td data-l="الغرفة">'+esc(x.room||'—')+'</td><td data-l="القيمة">'+num(+x.price||0)+'</td>'
    +'<td data-l="الحالة">'+(x.status==='scheduled'?'محجوز':(x.status==='done'?'تم':'ملغي'))+'</td>'
-   +'<td data-l=""><button class="add sm" onclick="go(\'or-'+x.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
+   +'<td data-l=""><button class="add sm" onclick="go(\'or-'+x.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'+moreBtn('or',list.length)
   :'<p class=hint>لا توجد عمليات محجوزة.</p>';
  h+='</div>';return h}
 window.orTabSet=k=>{window.orTab=k;render()};
@@ -14364,12 +14368,12 @@ function VLab(sec){const s=store();
   +'</select></div>';
  h+=fltBar(_lq,'بحث بالاسم أو رقم الملف أو رقم الطلب');
  h+='<div class=sec><table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المريض</th><th>النوع</th><th>الفحوصات</th><th>الحالة</th><th></th></tr>'
-  +(L.length?L.slice(0,120).map(o=>{const p=pat(s,o.patient);
+  +(L.length?L.slice(0,listLim('lab')).map(o=>{const p=pat(s,o.patient);
    return '<tr><td>'+esc(o.no||o.id)+'</td><td>'+fdate(o.date)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td>'
    +'<td>'+ordKindTxt2(o.kind)+'</td><td><small>'+esc(ordItemsTxt(o))+'</small></td>'
    +'<td>'+esc(ordStTxt(o,(o.kind||'lab'))) +'</td><td><button class="add sm" onclick="go(\'lab-'+o.id+'\')">فتح</button></td></tr>'}).join('')
    :'<tr><td colspan=7><small class=hint>لا توجد طلبات في الفلتر ده.</small></td></tr>')
-  +'</table></div>';
+  +'</table></div>'+moreBtn('lab',L.length);
  return h}
 
 /* ---------- شاشة الطلب الكاملة ---------- */

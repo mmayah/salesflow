@@ -76,7 +76,10 @@
       'gap:8px;align-items:center;justify-content:center;padding:6px 10px;flex-wrap:wrap;white-space:normal;overflow:visible;row-gap:6px;text-align:center';
     var sp = document.createElement('span');
     var narrow = (window.innerWidth || 400) < 430;
-    sp.textContent = narrow ? 'نسخة تجريبية' : 'نسخة تجريبية — بيانات وهمية · وقت العرض ١:٣٠ م';
+    /* 0.201: البانر بيقصر بعد أول ظهور */
+  var _seen = false; try { _seen = localStorage.getItem('nh.demo.bar') === '1'; } catch (e) {}
+  sp.textContent = (narrow || _seen) ? 'نسخة تجريبية' : 'نسخة تجريبية — بيانات وهمية · وقت العرض ١:٣٠ م';
+  try { localStorage.setItem('nh.demo.bar', '1'); } catch (e) {}
     /* 0.36.199: «ابدأ فاضي» اتشال من الشريط — بقى في الإعدادات. والشريط فيه لينك دخول المدير */
     var bt = document.createElement('a');
     bt.href = '#';
