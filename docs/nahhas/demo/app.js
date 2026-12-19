@@ -1,6 +1,6 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
-const KEY='nahhas.v1';
+const KEY='nahhas.v1.demo';
 const APP_VER='0.36.199';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -478,7 +478,7 @@ async function ask(text,title,okText){if(!hasSwal())return confirm(text);
  return !!r.isConfirmed}
 
 /* ===== المستخدمين والصلاحيات (محلي، بكلمة سر مشفّرة) ===== */
-const UKEY='nahhas.users', SKEY='nahhas.session', HITER=150000;
+const UKEY='nahhas.users.demo', SKEY='nahhas.session.demo', HITER=150000;
 const PAGE_DEF=[['today','الرئيسية'],['devset','GAMA SOLUTIONS'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل'],['rad','الأشعة'],['materials','المشتريات'],['suppliers','الموردين'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['board','لوحة الغرف'],['empdocs','مستندات الموظفين'],['ins','التأمينات الاجتماعية'],['leaves','الإجازات'],['ot','الوقت الإضافي'],['pen','الجزاءات والمكافآت'],['custody','العهد'],['units','الهيكل التنظيمي'],['jobdesc','الوصف الوظيفي'],['attdirect','البصمة المباشرة'],['attdev','جهاز البصمة'],['attset','إعداد الحضور'],['shiftgrid','توزيع الورديات'],['shiftswap','تبديل الورديات'],['honor','لوحة الشرف'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['itemsimport','استيراد أصناف'],['reception','الاستقبال'],['stkloc','أماكن التخزين'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['kpi','مؤشرات التشغيل'],['activity','مركز النشاط'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['capital','رأس المال'],['shareholders','المساهمين والأسهم'],['boardmtg','اجتماعات المجلس'],['einvoice','الفاتورة الإلكترونية'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['calibration','معايرة الأجهزة'],['infection','ترصد العدوى'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['petty','العهد النثرية'],['att','الحضور والانصراف'],['shifts','الورديات'],['attimp','استيراد بصمات'],['attmobile','بصمة موبايل'],['attunmatched','بصمات غير مطابقة'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','الشات'],['settings','الإعدادات']];
 const ACT_DEF=[['expApprove','اعتماد مصروف'],['periodClose','فتح/قفل فترة مالية'],['jrnlEdit','تعديل قيد مرحّل'],['shiftEdit','تعديل الورديات'],['patientEdit','إضافة / تعديل مريض'],['chargeAdd','تحميل خدمة على حساب المريض'],['medEdit','الملف الطبي (تشخيص/حساسية/خطة/موافقة)'],['incEdit','سجل الحوادث والأمراض المعدية'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','إقفالة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poApprove','اعتماد أمر شراء'],['poSend','تسجيل إرسال أمر للمورد'],['poRecv','استلام مشتريات'],['poRecvCancel','إلغاء استلام'],['poCancelOrder','إلغاء أمر شراء'],['reqNew','طلب شراء داخلي'],['reqApprove','اعتماد طلب شراء داخلي'],['rfqNew','طلب عرض سعر'],['rfqQuote','تسجيل عرض مورد'],['rfqPick','اختيار عرض'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','كشف الرواتب'],['payerEdit','الشركات والتأمين'],['jrnlNew','تسوية يدوية'],['jrnlDel','حذف تسوية يدوية'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات'],['deptEdit','سجلات الأقسام (أصول/صيانة/جودة/حضانات/مشرحة/إسعاف)'],['cashEdit','الخزينة والبنوك'],['roomRate','إدارة أسعار الغرف'],['updateSys','تحديث البرنامج'],['refund','رد نقدي لمرتجع']];
 const ROLES={
@@ -1406,7 +1406,8 @@ window.admDischarge=async id=>{const s=store(),a=(s.admissions||[]).find(x=>x.id
  save(s);render();toast('تم الإخلاء — '+nightsTxt(st.nights)+' / '+st.days+' يوم'+_finTxt(s,a))};
 
 /* ===== الطوارئ ===== */
-function VER(){const s=store(),list=(s.er||[]).slice().sort((a,b)=>String(b.arrived).localeCompare(String(a.arrived)));
+function VER(){const s=store(),_op=x=>(x.status==='waiting'||x.status==='in'||x.status==='to_clinic')?0:1,_k=x=>String(x.date||'')+' '+String(x.arrived||'');
+ const list=(s.er||[]).slice().sort((a,b)=>_op(a)-_op(b)||_k(b).localeCompare(_k(a)));
  const open=openEr(s);
  let h='<div class=mtop><h3>🚑 الطوارئ</h3>'+(canAct('erIntake')?'<button class=add onclick="go(\'er-new\')">➕ حالة جديدة</button>':'')+'</div>';
  h+='<div class=cards><div class=card><small>حالات مفتوحة</small><b>'+open.length+'</b></div>'
@@ -1499,7 +1500,9 @@ function VOR(){const s=store();orSeed(s);
  if(tab==='settle')return h+VOrSettle(s);
  if(tab==='prod')return h+VDocProd();
  if(tab==='rep')return h+VOrReports(s);
- const list=(s.surgeries||[]).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ const orAll=!!window.orAll;
+ const allSur=(s.surgeries||[]).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ const list=orAll?allSur:allSur.filter(x=>x.date===TODAY());
  const t=list.filter(x=>x.date===TODAY()&&x.status==='scheduled');
  const soon=list.filter(x=>x.status==='scheduled'&&x.date>=TODAY());
  const adjN=list.filter(x=>(x.priceAdj||[]).length).length;
@@ -1507,7 +1510,9 @@ function VOR(){const s=store();orSeed(s);
   +'<div class=card><small>محجوز جاي</small><b>'+soon.length+'</b></div>'
   +'<div class=card><small>غرف العمليات</small><b>'+((s.ors||[]).length)+'</b></div>'
   +'<div class=card><small>تعديلات سعر</small><b>'+adjN+'</b></div></div>';
- h+='<div class=sec><h3>جدول العمليات</h3>';
+ h+='<div class=sec><h3>جدول العمليات'+(orAll?'':' — النهارده '+fdate(TODAY()))+'</h3>'
+  +'<button class="add sm grey" onclick="orAllSet()">'+(orAll?'عرض النهارده فقط':'عرض كل التواريخ')+'</button>';
+window.orAllSet=()=>{window.orAll=!window.orAll;render()};
  h+=list.length?'<table class="ptbl cards"><tr class=hrow><th>رقم</th><th>التاريخ</th><th>الوقت</th><th>المريض</th><th>العملية</th><th>الجراح</th><th>الغرفة</th><th>القيمة</th><th>الحالة</th><th></th></tr>'
   +list.slice(0,80).map(x=>{const p=pat(s,x.patient);return '<tr><td data-l="رقم">'+esc(x.no)+'</td><td data-l="التاريخ">'+fdate(x.date)+'</td><td data-l="الوقت">'+esc(x.time||'')+'</td>'
    +'<td data-l="المريض"><b>'+esc(p?p.name:'—')+'</b></td><td data-l="العملية"><small>'+esc(x.procedure||'')+'</small></td><td data-l="الجراح">'+esc(x.surgeon||'—')+'</td>'
@@ -3381,8 +3386,8 @@ window.bkChangePass=async()=>{
 /* 0.36.168: نسخة أمان حقيقية قبل أي استرجاع — بتتكتب فعلًا وبتظهر بتاريخها */
 function bkPreSnapshot(){
  try{
-  const v1=localStorage.getItem('nahhas.v1')||'';
-  const us=localStorage.getItem('nahhas.users')||'';
+  const v1=localStorage.getItem('nahhas.v1.demo')||'';
+  const us=localStorage.getItem('nahhas.users.demo')||'';
   const at=Date.now();
   localStorage.setItem('nahhas.preRestore',JSON.stringify({at,v1,users:us,ver:APP_VER}));
   localStorage.setItem('nahhas.preRestoreAt',String(at));
@@ -3404,14 +3409,14 @@ window.bkRestorePre=async()=>{
  const cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';
  const ok=await ask('هترجّع نسخة الأمان اللي اتاخدت قبل آخر استرجاع ('+when+').<br>المحتوى: '+cnt+'<br><br><b>كل البيانات الحالية هتتبدل بالنسخة دي.</b> متأكد؟','رجوع من نسخة الأمان','أيوه، ارجّع النسخة');
  if(ok!==true)return;
- const cur={at:Date.now(),v1:localStorage.getItem('nahhas.v1')||'',users:localStorage.getItem('nahhas.users')||'',ver:APP_VER};
- const _prev=localStorage.getItem('nahhas.v1')||'';
+ const cur={at:Date.now(),v1:localStorage.getItem('nahhas.v1.demo')||'',users:localStorage.getItem('nahhas.users.demo')||'',ver:APP_VER};
+ const _prev=localStorage.getItem('nahhas.v1.demo')||'';
  try{
-  localStorage.setItem('nahhas.v1',JSON.stringify(d));
-  const chk=JSON.parse(localStorage.getItem('nahhas.v1')||'{}');
+  localStorage.setItem('nahhas.v1.demo',JSON.stringify(d));
+  const chk=JSON.parse(localStorage.getItem('nahhas.v1.demo')||'{}');
   if((chk.patients||[]).length!==(d.patients||[]).length)throw new Error('count mismatch');
- }catch(e){try{localStorage.setItem('nahhas.v1',_prev)}catch(_){};return warn('الرجوع ماحصلش — بياناتك القديمة زي ما هي. جرّب تاني.','الرجوع اتلغى')}
- if(p.users)try{localStorage.setItem('nahhas.users',p.users)}catch(e){}
+ }catch(e){try{localStorage.setItem('nahhas.v1.demo',_prev)}catch(_){};return warn('الرجوع ماحصلش — بياناتك القديمة زي ما هي. جرّب تاني.','الرجوع اتلغى')}
+ if(p.users)try{localStorage.setItem('nahhas.users.demo',p.users)}catch(e){}
  try{localStorage.setItem('nahhas.preRestore',JSON.stringify(cur));localStorage.setItem('nahhas.preRestoreAt',String(cur.at))}catch(e){}
  localStorage.setItem(BKAT,String(Date.now()));
  save(store());
@@ -3422,7 +3427,7 @@ window.backupNow=async()=>{
  const rawKey=bkAutoKey();
  if(!rawKey)return warn('مفتاح التشفير مش موجود على الجهاز.','النسخة المشفّرة');
  const key=await bkImpKey(rawKey,['encrypt']);
- const s=store(),u=localStorage.getItem('nahhas.users')||'';
+ const s=store(),u=localStorage.getItem('nahhas.users.demo')||'';
  let users=null;try{users=u?JSON.parse(u):null}catch(e){}
  const payload={app:'el-nahas-hmis',ver:APP_VER,at:new Date().toISOString(),data:s,users};
  const iv=crypto.getRandomValues(new Uint8Array(12));
@@ -3502,13 +3507,13 @@ window.backupRestore=async ev=>{
  /* 0.36.168: نسخة أمان حقيقية قبل الاسترجاع — مكتوبة ومؤكدة قبل أي تبديل */
  const _pre=bkPreSnapshot();
  if(!_pre.ok){clear();return warn('مش قادر أعمل نسخة أمان قبل الاسترجاع — بياناتك الحالية زي ما هي. جرّب تفضّي مساحة على الجهاز.','النسخة الأمان')}
- const _prev=localStorage.getItem('nahhas.v1')||'';
- localStorage.setItem('nahhas.v1',JSON.stringify(d));
+ const _prev=localStorage.getItem('nahhas.v1.demo')||'';
+ localStorage.setItem('nahhas.v1.demo',JSON.stringify(d));
  /* تحقق بعد الكتابة: العدد المطلوب اتكتب فعلًا وإلا نرجع النسخة الأمان */
- try{const _chk=JSON.parse(localStorage.getItem('nahhas.v1')||'{}');
+ try{const _chk=JSON.parse(localStorage.getItem('nahhas.v1.demo')||'{}');
   if((_chk.patients||[]).length!==(d.patients||[]).length)throw new Error('count mismatch')}
- catch(e){try{localStorage.setItem('nahhas.v1',_prev)}catch(_){}clear();return warn('الاسترجاع ماحصلش صح — رجّعنا بياناتك القديمة زي ما كانت. جرّب ملف نسخة تاني.','الاسترجاع اتلغى')}
- if(p.users&&Array.isArray(p.users.users))localStorage.setItem('nahhas.users',JSON.stringify(p.users));
+ catch(e){try{localStorage.setItem('nahhas.v1.demo',_prev)}catch(_){}clear();return warn('الاسترجاع ماحصلش صح — رجّعنا بياناتك القديمة زي ما كانت. جرّب ملف نسخة تاني.','الاسترجاع اتلغى')}
+ if(p.users&&Array.isArray(p.users.users))localStorage.setItem('nahhas.users.demo',JSON.stringify(p.users));
  localStorage.setItem(BKAT,String(Date.now()));
  save(store());
  warn('تم الاسترجاع بنجاح ✅<br><br>لسهولتك: <b>سجّل الدخول تاني بكلمة السر</b> — الجلسة بتتقفل بعد الاسترجاع لحماية البيانات.','تم الاسترجاع');
@@ -8650,7 +8655,7 @@ window.followCollect=pid=>{const s=store();
  const inv=(s.invoices||[]).filter(v=>!v.deleted&&!v.canceled&&+v.patient===+pid&&invDue(s,v)>0.01)
   .sort((a,b)=>String(a.date).localeCompare(String(b.date)))[0];
  if(!inv)return warn('لا توجد فاتورة مستحقة لهذا المريض','تحصيل');
- go('invoice-'+inv.id)};
+ go('inv-'+inv.id)};
 window.followCheckin=aid=>{const s=store(),a=(s.appts||[]).find(x=>+x.id===+aid);if(!a)return;
  if(a.status==='waiting')return toast('المريض مسجل في الانتظار بالفعل');
  a.status='waiting';a.checkedInAt=NOWT();
@@ -10227,6 +10232,12 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
  applyPayer(s,v);ctApplyToInvoice(s,v);
  if(v.ctOver&&v.ctOver.length)return warn('الكمية أكبر من رصيد الباقة: '+v.ctOver.map(x=>x.name+' (المتاح '+num(x.left||0)+')').join(' · ')+' — قلّل الكمية أو اعملها فاتورة منفصلة بالسعر العادي.','تجاوز حد الباقة');
  recalcVat(s,v);
+ /* 0.200: تحقق المعادلة — مدفوع المريض + حصة الجهة ما يعدّيش إجمالي الفاتورة */
+ {const _tot=r2(invTotal(v)),_cv=r2(+v.compShare||0),_ps=r2(_tot-_cv),_pd=r2(+v.paid||0);
+  if(_cv>0&&_pd>_ps+0.01){
+   const _ok=await ask('المدفوع ('+num(_pd)+' ج) أكبر من نصيب المريض ('+num(_ps)+' ج).<br>'
+    +'إجمالي الفاتورة '+num(_tot)+' ج = حصة الجهة '+num(_cv)+' ج + نصيب المريض '+num(_ps)+' ج.<br>تسجّل كما هو؟','تحقق الفاتورة','سجّل');
+   if(!_ok)return}}
  s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);applyRetCredit(s,v.patient);settlePrepay(s,v.patient,'فاتورة '+v.no)
  AUD('add','فاتورة',v.id,'فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name+' — '+num(invTotal(v))+' ج'+(isCash(v)?' نقدي':' — '+payerTxt(v)));
  /* 0.36.117: ربط الخدمات اللي جوه الفاتورة بحساب المريض لكي ما تتطلبش مرتين */

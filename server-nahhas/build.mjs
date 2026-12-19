@@ -309,3 +309,8 @@ try{
   console.log('✔ فحص الموت: ' + screens.length + ' شاشة كلها مربوطة، مفيش شاشة يتيمة');
 } catch (e) { console.log('ℹ تعذر فحص الكود: ' + (e && e.message || e)); }
 console.log('✔ اتبنت نسخة السيرفر ' + VER + ' في ' + OUT);
+/* 0.199: الديمو بيتولّد من نسخة المنتج أوتوماتيك — مش نسخ يدوي */
+try {
+  const demo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'tools', 'build-demo.mjs');
+  if (fs.existsSync(demo)) execFileSync(process.execPath, [demo], { stdio: 'inherit' });
+} catch (e) { console.log('ℹ تعذر توليد الديمو: ' + (e && e.message || e)); }

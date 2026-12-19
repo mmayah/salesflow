@@ -1406,7 +1406,8 @@ window.admDischarge=async id=>{const s=store(),a=(s.admissions||[]).find(x=>x.id
  save(s);render();toast('تم الإخلاء — '+nightsTxt(st.nights)+' / '+st.days+' يوم'+_finTxt(s,a))};
 
 /* ===== الطوارئ ===== */
-function VER(){const s=store(),list=(s.er||[]).slice().sort((a,b)=>String(b.arrived).localeCompare(String(a.arrived)));
+function VER(){const s=store(),_op=x=>(x.status==='waiting'||x.status==='in'||x.status==='to_clinic')?0:1,_k=x=>String(x.date||'')+' '+String(x.arrived||'');
+ const list=(s.er||[]).slice().sort((a,b)=>_op(a)-_op(b)||_k(b).localeCompare(_k(a)));
  const open=openEr(s);
  let h='<div class=mtop><h3>🚑 الطوارئ</h3>'+(canAct('erIntake')?'<button class=add onclick="go(\'er-new\')">➕ حالة جديدة</button>':'')+'</div>';
  h+='<div class=cards><div class=card><small>حالات مفتوحة</small><b>'+open.length+'</b></div>'
@@ -1499,7 +1500,9 @@ function VOR(){const s=store();orSeed(s);
  if(tab==='settle')return h+VOrSettle(s);
  if(tab==='prod')return h+VDocProd();
  if(tab==='rep')return h+VOrReports(s);
- const list=(s.surgeries||[]).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ const orAll=!!window.orAll;
+ const allSur=(s.surgeries||[]).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ const list=orAll?allSur:allSur.filter(x=>x.date===TODAY());
  const t=list.filter(x=>x.date===TODAY()&&x.status==='scheduled');
  const soon=list.filter(x=>x.status==='scheduled'&&x.date>=TODAY());
  const adjN=list.filter(x=>(x.priceAdj||[]).length).length;
@@ -1507,7 +1510,9 @@ function VOR(){const s=store();orSeed(s);
   +'<div class=card><small>محجوز جاي</small><b>'+soon.length+'</b></div>'
   +'<div class=card><small>غرف العمليات</small><b>'+((s.ors||[]).length)+'</b></div>'
   +'<div class=card><small>تعديلات سعر</small><b>'+adjN+'</b></div></div>';
- h+='<div class=sec><h3>جدول العمليات</h3>';
+ h+='<div class=sec><h3>جدول العمليات'+(orAll?'':' — النهارده '+fdate(TODAY()))+'</h3>'
+  +'<button class="add sm grey" onclick="orAllSet()">'+(orAll?'عرض النهارده فقط':'عرض كل التواريخ')+'</button>';
+window.orAllSet=()=>{window.orAll=!window.orAll;render()};
  h+=list.length?'<table class="ptbl cards"><tr class=hrow><th>رقم</th><th>التاريخ</th><th>الوقت</th><th>المريض</th><th>العملية</th><th>الجراح</th><th>الغرفة</th><th>القيمة</th><th>الحالة</th><th></th></tr>'
   +list.slice(0,80).map(x=>{const p=pat(s,x.patient);return '<tr><td data-l="رقم">'+esc(x.no)+'</td><td data-l="التاريخ">'+fdate(x.date)+'</td><td data-l="الوقت">'+esc(x.time||'')+'</td>'
    +'<td data-l="المريض"><b>'+esc(p?p.name:'—')+'</b></td><td data-l="العملية"><small>'+esc(x.procedure||'')+'</small></td><td data-l="الجراح">'+esc(x.surgeon||'—')+'</td>'
@@ -8650,7 +8655,7 @@ window.followCollect=pid=>{const s=store();
  const inv=(s.invoices||[]).filter(v=>!v.deleted&&!v.canceled&&+v.patient===+pid&&invDue(s,v)>0.01)
   .sort((a,b)=>String(a.date).localeCompare(String(b.date)))[0];
  if(!inv)return warn('لا توجد فاتورة مستحقة لهذا المريض','تحصيل');
- go('invoice-'+inv.id)};
+ go('inv-'+inv.id)};
 window.followCheckin=aid=>{const s=store(),a=(s.appts||[]).find(x=>+x.id===+aid);if(!a)return;
  if(a.status==='waiting')return toast('المريض مسجل في الانتظار بالفعل');
  a.status='waiting';a.checkedInAt=NOWT();
@@ -10227,6 +10232,12 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
  applyPayer(s,v);ctApplyToInvoice(s,v);
  if(v.ctOver&&v.ctOver.length)return warn('الكمية أكبر من رصيد الباقة: '+v.ctOver.map(x=>x.name+' (المتاح '+num(x.left||0)+')').join(' · ')+' — قلّل الكمية أو اعملها فاتورة منفصلة بالسعر العادي.','تجاوز حد الباقة');
  recalcVat(s,v);
+ /* 0.200: تحقق المعادلة — مدفوع المريض + حصة الجهة ما يعدّيش إجمالي الفاتورة */
+ {const _tot=r2(invTotal(v)),_cv=r2(+v.compShare||0),_ps=r2(_tot-_cv),_pd=r2(+v.paid||0);
+  if(_cv>0&&_pd>_ps+0.01){
+   const _ok=await ask('المدفوع ('+num(_pd)+' ج) أكبر من نصيب المريض ('+num(_ps)+' ج).<br>'
+    +'إجمالي الفاتورة '+num(_tot)+' ج = حصة الجهة '+num(_cv)+' ج + نصيب المريض '+num(_ps)+' ج.<br>تسجّل كما هو؟','تحقق الفاتورة','سجّل');
+   if(!_ok)return}}
  s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);applyRetCredit(s,v.patient);settlePrepay(s,v.patient,'فاتورة '+v.no)
  AUD('add','فاتورة',v.id,'فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name+' — '+num(invTotal(v))+' ج'+(isCash(v)?' نقدي':' — '+payerTxt(v)));
  /* 0.36.117: ربط الخدمات اللي جوه الفاتورة بحساب المريض لكي ما تتطلبش مرتين */
