@@ -1456,7 +1456,7 @@ function VER(){const s=store(),_op=x=>(x.status==='waiting'||x.status==='in'||x.
    +'<td><small>'+esc(c.complaint||'—')+'</small></td><td class='+triageCls(c.triage)+'>'+esc((TRIAGE[c.triage]||'').split(' ')[0])+'</td>'
    +'<td>'+esc(c.arrived||'')+' '+ageBadge(c.date)+'</td><td>'+(c.status==='waiting'?'في الانتظار':(c.status==='to_clinic'?'محوّل إلى العيادة':(c.status==='admitted'?'تم التنويم':'تم')))+'</td>'
    +'<td><button class="add sm" onclick="go(\'er-'+c.id+'\')">عرض</button></td></tr>').join('')+'</table>'+moreBtn('er',list.length)
-  :'<p class=hint>لا توجد حالات طوارئ مسجلة.</p>';
+  :'<p class=hint>'+(fltQ('er')?'مفيش نتايج مطابقة للبحث «'+esc(fltGet('er').q)+'».':'لا توجد حالات طوارئ مسجلة.')+'</p>';
  h+='</div>';return h}
 
 function VErForm(){const s=store();
@@ -1559,7 +1559,7 @@ window.orAllSet=()=>{window.orAll=!window.orAll;render()};
    +'<td data-l="الغرفة">'+esc(x.room||'—')+'</td><td data-l="القيمة">'+num(+x.price||0)+'</td>'
    +'<td data-l="الحالة">'+(x.status==='scheduled'?'محجوز':(x.status==='done'?'تم':'ملغي'))+'</td>'
    +'<td data-l=""><button class="add sm" onclick="go(\'or-'+x.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'+moreBtn('or',list.length)
-  :'<p class=hint>لا توجد عمليات محجوزة.</p>';
+  :'<p class=hint>'+(fltQ('or')?'مفيش نتايج مطابقة للبحث «'+esc(fltGet('or').q)+'».':'لا توجد عمليات محجوزة.')+'</p>';
  h+='</div>';return h}
 window.orTabSet=k=>{window.orTab=k;render()};
 
@@ -8113,7 +8113,8 @@ function subTabsHTML(){
  if(!g)return '';
  const items=g.items.filter(x=>canPage(x));
  if(items.length<1)return '';
- return '<div class=subtabs><span class=st-lbl>'+esc(g.t)+'</span>'
+ /* 0.201: اسم المجموعة مش بيتكرر في الشريط — التبويب النشط واضح بالخط والسطر السفلي */
+ return '<div class=subtabs>'
   +items.map(x=>'<button class="st'+(x===pg?' on':'')+'" onclick="go(\''+x+'\')">'+esc(TABS[x]||x)+'</button>').join('')
   +'</div>'}
 window.qkOpen=()=>{
