@@ -30,6 +30,31 @@
   })();
   if (refDate) { try { window.__NH_DEMO_NOW = refDate + 'T13:30:00'; } catch (e) {} }
   /* 0.201: ٣ مرضى من تسجيل النهاردة عشان عدّاد «مرضى جدد» يقرا رقم حقيقي */
+  /* 0.201: بيانات الديمو — درع النحاس بدل العضويات القديمة (٣ مستفيدين من المستويات التلاتة) */
+  function _shield(st) {
+    try {
+      if (st.shieldBen && st.shieldBen.length) return st;
+      var ps = (st.patients || []).filter(function (p) { return p && !p.deleted && p.birth; }).slice(0, 3);
+      var pool = 5000, out = [];
+      var ages = [40, 47, 62];
+      ps.forEach(function (p, i) {
+        var age = ages[i] || 40;
+        var lvl = age >= 55 ? 'ge55' : (i === 1 ? 'lt55c' : 'lt55');
+        var price = lvl === 'ge55' ? 1000 : (lvl === 'lt55c' ? 750 : 500);
+        out.push({ id: i + 1, patient: p.id, org: 'جمعية درع النحاس', level: lvl, price: price,
+          chronic: lvl === 'lt55c' ? 1 : 0, doc: lvl === 'lt55c' ? 'تقرير طبي معتمد 12/2026' : '',
+          joined: refDate, ageAtJoin: age, status: 'active', activatedAt: refDate, pool: pool, used: 0,
+          approvedBy: 'مدير المستشفى', by: 'الاستقبال', created: Date.now() });
+      });
+      st.shieldBen = out;
+      st.shieldUse = st.shieldUse || [];
+      st.shieldDeal = st.shieldDeal || [];
+      st.shieldPays = st.shieldPays || [];
+      /* العضويات القديمة متسابة في الجداول بس مش مستخدمة */
+      st.subs = [];
+    } catch (e) {}
+    return st;
+  }
   function _freshPats(st) {
     try {
       var ps = (st.patients || []).filter(function (p) { return p && !p.deleted; });
@@ -40,7 +65,7 @@
   if (refDate && D.state) _freshPats(D.state);
   window.__nhDemoLoad = function () {
     try {
-      localStorage.setItem(K, JSON.stringify(refDate ? _freshPats(D.state) : D.state));
+      localStorage.setItem(K, JSON.stringify(refDate ? _shield(_freshPats(D.state)) : D.state));
       localStorage.setItem(UK, JSON.stringify({ ver: 1, users: D.users }));
       /* 0.199: الدخول الافتراضي في الديمو دور محدود (استقبال) — المدير بيجي بلينك */
       var _lim = (D.users || []).filter(function (x) { return x.role === 'reception' && !x.disabled })[0]

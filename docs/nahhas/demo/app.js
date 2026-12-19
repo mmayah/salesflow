@@ -95,7 +95,7 @@ function emptyState(){return{
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
  patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],poRecvs:[],rfqs:[],rfqQuotes:[],preqs:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],prepays:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','orCats','orOps','docRates','docPays','docSettles','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','assetCounts','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap','shareholders','shAcc','shDiv','shareTx','bmMembers','bmMeetings','bmActs','jobDesc','nursingCalls','shifts','eiDocs','maintenance','calibration','incubators','morgue','ambulance','infection'];
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','orCats','orOps','docRates','docPays','docSettles','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','assetCounts','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap','shareholders','shAcc','shDiv','shareTx','bmMembers','bmMeetings','bmActs','jobDesc','nursingCalls','shifts','eiDocs','maintenance','calibration','incubators','morgue','ambulance','infection','shieldBen','shieldUse','shieldDeal','shieldPays'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة بتتشال من الذاكرة وبتتحفظ في s._del
    لأجل تتزامن مع السيرفر وترجع بالاستعادة، بدون ما تظهر في أي شاشة. */
 const SNAP={};
@@ -367,7 +367,8 @@ const patRetCredit=(s,pid)=>{/* 0.36.166: نصيب المريض من المرت�
  const cash=r2((s.refunds||[]).filter(r=>!r.prepay&&!r.pos&&+r.patient===+pid).reduce((t,r)=>t+(+r.amt||0),0));
  return r2(rs-used-cash)};
 const ppUseOf=v=>r2(+((v&&v.ppUse)||0));
-const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-(+o.retCompCut||0)-invPaid(s,o)-retUseOf(o)-ppUseOf(o)-(+((o&&o.posRet)||0)));
+/* 0.201: مساهمة درع النحاس بتقلّل المستحق على المريض زي حصة التأمين بالظبط */
+const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-(+o.retCompCut||0)-(+((o&&o.shieldShare)||0))-invPaid(s,o)-retUseOf(o)-ppUseOf(o)-(+((o&&o.posRet)||0)));
 /* 0.36.32: مصدر واحد لأرقام المدير — كل الشاشات بتنادي على الدالتين دول */
 /* 0.36.156: المستحق على المرضى = صافي رصيد كل مريض (بعد الدفعات المقدمة والمرتجعات) مش مجموع باقي الفواتير */
 const patDues=s=>r2((s.patients||[]).reduce((t,p)=>t+Math.max(0,patBalance(s,p.id)),0));
@@ -2371,7 +2372,7 @@ window.orSave=async e=>{e.preventDefault();if(!canAct('orBook'))return noPerm('o
    payer:'cash',payerName:'',by:x.by,created:Date.now()};
   s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);
   try{applyPayer(s,v)}catch(e){}
-  try{ctApplyToInvoice(s,v)}catch(e){}
+  try{shieldApplyToInvoice(s,v)}catch(e){}
   try{recalcVat(s,v)}catch(e){}
   x.inv=v.id;
   AUD('add','فاتورة',v.id,'عملية '+x.no+' — '+num(billAmt)+' ج على المريض · مستشفى '+num(sp.hosp)+' · دكتور '+num(sp.doc)+' ('+feeModeTxt(fm)+')');
@@ -5976,7 +5977,7 @@ window.mealAdd=async e=>{e.preventDefault();const s=store();if(!canAct('deptEdit
    items:[{name:'وجبات — '+tp.name,price:r2(+tp.price||0),qty,code:'4190'}],disc:0,paid:0,vat:0,payer:'cash',by:(curUser()||{}).name||''};
   v.vat=invVatCalc(s,v.items);
   /* 0.36.10: فاتورة الوجبة بتعدي على التأمين والخصومات زي أي فاتورة */
-  applyPayer(s,v);ctApplyToInvoice(s,v);
+ applyPayer(s,v);try{shieldApplyToInvoice(s,v)}catch(e){}
  if(v.ctOver&&v.ctOver.length)return warn('الكمية أكبر من رصيد الباقة: '+v.ctOver.map(x=>x.name+' (المتاح '+num(x.left||0)+')').join(' · ')+' — قلّل الكمية أو اعملها فاتورة منفصلة بالسعر العادي.','تجاوز حد الباقة');recalcVat(s,v);
   s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);x.invoice=v.id;
   AUD('add','فاتورة وجبات',v.id,'وجبات '+tp.name+' × '+qty+' — '+(pat(s,pid)||{}).name);
@@ -8248,6 +8249,8 @@ function pageOf(r){if(!r)return 'today';
  if(r.startsWith('prepay-'))return 'patients';
  if(r==='inspay')return 'ins';
  if(r==='ct-terms')return 'ct';
+ /* 0.201: درع النحاس جوه صفحة العضويات */
+ if(r==='shield-new'||r==='shield-cfg'||r.startsWith('shield-'))return 'ct';
  if(r==='docs'||r.startsWith('doc-'))return 'reports';
  if(r==='apprq')return 'banks';
  if(r.startsWith('q-'))return 'quality';
@@ -8459,7 +8462,10 @@ function render(){
  else if(route==='docs')h=VDocs();
  else if(route.startsWith('doc-')&&!route.startsWith('doc-acc-'))h=VDoc(route.slice(4));
  else if(route==='ct-terms')h=VCtTerms();
- else if(route==='ct')h=VContracts();
+ else if(route==='ct')h=VShield();
+ else if(route==='shield-new')h=VShieldNew();
+ else if(route==='shield-cfg')h=VShieldCfg();
+ else if(route.startsWith('shield-'))h=VShieldCard(+route.slice(7));
  else if(route==='meals')h=VMeals();
  else if(route.indexOf('soap-')===0)h=VSoap(+route.slice(5));
  else if(route==='empdocs')h=VEmpDocs();
@@ -9407,8 +9413,9 @@ function VPatient(id,edit){const s=store();const isNew=!id;
    +'<h2>'+esc(p.name)+'</h2>'
    +'<div class=pmata><span>📁 ملف <b>'+esc(p.no)+'</b></span>'+(p.phone?'<span dir=ltr>📞 '+esc(demoPhone(p))+'</span>':'')
    +(p.sex?'<span>'+esc(p.sex)+'</span>':'')+(age(p.birth)?'<span>'+age(p.birth)+' سنة</span>':'')
-   +(locTxt(p)?'<span>📍 '+esc(locTxt(p))+'</span>':'')+(ctFor(s,p.id)?(()=>{const _m=ctFor(s,p.id),_st=ctStateTxt(s,_m),_d=ctDue(s,_m);
-   return '<span class="'+(_st.cls==='ok'?'ok':'over')+'">🎫 '+esc(ctTypeName(s,_m.type)||'عضوية')+' · '+esc(_st.t)+' · '+esc(_m.no||'')+(_d.due>0?' · مستحق '+num(_d.due)+' ج':'')+'</span>'})():'')+(bal>0?'<span class=over>عليه <b>'+num(bal)+'</b> ج</span>':(bal<0?'<span class=ok>له رصيد <b>'+num(-bal)+'</b> ج</span>':''))+'</div></div></div>';
+   +(locTxt(p)?'<span>📍 '+esc(locTxt(p))+'</span>':'')+(()=>{try{const _sb=shieldBenOf(s,p.id);if(!_sb)return '';
+    const _ss=shieldState(s,_sb),_lf=shieldLeft(s,_sb);
+    return '<span class="'+(_ss.cls==='ok'?'ok':'over')+'">🛡 درع النحاس · '+esc(_ss.t)+' · متبقي '+num(_lf)+' ج</span>'}catch(e){return ''}})()+(bal>0?'<span class=over>عليه <b>'+num(bal)+'</b> ج</span>':(bal<0?'<span class=ok>له رصيد <b>'+num(-bal)+'</b> ج</span>':''))+'</div></div></div>';
   try{if(window.__lockBy&&+window.__lockBy.id===+p.id)h+='<div class=panel style="border-color:#B7791F;background:rgba(183,121,31,.08)"><b>⚠ هذا الملف مفتوح عند '+esc(window.__lockBy.by||'')+'</b><p class=hint>لا يمكن حفظ تعديلات عليه في الوقت نفسه — يمكنك الاطلاع فقط.</p></div>'}catch(e){}
   /* 0.36.151: كارت المريض السريع — اتصال · واتساب · حجز · الملف */
   {const _ph=String(p.phone||'').replace(/[^0-9+]/g,'');
@@ -10066,7 +10073,7 @@ window.apptDone=id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
    items:[{name:c.desc,price:_fee,qty:1,charge:c.id}],disc:0,paid:0,payer:'cash',payerName:'',
    notes:'كشف رقم '+a.no,by:(curUser()||{}).name||(curUser()||{}).u||'',created:Date.now()};
   try{applyPayer(s,v)}catch(e){}
-  try{ctApplyToInvoice(s,v)}catch(e){}
+  try{shieldApplyToInvoice(s,v)}catch(e){}
   try{recalcVat(s,v)}catch(e){}
   s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);
   c.invId=v.id;a.invId=v.id;a.chgId=c.id;
@@ -10253,7 +10260,8 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
    else ex.vat=0;
    ex.disc=canAct('discount')?(+d.disc||0):ex.disc;ex.notes=String(d.notes||'').trim();
    ex.payer=d.payer||'cash';ex.payerId=+d.payerId||0;ex.payerName=String(d.payerName||'').trim();
-   applyPayer(s,ex);ctApplyToInvoice(s,ex);
+   applyPayer(s,ex);/* 0.201: العضويات القديمة اتشالت من التطبيق — درع النحاس هو البديل */
+   try{shieldApplyToInvoice(s,ex);shieldCommitInvoice(s,ex)}catch(e){}
    if(!(+ex.vat>0))ex.vat=0;   /* تأكيد تاني بعد حساب الجهة/العضوية */
    if(ex.ctOver&&ex.ctOver.length)return warn('الكمية أكبر من رصيد الباقة: '+ex.ctOver.map(x=>x.name+' (المتاح '+num(x.left||0)+')').join(' · ')+' — قلّل الكمية أو اعملها فاتورة منفصلة بالسعر العادي.','تجاوز حد الباقة');
    if(+ex.vat>0)recalcVat(s,ex);   /* مش بنعمل recalc لفاتورة قديمة من غير ضريبة */
@@ -10283,7 +10291,8 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
  if(+v.vat>0)v.vatAppliedAt=NOWT();   /* علامة إن الضريبة اتطبقت على الفاتورة دي */
  if(canAct('discount')&&(+d.paid||0)>0&&r2((+d.paid||0))>invTotal(Object.assign({},v,{vat:v.vat}))+0.01){
   if(!(await ask('المدفوع ('+num(+d.paid)+' ج) أكبر من إجمالي الفاتورة. تسجّل كما هو؟','المدفوع أكبر من الإجمالي','سجّل')))return}
- applyPayer(s,v);ctApplyToInvoice(s,v);
+ applyPayer(s,v);/* 0.201: العضويات القديمة اتشالت من التطبيق — درع النحاس هو البديل */
+ try{shieldApplyToInvoice(s,v)}catch(e){}
  if(v.ctOver&&v.ctOver.length)return warn('الكمية أكبر من رصيد الباقة: '+v.ctOver.map(x=>x.name+' (المتاح '+num(x.left||0)+')').join(' · ')+' — قلّل الكمية أو اعملها فاتورة منفصلة بالسعر العادي.','تجاوز حد الباقة');
  recalcVat(s,v);
  /* 0.200: تحقق المعادلة — مدفوع المريض + حصة الجهة ما يعدّيش إجمالي الفاتورة */
@@ -10395,17 +10404,21 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
   +(p&&p.no?'<div>ملف : <b>'+esc(p.no)+'</b></div>':'')
   +(p&&p.phone?'<div dir=ltr>'+esc(p.phone)+'</div>':'')
   +'<div>جهة الدفع : <b>'+esc(payerTxt(v))+'</b></div>'
-  +(+v.compShare>0?'<div>تحمل الجهة : <b>'+num(v.compShare)+' ج</b> — نصيب المريض قبل المرتجعات : <b>'+num(invTotal(v)-v.compShare)+' ج</b></div>':'')+'</div>';
+  +(+v.compShare>0?'<div>تحمل الجهة : <b>'+num(v.compShare)+' ج</b> — نصيب المريض قبل المرتجعات : <b>'+num(invTotal(v)-v.compShare)+' ج</b></div>':'')
+  +(v.shield&&!v.shield.blocked&&+v.shieldShare>0?'<div>درع النحاس : <b>'+num(v.shieldShare)+' ج</b> مساهمة المستشفى — على الوعاء</div>':'')
+  +(v.shield&&v.shield.blocked?'<div class=hint style="color:#B45309">درع النحاس: '+esc(v.shield.reason||'')+'</div>':'')+'</div>';
  const items=PRINT.tbl([{t:'م',w:'6%'},{t:'البيان',w:'44%'},{t:'العدد',w:'12%'},{t:'السعر',w:'19%'},{t:'الإجمالي'}],
   v.items.map((it,i)=>[String(i+1),it.name,num(it.qty),num(it.price),{html:'<b>'+num((+it.price||0)*(+it.qty||0))+'</b>'}]));
  /* 0.36.199: الفاتورة بتشرح نفسها — المعادلة كاملة ومسمّاة: الإجمالي · حصة التأمين · مدفوع المريض · المتبقي */
- const _cv=r2(+v.compShare||0),_tot=invTotal(v),_ps=r2(_tot-_cv);
+ const _cv=r2(+v.compShare||0),_sh=r2(+v.shieldShare||0),_tot=invTotal(v),_ps=r2(_tot-_cv-_sh);
  const totals=[]
   .concat((+v.disc||0)?[{k:'الإجمالي قبل الخصم',v:sub},{k:'الخصم',v:v.disc}]:[])
   .concat((+v.vat||0)?[{k:'ضريبة القيمة المضافة',v:v.vat}]:[])
   .concat((+v.ctDisc||0)?[{k:'خصم اشتراك — '+((ctType(s,((ctFor(s,v.patient)||{}).type))||{}).name||'باقة'),v:v.ctDisc}]:[])
   .concat([{k:'إجمالي الفاتورة',v:_tot,grand:true}])
-  .concat(_cv>0?[{k:'حصة التأمين / الجهة'+(+v.cover>0?' ('+num(v.cover)+'%)':''),v:_cv},{k:'إجمالي المريض',v:_ps}]:[])
+  .concat(_cv>0?[{k:'حصة التأمين / الجهة'+(+v.cover>0?' ('+num(v.cover)+'%)':''),v:_cv}]:[])
+  .concat(_sh>0?[{k:'مساهمة درع النحاس',v:_sh}]:[])
+  .concat((_cv>0||_sh>0)?[{k:'إجمالي المريض',v:_ps}]:[])
   .concat([{k:'مدفوع المريض',v:paid}])
   .concat((+v.retUse>0)?[{k:'خصم من رصيد مرتجع',v:v.retUse}]:[])
   .concat(retSumOf(s,v.id)>0?[{k:'مرتجعات (إشعار دائن)',v:retSumOf(s,v.id)}]:[])
@@ -10967,7 +10980,7 @@ window.rxDispenseSave=async(ev,id)=>{ev.preventDefault();if(!canAct('rxDispense'
   paid:Math.max(0,+f.get('paid')||0),notes:'صرف من الصيدلية',rx:rx.id,
   by:(curUser()||{}).name||'',created:Date.now()};
  /* 0.36.55: فاتورة الصيدلية بتاخد خصم الاشتراك (نسبة الصيدلية) زي أي فاتورة */
- applyPayer(s,v);ctApplyToInvoice(s,v);recalcVat(s,v);
+ applyPayer(s,v);try{shieldApplyToInvoice(s,v)}catch(e){}recalcVat(s,v);
  s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);
  for(const x of pick){const fp=fefoPick(s,x.item,x.qty);
   const cost=(()=>{const it=(s.items||[]).find(i=>+i.id===+x.item);return it?(+it.buy||0):0})();
@@ -16013,11 +16026,11 @@ function billUnbilled(s,pid,note,mergeFrom){
   cand.sort((a,b)=>String(b.date).localeCompare(String(a.date))||(+b.id-+a.id));v=cand[0]||null}
  if(v){v.items=(v.items||[]).concat(newItems);
   v.notes=String(v.notes||'')+(v.notes?' · ':'')+(note||'خدمات إضافية');
-  applyPayer(s,v);try{ctApplyToInvoice(s,v)}catch(e){};recalcVat(s,v)}
+  applyPayer(s,v);try{shieldApplyToInvoice(s,v)}catch(e){};recalcVat(s,v)}
  else{v={id:nid(s,'invoices'),no:String(+s.cfg.invno||1),patient:+pid,date:TODAY(),clinic:0,
    items:newItems,disc:0,paid:0,notes:note||'من حساب المريض',payer:'cash',payerName:'',
    by:(curUser()||{}).name||(curUser()||{}).u||'',created:Date.now()};
-  applyPayer(s,v);try{ctApplyToInvoice(s,v)}catch(e){};recalcVat(s,v);
+  applyPayer(s,v);try{shieldApplyToInvoice(s,v)}catch(e){};recalcVat(s,v);
   s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v)}
  rows.forEach(c=>{c.invId=v.id});
  try{settlePrepay(s,pid,'فاتورة '+v.no)}catch(e){}
@@ -18867,3 +18880,411 @@ window.__dfmt=function(){
 };
 document.addEventListener('change',e=>{if(e.target&&e.target.type==='date')try{__dfmt()}catch(_){}},true);
 setInterval(()=>{try{if(document.querySelector('input[type=date]'))__dfmt()}catch(e){}},1200);
+
+/* ============================================================
+   0.201 — «درع النحاس»: برنامج المسؤولية المجتمعية
+   المحرك والحسابات فقط (بدون شاشات) — الشروط من ملف محمد الرسمي.
+   ============================================================ */
+const SHIELD_DEF={
+  pool:5000,               /* وعاء المستفيد السنوي — سقف مساهمة المستشفى */
+  waitDays:30,             /* انتظار للدخول الداخلي غير الطارئ */
+  clinicCap:2,             /* أقصى عدد كشوف خارجية في الشهر لكل التخصصات */
+  months:12,               /* مدة العضوية بعد التفعيل */
+  pct:{clinic:25,lab:25,rad:25,er:25,dental:25,inpatient:40},
+  levels:{lt55:500,lt55c:750,ge55:1000},
+  dentalOk:['خلع عادي','حشو عادي','أشعة عادية'],
+  dentalNo:['تركيبات','زراعة','تقويم','خلع جراحي','حشو تجميلي','عصب','تنظيف'],
+  inpatOk:['غرفة','إقامة','رعاية','تمريض','سرير'],
+  special:['عناية','حضانة','عملية','عمليات']
+};
+const shieldCfg=s=>{const c=(s.cfg&&s.cfg.shield)||{};
+  return Object.assign({},SHIELD_DEF,c,{pct:Object.assign({},SHIELD_DEF.pct,c.pct||{}),
+    levels:Object.assign({},SHIELD_DEF.levels,c.levels||{})})};
+/* السن المعتمد = السن وقت التسجيل، ومبيتغيرش بعد كده */
+const shieldAgeAt=(birth,on)=>{if(!birth)return null;
+  const b=new Date(String(birth)+'T00:00:00'),d=new Date(String(on||TODAY())+'T00:00:00');
+  if(isNaN(b.getTime())||isNaN(d.getTime()))return null;
+  let a=d.getFullYear()-b.getFullYear();
+  if(d.getMonth()<b.getMonth()||(d.getMonth()===b.getMonth()&&d.getDate()<b.getDate()))a--;
+  return a>=0?a:null};
+/* المستوى بيتحدد أوتوماتيك من السن والمرض المزمن */
+const shieldLevelOf=(age,chronic)=>age==null?'':(age>=55?'ge55':(chronic?'lt55c':'lt55'));
+const shieldLevelTxt=k=>({lt55:'أقل من ٥٥ سنة',lt55c:'أقل من ٥٥ ومزمن',ge55:'٥٥ سنة أو أكثر'}[k]||k||'');
+const shieldPriceOf=(s,k)=>r2(+((shieldCfg(s).levels||{})[k]||0));
+/* سنة العضوية: ١٢ شهر من تاريخ التفعيل، والرصيد مش بيرحّل */
+const shieldYearStart=b=>String((b&&b.activatedAt)||'').slice(0,10)||'';
+const shieldYearEnd=b=>{const st=shieldYearStart(b);if(!st)return '';
+  const d=new Date(st+'T00:00:00');if(isNaN(d.getTime()))return '';
+  d.setMonth(d.getMonth()+12);return localDayISO(d)};
+const shieldUsed=(s,b)=>r2((s.shieldUse||[]).filter(u=>+u.ben===+b.id&&!u.canceled&&String(u.date||'')>=shieldYearStart(b)&&String(u.date||'')<=TODAY())
+  .reduce((t,u)=>t+(+u.hospShare||0),0));
+const shieldLeft=(s,b)=>r2(Math.max(0,(+b.pool||shieldCfg(s).pool)-shieldUsed(s,b)));
+const shieldClinicsInMonth=(s,b,month)=>r2((s.shieldUse||[]).filter(u=>+u.ben===+b.id&&!u.canceled&&u.kind==='clinic'&&String(u.date||'').slice(0,7)===String(month)).reduce((t,u)=>t+(+u.qty||1),0));
+const shieldDeals=(s,b)=>(s.shieldDeal||[]).filter(x=>+x.ben===+b.id&&!x.canceled);
+/* حالة المستفيد */
+function shieldState(s,b){
+  if(!b)return {k:'none',t:'—',cls:''};
+  if(b.canceled)return {k:'canceled',t:'ملغي',cls:'over',hint:'المستفيد ملغي بقرار الإدارة.'};
+  if(String(b.status||'pending')==='pending')
+    return {k:'pending',t:'في انتظار السداد',cls:'over',hint:'مفيش تحمل ولا كارنيه قبل تسجيل دفعة اشتراك الجمعية واعتماد المدير.'};
+  const end=shieldYearEnd(b);
+  if(end&&end<TODAY())return {k:'expired',t:'منتهي',cls:'over',hint:'انتهت مدة العضوية ('+fdate(end)+') — التجديد بيفتح عضوية جديدة.'};
+  if(shieldLeft(s,b)<=0.01)return {k:'exhausted',t:'الوعاء خلص',cls:'over',hint:'وعاء '+num(+b.pool||shieldCfg(s).pool)+' ج خلص للسنة دي. الخدمة تكمل بالسعر الكامل.'};
+  return {k:'active',t:'نشط',cls:'ok',hint:'العضوية نشطة — التحمل بيتطبق حسب نوع الخدمة.'};
+}
+/* نوع الخدمة من اسم البند — نفس منطق العضويات عشان الاتساق */
+function shieldKindOf(s,name,ctx){
+  const n=String(name||''),cat=String((((s.services||[]).find(x=>x.name===n))||{}).cat||'');
+  if(/عناية/.test(n))return 'icu';
+  if(/حضانة/.test(n))return 'nursery';
+  if(/عملي|جراح/.test(n))return 'or';
+  if(/أسنان|خلع|حشو|تقويم|زراعة|عصب|تنظيف/.test(n))return 'dental';
+  if(cat==='أشعة'||/أشعة|أشعه|سونار|رسم/.test(n))return 'rad';
+  if(cat==='تحاليل'||/تحليل/.test(n))return 'lab';
+  if(/إقامة|غرفة|سرير|رعاية|تمريض/.test(n))return 'inpatient';
+  if(/كشف|استشار|زيارة|متابعة/.test(n)||cat==='عيادات')return 'clinic';
+  if(ctx==='er')return 'er';
+  return '';
+}
+/* ===== المحرك: بيرجع القرار بالعربي وسبب المنع ===== */
+function shieldCalc(s,b,o){
+  o=o||{};
+  const cfg=shieldCfg(s),st=shieldState(s,b);
+  const value=r2(+o.value||0),item=String(o.item||''),kind=String(o.kind||'');
+  const out={ok:false,pct:0,patientShare:value,hospShare:0,reason:'',kind:kind,item:item,value:value};
+  if(!b){out.reason='مفيش مستفيد درع النحاس على المريض ده.';return out}
+  if(st.k!=='active'){out.reason=st.t+' — '+st.hint;return out}
+  if(!(value>0)){out.reason='قيمة الخدمة صفر.';return out}
+  if(o.discount>0&&!o.managerOk){out.reason='ممنوع الجمع مع خصم أو عرض تاني على نفس الخدمة إلا بموافقة المدير.';return out}
+  let pct=+cfg.pct[kind]||0;
+  if(kind==='dental'){
+    const okName=cfg.dentalOk.some(x=>item.indexOf(x)>=0);
+    const noName=cfg.dentalNo.some(x=>item.indexOf(x)>=0);
+    if(noName||!okName){out.reason='خدمة أسنان غير مشمولة (المشمول: خلع عادي · حشو عادي · أشعة عادية).';return out}
+  }
+  if(kind==='inpatient'&&!cfg.inpatOk.some(x=>item.indexOf(x)>=0)){
+    out.reason='الداخلي ٤٠٪ على حجز الغرفة والرعاية الطبية والتمريض بس — البند ده بالسعر الكامل.';return out;
+  }
+  /* جوّه إقامة داخلي: التحاليل والأشعة والأدوية والمستلزمات بالسعر الكامل */
+  if(o.inpatientCtx&&!(kind==='inpatient'&&cfg.inpatOk.some(x=>item.indexOf(x)>=0))){
+    out.reason='جوّه الإقامة الداخلي التحمل على الغرفة والرعاية والتمريض بس — البند ده بالسعر الكامل.';return out;
+  }
+  if(kind==='icu'||kind==='nursery'||kind==='or'){
+    const deal=o.deal||(s.shieldDeal||[]).find(x=>+x.ben===+b.id&&!x.canceled&&String(x.kind)===kind&&String(x.status||'')==='approved');
+    if(!deal){out.reason='العناية المركزة والحضانة والعمليات مش داخلة تلقائيًا — لازم اتفاق خاص معتمد بالمبلغ وآلية السداد.';return out}
+    pct=+deal.pct||pct;
+  }
+  if(kind==='clinic'){
+    const month=String(o.date||TODAY()).slice(0,7);
+    const used=shieldClinicsInMonth(s,b,month);
+    if(used+1>+cfg.clinicCap)  {out.reason='عدّى الحد: '+cfg.clinicCap+' كشوف خارجية في الشهر — الكشف ده بالسعر الكامل.';return out}
+  }
+  if(kind==='inpatient'&&!o.emergency){
+    const start=shieldYearStart(b);
+    if(start){const days=Math.round((new Date(TODAY()+'T00:00:00')-new Date(start+'T00:00:00'))/86400000);
+      if(days<+cfg.waitDays){out.reason='انتظار '+cfg.waitDays+' يوم للدخول الداخلي غير الطارئ — باقي '+(cfg.waitDays-days)+' يوم.';return out}}
+  }
+  const gross=r2(value*pct/100);
+  const left=shieldLeft(s,b);
+  const hospShare=r2(Math.min(gross,left));
+  out.pct=pct;
+  out.hospShare=hospShare;
+  out.patientShare=r2(value-hospShare);
+  out.ok=hospShare>0;
+  if(gross>left)out.reason='الوعاء ما كفاش: المتاح '+num(left)+' ج من '+num(gross)+' ج — الفرق على المريض، والخدمة مستمرة.';
+  return out;
+}
+/* تسجيل مستفيد جديد — «في انتظار السداد» */
+function shieldRegister(s,o){
+  o=o||{};
+  const age=o.age!=null?+o.age:shieldAgeAt(o.birth,o.joined||TODAY());
+  const lvl=shieldLevelOf(age,!!o.chronic);
+  const b={id:nid(s,'shieldBen'),patient:+o.patient||0,org:String(o.org||'').trim(),name:String(o.name||'').trim(),
+    level:lvl,price:shieldPriceOf(s,lvl),chronic:o.chronic?1:0,doc:String(o.doc||''),
+    joined:o.joined||TODAY(),ageAtJoin:age,status:'pending',pool:shieldCfg(s).pool,used:0,
+    by:(curUser()||{}).name||(curUser()||{}).u||'',created:Date.now()};
+  s.shieldBen=s.shieldBen||[];s.shieldBen.push(b);
+  return b;
+}
+/* التفعيل: لازم دفعة اشتراك مسجلة + اعتماد المدير */
+function shieldActivate(s,id,o){
+  o=o||{};const b=(s.shieldBen||[]).find(x=>+x.id===+id);if(!b)return {ok:false,msg:'المستفيد مش موجود'};
+  const paid=r2((s.shieldPays||[]).filter(p=>+p.ben===+b.id&&!p.canceled).reduce((t,p)=>t+(+p.amt||0),0));
+  if(paid<(+b.price||0)-0.01)return {ok:false,msg:'مفيش سداد كامل لاشتراك الجمعية ('+num(paid)+' من '+num(b.price)+' ج).'};
+  if(!o.approveBy)return {ok:false,msg:'محتاج اعتماد المدير قبل التفعيل.'};
+  b.status='active';b.activatedAt=o.date||TODAY();b.approvedBy=o.approveBy;b.activatedBy=o.by||'';
+  b.pool=+b.pool||shieldCfg(s).pool;
+  return {ok:true,msg:'اتفعّلت العضوية — ١٢ شهر من '+fdate(b.activatedAt)};
+}
+/* تسجيل استخدام خدمة على الوعاء */
+function shieldUseAdd(s,b,o){
+  const c=shieldCalc(s,b,o);
+  if(!c.ok)return c;
+  s.shieldUse=s.shieldUse||[];
+  s.shieldUse.push({id:nid(s,'shieldUse'),ben:+b.id,patient:+b.patient,date:o.date||TODAY(),
+    kind:c.kind,item:c.item,value:c.value,pct:c.pct,patientShare:c.patientShare,hospShare:c.hospShare,
+    qty:+o.qty||1,invoice:+o.invoice||0,by:(curUser()||{}).name||'',note:String(o.note||'')});
+  return c;
+}
+
+/* ===== 0.201: شاشات درع النحاس (العضويات) =====
+   ملاحظة للرجوع: شاشات العضويات القديمة (VContracts وما يتبعها) متسابة في الكود
+   وبياناتها متسابة في الجداول (ctTypes/subs/ctTerms) — مش مستخدمة ومش بتتمسح. */
+function VShield(){
+  const s=store();s.shieldBen=s.shieldBen||[];s.shieldUse=s.shieldUse||[];
+  const B=s.shieldBen.filter(b=>!b.canceled);
+  const cnt=k=>B.filter(b=>shieldState(s,b).k===k).length;
+  const usedT=r2(B.reduce((t,b)=>t+shieldUsed(s,b),0));
+  let h='<div class=mtop><h3>'+ICO.shield+' درع النحاس — المسؤولية المجتمعية</h3>'
+   +(canAct('ctAdd')||isAdmin()?'<button class=add onclick="go(\'shield-new\')">➕ مستفيد جديد</button>':'')+'</div>';
+  h+='<div class=cards>'
+   +'<div class=card><small>مستفيدين نشطين</small>'+scTag('حاليًا')+'<b>'+cnt('active')+'</b></div>'
+   +'<div class=card><small>في انتظار السداد</small>'+scTag('حاليًا')+'<b class="'+(cnt('pending')?'over':'')+'">'+cnt('pending')+'</b></div>'
+   +'<div class=card><small>الوعاء خلص</small>'+scTag('السنة')+'<b>'+cnt('exhausted')+'</b></div>'
+   +'<div class=card><small>مساهمة المستشفى</small>'+scTag('السنة')+'<b>'+num(usedT)+' ج</b></div></div>';
+  h+=fltBar('shield','بحث باسم المستفيد أو الجمعية أو رقم الملف');
+  const L=B.filter(b=>{const p=pat(s,b.patient)||{};return fltHit('shield',[p.name,p.no,b.org,shieldLevelTxt(b.level)])});
+  h+='<div class=sec><h3>المستفيدين ('+L.length+')</h3>'
+   +(L.length?'<table class="ptbl cards"><tr class=hrow><th>المستفيد</th><th>المستوى</th><th>الجمعية</th><th>الوعاء</th><th>المتبقي</th><th>الحالة</th><th></th></tr>'
+     +L.slice(0,listLim('shield')).map(b=>{const p=pat(s,b.patient)||{},st=shieldState(s,b),left=shieldLeft(s,b),pool=+b.pool||shieldCfg(s).pool;
+       const pc=pool?Math.round((pool-left)/pool*100):0;
+       return '<tr><td data-l="المستفيد"><b>'+esc(p.name||'—')+'</b><br><small>ملف '+esc(p.no||'')+'</small></td>'
+        +'<td data-l="المستوى">'+esc(shieldLevelTxt(b.level))+'<br><small>'+num(b.price||0)+' ج</small></td>'
+        +'<td data-l="الجمعية"><small>'+esc(b.org||'—')+'</small></td>'
+        +'<td data-l="الوعاء"><div class=poolbar><i style="width:'+pc+'%"></i></div><small>'+num(pool-left)+' من '+num(pool)+'</small></td>'
+        +'<td data-l="المتبقي"><b>'+num(left)+' ج</b></td>'
+        +'<td data-l="الحالة"><span class="tag '+(st.cls==='ok'?'':'off')+'">'+esc(st.t)+'</span></td>'
+        +'<td data-l=""><button class="add sm" onclick="go(\'shield-'+b.id+'\')">فتح</button></td></tr>'}).join('')+'</table>'+moreBtn('shield',L.length)
+    :'<p class=hint>مفيش مستفيدين مسجلين. سجّل مستفيد جديد من فوق.</p>')+'</div>';
+  h+='<div class="panel noprint"><button class="add sm grey" onclick="go(\'shield-cfg\')">⚙ إعدادات درع النحاس</button> '
+   +'<button class="add sm grey" onclick="shieldStatement()">🖨 كشف حساب الجمعية A4</button></div>';
+  return h;
+}
+function VShieldCard(id){
+  const s=store(),b=(s.shieldBen||[]).find(x=>+x.id===+id);
+  if(!b)return '<p class=hint>المستفيد مش موجود.</p>';
+  const p=pat(s,b.patient)||{},st=shieldState(s,b),left=shieldLeft(s,b),pool=+b.pool||shieldCfg(s).pool;
+  const pc=pool?Math.round((pool-left)/pool*100):0;
+  const uses=(s.shieldUse||[]).filter(u=>+u.ben===+b.id&&!u.canceled).sort((a,c)=>String(c.date).localeCompare(String(a.date)));
+  const deals=shieldDeals(s,b);
+  let h='<div class=crumb><a href="#" onclick="go(\'ct\');return false">← درع النحاس</a></div>';
+  h+='<div class="panel"><div class=row><span><b>'+esc(p.name||b.name||'—')+'</b> · ملف '+esc(p.no||'')+'</span>'
+   +'<span class="tag '+(st.cls==='ok'?'':'off')+'">'+esc(st.t)+'</span></div>'
+   +'<div class=hint>'+esc(st.hint)+'</div>'
+   +'<div class=row><span>المستوى</span><b>'+esc(shieldLevelTxt(b.level))+' — '+num(b.price||0)+' ج</b></div>'
+   +'<div class=row><span>الجمعية</span><b>'+esc(b.org||'—')+'</b></div>'
+   +'<div class=row><span>السن وقت التسجيل</span><b>'+(b.ageAtJoin!=null?num(b.ageAtJoin)+' سنة':'—')+(b.chronic?' · مرض مزمن':'')+'</b></div>'
+   +'<div class=row><span>تاريخ التسجيل</span><b>'+fdate(b.joined)+'</b></div>'
+   +(b.activatedAt?'<div class=row><span>التفعيل</span><b>'+fdate(b.activatedAt)+' — ينتهي '+fdate(shieldYearEnd(b))+'</b></div>':'')
+   +'<div class=row><span>الوعاء</span><b>'+num(left)+' ج متبقي من '+num(pool)+'</b></div>'
+   +'<div class=poolbar><i style="width:'+pc+'%"></i></div>'
+   +(b.doc?'<div class=hint>تقرير المرض المزمن: <b>'+esc(b.doc)+'</b></div>':'')+'</div>';
+  h+='<div class="panel noprint"><div class=fbtns>'
+   +(st.k==='pending'?'<button class="add" onclick="shieldPayUI('+b.id+')">💵 تسجيل دفعة الجمعية</button> ':'')
+   +(st.k==='pending'?'<button class="add grey" onclick="shieldApproveUI('+b.id+')">✅ اعتماد المدير والتفعيل</button> ':'')
+   +(st.k==='active'?'<button class="add" onclick="shieldUseUI('+b.id+')">➕ تسجيل خدمة</button> ':'')
+   +'<button class="add grey" onclick="shieldDealUI('+b.id+')">🤝 اتفاق خاص</button> '
+   +'<button class="add grey" onclick="shieldStatement('+b.id+')">🖨 كشف حساب</button>'
+   +'</div></div>';
+  h+='<div class=sec><h3>الخدمات ('+uses.length+')</h3>'
+   +(uses.length?'<table class=ptbl><tr><th>التاريخ</th><th>الخدمة</th><th>القيمة</th><th>النسبة</th><th>تحمّل المستفيد</th><th>مساهمة المستشفى</th></tr>'
+     +uses.slice(0,60).map(u=>'<tr><td>'+fdate(u.date)+'</td><td>'+esc(u.item)+'</td><td>'+num(u.value)+'</td>'
+      +'<td>'+(u.pct?num(u.pct)+'%':'—')+'</td><td>'+num(u.patientShare)+'</td><td><b>'+num(u.hospShare)+'</b></td></tr>').join('')+'</table>'
+    :'<p class=hint>مفيش خدمات مسجلة.</p>')+'</div>';
+  h+='<div class=sec><h3>الاتفاقات الخاصة ('+deals.length+')</h3>'
+   +(deals.length?deals.map(d=>'<div class=invrow><span class=no>'+esc(d.kindTxt||d.kind)+'</span><span class=m><b>'+num(d.amt||0)+' ج</b> — مساهمة '+num(d.pct||0)+'%<br><small>'+esc(d.payBy||'')+' · '+fdate(d.date)+'</small></span><span class="tag '+(d.status==='approved'?'':'off')+'">'+(d.status==='approved'?'معتمد':'معلق')+'</span></div>').join(''):'<p class=hint>مفيش اتفاقات.</p>')+'</div>';
+  return h;
+}
+
+/* ===== 0.201: إجراءات درع النحاس ===== */
+window.shieldPayUI=async id=>{const s=store(),b=(s.shieldBen||[]).find(x=>+x.id===+id);if(!b)return;
+  const amt=await prompt2('مبلغ دفعة اشتراك الجمعية ('+num(b.price||0)+' ج)',String(Math.max(0,r2((+b.price||0)-0))));
+  if(amt==null)return;const v=r2(amt);if(!(v>0))return warn('مبلغ غير صحيح','دفعة الجمعية');
+  s.shieldPays=s.shieldPays||[];
+  s.shieldPays.push({id:nid(s,'shieldPays'),ben:+b.id,patient:+b.patient,amt:v,date:TODAY(),at:NOWT(),
+    by:(curUser()||{}).name||(curUser()||{}).u||''});
+  AUD('add','درع النحاس',b.id,'دفعة اشتراك جمعية '+num(v)+' ج — '+((pat(s,b.patient)||{}).name||''));
+  save(s);render();toast('اتسجلت دفعة '+num(v)+' ج — التفعيل محتاج اعتماد المدير')};
+window.shieldApproveUI=async id=>{const s=store(),b=(s.shieldBen||[]).find(x=>+x.id===+id);if(!b)return;
+  if(!isAdmin())return warn('التفعيل محتاج اعتماد المدير','اعتماد');
+  const paid=r2((s.shieldPays||[]).filter(p=>+p.ben===+b.id&&!p.canceled).reduce((t,p)=>t+(+p.amt||0),0));
+  if(paid<(+b.price||0)-0.01)return warn('مفيش سداد كامل: '+num(paid)+' من '+num(b.price)+' ج','اعتماد مرفوض');
+  if(!(await ask('تفعيل عضوية درع النحاس لـ <b>'+esc((pat(s,b.patient)||{}).name||'')+'</b><br>'
+    +'المستوى: '+esc(shieldLevelTxt(b.level))+' — الوعاء '+num(+b.pool||shieldCfg(s).pool)+' ج لمدة ١٢ شهر.<br>'
+    +'بعد التفعيل التحمل بيتطبق تلقائي على الخدمات.','اعتماد التفعيل','فعّل العضوية')))return;
+  const r=shieldActivate(s,b.id,{approveBy:(curUser()||{}).name||(curUser()||{}).u||'',by:(curUser()||{}).name||''});
+  if(!r.ok)return warn(r.msg,'التفعيل');
+  AUD('edit','درع النحاس',b.id,'تفعيل عضوية — '+((pat(s,b.patient)||{}).name||''));
+  save(s);render();toast(r.msg)};
+window.shieldUseUI=async id=>{const s=store(),b=(s.shieldBen||[]).find(x=>+x.id===+id);if(!b)return;
+  const item=await prompt2('اسم الخدمة (زي ما هي في القايمة)','');
+  if(!item)return;
+  const val=await prompt2('قيمة الخدمة بالجنيه','0');
+  if(val==null)return;
+  const kind=shieldKindOf(s,item,'');
+  const c=shieldCalc(s,b,{kind:kind,item:item,value:val,date:TODAY()});
+  const msg='<div style="text-align:start">'
+    +'<div class=row><span>نوع الخدمة</span><b>'+esc(kind||'غير معروف')+'</b></div>'
+    +'<div class=row><span>قيمة الخدمة</span><b>'+num(c.value)+' ج</b></div>'
+    +'<div class=row><span>نسبة التحمل</span><b>'+(c.pct?num(c.pct)+'%':'—')+'</b></div>'
+    +'<div class=row><span>مساهمة المستشفى</span><b>'+num(c.hospShare)+' ج</b></div>'
+    +'<div class=row><span>تحمّل المستفيد</span><b>'+num(c.patientShare)+' ج</b></div>'
+    +(c.reason?'<div class=hint style="color:#B45309;margin-top:6px">'+esc(c.reason)+'</div>':'')+'</div>';
+  if(!(await ask(msg,c.ok?'تسجيل خدمة على الوعاء':'الخدمة بالسعر الكامل',c.ok?'سجّل':'تمام')))return;
+  if(c.ok){shieldUseAdd(s,b,{kind:kind,item:item,value:val,date:TODAY()});AUD('add','درع النحاس',b.id,'خدمة '+item+' — مساهمة '+num(c.hospShare)+' ج');save(s);render();toast('اتسجلت — مساهمة المستشفى '+num(c.hospShare)+' ج')}
+  else toast('اتسجلت بالسعر الكامل'+(c.reason?' — '+c.reason:''))};
+window.shieldDealUI=async id=>{const s=store(),b=(s.shieldBen||[]).find(x=>+x.id===+id);if(!b)return;
+  const kinds=[['icu','عناية مركزة'],['nursery','حضانة'],['or','عمليات']];
+  const kt=await prompt2('نوع الاتفاق: icu = عناية · nursery = حضانة · or = عمليات','icu');
+  if(!kt)return;
+  const k=kinds.find(x=>x[0]===String(kt).trim())[0];if(!k)return warn('نوع غير معروف','اتفاق خاص');
+  const amt=await prompt2('مبلغ الالتزام المتفق عليه','0');if(amt==null)return;
+  const pct=await prompt2('نسبة مساهمة المستشفى في الاتفاق (٪)','0');if(pct==null)return;
+  const payBy=await prompt2('آلية السداد (مثال: على ٣ أقساط / بعد التحصيل)','');
+  s.shieldDeal=s.shieldDeal||[];
+  s.shieldDeal.push({id:nid(s,'shieldDeal'),ben:+b.id,patient:+b.patient,kind:k,kindTxt:(kinds.find(x=>x[0]===k)||[])[1],
+    amt:r2(amt),pct:+pct||0,payBy:String(payBy||''),date:TODAY(),status:isAdmin()?'approved':'pending',
+    by:(curUser()||{}).name||'',approvedBy:isAdmin()?((curUser()||{}).name||''):''});
+  AUD('add','درع النحاس',b.id,'اتفاق خاص '+k+' — '+num(amt)+' ج');
+  save(s);render();toast(isAdmin()?'اتسجل الاتفاق واعتُمد':'اتسجل الاتفاق — محتاج اعتماد المدير')};
+window.shieldStatement=benId=>{
+  const s=store(),cfg=shieldCfg(s);
+  const list=(s.shieldBen||[]).filter(b=>!b.canceled&&(!benId||+b.id===+benId));
+  const rows=[];let tV=0,tP=0,tH=0;
+  list.forEach(b=>{const p=pat(s,b.patient)||{};
+    (s.shieldUse||[]).filter(u=>+u.ben===+b.id&&!u.canceled).sort((a,c)=>String(a.date).localeCompare(String(c.date)))
+     .forEach(u=>{tV=r2(tV+u.value);tP=r2(tP+u.patientShare);tH=r2(tH+u.hospShare);
+       rows.push([fdate(u.date),p.name||'',esc(u.item),num(u.value),num(u.patientShare),num(u.hospShare)])})});
+  const doc=PRINT.doc({meta:['كشف حساب درع النحاس'+(benId?' — '+((pat(s,(list[0]||{}).patient)||{}).name||''):''),'التاريخ : '+fdate(TODAY())],
+    body:PRINT.tbl([{t:'التاريخ',w:'14%'},{t:'المستفيد',w:'22%'},{t:'الخدمة',w:'28%'},{t:'القيمة'},{t:'تحمّل المستفيد'},{t:'مساهمة المستشفى'}],
+      rows.length?rows:[['—','—','لا توجد خدمات','0','0','0']]),
+    totals:[{k:'إجمالي الخدمات',v:tV},{k:'إجمالي تحمّل المستفيدين',v:tP},{k:'إجمالي مساهمة المستشفى',v:tH,grand:true}],
+    note:'درع النحاس — برنامج المسؤولية المجتمعية · الوعاء '+num(cfg.pool)+' ج لكل مستفيد سنويًا ولا يُرحّل.'});
+  try{window.__invDocs=window.__invDocs||{};window.__invDocs['shield'+(benId||'all')]=doc}catch(e){}
+  accPrint(doc,'كشف حساب درع النحاس')};
+
+/* ===== 0.201: تسجيل مستفيد جديد + إعدادات درع النحاس ===== */
+function VShieldNew(){
+  const s=store();
+  const pats=(s.patients||[]).filter(p=>!p.deleted).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));
+  let h='<div class=crumb><a href="#" onclick="go(\'ct\');return false">← درع النحاس</a></div>';
+  h+='<form class=fcard onsubmit="shieldSave(event)"><h3>مستفيد درع النحاس</h3>'
+   +'<div class=fg-h>بيانات المستفيد</div><div class=fgrid>'
+   +'<label>المريض<select name=patient required><option value="" selected disabled>اختر المريض…</option>'
+   +pats.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — ملف '+esc(p.no||'')+'</option>').join('')+'</select></label>'
+   +'<label>الجمعية / الجهة<input name=org placeholder="مثال: جمعية درع النحاس" required></label>'
+   +'<label>تاريخ التسجيل<input name=joined type=date value="'+TODAY()+'"></label>'
+   +'<label>مرض مزمن؟<select name=chronic onchange="shieldChron(this.value)"><option value="">لا</option><option value="1">نعم — بتقرير طبي معتمد</option></select></label>'
+   +'<label id=shdocw style="display:none">اسم/رقم التقرير الطبي<input name=doc placeholder="رقم التقرير أو اسم الملف"></label>'
+   +'</div>'
+   +'<div class=hint style="margin-top:8px">المستوى بيتحدد أوتوماتيك من السن وقت التسجيل والمرض المزمن: أقل من ٥٥ = ٥٠٠ ج · أقل من ٥٥ ومزمن = ٧٥٠ ج · ٥٥ أو أكثر = ١٠٠٠ ج. العمر المعتمد مبيتغيرش بعد التسجيل.</div>'
+   +'<div class=fbtns><button class=add type=submit>تسجيل — في انتظار السداد</button>'
+   +'<button class="add grey" type=button onclick="go(\'ct\')">رجوع</button></div></form>';
+  return h;
+}
+window.shieldChron=v=>{const w=document.getElementById('shdocw');if(w)w.style.display=v==='1'?'':'none'};
+window.shieldSave=ev=>{ev.preventDefault();
+  const f=Object.fromEntries(new FormData(ev.target)),s=store();
+  const pid=+f.patient||0;if(!pid)return warn('اختر المريض','المستفيد');
+  const p=pat(s,pid)||{};
+  const age=shieldAgeAt(p.birth,f.joined||TODAY());
+  if(age==null)return warn('تاريخ ميلاد المريض مش مسجل — سجّله الأول عشان المستوى يتحسب صح.','السن مطلوب');
+  if(String(f.chronic)==='1'&&!String(f.doc||'').trim())return warn('المرض المزمن لازم تقرير طبي معتمد — اكتب رقم التقرير أو اسم الملف.','تقرير مطلوب');
+  const b=shieldRegister(s,{patient:pid,org:f.org,chronic:String(f.chronic)==='1',doc:f.doc,
+    birth:p.birth,joined:f.joined||TODAY(),name:p.name});
+  AUD('add','درع النحاس',b.id,'تسجيل مستفيد '+p.name+' — مستوى '+shieldLevelTxt(b.level)+' ('+num(b.price)+' ج)');
+  save(s);toast('اتسجل — في انتظار سداد اشتراك الجمعية');go('shield-'+b.id)};
+function VShieldCfg(){
+  const s=store(),c=shieldCfg(s);
+  let h='<div class=crumb><a href="#" onclick="go(\'ct\');return false">← درع النحاس</a></div>';
+  h+='<form class=fcard onsubmit="shieldCfgSave(event)"><h3>⚙ إعدادات درع النحاس</h3>'
+   +'<div class=fg-h>الوعاء والحدود</div><div class=fgrid>'
+   +'<label>وعاء المستفيد السنوي (ج)<input name=pool type=number step=0.01 value="'+c.pool+'"></label>'
+   +'<label>أقصى كشوف خارجية في الشهر<input name=clinicCap type=number value="'+c.clinicCap+'"></label>'
+   +'<label>انتظار الدخول الداخلي (يوم)<input name=waitDays type=number value="'+c.waitDays+'"></label>'
+   +'</div><div class=fg-h>نسب التحمل ٪</div><div class=fgrid>'
+   +[['clinic','عيادات خارجية'],['lab','تحاليل'],['rad','أشعة'],['er','طوارئ'],['dental','أسنان (المشمول فقط)'],['inpatient','داخلي — غرفة ورعاية']]
+     .map(([k,t])=>'<label>'+t+'<input name=p_'+k+' type=number value="'+(+c.pct[k]||0)+'"></label>').join('')
+   +'</div><div class=fg-h>أسعار الاشتراك (ج)</div><div class=fgrid>'
+   +'<label>أقل من ٥٥ سنة<input name=l_lt55 type=number value="'+(+c.levels.lt55||0)+'"></label>'
+   +'<label>أقل من ٥٥ ومزمن<input name=l_lt55c type=number value="'+(+c.levels.lt55c||0)+'"></label>'
+   +'<label>٥٥ أو أكثر<input name=l_ge55 type=number value="'+(+c.levels.ge55||0)+'"></label>'
+   +'</div><div class=hint style="margin-top:8px">أي تعديل في النسب أو الحدود بيتسجل باسمك وتاريخه، ومش بيطبق على مستفيد موجود إلا بعد اعتماد المدير.</div>'
+   +'<div class=fbtns><button class=add type=submit>حفظ الإعدادات</button>'
+   +'<button class="add grey" type=button onclick="go(\'ct\')">رجوع</button></div></form>';
+  return h;
+}
+window.shieldCfgSave=async ev=>{ev.preventDefault();
+  if(!isAdmin())return warn('تعديل النسب والحدود للمدير بس','إعدادات درع النحاس');
+  const f=Object.fromEntries(new FormData(ev.target)),s=store();
+  if(!(await ask('حفظ تعديل إعدادات درع النحاس؟ التعديل بيتسجل باسمك في سجل التعديلات.','تأكيد التعديل','احفظ')))return;
+  s.cfg=s.cfg||{};
+  s.cfg.shield={pool:r2(f.pool),clinicCap:+f.clinicCap||2,waitDays:+f.waitDays||30,
+    pct:{clinic:+f.p_clinic||0,lab:+f.p_lab||0,rad:+f.p_rad||0,er:+f.p_er||0,dental:+f.p_dental||0,inpatient:+f.p_inpatient||0},
+    levels:{lt55:r2(f.l_lt55),lt55c:r2(f.l_lt55c),ge55:r2(f.l_ge55)}};
+  AUD('edit','درع النحاس',0,'تعديل إعدادات درع النحاس — وعاء '+num(f.pool)+' ج');
+  save(s);toast('اتحفظت الإعدادات');go('ct')};
+
+/* ===== 0.201: ربط درع النحاس بالفاتورة =====
+   بيحسب التحمل على كل بند حسب نوعه، ويوقف النسبة لو الوعاء خلص أو الحد الشهري عدّى،
+   ويكتب السبب بالعربي. المساهمة بتتسجل كمصروف مسؤولية مجتمعية على وعاء المستفيد. */
+function shieldBenOf(s,pid){return (s.shieldBen||[]).find(b=>!b.canceled&&+b.patient===+pid&&String(b.status||'')!=='canceled')||null}
+function shieldApplyToInvoice(s,v){
+  const b=shieldBenOf(s,v.patient);
+  v.shield=null;v.shieldShare=0;
+  if(!b)return null;
+  /* ممنوع الجمع مع التأمين أو الخصم — بيطبق واحد بس (الأعلى) إلا بموافقة المدير */
+  const _ins=+v.compShare||0,_disc=r2((+v.disc||0)+(+v.ctDisc||0));
+  const _mgr=!!(v.shieldMgrOk);
+  if((_ins>0||_disc>0)&&!_mgr){
+    v.shield={ben:b.id,blocked:true,reason:'مفيش جمع بين درع النحاس و'+( _ins>0?'التأمين':'خصم')+' على نفس الخدمة — لازم موافقة المدير مع سبب.'};
+    return v.shield;
+  }
+  const st=shieldState(s,b);
+  if(st.k!=='active'){v.shield={ben:b.id,blocked:true,reason:st.t+' — '+st.hint};return v.shield}
+  const _inpat=!!(s.admissions||[]).some(a=>+a.patient===+v.patient&&a.status==='active');
+  const lines=[];let tot=r2(0),patSum=r2(0);
+  const _work={};
+  (v.items||[]).forEach(it=>{
+    const kind=shieldKindOf(s,it.name,'');
+    const val=r2((+it.price||0)*(+it.qty||1));
+    if(!kind||!(val>0)){lines.push({name:it.name,value:val,pct:0,hospShare:0,patientShare:val,reason:''});return}
+    /* الوعاء بيتحسب تراكمي جوه الفاتورة نفسها */
+    const tmp=Object.assign({},b);
+    const c=shieldCalc(s,tmp,{kind:kind,item:it.name,value:val,date:v.date||TODAY(),
+      inpatientCtx:_inpat,emergency:!!v.erVisit,discount:_disc,managerOk:_mgr});
+    const share=c.ok?c.hospShare:0;
+    tot=r2(tot+share);patSum=r2(patSum+(val-share));
+    lines.push({name:it.name,kind:kind,value:val,pct:c.pct||0,hospShare:share,patientShare:r2(val-share),reason:c.reason||''});
+  });
+  const left=shieldLeft(s,b);
+  if(tot>left){/* الوعاء ما كفاش — بنوزع المتاح على البنود بالترتيب */
+    let rem=left;
+    lines.forEach(l=>{if(l.hospShare>0){const take=r2(Math.min(l.hospShare,rem));rem=r2(rem-take);
+      l.patientShare=r2(l.patientShare+(l.hospShare-take));l.hospShare=take;
+      if(take<l.hospShare)l.reason='الوعاء ما كفاش — الفرق على المريض';}});
+    tot=left;patSum=r2(r2(invSub(v))-tot);
+  }
+  v.shieldShare=r2(tot);
+  v.shield={ben:b.id,org:b.org,lines:lines,hospShare:r2(tot),patientShare:patSum,
+    left:left,blocked:false,reason:''};
+  return v.shield;
+}
+/* تسجيل الاستخدام على الوعاء بعد حفظ الفاتورة (مرة واحدة لكل فاتورة) */
+function shieldCommitInvoice(s,v){
+  if(!v||!v.shield||v.shield.blocked)return;
+  s.shieldUse=(s.shieldUse||[]).filter(u=>+u.invoice!==+v.id);
+  (v.shield.lines||[]).forEach(l=>{
+    if(!(l.hospShare>0))return;
+    s.shieldUse.push({id:nid(s,'shieldUse'),ben:+v.shield.ben,patient:+v.patient,date:v.date||TODAY(),
+      kind:l.kind||'',item:l.name,value:l.value,pct:l.pct,patientShare:l.patientShare,hospShare:l.hospShare,
+      qty:1,invoice:+v.id,by:(curUser()||{}).name||'',note:'فاتورة '+String(v.no||'')});
+  });
+  /* مساهمة المستشفى = مصروف مسؤولية مجتمعية على وعاء المستفيد */
+  if(+v.shieldShare>0){
+    s.expenses=(s.expenses||[]).filter(e=>String(e.shieldInv||'')!==String(v.id));
+    s.expenses.push({id:nid(s,'expenses'),date:v.date||TODAY(),at:NOWT(),
+      t:'مساهمة درع النحاس — فاتورة '+String(v.no||''),amt:r2(v.shieldShare),
+      cat:0,cc:0,by:(curUser()||{}).name||'',shieldInv:+v.id,shieldBen:+v.shield.ben,kind:'shield'});
+  }
+}

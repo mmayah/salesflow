@@ -773,6 +773,11 @@ const isDev = u => !!u && (u.role === 'dev');
    المدير بيشوف ويكتب كل حاجة. غيره بيتفلتر له الحالة قبل ما تنزل الجهاز،
    وأي كتابة لمجموعة مش من حقه بترجع 403. */
 const COLL_PAGES = {
+  /* 0.201: درع النحاس (المسؤولية المجتمعية) */
+  shieldBen: ['ct', 'patients'],
+  shieldUse: ['ct', 'accounts', 'reports'],
+  shieldDeal: ['ct', 'accounts'],
+  shieldPays: ['ct', 'accounts'],
   /* 0.36.91: مجموعات كانت بتتحفظ محليًا ومش معروفة للسيرفر (كانت بتترفض أو متتزامنش) */
   prepays: ['patients', 'invoices', 'accounts', 'reports'],
   purInv: ['materials', 'stock', 'accounts', 'reports'],
