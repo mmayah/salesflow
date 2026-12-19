@@ -1445,16 +1445,16 @@ function VER(){const s=store(),_op=x=>(x.status==='waiting'||x.status==='in'||x.
  const list=(s.er||[]).slice().sort((a,b)=>_op(a)-_op(b)||_k(b).localeCompare(_k(a)))
   .filter(c=>fltHit('er',[c.name,c.no,c.complaint,(pat(s,c.patient)||{}).name,(pat(s,c.patient)||{}).no]));
  const open=openEr(s);
- let h='<div class=mtop><h3>🚑 الطوارئ</h3>'+(canAct('erIntake')?'<button class=add onclick="go(\'er-new\')">➕ حالة جديدة</button>':'')+'</div>';
+ let h='<div class=mtop><h3>'+ICO.er+' الطوارئ</h3>'+(canAct('erIntake')?'<button class=add onclick="go(\'er-new\')">➕ حالة جديدة</button>':'')+'</div>';
  h+='<div class=cards><div class=card><small>حالات مفتوحة</small><b>'+open.length+'</b></div>'
   +'<div class=card><small>حالات اليوم</small><b>'+list.filter(x=>x.date===TODAY()).length+'</b></div></div>';
  h+=fltBar('er','بحث بالاسم أو رقم الحالة أو الشكوى');
  h+='<div class=sec><h3>الحالات</h3>';
- h+=list.length?'<table class=ptbl><tr><th>رقم</th><th>الاسم</th><th>الشكوى</th><th>التصنيف</th><th>الوقت</th><th>الحالة</th><th></th></tr>'
-  +list.slice(0,listLim('er')).map(c=>'<tr><td>'+esc(c.no)+'</td><td><b>'+esc(c.name)+'</b>'+(c.patient?' <small class=hint>ملف</small>':'')+'</td>'
-   +'<td><small>'+esc(c.complaint||'—')+'</small></td><td class='+triageCls(c.triage)+'>'+esc((TRIAGE[c.triage]||'').split(' ')[0])+'</td>'
-   +'<td>'+esc(c.arrived||'')+' '+ageBadge(c.date)+'</td><td>'+(c.status==='waiting'?'في الانتظار':(c.status==='to_clinic'?'محوّل إلى العيادة':(c.status==='admitted'?'تم التنويم':'تم')))+'</td>'
-   +'<td><button class="add sm" onclick="go(\'er-'+c.id+'\')">عرض</button></td></tr>').join('')+'</table>'+moreBtn('er',list.length)
+ h+=list.length?'<table class="ptbl cards"><tr class=hrow><th>رقم</th><th>الاسم</th><th>الشكوى</th><th>التصنيف</th><th>الوقت</th><th>الحالة</th><th></th></tr>'
+  +list.slice(0,listLim('er')).map(c=>'<tr><td data-l="رقم">'+esc(c.no)+'</td><td data-l="الاسم"><b>'+esc(c.name)+'</b>'+(c.patient?' <small class=hint>ملف</small>':'')+'</td>'
+   +'<td data-l="الشكوى" class=hide-mob><small>'+esc(c.complaint||'—')+'</small></td><td data-l="التصنيف" class="hide-mob '+triageCls(c.triage)+'">'+esc((TRIAGE[c.triage]||'').split(' ')[0])+'</td>'
+   +'<td data-l="الوقت">'+esc(c.arrived||'')+' '+ageBadge(c.date)+'</td><td data-l="الحالة">'+(c.status==='waiting'?'في الانتظار':(c.status==='to_clinic'?'محوّل إلى العيادة':(c.status==='admitted'?'تم التنويم':'تم')))+'</td>'
+   +'<td data-l=""><button class="add sm" onclick="go(\'er-'+c.id+'\')">عرض</button></td></tr>').join('')+'</table>'+moreBtn('er',list.length)
   :'<p class=hint>'+(fltQ('er')?'مفيش نتايج مطابقة للبحث «'+esc(fltGet('er').q)+'».':'لا توجد حالات طوارئ مسجلة.')+'</p>';
  h+='</div>';return h}
 
@@ -1529,7 +1529,7 @@ window.erClose=async id=>{const s=store(),c=(s.er||[]).find(x=>x.id===id);if(!c)
 /* ===== غرفة العمليات ===== */
 function VOR(){const s=store();orSeed(s);
  const tab=window.orTab||'list';
- let h='<div class=mtop><h3>🔪 غرفة العمليات</h3>'+(canAct('orBook')?'<button class=add onclick="PK.or.pid=0;go(\'or-new\')">➕ حجز عملية</button>':'')+'</div>';
+ let h='<div class=mtop><h3>'+ICO.or+' غرفة العمليات</h3>'+(canAct('orBook')?'<button class=add onclick="PK.or.pid=0;go(\'or-new\')">➕ حجز عملية</button>':'')+'</div>';
  h+='<div class="quick ortabs">'+[['list','📋 الجدول'],['cat','📚 قايمة العمليات والأسعار'],['dues','💰 مستحقات الأطباء'],['settle','🤝 تسويات الدكاترة'],['prod','📈 إنتاجية الدكاترة'],['rep','📊 تقارير العمليات']]
   .map(([k,t])=>'<button class="add sm '+(tab===k?'':'grey')+'" onclick="orTabSet(\''+k+'\')">'+t+'</button>').join(' ')+'</div>';
  if(tab==='cat')return h+VOrCatalog(s);
@@ -3002,7 +3002,7 @@ function VHr(){const s=store(),t=TODAY();
  const emps=(s.employees||[]).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'))
   .filter(x=>fltHit('hr',[x.name,x.job,x.code,x.no,x.phone,x.dept?deptName(s,x.dept):'']));
  const here=(s.att||[]).filter(a=>a.date===t&&a.status==='present').length;
- let h='<div class=mtop><h3>👥 الموظفين والحضور</h3>'
+ let h='<div class=mtop><h3>'+ICO.hr+' الموظفين والحضور</h3>'
   +(canAct('empEdit')?'<button class=add onclick="go(\'emp-new\')">➕ موظف جديد</button>':'')+'</div>';
  h+='<div class=cards><div class=card><small>موظفين</small><b>'+emps.length+'</b></div>'
   +'<div class=card><small>حاضر اليوم</small><b>'+here+'</b></div>'
@@ -8821,14 +8821,14 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
  let cards='<div class=card><small>مرضى اليوم</small>'+scTag('اليوم')+'<b>'+todays.length+'</b></div>'
   +'<div class=card><small>في الانتظار</small>'+scTag('مفتوح حاليًا')+'<b>'+waiting.length+'</b></div>';
  if(canMoney){
-  cards+='<div class=card><small>فواتير اليوم</small>'+scTag('اليوم')+'<b>'+num(sales)+'</b><small class=hint>'+invToday.length+' فاتورة</small></div>'
-   +'<div class=card><small>تحصيل صافي اليوم</small>'+scTag('اليوم')+'<b>'+num(coll)+'</b><small class=hint>بعد الرد النقدي</small></div>'
+  cards+='<div class=card><small>فواتير اليوم</small>'+scTag('اليوم')+'<b>'+num(sales)+' ج</b><small class=hint>'+invToday.length+' فاتورة</small></div>'
+   +'<div class=card><small>تحصيل صافي اليوم</small>'+scTag('اليوم')+'<b>'+num(coll)+' ج</b><small class=hint>بعد الرد النقدي</small></div>'
    +'<div class=card><small>مصاريف نقدية اليوم</small>'+scTag('اليوم')+'<b class="'+(exp?'over':'')+'">'+num(exp)+'</b>'
     +(expCredit?'<small class=hint>+ مشتريات آجلة '+num(expCredit)+'</small>':'')+'</div>'
-   +'<div class=card><small>صافي الدرج</small>'+scTag('اليوم')+'<b>'+num(coll-exp)+'</b></div>'
-   +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b>'+num(dues)+'</b></div>'
+   +'<div class=card><small>صافي الدرج</small>'+scTag('اليوم')+'<b>'+num(coll-exp)+' ج</b></div>'
+   +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b>'+num(dues)+' ج</b></div>'
    +'<div class=card><small>غير مفوتر (خدمات على الحساب)</small><b>'+num(unbilledOf(s))+'</b><small class=hint>لسه ما اتعملهاش فاتورة</small></div>'
-   +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b>'+num(credit)+'</b></div>';
+   +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b>'+num(credit)+' ج</b></div>';
  } else {
   if(canPage('nursing')){
    const _dueOrders=(s.orders||[]).filter(o=>String(o.date||'')===t&&(o.status||'pending')==='pending').length;
@@ -10106,7 +10106,7 @@ function VInvoices(){const s=store();
  if(invSt==='paid')list=list.filter(v=>invDue(s,v)<=0);
  const tot=list.reduce((t,v)=>t+invTotal(v),0),due=list.reduce((t,v)=>t+invDue(s,v),0);
  let h='<div class=mtop><h3>🧾 الفواتير</h3>'+(canAct('invNew')?'<button class=add onclick="invDraft=null;invPid=null;go(\'inv-new\')">➕ فاتورة جديدة</button>':'')+'</div>';
- h+='<div class=filters><input placeholder="🔍 رقم الفاتورة أو اسم المريض أو رقم العضوية" value="'+esc(invQ)+'" oninput="invSearch(this.value)">'
+ h+='<div class=filters><input placeholder="🔍 رقم الفاتورة أو اسم المريض" value="'+esc(invQ)+'" oninput="invSearch(this.value)">'
   +'<select onchange="invSetMonth(this.value)">'+monthOpts(s,invMonth)+'</select>'
   +'<select onchange="invSetSt(this.value)"><option value="">الكل</option><option value="due" '+(invSt==='due'?'selected':'')+'>عليها باقي</option><option value="paid" '+(invSt==='paid'?'selected':'')+'>مدفوعة</option></select></div>';
  h+='<div class=cards><div class=card><small>عدد الفواتير</small><b>'+list.length+'</b></div>'
@@ -12368,7 +12368,7 @@ function VNursing(){const s=store(),act=activeAdm(s);
  const L=act.filter(a=>!nurDept||+a.dept===+nurDept)
   .filter(a=>{const _p=pat(s,a.patient)||{};return fltHit('nur',[_p.name,_p.no,a.bed,a.doctor,deptName(s,a.dept),bedName(s,a.bed)])});
  const late=L.filter(a=>vitalAgeH(a)>6),due=L.filter(a=>(a.meds||[]).some(m=>m.active!==false&&medDueToday(m)===0));
- let h='<div class=mtop><h3>🩺 التمريض</h3></div>';
+ let h='<div class=mtop><h3>'+ICO.heart+' التمريض</h3></div>';
  h+='<div class=cards><div class=card><small>منومين</small><b>'+L.length+'</b></div>'
   +'<div class=card><small>علامات متأخرة (+6 ساعات)</small><b>'+late.length+'</b></div>'
   +'<div class=card><small>أدوية مستحقة اليوم</small><b>'+due.length+'</b></div></div>';
@@ -14338,7 +14338,7 @@ function VLab(sec){const s=store();
  const _lq='lab'+sec;
  const _labP=o=>pat(s,o.patient)||{};
  if(fltQ(_lq))L=L.filter(o=>fltHit(_lq,[_labP(o).name,_labP(o).no,_labP(o).phone,o.no,o.test,o.tests]));
- let h='<div class=mtop><h3>'+(fixed==='rad'?'🩻 الأشعة':fixed==='lab'?'🧪 المعمل':'🧪 المعمل والأشعة')+'</h3>'
+ let h='<div class=mtop><h3>'+(fixed==='rad'?ICO.lab+' الأشعة':fixed==='lab'?ICO.lab+' المعمل':ICO.lab+' المعمل والأشعة')+'</h3>'
   +(canAct('orderAdd')?'<button class=add onclick="PK.ord.pid=0;go(\''+(fixed||'order')+'-new\')">➕ '+(fixed==='rad'?'طلب أشعة جديد':fixed==='lab'?'طلب تحاليل جديد':'طلب جديد')+'</button>':'')+'</div>';
  const _R=(fixed==='rad');
  h+='<div class=cards><div class=card><small>مطلوب</small><b>'+cnt('requested')+'</b></div>'
@@ -18641,13 +18641,13 @@ function VReception(){
  /* 0.200: نفس تعريف «مستني» اللي الجدول بيعرضه — الكارت والجدول من مصدر واحد */
  const isWait=a=>['','wait','booked','waiting','confirmed','scheduled','new'].indexOf(String(a.status||''))>=0;
  const waiting=appts.filter(isWait).length;
- let h='<div class=mtop><h3>🛎 الاستقبال</h3></div>'
+ let h='<div class=mtop><h3>'+ICO.bell+' الاستقبال</h3></div>'
   +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> دي أول شاشة بيشوفها موظف الاستقبال: مين جاي النهاردة، ومين مستني، وكام مريض جديد، والتحصيل النهاردة. كل زرار هنا بيوصل لشاشة جاهزة من غير ما تدور في القوايم.</div>';
  h+='<div class=cards><div class=card><small>مواعيد النهاردة</small><b>'+appts.length+'</b></div>'
   +'<div class=card><small>مستنيين الدور</small><b class="'+(waiting?'over':'')+'">'+waiting+'</b></div>'
   +'<div class=card><small>مرضى جدد</small><b>'+newPats.length+'</b></div>'
   +'<div class=card><small>فواتير النهاردة</small><b>'+todayInv.length+'</b></div>'
-  +'<div class=card><small>تحصيل النهاردة</small><b>'+num(r2(collected+cashInv))+'</b></div></div>';
+  +'<div class=card><small>تحصيل النهاردة</small><b>'+num(r2(collected+cashInv))+' ج</b></div></div>';
  h+='<div class=panel noprint"><b>اختصارات</b><div class=quick>'
   +'<button class="add" onclick="go(\'patient-new\')">➕ مريض جديد</button> '
   +'<button class="add" onclick="go(\'queue\')">📋 حجز موعد / قائمة الانتظار</button> '

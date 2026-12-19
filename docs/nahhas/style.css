@@ -1749,3 +1749,26 @@ button.add.x:hover{background:#991B1B}
   .card b{font-size:1.05rem}
   .card small{font-size:11px}
 }
+
+/* 0.201 — تباين وأحجام كروت الأقسام */
+.card small{color:#334155;font-weight:700;font-size:12px}
+.card b{color:#0f172a;font-size:1.35rem;line-height:1.15}
+.card .hint{color:#475569}
+h3 svg{width:20px;height:20px;vertical-align:-4px;margin-inline-end:4px;color:#1d4ed8}
+@media(max-width:600px){.card b{font-size:1.15rem}.card small{font-size:11px}}
+
+/* 0.201 — موبايل: فلاتر الفواتير بتترتب تحت بعضها بدل ما النص يتقص */
+@media(max-width:600px){
+ .filters{display:grid!important;grid-template-columns:1fr;gap:8px}
+ .filters input,.filters select{width:100%;min-width:0;max-width:100%}
+ .filters select{text-overflow:ellipsis}
+}
+
+/* 0.201 — كروت الموبايل: أهم معلومتين بس (الشكوى والتصنيف بيتخفوا) */
+@media(max-width:600px){
+ .ptbl.cards td.hide-mob{display:none!important}
+ .ptbl.cards tr{border:1px solid #e2e8f0;border-radius:12px;margin:8px 0;background:#fff}
+ .ptbl.cards td[data-l="الاسم"]{grid-column:1;font-size:15px}
+ .ptbl.cards td[data-l="الحالة"]{grid-column:2;justify-self:end;font-weight:800}
+ .ptbl.cards td[data-l="الوقت"]{grid-column:1/-1;color:#475569}
+}
