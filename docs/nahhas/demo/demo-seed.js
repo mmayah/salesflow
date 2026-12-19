@@ -21,7 +21,11 @@
     try {
       localStorage.setItem(K, JSON.stringify(D.state));
       localStorage.setItem(UK, JSON.stringify({ ver: 1, users: D.users }));
-      localStorage.setItem(SK, JSON.stringify({ u: D.session, t: Date.now() }));
+      /* 0.199: الدخول الافتراضي في الديمو دور محدود (استقبال) — المدير بيجي بلينك */
+      var _lim = (D.users || []).filter(function (x) { return x.role === 'reception' && !x.disabled })[0]
+        || (D.users || []).filter(function (x) { return x.role !== 'admin' && x.role !== 'dev' && !x.disabled })[0]
+        || { u: D.session };
+      localStorage.setItem(SK, JSON.stringify({ u: _lim.u, t: Date.now() }));
       localStorage.setItem('nh.demo', '1');
       localStorage.setItem('nh.demo.ver', DV || '0');
       try { localStorage.removeItem(OFF); } catch (e) {}
