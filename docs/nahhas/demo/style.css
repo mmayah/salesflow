@@ -1794,3 +1794,10 @@ h3 svg{width:20px;height:20px;vertical-align:-4px;margin-inline-end:4px;color:#1
 /* 0.201 — درع النحاس: شريط الوعاء */
 .poolbar{height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin:4px 0}
 .poolbar>i{display:block;height:100%;background:linear-gradient(90deg,#1d4ed8,#22c55e)}
+
+/* 0.201 — صفوف بيانات درع النحاس */
+.panel .row{display:flex;justify-content:space-between;align-items:center;gap:14px;
+ border-bottom:1px dashed #e2e8f0;padding:6px 0}
+.panel .row:last-child{border-bottom:0}
+.panel .row>span{color:#475569}
+.panel .row>b{color:#0f172a}
