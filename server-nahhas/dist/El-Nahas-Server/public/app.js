@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.203';
+const APP_VER='0.36.205';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -356,18 +356,24 @@ const invVatCalc=(s,items)=>{let t=0;for(const i of (items||[])){const r=vatRate
 function recalcVat(s,v){const sub=invSub(v),full=invVatCalc(s,v.items);
  const net=r2(sub-(+v.disc||0)-(+v.ctDisc||0));
  if(full>0&&sub>0)v.vat=r2(net*(full/sub));return +v.vat||0}
-const invPaid=(s,o)=>{const base=+o.paid||0;const p=(s.pays||[]).filter(x=>x.invoice===o.id).reduce((t,x)=>t+(+x.amt||0),0);return r2(base+p)};
+/* 0.36.205: فهارس جاهزة بدل ما كل حساب يدور على كل الفواتير/السندات */
+const _IDXC=new WeakMap();
+function _idxs(s){let m=_IDXC.get(s);if(!m){m={};_IDXC.set(s,m)}return m}
+function _grpRaw(s,name,arr,key){const m=_idxs(s);if(!m[name]){const g=new Map();for(const x of (arr||[])){const k=x&&x[key];let a=g.get(k);if(!a){a=[];g.set(k,a)}a.push(x)}m[name]=g}return m[name]}
+function _grpNum(s,name,arr,key){const m=_idxs(s);if(!m[name]){const g=new Map();for(const x of (arr||[])){const k=String(+(x&&x[key]));let a=g.get(k);if(!a){a=[];g.set(k,a)}a.push(x)}m[name]=g}return m[name]}
+const _invOfPat=(s,pid)=>_grpRaw(s,'inv',s.invoices,'patient').get(+pid)||[];
+const invPaid=(s,o)=>{const base=+o.paid||0;const arr=_grpRaw(s,'pays',s.pays,'invoice').get(o.id)||[];const p=arr.reduce((t,x)=>t+(+x.amt||0),0);return r2(base+p)};
 const retSumOf=(s,invId)=>r2((s.returns||[]).filter(r=>+r.inv===+invId).reduce((t,r)=>t+(+r.amt||0),0));
 const retUseOf=v=>r2(+((v&&v.retUse)||0));
 /* 0.36.157: خدمات اتحملت على الحساب ولسه مش متفترة — رقم منفصل وواضح */
 const unbilledOf=(s,pid)=>r2((s.charges||[]).filter(c=>c&&!c.invId&&!c.canceled&&(pid==null||+c.patient===+pid)).reduce((t,c)=>t+((+c.net||0)||((+c.price||0)*(+c.qty||1))),0));
 const cashRefundOn=(s,invId)=>r2((s.refunds||[]).filter(r=>+r.inv===+invId).reduce((t,r)=>t+(+r.amt||0),0));
 const patRetCredit=(s,pid)=>{/* 0.36.166: نصيب المريض من المرتجع (الإجمالي − حصة الجهة) */
- const rs=r2((s.returns||[]).filter(r=>+r.patient===+pid&&!r.pos).reduce((t,r)=>t+((r.patientAmt!=null)?(+r.patientAmt||0):(+r.amt||0)),0));
- const used=r2((s.invoices||[]).filter(v=>v.patient===+pid).reduce((t,v)=>t+retUseOf(v),0));
+ const rs=r2((_grpNum(s,'ret',s.returns,'patient').get(String(+pid))||[]).filter(r=>!r.pos).reduce((t,r)=>t+((r.patientAmt!=null)?(+r.patientAmt||0):(+r.amt||0)),0));
+ const used=r2(_invOfPat(s,pid).reduce((t,v)=>t+retUseOf(v),0));
  /* 0.36.85: استرداد الدفعة المقدمة متسجل في استخدامات الدفعة — ميتخصمش تاني من رصيد المريض */
  /* 0.36.171: الرد النقدي لبيع نقدي ممنوع يدخل في رصيد مرتجع أي مريض (ولا «مريض صفر») */
- const cash=r2((s.refunds||[]).filter(r=>!r.prepay&&!r.pos&&+r.patient===+pid).reduce((t,r)=>t+(+r.amt||0),0));
+ const cash=r2((_grpNum(s,'ref',s.refunds,'patient').get(String(+pid))||[]).filter(r=>!r.prepay&&!r.pos).reduce((t,r)=>t+(+r.amt||0),0));
  return r2(rs-used-cash)};
 const ppUseOf=v=>r2(+((v&&v.ppUse)||0));
 /* 0.201: مساهمة درع النحاس بتقلّل المستحق على المريض زي حصة التأمين بالظبط */
@@ -425,7 +431,7 @@ const payerTxt=v=>v&&v.payer&&v.payer!=='cash'?(PAYERS[v.payer]||'')+(v.payerNam
 const invStatus=(s,o)=>{const t=invTotal(o),p=invPaid(s,o);if(p>=t&&t>0)return 'paid';if(p>0)return 'part';return 'unpaid'};
 /* 0.36.84: دفعات مقدمة للمرضى — التزام على المستشفى، بتتخصم من المستحق */
 const prepayOpen=pp=>r2((+pp.amt||0)-(pp.uses||[]).reduce((t,u)=>t+(+u.amt||0),0));
-const patPrepay=(s,pid)=>r2((s.prepays||[]).filter(p=>+p.patient===+pid&&!p.canceled).reduce((t,p)=>t+prepayOpen(p),0));
+const patPrepay=(s,pid)=>r2((_grpNum(s,'pre',s.prepays,'patient').get(String(+pid))||[]).filter(p=>!p.canceled).reduce((t,p)=>t+prepayOpen(p),0));
 function applyPrepay(s,pid,amt,ref){
  let left=r2(+amt||0),used=0;
  (s.prepays||[]).filter(p=>+p.patient===+pid&&!p.canceled).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id)
@@ -446,11 +452,11 @@ function settlePrepay(s,pid,ref){let cr=patPrepay(s,pid);if(!(cr>0.001))return 0
   if(!(take>0.001))break;
   v.ppUse=r2(ppUseOf(v)+take);cr=r2(cr-take);used=r2(used+take)}
  return used}
-const patBalance=(s,pid)=>{const invs=(s.invoices||[]).filter(v=>v.patient===+pid);
+const patBalance=(s,pid)=>{const invs=_invOfPat(s,pid);
  return r2(invs.reduce((t,v)=>t+invDue(s,v),0)-patRetCredit(s,pid)-patPrepay(s,pid))};
 /* 0.36.146: المستحق الكلي = مستحق الفواتير + مستحق العضوية (غير مفعّلة/سارية عليها متبقي/منتهية عليها متبقي) */
 function patTotalDue(s,pid){
- const inv=r2((s.invoices||[]).filter(v=>v.patient===+pid&&!v.pos&&!v.canceled&&!v.deleted).reduce((t,v)=>t+invDue(s,v),0)
+ const inv=r2(_invOfPat(s,pid).filter(v=>!v.pos&&!v.canceled&&!v.deleted).reduce((t,v)=>t+invDue(s,v),0)
   -patRetCredit(s,pid)-patPrepay(s,pid));
  const ms=(s.subs||[]).filter(m=>!m.deleted&&+m.patient===+pid);
  const mem=r2(ms.reduce((t,m)=>t+Math.max(0,ctDue(s,m).due||0),0));
@@ -8233,7 +8239,7 @@ function go(r){if(PD){const _pp=String(PD.pid);PD=null;
   if(!modPageOn(_pp2)&&(_uu.role==='admin'||_uu.role==='dev')){toast('الوحدة دي مقفولة — افتحها من الإعدادات ← الوحدات الاختيارية');try{go('mods')}catch(e){}return}
   toast('ليست لديك صلاحية لك بالصفحة دي');r=homePage()}route=r;
  try{if(r==='today'||r.indexOf('g-')===0||TABS[r])localStorage.setItem('nahhas.route',r)}catch(e){}
- if(!nhPop)nhPush(r);render();window.scrollTo(0,0)}
+ if(!nhPop)nhPush(r);render();window.scrollTo(0,0);try{bkSizeTick()}catch(e){}}
 window.addEventListener('popstate',function(ev){
  if(!curUser())return;
  if(nhOvOpen()){nhCloseOv();nhPush(route);return}
@@ -8255,7 +8261,8 @@ function audLogView(){
   }catch(e){}
   const _isId=/^\d+$/.test(String(m[2]));
   AUD('view',kind,_isId?m[2]:0,'فتح '+kind+(_isId?' #'+m[2]:'')+(nm?' — '+nm:''));
-  save(store());
+  try{const last=AUD_PEND[AUD_PEND.length-1];
+   if(last&&window.NH&&NH.aud){NH.aud([{at:last.at,k:last.entity||last.action||'view',d:(last.action||'')+' '+(last.detail||'')}]).catch(()=>{})}}catch(e){}
  }catch(e){}}
 /* 0.36.172: التاريخ بيتعرض يوم/شهر/سنة تحت كل حقل تاريخ (المتصفح بيعرضه بصيغة الجهاز) */
 function dateHints(){
@@ -12857,7 +12864,28 @@ function printWardReport(){const s=store(),m=repMonth,r=accRange(m);
  accPrint(html,'تقرير الأقسام')}
 
 /* ===== الإعدادات ===== */
-function quickBkPanel(){return '<div class=panel><b>💾 نسخة احتياطية</b><p class=hint>اضغط الزرار ينزّل ملف نسخة كاملة على الجهاز اللي إنت قاعد عليه (مش على السيرفر) — احفظه على فلاشة أو مكان آمن.</p><button class="add sm" onclick="quickBackup()">💾 اعمل نسخة احتياطية الآن</button></div>';}
+function quickBkPanel(){
+ let adm=false;try{const u=curUser();adm=!!(u&&(u.role==='admin'||u.role==='dev'))}catch(e){}
+ return '<div class=panel><b>💾 نسخة احتياطية</b><p class=hint>اضغط الزرار ينزّل ملف نسخة كاملة على الجهاز اللي إنت قاعد عليه (مش على السيرفر) — احفظه على فلاشة أو مكان آمن.</p><button class="add sm" onclick="quickBackup()">💾 اعمل نسخة احتياطية الآن</button>'
+  +(adm&&window.NH&&NH.bkSize?'<div id=bk-sizebox2 style="margin-top:10px;padding-top:8px;border-top:1px solid #E4E7EC;font-size:13px"><span class=hint>بيسأل السيرفر عن مساحة النسخ…</span></div>':'')
+  +'</div>';}
+let _bkSizeAt=0;
+window.bkSizeTick=async()=>{
+ const b2=document.getElementById('bk-sizebox2'), b1=document.getElementById('bk-sizebox');
+ if(!b2&&!b1)return;
+ if(Date.now()-_bkSizeAt<8000)return; _bkSizeAt=Date.now();
+ if(!(window.NH&&NH.bkSize))return;
+ let r=null;try{r=await NH.bkSize()}catch(e){return}
+ if(!r||!r.ok)return;
+ const gb=n=>Math.round((+n||0)/1073741824*10)/10, mb=n=>Math.round((+n||0)/1048576);
+ const tot=r.bytes>1073741824?(gb(r.bytes)+' جيجا'):(mb(r.bytes)+' ميجا');
+ let line='📁 فولدر النسخ على السيرفر: <b>'+r.files+'</b> ملف · <b>'+tot+'</b>';
+ if(r.disk&&r.disk.total){const fp=Math.round(r.disk.free/r.disk.total*100);
+  line+=' — القرص: فاضي <b>'+gb(r.disk.free)+' جيجا</b> من '+gb(r.disk.total);
+  if(fp<10)line+=' <b style="color:#B42318">⚠ المساحة قربت تخلص</b>';}
+ if(b2)b2.innerHTML=line;
+ if(b1)b1.innerHTML=line;
+};
 /* 0.36.149: تقرير تعديلات الأسعار — كل بند اتغيّر سعره وقت التحميل: مين/امتى/القديم/الجديد/السبب */
 function VPriceEdits(){const s=store(),m=repMonth;
  const rows=[];

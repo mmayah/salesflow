@@ -5,7 +5,7 @@
    كل حاجة خاصة بالسيرفر (تحديث/نسخ/خدمة/أجهزة) بترجع رسالة واضحة بدل ما تقع.
    ============================================================ */
 (function () {
-  var K = 'nahhas.v1', UK = 'nahhas.users', SK = 'nahhas.session';
+  var K = 'nahhas.v1.demo', UK = 'nahhas.users.demo', SK = 'nahhas.session.demo';
   var S = null, USERS = null, _t = 0;
   function ls(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function lset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }

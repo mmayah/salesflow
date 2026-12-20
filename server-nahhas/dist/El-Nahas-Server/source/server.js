@@ -376,6 +376,9 @@ function dbRestoreFrom(file, who) {
       for (const r of metas) mm.run(r.k, r.v);
       bumpVer();
     });
+    /* 0.36.203: بعد أي استرجاع، أي جهاز عنده rev قديم ياخد الحالة كاملة
+       بدل ما يفضل على نسخته القديمة ويبعت تعارضات. */
+    try { metaSet('restoreRev', +st('SELECT v FROM chgseq WHERE id=1').get().v || 0); } catch (_) { }
     try { fixInvoiceNumbers(); } catch (_) {}
     try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), who || 'system', 'restore', 'db rows=' + recN + ' users=' + usrN + ' safety=' + safety.name); } catch (_) {}
     log('restore from db:', recN, 'rows', usrN, 'users');
@@ -2071,6 +2074,12 @@ async function handleApi(req, res, url) {
       const mods = effMods(_cfg0), off = offColls(mods);
       const hideMoney = all ? false : !(pages.includes('hr') || pages.includes('payroll'));
       const okColl = c => !off.has(c) && (all || canColl(a.u, c));
+      /* 0.36.203: لو حصل استرجاع بعد آخر مرة الجهاز ده سحب، ياخد الحالة كاملة */
+      try {
+        const _rr = +(metaGet('restoreRev') || 0);
+        if (_rr && since > 0 && since <= _rr) return send(res, 200, { ok: true, full: 1, rev: rev, version: getVer(), restored: 1 });
+        if (_rr && since > _rr) metaSet('restoreRev', 0);
+      } catch (_) { }
       const changed = since > 0 ? +st('SELECT COUNT(*) n FROM rec WHERE chg>?').get(since).n : 999999;
       if (since <= 0 || since > rev || changed > MAXOPS) {
         return send(res, 200, { ok: true, full: 1, rev: rev, version: getVer() });

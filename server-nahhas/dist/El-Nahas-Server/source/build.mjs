@@ -29,6 +29,8 @@ const read = p => fs.readFileSync(p, 'utf8');
 
 function once(src, from, to, label) {
   const i = src.indexOf(from);
+  /* 0.36.205: لو الباتش متطبق خلاص في المصدر، نكمّل من غير ما نقف */
+  if (i < 0 && src.indexOf(to) >= 0) return src;
   if (i < 0) die('الباتش مش لاقي مكانه: ' + label);
   if (src.indexOf(from, i + 1) >= 0) die('الباتش مكرر في البرنامج: ' + label);
   return src.slice(0, i) + to + src.slice(i + from.length);
@@ -144,7 +146,9 @@ fs.writeFileSync(path.join(OUT, 'app.js'), app, 'utf8');
 /* ---------- index.html ---------- */
 let html = read(path.join(SRC, 'index.html'));
 const before = html;
-html = html.replace(/<script src="app(?:\.[0-9.]+)?\.js(?:\?v=[^"]*)?"><\/script><script type="module" src="cloud\.js(?:\?v=[^"]*)?"><\/script>/,
+/* 0.36.205: نسخة الويب بقت تحمّل nh-local.js (بديل net.js) وcloud.js اتشال — السيرفر بيشيل nh-local ويحط net.js */
+html = html.replace(/<script src="nh-local\.js(?:\?v=[^"]*)?"><\/script>/g, '');
+html = html.replace(/<script src="app(?:\.[0-9.]+)?\.js(?:\?v=[^"]*)?"><\/script>(?:<script type="module" src="cloud\.js(?:\?v=[^"]*)?"><\/script>)?/,
   '<script src="net.js?v=' + VER + '"></script><script src="app.js?v=' + VER + '"></script>');
 html = html.replace(/style(?:\.[0-9.]+)?\.css(?:\?v=[0-9.]+)?/g, 'style.css?v=' + VER);
 if (html === before) die('مش لاقي سكربتات index.html');
