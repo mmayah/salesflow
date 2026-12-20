@@ -145,6 +145,12 @@ try {
   db.exec('PRAGMA busy_timeout=8000');
   _recovered = _recovered || { file: '', why: 'unrecoverable:' + e.message, fresh: true };
 }
+/* 0.36.203: ضبط الـWAL — الـcheckpoint التلقائي على قاعدة كبيرة كان بيوقف كل الطلبات ثواني */
+try {
+  db.exec('PRAGMA synchronous=' + (process.env.NH_SYNC || 'NORMAL'));
+  db.exec('PRAGMA wal_autocheckpoint=' + (process.env.NH_WAL_AC ? +process.env.NH_WAL_AC : 10000));
+  db.exec('PRAGMA cache_size=-65536');
+} catch (e) { log('pragmas: ' + e.message); }
 db.exec(`CREATE TABLE IF NOT EXISTS rec(coll TEXT NOT NULL,id INTEGER NOT NULL,json TEXT NOT NULL,PRIMARY KEY(coll,id))`);
 db.exec(`CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL)`);
 /* 0.36.143: عدّاد ترقيم المستندات — ذري لكل (نوع، سنة) عشان ١٤ جهاز ما يطلعوش نفس الرقم */
@@ -157,6 +163,36 @@ db.exec(`CREATE TABLE IF NOT EXISTS dev_reg(fp TEXT PRIMARY KEY,name TEXT,ip TEX
 db.exec(`CREATE TABLE IF NOT EXISTS sess_dev(tok TEXT PRIMARY KEY,fp TEXT,at TEXT)`);
 db.exec(`CREATE TABLE IF NOT EXISTS admin_bind(u TEXT PRIMARY KEY,fp TEXT,at TEXT)`);
 db.exec(`CREATE TABLE IF NOT EXISTS devices(slot INTEGER PRIMARY KEY,at TEXT NOT NULL,note TEXT)`);
+/* 0.36.203: جلسات الدخول التجريبي (المطور يدخل بحساب أي مستخدم) — للسجل والإلغاء */
+db.exec(`CREATE TABLE IF NOT EXISTS sess_imp(tok TEXT PRIMARY KEY,dev TEXT NOT NULL,target TEXT NOT NULL,at TEXT NOT NULL,ended TEXT)`);
+/* 0.36.203: تتبّع التغييرات للمزامنة بالفروق (delta).
+   عدّاد عام + عمود chg على كل سجل + تريجرات، فكل كتابة (من أي مسار) بتاخد رقم متزايد
+   من غير ما نلمس كود الحفظ. المحذوف بيتسجل في rec_del عشان الأجهزة تعرف تشيله. */
+try {
+  const _cols = db.prepare("PRAGMA table_info(rec)").all().map(c => c.name);
+  if (_cols.indexOf('chg') < 0) db.exec("ALTER TABLE rec ADD COLUMN chg INTEGER NOT NULL DEFAULT 0");
+  db.exec(`CREATE TABLE IF NOT EXISTS chgseq(id INTEGER PRIMARY KEY CHECK(id=1), v INTEGER NOT NULL DEFAULT 0)`);
+  db.exec(`INSERT OR IGNORE INTO chgseq(id,v) VALUES(1,0)`);
+  db.exec(`CREATE TABLE IF NOT EXISTS rec_del(coll TEXT NOT NULL,id INTEGER NOT NULL,chg INTEGER NOT NULL)`);
+  db.exec(`CREATE INDEX IF NOT EXISTS rec_chg_idx ON rec(chg)`);
+  db.exec(`CREATE INDEX IF NOT EXISTS rec_del_idx ON rec_del(chg)`);
+  db.exec(`CREATE TRIGGER IF NOT EXISTS rec_ai AFTER INSERT ON rec BEGIN
+    UPDATE chgseq SET v=v+1 WHERE id=1;
+    UPDATE rec SET chg=(SELECT v FROM chgseq WHERE id=1) WHERE rowid=new.rowid;
+  END`);
+  db.exec(`CREATE TRIGGER IF NOT EXISTS rec_au AFTER UPDATE ON rec BEGIN
+    UPDATE chgseq SET v=v+1 WHERE id=1;
+    UPDATE rec SET chg=(SELECT v FROM chgseq WHERE id=1) WHERE rowid=new.rowid;
+  END`);
+  db.exec(`CREATE TRIGGER IF NOT EXISTS rec_ad AFTER DELETE ON rec BEGIN
+    UPDATE chgseq SET v=v+1 WHERE id=1;
+    INSERT INTO rec_del(coll,id,chg) VALUES(old.coll,old.id,(SELECT v FROM chgseq WHERE id=1));
+  END`);
+  /* بداية العدّاد عند أكبر رقم موجود (أول تشغيل بعد الترقية) */
+  const _mx = db.prepare("SELECT COALESCE(MAX(chg),0) m FROM rec").get().m;
+  const _cur = db.prepare("SELECT v FROM chgseq WHERE id=1").get().v;
+  if (+_cur < +_mx) db.exec("UPDATE chgseq SET v=" + (+_mx) + " WHERE id=1");
+} catch (e) { log('delta schema: ' + e.message); }
 db.exec(`CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,at TEXT,u TEXT,kind TEXT,detail TEXT)`);
 
 const PS = new Map();
@@ -353,8 +389,18 @@ function bkRestoreBuf(buf, pass, who) {
     if (opened) data = opened;
     else {
       const pw = String(pass || '') || bkEncCfg().pass;
-      if (!pw) throw new Error('الملف مشفر — محتاج مفتاح الاسترجاع');
-      data = bk.decrypt(data, pw);
+      /* 0.36.203: نفرّق بين «محتاج مفتاح» و«الملف ناقص/مقطوع» — قبل كده الملف المقطوع كان بيقول محتاج مفتاح */
+      if (!pw) {
+        const _hdr = data.slice(0, 24).toString('latin1');
+        if (/^NHBAK/i.test(_hdr) && data.length < 2 * 1024 * 1024) throw new Error('الملف ناقص — النسخة دي ما اكتملتش، هات نسخة تانية');
+        throw new Error('الملف مشفر — محتاج مفتاح الاسترجاع');
+      }
+      try { data = bk.decrypt(data, pw); }
+      catch (e) {
+        const _hdr = data.slice(0, 24).toString('latin1');
+        if (/^NHBAK/i.test(_hdr)) throw new Error('الملف ناقص أو تالف — النسخة دي ما اكتملتش، هات نسخة تانية');
+        throw e;
+      }
     }
   }
   /* 0.36.110: لو الملف مضغوط gzip من غير تشفير، بنفك الضغط الأول */
@@ -362,10 +408,13 @@ function bkRestoreBuf(buf, pass, who) {
   if (data.length > 3 && data.slice(0, 1).toString('utf8') === '{') {
     let payload = null;
     try { payload = JSON.parse(data.toString('utf8')); } catch (e) { throw new Error('الملف تالف'); }
+    /* 0.36.203: نسخة أمان من الوضع الحالي **قبل** أي استرجاع — لو الاسترجاع طلع غلط نقدر نرجع */
+    try { const pre = lbSnapshot(); log('pre-restore snapshot', pre.name, pre.day); } catch (e) { log('pre-restore snapshot failed', e.message); }
     const r = doRestore(payload, who, 'file');
     return { kind: 'json', version: r.version };
   }
   if (data.slice(0, 16).toString('latin1') === 'SQLite format 3\u0000') {
+    try { const pre = lbSnapshot(); log('pre-restore snapshot', pre.name, pre.day); } catch (e) { log('pre-restore snapshot failed', e.message); }
     const tmp = path.join(BKD, '.restore-' + Date.now() + '.db');
     fs.writeFileSync(tmp, data);
     try { return Object.assign({ kind: 'db' }, dbRestoreFrom(tmp, who)); }
@@ -463,8 +512,9 @@ const zlib = require('zlib');
 const mailer = require('./mail.js');
 const dpapi = require('./dpapi.js');
 const bk = require('./bk.js');
-const MAIL_MAX = 24 * 1024 * 1024;
-const MAIL_PART = 18 * 1024 * 1024;
+/* 0.36.203: جيميل بيقبل 25 ميجا للرسالة **بعد** ترميز base64 (×1.37)، فالسقف الحقيقي للخام ~17 ميجا */
+const MAIL_MAX = 17 * 1024 * 1024;
+const MAIL_PART = 16 * 1024 * 1024;
 
 function mailCfg() {
   const c = metaGet('mail') || {};
@@ -1157,10 +1207,27 @@ function auth(req) {
 }
 
 /* ---------- أدوات HTTP ---------- */
-function send(res, code, obj) {
-  const b = Buffer.from(JSON.stringify(obj));
+function wantsGzip(res) {
+  try { return /\bgzip\b/.test(String((res.req && res.req.headers && res.req.headers['accept-encoding']) || '')); } catch (e) { return false; }
+}
+function sendBuf(res, code, b) {
+  try { if (res && res._nh0) { const _ms = Date.now() - res._nh0; _mrec(res._nhp || '?', _ms); res._nh0 = 0;
+    if (_ms > 200 && res._nhp === '/api/save') log('slow save', _ms, 'read=' + (res._pA || 0), 'checks=' + ((res._pB || 0) - (res._pA || 0)), 'write=' + ((res._pC || 0) - (res._pB || 0)), 'tail=' + (_ms - (res._pC || 0))); } } catch (e) { }
+  /* 0.36.203: ضغط gzip — القاعدة الكبيرة كانت بتتبعت 37 ميجا خام في كل فتح.
+     المتصفح بيفكّها لوحده، فالواجهة مش بتتغير. */
+  if (b.length > 2048 && wantsGzip(res)) {
+    let z = null;
+    try { z = zlib.gzipSync(b, { level: 4 }); } catch (e) { z = null; }
+    if (z) {
+      res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding', 'Content-Length': z.length });
+      return res.end(z);
+    }
+  }
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': b.length });
-  res.end(b);
+  return res.end(b);
+}
+function send(res, code, obj) {
+  return sendBuf(res, code, Buffer.from(JSON.stringify(obj)));
 }
 function readRaw(req, limit) {
   return new Promise((resolve, reject) => {
@@ -1309,9 +1376,113 @@ function fixInvoiceNumbers() {
 }
 
 /* ---------- API ---------- */
+/* 0.36.203: كاش حالة السيرفر — بناء الحالة كلها (260 ألف سجل) في كل فتح كان بيعمل 1.6 ث
+   لكل جهاز وبيتصفّ لما أكتر من جهاز يفتح مع بعض. الكاش بيتشال مع أي كتابة (rev). */
+let STATE_REV = 1;
+let SCACHE = null;          /* { rev, lanKey, plain: Buffer, gz: Buffer|null } */
+/* 0.36.203: كاش لكل مستخدم + طابور بناء واحد في المرة.
+   السبب: بناء الحالة ككائنات JS لـ331 ألف سجل بياخد ~500 ميجا، فسيرفر بـ2 جيجا كان بيتقتل
+   لما 14 جهاز يفتحوا مع بعض. دلوقتي بنبني النص من صفوف SQLite مباشرة ونضغطه على طول،
+   فمفيش كائنات JS خالص، وبنحتفظ بالمضغوط بس. */
+const SCACHE_MAP = new Map();      /* key -> { rev, lanKey, gz } */
+const S_BUILD = new Map();         /* key -> Promise (طابور البناء) */
+let S_BUILD_CHAIN = Promise.resolve();
+function stateBust() { STATE_REV++; SCACHE = null; SCACHE_MAP.clear(); S_BUILD.clear(); }
+
+async function buildStateJsonStream(u, write) {
+  const pages = userPages(u);
+  const all = pages === null || (u && u.role === 'dev');
+  const _cfg = metaGet('cfg') || {};
+  const mods = effMods(_cfg);
+  const off = offColls(mods);
+  const hideMoney = all ? false : !(pages.includes('hr') || pages.includes('payroll'));
+  const cols = st('SELECT DISTINCT coll FROM rec ORDER BY coll').all().map(r => String(r.coll));
+  const wr = isAdmin(u) ? null : Object.keys(COLL_PAGES).filter(c => canColl(u, c)).concat(['audit']);
+  write('{"ok":true,"version":' + JSON.stringify(getVer()) + ',"state":{');
+  let first = true;
+  const _metaGovs = metaGet('govs'), _metaIds = metaGet('_id');
+  for (const c of cols) {
+    if (off.has(c)) continue;
+    if (!all && !canColl(u, c)) continue;
+    /* مفاتيح الميتا (govs/_id) بتتكتب في الآخر وبتغلب — فمنكتبهاش مرتين في نفس الـJSON */
+    if ((c === 'govs' && _metaGovs) || (c === '_id' && _metaIds)) continue;
+    if (!first) write(','); first = false;
+    write(JSON.stringify(c) + ':[');
+    const rows = st('SELECT json FROM rec WHERE coll=? ORDER BY id').all(c);
+    let f2 = true, _n = 0;
+    for (const r of rows) {
+      let j = r.json;
+      if (c === 'employees' && hideMoney) { try { const o = JSON.parse(j); for (const f of EMP_SECRET) delete o[f]; j = JSON.stringify(o); } catch (e) { } }
+      if (!f2) write(','); f2 = false;
+      write(j);
+      /* 0.36.203: بنسلّم الـevent loop كل 2000 سجل — بناء 116 ميجا مرة واحدة كان بيقفل السيرفر 7.8 ث */
+      if ((++_n % 2000) === 0 && !process.env.NH_NOBATCH) await new Promise(r => setImmediate(r));
+    }
+    write(']');
+    await new Promise(r => setImmediate(r));
+  }
+  if (_cfg && Object.keys(_cfg).length) { write(',' + JSON.stringify('cfg') + ':' + JSON.stringify(mods ? Object.assign({}, _cfg, { mods: mods }) : _cfg)); }
+  const _govs = metaGet('govs'); if (_govs) write(',' + JSON.stringify('govs') + ':' + JSON.stringify(_govs));
+  const _ids = metaGet('_id'); if (_ids) write(',' + JSON.stringify('_id') + ':' + JSON.stringify(_ids));
+  let _rev = 0; try { _rev = +st('SELECT v FROM chgseq WHERE id=1').get().v || 0; } catch (e) { }
+  write('},"rev":' + _rev + ',"lan":' + JSON.stringify(lanAddresses()) + ',"port":' + ((server.address() || {}).port || PORT0) + ',"writable":' + JSON.stringify(wr) + '}');
+}
+function buildStateGz(u) {
+  return new Promise((resolve, reject) => {
+    const gz = zlib.createGzip({ level: 4 });
+    const out = [];
+    gz.on('data', c => out.push(c));
+    gz.on('end', () => resolve(Buffer.concat(out)));
+    gz.on('error', reject);
+    try { buildStateJsonStream(u, str => gz.write(str)).then(() => gz.end()).catch(reject); }
+    catch (e) { try { gz.end(); } catch (x) { } reject(e); }
+  });
+}
+async function getStateGz(u) {
+  const key = String((u && u.u) || '') + '|' + String((u && u.role) || '');
+  const hit = SCACHE_MAP.get(key);
+  if (hit && hit.rev === STATE_REV) return hit.gz;
+  if (S_BUILD.has(key)) return await S_BUILD.get(key);
+  const p = (async () => {
+    /* طابور: بناء واحد في المرة عشان الذاكرة ما تتضاعفش */
+    const run = S_BUILD_CHAIN.then(async () => {
+      const cur = SCACHE_MAP.get(key);
+      if (cur && cur.rev === STATE_REV) return cur.gz;
+      const gz = await buildStateGz(u);
+      SCACHE_MAP.set(key, { rev: STATE_REV, gz: gz });
+      /* مفيش أكتر من 4 مستخدمين في الكاش — كل واحد ~14 ميجا */
+      while (SCACHE_MAP.size > 4) { const k0 = SCACHE_MAP.keys().next().value; SCACHE_MAP.delete(k0); }
+      return gz;
+    });
+    S_BUILD_CHAIN = run.catch(() => { });
+    return run;
+  })();
+  S_BUILD.set(key, p);
+  try { return await p; } finally { S_BUILD.delete(key); }
+}
+
+/* 0.36.203: قياس زمن السيرفر نفسه (مش زمن الشبكة/العميل) — عشان نقيس من غير ما جهاز الاختبار يلوّث النتيجة */
+const METRICS = new Map();
+function _mrec(path, ms) {
+  if (ms < 0) return;
+  let a = METRICS.get(path); if (!a) { a = []; METRICS.set(path, a); }
+  if (a.length < 5000) a.push(ms);
+}
+function _mstat() {
+  const out = {};
+  METRICS.forEach((a, k) => {
+    const b = a.slice().sort((x, y) => x - y);
+    out[k] = { n: b.length, p50: b[Math.floor(b.length * 0.5)] || 0, p95: b[Math.floor(b.length * 0.95)] || 0, max: b[b.length - 1] || 0 };
+  });
+  return out;
+}
+
 async function handleApi(req, res, url) {
   const p = url.pathname;
   const m = req.method.toUpperCase();
+  res._nh0 = Date.now(); res._nhp = p;
+  /* 0.36.203: أي كتابة (POST/PUT/DELETE) بتلغي كاش الحالة — القاعدة اتغيرت */
+  if (m !== 'GET' && m !== 'HEAD') stateBust();
 
   /* 0.36.191: الموقع العام + الحجز — قبل تسجيل الدخول (زوار من بره) */
   if (p.startsWith('/api/public/') || p.startsWith('/api/site/')) {
@@ -1353,19 +1524,33 @@ async function handleApi(req, res, url) {
 
   if (p === '/api/login' && m === 'POST') {
     const ip = (req.socket.remoteAddress || '') + '';
-    const t = LOGIN_TRIES.get(ip) || { n: 0, at: 0 };
-    if (Date.now() - t.at > 60000) { t.n = 0; t.at = Date.now(); }
-    if (t.n > 20) return send(res, 429, { ok: false, msg: 'محاولات كتير — استنى دقيقة وجرب تاني' });
-    t.n++; t.at = t.at || Date.now(); LOGIN_TRIES.set(ip, t);
+    /* 0.36.203: الحماية من التخمين بقت على المحاولات **الفاشلة** لكل (مستخدم + جهاز)،
+       مش على كل الدخول لكل IP. قبل كده 14 جهاز يدخلوا الصبح من نفس شبكة المستشفى
+       (نفس IP) كانوا يتقفلوا كلهم بعد 20 محاولة. */
+    const _k0 = () => {
+      let f = ''; try { f = String((LOGIN_FP_HINT || '')); } catch (e) { }
+      return ip + '|' + f;
+    };
+    let LOGIN_FP_HINT = '';
+    const _tGet = (k) => { const t = LOGIN_TRIES.get(k) || { n: 0, at: 0 }; if (Date.now() - t.at > 60000) { t.n = 0; t.at = Date.now(); } return t; };
+    const _tFail = (k) => { const t = _tGet(k); t.n++; t.at = t.at || Date.now(); LOGIN_TRIES.set(k, t); };
+    /* حد أقصى للفشل: 30 محاولة فاشلة/دقيقة لنفس المستخدم+الجهاز، و200/دقيقة لنفس الـIP (حماية عامة) */
+    const _ipT = _tGet('ip:' + ip);
+    if (_ipT.n > 200) return send(res, 429, { ok: false, msg: 'محاولات كتير — استنى دقيقة وجرب تاني' });
 
     const b = await readBody(req);
     const un = String(b.u || '').trim(), pw = String(b.p || '');
-    if (!un || !pw) return send(res, 400, { ok: false, msg: 'اكتب اسم المستخدم وكلمة السر' });
+    LOGIN_FP_HINT = String(b.dev || '');
+    const _fk = un.toLowerCase() + '|' + LOGIN_FP_HINT;
+    if (_tGet(_fk).n > 30) return send(res, 429, { ok: false, msg: 'محاولات دخول فاشلة كتير للحساب ده — استنى دقيقة وجرب تاني' });
+    const _fail = (code, obj) => { _tFail(_fk); _tFail('ip:' + ip); return send(res, code, obj); };
+    if (!un || !pw) return _fail(400, { ok: false, msg: 'اكتب اسم المستخدم وكلمة السر' });
     const row = st('SELECT json FROM users WHERE u=?').get(un);
-    if (!row) return send(res, 401, { ok: false, msg: 'مفيش مستخدم بالاسم ده' });
+    if (!row) return _fail(401, { ok: false, msg: 'مفيش مستخدم بالاسم ده' });
     const u = JSON.parse(row.json);
     if (u.disabled) return send(res, 403, { ok: false, msg: 'المستخدم متوقف — كلم مدير المستشفى' });
-    if (!u.salt || !u.hash || pbk(pw, u.salt) !== String(u.hash)) return send(res, 401, { ok: false, msg: 'كلمة السر غلط' });
+    if (!u.salt || !u.hash || pbk(pw, u.salt) !== String(u.hash)) return _fail(401, { ok: false, msg: 'كلمة السر غلط' });
+    LOGIN_TRIES.delete(_fk);
     /* 0.36.83: حد الأجهزة + إعداد «الأدمن من جهاز واحد» */
     const fp = String(b.dev || '').trim();
     if (fp) {
@@ -1443,7 +1628,8 @@ async function handleApi(req, res, url) {
   const a = firstRunUsers ? { tok: '', u: { u: 'setup', role: 'admin' } } : auth(req);
   /* 0.36.92: الإعدادات الحساسة (إيميل/سحابة/تحديث/خدمة/تشخيص/نسخ) للمدير فقط — على السيرفر مش في الواجهة بس.
      /api/db/info و/api/db/use|accept|rollback مستثناة لأنها صفحة الإنقاذ وقت القاعدة الفاضية. */
-  if (/^\/api\/(mail|cloud|update|service|diag|devices|restore|local|bk\/[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u))) {
+  /* 0.36.203: bk/size مسموح للمدير (حجم فولدر النسخ) — الباقي للمطور بس */
+  if (/^\/api\/(mail|cloud|update|service|diag|devices|restore|local|bk\/(?!size$)[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u))) {
     return send(res, 403, { ok: false, error: 'الإعدادات دي للمطور بس' });
   }
   if (p === '/api/db/use' && m === 'POST') {
@@ -1514,6 +1700,19 @@ async function handleApi(req, res, url) {
   }
   if (!a) return send(res, 401, { ok: false, error: 'مش مسجل دخول' });
 
+  /* 0.36.203: تسجيل «فتح ملف» من غير ما العميل يرفع كل البيانات — سطر صغير بس */
+  if (p === '/api/aud' && m === 'POST') {
+    const b = await readBody(req);
+    const rows = Array.isArray(b && b.rows) ? b.rows.slice(0, 50) : [];
+    let n = 0;
+    for (const r of rows) {
+      try {
+        st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(String((r && r.at) || nowISO()), a.u.u || '', String((r && r.k) || '').slice(0, 40), String((r && r.d) || '').slice(0, 300));
+        n++;
+      } catch (_) { }
+    }
+    return send(res, 200, { ok: true, n: n });
+  }
   if (p === '/api/logout' && m === 'POST') {
     st('DELETE FROM sessions WHERE tok=?').run(a.tok);
     return send(res, 200, { ok: true });
@@ -1522,7 +1721,11 @@ async function handleApi(req, res, url) {
   if (p === '/api/bootstrap') {
     /* 0.36.195: نفس قايمة writable اللي /api/state بيبعتها — من غيرها أول حفظ على قاعدة فاضية
        كان بيتخطى كل المجموعات بصمت (SEEN فاضي) والبيانات تتوه من غير أي رسالة */
-    return send(res, 200, { ok: true, ver: APP_VER, version: getVer(), state: filterState(a.u, fullState()), users: visUsers(a.u), backupAt: metaGet('backupAt') || null, lan: lanAddresses(), port: (server.address() || {}).port || PORT0, time: nowISO(),
+    /* 0.36.203: الحالة نفسها مبقتش تتبعت هنا — بناء كائن كامل للقاعدة كان بياخد ~500 ميجا
+       لكل جهاز، و14 جهاز في الصباح كانوا بيقتلوا السيرفر. العميل بياخد الميتا من هنا،
+       وبعدها الحالة من /api/state (نص مضغوط + كاش + طابور). */
+    let _rv = 0; try { _rv = +st('SELECT v FROM chgseq WHERE id=1').get().v || 0; } catch (e) { }
+    return send(res, 200, { ok: true, ver: APP_VER, version: getVer(), noState: 1, rev: _rv, users: visUsers(a.u), backupAt: metaGet('backupAt') || null, lan: lanAddresses(), port: (server.address() || {}).port || PORT0, time: nowISO(),
       writable: (a && isAdmin(a.u)) ? null : Object.keys(COLL_PAGES).filter(c => canColl(a.u, c)).concat(['audit']) });
   }
 
@@ -1855,6 +2058,65 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true, locks: out });
   }
 
+  /* 0.36.203: مزامنة بالفروق — الجهاز بيطلب اللي اتغير بعد الرقم اللي عنده.
+     لو الرقم قديم أوي (أو مش معروف) بنرجّع full:1 وهو يعمل تحميل كامل. */
+  if (p === '/api/state' && url.searchParams.get('since') != null) {
+    try {
+      const since = Math.max(0, +url.searchParams.get('since') || 0);
+      const rev = +st('SELECT v FROM chgseq WHERE id=1').get().v || 0;
+      const MAXOPS = 20000;
+      const pages = userPages(a.u);
+      const all = pages === null || (a.u && a.u.role === 'dev');
+      const _cfg0 = metaGet('cfg') || {};
+      const mods = effMods(_cfg0), off = offColls(mods);
+      const hideMoney = all ? false : !(pages.includes('hr') || pages.includes('payroll'));
+      const okColl = c => !off.has(c) && (all || canColl(a.u, c));
+      const changed = since > 0 ? +st('SELECT COUNT(*) n FROM rec WHERE chg>?').get(since).n : 999999;
+      if (since <= 0 || since > rev || changed > MAXOPS) {
+        return send(res, 200, { ok: true, full: 1, rev: rev, version: getVer() });
+      }
+      const ops = {};
+      for (const r of st('SELECT coll,json FROM rec WHERE chg>? ORDER BY chg').all(since)) {
+        const c = r.coll;
+        if (!okColl(c)) continue;
+        let j = r.json;
+        if (c === 'employees' && hideMoney) { try { const o = JSON.parse(j); for (const f of EMP_SECRET) delete o[f]; j = JSON.stringify(o); } catch (e) { } }
+        (ops[c] = ops[c] || []).push(JSON.parse(j));
+      }
+      const del = {};
+      for (const r of st('SELECT coll,id FROM rec_del WHERE chg>?').all(since)) {
+        if (!okColl(r.coll)) continue;
+        (del[r.coll] = del[r.coll] || []).push(+r.id);
+      }
+      return send(res, 200, { ok: true, full: 0, rev: rev, since: since, version: getVer(), ops: ops, del: del,
+        cfg: (mods ? Object.assign({}, _cfg0, { mods: mods }) : undefined) });
+    } catch (e) {
+      log('delta failed: ' + e.message);
+      return send(res, 200, { ok: true, full: 1, rev: 0, version: getVer() });
+    }
+  }
+
+  if (p === '/api/state') {
+    /* 0.36.203: الحالة بتتبني نص من SQLite وتتضغط على طول — مفيش كائنات JS ولا نسخة خام في الذاكرة.
+       الكاش لكل مستخدم + طابور بناء واحد في المرة، فأول موجة فتح ما بتضاعفش الذاكرة. */
+    try {
+      const _gz = await getStateGz(a.u);
+      if (wantsGzip(res)) {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding', 'Content-Length': _gz.length });
+        return res.end(_gz);
+      }
+      const _plain = zlib.gunzipSync(_gz);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': _plain.length });
+      return res.end(_plain);
+    } catch (e) {
+      log('state stream failed, falling back:', e.message);
+    }
+  }
+  if (p === '/api/metrics') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    const r = _mstat(); METRICS.clear();
+    return send(res, 200, { ok: true, metrics: r, rssMB: Math.round(process.memoryUsage().rss / 1048576) });
+  }
   if (p === '/api/state') return send(res, 200, { ok: true, version: getVer(), state: filterState(a.u, fullState()), lan: lanAddresses(), port: (server.address() || {}).port || PORT0,
     /* 0.36.130: المجموعات اللي المستخدم ده يقدر يكتب فيها — العميل بيبعت الفروق عليها بس */
     writable: (a && isAdmin(a.u)) ? null : Object.keys(COLL_PAGES).filter(c => canColl(a.u, c)).concat(['audit']) });
@@ -2049,7 +2311,9 @@ function apptGuard(b) {
 function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
 
   if (p === '/api/save' && m === 'POST') {
+    const _t0 = Date.now();
     const b = await readBody(req);
+    res._pA = Date.now() - _t0;
     const saveId = String(b.saveId || '');
     if (!saveId) return send(res, 400, { ok: false, error: 'saveId مطلوب' });
     const dup = st('SELECT 1 x FROM saves WHERE save_id=?').get(saveId);
@@ -2109,7 +2373,9 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       /* 0.36.123: فحص الفعل نفسه (خصم/حذف/تقفيل/رد/سعر/مخزون/مصروف) */
       const vActs = actViolations(a.u, b);
       if (vActs.length) {
-        const lbl = Array.from(new Set(vActs.map(x => x.why))).join(' | ');
+        /* 0.36.203: الرسالة كانت بتسرد كل سجل مرفوض (مئات الأسطر) — بنقصّرها لـ3 أسباب × 80 حرف */
+        const lbl = Array.from(new Set(vActs.map(x => String(x.why || '')))).slice(0, 3).map(w => w.slice(0, 80)).join(' | ')
+          + (vActs.length > 3 ? (' و' + (vActs.length - 3) + ' غيرها') : '');
         const acts = Array.from(new Set(vActs.map(x => x.act))).join(',');
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyAct', acts + ' :: ' + lbl); } catch (_) {}
         log('deny act', a.u.u, acts);
@@ -2123,11 +2389,13 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       log('deny match', a.u.u, _mB.join(' | '));
       return send(res, 403, { ok: false, error: 'ممنوع السداد: ' + _mB.join('، ') + ' — لازم اعتماد الفرق من المدير أو مدير الحسابات بسبب مكتوب من شاشة فاتورة الشراء.' });
     }
+    res._pB = Date.now() - _t0;
     /* 0.36.171: حماية التزامن — مخزون وحجوزات: العملية التانية بتترفض قبل أي كتابة */
     const _gv = saveGuards(b);
     if (_gv.length) {
       try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denySync', JSON.stringify(_gv.map(x => x.kind + ':' + (x.item || x.id)))); } catch (_) {}
-      log('deny sync', a.u.u, _gv.map(x => x.msg).join(' | '));
+      /* 0.36.203: ممنوع نكتب بيانات مرضى/أصناف كاملة في السجل — سطر واحد قصير يكفي */
+      log('deny sync', a.u.u, _gv.slice(0, 3).map(x => String(x.msg || '').slice(0, 100)).join(' | ') + (_gv.length > 3 ? (' +' + (_gv.length - 3)) : ''));
       return send(res, 409, { ok: false, error: _gv[0].msg, guard: _gv[0].kind, items: _gv });
     }
     /* 0.34.0: قبل أي حفظ بيمسح جزء كبير من البيانات، بنعمل نسخة أمان على القرص الأول.
@@ -2340,6 +2608,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         const fixed = fixInvoiceNumbers();
         const version = bumpVer();
         st('INSERT INTO saves(save_id,at) VALUES(?,?)').run(saveId, nowISO());
+        res._pC = Date.now() - _t0;
         st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'save', JSON.stringify({ n, version, fixed: fixed.length }));
         return { ok: true, version, fixed, snapshot: preSnap || undefined, skipped: (b._skipped && b._skipped.length) ? b._skipped : undefined,
           nos: (_assigned && _assigned.length) ? _assigned : undefined,
@@ -2390,6 +2659,15 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
   }
 
   /* 0.36.112: جدول النسخ الاحتياطي — قراءة/حفظ (للمطور بس) + حالة كاملة */
+  /* 0.36.203: حجم فولدر النسخ والمساحة الفاضية — للمدير، عشان يعرف قبل ما القرص يتملى */
+  if (p === '/api/bk/size') {
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'ده للمدير بس' });
+    let files = 0, bytes = 0;
+    try { for (const f of fs.readdirSync(BKD)) { try { const stt = fs.statSync(path.join(BKD, f)); if (stt.isFile()) { files++; bytes += stt.size; } } catch (e) { } } } catch (e) { }
+    let disk = null;
+    try { const stt = fs.statfsSync ? fs.statfsSync(DATA) : null; if (stt) disk = { free: stt.bavail * stt.bsize, total: stt.blocks * stt.bsize }; } catch (e) { }
+    return send(res, 200, { ok: true, files: files, bytes: bytes, dir: BKD, disk: disk });
+  }
   if (p === '/api/bk/sched' && (m === 'GET' || m === 'POST')) {
     if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
     if (m === 'POST') {
@@ -2459,6 +2737,35 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     return send(res, 200, { ok: true, relogin: true });
   }
 
+  /* 0.36.203: الدخول التجريبي — المطور بس، بينشئ جلسة للمستخدم المستهدَف بنفس صلاحياته بالحرف */
+  if (p === '/api/dev/imp' && m === 'POST') {
+    const b = await readBody(req);
+    const _impRow = (tok) => { try { return st('SELECT * FROM sess_imp WHERE tok=? AND ended IS NULL').get(String(tok || '')) || null; } catch (e) { return null; } };
+    if (b && b.off) {
+      /* الرجوع لحساب المطور: لازم توكن مطور سليم */
+      const devTok = String(b.devToken || '');
+      const ds = st('SELECT u,exp FROM sessions WHERE tok=?').get(devTok);
+      const du = ds ? JSON.parse((st('SELECT json FROM users WHERE u=?').get(ds.u) || {}).json || '{}') : null;
+      if (!ds || !du || du.role !== 'dev' || +ds.exp < Date.now()) return send(res, 401, { ok: false, error: 'جلسة المطور انتهت — سجّل دخول تاني' });
+      const me = String(a.u.u || '');
+      try { st('DELETE FROM sessions WHERE tok=?').run(String(a.tok || '')); } catch (e) {}
+      try { st('UPDATE sess_imp SET ended=? WHERE tok=? AND ended IS NULL').run(nowISO(), String(a.tok || '')); } catch (e) {}
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), du.u, 'impEnd', JSON.stringify({ target: me })); } catch (e) {}
+      return send(res, 200, { ok: true });
+    }
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    const t = String(b.u || '').trim();
+    const row = st('SELECT json FROM users WHERE u=?').get(t);
+    if (!row) return send(res, 404, { ok: false, error: 'مفيش مستخدم بالاسم ده' });
+    const tu = JSON.parse(row.json);
+    const tok = crypto.randomBytes(32).toString('hex');
+    st('INSERT INTO sessions(tok,u,at,exp) VALUES(?,?,?,?)').run(tok, tu.u, nowISO(), Date.now() + SESSION_DAYS * 864e5);
+    st('INSERT OR REPLACE INTO sess_imp(tok,dev,target,at,ended) VALUES(?,?,?,?,NULL)').run(tok, a.u.u, tu.u, nowISO());
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'impersonate', JSON.stringify({ by: a.u.u, target: tu.u, role: tu.role || '', disabled: !!tu.disabled })); } catch (e) {}
+    log('impersonate: ' + a.u.u + ' -> ' + tu.u);
+    return send(res, 200, { ok: true, token: tok, u: tu.u, name: tu.name || tu.u, role: tu.role || '', disabled: !!tu.disabled, by: a.u.u, byName: a.u.name || a.u.u });
+  }
+
   if (p === '/api/users') {
     if (m === 'GET') {
       /* 0.36.123: قايمة المستخدمين للمدير بس — أي حد تاني يشوف حسابه هو بس */
@@ -2467,6 +2774,8 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       return send(res, 200, { ok: true, users: me, self: true });
     }
     if (m === 'POST') {
+      /* 0.36.203: في الدخول التجريبي ممنوع تعديل المستخدمين (باسورد/حذف/صلاحيات) */
+      try { if (st('SELECT 1 x FROM sess_imp WHERE tok=? AND ended IS NULL').get(String(a.tok || ''))) return send(res, 403, { ok: false, error: 'أنت داخل كدخول تجريبي — تعديل المستخدمين مقفول' }); } catch (e) {}
       const b = await readBody(req);
       const incoming = Array.isArray(b.users) ? b.users : [];
       const firstRun = usersCount() === 0;
@@ -2542,6 +2851,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       const _rk = String(req.headers['x-nh-reckey'] || '');
       try {
         const r = bkRestoreBuf(_buf, _rk, a.u.u);
+        try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (_) { }
         st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'restoreFile', JSON.stringify({ kind: r.kind, by: _rk ? 'recovery-key' : 'server-key', size: _buf.length }));
         return send(res, 200, { ok: true, version: r.version, kind: r.kind });
       } catch (e) {
@@ -2551,7 +2861,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     }
     const b = await readBody(req, 96 * 1024 * 1024);
     const p2 = b.payload || b;
-    try { const r = doRestore(p2, a.u.u, 'file'); return send(res, 200, { ok: true, version: r.version }); }
+    try { const r = doRestore(p2, a.u.u, 'file'); try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (_) { } return send(res, 200, { ok: true, version: r.version }); }
     catch (e) { return send(res, /مش نسخة/.test(String(e.message)) ? 400 : 500, { ok: false, error: e.message }); }
   }
 
@@ -2909,6 +3219,30 @@ function bootDbCheck() {
     try { fs.writeFileSync(path.join(DATA, 'empty-db-warning.json'), JSON.stringify(DB_WARN, null, 2), 'utf8'); } catch (_) { }
   } catch (e) { log('db check failed', e.message); }
 }
+/* 0.36.203: تقليم فولدر النسخ — سقف 3 جيجا. ممنوع يمسح: أحدث نسخة، آخر نسخة يومية،
+   أو أي نسخة «قبل استرجاع/قبل حذف». الباقي بيتحذف من الأقدم للأحدث. */
+function bkPrune() {
+  try {
+    const MAXB = 3 * 1024 * 1024 * 1024;
+    const files = fs.readdirSync(BKD).filter(f => /\.(nhbak|db)$/i.test(f)).map(f => {
+      const stt = fs.statSync(path.join(BKD, f)); return { f: f, s: stt.size, m: stt.mtimeMs };
+    });
+    let total = files.reduce((a, x) => a + x.s, 0);
+    if (total <= MAXB) return { total: total, removed: 0 };
+    const newest = files.slice().sort((a, b) => b.m - a.m)[0];
+    const lastDaily = files.filter(x => /^nahhas-\d{4}-\d{2}-\d{2}\.db/i.test(x.f)).sort((a, b) => b.m - a.m)[0];
+    let removed = 0;
+    for (const x of files.slice().sort((a, b) => a.m - b.m)) {
+      if (total <= MAXB) break;
+      if (newest && x.f === newest.f) continue;
+      if (lastDaily && x.f === lastDaily.f) continue;
+      if (/^(pre|predelete|prerestore)/i.test(x.f)) continue;
+      try { fs.unlinkSync(path.join(BKD, x.f)); total -= x.s; removed++; log('prune backup', x.f); } catch (e) { }
+    }
+    return { total: total, removed: removed };
+  } catch (e) { log('prune failed', e.message); return null; }
+}
+
 /* 0.34.0: نسخة أمان عند كل إقلاع — لو حصل أي مسح بالغلط، آخر حالة معروفة موجودة على القرص */
 if (!process.argv.includes('--close-run')) try {
   /* 0.36.107: نسخة الإقلاع بقت مشفرة زي كل النسخ — مفيش ملف قاعدة مفتوح في فولدر النسخ */
@@ -2920,10 +3254,13 @@ if (!process.argv.includes('--close-run')) try {
     fs.writeFileSync(path.join(BKD, bootName), bkkey.seal(fs.readFileSync(_tmp0)));
     try { fs.rmSync(_tmp0, { force: true }); } catch (_) { }
     const list = fs.readdirSync(BKD).filter(f => /^startup-.*\.db(\.nhbak)?$/.test(f)).sort();
-    while (list.length > 10) { const f = list.shift(); try { fs.unlinkSync(path.join(BKD, f)); } catch (_) {} }
+    /* 0.36.203: نسخة الإقلاع بتتعمل كل مرة السيرفر يفتح — 10 نسخ × 19 ميجا = 188 ميجا بلا فايدة.
+       آخر 3 كفاية (اللي قبل الأخيرة للطوارئ). */
+    while (list.length > 3) { const f = list.shift(); try { fs.unlinkSync(path.join(BKD, f)); } catch (_) {} }
     log('boot snapshot', bootName, 'rows', total0);
   }
   metaSet('lastBoot', { at: nowISO(), rows: total0 });
+  try { const _pr = bkPrune(); if (_pr) metaSet('bkSize', { at: nowISO(), total: _pr.total, removed: _pr.removed }); } catch (e) { }
 } catch (e) { log('boot snapshot failed', e.message); }
 
 try { bootDbCheck(); } catch (e) { log('bootDbCheck failed', e.message); }
