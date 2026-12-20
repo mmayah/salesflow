@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.202';
+const APP_VER='0.36.203';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -124,10 +124,13 @@ function softDelWhere(s,t,pred){
  const arr=Array.isArray(s[t])?s[t]:[],keep=[],dead=_dead(s,t);
  for(const r of arr){if(pred(r)){r.deleted=true;r.updated_at=Date.now();dead.push(r)}else keep.push(r)}
  s[t]=keep}
-function nid(s,k){let v=+(s._id&&s._id[k])||0;for(const it of (s[k]||[])){const x=+it.id;if(x>v)v=x}
- v++;if(!s._id)s._id={};s._id[k]=v;return v}
-function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
- if(!s||typeof s!=='object'){s=emptyState();localStorage.setItem(KEY,JSON.stringify(s))}
+function nid(s,k){if(!s._id)s._id={};
+ const slot=NH.slot()||1,lo=slot*1000000,key='d'+slot+'_'+k;
+ let v=+(s._id[key])||0;if(!v)v=lo;
+ for(const it of (s[k]||[])){const x=+it.id;if(x>v&&x<lo+1000000)v=x}
+ v++;s._id[key]=v;return v}
+function store(){let s=NH.state();
+ if(!s||typeof s!=='object'){s=emptyState();NH.init(s)}
  const d=emptyState();
  if(!s._id||typeof s._id!=='object')s._id={};
  for(const t of ARR)if(!Array.isArray(s[t]))s[t]=[];
@@ -190,7 +193,7 @@ function _prepSave(s){
  const out={};for(const k in s)out[k]=s[k];
  for(const t of ARR){const dead=(s._del&&Array.isArray(s._del[t]))?s._del[t]:[];if(dead.length)out[t]=(Array.isArray(s[t])?s[t]:[]).concat(dead)}
  return out}
-const save0=s=>{const out=_prepSave(s);localStorage.setItem(KEY,JSON.stringify(out));localStorage.setItem(KEY+'.mt',String(Date.now()));localStorage.setItem(KEY+'.dirty','1');if(window.cloudPush)cloudPush()};
+const save0=s=>{const out=_prepSave(s);NH.save(out)};
 /* 0.36.118: تنبيه الإغلاق/التحديث يظهر بس لو فيه تعديل حقيقي مش متحفظ */
 let NH_DIRTY=false, NH_LEAVE=false;
 const nhDirty=()=>NH_DIRTY||(typeof nhPending==='function'&&nhPending());
@@ -476,7 +479,7 @@ const THEMES={
  teal:{label:'تركواز',brand:'#0b3c49',brand2:'#12617a',accent:'#5fd0c4',ink:'#0b3c49',bg:'#ecf6f8',surface2:'#f4fbfc',text:'#12262d',muted:'#4f6b74',line:'#cbe2e8',darkBg:'#08191f',darkSurface:'#0f2630',darkSurface2:'#14323e'},
  coffee:{label:'قهوة',brand:'#4a2c1d',brand2:'#6b4226',accent:'#d9a05b',ink:'#2b1a10',bg:'#f7f1e8',surface2:'#fbf6ef',text:'#2b2118',muted:'#6f6257',line:'#e2d6c5',darkBg:'#1a1310',darkSurface:'#241a15',darkSurface2:'#2e211a'},
  plum:{label:'بنفسجي',brand:'#2f1b46',brand2:'#4a2b6b',accent:'#e0b64a',ink:'#2f1b46',bg:'#f4eff9',surface2:'#faf7fd',text:'#241a33',muted:'#6b5c80',line:'#ded3ec',darkBg:'#150f1f',darkSurface:'#1f1729',darkSurface2:'#2a2036'}};
-function uiGet(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+function uiGet(){let s=NH.state();
  const u=(s&&s.cfg&&s.cfg.ui)||{};return Object.assign({},UI_DEF,u)}
 /* 0.36.93: صفحة المطور بهوية GAMA SOLUTIONS — اسم المستشفى مش بيظهر فيها */
 function brandMode(on){try{
@@ -546,7 +549,7 @@ async function pbk(pass,salt){const enc=new TextEncoder();
 const PAGE_PARENT={itemsimport:'stock',board:'inpatient',empdocs:'hr',ins:'hr',leaves:'hr',ot:'hr',pen:'hr',custody:'stock',units:'hr',jobdesc:'hr',attdev:'att',attdirect:'att',attset:'att',shiftgrid:'shifts',shiftswap:'shifts'};
 /* 0.36.125: لا يوجد توسيع تلقائي — الصفحة المحددة للمستخدم هي اللي تتفتح بس.
    PAGE_PARENT فضل بس لتقييد الموديول (الشاشة الفرعية ما تفتحش لو الموديول مقفول). */
-const usersStore=()=>{let x;try{x=JSON.parse(localStorage.getItem(UKEY))}catch(e){}
+const usersStore=()=>{let x=NH.users();
  if(!x||!Array.isArray(x.users))x={ver:1,users:[]};
  for(const u of x.users){if(!u.perm||typeof u.perm!=='object')u.perm={pages:[],acts:[]};
   if(!Array.isArray(u.perm.pages))u.perm.pages=[];if(!Array.isArray(u.perm.acts))u.perm.acts=[]}
@@ -563,7 +566,7 @@ const usersStore=()=>{let x;try{x=JSON.parse(localStorage.getItem(UKEY))}catch(e
      if(!inPreset)u.perm.pages.splice(i,1)}}
   x.mig125=1;try{localStorage.setItem(UKEY,JSON.stringify(x))}catch(e){}}
  return x};
-const saveUsers=x=>localStorage.setItem(UKEY,JSON.stringify(x));
+const saveUsers=x=>NH.saveUsers(x);
 
 /* ============================================================
    الأساس ١: مكوّن الطباعة A4 الموحد — أي شاشة تطبع من هنا
@@ -743,9 +746,9 @@ window.printAudit=()=>{const s=store(),rows=(s.audit||[]).slice().reverse().slic
  w.document.close()};
 
 
-const session=()=>{try{return JSON.parse(localStorage.getItem(SKEY))}catch(e){return null}};
-const setSession=u=>localStorage.setItem(SKEY,JSON.stringify({u,t:Date.now()}));
-const clearSession=()=>localStorage.removeItem(SKEY);
+const session=()=>NH.session();
+const setSession=u=>NH.setSession(u);
+const clearSession=()=>NH.clearSession();
 function curUser(){const s=session();if(!s)return null;const us=usersStore();
  const u=us.users.find(x=>x.u===s.u);if(!u||u.disabled)return null;return u}
 const isAdmin=()=>{const u=curUser();return !!(u&&(u.role==='admin'||u.role==='dev'))};   /* 0.36.100: المطور أعلى صلاحية */
@@ -791,7 +794,7 @@ function noPerm(act){
 const isDevU=()=>{try{const u=curUser();return !!(u&&u.role==='dev')}catch(e){return false}};
 const canUpd=()=>{try{return isDevU()}catch(e){return false}};   /* 0.36.102: التحديث للمطور بس */
 function need(a){if(canAct(a))return true;toast('ليست لديك صلاحية لك بالإجراء ده');return false}
-async function verifyPass(pass,acc){try{return (await pbk(pass,acc.salt))===acc.hash}catch(e){return false}}
+async function verifyPass(pass,acc){return await NH.verify(pass,acc)}
 
 /* ===== الدخول ===== */
 window.logout=async()=>{if(!(await ask('هترجع لشاشة الدخول.','تسجيل خروج؟','اخرج')))return;
@@ -856,11 +859,9 @@ function renderLogin(msg,ok){const nav=document.getElementById('nav');if(nav)nav
  const f=document.getElementById('lg-form');
  f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);
   const un=String(d.get('u')||'').trim(),pw=String(d.get('p')||'');
-  const us=usersStore(),acc=us.users.find(x=>x.u.toLowerCase()===un.toLowerCase());
-  if(!acc)return renderLogin('لا توجد مستخدم بالاسم ده');
-  if(acc.disabled)return renderLogin('المستخدم متوقف — كلم مدير المستشفى');
-  if(!(await verifyPass(pw,acc)))return renderLogin('كلمة السر غلط');
-  setSession(acc.u);route='today';render()}}
+  const r=await NH.login(un,pw);
+  if(!r.ok)return renderLogin(r.msg);
+  setSession(r.u);route='today';render()}}
 
 const isTrialWeb=()=>{try{return !updIsServer()}catch(e){return true}};
 /* 0.36.27: الدخول السريع كمدير اتقفل نهائيًا — ممنوع أي حد يبقى مدير من غير كلمة سر */
@@ -878,7 +879,7 @@ function renderSetup(msg){const nav=document.getElementById('nav');if(nav)nav.in
   +devInitBox()
   +'<p class=hint>عندك حساب بالفعل على الجهاز ده؟ <a href="#" onclick="renderLogin();return false"><b>دخول</b></a></p>'
   +quickBtn()
-  +'<p class=hint>الإصدار '+APP_VER+' — بياناتك بتتحفظ على الجهاز.</p></div>';
+  +'<p class=hint>الإصدار '+APP_VER+' — بياناتك بتتحفظ على السيرفر — لا توجد نسخة على الأجهزة.</p></div>';
  const f=document.getElementById('st-form');
  f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);
   const name=String(d.get('name')||'').trim(),un=String(d.get('u')||'').trim(),p1=String(d.get('p')||''),p2=String(d.get('p2')||'');
@@ -889,9 +890,9 @@ function renderSetup(msg){const nav=document.getElementById('nav');if(nav)nav.in
   const salt=rnd(16);
   us.users.push({u:un,name:name||un,role:'admin',salt,hash:await pbk(p1,salt),disabled:false,
    perm:{pages:PAGE_DEF.map(x=>x[0]),acts:ACT_DEF.map(x=>x[0])},created:Date.now()});
-  saveUsers(us);setSession(un);route='today';render();toast('تم حساب المدير')}}
+  saveUsers(us);const lr=await NH.login(un,p1);if(lr.ok)setSession(lr.u);route='today';render();toast('تم حساب المدير')}}
 
-function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup();
+function bootAuth(){if(NH.needSetup())return renderSetup();
  const u=curUser();if(!u){
   if(isTrialWeb()){try{if(localStorage.getItem('nh.quick')==='1'){
     const a=us.users.find(x=>x.role==='admin'&&!x.disabled);
@@ -3465,25 +3466,14 @@ window.bkRestorePre=async()=>{
  warn('تم الرجوع لنسخة الأمان ✅<br><br>النسخة اللي كانت على الجهاز اتسجلت كنسخة أمان جديدة، فتقدر ترجع عنها.<br><b>سجّل الدخول تاني بكلمة السر</b>.','رجوع من نسخة الأمان');
  try{setTimeout(()=>{try{location.reload()}catch(e){}},1500)}catch(e){}};
 window.backupNow=async()=>{
- if(!bkHasCrypto())return warn('التشفير محتاج البرنامج يفتح من https أو localhost أو من نسخة الديسكتوب. النسخة غير المشفّرة اتلغت لحماية بيانات المرضى.','النسخة المشفّرة');
- const rawKey=bkAutoKey();
- if(!rawKey)return warn('مفتاح التشفير مش موجود على الجهاز.','النسخة المشفّرة');
- const key=await bkImpKey(rawKey,['encrypt']);
- const s=store(),u=localStorage.getItem('nahhas.users')||'';
- let users=null;try{users=u?JSON.parse(u):null}catch(e){}
- const payload={app:'el-nahas-hmis',ver:APP_VER,at:new Date().toISOString(),data:s,users};
- const iv=crypto.getRandomValues(new Uint8Array(12));
- const raw=new TextEncoder().encode(JSON.stringify(payload));
- const gz=await bkGzBytes(raw);
- const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,gz||raw);
- const head={app:'el-nahas-hmis',enc:'AES-GCM',iv:bkB64(iv),ver:APP_VER,at:payload.at,ct:bkB64(ct)};
- if(gz)head.gz=1;
- let w=null;try{w=JSON.parse(localStorage.getItem(BKW)||'null')}catch(e){}
- if(w)head.pw=w;
- const name=bkPrefix()+bkStamp()+'.nhbak';
- bkSave(new Blob([JSON.stringify(head)],{type:'application/octet-stream'}),name);
- localStorage.setItem(BKAT,String(Date.now()));
- toast('اتنزلت نسخة مشفّرة: '+name);render()};
+ /* 0.36.107: النسخة بتتشفّر على السيرفر بمفتاحه — مفيش باسورد على المستخدم ومفيش ملف مفتوح */
+ if(!(window.NH&&NH.backupFile))return warn('النسخة الاحتياطية بتيجي من السيرفر في النسخة دي','النسخة');
+ try{
+  const r=await NH.backupFile();
+  bkSave(r.blob,r.name);
+  localStorage.setItem(BKAT,String(Date.now()));
+  toast('اتنزلت نسخة مشفّرة: '+r.name);render();
+ }catch(e){warn((e&&e.message)||'مش عارف أنزّل النسخة','النسخة الاحتياطية')}};
 /* الاسترجاع: مفتاح الجهاز تلقائي، أو كود الاسترجاع، أو كلمة السر */
 /* 0.36.167: فحص سلامة ملف النسخة — بيرجع سبب واضح لو الملف ناقص أو تالف */
 function bkValidate(p){
@@ -3507,58 +3497,29 @@ window.bkValidate=bkValidate;
 window.backupRestore=async ev=>{
  const f=ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;
  const clear=()=>{try{ev.target.value=''}catch(e){}};
- /* 0.36.107: نسخة السيرفر — الملف بيترفع للسيرفر ويفكه بمفتاحه، من غير أي باسورد */
+ /* 0.36.107: ملف النسخة بيوصل مشفر للسيرفر، والسيرفر بيفكه بمفتاحه — من غير باسورد */
  if(window.NH&&NH.restoreUpload){
   let buf=null;try{buf=await f.arrayBuffer()}catch(e){}
   if(!buf){clear();return warn('مش عارف أقرأ الملف','النسخة')}
-  const _pre=bkPreSnapshot();
-  if(!_pre.ok)return warn('مش قادر أعمل نسخة أمان قبل الاسترجاع — اتأكد إن فيه مساحة على الجهاز وجرّب تاني.<br>بياناتك الحالية زي ما هي.','النسخة الأمان');
-  const go2=async key=>{
-   try{const r=await NH.restoreUpload(buf,key);clear();toast('تم الاسترجاع — نسخة البيانات '+(r.version||''));
-     setTimeout(()=>{try{location.reload()}catch(e){}},1200);return true}
-   catch(e){
-    if(e.needKey&&!key){
-      const ok=await ask('النسخة دي مشفرة ومفتاح السيرفر مش بيفتحها (أي أنها من جهاز أو تنصيب آخر).\n\nعندك مفتاح استرجاع؟','فتح النسخة','عندي مفتاح');
-      if(!ok){clear();return true}
-      const k=await prompt2('الصق مفتاح الاسترجاع (اللي تم حفظ في صفحة GAMA)','');
-      if(k===null){clear();return true}
-      return await go2(String(k).trim());
-    }
-    clear();warn((e&&e.message)||'الاسترجاع ماحصلش','النسخة');return true;
-   }};
+  const go2=async key=>{try{const r=await NH.restoreUpload(buf,key);clear();toast('تم الاسترجاع — نسخة البيانات '+(r.version||''));setTimeout(()=>{try{location.reload()}catch(e){}},1200);return true}catch(e){if(e.needKey&&!key){const ok=await ask('النسخة دي مشفرة ومفتاح السيرفر مش بيفتحها (يعني جاية من جهاز أو تنصيب تاني).\n\nعندك مفتاح استرجاع؟','فتح النسخة','عندي مفتاح');if(!ok){clear();return true}const k=await prompt2('الصق مفتاح الاسترجاع (اللي اتحفظ في صفحة GAMA)','');if(k===null){clear();return true}return await go2(String(k).trim())}clear();warn((e&&e.message)||'الاسترجاع ماحصلش','النسخة');return true}};
   return await go2('');
  }
  let p=null;try{p=JSON.parse(await f.text())}catch(e){}
- if(!p||typeof p!=='object'){clear();return warn('هذا الملف ليس نسخة من البرنامج','النسخة')}
- if(p.enc==='AES-GCM'){
-  const u=await bkUnseal(p);if(!u){clear();return}
-  p=u;
- }else{
-  const okp=await ask('ملف النسخة الاحتياطية ده **مش مشفّر** — أي حد يلاقيه (فلاشة/إيميل) يقدر يقرا بيانات المرضى.\n\n(ده عن ملف النسخة بس. قاعدة البيانات على جهاز السيرفر nahhas.db مش مشفّرة في كل الإصدارات — التشفير بيتظبط على ملفات النسخ.)\n\nهرجعها زي ما هي، وبعد كده اعمل نسخة مشفّرة.','ملف النسخة غير مشفّر','كمّل');
-  if(!okp){clear();return}
- }
- /* 0.36.167: تحقق كامل من سلامة النسخة قبل أي لمس للبيانات */
- const _v=bkValidate(p);
- if(!_v.ok){clear();return warn(_v.why+'<br><br><b>بياناتك الحالية زي ما هي — مفيش أي تغيير.</b>','النسخة غير صالحة')}
+ if(!p||typeof p!=='object'){clear();return warn('الملف ده مش نسخة من البرنامج','النسخة')}
+ if(p.enc==='AES-GCM'){const u=await bkUnseal(p);if(!u){clear();return}p=u}
+ else{const okp=await ask('النسخة دي غير مشفّرة — أي حد يلاقي الملف يقدر يقرا بيانات المرضى. هرجعها زي ما هي، وبعد كده اعمل نسخة مشفّرة.','نسخة غير محمية','كمّل');if(!okp){clear();return}}
+ if(!p.data||!Array.isArray(p.data.patients)){clear();return warn('الملف ده مش نسخة من البرنامج','النسخة')}
  const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';
  const sz=(f.size>=1048576?Math.round(f.size/1048576*10)/10+' م.ب':Math.round(f.size/1024)+' ك.ب');
  const when=(p.at?new Date(p.at).toLocaleString('ar-EG'):'—');
- const ok=await ask('النسخة: '+String(p.ver||'؟')+'\nتاريخ النسخة: '+when+'\nحجم الملف: '+sz+'\nالمحتوى: '+cnt+'\n\nكل البيانات اللي على الجهاز الآن هتتبدل بالنسخة دي. تأكد إنك متأكد.','استرجاع نسخة؟','أيوه، استرجع');
+ const ok=await ask('النسخة: '+String(p.ver||'؟')+'\nتاريخ النسخة: '+when+'\nحجم الملف: '+sz+'\nالمحتوى: '+cnt+'\n\nكل البيانات اللي على السيرفر دلوقتي هتتبدل بالنسخة دي. تأكد إنك متأكد.','استرجاع نسخة؟','أيوه، استرجع');
  clear();
  if(!ok)return;
- /* 0.36.168: نسخة أمان حقيقية قبل الاسترجاع — مكتوبة ومؤكدة قبل أي تبديل */
  const _pre=bkPreSnapshot();
- if(!_pre.ok){clear();return warn('مش قادر أعمل نسخة أمان قبل الاسترجاع — بياناتك الحالية زي ما هي. جرّب تفضّي مساحة على الجهاز.','النسخة الأمان')}
- const _prev=localStorage.getItem('nahhas.v1')||'';
- localStorage.setItem('nahhas.v1',JSON.stringify(d));
- /* تحقق بعد الكتابة: العدد المطلوب اتكتب فعلًا وإلا نرجع النسخة الأمان */
- try{const _chk=JSON.parse(localStorage.getItem('nahhas.v1')||'{}');
-  if((_chk.patients||[]).length!==(d.patients||[]).length)throw new Error('count mismatch')}
- catch(e){try{localStorage.setItem('nahhas.v1',_prev)}catch(_){}clear();return warn('الاسترجاع ماحصلش صح — رجّعنا بياناتك القديمة زي ما كانت. جرّب ملف نسخة تاني.','الاسترجاع اتلغى')}
- if(p.users&&Array.isArray(p.users.users))localStorage.setItem('nahhas.users',JSON.stringify(p.users));
- localStorage.setItem(BKAT,String(Date.now()));
- save(store());
- warn('تم الاسترجاع بنجاح ✅<br><br>لسهولتك: <b>سجّل الدخول تاني بكلمة السر</b> — الجلسة بتتقفل بعد الاسترجاع لحماية البيانات.','تم الاسترجاع');
+ if(!_pre.ok)return warn('مش قادر أعمل نسخة أمان قبل الاسترجاع — بياناتك الحالية زي ما هي. جرّب تفضّي مساحة على الجهاز.','النسخة الأمان');
+ const rr=await NH.restore(p);
+ if(!rr.ok)return warn(rr.msg||'مش عارف أرجّع النسخة','النسخة');
+ warn('تم الاسترجاع بنجاح ✅<br><br><b>سجّل الدخول تاني بكلمة السر</b> — الجلسة بتتقفل بعد الاسترجاع لحماية البيانات.','تم الاسترجاع');
  try{setTimeout(()=>{try{location.reload()}catch(e){}},1500)}catch(e){}};
 function VBkup(){const at=bkLast();
  const _ld=at?new Date(at):null;
@@ -19187,7 +19148,7 @@ function shieldCommitInvoice(s,v){
   }
 }
 
-applyUI();bootAuth();
+NH.boot();
 
 /* ============================================================
    0.36.113: تلميع الجداول — يُطبّق على كل جدول في أي شاشة تلقائيًا
