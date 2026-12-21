@@ -34,9 +34,9 @@ if not defined RUN (
   exit /b 1
 )
 
-rem ---------- 2) الباسورد مرتين من غير ما يظهر ----------
+rem ---------- 2) الباسورد مرتين (set /p - بيشتغل على أي ويندوز) ----------
 set "P1="
-for /f "usebackq delims=" %%A in (`powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=Read-Host -AsSecureString 'Password / الباسورد'; [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))"`) do set "P1=%%A"
+set /p "P1=  اكتب باسورد المطور: "
 if not defined P1 (
   echo   [!] مفيش باسورد. اتلغى. / No password given.
   echo.
@@ -49,9 +49,8 @@ if "%P1:~5,1%"=="" (
   pause
   exit /b 1
 )
-
 set "P2="
-for /f "usebackq delims=" %%A in (`powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=Read-Host -AsSecureString 'Again / تاني'; [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))"`) do set "P2=%%A"
+set /p "P2=  اكتبه تاني للتأكيد: "
 if not "%P1%"=="%P2%" (
   echo   [!] الباسوردين مش زي بعض. اتلغى. / Passwords do not match.
   echo.

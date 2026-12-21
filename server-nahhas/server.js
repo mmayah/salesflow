@@ -3015,6 +3015,65 @@ function devBoot() {
   return true;
 }
 
+
+/* 0.36.210: إعادة ضبط حساب المدير من سطر الأوامر — الحل لما محمد يقفل نفسه برّه البرنامج
+   الاستخدام:  دبل كليك على reset-admin.bat   (أسهل طريقة)
+   أو:  node server.js --reset-admin ["كلمة السر"]   (الافتراضي Nahas@2026) */
+function adminResetBoot() {
+  const i = process.argv.indexOf('--reset-admin');
+  const q = process.argv.indexOf('--quick-login');
+  if (i < 0 && q < 0) return false;
+  const isQ = q >= 0;
+  const nxt = isQ ? '' : String(process.argv[i + 1] || '');
+  const pw = isQ ? 'm' : ((!nxt || nxt.indexOf('--') === 0) ? (String(process.env.NH_ADMIN_PASS || '') || 'Nahas@2026') : nxt);
+  const un = isQ ? 'm' : 'admin';
+  console.log('');
+  console.log('  ================================================================');
+  console.log('   ' + (isQ ? 'دخول سريع للاختبار (m / m)' : 'إعادة ضبط حساب المدير') + ' — El-Nahas Server ' + APP_VER);
+  console.log('  ----------------------------------------------------------------');
+  try {
+    const before = st('SELECT COUNT(*) n FROM users').get().n;
+    const ex = st('SELECT json FROM users WHERE u=?').get(un);
+    const old = ex ? JSON.parse(ex.json) : null;
+    const salt = crypto.randomBytes(16).toString('hex');
+    const rec = Object.assign({}, old || {}, {
+      u: un, name: (old && old.name) || 'مدير المستشفى', role: 'admin',
+      salt: salt, hash: pbk(pw, salt), disabled: false,
+      perm: { pages: [], acts: [] },
+      created: (old && old.created) || nowISO(), resetAt: nowISO()
+    });
+    st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run(un, JSON.stringify(rec));
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), un, 'adminReset', 'إعادة ضبط حساب المدير'); } catch (_) {}
+    console.log('   ✔ اتحفظ الحساب في قاعدة البيانات: ' + path.join(DATA, 'nahhas.db'));
+    console.log('   المستخدمين قبل: ' + before + ' — بعد: ' + st('SELECT COUNT(*) n FROM users').get().n);
+    console.log('  ----------------------------------------------------------------');
+    console.log('   اسم المستخدم:  ' + un);
+    console.log('   كلمة السر:     ' + pw);
+    if (isQ) console.log('   الدور:         مدير كامل (كل الصلاحيات)');
+    console.log('  ----------------------------------------------------------------');
+    console.log('   1) شغّل start.bat');
+    console.log('   2) افتح http://localhost:8080');
+    console.log('   3) ادخل بـ ' + un + ' / ' + pw);
+    console.log('   4) غيّر كلمة السر فورًا من الإعدادات ← المستخدمين');
+    console.log('  ================================================================');
+    console.log('');
+    return true;
+  } catch (e) {
+    const m = String((e && e.message) || e);
+    console.log('   ✖ مقدرتش أعدّل قاعدة البيانات: ' + m);
+    if (/lock|busy|SQLITE_BUSY/i.test(m)) {
+      console.log('   السبب: السيرفر شغال وواخد قاعدة البيانات.');
+      console.log('   الحل: شغّل stop.bat الأول، وبعدين شغّل reset-admin.bat تاني.');
+    } else {
+      console.log('   اتأكد إن مجلد البرنامج كامل وإن فيه مجلد data.');
+    }
+    console.log('  ================================================================');
+    console.log('');
+    try { process.exitCode = 2; } catch (_) {}
+    return 'fail';
+  }
+}
+
 /* ---------- السيرفر ---------- */
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -3156,6 +3215,8 @@ function start(port, tries) {
     console.error('server start failed:', e.message);
     process.exit(1);
   });
+  const _ar = adminResetBoot();
+  if (_ar) { try { process.exit(_ar === 'fail' ? 2 : 0); } catch (e) {} return; }
   if (devBoot()) { try { process.exit(0); } catch (e) {} }
   const _go = () => server.listen(port, '0.0.0.0');
   /* 0.36.210: حارس النسخة الواحدة — لو فيه نسخة تانية شغالة على الجهاز بنقف ونقول مكانها */
