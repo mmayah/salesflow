@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.218';
+const APP_VER='0.36.219';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1039,16 +1039,50 @@ const impBar=()=>{const pr=impPrevRole();
  return '<div class=impbar><b>👁 أنت داخل بصلاحية: '+esc(x.name||x.u)+'</b><span class=imp-sep>—</span>'
   +'<span class=imp-role>'+esc(ROLE_LABEL(x.role))+'</span>'
   +'<button class=add onclick="impBack()">↩ ارجع لحسابك</button></div>'};
+/* 0.36.219: كل دور يتفتح ويوريك تبويباته وشاشاته — اللي مش شايفه باهت ومشطوب، ومقارنة دورين جنب بعض */
+const _pgLbl=k=>{try{const d=PAGE_DEF.find(x=>x[0]===k);return (d&&d[1])||TABS[k]||k}catch(e){return k}};
+const _roleSees=(rk,pg)=>(rk==='admin')?true:!!(ROLES[rk]&&(ROLES[rk].pages||[]).indexOf(pg)>=0);
+window.impToggle=rk=>{window.__impOpen=(window.__impOpen===rk?'':rk);window.__impCmp=null;render()};
+window.impCmpOn=()=>{window.__impCmp={a:'reception',b:'doctor'};window.__impOpen='';render()};
+window.impCmpSet=(side,v)=>{window.__impCmp=window.__impCmp||{a:'reception',b:'doctor'};window.__impCmp[side]=v;render()};
+window.impCmpOff=()=>{window.__impCmp=null;render()};
+function _roleTabsHTML(rk){
+ let h='<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px">';
+ for(const g of GROUPS){
+  const on=g.items.filter(p=>_roleSees(rk,p)).length;
+  h+='<div style="flex:1 1 240px;min-width:210px;border:1px solid color-mix(in srgb,var(--brand) 18%,transparent);border-radius:10px;padding:8px 10px">'
+   +'<b style="font-size:13px">'+esc(g.t)+'</b> <small class=hint>'+on+'/'+g.items.length+'</small><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px">'
+   +g.items.map(p=>{const ok=_roleSees(rk,p);
+     return '<span style="font-size:12px;padding:2px 7px;border-radius:7px;white-space:nowrap;'+(ok?'background:color-mix(in srgb,var(--brand) 14%,transparent)':'opacity:.42;text-decoration:line-through')+'">'+(ok?'✓ ':'✗ ')+esc(_pgLbl(p))+'</span>'}).join('')
+   +'</div></div>';
+ }
+ return h+'</div>';
+}
 function impPanel(){
  if(!isDevU()&&!impState()&&!impPrevRole())return '';
- const pr=impPrevRole();
- /* 0.36.218: كل أدوار المستشفى من ROLES نفسها — من غير حسابات ولا باسورد */
- const keys=Object.keys(ROLES).filter(k=>k!=='dev'&&k!=='user');
- return '<div class=panel id=imp-panel><b>🎭 معاينة دور (صلاحيات وشاشات كل دور)</b>'
-  +'<p class=hint>دوس على أي دور → البرنامج يفتح بنفس شاشات وصلاحيات الدور ده للمعاينة. مفيش حسابات تجريبية ومفيش باسورد، ومفيش حفظ — دي معاينة بس والشريط فوق فيه زرار رجوع لحسابك.</p>'
+ const pr=impPrevRole(), keys=Object.keys(ROLES).filter(k=>k!=='dev'&&k!=='user');
+ const open=window.__impOpen||'', cmp=window.__impCmp||null;
+ let h='<div class=panel id=imp-panel><b>🎭 أدوار المستشفى — افتح الدور تشوف تبويباته وشاشاته</b>'
+  +'<p class=hint>دوس على أي دور يفتح تبويباته وشاشاته: اللي شايفها بعلامة ✓، واللي مش شايفها باهت ومشطوب. «جرّب الدور» يفتح البرنامج بصلاحياته للمعاينة — من غير حساب ولا باسورد ومن غير حفظ.</p>'
   +'<div class=impgrid style="display:flex;flex-wrap:wrap;gap:8px">'+keys.map(k=>{const r=ROLES[k];
-     return '<button class="imp-btn" style="min-width:132px;height:auto;line-height:1.5;padding:6px 10px"'+(pr===k?' on':'')+'" onclick="impPreview(\''+k+'\')"><b>'+esc(r.label||k)+'</b><small style="display:block;font-size:11px;opacity:.75;margin-top:2px">'+(k==='admin'?'كل الشاشات':((r.pages||[]).length)+' شاشة')+' · '+((r.acts||[]).length)+' صلاحية</small></button>'}).join('')+'</div>'
-  +(pr?'<button class="add" onclick="impPrevBack()">↩ ارجع لحسابك</button>':'')+'</div>'}
+    return '<button class="imp-btn" style="min-width:132px;height:auto;line-height:1.5;padding:6px 10px'+(open===k?';outline:2px solid var(--brand)':'')+'" onclick="impToggle(\''+k+'\')"><b>'+esc(r.label||k)+'</b><small style="display:block;font-size:11px;opacity:.75;margin-top:2px">'+(k==='admin'?'كل الشاشات':((r.pages||[]).length)+' شاشة')+' · '+((r.acts||[]).length)+' صلاحية</small></button>'}).join('')+'</div>'
+  +'<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'
+  +(cmp?'<button class="add sm grey" onclick="impCmpOff()">✕ إلغاء المقارنة</button>':'<button class="add sm grey" onclick="impCmpOn()">⇄ مقارنة دورين</button>')
+  +(pr?'<button class="add sm" onclick="impPrevBack()">↩ ارجع لحسابك</button>':'')+'</div>';
+ if(cmp){
+  const sel=side=>'<select onchange="impCmpSet(\''+side+'\',this.value)">'+keys.map(k=>'<option value="'+k+'"'+(cmp[side]===k?' selected':'')+'>'+esc(ROLES[k].label||k)+'</option>').join('')+'</select>';
+  h+='<div style="margin-top:10px;display:flex;gap:12px;flex-wrap:wrap">'
+   +'<div style="flex:1 1 300px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+sel('a')+'<button class="add sm" onclick="impPreview(\''+cmp.a+'\')">جرّب الدور</button></div>'+_roleTabsHTML(cmp.a)+'</div>'
+   +'<div style="flex:1 1 300px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+sel('b')+'<button class="add sm" onclick="impPreview(\''+cmp.b+'\')">جرّب الدور</button></div>'+_roleTabsHTML(cmp.b)+'</div>'
+   +'</div>';
+ } else if(open){
+  h+='<div style="margin-top:10px;border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);border-radius:12px;padding:10px">'
+   +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(ROLES[open].label||open)+'</b><span class=hint>'+((open==='admin')?'كل الشاشات':((ROLES[open].pages||[]).length+' شاشة'))+'</span>'
+   +'<button class="add sm" style="margin-inline-start:auto" onclick="impPreview(\''+open+'\')">جرّب الدور</button></div>'
+   +_roleTabsHTML(open)+'</div>';
+ }
+ return h+'</div>';
+}
 /* 0.36.216: التحديث متاح لأي حساب فتح صفحة المطور بالكود السري (الكود نفسه هو السر) */
 const canUpd=()=>{try{return isDevU()||nhDevOn()}catch(e){return false}};
 function need(a){if(canAct(a))return true;toast('ليست لديك صلاحية لك بالإجراء ده');return false}
@@ -9332,6 +9366,9 @@ window.homeKpiCache=function(){
  }catch(e){return ''}};
 function VToday(){const s=store(),t=TODAY(),u=curUser();
  if((curUser()||{}).role==='reception')return VReception();
+ /* 0.36.219: كل دور ليه لوحته — أرقامه وأزراره بدل الصفحة الرئيسية العامة */
+ {const _r=(curUser()||{}).role;
+  if(['nurse','pharmacist','cashier','fin','doctor','lab','radiology'].indexOf(_r)>=0)return VRoleDash(_r);}
  const todays=s.appts.filter(a=>a.date===t);
  const waiting=s.appts.filter(a=>a.date===t&&a.status==='waiting');
  const invToday=s.invoices.filter(v=>v.date===t);
@@ -19403,6 +19440,123 @@ window.printSettle=pid=>{
    {k:due>=0?'المتبقي على المريض':'رصيد للمريض',v:Math.abs(due),grand:true}],
   signs:moneySigns('المحاسب',['المريض / المرافق: (توقيع)','مدير المستشفى: (توقيع)'])}),'تسوية خروج')};
 /* ---------- صفحة الاستقبال ---------- */
+/* 0.36.219: داشبورد الاستقبال — أرقام كبيرة، قائمة انتظار بالترتيب ورقم الدور، وتنبيه للي مستني كتير */
+function recDashHTML(s,t){
+ const WARN=20;
+ const _m=tt=>{const p=String(tt||'').split(':');return (+p[0]||0)*60+(+p[1]||0)};
+ const _now=_m(NOWT());
+ const td=(s.appts||[]).filter(a=>!a.deleted&&dayOf(a.date)===t);
+ const st=k=>td.filter(a=>String(a.status||'')===k).length;
+ const booked=td.filter(a=>['','wait','booked','scheduled','new','confirmed'].indexOf(String(a.status||''))>=0).length;
+ const total=td.length, came=Math.max(0,total-booked), waiting=st('waiting'), called=st('called'), done=st('done');
+ const _pm=(function(){const g=new Map();(s.patients||[]).forEach(x=>g.set(+x.id,x));return g})();
+ const q=td.filter(a=>String(a.status||'')==='waiting').sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
+ const pn=id=>{const x=_pm.get(+id);return x?(x.name||''):'—'};
+ const newP=(s.patients||[]).filter(x=>x&&!x.deleted&&dayOf(x.created)===t).length;
+ const missP=(s.patients||[]).filter(x=>x&&!x.deleted&&!(String(x.phone||'').trim()&&String(x.nid||'').trim())).length;
+ const invT=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&dayOf(v.date)===t);
+ const paidT=r2(invT.reduce((a,v)=>a+invPaid(s,v),0));
+ const dueT=r2(invT.reduce((a,v)=>a+invDue(s,v),0));
+ let h='<div class=sec><h3>📊 مواعيد اليوم</h3><div class=cards style="display:flex;flex-wrap:wrap;gap:8px">'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>إجمالي المواعيد</small><b>'+total+'</b></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>جه</small><b>'+came+'</b></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>في الانتظار</small><b class="'+(waiting?'over':'')+'">'+waiting+'</b></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>دخل العيادة</small><b>'+called+'</b></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>خلص</small><b>'+done+'</b></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>مرضى جدد النهاردة</small><b>'+newP+'</b></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>ملفات ناقصة</small><b class="'+(missP?'over':'')+'">'+missP+'</b><small class=hint>تليفون أو رقم قومي ناقص</small></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>فواتير اليوم</small><b>'+num(paidT)+'</b><small class=hint>مدفوع · عليه باقي <b class="'+(dueT>0.001?'over':'')+'">'+num(dueT)+'</b></small></div>'
+  +'</div>';
+ h+='<h3 style="margin-top:12px">🎫 قائمة الانتظار بالترتيب</h3>';
+ if(!q.length)h+='<p class=hint>مفيش حد مستني دلوقتي.</p>';
+ else{
+  h+='<table class=ptbl><tr class=hrow><th>رقم الدور</th><th>المريض</th><th>العيادة</th><th>وقت الموعد</th><th>مستني</th><th></th></tr>'
+   +q.map((a,i)=>{const w=_now-_m(a.time);const late=(w>WARN&&w<=240);
+    const cn=(()=>{try{const c=(s.clinics||[]).find(x=>+x.id===+a.clinic);return c?c.name:'—'}catch(e){return '—'}})();
+    return '<tr><td data-l="رقم الدور"><b style="font-size:17px">'+(i+1)+'</b></td>'
+     +'<td data-l="المريض"><b>'+esc(pn(a.patient))+'</b></td>'
+     +'<td data-l="العيادة">'+esc(cn)+'</td>'
+     +'<td data-l="وقت الموعد" dir=ltr>'+esc(a.time||'—')+'</td>'
+     +'<td data-l="مستني">'+((w>=0&&w<=240)?(w+' دقيقة'+(late?' <b class=over>⚠ مستني كتير</b>':'')):'<span class=hint>لسه مجيش</span>')+'</td>'
+     +'<td>'+(canAct('orderAdd')?'<button class="add sm" onclick="apptCall('+a.id+')">نداء للكشف</button>':'')+'</td></tr>'}).join('')
+   +'</table>';
+ }
+ return h+'</div>';
+}
+/* 0.36.219: داشبورد لكل دور — أرقام كبيرة، أقل خطوات، أزرار واضحة */
+function _rdCard(l,v,cls,sub){return '<div class="card" style="flex:1 1 118px;min-width:0"><small>'+l+'</small><b class="'+(cls||'')+'">'+v+'</b>'+(sub?'<small class=hint>'+sub+'</small>':'')+'</div>'}
+function _rdRows(title,rows,empty){
+ let h='<div class="sec"><h3>'+title+'</h3>';
+ if(!rows.length)return h+'<p class=hint>'+empty+'</p></div>';
+ return h+'<table class=ptbl>'+rows.join('')+'</table></div>';
+}
+function VRoleDash(role){
+ const s=store(),t=TODAY(),u=curUser()||{};
+ const _pm=(function(){const g=new Map();(s.patients||[]).forEach(x=>g.set(+x.id,x));return g})();
+ const pn=id=>{const x=_pm.get(+id);return x?(x.name||''):'—'};
+ const _cn=id=>{try{const c=(s.clinics||[]).find(x=>+x.id===+id);return c?c.name:'—'}catch(e){return '—'}};
+ let cards='',body='',btns='',title='';
+ const add=(l,v,c,sub)=>cards+=_rdCard(l,v,c,sub);
+ if(role==='nurse'){
+  title='لوحة التمريض';
+  const adm=(s.admissions||[]).filter(a=>a.status==='active');
+  const noV=adm.filter(a=>{const v=(a.vitals||[]).slice().sort((x,y)=>String(y.date).localeCompare(String(x.date)))[0];return !v||v.date!==t});
+  const pend=(s.orders||[]).filter(o=>o.status==='requested');
+  add('المنومين حاليًا',adm.length);add('من غير علامات حيوية النهاردة',noV.length,noV.length?'over':'');
+  add('طلبات معلقة',pend.length,pend.length?'over':'');add('أسرّة فاضية',(()=>{try{const b=(s.beds||[]).filter(x=>!x.deleted);return b.filter(x=>bedStatus(s,x).k==='free').length+' من '+b.length}catch(e){return '—'}})());
+  btns='<button class="add" onclick="go(\'nursing\')">🩺 شاشة التمريض</button> <button class="add grey" onclick="go(\'inpatient\')">🛏 المنومين</button> <button class="add grey" onclick="go(\'orders\')">🧪 الطلبات</button>';
+  body=_rdRows('المنومين — علامات حيوية ناقصة',noV.slice(0,8).map(a=>'<tr><td><b>'+esc(pn(a.patient))+'</b></td><td><small>'+esc(a.deptName||'')+'</small></td><td>'+esc(a.doctor||'—')+'</td><td><button class="add sm" onclick="go(\'adm-'+a.id+'\')">فتح الملف</button></td></tr>'),'كل المنومين اتسجلت لهم علامات حيوية النهاردة.');
+ } else if(role==='pharmacist'){
+  title='لوحة الصيدلي';
+  const rxs=(s.rxs||[]).filter(x=>!x.deleted);
+  const neu=rxs.filter(x=>x.status==='new');
+  const today=rxs.filter(x=>x.date===t);
+  const low=(s.items||[]).filter(i=>{try{return stockQty(s,i.id)<=(+i.min||0)}catch(e){return false}});
+  add('وصفات جديدة (معلقة)',neu.length,neu.length?'over':'');add('وصفات النهاردة',today.length);add('أصناف تحت الحد',low.length,low.length?'over':'');add('أصناف في المخزن',(s.items||[]).filter(i=>!i.deleted).length);
+  btns='<button class="add" onclick="go(\'pharmacy\')">💊 الصيدلية</button> <button class="add grey" onclick="go(\'stock\')">📦 المخزون</button>';
+  body=_rdRows('وصفات مستنية الصرف',neu.slice(0,8).map(x=>'<tr><td><b>'+esc(pn(x.patient))+'</b></td><td><small>'+esc(x.no||'')+'</small></td><td>'+esc(x.date||'')+'</td><td><button class="add sm" onclick="go(\'rx-'+x.id+'\')">صرف</button></td></tr>'),'مفيش وصفات معلقة.');
+ } else if(role==='cashier'||role==='fin'){
+  title='لوحة المحاسب والخزنة';
+  const pays=(s.pays||[]).filter(p=>p.date===t).reduce((a,p)=>a+(+p.amt||0),0);
+  const exp=(s.expenses||[]).filter(p=>p.date===t).reduce((a,p)=>a+(+p.amt||0),0);
+  const invT=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&v.date===t);
+  const unpaid=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&invDue(s,v)>0.001);
+  const DS30=(function(){const d=new Date();d.setDate(d.getDate()-30);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
+  add('تحصيل النهاردة',num(r2(pays))+' ج');add('مصروفات النهاردة',num(r2(exp))+' ج');add('صافي الدرج',num(r2(pays-exp))+' ج',(pays-exp)<0?'over':'');
+  add('فواتير اليوم',invT.length);add('عليه باقي (النهاردة)',num(r2(invT.reduce((a,v)=>a+invDue(s,v),0)))+' ج');
+  const _old30=unpaid.filter(v=>String(v.date||'')<DS30).length;
+  add('غير محصل (كل الفترات)',unpaid.length,'','منها '+_old30+' مستحق أكتر من 30 يوم');
+  btns='<button class="add" onclick="go(\'invoices\')">🧾 الفواتير</button> <button class="add grey" onclick="go(\'accounts\')">📒 الحسابات</button> <button class="add grey" onclick="go(\'banks\')">🏦 الخزينة</button>';
+  body=_rdRows('أكبر المديونيات',unpaid.slice().sort((a,b)=>invDue(s,b)-invDue(s,a)).slice(0,8).map(v=>'<tr><td><b>'+esc(pn(v.patient))+'</b></td><td>'+esc(v.date||'')+'</td><td class="over">'+num(invDue(s,v))+'</td><td><button class="add sm" onclick="go(\'inv-'+v.id+'\')">فتح</button></td></tr>'),'مفيش مديونيات.');
+ } else if(role==='doctor'){
+  title='لوحة الدكتور';
+  const me=String(u.name||'').replace('معاينة · ','');
+  const mine=(s.appts||[]).filter(a=>!a.deleted&&dayOf(a.date)===t&&String(a.doctor||'')===me);
+  const all=(s.appts||[]).filter(a=>!a.deleted&&dayOf(a.date)===t);
+  const list=mine.length?mine:all;
+  const wait=list.filter(a=>['','wait','booked','waiting','confirmed','scheduled','new'].indexOf(String(a.status||''))>=0).length;
+  const done=list.filter(a=>String(a.status||'')==='done').length;
+  const adm=(s.admissions||[]).filter(a=>a.status==='active'&&String(a.doctor||'')===me);
+  const rxs=(s.rxs||[]).filter(x=>!x.deleted&&x.date===t&&String(x.by||'')===me);
+  add('مواعيدي النهاردة',list.length);add('في الانتظار',wait,wait?'over':'');add('خلصوا',done);add('المنومين تحت إشرافي',adm.length);add('وصفات النهاردة',rxs.length);
+  btns='<button class="add" onclick="go(\'queue\')">📋 العيادة</button> <button class="add grey" onclick="go(\'patients\')">👤 مرضاي</button> <button class="add grey" onclick="go(\'pharmacy\')">💊 وصفة</button>';
+  body=_rdRows('مواعيدي النهاردة',list.slice(0,10).map(a=>'<tr><td><b>'+esc(pn(a.patient))+'</b></td><td>'+esc(_cn(a.clinic))+'</td><td dir=ltr>'+esc(a.time||'')+'</td><td>'+(String(a.status||'')==='done'?'خلص':'مستني')+'</td><td><button class="add sm" onclick="go(\'pat-'+a.patient+'\')">الملف</button></td></tr>'),'مفيش مواعيد النهاردة.');
+ } else if(role==='lab'||role==='radiology'){
+  title=(role==='lab')?'لوحة المعمل':'لوحة الأشعة';
+  const kind=(role==='lab')?'lab':'rad';
+  const ord=(s.orders||[]).filter(o=>o.kind===kind);
+  const req=ord.filter(o=>o.status==='requested');
+  const ready=ord.filter(o=>o.status==='ready');
+  const todayDone=ord.filter(o=>o.status==='done'&&o.date===t);
+  add('طلبات معلقة',req.length,req.length?'over':'');add('عاجل',req.filter(o=>o.prio==='urgent').length,'over');add('نتائج جاهزة',ready.length);add('تم النهاردة',todayDone.length);
+  btns='<button class="add" onclick="go(\'orders\')">🧪 الطلبات</button> <button class="add grey" onclick="go(\'lab\')">🔬 '+(role==='lab'?'الفحوصات':'الأشعة')+'</button>';
+  body=_rdRows('طلبات مستنية التنفيذ',req.slice(0,10).map(o=>'<tr><td><b>'+esc(pn(o.patient))+'</b></td><td><small>'+esc((o.items||[]).length+' تحليل/أشعة')+'</small></td><td dir=ltr>'+esc(o.at||o.date||'')+'</td><td>'+(o.prio==='urgent'?'<b class=over>عاجل</b>':'عادي')+'</td><td><button class="add sm" onclick="go(\'order-'+o.id+'\')">تنفيذ</button></td></tr>'),'مفيش طلبات معلقة.');
+ }
+ let h='<div class=mtop><h3>'+esc(title)+' — '+fdate(t)+'</h3></div>';
+ h+='<div class=cards style="display:flex;flex-wrap:wrap;gap:8px">'+cards+'</div>';
+ if(btns)h+='<div class="panel noprint"><b>اختصارات</b><div class=quick>'+btns+'</div></div>';
+ return h+body;
+}
 function VReception(){
  const s=store(),t=TODAY();
  const appts=(s.appts||[]).filter(a=>dayOf(a.date)===t);
@@ -19415,11 +19569,8 @@ function VReception(){
  const waiting=appts.filter(isWait).length;
  let h='<div class=mtop><h3>'+ICO.bell+' الاستقبال</h3></div>'
   +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> دي أول شاشة بيشوفها موظف الاستقبال: مين جاي النهاردة، ومين مستني، وكام مريض جديد، والتحصيل النهاردة. كل زرار هنا بيوصل لشاشة جاهزة من غير ما تدور في القوايم.</div>';
- h+='<div class=cards><div class=card><small>مواعيد النهاردة</small><b>'+appts.length+'</b></div>'
-  +'<div class=card><small>مستنيين الدور</small><b class="'+(waiting?'over':'')+'">'+waiting+'</b></div>'
-  +'<div class=card><small>مرضى جدد</small><b>'+newPats.length+'</b></div>'
-  +'<div class=card><small>فواتير النهاردة</small><b>'+todayInv.length+'</b></div>'
-  +'<div class=card><small>تحصيل النهاردة</small><b>'+num(r2(collected+cashInv))+' ج</b></div></div>';
+ /* 0.36.219: الصف القديم اتشال — الأرقام بقت في صف واحد في داشبورد الاستقبال تحت */
+ h+=recDashHTML(s,t);
  h+='<div class=panel noprint"><b>اختصارات</b><div class=quick>'
   +'<button class="add" onclick="go(\'patient-new\')">➕ مريض جديد</button> '
   +'<button class="add" onclick="go(\'queue\')">📋 حجز موعد / قائمة الانتظار</button> '

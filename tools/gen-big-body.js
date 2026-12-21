@@ -356,11 +356,12 @@
   ['نقل وانتقالات',6000,7],['مصاريف أخرى',4000,9]];
  FIX.forEach(f=>{MONTHS.forEach((m,i)=>{
   s.expenses.push({id:nid(s,'expenses'),date:m+'-05',at:'10:00',t:f[0]+' — '+m,amt:f[1]+ri(-500,500),cat:f[2],cc:9,by:'الحسابات'})})});
- for(let i=0;i<260;i++){
+ /* 0.36.219: مصروفات يومية أصغر — كانت بتطلع أكبر من تحصيل اليوم فيبان «صافي الدرج» بالسالب */
+ for(let i=0;i<200;i++){
   const cat=pick([2,2,3,3,6,7,9,4]);
   const nm={2:'مستلزمات طبية',3:'أدوية ومحاليل',6:'صيانة أجهزة',7:'نقل وانتقالات',9:'مصاريف أخرى',4:'كهرباء ومياه'}[cat];
   s.expenses.push({id:nid(s,'expenses'),date:anyDay(),at:pad(ri(9,18))+':00',
-   t:nm+' — '+pick(['توريد','شراء','سداد','فاتورة'])+' '+ri(100,999),amt:ri(300,9000),cat:cat,cc:ri(1,11),by:'الحسابات'});
+   t:nm+' — '+pick(['توريد','شراء','سداد','فاتورة'])+' '+ri(100,999),amt:ri(200,2600),cat:cat,cc:ri(1,11),by:'الحسابات'});
  }
  /* ===== سداد الموردين (مصروف + سند صرف مربوط) ===== */
  let supPayId=0;
@@ -456,8 +457,16 @@
   const adm=ri(0,SPAN);
   const days=ri(1,9);
   const active=(i<=18);
+  /* 0.36.219: علامات حيوية مسجلة النهاردة لمعظم المنومين — 2-3 بس من غيرها عشان الرقم يبقى حقيقي */
+  const _vit=[];
+  if(active&&i>3){
+   _vit.push({id:90000+i,date:DS(NOW),at:pad(ri(7,11))+':'+pad(ri(0,59)),by:'التمريض',
+    temp:(36.4+rnd()*1.4).toFixed(1),bp:ri(105,140)+'/'+ri(65,90),pulse:String(ri(64,98)),
+    resp:String(ri(14,22)),spo2:String(ri(94,99)),sugar:String(ri(90,160))});
+  }
   s.admissions.push({id:i,patient:s.patients[ri(0,2999)].id,date:dayAt(Math.min(SPAN,adm)),
    status:active?'active':'discharged',bed:ri(1,s.beds.length),dept:ri(1,4),doctor:s.doctors[ri(0,29)].id,
+   vitals:_vit,
    dateOut:active?'':dayAt(Math.min(SPAN,adm+days)),nights:days});
  }
  /* ===== العمليات: 520 عملية (≈٢.٩/يوم) — قسم العمليات يبقى ٣٥–٤٥٪ من الإيراد ===== */

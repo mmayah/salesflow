@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.218';
+const APP_VER='0.36.219';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -19560,8 +19560,11 @@ function VRoleDash(role){
   const exp=(s.expenses||[]).filter(p=>p.date===t).reduce((a,p)=>a+(+p.amt||0),0);
   const invT=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&v.date===t);
   const unpaid=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&invDue(s,v)>0.001);
+  const DS30=(function(){const d=new Date();d.setDate(d.getDate()-30);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
   add('تحصيل النهاردة',num(r2(pays))+' ج');add('مصروفات النهاردة',num(r2(exp))+' ج');add('صافي الدرج',num(r2(pays-exp))+' ج',(pays-exp)<0?'over':'');
-  add('فواتير اليوم',invT.length);add('عليه باقي (النهاردة)',num(r2(invT.reduce((a,v)=>a+invDue(s,v),0)))+' ج');add('فواتير غير محصلة',unpaid.length,unpaid.length?'over':'');
+  add('فواتير اليوم',invT.length);add('عليه باقي (النهاردة)',num(r2(invT.reduce((a,v)=>a+invDue(s,v),0)))+' ج');
+  const _old30=unpaid.filter(v=>String(v.date||'')<DS30).length;
+  add('غير محصل (كل الفترات)',unpaid.length,'','منها '+_old30+' مستحق أكتر من 30 يوم');
   btns='<button class="add" onclick="go(\'invoices\')">🧾 الفواتير</button> <button class="add grey" onclick="go(\'accounts\')">📒 الحسابات</button> <button class="add grey" onclick="go(\'banks\')">🏦 الخزينة</button>';
   body=_rdRows('أكبر المديونيات',unpaid.slice().sort((a,b)=>invDue(s,b)-invDue(s,a)).slice(0,8).map(v=>'<tr><td><b>'+esc(pn(v.patient))+'</b></td><td>'+esc(v.date||'')+'</td><td class="over">'+num(invDue(s,v))+'</td><td><button class="add sm" onclick="go(\'inv-'+v.id+'\')">فتح</button></td></tr>'),'مفيش مديونيات.');
  } else if(role==='doctor'){
