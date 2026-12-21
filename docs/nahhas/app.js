@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.221';
+const APP_VER='0.36.222';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -13706,33 +13706,32 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<div class="quick noprint"><button class="add qbtn2 grey" onclick="go(\'audit\')">🕵 سجل التدقيق</button> <button class="add qbtn2 grey" onclick="go(\'lab-tests\')">📋 كتالوج الفحوصات</button></div>'
  +vatPanel(s)
  +depPanel(s)
- +'<h3>🏥 بيانات المستشفى (بتظهر في الفواتير والتقارير) <span style="font-size:12px;background:#e8f5ee;color:#1f8a70;border-radius:6px;padding:2px 8px">عام — لكل الأجهزة</span></h3>'
+ +'<h3>🏥 بيانات المستشفى (بتظهر في الفواتير والتقارير)</h3>'
  +'<form class="fcard cfgform" onsubmit="cfgSave(event)" oninput="window.__dirtyForm=true" onchange="window.__dirtyForm=true">'
- +'<div id=cfgSaved class=hint style="margin-bottom:10px">بعد أي تعديل دوس «حفظ الإعدادات» تحت — أو Ctrl+S</div>'
  /* 0.36.221: تبويب المنشأة والهوية بكروت مرتبة — كل حقل ليبل فوقه، والقصير جنب بعضه، والطويل بعرض كامل */
- +'<div class=cfgcard><div class=cfghead>🏥 بيانات المنشأة</div><div class=cfggrid>'
+ +'<div class=cfgcard><div class=cfggrid>'
  +'<label class="cfgfield full"><span>اسم المستشفى</span><input name=name value="'+esc(c.name||'')+'" required></label>'
  +'<label class="cfgfield full"><span>اسم البرنامج (اللي يظهر على الأيقونة وعنوان النافذة)</span><input name=appName value="'+esc(c.appName||'')+'" placeholder="برنامج المستشفى"></label>'
  +'<label class="cfgfield full"><span>الاسم الإنجليزي (تحت الاسم في الهيدر والطباعة)</span><input name=appNameEn value="'+esc(c.appNameEn||'')+'" dir=ltr placeholder="EL NAHAS SPECIALIZED HOSPITAL"></label>'
  +'</div></div>'
- +'<div class=cfgcard><div class=cfghead>📞 التواصل</div><div class=cfggrid>'
+ +'<div class=cfgcard><div class=cfghead><span class=cfgico>📞</span><span class=cfgt>التواصل</span></div><div class=cfggrid>'
  +'<label class="cfgfield full"><span>العنوان</span><input name=address value="'+esc(c.address||'')+'" placeholder="العنوان اللي يظهر في الفاتورة"></label>'
  +'<label class="cfgfield"><span>تليفون / موبايل</span><input name=phone value="'+esc(c.phone||'')+'" dir=ltr placeholder="01xxxxxxxxx"></label>'
  +'<label class="cfgfield"><span>تليفون أرضي</span><input name=landline value="'+esc(c.landline||'')+'" dir=ltr placeholder="048xxxxxxx"></label>'
  +'<label class="cfgfield"><span>السجل التجاري (اختياري)</span><input name=cr value="'+esc(c.cr||'')+'" dir=ltr></label>'
  +'<label class="cfgfield"><span>البطاقة الضريبية (اختياري)</span><input name=tax value="'+esc(c.tax||'')+'" dir=ltr></label>'
  +'</div></div>'
- +'<div class=cfgcard><div class=cfghead>🖼 شعار المستشفى</div>'
+ +'<div class=cfgcard><div class=cfghead><span class=cfgico>🖼</span><span class=cfgt>شعار المستشفى</span></div>'
  +'<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">'
  +'<img id=logoPrev src="'+esc(c.logo||'img/icon-192.png')+'" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:contain;background:#fff;border:1px solid var(--line)">'
  +'<div style="display:flex;gap:8px;flex-wrap:wrap"><label class="filebtn" for=logoFile>📁 اختيار صورة</label>'
  +'<input type=file id=logoFile accept="image/png,image/jpeg" onchange="logoPick(event)" style="position:absolute;width:1px;height:1px;opacity:0">'
  +'<button class="add sm grey" type=button onclick="logoClear()">مسح الشعار</button></div>'
  +'<div class=hint style="flex:1 1 200px">PNG أو JPG أقل من ٣٠٠ كيلو — بيظهر في الطباعة وفي رأس البرنامج.</div></div></div>'
- +'<div class=cfgcard><div class=cfghead>🧾 الفاتورة وأرقام المستندات</div><div class=cfggrid>'
+ +'<div class=cfgcard><div class=cfghead><span class=cfgico>🧾</span><span class=cfgt>الفاتورة وأرقام المستندات</span></div><div class=cfggrid>'
  +'<label class="cfgfield full"><span>جملة آخر الفاتورة</span><input name=footer value="'+esc(c.footer||'')+'" placeholder="شكرًا لتعاملكم معنا"></label>'
- +'<label class="cfgfield"><span>رقم الفاتورة الجاي</span><input value="'+(+c.invno||1)+'" readonly dir=ltr style="background:var(--surface2)"></label>'
- +'<label class="cfgfield"><span>رقم الملف الجاي</span><input value="'+(+c.fileno||1)+'" readonly dir=ltr style="background:var(--surface2)"></label>'
+ +'<label class="cfgfield ro"><span>رقم الفاتورة الجاي</span><input value="'+(+c.invno||1)+'" readonly dir=ltr></label>'
+ +'<label class="cfgfield ro"><span>رقم الملف الجاي</span><input value="'+(+c.fileno||1)+'" readonly dir=ltr></label>'
  +'</div>'
  +'<p class=hint style="margin:6px 0 0">الأرقام دي بتزيد أوتوماتيك — مش بتتكتب يدوي لكي ما يحصلش تكرار. لو لازم تتصحح: '+(isAdmin()?'<button class="add sm grey" type=button onclick="numFix(\'invno\')">تصحيح رقم الفواتير</button> <button class="add sm grey" type=button onclick="numFix(\'fileno\')">تصحيح رقم الملفات</button>':'كلم مدير المستشفى')+'</p></div>'
  +'<div class=fbtns><button class=add>💾 حفظ الإعدادات</button></div></form>';
@@ -13890,7 +13889,9 @@ window.cfgSave=async e=>{if(e&&e.preventDefault)e.preventDefault();
   document.querySelectorAll('#app form.fcard').forEach(f=>{try{if(cfgSaveNow(f)!==false)n++}catch(err){throw err}});
   if(!n)n=1;
   window.__dirtyForm=false;
-  const b=document.getElementById('cfgSaved');if(b){b.textContent='تم حفظ الإعدادات ✓';b.style.color='#1f8a70'}
+  const _t=new Date();const _hh=String(_t.getHours()).padStart(2,'0')+':'+String(_t.getMinutes()).padStart(2,'0');
+  try{localStorage.setItem('nh.cfgSavedAt',_hh)}catch(_){}
+  const b=document.getElementById('cfgSaved');if(b){b.textContent='آخر حفظ '+_hh+' ✓';b.style.color='#1f8a70'}
   toast('تم حفظ الإعدادات ✓');
   AUD('edit','حفظ الإعدادات',0,'حفظ من تبويب الإعدادات');
   save(store());
@@ -18039,17 +18040,21 @@ window.setFilter=function(v){
 /* 0.36.217: شريط التبويبات — التبويب المفتوح متعلّم بلون البراند */
 function setTabsBar(active){
  const tabs=SET_CATS.filter(c=>isDevU()||(c.k!=='backup'&&c.k!=='dev'));
- return '<div class=sethead><h2>⚙ الإعدادات</h2></div>'
-  +'<div class=settabs>'+tabs.map(c=>'<button class="settab'+(c.k===active?' on':'')+'" onclick="go(\'settings-'+c.k+'\')">'+esc(c.t)+'</button>').join('')+'</div>'
-  +'<div class=setsearch><input id=setq placeholder="🔍 دوّر على إعداد… (مثال: نسخة، مستخدمين، ضريبة، طباعة)" oninput="setFilter(this.value)" autocomplete=off></div>'
-  +'<div id=setqres class=setqres></div>'
-  +'<div class=setquick><button class="add sm grey" onclick="go(\'settings-all\')">عرض كل الإعدادات في صفحة واحدة</button></div>';
+ /* 0.36.222: هيدر الصفحة + شريط تبويبات مقسوم بالتساوي + بحث 320 على نفس السطر + لينك «كل الإعدادات» على الشمال */
+ return '<div class=sethead><h1 class=settitle>⚙ الإعدادات</h1><p class=setsub>كل إعدادات البرنامج — التعديلات بتتحفظ بالزرار اللي تحت <span class=cfgchip>عام — لكل الأجهزة</span></p></div>'
+  +'<div class=setbar>'
+   +'<div class=settabs>'+tabs.map(c=>'<button class="settab'+(c.k===active?' on':'')+'" onclick="go(\'settings-'+c.k+'\')">'+esc(c.t)+'</button>').join('')+'</div>'
+   +'<div class=setsearch><input id=setq placeholder="🔍 دوّر على إعداد…" oninput="setFilter(this.value)" autocomplete=off></div>'
+   +'<button class=setall-link onclick="go(\'settings-all\')">عرض كل الإعدادات في صفحة واحدة</button>'
+  +'</div>'
+  +'<div id=setqres class=setqres></div>';
 }
 /* 0.36.220: زرار «حفظ الإعدادات» ثابت تحت في كل تبويب — مش لازم ينزل لآخر الصفحة */
 function settingsSaveBar(){
  if(impPrevRole())return '<div class=savebar><span class=hint>أنت في معاينة دور — التعديلات مش بتتحفظ</span></div>';
- return '<div class=savebar><button class="add" onclick="cfgSave()">💾 حفظ الإعدادات</button>'
-  +'<span id=cfgSaved class=hint>بعد أي تعديل دوس «حفظ الإعدادات» — أو Ctrl+S</span></div>';
+ const last=(function(){try{return localStorage.getItem('nh.cfgSavedAt')||''}catch(e){return ''}})();
+ return '<div class=savebar><span id=cfgSaved class=hint>آخر حفظ '+(last||'—')+'</span>'
+  +'<button class="add" onclick="cfgSave()">💾 حفظ الإعدادات</button></div>';
 }
 function VSettingsSection(key){
   setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
