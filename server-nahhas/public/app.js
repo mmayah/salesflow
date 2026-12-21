@@ -19437,6 +19437,50 @@ window.printSettle=pid=>{
    {k:due>=0?'المتبقي على المريض':'رصيد للمريض',v:Math.abs(due),grand:true}],
   signs:moneySigns('المحاسب',['المريض / المرافق: (توقيع)','مدير المستشفى: (توقيع)'])}),'تسوية خروج')};
 /* ---------- صفحة الاستقبال ---------- */
+/* 0.36.219: داشبورد الاستقبال — أرقام كبيرة، قائمة انتظار بالترتيب ورقم الدور، وتنبيه للي مستني كتير */
+function recDashHTML(s,t){
+ const WARN=20;
+ const _m=tt=>{const p=String(tt||'').split(':');return (+p[0]||0)*60+(+p[1]||0)};
+ const _now=_m(NOWT());
+ const td=(s.appts||[]).filter(a=>!a.deleted&&dayOf(a.date)===t);
+ const st=k=>td.filter(a=>String(a.status||'')===k).length;
+ const booked=td.filter(a=>['','wait','booked','scheduled','new','confirmed'].indexOf(String(a.status||''))>=0).length;
+ const total=td.length, came=Math.max(0,total-booked), waiting=st('waiting'), called=st('called'), done=st('done');
+ const _pm=(function(){const g=new Map();(s.patients||[]).forEach(x=>g.set(+x.id,x));return g})();
+ const q=td.filter(a=>String(a.status||'')==='waiting').sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
+ const pn=id=>{const x=_pm.get(+id);return x?(x.name||''):'—'};
+ const newP=(s.patients||[]).filter(x=>x&&!x.deleted&&dayOf(x.created)===t).length;
+ const missP=(s.patients||[]).filter(x=>x&&!x.deleted&&!(String(x.phone||'').trim()&&String(x.nid||'').trim())).length;
+ const invT=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&dayOf(v.date)===t);
+ const paidT=r2(invT.reduce((a,v)=>a+invPaid(s,v),0));
+ const dueT=r2(invT.reduce((a,v)=>a+invDue(s,v),0));
+ let h='<div class=sec><h3>📊 مواعيد اليوم</h3><div class=cards>'
+  +'<div class="card"><small>إجمالي المواعيد</small><b>'+total+'</b></div>'
+  +'<div class="card"><small>جه</small><b>'+came+'</b></div>'
+  +'<div class="card"><small>في الانتظار</small><b class="'+(waiting?'over':'')+'">'+waiting+'</b></div>'
+  +'<div class="card"><small>دخل العيادة</small><b>'+called+'</b></div>'
+  +'<div class="card"><small>خلص</small><b>'+done+'</b></div>'
+  +'<div class="card"><small>مرضى جدد النهاردة</small><b>'+newP+'</b></div>'
+  +'<div class="card"><small>ملفات ناقصة</small><b class="'+(missP?'over':'')+'">'+missP+'</b><small class=hint>تليفون أو رقم قومي ناقص</small></div>'
+  +'<div class="card"><small>فواتير اليوم مدفوع</small><b>'+num(paidT)+'</b></div>'
+  +'<div class="card"><small>فواتير اليوم عليه باقي</small><b class="'+(dueT>0.001?'over':'')+'">'+num(dueT)+'</b></div>'
+  +'</div>';
+ h+='<h3 style="margin-top:12px">🎫 قائمة الانتظار بالترتيب</h3>';
+ if(!q.length)h+='<p class=hint>مفيش حد مستني دلوقتي.</p>';
+ else{
+  h+='<table class=ptbl><tr class=hrow><th>رقم الدور</th><th>المريض</th><th>العيادة</th><th>وقت الحضور</th><th>مستني</th><th></th></tr>'
+   +q.map((a,i)=>{const w=_now-_m(a.time);const late=(w>WARN&&w<=240);
+    const cn=(()=>{try{const c=(s.clinics||[]).find(x=>+x.id===+a.clinic);return c?c.name:'—'}catch(e){return '—'}})();
+    return '<tr><td data-l="رقم الدور"><b style="font-size:17px">'+(i+1)+'</b></td>'
+     +'<td data-l="المريض"><b>'+esc(pn(a.patient))+'</b></td>'
+     +'<td data-l="العيادة">'+esc(cn)+'</td>'
+     +'<td data-l="وقت الحضور" dir=ltr>'+esc(a.time||'—')+'</td>'
+     +'<td data-l="مستني">'+((w>=0&&w<=240)?(w+' دقيقة'+(late?' <b class=over>⚠ مستني كتير</b>':'')):'—')+'</td>'
+     +'<td>'+(canAct('orderAdd')?'<button class="add sm" onclick="apptCall('+a.id+')">نداء للكشف</button>':'')+'</td></tr>'}).join('')
+   +'</table>';
+ }
+ return h+'</div>';
+}
 function VReception(){
  const s=store(),t=TODAY();
  const appts=(s.appts||[]).filter(a=>dayOf(a.date)===t);
@@ -19454,6 +19498,7 @@ function VReception(){
   +'<div class=card><small>مرضى جدد</small><b>'+newPats.length+'</b></div>'
   +'<div class=card><small>فواتير النهاردة</small><b>'+todayInv.length+'</b></div>'
   +'<div class=card><small>تحصيل النهاردة</small><b>'+num(r2(collected+cashInv))+' ج</b></div></div>';
+ h+=recDashHTML(s,t);
  h+='<div class=panel noprint"><b>اختصارات</b><div class=quick>'
   +'<button class="add" onclick="go(\'patient-new\')">➕ مريض جديد</button> '
   +'<button class="add" onclick="go(\'queue\')">📋 حجز موعد / قائمة الانتظار</button> '
