@@ -1863,3 +1863,7 @@ html[data-dark="1"]{--muted:#a8b4c8}
 /* 0.36.216: صف كروت الفلوس بعرض أوسع عشان الأرقام الكبيرة تبان كاملة */
 .cards.money{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
 .cards.money .card b{font-size:1.5rem}
+/* 0.36.217: شريط تبويبات صفحة الإعدادات */
+.settabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.settab{background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;transition:background .15s,color .15s}
+.settab:hover{background:var(--brand);color:#fff;border-color:var(--brand)}
