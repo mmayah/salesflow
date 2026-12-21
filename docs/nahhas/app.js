@@ -12058,7 +12058,8 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
   +'<div class=card><small>صافي الدرج</small><b>'+num(collT-expTSum)+'</b></div>'
   +'<div class=card><small>مستحق على الشركات/التأمين</small><b>'+num(creditT)+'</b></div></div>';
  /* 0.36.207: التقارير للقراءة فقط — تسجيل المصروف بقى في شاشة المصروفات مش هنا */
- if(canAct('expense'))h+='<div class=quick style="margin:8px 0"><button class="add qbtn2" onclick="go(\'exp-new\')">➕ تسجيل مصروف</button><span class=hint style="align-self:center">التقارير للقراءة فقط — أي تسجيل أو تعديل بيتم من شاشته</span></div>';
+ /* 0.36.216: صفحة التقارير للقراءة فقط — مفيش أي زر كتابة أو تسجيل فيها */
+ h+='<div class="quick noprint" style="margin:8px 0"><button class="add qbtn2 grey" onclick="go(\'exp-new\')">تسجيل مصروف (من شاشة المصروفات)</button><span class=hint style="align-self:center">صفحة التقارير للقراءة فقط — أي تسجيل أو تعديل بيتم من شاشته</span></div>';
  +'<select name=cat><option value=0>البند</option>'+(s.expCats||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
  +'<select name=cc><option value=0>مركز التكلفة</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
  +'<button class=add>تسجيل مصروف</button></form>';
