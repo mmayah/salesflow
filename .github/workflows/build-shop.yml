@@ -34,7 +34,7 @@ jobs:
             'If Not fso.FileExists(edge) Then edge = sh.ExpandEnvironmentStrings("%ProgramFiles%") & "\Google\Chrome\Application\chrome.exe"',
             'If Not fso.FileExists(edge) Then edge = sh.ExpandEnvironmentStrings("%ProgramFiles(x86)%") & "\Google\Chrome\Application\chrome.exe"',
             'app = Replace(app, "\", "/")',
-            'args = "--app=""file:///" & app & """ --user-data-dir=""" & data & """ --no-first-run --no-default-browser-check --disable-translate --lang=ar --start-maximized --window-size=1366,768 --disable-features=Translate,TranslateUI"',
+            'args = "--app=""file:///" & app & """ --user-data-dir=""" & data & """ --no-first-run --no-default-browser-check --disable-translate --lang=ar --start-maximized --disable-features=Translate,TranslateUI"',
             'sh.Run """" & edge & """ " & args, 0, False'
           )
           Set-Content -Path build\Shop.vbs -Value $lines -Encoding ASCII
@@ -46,13 +46,13 @@ jobs:
             '[Setup]',
             'AppName=Shop',
             'AppPublisher=Selection',
-            'AppVersion=1.3.2',
-            'AppVerName=Shop 1.3.2',
+            'AppVersion=1.3.3',
+            'AppVerName=Shop 1.3.3',
             'DefaultDirName={localappdata}\Shop',
             'DefaultGroupName=Shop',
             'PrivilegesRequired=lowest',
             'OutputDir=dist',
-            'OutputBaseFilename=Shop-Setup-1.3.2',
+            'OutputBaseFilename=Shop-Setup-1.3.3',
             'Compression=lzma2',
             'SolidCompression=yes',
             'WizardStyle=modern',
@@ -75,20 +75,46 @@ jobs:
 
       - name: Install silently, launch, verify
         run: |
-          Start-Process -FilePath "dist\Shop-Setup-1.3.2.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Start-Process -FilePath "dist\Shop-Setup-1.3.3.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
           Start-Sleep -Seconds 2
           "app.html installed: " + (Test-Path "$env:LOCALAPPDATA\Shop\app.html")
           "uninstaller: " + (Test-Path "$env:LOCALAPPDATA\Shop\unins000.exe")
           Start-Process -FilePath "$env:LOCALAPPDATA\Shop\Shop.vbs"
-          Start-Sleep -Seconds 18
+          Start-Sleep -Seconds 15
           $p = Get-Process msedge -ErrorAction SilentlyContinue
           "msedge processes: " + ($p | Measure-Object).Count
           "profile created: " + (Test-Path "$env:LOCALAPPDATA\Shop\data\Default")
           "indexeddb created: " + (Test-Path "$env:LOCALAPPDATA\Shop\data\Default\IndexedDB")
-          Get-Process msedge -ErrorAction SilentlyContinue | Select-Object -First 3 Id, MainWindowTitle | Format-Table | Out-String | Write-Host
-          Add-Type -AssemblyName System.Windows.Forms
-          Add-Type -AssemblyName System.Drawing
+          $cs = @(
+            'using System;',
+            'using System.Runtime.InteropServices;',
+            'public class Win {',
+            '  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);',
+            '  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);',
+            '  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);',
+            '  public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }',
+            '}'
+          ) -join "`n"
+          Add-Type -TypeDefinition $cs
+          $w = Get-Process msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          "screen: " + $b.Width + "x" + $b.Height
+          if ($w) {
+            "window title: " + $w.MainWindowTitle
+            [Win]::ShowWindow($w.MainWindowHandle, 3) | Out-Null
+            [Win]::SetForegroundWindow($w.MainWindowHandle) | Out-Null
+            Start-Sleep -Seconds 4
+            $r = New-Object Win+RECT
+            [Win]::GetWindowRect($w.MainWindowHandle, [ref]$r) | Out-Null
+            $ww = $r.Right - $r.Left
+            $wh = $r.Bottom - $r.Top
+            "window rect: " + $ww + "x" + $wh
+            "window maximized: " + (($ww -ge ($b.Width - 16)) -and ($wh -ge ($b.Height - 16)))
+          } else {
+            "no msedge main window found"
+          }
           $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           $g = [System.Drawing.Graphics]::FromImage($bmp)
           $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
@@ -98,9 +124,9 @@ jobs:
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: shop-v1.3.2
-          name: Shop 1.3.2
-          body: "Windows installer for the offline shop program (v1.3.2)."
+          tag_name: shop-v1.3.3
+          name: Shop 1.3.3
+          body: "Windows installer for the offline shop program (v1.3.3)."
           files: |
-            dist/Shop-Setup-1.3.2.exe
+            dist/Shop-Setup-1.3.3.exe
             screenshot.png
