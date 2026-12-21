@@ -110,6 +110,7 @@ function emptyState(){return{
  clinics:[{id:1,name:'عيادة الباطنة'},{id:2,name:'عيادة الأطفال'},{id:3,name:'عيادة الجراحة'},{id:4,name:'عيادة النساء والتوليد'},{id:5,name:'عيادة الأسنان'}],
  doctors:[],
  services:[{id:1,name:'كشف عيادة',price:0,cat:'عيادات'},{id:2,name:'استشارة',price:0,cat:'عيادات'},{id:3,name:'حقن',price:0,cat:'خدمات'},{id:4,name:'غيار جروح',price:0,cat:'خدمات'},{id:5,name:'أشعة عادية',price:0,cat:'أشعة'},{id:6,name:'تحليل دم',price:0,cat:'تحاليل'}],
+ adminDepts:[],
  departments:[{id:1,name:'القسم الداخلي',kind:'inpatient'},{id:2,name:'العناية المركزة',kind:'icu'},
   {id:3,name:'العيادات الخارجية',kind:'outpatient'},{id:4,name:'الحضانات',kind:'nursery'},
   {id:5,name:'غرفة العمليات',kind:'or'},{id:6,name:'الطوارئ',kind:'er'},{id:7,name:'المعمل',kind:'lab'},
@@ -168,6 +169,60 @@ function nid(s,k){if(!s._id)s._id={};
  v++;s._id[key]=v;return v}
 /* 0.36.217: قايمة الأقسام الأساسية — «العيادات الخارجية» قسم أساسي بيتربط بيه كل عيادة كشف خارجي.
    قاعدة محمد: العيادات دي عيادات كشف خارجية، ومفيش قسم اسمه «بدون قسم». */
+/* 0.36.218: الأقسام الإدارية لهيكل الموظفين — طبقة تانية غير أقسام الخدمات الطبية (DEP_SEED).
+   كل قسم ليه شيفت افتراضي من دلوقتي (بيجهّز للحضور والانصراف بعدين). */
+const ADMIN_DEPTS=[
+ {id:1,name:'الإدارة العليا',shift:'morning'},{id:2,name:'الموارد البشرية',shift:'morning'},
+ {id:3,name:'الحسابات والمالية',shift:'morning'},{id:4,name:'الأطباء',shift:'morning'},
+ {id:5,name:'التمريض',shift:'morning'},{id:6,name:'الصيدلية',shift:'morning'},
+ {id:7,name:'المعمل',shift:'morning'},{id:8,name:'الأشعة',shift:'morning'},
+ {id:9,name:'العيادات الخارجية والاستقبال',shift:'morning'},{id:10,name:'غرفة العمليات',shift:'morning'},
+ {id:11,name:'التعقيم CSSD',shift:'morning'},{id:12,name:'الحضانات والعناية',shift:'evening'},
+ {id:13,name:'التغذية',shift:'morning'},{id:14,name:'المغسلة',shift:'morning'},
+ {id:15,name:'الخدمات المعاونة',shift:'morning'},{id:16,name:'الأمن',shift:'evening'},
+ {id:17,name:'الصيانة',shift:'morning'},{id:18,name:'المخازن والمشتريات',shift:'morning'},
+ {id:19,name:'تكنولوجيا المعلومات',shift:'morning'}];
+const SHIFT_DEF={morning:{t:'صباحي',from:'08:00',to:'14:00'},evening:{t:'مسائي',from:'14:00',to:'20:00'},night:{t:'ليلي',from:'20:00',to:'08:00'}};
+function _ensureAdminDepts(s){
+ try{
+  s.adminDepts=Array.isArray(s.adminDepts)?s.adminDepts:[];
+  const dead=((s._del&&s._del.adminDepts)||[]).map(x=>String(x.name||'').trim());
+  let mx=s.adminDepts.reduce((m,d)=>Math.max(m,+d.id||0),0);
+  ADMIN_DEPTS.forEach(seed=>{
+   let d=s.adminDepts.find(x=>String(x.name||'').trim()===seed.name);
+   if(!d){if(dead.indexOf(seed.name)>=0)return;d={id:++mx,name:seed.name,shift:seed.shift,from:SHIFT_DEF[seed.shift].from,to:SHIFT_DEF[seed.shift].to,updated_at:Date.now(),deleted:false};s.adminDepts.push(d)}
+   if(!d.shift)d.shift=seed.shift;
+   if(!d.from)d.from=SHIFT_DEF[d.shift].from;
+   if(!d.to)d.to=SHIFT_DEF[d.shift].to;
+  });
+  /* الموظف القديم: قسمه الإداري من وظيفته (وأحيانًا من اسم قسمه الطبي) لو مفيش */
+  const _byName=nm=>s.adminDepts.find(a=>String(a.name)===nm);
+  const _map=(e)=>{
+   const j=String(e.job||'')+' '+String(((s.departments||[]).find(d=>+d.id===+e.dept)||{}).name||'');
+   if(/ممرض|تمريض/.test(j))return _byName('التمريض');
+   if(/طبيب|دكتور|استشاري|أخصائي/.test(j))return _byName('الأطباء');
+   if(/صيدل/.test(j))return _byName('الصيدلية');
+   if(/أشعة|اشعة/.test(j))return _byName('الأشعة');
+   if(/معمل|تحاليل/.test(j))return _byName('المعمل');
+   if(/محاسب|حساب|مالي/.test(j))return _byName('الحسابات والمالية');
+   if(/موارد|شؤون العاملين|توظيف/.test(j))return _byName('الموارد البشرية');
+   if(/مدير|رئيس|نائب/.test(j))return _byName('الإدارة العليا');
+   if(/استقبال|عياد/.test(j))return _byName('العيادات الخارجية والاستقبال');
+   if(/أمن|امن|حارس/.test(j))return _byName('الأمن');
+   if(/صيانة|كهرب|سباك|تكييف/.test(j))return _byName('الصيانة');
+   if(/مخازن|مشتريات|مخزن/.test(j))return _byName('المخازن والمشتريات');
+   if(/تغذية|مطبخ|طاهي/.test(j))return _byName('التغذية');
+   if(/مغسل|غسيل/.test(j))return _byName('المغسلة');
+   if(/تعقيم/.test(j))return _byName('التعقيم CSSD');
+   if(/عمليات/.test(j))return _byName('غرفة العمليات');
+   if(/حضان|عناية/.test(j))return _byName('الحضانات والعناية');
+   if(/حاسب آلي|تقنية|كمبيوتر|IT|شبكات/.test(j))return _byName('تكنولوجيا المعلومات');
+   return _byName('الخدمات المعاونة');
+  };
+  (s.employees||[]).forEach(e=>{if(!+e.adept){const hit=_map(e);if(hit)e.adept=hit.id}});
+ }catch(e){}
+ return s}
+const adminDeptName=(s,id)=>{const d=(s.adminDepts||[]).find(x=>+x.id===+id);return d?d.name:''};
 const DEP_SEED=[
  {id:1,name:'القسم الداخلي',kind:'inpatient',al:['الداخلي','التنويم','قسم داخلي']},
  {id:2,name:'العناية المركزة',kind:'icu',al:['الرعاية المركزة','ICU','رعاية مركزة']},
@@ -212,6 +267,7 @@ function store(){let s=NH.state();
  if(!(s.clinics||[]).length)s.clinics=d.clinics;
  if(!(s.departments||[]).length)s.departments=d.departments;
  _ensureDepts(s);
+ _ensureAdminDepts(s);
  if(!(s.costCenters||[]).length)s.costCenters=d.costCenters;
  if(!(s.expCats||[]).length)s.expCats=d.expCats;
  if(!(s.accounts||[]).length)s.accounts=d.accounts;
@@ -3275,11 +3331,16 @@ window.issueSave=async e=>{e.preventDefault();if(!canAct('issueDept'))return noP
 
 /* ---------- الموارد البشرية ---------- */
 function VHr(){const s=store(),t=TODAY();
- const emps=(s.employees||[]).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'))
-  .filter(x=>fltHit('hr',[x.name,x.job,x.code,x.no,x.phone,x.dept?deptName(s,x.dept):'']));
+ const tab=+window.__hrTab||0;
+ const allEmps=(s.employees||[]).filter(x=>x&&!x.deleted);
+ const emps=allEmps.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'))
+  .filter(x=>!tab||+x.adept===tab)
+  .filter(x=>fltHit('hr',[x.name,x.job,x.code,x.no,x.phone,x.spec,x.natId,
+    x.dept?deptName(s,x.dept):'',adminDeptName(s,x.adept)]));
  const here=(s.att||[]).filter(a=>a.date===t&&a.status==='present').length;
  let h='<div class=mtop><h3>'+ICO.hr+' الموظفين والحضور</h3>'
-  +(canAct('empEdit')?'<button class=add onclick="go(\'emp-new\')">➕ موظف جديد</button>':'')+'</div>';
+  +(canAct('empEdit')?'<button class=add onclick="go(\'emp-new\')">➕ موظف جديد</button>':'')
+  +(isAdmin()?'<button class="add sm grey" onclick="adeptAdd()">＋ إضافة قسم إداري</button>':'')+'</div>';
  h+='<div class=cards><div class=card><small>موظفين</small><b>'+emps.length+'</b></div>'
   +'<div class=card><small>حاضر اليوم</small><b>'+here+'</b></div>'
   +'<div class=card><small>غياب اليوم</small><b class="'+((emps.length-here)?'over':'')+'">'+Math.max(0,emps.length-here)+'</b></div></div>';
@@ -3290,11 +3351,27 @@ function VHr(){const s=store(),t=TODAY();
   +'<button class="add qbtn2" onclick="go(\'units\')">🏛 الهيكل</button>'
   +'<button class="add qbtn2" onclick="go(\'empdocs\')">📄 المستندات</button>'
   +'<button class="add qbtn2" onclick="go(\'ins\')">🏦 التأمينات</button></div>';
- h+=fltBar('hr','بحث بالاسم أو الوظيفة أو الكود أو التليفون');
+ /* 0.36.218: تبويب لكل قسم إداري + عدّاد — والبحث العام تحتهم بيدوّر في كل الأقسام */
+ const _cnt=id=>allEmps.filter(x=>+x.adept===id).length;
+ h+='<div class=settabs style="margin-bottom:8px">'
+  +'<button class="settab'+(!tab?' on':'')+'" onclick="hrTab(0)">كل الموظفين ('+allEmps.length+')</button>'
+  +(s.adminDepts||[]).map(d=>'<button class="settab'+(tab===+d.id?' on':'')+'" onclick="hrTab('+d.id+')">'+esc(d.name)+' ('+_cnt(d.id)+')</button>').join('')
+  +'</div>';
+ h+=fltBar('hr','بحث: اسم · وظيفة · قسم · تخصص · كود · تليفون · رقم قومي');
+ /* 0.36.218: شيفت افتراضي لكل قسم إداري — يجهّز للحضور والانصراف بعدين */
+ if(isAdmin()){
+  h+='<div class=sec noprint><h3>⏱ شيفتات الأقسام الإدارية</h3><table class="ptbl cards"><tr class=hrow><th>القسم</th><th>موظفين</th><th>الشيفت</th><th>من</th><th>إلى</th></tr>'
+   +(s.adminDepts||[]).map(d=>'<tr><td data-l="القسم"><b>'+esc(d.name)+'</b></td><td data-l="موظفين">'+_cnt(d.id)+'</td>'
+     +'<td data-l="الشيفت"><select onchange="adeptShift('+d.id+',this.value)">'
+      +Object.keys(SHIFT_DEF).map(k=>'<option value="'+k+'"'+((d.shift||'morning')===k?' selected':'')+'>'+SHIFT_DEF[k].t+'</option>').join('')+'</select></td>'
+     +'<td data-l="من" dir=ltr>'+esc(d.from||SHIFT_DEF[d.shift||'morning'].from)+'</td>'
+     +'<td data-l="إلى" dir=ltr>'+esc(d.to||SHIFT_DEF[d.shift||'morning'].to)+'</td></tr>').join('')
+   +'</table></div>';
+ }
  h+='<div class=sec><h3>حضور اليوم ('+fdate(t)+')</h3>';
  h+=emps.length?'<table class=ptbl><tr><th>الموظف</th><th>الوظيفة</th><th>الحضور</th><th>الانصراف</th><th></th></tr>'
   +emps.map(x=>{const a=attOf(s,x.id,t);
-   return '<tr><td><b>'+esc(x.name)+'</b></td><td><small>'+esc(x.job||'—')+'</small></td><td>'+esc(a?(a.in||'—'):'—')+'</td><td>'+esc(a?(a.out||'—'):'—')+'</td>'
+   return '<tr><td><b>'+esc(x.name)+'</b></td><td><small>'+esc(x.job||'—')+(x.adept?' · '+esc(adminDeptName(s,x.adept)):'')+'</small></td><td>'+esc(a?(a.in||'—'):'—')+'</td><td>'+esc(a?(a.out||'—'):'—')+'</td>'
    +'<td>'+(canAct('attMark')?(a?'<button class="add sm grey" onclick="attOut('+x.id+')">انصراف</button>':'<button class="add sm" onclick="attIn('+x.id+')">حاضر</button>'):'')+'</td></tr>'}).join('')+'</table>'
   :'<p class=hint>لا توجد موظفين — أضف موظف.</p>';
  h+='</div>';
@@ -3304,6 +3381,20 @@ function VHr(){const s=store(),t=TODAY();
    +'<button class="add sm grey" onclick="go(\'empfile-'+x.id+'\')">📁 ملف الموظف</button></div>').join(''):emptyAdd('لا توجد موظفين بعد.','موظف جديد','emp-new','empEdit');
  h+='</div>';
  return h}
+window.hrTab=id=>{window.__hrTab=+id||0;render()};
+window.adeptAdd=async()=>{
+ if(!isAdmin())return toast('صلاحية مدير');
+ const nm=await prompt2('اسم القسم الإداري الجديد');
+ if(!nm)return;
+ const s=store();s.adminDepts=s.adminDepts||[];
+ if(s.adminDepts.some(d=>String(d.name).trim()===String(nm).trim()))return toast('القسم موجود');
+ const id=s.adminDepts.reduce((m,d)=>Math.max(m,+d.id||0),0)+1;
+ s.adminDepts.push({id:id,name:String(nm).trim(),shift:'morning',from:'08:00',to:'14:00',updated_at:Date.now()});
+ AUD('add','قسم إداري',id,nm);save(s);render();toast('اتضاف القسم')};
+window.adeptShift=(id,v)=>{if(!isAdmin())return toast('صلاحية مدير');
+ const s=store(),d=(s.adminDepts||[]).find(x=>+x.id===+id);if(!d)return;
+ d.shift=SHIFT_DEF[v]?v:'morning';d.from=SHIFT_DEF[d.shift].from;d.to=SHIFT_DEF[d.shift].to;
+ AUD('edit','قسم إداري',d.id,'شيفت '+d.name+' = '+SHIFT_DEF[d.shift].t);save(s);render();toast('اتحفظ الشيفت')};
 window.attIn=id=>{const s=store(),t=TODAY();if(attPunches(s,id,t).length)return toast('توجد بصمة مسجلة بالفعل');
  attPunchAdd(s,id,t,NOWT(),'manual','in');attApply(s,id,t);save(s);render();toast('تم تسجيل الحضور')};
 window.attOut=id=>{const s=store(),t=TODAY();if(!attPunches(s,id,t).length)return toast('سجّل الحضور الأول');
@@ -3314,7 +3405,20 @@ function VEmpForm(id){const s=store(),x=id?empObj(s,id):null,isNew=!x;
  h+='<form class=fcard onsubmit="empSave(event,'+(isNew?0:+id)+')"><h3>'+(isNew?'موظف جديد':'تعديل بيانات '+esc(x.name))+'</h3>'
   +'<label>الاسم<input name=name required value="'+(isNew?'':esc(x.name||''))+'"></label>'
   +'<label>الوظيفة<input name=job placeholder="مثال: ممرض / محاسب" value="'+(isNew?'':esc(x.job||''))+'"></label>'
-  +'<label>القسم<select name=dept><option value=0>—</option>'+(s.departments||[]).map(d=>'<option value="'+d.id+'"'+((!isNew&&+x.dept===+d.id)?' selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'
+  /* 0.36.218: القسم الإداري هو الأساس (هيكل الموظفين)، والقسم الطبي اختياري للربط بالخدمات */
+  +'<label>القسم الإداري<select name=adept><option value=0>— اختر القسم —</option>'+(s.adminDepts||[]).map(d=>'<option value="'+d.id+'"'+((!isNew&&+x.adept===+d.id)?' selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'
+  +'<label>التخصص (للأطباء والفنيين)<input name=spec value="'+(isNew?'':esc(x.spec||''))+'" placeholder="مثال: باطنة / أشعة / تخدير"></label>'
+  +'<div class=inl><label class=fl>نوع العقد<select name=contract>'
+   +[['permanent','دائم'],['temporary','مؤقت'],['training','تدريب']].map(([k,t])=>'<option value="'+k+'"'+((!isNew&&String(x.contract||'permanent')===k)?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'
+  +'<label class=fl>طريقة الأجر<select name=payMethod>'
+   +[['salary','مرتب شهري'],['daily','باليوم'],['hourly','بالساعة'],['percent','نسبة']].map(([k,t])=>'<option value="'+k+'"'+((!isNew&&String(x.payMethod||'salary')===k)?' selected':'')+'>'+t+'</option>').join('')+'</select></label></div>'
+  +'<label>القسم الطبي / الخدمي (اختياري)<select name=dept><option value=0>—</option>'+(s.departments||[]).map(d=>'<option value="'+d.id+'"'+((!isNew&&+x.dept===+d.id)?' selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'
+  +'<label>الرقم القومي<input name=natId dir=ltr inputmode=numeric maxlength=14 value="'+(isNew?'':esc(x.natId||''))+'"></label>'
+  /* 0.36.218: ربط الموظف بحساب مستخدم — لما يحتاج يدخل النظام */
+  +(()=>{let us=[];try{us=((NH.users()||{}).users||[])}catch(e){us=[]}
+    return '<label>حساب المستخدم في النظام (اختياري)<select name=userId><option value="">— مفيش —</option>'
+     +us.map(u=>'<option value="'+esc(u.u)+'"'+((!isNew&&String(x.userId||'')===String(u.u))?' selected':'')+'>'+esc((u.name||u.u)+' — '+(u.u||''))+'</option>').join('')
+     +'</select></label>'})()
   +'<label>التليفون<input name=phone dir=ltr inputmode=tel value="'+(isNew?'':esc(x.phone||''))+'"></label>'
   +'<div class=inl><label class=fl>المرتب الأساسي<input name=salary type=number min=0 step=1 inputmode=numeric value="'+(isNew?'':(+x.salary||0))+'"></label>'
   +'<label class=fl>بدلات<input name=allow type=number min=0 step=1 inputmode=numeric value="'+(isNew?0:(+x.allow||0))+'"></label></div>'
@@ -3334,6 +3438,9 @@ window.empSave=(e,id)=>{e.preventDefault();if(!canAct('empEdit'))return noPerm('
  x.name=name;x.job=String(f.job||'').trim();x.dept=+f.dept||0;x.phone=String(f.phone||'').trim();
  x.salary=+f.salary||0;x.allow=+f.allow||0;x.unit=+f.unit||0;x.mgr=+f.mgr||0;x.leaveBal=+f.leaveBal||0;x.hired=String(f.hired||TODAY());x.notes=String(f.notes||'').trim();
  x.code=String(f.code||'').trim();x.attPin=String(f.attPin||'').trim();
+ x.adept=+f.adept||0;x.spec=String(f.spec||'').trim();x.contract=String(f.contract||'permanent');
+ x.payMethod=String(f.payMethod||'salary');x.natId=String(f.natId||'').trim();
+ x.userId=String(f.userId||'').trim();
  x.updated=TODAY();
  AUD(id?'edit':'add','موظف',x.id,(id?'تعديل ':'إضافة ')+x.name+(x.salary?' — مرتب '+num(x.salary):''));
  save(s);go(id?('emp-'+id):'hr');toast(id?'اتعدلت البيانات':'تمت الإضافة الموظف')};
