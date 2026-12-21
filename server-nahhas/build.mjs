@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(HERE, '..', 'docs', 'nahhas');
@@ -267,6 +268,52 @@ if (process.argv.includes('--zip')) {
       execFileSync('zip', ['-r', '-q', path.join(dist, appZip), 'El-Nahas-Server'], { cwd: appDir });
       const asz = (fs.statSync(path.join(dist, appZip)).size / 1048576).toFixed(2);
       console.log('✔ ' + path.join(dist, appZip) + '  (' + asz + ' MB)');
+      /* 0.36.213: تحديث بالفروق — الملفات اللي اتغيرت بس، مقارنةً بمانيفست آخر بناء */
+      try {
+        const walkFiles = (root, rel) => {
+          const out = [];
+          for (const e of fs.readdirSync(root, { withFileTypes: true })) {
+            const r = rel ? rel + '/' + e.name : e.name;
+            if (e.isDirectory()) out.push.apply(out, walkFiles(path.join(root, e.name), r));
+            else out.push(r);
+          }
+          return out;
+        };
+        const appRoot = path.join(appDir, 'El-Nahas-Server');
+        const cur = {};
+        for (const f of walkFiles(appRoot, '')) {
+          const buf = fs.readFileSync(path.join(appRoot, f));
+          cur[f] = createHash('sha256').update(buf).digest('hex');
+        }
+        const manDir = path.join(HERE, 'update');
+        fs.mkdirSync(manDir, { recursive: true });
+        const manF = path.join(manDir, 'last-manifest.json');
+        let prev = null;
+        try { prev = JSON.parse(fs.readFileSync(manF, 'utf8')); } catch (e) { prev = null; }
+        if (prev && prev.files && prev.ver && prev.ver !== VER) {
+          const changed = Object.keys(cur).filter(f => prev.files[f] !== cur[f]);
+          const deleted = Object.keys(prev.files).filter(f => !cur[f]);
+          if (changed.length && changed.length < Object.keys(cur).length) {
+            const dDir = path.join(dist, 'delta-only');
+            fs.rmSync(dDir, { recursive: true, force: true });
+            fs.mkdirSync(dDir, { recursive: true });
+            for (const f of changed) {
+              const dst = path.join(dDir, f);
+              fs.mkdirSync(path.dirname(dst), { recursive: true });
+              fs.copyFileSync(path.join(appRoot, f), dst);
+            }
+            fs.writeFileSync(path.join(dDir, '_delta.json'), JSON.stringify({ from: prev.ver, to: VER, deleted: deleted }, null, 2), 'utf8');
+            const dZip = 'El-Nahas-Server-' + VER + '-delta.zip';
+            execFileSync('zip', ['-r', '-q', path.join(dist, dZip), '.'], { cwd: dDir });
+            const dsz = (fs.statSync(path.join(dist, dZip)).size / 1048576).toFixed(2);
+            console.log('✔ ' + path.join(dist, dZip) + '  (' + dsz + ' MB · من ' + prev.ver + ' · ' + changed.length + ' ملف متغير · ' + deleted.length + ' محذوف)');
+            fs.rmSync(dDir, { recursive: true, force: true });
+          } else {
+            console.log('ℹ مفيش ملفات متغيرة كفاية لعمل تحديث بالفروق');
+          }
+        }
+        fs.writeFileSync(manF, JSON.stringify({ ver: VER, at: new Date().toISOString(), files: cur }, null, 0), 'utf8');
+      } catch (e) { console.log('ℹ تحديث الفروق مش اتعمل: ' + e.message); }
       /* 0.36.109: فحص إجباري — أي ملف كود في النسخة الكاملة لازم يكون في ملف التحديث الصغير، وإلا البناء يفشل */
       {
         const chk = path.join(dist, '.chk-app');
