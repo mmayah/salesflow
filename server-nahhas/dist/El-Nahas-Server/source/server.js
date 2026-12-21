@@ -843,6 +843,10 @@ const updater = makeUpdater({ ROOT: ROOT, DATA: DATA, APP_VER: APP_VER, log: log
 const isAdmin = u => !!u && (u.role === 'admin' || u.role === 'dev');   /* 0.36.100: المطور أعلى صلاحية */
 /* 0.36.93: حساب المطور (GAMA SOLUTIONS) — مش دور مستشفى، ومحدش يشوفه */
 const isDev = u => !!u && (u.role === 'dev');
+/* 0.36.217: العمليات الخطيرة في صفحة المطور (كشف/توليد مفتاح الاسترجاع، الرجوع لنسخة) —
+   أي حساب فتح الصفحة بالكود يقدر يعملها، بس بعد ما يكتب باسورد حساب المطور mm. */
+function mmDevUser() { try { for (const r of st('SELECT json FROM users').all()) { const u = JSON.parse(r.json || '{}'); if (u && u.role === 'dev') return u; } } catch (e) { } return null; }
+function mmPassOk(p) { const u = mmDevUser(); if (!u || !u.salt || !u.hash || !p) return false; try { return pbk(String(p), u.salt) === String(u.hash); } catch (e) { return false; } }
 
 /* ---------- صلاحيات على السيرفر (0.11.0) ----------
    كل مجموعة بيانات مربوطة بالشاشات اللي ليها حق تشوفها أو تكتبها.
@@ -1781,7 +1785,10 @@ async function handleApi(req, res, url) {
   /* 0.36.92: الإعدادات الحساسة (إيميل/سحابة/تحديث/خدمة/تشخيص/نسخ) للمدير فقط — على السيرفر مش في الواجهة بس.
      /api/db/info و/api/db/use|accept|rollback مستثناة لأنها صفحة الإنقاذ وقت القاعدة الفاضية. */
   /* 0.36.203: bk/size مسموح للمدير (حجم فولدر النسخ) — الباقي للمطور بس */
-  if (/^\/api\/(mail|cloud|update|service|diag|devices|restore|local|bk\/(?!size$)[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u))) {
+  /* 0.36.217: العمليات الخطيرة دي بقت متاحة لأي حساب فتح صفحة المطور بالكود — بس بعد باسورد حساب المطور mm،
+     والتحقق نفسه جوه كل مسار (mmPassOk). باقي /api/update/* و/api/bk/* لسه للمطور بس. */
+  const MM_GATE = ['/api/bk/key/show', '/api/bk/key/regen', '/api/update/rollback'];
+  if (/^\/api\/(mail|cloud|update|service|diag|devices|restore|local|bk\/(?!size$)[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u)) && MM_GATE.indexOf(p) < 0) {
     return send(res, 403, { ok: false, error: 'الإعدادات دي للمطور بس' });
   }
   if (p === '/api/db/use' && m === 'POST') {
@@ -2410,7 +2417,7 @@ async function handleApi(req, res, url) {
 
   /* رجوع للنسخة السابقة (0.32.0) — بضغطة المدير بس */
   if (p === '/api/update/rollback' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
+    { const b = await readBody(req); if (!isDev(a.u) && !mmPassOk(b && b.p)) return send(res, 403, { ok: false, error: 'الرجوع لنسخة قديمة محتاج باسورد حساب المطور (mm)' }); }
     let r;
     try { r = await updater.rollback({ port: (server.address() || {}).port || PORT0, who: a.u.u }); }
     catch (e) { log('rollback failed:', e.message); return send(res, 200, { ok: false, error: e.message }); }
@@ -2892,15 +2899,15 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     return send(res, 200, Object.assign({ ok: true }, bkkey.status()));
   }
   if (p === '/api/bk/key/show' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    { const b = await readBody(req); if (!isDev(a.u) && !mmPassOk(b && b.p)) return send(res, 403, { ok: false, error: 'العملية دي محتاجة باسورد حساب المطور (mm)' }); }
     const r = bkkey.showOnce();
     if (!r.ok) return send(res, 400, { ok: false, error: r.error });
     try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'bkKeyShow', 'عرض مفتاح الاسترجاع مرة واحدة'); } catch (_) { }
     return send(res, 200, { ok: true, key: r.key });
   }
   if (p === '/api/bk/key/regen' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
     const b = await readBody(req);
+    if (!isDev(a.u) && !mmPassOk(b && b.p)) return send(res, 403, { ok: false, error: 'العملية دي محتاجة باسورد حساب المطور (mm)' });
     if (String((b && b.confirm) || '').trim() !== 'جديد') return send(res, 400, { ok: false, error: 'لازم تكتب كلمة: جديد' });
     const r = bkkey.regen();
     try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'bkKeyRegen', 'توليد مفتاح استرجاع جديد (النسخ القديمة تفضل تتفتح)'); } catch (_) { }

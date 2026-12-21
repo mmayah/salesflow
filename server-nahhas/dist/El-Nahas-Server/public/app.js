@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.216';
+const APP_VER='0.36.217';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2299,6 +2299,86 @@ function docAccRows(s,doc,from,to){
  rows.forEach(r=>{bal=r2(bal+(+r.credit||0)-(+r.debit||0));r.bal=bal});
  return {name:nm,rows:rows,balance:bal};
 }
+/* ===== 0.36.217: كشف القسم =====
+   إيراد القسم بيتحسب من خدمة بند الفاتورة (sid) — مش بمطابقة الأسماء.
+   البنود اللي ملهاش خدمة أو خدمتها من غير قسم بتظهر في سطر «غير مصنّف» بدل ما تتوزّع بالتخمين. */
+function deptRevRows(s,cc,from,to){
+ const inR=d=>(!from||String(d||'')>=from)&&(!to||String(d||'')<=to);
+ const svc=new Map();(s.services||[]).forEach(x=>{if(!x.deleted)svc.set(+x.id,x)});
+ /* 0.36.217: بنود قديمة/مستوردة ملهاش sid — بنربطها بالخدمة بنفس الاسم بالظبط، وبس لو الاسم فريد.
+    أي اسم مش موجود أو مكرر بيروح «غير مصنّف» (مفيش تخمين على أرقام فلوس). */
+ const byName=new Map(),dup=new Set();
+ (s.services||[]).forEach(x=>{if(x.deleted)return;const nm=String(x.name||'').trim();if(!nm)return;
+  if(byName.has(nm))dup.add(nm);else byName.set(nm,x)});
+ const out={total:0,lines:0,uncat:0,uncatLines:0,byClinic:new Map(),inv:new Set()};
+ (s.invoices||[]).filter(v=>v&&!v.canceled&&!v.deleted&&inR(v.date)).forEach(v=>{
+  (v.items||[]).forEach(it=>{
+   const amt=r2((+it.price||0)*(+it.qty||1));if(!amt)return;
+   let sv=+it.sid?svc.get(+it.sid):null;
+   if(!sv){const nm=String(it.name||'').trim();if(nm&&!dup.has(nm))sv=byName.get(nm)||null}
+   if(sv&&+sv.cc===+cc){
+    out.total=r2(out.total+amt);out.lines++;out.inv.add(+v.id);
+    const k=+sv.clinic||0,o=out.byClinic.get(k)||{amt:0,n:0};
+    o.amt=r2(o.amt+amt);o.n++;out.byClinic.set(k,o);
+   } else if(!sv||!+sv.cc){out.uncat=r2(out.uncat+amt);out.uncatLines++}
+  });
+ });
+ return out}
+function deptExpRows(s,cc,from,to){
+ const inR=d=>(!from||String(d||'')>=from)&&(!to||String(d||'')<=to);
+ const rows=(s.expenses||[]).filter(e=>+e.cc===+cc&&inR(e.date)&&expApproved(e));
+ const cash=r2(rows.filter(isCashExp).reduce((t,e)=>t+(+e.amt||0),0));
+ const credit=r2(rows.filter(e=>!isCashExp(e)).reduce((t,e)=>t+(+e.amt||0),0));
+ return {n:rows.length,cash:cash,credit:credit,total:r2(cash+credit)}}
+function VDeptAccount(cc){
+ const s=store(),c=(s.costCenters||[]).find(x=>+x.id===+cc);
+ if(!c)return '<p class=hint>القسم غير موجود.</p>';
+ const f=window.__deptAccF||{from:'',to:''};
+ const rev=deptRevRows(s,+cc,f.from,f.to),ex=deptExpRows(s,+cc,f.from,f.to);
+ const net=r2(rev.total-ex.total);
+ const isOut=/عياد/.test(String(c.name||''));
+ let h='<div class=crumb><a href="#" onclick="go(\'settings-price\');return false">← الأقسام</a></div>'
+  +'<div class=mtop><h3>📄 كشف قسم '+esc(c.name)+'</h3><button class="add sm" onclick="printDeptAccount('+cc+')">'+ICO.printer+' طباعة A4</button></div>'
+  +'<div class=quick noprint><label class=fl>من<input type=date value="'+esc(f.from)+'" onchange="deptAccSet(\'from\',this.value)"></label>'
+  +'<label class=fl>إلى<input type=date value="'+esc(f.to)+'" onchange="deptAccSet(\'to\',this.value)"></label>'
+  +'<button class="add sm grey" onclick="deptAccSet(\'from\',\'\');deptAccSet(\'to\',\'\')">كل الفترات</button></div>';
+ h+='<div class=cards><div class=card><small>إيراد القسم</small><b>'+num(rev.total)+'</b><small class=hint>'+rev.lines+' بند · '+rev.inv.size+' فاتورة</small></div>'
+  +'<div class=card><small>مصروف نقدي</small><b>'+num(ex.cash)+'</b></div>'
+  +'<div class=card><small>مشتريات آجلة</small><b>'+num(ex.credit)+'</b></div>'
+  +'<div class=card><small>الصافي</small><b style="color:'+(net>=0?'#1F7A3F':'#B42318')+'">'+num(net)+'</b></div>'
+  +'<div class=card><small>غير مصنّف (بنود بدون قسم)</small><b>'+num(rev.uncat)+'</b><small class=hint>'+rev.uncatLines+' بند — مش محسوب على القسم</small></div></div>';
+ if(isOut){
+  const cls=(s.clinics||[]).filter(x=>!x.deleted);
+  const rows=cls.map(cl=>({cl:cl,r:rev.byClinic.get(+cl.id)||{amt:0,n:0}})).filter(x=>x.r.n);
+  h+='<div class=sec><h3>👩‍⚕️ تفصيل التخصصات (عيادات خارجية)</h3><table class="ptbl cards"><tr class=hrow><th>التخصص / العيادة</th><th>بنود</th><th>الإيراد</th><th>النسبة</th></tr>'
+   +(rows.length?rows.map(x=>'<tr><td data-l="التخصص"><b>'+esc(x.cl.name)+'</b></td><td data-l="بنود">'+x.r.n+'</td>'
+     +'<td data-l="الإيراد">'+num(x.r.amt)+'</td><td data-l="النسبة">'+(rev.total?Math.round(x.r.amt/rev.total*100):0)+'%</td></tr>').join('')
+    :'<tr><td colspan=4><small class=hint>مفيش إيراد مسجل على العيادات في الفترة دي.</small></td></tr>')+'</table></div>';
+ }
+ h+='<div class=sec><h3>🧾 حركة الفترة</h3><table class="ptbl cards"><tr class=hrow><th>البيان</th><th>عدد</th><th>القيمة</th></tr>'
+  +'<tr><td data-l="البيان">إيراد خدمات القسم</td><td data-l="عدد">'+rev.lines+'</td><td data-l="القيمة">'+num(rev.total)+'</td></tr>'
+  +'<tr><td data-l="البيان">مصروف نقدي</td><td data-l="عدد">'+ex.n+'</td><td data-l="القيمة">'+num(ex.cash)+'</td></tr>'
+  +'<tr><td data-l="البيان">مشتريات آجلة</td><td data-l="عدد">—</td><td data-l="القيمة">'+num(ex.credit)+'</td></tr>'
+  +'<tr><td data-l="البيان"><b>الصافي</b></td><td data-l="عدد">—</td><td data-l="القيمة"><b>'+num(net)+'</b></td></tr>'
+  +'</table></div>';
+ return h}
+window.deptAccSet=(k,v)=>{const f=window.__deptAccF||{from:'',to:''};f[k]=String(v||'');window.__deptAccF=f;render()};
+window.printDeptAccount=cc=>{const s=store(),c=(s.costCenters||[]).find(x=>+x.id===+cc);if(!c)return;
+ const f=window.__deptAccF||{from:'',to:''},rev=deptRevRows(s,+cc,f.from,f.to),ex=deptExpRows(s,+cc,f.from,f.to);
+ const net=r2(rev.total-ex.total);
+ const isOut=/عياد/.test(String(c.name||''));
+ const rows=[['إيراد خدمات القسم',String(rev.lines),num(rev.total)],['مصروف نقدي',String(ex.n),num(ex.cash)],
+  ['مشتريات آجلة','—',num(ex.credit)],['الصافي','—',num(net)]];
+ let body=PRINT.tbl(['البيان','عدد','القيمة'],rows);
+ if(isOut){
+  const cls=(s.clinics||[]).filter(x=>!x.deleted).map(cl=>({cl:cl,r:rev.byClinic.get(+cl.id)||{amt:0,n:0}})).filter(x=>x.r.n);
+  if(cls.length)body+='<h4>تفصيل التخصصات</h4>'+PRINT.tbl(['التخصص / العيادة','بنود','الإيراد'],
+    cls.map(x=>[esc(x.cl.name),String(x.r.n),num(x.r.amt)]));
+ }
+ accPrint(PRINT.doc({title:'كشف قسم '+c.name,sub:s.cfg.name,
+  meta:['الفترة: '+((f.from||'البداية')+' — '+(f.to||fdate(TODAY())))+(rev.uncat?' · غير مصنّف '+num(rev.uncat)+' ج (بنود بدون قسم)':'')],
+  body:body,totals:[{k:'إيراد',v:rev.total},{k:'مصروف',v:ex.total},{k:'الصافي',v:net,grand:true}],
+  signs:['المحاسب','مدير المستشفى']}),'كشف قسم '+c.name)};
 function VDocAccount(id){
  const s=store(),d=(s.doctors||[]).find(x=>+x.id===+id);
  if(!d)return '<p class=hint>الدكتور غير موجود.</p>';
@@ -2313,6 +2393,12 @@ function VDocAccount(id){
  h+='<div class=quick noprint docaccf"><label class=fl>من<input type=date value="'+esc(f.from)+'" onchange="docAccSet(\'from\',this.value)"></label>'
   +'<label class=fl>إلى<input type=date value="'+esc(f.to)+'" onchange="docAccSet(\'to\',this.value)"></label>'
   +'<button class="add sm grey" onclick="docAccSet(\'from\',\'\');docAccSet(\'to\',\'\')">كل الفترات</button></div>';
+ /* 0.36.217: كشف الدكتور لازم يوضّح الكشوف ونصيبه، والفرق بين اللي اتحصّل في المستشفى واللي اتحصّل برة */
+ const _pr=(docProdRows(s,+id,f.from,f.to)[0]||{count:0,total:0,docShare:0});
+ const _dir=docDirect(s,+id);
+ h+='<div class=cards><div class=card><small>كشوف العيادات في الفترة</small><b>'+_pr.count+'</b></div>'
+  +'<div class=card><small>نصيبه من الكشوف</small><b>'+num(_pr.docShare)+'</b></div>'
+  +'<div class=card><small>اتحصّل برة المستشفى (من المريض)</small><b>'+num(_dir.amt)+'</b>'+(_dir.count?'<small class=hint>'+_dir.count+' حالة — مش على حساب المستشفى</small>':'')+'</div></div>';
  h+='<div class=cards><div class=card><small>دائن (له)</small><b>'+num(totalIn)+'</b></div>'
   +'<div class=card><small>مدين (عليه)</small><b>'+num(totalOut)+'</b></div>'
   +'<div class=card><small>الرصيد</small><b style="color:'+(bal>=0?'#1F7A3F':'#B42318')+'">'+num(Math.abs(bal))+' '+(bal>=0?'له':'عليه')+'</b></div></div>';
@@ -8771,6 +8857,7 @@ function render(){
  else if(route==='or-new')h=VOrForm();
  else if(route.startsWith('or-edit-'))h=VOrEdit(+route.slice(8));
  else if(route.startsWith('doc-acc-'))h=VDocAccount(+route.slice(8));
+ else if(route.startsWith('dept-acc-'))h=VDeptAccount(+route.slice(9));
  else if(route==='or-prod')h=VDocProd();
  else if(route.startsWith('or-'))h=VOrFull(+route.slice(3));
  else if(route==='order-new')h=VOrderForm();
@@ -13482,7 +13569,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  h+='<h3>🏷 الأقسام</h3><div class=panel><p class=hint>القسم بيقول الإيراد والمصروف جاي من فين: عيادات، داخلي، معمل، إدارة… منه بنطلع أرباح كل قسم لوحده.</p>'
  +'<table class=ptbl><tr><th>القسم</th><th>النوع</th><th></th></tr>'
  +(s.costCenters||[]).map(c=>'<tr><td><b>'+esc(c.name)+'</b></td><td>'+esc(c.kind||'—')+'</td>'
-  +'<td><button class=x onclick="ccDel('+c.id+')">✕</button></td></tr>').join('')+'</table>'
+  +'<td><button class="add sm grey" onclick="go(\'dept-acc-'+c.id+'\')">📄 كشف</button> <button class=x onclick="ccDel('+c.id+')">✕</button></td></tr>').join('')+'</table>'
  +'<form class=inl onsubmit="ccAdd(event)"><input name=name placeholder="اسم القسم" required>'
  +'<select name=kind><option>إيراد</option><option>خدمات</option><option>إدارة</option></select><button class=add>＋ أضف قسم</button></form></div>';
 
@@ -16040,8 +16127,9 @@ window.updRollback=async()=>{
  if(!ok)return;
  const box=document.getElementById('upd-rb');
  if(box)box.innerHTML='<div class=updbox>⏳ بيرجع للنسخة v'+esc(rb.from)+'… متقفلش البرنامج</div>';
+ const _rp=await devPass();if(_rp===null)return;
  let r=null;
- try{r=await NH.updateRollback()}catch(e){r={ok:false,error:(e&&e.message)||''}}
+ try{r=await NH.updateRollback(_rp)}catch(e){r={ok:false,error:(e&&e.message)||''}}
  if(!r||r.ok===false){if(box)box.innerHTML='<div class=warnbox>الرجوع ماحصلش: '+esc(String((r&&r.error)||'خطأ'))+'</div>';return}
  if(box)box.innerHTML='<div class=okbox>✅ رجع للنسخة v'+esc(r.to||'')+'. البرنامج بيعيد التشغيل نفسه…</div>';
  for(let i2=0;i2<40;i2++){
@@ -17394,8 +17482,12 @@ const SET_SENSITIVE=['النسخة اليومية على الإيميل','الن
  'مكان البيانات على السيرفر','النسخة المحلية اليومية','تشفير النسخ','دخول الأجهزة','الرجوع من نسخة','حالة النسخ الاحتياطي'];
 /* 0.36.93: كل إعدادات النسخ والسيرفر والإيميل على صفحة المطور — والمستخدم العادي معاه زرار نسخة واحدة بس */
 function isSensitiveTitle(t){return !!t&&SET_SENSITIVE.some(x=>t.indexOf(x)===0)}
+/* 0.36.217: تقسيم الإعدادات كان بيتعاد لكل قسم في نفس الرسم (٩ مرات × ٥٠٠ مللي = ٤-٥ ثواني فتح).
+   بقى بيتحسب مرة واحدة وبيتخزن ٥ ثواني — الإعدادات لسه حيّة، بس مش ٩ مرات في الرسمة الواحدة. */
+let _SC_CACHE={at:0,parts:null};
 function setChunks(){
-  /* مش بنعمل كاش للـHTML — الإعدادات بتعرض بيانات حيّة (مستخدمين، خدمات…)، فبنقسّم كل مرة */
+  const _now=Date.now();
+  if(_SC_CACHE.parts&&(_now-_SC_CACHE.at)<5000)return _SC_CACHE.parts;
   let html='';
   try{html=VSettingsAll();}catch(e){html='<div class=panel><p class=hint>تعذّر قراءة الإعدادات: '+esc(e.message)+'</p></div>';}
   const raw=String(html||'').split(/(?=<h3>)/);
@@ -17409,6 +17501,7 @@ function setChunks(){
     if(t){ for(const [name,cat] of SET_MAP){ if(t.indexOf(name)===0){k=cat;break} } }
     (out[k]=out[k]||[]).push(ch);
   }
+  _SC_CACHE={at:Date.now(),parts:out};
   return out;
 }
 function setCount(k){const p=setChunks()[k];return (p||[]).length}
@@ -17520,8 +17613,17 @@ window.loadBkKey=async()=>{
   +(st.shown?'':'<button class="add sm" onclick="bkKeyShow()">🔑 اعرض مفتاح الاسترجاع</button>')
   +'<button class="add sm grey" onclick="bkKeyRegen()">♻ توليد مفتاح جديد</button></div>';
 };
+/* 0.36.217: العمليات الخطيرة (مفاتيح الاسترجاع/الرجوع لنسخة) بتطلب باسورد mm لأي حساب غير المطور */
+async function devPass(){
+ const u=curUser()||{};
+ if(u.role==='dev')return '';
+ const p=await vAskPin('باسورد حساب المطور (mm) مطلوب للعملية دي','تأكيد');
+ if(p===null)return null;
+ return String(p);
+}
 window.bkKeyShow=async()=>{
- const r=await NH.bkKeyShow();
+ const _p=await devPass();if(_p===null)return;
+ const r=await NH.bkKeyShow(_p);
  if(!r||!r.ok)return warn((r&&r.error)||'مش عارف أعرض المفتاح','مفتاح الاسترجاع');
  bkKeyPresent(r.key,'مفتاح الاسترجاع — اتعرض مرة واحدة ومش هيتعرض تاني');
 };
@@ -17530,7 +17632,8 @@ window.bkKeyRegen=async()=>{
  if(!ok)return;
  const w=await prompt2('اكتب كلمة: جديد');
  if(w===null)return;
- const r=await NH.bkKeyRegen(String(w).trim());
+ const _p=await devPass();if(_p===null)return;
+ const r=await NH.bkKeyRegen(String(w).trim(),_p);
  if(!r||!r.ok)return warn((r&&r.error)||'مش عارف أولّد مفتاح','مفتاح الاسترجاع');
  bkKeyPresent(r.key,'مفتاح استرجاع جديد — اتعرض مرة واحدة ومش هيتعرض تاني');
 };
@@ -17586,19 +17689,23 @@ function VDevSet(){
  h+=parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد أقسام حساسة معروضة الآن.</p></div>';
  return h}
 function VSettings(){
-  const counts={};SET_CATS.forEach(c=>counts[c.k]=setCount(c.k));
+  const _parts=setChunks();
+  const counts={};SET_CATS.forEach(c=>counts[c.k]=(_parts[c.k]||[]).length);
   const cards=SET_CATS.filter(c=>counts[c.k]&&(isDevU()||(c.k!=='backup'&&c.k!=='dev'))).map(c=>
-    '<button class=setcard data-k="'+c.k+'" data-txt="'+esc((c.t+' '+c.d+' '+(setChunks()[c.k]||[]).map(setTitleOf).join(' ')).toLowerCase())+'" onclick="go(\'settings-'+c.k+'\')">'
+    '<button class=setcard data-k="'+c.k+'" data-txt="'+esc((c.t+' '+c.d+' '+(_parts[c.k]||[]).map(setTitleOf).join(' ')).toLowerCase())+'" onclick="go(\'settings-'+c.k+'\')">'
     +'<span class=setico>'+c.i+'</span>'
     +'<span class=settxt><b>'+esc(c.t)+'</b><em>'+esc(c.d)+'</em></span>'
     +'<span class=setn>'+counts[c.k]+'</span>'
     +'<span class=setar>‹</span></button>').join('');
-  const _devLink=(curUser()&&curUser().role==='dev')?('<div class=panel style="border-color:#B42318">'+gamaLogo(uiGet().dark?'dark':'light')+'<b>🔐 GAMA SOLUTIONS</b><p class=hint>إعدادات النظام الحساسة: الإيميل والسحابة والسيرفر والتحديث والتشفير والنسخ — في صفحة واحدة.</p><button class="add sm" onclick="go(\'devset\')">افتح إعدادات المطور</button></div>'):'';
-  return _devLink+quickBkPanel()+'<div class=sethead><h2>⚙ الإعدادات</h2><p class=hint>اختر القسم الذي محتاجه — كل قسم في شاشته لوحده.</p></div>'
-   +'<div class=setsearch><input id=setq placeholder="🔍 دوّر على إعداد… (مثال: نسخة، مستخدمين، ضريبة، طباعة)" oninput="setFilter(this.value)" autocomplete=off></div>'
-   +'<div class=setgrid id=setgrid>'+cards+'</div>'
-   +'<div id=setqres class=setqres></div>'
-   +'<p class=hint style="margin-top:14px"><button class="add sm grey" onclick="go(\'settings-all\')">عرض كل الإعدادات في صفحة واحدة</button></p>';
+  const _devLink=(curUser()&&curUser().role==='dev')?('<div class="panel devcard">'+gamaLogo(uiGet().dark?'dark':'light')
+   +'<div class=devcard-t><b>🔐 GAMA SOLUTIONS</b><span class=hint>الإيميل والسحابة والسيرفر والتحديث والتشفير والنسخ</span></div>'
+   +'<button class="add sm" onclick="go(\'devset\')">افتح إعدادات المطور</button></div>'):'';
+  /* 0.36.217: شريط تبويبات فوق — نفس مجموعات الإعدادات بترتيب أوضح، وكل تاب بيفتح شاشته لوحده */
+  const _tabs=SET_CATS.filter(c=>isDevU()||(c.k!=='backup'&&c.k!=='dev')).map(c=>[c.k,c.t]);
+  const tabbar='<div class=settabs noprint>'+_tabs.map(([k,t])=>'<button class=settab onclick="go(\'settings-'+k+'\')">'+esc(t)+'</button>').join('')+'</div>';
+  /* 0.36.217: التبويبات هي التنقّل الوحيد، وأول تبويب بيفتح تلقائي (مفيش شاشة بيضا) */
+  const _first=_tabs.length?_tabs[0][0]:'org';
+  return VSettingsSection(_first);
 }
 window.setFilter=function(v){
   const q=String(v||'').trim().toLowerCase();
@@ -17614,21 +17721,32 @@ window.setFilter=function(v){
         +'<span class=settxt><b>'+esc(c.t)+'</b><em>'+esc(secs.length?secs.join(' · '):c.d)+'</em></span><span class=setar>‹</span></button>';
     }
   });
-  if(grid)grid.style.display='none';
   if(res)res.innerHTML=hits||'<div class=panel><p class=hint>لا توجد إعداد بالاسم ده. جرّب كلمة تانية.</p></div>';
 };
+/* 0.36.217: شريط التبويبات — التبويب المفتوح متعلّم بلون البراند */
+function setTabsBar(active){
+ const tabs=SET_CATS.filter(c=>isDevU()||(c.k!=='backup'&&c.k!=='dev'));
+ return '<div class=sethead><h2>⚙ الإعدادات</h2></div>'
+  +'<div class=settabs>'+tabs.map(c=>'<button class="settab'+(c.k===active?' on':'')+'" onclick="go(\'settings-'+c.k+'\')">'+esc(c.t)+'</button>').join('')+'</div>'
+  +'<div class=setsearch><input id=setq placeholder="🔍 دوّر على إعداد… (مثال: نسخة، مستخدمين، ضريبة، طباعة)" oninput="setFilter(this.value)" autocomplete=off></div>'
+  +'<div id=setqres class=setqres></div>'
+  +'<div class=setquick><button class="add sm grey" onclick="go(\'settings-all\')">عرض كل الإعدادات في صفحة واحدة</button></div>';
+}
 function VSettingsSection(key){
   setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
   const cat=SET_CATS.find(c=>c.k===key);
-  const bar='<div class=setbar><button class="add sm grey" onclick="go(\'settings\')">‹ كل الإعدادات</button>'
-    +'<span class=setcrumb>'+(cat?cat.i+' '+esc(cat.t):'⚙ إعدادات')+'</span></div>';
+  const _extra=key==='backup'?(()=>{try{return quickBkPanel()}catch(e){return ''}})():'';
+  const _devLast=(curUser()&&curUser().role==='dev')?('<div class="panel devcard" style="margin-top:14px">'+gamaLogo(uiGet().dark?'dark':'light')
+   +'<div class=devcard-t><b>🔐 GAMA SOLUTIONS</b><span class=hint>الإيميل والسحابة والسيرفر والتحديث والتشفير والنسخ</span></div>'
+   +'<button class="add sm" onclick="go(\'devset\')">افتح إعدادات المطور</button></div>'):'';
+  const bar=setTabsBar(key);
   if(key==='all'){
    /* 0.36.102: صفحة «كل الإعدادات» كمان بتخفي الأقسام الحساسة عن غير المطور */
    let _all='';try{_all=VSettingsAll()}catch(e){_all='';}
    if(!isDevU()){_all=String(_all).split(/(?=<h3>)/).filter(ch=>{const t=setTitleOf(ch);return !(ch.trim()&&isSensitiveTitle(t))}).join('')}
    return bar+'<div class=setall>'+_all+'</div>'}
   const parts=(setChunks()[key]||[]);
-  return bar+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد إعدادات في القسم ده.</p></div>');
+  return bar+_extra+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد إعدادات في القسم ده.</p></div>')+_devLast;
 }
 
 /* ============================================================

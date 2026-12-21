@@ -1876,3 +1876,7 @@ html[data-dark="1"]{--muted:#a8b4c8}
 .setquick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
 /* 0.36.217: التبويب المفتوح في الإعدادات */
 .settab.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+/* 0.36.217: اسم المستشفى في رأس الطباعة كان بيتقطع على A4 — بقى بيلفّ ويصغر بدل ما يتقص */
+.inv-co{min-width:0;flex:1 1 auto}
+.inv-co b{white-space:normal;overflow-wrap:anywhere;line-height:1.25;font-size:1.15rem}
+@media print{.inv-co b{font-size:13.5pt}}

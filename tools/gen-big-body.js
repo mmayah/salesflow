@@ -61,6 +61,22 @@
   ['تنظير معدة',1,2500,'عمليات'],['جلسة علاج طبيعي',5,250,'خدمات'],['تخطيط سمع',7,300,'خدمات'],
   ['ولادة طبيعية',4,6000,'عمليات'],['تطعيم أطفال',3,100,'خدمات']];
  s.services=SV.map((x,i)=>({id:i+1,name:x[0],clinic:x[1],price:x[2],cat:x[3],cc:0}));
+ /* 0.36.217: كل خدمة على قسمها — كشف/استشارة/أسنان → العيادات · أشعة → الأشعة · تحاليل → المعمل ·
+    عمليات → غرفة العمليات · إقامة → القسم الداخلي · الباقي → العيادات/الإدارة.
+    من غير كده كشوف الأقسام تطلع «غير مصنّف» ١٠٠٪. */
+ try{
+  const _cc={};(s.costCenters||[]).forEach(c=>_cc[c.name]=c.id);
+  s.services.forEach(sv=>{
+   const cat=String(sv.cat||''),nm=String(sv.name||'');
+   if(cat==='عمليات')sv.cc=_cc['غرفة العمليات'];
+   else if(cat==='تحاليل')sv.cc=_cc['المعمل'];
+   else if(cat==='أشعة')sv.cc=_cc['الأشعة'];
+   else if(cat==='إقامة')sv.cc=_cc['القسم الداخلي'];
+   else if(cat==='عيادات')sv.cc=_cc['العيادات'];
+   else if(/تطعيم|تنفس|علاج طبيعي|سمع/.test(nm))sv.cc=_cc['العيادات'];
+   else sv.cc=_cc['الإدارة'];
+  });
+ }catch(e){}
  /* ===== الدكاترة: 30 دكتور على 8 عيادات ===== */
  const DOCN=['أحمد سمير','منى عبد الله','خالد إبراهيم','هالة فتحي','عمر مصطفى','سارة حسن','طارق عبد العال',
   'ياسمين كامل','ماجد عبد الله','نيفين رشدي','شريف مدحت','رانيا أشرف','علاء الدين مصطفى','أمينة طارق',
@@ -187,8 +203,11 @@
   const d=dayAt(Math.min(SPAN,Math.floor(i*SPAN/INVN)+ri(0,1)));
   const nLines=1+ri(0,3);
   const lines=[];
+  /* 0.36.217: بند العملية مش بيتحط عشوائي في فاتورة كشف — العمليات بتتفوتر في فاتورة لوحدها (تحت).
+     من غير كده العمليات كانت بتاخد ٨٥٪ من الإيراد وأقسام العيادات/المعمل/الأشعة تطلع فتافيت. */
+  const pickSvc=()=>{let sv=pick(s.services),g=0;while(String(sv.cat||'')==='عمليات'&&g++<10)sv=pick(s.services);return sv};
   for(let k=0;k<nLines;k++){
-   const sv=pick(s.services);
+   const sv=pickSvc();
    if(lines.some(l=>l.name===sv.name))continue;
    lines.push({name:sv.name,price:sv.price,qty:1,sid:sv.id});
   }
@@ -374,8 +393,8 @@
    status:active?'active':'discharged',bed:ri(1,s.beds.length),dept:ri(1,4),doctor:s.doctors[ri(0,29)].id,
    dateOut:active?'':dayAt(Math.min(SPAN,adm+days)),nights:days});
  }
- /* ===== العمليات: 160 عملية ===== */
- for(let i=1;i<=160;i++){
+ /* ===== العمليات: 520 عملية (≈٢.٩/يوم) — قسم العمليات يبقى ٣٥–٤٥٪ من الإيراد ===== */
+ for(let i=1;i<=520;i++){
   const op=s.orOps[i%s.orOps.length];
   const doc=s.doctors[ri(0,29)];
   const price=r2(op.price*(1+(ri(-5,10)/100)));
@@ -387,6 +406,25 @@
    status:i%9===0?'booked':'done',by:'الاستقبال',price:price,listPrice:op.price,hospPart:hospPart,docPart:docPart,
    priceAdj:0,feeMode:'split'});
  }
+ /* ===== فاتورة لكل عملية (إيراد قسم العمليات من العمليات نفسها) ===== */
+ const _svcByName=new Map();s.services.forEach(sv=>_svcByName.set(sv.name,sv));
+ /* أسماء العمليات في قايمة العمليات مش دايمًا مطابقة لاسم الخدمة — بنربطها بأقرب خدمة عملية بالسعر
+    عشان إيراد قسم العمليات يتصنّف وما يروحش «غير مصنّف». */
+ const _orSvcs=s.services.filter(sv=>String(sv.cat||'')==='عمليات');
+ const orSvcOf=x=>_svcByName.get(x.procedure)||_orSvcs.reduce((b,sv)=>Math.abs(sv.price-x.price)<Math.abs((b?b.price:1e9)-x.price)?sv:b,null);
+ s.surgeries.filter(x=>x.status==='done').forEach(x=>{
+  const sv=orSvcOf(x);
+  invId++;
+  const v={id:invId,no:'INV-'+String(3000+invId),patient:x.patient,date:x.date,clinic:0,
+   items:[{name:x.procedure,price:x.price,qty:1,sid:sv?sv.id:0}],disc:0,vat:0,compShare:0,cover:0,paid:0,
+   payer:'cash',payerId:0,payerName:'',by:'الاستقبال',created:Date.now()};
+  s.invoices.push(v);
+  if(rnd()<0.8){
+   payId++;
+   s.pays.push({id:payId,no:'RCP-'+String(4000+payId),invoice:v.id,amt:x.price,date:x.date,
+    at:pad(ri(9,20))+':'+pad(ri(0,59)),method:rnd()<0.2?'bank':'cash',by:'الاستقبال',patient:x.patient});
+  }
+ });
  /* ===== المطالبات: 90 مطالبة من فواتير الشركات ===== */
  const insInv=s.invoices.filter(v=>+v.payerId>0);
  for(let i=1;i<=90;i++){
