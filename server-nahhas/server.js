@@ -1535,6 +1535,8 @@ async function handleApi(req, res, url) {
   if (dbGuardOn() && p === '/api/save') {
     return send(res, 503, { ok: false, error: 'db-guard', msg: 'البرنامج واقف: قاعدة بيانات فاضية بعد تحديث — افتح الشاشة الرئيسية واختار القاعدة الصح' });
   }
+  /* 0.36.209: فحص سريع للسيرفر — تستخدمه status.bat و«اختبر-التشغيل-التلقائي» (من غير تسجيل دخول) */
+  if (p === '/api/ping') return send(res, 200, { ok: true, ver: APP_VER, at: nowISO() });
   if (p === '/api/db/info') {
     /* 0.36.123: تفاصيل القاعدة للمدير بس — غير كده بنقول بس هل فيه مشكلة */
     const _a = auth(req);

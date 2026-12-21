@@ -223,10 +223,10 @@ if (process.argv.includes('--zip')) {
   const stage = path.join(dist, 'El-Nahas-Server');
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(stage, { recursive: true });
-  for (const f of ['server.js', 'cloud.js', 'dpapi.js', 'mail.js', 'bk.js', 'bkkey.js', 'site-public.js', 'updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js', 'selfupdate.js', 'product.json', 'service.js', 'setup.js', 'wintask.js', 'package.json', 'start.cmd', 'diagnose.cmd', 'network-setup.cmd', 'check.cmd', 'rollback.cmd', 'create-dev-account.cmd', '1-انشئ-حساب-المطور.cmd', 'README-AR.txt', 'TEST-3-DEVICES-AR.txt', 'CLOUD-SETUP-AR.txt']) {
+  for (const f of ['server.js', 'cloud.js', 'dpapi.js', 'mail.js', 'bk.js', 'bkkey.js', 'site-public.js', 'updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js', 'selfupdate.js', 'product.json', 'service.js', 'setup.js', 'wintask.js', 'package.json', 'start.cmd', 'start.bat', 'stop.bat', 'status.bat', 'setup-autostart.bat', 'remove-autostart.bat', 'watchdog.bat', 'اختبر-التشغيل-التلقائي.bat', 'ابدأ-من-هنا.txt', 'diagnose.cmd', 'network-setup.cmd', 'check.cmd', 'rollback.cmd', 'create-dev-account.cmd', '1-انشئ-حساب-المطور.cmd', 'README-AR.txt', 'TEST-3-DEVICES-AR.txt', 'CLOUD-SETUP-AR.txt']) {
     if (!fs.existsSync(path.join(HERE, f))) continue;
     let t = fs.readFileSync(path.join(HERE, f), 'utf8').replace(/\r\n/g, '\n');
-    if (f.endsWith('.cmd')) t = t.replace(/\n/g, '\r\n');          // ويندوز بيحب CRLF في الدوس
+    if (f.endsWith('.cmd') || f.endsWith('.bat')) t = t.replace(/\n/g, '\r\n');          // ويندوز بيحب CRLF في الدوس
     else if (f.endsWith('.txt')) t = '\ufeff' + t.replace(/\n/g, '\r\n');   // BOM لأجل Notepad يقرا العربي صح
     else t = t.replace(/\n/g, '\r\n');
     fs.writeFileSync(path.join(stage, f), t, 'utf8');

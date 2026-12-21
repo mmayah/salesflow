@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.208';
+const APP_VER='0.36.209';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -26,7 +26,8 @@ const fdate=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 /* 0.36.91: تاريخ ناقص/غلط ما يعملش شهر «undefined» في التقارير */
 const mkey=d=>{const v=String(d==null?'':d);return /^\d{4}-\d{2}/.test(v)?v.slice(0,7):''};
 const MONARR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-const mname=k=>MONTHS[+String(k).slice(5,7)-1]+' '+String(k).slice(0,4);
+/* 0.36.209: فترة غير محددة (كل الشهور) كانت بتطبع undefined */
+const mname=k=>/^\d{4}-\d{2}/.test(String(k||''))?(MONTHS[+String(k).slice(5,7)-1]+' '+String(k).slice(0,4)):'كل الشهور';
 const age=bd=>{if(!bd)return '';const b=new Date(bd);if(isNaN(b))return '';const n=new Date();
  let a=n.getFullYear()-b.getFullYear();const m=n.getMonth()-b.getMonth();if(m<0||(m===0&&n.getDate()<b.getDate()))a--;return a>=0?a:''};
 
@@ -3532,6 +3533,22 @@ async function cashOutGuard(s,amt,what,method){
   return true}
  warn('اتلغى الصرف — رصيد الخزينة '+num(have)+' ج مش كفاية لـ'+num(v)+' ج','رصيد الخزينة');
  return false}
+/* 0.36.209: مراقب الاتصال بالسيرفر — 14 جهاز: لو السيرفر قام من ريستارت، الصفحة ترجع لوحدها */
+window.nhConnWatch=function(){
+ if(!/^https?:/.test(location.protocol))return;
+ let bad=0,busy=false;
+ const bar=()=>{let b=document.getElementById('nh-offline');if(!b){b=document.createElement('div');b.id='nh-offline';
+   b.style.cssText='position:fixed;inset-inline:0;bottom:0;z-index:99999;background:#b91c1c;color:#fff;padding:8px 12px;text-align:center;font:14px Cairo,sans-serif';
+   document.body.appendChild(b)}return b};
+ setInterval(async()=>{
+  if(busy)return;busy=true;
+  try{const r=await fetch('api/ping',{cache:'no-store'});bad=r.ok?0:bad+1}catch(e){bad++}
+  busy=false;
+  if(bad>=2){bar().textContent='⚠ الاتصال بالسيرفر انقطع — بجرب أرجع الاتصال… ('+bad+')'}
+  else{const b=document.getElementById('nh-offline');if(b){b.textContent='✅ رجع الاتصال — بحدّث البيانات…';setTimeout(()=>location.reload(),600)}}
+ },8000);
+};
+try{setTimeout(()=>{try{window.nhConnWatch()}catch(e){}},4000)}catch(e){}
 window.cashOutGuard=cashOutGuard;
 window.bkPreSnapshot=bkPreSnapshot;
 window.bkPreLast=()=>{const v=+localStorage.getItem('nahhas.preRestoreAt')||0;return v||0};
@@ -10215,7 +10232,9 @@ function VInvoices(){const s=store();
  if(invMonth)list=list.filter(v=>mkey(v.date)===invMonth);
  if(q)list=list.filter(v=>{const p=pat(s,v.patient);
   const _m=(s.subs||[]).find(m=>!m.deleted&&+m.patient===+v.patient)||null;
-  return String(v.no||'').includes(q)||(p&&String(p.name||'').toLowerCase().includes(q))||(_m&&String(_m.no||'').toLowerCase().includes(q))});
+  /* 0.36.209: البحث برقم الفاتورة بقى يقبل «INV-3243» و«inv-3243» و«3243» */
+  const _no=String(v.no||'').toLowerCase(),_dig=String(v.no||'').replace(/\D/g,''),_qd=q.replace(/\D/g,'');
+  return _no.includes(q)||(_qd&&_dig.includes(_qd))||(p&&String(p.name||'').toLowerCase().includes(q))||(_m&&String(_m.no||'').toLowerCase().includes(q))});
  if(invSt==='due')list=list.filter(v=>invDue(s,v)>0);
  if(invSt==='paid')list=list.filter(v=>invDue(s,v)<=0);
  const tot=list.reduce((t,v)=>t+invTotal(v),0),due=list.reduce((t,v)=>t+invDue(s,v),0);
@@ -11940,7 +11959,8 @@ function printInsReport(month){const s=store();month=month||MONTH();
 let repMonth=TODAY().slice(0,7),repFrom='',repTo='',closeCash='';
 const monthOf=d=>String(d).slice(0,7);
 function VReports(){const s=store(),t=TODAY(),m=repMonth;
- const inM=d=>monthOf(d)===m;
+ /* 0.36.209: «كل الشهور» كانت بتفلتر على حرف 'all' فكل الأرقام تطلع صفر */
+ const inM=d=>!m||m==='all'?true:monthOf(d)===m;
  const invM=s.invoices.filter(v=>inM(v.date));
  /* 0.36.8: المبيعات بدون ضريبة القيمة المضافة (نفس أساس الحسابات) */
  const sales=invM.reduce((x,v)=>x+r2(invTotal(v)-(+v.vat||0)),0);
