@@ -1537,6 +1537,9 @@ async function handleApi(req, res, url) {
   }
   /* 0.36.209: فحص سريع للسيرفر — تستخدمه status.bat و«اختبر-التشغيل-التلقائي» (من غير تسجيل دخول) */
   if (p === '/api/ping') return send(res, 200, { ok: true, ver: APP_VER, at: nowISO() });
+  /* 0.36.210: هوية النسخة — عشان أي نسخة تانية على الجهاز تعرف مسارها وإصدار قاعدة بياناتها */
+  if (p === '/api/whoami') { let _dbv = 0; try { _dbv = getVer() } catch (e) {}
+    return send(res, 200, { app: 'nahhas-server', product: 'nahhas', ok: true, ver: APP_VER, path: ROOT, data: DATA, dbVer: _dbv, port: PORT0, at: nowISO() }); }
   if (p === '/api/db/info') {
     /* 0.36.123: تفاصيل القاعدة للمدير بس — غير كده بنقول بس هل فيه مشكلة */
     const _a = auth(req);
@@ -3154,7 +3157,22 @@ function start(port, tries) {
     process.exit(1);
   });
   if (devBoot()) { try { process.exit(0); } catch (e) {} }
-  server.listen(port, '0.0.0.0');
+  const _go = () => server.listen(port, '0.0.0.0');
+  /* 0.36.210: حارس النسخة الواحدة — لو فيه نسخة تانية شغالة على الجهاز بنقف ونقول مكانها */
+  if (process.env.NH_MULTI === '1' || process.argv.indexOf('--multi') > 0) return _go();
+  try {
+    require('./instance.js').scanOthers(port).then(list => {
+      if (!list.length) return _go();
+      const x = list[0];
+      const msg = 'فيه نسخة تانية شغالة من البرنامج على البورت ' + x.port + (x.path ? (' من المسار: ' + x.path) : '') +
+        ' — اقفلها الأول (شغّل stop.bat من مجلدها) وبعدين شغّل النسخة دي.';
+      log('!! ' + msg);
+      try { fs.writeFileSync(path.join(DATA, 'last-error.txt'), nowISO() + ' ' + msg + '\n', 'utf8'); } catch (_) {}
+      console.log('\n  ' + msg + '\n');
+      console.log('  لو محتاج تشغّل النسختين مع بعض: start.bat --multi\n');
+      process.exit(4);
+    }).catch(() => _go());
+  } catch (e) { _go(); }
 }
 /* 0.36.87: حماية من فتح قاعدة فاضية بالغلط (تحديث، فولدر جديد، تشغيل من مسار مختلف)
    لو القاعدة الحالية فاضية وفيه قاعدة تانية فيها بيانات جانبنا — بنحذّر بصوت عالي ونسجّل المكان. */
