@@ -265,6 +265,25 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
 .devsig.p img{height:17px}
 .devsig.p .dvline{font-size:12px;color:var(--ink);justify-content:flex-start}
 
+
+
+/* ===== تبويبات الموبايل (فوق) ===== */
+.topnav{display:none;position:relative;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.tn-scroll{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;scrollbar-width:none}
+.tn-scroll::-webkit-scrollbar{display:none}
+.tn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 11px;border-radius:12px;border:1px solid #eef2f6;
+  background:#f8fafc;color:#475569;font-size:13.5px;font-weight:700;white-space:nowrap;flex:none;font-family:inherit}
+.tn .i{display:grid;place-items:center;color:var(--muted)}
+.tn.on{background:var(--brand-l);color:var(--brand-d);border-color:#99f6e4}
+.tn.on .i{color:var(--brand-d)}
+.tn-menu{display:none;position:absolute;inset-inline-end:10px;top:calc(100% - 2px);z-index:45;background:#fff;border:1px solid var(--line);
+  border-radius:14px;box-shadow:0 14px 32px -12px rgba(15,23,42,.4);padding:6px;min-width:215px}
+.tn-menu.open{display:block}
+.tn-mi{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font-size:14.5px;font-weight:600}
+.tn-mi .i{display:grid;place-items:center;color:var(--muted)}
+.tn-mi.on{background:var(--brand-l);color:var(--brand-d)}
+.tn-mi.on .i{color:var(--brand-d)}
+
 /* print */
 #print-root{display:none}
 @media print{
@@ -307,6 +326,55 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
   .tw{margin:0;padding:0}
   .msheet{max-width:620px}
 }
+
+/* ===== تحسينات الموبايل ===== */
+@media(max-width:899px){
+  :root{--nav-h:0px}
+  .nav{display:none !important}
+  .topnav{display:block}
+  body{font-size:15.5px}
+  .hdr{padding:11px 12px;gap:8px}
+  .hdr .logo{width:34px;height:34px;font-size:17px}
+  .hdr .who b{font-size:16.5px}
+  .hdr .who span{font-size:11px}
+  .dbbar{padding:2px 12px 9px;font-size:12px}
+  main{padding:14px 13px 20px}
+  .page-h{margin:2px 2px 14px;gap:10px}
+  .page-h h1{font-size:20px;letter-spacing:-.2px}
+  .page-h .sub{font-size:12.5px}
+  .card{padding:15px;border-radius:16px;margin-bottom:13px}
+  .card-h{margin:-2px 0 12px}
+  .card-h h2{font-size:16px}
+  .kpis{gap:11px;margin-bottom:13px}
+  .kpi{padding:13px;border-radius:15px}
+  .kpi .lbl{font-size:12.5px}
+  .kpi .val{font-size:21px}
+  .btn{min-height:44px;border-radius:12px;font-size:15px;padding:0 16px}
+  .btn.sm{min-height:38px;font-size:13.5px}
+  input.inp,select.inp,textarea.inp{min-height:46px;font-size:16px;border-radius:12px}
+  .field label{font-size:13.5px;margin-bottom:5px}
+  .field{margin-bottom:12px}
+  .list-row{min-height:50px;padding:11px 2px}
+  .list-row .g b{font-size:15px}
+  .list-row .g span{font-size:12.5px}
+  .tw td{font-size:15px}
+  .tw td::before{font-size:12.5px}
+  .note{font-size:13.5px;padding:11px 13px;border-radius:12px}
+  .btn-row{gap:10px}
+  .tabs{flex-wrap:wrap;overflow:visible;gap:8px;margin-bottom:14px}
+  .tab{padding:9px 14px;font-size:13.5px;min-height:38px;border-radius:999px}
+  .empty{padding:26px 14px;font-size:14px}
+  .empty .big{font-size:34px}
+  .msheet{border-radius:18px}
+  .mbody{padding:16px}
+  .mfoot{padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+  .posbar{padding:10px 12px;gap:10px}
+  .posbar .pb-info b{font-size:19px}
+  .posbar .btn{min-height:46px}
+  .devbar{font-size:10px}
+  .devbar .devlogo{height:12px}
+  .sep{height:1px}
+}
 </style>
 </head>
 <body>
@@ -321,7 +389,7 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
    ============================================================ */
 'use strict';
 
-var VERSION = '1.4.0';
+var VERSION = '1.5.0';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-21';
@@ -1020,6 +1088,7 @@ var ROUTES = {
 };
 var NAV_ORDER = ['pos','invoices','items','stats','more'];
 var MORE_ORDER = ['stock','returns','purchases','expenses','customers','held','settings'];
+var DRAWER_ORDER = ['pos','invoices','items','stats','stock','returns','purchases','expenses','customers','held','settings'];
 
 
 /* ---------- icons (inline svg, no external font) ---------- */
@@ -1044,7 +1113,9 @@ var ICON = {
   save:'M5 3h11l3 3v15H5zM8 3v6h7V3M8 14h8v7H8z',
   plus:'M12 5v14M5 12h14',
   check:'M4 12.5 9 18 20 6',
-  trash:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14'
+  trash:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
+  menu:'M4 7h16M4 12h16M4 17h16',
+  x:'M6 6l12 12M18 6 6 18'
 };
 function icon(name, size){
   var d = ICON[name] || ICON.inbox;
@@ -1166,6 +1237,34 @@ function receiptHTML(invNo){
   return h;
 }
 
+
+
+/* ---------- تبويبات الموبايل (فوق) ---------- */
+function topNavHTML(){
+  var items = NAV_ORDER.filter(function(r){ return ROUTES[r] && (!ROUTES[r].perm || can(ROUTES[r].perm)); });
+  var h = '<div class="topnav"><div class="tn-scroll">';
+  items.forEach(function(r){
+    var isMore = (r === 'more');
+    var on = (S.route === r) || (r === 'invoices' && S.route === 'invoice') || (isMore && MORE_ORDER.indexOf(S.route) >= 0);
+    if (isMore){
+      h += '<button class="tn' + (on ? ' on' : '') + ' tn-more-btn" data-act="moreMenu" aria-haspopup="true">' +
+             (r === 'pos' ? 'بيع' : ROUTES[r].title) +
+           '</button>';
+    } else {
+      h += '<a class="tn' + (on ? ' on' : '') + '" href="#/' + r + '">' + (r === 'pos' ? 'بيع' : ROUTES[r].title) + '</a>';
+    }
+  });
+  h += '</div><div class="tn-menu" id="tn-menu">';
+  MORE_ORDER.forEach(function(r){
+    if (!ROUTES[r] || (ROUTES[r].perm && !can(ROUTES[r].perm))) return;
+    var on = (S.route === r);
+    h += '<a class="tn-mi' + (on ? ' on' : '') + '" href="#/' + r + '">' +
+           '<span class="i">' + icon(ROUTES[r].ico || 'inbox', 18) + '</span>' + ROUTES[r].title + '</a>';
+  });
+  h += '</div></div>';
+  return h;
+}
+
 /* ---------- layout ---------- */
 function headerHTML(){
   var d = cur();
@@ -1179,7 +1278,7 @@ function headerHTML(){
   return '<div class="hdr">' +
       '<div class="logo">' + esc((name || 'م').trim().charAt(0)) + '</div>' +
       '<div class="who"><b>' + esc(name) + '</b><span>' + esc(info.address || 'برنامج المحل — يعمل أوفلاين') + '</span></div>' +
-      '<button class="ic" data-act="go" data-route="settings" title="الإعدادات">' + icon('gear', 19) + '</button>' +
+      '<button class="ic hdr-gear" data-act="go" data-route="settings" title="الإعدادات">' + icon('gear', 19) + '</button>' +
     '</div>' +
     '<div class="dbbar">' +
       '<span>قاعدة البيانات:</span>' +
@@ -1257,7 +1356,7 @@ function render(){
   var body = '';
   try { body = fn(); }
   catch(e){ body = '<div class="note">خطأ في العرض: ' + esc(e.message) + '</div>'; console.error(e); }
-  document.getElementById('app').innerHTML = headerHTML() + '<main id="main">' + body + '</main>' + navHTML() + devBarHTML();
+  document.getElementById('app').innerHTML = headerHTML() + topNavHTML() + '<main id="main">' + body + '</main>' + navHTML() + devBarHTML();
   document.body.classList.toggle('pos-open', S.route === 'pos');
   if (S.route === 'pos') posAfterRender();
   if (SCREENS[S.route + 'After']) SCREENS[S.route + 'After']();
@@ -1283,7 +1382,15 @@ function renderLogin(){
 
 /* ---------- global event wiring ---------- */
 var ACT = {};
+ACT.moreMenu = function(e){
+  var m = document.getElementById('tn-menu');
+  if (m) m.classList.toggle('open');
+};
 function bindEvents(){
+  document.addEventListener('click', function(e){
+    var tm = document.getElementById('tn-menu');
+    if (tm && tm.classList.contains('open') && !e.target.closest('.topnav')) tm.classList.remove('open');
+  }, true);
   document.addEventListener('click', function(e){
     var el = e.target.closest('[data-act]');
     if (!el) return;
@@ -1426,6 +1533,8 @@ function posBarHTML(){
     '<button class="btn primary" data-act="posSave">حفظ وطباعة</button></div>';
 }
 function posAfterRender(){
+  var tr = document.getElementById('toast-root');
+  if (tr) tr.style.bottom = document.getElementById('posbar') ? 'calc(var(--dev-h) + 84px)' : '';
   var inp = document.getElementById('pos-q');
   if (inp){ inp.value = S.ui.posQ || ''; if (S.ui.posFocus) { try { inp.focus(); } catch(e){} } }
 }
