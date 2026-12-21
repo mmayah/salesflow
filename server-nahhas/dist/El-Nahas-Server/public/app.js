@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.217';
+const APP_VER='0.36.218';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -110,6 +110,7 @@ function emptyState(){return{
  clinics:[{id:1,name:'عيادة الباطنة'},{id:2,name:'عيادة الأطفال'},{id:3,name:'عيادة الجراحة'},{id:4,name:'عيادة النساء والتوليد'},{id:5,name:'عيادة الأسنان'}],
  doctors:[],
  services:[{id:1,name:'كشف عيادة',price:0,cat:'عيادات'},{id:2,name:'استشارة',price:0,cat:'عيادات'},{id:3,name:'حقن',price:0,cat:'خدمات'},{id:4,name:'غيار جروح',price:0,cat:'خدمات'},{id:5,name:'أشعة عادية',price:0,cat:'أشعة'},{id:6,name:'تحليل دم',price:0,cat:'تحاليل'}],
+ adminDepts:[],
  departments:[{id:1,name:'القسم الداخلي',kind:'inpatient'},{id:2,name:'العناية المركزة',kind:'icu'},
   {id:3,name:'العيادات الخارجية',kind:'outpatient'},{id:4,name:'الحضانات',kind:'nursery'},
   {id:5,name:'غرفة العمليات',kind:'or'},{id:6,name:'الطوارئ',kind:'er'},{id:7,name:'المعمل',kind:'lab'},
@@ -168,6 +169,60 @@ function nid(s,k){if(!s._id)s._id={};
  v++;s._id[key]=v;return v}
 /* 0.36.217: قايمة الأقسام الأساسية — «العيادات الخارجية» قسم أساسي بيتربط بيه كل عيادة كشف خارجي.
    قاعدة محمد: العيادات دي عيادات كشف خارجية، ومفيش قسم اسمه «بدون قسم». */
+/* 0.36.218: الأقسام الإدارية لهيكل الموظفين — طبقة تانية غير أقسام الخدمات الطبية (DEP_SEED).
+   كل قسم ليه شيفت افتراضي من دلوقتي (بيجهّز للحضور والانصراف بعدين). */
+const ADMIN_DEPTS=[
+ {id:1,name:'الإدارة العليا',shift:'morning'},{id:2,name:'الموارد البشرية',shift:'morning'},
+ {id:3,name:'الحسابات والمالية',shift:'morning'},{id:4,name:'الأطباء',shift:'morning'},
+ {id:5,name:'التمريض',shift:'morning'},{id:6,name:'الصيدلية',shift:'morning'},
+ {id:7,name:'المعمل',shift:'morning'},{id:8,name:'الأشعة',shift:'morning'},
+ {id:9,name:'العيادات الخارجية والاستقبال',shift:'morning'},{id:10,name:'غرفة العمليات',shift:'morning'},
+ {id:11,name:'التعقيم CSSD',shift:'morning'},{id:12,name:'الحضانات والعناية',shift:'evening'},
+ {id:13,name:'التغذية',shift:'morning'},{id:14,name:'المغسلة',shift:'morning'},
+ {id:15,name:'الخدمات المعاونة',shift:'morning'},{id:16,name:'الأمن',shift:'evening'},
+ {id:17,name:'الصيانة',shift:'morning'},{id:18,name:'المخازن والمشتريات',shift:'morning'},
+ {id:19,name:'تكنولوجيا المعلومات',shift:'morning'}];
+const SHIFT_DEF={morning:{t:'صباحي',from:'08:00',to:'14:00'},evening:{t:'مسائي',from:'14:00',to:'20:00'},night:{t:'ليلي',from:'20:00',to:'08:00'}};
+function _ensureAdminDepts(s){
+ try{
+  s.adminDepts=Array.isArray(s.adminDepts)?s.adminDepts:[];
+  const dead=((s._del&&s._del.adminDepts)||[]).map(x=>String(x.name||'').trim());
+  let mx=s.adminDepts.reduce((m,d)=>Math.max(m,+d.id||0),0);
+  ADMIN_DEPTS.forEach(seed=>{
+   let d=s.adminDepts.find(x=>String(x.name||'').trim()===seed.name);
+   if(!d){if(dead.indexOf(seed.name)>=0)return;d={id:++mx,name:seed.name,shift:seed.shift,from:SHIFT_DEF[seed.shift].from,to:SHIFT_DEF[seed.shift].to,updated_at:Date.now(),deleted:false};s.adminDepts.push(d)}
+   if(!d.shift)d.shift=seed.shift;
+   if(!d.from)d.from=SHIFT_DEF[d.shift].from;
+   if(!d.to)d.to=SHIFT_DEF[d.shift].to;
+  });
+  /* الموظف القديم: قسمه الإداري من وظيفته (وأحيانًا من اسم قسمه الطبي) لو مفيش */
+  const _byName=nm=>s.adminDepts.find(a=>String(a.name)===nm);
+  const _map=(e)=>{
+   const j=String(e.job||'')+' '+String(((s.departments||[]).find(d=>+d.id===+e.dept)||{}).name||'');
+   if(/ممرض|تمريض/.test(j))return _byName('التمريض');
+   if(/طبيب|دكتور|استشاري|أخصائي/.test(j))return _byName('الأطباء');
+   if(/صيدل/.test(j))return _byName('الصيدلية');
+   if(/أشعة|اشعة/.test(j))return _byName('الأشعة');
+   if(/معمل|تحاليل/.test(j))return _byName('المعمل');
+   if(/محاسب|حساب|مالي/.test(j))return _byName('الحسابات والمالية');
+   if(/موارد|شؤون العاملين|توظيف/.test(j))return _byName('الموارد البشرية');
+   if(/مدير|رئيس|نائب/.test(j))return _byName('الإدارة العليا');
+   if(/استقبال|عياد/.test(j))return _byName('العيادات الخارجية والاستقبال');
+   if(/أمن|امن|حارس/.test(j))return _byName('الأمن');
+   if(/صيانة|كهرب|سباك|تكييف/.test(j))return _byName('الصيانة');
+   if(/مخازن|مشتريات|مخزن/.test(j))return _byName('المخازن والمشتريات');
+   if(/تغذية|مطبخ|طاهي/.test(j))return _byName('التغذية');
+   if(/مغسل|غسيل/.test(j))return _byName('المغسلة');
+   if(/تعقيم/.test(j))return _byName('التعقيم CSSD');
+   if(/عمليات/.test(j))return _byName('غرفة العمليات');
+   if(/حضان|عناية/.test(j))return _byName('الحضانات والعناية');
+   if(/حاسب آلي|تقنية|كمبيوتر|IT|شبكات/.test(j))return _byName('تكنولوجيا المعلومات');
+   return _byName('الخدمات المعاونة');
+  };
+  (s.employees||[]).forEach(e=>{if(!+e.adept){const hit=_map(e);if(hit)e.adept=hit.id}});
+ }catch(e){}
+ return s}
+const adminDeptName=(s,id)=>{const d=(s.adminDepts||[]).find(x=>+x.id===+id);return d?d.name:''};
 const DEP_SEED=[
  {id:1,name:'القسم الداخلي',kind:'inpatient',al:['الداخلي','التنويم','قسم داخلي']},
  {id:2,name:'العناية المركزة',kind:'icu',al:['الرعاية المركزة','ICU','رعاية مركزة']},
@@ -212,6 +267,7 @@ function store(){let s=NH.state();
  if(!(s.clinics||[]).length)s.clinics=d.clinics;
  if(!(s.departments||[]).length)s.departments=d.departments;
  _ensureDepts(s);
+ _ensureAdminDepts(s);
  if(!(s.costCenters||[]).length)s.costCenters=d.costCenters;
  if(!(s.expCats||[]).length)s.expCats=d.expCats;
  if(!(s.accounts||[]).length)s.accounts=d.accounts;
@@ -316,6 +372,8 @@ const save=s=>{
  try{window.__idxReset&&window.__idxReset()}catch(e){}
  /* 0.36.93: حساب المطور للقراءة بس — مش بيكتب أي بيانات مستشفى */
  try{const _cu=curUser();if(_cu&&_cu.role==='dev')return true}catch(e){}
+ /* 0.36.218: معاينة الدور للعرض بس — مفيش أي حفظ أثناء المعاينة */
+ try{if(impPrevRole()){toast('معاينة دور — للعرض بس، مفيش حفظ');return true}}catch(e){}
  try{
   try{ledger(s)}catch(e){}
   const after=(NHLEDGER_BAD||[]).map(b=>b.src+'|'+b.why).sort().join('~');
@@ -638,7 +696,7 @@ const UKEY='nahhas.users', SKEY='nahhas.session', HITER=150000;
 const PAGE_DEF=[['today','الرئيسية'],['devset','GAMA SOLUTIONS'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل'],['rad','الأشعة'],['materials','المشتريات'],['suppliers','الموردين'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['board','لوحة الغرف'],['empdocs','مستندات الموظفين'],['ins','التأمينات الاجتماعية'],['leaves','الإجازات'],['ot','الوقت الإضافي'],['pen','الجزاءات والمكافآت'],['custody','العهد'],['units','الهيكل التنظيمي'],['jobdesc','الوصف الوظيفي'],['attdirect','البصمة المباشرة'],['attdev','جهاز البصمة'],['attset','إعداد الحضور'],['shiftgrid','توزيع الورديات'],['shiftswap','تبديل الورديات'],['honor','لوحة الشرف'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['itemsimport','استيراد أصناف'],['reception','الاستقبال'],['stkloc','أماكن التخزين'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['kpi','مؤشرات التشغيل'],['activity','مركز النشاط'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['capital','رأس المال'],['shareholders','المساهمين والأسهم'],['boardmtg','اجتماعات المجلس'],['einvoice','الفاتورة الإلكترونية'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['calibration','معايرة الأجهزة'],['infection','ترصد العدوى'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['petty','العهد النثرية'],['att','الحضور والانصراف'],['shifts','الورديات'],['attimp','استيراد بصمات'],['attmobile','بصمة موبايل'],['attunmatched','بصمات غير مطابقة'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','الشات'],['settings','الإعدادات']];
 const ACT_DEF=[['expApprove','اعتماد مصروف'],['periodClose','فتح/قفل فترة مالية'],['jrnlEdit','تعديل قيد مرحّل'],['shiftEdit','تعديل الورديات'],['patientEdit','إضافة / تعديل مريض'],['chargeAdd','تحميل خدمة على حساب المريض'],['medEdit','الملف الطبي (تشخيص/حساسية/خطة/موافقة)'],['incEdit','سجل الحوادث والأمراض المعدية'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','إقفالة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poApprove','اعتماد أمر شراء'],['poSend','تسجيل إرسال أمر للمورد'],['poRecv','استلام مشتريات'],['poRecvCancel','إلغاء استلام'],['poCancelOrder','إلغاء أمر شراء'],['reqNew','طلب شراء داخلي'],['reqApprove','اعتماد طلب شراء داخلي'],['rfqNew','طلب عرض سعر'],['rfqQuote','تسجيل عرض مورد'],['rfqPick','اختيار عرض'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','كشف الرواتب'],['payerEdit','الشركات والتأمين'],['jrnlNew','تسوية يدوية'],['jrnlDel','حذف تسوية يدوية'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات'],['deptEdit','سجلات الأقسام (أصول/صيانة/جودة/حضانات/مشرحة/إسعاف)'],['cashEdit','الخزينة والبنوك'],['roomRate','إدارة أسعار الغرف'],['updateSys','تحديث البرنامج'],['refund','رد نقدي لمرتجع']];
 const ROLES={
- reception:{label:'استقبال',pages:['today','chat','patients','queue','follow','board','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd','chargeAdd','admit']},
+ reception:{label:'استقبال',pages:['reception','today','chat','patients','queue','follow','board','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd','chargeAdd','admit']},
  doctor:{label:'دكتور',pages:['today','chat','patients','queue','inpatient','er','or','orders','pharmacy'],acts:['chatUse','patientEdit','admit','erIntake','orBook','orderAdd','labVerify','noteAdd','orManage','rxNew','medEdit','chargeAdd','incEdit','reqNew']},
  nurse:{label:'تمريض',pages:['today','chat','patients','queue','inpatient','er','orders','stock'],acts:['chatUse','patientEdit','orderAdd','issueDept','labDraw','vitalAdd','medGive','noteAdd','handover','custodyEdit','incEdit','reqNew']},
  pharmacist:{label:'صيدلي',pages:['today','chat','patients','stock','pharmacy','invoices'],acts:['chatUse','stockEdit','rxNew','rxDispense','pharmReturn','countDo','custodyEdit','refund']},
@@ -861,7 +919,7 @@ window.printAudit=()=>{const s=store(),rows=(s.audit||[]).slice().reverse().slic
  const _srvRows=(_srvAud||[]).slice(0,80).map(r=>[String(r.at||'').slice(0,16).replace('T',' '),r.u||'',SRV_AUD_AR[r.kind]||r.kind,String(r.detail||'').slice(0,120)]);
  const bodySrv=_srvRows.length?('<div class=sec><h4>أحداث السيرفر</h4>'+PRINT.tbl(['الوقت','المصدر','المستخدم','العملية','التفاصيل'],_srvRows.map(r=>[r[0],'السيرفر',r[1],r[2],r[3]]))+'</div>'):'';
  /* 0.36.174: عمود «المصدر» في الطباعة زي الشاشة */
- const body=PRINT.tbl(['الوقت','المصدر','المستخدم','العملية','على إيه','تفاصيل'],rows.map(r=>[(r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)),'البرنامج',r.name||r.u,audAct(r.action),((r.action==='view'&&r.detail)?r.detail:(r.entity||'')+(r.ref?' #'+r.ref:'')),{html:'<small>'+esc(r.action==='view'?'—':(r.detail||''))+'</small>'}]));
+ const body=PRINT.tbl(['الوقت','المصدر','المستخدم','العملية','على إيه','تفاصيل'],rows.map(r=>[(r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)),'البرنامج',r.name||r.u,audAct(r.action),((r.action==='view'&&r.detail)?r.detail:(r.entity||'')+(r.ref?' #'+r.ref:'')),{html:'<small style="display:block;font-size:11px;opacity:.75">'+esc(r.action==='view'?'—':(r.detail||''))+'</small>'}]));
  const w=window.open('','_blank');if(!w)return toast('المتصفح منع فتح نافذة الطباعة');
  w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سجل التدقيق</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'+PRINT.doc({title:'سجل التدقيق',body:body+bodySrv})+'\n<script>window.onload=function(){window.print()}</script></body></html>');
  w.document.close()};
@@ -870,7 +928,15 @@ window.printAudit=()=>{const s=store(),rows=(s.audit||[]).slice().reverse().slic
 const session=()=>NH.session();
 const setSession=u=>NH.setSession(u);
 const clearSession=()=>NH.clearSession();
-function curUser(){const s=session();if(!s)return null;const us=usersStore();
+function curUser(){const s=session();if(!s)return null;
+ /* 0.36.218: معاينة دور من صفحة GAMA — جلسة العرض بتبقى على حساب المطور، والصلاحيات بتيجي من ROLES نفسها */
+ const _pr=impPrevRole();
+ if(_pr&&ROLES[_pr]){const r=ROLES[_pr];
+  const _pg=(_pr==='admin')?PAGE_DEF.map(x=>x[0]):(r.pages||[]).slice();
+  const _acts=(_pr==='admin')?Array.from(new Set(Object.keys(ROLES).filter(k=>k!=='dev').reduce((a,k)=>a.concat(ROLES[k].acts||[]),[]))):(r.acts||[]).slice();
+  return {u:s.u,name:'معاينة · '+ROLE_LABEL(_pr),role:_pr,preview:true,
+   perm:{pages:_pg,acts:_acts}}}
+ const us=usersStore();
  const u=us.users.find(x=>x.u===s.u);if(!u||u.disabled)return null;return u}
 const isAdmin=()=>{const u=curUser();return !!(u&&(u.role==='admin'||u.role==='dev'))};   /* 0.36.100: المطور أعلى صلاحية */
 /* 0.36.134: الدكتور يرى مرضاه فقط — بنربط حساب المستخدم بسجل الطبيب بالاسم أو بالمعرّف */
@@ -928,6 +994,21 @@ const isDevU=()=>{try{const u=curUser();return !!(u&&u.role==='dev')}catch(e){re
 /* ===== 0.36.216: مبدّل الأدوار — لحساب المطور بس =====
    بيدخل بجلسة حقيقية للدور المستهدف (نفس صلاحياته بالظبط)، وشريط فوق بيقول هو داخل بإيه وزر رجوع. */
 const impState=()=>{try{const x=JSON.parse(localStorage.getItem('nh.impAs')||'null');return (x&&x.u)?x:null}catch(e){return null}};
+/* 0.36.218: معاينة دور — من غير حساب ولا باسورد. بتعتمد على ROLES نفسها */
+const impPrevRole=()=>{try{return localStorage.getItem('nh.impPrev')||''}catch(e){return ''}};
+window.impPreview=function(rk){
+ const st0=impState();
+ if(!isDevU()&&!st0&&!impPrevRole())return toast('معاينة الأدوار متاحة من صفحة GAMA بحساب المطور');
+ const r=ROLES[rk];if(!r||rk==='dev')return toast('الدور ده مش متاح للمعاينة');
+ try{localStorage.setItem('nh.impPrev',rk)}catch(e){}
+ try{AUD('view','معاينة دور',0,ROLE_LABEL(rk))}catch(e){}
+ route=(r.pages&&r.pages[0])||'today';render();
+};
+window.impPrevBack=function(){
+ try{localStorage.removeItem('nh.impPrev')}catch(e){}
+ try{AUD('view','خروج من معاينة الدور',0,'')}catch(e){}
+ route=homePage();render();
+};
 const impBaseU=()=>{try{return localStorage.getItem('nh.impBaseU')||'mm'}catch(e){return 'mm'}};
 const ROLE_LABEL=r=>{try{return (ROLES[r]&&ROLES[r].label)||(r==='admin'?'مدير المستشفى':r)||''}catch(e){return r||''}};
 window.impSwitch=async function(key){
@@ -949,18 +1030,25 @@ window.impBack=async function(){
  /* 0.36.216: إعادة تحميل كاملة — أضمن إن قائمة المستخدمين والبيانات رجعت لحساب المطور */
  try{location.reload()}catch(e){route=homePage();render()}
 };
-const impBar=()=>{const x=impState();if(!x)return '';
+const impBar=()=>{const pr=impPrevRole();
+ if(pr)return '<div class="impbar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:color-mix(in srgb,var(--brand) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);border-radius:9px;padding:6px 12px;margin:0 0 10px;font-size:13px;line-height:1.5">'
+  +'<b>👁 معاينة دور: '+esc(ROLE_LABEL(pr))+'</b>'
+  +'<span class=imp-role>للعرض بس — مفيش حساب حقيقي ومفيش حفظ</span>'
+  +'<button class="add sm" style="margin-inline-start:auto" onclick="impPrevBack()">↩ ارجع لحسابك</button></div>';
+ const x=impState();if(!x)return '';
  return '<div class=impbar><b>👁 أنت داخل بصلاحية: '+esc(x.name||x.u)+'</b><span class=imp-sep>—</span>'
   +'<span class=imp-role>'+esc(ROLE_LABEL(x.role))+'</span>'
   +'<button class=add onclick="impBack()">↩ ارجع لحسابك</button></div>'};
 function impPanel(){
- if(!isDevU()&&!impState())return '';
- const us=usersStore().users.filter(x=>!x.disabled&&x.role!=='dev');
- const cur=impState();
- return '<div class=panel id=imp-panel><b>🎭 تبديل الدور (معاينة صلاحيات)</b>'
-  +'<p class=hint>دوس على أي دور → الجلسة تتغيّر لصلاحياته بالظبط من غير خروج، والشريط فوق بيقولك رجوع منين.</p>'
-  +'<div class=impgrid>'+us.map(x=>'<button class="imp-btn'+(cur&&cur.u===x.u?' on':'')+'" onclick="impSwitch(\''+esc(x.u)+'\')"><b>'+esc(x.name||x.u)+'</b><small>'+esc(ROLE_LABEL(x.role))+'</small></button>').join('')+'</div>'
-  +(cur?'<button class="add" onclick="impBack()">↩ ارجع لحسابك ('+esc(impBaseU())+')</button>':'')+'</div>'}
+ if(!isDevU()&&!impState()&&!impPrevRole())return '';
+ const pr=impPrevRole();
+ /* 0.36.218: كل أدوار المستشفى من ROLES نفسها — من غير حسابات ولا باسورد */
+ const keys=Object.keys(ROLES).filter(k=>k!=='dev'&&k!=='user');
+ return '<div class=panel id=imp-panel><b>🎭 معاينة دور (صلاحيات وشاشات كل دور)</b>'
+  +'<p class=hint>دوس على أي دور → البرنامج يفتح بنفس شاشات وصلاحيات الدور ده للمعاينة. مفيش حسابات تجريبية ومفيش باسورد، ومفيش حفظ — دي معاينة بس والشريط فوق فيه زرار رجوع لحسابك.</p>'
+  +'<div class=impgrid style="display:flex;flex-wrap:wrap;gap:8px">'+keys.map(k=>{const r=ROLES[k];
+     return '<button class="imp-btn" style="min-width:132px;height:auto;line-height:1.5;padding:6px 10px"'+(pr===k?' on':'')+'" onclick="impPreview(\''+k+'\')"><b>'+esc(r.label||k)+'</b><small style="display:block;font-size:11px;opacity:.75;margin-top:2px">'+(k==='admin'?'كل الشاشات':((r.pages||[]).length)+' شاشة')+' · '+((r.acts||[]).length)+' صلاحية</small></button>'}).join('')+'</div>'
+  +(pr?'<button class="add" onclick="impPrevBack()">↩ ارجع لحسابك</button>':'')+'</div>'}
 /* 0.36.216: التحديث متاح لأي حساب فتح صفحة المطور بالكود السري (الكود نفسه هو السر) */
 const canUpd=()=>{try{return isDevU()||nhDevOn()}catch(e){return false}};
 function need(a){if(canAct(a))return true;toast('ليست لديك صلاحية لك بالإجراء ده');return false}
@@ -3275,14 +3363,24 @@ window.issueSave=async e=>{e.preventDefault();if(!canAct('issueDept'))return noP
 
 /* ---------- الموارد البشرية ---------- */
 function VHr(){const s=store(),t=TODAY();
- const emps=(s.employees||[]).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'))
-  .filter(x=>fltHit('hr',[x.name,x.job,x.code,x.no,x.phone,x.dept?deptName(s,x.dept):'']));
- const here=(s.att||[]).filter(a=>a.date===t&&a.status==='present').length;
+ const tab=+window.__hrTab||0;
+ const allEmps=(s.employees||[]).filter(x=>x&&!x.deleted);
+ const emps=allEmps.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'))
+  .filter(x=>!tab||+x.adept===tab)
+  .filter(x=>fltHit('hr',[x.name,x.job,x.code,x.no,x.phone,x.spec,x.natId,
+    x.dept?deptName(s,x.dept):'',adminDeptName(s,x.adept)]));
+ /* 0.36.218: من غير تسجيل حضور النهاردة مفيش «غياب» — الرقم كان بيعرض كل الموظفين غايبين (رقم كاذب) */
+ const _attToday=(s.att||[]).filter(a=>a.date===t);
+ const here=_attToday.filter(a=>a.status==='present').length;
+ const _marked=_attToday.length>0;
+ const _sched=(s.employees||[]).filter(x=>x&&!x.deleted&&x.active!==false).length;
  let h='<div class=mtop><h3>'+ICO.hr+' الموظفين والحضور</h3>'
-  +(canAct('empEdit')?'<button class=add onclick="go(\'emp-new\')">➕ موظف جديد</button>':'')+'</div>';
+  +(canAct('empEdit')?'<button class=add onclick="go(\'emp-new\')">➕ موظف جديد</button>':'')
+  +(isAdmin()?'<button class="add sm grey" onclick="adeptAdd()">＋ إضافة قسم إداري</button>':'')+'</div>';
  h+='<div class=cards><div class=card><small>موظفين</small><b>'+emps.length+'</b></div>'
-  +'<div class=card><small>حاضر اليوم</small><b>'+here+'</b></div>'
-  +'<div class=card><small>غياب اليوم</small><b class="'+((emps.length-here)?'over':'')+'">'+Math.max(0,emps.length-here)+'</b></div></div>';
+  +'<div class=card><small>حاضر اليوم</small><b>'+(_marked?here:'—')+'</b>'+(_marked?'':'<small class=hint>لسه مفيش تسجيل حضور النهاردة</small>')+'</div>'
+  +'<div class=card><small>غياب اليوم</small><b class="'+((_marked&&(_sched-here)>0)?'over':'')+'">'+(_marked?Math.max(0,_sched-here):'—')+'</b>'
+  +'<small class=hint>'+(_marked?('من '+_sched+' عليهم شيفت النهاردة'):'هيتحسب بعد أول تسجيل')+'</small></div></div>';
  h+='<div class=quick>'
   +'<button class="add qbtn2" onclick="go(\'leaves\')">🌴 الإجازات</button>'
   +'<button class="add qbtn2" onclick="go(\'ot\')">⏱ الإضافي</button>'
@@ -3290,11 +3388,19 @@ function VHr(){const s=store(),t=TODAY();
   +'<button class="add qbtn2" onclick="go(\'units\')">🏛 الهيكل</button>'
   +'<button class="add qbtn2" onclick="go(\'empdocs\')">📄 المستندات</button>'
   +'<button class="add qbtn2" onclick="go(\'ins\')">🏦 التأمينات</button></div>';
- h+=fltBar('hr','بحث بالاسم أو الوظيفة أو الكود أو التليفون');
+ /* 0.36.218: تبويب لكل قسم إداري + عدّاد — والبحث العام تحتهم بيدوّر في كل الأقسام */
+ const _cnt=id=>allEmps.filter(x=>+x.adept===id).length;
+ h+='<div class=settabs style="margin-bottom:8px">'
+  +'<button class="settab'+(!tab?' on':'')+'" onclick="hrTab(0)">كل الموظفين ('+allEmps.length+')</button>'
+  +(s.adminDepts||[]).map(d=>'<button class="settab'+(tab===+d.id?' on':'')+'" onclick="hrTab('+d.id+')">'+esc(d.name)+' ('+_cnt(d.id)+')</button>').join('')
+  +'</div>';
+ h+=fltBar('hr','بحث: اسم · وظيفة · قسم · تخصص · كود · تليفون · رقم قومي');
+ /* 0.36.218: شيفت افتراضي لكل قسم إداري — يجهّز للحضور والانصراف بعدين */
+ /* الشيفتات بقت تحت قائمة الموظفين عشان البحث والنتايج تطلع الأول */
  h+='<div class=sec><h3>حضور اليوم ('+fdate(t)+')</h3>';
  h+=emps.length?'<table class=ptbl><tr><th>الموظف</th><th>الوظيفة</th><th>الحضور</th><th>الانصراف</th><th></th></tr>'
   +emps.map(x=>{const a=attOf(s,x.id,t);
-   return '<tr><td><b>'+esc(x.name)+'</b></td><td><small>'+esc(x.job||'—')+'</small></td><td>'+esc(a?(a.in||'—'):'—')+'</td><td>'+esc(a?(a.out||'—'):'—')+'</td>'
+   return '<tr><td><b>'+esc(x.name)+'</b></td><td><small>'+esc(x.job||'—')+(x.adept?' · '+esc(adminDeptName(s,x.adept)):'')+'</small></td><td>'+esc(a?(a.in||'—'):'—')+'</td><td>'+esc(a?(a.out||'—'):'—')+'</td>'
    +'<td>'+(canAct('attMark')?(a?'<button class="add sm grey" onclick="attOut('+x.id+')">انصراف</button>':'<button class="add sm" onclick="attIn('+x.id+')">حاضر</button>'):'')+'</td></tr>'}).join('')+'</table>'
   :'<p class=hint>لا توجد موظفين — أضف موظف.</p>';
  h+='</div>';
@@ -3303,7 +3409,30 @@ function VHr(){const s=store(),t=TODAY();
    +'<button class="add sm" onclick="go(\'emp-'+x.id+'\')">بيانات</button> '
    +'<button class="add sm grey" onclick="go(\'empfile-'+x.id+'\')">📁 ملف الموظف</button></div>').join(''):emptyAdd('لا توجد موظفين بعد.','موظف جديد','emp-new','empEdit');
  h+='</div>';
+ if(isAdmin()){
+  h+='<div class="sec noprint" style="margin-top:14px"><h3>⏱ شيفتات الأقسام الإدارية</h3><table class="ptbl cards"><tr class=hrow><th>القسم</th><th>موظفين</th><th>الشيفت</th><th>من</th><th>إلى</th></tr>'
+   +(s.adminDepts||[]).map(d=>'<tr><td data-l="القسم"><b>'+esc(d.name)+'</b></td><td data-l="موظفين">'+_cnt(d.id)+'</td>'
+     +'<td data-l="الشيفت"><select onchange="adeptShift('+d.id+',this.value)">'
+      +Object.keys(SHIFT_DEF).map(k=>'<option value="'+k+'"'+((d.shift||'morning')===k?' selected':'')+'>'+SHIFT_DEF[k].t+'</option>').join('')+'</select></td>'
+     +'<td data-l="من" dir=ltr>'+esc(d.from||SHIFT_DEF[d.shift||'morning'].from)+'</td>'
+     +'<td data-l="إلى" dir=ltr>'+esc(d.to||SHIFT_DEF[d.shift||'morning'].to)+'</td></tr>').join('')
+   +'</table></div>';
+ }
  return h}
+window.hrTab=id=>{window.__hrTab=+id||0;render()};
+window.adeptAdd=async()=>{
+ if(!isAdmin())return toast('صلاحية مدير');
+ const nm=await prompt2('اسم القسم الإداري الجديد');
+ if(!nm)return;
+ const s=store();s.adminDepts=s.adminDepts||[];
+ if(s.adminDepts.some(d=>String(d.name).trim()===String(nm).trim()))return toast('القسم موجود');
+ const id=s.adminDepts.reduce((m,d)=>Math.max(m,+d.id||0),0)+1;
+ s.adminDepts.push({id:id,name:String(nm).trim(),shift:'morning',from:'08:00',to:'14:00',updated_at:Date.now()});
+ AUD('add','قسم إداري',id,nm);save(s);render();toast('اتضاف القسم')};
+window.adeptShift=(id,v)=>{if(!isAdmin())return toast('صلاحية مدير');
+ const s=store(),d=(s.adminDepts||[]).find(x=>+x.id===+id);if(!d)return;
+ d.shift=SHIFT_DEF[v]?v:'morning';d.from=SHIFT_DEF[d.shift].from;d.to=SHIFT_DEF[d.shift].to;
+ AUD('edit','قسم إداري',d.id,'شيفت '+d.name+' = '+SHIFT_DEF[d.shift].t);save(s);render();toast('اتحفظ الشيفت')};
 window.attIn=id=>{const s=store(),t=TODAY();if(attPunches(s,id,t).length)return toast('توجد بصمة مسجلة بالفعل');
  attPunchAdd(s,id,t,NOWT(),'manual','in');attApply(s,id,t);save(s);render();toast('تم تسجيل الحضور')};
 window.attOut=id=>{const s=store(),t=TODAY();if(!attPunches(s,id,t).length)return toast('سجّل الحضور الأول');
@@ -3314,7 +3443,20 @@ function VEmpForm(id){const s=store(),x=id?empObj(s,id):null,isNew=!x;
  h+='<form class=fcard onsubmit="empSave(event,'+(isNew?0:+id)+')"><h3>'+(isNew?'موظف جديد':'تعديل بيانات '+esc(x.name))+'</h3>'
   +'<label>الاسم<input name=name required value="'+(isNew?'':esc(x.name||''))+'"></label>'
   +'<label>الوظيفة<input name=job placeholder="مثال: ممرض / محاسب" value="'+(isNew?'':esc(x.job||''))+'"></label>'
-  +'<label>القسم<select name=dept><option value=0>—</option>'+(s.departments||[]).map(d=>'<option value="'+d.id+'"'+((!isNew&&+x.dept===+d.id)?' selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'
+  /* 0.36.218: القسم الإداري هو الأساس (هيكل الموظفين)، والقسم الطبي اختياري للربط بالخدمات */
+  +'<label>القسم الإداري<select name=adept><option value=0>— اختر القسم —</option>'+(s.adminDepts||[]).map(d=>'<option value="'+d.id+'"'+((!isNew&&+x.adept===+d.id)?' selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'
+  +'<label>التخصص (للأطباء والفنيين)<input name=spec value="'+(isNew?'':esc(x.spec||''))+'" placeholder="مثال: باطنة / أشعة / تخدير"></label>'
+  +'<div class=inl><label class=fl>نوع العقد<select name=contract>'
+   +[['permanent','دائم'],['temporary','مؤقت'],['training','تدريب']].map(([k,t])=>'<option value="'+k+'"'+((!isNew&&String(x.contract||'permanent')===k)?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'
+  +'<label class=fl>طريقة الأجر<select name=payMethod>'
+   +[['salary','مرتب شهري'],['daily','باليوم'],['hourly','بالساعة'],['percent','نسبة']].map(([k,t])=>'<option value="'+k+'"'+((!isNew&&String(x.payMethod||'salary')===k)?' selected':'')+'>'+t+'</option>').join('')+'</select></label></div>'
+  +'<label>القسم الطبي / الخدمي (اختياري)<select name=dept><option value=0>—</option>'+(s.departments||[]).map(d=>'<option value="'+d.id+'"'+((!isNew&&+x.dept===+d.id)?' selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'
+  +'<label>الرقم القومي<input name=natId dir=ltr inputmode=numeric maxlength=14 value="'+(isNew?'':esc(x.natId||''))+'"></label>'
+  /* 0.36.218: ربط الموظف بحساب مستخدم — لما يحتاج يدخل النظام */
+  +(()=>{let us=[];try{us=((NH.users()||{}).users||[])}catch(e){us=[]}
+    return '<label>حساب المستخدم في النظام (اختياري)<select name=userId><option value="">— مفيش —</option>'
+     +us.map(u=>'<option value="'+esc(u.u)+'"'+((!isNew&&String(x.userId||'')===String(u.u))?' selected':'')+'>'+esc((u.name||u.u)+' — '+(u.u||''))+'</option>').join('')
+     +'</select></label>'})()
   +'<label>التليفون<input name=phone dir=ltr inputmode=tel value="'+(isNew?'':esc(x.phone||''))+'"></label>'
   +'<div class=inl><label class=fl>المرتب الأساسي<input name=salary type=number min=0 step=1 inputmode=numeric value="'+(isNew?'':(+x.salary||0))+'"></label>'
   +'<label class=fl>بدلات<input name=allow type=number min=0 step=1 inputmode=numeric value="'+(isNew?0:(+x.allow||0))+'"></label></div>'
@@ -3334,6 +3476,9 @@ window.empSave=(e,id)=>{e.preventDefault();if(!canAct('empEdit'))return noPerm('
  x.name=name;x.job=String(f.job||'').trim();x.dept=+f.dept||0;x.phone=String(f.phone||'').trim();
  x.salary=+f.salary||0;x.allow=+f.allow||0;x.unit=+f.unit||0;x.mgr=+f.mgr||0;x.leaveBal=+f.leaveBal||0;x.hired=String(f.hired||TODAY());x.notes=String(f.notes||'').trim();
  x.code=String(f.code||'').trim();x.attPin=String(f.attPin||'').trim();
+ x.adept=+f.adept||0;x.spec=String(f.spec||'').trim();x.contract=String(f.contract||'permanent');
+ x.payMethod=String(f.payMethod||'salary');x.natId=String(f.natId||'').trim();
+ x.userId=String(f.userId||'').trim();
  x.updated=TODAY();
  AUD(id?'edit':'add','موظف',x.id,(id?'تعديل ':'إضافة ')+x.name+(x.salary?' — مرتب '+num(x.salary):''));
  save(s);go(id?('emp-'+id):'hr');toast(id?'اتعدلت البيانات':'تمت الإضافة الموظف')};

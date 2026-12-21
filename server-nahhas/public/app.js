@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.217';
+const APP_VER='0.36.218';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1003,12 +1003,11 @@ window.impPreview=function(rk){
  try{localStorage.setItem('nh.impPrev',rk)}catch(e){}
  try{AUD('view','معاينة دور',0,ROLE_LABEL(rk))}catch(e){}
  route=(r.pages&&r.pages[0])||'today';render();
- toast('معاينة دور: '+ROLE_LABEL(rk)+' — للعرض بس');
 };
 window.impPrevBack=function(){
  try{localStorage.removeItem('nh.impPrev')}catch(e){}
  try{AUD('view','خروج من معاينة الدور',0,'')}catch(e){}
- route=homePage();render();toast('رجعت لحسابك');
+ route=homePage();render();
 };
 const impBaseU=()=>{try{return localStorage.getItem('nh.impBaseU')||'mm'}catch(e){return 'mm'}};
 const ROLE_LABEL=r=>{try{return (ROLES[r]&&ROLES[r].label)||(r==='admin'?'مدير المستشفى':r)||''}catch(e){return r||''}};
@@ -1032,9 +1031,10 @@ window.impBack=async function(){
  try{location.reload()}catch(e){route=homePage();render()}
 };
 const impBar=()=>{const pr=impPrevRole();
- if(pr)return '<div class=impbar><b>👁 معاينة دور: '+esc(ROLE_LABEL(pr))+'</b><span class=imp-sep>—</span>'
-  +'<span class=imp-role>دي معاينة للعرض بس — مش حساب حقيقي ومفيش حفظ</span>'
-  +'<button class=add onclick="impPrevBack()">↩ ارجع لحسابك</button></div>';
+ if(pr)return '<div class="impbar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:color-mix(in srgb,var(--brand) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);border-radius:9px;padding:6px 12px;margin:0 0 10px;font-size:13px;line-height:1.5">'
+  +'<b>👁 معاينة دور: '+esc(ROLE_LABEL(pr))+'</b>'
+  +'<span class=imp-role>للعرض بس — مفيش حساب حقيقي ومفيش حفظ</span>'
+  +'<button class="add sm" style="margin-inline-start:auto" onclick="impPrevBack()">↩ ارجع لحسابك</button></div>';
  const x=impState();if(!x)return '';
  return '<div class=impbar><b>👁 أنت داخل بصلاحية: '+esc(x.name||x.u)+'</b><span class=imp-sep>—</span>'
   +'<span class=imp-role>'+esc(ROLE_LABEL(x.role))+'</span>'
