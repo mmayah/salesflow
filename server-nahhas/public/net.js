@@ -88,11 +88,13 @@
     var d = bar();
     d.className = 'nh-' + kind;
     d.style.display = '';
-    var t = d.querySelector('.nh-txt'); if (t) t.textContent = txt;
+    var t = d.querySelector('.nh-txt');
+    /* 0.36.220: رقم النسخة أول الشريط في كل الشاشات — عشان يبان هو على أي إصدار */
+    if (t) t.textContent = ((typeof APP_VER !== 'undefined' && APP_VER) ? ('v' + APP_VER + ' · ') : '') + txt;
   }
   /* 0.36.97: قبل تسجيل الدخول مفيش «انقطاع» — الشريط بيتخفي بدل ما يخض الموظف */
   function hideBar() { try { mode = 'idle'; var d = bar(); d.className = 'nh-idle'; d.style.display = 'none'; } catch (e) {} }
-  function okBar() { lastOkAt = Date.now(); setBar('ok', 'متصل بالسيرفر · محفوظ ' + hhmm() + ((typeof APP_VER!=='undefined'&&APP_VER) ? (' · v' + APP_VER) : '')); }
+  function okBar() { lastOkAt = Date.now(); setBar('ok', 'متصل بالسيرفر · محفوظ ' + hhmm()); }
 
   /* ---------- قواعد البيانات في الذاكرة ---------- */
   /* 0.36.216: بناء «الأساس» (JSON لكل سجل) كان بيتم كله في نفس اللحظة — على 39 ألف سجل ده ثانيتين
