@@ -33,6 +33,26 @@ const PUB_SNAP = path.join(__dirname, 'public');
 const PUB = fs.existsSync(path.join(PUB_EXT, 'index.html')) ? PUB_EXT
   : (fs.existsSync(path.join(PUB_SNAP, 'index.html')) ? PUB_SNAP : PUB_EXT);
 const DATA = path.join(ROOT, 'data');
+/* 0.36.211: الحزمة لو اتفكت جوه مجلد data نفسه بتبقى data\data\nahhas.db والسيرفر يشوف قاعدة فاضية.
+   بنصلّح المكان لوحدنا بدل ما نخلّي المستخدم يدوّر. */
+const fixNestedData = () => {
+  try {
+    const nested = path.join(DATA, 'data');
+    const main = path.join(DATA, 'nahhas.db');
+    const inner = path.join(nested, 'nahhas.db');
+    if (!fs.existsSync(inner)) return false;
+    if (fs.existsSync(main)) return false;
+    fs.mkdirSync(DATA, { recursive: true });
+    for (const ext of ['', '-wal', '-shm']) {
+      const a = path.join(nested, 'nahhas.db' + ext), b = path.join(DATA, 'nahhas.db' + ext);
+      if (fs.existsSync(a)) { try { fs.renameSync(a, b); } catch (e) { try { fs.copyFileSync(a, b); } catch (e2) {} } }
+    }
+    try { fs.rmSync(nested, { recursive: true, force: true }); } catch (e) {}
+    console.log('  OK - fixed database location (was data\\data, moved to data)');
+    return true;
+  } catch (e) { return false; }
+};
+fixNestedData();
 /* 0.36.182: package.json من جنب الـEXE، ولو مش موجود فالمدمج جوّه الملف */
 const PKG = (() => {
   for (const f of [path.join(ROOT, 'package.json'), path.join(__dirname, 'package.json')]) {

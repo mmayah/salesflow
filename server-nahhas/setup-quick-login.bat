@@ -12,6 +12,13 @@ echo   بدور مدير كامل - كل الصلاحيات.
 echo   لو المستخدم موجود، بيحدّث كلمة السر ويرجّعه مدير شغال.
 echo ================================================================
 echo.
+if exist "%~dp0data\data\nahhas.db" (
+  echo   لقيت قاعدة البيانات في مكان غلط - data\data - بصلّحها لوحدي...
+)
+if exist "%~dp0data\*.zip" (
+  echo   تنبيه: فيه ملف مضغوط جوه مجلد data.
+  echo   الحزمة بتتفك في فولدر النسخة نفسه - اللي فيه server.js - مش جوه data.
+)
 if exist "%~dp0node.exe" (
   "%~dp0node.exe" "%~dp0server.js" --quick-login
   goto :done
@@ -39,6 +46,7 @@ if not "%RC%"=="0" (
   pause
   exit /b %RC%
 )
+if exist "%~dp0data\nahhas.db" echo   قاعدة البيانات في مكانها الصح: data\nahhas.db
 echo   تمام - ادخل بـ  m  /  m
 echo.
 echo   !!! الحساب ده للاختبار على اللاب بس. قبل تشغيل المستشفى
