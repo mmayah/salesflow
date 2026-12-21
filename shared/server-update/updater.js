@@ -277,6 +277,15 @@ function makeUpdater(ctx) {
     return { vers: new Set(), at: cands[0].at, err: 'علامة الاستقرار مش مقروءة (' + errs.join(' · ') + ')' };
   }
 
+  /* 0.36.215: تحديث بالفروق — نلاقي ملف delta لنفس النسخة في نفس الريلز */
+  function deltaOf(rel, ver) {
+    try {
+      const a = (rel.assets || []).find(x => /-delta\.zip$/i.test(String(x.name || '')) &&
+        String(x.name || '').indexOf(String(ver)) >= 0 && x.browser_download_url);
+      return a ? { url: a.browser_download_url, size: a.size || 0 } : null;
+    } catch (e) { return null; }
+  }
+
   /* الريلز الثابت: كل النسخ بتتحط في ريلز واحد اسمه latest.
      النسخة بتتقرا من stable.txt جواه، والملفات لازم تطابق نفس الرقم.
      لو أي حاجة ناقصة أو مش متسقة بيرجع null والمتصل بيكمّل بالطريقة القديمة (ريلز لكل نسخة). */
@@ -303,7 +312,8 @@ function makeUpdater(ctx) {
       kind: /-app\.zip$/i.test(String(pick.name || '')) ? 'app' : 'full',
       digest: pick.digest ? String(pick.digest).replace(/^sha256:/, '') : '',
       notes: String(rel.body || '').slice(0, 1200), at: rel.published_at || '',
-      stableAt: rel.published_at || '', source: 'fixed'
+      stableAt: rel.published_at || '', source: 'fixed',
+      deltaUrl: (deltaOf(rel, ver) || {}).url || '', deltaSize: (deltaOf(rel, ver) || {}).size || 0
     };
   }
 
@@ -371,7 +381,8 @@ function makeUpdater(ctx) {
         : (/-app\.zip$/i.test(String(best.asset.name || '')) ? 'app' : 'full'),
       digest: best.asset.digest ? String(best.asset.digest).replace(/^sha256:/, '') : '',
       notes: String(best.rel.body || '').slice(0, 1200), at: best.rel.published_at || '',
-      stableAt: st.at || ''
+      stableAt: st.at || '',
+      deltaUrl: (deltaOf(best.rel, best.ver) || {}).url || '', deltaSize: (deltaOf(best.rel, best.ver) || {}).size || 0
     };
     last = out;
     log('update check:', APP_VER, '->', best.ver, out.newer ? 'NEW' : 'same');
@@ -413,13 +424,30 @@ function makeUpdater(ctx) {
 
       /* 2) تجهيز الملف والتحقق */
       const isExeUpd = info.kind === 'exe';
-      const zip = path.join(UPD, (PRODUCT.assetPrefix || 'App-') + info.latest + (isExeUpd ? '-setup.exe' : '.zip'));
+      let zip = path.join(UPD, (PRODUCT.assetPrefix || 'App-') + info.latest + (isExeUpd ? '-setup.exe' : '.zip'));
+      let isDelta = false;
+      if (!isExeUpd && !file && info.deltaUrl) {
+        try {
+          const dz = path.join(UPD, 'delta-' + info.latest + '.zip');
+          const got = await download(info.deltaUrl, dz, info.deltaSize, '');
+          const chk = path.join(UPD, 'delta-chk');
+          fs.rmSync(chk, { recursive: true, force: true });
+          try {
+            unzip(dz, chk);
+            const dm = JSON.parse(fs.readFileSync(path.join(chk, '_delta.json'), 'utf8'));
+            if (String(dm.from) !== String(APP_VER) || String(dm.to) !== String(info.latest))
+              throw new Error('delta is ' + dm.from + '->' + dm.to + ' but running ' + APP_VER);
+          } finally { try { fs.rmSync(chk, { recursive: true, force: true }); } catch (_) {} }
+          steps.push('delta:' + got.bytes);
+          zip = dz; isDelta = true;
+        } catch (e) { log('delta unusable -> full:', e.message); isDelta = false; }
+      }
       if (file) {
         fs.copyFileSync(file, zip);
         const sz = fs.statSync(zip).size;
         steps.push('file:' + sz);
         try { fs.unlinkSync(file); } catch (_) {}
-      } else {
+      } else if (!isDelta) {
         const got = await download(info.url, zip, info.size, info.digest);
         steps.push('download:' + got.bytes);
       }
@@ -445,7 +473,18 @@ function makeUpdater(ctx) {
       /* 3) فك الضغط في مجلد مؤقت */
       const stage = path.join(UPD, 'stage');
       fs.rmSync(stage, { recursive: true, force: true });
-      const n = unzip(zip, stage);
+      let n;
+      if (isDelta) {
+        copyDir(ROOT, stage, ['data', 'backups', 'update', 'dist', 'node.exe', 'node.exe.xz', 'node.7z']);
+        n = unzip(zip, stage);
+        try {
+          const dm = JSON.parse(fs.readFileSync(path.join(stage, '_delta.json'), 'utf8'));
+          for (const f of (dm.deleted || [])) { try { fs.rmSync(path.join(stage, f), { force: true }); } catch (_) {} }
+          steps.push('delta-apply:' + (dm.deleted || []).length);
+        } catch (e) { throw new Error('bad delta: ' + e.message); }
+      } else {
+        n = unzip(zip, stage);
+      }
       steps.push('unzip:' + n);
       /* الزيب ممكن يكون جواه فولدر واحد (زي <zipInner>/) */
       let root = stage;
