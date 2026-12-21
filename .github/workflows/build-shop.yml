@@ -22,6 +22,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path build | Out-Null
           Copy-Item docs/shop.html build/app.html
+          "app version: " + ((Select-String -Path build\app.html -Pattern "var VERSION = '([0-9.]+)'").Matches.Groups[1].Value)
           $lines = @(
             'Set sh = CreateObject("WScript.Shell")',
             'Set fso = CreateObject("Scripting.FileSystemObject")',
@@ -33,7 +34,7 @@ jobs:
             'If Not fso.FileExists(edge) Then edge = sh.ExpandEnvironmentStrings("%ProgramFiles%") & "\Google\Chrome\Application\chrome.exe"',
             'If Not fso.FileExists(edge) Then edge = sh.ExpandEnvironmentStrings("%ProgramFiles(x86)%") & "\Google\Chrome\Application\chrome.exe"',
             'app = Replace(app, "\", "/")',
-            'args = "--app=""file:///" & app & """ --user-data-dir=""" & data & """ --no-first-run --no-default-browser-check --disable-translate --lang=ar --disable-features=Translate,TranslateUI"',
+            'args = "--app=""file:///" & app & """ --user-data-dir=""" & data & """ --no-first-run --no-default-browser-check --disable-translate --lang=ar --start-maximized --window-size=1366,768 --disable-features=Translate,TranslateUI"',
             'sh.Run """" & edge & """ " & args, 0, False'
           )
           Set-Content -Path build\Shop.vbs -Value $lines -Encoding ASCII
@@ -45,13 +46,13 @@ jobs:
             '[Setup]',
             'AppName=Shop',
             'AppPublisher=Selection',
-            'AppVersion=1.3.1',
-            'AppVerName=Shop 1.3.1',
+            'AppVersion=1.3.2',
+            'AppVerName=Shop 1.3.2',
             'DefaultDirName={localappdata}\Shop',
             'DefaultGroupName=Shop',
             'PrivilegesRequired=lowest',
             'OutputDir=dist',
-            'OutputBaseFilename=Shop-Setup-1.3.1',
+            'OutputBaseFilename=Shop-Setup-1.3.2',
             'Compression=lzma2',
             'SolidCompression=yes',
             'WizardStyle=modern',
@@ -74,7 +75,7 @@ jobs:
 
       - name: Install silently, launch, verify
         run: |
-          Start-Process -FilePath "dist\Shop-Setup-1.3.1.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          Start-Process -FilePath "dist\Shop-Setup-1.3.2.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
           Start-Sleep -Seconds 2
           "app.html installed: " + (Test-Path "$env:LOCALAPPDATA\Shop\app.html")
           "uninstaller: " + (Test-Path "$env:LOCALAPPDATA\Shop\unins000.exe")
@@ -97,9 +98,9 @@ jobs:
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: shop-v1.3.1
-          name: Shop 1.3.1
-          body: "Windows installer for the offline shop program (v1.3.1)."
+          tag_name: shop-v1.3.2
+          name: Shop 1.3.2
+          body: "Windows installer for the offline shop program (v1.3.2)."
           files: |
-            dist/Shop-Setup-1.3.1.exe
+            dist/Shop-Setup-1.3.2.exe
             screenshot.png
