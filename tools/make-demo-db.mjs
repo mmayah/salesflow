@@ -38,8 +38,6 @@ db.exec('VACUUM');
 const size = fs.statSync(out).size;
 console.log(JSON.stringify({ out, rows, bytes: size }));
 db.close();
-/* 0.36.216: حسابات الأدوار التجريبية (كلمة السر = اسم المستخدم) — بعد ما القاعدة اتقفلت */
-try {
-  const { execFileSync } = await import('node:child_process');
-  execFileSync(process.execPath, [path.join(path.dirname(new URL(import.meta.url).pathname), 'make-demo-users.mjs'), out], { stdio: 'inherit' });
-} catch (e) { console.error('demo role users:', e && e.message); }
+/* 0.36.219: اتشال — محمد رفض الحسابات التجريبية. مبدّل الأدوار بقى «معاينة دور» من قائمة ROLES
+   من غير أي حساب ولا باسورد، فمفيش داعي لحسابات وهمية في قاعدة الديمو. */
+/* (make-demo-users.mjs لسه موجود للاستخدام اليدوي لو احتجناه يوم) */

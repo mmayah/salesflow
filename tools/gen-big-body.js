@@ -443,9 +443,12 @@
   ordId++;
   const isRad=i%3===0;
   const it=isRad?pick(RADT):[pick(LABT)[0],pick(LABT)[2]];
-  const st=pick(['new','new','inprogress','done','done']);
+  /* 0.36.219: حالات الطلبات زي البرنامج بالظبط — المعلقة والجاهزة في آخر يومين بس، والقديم خلص */
+  const _od=anyDay();
+  const _recent=(String(_od)>=DS(addD(NOW,-2)));
+  const st=_recent?pick(['requested','requested','requested','done','ready','ready']):'done';
   s.orders.push({id:ordId,no:String(ordId),patient:s.patients[ri(0,2999)].id,kind:isRad?'rad':'lab',
-   items:[{name:it[0],price:it[1],done:st==='done'}],date:anyDay(),status:st,
+   items:[{name:it[0],price:it[1],done:st==='done'}],date:_od,status:st,
    prio:rnd()<0.2?'urgent':'normal',invoiced:0,notes:'',at:pad(ri(8,20))+':00',by:'الاستقبال'});
  }
  /* ===== التنويم: 220 حالة ===== */
@@ -639,7 +642,10 @@
   for(let k=0;k<ri(1,3);k++){const it=pick(items);
    lines.push({item:it.id,drug:it.name,dose:pick(['قرص','أمبول','كيس']),freq:pick(['كل 8 ساعات','كل 12 ساعة','مرة يوميًا']),
     days:ri(3,10),qty:ri(1,3)})}
-  s.rxs.push({id:i,no:'RX-'+String(1000+i),patient:s.patients[ri(0,2999)].id,date:anyDay(),status:'new',
+  /* 0.36.219: أغلب الوصفات مصروفة، والباقي معلقة النهاردة — مش 600 روشتة معلقة */
+  const _rxNew=(i%40===0);
+  s.rxs.push({id:i,no:'RX-'+String(1000+i),patient:s.patients[ri(0,2999)].id,date:_rxNew?DS(NOW):anyDay(),
+   status:_rxNew?'new':'dispensed',dispBy:_rxNew?'':'الصيدلي',
    lines:lines,by:'الطبيب',created:Date.now()});
  }
  /* ===== ضبط عدادات التسلسل + الحفظ + الفحص ===== */

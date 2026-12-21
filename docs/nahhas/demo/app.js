@@ -9405,6 +9405,9 @@ window.homeKpiCache=function(){
  }catch(e){return ''}};
 function VToday(){const s=store(),t=TODAY(),u=curUser();
  if((curUser()||{}).role==='reception')return VReception();
+ /* 0.36.219: كل دور ليه لوحته — أرقامه وأزراره بدل الصفحة الرئيسية العامة */
+ {const _r=(curUser()||{}).role;
+  if(['nurse','pharmacist','cashier','fin','doctor','lab','radiology'].indexOf(_r)>=0)return VRoleDash(_r);}
  const todays=s.appts.filter(a=>a.date===t);
  const waiting=s.appts.filter(a=>a.date===t&&a.status==='waiting');
  const invToday=s.invoices.filter(v=>v.date===t);
@@ -19493,16 +19496,15 @@ function recDashHTML(s,t){
  const invT=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&dayOf(v.date)===t);
  const paidT=r2(invT.reduce((a,v)=>a+invPaid(s,v),0));
  const dueT=r2(invT.reduce((a,v)=>a+invDue(s,v),0));
- let h='<div class=sec><h3>📊 مواعيد اليوم</h3><div class=cards>'
-  +'<div class="card"><small>إجمالي المواعيد</small><b>'+total+'</b></div>'
-  +'<div class="card"><small>جه</small><b>'+came+'</b></div>'
-  +'<div class="card"><small>في الانتظار</small><b class="'+(waiting?'over':'')+'">'+waiting+'</b></div>'
-  +'<div class="card"><small>دخل العيادة</small><b>'+called+'</b></div>'
-  +'<div class="card"><small>خلص</small><b>'+done+'</b></div>'
-  +'<div class="card"><small>مرضى جدد النهاردة</small><b>'+newP+'</b></div>'
-  +'<div class="card"><small>ملفات ناقصة</small><b class="'+(missP?'over':'')+'">'+missP+'</b><small class=hint>تليفون أو رقم قومي ناقص</small></div>'
-  +'<div class="card"><small>فواتير اليوم مدفوع</small><b>'+num(paidT)+'</b></div>'
-  +'<div class="card"><small>فواتير اليوم عليه باقي</small><b class="'+(dueT>0.001?'over':'')+'">'+num(dueT)+'</b></div>'
+ let h='<div class=sec><h3>📊 مواعيد اليوم</h3><div class=cards style="display:flex;flex-wrap:wrap;gap:8px">'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>إجمالي المواعيد</small><b>'+total+'</b></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>جه</small><b>'+came+'</b></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>في الانتظار</small><b class="'+(waiting?'over':'')+'">'+waiting+'</b></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>دخل العيادة</small><b>'+called+'</b></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>خلص</small><b>'+done+'</b></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>مرضى جدد النهاردة</small><b>'+newP+'</b></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>ملفات ناقصة</small><b class="'+(missP?'over':'')+'">'+missP+'</b><small class=hint>تليفون أو رقم قومي ناقص</small></div>'
+  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>فواتير اليوم</small><b>'+num(paidT)+'</b><small class=hint>مدفوع · عليه باقي <b class="'+(dueT>0.001?'over':'')+'">'+num(dueT)+'</b></small></div>'
   +'</div>';
  h+='<h3 style="margin-top:12px">🎫 قائمة الانتظار بالترتيب</h3>';
  if(!q.length)h+='<p class=hint>مفيش حد مستني دلوقتي.</p>';
@@ -19519,6 +19521,77 @@ function recDashHTML(s,t){
    +'</table>';
  }
  return h+'</div>';
+}
+/* 0.36.219: داشبورد لكل دور — أرقام كبيرة، أقل خطوات، أزرار واضحة */
+function _rdCard(l,v,cls,sub){return '<div class="card" style="flex:1 1 118px;min-width:0"><small>'+l+'</small><b class="'+(cls||'')+'">'+v+'</b>'+(sub?'<small class=hint>'+sub+'</small>':'')+'</div>'}
+function _rdRows(title,rows,empty){
+ let h='<div class="sec"><h3>'+title+'</h3>';
+ if(!rows.length)return h+'<p class=hint>'+empty+'</p></div>';
+ return h+'<table class=ptbl>'+rows.join('')+'</table></div>';
+}
+function VRoleDash(role){
+ const s=store(),t=TODAY(),u=curUser()||{};
+ const _pm=(function(){const g=new Map();(s.patients||[]).forEach(x=>g.set(+x.id,x));return g})();
+ const pn=id=>{const x=_pm.get(+id);return x?(x.name||''):'—'};
+ const _cn=id=>{try{const c=(s.clinics||[]).find(x=>+x.id===+id);return c?c.name:'—'}catch(e){return '—'}};
+ let cards='',body='',btns='',title='';
+ const add=(l,v,c,sub)=>cards+=_rdCard(l,v,c,sub);
+ if(role==='nurse'){
+  title='لوحة التمريض';
+  const adm=(s.admissions||[]).filter(a=>a.status==='active');
+  const noV=adm.filter(a=>{const v=(a.vitals||[]).slice().sort((x,y)=>String(y.date).localeCompare(String(x.date)))[0];return !v||v.date!==t});
+  const pend=(s.orders||[]).filter(o=>o.status==='requested');
+  add('المنومين حاليًا',adm.length);add('من غير علامات حيوية النهاردة',noV.length,noV.length?'over':'');
+  add('طلبات معلقة',pend.length,pend.length?'over':'');add('أسرّة فاضية',(()=>{try{const b=(s.beds||[]).filter(x=>!x.deleted);return b.filter(x=>bedStatus(s,x).k==='free').length+' من '+b.length}catch(e){return '—'}})());
+  btns='<button class="add" onclick="go(\'nursing\')">🩺 شاشة التمريض</button> <button class="add grey" onclick="go(\'inpatient\')">🛏 المنومين</button> <button class="add grey" onclick="go(\'orders\')">🧪 الطلبات</button>';
+  body=_rdRows('المنومين — علامات حيوية ناقصة',noV.slice(0,8).map(a=>'<tr><td><b>'+esc(pn(a.patient))+'</b></td><td><small>'+esc(a.deptName||'')+'</small></td><td>'+esc(a.doctor||'—')+'</td><td><button class="add sm" onclick="go(\'adm-'+a.id+'\')">فتح الملف</button></td></tr>'),'كل المنومين اتسجلت لهم علامات حيوية النهاردة.');
+ } else if(role==='pharmacist'){
+  title='لوحة الصيدلي';
+  const rxs=(s.rxs||[]).filter(x=>!x.deleted);
+  const neu=rxs.filter(x=>x.status==='new');
+  const today=rxs.filter(x=>x.date===t);
+  const low=(s.items||[]).filter(i=>{try{return stockQty(s,i.id)<=(+i.min||0)}catch(e){return false}});
+  add('وصفات جديدة (معلقة)',neu.length,neu.length?'over':'');add('وصفات النهاردة',today.length);add('أصناف تحت الحد',low.length,low.length?'over':'');add('أصناف في المخزن',(s.items||[]).filter(i=>!i.deleted).length);
+  btns='<button class="add" onclick="go(\'pharmacy\')">💊 الصيدلية</button> <button class="add grey" onclick="go(\'stock\')">📦 المخزون</button>';
+  body=_rdRows('وصفات مستنية الصرف',neu.slice(0,8).map(x=>'<tr><td><b>'+esc(pn(x.patient))+'</b></td><td><small>'+esc(x.no||'')+'</small></td><td>'+esc(x.date||'')+'</td><td><button class="add sm" onclick="go(\'rx-'+x.id+'\')">صرف</button></td></tr>'),'مفيش وصفات معلقة.');
+ } else if(role==='cashier'||role==='fin'){
+  title='لوحة المحاسب والخزنة';
+  const pays=(s.pays||[]).filter(p=>p.date===t).reduce((a,p)=>a+(+p.amt||0),0);
+  const exp=(s.expenses||[]).filter(p=>p.date===t).reduce((a,p)=>a+(+p.amt||0),0);
+  const invT=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&v.date===t);
+  const unpaid=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&invDue(s,v)>0.001);
+  add('تحصيل النهاردة',num(r2(pays))+' ج');add('مصروفات النهاردة',num(r2(exp))+' ج');add('صافي الدرج',num(r2(pays-exp))+' ج',(pays-exp)<0?'over':'');
+  add('فواتير اليوم',invT.length);add('عليه باقي (النهاردة)',num(r2(invT.reduce((a,v)=>a+invDue(s,v),0)))+' ج');add('فواتير غير محصلة',unpaid.length,unpaid.length?'over':'');
+  btns='<button class="add" onclick="go(\'invoices\')">🧾 الفواتير</button> <button class="add grey" onclick="go(\'accounts\')">📒 الحسابات</button> <button class="add grey" onclick="go(\'banks\')">🏦 الخزينة</button>';
+  body=_rdRows('أكبر المديونيات',unpaid.slice().sort((a,b)=>invDue(s,b)-invDue(s,a)).slice(0,8).map(v=>'<tr><td><b>'+esc(pn(v.patient))+'</b></td><td>'+esc(v.date||'')+'</td><td class="over">'+num(invDue(s,v))+'</td><td><button class="add sm" onclick="go(\'inv-'+v.id+'\')">فتح</button></td></tr>'),'مفيش مديونيات.');
+ } else if(role==='doctor'){
+  title='لوحة الدكتور';
+  const me=String(u.name||'').replace('معاينة · ','');
+  const mine=(s.appts||[]).filter(a=>!a.deleted&&dayOf(a.date)===t&&String(a.doctor||'')===me);
+  const all=(s.appts||[]).filter(a=>!a.deleted&&dayOf(a.date)===t);
+  const list=mine.length?mine:all;
+  const wait=list.filter(a=>['','wait','booked','waiting','confirmed','scheduled','new'].indexOf(String(a.status||''))>=0).length;
+  const done=list.filter(a=>String(a.status||'')==='done').length;
+  const adm=(s.admissions||[]).filter(a=>a.status==='active'&&String(a.doctor||'')===me);
+  const rxs=(s.rxs||[]).filter(x=>!x.deleted&&x.date===t&&String(x.by||'')===me);
+  add('مواعيدي النهاردة',list.length);add('في الانتظار',wait,wait?'over':'');add('خلصوا',done);add('المنومين تحت إشرافي',adm.length);add('وصفات النهاردة',rxs.length);
+  btns='<button class="add" onclick="go(\'queue\')">📋 العيادة</button> <button class="add grey" onclick="go(\'patients\')">👤 مرضاي</button> <button class="add grey" onclick="go(\'pharmacy\')">💊 وصفة</button>';
+  body=_rdRows('مواعيدي النهاردة',list.slice(0,10).map(a=>'<tr><td><b>'+esc(pn(a.patient))+'</b></td><td>'+esc(_cn(a.clinic))+'</td><td dir=ltr>'+esc(a.time||'')+'</td><td>'+(String(a.status||'')==='done'?'خلص':'مستني')+'</td><td><button class="add sm" onclick="go(\'pat-'+a.patient+'\')">الملف</button></td></tr>'),'مفيش مواعيد النهاردة.');
+ } else if(role==='lab'||role==='radiology'){
+  title=(role==='lab')?'لوحة المعمل':'لوحة الأشعة';
+  const kind=(role==='lab')?'lab':'rad';
+  const ord=(s.orders||[]).filter(o=>o.kind===kind);
+  const req=ord.filter(o=>o.status==='requested');
+  const ready=ord.filter(o=>o.status==='ready');
+  const todayDone=ord.filter(o=>o.status==='done'&&o.date===t);
+  add('طلبات معلقة',req.length,req.length?'over':'');add('عاجل',req.filter(o=>o.prio==='urgent').length,'over');add('نتائج جاهزة',ready.length);add('تم النهاردة',todayDone.length);
+  btns='<button class="add" onclick="go(\'orders\')">🧪 الطلبات</button> <button class="add grey" onclick="go(\'lab\')">🔬 '+(role==='lab'?'الفحوصات':'الأشعة')+'</button>';
+  body=_rdRows('طلبات مستنية التنفيذ',req.slice(0,10).map(o=>'<tr><td><b>'+esc(pn(o.patient))+'</b></td><td><small>'+esc((o.items||[]).length+' تحليل/أشعة')+'</small></td><td dir=ltr>'+esc(o.at||o.date||'')+'</td><td>'+(o.prio==='urgent'?'<b class=over>عاجل</b>':'عادي')+'</td><td><button class="add sm" onclick="go(\'order-'+o.id+'\')">تنفيذ</button></td></tr>'),'مفيش طلبات معلقة.');
+ }
+ let h='<div class=mtop><h3>'+esc(title)+' — '+fdate(t)+'</h3></div>';
+ h+='<div class=cards style="display:flex;flex-wrap:wrap;gap:8px">'+cards+'</div>';
+ if(btns)h+='<div class="panel noprint"><b>اختصارات</b><div class=quick>'+btns+'</div></div>';
+ return h+body;
 }
 function VReception(){
  const s=store(),t=TODAY();
