@@ -17440,8 +17440,12 @@ const SET_SENSITIVE=['النسخة اليومية على الإيميل','الن
  'مكان البيانات على السيرفر','النسخة المحلية اليومية','تشفير النسخ','دخول الأجهزة','الرجوع من نسخة','حالة النسخ الاحتياطي'];
 /* 0.36.93: كل إعدادات النسخ والسيرفر والإيميل على صفحة المطور — والمستخدم العادي معاه زرار نسخة واحدة بس */
 function isSensitiveTitle(t){return !!t&&SET_SENSITIVE.some(x=>t.indexOf(x)===0)}
+/* 0.36.217: تقسيم الإعدادات كان بيتعاد لكل قسم في نفس الرسم (٩ مرات × ٥٠٠ مللي = ٤-٥ ثواني فتح).
+   بقى بيتحسب مرة واحدة وبيتخزن ٥ ثواني — الإعدادات لسه حيّة، بس مش ٩ مرات في الرسمة الواحدة. */
+let _SC_CACHE={at:0,parts:null};
 function setChunks(){
-  /* مش بنعمل كاش للـHTML — الإعدادات بتعرض بيانات حيّة (مستخدمين، خدمات…)، فبنقسّم كل مرة */
+  const _now=Date.now();
+  if(_SC_CACHE.parts&&(_now-_SC_CACHE.at)<5000)return _SC_CACHE.parts;
   let html='';
   try{html=VSettingsAll();}catch(e){html='<div class=panel><p class=hint>تعذّر قراءة الإعدادات: '+esc(e.message)+'</p></div>';}
   const raw=String(html||'').split(/(?=<h3>)/);
@@ -17455,6 +17459,7 @@ function setChunks(){
     if(t){ for(const [name,cat] of SET_MAP){ if(t.indexOf(name)===0){k=cat;break} } }
     (out[k]=out[k]||[]).push(ch);
   }
+  _SC_CACHE={at:Date.now(),parts:out};
   return out;
 }
 function setCount(k){const p=setChunks()[k];return (p||[]).length}
@@ -17642,9 +17647,10 @@ function VDevSet(){
  h+=parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد أقسام حساسة معروضة الآن.</p></div>';
  return h}
 function VSettings(){
-  const counts={};SET_CATS.forEach(c=>counts[c.k]=setCount(c.k));
+  const _parts=setChunks();
+  const counts={};SET_CATS.forEach(c=>counts[c.k]=(_parts[c.k]||[]).length);
   const cards=SET_CATS.filter(c=>counts[c.k]&&(isDevU()||(c.k!=='backup'&&c.k!=='dev'))).map(c=>
-    '<button class=setcard data-k="'+c.k+'" data-txt="'+esc((c.t+' '+c.d+' '+(setChunks()[c.k]||[]).map(setTitleOf).join(' ')).toLowerCase())+'" onclick="go(\'settings-'+c.k+'\')">'
+    '<button class=setcard data-k="'+c.k+'" data-txt="'+esc((c.t+' '+c.d+' '+(_parts[c.k]||[]).map(setTitleOf).join(' ')).toLowerCase())+'" onclick="go(\'settings-'+c.k+'\')">'
     +'<span class=setico>'+c.i+'</span>'
     +'<span class=settxt><b>'+esc(c.t)+'</b><em>'+esc(c.d)+'</em></span>'
     +'<span class=setn>'+counts[c.k]+'</span>'
