@@ -825,6 +825,7 @@ const isDev = u => !!u && (u.role === 'dev');
    كل مجموعة بيانات مربوطة بالشاشات اللي ليها حق تشوفها أو تكتبها.
    المدير بيشوف ويكتب كل حاجة. غيره بيتفلتر له الحالة قبل ما تنزل الجهاز،
    وأي كتابة لمجموعة مش من حقه بترجع 403. */
+const COLL_ACT = { periods: 'periodClose', suppliers: 'supplierEdit', costCenters: 'expense', expCats: 'expense', insPays: 'jrnlNew' };
 const COLL_PAGES = {
   /* 0.201: درع النحاس (المسؤولية المجتمعية) */
   shieldBen: ['ct', 'patients'],
@@ -1070,6 +1071,9 @@ function actViolations(u, b){
       push('countApprove', 'اعتماد فروق جرد #' + r.id);
     if(coll === 'jrnl' && old && (old.posted || old.locked) && !hasAct(u, 'jrnlEdit'))
       push('jrnlEdit', 'تعديل قيد مرحّل #' + r.id + ' — التصحيح بقيد عكسي');
+    /* 0.36.208: تجاوز رصيد الخزينة بالسالب لازم صلاحية اعتماد المصروف أو مدير — أي محاولة تانية بتترفض وتتسجل */
+    if(coll === 'audit' && !old && String(r.action || '') === 'cashOver' && !hasAct(u, 'expApprove') && !isAdmin(u))
+      push('expApprove', 'تجاوز رصيد الخزينة بالسالب — ' + String(r.detail || '').slice(0, 80));
     if(coll === 'expenses' && !hasAct(u, 'expense') && !AUTO_EXP_SRC.test(String(r.src || '')))
       push('expense', 'تسجيل مصروف يدوي' + (old ? ' #' + r.id : ''));
   }
@@ -1149,7 +1153,12 @@ function canColl(u, coll) {
   if (CORE_COLLS.includes(coll)) return true;
   const need = COLL_PAGES[coll];
   if (!need) return false;                             // مجموعة مش معروفة = ممنوعة
-  return need.some(p => pages.includes(p));
+  if (!need.some(p => pages.includes(p))) return false;
+  /* 0.36.208: مجموعات محتاجة فعل صريح مش صفحة بس — المحاسب كان بيقفل الشهر المالي
+     والتمريض كان بيضيف موردين لأن صفحات accounts/stock كانت كافية */
+  const act = COLL_ACT[coll];
+  if (act && !hasAct(u, act)) return false;
+  return true;
 }
 function filterState(u, stObj) {
   const pages = userPages(u);
@@ -2882,6 +2891,8 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       'Content-Disposition': 'attachment; filename="' + _nm + '"'
     });
     res.end(buf);
+    /* 0.36.207: تنزيل النسخة بيتسجل في التدقيق (كان بيتسجل الرفض بس) */
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'backup', 'تنزيل نسخة احتياطية مشفرة — ' + _nm + ' — ' + buf.length + ' بايت'); } catch (_) {}
     return;
   }
 

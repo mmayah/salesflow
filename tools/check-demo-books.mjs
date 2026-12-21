@@ -53,7 +53,34 @@ const main = async () => {
     /* الفحص على حالة الديمو نفسها مباشرةً — من غير أي زرع أو إعادة تحميل */
     const out = await ev(`(function(){const D=window.__NH_DEMO_DATA;if(!D||!D.state)return 'NO DATA';
       const s=D.state;const iss=auditBooks(s);
-      return {issues:iss.map(x=>x.k+' | '+x.m),patients:(s.patients||[]).length,invoices:(s.invoices||[]).length,
+      /* 0.36.208: تكرار المصدر — أي src بيتكرر مرتين في الدفتر = قيد مزدوج (كان سبب مرتجع ×2) */
+      try{const L=ledger(s);const seen={};const dup=[];
+        L.forEach(e=>{const k=String(e.src||'');if(!k||k==='—')return;if(seen[k])dup.push(k);seen[k]=1});
+        if(dup.length)iss.push({k:'dup',m:'قيود مكررة لنفس المصدر: '+dup.slice(0,10).join(' · ')+' ('+dup.length+')'});}catch(e){}
+      /* 0.36.208: تكامل المراجع — أي سجل بيشاور على كيان مش موجود = خطأ بيوقف البناء */
+      const ids=(k)=>new Set((s[k]||[]).map(x=>+x.id));
+      const P=ids('patients'),SUP=ids('suppliers'),DOC=ids('doctors'),CL=ids('clinics'),PAY=ids('payers'),
+        PUR=ids('purchases'),INV=ids('invoices'),ITEM=ids('items'),BED=ids('beds'),DEP=ids('departments'),
+        OPS=ids('orOps'),SUBS=ids('subs'),ORD=ids('orders');
+      const dang=[];
+      const chk=(list,field,target,label)=>{const arr=s[list]||[];arr.forEach(r=>{const v=r[field];
+        if(v===undefined||v===null||v===''||+v===0)return; if(!target.has(+v))dang.push(label+' #'+r.id+' → '+field+'='+v);});};
+      chk('purchases','supplier',SUP,'أمر شراء');chk('poRecvs','poId',PUR,'استلام');chk('poRecvs','supplier',SUP,'استلام');
+      chk('purInv','supplier',SUP,'فاتورة شراء');chk('purInv','poId',PUR,'فاتورة شراء');
+      chk('appts','patient',P,'موعد');chk('appts','doctor',DOC,'موعد');chk('appts','clinic',CL,'موعد');
+      chk('admissions','patient',P,'تنويم');chk('admissions','doctor',DOC,'تنويم');chk('admissions','bed',BED,'تنويم');chk('admissions','dept',DEP,'تنويم');
+      chk('invoices','patient',P,'فاتورة');chk('invoices','payerId',PAY,'فاتورة');
+      chk('pays','invoice',INV,'سند تحصيل');
+      chk('labTests','patient',P,'تحليل');chk('labTests','doctor',DOC,'تحليل');
+      chk('claims','payer',PAY,'مطالبة');
+      (s.claims||[]).forEach(c=>(c.items||[]).forEach(i=>{if(+i.invId&&!INV.has(+i.invId))dang.push('مطالبة #'+c.id+' → بند فاتورة='+i.invId)}));
+      chk('moves','item',ITEM,'حركة مخزن');chk('orders','patient',P,'طلب');
+      chk('surgeries','patient',P,'عملية');chk('surgeries','surgeonId',DOC,'عملية');chk('surgeries','opId',OPS,'عملية');
+      chk('prepays','patient',P,'دفعة مقدمة');chk('subs','patient',P,'عضوية');chk('returns','patient',P,'مرتجع');
+      chk('expenses','cat',ids('expCats'),'مصروف');
+      return {issues:iss.map(x=>x.k+' | '+x.m),dangling:dang.slice(0,25),danglingCount:dang.length,
+        counts:{suppliers:(s.suppliers||[]).length,doctors:(s.doctors||[]).length,pays:(s.pays||[]).length,orders:(s.orders||[]).length,surgeries:(s.surgeries||[]).length,claims:(s.claims||[]).length,prepays:(s.prepays||[]).length,subs:(s.subs||[]).length,audit:(s.audit||[]).length},
+        patients:(s.patients||[]).length,invoices:(s.invoices||[]).length,
         moves:(s.moves||[]).length,cash:(function(){try{const M=accMap(s);return accBalOf(M,accIdOf(s,ACCC.cash))}catch(e){return null}})()};})()`);
     try { sock.close(); } catch (e) {}
     if (typeof out === 'string') throw new Error(out);
@@ -67,7 +94,13 @@ const main = async () => {
       out.issues.forEach(x => console.error('   · ' + x));
       kill(); process.exit(1);
     }
+    if (out.danglingCount > 0) {
+      console.error('✖ تكامل المراجع: ' + out.danglingCount + ' سجل بيشاور على كيان مش موجود — البناء اتوقف');
+      (out.dangling || []).forEach(x => console.error('   · ' + x));
+      kill(); process.exit(1);
+    }
     console.log('✔ فحص الدفاتر: صفر مشاكل (' + out.patients + ' مريض · ' + out.invoices + ' فاتورة)');
+    console.log('✔ تكامل المراجع: صفر مراجع معلّقة · ' + JSON.stringify(out.counts));
     kill(); process.exit(0);
   } catch (e) {
     kill();
