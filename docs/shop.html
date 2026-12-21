@@ -1033,7 +1033,8 @@ function receiptHTML(invNo){
   if (disc) h += '<div style="display:flex;justify-content:space-between;font-size:12px"><span>الخصم</span><span>' + fmt(disc) + '</span></div>';
   h += '<div class="tot">الإجمالي: ' + fmt(total) + ' ج.م</div>';
   h += '<div class="sep"></div>';
-  h += '<div class="thx">' + esc(info.addition || 'شكراً لتعاملكم معنا') + '</div>';
+  if (info.addition) h += '<div class="c" style="font-size:11px">' + esc(info.addition) + '</div>';
+  h += '<div class="thx">شكراً لتعاملكم معنا</div>';
   var nd = new Date();
   var stamp = String(nd.getDate()).padStart(2,'0') + '/' + String(nd.getMonth()+1).padStart(2,'0') + '/' + nd.getFullYear() +
               ' ' + String(nd.getHours()).padStart(2,'0') + ':' + String(nd.getMinutes()).padStart(2,'0');
