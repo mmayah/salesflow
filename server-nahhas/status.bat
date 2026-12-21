@@ -8,7 +8,8 @@ for /f "tokens=2 delims=:" %%A in ('type server-url.txt 2^>nul ^| findstr /r ":[
 set "PORT=%PORT: =%"
 echo.
 echo   فحص السيرفر على البورت %PORT% ...
-powershell -NoProfile -Command "try{$r=Invoke-WebRequest -Uri ('http://127.0.0.1:%PORT%/api/ping') -UseBasicParsing -TimeoutSec 4; if($r.StatusCode -eq 200){Write-Host '   ✅ السيرفر شغال' -ForegroundColor Green}else{Write-Host '   ⚠ في رد غير متوقع: '$r.StatusCode -ForegroundColor Yellow}}catch{Write-Host '   ✖ السيرفر واقف' -ForegroundColor Red}"
+rem 0.36.211: بيعرض مسار السيرفر وإصدار البرنامج وإصدار قاعدة البيانات (whoami)
+powershell -NoProfile -Command "try{$r=Invoke-WebRequest -Uri ('http://127.0.0.1:%PORT%/api/whoami') -UseBasicParsing -TimeoutSec 4; $j=$r.Content ^| ConvertFrom-Json; Write-Host ('   السيرفر شغال — إصدار ' + $j.ver) -ForegroundColor Green; Write-Host ('   المسار: ' + $j.path); Write-Host ('   قاعدة البيانات: ' + $j.data + '  — إصدار ' + $j.dbVer); Write-Host ('   البورت: ' + $j.port)}catch{try{$p=Invoke-WebRequest -Uri ('http://127.0.0.1:%PORT%/api/ping') -UseBasicParsing -TimeoutSec 4; Write-Host '   السيرفر شغال (نسخة قديمة — من غير مسار)' -ForegroundColor Green}catch{Write-Host '   السيرفر واقف' -ForegroundColor Red}}"
 echo.
 schtasks /Query /TN "ElNahasServer" /FO LIST 2>nul | findstr /i "Status Next TaskName"
 echo.
