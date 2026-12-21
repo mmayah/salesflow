@@ -1,0 +1,103 @@
+name: build-shop-exe
+
+on:
+  push:
+    paths:
+      - '.github/workflows/build-shop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage app files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          Copy-Item docs/shop.html build/app.html
+          $vbs = @'
+Set sh = CreateObject("WScript.Shell")
+Set fso = CreateObject("Scripting.FileSystemObject")
+here = fso.GetParentFolderName(WScript.ScriptFullName)
+app = here & "\app.html"
+data = here & "\data"
+edge = sh.ExpandEnvironmentStrings("%ProgramFiles(x86)%") & "\Microsoft\Edge\Application\msedge.exe"
+If Not fso.FileExists(edge) Then edge = sh.ExpandEnvironmentStrings("%ProgramFiles%") & "\Microsoft\Edge\Application\msedge.exe"
+If Not fso.FileExists(edge) Then edge = sh.ExpandEnvironmentStrings("%ProgramFiles%") & "\Google\Chrome\Application\chrome.exe"
+If Not fso.FileExists(edge) Then edge = sh.ExpandEnvironmentStrings("%ProgramFiles(x86)%") & "\Google\Chrome\Application\chrome.exe"
+app = Replace(app, "\", "/")
+args = "--app=""file:///" & app & """ --user-data-dir=""" & data & """ --no-first-run --no-default-browser-check --disable-features=Translate"
+sh.Run """" & edge & """ " & args, 0, False
+'@
+          Set-Content -Path build\Shop.vbs -Value $vbs -Encoding ASCII
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iss = @'
+[Setup]
+AppName=Shop
+AppVersion=1.3.0
+AppVerName=Shop 1.3.0
+DefaultDirName={localappdata}\Shop
+DefaultGroupName=Shop
+PrivilegesRequired=lowest
+OutputDir=dist
+OutputBaseFilename=Shop-Setup-1.3.0
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+DisableProgramGroupPage=yes
+UninstallDisplayName=Shop
+
+[Files]
+Source: "build\app.html"; DestDir: "{app}"; Flags: ignoreversion
+Source: "build\Shop.vbs"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{userdesktop}\Shop"; Filename: "{app}\Shop.vbs"; WorkingDir: "{app}"
+Name: "{group}\Shop"; Filename: "{app}\Shop.vbs"; WorkingDir: "{app}"
+
+[Run]
+Filename: "{app}\Shop.vbs"; Description: "Run Shop"; Flags: nowait postinstall skipifsilent
+'@
+          Set-Content -Path installer.iss -Value $iss -Encoding UTF8
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+
+      - name: Install silently, launch, verify
+        shell: pwsh
+        run: |
+          Start-Process -FilePath "dist\Shop-Setup-1.3.0.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          Start-Sleep -Seconds 2
+          "app.html installed: " + (Test-Path "$env:LOCALAPPDATA\Shop\app.html")
+          "uninstaller: " + (Test-Path "$env:LOCALAPPDATA\Shop\unins000.exe")
+          Start-Process -FilePath "$env:LOCALAPPDATA\Shop\Shop.vbs"
+          Start-Sleep -Seconds 15
+          $p = Get-Process msedge -ErrorAction SilentlyContinue
+          "msedge processes: " + ($p | Measure-Object).Count
+          $p | Select-Object -First 3 Id, MainWindowTitle | Format-Table | Out-String | Write-Host
+          "profile created: " + (Test-Path "$env:LOCALAPPDATA\Shop\data\Default")
+          "indexeddb created: " + (Test-Path "$env:LOCALAPPDATA\Shop\data\Default\IndexedDB")
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\screenshot.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          Get-ChildItem dist | Format-Table Name, Length | Out-String | Write-Host
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: shop-v1.3.0
+          name: Shop 1.3.0
+          body: "Windows installer for the offline shop program (v1.3.0)."
+          files: |
+            dist/Shop-Setup-1.3.0.exe
+            screenshot.png
