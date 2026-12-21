@@ -1874,3 +1874,5 @@ html[data-dark="1"]{--muted:#a8b4c8}
 .devcard-t b{font-size:1rem}
 .devcard-t .hint{font-size:.82rem}
 .setquick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+/* 0.36.217: التبويب المفتوح في الإعدادات */
+.settab.on{background:var(--brand);color:#fff;border-color:var(--brand)}
