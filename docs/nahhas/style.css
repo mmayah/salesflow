@@ -1845,3 +1845,11 @@ h3 svg{width:20px;height:20px;vertical-align:-4px;margin-inline-end:4px;color:#1
 @media print{
   .inv-tbl td:nth-child(1),.inv-tbl td:nth-child(5),.inv-tbl td:nth-child(6){min-width:20mm}
 }
+
+/* 0.36.216: توحيد العملة — «ج» ما ينزلش سطر لوحده في أي جدول أو بطاقة */
+.ptbl td,.ptbl th,.cards .card b,.cards .card small,.tick-i span,td.nowrap,.num-nowrap{white-space:nowrap}
+.ptbl td .hint,.ptbl td small{white-space:normal}
+/* 0.36.216: تباين أعلى للنصوص الرمادية */
+:root{--muted:#4b5567}
+html[data-dark="1"]{--muted:#a8b4c8}
+.hint{color:var(--muted)}
