@@ -16040,8 +16040,9 @@ window.updRollback=async()=>{
  if(!ok)return;
  const box=document.getElementById('upd-rb');
  if(box)box.innerHTML='<div class=updbox>⏳ بيرجع للنسخة v'+esc(rb.from)+'… متقفلش البرنامج</div>';
+ const _rp=await devPass();if(_rp===null)return;
  let r=null;
- try{r=await NH.updateRollback()}catch(e){r={ok:false,error:(e&&e.message)||''}}
+ try{r=await NH.updateRollback(_rp)}catch(e){r={ok:false,error:(e&&e.message)||''}}
  if(!r||r.ok===false){if(box)box.innerHTML='<div class=warnbox>الرجوع ماحصلش: '+esc(String((r&&r.error)||'خطأ'))+'</div>';return}
  if(box)box.innerHTML='<div class=okbox>✅ رجع للنسخة v'+esc(r.to||'')+'. البرنامج بيعيد التشغيل نفسه…</div>';
  for(let i2=0;i2<40;i2++){
@@ -17520,8 +17521,17 @@ window.loadBkKey=async()=>{
   +(st.shown?'':'<button class="add sm" onclick="bkKeyShow()">🔑 اعرض مفتاح الاسترجاع</button>')
   +'<button class="add sm grey" onclick="bkKeyRegen()">♻ توليد مفتاح جديد</button></div>';
 };
+/* 0.36.217: العمليات الخطيرة (مفاتيح الاسترجاع/الرجوع لنسخة) بتطلب باسورد mm لأي حساب غير المطور */
+async function devPass(){
+ const u=curUser()||{};
+ if(u.role==='dev')return '';
+ const p=await vAskPin('باسورد حساب المطور (mm) مطلوب للعملية دي','تأكيد');
+ if(p===null)return null;
+ return String(p);
+}
 window.bkKeyShow=async()=>{
- const r=await NH.bkKeyShow();
+ const _p=await devPass();if(_p===null)return;
+ const r=await NH.bkKeyShow(_p);
  if(!r||!r.ok)return warn((r&&r.error)||'مش عارف أعرض المفتاح','مفتاح الاسترجاع');
  bkKeyPresent(r.key,'مفتاح الاسترجاع — اتعرض مرة واحدة ومش هيتعرض تاني');
 };
@@ -17530,7 +17540,8 @@ window.bkKeyRegen=async()=>{
  if(!ok)return;
  const w=await prompt2('اكتب كلمة: جديد');
  if(w===null)return;
- const r=await NH.bkKeyRegen(String(w).trim());
+ const _p=await devPass();if(_p===null)return;
+ const r=await NH.bkKeyRegen(String(w).trim(),_p);
  if(!r||!r.ok)return warn((r&&r.error)||'مش عارف أولّد مفتاح','مفتاح الاسترجاع');
  bkKeyPresent(r.key,'مفتاح استرجاع جديد — اتعرض مرة واحدة ومش هيتعرض تاني');
 };

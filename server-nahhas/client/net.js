@@ -712,8 +712,8 @@
       try { return await req('/api/update/apply', { method: 'POST', body: '{}', timeout: 180000 }); }
       catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; }
     },
-    updateRollback: async function () {
-      try { return await req('/api/update/rollback', { method: 'POST', body: '{}', timeout: 180000 }); }
+    updateRollback: async function (p) {
+      try { return await req('/api/update/rollback', { method: 'POST', body: JSON.stringify({ p: String(p || '') }), timeout: 180000 }); }
       catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; }
     },
 
@@ -798,12 +798,12 @@
     },
 
     bkKeyStatus: async function () { try { return await req('/api/bk/key'); } catch (e) { return null; } },
-    bkKeyShow: async function () {
-      try { return await req('/api/bk/key/show', { method: 'POST', body: '{}' }); }
+    bkKeyShow: async function (p) {
+      try { return await req('/api/bk/key/show', { method: 'POST', body: JSON.stringify({ p: String(p || '') }) }); }
       catch (e) { return { ok: false, error: (e.body && e.body.error) || e.message }; }
     },
-    bkKeyRegen: async function (word) {
-      try { return await req('/api/bk/key/regen', { method: 'POST', body: JSON.stringify({ confirm: String(word || '') }) }); }
+    bkKeyRegen: async function (word, p) {
+      try { return await req('/api/bk/key/regen', { method: 'POST', body: JSON.stringify({ confirm: String(word || ''), p: String(p || '') }) }); }
       catch (e) { return { ok: false, error: (e.body && e.body.error) || e.message }; }
     },
 
