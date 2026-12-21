@@ -33,7 +33,7 @@ jobs:
             'If Not fso.FileExists(edge) Then edge = sh.ExpandEnvironmentStrings("%ProgramFiles%") & "\Google\Chrome\Application\chrome.exe"',
             'If Not fso.FileExists(edge) Then edge = sh.ExpandEnvironmentStrings("%ProgramFiles(x86)%") & "\Google\Chrome\Application\chrome.exe"',
             'app = Replace(app, "\", "/")',
-            'args = "--app=""file:///" & app & """ --user-data-dir=""" & data & """ --no-first-run --no-default-browser-check --disable-features=Translate"',
+            'args = "--app=""file:///" & app & """ --user-data-dir=""" & data & """ --no-first-run --no-default-browser-check --disable-translate --lang=ar --disable-features=Translate,TranslateUI"',
             'sh.Run """" & edge & """ " & args, 0, False'
           )
           Set-Content -Path build\Shop.vbs -Value $lines -Encoding ASCII
@@ -44,13 +44,14 @@ jobs:
           $iss = @(
             '[Setup]',
             'AppName=Shop',
-            'AppVersion=1.3.0',
-            'AppVerName=Shop 1.3.0',
+            'AppPublisher=Selection',
+            'AppVersion=1.3.1',
+            'AppVerName=Shop 1.3.1',
             'DefaultDirName={localappdata}\Shop',
             'DefaultGroupName=Shop',
             'PrivilegesRequired=lowest',
             'OutputDir=dist',
-            'OutputBaseFilename=Shop-Setup-1.3.0',
+            'OutputBaseFilename=Shop-Setup-1.3.1',
             'Compression=lzma2',
             'SolidCompression=yes',
             'WizardStyle=modern',
@@ -62,8 +63,8 @@ jobs:
             'Source: "build\Shop.vbs"; DestDir: "{app}"; Flags: ignoreversion',
             '',
             '[Icons]',
-            'Name: "{userdesktop}\Shop"; Filename: "{app}\Shop.vbs"; WorkingDir: "{app}"',
-            'Name: "{group}\Shop"; Filename: "{app}\Shop.vbs"; WorkingDir: "{app}"',
+            'Name: "{userdesktop}\برنامج المحل"; Filename: "{app}\Shop.vbs"; WorkingDir: "{app}"',
+            'Name: "{group}\برنامج المحل"; Filename: "{app}\Shop.vbs"; WorkingDir: "{app}"',
             '',
             '[Run]',
             'Filename: "{app}\Shop.vbs"; Description: "Run Shop"; Flags: nowait postinstall skipifsilent'
@@ -73,7 +74,7 @@ jobs:
 
       - name: Install silently, launch, verify
         run: |
-          Start-Process -FilePath "dist\Shop-Setup-1.3.0.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          Start-Process -FilePath "dist\Shop-Setup-1.3.1.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
           Start-Sleep -Seconds 2
           "app.html installed: " + (Test-Path "$env:LOCALAPPDATA\Shop\app.html")
           "uninstaller: " + (Test-Path "$env:LOCALAPPDATA\Shop\unins000.exe")
@@ -96,9 +97,9 @@ jobs:
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: shop-v1.3.0
-          name: Shop 1.3.0
-          body: "Windows installer for the offline shop program (v1.3.0)."
+          tag_name: shop-v1.3.1
+          name: Shop 1.3.1
+          body: "Windows installer for the offline shop program (v1.3.1)."
           files: |
-            dist/Shop-Setup-1.3.0.exe
+            dist/Shop-Setup-1.3.1.exe
             screenshot.png
