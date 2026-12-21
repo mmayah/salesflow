@@ -14,4 +14,11 @@ echo.
 schtasks /Query /TN "ElNahasServer" /FO LIST 2>nul | findstr /i "Status Next TaskName"
 echo.
 if exist "logs\server.log" (echo   آخر سطر في اللوج: & powershell -NoProfile -Command "Get-Content 'logs\server.log' -Tail 1")
+echo.
+echo   --- المستخدمين على قاعدة البيانات (0.36.216) ---
+if exist "%~dp0node.exe" (
+  "%~dp0node.exe" "%~dp0server.js" --accounts
+) else (
+  node "%~dp0server.js" --accounts
+)
 pause

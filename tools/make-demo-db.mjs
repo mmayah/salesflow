@@ -38,3 +38,8 @@ db.exec('VACUUM');
 const size = fs.statSync(out).size;
 console.log(JSON.stringify({ out, rows, bytes: size }));
 db.close();
+/* 0.36.216: حسابات الأدوار التجريبية (كلمة السر = اسم المستخدم) — بعد ما القاعدة اتقفلت */
+try {
+  const { execFileSync } = await import('node:child_process');
+  execFileSync(process.execPath, [path.join(path.dirname(new URL(import.meta.url).pathname), 'make-demo-users.mjs'), out], { stdio: 'inherit' });
+} catch (e) { console.error('demo role users:', e && e.message); }

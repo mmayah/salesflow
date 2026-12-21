@@ -11,6 +11,9 @@
   var LAN = [], SPORT = 0;
   var TOKEN = localStorage.getItem(TK) || '';
   var BASE = new Map(), MB = { cfg: 'null', govs: 'null', ids: 'null' };
+  /* 0.36.216: «الأساس» (JSON لكل سجل) مش بيتبني عند فتح البرنامج — بيتبني أول ما المستخدم يحفظ فعلاً.
+     على 39 ألف سجل ده كان ثانيتين من زمن الفتح الأول، ومش مستخدم في أي قراءة. */
+  var BASE_PENDING = null;
   /* 0.36.196: SBASE = نسخة السجل وقت آخر تأكيد من السيرفر (بمثابة «اللي المستخدم شافه»)
      ومش بتتحدث مع السحب في الخلفية — بيها نعرف الحقول اللي المستخدم عدّلها بنفسه فعلًا */
   var SBASE = new Map();
@@ -92,6 +95,30 @@
   function okBar() { lastOkAt = Date.now(); setBar('ok', 'متصل بالسيرفر · محفوظ ' + hhmm()); }
 
   /* ---------- قواعد البيانات في الذاكرة ---------- */
+  /* 0.36.216: بناء «الأساس» (JSON لكل سجل) كان بيتم كله في نفس اللحظة — على 39 ألف سجل ده ثانيتين
+     قبل ما تظهر أول شاشة. بقى بيتبني على دفعات في الخلفية، والشاشة تظهر على طول، والحفظ بيستنى لحد ما يخلص. */
+  var BOOTING = false;
+  function setBaseChunked(remote, done) {
+    var keys = colls();
+    var i = 0;
+    BASE = new Map(); SEEN = {};
+    Object.keys(remote || {}).forEach(function (k) { SEEN[k] = 1; });
+    BOOTING = true;
+    function step() {
+      var t0 = Date.now();
+      while (i < keys.length && Date.now() - t0 < 12) {
+        var c = keys[i++];
+        var m = new Map();
+        var sb = SBASE.get(c); if (!sb) { sb = new Map(); SBASE.set(c, sb); }
+        (remote[c] || []).forEach(function (r) { var j = JSON.stringify(r); m.set(+r.id, j); if (!sb.has(+r.id)) sb.set(+r.id, j); });
+        BASE.set(c, m);
+      }
+      if (i < keys.length) setTimeout(step, 0);
+      else { BOOTING = false; if (done) { try { done(); } catch (e) { } } }
+    }
+    setTimeout(step, 0);
+  }
+
   function setBase(remote) {
     var oldBase = BASE;
     BASE = new Map();
@@ -138,6 +165,7 @@
   }
 
   function buildPayload() {
+    if (BASE_PENDING) { var _bp = BASE_PENDING; BASE_PENDING = null; try { setBase(_bp); } catch (e) { } }
     if (!S) return null;
 
     var ops = {}, del = {}, newIds = {}, bases = {}, patches = {};
@@ -380,6 +408,21 @@
       if (e.status === 409) {
         var _b = e.body || {};
         var _cf = _b.conflicts || [];
+        /* 0.36.216: قبل أي رسالة — لو ده أول رفض، اسحب أحدث نسخة وحاول تاني مرة واحدة بصمت */
+        if (!_b.hard && !(e.body && e.body.boot && BOOT && e.body.boot !== BOOT)) {
+          var _p0 = frozen;
+          if (_p0 && !_p0._auto) {
+            _p0._auto = 1;
+            _cf.forEach(function (c) {
+              var inOps = ((_p0.ops && _p0.ops[c.coll]) || []).filter(function (r) { return +r.id === +c.id; })[0];
+              if (inOps) { inOps.rev = (+c.theirs || 0) + 1; try { delete inOps._base; } catch (e2) { } }
+              if (_p0.bases) { try { delete _p0.bases[c.coll + '|' + c.id]; } catch (e2) { } }
+            });
+            frozen = _p0; sending = false;
+            pull(true).then(function () { doFlush(); }).catch(function () { doFlush(); });
+            return;
+          }
+        }
         if (_b.hard) {
           frozen = null;
           var _txt = _cf.slice(0, 5).map(function (c) {
@@ -390,7 +433,12 @@
           pull(false).then(function () {
             safeRender();
             setBar('bad', 'حركة مالية متعارضة — اترفضت بالكامل.\n' + _txt);
-            if (window.Swal) Swal.fire({ title: 'تعارض في حركة مالية', html: '<div dir=rtl>السجل ده اتعدل من جهاز تاني بعد ما فتحته.<br><b>مفيش دمج للحركات المالية</b> — البيانات اتحدّثت من السيرفر، ابدأ الحركة من جديد.</div>' + _det + '<small dir=rtl style="white-space:pre-wrap">' + _txt + '</small>', icon: 'error', confirmButtonText: 'تمام' });
+            if (window.Swal) Swal.fire({
+              title: 'السجل ده اتعدل من جهاز تاني',
+              html: '<div dir=rtl>البيانات اتحدّثت من السيرفر.<br><b>حمّل أحدث نسخة وابدأ الحركة تاني</b> — مش محتاج تقفل البرنامج.</div>'
+                + '<details style="margin-top:8px;text-align:right"><summary>التفاصيل</summary>' + _det + '<small dir=rtl style="white-space:pre-wrap">' + _txt + '</small></details>',
+              icon: 'info', confirmButtonText: 'حمّل أحدث نسخة وأكمل'
+            }).then(function () { pull(true).then(function () { safeRender(); if (typeof toast === 'function') toast('البيانات محدّثة — ابدأ الحركة تاني'); }); });
           });
           return;
         }
@@ -475,7 +523,10 @@
   /* ---------- السحب من السيرفر ---------- */
   function mergeRemote(remote) {
     Object.keys(remote || {}).forEach(function (k) { SEEN[k] = 1; });
-    if (!S) { S = remote; setBase(remote); return true; }
+    if (!S) { S = remote; BASE_PENDING = remote; return true; }
+    /* 0.36.216: مفيش أي تعديل محلي لسه (مفيش أساس ولا حفظ معلّق) → ناخد بيانات السيرفر زي ما هي
+       من غير ما نبني «الأساس» (JSON لكل سجل) — ده كان بيضيف ثانيتين على كل سحب قبل أول حفظ */
+    if (!BASE.size && !frozen && !sending) { S = remote; BASE_PENDING = remote; try { checkUnsynced(); } catch (e) { } return true; }
     var changed = false;
     colls().forEach(function (c) {
       var b = BASE.get(c) || new Map();
@@ -510,6 +561,7 @@
     if (remote._id && JSON.stringify(S._id || null) !== MB.ids) { S._id = remote._id; changed = true; }
     setBase(remote);
     checkUnsynced();
+    try { window.__snapReset && window.__snapReset(); } catch (e) { }
     return changed;
   }
   /* 0.36.196: أي مجموعة فيها بيانات ومش داخلة في المزامنة — الشريط ما يقولش «محفوظ» عليها */
@@ -536,6 +588,7 @@
       var changed = mergeRemote(r.state);
       LOADED = true;
       try { window.__idxReset && window.__idxReset(); } catch (e) { }
+      try { window.__snapReset && window.__snapReset(); } catch (e) { }
       if (changed && full !== false) safeRender();
       if (changed && full === 'poll') {
         setBar('work', 'فيه تحديث جديد من جهاز تاني — اتحدّث على الشاشة');
@@ -549,6 +602,7 @@
       return false;
     }
   }
+  var BOOT = '';   /* 0.36.216: هوية تشغيل السيرفر الحالية */
   function pollNow() { pull(true); }
   /* 0.36.195: رجوع التركيز للشاشة = سحب فوري، ومنبّه واضح لو فيه تحديث جديد */
   try {
@@ -561,6 +615,16 @@
       if (document.hidden || sending || frozen) return;
       try {
         var v = await req('/api/version', { timeout: 8000 });
+        /* 0.36.216: السيرفر اتعاد تشغيله؟ سحب صامت للبيانات قبل أي حفظ — مش شاشة تعارض */
+        if (v && v.boot) {
+          if (!BOOT) BOOT = v.boot;
+          else if (BOOT !== v.boot) {
+            BOOT = v.boot;
+            await pull(true);
+            if (typeof toast === 'function') toast('السيرفر اتعاد تشغيله — البيانات اتحدثت');
+            if (!sending && !frozen) safeRender();
+          }
+        }
         if (+v.version > VER) await pull('poll');
         else if (mode === 'bad') { okBar(); if (hasPending()) doFlush(); }
       } catch (e) {
@@ -587,6 +651,8 @@
   /* ---------- الواجهة اللي البرنامج بيستخدمها ---------- */
   var NH = window.NH = {
     state: function () { return S; },
+    bootId: function () { return BOOT; },   /* 0.36.216: هوية تشغيل السيرفر — للتشخيص والاختبار */
+    dataVer: function () { return VER; },    /* 0.36.216: نسخة البيانات — كاش أرقام الرئيسية */
     init: function (s) { S = s; if (!BASE.size) setBase({}); },
     users: function () { return USERS; },
     session: function () { try { return JSON.parse(localStorage.getItem(SKEY)); } catch (e) { return null; } },
@@ -594,7 +660,7 @@
     clearSession: function () {
       localStorage.removeItem(SKEY); localStorage.removeItem(TK); TOKEN = '';
       /* 0.34.0: نمسح بيانات الجلسة السابقة من الذاكرة — المستخدم الجديد يبدأ من السيرفر */
-      S = null; BASE = new Map(); SEEN = {}; VER = 0; frozen = null;
+      S = null; BASE = new Map(); BASE_PENDING = null; SEEN = {}; VER = 0; frozen = null;
       MB = { cfg: 'null', govs: 'null', ids: 'null' };
       req('/api/logout', { method: 'POST' }).catch(function () {});
     },
@@ -678,6 +744,24 @@
       }
     },
 
+    /* 0.36.216: تبديل الدور (حساب المطور) — جلسة حقيقية للدور المستهدف ورجوع لحسابك */
+    impStart: async function (u) {
+      var prev = TOKEN;
+      var r = await req('/api/imp/start', { method: 'POST', body: JSON.stringify({ u: u }) });
+      TOKEN = r.token; localStorage.setItem(TK, TOKEN);
+      if (r.users) USERS = { ver: 1, users: r.users };
+      try { localStorage.setItem('nh.impBase', prev || ''); localStorage.setItem('nh.impAs', JSON.stringify({ u: r.u, name: r.name, role: r.role })); } catch (e) {}
+      await NH.loadState();
+      return { ok: true, u: r.u, name: r.name, role: r.role };
+    },
+    impEnd: async function () {
+      try { await req('/api/imp/end', { method: 'POST', body: '{}' }); } catch (e) {}
+      var base = ''; try { base = localStorage.getItem('nh.impBase') || ''; } catch (e) {}
+      if (base) { TOKEN = base; localStorage.setItem(TK, base); }
+      try { localStorage.removeItem('nh.impBase'); localStorage.removeItem('nh.impAs'); } catch (e) {}
+      await NH.loadState();
+      return { ok: true };
+    },
     /* 0.36.107: تنزيل نسخة احتياطية مشفرة من السيرفر (المفتاح على السيرفر — مفيش باسورد على المستخدم) */
     backupFile: async function () {
       var h = {}; if (TOKEN) h['Authorization'] = 'Bearer ' + TOKEN;
@@ -757,11 +841,13 @@
          وأول حفظ على قاعدة فاضية كان بيتخطى كله بصمت */
       WRITABLE = (r.writable === undefined) ? undefined : r.writable;
       S = r.state && Object.keys(r.state).length ? r.state : null;
+      try { window.__snapReset && window.__snapReset(); } catch (e) { }
       USERS = { ver: 1, users: r.users || [] };
       /* 0.36.206: البوتستراب بقى من غير الحالة (noState) — بنجيبها من /api/state
          بدل ما نعتبرها فاضية ونحفظ حالة افتراضية فوق بيانات السيرفر */
       if (!S && r.noState) { try { await pull(false); } catch (e) { } }
-      setBase(S || {});
+      /* 0.36.216: مش بنبني «الأساس» هنا — بيتأجل لأول حفظ فعلي (BASE_PENDING) */
+      BASE_PENDING = S || {};
       LOADED = true;
       if (!S) { S = (typeof emptyState === 'function') ? emptyState() : {}; flush(50); }
       if (!localStorage.getItem(DEVK)) {

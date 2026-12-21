@@ -61,6 +61,7 @@ const PKG = (() => {
   return { version: '0.0.0' };
 })();
 const APP_VER = PKG.version;
+const BOOT_ID = crypto.randomBytes(8).toString('hex');   /* 0.36.216: هوية تشغيل السيرفر — الواجهة تعرف إنه اتعاد تشغيله */
 const HITER = 150000;                 // نفس عدد تكرارات التشفير اللي في البرنامج
 const SESSION_DAYS = 30;
 const PORT_ARG = (process.argv.find(a => /^--port=/.test(a)) || '').split('=')[1];
@@ -178,6 +179,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS docno(code TEXT NOT NULL,year INTEGER NOT NU
 db.exec(`CREATE TABLE IF NOT EXISTS users(u TEXT PRIMARY KEY COLLATE NOCASE,json TEXT NOT NULL)`);
 db.exec(`CREATE TABLE IF NOT EXISTS saves(save_id TEXT PRIMARY KEY,at TEXT NOT NULL)`);
 db.exec(`CREATE TABLE IF NOT EXISTS sessions(tok TEXT PRIMARY KEY,u TEXT NOT NULL,at TEXT NOT NULL,exp INTEGER NOT NULL)`);
+/* 0.36.216: جلسة «تبديل الدور» بتحمل مين صاحب الحساب الأصلي */
+try { db.exec('ALTER TABLE sessions ADD COLUMN imp_by TEXT'); } catch (_) {}
 /* 0.36.83: سجل الأجهزة — حد أقصى 14 جهاز، بصمة جهاز مش IP، وحجب/طرد */
 db.exec(`CREATE TABLE IF NOT EXISTS dev_reg(fp TEXT PRIMARY KEY,name TEXT,ip TEXT,user TEXT,first_at TEXT,last_at TEXT,blocked INTEGER DEFAULT 0,agent TEXT)`);
 db.exec(`CREATE TABLE IF NOT EXISTS sess_dev(tok TEXT PRIMARY KEY,fp TEXT,at TEXT)`);
@@ -921,7 +924,8 @@ const COLL_PAGES = {
   att: ['hr'],
   payrolls: ['payroll', 'hr'],
   payers: ['insurance', 'claims', 'settings'],
-  compPays: ['insurance', 'claims'],
+  /* 0.36.216: فلوس بتأثر على رصيد المريض — أي حد شايف الفواتير لازم يشوفها، وإلا «مستحق على المرضى» يطلع رقم مختلف لكل دور */
+  compPays: ['insurance', 'claims', 'invoices', 'accounts'],
   advances: ['payroll', 'hr'],
   accounts: ['accounts'],
   banks: ['accounts'],
@@ -929,7 +933,7 @@ const COLL_PAGES = {
   labTests: ['lab', 'settings'],
   claims: ['claims', 'insurance'],
   rxs: ['pharmacy'],
-  returns: ['pharmacy'],
+  returns: ['pharmacy', 'invoices', 'accounts'],
   leaves: ['hr'],
   ot: ['hr'],
   pen: ['hr'],
@@ -1217,7 +1221,8 @@ function fullState() {
 }
 const usersCount = () => st('SELECT COUNT(*) n FROM users').get().n;
 /* 0.36.93: حساب المطور مش ظاهر في أي قايمة مستخدمين إلا للمطور نفسه */
-const visUsers = (u) => listUsers(false).filter(x => isDev(u) || x.role !== 'dev');
+/* 0.36.216: حساب المطور بيشوف نفسه في القائمة — من غير كده كان بيدخل ومش لاقي سجله */
+const visUsers = (u) => listUsers(false).filter(x => isDev(u) || x.role !== 'dev' || !!(u && x.u === u.u));
 /* عدد مستخدمي المستشفى من غير حساب المطور — عشان شاشة أول مرة تفضل تظهر للمدير */
 const hospUsersCount = () => st('SELECT COUNT(*) n FROM users WHERE json NOT LIKE ?').get('%"role":"dev"%').n;
 /* 0.36.96: حساب المطور بيتعمل من شاشة الدخول — من جهاز السيرفر نفسه (loopback) وبس، ومرة واحدة */
@@ -1241,7 +1246,7 @@ const DEV_LIMIT = 14;
 function devList() { try { return st('SELECT * FROM dev_reg ORDER BY last_at DESC').all(); } catch (e) { return []; } }
 function devActive() { return devList().filter(d => !d.blocked); }
 function adminSingleOn() { return metaGet('adminSingle') === '1'; }
-function devTouch(fp, name, ip, u, agent) {
+function devTouch(fp, name, ip, u, agent, ignoreLimit) {
   if (!fp) return { ok: true };
   const ex = st('SELECT * FROM dev_reg WHERE fp=?').get(String(fp));
   if (ex) {
@@ -1250,6 +1255,8 @@ function devTouch(fp, name, ip, u, agent) {
       .run(nowISO(), String(ip || ''), String(u || ''), name || null, agent || null, String(fp));
     return { ok: true };
   }
+  /* 0.36.216: حساب المطور مش محكوم بحد الـ14 جهاز، ومش بياخد مكان في القايمة كمان */
+  if (ignoreLimit) return { ok: true };
   if (devActive().length >= DEV_LIMIT) return { ok: false, limit: true, active: devActive().length };
   st('INSERT INTO dev_reg(fp,name,ip,user,first_at,last_at,blocked,agent) VALUES(?,?,?,?,?,?,0,?)')
     .run(String(fp), String(name || 'جهاز جديد'), String(ip || ''), String(u || ''), nowISO(), nowISO(), String(agent || ''));
@@ -1315,15 +1322,42 @@ const MIME = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf'
 };
-function sendFile(res, f) {
+/* 0.36.216: ضغط + ETag للملفات الثابتة — app.js 3.4 ميجا كانت بتنزل كاملة كل فتح */
+const _GZCACHE = new Map();
+function sendFile(res, f, req) {
   fs.readFile(f, (e, buf) => {
     if (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('مش موجود'); }
     const ext = path.extname(f).toLowerCase();
     const base = path.basename(f).toLowerCase();
-    const cache = (base === 'index.html' || base === 'version.json' || base === 'sw.js')
+    const noStore = (base === 'index.html' || base === 'version.json' || base === 'sw.js');
+    const cache = noStore
       ? 'no-store, must-revalidate'
       : (/\.(woff2?|png|jpe?g|svg|ico|gif)$/.test(ext) ? 'public, max-age=2592000' : 'no-cache');
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cache, 'Content-Length': buf.length });
+    let st = null; try { st = fs.statSync(f); } catch (_) { }
+    const etag = 'W/"' + (st ? st.size : buf.length).toString(16) + '-' + (st ? Math.floor(st.mtimeMs).toString(16) : '0') + '"';
+    const inm = String((req && req.headers && req.headers['if-none-match']) || '');
+    if (!noStore && inm && inm === etag) {
+      res.writeHead(304, { 'ETag': etag, 'Cache-Control': cache });
+      return res.end();
+    }
+    const gzOk = /\.(js|mjs|css|json|svg|txt|html|webmanifest)$/.test(ext) && buf.length > 2048 &&
+      /\bgzip\b/.test(String((req && req.headers && req.headers['accept-encoding']) || ''));
+    const hdr = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cache, 'ETag': etag, 'Vary': 'Accept-Encoding' };
+    if (gzOk) {
+      let z = _GZCACHE.get(f);
+      if (!z || z.size !== buf.length || z.mtime !== (st ? Math.floor(st.mtimeMs) : 0)) {
+        try { z = { buf: zlib.gzipSync(buf, { level: 6 }), size: buf.length, mtime: st ? Math.floor(st.mtimeMs) : 0 }; _GZCACHE.set(f, z); } catch (_) { z = null; }
+        if (_GZCACHE.size > 60) { try { _GZCACHE.clear(); } catch (_) { } }
+      }
+      if (z && z.buf) {
+        hdr['Content-Encoding'] = 'gzip';
+        hdr['Content-Length'] = z.buf.length;
+        res.writeHead(200, hdr);
+        return res.end(z.buf);
+      }
+    }
+    hdr['Content-Length'] = buf.length;
+    res.writeHead(200, hdr);
     res.end(buf);
   });
 }
@@ -1407,7 +1441,7 @@ function serveStatic(req, res, u) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end('مش موجود');
     }
-    sendFile(res, f);
+    sendFile(res, f, req);
   });
 }
 
@@ -1556,7 +1590,7 @@ async function handleApi(req, res, url) {
     return send(res, 503, { ok: false, error: 'db-guard', msg: 'البرنامج واقف: قاعدة بيانات فاضية بعد تحديث — افتح الشاشة الرئيسية واختار القاعدة الصح' });
   }
   /* 0.36.209: فحص سريع للسيرفر — تستخدمه status.bat و«اختبر-التشغيل-التلقائي» (من غير تسجيل دخول) */
-  if (p === '/api/ping') return send(res, 200, { ok: true, ver: APP_VER, at: nowISO() });
+  if (p === '/api/ping') return send(res, 200, { ok: true, ver: APP_VER, at: nowISO(), boot: BOOT_ID, up: Math.round(process.uptime()) });
   /* 0.36.210: هوية النسخة — عشان أي نسخة تانية على الجهاز تعرف مسارها وإصدار قاعدة بياناتها */
   if (p === '/api/whoami') { let _dbv = 0; try { _dbv = getVer() } catch (e) {}
     return send(res, 200, { app: 'nahhas-server', product: 'nahhas', ok: true, ver: APP_VER, path: ROOT, data: DATA, dbVer: _dbv, port: PORT0, at: nowISO() }); }
@@ -1613,7 +1647,15 @@ async function handleApi(req, res, url) {
     if (_tGet(_fk).n > 30) return send(res, 429, { ok: false, msg: 'محاولات دخول فاشلة كتير للحساب ده — استنى دقيقة وجرب تاني' });
     const _fail = (code, obj) => { _tFail(_fk); _tFail('ip:' + ip); return send(res, code, obj); };
     if (!un || !pw) return _fail(400, { ok: false, msg: 'اكتب اسم المستخدم وكلمة السر' });
-    const row = st('SELECT json FROM users WHERE u=?').get(un);
+    let row = st('SELECT json FROM users WHERE u=?').get(un);
+    /* 0.36.216: الاسم بحروف كبيرة (MM) — بندوّر عليه من غير حساسية للحالة */
+    if (!row) {
+      try {
+        const hit = st('SELECT json FROM users').all().map(r => JSON.parse(r.json))
+          .find(x => String(x.u || '').toLowerCase() === un.toLowerCase());
+        if (hit) row = { json: JSON.stringify(hit) };
+      } catch (_) {}
+    }
     if (!row) return _fail(401, { ok: false, msg: 'مفيش مستخدم بالاسم ده' });
     const u = JSON.parse(row.json);
     if (u.disabled) return send(res, 403, { ok: false, msg: 'المستخدم متوقف — كلم مدير المستشفى' });
@@ -1622,7 +1664,7 @@ async function handleApi(req, res, url) {
     /* 0.36.83: حد الأجهزة + إعداد «الأدمن من جهاز واحد» */
     const fp = String(b.dev || '').trim();
     if (fp) {
-      const dv = devTouch(fp, String(b.devName || '').trim(), ip, u.u, String(b.agent || '').slice(0, 120));
+      const dv = devTouch(fp, String(b.devName || '').trim(), ip, u.u, String(b.agent || '').slice(0, 120), u.role === 'dev');
       if (!dv.ok) {
         if (dv.blocked) return send(res, 403, { ok: false, msg: 'الجهاز ده محجوب من المدير — كلم مدير المستشفى' });
         return send(res, 403, { ok: false, msg: 'وصلنا للحد الأقصى (' + DEV_LIMIT + ' جهاز). اقفل جهاز مش مستخدم من شاشة الأجهزة الأول.', limit: true });
@@ -1642,6 +1684,48 @@ async function handleApi(req, res, url) {
     st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u.u, 'login', ip);
     log('login:', u.u);
     return send(res, 200, { ok: true, token: tok, u: u.u, name: u.name || u.u, users: visUsers(u) });
+  }
+
+  /* 0.36.216: تبديل الدور لحساب المطور — بيدخل بجلسة حقيقية للدور المستهدف ويرجع لحسابه بضغطة.
+     كل تبديل بيتسجل في سجل التدقيق (مين، لأي دور، امتى). */
+  if (p === '/api/imp/start' && m === 'POST') {
+    const a2 = auth(req);
+    if (!a2) return send(res, 401, { ok: false, msg: 'انتهت الجلسة' });
+    /* لو الجلسة الحالية جلسة تبديل، صاحبها الأصلي لازم يكون مطور — ونقدر نبدّل لدور تاني على طول */
+    let _owner = a2.u;
+    if (!isDev(a2.u)) {
+      const _sr = st('SELECT imp_by FROM sessions WHERE tok=?').get(a2.tok);
+      const _by = _sr && _sr.imp_by ? String(_sr.imp_by) : '';
+      const _dr = _by ? st('SELECT json FROM users WHERE u=?').get(_by) : null;
+      const _du = _dr ? JSON.parse(_dr.json) : null;
+      if (!_du || !isDev(_du)) return send(res, 403, { ok: false, msg: 'تبديل الدور متاح لحساب المطور بس' });
+      _owner = _du;
+      st('DELETE FROM sessions WHERE tok=?').run(a2.tok);
+    }
+    const b = await readBody(req);
+    const target = String(b.u || '').trim();
+    const row = target ? st('SELECT json FROM users WHERE u=?').get(target) : null;
+    if (!row) return send(res, 404, { ok: false, msg: 'مفيش مستخدم بالاسم ده' });
+    const tu = JSON.parse(row.json);
+    if (tu.disabled) return send(res, 400, { ok: false, msg: 'الحساب موقوف' });
+    if (tu.role === 'dev') return send(res, 400, { ok: false, msg: 'مينفعش تبدّل لحساب مطور' });
+    const tk2 = crypto.randomBytes(32).toString('hex');
+    st('INSERT INTO sessions(tok,u,at,exp,imp_by) VALUES(?,?,?,?,?)').run(tk2, tu.u, nowISO(), Date.now() + SESSION_DAYS * 864e5, _owner.u);
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), _owner.u, 'impStart', JSON.stringify({ as: tu.u, role: tu.role || 'user', name: tu.name || tu.u })); } catch (_) {}
+    log('impersonate:', _owner.u, '->', tu.u);
+    return send(res, 200, { ok: true, token: tk2, u: tu.u, name: tu.name || tu.u, role: tu.role || 'user', users: visUsers(tu) });
+  }
+  if (p === '/api/imp/end' && m === 'POST') {
+    const a2 = auth(req);
+    if (!a2) return send(res, 401, { ok: false, msg: 'انتهت الجلسة' });
+    const sr = st('SELECT imp_by FROM sessions WHERE tok=?').get(a2.tok);
+    const by = sr && sr.imp_by ? String(sr.imp_by) : '';
+    if (by) {
+      st('DELETE FROM sessions WHERE tok=?').run(a2.tok);
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), by, 'impEnd', JSON.stringify({ was: a2.u.u })); } catch (_) {}
+      log('impersonate end:', by, 'was', a2.u.u);
+    }
+    return send(res, 200, { ok: true });
   }
 
   /* ---------- 0.36.136: بوابة المريض — قراءة فقط ---------- */
@@ -1766,6 +1850,9 @@ async function handleApi(req, res, url) {
     try { rows = st('SELECT id,at,u,kind,detail FROM audit ORDER BY id DESC LIMIT 200').all(); } catch (e) { rows = []; }
     return send(res, 200, { ok: true, rows: rows });
   }
+  /* 0.36.216: الخروج من غير جلسة مش خطأ — العميل بينادي عليه وهو بيمسح جلسة قديمة،
+     وكان بيرجّع 401 ويسجّل «طلب فشل» في فحص الإصدار */
+  if (p === '/api/logout' && m === 'POST' && !a) return send(res, 200, { ok: true });
   if (!a) return send(res, 401, { ok: false, error: 'مش مسجل دخول' });
 
   /* 0.36.203: تسجيل «فتح ملف» من غير ما العميل يرفع كل البيانات — سطر صغير بس */
@@ -1797,11 +1884,11 @@ async function handleApi(req, res, url) {
       writable: (a && isAdmin(a.u)) ? null : Object.keys(COLL_PAGES).filter(c => canColl(a.u, c)).concat(['audit']) });
   }
 
-  if (p === '/api/version') return send(res, 200, { ok: true, version: getVer(), time: nowISO() });
+  if (p === '/api/version') return send(res, 200, { ok: true, version: getVer(), time: nowISO(), boot: BOOT_ID });
 
   /* 0.36.83: شاشة الأجهزة — عرض · حجب/فك حجب · طرد · إعداد الأدمن من جهاز واحد */
   if (p === '/api/devices' && m === 'GET') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'دخول الأجهزة للمطور بس' });
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'قايمة الأجهزة للمدير والمطور بس' });
     return send(res, 200, { ok: true, limit: DEV_LIMIT, single: adminSingleOn(), adminBind: st('SELECT * FROM admin_bind').all(),
       devices: devList().map(d => ({ fp: d.fp, name: d.name || '', ip: d.ip || '', user: d.user || '', first: d.first_at || '', last: d.last_at || '',
         blocked: !!d.blocked, agent: d.agent || '', sessions: st('SELECT COUNT(*) c FROM sess_dev WHERE fp=?').get(d.fp).c })) });
@@ -1822,6 +1909,27 @@ async function handleApi(req, res, url) {
       const r = st('DELETE FROM sessions WHERE tok IN (SELECT tok FROM sess_dev WHERE fp=?)').run(fp);
       try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'devKick', fp.slice(0, 16)); } catch (_) {}
       return send(res, 200, { ok: true, kicked: r.changes || 0 });
+    }
+    /* 0.36.216: مسح الأجهزة — واحد بعينه، القديمة، أو الكل (مع استثناء الجهاز الحالي) */
+    if (act === 'remove' || act === 'clearOld' || act === 'clearAll') {
+      let n = 0;
+      if (act === 'remove') {
+        st('DELETE FROM sessions WHERE tok IN (SELECT tok FROM sess_dev WHERE fp=?)').run(fp);
+        st('DELETE FROM sess_dev WHERE fp=?').run(fp);
+        n = st('DELETE FROM dev_reg WHERE fp=?').run(fp).changes || 0;
+      } else if (act === 'clearOld') {
+        const cut = new Date(Date.now() - 14 * 864e5).toISOString();
+        const old = st('SELECT fp FROM dev_reg WHERE last_at < ?').all(cut).map(r => r.fp);
+        old.forEach(f => { st('DELETE FROM sessions WHERE tok IN (SELECT tok FROM sess_dev WHERE fp=?)').run(f); st('DELETE FROM sess_dev WHERE fp=?').run(f); });
+        n = st('DELETE FROM dev_reg WHERE last_at < ?').run(cut).changes || 0;
+      } else {
+        const keep = fp;
+        const all = st('SELECT fp FROM dev_reg').all().map(r => r.fp).filter(f => f !== keep);
+        all.forEach(f => { st('DELETE FROM sessions WHERE tok IN (SELECT tok FROM sess_dev WHERE fp=?)').run(f); st('DELETE FROM sess_dev WHERE fp=?').run(f); });
+        n = st('DELETE FROM dev_reg WHERE fp<>?').run(keep).changes || 0;
+      }
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), (a && a.u && a.u.u) || 'local', 'devClean', act + ' ' + n); } catch (_) {}
+      return send(res, 200, { ok: true, removed: n, active: devActive().length, limit: DEV_LIMIT });
     }
     if (act === 'single') {
       const on = b.on ? '1' : '0';
@@ -2643,7 +2751,12 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       const hard = conflicts.some(c => HARD_COLLS.indexOf(String(c.coll)) >= 0);
       try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'conflict',
         JSON.stringify({ n: conflicts.length, hard, colls: conflicts.map(c => c.coll + ':' + c.id) })); } catch (_) {}
-      return send(res, 409, { ok: false, error: 'conflict', hard, conflicts, version: getVer() });
+      try {
+        fs.writeFileSync(path.join(DATA, 'last-error.txt'),
+          nowISO() + ' conflict by ' + (a.u && a.u.u) + ' hard=' + hard + ' ' +
+          JSON.stringify(conflicts.map(c => ({ coll: c.coll, id: c.id, mine: c.mine, theirs: c.theirs, by: c.by, at: c.at }))) + '\n', 'utf8');
+      } catch (_) {}
+      return send(res, 409, { ok: false, error: 'conflict', hard, conflicts, version: getVer(), boot: BOOT_ID });
     }
     let out;
     try {
@@ -3038,9 +3151,35 @@ function devBoot() {
 
 /* 0.36.212: حسابان تلقائيان أول تشغيل — مدير المستشفى m/m وحساب المطور mm/mm.
    مفيش أي خطوة يدوية، وبيتعملوا مرة واحدة بس (meta.autoAccounts). */
+/* 0.36.216: data\accounts.txt بيتكتب في كل تشغيل — الحسابات التلقائية + حسابات الأدوار التجريبية
+   (اللي بتتزرع مع بيانات الديمو) عشان محمد يعرف يدخل بأي دور. */
+const DEMO_ROLE_USERS = ['rec1', 'rec2', 'acc', 'accmgr', 'nmgr', 'nurse', 'doc', 'pharm', 'purch', 'hr'];
+function writeAccountsFile() {
+  try {
+    const rows = st('SELECT json FROM users').all().map(r => JSON.parse(r.json));
+    const by = {};
+    rows.forEach(x => { by[x.u] = x; });
+    const L = [];
+    L.push('El-Nahas Server — accounts (auto)');
+    L.push('m / m   = مدير المستشفى (admin)');
+    L.push('mm / mm = حساب المطور (dev)');
+    const demo = DEMO_ROLE_USERS.filter(k => by[k]);
+    if (demo.length) {
+      L.push('');
+      L.push('--- حسابات الأدوار للتجربة (بيانات الديمو) ---');
+      demo.forEach(k => L.push(k + ' / ' + k + ' = ' + (by[k].name || k) + '  [' + (by[k].role || 'user') + ']'));
+    }
+    L.push('');
+    L.push('Change both passwords before real use — ده سيرفر فيه بيانات مرضى.');
+    fs.writeFileSync(path.join(DATA, 'accounts.txt'), L.join('\n') + '\n', 'utf8');
+  } catch (e) { log('accounts.txt: ' + e.message); }
+}
+
 function autoAccounts() {
   try {
-    if (metaGet('autoAccounts')) return;
+    /* 0.36.216: مبقاش بيخرج لو الفلاج موجود — بيكمّل أي حساب ناقص.
+       ده اللي كان بيخلي mm مش موجود على قاعدة اتظبط عليها الفلاج قبل ما الحسابين يتعملوا. */
+    const _done = !!metaGet('autoAccounts');
     const mk = (un, pw, name, role) => {
       if (st('SELECT 1 x FROM users WHERE u=?').get(un)) return;
       const salt = crypto.randomBytes(16).toString('hex');
@@ -3052,14 +3191,36 @@ function autoAccounts() {
     mk('m', 'm', 'مدير المستشفى', 'admin');
     mk('mm', 'mm', 'GAMA SOLUTIONS', 'dev');
     metaSet('autoAccounts', 1);
-    try { fs.writeFileSync(path.join(DATA, 'accounts.txt'),
-      'm / m   = admin (hospital manager)\nmm / mm = developer (dev page)\nChange both passwords before real use.\n', 'utf8'); } catch (_) {}
+    writeAccountsFile();
   } catch (e) { log('auto accounts: ' + e.message); }
 }
 
 /* 0.36.210: إعادة ضبط حساب المدير من سطر الأوامر — الحل لما محمد يقفل نفسه برّه البرنامج
    الاستخدام:  دبل كليك على reset-admin.bat   (أسهل طريقة)
    أو:  node server.js --reset-admin ["كلمة السر"]   (الافتراضي Nahas@2026) */
+/* 0.36.216: مسح قايمة الأجهزة من سطر الأوامر — reset-devices.bat بيستخدمه */
+function devicesResetBoot() {
+  if (process.argv.indexOf('--reset-devices') < 0) return false;
+  try {
+    const n = st('DELETE FROM dev_reg').run().changes || 0;
+    st('DELETE FROM sess_dev').run();
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'local', 'devResetAll', String(n)); } catch (_) {}
+    console.log('  ✔ اتمسحت قايمة الأجهزة (' + n + ' جهاز). شغّل start.bat وادخل تاني.');
+  } catch (e) { console.log('  ✖ ' + e.message); }
+  return true;
+}
+
+/* 0.36.216: عرض المستخدمين من سطر الأوامر — status.bat بيستخدمه */
+function accountsListBoot() {
+  if (process.argv.indexOf('--accounts') < 0) return false;
+  try {
+    const rows = st('SELECT json FROM users').all().map(r => JSON.parse(r.json));
+    console.log('  المستخدمين على القاعدة: ' + rows.length);
+    rows.forEach(x => console.log('   - ' + x.u + '  |  ' + (x.name || '') + '  |  ' + (x.role || 'user') + (x.disabled ? '  | موقوف' : '')));
+  } catch (e) { console.log('  تعذّر قراءة المستخدمين: ' + e.message); }
+  return true;
+}
+
 function adminResetBoot() {
   const i = process.argv.indexOf('--reset-admin');
   const q = process.argv.indexOf('--quick-login');
@@ -3078,20 +3239,31 @@ function adminResetBoot() {
     const old = ex ? JSON.parse(ex.json) : null;
     const salt = crypto.randomBytes(16).toString('hex');
     const rec = Object.assign({}, old || {}, {
-      u: un, name: isQ ? 'GAMA SOLUTIONS' : ((old && old.name) || 'مدير المستشفى'),
-      role: isQ ? 'dev' : 'admin',
+      u: un, name: (old && old.name) || 'مدير المستشفى',
+      role: 'admin',
       salt: salt, hash: pbk(pw, salt), disabled: false,
-      perm: isQ ? { pages: ['devset'], acts: [] } : { pages: [], acts: [] }, dev: isQ ? 1 : 0,
+      perm: { pages: [], acts: [] }, dev: 0,
       created: (old && old.created) || nowISO(), resetAt: nowISO()
     });
     st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run(un, JSON.stringify(rec));
+    /* 0.36.216: الدخول السريع بيظبط حساب المطور mm/mm كمان (ولو موجود بيعيد ضبط باسورده) */
+    try {
+      const ex2 = st('SELECT json FROM users WHERE u=?').get('mm');
+      const s2 = crypto.randomBytes(16).toString('hex');
+      const r2 = Object.assign(ex2 ? JSON.parse(ex2.json) : {}, {
+        u: 'mm', name: 'GAMA SOLUTIONS', role: 'dev', salt: s2, hash: pbk('mm', s2), disabled: false,
+        perm: { pages: ['devset'], acts: [] }, created: (ex2 ? JSON.parse(ex2.json).created : nowISO()), resetAt: nowISO()
+      });
+      st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run('mm', JSON.stringify(r2));
+      console.log('   ✔ حساب المطور mm / mm اتظبط كمان');
+    } catch (_) {}
     try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), un, 'adminReset', 'إعادة ضبط حساب المدير'); } catch (_) {}
     console.log('   ✔ اتحفظ الحساب في قاعدة البيانات: ' + path.join(DATA, 'nahhas.db'));
     console.log('   المستخدمين قبل: ' + before + ' — بعد: ' + st('SELECT COUNT(*) n FROM users').get().n);
     console.log('  ----------------------------------------------------------------');
     console.log('   اسم المستخدم:  ' + un);
     console.log('   كلمة السر:     ' + pw);
-    if (isQ) console.log('   الدور:         حساب المطور (كل الصلاحيات + صفحة المطور)');
+    if (isQ) console.log('   الدور:         مدير المستشفى (كل الصلاحيات)');
     console.log('  ----------------------------------------------------------------');
     console.log('   1) شغّل start.bat');
     console.log('   2) افتح http://localhost:8080');
@@ -3258,6 +3430,8 @@ function start(port, tries) {
     process.exit(1);
   });
   autoAccounts();
+  if (accountsListBoot()) { try { process.exit(0); } catch (e) {} }
+  if (devicesResetBoot()) { try { process.exit(0); } catch (e) {} }
   const _ar = adminResetBoot();
   if (_ar) { try { process.exit(_ar === 'fail' ? 2 : 0); } catch (e) {} return; }
   if (devBoot()) { try { process.exit(0); } catch (e) {} }

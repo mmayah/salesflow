@@ -12,6 +12,10 @@ echo   لو الحساب موجود بالفعل، بيغيّر كلمة الس�
 echo   الحساب ده هو اللي بيدخل بيه على البرنامج من المتصفح.
 echo ================================================================
 echo.
+rem 0.36.216: الحسابات بتتكتب والسيرفر واقف — وإلا الدخول مش بيشوفها غير بعد إعادة تشغيل
+call "%~dp0_stop-srv.bat"
+if errorlevel 1 (pause & exit /b 1)
+
 if exist "%~dp0node.exe" (
   echo   المحرك: node.exe الموجود في الفولدر
   "%~dp0node.exe" "%~dp0server.js" --reset-admin %*
@@ -46,5 +50,6 @@ if not "%RC%"=="0" (
 )
 echo   خلاص - تقدر تشغّل start.bat وتدخل بالحساب اللي فوق.
 echo.
+call "%~dp0_start-srv.bat"
 pause
 exit /b 0

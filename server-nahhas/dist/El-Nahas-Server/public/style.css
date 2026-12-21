@@ -1845,3 +1845,21 @@ h3 svg{width:20px;height:20px;vertical-align:-4px;margin-inline-end:4px;color:#1
 @media print{
   .inv-tbl td:nth-child(1),.inv-tbl td:nth-child(5),.inv-tbl td:nth-child(6){min-width:20mm}
 }
+
+/* 0.36.216: توحيد العملة — «ج» ما ينزلش سطر لوحده في أي جدول أو بطاقة */
+.ptbl td,.ptbl th,.cards .card b,.cards .card small,.tick-i span,td.nowrap,.num-nowrap{white-space:nowrap}
+.ptbl td .hint,.ptbl td small{white-space:normal}
+/* 0.36.216: تباين أعلى للنصوص الرمادية */
+:root{--muted:#4b5567}
+html[data-dark="1"]{--muted:#a8b4c8}
+.hint{color:var(--muted)}
+/* 0.36.216: شريط «نسخة أحدث» */
+.stalebar{position:fixed;left:12px;bottom:12px;z-index:9999;background:#7A4B00;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:min(420px,90vw)}
+.impbar .imp-sep{opacity:.6}
+/* 0.36.216: كروت الرئيسية كانت بتتزاحم وتطلع برة الشاشة لما الرقم يطول (٤,٦٨٦,٨١٤.٤٩) —
+   العمود بقى يقدر يصغّر والرقم بيلفّ بدل ما يغطي الكارت اللي جنبه */
+.cards>.card{min-width:0}
+.cards>.card b{white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+/* 0.36.216: صف كروت الفلوس بعرض أوسع عشان الأرقام الكبيرة تبان كاملة */
+.cards.money{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
+.cards.money .card b{font-size:1.5rem}
