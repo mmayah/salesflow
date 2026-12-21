@@ -325,6 +325,7 @@ function daysBetween(a, b){
   return Math.round((d2 - d1) / 86400000);
 }
 var AR_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+var AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function dayName(iso){
   var d = new Date(iso + 'T00:00:00');
   return AR_DAYS[d.getDay()];
@@ -1032,7 +1033,11 @@ function receiptHTML(invNo){
   if (disc) h += '<div style="display:flex;justify-content:space-between;font-size:12px"><span>الخصم</span><span>' + fmt(disc) + '</span></div>';
   h += '<div class="tot">الإجمالي: ' + fmt(total) + ' ج.م</div>';
   h += '<div class="sep"></div>';
-  h += '<div class="thx">' + esc(info.addition || 'شكراً لزيارتكم') + '</div>';
+  h += '<div class="thx">' + esc(info.addition || 'شكراً لتعاملكم معنا') + '</div>';
+  var nd = new Date();
+  var stamp = String(nd.getDate()).padStart(2,'0') + '/' + String(nd.getMonth()+1).padStart(2,'0') + '/' + nd.getFullYear() +
+              ' ' + String(nd.getHours()).padStart(2,'0') + ':' + String(nd.getMinutes()).padStart(2,'0');
+  h += '<div class="c" style="font-size:10px;margin-top:5px">طُبعت: ' + stamp + '</div>';
   h += '</div>';
   return h;
 }
@@ -1245,16 +1250,17 @@ SCREENS.home = function(){
   var h = pageHead('الرئيسية', dayName(day) + ' ' + fmtDate(day) + (hasToday ? '' : ' — آخر يوم به مبيعات'),
       '<button class="btn primary sm" data-act="go" data-route="pos">＋ فاتورة بيع</button>');
 
+  var dayTag = hasToday ? 'اليوم' : fmtDate(day).slice(0, 5);
   h += '<div class="kpis">' +
-    kpi('مبيعات اليوم', fmt(daySales), dayInv + ' فاتورة', 'brand') +
-    kpi('أرباح اليوم', fmt(dayProfit), 'بعد الخصم', 'ok') +
-    kpi('مصروفات اليوم', fmt(dayExp), 'مصروفات ومرتجعات', dayExp ? 'bad' : '') +
+    kpi('مبيعات ' + dayTag, fmt(daySales), dayInv + ' فاتورة' + (hasToday ? '' : ' · ' + fmtDate(day)), 'brand') +
+    kpi('أرباح ' + dayTag, fmt(dayProfit), 'بعد الخصم', 'ok') +
+    kpi('مصروفات ' + dayTag, fmt(dayExp), 'مصروفات ومرتجعات', dayExp ? 'bad' : '') +
     kpi('قيمة المخزون', fmt(sv.cost), fmt(sv.sell) + ' بسعر البيع') +
   '</div>';
 
   h += '<div class="kpis" style="grid-template-columns:repeat(2,1fr)">' +
-    kpi(mFrom === monthStart(today) ? 'مبيعات الشهر' : 'مبيعات آخر شهر', fmt(mSales), fmtDate(mFrom) + ' → ' + fmtDate(mTo)) +
-    kpi(mFrom === monthStart(today) ? 'ربح الشهر' : 'ربح آخر شهر', fmt(mProfit), 'مرتجعات: ' + fmt(mRet)) +
+    kpi('مبيعات ' + (mFrom === monthStart(today) ? 'الشهر' : AR_MONTHS[parseInt(mFrom.slice(5, 7), 10) - 1]), fmt(mSales), fmtDate(mFrom) + ' → ' + fmtDate(mTo)) +
+    kpi('ربح ' + (mFrom === monthStart(today) ? 'الشهر' : AR_MONTHS[parseInt(mFrom.slice(5, 7), 10) - 1]), fmt(mProfit), 'مرتجعات: ' + fmt(mRet)) +
   '</div>';
 
   if (low.length){
