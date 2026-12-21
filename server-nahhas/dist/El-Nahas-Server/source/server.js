@@ -960,9 +960,14 @@ const DEL_ACT = {
   counts: 'countApprove', banks: 'cashEdit', jrnl: 'jrnlDel', advances: 'cashEdit', supPays: 'cashEdit',
   payrolls: 'payrollRun', assets: 'deptEdit', disposals: 'deptEdit', maintOrders: 'deptEdit',
   purInv: 'poRecv', purchases: 'poNew', poRecvs: 'poRecv', prepays: 'collect', charges: 'chargeAdd',
-  custody: 'custodyEdit'
+  custody: 'custodyEdit', pays: 'collect', compPays: 'collect', insPays: 'cashEdit', shieldPays: 'collect'
 };
-const NEW_ACT = { closings: 'closeDay', services: 'priceEdit', refunds: 'refund' };
+const NEW_ACT = { closings: 'closeDay', services: 'priceEdit', refunds: 'refund', invoices: 'invNew',
+  pays: 'collect', prepays: 'collect', compPays: 'collect', insPays: 'cashEdit', shieldPays: 'collect',
+  advances: 'cashEdit', supPays: 'cashEdit', banks: 'cashEdit', jrnl: 'jrnlNew', charges: 'chargeAdd',
+  custody: 'custodyEdit', payrolls: 'payrollRun', purchases: 'poNew', poRecvs: 'poRecv', purInv: 'poRecv',
+  items: 'stockEdit', counts: 'countApprove', assets: 'deptEdit', disposals: 'deptEdit', maintOrders: 'deptEdit',
+  employees: 'empEdit', doctors: 'deptEdit', shieldBen: 'ctAdd', shieldUse: 'ctAdd', shieldDeal: 'ctAdd' };
 const PRICE_FIELDS = ['price', 'price2', 'cost', 'buy', 'sell', 'sellDisc', 'examFee', 'roomPrice', 'privatePrice', 'fee', 'amount'];
 const AUTO_EXP_SRC = /^(issue|maint|dispense|count|dispose|purchase)/;
 function _recJson(coll, id){ try { const r = st('SELECT json FROM rec WHERE coll=? AND id=?').get(String(coll), +id); return r ? JSON.parse(r.json) : null; } catch (e) { return null; } }
@@ -1067,6 +1072,32 @@ function actViolations(u, b){
       push('jrnlEdit', 'تعديل قيد مرحّل #' + r.id + ' — التصحيح بقيد عكسي');
     if(coll === 'expenses' && !hasAct(u, 'expense') && !AUTO_EXP_SRC.test(String(r.src || '')))
       push('expense', 'تسجيل مصروف يدوي' + (old ? ' #' + r.id : ''));
+  }
+  /* 0.36.207: فحص حقول الفلوس + التعديل المباشر (patches) — الصيدلي كان يقدر يسجل تحصيل ٩٠٠ ج
+     أو يغيّر paid على فاتورة قائمة بنداء مباشر للسيرفر من غير أي فعل صلاحية */
+  for(const coll in ops) for(const r of (ops[coll] || [])){
+    if(!r || r.id == null) continue;
+    const old = _recJson(coll, r.id); if(!old) continue;
+    if(coll === 'invoices'){
+      if((+r.paid || 0) !== (+old.paid || 0) && !hasAct(u, 'collect')) push('collect', 'تعديل المدفوع على فاتورة #' + r.id);
+      if(((+r.compShare || 0) !== (+old.compShare || 0)) || ((+r.cover || 0) !== (+old.cover || 0)) || ((+r.payerId || 0) !== (+old.payerId || 0)))
+        push('payerEdit', 'تعديل حصة/جهة التأمين على فاتورة #' + r.id);
+      if(!!r.canceled !== !!old.canceled && !hasAct(u, 'delInv')) push('delInv', 'إلغاء فاتورة #' + r.id);
+    }
+    if((coll === 'pays' || coll === 'prepays' || coll === 'compPays' || coll === 'shieldPays') && !hasAct(u, 'collect'))
+      push('collect', 'تحصيل/دفعة في ' + coll + ' #' + r.id);
+  }
+  const _pat = b.patches || {};
+  for(const _k in _pat){
+    const _c = String(_k).split('|')[0];
+    const _keys = Object.keys(_pat[_k] || {});
+    if(!_keys.length) continue;
+    const _need = NEW_ACT[_c];
+    if(_need && !hasAct(u, _need)) push(_need, (ACT_NAME[_need] || _need) + ' — تعديل مباشر ' + _c);
+    if(_c === 'invoices' && _keys.some(k => ['paid','compShare','cover','payerId'].includes(k))){
+      if(!hasAct(u, 'collect')) push('collect', 'تعديل مباشر لحقول فلوس في فاتورة');
+    }
+    if((_c === 'pays' || _c === 'prepays' || _c === 'compPays') && !hasAct(u, 'collect')) push('collect', 'تعديل مباشر في ' + _c);
   }
   return out;
 }
@@ -2348,7 +2379,10 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         if (_allowAny.includes(coll) || canColl(a.u, coll)) continue;
         const rows = b.ops[coll] || [];
         const allKnown = rows.length > 0 && rows.every(r => r && r.id != null && _recExists(coll, r.id));
-        if (allKnown) { skipped.push(coll); delete b.ops[coll]; if (b.newIds) delete b.newIds[coll]; }
+        /* 0.36.207: تعديل سجل موجود في مجموعة محتاجة فعل (زي تعديل مدفوع فاتورة) ما يتخطاش بصمت —
+           يترفض 403 صريح بدل 200 مع «skipped» */
+        if (allKnown && NEW_ACT[coll] && !hasAct(a.u, NEW_ACT[coll])) { denied.push(coll); delete b.ops[coll]; if (b.newIds) delete b.newIds[coll]; }
+        else if (allKnown) { skipped.push(coll); delete b.ops[coll]; if (b.newIds) delete b.newIds[coll]; }
         else denied.push(coll);
       }
       for (const coll in (b.del || {})) if (!_allowAny.includes(coll) && !canColl(a.u, coll)) denied.push(coll);

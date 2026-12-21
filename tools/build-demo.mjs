@@ -9,6 +9,7 @@
    القاعدة: ممنوع تعديل demo/ بالإيد — أي تعديل في المنتج بيتنقل هنا بالبناء. */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SRC = path.join(ROOT, 'docs', 'nahhas');
@@ -54,6 +55,13 @@ const main = () => {
   fs.rmSync(OUT, { recursive: true, force: true });
   copyTree(SRC, OUT);
   fs.copyFileSync(DATA, path.join(OUT, 'demo-data.js'));
+  /* 0.36.207: بوابة إلزامية — «فحص الدفاتر» على نسخة الديمو لازم يطلع صفر مشاكل،
+     وإلا البناء يفشل ومفيش نسخة تخرج وفيها فرق محاسبي. */
+  const _chk = path.join(ROOT, 'tools', 'check-demo-books.mjs');
+  if (fs.existsSync(_chk)) {
+    try { execFileSync(process.execPath, [_chk], { stdio: 'inherit' }); }
+    catch (e) { console.error('✖ البناء اتوقف: فحص الدفاتر على الديمو فيه مشاكل'); process.exit(1); }
+  }
   /* نسخة البيانات بتتغير مع نسخة البرنامج — الزائر القديم بياخد البيانات الجديدة */
   const _ver = (fs.readFileSync(path.join(SRC, 'version.json'), 'utf8').match(/"ver"\s*:\s*"([^"]+)"/) || [])[1] || '';
   if (_ver) {

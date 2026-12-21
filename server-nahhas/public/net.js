@@ -5,6 +5,9 @@
   'use strict';
   var TK = 'nh.tk', DEVK = 'nh.dev', SKEY = 'nahhas.session';
   var S = null, USERS = { ver: 1, users: [] }, VER = 0, SLOT = 0, NEEDSETUP = false, DEVREADY = false;
+  /* 0.36.206: ممنوع أي حفظ قبل ما حالة السيرفر توصل — كان بيعمل حفظ للحالة الافتراضية
+     (عيادات 1..5) فتطلع تعارضات وهمية أول ما المستخدم يفتح البرنامج. */
+  var LOADED = false;
   var LAN = [], SPORT = 0;
   var TOKEN = localStorage.getItem(TK) || '';
   var BASE = new Map(), MB = { cfg: 'null', govs: 'null', ids: 'null' };
@@ -531,6 +534,8 @@
       if (+r.port) SPORT = +r.port;
       WRITABLE = (r.writable === undefined) ? undefined : r.writable;
       var changed = mergeRemote(r.state);
+      LOADED = true;
+      try { window.__idxReset && window.__idxReset(); } catch (e) { }
       if (changed && full !== false) safeRender();
       if (changed && full === 'poll') {
         setBar('work', 'فيه تحديث جديد من جهاز تاني — اتحدّث على الشاشة');
@@ -608,7 +613,7 @@
     pending: hasPending,
     online: function () { return mode === 'ok' || mode === 'work'; },
 
-    save: function (s) { if (s) S = s; flush(120); },
+    save: function (s) { if (s) S = s; if (!LOADED) return; flush(120); },
     /* 0.36.134: قفل السجل المفتوح للتعديل */
     lock: function (coll, id) { return req('/api/lock', { method: 'POST', body: JSON.stringify({ coll: coll, id: id }) }).catch(function () { return null; }); },
     unlock: function (coll, id) { return req('/api/unlock', { method: 'POST', body: JSON.stringify({ coll: coll, id: id }) }).catch(function () { return null; }); },
@@ -753,7 +758,11 @@
       WRITABLE = (r.writable === undefined) ? undefined : r.writable;
       S = r.state && Object.keys(r.state).length ? r.state : null;
       USERS = { ver: 1, users: r.users || [] };
+      /* 0.36.206: البوتستراب بقى من غير الحالة (noState) — بنجيبها من /api/state
+         بدل ما نعتبرها فاضية ونحفظ حالة افتراضية فوق بيانات السيرفر */
+      if (!S && r.noState) { try { await pull(false); } catch (e) { } }
       setBase(S || {});
+      LOADED = true;
       if (!S) { S = (typeof emptyState === 'function') ? emptyState() : {}; flush(50); }
       if (!localStorage.getItem(DEVK)) {
         try { var d = await req('/api/device', { method: 'POST' }); localStorage.setItem(DEVK, String(d.slot)); } catch (e) {}

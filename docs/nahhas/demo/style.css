@@ -493,10 +493,16 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
   .ptbl.cards .hrow{display:none}
   .ptbl.cards tr{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);margin:0 0 10px;padding:6px 12px}
   .ptbl.cards tr:hover td{background:none}
-  .ptbl.cards td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;
-    padding:7px 0;text-align:right;font-size:.95rem}
+  .ptbl.cards td{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border:0;
+    padding:7px 0;text-align:right;font-size:.95rem;min-width:0;white-space:normal!important;
+    overflow-wrap:anywhere;word-break:break-word}
   .ptbl.cards td+td{border-top:1px solid var(--line)}
-  .ptbl.cards td:before{content:attr(data-l);color:var(--muted);font-weight:700;font-size:.8rem;flex:0 0 auto;min-width:64px}
+  .ptbl.cards td:before{content:attr(data-l);color:var(--muted);font-weight:700;font-size:.8rem;flex:0 1 auto;min-width:56px;max-width:46%;
+    white-space:normal;overflow-wrap:anywhere}
+  /* 0.36.207: قيمة الخانة تلفّ بدل ما تتقطع من اليمين */
+  .ptbl.cards td>*{min-width:0;max-width:100%;flex:1 1 auto;text-align:left;overflow-wrap:anywhere}
+  .ptbl.cards td>b,.ptbl.cards td>span,.ptbl.cards td>small{display:inline-block}
+  .ptbl.cards td input,.ptbl.cards td select,.ptbl.cards td textarea{max-width:100%;min-width:0}
   .ptbl.cards td:empty{display:none}
 }
 
@@ -1544,6 +1550,12 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
   .doc table{page-break-inside:auto}
   .doc tr{page-break-inside:avoid;page-break-after:auto}
   @page{size:A4;margin:12mm}
+  /* 0.36.207: أرقام الفلوس والتواريخ ممنوع تتقسم على سطرين في أي جدول مطبوع */
+  .doc td,.doc th,.inv-tbl td,.inv-tbl th{white-space:nowrap}
+  .doc td.num,.doc th.num,.inv-tbl td.num,.inv-tbl th.num{direction:ltr;unicode-bidi:embed;text-align:left;white-space:nowrap}
+  .doc td[dir=ltr],.inv-tbl td[dir=ltr]{white-space:nowrap}
+  /* عمود التاريخ يتوسّع شوية عشان التاريخ ما يتقطعش */
+  .doc th:first-child,.inv-tbl th:first-child{min-width:74px}
 }
 
 /* 0.36.157: ترويسة الطباعة الموحّدة للشاشات (مخفية على الشاشة) */

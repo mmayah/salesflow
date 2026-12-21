@@ -62,10 +62,28 @@
     } catch (e) {}
     return st;
   }
+  /* 0.36.207: تنضيف بيانات الديمو — حركات مخزون عليها rev:1 (علم إلغاء استلام) والدفتر بيتخطاها،
+     وردود نقدية بدون مرتجع مقابل. الاتنين بيخلوا «فحص الدفاتر» يطلع فروق مش حقيقية. */
+  function _sanitizeDemo(st) {
+    try {
+      (st.moves || []).forEach(function (m) { if (m && m.rev) delete m.rev; });
+      var rid = {};
+      (st.returns || []).forEach(function (r) { if (r) rid[+r.id] = 1; });
+      st.refunds = (st.refunds || []).filter(function (r) { return r && rid[+r.ret]; });
+    } catch (e) {}
+    return st;
+  }
+  try {
+    var _cur = null;
+    try { _cur = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { _cur = null; }
+    if (_cur && Array.isArray(_cur.patients) && _cur.patients.length) {
+      _sanitizeDemo(_cur); localStorage.setItem(K, JSON.stringify(_cur));
+    }
+  } catch (e) {}
   if (refDate && D.state) _freshPats(D.state);
   window.__nhDemoLoad = function () {
     try {
-      localStorage.setItem(K, JSON.stringify(refDate ? _shield(_freshPats(D.state)) : D.state));
+      localStorage.setItem(K, JSON.stringify(_sanitizeDemo(refDate ? _shield(_freshPats(D.state)) : D.state)));
       localStorage.setItem(UK, JSON.stringify({ ver: 1, users: D.users }));
       /* 0.199: الدخول الافتراضي في الديمو دور محدود (استقبال) — المدير بيجي بلينك */
       var _lim = (D.users || []).filter(function (x) { return x.role === 'reception' && !x.disabled })[0]

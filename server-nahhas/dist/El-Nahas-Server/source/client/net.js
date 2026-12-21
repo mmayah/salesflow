@@ -535,6 +535,7 @@
       WRITABLE = (r.writable === undefined) ? undefined : r.writable;
       var changed = mergeRemote(r.state);
       LOADED = true;
+      try { window.__idxReset && window.__idxReset(); } catch (e) { }
       if (changed && full !== false) safeRender();
       if (changed && full === 'poll') {
         setBar('work', 'فيه تحديث جديد من جهاز تاني — اتحدّث على الشاشة');
