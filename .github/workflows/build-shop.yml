@@ -46,13 +46,13 @@ jobs:
             '[Setup]',
             'AppName=Shop',
             'AppPublisher=Selection',
-            'AppVersion=1.4.0',
-            'AppVerName=Shop 1.4.0',
+            'AppVersion=1.5.0',
+            'AppVerName=Shop 1.5.0',
             'DefaultDirName={localappdata}\Shop',
             'DefaultGroupName=Shop',
             'PrivilegesRequired=lowest',
             'OutputDir=dist',
-            'OutputBaseFilename=Shop-Setup-1.4.0',
+            'OutputBaseFilename=Shop-Setup-1.5.0',
             'Compression=lzma2',
             'SolidCompression=yes',
             'WizardStyle=modern',
@@ -77,7 +77,7 @@ jobs:
         run: |
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
-          Start-Process -FilePath "dist\Shop-Setup-1.4.0.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          Start-Process -FilePath "dist\Shop-Setup-1.5.0.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
           Start-Sleep -Seconds 2
           "app.html installed: " + (Test-Path "$env:LOCALAPPDATA\Shop\app.html")
           "uninstaller: " + (Test-Path "$env:LOCALAPPDATA\Shop\unins000.exe")
@@ -124,9 +124,9 @@ jobs:
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: shop-v1.4.0
-          name: Shop 1.4.0
-          body: "Windows installer for the offline shop program (v1.4.0)."
+          tag_name: shop-v1.5.0
+          name: Shop 1.5.0
+          body: "Windows installer for the offline shop program (v1.5.0)."
           files: |
-            dist/Shop-Setup-1.4.0.exe
+            dist/Shop-Setup-1.5.0.exe
             screenshot.png
