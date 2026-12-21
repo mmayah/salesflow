@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.219';
+const APP_VER='0.36.220';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -370,8 +370,12 @@ let TXBASE=null;
 const txSig=()=>{try{ledger(store());return (NHLEDGER_BAD||[]).map(b=>b.src+'|'+b.why).sort().join('~')}catch(e){return ''}};
 const save=s=>{
  try{window.__idxReset&&window.__idxReset()}catch(e){}
- /* 0.36.93: حساب المطور للقراءة بس — مش بيكتب أي بيانات مستشفى */
- try{const _cu=curUser();if(_cu&&_cu.role==='dev')return true}catch(e){}
+ /* 0.36.220: حساب المطور بقى بيحفظ عادي — كان بيرجع «نجح» من غير ما يكتب حاجة،
+    فمحمد (mm) كان بيشوف «تم الحفظ» والتغيير مش بيتسجل. أي حفظ من mm بيتسجل في التدقيق. */
+ try{const _cu=curUser();if(_cu&&_cu.role==='dev'&&!impPrevRole()){
+   if(!Array.isArray(s.audit))s.audit=[];
+   if(AUD_PEND.length===0)AUD_PEND.push({at:new Date().toISOString(),action:'edit',entity:'حفظ بحساب المطور',ref:0,detail:'',by:_cu.u||'mm'});
+ }}catch(e){}
  /* 0.36.218: معاينة الدور للعرض بس — مفيش أي حفظ أثناء المعاينة */
  try{if(impPrevRole()){toast('معاينة دور — للعرض بس، مفيش حفظ');return true}}catch(e){}
  try{
@@ -654,8 +658,13 @@ const THEMES={
  teal:{label:'تركواز',brand:'#0b3c49',brand2:'#12617a',accent:'#5fd0c4',ink:'#0b3c49',bg:'#ecf6f8',surface2:'#f4fbfc',text:'#12262d',muted:'#4f6b74',line:'#cbe2e8',darkBg:'#08191f',darkSurface:'#0f2630',darkSurface2:'#14323e'},
  coffee:{label:'قهوة',brand:'#4a2c1d',brand2:'#6b4226',accent:'#d9a05b',ink:'#2b1a10',bg:'#f7f1e8',surface2:'#fbf6ef',text:'#2b2118',muted:'#6f6257',line:'#e2d6c5',darkBg:'#1a1310',darkSurface:'#241a15',darkSurface2:'#2e211a'},
  plum:{label:'بنفسجي',brand:'#2f1b46',brand2:'#4a2b6b',accent:'#e0b64a',ink:'#2f1b46',bg:'#f4eff9',surface2:'#faf7fd',text:'#241a33',muted:'#6b5c80',line:'#ded3ec',darkBg:'#150f1f',darkSurface:'#1f1729',darkSurface2:'#2a2036'}};
+/* 0.36.220: فصل الشكل عن المستشفى — اللون والخط والحجم والوضع والكثافة إعدادات الجهاز (localStorage)،
+   والباقي (اسم المستشفى/اللوجو/العنوان/التليفون/الأسعار/الأقسام/المستخدمين/الفاتورة/الدرع) عام في القاعدة. */
+const UIDEV_KEY='nh.ui.dev';
+function uiDevGet(){try{return JSON.parse(localStorage.getItem(UIDEV_KEY)||'{}')||{}}catch(e){return {}}}
+function uiDevSet(o){try{localStorage.setItem(UIDEV_KEY,JSON.stringify(o||{}))}catch(e){}}
 function uiGet(){let s=NH.state();
- const u=(s&&s.cfg&&s.cfg.ui)||{};return Object.assign({},UI_DEF,u)}
+ const u=(s&&s.cfg&&s.cfg.ui)||{};return Object.assign({},UI_DEF,u,uiDevGet())}
 /* 0.36.93: صفحة المطور بهوية GAMA SOLUTIONS — اسم المستشفى مش بيظهر فيها */
 function brandMode(on){try{
  const b=document.getElementById('brand'),lg=document.querySelector('.blogo'),sm=document.querySelector('.btxt small'),fi=document.querySelector('link[rel="icon"]'),who=document.querySelector('.who');
@@ -8731,6 +8740,29 @@ function nhOvOpen(){try{if(document.querySelector('.swal2-container'))return 'sw
  return document.body.classList.contains('drawer-open')?'drawer':''}
 function nhCloseOv(){try{if(document.querySelector('.swal2-container')&&window.Swal&&Swal.close){Swal.close();return}}catch(e){}
  try{if(window.drClose)drClose()}catch(e){}}
+/* 0.36.220: في معاينة الدور الحقول مقفولة — وأي محاولة تعديل تطلع رسالة واضحة */
+(function(){try{
+ document.addEventListener('pointerdown',function(e){
+  try{
+   if(!impPrevRole())return;
+   const t=e.target;
+   if(t&&t.closest&&t.closest('input,select,textarea')){
+    e.preventDefault();
+    toast('أنت في معاينة دور — التعديلات مش بتتحفظ');
+   }
+  }catch(_){}
+ },true);
+ window.addEventListener('beforeunload',function(e){
+  try{if(window.__dirtyForm){e.preventDefault();e.returnValue='فيه تغييرات مش متحفظة'}}catch(_){}
+ });
+ document.addEventListener('input',function(e){
+  try{if(e.target&&e.target.closest&&e.target.closest('#app form'))window.__dirtyForm=true}catch(_){}
+ },true);
+}catch(e){}})();
+document.addEventListener('keydown',function(e){
+ try{if((e.ctrlKey||e.metaKey)&&String(e.key||'').toLowerCase()==='s'){e.preventDefault();
+  if(String(route||'').indexOf('settings')===0){cfgSave()}}}catch(_){}
+},true);
 function go(r){if(PD){const _pp=String(PD.pid);PD=null;
  /* 0.36.147: أي إجراء اتعمل من درج ملف المريض يرجّع لنفس الملف */
  if(/^(patacc|patient|or|adm|inv|prepay|rx|chg)-/.test(String(r))||['inpatient','or','queue','invoices','orders','pharmacy'].indexOf(String(r))>=0)r='patient-'+_pp;}
@@ -9532,7 +9564,8 @@ function VPatients(){const s=store();
  /* 0.36.134: الدكتور يرى مرضاه فقط في القائمة؛ والبحث بيجيب أي مريض ببيانات أساسية */
  const _docOnly=!!curDocId();
  /* 0.36.216: ترتيب الأسماء بـ Intl.Collator + كاش — localeCompare لكل مقارنة كان بياخد ثواني على 3000 مريض */
- const list=(function(){
+ /* 0.36.220: كانت const وبعدها بتتفلتر بإعادة إسناد → Assignment to constant variable عند أي فلتر */
+ let list=(function(){
   const key=s.patients.length+'|'+(s.patients.length?s.patients[s.patients.length-1].id:0);
   if(__patSort.key===key&&__patSort.arr)return __patSort.arr.slice();
   const arr=s.patients.slice().sort((a,b)=>__arColl.compare(String(a.name||''),String(b.name||'')));
@@ -9566,7 +9599,7 @@ function VPatients(){const s=store();
     +(_ctE?'<span class="cs over"><b>'+_ctE+'</b> منتهية</span>':'')+'</div>':'')
   +'<div class=mtop>'+(canAct('patientEdit')?'<button class=add onclick="go(\'patient-new\')">➕ مريض جديد</button>':'')+'</div>';
  h+='<div class=filters><input placeholder="🔍 بحث بالاسم أو التليفون أو رقم الملف أو رقم العضوية" value="'+esc(patQ)+'" oninput="patSearch(this.value)">'
-  +'<button class="add sm '+(patSubsOnly?'on2':'grey')+'" onclick="patToggleSubs()" title="'+(patSubsOnly?'مفعّل — بيعرض المشتركين بس':'مقفول — بيعرض كل المرضى')+'">🎫 '
+  +'<button class="add sm '+(patSubsOnly?'on2':'grey')+'" onclick="patToggleSubs()" title="'+(patSubsOnly?'مفعّل — بيعرض المشتركين بس':'مش مفعّل — بيعرض كل المرضى (دوس تعرض المشتركين بس)')+'">🎫 '
   +(patSubsOnly?'المشتركين فقط ✓':'المشتركين فقط')+'</button>'
   +'<select onchange="patSetGov(this.value)"><option value="">كل المحافظات</option>'+_govOpts.map(g=>'<option value="'+esc(g)+'" '+(patGov===g?'selected':'')+'>'+esc(g)+'</option>').join('')+'</select>'
   +(patGov?'<select onchange="patSetMarkaz(this.value)"><option value="">كل المراكز</option>'+centers.map(c=>'<option value="'+esc(c)+'" '+(patMarkaz===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select>':'')+'</div>';
@@ -13634,8 +13667,9 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<div class="quick noprint"><button class="add qbtn2 grey" onclick="go(\'audit\')">🕵 سجل التدقيق</button> <button class="add qbtn2 grey" onclick="go(\'lab-tests\')">📋 كتالوج الفحوصات</button></div>'
  +vatPanel(s)
  +depPanel(s)
- +'<h3>🏥 بيانات المستشفى (بتظهر في الفواتير والتقارير)</h3>'
- +'<form class=fcard onsubmit="cfgSave(event)">'
+ +'<h3>🏥 بيانات المستشفى (بتظهر في الفواتير والتقارير) <span style="font-size:12px;background:#e8f5ee;color:#1f8a70;border-radius:6px;padding:2px 8px">عام — لكل الأجهزة</span></h3>'
+ +'<form class=fcard onsubmit="cfgSave(event)" oninput="window.__dirtyForm=true" onchange="window.__dirtyForm=true">'
+ +'<div id=cfgSaved class=hint style="margin-bottom:6px">بعد أي تعديل دوس «حفظ الإعدادات» تحت — أو Ctrl+S</div>'
  +'<label>اسم المستشفى<input name=name value="'+esc(c.name||'')+'" required></label>'
  +'<label>اسم البرنامج (اللي يظهر على الأيقونة وعنوان النافذة)<input name=appName value="'+esc(c.appName||'')+'" placeholder="برنامج المستشفى"></label>'
  +'<label>الاسم الإنجليزي (تحت الاسم في الهيدر والطباعة)<input name=appNameEn value=\"'+esc(c.appNameEn||'')+'\" dir=ltr placeholder=\"EL NAHAS SPECIALIZED HOSPITAL\"></label>'
@@ -13774,17 +13808,50 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
   +'<p class=hint style="margin:8px 0 0">هذا الرقم هو نفسه الموجود في الكود وفي ملف التثبيت و APK. لو الرقم الذي عندك أقدم من آخر إصدار، اضغط «تحديث البرنامج» أو نزّل النسخة الجديدة.</p></div>';
  h+=(window.cloudPanel?cloudPanel():'');
  return h}
-window.cfgSave=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),s=store();
- for(const k of['name','address','phone','landline','cr','tax','footer','appName','appNameEn'])s.cfg[k]=String(f[k]||'').trim();
- s.cfg.invno=Math.max(1,+f.invno||1);s.cfg.fileno=Math.max(1,+f.fileno||1);
+/* 0.36.220: حفظ لحظي للإعدادات — أي تغيير بيتسجل لوحده، وبعلامة «✓ اتحفظ» أو رسالة حمرا لو فشل */
+let __cfgT=null;
+window.cfgAuto=function(f){
+ if(impPrevRole())return toast('أنت في معاينة دور — التعديلات مش بتتحفظ');
+ const b=document.getElementById('cfgSaved');
+ if(b){b.textContent='… بيتحفظ';b.style.color=''}
+ clearTimeout(__cfgT);
+ __cfgT=setTimeout(()=>{try{cfgSaveNow(f)}catch(e){
+   if(b){b.textContent='متحفظش — جرّب تاني ('+((e&&e.message)||'خطأ')+')';b.style.color='#c0392b'}
+   try{warn('متحفظش — جرّب تاني. '+((e&&e.message)||''),'الحفظ')}catch(_){}}},700);
+};
+window.cfgSaveNow=function(f){
+ const s=store();const g=n=>{const el=f.querySelector('[name='+n+']');return el?el.value:undefined};
+ ['name','address','phone','landline','cr','tax','footer','appName','appNameEn'].forEach(k=>{const v=g(k);if(v!==undefined)s.cfg[k]=String(v).trim()});
+ if(g('invno')!==undefined)s.cfg.invno=Math.max(1,+g('invno')||1);
+ if(g('fileno')!==undefined)s.cfg.fileno=Math.max(1,+g('fileno')||1);
  if(window.__logoDraft!=null){s.cfg.logo=window.__logoDraft||'';window.__logoDraft=null}
- save(s);applyBrand();
- AUD('edit','هوية البرنامج',0,'اسم البرنامج: '+(s.cfg.appName||'—')+(s.cfg.logo?' · الشعار اتغير':''));
- /* 0.36.182: الاختصارات على الديسكتوب وStart Menu بتتحدث بالاسم الجديد */
- try{ if(updIsServer()) fetch('/api/brand',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({appName:s.cfg.appName||'',hospital:s.cfg.name||'',logo:!!s.cfg.logo})}).then(r=>r.json()).then(j=>{
-     if(j&&j.ok)toast('الاختصارات اتحدثت بالاسم الجديد');}).catch(()=>{}); }catch(err){}
- toast('تم الحفظ ✅');render()};
+ save(s);try{applyBrand()}catch(e){}
+ const b=document.getElementById('cfgSaved');
+ if(b){b.textContent='✓ اتحفظ';b.style.color='#1f8a70';
+  setTimeout(()=>{const x=document.getElementById('cfgSaved');if(x){x.textContent='الحفظ تلقائي — أي تغيير هنا بيتسجل لوحده';x.style.color=''}},2200)}
+ return true;
+};
+window.cfgSave=async e=>{if(e&&e.preventDefault)e.preventDefault();
+ const form=(e&&e.target&&e.target.querySelector)?e.target:document.querySelector('#app form.fcard');
+ if(impPrevRole())return toast('أنت في معاينة دور — التعديلات مش بتتحفظ');
+ const okk=await ask('هيتم حفظ كل التعديلات اللي في التبويب ده.','حفظ التعديلات؟','حفظ');
+ if(!okk)return;
+ try{
+  let n=0;
+  document.querySelectorAll('#app form.fcard').forEach(f=>{try{if(cfgSaveNow(f)!==false)n++}catch(err){throw err}});
+  if(!n)n=1;
+  window.__dirtyForm=false;
+  const b=document.getElementById('cfgSaved');if(b){b.textContent='تم حفظ الإعدادات ✓';b.style.color='#1f8a70'}
+  toast('تم حفظ الإعدادات ✓');
+  AUD('edit','حفظ الإعدادات',0,'حفظ من تبويب الإعدادات');
+  save(store());
+  render();
+  setTimeout(()=>{try{const x=document.getElementById('cfgSaved');if(x){x.textContent='تم حفظ الإعدادات ✓';x.style.color='#1f8a70'}}catch(_){}},30);
+ }catch(err){
+  const b=document.getElementById('cfgSaved');if(b){b.textContent='متحفظش — '+((err&&err.message)||'جرّب تاني');b.style.color='#c0392b'}
+  try{warn('متحفظش — '+((err&&err.message)||'جرّب تاني')+'\nالقيم اللي كتبتها لسه في الشاشة، مش ضاعت.','الحفظ فشل')}catch(_){}
+ }
+};
 /* الشعار: صورة صغيرة تتخزن مع الإعدادات (حد ٣٠٠ كيلو) */
 window.logoPick=ev=>{const f=(ev.target.files||[])[0];if(!f)return;
  if(f.size>300*1024)return warn('اللوجو لازم يكون أقل من ٣٠٠ كيلوبايت — اضغط الصورة الأول.','اللوجو كبير');
@@ -13976,7 +14043,12 @@ function VRepExp(){const s=store(),m=repMonth;
 
 /* ===== المظهر ===== */
 function VLook(){const u=uiGet();
- return '<div class=lookwrap><div class=look><div>'
+ return '<div class=panel style="background:#f0f7ff;border-color:#2563eb;margin-bottom:10px"><b>🎨 الشكل إعداد خاص بالجهاز ده</b>'
+  +'<div class=hint>اللون والخط والحجم والوضع والكثافة بيتحفظوا على الجهاز ده بس — باقي الأجهزة مش بتتأثر.</div>'
+  +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">'
+  +(isAdmin()?'<button class="add sm" onclick="uiPushAll()">📤 طبّق على كل الأجهزة</button>':'')
+  +'<span id=uiSaved class=hint>اللون والخط والشاشة إعدادات الجهاز ده — مش بتتغير عند الأجهزة التانية</span></div></div>'
+  +'<div class=lookwrap><div class=look><div>'
  +'<div class=lookcard><h4>الخط</h4>'
  +'<div class=lookrow><label>نوع الخط</label><select onchange="uiSet(\'font\',this.value)">'
   +Object.entries(FONTS).map(([k,v])=>'<option value="'+k+'" '+(u.font===k?'selected':'')+'>'+v.label+'</option>').join('')+'</select></div>'
@@ -14003,11 +14075,21 @@ h+='<h3>🧮 إعدادات الحسابات</h3><div class=panel><p class=hint>
  return h}
 window.appReload=async()=>{try{if('caches' in window){const ks=await caches.keys();for(const k of ks)await caches.delete(k)}}catch(e){}
  const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString())};
-window.uiSet=(k,v)=>{const s=store();s.cfg.ui=Object.assign({},uiGet(),{[k]:v});save(s);applyUI(s.cfg.ui);render()};
-window.uiSize=v=>{const s=store();s.cfg.ui=Object.assign({},uiGet(),{size:+v});applyUI(s.cfg.ui);
+window.uiSet=(k,v)=>{const d=uiDevGet();d[k]=v;uiDevSet(d);
+ const u=uiGet();applyUI(u);
+ const b=document.getElementById('uiSaved');if(b){b.textContent='✓ اتحفظ على الجهاز ده';b.style.color='#1f8a70';setTimeout(()=>{const x=document.getElementById('uiSaved');if(x){x.textContent='اللون والخط والشاشة إعدادات الجهاز ده — مش بتتغير عند الأجهزة التانية';x.style.color=''}},2500)}
+ render()};
+/* زرار المدير: يوحّد الشكل على كل الأجهزة (يتخزن في القاعدة) */
+window.uiPushAll=async()=>{if(!isAdmin())return toast('صلاحية مدير');
+ if(impPrevRole())return toast('أنت في معاينة دور — التعديلات مش بتتحفظ');
+ if(!(await ask('هيتم توحيد اللون والخط والحجم على كل الأجهزة المتصلة.','طبّق الشكل على كل الأجهزة؟','طبّق')))return;
+ const s=store();s.cfg.ui=Object.assign({},(s.cfg.ui||{}),uiGet());save(s);
+ AUD('edit','شكل البرنامج',0,'توحيد الشكل على كل الأجهزة');save(s);
+ toast('الشكل بقى موحّد على كل الأجهزة ✅')};
+window.uiSize=v=>{const d=uiDevGet();d.size=+v;uiDevSet(d);applyUI(uiGet());
  const l=document.getElementById('fslbl');if(l)l.textContent=v+'%';
  clearTimeout(window._uit);window._uit=setTimeout(()=>save(s),500)};
-window.uiReset=()=>{const s=store();s.cfg.ui=Object.assign({},UI_DEF);save(s);applyUI(s.cfg.ui);render();toast('رجعت الشكل الافتراضي')};
+window.uiReset=()=>{uiDevSet({});applyUI(uiGet());render();toast('رجعت الشكل الافتراضي على الجهاز ده')};
 
 /* ============================================================
    الأساس ٢: الحسابات والأرباح (0.6.6)
@@ -17914,6 +17996,12 @@ function setTabsBar(active){
   +'<div id=setqres class=setqres></div>'
   +'<div class=setquick><button class="add sm grey" onclick="go(\'settings-all\')">عرض كل الإعدادات في صفحة واحدة</button></div>';
 }
+/* 0.36.220: زرار «حفظ الإعدادات» ثابت تحت في كل تبويب — مش لازم ينزل لآخر الصفحة */
+function settingsSaveBar(){
+ if(impPrevRole())return '<div class=savebar><span class=hint>أنت في معاينة دور — التعديلات مش بتتحفظ</span></div>';
+ return '<div class=savebar><button class="add" onclick="cfgSave()">💾 حفظ الإعدادات</button>'
+  +'<span id=cfgSaved class=hint>بعد أي تعديل دوس «حفظ الإعدادات» — أو Ctrl+S</span></div>';
+}
 function VSettingsSection(key){
   setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
   const cat=SET_CATS.find(c=>c.k===key);
@@ -17928,7 +18016,7 @@ function VSettingsSection(key){
    if(!isDevU()){_all=String(_all).split(/(?=<h3>)/).filter(ch=>{const t=setTitleOf(ch);return !(ch.trim()&&isSensitiveTitle(t))}).join('')}
    return bar+'<div class=setall>'+_all+'</div>'}
   const parts=(setChunks()[key]||[]);
-  return bar+_extra+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد إعدادات في القسم ده.</p></div>')+_devLast;
+  return bar+_extra+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد إعدادات في القسم ده.</p></div>')+_devLast+settingsSaveBar();
 }
 
 /* ============================================================
