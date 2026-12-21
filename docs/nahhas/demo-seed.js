@@ -145,8 +145,21 @@
       var cur2 = null; try { cur2 = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
       var has = !!(cur2 && Array.isArray(cur2.patients) && cur2.patients.length > 0);
       if (has && !window.confirm('فيه بيانات موجودة بالفعل. تحميل البيانات التجريبية هيستبدلها. تكمل؟')) return;
-      if (window.__nhDemoLoad()) location.reload();
-      else alert('مش قادر أحفظ البيانات — مساحة المتصفح ممكن تكون مليانة.');
+      /* 0.36.216: تغذية راجعة — الزر بيتقفل ويقول بيحمّل، وبعدها رسالة نجاح أو سبب الفشل */
+      bl.disabled = true; bl.style.opacity = '0.7'; bl.textContent = 'بيحمّل البيانات التجريبية...';
+      setTimeout(function () {
+        try {
+          var ok = window.__nhDemoLoad();
+          if (ok) { bl.textContent = 'تم التحميل — بيفتح البرنامج...'; setTimeout(function () { location.reload(); }, 300); }
+          else {
+            bl.disabled = false; bl.style.opacity = ''; bl.textContent = 'حمّل البيانات التجريبية';
+            alert('مش قادر أحفظ البيانات التجريبية.\nالسبب الغالب: مساحة المتصفح مليانة.\nجرّب تمسح بيانات الموقع من إعدادات المتصفح وبعدها اضغط الزر تاني.');
+          }
+        } catch (e) {
+          bl.disabled = false; bl.style.opacity = ''; bl.textContent = 'حمّل البيانات التجريبية';
+          alert('حصل خطأ أثناء تحميل البيانات التجريبية: ' + (e && e.message ? e.message : e));
+        }
+      }, 60);
     };
     /* 0.36.199: مسح البيانات التجريبية من الإعدادات */
     window.__nhDemoReset = function () {

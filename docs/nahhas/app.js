@@ -16807,16 +16807,16 @@ function tickAuto(s,u){
  const c=tickCfg(s);if(!isAdmin())return [];
  const out=[],lim=Date.now()-24*3600*1000;
  const push=(k,t,at)=>{if(at&&at<lim)return;out.push({k:k,t:t,at:at||0})};
- if(c.auto.patients)(s.patients||[]).slice(-8).forEach(p=>push('patient','تسجيل مريض: '+(p.name||'')+(p.no?' — ملف '+p.no:''),tickMs(p.created)));
+ /* 0.36.216: الشريط ما يعرضش أسماء مرضى ولا أرقام ملفات ولا مبالغ — أي حد بيشوف الشاشة */
+ if(c.auto.patients)(s.patients||[]).slice(-8).forEach(p=>push('patient','تسجيل مريض جديد',tickMs(p.created)));
  if(c.auto.invoices)(s.invoices||[]).slice(-8).forEach(v=>{
-  const p=pat(s,v.patient)||{};push('invoice','فاتورة '+(v.no||'')+' — '+(p.name||'')+' — '+num(invTotal(v))+' ج',tickMs(v.created))});
+  push('invoice','فاتورة جديدة'+(v.no?' — '+v.no:''),tickMs(v.created))});
  if(c.auto.dispense)(s.moves||[]).filter(m=>m.type==='out'&&m.patient).slice(-8).forEach(m=>{
-  const p=pat(s,m.patient)||{},it=item(s,m.item)||{};
+  const it=item(s,m.item)||{};
   const at=m.at?new Date(TODAY()+'T'+String(m.at).slice(0,5)+':00').getTime():tickMs(m.date);
-  push('dispense','صرف دواء: '+(it.name||'')+' × '+num(m.qty)+' — '+(p.name||''),at)});
+  push('dispense','صرف دواء — '+(it.name||'')+' × '+num(m.qty),at)});
  if(c.auto.crit)(s.orders||[]).filter(o=>o.crit&&!o.critAck).slice(-6).forEach(o=>{
-  const p=pat(s,o.patient)||{};
-  push('crit','نتيجة حرجة — '+(p.name||'')+' — طلب '+(o.no||o.id),o.critAt?Date.now():0)});
+  push('crit','نتيجة حرجة تحتاج مراجعة — طلب '+(o.no||o.id),o.critAt?Date.now():0)});
  if(c.auto.login)(s.audit||[]).filter(a=>a.action==='login'||a.action==='logout').slice(-6).forEach(a=>{
   push(a.action==='login'?'login':'logout',(a.action==='login'?'دخول ':'خروج ')+(a.name||a.u||''),a.at?new Date(a.at).getTime():0)});
  return out.sort((a,b)=>b.at-a.at).slice(0,12).map(x=>({k:x.k,t:x.t+(x.at?' ('+tickAgo(x.at)+')':''),at:x.at}))}
