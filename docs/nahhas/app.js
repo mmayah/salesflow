@@ -2312,6 +2312,12 @@ function VDocAccount(id){
  h+='<div class=quick noprint docaccf"><label class=fl>من<input type=date value="'+esc(f.from)+'" onchange="docAccSet(\'from\',this.value)"></label>'
   +'<label class=fl>إلى<input type=date value="'+esc(f.to)+'" onchange="docAccSet(\'to\',this.value)"></label>'
   +'<button class="add sm grey" onclick="docAccSet(\'from\',\'\');docAccSet(\'to\',\'\')">كل الفترات</button></div>';
+ /* 0.36.217: كشف الدكتور لازم يوضّح الكشوف ونصيبه، والفرق بين اللي اتحصّل في المستشفى واللي اتحصّل برة */
+ const _pr=(docProdRows(s,+id,f.from,f.to)[0]||{count:0,total:0,docShare:0});
+ const _dir=docDirect(s,+id);
+ h+='<div class=cards><div class=card><small>كشوف العيادات في الفترة</small><b>'+_pr.count+'</b></div>'
+  +'<div class=card><small>نصيبه من الكشوف</small><b>'+num(_pr.docShare)+'</b></div>'
+  +'<div class=card><small>اتحصّل برة المستشفى (من المريض)</small><b>'+num(_dir.amt)+'</b>'+(_dir.count?'<small class=hint>'+_dir.count+' حالة — مش على حساب المستشفى</small>':'')+'</div></div>';
  h+='<div class=cards><div class=card><small>دائن (له)</small><b>'+num(totalIn)+'</b></div>'
   +'<div class=card><small>مدين (عليه)</small><b>'+num(totalOut)+'</b></div>'
   +'<div class=card><small>الرصيد</small><b style="color:'+(bal>=0?'#1F7A3F':'#B42318')+'">'+num(Math.abs(bal))+' '+(bal>=0?'له':'عليه')+'</b></div></div>';
