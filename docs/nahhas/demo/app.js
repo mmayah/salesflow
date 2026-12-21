@@ -1036,16 +1036,50 @@ const impBar=()=>{const pr=impPrevRole();
  return '<div class=impbar><b>👁 أنت داخل بصلاحية: '+esc(x.name||x.u)+'</b><span class=imp-sep>—</span>'
   +'<span class=imp-role>'+esc(ROLE_LABEL(x.role))+'</span>'
   +'<button class=add onclick="impBack()">↩ ارجع لحسابك</button></div>'};
+/* 0.36.219: كل دور يتفتح ويوريك تبويباته وشاشاته — اللي مش شايفه باهت ومشطوب، ومقارنة دورين جنب بعض */
+const _pgLbl=k=>{try{const d=PAGE_DEF.find(x=>x[0]===k);return (d&&d[1])||TABS[k]||k}catch(e){return k}};
+const _roleSees=(rk,pg)=>(rk==='admin')?true:!!(ROLES[rk]&&(ROLES[rk].pages||[]).indexOf(pg)>=0);
+window.impToggle=rk=>{window.__impOpen=(window.__impOpen===rk?'':rk);window.__impCmp=null;render()};
+window.impCmpOn=()=>{window.__impCmp={a:'reception',b:'doctor'};window.__impOpen='';render()};
+window.impCmpSet=(side,v)=>{window.__impCmp=window.__impCmp||{a:'reception',b:'doctor'};window.__impCmp[side]=v;render()};
+window.impCmpOff=()=>{window.__impCmp=null;render()};
+function _roleTabsHTML(rk){
+ let h='<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px">';
+ for(const g of GROUPS){
+  const on=g.items.filter(p=>_roleSees(rk,p)).length;
+  h+='<div style="flex:1 1 240px;min-width:210px;border:1px solid color-mix(in srgb,var(--brand) 18%,transparent);border-radius:10px;padding:8px 10px">'
+   +'<b style="font-size:13px">'+esc(g.t)+'</b> <small class=hint>'+on+'/'+g.items.length+'</small><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px">'
+   +g.items.map(p=>{const ok=_roleSees(rk,p);
+     return '<span style="font-size:12px;padding:2px 7px;border-radius:7px;white-space:nowrap;'+(ok?'background:color-mix(in srgb,var(--brand) 14%,transparent)':'opacity:.42;text-decoration:line-through')+'">'+(ok?'✓ ':'✗ ')+esc(_pgLbl(p))+'</span>'}).join('')
+   +'</div></div>';
+ }
+ return h+'</div>';
+}
 function impPanel(){
  if(!isDevU()&&!impState()&&!impPrevRole())return '';
- const pr=impPrevRole();
- /* 0.36.218: كل أدوار المستشفى من ROLES نفسها — من غير حسابات ولا باسورد */
- const keys=Object.keys(ROLES).filter(k=>k!=='dev'&&k!=='user');
- return '<div class=panel id=imp-panel><b>🎭 معاينة دور (صلاحيات وشاشات كل دور)</b>'
-  +'<p class=hint>دوس على أي دور → البرنامج يفتح بنفس شاشات وصلاحيات الدور ده للمعاينة. مفيش حسابات تجريبية ومفيش باسورد، ومفيش حفظ — دي معاينة بس والشريط فوق فيه زرار رجوع لحسابك.</p>'
+ const pr=impPrevRole(), keys=Object.keys(ROLES).filter(k=>k!=='dev'&&k!=='user');
+ const open=window.__impOpen||'', cmp=window.__impCmp||null;
+ let h='<div class=panel id=imp-panel><b>🎭 أدوار المستشفى — افتح الدور تشوف تبويباته وشاشاته</b>'
+  +'<p class=hint>دوس على أي دور يفتح تبويباته وشاشاته: اللي شايفها بعلامة ✓، واللي مش شايفها باهت ومشطوب. «جرّب الدور» يفتح البرنامج بصلاحياته للمعاينة — من غير حساب ولا باسورد ومن غير حفظ.</p>'
   +'<div class=impgrid style="display:flex;flex-wrap:wrap;gap:8px">'+keys.map(k=>{const r=ROLES[k];
-     return '<button class="imp-btn" style="min-width:132px;height:auto;line-height:1.5;padding:6px 10px"'+(pr===k?' on':'')+'" onclick="impPreview(\''+k+'\')"><b>'+esc(r.label||k)+'</b><small style="display:block;font-size:11px;opacity:.75;margin-top:2px">'+(k==='admin'?'كل الشاشات':((r.pages||[]).length)+' شاشة')+' · '+((r.acts||[]).length)+' صلاحية</small></button>'}).join('')+'</div>'
-  +(pr?'<button class="add" onclick="impPrevBack()">↩ ارجع لحسابك</button>':'')+'</div>'}
+    return '<button class="imp-btn" style="min-width:132px;height:auto;line-height:1.5;padding:6px 10px'+(open===k?';outline:2px solid var(--brand)':'')+'" onclick="impToggle(\''+k+'\')"><b>'+esc(r.label||k)+'</b><small style="display:block;font-size:11px;opacity:.75;margin-top:2px">'+(k==='admin'?'كل الشاشات':((r.pages||[]).length)+' شاشة')+' · '+((r.acts||[]).length)+' صلاحية</small></button>'}).join('')+'</div>'
+  +'<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'
+  +(cmp?'<button class="add sm grey" onclick="impCmpOff()">✕ إلغاء المقارنة</button>':'<button class="add sm grey" onclick="impCmpOn()">⇄ مقارنة دورين</button>')
+  +(pr?'<button class="add sm" onclick="impPrevBack()">↩ ارجع لحسابك</button>':'')+'</div>';
+ if(cmp){
+  const sel=side=>'<select onchange="impCmpSet(\''+side+'\',this.value)">'+keys.map(k=>'<option value="'+k+'"'+(cmp[side]===k?' selected':'')+'>'+esc(ROLES[k].label||k)+'</option>').join('')+'</select>';
+  h+='<div style="margin-top:10px;display:flex;gap:12px;flex-wrap:wrap">'
+   +'<div style="flex:1 1 300px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+sel('a')+'<button class="add sm" onclick="impPreview(\''+cmp.a+'\')">جرّب الدور</button></div>'+_roleTabsHTML(cmp.a)+'</div>'
+   +'<div style="flex:1 1 300px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+sel('b')+'<button class="add sm" onclick="impPreview(\''+cmp.b+'\')">جرّب الدور</button></div>'+_roleTabsHTML(cmp.b)+'</div>'
+   +'</div>';
+ } else if(open){
+  h+='<div style="margin-top:10px;border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);border-radius:12px;padding:10px">'
+   +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(ROLES[open].label||open)+'</b><span class=hint>'+((open==='admin')?'كل الشاشات':((ROLES[open].pages||[]).length+' شاشة'))+'</span>'
+   +'<button class="add sm" style="margin-inline-start:auto" onclick="impPreview(\''+open+'\')">جرّب الدور</button></div>'
+   +_roleTabsHTML(open)+'</div>';
+ }
+ return h+'</div>';
+}
 /* 0.36.216: التحديث متاح لأي حساب فتح صفحة المطور بالكود السري (الكود نفسه هو السر) */
 const canUpd=()=>{try{return isDevU()||nhDevOn()}catch(e){return false}};
 function need(a){if(canAct(a))return true;toast('ليست لديك صلاحية لك بالإجراء ده');return false}
