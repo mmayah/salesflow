@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.222';
+const APP_VER='0.36.223';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -8882,7 +8882,7 @@ function render(){
   +'<span class=whon>'+esc(u.name||u.u)+'</span>'
   +'<b class=whorole>'+esc(u.role==='dev'?GAMA_NAME:(u.role==='admin'?'مدير النظام':((ROLES[u.role]&&ROLES[u.role].label)||u.role||'')))+'</b></span>'
   /* 0.200: كل زرار في الشريط له اسم واضح لقارئ الشاشة */
-  +((!window.NH||typeof NH.isAdmin!=='function'||NH.isAdmin())?'<button class="bell" onclick="quickBackup()" title="نسخة احتياطية على جهازك" aria-label="نسخة احتياطية على جهازك">💾</button>':'')
+  +((window.NH&&typeof NH.isAdmin==='function'&&NH.isAdmin())?'<button class="bell" onclick="quickBackup()" title="نسخة احتياطية على جهازك" aria-label="نسخة احتياطية على جهازك">💾</button>':'')
   +'<button class="bell hblog" onclick="logout()" title="خروج / تبديل مستخدم" aria-label="خروج أو تبديل مستخدم">'+ICO.out+'</button>'
   +'<button class="bell" onclick="qkOpen()" title="بحث سريع (Ctrl+K)" aria-label="بحث سريع">🔎</button>'
   +'<button class="bell gd-hbtn" onclick="showGuide()" title="دليل الشاشة" aria-label="دليل الشاشة">؟</button>';
@@ -8906,7 +8906,7 @@ function render(){
   +groupsOn().map(x=>'<button class="dr-item '+(x.items.indexOf(pageOf(route))>=0?'on':'')+'" onclick="drGo(\'g-'+x.g.k+'\')">'+ICO[x.g.ic]+'<span>'+esc(x.g.t)+'</span></button>'
     +'<div class=dr-subitems>'+x.items.map(k=>'<button class="dr-sub '+(pageOf(route)===k?'on':'')+'" onclick="drGo(\''+k+'\')"><span>'+esc(TABS[k]||k)+'</span></button>').join('')+'</div>').join('')
   +(canPage('settings')?'<button class="dr-item '+(pageOf(route)==='settings'?'on':'')+'" onclick="drGo(\'settings\')">'+ICO.gear+'<span>الإعدادات</span></button>':'')+'</div>'
-  +((!window.NH||typeof NH.isAdmin!=='function'||NH.isAdmin())?'<button class="dr-item" onclick="drClose();quickBackup()"><span>💾 نسخة احتياطية على جهازي</span></button>':'')
+  +((window.NH&&typeof NH.isAdmin==='function'&&NH.isAdmin())?'<button class="dr-item" onclick="drClose();quickBackup()"><span>💾 نسخة احتياطية على جهازي</span></button>':'')
   +'<button class="dr-item dr-out" onclick="logout()">'+ICO.out+'<span>خروج / تبديل مستخدم</span></button>';}
  try{renderTick()}catch(e){}
  const _bn=document.getElementById('bnav');

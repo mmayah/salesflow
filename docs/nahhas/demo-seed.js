@@ -173,7 +173,9 @@
     var rl = document.createElement('select');
     rl.setAttribute('aria-label', 'اختيار الدور التجريبي');
     rl.style.cssText = 'font:inherit;background:#fff;color:#7A4B00;border:1px solid #E9C46A;border-radius:8px;padding:6px 8px;min-height:40px';
-    var ROLES = [['reception', 'استقبال'], ['admin', 'مدير'], ['doctor', 'طبيب'], ['nurse', 'تمريض'], ['cashier', 'محاسب']];
+    /* 0.36.223: كل أدوار المستشفى في قائمة الدور التجريبي — كانت ناقصة معمل/صيدلي/أشعة */
+    var ROLES = [['reception', 'استقبال'], ['admin', 'مدير'], ['doctor', 'طبيب'], ['nurse', 'تمريض'], ['cashier', 'محاسب'],
+      ['pharmacist', 'صيدلي'], ['lab', 'معمل'], ['radiology', 'أشعة']];
     var usAll = []; try { usAll = (JSON.parse(localStorage.getItem(UK) || '{}').users) || []; } catch (e) {}
     var curRole = ''; try { var _cs = JSON.parse(localStorage.getItem(SK) || '{}'); var _cu = usAll.filter(function (x) { return x.u === _cs.u })[0]; curRole = _cu ? _cu.role : ''; } catch (e) {}
     ROLES.forEach(function (r) {
