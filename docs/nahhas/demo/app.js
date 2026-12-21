@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.211';
+const APP_VER='0.36.212';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -832,9 +832,21 @@ function patOfDoc(s,pid){
 function patsVisible(s){const list=(s.patients||[]).filter(p=>!p.deleted);
  if(!curDocId())return list;
  return list.filter(p=>patOfDoc(s,p.id));}
+/* 0.36.212: باب المطور السري — مفيش أي زر ظاهر. الكود الافتراضي gama2026
+   بيتكتب في البحث السريع (Ctrl+K) أو في عنوان الصفحة #gama2026، وبيتحفظ مشفّر في cfg.devCode */
+const NH_DEV_HASH0='d1c09a8716896d54dfd6e171be4294b1d2fb41c76eba447085b7bc950cd911de';
+const nhDevHash=()=>{try{const h=(store().cfg||{}).devCode;return h?String(h):NH_DEV_HASH0}catch(e){return NH_DEV_HASH0}};
+const nhDevOn=()=>{try{return sessionStorage.getItem('nh.dev')==='1'}catch(e){return false}};
+const nhDevSet=on=>{try{if(on)sessionStorage.setItem('nh.dev','1');else sessionStorage.removeItem('nh.dev')}catch(e){}};
+const sha256hex=async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t)));
+ return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')};
+async function nhDevTry(code){try{const h=await sha256hex(String(code||'').trim());
+ if(h!==nhDevHash())return false;nhDevSet(true);try{qkClose()}catch(e){}
+ toast('باب المطور اتفتح');go('devset');return true}catch(e){return false}}
+window.nhDevTry=nhDevTry;window.nhDevOff=()=>{nhDevSet(false);toast('باب المطور اتقفل');go('today')};
 function canPage(p){const u=curUser();if(!u)return false;
  /* 0.36.93: صفحة إعدادات المطور (GAMA SOLUTIONS) لحساب المطور بس — مش للمدير ولا أي دور تاني */
- if(p==='devset')return u.role==='dev';   /* 0.36.100: صفحة المطور للمطور بس — المدير مش بيشوفها */
+ if(p==='devset')return u.role==='dev'||!!u.dev||nhDevOn();   /* 0.36.212: باب سري بكود */
  if(!modPageOn(p))return false;
  const par=PAGE_PARENT[p];if(par&&!modPageOn(par))return false;
  if(u.role==='admin'||u.role==='dev')return true;
@@ -955,6 +967,8 @@ function renderSetup(msg){const nav=document.getElementById('nav');if(nav)nav.in
   saveUsers(us);setSession(un);route='today';render();toast('تم حساب المدير')}}
 
 function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup();
+ /* 0.36.212: #gama2026 بيفتح باب المطور */
+ try{const _h=String(location.hash||'').replace(/^#/,'');if(_h==='gama2026'){nhDevTry('gama2026');history.replaceState(null,'',location.pathname);}}catch(e){}
  const u=curUser();if(!u){
   if(isTrialWeb()){try{if(localStorage.getItem('nh.quick')==='1'){
     const a=us.users.find(x=>x.role==='admin'&&!x.disabled);
@@ -8290,7 +8304,9 @@ window.qkOpen=()=>{
 window.qkClose=()=>{const el=document.getElementById('qk');if(el){el.className='';el.innerHTML=''}};
 window.qkRun=q=>{
  const out=document.getElementById('qk-r');if(!out)return;
- const t=String(q||'').trim().toLowerCase();
+ const _raw=String(q||'').trim();
+ if(_raw.length>=4){try{nhDevTry(_raw)}catch(e){}}   /* 0.36.212: الكود السري في البحث */
+ const t=_raw.toLowerCase();
  const rows=[],scRows=[];
  /* 0.36.184: الفهرس بيعرض كل الشاشات، والبحث بيلاقي أي جزء من اسم الشاشة أو وصفها أو مفتاحها */
  const allScr=!t||'شاشات'.indexOf(t)>=0||'فهرس'.indexOf(t)>=0||'الشاشات'.indexOf(t)>=0;

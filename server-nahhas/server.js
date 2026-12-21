@@ -3036,6 +3036,27 @@ function devBoot() {
 }
 
 
+/* 0.36.212: حسابان تلقائيان أول تشغيل — مدير المستشفى m/m وحساب المطور mm/mm.
+   مفيش أي خطوة يدوية، وبيتعملوا مرة واحدة بس (meta.autoAccounts). */
+function autoAccounts() {
+  try {
+    if (metaGet('autoAccounts')) return;
+    const mk = (un, pw, name, role) => {
+      if (st('SELECT 1 x FROM users WHERE u=?').get(un)) return;
+      const salt = crypto.randomBytes(16).toString('hex');
+      const rec = { u: un, name: name, role: role, salt: salt, hash: pbk(pw, salt), disabled: false,
+        perm: role === 'dev' ? { pages: ['devset'], acts: [] } : { pages: [], acts: [] }, created: nowISO() };
+      st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run(un, JSON.stringify(rec));
+      log('auto account: ' + un + ' (' + role + ')');
+    };
+    mk('m', 'm', 'مدير المستشفى', 'admin');
+    mk('mm', 'mm', 'GAMA SOLUTIONS', 'dev');
+    metaSet('autoAccounts', 1);
+    try { fs.writeFileSync(path.join(DATA, 'accounts.txt'),
+      'm / m   = admin (hospital manager)\nmm / mm = developer (dev page)\nChange both passwords before real use.\n', 'utf8'); } catch (_) {}
+  } catch (e) { log('auto accounts: ' + e.message); }
+}
+
 /* 0.36.210: إعادة ضبط حساب المدير من سطر الأوامر — الحل لما محمد يقفل نفسه برّه البرنامج
    الاستخدام:  دبل كليك على reset-admin.bat   (أسهل طريقة)
    أو:  node server.js --reset-admin ["كلمة السر"]   (الافتراضي Nahas@2026) */
@@ -3057,9 +3078,10 @@ function adminResetBoot() {
     const old = ex ? JSON.parse(ex.json) : null;
     const salt = crypto.randomBytes(16).toString('hex');
     const rec = Object.assign({}, old || {}, {
-      u: un, name: (old && old.name) || 'مدير المستشفى', role: 'admin',
+      u: un, name: isQ ? 'GAMA SOLUTIONS' : ((old && old.name) || 'مدير المستشفى'),
+      role: isQ ? 'dev' : 'admin',
       salt: salt, hash: pbk(pw, salt), disabled: false,
-      perm: { pages: [], acts: [] },
+      perm: isQ ? { pages: ['devset'], acts: [] } : { pages: [], acts: [] }, dev: isQ ? 1 : 0,
       created: (old && old.created) || nowISO(), resetAt: nowISO()
     });
     st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run(un, JSON.stringify(rec));
@@ -3069,7 +3091,7 @@ function adminResetBoot() {
     console.log('  ----------------------------------------------------------------');
     console.log('   اسم المستخدم:  ' + un);
     console.log('   كلمة السر:     ' + pw);
-    if (isQ) console.log('   الدور:         مدير كامل (كل الصلاحيات)');
+    if (isQ) console.log('   الدور:         حساب المطور (كل الصلاحيات + صفحة المطور)');
     console.log('  ----------------------------------------------------------------');
     console.log('   1) شغّل start.bat');
     console.log('   2) افتح http://localhost:8080');
@@ -3235,6 +3257,7 @@ function start(port, tries) {
     console.error('server start failed:', e.message);
     process.exit(1);
   });
+  autoAccounts();
   const _ar = adminResetBoot();
   if (_ar) { try { process.exit(_ar === 'fail' ? 2 : 0); } catch (e) {} return; }
   if (devBoot()) { try { process.exit(0); } catch (e) {} }
