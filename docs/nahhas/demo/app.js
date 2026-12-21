@@ -17736,16 +17736,19 @@ function VSettings(){
     +'<span class=settxt><b>'+esc(c.t)+'</b><em>'+esc(c.d)+'</em></span>'
     +'<span class=setn>'+counts[c.k]+'</span>'
     +'<span class=setar>‹</span></button>').join('');
-  const _devLink=(curUser()&&curUser().role==='dev')?('<div class=panel style="border-color:#B42318">'+gamaLogo(uiGet().dark?'dark':'light')+'<b>🔐 GAMA SOLUTIONS</b><p class=hint>إعدادات النظام الحساسة: الإيميل والسحابة والسيرفر والتحديث والتشفير والنسخ — في صفحة واحدة.</p><button class="add sm" onclick="go(\'devset\')">افتح إعدادات المطور</button></div>'):'';
+  const _devLink=(curUser()&&curUser().role==='dev')?('<div class="panel devcard">'+gamaLogo(uiGet().dark?'dark':'light')
+   +'<div class=devcard-t><b>🔐 GAMA SOLUTIONS</b><span class=hint>الإيميل والسحابة والسيرفر والتحديث والتشفير والنسخ</span></div>'
+   +'<button class="add sm" onclick="go(\'devset\')">افتح إعدادات المطور</button></div>'):'';
   /* 0.36.217: شريط تبويبات فوق — نفس مجموعات الإعدادات بترتيب أوضح، وكل تاب بيفتح شاشته لوحده */
   const _tabs=SET_CATS.filter(c=>isDevU()||(c.k!=='backup'&&c.k!=='dev')).map(c=>[c.k,c.t]);
   const tabbar='<div class=settabs noprint>'+_tabs.map(([k,t])=>'<button class=settab onclick="go(\'settings-'+k+'\')">'+esc(t)+'</button>').join('')+'</div>';
-  return _devLink+quickBkPanel()+'<div class=sethead><h2>⚙ الإعدادات</h2><p class=hint>اختر القسم الذي محتاجه — كل قسم في شاشته لوحده.</p></div>'
+  /* 0.36.217: التبويبات هي التنقّل الوحيد — اتشالت شبكة الكروت اللي كانت بتعمل نفس الشغل */
+  return '<div class=sethead><h2>⚙ الإعدادات</h2><p class=hint>اختر التبويب اللي محتاجه — كل تبويب شاشته لوحده.</p></div>'
    +tabbar
    +'<div class=setsearch><input id=setq placeholder="🔍 دوّر على إعداد… (مثال: نسخة، مستخدمين، ضريبة، طباعة)" oninput="setFilter(this.value)" autocomplete=off></div>'
-   +'<div class=setgrid id=setgrid>'+cards+'</div>'
    +'<div id=setqres class=setqres></div>'
-   +'<p class=hint style="margin-top:14px"><button class="add sm grey" onclick="go(\'settings-all\')">عرض كل الإعدادات في صفحة واحدة</button></p>';
+   +'<div class=setquick><button class="add sm grey" onclick="go(\'settings-all\')">عرض كل الإعدادات في صفحة واحدة</button></div>'
+   +_devLink;
 }
 window.setFilter=function(v){
   const q=String(v||'').trim().toLowerCase();
@@ -17761,12 +17764,12 @@ window.setFilter=function(v){
         +'<span class=settxt><b>'+esc(c.t)+'</b><em>'+esc(secs.length?secs.join(' · '):c.d)+'</em></span><span class=setar>‹</span></button>';
     }
   });
-  if(grid)grid.style.display='none';
   if(res)res.innerHTML=hits||'<div class=panel><p class=hint>لا توجد إعداد بالاسم ده. جرّب كلمة تانية.</p></div>';
 };
 function VSettingsSection(key){
   setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
   const cat=SET_CATS.find(c=>c.k===key);
+  const _extra=key==='backup'?(()=>{try{return quickBkPanel()}catch(e){return ''}})():'';
   const bar='<div class=setbar><button class="add sm grey" onclick="go(\'settings\')">‹ كل الإعدادات</button>'
     +'<span class=setcrumb>'+(cat?cat.i+' '+esc(cat.t):'⚙ إعدادات')+'</span></div>';
   if(key==='all'){
@@ -17775,7 +17778,7 @@ function VSettingsSection(key){
    if(!isDevU()){_all=String(_all).split(/(?=<h3>)/).filter(ch=>{const t=setTitleOf(ch);return !(ch.trim()&&isSensitiveTitle(t))}).join('')}
    return bar+'<div class=setall>'+_all+'</div>'}
   const parts=(setChunks()[key]||[]);
-  return bar+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد إعدادات في القسم ده.</p></div>');
+  return bar+_extra+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد إعدادات في القسم ده.</p></div>');
 }
 
 /* ============================================================
