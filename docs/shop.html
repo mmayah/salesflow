@@ -17,14 +17,14 @@
   --danger:#b91c1c; --danger-l:#fee2e2; --ok:#15803d; --ok-l:#dcfce7;
   --warn:#b45309; --warn-l:#fef3c7; --info:#1d4ed8; --info-l:#dbeafe;
   --r:14px; --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px -12px rgba(15,23,42,.18);
-  --nav-h:62px;
+  --nav-h:62px; --dev-h:26px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{
   font-family:'CairoX',"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;
   background:var(--bg); color:var(--ink); font-size:15px; line-height:1.5;
-  padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));
+  padding-bottom:calc(var(--nav-h) + var(--dev-h) + env(safe-area-inset-bottom));
 }
 a{color:var(--brand);text-decoration:none}
 button,input,select,textarea{font-family:inherit;font-size:15px}
@@ -160,7 +160,7 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
 .tile.hot{background:linear-gradient(160deg,#0f766e,#115e59);border:0;color:#fff}
 .tile.hot .i{background:rgba(255,255,255,.2);color:#fff}
 
-.posbar{position:fixed;inset-inline:0;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));z-index:35;
+.posbar{position:fixed;inset-inline:0;bottom:calc(var(--nav-h) + var(--dev-h) + env(safe-area-inset-bottom));z-index:35;
   display:flex;align-items:center;gap:10px;background:#fff;border-top:1px solid var(--line);
   box-shadow:0 -6px 20px -10px rgba(15,23,42,.35);padding:9px 12px}
 .posbar .pb-info{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25;cursor:pointer}
@@ -190,7 +190,7 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
 @media(min-width:700px){ .mback{align-items:center} .msheet{border-radius:18px;max-height:86vh} }
 
 /* toast */
-#toast-root{position:fixed;inset-inline:0;bottom:calc(var(--nav-h) + 14px);z-index:80;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+#toast-root{position:fixed;inset-inline:0;bottom:calc(var(--nav-h) + var(--dev-h) + 14px);z-index:80;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
 .toast{background:#0f172a;color:#fff;padding:9px 16px;border-radius:999px;font-size:13.5px;box-shadow:var(--shadow);animation:tin .2s}
 .toast.ok{background:#15803d} .toast.bad{background:#b91c1c}
 @keyframes tin{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
@@ -244,6 +244,27 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
   .tw td:empty{display:none}
 }
 
+
+/* ===== توقيع المطور GAMA SOLUTIONS ===== */
+.devbar{position:fixed;inset-inline:0;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));height:var(--dev-h);z-index:34;
+  display:flex;align-items:center;justify-content:center;gap:5px;background:#fff;border-top:1px solid var(--line);
+  font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;padding:0 8px}
+.devbar .devlogo{height:11px;width:auto;display:block;opacity:.92}
+.devbar .dvn{font-weight:700;color:#475569;letter-spacing:.1px}
+.devbar .dvsep{opacity:.45}
+.devbar .dvph{letter-spacing:.2px}
+@media(max-width:430px){ .devbar .dvtag,.devbar .dvsep.tagsep{display:none} }
+
+.devsig{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.devsig img{height:11px;width:auto;display:block}
+.devsig .dvline{font-size:9.5px;color:#444;display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center}
+.devsig .dvsep{opacity:.5}
+.devsig.a img{height:16px}
+.devsig.a .dvline{font-size:11px;color:#333}
+.devsig.p{justify-content:flex-start;background:#f8fafc;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin:0 0 10px}
+.devsig.p img{height:17px}
+.devsig.p .dvline{font-size:12px;color:var(--ink);justify-content:flex-start}
+
 /* print */
 #print-root{display:none}
 @media print{
@@ -271,7 +292,9 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
 
 /* desktop */
 @media(min-width:900px){
-  body{padding-bottom:0}
+  body{padding-bottom:var(--dev-h)}
+  .devbar{inset-inline-start:212px;bottom:0;justify-content:center;font-size:10.5px}
+  .devbar .devlogo{height:12px}
   .nav{position:fixed;inset-inline-start:0;top:0;bottom:0;width:212px;height:100%;border-top:0;border-inline-end:1px solid var(--line);
     display:flex;flex-direction:column;padding:12px 8px;gap:2px}
   .nav a{flex-direction:row;justify-content:flex-start;gap:10px;font-size:14px;padding:10px 12px;border-radius:11px}
@@ -298,7 +321,7 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
    ============================================================ */
 'use strict';
 
-var VERSION = '1.3.3';
+var VERSION = '1.4.0';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-21';
@@ -953,6 +976,21 @@ function can(perm){
   return String(p[perm] || '0') === '1';
 }
 function shopInfo(){ var r = T('info'); return r[0] || {}; }
+
+/* ---------- توقيع المطور (GAMA SOLUTIONS) ---------- */
+var DEV_LOGO_DEFAULT = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1NzcuMDAgMTQ4LjAwIiB3aWR0aD0iNTc3IiBoZWlnaHQ9IjE0OCI+PGc+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJ0Z2EiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM0QjQ1RjAiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3QjRERjAiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTQ4IiBoZWlnaHQ9IjE0OCIgcng9IjM0IiBmaWxsPSJ1cmwoI3RnYSkiLz48cGF0aCBkPSJNMzQgMzQgaDgwIHYxOCBoLTYyIHY4MCBoLTE4IHoiIGZpbGw9IiNGRkZGRkYiLz48cmVjdCB4PSI5NCIgeT0iOTQiIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgcng9IjUuNiIgZmlsbD0iI0ZGRkZGRiIvPjwvZz48cGF0aCBmaWxsPSIjMEIwRjI0IiBkPSJNMjM1LjEyIDEwMC45NlEyMjUuMDQgMTAwLjk2IDIxNi44NSA5Ni40MVEyMDguNjYgOTEuODYgMjAzLjgzIDgzLjExUTE5OSA3NC4zNiAxOTkgNjEuNzZWMzguMjRRMTk5IDE5LjM0IDIwOS42NCA5LjE5UTIyMC4yOCAtMC45NiAyMzguNDggLTAuOTZRMjU2LjU0IC0wLjk2IDI2Ni40MSA4LjYzUTI3Ni4yOCAxOC4yMiAyNzYuMjggMzQuNlYzNS4xNkgyNTguMDhWMzQuMDRRMjU4LjA4IDI4Ljg2IDI1NS45MSAyNC42NlEyNTMuNzQgMjAuNDYgMjQ5LjQgMTguMDFRMjQ1LjA2IDE1LjU2IDIzOC40OCAxNS41NlEyMjguNjggMTUuNTYgMjIzLjA4IDIxLjU4UTIxNy40OCAyNy42IDIxNy40OCAzNy45NlY2Mi4wNFEyMTcuNDggNzIuMjYgMjIzLjA4IDc4LjQ5UTIyOC42OCA4NC43MiAyMzguNzYgODQuNzJRMjQ4Ljg0IDg0LjcyIDI1My40NiA3OS40UTI1OC4wOCA3NC4wOCAyNTguMDggNjUuOTZWNjQuNTZIMjM0Ljg0VjQ4Ljg4SDI3Ni4yOFY5OUgyNTkuMlY4OS42MkgyNTYuNjhRMjU1LjcgOTIgMjUzLjUzIDk0LjY2UTI1MS4zNiA5Ny4zMiAyNDcuMDIgOTkuMTRRMjQyLjY4IDEwMC45NiAyMzUuMTIgMTAwLjk2WiBNMjg0LjMxIDk5IDMxMC4wNyAxSDM0Mi4yN0wzNjguMDMgOTlIMzQ4Ljk5TDM0My42NyA3Ny40NEgzMDguNjdMMzAzLjM1IDk5Wk0zMTMuMDEgNjAuMzZIMzM5LjMzTDMyNy40MyAxMi42MkgzMjQuOTFaIE0zNzYuODkgOTlWMUg0MTEuMTlMNDI4LjEzIDg2LjRINDMwLjY1TDQ0Ny41OSAxSDQ4MS44OVY5OUg0NjMuOTdWMTQuNThINDYxLjQ1TDQ0NC42NSA5OUg0MTQuMTNMMzk3LjMzIDE0LjU4SDM5NC44MVY5OVogTTQ5MC43NiA5OSA1MTYuNTIgMUg1NDguNzJMNTc0LjQ4IDk5SDU1NS40NEw1NTAuMTIgNzcuNDRINTE1LjEyTDUwOS44IDk5Wk01MTkuNDYgNjAuMzZINTQ1Ljc4TDUzMy44OCAxMi42Mkg1MzEuMzZaIi8+PHBhdGggZmlsbD0iIzVCNUJENiIgZD0iTTIwNC40NCAxNDcuNTZRMjAxLjI4IDE0Ny41NiAxOTguODQgMTQ2LjQ0UTE5Ni40IDE0NS4zMiAxOTUuMDIgMTQzLjE0UTE5My42NCAxNDAuOTYgMTkzLjY0IDEzNy44NFYxMzYuODRIMTk3LjkyVjEzNy44NFExOTcuOTIgMTQwLjggMTk5LjcgMTQyLjI4UTIwMS40OCAxNDMuNzYgMjA0LjQ0IDE0My43NlEyMDcuNDQgMTQzLjc2IDIwOC45NiAxNDIuNVEyMTAuNDggMTQxLjI0IDIxMC40OCAxMzkuMjRRMjEwLjQ4IDEzNy45MiAyMDkuNzYgMTM3LjA4UTIwOS4wNCAxMzYuMjQgMjA3LjcyIDEzNS43NFEyMDYuNCAxMzUuMjQgMjA0LjU2IDEzNC44TDIwMy4wOCAxMzQuNDRRMjAwLjQgMTMzLjggMTk4LjQyIDEzMi44NlExOTYuNDQgMTMxLjkyIDE5NS4zNiAxMzAuMzZRMTk0LjI4IDEyOC44IDE5NC4yOCAxMjYuMzZRMTk0LjI4IDEyMy44OCAxOTUuNSAxMjIuMTJRMTk2LjcyIDEyMC4zNiAxOTguODggMTE5LjRRMjAxLjA0IDExOC40NCAyMDMuOTYgMTE4LjQ0UTIwNi44OCAxMTguNDQgMjA5LjE4IDExOS40NFEyMTEuNDggMTIwLjQ0IDIxMi44IDEyMi40UTIxNC4xMiAxMjQuMzYgMjE0LjEyIDEyNy4zMlYxMjguNzZIMjA5Ljg0VjEyNy4zMlEyMDkuODQgMTI1LjUyIDIwOS4xIDEyNC40UTIwOC4zNiAxMjMuMjggMjA3LjA0IDEyMi43NlEyMDUuNzIgMTIyLjI0IDIwMy45NiAxMjIuMjRRMjAxLjQgMTIyLjI0IDE5OS45OCAxMjMuM1ExOTguNTYgMTI0LjM2IDE5OC41NiAxMjYuMjRRMTk4LjU2IDEyNy41MiAxOTkuMTggMTI4LjM0UTE5OS44IDEyOS4xNiAyMDEgMTI5LjY4UTIwMi4yIDEzMC4yIDIwNCAxMzAuNkwyMDUuNDggMTMwLjk2UTIwOC4yIDEzMS41NiAyMTAuMjggMTMyLjVRMjEyLjM2IDEzMy40NCAyMTMuNTYgMTM1LjA0UTIxNC43NiAxMzYuNjQgMjE0Ljc2IDEzOS4xNlEyMTQuNzYgMTQxLjY4IDIxMy41IDE0My41NlEyMTIuMjQgMTQ1LjQ0IDIwOS45MiAxNDYuNVEyMDcuNiAxNDcuNTYgMjA0LjQ0IDE0Ny41NlogTTI0NC43NiAxNDcuNTZRMjM5LjYgMTQ3LjU2IDIzNi41NiAxNDQuNjZRMjMzLjUyIDE0MS43NiAyMzMuNTIgMTM2LjI4VjEyOS43MlEyMzMuNTIgMTI0LjI0IDIzNi41NiAxMjEuMzRRMjM5LjYgMTE4LjQ0IDI0NC43NiAxMTguNDRRMjQ5LjkyIDExOC40NCAyNTIuOTggMTIxLjM0UTI1Ni4wNCAxMjQuMjQgMjU2LjA0IDEyOS43MlYxMzYuMjhRMjU2LjA0IDE0MS43NiAyNTIuOTggMTQ0LjY2UTI0OS45MiAxNDcuNTYgMjQ0Ljc2IDE0Ny41NlpNMjQ0Ljc2IDE0My42OFEyNDguMDggMTQzLjY4IDI0OS44OCAxNDEuNzRRMjUxLjY4IDEzOS44IDI1MS42OCAxMzYuNDRWMTI5LjU2UTI1MS42OCAxMjYuMiAyNDkuODggMTI0LjI2UTI0OC4wOCAxMjIuMzIgMjQ0Ljc2IDEyMi4zMlEyNDEuNTIgMTIyLjMyIDIzOS42OCAxMjQuMjZRMjM3Ljg0IDEyNi4yIDIzNy44NCAxMjkuNTZWMTM2LjQ0UTIzNy44NCAxMzkuOCAyMzkuNjggMTQxLjc0UTI0MS41MiAxNDMuNjggMjQ0Ljc2IDE0My42OFogTTI3Ni4xMiAxNDdWMTE5SDI4MC40NFYxNDMuMDhIMjkzLjkxVjE0N1ogTTMyMy4zMSAxNDcuNTZRMzE5Ljk5IDE0Ny41NiAzMTcuNjEgMTQ2LjM2UTMxNS4yMyAxNDUuMTYgMzEzLjkzIDE0Mi45UTMxMi42MyAxNDAuNjQgMzEyLjYzIDEzNy40VjExOUgzMTYuOTlWMTM3LjUyUTMxNi45OSAxNDAuNDggMzE4LjYzIDE0Mi4wOFEzMjAuMjcgMTQzLjY4IDMyMy4zMSAxNDMuNjhRMzI2LjM1IDE0My42OCAzMjcuOTkgMTQyLjA4UTMyOS42MyAxNDAuNDggMzI5LjYzIDEzNy41MlYxMTlIMzMzLjk1VjEzNy40UTMzMy45NSAxNDAuNjQgMzMyLjY3IDE0Mi45UTMzMS4zOSAxNDUuMTYgMzI4Ljk5IDE0Ni4zNlEzMjYuNTkgMTQ3LjU2IDMyMy4zMSAxNDcuNTZaIE0zNjEuMjMgMTQ3VjEyMi45MkgzNTIuNjNWMTE5SDM3NC4xNVYxMjIuOTJIMzY1LjU1VjE0N1ogTTM5My4wMyAxNDdWMTE5SDM5Ny4zNVYxNDdaIE00MjguNjcgMTQ3LjU2UTQyMy41IDE0Ny41NiA0MjAuNDcgMTQ0LjY2UTQxNy40MyAxNDEuNzYgNDE3LjQzIDEzNi4yOFYxMjkuNzJRNDE3LjQzIDEyNC4yNCA0MjAuNDcgMTIxLjM0UTQyMy41IDExOC40NCA0MjguNjcgMTE4LjQ0UTQzMy44MyAxMTguNDQgNDM2Ljg5IDEyMS4zNFE0MzkuOTUgMTI0LjI0IDQzOS45NSAxMjkuNzJWMTM2LjI4UTQzOS45NSAxNDEuNzYgNDM2Ljg5IDE0NC42NlE0MzMuODMgMTQ3LjU2IDQyOC42NyAxNDcuNTZaTTQyOC42NyAxNDMuNjhRNDMxLjk5IDE0My42OCA0MzMuNzkgMTQxLjc0UTQzNS41OSAxMzkuOCA0MzUuNTkgMTM2LjQ0VjEyOS41NlE0MzUuNTkgMTI2LjIgNDMzLjc5IDEyNC4yNlE0MzEuOTkgMTIyLjMyIDQyOC42NyAxMjIuMzJRNDI1LjQzIDEyMi4zMiA0MjMuNTkgMTI0LjI2UTQyMS43NSAxMjYuMiA0MjEuNzUgMTI5LjU2VjEzNi40NFE0MjEuNzUgMTM5LjggNDIzLjU5IDE0MS43NFE0MjUuNDMgMTQzLjY4IDQyOC42NyAxNDMuNjhaIE00NjAuMDIgMTQ3VjExOUg0NjguMzRMNDc1Ljk0IDE0NC4xMkg0NzYuNThWMTE5SDQ4MC44NlYxNDdINDcyLjU0TDQ2NC45NCAxMjEuODRINDY0LjNWMTQ3WiBNNTExLjE4IDE0Ny41NlE1MDguMDIgMTQ3LjU2IDUwNS41OCAxNDYuNDRRNTAzLjE0IDE0NS4zMiA1MDEuNzYgMTQzLjE0UTUwMC4zOCAxNDAuOTYgNTAwLjM4IDEzNy44NFYxMzYuODRINTA0LjY2VjEzNy44NFE1MDQuNjYgMTQwLjggNTA2LjQ0IDE0Mi4yOFE1MDguMjIgMTQzLjc2IDUxMS4xOCAxNDMuNzZRNTE0LjE4IDE0My43NiA1MTUuNyAxNDIuNVE1MTcuMjIgMTQxLjI0IDUxNy4yMiAxMzkuMjRRNTE3LjIyIDEzNy45MiA1MTYuNSAxMzcuMDhRNTE1Ljc4IDEzNi4yNCA1MTQuNDYgMTM1Ljc0UTUxMy4xNCAxMzUuMjQgNTExLjMgMTM0LjhMNTA5LjgyIDEzNC40NFE1MDcuMTQgMTMzLjggNTA1LjE2IDEzMi44NlE1MDMuMTggMTMxLjkyIDUwMi4xIDEzMC4zNlE1MDEuMDIgMTI4LjggNTAxLjAyIDEyNi4zNlE1MDEuMDIgMTIzLjg4IDUwMi4yNCAxMjIuMTJRNTAzLjQ2IDEyMC4zNiA1MDUuNjIgMTE5LjRRNTA3Ljc4IDExOC40NCA1MTAuNyAxMTguNDRRNTEzLjYyIDExOC40NCA1MTUuOTIgMTE5LjQ0UTUxOC4yMiAxMjAuNDQgNTE5LjU0IDEyMi40UTUyMC44NiAxMjQuMzYgNTIwLjg2IDEyNy4zMlYxMjguNzZINTE2LjU4VjEyNy4zMlE1MTYuNTggMTI1LjUyIDUxNS44NCAxMjQuNFE1MTUuMSAxMjMuMjggNTEzLjc4IDEyMi43NlE1MTIuNDYgMTIyLjI0IDUxMC43IDEyMi4yNFE1MDguMTQgMTIyLjI0IDUwNi43MiAxMjMuM1E1MDUuMyAxMjQuMzYgNTA1LjMgMTI2LjI0UTUwNS4zIDEyNy41MiA1MDUuOTIgMTI4LjM0UTUwNi41NCAxMjkuMTYgNTA3Ljc0IDEyOS42OFE1MDguOTQgMTMwLjIgNTEwLjc0IDEzMC42TDUxMi4yMiAxMzAuOTZRNTE0Ljk0IDEzMS41NiA1MTcuMDIgMTMyLjVRNTE5LjEgMTMzLjQ0IDUyMC4zIDEzNS4wNFE1MjEuNSAxMzYuNjQgNTIxLjUgMTM5LjE2UTUyMS41IDE0MS42OCA1MjAuMjQgMTQzLjU2UTUxOC45OCAxNDUuNDQgNTE2LjY2IDE0Ni41UTUxNC4zNCAxNDcuNTYgNTExLjE4IDE0Ny41NloiLz48L3N2Zz4=';
+function devInfo(){
+  var r = T('info')[0] || {};
+  function pick(v, dflt){ v = (v === undefined || v === null) ? '' : String(v).trim(); return v || dflt; }
+  return {
+    name: pick(r.dev_name, 'GAMA SOLUTIONS'),
+    tag: pick(r.dev_tag, 'تطوير البرنامج'),
+    phone: pick(r.dev_phone, '01023909945'),
+    show: (r.dev_show === undefined || r.dev_show === null || String(r.dev_show) === '') ? true : String(r.dev_show) === '1',
+    logo: pick(r.dev_logo, DEV_LOGO_DEFAULT)
+  };
+}
+
 function appData(){ var r = T('app_data'); return r[0] || {}; }
 
 if (typeof module !== 'undefined' && module.exports){
@@ -1060,6 +1098,27 @@ function confirmBox(title, msg, okLabel, onOk, danger){
   ACT.confirmOk = function(){ closeModal(); onOk(); };
 }
 
+/* ---------- توقيع المطور ---------- */
+function devBarHTML(){
+  var d = devInfo();
+  if (!d.show) return '';
+  return '<div class="devbar">' +
+      '<img class="devlogo" src="' + d.logo + '" alt="GAMA SOLUTIONS">' +
+      '<span class="dvn">' + esc(d.name) + '</span>' +
+      '<span class="dvsep">·</span><span class="dvtag">' + esc(d.tag) + '</span>' +
+      '<span class="dvsep">·</span><span class="dvph" dir="ltr">' + esc(d.phone) + '</span>' +
+    '</div>';
+}
+function devSigHTML(kind){
+  var d = devInfo();
+  if (!d.show) return '';
+  return '<div class="devsig ' + (kind || '') + '">' +
+      '<img src="' + d.logo + '" alt="GAMA SOLUTIONS">' +
+      '<div class="dvline"><b>' + esc(d.name) + '</b><span class="dvsep">·</span>' + esc(d.tag) +
+      '<span class="dvsep">·</span><span dir="ltr">' + esc(d.phone) + '</span></div>' +
+    '</div>';
+}
+
 /* ---------- printing ---------- */
 function printHTML(html){
   var root = document.getElementById('print-root');
@@ -1098,6 +1157,7 @@ function receiptHTML(invNo){
   h += '<div class="sep"></div>';
   if (info.addition) h += '<div class="c" style="font-size:11px">' + esc(info.addition) + '</div>';
   h += '<div class="thx">شكراً لتعاملكم معنا</div>';
+  h += devSigHTML('r');
   var nd = new Date();
   var stamp = String(nd.getDate()).padStart(2,'0') + '/' + String(nd.getMonth()+1).padStart(2,'0') + '/' + nd.getFullYear() +
               ' ' + String(nd.getHours()).padStart(2,'0') + ':' + String(nd.getMinutes()).padStart(2,'0');
@@ -1197,7 +1257,7 @@ function render(){
   var body = '';
   try { body = fn(); }
   catch(e){ body = '<div class="note">خطأ في العرض: ' + esc(e.message) + '</div>'; console.error(e); }
-  document.getElementById('app').innerHTML = headerHTML() + '<main id="main">' + body + '</main>' + navHTML();
+  document.getElementById('app').innerHTML = headerHTML() + '<main id="main">' + body + '</main>' + navHTML() + devBarHTML();
   document.body.classList.toggle('pos-open', S.route === 'pos');
   if (S.route === 'pos') posAfterRender();
   if (SCREENS[S.route + 'After']) SCREENS[S.route + 'After']();
@@ -2094,7 +2154,9 @@ ACT.repPrint = function(){
     rep.rows.forEach(function(it){ body += '<tr><td>' + esc(it.name) + '</td><td>' + esc(it.code) + '</td><td>' + fmt(it.count) + '</td><td>' + fmt(it.itemCost) + '</td><td>' + fmt(round2(n(it.count) * n(it.itemCost))) + '</td><td>' + fmt(it.itemSellPrice) + '</td><td>' + fmt(round2(n(it.count) * n(it.itemSellPrice))) + '</td></tr>'; });
     body += '</tbody></table>';
   }
-  body += '<div style="font-size:11px;color:#555;margin-top:6px">طُبع في ' + fmtDate(nowISO()) + '</div></div>';
+  body += '<div style="font-size:11px;color:#555;margin-top:6px">طُبع في ' + fmtDate(nowISO()) + '</div>';
+  body += devSigHTML('a');
+  body += '</div>';
   printHTML(body);
 };
 
@@ -2137,6 +2199,20 @@ SCREENS.settings = function(){
       '<div class="field"><label>سطر إضافي</label><input class="inp" name="slogan_2" value="' + esc(info.slogan_2 || '') + '"></div>' +
       '<div class="field"><label>رسالة أسفل الفاتورة</label><input class="inp" name="addition" value="' + esc(info.addition || '') + '"></div>' +
       '<button class="btn primary block" type="submit">حفظ البيانات</button>' +
+    '</form></div>';
+
+  // developer signature (GAMA SOLUTIONS)
+  var dev = devInfo();
+  h += '<div class="card"><div class="card-h"><h2>توقيع المطور</h2><span class="hint">أسفل كل شاشة وتحت كل فاتورة</span></div>' +
+    '<div class="devprev">' + devSigHTML('p') + '</div>' +
+    '<form data-form="devInfo">' +
+      '<div class="field"><label>اسم المطور</label><input class="inp" name="dev_name" value="' + esc(dev.name) + '"></div>' +
+      '<div class="field"><label>سطر تحت الاسم</label><input class="inp" name="dev_tag" value="' + esc(dev.tag) + '"></div>' +
+      '<div class="field"><label>تليفون المطور</label><input class="inp" name="dev_phone" value="' + esc(dev.phone) + '" dir="ltr"></div>' +
+      '<div class="field"><label>لوجو المطور</label><input type="file" id="dev-logo" accept="image/png,image/jpeg,image/svg+xml" class="inp" style="padding:8px">' +
+        '<div class="hint" style="margin-top:4px">اختَر صورة لو عايز تغيّر اللوجو — سيبها فاضية عشان يفضل اللوجو الحالي.</div></div>' +
+      '<label class="chk"><input type="checkbox" name="dev_show"' + (dev.show ? ' checked' : '') + '> إظهار توقيع المطور</label>' +
+      '<button class="btn primary block" style="margin-top:8px" type="submit">حفظ توقيع المطور</button>' +
     '</form></div>';
 
   // print settings
@@ -2214,6 +2290,33 @@ SCREENS.settings = function(){
     '<div class="btn-row" style="margin-top:10px"><button class="btn" data-act="wipeDemo">مسح البيانات التجريبية</button></div>' +
   '</div>';
   return h;
+};
+
+FORMS.devInfo = function(f){
+  var d = f.elements;
+  var info = T('info');
+  if (!info.length) info.push(row('info', { id: '1', logo: '0' }));
+  info[0].dev_name = d.dev_name.value.trim();
+  info[0].dev_tag = d.dev_tag.value.trim();
+  info[0].dev_phone = d.dev_phone.value.trim();
+  info[0].dev_show = d.dev_show.checked ? '1' : '0';
+  save(); render(); toast('تم حفظ توقيع المطور', 'ok');
+};
+function readDevLogo(e){
+  var file = e.target.files[0]; if (!file) return;
+  if (file.size > 300 * 1024){ toast('الصورة كبيرة — اختَر صورة أصغر من 300 كيلو', 'err'); return; }
+  var fr = new FileReader();
+  fr.onload = function(){
+    var info = T('info');
+    if (!info.length) info.push(row('info', { id: '1', logo: '0' }));
+    info[0].dev_logo = String(fr.result);
+    save(); render(); toast('تم تغيير لوجو المطور', 'ok');
+  };
+  fr.readAsDataURL(file);
+}
+SCREENS.settingsAfter = function(){
+  var el = document.getElementById('dev-logo');
+  if (el) el.addEventListener('change', readDevLogo);
 };
 
 FORMS.shopInfo = function(f){
@@ -2742,7 +2845,9 @@ ACT.stPrint = function(){
     var tbl = box.querySelector('table');
     if (tbl) body += tbl.outerHTML;
   }
-  body += '<div style="font-size:11px;color:#555;margin-top:6px">طُبع في ' + fmtDate(nowISO()) + '</div></div>';
+  body += '<div style="font-size:11px;color:#555;margin-top:6px">طُبع في ' + fmtDate(nowISO()) + '</div>';
+  body += devSigHTML('a');
+  body += '</div>';
   printHTML(body);
 };
 
