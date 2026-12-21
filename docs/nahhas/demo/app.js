@@ -2298,6 +2298,86 @@ function docAccRows(s,doc,from,to){
  rows.forEach(r=>{bal=r2(bal+(+r.credit||0)-(+r.debit||0));r.bal=bal});
  return {name:nm,rows:rows,balance:bal};
 }
+/* ===== 0.36.217: كشف القسم =====
+   إيراد القسم بيتحسب من خدمة بند الفاتورة (sid) — مش بمطابقة الأسماء.
+   البنود اللي ملهاش خدمة أو خدمتها من غير قسم بتظهر في سطر «غير مصنّف» بدل ما تتوزّع بالتخمين. */
+function deptRevRows(s,cc,from,to){
+ const inR=d=>(!from||String(d||'')>=from)&&(!to||String(d||'')<=to);
+ const svc=new Map();(s.services||[]).forEach(x=>{if(!x.deleted)svc.set(+x.id,x)});
+ /* 0.36.217: بنود قديمة/مستوردة ملهاش sid — بنربطها بالخدمة بنفس الاسم بالظبط، وبس لو الاسم فريد.
+    أي اسم مش موجود أو مكرر بيروح «غير مصنّف» (مفيش تخمين على أرقام فلوس). */
+ const byName=new Map(),dup=new Set();
+ (s.services||[]).forEach(x=>{if(x.deleted)return;const nm=String(x.name||'').trim();if(!nm)return;
+  if(byName.has(nm))dup.add(nm);else byName.set(nm,x)});
+ const out={total:0,lines:0,uncat:0,uncatLines:0,byClinic:new Map(),inv:new Set()};
+ (s.invoices||[]).filter(v=>v&&!v.canceled&&!v.deleted&&inR(v.date)).forEach(v=>{
+  (v.items||[]).forEach(it=>{
+   const amt=r2((+it.price||0)*(+it.qty||1));if(!amt)return;
+   let sv=+it.sid?svc.get(+it.sid):null;
+   if(!sv){const nm=String(it.name||'').trim();if(nm&&!dup.has(nm))sv=byName.get(nm)||null}
+   if(sv&&+sv.cc===+cc){
+    out.total=r2(out.total+amt);out.lines++;out.inv.add(+v.id);
+    const k=+sv.clinic||0,o=out.byClinic.get(k)||{amt:0,n:0};
+    o.amt=r2(o.amt+amt);o.n++;out.byClinic.set(k,o);
+   } else if(!sv||!+sv.cc){out.uncat=r2(out.uncat+amt);out.uncatLines++}
+  });
+ });
+ return out}
+function deptExpRows(s,cc,from,to){
+ const inR=d=>(!from||String(d||'')>=from)&&(!to||String(d||'')<=to);
+ const rows=(s.expenses||[]).filter(e=>+e.cc===+cc&&inR(e.date)&&expApproved(e));
+ const cash=r2(rows.filter(isCashExp).reduce((t,e)=>t+(+e.amt||0),0));
+ const credit=r2(rows.filter(e=>!isCashExp(e)).reduce((t,e)=>t+(+e.amt||0),0));
+ return {n:rows.length,cash:cash,credit:credit,total:r2(cash+credit)}}
+function VDeptAccount(cc){
+ const s=store(),c=(s.costCenters||[]).find(x=>+x.id===+cc);
+ if(!c)return '<p class=hint>القسم غير موجود.</p>';
+ const f=window.__deptAccF||{from:'',to:''};
+ const rev=deptRevRows(s,+cc,f.from,f.to),ex=deptExpRows(s,+cc,f.from,f.to);
+ const net=r2(rev.total-ex.total);
+ const isOut=/عياد/.test(String(c.name||''));
+ let h='<div class=crumb><a href="#" onclick="go(\'settings-price\');return false">← الأقسام</a></div>'
+  +'<div class=mtop><h3>📄 كشف قسم '+esc(c.name)+'</h3><button class="add sm" onclick="printDeptAccount('+cc+')">'+ICO.printer+' طباعة A4</button></div>'
+  +'<div class=quick noprint><label class=fl>من<input type=date value="'+esc(f.from)+'" onchange="deptAccSet(\'from\',this.value)"></label>'
+  +'<label class=fl>إلى<input type=date value="'+esc(f.to)+'" onchange="deptAccSet(\'to\',this.value)"></label>'
+  +'<button class="add sm grey" onclick="deptAccSet(\'from\',\'\');deptAccSet(\'to\',\'\')">كل الفترات</button></div>';
+ h+='<div class=cards><div class=card><small>إيراد القسم</small><b>'+num(rev.total)+'</b><small class=hint>'+rev.lines+' بند · '+rev.inv.size+' فاتورة</small></div>'
+  +'<div class=card><small>مصروف نقدي</small><b>'+num(ex.cash)+'</b></div>'
+  +'<div class=card><small>مشتريات آجلة</small><b>'+num(ex.credit)+'</b></div>'
+  +'<div class=card><small>الصافي</small><b style="color:'+(net>=0?'#1F7A3F':'#B42318')+'">'+num(net)+'</b></div>'
+  +'<div class=card><small>غير مصنّف (بنود بدون قسم)</small><b>'+num(rev.uncat)+'</b><small class=hint>'+rev.uncatLines+' بند — مش محسوب على القسم</small></div></div>';
+ if(isOut){
+  const cls=(s.clinics||[]).filter(x=>!x.deleted);
+  const rows=cls.map(cl=>({cl:cl,r:rev.byClinic.get(+cl.id)||{amt:0,n:0}})).filter(x=>x.r.n);
+  h+='<div class=sec><h3>👩‍⚕️ تفصيل التخصصات (عيادات خارجية)</h3><table class="ptbl cards"><tr class=hrow><th>التخصص / العيادة</th><th>بنود</th><th>الإيراد</th><th>النسبة</th></tr>'
+   +(rows.length?rows.map(x=>'<tr><td data-l="التخصص"><b>'+esc(x.cl.name)+'</b></td><td data-l="بنود">'+x.r.n+'</td>'
+     +'<td data-l="الإيراد">'+num(x.r.amt)+'</td><td data-l="النسبة">'+(rev.total?Math.round(x.r.amt/rev.total*100):0)+'%</td></tr>').join('')
+    :'<tr><td colspan=4><small class=hint>مفيش إيراد مسجل على العيادات في الفترة دي.</small></td></tr>')+'</table></div>';
+ }
+ h+='<div class=sec><h3>🧾 حركة الفترة</h3><table class="ptbl cards"><tr class=hrow><th>البيان</th><th>عدد</th><th>القيمة</th></tr>'
+  +'<tr><td data-l="البيان">إيراد خدمات القسم</td><td data-l="عدد">'+rev.lines+'</td><td data-l="القيمة">'+num(rev.total)+'</td></tr>'
+  +'<tr><td data-l="البيان">مصروف نقدي</td><td data-l="عدد">'+ex.n+'</td><td data-l="القيمة">'+num(ex.cash)+'</td></tr>'
+  +'<tr><td data-l="البيان">مشتريات آجلة</td><td data-l="عدد">—</td><td data-l="القيمة">'+num(ex.credit)+'</td></tr>'
+  +'<tr><td data-l="البيان"><b>الصافي</b></td><td data-l="عدد">—</td><td data-l="القيمة"><b>'+num(net)+'</b></td></tr>'
+  +'</table></div>';
+ return h}
+window.deptAccSet=(k,v)=>{const f=window.__deptAccF||{from:'',to:''};f[k]=String(v||'');window.__deptAccF=f;render()};
+window.printDeptAccount=cc=>{const s=store(),c=(s.costCenters||[]).find(x=>+x.id===+cc);if(!c)return;
+ const f=window.__deptAccF||{from:'',to:''},rev=deptRevRows(s,+cc,f.from,f.to),ex=deptExpRows(s,+cc,f.from,f.to);
+ const net=r2(rev.total-ex.total);
+ const isOut=/عياد/.test(String(c.name||''));
+ const rows=[['إيراد خدمات القسم',String(rev.lines),num(rev.total)],['مصروف نقدي',String(ex.n),num(ex.cash)],
+  ['مشتريات آجلة','—',num(ex.credit)],['الصافي','—',num(net)]];
+ let body=PRINT.tbl(['البيان','عدد','القيمة'],rows);
+ if(isOut){
+  const cls=(s.clinics||[]).filter(x=>!x.deleted).map(cl=>({cl:cl,r:rev.byClinic.get(+cl.id)||{amt:0,n:0}})).filter(x=>x.r.n);
+  if(cls.length)body+='<h4>تفصيل التخصصات</h4>'+PRINT.tbl(['التخصص / العيادة','بنود','الإيراد'],
+    cls.map(x=>[esc(x.cl.name),String(x.r.n),num(x.r.amt)]));
+ }
+ accPrint(PRINT.doc({title:'كشف قسم '+c.name,sub:s.cfg.name,
+  meta:['الفترة: '+((f.from||'البداية')+' — '+(f.to||fdate(TODAY())))+(rev.uncat?' · غير مصنّف '+num(rev.uncat)+' ج (بنود بدون قسم)':'')],
+  body:body,totals:[{k:'إيراد',v:rev.total},{k:'مصروف',v:ex.total},{k:'الصافي',v:net,grand:true}],
+  signs:['المحاسب','مدير المستشفى']}),'كشف قسم '+c.name)};
 function VDocAccount(id){
  const s=store(),d=(s.doctors||[]).find(x=>+x.id===+id);
  if(!d)return '<p class=hint>الدكتور غير موجود.</p>';
@@ -8816,6 +8896,7 @@ function render(){
  else if(route==='or-new')h=VOrForm();
  else if(route.startsWith('or-edit-'))h=VOrEdit(+route.slice(8));
  else if(route.startsWith('doc-acc-'))h=VDocAccount(+route.slice(8));
+ else if(route.startsWith('dept-acc-'))h=VDeptAccount(+route.slice(9));
  else if(route==='or-prod')h=VDocProd();
  else if(route.startsWith('or-'))h=VOrFull(+route.slice(3));
  else if(route==='order-new')h=VOrderForm();
@@ -13527,7 +13608,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  h+='<h3>🏷 الأقسام</h3><div class=panel><p class=hint>القسم بيقول الإيراد والمصروف جاي من فين: عيادات، داخلي، معمل، إدارة… منه بنطلع أرباح كل قسم لوحده.</p>'
  +'<table class=ptbl><tr><th>القسم</th><th>النوع</th><th></th></tr>'
  +(s.costCenters||[]).map(c=>'<tr><td><b>'+esc(c.name)+'</b></td><td>'+esc(c.kind||'—')+'</td>'
-  +'<td><button class=x onclick="ccDel('+c.id+')">✕</button></td></tr>').join('')+'</table>'
+  +'<td><button class="add sm grey" onclick="go(\'dept-acc-'+c.id+'\')">📄 كشف</button> <button class=x onclick="ccDel('+c.id+')">✕</button></td></tr>').join('')+'</table>'
  +'<form class=inl onsubmit="ccAdd(event)"><input name=name placeholder="اسم القسم" required>'
  +'<select name=kind><option>إيراد</option><option>خدمات</option><option>إدارة</option></select><button class=add>＋ أضف قسم</button></form></div>';
 
