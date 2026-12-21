@@ -250,6 +250,12 @@ if (process.argv.includes('--zip')) {
     fs.copyFileSync(z7r, path.join(stage, '7zr.exe'));
   }
   const zipName = 'El-Nahas-Server-' + VER + (full ? '-full' : '') + '.zip';
+  /* 0.36.217: علامة الاعتماد — الـupdater مبيعرضش أي إصدار من غير ملف stable.txt في الريلز،
+     ومحتواه لازم يكون نفس رقم الإصدار. الباني بيكتبه مع كل بناء عشان ما يتنسيش. */
+  try {
+    fs.writeFileSync(path.join(dist, 'stable.txt'), VER + '\n');
+    console.log('✔ ' + path.join(dist, 'stable.txt') + '  (علامة الاعتماد: ' + VER + ')');
+  } catch (e) { console.log('⚠ مش قادر أكتب stable.txt: ' + e.message); }
   /* 0.36.98: ملف تحديث صغير للكود بس — من غير المحرك (node.7z) وأداة فكّه والمصدر.
      الـupdater بيجرّبه الأول لما يكون المحرك موجود عند المستخدم، فالتحديث بيبقى ~2 ميجا بدل 23. */
   try {

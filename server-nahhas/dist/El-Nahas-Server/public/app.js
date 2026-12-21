@@ -110,7 +110,13 @@ function emptyState(){return{
  clinics:[{id:1,name:'عيادة الباطنة'},{id:2,name:'عيادة الأطفال'},{id:3,name:'عيادة الجراحة'},{id:4,name:'عيادة النساء والتوليد'},{id:5,name:'عيادة الأسنان'}],
  doctors:[],
  services:[{id:1,name:'كشف عيادة',price:0,cat:'عيادات'},{id:2,name:'استشارة',price:0,cat:'عيادات'},{id:3,name:'حقن',price:0,cat:'خدمات'},{id:4,name:'غيار جروح',price:0,cat:'خدمات'},{id:5,name:'أشعة عادية',price:0,cat:'أشعة'},{id:6,name:'تحليل دم',price:0,cat:'تحاليل'}],
- departments:[{id:1,name:'القسم الداخلي'},{id:2,name:'العناية المركزة'}],
+ departments:[{id:1,name:'القسم الداخلي',kind:'inpatient'},{id:2,name:'العناية المركزة',kind:'icu'},
+  {id:3,name:'العيادات الخارجية',kind:'outpatient'},{id:4,name:'الحضانات',kind:'nursery'},
+  {id:5,name:'غرفة العمليات',kind:'or'},{id:6,name:'الطوارئ',kind:'er'},{id:7,name:'المعمل',kind:'lab'},
+  {id:8,name:'الأشعة',kind:'rad'},{id:9,name:'الصيدلية',kind:'pharmacy'},{id:10,name:'الأسنان',kind:'dental'},
+  {id:11,name:'التعقيم (CSSD)',kind:'cssd'},{id:12,name:'التغذية',kind:'nutrition'},{id:13,name:'المغسلة',kind:'laundry'},
+  {id:14,name:'الخدمات المعاونة',kind:'support'},{id:15,name:'الإدارة',kind:'admin'},
+  {id:16,name:'الاستقبال',kind:'reception'},{id:17,name:'الحسابات',kind:'accounts'}],
  costCenters:[{id:1,name:'العيادات',kind:'إيراد'},{id:2,name:'القسم الداخلي',kind:'إيراد'},{id:3,name:'العناية المركزة',kind:'إيراد'},
   {id:4,name:'غرفة العمليات',kind:'إيراد'},{id:5,name:'الطوارئ',kind:'إيراد'},{id:6,name:'المعمل',kind:'إيراد'},
   {id:7,name:'الأشعة',kind:'إيراد'},{id:8,name:'الصيدلية',kind:'إيراد'},{id:9,name:'الإدارة',kind:'إدارة'},
@@ -160,6 +166,40 @@ function nid(s,k){if(!s._id)s._id={};
  let v=+(s._id[key])||0;if(!v)v=lo;
  for(const it of (s[k]||[])){const x=+it.id;if(x>v&&x<lo+1000000)v=x}
  v++;s._id[key]=v;return v}
+/* 0.36.217: قايمة الأقسام الأساسية — «العيادات الخارجية» قسم أساسي بيتربط بيه كل عيادة كشف خارجي.
+   قاعدة محمد: العيادات دي عيادات كشف خارجية، ومفيش قسم اسمه «بدون قسم». */
+const DEP_SEED=[
+ {id:1,name:'القسم الداخلي',kind:'inpatient',al:['الداخلي','التنويم','قسم داخلي']},
+ {id:2,name:'العناية المركزة',kind:'icu',al:['الرعاية المركزة','ICU','رعاية مركزة']},
+ {id:3,name:'العيادات الخارجية',kind:'outpatient',al:['العيادات','عيادات خارجية','كشف خارجي']},
+ {id:4,name:'الحضانات',kind:'nursery',al:['الحضانة','حضانات']},
+ {id:5,name:'غرفة العمليات',kind:'or',al:['العمليات','غرف العمليات']},
+ {id:6,name:'الطوارئ',kind:'er',al:['استقبال الطوارئ']},{id:7,name:'المعمل',kind:'lab',al:['المختبر','التحاليل']},
+ {id:8,name:'الأشعة',kind:'rad',al:['الاشعة','الأشعة التشخيصية']},{id:9,name:'الصيدلية',kind:'pharmacy',al:['صيدلية']},
+ {id:10,name:'الأسنان',kind:'dental',al:['عيادة الأسنان','طب الأسنان']},
+ {id:11,name:'التعقيم (CSSD)',kind:'cssd',al:['التعقيم','CSSD']},{id:12,name:'التغذية',kind:'nutrition',al:['المطبخ']},
+ {id:13,name:'المغسلة',kind:'laundry',al:['الغسيل']},
+ {id:14,name:'الخدمات المعاونة',kind:'support',al:['خدمات معاونة']},{id:15,name:'الإدارة',kind:'admin',al:['إدارة']},
+ {id:16,name:'الاستقبال',kind:'reception',al:['الريسبشن']},{id:17,name:'الحسابات',kind:'accounts',al:['المحاسبة','الحسابات العامة']}];
+function _ensureDepts(s){
+ try{
+  s.departments=Array.isArray(s.departments)?s.departments:[];
+  const dead=((s._del&&s._del.departments)||[]).map(x=>String(x.name||'').trim());
+  let mx=s.departments.reduce((m,d)=>Math.max(m,+d.id||0),0);
+  DEP_SEED.forEach(seed=>{
+   const nm=x=>String(x.name||'').trim();
+   const names=[seed.name].concat(seed.al||[]);
+   let d=s.departments.find(x=>names.indexOf(nm(x))>=0);
+   if(!d){if(dead.indexOf(seed.name)>=0)return;d={id:++mx,name:seed.name,kind:seed.kind,updated_at:Date.now(),deleted:false};s.departments.push(d)}
+   if(!d.kind)d.kind=seed.kind;
+  });
+  const outD=s.departments.find(x=>x.kind==='outpatient')||s.departments.find(x=>String(x.name||'').indexOf('العيادات الخارجية')>=0);
+  const outId=outD?+outD.id:0;
+  if(outId)(s.clinics||[]).forEach(c=>{if(!+c.dept)c.dept=outId;c.base=1});
+ }catch(e){}
+ return s}
+/* قسم «العيادات الخارجية» — كل عيادة كشف خارجي بتتربط بيه افتراضيًا */
+function outDeptId(s){const d=(s.departments||[]).find(x=>x.kind==='outpatient')||(s.departments||[]).find(x=>String(x.name||'').indexOf('العيادات الخارجية')>=0);return d?+d.id:0}
 function store(){let s=NH.state();
  if(!s||typeof s!=='object'){s=emptyState();NH.init(s)}
  const d=emptyState();
@@ -171,6 +211,7 @@ function store(){let s=NH.state();
  if(!(s.govs||[]).length)s.govs=govsInit();
  if(!(s.clinics||[]).length)s.clinics=d.clinics;
  if(!(s.departments||[]).length)s.departments=d.departments;
+ _ensureDepts(s);
  if(!(s.costCenters||[]).length)s.costCenters=d.costCenters;
  if(!(s.expCats||[]).length)s.expCats=d.expCats;
  if(!(s.accounts||[]).length)s.accounts=d.accounts;
@@ -1261,7 +1302,7 @@ window.roomTypeAdd=async e=>{e.preventDefault();if(!canRoomRate())return warn('�
 window.rtCc=(id,v)=>{if(!canRoomRate())return warn('تعديل أسعار الغرف صلاحية مدير','ليست لديك صلاحية');
  const s=store(),t=roomTypeOf(s,id);if(!t)return;
  t.cc=+v||0;AUD('cfg','سعر غرفة',t.id,'مركز تكلفة نوع «'+t.name+'» = '+ccName(s,t.cc));
- save(s);render();toast('تم حفظ مركز التكلفة')};
+ save(s);render();toast('تم حفظ القسم')};
 window.rtPrice=(id,v)=>{if(!canRoomRate())return warn('تعديل أسعار الغرف صلاحية مدير','ليست لديك صلاحية');
  const s=store(),t=roomTypeOf(s,id);if(!t)return;
  const chk=moneyNum(v,'سعر الليلة');if(!chk.ok)return warn(chk.msg,'سعر الليلة');
@@ -1270,7 +1311,7 @@ window.rtPrice=(id,v)=>{if(!canRoomRate())return warn('تعديل أسعار ا�
  AUD('cfg','سعر غرفة',t.id,'سعر الليلة لنوع «'+t.name+'» من '+num(old)+' إلى '+num(t.price)+' ج');
  save(s);render();toast('تم حفظ سعر «'+t.name+'» — '+num(t.price)+' ج لليلة')};
 /* 0.36.120: تصحيح أرقام الفواتير/الملفات — مدير فقط + سبب في سجل التدقيق */
-/* 0.36.120: ربط تصنيف الخدمة بمركز التكلفة — الخدمة السريعة ما تروحش «إيرادات أخرى» */
+/* 0.36.120: ربط تصنيف الخدمة بالقسم — الخدمة السريعة ما تروحش «إيرادات أخرى» */
 function ccForCat(s,cat){
  const c=String(cat||'').trim();if(!c)return 0;
  const list=(s.costCenters||[]).filter(x=>!(x.deleted));
@@ -1510,7 +1551,7 @@ function VInpatient(){const s=store(),act=activeAdm(s),beds=s.beds||[],free=beds
 function VAdmForm(){const s=store();
  let h='<div class=crumb><a href="#" onclick="go(\'inpatient\');return false">← الداخلي</a></div>';
  if(!PK.adm.pid)return h+picker('adm','تنويم مريض جديد');
- const deps=s.departments||[];if(!admDept&&deps.length)admDept=deps[0].id;
+ const deps=(s.departments||[]).filter(d=>d.kind!=='outpatient');if(!admDept&&deps.length)admDept=deps[0].id;
  const db=(s.beds||[]).filter(b=>+b.dept===+admDept);
  h+=selPat('adm');
  h+='<form class=fcard onsubmit="admSave(event)"><h3>بيانات التنويم</h3>'
@@ -10160,7 +10201,7 @@ const SN={
   add:(s,d)=>{const x={id:nid(s,'items'),name:String(d.name||'').trim(),unit:String(d.unit||'').trim(),cat:String(d.cat||'').trim(),buy:+d.buy||0,sell:+d.sell||0,min:+d.min||0,sup:0,created:TODAY(),updated_at:Date.now(),deleted:false};s.items.push(x);return x}},
  clinic:{t:'عيادة جديدة',fields:[['name','الاسم',1]],
   find:(s,d)=>s.clinics.find(x=>String(x.name||'').trim()===String(d.name||'').trim()),
-  add:(s,d)=>{const x={id:nid(s,'clinics'),name:String(d.name||'').trim(),updated_at:Date.now(),deleted:false};s.clinics.push(x);return x}},
+  add:(s,d)=>{const x={id:nid(s,'clinics'),name:String(d.name||'').trim(),dept:outDeptId(s),base:1,updated_at:Date.now(),deleted:false};s.clinics.push(x);return x}},
  dept:{t:'قسم جديد',fields:[['name','الاسم',1]],
   find:(s,d)=>s.departments.find(x=>String(x.name||'').trim()===String(d.name||'').trim()),
   add:(s,d)=>{const x={id:nid(s,'departments'),name:String(d.name||'').trim(),updated_at:Date.now(),deleted:false};s.departments.push(x);return x}},
@@ -10690,7 +10731,7 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
   +(p&&p.phone?'<div dir=ltr>'+esc(demoPhone(p))+'</div>':'')
   +'<div>جهة الدفع : <b>'+esc(payerTxt(v))+'</b></div>'
   +(+v.compShare>0?'<div>تحمل الجهة : <b>'+num(v.compShare)+' ج</b> — نصيب المريض قبل المرتجعات : <b>'+num(invTotal(v)-v.compShare)+' ج</b></div>':'')
-  +(v.shield&&!v.shield.blocked&&+v.shieldShare>0?'<div>درع النحاس : <b>'+num(v.shieldShare)+' ج</b> مساهمة المستشفى — على الوعاء</div>':'')
+  +(v.shield&&!v.shield.blocked&&+v.shieldShare>0?'<div>درع النحاس : <b>'+num(v.shieldShare)+' ج</b> مساهمة المستشفى — على سقف المساهمة</div>':'')
   +(v.shield&&v.shield.blocked?'<div class=hint style="color:#B45309">درع النحاس: '+esc(v.shield.reason||'')+'</div>':'')+'</div>';
  const items=PRINT.tbl([{t:'م',w:'6%'},{t:'البيان',w:'44%'},{t:'العدد',w:'12%'},{t:'السعر',w:'19%'},{t:'الإجمالي'}],
   v.items.map((it,i)=>{
@@ -11358,7 +11399,7 @@ window.pharmRetSave=async(ev,invId)=>{ev.preventDefault();if(!canAct('pharmRetur
   const _cut=r2(Math.min(+v.compShare,_netR*_coverPct/100));
   v.compShare=r2((+v.compShare||0)-_cut);v.retCompCut=r2((+v.retCompCut||0)+_cut)}
  /* 0.36.207: مرتجع على فاتورة درع النحاس — مساهمة المستشفى تترجع للوعاء بنسبتها،
-    والباقي يبقى رصيد للمريض (كانت المساهمة بتفضل على الوعاء والفاتورة تطلع بالسالب) */
+    والباقي يبقى رصيد للمريض (كانت المساهمة بتفضل على سقف المساهمة والفاتورة تطلع بالسالب) */
  {const _shL=(v.shield&&v.shield.lines)||[];
   if(_shL.length&&amt>0){
    let _cut=0;
@@ -12189,7 +12230,7 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
  /* 0.36.216: صفحة التقارير للقراءة فقط — مفيش أي زر كتابة أو تسجيل فيها */
  h+='<div class="quick noprint" style="margin:8px 0"><button class="add qbtn2 grey" onclick="go(\'exp-new\')">تسجيل مصروف (من شاشة المصروفات)</button><span class=hint style="align-self:center">صفحة التقارير للقراءة فقط — أي تسجيل أو تعديل بيتم من شاشته</span></div>';
  +'<select name=cat><option value=0>البند</option>'+(s.expCats||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
- +'<select name=cc><option value=0>مركز التكلفة</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
+ +'<select name=cc><option value=0>القسم</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
  +'<button class=add>تسجيل مصروف</button></form>';
  if(expRowsT.length)h+='<table class=ptbl><tr><th>البيان</th><th>البند</th><th>المبلغ</th><th></th></tr>'+expRowsT.map(e=>'<tr><td>'+esc(e.t)+(e.src?' <span class=tag>أوتوماتيك</span>':'')+'</td><td>'+esc(expCatName(s,e.cat)||'—')+'</td><td class=over>'+num(e.amt)+'</td><td></td></tr>').join('')+'</table>';
  if(invT.length)h+='<h4>فواتير اليوم</h4><table class=ptbl><tr><th>رقم</th><th>المريض</th><th>الإجمالي</th><th>الباقي</th></tr>'
@@ -13346,8 +13387,8 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
 
  h+='<h3>🩺 العيادات</h3><div class=panel>'
  +(s.clinics||[]).map(cl=>'<div class=invrow><span class=no>'+esc(cl.name)+'</span><span class=m><small>'+s.appts.filter(a=>+a.clinic===cl.id).length+' زيارة مسجلة</small></span>'
-  +'<select onchange="clDept('+cl.id+',this.value)" title="القسم التابع له العيادة" style="max-width:150px"><option value=0>بدون قسم</option>'
-    +(s.departments||[]).map(d=>'<option value="'+d.id+'"'+(+cl.dept===+d.id?' selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select>'
+  +'<select onchange="clDept('+cl.id+',this.value)" title="القسم التابع له العيادة" style="max-width:170px">'
+    +(s.departments||[]).map(d=>'<option value="'+d.id+'"'+((+cl.dept===+d.id)||(!+cl.dept&&d.kind==='outpatient')?' selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select>'
   +'<button class="x" onclick="clDel('+cl.id+')">✕</button></div>').join('')
  +'<form class=inl onsubmit="clAdd(event)"><input name=name placeholder="اسم العيادة الجديدة" required><button class=add>＋ أضف عيادة</button></form></div>';
 
@@ -13375,11 +13416,16 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<select name=clinic><option value="">كل العيادات</option>'+s.clinics.map(cl=>'<option value="'+cl.id+'">'+esc(cl.name)+'</option>').join('')+'</select>'
  +'<button class=add>＋ أضف دكتور</button></form></div>';
 
- h+='<h3>💵 الخدمات والأسعار</h3><div class=panel><p class=hint>الخدمات هذه بتظهر كأزرار جوه الفاتورة. السعر والتصنيف ومركز التكلفة بيتظبطوا من هنا. بند تصنيفه «كشف» مربوط بعيادة هو اللي بيظهر كسعر الكشف في شاشة الحجز ويترحّل للفاتورة.</p>'
- +(()=>{const miss=(s.services||[]).filter(x=>!x.deleted&&!+x.cc);return miss.length?('<div class=warnbox>⚠ <b>'+miss.length+' خدمة بدون مركز تكلفة</b> — إيرادها بيروح «إيرادات أخرى» ومش هتظهر في أرباح الأقسام: '+miss.slice(0,6).map(x=>esc(x.name)).join(' · ')+(miss.length>6?' …':'')+' <button class="add sm" onclick="svcClassify()">تصنيف سريع</button></div>'):''})()
+ h+='<h3>💵 الخدمات والأسعار</h3><div class=panel><p class=hint>الخدمات هذه بتظهر كأزرار جوه الفاتورة. السعر والتصنيف والقسم بيتظبطوا من هنا. بند تصنيفه «كشف» مربوط بعيادة هو اللي بيظهر كسعر الكشف في شاشة الحجز ويترحّل للفاتورة.</p>'
+ +(()=>{const ccs=(s.costCenters||[]);
+   const cnt=id=>(s.services||[]).filter(x=>!x.deleted&&+x.cc===+id).length;
+   const all=(s.services||[]).filter(x=>!x.deleted).length;
+   const btn=(id,label,n)=>'<button class="add sm'+(svDeptTab===+id?'':' grey')+'" onclick="svDeptSel('+id+')">'+esc(label)+' ('+n+')</button>';
+   return '<div class=fbtns style="margin-bottom:8px">'+btn(0,'كل الأقسام',all)+ccs.map(c=>btn(+c.id,c.name,cnt(+c.id))).join('')+'</div>'})()
+ +(()=>{const miss=(s.services||[]).filter(x=>!x.deleted&&!+x.cc);return miss.length?('<div class=warnbox>⚠ <b>'+miss.length+' خدمة بدون قسم</b> — إيرادها بيروح «إيرادات أخرى» ومش هتظهر في أرباح الأقسام: '+miss.slice(0,6).map(x=>esc(x.name)).join(' · ')+(miss.length>6?' …':'')+' <button class="add sm" onclick="svcClassify()">تصنيف سريع</button></div>'):''})()
  +'<div class=fbtns style="margin-bottom:8px"><button class="add sm" onclick="go(\'svc-print\')">'+ICO.printer+' طباعة قائمة الأسعار</button></div>'
- +'<table class=ptbl><tr><th>الخدمة</th><th>التصنيف</th><th>العيادة</th><th>مركز التكلفة</th><th>السعر</th><th>ضريبة %</th><th>كود UHIA</th><th></th></tr>'
- +(s.services||[]).map(sv=>'<tr><td>'+esc(sv.name)+'</td>'
+ +'<table class=ptbl><tr><th>الخدمة</th><th>التصنيف</th><th>العيادة</th><th>القسم</th><th>السعر</th><th>ضريبة %</th><th>كود UHIA</th><th></th></tr>'
+ +(s.services||[]).filter(sv=>!svDeptTab||+sv.cc===+svDeptTab).map(sv=>'<tr><td>'+esc(sv.name)+'</td>'
   +'<td><input list=svccats value="'+esc(sv.cat||'')+'" onchange="srvEdit('+sv.id+',\'cat\',this.value)" style="max-width:120px"></td>'
   +'<td><select onchange="srvEdit('+sv.id+',\'clinic\',this.value)" style="max-width:120px"><option value=0>كل العيادات</option>'
     +(s.clinics||[]).map(cl=>'<option value="'+cl.id+'"'+(+sv.clinic===+cl.id?' selected':'')+'>'+esc(cl.name)+'</option>').join('')+'</select></td>'
@@ -13392,7 +13438,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<form class=inl onsubmit="srvAdd(event)"><input name=name placeholder="خدمة جديدة" required>'
  +'<input name=cat list=svccats placeholder="التصنيف (عيادات/أشعة…)" style="max-width:150px">'
  +'<select name=clinic style="max-width:130px"><option value=0>كل العيادات</option>'+(s.clinics||[]).map(cl=>'<option value="'+cl.id+'">'+esc(cl.name)+'</option>').join('')+'</select>'
- +'<select name=cc><option value=0>مركز التكلفة</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
+ +'<select name=cc><option value=0>القسم</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
  +'<input name=price type=number min=0 step=0.01 placeholder="السعر" style="max-width:110px">'
  +'<input name=vat type=number min=0 max=100 step=0.01 placeholder="ضريبة %" style="max-width:90px"><button class=add>＋ أضف خدمة</button></form>'
  +(()=>{const pq=(s.apprReq||[]).filter(r=>r.kind==='price'&&r.status==='pending');
@@ -13420,7 +13466,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
        +'<td><button class="add sm grey" onclick="go(\'insurance\')">تعديل التعريفة</button></td></tr>'}).join('')+'</table>'})()
  +'</div>'
  h+='<h3>🛏 أنواع الغرف وأسعارها</h3><div class=panel><p class=hint>التعريف والسعر هنا مرة واحدة: تحدد نوع السرير من شاشة الأسرّة، والفاتورة بتسحب سعر الليلة من نفس السعر ده. تعديل السعر بيسري على الليالي الجديدة، والليالي المسجلة قبل كده تفضل بسعرها.</p>'
- +'<table class=ptbl><tr><th>نوع الغرفة</th><th>سعر الليلة (ج)</th><th>مركز التكلفة</th><th>أسرّة بالنوع ده</th><th></th></tr>'
+ +'<table class=ptbl><tr><th>نوع الغرفة</th><th>سعر الليلة (ج)</th><th>القسم</th><th>أسرّة بالنوع ده</th><th></th></tr>'
  +roomTypes(s).map(t=>'<tr><td><b>'+esc(t.name)+'</b></td>'
    +'<td><input type=number min=0 step=0.01 value="'+(+t.price||0)+'" onchange="rtPrice('+t.id+',this.value)" style="max-width:110px"></td>'
    +'<td><select onchange="rtCc('+t.id+',this.value)"><option value=0>تلقائي (إقامة)</option>'
@@ -13433,12 +13479,12 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'</div>';
 
 
- h+='<h3>🏷 مراكز التكلفة</h3><div class=panel><p class=hint>مركز التكلفة بيقول الإيراد والمصروف جاي من فين: عيادات، داخلي، معمل، إدارة… منه بنطلع أرباح كل قسم لوحده.</p>'
- +'<table class=ptbl><tr><th>المركز</th><th>النوع</th><th></th></tr>'
+ h+='<h3>🏷 الأقسام</h3><div class=panel><p class=hint>القسم بيقول الإيراد والمصروف جاي من فين: عيادات، داخلي، معمل، إدارة… منه بنطلع أرباح كل قسم لوحده.</p>'
+ +'<table class=ptbl><tr><th>القسم</th><th>النوع</th><th></th></tr>'
  +(s.costCenters||[]).map(c=>'<tr><td><b>'+esc(c.name)+'</b></td><td>'+esc(c.kind||'—')+'</td>'
   +'<td><button class=x onclick="ccDel('+c.id+')">✕</button></td></tr>').join('')+'</table>'
- +'<form class=inl onsubmit="ccAdd(event)"><input name=name placeholder="مركز تكلفة جديد" required>'
- +'<select name=kind><option>إيراد</option><option>خدمات</option><option>إدارة</option></select><button class=add>＋ أضف مركز</button></form></div>';
+ +'<form class=inl onsubmit="ccAdd(event)"><input name=name placeholder="اسم القسم" required>'
+ +'<select name=kind><option>إيراد</option><option>خدمات</option><option>إدارة</option></select><button class=add>＋ أضف قسم</button></form></div>';
 
  h+='<h3>📂 بنود المصروفات</h3><div class=panel><p class=hint>كل مصروف بيتحسب على بند. البند «الثابت» بيتكرر كل شهر (إيجار، مرتبات، كهربا) والـ«متغير» بيتغير (مستلزمات، صيانة).</p>'
  +'<table class=ptbl><tr><th>البند</th><th>النوع</th><th></th></tr>'
@@ -13478,13 +13524,16 @@ window.logoPick=ev=>{const f=(ev.target.files||[])[0];if(!f)return;
   toast('اللوجو اتجهّز — اضغط «حفظ البيانات»')};r.readAsDataURL(f)};
 window.logoClear=()=>{window.__logoDraft='';const pv=document.getElementById('logoPrev');if(pv)pv.src='img/icon-192.png';toast('اللوجو هيتشال بعد الحفظ')};
 /* 0.36.120: العيادة بتتربط بقسم — التقارير تجمع الاتنين */
+/* 0.36.217: تبويبات الخدمات والأسعار بالأقسام — كل قسم بأسعاره في تاب لوحده */
+let svDeptTab=0;
+window.svDeptSel=v=>{svDeptTab=+v||0;render()};
 window.clDept=(id,v)=>{if(!isAdmin())return toast('صلاحية مدير');
  const s=store(),cl=(s.clinics||[]).find(x=>+x.id===+id);if(!cl)return;
  cl.dept=+v||0;AUD('edit','عيادة',cl.id,'قسم عيادة '+cl.name+' = '+((s.departments||[]).filter(d=>+d.id===+cl.dept)[0]||{}).name||'بدون');
  save(s);render();toast('تم حفظ القسم')};
 window.clAdd=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),s=store();
  const name=String(f.name||'').trim();if(!name)return;
- s.clinics.push({id:nid(s,'clinics'),name});save(s);render();toast('اتضافت العيادة')};
+ s.clinics.push({id:nid(s,'clinics'),name,dept:outDeptId(s),base:1});save(s);render();toast('اتضافت العيادة')};
 window.clDel=async id=>{const s=store(),cl=s.clinics.find(x=>x.id===id);if(!cl)return;
  const used=s.appts.filter(a=>+a.clinic===id).length;
  if(!(await ask('العيادة "'+cl.name+'" ستُحذف من القائمة.'+(used?' الزيارات القديمة ('+used+') ستبقى كما هي.':''),'حذف العيادة؟','احذف')))return;
@@ -13593,11 +13642,11 @@ window.ccAdd=e=>{e.preventDefault();if(!isAdmin())return toast('ليست لدي�
  const f=Object.fromEntries(new FormData(e.target)),s=store(),name=String(f.name||'').trim();if(!name)return;
  if((s.costCenters||[]).some(c=>c.name===name))return warn('المركز موجود بالفعل','مكرر');
  s.costCenters.push({id:nid(s,'costCenters'),name,kind:String(f.kind||'إيراد')});
- AUD('add','مركز تكلفة',0,name);save(s);render();toast('تمت الإضافة مركز التكلفة')};
+ AUD('add','قسم',0,name);save(s);render();toast('تمت الإضافة القسم')};
 window.ccDel=async id=>{if(!isAdmin())return toast('ليست لديك صلاحية');
  const s=store(),c=(s.costCenters||[]).find(x=>x.id===id);if(!c)return;
  const used=(s.expenses||[]).filter(e=>+e.cc===id).length+(s.services||[]).filter(x=>+x.cc===id).length;
- if(!(await ask('المركز "'+c.name+'" سيُحذف من القائمة'+(used?' — يوجد '+used+' عنصر مسجل عليه وسيبقى كما هو':'')+'.','حذف مركز التكلفة؟','احذف')))return;
+ if(!(await ask('المركز "'+c.name+'" سيُحذف من القائمة'+(used?' — يوجد '+used+' عنصر مسجل عليه وسيبقى كما هو':'')+'.','حذف القسم؟','احذف')))return;
  AUD('del','مركز تكلفة',id,c.name);softDel(s,'costCenters',id);save(s);render()};
 window.expCatAdd=e=>{e.preventDefault();if(!isAdmin())return toast('ليست لديك صلاحية');
  const f=Object.fromEntries(new FormData(e.target)),s=store(),name=String(f.name||'').trim();if(!name)return;
@@ -13624,7 +13673,7 @@ function VPriceList(){const s=store();
  const body=cats.map(c=>{
    const rows=svs.filter(x=>(x.cat||'خدمات')===c).map(x=>[x.name,ccName(s,x.cc)||'—',{html:'<b>'+num(x.price)+'</b>'}]);
    return '<div class=doc-sub style="margin:12px 0 6px">'+esc(c)+'</div>'
-    +PRINT.tbl([{t:'الخدمة',w:'52%'},{t:'مركز التكلفة',w:'26%'},{t:'السعر (ج)'}],rows)}).join('');
+    +PRINT.tbl([{t:'الخدمة',w:'52%'},{t:'القسم',w:'26%'},{t:'السعر (ج)'}],rows)}).join('');
  return '<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>'
  +PRINT.doc({title:'قائمة أسعار الخدمات',sub:'سارية من '+fdate(TODAY()),
    meta:['عدد الخدمات : '+svs.length,'عدد التصنيفات : '+cats.length,'أنواع الغرف : '+_rts.length],
@@ -13633,7 +13682,7 @@ function VPriceList(){const s=store();
    signs:['مدير الحسابات','مدير المستشفى']})
  +PRINT.bar('settings')}
 
-/* تقرير المصروفات حسب البند ومركز التكلفة */
+/* تقرير المصروفات حسب البند والقسم */
 function VRepExp(){const s=store(),m=repMonth;
  const ex=(s.expenses||[]).filter(e=>monthOf(e.date)===m);
  const byCat={},byCC={};let fix=0,vr=0;
@@ -13651,7 +13700,7 @@ function VRepExp(){const s=store(),m=repMonth;
  return '<div class=crumb><a href="#" onclick="go(\'reports\');return false">← التقارير</a></div>'
  +PRINT.doc({title:'تقرير المصروفات',sub:mname(m),
    meta:['عدد المصروفات : '+ex.length,'ثابت : '+num(fix)+' ج','متغير : '+num(vr)+' ج'],
-   body:tblOf(byCat,'حسب البند')+tblOf(byCC,'حسب مركز التكلفة'),
+   body:tblOf(byCat,'حسب البند')+tblOf(byCC,'حسب القسم'),
    totals:[{k:'إجمالي المصروفات',v:tot,grand:true}],
    note:'المصروفات الأوتوماتيك (مرتبات، مشتريات، سداد موردين) بتدخل على بند «مرتبات وأجور» أو «مستلزمات طبية» حسب مصدرها.'})
  +PRINT.bar('reports')}
@@ -13817,7 +13866,7 @@ function ledgerRaw(s){
   const acc=(b.kind==='bank')?C(ACCC.bank):C(ACCC.cash);
   push((s.cfg&&s.cfg.openDate)||'2026-01-01','رصيد بداية التشغيل — '+(b.name||''),'bankopen:'+b.id,
    [{acc:acc,dr:+b.opening||0},{acc:C(ACCC.capital),cr:+b.opening||0}])});
- /* ١) الفواتير: خزينة/مدينون مقابل إيراد موزّع على مراكز التكلفة */
+ /* ١) الفواتير: خزينة/مدينون مقابل إيراد موزّع على الأقسام */
  (s.invoices||[]).forEach(v=>{
   if(v.canceled||v.deleted)return; /* 0.36.175: فاتورة ملغية ما بتترحّلش */
   const tot=invTotal(v);if(!(tot>0))return;
@@ -14540,7 +14589,7 @@ function VAccEntry(){const s=store();
   +'<div class=panel><p class=hint>القيد لازم يكون متوازن (مدين = دائن) وإلا لن يُحفظ. استخدمه للتسويات والرصيد الافتتاحي فقط.</p>'
   +'<form onsubmit="jrnlAdd(event)"><label>التاريخ<input name=date type=date value="'+TODAY()+'" required></label>'
   +'<label>البيان<input name=desc placeholder="مثال: رصيد بداية التشغيل / تسوية خزينة" required></label>'
-  +'<table class=ptbl><tr><th>الحساب</th><th>مدين</th><th>دائن</th><th>مركز التكلفة</th></tr>'+rows+'</table>'
+  +'<table class=ptbl><tr><th>الحساب</th><th>مدين</th><th>دائن</th><th>القسم</th></tr>'+rows+'</table>'
   +'<div class=fbtns><button class=add>حفظ القيد</button><button type=button class="add grey" onclick="go(\'accounts\')">إلغاء</button></div></form></div>'}
 
 /* ---------- الطباعة A4 ---------- */
@@ -14735,16 +14784,16 @@ window.svcClassify=async()=>{const s=store();if(!canAct('expense'))return noPerm
  const miss=(s.services||[]).filter(x=>!x.deleted&&!+x.cc);
  if(!miss.length)return toast('كل الخدمات عندها مركز تكلفة');
  const opts=(s.costCenters||[]).map(c=>c.name);
- if(!opts.length)return warn('لا يوجد مراكز تكلفة — أضف مركز الأول','مراكز التكلفة');
+ if(!opts.length)return warn('لا يوجد أقسام — أضف قسم الأول','الأقسام');
  /* 0.36.120: الأول نربط تلقائي من تصنيف الخدمة، وبعدين نسأل على اللي فضل بس */
  let done=0,auto=0;
  const rest=[];
  miss.forEach(sv=>{const cc=ccForCat(s,sv.cat);if(cc){sv.cc=+cc;auto++;done++;
-   AUD('edit','خدمة',sv.id,sv.name+' — مركز التكلفة من التصنيف «'+(sv.cat||'')+'» = '+ccName(s,cc))}else rest.push(sv)});
+   AUD('edit','خدمة',sv.id,sv.name+' — القسم من التصنيف «'+(sv.cat||'')+'» = '+ccName(s,cc))}else rest.push(sv)});
  if(auto)save(s);
  for(const sv of rest){const pick=await promptSel('مركز تكلفة «'+sv.name+'»',opts,opts[0]);if(pick===null)break;
   const c=(s.costCenters||[]).find(x=>x.name===pick);if(!c)continue;
-  sv.cc=+c.id;done++;AUD('edit','خدمة',sv.id,sv.name+' — مركز التكلفة '+c.name)}
+  sv.cc=+c.id;done++;AUD('edit','خدمة',sv.id,sv.name+' — القسم '+c.name)}
  save(s);render();toast('اتصنفت '+done+' خدمة'+(auto?' ('+auto+' تلقائي من التصنيف)':''))};
 function labSeed(s){
  if(!Array.isArray(s.labTests))s.labTests=[];
@@ -17320,7 +17369,7 @@ const SET_CATS=[
  {k:'org',   i:'🏥', t:'المنشأة والهوية',      d:'اسم المستشفى، العنوان، بيانات الفاتورة، وشكل البرنامج'},
  {k:'users', i:'👥', t:'المستخدمون والصلاحيات', d:'الحسابات، الأدوار، وصلاحيات مخصّصة'},
  {k:'dept',  i:'🏢', t:'الأقسام والعيادات',     d:'العيادات، الدكاترة، الأقسام والأسرّة، غرف العمليات'},
- {k:'price', i:'💵', t:'الأسعار والخدمات',      d:'الخدمات، مراكز التكلفة، بنود المصروفات، الضريبة، الحسابات'},
+ {k:'price', i:'💵', t:'الأسعار والخدمات',      d:'الخدمات، الأقسام، بنود المصروفات، الضريبة، الحسابات'},
  {k:'backup',i:'💾', t:'النسخ الاحتياطي والسيرفر', d:'النسخة اليومية، الفلاشة، الإيميل، التشفير، الاسترجاع'},
  {k:'dev',   i:'🛠', t:'المطور والبرنامج',       d:'التحديث، التشغيل مع الويندوز، مكان البيانات، الموديولات، الأجهزة'},
  {k:'more',  i:'⚙️', t:'إعدادات تانية',          d:'التنبيهات وباقي الإعدادات'}
@@ -17329,7 +17378,7 @@ const SET_MAP=[
  ['بيانات المستشفى','org'],['شكل البرنامج','org'],
  ['المستخدمين','users'],
  ['العيادات','dept'],['الدكاترة','dept'],['الأقسام والأسرّة','dept'],['غرف العمليات','dept'],
- ['الخدمات والأسعار','price'],['أسعار الجهات','price'],['أنواع الغرف وأسعارها','price'],['أنواع الغرف','dept'],['مراكز التكلفة','price'],['بنود المصروفات','price'],['ضريبة القيمة المضافة','price'],['إعدادات الحسابات','price'],
+ ['الخدمات والأسعار','price'],['أسعار الجهات','price'],['أنواع الغرف وأسعارها','price'],['أنواع الغرف','dept'],['الأقسام','price'],['بنود المصروفات','price'],['ضريبة القيمة المضافة','price'],['إعدادات الحسابات','price'],
  ['نسخة احتياطية','backup'],['حالة النسخ الاحتياطي','backup'],['النسخة المحلية اليومية','backup'],['عند إغلاق السيرفر','backup'],
  ['النسخة اليومية على الإيميل','backup'],['تشفير النسخ','backup'],['الرجوع من نسخة','backup'],['النسخة اليومية على السحابة','backup'],['السيرفر','backup'],
 ['تشغيل السيرفر مع الويندوز','dev'],['مكان البيانات على السيرفر','dev'],['الموديولات','dev'],
@@ -19267,7 +19316,7 @@ function shieldState(s,b){
     return {k:'pending',t:'في انتظار السداد',cls:'over',hint:'مفيش تحمل ولا كارنيه قبل تسجيل دفعة اشتراك الجمعية واعتماد المدير.'};
   const end=shieldYearEnd(b);
   if(end&&end<TODAY())return {k:'expired',t:'منتهي',cls:'over',hint:'انتهت مدة العضوية ('+fdate(end)+') — التجديد بيفتح عضوية جديدة.'};
-  if(shieldLeft(s,b)<=0.01)return {k:'exhausted',t:'الوعاء خلص',cls:'over',hint:'وعاء '+num(+b.pool||shieldCfg(s).pool)+' ج خلص للسنة دي. الخدمة تكمل بالسعر الكامل.'};
+  if(shieldLeft(s,b)<=0.01)return {k:'exhausted',t:'سقف المساهمة خلص',cls:'over',hint:'سقف مساهمة '+num(+b.pool||shieldCfg(s).pool)+' ج خلص للسنة دي. الخدمة تكمل بالسعر الكامل.'};
   return {k:'active',t:'نشط',cls:'ok',hint:'العضوية نشطة — التحمل بيتطبق حسب نوع الخدمة.'};
 }
 /* نوع الخدمة من اسم البند — نفس منطق العضويات عشان الاتساق */
@@ -19329,7 +19378,7 @@ function shieldCalc(s,b,o){
   out.hospShare=hospShare;
   out.patientShare=r2(value-hospShare);
   out.ok=hospShare>0;
-  if(gross>left)out.reason='الوعاء ما كفاش: المتاح '+num(left)+' ج من '+num(gross)+' ج — الفرق على المريض، والخدمة مستمرة.';
+  if(gross>left)out.reason='سقف المساهمة ما كفاش: المتاح '+num(left)+' ج من '+num(gross)+' ج — الفرق على المريض، والخدمة مستمرة.';
   return out;
 }
 /* تسجيل مستفيد جديد — «في انتظار السداد» */
@@ -19355,7 +19404,7 @@ function shieldActivate(s,id,o){
   b.pool=+b.pool||shieldCfg(s).pool;
   return {ok:true,msg:'اتفعّلت العضوية — ١٢ شهر من '+fdate(b.activatedAt)};
 }
-/* تسجيل استخدام خدمة على الوعاء */
+/* تسجيل استخدام خدمة على سقف المساهمة */
 function shieldUseAdd(s,b,o){
   const c=shieldCalc(s,b,o);
   if(!c.ok)return c;
@@ -19379,18 +19428,18 @@ function VShield(){
   h+='<div class=cards>'
    +'<div class=card><small>مستفيدين نشطين</small>'+scTag('حاليًا')+'<b>'+cnt('active')+'</b></div>'
    +'<div class=card><small>في انتظار السداد</small>'+scTag('حاليًا')+'<b class="'+(cnt('pending')?'over':'')+'">'+cnt('pending')+'</b></div>'
-   +'<div class=card><small>الوعاء خلص</small>'+scTag('السنة')+'<b>'+cnt('exhausted')+'</b></div>'
+   +'<div class=card><small>سقف المساهمة خلص</small>'+scTag('السنة')+'<b>'+cnt('exhausted')+'</b></div>'
    +'<div class=card><small>مساهمة المستشفى</small>'+scTag('السنة')+'<b>'+num(usedT)+' ج</b></div></div>';
   h+=fltBar('shield','بحث باسم المستفيد أو الجمعية أو رقم الملف');
   const L=B.filter(b=>{const p=pat(s,b.patient)||{};return fltHit('shield',[p.name,p.no,b.org,shieldLevelTxt(b.level)])});
   h+='<div class=sec><h3>المستفيدين ('+L.length+')</h3>'
-   +(L.length?'<table class="ptbl cards"><tr class=hrow><th>المستفيد</th><th>المستوى</th><th>الجمعية</th><th>الوعاء</th><th>المتبقي</th><th>الحالة</th><th></th></tr>'
+   +(L.length?'<table class="ptbl cards"><tr class=hrow><th>المستفيد (المريض)</th><th>المستوى</th><th>الجمعية</th><th>سقف المساهمة</th><th>المتبقي</th><th>الحالة</th><th></th></tr>'
      +L.slice(0,listLim('shield')).map(b=>{const p=pat(s,b.patient)||{},st=shieldState(s,b),left=shieldLeft(s,b),pool=+b.pool||shieldCfg(s).pool;
        const pc=pool?Math.round((pool-left)/pool*100):0;
        return '<tr><td data-l="المستفيد"><b>'+esc(p.name||'—')+'</b><br><small>ملف '+esc(p.no||'')+'</small></td>'
         +'<td data-l="المستوى">'+esc(shieldLevelTxt(b.level))+'<br><small>'+num(b.price||0)+' ج</small></td>'
         +'<td data-l="الجمعية"><small>'+esc(b.org||'—')+'</small></td>'
-        +'<td data-l="الوعاء"><div class=poolbar><i style="width:'+pc+'%"></i></div><small>'+num(pool-left)+' من '+num(pool)+'</small></td>'
+        +'<td data-l="سقف المساهمة"><div class=poolbar><i style="width:'+pc+'%"></i></div><small>'+num(pool-left)+' من '+num(pool)+'</small></td>'
         +'<td data-l="المتبقي"><b>'+num(left)+' ج</b></td>'
         +'<td data-l="الحالة"><span class="tag '+(st.cls==='ok'?'':'off')+'">'+esc(st.t)+'</span></td>'
         +'<td data-l=""><button class="add sm" onclick="go(\'shield-'+b.id+'\')">فتح</button></td></tr>'}).join('')+'</table>'+moreBtn('shield',L.length)
@@ -19415,7 +19464,7 @@ function VShieldCard(id){
    +'<div class=row><span>السن وقت التسجيل</span><b>'+(b.ageAtJoin!=null?num(b.ageAtJoin)+' سنة':'—')+(b.chronic?' · مرض مزمن':'')+'</b></div>'
    +'<div class=row><span>تاريخ التسجيل</span><b>'+fdate(b.joined)+'</b></div>'
    +(b.activatedAt?'<div class=row><span>التفعيل</span><b>'+fdate(b.activatedAt)+' — ينتهي '+fdate(shieldYearEnd(b))+'</b></div>':'')
-   +'<div class=row><span>الوعاء</span><b>'+num(left)+' ج متبقي من '+num(pool)+'</b></div>'
+   +'<div class=row><span>سقف المساهمة</span><b>'+num(left)+' ج متبقي من '+num(pool)+'</b></div>'
    +'<div class=poolbar style="grid-column:1/-1"><i style="width:'+pc+'%"></i></div>'
    +(b.doc?'<div class=hint>تقرير المرض المزمن: <b>'+esc(b.doc)+'</b></div>':'')+'</div>';
   h+='<div class="panel noprint"><div class=fbtns>'
@@ -19452,7 +19501,7 @@ window.shieldApproveUI=async id=>{const s=store(),b=(s.shieldBen||[]).find(x=>+x
   const paid=r2((s.shieldPays||[]).filter(p=>+p.ben===+b.id&&!p.canceled).reduce((t,p)=>t+(+p.amt||0),0));
   if(paid<(+b.price||0)-0.01)return warn('مفيش سداد كامل: '+num(paid)+' من '+num(b.price)+' ج','اعتماد مرفوض');
   if(!(await ask('تفعيل عضوية درع النحاس لـ <b>'+esc((pat(s,b.patient)||{}).name||'')+'</b><br>'
-    +'المستوى: '+esc(shieldLevelTxt(b.level))+' — الوعاء '+num(+b.pool||shieldCfg(s).pool)+' ج لمدة ١٢ شهر.<br>'
+    +'المستوى: '+esc(shieldLevelTxt(b.level))+' — سقف المساهمة '+num(+b.pool||shieldCfg(s).pool)+' ج لمدة ١٢ شهر.<br>'
     +'بعد التفعيل التحمل بيتطبق تلقائي على الخدمات.','اعتماد التفعيل','فعّل العضوية')))return;
   const r=shieldActivate(s,b.id,{approveBy:(curUser()||{}).name||(curUser()||{}).u||'',by:(curUser()||{}).name||''});
   if(!r.ok)return warn(r.msg,'التفعيل');
@@ -19472,7 +19521,7 @@ window.shieldUseUI=async id=>{const s=store(),b=(s.shieldBen||[]).find(x=>+x.id=
     +'<div class=row><span>مساهمة المستشفى</span><b>'+num(c.hospShare)+' ج</b></div>'
     +'<div class=row><span>تحمّل المستفيد</span><b>'+num(c.patientShare)+' ج</b></div>'
     +(c.reason?'<div class=hint style="color:#B45309;margin-top:6px">'+esc(c.reason)+'</div>':'')+'</div>';
-  if(!(await ask(msg,c.ok?'تسجيل خدمة على الوعاء':'الخدمة بالسعر الكامل',c.ok?'سجّل':'تمام')))return;
+  if(!(await ask(msg,c.ok?'تسجيل خدمة على سقف المساهمة':'الخدمة بالسعر الكامل',c.ok?'سجّل':'تمام')))return;
   if(c.ok){shieldUseAdd(s,b,{kind:kind,item:item,value:val,date:TODAY()});AUD('add','درع النحاس',b.id,'خدمة '+item+' — مساهمة '+num(c.hospShare)+' ج');save(s);render();toast('اتسجلت — مساهمة المستشفى '+num(c.hospShare)+' ج')}
   else toast('اتسجلت بالسعر الكامل'+(c.reason?' — '+c.reason:''))};
 window.shieldDealUI=async id=>{const s=store(),b=(s.shieldBen||[]).find(x=>+x.id===+id);if(!b)return;
@@ -19498,10 +19547,10 @@ window.shieldStatement=benId=>{
      .forEach(u=>{tV=r2(tV+u.value);tP=r2(tP+u.patientShare);tH=r2(tH+u.hospShare);
        rows.push([fdate(u.date),p.name||'',esc(u.item),num(u.value),num(u.patientShare),num(u.hospShare)])})});
   const doc=PRINT.doc({meta:['كشف حساب درع النحاس'+(benId?' — '+((pat(s,(list[0]||{}).patient)||{}).name||''):''),'التاريخ : '+fdate(TODAY())],
-    body:PRINT.tbl([{t:'التاريخ',w:'14%'},{t:'المستفيد',w:'22%'},{t:'الخدمة',w:'28%'},{t:'القيمة'},{t:'تحمّل المستفيد'},{t:'مساهمة المستشفى'}],
+    body:PRINT.tbl([{t:'التاريخ',w:'14%'},{t:'المستفيد (المريض)',w:'22%'},{t:'الخدمة',w:'28%'},{t:'القيمة'},{t:'تحمّل المستفيد'},{t:'مساهمة المستشفى'}],
       rows.length?rows:[['—','—','لا توجد خدمات','0','0','0']]),
     totals:[{k:'إجمالي الخدمات',v:tV},{k:'إجمالي تحمّل المستفيدين',v:tP},{k:'إجمالي مساهمة المستشفى',v:tH,grand:true}],
-    note:'درع النحاس — برنامج المسؤولية المجتمعية · الوعاء '+num(cfg.pool)+' ج لكل مستفيد سنويًا ولا يُرحّل.'});
+    note:'درع النحاس — برنامج المسؤولية المجتمعية · سقف المساهمة السنوي '+num(cfg.pool)+' ج لكل مستفيد (المريض) — غير قابل للترحيل للسنة التالية.'});
   try{window.__invDocs=window.__invDocs||{};window.__invDocs['shield'+(benId||'all')]=doc}catch(e){}
   accPrint(doc,'كشف حساب درع النحاس')};
 
@@ -19512,10 +19561,10 @@ const shieldLookOf=lvl=>SHIELD_LOOK[String(lvl||'')]||SHIELD_LOOK.lt55;
 const shieldNo=b=>String((b&&b.no)||('DR-'+String((b&&b.id)||0).padStart(4,'0')));
 const SHIELD_KIND_TXT={clinic:'كشف خارجي',lab:'تحاليل',rad:'أشعة',er:'طوارئ',dental:'أسنان (المشمول فقط)',inpatient:'إقامة داخلية (غرفة ورعاية وتمريض)'};
 const SHIELD_TERMS_V1=[
- 'يمنح هذا العقد المستفيد حق الانتفاع ببرنامج «درع النحاس» وفق نسب التحمل وسقف الوعاء السنوي المبينين في هذا العقد، وذلك خلال مدة العضوية.',
+ 'يمنح هذا العقد المستفيد حق الانتفاع ببرنامج «درع النحاس» وفق نسب التحمل وسقف سقف المساهمة السنوي المبينين في هذا العقد، وذلك خلال مدة العضوية.',
  'العضوية شخصية وليست قابلة للتحويل أو الإعارة أو الاستخدام من الغير، ويجب تقديم كارنيه العضوية قبل إصدار الفاتورة.',
  'التحمل لا يُجمع مع أي خصم أو عرض آخر ولا مع حصة جهات التأمين على نفس الخدمة، ويُطبق الأعلى فائدة للمستفيد فقط.',
- 'الوعاء السنوي حد أقصى لمساهمة المستشفى، ولا يُرحَّل ما يتبقى منه إلى سنة جديدة.',
+ 'سقف المساهمة السنوي هو أقصى مساهمة من المستشفى لكل مستفيد (المريض) في السنة، والمتبقي منه مش بينتقل للسنة اللي بعدها.',
  'حدود الاستخدام الشهرية (عدد الكشوف الخارجية) حدود قصوى، وما يزيد عليها يُحاسب بالسعر الكامل دون تحمل.',
  'الخدمات المستثناة: العناية المركزة والحضانة والعمليات إلا باتفاق خاص معتمد، وخدمات الأسنان غير المشمولة (التركيبات والزراعة والتقويم والعصب والتنظيف)، والأطراف الصناعية والأجهزة والمستلزمات خارج المستشفى، والخدمات التجميلية غير العلاجية.',
  'الإقامة الداخلية غير الطارئة تحتاج فترة انتظار ٣٠ يومًا من تاريخ التفعيل، والطوارئ مستثناة من الانتظار.',
@@ -19551,19 +19600,19 @@ function shieldContractBody(s,b){
   ['الفئة',esc(shieldLevelTxt(b.level)+' — '+L.txt)],['السن وقت التسجيل',(b.ageAtJoin!=null?num(b.ageAtJoin)+' سنة':'—')+(b.chronic?' · مرض مزمن':'')],
   ['الجمعية / الجهة',esc(b.org||'—')],['قيمة الاشتراك',num(+b.price||0)+' ج'],
   ['تاريخ التفعيل','<span dir=ltr>'+esc(b.activatedAt||'—')+'</span>'],['نهاية العضوية','<span dir=ltr>'+esc(t||'—')+'</span>'],
-  ['الوعاء السنوي',num(+b.pool||cfg.pool)+' ج'],['فترة الانتظار للداخلي',num(cfg.waitDays)+' يوم (الطوارئ مستثناة)']];
- let h='<div class=ct-sec><h4>أولًا: بيانات المستفيد</h4>'+PRINT.tbl([{t:'البيان',w:'32%'},{t:'التفصيل'}],
+  ['سقف المساهمة السنوي (غير قابل للترحيل)',num(+b.pool||cfg.pool)+' ج'],['فترة الانتظار للداخلي',num(cfg.waitDays)+' يوم (الطوارئ مستثناة)']];
+ let h='<div class=ct-sec><h4>أولًا: بيانات المستفيد (المريض)</h4>'+PRINT.tbl([{t:'البيان',w:'32%'},{t:'التفصيل'}],
   rows.map(r=>[r[0],{html:r[1]}]))+'</div>';
  const kinds=Object.keys(SHIELD_KIND_TXT);
  h+='<div class=ct-sec><h4>ثانيًا: نسب التحمل داخل البرنامج</h4>'
   +PRINT.tbl([{t:'نوع الخدمة',w:'46%'},{t:'نسبة تحمل المستشفى'},{t:'حد الاستخدام'}],
    kinds.map(k=>[SHIELD_KIND_TXT[k],(k==='icu'||k==='nursery'||k==='or')?'باتفاق خاص معتمد':(num(+cfg.pct[k]||0)+'%'),
     k==='clinic'?(num(cfg.clinicCap)+' كشف في الشهر'):(k==='inpatient'?'حجز الغرفة والرعاية والتمريض فقط':'—')]))
-  +'<p class=ct-ver>الوعاء السنوي <b>'+num(+b.pool||cfg.pool)+' ج</b> — مساهمة المستشفى تتوقف عند استنفاد الوعاء، وما زاد يُحاسب بالسعر الكامل.</p></div>';
+  +'<p class=ct-ver>سقف المساهمة السنوي <b>'+num(+b.pool||cfg.pool)+' ج</b> لكل مستفيد (المريض) — مساهمة المستشفى تتوقف عنده، والمتبقي منه مش بينتقل للسنة اللي بعدها، وما زاد يُحاسب بالسعر الكامل.</p></div>';
  h+='<div class=ct-sec><h4>ثالثًا: '+esc(T.title)+'</h4><ol class=ct-terms>'
   +T.clauses.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'
   +'<p class=ct-ver>نسخة الشروط: '+(+T.no||1)+' — تاريخ السريان: <span dir=ltr>'+esc(T.date||TODAY())+'</span></p></div>';
- h+='<div class=ct-signs><div class=ct-sg><span>توقيع المستفيد</span><i></i><small>'+esc(p.name||b.name||'')+'</small></div>'
+ h+='<div class=ct-signs><div class=ct-sg><span>توقيع المستفيد (المريض)</span><i></i><small>'+esc(p.name||b.name||'')+'</small></div>'
   +'<div class=ct-sg><span>عن الجمعية</span><i></i><small>'+esc(b.org||'')+'</small></div>'
   +'<div class=ct-sg><span>عن المستشفى</span><i></i><small>الاسم / التوقيع</small></div>'
   +'<div class=ct-sg><span>ختم المستشفى</span><i class=stamp></i><small>&nbsp;</small></div></div>';
@@ -19592,10 +19641,10 @@ function shieldCardHTML(s,b,side){
  const end=shieldYearEnd(b)||'';
  if(side==='back')return '<div class="mcard back"><div class=cb-h>'+esc(c.name||'مستشفى النحاس التخصصي')+'</div>'
   +'<div class=cb-l>الكارنيه شخصي وغير قابل للتحويل — يُقدَّم قبل إصدار الفاتورة.</div>'
-  +'<div class=cb-l>التحمل يُطبق على الخدمات المشمولة فقط، وبحدود الوعاء السنوي '+num(+b.pool||shieldCfg(s).pool)+' ج.</div>'
+  +'<div class=cb-l>التحمل يُطبق على الخدمات المشمولة فقط، وبحدود سقف المساهمة السنوي '+num(+b.pool||shieldCfg(s).pool)+' ج.</div>'
   +'<div class=cb-l>ساري حتى <b dir=ltr>'+esc(end||'—')+'</b></div>'
   +'<div class=cb-l>تليفون: <span dir=ltr>'+esc(c.phone||'—')+'</span> · '+esc(c.address||'')+'</div>'
-  +'<div class=cb-sg>توقيع المستفيد</div></div>';
+  +'<div class=cb-sg>توقيع المستفيد (المريض)</div></div>';
  const qr=qrSVG(shieldNo(b),15);
  return '<div class="mcard front '+L.c+'"><div class=cf-top><img src="'+esc(c.logo||'img/nh-shield.png')+'" class=cf-logo>'
   +'<div class=cf-co><b>'+esc(c.name||'مستشفى النحاس التخصصي')+'</b><small>'+esc(brandEnOf())+'</small></div></div>'
@@ -19662,8 +19711,8 @@ function VShieldCfg(){
   const s=store(),c=shieldCfg(s);
   let h='<div class=crumb><a href="#" onclick="go(\'ct\');return false">← درع النحاس</a></div>';
   h+='<form class=fcard onsubmit="shieldCfgSave(event)"><h3>⚙ إعدادات درع النحاس</h3>'
-   +'<div class=fg-h>الوعاء والحدود</div><div class=fgrid>'
-   +'<label>وعاء المستفيد السنوي (ج)<input name=pool type=number step=0.01 value="'+c.pool+'"></label>'
+   +'<div class=fg-h>سقف المساهمة والحدود</div><div class=fgrid>'
+   +'<label>سقف المساهمة السنوي (ج)<input name=pool type=number step=0.01 value="'+c.pool+'"></label>'
    +'<label>أقصى كشوف خارجية في الشهر<input name=clinicCap type=number value="'+c.clinicCap+'"></label>'
    +'<label>انتظار الدخول الداخلي (يوم)<input name=waitDays type=number value="'+c.waitDays+'"></label>'
    +'</div><div class=fg-h>نسب التحمل ٪</div><div class=fgrid>'
@@ -19690,7 +19739,7 @@ window.shieldCfgSave=async ev=>{ev.preventDefault();
   save(s);toast('اتحفظت الإعدادات');go('ct')};
 
 /* ===== 0.201: ربط درع النحاس بالفاتورة =====
-   بيحسب التحمل على كل بند حسب نوعه، ويوقف النسبة لو الوعاء خلص أو الحد الشهري عدّى،
+   بيحسب التحمل على كل بند حسب نوعه، ويوقف النسبة لو سقف المساهمة خلص أو الحد الشهري عدّى،
    ويكتب السبب بالعربي. المساهمة بتتسجل كمصروف مسؤولية مجتمعية على وعاء المستفيد. */
 function shieldBenOf(s,pid){return (s.shieldBen||[]).find(b=>!b.canceled&&+b.patient===+pid&&String(b.status||'')!=='canceled')||null}
 function shieldApplyToInvoice(s,v){
@@ -19715,7 +19764,7 @@ function shieldApplyToInvoice(s,v){
     const kind=shieldKindOf(s,it.name,'');
     const val=r2((+it.price||0)*(+it.qty||1));
     if(!kind||!(val>0)){lines.push({name:it.name,value:val,pct:0,hospShare:0,patientShare:val,reason:''});return}
-    /* الوعاء بيتحسب تراكمي جوه الفاتورة نفسها */
+    /* سقف المساهمة بيتحسب تراكمي جوه الفاتورة نفسها */
     const tmp=Object.assign({},b);
     const c=shieldCalc(s,tmp,{kind:kind,item:it.name,value:val,date:v.date||TODAY(),
       inpatientCtx:_inpat,emergency:!!v.erVisit,discount:_disc,managerOk:_mgr});
@@ -19735,11 +19784,11 @@ function shieldApplyToInvoice(s,v){
     tot=_top;patSum=r2(r2(invSub(v))-tot);
   }
   const left=shieldLeft(s,b);
-  if(tot>left){/* الوعاء ما كفاش — بنوزع المتاح على البنود بالترتيب */
+  if(tot>left){/* سقف المساهمة ما كفاش — بنوزع المتاح على البنود بالترتيب */
     let rem=left;
     lines.forEach(l=>{if(l.hospShare>0){const take=r2(Math.min(l.hospShare,rem));rem=r2(rem-take);
       l.patientShare=r2(l.patientShare+(l.hospShare-take));l.hospShare=take;
-      if(take<l.hospShare)l.reason='الوعاء ما كفاش — الفرق على المريض';}});
+      if(take<l.hospShare)l.reason='سقف المساهمة ما كفاش — الفرق على المريض';}});
     tot=left;patSum=r2(r2(invSub(v))-tot);
   }
   v.shieldShare=r2(tot);
@@ -19747,7 +19796,7 @@ function shieldApplyToInvoice(s,v){
     left:left,blocked:false,reason:''};
   return v.shield;
 }
-/* تسجيل الاستخدام على الوعاء بعد حفظ الفاتورة (مرة واحدة لكل فاتورة) */
+/* تسجيل الاستخدام على سقف المساهمة بعد حفظ الفاتورة (مرة واحدة لكل فاتورة) */
 function shieldCommitInvoice(s,v){
   if(!v||!v.shield||v.shield.blocked)return;
   s.shieldUse=(s.shieldUse||[]).filter(u=>+u.invoice!==+v.id);

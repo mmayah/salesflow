@@ -13456,10 +13456,15 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<button class=add>＋ أضف دكتور</button></form></div>';
 
  h+='<h3>💵 الخدمات والأسعار</h3><div class=panel><p class=hint>الخدمات هذه بتظهر كأزرار جوه الفاتورة. السعر والتصنيف والقسم بيتظبطوا من هنا. بند تصنيفه «كشف» مربوط بعيادة هو اللي بيظهر كسعر الكشف في شاشة الحجز ويترحّل للفاتورة.</p>'
- +(()=>{const miss=(s.services||[]).filter(x=>!x.deleted&&!+x.cc);return miss.length?('<div class=warnbox>⚠ <b>'+miss.length+' خدمة بدون مركز تكلفة</b> — إيرادها بيروح «إيرادات أخرى» ومش هتظهر في أرباح الأقسام: '+miss.slice(0,6).map(x=>esc(x.name)).join(' · ')+(miss.length>6?' …':'')+' <button class="add sm" onclick="svcClassify()">تصنيف سريع</button></div>'):''})()
+ +(()=>{const ccs=(s.costCenters||[]);
+   const cnt=id=>(s.services||[]).filter(x=>!x.deleted&&+x.cc===+id).length;
+   const all=(s.services||[]).filter(x=>!x.deleted).length;
+   const btn=(id,label,n)=>'<button class="add sm'+(svDeptTab===+id?'':' grey')+'" onclick="svDeptSel('+id+')">'+esc(label)+' ('+n+')</button>';
+   return '<div class=fbtns style="margin-bottom:8px">'+btn(0,'كل الأقسام',all)+ccs.map(c=>btn(+c.id,c.name,cnt(+c.id))).join('')+'</div>'})()
+ +(()=>{const miss=(s.services||[]).filter(x=>!x.deleted&&!+x.cc);return miss.length?('<div class=warnbox>⚠ <b>'+miss.length+' خدمة بدون قسم</b> — إيرادها بيروح «إيرادات أخرى» ومش هتظهر في أرباح الأقسام: '+miss.slice(0,6).map(x=>esc(x.name)).join(' · ')+(miss.length>6?' …':'')+' <button class="add sm" onclick="svcClassify()">تصنيف سريع</button></div>'):''})()
  +'<div class=fbtns style="margin-bottom:8px"><button class="add sm" onclick="go(\'svc-print\')">'+ICO.printer+' طباعة قائمة الأسعار</button></div>'
  +'<table class=ptbl><tr><th>الخدمة</th><th>التصنيف</th><th>العيادة</th><th>القسم</th><th>السعر</th><th>ضريبة %</th><th>كود UHIA</th><th></th></tr>'
- +(s.services||[]).map(sv=>'<tr><td>'+esc(sv.name)+'</td>'
+ +(s.services||[]).filter(sv=>!svDeptTab||+sv.cc===+svDeptTab).map(sv=>'<tr><td>'+esc(sv.name)+'</td>'
   +'<td><input list=svccats value="'+esc(sv.cat||'')+'" onchange="srvEdit('+sv.id+',\'cat\',this.value)" style="max-width:120px"></td>'
   +'<td><select onchange="srvEdit('+sv.id+',\'clinic\',this.value)" style="max-width:120px"><option value=0>كل العيادات</option>'
     +(s.clinics||[]).map(cl=>'<option value="'+cl.id+'"'+(+sv.clinic===+cl.id?' selected':'')+'>'+esc(cl.name)+'</option>').join('')+'</select></td>'
@@ -13558,6 +13563,9 @@ window.logoPick=ev=>{const f=(ev.target.files||[])[0];if(!f)return;
   toast('اللوجو اتجهّز — اضغط «حفظ البيانات»')};r.readAsDataURL(f)};
 window.logoClear=()=>{window.__logoDraft='';const pv=document.getElementById('logoPrev');if(pv)pv.src='img/icon-192.png';toast('اللوجو هيتشال بعد الحفظ')};
 /* 0.36.120: العيادة بتتربط بقسم — التقارير تجمع الاتنين */
+/* 0.36.217: تبويبات الخدمات والأسعار بالأقسام — كل قسم بأسعاره في تاب لوحده */
+let svDeptTab=0;
+window.svDeptSel=v=>{svDeptTab=+v||0;render()};
 window.clDept=(id,v)=>{if(!isAdmin())return toast('صلاحية مدير');
  const s=store(),cl=(s.clinics||[]).find(x=>+x.id===+id);if(!cl)return;
  cl.dept=+v||0;AUD('edit','عيادة',cl.id,'قسم عيادة '+cl.name+' = '+((s.departments||[]).filter(d=>+d.id===+cl.dept)[0]||{}).name||'بدون');
