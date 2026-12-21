@@ -9055,6 +9055,8 @@ window.printPatients=()=>{
   body:rows.length?PRINT.tbl(['رقم الملف','الاسم','التليفون','السن','المنطقة','عليه'],[].concat(rows)):'<p class=hint>مفيش مرضى مطابقين للفلتر.</p>',
   totals:[{k:'عدد المرضى',v:list.length},{k:'إجمالي المستحق عليهم',v:tot,grand:true}],
   signs:moneySigns('موظف الاستقبال',['مدير المستشفى: (توقيع)'])}),'قايمة المرضى')};
+const PAT_PG=50;let patPage=0;
+window.patPageSet=v=>{patPage=Math.max(0,v);render()};
 function VPatients(){const s=store();
  if(window.__patTab==='ct')return VPatMemberships(s);
  const q=patQ.trim().toLowerCase();
@@ -9094,14 +9096,14 @@ function VPatients(){const s=store();
  if(!list.length)h+=s.patients.length?(emptyBox('🔍','لا يوجد نتايج للبحث ده','جرّب اسم أو رقم تليفون تاني، أو اضغط «عرض كل المرضى».')
    +'<div class=quick style="justify-content:center"><button class="add" onclick="patClearSearch()">عرض كل المرضى</button></div>'):emptyBox('👥','لا يوجد مرضى مسجلين','اضغط «مريض جديد» لإضافة أول مريض.');
  else h+='<table class=ptbl><tr><th>رقم الملف</th><th>الاسم</th><th>التليفون</th><th>السن</th><th>المنطقة</th><th>عليه</th><th class=noprint>إجراءات</th></tr>'
-  +list.slice(0,120).map(p=>{const bal=patTotalDue(s,p.id);
+  +list.slice(patPage*PAT_PG,patPage*PAT_PG+PAT_PG).map(p=>{const bal=patTotalDue(s,p.id);
    const _m=_subOf(p.id),_st=_m?ctStateTxt(s,_m):null;
    return '<tr><td>'+esc(p.no)+'</td><td><b>'+esc(p.name)+'</b>'+(p.sex==='أنثى'?' <small class=hint>أنثى</small>':'')
    +(_m?' <span class="'+( _st.cls)+'" style="font-size:11px">🎫 '+esc(_st.t)+' · '+esc(_m.no||'')+'</span>':'')+'</td>'
    +'<td dir=ltr>'+esc(demoPhone(p)||'')+'</td><td>'+(age(p.birth)||'')+'</td><td><small>'+esc(locTxt(p))+'</small></td>'
    +'<td'+(bal>0?' class=over':'')+'>'+(bal?num(bal):'—')+'</td>'
    +'<td class=noprint><button class="add sm" onclick="go(\'patient-'+p.id+'\')">الملف</button></td></tr>'}).join('')+'</table>'
-  +(list.length>120?'<p class=hint>بيظهر أول 120 مريض من '+list.length+' — استخدم البحث أو الفلاتر للوصول لأي مريض.</p>':'');
+  +pgBar(list.length,PAT_PG,patPage,'patPageSet');
  return h}
 window.patToggleSubs=()=>{patSubsOnly=patSubsOnly?0:1;render()};
 window.patSearch=v=>{patQ=v;const s=store();render();
@@ -10205,6 +10207,16 @@ let invMonth=TODAY().slice(0,7), invQ='', invSt='', invDraft=null, invPid=null, 
 let chgCatPrice=0, chgSvc=0;
 /* 0.36.150: الروشتة المفتوحة في درج الصرف */
 let rxOpenId=0;
+const INV_PG=50;let invPage=0;
+window.invPageSet=v=>{invPage=Math.max(0,v);render()};
+function pgBar(total,per,page,fn){
+ const pages=Math.max(1,Math.ceil(total/per));
+ if(pages<=1)return '<div class=hint style="margin:8px 0">'+total+' سجل</div>';
+ const cur=Math.min(page,pages-1);
+ return '<div class="quick noprint" style="margin:8px 0;align-items:center">'
+  +'<button class="add sm grey" '+(cur<=0?'disabled':'onclick="'+fn+'('+(cur-1)+')"')+'>السابق →</button>'
+  +'<span class=hint>صفحة '+(cur+1)+' من '+pages+' · '+total+' سجل · بيعرض '+(cur*per+1)+'–'+Math.min(total,(cur+1)*per)+'</span>'
+  +'<button class="add sm grey" '+(cur>=pages-1?'disabled':'onclick="'+fn+'('+(cur+1)+')"')+'>← التالي</button></div>'}
 function VInvoices(){const s=store();
  const q=invQ.trim().toLowerCase();
  let list=s.invoices.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
@@ -10226,12 +10238,16 @@ function VInvoices(){const s=store();
   +'<div class=card><small>الباقي على المرضى</small><b class="'+(due?'over':'')+'">'+num(due)+'</b></div></div>';
  if(!list.length)h+=emptyBox('🧾','لا يوجد فواتير في الفترة دي','جرّب توسّع الفترة، أو اعمل فاتورة جديدة من شاشة الفواتير.');
  else {const _anyIns=list.some(v=>+v.compShare>0);
-  h+='<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المريض</th><th>الإجمالي</th>'+(_anyIns?'<th>حصة التأمين</th><th>على المريض</th>':'')+'<th>المدفوع</th><th>المتبقي</th><th></th></tr>'
-  +list.slice(0,300).map(v=>{const p=pat(s,v.patient),due=invDue(s,v),paid=invPaid(s,v),_cv=r2(+v.compShare||0);
+  const _anySh=list.some(v=>+v.shieldShare>0);
+  h+='<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المريض</th><th>الإجمالي</th>'+(_anyIns?'<th>حصة التأمين</th>':'')+(_anySh?'<th>درع النحاس</th>':'')+'<th>نصيب المريض</th><th>المدفوع</th><th>المتبقي</th><th></th></tr>'
+  +list.slice(invPage*INV_PG,invPage*INV_PG+INV_PG).map(v=>{const p=pat(s,v.patient),due=invDue(s,v),paid=invPaid(s,v),_cv=r2(+v.compShare||0),_sh=r2(+v.shieldShare||0);
+   const _ps=r2(invTotal(v)-_cv-_sh);
    return '<tr><td>'+esc(v.no)+'</td><td>'+fdate(v.date)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td>'
-   +'<td>'+num(invTotal(v))+'</td>'+(_anyIns?'<td>'+(_cv>0?num(_cv):'—')+'</td><td>'+num(r2(invTotal(v)-_cv))+'</td>':'')
+   +'<td>'+num(invTotal(v))+'</td>'+(_anyIns?'<td>'+(_cv>0?num(_cv):'—')+'</td>':'')+(_anySh?'<td>'+(_sh>0?num(_sh):'—')+'</td>':'')
+   +'<td><b>'+num(_ps)+'</b></td>'
    +'<td>'+num(paid)+'</td><td'+(due>0.009?' class=over':'')+'>'+num(due>0?due:0)+'</td>'
-   +'<td><button class="add sm" onclick="go(\'inv-'+v.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'}
+   +'<td><button class="add sm" onclick="go(\'inv-'+v.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
+  +pgBar(list.length,INV_PG,invPage,'invPageSet')}
  return h}
 function monthOpts(s,cur){const set=new Set(s.invoices.map(v=>mkey(v.date)).filter(Boolean));set.add(TODAY().slice(0,7));
  return [...set].sort().reverse().map(m=>'<option value="'+m+'" '+(m===cur?'selected':'')+'>'+mname(m)+'</option>').join('')+'<option value="" '+(cur===''?'selected':'')+'>كل الشهور</option>'}
