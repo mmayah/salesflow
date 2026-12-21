@@ -19507,14 +19507,14 @@ function recDashHTML(s,t){
  h+='<h3 style="margin-top:12px">🎫 قائمة الانتظار بالترتيب</h3>';
  if(!q.length)h+='<p class=hint>مفيش حد مستني دلوقتي.</p>';
  else{
-  h+='<table class=ptbl><tr class=hrow><th>رقم الدور</th><th>المريض</th><th>العيادة</th><th>وقت الحضور</th><th>مستني</th><th></th></tr>'
+  h+='<table class=ptbl><tr class=hrow><th>رقم الدور</th><th>المريض</th><th>العيادة</th><th>وقت الموعد</th><th>مستني</th><th></th></tr>'
    +q.map((a,i)=>{const w=_now-_m(a.time);const late=(w>WARN&&w<=240);
     const cn=(()=>{try{const c=(s.clinics||[]).find(x=>+x.id===+a.clinic);return c?c.name:'—'}catch(e){return '—'}})();
     return '<tr><td data-l="رقم الدور"><b style="font-size:17px">'+(i+1)+'</b></td>'
      +'<td data-l="المريض"><b>'+esc(pn(a.patient))+'</b></td>'
      +'<td data-l="العيادة">'+esc(cn)+'</td>'
-     +'<td data-l="وقت الحضور" dir=ltr>'+esc(a.time||'—')+'</td>'
-     +'<td data-l="مستني">'+((w>=0&&w<=240)?(w+' دقيقة'+(late?' <b class=over>⚠ مستني كتير</b>':'')):'—')+'</td>'
+     +'<td data-l="وقت الموعد" dir=ltr>'+esc(a.time||'—')+'</td>'
+     +'<td data-l="مستني">'+((w>=0&&w<=240)?(w+' دقيقة'+(late?' <b class=over>⚠ مستني كتير</b>':'')):'<span class=hint>لسه مجيش</span>')+'</td>'
      +'<td>'+(canAct('orderAdd')?'<button class="add sm" onclick="apptCall('+a.id+')">نداء للكشف</button>':'')+'</td></tr>'}).join('')
    +'</table>';
  }
@@ -19532,11 +19532,7 @@ function VReception(){
  const waiting=appts.filter(isWait).length;
  let h='<div class=mtop><h3>'+ICO.bell+' الاستقبال</h3></div>'
   +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> دي أول شاشة بيشوفها موظف الاستقبال: مين جاي النهاردة، ومين مستني، وكام مريض جديد، والتحصيل النهاردة. كل زرار هنا بيوصل لشاشة جاهزة من غير ما تدور في القوايم.</div>';
- h+='<div class=cards><div class=card><small>مواعيد النهاردة</small><b>'+appts.length+'</b></div>'
-  +'<div class=card><small>مستنيين الدور</small><b class="'+(waiting?'over':'')+'">'+waiting+'</b></div>'
-  +'<div class=card><small>مرضى جدد</small><b>'+newPats.length+'</b></div>'
-  +'<div class=card><small>فواتير النهاردة</small><b>'+todayInv.length+'</b></div>'
-  +'<div class=card><small>تحصيل النهاردة</small><b>'+num(r2(collected+cashInv))+' ج</b></div></div>';
+ /* 0.36.219: الصف القديم اتشال — الأرقام بقت في صف واحد في داشبورد الاستقبال تحت */
  h+=recDashHTML(s,t);
  h+='<div class=panel noprint"><b>اختصارات</b><div class=quick>'
   +'<button class="add" onclick="go(\'patient-new\')">➕ مريض جديد</button> '
