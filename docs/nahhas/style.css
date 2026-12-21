@@ -1884,3 +1884,19 @@ html[data-dark="1"]{--muted:#a8b4c8}
 /* 0.36.220: شريط «حفظ الإعدادات» الثابت تحت في كل تبويب */
 .savebar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:14px;box-shadow:0 -4px 14px rgba(0,0,0,.07);z-index:6}
 .savebar .add{min-width:170px;font-size:15px}
+
+/* 0.36.221: تبويب المنشأة والهوية — كروت مرتبة وحقول بنفس المقاس */
+.cfgform{display:block;max-width:none;width:100%}
+.cfgcard{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px;margin:0 0 12px}
+.cfghead{font-weight:700;font-size:14px;margin-bottom:10px;color:var(--text)}
+.cfggrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.cfggrid .full{grid-column:1/-1}
+.cfgfield{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cfgfield>span{font-size:12px;color:var(--muted);font-weight:600}
+.cfgfield input{width:100%;box-sizing:border-box;height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:14px}
+.cfgfield input:focus{outline:2px solid color-mix(in srgb,var(--brand) 35%,transparent);border-color:var(--brand)}
+@media (max-width:760px){.cfggrid{grid-template-columns:1fr}}
+
+/* 0.36.221: عرض أوسع لكروت الإعدادات على الشاشات الكبيرة */
+#app form.fcard.cfgform{max-width:none;width:100%}
+@media (min-width:1100px){#app form.fcard.cfgform{max-width:980px;margin-inline:auto}}

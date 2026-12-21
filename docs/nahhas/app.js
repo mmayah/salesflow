@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.220';
+const APP_VER='0.36.221';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -13707,25 +13707,35 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +vatPanel(s)
  +depPanel(s)
  +'<h3>🏥 بيانات المستشفى (بتظهر في الفواتير والتقارير) <span style="font-size:12px;background:#e8f5ee;color:#1f8a70;border-radius:6px;padding:2px 8px">عام — لكل الأجهزة</span></h3>'
- +'<form class=fcard onsubmit="cfgSave(event)" oninput="window.__dirtyForm=true" onchange="window.__dirtyForm=true">'
- +'<div id=cfgSaved class=hint style="margin-bottom:6px">بعد أي تعديل دوس «حفظ الإعدادات» تحت — أو Ctrl+S</div>'
- +'<label>اسم المستشفى<input name=name value="'+esc(c.name||'')+'" required></label>'
- +'<label>اسم البرنامج (اللي يظهر على الأيقونة وعنوان النافذة)<input name=appName value="'+esc(c.appName||'')+'" placeholder="برنامج المستشفى"></label>'
- +'<label>الاسم الإنجليزي (تحت الاسم في الهيدر والطباعة)<input name=appNameEn value=\"'+esc(c.appNameEn||'')+'\" dir=ltr placeholder=\"EL NAHAS SPECIALIZED HOSPITAL\"></label>'
- +'<div class=panel2 style="margin:6px 0"><b>شعار المستشفى</b><div class=hint>بيظهر في الطباعة وفي رأس البرنامج. صورة PNG أو JPG أقل من ٣٠٠ كيلو.</div>'
- +'<div style="display:flex;align-items:center;gap:10px;margin-top:6px"><img id=logoPrev src="'+esc(c.logo||'img/icon-192.png')+'" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid #E2E8F0">'
- +'<label class="filebtn" for=logoFile>📁 اختيار صورة</label><input type=file id=logoFile accept="image/png,image/jpeg" onchange="logoPick(event)" style="position:absolute;width:1px;height:1px;opacity:0">'
- +'<button class="add sm grey" type=button onclick="logoClear()">مسح الشعار</button></div></div>'
- +'<label>العنوان<input name=address value="'+esc(c.address||'')+'"></label>'
- +'<label>تليفون / موبايل<input name=phone value="'+esc(c.phone||'')+'" dir=ltr></label>'
- +'<label>أرضي<input name=landline value="'+esc(c.landline||'')+'" dir=ltr></label>'
- +'<label>السجل التجاري<input name=cr value="'+esc(c.cr||'')+'" dir=ltr placeholder="اختياري"></label>'
- +'<label>البطاقة الضريبية<input name=tax value="'+esc(c.tax||'')+'" dir=ltr placeholder="اختياري"></label>'
- +'<label>جملة آخر الفاتورة<input name=footer value="'+esc(c.footer||'')+'"></label>'
- +'<div class=inl><label class=fl>رقم الفاتورة الجاي<input value="'+(+c.invno||1)+'" readonly dir=ltr style="background:var(--surface2)"></label>'
- +'<label class=fl>رقم الملف الجاي<input value="'+(+c.fileno||1)+'" readonly dir=ltr style="background:var(--surface2)"></label></div>'
- +'<p class=hint>الأرقام دي بتزيد أوتوماتيك — مش بتتكتب يدوي لكي ما يحصلش تكرار. لو لازم تتصحح: '+(isAdmin()?'<button class="add sm grey" type=button onclick="numFix(\'invno\')">تصحيح رقم الفواتير</button> <button class="add sm grey" type=button onclick="numFix(\'fileno\')">تصحيح رقم الملفات</button>':'كلّم المدير')+'</p>'
- +'<div class=fbtns><button class=add>حفظ البيانات</button></div></form>';
+ +'<form class="fcard cfgform" onsubmit="cfgSave(event)" oninput="window.__dirtyForm=true" onchange="window.__dirtyForm=true">'
+ +'<div id=cfgSaved class=hint style="margin-bottom:10px">بعد أي تعديل دوس «حفظ الإعدادات» تحت — أو Ctrl+S</div>'
+ /* 0.36.221: تبويب المنشأة والهوية بكروت مرتبة — كل حقل ليبل فوقه، والقصير جنب بعضه، والطويل بعرض كامل */
+ +'<div class=cfgcard><div class=cfghead>🏥 بيانات المنشأة</div><div class=cfggrid>'
+ +'<label class="cfgfield full"><span>اسم المستشفى</span><input name=name value="'+esc(c.name||'')+'" required></label>'
+ +'<label class="cfgfield full"><span>اسم البرنامج (اللي يظهر على الأيقونة وعنوان النافذة)</span><input name=appName value="'+esc(c.appName||'')+'" placeholder="برنامج المستشفى"></label>'
+ +'<label class="cfgfield full"><span>الاسم الإنجليزي (تحت الاسم في الهيدر والطباعة)</span><input name=appNameEn value="'+esc(c.appNameEn||'')+'" dir=ltr placeholder="EL NAHAS SPECIALIZED HOSPITAL"></label>'
+ +'</div></div>'
+ +'<div class=cfgcard><div class=cfghead>📞 التواصل</div><div class=cfggrid>'
+ +'<label class="cfgfield full"><span>العنوان</span><input name=address value="'+esc(c.address||'')+'" placeholder="العنوان اللي يظهر في الفاتورة"></label>'
+ +'<label class="cfgfield"><span>تليفون / موبايل</span><input name=phone value="'+esc(c.phone||'')+'" dir=ltr placeholder="01xxxxxxxxx"></label>'
+ +'<label class="cfgfield"><span>تليفون أرضي</span><input name=landline value="'+esc(c.landline||'')+'" dir=ltr placeholder="048xxxxxxx"></label>'
+ +'<label class="cfgfield"><span>السجل التجاري (اختياري)</span><input name=cr value="'+esc(c.cr||'')+'" dir=ltr></label>'
+ +'<label class="cfgfield"><span>البطاقة الضريبية (اختياري)</span><input name=tax value="'+esc(c.tax||'')+'" dir=ltr></label>'
+ +'</div></div>'
+ +'<div class=cfgcard><div class=cfghead>🖼 شعار المستشفى</div>'
+ +'<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">'
+ +'<img id=logoPrev src="'+esc(c.logo||'img/icon-192.png')+'" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:contain;background:#fff;border:1px solid var(--line)">'
+ +'<div style="display:flex;gap:8px;flex-wrap:wrap"><label class="filebtn" for=logoFile>📁 اختيار صورة</label>'
+ +'<input type=file id=logoFile accept="image/png,image/jpeg" onchange="logoPick(event)" style="position:absolute;width:1px;height:1px;opacity:0">'
+ +'<button class="add sm grey" type=button onclick="logoClear()">مسح الشعار</button></div>'
+ +'<div class=hint style="flex:1 1 200px">PNG أو JPG أقل من ٣٠٠ كيلو — بيظهر في الطباعة وفي رأس البرنامج.</div></div></div>'
+ +'<div class=cfgcard><div class=cfghead>🧾 الفاتورة وأرقام المستندات</div><div class=cfggrid>'
+ +'<label class="cfgfield full"><span>جملة آخر الفاتورة</span><input name=footer value="'+esc(c.footer||'')+'" placeholder="شكرًا لتعاملكم معنا"></label>'
+ +'<label class="cfgfield"><span>رقم الفاتورة الجاي</span><input value="'+(+c.invno||1)+'" readonly dir=ltr style="background:var(--surface2)"></label>'
+ +'<label class="cfgfield"><span>رقم الملف الجاي</span><input value="'+(+c.fileno||1)+'" readonly dir=ltr style="background:var(--surface2)"></label>'
+ +'</div>'
+ +'<p class=hint style="margin:6px 0 0">الأرقام دي بتزيد أوتوماتيك — مش بتتكتب يدوي لكي ما يحصلش تكرار. لو لازم تتصحح: '+(isAdmin()?'<button class="add sm grey" type=button onclick="numFix(\'invno\')">تصحيح رقم الفواتير</button> <button class="add sm grey" type=button onclick="numFix(\'fileno\')">تصحيح رقم الملفات</button>':'كلم مدير المستشفى')+'</p></div>'
+ +'<div class=fbtns><button class=add>💾 حفظ الإعدادات</button></div></form>';
 
  h+='<h3>🩺 العيادات</h3><div class=panel>'
  +(s.clinics||[]).map(cl=>'<div class=invrow><span class=no>'+esc(cl.name)+'</span><span class=m><small>'+s.appts.filter(a=>+a.clinic===cl.id).length+' زيارة مسجلة</small></span>'
