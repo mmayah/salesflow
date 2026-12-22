@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.233';
+const APP_VER='0.36.234';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -996,6 +996,21 @@ function canPage(p){const u=curUser();if(!u)return false;
  const par=PAGE_PARENT[p];if(par&&!modPageOn(par))return false;
  if(u.role==='admin'||u.role==='dev')return true;
  return u.perm.pages.includes(p)}
+/* 0.36.234: سماح خاص بمسارات الطلبات — فني الأشعة يفتح طلبه هو بس */
+function routeAllowed(r){
+ try{
+  const pg=pageOf(r);
+  if(canPage(pg))return true;
+  const m=/^order-(\d+)$/.exec(String(r||''));
+  if(m){
+   const o=(store().orders||[]).find(x=>+x.id===+m[1]);
+   const role=((curUser()||{}).role||'');
+   if(o&&role==='radiology'&&String(o.kind||'')==='rad')return true;
+   if(o&&role==='lab'&&String(o.kind||'')==='lab')return true;
+  }
+ }catch(e){}
+ return false;
+}
 function canAct(a){const u=curUser();if(!u)return false;if(u.role==='admin'||u.role==='dev')return true;return u.perm.acts.includes(a)}
 /* 0.36.124: رسالة منع مفهومة — بتقول مين يقدر يعمل الإجراء بدل «ليست لديك صلاحية» */
 const ACT_WHO={patientEdit:'تسجيل وتعديل بيانات المرضى',chargeAdd:'تحميل خدمة على حساب المريض',medEdit:'الملف الطبي',incEdit:'سجل الحوادث',invNew:'إنشاء فاتورة',discount:'عمل خصم',delInv:'حذف فاتورة',collect:'تحصيل مبلغ',stockEdit:'تعديل المخزون',expense:'تسجيل مصروف',closeDay:'إقفالة اليوم',admit:'التنويم والإخلاء',erIntake:'استقبال طوارئ',orBook:'حجز عمليات',orderAdd:'طلبات المعمل والأشعة',supplierEdit:'الموردين',poNew:'أوامر الشراء',poApprove:'اعتماد أمر شراء',poSend:'إرسال أمر للمورد',poRecv:'استلام المشتريات',poRecvCancel:'إلغاء استلام',poCancelOrder:'إلغاء أمر شراء',reqNew:'طلب شراء داخلي',reqApprove:'اعتماد طلب شراء',rfqNew:'طلب عرض سعر',rfqQuote:'تسجيل عرض مورد',rfqPick:'اختيار عرض',issueDept:'صرف المخزون للأقسام',empEdit:'ملفات الموظفين',attMark:'تسجيل الحضور',payrollRun:'كشف الرواتب',payerEdit:'الشركات والتأمين',jrnlNew:'التسويات اليدوية',jrnlDel:'حذف تسوية يدوية',labDraw:'سحب العينات',labResult:'إدخال النتائج',labVerify:'اعتماد النتائج',labTest:'كتالوج الفحوصات',claimNew:'المطالبات',claimSubmit:'تقديم مطالبة',claimApprove:'اعتماد مطالبة',claimPay:'تحصيل مطالبة',vitalAdd:'العلامات الحيوية',medGive:'إعطاء الدواء',noteAdd:'ملاحظات التمريض',handover:'تسليم الوردية',orManage:'إدارة العمليات',rxNew:'الروشتات',rxDispense:'صرف الروشتات',pharmReturn:'مرتجع الصيدلية',leaveApprove:'اعتماد الإجازات',otApprove:'اعتماد الإضافي',penApprove:'اعتماد الجزاءات',unitEdit:'الهيكل التنظيمي',empDocEdit:'مستندات الموظفين',insEdit:'التأمينات',countDo:'جرد المخزون',countApprove:'اعتماد فروق الجرد',custodyEdit:'العهد',chatUse:'الشات',instrSend:'إرسال التعليمات',chatAdmin:'إدارة الشات',deptEdit:'سجلات الأقسام',cashEdit:'الخزينة والبنوك',roomRate:'أسعار الغرف',updateSys:'تحديث البرنامج',refund:'الرد النقدي'};
@@ -1231,7 +1246,8 @@ function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup
   clearSession();return renderLogin()}
  const h=decodeURIComponent(String(location.hash||'').replace(/^#/,''));
  const _sv=(()=>{try{return localStorage.getItem('nahhas.route')||''}catch(e){return ''}})();
- route=(h&&canPage(pageOf(h)))?h:((_sv&&canPage(pageOf(_sv)))?_sv:homePage());render()}
+ /* 0.36.234: لو الرابط المباشر مش مسموح — بنسيب المسار والحارس يعرض «ليست لديك صلاحية» */
+ route=(h?h:(_sv||homePage()));render()}
 
 /* ===== إدارة المستخدمين ===== */
 /* مصفوفة الصلاحيات: كل الشاشات × كل المستخدمين */
@@ -2885,7 +2901,7 @@ function VOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
  const p=pat(s,o.patient),tot=(o.items||[]).reduce((t,i)=>t+(+i.price||0),0);
  const can=canAct('orderAdd');
  let h='<div class=crumb><a href="#" onclick="go(\'orders\');return false">← الطلبات</a></div>'
- +'<div class="panel"><h3>🧪 طلب '+ordKindTxt(o)+' رقم '+esc(o.no)+'</h3>'
+ +'<div class="panel"><h3>🧪 طلب '+ordKindTxt(o.kind)+' رقم '+esc(o.no)+'</h3>'
  +'<div class=invrow><span class=no>'+fdate(o.date)+'</span><span class=m><b>'+esc(p?p.name:'—')+'</b><br><small>'+esc(p?('ملف '+p.no):'')+'</small></span><b>'+ordStatusTxt(o)+'</b></div>'
  +'<table class=ptbl><tr><th>الفحص</th>'+(canSeeMoney()?'<th>السعر</th>':'')+'<th>النتيجة</th></tr>'
  +(o.items||[]).map(i=>'<tr><td>'+esc(i.name)+'</td>'+(canSeeMoney()?'<td>'+num(i.price)+'</td>':'')+'<td>'+(String(i.result||'').trim()?'<span class=ok>مكتوبة</span>':(i.done?'تم':'لم يُنفَّذ'))+'</td></tr>').join('')+'</table>';
@@ -3956,16 +3972,25 @@ async function cashOutGuard(s,amt,what,method){
 /* 0.36.209: مراقب الاتصال بالسيرفر — 14 جهاز: لو السيرفر قام من ريستارت، الصفحة ترجع لوحدها */
 window.nhConnWatch=function(){
  if(!/^https?:/.test(location.protocol))return;
+ /* 0.36.234: نسخة الويب/الديمو مالهاش سيرفر — ممنوع بانر «انقطع الاتصال» */
+ try{if(typeof updIsServer==='function'&&!updIsServer())return}catch(e){return}
  let bad=0,busy=false;
  const bar=()=>{let b=document.getElementById('nh-offline');if(!b){b=document.createElement('div');b.id='nh-offline';
    b.style.cssText='position:fixed;inset-inline:0;bottom:0;z-index:99999;background:#b91c1c;color:#fff;padding:8px 12px;text-align:center;font:14px Cairo,sans-serif';
    document.body.appendChild(b)}return b};
- setInterval(async()=>{
+ let everOk=false,strikes=0;
+ const timer=setInterval(async()=>{
   if(busy)return;busy=true;
-  try{const r=await fetch('api/ping',{cache:'no-store'});bad=r.ok?0:bad+1}catch(e){bad++}
+  let ok=false;
+  try{const r=await fetch('api/ping',{cache:'no-store'});ok=!!r.ok}catch(e){ok=false}
   busy=false;
-  if(bad>=2){bar().textContent='⚠ الاتصال بالسيرفر انقطع — بجرب أرجع الاتصال… ('+bad+')'}
-  else{const b=document.getElementById('nh-offline');if(b){b.textContent='✅ رجع الاتصال — بحدّث البيانات…';setTimeout(()=>location.reload(),600)}}
+  if(ok){everOk=true;bad=0;strikes=0;
+   const b=document.getElementById('nh-offline');if(b){b.textContent='✅ رجع الاتصال — بحدّث البيانات…';setTimeout(()=>location.reload(),600)}
+   return}
+  /* 0.36.234: مفيش سيرفر خالص (نسخة الويب/الديمو) — نتوقف بعد أول محاولة بلا أي بانر */
+  if(!everOk){strikes++;if(strikes>=1){clearInterval(timer)}return}
+  bad++;
+  if(bad>=2)bar().textContent='⚠ الاتصال بالسيرفر انقطع — بجرب أرجع الاتصال… ('+bad+')';
  },8000);
 };
 try{setTimeout(()=>{try{window.nhConnWatch()}catch(e){}},4000)}catch(e){}
@@ -8832,11 +8857,17 @@ document.addEventListener('keydown',function(e){
 function go(r){if(PD){const _pp=String(PD.pid);PD=null;
  /* 0.36.147: أي إجراء اتعمل من درج ملف المريض يرجّع لنفس الملف */
  if(/^(patacc|patient|or|adm|inv|prepay|rx|chg)-/.test(String(r))||['inpatient','or','queue','invoices','orders','pharmacy'].indexOf(String(r))>=0)r='patient-'+_pp;}
- if(!canPage(pageOf(r))){const _pp2=pageOf(r),_uu=curUser()||{};
+ if(!routeAllowed(r)){const _pp2=pageOf(r),_uu=curUser()||{};
   if(!modPageOn(_pp2)&&(_uu.role==='admin'||_uu.role==='dev')){toast('الوحدة دي مقفولة — افتحها من الإعدادات ← الوحدات الاختيارية');try{go('mods')}catch(e){}return}
   route=r;try{render()}catch(e){};return}route=r;
  try{if(r==='today'||r.indexOf('g-')===0||TABS[r])localStorage.setItem('nahhas.route',r)}catch(e){}
  if(!nhPop)nhPush(r);render();window.scrollTo(0,0);try{bkSizeTick()}catch(e){}}
+window.addEventListener('hashchange',function(){
+ try{const h=decodeURIComponent(String(location.hash||'').replace(/^#/,''));
+  if(!h||h===route||h==='gama2026')return;
+  if(!curUser())return;
+  route=h;render()}catch(e){}
+});
 window.addEventListener('popstate',function(ev){
  if(!curUser())return;
  if(nhOvOpen()){nhCloseOv();nhPush(route);return}
@@ -9008,7 +9039,7 @@ function render(){
   }catch(e){}try{if(document.documentElement.scrollLeft||document.body.scrollLeft||window.scrollX)window.scrollTo(0,window.scrollY)}catch(e){}}
  const V={today:VToday,patients:VPatients,queue:VQueue,follow:VFollow,inpatient:VInpatient,er:VER,or:VOR,orders:VOrders,materials:VMaterials,insurance:VInsurance,hr:VHr,payroll:VPayroll,invoices:VInvoices,stock:VStock,reports:VReports,settings:VSettings};
  let h;
- if(curUser()&&!canPage(pageOf(route)))h=noPermScreen(pageOf(route));
+ if(curUser()&&!routeAllowed(route))h=noPermScreen(pageOf(route));
  else if(REGS[route]&&route!=='quality')h=VReg(route);
  else if(route==='quality')h=VQuality();
  else if(route==='kpi')h=VKpi();
@@ -15488,7 +15519,7 @@ function VLab(sec){const s=store();
   +(canPage('settings')?'<button class="add qbtn2 grey" onclick="go(\'lab-tests\')">📋 كتالوج الفحوصات</button>':'')
   +'</div>';
  else h+='<div class=quick noprint>'
-  +'<button class="add qbtn2 grey" onclick="go(\''+fixed+'-prices\')">📋 قايمة أسعار '+ordSecTxt(fixed)+'</button>'
+  +(canPage(fixed==='rad'?'lab':'lab')?'<button class="add qbtn2 grey" onclick="go(\''+fixed+'-prices\')">📋 قايمة أسعار '+ordSecTxt(fixed)+'</button>':'')
   +'<button class="add qbtn2 grey" onclick="go(\''+fixed+'-rep\')">📊 تقرير '+ordSecTxt(fixed)+'</button>'
   +'</div>';
  h+='<div class=quick noprint><select onchange="labSt=this.value;render()">'
@@ -19906,12 +19937,13 @@ function VRoleDash(role){
  } else if(role==='doctor'){
   title='لوحة الدكتور';
   const me=String(u.name||'').replace('معاينة · ','');
-  const mine=(s.appts||[]).filter(a=>!a.deleted&&dayOf(a.date)===t&&String(a.doctor||'')===me);
-  const all=(s.appts||[]).filter(a=>!a.deleted&&dayOf(a.date)===t);
-  const list=mine.length?mine:all;
+  const _did=curDocId();
+  const mine=(s.appts||[]).filter(a=>!a.deleted&&dayOf(a.date)===t&&((_did&&+a.doctor===+_did)||String(a.doctor||'')===me));
+  /* 0.36.234: الدكتور مايشوفش مواعيد عيادات غيره — لو مفيش ربط يبقى القايمة فاضية */
+  const list=mine;
   const wait=list.filter(a=>['','wait','booked','waiting','confirmed','scheduled','new'].indexOf(String(a.status||''))>=0).length;
   const done=list.filter(a=>String(a.status||'')==='done').length;
-  const adm=(s.admissions||[]).filter(a=>a.status==='active'&&String(a.doctor||'')===me);
+  const adm=(s.admissions||[]).filter(a=>a.status==='active'&&((_did&&+a.doctor===+_did)||String(a.doctor||'')===me));
   const rxs=(s.rxs||[]).filter(x=>!x.deleted&&x.date===t&&String(x.by||'')===me);
   add('مواعيدي اليوم',list.length);add('في الانتظار',wait,wait?'over':'');add('خلصوا',done);add('المنومين تحت إشرافي',adm.length);add('وصفات اليوم',rxs.length);
   btns='<button class="add" onclick="go(\'queue\')">📋 العيادة</button> <button class="add grey" onclick="go(\'patients\')">👤 مرضاي</button> <button class="add grey" onclick="go(\'pharmacy\')">💊 وصفة</button>';

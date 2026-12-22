@@ -323,6 +323,20 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
   if (du && d1) { du.docId = d1.id; du.name = String(d1.name || du.name) + ' — باطنة'; }
 })();
 
+/* 14) تواريخ حديثة للوصفات والطلبات (كانت 2011 وسط بيانات 2026) */
+(function () {
+  const recent = (obj, key, i) => {
+    if (!obj[key]) return;
+    if (String(obj[key]) >= '2026-01-01') return;
+    const d = new Date(TODAY); d.setDate(d.getDate() - (2 + (i % 40)));
+    obj[key] = ds(d);
+  };
+  (st.rxs || []).forEach((x, i) => recent(x, 'date', i));
+  (st.orders || []).forEach((x, i) => recent(x, 'date', i));
+  (st.labTests || []).forEach((x, i) => { if (String(x.date || '') < '2026-01-01') recent(x, 'date', i); });
+  (st.claims || []).forEach((x, i) => { if (String(x.date || '') < '2026-01-01') recent(x, 'date', i); });
+})();
+
 seedShiftCloses();
 
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'server-nahhas', 'package.json'), 'utf8'));
