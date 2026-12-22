@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.249';
+const APP_VER='0.36.250';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -11563,7 +11563,7 @@ function VStock(){const s=store();
  const _sell=_cm||(((curUser()||{}).role||'')==='pharmacist');
  h+='<div class=cards>'+(_cm?'<div class=card><small>قيمة المخزون (بسعر الشراء)</small><b>'+num(val)+'</b></div>':'')
   +'<div class="card" data-expr="itemsCount"><small>أصناف</small><b>'+s.items.length+'</b></div>'
-  +'<div class=card><small>قربت تخلص</small><b class="'+(low.length?'over':'')+'">'+low.length+'</b></div>'
+  +'<div class="card" data-expr="stockLow"><small>قربت تخلص</small><b class="'+(low.length?'over':'')+'">'+low.length+'</b></div>'
   +'<div class=card onclick="go(\'expiring\')" style="cursor:pointer"><small>قربت تنتهي / منتهية</small><b class="'+(expSoon(s).length?'over':'')+'">'+expSoon(s).length+'</b></div></div>';
  h+='<div class=quick>'+(canAct('stockEdit')?'<button class="add qbtn2" onclick="go(\'dispense\')">💊 صرف دواء لمريض</button>':'')
   +'<button class="add qbtn2 grey" onclick="go(\'stkmoves\')">📜 حركة المخزون</button>'+VStockButtons(s)+'</div>';
@@ -12897,6 +12897,8 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
  const refsT=(s.refunds||[]).filter(r=>r.date===t);
  const refT=r2(refsT.reduce((x,r)=>x+(+r.amt||0),0));
  const collT=cashIn(s,t).net;
+ /* 0.36.250: الاشتراكات المقدمة اللي دخلت الدرج اليوم — بتتعرض لوحدها مش مدموجة في تحصيل الفواتير */
+ const collCt=r2((s.pays||[]).filter(p=>!p.deleted&&p.date===t&&String(p.kind||'')==='contract').reduce((a,p)=>a+(+p.amt||0),0));
  const creditT=insDue(s);
  const expTSum=r2(expT);
  const dues=patDues(s);
@@ -12959,7 +12961,7 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
  /* خزنة اليوم */
  h+='<div class=sec><h3>💰 خزنة اليوم — '+fdate(t)+'</h3>'
   +'<div class=cards><div class=card><small>فواتير اليوم</small><b>'+num(invT.reduce((x,v)=>x+invTotal(v),0))+'</b><small class=hint>'+invT.length+' فاتورة</small></div>'
-  +'<div class=card><small>تحصيل اليوم</small><b>'+num(collT)+'</b></div>'
+  +'<div class=card><small>تحصيل فواتير اليوم</small><b>'+num(collT)+'</b>'+(collCt>0?'<small class=hint>+ اشتراكات مقدمة '+num(collCt)+'</small>':'')+'</div>'
   +(refT?'<div class=card><small>رد نقدي اليوم</small><b class=over>'+num(refT)+'</b></div>':'')
   +'<div class=card><small>مصاريف اليوم</small><b class="'+(expTSum?'over':'')+'">'+num(expTSum)+'</b></div>'
   +'<div class=card><small>صافي الدرج</small><b>'+num(collT-expTSum)+'</b></div>'
@@ -20245,12 +20247,20 @@ function VRoleDash(role){
   body=_rdRows('وصفات معلّقة الصرف',neu.slice(0,8).map(x=>'<tr><td><b>'+esc(pn(x.patient))+'</b></td><td><small>'+esc(x.no||'')+'</small></td><td>'+esc(x.date||'')+'</td><td><button class="add sm" onclick="go(\'rx-'+x.id+'\')">صرف</button></td></tr>'),'لا يوجد وصفات معلقة.');
  } else if(role==='cashier'||role==='fin'){
   title='لوحة المحاسب والخزنة';
-  const pays=(s.pays||[]).filter(p=>p.date===t).reduce((a,p)=>a+(+p.amt||0),0);
+  /* 0.36.250: التحصيل مفصول صريح — «تحصيل فواتير» و«اشتراكات مقدمة» والإجمالي زي ما هو.
+     قبل كده كان رقم واحد بيلخبط: 38,915 فواتير + 12,200 اشتراكات = 51,115. */
+  const _paysT=(s.pays||[]).filter(p=>!p.deleted&&p.date===t);
+  const paysCt=_paysT.filter(p=>String(p.kind||'')==='contract').reduce((a,p)=>a+(+p.amt||0),0);
+  const paysInv=_paysT.filter(p=>String(p.kind||'')!=='contract').reduce((a,p)=>a+(+p.amt||0),0);
+  const pays=r2(paysCt+paysInv);
   const exp=(s.expenses||[]).filter(p=>p.date===t).reduce((a,p)=>a+(+p.amt||0),0);
   const invT=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&v.date===t);
   const unpaid=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&invDue(s,v)>0.001);
   const DS30=(function(){const d=new Date();d.setDate(d.getDate()-30);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
-  add('تحصيل اليوم',num(r2(pays))+' ج');add('مصروفات اليوم',num(r2(exp))+' ج');add('صافي الدرج',num(r2(pays-exp))+' ج',(pays-exp)<0?'over':'');
+  add('تحصيل فواتير',num(r2(paysInv))+' ج','','دفعات على الفواتير');
+  add('اشتراكات مقدمة',num(r2(paysCt))+' ج','','عضويات/عقود مدفوعة');
+  add('إجمالي التحصيل',num(r2(pays))+' ج','','فواتير + اشتراكات');
+  add('مصروفات اليوم',num(r2(exp))+' ج');add('صافي الدرج',num(r2(pays-exp))+' ج',(pays-exp)<0?'over':'');
   add('فواتير اليوم',invT.length);add('عليه باقي (اليوم)',num(r2(invT.reduce((a,v)=>a+invDue(s,v),0)))+' ج');
   const _old30=unpaid.filter(v=>String(v.date||'')<DS30).length;
   add('غير محصل (كل الفترات)',unpaid.length,'','منها '+_old30+' مستحق أكثر من 30 يوم');

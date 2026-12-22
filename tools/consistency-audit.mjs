@@ -73,7 +73,20 @@ const EXPR = {
   suppliersCount: (st) => (st.suppliers || []).filter((x) => !x.deleted).length,
   employeesCount: (st) => (st.employees || []).filter((x) => !x.deleted).length,
   todayAppts: (st, today) => (st.appts || []).filter((a) => !a.deleted && String(a.date || '').slice(0, 10) === today).length,
-  todayWaiting: (st, today) => (st.appts || []).filter((a) => !a.deleted && String(a.date || '').slice(0, 10) === today && String(a.status || '') === 'waiting').length
+  todayWaiting: (st, today) => (st.appts || []).filter((a) => !a.deleted && String(a.date || '').slice(0, 10) === today && String(a.status || '') === 'waiting').length,
+  /* رصيد الصنف = مجموع حركاته (إدخال − صرف)، والصنف «قرب يخلص» لو ≤ الحد الأدنى */
+  stockLow: (st) => {
+    const q = new Map();
+    (st.moves || []).forEach((m) => { const k = +m.item; q.set(k, (q.get(k) || 0) + (String(m.type) === 'out' ? -(+m.qty || 0) : (+m.qty || 0))); });
+    return (st.items || []).filter((i) => !i.deleted && (q.get(+i.id) || 0) <= (+i.min || 0)).length;
+  },
+  /* دفعات بتنتهي خلال 90 يوم أو منتهية بالفعل */
+  stockExpSoon: (st, today) => {
+    const lim = new Date(today + 'T12:00:00'); lim.setDate(lim.getDate() + 90);
+    const limS = lim.toISOString().slice(0, 10);
+    const seen = new Set();
+    return (st.moves || []).filter((m) => m && m.exp && String(m.exp) <= limS && String(m.type || 'in') === 'in').map((m) => { seen.add(String(m.batch || '') + '|' + m.item); return 1; }).length && seen.size;
+  }
 };
 
 const COLLECT = `(function(){
