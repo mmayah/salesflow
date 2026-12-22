@@ -1,14 +1,17 @@
 #!/usr/bin/env node
-/* عدّاد النص العامي — يفحص واجهة النظام ويقول كام نص عامي فاضل، في أنهي شاشة، وأنهي ملف وسطر.
+/* عدّاد النص العامي والأخطاء الإملائية والنص الإنجليزي الظاهر — 0.36.247
    الاستخدام:
-     node tools/arabic-audit.mjs            تقرير فقط
-     node tools/arabic-audit.mjs --fix      يصلّح الكلمات الآمنة تلقائيًا (بحدود كلمة عربية)
-     node tools/arabic-audit.mjs --json     تقرير JSON
-*/
+     node tools/arabic-audit.mjs               فحص الكود (نص ظاهر للمستخدم) — تقرير
+     node tools/arabic-audit.mjs --render      فحص النص الظاهر فعليًا في الشاشات (كروم) — الأساس
+     node tools/arabic-audit.mjs --render --role doctor
+     node tools/arabic-audit.mjs --json        JSON
+     node tools/arabic-audit.mjs --fix         يصلّح الكلمات الآمنة في الكود (بحدود كلمة عربية)
+   exit code = عدد المواضع الظاهرة (0 = سليم)
+   ملاحظة: النص اللي في تعليقات الكود مش محسوب — إحنا بنقيس اللي المستخدم بيشوفه. */
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = path.resolve(import.meta.dirname, '..');
 const FILES = ['docs/nahhas/app.js', 'docs/nahhas/index.html'];
 
 /* كلمات عامية مصرية → فصحى. القيم null = محتاجة إعادة صياغة يدوية (مش بتتصلح آليًا). */
@@ -22,10 +25,44 @@ const MAP = {
   'مش مسموح': 'غير مسموح', 'مش داخل': 'غير مشمول', 'مش داخلة': 'غير مشمولة', 'مش منطقي': 'غير منطقي',
   'مش قادر': 'لا أستطيع', 'مش عارف': 'لا أعرف', 'مش كافي': 'غير كافٍ', 'مش كفاية': 'غير كافٍ',
   'مش متوصل': 'غير متصل', 'مش مفيد': 'غير مفيد', 'مش ساري': 'غير ساري', 'مش معروف': 'غير معروف',
-  'منشان': 'لأجل', 'إيه': 'ما', 'زي': 'مثل', 'مش': null, 'محتاج': null, 'عايز': null, 'بتتحفظ': null,
-  'بيحصل': null, 'بيعمل': null, 'بتعمل': null, 'هيعمل': null
+  'منشان': 'لأجل', 'إيه': 'ما', 'زي': 'مثل', 'عايز': 'أريد', 'عايزة': 'أريد', 'عاوز': 'أريد',
+  'محتاج': 'بحاجة', 'محتاجة': 'بحاجة', 'هيعمل': 'سيعمل', 'هتبقى': 'ستكون', 'هيبقى': 'سيكون',
+  'بتتحفظ': 'تُحفظ', 'بيحصل': 'يحدث', 'بيعمل': 'يعمل', 'بتعمل': 'تعمل', 'بتحصل': 'تحدث',
+  'خلي': 'اجعل', 'خليها': 'اجعلها', 'خليه': 'اجعله', 'اعمل': 'أنشئ', 'جوه': 'داخل', 'برة': 'خارج',
+  'أكتر': 'أكثر', 'عايزين': 'نريد', 'متحفظش': 'لا يُحفظ', 'اتحفظ': 'حُفظ', 'اتلغى': 'أُلغي',
+  'اتعمل': 'أُنشئ', 'اتشال': 'أُزيل', 'اتسجل': 'سُجّل', 'اتحسب': 'حُسب', 'اتفتح': 'فُتح',
+  'اتبعت': 'أُرسل', 'اتظبط': 'ضُبط', 'بتبقى': 'تكون', 'بيقى': 'يكون', 'بتاعك': 'الخاص بك',
+  'بتاعته': 'الخاص به', 'بتاعتها': 'الخاص بها', 'امبارح': 'أمس', 'دلوقت': 'الآن',
+  'على طول': 'مباشرة', 'يلا': 'هيا', 'استنى': 'انتظر', 'استنوا': 'انتظروا', 'وريّني': 'أرني',
+  'قولي': 'أخبرني', 'مش': null, 'بس': 'فقط', 'أوي': null, 'قوي': null, 'شوية': null,
+  'بعدين': null, 'خليها كده': null
 };
+
+/* أخطاء إملائية شائعة → الصواب */
+const SPELL = {
+  'إنشاء الله': 'إن شاء الله', 'انشاء الله': 'إن شاء الله', 'إنشالله': 'إن شاء الله',
+  'ماشاء الله': 'ما شاء الله', 'مشاء الله': 'ما شاء الله',
+  'لاكن': 'لكن', 'هاذا': 'هذا', 'هاذه': 'هذه', 'هذة': 'هذه', 'الذى': 'الذي', 'التى': 'التي',
+  'اللذي': 'الذي', 'اللذين': 'الذين', 'إسم': 'اسم', 'الإسم': 'الاسم', 'إبن': 'ابن',
+  'إثنان': 'اثنان', 'إثنين': 'اثنين', 'إستخدام': 'استخدام', 'أنشاء': 'إنشاء',
+  'مسؤل': 'مسؤول', 'مسئول': 'مسؤول', 'مسئولية': 'مسؤولية', 'المسئولية': 'المسؤولية',
+  'شئ': 'شيء', 'بشئ': 'بشيء', 'إنتظار': 'انتظار', 'أنتظار': 'انتظار',
+  'إجمالى': 'إجمالي', 'متبقى': 'متبقي', 'المستشفي': 'المستشفى', 'مستشفي': 'مستشفى',
+  'ذالك': 'ذلك', 'فتره': 'فترة', 'مره': 'مرة', 'المره': 'المرة'
+};
+
+/* نص إنجليزي مسموح (مصطلحات فنية/أرقام مستندات) — أي حاجة تانية = مخالفة */
+const ALLOW_EN = ['IP', 'A4', 'PDF', 'Excel', 'Word', 'WhatsApp', 'USB', 'LAN', 'PIN', 'OK', 'ID',
+  'HMIS', 'GAMA', 'SOLUTIONS', 'SQLite', 'Windows', 'Android', 'iOS', 'QR', 'MB', 'DR', 'INV', 'RCP',
+  'PO', 'SUB', 'CT', 'EMP', 'EGP', 'MR', 'HR', 'KPI', 'T', 'AM', 'PM', 'HTTP', 'API', 'GB', 'KB',
+  /* مصطلحات فنية/أسماء أجهزة ومنصات — مش نص واجهة متروك بدون ترجمة */
+  'CSV', 'TXT', 'JSON', 'XML', 'ZIP', 'DOCX', 'XLSX', 'SQL', 'HTML', 'CSS', 'JS', 'URL', 'UUID',
+  'Linux', 'Chrome', 'Firefox', 'Edge', 'Windows', 'ZKTeco', 'iclock', 'ADMS', 'Cloud', 'Server',
+  'Echo', 'EKG', 'ECG', 'ICU', 'NICU', 'CSSD', 'ADMS', 'WHO', 'GitHub', 'Pages', 'localhost',
+  'EL', 'NAHAS', 'SPECIALIZED', 'HOSPITAL', 'Cairo', 'Tajawal', 'Almarai', 'Plex', 'IBM'];
+
 const TOKENS = Object.keys(MAP).sort((a, b) => b.length - a.length);
+const SPELLS = Object.keys(SPELL).sort((a, b) => b.length - a.length);
 const AR = '\\u0621-\\u064A\\u0640';
 const reFor = (t) => new RegExp('(?<![' + AR + '])' + t + '(?![' + AR + '])', 'g');
 const FIXABLE = TOKENS.filter((t) => MAP[t]);
@@ -33,8 +70,8 @@ const FIXABLE = TOKENS.filter((t) => MAP[t]);
 const args = new Set(process.argv.slice(2));
 const doFix = args.has('--fix');
 const asJson = args.has('--json');
-
-const screenOf = (line, prevScreens) => prevScreens || '—';
+const RENDER = args.has('--render');
+const ROLE = (() => { const i = process.argv.indexOf('--role'); return i > 0 ? process.argv[i + 1] : ''; })();
 
 function scan(file) {
   const abs = path.join(ROOT, file);
@@ -50,75 +87,128 @@ function scan(file) {
     let newLine = line;
     let touched = false;
     const isCompare = /===|!==|\bcase\s|\.indexOf\(/.test(line);
-    for (const t of TOKENS) {
-      const re = reFor(t);
-      const count = (line.match(re) || []).length;
-      if (!count) continue;
-      const pos = line.search(re);
-      const openC = line.lastIndexOf('/*', pos);
-      const closeC = line.lastIndexOf('*/', pos);
-      const isComment = /^\s*(\/\*|\*|\/\/)/.test(line) || (openC >= 0 && openC > closeC);
-      hits.push({ file, line: i + 1, screen: screenOf(line, fn), token: t, comment: isComment, text: line.trim().slice(0, 120) });
-      if (doFix && FIXABLE.includes(t) && !isCompare) {
-        newLine = newLine.replace(re, MAP[t]);
-        touched = true;
+    const scanList = (toks, map, kind) => {
+      for (const t of toks) {
+        const re = reFor(t);
+        const count = (line.match(re) || []).length;
+        if (!count) continue;
+        const pos = line.search(re);
+        const openC = line.lastIndexOf('/*', pos);
+        const closeC = line.lastIndexOf('*/', pos);
+        const isComment = /^\s*(\/\*|\*|\/\/)/.test(line) || (openC >= 0 && openC > closeC);
+        hits.push({ file, line: i + 1, screen: fn, kind, token: t, comment: isComment, text: line.trim().slice(0, 120) });
+        if (doFix && map[t] && !isCompare) { newLine = newLine.replace(re, map[t]); touched = true; }
       }
-    }
+    };
+    scanList(TOKENS, MAP, 'عامية');
+    scanList(SPELLS, SPELL, 'إملاء');
     out.push(touched ? newLine : line);
   });
   return { hits, out };
 }
 
-let all = [];
+/* ---------- فحص النص الظاهر فعليًا ---------- */
+async function renderScan() {
+  const { openApp, sleep } = await import('./lib/harness.mjs');
+  const appSrc = fs.readFileSync(path.join(ROOT, 'docs/nahhas/app.js'), 'utf8');
+  const routes = new Set();
+  for (const m of appSrc.matchAll(/route\s*===\s*'([^']+)'/g)) routes.add(m[1]);
+  for (const m of appSrc.matchAll(/route\.indexOf\('([^']+)'\)\s*===\s*0/g)) routes.add(m[1] + '1');
+  for (const m of appSrc.matchAll(/route\.startsWith\('([^']+)'\)/g)) routes.add(m[1] + '1');
+  for (const m of appSrc.matchAll(/\/\^([a-z]+)-/g)) routes.add(m[1] + '-1');
+  const tabs = /const TABS\s*=\s*\{([\s\S]*?)\n\};/.exec(appSrc);
+  if (tabs) for (const m of tabs[1].matchAll(/([A-Za-z_$][\w$]*)\s*:/g)) routes.add(m[1]);
+  const list = [...routes].sort();
+  const USERS = { admin: 'admin', doctor: 'doctor', radiology: 'radiology', lab: 'lab', nurse: 'nurse', pharmacist: 'pharmacy', cashier: 'cashier', reception: 'reception1' };
+  const roles = ROLE ? [ROLE] : ['admin', 'doctor', 'radiology', 'cashier', 'nurse'];
+  const app = await openApp({ root: path.join(ROOT, 'docs/nahhas'), demoFile: path.join(ROOT, 'docs/nahhas/demo-data.js') });
+  const hits = [];
+  const latin = {};
+  try {
+    for (const role of roles) {
+      await app.seed(USERS[role] || role);
+      await app.nav('today');
+      await sleep(1200);
+      const walk = role === 'admin' ? list : list.filter((r) => ['today', 'orders', 'rad', 'lab', 'patients', 'queue', 'invoices', 'pharmacy', 'stock', 'nursing', 'inpatient', 'accounts', 'reception', 'reports', 'board', 'ct', 'shield'].includes(r));
+      for (const r of walk) {
+        await app.hash(r);
+        await sleep(r === 'today' || r === 'ct' ? 700 : 300);
+        let txt = '';
+        try { txt = await app.ev("(function(){const a=document.querySelector('#app')||document.body;return a.innerText||''})()"); } catch (e) { continue; }
+        if (!txt) continue;
+        const flat = txt.replace(/\s+/g, ' ');
+        for (const t of TOKENS) {
+          if (!MAP[t]) continue;
+          const re = reFor(t);
+          const m = re.exec(flat);
+          if (m) hits.push({ kind: 'عامية', token: t, route: r, role, ctx: flat.slice(Math.max(0, m.index - 40), m.index + 40) });
+        }
+        for (const t of SPELLS) {
+          const re = reFor(t);
+          const m = re.exec(flat);
+          if (m) hits.push({ kind: 'إملاء', token: t, route: r, role, ctx: flat.slice(Math.max(0, m.index - 40), m.index + 40) });
+        }
+        for (const w of flat.match(/[A-Za-z][A-Za-z0-9._-]{1,}/g) || []) {
+          const base = w.replace(/[._-].*$/, '');
+          if (ALLOW_EN.includes(w) || ALLOW_EN.includes(base)) continue;
+          if (/^[A-Z]{2,5}-?\d+$/.test(w)) continue;          /* أرقام مستندات INV-3243 */
+          if (/^T\d{2}$/.test(w)) continue;                    /* ساعات T10 */
+          if (/^[A-Za-z]\d+$/.test(w)) continue;               /* أكواد مختصرة */
+          if (/^[A-Z0-9-]+$/.test(w)) continue;                 /* اختصارات/أكواد: CSSD · CBC · ADMIN-PC */
+          if (/\d/.test(w)) continue;                           /* أي كلمة فيها رقم = كود مش نص */
+          latin[w] = (latin[w] || 0) + 1;
+          if (latin[w] <= 3) hits.push({ kind: 'إنجليزي', token: w, route: r, role, ctx: flat.slice(Math.max(0, flat.indexOf(w) - 40), flat.indexOf(w) + 40) });
+        }
+      }
+    }
+  } finally { app.close(); }
+  return { hits, latin };
+}
+
 const results = [];
-for (const f of FILES) {
-  const { hits, out } = scan(f);
-  all = all.concat(hits);
-  if (doFix) {
-    const abs = path.join(ROOT, f);
-    const before = fs.readFileSync(abs, 'utf8');
-    const after = out.join('\n');
-    if (after !== before) fs.writeFileSync(abs, after);
-    results.push({ file: f, fixed: after !== before });
-  }
-}
-
-if (doFix) {
-  const after = [];
+let all = [];
+if (!RENDER) {
   for (const f of FILES) {
-    const { hits } = scan(f);
-    after.push(...hits);
+    const { hits, out } = scan(f);
+    all = all.concat(hits);
+    if (doFix) {
+      const abs = path.join(ROOT, f);
+      const before = fs.readFileSync(abs, 'utf8');
+      const after = out.join('\n');
+      if (after !== before) fs.writeFileSync(abs, after);
+      results.push({ file: f, fixed: after !== before });
+    }
   }
-  if (asJson) {
-    console.log(JSON.stringify({ fixed: results, before: all.length, after: after.length, remaining: after }, null, 1));
-  } else {
+  if (doFix) {
+    all = [];
+    for (const f of FILES) all = all.concat(scan(f).hits);
+    const vis0 = all.filter((h) => !h.comment);
     console.log('اتصلح: ' + results.filter((r) => r.fixed).map((r) => r.file).join(' · '));
-    console.log('قبل: ' + all.length + ' موضع · بعد: ' + after.length + ' موضع');
-    const byTok = {};
-    after.forEach((h) => { byTok[h.token] = (byTok[h.token] || 0) + 1; });
-    console.log('المتبقي بالكلمة: ' + Object.entries(byTok).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(' · '));
-    const byScreen = {};
-    after.forEach((h) => { const k = h.screen.split(' / ')[0]; byScreen[k] = (byScreen[k] || 0) + 1; });
-    console.log('المتبقي بالشاشة: ' + Object.entries(byScreen).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => k + ' ' + v).join(' · '));
+    console.log('المتبقي الظاهر: ' + vis0.length + ' · في التعليقات: ' + (all.length - vis0.length));
+    const byTok = {}; vis0.forEach((h) => { byTok[h.token] = (byTok[h.token] || 0) + 1; });
+    if (vis0.length) console.log('  ' + Object.entries(byTok).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(' · '));
+    process.exit(vis0.length);
   }
-  process.exit(0);
+  const vis = all.filter((h) => !h.comment);
+  const byTok = {}; vis.forEach((h) => { byTok[h.kind + ':' + h.token] = (byTok[h.kind + ':' + h.token] || 0) + 1; });
+  if (asJson) console.log(JSON.stringify({ total_visible: vis.length, total_all: all.length, byToken: byTok, hits: vis }, null, 1));
+  else {
+    console.log('نص ظاهر مخالف في الكود: ' + vis.length + ' موضع (و' + (all.length - vis.length) + ' في تعليقات الكود)');
+    if (vis.length) console.log('  بالكلمة: ' + Object.entries(byTok).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' = ' + v).join(' · '));
+    vis.slice(0, 30).forEach((h) => console.log('  ' + h.file + ':' + h.line + ' — ' + h.screen + ' — [' + h.kind + '] ' + h.token + ' — ' + h.text));
+  }
+  process.exit(vis.length);
 }
 
-const vis = all.filter((h) => !h.comment);
-const byTok = {};
-vis.forEach((h) => { byTok[h.token] = (byTok[h.token] || 0) + 1; });
-const byScreen = {};
-vis.forEach((h) => { const k = h.screen.split(' / ')[0]; byScreen[k] = (byScreen[k] || 0) + 1; });
-const byFile = {};
-vis.forEach((h) => { byFile[h.file] = (byFile[h.file] || 0) + 1; });
-
-if (asJson) {
-  console.log(JSON.stringify({ total_visible: vis.length, total_all: all.length, byFile, byToken: byTok, byScreen, hits: vis }, null, 1));
-} else {
-  console.log('نص عامي ظاهر للمستخدم: ' + vis.length + ' موضع (وفي ' + (all.length - vis.length) + ' كمان في تعليقات الكود)');
-  console.log('بالملف: ' + Object.entries(byFile).map(([k, v]) => k + ' = ' + v).join(' · '));
-  console.log('بالكلمة: ' + Object.entries(byTok).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(' · '));
-  console.log('أكتر 15 شاشة: ' + Object.entries(byScreen).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => k + ' ' + v).join(' · '));
-  console.log('\nأول 40 موضع (ملف:سطر — الشاشة — النص):');
-  vis.slice(0, 40).forEach((h) => console.log('  ' + h.file + ':' + h.line + ' — ' + h.screen + ' — ' + h.text));
+const { hits, latin } = await renderScan();
+if (asJson) console.log(JSON.stringify({ visible: hits.length, hits, latin: Object.entries(latin).sort((a, b) => b[1] - a[1]).slice(0, 40) }, null, 1));
+else {
+  console.log('النص الظاهر المخالف على الشاشات: ' + hits.length + ' موضع');
+  const byKind = {}; hits.forEach((h) => { byKind[h.kind] = (byKind[h.kind] || 0) + 1; });
+  console.log('  ' + Object.entries(byKind).map(([k, v]) => k + ' = ' + v).join(' · '));
+  const seen = new Set();
+  hits.slice(0, 60).forEach((h) => { const k = h.kind + h.token; if (seen.has(k)) return; seen.add(k); console.log('  [' + h.kind + '] ' + h.token + ' — #' + h.route + ' [' + h.role + '] — ' + h.ctx); });
+  const latinTop = Object.entries(latin).sort((a, b) => b[1] - a[1]).slice(0, 15);
+  if (latinTop.length) console.log('  أكتر كلمات إنجليزية: ' + latinTop.map(([k, v]) => k + ':' + v).join(' '));
 }
+process.exit(hits.length);

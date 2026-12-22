@@ -1098,6 +1098,24 @@ function actViolations(u, b){
       } else if(!hasAct(u, 'stockEdit')) push('stockEdit', 'تعديل حركة مخزون #' + r.id);
     }
     if(coll === 'closings' && old && !hasAct(u, 'closeDay')) push('closeDay', 'تعديل تقفيلة اليوم');
+    /* 0.36.247: نتائج الطلبات — التمريض/المحاسب/المشتريات عندهم صفحة الطلبات،
+       وكانوا يقدروا يكتبوا نتيجة أو يعتمدوا طلب. القرار هنا على السيرفر:
+       إدخال/تعديل نتيجة أو تحويل الحالة لـ«نتيجة مسجّلة/معتمدة/اتسلّمت» = صلاحية labResult،
+       وإنشاء طلب أو تعديل بياناته (إلغاء/أولوية) = صلاحية orderAdd. */
+    if(coll === 'orders'){
+      const _ordSig = x => JSON.stringify([(x.items || []).map(i => [String(i.result == null ? '' : i.result), String(i.value == null ? '' : i.value), i.done ? 1 : 0]),
+        String(x.status || ''), String(x.findings || ''), String(x.impression || ''), String(x.resultNote || '')]);
+      const _RESULT_ST = ['resulted', 'verified', 'delivered'];
+      if(!old){
+        if(!hasAct(u, 'orderAdd')) push('orderAdd', 'إنشاء طلب #' + (r.id == null ? '' : r.id));
+      } else {
+        if(_ordSig(old) !== _ordSig(r) && !hasAct(u, 'labResult')) push('labResult', 'إدخال/تعديل نتيجة طلب #' + r.id);
+        if(String(old.status || '') !== String(r.status || '') && _RESULT_ST.includes(String(r.status || '')) && !hasAct(u, 'labResult'))
+          push('labResult', 'تحويل طلب #' + r.id + ' إلى «' + String(r.status) + '»');
+        if(!hasAct(u, 'orderAdd') && (String(old.prio || '') !== String(r.prio || '') || (String(old.status || '') === 'canceled') !== (String(r.status || '') === 'canceled')))
+          push('orderAdd', 'تعديل طلب #' + r.id);
+      }
+    }
     /* 0.36.133: فصل مهام محاسبي — اعتماد مصروف · اعتماد فروق جرد · تعديل قيد مرحّل */
     if(coll === 'expenses' && old && ('approved' in r) && (!!r.approved !== !!old.approved) && !hasAct(u, 'expApprove'))
       push('expApprove', 'اعتماد مصروف #' + r.id);
@@ -1194,6 +1212,14 @@ function canColl(u, coll) {
   if (act && !hasAct(u, act)) return false;
   return true;
 }
+/* 0.36.247: من يشوف تكلفة المخزون — التسعير أو إدارة المخزون أو اعتماد الجرد (إدارة/مالية/مشتريات) */
+const COST_FIELDS = ['buy', 'cost', 'avgCost', 'lastBuy', 'buyPrice', 'purchasePrice'];
+const COST_HIDDEN = new Set(['items', 'labTests']);
+function costVisible(u) {
+  if (!u) return false;
+  if (u.role === 'admin' || u.role === 'dev') return true;
+  return ['priceEdit', 'stockEdit', 'countApprove', 'poRecv', 'poNew'].some(a => hasAct(u, a));
+}
 function filterState(u, stObj) {
   const pages = userPages(u);
   const all = pages === null || (u && u.role === 'dev');   /* المطور بيقرأ كل حاجة عشان شاشة إعداداته تشتغل، ومش بيكتب بيانات مستشفى */
@@ -1207,6 +1233,11 @@ function filterState(u, stObj) {
     let v = stObj[k];
     if (k === 'employees' && Array.isArray(v) && hideMoney) {
       v = v.map(e => { const c = Object.assign({}, e); for (const f of EMP_SECRET) delete c[f]; return c; });
+    }
+    /* 0.36.247: تكلفة المخزون (سعر الشراء/التكلفة) مش بتنزل على الجهاز لدور مش مالي/مخزني.
+       قبل كده كانت بتوصل للكاشير والتمريض والاستقبال في /api/state لأن items من المجموعات الأساسية. */
+    if (!all && COST_HIDDEN.has(k) && Array.isArray(v) && !costVisible(u)) {
+      v = v.map(it => { const c = Object.assign({}, it); COST_FIELDS.forEach(f => { delete c[f]; }); return c; });
     }
     out[k] = v;
   }
@@ -1517,9 +1548,12 @@ async function buildStateJsonStream(u, write) {
     write(JSON.stringify(c) + ':[');
     const rows = st('SELECT json FROM rec WHERE coll=? ORDER BY id').all(c);
     let f2 = true, _n = 0;
+    const _hideCost = !all && COST_HIDDEN.has(c) && !costVisible(u);
     for (const r of rows) {
       let j = r.json;
       if (c === 'employees' && hideMoney) { try { const o = JSON.parse(j); for (const f of EMP_SECRET) delete o[f]; j = JSON.stringify(o); } catch (e) { } }
+      /* 0.36.247: نفس فلتر تكلفة المخزون في مسار الحالة المتدفّق (هو المسار اللي بيستخدمه العميل) */
+      if (_hideCost) { try { const o = JSON.parse(j); COST_FIELDS.forEach(f => { delete o[f]; }); j = JSON.stringify(o); } catch (e) { } }
       if (!f2) write(','); f2 = false;
       write(j);
       /* 0.36.203: بنسلّم الـevent loop كل 2000 سجل — بناء 116 ميجا مرة واحدة كان بيقفل السيرفر 7.8 ث */

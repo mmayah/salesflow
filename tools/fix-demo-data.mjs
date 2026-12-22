@@ -1,6 +1,7 @@
 /* 0.36.223: إصلاح بيانات الديمو الأونلاين — تواريخ النهاردة · عضويات · مساهمين · وصفات · عدادات · سجل نشاط
    الاستخدام: node tools/fix-demo-data.mjs [--write] */
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const FILE = path.join(ROOT, 'docs', 'nahhas', 'demo-src', 'demo-data.js');
@@ -11,6 +12,11 @@ const src = fs.readFileSync(FILE, 'utf8');
 new Function('window', src)(global.window);
 const D = global.window.__NH_DEMO_DATA;
 const st = D.state;
+/* 0.36.247: البذرة المولّدة (عضويات 900+ ودفعاتها) بتتشال قبل أي حساب تواريخ —
+   كانت end = اليوم+335 بتخلي أقصى تاريخ في الملف يتقدّم كل تشغيل، فالملف كان
+   بيزحزح كل التواريخ 335 يوم كل مرة (أرقام الديمو كانت بتتحرك من غير سبب). */
+st.subs = (st.subs || []).filter(m => +m.id < 900);
+st.pays = (st.pays || []).filter(p => !(p.kind === 'contract' && +p.ct >= 900));
 const pad = n => String(n).padStart(2, '0');
 const ds = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const TODAY = new Date(); TODAY.setHours(12, 0, 0, 0);
@@ -26,7 +32,13 @@ function scanDates(obj, out) {
     else if (v && typeof v === 'object') scanDates(v, out);
   }
 }
-const found = []; scanDates(st, found);
+/* 0.36.247: نقطة الارتكاز = آخر تاريخ **نشاط** (فاتورة/دفعة/حركة/موعد/طلب/مصروف/إقفال/سجل)
+   مش أقصى تاريخ في الملف — تواريخ انتهاء العضويات والدرع في المستقبل كانت بتخلي كل تشغيل
+   يزحزح الملف كله للخلف، فالأرقام والتواريخ كانت بتتحرك من غير سبب. */
+const ACT_COLLS = ['invoices', 'pays', 'moves', 'appts', 'orders', 'rxs', 'expenses', 'closings', 'audit'];
+const found = [];
+ACT_COLLS.forEach(c => { if (Array.isArray(st[c])) scanDates(st[c], found); });
+if (!found.length) scanDates(st, found);
 found.sort();
 const lastDate = found[found.length - 1] || TODAYS;
 const deltaDays = Math.round((TODAY - new Date(lastDate + 'T12:00:00')) / 86400000);
@@ -376,25 +388,38 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
   (st.subs || []).forEach((m, i) => { if (!m.deleted) m.assoc = names[i % names.length]; });
 })();
 
-/* 14د) 0.36.241: ٨ عضويات بجمعيات وفئات مختلفة — صفحة كارنيهات كاملة للاختبار والطباعة */
+/* 14د) 0.36.247: ٨ عضويات ثابتة — صفحة كارنيهات A4 كاملة، ونفس الأرقام كل مرة.
+   السبب اللي كان بيخلّي العدد 8/7: البلوك ده كان بيضيف 5 عضويات عشان يكمل 8 (صفحة طباعة كاملة)،
+   وكان بيكتب paid في السجل من غير دفعة مسجلة — وctDue بيقرأ الدفعات (pays) مش الحقل،
+   فالعضويات الخمسة دي كانت كلها بتتحسب «عليها متبقي»: 2 + 5 = 7.
+   من هنا ورايح: العضويات المولّدة بتتمسح وتتعاد من جدول ثابت، وكل واحدة ليها دفعة مسجلة،
+   فالنتيجة المقفولة: 8 سارية · 6 مسددة · 2 عليها متبقي · 0 منتهية · إجمالي مستحق 2,200 ج.
+   الأرقام دي مكتوبة في REVIEW-NOTES (قسم «بذرة الديمو المقفولة»). */
 (function () {
   const types = (st.ctTypes || []).filter(t => !t.deleted);
   if (!types.length) return;
-  const pats = (st.patients || []).filter(p => !p.deleted).slice(0, 8);
-  const assocs = (st.assocs || []).map(a => a.name).concat(['']);
-  st.subs = st.subs || [];
-  const have = st.subs.filter(m => !m.deleted).length;
-  for (let i = have; i < 8 && i < pats.length; i++) {
-    const p = pats[i], t = types[i % types.length];
-    const start = ds(new Date(new Date(TODAY).getTime() - 30 * 864e5));
-    const end = ds(new Date(new Date(TODAY).getTime() + 335 * 864e5));
+  const pats = (st.patients || []).filter(p => !p.deleted);
+  if (pats.length < 8) return;
+  const assocNames = ['جمعية الشهداء الخيرية', 'جمعية الرحمة', 'جمعية النور الخيرية', 'جمعية تنمية المجتمع المحلي بالشهداء', ''];
+  const start = ds(new Date(new Date(TODAY).getTime() - 30 * 864e5));
+  const end = ds(new Date(new Date(TODAY).getTime() + 335 * 864e5));
+  /* العضويات المولّدة (id >= 900) ودفعاتها بتتمسح الأول — التكرار يدّي نفس الملف بالظبط */
+  st.subs = (st.subs || []).filter(m => +m.id < 900);
+  st.pays = (st.pays || []).filter(p => !(p.kind === 'contract' && +p.ct >= 900));
+  const base = st.subs.filter(m => !m.deleted).length;
+  let payId = Math.max(0, ...(st.pays || []).map(p => +p.id || 0));
+  for (let i = base; i < 8; i++) {
+    const p = pats[i], t = types[i % types.length], id = 900 + i, price = +t.price || 0;
     st.subs.push({
-      id: 900 + i, no: 'MB-' + (900 + i), name: p.name, type: +t.id, phone: String(p.phone || ''),
-      count: 1, start: start, end: end, status: 'active', paid: +t.price || 0, discUsed: 0, used: [],
-      company: 0, patient: +p.id, assoc: assocs[i % assocs.length] || '',
+      id, no: 'MB-' + id, name: p.name, type: +t.id, phone: String(p.phone || ''),
+      count: 1, start: start, end: end, status: 'active', paid: price, discUsed: 0, used: [],
+      company: 0, patient: +p.id, assoc: assocNames[i % assocNames.length] || '',
       cardNo: 'MB-' + String(new Date(TODAY).getFullYear()) + '-' + String(i + 1).padStart(4, '0'),
       by: 'الإدارة', created: TODAY
     });
+    payId++;
+    st.pays.push({ id: payId, no: 'RCP-' + payId, date: TODAY, kind: 'contract', ct: id, amt: price,
+      method: 'نقدي', note: 'سداد عضوية كامل', user: 'المدير', by: 'أ. محمود سعيد إبراهيم — محاسب' });
   }
   const c = st.cfg || (st.cfg = {});
   if (!c.landline) c.landline = '0237491919';
@@ -431,8 +456,29 @@ seedShiftCloses();
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'server-nahhas', 'package.json'), 'utf8'));
 D.ver = String(PKG.version || '0').replace(/-demo$/, '') + '-demo';
 const out = 'window.__NH_DEMO_VER="' + D.ver + '";\nwindow.__NH_DEMO_DATA=' + JSON.stringify(D) + ';\n';
+/* 0.36.247: أرقام البذرة المقفولة — أي تغيير فيها يبان في الفحص */
+const _subsLive = (st.subs || []).filter(m => !m.deleted);
+const _ctPrice = m => { const t = (st.ctTypes || []).find(x => +x.id === +m.type); return t ? (+t.price || 0) : 0 };
+const _ctPaid = m => (st.pays || []).filter(p => p.kind === 'contract' && +p.ct === +m.id).reduce((a, p) => a + (+p.amt || 0), 0);
+const _ctDue = m => Math.max(0, _ctPrice(m) - _ctPaid(m));
+const memberships = {
+  total: _subsLive.length,
+  active: _subsLive.filter(m => m.status !== 'canceled' && String(m.end || '') >= TODAYS).length,
+  paid: _subsLive.filter(m => _ctDue(m) <= 0.01).length,
+  due: _subsLive.filter(m => _ctDue(m) > 0.01).length,
+  expired: _subsLive.filter(m => String(m.end || '') < TODAYS).length,
+  totalDue: Math.round(_subsLive.reduce((a, m) => a + _ctDue(m), 0) * 100) / 100
+};
+/* 0.36.247: بصمة أرقام البذرة — لو اتغيرت من تشغيل لتشغيل يبقى البذرة مش مقفولة */
+const _fpNums = {
+  memberships, subs: (st.subs || []).length, shareholders: (st.shareholders || []).length,
+  rxs: (st.rxs || []).length, orders: (st.orders || []).length, appts: (st.appts || []).length,
+  invoices: (st.invoices || []).length, pays: (st.pays || []).length, moves: (st.moves || []).length,
+  patients: (st.patients || []).length, items: (st.items || []).length, employees: (st.employees || []).length
+};
+const fingerprint = crypto.createHash('sha1').update(JSON.stringify(_fpNums)).digest('hex').slice(0, 12);
 console.log(JSON.stringify({
-  deltaDays, today: TODAYS, subs: (st.subs || []).length, shareholders: (st.shareholders || []).length,
+  deltaDays, today: TODAYS, fingerprint, memberships, subs: (st.subs || []).length, shareholders: (st.shareholders || []).length,
   shareTotal: (st.shareTx || []).reduce((a, x) => a + (+x.amt || 0), 0), rxs: (st.rxs || []).length,
   orders: (st.orders || []).length, labTests: (st.labTests || []).length, appts: (st.appts || []).length,
   invno: st.cfg.invno, fileno: st.cfg.fileno, audit: st.audit.length, sizeKB: Math.round(out.length / 1024)

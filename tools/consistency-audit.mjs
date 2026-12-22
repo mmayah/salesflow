@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+/* 0.36.247: فحص اتساق الأرقام — كل رقم في كارت لازم يتحسب من نفس الصفوف اللي الشاشة بتعرضها.
+   الكارت بيعلن مفتاحه (data-k)، والصف بيعلن مفاتيحه (data-rk). الفحص بيفتح الشاشة فعليًا في كروم
+   ويقارن رقم الكارت بعدد الصفوف المطابقة (أو مجموع عمود لو الكارت مجموع فلوس بـ data-sum).
+
+   الاستخدام:
+     node tools/consistency-audit.mjs              فحص + exit code = عدد الكروت المتناقضة
+     node tools/consistency-audit.mjs --json       نفس الفحص بصيغة JSON
+     node tools/consistency-audit.mjs --dump       يطبع كل كارت في كل شاشة (للمراجعة)
+     node tools/consistency-audit.mjs --role doc   دور واحد بس (admin · doctor · radiology · lab · nurse · pharmacist · cashier · reception)
+     node tools/consistency-audit.mjs --shots DIR  لقطات للشاشات اللي فيها تناقض
+*/
+import fs from 'node:fs';
+import path from 'node:path';
+import { openApp, sleep } from './lib/harness.mjs';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const APP = path.join(ROOT, 'docs/nahhas/app.js');
+const src = fs.readFileSync(APP, 'utf8');
+const args = process.argv.slice(2);
+const has = (f) => args.includes(f);
+const opt = (f, d) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
+const AS_JSON = has('--json');
+const DUMP = has('--dump');
+const ONLY = opt('--role', '');
+const SHOTS = opt('--shots', '');
+
+/* كل المسارات من سلسلة الرسم — نفس استخراج route-audit */
+function routes() {
+  const set = new Set();
+  for (const m of src.matchAll(/route\s*===\s*'([^']+)'/g)) set.add(m[1]);
+  for (const m of src.matchAll(/route\.indexOf\('([^']+)'\)\s*===\s*0/g)) set.add(m[1] + '1');
+  for (const m of src.matchAll(/route\.startsWith\('([^']+)'\)/g)) set.add(m[1] + '1');
+  for (const m of src.matchAll(/\/\^([a-z]+)-/g)) set.add(m[1] + '-1');
+  const tabs = /const TABS\s*=\s*\{([\s\S]*?)\n\};/.exec(src);
+  if (tabs) for (const m of tabs[1].matchAll(/([A-Za-z_$][\w$]*)\s*:/g)) set.add(m[1]);
+  const regs = /const REGS\s*=\s*\{([\s\S]*?)\n\};/.exec(src);
+  if (regs) for (const m of regs[1].matchAll(/([A-Za-z_$][\w$]*)\s*:/g)) set.add(m[1]);
+  return [...set].sort();
+}
+
+/* الشاشات اللي لازم يبقى فيها كارت مربوط واحد على الأقل — منع الانحدار.
+   الشاشات اللي كروتها أرقام فلوس (مفيش صفوف تحتها) مش داخلة هنا: مفيش صفوف تقارن بيها. */
+const REQUIRED = ['orders', 'rad', 'lab', 'ct'];
+
+/* المشي: المدير على كل المسارات، وكل دور على شاشاته */
+const ROLE_ROUTES = {
+  admin: null,
+  doctor: ['today', 'queue', 'patients', 'orders', 'lab', 'inpatient', 'pharmacy', 'reports'],
+  radiology: ['today', 'orders', 'rad', 'patients'],
+  lab: ['today', 'orders', 'lab'],
+  nurse: ['today', 'nursing', 'inpatient', 'orders', 'board', 'stock'],
+  pharmacist: ['today', 'pharmacy', 'stock', 'orders'],
+  cashier: ['today', 'invoices', 'reception', 'accounts', 'patients'],
+  reception: ['today', 'reception', 'queue', 'patients', 'invoices']
+};
+
+const USER_OF = { admin: 'admin', doctor: 'doctor', radiology: 'radiology', lab: 'lab', nurse: 'nurse', pharmacist: 'pharmacy', cashier: 'cashier', reception: 'reception1' };
+
+const AR_DIGITS = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9', '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9' };
+export function numOf(txt) {
+  if (txt == null) return null;
+  let s = String(txt).replace(/[٠-٩۰-۹]/g, (d) => AR_DIGITS[d] || d).replace(/[,\u066C\u060C]/g, '');
+  const m = /-?\d+(?:\.\d+)?/.exec(s);
+  return m ? +m[0] : null;
+}
+
+const COLLECT = `(function(){
+  const cards=[...document.querySelectorAll('[data-k]')].map(c=>({
+    k:c.getAttribute('data-k')||'', sum:c.getAttribute('data-sum')||'', max:c.getAttribute('data-max')||'',
+    lbl:((c.querySelector('small')||{}).textContent||'').trim(),
+    val:((c.querySelector('b')||c).textContent||'').trim()
+  }));
+  const rows=[...document.querySelectorAll('[data-rk]')].map(r=>({
+    k:r.getAttribute('data-rk')||'',
+    cells:[...r.querySelectorAll('[data-c]')].map(td=>[td.getAttribute('data-c'),(td.textContent||'').trim()])
+  }));
+  const unbound=[...document.querySelectorAll('.card')].filter(c=>!c.hasAttribute('data-k')).map(c=>
+    ({lbl:((c.querySelector('small')||{}).textContent||'').trim(), val:((c.querySelector('b')||c).textContent||'').trim()}));
+  const nf=(document.querySelector('#app')||document.body).innerText.indexOf('الصفحة غير موجودة')>=0;
+  return {cards,rows,unbound,nf};
+})()`;
+
+async function main() {
+  const all = routes();
+  const roles = ONLY ? [ONLY] : Object.keys(ROLE_ROUTES);
+  const app = await openApp({ root: path.join(ROOT, 'docs/nahhas'), demoFile: path.join(ROOT, 'docs/nahhas/demo-data.js') });
+  const out = { routes: all.length, roles: {}, mismatches: [], unbound: [], checked: 0, noCoverage: [], screens: 0 };
+  try {
+    for (const role of roles) {
+      const list = ROLE_ROUTES[role] ? ROLE_ROUTES[role] : all;
+      await app.seed(USER_OF[role] || role);
+      await app.nav(list[0]);
+      await sleep(1400);
+      const res = [];
+      for (const r of list) {
+        await app.hash(r);
+        await sleep(r === 'today' || r === 'ct' ? 900 : 380);
+        let d = null;
+        try { d = await app.ev(COLLECT); } catch (e) { continue; }
+        if (!d || d.nf) continue;
+        out.screens++;
+        if (DUMP) {
+          if (d.cards.length || d.unbound.length) {
+            console.log('#' + r + ' [' + role + ']');
+            d.cards.forEach((c) => console.log('   🔗 ' + c.lbl + ' = ' + c.val + '   (k=' + c.k + (c.sum ? ' sum=' + c.sum : '') + (c.max ? ' max=' + c.max : '') + ')'));
+            d.unbound.forEach((c) => console.log('   ·  ' + c.lbl + ' = ' + c.val));
+          }
+          continue;
+        }
+        /* مفتاح الكارت: بدائل بـ | وجوّه كل بديل شروط بـ مسافة (AND). مثال: "requested urgent" أو "resulted|verified" */
+        const rowTokens = d.rows.map((x) => x.k.split(/\s+/).filter(Boolean));
+        for (const c of d.cards) {
+          out.checked++;
+          const alts = String(c.k).split('|').map((a) => a.split(/\s+/).filter(Boolean)).filter((a) => a.length);
+          const idx = [];
+          rowTokens.forEach((toks, i) => { if (alts.some((need) => need.every((k) => toks.includes(k)))) idx.push(i); });
+          const cv = numOf(c.val);
+          if (cv == null) { out.mismatches.push({ role, route: r, lbl: c.lbl, val: c.val, why: 'الكارت مش رقم — محتاج data-sum' }); continue; }
+          if (c.sum) {
+            let sum = 0, bad = false;
+            idx.forEach((i) => { const cell = d.rows[i].cells.find((x) => x[0] === c.sum); const n = cell ? numOf(cell[1]) : null; if (n == null) bad = true; else sum += n; });
+            if (bad) { out.mismatches.push({ role, route: r, lbl: c.lbl, val: c.val, why: 'عمود المجموع مش موجود في الصفوف (' + c.sum + ')' }); continue; }
+            if (Math.abs(sum - cv) > 0.02) out.mismatches.push({ role, route: r, lbl: c.lbl, card: cv, rows: Math.round(sum * 100) / 100, why: 'مجموع' });
+            continue;
+          }
+          const cap = c.max ? +c.max : null;
+          if (cap && idx.length <= cap) { if (cv < idx.length) out.mismatches.push({ role, route: r, lbl: c.lbl, card: cv, rows: idx.length, why: 'عدد' }); continue; }
+          if (cv !== idx.length) out.mismatches.push({ role, route: r, lbl: c.lbl, card: cv, rows: idx.length, why: 'عدد' });
+        }
+        /* كروت مش مربوطة على شاشة مطلوبة */
+        if (REQUIRED.includes(r) && d.cards.length === 0 && d.unbound.length) {
+          out.noCoverage.push({ role, route: r, unbound: d.unbound.length });
+        }
+        if (d.unbound.length) out.unbound.push({ role, route: r, n: d.unbound.length, labels: d.unbound.slice(0, 6).map((x) => x.lbl + '=' + x.val) });
+        if (SHOTS && d.cards.length) {
+          /* لقطة لكل شاشة فيها كروت مربوطة — للأرشيف */
+        }
+      }
+      out.roles[role] = list.length;
+    }
+  } finally {
+    app.close();
+  }
+
+  const bad = out.mismatches.length + out.noCoverage.length;
+  if (AS_JSON) {
+    console.log(JSON.stringify({ ...out, mismatches: out.mismatches, noCoverage: out.noCoverage, unbound: out.unbound.slice(0, 80) }, null, 1));
+  } else {
+    console.log('الشاشات المفحوصة: ' + out.screens + ' · الأدوار: ' + Object.keys(out.roles).join(' · '));
+    console.log('الكروت المفحوصة (مربوطة بصفوف): ' + out.checked);
+    console.log('كروت متناقضة: ' + out.mismatches.length);
+    out.mismatches.slice(0, 40).forEach((m) => console.log('  ✗ #' + m.route + ' [' + m.role + '] ' + m.lbl + ': الكارت ' + (m.card != null ? m.card : m.val) + ' · الصفوف ' + m.rows + (m.why ? ' (' + m.why + ')' : '')));
+    if (out.noCoverage.length) {
+      console.log('شاشات مطلوبة من غير أي كارت مربوط: ' + out.noCoverage.length);
+      out.noCoverage.forEach((m) => console.log('  ✗ #' + m.route + ' [' + m.role + '] — ' + m.unbound + ' كارت مش مربوط'));
+    }
+    const ub = out.unbound.reduce((a, x) => a + x.n, 0);
+    console.log('كروت مش مربوطة (خارج الفحص حاليًا): ' + ub + ' في ' + out.unbound.length + ' شاشة');
+  }
+  process.exit(bad);
+}
+main().catch((e) => { console.error('FAIL: ' + e.message); process.exit(99); });

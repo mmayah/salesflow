@@ -1,8 +1,8 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مستشفى النحاس التخصصي — إدارة</title><meta name="theme-color" content="#2C58B7"><link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="fonts.css?v=0.36.246"><link rel="stylesheet" href="style.css?v=0.36.246"></head><body>
+<title>مستشفى النحاس التخصصي — إدارة</title><meta name="theme-color" content="#2C58B7"><link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="fonts.css?v=0.36.247"><link rel="stylesheet" href="style.css?v=0.36.247"></head><body>
 <header><div class="brandwrap"><img src="img/icon-192.png" alt="" class="blogo"><span class="btxt"><h1 id="brand">مستشفى النحاس التخصصي</h1><small>EL NAHAS SPECIALIZED HOSPITAL</small></span></div><span class="hbtns"><button class="bell" onclick="quickBackup()" title="نسخة احتياطية على جهازك">💾</button><button class="bell" onclick="logout()" title="خروج / تبديل مستخدم">🔒</button></span><nav id="nav"></nav><button class="mnu bell" onclick="drOpen()" aria-label="القائمة"></button></header><div id="tick" class="noprint" aria-live="off"><span class="tick-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16H6l1.6-2.4V10a4.4 4.4 0 0 1 8.8 0v3.6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span><div class="tick-track" id="tick-track"></div></div><div id="dback" onclick="drClose()"></div><aside id="drawer" aria-hidden="true"></aside><nav id="bnav"></nav><main id="app"><div class="gate"><h2>🏥 مستشفى النحاس التخصصي</h2><p class="hint">جاري التحميل...</p></div></main>
 <script>
-/* 0.36.115: حارس لوب إعادة التحميل — لو الصفحة عملت reload أكتر من مرتين في 10 ثواني بنوقف ونقول للمستخدم */
+/* 0.36.115: حارس لوب إعادة التحميل — لو الصفحة عملت reload أكثر من مرتين في 10 ثواني بنوقف ونقول للمستخدم */
 (function(){
  try{
   var K='nh.reloads', now=Date.now(), a=[];
@@ -26,7 +26,7 @@
   try{location.reload()}catch(e){}
   return true;
  };
- /* لو دخلنا والصفحة أصلاً في لوب: نمسح الكاش والـSW مرة واحدة بس في الجلسة، وبعدها نعرض الرسالة بدل اللف */
+ /* لو دخلنا والصفحة أصلاً في لوب: نمسح الكاش والـSW مرة واحدة فقط في الجلسة، وبعدها نعرض الرسالة بدل اللف */
  window.addEventListener('DOMContentLoaded',function(){
   try{
    if(!window.__nhLoop)return;
@@ -73,7 +73,7 @@
    +'<ol class="hint" style="display:inline-block;text-align:right;margin:12px auto 0;line-height:2">'
    +'<li>روح للكمبيوتر التي عليه البرنامج (جهاز السيرفر).</li>'
    +'<li>اضغط دبل كليك على <b>Nahhas.exe</b> (أو أيقونة المستشفى على الديسكتوب).</li>'
-   +'<li>استنى ثانيتين — الصفحة هذه هتفتح لوحدها من غير ما تعمل شيء.</li></ol>'
+   +'<li>انتظر ثانيتين — الصفحة هذه هتفتح لوحدها من غير ما تعمل شيء.</li></ol>'
    +'<p class="hint" id="nh-wait" style="margin-top:14px">بحاول أوصل للسيرفر…</p>'
    +'<p class="hint" dir=ltr style="opacity:.65">'+location.host+'</p></div>');
   poll();
@@ -100,7 +100,7 @@
   try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}catch(e){}
   try{if(window.caches&&caches.keys)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}catch(e){}
   location.replace(location.pathname+'?fresh='+Date.now());};
- /* الشاشة هذه للتحميل بس — مش لأي فورم. أول ما البرنامج يرسم شاشة الدخول/التسجيل
+ /* الشاشة هذه للتحميل فقط — مش لأي فورم. أول ما البرنامج يرسم شاشة الدخول/التسجيل
     أو أي شاشة تانية، بنسيبها في حالها ومش بنلمسها. */
  function loading(){var a=box();if(!a)return false;var g=a.querySelector('.gate');if(!g)return false;
   return g.textContent.indexOf('جاري التحميل')>=0;}
@@ -152,4 +152,4 @@
   });
 })();
 </script>
-<script src="vendor/sweetalert2.all.min.js"></script><script src="qrcode.js?v=0.36.246"></script><script src="vendor/jsbarcode.min.js?v=0.36.246"></script><script src="net.js?v=0.36.246"></script><script src="app.js?v=0.36.246"></script></body></html>
+<script src="vendor/sweetalert2.all.min.js"></script><script src="qrcode.js?v=0.36.247"></script><script src="vendor/jsbarcode.min.js?v=0.36.247"></script><script src="net.js?v=0.36.247"></script><script src="app.js?v=0.36.247"></script></body></html>
