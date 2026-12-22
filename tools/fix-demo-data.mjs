@@ -337,6 +337,16 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
   (st.claims || []).forEach((x, i) => { if (String(x.date || '') < '2026-01-01') recent(x, 'date', i); });
 })();
 
+/* 15) كل موعد على دكتور عيادته: مفيش موعد نساء وتوليد على دكتور باطنة */
+(function () {
+  const byClinic = {};
+  (st.doctors || []).forEach(d => { if (d.clinic && !byClinic[d.clinic]) byClinic[d.clinic] = d.id; });
+  (st.appts || []).forEach(a => {
+    const want = byClinic[a.clinic];
+    if (want && +a.doctor !== +want) a.doctor = want;
+  });
+})();
+
 seedShiftCloses();
 
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'server-nahhas', 'package.json'), 'utf8'));

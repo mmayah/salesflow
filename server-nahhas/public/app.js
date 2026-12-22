@@ -19900,7 +19900,11 @@ function VRoleDash(role){
   title='لوحة الدكتور';
   const me=String(u.name||'').replace('معاينة · ','');
   const _did=curDocId();
-  const mine=(s.appts||[]).filter(a=>!a.deleted&&dayOf(a.date)===t&&((_did&&+a.doctor===+_did)||String(a.doctor||'')===me));
+  /* 0.36.234: مواعيده هو + عياداته هو (لو سجل الطبيب محدد عيادة) */
+  const _drec=(s.doctors||[]).find(d=>+d.id===+_did)||{};
+  const _dclin=(_drec.clinic||_drec.clinicId||0);
+  const mine=(s.appts||[]).filter(a=>!a.deleted&&dayOf(a.date)===t&&((_did&&+a.doctor===+_did)||String(a.doctor||'')===me))
+   .filter(a=>!_dclin||!a.clinic||+a.clinic===+_dclin);
   /* 0.36.234: الدكتور مايشوفش مواعيد عيادات غيره — لو مفيش ربط يبقى القايمة فاضية */
   const list=mine;
   const wait=list.filter(a=>['','wait','booked','waiting','confirmed','scheduled','new'].indexOf(String(a.status||''))>=0).length;
