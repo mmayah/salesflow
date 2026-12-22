@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.230';
+const APP_VER='0.36.231';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -9693,7 +9693,7 @@ function VPatients(){const s=store();
     +(_ctD?'<span class="cs due"><b>'+_ctD+'</b> عليها متبقي</span>':'')
     +(_ctE?'<span class="cs over"><b>'+_ctE+'</b> منتهية</span>':'')+'</div>':'')
   +'<div class=mtop>'+(canAct('patientEdit')?'<button class=add onclick="go(\'patient-new\')">➕ مريض جديد</button>':'')+'</div>';
- h+='<div class=filters><input placeholder="🔍 بحث بالاسم أو التليفون أو رقم الملف أو رقم العضوية" value="'+esc(patQ)+'" oninput="patSearch(this.value)">'
+ h+='<div class=filters><input placeholder="🔍 بحث بالاسم أو التليفون أو رقم الملف'+(canSeeMoney()?' أو رقم العضوية':'')+'" value="'+esc(patQ)+'" oninput="patSearch(this.value)">'
   +(canSeeMoney()?'<button class="add sm '+(patSubsOnly?'on2':'grey')+'" onclick="patToggleSubs()" title="'+(patSubsOnly?'مفعّل — بيعرض المشتركين بس':'مش مفعّل — بيعرض كل المرضى (دوس تعرض المشتركين بس)')+'">🎫 '
   +(patSubsOnly?'المشتركين فقط ✓':'المشتركين فقط')+'</button>':'')
   +'<select onchange="patSetGov(this.value)"><option value="">كل المحافظات</option>'+_govOpts.map(g=>'<option value="'+esc(g)+'" '+(patGov===g?'selected':'')+'>'+esc(g)+'</option>').join('')+'</select>'
@@ -10126,7 +10126,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
    +(p.sex?'<span>'+esc(p.sex)+'</span>':'')+(age(p.birth)?'<span>'+age(p.birth)+' سنة</span>':'')
    +(locTxt(p)?'<span>📍 '+esc(locTxt(p))+'</span>':'')+(()=>{try{const _sb=shieldBenOf(s,p.id);if(!_sb)return '';
     const _ss=shieldState(s,_sb),_lf=shieldLeft(s,_sb);
-    return canSeeMoney()?'<span class="'+(_ss.cls==='ok'?'ok':'over')+'">🛡 درع النحاس · '+esc(_ss.t)+' · متبقي '+num(_lf)+' ج</span>':'<span class="'+(_ss.cls==='ok'?'ok':'over')+'">🛡 درع النحاس · '+esc(_ss.t)+'</span>'}catch(e){return ''}})()+(canSeeMoney()?(bal>0?'<span class=over>عليه <b>'+num(bal)+'</b> ج</span>':(bal<0?'<span class=ok>له رصيد <b>'+num(-bal)+'</b> ج</span>':'')):'')+'</div></div></div>';
+    return canSeeMoney()?'<span class="'+(_ss.cls==='ok'?'ok':'over')+'">🛡 درع النحاس · '+esc(_ss.t)+' · متبقي '+num(_lf)+' ج</span>':''}catch(e){return ''}})()+(canSeeMoney()?(bal>0?'<span class=over>عليه <b>'+num(bal)+'</b> ج</span>':(bal<0?'<span class=ok>له رصيد <b>'+num(-bal)+'</b> ج</span>':'')):'')+'</div></div></div>';
   try{if(window.__lockBy&&+window.__lockBy.id===+p.id)h+='<div class=panel style="border-color:#B7791F;background:rgba(183,121,31,.08)"><b>⚠ هذا الملف مفتوح عند '+esc(window.__lockBy.by||'')+'</b><p class=hint>لا يمكن حفظ تعديلات عليه في الوقت نفسه — يمكنك الاطلاع فقط.</p></div>'}catch(e){}
   /* 0.36.151: كارت المريض السريع — اتصال · واتساب · حجز · الملف */
   {const _ph=String(p.phone||'').replace(/[^0-9+]/g,'');
@@ -10200,20 +10200,21 @@ function VPatient(id,edit){const s=store();const isNew=!id;
    +moves.slice(-15).reverse().map(m=>'<div class=invrow><span class=no>'+fdate(m.date)+'</span><span class=m><b>'+esc((item(s,m.item)||{}).name||'')+'</b><br><small>'+esc(m.note||'')+'</small></span><b>'+num(m.qty)+'</b></div>').join('')+'</div>';
   /* 0.36.139: الخدمات الأخيرة وآخر نشاط — في وضع العرض */
   try{
+   const _cm2=canSeeMoney();
    const _chg=(s.charges||[]).filter(c=>+c.patient===+p.id&&!c.canceled).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,10);
-   if(_chg.length)h+='<div class=sec><h3>🧪 الخدمات الأخيرة ('+_chg.length+')</h3><table class=ptbl><tr><th>التاريخ</th><th>الخدمة</th><th>القيمة</th><th>الحالة</th></tr>'
-    +_chg.map(c=>'<tr><td dir=ltr>'+esc(c.date||'')+'</td><td>'+esc(c.kind||'')+(c.desc?' — '+esc(c.desc):'')+'</td><td>'+num(c.net||0)+'</td>'
+   if(_chg.length)h+='<div class=sec><h3>🧪 الخدمات الأخيرة ('+_chg.length+')</h3><table class=ptbl><tr><th>التاريخ</th><th>الخدمة</th>'+(_cm2?'<th>القيمة</th>':'')+'<th>الحالة</th></tr>'
+    +_chg.map(c=>'<tr><td dir=ltr>'+esc(c.date||'')+'</td><td>'+esc(c.kind||'')+(c.desc?' — '+esc(c.desc):'')+'</td>'+(_cm2?'<td>'+num(c.net||0)+'</td>':'')
      +'<td>'+(c.invId?'مفوترة':'<b class=over>غير مفوترة</b>')+'</td></tr>').join('')+'</table></div>';
    const _acts=[];
    appts.forEach(a=>_acts.push({d:String(a.date||''),t:'موعد — '+stName(a.status)+(a.doctor?' · '+docName(s,a.doctor):'')}));
-   invs.forEach(v=>_acts.push({d:String(v.date||''),t:'فاتورة '+(v.no||'')+' — '+num(invTotal(v))+' ج'}));
+   if(canSeeMoney())invs.forEach(v=>_acts.push({d:String(v.date||''),t:'فاتورة '+(v.no||'')+' — '+num(invTotal(v))+' ج'}));
    _chg.forEach(c=>_acts.push({d:String(c.date||''),t:'خدمة: '+esc(c.kind||'')}));
    (s.admissions||[]).filter(x=>+x.patient===+p.id).forEach(x=>_acts.push({d:String(x.dateIn||''),t:'تنويم — '+(x.status==='active'?'قائم':'منتهي')}));
    const _last=_acts.filter(x=>x.d).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,6);
    if(_last.length)h+='<div class=sec><h3>🕘 آخر نشاط</h3><div class=panel>'
     +_last.map(x=>'<div class=row><span>'+esc(x.t)+'</span><b dir=ltr>'+esc(fdate(x.d))+'</b></div>').join('')+'</div></div>';
   }catch(e){}
-  h+=VPatientPayer(s,p);
+  if(canSeeMoney())h+=VPatientPayer(s,p);
  h+=patDrawerHTML(s,p);
  h+=patAdmSections(s,p);
  /* 0.36.139: في وضع العرض مفيش فورم — زر تعديل بس */
@@ -19903,7 +19904,7 @@ function VRoleDash(role){
   const req=ord.filter(o=>o.status==='requested');
   const ready=ord.filter(o=>o.status==='ready');
   const todayDone=ord.filter(o=>o.status==='done'&&o.date===t);
-  add('طلبات معلقة',req.length,req.length?'over':'');add('عاجل',req.filter(o=>o.prio==='urgent').length,'over');add('نتائج جاهزة',ready.length);add('تم النهاردة',todayDone.length);
+  add('طلبات معلقة',req.length,req.length?'over':'');add('عاجل',req.filter(o=>o.prio==='urgent').length,'over');add('نتائج جاهزة',ready.length);add('تم تنفيذها النهاردة',todayDone.length);
   btns=(role==='radiology')?'<button class="add" onclick="go(\'rad\')">🩻 طلبات الأشعة</button>':'<button class="add" onclick="go(\'orders\')">🧪 الطلبات</button> <button class="add grey" onclick="go(\'lab\')">🔬 '+(role==='lab'?'الفحوصات':'الأشعة')+'</button>';
   body=_rdRows('طلبات مستنية التنفيذ',req.slice(0,10).map(o=>'<tr><td><b>'+esc(pn(o.patient))+'</b></td><td><small>'+esc((o.items||[]).length+' تحليل/أشعة')+'</small></td><td dir=ltr>'+esc(o.at||o.date||'')+'</td><td>'+(o.prio==='urgent'?'<b class=over>عاجل</b>':'عادي')+'</td><td><button class="add sm" onclick="go(\'order-'+o.id+'\')">تنفيذ</button></td></tr>'),'مفيش طلبات معلقة.');
  }
