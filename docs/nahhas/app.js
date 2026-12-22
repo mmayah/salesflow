@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.227';
+const APP_VER='0.36.228';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -14938,7 +14938,7 @@ function accRange(m){
  if(!m||m==='all'){
   let f='2000-01-01';
   try{const s0=store();const ds=(s0.invoices||[]).map(v=>String(v.date||'').slice(0,10)).filter(Boolean).sort();if(ds.length)f=ds[0]}catch(e){}
-  return {from:f,to:TODAY()}}
+  return {from:f,to:'9999-12-31'}}
  const y=+String(m).slice(0,4),mo=+String(m).slice(5,7);
  const from=m+'-01',to=m+'-'+String(new Date(y,mo,0).getDate()).padStart(2,'0');
  return {from,to}}
@@ -15034,7 +15034,7 @@ function VAcc(){const s=store(),m=repMonth,r=accRange(m);
   +'<div class=card><small>الخزينة</small><b>'+num(cashB)+'</b></div>'
   +'<div class=card><small>البنك</small><b>'+num(bankB)+'</b></div>'
   +'<div class=card><small>مستحق على المرضى</small><b>'+num(patDues(s))+'</b>'
-   +(Math.abs(r2(patDues(s)-patAr))>0.01?'<small class=hint>حساب المرضى في الدفتر: '+num(patAr)+' — الفرق '+num(r2(patDues(s)-patAr))+'</small>':'')+'</div>'
+   +(Math.abs(r2(patDues(s)-patAr))>0.01?'<small class=hint>حساب المرضى في الدفتر '+num(patAr)+' − أرصدة دائنة (دفعات مقدمة/مرتجعات) '+num(Math.abs(r2(patAr-patDues(s))))+' = '+num(patDues(s))+'</small>':'')+'</div>'
   +'<div class=card><small>مستحق على الشركات</small><b>'+num(compAr)+'</b></div>'
   +'<div class=card><small>مستحق للموردين</small><b>'+num(supAp)+'</b></div>'
   +'<div class=card><small>مستحق مرتبات</small><b>'+num(payAp)+'</b></div>'
