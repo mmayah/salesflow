@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.224';
+const APP_VER='0.36.225';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -699,7 +699,7 @@ async function ask(text,title,okText){if(!hasSwal())return confirm(text);
 
 /* ===== المستخدمين والصلاحيات (محلي، بكلمة سر مشفّرة) ===== */
 const UKEY='nahhas.users.demo', SKEY='nahhas.session.demo', HITER=150000;
-const PAGE_DEF=[['today','الرئيسية'],['devset','GAMA SOLUTIONS'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل'],['rad','الأشعة'],['materials','المشتريات'],['suppliers','الموردين'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['board','لوحة الغرف'],['empdocs','مستندات الموظفين'],['ins','التأمينات الاجتماعية'],['leaves','الإجازات'],['ot','الوقت الإضافي'],['pen','الجزاءات والمكافآت'],['custody','العهد'],['units','الهيكل التنظيمي'],['jobdesc','الوصف الوظيفي'],['attdirect','البصمة المباشرة'],['attdev','جهاز البصمة'],['attset','إعداد الحضور'],['shiftgrid','توزيع الورديات'],['shiftswap','تبديل الورديات'],['honor','لوحة الشرف'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['itemsimport','استيراد أصناف'],['reception','الاستقبال'],['stkloc','أماكن التخزين'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['kpi','مؤشرات التشغيل'],['activity','مركز النشاط'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['capital','رأس المال'],['shareholders','المساهمين والأسهم'],['boardmtg','اجتماعات المجلس'],['einvoice','الفاتورة الإلكترونية'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['calibration','معايرة الأجهزة'],['infection','ترصد العدوى'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['petty','العهد النثرية'],['att','الحضور والانصراف'],['shifts','الورديات'],['attimp','استيراد بصمات'],['attmobile','بصمة موبايل'],['attunmatched','بصمات غير مطابقة'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','الشات'],['settings','الإعدادات']];
+const PAGE_DEF=[['today','الرئيسية'],['devset','GAMA SOLUTIONS'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل'],['rad','الأشعة'],['materials','المشتريات'],['suppliers','الموردين'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفين'],['board','لوحة الغرف'],['empdocs','مستندات الموظفين'],['ins','التأمينات الاجتماعية'],['leaves','الإجازات'],['ot','الوقت الإضافي'],['pen','الجزاءات والمكافآت'],['custody','العهد'],['units','الهيكل التنظيمي'],['jobdesc','الوصف الوظيفي'],['attdirect','البصمة المباشرة'],['attdev','جهاز البصمة'],['attset','إعداد الحضور'],['shiftgrid','توزيع الورديات'],['shiftswap','تبديل الورديات'],['honor','لوحة الشرف'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['itemsimport','استيراد أصناف'],['reception','الاستقبال'],['stkloc','أماكن التخزين'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['kpi','مؤشرات التشغيل'],['activity','مركز النشاط'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['capital','رأس المال'],['shareholders','المساهمين والأسهم'],['boardmtg','اجتماعات المجلس'],['einvoice','الفاتورة الإلكترونية'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['calibration','معايرة الأجهزة'],['infection','ترصد العدوى'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['shiftclose','إقفال الورديات'],['petty','العهد النثرية'],['att','الحضور والانصراف'],['shifts','الورديات'],['attimp','استيراد بصمات'],['attmobile','بصمة موبايل'],['attunmatched','بصمات غير مطابقة'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','الشات'],['settings','الإعدادات']];
 const ACT_DEF=[['expApprove','اعتماد مصروف'],['periodClose','فتح/قفل فترة مالية'],['jrnlEdit','تعديل قيد مرحّل'],['shiftEdit','تعديل الورديات'],['patientEdit','إضافة / تعديل مريض'],['chargeAdd','تحميل خدمة على حساب المريض'],['medEdit','الملف الطبي (تشخيص/حساسية/خطة/موافقة)'],['incEdit','سجل الحوادث والأمراض المعدية'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','إقفالة اليوم'],['admit','تنويم / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردين'],['poNew','أمر شراء'],['poApprove','اعتماد أمر شراء'],['poSend','تسجيل إرسال أمر للمورد'],['poRecv','استلام مشتريات'],['poRecvCancel','إلغاء استلام'],['poCancelOrder','إلغاء أمر شراء'],['reqNew','طلب شراء داخلي'],['reqApprove','اعتماد طلب شراء داخلي'],['rfqNew','طلب عرض سعر'],['rfqQuote','تسجيل عرض مورد'],['rfqPick','اختيار عرض'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','كشف الرواتب'],['payerEdit','الشركات والتأمين'],['jrnlNew','تسوية يدوية'],['jrnlDel','حذف تسوية يدوية'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة روشتة'],['rxDispense','صرف روشتة'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','الشات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات الشات'],['deptEdit','سجلات الأقسام (أصول/صيانة/جودة/حضانات/مشرحة/إسعاف)'],['cashEdit','الخزينة والبنوك'],['roomRate','إدارة أسعار الغرف'],['updateSys','تحديث البرنامج'],['refund','رد نقدي لمرتجع']];
 const ROLES={
  reception:{label:'استقبال',pages:['reception','today','chat','patients','queue','follow','board','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd','chargeAdd','admit']},
@@ -709,8 +709,8 @@ const ROLES={
  lab:{label:'فني معمل',pages:['today','chat','patients','orders','lab'],acts:['chatUse','labDraw','labResult','orderAdd','labTest']},
  radiology:{label:'فني أشعة',pages:['today','chat','patients','orders','rad'],acts:['chatUse','labDraw','labResult','orderAdd','labTest']},
  purch:{label:'مشتريات ومخزن',pages:['today','chat','materials','stock','stkloc','reports'],acts:['chatUse','supplierEdit','poNew','poSend','poRecv','poRecvCancel','reqNew','rfqNew','rfqQuote','issueDept','countDo','stockEdit']},
- cashier:{label:'محاسب / خزينة',pages:['today','chat','patients','invoices','accounts','banks','reports','petty'],acts:['chatUse','collect','expense','closeDay','invNew','jrnlNew','cashEdit','refund','custodyEdit']},
- fin:{label:'مدير مالي',pages:['today','chat','materials','stock','accounts','banks','reports','invoices','kpi','activity'],acts:['chatUse','supplierEdit','poNew','expense','expApprove','closeDay','collect','jrnlNew','jrnlDel','jrnlEdit','cashEdit','countApprove','periodClose','refund','stockEdit']},
+ cashier:{label:'محاسب / خزينة',pages:['today','chat','patients','invoices','accounts','banks','shiftclose','reports','petty'],acts:['chatUse','collect','expense','closeDay','invNew','jrnlNew','cashEdit','refund','custodyEdit']},
+ fin:{label:'مدير مالي',pages:['today','chat','materials','stock','accounts','banks','shiftclose','reports','invoices','kpi','activity'],acts:['chatUse','supplierEdit','poNew','expense','expApprove','closeDay','collect','jrnlNew','jrnlDel','jrnlEdit','cashEdit','countApprove','periodClose','refund','stockEdit']},
  hr:{label:'موارد بشرية',pages:['today','chat','hr','payroll','att','attimp','attmobile','attdev','attset','attunmatched','shifts','shiftgrid','shiftswap','leaves','ot','pen','empdocs','ins','units'],acts:['chatUse','empEdit','attMark','payrollRun','leaveApprove','otApprove','penApprove','unitEdit','empDocEdit','insEdit','shiftEdit']},
  quality:{label:'جودة ومكافحة عدوى',pages:['today','chat','quality','incidents','calibration','infection','incubators','morgue','ambulance','reports'],acts:['chatUse','incEdit','deptEdit']},
  maint:{label:'صيانة وأصول',pages:['today','chat','assets','maintenance','calibration','stock'],acts:['chatUse','deptEdit','issueDept']},
@@ -8763,6 +8763,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='reception')return 'reception';
  if(r==='stock'||r==='item-new'||r.startsWith('item-')||r==='dispense'||r==='stocktake'||r==='count-new'||r.startsWith('count-')||r==='custody'||r==='custody-new'||r.startsWith('custody-'))return 'stock';
  if(r==='chat'||r.startsWith('chat')||r==='instrs'||r.startsWith('instr'))return 'chat';
+ if(r==='shiftclose')return 'banks';
  if(r==='reports'||r.startsWith('rep-')||r.startsWith('close-'))return 'reports';
  if(r==='svc-print'||r==='perms'||r==='perms-print'||r==='price-edits')return 'settings';
  /* 0.36.86: أي شاشة معروفة باسمها تتعلّم على مجموعتها الصح مش على «الإعدادات» */
@@ -8978,6 +8979,7 @@ function render(){
  else if(route.startsWith('q-'))h=VQualityRec(+route.slice(2));
  else if(route==='board')h=VBoard();
  else if(route==='datagaps')h=VDataGaps();
+ else if(route==='shiftclose')h=VShiftClose();
  else if(route==='banks')h=VBank();
  else if(route==='bank-log')h=VBankLog();
  else if(route==='att')h=VAtt();
@@ -12702,6 +12704,14 @@ window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
  const _hasCash=(closeCash!==''&&closeCash!=null&&!isNaN(+closeCash));
  const _actual=_hasCash?r2(+closeCash):_expected;
  const _diff=r2(_actual-_expected);
+ /* 0.36.225: أي فرق في الوردية لازم سبب مكتوب — مفيش إقفال بفرق بدون تفسير */
+ let _diffWhy='';
+ if(Math.abs(_diff)>0.01){
+  const why=await prompt2('الفرق '+num(_diff)+' ج ('+(_diff<0?'عجز في الدرج':'زيادة في الدرج')+') — اكتب سبب الفرق (إجباري)','');
+  if(why===null)return;
+  if(!String(why).trim())return warn('لازم تكتب سبب الفرق قبل الإقفال','سبب الفرق إجباري');
+  _diffWhy=String(why).trim();
+ }
  /* 0.36.121: مكوّنات الدرج مفصلة لكي الإقفالة تشرح كل جنيه */
  const _cashInv=r2(invT.reduce((x,v)=>x+(+v.paid||0),0));
  const _cashPays=r2(paysT.reduce((x,p)=>x+(+p.amt||0),0));
@@ -12710,7 +12720,9 @@ window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
   prepay:ppT,cashInv:_cashInv,cashPays:_cashPays,cashComp:_cashComp,
   sales:r2(invT.reduce((a,v)=>a+invTotal(v),0)-r2((s.returns||[]).filter(r=>r.date===t).reduce((a,r)=>a+(+r.amt||0),0))),ret:r2((s.returns||[]).filter(r=>r.date===t).reduce((a,r)=>a+(+r.amt||0),0)),coll:r2(coll),exp:r2(exp),net:r2(coll-refT-exp),
   byClinic,credit:r2(credit),byUser,services:Object.entries(svc).map(([name,v])=>({name,qty:v.qty,amt:v.amt})),
-  expList:expT.map(e=>({t:e.t,amt:e.amt})),by:_me0,scope:(_isDay?'day':'own'),scopeUser:(_isDay?'':_me0)};
+  expList:expT.map(e=>({t:e.t,amt:e.amt})),by:_me0,scope:(_isDay?'day':'own'),scopeUser:(_isDay?'':_me0),
+  diffReason:_diffWhy,approved:(Math.abs(_diff)<=0.01),approvedBy:'',approvedAt:'',
+  shiftFrom:(function(){const mv=[].concat(paysT,expT,invT,compT).map(o=>String(o.at||'')).filter(Boolean).sort();return mv[0]||''})()};
  s.closings.push(x);closeCash='';save(s);go('close-'+x.id)};
 /* 0.36.83: إلغاء إقفالة (مدير) + كشف الحركات اللي دخلت بعد القفل */
 function backPosted(s,x){const d=String(x.date||'').slice(0,10),at=String(x.at||'');
@@ -12729,6 +12741,83 @@ window.closeCancel=async id=>{
  x.cancelBy=(curUser()||{}).name||(curUser()||{}).u||'';
  AUD('unlock','إقفالة',x.id,'إلغاء إقفالة '+fdate(x.date)+' — السبب: '+x.cancelReason);
  save(s);render();toast('اتلغت الإقفالة — يوم '+fdate(x.date)+' اتفتح')};
+/* 0.36.225: شاشة إقفال الورديات — متوقع/فعلي/فرق لكل موظف + سبب + اعتماد المدير + إقفال اليوم + طباعة A4 */
+function shiftRange(s,u,t){
+ const mine=o=>String(o.date||'').slice(0,10)===t&&String(o.by||'')===u;
+ const pays=(s.pays||[]).filter(mine);
+ const invs=(s.invoices||[]).filter(mine);
+ const comps=(s.compPays||[]).filter(mine);
+ const exps=(s.expenses||[]).filter(e=>mine(e)&&String(e.kind||'')!=='shield');
+ const refs=(s.refunds||[]).filter(mine);
+ const cashPays=r2(pays.filter(p=>String(p.method||'cash')!=='bank').reduce((a,p)=>a+(+p.amt||0),0));
+ const ctPays=r2(pays.filter(p=>p.kind==='contract').reduce((a,p)=>a+(+p.amt||0),0));
+ const invPaid=r2(invs.reduce((a,v)=>a+(+v.paid||0),0));
+ const comp=r2(comps.reduce((a,c)=>a+(+c.amt||0),0));
+ const refd=r2(refs.reduce((a,r)=>a+(+r.amt||0),0));
+ const exp=r2(exps.filter(isCashExp).reduce((a,e)=>a+(+e.amt||0),0));
+ const first=[].concat(pays,exps,invs,comps).map(o=>String(o.at||'')).filter(Boolean).sort()[0]||'';
+ return {cashPays,ctPays,invPaid,comp,refd,exp,expected:r2(cashPays+invPaid+comp-refd-exp),first,
+  moves:pays.length+exps.length+invs.length+comps.length};
+}
+window.shiftApprove=async id=>{
+ const s=store(),x=(s.closings||[]).find(y=>y.id===+id);
+ if(!x)return;
+ if(!(isAdmin()||canAct('expApprove')))return warn('اعتماد فروق الورديات للمدير أو المدير المالي','مش من صلاحيتك');
+ if(x.approved)return toast('الوردية معتمدة بالفعل');
+ x.approved=true;x.approvedBy=(curUser()||{}).name||(curUser()||{}).u||'';x.approvedAt=NOWT();
+ AUD('edit','إقفالة',x.id,'اعتماد وردية '+(x.scopeUser||x.by||'')+' — فرق '+num(x.cashDiff||0)+' ج');
+ save(s);render();toast('اتعمدت الوردية')};
+function VShiftClose(){
+ const s=store(),t=TODAY();
+ const all=(s.closings||[]).filter(c=>!c.canceled&&String(c.date||'').slice(0,10)===t);
+ const own=all.filter(c=>(c.scope||'day')==='own').sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));
+ const day=all.find(c=>(c.scope||'day')==='day');
+ const closed={};own.forEach(c=>closed[String(c.scopeUser||c.by||'—')]=1);
+ const movers={};
+ (s.pays||[]).forEach(p=>{if(String(p.date||'').slice(0,10)===t&&p.by)movers[String(p.by)]=1});
+ /* الوردية بتتفتح على حركة نقد داخلة (تحصيل/فاتورة) — المصروف لوحده مش وردية */
+ (s.invoices||[]).forEach(v=>{if(String(v.date||'').slice(0,10)===t&&v.by&&+v.paid)movers[String(v.by)]=1});
+ const openU=Object.keys(movers).filter(u=>!closed[u]);
+ let rows='',tE=0,tA=0,tD=0,nShort=0,nOver=0,nWait=0;
+ const rowOf=(name,from,exp,act,diff,why,approved,id,isOpen)=>{
+  tE=r2(tE+exp);tA=r2(tA+act);tD=r2(tD+diff);
+  if(diff<-0.01)nShort++;else if(diff>0.01)nOver++;
+  if(!isOpen&&!approved)nWait++;
+  const dc=Math.abs(diff)<0.01?'':(diff<0?'over':'ok');
+  return '<tr'+(isOpen?' class=hint':'')+'><td><b>'+esc(name)+'</b></td><td>'+(from?esc(String(from).slice(11,16)||from):'—')+'</td>'
+   +'<td>'+num(exp)+'</td><td>'+(isOpen?'—':num(act))+'</td>'
+   +'<td class="'+dc+'"><b>'+(isOpen?'—':(diff>0?'+':'')+num(diff))+'</b></td>'
+   +'<td>'+(isOpen?'<small class=hint>وردية مفتوحة</small>':(why?esc(why):(Math.abs(diff)<0.01?'<small class=hint>مطابق</small>':'<b class=over>بدون سبب</b>')))+'</td>'
+   +'<td>'+(isOpen?'—':(approved?'<span class="tag ok">معتمدة</span>':'<span class="tag">بانتظار الاعتماد</span>'))+'</td>'
+   +'<td>'+(isOpen?'<button class="add sm" onclick="closeDay()">اقفل ورديتي</button>'
+     :'<button class="add sm grey" onclick="go(\'close-'+id+'\')">كشف</button>'
+      +(approved?'':' <button class="add sm" onclick="shiftApprove('+id+')">اعتماد</button>'))+'</td></tr>';
+ };
+ own.forEach(c=>{rows+=rowOf(String(c.scopeUser||c.by||'—'),c.shiftFrom||c.at,c.cashExpected||0,c.cashActual||0,c.cashDiff||0,c.diffReason,c.approved,c.id,false)});
+ openU.forEach(u=>{const r0=shiftRange(s,u,t);rows+=rowOf(u,r0.first,r0.expected,0,0,'',false,0,true)});
+ const cash=r2(cashIn(s,t).net),cashEx=r2((s.expenses||[]).filter(e=>String(e.date||'').slice(0,10)===t&&isCashExp(e)&&String(e.kind||'')!=='shield').reduce((a,e)=>a+(+e.amt||0),0));
+ const drawer=r2(cash-cashEx);
+ let h='<div class="panel"><div class=mtop><h3>🧾 إقفال الورديات — '+fdate(t)+'</h3>'
+  +'<div class=noprint><button class="add sm" onclick="window.print()">🖨 طباعة A4</button> '
+  +(canAct('closeDay')?'<button class="add sm grey" onclick="closeDay()">اقفل ورديتي</button>':'')
+  +(isAdmin()?' <button class="add sm grey" onclick="closeDay()">اقفل اليوم كله</button>':'')+'</div></div>'
+  +'<div class=kpis style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">'
+  +'<div class=card><small>ورديات مقفولة</small><b>'+own.length+'</b></div>'
+  +'<div class=card><small>ورديات مفتوحة</small><b>'+openU.length+'</b></div>'
+  +'<div class=card><small>إجمالي المتوقع</small><b>'+num(tE)+'</b></div>'
+  +'<div class=card><small>إجمالي الفعلي</small><b>'+num(tA)+'</b></div>'
+  +'<div class=card><small>عجز</small><b class=over>'+nShort+' وردية · '+num(tD<0?-tD:0)+'</b></div>'
+  +'<div class=card><small>زيادة</small><b>'+nOver+' وردية · '+num(tD>0?tD:0)+'</b></div>'
+  +'<div class=card><small>رصيد الدرج بعد الإقفال</small><b>'+num(drawer)+'</b></div></div>';
+ h+='<table class=ptbl><thead><tr><th>الموظف</th><th>بداية الوردية</th><th>المتوقع</th><th>الفعلي (العدّ)</th><th>الفرق</th><th>سبب الفرق</th><th>الاعتماد</th><th>إجراءات</th></tr></thead><tbody>'
+  +(rows||'<tr><td colspan=8 class=hint>مفيش ورديات ولا حركة نقدية النهارده لسه</td></tr>')+'</tbody>'
+  +'<tfoot><tr><th>الإجمالي</th><th></th><th>'+num(tE)+'</th><th>'+num(tA)+'</th><th>'+((tD>0?'+':'')+num(tD))+'</th><th colspan=3>عجز '+nShort+' · زيادة '+nOver+' · بانتظار اعتماد '+nWait+'</th></tr></tfoot></table>';
+ h+='<div class=panel2 style="margin-top:10px"><b>إقفال اليوم</b><br><small class=hint>إجمالي الورديات '+own.length+' · فروق '+((tD>0?'+':'')+num(tD))+' ج · '
+  +'تحصيل نقدي '+num(cash)+' ج − مصاريف نقدية '+num(cashEx)+' ج = رصيد الدرج <b>'+num(drawer)+' ج</b></small>'
+  +(day?'<div style="margin-top:6px"><span class="tag ok">اليوم مقفول</span> <button class="add sm grey" onclick="go(\'close-'+day.id+'\')">كشف إقفال اليوم</button></div>':'<div class=hint style="margin-top:6px">اليوم لسه مفتوح — الإقفال النهائي من زر «اقفل اليوم كله» بعد ما كل وردية تتقفل وتتعمد.</div>')+'</div>';
+ h+='<div class=hint style="margin-top:8px">المتوقع = تحصيل نقدي (فواتير + دفعات + عضويات + مطالبات) − ردود نقدية − مصاريف نقدية. أي فرق لازم يتكتب سببه وقت الإقفال ويعتمده المدير، والفروق بتترحل تلقائيًا في دفتر اليومية (عجز 5390 / زيادة 5390 مقابل التزام).</div></div>';
+ return h;
+}
 function VClose(id){const s=store(),c=s.cfg,x=(s.closings||[]).find(y=>y.id===id);
  if(!x)return '<p class=hint>الإقفالة غير موجودة.</p>';
  const _bp=backPosted(s,x);

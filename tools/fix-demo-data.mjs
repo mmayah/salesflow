@@ -15,6 +15,7 @@ const pad = n => String(n).padStart(2, '0');
 const ds = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const TODAY = new Date(); TODAY.setHours(12, 0, 0, 0);
 const TODAYS = ds(TODAY);
+const NOWT = () => new Date().toISOString();
 
 /* 1) تواريخ: نلاقي آخر تاريخ في البيانات ونزحزح كل شيء بحيث آخر يوم = النهاردة */
 function scanDates(obj, out) {
@@ -96,6 +97,59 @@ if (!st.subs.filter(s => s && s.status !== 'canceled').length && pats.length >= 
   (function () {
   })();
 })();
+
+/* 2ج) إقفال الورديات: يتنفذ في آخر السكربت بعد ما حركة النهارده تتزرع */
+function seedShiftCloses() {
+  const HODA = 'أ. هدى مصطفى كامل — استقبال';
+  const MAHMOUD = 'أ. محمود سعيد إبراهيم — محاسب';
+  const DINA = 'أ. دينا ياسر عبد الله — استقبال';
+  const isToday = o => String(o.date || '').slice(0, 10) === TODAYS;
+  (st.pays || []).forEach(p => {
+    if (!isToday(p)) return;
+    if (p.kind === 'contract') p.by = MAHMOUD;
+    else if (!p.by || p.by === 'الاستقبال' || p.by === 'undefined') p.by = HODA;
+  });
+  (st.invoices || []).forEach(v => {
+    if (!isToday(v)) return;
+    if (!v.by || v.by === 'الاستقبال' || v.by === 'undefined') v.by = HODA;
+  });
+  (st.expenses || []).forEach(e => {
+    if (!isToday(e)) return;
+    if (!e.by || e.by === 'الاستقبال' || e.by === 'undefined') e.by = HODA;
+  });
+  const r2 = n => Math.round((+n || 0) * 100) / 100;
+  const per = u => {
+    const pays = (st.pays || []).filter(p => isToday(p) && p.by === u);
+    const invs = (st.invoices || []).filter(v => isToday(v) && v.by === u);
+    const comps = (st.compPays || []).filter(c => isToday(c) && c.by === u);
+    const exps = (st.expenses || []).filter(e => isToday(e) && e.by === u && String(e.kind || '') !== 'shield');
+    const refs = (st.refunds || []).filter(r => isToday(r) && r.by === u);
+    const cashPays = r2(pays.filter(p => String(p.method || 'cash') !== 'bank').reduce((a, p) => a + (+p.amt || 0), 0));
+    const invPaid = r2(invs.reduce((a, v) => a + (+v.paid || 0), 0));
+    const comp = r2(comps.reduce((a, c) => a + (+c.amt || 0), 0));
+    const refd = r2(refs.reduce((a, r) => a + (+r.amt || 0), 0));
+    const exp = r2(exps.reduce((a, e) => a + (+e.amt || 0), 0));
+    const at = [].concat(pays, exps, invs).map(o => String(o.at || '')).filter(Boolean).sort()[0] || (TODAYS + 'T09:00');
+    return { cashPays, invPaid, comp, refd, exp, expected: r2(cashPays + invPaid + comp - refd - exp), at, invCount: invs.length,
+      sales: r2(invs.reduce((a, v) => a + (+v.total || 0), 0)), coll: r2(cashPays + invPaid + comp) };
+  };
+  /* شيل أي حركة تجريبية قديمة اتزرعت باسم دينا */
+  st.pays = (st.pays || []).filter(p => !(p.by === DINA && +p.amt === 350 && String(p.note || '') === 'تحصيل نقدي'));
+  st.closings = [];   /* الديمو مابيعرضش إقفالات قديمة — بس ورديات النهارده */
+  const seq2 = st.seq || (st.seq = {}); seq2.closing = +seq2.closing || 100;
+  const mkClose = (u, diff, why, approved) => {
+    const q = per(u);
+    const actual = r2(q.expected + diff);
+    st.closings.push({ id: ++seq2.closing, date: TODAYS, at: NOWT(), scope: 'own', scopeUser: u, by: u,
+      shiftFrom: q.at, invCount: q.invCount, sales: q.sales, coll: q.coll, exp: q.exp, net: r2(q.coll - q.exp),
+      cashExpected: q.expected, cashActual: actual, cashDiff: r2(actual - q.expected), diffReason: why || '',
+      cashInv: q.invPaid, cashPays: q.cashPays, cashComp: q.comp, prepay: 0, refund: q.refd, credit: 0,
+      byClinic: {}, services: [], expList: [], byUser: { [u]: q.cashPays },
+      approved: !!approved, approvedBy: approved ? 'م. محمد النحاس — مدير المستشفى' : '', approvedAt: approved ? NOWT() : '' });
+  };
+  /* وردية مقفولة واحدة (فيها فرق 50 ج بسببه واعتماد المدير) — ووردية المحاسب بتفضل مفتوحة عشان الشاشة توضح الحالتين */
+  mkClose(HODA, -50, 'فرق عدّ نقدي 50 ج عجز — اتحصّل من أمين الخزنة', true);
+}
 
 /* 3) مساهمين + مساهمات 247.5 ألف */
 if (!(st.shareholders || []).length) {
@@ -189,6 +243,8 @@ lastN(st.surgeries, 2, x => { x.date = TODAYS; });
 /* 10) خمسة مرضى جدد النهاردة */
 pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
 
+seedShiftCloses();
+
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'server-nahhas', 'package.json'), 'utf8'));
 D.ver = String(PKG.version || '0').replace(/-demo$/, '') + '-demo';
 const out = 'window.__NH_DEMO_VER="' + D.ver + '";\nwindow.__NH_DEMO_DATA=' + JSON.stringify(D) + ';\n';
@@ -199,3 +255,4 @@ console.log(JSON.stringify({
   invno: st.cfg.invno, fileno: st.cfg.fileno, audit: st.audit.length, sizeKB: Math.round(out.length / 1024)
 }, null, 1));
 if (WRITE) { fs.writeFileSync(FILE, out); console.log('written', FILE); }
+
