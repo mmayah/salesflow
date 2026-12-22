@@ -1949,8 +1949,8 @@ html[data-dark="1"]{--muted:#a8b4c8}
  .settabs .settab{font-size:12px;padding:9px 11px}
 }
 
-/* 0.36.229: أرقام كروت الإحصاء تفضل في سطر واحد وتصغر تلقائيًا (شاشة وموبايل) */
-.cards>.card{min-width:0;overflow:hidden}
-.cards .card b{white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:clamp(.95rem,2.4vw,1.85rem);letter-spacing:-.2px}
-@media(max-width:900px){.cards .card b{font-size:clamp(.9rem,3.4vw,1.4rem)}}
-@media(max-width:600px){.cards .card b{font-size:clamp(.8rem,4.4vw,1.1rem)}}
+/* 0.36.230: أرقام كروت الإحصاء في سطر واحد — الخط بيصغر بقياس فعلي في fitKpiNums، ومفيش قص */
+.cards>.card{min-width:0;overflow:visible}
+.cards .card b{white-space:nowrap;overflow:visible;text-overflow:clip;letter-spacing:-.2px}
+/* 0.36.230: السطر التوضيحي تحت الرقم يلتف بدل ما يتقص */
+.cards .card small{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
