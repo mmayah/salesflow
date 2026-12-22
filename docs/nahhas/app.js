@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.245';
+const APP_VER='0.36.246';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -8984,7 +8984,8 @@ function pageOf(r){if(!r)return 'today';
  if(r==='bank-log')return 'banks';
  if(r==='books-check')return 'accounts';
  if(r==='accounts'||r.startsWith('acc-'))return 'accounts';
- if(r==='lab-tests')return 'settings';
+ /* 0.36.246: lab-tests شاشة معمل مش إعدادات */
+ if(r==='lab-tests')return 'lab';
  if(r==='rad'||r==='rad-new'||r==='rad-prices'||r==='rad-rep')return 'rad';
  if(r==='rad'||/^rad-\d+$/.test(r))return 'rad';
  if(r==='lab'||r.startsWith('lab-')||r.startsWith('labres-')||r==='labcrit'||r==='rep-lab'||r==='lab-prices'||r==='lab-rep')return 'lab';
@@ -9008,6 +9009,18 @@ function pageOf(r){if(!r)return 'today';
  if(r.startsWith('q-'))return 'quality';
  if(typeof TABS!=='undefined'&&TABS[r])return r;
  if(typeof REGS!=='undefined'&&REGS[r])return r;
+ /* 0.36.246: مسارات كانت في سلسلة الرسم وناقصة هنا → كانت بتطلع 404 بالرابط المباشر */
+ if(r==='shield'||r==='assocs'||r==='ct-terms'||r==='ct-types')return 'ct';
+ if(r==='expiring'||r==='stkmoves'||r==='writeoff'||r==='stktake'||r==='custody'||r==='dispense')return 'stock';
+ if(r==='lab-tests'||r==='lab-prices')return 'lab';
+ if(r==='rad-prices')return 'rad';
+ if(r==='maint'||r.startsWith('maint-'))return 'stock';
+ if(r==='admout'||r.startsWith('admout-')||r==='admtra'||r.startsWith('admtra-'))return 'inpatient';
+ if(r==='claimapr'||r.startsWith('claimapr-'))return 'insurance';
+ if(r==='dept-acc'||r.startsWith('dept-acc-'))return 'reports';
+ if(r==='empfile'||r.startsWith('empfile-'))return 'hr';
+ if(r==='pty'||r.startsWith('pty-'))return 'petty';
+ if(r==='soap'||r.startsWith('soap-'))return 'patients';
  return 'settings'}
 function homePage(){const p=PAGE_DEF.find(([k])=>canPage(k));return p?p[0]:'today'}
 let nhPop=0;
