@@ -301,6 +301,28 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
   });
 })();
 
+/* 12ب) صلاحيات مستخدمي الديمو = نفس تعريفات الأدوار في البرنامج (منع تسريب من القائمة والمسار) */
+(function () {
+  const P = {
+    admin: { pages: [], acts: [] },
+    cashier: { pages: ['today','chat','patients','invoices','accounts','banks','shiftclose','reports','petty'], acts: ['chatUse','collect','expense','closeDay','invNew','jrnlNew','cashEdit','refund','custodyEdit'] },
+    reception: { pages: ['today','chat','patients','queue','invoices','reception','ct','reports'], acts: ['chatUse','patientEdit','invNew','collect','discount','refund','apptBook'] },
+    doctor: { pages: ['today','chat','patients','queue','orders','inpatient','lab','pharmacy'], acts: ['chatUse','rxNew','orderAdd','labResult','medEdit','patientEdit','vitalAdd','noteAdd'] },
+    nurse: { pages: ['today','chat','patients','queue','inpatient','er','orders','stock'], acts: ['chatUse','patientEdit','orderAdd','issueDept','labDraw','vitalAdd','medGive','noteAdd','handover','custodyEdit','incEdit','reqNew'] },
+    pharmacist: { pages: ['today','chat','patients','stock','pharmacy'], acts: ['chatUse','stockEdit','rxNew','rxDispense','pharmReturn','countDo','custodyEdit','refund'] },
+    lab: { pages: ['today','chat','patients','orders','lab'], acts: ['chatUse','labDraw','labResult','orderAdd','labTest'] },
+    radiology: { pages: ['today','chat','patients','rad'], acts: ['chatUse','labDraw','labResult'] }
+  };
+  (D.users || []).forEach(u => { const d = P[u.role]; if (d) u.perm = { pages: d.pages.slice(), acts: d.acts.slice() }; });
+})();
+
+/* 13) حساب الطبيب مربوط بسجل طبيب حقيقي (وإلا شاف كل المرضى) */
+(function () {
+  const du = (D.users || []).find(u => u.role === 'doctor');
+  const d1 = (st.doctors || [])[0];
+  if (du && d1) { du.docId = d1.id; du.name = String(d1.name || du.name) + ' — باطنة'; }
+})();
+
 seedShiftCloses();
 
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'server-nahhas', 'package.json'), 'utf8'));
