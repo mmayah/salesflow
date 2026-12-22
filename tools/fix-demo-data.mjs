@@ -49,12 +49,53 @@ st.subs = st.subs || [];
 if (!st.subs.filter(s => s && s.status !== 'canceled').length && pats.length >= 3) {
   const kinds = [{ name: 'عضوية فردية سنوية', price: 1200 }, { name: 'عضوية عائلية سنوية', price: 2400 }, { name: 'عضوية فردية سنوية', price: 1200 }];
   const end = new Date(TODAY); end.setFullYear(end.getFullYear() + 1);
+  st.ctTypes = [
+    { id: 1, name: 'عضوية فردية سنوية', price: 1200, months: 12, kind: 'single', disc: 10 },
+    { id: 2, name: 'عضوية عائلية سنوية', price: 2400, months: 12, kind: 'family', disc: 15 },
+    { id: 3, name: 'عقد شركات', price: 5000, months: 12, kind: 'company', disc: 20 }
+  ];
   st.subs = pats.slice(0, 3).map((p, i) => ({
-    id: i + 1, no: 'SUB-' + (1001 + i), patient: p.id, type: kinds[i].name, price: kinds[i].price,
+    id: i + 1, no: 'SUB-' + (1001 + i), cardNo: 'C-' + (1001 + i), name: p.name, patient: p.id,
+    type: (i === 1 ? 2 : 1), price: kinds[i].price,
     start: TODAYS, end: ds(end), status: 'active', paid: kinds[i].price, used: 0, discUsed: 0,
     company: 0, by: 'الاستقبال', created: Date.now()
   }));
 }
+
+/* 2ب) توحيد حقول العضويات الموجودة: الاسم والكارنيه والنوع من جدول الأنواع */
+(function () {
+  st.ctTypes = st.ctTypes && st.ctTypes.length ? st.ctTypes : [
+    { id: 1, name: 'عضوية فردية سنوية', price: 1200, months: 12, kind: 'single', disc: 10 },
+    { id: 2, name: 'عضوية عائلية سنوية', price: 2400, months: 12, kind: 'family', disc: 15 },
+    { id: 3, name: 'عقد شركات', price: 5000, months: 12, kind: 'company', disc: 20 }
+  ];
+  (st.subs || []).forEach((m, i) => {
+    const p = (st.patients || []).find(x => +x.id === +m.patient) || {};
+    if (!m.name) m.name = p.name || ('مشترك ' + (i + 1));
+    if (!m.cardNo) m.cardNo = 'C-' + (1001 + i);
+    if (typeof m.type === 'string' || m.type === undefined || m.type === null) m.type = (i === 1 ? 2 : 1);
+    if (!m.price) m.price = ((st.ctTypes.find(t => +t.id === +m.type) || {}).price) || 1200;
+    if (!m.start) m.start = TODAYS;
+    if (!m.end || String(m.end) <= TODAYS) { const e = new Date(TODAY); e.setFullYear(e.getFullYear() + 1); m.end = ds(e); }
+    m.status = m.status || 'active';
+    if (!Array.isArray(m.uses)) m.uses = i === 0 ? [{ date: TODAYS, note: 'كشف' }] : [];
+    if (!m.discUsed) m.discUsed = i === 0 ? 120 : 0;
+    if (!m.lastRenew) m.lastRenew = TODAYS;
+    if (!m.renewCount) m.renewCount = 0;
+  });
+  /* دفعات العضويات: 1 مدفوعة بالكامل · 1 مدفوعة جزئيًا · 1 بدون سداد */
+  if (!(st.pays || []).some(p => p.kind === 'contract')) {
+    st.pays = st.pays || [];
+    const seq = st.seq || (st.seq = {});
+    seq.pay = +seq.pay || 4000;
+    const mk = (ct, amt, note) => st.pays.push({ id: ++seq.pay, date: TODAYS, kind: 'contract', ct: ct, amt: amt, method: 'نقدي', note: note, user: 'المدير' });
+    const s1 = st.subs[0], s2 = st.subs[1];
+    if (s1) mk(s1.id, 1200, 'سداد عضوية كامل');
+    if (s2) mk(s2.id, 1400, 'دفعة أولى عضوية');
+  }
+  (function () {
+  })();
+})();
 
 /* 3) مساهمين + مساهمات 247.5 ألف */
 if (!(st.shareholders || []).length) {
@@ -128,6 +169,23 @@ lastN(st.pays, 8, p => { p.date = TODAYS; });
 lastN(st.expenses, 3, e => { e.date = TODAYS; });
 lastN(st.moves, 4, m => { m.date = TODAYS; });
 lastN(st.surgeries, 2, x => { x.date = TODAYS; });
+/* 9ب) توازن الكاش: المصروفات النقدية ماتسبقش التحصيل (الديمو كان بيطلع صافي سالب -395,818) */
+(function () {
+  const coll = (st.pays || []).reduce((a, p) => a + (+p.amt || 0), 0);
+  const isPayroll = e => /مرتبات|رواتب/.test(String(e.t || ''));
+  const vars = (st.expenses || []).filter(e => !isPayroll(e));
+  const fixedSum = (st.expenses || []).filter(isPayroll).reduce((a, e) => a + (+e.amt || 0), 0);
+  const varSum = vars.reduce((a, e) => a + (+e.amt || 0), 0);
+  const target = Math.max(0, coll * 0.55 - fixedSum);
+  if (varSum > target && target >= 0) {
+    const f = varSum ? target / varSum : 0;
+    vars.forEach(e => { e.amt = Math.max(50, Math.round((+e.amt || 0) * f)); });
+  }
+})();
+
+/* 9ج) سجل النشاط بأوقات حقيقية (كان تاريخ بس) */
+(st.audit || []).forEach((a, i) => { if (String(a.at || '').length <= 10) a.at = TODAYS + 'T' + String(8 + (i % 10)).padStart(2, '0') + ':' + String((i * 7) % 60).padStart(2, '0'); });
+
 /* 10) خمسة مرضى جدد النهاردة */
 pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
 

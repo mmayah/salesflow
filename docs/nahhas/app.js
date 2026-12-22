@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.223';
+const APP_VER='0.36.224';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -944,7 +944,13 @@ function curUser(){const s=session();if(!s)return null;
    perm:{pages:_pg,acts:_acts}}}
  const us=usersStore();
  const u=us.users.find(x=>x.u===s.u);if(!u||u.disabled)return null;return u}
-const isAdmin=()=>{const u=curUser();return !!(u&&(u.role==='admin'||u.role==='dev'))};   /* 0.36.100: المطور أعلى صلاحية */
+const isAdmin=()=>{const u=curUser();return !!(u&&(u.role==='admin'||u.role==='dev'))};
+/* 0.36.224: مين يشوف فلوس؟ الأدوار الفنية (أشعة/معمل/صيدلي/تمريض) ما تشوفش أرصدة أو مبالغ */
+const canSeeMoney=()=>{try{
+ const u=curUser();if(!u)return false;
+ if(u.role==='admin'||u.role==='dev')return true;
+ return canAct('collect')||canAct('invNew')||canAct('expense')||canAct('claimPay')||canAct('cashEdit')||canAct('payrollRun');
+}catch(e){return false}};   /* 0.36.100: المطور أعلى صلاحية */
 /* 0.36.134: الدكتور يرى مرضاه فقط — بنربط حساب المستخدم بسجل الطبيب بالاسم أو بالمعرّف */
 function curDocId(){
  try{
@@ -9562,10 +9568,32 @@ function VPatMemberships(s){
     +(canAct('expense')?(st(m)==='pending'?'<button class="add sm" onclick="ctPayFor('+m.id+')">سداد المتبقي</button> '
       :(st(m)==='active'?'<button class="add sm grey" onclick="ctRenew('+m.id+')">تجديد</button> '
       :'<button class="add sm grey" onclick="ctRenew('+m.id+')">تجديد</button> ')):'')
+    +'<button class="add sm grey" onclick="ctDetail('+m.id+')">سجل</button> '
     +'<button class="add sm grey" onclick="ctContract('+m.id+')">عقد</button> '
-    +'<button class="add sm grey" onclick="ctCard('+m.id+')">كارنيه</button></td></tr>'}).join('')+'</table>';
+    +'<button class="add sm grey" onclick="ctCard('+m.id+')">كارنيه</button></td></tr>'
+    +((+window.__ctOpen===+m.id)?ctDetailRow(s,m):'')}).join('')+'</table>';
  return h}
 /* اختيار مريض موجود أو تسجيل جديد ثم العضوية */
+/* 0.36.224: سجل العضوية الكامل — الاشتراك والدفعات والاستخدام والتجديد في سطر واحد يتفتح */
+window.ctDetail=id=>{window.__ctOpen=(+window.__ctOpen===+id?0:+id);render()};
+function ctDetailRow(s,m){
+ const d=ctDue(s,m)||{};
+ const pays=(s.pays||[]).filter(p=>p.kind==='contract'&&+p.ct===+m.id&&!(+p.transfer));
+ const paid=r2(pays.reduce((a,p)=>a+(+p.amt||0),0));
+ const uses=(m.uses||[]).length, lastUse=(m.uses||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
+ const renew=(m.renewals||[]).length||((+m.renewCount)||0);
+ let h='<tr class=ctdet><td colspan=8><div class=panel style="margin:4px 0">'
+  +'<b>سجل العضوية '+esc(m.cardNo||m.no||'')+'</b>'
+  +'<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:6px">'
+  +'<div><small class=hint>الاشتراك</small><br><b>'+esc(m.start||'—')+'</b> ← <b>'+esc(m.end||'—')+'</b><br><small>'+esc(ctTypeName(s,m.type)||'')+' · السعر '+num((ctType(s,m.type)||{}).price||m.price||0)+'</small></div>'
+  +'<div><small class=hint>الدفعات</small><br><b>'+num(paid)+'</b> مدفوع · <b class="'+(d.due>0.01?'over':'')+'">'+num(d.due||0)+'</b> متبقي<br><small>'+pays.length+' دفعة</small></div>'
+  +'<div><small class=hint>الاستخدام</small><br><b>'+uses+'</b> مرة'+(lastUse?' · آخر مرة '+esc(lastUse.date||''):'')+'<br><small>خصم مستخدم '+num(m.discUsed||0)+'</small></div>'
+  +'<div><small class=hint>التجديد</small><br><b>'+renew+'</b> مرة<br><small>'+(m.lastRenew?'آخر تجديد '+esc(m.lastRenew):'لسه ما اتجددتش')+'</small></div>'
+  +'</div>';
+ if(pays.length)h+='<table class=ptbl style="margin-top:8px"><tr><th>التاريخ</th><th>المبلغ</th><th>بواسطة</th></tr>'
+   +pays.slice(-6).map(p=>'<tr><td dir=ltr>'+esc(p.date||'')+'</td><td>'+num(p.amt)+'</td><td>'+esc(p.by||'—')+'</td></tr>').join('')+'</table>';
+ return h+'</div></td></tr>';
+}
 window.ctNewPick=async()=>{if(!canAct('expense'))return noPerm('expense');
  const s=store(),ps=(s.patients||[]).filter(p=>!p.deleted).slice(-500);
  const opts=['➕ مريض جديد'].concat(ps.map(p=>p.name+(p.no?' — '+p.no:'')+(p.phone?' — '+p.phone:'')));
@@ -9644,13 +9672,13 @@ function VPatients(){const s=store();
   +(patGov?'<select onchange="patSetMarkaz(this.value)"><option value="">كل المراكز</option>'+centers.map(c=>'<option value="'+esc(c)+'" '+(patMarkaz===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select>':'')+'</div>';
  if(!list.length)h+=s.patients.length?(emptyBox('🔍','لا يوجد نتايج للبحث ده','جرّب اسم أو رقم تليفون تاني، أو اضغط «عرض كل المرضى».')
    +'<div class=quick style="justify-content:center"><button class="add" onclick="patClearSearch()">عرض كل المرضى</button></div>'):emptyBox('👥','لا يوجد مرضى مسجلين','اضغط «مريض جديد» لإضافة أول مريض.');
- else h+='<table class=ptbl><tr><th>رقم الملف</th><th>الاسم</th><th>التليفون</th><th>السن</th><th>المنطقة</th><th>عليه</th><th class=noprint>إجراءات</th></tr>'
+ else h+='<table class=ptbl><tr><th>رقم الملف</th><th>الاسم</th><th>التليفون</th><th>السن</th><th>المنطقة</th>'+(canSeeMoney()?'<th>عليه</th>':'')+'<th class=noprint>إجراءات</th></tr>'
   +list.slice(patPage*PAT_PG,patPage*PAT_PG+PAT_PG).map(p=>{const bal=patTotalDue(s,p.id);
    const _m=_subOf(p.id),_st=_m?ctStateTxt(s,_m):null;
    return '<tr><td>'+esc(p.no)+'</td><td><b>'+esc(p.name)+'</b>'+(p.sex==='أنثى'?' <small class=hint>أنثى</small>':'')
    +(_m?' <span class="'+( _st.cls)+'" style="font-size:11px">🎫 '+esc(_st.t)+' · '+esc(_m.no||'')+'</span>':'')+'</td>'
    +'<td dir=ltr>'+esc(demoPhone(p)||'')+'</td><td>'+(age(p.birth)||'')+'</td><td><small>'+esc(locTxt(p))+'</small></td>'
-   +'<td'+(bal>0?' class=over':'')+'>'+(bal?num(bal):'—')+'</td>'
+   +(canSeeMoney()?('<td'+(bal>0?' class=over':'')+'>'+(bal?num(bal):'—')+'</td>'):'')
    +'<td class=noprint><button class="add sm" onclick="go(\'patient-'+p.id+'\')">الملف</button></td></tr>'}).join('')+'</table>'
   +pgBar(list.length,PAT_PG,patPage,'patPageSet');
  return h}
@@ -11091,8 +11119,13 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
   .concat(_sh>0?[{k:'مساهمة درع النحاس',v:_sh},{k:'متبقي وعاء المستفيد',v:Math.max(0,r2((+((v.shield||{}).left||0))-_sh))}]:[])
   .concat((_cv>0||_sh>0)?[{k:'إجمالي المريض',v:_ps}]:[])
   .concat([{k:'مدفوع المريض',v:paid}])
-  .concat((+v.retUse>0)?[{k:'خصم من رصيد مرتجع',v:v.retUse}]:[])
-  .concat(retSumOf(s,v.id)>0?[{k:'مرتجعات (إشعار دائن)',v:retSumOf(s,v.id)}]:[])
+  /* 0.36.224: كان بيعرض «خصم من رصيد مرتجع» و«مرتجعات (إشعار دائن)» بنفس الرقم مرتين —
+     فالمجموع مش بيطابق اللي فوقه. بقى سطر واحد لما الرقمين متساويين. */
+  .concat((()=>{const _rs=r2(retSumOf(s,v.id)||0),_ru=r2(+v.retUse||0),out=[];
+    if(_rs>0&&_ru>0&&Math.abs(_rs-_ru)<0.011)return [{k:'مرتجعات (رصيد دائن مستخدم)',v:_ru}];
+    if(_rs>0)out.push({k:'مرتجعات (إشعار دائن)',v:_rs});
+    if(_ru>0&&Math.abs(_rs-_ru)>=0.011)out.push({k:'مستخدم من رصيد المرتجعات',v:_ru});
+    return out})())
   .concat(cashRefundOn(s,v.id)>0?[{k:'مرتجع مردود نقدي',v:cashRefundOn(s,v.id)}]:[])
   .concat(due<0?[{k:'مدفوع زيادة (رصيد للمريض)',v:-due}]:[])
   .concat([{k:'المتبقي على المريض',v:Math.max(0,due),grand:true}]);
@@ -14720,7 +14753,7 @@ function auditBooks(s){
  /* كل تحصيل لازم يخص فاتورة موجودة، وكل فاتورة مدفوعة لازم يكون لها قيد */
  try{
   const invIds={};(s.invoices||[]).forEach(v=>invIds[+v.id]=v);
-  (s.pays||[]).forEach(py=>{if(!invIds[+py.invoice])push('orphan','تحصيل '+num(py.amt)+' ج على فاتورة مش موجودة #'+py.invoice)});
+  (s.pays||[]).forEach(py=>{if(py.kind==='contract'||py.transfer)return;if(!invIds[+py.invoice])push('orphan','تحصيل '+num(py.amt)+' ج على فاتورة مش موجودة #'+py.invoice)});
   (s.invoices||[]).forEach(v=>{const paid=r2((s.pays||[]).filter(x=>+x.invoice===+v.id).reduce((t,x)=>t+(+x.amt||0),0));
    const tot=invTotal(v);
    if(paid>tot+0.01)push('overpay','فاتورة '+v.no+': مدفوع '+num(paid)+' ج أكبر من إجماليها '+num(tot)+' ج');
