@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.243';
+const APP_VER='0.36.244';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -7500,9 +7500,12 @@ function ctCardHTML(s,m,side){
   +'<div class=cb-l>ساري حتى <b dir=ltr>'+esc(m.end||'—')+'</b></div>'
   +(HI.help?'<div class=cb-l>خط المساعدة: <span dir=ltr>'+esc(HI.help)+'</span></div>':'')
   +'<div class=cb-sg>توقيع العضو</div></div>'}
- return '<div class="mcard front '+L.c+'"><div class=cf-top><img src="'+esc(logoOf(store()))+'" class=cf-logo><div class=cf-co><b>'+esc(c.name||'مستشفى النحاس التخصصي')+'</b><small>'+esc(brandEnOf())+'</small></div></div>'
+ /* 0.36.244: وش الكارنيه — العنوان الرئيسي هو الجمعية الخيرية (أو اسم المستشفى لو مفيش جمعية) */
+ const _assocT=String(m.assoc||'').trim();
+ const _titleT=_assocT||hospInfo(s).name;
+ return '<div class="mcard front '+L.c+'"><div class=cf-top><img src="'+esc(logoOf(store()))+'" class=cf-logo>'
+  +'<div class="cf-main'+(_assocT?'':' fb')+'">'+esc(_titleT)+'</div></div>'
   +'<div class=cf-band style="background:'+col+'"><span class="cf-bd '+L.bd+'"></span>'+esc(_tn||'عضوية')+'</div>'
-  +'<div class=cf-assoc">'+esc(m.assoc||'—')+'</div>'
   +'<div class=cf-body><div class=cf-txt><div class=cf-nm>'+esc(m.name)+'</div>'
   +'<div class="cf-no" dir=ltr>'+esc(m.cardNo||ctCardNoFor(s,m))+'</div>'
   +'<div class=cf-v>ساري حتى <b dir=ltr>'+esc(m.end||'—')+'</b></div></div>'+qr+'</div></div>'}

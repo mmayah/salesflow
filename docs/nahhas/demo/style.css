@@ -1163,6 +1163,11 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
 .mcard .cf-band{color:#fff;font-size:2.9mm;font-weight:800;padding:.9mm 3mm;letter-spacing:.2px}
 /* 0.36.241: سطر الجمعية على وش الكارنيه + علامات قص + ظهر ببيانات المستشفى */
 .mcard .cf-assoc{font-size:3.4mm;font-weight:800;color:#1e3a8a;padding:1.2mm 3mm 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 0.36.244: اسم الجمعية الخيرية هو عنوان وش الكارنيه — سطرين كتير وبعدها قصّ */
+.mcard .cf-top{align-items:flex-start}
+.mcard .cf-main{flex:1;min-width:0;font-size:4.3mm;font-weight:800;line-height:1.2;color:#1e3a8a;text-align:right;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.mcard .cf-main.fb{font-size:3.5mm;font-weight:700;color:#334155}
 .mcard .cb-top{display:flex;align-items:center;gap:2mm;margin-bottom:.6mm}
 .mcard .cb-logo{width:7mm;height:7mm;object-fit:contain}
 .mcard .cb-co b{display:block;font-size:2.6mm;line-height:1.25;color:#1e3a8a}
