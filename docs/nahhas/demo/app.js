@@ -2899,7 +2899,8 @@ function VOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
  const _r=((curUser()||{}).role||'');
  if((_r==='radiology'&&String(o.kind||'')!=='rad')||(_r==='lab'&&String(o.kind||'')!=='lab'))return noPermScreen('orders');
  const p=pat(s,o.patient),tot=(o.items||[]).reduce((t,i)=>t+(+i.price||0),0);
- const can=canAct('orderAdd');
+ /* 0.36.234: فني القسم (معمل/أشعة) يسجّل نتيجته بصلاحية labResult حتى لو ماعندوش إنشاء طلب */
+ const can=canAct('orderAdd')||canAct('labResult');
  let h='<div class=crumb><a href="#" onclick="go(\'orders\');return false">← الطلبات</a></div>'
  +'<div class="panel"><h3>🧪 طلب '+ordKindTxt(o.kind)+' رقم '+esc(o.no)+'</h3>'
  +'<div class=invrow><span class=no>'+fdate(o.date)+'</span><span class=m><b>'+esc(p?p.name:'—')+'</b><br><small>'+esc(p?('ملف '+p.no):'')+'</small></span><b>'+ordStatusTxt(o)+'</b></div>'
