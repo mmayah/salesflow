@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.228';
+const APP_VER='0.36.229';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -9668,15 +9668,15 @@ function VPatients(){const s=store();
   +(canSeeMoney()||canPage('ct')?'<button onclick="patTabGo(\'ct\')">العضويات</button>':'')
   +'<button class="noprint" onclick="printPatients()">'+ICO.printer+' طباعة A4</button></div>'
   /* 0.36.192: الكارت الصفري مش بيظهر — ورقة رسمية بأصفار بتوهم إن مفيش شغل */
-  +((_ctA+_ctP+_ctD+_ctE)?'<div class=ctsum>'
+  +((canSeeMoney()&&(_ctA+_ctP+_ctD+_ctE))?'<div class=ctsum>'
     +(_ctA?'<span class="cs ok"><b>'+_ctA+'</b> سارية</span>':'')
     +(_ctP?'<span class="cs warn"><b>'+_ctP+'</b> بانتظار السداد</span>':'')
     +(_ctD?'<span class="cs due"><b>'+_ctD+'</b> عليها متبقي</span>':'')
     +(_ctE?'<span class="cs over"><b>'+_ctE+'</b> منتهية</span>':'')+'</div>':'')
   +'<div class=mtop>'+(canAct('patientEdit')?'<button class=add onclick="go(\'patient-new\')">➕ مريض جديد</button>':'')+'</div>';
  h+='<div class=filters><input placeholder="🔍 بحث بالاسم أو التليفون أو رقم الملف أو رقم العضوية" value="'+esc(patQ)+'" oninput="patSearch(this.value)">'
-  +'<button class="add sm '+(patSubsOnly?'on2':'grey')+'" onclick="patToggleSubs()" title="'+(patSubsOnly?'مفعّل — بيعرض المشتركين بس':'مش مفعّل — بيعرض كل المرضى (دوس تعرض المشتركين بس)')+'">🎫 '
-  +(patSubsOnly?'المشتركين فقط ✓':'المشتركين فقط')+'</button>'
+  +(canSeeMoney()?'<button class="add sm '+(patSubsOnly?'on2':'grey')+'" onclick="patToggleSubs()" title="'+(patSubsOnly?'مفعّل — بيعرض المشتركين بس':'مش مفعّل — بيعرض كل المرضى (دوس تعرض المشتركين بس)')+'">🎫 '
+  +(patSubsOnly?'المشتركين فقط ✓':'المشتركين فقط')+'</button>':'')
   +'<select onchange="patSetGov(this.value)"><option value="">كل المحافظات</option>'+_govOpts.map(g=>'<option value="'+esc(g)+'" '+(patGov===g?'selected':'')+'>'+esc(g)+'</option>').join('')+'</select>'
   +(patGov?'<select onchange="patSetMarkaz(this.value)"><option value="">كل المراكز</option>'+centers.map(c=>'<option value="'+esc(c)+'" '+(patMarkaz===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select>':'')+'</div>';
  if(!list.length)h+=s.patients.length?(emptyBox('🔍','لا يوجد نتايج للبحث ده','جرّب اسم أو رقم تليفون تاني، أو اضغط «عرض كل المرضى».')
@@ -9685,7 +9685,7 @@ function VPatients(){const s=store();
   +list.slice(patPage*PAT_PG,patPage*PAT_PG+PAT_PG).map(p=>{const bal=patTotalDue(s,p.id);
    const _m=_subOf(p.id),_st=_m?ctStateTxt(s,_m):null;
    return '<tr><td>'+esc(p.no)+'</td><td><b>'+esc(p.name)+'</b>'+(p.sex==='أنثى'?' <small class=hint>أنثى</small>':'')
-   +(_m?' <span class="'+( _st.cls)+'" style="font-size:11px">🎫 '+esc(_st.t)+' · '+esc(_m.no||'')+'</span>':'')+'</td>'
+   +(_m&&canSeeMoney()?' <span class="'+( _st.cls)+'" style="font-size:11px">🎫 '+esc(_st.t)+' · '+esc(_m.no||'')+'</span>':'')+'</td>'
    +'<td dir=ltr>'+esc(demoPhone(p)||'')+'</td><td>'+(age(p.birth)||'')+'</td><td><small>'+esc(locTxt(p))+'</small></td>'
    +(canSeeMoney()?('<td'+(bal>0?' class=over':'')+'>'+(bal?num(bal):'—')+'</td>'):'')
    +'<td class=noprint><button class="add sm" onclick="go(\'patient-'+p.id+'\')">الملف</button></td></tr>'}).join('')+'</table>'
