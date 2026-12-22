@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.239';
+const APP_VER='0.36.240';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -325,7 +325,7 @@ function _prepSave(s){
  for(const t of ARR){const dead=(s._del&&Array.isArray(s._del[t]))?s._del[t]:[];if(dead.length)out[t]=(Array.isArray(s[t])?s[t]:[]).concat(dead)}
  return out}
 const save0=s=>{const out=_prepSave(s);localStorage.setItem(KEY,JSON.stringify(out));localStorage.setItem(KEY+'.mt',String(Date.now()));localStorage.setItem(KEY+'.dirty','1');if(window.cloudPush)cloudPush()};
-/* 0.36.118: تنبيه الإغلاق/التحديث يظهر بس لو فيه تعديل حقيقي مش متحفظ */
+/* 0.36.118: تنبيه الإغلاق/التحديث يظهر بس لو فيه تعديل حقيقي غير محفوظ */
 let NH_DIRTY=false, NH_LEAVE=false;
 const nhDirty=()=>NH_DIRTY||(typeof nhPending==='function'&&nhPending());
 function nhMarkDirty(t){
@@ -1001,7 +1001,7 @@ function canPage(p){const u=curUser();if(!u)return false;
 function denyPage(r){
  const pg=pageOf(r);
  try{
-  /* 0.36.239: اسم المنع من الشاشة اللي اتطلبفت — نوع الطلب يتقال بس لو الشاشة نفسها مسموحة */
+  /* 0.36.239: اسم المنع من الشاشة التي اتطلبفت — نوع الطلب يتقال بس لو الشاشة نفسها مسموحة */
   const m=/^order-(\d+)$/.exec(String(r||''));
   if(m&&canPage(pg)){const o=(store().orders||[]).find(x=>+x.id===+m[1]);if(o)return String(o.kind||'')==='rad'?'rad':'lab'}
  }catch(e){}
@@ -1024,7 +1024,16 @@ function routeAllowed(r){
 function canAct(a){const u=curUser();if(!u)return false;if(u.role==='admin'||u.role==='dev')return true;return u.perm.acts.includes(a)}
 /* 0.36.124: رسالة منع مفهومة — بتقول مين يقدر يعمل الإجراء بدل «ليست لديك صلاحية» */
 const ACT_WHO={patientEdit:'تسجيل وتعديل بيانات المرضى',chargeAdd:'تحميل خدمة على حساب المريض',medEdit:'الملف الطبي',incEdit:'سجل الحوادث',invNew:'إنشاء فاتورة',discount:'عمل خصم',delInv:'حذف فاتورة',collect:'تحصيل مبلغ',stockEdit:'تعديل المخزون',expense:'تسجيل مصروف',closeDay:'إقفالة اليوم',admit:'التنويم والإخلاء',erIntake:'استقبال طوارئ',orBook:'حجز عمليات',orderAdd:'طلبات المعمل والأشعة',supplierEdit:'الموردين',poNew:'أوامر الشراء',poApprove:'اعتماد أمر شراء',poSend:'إرسال أمر للمورد',poRecv:'استلام المشتريات',poRecvCancel:'إلغاء استلام',poCancelOrder:'إلغاء أمر شراء',reqNew:'طلب شراء داخلي',reqApprove:'اعتماد طلب شراء',rfqNew:'طلب عرض سعر',rfqQuote:'تسجيل عرض مورد',rfqPick:'اختيار عرض',issueDept:'صرف المخزون للأقسام',empEdit:'ملفات الموظفين',attMark:'تسجيل الحضور',payrollRun:'كشف الرواتب',payerEdit:'الشركات والتأمين',jrnlNew:'التسويات اليدوية',jrnlDel:'حذف تسوية يدوية',labDraw:'سحب العينات',labResult:'إدخال النتائج',labVerify:'اعتماد النتائج',labTest:'كتالوج الفحوصات',claimNew:'المطالبات',claimSubmit:'تقديم مطالبة',claimApprove:'اعتماد مطالبة',claimPay:'تحصيل مطالبة',vitalAdd:'العلامات الحيوية',medGive:'إعطاء الدواء',noteAdd:'ملاحظات التمريض',handover:'تسليم الوردية',orManage:'إدارة العمليات',rxNew:'الروشتات',rxDispense:'صرف الروشتات',pharmReturn:'مرتجع الصيدلية',leaveApprove:'اعتماد الإجازات',otApprove:'اعتماد الإضافي',penApprove:'اعتماد الجزاءات',unitEdit:'الهيكل التنظيمي',empDocEdit:'مستندات الموظفين',insEdit:'التأمينات',countDo:'جرد المخزون',countApprove:'اعتماد فروق الجرد',custodyEdit:'العهد',chatUse:'الشات',instrSend:'إرسال التعليمات',chatAdmin:'إدارة الشات',deptEdit:'سجلات الأقسام',cashEdit:'الخزينة والبنوك',roomRate:'أسعار الغرف',updateSys:'تحديث البرنامج',refund:'الرد النقدي'};
-/* 0.36.239: رابط مش معروف — شاشة واضحة بزرار رجوع بدل الرجوع الصامت للرئيسية */
+/* 0.36.239: رابط غير معروف — شاشة واضحة بزرار رجوع بدل الرجوع الصامت للرئيسية */
+/* 0.36.240: الشاشة معروفة؟ — أي مسار غير معروف = 404 لكل الأدوار (مش شاشة منع باسم الإعدادات) */
+function routeKnown(r){
+ const x=String(r||'');
+ if(!x)return false;
+ if(typeof TABS!=='undefined'&&TABS[x])return true;
+ if(typeof REGS!=='undefined'&&REGS[x])return true;
+ if(pageOf(x)!=='settings')return true;
+ return /^(settings|user-|perms|svc-print|price-edits|mods|dev|sec|audit|bk|cfg|branch|lab-prices|rad-prices)/.test(x);
+}
 function notFoundScreen(r){
  return '<div class="panel" style="max-width:560px;margin:40px auto;text-align:center">'
   +'<div style="font-size:44px">🧭</div><h3 style="margin:10px 0">الصفحة غير موجودة</h3>'
@@ -1274,6 +1283,16 @@ function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup
 function permCell(u,k,kind){
  const on=u.role==='admin'||(kind==='page'?(u.perm.pages||[]).includes(k):(u.perm.acts||[]).includes(k));
  return on?'<span class=ok>✓</span>':'<span class=hint>—</span>'}
+/* 0.36.240: معنى كل دور بلغة واضحة — بتظهر فوق مصفوفة الصلاحيات */
+const ROLE_MEAN=[
+ ['cashier','يقرأ الطلبات بالسعر ويصدر فاتورة، بدون تعديل طلب ولا إدخال نتيجة.'],
+ ['reception','يسجل المرضى والمواعيد ويضيف طلبات المعمل والأشعة ويحصّل — بدون إدخال نتيجة أو تعديل أسعار الخدمات.'],
+ ['pharmacist','يصرف الأدوية ويضيف كميات؛ أسعار البيع للقراءة فقط، وبدون سعر شراء.'],
+ ['nurse','يضيف طلبات وعلامات حيوية وصرف مخزون؛ بدون أي سعر أو بيانات صنف.'],
+ ['lab','يسحب العينات ويسجّل نتائج المعمل؛ بدون أسعار.'],
+ ['radiology','يصور ويسجّل تقارير الأشعة؛ بدون أسعار.'],
+ ['fin','يقرأ الطلبات والتفاصيل بأسعارها ويعتمد ماليًا؛ بدون إدخال نتائج.'],
+ ['purch','يدير المخزون والأسعار وأوامر الشراء.']];
 function VPerms(){const us=usersStore().users.slice().sort((a,b)=>String(a.u).localeCompare(String(b.u)));
  const heads=[{t:'الشاشة',w:'22%'}].concat(us.map(u=>({t:u.name||u.u})));
  const rows=PAGE_DEF.map(([k,l])=>[{html:'<b>'+esc(l)+'</b>'}].concat(us.map(u=>({html:permCell(u,k,'page')}))));
@@ -1281,6 +1300,9 @@ function VPerms(){const us=usersStore().users.slice().sort((a,b)=>String(a.u).lo
  return '<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>'
  +'<div class=panel><h3>🔐 مصفوفة الصلاحيات</h3>'
  +'<p class=hint>الصفوف = الشاشات والأزرار. الأعمدة = المستخدمين. ✓ تعني مسموح، — تعني ممنوع. المدير لديه كل الصلاحيات دائمًا.</p>'
+ +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>معنى الأدوار:</b><ul style="margin:6px 0 0;padding-inline-start:18px">'
+ +ROLE_MEAN.map(([r,t])=>'<li><b>'+esc(ROLES[r]?ROLES[r].label:r)+':</b> '+esc(t)+'</li>').join('')
+ +'</ul></div>'
  +'<div class=fbtns><button class="add sm" onclick="go(\'perms-print\')">'+ICO.printer+' طباعة المصفوفة</button>'
  +'<button class="add sm grey" onclick="go(\'settings\')">رجوع</button></div></div>'
  +'<div class=sec><h3>الشاشات</h3>'+PRINT.tbl(heads,rows)+'</div>'
@@ -1420,7 +1442,7 @@ function p2Mount(d,res){
 }
 window.p2Mount=p2Mount;
 
-/* prompt2: إدخال نص جوه الصفحة (prompt() مش شغال في برنامج الكمبيوتر) */
+/* prompt2: إدخال نص جوه الصفحة (prompt() لا يعمل في برنامج الكمبيوتر) */
 /* 0.36.173: منتقي تاريخ ووقت حقيقي — التحقق جوه الحوار وما يقفلش لو الإدخال غلط */
 function promptDateTime(title,dateVal,timeVal,check){
  return new Promise(res=>{
@@ -2931,7 +2953,7 @@ function VOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
  +'<div class="panel"><h3>🧪 طلب '+ordKindTxt(o.kind)+' رقم '+esc(o.no)+'</h3>'
  +'<div class=invrow><span class=no>'+fdate(o.date)+'</span><span class=m><b>'+esc(p?p.name:'—')+'</b><br><small>'+esc(p?('ملف '+p.no):'')+'</small></span><b>'+ordStatusTxt(o)+'</b></div>'
  +'<table class=ptbl><tr><th>الفحص</th>'+(canSeeMoney()?'<th>السعر</th>':'')+'<th>النتيجة</th></tr>'
- +(o.items||[]).map(i=>'<tr><td>'+esc(i.name)+'</td>'+(canSeeMoney()?'<td>'+num(i.price)+'</td>':'')+'<td>'+(String(i.result||'').trim()?'<span class=ok>مكتوبة</span>':(i.done?'تم':'لم يُنفَّذ'))+'</td></tr>').join('')+'</table>';
+ +(o.items||[]).map(i=>'<tr><td>'+esc(i.name)+'</td>'+(canSeeMoney()?'<td>'+num(i.price)+'</td>':'')+'<td>'+(String(i.result||'').trim()?'<span class=ok>'+ordItemStTxt(i)+'</span>':ordItemStTxt(i))+'</td></tr>').join('')+'</table>';
  if(can)h+='<div class=sec><h3>✍ نتائج الفحوصات</h3>'
   +(o.items||[]).map((i,ix)=>'<label>'+esc(i.name)+'<textarea data-ri="'+ix+'" rows=2 placeholder="أدخل النتيجة">'+esc(i.result||'')+'</textarea></label>').join('')
   +'<label>ملاحظات على النتيجة<textarea id=ordresnote rows=2>'+esc(o.resultNote||'')+'</textarea></label>'
@@ -4205,7 +4227,7 @@ function supDocs(s,id){
  const inv=(s.purInv||[]).filter(v=>!v.canceled&&!v.deleted&&+v.supplier===+id);
  const withInv={};inv.forEach(v=>{if(+v.poId)withInv[+v.poId]=1});
  /* 0.36.207: رصيد المورد = المستلم فعلًا فقط (نفس أساس الدفتر).
-    أوامر الشراء التي لم تُستلم تظهر منفصلة كالتزام متوقع، مش داخل الرصيد. */
+    أوامر الشراء التي لم تُستلم تظهر منفصلة كالتزام متوقع، غير مشمول الرصيد. */
  (s.purchases||[]).filter(p=>+p.supplier===+id&&(p.status==='received'||p.status==='partial'))
   .forEach(p=>out.push({kind:'po',id:+p.id,date:String(p.dateRecv||p.date||''),amt:r2(poRecvVal(s,p)),label:'استلام أمر '+p.no,pending:true}));
  inv.filter(v=>!v.poId).forEach(v=>out.push({kind:'inv',id:+v.id,date:String(v.date||''),amt:r2(+v.total||0),
@@ -5457,7 +5479,23 @@ window.supPayAsk=id=>{const s=store(),x=supObj(s,id);if(!x)return;
 
 /* ===== المرحلة الخامسة (أ): إلغاء استلام، نتائج الفحوصات، تقارير، بحث سريع ===== */
 const ORD_ST2={requested:'مطلوب',done:'تم التنفيذ',ready:'النتيجة جاهزة',closed:'مغلق',canceled:'ملغي'};
-const ordStatusTxt=o=>(ORD_ST2[(o&&o.status)||'requested']||'مطلوب')+(o&&o.prio==='urgent'?' · عاجل':'');
+/* 0.36.240: حالة الطلب من بنود الطلب نفسها — نفس الرقم في القائمة والتفاصيل */
+const ordItemStTxt=i=>{if(String((i||{}).result||'').trim())return 'نتيجة مكتوبة';return (i&&i.done)?'تم التنفيذ':'لم يُنفَّذ'};
+const ordStatusTxt=o=>{
+ const st=(o&&o.status)||'requested';
+ const pr=(o&&o.prio==='urgent')?' · عاجل':'';
+ if(st==='canceled')return 'ملغي'+pr;
+ if(st==='closed')return 'مغلق'+pr;
+ const its=(o&&o.items)||[];
+ const res=its.filter(i=>String((i||{}).result||'').trim()).length;
+ const done=its.filter(i=>i&&i.done).length;
+ let base;
+ if(its.length&&res===its.length)base='نتيجة جاهزة';
+ else if(its.length&&done===its.length)base='تم التنفيذ';
+ else if(res||done)base='جاري التنفيذ';
+ else base='مطلوب';
+ return base+pr;
+};
 
 /* 1) إلغاء استلام أمر شراء (قيد عكسي) */
 window.poCancel=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===id);if(!o)return;
@@ -9068,7 +9106,8 @@ function render(){
   }catch(e){}try{if(document.documentElement.scrollLeft||document.body.scrollLeft||window.scrollX)window.scrollTo(0,window.scrollY)}catch(e){}}
  const V={today:VToday,patients:VPatients,queue:VQueue,follow:VFollow,inpatient:VInpatient,er:VER,or:VOR,orders:VOrders,materials:VMaterials,insurance:VInsurance,hr:VHr,payroll:VPayroll,invoices:VInvoices,stock:VStock,reports:VReports,settings:VSettings};
  let h;
- if(curUser()&&!routeAllowed(route))h=noPermScreen(denyPage(route));
+ if(curUser()&&!routeKnown(route))h=notFoundScreen(route);
+ else if(curUser()&&!routeAllowed(route))h=noPermScreen(denyPage(route));
  else if(REGS[route]&&route!=='quality')h=VReg(route);
  else if(route==='quality')h=VQuality();
  else if(route==='kpi')h=VKpi();
@@ -11458,6 +11497,26 @@ function VItem(id){const s=store();const isNew=!id;const it=isNew?null:item(s,id
    +'<td'+(m.type==='out'?' class=over':'')+'>'+(m.type==='out'?'-':'+')+num(m.qty)+'</td><td><small>'+esc(m.note||'')+'</small></td><td><small>'+esc(m.by||'')+'</small></td></tr>').join('')+'</table>'
    :'<p class=hint>لا توجد حركات بعد.</p>';
   h+='</div>';
+ }
+ /* 0.36.240: التمريض تصرف كمية بس · الصيدلية تضيف كمية بس — تعديل بيانات الصنف للمشتريات/المخزن/الإدارة */
+ if(!_moneyI){
+  const _isNurse=((_uI.role||'')==='nurse');
+  const m=/<form class=fcard onsubmit="itemSave\([^"]*\)">([\s\S]*?)<\/form>/.exec(h);
+  if(m){
+   let inner=m[1];
+   inner=inner.replace(/<div class=fbtns>[\s\S]*?<\/div>/,'');
+   if(_isNurse){
+    h=h.replace(m[0],'<div class="panel"><h3>💊 '+esc(it.name)+'</h3>'
+     +'<p class=hint>الرصيد الحالي: <b>'+num(qy)+'</b> '+esc(it.unit||'')+'</p>'
+     +'<p class=hint>بيانات الصنف وأسعاره تُعدَّل من المخزن/المشتريات. من هنا: صرف كمية لمريض فقط.</p>'
+     +'<div class=fbtns><button class="add" onclick="go(\'dispense\')">💊 صرف دواء لمريض</button>'
+     +'<button class="add grey" onclick="go(\'stock\')">رجوع للمخزون</button></div></div>');
+   } else {
+    inner=inner.replace(/<(input|select|textarea)\b([^>]*)>/g,(mm,tag,attrs)=>/\bdisabled\b/.test(attrs)?mm:'<'+tag+attrs+' disabled>');
+    h=h.replace(m[0],'<div class="fcard">'+inner
+     +'<p class=hint>بيانات الصنف للقراءة فقط — تعديلها من المشتريات/المخزن/الإدارة. لك إضافة كمية وصرف.</p></div>');
+   }
+  }
  }
  return h}
 window.itemSave=async(ev,id)=>{ev.preventDefault();if(!canAct('stockEdit'))return noPerm('stockEdit');
@@ -14950,7 +15009,7 @@ function auditBooks(s){
  try{ledger(s);(NHLEDGER_BAD||[]).forEach(x=>push('entry','قيد مرفوض ('+x.src+') '+(x.desc||'')+' — '+x.why))}catch(e){push('entry','تعذر فحص القيود')}
  /* 0.36.32: مستحق المرضى لازم يطابق حساب المرضى في الدفتر */
  /* 0.36.208: مدينون المرضى بيتوزّع على أكتر من حساب (1200 مدينون المرضى + 1205 مدينون بيع نقدي)
-    فالمقارنة لازم تجمع كل حسابات المدينين — وأي حساب مدين جديد مش داخل الفحص بيوقف البناء */
+    فالمقارنة لازم تجمع كل حسابات المدينين — وأي حساب مدين جديد غير مشمول الفحص بيوقف البناء */
  const _arAccs=()=>{const out=[accIdOf(s,ACCC.patAr)];const a5=accByCode(s,'1205');if(a5)out.push(a5.id);
   /* حسابات مدينين المرضى بس — مدينون الشركات/التأمين (1210) لماذا فحصه المستقل */
   const others=(s.accounts||[]).filter(a=>a&&a.type==='asset'&&/مدينون\s*(المرضى|بيع نقدي|مرضى)/.test(String(a.name||''))&&out.indexOf(a.id)<0);
@@ -15522,11 +15581,14 @@ function labSync(s){
  return added}
 const labList=s=>s.labTests||[];
 /* 0.36.239: صفوف الكتالوج اليتيمة — بلا اسم تحليل. بتربط بخدمة موجودة، وإلا تتشال.
-   بترجّع {fixed, removed} عشان الشاشة تقول الرقم بدل ما تسيب صفوف بأسعار بلا اسم. */
+   بترجّع {fixed, removed} لأن الشاشة تقول الرقم بدل ما تسيب صفوف بأسعار بلا اسم. */
 function labFixCatalog(s){
  if(!Array.isArray(s.labTests))return {fixed:0,removed:0};
  const svcs=(s.services||[]).filter(x=>!x.deleted);
  let fixed=0,removed=0;
+ const _nk=nm=>String(nm||'').toLowerCase()
+  .replace(/[()\[\]{}«»"'.,،:\/\\-]/g,' ')
+  .replace(/تحليل|صورة|فحص|اختبار/g,' ').replace(/\s+/g,' ').trim();
  s.labTests=s.labTests.filter(t=>{
   if(String(t.name||'').trim())return true;
   const nm=String(t.test||'').trim();
@@ -15536,6 +15598,11 @@ function labFixCatalog(s){
   if(svc){t.name=svc.name;t.cat=t.cat||svc.cat||'';if(!+t.price)t.price=+svc.price||0;t.sid=svc.id;fixed++;return true}
   removed++;return false;
  });
+ /* 0.36.240: نفس التحليل بأسماء متشابهة (دم شامل / CBC) — بنسيب الأقدم ونشيل المكرر */
+ const seen={};const kept=[];
+ s.labTests.forEach(t=>{const k=_nk(t.name);if(!k){kept.push(t);return}
+  if(seen[k]){removed++;return}seen[k]=1;kept.push(t)});
+ s.labTests=kept;
  return {fixed,removed};
 }
 const labT=(s,id)=>labList(s).find(x=>x.id===+id);
@@ -17988,7 +18055,7 @@ async function vSealRow(r) {
 }
 function vRowOpen(r) {
   if (!r) return null;
-  if (!r._ct) return r;                       /* سطر قديم مش مشفّر (بيتشفّر أول فتح للخزنة) */
+  if (!r._ct) return r;                       /* سطر قديم غير مشفّر (بيتشفّر أول فتح للخزنة) */
   if (!VKEY) return null;                     /* مقفولة: لا توجد بيانات طبية في الذاكرة */
   const c = VCACHE[r._ct]; if (!c) return null;
   const o = { id: r.id, patient: r.patient, date: r.date, by: r.by };
@@ -19564,8 +19631,8 @@ function VEInvoice(){
  const s=store(),c=eiCfg(s),ready=eiReady(s);
  const invs=(s.invoices||[]).filter(v=>!v.canceled).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||(+b.id-+a.id)).slice(0,60);
  let h='<div class=mtop><h3>🧾 الفاتورة الإلكترونية</h3><button class="add sm grey" onclick="go(\'ei-set\')">⚙ إعدادات المنظومة</button></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>ببساطة:</b> هذه نسخة الفاتورة الذي منظومة الضريبة بتطلبها: بيانات البائع والمريض والبنود والضريبة، وكود QR على الفاتورة المطبوعة، وملف JSON تقدر تحتفظ بيه أو ترفعه لما يبقى فيه ربط. <b>الإرسال الفعلي للمنظومة لم مش متوصل</b> — يحتاج تسجيل المستشفى عند الضريبة.</div>';
- h+='<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">الإرسال الفعلي للمنظومة مش متوصل</b>'
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>ببساطة:</b> هذه نسخة الفاتورة الذي منظومة الضريبة بتطلبها: بيانات البائع والمريض والبنود والضريبة، وكود QR على الفاتورة المطبوعة، وملف JSON تقدر تحتفظ بيه أو ترفعه لما يبقى فيه ربط. <b>الإرسال الفعلي للمنظومة لم غير متصل</b> — يحتاج تسجيل المستشفى عند الضريبة.</div>';
+ h+='<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">الإرسال الفعلي للمنظومة غير متصل</b>'
   +'<div class=hint>البرنامج بيجهّز البيانات والـQR والملف — لكن لا يوجد إرسال ولا توقيع إلكتروني، ومفيش أي بيانات اعتماد متخزنة. لما يتم تسجيل المستشفى عند الضريبة، الربط بيحتاج شهادة التوقيع وبيانات الاعتماد من المنظومة.</div>'
   +'<div class=hint>الإعدادات: '+(ready?'<b style="color:#1F7A3F">مكتملة</b>':'<b style="color:#B42318">ناقصة</b> — '+esc([c.taxNo?'':'الرقم الضريبي',c.name?'':'اسم النشاط',c.activity?'':'كود النشاط'].filter(Boolean).join(' · ')))+'</div></div>';
  if(!ready) h+='<div class=panel><b>كمّل الإعدادات الأول</b><div class=hint>من غير الرقم الضريبي واسم النشاط وكود النشاط، لا يوجد فاتورة إلكترونية تطلع صح.</div><button class="add" onclick="go(\'ei-set\')">⚙ إعدادات المنظومة</button></div>';
@@ -19590,7 +19657,7 @@ function VEIDoc(id){
  let h='<div class=crumb><a href="#" onclick="go(\'einvoice\');return false">← الفاتورة الإلكترونية</a></div>'
   +'<div class=mtop><h3>🧾 فاتورة إلكترونية — #'+esc(v.no||v.id)+'</h3>'
   +'<button class="add sm" onclick="printEInv('+v.id+')">'+ICO.printer+' طباعة A4 بالـQR</button></div>'
-  +'<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">حالة الإرسال: مش متوصل</b>'
+  +'<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">حالة الإرسال: غير متصل</b>'
   +'<div class=hint>هذا الملف بيانات الفاتورة فقط — غير موقّع وغير مُرسل. متكتبش «تم الإرسال» على شيء ما اتبعتتش.</div></div>';
  h+='<div class=cards><div class=card><small>الإجمالي</small><b>'+num(doc.totalAmount)+'</b></div>'
   +'<div class=card><small>الضريبة</small><b>'+num(+v.vat||0)+'</b></div>'
@@ -19657,7 +19724,7 @@ window.printEInv=id=>{
    +'<div style="font-size:12px;line-height:1.7">اسم البائع: '+esc(c.name||'—')+'<br>الرقم الضريبي: '+esc(c.taxNo||'—')
    +'<br>النشاط: '+esc(c.activity||'—')+' · الفرع: '+esc(c.branch||'—')+(c.address?'<br>'+esc(c.address):'')
    +'<br>طريقة الدفع: '+(String(v.payer||'cash')==='cash'?'نقدي':'آجل')+'</div></div>'
-   +'<div style="margin-top:10px;font-size:11px;color:#B45309"><b>تنبيه:</b> هذه نسخة مطبوعة من بيانات الفاتورة — الإرسال الفعلي لمنظومة الضريبة مش متوصل، والفاتورة مش موقّعة إلكترونيًا.</div>',
+   +'<div style="margin-top:10px;font-size:11px;color:#B45309"><b>تنبيه:</b> هذه نسخة مطبوعة من بيانات الفاتورة — الإرسال الفعلي لمنظومة الضريبة غير متصل، والفاتورة مش موقّعة إلكترونيًا.</div>',
   totals:[{k:'الإجمالي قبل الخصم',v:doc.totalSalesAmount},{k:'الخصم',v:doc.totalDiscountAmount},
    {k:'الصافي',v:doc.netAmount},{k:'ضريبة القيمة المضافة',v:(+v.vat||0)},{k:'الإجمالي',v:doc.totalAmount,grand:true}],
   signs:moneySigns('المحاسب',['ختم المستشفى'])}),'فاتورة إلكترونية '+v.no)};
@@ -19665,7 +19732,7 @@ function VEISet(){
  const s=store(),c=eiCfg(s);
  let h='<div class=crumb><a href="#" onclick="go(\'einvoice\');return false">← الفاتورة الإلكترونية</a></div>'
   +'<div class=mtop><h3>⚙ إعدادات منظومة الضريبة</h3><button class="add sm grey" onclick="go(\'einvoice\')">رجوع</button></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>ببساطة:</b> هذه البيانات الخاصة بـستشفى عند مصلحة الضرائب — بتتكتب مرة واحدة هنا وبتطلع على كل فاتورة إلكترونية. لا يوجد أي بيانات اعتماد أو كلمات سر بتتخزن، والإرسال الفعلي مش متوصل.</div>'
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>ببساطة:</b> هذه البيانات الخاصة بـستشفى عند مصلحة الضرائب — بتتكتب مرة واحدة هنا وبتطلع على كل فاتورة إلكترونية. لا يوجد أي بيانات اعتماد أو كلمات سر بتتخزن، والإرسال الفعلي غير متصل.</div>'
   +'<form class=fcard onsubmit="eiSetSave(event)">'
   +'<div class=inl><label class=fl>الرقم الضريبي للمستشفى<input name=taxNo dir=ltr value="'+esc(c.taxNo)+'" placeholder="مثال: 700000000" '+(c.fromHospital?'readonly style="background:#f1f5f9"':'')+' required></label>'
   +'<label class=fl>كود النشاط<input name=activity dir=ltr value="'+esc(c.activity)+'" placeholder="مثال: 861001" required></label></div>'

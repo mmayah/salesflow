@@ -1,5 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مستشفى النحاس التخصصي — إدارة</title><meta name="theme-color" content="#2C58B7"><link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="fonts.css?v=0.36.239"><link rel="stylesheet" href="style.css?v=0.36.239"></head><body>
+<title>مستشفى النحاس التخصصي — إدارة</title><meta name="theme-color" content="#2C58B7"><link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="fonts.css?v=0.36.240"><link rel="stylesheet" href="style.css?v=0.36.240"></head><body>
 <header><div class="brandwrap"><img src="img/icon-192.png" alt="" class="blogo"><span class="btxt"><h1 id="brand">مستشفى النحاس التخصصي</h1><small>EL NAHAS SPECIALIZED HOSPITAL</small></span></div><span class="hbtns"><button class="bell" onclick="quickBackup()" title="نسخة احتياطية على جهازك">💾</button><button class="bell" onclick="logout()" title="خروج / تبديل مستخدم">🔒</button></span><nav id="nav"></nav><button class="mnu bell" onclick="drOpen()" aria-label="القائمة"></button></header><div id="tick" class="noprint" aria-live="off"><span class="tick-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16H6l1.6-2.4V10a4.4 4.4 0 0 1 8.8 0v3.6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span><div class="tick-track" id="tick-track"></div></div><div id="dback" onclick="drClose()"></div><aside id="drawer" aria-hidden="true"></aside><nav id="bnav"></nav><main id="app"><div class="gate"><h2>🏥 مستشفى النحاس التخصصي</h2><p class="hint">جاري التحميل...</p></div></main>
 <script>
 /* 0.36.115: حارس لوب إعادة التحميل — لو الصفحة عملت reload أكتر من مرتين في 10 ثواني بنوقف ونقول للمستخدم */
@@ -16,7 +16,7 @@
    try{
     var b=document.getElementById('nh-loopbar');
     if(!b){b=document.createElement('div');b.id='nh-loopbar';
-     b.style['cssText']='position:fixed;inset-inline:0;top:0;z-index:99999;background:#B42318;color:#fff;padding:12px 16px;text-align:center;font:700 14px/1.6 Cairo,system-ui,Tahoma,sans-serif;direction:rtl;box-shadow:0 2px 10px rgba(0,0,0,.25)';
+     b.style['cssText']='position:sticky;top:0;z-index:900;background:#B42318;color:#fff;padding:12px 16px;text-align:center;font:700 14px/1.6 Cairo,system-ui,Tahoma,sans-serif;direction:rtl;box-shadow:0 2px 10px rgba(0,0,0,.25)';
      b.innerHTML='فيه نسخة قديمة مخزنة في المتصفح. اضغط لتحديث الصفحة من الشبكة. '
       +'<button onclick="NH_HARD_RELOAD()" style="margin-inline-start:10px;font:inherit;background:#fff;color:#B42318;border:0;border-radius:8px;padding:4px 12px;cursor:pointer">تحديث الصفحة</button>';
      document.body.insertBefore(b,document.body.firstChild)}
@@ -152,4 +152,4 @@
   });
 })();
 </script>
-<script src="vendor/sweetalert2.all.min.js"></script><script src="qrcode.js?v=0.36.239"></script><script src="vendor/jsbarcode.min.js?v=0.36.239"></script><script src="net.js?v=0.36.239"></script><script src="app.js?v=0.36.239"></script></body></html>
+<script src="vendor/sweetalert2.all.min.js"></script><script src="qrcode.js?v=0.36.240"></script><script src="vendor/jsbarcode.min.js?v=0.36.240"></script><script src="net.js?v=0.36.240"></script><script src="app.js?v=0.36.240"></script></body></html>

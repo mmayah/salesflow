@@ -1078,6 +1078,12 @@ function actViolations(u, b){
       push('discount', 'تعديل خصم على ' + coll + ' #' + r.id);
     if((coll === 'services' || coll === 'items' || coll === 'labTests') && old && _priceChanged(old, r) && !hasAct(u, 'priceEdit'))
       push('priceEdit', 'تعديل سعر في ' + coll + ' #' + r.id);
+    /* 0.36.240: سجل جديد بسعر من دور مش مالي = رفض صريح (كان بيمرّ بصلاحية المخزون).
+       الحماية هنا على السيرفر — مش في الواجهة. */
+    if((coll === 'items' || coll === 'labTests' || coll === 'services') && !old && !hasAct(u, 'priceEdit')){
+      const _hp = PRICE_FIELDS.some(f => (+r[f] || 0) > 0);
+      if(_hp) push('priceEdit', 'إضافة ' + coll + ' بسعر — تحتاج صلاحية التسعير (إدارة/مالية/مشتريات)');
+    }
     if(coll === 'moves'){
       if(!old){
         /* الحركة مسموحة لو صاحبها عنده الفعل اللي بيولّدها: صرف قسم · عملية · صرف روشتة · مرتجع صيدلية · تحويل · أو تعديل مخزون عام */
