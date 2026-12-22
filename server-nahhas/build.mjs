@@ -109,7 +109,7 @@ app = once(app,
   "  saveUsers(us);const lr=await NH.login(un,p1);if(lr.ok)setSession(lr.u);route='today';render();toast('تم حساب المدير')}}",
   'setup-submit');
 
-app = once(app, "بياناتك بتتحفظ على الجهاز.", "بياناتك بتتحفظ على السيرفر — لا توجد نسخة على الأجهزة.", 'setup-hint');
+app = once(app, "بياناتك تُحفظ على الجهاز.", "بياناتك بتتحفظ على السيرفر — لا توجد نسخة على الأجهزة.", 'setup-hint');
 
 app = once(app,
   "function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup();",

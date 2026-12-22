@@ -50,7 +50,10 @@ function scan(file) {
       const re = reFor(t);
       const count = (line.match(re) || []).length;
       if (!count) continue;
-      const isComment = /^\s*(\/\*|\*|\/\/)/.test(line);
+      const pos = line.search(re);
+      const openC = line.lastIndexOf('/*', pos);
+      const closeC = line.lastIndexOf('*/', pos);
+      const isComment = /^\s*(\/\*|\*|\/\/)/.test(line) || (openC >= 0 && openC > closeC);
       hits.push({ file, line: i + 1, screen: screenOf(line, fn), token: t, comment: isComment, text: line.trim().slice(0, 120) });
       if (doFix && FIXABLE.includes(t) && !isCompare) {
         newLine = newLine.replace(re, MAP[t]);

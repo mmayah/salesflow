@@ -305,7 +305,7 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
 (function () {
   const P = {
     admin: { pages: [], acts: [] },
-    cashier: { pages: ['today','chat','patients','invoices','accounts','banks','shiftclose','reports','petty'], acts: ['chatUse','collect','expense','closeDay','invNew','jrnlNew','cashEdit','refund','custodyEdit'] },
+    cashier: { pages: ['today','chat','patients','orders','invoices','accounts','banks','shiftclose','reports','petty'], acts: ['chatUse','collect','expense','closeDay','invNew','jrnlNew','cashEdit','refund','custodyEdit'] },
     reception: { pages: ['today','chat','patients','queue','invoices','reception','orders','ct','reports'], acts: ['chatUse','patientEdit','invNew','collect','discount','refund','apptBook','orderAdd'] },
     doctor: { pages: ['today','chat','patients','queue','orders','inpatient','lab','pharmacy'], acts: ['chatUse','rxNew','orderAdd','labResult','medEdit','patientEdit','vitalAdd','noteAdd'] },
     nurse: { pages: ['today','chat','patients','queue','inpatient','er','orders','stock'], acts: ['chatUse','patientEdit','orderAdd','issueDept','labDraw','vitalAdd','medGive','noteAdd','handover','custodyEdit','incEdit','reqNew'] },
@@ -347,6 +347,26 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
   (st.labTests || []).forEach((x, i) => { if (String(x.date || '') < '2026-01-01') recent(x, 'date', i); });
   (st.claims || []).forEach((x, i) => { if (String(x.date || '') < '2026-01-01') recent(x, 'date', i); });
 })();
+
+/* 14أ) 0.36.239: كتالوج المعمل بيتبني من خدمات تصنيفها تحاليل/أشعة — الديمو كان فيه ٢ بس.
+   بنضيف تحاليل قياسية بأسماء وأسعار حقيقية عشان قائمة الأسعار تبقى كاملة ومفهومة. */
+(function () {
+  const LABS = [
+    ['صورة دم كاملة (CBC)', 180], ['سكر صائم', 60], ['سكر عشوائي', 50],
+    ['وظائف كبد (ALT/AST)', 220], ['وظائف كلى (كرياتينين/يوريا)', 200],
+    ['دهون الدم (كوليسترول)', 150], ['هرمون الغدة الدرقية TSH', 250], ['تحليل بول كامل', 70]
+  ];
+  st.services = st.services || [];
+  LABS.forEach(([nm, pr]) => {
+    const ex = st.services.find(x => !x.deleted && String(x.name || '').trim() === nm);
+    if (ex) { if (!+ex.price) ex.price = pr; return; }
+    st.services.push({ id: 900 + st.services.length + 1, name: nm, cat: 'تحاليل', price: pr, active: 1 });
+  });
+})();
+
+/* 14ب) 0.36.239: labTests القديمة كانت سجلات طلبات مش كتالوج — بتعمل صفوف بأسعار بلا اسم تحليل.
+   بنشيلها، والكتالوج بيتبني من الخدمات (تحاليل/أشعة) بأسمائها وأسعارها. */
+(function () { if (Array.isArray(st.labTests)) st.labTests = []; })();
 
 /* 15) كل موعد على دكتور عيادته: مفيش موعد نساء وتوليد على دكتور باطنة */
 (function () {
