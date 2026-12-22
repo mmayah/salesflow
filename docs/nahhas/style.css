@@ -1161,6 +1161,16 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
 .mcard .cf-co b{display:block;font-size:3.1mm;line-height:1.3}
 .mcard .cf-co small{display:block;font-size:1.9mm;color:#475569;letter-spacing:.2px}
 .mcard .cf-band{color:#fff;font-size:2.9mm;font-weight:800;padding:.9mm 3mm;letter-spacing:.2px}
+/* 0.36.241: سطر الجمعية على وش الكارنيه + علامات قص + ظهر ببيانات المستشفى */
+.mcard .cf-assoc{font-size:3.4mm;font-weight:800;color:#1e3a8a;padding:1.2mm 3mm 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcard .cb-top{display:flex;align-items:center;gap:2mm;margin-bottom:.6mm}
+.mcard .cb-logo{width:7mm;height:7mm;object-fit:contain}
+.mcard .cb-co b{display:block;font-size:2.6mm;line-height:1.25;color:#1e3a8a}
+.mcard .cb-co small{display:block;font-size:1.8mm;color:#475569}
+.msheet .mcard{outline:.2mm dashed #cbd5e1;outline-offset:1.2mm}
+@media print{.msheet .mcard{outline:.2mm dashed #cbd5e1}
+ .msheet{display:grid;grid-template-columns:repeat(2,85.6mm);gap:3mm 4mm;justify-content:start}
+ .msheet .mcard{margin:0}}
 .mcard .cf-body{display:flex;justify-content:space-between;align-items:flex-end;padding:1.8mm 3mm 0}
 .mcard .cf-txt{flex:1;min-width:0}
 .mcard .cf-nm{font-size:4.1mm;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

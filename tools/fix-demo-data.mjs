@@ -368,6 +368,38 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
    بنشيلها، والكتالوج بيتبني من الخدمات (تحاليل/أشعة) بأسمائها وأسعارها. */
 (function () { if (Array.isArray(st.labTests)) st.labTests = []; })();
 
+/* 14ج) 0.36.241: جمعيات العضويات + ربط كل عضوية بجمعية (كارنيهات فيها تنويع) */
+(function () {
+  st.assocs = [{ id: 1, name: 'نقابة الأطباء' }, { id: 2, name: 'نقابة المهندسين' }, { id: 3, name: 'نقابة التجاريين' }, { id: 4, name: 'جمعية الصيادلة' }];
+  const names = st.assocs.map(a => a.name).concat(['']);
+  (st.subs || []).forEach((m, i) => { if (!m.deleted) m.assoc = names[i % names.length]; });
+})();
+
+/* 14د) 0.36.241: ٨ عضويات بجمعيات وفئات مختلفة — صفحة كارنيهات كاملة للاختبار والطباعة */
+(function () {
+  const types = (st.ctTypes || []).filter(t => !t.deleted);
+  if (!types.length) return;
+  const pats = (st.patients || []).filter(p => !p.deleted).slice(0, 8);
+  const assocs = (st.assocs || []).map(a => a.name);
+  st.subs = st.subs || [];
+  const have = st.subs.filter(m => !m.deleted).length;
+  for (let i = have; i < 8 && i < pats.length; i++) {
+    const p = pats[i], t = types[i % types.length];
+    const start = ds(new Date(new Date(TODAY).getTime() - 30 * 864e5));
+    const end = ds(new Date(new Date(TODAY).getTime() + 335 * 864e5));
+    st.subs.push({
+      id: 900 + i, no: 'MB-' + (900 + i), name: p.name, type: +t.id, phone: String(p.phone || ''),
+      count: 1, start: start, end: end, status: 'active', paid: +t.price || 0, discUsed: 0, used: [],
+      company: 0, patient: +p.id, assoc: assocs[i % assocs.length] || '',
+      cardNo: 'MB-' + String(new Date(TODAY).getFullYear()) + '-' + String(i + 1).padStart(4, '0'),
+      by: 'الإدارة', created: TODAY
+    });
+  }
+  const c = st.cfg || (st.cfg = {});
+  if (!c.landline) c.landline = '0237491919';
+  if (!c.helpLine) c.helpLine = '16555';
+})();
+
 /* 15) كل موعد على دكتور عيادته: مفيش موعد نساء وتوليد على دكتور باطنة */
 (function () {
   const byClinic = {};
