@@ -311,9 +311,20 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
     nurse: { pages: ['today','chat','patients','queue','inpatient','er','orders','stock'], acts: ['chatUse','patientEdit','orderAdd','issueDept','labDraw','vitalAdd','medGive','noteAdd','handover','custodyEdit','incEdit','reqNew'] },
     pharmacist: { pages: ['today','chat','patients','stock','pharmacy'], acts: ['chatUse','stockEdit','rxNew','rxDispense','pharmReturn','countDo','custodyEdit','refund'] },
     lab: { pages: ['today','chat','patients','orders','lab'], acts: ['chatUse','labDraw','labResult','orderAdd','labTest'] },
-    radiology: { pages: ['today','chat','patients','rad'], acts: ['chatUse','labDraw','labResult'] }
+    radiology: { pages: ['today','chat','patients','orders','rad'], acts: ['chatUse','labDraw','labResult'] },
+    fin: { pages: ['today','chat','orders','materials','stock','accounts','banks','shiftclose','reports','invoices','kpi','activity'], acts: ['chatUse','supplierEdit','poNew','expense','expApprove','closeDay','collect','jrnlNew','jrnlDel','jrnlEdit','cashEdit','countApprove','periodClose','refund','stockEdit'] }
   };
   (D.users || []).forEach(u => { const d = P[u.role]; if (d) u.perm = { pages: d.pages.slice(), acts: d.acts.slice() }; });
+  /* 0.36.238: مستخدم مدير مالي في الديمو — المحاسب بيفتح تفاصيل الطلب بسعرها للقراءة */
+  if (!(D.users || []).some(u => u.role === 'fin')) {
+    const base = (D.users || []).find(u => u.role === 'cashier') || (D.users || [])[0];
+    if (base) {
+      const fu = JSON.parse(JSON.stringify(base));
+      fu.u = 'finance'; fu.name = 'أ. مروة صابر — مدير مالي'; fu.role = 'fin'; fu.docId = 0;
+      fu.perm = { pages: P.fin.pages.slice(), acts: P.fin.acts.slice() };
+      D.users.push(fu);
+    }
+  }
 })();
 
 /* 13) حساب الطبيب مربوط بسجل طبيب حقيقي (وإلا شاف كل المرضى) */

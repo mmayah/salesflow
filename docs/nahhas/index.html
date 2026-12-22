@@ -1,5 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مستشفى النحاس التخصصي — إدارة</title><meta name="theme-color" content="#2C58B7"><link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="fonts.css?v=0.36.237"><link rel="stylesheet" href="style.css?v=0.36.237"></head><body>
+<title>مستشفى النحاس التخصصي — إدارة</title><meta name="theme-color" content="#2C58B7"><link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="fonts.css?v=0.36.238"><link rel="stylesheet" href="style.css?v=0.36.238"></head><body>
 <header><div class="brandwrap"><img src="img/icon-192.png" alt="" class="blogo"><span class="btxt"><h1 id="brand">مستشفى النحاس التخصصي</h1><small>EL NAHAS SPECIALIZED HOSPITAL</small></span></div><span class="hbtns"><button class="bell" onclick="quickBackup()" title="نسخة احتياطية على جهازك">💾</button><button class="bell" onclick="logout()" title="خروج / تبديل مستخدم">🔒</button></span><nav id="nav"></nav><button class="mnu bell" onclick="drOpen()" aria-label="القائمة"></button></header><div id="tick" class="noprint" aria-live="off"><span class="tick-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16H6l1.6-2.4V10a4.4 4.4 0 0 1 8.8 0v3.6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span><div class="tick-track" id="tick-track"></div></div><div id="dback" onclick="drClose()"></div><aside id="drawer" aria-hidden="true"></aside><nav id="bnav"></nav><main id="app"><div class="gate"><h2>🏥 مستشفى النحاس التخصصي</h2><p class="hint">جاري التحميل...</p></div></main>
 <script>
 /* 0.36.115: حارس لوب إعادة التحميل — لو الصفحة عملت reload أكتر من مرتين في 10 ثواني بنوقف ونقول للمستخدم */
@@ -58,28 +58,28 @@
   (function tick(){
    fetch('/api/hello?t='+Date.now(),{cache:'no-store'}).then(function(r){
     if(r&&r.ok){NH_RELOAD();return}
-    if(w)w.textContent='بحاول أوصل للسيرفر… (لسه مش شغال)';
+    if(w)w.textContent='بحاول أوصل للسيرفر… (لم يبدأ بعد)';
     setTimeout(tick,3000);
    }).catch(function(){
-    if(w)w.textContent='بحاول أوصل للسيرفر… (لسه مش شغال)';
+    if(w)w.textContent='بحاول أوصل للسيرفر… (لم يبدأ بعد)';
     setTimeout(tick,3000);
    });
   })();
  }
  function down(){
   gate('<div class="gate"><img src="img/logo.png" class="gate-logo" alt="">'
-   +'<h2>البرنامج مش شغال — شغّل Nahhas.exe</h2>'
-   +'<p class="hint">الصفحة مش لاقية السيرفر اللي شغّال عليه البرنامج.</p>'
+   +'<h2>البرنامج لا يعمل — شغّل Nahhas.exe</h2>'
+   +'<p class="hint">الصفحة لا تجد السيرفر الذي يعمل عليه البرنامج.</p>'
    +'<ol class="hint" style="display:inline-block;text-align:right;margin:12px auto 0;line-height:2">'
-   +'<li>روح للكمبيوتر اللي عليه البرنامج (جهاز السيرفر).</li>'
-   +'<li>دوس دبل كليك على <b>Nahhas.exe</b> (أو أيقونة المستشفى على الديسكتوب).</li>'
-   +'<li>استنى ثانيتين — الصفحة دي هتفتح لوحدها من غير ما تعمل حاجة.</li></ol>'
+   +'<li>روح للكمبيوتر التي عليه البرنامج (جهاز السيرفر).</li>'
+   +'<li>اضغط دبل كليك على <b>Nahhas.exe</b> (أو أيقونة المستشفى على الديسكتوب).</li>'
+   +'<li>استنى ثانيتين — الصفحة هذه هتفتح لوحدها من غير ما تعمل شيء.</li></ol>'
    +'<p class="hint" id="nh-wait" style="margin-top:14px">بحاول أوصل للسيرفر…</p>'
    +'<p class="hint" dir=ltr style="opacity:.65">'+location.host+'</p></div>');
   poll();
  }
  function failed(msg){
-  gate('<div class="gate"><img src="img/logo.png" class="gate-logo" alt=""><h2>البرنامج مش راضية تفتح</h2>'
+  gate('<div class="gate"><img src="img/logo.png" class="gate-logo" alt=""><h2>البرنامج لا يفتح</h2>'
    +'<p class="hint">'+msg+'</p>'
    +'<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px">'
    +'<button class="add" onclick="location.reload()">إعادة المحاولة</button>'
@@ -90,7 +90,7 @@
   var to=setTimeout(function(){if(done)return;done=true;down()},5000);
   fetch('/api/hello?t='+Date.now(),{cache:'no-store'}).then(function(r){
    if(done)return;done=true;clearTimeout(to);
-   failed('السيرفر شغال، بس البرنامج نفسه مش راضي يتحمل. جرّب «مسح الكاش وإعادة التحميل».');
+   failed('السيرفر يعمل، لكن البرنامج نفسه لا يكتمل تحميله. جرّب «مسح الكاش وإعادة التحميل».');
   }).catch(function(){
    if(done)return;done=true;clearTimeout(to);down();
   });
@@ -100,7 +100,7 @@
   try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}catch(e){}
   try{if(window.caches&&caches.keys)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}catch(e){}
   location.replace(location.pathname+'?fresh='+Date.now());};
- /* الشاشة دي للتحميل بس — مش لأي فورم. أول ما البرنامج يرسم شاشة الدخول/التسجيل
+ /* الشاشة هذه للتحميل بس — مش لأي فورم. أول ما البرنامج يرسم شاشة الدخول/التسجيل
     أو أي شاشة تانية، بنسيبها في حالها ومش بنلمسها. */
  function loading(){var a=box();if(!a)return false;var g=a.querySelector('.gate');if(!g)return false;
   return g.textContent.indexOf('جاري التحميل')>=0;}
@@ -111,7 +111,7 @@
 })();
 </script>
 <script>
-/* 0.202: شاشة خطأ مستقلة تمامًا — مفيش أي اعتماد على متغيرات التطبيق،
+/* 0.202: شاشة خطأ مستقلة تمامًا — لا يوجد أي اعتماد على متغيرات التطبيق،
    بتشتغل حتى لو app.js وقع في أول سطر. */
 (function(){
   var shown=false;
@@ -125,7 +125,7 @@
         +'display:flex;align-items:center;justify-content:center;padding:18px;font:600 15px/1.7 Tahoma,sans-serif');
       d.innerHTML='<div style="max-width:460px;background:#111c33;border:1px solid #334155;border-radius:16px;padding:18px">'
         +'<div style="font-size:20px;font-weight:800;margin-bottom:8px">مشكلة في تحميل البرنامج</div>'
-        +'<div style="color:#cbd5e1;margin-bottom:6px">حصل خطأ ومحتاج تحديث الصفحة. بياناتك محفوظة زي ما هي.</div>'
+        +'<div style="color:#cbd5e1;margin-bottom:6px">حصل خطأ ومحتاج تحديث الصفحة. بياناتك محفوظة مثل ما هي.</div>'
         +'<div style="color:#94a3b8;font-size:12px;word-break:break-word;margin-bottom:12px">'+String(msg||'').slice(0,180)+'</div>'
         +'<button id="nh-fatal-1" style="font:inherit;background:#2563eb;color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer">تحديث الصفحة</button> '
         +'<button id="nh-fatal-2" style="font:inherit;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer">تحديث ومسح الكاش</button>'
@@ -152,4 +152,4 @@
   });
 })();
 </script>
-<script src="vendor/sweetalert2.all.min.js"></script><script src="qrcode.js?v=0.36.237"></script><script src="vendor/jsbarcode.min.js?v=0.36.237"></script><script src="demo-data.js?v=0.36.237"></script><script src="demo-seed.js?v=0.36.237"></script><script src="nh-local.js?v=0.36.237"></script><script src="app.js?v=0.36.237"></script></body></html>
+<script src="vendor/sweetalert2.all.min.js"></script><script src="qrcode.js?v=0.36.238"></script><script src="vendor/jsbarcode.min.js?v=0.36.238"></script><script src="demo-data.js?v=0.36.238"></script><script src="demo-seed.js?v=0.36.238"></script><script src="nh-local.js?v=0.36.238"></script><script src="app.js?v=0.36.238"></script></body></html>
