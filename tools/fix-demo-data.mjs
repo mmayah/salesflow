@@ -370,8 +370,9 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
 
 /* 14ج) 0.36.241: جمعيات العضويات + ربط كل عضوية بجمعية (كارنيهات فيها تنويع) */
 (function () {
-  st.assocs = [{ id: 1, name: 'نقابة الأطباء' }, { id: 2, name: 'نقابة المهندسين' }, { id: 3, name: 'نقابة التجاريين' }, { id: 4, name: 'جمعية الصيادلة' }];
-  const names = st.assocs.map(a => a.name).concat(['']);
+  /* 0.36.242: الجمعيات الخيرية بس — مفيش نقابات */
+  st.assocs = [{ id: 1, name: 'جمعية الشهداء الخيرية' }];
+  const names = ['جمعية الشهداء الخيرية', ''];
   (st.subs || []).forEach((m, i) => { if (!m.deleted) m.assoc = names[i % names.length]; });
 })();
 
@@ -380,7 +381,7 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
   const types = (st.ctTypes || []).filter(t => !t.deleted);
   if (!types.length) return;
   const pats = (st.patients || []).filter(p => !p.deleted).slice(0, 8);
-  const assocs = (st.assocs || []).map(a => a.name);
+  const assocs = (st.assocs || []).map(a => a.name).concat(['']);
   st.subs = st.subs || [];
   const have = st.subs.filter(m => !m.deleted).length;
   for (let i = have; i < 8 && i < pats.length; i++) {
