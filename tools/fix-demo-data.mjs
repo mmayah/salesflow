@@ -237,8 +237,32 @@ lastN(st.surgeries, 2, x => { x.date = TODAYS; });
   }
 })();
 
-/* 9ج) سجل النشاط بأوقات حقيقية (كان تاريخ بس) */
-(st.audit || []).forEach((a, i) => { if (String(a.at || '').length <= 10) a.at = TODAYS + 'T' + String(8 + (i % 10)).padStart(2, '0') + ':' + String((i * 7) % 60).padStart(2, '0'); });
+/* 9ج) سجل النشاط: وقت ومستخدم وجهاز وقسم على كل قيد (الشاشة بتقرأ u/name/t/dev/section) */
+(st.audit || []).forEach((a, i) => {
+  if (String(a.at || '').length <= 10) a.at = TODAYS + 'T' + String(8 + (i % 10)).padStart(2, '0') + ':' + String((i * 7) % 60).padStart(2, '0');
+  const by = String(a.by || a.name || '');
+  if (!a.u) a.u = /مدير|admin/i.test(by) ? 'admin' : (/استقبال|reception/i.test(by) ? 'reception1' : (/محاسب|cashier/i.test(by) ? 'cashier' : 'reception1'));
+  if (!a.name) a.name = by || (a.u === 'admin' ? 'م. محمد النحاس — مدير المستشفى' : 'أ. هدى مصطفى كامل — استقبال');
+  if (!a.d) a.d = String(a.at || '').slice(0, 10);
+  if (!a.t) a.t = String(a.at || '').slice(11, 16) || '09:00';
+  if (!a.dev) a.dev = 'سيرفر المستشفى';
+  if (!a.section) a.section = /فاتور/.test(String(a.entity || '')) ? 'الفواتير' : (/مريض/.test(String(a.entity || '')) ? 'المرضى' : 'الرئيسية');
+});
+
+/* 9د) ترتيب سجل النشاط زمنيًا وتقريب القيود القديمة لآخر 30 يوم (عشان السجل يبان حقيقي) */
+(function () {
+  const rows = (st.audit || []).slice().sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+  const n = rows.length;
+  rows.forEach((a, i) => {
+    const daysAgo = Math.min(29, Math.round((n - 1 - i) / Math.max(1, n / 30)));
+    const d = new Date(TODAY); d.setDate(d.getDate() - daysAgo);
+    const t = String(a.t || '09:00');
+    let tt = t;
+    if (ds(d) === TODAYS) { const now = new Date(); const max = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'); if (tt > max) tt = max; }
+    a.d = ds(d); a.at = a.d + 'T' + tt; a.t = tt;
+  });
+  st.audit = rows;
+})();
 
 /* 10) خمسة مرضى جدد النهاردة */
 pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
