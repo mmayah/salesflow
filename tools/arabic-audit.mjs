@@ -59,7 +59,12 @@ const ALLOW_EN = ['IP', 'A4', 'PDF', 'Excel', 'Word', 'WhatsApp', 'USB', 'LAN', 
   'CSV', 'TXT', 'JSON', 'XML', 'ZIP', 'DOCX', 'XLSX', 'SQL', 'HTML', 'CSS', 'JS', 'URL', 'UUID',
   'Linux', 'Chrome', 'Firefox', 'Edge', 'Windows', 'ZKTeco', 'iclock', 'ADMS', 'Cloud', 'Server',
   'Echo', 'EKG', 'ECG', 'ICU', 'NICU', 'CSSD', 'ADMS', 'WHO', 'GitHub', 'Pages', 'localhost',
-  'EL', 'NAHAS', 'SPECIALIZED', 'HOSPITAL', 'Cairo', 'Tajawal', 'Almarai', 'Plex', 'IBM'];
+  'EL', 'NAHAS', 'SPECIALIZED', 'HOSPITAL', 'Cairo', 'Tajawal', 'Almarai', 'Plex', 'IBM',
+  /* مفاتيح كيبورد ومسارات أجهزة وتعليمات برامج خارجية */
+  'Enter', 'Esc', 'Ctrl', 'Shift', 'cdata', 'File', 'Save', 'As',
+  /* أسماء دخول (بيانات مستخدمين مش نص واجهة) */
+  'admin', 'cashier', 'doctor', 'finance', 'lab', 'nurse', 'pharmacy', 'radiology',
+  'reception', 'reception1', 'reception2', 'manager', 'hr', 'maint', 'claims', 'quality'];
 
 const TOKENS = Object.keys(MAP).sort((a, b) => b.length - a.length);
 const SPELLS = Object.keys(SPELL).sort((a, b) => b.length - a.length);
@@ -136,6 +141,8 @@ async function renderScan() {
         let txt = '';
         try { txt = await app.ev("(function(){const a=document.querySelector('#app')||document.body;return a.innerText||''})()"); } catch (e) { continue; }
         if (!txt) continue;
+        /* صفحة «الصفحة غير موجودة» بتطبع اسم المسار الوهمي — ده مش نص واجهة */
+        if (txt.indexOf('الصفحة غير موجودة') >= 0) continue;
         const flat = txt.replace(/\s+/g, ' ');
         for (const t of TOKENS) {
           if (!MAP[t]) continue;
