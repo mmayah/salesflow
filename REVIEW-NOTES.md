@@ -537,3 +537,11 @@ A4: اسم المستشفى في الرأس كان بيتقطع → اتصلح (
 - حقل الجمعية الخيرية في تسجيل المستفيد من `assocList` عبر datalist (نفس المصدر).
 - التصميم القديم لكارنيه درع النحاس اتشال من الكود.
 - كوميت efb1fb4 · ريلز 493489976 · stable 0.36.245 · full 24,714,957 SHA 462969d6 · app 3,421,797 SHA 05ccf6fe · version.json 0.36.245 على /nahhas و/demo.
+
+## 0.36.246 — 22/12/2026 (مسارات 404 + فحص آلي)
+- pageOf(): shield/assocs/ct-terms → ct · expiring/stkmoves/writeoff/maint(-*) → stock · lab-tests/lab-prices → lab · rad-prices → rad · admout/admtra(-*) → inpatient · claimapr → insurance · dept-acc → reports · empfile → hr · pty → petty · soap → patients.
+- `lab-tests` كان بيرجع 'settings' من فرع قديم قبل أي فرع تاني — اتصلح لـ 'lab'.
+- أداة `tools/route-audit.mjs`: تستخرج كل مسار من سلسلة الرسم (=== · startsWith · indexOf===0 · /^x-/ · TABS/REGS)، تحمّل pageOf/routeKnown من app.js نفسه، وتطبع العدد + المكسور وتخرج بكود = عدد المكسور.
+- النتيجة: **231 مسار · 0 مكسور** (قبل: 15 مكسور — shield · expiring · stkmoves · writeoff · maint · maint-1 · maint-new · lab-tests · admout-1 · admtra-1 · claimapr-1 · dept-acc-1 · empfile-1 · pty-1 · soap-1).
+- تحقق بالرابط المباشر على البيلد المنشور: #shield · #assocs · #shield-new · #ct — كلها بتفتح، صفر 404.
+- كوميت 4fe9cca · ريلز 493496368 · stable 0.36.246 · full 24,715,175 SHA 6df0736d · app 3,422,015 SHA 9c3d382f · version.json 0.36.246 على /nahhas و/demo.
