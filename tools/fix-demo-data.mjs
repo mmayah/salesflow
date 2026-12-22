@@ -418,10 +418,12 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
       count: 1, start: start, end: end, status: 'active', paid: price, discUsed: 0, used: [],
       company: 0, patient: +p.id, assoc: assocNames[i % assocNames.length] || '',
       cardNo: 'MB-' + String(new Date(TODAY).getFullYear()) + '-' + String(i + 1).padStart(4, '0'),
-      by: 'الإدارة', created: TODAY
+      by: 'الإدارة', created: TODAYS
     });
     payId++;
-    st.pays.push({ id: payId, no: 'RCP-' + payId, date: TODAY, kind: 'contract', ct: id, amt: price,
+    /* 0.36.251: التاريخ نص يوم (YYYY-MM-DD) مش كائن Date — الكائن كان بيتخزن ISO كامل
+       فتقسيم «دفعات اليوم» ماكانش بيشوفه (سبب فرق الـ12,200). */
+    st.pays.push({ id: payId, no: 'RCP-' + payId, date: TODAYS, kind: 'contract', ct: id, amt: price,
       method: 'نقدي', note: 'سداد عضوية كامل', user: 'المدير', by: 'أ. محمود سعيد إبراهيم — محاسب' });
   }
   const c = st.cfg || (st.cfg = {});

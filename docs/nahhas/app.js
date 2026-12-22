@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.250';
+const APP_VER='0.36.251';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -12898,7 +12898,7 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
  const refT=r2(refsT.reduce((x,r)=>x+(+r.amt||0),0));
  const collT=cashIn(s,t).net;
  /* 0.36.250: الاشتراكات المقدمة اللي دخلت الدرج اليوم — بتتعرض لوحدها مش مدموجة في تحصيل الفواتير */
- const collCt=r2((s.pays||[]).filter(p=>!p.deleted&&p.date===t&&String(p.kind||'')==='contract').reduce((a,p)=>a+(+p.amt||0),0));
+ const collCt=r2((s.pays||[]).filter(p=>!p.deleted&&String(p.date||'').slice(0,10)===t&&String(p.kind||'')==='contract').reduce((a,p)=>a+(+p.amt||0),0));
  const creditT=insDue(s);
  const expTSum=r2(expT);
  const dues=patDues(s);
@@ -20250,7 +20250,7 @@ function VRoleDash(role){
   /* 0.36.250: التحصيل مفصول صريح — «تحصيل فواتير» و«اشتراكات مقدمة» والإجمالي زي ما هو.
      قبل كده كان رقم واحد بيلخبط: 38,915 فواتير + 12,200 اشتراكات = 51,115. */
   /* الإجمالي زي ما كان بالظبط (بدون فلتر الحذف) — التقسيم جوه نفس المجموعة، مفيش رقم بيتغير */
-  const _paysT=(s.pays||[]).filter(p=>p.date===t);
+  const _paysT=(s.pays||[]).filter(p=>String(p.date||'').slice(0,10)===t);
   const paysCt=_paysT.filter(p=>String(p.kind||'')==='contract').reduce((a,p)=>a+(+p.amt||0),0);
   const paysInv=_paysT.filter(p=>String(p.kind||'')!=='contract').reduce((a,p)=>a+(+p.amt||0),0);
   const pays=r2(paysCt+paysInv);
