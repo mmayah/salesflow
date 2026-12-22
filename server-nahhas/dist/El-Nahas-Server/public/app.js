@@ -20210,7 +20210,8 @@ function VRoleDash(role){
   title='لوحة المحاسب والخزنة';
   /* 0.36.250: التحصيل مفصول صريح — «تحصيل فواتير» و«اشتراكات مقدمة» والإجمالي زي ما هو.
      قبل كده كان رقم واحد بيلخبط: 38,915 فواتير + 12,200 اشتراكات = 51,115. */
-  const _paysT=(s.pays||[]).filter(p=>!p.deleted&&p.date===t);
+  /* الإجمالي زي ما كان بالظبط (بدون فلتر الحذف) — التقسيم جوه نفس المجموعة، مفيش رقم بيتغير */
+  const _paysT=(s.pays||[]).filter(p=>p.date===t);
   const paysCt=_paysT.filter(p=>String(p.kind||'')==='contract').reduce((a,p)=>a+(+p.amt||0),0);
   const paysInv=_paysT.filter(p=>String(p.kind||'')!=='contract').reduce((a,p)=>a+(+p.amt||0),0);
   const pays=r2(paysCt+paysInv);
