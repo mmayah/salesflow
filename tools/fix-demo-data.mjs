@@ -115,7 +115,8 @@ function seedShiftCloses() {
   });
   (st.expenses || []).forEach(e => {
     if (!isToday(e)) return;
-    if (!e.by || e.by === 'الاستقبال' || e.by === 'undefined') e.by = HODA;
+    /* 0.36.227: مصروفات النهارده على صاحبة الوردية نفسها عشان الدرج يطابق الورديات */
+    e.by = HODA;
   });
   const r2 = n => Math.round((+n || 0) * 100) / 100;
   const per = u => {
@@ -266,6 +267,39 @@ lastN(st.surgeries, 2, x => { x.date = TODAYS; });
 
 /* 10) خمسة مرضى جدد النهاردة */
 pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
+
+/* 11) العمليات: شيل أي قيد ناقص البيانات (تاريخ/جراح/مريض) أو قديم جدًا */
+(function () {
+  const keep = (st.surgeries || []).filter(x => String(x.date || '').trim() && String(x.surgeon || '').trim() && +x.patient);
+  let k = 0;
+  keep.forEach(x => {
+    if (String(x.date) < TODAYS) {
+      const d = new Date(TODAY); d.setDate(d.getDate() - (3 + (k++) * 4));
+      x.date = ds(d);
+    }
+  });
+  st.surgeries = keep;
+})();
+
+/* 12) العضويات: مدة متسقة (سنة من تاريخ البداية) + استخدام حقيقي مسجل */
+(function () {
+  (st.subs || []).forEach((m, i) => {
+    const d0 = new Date(TODAY); d0.setMonth(d0.getMonth() - (3 + i));
+    m.start = ds(d0);
+    const d1 = new Date(d0); d1.setFullYear(d1.getFullYear() + 1);
+    m.end = ds(d1);
+    m.status = 'active';
+    const n = 2 + i;
+    m.uses = [];
+    for (let k = 0; k < n; k++) {
+      const du = new Date(d0); du.setDate(du.getDate() + 10 + k * 21);
+      m.uses.push({ date: ds(du), note: k === 0 ? 'كشف عيادة' : (k === 1 ? 'تحاليل' : 'أشعة') });
+    }
+    m.discUsed = 60 * n;
+    m.lastRenew = m.start;
+    m.renewCount = m.renewCount || 0;
+  });
+})();
 
 seedShiftCloses();
 
