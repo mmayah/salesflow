@@ -306,7 +306,7 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
   const P = {
     admin: { pages: [], acts: [] },
     cashier: { pages: ['today','chat','patients','invoices','accounts','banks','shiftclose','reports','petty'], acts: ['chatUse','collect','expense','closeDay','invNew','jrnlNew','cashEdit','refund','custodyEdit'] },
-    reception: { pages: ['today','chat','patients','queue','invoices','reception','ct','reports'], acts: ['chatUse','patientEdit','invNew','collect','discount','refund','apptBook'] },
+    reception: { pages: ['today','chat','patients','queue','invoices','reception','orders','ct','reports'], acts: ['chatUse','patientEdit','invNew','collect','discount','refund','apptBook','orderAdd'] },
     doctor: { pages: ['today','chat','patients','queue','orders','inpatient','lab','pharmacy'], acts: ['chatUse','rxNew','orderAdd','labResult','medEdit','patientEdit','vitalAdd','noteAdd'] },
     nurse: { pages: ['today','chat','patients','queue','inpatient','er','orders','stock'], acts: ['chatUse','patientEdit','orderAdd','issueDept','labDraw','vitalAdd','medGive','noteAdd','handover','custodyEdit','incEdit','reqNew'] },
     pharmacist: { pages: ['today','chat','patients','stock','pharmacy'], acts: ['chatUse','stockEdit','rxNew','rxDispense','pharmReturn','countDo','custodyEdit','refund'] },

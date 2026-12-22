@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.235';
+const APP_VER='0.36.236';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -165,7 +165,7 @@ function softDelWhere(s,t,pred){
 function nid(s,k){let v=+(s._id&&s._id[k])||0;for(const it of (s[k]||[])){const x=+it.id;if(x>v)v=x}
  v++;if(!s._id)s._id={};s._id[k]=v;return v}
 /* 0.36.217: قايمة الأقسام الأساسية — «العيادات الخارجية» قسم أساسي بيتربط بيه كل عيادة كشف خارجي.
-   قاعدة محمد: العيادات دي عيادات كشف خارجية، ومفيش قسم اسمه «بدون قسم». */
+   قاعدة محمد: العيادات هذه عيادات كشف خارجية، ومفيش قسم اسمه «بدون قسم». */
 /* 0.36.218: الأقسام الإدارية لهيكل الموظفين — طبقة أخرى غير أقسام الخدمات الطبية (DEP_SEED).
    كل قسم لماذا شيفت افتراضي من الآن (بيجهّز للحضور والانصراف بعدين). */
 const ADMIN_DEPTS=[
@@ -359,7 +359,7 @@ window.addEventListener('keydown',e=>{
  const saving=(typeof window.nhSaving==='function')&&window.nhSaving();
  if(window.Swal)Swal.fire({title:'تحديث الصفحة؟',icon:'warning',showCancelButton:true,
   confirmButtonText:'حدّث الصفحة',cancelButtonText:'أكمل شغلي',
-  html:'<div dir=rtl>'+(saving?'هناك حفظ جارٍ على السيرفر — لو حدّثت الآن ممكن الشغل ده يتوه.':'هناك تعديلات في الشاشة لم تُحفظ بعد اتحفظتش — لو حدّثت هتضيع.')+'</div>'})
+  html:'<div dir=rtl>'+(saving?'هناك حفظ جارٍ على السيرفر — لو حدّثت الآن ممكن الشغل هذا يتوه.':'هناك تعديلات في الشاشة لم تُحفظ بعد اتحفظتش — لو حدّثت هتضيع.')+'</div>'})
   .then(r=>{if(r.isConfirmed){NH_LEAVE=true;location.reload()}});
 },true);
 /* 0.36.31: الذرّية — أي حفظ بيدخّل قيد مرفوض بيترفض كله، فلا توجد حركة تُسجَّل */
@@ -367,7 +367,7 @@ let TXBASE=null;
 const txSig=()=>{try{ledger(store());return (NHLEDGER_BAD||[]).map(b=>b.src+'|'+b.why).sort().join('~')}catch(e){return ''}};
 const save=s=>{
  try{window.__idxReset&&window.__idxReset()}catch(e){}
- /* 0.36.220: حساب المطور بقى بيحفظ عادي — كان بيرجع «نجح» من غير ما يكتب شيء،
+ /* 0.36.220: حساب المطور أصبح بيحفظ عادي — كان بيرجع «نجح» من غير ما يكتب شيء،
     فمحمد (mm) كان بيشوف «تم الحفظ» والتغيير لا يُسجَّل. أي حفظ من mm بيتسجل في التدقيق. */
  try{const _cu=curUser();if(_cu&&_cu.role==='dev'&&!impPrevRole()){
    if(!Array.isArray(s.audit))s.audit=[];
@@ -529,7 +529,7 @@ const ppUseOf=v=>r2(+((v&&v.ppUse)||0));
 /* 0.201: مساهمة درع النحاس بتقلّل المستحق على المريض زي حصة التأمين بالظبط */
 /* 0.36.208: حصة الجهة في المرتجع بتتقيّد في قيد المرتجع (دائن 1210) — فممنوع retCompCut يتخصم مرة أخرى من رصيد المريض */
 const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-(+((o&&o.shieldShare)||0))-invPaid(s,o)-retUseOf(o)-ppUseOf(o)-(+((o&&o.posRet)||0)));
-/* 0.36.32: مصدر واحد لأرقام المدير — كل الشاشات بتنادي على الدالتين دول */
+/* 0.36.32: مصدر واحد لأرقام المدير — كل الشاشات بتنادي على الدالتين هؤلاء */
 /* 0.36.156: المستحق على المرضى = صافي رصيد كل مريض (بعد الدفعات المقدمة والمرتجعات) مش مجموع باقي الفواتير */
 const patDues=s=>r2((s.patients||[]).reduce((t,p)=>t+Math.max(0,patBalance(s,p.id)),0));
 function cashIn(s,date,monthFilter){
@@ -545,7 +545,7 @@ function cashIn(s,date,monthFilter){
  return {gross:r2(pays+withInv+comp+ppIn),prepay:ppIn,refunds:refs,net:r2(pays+withInv+comp+ppIn-refs)}}
 function applyRetCredit(s,pid){
  let cred=patRetCredit(s,pid);if(!(cred>0))return 0;
- /* 0.36.160: المرتجع يتخصم من الفاتورة اللي اترجعت الأول، والفايض بس يروح FIFO */
+ /* 0.36.160: المرتجع يتخصم من الفاتورة الذي اترجعت الأول، والفايض بس يروح FIFO */
  const retByInv={};
  (s.returns||[]).filter(r=>+r.patient===+pid).forEach(r=>{retByInv[+r.inv]=r2((retByInv[+r.inv]||0)+(+r.amt||0))});
  const invs=(s.invoices||[]).filter(v=>v.patient===+pid).sort((a,b)=>{
@@ -635,7 +635,7 @@ const todayAppts=(s,cl)=>s.appts.filter(a=>a.date===TODAY()&&(cl?(+a.clinic===+c
 const waitingList=(s,cl)=>todayAppts(s,cl).filter(a=>a.status==='waiting').sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))||a.id-b.id);
 const calledList=(s,cl)=>todayAppts(s,cl).filter(a=>a.status==='called');
 const item=(s,id)=>s.items.find(i=>i.id===+id);
-/* 0.36.216: رصيد الصنف بقى من خريطة واحدة لكل الحركات — كان بيلف على 1868 حركة لكل صنف */
+/* 0.36.216: رصيد الصنف أصبح من خريطة واحدة لكل الحركات — كان بيلف على 1868 حركة لكل صنف */
 function _stockMap(s){const m=_idxs(s);if(!m.stk){const g=new Map();(s.moves||[]).forEach(mv=>{const k=+mv.item;g.set(k,(g.get(k)||0)+(mv.type==='out'?-(+mv.qty||0):(+mv.qty||0)))});m.stk=g}return m.stk}
 const stockQty=(s,id)=>{try{return r2(_stockMap(s).get(+id)||0)}catch(e){return r2((s.moves||[]).filter(m=>m.item===+id).reduce((t,m)=>t+(m.type==='out'?-(+m.qty||0):(+m.qty||0)),0))}};
 const locTxt=p=>p?[p.markaz,p.gov].filter(Boolean).join(' - '):'';
@@ -729,14 +729,14 @@ async function pbk(pass,salt){const enc=new TextEncoder();
  return hex(b)}
 /* 0.36.52: الشاشات الفرعية بقت صلاحيات مستقلة — والصفحة الأم بتفضل تمنحها للمستخدمين القدامى مرة واحدة */
 const PAGE_PARENT={itemsimport:'stock',board:'inpatient',empdocs:'hr',ins:'hr',leaves:'hr',ot:'hr',pen:'hr',custody:'stock',units:'hr',jobdesc:'hr',attdev:'att',attdirect:'att',attset:'att',shiftgrid:'shifts',shiftswap:'shifts'};
-/* 0.36.125: لا يوجد توسيع تلقائي — الصفحة المحددة للمستخدم هي اللي تتفتح بس.
+/* 0.36.125: لا يوجد توسيع تلقائي — الصفحة المحددة للمستخدم هي الذي تتفتح بس.
    PAGE_PARENT فضل بس لتقييد الموديول (الشاشة الفرعية ما تفتحش لو الموديول مقفول). */
 const usersStore=()=>{let x;try{x=JSON.parse(localStorage.getItem(UKEY))}catch(e){}
  if(!x||!Array.isArray(x.users))x={ver:1,users:[]};
  for(const u of x.users){if(!u.perm||typeof u.perm!=='object')u.perm={pages:[],acts:[]};
   if(!Array.isArray(u.perm.pages))u.perm.pages=[];if(!Array.isArray(u.perm.acts))u.perm.acts=[]}
  /* 0.36.125: تنضيف مرة واحدة — نشيل أي شاشة فرعية اتضافت لوحدها من صفحتها الأم،
-    إلا لو الدور نفسه بيمنحها صريح. الصلاحية المحددة بس هي اللي تتفتح. */
+    إلا لو الدور نفسه بيمنحها صريح. الصلاحية المحددة بس هي الذي تتفتح. */
  /* 0.36.133: ترحيل مفاتيح الأدوار القديمة للأدوار الجديدة */
  const _RMAP={accountant:'cashier',lab:'lab',claims:'claims',purch:'purch',fin:'fin',reception:'reception',doctor:'doctor',nurse:'nurse',pharmacist:'pharmacist',admin:'admin',user:'user'};
  let _rm=0;for(const u of x.users){if(_RMAP[u.role]&&_RMAP[u.role]!==u.role){u.role=_RMAP[u.role];_rm++}}
@@ -772,7 +772,7 @@ const PRINT={
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
-  /* 0.36.83: الرأس واللوجو بقوا في thead المتكرر — لن نا */
+  /* 0.36.83: الرأس واللوجو أصبحوا في thead المتكرر — لن نا */
   if(o.title)h+='<div class=doc-ttl>'+esc(o.title)+'</div>';
   /* 0.36.188: السطر الفرعي بياخد اسم البرنامج — كان بيطبع اسم المستشفى فتطلع الورقة باسمين */
   if(o.sub){let _sub=String(o.sub);try{const _hn=String(((store().cfg)||{}).name||'').trim(),_bn=brandOf();
@@ -963,7 +963,7 @@ function curDocId(){
   return 0;
  }catch(e){return 0}
 }
-/* هل المريض ده من مرضى الدكتور الحالي؟ (له موعد أو تنويم أو عملية معه) */
+/* هل المريض هذا من مرضى الدكتور الحالي؟ (له موعد أو تنويم أو عملية معه) */
 function patOfDoc(s,pid){
  const doc=curDocId();if(!doc)return true;
  const nm=String(((s.doctors||[]).find(d=>+d.id===doc)||{}).name||'');
@@ -972,7 +972,7 @@ function patOfDoc(s,pid){
   ||(s.surgeries||[]).some(a=>+a.patient===+pid&&String(a.surgeon||'').trim()===nm);
 }
 function patsVisible(s){const list=(s.patients||[]).filter(p=>!p.deleted);
- /* 0.36.233: حساب طبيب مش مربوط بسجل طبيب = صفر مرضى (مش كل المرضى) */
+ /* 0.36.233: حساب طبيب غير مربوط بسجل طبيب = صفر مرضى (مش كل المرضى) */
  const _u=curUser()||{};
  if(_u.role==='doctor'&&!curDocId())return [];
  if(!curDocId())return list;
@@ -997,6 +997,12 @@ function canPage(p){const u=curUser();if(!u)return false;
  if(u.role==='admin'||u.role==='dev')return true;
  return u.perm.pages.includes(p)}
 /* 0.36.234: سماح خاص بمسارات الطلبات — فني الأشعة يفتح طلبه هو بس */
+/* 0.36.236: اسم الشاشة في رسالة المنع — طلب أشعة يتقال «الأشعة» مش «الطلبات» */
+function denyPage(r){
+ try{const m=/^order-(\d+)$/.exec(String(r||''));
+  if(m){const o=(store().orders||[]).find(x=>+x.id===+m[1]);if(o)return String(o.kind||'')==='rad'?'rad':'lab'}}catch(e){}
+ return pageOf(r);
+}
 function routeAllowed(r){
  try{
   const pg=pageOf(r);
@@ -1015,7 +1021,8 @@ function canAct(a){const u=curUser();if(!u)return false;if(u.role==='admin'||u.r
 /* 0.36.124: رسالة منع مفهومة — بتقول مين يقدر يعمل الإجراء بدل «ليست لديك صلاحية» */
 const ACT_WHO={patientEdit:'تسجيل وتعديل بيانات المرضى',chargeAdd:'تحميل خدمة على حساب المريض',medEdit:'الملف الطبي',incEdit:'سجل الحوادث',invNew:'إنشاء فاتورة',discount:'عمل خصم',delInv:'حذف فاتورة',collect:'تحصيل مبلغ',stockEdit:'تعديل المخزون',expense:'تسجيل مصروف',closeDay:'إقفالة اليوم',admit:'التنويم والإخلاء',erIntake:'استقبال طوارئ',orBook:'حجز عمليات',orderAdd:'طلبات المعمل والأشعة',supplierEdit:'الموردين',poNew:'أوامر الشراء',poApprove:'اعتماد أمر شراء',poSend:'إرسال أمر للمورد',poRecv:'استلام المشتريات',poRecvCancel:'إلغاء استلام',poCancelOrder:'إلغاء أمر شراء',reqNew:'طلب شراء داخلي',reqApprove:'اعتماد طلب شراء',rfqNew:'طلب عرض سعر',rfqQuote:'تسجيل عرض مورد',rfqPick:'اختيار عرض',issueDept:'صرف المخزون للأقسام',empEdit:'ملفات الموظفين',attMark:'تسجيل الحضور',payrollRun:'كشف الرواتب',payerEdit:'الشركات والتأمين',jrnlNew:'التسويات اليدوية',jrnlDel:'حذف تسوية يدوية',labDraw:'سحب العينات',labResult:'إدخال النتائج',labVerify:'اعتماد النتائج',labTest:'كتالوج الفحوصات',claimNew:'المطالبات',claimSubmit:'تقديم مطالبة',claimApprove:'اعتماد مطالبة',claimPay:'تحصيل مطالبة',vitalAdd:'العلامات الحيوية',medGive:'إعطاء الدواء',noteAdd:'ملاحظات التمريض',handover:'تسليم الوردية',orManage:'إدارة العمليات',rxNew:'الروشتات',rxDispense:'صرف الروشتات',pharmReturn:'مرتجع الصيدلية',leaveApprove:'اعتماد الإجازات',otApprove:'اعتماد الإضافي',penApprove:'اعتماد الجزاءات',unitEdit:'الهيكل التنظيمي',empDocEdit:'مستندات الموظفين',insEdit:'التأمينات',countDo:'جرد المخزون',countApprove:'اعتماد فروق الجرد',custodyEdit:'العهد',chatUse:'الشات',instrSend:'إرسال التعليمات',chatAdmin:'إدارة الشات',deptEdit:'سجلات الأقسام',cashEdit:'الخزينة والبنوك',roomRate:'أسعار الغرف',updateSys:'تحديث البرنامج',refund:'الرد النقدي'};
 function noPermScreen(pg){
- const lbl=(TABS[pg]||pg||'');
+ const _pl={rad:'الأشعة',lab:'المعمل',order:'طلب',orders:'الطلبات',labtests:'قائمة أسعار التحاليل'};
+ const lbl=(TABS[pg]||_pl[pg]||pg||'');
  return '<div class="panel" style="max-width:560px;margin:40px auto;text-align:center">'
   +'<div style="font-size:44px">🔒</div><h3 style="margin:10px 0">ليست لديك صلاحية</h3>'
   +'<p class=hint>شاشة «'+esc(lbl)+'» مش من صلاحيات دورك. لو محتاجها، المدير يفعّلها لك من الإعدادات ← المستخدمين.</p>'
@@ -1037,7 +1044,7 @@ const impPrevRole=()=>{try{return localStorage.getItem('nh.impPrev')||''}catch(e
 window.impPreview=function(rk){
  const st0=impState();
  if(!isDevU()&&!st0&&!impPrevRole())return toast('معاينة الأدوار متاحة من صفحة GAMA بحساب المطور');
- const r=ROLES[rk];if(!r||rk==='dev')return toast('الدور ده غير متاح للمعاينة');
+ const r=ROLES[rk];if(!r||rk==='dev')return toast('الدور هذا غير متاح للمعاينة');
  try{localStorage.setItem('nh.impPrev',rk)}catch(e){}
  try{AUD('view','معاينة دور',0,ROLE_LABEL(rk))}catch(e){}
  route=(r.pages&&r.pages[0])||'today';render();
@@ -1079,7 +1086,7 @@ const impBar=()=>{const pr=impPrevRole();
  return '<div class=impbar><b>👁 أنت داخل بصلاحية: '+esc(x.name||x.u)+'</b><span class=imp-sep>—</span>'
   +'<span class=imp-role>'+esc(ROLE_LABEL(x.role))+'</span>'
   +'<button class=add onclick="impBack()">↩ ارجع لحسابك</button></div>'};
-/* 0.36.219: كل دور يتفتح ويوريك تبويباته وشاشاته — اللي مش شايفه باهت ومشطوب، ومقارنة دورين جنب بعض */
+/* 0.36.219: كل دور يتفتح ويوريك تبويباته وشاشاته — الغير شايفه باهت ومشطوب، ومقارنة دورين جنب بعض */
 const _pgLbl=k=>{try{const d=PAGE_DEF.find(x=>x[0]===k);return (d&&d[1])||TABS[k]||k}catch(e){return k}};
 const _roleSees=(rk,pg)=>(rk==='admin')?true:!!(ROLES[rk]&&(ROLES[rk].pages||[]).indexOf(pg)>=0);
 window.impToggle=rk=>{window.__impOpen=(window.__impOpen===rk?'':rk);window.__impCmp=null;render()};
@@ -1103,7 +1110,7 @@ function impPanel(){
  const pr=impPrevRole(), keys=Object.keys(ROLES).filter(k=>k!=='dev'&&k!=='user');
  const open=window.__impOpen||'', cmp=window.__impCmp||null;
  let h='<div class=panel id=imp-panel><b>🎭 أدوار المستشفى — افتح الدور تشوف تبويباته وشاشاته</b>'
-  +'<p class=hint>اضغط على أي دور يفتح تبويباته وشاشاته: اللي شايفها بعلامة ✓، واللي مش شايفها باهت ومشطوب. «جرّب الدور» يفتح البرنامج بصلاحياته للمعاينة — من غير حساب ولا باسورد ومن غير حفظ.</p>'
+  +'<p class=hint>اضغط على أي دور يفتح تبويباته وشاشاته: الذي شايفها بعلامة ✓، واللي مش شايفها باهت ومشطوب. «جرّب الدور» يفتح البرنامج بصلاحياته للمعاينة — من غير حساب ولا باسورد ومن غير حفظ.</p>'
   +'<div class=impgrid style="display:flex;flex-wrap:wrap;gap:8px">'+keys.map(k=>{const r=ROLES[k];
     return '<button class="imp-btn" style="min-width:132px;height:auto;line-height:1.5;padding:6px 10px'+(open===k?';outline:2px solid var(--brand)':'')+'" onclick="impToggle(\''+k+'\')"><b>'+esc(r.label||k)+'</b><small style="display:block;font-size:11px;opacity:.75;margin-top:2px">'+(k==='admin'?'كل الشاشات':((r.pages||[]).length)+' شاشة')+' · '+((r.acts||[]).length)+' صلاحية</small></button>'}).join('')+'</div>'
   +'<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'
@@ -1125,7 +1132,7 @@ function impPanel(){
 }
 /* 0.36.216: التحديث متاح لأي حساب فتح صفحة المطور بالكود السري (الكود نفسه هو السر) */
 const canUpd=()=>{try{return isDevU()||nhDevOn()}catch(e){return false}};
-function need(a){if(canAct(a))return true;toast('ليست لديك صلاحية لك بالإجراء ده');return false}
+function need(a){if(canAct(a))return true;toast('ليست لديك صلاحية لك بالإجراء هذا');return false}
 async function verifyPass(pass,acc){try{return (await pbk(pass,acc.salt))===acc.hash}catch(e){return false}}
 
 /* ===== الدخول ===== */
@@ -1158,7 +1165,7 @@ window.quickBackup=async()=>{
   toast('اتنزلت نسخة احتياطية على جهازك: '+name);
  }catch(e){warn('تعذّر إنشاء النسخة: '+((e&&e.message)||e),'النسخة الاحتياطية')}
 };
-/* 0.36.96: خانة إنشاء حساب المطور — بتظهر بس لو السيرفر قال إن ده جهاز السيرفر نفسه ولا يوجد حساب مطور */
+/* 0.36.96: خانة إنشاء حساب المطور — بتظهر بس لو السيرفر قال إن هذا جهاز السيرفر نفسه ولا يوجد حساب مطور */
 function devInitBox(){
  let on=false;try{on=!!(window.NH&&typeof NH.devSetup==='function'&&NH.devSetup())}catch(e){on=false}
  if(!on)return '';
@@ -1176,7 +1183,7 @@ function renderLogin(msg,ok){const nav=document.getElementById('nav');if(nav)nav
   +'<input name=p type=password placeholder="كلمة السر" autocomplete=current-password required dir=ltr>'
   +'<button class=add>دخول</button></form>'
   +devInitBox()
-  +'<p class=hint>أول مرة على الجهاز ده؟ <a href="#" onclick="renderSetup();return false"><b>اعمل حساب المدير</b></a></p>'
+  +'<p class=hint>أول مرة على الجهاز هذا؟ <a href="#" onclick="renderSetup();return false"><b>اعمل حساب المدير</b></a></p>'
   +quickBtn()
   +(updIsServer()
      ?'<p class=hint>الحساب والبيانات على سيرفر المستشفى — نفس الحساب بيشتغل من أي جهاز على الشبكة.</p>'
@@ -1193,9 +1200,9 @@ function renderLogin(msg,ok){const nav=document.getElementById('nav');if(nav)nav
  const f=document.getElementById('lg-form');
  f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);
   const un=String(d.get('u')||'').trim(),pw=String(d.get('p')||'');
-  /* 0.36.216: في نسخة السيرفر الدخول بيتم على السيرفر نفسه — قائمة المستخدمين اللي بتنزل المتصفح
+  /* 0.36.216: في نسخة السيرفر الدخول بيتم على السيرفر نفسه — قائمة المستخدمين الذي بتنزل المتصفح
      مش فيها حساب المطور، فكان mm بيدوّر في القائمة المحلية وميلاقيهوش.
-     الآن بنسأل السيرفر الأول، والقائمة المحلية بقت احتياطي للنسخة اللي على المتصفح بس. */
+     الآن بنسأل السيرفر الأول، والقائمة المحلية بقت احتياطي للنسخة الذي على المتصفح بس. */
   if(updIsServer()){
    try{
     const rr=await NH.login(un,pw);
@@ -1204,7 +1211,7 @@ function renderLogin(msg,ok){const nav=document.getElementById('nav');if(nav)nav
    }catch(e){return renderLogin('مش قادر أوصل للسيرفر — اتأكد إن البرنامج شغال')}
   }
   const us=usersStore(),acc=us.users.find(x=>x.u.toLowerCase()===un.toLowerCase());
-  if(!acc)return renderLogin('لا توجد مستخدم بالاسم ده');
+  if(!acc)return renderLogin('لا توجد مستخدم بالاسم هذا');
   if(acc.disabled)return renderLogin('المستخدم متوقف — كلم مدير المستشفى');
   if(!(await verifyPass(pw,acc)))return renderLogin('كلمة السر غلط');
   setSession(acc.u);route='today';render()}}
@@ -1223,7 +1230,7 @@ function renderSetup(msg){const nav=document.getElementById('nav');if(nav)nav.in
   +'<input name=p2 type=password placeholder="كلمة السر مرة أخرى" autocomplete=new-password required dir=ltr>'
   +'<button class=add>إنشاء الحساب</button></form>'
   +devInitBox()
-  +'<p class=hint>عندك حساب بالفعل على الجهاز ده؟ <a href="#" onclick="renderLogin();return false"><b>دخول</b></a></p>'
+  +'<p class=hint>عندك حساب بالفعل على الجهاز هذا؟ <a href="#" onclick="renderLogin();return false"><b>دخول</b></a></p>'
   +quickBtn()
   +'<p class=hint>الإصدار '+APP_VER+' — بياناتك بتتحفظ على الجهاز.</p></div>';
  const f=document.getElementById('st-form');
@@ -1248,7 +1255,7 @@ function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup
   clearSession();return renderLogin()}
  const h=decodeURIComponent(String(location.hash||'').replace(/^#/,''));
  const _sv=(()=>{try{return localStorage.getItem('nahhas.route')||''}catch(e){return ''}})();
- /* 0.36.234: لو الرابط المباشر مش مسموح — بنسيب المسار والحارس يعرض «ليست لديك صلاحية» */
+ /* 0.36.234: لو الرابط المباشر غير مسموح — بنسيب المسار والحارس يعرض «ليست لديك صلاحية» */
  route=(h?h:(_sv||homePage()));render()}
 
 /* ===== إدارة المستخدمين ===== */
@@ -1291,7 +1298,7 @@ function VUsers(){const us=usersStore();
   +'<button class="add sm" onclick="go(\'user-'+encodeURIComponent(u.u)+'\')">تعديل</button></div>').join('');
  h+='<div class=fbtns><button class="add sm" onclick="go(\'user-new\')">➕ مستخدم جديد</button>'
   +'<button class="add sm grey" onclick="go(\'perms\')">🔐 مصفوفة الصلاحيات</button></div></div>';
- h+='<h3>الأدوار وصلاحياتها</h3><div class=panel><p class=hint>دي الأدوار الجاهزة — تختار الدور للمستخدم فيتعين له الصلاحيات دي، وتقدر تعدّلها بعدين من مصفوفة الصلاحيات.</p>'
+ h+='<h3>الأدوار وصلاحياتها</h3><div class=panel><p class=hint>هذه الأدوار الجاهزة — تختار الدور للمستخدم فيتعين له الصلاحيات هذه، وتقدر تعدّلها بعدين من مصفوفة الصلاحيات.</p>'
   +Object.entries(ROLES).map(([k,v])=>{
     if(k==='admin'||k==='user')return '';
     const acts=(v.acts||[]).map(a=>{const d=ACT_DEF.find(x=>x[0]===a);return d?d[1]:a});
@@ -1348,7 +1355,7 @@ window.userSave=async(ev,key)=>{ev.preventDefault();const f=Object.fromEntries(n
  if(!un)return warn('أدخل اسم المستخدم','الاسم');
  const dup=us.users.find(x=>x.u.toLowerCase()===un.toLowerCase()&&x.u!==key);
  if(dup)return warn('الاسم هذا مستخدم بالفعل','اسم المستخدم');
- if(!isDevU()&&un.toLowerCase()==='gama')return warn('اسم المستخدم ده محجوز للمطور','اسم المستخدم');   /* 0.36.105 */
+ if(!isDevU()&&un.toLowerCase()==='gama')return warn('اسم المستخدم هذا محجوز للمطور','اسم المستخدم');   /* 0.36.105 */
  let u=key?us.users.find(x=>x.u===key):null;
  if(u&&u.role==='dev'&&!isDevU())return warn('حساب المطور مايتعدلش من هنا','ليست لديك صلاحية');   /* 0.36.105 */
  if(!u){const salt=rnd(16);u={u:un,name:name||un,role:'user',salt,hash:await pbk(pw,salt),disabled:false,perm:{pages:[],acts:[]},created:Date.now()};us.users.push(u)}
@@ -1463,7 +1470,7 @@ window.roomTypeAdd=async e=>{e.preventDefault();if(!canRoomRate())return warn('�
  rt.push({id:(rt.reduce((m,t)=>Math.max(m,+t.id||0),0))+1,name:name,price:chk.val});
  AUD('cfg','سعر غرفة',0,'إضافة نوع غرفة «'+name+'» بسعر '+num(chk.val)+' ج لليلة');
  save(s);render();toast('اتضاف نوع الغرفة')};
-/* 0.36.119: تعديل سعر نوع الغرفة من صفحة الأسعار والخدمات على طول (نفس التعريف اللي في الإعدادات) */
+/* 0.36.119: تعديل سعر نوع الغرفة من صفحة الأسعار والخدمات على طول (نفس التعريف الموجود في الإعدادات) */
 window.rtCc=(id,v)=>{if(!canRoomRate())return warn('تعديل أسعار الغرف صلاحية مدير','ليست لديك صلاحية');
  const s=store(),t=roomTypeOf(s,id);if(!t)return;
  t.cc=+v||0;AUD('cfg','سعر غرفة',t.id,'مركز تكلفة نوع «'+t.name+'» = '+ccName(s,t.cc));
@@ -1521,7 +1528,7 @@ window.roomTypeDel=async id=>{if(!canRoomRate())return warn('تعديل أسعا
 window.bedsBulkType=async()=>{if(!canRoomRate())return warn('تعديل أسعار الغرف صلاحية مدير','ليست لديك صلاحية');
  const s=store(),names=roomTypes(s).map(t=>t.name);
  if(!names.length)return warn('أضف نوع غرفة الأول','لا يوجد أنواع');
- const pick=await promptSel('نوع الغرفة لكل الأسرّة اللي بدون نوع',names,names[0]);if(pick===null)return;
+ const pick=await promptSel('نوع الغرفة لكل الأسرّة الذي بدون نوع',names,names[0]);if(pick===null)return;
  const t=roomTypes(s).find(x=>x.name===pick);if(!t)return;
  const miss=(s.beds||[]).filter(b=>!b.rtype||!roomTypeOf(s,b.rtype));
  if(!miss.length)return toast('كل الأسرّة ليها نوع بالفعل');
@@ -1616,7 +1623,7 @@ async function admApplyDischarge(s,a,iso){
   const _unp=(_per0||[]).filter(x=>(+x.nights||0)>0&&!(+x.price>0));
   if(_unp.length){a._dischBusy=0;
    return {blocked:true,msg:'الإقامة مالهاش سعر — حدد سعر الغرفة الأول ('+(String(_unp[0].type||'').trim()||String(bedName(s,a.bed)||'غرفة'))+') قبل تسجيل الخروج.'}}
-  /* 0.36.208: السرير اللي مالوش نوع/سعر بيرجّع فترات بصفر ليالي — فالخروج كان بيعدي بصفر جنيه */
+  /* 0.36.208: السرير الذي مالوش نوع/سعر بيرجّع فترات بصفر ليالي — فالخروج كان بيعدي بصفر جنيه */
   const _n0=r2((_per0||[]).reduce((t,x)=>t+(+x.nights||0),0));
   if((+st.nights||0)>0&&_n0<(+st.nights||0)-0.001){a._dischBusy=0;
    return {blocked:true,msg:'عدد الليالي ('+num(st.nights)+') مالوش فترات مسعّرة — السرير/الغرفة مالهمش سعر مسجل. سجّل سعر الغرفة الأول من شاشة الأسعار قبل الخروج.'}}}catch(e){}
@@ -1690,7 +1697,7 @@ function picker(k,title){
  const hits=q?s.patients.filter(x=>[x.name,x.phone,x.no].some(y=>String(y||'').toLowerCase().includes(q))).slice(0,8):[];
  let h='<div class=wlcm>'+esc(title)+'</div><div class=filters><input placeholder="🔍 ابحث باسم المريض أو التليفون أو رقم الملف" value="'+esc(PK[k].q)+'" oninput="pkSet(\''+k+'\',this.value)">'+(canAct('patientEdit')?'<button class="add sm" type=button onclick="qpStart(\'pk:'+k+'\')">➕ مريض جديد</button>':'')+'</div>';
  h+=q?(hits.length?hits.map(x=>'<div class=invrow onclick="pkPick(\''+k+'\','+x.id+')" style="cursor:pointer"><span class=no>'+esc(x.no)+'</span><span class=m><b>'+esc(x.name)+'</b><br><small dir=ltr>'+esc(demoPhone(x)||'')+'</small></span><button class="add sm">اختر</button></div>').join('')
-   :'<p class=hint>لا توجد مريض بالاسم ده.</p>'):'<p class=hint>أدخل اسم المريض.</p>';
+   :'<p class=hint>لا توجد مريض بالاسم هذا.</p>'):'<p class=hint>أدخل اسم المريض.</p>';
  if(qpOn==='pk:'+k)h+=qpForm();
  return h}
 function selPat(k){const s=store(),p=pat(s,PK[k].pid);
@@ -1754,7 +1761,7 @@ window.admSave=e=>{e.preventDefault();if(!canAct('admit'))return noPerm('admit')
  a.no=String(a.id);
  s.admissions.push(a);save(s);PK.adm.pid=0;admBed=0;go('adm-'+a.id);toast('اتنوم المريض')};
 
-/* 0.36.83: خروج على مسؤولية المدير لازم يبان في وش اللي بيفتح الملف */
+/* 0.36.83: خروج على مسؤولية المدير لازم يبان في وش الذي بيفتح الملف */
 function dischOverrideCard(s,a){
  const o=a&&a.dischargeOverride;if(!o)return '';
  return '<div class=panel style="border-color:#B42318;background:rgba(180,35,24,.07)">'
@@ -1935,7 +1942,7 @@ function VOrCatalog(s){
      +'<select onchange="orOpSet('+o.id+',\'hospMode\',this.value)"><option value=pct'+(o.hospMode!=='fixed'?' selected':'')+'>%</option><option value=fixed'+(o.hospMode==='fixed'?' selected':'')+'>ج</option></select></span></td>'
     +'<td data-l="الدكتور"><span class=orline><input type=number min=0 step=0.01 value="'+(+o.docVal||0)+'" onchange="orOpSet('+o.id+',\'docVal\',this.value)" style="max-width:90px">'
      +'<select onchange="orOpSet('+o.id+',\'docMode\',this.value)"><option value=pct'+(o.docMode!=='fixed'?' selected':'')+'>%</option><option value=fixed'+(o.docMode==='fixed'?' selected':'')+'>ج</option></select></span></td>'
-    +'<td data-l=""><button class=x onclick="orOpDel('+o.id+')">✕</button></td></tr>').join(''):'<tr><td colspan=5><small class=hint>لا يوجد عمليات في القسم ده.</small></td></tr>')
+    +'<td data-l=""><button class=x onclick="orOpDel('+o.id+')">✕</button></td></tr>').join(''):'<tr><td colspan=5><small class=hint>لا يوجد عمليات في القسم هذا.</small></td></tr>')
    +'</table>'
    +'<form class=inl onsubmit="orOpAdd(event,'+c.id+')"><input name=name placeholder="عملية جديدة في '+esc(c.name)+'" required>'
    +'<input name=price type=number min=0 step=0.01 placeholder="السعر" style="max-width:120px" required>'
@@ -2000,7 +2007,7 @@ function VOrDues(s){
  h+='<div class=sec><h3>🤝 أتعاب محصّلة خارج المستشفى</h3><p class=hint>عمليات الدكتور قبض أتعابها من المريض بنفسه — للعلم والتقرير بس، مش مستحقات على المستشفى.</p>'
   +(dirRows.length?'<table class="ptbl cards"><tr class=hrow><th>الدكتور</th><th>عدد العمليات</th><th>الأتعاب المحصّلة خارجيًا</th></tr>'
    +dirRows.map(x=>'<tr><td data-l="الدكتور"><b>'+esc(x.d.name)+'</b></td><td data-l="العمليات">'+x.q.count+'</td><td data-l="المبلغ">'+num(x.q.amt)+'</td></tr>').join('')+'</table>'
-   :'<p class=hint>لا يوجد عمليات بالطريقة دي لحد الآن.</p>')+'</div>';
+   :'<p class=hint>لا يوجد عمليات بالطريقة هذه لحد الآن.</p>')+'</div>';
  const pays=(s.docPays||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,30);
  if(pays.length){
   h+='<div class=sec><h3>آخر الصرفيات</h3><table class="ptbl cards"><tr class=hrow><th>التاريخ</th><th>الدكتور</th><th>المبلغ</th><th>بواسطة</th></tr>'
@@ -2009,12 +2016,12 @@ function VOrDues(s){
  }
  return h;
 }
-/* 0.36.176: تسويات الدكاترة — اللي الدكتور حصّله من المرضى وعليه للمستشفى */
+/* 0.36.176: تسويات الدكاترة — الذي الدكتور حصّله من المرضى وعليه للمستشفى */
 function VOrSettle(s){
  const docs=(s.doctors||[]).filter(d=>!d.deleted);
  const rows=docs.map(d=>({d:d,q:docSettleAcct(s,d.id),dues:docDues(s,d.id)})).filter(x=>x.q.count||x.q.paid);
  const totC=r2(rows.reduce((t,x)=>t+x.q.collected,0)),totP=r2(rows.reduce((t,x)=>t+x.q.paid,0));
- let h='<div class=sec><h3>🤝 تسويات الدكاترة</h3><p class=hint>للدكاترة اللي بيحصّلوا كل شيء من المريض: المستشفى ليها عندهم حصتها، وده حساب الاستلام.</p>'
+ let h='<div class=sec><h3>🤝 تسويات الدكاترة</h3><p class=hint>للدكاترة الذي بيحصّلوا كل شيء من المريض: المستشفى ليها عندهم حصتها، وده حساب الاستلام.</p>'
   +'<div class=cards><div class=card><small>حصّلوا من المرضى</small><b>'+num(totC)+'</b></div>'
   +'<div class=card><small>اتسلّم للمستشفى</small><b>'+num(totP)+'</b></div>'
   +'<div class=card><small>المتبقي على الدكاترة</small><b class="'+(totC-totP>0?'over':'')+'">'+num(r2(totC-totP))+'</b></div></div>';
@@ -2027,14 +2034,14 @@ function VOrSettle(s){
     +'<td data-l="">'+(rest>0?'<button class="add sm" onclick="orDocSettle('+x.d.id+')">💵 استلام من الدكتور</button> ':'')
       +(rest>0&&x.dues.due>0?'<button class="add sm grey" onclick="orDocSettle('+x.d.id+',\'offset\')">🔁 مقاصة</button> ':'')
       +'<button class="add sm grey" onclick="go(\'doc-acc-'+x.d.id+'\')">📄 كشف حساب</button></td></tr>'}).join('')+'</table>'
-  :'<p class=hint>لا يوجد دكاترة بالطريقة دي لحد الآن — الطريقة بتتظبط من شاشة الإعدادات ← الدكاترة أو من حجز العملية.</p>';
+  :'<p class=hint>لا يوجد دكاترة بالطريقة هذه لحد الآن — الطريقة بتتظبط من شاشة الإعدادات ← الدكاترة أو من حجز العملية.</p>';
  const last=(s.docSettles||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,20);
  if(last.length)h+='<div class=sec><h3>آخر التسويات</h3><table class="ptbl cards"><tr class=hrow><th>التاريخ</th><th>الدكتور</th><th>المبلغ</th><th>النوع</th><th>بواسطة</th></tr>'
   +last.map(z=>'<tr><td data-l="التاريخ">'+fdate(z.date)+'</td><td data-l="الدكتور">'+esc((((s.doctors||[]).find(d=>+d.id===+z.doc))||{}).name||'—')+'</td>'
    +'<td data-l="المبلغ">'+num(+z.amt||0)+'</td><td data-l="النوع">'+(z.kind==='offset'?'مقاصة من المستحقات':'نقدية')+'</td><td data-l="بواسطة">'+esc(z.by||'—')+'</td></tr>').join('')+'</table></div>';
  return h+'</div>';
 }
-/* 0.36.177: اسم الموظف على كل سند + توقيعاته (تلقائي من المستخدم اللي داخل) */
+/* 0.36.177: اسم الموظف على كل سند + توقيعاته (تلقائي من المستخدم الذي داخل) */
 function curName(){const u=curUser()||{};return String(u.name||u.u||u.username||'').trim()}
 function needName(){if(curName())return true;
  try{warn('لازم اسم الموظف يبقى مسجل قبل أي حركة مالية — سجّل الاسم من الإعدادات أو سجّل دخول باسمك.','اسم الموظف')}catch(e){}
@@ -2069,12 +2076,12 @@ window.orDocSettle=async function(doc,kind){
  if(!canAct('orManage')&&!isAdmin())return noPerm('orManage');
  if(!needName())return;
  const s=store(),q=docSettleAcct(s,doc),rest=r2(q.collected-q.paid);
- if(!(rest>0))return toast('لا يوجد مبلغ مطلوب من الدكتور ده');
+ if(!(rest>0))return toast('لا يوجد مبلغ مطلوب من الدكتور هذا');
  const isOff=kind==='offset';
  const dues=docDues(s,doc);
- if(isOff&&!(dues.due>0))return toast('لا يوجد مستحقات للدكتور ده تعمل بيها مقاصة');
+ if(isOff&&!(dues.due>0))return toast('لا يوجد مستحقات للدكتور هذا تعمل بيها مقاصة');
  const cap=isOff?Math.min(rest,dues.due):rest;
- const v=await prompt2((isOff?'المبلغ اللي هيتخصم من مستحقات الدكتور (المتاح '+num(cap)+' ج)':'المبلغ اللي هتستلمه من الدكتور (المتبقي عليه '+num(rest)+' ج)'),''+cap);
+ const v=await prompt2((isOff?'المبلغ الذي هيتخصم من مستحقات الدكتور (المتاح '+num(cap)+' ج)':'المبلغ الذي هتستلمه من الدكتور (المتبقي عليه '+num(rest)+' ج)'),''+cap);
  if(v===null)return;
  const amt=r2(+String(v).replace(/[^0-9.]/g,'')||0);
  if(!(amt>0))return warn('اكتب مبلغ أكبر من صفر','المبلغ');
@@ -2096,7 +2103,7 @@ window.orDocPay=async doc=>{
  if(!canAct('orManage')&&!isAdmin())return noPerm('orManage');
  if(!needName())return;
  const s=store(),q=docDues(s,doc);if(!(q.due>0))return toast('لا يوجد مستحق');
- const v=await prompt2('المبلغ اللي هيتصرف للدكتور (الباقي '+num(q.due)+' ج)',''+q.due);
+ const v=await prompt2('المبلغ الذي هيتصرف للدكتور (الباقي '+num(q.due)+' ج)',''+q.due);
  if(v===null)return;
  const amt=r2(+v||0);
  if(!(amt>0))return warn('اكتب مبلغ أكبر من صفر','المبلغ');
@@ -2150,17 +2157,17 @@ function VOrReports(s){
   +(_direct.length?'<table class="ptbl cards"><tr class=hrow><th>العملية</th><th>الدكتور</th><th>المبلغ</th></tr>'
    +_direct.map(x=>'<tr><td data-l="العملية"><small>'+esc(x.procedure||'')+' #'+esc(x.no)+'</small></td><td data-l="الدكتور"><small>'+esc(x.surgeon||'')+'</small></td><td data-l="المبلغ">'+num(+x.docPart||0)+'</td></tr>').join('')
    +'<tr><td data-l=""><b>الإجمالي</b></td><td></td><td><b>'+num(r2(_direct.reduce((t,x)=>t+(+x.docPart||0),0)))+'</b></td></tr></table>'
-   :'<p class=hint>لا يوجد عمليات بالطريقة دي في الفترة.</p>')+'</div>';
+   :'<p class=hint>لا يوجد عمليات بالطريقة هذه في الفترة.</p>')+'</div>';
  h+='<div class=sec><h3>💵 مين حصّل الفلوس ('+list.length+')</h3><table class="ptbl cards"><tr class=hrow><th>العملية</th><th>الدكتور</th><th>القيمة</th><th>المحصّل</th><th>المستشفى استلمت</th></tr>'
   +list.map(x=>{const m=orFeeMode(s,x);
     const docNm=String(x.surgeon||'—').replace(/^د\.\s*/,'');
     const by=m==='hospitalCollects'?'المستشفى':('د. '+docNm);
-    /* 0.36.177: اللي المستشفى استلمته فعليًا = الفاتورة المدفوعة للمريض في كل طريقة */
+    /* 0.36.177: الذي المستشفى استلمته فعليًا = الفاتورة المدفوعة للمريض في كل طريقة */
     const hospGot=m==='hospitalCollects'?r2(+x.price||0):(m==='doctorDirect'?r2(+x.hospPart||0):0);
     return '<tr><td data-l="العملية"><small>'+esc(x.procedure||'')+' #'+esc(x.no||x.id)+'</small></td>'
      +'<td data-l="الدكتور"><small>'+esc(docNm)+'</small></td><td data-l="القيمة">'+num(+x.price||0)+'</td>'
      +'<td data-l="المحصّل">'+esc(by)+'</td><td data-l="المستشفى استلمت">'+num(hospGot)+(m==='doctorCollectsAll'?' <small class=hint>(مستحق عليه)</small>':'')+'</td></tr>'}).join('')
-  +'</table><p class=hint>لو فيه خلاف على مين قبض، الجدول ده هو المرجع لكل عملية.</p></div>';
+  +'</table><p class=hint>لو فيه خلاف على مين قبض، الجدول هذا هو المرجع لكل عملية.</p></div>';
  h+='<div class="panel noprint"><button class="add sm" onclick="printOrReport()">'+ICO.printer+' طباعة A4</button></div>';
  return h;
 }
@@ -2183,7 +2190,7 @@ function VOrEdit(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===+id);
   +'<button class="add grey" type=button onclick="go(\'or-'+x.id+'\')">رجوع</button></div></form>'}
 window.orEditSave=async function(e,id){e.preventDefault();if(!canAct('orManage'))return noPerm('orManage');
  const s=store(),x=(s.surgeries||[]).find(y=>y.id===+id);if(!x)return;
- if(orLocked(s,x))return warn('مستحقات الدكتور عن العملية دي اتصرفت — اعكس الدفعة الأول قبل التعديل.','العملية مقفولة');
+ if(orLocked(s,x))return warn('مستحقات الدكتور عن العملية هذه اتصرفت — اعكس الدفعة الأول قبل التعديل.','العملية مقفولة');
  const f=Object.fromEntries(new FormData(e.target));
  const op=orOp(s,x.opId)||null,rt=op?orRate(s,+x.surgeonId||0,op.id):null;
  const listPrice=rt?rt.price:(+x.listPrice||0);
@@ -2214,7 +2221,7 @@ window.orEditSave=async function(e,id){e.preventDefault();if(!canAct('orManage')
  if(price!==oldPrice){
   x.price=price;x.listPrice=listPrice;
   const sp=orSplit(price,rt);x.hospPart=sp.hosp;x.docPart=sp.doc;
-  if(orFeeMode(s,x)==='doctorCollectsAll')x.hospDue=sp.hosp; /* 0.36.177: اللي على الدكتور يتحدث مع القيمة */
+  if(orFeeMode(s,x)==='doctorCollectsAll')x.hospDue=sp.hosp; /* 0.36.177: الذي على الدكتور يتحدث مع القيمة */
   if(adj.length)x.priceAdj=(x.priceAdj||[]).concat(adj);
  }
  const inv=x.inv?((s.invoices||[]).find(v=>+v.id===+x.inv)):null;
@@ -2470,7 +2477,7 @@ function docAccRows(s,doc,from,to){
 }
 /* ===== 0.36.217: كشف القسم =====
    إيراد القسم بيتحسب من خدمة بند الفاتورة (sid) — مش بمطابقة الأسماء.
-   البنود اللي ملهاش خدمة أو خدمتها من غير قسم بتظهر في سطر «غير مصنّف» بدل ما تتوزّع بالتخمين. */
+   البنود الذي ملهاش خدمة أو خدمتها من غير قسم بتظهر في سطر «غير مصنّف» بدل ما تتوزّع بالتخمين. */
 function deptRevRows(s,cc,from,to){
  const inR=d=>(!from||String(d||'')>=from)&&(!to||String(d||'')<=to);
  const svc=new Map();(s.services||[]).forEach(x=>{if(!x.deleted)svc.set(+x.id,x)});
@@ -2522,7 +2529,7 @@ function VDeptAccount(cc){
   h+='<div class=sec><h3>👩‍⚕️ تفصيل التخصصات (عيادات خارجية)</h3><table class="ptbl cards"><tr class=hrow><th>التخصص / العيادة</th><th>بنود</th><th>الإيراد</th><th>النسبة</th></tr>'
    +(rows.length?rows.map(x=>'<tr><td data-l="التخصص"><b>'+esc(x.cl.name)+'</b></td><td data-l="بنود">'+x.r.n+'</td>'
      +'<td data-l="الإيراد">'+num(x.r.amt)+'</td><td data-l="النسبة">'+(rev.total?Math.round(x.r.amt/rev.total*100):0)+'%</td></tr>').join('')
-    :'<tr><td colspan=4><small class=hint>لا يوجد إيراد مسجل على العيادات في الفترة دي.</small></td></tr>')+'</table></div>';
+    :'<tr><td colspan=4><small class=hint>لا يوجد إيراد مسجل على العيادات في الفترة هذه.</small></td></tr>')+'</table></div>';
  }
  h+='<div class=sec><h3>🧾 حركة الفترة</h3><table class="ptbl cards"><tr class=hrow><th>البيان</th><th>عدد</th><th>القيمة</th></tr>'
   +'<tr><td data-l="البيان">إيراد خدمات القسم</td><td data-l="عدد">'+rev.lines+'</td><td data-l="القيمة">'+num(rev.total)+'</td></tr>'
@@ -2562,7 +2569,7 @@ function VDocAccount(id){
  h+='<div class=quick noprint docaccf"><label class=fl>من<input type=date value="'+esc(f.from)+'" onchange="docAccSet(\'from\',this.value)"></label>'
   +'<label class=fl>إلى<input type=date value="'+esc(f.to)+'" onchange="docAccSet(\'to\',this.value)"></label>'
   +'<button class="add sm grey" onclick="docAccSet(\'from\',\'\');docAccSet(\'to\',\'\')">كل الفترات</button></div>';
- /* 0.36.217: كشف الدكتور لازم يوضّح الكشوف ونصيبه، والفرق بين اللي اتحصّل في المستشفى واللي اتحصّل برة */
+ /* 0.36.217: كشف الدكتور لازم يوضّح الكشوف ونصيبه، والفرق بين الذي اتحصّل في المستشفى واللي اتحصّل برة */
  const _pr=(docProdRows(s,+id,f.from,f.to)[0]||{count:0,total:0,docShare:0});
  const _dir=docDirect(s,+id);
  h+='<div class=cards><div class=card><small>كشوف العيادات في الفترة</small><b>'+_pr.count+'</b></div>'
@@ -2595,7 +2602,7 @@ function VDocAccount(id){
     +'<td data-l="القيمة">'+num(r.value)+'</td><td data-l="نصيبه">'+num(r.share)+'</td><td data-l="تحصيله">'+num(r.collected)+'</td>'
     +'<td data-l="مدين">'+num(r.debit)+'</td><td data-l="دائن">'+num(r.credit)+'</td>'
     +'<td data-l="الرصيد"><b>'+num(Math.abs(r.bal))+' '+(r.bal>=0?'له':'عليه')+'</b></td></tr>').join('')
-   :'<tr><td colspan=9><small class=hint>لا يوجد حركة في الفترة دي.</small></td></tr>')
+   :'<tr><td colspan=9><small class=hint>لا يوجد حركة في الفترة هذه.</small></td></tr>')
   +'</table></div>';
  return h;
 }
@@ -2628,7 +2635,7 @@ function VDocProd(){
   +(rows.length?rows.map(r=>'<tr><td data-l="الدكتور"><b>'+esc(r.d.name)+'</b></td><td data-l="النظام">'+esc(payModelTxt(r.d.payModel))+'</td>'
    +'<td data-l="كشوف">'+r.count+'</td><td data-l="إجمالي">'+num(r.total)+'</td><td data-l="نصيبه">'+num(r.docShare)+'</td>'
    +'<td data-l="المستشفى">'+num(r.hospShare)+'</td><td data-l=""><button class="add sm grey" onclick="go(\'doc-acc-'+r.d.id+'\')">📄 حساب</button></td></tr>').join('')
-   :'<tr><td colspan=7><small class=hint>لا يوجد كشوف في الفترة دي.</small></td></tr>')+'</table></div>';
+   :'<tr><td colspan=7><small class=hint>لا يوجد كشوف في الفترة هذه.</small></td></tr>')+'</table></div>';
  return h;
 }
 window.docProdSet=(k,v)=>{const f=window.__docProdF||{from:'',to:''};f[k]=String(v||'');window.__docProdF=f;render()};
@@ -2660,7 +2667,7 @@ function orDocs(s,want){
  const all=(s.doctors||[]).filter(d=>d&&!d.deleted&&d.name);
  const hit=all.filter(d=>{const sp=docSpecOf(d);return sp&&sp.indexOf(want)>=0});
  if(hit.length)return hit;
- /* 0.36.173: لا يوجد دكاترة بالتخصص ده = قائمة فاضية برسالة — ممنوع نعرض كل الدكاترة */
+ /* 0.36.173: لا يوجد دكاترة بالتخصص هذا = قائمة فاضية برسالة — ممنوع نعرض كل الدكاترة */
  return [];
 }
 /* 0.36.173: إضافة دكتور من شاشة العملية — الاسم والتليفون بس، والتخصص بيتحدد من الزرار */
@@ -2673,12 +2680,12 @@ window.orAddDoc=async(spec)=>{
  const mt=name.match(/[\d٠-٩][\d\s+٠-٩-]{5,}/);
  if(mt){phone=mt[0].trim();name=name.replace(mt[0],'').trim()}
  if(name.length<3)return warn('اكتب اسم الطبيب (٣ حروف على الأقل).','اسم الدكتور');
- if((s.doctors||[]).some(d=>d&&!d.deleted&&String(d.name).trim()===name))return warn('الاسم ده موجود بالفعل في الدكاترة.','اسم مكرر');
+ if((s.doctors||[]).some(d=>d&&!d.deleted&&String(d.name).trim()===name))return warn('الاسم هذا موجود بالفعل في الدكاترة.','اسم مكرر');
  const d={id:nid(s,'doctors'),name:name,clinic:0,spec:spec,deleted:false,created:Date.now()};
  if(phone)d.phone=phone;
  s.doctors.push(d);
  save(s);
- /* 0.36.173: ممنوع render كامل — كان بيمسح اللي المستخدم كتبه في الفورم. بنضيف الخيار في القايمة بس */
+ /* 0.36.173: ممنوع render كامل — كان بيمسح الذي المستخدم كتبه في الفورم. بنضيف الخيار في القايمة بس */
  try{
   const sel=document.querySelector(spec==='تخدير'?'select[name=anesth]':'select[name=surgeon]');
   if(sel){
@@ -2707,7 +2714,7 @@ function VOrForm(){const s=store();
  h+='<form class=fcard onsubmit="orSave(event)"><h3>بيانات العملية</h3>'
  +'<label>القسم<select name=cat onchange="orCatPick(this.value)">'+cats.map(c=>'<option value="'+c.id+'"'+(+c.id===+cat0?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label>'
  +'<label>العملية<select name=op required onchange="orOpPick(this.value)">'
-  +(ops.length?ops.map(o=>'<option value="'+o.id+'"'+(+o.id===+op0?' selected':'')+'>'+esc(o.name)+' — '+num(o.price)+' ج</option>').join(''):'<option value="">لا يوجد عمليات في القسم ده</option>')
+  +(ops.length?ops.map(o=>'<option value="'+o.id+'"'+(+o.id===+op0?' selected':'')+'>'+esc(o.name)+' — '+num(o.price)+' ج</option>').join(''):'<option value="">لا يوجد عمليات في القسم هذا</option>')
   +'</select></label>'
  +'<label>الجراح<span class=orline><select name=surgeon required onchange="orOpPick(document.querySelector(\'[name=op]\').value)">'
   +(surg.length?('<option value="">— اختر الجراح —</option>'+surg.map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join('')):'<option value="">لا يوجد جراحين مسجلين</option>')+'</select>'
@@ -2733,7 +2740,7 @@ window.orCatPick=cat=>{
  const s=store();window.orFormCat=+cat;window.orFormOp=0;
  const ops=orOpsOf(s,cat),sel=document.querySelector('select[name=op]');
  if(!sel)return;
- sel.innerHTML=ops.length?ops.map(o=>'<option value="'+o.id+'">'+esc(o.name)+' — '+num(o.price)+' ج</option>').join(''):'<option value="">لا يوجد عمليات في القسم ده</option>';
+ sel.innerHTML=ops.length?ops.map(o=>'<option value="'+o.id+'">'+esc(o.name)+' — '+num(o.price)+' ج</option>').join(''):'<option value="">لا يوجد عمليات في القسم هذا</option>';
  window.orFormOp=ops.length?+ops[0].id:0;
  const pr=document.querySelector('input[name=price]');
  if(pr&&ops.length){const r0=orRate(s,0,ops[0].id);pr.value=(r0?r0.price:0)}
@@ -2769,7 +2776,7 @@ function orSplitShow(){
   +'<span>الفاتورة على المريض: <b>'+num(fm==='hospitalCollects'?price:(fm==='doctorDirect'?sp.hosp:0))+' ج</b></span></div>'
   +(fm==='doctorDirect'?'<small class=hint>أتعاب الدكتور '+num(sp.doc)+' ج بتتحصّل <b>خارج المستشفى</b> — مش في الفاتورة ولا في المستحقات.</small>':'')
   +(fm==='doctorCollectsAll'?'<small class=hint>الدكتور بيحصّل <b>'+num(price)+' ج</b> من المريض، وعليه للمستشفى <b>'+num(sp.hosp)+' ج</b> — بتظهر في «تسويات الدكاترة».</small>':'')
-  +(rate&&rate.custom?'<small class=hint>سعر خاص للدكتور ده (مش سعر القائمة)</small>':'');
+  +(rate&&rate.custom?'<small class=hint>سعر خاص للدكتور هذا (مش سعر القائمة)</small>':'');
 }
 window.orSave=async e=>{e.preventDefault();if(!canAct('orBook'))return noPerm('orBook');
  const s=store(),f=Object.fromEntries(new FormData(e.target));
@@ -2847,7 +2854,8 @@ function VOrders(){const s=store(),_role=((curUser()||{}).role||'');
  const shown=fl==='all'?list:list.filter(o=>o.status===fl);
  h+=shown.length?'<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المريض</th><th>النوع</th><th>الفحوصات</th><th>الحالة</th><th></th></tr>'
   +shown.slice(0,80).map(o=>{const p=pat(s,o.patient);
-   const quick=(o.status==='requested'?'<button class="add sm" onclick="orderDone('+o.id+')">تم</button> ':'')
+   const _canDo=canAct('labResult')||canAct('orderAdd');
+   const quick=(!(_canDo)&&!isAdmin())?'':(o.status==='requested'?'<button class="add sm" onclick="orderDone('+o.id+')">تم</button> ':'')
     +(o.status==='ready'?'<button class="add sm" onclick="orderClose('+o.id+')">إغلاق</button> ':'')
     +((o.status!=='closed'&&o.status!=='canceled')?'<button class="add sm grey" onclick="orderCancel('+o.id+')">إلغاء</button> ':'');
    return '<tr><td>'+esc(o.no)+(o.prio==='urgent'?' <b style="color:#B42318">عاجل</b>':'')+'</td><td>'+fdate(o.date)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td>'
@@ -2902,7 +2910,7 @@ window.orderSave=e=>{e.preventDefault();if(!canAct('orderAdd'))return noPerm('or
 function VOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
  if(!o)return '<p class=hint>الطلب غير موجود. <a href="#" onclick="go(\'orders\');return false">رجوع</a></p>';
  const _r=((curUser()||{}).role||'');
- if((_r==='radiology'&&String(o.kind||'')!=='rad')||(_r==='lab'&&String(o.kind||'')!=='lab'))return noPermScreen('orders');
+ if((_r==='radiology'&&String(o.kind||'')!=='rad')||(_r==='lab'&&String(o.kind||'')!=='lab'))return noPermScreen(String(o.kind||'')==='rad'?'rad':'lab');
  const p=pat(s,o.patient),tot=(o.items||[]).reduce((t,i)=>t+(+i.price||0),0);
  /* 0.36.234: فني القسم (معمل/أشعة) يسجّل نتيجته بصلاحية labResult حتى لو ماعندوش إنشاء طلب */
  const can=canAct('orderAdd')||canAct('labResult');
@@ -3033,7 +3041,7 @@ function VDeptBeds(s){
   +'<p class=hint>أنواع الغرف وأسعارها بتتعرف في مكان واحد: <b>الإعدادات ← الأسعار والخدمات ← أنواع الغرف وأسعارها</b>. من هنا بتحدد نوع كل سرير بس.</p>'
   +roomTypes(s).map(t=>'<div class=invrow><span class=no>'+esc(t.name)+'</span><span class=m><small>'+num(t.price)+' ج / ليلة · '+((s.beds||[]).filter(b=>+b.rtype===+t.id).length)+' سرير</small></span></div>').join('')
   +(canRoomRate()?'<div class=fbtns style="margin-top:8px"><button class="add sm" onclick="go(\'settings-price\')">💵 افتح صفحة الأسعار</button>'
-    +'<button class="add sm grey" onclick="bedsBulkType()">ضبط نوع لكل الأسرّة اللي بدون نوع</button></div>':'')
+    +'<button class="add sm grey" onclick="bedsBulkType()">ضبط نوع لكل الأسرّة الذي بدون نوع</button></div>':'')
   +'</div>';
  h+='<h3>🔪 غرف العمليات</h3><div class=panel>'
  +((s.ors||[]).length?(s.ors||[]).map(r=>'<div class=invrow><span class=no>'+esc(r.name)+'</span><span class=m></span><button class="x" onclick="orRoomDel('+r.id+')">✕</button></div>').join(''):'<p class=hint>لا توجد غرف مسجلة.</p>')
@@ -3137,7 +3145,7 @@ function VMaterials(){const s=store();
   h+='</div></div>';
  }
  }
- /* 0.36.179: بلوك الموردين اتشال من تحت شاشة الأصناف — الموردين بقوا تبويب مستقل فوق في المخازن والحسابات */
+ /* 0.36.179: بلوك الموردين اتشال من تحت شاشة الأصناف — الموردين أصبحوا تبويب مستقل فوق في المخازن والحسابات */
  return h}
 window.matTab=t=>{window.__matTab=t;render()};
 /* تاب الجرد والتسويات جوه صفحة المشتريات */
@@ -3307,7 +3315,7 @@ window.apprSetLimit=v=>{const s=store();if(!isAdmin())return toast('ليست ل�
  const _old=apprCfg(s).refundLimit,_new=Math.max(0,+v||0);
  s.cfg.appr.refundLimit=_new;
  AUD('cfg','صلاحيات الاعتماد',0,'حد الرد النقدي بدون اعتماد — من '+num(_old)+' إلى '+num(_new)+' ج');
- save(s);render();toast('حد الرد النقدي بقى '+num(_new)+' ج')};
+ save(s);render();toast('حد الرد النقدي أصبح '+num(_new)+' ج')};
 window.apprSet=(k,v)=>{const s=store();if(!isAdmin())return toast('ليست لديك صلاحية');
  if(!s.cfg.appr)s.cfg.appr={};
  const lbl={purchApprove:'المسؤول عن المشتريات يعتمد أوامر الشراء',purchPick:'المسؤول عن المشتريات يختار العرض الفائز',finApprove:'المدير المالي يعتمد أوامر الشراء',selfApprove:'السماح للمسؤول بالاعتماد حتى لأوامره هو'};
@@ -3345,7 +3353,7 @@ function VPoRecv(id){const s=store(),o=(s.purchases||[]).find(x=>x.id===id);
  const open=(o.items||[]).filter(it=>poRemainQty(s,o,it)>0);
  let h='<div class="crumb noprint"><a href="#" onclick="go(\'po-'+o.id+'\');return false">← أمر '+esc(o.no)+'</a></div>'
   +'<div class=panel><h3>📥 استلام أمر شراء '+esc(o.no)+' — '+esc(supName(s,o.supplier)||'—')+'</h3>'
-  +'<p class=hint>اكتب الكمية المستلمة في كل سطر. اللي مش وصل سيبها فاضية ويفضل الأمر مفتوح للاستلام الجاي.</p>'
+  +'<p class=hint>اكتب الكمية المستلمة في كل سطر. غير المستلم اتركه فارغًا ويظل أمر الشراء مفتوحًا للاستلام التالي.</p>'
   +'<form onsubmit="poRecvSave(event,'+o.id+')">';
  h+='<table class=ptbl><tr><th>الصنف</th><th>المطلوب</th><th>اتستلم قبل كذلك</th><th>الباقي</th><th>السعر</th><th>الكمية المستلمة الآن</th></tr>'
   +open.map(it=>'<tr><td><b>'+esc(it.name)+'</b></td><td>'+num(it.qty)+'</td><td>'+num(poRecvQty(s,o.id,it.item))+'</td>'
@@ -3435,7 +3443,7 @@ window.issueSave=async e=>{e.preventDefault();if(!canAct('issueDept'))return noP
  /* 0.36.51: ممنوع الصرف بأكثر من الرصيد — إلا مدير بسباب مسجّل (الرصيد السالب بيكسر تكلفة المخزون والميزانية) */
  const short=lines.filter(l=>stockQty(s,l.item)<l.qty);
  if(short.length){const names=short.map(l=>(item(s,l.item)||{}).name+' (المتاح '+num(stockQty(s,l.item))+')').join('، ');
-  if(!isAdmin())return warn('الرصيد مش كفاية في: '+names+' — سجّل استلام المشتريات الأول أو اعمل جرد معتمد يصحّح الرصيد، وبعدها اصرف.','رصيد غير كافٍ');
+  if(!isAdmin())return warn('الرصيد غير كافٍ في: '+names+' — سجّل استلام المشتريات الأول أو اعمل جرد معتمد يصحّح الرصيد، وبعدها اصرف.','رصيد غير كافٍ');
   const why=await prompt2('صرف بأكثر من الرصيد في: '+names+' — اكتب سبب الاستثناء (هيتسجل في سجل النشاط)','');
   if(why===null)return;
   if(!String(why).trim())return warn('لازم سبب للاستثناء','السبب');
@@ -3722,7 +3730,7 @@ window.payRow=(pid,emp,k,v)=>{const s=store(),p=(s.payrolls||[]).find(x=>+x.id==
  else if(k==='lateDed')r.lateDed=r2(val);
  else if(k==='extra')r.extra=r2(val);
  else if(k==='ded')r.ded=r2(val);
- if(payNet(r)<=0){r.other=(+r.other||0);warn('صافي '+r.name+' بقى '+num(payNet(r))+' ج — لازم يبقى أكبر من صفر','صافي غير صحيح')}
+ if(payNet(r)<=0){r.other=(+r.other||0);warn('صافي '+r.name+' أصبح '+num(payNet(r))+' ج — لازم يبقى أكبر من صفر','صافي غير صحيح')}
  save(s);render()};
 window.payLock=async(id,unlock)=>{if(!canAct('payrollRun'))return noPerm('payrollRun');
  const s=store(),p=(s.payrolls||[]).find(x=>+x.id===+id);if(!p)return;
@@ -3877,7 +3885,7 @@ async function bkUnseal(p){
  if(!bkHasCrypto()){warn('فتح النسخة المشفّرة يحتاج البرنامج يفتح من https أو localhost أو من نسخة الديسكتوب.','النسخة المشفّرة');return null}
  let raw=null;const lk=bkKeyLocal();if(lk)raw=await bkDecrypt(lk,p);
  if(!raw){
-  const inp=await prompt2('النسخة دي مشفّرة. اكتب كود الاسترجاع أو كلمة سر البرنامج.','');
+  const inp=await prompt2('النسخة هذه مشفّرة. اكتب كود الاسترجاع أو كلمة سر البرنامج.','');
   if(inp===null)return null;
   const t=String(inp).trim(),asCode=bkDec(t);
   if(asCode&&asCode.length>=16)raw=await bkDecrypt(asCode.length>32?asCode.slice(0,32):asCode,p);
@@ -3920,7 +3928,7 @@ window.bkSetup=async()=>{
  await bkSetPass(p1);
  const w=await bkPwWrap(key,p1);localStorage.setItem(BKW,JSON.stringify(w));
  render();
- return warn('كود الاسترجاع الخاص بك (اكتبه على ورق واحفظه بره الجهاز):\n\n'+bkFmt(code)+'\n\nالكود ده بديل كلمة السر في فتح أي نسخة احتياطية على أي جهاز. لو الجهاز باظ والكود ضاع، النسخ ما تتفتحش.','كود الاسترجاع')};
+ return warn('كود الاسترجاع الخاص بك (اكتبه على ورق واحفظه بره الجهاز):\n\n'+bkFmt(code)+'\n\nالكود هذا بديل كلمة السر في فتح أي نسخة احتياطية على أي جهاز. لو الجهاز باظ والكود ضاع، النسخ ما تتفتحش.','كود الاسترجاع')};
 window.bkShowCode=async()=>{
  if(!bkSetUp())return warn('لا يوجد إعداد للنسخة المشفّرة بعد.','النسخة المشفّرة');
  const pw=await promptPass('كلمة سر البرنامج');
@@ -3961,10 +3969,10 @@ async function cashOutGuard(s,amt,what,method){
  const have=r2(cashOnHand(s));
  if(v<=have+0.001)return true;
  const ok=await ask('الصرف المطلوب <b>'+num(v)+' ج</b> والرصيد النقدي في الخزينة <b>'+num(have)+' ج</b> بس.<br>'
-  +'العملية دي هتخلي رصيد الخزينة بالسالب ('+num(r2(have-v))+' ج).<br>لازم تأكيد صريح من المدير، وبتتسجل باسمك في سجل التدقيق.',
+  +'العملية هذه هتخلي رصيد الخزينة بالسالب ('+num(r2(have-v))+' ج).<br>لازم تأكيد صريح من المدير، وبتتسجل باسمك في سجل التدقيق.',
   (what||'صرف')+' أكبر من رصيد الخزينة','أكّد الصرف على مسؤوليتي');
  if(ok===true){
-  /* 0.36.208: التأكيد مش كفاية — لازم صلاحية اعتماد المصروف أو دور مدير، وإلا العملية ممنوعة وبتتسجل */
+  /* 0.36.208: التأكيد غير كافٍ — لازم صلاحية اعتماد المصروف أو دور مدير، وإلا العملية ممنوعة وبتتسجل */
   const _u=(typeof curUser==='function'?curUser():null)||{};
   const _ok=((typeof canAct==='function')&&canAct('expApprove'))||['admin','dev','owner','manager'].indexOf(String(_u.role||''))>=0;
   if(!_ok){
@@ -3973,7 +3981,7 @@ async function cashOutGuard(s,amt,what,method){
    return false}
   AUD('cashOver','صرف فوق رصيد الخزينة',0,(what||'صرف')+' — '+num(v)+' ج والرصيد '+num(have)+' ج — تأكيد من '+(_u.name||_u.u||'مدير'));
   return true}
- warn('اتلغى الصرف — رصيد الخزينة '+num(have)+' ج مش كفاية لـ'+num(v)+' ج','رصيد الخزينة');
+ warn('اتلغى الصرف — رصيد الخزينة '+num(have)+' ج غير كافٍ لـ'+num(v)+' ج','رصيد الخزينة');
  return false}
 /* 0.36.209: مراقب الاتصال بالسيرفر — 14 جهاز: لو السيرفر قام من ريستارت، الصفحة ترجع لوحدها */
 window.nhConnWatch=function(){
@@ -4013,7 +4021,7 @@ window.bkRestorePre=async()=>{
  if(!d||typeof d!=='object')return warn('نسخة الأمان تالفة — بياناتك زي ما هي.','نسخة الأمان');
  const at=+p.at||0,when=at?new Date(at).toLocaleString('ar-EG'):'—';
  const cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';
- const ok=await ask('هترجّع نسخة الأمان اللي اتاخدت قبل آخر استرجاع ('+when+').<br>المحتوى: '+cnt+'<br><br><b>كل البيانات الحالية هتتبدل بالنسخة دي.</b> متأكد؟','رجوع من نسخة الأمان','أيوه، ارجّع النسخة');
+ const ok=await ask('هترجّع نسخة الأمان الذي اتاخدت قبل آخر استرجاع ('+when+').<br>المحتوى: '+cnt+'<br><br><b>كل البيانات الحالية هتتبدل بالنسخة هذه.</b> متأكد؟','رجوع من نسخة الأمان','أيوه، ارجّع النسخة');
  if(ok!==true)return;
  const cur={at:Date.now(),v1:localStorage.getItem('nahhas.v1.demo')||'',users:localStorage.getItem('nahhas.users.demo')||'',ver:APP_VER};
  const _prev=localStorage.getItem('nahhas.v1.demo')||'';
@@ -4026,7 +4034,7 @@ window.bkRestorePre=async()=>{
  try{localStorage.setItem('nahhas.preRestore',JSON.stringify(cur));localStorage.setItem('nahhas.preRestoreAt',String(cur.at))}catch(e){}
  localStorage.setItem(BKAT,String(Date.now()));
  save(store());
- warn('تم الرجوع لنسخة الأمان ✅<br><br>النسخة اللي كانت على الجهاز اتسجلت كنسخة أمان جديدة، فتقدر ترجع عنها.<br><b>سجّل الدخول مرة أخرى بكلمة السر</b>.','رجوع من نسخة الأمان');
+ warn('تم الرجوع لنسخة الأمان ✅<br><br>النسخة الذي كانت على الجهاز اتسجلت كنسخة أمان جديدة، فتقدر ترجع عنها.<br><b>سجّل الدخول مرة أخرى بكلمة السر</b>.','رجوع من نسخة الأمان');
  try{setTimeout(()=>{try{location.reload()}catch(e){}},1500)}catch(e){}};
 window.backupNow=async()=>{
  if(!bkHasCrypto())return warn('التشفير يحتاج البرنامج يفتح من https أو localhost أو من نسخة الديسكتوب. النسخة غير المشفّرة اتلغت لحماية بيانات المرضى.','النسخة المشفّرة');
@@ -4082,9 +4090,9 @@ window.backupRestore=async ev=>{
      setTimeout(()=>{try{location.reload()}catch(e){}},1200);return true}
    catch(e){
     if(e.needKey&&!key){
-      const ok=await ask('النسخة دي مشفرة ومفتاح السيرفر لا يفتحها (أي أنها من جهاز أو تنصيب آخر).\n\nعندك مفتاح استرجاع؟','فتح النسخة','عندي مفتاح');
+      const ok=await ask('النسخة هذه مشفرة ومفتاح السيرفر لا يفتحها (أي أنها من جهاز أو تنصيب آخر).\n\nعندك مفتاح استرجاع؟','فتح النسخة','عندي مفتاح');
       if(!ok){clear();return true}
-      const k=await prompt2('الصق مفتاح الاسترجاع (اللي تم حفظ في صفحة GAMA)','');
+      const k=await prompt2('الصق مفتاح الاسترجاع (الذي تم حفظ في صفحة GAMA)','');
       if(k===null){clear();return true}
       return await go2(String(k).trim());
     }
@@ -4098,7 +4106,7 @@ window.backupRestore=async ev=>{
   const u=await bkUnseal(p);if(!u){clear();return}
   p=u;
  }else{
-  const okp=await ask('ملف النسخة الاحتياطية ده **مش مشفّر** — أي حد يلاقيه (فلاشة/إيميل) يقدر يقرا بيانات المرضى.\n\n(ده عن ملف النسخة بس. قاعدة البيانات على جهاز السيرفر nahhas.db مش مشفّرة في كل الإصدارات — التشفير بيتظبط على ملفات النسخ.)\n\nهرجعها زي ما هي، وبعد كذلك اعمل نسخة مشفّرة.','ملف النسخة غير مشفّر','كمّل');
+  const okp=await ask('ملف النسخة الاحتياطية هذا **مش مشفّر** — أي حد يلاقيه (فلاشة/إيميل) يقدر يقرا بيانات المرضى.\n\n(هذا عن ملف النسخة بس. قاعدة البيانات على جهاز السيرفر nahhas.db مش مشفّرة في كل الإصدارات — التشفير بيتظبط على ملفات النسخ.)\n\nهرجعها زي ما هي، وبعد كذلك اعمل نسخة مشفّرة.','ملف النسخة غير مشفّر','كمّل');
   if(!okp){clear();return}
  }
  /* 0.36.167: تحقق كامل من سلامة النسخة قبل أي لمس للبيانات */
@@ -4107,7 +4115,7 @@ window.backupRestore=async ev=>{
  const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';
  const sz=(f.size>=1048576?Math.round(f.size/1048576*10)/10+' م.ب':Math.round(f.size/1024)+' ك.ب');
  const when=(p.at?new Date(p.at).toLocaleString('ar-EG'):'—');
- const ok=await ask('النسخة: '+String(p.ver||'؟')+'\nتاريخ النسخة: '+when+'\nحجم الملف: '+sz+'\nالمحتوى: '+cnt+'\n\nكل البيانات اللي على الجهاز الآن هتتبدل بالنسخة دي. تأكد إنك متأكد.','استرجاع نسخة؟','أيوه، استرجع');
+ const ok=await ask('النسخة: '+String(p.ver||'؟')+'\nتاريخ النسخة: '+when+'\nحجم الملف: '+sz+'\nالمحتوى: '+cnt+'\n\nكل البيانات الذي على الجهاز الآن هتتبدل بالنسخة هذه. تأكد إنك متأكد.','استرجاع نسخة؟','أيوه، استرجع');
  clear();
  if(!ok)return;
  /* 0.36.168: نسخة أمان حقيقية قبل الاسترجاع — مكتوبة ومؤكدة قبل أي تبديل */
@@ -4139,8 +4147,8 @@ function VBkup(){const at=bkLast();
  +'<label class="add grey" style="cursor:pointer;display:inline-block">⬆ رجّع من نسخة<input type=file accept=".nhbak,.json,application/json,application/octet-stream" onchange="backupRestore(event)" style="display:none"></label></div>'
  +'<div class="fbtns" style="margin-top:6px">'+(up?'<button class="add sm grey" onclick="bkShowCode()">اعرض كود الاسترجاع</button><button class="add sm grey" onclick="bkChangePass()">غيّر كلمة السر</button>':'')+'</div>'
  +'<p class=hint>«رجّع من نسخة» بيبدّل كل البيانات الحالية — خذ نسخة أولًا إن لم تكن متأكدًا. لو الكود أو الكلمة ضاعوا، النسخة المشفّرة ما تتفتحش، وده مقصود.</p>'
- +'<p class=hint>التشفير بيحمي الملف نفسه (الفلاشة أو الإيميل) — لا يحمي الجهاز من اللي قاعد عليه.</p>'
- +((typeof isAdmin==='function'&&isAdmin())?'<p class=hint><b>للدقة:</b> «قاعدة البيانات» اللي شغالة على جهاز السيرفر (ملف <span dir=ltr>data\\nahhas.db</span>) مش مشفّرة — حمايتها إن الجهاز نفسه مقفول ومحدش بيقعد عليه. اللي بيتشفّر هو «ملف النسخة الاحتياطية» اللي بتطلعه على فلاشة أو إيميل.</p>':'<p class=hint><b>للدقة:</b> قاعدة البيانات اللي شغالة على جهاز السيرفر مش مشفّرة — حمايتها إن الجهاز نفسه مقفول. اللي بيتشفّر هو «ملف النسخة الاحتياطية».</p>')}
+ +'<p class=hint>التشفير بيحمي الملف نفسه (الفلاشة أو الإيميل) — لا يحمي الجهاز من الذي قاعد عليه.</p>'
+ +((typeof isAdmin==='function'&&isAdmin())?'<p class=hint><b>للدقة:</b> «قاعدة البيانات» الذي شغالة على جهاز السيرفر (ملف <span dir=ltr>data\\nahhas.db</span>) مش مشفّرة — حمايتها إن الجهاز نفسه مقفول ومحدش بيقعد عليه. الذي بيتشفّر هو «ملف النسخة الاحتياطية» الذي بتطلعه على فلاشة أو إيميل.</p>':'<p class=hint><b>للدقة:</b> قاعدة البيانات الذي شغالة على جهاز السيرفر مش مشفّرة — حمايتها إن الجهاز نفسه مقفول. الذي بيتشفّر هو «ملف النسخة الاحتياطية».</p>')}
 /* 0.201: بدل رسالة «النسخة على فلاشة» — قصة الحماية الحقيقية: نسخ تلقائي على السيرفر + سجل تعديلات + صلاحيات */
 function VTodayProtect(){const s=store();
  const at=bkLast();
@@ -4167,7 +4175,7 @@ function VRepStock(s,m){
  h+=keys.length?'<table class=ptbl><tr><th>القسم</th><th>الكمية</th><th>القيمة (بسعر الشراء)</th></tr>'
   +keys.map(k=>'<tr><td><b>'+esc(deptName(s,k)||'—')+'</b></td><td>'+num(rows[k].qty)+'</td><td>'+num(rows[k].val)+'</td></tr>').join('')
   +'<tr><td><b>الإجمالي</b></td><td><b>'+num(keys.reduce((t,k)=>t+rows[k].qty,0))+'</b></td><td><b>'+num(keys.reduce((t,k)=>t+rows[k].val,0))+' ج</b></td></tr></table>'
-  :'<p class=hint>لا توجد صرف أقسام الشهر ده.</p>';
+  :'<p class=hint>لا توجد صرف أقسام الشهر هذا.</p>';
  h+='</div>';
  return h}
 const poRecvsOf=(s,poId)=>(s.poRecvs||[]).filter(r=>+r.po===+poId);
@@ -4184,7 +4192,7 @@ function supDocs(s,id){
  const inv=(s.purInv||[]).filter(v=>!v.canceled&&!v.deleted&&+v.supplier===+id);
  const withInv={};inv.forEach(v=>{if(+v.poId)withInv[+v.poId]=1});
  /* 0.36.207: رصيد المورد = المستلم فعلًا فقط (نفس أساس الدفتر).
-    أوامر الشراء اللي لسه ما اتستلمتش تظهر منفصلة كالتزام متوقع، مش داخل الرصيد. */
+    أوامر الشراء الذي لم اتستلمتش تظهر منفصلة كالتزام متوقع، مش داخل الرصيد. */
  (s.purchases||[]).filter(p=>+p.supplier===+id&&(p.status==='received'||p.status==='partial'))
   .forEach(p=>out.push({kind:'po',id:+p.id,date:String(p.dateRecv||p.date||''),amt:r2(poRecvVal(s,p)),label:'استلام أمر '+p.no,pending:true}));
  inv.filter(v=>!v.poId).forEach(v=>out.push({kind:'inv',id:+v.id,date:String(v.date||''),amt:r2(+v.total||0),
@@ -4384,7 +4392,7 @@ function VPurInv(id){const s=store(),v=(s.purInv||[]).find(x=>+x.id===+id);
   +(v.lines||[]).map(l=>'<tr><td>'+esc(l.name)+'</td><td>'+num(l.qty)+'</td><td>'+num(l.buy)+'</td><td>'+num(l.sell)+'</td>'
    +'<td>'+(+l.sellDisc?num(l.sellDisc)+'%':'—')+'</td><td><b>'+num(l.sellNet)+'</b></td><td>'+num(l.net)+'</td></tr>').join('')
   +'</table><div class=invsum><div class=grand><span>إجمالي الفاتورة</span><b>'+num(v.total)+' جنيه</b></div></div>'
-  +'<p class=hint>'+(v.stockIn?'✅ الحركة اتسجلت على المخزون من الفاتورة دي.':'ℹ️ البضاعة كانت اتستلمت على أمر شراء — لا يوجد حركة مخزون مكررة.')+'</p></div>';
+  +'<p class=hint>'+(v.stockIn?'✅ الحركة اتسجلت على المخزون من الفاتورة هذه.':'ℹ️ البضاعة كانت اتستلمت على أمر شراء — لا يوجد حركة مخزون مكررة.')+'</p></div>';
  h+='<div class="panel noprint"><button class="add sm" onclick="printPurInv('+v.id+')">'+ICO.printer+' طباعة A4</button> '
   +'<button class="add sm grey" onclick="go(\'materials\')">رجوع</button></div>';
  return h}
@@ -4400,7 +4408,7 @@ window.printPurInv=id=>{const s=store(),v=(s.purInv||[]).find(x=>+x.id===+id);if
   body:PRINT.tbl([{t:'م',w:'8%'},{t:'الصنف',w:'46%'},{t:'الكمية',w:'14%'},{t:'سعر الشراء',w:'16%'},{t:'الإجمالي (ج)',w:'16%'}],rows),
   totals:[{k:'إجمالي البنود',v:purSub(v)}].concat((+v.discPct>0)?[{k:'خصم الفاتورة '+num(v.discPct)+'%',v:-r2(purSub(v)-(+v.total||0))}]:[])
    .concat([{k:'إجمالي الفاتورة',v:v.total,grand:true}]),
-  note:'الأسعار بالجنيه المصري. البضاعة اتسجلت على المخزن بحركة مرجعها رقم الفاتورة دي.',
+  note:'الأسعار بالجنيه المصري. البضاعة اتسجلت على المخزن بحركة مرجعها رقم الفاتورة هذه.',
   signs:moneySigns('الموظف المستلم',['أمين المخزن: (توقيع)','المدير المالي: (توقيع)'])});
  accPrint(html,'فاتورة شراء '+v.no)};
 window.itemPriceHist=id=>{const s=store(),it=(s.items||[]).find(x=>+x.id===+id);if(!it)return;
@@ -4411,7 +4419,7 @@ window.itemPriceHist=id=>{const s=store(),it=(s.items||[]).find(x=>+x.id===+id);
  const html=PRINT.doc({title:'تاريخ أسعار الصنف',sub:it.name,
   meta:['الوحدة : '+(it.unit||'—'),'الرصيد الحالي : '+num(stockQty(s,id)),'آخر سعر شراء : '+num(it.lastBuy||it.buy||0),'سعر البيع الحالي : '+num(it.sell||0)],
   body:'<div class=doc-sub style="margin:8px 0 6px">أسعار من فواتير الشراء</div>'
-   +(rows.length?PRINT.tbl([{t:'التاريخ',w:'22%'},{t:'المورد',w:'38%'},{t:'سعر الشراء',w:'20%'},{t:'سعر البيع',w:'20%'}],rows):'<p class=hint>لا يوجد فواتير شراء مسجلة للصنف ده.</p>')
+   +(rows.length?PRINT.tbl([{t:'التاريخ',w:'22%'},{t:'المورد',w:'38%'},{t:'سعر الشراء',w:'20%'},{t:'سعر البيع',w:'20%'}],rows):'<p class=hint>لا يوجد فواتير شراء مسجلة للصنف هذا.</p>')
    +'<div class=doc-sub style="margin:12px 0 6px">آخر حركات الوارد بأسعارها</div>'
    +(moves.length?PRINT.tbl([{t:'التاريخ',w:'22%'},{t:'المرجع',w:'44%'},{t:'الكمية',w:'16%'},{t:'سعر الوحدة',w:'18%'}],moves):'<p class=hint>لا يوجد حركات وارد بأسعار.</p>'),
   signs:['أمين المخزن','المدير المالي']});
@@ -4450,7 +4458,7 @@ function VMaintNew(){const s=store();const d=mtDraft||(mtNew(),mtDraft);
    +MAINT_EVAL.map(e=>'<option'+(d.eval===e?' selected':'')+'>'+esc(e)+'</option>').join('')+'</select></label>'
   +'<label class=fl>الفني / الورشة<input value="'+esc(d.tech||'')+'" oninput="mtSet(\'tech\',this.value)" placeholder="اسم الفني أو الشركة"></label>'
   +'</div>'
-  +'<label>وصف الصيانة<input value="'+esc(d.desc||'')+'" oninput="mtSet(\'desc\',this.value)" placeholder="ماذا اللي تم بالظبط"></label>'
+  +'<label>وصف الصيانة<input value="'+esc(d.desc||'')+'" oninput="mtSet(\'desc\',this.value)" placeholder="ماذا الذي تم بالظبط"></label>'
   +'<label>ملاحظة على الحالة<input value="'+esc(d.note||'')+'" oninput="mtSet(\'note\',this.value)" placeholder="اختياري"></label></div>';
  h+='<div class=sec><h3>👷 شغل الإيدين (خدمة من مورد)</h3><div class=panel><div class=inl>'
   +'<label class=fl>المورد<select onchange="mtSet(\'laborSupplier\',this.value,1)"><option value=0>— بدون —</option>'
@@ -4466,14 +4474,14 @@ function VMaintNew(){const s=store();const d=mtDraft||(mtNew(),mtDraft);
    +'<td>'+num(mtPartUnit(l))+'</td><td>'+num(r2((+l.qty||0)*mtPartUnit(l)))+'</td>'
    +'<td><button class=x onclick="mtDelPart('+i+')">✕</button></td></tr>').join(''))+'</table>'
   +'<button class="add grey sm" onclick="mtAddPart()">＋ قطعة من المخزن</button>'
-  +'<p class=hint>القطع دي بتخرج من المخزون بتكلفة الشراء، ولا يجوز تسجيلها كذلك بفاتورة مورد لنفس القطعة.</p></div>';
+  +'<p class=hint>القطع هذه بتخرج من المخزون بتكلفة الشراء، ولا يجوز تسجيلها كذلك بفاتورة مورد لنفس القطعة.</p></div>';
  h+='<div class=sec><h3>🧾 قطع غيار بفاتورة المورد (مش من المخزن)</h3><div class=panel><div class=inl>'
   +'<label class=fl>المورد<select onchange="mtSet(\'directSupplier\',this.value,1)"><option value=0>— بدون —</option>'
    +sups.map(x=>'<option value="'+x.id+'"'+(+d.directSupplier===+x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>'
   +'<label class=fl>رقم فاتورة المورد<input value="'+esc(d.directInv||'')+'" oninput="mtSet(\'directInv\',this.value)"></label>'
   +'<label class=fl>المبلغ (ج)<input type=number min=0 step=0.01 value="'+(+d.directAmt||0)+'" onchange="mtSet(\'directAmt\',this.value,1)"></label>'
   +'</div><label>وصف القطع<input value="'+esc(d.directDesc||'')+'" oninput="mtSet(\'directDesc\',this.value)" placeholder="مثال: كمبروسر مكيف ١.٥ حصان"></label>'
-  +'<p class=hint>القطع دي مصروف مباشر على أمر الصيانة — لا تدخل المخزون لكي ما تتحسبش مرتين.</p></div></div>';
+  +'<p class=hint>القطع هذه مصروف مباشر على أمر الصيانة — لا تدخل المخزون لكي ما تتحسبش مرتين.</p></div></div>';
  h+='<div class=invsum><div><span>شغل إيدين</span><b>'+num(mtLabor(d))+'</b></div>'
   +'<div><span>قطع من المخزن</span><b>'+num(mtParts(d))+'</b></div>'
   +'<div><span>قطع بفاتورة</span><b>'+num(mtDirect(d))+'</b></div>'
@@ -4484,7 +4492,7 @@ function VMaintNew(){const s=store();const d=mtDraft||(mtNew(),mtDraft);
 window.mtSave=async()=>{const s=store(),d=mtDraft;if(!d)return;
  if(!canAct('deptEdit')&&!canAct('stockEdit'))return toast('ليست لديك صلاحية');
  if(!+d.assetId)return warn('اختر الجهاز — أمر الصيانة لازم يكون على جهاز','الجهاز مطلوب');
- if(!String(d.desc||'').trim())return warn('اكتب وصف الصيانة — ماذا اللي تم','الوصف مطلوب');
+ if(!String(d.desc||'').trim())return warn('اكتب وصف الصيانة — ماذا الذي تم','الوصف مطلوب');
  if(!String(d.date||'').trim())return warn('حدد تاريخ الصيانة','التاريخ مطلوب');
  if(String(d.date)>TODAY())return warn('تاريخ الصيانة ما ينفعش يكون في المستقبل','التاريخ غير صحيح');
  if(!MAINT_EVAL.includes(String(d.eval||'')))return warn('اختر تقييم حالة الجهاز','التقييم مطلوب');
@@ -4499,7 +4507,7 @@ window.mtSave=async()=>{const s=store(),d=mtDraft;if(!d)return;
   if(clash)return warn('القطعة «'+clash+'» متسجلة مرتين (من المخزن وبفاتورة) — سيبها في مكان واحد','تكرار قطعة');
  }
  const short=parts.filter(l=>stockQty(s,+l.item)<+l.qty);
- if(short.length)return warn('الرصيد مش كفاية في: '+short.map(l=>((s.items||[]).find(i=>+i.id===+l.item)||{}).name||'').join('، '),'رصيد غير كافٍ');
+ if(short.length)return warn('الرصيد غير كافٍ في: '+short.map(l=>((s.items||[]).find(i=>+i.id===+l.item)||{}).name||'').join('، '),'رصيد غير كافٍ');
  const o={id:nid(s,'maintOrders'),no:'',asset:+d.assetId,assetName:a.name||'',dept:+a.dept||0,
   date:String(d.date),desc:String(d.desc||'').trim(),tech:String(d.tech||'').trim(),eval:String(d.eval||''),
   note:String(d.note||'').trim(),
@@ -4631,17 +4639,17 @@ window.itemLabel=async id=>{const s=store(),it=(s.items||[]).find(x=>+x.id===+id
 
 window.itemQtyAdd=async id=>{const s=store(),it=(s.items||[]).find(x=>+x.id===+id);if(!it)return;
  if(!canAct('stockEdit'))return noPerm('stockEdit');
- const q=await prompt2('الكمية اللي هتتضاف للصنف «'+it.name+'» (الرصيد الحالي '+num(stockQty(s,id))+')','');
+ const q=await prompt2('الكمية الذي هتتضاف للصنف «'+it.name+'» (الرصيد الحالي '+num(stockQty(s,id))+')','');
  if(q===null)return;const qty=r2(+String(q).replace(/[^0-9.]/g,'')||0);if(!(qty>0))return warn('أدخل كمية أكبر من صفر','الكمية');
  const why=await promptSel('سبب الإضافة',['استلام مورد','تحويل من مخزن مرة أخرى','تصحيح جرد','إرجاع من قسم','هدية/عينة'],'استلام مورد');
  if(why===null)return;
- const cost=await prompt2('سعر الشراء للكمية دي (اختياري — سيبه فاضي لو مش عارف)',''+(+it.buy||''));
+ const cost=await prompt2('سعر الشراء للكمية هذه (اختياري — سيبه فاضي لو مش عارف)',''+(+it.buy||''));
  if(cost===null)return;
  const mv=mvAdd(s,{item:+id,type:'in',qty:qty,cost:(String(cost).trim()===''?null:r2(+String(cost).replace(/[^0-9.]/g,'')||0)),
   why:'إضافة كمية — '+why,refKind:'manual',note:why});
  if(String(cost).trim()!==''){it.buy=r2(+String(cost).replace(/[^0-9.]/g,'')||0);it.lastBuy=it.buy;it.lastBuyDate=TODAY()}
  AUD('edit','مخزون',+id,it.name+': إضافة '+num(qty)+' ('+why+') — الرصيد من '+num(mv.qtyBefore)+' إلى '+num(mv.qtyAfter));
- save(s);render();toast('اتضافت '+num(qty)+' — الرصيد بقى '+num(mv.qtyAfter))};
+ save(s);render();toast('اتضافت '+num(qty)+' — الرصيد أصبح '+num(mv.qtyAfter))};
 
 function VSup(id){const s=store(),x=supObj(s,id);
  if(!x)return '<p class=hint>المورد غير موجود. <a href="#" onclick="go(\'materials\');return false">رجوع</a></p>';
@@ -4670,8 +4678,8 @@ function VSup(id){const s=store(),x=supObj(s,id);
    +'<td data-l="آخر توريد">'+fdate(r.lastDate)+'</td><td data-l="الكمية">'+num(r.qty)+'</td>'
    +'<td data-l="أرخص عند غيره">'+(r.best!=null?(num(r.best)+' <small class=hint>'+esc(r.bestSup)+'</small>'):'—')+'</td>'
    +'<td data-l="الفرق">'+(r.best!=null?(r.diff>0?'<b class=over>+'+num(r.diff)+'</b>':(r.diff<0?'<b style="color:#1F7A3F">'+num(r.diff)+'</b>':'متساوي')):'—')+'</td></tr>').join('')+'</table>'
-  +'<p class=hint>الفرق بالموجب = المورد ده أغلى من أرخص مورد مرة أخرى لنفس الصنف.</p>'
-  :'<p class=hint>لا يوجد حتى الآن فواتير شراء من المورد ده — اضغط «فاتورة شراء».</p>';
+  +'<p class=hint>الفرق بالموجب = المورد هذا أغلى من أرخص مورد مرة أخرى لنفس الصنف.</p>'
+  :'<p class=hint>لا يوجد حتى الآن فواتير شراء من المورد هذا — اضغط «فاتورة شراء».</p>';
  h+='</div>';
  if(canAct('supplierEdit')){
   h+='<div class=sec><h3>✏ بيانات المورد</h3><form class=fcard onsubmit="supSave(event,'+x.id+')">'
@@ -4693,7 +4701,7 @@ function VSup(id){const s=store(),x=supObj(s,id);
   +st.pos.map(p=>'<tr><td>'+fdate(p.dateRecv||p.date)+'</td><td><a href="#" onclick="go(\'po-'+p.id+'\');return false">'+esc(p.no)+'</a></td>'
    +'<td>'+esc(p.invNo||'—')+'</td><td>'+num(poRecvVal(s,p))+'</td></tr>').join('')
   +'<tr><td colspan=3><b>الإجمالي</b></td><td><b>'+num(st.recv)+' ج</b></td></tr></table>'
-  :'<p class=hint>لا توجد مشتريات مستلمة من المورد ده.</p>';
+  :'<p class=hint>لا توجد مشتريات مستلمة من المورد هذا.</p>';
  h+='</div><div class=sec><h3>💵 المدفوعات ('+st.pays.length+')</h3>';
  h+=st.pays.length?'<table class=ptbl><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr>'
   +st.pays.map(e=>'<tr><td>'+fdate(e.date)+'</td><td>'+esc(e.t)+'</td><td>'+num(e.amt)+'</td></tr>').join('')
@@ -5402,14 +5410,14 @@ function VApprPerm(s){const c=apprCfg(s);
  const sw=(k,l,d)=>'<div class="invrow"><span class=no>'+esc(l)+'<div class=hint>'+esc(d)+'</div></span>'
   +'<span class=m><label class=chk style="display:inline-flex;gap:8px;align-items:center"><input type=checkbox '+(c[k]?'checked':'')+' onchange="apprSet(\''+k+'\',this.checked)"> '+(c[k]?'مفتوح':'مقفول')+'</label></span></div>';
  return '<h3>🔐 صلاحيات الاعتماد</h3><div class=panel>'
-  +'<p class=hint>دي صلاحيات فلوس — أي فتح أو قفل بيتسجل في سجل النشاط باسمك ووقته. الفحص بيتم لحظة التنفيذ مش وقت فتح الشاشة.</p>'
+  +'<p class=hint>هذه صلاحيات فلوس — أي فتح أو قفل بيتسجل في سجل النشاط باسمك ووقته. الفحص بيتم لحظة التنفيذ مش وقت فتح الشاشة.</p>'
   +sw('purchApprove','المسؤول عن المشتريات يعتمد أوامر الشراء','لو مقفول: أوامر الشراء بتتعمد من المدير بس')
   +sw('purchPick','المسؤول عن المشتريات يختار العرض الفائز','لو مقفول: اختيار عرض المورد من المدير بس')
   +sw('finApprove','المدير المالي يعتمد أوامر الشراء','يفيد لو المدير غايب')
   +sw('selfApprove','السماح للمسؤول بالاعتماد حتى لأوامره هو','لو مفتوح بيسقط فصل المهام — وبيتسجل في السجل')
   +sw('refundNoApprove','السماح برد نقدي بدون اعتماد (محاسب/صيدلي)','مقفول افتراضيًا — أي رد نقدي بيتطلب اعتماد المدير ويتسجل باسمه')
   +sw('lockedPost','السماح بترحيل حركة بتاريخ يوم مقفول','مقفول افتراضيًا — لو مفتوح الحركة تترحّل على أول يوم مفتوح ويتسجل التاريخ الأصلي في السجل')
-  +'<div class="invrow"><span class=no>حد الرد النقدي بدون اعتماد<div class=hint>أي رد أكبر من الرقم ده بيتطلب مدير دايمًا حتى لو المفتاح مفتوح</div></span>'
+  +'<div class="invrow"><span class=no>حد الرد النقدي بدون اعتماد<div class=hint>أي رد أكبر من الرقم هذا بيتطلب مدير دايمًا حتى لو المفتاح مفتوح</div></span>'
   +'<span class=m><input type=number min=0 step=50 value="'+(+c.refundLimit||0)+'" style="max-width:140px" onchange="apprSetLimit(this.value)"></span></div>'
   +'<div class="invrow"><span class=no>المدير<div class=hint>دور «مدير النظام»</div></span><span class=m><b style="color:#0f7b4f">دايمًا يقدر — لا يتقفل</b></span></div>'
   +'</div>'}
@@ -5499,7 +5507,7 @@ function repClinicRev(s,m){
 function VRepClinicDoc(s,m){
  const {byC,byD}=repClinicRev(s,m);
  const tbl=(obj,title)=>{
-  const ks=Object.keys(obj);if(!ks.length)return '<p class=hint>لا توجد بيانات الشهر ده.</p>';
+  const ks=Object.keys(obj);if(!ks.length)return '<p class=hint>لا توجد بيانات الشهر هذا.</p>';
   return '<table class=ptbl><tr><th>'+title+'</th><th>فواتير</th><th>الإيراد</th></tr>'
    +ks.sort((a,b)=>obj[b].amt-obj[a].amt).map(k=>'<tr><td><b>'+esc(k)+'</b></td><td>'+obj[k].n+'</td><td>'+num(obj[k].amt)+'</td></tr>').join('')
    +'<tr><td><b>الإجمالي</b></td><td><b>'+ks.reduce((t,k)=>t+obj[k].n,0)+'</b></td><td><b>'+num(ks.reduce((t,k)=>t+obj[k].amt,0))+' ج</b></td></tr></table>'};
@@ -5539,7 +5547,7 @@ window.hqSet=v=>{const box=document.getElementById('hqr');if(!box)return;
  const s=store();
  const hits=(s.patients||[]).filter(x=>[x.name,x.phone,x.no].some(y=>String(y||'').toLowerCase().includes(q))).slice(0,7);
  box.innerHTML=hits.length?hits.map(x=>'<div class=hqrow onclick="hqPick('+x.id+')"><b>'+esc(x.name)+'</b> <small dir=ltr>'+esc(demoPhone(x)||'')+'</small> <small class=hint>ملف '+esc(x.no)+'</small></div>').join('')
-  :'<div class=hqrow><small>لا توجد مريض بالاسم أو الرقم ده</small></div>';
+  :'<div class=hqrow><small>لا توجد مريض بالاسم أو الرقم هذا</small></div>';
  box.classList.add('on')};
 window.hqPick=id=>{const i=document.getElementById('hq');if(i)i.value='';
  const b=document.getElementById('hqr');if(b){b.innerHTML='';b.classList.remove('on')}
@@ -5547,7 +5555,7 @@ window.hqPick=id=>{const i=document.getElementById('hq');if(i)i.value='';
 
 /* ===== المرحلة الخامسة (ب): الشركات والتأمين ===== */
 const payerObj=(s,id)=>(s.payers||[]).find(x=>x.id===+id);
-/* 0.36.41: تعريفة الجهة — لو فيه سعر للخدمة في تعريفة الجهة، هو اللي بيتحسب للجهة */
+/* 0.36.41: تعريفة الجهة — لو فيه سعر للخدمة في تعريفة الجهة، هو الذي بيتحسب للجهة */
 const payerTariff=(s,payerId,svc)=>{
  const py=payerObj(s,payerId);if(!py||!Array.isArray(py.tariff))return null;
  const hit=py.tariff.find(t=>String(t.name||'').trim()===String(svc||'').trim());
@@ -6023,7 +6031,7 @@ window.regDel=async(k,id)=>{const s=store(),x=(s[k]||[]).find(y=>+y.id===id);if(
  if(k==='assets'&&!isAdmin())return toast('إلغاء جهاز/أصل من الإعدادات للمدير بس.');
  if(!canAct('deptEdit'))return noPerm('deptEdit');
  /* 0.36.15: لا يوجد حذف — إلا تصحيح إدخال في نفس اليوم وبموافقة المدير */
- /* 0.36.39: لا يوجد حذف نهائي خالص — حتى تصحيح نفس اليوم بقى إلغاء بسبب */
+ /* 0.36.39: لا يوجد حذف نهائي خالص — حتى تصحيح نفس اليوم أصبح إلغاء بسبب */
  const sameDay=String(x.at||'').slice(0,10)===TODAY()||String(x.date||'')===TODAY();
  const why=await prompt2('سبب الإلغاء (السجل هيفضل ظاهر ومعلّم «ملغي»)','');if(why===null||!String(why).trim())return;
  x.status='ملغي';x.cancelReason=String(why).trim();x.canceledAt=new Date().toISOString();x.canceledBy=(curUser()||{}).name||'';
@@ -6084,7 +6092,7 @@ window.regPrint=k=>{const R=REGS[k];if(!R)return;
 const CASH_SRC={inv:'فاتورة',pay:'تحصيل',exp:'مصروف',spay:'سداد مورد',ppay:'صرف مرتبات',pr:'كشف رواتب',adv:'سلفة',po:'أمر شراء',dep:'إهلاك',man:'تسوية يدوية',ref:'مرتجع',chg:'خدمة على حساب مريض',disp:'صرف دواء',ct:'عضوية',meal:'وجبة',tr:'تحويل'};
 function cashSrcTxt(src){const k=String(src||'').split(':')[0];return CASH_SRC[k]||'الحركة التلقائية من النظام'}
 /* 0.36.24: سجل حركة الخزينة — كل حركة داخلة أو خارجة من الخزائن والبنوك بالرصيد الجاري */
-/* 0.36.177: مين عمل الحركة — من السجل الأصلي اللي الحركة جاية منه */
+/* 0.36.177: مين عمل الحركة — من السجل الأصلي الذي الحركة جاية منه */
 function cashByOf(s,src){
  const m=/^([a-z]+):(\d+)$/.exec(String(src||''));if(!m)return '';
  const k=m[1],id=+m[2];
@@ -6126,7 +6134,7 @@ function VBankLog(){
   return {k,label,kind,L,din,dout,rows:L.rows.slice().reverse()};
  });
  let h='<div class=mtop><h3>'+ICO.cash+' سجل حركة الخزينة والبنك</h3></div>';
- h+='<p class=hint>كل حساب لوحده برصيده: الخزينة (النقدية) والبنك (التحويلات). التحصيل والمصروف بيتسجلوا على الحساب اللي اتدفع بيه فعلًا.</p>';
+ h+='<p class=hint>كل حساب لوحده برصيده: الخزينة (النقدية) والبنك (التحويلات). التحصيل والمصروف بيتسجلوا على الحساب الذي اتدفع بيه فعلًا.</p>';
  blocks.forEach(B=>{
   const L=B.L;
   if(L.gap!==null&&Math.abs(L.gap)>0.01)
@@ -6371,7 +6379,7 @@ function VDataGaps(){
  });
  let h='<div class=mtop><h3>🔎 بيانات ناقصة</h3>'
   +'<button class="add sm" onclick="printDataGaps()">'+ICO.printer+' طباعة A4</button></div>'
-  +'<p class=hint>دي السجلات القديمة اللي ناقصة بيانات مطلوبة. النظام لا يوقفها — بتفضل شغالة زي ما هي، وتصحّحها من هنا لما تحب.</p>';
+  +'<p class=hint>هذه السجلات القديمة الذي ناقصة بيانات مطلوبة. النظام لا يوقفها — بتفضل شغالة زي ما هي، وتصحّحها من هنا لما تحب.</p>';
  h+='<div class=cards><div class=card><small>عدد النواقص</small><b>'+rows.length+'</b></div>';
  ['مريض','صنف','أصل','فاتورة','تنويم'].forEach(k=>{const n=rows.filter(r=>r.kind===k).length;if(n)h+='<div class=card><small>'+k+'</small><b>'+n+'</b></div>'});
  h+='</div>';
@@ -6677,7 +6685,7 @@ const GUIDES={
  hr:{t:'الموظفون',s:['أضف الموظف ببياناته ومرتبه ووحدته.','من هنا تصل إلى الحضور، الإجازات، الوقت الإضافي، الجزاءات والمرتبات.','«إيقاف موظف» يمنع ظهوره في الكشف الجديد مع الاحتفاظ ببياناته.']},
  payroll:{t:'المرتبات',s:['اختر الشهر واضغط «كشف الشهر» لإنشاء الكشف.','عدّل الإضافي أو الخصم لكل موظف مباشرة.','«تحديث من الإضافي والجزاءات» يعيد الحساب من السجلات المعتمدة.','«اعتماد» يقفل الكشف ويمنع تعديله.']},
  banks:{t:'الخزينة والبنوك',s:['أضف خزنة نقدية أو حساب بنكي برصيده الافتتاحي.','رصيد بداية التشغيل بيتسجل تلقائي في الحسابات على رأس المال.','التحصيلات والمصروفات تُسجَّل من «سجل حركة الخزينة».']},
- accounts:{t:'الحسابات والأرباح',s:['«الحركة التلقائية من النظام»: كل حركة مولدة من فواتير أو تحصيل أو مصروف أو مرتبات بتظهر في دفتر اليومية بعلامة «تلقائي من النظام»، والتسويات اليدوية بعلامة «تسوية يدوية».','ميزان الأرصدة وقائمة الدخل من الأزرار أعلى الشاشة.','«صافي الشهر (استحقاق)» يعني بعد كل المستحقات حتى لو لم تُحصَّل بعد، و«صافي التقارير (نقدي)» يعني اللي دخل الدرج فعلًا لأن الأول يشمل غير المحصَّل.']},
+ accounts:{t:'الحسابات والأرباح',s:['«الحركة التلقائية من النظام»: كل حركة مولدة من فواتير أو تحصيل أو مصروف أو مرتبات بتظهر في دفتر اليومية بعلامة «تلقائي من النظام»، والتسويات اليدوية بعلامة «تسوية يدوية».','ميزان الأرصدة وقائمة الدخل من الأزرار أعلى الشاشة.','«صافي الشهر (استحقاق)» يعني بعد كل المستحقات حتى لو لم تُحصَّل بعد، و«صافي التقارير (نقدي)» يعني الذي دخل الدرج فعلًا لأن الأول يشمل غير المحصَّل.']},
  reports:{t:'التقارير',s:['اختر الشهر من القائمة أعلى الشاشة.','«تقرير الشهر» يعرض تفصيل الأقسام والمصاريف.','«صافي الشهر (نقدي)» تعني التحصيل ناقص المصروف الفعلي.']},
  stock:{t:'المخزون',s:['أضف الأصناف بسعر الشراء والحد الأدنى.','«حركة» لتسجيل وارد أو منصرف، واختر «رصيد بداية التشغيل» للكمية الافتتاحية.','الحد الأدنى يُنبّه عند نقص الرصيد.']},
  meals:{t:'المطبخ والوجبات',s:['أضف قوالب الوجبات أولًا (فطار عادي، غداء سكري…) بسعر البيع والتكلفة.','من «طلب وجبة» اختر المريض والوجبة والعدد والتحميل.','«محمّل على المريض» تُنشأ فاتورة بند «وجبات» تلقائيًا.','«ضمن الإقامة» أو «مجاني» لا تُنشئ فاتورة، و«من الباكدج» يسجل استهلاكًا من باكدج المريض.','«أمر» لطباعة أمر المطبخ، و«طباعة كشف الوجبات» لقائمة اليوم.']},
@@ -6718,15 +6726,15 @@ function ctDue(s,m){const t=ctType(s,m.type)||{};
  const paid=r2((s.pays||[]).filter(p=>p.kind==='contract'&&+p.ct===+m.id&&!p.transfer).reduce((x,p)=>x+(+p.amt||0),0));
  return {price:price,paid:paid,due:r2(Math.max(0,price-paid)),ok:paid>=price-0.01}}
 /* 0.36.141: حالتين واضحتين بس — «غير مفعّلة بانتظار السداد» و«سارية عليها متبقي»
-   + تلميح صغير يشرح الفرق، وحالة مستقلة للمنتهية اللي عليها متبقي. */
+   + تلميح صغير يشرح الفرق، وحالة مستقلة للمنتهية المستحق عليها متبقي. */
 function ctStateTxt(s,m){const st=ctStatus(m),d=ctDue(s,m);
  if(st==='pending')return {k:'pending',t:'غير مفعّلة — بانتظار سداد الاشتراك',cls:'over',
-  hint:'العضوية لسه ما اشتغلتش: لا يوجد خصم ومفيش كارنيه ساري غير بعد سداد الاشتراك بالكامل.'};
+  hint:'العضوية لم اشتغلتش: لا يوجد خصم ومفيش كارنيه ساري غير بعد سداد الاشتراك بالكامل.'};
  if(st==='upgraded')return {k:'upgraded',t:'اترقّى لنوع أعلى',cls:'ok',hint:'العضوية اتحولت لنوع أعلى.'};
  if(st==='canceled')return {k:'canceled',t:'ملغية',cls:'over',hint:'العضوية ملغية بأمر الإدارة.'};
  if(st==='expired')return {k:'expired',t:'منتهية',cls:'over',hint:'انتهت المدة — التجديد بيفتح عضوية جديدة.'};
  if(!d.ok)return {k:'due',t:'سارية — عليها متبقي',cls:'over',
-  hint:'العضوية شغالة والخصم بيتطبق، بس فيه مبلغ من الاشتراك لسه ما اتدفعش.'};
+  hint:'العضوية شغالة والخصم بيتطبق، بس فيه مبلغ من الاشتراك لم اتدفعش.'};
  return {k:'active',t:'سارية',cls:'ok',hint:'العضوية شغالة والاشتراك مسدد بالكامل.'}}
 function ctLineKind(s,name,pharm){const sv=(s.services||[]).find(x=>x.name===name)||{},cat=String(sv.cat||''),n=String(name||'');
  if(pharm&&!cat)return 'Pharm';
@@ -6793,8 +6801,8 @@ function VContracts(){const s=store();
  h+='<div class=panel style="background:#f8fafc;border-color:#cbd5e1"><b>الخطوات بالترتيب:</b>'
   +'<ol class=hint style="margin:6px 18px 0 0;padding:0">'
   +'<li><b>اعمل نوع اشتراك</b> الأول (زرار «١) نوع اشتراك جديد»): الاسم · السعر السنوي · المدة · نسب الخصم أو بنود الباكدج.</li>'
-  +'<li><b>أضف المشترك</b> (زرار «٢) إضافة مشترك»): اختار النوع، واربطه بملف مريض — الربط هو اللي بيخلي الخصم يتطبق في الفاتورة.</li>'
-  +'<li><b>سجّل الدفع</b> من شاشة المشترك (كارت) أو من الخزينة، وبعدها أي فاتورة للمريض ده الخصم بينزل لوحده في سطر «خصم اشتراك».</li></ol>'
+  +'<li><b>أضف المشترك</b> (زرار «٢) إضافة مشترك»): اختار النوع، واربطه بملف مريض — الربط هو الذي بيخلي الخصم يتطبق في الفاتورة.</li>'
+  +'<li><b>سجّل الدفع</b> من شاشة المشترك (كارت) أو من الخزينة، وبعدها أي فاتورة للمريض هذا الخصم بينزل لوحده في سطر «خصم اشتراك».</li></ol>'
   +(_hasTypes?'':'<p class=hint style="color:#b42318"><b>لا توجد أنواع اشتراك بعد — ابدأ بالخطوة ١.</b></p>')
   +'</div>';
  h+='<p class=hint>ثلاثة أنواع: عضوية فردية/عائلية · عقد شركة لموظفيها · باكدج بنود مدفوعة مقدمًا. الخصم يُحسب تلقائيًا في الفاتورة في سطر منفصل، ولا يُطبق خصمان على البند نفسه.</p>';
@@ -6925,7 +6933,7 @@ window.ctSubAdd=async()=>{const s=store();if(!canAct('expense'))return noPerm('e
  const _ps=(s.patients||[]).filter(p=>!p.deleted).slice(-400);
  let _pid=0;
  if(_ps.length){const _opts=['بدون ربط'].concat(_ps.map(p=>p.name+(p.no?' — '+p.no:'')));
-  const _pk=await promptSel('٢) اربط المشترك بملف مريض (الربط هو اللي بيخلي الخصم ينزل في الفاتورة)',_opts,'بدون ربط');
+  const _pk=await promptSel('٢) اربط المشترك بملف مريض (الربط هو الذي بيخلي الخصم ينزل في الفاتورة)',_opts,'بدون ربط');
   if(_pk===null)return;
   if(_pk!=='بدون ربط'){const _p=_ps.find(x=>(x.name+(x.no?' — '+x.no:''))===_pk);if(_p)_pid=+_p.id}}
  const _pn=_pid?(pat(s,_pid)||{}).name:'';
@@ -7065,7 +7073,7 @@ function ctRecognizedTo(s,py,until){
  return done}
 window.ctUpgrade=async id=>{const s=store(),m=(s.subs||[]).find(x=>!x.deleted&&+x.id===+id);
  if(!m||!canAct('expense'))return toast('ليست لديك صلاحية');
- if(ctStatus(m)!=='active')return warn('الاشتراك ده مش ساري — الترقية للساري بس','ترقية');
+ if(ctStatus(m)!=='active')return warn('الاشتراك هذا مش ساري — الترقية للساري بس','ترقية');
  const cur=ctType(s,m.type)||{};
  const types=(s.ctTypes||[]).filter(t=>!t.deleted&&+t.id!==+m.type&&String(t.kind||'')===String(cur.kind||'')&&+t.price>+cur.price);
  if(!types.length)return warn('لا يوجد شريحة أعلى من نفس الفئة — أضف نوع بسعر أعلى الأول','ترقية');
@@ -7146,7 +7154,7 @@ function ctTermsRows(s){return (s.ctTerms||[]).filter(x=>!x.deleted).slice().sor
 function ctTermsNextNo(s){const rows=ctTermsRows(s);
  if(!rows.length)return (+(((s.cfg||{}).ctTerms||{}).ver)||1)+1;
  return rows.reduce((m,r)=>Math.max(m,+r.no||0),0)+1}
-/* أول حفظ: بنسجّل النص اللي كان شغال كإصدار سابق لأن التاريخ يفضل كامل */
+/* أول حفظ: بنسجّل النص الذي كان شغال كإصدار سابق لأن التاريخ يفضل كامل */
 function ctTermsSeedBase(s){
  if(ctTermsRows(s).length)return false;
  const c=(s.cfg||{}).ctTerms;
@@ -7196,16 +7204,16 @@ function ctDraftFrom(s){const c=ctTermsCfg(s);
   base:+c.ver||1,id:c.id||0,no:ctTermsNextNo(s)}}
 function ctPrevHTML(s,d){
  const c=(s.cfg||{}),cl=(d.clauses||[]).map(x=>String(x).trim()).filter(Boolean);
- return '<div class=tm-draft>مسودة — لسه ما اتحفظتش · هتتحفظ كإصدار رقم '+esc(String(d.no||'—'))+'</div>'
+ return '<div class=tm-draft>مسودة — لم اتحفظتش · هتتحفظ كإصدار رقم '+esc(String(d.no||'—'))+'</div>'
   +'<div class=tm-doc><div class=tm-dh><b>'+esc(c.name||'مستشفى النحاس التخصصي')+'</b>'
   +'<div class=tm-dt>'+esc(d.title||CT_TERMS_TITLE)+'</div>'
   +'<small>إصدار رقم '+esc(String(d.no||'—'))+' · سريان من <span dir=ltr>'+esc(d.date||'')+'</span></small></div>'
   +(cl.length?'<ol class=ct-terms>'+cl.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'
-   :'<p class=hint>لا يوجد بنود لسه — اكتب أول بند أو اضغط «إضافة بند».</p>')
+   :'<p class=hint>لا يوجد بنود لم — اكتب أول بند أو اضغط «إضافة بند».</p>')
   +'<p class=ct-ver>إصدار الشروط رقم '+esc(String(d.no||'—'))+' — تاريخ السريان: <span dir=ltr>'+esc(d.date||'')+'</span></p></div>'}
 function VCtTerms(){
  const s=store();
- if(!isMgrRole())return '<div class=panel><h3>شروط العقد</h3><p class=hint>الشاشة دي للمدير بس.</p></div>';
+ if(!isMgrRole())return '<div class=panel><h3>شروط العقد</h3><p class=hint>الشاشة هذه للمدير بس.</p></div>';
  const rows=ctTermsRows(s),eff=ctTermsEff(s);
  if(!window.__ctDraft)window.__ctDraft=ctDraftFrom(s);
  const d=window.__ctDraft;d.no=ctTermsNextNo(s);
@@ -7240,7 +7248,7 @@ function VCtTerms(){
      +'<td>'+(isEff?'<b style="color:#15803d">ساري</b>':'<span class=hint>قديم</span>')+'</td>'
      +'<td><button class="add sm grey" onclick="ctVerView('+r.id+')">عرض/طباعة</button> '
      +'<button class="add sm grey" onclick="ctVerLoad('+r.id+')">تحميل النص في المحرر</button></td></tr>'}).join('')+'</table>';
- }else h+='<p class=hint>لا يوجد حتى الآن إصدارات محفوظة — اللي شغال الآن هو النص الافتراضي (إصدار ١).</p>';
+ }else h+='<p class=hint>لا يوجد حتى الآن إصدارات محفوظة — الذي شغال الآن هو النص الافتراضي (إصدار ١).</p>';
  h+='</div>';
  return h}
 window.ctDField=(k,v)=>{if(!window.__ctDraft)return;window.__ctDraft[k]=v;ctDPrev();
@@ -7256,7 +7264,7 @@ window.ctDUp=i=>{const d=window.__ctDraft;if(!d||i<1)return;const a=d.clauses;co
 window.ctDDown=i=>{const d=window.__ctDraft;if(!d||i>=d.clauses.length-1)return;const a=d.clauses;const t=a[i+1];a[i+1]=a[i];a[i]=t;render()};
 window.ctDReset=()=>{window.__ctDraft=null;render();toast('تم الرجوع للإصدار الساري')};
 window.ctDDefault=async()=>{const s=store();
- if(!(await ask('النص الافتراضي هيستبدل البنود اللي في المحرر — لا يوجد شيء بتتحفظ غير لما تضغط «حفظ كإصدار جديد».','استعادة النص الافتراضي؟','استعادة')))return;
+ if(!(await ask('النص الافتراضي هيستبدل البنود الموجود في المحرر — لا يوجد شيء بتتحفظ غير لما تضغط «حفظ كإصدار جديد».','استعادة النص الافتراضي؟','استعادة')))return;
  window.__ctDraft=window.__ctDraft||ctDraftFrom(s);window.__ctDraft.clauses=CT_TERMS_V1.slice();render()};
 window.ctDSave=async()=>{const s=store(),u=curUser()||{};
  if(!isMgrRole())return warn('حفظ شروط العقد صلاحية المدير بس','شروط العقد');
@@ -7275,7 +7283,7 @@ window.ctDSave=async()=>{const s=store(),u=curUser()||{};
  const no=ctTermsNextNo(s);
  const soon=(s.subs||[]).filter(m=>!m.deleted&&ctStatus(m)==='active'&&m.end&&m.end<=addDays(TODAY(),45));
  const msg='هيتحفظ إصدار جديد رقم '+no+' بتاريخ سريان '+d.date+'.\n'
-  +'التعديل لا يأثر على عقود موقّعة قبل كذلك — العقود الجديدة بس هي اللي هتاخد الإصدار ده.'
+  +'التعديل لا يأثر على عقود موقّعة قبل كذلك — العقود الجديدة بس هي الذي هتاخد الإصدار هذا.'
   +(soon.length?'\nفيه '+soon.length+' عضوية سارية تنتهي خلال ٤٥ يوم وهتتجدد على الشروط الجديدة.':'');
  if(!(await ask(msg,'حفظ إصدار رقم '+no+'؟','حفظ')))return;
  ctTermsSeedBase(s);
@@ -7601,7 +7609,7 @@ function shRuleWarn(s,emp,date,shift){
  if(same.length)w.push('الموظف عليه وردية أخرى في نفس اليوم');
  const prev=shFor(s,emp,shAddDays(date,-1)),pd=prev?defs.find(x=>+x.id===+prev.shift):null;
  if(pd&&pd.to&&def.from){
-  /* 0.36.11: الوردية اللي بتنتهي 00:00 نهايتها 1440 دقيقة، مش صفر */
+  /* 0.36.11: الوردية الذي بتنتهي 00:00 نهايتها 1440 دقيقة، مش صفر */
   let pe=shMin(pd.to);if(pe<=shMin(pd.from))pe+=1440;
   let cs=shMin(def.from);if(cs<pe)cs+=1440;
   const gap=cs-pe;
@@ -8125,8 +8133,8 @@ window.ptySpend=async id=>{const s=store(),p=ptyPots(s).find(x=>+x.id===+id);if(
  const cat=await promptSel('بند الصرف',PTY_CATS,PTY_CATS[0]);if(cat===null)return;
  const v=await prompt2('المبلغ (ج) (الرصيد المتاح '+num(bal)+')','');if(v===null)return;
  const amt=r2(+String(v).replace(/[^0-9.]/g,'')||0);if(!(amt>0))return warn('أدخل مبلغ صحيح','المصروف');
- if(amt>bal)return warn('الرصيد في العهدة '+num(bal)+' ج — مش كفاية. غذّي العهدة الأول.','رصيد غير كافٍ');
- const desc=await prompt2('الوصف (ماذا اللي اتصرف)','');if(desc===null||!String(desc).trim())return;
+ if(amt>bal)return warn('الرصيد في العهدة '+num(bal)+' ج — غير كافٍ. غذّي العهدة الأول.','رصيد غير كافٍ');
+ const desc=await prompt2('الوصف (ماذا الذي اتصرف)','');if(desc===null||!String(desc).trim())return;
  const st=ptyState(s,p);
  if(st.used>=80&&!(await ask('تحذير: العهدة استهلكت '+st.used+'% من السقف. تكمل؟','العهدة تقترب من السقف','كمّل')))return;
  s.pettyTx=s.pettyTx||[];
@@ -8488,7 +8496,7 @@ window.honorAdd=async()=>{const s=store();if(!canAct('empEdit'))return noPerm('e
  const e=emps.find(x=>x.name===who);if(!e)return;
  const why=await prompt2('سبب التكريم','');if(why===null)return;
  s.honor=s.honor||[];
- if(s.honor.some(x=>!x.deleted&&x.month===String(m)&&+x.emp===+e.id))return warn('الموظف ده مكرَّم في الشهر ده بالفعل','لوحة الشرف');
+ if(s.honor.some(x=>!x.deleted&&x.month===String(m)&&+x.emp===+e.id))return warn('الموظف هذا مكرَّم في الشهر هذا بالفعل','لوحة الشرف');
  s.honor.push({id:nid(s,'honor'),month:String(m).slice(0,7),emp:+e.id,reason:String(why||'').trim(),
   by:(curUser()||{}).name||'',at:NOWT()});
  AUD('add','لوحة الشرف',e.id,'تكريم '+e.name+' — '+String(m).slice(0,7));save(s);render();toast('اتضاف للتكريم')};
@@ -8497,7 +8505,7 @@ window.honorDel=async id=>{const s=store(),x=(s.honor||[]).find(y=>+y.id===+id);
  x.deleted=1;x.deletedBy=(curUser()||{}).name||'';
  AUD('del','لوحة الشرف',x.emp,'إلغاء تكريم');save(s);render();toast('اتشال')};
 window.honorPrint=(size)=>{const s=store(),m=honorMonth||MONTH(),list=honorOf(s,m);
- if(!list.length)return warn('لا يوجد مكرَّمون في الشهر ده','الطباعة');
+ if(!list.length)return warn('لا يوجد مكرَّمون في الشهر هذا','الطباعة');
  const c=s.cfg||{};
  const cards=list.map(x=>{const e=empOf(s,x.emp)||{};
   return '<div style="border:3px solid #C9A227;border-radius:18px;padding:18px;margin:14px;text-align:center;page-break-inside:avoid">'
@@ -8659,7 +8667,7 @@ function VAttDev(){const s=store(),c=attCfg(s);
  let h='<div class=crumb><a href="#" onclick="go(\'att\');return false">← الحضور والانصراف</a></div>';
  h+='<div class=sec><h3>🖐 جهاز البصمة على الشبكة</h3>';
  h+='<div class=warnbox><b>السحب المباشر من جهاز البصمة غير مفعّل.</b><br>'
-  +'البصمات بتتسحب حاليًا من <b>ملف مستورد</b> أو من <b>الموبايل</b> — وده اللي شغال فعليًا. الاتصال المباشر بالجهاز يحتاج موديل الجهاز وبروتوكوله، ولم يُفعَّل بعد.</div>';
+  +'البصمات بتتسحب حاليًا من <b>ملف مستورد</b> أو من <b>الموبايل</b> — وده الذي شغال فعليًا. الاتصال المباشر بالجهاز يحتاج موديل الجهاز وبروتوكوله، ولم يُفعَّل بعد.</div>';
  h+=c.device?'<p class=hint>خيار الجهاز مسجّل كـ«مفعّل» في الإعدادات، لكن السحب التلقائي نفسه لم يُبنَ بعد.</p>':'<p class=hint>خيار الجهاز في الإعدادات مقفول.</p>';
  h+='<p class=hint>السحب التلقائي يحتاج معرفة موديل الجهاز (ZKTeco 4370 أو غيره) لضبط بروتوكول الاتصال. الجاهز الآن: مكان الإعدادات، واختبار الاتصال بالشبكة، وقواعد التحويل والربط بالورديات — وكلها تعمل على البصمات الواردة من الملف أو الموبايل حتى يُحدد الجهاز.</p>';
  h+='<div class=cards><div class=card><small>IP</small><b dir=ltr>'+(c.deviceIp?esc(c.deviceIp):'—')+'</b></div>'
@@ -8711,8 +8719,8 @@ function VGroup(k){
  let h='<div class=setbar><button class="add sm grey" onclick="go(\'today\')">‹ الرئيسية</button><span class=setcrumb>'+esc(g.t)+'</span></div>';
  h+='<div class=seccards>'+items.map(x=>'<button class=seccard onclick="go(\''+x+'\')"><span class=sci>'+icOf(x)+'</span>'
   +'<span class=sct><span class=scl>'+esc(TABS[x]||x)+'</span>'+(SCREEN_DESC[x]?'<span class=scd>'+esc(SCREEN_DESC[x])+'</span>':'')+'</span></button>').join('')+'</div>';
- if(!items.length)h+=emptyBox('🔒','لا يوجد شاشات متاحة لك في القسم ده','كلم مدير المستشفى لو يحتاج صلاحية.');
- else h+='<div class=panel style="margin-top:16px"><b>'+esc(g.t)+'</b><p class=hint style="margin:6px 0 0">'+esc(g.d||'')+' — الشاشات اللي فوق بتفتح حسب صلاحيتك. أي شاشة ناقصة عندك، مدير المستشفى هو اللي يفتحها.</p></div>';
+ if(!items.length)h+=emptyBox('🔒','لا يوجد شاشات متاحة لك في القسم هذا','كلم مدير المستشفى لو يحتاج صلاحية.');
+ else h+='<div class=panel style="margin-top:16px"><b>'+esc(g.t)+'</b><p class=hint style="margin:6px 0 0">'+esc(g.d||'')+' — الشاشات الذي فوق بتفتح حسب صلاحيتك. أي شاشة ناقصة عندك، مدير المستشفى هو الذي يفتحها.</p></div>';
  return h;
 }
 /* 0.36.146: تنقّل من مستويين — القسم النشط + شريط ثانوي بكل شاشات القسم + بحث سريع (Ctrl+K) */
@@ -8865,7 +8873,7 @@ function go(r){if(PD){const _pp=String(PD.pid);PD=null;
  /* 0.36.147: أي إجراء اتعمل من درج ملف المريض يرجّع لنفس الملف */
  if(/^(patacc|patient|or|adm|inv|prepay|rx|chg)-/.test(String(r))||['inpatient','or','queue','invoices','orders','pharmacy'].indexOf(String(r))>=0)r='patient-'+_pp;}
  if(!routeAllowed(r)){const _pp2=pageOf(r),_uu=curUser()||{};
-  if(!modPageOn(_pp2)&&(_uu.role==='admin'||_uu.role==='dev')){toast('الوحدة دي مقفولة — افتحها من الإعدادات ← الوحدات الاختيارية');try{go('mods')}catch(e){}return}
+  if(!modPageOn(_pp2)&&(_uu.role==='admin'||_uu.role==='dev')){toast('الوحدة هذه مقفولة — افتحها من الإعدادات ← الوحدات الاختيارية');try{go('mods')}catch(e){}return}
   route=r;try{render()}catch(e){};return}route=r;
  try{if(r==='today'||r.indexOf('g-')===0||TABS[r])localStorage.setItem('nahhas.route',r)}catch(e){}
  if(!nhPop)nhPush(r);render();window.scrollTo(0,0);try{bkSizeTick()}catch(e){}}
@@ -8879,7 +8887,8 @@ window.addEventListener('popstate',function(ev){
  if(!curUser())return;
  if(nhOvOpen()){nhCloseOv();nhPush(route);return}
  let r=(ev.state&&ev.state.nh)||nhHash()||homePage();
- if(!canPage(pageOf(r)))r=homePage();
+ /* 0.36.236: رجوع/تقدّم المتصفح يعرض شاشة المنع زي التحميل العادي — مفيش رجوع صامت */
+ if(!routeAllowed(r)){route=r;return render()}
  nhPop=1;try{go(r)}catch(e){try{route=r;render()}catch(e2){}}finally{nhPop=0}});
 let AUD_LASTVIEW='';
 function audLogView(){
@@ -9046,7 +9055,7 @@ function render(){
   }catch(e){}try{if(document.documentElement.scrollLeft||document.body.scrollLeft||window.scrollX)window.scrollTo(0,window.scrollY)}catch(e){}}
  const V={today:VToday,patients:VPatients,queue:VQueue,follow:VFollow,inpatient:VInpatient,er:VER,or:VOR,orders:VOrders,materials:VMaterials,insurance:VInsurance,hr:VHr,payroll:VPayroll,invoices:VInvoices,stock:VStock,reports:VReports,settings:VSettings};
  let h;
- if(curUser()&&!routeAllowed(route))h=noPermScreen(pageOf(route));
+ if(curUser()&&!routeAllowed(route))h=noPermScreen(denyPage(route));
  else if(REGS[route]&&route!=='quality')h=VReg(route);
  else if(route==='quality')h=VQuality();
  else if(route==='kpi')h=VKpi();
@@ -9132,7 +9141,7 @@ function render(){
  else if(route==='devset')h=VDevSet();
  else if(route==='apprq')h=VApprQ();
  else if(route.startsWith('close-')){const _cid=+route.slice(6);
-   h=(isNaN(_cid)||_cid<=0)?('<div class=panel><b>لا يوجد إقفالة بالرقم ده</b><div class=hint>الإقفالة بتتعمل من زر «إقفال الوردية» في الاستقبال أو من الخزنة.</div><button class="add" onclick="go(\'today\')">رجوع للرئيسية</button></div>'):VClose(_cid)}
+   h=(isNaN(_cid)||_cid<=0)?('<div class=panel><b>لا يوجد إقفالة بالرقم هذا</b><div class=hint>الإقفالة بتتعمل من زر «إقفال الوردية» في الاستقبال أو من الخزنة.</div><button class="add" onclick="go(\'today\')">رجوع للرئيسية</button></div>'):VClose(_cid)}
  else if(route==='rep-month')h=VRepMonth();
  else if(route==='rep-pay')h=VRepPay();
  else if(route==='rep-exp')h=VRepExp();
@@ -9346,19 +9355,19 @@ function VFollow(){const s=store(),t=TODAY();
   +'<div class=card><small>مواعيد خلال ٧ أيام</small><b>'+soon.length+'</b></div>'
   +'<div class=card><small>إجمالي المستحق</small><b class=over>'+num(r2([...dues.values()].reduce((a,b)=>a+b,0)))+'</b></div>'
   +'<div class=card><small>عدد المتابعات</small><b>'+rows.length+'</b></div></div>';
- /* 0.36.141: تنبيه عضويات منتهية عليها متبقي + عضويات لسه ما اشتغلتش */
+ /* 0.36.141: تنبيه عضويات منتهية عليها متبقي + عضويات لم اشتغلتش */
  const _mem=(s.subs||[]).filter(x=>!x.deleted).map(m=>({m:m,st:ctStatus(m),d:ctDue(s,m)}));
  const _expDue=_mem.filter(x=>x.st==='expired'&&x.d.due>0.01);
  const _pend=_mem.filter(x=>x.st==='pending');
  const _memSum=r2(_expDue.reduce((t,x)=>t+x.d.due,0));
  if(_expDue.length||_pend.length){
   h+='<div class=panel style="border-color:#b42318"><b style="color:#b42318">⚠ متابعة العضويات</b>';
-  if(_expDue.length)h+='<p class=hint><b>'+_expDue.length+' عضوية منتهية وعليها متبقي '+num(_memSum)+' ج</b> — العضو لا ياخد خصم الآن والمبلغ لسه على حسابه. اتصل بيه وجدّد أو حصّل.</p>'
+  if(_expDue.length)h+='<p class=hint><b>'+_expDue.length+' عضوية منتهية وعليها متبقي '+num(_memSum)+' ج</b> — العضو لا ياخد خصم الآن والمبلغ لم على حسابه. اتصل بيه وجدّد أو حصّل.</p>'
    +'<table class=ptbl><tr><th>العضو</th><th>رقم العضوية</th><th>انتهت في</th><th>المتبقي</th><th>إجراء</th></tr>'
    +_expDue.slice(0,20).map(x=>'<tr><td><b>'+esc(x.m.name)+'</b></td><td dir=ltr>'+esc(x.m.cardNo||'—')+'</td>'
     +'<td dir=ltr>'+esc(x.m.end||'—')+'</td><td><b class=over>'+num(x.d.due)+'</b></td>'
     +'<td><button class="add sm" onclick="ctPayFor('+x.m.id+')">💵 سداد وتجديد</button> <button class="add sm grey" onclick="ctContract('+x.m.id+')">عقد</button></td></tr>').join('')+'</table>';
-  if(_pend.length)h+='<p class=hint style="margin-top:8px"><b>'+_pend.length+' عضوية غير مفعّلة</b> — لسه بانتظار سداد الاشتراك، ومفيش خصم بيتطبق عليها.</p>';
+  if(_pend.length)h+='<p class=hint style="margin-top:8px"><b>'+_pend.length+' عضوية غير مفعّلة</b> — لم بانتظار سداد الاشتراك، ومفيش خصم بيتطبق عليها.</p>';
   h+='</div>';
  }
  if(!rows.length)return h+'<div class=panel><p class=hint>لا يوجد ما يحتاج متابعة الآن — كل المستحقات مسددة ولا مواعيد قريبة.</p></div>';
@@ -9556,7 +9565,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
    +'<div class=card><small>مصاريف نقدية اليوم</small>'+scTag('اليوم')+'<b id=kv-exp>'+(window.__kpiLast["kv-exp"]||"…")+'</b><span id=kv-expc></span></div>'
    +'<div class=card><small>صافي الدرج</small>'+scTag('اليوم')+'<b id=kv-drawer>'+(window.__kpiLast["kv-drawer"]||"…")+'</b></div>'
    +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+(window.__kpiLast["kv-dues"]||"…")+'</b></div>'
-   +'<div class=card><small>غير مفوتر (خدمات على الحساب)</small><b id=kv-unb>'+(window.__kpiLast["kv-unb"]||"…")+'</b><small class=hint>لسه ما اتعملهاش فاتورة</small></div>'
+   +'<div class=card><small>غير مفوتر (خدمات على الحساب)</small><b id=kv-unb>'+(window.__kpiLast["kv-unb"]||"…")+'</b><small class=hint>لم اتعملهاش فاتورة</small></div>'
    +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b id=kv-credit>'+(window.__kpiLast["kv-credit"]||"…")+'</b></div>';
  } else {
   if(canPage('nursing')){
@@ -9597,11 +9606,11 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
   :'<p class=hint>لا توجد حجوزات اليوم. اضغط «حجز في عيادة».</p>';
  h+='</div>';
  if(low.length)h+='<div class=sec><h3>⚠ أصناف قربت تخلص</h3>'+low.slice(0,8).map(i=>'<div class=invrow><span class=no>'+esc(i.name)+'</span><span class=m><small>الحد الأدنى '+num(i.min)+' '+esc(i.unit||'')+'</small></span><b class=over>'+num(stockQty(s,i.id))+'</b><button class="add sm" onclick="go(\'item-'+i.id+'\')">عرض</button></div>').join('')+'</div>';
- /* 0.36.140: تنبيه الانتهاء — اللي ينتهي أولًا يُصرف أولًا (FEFO) */
+ /* 0.36.140: تنبيه الانتهاء — الذي ينتهي أولًا يُصرف أولًا (FEFO) */
  if(_expSoon.length)h+='<div class=sec><h3>⏳ أصناف قربت تنتهي (٩٠ يوم)</h3><table class=ptbl><tr><th>الصنف</th><th>التشغيلة</th><th>ينتهي</th><th>الكمية</th></tr>'
   +_expSoon.sort((a,b)=>a.exp.localeCompare(b.exp)).slice(0,20).map(x=>'<tr><td><b>'+esc(x.item.name)+'</b></td><td dir=ltr>'+esc(x.batch||'—')+'</td>'
    +'<td dir=ltr class="'+(x.exp<=addDays(TODAY(),30)?'over':'')+'">'+esc(x.exp)+'</td><td>'+num(x.qty)+'</td></tr>').join('')+'</table>'
-  +'<p class=hint>الأصناف دي تُصرف الأول (FEFO) — راجعها قبل ما تنتهي.</p></div>';
+  +'<p class=hint>الأصناف هذه تُصرف الأول (FEFO) — راجعها قبل ما تنتهي.</p></div>';
  return h}
 
 /* ===== المرضى ===== */
@@ -9671,7 +9680,7 @@ function ctDetailRow(s,m){
   +'<div><small class=hint>الاشتراك</small><br><b>'+esc(m.start||'—')+'</b> ← <b>'+esc(m.end||'—')+'</b><br><small>'+esc(ctTypeName(s,m.type)||'')+' · السعر '+num((ctType(s,m.type)||{}).price||m.price||0)+'</small></div>'
   +'<div><small class=hint>الدفعات</small><br><b>'+num(paid)+'</b> مدفوع · <b class="'+(d.due>0.01?'over':'')+'">'+num(d.due||0)+'</b> متبقي<br><small>'+pays.length+' دفعة</small></div>'
   +'<div><small class=hint>الاستخدام</small><br><b>'+uses+'</b> مرة'+(lastUse?' · آخر مرة '+esc(lastUse.date||''):'')+'<br><small>خصم مستخدم '+num(m.discUsed||0)+'</small></div>'
-  +'<div><small class=hint>التجديد</small><br><b>'+renew+'</b> مرة<br><small>'+(m.lastRenew?'آخر تجديد '+esc(m.lastRenew):'لسه ما اتجددتش')+'</small></div>'
+  +'<div><small class=hint>التجديد</small><br><b>'+renew+'</b> مرة<br><small>'+(m.lastRenew?'آخر تجديد '+esc(m.lastRenew):'لم اتجددتش')+'</small></div>'
   +'</div>';
  if(pays.length)h+='<table class=ptbl style="margin-top:8px"><tr><th>التاريخ</th><th>المبلغ</th><th>بواسطة</th></tr>'
    +pays.slice(-6).map(p=>'<tr><td dir=ltr>'+esc(p.date||'')+'</td><td>'+num(p.amt)+'</td><td>'+esc(p.by||'—')+'</td></tr>').join('')+'</table>';
@@ -9726,7 +9735,7 @@ function VPatients(){const s=store();
  if(_docOnly&&!patQ.trim())list=list.filter(p=>patOfDoc(s,p.id));
  if(patGov)list=list.filter(p=>p.gov===patGov);
  if(patMarkaz)list=list.filter(p=>p.markaz===patMarkaz);
- /* 0.36.216: كان بينادي store() لكل صف (تحليل JSON كامل لكل مريض) — بقى على نفس الستور */
+ /* 0.36.216: كان بينادي store() لكل صف (تحليل JSON كامل لكل مريض) — أصبح على نفس الستور */
  const _subsL=(s.subs||[]);
  const _subOf=pid=>_subsL.find(m=>!m.deleted&&+m.patient===+pid&&ctStatus(m)!=='canceled')||null;
  if(patSubsOnly)list=list.filter(p=>!!_subOf(p.id));
@@ -9755,7 +9764,7 @@ function VPatients(){const s=store();
   +(patSubsOnly?'المشتركين فقط ✓':'المشتركين فقط')+'</button>':'')
   +'<select onchange="patSetGov(this.value)"><option value="">كل المحافظات</option>'+_govOpts.map(g=>'<option value="'+esc(g)+'" '+(patGov===g?'selected':'')+'>'+esc(g)+'</option>').join('')+'</select>'
   +(patGov?'<select onchange="patSetMarkaz(this.value)"><option value="">كل المراكز</option>'+centers.map(c=>'<option value="'+esc(c)+'" '+(patMarkaz===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select>':'')+'</div>';
- if(!list.length)h+=s.patients.length?(emptyBox('🔍','لا يوجد نتايج للبحث ده','جرّب اسم أو رقم تليفون مرة أخرى، أو اضغط «عرض كل المرضى».')
+ if(!list.length)h+=s.patients.length?(emptyBox('🔍','لا يوجد نتايج للبحث هذا','جرّب اسم أو رقم تليفون مرة أخرى، أو اضغط «عرض كل المرضى».')
    +'<div class=quick style="justify-content:center"><button class="add" onclick="patClearSearch()">عرض كل المرضى</button></div>'):emptyBox('👥','لا يوجد مرضى مسجلين','اضغط «مريض جديد» لإضافة أول مريض.');
  else h+='<table class=ptbl><tr><th>رقم الملف</th><th>الاسم</th><th>التليفون</th><th>السن</th><th>المنطقة</th>'+(canSeeMoney()?'<th>عليه</th>':'')+'<th class=noprint>إجراءات</th></tr>'
   +list.slice(patPage*PAT_PG,patPage*PAT_PG+PAT_PG).map(p=>{const bal=patTotalDue(s,p.id);
@@ -9884,7 +9893,7 @@ function patTimeline(s,p){
  try{(s.charges||[]).filter(c=>+c.patient===pid&&!c.canceled).forEach(c=>ev.push({d:D(c.date),t:'',ic:'🧪',k:'خدمة',
   tx:esc(c.kind||'')+(c.desc?' — '+esc(c.desc):'')+(c.invId?'':' · غير مفوترة'),amt:+c.net||0,go:''}))}catch(e){}
  try{(s.orders||[]).filter(o=>+o.patient===pid).forEach(o=>ev.push({d:D(o.date),t:'',ic:'🔬',k:'طلب',
-  tx:(o.kind==='rad'?'أشعة':'تحاليل')+' — '+(o.tests||[]).length+' فحص · '+(o.status||''),go:'ord-'+o.id}))}catch(e){}
+  tx:(o.kind==='rad'?'أشعة':'تحاليل')+' — '+(o.tests||[]).length+' فحص · '+ordStTxt(o,o.kind),go:'ord-'+o.id}))}catch(e){}
  try{(s.rxs||[]).filter(r=>+r.patient===pid).forEach(r=>ev.push({d:D(r.date),t:'',ic:'💊',k:'روشتة',
   tx:((r.items||[]).length)+' دواء'+(r.dispensed?' · مصروفة':''),go:'rx-'+r.id}))}catch(e){}
  try{(s.surgeries||[]).filter(x=>+x.patient===pid).forEach(x=>ev.push({d:D(x.date),t:TM(x.time),ic:'🔪',k:'عملية',
@@ -9900,7 +9909,7 @@ function patTimeline(s,p){
  if(!canSeeMoney()){for(let _i=ev.length-1;_i>=0;_i--){if(['فاتورة','تحصيل','دفعة مقدمة'].indexOf(ev[_i].k)>=0)ev.splice(_i,1);else ev[_i].amt=0}}
  ev.sort((a,b)=>String(b.d+b.t).localeCompare(String(a.d+a.t)));
  let h='<div class=sec><h3>🕘 سجل المريض ('+ev.length+')</h3>';
- if(!ev.length)return h+'<p class=hint>لا يوجد حركة على الملف لسه — أول إجراء هيظهر هنا فورًا.</p></div>';
+ if(!ev.length)return h+'<p class=hint>لا يوجد حركة على الملف لم — أول إجراء هيظهر هنا فورًا.</p></div>';
  h+='<div class=ptl>'+ev.slice(0,60).map(x=>'<div class=ptl-row><span class=ptl-ic>'+x.ic+'</span>'
   +'<span class=ptl-t><b>'+esc(x.k)+'</b> · '+x.tx+'</span>'
   +(x.amt?'<b class=ptl-amt>'+num(x.amt)+' ج</b>':'')
@@ -10007,7 +10016,7 @@ window.patBookClinic=v=>{qClinic=+v;if(PD)bookPid=+PD.pid;bookMode=true;render()
 window.patPrintLast=pid=>{
  const s=store(),v=(s.invoices||[]).filter(x=>+x.patient===+pid&&!x.canceled&&!x.deleted)
   .sort((a,b)=>String(b.date).localeCompare(String(a.date))||(+b.id-+a.id))[0];
- if(!v)return toast('لا يوجد فواتير للمريض ده لسه');
+ if(!v)return toast('لا يوجد فواتير للمريض هذا لم');
  const w=window.open(location.pathname+'#inv-'+v.id,'_blank');
  if(!w)return warn('المتصفح منع فتح التاب — اسمح بالنوافذ المنبثقة','طباعة الفاتورة');
  toast('فتحت فاتورة '+v.no+' في تاب جديد — اطبعها من هناك')};
@@ -10103,7 +10112,7 @@ function patDispenseHTML(s,p){
  const pend=rxs.filter(r=>r.status==='new');
  if(rxOpenId){const _r=rxs.find(r=>+r.id===+rxOpenId);if(_r)return VRx(_r.id)}
  if(pend.length===1)return VRx(pend[0].id);
- if(!rxs.length)return '<p class=hint>لا يوجد روشتات للمريض ده. اكتب روشتة من زر «💊 روشتة» في ملف المريض.</p>';
+ if(!rxs.length)return '<p class=hint>لا يوجد روشتات للمريض هذا. اكتب روشتة من زر «💊 روشتة» في ملف المريض.</p>';
  let h='<div class=panel>'+(pend.length>1?'<div class=hint>فيه '+pend.length+' روشتة مستنية صرف — اختار واحدة.</div>':'<div class=hint>لا يوجد روشتة مستنية صرف.</div>');
  h+='<table class=ptbl><tr><th>الروشتة</th><th>التاريخ</th><th>الحالة</th><th>أدوية</th><th></th></tr>'
   +rxs.slice(0,15).map(r=>'<tr><td><b>'+esc(r.no||r.id)+'</b></td><td dir=ltr>'+esc(fdate(r.date))+'</td>'
@@ -10154,7 +10163,7 @@ function patDrawerHTML(s,p){
  const _m=ctFor(s,p.id),_act=_m&&ctStatus(_m)==='active';
  const hint=(PD.k==='chg')?(d?(_act
    ?'<div class="pdr-hint ok">خصم العضوية المطبّق عند الفاتورة: <b>'+esc(d.parts.join(' · ')||'لا توجد نسب')+'</b></div>'
-   :'<div class="pdr-hint over">العضوية غير سارية ('+esc(d.st.t)+') — لا يوجد خصم على الخدمة دي.</div>')
+   :'<div class="pdr-hint over">العضوية غير سارية ('+esc(d.st.t)+') — لا يوجد خصم على الخدمة هذه.</div>')
    :'<div class="pdr-hint">المريض بلا عضوية — السعر كامل.</div>'):'';
  return '<div class="pdr noprint" onclick="if(event.target===this)patDrawClose()"><div class=pdr-box>'
   +'<div class=pdr-top><b>'+m[0]+'</b><span class=hint>'+esc(p.name)+' — ملف '+esc(p.no)+'</span>'
@@ -10314,11 +10323,11 @@ window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))retu
  if(!id&&!String(f.gov||'').trim())return warn('اختر المحافظة','المحافظة مطلوبة');
  if(!id&&!String(f.markaz||'').trim())return warn('اختر المركز / المدينة','المركز مطلوب');
  /* 0.36.128: تليفون المريض 11 رقم يبدأ بـ 01، وتاريخ الميلاد مش في المستقبل.
-    0.36.129: القاعدة على الجديد أو اللي اتغير بس — السجلات القديمة الناقصة تتعدل عادي. */
+    0.36.129: القاعدة على الجديد أو الذي اتغير بس — السجلات القديمة الناقصة تتعدل عادي. */
  const _ph0=String(f.phone||'').replace(/\D/g,'');
  const _oldP=id?(pat(s,id)||{}):{};
  const _oldPh=String(_oldP.phone||'').replace(/\D/g,'');
- if(_ph0&&_ph0!==_oldPh&&!/^01[0-9]{9}$/.test(_ph0))return warn('التليفون لازم 11 رقم ويبدأ بـ 01 — اللي مكتوب: '+esc(String(f.phone||'')),'التليفون');
+ if(_ph0&&_ph0!==_oldPh&&!/^01[0-9]{9}$/.test(_ph0))return warn('التليفون لازم 11 رقم ويبدأ بـ 01 — الذي مكتوب: '+esc(String(f.phone||'')),'التليفون');
  const _bd0=String(f.birth||'');
  if(_bd0&&_bd0!==String(_oldP.birth||'')&&_bd0>TODAY())return warn('تاريخ الميلاد في المستقبل — اكتب تاريخ صح.','تاريخ الميلاد');
  const _before=id?Object.assign({},pat(s,id)||{}):{};
@@ -10330,7 +10339,7 @@ window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))retu
  if(!id){
   const _nz=x=>String(x||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
   if(nidv){const dup=(s.patients||[]).find(x=>!x.deleted&&String(x.nid||'').replace(/\D/g,'')===nidv);
-   if(dup)return warn('الرقم القومي ده مسجل بالفعل للمريض «'+dup.name+'» — ملف رقم '+dup.no+'. افتح ملفه بدل ما تسجل مريض جديد.','مريض مكرر')}
+   if(dup)return warn('الرقم القومي هذا مسجل بالفعل للمريض «'+dup.name+'» — ملف رقم '+dup.no+'. افتح ملفه بدل ما تسجل مريض جديد.','مريض مكرر')}
   const phv=String(f.phone||'').replace(/\D/g,'');
   const nz=_nz(name);
   const cands=(s.patients||[]).filter(x=>!x.deleted&&((nz&&_nz(x.name)===nz)||(phv&&String(x.phone||'').replace(/\D/g,'')===phv)));
@@ -10373,7 +10382,7 @@ function examFeeFor(s,clinicId,doctorId){
  return {price:price,name:pick?pick.name:'كشف',svc:pick?+pick.id:0,has:!!pick||!!(doc&&+doc.fee>0)};
 }
 window.examFeeFor=examFeeFor;
-/* 0.36.149: مين يقدر يعدّل قائمة الأسعار — المدير أو اللي عنده شاشة الإعدادات */
+/* 0.36.149: مين يقدر يعدّل قائمة الأسعار — المدير أو الذي عنده شاشة الإعدادات */
 const canEditPrices=()=>{try{return isAdmin()||canPage('settings')}catch(e){return false}};
 /* 0.36.149: تعديل سعر البند وقت التحميل — للفاتورة الحالية بس، مفتوح افتراضيًا ويقدر المدير يقفله */
 const canPriceOverride=()=>{try{const c=(store().cfg||{});return c.priceOverride!==false}catch(e){return true}};
@@ -10395,7 +10404,7 @@ window.priceReqFix=id=>{
  const sv=(s.services||[]).find(x=>!x.deleted&&+x.clinic===+r.clinic&&/كشف|استشار/.test(String(x.cat||'')+' '+String(x.name||'')))
   ||(s.services||[]).find(x=>!x.deleted&&+x.clinic===+r.clinic);
  if(sv){const el=document.querySelector('input[onchange*="srvPrice('+sv.id+',"]');if(el){el.scrollIntoView({block:'center'});try{el.focus();el.select()}catch(e){}return toast('عدّل سعر «'+sv.name+'» هنا')}}
- toast('لا يوجد بند كشف مربوط بالعيادة دي — ضيفه من الجدول تحت')};
+ toast('لا يوجد بند كشف مربوط بالعيادة هذه — ضيفه من الجدول تحت')};
 function priceReqResolve(s,clinicId){
  try{
   let n=0;
@@ -10410,7 +10419,7 @@ window.invFromVisit=apptId=>{
  if(!a)return warn('الحجز غير موجود','فاتورة');
  const p=pat(s,a.patient);if(!p)return warn('المريض غير موجود','فاتورة');
  const cl=(s.clinics||[]).find(c=>+c.id===+a.clinic)||{};
- /* سعر الكشف: سعر العيادة لو متسجّل، وإلا أول خدمة تصنيفها «كشف/استشارة» — ونفضّل اللي اسمها فيه تخصص العيادة */
+ /* سعر الكشف: سعر العيادة لو متسجّل، وإلا أول خدمة تصنيفها «كشف/استشارة» — ونفضّل الذي اسمها فيه تخصص العيادة */
  const svc=(s.services||[]);
  const isExam=x=>/كشف|استشار/.test(String(x.cat||'')+' '+String(x.name||''));
  const exam=svc.filter(isExam);
@@ -10485,14 +10494,14 @@ function VQueue(){const s=store();
    +'<label>ملاحظة<input name=notes value="'+esc(bookNote)+'" placeholder="شكوى / سبب الزيارة"></label>'
    +(()=>{const fx=examFeeFor(s,cl,+bookDoc);return '<div class=panel style="border-color:var(--line);background:var(--surface2);margin:6px 0">'
      +'<b>💵 سعر الكشف: '+num(fx.price)+' ج</b> <small class=hint>'+esc(fx.name)+(fx.has?' — من قائمة الأسعار':' — لا يوجد بند كشف متسجل، حدده من الإعدادات')+'</small>'
-     +'<div class=hint style="margin-top:4px">السعر بيتحفظ مع الحجز، ولو اتغير بعدين الحجز ده بيفضل بسعره.</div></div>'})()
+     +'<div class=hint style="margin-top:4px">السعر بيتحفظ مع الحجز، ولو اتغير بعدين الحجز هذا بيفضل بسعره.</div></div>'})()
    +'<div class=fbtns><button class=add>حجز في قائمة الانتظار</button><button class="add grey" type=button onclick="bookPid=null;render()">إلغاء</button></div></form>';
  }else if(!p){
   const q=bookQ.trim().toLowerCase();
   const hits=q?s.patients.filter(x=>[x.name,x.phone,x.no,x.nid].some(y=>String(y||'').toLowerCase().includes(q))).slice(0,8):[];
   h+='<div class=filters><input placeholder="🔍 ابحث باسم المريض أو التليفون" value="'+esc(bookQ)+'" oninput="bookSearch(this.value)"><button class="add sm" type=button onclick="qpStart(\'book\')">➕ مريض جديد</button></div>';
   if(q)h+=hits.length?hits.map(x=>'<div class=invrow onclick="pickBook('+x.id+')" style="cursor:pointer"><span class=no>'+esc(x.no)+'</span><span class=m><b>'+esc(x.name)+'</b><br><small dir=ltr>'+esc(demoPhone(x)||'')+'</small></span><button class="add sm">اختر</button></div>').join('')
-   :'<p class=hint>لا توجد مريض بالاسم ده. <button class="add sm" onclick="quickPatient()">➕ سجّله كمريض جديد</button></p>';
+   :'<p class=hint>لا توجد مريض بالاسم هذا. <button class="add sm" onclick="quickPatient()">➕ سجّله كمريض جديد</button></p>';
   else h+='<p class=hint>أدخل اسم المريض للبحث.</p>';
   if(qpOn==='book')h+=qpForm();
  }
@@ -10718,19 +10727,19 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
  const no=(s.appts||[]).filter(a=>String(a.date)===String(date)&&(+a.clinic===+cl)).reduce((mx,a)=>Math.max(mx,+a.no||0),0)+1;
  const _fx=examFeeFor(s,cl,+f.doctor||0);
  const _doc=+f.doctor||0,_time=String(f.time||'').trim();
- if(_time&&String(date)===TODAY()&&_time<=NOWT())return warn('الميعاد ده عدّى وقته ('+_time+'). اختار ميعاد جاي من الشرائح المتاحة.','ميعاد عدّى');
+ if(_time&&String(date)===TODAY()&&_time<=NOWT())return warn('الميعاد هذا عدّى وقته ('+_time+'). اختار ميعاد جاي من الشرائح المتاحة.','ميعاد عدّى');
  if(_doc&&_time){
   const sl=docSlots(s,_doc,date,{includePast:true});
   const freeOk=(canPage('settings')||isAdmin())&&((s.cfg||{}).freeBooking!==false);
   if(!freeOk&&docWorks(s,_doc,date)&&sl.indexOf(_time)<0){
    const clash=(s.appts||[]).some(x=>+x.doctor===_doc&&String(x.date)===date&&String(x.time||'').slice(0,5)===_time&&x.status!=='cancelled');
-   return warn(clash?docName(s,_doc)+' محجوز في الميعاد ده — اختار ميعاد مرة أخرى.':'الميعاد '+_time+' مش من شيفت '+docName(s,_doc)+' — اختار من الشرائح المتاحة.',clash?'ميعاد محجوز':'خارج الشيفت');
+   return warn(clash?docName(s,_doc)+' محجوز في الميعاد هذا — اختار ميعاد مرة أخرى.':'الميعاد '+_time+' مش من شيفت '+docName(s,_doc)+' — اختار من الشرائح المتاحة.',clash?'ميعاد محجوز':'خارج الشيفت');
   }
   if(!docWorks(s,_doc,date))return warn(docName(s,_doc)+' مش شغال يوم '+fdate(date)+' — اختار طبيب مرة أخرى أو يوم مرة أخرى.','إجازة');
   /* 0.36.158: المسار الحر للمدير أيضًا بيمنع تكرار نفس الدكتور في نفس الوقت من غير تأكيد صريح */
   if(freeOk){const _clash=(s.appts||[]).filter(x=>+x.doctor===_doc&&String(x.date)===date&&String(x.time||'').slice(0,5)===_time&&x.status!=='cancelled');
    if(_clash.length){const _p=pat(s,_clash[0].patient)||{};
-    if(!(await ask(docName(s,_doc)+' عنده حجز في الوقت ده ('+_time+') للمريض '+(_p.name||'—')+'. لو كمّلت هيبقى عند الدكتور حجزين في نفس الوقت.','تعارض في الميعاد','كمّل برغم التعارض')))return
+    if(!(await ask(docName(s,_doc)+' عنده حجز في الوقت هذا ('+_time+') للمريض '+(_p.name||'—')+'. لو كمّلت هيبقى عند الدكتور حجزين في نفس الوقت.','تعارض في الميعاد','كمّل برغم التعارض')))return
     window.__apptOverlap=true /* 0.36.171: تأكيد صريح — السيرفر بيسمح بالتعارض المسجّل */}}
  }
  const a={id:nid(s,'appts'),no:String(no),patient:+bookPid,clinic:cl,doctor:+f.doctor||0,date,time:_time||NOWT(),
@@ -10748,11 +10757,11 @@ window.apptEdit=async id=>{
  if(!canAct('patientEdit')&&!canAct('orBook'))return noPerm('patientEdit');
  const s=store(),a=(s.appts||[]).find(x=>+x.id===+id);
  if(!a)return warn('الحجز غير موجود','تعديل الميعاد');
- if(a.status==='done'||a.status==='called')return warn('الحجز ده اتنفذ انتهى — مينفعش يتعدل. اعمل حجز جديد لو يحتاج.','تعديل الميعاد');
+ if(a.status==='done'||a.status==='called')return warn('الحجز هذا اتنفذ انتهى — مينفعش يتعدل. اعمل حجز جديد لو يحتاج.','تعديل الميعاد');
  /* 0.36.173: منتقي تاريخ ووقت حقيقي — والتحقق جوه الحوار */
  const pick=await promptDateTime('تعديل ميعاد الحجز '+String(a.no||a.id),String(a.date||TODAY()),String(a.time||NOWT()).slice(0,5),(dv,tv)=>{
   if(dv<TODAY())return 'التاريخ في الماضي — اختار اليوم أو بعده.';
-  if(dv===TODAY()&&tv<=NOWT())return 'الوقت ده عدّى ('+tv+') — اختار وقت جاي.';
+  if(dv===TODAY()&&tv<=NOWT())return 'الوقت هذا عدّى ('+tv+') — اختار وقت جاي.';
   return ''});
  if(!pick)return;
  const d=pick.date,nt=pick.time;
@@ -10764,8 +10773,8 @@ window.apptEdit=async id=>{
  const clash=(s.appts||[]).filter(x=>+x.id!==+a.id&&+x.doctor===+nd&&String(x.date)===d&&String(x.time||'').slice(0,5)===nt&&x.status!=='cancelled');
  if(clash.length){
   const p0=pat(s,clash[0].patient)||{};
-  if(!(await ask(docName(s,nd)+' عنده حجز في الوقت ده ('+nt+') للمريض '+(p0.name||'—')+'. لو كمّلت هيبقى عند الدكتور حجزين في نفس الوقت.','تعارض في الميعاد','كمّل برغم التعارض')))return}
- if(String(d)===TODAY()&&nt<=NOWT())return warn('الوقت ده عدّى ('+nt+') — اختار وقت جاي.','ميعاد عدّى');
+  if(!(await ask(docName(s,nd)+' عنده حجز في الوقت هذا ('+nt+') للمريض '+(p0.name||'—')+'. لو كمّلت هيبقى عند الدكتور حجزين في نفس الوقت.','تعارض في الميعاد','كمّل برغم التعارض')))return}
+ if(String(d)===TODAY()&&nt<=NOWT())return warn('الوقت هذا عدّى ('+nt+') — اختار وقت جاي.','ميعاد عدّى');
  const oldDate=String(a.date||''),old=String(a.time||'')+' · '+docName(s,a.doctor);
  a.date=d;a.time=nt;a.doctor=+nd||0;a.editedAt=NOWT();a.editedBy=(curUser()||{}).name||'';
  try{AUD('edit','حجز',a.id,'تعديل ميعاد الحجز '+esc(a.no||a.id)+' من '+fdate(oldDate)+' '+old+' إلى '+fdate(d)+' '+nt+' · '+docName(s,nd))}catch(e){}
@@ -10804,7 +10813,7 @@ window.apptTicket=id=>{
   +'<tr><th>الموعد</th><td dir=ltr>'+esc(when)+'</td></tr>'
   +'<tr><th>وقت الطبع</th><td dir=ltr>'+esc(new Date().toLocaleString('ar-EG'))+'</td></tr></table>'
   +'<div style="margin-top:8mm;padding:5mm;border:1px dashed #9fb4d6;border-radius:3mm;font-size:13pt;line-height:1.9">'
-  +'<b>مهم:</b> خد التذكرة دي معاك وانتظر لحد ما يتنادى اسمك أو رقم تذكرتك. متسيبش الاستقبال قبل ما تتأكد إن اسمك مسجل.</div>'
+  +'<b>مهم:</b> خد التذكرة هذه معاك وانتظر لحد ما يتنادى اسمك أو رقم تذكرتك. متسيبش الاستقبال قبل ما تتأكد إن اسمك مسجل.</div>'
   +'<div style="margin-top:6mm;font-size:11pt;color:#5a6b86">إعادة طبع التذكرة بنفس الرقم من شاشة العيادات ← زرار «🎫 تذكرة».</div>';
  accPrint(PRINT.doc({title:'تذكرة دخول مريض',sub:(pp?esc(pp.name):''),meta:[],body:body,foot:''}),'تذكرة دخول');
 };
@@ -10819,10 +10828,10 @@ window.apptDone=id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
    try{
     const _canP=canEditPrices();
     if(!hasSwal()){
-     alert('الكشف اتسجل بدون تحميل. سعر الكشف غير محدد لـ'+_cn+(_canP?' — حدّده من شاشة الخدمات والأسعار.':' — كلّم المدير يحدده، أو احمّل خدمة بسعر من قائمة الأسعار.'));
+     alert('الكشف اتسجل بدون تحميل. سعر الكشف غير محدد لـ'+_cn+(_canP?' — حدّهذا من شاشة الخدمات والأسعار.':' — كلّم المدير يحدده، أو احمّل خدمة بسعر من قائمة الأسعار.'));
     } else if(_canP){
      SA().fire({icon:'warning',title:'سعر الكشف غير محدد',
-      html:'الكشف اتسجل للمريض <b>بدون تحميل</b>.<br>سعر الكشف غير محدد لعيادة <b>'+esc(_cn)+'</b> — حدّده من شاشة «الخدمات والأسعار» أو احمّل الخدمة يدويًا من ملف المريض.',
+      html:'الكشف اتسجل للمريض <b>بدون تحميل</b>.<br>سعر الكشف غير محدد لعيادة <b>'+esc(_cn)+'</b> — حدّهذا من شاشة «الخدمات والأسعار» أو احمّل الخدمة يدويًا من ملف المريض.',
       showCancelButton:true,confirmButtonText:'افتح شاشة الأسعار',cancelButtonText:'لاحقًا'})
       .then(r=>{if(r.isConfirmed)go('settings-price')});
     } else {
@@ -10892,7 +10901,7 @@ function VInvoices(){const s=store();
  if(invMonth)list=list.filter(v=>mkey(v.date)===invMonth);
  if(q)list=list.filter(v=>{const p=pat(s,v.patient);
   const _m=(s.subs||[]).find(m=>!m.deleted&&+m.patient===+v.patient)||null;
-  /* 0.36.209: البحث برقم الفاتورة بقى يقبل «INV-3243» و«inv-3243» و«3243» */
+  /* 0.36.209: البحث برقم الفاتورة أصبح يقبل «INV-3243» و«inv-3243» و«3243» */
   const _no=String(v.no||'').toLowerCase(),_dig=String(v.no||'').replace(/\D/g,''),_qd=q.replace(/\D/g,'');
   return _no.includes(q)||(_qd&&_dig.includes(_qd))||(p&&String(p.name||'').toLowerCase().includes(q))||(_m&&String(_m.no||'').toLowerCase().includes(q))});
  if(invSt==='due')list=list.filter(v=>invDue(s,v)>0);
@@ -10905,7 +10914,7 @@ function VInvoices(){const s=store();
  h+='<div class=cards><div class=card><small>عدد الفواتير</small><b>'+list.length+'</b></div>'
   +'<div class=card><small>الإجمالي</small><b>'+num(tot)+'</b></div>'
   +'<div class=card><small>الباقي على المرضى</small><b class="'+(due?'over':'')+'">'+num(due)+'</b></div></div>';
- if(!list.length)h+=emptyBox('🧾','لا يوجد فواتير في الفترة دي','جرّب توسّع الفترة، أو اعمل فاتورة جديدة من شاشة الفواتير.');
+ if(!list.length)h+=emptyBox('🧾','لا يوجد فواتير في الفترة هذه','جرّب توسّع الفترة، أو اعمل فاتورة جديدة من شاشة الفواتير.');
  else {const _anyIns=list.some(v=>+v.compShare>0);
   const _anySh=list.some(v=>+v.shieldShare>0);
   h+='<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المريض</th><th>الإجمالي</th>'+(_anyIns?'<th>حصة التأمين</th>':'')+(_anySh?'<th>درع النحاس</th>':'')+'<th>نصيب المريض</th><th>المدفوع</th><th>المتبقي</th><th></th></tr>'
@@ -10935,7 +10944,7 @@ function VInvNew(){const s=store(),c=s.cfg;
  /* 0.36.47: معاينة خصم الاشتراك قبل الحفظ لكي الموظف يشوفه */
  let _ctPrev=null;
  if(p){try{const _c=ctDiscCalc(s,{patient:+d.patient,items:d.items||[]});if(_c)_ctPrev=_c}catch(e){}}
- /* 0.36.121: الإجمالي الظاهر على الشاشة = اللي هيتحفظ بالظبط (بعد خصم الاشتراك والضريبة) */
+ /* 0.36.121: الإجمالي الظاهر على الشاشة = الذي هيتحفظ بالظبط (بعد خصم الاشتراك والضريبة) */
  const _ctAmt=_ctPrev?r2(_ctPrev.amt):0;
  const _pv={patient:d.patient,items:d.items,disc:+d.disc||0,ctDisc:_ctAmt,vat:0};
  try{recalcVat(s,_pv)}catch(e){}
@@ -10949,7 +10958,7 @@ function VInvNew(){const s=store(),c=s.cfg;
   +'<p class=hint>خصم الاشتراك: <b>'+num(_ctPrev.amt)+' ج</b> ('+_ctPrev.detail.map(x=>esc(x.name)+' '+x.rate+'%').join(' · ')+') — بينزل تلقائي في سطر «خصم اشتراك» عند الحفظ.</p></div>';
  /* اختيار المريض */
  if(!p){
-  /* 0.36.188t: اختيار من قائمة بدل الكتابة — نفس أسلوب «حجز عيادة». البحث بقى فلتر للقائمة،
+  /* 0.36.188t: اختيار من قائمة بدل الكتابة — نفس أسلوب «حجز عيادة». البحث أصبح فلتر للقائمة،
      والقائمة بتظهر فورًا من غير ما يكتب حرف (محمد طلب كتابة أقل واختيارات أكتر). */
   const q=(d.q||'').trim().toLowerCase();
   const all=(s.patients||[]).slice().sort((a,b)=>String(b.created||'').localeCompare(String(a.created||''))||(+b.id-+a.id));
@@ -10957,9 +10966,9 @@ function VInvNew(){const s=store(),c=s.cfg;
   h+='<div class=sec><h3>'+ICO.users+' المريض</h3>'
    +'<div class=filters><input placeholder="🔍 اكتب جزء من الاسم أو التليفون لفلترة القائمة (اختياري)" value="'+esc(d.q||'')+'" oninput="invPatSearch(this.value)">'
    +'<button class="add sm" type=button onclick="qpStart(\'inv\')">➕ مريض جديد</button></div>'
-   +'<p class=hint>'+(q?('نتايج البحث: '+hits.length+(hits.length?' — اضغط على المريض':' — لا يوجد مريض بالاسم ده، اضغط «مريض جديد»')):'اختر المريض من القائمة (آخر ١٢) أو اكتب جزء من اسمه للفلترة.')+'</p>';
+   +'<p class=hint>'+(q?('نتايج البحث: '+hits.length+(hits.length?' — اضغط على المريض':' — لا يوجد مريض بالاسم هذا، اضغط «مريض جديد»')):'اختر المريض من القائمة (آخر ١٢) أو اكتب جزء من اسمه للفلترة.')+'</p>';
   h+=hits.length?hits.map(x=>'<div class=invrow onclick="invPick('+x.id+')" style="cursor:pointer"><span class=no>'+esc(x.no)+'</span><span class=m><b>'+esc(x.name)+'</b><br><small dir=ltr>'+esc(demoPhone(x)||'')+'</small></span><button class="add sm grey" type=button>اختيار</button></div>').join('')
-   :'<p class=hint>لا يوجد مرضى مسجلين لسه. اضغط «مريض جديد».</p>';
+   :'<p class=hint>لا يوجد مرضى مسجلين لم. اضغط «مريض جديد».</p>';
   h+='</div>';
  }else{
   h+='<div class=sec><p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(demoPhone(p)):'')+'</small> <button type=button class="x" onclick="invDraft.patient=\'\';invDraft.q=\'\';render()">✕</button></p>'
@@ -11026,7 +11035,7 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
  if(!items.length)return warn('أضف خدمة واحدة على الأقل','الفاتورة');
  /* 0.36.128: لا يوجد بند بسعر صفر من غير سبب، ولا يوجد فاتورة بإجمالي صفر */
  {const _zero=items.filter(i=>!(+i.price>0));
-  if(_zero.length){const _ok=await ask('بنود بسعر صفر: '+_zero.map(i=>esc(i.name)).join(' · ')+'<br>لو دي مجانية أو على التأمين كمّل، وإلا صحّح السعر.','بند بسعر صفر','كمّل (مجاني/تأمين)');if(!_ok)return;}}
+  if(_zero.length){const _ok=await ask('بنود بسعر صفر: '+_zero.map(i=>esc(i.name)).join(' · ')+'<br>لو هذه مجانية أو على التأمين كمّل، وإلا صحّح السعر.','بند بسعر صفر','كمّل (مجاني/تأمين)');if(!_ok)return;}}
  {const _sum=r2(items.reduce((t,i)=>t+r2((+i.price||0)*(+i.qty||1)),0));
   const _net=r2(_sum-(+d.disc||0)-(d.ctOff?0:(+d.ctDisc||0))+(+d.vat||0));
   if(!(_net>0))return warn('إجمالي الفاتورة صفر — أضف بند بسعر، أو قلّل الخصم.','إجمالي الفاتورة');}
@@ -11064,7 +11073,7 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
   const _sig=String(+d.patient)+'|'+String(d.date||TODAY())+'|'+String(_sum)+'|'+String(items.length);
   const _dup=(s.invoices||[]).filter(x=>(Date.now()-(+x.created||0))<5000)
     .find(x=>String(+x.patient)+'|'+String(x.date||'')+'|'+String(r2(invSub(x)))+'|'+String((x.items||[]).length)===_sig);
-  if(_dup){toast('الفاتورة دي اتسجلت بالفعل — رقم '+_dup.no);go('inv-'+_dup.id);return}}
+  if(_dup){toast('الفاتورة هذه اتسجلت بالفعل — رقم '+_dup.no);go('inv-'+_dup.id);return}}
  const v={id:nid(s,'invoices'),no:nextInvNo(s),patient:+d.patient,date:d.date||TODAY(),clinic:+d.clinic||0,
   items,disc:canAct('discount')?(+d.disc||0):0,paid:Math.max(0,+d.paid||0),notes:String(d.notes||'').trim(),
   payer:d.payer||'cash',payerId:+d.payerId||0,payerName:String(d.payerName||'').trim(),
@@ -11075,7 +11084,7 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
    it.priceDiff={from:+_svc.price||0,to:+it.price||0,by:(curUser()||{}).name||'',at:NOWT(),why:'سعر مكتوب يدوي في الفاتورة'};
    AUD('edit','فاتورة',0,'سعر مختلف عن القائمة — '+String(it.name||'')+' من '+num(+_svc.price||0)+' إلى '+num(+it.price||0))}})}catch(e){}
  v.vat=invVatCalc(s,items);
- if(+v.vat>0)v.vatAppliedAt=NOWT();   /* علامة إن الضريبة اتطبقت على الفاتورة دي */
+ if(+v.vat>0)v.vatAppliedAt=NOWT();   /* علامة إن الضريبة اتطبقت على الفاتورة هذه */
  if(canAct('discount')&&(+d.paid||0)>0&&r2((+d.paid||0))>invTotal(Object.assign({},v,{vat:v.vat}))+0.01){
   if(!(await ask('المدفوع ('+num(+d.paid)+' ج) أكبر من إجمالي الفاتورة. تسجّل كما هو؟','المدفوع أكبر من الإجمالي','سجّل')))return}
  applyPayer(s,v);/* 0.201: العضويات القديمة اتشالت من التطبيق — درع النحاس هو البديل */
@@ -11090,7 +11099,7 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
    if(!_ok)return}}
  s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);applyRetCredit(s,v.patient);settlePrepay(s,v.patient,'فاتورة '+v.no)
  AUD('add','فاتورة',v.id,'فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name+' — '+num(invTotal(v))+' ج'+(isCash(v)?' نقدي':' — '+payerTxt(v)));
- /* 0.36.117: ربط الخدمات اللي جوه الفاتورة بحساب المريض لكي ما تتطلبش مرتين */
+ /* 0.36.117: ربط الخدمات الذي جوه الفاتورة بحساب المريض لكي ما تتطلبش مرتين */
  try{
   const _ids=(d.items||[]).map(x=>+x.charge||0).filter(Boolean);
   if(_ids.length){s.charges=(s.charges||[]).map(c=>_ids.indexOf(+c.id)>=0?Object.assign({},c,{invId:v.id}):c)}
@@ -11101,7 +11110,7 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
  else{go('inv-'+v.id);toast('تم حفظ الفاتورة رقم '+v.no);setTimeout(()=>{try{window.print()}catch(e){}},500)}};
 
 /* 0.36.188t: إيصال ٨٠مم كاختيار جانب A4 — نفس بيانات الفاتورة، عرض ضيق للطابعة الحرارية.
-   الافتراضي فضل A4 وكل أزرار الطباعة القديمة زي ما هي؛ ده زرار إضافي بس. */
+   الافتراضي فضل A4 وكل أزرار الطباعة القديمة زي ما هي؛ هذا زرار إضافي بس. */
 function print80(inner,title){
  const w=window.open('','_blank');if(!w)return toast('المتصفح منع فتح نافذة الطباعة');
  const css='@page{size:80mm auto;margin:3mm}'
@@ -11212,7 +11221,7 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
   .concat((_cv>0||_sh>0)?[{k:'إجمالي المريض',v:_ps}]:[])
   .concat([{k:'مدفوع المريض',v:paid}])
   /* 0.36.224: كان بيعرض «خصم من رصيد مرتجع» و«مرتجعات (إشعار دائن)» بنفس الرقم مرتين —
-     فالمجموع لا يطابق اللي فوقه. بقى سطر واحد لما الرقمين متساويين. */
+     فالمجموع لا يطابق الذي فوقه. أصبح سطر واحد لما الرقمين متساويين. */
   .concat((()=>{const _rs=r2(retSumOf(s,v.id)||0),_ru=r2(+v.retUse||0),out=[];
     if(_rs>0&&_ru>0&&Math.abs(_rs-_ru)<0.011)return [{k:'مرتجعات (رصيد دائن مستخدم)',v:_ru}];
     if(_rs>0)out.push({k:'مرتجعات (إشعار دائن)',v:_rs});
@@ -11233,7 +11242,7 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
  +'<div class="panel noprint"><button class="add sm" onclick="printInvA4('+v.id+')">'+ICO.printer+' طباعة A4</button> '
  +(due>0&&canAct('collect')?'<button class="add sm" onclick="collect('+v.id+')">💵 تحصيل '+num(due)+'</button> ':'')
  +'<button class="add sm grey" onclick="invR80('+v.id+')">🧾 إيصال 80مم</button> '
- +(vatCfg(s).on&&!(+v.vat>0)&&!v.vatAppliedAt&&canAct('invNew')?'<button class="add sm grey" onclick="invApplyVat('+v.id+')">➕ طبّق الضريبة على الفاتورة دي</button> ':'')
+ +(vatCfg(s).on&&!(+v.vat>0)&&!v.vatAppliedAt&&canAct('invNew')?'<button class="add sm grey" onclick="invApplyVat('+v.id+')">➕ طبّق الضريبة على الفاتورة هذه</button> ':'')
  +(v.vatAppliedAt?'<span class=hint>ضريبة مطبقة</span> ':'')
  +(canAct('invNew')?'<button class="add sm grey" onclick="invEdit('+v.id+')">✏ تعديل</button> ':'')
  +(canAct('delInv')?'<button class=x onclick="invDel('+v.id+')">حذف</button> ':'')
@@ -11305,7 +11314,7 @@ window.invDel=async id=>{if(!canAct('delInv'))return noPerm('delInv');
  if(!(await moneyAsk('حذف فاتورة — تأكيد',[['رقم الفاتورة',String(v.no||'')],['المريض',(pat(s,v.patient)||{}).name||'—'],
    ['إجمالي الفاتورة',num(invTotal(v))+' ج'],['المدفوع عليها',num(invPaid(s,v))+' ج']],'احذف الفاتورة')))return;
  AUD('del','فاتورة',v.id,'حذف فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name+' — '+num(invTotal(v))+' ج');
- /* 0.36.194: الفلوس اللي اتقبضت فعلًا ممنوع تختفي بصمت — بنسيب سطر عكس في اليومية */
+ /* 0.36.194: الفلوس الذي اتقبضت فعلًا ممنوع تختفي بصمت — بنسيب سطر عكس في اليومية */
  const _pays=(s.pays||[]).filter(p=>+p.invoice===+id&&!p.deleted);
  const _sum=r2(_pays.reduce((t,p)=>t+(+p.amt||0),0)+(+v.paid||0));
  if(_sum>0){
@@ -11330,6 +11339,8 @@ function VStock(){const s=store();
  let h='<div class=mtop><h3>💊 المخزون والصيدلية ('+s.items.length+')</h3>'
   +(canAct('stockEdit')?'<button class=add onclick="go(\'item-new\')">➕ صنف جديد</button> <button class="add grey" onclick="go(\'itemsimport\')">📥 استيراد من Excel</button>':'')+'</div>';
  const _cm=canSeeMoney()||canPage('materials')||canPage('stock')&&(((curUser()||{}).role||'')==='purch');
+ /* 0.36.236: الصيدلية تشوف سعر البيع فقط — بدون سعر الشراء ولا قيمة المخزون. التمريض/الأشعة/المعمل: صفر أسعار */
+ const _sell=_cm||(((curUser()||{}).role||'')==='pharmacist');
  h+='<div class=cards>'+(_cm?'<div class=card><small>قيمة المخزون (بسعر الشراء)</small><b>'+num(val)+'</b></div>':'')
   +'<div class=card><small>أصناف</small><b>'+s.items.length+'</b></div>'
   +'<div class=card><small>قربت تخلص</small><b class="'+(low.length?'over':'')+'">'+low.length+'</b></div>'
@@ -11338,13 +11349,13 @@ function VStock(){const s=store();
   +'<button class="add qbtn2 grey" onclick="go(\'stkmoves\')">📜 حركة المخزون</button>'+VStockButtons(s)+'</div>';
  h+='<div class=filters><input placeholder="🔍 بحث بالاسم أو الباركود أو الكود" value="'+esc(stkQ)+'" oninput="stkSearch(this.value)"></div>';
  if(!list.length)h+='<p class=hint>'+(s.items.length?'لا توجد نتايج.':'لا توجد أصناف — اضغط «صنف جديد».')+'</p>';
- else h+='<table class=ptbl><tr><th>الصنف</th><th>الرصيد</th><th>متاح (غير منتهي)</th><th>منتهي</th><th>الوحدة</th>'+(_cm?'<th>سعر البيع</th>':'')+'<th></th></tr>'
+ else h+='<table class=ptbl><tr><th>الصنف</th><th>الرصيد</th><th>متاح (غير منتهي)</th><th>منتهي</th><th>الوحدة</th>'+(_sell?'<th>سعر البيع</th>':'')+'<th></th></tr>'
   +list.slice(0,300).map(i=>{const qy=stockQty(s,i.id),av=stockAvail(s,i.id),ex=stockExpired(s,i.id),lo=av<=(+i.min||0);
    return '<tr><td><b>'+esc(i.name)+'</b>'+(i.cat?' <small class=hint>'+esc(i.cat)+'</small>':'')+'</td>'
    +'<td><b>'+num(qy)+'</b></td>'
    +'<td'+(lo?' class=over':'')+'><b>'+num(av)+'</b></td>'
    +'<td'+(ex>0?' class=over':'')+'>'+(ex>0?num(ex):'—')+'</td>'
-   +'<td>'+esc(i.unit||'')+'</td><td>'+num(i.sell)+'</td>'
+   +'<td>'+esc(i.unit||'')+'</td>'+(_sell?'<td>'+num(i.sell)+'</td>':'')+
    +'<td>'+(canAct('stockEdit')?'<button class="add sm" onclick="itemQtyAdd('+i.id+')">＋ كمية</button> ':'')
    +'<button class="add sm grey" onclick="go(\'item-'+i.id+'\')">عرض</button></td></tr>'}).join('')+'</table>';
  /* 0.36.7: تقرير الصلاحية — دفعات منتهية أو قاربت */
@@ -11437,13 +11448,13 @@ window.itemSave=async(ev,id)=>{ev.preventDefault();if(!canAct('stockEdit'))retur
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
  const name=String(f.name||'').trim();if(!name)return warn('أدخل اسم الصنف','الاسم');
  /* 0.36.128: سعر البيع والحد الأدنى لازم أكبر من صفر، وسعر الشراء صفر بيسأل */
- if(!(+f.sell>0))return warn('سعر البيع لازم يكون أكبر من صفر — ده سعر الصرف للمريض.','سعر البيع');
- if(!(+f.min>0))return warn('الحد الأدنى لازم يكون أكبر من صفر — ده اللي بينبهك قبل ما الصنف يخلص.','الحد الأدنى');
+ if(!(+f.sell>0))return warn('سعر البيع لازم يكون أكبر من صفر — هذا سعر الصرف للمريض.','سعر البيع');
+ if(!(+f.min>0))return warn('الحد الأدنى لازم يكون أكبر من صفر — هذا الذي بينبهك قبل ما الصنف يخلص.','الحد الأدنى');
  if(!(+f.buy>0)){const _ok=await ask('سعر الشراء صفر — المخزون هيتحسب بتكلفة صفر والتقارير هتطلع غلط.<br>تحب تكمّل كذلك؟','سعر الشراء صفر','كمّل كذلك');if(!_ok)return;}
  /* 0.36.140: فحص تكرار الباركود قبل إنشاء الصنف */
  const _barChk=String(f.bar||'').replace(/\s/g,'');
  if(_barChk){const _dup=(s.items||[]).find(x=>(!id||+x.id!==+id)&&!x.deleted&&String(x.bar||'')===_barChk);
-  if(_dup)return warn('الباركود ده مسجل بالفعل على الصنف «'+_dup.name+'» — الباركود لازم يكون فريد.','باركود مكرر')}
+  if(_dup)return warn('الباركود هذا مسجل بالفعل على الصنف «'+_dup.name+'» — الباركود لازم يكون فريد.','باركود مكرر')}
  let it=id?item(s,id):null;
  if(!it){it={id:nid(s,'items'),name,unit:'',cat:'',buy:0,sell:0,min:0,created:TODAY()};s.items.push(it)}
  it.name=name;it.unit=String(f.unit||'').trim();it.cat=String(f.cat||'').trim();
@@ -11484,7 +11495,7 @@ function VDispense(){const s=store();
   h+='<div class=filters><input placeholder="🔍 ابحث باسم المريض" value="'+esc(disQ)+'" oninput="disSearch(this.value)"><button class="add sm" type=button onclick="qpStart(\'disp\')">➕ مريض جديد</button>'
    +'<button class="add sm grey" type=button onclick="disPid=-1;disLines=[];disPaid=\'\';render()">🛒 بيع نقدي (بدون مريض)</button></div>';
   h+=q?(hits.length?hits.map(x=>'<div class=invrow onclick="disPick('+x.id+')" style="cursor:pointer"><span class=no>'+esc(x.no)+'</span><span class=m><b>'+esc(x.name)+'</b><br><small dir=ltr>'+esc(demoPhone(x)||'')+'</small></span><button class="add sm">اختر</button></div>').join('')
-   :'<p class=hint>لا توجد مريض بالاسم ده.</p>'):'<p class=hint>أدخل اسم المريض.</p>';
+   :'<p class=hint>لا توجد مريض بالاسم هذا.</p>'):'<p class=hint>أدخل اسم المريض.</p>';
   if(qpOn==='disp')h+=qpForm();
   return h;
  }
@@ -11527,7 +11538,7 @@ window.disSave=async()=>{const s=store();if(!disPid||!disLines.length)return;
  for(const l of disLines){const hs=allergyHit(_al,l.name);
   for(const a of hs)_hit.push('«'+l.name+'» ↔ حساسية '+a.substance+' ('+(a.severity||'')+')')}
  if(_hit.length){
-  const ok=await ask('⚠️ المريض عنده حساسية مسجلة:\n'+_hit.join('\n')+'\n\nمتأكد إنك مطلوب تصرف الأصناف دي؟','تحذير حساسية','صرف برغم التحذير');
+  const ok=await ask('⚠️ المريض عنده حساسية مسجلة:\n'+_hit.join('\n')+'\n\nمتأكد إنك مطلوب تصرف الأصناف هذه؟','تحذير حساسية','صرف برغم التحذير');
   if(!ok)return;
   AUD('dispAllergy','صرف',disPid,'صرف برغم حساسية — '+_hit.join(' | '));
  }
@@ -11611,7 +11622,7 @@ function VPharmacy(){const s=store(),t=TODAY();
  /* 0.36.21: قائمة التداخلات الدوائية (يضبطها الصيدلي) */
  const _ddi=ddiPairs(s);
  h+='<div class=sec><h3>تحذيرات التداخل الدوائي</h3>'
-  +'<p class=hint>القائمة دي بيضبطها الصيدلي بنفسه (النظام لا يخمّن طب). عند صرف روشتة فيها دوائين من القائمة، البرنامج بيوقف ويطلب تأكيد بسبب، والتأكيد بيتسجل في مركز النشاط. وكمان بيحذر لو دوائين لهم نفس المادة الفعالة.</p>';
+  +'<p class=hint>القائمة هذه بيضبطها الصيدلي بنفسه (النظام لا يخمّن طب). عند صرف روشتة فيها دوائين من القائمة، البرنامج بيوقف ويطلب تأكيد بسبب، والتأكيد بيتسجل في مركز النشاط. وكمان بيحذر لو دوائين لهم نفس المادة الفعالة.</p>';
  h+=_ddi.length?'<table class=ptbl><tr><th>الدواء الأول</th><th>الدواء الثاني</th><th>ملاحظة</th><th></th></tr>'
   +_ddi.map((p2,ix)=>'<tr><td>'+esc(p2.a)+'</td><td>'+esc(p2.b)+'</td><td><small>'+esc(p2.note||'—')+'</small></td>'
    +'<td>'+(canAct('rxDispense')?'<button class="add sm grey" onclick="ddiDel('+ix+')">حذف</button>':'')+'</td></tr>').join('')+'</table>'
@@ -11631,7 +11642,7 @@ function VRxForm(pid){const s=store();
    +'<div class=wlcm>📝 روشتة جديدة</div>'
    +'<div class=filters><input placeholder="🔍 ابحث باسم المريض" value="'+esc(rxPickQ)+'" oninput="rxPickSearch(this.value)"></div>';
   h+=q?(hits.length?hits.map(x=>'<div class=invrow onclick="rxStart('+x.id+')" style="cursor:pointer"><span class=no>'+esc(x.no)+'</span><span class=m><b>'+esc(x.name)+'</b><br><small dir=ltr>'+esc(demoPhone(x)||'')+'</small></span><button class="add sm">اختر</button></div>').join('')
-   :'<p class=hint>لا توجد مريض بالاسم ده.</p>'):'<p class=hint>أدخل اسم المريض.</p>';
+   :'<p class=hint>لا توجد مريض بالاسم هذا.</p>'):'<p class=hint>أدخل اسم المريض.</p>';
   return h;
  }
  const p=pat(s,rxPid);if(!p)return '<p class=hint>المريض غير موجود.</p>';
@@ -11727,7 +11738,7 @@ function ddiCheck(s,lines){
  const names=lines.map(l=>String(l.drug||'').trim().toLowerCase());
  for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){
   const a=names[i],b=names[j];
-  /* 0.36.49: مطابقة مرنة — اسم التداخل مش لازم يطابق اسم الصنف حرفيًا (جرعة/شكل/إضافة) */
+  /* 0.36.49: مطابقة مرنة — اسم التداخل غير لازم يطابق اسم الصنف حرفيًا (جرعة/شكل/إضافة) */
    const _n=t=>String(t||'').toLowerCase().replace(/[0-9٠-٩]/g,' ').replace(/[^\p{L}\s]/gu,' ').replace(/\s+/g,' ').trim();
    const _like=(x,y)=>!!x&&!!y&&(x===y||x.includes(y)||y.includes(x));
    const _ia=_n(itemIng(s,lines[i].item)),_ib=_n(itemIng(s,lines[j].item));
@@ -11846,7 +11857,7 @@ window.pharmRetSave=async(ev,invId)=>{ev.preventDefault();if(!canAct('pharmRetur
   const _dgr0=assertDayOpen(s,TODAY(),'رد نقدي');
   if(!_dgr0.ok)return;
   const _cash0=cashOnHand(s);
-  if(amt>_cash0+0.001)return warn('الخزينة فيها '+num(_cash0)+' ج بس — مش كفاية لرد '+num(amt)+' ج كاش. قلل الكمية أو راجع وردية الخزنة.','رصيد الخزينة لا يكفي');
+  if(amt>_cash0+0.001)return warn('الخزينة فيها '+num(_cash0)+' ج بس — غير كافٍ لرد '+num(amt)+' ج كاش. قلل الكمية أو راجع وردية الخزنة.','رصيد الخزينة لا يكفي');
   const _gate0=refundGate(s,amt);
   if(!_gate0.ok)return warn('رد '+num(amt)+' ج كاش يحتاج اعتماد المدير — '+_gate0.why+'. نادِ المدير يتمم الرد.','اعتماد المدير مطلوب');
   const _paidOn=r2(+v.paid||0);
@@ -11903,11 +11914,11 @@ window.pharmRetSave=async(ev,invId)=>{ev.preventDefault();if(!canAct('pharmRetur
   v.paid=r2(Math.max(0,(+v.paid||0)-amt));
   v.posRef=r2((+v.posRef||0)+amt);
   v.posRet=r2((+v.posRet||0)+amt);
-  AUD('refund','رد نقدي — بيع نقدي',rf.id,'مرتجع بيع نقدي فاتورة '+v.no+' — '+num(amt)+' ج نقدي من الخزينة — المدفوع بقى '+num(v.paid)+' ج');
+  AUD('refund','رد نقدي — بيع نقدي',rf.id,'مرتجع بيع نقدي فاتورة '+v.no+' — '+num(amt)+' ج نقدي من الخزينة — المدفوع أصبح '+num(v.paid)+' ج');
   save(s);toast('تم تسجيل المرتجع واترد '+num(amt)+' ج كاش');go('pharmacy');return;
  }
  if(canAct('refund')&&amt>0){
-  /* 0.36.30: ممنوع رد نقدي أكبر من اللي اتدفع فعلًا على الفاتورة */
+  /* 0.36.30: ممنوع رد نقدي أكبر من الذي اتدفع فعلًا على الفاتورة */
   const _paid=r2((s.pays||[]).filter(p=>+p.invoice===+v.id).reduce((t,p)=>t+(+p.amt||0),0));
   const _refd=r2((s.refunds||[]).filter(r=>+r.inv===+v.id).reduce((t,r)=>t+(+r.amt||0),0));
   const _cap=r2(Math.max(0,_paid-_refd));
@@ -11982,7 +11993,7 @@ function VRepPharm(){const s=store(),d=pharmDay;
  h+='<div class=cards><div class=card><small>قيمة الصرف (بيع)</small><b>'+num(sales)+'</b></div>'
   +'<div class=card><small>قيمة المرتجع (بيع)</small><b>'+num(retVal)+'</b></div>'
   +'<div class=card><small>صافي البيع</small><b>'+num(sales-retVal)+'</b></div></div>';
- if(!today.length)h+='<p class=hint>لا توجد حركة مخزون في اليوم ده.</p>';
+ if(!today.length)h+='<p class=hint>لا توجد حركة مخزون في اليوم هذا.</p>';
  else h+='<table class=ptbl><tr><th>الصنف</th><th>النوع</th><th>الكمية</th><th>البيان</th><th>بواسطة</th></tr>'
   +today.slice().sort((a,b)=>String(a.at||'').localeCompare(String(b.at||''))).slice(0,300).map(m=>{
    const it=item(s,m.item)||{};const isR=isRet(m);
@@ -12040,7 +12051,7 @@ function printPharmDay(d){const s=store();d=d||pharmDay;
   return [esc(it.name||'—'),m.type==='out'?'صرف':(isR?'مرتجع':'وارد'),(m.type==='out'?'-':'+')+num(m.qty),esc(m.note||''),esc(m.by||'')]});
  const html=PRINT.doc({title:'تقرير الصيدلية اليومي',sub:s.cfg.name,
   meta:['التاريخ: '+fdate(d),'رصيد بداية التشغيل: '+num(openQ),'وارد: '+num(inQ),'منصرف: '+num(outQ),'مرتجع: '+num(retQ),'رصيد ختامي: '+num(closeQ)],
-  body:(rows.length?PRINT.tbl(['الصنف','النوع','الكمية','البيان','بواسطة'],rows):'<p>لا توجد حركة في اليوم ده.</p>'),
+  body:(rows.length?PRINT.tbl(['الصنف','النوع','الكمية','البيان','بواسطة'],rows):'<p>لا توجد حركة في اليوم هذا.</p>'),
   totals:[{k:'قيمة الصرف (بيع)',v:sales},{k:'قيمة المرتجع (بيع)',v:retVal},{k:'صافي البيع',v:sales-retVal,grand:true}],
   signs:['الصيدلي','مدير الصيدلية']});
  accPrint(html,'تقرير الصيدلية')}
@@ -12709,7 +12720,7 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
   +'<div class=card><small>مصاريف اليوم</small><b class="'+(expTSum?'over':'')+'">'+num(expTSum)+'</b></div>'
   +'<div class=card><small>صافي الدرج</small><b>'+num(collT-expTSum)+'</b></div>'
   +'<div class=card><small>مستحق على الشركات/التأمين</small><b>'+num(creditT)+'</b></div></div>';
- /* 0.36.207: التقارير للقراءة فقط — تسجيل المصروف بقى في شاشة المصروفات لن نا */
+ /* 0.36.207: التقارير للقراءة فقط — تسجيل المصروف أصبح في شاشة المصروفات لن نا */
  /* 0.36.216: صفحة التقارير للقراءة فقط — لا يوجد أي زر كتابة أو تسجيل فيها */
  h+='<div class="quick noprint" style="margin:8px 0"><button class="add qbtn2 grey" onclick="go(\'exp-new\')">تسجيل مصروف (من شاشة المصروفات)</button><span class=hint style="align-self:center">صفحة التقارير للقراءة فقط — أي تسجيل أو تعديل بيتم من شاشته</span></div>';
  +'<select name=cat><option value=0>البند</option>'+(s.expCats||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
@@ -12723,7 +12734,7 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
   +'<label class=fl>النقدية الفعلية<input type=number min=0 step=0.01 value="'+(closeCash===''?'':closeCash)+'" placeholder="اتساب فاضية = زي المتوقع" oninput="closeCash=this.value"></label>'
   +'</div>'
   /* 0.36.199: الإقفال اتشال من التقارير — مكانه شاشة الحسابات */
-  +(canPage('accounts')?'<div class=hint>الإقفال وتسجيل المصروفات بقوا في شاشة «الحسابات والأرباح» — التقارير للقراءة بس. <a href="#" onclick="go(\'accounts\');return false">افتح الحسابات</a></div>':'');
+  +(canPage('accounts')?'<div class=hint>الإقفال وتسجيل المصروفات أصبحوا في شاشة «الحسابات والأرباح» — التقارير للقراءة بس. <a href="#" onclick="go(\'accounts\');return false">افتح الحسابات</a></div>':'');
  h+='</div>';
  const cl=(s.closings||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  if(cl.length)h+='<div class=sec><h3>الإقفالات</h3>'+cl.slice(0,12).map(x=>'<div class=invrow><span class=no>'+fdate(x.date)+(x.scope==='own'?' · وردية '+esc(x.scopeUser||x.by||''):' · يوم كامل')+'</span><span class=m><b>تحصيل '+num(x.coll)+' ج</b><br><small>'+x.invCount+' فاتورة · مصاريف '+num(x.exp)+' ج</small></span><b>'+num(x.net)+'</b><button class="add sm" onclick="go(\'close-'+x.id+'\')">عرض</button></div>').join('')+'</div>';
@@ -12831,7 +12842,7 @@ window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
   diffReason:_diffWhy,approved:(Math.abs(_diff)<=0.01),approvedBy:'',approvedAt:'',
   shiftFrom:(function(){const mv=[].concat(paysT,expT,invT,compT).map(o=>String(o.at||'')).filter(Boolean).sort();return mv[0]||''})()};
  s.closings.push(x);closeCash='';save(s);go('close-'+x.id)};
-/* 0.36.83: إلغاء إقفالة (مدير) + كشف الحركات اللي دخلت بعد القفل */
+/* 0.36.83: إلغاء إقفالة (مدير) + كشف الحركات الذي دخلت بعد القفل */
 function backPosted(s,x){const d=String(x.date||'').slice(0,10),at=String(x.at||'');
  if(!d)return 0;
  const later=o=>String(o.date||'').slice(0,10)===d&&String(o.at||'')>at;
@@ -12917,11 +12928,11 @@ function VShiftClose(){
   +'<div class=card><small>زيادة</small><b>'+nOver+' وردية · '+num(tD>0?tD:0)+'</b></div>'
   +'<div class=card><small>رصيد الدرج بعد الإقفال</small><b>'+num(drawer)+'</b></div></div>';
  h+='<table class=ptbl><thead><tr><th>الموظف</th><th>بداية الوردية</th><th>المتوقع</th><th>الفعلي (العدّ)</th><th>الفرق</th><th>سبب الفرق</th><th>الاعتماد</th><th>إجراءات</th></tr></thead><tbody>'
-  +(rows||'<tr><td colspan=8 class=hint>لا يوجد ورديات ولا حركة نقدية اليوم لسه</td></tr>')+'</tbody>'
+  +(rows||'<tr><td colspan=8 class=hint>لا يوجد ورديات ولا حركة نقدية اليوم لم</td></tr>')+'</tbody>'
   +'<tfoot><tr><th>الإجمالي</th><th></th><th>'+num(tE)+'</th><th>'+num(tA)+'</th><th>'+((tD>0?'+':'')+num(tD))+'</th><th colspan=3>عجز '+nShort+' · زيادة '+nOver+' · بانتظار اعتماد '+nWait+'</th></tr></tfoot></table>';
  h+='<div class=panel2 style="margin-top:10px"><b>إقفال اليوم</b><br><small class=hint>إجمالي الورديات '+own.length+' · فروق '+((tD>0?'+':'')+num(tD))+' ج · '
   +'تحصيل نقدي '+num(cash)+' ج − مصاريف نقدية '+num(cashEx)+' ج = رصيد الدرج <b>'+num(drawer)+' ج</b></small>'
-  +(day?'<div style="margin-top:6px"><span class="tag ok">اليوم مقفول</span> <button class="add sm grey" onclick="go(\'close-'+day.id+'\')">كشف إقفال اليوم</button></div>':'<div class=hint style="margin-top:6px">اليوم لسه مفتوح — الإقفال النهائي من زر «اقفل اليوم كله» بعد ما كل وردية تتقفل وتتعمد.</div>')+'</div>';
+  +(day?'<div style="margin-top:6px"><span class="tag ok">اليوم مقفول</span> <button class="add sm grey" onclick="go(\'close-'+day.id+'\')">كشف إقفال اليوم</button></div>':'<div class=hint style="margin-top:6px">اليوم لم مفتوح — الإقفال النهائي من زر «اقفل اليوم كله» بعد ما كل وردية تتقفل وتتعمد.</div>')+'</div>';
  h+='<div class=hint style="margin-top:8px">المتوقع = تحصيل نقدي (فواتير + دفعات + عضويات + مطالبات) − ردود نقدية − مصاريف نقدية. أي فرق لازم يتكتب سببه وقت الإقفال ويعتمده المدير، والفروق بتترحل تلقائيًا في دفتر اليومية (عجز 5390 / زيادة 5390 مقابل التزام).</div></div>';
  return h;
 }
@@ -13049,7 +13060,7 @@ function VClaims(){const s=store();
    +'<td><small>'+fdate(c.from)+' → '+fdate(c.to)+'</small></td><td>'+((c.items||[]).length)+'</td>'
    +'<td>'+num(t.total)+'</td><td>'+num(t.approved)+'</td><td><span class="'+clStCls(c)+'">'+esc(clStTxt(c))+'</span></td>'
    +'<td><button class="add sm" onclick="go(\'claim-'+c.id+'\')">فتح</button></td></tr>'}).join('')
-   :'<tr><td colspan=8><small class=hint>لا توجد مطالبات في الفلتر ده.</small></td></tr>')
+   :'<tr><td colspan=8><small class=hint>لا توجد مطالبات في الفلتر هذا.</small></td></tr>')
   +'</table></div>';
  return h}
 
@@ -13065,7 +13076,7 @@ function VClaimNew(){const s=store();
   +(snOn==='payer'?snForm():'')
   +'<div class=inl><label class=fl>من تاريخ<input name=from type=date value="'+TODAY().slice(0,8)+'01"></label>'
   +'<label class=fl>إلى تاريخ<input name=to type=date value="'+TODAY()+'"></label></div>'
-  +'<p class=hint>المطالبة بتتبني من فواتير الجهة في الفترة دي، والفواتير الذي داخلة في مطالبة أخرى بتتستثنى تلقائيًا.</p>'
+  +'<p class=hint>المطالبة بتتبني من فواتير الجهة في الفترة هذه، والفواتير الذي داخلة في مطالبة أخرى بتتستثنى تلقائيًا.</p>'
   +'<div class=fbtns><button class=add>بناء المطالبة</button> <button type=button class="add sm grey" onclick="go(\'claims\')">رجوع</button></div></form>';
  return h}
 window.claimCreate=async function(ev){
@@ -13073,7 +13084,7 @@ window.claimCreate=async function(ev){
  const pid=+f.payer.value,from=f.from.value,to=f.to.value;
  if(!pid)return toast('اختر الجهة');
  const av=claimAvail(s,pid,from,to);
- if(!av.length)return toast('لا توجد فواتير متاحة للجهة في الفترة دي');
+ if(!av.length)return toast('لا توجد فواتير متاحة للجهة في الفترة هذه');
  const items=av.map(v=>{const p=pat(s,v.patient)||{};
   return {invId:v.id,invNo:v.no||v.id,date:v.date,patient:p.name||'—',total:invTotal(v),cover:+v.cover||0,claimAmt:r2(+v.compShare||0)}});
  const id=nid(s,'claims');
@@ -13129,7 +13140,7 @@ function VClaimAdd(id){const s=store(),c=claimById(s,id);
    +av.map(v=>{const p=pat(s,v.patient)||{};return '<tr><td>'+esc(v.no||v.id)+'</td><td>'+fdate(v.date)+'</td>'
     +'<td>'+esc(p.name||'—')+'</td><td>'+num(invTotal(v))+'</td><td>'+num(v.compShare||0)+'</td>'
     +'<td><button class="add sm" onclick="claimAddInv('+c.id+','+v.id+')">أضف</button></td></tr>'}).join('')+'</table>'
-   :'<p class=hint>لا توجد فواتير متاحة للجهة في الفترة دي.</p>')
+   :'<p class=hint>لا توجد فواتير متاحة للجهة في الفترة هذه.</p>')
   +'<div class=fbtns><button class="add sm grey" onclick="go(\'claim-'+c.id+'\')">رجوع</button></div></div>';
  return h}
 window.claimAddInv=async function(cid,invId){const s=store(),c=claimById(s,cid);if(!c)return;
@@ -13270,7 +13281,7 @@ function VRepClaims(){const s=store(),m=repMonth,r=accRange(m);
   +'<div class=card><small>باقي</small><b>'+num(rem)+'</b></div></div>';
  h+='<div class=sec><h4>حسب الجهة</h4><table class=ptbl><tr><th>الجهة</th><th>عدد</th><th>المبلغ</th><th>المعتمد</th><th>محصّل</th><th>باقي</th></tr>'
   +(Object.keys(byPayer).length?Object.entries(byPayer).map(([k,v])=>'<tr><td><b>'+esc(k)+'</b></td><td>'+v.n+'</td><td>'+num(v.total)+'</td><td>'+num(v.appr)+'</td><td>'+num(v.paid)+'</td><td>'+num(v.rem)+'</td></tr>').join('')
-   :'<tr><td colspan=6><small class=hint>لا توجد مطالبات الشهر ده.</small></td></tr>')
+   :'<tr><td colspan=6><small class=hint>لا توجد مطالبات الشهر هذا.</small></td></tr>')
   +'</table></div>';
  h+='<div class=sec><h4>حسب الحالة</h4><table class=ptbl><tr><th>الحالة</th><th>عدد</th><th>المبلغ</th></tr>'
   +['draft','submitted','approved','partial','paid','rejected'].map(k=>{const xs=bySt(k);
@@ -13325,7 +13336,7 @@ function VNursing(){const s=store(),act=activeAdm(s);
    +'<td>'+(v?esc(v.at||'')+' <small>('+Math.round(h2)+' ساعة)</small>':'<span class=over>لا توجد</span>')+'</td>'
    +'<td>'+((a.meds||[]).filter(m=>m.active!==false).length)+'</td>'
    +'<td><button class="add sm" onclick="go(\'care-'+a.id+'\')">فتح الملف</button></td></tr>'}).join('')
-   :'<tr><td colspan=6><small class=hint>لا توجد منومين في القسم ده.</small></td></tr>')
+   :'<tr><td colspan=6><small class=hint>لا توجد منومين في القسم هذا.</small></td></tr>')
   +'</table></div>';
  return h}
 
@@ -13710,7 +13721,7 @@ const orLocked=(s,x)=>{if(!x)return false;const d=(s.doctors||[]).find(z=>+z.id=
  return !!(d&&d.settledThru&&String(x.date||'')<=String(d.settledThru))};
 window.orStatus=async function(id,st){const s=store(),x=(s.surgeries||[]).find(y=>y.id===+id);
  if(!x||!canAct('orManage'))return toast('ليست لديك صلاحية');
- if(st==='cancelled'&&orLocked(s,x))return warn('مستحقات الدكتور عن العملية دي اتصرفت (اتقفلت في '+s.surgeries.find(y=>y.id===+id).date+'). لازم تعكس الدفعة الأول قبل الإلغاء.','العملية مقفولة');
+ if(st==='cancelled'&&orLocked(s,x))return warn('مستحقات الدكتور عن العملية هذه اتصرفت (اتقفلت في '+s.surgeries.find(y=>y.id===+id).date+'). لازم تعكس الدفعة الأول قبل الإلغاء.','العملية مقفولة');
  /* 0.36.175: إلغاء العملية بيعكس الفاتورة ويستثنيها من التقارير ومستحقات الدكتور — بسبب إجباري */
  if(st==='cancelled'){
   if(x.canceled)return toast('العملية ملغية بالفعل');
@@ -13821,7 +13832,7 @@ function quickBkPanel(){
  let adm=false;try{const u=curUser();adm=!!(u&&(u.role==='admin'||u.role==='dev'))}catch(e){}
  /* 0.36.216: زر النسخة الاحتياطية للمدير/المطور بس — الموظف العادي مايشوفهوش */
  if(!adm)return '<div class=panel><b>💾 نسخة احتياطية</b><p class=hint>النسخة الاحتياطية للمدير بس — كلم مدير المستشفى لو يحتاج نسخة من بياناتك.</p></div>';
- return '<div class=panel><b>💾 نسخة احتياطية</b><p class=hint>اضغط الزرار ينزّل ملف نسخة كاملة على الجهاز اللي إنت قاعد عليه (مش على السيرفر) — احفظه على فلاشة أو مكان آمن.</p><button class="add sm" onclick="quickBackup()">💾 اعمل نسخة احتياطية الآن</button>'
+ return '<div class=panel><b>💾 نسخة احتياطية</b><p class=hint>اضغط الزرار ينزّل ملف نسخة كاملة على الجهاز الذي إنت قاعد عليه (مش على السيرفر) — احفظه على فلاشة أو مكان آمن.</p><button class="add sm" onclick="quickBackup()">💾 اعمل نسخة احتياطية الآن</button>'
   +(adm&&window.NH&&NH.bkSize?'<div id=bk-sizebox2 style="margin-top:10px;padding-top:8px;border-top:1px solid #E4E7EC;font-size:13px"><span class=hint>بيسأل السيرفر عن مساحة النسخ…</span></div>':'')
   +'</div>';}
 let _bkSizeAt=0;
@@ -13865,7 +13876,7 @@ function VPriceEdits(){const s=store(),m=repMonth;
   +(inM.length?inM.map(r=>'<tr><td dir=ltr>'+esc(fdate(r.date))+'</td><td>'+esc(r.patient)+' <small class=hint>'+esc(r.no)+'</small></td>'
     +'<td>'+esc(r.desc)+'</td><td>'+num(r.from)+'</td><td><b>'+num(r.to)+'</b></td>'
     +'<td class="'+(r.to<r.from?'over':'')+'">'+num(r2(r.to-r.from))+'</td><td>'+esc(r.by)+' <small class=hint dir=ltr>'+esc(r.at||'')+'</small></td><td>'+esc(r.why||'—')+'</td></tr>').join('')
-   :'<tr><td colspan=8 class=hint>لا يوجد تعديلات في الفترة دي.</td></tr>')
+   :'<tr><td colspan=8 class=hint>لا يوجد تعديلات في الفترة هذه.</td></tr>')
   +'</table>';
  return h}
 window.priceEditsPrint=()=>{
@@ -13900,7 +13911,7 @@ window.priceEditsPrint=()=>{
 function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  const _quickBk=quickBkPanel();
  const _adminLink=(curUser()&&curUser().role==='dev')?'<div class=panel style="border-color:#B42318"><b>🔐 GAMA SOLUTIONS</b><p class=hint>إعدادات النظام الحساسة (الإيميل، السحابة، السيرفر، التحديث، التشفير) — للمطور فقط.</p><button class="add sm" onclick="go(\'devset\')">افتح إعدادات المطور</button></div>':'';
- /* 0.36.90: الأقسام اللي بتسأل السيرفر بتتحمّل عند فتح الإعدادات، مش مرة واحدة بعد الإقلاع */
+ /* 0.36.90: الأقسام الذي بتسأل السيرفر بتتحمّل عند فتح الإعدادات، مش مرة واحدة بعد الإقلاع */
  setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
  let h=_adminLink+_quickBk+tickSettingsBox(s);
  h+='<h3>🔄 تحديث البرنامج</h3><div class=panel id=upd-box>'
@@ -13926,7 +13937,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'</div>'
  +'<h3>🧩 الوحدات الاختيارية</h3><div class=panel>'+modsPanel(s)+'</div>'
  /* 0.36.199: في النسخة التجريبية — مسح البيانات من الإعدادات مش من الشريط */
- +(DEMO_ON()?'<h3>🧪 النسخة التجريبية</h3><div class=panel><div class=hint>دي بيانات وهمية للعرض — لا يانات مستشفى حقيقي.</div>'
+ +(DEMO_ON()?'<h3>🧪 النسخة التجريبية</h3><div class=panel><div class=hint>هذه بيانات وهمية للعرض — لا يانات مستشفى حقيقي.</div>'
    +'<button class="add sm grey" onclick="if(window.__nhDemoReset)window.__nhDemoReset();else alert(\'افتح النسخة التجريبية من الموقع\')">🗑 ابدأ فاضي — امسح البيانات التجريبية</button></div>':'')
  +'<h3>🔐 خزنة الملف الطبي</h3><div class=panel>'+vaultPanel(s)+'</div>'
  +(updIsServer()?'<h3>📱 دخول الأجهزة</h3><div class=panel><button class="add sm" onclick="joinQR()">📷 كود دخول الأجهزة (QR)</button><div class=hint>افتح الصفحة على جهاز السيرفر وامسح الكود من الموبايل أو التابلت — البرنامج بيفتح فورًا على عنوان السيرفر.</div></div>':'')
@@ -13940,11 +13951,11 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  /* 0.36.221: تبويب المنشأة والهوية بكروت مرتبة — كل حقل ليبل فوقه، والقصير جنب بعضه، والطويل بعرض كامل */
  +'<div class=cfgcard><div class=cfggrid>'
  +'<label class="cfgfield full"><span>اسم المستشفى</span><input name=name value="'+esc(c.name||'')+'" required></label>'
- +'<label class="cfgfield full"><span>اسم البرنامج (اللي يظهر على الأيقونة وعنوان النافذة)</span><input name=appName value="'+esc(c.appName||'')+'" placeholder="برنامج المستشفى"></label>'
+ +'<label class="cfgfield full"><span>اسم البرنامج (الذي يظهر على الأيقونة وعنوان النافذة)</span><input name=appName value="'+esc(c.appName||'')+'" placeholder="برنامج المستشفى"></label>'
  +'<label class="cfgfield full"><span>الاسم الإنجليزي (تحت الاسم في الهيدر والطباعة)</span><input name=appNameEn value="'+esc(c.appNameEn||'')+'" dir=ltr placeholder="EL NAHAS SPECIALIZED HOSPITAL"></label>'
  +'</div></div>'
  +'<div class=cfgcard><div class=cfghead><span class=cfgico>📞</span><span class=cfgt>التواصل</span></div><div class=cfggrid>'
- +'<label class="cfgfield full"><span>العنوان</span><input name=address value="'+esc(c.address||'')+'" placeholder="العنوان اللي يظهر في الفاتورة"></label>'
+ +'<label class="cfgfield full"><span>العنوان</span><input name=address value="'+esc(c.address||'')+'" placeholder="العنوان الذي يظهر في الفاتورة"></label>'
  +'<label class="cfgfield"><span>تليفون / موبايل</span><input name=phone value="'+esc(c.phone||'')+'" dir=ltr placeholder="01xxxxxxxxx"></label>'
  +'<label class="cfgfield"><span>تليفون أرضي</span><input name=landline value="'+esc(c.landline||'')+'" dir=ltr placeholder="048xxxxxxx"></label>'
  +'<label class="cfgfield"><span>السجل التجاري (اختياري)</span><input name=cr value="'+esc(c.cr||'')+'" dir=ltr></label>'
@@ -13962,7 +13973,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<label class="cfgfield ro"><span>رقم الفاتورة الجاي</span><input value="'+(+c.invno||1)+'" readonly dir=ltr></label>'
  +'<label class="cfgfield ro"><span>رقم الملف الجاي</span><input value="'+(+c.fileno||1)+'" readonly dir=ltr></label>'
  +'</div>'
- +'<p class=hint style="margin:6px 0 0">الأرقام دي بتزيد أوتوماتيك — لا تتكتب يدوي لكي ما يحصلش تكرار. لو لازم تتصحح: '+(isAdmin()?'<button class="add sm grey" type=button onclick="numFix(\'invno\')">تصحيح رقم الفواتير</button> <button class="add sm grey" type=button onclick="numFix(\'fileno\')">تصحيح رقم الملفات</button>':'كلم مدير المستشفى')+'</p></div>'
+ +'<p class=hint style="margin:6px 0 0">الأرقام هذه بتزيد أوتوماتيك — لا تتكتب يدوي لكي ما يحصلش تكرار. لو لازم تتصحح: '+(isAdmin()?'<button class="add sm grey" type=button onclick="numFix(\'invno\')">تصحيح رقم الفواتير</button> <button class="add sm grey" type=button onclick="numFix(\'fileno\')">تصحيح رقم الملفات</button>':'كلم مدير المستشفى')+'</p></div>'
  +'<div class=fbtns><button class=add>💾 حفظ الإعدادات</button></div></form>';
 
  h+='<h3>🩺 العيادات</h3><div class=panel>'
@@ -13996,7 +14007,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<select name=clinic><option value="">كل العيادات</option>'+s.clinics.map(cl=>'<option value="'+cl.id+'">'+esc(cl.name)+'</option>').join('')+'</select>'
  +'<button class=add>＋ أضف دكتور</button></form></div>';
 
- h+='<h3>💵 الخدمات والأسعار</h3><div class=panel><p class=hint>الخدمات هذه بتظهر كأزرار جوه الفاتورة. السعر والتصنيف والقسم بيتظبطوا من هنا. بند تصنيفه «كشف» مربوط بعيادة هو اللي بيظهر كسعر الكشف في شاشة الحجز ويترحّل للفاتورة.</p>'
+ h+='<h3>💵 الخدمات والأسعار</h3><div class=panel><p class=hint>الخدمات هذه بتظهر كأزرار جوه الفاتورة. السعر والتصنيف والقسم بيتظبطوا من هنا. بند تصنيفه «كشف» مربوط بعيادة هو الذي بيظهر كسعر الكشف في شاشة الحجز ويترحّل للفاتورة.</p>'
  +(()=>{const ccs=(s.costCenters||[]);
    const cnt=id=>(s.services||[]).filter(x=>!x.deleted&&+x.cc===+id).length;
    const all=(s.services||[]).filter(x=>!x.deleted).length;
@@ -14030,12 +14041,12 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
       +'<button class="add sm grey" onclick="priceReqFix('+r.id+')">حدّد السعر</button></div>').join('')+'</div>'})()
  +'<hr style="margin:12px 0;border:0;border-top:1px solid var(--line)">'
  +'<b>✍ تعديل سعر البند وقت التحميل</b>'
- +'<p class=hint>مفتوح افتراضيًا: الاستقبال يقدر يكتب سعر البند للفاتورة اللي بيحمّلها. التعديل <b>للفاتورة دي بس</b> — ما بيلمسش قائمة الأسعار. كل تعديل بيتسجل باسم الموظف والوقت والسبب ويظهر في تقرير «تعديلات الأسعار».</p>'
+ +'<p class=hint>مفتوح افتراضيًا: الاستقبال يقدر يكتب سعر البند للفاتورة الذي بيحمّلها. التعديل <b>للفاتورة هذه بس</b> — ما بيلمسش قائمة الأسعار. كل تعديل بيتسجل باسم الموظف والوقت والسبب ويظهر في تقرير «تعديلات الأسعار».</p>'
  +'<form class=inl onsubmit="priceOnInvSave(event)"><label class=fl><input type=checkbox name=on '+(((s.cfg||{}).priceOverride!==false)?'checked':'')+'> السماح للاستقبال بتعديل سعر البند وقت التحميل</label>'
  +'<button class=add>حفظ</button></form>'
  +'<div class=fbtns><button class="add sm grey" onclick="go(\'price-edits\')">'+ICO.printer+' تقرير تعديلات الأسعار</button></div></div>';
  h+='<h3>🤝 أسعار الجهات (التعاقد)</h3><div class=panel>'
- +'<p class=hint>سعر المريض النهائي = الأقل بين سعر القائمة وتعريفة جهته. الجدول ده للعرض — التعريفة بتتعدل من شاشة الجهات.</p>'
+ +'<p class=hint>سعر المريض النهائي = الأقل بين سعر القائمة وتعريفة جهته. الجدول هذا للعرض — التعريفة بتتعدل من شاشة الجهات.</p>'
  +(()=>{const py=(s.payers||[]).filter(x=>!x.deleted);
    if(!py.length)return '<p class=hint>لا يوجد جهات تعاقد مسجلة.</p>';
    const svs=(s.services||[]).filter(x=>!x.deleted);
@@ -14045,8 +14056,8 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
       return '<tr><td><b>'+esc(x.name)+'</b></td><td>'+tf.length+'</td><td>'+(lower?('<b style="color:#c2410c">'+lower+'</b>'):'—')+'</td>'
        +'<td><button class="add sm grey" onclick="go(\'insurance\')">تعديل التعريفة</button></td></tr>'}).join('')+'</table>'})()
  +'</div>'
- h+='<h3>🛏 أنواع الغرف وأسعارها</h3><div class=panel><p class=hint>التعريف والسعر هنا مرة واحدة: تحدد نوع السرير من شاشة الأسرّة، والفاتورة بتسحب سعر الليلة من نفس السعر ده. تعديل السعر بيسري على الليالي الجديدة، والليالي المسجلة قبل كذلك تفضل بسعرها.</p>'
- +'<table class=ptbl><tr><th>نوع الغرفة</th><th>سعر الليلة (ج)</th><th>القسم</th><th>أسرّة بالنوع ده</th><th></th></tr>'
+ h+='<h3>🛏 أنواع الغرف وأسعارها</h3><div class=panel><p class=hint>التعريف والسعر هنا مرة واحدة: تحدد نوع السرير من شاشة الأسرّة، والفاتورة بتسحب سعر الليلة من نفس السعر هذا. تعديل السعر بيسري على الليالي الجديدة، والليالي المسجلة قبل كذلك تفضل بسعرها.</p>'
+ +'<table class=ptbl><tr><th>نوع الغرفة</th><th>سعر الليلة (ج)</th><th>القسم</th><th>أسرّة بالنوع هذا</th><th></th></tr>'
  +roomTypes(s).map(t=>'<tr><td><b>'+esc(t.name)+'</b></td>'
    +'<td><input type=number min=0 step=0.01 value="'+(+t.price||0)+'" onchange="rtPrice('+t.id+',this.value)" style="max-width:110px"></td>'
    +'<td><select onchange="rtCc('+t.id+',this.value)"><option value=0>تلقائي (إقامة)</option>'
@@ -14111,7 +14122,7 @@ window.cfgSaveNow=function(f){
 window.cfgSave=async e=>{if(e&&e.preventDefault)e.preventDefault();
  const form=(e&&e.target&&e.target.querySelector)?e.target:document.querySelector('#app form.fcard');
  if(impPrevRole())return toast('أنت في معاينة دور — التعديلات لا تتحفظ');
- const okk=await ask('هيتم حفظ كل التعديلات اللي في التبويب ده.','حفظ التعديلات؟','حفظ');
+ const okk=await ask('هيتم حفظ كل التعديلات الموجود في التبويب هذا.','حفظ التعديلات؟','حفظ');
  if(!okk)return;
  try{
   let n=0;
@@ -14128,7 +14139,7 @@ window.cfgSave=async e=>{if(e&&e.preventDefault)e.preventDefault();
   setTimeout(()=>{try{const x=document.getElementById('cfgSaved');if(x){x.textContent='تم حفظ الإعدادات ✓';x.style.color='#1f8a70'}}catch(_){}},30);
  }catch(err){
   const b=document.getElementById('cfgSaved');if(b){b.textContent='متحفظش — '+((err&&err.message)||'جرّب مرة أخرى');b.style.color='#c0392b'}
-  try{warn('متحفظش — '+((err&&err.message)||'جرّب مرة أخرى')+'\nالقيم اللي كتبتها لسه في الشاشة، مش ضاعت.','الحفظ فشل')}catch(_){}
+  try{warn('متحفظش — '+((err&&err.message)||'جرّب مرة أخرى')+'\nالقيم الذي كتبتها لم في الشاشة، مش ضاعت.','الحفظ فشل')}catch(_){}
  }
 };
 /* الشعار: صورة صغيرة تتخزن مع الإعدادات (حد ٣٠٠ كيلو) */
@@ -14159,7 +14170,7 @@ window.docAdd=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.t
  /* 0.36.173: التخصص إجباري — من غيره الدكتور ما يظهرش في قوايم العمليات والتخدير */
  const spec=String(f.spec||'').trim();
  if(!spec)return warn('اختار تخصص الدكتور — التخصص بيحدد ظهوره في قوايم الجراحين والتخدير.','التخصص مطلوب');
- if((s.doctors||[]).some(d=>d&&!d.deleted&&String(d.name).trim()===name))return warn('الاسم ده موجود بالفعل.','اسم مكرر');
+ if((s.doctors||[]).some(d=>d&&!d.deleted&&String(d.name).trim()===name))return warn('الاسم هذا موجود بالفعل.','اسم مكرر');
  const d={id:nid(s,'doctors'),name,spec,clinic:+f.clinic||0,deleted:false};
  if(String(f.phone||'').trim())d.phone=String(f.phone).trim();
  s.doctors.push(d);save(s);render();toast('اتضاف الدكتور '+name+' — تخصص '+spec)};
@@ -14187,7 +14198,7 @@ window.docOffDay=async id=>{
  const dt=String(v||'').trim();
  if(!/^\d{4}-\d{2}-\d{2}$/.test(dt))return warn('اكتب التاريخ بالشكل 2026-12-20','تاريخ الإجازة');
  const sc=docSched(d);const off=(sc.off||[]).slice();
- if(off.indexOf(dt)>=0)return toast('اليوم ده مسجل إجازة بالفعل');
+ if(off.indexOf(dt)>=0)return toast('اليوم هذا مسجل إجازة بالفعل');
  off.push(dt);d.off=off;
  AUD('edit','شيفت دكتور',d.id,'إجازة '+dt);save(s);render();toast('اتسجلت إجازة '+dt)};
 window.docFeeModeSet=(id,v)=>{if(!isAdmin())return toast('صلاحية مدير');
@@ -14211,7 +14222,7 @@ window.srvAdd=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.t
  AUD('add','خدمة',0,name+' — '+num(r2(f.price)));
  const _rq=(r2(f.price)>0)?priceReqResolve(s,+f.clinic||0):0;
  save(s);render();toast('اتضافت الخدمة'+(_rq?' — اتشال '+_rq+' طلب سعر ناقص':''))};
-/* 0.36.148: بند الكشف/الاستشارة ماينفعش سعره صفر — ده السعر اللي بيتحوّل لفاتورة تلقائي */
+/* 0.36.148: بند الكشف/الاستشارة ماينفعش سعره صفر — هذا السعر الذي بيتحوّل لفاتورة تلقائي */
 const _isExamSvc=x=>/كشف|استشار/.test(String((x&&x.cat)||'')+' '+String((x&&x.name)||''));
 window.priceOnInvSave=e=>{e.preventDefault();if(!isAdmin()&&!canPage('settings'))return toast('ليست لديك صلاحية');
  const s=store(),f=Object.fromEntries(new FormData(e.target));
@@ -14220,7 +14231,7 @@ window.priceOnInvSave=e=>{e.preventDefault();if(!isAdmin()&&!canPage('settings')
  save(s);render();toast(s.cfg.priceOverride?'الاستقبال يقدر يعدّل سعر البند':'تعديل سعر البند مقفول — من قائمة الأسعار بس')};
 window.srvPrice=(id,v)=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!sv)return;
  const n=r2(+String(v).replace(/[^0-9.]/g,'')||0);
- if(_isExamSvc(sv)&&!(n>0)){warn('سعر بند «'+sv.name+'» لازم يكون أكبر من صفر — البند ده هو سعر الكشف اللي بيتحوّل لفاتورة تلقائي عند «تم الكشف».','سعر الكشف');render();return}
+ if(_isExamSvc(sv)&&!(n>0)){warn('سعر بند «'+sv.name+'» لازم يكون أكبر من صفر — البند هذا هو سعر الكشف الذي بيتحوّل لفاتورة تلقائي عند «تم الكشف».','سعر الكشف');render();return}
  sv.price=n;AUD('edit','خدمة',sv.id,'سعر '+sv.name+' = '+num(sv.price));
  const _rq=(n>0)?priceReqResolve(s,sv.clinic||0):0;
  save(s);render();toast('اتغير السعر'+(_rq?' — اتشال '+_rq+' طلب سعر ناقص':''))};
@@ -14270,7 +14281,7 @@ window.expCatAdd=e=>{e.preventDefault();if(!isAdmin())return toast('ليست ل�
  AUD('add','بند مصروف',0,name);save(s);render();toast('تمت الإضافة البند')};
 window.expCatFixed=id=>{if(!isAdmin())return toast('ليست لديك صلاحية');
  const s=store(),c=(s.expCats||[]).find(x=>x.id===id);if(!c)return;
- c.fixed=!c.fixed;AUD('edit','بند مصروف',id,c.name+(c.fixed?' — ثابت':' — متغير'));save(s);render();toast(c.fixed?'بقى ثابت':'بقى متغير')};
+ c.fixed=!c.fixed;AUD('edit','بند مصروف',id,c.name+(c.fixed?' — ثابت':' — متغير'));save(s);render();toast(c.fixed?'أصبح ثابت':'أصبح متغير')};
 window.expCatDel=async id=>{if(!isAdmin())return toast('ليست لديك صلاحية');
  const s=store(),c=(s.expCats||[]).find(x=>x.id===id);if(!c)return;
  const used=(s.expenses||[]).filter(e=>+e.cat===id).length;
@@ -14307,7 +14318,7 @@ function VRepExp(){const s=store(),m=repMonth;
   const c=expCat(s,e.cat);if(c&&c.fixed)fix=r2(fix+amt);else vr=r2(vr+amt)});
  const tot=r2(fix+vr);
  const tblOf=(obj,title)=>{const ks=Object.keys(obj);
-  if(!ks.length)return '<p class=hint>لا توجد مصروفات الشهر ده.</p>';
+  if(!ks.length)return '<p class=hint>لا توجد مصروفات الشهر هذا.</p>';
   const rows=ks.sort((a,b)=>obj[b]-obj[a]).map(k=>[k,{html:num(obj[k])},{html:(tot?((obj[k]/tot*100).toFixed(1)):'0.0')+'%'}]);
   rows.push([{html:'<b>الإجمالي</b>'},{html:'<b>'+num(tot)+'</b>'},'100%']);
   return '<div class=doc-sub style="margin:12px 0 6px">'+esc(title)+'</div>'
@@ -14322,11 +14333,11 @@ function VRepExp(){const s=store(),m=repMonth;
 
 /* ===== المظهر ===== */
 function VLook(){const u=uiGet();
- return '<div class=panel style="background:#f0f7ff;border-color:#2563eb;margin-bottom:10px"><b>🎨 الشكل إعداد خاص بالجهاز ده</b>'
-  +'<div class=hint>اللون والخط والحجم والوضع والكثافة بيتحفظوا على الجهاز ده بس — باقي الأجهزة لا تتأثر.</div>'
+ return '<div class=panel style="background:#f0f7ff;border-color:#2563eb;margin-bottom:10px"><b>🎨 الشكل إعداد خاص بالجهاز هذا</b>'
+  +'<div class=hint>اللون والخط والحجم والوضع والكثافة بيتحفظوا على الجهاز هذا بس — باقي الأجهزة لا تتأثر.</div>'
   +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">'
   +(isAdmin()?'<button class="add sm" onclick="uiPushAll()">📤 طبّق على كل الأجهزة</button>':'')
-  +'<span id=uiSaved class=hint>اللون والخط والشاشة إعدادات الجهاز ده — لا تتغير عند الأجهزة التانية</span></div></div>'
+  +'<span id=uiSaved class=hint>اللون والخط والشاشة إعدادات الجهاز هذا — لا تتغير عند الأجهزة التانية</span></div></div>'
   +'<div class=lookwrap><div class=look><div>'
  +'<div class=lookcard><h4>الخط</h4>'
  +'<div class=lookrow><label>نوع الخط</label><select onchange="uiSet(\'font\',this.value)">'
@@ -14356,7 +14367,7 @@ window.appReload=async()=>{try{if('caches' in window){const ks=await caches.keys
  const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString())};
 window.uiSet=(k,v)=>{const d=uiDevGet();d[k]=v;uiDevSet(d);
  const u=uiGet();applyUI(u);
- const b=document.getElementById('uiSaved');if(b){b.textContent='✓ اتحفظ على الجهاز ده';b.style.color='#1f8a70';setTimeout(()=>{const x=document.getElementById('uiSaved');if(x){x.textContent='اللون والخط والشاشة إعدادات الجهاز ده — لا تتغير عند الأجهزة التانية';x.style.color=''}},2500)}
+ const b=document.getElementById('uiSaved');if(b){b.textContent='✓ اتحفظ على الجهاز هذا';b.style.color='#1f8a70';setTimeout(()=>{const x=document.getElementById('uiSaved');if(x){x.textContent='اللون والخط والشاشة إعدادات الجهاز هذا — لا تتغير عند الأجهزة التانية';x.style.color=''}},2500)}
  render()};
 /* زرار المدير: يوحّد الشكل على كل الأجهزة (يتخزن في القاعدة) */
 window.uiPushAll=async()=>{if(!isAdmin())return toast('صلاحية مدير');
@@ -14364,11 +14375,11 @@ window.uiPushAll=async()=>{if(!isAdmin())return toast('صلاحية مدير');
  if(!(await ask('هيتم توحيد اللون والخط والحجم على كل الأجهزة المتصلة.','طبّق الشكل على كل الأجهزة؟','طبّق')))return;
  const s=store();s.cfg.ui=Object.assign({},(s.cfg.ui||{}),uiGet());save(s);
  AUD('edit','شكل البرنامج',0,'توحيد الشكل على كل الأجهزة');save(s);
- toast('الشكل بقى موحّد على كل الأجهزة ✅')};
+ toast('الشكل أصبح موحّد على كل الأجهزة ✅')};
 window.uiSize=v=>{const d=uiDevGet();d.size=+v;uiDevSet(d);applyUI(uiGet());
  const l=document.getElementById('fslbl');if(l)l.textContent=v+'%';
  clearTimeout(window._uit);window._uit=setTimeout(()=>save(s),500)};
-window.uiReset=()=>{uiDevSet({});applyUI(uiGet());render();toast('رجعت الشكل الافتراضي على الجهاز ده')};
+window.uiReset=()=>{uiDevSet({});applyUI(uiGet());render();toast('رجعت الشكل الافتراضي على الجهاز هذا')};
 
 /* ============================================================
    الأساس ٢: الحسابات والأرباح (0.6.6)
@@ -14426,7 +14437,7 @@ function ensureAcc(s,code,name,type,nature){
   return byNameFirst.id}
  const byCode=accByCode(s,code);
  if(byCode){
-  /* 0.36.25: الكود لوحده مش كفاية — لازم الاسم يطابق أيضًا */
+  /* 0.36.25: الكود لوحده غير كافٍ — لازم الاسم يطابق أيضًا */
   if(String(byCode.name||'').trim()===want)return byCode.id;
   const byName2=(s.accounts||[]).find(a=>String(a.name||'').trim()===want);
   if(byName2)return byName2.id;
@@ -14470,7 +14481,7 @@ function accPrint(html,title){
  try{w.document.close()}catch(e){}}
 
 /* ---------- محرك القيود ---------- */
-/* 0.36.216: دفتر اليومية بيتحسب لكل الشاشات — بقى محفوظ لكل نسخة بيانات.
+/* 0.36.216: دفتر اليومية بيتحسب لكل الشاشات — أصبح محفوظ لكل نسخة بيانات.
    قبل كذلك insDue لوحدها كانت بتنادي ledger كامل وتاخد ١.١ ثانية في الشاشة الرئيسية. */
 function ledger(s){
   const key='L'+(+window.__aggV||0);
@@ -14579,7 +14590,7 @@ function ledgerRaw(s){
   const pn=((pat(s,+p.patient||+bn.patient)||{}).name)||'';
   const un=ensureAcc(s,'2106','إيرادات مقدمة — اشتراكات','liability','دائن');
   push(p.date,'اشتراك درع النحاس — '+pn,'shpay:'+p.id,[{acc:cash,dr:amt},{acc:un,cr:amt}]);
-  const start=String(bn.activatedAt||'').slice(0,10);if(!start)return; /* لسه ما اتفاعلتش: كله إيراد مقدّم */
+  const start=String(bn.activatedAt||'').slice(0,10);if(!start)return; /* لم اتفاعلتش: كله إيراد مقدّم */
   const months=Math.max(1,+shieldCfg(s).months||12);
   const sd=new Date(start+'T00:00:00');if(isNaN(sd.getTime()))return;
   const now=new Date();now.setHours(23,59,59,999);
@@ -14604,7 +14615,7 @@ function ledgerRaw(s){
   else if(tx.kind==='adjust'&&amt<0)push(tx.date,'عجز تسوية عهدة — '+pname,'ptyadj:'+tx.id,[{acc:eAcc,dr:r2(-amt)},{acc:pAcc,cr:r2(-amt)}])});
  /* ٢) تحصيل المرضى */
  (s.pays||[]).forEach(py=>{if(!(+py.amt>0)||py.kind==='contract')return;
-  /* 0.36.44: التحصيل مقسوم — الجزء اللي جوّه الفاتورة يقفل مدينون، والزيادة دفعة مقدمة (التزام) */
+  /* 0.36.44: التحصيل مقسوم — الجزء الذي جوّه الفاتورة يقفل مدينون، والزيادة دفعة مقدمة (التزام) */
   const _inv=(s.invoices||[]).find(x=>+x.id===+py.invoice);
   const _tot=_inv?r2(invTotal(_inv)):0;
   const _paidBefore=r2((s.pays||[]).filter(q=>+q.invoice===+py.invoice&&(+q.id<+py.id)).reduce((t,q)=>t+(+q.amt||0),0))+(+((_inv||{}).paid)||0);
@@ -14621,7 +14632,7 @@ function ledgerRaw(s){
   const v=invById(s,r.inv);const fname=((r.items||[])[0]||{}).name;
   const sv=(s.services||[]).find(x=>x.name===fname);const code=svcRevCode(s,sv);
   /* 0.36.83: رصيد المرتجع التزام على المستشفى (2105) مش مدينون سالب — والرد النقدي بيقفله */
-  /* 0.36.164: الجزء اللي الجهة كانت هتدفعه يتخصم من مدينون الجهات مش رصيد للمريض */
+  /* 0.36.164: الجزء الذي الجهة كانت هتدفعه يتخصم من مدينون الجهات مش رصيد للمريض */
   /* 0.36.165: نفس قاعدة الفاتورة — الصافي للإيراد، الضريبة تتعكس، والحصة من الصافي على حساب 1210 الأصلي */
   const _cp=Math.max(0,Math.min(100,+((v||{}).cover||0)));
   const _tot=v?invTotal(v):0;
@@ -14653,7 +14664,7 @@ function ledgerRaw(s){
     {acc:ensureAcc(s,'4120','إيراد العمليات','revenue','دائن'),cr:hd}])});
  (s.docSettles||[]).forEach(z=>{const a=r2(+z.amt||0);if(!(a>0))return;
   if(z.kind==='offset'){
-   push(z.date,'مقاصة مستحقات دكتور مقابل اللي عليه','ds:'+z.id,
+   push(z.date,'مقاصة مستحقات دكتور مقابل المستحق عليه','ds:'+z.id,
     [{acc:ensureAcc(s,'2150','مستحقات الأطباء','liability','دائن'),dr:a},
      {acc:ensureAcc(s,'1216','مدينون أطباء','asset','مدين'),cr:a}]);
   }else{
@@ -14689,7 +14700,7 @@ function ledgerRaw(s){
   if(d<0)push(cl.date,'عجز خزنة يوم '+fdate(cl.date),'close:'+cl.id,[{acc:_otherExp,dr:r2(-d)},{acc:cash,cr:r2(-d)}]);
   else push(cl.date,'زيادة خزنة غير مفسّرة يوم '+fdate(cl.date),'close:'+cl.id,[{acc:cash,dr:d},{acc:_otherAp,cr:d}])});
  /* ٢.هـ) رد نقدي لمرتجع: بيقلل رصيد المريض وبيطلع من الخزنة */
- /* 0.36.208: اتشال القيد المكرر للمرتجع — القيد الوحيد هو اللي فوق (4910/2105/الجهة/الضريبة) */
+ /* 0.36.208: اتشال القيد المكرر للمرتجع — القيد الوحيد هو الذي فوق (4910/2105/الجهة/الضريبة) */
  /* 0.36.84: دفعات مقدمة — استلام (خزينة/بنك مقابل التزام) واستخدام (التزام مقابل مدينون المرضى) */
  (s.prepays||[]).forEach(pp=>{const amt=r2(+pp.amt||0);if(!(amt>0)||pp.canceled)return;
   const acc=(String(pp.method||'cash')==='bank')?C(ACCC.bank):cash;
@@ -14731,7 +14742,7 @@ function ledgerRaw(s){
   const amt=r2(+e.amt||0);if(!(amt>0))return;
   if(String(e.kind||'')==='shield'||e.shieldInv)return; /* 0.36.207: مساهمة درع النحاس بتتقيّد مع الفاتورة مش مصروف نقدي */
   if(e.src==='supplierPay'){
-   /* 0.36.49: الجزء اللي مالوش مقابل فاتورة يروح «دفعات مقدمة للموردين» (أصل) مش يخلي حساب الموردين مدين */
+   /* 0.36.49: الجزء الذي مالوش مقابل فاتورة يروح «دفعات مقدمة للموردين» (أصل) مش يخلي حساب الموردين مدين */
    const _adv=r2(Math.min(+e.adv||0,amt)),_duePart=r2(amt-_adv);
    const _L=[];if(_duePart>0)_L.push({acc:supAp,dr:_duePart});
    if(_adv>0)_L.push({acc:ensureAcc(s,'1210','دفعات مقدمة للموردين','asset','مدين'),dr:_adv});
@@ -15360,7 +15371,7 @@ window.jrnlAdd=function(ev){ev.preventDefault();
     const _ok=canAct('expApprove')||['admin','dev','owner','manager'].indexOf(String(_u.role||''))>=0;
     if(!_ok){
      try{AUD('deny','تسوية تنزّل الخزينة تحت الصفر',0,'محاولة مرفوضة — '+(j0desc(f))+' — '+num(_out)+' ج والرصيد '+num(have)+' ج — '+(_u.name||_u.u||''))}catch(e){}
-     return warn('التسوية دي بتنزّل الخزينة تحت الصفر ('+num(_out)+' ج من أصل '+num(have)+' ج). محتاجة صلاحية «اعتماد مصروف» أو مدير — محاولتك اتسجلت.','مش من صلاحيتك')}
+     return warn('التسوية هذه بتنزّل الخزينة تحت الصفر ('+num(_out)+' ج من أصل '+num(have)+' ج). محتاجة صلاحية «اعتماد مصروف» أو مدير — محاولتك اتسجلت.','مش من صلاحيتك')}
     try{AUD('cashOver','تسوية تنزل الخزينة تحت الصفر',0,(j0desc(f))+' — '+num(_out)+' ج — '+(_u.name||_u.u||''))}catch(e){}
    }}}
  const j={id:nid(s,'jrnl'),date:_jg.date,desc:String(f.get('desc')||'').trim(),lines:lines,
@@ -15426,7 +15437,7 @@ function radSeed(s){let n=0;if(!Array.isArray(s.services))s.services=[];
   if(!seen[k]){seen[k]=x;return}
   const keep=seen[k];
   if((+x.price||0)>(+keep.price||0)){const p0=+keep.price||0;keep.price=+x.price||0;
-   try{AUD('edit','خدمة',keep.id,'دمج فحص أشعة مكرر: '+keep.name+' — سعر '+p0+' بقى '+keep.price+' (النسخة التانية: '+x.name+')')}catch(e){}}
+   try{AUD('edit','خدمة',keep.id,'دمج فحص أشعة مكرر: '+keep.name+' — سعر '+p0+' أصبح '+keep.price+' (النسخة التانية: '+x.name+')')}catch(e){}}
   x.deleted=1;x.mergedInto=keep.id;n++;
  });
  try{labSync(s)}catch(e){}
@@ -15454,13 +15465,13 @@ function ordMigrate(s){let n=0;const cat={};(s.services||[]).forEach(x=>{cat[Str
   o.kind=rad.length?'rad':'lab';n++;
  });
  return n}
-/* 0.36.53: تصنيف سريع للخدمات اللي من غير مركز تكلفة */
+/* 0.36.53: تصنيف سريع للخدمات الذي من غير مركز تكلفة */
 window.svcClassify=async()=>{const s=store();if(!canAct('expense'))return noPerm('expense');
  const miss=(s.services||[]).filter(x=>!x.deleted&&!+x.cc);
  if(!miss.length)return toast('كل الخدمات عندها مركز تكلفة');
  const opts=(s.costCenters||[]).map(c=>c.name);
  if(!opts.length)return warn('لا يوجد أقسام — أضف قسم الأول','الأقسام');
- /* 0.36.120: الأول نربط تلقائي من تصنيف الخدمة، وبعدين نسأل على اللي فضل بس */
+ /* 0.36.120: الأول نربط تلقائي من تصنيف الخدمة، وبعدين نسأل على الذي فضل بس */
  let done=0,auto=0;
  const rest=[];
  miss.forEach(sv=>{const cc=ccForCat(s,sv.cat);if(cc){sv.cc=+cc;auto++;done++;
@@ -15543,14 +15554,18 @@ function VLab(sec){const s=store();
   +(L.length?L.slice(0,listLim('lab')).map(o=>{const p=pat(s,o.patient);
    return '<tr><td>'+esc(o.no||o.id)+'</td><td>'+fdate(o.date)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td>'
    +'<td>'+ordKindTxt2(o.kind)+'</td><td><small>'+esc(ordItemsTxt(o))+'</small></td>'
-   +'<td>'+esc(ordStTxt(o,(o.kind||'lab'))) +'</td><td><button class="add sm" onclick="go(\''+((o.kind||'lab')==='rad'?'rad-':'lab-')+o.id+'\')">فتح</button></td></tr>'}).join('')
-   :'<tr><td colspan=7><small class=hint>لا توجد طلبات في الفلتر ده.</small></td></tr>')
+   +'<td>'+esc(ordStTxt(o,(o.kind||'lab'))) +'</td><td><button class="add sm" onclick="go(\'order-'+o.id+'\')">فتح</button></td></tr>'}).join('')
+   :'<tr><td colspan=7><small class=hint>لا توجد طلبات في الفلتر هذا.</small></td></tr>')
   +'</table></div>'+moreBtn('lab',L.length);
  return h}
 
 /* ---------- شاشة الطلب الكاملة ---------- */
 function VLabOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
  if(!o)return '<p class=hint>الطلب غير موجود. <a href="#" onclick="go(\'lab\');return false">رجوع</a></p>';
+ /* 0.36.236: ممنوع فتح طلب نوعه مش من القسم — من أي مسار */
+ const _r0=((curUser()||{}).role||''),_k0=String(o.kind||'lab');
+ if((_r0==='lab'&&_k0!=='lab')||(_r0==='radiology'&&_k0!=='rad'))return noPermScreen(_k0==='rad'?'rad':'lab');
+ const _priceOk=canSeeMoney()||_r0==='reception';
  const p=pat(s,o.patient),isRad=(o.kind||'lab')==='rad';
  const items=o.items||[];
  const _sec=ordSecOf(o);
@@ -15560,8 +15575,8 @@ function VLabOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
   +esc([p&&p.phone,o.notes].filter(Boolean).join(' · '))+'</small></span><b>'+esc(ordStTxt(o,o.kind))+'</b></div>';
  if(p)h+='<p class=hint>ملف المريض: <a href="#" onclick="go(\'patient-'+p.id+'\');return false">'+esc(p.no||p.id)+'</a>'
   +(o.invoiced?' · <span class=tag>متحمّل على فاتورة</span>':' · <span class=tag>ليس على فاتورة</span>')+'</p>';
- h+='<table class=ptbl><tr><th>الفحص</th>'+(canSeeMoney()?'<th>السعر</th>':'')+'<th>النتيجة</th><th>الوحدة</th><th>المعدل</th><th></th></tr>'
-  +items.map(i=>'<tr><td><b>'+esc(i.name)+'</b></td>'+(canSeeMoney()?'<td>'+num(i.price||0)+'</td>':'')+'<td>'+esc(i.value==null?'—':i.value)+'</td>'
+ h+='<table class=ptbl><tr><th>الفحص</th>'+(_priceOk?'<th>السعر</th>':'')+'<th>النتيجة</th><th>الوحدة</th><th>المعدل</th><th></th></tr>'
+  +items.map(i=>'<tr><td><b>'+esc(i.name)+'</b></td>'+(_priceOk?'<td>'+num(i.price||0)+'</td>':'')+'<td>'+esc(i.value==null?'—':i.value)+'</td>'
    +'<td>'+esc(i.unit||'')+'</td><td>'+esc(i.range||'')+'</td>'
    +'<td>'+(i.flag==='high'?'<span class=over>عالي</span>':(i.flag==='low'?'<span class=over>منخفض</span>':(i.value?'طبيعي':'')))+'</td></tr>').join('')
   +'</table>';
@@ -16001,7 +16016,7 @@ window.countNew=ev=>{ev.preventDefault();if(!canAct('countDo'))return noPerm('co
  if(scope.kind==='items'&&!picked.length)return warn('اختر صنف واحد على الأقل','جرد جديد');
  const tmp={id:0,scope};
  const its=countScopeItems(s,tmp);
- if(!its.length)return warn('لا توجد أصناف في النطاق ده','جرد جديد');
+ if(!its.length)return warn('لا توجد أصناف في النطاق هذا','جرد جديد');
  const id=nid(s,'counts');
  const c={id,no:'ST-'+id,date:TODAY(),at:NOWT(),by:(curUser()||{}).name||(curUser()||{}).u||'',
   scope,freeze:!!f.get('freeze'),note:String(f.get('note')||'').trim(),status:'open',
@@ -16657,7 +16672,7 @@ function updFileTxt(){try{const sc=[...document.scripts].map(x=>x.src).filter(x=
 function updLatestSet(v){const el=document.getElementById('upd-latest');if(el)el.textContent=v||'—'}
 /* 0.36.86: لو الصفحة المحمّلة أقدم من النسخة المنشورة — تنبيه ظاهر مش صامت */
 window.updStaleWatch=async()=>{
- /* 0.36.235: تبديل الدور بيعمل إعادة تحميل — مانطلعش بانر كاش في اللحظة دي */
+ /* 0.36.235: تبديل الدور بيعمل إعادة تحميل — مانطلعش بانر كاش في اللحظة هذه */
  try{if(sessionStorage.getItem('nh.switching')==='1')return}catch(e){}
  if(updIsServer())return;
  let j=null;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;j=await r.json()}catch(e){return}
@@ -16699,7 +16714,7 @@ window.updApply=async()=>{
  if(!r||r.ok===false){if(box)box.innerHTML='<div class=warnbox>التحديث ماحصلش: '+esc(String((r&&r.error)||'خطأ'))+'</div><button class="add sm grey" onclick="updCheck()">جرّب مرة أخرى</button>';return}
  const _dl=(()=>{try{const st=(r.steps||[]).find(x=>/^download:/.test(String(x)));if(st)return +String(st).split(':')[1];const f=(r.steps||[]).find(x=>/^file:/.test(String(x)));return f?+String(f).split(':')[1]:0}catch(e){return 0}})();
  if(box)box.innerHTML='<div class=okbox>✅ اتحدّث لـ v'+esc(r.to||'')+'. البرنامج بيعيد التشغيل نفسه…</div>'
-  +(_dl?'<div class=hint>اللي اتنزّل فعلًا: <b>'+esc(fmtSize(_dl))+'</b>'+(r.size&&+r.size!==_dl?' (المتوقع '+esc(fmtSize(r.size))+')':'')+'</div>':'')
+  +(_dl?'<div class=hint>الذي اتنزّل فعلًا: <b>'+esc(fmtSize(_dl))+'</b>'+(r.size&&+r.size!==_dl?' (المتوقع '+esc(fmtSize(r.size))+')':'')+'</div>':'')
   +'<div class=hint>نسخة البيانات الاحتياطية: <span dir=ltr>'+esc(r.backup||'')+'</span></div>';
  /* نستنى السيرفر يرجع بالنسخة الجديدة */
  for(let i=0;i<40;i++){
@@ -16763,7 +16778,7 @@ window.svcLoad=async(tries)=>{
   +'<button class="add sm" onclick="svcOn()">فعّل الآن</button>'
   +'<div class=hint>هيظهر سؤال من ويندوز بيطلب صلاحية مسؤول — اضغط «نعم» وهو يظبط نفسه.</div>';
 };
-/* 0.36.188t: قسم الأجهزة — كل جهاز متصل، وحدة/طرد/حجب، والحد الأقصى بقى إعداد.
+/* 0.36.188t: قسم الأجهزة — كل جهاز متصل، وحدة/طرد/حجب، والحد الأقصى أصبح إعداد.
    المستشفى بيقعد على ١٤ جهاز؛ لو زوّدوا جهاز لازم يعرفوا من هنا مش من رسالة خطأ عند الدخول. */
 window.devLoad=async(tries)=>{
  const box=document.getElementById('dev-box');if(!box||!updIsServer())return;
@@ -16781,9 +16796,9 @@ window.devLoad=async(tries)=>{
  if(act>=lim)h+='<div class=warnbox>⚠ الحد كامل ('+act+' من '+lim+') — أي جهاز جديد لن يعرف يدخل. امسح الأجهزة القديمة من تحت.</div>';
  else if(act>=lim-1)h+='<div class=warnbox>⚠ عندك '+act+' جهاز من '+lim+' — فاضل جهاز واحد بس. فيه أجهزة قديمة تقدر تمسحها.</div>';
  h+='<div class="quick" style="margin:6px 0"><button class="add sm grey" onclick="devClean(\'clearOld\')">🧹 امسح الأجهزة القديمة (أكتر من 14 يوم)</button>'
-  +'<button class="add sm grey" onclick="devClean(\'clearAll\')">🗑 امسح الكل ما عدا الجهاز ده</button></div>';
+  +'<button class="add sm grey" onclick="devClean(\'clearAll\')">🗑 امسح الكل ما عدا الجهاز هذا</button></div>';
  h+='<table class="tbl"><tr><th>الجهاز</th><th>آخر ظهور</th><th>المستخدم</th><th></th></tr>';
- if(!list.length)h+='<tr><td colspan=4 class=hint>لا يوجد أجهزة مسجلة لسه.</td></tr>';
+ if(!list.length)h+='<tr><td colspan=4 class=hint>لا يوجد أجهزة مسجلة لم.</td></tr>';
  list.forEach(x=>{
   const nm=esc(x.name||x.fp||'جهاز');
   const last=x.last_at?esc(String(x.last_at).replace('T',' ').slice(0,16)):'—';
@@ -16801,8 +16816,8 @@ window.devLoad=async(tries)=>{
 };
 window.devClean=async(action,fp)=>{
  const my=(function(){try{return localStorage.getItem('nahhas.dev.fp')||''}catch(e){return ''}})();
- const msg=action==='clearAll'?'هتمسح كل الأجهزة ما عدا الجهاز اللي انت عليه الآن. اللي كانوا داخلين من الأجهزة دي هيخرجوا ويدخلوا مرة أخرى.'
-  :action==='remove'?'هتمسح الجهاز ده من القايمة — لو كان داخل هيخرج.':'هتمسح كل جهاز آخر ظهور له أكتر من 14 يوم.';
+ const msg=action==='clearAll'?'هتمسح كل الأجهزة ما عدا الجهاز الذي انت عليه الآن. الذي كانوا داخلين من الأجهزة هذه هيخرجوا ويدخلوا مرة أخرى.'
+  :action==='remove'?'هتمسح الجهاز هذا من القايمة — لو كان داخل هيخرج.':'هتمسح كل جهاز آخر ظهور له أكتر من 14 يوم.';
  if(!(await ask(msg,'مسح أجهزة؟','امسح')))return;
  const out=await NH.devAction(action==='remove'?fp:(my||''),action,false);
  if(out&&out.ok){toast('اتمسح '+((out.removed!=null)?out.removed:0)+' جهاز ✅');devLoad(1)}
@@ -16813,7 +16828,7 @@ window.devLimitSave=async()=>{
  const n=Math.floor(+el.value||0);
  if(!(n>=2&&n<=60))return toast('الحد لازم يكون من 2 لـ 60');
  const out=await NH.devAction('','setLimit',false,n);
- if(out&&out.ok){toast('الحد بقى '+out.limit+' جهاز ✅');devLoad(1)}
+ if(out&&out.ok){toast('الحد أصبح '+out.limit+' جهاز ✅');devLoad(1)}
  else toast((out&&out.error)||'تعذّر حفظ الحد');
 };
 window.devAct=async(fp,act)=>{
@@ -16968,7 +16983,7 @@ window.prepaySave=async function(ev,pid){
 window.prepayRefund=async function(id){
  if(!canAct('refund'))return noPerm('refund');
  const s=store(),pp=(s.prepays||[]).find(x=>+x.id===+id);if(!pp)return;
- const open=r2(prepayOpen(pp));if(!(open>0.01))return toast('لا يوجد رصيد متبقي في الدفعة دي');
+ const open=r2(prepayOpen(pp));if(!(open>0.01))return toast('لا يوجد رصيد متبقي في الدفعة هذه');
  const v=await prompt2('المبلغ المطلوب استرداده (المتاح '+num(open)+' ج)',String(open));
  if(v===null)return;const chk=moneyNum(v,'مبلغ الاسترداد');if(!chk.ok)return warn(chk.msg,'الاسترداد');
  if(chk.val>open+0.001)return warn('أكبر من المتاح','الاسترداد');
@@ -17110,7 +17125,7 @@ function VChgForm(pid){const s=store(),p=pat(s,pid);
  +'<label>سعر الوحدة (ج)<input name=price id=chgPrice type=number step=0.01 min=0 value="'+(chgCatPrice||0)+'"'
    +((canEditPrices()||canPriceOverride())?'':' readonly title="السعر من قائمة الأسعار — طلب تعديله من المدير"')+'></label>'
  +'<label>سبب تعديل السعر (اختياري)<input name=why placeholder="مثال: اتفاق مع المريض / سعر خاص"></label>'
- +((chgCatPrice>0)?'<div class=hint>سعر القائمة: <b>'+num(chgCatPrice)+' ج</b> — لو غيّرته، التغيير للفاتورة دي بس ولا يلمس قائمة الأسعار.</div>':'')
+ +((chgCatPrice>0)?'<div class=hint>سعر القائمة: <b>'+num(chgCatPrice)+' ج</b> — لو غيّرته، التغيير للفاتورة هذه بس ولا يلمس قائمة الأسعار.</div>':'')
  +'<label>التاريخ<input name=date type=date value="'+TODAY()+'"></label>'
  +'<label>ملاحظات<input name=notes></label>'
  +'<div class=fbtns><button class=add>تحميل على حساب المريض (بدون دفع)</button>'
@@ -17131,7 +17146,7 @@ window.chgSave=(e,pid)=>{e.preventDefault();if(!canAct('chargeAdd'))return noPer
  const c={id:nid(s,'charges'),patient:+pid,date:f.date||TODAY(),kind:f.kind||'أخرى',
   desc:String(f.desc||'').trim(),qty,price,net:r2(qty*price),invId:0,
   notes:String(f.notes||'').trim(),by:(curUser()||{}).name||(curUser()||{}).u||''};
- /* 0.36.149: تعديل سعر بند = للفاتورة دي بس + يتسجل مين وامتى والقديم والجديد والسبب */
+ /* 0.36.149: تعديل سعر بند = للفاتورة هذه بس + يتسجل مين وامتى والقديم والجديد والسبب */
  try{
   const _cat=+chgCatPrice||0;
   if(_cat>0&&Math.abs(r2(price)-r2(_cat))>0.001){
@@ -17151,7 +17166,7 @@ window.chgSave=(e,pid)=>{e.preventDefault();if(!canAct('chargeAdd'))return noPer
  save(s);
  /* 0.36.146: اتحمّلت من درج ملف المريض — نفضل في الملف (الفوترة من زرار «فوترة الخدمات غير المفوترة») */
  if(PD){PD=null;route='patient-'+pid;render();window.scrollTo(0,0);
-  toast('اتحمّلت الخدمة على الحساب — لسه غير مفوترة');return}
+  toast('اتحمّلت الخدمة على الحساب — لم غير مفوترة');return}
  /* 0.36.117: لو فيه فاتورة مفتوحة لنفس المريض الخدمة تدخلها، وإلا نعمل فاتورة جاهزة بيها */
  try{
   if(invDraft&&+invDraft.patient===+pid){
@@ -17803,7 +17818,7 @@ function modPageOn(p) {
 }
 function modsPanel(s) {
   const offN = Object.keys(MODS).filter(k => !MODS[k].always && !modOn(k)).length;
-  let h = '<div class=hint>الوحدات الاختيارية بتحدد اللي يظهر في النسخة. قفل وحدة يخفي <b>شاشاتها وقوايمها</b> — بياناتها تبقى محفوظة وترجع زي ما هي أول ما تفتحها. كل فتح وقفل بيتسجل في سجل التدقيق.</div>'
+  let h = '<div class=hint>الوحدات الاختيارية بتحدد الذي يظهر في النسخة. قفل وحدة يخفي <b>شاشاتها وقوايمها</b> — بياناتها تبقى محفوظة وترجع زي ما هي أول ما تفتحها. كل فتح وقفل بيتسجل في سجل التدقيق.</div>'
     + '<div class=hint>حالة الوحدات: <b>' + (Object.keys(MODS).length - 1 - offN) + ' مفتوحة</b> · <b>' + offN + ' مقفولة</b></div>';
   if (canMods()) h += '<button class="add sm" onclick="go(\'mods\')">🧩 افتح شاشة الوحدات الاختيارية</button>';
   else h += '<div class=hint>فتح وقفل الوحدات لمدير المستشفى وGAMA SOLUTIONS بس.</div>';
@@ -17826,7 +17841,7 @@ function VMods() {
       + '<button class="add sm ' + (on ? '' : 'grey') + '" onclick="modSet(\'' + k + '\')">' + (on ? '✅ مفتوحة' : '⛔ مقفولة') + '</button>'
       + '</div>';
   }).join('') + '</div>';
-  h += '<div class=panel><b>اللي بيتأثر:</b><div class=hint>القايمة والتبويبات والبحث السريع وأي شاشة جوه الوحدة — كلها بتختفي وهي مقفولة. البيانات نفسها لا تتمسح، والحسابات واليومية ما بتتأثرش.</div></div>';
+  h += '<div class=panel><b>الذي بيتأثر:</b><div class=hint>القايمة والتبويبات والبحث السريع وأي شاشة جوه الوحدة — كلها بتختفي وهي مقفولة. البيانات نفسها لا تتمسح، والحسابات واليومية ما بتتأثرش.</div></div>';
   return h;
 }
 window.modSet = async k => {
@@ -18034,7 +18049,7 @@ window.pwaInstall = async () => {
 };
 function pwaPanel() {
   return '<div class=hint>تثبيت البرنامج بيخليه يفتح من أيقونة زي أي تطبيق، والشاشة تبقى كاملة بدون شريط المتصفح.</div>'
-    + (_bip ? '<button class="add sm" onclick="pwaInstall()">📲 ثبّت البرنامج على الجهاز ده</button>'
+    + (_bip ? '<button class="add sm" onclick="pwaInstall()">📲 ثبّت البرنامج على الجهاز هذا</button>'
       : '<div class=hint>إن لم يظهر الزر: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية».</div>');
 }
 if ('serviceWorker' in navigator) {
@@ -18075,7 +18090,7 @@ const SET_SENSITIVE=['النسخة اليومية على الإيميل','الن
 /* 0.36.93: كل إعدادات النسخ والسيرفر والإيميل على صفحة المطور — والمستخدم العادي معاه زرار نسخة واحدة بس */
 function isSensitiveTitle(t){return !!t&&SET_SENSITIVE.some(x=>t.indexOf(x)===0)}
 /* 0.36.217: تقسيم الإعدادات كان بيتعاد لكل قسم في نفس الرسم (٩ مرات × ٥٠٠ مللي = ٤-٥ ثواني فتح).
-   بقى بيتحسب مرة واحدة وبيتخزن ٥ ثواني — الإعدادات لسه حيّة، بس مش ٩ مرات في الرسمة الواحدة. */
+   أصبح بيتحسب مرة واحدة وبيتخزن ٥ ثواني — الإعدادات لم حيّة، بس مش ٩ مرات في الرسمة الواحدة. */
 let _SC_CACHE={at:0,parts:null};
 function setChunks(){
   const _now=Date.now();
@@ -18111,7 +18126,7 @@ const GAMA_NAME='GAMA SOLUTIONS';
 /* 0.36.105: كلمة سر حساب المطور — بتتغير من هنا بس، وكل الجلسات بتتقفل بعدها */
 function devPassPanel(){
  return '<div class=panel><b>\u{1F511} كلمة سر حساب المطور</b>'
-  +'<p class=hint>حساب GAMA مايتعدلش من شاشة المستخدمين — لا مدير المستشفى ولا المحاسب يقدر يشوفه أو يغيّر كلمة سره أو يعطّله. التغيير من هنا بس، وبعد التغيير كل الأجهزة اللي داخلة بالحساب بتخرج وتدخل من جديد.</p>'
+  +'<p class=hint>حساب GAMA مايتعدلش من شاشة المستخدمين — لا مدير المستشفى ولا المحاسب يقدر يشوفه أو يغيّر كلمة سره أو يعطّله. التغيير من هنا بس، وبعد التغيير كل الأجهزة الذي داخلة بالحساب بتخرج وتدخل من جديد.</p>'
   +'<form onsubmit="devPassSave(event)">'
   +'<label>كلمة السر الحالية<input name=old type=password dir=ltr autocomplete=current-password required></label>'
   +'<label>كلمة السر الجديدة<input name=nw type=password dir=ltr autocomplete=new-password required></label>'
@@ -18190,7 +18205,7 @@ function bkKeyPanel(){
  return '<div class=panel><b>\u{1F511} مفتاح الاسترجاع (تشفير النسخ الاحتياطية)</b>'
   +'<p class=hint>كل نسخة احتياطية بتطلع من البرنامج (محلية · فلاشة · إيميل · تنزيل) بتتكتب مشفرة بمفتاح على السيرفر. '
   +'الاسترجاع من جوه البرنامج بيفك التشفير لوحده — لا يوجد باسورد على حد.</p>'
-  +'<p class=hint>مفتاح الاسترجاع ده بيفتح أي نسخة على أي جهاز لو الجهاز أو البرنامج ضاع. بيتعرض <b>مرة واحدة بس</b> — اطبعه أو احفظه على ورق في مكان آمن.</p>'
+  +'<p class=hint>مفتاح الاسترجاع هذا بيفتح أي نسخة على أي جهاز لو الجهاز أو البرنامج ضاع. بيتعرض <b>مرة واحدة بس</b> — اطبعه أو احفظه على ورق في مكان آمن.</p>'
   +'<div id=bkkeybox><p class=hint>بيحمّل…</p></div></div>';
 }
 window.loadBkKey=async()=>{
@@ -18209,7 +18224,7 @@ window.loadBkKey=async()=>{
 async function devPass(){
  const u=curUser()||{};
  if(u.role==='dev')return '';
- const p=await vAskPin('باسورد حساب المطور (mm) مطلوب للعملية دي','تأكيد');
+ const p=await vAskPin('باسورد حساب المطور (mm) مطلوب للعملية هذه','تأكيد');
  if(p===null)return null;
  return String(p);
 }
@@ -18256,7 +18271,7 @@ window.bkKeyPrint=()=>{
  const html=PRINT.doc({title:'مفتاح استرجاع النسخ الاحتياطية',sub:(store().cfg||{}).name||'',
   meta:['التاريخ: '+fdate(TODAY())],
   body:'<div class=sec><h4>المفتاح</h4><p dir=ltr style="font:700 20px/2 monospace;letter-spacing:2px;word-break:break-all">'+esc(k)+'</p></div>'
-   +'<div class=sec><h4>تعليمات</h4><p>المفتاح ده بيفتح أي نسخة احتياطية مشفرة على أي جهاز. يُحفظ في مكان آمن بعيد عن جهاز السيرفر.</p>'
+   +'<div class=sec><h4>تعليمات</h4><p>المفتاح هذا بيفتح أي نسخة احتياطية مشفرة على أي جهاز. يُحفظ في مكان آمن بعيد عن جهاز السيرفر.</p>'
    +'<p>الاسترجاع العادي من جوه البرنامج مش يحتاج المفتاح — المفتاح للطوارئ فقط.</p></div>'});
  accPrint(html,'مفتاح الاسترجاع');
 };
@@ -18264,7 +18279,7 @@ setTimeout(()=>{try{loadBkKey()}catch(e){}},60);
 function VDevSet(){
  setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
  const u=curUser();
- if(!u||(u.role!=='dev'&&!nhDevOn()))return '<div class=panel><p class=hint>الصفحة دي غير موجودة.</p></div>';
+ if(!u||(u.role!=='dev'&&!nhDevOn()))return '<div class=panel><p class=hint>الصفحة هذه غير موجودة.</p></div>';
  let html='';try{html=VSettingsAll();}catch(e){html='';}
  const parts=String(html||'').split(/(?=<h3>)/).filter(ch=>{const t=setTitleOf(ch);return ch.trim()&&(isSensitiveTitle(t)||DEV_ALSO.some(x=>t.indexOf(x)===0))});
  let h='<div class=gama-head>'
@@ -18272,7 +18287,7 @@ function VDevSet(){
   +'<div class=gama-sub>كل الإعدادات الحساسة في مكان واحد — للمطور فقط</div></div>';
  h+=impPanel();
  h+='<div class=panel style="border-color:#B42318"><b>🔒 إعدادات حساسة — للمطور فقط</b>'
-  +'<p class=hint>الإيميل والنسخ على السحابة والسيرفر والتحديث والتشفير ودخول الأجهزة. الصفحة دي غير ظاهرة لمدير المستشفى ولا لأي مستخدم مرة أخرى، والسيرفر بيرفض أي قراءة أو حفظ ليها من غير حساب المطور — حتى لو حد ناداها على طول.</p></div>';
+  +'<p class=hint>الإيميل والنسخ على السحابة والسيرفر والتحديث والتشفير ودخول الأجهزة. الصفحة هذه غير ظاهرة لمدير المستشفى ولا لأي مستخدم مرة أخرى، والسيرفر بيرفض أي قراءة أو حفظ ليها من غير حساب المطور — حتى لو حد ناداها على طول.</p></div>';
  h+=bkSchedPanel();
  setTimeout(()=>{try{loadBkSched()}catch(e){}},40);
  h+=bkKeyPanel();
@@ -18313,13 +18328,13 @@ window.setFilter=function(v){
         +'<span class=settxt><b>'+esc(c.t)+'</b><em>'+esc(secs.length?secs.join(' · '):c.d)+'</em></span><span class=setar>‹</span></button>';
     }
   });
-  if(res)res.innerHTML=hits||'<div class=panel><p class=hint>لا توجد إعداد بالاسم ده. جرّب كلمة أخرى.</p></div>';
+  if(res)res.innerHTML=hits||'<div class=panel><p class=hint>لا توجد إعداد بالاسم هذا. جرّب كلمة أخرى.</p></div>';
 };
 /* 0.36.217: شريط التبويبات — التبويب المفتوح متعلّم بلون البراند */
 function setTabsBar(active){
  const tabs=SET_CATS.filter(c=>isDevU()||(c.k!=='backup'&&c.k!=='dev'));
  /* 0.36.222: هيدر الصفحة + شريط تبويبات مقسوم بالتساوي + بحث 320 على نفس السطر + لينك «كل الإعدادات» على الشمال */
- return '<div class=sethead><h1 class=settitle>⚙ الإعدادات</h1><p class=setsub>كل إعدادات البرنامج — التعديلات بتتحفظ بالزرار اللي تحت <span class=cfgchip>عام — لكل الأجهزة</span></p></div>'
+ return '<div class=sethead><h1 class=settitle>⚙ الإعدادات</h1><p class=setsub>كل إعدادات البرنامج — التعديلات بتتحفظ بالزرار الذي تحت <span class=cfgchip>عام — لكل الأجهزة</span></p></div>'
   +'<div class=setbar>'
    +'<div class=settabs>'+tabs.map(c=>'<button class="settab'+(c.k===active?' on':'')+'" onclick="go(\'settings-'+c.k+'\')">'+esc(c.t)+'</button>').join('')+'</div>'
    +'<div class=setsearch><input id=setq placeholder="🔍 دوّر على إعداد…" oninput="setFilter(this.value)" autocomplete=off></div>'
@@ -18327,7 +18342,7 @@ function setTabsBar(active){
   +'</div>'
   +'<div id=setqres class=setqres></div>';
 }
-/* 0.36.220: زرار «حفظ الإعدادات» ثابت تحت في كل تبويب — مش لازم ينزل لآخر الصفحة */
+/* 0.36.220: زرار «حفظ الإعدادات» ثابت تحت في كل تبويب — غير لازم ينزل لآخر الصفحة */
 function settingsSaveBar(){
  if(impPrevRole())return '<div class=savebar><span class=hint>أنت في معاينة دور — التعديلات لا تتحفظ</span></div>';
  const last=(function(){try{return localStorage.getItem('nh.cfgSavedAt')||''}catch(e){return ''}})();
@@ -18348,7 +18363,7 @@ function VSettingsSection(key){
    if(!isDevU()){_all=String(_all).split(/(?=<h3>)/).filter(ch=>{const t=setTitleOf(ch);return !(ch.trim()&&isSensitiveTitle(t))}).join('')}
    return bar+'<div class=setall>'+_all+'</div>'}
   const parts=(setChunks()[key]||[]);
-  return bar+_extra+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد إعدادات في القسم ده.</p></div>')+_devLast+settingsSaveBar();
+  return bar+_extra+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد إعدادات في القسم هذا.</p></div>')+_devLast+settingsSaveBar();
 }
 
 /* ============================================================
@@ -18431,8 +18446,8 @@ function VShareholders(){
  if(!shReady(s)){
   const c=shCfg(s);
   return '<div class=mtop><h3>📈 المساهمين والأسهم</h3><button class="add sm grey" onclick="go(\'sh-set\')">⚙ إعدادات الوحدة</button></div>'
-   +'<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">لسه ما اتحددتش قيمة السهم</b>'
-   +'<div class=hint>الوحدة محتاجة المدير يدخل <b>القيمة الاسمية للسهم</b> و<b>سعر الإصدار</b> قبل أي تسجيل مساهمين أو أسهم. لا يوجد أي رقم افتراضي في البرنامج — الأرقام دي بتاعت المستشفى، لا تاعتنا.</div>'
+   +'<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">لم اتحددتش قيمة السهم</b>'
+   +'<div class=hint>الوحدة محتاجة المدير يدخل <b>القيمة الاسمية للسهم</b> و<b>سعر الإصدار</b> قبل أي تسجيل مساهمين أو أسهم. لا يوجد أي رقم افتراضي في البرنامج — الأرقام هذه بتاعت المستشفى، لا تاعتنا.</div>'
    +'<div class=hint>الحالي: القيمة الاسمية '+(c.nominal>0?num(c.nominal)+' ج':'<b>غير محددة</b>')+' · سعر الإصدار '+(c.price>0?num(c.price)+' ج':'<b>غير محدد</b>')+' · نسبة الاحتياطي '+(c.resPct===null?'<b>غير محددة</b>':num(c.resPct)+'%')+'</div>'
    +'<button class="add" onclick="go(\'sh-set\')">⚙ حدد إعدادات المساهمين</button></div>';
  }
@@ -18440,7 +18455,7 @@ function VShareholders(){
  const bp=shBookPerShare(s,TODAY());
  let h='<div class=mtop><h3>📈 المساهمين والأسهم</h3>'
   +'<button class="add sm" onclick="printShReg()">'+ICO.printer+' طباعة A4</button></div>'
-  +'<p class=hint>رأس المال هنا هو الأسهم بس. فلوس المساهم اللي بتيجي كقرض بتتسجل في <b>حسابه الجاري</b> — التزام على المستشفى مش رأس مال. النسب محسوبة من إجمالي الأسهم، ومجموعها ١٠٠٪ دايمًا.</p>';
+  +'<p class=hint>رأس المال هنا هو الأسهم بس. فلوس المساهم الذي بتيجي كقرض بتتسجل في <b>حسابه الجاري</b> — التزام على المستشفى مش رأس مال. النسب محسوبة من إجمالي الأسهم، ومجموعها ١٠٠٪ دايمًا.</p>';
  h+='<div class=cards><div class=card><small>المساهمين</small><b>'+b.rows.length+'</b></div>'
   +'<div class=card><small>إجمالي الأسهم</small><b>'+num(b.tot)+'</b></div>'
   +((+b.nominal||0)>0
@@ -18454,9 +18469,9 @@ function VShareholders(){
   +'<div class=card><small>حسابات المساهمين الجارية</small><b class="'+(b.cur>0?'over':'')+'">'+num(b.cur)+'</b></div></div>';
  const neg=b.rows.filter(r=>r.bal<0);
  if(neg.length) h+='<div class=panel style="border-color:#B42318;background:#fff5f5"><b style="color:#B42318">تنبيه: '+neg.length+' مساهم مدين للمستشفى</b>'
-  +'<div class=hint>'+neg.map(r=>esc(r.sh.name)+' — عليه '+num(Math.abs(r.bal))+' ج').join(' · ')+'. الرصيد السالب معناه إنه سحب أكتر من اللي أودعه، فبقى مدين للمستشفى (مش دائن لماذا).</div></div>';
+  +'<div class=hint>'+neg.map(r=>esc(r.sh.name)+' — عليه '+num(Math.abs(r.bal))+' ج').join(' · ')+'. الرصيد السالب معناه إنه سحب أكتر من الذي أودعه، فبقى مدين للمستشفى (مش دائن لماذا).</div></div>';
  if(!b.rows.length){
-  h+='<div class=panel><p class=hint>لا يوجد مساهمين مسجلين لسه. ابدأ بإضافة المساهم الأول — أو افتح الوحدة من الإعدادات لو لسه مقفولة.</p>'
+  h+='<div class=panel><p class=hint>لا يوجد مساهمين مسجلين لم. ابدأ بإضافة المساهم الأول — أو افتح الوحدة من الإعدادات لو لم مقفولة.</p>'
    +'<button class="add" onclick="go(\'sh-add\')">➕ مساهم جديد</button></div>';
   return h;
  }
@@ -18538,10 +18553,10 @@ window.shSetPrice=async()=>{
  if(p===cur)return toast('سعر السهم زي ما هو');
  s.cfg=s.cfg||{};s.cfg.shPrice=r2(p);
  AUD('edit','سعر السهم',0,'تغيير سعر السهم من '+num(cur)+' إلى '+num(p)+' ج');
- save(s);render();toast('سعر السهم بقى '+num(p)+' ج')};
+ save(s);render();toast('سعر السهم أصبح '+num(p)+' ج')};
 function VShCon(){
  const s=store(),L=shAll(s);
- if(!shReady(s))return '<div class=panel><b>لسه ما اتحددتش قيمة السهم</b><div class=hint>حدد القيمة الاسمية وسعر الإصدار من إعدادات الوحدة الأول.</div><button class="add" onclick="go(\'sh-set\')">⚙ إعدادات الوحدة</button></div>';
+ if(!shReady(s))return '<div class=panel><b>لم اتحددتش قيمة السهم</b><div class=hint>حدد القيمة الاسمية وسعر الإصدار من إعدادات الوحدة الأول.</div><button class="add" onclick="go(\'sh-set\')">⚙ إعدادات الوحدة</button></div>';
  if(!L.length)return '<div class=panel><p class=hint>سجّل مساهم الأول.</p><button class="add" onclick="go(\'sh-add\')">➕ مساهم جديد</button></div>';
  const qs=String(window.__shQ||'');
  const sid=+(qs.split('|')[0]||0);
@@ -18550,7 +18565,7 @@ function VShCon(){
  const base=x?shSharesAsOf(s,x.id):0;
  let h='<div class=crumb><a href="#" onclick="go(\'shareholders\');return false">← المساهمين</a></div>'
   +'<div class=mtop><h3>📈 مساهمة / إصدار أسهم</h3><button class="add sm grey" onclick="go(\'shareholders\')">رجوع</button></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> المساهم اللي بيدخل فلوس كأسهم بيبقى مالك بنسبة من المستشفى. المبلغ بيتقسم على سعر السهم فيطلع عدد الأسهم. لو دفع أكتر من «وش السهم» (<b>'+num(nom)+' ج</b>)، الزيادة اسمها علاوة إصدار وبتتحفظ لوحدها لأن متظلمش القدامى.</div>';
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> المساهم الذي بيدخل فلوس كأسهم بيبقى مالك بنسبة من المستشفى. المبلغ بيتقسم على سعر السهم فيطلع عدد الأسهم. لو دفع أكتر من «وش السهم» (<b>'+num(nom)+' ج</b>)، الزيادة اسمها علاوة إصدار وبتتحفظ لوحدها لأن متظلمش القدامى.</div>';
  h+='<form class=fcard onsubmit="shAddCon(event)">'
   +'<label>المساهم<select name=sh required onchange="shConPick(this.value)"><option value="">— اختر مساهم —</option>'
    +L.map(z=>'<option value="'+z.id+'"'+(x&&+x.id===+z.id?' selected':'')+'>'+esc(z.name)+' — '+num(shSharesAsOf(s,z.id))+' سهم</option>').join('')+'</select></label>'
@@ -18592,14 +18607,14 @@ window.shAddCon=e=>{e.preventDefault();
  const warnLow=(bp.bv>0&&price<bp.bv);
  if(kind==='loan'){
   const bal=shAccBal(s,x.id);
-  if(bal<amt)return warn('رصيد حسابه الجاري '+num(bal)+' ج — مش كفاية لتحويل '+num(amt)+' ج لأسهم','الرصيد');
+  if(bal<amt)return warn('رصيد حسابه الجاري '+num(bal)+' ج — غير كافٍ لتحويل '+num(amt)+' ج لأسهم','الرصيد');
  }
  if(!Array.isArray(s.shareTx))s.shareTx=[];
  const t={id:nid(s,'shareTx'),sh:+x.id,shName:x.name,date:d0,type:kind,amount:amt,price:price,shares:shares,
   nominal:r2(shares*nom),premium:r2(amt-r2(shares*nom)),method:String(f.method||'bank'),notes:String(f.notes||'').trim(),created:Date.now()};
  if(kind==='inkind'){
   const an=String(f.aname||'').trim();
-  if(an.length<2)return warn('اكتب اسم الأصل اللي بيتسجل في الأصول','اسم الأصل');
+  if(an.length<2)return warn('اكتب اسم الأصل الذي بيتسجل في الأصول','اسم الأصل');
   if(!Array.isArray(s.assets))s.assets=[];
   const a={id:nid(s,'assets'),code:'SH-'+t.id,name:an,type:String(f.atype||ASSET_TYPES[0]),qty:1,cost:amt,
    date:d0,life:Math.max(0,+f.alife||0),dept:'',notes:'مساهمة عينية — '+x.name,sh:1,shTx:t.id,created:Date.now()};
@@ -18622,7 +18637,7 @@ function VSh(id){
  const divDue=r2(r.divd-r.divp);
  let h='<div class=crumb><a href="#" onclick="go(\'shareholders\');return false">← المساهمين</a></div>'
   +'<div class=mtop><h3>👤 '+esc(x.name)+'</h3><button class="add sm" onclick="printShStmt('+x.id+')">'+ICO.printer+' طباعة A4</button></div>';
- h+='<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> ده حساب المساهم كله في صفحة واحدة — كام سهم معاه (يعني مالك بكام)، وكام فلوس لماذا عند المستشفى كقرض (الحساب الجاري)، وكام أرباح مستحقة لماذا. الفلوس اللي دخلها كأسهم لا تترد له كقرض — دي ملكية.</div>'
+ h+='<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> هذا حساب المساهم كله في صفحة واحدة — كام سهم معاه (يعني مالك بكام)، وكام فلوس لماذا عند المستشفى كقرض (الحساب الجاري)، وكام أرباح مستحقة لماذا. الفلوس الذي دخلها كأسهم لا تترد له كقرض — هذه ملكية.</div>'
  h+='<div class=cards><div class=card><small>الأسهم</small><b>'+num(r.shares)+'</b></div>'
   +'<div class=card><small>نسبة الملكية</small><b>'+num(r.pct)+'%</b></div>'
   +'<div class=card><small>المدفوع</small><b>'+num(r.paid)+'</b></div>'
@@ -18636,7 +18651,7 @@ function VSh(id){
    +(r.tx||[]).map(t=>'<tr><td data-l="التاريخ">'+fdate(t.date)+'</td><td data-l="النوع">'+esc(SH_KINDS[t.type]||SH_KINDS.cash)+'</td>'
     +'<td data-l="المبلغ">'+num(t.amount)+'</td><td data-l="سعر الإصدار">'+num(t.price)+'</td>'
     +'<td data-l="الأسهم"><b>'+num(t.shares)+'</b></td><td data-l="علاوة">'+num(t.premium)+'</td>'
-    +'<td data-l="ملاحظات">'+esc(t.notes||'—')+'</td></tr>').join('')+'</table>':'<p class=hint>لا يوجد مساهمات مسجلة لسه.</p>')+'</div>';
+    +'<td data-l="ملاحظات">'+esc(t.notes||'—')+'</td></tr>').join('')+'</table>':'<p class=hint>لا يوجد مساهمات مسجلة لم.</p>')+'</div>';
  h+='<div class=sec><h3>الحساب الجاري (قروض وسحوبات — مش رأس مال)</h3>'
   +(shAccRows(s,x.id).length?'<table class="ptbl cards"><tr class=hrow><th>التاريخ</th><th>الحركة</th><th>المبلغ</th><th>الطريقة</th><th>ملاحظات</th></tr>'
    +shAccRows(s,x.id).map(a=>'<tr><td data-l="التاريخ">'+fdate(a.date)+'</td>'
@@ -18661,14 +18676,14 @@ window.shStop=async id=>{
  if(!canMods())return warn('المساهمين والأسهم للمدير وGAMA SOLUTIONS بس','الصلاحية');
  const s=store(),x=shGet(s,id);if(!x)return;
  if((+x.active===0)){x.active=1;AUD('edit','مساهم',id,'إعادة تنشيط المساهم '+x.name);save(s);render();return toast('اتنشّط')}
- if(!(await ask('المساهم «'+x.name+'» هيتوقف عن استلام توزيعات جديدة. أسهمه وحركاته بتفضل زي ما هي، ولا يتحذف — لأن ميزانيات السنوات اللي فاتت متتأثرش.','إيقاف مساهم؟','أوقف')))return;
+ if(!(await ask('المساهم «'+x.name+'» هيتوقف عن استلام توزيعات جديدة. أسهمه وحركاته بتفضل زي ما هي، ولا يتحذف — لأن ميزانيات السنوات الذي فاتت متتأثرش.','إيقاف مساهم؟','أوقف')))return;
  x.active=0;AUD('edit','مساهم',id,'إيقاف المساهم '+x.name);save(s);render();toast('اتوقف')};
 window.shAccNew=async id=>{
  if(!canMods())return warn('المساهمين والأسهم للمدير وGAMA SOLUTIONS بس','الصلاحية');
  const s=store(),x=shGet(s,id);if(!x)return;
  if(!window.Swal)return warn('الشاشة محتاجة متصفح حديث','خطأ');
  const r=await Swal.fire({title:'حركة على الحساب الجاري — '+x.name,
-  html:'<div style="text-align:right;font-size:13px;color:#555;margin-bottom:6px">ده قرض من المساهم أو سحب لماذا — بيتسجل التزام على المستشفى، مش رأس مال. الرصيد الحالي '+num(shAccBal(s,id))+' ج</div>'
+  html:'<div style="text-align:right;font-size:13px;color:#555;margin-bottom:6px">هذا قرض من المساهم أو سحب لماذا — بيتسجل التزام على المستشفى، مش رأس مال. الرصيد الحالي '+num(shAccBal(s,id))+' ج</div>'
    +'<input id=shk type=radio name=shk value=in checked> إيداع / قرض من المساهم<br><input id=sho type=radio name=shk value=out> سحب للمساهم<br>'
    +'<input id=sha type=number placeholder="المبلغ (ج)" style="width:100%;margin-top:8px;padding:8px">'
    +'<input id=shd type=date value="'+TODAY()+'" style="width:100%;margin-top:8px;padding:8px">'
@@ -18681,8 +18696,8 @@ window.shAccNew=async id=>{
  const v=r.value,amt=r2(v.amount||0);
  if(!(amt>0))return warn('اكتب المبلغ','المبلغ');
  const _bal=shAccBal(s,id);
- if(v.kind==='out'&&amt>_bal)return warn('رصيده الجاري '+num(_bal)+' ج — مينفعش يسحب أكتر من كذلك، وإلا يبقى مدين للمستشفى. سجّل السحب في حدود رصيده أو زوّد القرض الأول.','الرصيد مش كفاية');
- if(v.kind==='out'&&!(await ask('سحب '+num(amt)+' ج من حساب '+x.name+'.\nالرصيد الحالي '+num(_bal)+' ج → هيبقى '+num(r2(_bal-amt))+' ج.\nده سحب من فلوسه هو، مش من رأس المال.','تأكيد السحب؟','اسحب')))return;
+ if(v.kind==='out'&&amt>_bal)return warn('رصيده الجاري '+num(_bal)+' ج — مينفعش يسحب أكتر من كذلك، وإلا يبقى مدين للمستشفى. سجّل السحب في حدود رصيده أو زوّد القرض الأول.','الرصيد غير كافٍ');
+ if(v.kind==='out'&&!(await ask('سحب '+num(amt)+' ج من حساب '+x.name+'.\nالرصيد الحالي '+num(_bal)+' ج → هيبقى '+num(r2(_bal-amt))+' ج.\nهذا سحب من فلوسه هو، مش من رأس المال.','تأكيد السحب؟','اسحب')))return;
  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(v.date||'')))return warn('التاريخ مطلوب','التاريخ');
  if(!Array.isArray(s.shAcc))s.shAcc=[];
  const a={id:nid(s,'shAcc'),sh:+id,shName:x.name,date:v.date,kind:v.kind,amount:amt,method:v.method||'bank',
@@ -18703,7 +18718,7 @@ function shCloseCalc(s,y){
  const pl=accPL(s,fy.from,fy.to);
  const M=accMap(s,null,fy.to);
  const bal=id=>{const x=M[id]||{dr:0,cr:0};return r2((+x.cr||0)-(+x.dr||0))};
- /* 0.36.189: رأس المال بيتقرأ من الحساب اللي القيود بتحط فيه فعلاً — الكود لوحده مش كفاية */
+ /* 0.36.189: رأس المال بيتقرأ من الحساب الذي القيود بتحط فيه فعلاً — الكود لوحده غير كافٍ */
  const capAccs=(s.accounts||[]).filter(a=>String(a.code)==='3100'||String(a.name||'').trim()==='رأس المال');
  const capital=r2(capAccs.reduce((t,a)=>t+bal(a.id),0));
  const resId=accIdOf(s,'3400')||0;
@@ -18737,7 +18752,7 @@ function VShClose(){
   +'<div class=mtop><h3>📊 الحساب الختامي وتوزيع الأرباح</h3>'
   +'<button class="add sm" onclick="printShClose(\''+y+'\')">'+ICO.printer+' طباعة A4</button></div>'
   +'<div class=filters>'+[nowY,nowY-1,nowY-2,nowY-3].map(v=>'<button class="add sm '+(v===y?'':'grey')+'" onclick="window.__shYear='+v+';render()">سنة '+v+'</button>').join('')+'</div>';
- h+='<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> آخر السنة بنشوف المستشفى كسبت كام، بنحجز منه نسبة الاحتياطي القانوني، والباقي بيتقسم على المساهمين حسب عدد أسهم كل واحد. كل الأرقام دي محسوبة من دفاتر المستشفى — لا يوجد رقم بيتكتب بالإيد.</div>'
+ h+='<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> آخر السنة بنشوف المستشفى كسبت كام، بنحجز منه نسبة الاحتياطي القانوني، والباقي بيتقسم على المساهمين حسب عدد أسهم كل واحد. كل الأرقام هذه محسوبة من دفاتر المستشفى — لا يوجد رقم بيتكتب بالإيد.</div>'
  h+='<p class=hint>الفترة المالية: <b>'+fdate(c.from)+'</b> إلى <b>'+fdate(c.to)+'</b> (من إعدادات السنة المالية).</p>';
  h+='<div class=cards><div class=card><small>الإيرادات</small><b>'+num(c.rev)+'</b></div>'
   +'<div class=card><small>المصروفات</small><b class="'+(c.exp>0?'over':'')+'">'+num(c.exp)+'</b></div>'
@@ -18770,9 +18785,9 @@ function VShClose(){
    +'<tr><td data-l=""><b>الإجمالي</b></td><td><b>'+num(totAct)+'</b></td><td><b>'+(totAct>0?'100%':'0%')+'</b></td><td><b>'+num(c.dist)+'</b></td></tr></table>'
    :'<p class=hint>لا يوجد مساهمين نشطين بأسهم — التوزيع غير ممكن.</p>')+'</div>';
  h+='<div class="panel noprint">'
-  +((!c.ready)?'<div class=hint style="color:#B45309"><b>لسه ما اتحددتش قيمة السهم أو سعر الإصدار</b> — كمّل إعدادات الوحدة الأول.</div> ':'')
+  +((!c.ready)?'<div class=hint style="color:#B45309"><b>لم اتحددتش قيمة السهم أو سعر الإصدار</b> — كمّل إعدادات الوحدة الأول.</div> ':'')
   +((c.ready&&!c.rpSet)?'<div class=hint style="color:#B45309"><b>نسبة الاحتياطي القانوني غير محددة</b> — حددها من إعدادات الوحدة قبل اعتماد أي توزيع (لا يوجد نسبة افتراضية).</div> ':'')
-  +(c.dist>0&&rows.length&&c.ready&&c.rpSet?'<button class="add sm" onclick="shDeclare('+y+')">✅ اعتماد قرار التوزيع</button> ':(c.ready&&c.rpSet?'<div class=hint>لا يوجد ربح قابل للتوزيع في السنة دي — القرار لن يتاح.</div>':''))
+  +(c.dist>0&&rows.length&&c.ready&&c.rpSet?'<button class="add sm" onclick="shDeclare('+y+')">✅ اعتماد قرار التوزيع</button> ':(c.ready&&c.rpSet?'<div class=hint>لا يوجد ربح قابل للتوزيع في السنة هذه — القرار لن يتاح.</div>':''))
   +'<button class="add sm grey" onclick="printShClose(\''+y+'\')">🖨 طباعة الحساب الختامي</button></div>';
  h+='<div class=hint>اعتماد القرار بيثبت الأرقام والنسب كصورة محفوظة للسنة — تعديلها بعد كذلك بيلغي القديم ويعمل جديد، والاتنين بيفضلوا في سجل التدقيق.</div>';
  return h;
@@ -18801,7 +18816,7 @@ window.shDivPay=async id=>{
  if(!canMods())return warn('المساهمين والأسهم للمدير وGAMA SOLUTIONS بس','الصلاحية');
  const s=store(),d=(s.shDiv||[]).find(x=>+x.id===+id);
  if(!d||!d.declared||d.canceled)return;
- if(d.paid)return toast('التوزيع ده اتصرف بالفعل');
+ if(d.paid)return toast('التوزيع هذا اتصرف بالفعل');
  const tot=r2((d.rows||[]).reduce((t,r)=>t+(+r.amt||0),0));
  if(!(tot>0))return;
  let mode='pay',method='bank';
@@ -18823,18 +18838,18 @@ function VShSet(){
  const s=store(),c=shCfg(s),issued=shIssued(s);
  let h='<div class=crumb><a href="#" onclick="go(\'shareholders\');return false">← المساهمين</a></div>'
   +'<div class=mtop><h3>⚙ إعدادات المساهمين والأسهم</h3><button class="add sm grey" onclick="go(\'shareholders\')">رجوع</button></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> هنا بتحدد سهم المستشفى بكام. القيمة الاسمية هي «وش السهم» اللي بيتكتب في الورق، وسعر الإصدار هو اللي المساهم بيدفعه فعلًا لما يدخل. الفرق بينهم اسمه علاوة إصدار وبيتحفظ في خانة لوحده — مش رأس مال. الأرقام دي لا يوجد منها نسخة جاهزة في البرنامج، بتتكتب مرة واحدة هنا.</div>'
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> هنا بتحدد سهم المستشفى بكام. القيمة الاسمية هي «وش السهم» الذي بيتكتب في الورق، وسعر الإصدار هو الذي المساهم بيدفعه فعلًا لما يدخل. الفرق بينهم اسمه علاوة إصدار وبيتحفظ في خانة لوحده — مش رأس مال. الأرقام هذه لا يوجد منها نسخة جاهزة في البرنامج، بتتكتب مرة واحدة هنا.</div>'
   +'<p class=hint>كل تغيير في الإعدادات بيتسجل في سجل التدقيق: مين · امتى · القيمة قبل وبعد. القيمة الاسمية بتتقفل بعد أول إصدار أسهم.</p>'
   +'<div class="panel noprint"><button class="add sm" onclick="printShSet()">'+ICO.printer+' طباعة A4</button></div>'
   +'<form class=fcard onsubmit="shSetSave(event)">'
   +'<div class=inl><label class=fl>القيمة الاسمية للسهم (ج)<input name=nominal type=number step=0.01 min=0.01 value="'+(c.nominal>0?c.nominal:'')+'"'+(issued>0?' disabled':'')+' required></label>'
   +'<label class=fl>سعر الإصدار الحالي للسهم (ج)<input name=price type=number step=0.01 min=0.01 value="'+(c.price>0?c.price:'')+'" required></label></div>'
   +'<label>نسبة الاحتياطي القانوني (%)<input name=resPct type=number step=0.01 min=0 max=50 value="'+(c.resPct===null?'':c.resPct)+'" placeholder="مثال: 5 — تسيبها فاضية يعني غير محددة"></label>'
-  +'<div class=hint>الاحتياطي القانوني ٥٪ من صافي الربح لحد نصف رأس المال هو الحد الأدنى في القانون المصري (م.٤٠) — بس الرقم اللي بيدخل هنا هو اللي بيتطبق. لو غير محدد، اعتماد التوزيع بيتقفل.</div>'
+  +'<div class=hint>الاحتياطي القانوني ٥٪ من صافي الربح لحد نصف رأس المال هو الحد الأدنى في القانون المصري (م.٤٠) — بس الرقم الذي بيدخل هنا هو الذي بيتطبق. لو غير محدد، اعتماد التوزيع بيتقفل.</div>'
   +'<div class=fbtns><button class=add>حفظ الإعدادات</button><button class="add grey" type=button onclick="go(\'shareholders\')">إلغاء</button></div></form>';
  if(issued>0){
   h+='<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">القيمة الاسمية مقفولة</b>'
-   +'<div class=hint>فيه أسهم متصدرة ('+num(issued)+' سهم)، فتغيير القيمة الاسمية مش إعداد — ده <b>إعادة هيكلة</b> بتغيّر قيمة رأس المال المسجل وتأثر على حقوق المساهمين القدامى. لذلك مش زرار عادي هنا.</div>'
+   +'<div class=hint>فيه أسهم متصدرة ('+num(issued)+' سهم)، فتغيير القيمة الاسمية مش إعداد — هذا <b>إعادة هيكلة</b> بتغيّر قيمة رأس المال المسجل وتأثر على حقوق المساهمين القدامى. لذلك مش زرار عادي هنا.</div>'
    +'<button class="add sm grey" onclick="shRestructure()">⚠ إعادة هيكلة القيمة الاسمية</button></div>';
  }
  h+='<div class=panel><b>الحالة الحالية</b><div class=hint>القيمة الاسمية: '+(c.nominal>0?num(c.nominal)+' ج':'<b>غير محددة</b>')
@@ -18865,7 +18880,7 @@ window.shRestructure=async()=>{
  if(!canMods())return warn('إعادة الهيكلة للمدير وGAMA SOLUTIONS بس','الصلاحية');
  const s=store(),issued=shIssued(s);
  if(!(issued>0))return toast('لا يوجد أسهم متصدرة — عدّل القيمة الاسمية من الإعدادات عادي');
- if(!(await ask('إعادة هيكلة القيمة الاسمية بعد إصدار '+num(issued)+' سهم:\n\n• رأس المال المسجل هيتغير (الأسهم × القيمة الاسمية الجديدة).\n• العلاوة/الخصم بيتحسب من جديد على كل مساهمة.\n• نسب الملكية نفسها لا تتغير (الأسهم هي هي)، لكن قيمة حصة كل مساهم بالجنيه بتتغير.\n\nده إجراء استثنائي وبيتسجل في سجل التدقيق. تكمل؟','إعادة هيكلة؟','كمّل')))return;
+ if(!(await ask('إعادة هيكلة القيمة الاسمية بعد إصدار '+num(issued)+' سهم:\n\n• رأس المال المسجل هيتغير (الأسهم × القيمة الاسمية الجديدة).\n• العلاوة/الخصم بيتحسب من جديد على كل مساهمة.\n• نسب الملكية نفسها لا تتغير (الأسهم هي هي)، لكن قيمة حصة كل مساهم بالجنيه بتتغير.\n\nهذا إجراء استثنائي وبيتسجل في سجل التدقيق. تكمل؟','إعادة هيكلة؟','كمّل')))return;
  let val=null;
  try{
   if(window.Swal){
@@ -18886,7 +18901,7 @@ window.shRestructure=async()=>{
  if(!(n>0))return warn('قيمة غير صحيحة','القيمة الاسمية');
  s.cfg.shNominal=n;
  (s.shareTx||[]).forEach(t=>{if(t.deleted)return;const sh=r2(+t.shares||0);t.nominal=r2(sh*n);t.premium=r2((+t.amount||0)-t.nominal)});
- AUD('edit','إعادة هيكلة القيمة الاسمية',0,'من '+num(cur)+' إلى '+num(n)+' — '+num(issued)+' سهم متأثرة · رأس المال بقى '+num(r2(issued*n)));
+ AUD('edit','إعادة هيكلة القيمة الاسمية',0,'من '+num(cur)+' إلى '+num(n)+' — '+num(issued)+' سهم متأثرة · رأس المال أصبح '+num(r2(issued*n)));
  save(s);render();toast('اتعملت إعادة الهيكلة')};
 window.printShSet=()=>{
  const s=store(),c=shCfg(s),issued=shIssued(s);
@@ -19029,7 +19044,7 @@ function VBoardMtg(){
    +'<td data-l="بنود">'+((m.items||[]).length)+'</td>'
    +'<td data-l="قرارات مفتوحة">'+(o?'<b style="color:#B42318">'+o+'</b>':'—')+'</td>'
    +'<td><button class="add sm grey" onclick="go(\'bm-'+m.id+'\')">افتح</button></td></tr>'}).join('')+'</table></div>'
-  :'<div class=panel><p class=hint>لا يوجد اجتماعات مسجلة لسه. اضغط «اجتماع جديد».</p></div>';
+  :'<div class=panel><p class=hint>لا يوجد اجتماعات مسجلة لم. اضغط «اجتماع جديد».</p></div>';
  h+='<div class="panel noprint"><button class="add sm grey" onclick="printBmOverdue()">🖨 قرارات لم تُنفَّذ</button> '
   +'<button class="add sm grey" onclick="printBmActs()">🖨 كشف القرارات</button></div>';
  return h;
@@ -19038,7 +19053,7 @@ function VBMNew(){
  const s=store(),y=new Date().getFullYear();
  let h='<div class=crumb><a href="#" onclick="go(\'boardmtg\');return false">← الاجتماعات</a></div>'
   +'<div class=mtop><h3>➕ اجتماع جديد</h3><button class="add sm grey" onclick="go(\'boardmtg\')">رجوع</button></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> حدد ميعاد الاجتماع ومكانه، وبعد كذلك اكتب بنود جدول الأعمال اللي هتتناقش. البرنامج بيعمل رقم للاجتماع لوحده، وبيقولك النصاب المطلوب من عدد الأعضاء المسجلين.</div>'
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> حدد ميعاد الاجتماع ومكانه، وبعد كذلك اكتب بنود جدول الأعمال الذي هتتناقش. البرنامج بيعمل رقم للاجتماع لوحده، وبيقولك النصاب المطلوب من عدد الأعضاء المسجلين.</div>'
   +'<form class=fcard onsubmit="bmCreate(event)">'
   +'<div class=inl><label class=fl>التاريخ<input name=date type=date value="'+TODAY()+'" required></label>'
   +'<label class=fl>الوقت<input name=time type=time value="17:00"></label></div>'
@@ -19081,7 +19096,7 @@ function VBMMem(){
  const s=store(),L=bmAllMem(s),act=bmMembers(s),exp=bmExpiring(s);
  let h='<div class=crumb><a href="#" onclick="go(\'boardmtg\');return false">← الاجتماعات</a></div>'
   +'<div class=mtop><h3>👥 أعضاء مجلس الإدارة</h3><button class="add sm grey" onclick="go(\'boardmtg\')">رجوع</button></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> دي قايمة أعضاء المجلس بصفاتهم. النصاب بيتحسب من <b>الأعضاء النشطين</b> بس: الاجتماع مبيبقاش صحيح غير لما يحضر أغلبية الأعضاء. صورة توقيع كل عضو بتتحفظ هنا مرة واحدة وبتطلع تحت المحضر لوحدها — مش بنجمع توقيع كل اجتماع.</div>';
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> هذه قايمة أعضاء المجلس بصفاتهم. النصاب بيتحسب من <b>الأعضاء النشطين</b> بس: الاجتماع مبيبقاش صحيح غير لما يحضر أغلبية الأعضاء. صورة توقيع كل عضو بتتحفظ هنا مرة واحدة وبتطلع تحت المحضر لوحدها — مش بنجمع توقيع كل اجتماع.</div>';
  h+='<div class=cards><div class=card><small>أعضاء نشطين</small><b>'+act.length+'</b></div>'
   +'<div class=card><small>النصاب المطلوب</small><b>'+(act.length?Math.floor(act.length/2)+1:'—')+'</b></div>'
   +'<div class=card><small>عضويات بتنتهي قريب</small><b class="'+(exp.length?'over':'')+'">'+exp.length+'</b></div></div>';
@@ -19098,7 +19113,7 @@ function VBMMem(){
   +'<label class=fl>التليفون<input name=phone dir=ltr placeholder="01xxxxxxxxx"></label></div>'
   +'<label>الإيميل<input name=email dir=ltr type=email placeholder="name@example.com"></label>'
   +'<div class=fbtns><button class=add>إضافة عضو</button></div></form>';
- if(!L.length) h+='<p class=hint>لا يوجد أعضاء مسجلين لسه.</p>';
+ if(!L.length) h+='<p class=hint>لا يوجد أعضاء مسجلين لم.</p>';
  else h+='<div class=sec><table class="ptbl cards"><tr class=hrow><th>الاسم</th><th>الصفة</th><th>التعيين</th><th>انتهاء العضوية</th><th>الاتصال</th><th>الحالة</th><th>التوقيع</th><th></th></tr>'
   +L.map(x=>{const st=String(x.status||'active');
    const badge=st==='active'?'<b style="color:#1F7A3F">نشط</b>':(st==='suspended'?'<b style="color:#B45309">موقوف</b>':'<b style="color:#B42318">انتهت عضويته</b>');
@@ -19117,7 +19132,7 @@ window.bmMemAdd=e=>{e.preventDefault();
  const f=Object.fromEntries(new FormData(e.target)),s=store();
  const nm=String(f.name||'').trim();
  if(nm.length<3)return warn('اكتب اسم العضو (٣ حروف على الأقل)','الاسم');
- if(bmAllMem(s).some(x=>String(x.name||'').trim()===nm))return warn('العضو ده مسجل بالفعل','مكرر');
+ if(bmAllMem(s).some(x=>String(x.name||'').trim()===nm))return warn('العضو هذا مسجل بالفعل','مكرر');
  const from=String(f.from||'').slice(0,10),until=String(f.until||'').slice(0,10);
  if(from&&!/^\d{4}-\d{2}-\d{2}$/.test(from))return warn('تاريخ التعيين غير صحيح','التعيين');
  if(until&&!/^\d{4}-\d{2}-\d{2}$/.test(until))return warn('تاريخ انتهاء العضوية غير صحيح','الانتهاء');
@@ -19162,7 +19177,7 @@ window.bmMemSig=async id=>{
     m2.sig=cv.toDataURL('image/png');
     AUD('edit','عضو مجلس',id,'تحديث صورة توقيع '+m2.name);
     save(s2);render();toast('اتحفظ التوقيع')};
-   img.onerror=()=>warn('مش عارف أقرأ الصورة دي','الصورة');
+   img.onerror=()=>warn('مش عارف أقرأ الصورة هذه','الصورة');
    img.src=String(rd.result||'')};
   rd.readAsDataURL(f)};
  inp.click()};
@@ -19189,7 +19204,7 @@ function VBM(id){
  h+='<div class=sec><h3>الحضور</h3><table class="ptbl cards"><tr class=hrow><th>العضو</th><th>الصفة</th><th>الحالة</th><th></th></tr>'
   +bmMembers(s).map(x=>{const a=(m.attend||[]).find(z=>+z.m===+x.id)||{state:''};
    const stt=String(a.state||'');
-   const lbl=stt==='present'?'حاضر':(stt==='apology'?'معتذر':(stt==='proxy'?'نيابة عن '+(a.by||''):'لسه'));
+   const lbl=stt==='present'?'حاضر':(stt==='apology'?'معتذر':(stt==='proxy'?'نيابة عن '+(a.by||''):'لم'));
    return '<tr><td data-l="العضو"><b>'+esc(x.name)+'</b></td><td data-l="الصفة">'+esc(x.role||'عضو')+'</td>'
    +'<td data-l="الحالة">'+lbl+'</td>'
    +'<td>'+(canEdit?'<button class="add sm '+(stt==='present'?'':'grey')+'" onclick="bmAtt('+m.id+','+x.id+',\'present\')">حاضر</button> '
@@ -19339,12 +19354,12 @@ function VBMActs(){
  const L=(f==='all'?all:(f==='late'?late:(f==='done'?all.filter(a=>String(a.status)==='done'):opn)));
  let h='<div class=crumb><a href="#" onclick="go(\'boardmtg\');return false">← الاجتماعات</a></div>'
   +'<div class=mtop><h3>📌 القرارات والتوصيات</h3><button class="add sm grey" onclick="go(\'boardmtg\')">رجوع</button></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> كل قرار من المجلس بيفضل هنا لحد ما حد يقفلها: «اتنفذ» أو «ملغي». القرار اللي فات ميعاده بيظهر بالأحمر — وده اللي بيتفتح قبل كل اجتماع جديد.</div>';
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> كل قرار من المجلس بيفضل هنا لحد ما حد يقفلها: «اتنفذ» أو «ملغي». القرار الذي فات ميعاده بيظهر بالأحمر — وده الذي بيتفتح قبل كل اجتماع جديد.</div>';
  h+='<div class=cards><div class=card><small>مفتوحة</small><b class="'+(opn.length?'over':'')+'">'+opn.length+'</b></div>'
   +'<div class=card><small>فات ميعادها</small><b class="'+(late.length?'over':'')+'">'+late.length+'</b></div>'
   +'<div class=card><small>اتنفذت</small><b>'+all.filter(a=>String(a.status)==='done').length+'</b></div>'
   +'<div class=card><small>الإجمالي</small><b>'+all.length+'</b></div></div>';
- h+='<div class=filters>'+[['open','المفتوحة'],['late','اللي فات ميعادها'],['done','المنفذة'],['all','الكل']]
+ h+='<div class=filters>'+[['open','المفتوحة'],['late','الذي فات ميعادها'],['done','المنفذة'],['all','الكل']]
   .map(([k,t])=>'<button class="add sm '+(f===k?'':'grey')+'" onclick="window.__bmF=\''+k+'\';render()">'+t+'</button>').join('')+'</div>';
  h+=L.length?'<div class=sec><table class="ptbl cards"><tr class=hrow><th>النص</th><th>النوع</th><th>الاجتماع</th><th>المسؤول</th><th>التنفيذ</th><th>الحالة</th><th></th></tr>'
   +L.map(a=>{const m=bmGet(s,a.mtg)||{};const late1=a.due&&String(a.due)<TODAY()&&['open','wip','late'].indexOf(String(a.status||'open'))>=0;
@@ -19355,7 +19370,7 @@ function VBMActs(){
    +'<td data-l="التنفيذ">'+(a.due?'<span'+(late1?' style="color:#B42318;font-weight:bold"':'')+'>'+fdate(a.due)+'</span>':'—')+'</td>'
    +'<td data-l="الحالة">'+esc(BM_ACT[a.status]||'')+'</td>'
    +'<td>'+(bmCan()?'<button class="add sm grey" onclick="bmActOpen('+a.id+')">تحديث</button>':'')+'</td></tr>'}).join('')+'</table></div>'
-  :'<div class=panel><p class=hint>لا يوجد قرارات في القسم ده.</p></div>';
+  :'<div class=panel><p class=hint>لا يوجد قرارات في القسم هذا.</p></div>';
  h+='<div class="panel noprint"><button class="add sm grey" onclick="printBmActs()">🖨 كشف القرارات A4</button> '
   +'<button class="add sm grey" onclick="printBmOverdue()">🖨 قرارات لم تُنفَّذ A4</button></div>';
  return h;
@@ -19364,8 +19379,8 @@ function VBMSet(){
  const s=store(),on=bmProxyOn(s);
  let h='<div class=crumb><a href="#" onclick="go(\'boardmtg\');return false">← الاجتماعات</a></div>'
   +'<div class=mtop><h3>⚙ إعدادات اجتماعات المجلس</h3><button class="add sm grey" onclick="go(\'boardmtg\')">رجوع</button></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> في شركات النظام الأساسي بيسمح إن عضو ينوب عن عضو مرة أخرى في الاجتماع، وفي شركات بيمنعها. القاعدة دي غير ثابتة في البرنامج — بتتظبط هنا حسب نظام المستشفى، والبرنامج بيحسب النصاب على أساسها.</div>'
-  +'<div class=panel><b>النيابة في النصاب</b><div class=hint>لما تكون مفتوحة: العضو اللي بيحضر نيابة عن زميله بيتحسب في النصاب. لما تكون مقفولة: بيتسجل في المحضر بس لا يتحسب.</div>'
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> في شركات النظام الأساسي بيسمح إن عضو ينوب عن عضو مرة أخرى في الاجتماع، وفي شركات بيمنعها. القاعدة هذه غير ثابتة في البرنامج — بتتظبط هنا حسب نظام المستشفى، والبرنامج بيحسب النصاب على أساسها.</div>'
+  +'<div class=panel><b>النيابة في النصاب</b><div class=hint>لما تكون مفتوحة: العضو الذي بيحضر نيابة عن زميله بيتحسب في النصاب. لما تكون مقفولة: بيتسجل في المحضر بس لا يتحسب.</div>'
   +'<button class="add sm '+(on?'':'grey')+'" onclick="bmProxyToggle()">'+(on?'✅ مفتوحة (بتتحسب)':'⛔ مقفولة (لا تتحسب)')+'</button></div>'
   +'<div class=panel><b>حساب النصاب</b><div class=hint>النصاب = أغلبية الأعضاء <b>النشطين</b>. لو عضويات بتنتهي، البرنامج بينبه قبل الاجتماع وقبل الاعتماد. الأعضاء النشطين الآن: '+bmMembers(s).length+' · المطلوب: '+(bmMembers(s).length?Math.floor(bmMembers(s).length/2)+1:'—')+'</div></div>';
  return h;
@@ -19373,7 +19388,7 @@ function VBMSet(){
 window.bmProxyToggle=async()=>{
  if(!bmCan())return warn('إعدادات المجلس للمدير وGAMA SOLUTIONS بس','الصلاحية');
  const s=store(),on=bmProxyOn(s);
- if(!(await ask(on?'قفل النيابة في النصاب: العضو اللي بيحضر نيابة عن زميله لن يُحتسب في النصاب (هيتسجل في المحضر بس).':'فتح النيابة في النصاب: العضو اللي بيحضر نيابة عن زميله هيتحسب في النصاب.',on?'قفل النيابة؟':'فتح النيابة؟',on?'اقفل':'افتح')))return;
+ if(!(await ask(on?'قفل النيابة في النصاب: العضو الذي بيحضر نيابة عن زميله لن يُحتسب في النصاب (هيتسجل في المحضر بس).':'فتح النيابة في النصاب: العضو الذي بيحضر نيابة عن زميله هيتحسب في النصاب.',on?'قفل النيابة؟':'فتح النيابة؟',on?'اقفل':'افتح')))return;
  s.cfg=s.cfg||{};s.cfg.bmProxyQuorum=on?0:1;
  AUD('edit','إعدادات المجلس',0,'النيابة في النصاب: '+(on?'مفتوحة':'مقفولة')+' → '+(on?'مقفولة':'مفتوحة'));
  save(s);render();toast('اتحفظ الإعداد')};
@@ -19424,7 +19439,7 @@ window.printBmMinutes=id=>{
    +PRINT.tbl(['م','البند','المناقشة','القرار/التوصية','موافق/مخالف/ممتنع'],items)
    +(acts.length?'<h4 style="margin-top:10px">القرارات والتوصيات والمتابعة</h4>'+PRINT.tbl(['النوع','النص','المسؤول','التنفيذ','الحالة'],acts):'')
    +(_annex.length?'<h4 style="margin-top:12px">ملحق التغييرات بعد الاعتماد</h4>'
-     +'<div style="font-size:11px;margin-bottom:4px">الأصل المعتمد فوق ما اتغيرش. اللي اتغير بعد الاعتماد مسجل هنا لوحده.</div>'
+     +'<div style="font-size:11px;margin-bottom:4px">الأصل المعتمد فوق ما اتغيرش. الذي اتغير بعد الاعتماد مسجل هنا لوحده.</div>'
      +PRINT.tbl(['م','التغيير بعد الاعتماد'],_annex.map((t,i)=>[String(i+1),esc(t)])):'')
    +'<h4 style="margin-top:14px">التوقيعات</h4><table style="width:100%;border-collapse:collapse"><tr>'+sigBlock+'</tr></table>',
   totals:[{k:'عدد البنود',v:(m.items||[]).length},{k:'قرارات وتوصيات',v:acts.length},{k:'الحاضرون',v:q.present,grand:true}],
@@ -19449,8 +19464,8 @@ window.printBmOverdue=()=>{
 
 /* ============================================================
    0.36.189: وحدة الفاتورة الإلكترونية (اختيارية — مقفولة افتراضيًا)
-   بتجهّز بيانات الفاتورة بالشكل اللي منظومة الضريبة المصرية بتطلبه + QR + تصدير JSON.
-   الإرسال الفعلي للمنظومة مش متوصل — والبرنامج بيقول ده بصراحة في كل شاشة.
+   بتجهّز بيانات الفاتورة بالشكل الذي منظومة الضريبة المصرية بتطلبه + QR + تصدير JSON.
+   الإرسال الفعلي للمنظومة مش متوصل — والبرنامج بيقول هذا بصراحة في كل شاشة.
    ============================================================ */
 const EI_ENV={test:'بيئة اختبار',prod:'بيئة إنتاج'};
 const eiCfg=s=>{const c=((s.cfg||{}).ei)||{};const _ht=String(((s.cfg||{}).tax)||'').trim();
@@ -19508,7 +19523,7 @@ function VEInvoice(){
  const s=store(),c=eiCfg(s),ready=eiReady(s);
  const invs=(s.invoices||[]).filter(v=>!v.canceled).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||(+b.id-+a.id)).slice(0,60);
  let h='<div class=mtop><h3>🧾 الفاتورة الإلكترونية</h3><button class="add sm grey" onclick="go(\'ei-set\')">⚙ إعدادات المنظومة</button></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> دي نسخة الفاتورة اللي منظومة الضريبة بتطلبها: بيانات البائع والمريض والبنود والضريبة، وكود QR على الفاتورة المطبوعة، وملف JSON تقدر تحتفظ بيه أو ترفعه لما يبقى فيه ربط. <b>الإرسال الفعلي للمنظومة لسه مش متوصل</b> — يحتاج تسجيل المستشفى عند الضريبة.</div>';
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> هذه نسخة الفاتورة الذي منظومة الضريبة بتطلبها: بيانات البائع والمريض والبنود والضريبة، وكود QR على الفاتورة المطبوعة، وملف JSON تقدر تحتفظ بيه أو ترفعه لما يبقى فيه ربط. <b>الإرسال الفعلي للمنظومة لم مش متوصل</b> — يحتاج تسجيل المستشفى عند الضريبة.</div>';
  h+='<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">الإرسال الفعلي للمنظومة مش متوصل</b>'
   +'<div class=hint>البرنامج بيجهّز البيانات والـQR والملف — لكن لا يوجد إرسال ولا توقيع إلكتروني، ومفيش أي بيانات اعتماد متخزنة. لما يتم تسجيل المستشفى عند الضريبة، الربط بيحتاج شهادة التوقيع وبيانات الاعتماد من المنظومة.</div>'
   +'<div class=hint>الإعدادات: '+(ready?'<b style="color:#1F7A3F">مكتملة</b>':'<b style="color:#B42318">ناقصة</b> — '+esc([c.taxNo?'':'الرقم الضريبي',c.name?'':'اسم النشاط',c.activity?'':'كود النشاط'].filter(Boolean).join(' · ')))+'</div></div>';
@@ -19518,13 +19533,13 @@ function VEInvoice(){
   +'<div class=card><small>اتولّد لها UUID</small><b>'+done+'</b></div>'
   +'<div class=card><small>اتصدّر JSON</small><b>'+invs.filter(v=>eiOf(s,v.id).exportedAt).length+'</b></div></div>';
  h+=invs.length?'<div class=sec><table class="ptbl cards"><tr class=hrow><th>الفاتورة</th><th>التاريخ</th><th>المريض</th><th>الإجمالي</th><th>الضريبة</th><th>الحالة</th><th></th></tr>'
-  +invs.map(v=>{const d=eiOf(s,v.id);const st=d.uuid?(d.exportedAt?'اتصدّر':'اتولّد'):'لسه';
+  +invs.map(v=>{const d=eiOf(s,v.id);const st=d.uuid?(d.exportedAt?'اتصدّر':'اتولّد'):'لم';
    return '<tr><td data-l="الفاتورة"><b>#'+esc(v.no||v.id)+'</b></td><td data-l="التاريخ">'+fdate(v.date)+'</td>'
    +'<td data-l="المريض">'+esc((pat(s,v.patient)||{}).name||'—')+'</td>'
    +'<td data-l="الإجمالي">'+num(eiTot(v))+'</td><td data-l="الضريبة">'+num(+v.vat||0)+'</td>'
    +'<td data-l="الحالة">'+esc(st)+'</td>'
    +'<td><button class="add sm grey" onclick="go(\'ei-'+v.id+'\')">افتح</button></td></tr>'}).join('')+'</table></div>'
-  :'<p class=hint>لا يوجد فواتير لسه.</p>';
+  :'<p class=hint>لا يوجد فواتير لم.</p>';
  return h;
 }
 function VEIDoc(id){
@@ -19535,13 +19550,13 @@ function VEIDoc(id){
   +'<div class=mtop><h3>🧾 فاتورة إلكترونية — #'+esc(v.no||v.id)+'</h3>'
   +'<button class="add sm" onclick="printEInv('+v.id+')">'+ICO.printer+' طباعة A4 بالـQR</button></div>'
   +'<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">حالة الإرسال: مش متوصل</b>'
-  +'<div class=hint>الملف ده بيانات الفاتورة بس — مش موقّع ومش مرسل. متكتبش «تم الإرسال» على شيء ما اتبعتتش.</div></div>';
+  +'<div class=hint>الملف هذا بيانات الفاتورة بس — مش موقّع ومش مرسل. متكتبش «تم الإرسال» على شيء ما اتبعتتش.</div></div>';
  h+='<div class=cards><div class=card><small>الإجمالي</small><b>'+num(doc.totalAmount)+'</b></div>'
   +'<div class=card><small>الضريبة</small><b>'+num(+v.vat||0)+'</b></div>'
-  +'<div class=card><small>UUID</small><b style="font-size:.8rem;word-break:break-all">'+esc(doc.uuid||'لسه')+'</b></div>'
-  +'<div class=card><small>التسلسل</small><b>'+esc(doc.documentSerial||'لسه')+'</b></div></div>';
+  +'<div class=card><small>UUID</small><b style="font-size:.8rem;word-break:break-all">'+esc(doc.uuid||'لم')+'</b></div>'
+  +'<div class=card><small>التسلسل</small><b>'+esc(doc.documentSerial||'لم')+'</b></div></div>';
  h+='<div class=panel><b>كود QR</b><div class=hint>الكود فيه: اسم البائع · الرقم الضريبي · التاريخ · الإجمالي · الضريبة — وبيطلع على الفاتورة المطبوعة.</div>'
-  +(typeof qrcode==='function'?qrSVG(eiQR(s,v),42):'<div class=hint>مكتبة QR مش محمّلة في النسخة دي.</div>')
+  +(typeof qrcode==='function'?qrSVG(eiQR(s,v),42):'<div class=hint>مكتبة QR مش محمّلة في النسخة هذه.</div>')
   +'<div class=hint style="word-break:break-all;font-size:11px">'+esc(eiQR(s,v).slice(0,80))+'…</div></div>';
  h+='<div class="panel noprint"><button class="add sm" onclick="eiIssue('+v.id+')">🔢 توليد UUID وتسلسل</button> '
   +'<button class="add sm grey" onclick="eiExport('+v.id+')">⬇ تصدير JSON</button> '
@@ -19555,14 +19570,14 @@ window.eiIssue=async id=>{
  const s=store(),v=(s.invoices||[]).find(x=>+x.id===+id);if(!v)return;
  if(!eiReady(s))return warn('كمّل إعدادات المنظومة الأول (الرقم الضريبي واسم النشاط وكود النشاط)','الإعدادات ناقصة');
  const d=eiOf(s,v.id);
- if(d.uuid)return toast('الفاتورة دي ليها UUID بالفعل — '+String(d.uuid).slice(0,8)+'…');
+ if(d.uuid)return toast('الفاتورة هذه ليها UUID بالفعل — '+String(d.uuid).slice(0,8)+'…');
  const serial='NH-'+String(v.date||TODAY()).slice(0,4)+'-'+String(v.no||v.id).padStart(5,'0');
  /* 0.36.197: على السيرفر، التوليد قراره هو — جهازين مستحيل يولّدوا رقمين لنفس الفاتورة */
  if(window.NH&&typeof NH.eiIssue==='function'){
   try{
    const r=await NH.eiIssue(+v.id,serial);
    if(typeof NH.refresh==='function'){try{await NH.refresh()}catch(e){}}
-   if(r&&r.already){render();return warn('الفاتورة دي ليها UUID بالفعل — '+String((r.rec&&r.rec.uuid)||'').slice(0,8)+'…<br><small>اتولّد على جهاز مرة أخرى — الرقم نفسه هو المعتمد.</small>','متولّدة بالفعل')}
+   if(r&&r.already){render();return warn('الفاتورة هذه ليها UUID بالفعل — '+String((r.rec&&r.rec.uuid)||'').slice(0,8)+'…<br><small>اتولّد على جهاز مرة أخرى — الرقم نفسه هو المعتمد.</small>','متولّدة بالفعل')}
    AUD('add','فاتورة إلكترونية',v.id,'توليد UUID للفاتورة #'+(v.no||v.id)+' — تسلسل '+((r&&r.rec&&r.rec.serial)||serial));
    render();return toast('اتولّد UUID');
   }catch(e){
@@ -19594,14 +19609,14 @@ window.printEInv=id=>{
  accPrint(PRINT.doc({title:'فاتورة ضريبية إلكترونية',sub:c.name||s.cfg.name,
   meta:['فاتورة رقم: '+(v.no||v.id),'التاريخ: '+fdate(v.date),'المريض: '+(p.name||'—'),
    'الرقم الضريبي للبائع: '+(c.taxNo||'—'),'كود النشاط: '+(c.activity||'—'),'الفرع: '+(c.branch||'—'),
-   'UUID: '+(doc.uuid||'لسه ما اتولّدش'),'التسلسل: '+(doc.documentSerial||'—')],
+   'UUID: '+(doc.uuid||'لم اتولّدش'),'التسلسل: '+(doc.documentSerial||'—')],
   body:PRINT.tbl(['الصنف / الخدمة','الكمية','سعر الوحدة','المبلغ','نسبة الضريبة','الضريبة'],rows)
    +'<div style="margin-top:10px;display:flex;gap:14px;align-items:flex-start">'
    +'<div>'+(typeof qrcode==='function'?qrSVG(eiQR(s,v),38):'')+'</div>'
    +'<div style="font-size:12px;line-height:1.7">اسم البائع: '+esc(c.name||'—')+'<br>الرقم الضريبي: '+esc(c.taxNo||'—')
    +'<br>النشاط: '+esc(c.activity||'—')+' · الفرع: '+esc(c.branch||'—')+(c.address?'<br>'+esc(c.address):'')
    +'<br>طريقة الدفع: '+(String(v.payer||'cash')==='cash'?'نقدي':'آجل')+'</div></div>'
-   +'<div style="margin-top:10px;font-size:11px;color:#B45309"><b>تنبيه:</b> دي نسخة مطبوعة من بيانات الفاتورة — الإرسال الفعلي لمنظومة الضريبة مش متوصل، والفاتورة مش موقّعة إلكترونيًا.</div>',
+   +'<div style="margin-top:10px;font-size:11px;color:#B45309"><b>تنبيه:</b> هذه نسخة مطبوعة من بيانات الفاتورة — الإرسال الفعلي لمنظومة الضريبة مش متوصل، والفاتورة مش موقّعة إلكترونيًا.</div>',
   totals:[{k:'الإجمالي قبل الخصم',v:doc.totalSalesAmount},{k:'الخصم',v:doc.totalDiscountAmount},
    {k:'الصافي',v:doc.netAmount},{k:'ضريبة القيمة المضافة',v:(+v.vat||0)},{k:'الإجمالي',v:doc.totalAmount,grand:true}],
   signs:moneySigns('المحاسب',['ختم المستشفى'])}),'فاتورة إلكترونية '+v.no)};
@@ -19609,7 +19624,7 @@ function VEISet(){
  const s=store(),c=eiCfg(s);
  let h='<div class=crumb><a href="#" onclick="go(\'einvoice\');return false">← الفاتورة الإلكترونية</a></div>'
   +'<div class=mtop><h3>⚙ إعدادات منظومة الضريبة</h3><button class="add sm grey" onclick="go(\'einvoice\')">رجوع</button></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> البيانات دي بتاعت المستشفى عند مصلحة الضرائب — بتتكتب مرة واحدة هنا وبتطلع على كل فاتورة إلكترونية. لا يوجد أي بيانات اعتماد أو كلمات سر بتتخزن، والإرسال الفعلي مش متوصل.</div>'
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> البيانات هذه بتاعت المستشفى عند مصلحة الضرائب — بتتكتب مرة واحدة هنا وبتطلع على كل فاتورة إلكترونية. لا يوجد أي بيانات اعتماد أو كلمات سر بتتخزن، والإرسال الفعلي مش متوصل.</div>'
   +'<form class=fcard onsubmit="eiSetSave(event)">'
   +'<div class=inl><label class=fl>الرقم الضريبي للمستشفى<input name=taxNo dir=ltr value="'+esc(c.taxNo)+'" placeholder="مثال: 700000000" '+(c.fromHospital?'readonly style="background:#f1f5f9"':'')+' required></label>'
   +'<label class=fl>كود النشاط<input name=activity dir=ltr value="'+esc(c.activity)+'" placeholder="مثال: 861001" required></label></div>'
@@ -19617,8 +19632,8 @@ function VEISet(){
   +'<div class=inl><label class=fl>الفرع<input name=branch value="'+esc(c.branch)+'" placeholder="الفرع الرئيسي"></label>'
   +'<label class=fl>البيئة<select name=env>'+Object.keys(EI_ENV).map(k=>'<option value="'+k+'"'+(c.env===k?' selected':'')+'>'+esc(EI_ENV[k])+'</option>').join('')+'</select></label></div>'
   +'<label>العنوان<input name=address value="'+esc(c.address)+'" placeholder="المحافظة — المدينة — الشارع"></label>'
-  +(c.fromHospital?'<div class=hint>الرقم ده بيتقري من <b>بيانات المستشفى</b> في الإعدادات — رقم واحد بس في البرنامج كله. عدّله من هناك.</div>':'')
-  +'<div class=hint>ملاحظة: البرنامج لا يخزن أي شهادة توقيع أو بيانات اعتماد للمنظومة — دي بتتطلب وقت الربط الفعلي.</div>'
+  +(c.fromHospital?'<div class=hint>الرقم هذا بيتقري من <b>بيانات المستشفى</b> في الإعدادات — رقم واحد بس في البرنامج كله. عدّله من هناك.</div>':'')
+  +'<div class=hint>ملاحظة: البرنامج لا يخزن أي شهادة توقيع أو بيانات اعتماد للمنظومة — هذه بتتطلب وقت الربط الفعلي.</div>'
   +'<div class=fbtns><button class=add>حفظ الإعدادات</button><button class="add grey" type=button onclick="go(\'einvoice\')">إلغاء</button></div></form>';
  return h;
 }
@@ -19652,10 +19667,10 @@ function VJobDesc(){
  let h='<div class=crumb><a href="#" onclick="go(\'hr\');return false">← الموظفين</a></div>'
   +'<div class=mtop><h3>📋 الوصف الوظيفي</h3>'
   +(canAct('unitEdit')?'<button class="add sm" onclick="jdNew()">➕ وصف وظيفي جديد</button>':'')+'</div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> الوصف الوظيفي بيقول لكل وظيفة: تبع مين، ومسؤول عن ماذا، ومحتاج ماذا. بيتطبع A4 ويتحط في ملف الموظف، وبيستخدمه اللي بيعيّن وبيستخدمه الموظف لأن يعرف شغله بالظبط.</div>';
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> الوصف الوظيفي بيقول لكل وظيفة: تبع مين، ومسؤول عن ماذا، ومحتاج ماذا. بيتطبع A4 ويتحط في ملف الموظف، وبيستخدمه الذي بيعيّن وبيستخدمه الموظف لأن يعرف شغله بالظبط.</div>';
  h+='<div class=cards><div class=card><small>أوصاف وظيفية</small><b>'+L.length+'</b></div>'
   +'<div class=card><small>وحدات في الهيكل</small><b>'+units.length+'</b></div></div>';
- if(!L.length) h+='<div class=panel><p class=hint>لا يوجد أوصاف وظيفية لسه. ابدأ بواحد.</p>'+(canAct('unitEdit')?'<button class="add" onclick="jdNew()">➕ وصف وظيفي جديد</button>':'')+'</div>';
+ if(!L.length) h+='<div class=panel><p class=hint>لا يوجد أوصاف وظيفية لم. ابدأ بواحد.</p>'+(canAct('unitEdit')?'<button class="add" onclick="jdNew()">➕ وصف وظيفي جديد</button>':'')+'</div>';
  else h+='<div class=sec><table class="ptbl cards"><tr class=hrow><th>الوظيفة</th><th>الوحدة</th><th>يتبع</th><th>مهام</th><th></th></tr>'
   +L.map(x=>'<tr><td data-l="الوظيفة"><b>'+esc(x.title||'')+'</b></td>'
    +'<td data-l="الوحدة">'+esc((unitOf(s,x.unit)||{}).name||'—')+'</td>'
@@ -19678,7 +19693,7 @@ function VJDForm(){
   +'<div class=inl><label class=fl>الوحدة التنظيمية<select name=unit><option value=0>— بدون —</option>'
    +units.map(u=>'<option value="'+u.id+'"'+(+f.unit===+u.id?' selected':'')+'>'+esc(u.name)+'</option>').join('')+'</select></label>'
   +'<label class=fl>يتبع مين<input name=reportsTo value="'+esc(f.reportsTo||'')+'" placeholder="مدير التمريض"></label></div>'
-  +'<label>الغرض من الوظيفة<input name=purpose value="'+esc(f.purpose||'')+'" placeholder="سطر واحد يقول الوظيفة دي موجودة لماذا"></label>'
+  +'<label>الغرض من الوظيفة<input name=purpose value="'+esc(f.purpose||'')+'" placeholder="سطر واحد يقول الوظيفة هذه موجودة لماذا"></label>'
   +'<label>المهام والمسؤوليات (سطر لكل مهمة)<textarea name=duties rows=6 placeholder="الإشراف على ورديات التمريض"></textarea></label>'
   +'<label>المؤهلات والخبرة<textarea name=quals rows=3></textarea></label>'
   +'<label>مهارات مطلوبة<textarea name=skills rows=3></textarea></label>'
@@ -19825,13 +19840,13 @@ function VSettle(pid){
  let h='<div class=crumb><a href="#" onclick="go(\'patient-'+pid+'\');return false">← ملف المريض</a></div>'
   +'<div class=mtop><h3>🧾 تسوية خروج — '+esc(p.name||'')+'</h3>'
   +'<button class="add sm" onclick="printSettle('+pid+')">'+ICO.printer+' طباعة تسوية A4</button></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> قبل ما المريض يمشي، الشاشة دي بتجمع كل حسابه في مكان واحد: اللي اتحسب عليه ولسه ما اتفوترش، والفواتير، واللي دفع. الرقم الأخير هو اللي عليه أو لماذا — من غير أي حساب بالإيد.</div>';
- h+='<div class=cards><div class=card><small>خدمات لسه ما اتفوترتش</small><b class="'+(unb>0?'over':'')+'">'+num(unb)+'</b></div>'
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> قبل ما المريض يمشي، الشاشة هذه بتجمع كل حسابه في مكان واحد: الذي اتحسب عليه ولسه ما اتفوترش، والفواتير، واللي دفع. الرقم الأخير هو المستحق عليه أو لماذا — من غير أي حساب بالإيد.</div>';
+ h+='<div class=cards><div class=card><small>خدمات لم اتفوترتش</small><b class="'+(unb>0?'over':'')+'">'+num(unb)+'</b></div>'
   +'<div class=card><small>إجمالي الفواتير</small><b>'+num(inv)+'</b></div>'
   +'<div class=card><small>المدفوع</small><b>'+num(paid)+'</b></div>'
   +'<div class="card"><small>'+(due>=0?'المتبقي عليه':'له رصيد')+'</small><b style="color:'+(due>0?'#B42318':'#1F7A3F')+'">'+num(Math.abs(due))+'</b></div></div>';
- if(adm) h+='<div class=panel><b>التنويم:</b> <span class=hint>من '+fdate(adm.date)+(adm.bed?(' · سرير '+esc(String(adm.bed))):'')+(adm.discharge?' · خروج '+fdate(adm.discharge):' · لسه منوم')+'</span></div>';
- if(unb>0) h+='<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">فيه خدمات لسه ما اتفوترتش</b>'
+ if(adm) h+='<div class=panel><b>التنويم:</b> <span class=hint>من '+fdate(adm.date)+(adm.bed?(' · سرير '+esc(String(adm.bed))):'')+(adm.discharge?' · خروج '+fdate(adm.discharge):' · لم منوم')+'</span></div>';
+ if(unb>0) h+='<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">فيه خدمات لم اتفوترتش</b>'
   +'<div class=hint>لازم تتحول لفواتير الأول، وإلا الحساب هيطلع ناقص. البرنامج مبيدخلش أي مبلغ بالإيد.</div>'
   +'<button class="add sm" onclick="go(\'patient-'+pid+'\')">افتح ملف المريض وحوّلها لفواتير</button></div>';
  h+='<div class=sec><h3>الفواتير</h3>'+(invs.length?'<table class="ptbl cards"><tr class=hrow><th>الفاتورة</th><th>التاريخ</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th></th></tr>'
@@ -19855,7 +19870,7 @@ window.printSettle=pid=>{
    p.phone?'التليفون: '+p.phone:''],
   body:PRINT.tbl(['الفاتورة','التاريخ','الإجمالي','المدفوع','المتبقي'],
    invs.map(v=>{const t=invTotal(v),pd=invPaid(s,v);return [esc(v.no||v.id),fdate(v.date),num(t),num(pd),num(r2(t-pd))]}))
-   +(unb>0?'<div style="margin-top:8px;color:#B45309;font-size:12px">خدمات لسه ما اتفوترتش: '+num(unb)+' ج — لازم تتحول لفواتير قبل إقفال الحساب.</div>':''),
+   +(unb>0?'<div style="margin-top:8px;color:#B45309;font-size:12px">خدمات لم اتفوترتش: '+num(unb)+' ج — لازم تتحول لفواتير قبل إقفال الحساب.</div>':''),
   totals:[{k:'إجمالي الفواتير',v:inv},{k:'خدمات غير مفوترة',v:unb},{k:'المدفوع',v:paid},
    {k:due>=0?'المتبقي على المريض':'رصيد للمريض',v:Math.abs(due),grand:true}],
   signs:moneySigns('المحاسب',['المريض / المرافق: (توقيع)','مدير المستشفى: (توقيع)'])}),'تسوية خروج')};
@@ -19897,7 +19912,7 @@ function recDashHTML(s,t){
      +'<td data-l="المريض"><b>'+esc(pn(a.patient))+'</b></td>'
      +'<td data-l="العيادة">'+esc(cn)+'</td>'
      +'<td data-l="وقت الموعد" dir=ltr>'+esc(a.time||'—')+'</td>'
-     +'<td data-l="مستني">'+((w>=0&&w<=240)?(w+' دقيقة'+(late?' <b class=over>⚠ مستني كتير</b>':'')):'<span class=hint>لسه مجيش</span>')+'</td>'
+     +'<td data-l="مستني">'+((w>=0&&w<=240)?(w+' دقيقة'+(late?' <b class=over>⚠ مستني كتير</b>':'')):'<span class=hint>لم مجيش</span>')+'</td>'
      +'<td>'+(canAct('orderAdd')?'<button class="add sm" onclick="apptCall('+a.id+')">نداء للكشف</button>':'')+'</td></tr>'}).join('')
    +'</table>';
  }
@@ -19989,11 +20004,11 @@ function VReception(){
  const todayInv=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&dayOf(v.date)===t);
  const collected=r2((s.pays||[]).filter(p=>dayOf(p.date)===t).reduce((x,p)=>x+(+p.amt||0),0));
  const cashInv=r2(todayInv.reduce((x,v)=>x+invPaid(s,v),0));
- /* 0.200: نفس تعريف «مستني» اللي الجدول بيعرضه — الكارت والجدول من مصدر واحد */
+ /* 0.200: نفس تعريف «مستني» الذي الجدول بيعرضه — الكارت والجدول من مصدر واحد */
  const isWait=a=>['','wait','booked','waiting','confirmed','scheduled','new'].indexOf(String(a.status||''))>=0;
  const waiting=appts.filter(isWait).length;
  let h='<div class=mtop><h3>'+ICO.bell+' الاستقبال</h3></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> دي أول شاشة بيشوفها موظف الاستقبال: مين جاي اليوم، ومين مستني، وكام مريض جديد، والتحصيل اليوم. كل زرار هنا بيوصل لشاشة جاهزة من غير ما تدور في القوايم.</div>';
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> هذه أول شاشة بيشوفها موظف الاستقبال: مين جاي اليوم، ومين مستني، وكام مريض جديد، والتحصيل اليوم. كل زرار هنا بيوصل لشاشة جاهزة من غير ما تدور في القوايم.</div>';
  /* 0.36.219: الصف القديم اتشال — الأرقام بقت في صف واحد في داشبورد الاستقبال تحت */
  h+=recDashHTML(s,t);
  h+='<div class=panel noprint"><b>اختصارات</b><div class=quick>'
@@ -20036,7 +20051,7 @@ function VAttDirect(){
   +'<div class=mtop><h3>📡 البصمة المباشرة</h3><button class="add sm grey" onclick="go(\'attdev\')">رجوع</button></div>'
   +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>بالبلدي:</b> جهاز البصمة بيتوصل بالشبكة وبيبعت البصمات للسيرفر لوحده — لا يوجد فلاشة ولا ملف بيتنقل. البرنامج بيستقبلها هنا، وبيربط كل بصمة بالموظف صاحب رقم البصمة، وبعد كذلك الاستيراد بيسجل الحضور والانصراف.</div>'
   +(updIsServer()?'':'<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">البصمة المباشرة شغالة على جهاز السيرفر بس</b>'
-   +'<div class=hint>انت فاتح النسخة السحابية — العنوان اللي تحت ده عنوان الويب، ولا يستقبل بث من جهاز البصمة. لو ظبطت الفني عليه، البصمات هتضيع من غير أي رسالة خطأ. استخدم <b>«استيراد البصمات»</b> من ملف على النسخة دي، أو شغّل نسخة السيرفر على جهاز في المستشفى.</div></div>')
+   +'<div class=hint>انت فاتح النسخة السحابية — العنوان الذي تحت هذا عنوان الويب، ولا يستقبل بث من جهاز البصمة. لو ظبطت الفني عليه، البصمات هتضيع من غير أي رسالة خطأ. استخدم <b>«استيراد البصمات»</b> من ملف على النسخة هذه، أو شغّل نسخة السيرفر على جهاز في المستشفى.</div></div>')
   +'<div class=panel><b>إعداد الجهاز (مرة واحدة على شاشة الجهاز)</b><div class=hint>عنوان السيرفر: <b dir=ltr>'+esc(location.host||'—')+'</b> · المنفذ <b dir=ltr>'+(location.port||'80')+'</b> · المسار <b dir=ltr>/iclock/cdata</b> — أو من قائمة الجهاز: «Cloud Server / ADMS» وحط نفس العنوان.</div>'
   +'<div class=hint>لو الجهاز لا يدعم البث المباشر، استخدم «استيراد بصمات» من ملف زي الأول.</div></div>';
  h+='<div id=attd-box class=panel><span class=hint>بنسأل السيرفر عن البصمات المستلمة…</span></div>';
@@ -20048,7 +20063,7 @@ function VAttDirect(){
 window.attdLoad=async()=>{
  const box=document.getElementById('attd-box');
  if(!box)return;
- if(!updIsServer()){box.innerHTML='<b>الشاشة دي محتاجة السيرفر</b><div class=hint>النسخة اللي مفتوحة الآن على الويب — البصمات المباشرة بتستقبل على جهاز السيرفر في المستشفى.</div>';return}
+ if(!updIsServer()){box.innerHTML='<b>الشاشة هذه محتاجة السيرفر</b><div class=hint>النسخة الذي مفتوحة الآن على الويب — البصمات المباشرة بتستقبل على جهاز السيرفر في المستشفى.</div>';return}
  let d=null;
  try{d=await attdApi('/api/att/direct')}catch(e){box.innerHTML='<b>مش قادر أقرأ من السيرفر</b><div class=hint>'+esc((e&&e.message)||'')+'</div>';return}
  if(!d||!d.ok){box.innerHTML='<b>السيرفر رفض الطلب</b><div class=hint>سجّل دخول مرة أخرى.</div>';return}
@@ -20058,7 +20073,7 @@ window.attdLoad=async()=>{
  let h='<div class=cards><div class=card><small>بصمات مستلمة</small><b>'+d.count+'</b></div>'
   +'<div class=card><small>آخر استلام</small><b style="font-size:.9rem">'+(d.lastAt?String(d.lastAt).slice(0,16).replace('T',' '):'—')+'</b></div>'
   +'<div class=card><small>جهاز</small><b style="font-size:.9rem">'+esc(d.lastSn||'—')+'</b></div></div>';
- if(!rows.length) h+='<div class=hint>لا يوجد بصمات مستلمة لسه. أول ما الجهاز يبعت، هتظهر هنا.</div>';
+ if(!rows.length) h+='<div class=hint>لا يوجد بصمات مستلمة لم. أول ما الجهاز يبعت، هتظهر هنا.</div>';
  else{
   const un=rows.filter(r=>!attEmpOfPin(s,r.pin)).length;
   if(un) h+='<div class=hint style="color:#B45309">'+un+' بصمة برقم غير مربوط بموظف — هتتسجل في «بصمات غير مطابقة» ولن تتحسب حضور.</div>';
@@ -20155,7 +20170,7 @@ function shieldState(s,b){
     return {k:'pending',t:'في انتظار السداد',cls:'over',hint:'لا يوجد تحمل ولا كارنيه قبل تسجيل دفعة اشتراك الجمعية واعتماد المدير.'};
   const end=shieldYearEnd(b);
   if(end&&end<TODAY())return {k:'expired',t:'منتهي',cls:'over',hint:'انتهت مدة العضوية ('+fdate(end)+') — التجديد بيفتح عضوية جديدة.'};
-  if(shieldLeft(s,b)<=0.01)return {k:'exhausted',t:'سقف المساهمة خلص',cls:'over',hint:'سقف مساهمة '+num(+b.pool||shieldCfg(s).pool)+' ج خلص للسنة دي. الخدمة تكمل بالسعر الكامل.'};
+  if(shieldLeft(s,b)<=0.01)return {k:'exhausted',t:'سقف المساهمة خلص',cls:'over',hint:'سقف مساهمة '+num(+b.pool||shieldCfg(s).pool)+' ج خلص للسنة هذه. الخدمة تكمل بالسعر الكامل.'};
   return {k:'active',t:'نشط',cls:'ok',hint:'العضوية نشطة — التحمل بيتطبق حسب نوع الخدمة.'};
 }
 /* نوع الخدمة من اسم البند — نفس منطق العضويات لأن الاتساق */
@@ -20178,7 +20193,7 @@ function shieldCalc(s,b,o){
   const cfg=shieldCfg(s),st=shieldState(s,b);
   const value=r2(+o.value||0),item=String(o.item||''),kind=String(o.kind||'');
   const out={ok:false,pct:0,patientShare:value,hospShare:0,reason:'',kind:kind,item:item,value:value};
-  if(!b){out.reason='لا يوجد مستفيد درع النحاس على المريض ده.';return out}
+  if(!b){out.reason='لا يوجد مستفيد درع النحاس على المريض هذا.';return out}
   if(st.k!=='active'){out.reason=st.t+' — '+st.hint;return out}
   if(!(value>0)){out.reason='قيمة الخدمة صفر.';return out}
   if(o.discount>0&&!o.managerOk){out.reason='ممنوع الجمع مع خصم أو عرض مرة أخرى على نفس الخدمة إلا بموافقة المدير.';return out}
@@ -20189,11 +20204,11 @@ function shieldCalc(s,b,o){
     if(noName||!okName){out.reason='خدمة أسنان غير مشمولة (المشمول: خلع عادي · حشو عادي · أشعة عادية).';return out}
   }
   if(kind==='inpatient'&&!cfg.inpatOk.some(x=>item.indexOf(x)>=0)){
-    out.reason='الداخلي ٤٠٪ على حجز الغرفة والرعاية الطبية والتمريض بس — البند ده بالسعر الكامل.';return out;
+    out.reason='الداخلي ٤٠٪ على حجز الغرفة والرعاية الطبية والتمريض بس — البند هذا بالسعر الكامل.';return out;
   }
   /* جوّه إقامة داخلي: التحاليل والأشعة والأدوية والمستلزمات بالسعر الكامل */
   if(o.inpatientCtx&&!(kind==='inpatient'&&cfg.inpatOk.some(x=>item.indexOf(x)>=0))){
-    out.reason='جوّه الإقامة الداخلي التحمل على الغرفة والرعاية والتمريض بس — البند ده بالسعر الكامل.';return out;
+    out.reason='جوّه الإقامة الداخلي التحمل على الغرفة والرعاية والتمريض بس — البند هذا بالسعر الكامل.';return out;
   }
   if(kind==='icu'||kind==='nursery'||kind==='or'){
     const deal=o.deal||(s.shieldDeal||[]).find(x=>+x.ben===+b.id&&!x.canceled&&String(x.kind)===kind&&String(x.status||'')==='approved');
@@ -20203,7 +20218,7 @@ function shieldCalc(s,b,o){
   if(kind==='clinic'){
     const month=String(o.date||TODAY()).slice(0,7);
     const used=shieldClinicsInMonth(s,b,month);
-    if(used+1>+cfg.clinicCap)  {out.reason='عدّى الحد: '+cfg.clinicCap+' كشوف خارجية في الشهر — الكشف ده بالسعر الكامل.';return out}
+    if(used+1>+cfg.clinicCap)  {out.reason='عدّى الحد: '+cfg.clinicCap+' كشوف خارجية في الشهر — الكشف هذا بالسعر الكامل.';return out}
   }
   if(kind==='inpatient'&&!o.emergency){
     const start=shieldYearStart(b);
@@ -20403,7 +20418,7 @@ const SHIELD_TERMS_V1=[
  'يمنح هذا العقد المستفيد حق الانتفاع ببرنامج «درع النحاس» وفق نسب التحمل وسقف سقف المساهمة السنوي المبينين في هذا العقد، وذلك خلال مدة العضوية.',
  'العضوية شخصية وليست قابلة للتحويل أو الإعارة أو الاستخدام من الغير، ويجب تقديم كارنيه العضوية قبل إصدار الفاتورة.',
  'التحمل لا يُجمع مع أي خصم أو عرض آخر ولا مع حصة جهات التأمين على نفس الخدمة، ويُطبق الأعلى فائدة للمستفيد فقط.',
- 'سقف المساهمة السنوي هو أقصى مساهمة من المستشفى لكل مستفيد (المريض) في السنة، والمتبقي منه لا ينتقل للسنة اللي بعدها.',
+ 'سقف المساهمة السنوي هو أقصى مساهمة من المستشفى لكل مستفيد (المريض) في السنة، والمتبقي منه لا ينتقل للسنة الذي بعدها.',
  'حدود الاستخدام الشهرية (عدد الكشوف الخارجية) حدود قصوى، وما يزيد عليها يُحاسب بالسعر الكامل دون تحمل.',
  'الخدمات المستثناة: العناية المركزة والحضانة والعمليات إلا باتفاق خاص معتمد، وخدمات الأسنان غير المشمولة (التركيبات والزراعة والتقويم والعصب والتنظيف)، والأطراف الصناعية والأجهزة والمستلزمات خارج المستشفى، والخدمات التجميلية غير العلاجية.',
  'الإقامة الداخلية غير الطارئة تحتاج فترة انتظار ٣٠ يومًا من تاريخ التفعيل، والطوارئ مستثناة من الانتظار.',
@@ -20447,7 +20462,7 @@ function shieldContractBody(s,b){
   +PRINT.tbl([{t:'نوع الخدمة',w:'46%'},{t:'نسبة تحمل المستشفى'},{t:'حد الاستخدام'}],
    kinds.map(k=>[SHIELD_KIND_TXT[k],(k==='icu'||k==='nursery'||k==='or')?'باتفاق خاص معتمد':(num(+cfg.pct[k]||0)+'%'),
     k==='clinic'?(num(cfg.clinicCap)+' كشف في الشهر'):(k==='inpatient'?'حجز الغرفة والرعاية والتمريض فقط':'—')]))
-  +'<p class=ct-ver>سقف المساهمة السنوي <b>'+num(+b.pool||cfg.pool)+' ج</b> لكل مستفيد (المريض) — مساهمة المستشفى تتوقف عنده، والمتبقي منه لا ينتقل للسنة اللي بعدها، وما زاد يُحاسب بالسعر الكامل.</p></div>';
+  +'<p class=ct-ver>سقف المساهمة السنوي <b>'+num(+b.pool||cfg.pool)+' ج</b> لكل مستفيد (المريض) — مساهمة المستشفى تتوقف عنده، والمتبقي منه لا ينتقل للسنة الذي بعدها، وما زاد يُحاسب بالسعر الكامل.</p></div>';
  h+='<div class=ct-sec><h4>ثالثًا: '+esc(T.title)+'</h4><ol class=ct-terms>'
   +T.clauses.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'
   +'<p class=ct-ver>نسخة الشروط: '+(+T.no||1)+' — تاريخ السريان: <span dir=ltr>'+esc(T.date||TODAY())+'</span></p></div>';
@@ -20458,7 +20473,7 @@ function shieldContractBody(s,b){
  return h}
 
 window.shieldContract=async id=>{const s=store(),b=(s.shieldBen||[]).find(x=>+x.id===+id);if(!b)return;
- if(String(b.status||'')!=='active'&&!isMgrRole())return warn('العقد بيتطبع بعد التفعيل — العضوية لسه في انتظار السداد','غير مفعّلة');
+ if(String(b.status||'')!=='active'&&!isMgrRole())return warn('العقد بيتطبع بعد التفعيل — العضوية لم في انتظار السداد','غير مفعّلة');
  const p=pat(s,b.patient)||{};
  const T=shieldTermsCur(s);
  b.contractSnap={no:+T.no||1,date:T.date||TODAY(),at:new Date().toISOString(),clauses:(T.clauses||[]).length};
@@ -20589,7 +20604,7 @@ function shieldApplyToInvoice(s,v){
   const _ins=+v.compShare||0,_disc=r2((+v.disc||0)+(+v.ctDisc||0));
   const _mgr=!!(v.shieldMgrOk);
   /* 0.36.207: مع التأمين بنحسب الاتنين ونطبّق الأعلى بس (الدرع بيكمّل الفرق فوق التأمين).
-     الجمع مع خصم يدوي لسه ممنوع إلا بموافقة المدير. */
+     الجمع مع خصم يدوي لم ممنوع إلا بموافقة المدير. */
   if(_disc>0&&!_mgr){
     v.shield={ben:b.id,blocked:true,reason:'لا يوجد جمع بين درع النحاس والخصم على نفس الخدمة — لازم موافقة المدير مع سبب.'};
     return v.shield;
@@ -20614,7 +20629,7 @@ function shieldApplyToInvoice(s,v){
   /* 0.36.207: الأعلى فايدة بس — التأمين أعلى = لا يوجد تحمل، الدرع أعلى = بيكمّل الفرق بس */
   if(_ins>0&&!_mgr){
     if(tot<=_ins+0.001){
-      v.shield={ben:b.id,blocked:true,reason:'التأمين أعلى من الدرع على الفاتورة دي ('+num(_ins)+' ج مقابل '+num(tot)+' ج) — بيتطبق التأمين بس.'};
+      v.shield={ben:b.id,blocked:true,reason:'التأمين أعلى من الدرع على الفاتورة هذه ('+num(_ins)+' ج مقابل '+num(tot)+' ج) — بيتطبق التأمين بس.'};
       return v.shield}
     const _top=r2(tot-_ins),_k=tot>0?_top/tot:0,_with=lines.filter(l=>l.hospShare>0);
     let _d2=0;
@@ -20756,7 +20771,7 @@ document.addEventListener('change',e=>{if(e.target&&e.target.type==='date')try{_
 setInterval(()=>{try{if(document.querySelector('input[type=date]'))__dfmt()}catch(e){}},1200);
 
 
-/* 0.36.216: رسالة «نسخة قديمة محفوظة» — لو السيرفر/الموقع عنده نسخة أحدث من اللي المتصفح شايلها */
+/* 0.36.216: رسالة «نسخة قديمة محفوظة» — لو السيرفر/الموقع عنده نسخة أحدث من الذي المتصفح شايلها */
 async function nhStaleCheck(){
  try{
   const r=await fetch('version.json?ts='+Date.now(),{cache:'no-store'});
