@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.236';
+const APP_VER='0.36.237';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -11355,7 +11355,7 @@ function VStock(){const s=store();
    +'<td><b>'+num(qy)+'</b></td>'
    +'<td'+(lo?' class=over':'')+'><b>'+num(av)+'</b></td>'
    +'<td'+(ex>0?' class=over':'')+'>'+(ex>0?num(ex):'—')+'</td>'
-   +'<td>'+esc(i.unit||'')+'</td>'+(_sell?'<td>'+num(i.sell)+'</td>':'')+
+   +'<td>'+esc(i.unit||'')+'</td>'+(_sell?'<td>'+num(i.sell)+'</td>':'')
    +'<td>'+(canAct('stockEdit')?'<button class="add sm" onclick="itemQtyAdd('+i.id+')">＋ كمية</button> ':'')
    +'<button class="add sm grey" onclick="go(\'item-'+i.id+'\')">عرض</button></td></tr>'}).join('')+'</table>';
  /* 0.36.7: تقرير الصلاحية — دفعات منتهية أو قاربت */
