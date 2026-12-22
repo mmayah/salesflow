@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.244';
+const APP_VER='0.36.245';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -7523,10 +7523,37 @@ function ctLookOf(name,kind){const n=String(name||'');
  for(const k in CT_LOOK){if(n.indexOf(k)>=0)return CT_LOOK[k]}
  if(String(kind||'').indexOf('شرك')>=0)return CT_LOOK['شركات'];
  return {c:'std',band:'#334155',bd:'bd-gold'}}
+/* ===== 0.36.245: مكوّن كارنيه واحد يستخدمه العضويات ودرع النحاس ===== */
+function cardHTML(s,o,side){
+ const HI=hospInfo(s);
+ const L=o.tier||{c:'std',band:'#334155',bd:'bd-gold'};
+ const assoc=String(o.assoc||'').trim();
+ const title=assoc||HI.name;
+ const qr=side==='front'?qrSVG(String(o.cardNo||''),15):'';
+ if(side==='back')return '<div class="mcard back"><div class=cb-top><img src="'+esc(logoOf(store()))+'" class=cb-logo>'
+  +'<div class=cb-co><b>'+esc(HI.name)+'</b><small>'+esc(HI.en)+'</small></div></div>'
+  +(HI.address?'<div class=cb-l>'+esc(HI.address)+'</div>':'')
+  +(HI.phones.length?'<div class=cb-l>تليفون: <span dir=ltr>'+esc(HI.phones.join(' · '))+'</span></div>':'')
+  +'<div class=cb-l>هذا الكارنيه غير قابل للتحويل — يُستخدم من صاحبه فقط.</div>'
+  +'<div class=cb-l>الخصومات تُطبَّق عند تقديم الكارنيه قبل إصدار الفاتورة.</div>'
+  +'<div class=cb-l>ساري حتى <b dir=ltr>'+esc(o.end||'—')+'</b></div>'
+  +(HI.help?'<div class=cb-l>خط المساعدة: <span dir=ltr>'+esc(HI.help)+'</span></div>':'')
+  +'<div class=cb-sg>'+esc(o.sign||'توقيع العضو')+'</div></div>';
+ return '<div class="mcard front '+L.c+'"><div class=cf-top><img src="'+esc(logoOf(store()))+'" class=cf-logo>'
+  +'<div class="cf-main'+(assoc?'':' fb')+'">'+esc(title)+'</div></div>'
+  +'<div class=cf-band style="background:'+L.band+'"><span class="cf-bd '+L.bd+'"></span>'+esc(o.band||'')+'</div>'
+  +'<div class=cf-body><div class=cf-txt><div class=cf-nm>'+esc(o.name||'')+'</div>'
+  +'<div class="cf-no" dir=ltr>'+esc(o.cardNo||'')+'</div>'
+  +'<div class=cf-v>'+(o.sub?esc(o.sub)+' · ':'')+'ساري حتى <b dir=ltr>'+esc(o.end||'—')+'</b></div>'
+  +'</div>'+qr+'</div></div>'}
 function ctCardHTML(s,m,side){
  const sn=ctSnapOf(s,m),c=(s.cfg||{});
  const _tn=sn.typeName||(ctType(s,m.type)||{}).name;
  const L=ctLookOf(_tn,sn.kind),col=L.band;
+ if(typeof cardHTML==='function'){
+  return cardHTML(s,{name:m.name,cardNo:String(m.cardNo||ctCardNoFor(s,m)),end:m.end||'',
+   assoc:m.assoc||'',band:_tn||'عضوية',tier:L,sign:'توقيع العضو'},side);
+ }
  /* 0.36.243: QR بيحمل رقم الكارنيه الموحّد MB-YYYY-NNNN */
  const qr=side==='front'?qrSVG(String(m.cardNo||ctCardNoFor(s,m)),15):'';
  if(side==='back'){const HI=hospInfo(s);
@@ -9101,7 +9128,7 @@ function render(){
  try{applyBrand()}catch(e){}applyUI();
  /* 0.36.216: ميجريشن الأسعار بيكتب في services — ممنوع يشتغل لحساب مش من حقه، وممنوع يطلّع شريط خطأ عند فتح الشاشة */
  try{const _s0=store();if(canAct('priceEdit')){const _c1=orSeed(_s0);const _c2=ordMigrate(_s0)>0;const _c3=radSeed(_s0)>0;if(_c1||_c2||_c3)save(_s0)}}catch(e){}
- try{const _sM=store();if(ctCardNoMigrate(_sM)>0)save(_sM)}catch(e){}try{setTimeout(helpFabScroll,0)}catch(e){}
+ try{const _sM=store();if(ctCardNoMigrate(_sM)>0||shieldCardNoMigrate(_sM)>0)save(_sM)}catch(e){}try{setTimeout(helpFabScroll,0)}catch(e){}
  try{sessionStorage.removeItem('nh.rl')}catch(e){}
  try{const hh='#'+encodeURIComponent(route);if(!nhPop&&location.hash!==hh)history.replaceState({nh:route},'',hh)}catch(e){}
  const u=curUser();if(!u)return;
@@ -20482,7 +20509,8 @@ function VShield(){
   const cnt=k=>B.filter(b=>shieldState(s,b).k===k).length;
   const usedT=r2(B.reduce((t,b)=>t+shieldUsed(s,b),0));
   let h='<div class=mtop><h3>'+ICO.shield+' درع النحاس — المسؤولية المجتمعية</h3>'
-   +(canAct('ctAdd')||isAdmin()?'<button class=add onclick="go(\'shield-new\')">➕ مستفيد جديد</button>':'')+'</div>';
+   +(canAct('ctAdd')||isAdmin()?'<button class=add onclick="go(\'shield-new\')">➕ مستفيد جديد</button> ':'')
+   +((canAct('expense')||isAdmin())?'<button class="add grey" onclick="printShieldCards()">'+ICO.printer+' طباعة كارنيهات درع النحاس (٨ في الصفحة)</button>':'')+'</div>';
   h+='<div class=cards>'
    +'<div class=card><small>مستفيدين نشطين</small>'+scTag('حاليًا')+'<b>'+cnt('active')+'</b></div>'
    +'<div class=card><small>في انتظار السداد</small>'+scTag('حاليًا')+'<b class="'+(cnt('pending')?'over':'')+'">'+cnt('pending')+'</b></div>'
@@ -20491,7 +20519,7 @@ function VShield(){
   h+=fltBar('shield','بحث باسم المستفيد أو الجمعية أو رقم الملف');
   const L=B.filter(b=>{const p=pat(s,b.patient)||{};return fltHit('shield',[p.name,p.no,b.org,shieldLevelTxt(b.level)])});
   h+='<div class=sec><h3>المستفيدين ('+L.length+')</h3>'
-   +(L.length?'<table class="ptbl cards"><tr class=hrow><th>المستفيد (المريض)</th><th>المستوى</th><th>الجمعية</th><th>سقف المساهمة</th><th>المتبقي</th><th>الحالة</th><th></th></tr>'
+   +(L.length?'<table class="ptbl cards"><tr class=hrow><th>المستفيد (المريض)</th><th>المستوى</th><th>الجمعية الخيرية</th><th>سقف المساهمة</th><th>المتبقي</th><th>الحالة</th><th></th></tr>'
      +L.slice(0,listLim('shield')).map(b=>{const p=pat(s,b.patient)||{},st=shieldState(s,b),left=shieldLeft(s,b),pool=+b.pool||shieldCfg(s).pool;
        const pc=pool?Math.round((pool-left)/pool*100):0;
        return '<tr><td data-l="المستفيد"><b>'+esc(p.name||'—')+'</b><br><small>ملف '+esc(p.no||'')+'</small></td>'
@@ -20695,22 +20723,41 @@ window.shieldContract=async id=>{const s=store(),b=(s.shieldBen||[]).find(x=>+x.
  AUD('print','درع النحاس',b.id,'طباعة عقد '+shieldNo(b)+' — نسخة شروط '+(+T.no||1));save(s)};
 
 function shieldCardHTML(s,b,side){
- const c=s.cfg||{},p=pat(s,b.patient)||{},L=shieldLookOf(b.level);
- const end=shieldYearEnd(b)||'';
- if(side==='back')return '<div class="mcard back"><div class=cb-h>'+esc(c.name||'مستشفى النحاس التخصصي')+'</div>'
-  +'<div class=cb-l>الكارنيه شخصي وغير قابل للتحويل — يُقدَّم قبل إصدار الفاتورة.</div>'
-  +'<div class=cb-l>التحمل يُطبق على الخدمات المشمولة فقط، وبحدود سقف المساهمة السنوي '+num(+b.pool||shieldCfg(s).pool)+' ج.</div>'
-  +'<div class=cb-l>ساري حتى <b dir=ltr>'+esc(end||'—')+'</b></div>'
-  +'<div class=cb-l>تليفون: <span dir=ltr>'+esc(c.phone||'—')+'</span> · '+esc(c.address||'')+'</div>'
-  +'<div class=cb-sg>توقيع المستفيد (المريض)</div></div>';
- const qr=qrSVG(shieldNo(b),15);
- return '<div class="mcard front '+L.c+'"><div class=cf-top><img src="'+esc(c.logo||'img/nh-shield.png')+'" class=cf-logo>'
-  +'<div class=cf-co><b>'+esc(c.name||'مستشفى النحاس التخصصي')+'</b><small>'+esc(brandEnOf())+'</small></div></div>'
-  +'<div class=cf-band style="background:'+L.band+'"><span class="cf-bd '+L.c+'"></span>درع النحاس — '+esc(L.txt)+'</div>'
-  +'<div class=cf-body><div class=cf-txt><div class=cf-nm>'+esc(p.name||b.name||'')+'</div>'
-  +'<div class="cf-no" dir=ltr>'+esc(shieldNo(b))+'</div>'
-  +'<div class=cf-v>'+esc(shieldLevelTxt(b.level))+' · ساري حتى <b dir=ltr>'+esc(end||'—')+'</b></div>'
-  +'<div class=cf-v>'+esc(b.org||'')+'</div></div>'+qr+'</div></div>'}
+ const p=pat(s,b.patient)||{},L=shieldLookOf(b.level);
+ const _end=shieldYearEnd(b)||(b&&b.joined?ctAddMonths(String(b.joined).slice(0,10),12):'')||'';
+ return cardHTML(s,{name:p.name||b.name||'',cardNo:String(b.cardNo||shieldCardNo(s,b)),end:_end,
+  assoc:b.org||'',band:'درع النحاس — '+L.txt,tier:L,sign:'توقيع العضو'},side)}
+/* 0.36.245: رقم كارنيه درع النحاس بنفس صيغة MB-YYYY-NNNN وبنفس مساحة الترقيم */
+function shieldCardNo(s,b){
+ if(b&&/^MB-\d{4}-\d{4,}$/.test(String(b.cardNo||'')))return b.cardNo;
+ const yr=String(TODAY()).slice(0,4);let mx=0;
+ const scan=arr=>(arr||[]).forEach(x=>{const m=String((x||{}).cardNo||'').match(/^MB-(\d{4})-(\d+)$/);if(m&&m[1]===yr&&+m[2]>mx)mx=+m[2]});
+ scan(s.subs);scan(s.shieldBen);
+ const old=String((b&&b.cardNo)||(b&&b.no)||'—');
+ b.cardNo='MB-'+yr+'-'+String(mx+1).padStart(4,'0');
+ AUD('edit','درع النحاس',b.id,'توحيد رقم الكارنيه: '+old+' → '+b.cardNo);
+ return b.cardNo;
+}
+function shieldCardNoMigrate(s){
+ let n=0;(s.shieldBen||[]).forEach(b=>{if(!b||b.deleted)return;
+  if(/^MB-\d{4}-\d{4,}$/.test(String(b.cardNo||'')))return;shieldCardNo(s,b);n++});
+ return n;
+}
+window.printShieldCards=()=>{const s=store();
+ if(!canAct('expense')&&!isAdmin())return noPerm('expense');
+ const bs=(s.shieldBen||[]).filter(b=>!b.deleted);
+ if(!bs.length)return warn('لا يوجد مستفيدون للطباعة','الطباعة');
+ bs.forEach(b=>shieldCardNo(s,b));
+ const grp=[];for(let i=0;i<bs.length;i+=8)grp.push(bs.slice(i,i+8));
+ let pages='';
+ grp.forEach((g,gi)=>{
+  pages+='<div class="msheet'+(gi?' pgbr':'')+'">'+g.map(b=>shieldCardHTML(s,b,'front')).join('')+'</div>';
+  pages+='<div class="msheet pgbr">'+g.map(b=>shieldCardHTML(s,b,'back')).join('')+'</div>'});
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كارنيهات درع النحاس</title>'
+  +'<link rel=stylesheet href="style.css?v='+APP_VER+'"><style>@page{size:A4;margin:10mm}body{background:#fff}</style></head><body>'+pages
+  +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close();AUD('print','درع النحاس',0,'طباعة كارنيهات — '+bs.length);save(s)};
 window.shieldCard=id=>{const s=store(),b=(s.shieldBen||[]).find(x=>+x.id===+id);if(!b)return;
  const body='<div class="msheet one">'+shieldCardHTML(s,b,'front')+shieldCardHTML(s,b,'back')+'</div>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
@@ -20743,7 +20790,7 @@ function VShieldNew(){
    +'<div class=fg-h>بيانات المستفيد</div><div class=fgrid>'
    +'<label>المريض<select name=patient required><option value="" selected disabled>اختر المريض…</option>'
    +pats.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — ملف '+esc(p.no||'')+'</option>').join('')+'</select></label>'
-   +'<label>الجمعية الخيرية<input name=org placeholder="مثال: جمعية درع النحاس" required></label>'
+   +'<label>الجمعية الخيرية<input name=org list=dlassoc placeholder="اختر من القائمة أو اكتب" required><datalist id=dlassoc>'+assocList(s).map(a=>'<option value="'+esc(a.name)+'"></option>').join('')+'</datalist></label>'
    +'<label>تاريخ التسجيل<input name=joined type=date value="'+TODAY()+'"></label>'
    +'<label>مرض مزمن؟<select name=chronic onchange="shieldChron(this.value)"><option value="">لا</option><option value="1">نعم — بتقرير طبي معتمد</option></select></label>'
    +'<label id=shdocw style="display:none">اسم/رقم التقرير الطبي<input name=doc placeholder="رقم التقرير أو اسم الملف"></label>'

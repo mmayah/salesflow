@@ -401,6 +401,21 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
   if (!c.helpLine) c.helpLine = '16555';
 })();
 
+/* 14هـ) 0.36.245: ٨ مستفيدين لدرع النحاس — كارنيهات كاملة للاختبار */
+(function () {
+  const pats = (st.patients || []).filter(p => !p.deleted).slice(8, 16);
+  const assocs = ['جمعية الشهداء الخيرية', 'جمعية الرحمة', 'جمعية النور الخيرية', 'جمعية تنمية المجتمع المحلي بالشهداء', ''];
+  st.shieldBen = st.shieldBen || [];
+  st.shieldBen = st.shieldBen.filter(b => b.deleted).slice(0, 0);
+  pats.forEach((p, i) => {
+    st.shieldBen.push({
+      id: 800 + i, no: 'DR-' + String(i + 1).padStart(4, '0'), patient: +p.id, name: p.name,
+      org: assocs[i % assocs.length], level: (i % 3) + 1, joined: TODAY,
+      pool: 5000, state: 'active', paid: 0, by: 'الإدارة'
+    });
+  });
+})();
+
 /* 15) كل موعد على دكتور عيادته: مفيش موعد نساء وتوليد على دكتور باطنة */
 (function () {
   const byClinic = {};
