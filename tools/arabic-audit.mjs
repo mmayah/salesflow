@@ -134,6 +134,13 @@ async function renderScan() {
   const app = await openApp({ root: path.join(ROOT, 'docs/nahhas'), demoFile: path.join(ROOT, 'docs/nahhas/demo-data.js') });
   const hits = [];
   const latin = {};
+  /* 0.36.249: جرد كامل — كل دور · كل مسار · عدد الكلمات اللي اتقرت · عدد اللي اتلقط
+     + هاش للكوربس النصي عشان أي حد يقارن بين نسختين */
+  const inventory = {};
+  const corpus = [];
+  const TEXTS = (() => { const i = process.argv.indexOf('--texts'); return i > 0 ? process.argv[i + 1] : ''; })();
+  if (TEXTS) { try { fs.mkdirSync(TEXTS, { recursive: true }); } catch (e) { } }
+  const crypto = await import('node:crypto');
   try {
     for (const role of roles) {
       await app.seed(USERS[role] || role);
@@ -149,16 +156,21 @@ async function renderScan() {
         /* صفحة «الصفحة غير موجودة» بتطبع اسم المسار الوهمي — ده مش نص واجهة */
         if (txt.indexOf('الصفحة غير موجودة') >= 0) continue;
         const flat = txt.replace(/\s+/g, ' ');
+        const words = (flat.match(/[^\s]+/g) || []).length;
+        const row = { route: r, chars: flat.length, words, hits: 0 };
+        (inventory[role] = inventory[role] || []).push(row);
+        corpus.push(role + '/' + r + ':' + flat);
+        if (TEXTS) { try { fs.writeFileSync(path.join(TEXTS, role + '__' + r.replace(/[^\w-]/g, '_') + '.txt'), flat + '\n'); } catch (e) { } }
         for (const t of TOKENS) {
           if (!MAP[t]) continue;
           const re = reFor(t);
           const m = re.exec(flat);
-          if (m) hits.push({ kind: 'عامية', token: t, route: r, role, ctx: flat.slice(Math.max(0, m.index - 40), m.index + 40) });
+          if (m) { hits.push({ kind: 'عامية', token: t, route: r, role, ctx: flat.slice(Math.max(0, m.index - 40), m.index + 40) }); row.hits++; }
         }
         for (const t of SPELLS) {
           const re = reFor(t);
           const m = re.exec(flat);
-          if (m) hits.push({ kind: 'إملاء', token: t, route: r, role, ctx: flat.slice(Math.max(0, m.index - 40), m.index + 40) });
+          if (m) { hits.push({ kind: 'إملاء', token: t, route: r, role, ctx: flat.slice(Math.max(0, m.index - 40), m.index + 40) }); row.hits++; }
         }
         for (const w of flat.match(/[A-Za-z][A-Za-z0-9._-]{1,}/g) || []) {
           const base = w.replace(/[._-].*$/, '');
@@ -169,12 +181,14 @@ async function renderScan() {
           if (/^[A-Z0-9-]+$/.test(w)) continue;                 /* اختصارات/أكواد: CSSD · CBC · ADMIN-PC */
           if (/\d/.test(w)) continue;                           /* أي كلمة فيها رقم = كود مش نص */
           latin[w] = (latin[w] || 0) + 1;
-          if (latin[w] <= 3) hits.push({ kind: 'إنجليزي', token: w, route: r, role, ctx: flat.slice(Math.max(0, flat.indexOf(w) - 40), flat.indexOf(w) + 40) });
+          if (latin[w] <= 3) { hits.push({ kind: 'إنجليزي', token: w, route: r, role, ctx: flat.slice(Math.max(0, flat.indexOf(w) - 40), flat.indexOf(w) + 40) }); row.hits++; }
         }
       }
     }
   } finally { app.close(); }
-  return { hits, latin };
+  const totals = Object.values(inventory).reduce((a, arr) => ({ routes: a.routes + arr.length, words: a.words + arr.reduce((x, y) => x + y.words, 0), chars: a.chars + arr.reduce((x, y) => x + y.chars, 0) }), { routes: 0, words: 0, chars: 0 });
+  const hash = crypto.createHash('sha1').update(corpus.join('\n')).digest('hex');
+  return { hits, latin, inventory, totals, hash };
 }
 
 const results = [];
@@ -212,10 +226,12 @@ if (!RENDER) {
   process.exit(vis.length);
 }
 
-const { hits, latin } = await renderScan();
-if (asJson) console.log(JSON.stringify({ visible: hits.length, hits, latin: Object.entries(latin).sort((a, b) => b[1] - a[1]).slice(0, 40) }, null, 1));
+const { hits, latin, inventory, totals, hash } = await renderScan();
+if (asJson) console.log(JSON.stringify({ visible: hits.length, totals, corpus_sha1: hash, roles: Object.fromEntries(Object.entries(inventory).map(([k, v]) => [k, v.length])), inventory, hits, latin: Object.entries(latin).sort((a, b) => b[1] - a[1]).slice(0, 60) }, null, 1));
 else {
   console.log('النص الظاهر المخالف على الشاشات: ' + hits.length + ' موضع');
+  console.log('الجرد: ' + totals.routes + ' شاشة · ' + totals.words + ' كلمة اتقرت · ' + totals.chars + ' حرف · هاش الكوربس ' + hash);
+  Object.entries(inventory).forEach(([k, v]) => console.log('  ' + k + ': ' + v.length + ' شاشة · ' + v.reduce((a, x) => a + x.words, 0) + ' كلمة'));
   const byKind = {}; hits.forEach((h) => { byKind[h.kind] = (byKind[h.kind] || 0) + 1; });
   console.log('  ' + Object.entries(byKind).map(([k, v]) => k + ' = ' + v).join(' · '));
   const seen = new Set();

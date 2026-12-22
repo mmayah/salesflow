@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.248';
+const APP_VER='0.36.249';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -3707,7 +3707,7 @@ function VPayroll(){const s=store(),m=payMonth;
   +(canAct('payrollRun')?'<label style="display:flex;gap:6px;align-items:center;margin-inline-start:12px"><input type=checkbox '+(+payCfg(s).absentOn===1?'checked':'')+' onchange="paySetAbsent(this.checked)"> احتساب الغياب للموظف الذي ليس له خطة ورديات</label>':'')+'</div>';
  if(cur){
   const tot=payTot(cur);
-  h+='<div class=cards><div class=card><small>عدد الموظفين</small><b>'+cur.rows.length+'</b></div>'
+  h+='<div class=cards><div class="card" data-expr="employeesCount"><small>عدد الموظفين</small><b>'+cur.rows.length+'</b></div>'
    +'<div class=card><small>إجمالي الأجور (قبل الخصومات)</small><b>'+num(r2((cur.rows||[]).reduce((t,r)=>t+(+r.base||0)+(+r.allow||0)+(+r.extra||0),0)))+'</b></div>'
    +'<div class=card><small>إجمالي الصافي (المصروف)</small><b>'+num(tot)+'</b></div>'
    +'<div class=card><small>فرق الخصومات والتأمينات</small><b>'+num(r2((cur.rows||[]).reduce((t,r)=>t+payDed(r),0)))+'</b></div>'
@@ -4954,7 +4954,7 @@ function VSuppliers(){
  const totBuy=r2(rows.reduce((t,r)=>t+(+r.b.recv||0),0));
  let h='<div class=mtop><h3>🚚 الموردين ('+list.length+')</h3>'
   +(canAct('supplierEdit')?'<button class=add onclick="supAddAsk()">➕ مورد جديد</button>':'')+'</div>';
- h+='<div class=cards><div class=card><small>عدد الموردين</small><b>'+list.length+'</b></div>'
+ h+='<div class=cards><div class="card" data-expr="suppliersCount"><small>عدد الموردين</small><b>'+list.length+'</b></div>'
   +'<div class=card><small>إجمالي المشتريات</small><b>'+num(totBuy)+'</b></div>'
   +'<div class="card"><small>مستحق عليك</small><b class="'+(totDue>0?'over':'')+'">'+num(totDue)+'</b></div></div>';
  h+='<div class=filters noprint><input placeholder="🔍 دوّر باسم المورد أو النوع أو التليفون" value="'+esc(window.__supQ||'')+'" oninput="supQ(this.value)"></div>';
@@ -9727,8 +9727,9 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
     باقي الأدوار بتشوف أرقام تخص شغلها هي. */
  const canMoney=isAdmin()||canPage('accounts')||canPage('banks')||canPage('reports');
  let mcards='';
- let cards='<div class=card><small>مرضى اليوم</small>'+scTag('اليوم')+'<b>'+todays.length+'</b></div>'
-  +'<div class=card><small>في الانتظار</small>'+scTag('مفتوح حاليًا')+'<b>'+waiting.length+'</b></div>';
+ /* 0.36.249: data-expr = تعبير مستقل بيثبته فحص الاتساق من /api/state الخام (مش من كود الشاشة) */
+ let cards='<div class="card" data-expr="todayAppts"><small>مرضى اليوم</small>'+scTag('اليوم')+'<b>'+todays.length+'</b></div>'
+  +'<div class="card" data-expr="todayWaiting"><small>في الانتظار</small>'+scTag('مفتوح حاليًا')+'<b>'+waiting.length+'</b></div>';
  if(canMoney){
   /* 0.36.216: أرقام الفلوس بتتحسب بعد الرسم وتملأ في مكانها */
   mcards+='<div class=card><small>فواتير اليوم</small>'+scTag('اليوم')+'<b id=kv-sales>'+(window.__kpiLast["kv-sales"]||"…")+'</b><small class=hint>'+invToday.length+' فاتورة</small></div>'
@@ -11084,7 +11085,7 @@ function VInvoices(){const s=store();
  h+='<div class=filters><input placeholder="🔍 رقم الفاتورة أو اسم المريض" value="'+esc(invQ)+'" oninput="invSearch(this.value)">'
   +'<select onchange="invSetMonth(this.value)">'+monthOpts(s,invMonth)+'</select>'
   +'<select onchange="invSetSt(this.value)"><option value="">الكل</option><option value="due" '+(invSt==='due'?'selected':'')+'>عليها باقي</option><option value="paid" '+(invSt==='paid'?'selected':'')+'>مدفوعة</option></select></div>';
- h+='<div class=cards><div class=card><small>عدد الفواتير</small><b>'+list.length+'</b></div>'
+ h+='<div class=cards><div class=card data-expr="invMonthCount"><small>عدد الفواتير</small><b>'+list.length+'</b></div>'
   +'<div class=card><small>الإجمالي</small><b>'+num(tot)+'</b></div>'
   +'<div class=card><small>الباقي على المرضى</small><b class="'+(due?'over':'')+'">'+num(due)+'</b></div></div>';
  if(!list.length)h+=emptyBox('🧾','لا يوجد فواتير في الفترة هذه','جرّب توسّع الفترة، أو أنشئ فاتورة جديدة من شاشة الفواتير.');
@@ -11522,7 +11523,7 @@ function VStock(){const s=store();
  /* 0.36.236: الصيدلية تشوف سعر البيع فقط — بدون سعر الشراء ولا قيمة المخزون. التمريض/الأشعة/المعمل: صفر أسعار */
  const _sell=_cm||(((curUser()||{}).role||'')==='pharmacist');
  h+='<div class=cards>'+(_cm?'<div class=card><small>قيمة المخزون (بسعر الشراء)</small><b>'+num(val)+'</b></div>':'')
-  +'<div class=card><small>أصناف</small><b>'+s.items.length+'</b></div>'
+  +'<div class="card" data-expr="itemsCount"><small>أصناف</small><b>'+s.items.length+'</b></div>'
   +'<div class=card><small>قربت تخلص</small><b class="'+(low.length?'over':'')+'">'+low.length+'</b></div>'
   +'<div class=card onclick="go(\'expiring\')" style="cursor:pointer"><small>قربت تنتهي / منتهية</small><b class="'+(expSoon(s).length?'over':'')+'">'+expSoon(s).length+'</b></div></div>';
  h+='<div class=quick>'+(canAct('stockEdit')?'<button class="add qbtn2" onclick="go(\'dispense\')">💊 صرف دواء لمريض</button>':'')

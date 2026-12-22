@@ -65,7 +65,22 @@ export function numOf(txt) {
   return m ? +m[0] : null;
 }
 
+/* 0.36.249: تعبيرات مستقلة للكروت اللي مالهاش صفوف في نفس الشاشة.
+   الفحص بيحسبها من الحالة الخام (localStorage) بكوده هو — مش من دوال الشاشة. */
+const EXPR = {
+  invMonthCount: (st, today) => (st.invoices || []).filter((v) => !v.canceled && !v.deleted && String(v.date || '').slice(0, 7) === today.slice(0, 7)).length,
+  itemsCount: (st) => (st.items || []).filter((x) => !x.deleted).length,
+  suppliersCount: (st) => (st.suppliers || []).filter((x) => !x.deleted).length,
+  employeesCount: (st) => (st.employees || []).filter((x) => !x.deleted).length,
+  todayAppts: (st, today) => (st.appts || []).filter((a) => !a.deleted && String(a.date || '').slice(0, 10) === today).length,
+  todayWaiting: (st, today) => (st.appts || []).filter((a) => !a.deleted && String(a.date || '').slice(0, 10) === today && String(a.status || '') === 'waiting').length
+};
+
 const COLLECT = `(function(){
+  const exprs=[...document.querySelectorAll('[data-expr]')].map(c=>({
+    e:c.getAttribute('data-expr')||'', lbl:((c.querySelector('small')||{}).textContent||'').trim(),
+    val:((c.querySelector('b')||c).textContent||'').trim()
+  }));
   const cards=[...document.querySelectorAll('[data-k]')].map(c=>({
     k:c.getAttribute('data-k')||'', sum:c.getAttribute('data-sum')||'', max:c.getAttribute('data-max')||'',
     lbl:((c.querySelector('small')||{}).textContent||'').trim(),
@@ -78,7 +93,7 @@ const COLLECT = `(function(){
   const unbound=[...document.querySelectorAll('.card')].filter(c=>!c.hasAttribute('data-k')).map(c=>
     ({lbl:((c.querySelector('small')||{}).textContent||'').trim(), val:((c.querySelector('b')||c).textContent||'').trim()}));
   const nf=(document.querySelector('#app')||document.body).innerText.indexOf('الصفحة غير موجودة')>=0;
-  return {cards,rows,unbound,nf};
+  return {cards,rows,unbound,exprs,nf};
 })()`;
 
 async function main() {
@@ -128,6 +143,19 @@ async function main() {
           if (cap && idx.length <= cap) { if (cv < idx.length) out.mismatches.push({ role, route: r, lbl: c.lbl, card: cv, rows: idx.length, why: 'عدد' }); continue; }
           if (cv !== idx.length) out.mismatches.push({ role, route: r, lbl: c.lbl, card: cv, rows: idx.length, why: 'عدد' });
         }
+        /* كروت بتعبير مستقل: الفحص بيحسبها من الحالة الخام بنفسه */
+        if (d.exprs && d.exprs.length) {
+          const raw = await app.ev("localStorage.getItem('nahhas.v1')||''");
+          let st = null, today = '';
+          try { st = JSON.parse(raw); today = await app.ev("(function(){try{return TODAY()}catch(e){return ''}})()"); } catch (e) { }
+          for (const x of d.exprs) {
+            if (!st || !EXPR[x.e]) continue;
+            out.checked++; out.exprChecked = (out.exprChecked || 0) + 1;
+            const want = EXPR[x.e](st, today);
+            const got = numOf(x.val);
+            if (got == null || Math.abs(got - want) > 0.02) out.mismatches.push({ role, route: r, lbl: x.lbl, card: got, rows: want, why: 'تعبير مستقل ' + x.e });
+          }
+        }
         /* كروت مش مربوطة على شاشة مطلوبة */
         if (REQUIRED.includes(r) && d.cards.length === 0 && d.unbound.length) {
           out.noCoverage.push({ role, route: r, unbound: d.unbound.length });
@@ -169,6 +197,7 @@ async function main() {
     console.log('الشاشات المفحوصة: ' + out.screens + ' · الأدوار: ' + Object.keys(out.roles).join(' · '));
     console.log('الكروت المفحوصة (مربوطة بصفوف): ' + out.checked);
     console.log('كروت متناقضة: ' + out.mismatches.length);
+    console.log('منها بالطريقة المستقلة (data-expr من الحالة الخام): ' + (out.exprChecked || 0) + ' كارت');
     out.mismatches.slice(0, 40).forEach((m) => console.log('  ✗ #' + m.route + ' [' + m.role + '] ' + m.lbl + ': الكارت ' + (m.card != null ? m.card : m.val) + ' · الصفوف ' + m.rows + (m.why ? ' (' + m.why + ')' : '')));
     if (out.noCoverage.length) {
       console.log('شاشات مطلوبة من غير أي كارت مربوط: ' + out.noCoverage.length);
