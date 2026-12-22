@@ -84,7 +84,12 @@ function scan(file) {
   const hits = [];
   let fn = '(خارج الدوال)';
   const out = [];
+  let inBlock = false;   /* 0.36.248: تتبّع تعليقات الكتلة اللي بتكمل على أكتر من سطر */
   lines.forEach((line, i) => {
+    const wasBlock = inBlock;
+    { const o = line.lastIndexOf('/*'), c = line.lastIndexOf('*/');
+      if (o >= 0 && (c < 0 || c < o)) inBlock = true;
+      else if (c >= 0 && (o < 0 || c > o)) inBlock = false; }
     const mFn = /function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(line);
     if (mFn) fn = mFn[1];
     const mRoute = /route\s*===?\s*'([^']+)'/.exec(line);
@@ -100,7 +105,7 @@ function scan(file) {
         const pos = line.search(re);
         const openC = line.lastIndexOf('/*', pos);
         const closeC = line.lastIndexOf('*/', pos);
-        const isComment = /^\s*(\/\*|\*|\/\/)/.test(line) || (openC >= 0 && openC > closeC);
+        const isComment = wasBlock || inBlock || /^\s*(\/\*|\*|\/\/)/.test(line) || (openC >= 0 && openC > closeC) || /\*\/\s*$/.test(line);
         hits.push({ file, line: i + 1, screen: fn, kind, token: t, comment: isComment, text: line.trim().slice(0, 120) });
         if (doFix && map[t] && !isCompare) { newLine = newLine.replace(re, map[t]); touched = true; }
       }

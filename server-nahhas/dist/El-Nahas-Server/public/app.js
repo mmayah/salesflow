@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.247';
+const APP_VER='0.36.248';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -378,6 +378,8 @@ const save=s=>{
  }}catch(e){}
  /* 0.36.218: معاينة الدور للعرض فقط — لا يوجد أي حفظ أثناء المعاينة */
  try{if(impPrevRole()){toast('معاينة دور — للعرض فقط، لا يوجد حفظ');return true}}catch(e){}
+ /* 0.36.248: وضع المراجعة — بيانات مقفولة للقراءة فقط، أي حفظ يترفض برسالة واضحة */
+ try{if(reviewMode()){toast('وضع المراجعة — البيانات مقفولة للقراءة فقط. اقفل الوضع من الشريط العلوي لو محتاج تعدّل.');return true}}catch(e){}
  try{
   try{ledger(s)}catch(e){}
   const after=(NHLEDGER_BAD||[]).map(b=>b.src+'|'+b.why).sort().join('~');
@@ -2978,7 +2980,7 @@ function VOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
  +((_ostg==='resulted'||_ostg==='verified')&&can?'<button class="add sm" onclick="orderClose('+o.id+')">🔒 إغلاق الطلب</button> ':'')
  +((_ostg!=='closed'&&_ostg!=='canceled')&&can?'<button class="add sm grey" onclick="orderCancel('+o.id+')">✕ إلغاء الطلب</button> ':'')
  +(can?'<button class="add sm grey" onclick="orderPrio('+o.id+')">⚡ الأولوية</button> ':'')
- +((_ostg!=='resulted'&&_ostg!=='verified'&&_ostg!=='delivered')&&can?'<button class="add sm" onclick="orderReady('+o.id+')">📋 النتيجة جاهزة</button> ':'')
+ +((_ostg==='collected'||_ostg==='partial')&&can?'<button class="add sm" onclick="orderReady('+o.id+')">📋 النتيجة جاهزة</button> ':'')
  +(tot>0&&!o.invoiced&&canAct('invNew')?'<button class="add sm" onclick="orderInvoice('+o.id+')">🧾 أنشئ فاتورة</button> ':'')
  +(o.invoiced?'<button class="add sm grey" onclick="go(\'inv-'+o.invoiced+'\')">الفاتورة</button> ':'')
  +(o.invoiced&&(()=>{const _v=s.invoices.find(x=>x.id===+o.invoiced);return _v&&invPaid(s,_v)===0})()?'<button class="add sm grey" onclick="orderUnbill('+o.id+')">إلغاء ربط الطلب بالفاتورة</button> ':'')
@@ -7230,7 +7232,7 @@ function ctCardNoMigrate(s){
  return n;
 }
 function ctCardNoFor(s,m){
- /* 0.36.241: رقم الكارنيه بصيغة MB-YYYY-NNNN دايمًا — أي رقم قديم بصيغة تانية بيتحول */
+ /* 0.36.248: حساب للعرض من غير كتابة — الترحيل هو اللي بيثبت الرقم وياخد سطر تدقيق */
  if(m.cardNo&&/^MB-\d{4}-\d+$/.test(String(m.cardNo)))return m.cardNo;
  const yr=String(m.start||TODAY()).slice(0,4)||String(TODAY()).slice(0,4);
  let mx=0;
@@ -11160,7 +11162,8 @@ function VInvNew(){const s=store(),c=s.cfg;
   if(snOn==='service')h+=snForm();
   h+='<div id=lines>'+d.items.map((l,i)=>lineHtml(l,i)).join('')+'</div>'
    +'<button class="add grey sm" onclick="invAddLine()">＋ بند جديد</button></div>';
-  h+='<div class=sec><label class=fl>خصم (جنيه)'+(canAct('discount')?'':' (ليست لديك صلاحية)')+'<input type=number min=0 step=0.01 value="'+(+d.disc||0)+'" onchange="invSet(\'disc\',this.value,1)"'+(canAct('discount')?'':' disabled')+'></label>'
+  /* 0.36.248: «خصم إضافي» للمدير/المالية بس — الاستقبال مبيشوفهاش خالص (كانت ظاهرة ومقفولة) */
+  h+='<div class=sec>'+(canAct('discount')?('<label class=fl>خصم إضافي (جنيه)<input type=number min=0 step=0.01 value="'+(+d.disc||0)+'" onchange="invSet(\'disc\',this.value,1)"></label>'):'')
    +'<label class=fl>مدفوع حالاً<input type=number min=0 step=0.01 value="'+esc(d.paid)+'" oninput="invSet(\'paid\',this.value,1)" placeholder="'+(net||0)+'"></label>'
    +'<label class=fl>ملاحظة<input value="'+esc(d.notes||'')+'" oninput="invSet(\'notes\',this.value,1)" placeholder="اختياري"></label></div>';
   h+='<div class=invsum><div><span>الإجمالي قبل الخصم</span><b>'+num(sub)+'</b></div>'
@@ -11185,7 +11188,9 @@ window.snPick_invpat=id=>{if(window.invPick)invPick(+id)};
 window.snPick_invpay=id=>{const s=store(),py=(s.payers||[]).find(x=>x.id===+id);if(!py)return render();
  if(invDraft){invDraft.payerId=py.id;invDraft.payerName=py.name;invDraft.payer=(py.kind==='ins')?'ins':'company'}
  render()};
-window.invSet=(k,v,n,txt)=>{if(!invDraft)return;invDraft[k]=(n&&!txt)?+v:v;render()};
+window.invSet=(k,v,n,txt)=>{if(!invDraft)return;invDraft[k]=(n&&!txt)?+v:v;
+ /* 0.36.248: بنعلّم إن المستخدم عدّل التاريخ بنفسه — تاريخ الفاتورة مايتغيّرش غير كده */
+ if(k==='date')invDraft.dateTouched=1;render()};
 window.invLine=(i,k,v,n)=>{if(!invDraft)return;invDraft.items[i][k]=n?+v:v;
  if(k==='name'){const sv=store().services.find(x=>x.name===v);if(sv&&!+invDraft.items[i].price)invDraft.items[i].price=sv.price}
  render()};
@@ -11219,7 +11224,11 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
    applyPayer(s,_prev);recalcVat(s,_prev);
    if(_paidNow>0&&r2(invTotal(_prev))+0.01<_paidNow)
     return warn('الفاتورة الجديدة إجماليها '+num(invTotal(_prev))+' ج والمدفوع عليها '+num(_paidNow)+' ج. لا يمكن تخفيض الفاتورة تحت المدفوع — أنشئ مرتجع أو تسوية فرق.','تعديل مرفوض');
-   ex.patient=+d.patient;ex.date=d.date||ex.date;ex.clinic=+d.clinic||0;ex.items=items;
+   ex.patient=+d.patient;
+   /* 0.36.248: تاريخ الفاتورة بيتغيّر بس لو المستخدم كتبه بنفسه في حقل التاريخ.
+      الفتح والرجوع من غير تعديل التاريخ مش بيمسّ تاريخ الفاتورة ولا التحصيل الظاهر. */
+   if(d.dateTouched&&d.date)ex.date=d.date;
+   ex.clinic=+d.clinic||0;ex.items=items;
    /* 0.36.188t: الإعداد بيقول «الفواتير القديمة لا تتأثر» — فأي فاتورة اتعملت قبل تشغيل الضريبة
       (vat = صفر ومفيش عليها علامة تطبيق) تفضل صفر مهما اتحررت. التطبيق فقط بزرار واضح. */
    const _hadVat=(+ex.vat>0)||!!ex.vatAppliedAt;
@@ -11422,7 +11431,7 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
    +'<span class=m><small>'+esc(x.by||'')+' · '+fdate(x.date)+'</small></span><b>'+num(x.amt)+'</b>'
    +' <button class="add sm grey" onclick="go(\'rcp-\'+x.id)">🧾 سند تحصيل</button></div>').join('')+'</div>':'')}
 window.invEdit=id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;
- invDraft={patient:v.patient,date:v.date,clinic:v.clinic||'',items:v.items.map(i=>({name:i.name,price:i.price,qty:i.qty})),disc:v.disc||0,paid:'',notes:v.notes||'',editing:id};
+ invDraft={patient:v.patient,date:v.date,dateTouched:0,clinic:v.clinic||'',items:v.items.map(i=>({name:i.name,price:i.price,qty:i.qty})),disc:v.disc||0,paid:'',notes:v.notes||'',editing:id};
  go('inv-new')};
 window.collect=async id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;
  const _dg=assertDayOpen(s,TODAY(),'تحصيل');if(!_dg.ok)return;
@@ -20111,8 +20120,12 @@ function recDashHTML(s,t){
  const _now=_m(NOWT());
  const td=(s.appts||[]).filter(a=>!a.deleted&&dayOf(a.date)===t);
  const st=k=>td.filter(a=>String(a.status||'')===k).length;
- const booked=td.filter(a=>['','wait','booked','scheduled','new','confirmed'].indexOf(String(a.status||''))>=0).length;
- const total=td.length, came=Math.max(0,total-booked), waiting=st('waiting'), called=st('called'), done=st('done');
+ /* 0.36.248: الحالة من apptStage (مصدر واحد) — «جه» = أي موعد مش في حالة «محجوز ولم يحضر» */
+ const booked=td.filter(a=>a.status==='booked').length;
+ const total=td.length, came=Math.max(0,total-booked);
+ const waiting=td.filter(a=>apptStage(a)==='waiting').length;
+ const called=td.filter(a=>apptStage(a)==='called').length;
+ const done=td.filter(a=>apptStage(a)==='done').length;
  const _pm=(function(){const g=new Map();(s.patients||[]).forEach(x=>g.set(+x.id,x));return g})();
  const q=td.filter(a=>String(a.status||'')==='waiting').sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
  const pn=id=>{const x=_pm.get(+id);return x?(x.name||''):'—'};
@@ -20121,12 +20134,13 @@ function recDashHTML(s,t){
  const invT=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&dayOf(v.date)===t);
  const paidT=r2(invT.reduce((a,v)=>a+invPaid(s,v),0));
  const dueT=r2(invT.reduce((a,v)=>a+invDue(s,v),0));
+ /* 0.36.248: الكروت من apptStage — نفس مصدر صفوف جدول المواعيد تحت، ومعلنة مفاتيحها للفحص */
  let h='<div class=sec><h3>📊 مواعيد اليوم</h3><div class=cards style="display:flex;flex-wrap:wrap;gap:8px">'
-  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>إجمالي المواعيد</small><b>'+total+'</b></div>'
-  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>جه</small><b>'+came+'</b></div>'
-  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>في الانتظار</small><b class="'+(waiting?'over':'')+'">'+waiting+'</b></div>'
-  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>دخل العيادة</small><b>'+called+'</b></div>'
-  +'<div class="card" style="flex:1 1 96px;min-width:0"><small>خلص</small><b>'+done+'</b></div>'
+  +'<div class="card" data-k="all" style="flex:1 1 96px;min-width:0"><small>إجمالي المواعيد</small><b>'+total+'</b></div>'
+  +'<div class="card" data-k="came" style="flex:1 1 96px;min-width:0"><small>جه</small><b>'+came+'</b></div>'
+  +'<div class="card" data-k="waiting" style="flex:1 1 96px;min-width:0"><small>في الانتظار</small><b class="'+(waiting?'over':'')+'">'+waiting+'</b></div>'
+  +'<div class="card" data-k="called" style="flex:1 1 96px;min-width:0"><small>دخل العيادة</small><b>'+called+'</b></div>'
+  +'<div class="card" data-k="done" style="flex:1 1 96px;min-width:0"><small>خلص</small><b>'+done+'</b></div>'
   +'<div class="card" style="flex:1 1 96px;min-width:0"><small>مرضى جدد اليوم</small><b>'+newP+'</b></div>'
   +'<div class="card" style="flex:1 1 96px;min-width:0"><small>ملفات ناقصة</small><b class="'+(missP?'over':'')+'">'+missP+'</b><small class=hint>تليفون أو رقم قومي ناقص</small></div>'
   +'<div class="card" style="flex:1 1 96px;min-width:0"><small>فواتير اليوم</small><b>'+num(paidT)+'</b><small class=hint>مدفوع · عليه باقي <b class="'+(dueT>0.001?'over':'')+'">'+num(dueT)+'</b></small></div>'
@@ -20274,7 +20288,7 @@ function VReception(){
    +appts.slice().sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))).slice(0,30).map(a=>{
     const p=pat(s,a.patient)||{},c=(s.clinics||[]).find(x=>+x.id===+a.clinic)||{};
     const stt=String(a.status||'');
-    return '<tr><td data-l="الوقت">'+esc(a.time||'—')+'</td><td data-l="المريض"><b>'+esc(p.name||'—')+'</b></td>'
+    return '<tr data-rk="all today '+(apptStage(a)==='waiting'?'came ':'')+(a.status==='booked'?'':'came ')+apptStage(a)+'"><td data-l="الوقت">'+esc(a.time||'—')+'</td><td data-l="المريض"><b>'+esc(p.name||'—')+'</b></td>'
     +'<td data-l="العيادة">'+esc(c.name||'—')+'</td>'
     +'<td data-l="الحالة">'+esc(stt==='done'?'مكتمل':(stt==='in'?'داخل':(stt==='cancel'?'ملغي':(isWait(a)?'في الانتظار':'في الانتظار'))))+'</td>'
     +'<td><button class="add sm grey" onclick="go(\'patient-'+a.patient+'\')">الملف</button></td></tr>'}).join('')+'</table>'
@@ -20746,19 +20760,22 @@ function shieldCardHTML(s,b,side){
  return cardHTML(s,{name:p.name||b.name||'',cardNo:String(b.cardNo||shieldCardNo(s,b)),end:_end,
   assoc:b.org||'',band:'درع النحاس — '+L.txt,tier:L,sign:'توقيع العضو'},side)}
 /* 0.36.245: رقم كارنيه درع النحاس بنفس صيغة MB-YYYY-NNNN وبنفس مساحة الترقيم */
+/* 0.36.248: رقم الكارنيه بيُحسب للعرض من غير ما يكتب في البيانات — الكتابة في الترحيل بس.
+   قبل كده كل رسم لكارنيه كان بيعدّل السجل ويكتب سطر تدقيق ويحفظ، فمجرد فتح شاشة كان بيغيّر الحالة. */
 function shieldCardNo(s,b){
  if(b&&/^MB-\d{4}-\d{4,}$/.test(String(b.cardNo||'')))return b.cardNo;
  const yr=String(TODAY()).slice(0,4);let mx=0;
  const scan=arr=>(arr||[]).forEach(x=>{const m=String((x||{}).cardNo||'').match(/^MB-(\d{4})-(\d+)$/);if(m&&m[1]===yr&&+m[2]>mx)mx=+m[2]});
  scan(s.subs);scan(s.shieldBen);
- const old=String((b&&b.cardNo)||(b&&b.no)||'—');
- b.cardNo='MB-'+yr+'-'+String(mx+1).padStart(4,'0');
- AUD('edit','درع النحاس',b.id,'توحيد رقم الكارنيه: '+old+' → '+b.cardNo);
- return b.cardNo;
+ return 'MB-'+yr+'-'+String(mx+1).padStart(4,'0');
 }
 function shieldCardNoMigrate(s){
  let n=0;(s.shieldBen||[]).forEach(b=>{if(!b||b.deleted)return;
-  if(/^MB-\d{4}-\d{4,}$/.test(String(b.cardNo||'')))return;shieldCardNo(s,b);n++});
+  if(/^MB-\d{4}-\d{4,}$/.test(String(b.cardNo||'')))return;
+  const old=String(b.cardNo||b.no||'—');
+  b.cardNo=shieldCardNo(s,b);
+  AUD('edit','درع النحاس',b.id,'توحيد رقم الكارنيه: '+old+' → '+b.cardNo);
+  n++});
  return n;
 }
 window.printShieldCards=()=>{const s=store();
@@ -21046,7 +21063,11 @@ async function nhStaleCheck(){
   const r=await fetch('version.json?ts='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;
   const j=await r.json();
-  if(!j||!j.ver||String(j.ver)===String(APP_VER))return;
+  /* 0.36.248: البانر بيتقفل لو النسخة المحمّلة = المنشورة (حتى لو APP_VER الداخلي مختلف)،
+     وبيتشال أول ما يتحقق التطابق — قبل كده كان بيفضل ظاهر بعد تبديل الدور. */
+  const _loadedVer=(function(){try{const m=/app\.js\?v=([^&]+)/.exec(updFileTxt()||'');return m?m[1]:APP_VER}catch(e){return APP_VER}})();
+  const same=(!j||!j.ver)||String(j.ver)===String(APP_VER)||String(j.ver)===String(_loadedVer);
+  if(same){const b0=document.getElementById('nh-stale');if(b0)b0.remove();return}
   if(document.getElementById('nh-stale'))return;
   const el=document.createElement('div');
   el.id='nh-stale';el.className='stalebar noprint';
@@ -21056,3 +21077,30 @@ async function nhStaleCheck(){
  }catch(e){}
 }
 setTimeout(nhStaleCheck,2500);
+
+/* ===== 0.36.248: وضع المراجعة — بيانات مقفولة =====
+   ?review=1 (أو localStorage nh.review=1) بيفتح البرنامج للقراءة فقط: أي حفظ يترفض،
+   والشريط فوق بيقول ده صريح + زر «إرجاع البيانات التجريبية» على نسخة الويب/الديمو. */
+window.reviewMode=function(){try{
+ if(new URLSearchParams(location.search).get('review')==='1'){try{localStorage.setItem('nh.review','1')}catch(e){};return true}
+ return localStorage.getItem('nh.review')==='1';
+}catch(e){return false}};
+window.reviewOff=function(){try{localStorage.removeItem('nh.review')}catch(e){}
+ try{const u=new URL(location.href);u.searchParams.delete('review');location.replace(u.toString())}catch(e){location.reload()}};
+window.reviewRestoreSeed=function(){
+ try{if(!confirm('إرجاع البيانات التجريبية للأصل؟ أي تعديل عملته في الديمو هيتشال.'))return}catch(e){}
+ try{['nahhas.v1','nahhas.users','nahhas.session','nh.kpi','nh.review'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+ try{location.replace(location.pathname+'?review=1&t='+Date.now())}catch(e){location.reload()}
+};
+window.reviewBar=function(){try{
+ if(!reviewMode()){const b=document.getElementById('nh-review');if(b)b.remove();return}
+ if(document.getElementById('nh-review'))return;
+ const el=document.createElement('div');
+ el.id='nh-review';el.className='noprint';
+ el.style.cssText='position:sticky;top:0;z-index:9998;background:#1e3a8a;color:#fff;padding:8px 14px;text-align:center;font-weight:700';
+ el.innerHTML='🔒 وضع المراجعة — البيانات مقفولة للقراءة فقط (أي حفظ مرفوض). '
+  +'<button class="add sm" style="margin-inline-start:8px" onclick="reviewOff()">اقفل وضع المراجعة</button> '
+  +((typeof isTrialWeb==='function'&&isTrialWeb())?'<button class="add sm grey" style="margin-inline-start:6px" onclick="reviewRestoreSeed()">↩ إرجاع البيانات التجريبية</button>':'');
+ document.body.insertBefore(el,document.body.firstChild);
+}catch(e){}};
+setTimeout(function(){try{reviewBar()}catch(e){}},600);

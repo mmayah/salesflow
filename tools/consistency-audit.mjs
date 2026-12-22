@@ -41,7 +41,7 @@ function routes() {
 
 /* الشاشات اللي لازم يبقى فيها كارت مربوط واحد على الأقل — منع الانحدار.
    الشاشات اللي كروتها أرقام فلوس (مفيش صفوف تحتها) مش داخلة هنا: مفيش صفوف تقارن بيها. */
-const REQUIRED = ['orders', 'rad', 'lab', 'ct'];
+const REQUIRED = ['orders', 'rad', 'lab', 'ct', 'reception'];
 
 /* المشي: المدير على كل المسارات، وكل دور على شاشاته */
 const ROLE_ROUTES = {
@@ -143,6 +143,25 @@ async function main() {
     app.close();
   }
 
+  /* 0.36.248: فحص «الفتح مش بيكتب» — فتح تعديل فاتورة قديمة والرجوع لازم ما يغيّرش ولا بايت في الحالة */
+  if (!ONLY || ONLY === 'admin') {
+    const app2 = await openApp({ root: path.join(ROOT, 'docs/nahhas'), demoFile: path.join(ROOT, 'docs/nahhas/demo-data.js') });
+    try {
+      const fp = `(function(){const s=localStorage.getItem('nahhas.v1')||'';let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0}return h+':'+s.length})()`;
+      await app2.seed('admin');
+      await app2.nav('invoices');
+      await sleep(3500);
+      const t = await app2.ev(`(function(){const D=JSON.parse(localStorage.getItem('nahhas.v1'));const v=D.invoices.filter(x=>!x.deleted).sort((a,b)=>String(a.date).localeCompare(String(b.date)))[0];return {id:v.id,no:v.no,date:v.date}})()`);
+      const before = await app2.ev(fp);
+      await app2.ev('invEdit(' + t.id + ')'); await sleep(2500);
+      await app2.ev("(function(){invDraft=null;invPid=null;go('invoices');return 1})()"); await sleep(2000);
+      const after = await app2.ev(fp);
+      const dateAfter = await app2.ev(`(function(){const D=JSON.parse(localStorage.getItem('nahhas.v1'));const v=D.invoices.find(x=>+x.id===${t.id});return v?v.date:'gone'})()`);
+      out.mutation = { invoice: t.no, dateBefore: t.date, dateAfter, stateIdentical: before === after };
+      if (before !== after) out.mismatches.push({ role: 'admin', route: 'inv-' + t.id, lbl: 'فتح تعديل فاتورة والرجوع غيّر الحالة', card: before, rows: after, why: 'كتابة بلا حفظ' });
+      if (String(dateAfter) !== String(t.date)) out.mismatches.push({ role: 'admin', route: 'inv-' + t.id, lbl: 'تاريخ الفاتورة اتغيّر من غير تعديل', card: t.date, rows: dateAfter, why: 'تاريخ' });
+    } finally { app2.close(); }
+  }
   const bad = out.mismatches.length + out.noCoverage.length;
   if (AS_JSON) {
     console.log(JSON.stringify({ ...out, mismatches: out.mismatches, noCoverage: out.noCoverage, unbound: out.unbound.slice(0, 80) }, null, 1));
@@ -157,6 +176,7 @@ async function main() {
     }
     const ub = out.unbound.reduce((a, x) => a + x.n, 0);
     console.log('كروت مش مربوطة (خارج الفحص حاليًا): ' + ub + ' في ' + out.unbound.length + ' شاشة');
+    if (out.mutation) console.log('فحص «الفتح مش بيكتب»: فاتورة ' + out.mutation.invoice + ' — التاريخ ' + out.mutation.dateBefore + ' → ' + out.mutation.dateAfter + ' · الحالة ' + (out.mutation.stateIdentical ? 'متطابقة ✔' : 'اتغيرت ✗'));
   }
   process.exit(bad);
 }

@@ -68,7 +68,8 @@ if (!st.subs.filter(s => s && s.status !== 'canceled').length && pats.length >= 
     { id: 3, name: 'عقد شركات', price: 5000, months: 12, kind: 'company', disc: 20 }
   ];
   st.subs = pats.slice(0, 3).map((p, i) => ({
-    id: i + 1, no: 'SUB-' + (1001 + i), cardNo: 'C-' + (1001 + i), name: p.name, patient: p.id,
+    id: i + 1, no: 'SUB-' + (1001 + i),
+    cardNo: 'MB-' + String(new Date(TODAY).getFullYear()) + '-' + String(i + 1).padStart(4, '0'), name: p.name, patient: p.id,
     type: (i === 1 ? 2 : 1), price: kinds[i].price,
     start: TODAYS, end: ds(end), status: 'active', paid: kinds[i].price, used: 0, discUsed: 0,
     company: 0, by: 'الاستقبال', created: Date.now()
@@ -85,7 +86,9 @@ if (!st.subs.filter(s => s && s.status !== 'canceled').length && pats.length >= 
   (st.subs || []).forEach((m, i) => {
     const p = (st.patients || []).find(x => +x.id === +m.patient) || {};
     if (!m.name) m.name = p.name || ('مشترك ' + (i + 1));
-    if (!m.cardNo) m.cardNo = 'C-' + (1001 + i);
+    /* 0.36.248: أرقام الكارنيهات MB من البذرة نفسها — مفيش ترحيل يكتب في البيانات أول فتح */
+    if (!m.cardNo || !/^MB-\d{4}-\d{4,}$/.test(String(m.cardNo)))
+      m.cardNo = 'MB-' + String(new Date(TODAY).getFullYear()) + '-' + String(i + 1).padStart(4, '0');
     if (typeof m.type === 'string' || m.type === undefined || m.type === null) m.type = (i === 1 ? 2 : 1);
     if (!m.price) m.price = ((st.ctTypes.find(t => +t.id === +m.type) || {}).price) || 1200;
     if (!m.start) m.start = TODAYS;
@@ -434,7 +437,10 @@ pats.slice(0, 5).forEach(p => { p.created = TODAYS; });
   st.shieldBen = st.shieldBen.filter(b => b.deleted).slice(0, 0);
   pats.forEach((p, i) => {
     st.shieldBen.push({
-      id: 800 + i, no: 'DR-' + String(i + 1).padStart(4, '0'), patient: +p.id, name: p.name,
+      id: 800 + i, no: 'DR-' + String(i + 1).padStart(4, '0'),
+      /* 0.36.248: رقم الكارنيه بصيغة MB من البذرة — عشان مفيش ترحيل يكتب في البيانات أول فتح */
+      cardNo: 'MB-' + String(new Date(TODAY).getFullYear()) + '-' + String(12 + i).padStart(4, '0'),
+      patient: +p.id, name: p.name,
       org: assocs[i % assocs.length], level: (i % 3) + 1, joined: TODAY,
       pool: 5000, state: 'active', paid: 0, by: 'الإدارة'
     });
