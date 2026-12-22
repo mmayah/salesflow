@@ -379,7 +379,7 @@ const save=s=>{
  /* 0.36.218: معاينة الدور للعرض فقط — لا يوجد أي حفظ أثناء المعاينة */
  try{if(impPrevRole()){toast('معاينة دور — للعرض فقط، لا يوجد حفظ');return true}}catch(e){}
  /* 0.36.248: وضع المراجعة — بيانات مقفولة للقراءة فقط، أي حفظ يترفض برسالة واضحة */
- try{if(reviewMode()){toast('وضع المراجعة — البيانات مقفولة للقراءة فقط. اقفل الوضع من الشريط العلوي لو محتاج تعدّل.');return true}}catch(e){}
+ try{if(reviewMode()){toast('وضع المراجعة — البيانات مقفولة للقراءة فقط. اقفل الوضع من الشريط العلوي إذا أردت التعديل.');return true}}catch(e){}
  try{
   try{ledger(s)}catch(e){}
   const after=(NHLEDGER_BAD||[]).map(b=>b.src+'|'+b.why).sort().join('~');
