@@ -496,9 +496,11 @@ main{max-width:none;margin:0;padding:8px}
 
 .awg-updbtn{background:#1f6f3f;color:#fff;border:0;border-radius:2px;padding:4px 10px;font-size:12px;font-family:inherit;cursor:pointer;margin-inline-end:6px}
 .awg-updbtn:hover{background:#25834b}
-.upd-box{display:none;position:fixed;inset-inline-start:50%;top:90px;transform:translateX(-50%);z-index:200;
+.upd-box{display:none;position:fixed;left:50%;right:auto;top:90px;transform:translateX(-50%);z-index:200;
   background:#fff;border:1px solid #b9b9c9;border-radius:4px;box-shadow:0 12px 34px rgba(0,0,0,.25);
-  min-width:340px;max-width:440px;padding:14px 16px;font-family:inherit;direction:rtl}
+  width:min(440px, calc(100% - 32px));max-width:calc(100% - 32px);min-width:0;box-sizing:border-box;
+  max-height:calc(100vh - 130px);overflow:auto;padding:14px 16px;font-family:inherit;direction:rtl}
+.upd-box .upd-b,.upd-box .upd-hint{white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 .upd-t{font-weight:700;font-size:15px;margin-bottom:8px;color:#1b1b2b}
 .upd-b{font-size:13.5px;color:#333;line-height:1.7}
 .upd-a{display:flex;gap:8px;margin-top:12px;justify-content:flex-start}
@@ -572,6 +574,9 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
   color:#1a4fa0;font-size:17px;font-weight:800;line-height:1;cursor:pointer}
 .awg-plus:active{background:#1a73e8;color:#fff}
 .awg-items tr.sel{background:#e8f0fe !important;outline:2px solid #1a73e8;outline-offset:-2px}
+
+.upd-hint{margin-top:8px;font-size:12.5px;line-height:1.6;background:#fff8e1;border:1px solid #ffe082;
+  border-radius:6px;padding:8px;word-break:break-all}
 </style>
 </head>
 <body>
@@ -586,7 +591,7 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
    ============================================================ */
 'use strict';
 
-var VERSION = '1.8.0';
+var VERSION = '1.8.2';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-23';
@@ -4608,17 +4613,31 @@ ACT.appUpdate = function(){
       return;
     }
     var mb = (exe.size / 1048576).toFixed(2);
-    document.getElementById('upd-msg').innerHTML = 'في نسخة جديدة <b>' + latest + '</b><br>الحجم: <b>' + mb + ' ميجا</b><br>النسخة الحالية: ' + VERSION;
+    var relPage = 'https://github.com/mmayah/salesflow/releases/latest';
+    document.getElementById('upd-msg').innerHTML =
+      'في نسخة جديدة <b>' + latest + '</b><br>الحجم: <b>' + mb + ' ميجا</b><br>النسخة الحالية: ' + VERSION +
+      '<div class="upd-hint">تقدر تنزّلها من المتصفح من هنا: <b dir="ltr">' + relPage + '</b><br>' +
+      'بعد ما تنزّل الملف، اختاره من زرار <b>«تحديث من ملف»</b> تحت — وده الطريق المضمون.</div>';
     document.getElementById('upd-box').insertAdjacentHTML('beforeend',
-      '<div class="upd-a"><button class="awg-b upd-go" data-act="updDownload">تنزيل التحديث</button>' +
-      '<button class="awg-b" data-act="updFile">تحديث من ملف (USB)</button></div>');
+      '<div class="upd-a"><button class="awg-b upd-go" data-act="updFile">تحديث من ملف نزّلته من المتصفح</button>' +
+      '<button class="awg-b" data-act="updDownload">تنزيل مباشر من البرنامج</button></div>');
   });
 };
 ACT.updClose = function(){ updHide(); };
 ACT.updFile = function(){
+  var h = appHost();
+  if (!h){ toast('تحديث من ملف بيشتغل في نسخة الويندوز', 'warn'); return; }
+  updBox('<div class="upd-t">تحديث من ملف</div>' +
+         '<div class="upd-b">نزّل ملف التثبيت <b>Shop-Setup-x.y.z.exe</b> من صفحة الإصدارات بالمتصفح، وبعدها اختاره من هنا.<br>' +
+         'البرنامج هيتقفل، ياخد نسخة احتياطية، ويثبت النسخة الجديدة — والبيانات مش هتتأثر.</div>' +
+         '<div class="upd-a"><button class="awg-b upd-go" data-act="updPick">اختيار ملف التحديث (.exe)</button>' +
+         '<button class="awg-b" data-act="updClose">إغلاق</button></div>');
+};
+ACT.updPick = function(){
   var h = appHost(); if (!h) return;
   h.PickInstaller().then(function(p){
     if (!p) return;
+    if (!/\.exe$/i.test(p)) { toast('الملف لازم يكون .exe — الملف المختار مش تثبيت', 'warn'); return; }
     if (confirm('تثبيت التحديث من الملف:\n' + p + '\n\nالبرنامج هيتقفل ويثبت النسخة الجديدة، والبيانات مش هتتأثر.')) h.InstallUpdate(p);
   });
 };
