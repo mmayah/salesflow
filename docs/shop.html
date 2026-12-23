@@ -586,7 +586,7 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
    ============================================================ */
 'use strict';
 
-var VERSION = '1.7.9';
+var VERSION = '1.8.0';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-23';
@@ -2611,11 +2611,8 @@ SCREENS.settings = function(){
     '</div>';
   });
   h += '<div class="btn-row" style="margin-top:10px">' +
-    '<button class="btn primary" data-act="importSql">استيراد بيانات (SQL أو SQLite)</button>' +
-    '<button class="btn" data-act="dbNew">＋ قاعدة جديدة</button></div>' +
-    '<div class="btn-row" style="margin-top:8px">' +
-    '<button class="btn" data-act="exportSql">تصدير نسخة كاملة (SQL)</button>' +
-    '<button class="btn" data-act="restoreBackup">الرجوع لنسخة احتياطية</button></div>' +
+    '<button class="btn" data-act="dbNew">＋ قاعدة جديدة</button>' +
+    '<button class="btn" data-act="restoreBackup">النسخ الاحتياطي والرجوع</button></div>' +
     '<div class="btn-row" style="margin-top:8px">' +
     '<button class="btn" data-act="backupJson">نسخة احتياطية (ملف)</button>' +
     '<button class="btn" data-act="restoreJson">استعادة من ملف</button></div>' +
@@ -3779,9 +3776,9 @@ function sqliteRead(buf){
 ;
 /* admin.js — أقسام تاب «مسؤول النظام»: المستخدمين · ضبط الفاتورة · البريد الإلكتروني */
 
-ROUTES.users = { title: 'المستخدمين', ico: 'users', perm: null };
-ROUTES.invset = { title: 'ضبط الفاتورة', ico: 'key', perm: null };
-ROUTES.mailset = { title: 'البريد الإلكتروني', ico: 'mail', perm: null };
+ROUTES.users = { title: 'المستخدمين', ico: 'users', perm: 'admin' };
+ROUTES.invset = { title: 'ضبط الفاتورة', ico: 'key', perm: 'admin' };
+ROUTES.mailset = { title: 'البريد الإلكتروني', ico: 'mail', perm: 'admin' };
 
 var ALL_PERMS = [
   ['home', 'شاشة البيع'], ['addItem', 'إضافة/تعديل صنف'], ['stock', 'المخازن'],
@@ -4003,6 +4000,7 @@ SCREENS.dev = function(){
     '<div class="list-row"><div class="g"><b>المستخدمين</b><span>' + rows.length + '</span></div></div>' +
     '<div class="btn-row" style="margin-top:10px">' +
       '<button class="btn primary" data-act="appUpdate">تحديث البرنامج</button>' +
+      '<button class="btn" data-act="importSql">استيراد ملف SQL / SQLite</button>' +
       '<button class="btn" data-act="restoreBackup">الرجوع لنسخة احتياطية</button>' +
       '<button class="btn" data-act="exportSql">تصدير نسخة كاملة</button>' +
     '</div></div>';
@@ -4067,8 +4065,8 @@ ROUTES.invoices.title = 'الفواتير';
 ROUTES.stats.title = 'تقارير';
 ROUTES.customers.title = 'حسابات';
 ROUTES.held.title = 'فواتير معلقة';
-ROUTES.daily = { title: 'الحركة اليومية', ico: 'receipt', perm: null };
-ROUTES.withdrawn = { title: 'مسؤول النظام', ico: 'gear', perm: null };
+ROUTES.daily = { title: 'الحركة اليومية', ico: 'receipt', perm: 'dailySales' };
+ROUTES.withdrawn = { title: 'مسؤول النظام', ico: 'gear', perm: 'admin' };
 
 /* ترتيب التبويبات: مصدر واحد. AWG_TABS_REVERSED=true يعني الرئيسية أقصى الشمال،
    false يعني الرئيسية أقصى اليمين — يتغيّر بسطر واحد لما محمد يأكد. */
@@ -4653,7 +4651,7 @@ try {
 
 
 /* ---------- إعدادات الشكل ---------- */
-ROUTES.appearance = { title: 'إعدادات الشكل', ico: 'gear', perm: null };
+ROUTES.appearance = { title: 'إعدادات الشكل', ico: 'gear', perm: 'admin' };
 var APPFONTS = [
   { id: 'cairo',   label: 'Cairo (مدمج مع البرنامج)', css: "'CairoX'" },
   { id: 'segoe',   label: 'Segoe UI (ويندوز)',        css: '"Segoe UI"' },
