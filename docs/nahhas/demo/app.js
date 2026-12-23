@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.251';
+const APP_VER='0.36.252';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -710,13 +710,13 @@ const ACT_DEF=[['expApprove','اعتماد مصروف'],['periodClose','فتح/�
 const ROLES={
  reception:{label:'استقبال',pages:['reception','today','chat','patients','queue','follow','board','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd','chargeAdd','admit']},
  doctor:{label:'دكتور',pages:['today','chat','patients','queue','inpatient','er','or','orders','pharmacy'],acts:['chatUse','patientEdit','admit','erIntake','orBook','orderAdd','labVerify','noteAdd','orManage','rxNew','medEdit','chargeAdd','incEdit','reqNew']},
- nurse:{label:'تمريض',pages:['today','chat','patients','queue','inpatient','er','orders','stock'],acts:['chatUse','patientEdit','orderAdd','issueDept','labDraw','vitalAdd','medGive','noteAdd','handover','custodyEdit','incEdit','reqNew']},
+ nurse:{label:'تمريض',pages:['today','chat','patients','queue','inpatient','nursing','board','er','orders','stock'],acts:['chatUse','patientEdit','orderAdd','issueDept','labDraw','vitalAdd','medGive','noteAdd','handover','custodyEdit','incEdit','reqNew']},
  pharmacist:{label:'صيدلي',pages:['today','chat','patients','stock','pharmacy'],acts:['chatUse','stockEdit','rxNew','rxDispense','pharmReturn','countDo','custodyEdit','refund']},
  lab:{label:'فني معمل',pages:['today','chat','patients','orders','lab'],acts:['chatUse','labDraw','labResult','orderAdd','labTest']},
  radiology:{label:'فني أشعة',pages:['today','chat','patients','orders','rad'],acts:['chatUse','labDraw','labResult']},
  purch:{label:'مشتريات ومخزن',pages:['today','chat','materials','stock','stkloc','reports'],acts:['chatUse','supplierEdit','poNew','poSend','poRecv','poRecvCancel','reqNew','rfqNew','rfqQuote','issueDept','countDo','stockEdit']},
- cashier:{label:'محاسب / خزينة',pages:['today','chat','patients','orders','invoices','accounts','banks','shiftclose','reports','petty'],acts:['chatUse','collect','expense','closeDay','invNew','jrnlNew','cashEdit','refund','custodyEdit']},
- fin:{label:'مدير مالي',pages:['today','chat','orders','materials','stock','accounts','banks','shiftclose','reports','invoices','kpi','activity'],acts:['chatUse','supplierEdit','poNew','expense','expApprove','closeDay','collect','jrnlNew','jrnlDel','jrnlEdit','cashEdit','countApprove','periodClose','refund','stockEdit']},
+ cashier:{label:'محاسب / خزينة',pages:['today','chat','patients','orders','invoices','accounts','banks','shiftclose','reports','petty'],acts:['chatUse','collect','expense','closeDay','invNew','jrnlNew','cashEdit','refund','custodyEdit','discount']},
+ fin:{label:'مدير مالي',pages:['today','chat','orders','materials','stock','accounts','banks','shiftclose','reports','invoices','kpi','activity'],acts:['chatUse','supplierEdit','poNew','expense','expApprove','closeDay','collect','jrnlNew','jrnlDel','jrnlEdit','cashEdit','countApprove','periodClose','refund','stockEdit','discount']},
  hr:{label:'موارد بشرية',pages:['today','chat','hr','payroll','att','attimp','attmobile','attdev','attset','attunmatched','shifts','shiftgrid','shiftswap','leaves','ot','pen','empdocs','ins','units'],acts:['chatUse','empEdit','attMark','payrollRun','leaveApprove','otApprove','penApprove','unitEdit','empDocEdit','insEdit','shiftEdit']},
  quality:{label:'جودة ومكافحة عدوى',pages:['today','chat','quality','incidents','calibration','infection','incubators','morgue','ambulance','reports'],acts:['chatUse','incEdit','deptEdit']},
  maint:{label:'صيانة وأصول',pages:['today','chat','assets','maintenance','calibration','stock'],acts:['chatUse','deptEdit','issueDept']},
@@ -737,10 +737,21 @@ async function pbk(pass,salt){const enc=new TextEncoder();
 const PAGE_PARENT={itemsimport:'stock',board:'inpatient',empdocs:'hr',ins:'hr',leaves:'hr',ot:'hr',pen:'hr',custody:'stock',units:'hr',jobdesc:'hr',attdev:'att',attdirect:'att',attset:'att',shiftgrid:'shifts',shiftswap:'shifts'};
 /* 0.36.125: لا يوجد توسيع تلقائي — الصفحة المحددة للمستخدم هي الذي تتفتح فقط.
    PAGE_PARENT فضل فقط لتقييد الموديول (الشاشة الفرعية ما تفتحش لو الموديول مقفول). */
+const MATRIX_VER='0.36.252';
 const usersStore=()=>{let x;try{x=JSON.parse(localStorage.getItem(UKEY))}catch(e){}
  if(!x||!Array.isArray(x.users))x={ver:1,users:[]};
+ let _mx=0;
  for(const u of x.users){if(!u.perm||typeof u.perm!=='object')u.perm={pages:[],acts:[]};
-  if(!Array.isArray(u.perm.pages))u.perm.pages=[];if(!Array.isArray(u.perm.acts))u.perm.acts=[]}
+  if(!Array.isArray(u.perm.pages))u.perm.pages=[];if(!Array.isArray(u.perm.acts))u.perm.acts=[];
+  /* 0.36.252: مصفوفة الأدوار هي الأصل — أي شاشة/صلاحية في ROLES بتتضاف لحساب الدور
+     حتى لو قائمته المحفوظة قديمة (ده اللي كان بيقفل «التمريض» على التمريض). المنح اليدوي بيتبقى. */
+  const _r=ROLES[u.role];
+  if(_r&&u.pv!==MATRIX_VER){
+   for(const pg of (_r.pages||[]))if(u.perm.pages.indexOf(pg)<0)u.perm.pages.push(pg);
+   /* الأفعال: المصفوفة هي الأصل بالكامل — أي فعل مش في ROLES بيتشال (ده اللي كان بيدّي الاستقبال خصم) */
+   u.perm.acts=(_r.acts||[]).slice();
+   u.pv=MATRIX_VER;_mx++}}
+ if(_mx){try{localStorage.setItem(UKEY,JSON.stringify(x))}catch(e){}}
  /* 0.36.125: تنضيف مرة واحدة — نشيل أي شاشة فرعية اتضافت لوحدها من صفحتها الأم،
     إلا لو الدور نفسه بيمنحها صريح. الصلاحية المحددة فقط هي الذي تتفتح. */
  /* 0.36.133: ترحيل مفاتيح الأدوار القديمة للأدوار الجديدة */
@@ -3032,7 +3043,12 @@ window.orderUnbill=async id=>{const s=store(),o=(s.orders||[]).find(x=>x.id===id
  v.items=(v.items||[]).filter(i=>+i.order!==+o.id);
  try{applyPayer(s,v)}catch(e){}
  o.invoiced=0;save(s);toast('اتشالت من الفاتورة');render()};
-window.orderInvoice=async id=>{const s=store(),o=(s.orders||[]).find(x=>x.id===id);if(!o||o.invoiced)return;
+window.orderInvoice=async (id,_cf)=>{const s=store(),o=(s.orders||[]).find(x=>x.id===id);if(!o||o.invoiced)return;
+ /* 0.36.252: تحويل الطلب لفاتورة بتأكيد صريح بالمبلغ */
+ if(!_cf){const _t=r2((o.items||[]).reduce((a,i)=>a+(+i.price||0),0));
+  if(hasSwal()){SA().fire({icon:'question',title:'تحويل الطلب لفاتورة',html:'الطلب '+esc(o.no||'')+' — الإجمالي <b>'+num(_t)+' ج</b>. الفاتورة بتتعمل غير محصّلة.',showCancelButton:true,confirmButtonText:'حوّل لفاتورة',cancelButtonText:'إلغاء'}).then(r=>{if(r.isConfirmed)window.orderInvoice(id,1)});}
+  else{if(confirm('تحويل الطلب '+o.no+' لفاتورة بمبلغ '+_t+' ج؟'))window.orderInvoice(id,1)}
+  return;}
  const v={id:nid(s,'invoices'),no:nextInvNo(s),patient:+o.patient,date:TODAY(),clinic:0,
   items:(o.items||[]).map(i=>({name:i.name,price:+i.price||0,qty:1})),disc:0,paid:0,vat:invVatCalc(s,(o.items||[]).map(i=>({name:i.name,price:+i.price||0,qty:1}))),
   notes:'طلب '+ordKindTxt(o)+' رقم '+o.no,payer:'cash',payerName:'',
@@ -11030,7 +11046,7 @@ window.apptTicket=id=>{
   +'<div style="margin-top:6mm;font-size:11pt;color:#5a6b86">إعادة طبع التذكرة بنفس الرقم من شاشة العيادات ← زرار «🎫 تذكرة».</div>';
  accPrint(PRINT.doc({title:'تذكرة دخول مريض',sub:(pp?esc(pp.name):''),meta:[],body:body,foot:''}),'تذكرة دخول');
 };
-window.apptDone=id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
+window.apptDone=(id,_cf)=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
  /* 0.36.147: «تم الكشف» يولّد بند + فاتورة بسعر الكشف المحفوظ على الحجز — لا يوجد كشف من غير فلوس */
  if(!a.invId&&!a.chgId){
   if(!(+a.fee>0)){
@@ -11058,6 +11074,16 @@ window.apptDone=id=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
    return;
   }
   const _fee=r2(+a.fee);
+  /* 0.36.252: مفيش فاتورة كشف بتتعمل من غير تأكيد صريح — الزر بيعرض المبلغ والخطوة اللي بعدها */
+  if(!_cf){
+   const _m='إنشاء فاتورة كشف بمبلغ '+num(_fee)+' ج للمريض '+(pat(s,a.patient)?pat(s,a.patient).name:'')+'؟';
+   if(hasSwal()){SA().fire({icon:'question',title:'تأكيد إنشاء فاتورة الكشف',
+     html:'المبلغ: <b>'+num(_fee)+' ج</b><br>الفاتورة بتتعمل <b>غير محصّلة</b> — التحصيل من شاشة الفواتير.',
+     showCancelButton:true,confirmButtonText:'إنشاء الفاتورة',cancelButtonText:'إلغاء'})
+    .then(r=>{if(r.isConfirmed)window.apptDone(id,1)});}
+   else{if(confirm(_m))window.apptDone(id,1)}
+   return;
+  }
   const c={id:nid(s,'charges'),patient:+a.patient,date:TODAY(),kind:'كشف',qty:1,price:_fee,net:_fee,invId:0,
    desc:(clinicName(s,a.clinic)||'عيادة')+(a.doctor?' / '+docName(s,a.doctor):''),appt:+a.id,
    by:(curUser()||{}).name||(curUser()||{}).u||''};
@@ -18592,8 +18618,32 @@ function VSettings(){
   const tabbar='<div class=settabs noprint>'+_tabs.map(([k,t])=>'<button class=settab onclick="go(\'settings-'+k+'\')">'+esc(t)+'</button>').join('')+'</div>';
   /* 0.36.217: التبويبات هي التنقّل الوحيد، وأول تبويب بيفتح تلقائي (لا يوجد شاشة بيضا) */
   const _first=_tabs.length?_tabs[0][0]:'org';
-  return VSettingsSection(_first);
+  return reviewCard()+VSettingsSection(_first);
 }
+/* 0.36.252: وضع المراجعة بقى ظاهر في الإعدادات — مفتاح + أرقام الأساس الموثّقة في نفس الشاشة */
+window.reviewBaseline=[
+ ['تحصيلات اليوم (عددها)',51115,'13'],
+ ['فواتير محرّرة اليوم (إجماليها)',48640,'9'],
+ ['تحصيلات مربوطة بفواتير',36315,'—'],
+ ['اشتراكات مقدمة محصّلة اليوم',14800,'7'],
+ ['إجمالي التحصيل = فواتير + اشتراكات',51115,'51115 = 36315 + 14800'],
+ ['مرتجعات نقدية اليوم',0,'0']
+];
+window.reviewCard=function(){
+ const on=reviewMode();
+ return '<div class=panel style="border:2px solid '+(on?'#b91c1c':'#1e3a8a')+';margin-bottom:12px">'
+  +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
+  +'<b>'+(on?'🔒 وضع المراجعة: البيانات مقفولة':'🔓 وضع المراجعة: مقفول دلوقتي')+'</b>'
+  +(on?'<button class="add sm" onclick="reviewOff()">اقفل وضع المراجعة واسمح بالتعديل</button>'
+      :'<button class="add sm grey" onclick="reviewOn()">افتح وضع المراجعة (قراءة فقط)</button>')+'</div>'
+  +'<p class=hint style="margin:8px 0 6px">في وضع المراجعة أي حفظ بيترفض برسالة واضحة، والشريط الأزرق فوق بيفضل ظاهر. '
+  +'الأرقام دي هي أرقام الأساس الموثّقة للنسخة التجريبية (2026-12-23) — أي فرق عنها في الشاشات لازم يتفسّر.</p>'
+  +'<table class=ptbl><tr><th>البند</th><th>القيمة</th><th>العدد / المعادلة</th></tr>'
+  +reviewBaseline.map(r=>'<tr><td>'+esc(r[0])+'</td><td><b>'+num(r[1])+'</b></td><td class=hint>'+esc(String(r[2]))+'</td></tr>').join('')
+  +'</table></div>';
+};
+window.reviewOn=function(){try{localStorage.setItem('nh.review','1')}catch(e){}
+ try{reviewBar()}catch(e){}render();toast('وضع المراجعة مفتوح — البيانات مقفولة للقراءة فقط')};
 window.setFilter=function(v){
   const q=String(v||'').trim().toLowerCase();
   const grid=document.getElementById('setgrid'),res=document.getElementById('setqres');
@@ -21111,7 +21161,7 @@ setInterval(()=>{try{if(document.querySelector('input[type=date]'))__dfmt()}catc
 /* 0.36.216: رسالة «نسخة قديمة محفوظة» — لو السيرفر/الموقع عنده نسخة أحدث من الذي المتصفح شايلها */
 async function nhStaleCheck(){
  try{
-  const r=await fetch('version.json?ts='+Date.now(),{cache:'no-store'});
+  const r=await fetch('version.json?ts='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'}});
   if(!r.ok)return;
   const j=await r.json();
   /* 0.36.248: البانر بيتقفل لو النسخة المحمّلة = المنشورة (حتى لو APP_VER الداخلي مختلف)،
