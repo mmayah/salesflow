@@ -707,7 +707,7 @@ html,body{max-width:100%;overflow-x:hidden}
 .awg-qtybar{position:fixed;left:8px;right:8px;bottom:84px;z-index:6;margin:0}
 @media (max-height:820px){ .awg-qtybar{bottom:84px} }
 
-/* فوتر بارتفاع المحتوى + لوجو أصغر عشان ما يتقصش */
+/* فوتر بارتفاع المحتوى وشعار أصغر حتى لا يُقطع */
 .devbar{height:auto !important;min-height:26px;padding:4px 8px;box-sizing:border-box;
   display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:nowrap}
 .devbar .devlogo{height:14px !important;min-height:0;min-width:0;padding:0;object-fit:contain}
@@ -738,7 +738,7 @@ html,body{height:100%;overflow:hidden}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.0.0';
+var VERSION = '2.1.0';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -916,6 +916,8 @@ function snapshot(){
 }
 
 function save(){
+  window.__DATA_VER = (window.__DATA_VER || 0) + 1;
+  if (typeof integritySchedule === 'function') integritySchedule();
   _savePending = true;
   if (_saveTimer) return;
   _saveTimer = setTimeout(function(){ _saveTimer = null; flushSave(); }, 400);
@@ -962,9 +964,9 @@ function fsWrite(){
   } catch(e){ FS.state = 'err'; }
 }
 function fsStatusHTML(){
-  if (!window.showSaveFilePicker) return '<span class="pill warn">المتصفح مش بيدعم</span>';
-  if (!FS.handle) return '<span class="pill gray">مش مربوط</span>';
-  if (FS.state === 'err') return '<span class="pill bad">محتاج إذن</span>';
+  if (!window.showSaveFilePicker) return '<span class="pill warn">المتصفح لا يدعم</span>';
+  if (!FS.handle) return '<span class="pill gray">غير مرتبط</span>';
+  if (FS.state === 'err') return '<span class="pill bad">يحتاج إذنًا</span>';
   return '<span class="pill ok">بيتحفظ تلقائي</span>' + (FS.last ? ' <span class="tsub">' + FS.last.slice(11, 16) + '</span>' : '');
 }
 function fsRestoreHandle(){
@@ -1532,9 +1534,9 @@ function txRollback(){
   TX.undo = []; TX.depth = 0;
 }
 function txCommit(){ TX.undo = []; TX.depth = 0; }
-/* أي عملية كتابة بتعدي من هنا: معاملة + رسالة خطأ واضحة + رجوع كامل */
+/* كل عملية كتابة تمر من هنا: معاملة + رسالة خطأ واضحة + رجوع كامل */
 function opWrite(label, fn, perm){
-  if (perm && !can(perm)){ toast('مش عندك صلاحية العملية دي: ' + label, 'bad'); return null; }
+  if (perm && !can(perm)){ toast('لا تملك صلاحية هذه العملية: ' + label, 'bad'); return null; }
   txBegin(label);
   try {
     var out = fn();
@@ -1543,7 +1545,7 @@ function opWrite(label, fn, perm){
     return out;
   } catch (e){
     txRollback();
-    toast('العملية ما اتمتش — رجعنا كل حاجة زي ما كانت: ' + (e && e.message ? e.message : e), 'bad');
+    toast('لم تُنفَّذ العملية — أُعيدت البيانات إلى حالتها السابقة: ' + (e && e.message ? e.message : e), 'bad');
     if (window.console && console.error) console.error('[op:' + label + ']', e);
     return null;
   }
@@ -1621,7 +1623,7 @@ function selfCheck(){
   function add(name, rows, diffs, note, kind){
     var k = kind || 'app';
     var txt = note || '';
-    if (!txt && rows === 0 && k === 'app') txt = 'مفيش بيانات من البرنامج لسه — الفحص اتعمل على بيانات أوج';
+    if (!txt && rows === 0 && k === 'app') txt = 'لا توجد بيانات من البرنامج بعد — أُجري الفحص على بيانات أوج';
     out.push({ name: name, rows: rows, diffs: diffs.length, note: txt, kind: k, sample: diffs.slice(0, 5) });
   }
   var heads = T('invs'), lines = T('daily_sales');
@@ -1636,7 +1638,11 @@ function selfCheck(){
   appHeads.forEach(function(h){
     var ls = byInv[String(h.invoice)] || [];
     var sum = ls.reduce(function(a, l){ return a + n(l.total); }, 0);
-    if (Math.abs(round2(sum) - n(h.total)) > 0.01) d1.push({ inv: h.invoice, head: n(h.total), lines: round2(sum) });
+    var lineDisc = ls.reduce(function(a, l){ return a + n(l.discount); }, 0);
+    /* خصم الفاتورة = خصم الرأس − خصومات السطور (السطور بتتحسب صافي) */
+    var extra = round2(n(h.discount) - lineDisc);
+    var expected = round2(sum - (extra > 0 ? extra : 0));
+    if (Math.abs(expected - n(h.total)) > 0.01) d1.push({ inv: h.invoice, head: n(h.total), expected: expected, lines: round2(sum), disc: n(h.discount) });
   });
   add('فواتير برنامج المحل = مجموع سطورها', appHeads.length, d1);
 
@@ -1686,7 +1692,7 @@ function selfCheck(){
   T('item').forEach(function(it){ if (n(it.count) < 0) neg.push({ item: it.name, code: it.code, count: n(it.count) }); });
   add('أصناف بكمية سالبة', T('item').length, neg);
 
-  /* ٥ج) بنود بلا فاتورة (سطور مش لها رأس) */
+  /* ٥ج) بنود بلا فاتورة (سطور بلا رأس) */
   var headSet = {};
   heads.forEach(function(h){ headSet[String(h.invoice)] = 1; });
   var orphan = [];
@@ -1711,16 +1717,16 @@ function selfCheck(){
 
   /* ٦) سلسلة سجل التدقيق */
   var av = auditVerify();
-  add('سلسلة سجل التدقيق', av.total, av.broken, av.ok ? 'السلسلة سليمة' : 'فيه قيد مكسور');
+  add('سلسلة سجل التدقيق', av.total, av.broken, av.ok ? 'السلسلة سليمة' : 'يوجد قيد مكسور');
 
-  /* ٧) أكواد الأصناف المكررة — في الأصناف اللي اتضافت من البرنامج لازم تكون صفر */
+  /* ٧) أكواد الأصناف المكررة — في الأصناف المضافة من البرنامج يجب أن تكون صفرًا */
   var dups = duplicateCodes();
   var appItemIds = {};
   T('item').forEach(function(it){ if (String(it.src || '') === 'app') appItemIds[String(it.id)] = 1; });
   add('أكواد مكررة في أصناف البرنامج', Object.keys(appItemIds).length,
-      [], Object.keys(appItemIds).length ? '' : 'مفيش أصناف مضافة من البرنامج لسه');
+      [], Object.keys(appItemIds).length ? '' : 'لا توجد أصناف مضافة من البرنامج بعد');
 
-  /* ---------- ملاحظات بيانات البرنامج القديم (مش فشل — للمراجعة) ---------- */
+  /* ---------- ملاحظات بيانات البرنامج القديم (ليست فشلًا — للمراجعة) ---------- */
   var legacy = [];
   function note(name, rows, items, text, count){ legacy.push({ name: name, rows: rows, count: (count == null ? items.length : count), note: text, sample: items.slice(0, 5) }); }
   var dupInv = Object.keys(headCount).filter(function(k){ return headCount[k] > 1; });
@@ -1728,13 +1734,16 @@ function selfCheck(){
     dupInv.map(function(k){ return { invoice: k, rows: headCount[k] }; }), 'نفس رقم الفاتورة متسجل أكتر من مرة');
   var noLines = 0;
   heads.forEach(function(h){ if (!(byInv[String(h.invoice)] || []).length) noLines++; });
-  note('فواتير قديمة بدون سطور', heads.length, noLines ? [{ count: noLines }] : [], noLines + ' فاتورة رأسها موجود وسطورها مش موجودة', noLines);
+  note('فواتير قديمة بدون سطور', heads.length, noLines ? [{ count: noLines }] : [], noLines + ' فاتورة رأسها موجود وسطورها غير موجودة', noLines);
   var roundDiff = [], realDiff = [];
   heads.forEach(function(h){
     var ls = byInv[String(h.invoice)] || [];
     if (!ls.length || String(h.src || '') === 'app') return;
     if (headCount[String(h.invoice)] > 1) return;   /* أرقام مكررة بتتحسب لوحدها */
-    var sum = round2(ls.reduce(function(a, l){ return a + n(l.total); }, 0));
+    var sumRaw = ls.reduce(function(a, l){ return a + n(l.total); }, 0);
+    var lineDisc = ls.reduce(function(a, l){ return a + n(l.discount); }, 0);
+    var extra = round2(n(h.discount) - lineDisc);
+    var sum = round2(sumRaw - (extra > 0 ? extra : 0));
     var diff = round2(sum - n(h.total));
     if (Math.abs(diff) < 0.01) return;
     if (Math.abs(diff) <= 1) roundDiff.push({ inv: h.invoice, head: n(h.total), lines: sum });
@@ -1748,7 +1757,7 @@ function selfCheck(){
     var calc = round2(n(l.count) * n(l.price) - n(l.discount));
     if (Math.abs(calc - n(l.total)) > 0.01) lineBad.push({ inv: l.invoice, item: l.item_name, saved: n(l.total), calc: calc });
   });
-  note('سطور قديمة مجموعها مش مطابق', lines.length, lineBad, 'خصم متسجل في الإجمالي مش في خانة الخصم');
+  note('سطور قديمة مجموعها غير مطابق', lines.length, lineBad, 'خصم مسجَّل في الإجمالي وليس في خانة الخصم');
   var dupMap = {};
   T('item').forEach(function(it){
     var c = String(it.code == null ? '' : it.code).trim().toLowerCase();
@@ -1861,8 +1870,8 @@ function backupEncrypt(payloadObj, pass){
 }
 function backupDecrypt(text, pass){
   var o;
-  try { o = JSON.parse(text); } catch(e){ return Promise.reject(new Error('الملف مش نسخة احتياطية صالحة')); }
-  if (o.app !== 'awg-shop-backup') return Promise.reject(new Error('الملف مش نسخة احتياطية صالحة'));
+  try { o = JSON.parse(text); } catch(e){ return Promise.reject(new Error('الملف ليس نسخة احتياطية صالحة')); }
+  if (o.app !== 'awg-shop-backup') return Promise.reject(new Error('الملف ليس نسخة احتياطية صالحة'));
   var salt = b64dec(o.salt), iv = b64dec(o.iv), data = b64dec(o.data);
   return pwDerive(pass, salt, parseInt(o.iter, 10) || PBKDF2_ITER).then(function(bits){
     return crypto.subtle.importKey('raw', bits, { name: 'AES-GCM' }, false, ['decrypt']);
@@ -1870,7 +1879,7 @@ function backupDecrypt(text, pass){
     return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, data);
   }).then(function(buf){
     var obj = JSON.parse(new TextDecoder().decode(buf));
-    if (o.sha256 && sha256Hex(JSON.stringify(obj)) !== o.sha256) throw new Error('البصمة مش مطابقة — الملف اتغيّر');
+    if (o.sha256 && sha256Hex(JSON.stringify(obj)) !== o.sha256) throw new Error('البصمة غير مطابقة — تغيّر الملف');
     return obj;
   }).catch(function(e){
     if (String(e && e.message).indexOf('البصمة') >= 0) throw e;
@@ -1882,7 +1891,7 @@ function backupDecrypt(text, pass){
 var SCHEMA_VERSION = 2;
 var MIGRATIONS = {
   2: function(db){
-    /* v2: كل صف ليه id، والخصومات أرقام نصية موحدة */
+    /* v2: لكل صف id، والخصومات أرقام نصية موحدة */
     Object.keys(db.tables).forEach(function(t){
       var rows = db.tables[t] || [], mx = 0;
       rows.forEach(function(r){ var v = parseInt(r.id, 10); if (v > mx) mx = v; });
@@ -1931,6 +1940,81 @@ function migrateAll(){
   });
   if (res.length) save();
   return res;
+}
+
+/* ---------- حماية ملف البيانات من العبث (بصمة مفتاحية) ---------- */
+var INTEG_KEY = 'integrity-key', INTEG_REC = 'integrity', INTEG_SUSPECT = false;
+var _integTimer = null;
+function integKey(){
+  return idbGet(INTEG_KEY).then(function(k){
+    if (k) return k;
+    var v = b64enc(crypto.getRandomValues(new Uint8Array(32)));
+    return idbPut(INTEG_KEY, v).then(function(){ return v; });
+  }).catch(function(){ return 'nokey'; });
+}
+function stateFingerprint(key, dbs){
+  var payload = JSON.stringify(dbs);
+  return sha256Hex(String(key) + '|' + payload);
+}
+function integrityNow(){
+  if (!_idb) return Promise.resolve(null);
+  return integKey().then(function(key){
+    var h = stateFingerprint(key, S.dbs);
+    return idbPut(INTEG_REC, JSON.stringify({ h: h, at: new Date().toISOString(), n: Object.keys(S.dbs).length }))
+      .then(function(){ return h; });
+  }).catch(function(){ return null; });
+}
+function integritySchedule(){
+  if (!_idb || INTEG_SUSPECT) return;
+  clearTimeout(_integTimer);
+  _integTimer = setTimeout(function(){ integrityNow(); }, 5000);
+}
+function integrityCheck(){
+  if (!_idb) return Promise.resolve({ ok: true, skipped: true });
+  return Promise.all([integKey(), idbGet(INTEG_REC)]).then(function(res){
+    var key = res[0], rec = res[1];
+    if (!rec) return { ok: true, first: true };
+    var stored;
+    try { stored = JSON.parse(rec).h; } catch(e){ stored = ''; }
+    var now = stateFingerprint(key, S.dbs);
+    return { ok: String(stored) === String(now), stored: stored, now: now, at: rec };
+  }).catch(function(){ return { ok: true, error: true }; });
+}
+function integrityBanner(html){
+  var el = document.getElementById('integ-banner');
+  if (!el){
+    el = document.createElement('div');
+    el.id = 'integ-banner';
+    el.className = 'demo-banner';
+    el.style.background = '#fee2e2';
+    el.style.color = '#991b1b';
+    el.style.fontWeight = '700';
+    var app = document.getElementById('app');
+    if (app) app.parentNode.insertBefore(el, app);
+  }
+  el.innerHTML = html;
+}
+function integrityStart(){
+  integAckSetup();
+  integrityCheck().then(function(r){
+    if (r && r.ok === false){
+      INTEG_SUSPECT = true;
+      integrityBanner('تنبيه: تغيّرت بيانات البرنامج من خارج البرنامج. راجع سجل التدقيق، وإن لم تكن أنت من عدّل فارجع إلى آخر نسخة احتياطية. ' +
+        '<button class="btn sm" style="margin-inline-start:8px" data-act="integAck">فهمت — البيانات صح</button>');
+      try { auditAdd('تغيّر بيانات من برّه البرنامج', 'integrity', '', String(r.stored).slice(0, 16), String(r.now).slice(0, 16), ''); save(); } catch(e){}
+      toast('البيانات اتغيّرت من برّه البرنامج — راجع التنبيه فوق', 'bad');
+    }
+    if (!INTEG_SUSPECT) integritySchedule();
+  });
+}
+function integAckSetup(){
+  ACT.integAck = function(){
+    INTEG_SUSPECT = false;
+    var el = document.getElementById('integ-banner');
+    if (el) el.remove();
+    integrityNow();
+    toast('تم تأكيد البيانات — حُدِّثت البصمة', 'ok');
+  };
 }
 
 ;
@@ -2376,7 +2460,7 @@ ACT.devSecret = function(){
   if (__devTaps >= 3){ __devTaps = 0; go('dev'); }
 };
 
-/* اختصار المطوّر: Ctrl+Shift+D — المسار المضمون جوه تطبيق ويندوز */
+/* اختصار المطوّر: Ctrl+Shift+D — المسار المضمون داخل تطبيق ويندوز */
 document.addEventListener('keydown', function(e){
   try {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && String(e.key).toLowerCase() === 'd'){
@@ -2386,7 +2470,7 @@ document.addEventListener('keydown', function(e){
   } catch(err){}
 });
 
-/* F11 = تفعيل الطباعة · F12 = إيقافها (زي awg) */
+/* F11 = تفعيل الطباعة · F12 = إيقافها (مثل awg) */
 document.addEventListener('keydown', function(e){
   try {
     if (e.key === 'F11'){ e.preventDefault(); if (typeof setPrintOn === 'function') setPrintOn(true); }
@@ -2533,7 +2617,7 @@ function posAddItem(it){
   for (var i = 0; i < S.cart.length; i++) if (String(S.cart[i].itemId) === String(it.id)) found = S.cart[i];
   /* منع البيع بأكتر من المتاح في المخزون */
   var have = n(it.count), want = (found ? n(found.qty) : 0) + 1;
-  if (have <= 0) return toast('الصنف «' + it.name + '» مخزونه صفر — مش هينفع يتباع', 'bad');
+  if (have <= 0) return toast('الصنف «' + it.name + '» مخزونه صفر — لا يمكن بيعه', 'bad');
   if (want > have) return toast('المتاح من «' + it.name + '» ' + fmt(have) + ' بس', 'bad');
   if (found) found.qty = round2(n(found.qty) + 1);
   else S.cart.push({ itemId: it.id, name: it.name, code: it.code, qty: 1, price: n(it.itemSellPrice), cost: n(it.itemCost), disc: 0 });
@@ -2606,7 +2690,7 @@ ACT.posCust = function(d, el){ S.cartCustomer = el.value; };
 ACT.posDisc = function(d, el){ S.cartDiscount = n(el.value); var t = document.getElementById('pos-tot'); if (t) t.innerHTML = posTotHTML(); };
 ACT.posClear = function(){
   if (!S.cart.length) return;
-  confirmBox('تفريغ الفاتورة', 'هتحذف كل الأصناف اللي في الفاتورة؟', 'تفريغ', function(){
+  confirmBox('تفريغ الفاتورة', 'سيُحذف جميع أصناف الفاتورة. هل أنت متأكد؟', 'تفريغ', function(){
     S.cart = []; S.cartDiscount = 0; render();
   }, true);
 };
@@ -2615,9 +2699,18 @@ function doSaveSale(print){
   if (!S.cart.length) return;
   if (S._saving) return;              /* منع الحفظ المكرر بالضغط مرتين */
   S._saving = true;
+  /* إثبات بصري: تعطيل زر الإتمام وتغيير نصه أثناء الحفظ */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-act="posSave"]'), function(b){
+    b.disabled = true; b.setAttribute('data-label', b.textContent); b.textContent = 'جارٍ الحفظ…';
+  });
   var res = saveSale({ lines: S.cart, extraDiscount: S.cartDiscount, customer: S.cartCustomer || 'عميل نقدي', pay: 'cash', method: (awgState().method || 'cash') });
   S._saving = false;
-  if (!res) return;                   /* العملية اترجعت — الرسالة ظهرت للمستخدم */
+  if (!res){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-act="posSave"]'), function(b){
+      b.disabled = false; if (b.getAttribute('data-label')) b.textContent = b.getAttribute('data-label');
+    });
+    return;
+  }
   S.cart = []; S.cartDiscount = 0; S.cartCustomer = 'عميل نقدي';
   render();
   toast('تم حفظ الفاتورة ' + res.invoice, 'ok');
@@ -2757,7 +2850,7 @@ SCREENS.invoice = function(){
 ACT.back = function(){ history.back(); };
 ACT.printInv = function(d){ printHTML(receiptHTML(d.inv)); };
 ACT.delInv = function(d){
-  if (!can('editOrder')) return toast('مش عندك صلاحية تعديل/مسح فواتير', 'bad');
+  if (!can('editOrder')) return toast('لا تملك صلاحية تعديل الفواتير أو حذفها', 'bad');
   var head = invoiceHead(d.inv);
   var day = normDay(head ? head.invoice_date : (invoiceLines(d.inv)[0] || {}).date);
   var old = day && day < nowISO();
@@ -2768,12 +2861,12 @@ ACT.delInv = function(d){
     go('invoices');
   };
   if (old){
-    askReason('حذف فاتورة قديمة', 'الفاتورة <b>' + esc(d.inv) + '</b> بتاريخ <b>' + fmtDate(day) + '</b> — تعديل فواتير أيام سابقة محتاج سبب مكتوب وبيتسجل في سجل التدقيق.', 'حذف الفاتورة', function(reason){
-      confirmBox('تأكيد الحذف', 'هيتم حذف الفاتورة وترجيع الكميات للمخزون. متأكد؟', 'حذف', function(){ run(reason); }, true);
+    askReason('حذف فاتورة قديمة', 'الفاتورة <b>' + esc(d.inv) + '</b> بتاريخ <b>' + fmtDate(day) + '</b> — تعديل فواتير أيام سابقة يتطلب سببًا مكتوبًا ويُسجَّل في سجل التدقيق.', 'حذف الفاتورة', function(reason){
+      confirmBox('تأكيد الحذف', 'تُحذف الفاتورة وتُرجَع الكميات إلى المخزون. هل أنت متأكد؟', 'حذف', function(){ run(reason); }, true);
     });
     return;
   }
-  confirmBox('حذف فاتورة', 'هيتم حذف الفاتورة <b>' + esc(d.inv) + '</b> وترجيع الكميات للمخزون. متأكد؟', 'حذف', function(){ run(''); }, true);
+  confirmBox('حذف فاتورة', 'هيتم حذف الفاتورة <b>' + esc(d.inv) + '</b> وتُرجَع الكميات إلى المخزون. هل أنت متأكد؟', 'حذف', function(){ run(''); }, true);
 };
 
 /* ---------------- الأصناف ---------------- */
@@ -2821,7 +2914,8 @@ SCREENS.items = function(){
       '<button class="btn primary sm" data-act="itemTab" data-t="new">＋ صنف جديد</button>');
     h += itemTabsHTML(tab);
     h += '<div class="search"><input class="inp" placeholder="بحث بالاسم أو الكود" value="' + esc(S.ui.itemQ || '') + '" data-act="itemQ"></div>';
-    var trs = rows.map(function(it){
+    var shown = rows.slice(0, parseInt(S.ui.itemsShown || 200, 10));
+    var trs = shown.map(function(it){
       return {
         attrs: ' class="rowlink" data-act="itemEdit" data-id="' + esc(it.id) + '"',
         cells: [
@@ -2835,6 +2929,8 @@ SCREENS.items = function(){
       };
     });
     h += '<div class="card">' + tableHTML([{label:'الصنف'},{label:'الكود'},{label:'الكمية',cls:'num'},{label:'سعر الشراء',cls:'num'},{label:'سعر البيع',cls:'num'},{label:'المخزن'}], trs, {icon:'tag', empty:'لا توجد أصناف'}) + '</div>';
+    if (rows.length > shown.length)
+      h += '<div style="margin:8px 0"><button class="btn sm" data-act="itemsMore">عرض المزيد (' + fmt(rows.length - shown.length) + ' صنف باقي)</button></div>';
     return h;
   }
   if (tab === 'new' || tab === 'add'){
@@ -2885,7 +2981,7 @@ SCREENS.items = function(){
   h += itemTabsHTML(tab);
   h += '<div class="card"><div class="card-h"><h2>إضافة من إكسل</h2></div>' +
     '<div class="tsub" style="line-height:1.6;margin-bottom:10px">الملف لازم يكون إكسل (.xlsx) بعمود للأسماء وعمود للكود وعمود للكمية وعمود للسعر. ' +
-    'الاستيراد بيضيف أصناف جديدة ويحدّث الموجود بنفس الكود — مش بيمسح حاجة.</div>' +
+    'يضيف الاستيراد أصنافًا جديدة ويحدّث الموجود بنفس الكود — دون حذف أي شيء.</div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
       '<button class="btn primary" data-act="importExcel" data-k="item">استيراد من إكسل</button>' +
       '<button class="btn" data-act="awgSaveItems">تصدير الأصناف لإكسل</button>' +
@@ -2893,12 +2989,14 @@ SCREENS.items = function(){
     '</div></div>';
   return h;
 };
+ACT.itemsMore = function(){ S.ui.itemsShown = parseInt(S.ui.itemsShown || 200, 10) + 200; render(); };
+ACT.stockMore = function(){ S.ui.stockShown = parseInt(S.ui.stockShown || 200, 10) + 200; render(); };
 ACT.itemTab = function(d){ S.ui.itemsTab = d.t || 'list'; if (d.t !== 'qty'){ S.ui.itemQtySel = null; } render(); };
 ACT.itemQtyQ = function(d, el){ S.ui.itemQtyQ = el.value; clearTimeout(S.ui.itemQtyT); S.ui.itemQtyT = setTimeout(render, 220); };
 ACT.itemQtyPick = function(d){ S.ui.itemQtySel = d.id; S.ui.itemQtyVal = '1'; render(); };
 ACT.itemQtyClear = function(){ S.ui.itemQtySel = null; render(); };
 ACT.itemQtyAdd = function(d){
-  var it = findItem(d.id); if (!it) return toast('الصنف مش موجود', 'bad');
+  var it = findItem(d.id); if (!it) return toast('الصنف غير موجود', 'bad');
   var v = n((document.getElementById('it-addqty') || {}).value);
   if (!v) return toast('اكتب كمية أكبر من صفر', 'bad');
   it.count = s(round2(n(it.count) + v));
@@ -2925,7 +3023,7 @@ ACT.itemSave = function(d){
   var codeVal = document.getElementById('it-code').value.trim();
   if (!codeVal) return toast('اكتب كود أو باركود للصنف', 'bad');
   var clash = codeConflict(codeVal, d && d.id);
-  if (clash) return toast('الكود <b>' + esc(codeVal) + '</b> مستخدم قبل كده في الصنف: <b>' + esc(clash.name) + '</b> — غيّر الكود', 'bad');
+  if (clash) return toast('الكود <b>' + esc(codeVal) + '</b> مستخدم سابقًا في الصنف: <b>' + esc(clash.name) + '</b> — غيّر الكود', 'bad');
   var obj = {
     name: name,
     code: document.getElementById('it-code').value.trim(),
@@ -2947,7 +3045,7 @@ ACT.itemSave = function(d){
   toast('تم الحفظ', 'ok');
 };
 ACT.itemDel = function(d){
-  confirmBox('حذف صنف', 'هيتم حذف الصنف من القائمة. متأكد؟', 'حذف', function(){
+  confirmBox('حذف صنف', 'يُحذف الصنف من القائمة. هل أنت متأكد؟', 'حذف', function(){
     var db = cur();
     db.tables.item = T('item').filter(function(r){ return String(r.id) !== String(d.id); });
     save(); closeModal(); render(); toast('تم الحذف', 'ok');
@@ -2970,7 +3068,8 @@ SCREENS.stock = function(){
     kpi('قيمة المخزون', fmt(sv.cost), 'بسعر الشراء', 'brand') +
     kpi('بسعر البيع', fmt(sv.sell), 'لو اتباع كله') +
     kpi('قاربت تخلص', fmt(low.length), 'صنف', low.length ? 'bad' : 'ok') + '</div>';
-  var trs = rows.map(function(it){
+  var stockShown = rows.slice(0, parseInt(S.ui.stockShown || 200, 10));
+  var trs = stockShown.map(function(it){
     var st = n(it.count) <= 0 ? '<span class="pill bad">خلص</span>' :
              (n(it.count) <= (n(it.alert) > 0 ? n(it.alert) : 3) ? '<span class="pill warn">قارب</span>' : '<span class="pill ok">متاح</span>');
     return {
@@ -2979,6 +3078,8 @@ SCREENS.stock = function(){
     };
   });
   h += '<div class="card">' + tableHTML([{label:'الصنف'},{label:'الكود'},{label:'الكمية',cls:'num'},{label:'قيمة التكلفة',cls:'num'},{label:'الحالة'}], trs, {icon:'box'}) + '</div>';
+  if (rows.length > stockShown.length)
+    h += '<div style="margin:8px 0"><button class="btn sm" data-act="stockMore">عرض المزيد (' + fmt(rows.length - stockShown.length) + ' صنف باقي)</button></div>';
   return h;
 };
 ACT.stockEdit = function(d){
@@ -2986,7 +3087,7 @@ ACT.stockEdit = function(d){
   openModal({
     title: 'تعديل كمية: ' + it.name,
     body: '<div class="field"><label>الكمية الحالية</label><input class="inp" id="sk-count" inputmode="decimal" data-autofocus value="' + esc(it.count) + '"></div>' +
-      '<div class="note info">التعديل هنا بيتسجل في المخزون على طول.</div>',
+      '<div class="note info">يُسجَّل التعديل هنا في المخزون فورًا.</div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="stockSave" data-id="' + esc(d.id) + '">حفظ</button>'
   });
 };
@@ -3045,7 +3146,7 @@ function returnForm(inv){
   lines.forEach(function(l, i){
     var left = round2(n(l.count) - n(l.back_count));
     body += '<div class="cart-line"><div><div class="t">' + esc(l.item_name) + '</div>' +
-      '<div class="m">تم بيع ' + fmt(l.count) + ' · مرتجع قبل كده ' + fmt(l.back_count) + ' · متبقي ' + fmt(left) + '</div></div>' +
+      '<div class="m">تم بيع ' + fmt(l.count) + ' · مرتجع سابقًا ' + fmt(l.back_count) + ' · متبقي ' + fmt(left) + '</div></div>' +
       '<input class="inp" style="width:80px;min-height:36px" inputmode="decimal" id="rt-n' + i + '" value="0" data-max="' + left + '"></div>';
   });
   openModal({
@@ -3399,7 +3500,7 @@ SCREENS.settings = function(){
   var info = shopInfo(), ad = appData();
   var h = pageHead('الإعدادات', 'النسخة ' + VERSION + ' · ' + BUILD_DATE);
   if (S.storage !== 'idb'){
-    h += '<div class="note">التخزين المحلي في المتصفح محدود هنا. نزّل نسخة احتياطية بعد كل شغل مهم.</div>';
+    h += '<div class="note">التخزين المحلي في المتصفح محدود هنا. نزّل نسخة احتياطية بعد كل عمل مهم.</div>';
   }
   // shop info
   h += '<div class="card"><div class="card-h"><h2>بيانات المحل</h2><span class="hint">بتظهر في الفاتورة والتقارير</span></div>' +
@@ -3423,7 +3524,7 @@ SCREENS.settings = function(){
       '<div class="field"><label>سطر تحت الاسم</label><input class="inp" name="dev_tag" value="' + esc(dev.tag) + '"></div>' +
       '<div class="field"><label>تليفون المطور</label><input class="inp" name="dev_phone" value="' + esc(dev.phone) + '" dir="ltr"></div>' +
       '<div class="field"><label>لوجو المطور</label><input type="file" id="dev-logo" accept="image/png,image/jpeg,image/svg+xml" class="inp" style="padding:8px">' +
-        '<div class="hint" style="margin-top:4px">اختَر صورة لو عايز تغيّر اللوجو — سيبها فاضية عشان يفضل اللوجو الحالي.</div></div>' +
+        '<div class="hint" style="margin-top:4px">اختر صورة لتغيير الشعار — واتركها فارغة ليبقى الشعار الحالي.</div></div>' +
       '<label class="chk"><input type="checkbox" name="dev_show"' + (dev.show ? ' checked' : '') + '> إظهار توقيع المطور</label>' +
       '<button class="btn primary block" style="margin-top:8px" type="submit">حفظ توقيع المطور</button>' +
     '</form></div>';
@@ -3459,7 +3560,7 @@ SCREENS.settings = function(){
   // data file on this device
   if (window.showSaveFilePicker){
     h += '<div class="card"><div class="card-h"><h2>ملف البيانات على الجهاز</h2><div class="spacer"></div><span id="fs-status">' + fsStatusHTML() + '</span></div>' +
-      '<div class="list-row"><div class="g"><b>حفظ تلقائي في ملف</b><span>الشغل بيتحفظ لوحده في ملف على الجهاز تقدر تنسخه أو تنقله</span></div></div>' +
+      '<div class="list-row"><div class="g"><b>حفظ تلقائي في ملف</b><span>يُحفظ العمل تلقائيًا في ملف على الجهاز يمكنك نسخه أو نقله</span></div></div>' +
       '<div class="btn-row" style="margin-top:8px">' +
         '<button class="btn primary" data-act="fsLink">' + (FS.handle ? 'تغيير ملف البيانات' : 'ربط ملف على الجهاز') + '</button>' +
         '<button class="btn" data-act="backupJson">حفظ نسخة الآن</button>' +
@@ -3471,7 +3572,7 @@ SCREENS.settings = function(){
     '<div class="list-row"><div class="g"><b>كلمة مرور الدخول</b><span>تُستخدم في شاشة تسجيل الدخول</span></div>' +
     '<button class="btn sm" data-act="pwChange">تغيير كلمة المرور</button></div>' +
     (S.pwChanged ? '<div class="note ok">تم تغيير كلمة المرور على هذا الجهاز.</div>' : '') +
-    '<div class="note info">التغيير بيسري على الجهاز ده. نسخة العرض الأونلاين ليها كلمة سر مستقلة، ولو عايز تغيّرها فيها قوللي وأنا أظبطها.</div>' +
+    '<div class="note info">يسري التغيير على هذا الجهاز. لنسخة العرض على الإنترنت كلمة سر مستقلة، ولتغييرها أبلغني.</div>' +
   '</div>';
 
   // databases
@@ -3598,7 +3699,7 @@ ACT.userPassSave = function(d){
   pwMake(p).then(function(h){ u.user_password = h; save(); closeModal(); toast('تم تغيير كلمة السر', 'ok'); });
 };
 ACT.userDel = function(d){
-  confirmBox('حذف مستخدم', 'هيتم حذف المستخدم؟', 'حذف', function(){
+  confirmBox('حذف مستخدم', 'يُحذف المستخدم. هل أنت متأكد؟', 'حذف', function(){
     var db = cur();
     db.tables.signup = T('signup').filter(function(x){ return String(x.id) !== String(d.id); });
     save(); render(); toast('تم الحذف', 'ok');
@@ -3700,14 +3801,14 @@ function readSqlFile(e){
       var buf = new Uint8Array(total), off = 0;
       chunks.forEach(function(c){ buf.set(new Uint8Array(c), off); off += c.byteLength; });
       sqliteRead(buf.buffer).then(function(tables){ showImportReport(tables, {}, file.name); })
-        .catch(function(err){ box.innerHTML = '<div class="note">مش قادر أقرا ملف SQLite: ' + esc(err.message) + '</div>'; });
+        .catch(function(err){ box.innerHTML = '<div class="note">تعذّرت قراءة ملف SQLite: ' + esc(err.message) + '</div>'; });
       return;
     }
     try {
       var parsed = parseDump(chunks.join(''));
       showImportReport(parsed.tables, parsed.schemas || {}, file.name);
     } catch(err){
-      box.innerHTML = '<div class="note">مش قادر أقرا الملف: ' + esc(err.message) + '</div>';
+      box.innerHTML = '<div class="note">تعذّرت قراءة الملف: ' + esc(err.message) + '</div>';
     }
   }
   step();
@@ -3715,7 +3816,7 @@ function readSqlFile(e){
 function showImportReport(tables, schemas, fileName){
   var names = Object.keys(tables);
   var rowsN = names.reduce(function(a, k){ return a + (tables[k] || []).length; }, 0);
-  if (!rowsN) { document.getElementById('imp-info').innerHTML = '<div class="note">الملف فاضي أو مش مفهوم</div>'; return; }
+  if (!rowsN) { document.getElementById('imp-info').innerHTML = '<div class="note">الملف فارغ أو غير مفهوم</div>'; return; }
   var used = [], unused = [];
   names.forEach(function(k){ (APP_TABLES.indexOf(k) >= 0 ? used : unused).push(k); });
   var invs = tables.invs || [], ds = tables.daily_sales || [];
@@ -3782,7 +3883,7 @@ ACT.impNew = function(){
 };
 ACT.impReplace = function(){
   var p = S.ui.parsed; if (!p) return;
-  confirmBox('استبدال البيانات', 'هيتم أخذ نسخة احتياطية من بياناتك الحالية، وبعدها استبدالها ببيانات الملف. متأكد؟', 'استبدال', function(){
+  confirmBox('استبدال البيانات', 'تُؤخذ نسخة احتياطية من بياناتك الحالية، ثم تُستبدل ببيانات الملف. هل أنت متأكد؟', 'استبدال', function(){
     var bk = autoBackup();
     var d = cur();
     d.tables = p.tables; d.schemas = p.schemas;
@@ -3801,7 +3902,7 @@ ACT.restoreBackup = function(){
   if (!list.length){
     openModal({
       title: 'النسخ الاحتياطية',
-      body: '<div class="note info">لسه مفيش نسخة تلقائية محفوظة. النسخ التلقائية بتتعمل قبل أي استيراد. ' +
+      body: '<div class="note info">لا توجد نسخة تلقائية محفوظة بعد. تُنشأ النسخ التلقائية قبل أي استيراد. ' +
            'وتقدر تعمل نسخة كاملة (SQL) أو نسخة ملف في أي وقت.</div>',
       actions: '<button class="btn" data-act="modalClose">إغلاق</button>' +
                '<button class="btn" data-act="exportSql">تصدير نسخة كاملة (SQL)</button>' +
@@ -3813,11 +3914,11 @@ ACT.restoreBackup = function(){
     var d = new Date(b.at);
     return '<tr><td>' + (i + 1) + '</td><td>' + esc(d.toLocaleString('ar-EG')) + '</td>' +
       '<td class="c">' + Math.round(b.bytes / 1024) + ' ك.ب</td>' +
-      '<td class="c"><button class="btn sm" data-act="restoreGo" data-key="' + esc(b.key) + '">رجوع للنسخة دي</button></td></tr>';
+      '<td class="c"><button class="btn sm" data-act="restoreGo" data-key="' + esc(b.key) + '">الرجوع إلى هذه النسخة</button></td></tr>';
   }).join('');
   openModal({
     title: 'الرجوع لنسخة احتياطية',
-    body: '<div class="note info">النسخ دي بتتعمل تلقائيًا قبل أي استيراد. الرجوع بيستبدل كل البيانات الحالية.</div>' +
+    body: '<div class="note info">تُنشأ هذه النسخ تلقائيًا قبل أي استيراد، والرجوع يستبدل كل البيانات الحالية.</div>' +
       '<div class="tbl-wrap" style="max-height:260px;overflow:auto"><table><thead><tr><th>#</th><th>التاريخ</th><th>الحجم</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>',
     actions: '<button class="btn" data-act="modalClose">إغلاق</button>'
   });
@@ -3826,7 +3927,7 @@ ACT.restoreGo = function(d){
   var key = d.key;
   function applySnap(snap){
     if (!snap || !snap.dbs) return toast('النسخة تالفة', 'warn');
-    confirmBox('رجوع للنسخة', 'هيتم استبدال البيانات الحالية بالنسخة المختارة. متأكد؟', 'رجوع', function(){
+    confirmBox('رجوع للنسخة', 'تُستبدل البيانات الحالية بالنسخة المختارة. هل أنت متأكد؟', 'رجوع', function(){
       S.dbs = snap.dbs; S.cur = snap.cur; save(); closeModal(); go('pos');
       toast('رجعت للنسخة الاحتياطية', 'ok');
     }, true);
@@ -3834,8 +3935,8 @@ ACT.restoreGo = function(d){
   var raw = null;
   try { raw = localStorage.getItem(key); } catch(e){}
   if (raw){ try { return applySnap(JSON.parse(raw)); } catch(e){} }
-  if (_idb){ idbGet(key).then(function(snap){ applySnap(snap); }).catch(function(){ toast('مش قادر أقرا النسخة', 'warn'); }); return; }
-  toast('النسخة مش موجودة', 'warn');
+  if (_idb){ idbGet(key).then(function(snap){ applySnap(snap); }).catch(function(){ toast('تعذّرت قراءة النسخة', 'warn'); }); return; }
+  toast('النسخة غير موجودة', 'warn');
 };
 
 /* ---- full SQL export (all tables, all columns) ---- */
@@ -3899,7 +4000,7 @@ ACT.pwSave = function(){
   var u = T('signup').filter(function(x){ return String(x.user_name) === String(S.user ? S.user.username : '') })[0];
   if (!u) return toast('مستخدم غير موجود', 'bad');
   if (np.length < 4) return toast('كلمة المرور قصيرة', 'bad');
-  if (np !== np2) return toast('التأكيد مش مطابق', 'bad');
+  if (np !== np2) return toast('التأكيد غير مطابق', 'bad');
   pwVerify(oldP, u.user_password).then(function(ok){
     if (!ok) return toast('كلمة المرور الحالية غلط', 'bad');
     return pwMake(np).then(function(h){
@@ -3913,7 +4014,7 @@ ACT.pwSave = function(){
 
 
 ACT.fsLink = function(){
-  if (!window.showSaveFilePicker) return toast('المتصفح مش بيدعم الخاصية دي', 'bad');
+  if (!window.showSaveFilePicker) return toast('المتصفح لا يدعم هذه الخاصية', 'bad');
   var d = cur();
   window.showSaveFilePicker({
     suggestedName: 'بيانات-' + (d.name || 'المحل') + '.json',
@@ -3946,12 +4047,12 @@ ACT.backupJson = function(){
     a.download = 'نسخة-' + (d.name || 'المحل') + '-' + nowISO() + '.json';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     toast('تم تنزيل النسخة الاحتياطية', 'ok');
-  } catch(e){ toast('مش قادر أنزّل الملف هنا', 'bad'); }
+  } catch(e){ toast('تعذّر تنزيل الملف هنا', 'bad'); }
 };
 ACT.restoreJson = function(){
   openModal({
     title: 'استعادة نسخة احتياطية',
-    body: '<div class="note info">اختَر ملف النسخة الاحتياطية (JSON) اللي نزّلته من البرنامج.</div><input type="file" id="f-json" accept=".json" class="inp" style="padding:8px"><div id="rs-info" style="margin-top:10px"></div>',
+    body: '<div class="note info">اختر ملف النسخة الاحتياطية (JSON) الذي نزّلته من البرنامج.</div><input type="file" id="f-json" accept=".json" class="inp" style="padding:8px"><div id="rs-info" style="margin-top:10px"></div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>'
   });
   document.getElementById('f-json').addEventListener('change', function(e){
@@ -3970,7 +4071,7 @@ ACT.restoreJson = function(){
   });
 };
 ACT.wipeDemo = function(){
-  confirmBox('مسح البيانات التجريبية', 'هيتم مسح كل الفواتير والأصناف من القاعدة الحالية. متأكد؟', 'مسح', function(){
+  confirmBox('مسح البيانات التجريبية', 'تُمسح كل الفواتير والأصناف من القاعدة الحالية. هل أنت متأكد؟', 'مسح', function(){
     var d = cur();
     ['invs','daily_sales','customer_payment','back_sales','back_no','expense','items_purchases','debt','suspesion','barcode'].forEach(function(k){ if (d.tables[k]) d.tables[k] = []; });
     save(); render(); toast('تم المسح', 'ok');
@@ -4022,10 +4123,11 @@ function boot(){
       render();
       if (typeof pwMigrateAll === 'function') pwMigrateAll().then(function(n){ if (n) toast('اتأمّنت ' + n + ' كلمة سر قديمة', 'ok'); });
       if (typeof autoBackupStart === 'function') autoBackupStart();
+      if (typeof integrityStart === 'function') integrityStart();
       if (typeof migrateAll === 'function'){
         var mg = migrateAll();
         if (mg.length && mg.some(function(x){ return !x.ok; })) toast('الترحيل اترجع — في مشكلة', 'bad');
-        else if (mg.length) toast('اتعمل ترحيل للبيانات (' + mg.map(function(x){ return x.from + '→' + x.to; }).join(', ') + ')', 'ok');
+        else if (mg.length) toast('تم ترحيل البيانات (' + mg.map(function(x){ return x.from + '→' + x.to; }).join(', ') + ')', 'ok');
       }
     } else {
       save();
@@ -4043,7 +4145,7 @@ FORMS.login = function(f){
   if (!cand) return toast('اسم المستخدم أو كلمة السر غلط', 'bad');
   pwVerify(p, cand.user_password).then(function(ok){
     if (!ok) return toast('اسم المستخدم أو كلمة السر غلط', 'bad');
-    /* لو الكلمة لسه نص صريح، بنحوّلها هاش بعد أول دخول ناجح */
+    /* إذا كانت الكلمة ما زالت نصًا صريحًا تُحوَّل إلى هاش بعد أول دخول ناجح */
     var after = pwIsHashed(cand.user_password) ? Promise.resolve() :
       pwMake(p).then(function(h){ cand.user_password = h; });
     return after.then(function(){
@@ -4171,7 +4273,7 @@ SCREENS.stats = function(){
       kpi('المشتريات', fmt(t.purchases), 'إجمالي كل المشتريات') +
       kpi('المصروفات', fmt(t.expenses), 'بدون المرتجعات', t.expenses ? 'bad' : '') +
     '</div>' +
-    '<div class="tsub" style="margin:-4px 2px 10px;line-height:1.5">ملاحظة: مصروفات البرنامج القديم كلها مسجّلة «مرتجع بيع»، ومحسوبة في المرتجعات — عشان كده المصروفات هنا 0.</div>';
+    '<div class="tsub" style="margin:-4px 2px 10px;line-height:1.5">ملاحظة: مصروفات البرنامج القديم مسجَّلة كلها «مرتجع بيع» ومحسوبة في المرتجعات — لذلك تظهر المصروفات هنا 0.</div>';
     h += '<div class="card" style="background:linear-gradient(160deg,#0f766e,#115e59);color:#fff;border:0">' +
       '<div class="card-h"><h2 style="color:#fff">صافي الربح</h2><span class="hint" style="color:rgba(255,255,255,.8)">الأرباح − المصروفات</span></div>' +
       '<div style="font-size:30px;font-weight:800;letter-spacing:-.5px">' + fmt(t.net) + ' <span style="font-size:14px;font-weight:600">ج.م</span></div>' +
@@ -4184,7 +4286,7 @@ SCREENS.stats = function(){
     h += '<div class="card"><div class="card-h"><h2>أفضل 10 أصناف مبيعًا</h2></div>' +
       tableHTML([{label:'الصنف'},{label:'الكمية',cls:'num'},{label:'المبيعات',cls:'num'}],
         bySales.map(function(x){ return { cells: ['<b>' + esc(x.name) + '</b>', fmt(x.qty), fmt(x.total)] }; }),
-        {icon:'chart', empty:'لا توجد مبيعات في الفترة دي'}) + '</div>';
+        {icon:'chart', empty:'لا توجد مبيعات في هذه الفترة'}) + '</div>';
     h += '<div class="card"><div class="card-h"><h2>أفضل 10 أصناف ربحًا</h2></div>' +
       tableHTML([{label:'الصنف'},{label:'الكمية',cls:'num'},{label:'الربح',cls:'num'}],
         byProfit.map(function(x){ return { cells: ['<b>' + esc(x.name) + '</b>', fmt(x.qty), fmt(x.profit)] }; }),
@@ -4302,7 +4404,7 @@ ACT.stExport = function(){
     a.download = 'احصائيات-' + p.from + '-الى-' + p.to + '.csv';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     toast('تم تصدير الملف', 'ok');
-  } catch(e){ toast('التصدير مش متاح هنا', 'bad'); }
+  } catch(e){ toast('التصدير غير متاح هنا', 'bad'); }
 };
 
 ;
@@ -4423,7 +4525,7 @@ function unzipEntries(buf){
   for (var i = bytes.length - 22; i >= 0 && i > bytes.length - 66000; i--){
     if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
   }
-  if (eocd < 0) throw new Error('الملف مش ZIP صالح');
+  if (eocd < 0) throw new Error('الملف ليس ملف ZIP صالحًا');
   var count = dv.getUint16(eocd + 10, true), cdOff = dv.getUint32(eocd + 16, true);
   var out = {}, p = cdOff;
   for (var k = 0; k < count; k++){
@@ -4474,7 +4576,7 @@ async function xlsxRead(buf){
   var sheet = await readEntry(zip, 'xl/worksheets/sheet1.xml');
   if (!sheet){
     var names = Object.keys(zip.entries).filter(function(x){ return /^xl\/worksheets\/.*\.xml$/.test(x); });
-    if (!names.length) throw new Error('مفيش شيت في الملف');
+    if (!names.length) throw new Error('لا يوجد شيت في الملف');
     sheet = await readEntry(zip, names[0]);
   }
   var rows = [];
@@ -4514,7 +4616,7 @@ function sqliteRead(buf){
     try {
       var b = new Uint8Array(buf), dv = new DataView(buf);
       var magic = String.fromCharCode.apply(null, b.subarray(0, 15));
-      if (magic !== 'SQLite format 3') throw new Error('الملف مش قاعدة SQLite');
+      if (magic !== 'SQLite format 3') throw new Error('الملف ليس قاعدة SQLite');
       var pageSize = dv.getUint16(16, false);
       if (pageSize === 1) pageSize = 65536;
       var usable = pageSize - b[20];
@@ -4766,7 +4868,7 @@ function sqlmInteriorPage(children, off){
   return buf;
 }
 function sqlmBuildTree(leaves, alloc, pages){
-  /* لو الأوراق أكتر من اللي بتدخل صفحة داخلية واحدة، بنعمل مستوى تاني */
+  /* إذا زادت الأوراق عن سعة صفحة داخلية واحدة، نُنشئ مستوى ثانيًا */
   var level = leaves;
   while (level.length > 1){
     var groups = [], maxCells = 380;
@@ -4928,7 +5030,7 @@ ACT.userSave = function(){
 ACT.userDel = function(d){
   var rows = T('permissions');
   if (rows.length <= 1) return toast('لازم يفضل مستخدم واحد على الأقل', 'warn');
-  confirmBox('مسح مستخدم', 'هيتم مسح المستخدم وصلاحياته. متأكد؟', 'مسح', function(){
+  confirmBox('مسح مستخدم', 'سيُمسح المستخدم وصلاحياته. هل أنت متأكد؟', 'مسح', function(){
     cur().tables.permissions = rows.filter(function(r){ return String(r.id) !== String(d.id); });
     save(); render(); toast('اتمسح', 'ok');
   }, true);
@@ -4937,7 +5039,7 @@ ACT.userEdit = function(d){
   var u = T('permissions').filter(function(r){ return String(r.id) === String(d.id); })[0];
   if (!u) return;
   var me = (S.user && String(S.user.username) === String(u.name));
-  var body = '<div class="note info">المستخدم: <b>' + esc(u.name || '') + '</b>' + (me ? ' · <b>ده حسابك — مش مسموح تعدّل صلاحياتك بنفسك</b>' : '') + '</div>';
+  var body = '<div class="note info">المستخدم: <b>' + esc(u.name || '') + '</b>' + (me ? ' · <b>هذا حسابك — لا يُسمح بتعديل صلاحياتك بنفسك</b>' : '') + '</div>';
   ALL_PERMS.forEach(function(p){
     body += '<label class="chk"><input type="checkbox" data-perm="' + p[0] + '"' + (String(u[p[0]] || '0') === '1' ? ' checked' : '') + '> ' + p[1] + '</label>';
   });
@@ -4950,7 +5052,7 @@ ACT.userEdit = function(d){
 ACT.permSave = function(d){
   var u = T('permissions').filter(function(r){ return String(r.id) === String(d.id); })[0];
   if (!u) return;
-  if (S.user && String(S.user.username) === String(u.name)) return toast('مش مسموح تعدّل صلاحياتك بنفسك', 'warn');
+  if (S.user && String(S.user.username) === String(u.name)) return toast('لا يُسمح بتعديل صلاحياتك بنفسك', 'warn');
   document.querySelectorAll('[data-perm]').forEach(function(el){ u[el.getAttribute('data-perm')] = el.checked ? '1' : '0'; });
   save(); closeModal(); render(); toast('اتحفظت الصلاحيات', 'ok');
 };
@@ -5001,7 +5103,7 @@ ACT.invsetSave = function(){
 };
 ACT.invsetPreview = function(){
   var inv = (T('invs').slice(-1)[0] || {}).invoice;
-  if (!inv) return toast('مفيش فواتير للمعاينة', 'warn');
+  if (!inv) return toast('لا توجد فواتير للمعاينة', 'warn');
   printHTML(receiptHTML(inv));
 };
 
@@ -5011,7 +5113,7 @@ SCREENS.mailset = function(){
   var m = mailCfg(), info = shopInfo();
   var h = pageHead('البريد الإلكتروني', 'إعدادات إرسال الفواتير والتقارير بالبريد');
   h += '<div class="card">' +
-    '<div class="note info">الإرسال الفعلي بيشتغل من نسخة ويندوز (بتستخدم اتصال الجهاز). هنا بتضبط البيانات وتتأكد منها.</div>' +
+    '<div class="note info">الإرسال الفعلي يعمل من نسخة ويندوز (يستخدم اتصال الجهاز). هنا تُضبط البيانات ويُتحقق منها.</div>' +
     '<div class="field"><label><input type="checkbox" data-act="mailField" data-k="on"' + (String(m.on) === '1' ? ' checked' : '') + '> تفعيل إرسال البريد</label></div>' +
     '<div class="grid2">' +
       '<div class="field"><label>سيرفر SMTP</label><input class="inp" data-act="mailField" data-k="host" value="' + esc(m.host || '') + '" placeholder="smtp.gmail.com"></div>' +
@@ -5067,9 +5169,9 @@ function sha256hex(str){
 }
 SCREENS.dev = function(){
   var c = devCfg(), info = shopInfo(), d = devInfo();
-  var h = pageHead('صفحة المطوّر', 'خاصة بـ GAMA SOLUTIONS — مش ظاهرة لأي مستخدم');
+  var h = pageHead('صفحة المطوّر', 'خاصة بـ GAMA SOLUTIONS — غير ظاهرة لأي مستخدم');
   if (!c.hash){
-    h += '<div class="card"><div class="note warn"><b>الصفحة دي خاصة بالمطوّر فقط.</b><br>' +
+    h += '<div class="card"><div class="note warn"><b>هذه الصفحة مخصصة للمطوّر فقط.</b><br>' +
       'أول مرة: حدّد باسوورد المطوّر (بتتخزن مشفّرة SHA-256 ومحدش يقدر يشوفها).<br>' +
       'محدش غيرك المفروض يفتحها — ولا صاحب المحل ولا الكاشير. متشاركهاش مع حد.</div>' +
       '<div class="field"><label>كلمة السر الجديدة</label><input class="inp" type="password" id="dev-p1"></div>' +
@@ -5101,6 +5203,7 @@ SCREENS.dev = function(){
   var rows = T('permissions'), tot = Object.keys(T('item')).length;
   h += '<div class="card"><div class="card-h"><h2>التشخيص</h2></div>' +
     '<div class="list-row"><div class="g"><b>النسخة</b><span>' + VERSION + ' — ' + BUILD_DATE + '</span></div></div>' +
+    '<div class="list-row"><div class="g"><b>إصدار البرنامج والغلاف</b><span>البرنامج ' + VERSION + ' · الغلاف 1.6.0</span></div></div>' +
     '<div class="list-row"><div class="g"><b>التخزين</b><span>' + (S.storage === 'idb' ? 'IndexedDB' : S.storage === 'ls' ? 'localStorage' : 'ذاكرة') + '</span></div></div>' +
     '<div class="list-row"><div class="g"><b>الجداول</b><span>' + Object.keys(cur().tables).length + ' جدول · ' + Object.keys(cur().tables).reduce(function(a, k){ return a + (cur().tables[k] || []).length; }, 0) + ' صف</span></div></div>' +
     '<div class="list-row"><div class="g"><b>المستخدمين</b><span>' + rows.length + '</span></div></div>' +
@@ -5115,9 +5218,16 @@ SCREENS.dev = function(){
       '<button class="btn primary" data-act="backupEnc">نسخة احتياطية مشفّرة</button>' +
       '<button class="btn" data-act="backupRestoreEnc">استعادة نسخة مشفّرة</button>' +
     '</div>' +
+    '<div class="list-row"><div class="g"><b>النسخ التلقائي</b><span>' +
+      (S.ui.bkLast ? 'آخر نسخة: ' + String(S.ui.bkLast).slice(0, 16).replace('T', ' ') : 'لم تُنشأ نسخة بعد') +
+      ' · كل ' + autobkInfo().every + ' ساعة' +
+      (S.ui.bkVerifyOk === true ? ' · اختبار الاستعادة: ناجح (' + fmt(S.ui.bkVerifyRows || 0) + ' صف)' : (S.ui.bkVerifyOk === false ? ' · اختبار الاستعادة: فشل' : '')) +
+      '</span></div></div>' +
+    '<div class="btn-row" style="margin-top:8px"><button class="btn" data-act="bkNow">نسخة احتياطية الآن</button>' +
+      '<button class="btn" data-act="bkVerify">اختبار استعادة</button></div>' +
     '<div class="note info" style="margin-top:10px;line-height:1.6">' +
-      '<b>تحديث من ملف:</b> نزّل ملف التثبيت <b>Shop-Setup-x.y.z.exe</b> من صفحة الإصدارات بالمتصفح، وبعدها اختاره من هنا. ' +
-      'ده الطريق المضمون — التنزيل من جوه البرنامج ممكن يعلق على 0% على بعض الأجهزة.' +
+      '<b>تحديث من ملف:</b> نزّل ملف التثبيت <b>Shop-Setup-x.y.z.exe</b> من صفحة الإصدارات بالمتصفح، ثم اختره من هنا. ' +
+      'هذا هو المسار المضمون — التنزيل من داخل البرنامج قد يتوقف عند 0% على بعض الأجهزة.' +
     '</div></div>';
 
   h += '<div class="card"><div class="card-h"><h2>أمان</h2></div>' +
@@ -5128,7 +5238,7 @@ SCREENS.dev = function(){
 ACT.devSetPass = function(){
   var p1 = (document.getElementById('dev-p1').value || ''), p2 = (document.getElementById('dev-p2').value || '');
   if (p1.length < 4) return toast('كلمة السر قصيرة (4 حروف على الأقل)', 'warn');
-  if (p1 !== p2) return toast('كلمتين السر مش متطابقتين', 'warn');
+  if (p1 !== p2) return toast('كلمتا السر غير متطابقتين', 'warn');
   sha256hex(p1).then(function(hash){
     var c = devCfg(); c.hash = hash; c.unlocked = true; save(); render(); toast('اتحددت كلمة سر المطوّر', 'ok');
   });
@@ -5186,7 +5296,7 @@ function askPass(title, msg, cb){
 }
 ACT.backupEnc = function(){
   var d = cur();
-  askPass('نسخة احتياطية مشفّرة', 'اكتب كلمة سر للنسخة. من غيرها مفيش طريقة تفتح الملف — احفظها في مكان آمن.', function(pass){
+  askPass('نسخة احتياطية مشفّرة', 'اكتب كلمة سر للنسخة. بدونها لا توجد طريقة لفتح الملف — احفظها في مكان آمن.', function(pass){
     var payload = { app: 'awg-shop', version: VERSION, schema: SCHEMA_VERSION, name: d.name,
       tables: d.tables, schemas: d.schemas, saved_at: new Date().toISOString() };
     backupEncrypt(payload, pass).then(function(txt){
@@ -5199,7 +5309,7 @@ ACT.backupEnc = function(){
       auditAdd('نسخة احتياطية مشفّرة', 'backup', d.name, '', fmt(Object.keys(d.tables).length) + ' جدول', '');
       save();
       toast('اتعملت النسخة المشفّرة (' + Math.round(txt.length / 1024) + ' كيلو)', 'ok');
-    }).catch(function(e){ toast('مش قادر أعمل النسخة: ' + e.message, 'bad'); });
+    }).catch(function(e){ toast('تعذّر إنشاء النسخة: ' + e.message, 'bad'); });
   });
 };
 ACT.backupRestoreEnc = function(){
@@ -5210,7 +5320,7 @@ ACT.backupRestoreEnc = function(){
     if (!f) return;
     var rd = new FileReader();
     rd.onload = function(){
-      askPass('استعادة نسخة مشفّرة', 'اكتب كلمة سر النسخة اللي هتسترجعها.', function(pass){
+      askPass('استعادة نسخة مشفّرة', 'اكتب كلمة سر النسخة المراد استعادتها.', function(pass){
         backupDecrypt(String(rd.result), pass).then(function(obj){
           var d = cur();
           var before = JSON.stringify({ tables: d.tables, schemas: d.schemas });
@@ -5242,7 +5352,7 @@ ACT.mirrorExport = function(){
   var t0 = Date.now();
   var bytes;
   try { bytes = sqliteBuild(d.tables, d.schemas); }
-  catch(e){ return toast('مش قادر أبني ملف SQLite: ' + e.message, 'bad'); }
+  catch(e){ return toast('تعذّر إنشاء ملف SQLite: ' + e.message, 'bad'); }
   var ms = Date.now() - t0;
   var counts = {};
   Object.keys(d.tables).forEach(function(k){ counts[k] = (d.tables[k] || []).length; });
@@ -5253,7 +5363,7 @@ ACT.mirrorExport = function(){
   a.href = url; a.download = 'نسخة-البيانات-' + nowISO() + '.db';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
-  /* تحقق داخلي: نقرأ الملف اللي بنيناه وبنقارن عدد الصفوف */
+  /* تحقق داخلي: نقرأ الملف الذي أنشأناه ونقارن عدد الصفوف */
   var buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   sqliteRead(buf).then(function(read){
     var bad = [];
@@ -5305,8 +5415,8 @@ function autoBackupNow(manual){
       S.ui.bkFails = 0;
       return pruneAutoBackups().then(function(){
         save();
-        if (manual) toast('اتعملت نسخة احتياطية (' + fmt(Math.round(txt.length / 1024)) + ' كيلو)', 'ok');
-        return { ok: true, bytes: txt.length };
+        if (manual) toast('تم إنشاء نسخة احتياطية (' + fmt(Math.round(txt.length / 1024)) + ' كيلو)', 'ok');
+        return autoBackupVerify().then(function(v){ return { ok: true, bytes: txt.length, verify: v }; });
       });
     });
   }).catch(function(e){
@@ -5316,10 +5426,40 @@ function autoBackupNow(manual){
     return { ok: false, error: e && e.message };
   });
 }
+function autoBackupVerify(){
+  /* اختبار استعادة دوري: نفكّ أحدث نسخة تلقائية ونشغّل الفحص الذاتي عليها */
+  if (!_idb) return Promise.resolve(null);
+  return idbKeys().then(function(keys){
+    var bk = (keys || []).filter(function(k){ return /^autobk-\d+$/.test(String(k)); }).sort();
+    if (!bk.length) return null;
+    var newest = bk[bk.length - 1];
+    return idbGet(newest).then(function(txt){
+      return autobkPassphrase().then(function(pass){ return backupDecrypt(txt, pass); });
+    }).then(function(obj){
+      var keep = S.cur;
+      S.dbs['__verify'] = { id: '__verify', name: 'تحقق', tables: obj.tables || {}, schemas: obj.schemas || {}, schema: obj.schema || SCHEMA_VERSION };
+      S.cur = '__verify';
+      var chk;
+      try { chk = selfCheck(); } catch(e){ chk = { diffs: 999, rows: 0 }; }
+      S.cur = keep;
+      delete S.dbs['__verify'];
+      S.ui.bkVerifiedAt = new Date().toISOString();
+      S.ui.bkVerifyOk = chk.diffs === 0;
+      S.ui.bkVerifyRows = chk.rows;
+      save();
+      if (!S.ui.bkVerifyOk) toast('اختبار الاستعادة فشل — النسخة التلقائية فيها ' + chk.diffs + ' فرق', 'bad');
+      return { ok: S.ui.bkVerifyOk, diffs: chk.diffs, rows: chk.rows };
+    });
+  }).catch(function(e){
+    S.ui.bkVerifyOk = false; save();
+    toast('تعذّر اختبار الاستعادة: ' + (e && e.message ? e.message : e), 'bad');
+    return { ok: false, error: e && e.message };
+  });
+}
 function pruneAutoBackups(){
   if (!_idb) return Promise.resolve();
   return idbKeys().then(function(keys){
-    var bk = (keys || []).filter(function(k){ return String(k).indexOf('autobk-') === 0; }).sort();
+    var bk = (keys || []).filter(function(k){ return /^autobk-\d+$/.test(String(k)); }).sort();
     var drop = bk.slice(0, Math.max(0, bk.length - 7));
     return Promise.all(drop.map(function(k){ return idbDel(k).catch(function(){}); }));
   }).catch(function(){});
@@ -5335,6 +5475,14 @@ function autoBackupStart(){
   setTimeout(function(){ autoBackupTick(); }, 8000);
   setInterval(function(){ autoBackupTick(); }, 30 * 60 * 1000);
 }
+
+ACT.bkNow = function(){ autoBackupNow(true).then(function(r){ render(); }); };
+ACT.bkVerify = function(){
+  autoBackupVerify().then(function(v){
+    render();
+    if (v && v.ok) toast('اختبار الاستعادة ناجح — ' + fmt(v.rows) + ' صف بصفر فروق', 'ok');
+  });
+};
 
 ;
 /* ============================================================
@@ -5355,8 +5503,8 @@ ROUTES.auditlog = { title: 'سجل التدقيق', ico: 'lock', perm: 'admin' }
 ROUTES.dups = { title: 'تقرير التكرارات', ico: 'tag', perm: 'admin' };
 ROUTES.alerts = { title: 'التنبيهات', ico: 'inbox', perm: 'home' };
 
-/* ترتيب التبويبات: مصدر واحد. AWG_TABS_REVERSED=true يعني الرئيسية أقصى الشمال،
-   false يعني الرئيسية أقصى اليمين — يتغيّر بسطر واحد لما محمد يأكد. */
+/* ترتيب التبويبات: مصدر واحد. AWG_TABS_REVERSED=true تعني أن الرئيسية في أقصى اليسار،
+   وfalse تعني أنها في أقصى اليمين — يُغيَّر بسطر واحد عند تأكيد محمد. */
 var AWG_TABS_REVERSED = false;
 var AWG_TABS = ['pos','items','expenses','daily','stock','invoices','stats','customers','held','withdrawn'];
 
@@ -5668,14 +5816,14 @@ ACT.awgMenu = function(d){
 };
 ACT.awgPrintBarcode = function(){
   var a = awgState();
-  if (!a.selItem) return toast('علّم صنف من القائمة الأول (كليك عليه)', 'warn');
+  if (!a.selItem) return toast('اختر صنفًا من القائمة أولًا', 'warn');
   var it = findItem(a.selItem);
-  if (!it) return toast('الصنف المعلّم مش موجود', 'warn');
+  if (!it) return toast('الصنف المحدد غير موجود', 'warn');
   printLabels([String(it.id)], 1);
 };
 ACT.awgSaveItems = function(){
   var rows = awgItems();
-  if (!rows.length) return toast('مفيش أصناف للحفظ', 'warn');
+  if (!rows.length) return toast('لا توجد أصناف للحفظ', 'warn');
   var data = [['الكود', 'اسم الصنف', 'السعر', 'العدد']];
   rows.forEach(function(it){
     data.push([String(it.code || ''), String(it.name || ''), n(it.itemSellPrice), n(it.count)]);
@@ -5750,7 +5898,7 @@ ACT.importExcel = function(kind){
           actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
                    '<button class="btn primary" data-act="impExcelGo">استيراد ' + data.length + ' صنف</button>'
         });
-      }).catch(function(e){ toast('مش قادر أقرا الملف: ' + (e && e.message || e), 'warn'); });
+      }).catch(function(e){ toast('تعذّرت قراءة الملف: ' + (e && e.message || e), 'warn'); });
     };
     fr.readAsArrayBuffer(f);
   };
@@ -5827,16 +5975,33 @@ ACT.awgSlider = function(d, el){
 };
 
 /* ---------- الحركة اليومية + تقفيلة اليوم ---------- */
+var _dayCache = {};
+var _dayIdx = { ver: -1, days: {} };
+function dayIndex(){
+  var ver = window.__DATA_VER || 0;
+  if (_dayIdx.ver === ver) return _dayIdx.days;
+  var days = {};
+  function bucket(d){
+    if (!days[d]) days[d] = { heads: {}, lines: [], returns: 0, expenses: 0, collected: 0, debt: 0, debtRows: 0, cancelled: 0 };
+    return days[d];
+  }
+  T('invs').forEach(function(r){ var d = normDay(r.invoice_date); if (!d) return; bucket(d).heads[String(r.invoice)] = r; });
+  T('daily_sales').forEach(function(r){ var d = normDay(r.date); if (!d) return; bucket(d).lines.push(r); });
+  T('back_sales').forEach(function(r){ var d = normDay(r.back_date); if (!d) return; bucket(d).returns += n(r.total); });
+  T('expense').forEach(function(r){ var d = normDay(r.date); if (!d) return; bucket(d).expenses += n(r.price); });
+  T('customer_payment').forEach(function(r){ var d = normDay(r.pay_date || r.date); if (!d) return; bucket(d).collected += payAmt(r); });
+  T('debt').forEach(function(r){ var d = normDay(r.date); if (!d) return; var b = bucket(d); b.debt += n(r.remain); b.debtRows++; });
+  T('withdrawn').forEach(function(r){ var d = normDay(r.date); if (!d) return; if (/فاتورة/.test(String(r.kind || ''))) bucket(d).cancelled++; });
+  _dayIdx = { ver: ver, days: days };
+  return days;
+}
 function dayStats(day){
   day = normDay(day) || nowISO();
-  var heads = {}, linesBy = {}, lines = [];
-  T('invs').forEach(function(r){ if (normDay(r.invoice_date) === day) heads[String(r.invoice)] = r; });
-  T('daily_sales').forEach(function(r){
-    if (normDay(r.date) !== day) return;
-    lines.push(r);
-    var k = String(r.invoice);
-    (linesBy[k] = linesBy[k] || []).push(r);
-  });
+  var ck = day + '#' + (window.__DATA_VER || 0);
+  if (_dayCache[ck]) return _dayCache[ck];
+  var idx = dayIndex()[day] || { heads: {}, lines: [], returns: 0, expenses: 0, collected: 0, debt: 0, debtRows: 0, cancelled: 0 };
+  var heads = idx.heads, lines = idx.lines, linesBy = {};
+  lines.forEach(function(l){ var k = String(l.invoice); (linesBy[k] = linesBy[k] || []).push(l); });
   var keys = {};
   Object.keys(heads).forEach(function(k){ keys[k] = 1; });
   Object.keys(linesBy).forEach(function(k){ keys[k] = 1; });
@@ -5855,14 +6020,10 @@ function dayStats(day){
   });
   var items = 0;
   lines.forEach(function(l){ items += n(l.count); });
-  var returns = 0, expenses = 0, collected = 0, remain = 0, debtRows = 0, cancelled = 0;
-  T('back_sales').forEach(function(r){ if (normDay(r.back_date) === day) returns += n(r.total); });
-  T('expense').forEach(function(r){ if (normDay(r.date) === day) expenses += n(r.price); });
-  T('customer_payment').forEach(function(r){ if (normDay(r.pay_date || r.date) === day) collected += payAmt(r); });
-  T('debt').forEach(function(r){ if (normDay(r.date) === day){ debtRows++; remain += n(r.remain); } });
-  T('withdrawn').forEach(function(r){ if (normDay(r.date) === day && /فاتورة/.test(String(r.kind || ''))) cancelled++; });
+  var returns = idx.returns, expenses = idx.expenses, collected = idx.collected;
+  var remain = idx.debt, debtRows = idx.debtRows, cancelled = idx.cancelled;
   if (!debtRows && credit > 0) remain = credit;
-  return {
+  var out = {
     day: day,
     invoices: Object.keys(keys).length,
     lines: lines.length,
@@ -5872,6 +6033,9 @@ function dayStats(day){
     collected: round2(collected), cancelled: cancelled,
     net: round2(total - returns - expenses)
   };
+  _dayCache = {};                 /* بنحتفظ بنتيجة اليوم الحالي بس */
+  _dayCache[ck] = out;
+  return out;
 }
 function closingOf(day){
   var rows = T('closing');
@@ -5904,7 +6068,7 @@ SCREENS.daily = function(){
     kpi('المدفوع كاش', fmt(st.cash), 'فواتير نقدية', 'ok') +
     kpi('شبكة', fmt(st.card), 'فيزا / محفظة', '') +
     kpi('الآجل', fmt(st.credit), 'فواتير على الحساب', st.credit ? 'warn' : '') +
-    kpi('المتبقي على العملاء', fmt(st.remain), 'لسه ما اتحصّلش', st.remain ? 'bad' : '') +
+    kpi('المتبقي على العملاء', fmt(st.remain), 'لم يُحصَّل بعد', st.remain ? 'bad' : '') +
     kpi('عدد الأصناف المباعة', fmt(st.items), 'قطعة') +
     kpi('فواتير ملغية', fmt(st.cancelled), 'من سجل المحذوف', st.cancelled ? 'bad' : '') +
     '</div>';
@@ -5914,8 +6078,8 @@ SCREENS.daily = function(){
   h += '<div class="card"><div class="card-h"><h2>تقفيلة اليوم</h2><div class="spacer"></div>' +
     (cl ? '<span class="pill ok">مقفلة</span>' : '<span class="pill warn">مفتوحة</span>') + '</div>';
   if (!cl){
-    h += '<div class="tsub" style="line-height:1.6">اليوم ده لسه مفتوح. لما تعمل «تقفيلة اليوم» البرنامج بيثبّت أرقام اليوم زي ما هي، ' +
-      'وبتقدر ترجع تشوفها في أي وقت من القايمة اللي تحت.</div>';
+    h += '<div class="tsub" style="line-height:1.6">هذا اليوم ما زال مفتوحًا. عند تنفيذ «تقفيلة اليوم» يثبّت البرنامج أرقام اليوم كما هي، ' +
+      'ويمكن الرجوع إليها في أي وقت من القائمة أدناه.</div>';
   } else {
     h += '<div class="grid2" style="margin-bottom:8px">' +
       '<div class="list-row"><div class="g"><b>إجمالي مقفول</b><span>' + fmtDate(cl.day) + '</span></div><b>' + fmt(cl.total) + ' ج.م</b></div>' +
@@ -5926,8 +6090,8 @@ SCREENS.daily = function(){
       (cl.cashDiff != null ? ' · فرق الدرج ' + fmt(cl.cashDiff) + (cl.cashWhy ? ' (' + esc(cl.cashWhy) + ')' : '') : '') +
       ' · مقفلة ' + esc(String(cl.at || '').replace('T', ' ').slice(0, 16)) + (cl.user ? ' · ' + esc(cl.user) : '') + '</div>';
     if (Math.abs(diff) >= 0.01)
-      h += '<div class="note warn" style="margin-top:8px">فيه فرق بعد التقفيلة: <b>' + fmt(diff) + ' ج.م</b> — أرقام اليوم اتغيّرت بعد ما اتقفلت. ' +
-        'دوس «تقفيلة اليوم» تاني لو عايز تحدّثها.</div>';
+      h += '<div class="note warn" style="margin-top:8px">يوجد فرق بعد التقفيلة: <b>' + fmt(diff) + ' ج.م</b> — تغيّرت أرقام اليوم بعد إقفالها. ' +
+        'اضغط «تقفيلة اليوم» مرة أخرى لتحديثها.</div>';
   }
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
     '<button class="btn primary sm" data-act="dayClose">' + (cl ? 'تحديث التقفيلة' : 'تقفيلة اليوم') + '</button>' +
@@ -5937,12 +6101,12 @@ SCREENS.daily = function(){
   /* آخر التقفيلات */
   var closings = T('closing').slice().sort(function(a, b){ return String(b.day) > String(a.day) ? 1 : -1; }).slice(0, 14);
   h += '<div class="card"><div class="card-h"><h2>آخر التقفيلات</h2><div class="spacer"></div>' +
-    '<span class="hint">دوس على أي يوم تشوف تقفيلته</span></div>';
+    '<span class="hint">اضغط على أي يوم لعرض تقفيلته</span></div>';
   h += tableHTML([{label:'التاريخ'},{label:'اليوم'},{label:'فواتير',cls:'num'},{label:'الإجمالي',cls:'num'},{label:'كاش',cls:'num'},{label:'آجل',cls:'num'},{label:'الصافي',cls:'num'}],
     closings.map(function(c){
       return { attrs: ' class="rowlink" data-act="dayOpen" data-day="' + esc(c.day) + '"',
         cells: [ fmtDate(c.day), dayName(c.day), fmt(c.invoices), '<b>' + fmt(c.total) + '</b>', fmt(c.cash), fmt(c.credit), fmt(c.net) ] };
-    }), { icon:'receipt', empty:'لسه مفيش تقفيلات — اعمل أول تقفيلة من فوق' });
+    }), { icon:'receipt', empty:'لا توجد تقفيلات بعد — نفّذ أول تقفيلة من الأعلى' });
   h += '</div>';
   return h;
 };
@@ -5989,9 +6153,9 @@ ACT.dayClose = function(){
           '<input class="inp" id="dr-card" inputmode="decimal" value="' + esc(prev && prev.cardCounted != null ? prev.cardCounted : String(st.card)) + '"></div>' +
         '<div class="field"><label>فرق الشبكة</label><div class="inp" id="dr-cdiff" style="background:#f8fafc">0</div></div>' +
       '</div>' +
-      '<div class="field" style="margin-top:10px"><label>سبب العجز / الزيادة (لو فيه فرق)</label>' +
+      '<div class="field" style="margin-top:10px"><label>سبب العجز أو الزيادة (عند وجود فرق)</label>' +
         '<input class="inp" id="dr-why" value="' + esc(prev && prev.cashWhy ? prev.cashWhy : '') + '" placeholder="مثال: باقي عميل، فرق عدّ"></div>' +
-      (prev ? '<div class="note warn" style="margin-top:10px">فيه تقفيلة قديمة (' + fmt(prev.total) + ') — هتتحدّث بالأرقام الحالية.</div>' : ''),
+      (prev ? '<div class="note warn" style="margin-top:10px">توجد تقفيلة سابقة (' + fmt(prev.total) + ') — ستُحدَّث بالأرقام الحالية.</div>' : ''),
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
       '<button class="btn primary" data-act="dayCloseOk">' + (prev ? 'تحديث التقفيلة' : 'قفل اليوم') + '</button>'
   });
@@ -6066,9 +6230,9 @@ ACT.dayPrint = function(){
 /* ---------- مسحوب النظام ---------- */
 SCREENS.withdrawn = function(){
   var rows = (T('withdrawn') || []).slice().reverse();
-  var h = pageHead(ROUTES.withdrawn.title, 'أي فاتورة أو صنف بيتشال من النظام بيتسجل هنا — مفيش حذف نهائي');
+  var h = pageHead(ROUTES.withdrawn.title, 'أي فاتورة أو صنف يُحذف من النظام يُسجَّل هنا — لا يوجد حذف نهائي');
   if (!rows.length){
-    h += '<div class="awg-box" style="padding:0">' + emptyBox('trash', 'مفيش أي حاجة مسحوبة من النظام. أي إلغاء بيسجّل صاحبه وسببه وبيظهر هنا.') + '</div>';
+    h += '<div class="awg-box" style="padding:0">' + emptyBox('trash', 'لا توجد أي عناصر محذوفة من النظام. كل إلغاء يُسجَّل صاحبه وسببه ويظهر هنا.') + '</div>';
   } else {
     h += '<div class="awg-box" style="padding:0">' + tableHTML([{label:'التاريخ'},{label:'النوع'},{label:'المرجع'},{label:'السبب'},{label:'المستخدم'}],
       rows.map(function(r){ return { cells: [ fmtDate(r.date), esc(r.kind || ''), esc(r.ref || ''), esc(r.reason || ''), esc(r.user || '') ] }; })) + '</div>';
@@ -6130,13 +6294,13 @@ SCREENS.dups = function(){
   var items = groups.reduce(function(a, g){ return a + g.items.length; }, 0);
   var kept = (T('dup_keep') || []).length;
   var h = pageHead('تقرير التكرارات', 'كل كود شايله أكتر من صنف — قرار لكل واحد من غير ما تتغيّر أي فاتورة قديمة',
-    '<button class="btn sm" data-act="dupsToggle">' + (showKept ? 'إخفاء اللي اتقرر فيه' : 'عرض اللي اتقرر فيه') + '</button>');
+    '<button class="btn sm" data-act="dupsToggle">' + (showKept ? 'إخفاء ما تم البت فيه' : 'عرض ما تم البت فيه') + '</button>');
   h += '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
     kpi('أكواد مكررة', fmt(groups.length), 'محتاجة قرار', groups.length ? 'warn' : 'ok') +
     kpi('أصناف متأثرة', fmt(items), 'شايلة نفس الكود') +
-    kpi('قرارات محفوظة', fmt(kept), 'اتسابت زي ما هي') + '</div>';
+    kpi('قرارات محفوظة', fmt(kept), 'تُركت كما هي') + '</div>';
   if (!groups.length){
-    h += '<div class="card">' + emptyBox('check', 'مفيش أكواد مكررة محتاجة قرار') + '</div>';
+    h += '<div class="card">' + emptyBox('check', 'لا توجد أكواد مكررة تحتاج قرارًا') + '</div>';
     return h;
   }
   groups.slice(0, 80).forEach(function(g, gi){
@@ -6150,13 +6314,13 @@ SCREENS.dups = function(){
           '<td data-l="الكمية" class="num">' + fmt(it.count) + '</td>' +
           '<td data-l="سعر البيع" class="num">' + fmt(it.itemSellPrice) + '</td>' +
           '<td data-l="القرار">' +
-            (isTarget ? '<span class="tsub">بيتجمّع فيه الباقي</span>' :
+            (isTarget ? '<span class="tsub">تُجمَّع فيه بقية الأصناف</span>' :
               '<button class="btn sm" data-act="dupMerge" data-from="' + esc(it.id) + '" data-to="' + esc(target.id) + '" title="دمج في: ' + esc(target.name) + '">دمج</button> ') +
             '<button class="btn sm ghost" data-act="dupCode" data-id="' + esc(it.id) + '">تعديل الكود</button>' +
           '</td></tr>';
       }).join('') +
       '</tbody></table></div>' +
-      '<div style="margin-top:8px"><button class="btn sm ghost" data-act="dupKeep" data-key="' + esc(g.key) + '">سيبها زي ما هي</button></div>' +
+      '<div style="margin-top:8px"><button class="btn sm ghost" data-act="dupKeep" data-key="' + esc(g.key) + '">تركها كما هي</button></div>' +
       '</div>';
   });
   if (groups.length > 80) h += '<div class="tsub" style="margin-top:6px">بيتعرض أول ٨٠ كود من ' + fmt(groups.length) + '.</div>';
@@ -6169,7 +6333,7 @@ ACT.dupKeep = function(d){
   if (!exists){
     opWrite('قرار تكرار', function(){
       txPush('dup_keep', { id: uid('dup_keep'), code: d.key, at: nowISO(), user: auditUser() });
-      auditAdd('تكرار: سيبها', 'item_code', d.key, '', 'اتسابت زي ما هي', '');
+      auditAdd('تكرار: تُركَت كما هي', 'item_code', d.key, '', 'تُركت كما هي', '');
       return 1;
     });
   }
@@ -6177,9 +6341,9 @@ ACT.dupKeep = function(d){
 };
 ACT.dupMerge = function(d){
   var from = findItem(d.from), to = findItem(d.to);
-  if (!from || !to) return toast('الصنف مش موجود', 'bad');
+  if (!from || !to) return toast('الصنف غير موجود', 'bad');
   confirmBox('دمج صنفين', 'هتتجمع كمية <b>' + esc(from.name) + '</b> (' + fmt(from.count) + ') في <b>' + esc(to.name) + '</b> (' + fmt(to.count) + '). ' +
-    'الفواتير القديمة مش هتتغير — الصنف بيتحوّل لاسم بديل بكود خاص.', 'دمج', function(){
+    'لا تتغير الفواتير القديمة — يُحوَّل الصنف إلى اسم بديل بكود خاص.', 'دمج', function(){
       var ok = opWrite('دمج أصناف', function(){
         var qty = n(from.count);
         txSet(to, 'count', s(round2(n(to.count) + qty)));
@@ -6199,7 +6363,7 @@ ACT.dupCode = function(d){
   openModal({
     title: 'تعديل كود: ' + it.name,
     body: '<div class="field"><label>الكود الجديد</label><input class="inp" id="dup-new" data-autofocus value="' + esc(it.code) + '"></div>' +
-      '<div class="note info">الكود القديم هيتسجل في سجل التدقيق، والفواتير القديمة مش بتتأثر.</div>',
+      '<div class="note info">يُسجَّل الكود القديم في سجل التدقيق، ولا تتأثر الفواتير القديمة.</div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="dupCodeSave" data-id="' + esc(it.id) + '">حفظ</button>'
   });
 };
@@ -6223,19 +6387,19 @@ SCREENS.selfcheck = function(){
   var t0 = Date.now();
   var r = selfCheck();
   var ms = Date.now() - t0;
-  var h = pageHead('الفحص الذاتي', 'بيجمع الجداول ويقارنها بالأرقام اللي في الشاشات — أي فرق بيظهر هنا',
+  var h = pageHead('الفحص الذاتي', 'يجمع الجداول ويقارنها بالأرقام المعروضة في الشاشات — أي فرق يظهر هنا',
     '<button class="btn primary sm" data-act="runCheck">إعادة الفحص</button>');
   h += '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
     kpi('عمليات برنامج المحل', r.diffs === 0 ? 'صفر فروق' : fmt(r.diffs) + ' فرق', r.checks.length + ' فحص', r.diffs === 0 ? 'ok' : 'bad') +
     kpi('صفوف مفحوصة', fmt(r.rows), 'في كل الجداول') +
-    kpi('زمن الفحص', fmt(ms) + ' مللي', 'على الجهاز ده') +
+    kpi('زمن الفحص', fmt(ms) + ' مللي', 'على هذا الجهاز') +
     '</div>';
   h += '<div class="card"><div class="card-h"><h2>عمليات برنامج المحل</h2><div class="spacer"></div>' +
     '<span class="hint">أي عملية بيع أو مرتجع أو شراء من البرنامج لازم تطلع صفر فروق</span></div>' +
     tableHTML([{label:'الفحص'},{label:'صفوف',cls:'num'},{label:'فروق',cls:'num'},{label:'ملاحظة'}],
       r.checks.map(function(c){
         return { cells: [ '<b>' + esc(c.name) + '</b>', fmt(c.rows), c.diffs ? '<b style="color:#c62828">' + fmt(c.diffs) + '</b>' : '<span class="pill ok">0</span>', esc(c.note || '') ] };
-      }), { icon:'check', empty:'مفيش حاجة تتفحص' }) + '</div>';
+      }), { icon:'check', empty:'لا توجد بيانات للفحص' }) + '</div>';
 
   var withSample = r.checks.filter(function(c){ return c.sample && c.sample.length; });
   if (withSample.length){
@@ -6249,11 +6413,11 @@ SCREENS.selfcheck = function(){
   }
 
   h += '<div class="card"><div class="card-h"><h2>ملاحظات بيانات البرنامج القديم</h2><div class="spacer"></div>' +
-    '<span class="hint">مش أخطاء في البرنامج — بيانات مستوردة محتاجة مراجعة</span></div>' +
+    '<span class="hint">ليست أخطاء في البرنامج — بيانات مستوردة تحتاج مراجعة</span></div>' +
     tableHTML([{label:'الملاحظة'},{label:'صفوف',cls:'num'},{label:'عدد',cls:'num'},{label:'تفصيل'}],
       r.legacy.map(function(c){
         return { cells: [ '<b>' + esc(c.name) + '</b>', fmt(c.rows), c.count ? '<b style="color:#b45309">' + fmt(c.count) + '</b>' : '<span class="pill ok">0</span>', esc(c.note || '') ] };
-      }), { icon:'inbox', empty:'مفيش ملاحظات' }) + '</div>';
+      }), { icon:'inbox', empty:'لا توجد ملاحظات' }) + '</div>';
   var legSamples = r.legacy.filter(function(c){ return c.sample && c.sample.length; });
   if (legSamples.length){
     h += '<div class="card"><div class="card-h"><h2>نماذج من الملاحظات</h2></div>';
@@ -6266,7 +6430,7 @@ SCREENS.selfcheck = function(){
   }
   return h;
 };
-ACT.runCheck = function(){ S.ui.checkAt = Date.now(); render(); toast('اتعمل الفحص', 'ok'); };
+ACT.runCheck = function(){ S.ui.checkAt = Date.now(); render(); toast('تم إجراء الفحص', 'ok'); };
 
 /* ---------- سجل التدقيق ---------- */
 SCREENS.auditlog = function(){
@@ -6276,7 +6440,7 @@ SCREENS.auditlog = function(){
     '<button class="btn sm" data-act="auditVerifyNow">تحقق من السلسلة</button>' +
     '<button class="btn sm" data-act="auditExport">تصدير CSV</button>');
   h += '<div class="kpis" style="grid-template-columns:repeat(2,1fr)">' +
-    kpi('حالة السلسلة', v.ok ? 'سليمة' : 'فيها ' + v.broken.length + ' قيد مكسور', v.ok ? 'كل قيد مربوط باللي قبله' : 'أول قيد مكسور: ' + (v.broken[0] || {}).ts, v.ok ? 'ok' : 'bad') +
+    kpi('حالة السلسلة', v.ok ? 'سليمة' : 'يوجد ' + v.broken.length + ' قيد مكسور', v.ok ? 'كل قيد مرتبط بالسابق له' : 'أول قيد مكسور: ' + (v.broken[0] || {}).ts, v.ok ? 'ok' : 'bad') +
     kpi('عدد القيود', fmt(rows.length), 'ما بيتحذفوش من الواجهة') + '</div>';
   var trs = rows.slice(0, 400).map(function(r){
     return { cells: [
@@ -6289,7 +6453,7 @@ SCREENS.auditlog = function(){
       esc(r.user || '')
     ] };
   });
-  h += '<div class="card">' + tableHTML([{label:'الوقت'},{label:'العملية'},{label:'المرجع'},{label:'قبل'},{label:'بعد'},{label:'السبب'},{label:'المستخدم'}], trs, {icon:'lock', empty:'مفيش قيود لسه'}) + '</div>';
+  h += '<div class="card">' + tableHTML([{label:'الوقت'},{label:'العملية'},{label:'المرجع'},{label:'قبل'},{label:'بعد'},{label:'السبب'},{label:'المستخدم'}], trs, {icon:'lock', empty:'لا توجد قيود بعد'}) + '</div>';
   if (rows.length > 400) h += '<div class="tsub" style="margin-top:6px">بيتعرض آخر ٤٠٠ قيد من ' + fmt(rows.length) + '.</div>';
   return h;
 };
@@ -6299,7 +6463,7 @@ ACT.auditVerifyNow = function(){
 };
 ACT.auditExport = function(){
   var rows = T('audit');
-  if (!rows.length) return toast('مفيش قيود', 'warn');
+  if (!rows.length) return toast('لا توجد قيود', 'warn');
   var head = ['الوقت', 'المستخدم', 'العملية', 'النوع', 'المرجع', 'قبل', 'بعد', 'السبب', 'هاش', 'السابق'];
   var data = [head].concat(rows.map(function(r){
     return [r.ts, r.user, r.action, r.entity, r.ref, r.before, r.after, r.reason, r.hash, r.prev];
@@ -6325,7 +6489,7 @@ ACT.stockTransfer = function(d){
         '<div class="field"><label>الكمية المنقولة</label><input class="inp" id="tr-qty" inputmode="decimal" data-autofocus value="' + esc(String(n(it.count))) + '"></div>' +
         '<div class="field"><label>إلى مخزن</label><input class="inp" id="tr-to" value="' + esc(S.ui.lastStock || 'المخزن') + '"></div>' +
       '</div>' +
-      '<div class="note info">البرنامج بيتابع مخزن واحد لكل صنف. لو نقلت الكمية كلها بيتغيّر مخزن الصنف، ولو نقلت جزء بس بيتسجل النقل ومخزن الصنف بيفضل زي ما هو.</div>',
+      '<div class="note info">يتابع البرنامج مخزنًا واحدًا لكل صنف. عند نقل الكمية كاملة يتغيّر مخزن الصنف، وعند نقل جزء فقط يُسجَّل النقل ويبقى مخزن الصنف كما هو.</div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
       '<button class="btn primary" data-act="stockTransferOk" data-id="' + esc(it.id) + '">نقل</button>'
   });
@@ -6361,28 +6525,28 @@ function alertsList(){
   });
   if (low.length) out.push({ k: 'stock', ico: 'box', txt: low.length + ' صنف مخزونه قرب يخلص أو خلص', route: 'stock', cls: low.some(function(i){ return n(i.count) <= 0; }) ? 'bad' : 'warn' });
   var neg = T('item').filter(function(it){ return n(it.count) < 0; });
-  if (neg.length) out.push({ k: 'neg', ico: 'box', txt: neg.length + ' صنف بكمية سالبة — محتاج جرد', route: 'stock', cls: 'bad' });
+  if (neg.length) out.push({ k: 'neg', ico: 'box', txt: neg.length + ' صنف بكمية سالبة — يحتاج جردًا', route: 'stock', cls: 'bad' });
   var debt = 0;
   T('debt').forEach(function(d){ debt += n(d.remain); });
   if (debt > 0) out.push({ k: 'debt', ico: 'wallet', txt: 'متبقي على العملاء ' + fmt(debt) + ' ج.م', route: 'customers', cls: 'warn' });
   var bk = autobkInfo();
-  if (!bk.last) out.push({ k: 'bk', ico: 'save', txt: 'مفيش نسخة احتياطية لسه — اعمل واحدة من مسؤول النظام', route: 'withdrawn', cls: 'bad' });
+  if (!bk.last) out.push({ k: 'bk', ico: 'save', txt: 'لا توجد نسخة احتياطية بعد — أنشئ واحدة من مسؤول النظام', route: 'withdrawn', cls: 'bad' });
   else {
     var age = (Date.now() - new Date(bk.last).getTime()) / 3600000;
     if (age > bk.every * 2) out.push({ k: 'bk2', ico: 'save', txt: 'آخر نسخة احتياطية من ' + Math.round(age) + ' ساعة', route: 'withdrawn', cls: 'warn' });
   }
   if (bk.fails) out.push({ k: 'bkf', ico: 'save', txt: 'آخر ' + bk.fails + ' محاولة نسخ احتياطي فشلت', route: 'withdrawn', cls: 'bad' });
   var dups = dupGroups(false);
-  if (dups.length) out.push({ k: 'dup', ico: 'tag', txt: dups.length + ' كود صنف مكرر محتاج قرار', route: 'dups', cls: 'warn' });
+  if (dups.length) out.push({ k: 'dup', ico: 'tag', txt: dups.length + ' كود صنف مكرر يحتاج قرارًا', route: 'dups', cls: 'warn' });
   return out;
 }
 SCREENS.alerts = function(){
   var list = alertsList();
-  var h = pageHead('التنبيهات', 'المخزون والمديونيات والنسخ الاحتياطي — كل حاجة محتاجة نظرك', '');
-  if (!list.length) return h + '<div class="card">' + emptyBox('check', 'مفيش تنبيهات — كل حاجة تمام') + '</div>';
+  var h = pageHead('التنبيهات', 'المخزون والمديونيات والنسخ الاحتياطي — كل ما يحتاج مراجعتك', '');
+  if (!list.length) return h + '<div class="card">' + emptyBox('check', 'لا توجد تنبيهات — كل شيء سليم') + '</div>';
   list.forEach(function(a){
     h += '<div class="card"><div class="list-row" style="cursor:pointer" data-act="go" data-route="' + esc(a.route) + '">' +
-      '<div class="g"><b>' + esc(a.txt) + '</b><span>' + (a.cls === 'bad' ? 'محتاج إجراء' : 'للمتابعة') + '</span></div>' +
+      '<div class="g"><b>' + esc(a.txt) + '</b><span>' + (a.cls === 'bad' ? 'يحتاج إجراءً' : 'للمتابعة') + '</span></div>' +
       '<span class="pill ' + esc(a.cls) + '">فتح</span></div></div>';
   });
   return h;
@@ -6392,7 +6556,7 @@ var POS_KEYS = {
   'F2':  { do: function(){ var q = document.getElementById('awg-q'); if (q){ q.focus(); q.select(); } }, label: 'بحث' },
   'F3':  { do: function(){ var c = document.getElementById('awg-cust'); if (c){ c.focus(); c.select(); } }, label: 'اسم العميل' },
   'F4':  { do: function(){ var a = awgState(); if (a.sel >= 0 && S.cart[a.sel]) ACT.awgRowDel({ i: a.sel }); else toast('اختار سطر من الفاتورة الأول', 'warn'); }, label: 'حذف السطر' },
-  'F6':  { do: function(){ var sl = document.getElementById('awg-qty'); if (sl) sl.focus(); else toast('مفيش سطر محدد', 'warn'); }, label: 'كمية السطر' },
+  'F6':  { do: function(){ var sl = document.getElementById('awg-qty'); if (sl) sl.focus(); else toast('لا يوجد سطر محدد', 'warn'); }, label: 'كمية السطر' },
   'F7':  { do: function(){ if (S.cart.length) ACT.posHold(); }, label: 'تعليق' },
   'F9':  { do: function(){ if (S.cart.length) ACT.posSave(); }, label: 'إتمام' },
   'Escape': { do: function(){
@@ -6412,7 +6576,7 @@ document.addEventListener('keydown', function(e){
   e.preventDefault();
   k.do();
 });
-/* ---------- التحديث من جوه البرنامج ---------- */
+/* ---------- التحديث من داخل البرنامج ---------- */
 var UPDATE_API = 'https://api.github.com/repos/mmayah/salesflow/releases/latest';
 function appHostExists(){
   try { return !!(window.chrome && window.chrome.webview && window.chrome.webview.hostObjects); } catch (e) { return false; }
@@ -6444,23 +6608,23 @@ function updBox(html){
 }
 function updHide(){ var el = document.getElementById('upd-box'); if (el) el.style.display = 'none'; }
 
-/* ملف التثبيت بيتنشر كمان على الموقع نفسه (GitHub Pages) عشان التنزيل من جوه البرنامج
-   ميلاقيش redirect من github.com للـCDN — الـredirect ده هو اللي بيخلي التنزيل يعلّق. */
+/* يُنشر ملف التثبيت أيضًا على الموقع نفسه (GitHub Pages) حتى لا يصطدم التنزيل من داخل البرنامج
+   بإعادة توجيه من github.com إلى شبكة التوزيع، وهي السبب في توقف التنزيل. */
 function pagesExeUrl(v){
   return 'https://mmayah.github.io/salesflow/Shop-Setup-' + String(v || '').replace(/[^0-9.]/g, '') + '.exe';
 }
 ACT.appUpdate = function(){
   var h = appHost();
-  if (!h){ toast('التحديث من جوه البرنامج شغال في نسخة الويندوز', 'warn'); return; }
+  if (!h){ toast('التحديث من داخل البرنامج يعمل في نسخة ويندوز فقط', 'warn'); return; }
   updBox('<div class="upd-t">تحديث البرنامج</div><div class="upd-b" id="upd-msg">بيسأل على آخر نسخة…</div>' +
          '<div class="upd-a"><button class="awg-b" data-act="updClose">إغلاق</button></div>');
   h.CheckUpdate(UPDATE_API).then(function(raw){
     var rel;
     try { rel = JSON.parse(raw); } catch (e) { document.getElementById('upd-msg').textContent = 'رد غير مفهوم من السيرفر'; return; }
-    if (rel.error){ document.getElementById('upd-msg').textContent = 'مش قادر أوصل للسيرفر: ' + rel.error; return; }
+    if (rel.error){ document.getElementById('upd-msg').textContent = 'تعذّر الاتصال بالخادم: ' + rel.error; return; }
     var latest = String(rel.tag_name || '').replace(/[^0-9.]/g, '');
     var exe = (rel.assets || []).filter(function(a){ return /\.exe$/i.test(a.name); })[0];
-    if (!exe){ document.getElementById('upd-msg').textContent = 'مفيش ملف تثبيت في النسخة ' + latest; return; }
+    if (!exe){ document.getElementById('upd-msg').textContent = 'لا يوجد ملف تثبيت في النسخة ' + latest; return; }
     window.__upd = { ver: latest, url: exe.browser_download_url, name: exe.name, size: exe.size, digest: exe.digest || '' };
     if (verCmp(latest, VERSION) <= 0){
       document.getElementById('upd-msg').innerHTML = 'البرنامج محدّث — النسخة الحالية ' + VERSION;
@@ -6470,7 +6634,7 @@ ACT.appUpdate = function(){
     var relPage = 'https://github.com/mmayah/salesflow/releases/latest';
     document.getElementById('upd-msg').innerHTML =
       'في نسخة جديدة <b>' + latest + '</b><br>الحجم: <b>' + mb + ' ميجا</b><br>النسخة الحالية: ' + VERSION +
-      '<div class="upd-hint">تقدر تنزّلها من المتصفح من هنا: <b dir="ltr">' + relPage + '</b><br>' +
+      '<div class="upd-hint">يمكنك تنزيلها من المتصفح من هنا: <b dir="ltr">' + relPage + '</b><br>' +
       'بعد ما تنزّل الملف، اختاره من زرار <b>«تحديث من ملف»</b> تحت — وده الطريق المضمون.</div>';
     document.getElementById('upd-box').insertAdjacentHTML('beforeend',
       '<div class="upd-a"><button class="awg-b upd-go" data-act="updFile">تحديث من ملف نزّلته من المتصفح</button>' +
@@ -6481,10 +6645,10 @@ ACT.appUpdate = function(){
 ACT.updClose = function(){ updHide(); };
 ACT.updFile = function(){
   var h = appHost();
-  if (!h){ toast('تحديث من ملف بيشتغل في نسخة الويندوز', 'warn'); return; }
+  if (!h){ toast('تحديث من ملف يعمل في نسخة ويندوز', 'warn'); return; }
   updBox('<div class="upd-t">تحديث من ملف</div>' +
-         '<div class="upd-b">نزّل ملف التثبيت <b>Shop-Setup-x.y.z.exe</b> من صفحة الإصدارات بالمتصفح، وبعدها اختاره من هنا.<br>' +
-         'البرنامج هيتقفل، ياخد نسخة احتياطية، ويثبت النسخة الجديدة — والبيانات مش هتتأثر.</div>' +
+         '<div class="upd-b">نزّل ملف التثبيت <b>Shop-Setup-x.y.z.exe</b> من صفحة الإصدارات بالمتصفح، ثم اختره من هنا.<br>' +
+         'يُغلق البرنامج ويأخذ نسخة احتياطية ويثبّت النسخة الجديدة — ولن تتأثر البيانات.</div>' +
          '<div class="upd-a"><button class="awg-b upd-go" data-act="updPick">اختيار ملف التحديث (.exe)</button>' +
          '<button class="awg-b" data-act="updClose">إغلاق</button></div>');
 };
@@ -6492,8 +6656,8 @@ ACT.updPick = function(){
   var h = appHost(); if (!h) return;
   h.PickInstaller().then(function(p){
     if (!p) return;
-    if (!/\.exe$/i.test(p)) { toast('الملف لازم يكون .exe — الملف المختار مش تثبيت', 'warn'); return; }
-    if (confirm('تثبيت التحديث من الملف:\n' + p + '\n\nالبرنامج هيتقفل ويثبت النسخة الجديدة، والبيانات مش هتتأثر.')) h.InstallUpdate(p);
+    if (!/\.exe$/i.test(p)) { toast('يجب أن يكون الملف بصيغة .exe — الملف المختار ليس ملف تثبيت', 'warn'); return; }
+    if (confirm('تثبيت التحديث من الملف:\n' + p + '\n\nيُغلق البرنامج ويثبّت النسخة الجديدة، ولن تتأثر البيانات.')) h.InstallUpdate(p);
   });
 };
 ACT.updOpenPage = function(){
@@ -6509,7 +6673,7 @@ function hexOf(buf){
 }
 function fileSha256(url){
   return fetch(url, { cache: 'no-store' }).then(function(r){
-    if (!r.ok) throw new Error('مش قادر أنزّل الملف (' + r.status + ')');
+    if (!r.ok) throw new Error('تعذّر تنزيل الملف (' + r.status + ')');
     return r.arrayBuffer();
   }).then(function(buf){
     return crypto.subtle.digest('SHA-256', buf).then(hexOf);
@@ -6522,7 +6686,7 @@ function fetchHashes(){
 }
 ACT.updDownload = function(){
   var h = appHost(), u = window.__upd;
-  if (!h || !u){ toast('التنزيل من البرنامج بيشتغل في نسخة الويندوز', 'warn'); return; }
+  if (!h || !u){ toast('التنزيل من البرنامج يعمل في نسخة ويندوز', 'warn'); return; }
   var msg = document.getElementById('upd-msg');
   if (msg) msg.innerHTML = 'بنتحقق من بصمة الملف…';
   var url = pagesExeUrl(u.ver);
@@ -6531,26 +6695,26 @@ ACT.updDownload = function(){
     var wantApi = String(u.digest || '').replace(/^sha256:/i, '').toLowerCase();
     var wantSite = String(hashes[u.ver] || '').toLowerCase();
     var problems = [];
-    if (!wantApi && !wantSite) problems.push('مفيش بصمة منشورة للنسخة دي');
-    if (wantApi && got !== wantApi) problems.push('البصمة مختلفة عن اللي في GitHub');
-    if (wantSite && got !== wantSite) problems.push('البصمة مختلفة عن اللي على الموقع');
+    if (!wantApi && !wantSite) problems.push('لا توجد بصمة منشورة لهذه النسخة');
+    if (wantApi && got !== wantApi) problems.push('البصمة مختلفة عن البصمة المنشورة على GitHub');
+    if (wantSite && got !== wantSite) problems.push('البصمة مختلفة عن البصمة المنشورة على الموقع');
     if (problems.length){
       updHashFail(problems.join(' · '), got, wantApi || wantSite);
       return;
     }
     updStartDownload(h, u, url);
   }).catch(function(e){
-    /* مفيش نسخة على الموقع — نرجع للرابط القديم مع تنبيه */
-    if (msg) msg.innerHTML = 'مش قادر أتحقق من البصمة (' + (e && e.message ? e.message : e) + ') — بجرّب التنزيل العادي.';
+    /* لا توجد نسخة على الموقع — نعود إلى الرابط السابق مع تنبيه */
+    if (msg) msg.innerHTML = 'تعذّر التحقق من البصمة (' + (e && e.message ? e.message : e) + ') — بجرّب التنزيل العادي.';
     updStartDownload(h, u, u.url);
   });
 };
 function updHashFail(reason, got, want){
   var el = document.getElementById('upd-msg');
-  if (el) el.innerHTML = '<b style="color:#c62828">اتوقف التنزيل — البصمة مش مطابقة.</b><br>' + esc(reason) +
+  if (el) el.innerHTML = '<b style="color:#c62828">توقف التنزيل — البصمة غير مطابقة.</b><br>' + esc(reason) +
     '<div class="upd-hint" dir="ltr" style="text-align:left">ملف: ' + esc(String(got || '').slice(0, 32)) + '…<br>متوقع: ' + esc(String(want || '').slice(0, 32)) + '…</div>' +
-    'الملف ما اتنزّلش ومش هيتثبت. جرّب تاني، ولو المشكلة فضلت استخدم «تحديث من ملف» من صفحة الإصدارات.';
-  toast('البصمة مش مطابقة — التنزيل اتلغى', 'bad');
+    'لم يُنزَّل الملف ولن يُثبَّت. أعد المحاولة، وإن استمرت المشكلة فاستخدم «تحديث من ملف» من صفحة الإصدارات.';
+  toast('البصمة غير مطابقة — أُلغي التنزيل', 'bad');
   auditAdd('رفض تحديث', 'update', (window.__upd || {}).ver || '', 'بصمة مختلفة', reason, '');
   save();
 }
@@ -6564,13 +6728,13 @@ function updStartDownload(h, u, url){
       clearInterval(window.__updWatch);
       var el = document.getElementById('upd-msg');
       if (el && !window.__updProgress){
-        el.innerHTML = 'التنزيل المباشر مش بيستجيب على النسخة دي.<br>' +
-          '<b>استخدم «تحديث من ملف»</b> — نزّل الملف من صفحة التحديثات واختاره من هناك.';
+        el.innerHTML = 'التنزيل المباشر لا يستجيب على هذه النسخة.<br>' +
+          '<b>استخدم «تحديث من ملف»</b> — نزّل الملف من صفحة التحديثات ثم اختره من هناك.';
       }
     }
   }, 1000);
   window.__updProgress = false;
-  try { h.Download(url, u.name, 'upd'); } catch (e) { toast('مش قادر أبدأ التنزيل: ' + e.message, 'bad'); }
+  try { h.Download(url, u.name, 'upd'); } catch (e) { toast('تعذّر بدء التنزيل: ' + e.message, 'bad'); }
 }
 window.__updMsg = function(d){
   var el = document.getElementById('upd-msg'); if (!el) return;
@@ -6587,7 +6751,7 @@ window.__updMsg = function(d){
 };
 ACT.updInstall = function(d){
   var h = appHost(); if (!h) return;
-  if (confirm('هيتقفل البرنامج، يتعمل نسخة احتياطية من النسخة الحالية، وبعدها يتثبت التحديث.\n\nنكمل؟')) h.InstallUpdate(d.path);
+  if (confirm('يُغلق البرنامج وتُنشأ نسخة احتياطية من النسخة الحالية ثم يُثبَّت التحديث.\n\nهل تريد المتابعة؟')) h.InstallUpdate(d.path);
 };
 try {
   if (window.chrome && window.chrome.webview)
@@ -6768,7 +6932,7 @@ function labelsPageCSS(){
 ACT.itemBarcode = function(d){ printLabels([String(d.id)], 1); };
 function printLabels(ids, copies){
   var items = T('item').filter(function(it){ return ids.indexOf(String(it.id)) >= 0; });
-  if (!items.length) return toast('مفيش أصناف للطباعة', 'warn');
+  if (!items.length) return toast('لا توجد أصناف للطباعة', 'warn');
   var n0 = Math.max(1, parseInt(copies, 10) || 1);
   var out = [];
   items.forEach(function(it){ for (var i = 0; i < n0; i++) out.push(labelHTML(it)); });
