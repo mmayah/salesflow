@@ -80,6 +80,29 @@ const _stayN = (din) => Math.max(1, Math.round((new Date('2026-12-23') - new Dat
   const appV = String(vj.ver || '');
   if (!dv || dv.split('-')[0] !== appV) bad.push({ kind: 'demo-version', demo: dv || '—', app: appV });
 }
+/* 13) 0.36.288: كروت «مواعيد اليوم» وصفوفها من مصدر واحد (apptStage) — لو الصفوف رجعت تقرا
+   الحقل الخام a.status، الكروت تقول 6/4/4 والصفوف تقول 10/0/4. الفحص بيمنع الرجوع ده. */
+{
+  const app = fs.readFileSync(path.join(ROOT, 'docs/nahhas/app.js'), 'utf8');
+  const need = [
+    [/data-st="'\+apptStage\(a\)\+'"/, 'صفوف المواعيد بلا data-st من apptStage'],
+    [/<td data-l="الحالة"><b>'\+esc\(apptStLbl\(a\)\)/, 'عمود الحالة مش من apptStLbl'],
+    [/const q=td\.filter\(a=>apptStage\(a\)==='waiting'\)/, 'قائمة الانتظار مش من apptStage']
+  ];
+  need.forEach(([re, why]) => { if (!re.test(app)) bad.push({ kind: 'appt-stage-rows', ref: 'app.js', why: why }); });
+  /* المجموع الحسابي: مراحل مواعيد اليوم لازم تساوي الإجمالي */
+  const stg = (a) => { const st = String((a && a.status) || '');
+    if (st === 'done') return 'done';
+    if (st === 'called' || st === 'in') return 'called';
+    if (st === 'cancel' || st === 'canceled' || st === 'cancelled') return 'canceled';
+    if (st === 'noshow') return 'noshow';
+    return 'waiting'; };
+  const dayA = (s.appts || []).filter((a) => !a.deleted && String(a.date || '').slice(0, 10) === '2026-12-23');
+  const by = {};
+  dayA.forEach((a) => { const k = stg(a); by[k] = (by[k] || 0) + 1; });
+  const sm = ['waiting', 'called', 'done', 'canceled', 'noshow'].reduce((t, k) => t + (by[k] || 0), 0);
+  if (sm !== dayA.length) bad.push({ kind: 'appt-sum', total: dayA.length, sum: sm, by: by });
+}
 /* 5) إجمالي اليوم = مجموع فواتيره، والباقي = الإجمالي − المدفوع */
 const day = '2026-12-23';
 const dayInvs = (s.invoices || []).filter((v) => !v.canceled && !v.deleted && String(v.date || '').slice(0, 10) === day);

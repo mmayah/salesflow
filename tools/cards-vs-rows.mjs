@@ -20,7 +20,9 @@ try {
       + "const rk=[...document.querySelectorAll('[data-rk]')].map(x=>(x.getAttribute('data-rk')||'').split(/\\s+/));"
       + "return {cards,rk}})()");
     for (const c of d.cards) {
-      const n = d.rk.filter((keys) => keys.includes(c.k)).length;
+      /* 0.36.288: مفتاح الكارت ممكن يكون "أ|ب" (مرحلتين) — يتقارن بكل بديل */
+      const alts = String(c.k).split('|');
+      const n = d.rk.filter((keys) => alts.some((a) => keys.includes(a))).length;
       const v = +String(c.val).replace(/[^\d.-]/g, '');
       rows.push({ route: r, card: c.lbl, key: c.k, shown: v, rows: n, ok: v === n });
     }
