@@ -50,8 +50,15 @@ const _stayN = (din) => Math.max(1, Math.round((new Date('2026-12-23') - new Dat
   const inv = (s.invoices || []).find((v) => +v.patient === +a.patient && !v.canceled && !v.deleted && String(v.date || '').slice(0, 10) === '2026-12-23');
   if (!inv) return; /* مفيش فاتورة اليوم — الإقامة غير مفوترة وتظهر في ملف التنويم */
   const line = (inv.items || []).find((it) => /إقامة/.test(String(it.name || '')));
+  /* سعر الليلة من نوع غرفة السرير — مش رقم ثابت */
+  const bed = (s.beds || []).find((b) => +b.id === +a.bed) || {};
+  const rt = (s.cfg.roomTypes || []).find((r) => +r.id === +bed.rtype);
+  const rate = bed.price != null ? +bed.price : +(rt ? rt.price : 0);
   if (!line) bad.push({ kind: 'stay-missing', ref: a.no + ' / ' + (inv.no || inv.id), nights: want });
-  else if (+line.qty !== want) bad.push({ kind: 'stay-qty', ref: a.no + ' / ' + (inv.no || inv.id), qty: +line.qty, nights: want });
+  else {
+    if (+line.qty !== want) bad.push({ kind: 'stay-qty', ref: a.no + ' / ' + (inv.no || inv.id), qty: +line.qty, nights: want });
+    if (Math.abs(+line.price - rate) > 0.001) bad.push({ kind: 'stay-rate', ref: a.no + ' / ' + (inv.no || inv.id), price: +line.price, roomRate: rate, room: (rt || {}).name || '' });
+  }
 });
 /* 5) إجمالي اليوم = مجموع فواتيره، والباقي = الإجمالي − المدفوع */
 const day = '2026-12-23';
