@@ -586,7 +586,7 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
    ============================================================ */
 'use strict';
 
-var VERSION = '1.7.8';
+var VERSION = '1.7.9';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-23';
@@ -1384,7 +1384,7 @@ function devSigHTML(kind){
   var d = devInfo();
   if (!d.show) return '';
   return '<div class="devsig ' + (kind || '') + '">' +
-      '<img src="' + d.logo + '" alt="GAMA SOLUTIONS">' +
+      '<img src="' + d.logo + '" alt="GAMA SOLUTIONS" data-act="devSecret">' +
       '<div class="dvline"><b>' + esc(d.name) + '</b><span class="dvsep">·</span>' + esc(d.tag) +
       '<span class="dvsep">·</span><span dir="ltr">' + esc(d.phone) + '</span></div>' +
     '</div>';
@@ -1657,6 +1657,15 @@ ACT.logout = function(){
   S.user = null;
   render();
   toast('تم الخروج');
+};
+
+/* مدخل مخفي لصفحة المطوّر: 3 ضغطات على لوجو GAMA في الفوتر */
+var __devTaps = 0, __devTimer = null;
+ACT.devSecret = function(){
+  __devTaps++;
+  clearTimeout(__devTimer);
+  __devTimer = setTimeout(function(){ __devTaps = 0; }, 1200);
+  if (__devTaps >= 3){ __devTaps = 0; go('dev'); }
 };
 
 ;
@@ -3779,7 +3788,7 @@ var ALL_PERMS = [
   ['dailySales', 'الحركة اليومية'], ['reports', 'التقارير'], ['expense', 'المصروفات'],
   ['customerPayment', 'حسابات العملاء'], ['invoices', 'الفواتير'], ['editOrder', 'تعديل/مسح فاتورة'],
   ['supplierPayment', 'المشتريات'], ['editDeleteItem', 'مسح صنف'], ['payLater', 'البيع الآجل'],
-  ['admin', 'الإدارة والإعدادات']
+  ['admin', 'الإدارة والإعدادات'], ['make_order', 'عمل فاتورة/أوردر']
 ];
 
 /* ---------- المستخدمين ---------- */
@@ -3826,7 +3835,8 @@ ACT.userDel = function(d){
 ACT.userEdit = function(d){
   var u = T('permissions').filter(function(r){ return String(r.id) === String(d.id); })[0];
   if (!u) return;
-  var body = '<div class="note info">المستخدم: <b>' + esc(u.name || '') + '</b></div>';
+  var me = (S.user && String(S.user.username) === String(u.name));
+  var body = '<div class="note info">المستخدم: <b>' + esc(u.name || '') + '</b>' + (me ? ' · <b>ده حسابك — مش مسموح تعدّل صلاحياتك بنفسك</b>' : '') + '</div>';
   ALL_PERMS.forEach(function(p){
     body += '<label class="chk"><input type="checkbox" data-perm="' + p[0] + '"' + (String(u[p[0]] || '0') === '1' ? ' checked' : '') + '> ' + p[1] + '</label>';
   });
@@ -3839,6 +3849,7 @@ ACT.userEdit = function(d){
 ACT.permSave = function(d){
   var u = T('permissions').filter(function(r){ return String(r.id) === String(d.id); })[0];
   if (!u) return;
+  if (S.user && String(S.user.username) === String(u.name)) return toast('مش مسموح تعدّل صلاحياتك بنفسك', 'warn');
   document.querySelectorAll('[data-perm]').forEach(function(el){ u[el.getAttribute('data-perm')] = el.checked ? '1' : '0'; });
   save(); closeModal(); render(); toast('اتحفظت الصلاحيات', 'ok');
 };
@@ -3937,6 +3948,112 @@ ACT.mailTest = function(){
       '<br><span class="tsub">الإرسال الفعلي بيتأكد من نسخة ويندوز (اتصال SMTP من الجهاز).</span>';
   }, 500);
 };
+
+
+/* ---------- صفحة المطوّر (محمية بباسوورد ومخفية) ---------- */
+ROUTES.dev = { title: 'صفحة المطوّر', ico: 'lock', perm: null };
+
+function devCfg(){ var a = ad0(); if (!a.dev) a.dev = { hash: '', unlocked: false }; return a.dev; }
+function sha256hex(str){
+  if (window.crypto && crypto.subtle && crypto.subtle.digest){
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function(buf){
+      return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2, '0'); }).join('');
+    });
+  }
+  var h = 0;
+  for (var i = 0; i < str.length; i++){ h = ((h << 5) - h) + str.charCodeAt(i); h |= 0; }
+  return Promise.resolve('weak' + (h >>> 0).toString(16));
+}
+SCREENS.dev = function(){
+  var c = devCfg(), info = shopInfo(), d = devInfo();
+  var h = pageHead('صفحة المطوّر', 'خاصة بـ GAMA SOLUTIONS — مش ظاهرة لأي مستخدم');
+  if (!c.hash){
+    h += '<div class="card"><div class="note info">أول مرة: حدّد كلمة سر المطوّر. بتتخزن مشفّرة (SHA-256) ومحدش يقدر يشوفها.</div>' +
+      '<div class="field"><label>كلمة السر الجديدة</label><input class="inp" type="password" id="dev-p1"></div>' +
+      '<div class="field"><label>تأكيد كلمة السر</label><input class="inp" type="password" id="dev-p2"></div>' +
+      '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="devSetPass">حفظ كلمة السر</button></div></div>';
+    return h;
+  }
+  if (!c.unlocked){
+    h += '<div class="card"><div class="field"><label>كلمة سر المطوّر</label><input class="inp" type="password" id="dev-pass"></div>' +
+      '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="devLogin">دخول</button></div>' +
+      '<div id="dev-msg" class="tsub" style="margin-top:8px"></div></div>';
+    return h;
+  }
+  h += '<div class="card"><div class="card-h"><h2>الهوية والفوتر</h2></div>' +
+    '<div class="grid2">' +
+      '<div class="field"><label>اسم المطوّر</label><input class="inp" id="dev-name" value="' + esc(d.name) + '"></div>' +
+      '<div class="field"><label>النص/الصيغة</label><input class="inp" id="dev-tag" value="' + esc(d.tag) + '"></div>' +
+    '</div>' +
+    '<div class="grid2" style="margin-top:8px">' +
+      '<div class="field"><label>رقم التليفون</label><input class="inp" id="dev-phone" dir="ltr" value="' + esc(d.phone) + '"></div>' +
+      '<div class="field"><label>إظهار الفوتر</label><select class="inp" id="dev-show"><option value="1"' + (d.show ? ' selected' : '') + '>ظاهر</option><option value="0"' + (d.show ? '' : ' selected') + '>مخفي</option></select></div>' +
+    '</div>' +
+    '<div class="field"><label>لوجو المطوّر (رابط أو ارفع صورة)</label>' +
+      '<input class="inp" id="dev-logo" value="' + esc(d.logo.slice(0, 120)) + '" placeholder="https://... أو ارفع صورة تحت">' +
+      '<input type="file" id="dev-logofile" accept="image/*" class="inp" style="margin-top:6px"></div>' +
+    '<div class="devprev" id="dev-prev">' + devSigHTML('p') + '</div>' +
+    '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="devSaveFooter">حفظ الفوتر واللوجو</button></div></div>';
+
+  var rows = T('permissions'), tot = Object.keys(T('item')).length;
+  h += '<div class="card"><div class="card-h"><h2>التشخيص</h2></div>' +
+    '<div class="list-row"><div class="g"><b>النسخة</b><span>' + VERSION + ' — ' + BUILD_DATE + '</span></div></div>' +
+    '<div class="list-row"><div class="g"><b>التخزين</b><span>' + (S.storage === 'idb' ? 'IndexedDB' : S.storage === 'ls' ? 'localStorage' : 'ذاكرة') + '</span></div></div>' +
+    '<div class="list-row"><div class="g"><b>الجداول</b><span>' + Object.keys(cur().tables).length + ' جدول · ' + Object.keys(cur().tables).reduce(function(a, k){ return a + (cur().tables[k] || []).length; }, 0) + ' صف</span></div></div>' +
+    '<div class="list-row"><div class="g"><b>المستخدمين</b><span>' + rows.length + '</span></div></div>' +
+    '<div class="btn-row" style="margin-top:10px">' +
+      '<button class="btn primary" data-act="appUpdate">تحديث البرنامج</button>' +
+      '<button class="btn" data-act="restoreBackup">الرجوع لنسخة احتياطية</button>' +
+      '<button class="btn" data-act="exportSql">تصدير نسخة كاملة</button>' +
+    '</div></div>';
+
+  h += '<div class="card"><div class="card-h"><h2>أمان</h2></div>' +
+    '<div class="btn-row"><button class="btn" data-act="devLock">قفل الصفحة</button>' +
+    '<button class="btn danger" data-act="devChangePass">تغيير كلمة السر</button></div></div>';
+  return h;
+};
+ACT.devSetPass = function(){
+  var p1 = (document.getElementById('dev-p1').value || ''), p2 = (document.getElementById('dev-p2').value || '');
+  if (p1.length < 4) return toast('كلمة السر قصيرة (4 حروف على الأقل)', 'warn');
+  if (p1 !== p2) return toast('كلمتين السر مش متطابقتين', 'warn');
+  sha256hex(p1).then(function(hash){
+    var c = devCfg(); c.hash = hash; c.unlocked = true; save(); render(); toast('اتحددت كلمة سر المطوّر', 'ok');
+  });
+};
+ACT.devLogin = function(){
+  var p = (document.getElementById('dev-pass').value || '');
+  sha256hex(p).then(function(hash){
+    var c = devCfg();
+    if (hash === c.hash){ c.unlocked = true; save(); render(); toast('أهلًا يا مطوّر', 'ok'); }
+    else { var m = document.getElementById('dev-msg'); if (m) m.textContent = 'كلمة السر غلط'; }
+  });
+};
+ACT.devLock = function(){ devCfg().unlocked = false; save(); render(); toast('اتقفلت الصفحة', 'ok'); };
+ACT.devChangePass = function(){
+  devCfg().hash = ''; devCfg().unlocked = false; save(); render(); toast('حدّد كلمة سر جديدة', 'ok');
+};
+ACT.devSaveFooter = function(){
+  var r = T('info')[0] || {};
+  r.dev_name = document.getElementById('dev-name').value.trim();
+  r.dev_tag = document.getElementById('dev-tag').value.trim();
+  r.dev_phone = document.getElementById('dev-phone').value.trim();
+  r.dev_show = document.getElementById('dev-show').value;
+  r.dev_logo = document.getElementById('dev-logo').value.trim() || DEV_LOGO_DEFAULT;
+  save(); render(); toast('اتحفظ الفوتر واللوجو', 'ok');
+};
+(function(){
+  document.addEventListener('change', function(e){
+    if (e.target && e.target.id === 'dev-logofile' && e.target.files && e.target.files[0]){
+      var f = e.target.files[0], fr = new FileReader();
+      fr.onload = function(){
+        var r = T('info')[0] || {};
+        r.dev_logo = String(fr.result);
+        save(); render(); toast('اتغير اللوجو', 'ok');
+      };
+      fr.readAsDataURL(f);
+    }
+  });
+})();
 
 ;
 /* ============================================================
@@ -4060,7 +4177,7 @@ function topNavHTML(){
 }
 
 function headerHTML(){
-  var __updBtn = appHostExists() ? '<button class="awg-updbtn" data-act="appUpdate" title="تحديث البرنامج">&#8635; تحديث</button>' : '';
+  var __updBtn = '';
   var d = cur(), info = shopInfo();
   var name = info.name || d.name || 'المحل';
   return '<div class="awghdr">' +
