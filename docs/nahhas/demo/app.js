@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.277';
+const APP_VER='0.36.278';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -657,8 +657,9 @@ const nextInvNo=s=>{
 const patInvs=(s,pid)=>(s.invoices||[]).filter(v=>v.patient===+pid&&!v.pos).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
 const patAppts=(s,pid)=>(s.appts||[]).filter(a=>a.patient===+pid).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
 const todayAppts=(s,cl)=>s.appts.filter(a=>a.date===TODAY()&&(cl?(+a.clinic===+cl):true));
-const waitingList=(s,cl)=>todayAppts(s,cl).filter(a=>a.status==='waiting').sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))||a.id-b.id);
-const calledList=(s,cl)=>todayAppts(s,cl).filter(a=>a.status==='called');
+/* 0.36.278: قائمة الانتظار و«تحت الكشف» من apptStage — مصدر واحد مع الكروت والجدول */
+const waitingList=(s,cl)=>todayAppts(s,cl).filter(a=>apptStage(a)==='waiting').sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))||a.id-b.id);
+const calledList=(s,cl)=>todayAppts(s,cl).filter(a=>apptStage(a)==='called');
 const item=(s,id)=>s.items.find(i=>i.id===+id);
 /* 0.36.216: رصيد الصنف أصبح من خريطة واحدة لكل الحركات — كان بيلف على 1868 حركة لكل صنف */
 function _stockMap(s){const m=_idxs(s);if(!m.stk){const g=new Map();(s.moves||[]).forEach(mv=>{const k=+mv.item;g.set(k,(g.get(k)||0)+(mv.type==='out'?-(+mv.qty||0):(+mv.qty||0)))});m.stk=g}return m.stk}
