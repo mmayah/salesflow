@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <PlatformTarget>x86</PlatformTarget>
+    <Prefer32Bit>true</Prefer32Bit>
+    <Platforms>x86</Platforms>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <Target Name="ShowBuildArch" BeforeTargets="Build">
+    <Message Importance="high" Text="BUILD ARCH = $(PlatformTarget) / Prefer32Bit=$(Prefer32Bit)" />
+  </Target>
+</Project>
