@@ -121,7 +121,11 @@
     var narrow = (window.innerWidth || 400) < 430;
     /* 0.201: البانر بيقصر بعد أول ظهور */
   var _seen = false; try { _seen = localStorage.getItem('nh.demo.bar') === '1'; } catch (e) {}
-  sp.textContent = (narrow || _seen) ? 'نسخة تجريبية' : 'نسخة تجريبية — بيانات وهمية · وقت العرض ١:٣٠ م';
+  /* 0.36.277: نسخة البيانات ظاهرة، ولو مختلفة عن نسخة التطبيق يظهر زر تجديد */
+  var _dv = String(window.__NH_DEMO_VER || '');
+  var _appVer = (function(){try{var m=String(window.APP_VER||'');return m}catch(e){return ''}})();
+  var _stale = !!_dv && !!storedVer && storedVer !== _dv;
+  sp.textContent = 'نسخة تجريبية · البيانات من نسخة ' + (_dv || '—') + (_stale ? ' — البيانات قديمة' : '');
   try { localStorage.setItem('nh.demo.bar', '1'); } catch (e) {}
     /* 0.36.199: «ابدأ فاضي» اتشال من الشريط — بقى في الإعدادات. والشريط فيه لينك دخول المدير */
     var bt = document.createElement('a');
@@ -138,6 +142,18 @@
         location.reload();
       } catch (e) { alert('مش قادر أبدّل الحساب.'); }
     };
+    if (_stale) {
+      var brf = document.createElement('button');
+      brf.textContent = 'البيانات قديمة — اضغط لتجديدها';
+      brf.style.cssText = 'font:inherit;background:#B42318;color:#fff;border:0;border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer';
+      brf.onclick = function () {
+        brf.disabled = true; brf.textContent = 'جارٍ التجديد…';
+        try { localStorage.removeItem('nh.demo.off'); } catch (e) {}
+        var ok2 = window.__nhDemoLoad();
+        if (ok2) location.reload(); else { brf.disabled = false; brf.textContent = 'تعذر التجديد — امسح بيانات المتصفح'; }
+      };
+      b.appendChild(brf);
+    }
     var bl = document.createElement('button');
     bl.textContent = 'حمّل البيانات التجريبية';
     bl.style.cssText = 'font:inherit;background:#7A4B00;color:#fff;border:0;border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer';

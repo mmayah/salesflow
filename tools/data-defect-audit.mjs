@@ -60,6 +60,19 @@ const _stayN = (din) => Math.max(1, Math.round((new Date('2026-12-23') - new Dat
     if (Math.abs(+line.price - rate) > 0.001) bad.push({ kind: 'stay-rate', ref: a.no + ' / ' + (inv.no || inv.id), price: +line.price, roomRate: rate, room: (rt || {}).name || '' });
   }
 });
+/* 11) 0.36.277: شاشة تعديل الفاتورة لازم تحسب الباقي بـinvDue (بعد مساهمة الجهة/الدرع) */
+{
+  const app = fs.readFileSync(path.join(ROOT, 'docs/nahhas/app.js'), 'utf8');
+  if (!/الباقي[\s\S]{0,400}?invDue\(s,_ev\)/.test(app)) bad.push({ kind: 'edit-due-code', ref: 'app.js', why: 'شاشة التعديل مش بتستخدم invDue' });
+}
+/* 10) 0.36.277: نسخة البذرة لازم تطابق نسخة التطبيق — وإلا الديمو بيعرض بيانات قديمة */
+{
+  const vj = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/nahhas/version.json'), 'utf8'));
+  const m = src.match(/__NH_DEMO_VER\s*=\s*"([^"]+)"/);
+  const dv = m ? m[1] : '';
+  const appV = String(vj.ver || '');
+  if (!dv || dv.split('-')[0] !== appV) bad.push({ kind: 'demo-version', demo: dv || '—', app: appV });
+}
 /* 5) إجمالي اليوم = مجموع فواتيره، والباقي = الإجمالي − المدفوع */
 const day = '2026-12-23';
 const dayInvs = (s.invoices || []).filter((v) => !v.canceled && !v.deleted && String(v.date || '').slice(0, 10) === day);

@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.276';
+const APP_VER='0.36.277';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -11287,7 +11287,7 @@ function VInvNew(){const s=store(),c=s.cfg;
    +'<button class="add grey sm" onclick="invAddLine()">＋ بند جديد</button></div>';
   /* 0.36.248: «خصم إضافي» للمدير/المالية فقط — الاستقبال مبيشوفهاش خالص (كانت ظاهرة ومقفولة) */
   h+='<div class=sec>'+(canAct('discount')?('<label class=fl>خصم إضافي (جنيه)<input type=number min=0 step=0.01 value="'+(+d.disc||0)+'" onchange="invSet(\'disc\',this.value,1)"></label>'):'')
-   +'<label class=fl>مدفوع حالاً<input type=number min=0 step=0.01 value="'+esc(d.paid)+'" oninput="invSet(\'paid\',this.value,1)" placeholder="'+(net||0)+'"></label>'
+   +'<label class=fl>مدفوع حالاً<input type=number min=0 step=0.01 value="'+esc(d.paid)+'" oninput="invSet(\'paid\',this.value,1)" placeholder="0"></label>'
    +'<label class=fl>ملاحظة<input value="'+esc(d.notes||'')+'" oninput="invSet(\'notes\',this.value,1)" placeholder="اختياري"></label></div>';
   h+='<div class=invsum><div><span>الإجمالي قبل الخصم</span><b>'+num(sub)+'</b></div>'
    +'<div><span>خصم يدوي</span><b>'+(+d.disc?num(d.disc):'—')+'</b></div>'
@@ -11295,11 +11295,14 @@ function VInvNew(){const s=store(),c=s.cfg;
    +(_vatAmt>0?'<div><span>ضريبة القيمة المضافة</span><b>'+num(_vatAmt)+'</b></div>':'')
    +'<div class=grand><span>المطلوب</span><b>'+num(net)+' جنيه</b></div>'
    /* 0.36.275: في التعديل المدفوع والمرتجع من التحصيلات المخزّنة — النموذج ما يعرضش «مدفوع 0» ولا باقي كامل */
+   /* 0.36.277: الباقي من نفس دالة صفحة الفاتورة (invDue) — بعد مساهمة الجهة/الدرع، مش من الإجمالي الخام */
    +(()=>{const _ev=d.editing?((s.invoices||[]).find(x=>+x.id===+d.editing)||null):null;
-     const _pb=_ev?r2(invPaid(s,_ev)):0,_rb=_ev?r2(retUseOf(_ev)):0;
-     const _due=r2(Math.max(0,net-_pb-_rb));
-     return '<div><span>المدفوع المسجل</span><b>'+num(_pb)+'</b></div>'
-      +(_rb>0?'<div><span>مرتجع مسجل</span><b>'+num(_rb)+'</b></div>':'')
+     if(_ev){const _pb=r2(invPaid(s,_ev)),_rb=r2(retUseOf(_ev)),_due=r2(Math.max(0,invDue(s,_ev)));
+       return '<div><span>المدفوع المسجل</span><b>'+num(_pb)+'</b></div>'
+        +(_rb>0?'<div><span>مرتجع مسجل</span><b>'+num(_rb)+'</b></div>':'')
+        +'<div><span>الباقي</span><b class="'+(_due>0?'over':'')+'">'+num(_due)+'</b></div>';}
+     const _due=r2(Math.max(0,net-(+d.paid||0)));
+     return '<div><span>المدفوع المسجل</span><b>0</b></div>'
       +'<div><span>الباقي</span><b class="'+(_due>0?'over':'')+'">'+num(_due)+'</b></div>';})()+'</div>';
   h+='<button class="add t13big" onclick="invSave()" '+(d.items.some(l=>l.name&&+l.price>=0)?'':'disabled')+'>💾 حفظ الفاتورة وطباعتها</button>';
  }
@@ -11566,7 +11569,9 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
    +' <button class="add sm grey" onclick="go(\'rcp-\'+x.id)">🧾 سند تحصيل</button></div>').join('')+'</div>':'')}
 window.invEdit=id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;
  invDraft={patient:v.patient,date:v.date,dateTouched:0,clinic:v.clinic||'',items:v.items.map(i=>({name:i.name,price:i.price,qty:i.qty})),disc:v.disc||0,paid:'',notes:v.notes||'',editing:id};
- go('inv-new')};
+ go('inv-new');
+ /* 0.36.277: العنوان يفضل رقم الفاتورة في التعديل (كان #inv-new) */
+ try{history.replaceState(null,'','#inv-'+id)}catch(e){}};
 window.collect=async id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;
  const _dg=assertDayOpen(s,TODAY(),'تحصيل');if(!_dg.ok)return;
  const due=invDue(s,v);

@@ -133,7 +133,7 @@ async function main() {
   const stCash = await api('/api/state', null, tok.cash1);
   const cashItems = (stCash.body.state || {}).items || [];
   const withCost = cashItems.filter((i) => ['buy', 'cost', 'avgCost', 'lastBuy'].some((f) => f in i));
-  const costRow = { role: 'كاشير', request: 'قراءة تكلفة المخزون من /api/state', expect: 'بدون تكلفة', status: stCash.status, pass: withCost.length === 0, acts: [], msg: withCost.length + ' صنف فيه تكلفة من ' + cashItems.length, note: 'القراءة بتتفلتر على السيرفر (مش 403) عشان نفس النداء بيخدم باقي شاشات الكاشير' };
+  const costRow = { role: 'كاشير', request: 'قراءة تكلفة المخزون من /api/state', expect: 'بدون تكلفة', status: stCash.status, pass: withCost.length === 0, acts: [], msg: withCost.length + ' صنف فيه تكلفة من ' + cashItems.length, note: 'تُفلتر القراءة على الخادم (وليست 403) لأن النداء نفسه يخدم بقية شاشات الكاشير' };
   rows.push(costRow);
 
   /* ٧) المدير يقرأ نفس النداء: التكلفة موجودة (يعني الفلتر مش بيشيل حاجة عن الكل) */
@@ -141,9 +141,9 @@ async function main() {
   const stAdm = await api('/api/state', null, adm2);
   const admItems = (stAdm.body.state || {}).items || [];
   const admCost = admItems.filter((i) => ['buy', 'cost'].some((f) => f in i));
-  rows.push({ role: 'مدير', request: 'قراءة تكلفة المخزون من /api/state', expect: 'التكلفة موجودة', status: stAdm.status, pass: admCost.length > 0, acts: [], msg: admCost.length + ' صنف فيه تكلفة من ' + admItems.length, note: 'مرجع: الفلتر مش بيمسح التكلفة عن الأدوار المالية' });
+  rows.push({ role: 'مدير', request: 'قراءة تكلفة المخزون من /api/state', expect: 'التكلفة موجودة', status: stAdm.status, pass: admCost.length > 0, acts: [], msg: admCost.length + ' صنف فيه تكلفة من ' + admItems.length, note: 'مرجع: الفلتر لا يحجب التكلفة عن الأدوار المالية' });
 
-  /* ٨) فني المعمل يدخل نتيجة: مسموح (نتأكد إن المنع مش على الكل) */
+  /* ٨) فني المعمل يدخل نتيجة: مسموح (نتأكد إن المنع ليس على الكل) */
   const labOk = await save(tok.lab1, { orders: [{ id: 1, no: 'ORD-1', kind: 'rad', patient: 0, date: '2026-12-20', status: 'resulted', prio: 'normal', items: [{ name: 'أشعة صدر', price: 250, done: true, result: 'سليم' }], rev: 3 }] });
   rows.push({ role: 'فني أشعة/معمل', request: 'إدخال نتيجة طلب (نفس الطلب)', expect: 200, status: labOk.status, pass: labOk.status === 200, acts: labOk.body.acts || [], msg: String(labOk.body.error || '').slice(0, 90), note: 'مرجع: صاحب الصلاحية بيكتب النتيجة فعلًا' });
 
@@ -153,7 +153,7 @@ async function main() {
 
   /* ١٠) التمريض يعتمد صرف قسم (مسموح — مش كل حاجة مرفوضة) */
   const issueOk = await save(tok.nurse1, { moves: [{ id: 502, item: 1, type: 'out', qty: 2, date: '2026-12-20', why: 'صرف قسم التمريض', refKind: 'issue', rev: 1 }] });
-  rows.push({ role: 'تمريض', request: 'صرف مخزون لقسمه (refKind=issue)', expect: 200, status: issueOk.status, pass: issueOk.status === 200, acts: issueOk.body.acts || [], msg: String(issueOk.body.error || '').slice(0, 90), note: 'مرجع: الصرف المسموح للتمريض شغال' });
+  rows.push({ role: 'تمريض', request: 'صرف مخزون لقسمه (refKind=issue)', expect: 200, status: issueOk.status, pass: issueOk.status === 200, acts: issueOk.body.acts || [], msg: String(issueOk.body.error || '').slice(0, 90), note: 'مرجع: الصرف المسموح للتمريض يعمل' });
 
   const bad = rows.filter((r) => !r.pass);
   say('===== إثبات منع الصلاحيات من السيرفر — ' + new Date().toISOString().slice(0, 19).replace('T', ' ') + ' =====');
