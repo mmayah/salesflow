@@ -49,7 +49,7 @@ jobs:
               <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
             </ItemGroup>
           </Project>
-'@ | Set-Content build\host\Shop.csproj -Encoding UTF8
+          '@ | Set-Content build\host\Shop.csproj -Encoding UTF8
           @'
           using System;
           using System.Collections.Generic;
@@ -257,7 +257,7 @@ jobs:
                   }
               }
           }
-'@ | Set-Content build\host\Program.cs -Encoding UTF8
+          '@ | Set-Content build\host\Program.cs -Encoding UTF8
           @'
           using System;
           using System.Drawing;
@@ -387,10 +387,10 @@ jobs:
                   }
               }
           }
-'@ | Set-Content build\host\MainForm.cs -Encoding UTF8
+          '@ | Set-Content build\host\MainForm.cs -Encoding UTF8
           Get-ChildItem build\host | Format-Table Name, Length | Out-String | Write-Host
 
-      - name: WebView2 runtime present
+      - name: WebView2 runtime check
         run: |
           $keys = @(
             'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}',
@@ -403,44 +403,43 @@ jobs:
       - name: Build host exe
         run: |
           dotnet build build\host\Shop.csproj -c Release -o build\out
-          if ($LASTEXITCODE -ne 0) { throw "host build failed" }
+          if ($LASTEXITCODE -ne 0) { throw 'host build failed' }
           Get-ChildItem build\out -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize | Out-String | Write-Host
 
       - name: Build installer
         run: |
           $iss = @"
-  [Setup]
-  AppName=برنامج المحل
-  AppPublisher=Selection
-  AppVersion={VER}
-  AppVerName=برنامج المحل {VER}
-  DefaultDirName={localappdata}\Shop
-  DefaultGroupName=برنامج المحل
-  PrivilegesRequired=lowest
-  OutputDir=dist
-  OutputBaseFilename=Shop-Setup-{VER}
-  Compression=lzma2/max
-  SolidCompression=yes
-  WizardStyle=modern
-  DisableProgramGroupPage=yes
-  UninstallDisplayName=برنامج المحل
-  CloseApplications=no
-  AppMutex=ShopOfflineAppMutex
+          [Setup]
+          AppName=برنامج المحل
+          AppPublisher=Selection
+          AppVersion=__VER__
+          AppVerName=برنامج المحل __VER__
+          DefaultDirName={localappdata}\Shop
+          DefaultGroupName=برنامج المحل
+          PrivilegesRequired=lowest
+          OutputDir=dist
+          OutputBaseFilename=Shop-Setup-__VER__
+          Compression=lzma2/max
+          SolidCompression=yes
+          WizardStyle=modern
+          DisableProgramGroupPage=yes
+          UninstallDisplayName=برنامج المحل
+          CloseApplications=no
 
-  [Files]
-  Source: "build\out\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-  Source: "build\app.html"; DestDir: "{app}"; Flags: ignoreversion
+          [Files]
+          Source: "build\out\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+          Source: "build\app.html"; DestDir: "{app}"; Flags: ignoreversion
 
-  [Icons]
-  Name: "{userdesktop}\برنامج المحل"; Filename: "{app}\Shop.exe"; WorkingDir: "{app}"
-  Name: "{group}\برنامج المحل"; Filename: "{app}\Shop.exe"; WorkingDir: "{app}"
+          [Icons]
+          Name: "{userdesktop}\برنامج المحل"; Filename: "{app}\Shop.exe"; WorkingDir: "{app}"
+          Name: "{group}\برنامج المحل"; Filename: "{app}\Shop.exe"; WorkingDir: "{app}"
 
-  [Run]
-  Filename: "{app}\Shop.exe"; Description: "تشغيل برنامج المحل"; Flags: nowait postinstall skipifsilent
-"@
-          [System.IO.File]::WriteAllText("$PWD\installer.iss", $iss, (New-Object System.Text.UTF8Encoding($true)))
+          [Run]
+          Filename: "{app}\Shop.exe"; Description: "تشغيل برنامج المحل"; Flags: nowait postinstall skipifsilent
+          "@
+          [System.IO.File]::WriteAllText("$PWD\installer.iss", $iss.Replace("__VER__", $env:VER), (New-Object System.Text.UTF8Encoding($true)))
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
-          if ($LASTEXITCODE -ne 0) { throw "iscc failed" }
+          if ($LASTEXITCODE -ne 0) { throw 'iscc failed' }
           Get-ChildItem dist | Format-Table Name, Length | Out-String | Write-Host
 
       - name: Install, launch, screenshot
@@ -449,6 +448,7 @@ jobs:
           Add-Type -AssemblyName System.Drawing
           $setup = Get-ChildItem dist\Shop-Setup-*.exe | Select-Object -First 1
           "installer bytes: " + $setup.Length
+          "installer MB: " + [math]::Round($setup.Length / 1MB, 2)
           Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
           Start-Sleep -Seconds 3
           "installed exe: " + (Test-Path "$env:LOCALAPPDATA\Shop\Shop.exe")
