@@ -485,7 +485,9 @@ input[type=range].awg-slider{box-shadow:none;border:0;padding:0}
 .awgmi.sub{padding-inline-start:26px;background:rgba(255,255,255,.25)}
 
 .awg-qc{white-space:nowrap}
-.awg-sn{color:#777;font-size:11px}
+.awg-sn{display:inline-block;min-width:18px;padding:0 4px;margin-inline-start:5px;font-size:10.5px;line-height:16px;
+  text-align:center;color:#5b6570;background:#eef0f5;border-radius:8px;direction:ltr;unicode-bidi:isolate;vertical-align:middle}
+.awg-sn::after{content:''}
 .awg-x{background:transparent;border:0;color:#d21f1f;font-weight:700;cursor:pointer;font-size:13px;padding:0 4px}
 .awg-x:hover{background:#ffe9e9}
 .awg-printon{text-align:left;color:#1a8f3c;font-size:11.5px;font-weight:700;padding:2px 4px}
@@ -781,7 +783,7 @@ html,body{height:100%;overflow:hidden}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.2';
+var VERSION = '2.1.3';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -5818,7 +5820,7 @@ function awgCartHTML(){
   return S.cart.map(function(l, i){
     var a = awgState();
     return '<tr class="' + (a.sel === i ? 'sel' : '') + '" data-act="awgSel" data-i="' + i + '">' +
-      '<td class="c awg-qc"><input class="awg-num" value="' + fmt(l.qty) + '" data-act="awgQty" data-i="' + i + '" inputmode="decimal"><span class="awg-sn">.' + (i + 1) + '</span></td>' +
+      '<td class="c awg-qc"><input class="awg-num" value="' + fmt(l.qty) + '" data-act="awgQty" data-i="' + i + '" inputmode="decimal"><span class="awg-sn" dir="ltr">' + (i + 1) + '.</span></td>' +
       '<td>' + esc(l.name) + '</td>' +
       '<td class="c">' + fmt(l.price) + '</td>' +
       '<td class="c"><b>' + fmt(n(l.qty) * n(l.price)) + '</b></td>' +
