@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.264';
+const APP_VER='0.36.265';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -6338,13 +6338,23 @@ function VBank(){const s=store(),list=(s.banks||[]).filter(b=>b.active!==0);
   +(canAct('closeDay')||isAdmin()?'<button class=add onclick="go(\'shiftclose\')">🧾 إقفال الورديات</button>':'')+'</div>';
  h+='<p class=hint>كل خزنة أو حساب بنك للمستشفى برصيده الافتتاحي. التحصيلات والمصروفات بتتسجل في «الحسابات».</p>';
  const cash=list.filter(b=>b.kind!=='bank'),bk=list.filter(b=>b.kind==='bank');
+ /* 0.36.265: الرصيد الحالي في القائمة نفسها — كان في شاشة التفاصيل بس */
+ const _CL=cashLog(s,'cash'),_BL=cashLog(s,'bank');
+ const _balOf=b=>{
+  const same=list.filter(x=>(x.kind==='bank')===(b.kind==='bank'));
+  if(same.length!==1)return null;              /* أكتر من خزنة من نفس النوع: الدفتر مابيفرّقش بينهم */
+  return b.kind==='bank'?_BL.close:_CL.close};
  h+='<div class=cards><div class=card><small>خزائن نقدية</small><b>'+cash.length+'</b></div>'
   +'<div class=card><small>حسابات بنكية</small><b>'+bk.length+'</b></div>'
-  +'<div class=card><small>إجمالي الأرصدة الافتتاحية</small><b>'+num(list.reduce((t,b)=>t+(+b.opening||0),0))+'</b></div></div>';
+  +'<div class=card><small>إجمالي الأرصدة الافتتاحية</small><b>'+num(list.reduce((t,b)=>t+(+b.opening||0),0))+'</b></div>'
+  +'<div class=card><small>رصيد النقدية الحالي</small><b>'+num(_CL.close)+'</b><small class=hint>'+_CL.rows.length+' حركة</small></div>'
+  +'<div class=card><small>رصيد البنك الحالي</small><b>'+num(_BL.close)+'</b><small class=hint>'+_BL.rows.length+' حركة</small></div>'
+  +'<div class=card><small>إجمالي الأرصدة الحالية</small><b>'+num(r2(_CL.close+_BL.close))+'</b></div></div>';
  h+='<div class=sec><h3>القائمة</h3>';
- h+=list.length?'<table class=ptbl><tr><th>الاسم</th><th>النوع</th><th>رقم الحساب</th><th>رصيد بداية التشغيل</th><th></th></tr>'
-  +list.map(b=>'<tr><td><b>'+esc(b.name||'')+'</b></td><td>'+(b.kind==='bank'?'بنك':'نقدية')+'</td><td dir=ltr>'+esc(b.acc||'—')+'</td>'
-   +'<td>'+num(b.opening||0)+'</td><td>'+(canAct('cashEdit')?'<button class="add sm grey" onclick="bankDel('+b.id+')">إقفال</button>':'')+'</td></tr>').join('')+'</table>'
+ h+=list.length?'<table class=ptbl><tr><th>الاسم</th><th>النوع</th><th>رقم الحساب</th><th>رصيد بداية التشغيل</th><th>الرصيد الحالي</th><th></th></tr>'
+  +list.map(b=>{const _b=_balOf(b);return '<tr><td><b>'+esc(b.name||'')+'</b></td><td>'+(b.kind==='bank'?'بنك':'نقدية')+'</td><td dir=ltr>'+esc(b.acc||'—')+'</td>'
+   +'<td>'+num(b.opening||0)+'</td><td><b>'+(_b===null?'—':num(_b))+'</b></td><td>'+(canAct('cashEdit')?'<button class="add sm grey" onclick="bankDel('+b.id+')">إقفال</button>':'')+'</td></tr>'}).join('')+'</table>'
+  +'<p class=hint>الرصيد الحالي = الافتتاحي + كل حركة على الحساب. لو فيه أكتر من خزنة واحدة من نفس النوع، الرقم بيظهر في الكروت إجمالي لأن الدفتر بيفرّق نقدية/بنك مش كل خزنة لوحدها.</p>'
   :'<p class=hint>لا توجد خزائن — أضف خزنة رئيسية.</p>';
  h+='</div>';
  const CL=cashLog(s,'cash'),lastRows=CL.rows.slice(-8).reverse();
@@ -15343,6 +15353,16 @@ function accTypeSum(s,from,to,type){
  (s.accounts||[]).forEach(a=>{if(a.type!==type)return;
   const b=accBalOf(M,a.id);t=r2(t+(a.type==='revenue'||a.type==='liability'||a.type==='equity'?-b:b))});
  return t}
+/* 0.36.265: نِسب بتجمع 100 بالظبط — طريقة الباقي الأكبر (كانت كل نسبة بتتقرب لوحدها فالمجموع يطلع 99 أو 101) */
+function pctSplit(vals){
+ const tot=(vals||[]).reduce((t,v)=>t+(+v||0),0);
+ if(!(tot>0))return (vals||[]).map(()=>0);
+ const raw=vals.map(v=>(+v||0)/tot*100);
+ const fl=raw.map(x=>Math.floor(x));
+ let left=100-fl.reduce((t,x)=>t+x,0);
+ const order=raw.map((x,i)=>({i,frac:x-Math.floor(x)})).sort((a,b)=>b.frac-a.frac||a.i-b.i);
+ for(let k=0;k<left;k++)fl[order[k%order.length].i]++;
+ return fl}
 function accPL(s,from,to){
  const M=accMap(s,from,to);
  const rev=[],exp=[];let tr=0,te=0;
@@ -15501,12 +15521,15 @@ function VAccIncome(){const s=store(),m=repMonth,r=accRange(m);
   +'<div class=card><small>المصاريف</small><b class=over>'+num(p.te)+'</b></div>'
   +'<div class=card><small>صافي الربح</small><b class="'+(p.net<0?'over':'')+'">'+num(p.net)+'</b></div>'
   +'<div class=card><small>صافي الشهر الذي فات</small><b>'+num(pp.net)+'</b></div></div>';
+ /* 0.36.265: النسب بتجمع 100 بالظبط في الجدولين — وخصم الإيراد موسوم صريح */
+ const _rp=pctSplit(p.rev.map(x=>x.v)),_ep=pctSplit(p.exp.map(x=>x.v));
+ const _ded=nm=>/خصم إيراد|خصم من الإيراد/.test(String(nm||''));
  h+='<div class=sec><h3>الإيرادات</h3><table class=ptbl><tr><th>الحساب</th><th>المبلغ</th><th>النسبة</th></tr>'
-  +p.rev.map(x=>'<tr><td>'+esc(x.a.name)+'</td><td>'+num(x.v)+'</td><td>'+(p.tr?Math.round(x.v/p.tr*100):0)+'%</td></tr>').join('')
-  +'<tr><th>الإجمالي</th><th>'+num(p.tr)+'</th><th></th></tr></table>';
+  +p.rev.map((x,i)=>'<tr><td>'+esc(x.a.name)+'</td><td>'+num(x.v)+'</td><td>'+_rp[i]+'%</td></tr>').join('')
+  +'<tr><th>الإجمالي</th><th>'+num(p.tr)+'</th><th>100%</th></tr></table>';
  h+='<h3>المصاريف</h3><table class=ptbl><tr><th>الحساب</th><th>المبلغ</th><th>النسبة</th></tr>'
-  +p.exp.map(x=>'<tr><td>'+esc(x.a.name)+'</td><td class=over>'+num(x.v)+'</td><td>'+(p.te?Math.round(x.v/p.te*100):0)+'%</td></tr>').join('')
-  +'<tr><th>الإجمالي</th><th>'+num(p.te)+'</th><th></th></tr></table>';
+  +p.exp.map((x,i)=>'<tr><td>'+esc(x.a.name)+(_ded(x.a.name)?' <span class=tag>خصم من الإيراد</span>':'')+'</td><td class=over>'+num(x.v)+'</td><td>'+_ep[i]+'%</td></tr>').join('')
+  +'<tr><th>الإجمالي</th><th>'+num(p.te)+'</th><th>100%</th></tr></table>';
  h+='<p class=hint>الصافي = '+num(p.tr)+' − '+num(p.te)+' = <b>'+num(p.net)+'</b> ج</p></div>';
  return h}
 
@@ -15628,8 +15651,11 @@ function printAccTrial(){
  accPrint(html,'ميزان الأرصدة')}
 function printAccIncome(){
  const s=store(),m=repMonth,r=accRange(m),p=accPL(s,r.from,r.to);
- const body='<h4>الإيرادات</h4>'+PRINT.tbl([{t:'البند'},{t:'المبلغ'}],p.rev.map(x=>[esc(x.a.name),num(x.v)]))
-  +'<h4>المصاريف</h4>'+PRINT.tbl([{t:'البند'},{t:'المبلغ'}],p.exp.map(x=>[esc(x.a.name),num(x.v)]));
+ const _rp=pctSplit(p.rev.map(x=>x.v)),_ep=pctSplit(p.exp.map(x=>x.v));
+ const body='<h4>الإيرادات</h4>'+PRINT.tbl([{t:'البند'},{t:'المبلغ'},{t:'النسبة'}],p.rev.map((x,i)=>[esc(x.a.name),num(x.v),_rp[i]+'%'])
+   .concat([['<b>الإجمالي</b>','<b>'+num(p.tr)+'</b>','<b>100%</b>']]))
+  +'<h4>المصاريف</h4>'+PRINT.tbl([{t:'البند'},{t:'المبلغ'},{t:'النسبة'}],p.exp.map((x,i)=>[esc(x.a.name),num(x.v),_ep[i]+'%'])
+   .concat([['<b>الإجمالي</b>','<b>'+num(p.te)+'</b>','<b>100%</b>']]));
  const html=PRINT.doc({title:'قائمة الدخل (الأرباح والخسائر)',sub:s.cfg.name,meta:accMeta(s,m),
   body:body,
   totals:[{k:'إجمالي الإيرادات',v:p.tr},{k:'إجمالي المصاريف',v:p.te},
