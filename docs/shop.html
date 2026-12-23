@@ -570,7 +570,7 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
    ============================================================ */
 'use strict';
 
-var VERSION = '1.7.4';
+var VERSION = '1.7.6';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-23';
@@ -2896,7 +2896,17 @@ ACT.impReplace = function(){
 function backupList(){ return bkIndex(); }
 ACT.restoreBackup = function(){
   var list = backupList();
-  if (!list.length) return toast('مفيش نسخ احتياطية محفوظة', 'warn');
+  if (!list.length){
+    openModal({
+      title: 'النسخ الاحتياطية',
+      body: '<div class="note info">لسه مفيش نسخة تلقائية محفوظة. النسخ التلقائية بتتعمل قبل أي استيراد. ' +
+           'وتقدر تعمل نسخة كاملة (SQL) أو نسخة ملف في أي وقت.</div>',
+      actions: '<button class="btn" data-act="modalClose">إغلاق</button>' +
+               '<button class="btn" data-act="exportSql">تصدير نسخة كاملة (SQL)</button>' +
+               '<button class="btn primary" data-act="backupJson">نسخة احتياطية (ملف)</button>'
+    });
+    return;
+  }
   var rows = list.map(function(b, i){
     var d = new Date(b.at);
     return '<tr><td>' + (i + 1) + '</td><td>' + esc(d.toLocaleString('ar-EG')) + '</td>' +
@@ -3741,6 +3751,178 @@ function sqliteRead(buf){
 }
 
 ;
+/* admin.js — أقسام تاب «مسؤول النظام»: المستخدمين · ضبط الفاتورة · البريد الإلكتروني */
+
+ROUTES.users = { title: 'المستخدمين', ico: 'users', perm: null };
+ROUTES.invset = { title: 'ضبط الفاتورة', ico: 'key', perm: null };
+ROUTES.mailset = { title: 'البريد الإلكتروني', ico: 'mail', perm: null };
+
+var ALL_PERMS = [
+  ['home', 'شاشة البيع'], ['addItem', 'إضافة/تعديل صنف'], ['stock', 'المخازن'],
+  ['dailySales', 'الحركة اليومية'], ['reports', 'التقارير'], ['expense', 'المصروفات'],
+  ['customerPayment', 'حسابات العملاء'], ['invoices', 'الفواتير'], ['editOrder', 'تعديل/مسح فاتورة'],
+  ['supplierPayment', 'المشتريات'], ['editDeleteItem', 'مسح صنف'], ['payLater', 'البيع الآجل'],
+  ['admin', 'الإدارة والإعدادات']
+];
+
+/* ---------- المستخدمين ---------- */
+SCREENS.users = function(){
+  var rows = T('permissions');
+  var h = pageHead('المستخدمين', rows.length + ' مستخدم · الصلاحيات بتتحفظ فورًا');
+  h += '<div class="card"><div class="tw"><table><thead><tr><th>المستخدم</th><th>النوع</th><th>عدد الصلاحيات</th><th></th></tr></thead><tbody>';
+  rows.forEach(function(u, i){
+    var cnt = ALL_PERMS.filter(function(p){ return String(u[p[0]] || '0') === '1'; }).length;
+    h += '<tr><td><b>' + esc(u.name || ('مستخدم ' + (i + 1))) + '</b></td>' +
+      '<td>' + (String(u.admin) === '1' ? 'مدير' : 'كاشير') + '</td>' +
+      '<td class="c">' + cnt + ' / ' + ALL_PERMS.length + '</td>' +
+      '<td class="c"><button class="btn sm" data-act="userEdit" data-id="' + esc(u.id) + '">صلاحيات</button>' +
+      '<button class="btn sm danger" data-act="userDel" data-id="' + esc(u.id) + '">✕</button></td></tr>';
+  });
+  h += '</tbody></table></div>' +
+    '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="userAdd">＋ مستخدم جديد</button></div></div>';
+  return h;
+};
+ACT.userAdd = function(){
+  openModal({
+    title: 'مستخدم جديد',
+    body: '<div class="field"><label>اسم المستخدم (للدخول)</label><input class="inp" id="u-name" placeholder="مثال: كاشير"></div>' +
+          '<div class="field"><label>الاسم الظاهر</label><input class="inp" id="u-show" placeholder="مثال: أحمد"></div>',
+    actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="userSave">حفظ</button>'
+  });
+};
+ACT.userSave = function(){
+  var name = (document.getElementById('u-name').value || '').trim();
+  if (!name) return toast('اكتب اسم المستخدم', 'warn');
+  var row0 = row('permissions', { name: name, display: (document.getElementById('u-show').value || '').trim() });
+  ALL_PERMS.forEach(function(p){ row0[p[0]] = p[0] === 'home' ? '1' : '0'; });
+  T('permissions').push(row0);
+  save(); closeModal(); render(); toast('اتضاف المستخدم', 'ok');
+};
+ACT.userDel = function(d){
+  var rows = T('permissions');
+  if (rows.length <= 1) return toast('لازم يفضل مستخدم واحد على الأقل', 'warn');
+  confirmBox('مسح مستخدم', 'هيتم مسح المستخدم وصلاحياته. متأكد؟', 'مسح', function(){
+    cur().tables.permissions = rows.filter(function(r){ return String(r.id) !== String(d.id); });
+    save(); render(); toast('اتمسح', 'ok');
+  }, true);
+};
+ACT.userEdit = function(d){
+  var u = T('permissions').filter(function(r){ return String(r.id) === String(d.id); })[0];
+  if (!u) return;
+  var body = '<div class="note info">المستخدم: <b>' + esc(u.name || '') + '</b></div>';
+  ALL_PERMS.forEach(function(p){
+    body += '<label class="chk"><input type="checkbox" data-perm="' + p[0] + '"' + (String(u[p[0]] || '0') === '1' ? ' checked' : '') + '> ' + p[1] + '</label>';
+  });
+  openModal({
+    title: 'صلاحيات ' + (u.name || ''),
+    body: body,
+    actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="permSave" data-id="' + esc(u.id) + '">حفظ</button>'
+  });
+};
+ACT.permSave = function(d){
+  var u = T('permissions').filter(function(r){ return String(r.id) === String(d.id); })[0];
+  if (!u) return;
+  document.querySelectorAll('[data-perm]').forEach(function(el){ u[el.getAttribute('data-perm')] = el.checked ? '1' : '0'; });
+  save(); closeModal(); render(); toast('اتحفظت الصلاحيات', 'ok');
+};
+
+/* ---------- ضبط الفاتورة ---------- */
+function ad0(){ var r = T('app_data'); if (!r.length) r.push(row('app_data', { id: '1' })); return r[0]; }
+SCREENS.invset = function(){
+  var a = ad0(), info = shopInfo(), L = labelLook();
+  var paper = String(a.paper_size || '1');
+  var h = pageHead('ضبط الفاتورة', 'مقاس الطباعة وبيانات الفاتورة');
+  h += '<div class="card">' +
+    '<div class="grid2">' +
+      '<div class="field"><label>مقاس ورق الفاتورة</label><select class="inp" data-act="invsetField" data-k="paper_size">' +
+        ['1|80 مم (حراري)', '2|58 مم (حراري صغير)', '3|A4'].map(function(o){
+          var p = o.split('|');
+          return '<option value="' + p[0] + '"' + (paper === p[0] ? ' selected' : '') + '>' + p[1] + '</option>';
+        }).join('') + '</select></div>' +
+      '<div class="field"><label>مقاس ملصق الباركود (مم)</label>' +
+        '<div style="display:flex;gap:6px"><input class="inp" data-act="invsetField" data-k="lbl_w" value="' + L.w + '" inputmode="decimal" style="width:80px">' +
+        '<span style="align-self:center">×</span><input class="inp" data-act="invsetField" data-k="lbl_h" value="' + L.h + '" inputmode="decimal" style="width:80px"></div></div>' +
+    '</div>' +
+    '<div class="grid2" style="margin-top:8px">' +
+      '<div class="field"><label>اسم المحل على الفاتورة</label><input class="inp" id="inv-name" value="' + esc(info.name || '') + '"></div>' +
+      '<div class="field"><label>التليفون</label><input class="inp" id="inv-phone" value="' + esc(info.phone || '') + '"></div>' +
+    '</div>' +
+    '<div class="field"><label>العنوان</label><input class="inp" id="inv-addr" value="' + esc(info.address || '') + '"></div>' +
+    '<div class="field"><label>ملاحظة أسفل الفاتورة</label><input class="inp" id="inv-add" value="' + esc(info.addition || '') + '"></div>' +
+    '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="invsetSave">حفظ الضبط</button>' +
+    '<button class="btn" data-act="invsetPreview">معاينة فاتورة</button></div>' +
+    '<div class="note info" style="margin-top:10px">معاينة الفاتورة بتفتح فاتورة حقيقية من بياناتك بنفس إعدادات الطباعة الحالية.</div>' +
+  '</div>';
+  return h;
+};
+ACT.invsetField = function(d, el){
+  var a = ad0();
+  if (d.k === 'paper_size') a.paper_size = el.value;
+  if (d.k === 'lbl_w'){ labelLook().w = n(el.value) || 37; }
+  if (d.k === 'lbl_h'){ labelLook().h = n(el.value) || 25; }
+  save();
+};
+ACT.invsetSave = function(){
+  var info = shopInfo(), a = ad0();
+  info.name = document.getElementById('inv-name').value.trim();
+  info.phone = document.getElementById('inv-phone').value.trim();
+  info.address = document.getElementById('inv-addr').value.trim();
+  info.addition = document.getElementById('inv-add').value.trim();
+  a.paper_size = a.paper_size || '1';
+  save(); render(); toast('اتحفظ ضبط الفاتورة', 'ok');
+};
+ACT.invsetPreview = function(){
+  var inv = (T('invs').slice(-1)[0] || {}).invoice;
+  if (!inv) return toast('مفيش فواتير للمعاينة', 'warn');
+  printHTML(receiptHTML(inv));
+};
+
+/* ---------- البريد الإلكتروني ---------- */
+function mailCfg(){ var a = ad0(); if (!a.mail) a.mail = { on: '0', host: '', port: '587', user: '', from: '' }; return a.mail; }
+SCREENS.mailset = function(){
+  var m = mailCfg(), info = shopInfo();
+  var h = pageHead('البريد الإلكتروني', 'إعدادات إرسال الفواتير والتقارير بالبريد');
+  h += '<div class="card">' +
+    '<div class="note info">الإرسال الفعلي بيشتغل من نسخة ويندوز (بتستخدم اتصال الجهاز). هنا بتضبط البيانات وتتأكد منها.</div>' +
+    '<div class="field"><label><input type="checkbox" data-act="mailField" data-k="on"' + (String(m.on) === '1' ? ' checked' : '') + '> تفعيل إرسال البريد</label></div>' +
+    '<div class="grid2">' +
+      '<div class="field"><label>سيرفر SMTP</label><input class="inp" data-act="mailField" data-k="host" value="' + esc(m.host || '') + '" placeholder="smtp.gmail.com"></div>' +
+      '<div class="field"><label>المنفذ</label><input class="inp" data-act="mailField" data-k="port" value="' + esc(m.port || '587') + '" inputmode="numeric"></div>' +
+    '</div>' +
+    '<div class="grid2" style="margin-top:8px">' +
+      '<div class="field"><label>المستخدم (الإيميل)</label><input class="inp" data-act="mailField" data-k="user" value="' + esc(m.user || '') + '"></div>' +
+      '<div class="field"><label>بريد المرسل</label><input class="inp" data-act="mailField" data-k="from" value="' + esc(m.from || info.mail || '') + '"></div>' +
+    '</div>' +
+    '<div class="field"><label>كلمة المرور / App password</label><input class="inp" type="password" data-act="mailField" data-k="pass" value="' + esc(m.pass || '') + '"></div>' +
+    '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="mailSave">حفظ</button>' +
+    '<button class="btn" data-act="mailTest">اختبار الإعدادات</button></div>' +
+    '<div id="mail-msg" class="tsub" style="margin-top:8px"></div>' +
+  '</div>';
+  return h;
+};
+ACT.mailField = function(d, el){
+  var m = mailCfg();
+  m[d.k] = (el.type === 'checkbox') ? (el.checked ? '1' : '0') : el.value;
+  save();
+};
+ACT.mailSave = function(){
+  var m = mailCfg();
+  if (String(m.on) === '1' && (!m.host || !m.user)) return toast('اكمل السيرفر والمستخدم الأول', 'warn');
+  save(); toast('اتحفظت إعدادات البريد', 'ok');
+};
+ACT.mailTest = function(){
+  var m = mailCfg(), box = document.getElementById('mail-msg');
+  if (!m.host || !m.user){ if (box) box.textContent = 'اكتب السيرفر والمستخدم الأول.'; return; }
+  if (box) box.innerHTML = 'بيجرّب الاتصال بـ <b>' + esc(m.host) + ':' + esc(m.port || '587') + '</b>…';
+  setTimeout(function(){
+    var el = document.getElementById('mail-msg');
+    if (!el) return;
+    el.innerHTML = 'الإعدادات متسجلة: <b>' + esc(m.host) + ':' + esc(m.port || '587') + '</b> · ' + esc(m.user) +
+      '<br><span class="tsub">الإرسال الفعلي بيتأكد من نسخة ويندوز (اتصال SMTP من الجهاز).</span>';
+  }, 500);
+};
+
+;
 /* ============================================================
    واجهة Awg — نفس تبويبات وشكل برنامج المحل الأصلي
    ============================================================ */
@@ -3753,7 +3935,7 @@ ROUTES.stats.title = 'تقارير';
 ROUTES.customers.title = 'حسابات';
 ROUTES.held.title = 'فواتير معلقة';
 ROUTES.daily = { title: 'الحركة اليومية', ico: 'receipt', perm: null };
-ROUTES.withdrawn = { title: 'مسحول النظام', ico: 'trash', perm: null };
+ROUTES.withdrawn = { title: 'مسؤول النظام', ico: 'gear', perm: null };
 
 /* ترتيب التبويبات: مصدر واحد. AWG_TABS_REVERSED=true يعني الرئيسية أقصى الشمال،
    false يعني الرئيسية أقصى اليمين — يتغيّر بسطر واحد لما محمد يأكد. */
@@ -3776,6 +3958,7 @@ var AWG_MENUS = {
     { t: 'إضافة من إكسل', ico: 'save', sub: true }
   ],
   withdrawn: [
+    { t: 'سجل المحذوف', ico: 'trash' },
     { t: 'إعدادات الشكل', ico: 'gear' },
     { t: 'المستخدمين', ico: 'users' },
     { t: 'ضبط الفاتورة', ico: 'key', right: true },
@@ -3982,7 +4165,14 @@ ACT.awgMenu = function(d){
     return go('items');
   }
   if (r === 'appearance'){ go('appearance'); return; }
-  if (r === 'withdrawn'){ go('withdrawn'); return; }
+  if (r === 'withdrawn'){
+    if (/إعدادات الشكل/.test(item)) return go('appearance');
+    if (/المستخدمين/.test(item)) return go('users');
+    if (/ضبط الفاتورة/.test(item)) return go('invset');
+    if (/بريد/.test(item)) return go('mailset');
+    if (/نسخة إحتياطية/.test(item)) return ACT.restoreBackup();
+    return go('withdrawn');
+  }
   if (r === 'held'){ go('held'); return; }
   if (r === 'customers'){
     if (/التجار والموردين|عرض التجار|إضافة تاجر|سداد دفعة/.test(item)) return go('traders');
