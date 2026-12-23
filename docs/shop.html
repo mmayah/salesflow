@@ -869,7 +869,7 @@ body.profit-open .awg{padding-inline-end:246px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.5';
+var VERSION = '2.1.6';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -4166,7 +4166,7 @@ SCREENS.settings = function(){
       '<button class="btn" data-act="bkOpen">فتح مجلد النسخ</button>' +
       '<button class="btn ghost" data-act="bkRestore">استرجاع من نسخة</button>' +
     '</div>' +
-    '<div class="tsub" style="margin-top:6px">بعد كل عملية يتحدّث ملف <b>awg-latest.sql</b> · ونسخة مرقّمة كل ساعة (آخر ' + bc.keep + ') · ونسخة واحدة كل يوم تفضل محفوظة.</div>' +
+    '<div class="tsub" style="margin-top:6px">بعد كل عملية يتحدّث ملف <b>GAMA-SOLUTIONS-latest.sql</b> · ونسخة مرقّمة كل ساعة (آخر ' + bc.keep + ') · ونسخة واحدة كل يوم تفضل محفوظة.</div>' +
   '</div>';
 
   // users
@@ -6294,9 +6294,9 @@ function bkStamp(d){
   return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes());
 }
 function bkDay(d){ d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-function bkLatestName(){ return 'awg-latest.sql'; }
-function bkHourlyName(){ return 'awg-' + bkStamp() + '.sql'; }
-function bkDailyName(){ return 'awg-daily-' + bkDay() + '.sql'; }
+function bkLatestName(){ return 'GAMA-SOLUTIONS-latest.sql'; }
+function bkHourlyName(){ return 'GAMA-SOLUTIONS-' + bkStamp() + '.sql'; }
+function bkDailyName(){ return 'GAMA-SOLUTIONS-daily-' + bkDay() + '.sql'; }
 /* كتابة/قراءة الملفات */
 function bkWrite(name, text){
   var host = bkHost(), cfg = bkCfg();
@@ -6383,7 +6383,7 @@ function bkPrune(){
   var cfg = bkCfg();
   return bkList().then(function(files){
     /* نمسح ملفات النسخ بتاعتنا بس — أي ملف تاني في المجلد ما يتلمسش */
-    var hourly = files.filter(function(f){ return /^awg-\d{4}-\d{2}-\d{2}-\d{4}\.sql$/.test(f.name); })
+    var hourly = files.filter(function(f){ return /^(?:awg-|GAMA-SOLUTIONS-)\d{4}-\d{2}-\d{2}-\d{4}\.sql$/i.test(f.name); })
       .sort(function(a, b){ return a.name < b.name ? 1 : -1; });     /* الأحدث أولًا */
     var drop = hourly.slice(cfg.keep);
     return Promise.all(drop.map(function(f){ return bkDelete(f.name); })).then(function(){ return drop.length; });
@@ -6418,7 +6418,7 @@ function bkRun(kind){
     return { ok: false, error: String((e && e.message) || e) };
   }).then(function(r){ _bkWriting = false; return r; }, function(e){ _bkWriting = false; throw e; });
 }
-/* بعد أي تغيير في البيانات: نكتب awg-latest.sql (بتأخير بسيط، ما بيوقفش البيع) */
+/* بعد أي تغيير في البيانات: نكتب GAMA-SOLUTIONS-latest.sql (بتأخير بسيط، ما بيوقفش البيع) */
 var _bkTimer = null, _bkBusy = false;
 function bkAfterChange(){
   if (_bkWriting) return;
@@ -6460,7 +6460,7 @@ ACT.bkOpen = function(){
 };
 ACT.bkRestore = function(){
   bkList().then(function(files){
-    var list = files.filter(function(f){ return /^awg-.*\.sql$/i.test(f.name); })
+    var list = files.filter(function(f){ return /\.sql$/i.test(f.name); })
       .sort(function(a, b){ return a.name < b.name ? 1 : -1; });
     if (!list.length) return toast('لا توجد نسخ في المجلد', 'warn');
     var rows = list.slice(0, 40).map(function(f, i){
@@ -6479,7 +6479,7 @@ ACT.bkRestore = function(){
 ACT.bkRestoreGo = function(d){
   var name = d.name;
   confirmBox('تأكيد الاسترجاع', 'سيتم استرجاع <b>' + esc(name) + '</b> واستبدال البيانات الحالية. متأكد؟', 'استرجاع', function(){
-    var safety = 'awg-before-restore-' + bkStamp() + '.sql';
+    var safety = 'GAMA-SOLUTIONS-before-restore-' + bkStamp() + '.sql';
     bkWrite(safety, buildSqlDump(cur())).then(function(){
       return bkRead(name);
     }).then(function(txt){
