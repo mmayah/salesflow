@@ -338,7 +338,8 @@ jobs:
                   {
                       try
                       {
-                          var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "webview"));
+                          var opt = new CoreWebView2EnvironmentOptions("--kiosk-printing");
+          var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "webview"), opt);
                           await web.EnsureCoreWebView2Async(env);
                           var core = web.CoreWebView2;
                           core.Settings.AreDevToolsEnabled = false;
