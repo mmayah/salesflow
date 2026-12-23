@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.271';
+const APP_VER='0.36.272';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -13288,6 +13288,8 @@ function VShiftClose(){
   +(canAct('closeDay')?'<button class="add sm grey" onclick="closeDay()">اقفل ورديتي</button>':'')
   +(isAdmin()?' <button class="add sm grey" onclick="closeDay()">اقفل اليوم كله</button>':'')+'</div></div>'
   +'<div class=kpis style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">'
+  +(()=>{const _ci=cashIn(s,t);return '<div class="card"><small>إجمالي النقد المحصَّل</small><b>'+num(_ci.net)+'</b>'
+     +'<small class=hint>فواتير '+num(r2(_ci.gross-_ci.prepay-_ci.refunds))+' + اشتراكات مقدمة '+num(_ci.prepay)+(_ci.refunds?' − مرتجعات '+num(_ci.refunds):'')+'</small></div>'})()
   +'<div class=card><small>ورديات مقفولة</small><b>'+own.length+'</b></div>'
   +'<div class=card><small>ورديات مفتوحة</small><b>'+openU.length+'</b></div>'
   +'<div class=card><small>إجمالي المتوقع</small><b>'+num(tE)+'</b></div>'
@@ -13324,7 +13326,7 @@ function VClose(id){const s=store(),c=s.cfg,x=(s.closings||[]).find(y=>y.id===id
  const _scopeLbl=(x.scope==='own')?('إقفال وردية — '+(x.scopeUser||x.by||'')):'إقفال اليوم كله';
  const totals=[
   {k:'عدد الفواتير',v:x.invCount},{k:'إجمالي الفواتير',v:x.sales},
-  {k:'تحصيل الخزنة',v:x.coll,grand:true},{k:'حصة الشركات/التأمين في فواتير اليوم',v:(x.credit||0)}];
+  {k:'تحصيل فواتير',v:x.coll,grand:true},{k:'حصة الشركات/التأمين في فواتير اليوم',v:(x.credit||0)}];
  if(+x.refund)totals.push({k:'رد نقدي لمرتجعات',v:x.refund});
  totals.push({k:'المصاريف',v:x.exp},{k:'صافي الدرج',v:x.net,grand:true});
  if(x.cashActual!=null){totals.push({k:'النقدية الفعلية (جرد)',v:x.cashActual});
