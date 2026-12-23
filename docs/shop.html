@@ -297,7 +297,13 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
 .receipt h2{font-size:16px;text-align:center;margin:0 0 2px}
 .receipt .c{text-align:center;font-size:11px}
 .receipt .sep{border-top:1px dashed #000;margin:6px 0}
-.receipt table{width:100%;font-size:11.5px;border-collapse:collapse}
+.receipt{overflow:visible}
+.receipt table{width:100%;font-size:11px;border-collapse:collapse;table-layout:fixed}
+.receipt table col.c1{width:46%}
+.receipt table col.c2{width:14%}
+.receipt table col.c3{width:18%}
+.receipt table col.c4{width:22%}
+.receipt td,.receipt th{white-space:normal;word-break:break-word;overflow-wrap:anywhere}
 .receipt th{background:none;border-bottom:1px solid #000;font-size:11px;padding:3px 2px;color:#000;position:static}
 .receipt td{padding:3px 2px;border-bottom:1px dotted #bbb}
 .receipt .tot{font-size:14px;font-weight:800;text-align:center;margin-top:6px}
@@ -537,6 +543,11 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
   padding:4px;z-index:60}
 .awgmi-wrap:hover .awgsub{display:block}
 .awgsub .awgmi{width:100%}
+
+.awg-tbb{flex:0 0 auto;width:30px;height:30px;border:1px solid #2b6cb0;border-radius:5px;
+  background:#2f7fd0;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.awg-tbb.dl{background:#fff;color:#2f7fd0}
+.awg-tbb:hover{filter:brightness(1.08)}
 </style>
 </head>
 <body>
@@ -551,10 +562,10 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
    ============================================================ */
 'use strict';
 
-var VERSION = '1.6.1';
+var VERSION = '1.7.0';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
-var BUILD_DATE = '2026-12-21';
+var BUILD_DATE = '2026-12-23';
 
 /* ---------- helpers ---------- */
 function n(v){ var x = parseFloat(v); return isFinite(x) ? x : 0; }
@@ -992,9 +1003,10 @@ function invoiceHead(invNo){
   for (var i = 0; i < rows.length; i++) if (String(rows[i].invoice) === String(invNo)) return rows[i];
   return null;
 }
+function payAmt(r){ return n(r.paid) || n(r.price); }
 function invoicePaid(invNo){
   var rows = T('customer_payment'), sum = 0;
-  for (var i = 0; i < rows.length; i++) if (String(rows[i].invoice) === String(invNo)) sum += n(rows[i].paid);
+  for (var i = 0; i < rows.length; i++) if (String(rows[i].invoice) === String(invNo)) sum += payAmt(rows[i]);
   return round2(sum);
 }
 function lineNet(l){ return round2(n(l.count) * n(l.price) - n(l.discount)); }
@@ -1277,7 +1289,9 @@ var ICON = {
   check:'M4 12.5 9 18 20 6',
   trash:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
   menu:'M4 7h16M4 12h16M4 17h16',
-  x:'M6 6l12 12M18 6 6 18'
+  x:'M6 6l12 12M18 6 6 18',
+  barcode:'M3 5v14M6 5v14M9 5v14M13 5v14M16 5v14M21 5v14',
+  down:'M12 3v12M7 10l5 5 5-5M5 21h14'
 };
 function icon(name, size){
   var d = ICON[name] || ICON.inbox;
@@ -1368,7 +1382,9 @@ function receiptHTML(invNo){
   var date = head ? head.invoice_date : (lines[0] ? lines[0].date : '');
   var pay = T('customer_payment').filter(function(p){ return String(p.invoice) === String(invNo); });
   var cust = pay.length ? pay[0].name : 'عميل نقدي';
-  var h = '<div class="receipt">';
+  var h = '<style>@page{size:80mm auto;margin:2mm}' +
+          '.receipt{width:74mm !important;margin:0 auto;overflow:visible}</style>' +
+          '<div class="receipt">';
   h += '<h2>' + esc(info.name || 'المحل') + '</h2>';
   if (info.address) h += '<div class="c">' + esc(info.address) + '</div>';
   if (info.phone) h += '<div class="c">ت: ' + esc(info.phone) + '</div>';
@@ -1377,7 +1393,8 @@ function receiptHTML(invNo){
   h += '<div style="display:flex;justify-content:space-between;font-size:11.5px"><span>فاتورة: ' + esc(invNo) + '</span><span>' + fmtDate(date) + '</span></div>';
   h += '<div style="font-size:11.5px">العميل: ' + esc(cust) + '</div>';
   h += '<div class="sep"></div>';
-  h += '<table><thead><tr><th>الصنف</th><th>كمية</th><th>سعر</th><th>إجمالي</th></tr></thead><tbody>';
+  h += '<table><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>' +
+       '<thead><tr><th>الصنف</th><th>كمية</th><th>سعر</th><th>إجمالي</th></tr></thead><tbody>';
   for (var i = 0; i < lines.length; i++){
     var l = lines[i];
     h += '<tr><td>' + esc(l.item_name) + '</td><td>' + fmt(n(l.count)) + '</td><td>' + fmt(n(l.price)) + '</td><td>' + fmt(lineNet(l)) + '</td></tr>';
@@ -1739,7 +1756,7 @@ ACT.posEnter = function(){
   if (it) posAddItem(it);
   else toast('الصنف غير موجود: ' + q, 'bad');
 };
-ACT.posAdd = function(d){ posAddItem(findItem(d.id)); };
+ACT.posAdd = function(d){ awgState().selItem = String(d.id); posAddItem(findItem(d.id)); };
 ACT.posCartOpen = function(){
   openModal({
     title: 'الفاتورة — ' + S.cart.length + ' صنف',
@@ -1847,7 +1864,11 @@ SCREENS.invoices = function(){
   var q = (S.ui.invQ || '').trim();
   var from = S.ui.invFrom || '', to = S.ui.invTo || '';
   var lim = S.ui.invLimit || 60;
-  var rows = T('invs').slice().sort(function(a, b){ return String(b.invoice_date) === String(a.invoice_date) ? n(b.id) - n(a.id) : (String(b.invoice_date) > String(a.invoice_date) ? 1 : -1); });
+  var rows = T('invs').map(function(r, i){ return [r, i]; }).sort(function(a, b){
+    var da = String(a[0].invoice_date), db = String(b[0].invoice_date);
+    if (da !== db) return db > da ? 1 : -1;
+    return b[1] - a[1];
+  }).map(function(x){ return x[0]; });
   var filtered = rows.filter(function(r){
     var d = String(r.invoice_date).slice(0,10);
     if (from && d < from) return false;
@@ -1970,7 +1991,7 @@ function itemForm(it){
     body:
       '<div class="field"><label>اسم الصنف</label><input class="inp" id="it-name" data-autofocus value="' + esc(v.name) + '"></div>' +
       '<div class="grid2">' +
-        '<div class="field"><label>الكود / الباركود</label><input class="inp" id="it-code" inputmode="numeric" value="' + esc(v.code) + '"></div>' +
+        '<div class="field"><label>الكود / الباركود</label><input class="inp" id="it-code" type="text" value="' + esc(v.code) + '"></div>' +
         '<div class="field"><label>الكمية</label><input class="inp" id="it-count" inputmode="decimal" value="' + esc(v.count) + '"></div>' +
       '</div>' +
       '<div class="grid2">' +
@@ -2220,11 +2241,11 @@ SCREENS.customers = function(){
   '</div>';
   if (tab === 'pay'){
     var q = (S.ui.payQ || '').trim().toLowerCase();
-    var rows = T('customer_payment').slice().sort(function(a, b){ return String(b.pay_date) > String(a.pay_date) ? 1 : -1; });
+    var rows = T('customer_payment').slice().sort(function(a, b){ var da = String(b.pay_date || b.date || ''), db = String(a.pay_date || a.date || ''); return da > db ? 1 : -1; });
     if (q) rows = rows.filter(function(r){ return String(r.name).toLowerCase().indexOf(q) >= 0 || String(r.invoice).toLowerCase().indexOf(q) >= 0; });
     h += '<div class="search"><input class="inp" placeholder="بحث بالاسم أو رقم الفاتورة" value="' + esc(S.ui.payQ || '') + '" data-act="payQ"></div>';
     var trs = rows.slice(0, 200).map(function(r){
-      return { cells: [ fmtDate(r.pay_date), esc(r.name), esc(r.invoice), '<b>' + fmt(r.paid) + '</b>' ] };
+      return { cells: [ fmtDate(r.pay_date || r.date), esc(r.name), esc(r.invoice), '<b>' + fmt(payAmt(r)) + '</b>' ] };
     });
     h += '<div class="card">' + tableHTML([{label:'التاريخ'},{label:'العميل'},{label:'الفاتورة'},{label:'المبلغ',cls:'num'}], trs, {icon:'users', empty:'لا توجد دفعات'}) + '</div>';
   } else if (tab === 'debt'){
@@ -2550,12 +2571,15 @@ SCREENS.settings = function(){
     '</div>';
   });
   h += '<div class="btn-row" style="margin-top:10px">' +
-    '<button class="btn primary" data-act="importSql">استيراد بيانات (ملف SQL)</button>' +
+    '<button class="btn primary" data-act="importSql">استيراد بيانات (SQL أو SQLite)</button>' +
     '<button class="btn" data-act="dbNew">＋ قاعدة جديدة</button></div>' +
     '<div class="btn-row" style="margin-top:8px">' +
-    '<button class="btn" data-act="backupJson">نسخة احتياطية</button>' +
-    '<button class="btn" data-act="restoreJson">استعادة نسخة</button></div>' +
-    '<div class="note info" style="margin-top:10px">الاستيراد بيشتغل على ملف <b>SQL</b> من نفس البرنامج القديم. بياناتك الحالية مش هتتغير إلا لو اخترت «استبدال».</div>' +
+    '<button class="btn" data-act="exportSql">تصدير نسخة كاملة (SQL)</button>' +
+    '<button class="btn" data-act="restoreBackup">الرجوع لنسخة احتياطية</button></div>' +
+    '<div class="btn-row" style="margin-top:8px">' +
+    '<button class="btn" data-act="backupJson">نسخة احتياطية (ملف)</button>' +
+    '<button class="btn" data-act="restoreJson">استعادة من ملف</button></div>' +
+    '<div class="note info" style="margin-top:10px">الاستيراد بياخد نسخة تلقائية من بياناتك قبل أي تغيير، وملف المصدر بيتقرا للقراءة فقط. التصدير بيطلع كل الجداول وكل الأعمدة بنفس شكل SQL.</div>' +
   '</div>';
 
   h += '<div class="card"><div class="card-h"><h2>عن البرنامج</h2></div>' +
@@ -2714,12 +2738,18 @@ ACT.dbNew = function(){
   S.cur = id; save(); go('settings'); toast('تم إنشاء قاعدة جديدة', 'ok');
 };
 
-/* ---- import SQL ---- */
+/* ---- import SQL (chunked, with report + auto backup) ---- */
+var APP_TABLES = ['info','app_data','item','barcodes','invs','daily_sales','items_purchases','customer_payment',
+  'back_sales','back_no','expense','expenses_types','sus_invoice','suspesion','signup','permissions','stock',
+  'b2c_accounts','b2b_accounts','b2b_payments','debt','recipt','back_invs','back_items','big_item','small_item',
+  'customers','invoices','back_recipt','recipts','recipt_pay','purchase_recipt','salesdebts','mails'];
+
 ACT.importSql = function(){
   openModal({
-    title: 'استيراد بيانات من ملف SQL',
-    body: '<div class="note info">اختَر ملف الـ dump اللي طالع من البرنامج القديم (نفس الجداول). البرنامج هيقراه ويقولك فيه إيه قبل ما تحفظ.</div>' +
-      '<input type="file" id="f-sql" accept=".sql,.txt" class="inp" style="padding:8px">' +
+    title: 'استيراد بيانات من ملف',
+    body: '<div class="note info">اختَر ملف <b>SQL</b> (dump من البرنامج القديم، من أي جهاز) أو ملف <b>SQLite .db</b>. ' +
+          'البرنامج هيقراه على قطع، ويعمل نسخة احتياطية من بياناتك الحالية قبل أي تغيير، وبعدها يقولك تقرير كامل.</div>' +
+      '<input type="file" id="f-sql" accept=".sql,.txt,.db,.sqlite,.sqlite3" class="inp" style="padding:8px">' +
       '<div id="imp-info" style="margin-top:10px"></div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>'
   });
@@ -2728,51 +2758,203 @@ ACT.importSql = function(){
 function readSqlFile(e){
   var file = e.target.files[0]; if (!file) return;
   var box = document.getElementById('imp-info');
-  box.innerHTML = '<div class="tsub">بيقرا الملف…</div>';
-  var fr = new FileReader();
-  fr.onload = function(){
+  box.innerHTML = '<div class="tsub">بيقرا الملف… <b id="imp-pct">0%</b></div>' +
+    '<div style="height:6px;background:#eee;border-radius:4px;overflow:hidden;margin-top:6px"><div id="imp-bar" style="height:6px;width:0;background:#6b46c1"></div></div>';
+  var isSqlite = /\.(db|sqlite|sqlite3)$/i.test(file.name);
+  var CHUNK = 1024 * 512;
+  var chunks = [], offset = 0;
+  var reader = new FileReader();
+  function step(){
+    var slice = file.slice(offset, offset + CHUNK);
+    reader.onload = function(){
+      chunks.push(reader.result);
+      offset += CHUNK;
+      var pct = Math.min(100, Math.round(offset * 100 / file.size));
+      var p = document.getElementById('imp-pct'), bar = document.getElementById('imp-bar');
+      if (p) p.textContent = pct + '%';
+      if (bar) bar.style.width = pct + '%';
+      if (offset < file.size) return step();
+      finish();
+    };
+    if (isSqlite) reader.readAsArrayBuffer(slice); else reader.readAsText(slice, 'utf-8');
+  }
+  function finish(){
+    if (isSqlite){
+      var total = chunks.reduce(function(a, b){ return a + b.byteLength; }, 0);
+      var buf = new Uint8Array(total), off = 0;
+      chunks.forEach(function(c){ buf.set(new Uint8Array(c), off); off += c.byteLength; });
+      sqliteRead(buf.buffer).then(function(tables){ showImportReport(tables, {}, file.name); })
+        .catch(function(err){ box.innerHTML = '<div class="note">مش قادر أقرا ملف SQLite: ' + esc(err.message) + '</div>'; });
+      return;
+    }
     try {
-      var parsed = parseDump(String(fr.result));
-      var names = Object.keys(parsed.tables);
-      var rowsN = names.reduce(function(a, k){ return a + parsed.tables[k].length; }, 0);
-      if (!rowsN) throw new Error('الملف فاضي أو مش مفهوم');
-      S.ui.parsed = parsed;
-      S.ui.parsedName = file.name.replace(/\.(sql|txt)$/i, '');
-      var invs = parsed.tables.invs || [];
-      var ds = parsed.tables.daily_sales || [];
-      var info = (parsed.tables.info || [])[0] || {};
-      box.innerHTML = '<div class="note ok">تم قراءة الملف: <b>' + rowsN + '</b> سجل في <b>' + names.length + '</b> جدول</div>' +
-        '<div class="list-row"><div class="g"><b>المحل</b><span>' + esc(info.name || '—') + '</span></div></div>' +
-        '<div class="list-row"><div class="g"><b>الفواتير</b><span>' + fmt(invs.length) + ' فاتورة</span></div></div>' +
-        '<div class="list-row"><div class="g"><b>أسطر البيع</b><span>' + fmt(ds.length) + '</span></div></div>' +
-        '<div class="btn-row" style="margin-top:10px">' +
-          '<button class="btn primary" data-act="impNew">إنشاء قاعدة جديدة</button>' +
-          '<button class="btn danger" data-act="impReplace">استبدال الحالية</button></div>';
+      var parsed = parseDump(chunks.join(''));
+      showImportReport(parsed.tables, parsed.schemas || {}, file.name);
     } catch(err){
       box.innerHTML = '<div class="note">مش قادر أقرا الملف: ' + esc(err.message) + '</div>';
     }
-  };
-  fr.readAsText(file, 'utf-8');
+  }
+  step();
+}
+function showImportReport(tables, schemas, fileName){
+  var names = Object.keys(tables);
+  var rowsN = names.reduce(function(a, k){ return a + (tables[k] || []).length; }, 0);
+  if (!rowsN) { document.getElementById('imp-info').innerHTML = '<div class="note">الملف فاضي أو مش مفهوم</div>'; return; }
+  var used = [], unused = [];
+  names.forEach(function(k){ (APP_TABLES.indexOf(k) >= 0 ? used : unused).push(k); });
+  var invs = tables.invs || [], ds = tables.daily_sales || [];
+  var invTotal = invs.reduce(function(a, r){ return a + n(r.total); }, 0);
+  var dsTotal = ds.reduce(function(a, r){ return a + n(r.total); }, 0);
+  var info = (tables.info || [])[0] || {};
+  var skipped = (tables.__skipped || 0);
+  S.ui.parsed = { tables: tables, schemas: schemas };
+  S.ui.parsedName = String(fileName).replace(/\.(sql|txt|db|sqlite|sqlite3)$/i, '');
+  var rows = used.map(function(k){
+    return '<tr><td>' + esc(k) + '</td><td class="c">' + fmt((tables[k] || []).length) + '</td><td class="c">' + (schemas[k] ? Object.keys(schemas[k]).length : '—') + '</td></tr>';
+  }).join('');
+  document.getElementById('imp-info').innerHTML =
+    '<div class="note ok">تم قراءة الملف: <b>' + fmt(rowsN) + '</b> سجل في <b>' + names.length + '</b> جدول</div>' +
+    '<div class="list-row"><div class="g"><b>المحل</b><span>' + esc(info.name || '—') + '</span></div></div>' +
+    '<div class="list-row"><div class="g"><b>الفواتير</b><span>' + fmt(invs.length) + ' فاتورة · إجمالي ' + fmt(invTotal) + '</span></div></div>' +
+    '<div class="list-row"><div class="g"><b>أسطر البيع</b><span>' + fmt(ds.length) + ' سطر · إجمالي ' + fmt(dsTotal) + '</span></div></div>' +
+    '<div class="list-row"><div class="g"><b>فرق الفواتير عن الأسطر</b><span>' + fmt(round2(invTotal - dsTotal)) + '</span></div></div>' +
+    (skipped ? '<div class="list-row"><div class="g"><b>صفوف اتجاهلت</b><span>' + fmt(skipped) + '</span></div></div>' : '') +
+    '<div class="tbl-wrap" style="max-height:220px;overflow:auto;margin-top:8px"><table><thead><tr><th>الجدول</th><th>صفوف</th><th>أعمدة</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    (unused.length ? '<div class="tsub" style="margin-top:6px">جداول ملهاش مقابل ومش هتتحمّل: ' + esc(unused.join(' · ')) + '</div>' : '') +
+    '<div class="btn-row" style="margin-top:10px">' +
+      '<button class="btn primary" data-act="impNew">إنشاء قاعدة جديدة</button>' +
+      '<button class="btn danger" data-act="impReplace">استبدال الحالية (بعد نسخة احتياطية)</button></div>';
+}
+function bkIndex(){
+  try { return JSON.parse(localStorage.getItem('awg_bk_index') || '[]'); } catch(e){ return []; }
+}
+function bkIndexSave(list){ try { localStorage.setItem('awg_bk_index', JSON.stringify(list)); } catch(e){} }
+function autoBackup(){
+  var ts = Date.now();
+  var key = 'bk:' + ts;
+  var snap = snapshot();
+  var size = 0;
+  try { size = JSON.stringify(snap).length; } catch(e){ size = 0; }
+  // payload in IndexedDB (big); index in localStorage (tiny)
+  var done = false;
+  if (_idb){
+    idbPut(key, snap).then(function(){
+      var list = bkIndex();
+      list.push({ key: key, at: new Date().toISOString(), bytes: size });
+      while (list.length > 3){ var old = list.shift(); idbPut(old.key, null).catch(function(){}); }
+      bkIndexSave(list);
+    }).catch(function(){});
+    done = true;
+  }
+  if (!done){
+    try { localStorage.setItem(key, JSON.stringify(snap)); } catch(e){ return ''; }
+  }
+  var list2 = bkIndex();
+  list2.push({ key: key, at: new Date().toISOString(), bytes: size });
+  while (list2.length > 3){ var o2 = list2.shift(); try { localStorage.removeItem(o2.key); } catch(e){} }
+  bkIndexSave(list2);
+  return key;
 }
 ACT.impNew = function(){
   var p = S.ui.parsed; if (!p) return;
+  var bk = autoBackup();
   var id = 'db' + (Object.keys(S.dbs).length + 1) + '_' + String(new Date().getTime()).slice(-4);
   var info = (p.tables.info || [])[0] || {};
   S.dbs[id] = { id: id, name: S.ui.parsedName || info.name || 'قاعدة مستوردة', shop: info.name || '', created: nowISO(), demo: false, tables: p.tables, schemas: p.schemas };
   S.cur = id; save(); closeModal(); go('pos');
-  toast('تم استيراد البيانات', 'ok');
+  toast('تم الاستيراد في قاعدة جديدة' + (bk ? ' · نسخة احتياطية محفوظة' : ''), 'ok');
 };
 ACT.impReplace = function(){
   var p = S.ui.parsed; if (!p) return;
-  confirmBox('استبدال البيانات', 'هيتم مسح بيانات القاعدة الحالية واستبدالها بالملف المستورد. متأكد؟', 'استبدال', function(){
+  confirmBox('استبدال البيانات', 'هيتم أخذ نسخة احتياطية من بياناتك الحالية، وبعدها استبدالها ببيانات الملف. متأكد؟', 'استبدال', function(){
+    var bk = autoBackup();
     var d = cur();
     d.tables = p.tables; d.schemas = p.schemas;
     var info = (p.tables.info || [])[0] || {};
     d.shop = info.name || d.shop;
-    save(); closeModal(); go('pos'); toast('تم استبدال البيانات', 'ok');
+    save(); closeModal(); go('pos');
+    toast('تم الاستبدال' + (bk ? ' · نسخة احتياطية محفوظة' : ''), 'ok');
   }, true);
 };
 
+
+/* ---- backups (auto before import) + restore ---- */
+function backupList(){ return bkIndex(); }
+ACT.restoreBackup = function(){
+  var list = backupList();
+  if (!list.length) return toast('مفيش نسخ احتياطية محفوظة', 'warn');
+  var rows = list.map(function(b, i){
+    var d = new Date(b.at);
+    return '<tr><td>' + (i + 1) + '</td><td>' + esc(d.toLocaleString('ar-EG')) + '</td>' +
+      '<td class="c">' + Math.round(b.bytes / 1024) + ' ك.ب</td>' +
+      '<td class="c"><button class="btn sm" data-act="restoreGo" data-key="' + esc(b.key) + '">رجوع للنسخة دي</button></td></tr>';
+  }).join('');
+  openModal({
+    title: 'الرجوع لنسخة احتياطية',
+    body: '<div class="note info">النسخ دي بتتعمل تلقائيًا قبل أي استيراد. الرجوع بيستبدل كل البيانات الحالية.</div>' +
+      '<div class="tbl-wrap" style="max-height:260px;overflow:auto"><table><thead><tr><th>#</th><th>التاريخ</th><th>الحجم</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>',
+    actions: '<button class="btn" data-act="modalClose">إغلاق</button>'
+  });
+};
+ACT.restoreGo = function(d){
+  var key = d.key;
+  function applySnap(snap){
+    if (!snap || !snap.dbs) return toast('النسخة تالفة', 'warn');
+    confirmBox('رجوع للنسخة', 'هيتم استبدال البيانات الحالية بالنسخة المختارة. متأكد؟', 'رجوع', function(){
+      S.dbs = snap.dbs; S.cur = snap.cur; save(); closeModal(); go('pos');
+      toast('رجعت للنسخة الاحتياطية', 'ok');
+    }, true);
+  }
+  var raw = null;
+  try { raw = localStorage.getItem(key); } catch(e){}
+  if (raw){ try { return applySnap(JSON.parse(raw)); } catch(e){} }
+  if (_idb){ idbGet(key).then(function(snap){ applySnap(snap); }).catch(function(){ toast('مش قادر أقرا النسخة', 'warn'); }); return; }
+  toast('النسخة مش موجودة', 'warn');
+};
+
+/* ---- full SQL export (all tables, all columns) ---- */
+function sqlVal(v){
+  if (v === null || v === undefined) return 'NULL';
+  var str = String(v);
+  if (str === '') return "''";
+  return "'" + str.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"')
+    .replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\0/g, '\\0') + "'";
+}
+function buildSqlDump(d){
+  var out = [];
+  out.push('-- awg-shop export');
+  out.push('-- shop: ' + (d.name || '') + '  ·  ' + new Date().toISOString());
+  out.push('SET NAMES utf8mb4;');
+  var names = Object.keys(d.tables || {});
+  names.forEach(function(t){
+    var rows = d.tables[t] || [];
+    var cols = (d.schemas && d.schemas[t] && d.schemas[t].length) ? d.schemas[t] : (rows.length ? Object.keys(rows[0]) : []);
+    if (!cols.length) return;
+    out.push('');
+    out.push('DROP TABLE IF EXISTS `' + t + '`;');
+    out.push('CREATE TABLE `' + t + '` (' + cols.map(function(c){ return '`' + c + '` text'; }).join(', ') + ');');
+    for (var i = 0; i < rows.length; i += 200){
+      var part = rows.slice(i, i + 200).map(function(r){
+        return '(' + cols.map(function(c){ return sqlVal(r[c]); }).join(', ') + ')';
+      });
+      out.push('INSERT INTO `' + t + '` (' + cols.map(function(c){ return '`' + c + '`'; }).join(', ') + ') VALUES ' + part.join(', ') + ';');
+    }
+  });
+  return out.join('\n');
+}
+ACT.exportSql = function(){
+  var d = cur();
+  var text = buildSqlDump(d);
+  var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  var nm = (d.name || 'shop').replace(/[^\w\u0600-\u06FF-]+/g, '_');
+  a.href = url; a.download = nm + '-' + new Date().toISOString().slice(0,10) + '.sql';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  var rows = Object.keys(d.tables || {}).reduce(function(x, k){ return x + (d.tables[k] || []).length; }, 0);
+  toast('صدّرت نسخة كاملة: ' + fmt(rows) + ' صف في ' + Object.keys(d.tables || {}).length + ' جدول', 'ok');
+};
 
 ACT.pwChange = function(){
   openModal({
@@ -3178,6 +3360,373 @@ ACT.stExport = function(){
 };
 
 ;
+/* xlsx.js — minimal XLSX read/write (no libraries) for items export/import */
+
+/* ---------- CRC32 + ZIP (store) ---------- */
+var __crcTable = (function(){
+  var t = new Uint32Array(256);
+  for (var n = 0; n < 256; n++){
+    var c = n;
+    for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes){
+  var c = 0xFFFFFFFF;
+  for (var i = 0; i < bytes.length; i++) c = __crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function strBytes(s){ return new TextEncoder().encode(s); }
+
+function zipStore(files){
+  // files: [{name, data:Uint8Array}]
+  var chunks = [], central = [], offset = 0;
+  files.forEach(function(f){
+    var nameB = strBytes(f.name), crc = crc32(f.data), size = f.data.length;
+    var lh = new Uint8Array(30 + nameB.length);
+    var dv = new DataView(lh.buffer);
+    dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0x0800, true);
+    dv.setUint16(8, 0, true); dv.setUint16(10, 0, true); dv.setUint16(12, 0, true);
+    dv.setUint32(14, crc, true); dv.setUint32(18, size, true); dv.setUint32(22, size, true);
+    dv.setUint16(26, nameB.length, true); dv.setUint16(28, 0, true);
+    lh.set(nameB, 30);
+    chunks.push(lh, f.data);
+    var ch = new Uint8Array(46 + nameB.length);
+    var cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true); cv.setUint16(12, 0, true); cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, size, true); cv.setUint32(24, size, true);
+    cv.setUint16(28, nameB.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nameB, 46);
+    central.push(ch);
+    offset += lh.length + size;
+  });
+  var cdStart = offset, cdSize = 0;
+  central.forEach(function(c){ cdSize += c.length; });
+  var end = new Uint8Array(22), ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true); ev.setUint32(16, cdStart, true);
+  var total = cdStart + cdSize + 22;
+  var out = new Uint8Array(total), p = 0;
+  chunks.concat(central).forEach(function(c){ out.set(c, p); p += c.length; });
+  out.set(end, p);
+  return out;
+}
+
+/* ---------- XLSX write ---------- */
+function xmlEsc(s){
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                  .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+function colLetter(i){
+  var s = '';
+  i = i + 1;
+  while (i > 0){ var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); }
+  return s;
+}
+function xlsxWrite(sheetName, rows){
+  var body = rows.map(function(row, ri){
+    var cells = row.map(function(v, ci){
+      var ref = colLetter(ci) + (ri + 1);
+      if (v === null || v === undefined || v === '') return '<c r="' + ref + '"/>';
+      if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"><v>' + v + '</v></c>';
+      return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>';
+    }).join('');
+    return '<row r="' + (ri + 1) + '">' + cells + '</row>';
+  }).join('');
+
+  var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<sheetData>' + body + '</sheetData></worksheet>';
+  var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    '<sheets><sheet name="' + xmlEsc(sheetName || 'Sheet1') + '" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+    '</Relationships>';
+  var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+    '</Relationships>';
+  var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+    '</Types>';
+  return zipStore([
+    { name: '[Content_Types].xml', data: strBytes(ct) },
+    { name: '_rels/.rels', data: strBytes(rels) },
+    { name: 'xl/workbook.xml', data: strBytes(wb) },
+    { name: 'xl/_rels/workbook.xml.rels', data: strBytes(wbRels) },
+    { name: 'xl/worksheets/sheet1.xml', data: strBytes(sheet) }
+  ]);
+}
+
+/* ---------- XLSX read ---------- */
+function unzipEntries(buf){
+  var bytes = new Uint8Array(buf), dv = new DataView(buf);
+  var eocd = -1;
+  for (var i = bytes.length - 22; i >= 0 && i > bytes.length - 66000; i--){
+    if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('الملف مش ZIP صالح');
+  var count = dv.getUint16(eocd + 10, true), cdOff = dv.getUint32(eocd + 16, true);
+  var out = {}, p = cdOff;
+  for (var k = 0; k < count; k++){
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    var method = dv.getUint16(p + 10, true);
+    var csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
+    var nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    var lho = dv.getUint32(p + 42, true);
+    var name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nlen));
+    out[name] = { method: method, csize: csize, usize: usize, lho: lho };
+    p += 46 + nlen + elen + clen;
+  }
+  return { bytes: bytes, dv: dv, entries: out };
+}
+async function readEntry(zip, name){
+  var e = zip.entries[name];
+  if (!e) return null;
+  var p = e.lho;
+  var nlen = zip.dv.getUint16(p + 26, true), elen = zip.dv.getUint16(p + 28, true);
+  var start = p + 30 + nlen + elen;
+  var data = zip.bytes.subarray(start, start + e.csize);
+  if (e.method === 0) return new TextDecoder().decode(data);
+  var ds = new DecompressionStream('deflate-raw');
+  var stream = new Blob([data]).stream().pipeThrough(ds);
+  var buf = await new Response(stream).arrayBuffer();
+  return new TextDecoder().decode(new Uint8Array(buf));
+}
+function xlsxColIndex(ref){
+  var m = /^([A-Z]+)/.exec(ref || '');
+  if (!m) return 0;
+  var s = m[1], idx = 0;
+  for (var i = 0; i < s.length; i++) idx = idx * 26 + (s.charCodeAt(i) - 64);
+  return idx - 1;
+}
+async function xlsxRead(buf){
+  var zip = unzipEntries(buf);
+  var shared = [];
+  var ss = await readEntry(zip, 'xl/sharedStrings.xml');
+  if (ss){
+    var sis = ss.match(/<si[\s\S]*?<\/si>/g) || [];
+    shared = sis.map(function(si){
+      var ts = si.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || [];
+      return ts.map(function(t){ return t.replace(/<[^>]+>/g, ''); }).join('')
+        .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+        .replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+    });
+  }
+  var sheet = await readEntry(zip, 'xl/worksheets/sheet1.xml');
+  if (!sheet){
+    var names = Object.keys(zip.entries).filter(function(x){ return /^xl\/worksheets\/.*\.xml$/.test(x); });
+    if (!names.length) throw new Error('مفيش شيت في الملف');
+    sheet = await readEntry(zip, names[0]);
+  }
+  var rows = [];
+  (sheet.match(/<row[\s\S]*?<\/row>/g) || []).forEach(function(rx){
+    var row = [];
+    (rx.match(/<c[^>]*\/>|<c[\s\S]*?<\/c>/g) || []).forEach(function(cx){
+      var refM = /r="([A-Z]+\d+)"/.exec(cx);
+      var ci = refM ? xlsxColIndex(refM[1]) : row.length;
+      var val = '';
+      var tM = /\st="([^"]+)"/.exec(cx);
+      var type = tM ? tM[1] : '';
+      if (type === 'inlineStr'){
+        var ts = cx.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || [];
+        val = ts.map(function(t){ return t.replace(/<[^>]+>/g, ''); }).join('');
+      } else if (type === 's'){
+        var vm = /<v>([\s\S]*?)<\/v>/.exec(cx);
+        val = vm ? (shared[parseInt(vm[1], 10)] || '') : '';
+      } else {
+        var v2 = /<v>([\s\S]*?)<\/v>/.exec(cx);
+        val = v2 ? v2[1] : '';
+      }
+      val = String(val).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+        .replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+      while (row.length < ci) row.push('');
+      row[ci] = val;
+    });
+    rows.push(row);
+  });
+  return rows;
+}
+
+;
+/* sqlite.js — minimal read-only SQLite (.db) reader: tables → rows (objects) */
+
+function sqliteRead(buf){
+  return new Promise(function(resolve, reject){
+    try {
+      var b = new Uint8Array(buf), dv = new DataView(buf);
+      var magic = String.fromCharCode.apply(null, b.subarray(0, 15));
+      if (magic !== 'SQLite format 3') throw new Error('الملف مش قاعدة SQLite');
+      var pageSize = dv.getUint16(16, false);
+      if (pageSize === 1) pageSize = 65536;
+      var usable = pageSize - b[20];
+      var pageCount = Math.floor(b.length / pageSize);
+
+      function varint(off){
+        var v = 0, i = 0, byte;
+        do {
+          byte = b[off + i];
+          v = (v * 128) + (byte & 0x7f);
+          i++;
+        } while (byte & 0x80 && i < 9);
+        return { value: v, size: i };
+      }
+      function pageStart(pg){ return (pg - 1) * pageSize; }
+
+      function readPayload(cellOff, payloadLen){
+        // payload may spill into overflow pages
+        var local = payloadLen;
+        var maxLocal = usable - 35;
+        if (local > maxLocal){
+          var minLocal = Math.floor((usable - 12) * 32 / 255) - 23;
+          var k = minLocal + ((payloadLen - minLocal) % (usable - 4));
+          local = (k <= maxLocal) ? k : minLocal;
+        }
+        var out = b.subarray(cellOff, cellOff + local);
+        var next = 0;
+        if (local < payloadLen){
+          next = dv.getUint32(cellOff + local, false);
+          var parts = [out];
+          var guard = 0;
+          while (next && guard++ < 10000){
+            var ps = pageStart(next);
+            var nxt = dv.getUint32(ps, false);
+            var take = Math.min(usable - 4, payloadLen - local);
+            parts.push(b.subarray(ps + 4, ps + 4 + take));
+            local += take;
+            next = nxt;
+          }
+          var total = parts.reduce(function(a, p){ return a + p.length; }, 0);
+          var merged = new Uint8Array(total), o = 0;
+          parts.forEach(function(p){ merged.set(p, o); o += p.length; });
+          return merged;
+        }
+        return out;
+      }
+
+      function decodeRecord(bytes){
+        var dvr = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        var h = varint2(bytes, 0);
+        var headerLen = h.value;
+        var types = [], p = h.size;
+        while (p < headerLen){
+          var v = varint2(bytes, p);
+          types.push(v.value);
+          p += v.size;
+        }
+        var vals = [], off = headerLen;
+        types.forEach(function(t){
+          if (t === 0){ vals.push(null); return; }
+          if (t >= 1 && t <= 6){
+            var sizes = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 6, 6: 8 };
+            var sz = sizes[t], val = 0;
+            if (sz === 8){ val = Number(dvr.getBigInt64(off, false)); }
+            else {
+              for (var i = 0; i < sz; i++) val = val * 256 + bytes[off + i];
+              // sign
+              var bits = sz * 8, lim = Math.pow(2, bits - 1);
+              if (val >= lim) val -= Math.pow(2, bits);
+            }
+            vals.push(val); off += sz; return;
+          }
+          if (t === 7){ vals.push(dvr.getFloat64(off, false)); off += 8; return; }
+          if (t === 8){ vals.push(0); return; }
+          if (t === 9){ vals.push(1); return; }
+          if (t >= 12){
+            var len = (t % 2 === 1) ? (t - 13) / 2 : (t - 12) / 2;
+            if (t % 2 === 1){ vals.push(new TextDecoder().decode(bytes.subarray(off, off + len))); }
+            else { vals.push('[blob ' + len + ']'); }
+            off += len; return;
+          }
+          vals.push(null);
+        });
+        return vals;
+      }
+      function varint2(bytes, off){
+        var v = 0, i = 0, byte;
+        do { byte = bytes[off + i]; v = (v * 128) + (byte & 0x7f); i++; } while (byte & 0x80 && i < 9);
+        return { value: v, size: i };
+      }
+
+      function readTable(rootPage, cb){
+        var rows = [];
+        function walk(pg, depth){
+          if (!pg || depth > 30) return;
+          var ps = pageStart(pg);
+          var headerOff = (pg === 1) ? 100 : 0;
+          var hp = ps + headerOff;
+          var type = b[hp];
+          var nCells = dv.getUint16(hp + 3, false);
+          if (type === 0x0d){
+            for (var i = 0; i < nCells; i++){
+              var cellPtr = dv.getUint16(hp + 8 + i * 2, false);
+              var cOff = ps + cellPtr;
+              var pl = varint(cOff);
+              var payloadLen = pl.value;
+              var rowidOff = cOff + pl.size;
+              var rec = decodeRecord(readPayload(rowidOff + varint(rowidOff).size, payloadLen));
+              rows.push(rec);
+            }
+          } else if (type === 0x05){
+            for (var j = 0; j < nCells; j++){
+              var ptr = dv.getUint16(hp + 12 + j * 2, false);
+              var child = dv.getUint32(ps + ptr, false);
+              walk(child, depth + 1);
+            }
+            var right = dv.getUint32(hp + 8, false);
+            walk(right, depth + 1);
+          }
+        }
+        walk(rootPage, 0);
+        cb(rows);
+      }
+
+      // read sqlite_master
+      var master = [];
+      readTable(1, function(rows){ master = rows; });
+      var tables = {};
+      var schemas = {};
+      master.forEach(function(r){
+        if (String(r[0]) !== 'table') return;
+        var name = String(r[1]);
+        if (name.indexOf('sqlite_') === 0) return;
+        var root = r[3];
+        var sql = String(r[4] || '');
+        var cols = [];
+        var colRe = /[`"\[]?([A-Za-z_][\w]*)[`"\]]?\s+([A-Za-z]+)/g, m;
+        var inside = sql.slice(sql.indexOf('(') + 1);
+        while ((m = colRe.exec(inside))){
+          if (/^(PRIMARY|UNIQUE|CHECK|FOREIGN|CONSTRAINT|KEY)$/i.test(m[1])) continue;
+          cols.push(m[1]);
+        }
+        schemas[name] = cols;
+        var recs = [];
+        readTable(root, function(rows2){ recs = rows2; });
+        tables[name] = recs.map(function(vals){
+          var o = {};
+          cols.forEach(function(c, i){ o[c] = (vals[i] === null || vals[i] === undefined) ? '' : String(vals[i]); });
+          if (o.id === undefined && vals.length) o.id = String(vals[0]);
+          return o;
+        });
+      });
+      resolve({ tables: tables, schemas: schemas });
+    } catch(e){ reject(e); }
+  });
+}
+
+;
 /* ============================================================
    واجهة Awg — نفس تبويبات وشكل برنامج المحل الأصلي
    ============================================================ */
@@ -3325,15 +3874,19 @@ function awgItems(){
   awgState().shown = Math.min(rows.length, 6000);
   return rows.slice(0, 6000);
 }
+function awgNum(v){
+  var x = n(v);
+  if (!isFinite(x)) return '';
+  return x.toFixed(1);
+}
 function awgItemsHTML(){
   var rows = awgItems();
-  if (!rows.length) return '<tr><td colspan="5" class="awg-empty">لا يوجد صنف مطابق</td></tr>';
+  if (!rows.length) return '<tr><td colspan="4" class="awg-empty">لا يوجد صنف مطابق</td></tr>';
   return rows.map(function(it){
-    return '<tr data-act="posAdd" data-id="' + esc(it.id) + '">' +
-      '<td class="c">' + esc(it.id) + '</td>' +
+    return '<tr' + (String(awgState().selItem) === String(it.id) ? ' class="sel"' : '') + ' data-act="posAdd" data-id="' + esc(it.id) + '">' +
       '<td>' + esc(it.name) + '</td>' +
-      '<td class="c">' + fmt(it.itemSellPrice) + '</td>' +
-      '<td class="c">' + fmt(it.count) + '</td>' +
+      '<td class="c">' + awgNum(it.itemSellPrice) + '</td>' +
+      '<td class="c">' + awgNum(it.count) + '</td>' +
       '<td class="c">' + esc(it.code) + '</td></tr>';
   }).join('');
 }
@@ -3378,7 +3931,10 @@ SCREENS.pos = function(){
       '<div class="awg-sort">' +
         '<button class="' + (a.sort === 'alpha' ? 'on' : '') + '" data-act="awgSort" data-k="alpha">أبجدي</button>' +
         '<button class="' + (a.sort !== 'alpha' ? 'on' : '') + '" data-act="awgSort" data-k="sold">المعروض</button>' +
-      '</div></div>';
+      '</div>' +
+      '<button class="awg-tbb" data-act="awgPrintBarcode" title="طباعة باركود">' + icon('barcode', 14) + '</button>' +
+      '<button class="awg-tbb dl" data-act="awgSaveItems" title="حفظ نسخة من الأصناف">' + icon('down', 14) + '</button>' +
+      '</div>';
   h += '<div class="awg-main">';
   h += '<div class="awg-box awg-inv"><div class="awg-scroll"><table><thead><tr><th>عدد</th><th>صنف</th><th>سعر</th><th>جمال</th><th>خصم</th><th>حذف</th></tr></thead>' +
        '<tbody id="awg-cart">' + awgCartHTML() + '</tbody></table></div>' +
@@ -3389,7 +3945,7 @@ SCREENS.pos = function(){
          '<button class="awg-finish" data-act="posSave"' + (S.cart.length ? '' : ' disabled') + '>إتمام</button>' +
        '</div>' +
        '</div>';
-  h += '<div class="awg-box awg-items"><table><thead><tr><th>سريال</th><th>اسم الصنف</th><th>السعر</th><th>العدد</th><th>الكود</th></tr></thead>' +
+  h += '<div class="awg-box awg-items"><table><thead><tr><th>اسم الصنف</th><th>السعر</th><th>العدد</th><th>الكود</th></tr></thead>' +
        '<tbody id="awg-items">' + awgItemsHTML() + '</tbody></table></div>';
   h += '</div>';
   h += '<div class="awg-acts">' +
@@ -3436,6 +3992,96 @@ ACT.awgMenu = function(d){
     return toast('نقل الأصناف بين المخازن','ok');
   }
   go(r);
+};
+ACT.awgPrintBarcode = function(){
+  var a = awgState();
+  if (!a.selItem) return toast('علّم صنف من القائمة الأول (كليك عليه)', 'warn');
+  var it = findItem(a.selItem);
+  if (!it) return toast('الصنف المعلّم مش موجود', 'warn');
+  printLabels([String(it.id)], 1);
+};
+ACT.awgSaveItems = function(){
+  var rows = awgItems();
+  if (!rows.length) return toast('مفيش أصناف للحفظ', 'warn');
+  var data = [['الكود', 'اسم الصنف', 'السعر', 'العدد']];
+  rows.forEach(function(it){
+    data.push([String(it.code || ''), String(it.name || ''), n(it.itemSellPrice), n(it.count)]);
+  });
+  var bytes = xlsxWrite('الأصناف', data);
+  var blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'الاصناف-' + new Date().toISOString().slice(0,10) + '.xlsx';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  toast('حفظت نسخة من ' + rows.length + ' صنف (إكسل)', 'ok');
+};
+var __impRows = null, __impIdx = null;
+ACT.impExcelGo = function(){
+  var data = __impRows || [], idx = __impIdx || { code: 0, name: 1, price: 2, count: 3 };
+  var added = 0, updated = 0;
+  data.forEach(function(r){
+    var code = String(r[idx.code] || '').trim();
+    var name = String(r[idx.name] || '').trim();
+    if (!name) return;
+    var ex = code ? T('item').filter(function(x){ return String(x.code) === code; })[0] : null;
+    if (ex){
+      if (r[idx.price] !== undefined && String(r[idx.price]).trim() !== '') ex.itemSellPrice = s(n(r[idx.price]));
+      if (r[idx.count] !== undefined && String(r[idx.count]).trim() !== '') ex.count = s(n(r[idx.count]));
+      updated++;
+    } else {
+      T('item').push(row('item', {
+        name: name, code: code, itemSellPrice: s(n(r[idx.price])), itemCost: '0',
+        count: s(n(r[idx.count])), group_name: '', expire: 'بدون صلاحيه قرانيه'
+      }));
+      added++;
+    }
+  });
+  saveSoon();
+  __impRows = null; __impIdx = null;
+  closeModal();
+  render();
+  toast('استوردت ' + added + ' جديد وحدّثت ' + updated, 'ok');
+};
+ACT.importExcel = function(kind){
+  var inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  inp.onchange = function(){
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function(){
+      xlsxRead(fr.result).then(function(rows){
+        var head = (rows[0] || []).map(function(x){ return String(x).trim(); });
+        var idx = { code: -1, name: -1, price: -1, count: -1 };
+        head.forEach(function(h, i){
+          if (/كود|باركود|code/i.test(h)) idx.code = i;
+          else if (/اسم|صنف|name/i.test(h)) idx.name = i;
+          else if (/سعر|price/i.test(h)) idx.price = i;
+          else if (/عدد|كمية|qty|count/i.test(h)) idx.count = i;
+        });
+        if (idx.name < 0){ idx.code = 0; idx.name = 1; idx.price = 2; idx.count = 3; }
+        var data = rows.slice(1).filter(function(r){ return String(r[idx.name] || '').trim(); });
+        var preview = data.slice(0, 6).map(function(r){
+          return '<tr><td>' + esc(String(r[idx.code] || '')) + '</td><td>' + esc(String(r[idx.name] || '')) +
+                 '</td><td>' + esc(String(r[idx.price] || '')) + '</td><td>' + esc(String(r[idx.count] || '')) + '</td></tr>';
+        }).join('');
+        __impRows = data; __impIdx = idx;
+        openModal({
+          title: 'استيراد أصناف من إكسل',
+          body: '<div class="note info">الملف: <b>' + esc(f.name) + '</b> · ' + data.length + ' صنف</div>' +
+                '<div class="tbl-wrap" style="max-height:260px;overflow:auto;margin-top:8px"><table><thead><tr><th>الكود</th><th>اسم الصنف</th><th>السعر</th><th>العدد</th></tr></thead><tbody>' +
+                preview + '</tbody></table></div>',
+          actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
+                   '<button class="btn primary" data-act="impExcelGo">استيراد ' + data.length + ' صنف</button>'
+        });
+      }).catch(function(e){ toast('مش قادر أقرا الملف: ' + (e && e.message || e), 'warn'); });
+    };
+    fr.readAsArrayBuffer(f);
+  };
+  inp.click();
 };
 ACT.awgSearch = function(d, el){ awgState().q = el.value; var b = document.getElementById('awg-items'); if (b) b.innerHTML = awgItemsHTML(); };
 ACT.awgSearchGo = function(){ var i = document.getElementById('awg-q'); if (i){ awgState().q = i.value; render(); } };
@@ -3517,7 +4163,7 @@ SCREENS.daily = function(){
   });
   T('back_sales').forEach(function(r){ var d = String(r.back_date || '').slice(0, 10); if (days[d]) days[d].returns += n(r.total); });
   T('expense').forEach(function(r){ var d = String(r.date || '').slice(0, 10); if (days[d]) days[d].expenses += n(r.price); });
-  T('customer_payment').forEach(function(r){ var d = String(r.pay_date || '').slice(0, 10); if (days[d]) days[d].paid += n(r.paid); });
+  T('customer_payment').forEach(function(r){ var d = String(r.pay_date || '').slice(0, 10); if (days[d]) days[d].paid += payAmt(r); });
   var rows = Object.keys(days).sort().reverse().slice(0, 120).map(function(d){
     var x = days[d];
     return { cells: [ fmtDate(d), fmt(x.lines), fmt(x.qty), '<b>' + fmt(x.total) + '</b>', fmt(x.profit), fmt(x.returns), fmt(x.expenses), fmt(x.paid) ] };
@@ -3791,13 +4437,18 @@ function labelLook(){
   if (!S.ui.label) S.ui.label = { w: 37, h: 25, perRow: 1 };
   return S.ui.label;
 }
+function labelModule(code){
+  var len = String(code || '').length;
+  var mod = 35 / (11 * Math.max(1, len) + 35);   // fit 35mm usable width
+  return Math.min(0.36, Math.round(mod * 1000) / 1000);
+}
 function labelHTML(it){
   var L = labelLook();
   var code = String(it.code || it.id || '');
   var price = n(it.itemSellPrice);
-  return '<div class="lbl" style="width:' + L.w + 'mm;height:' + L.h + 'mm">' +
+  return '<div class="lbl" style="width:' + L.w + 'mm;height:' + (L.h - 0.3).toFixed(2) + 'mm">' +
     '<div class="lbl-n">' + esc(String(it.name || '').trim()) + '</div>' +
-    '<div class="lbl-b">' + barcodeSVG(code, { module: 0.22, height: 8.5 }) + '</div>' +
+    '<div class="lbl-b">' + barcodeSVG(code, { module: labelModule(code), height: 8.5 }) + '</div>' +
     '<div class="lbl-p">' + fmt(price) + '</div>' +
     '<div class="lbl-c">' + esc(code) + '</div>' +
   '</div>';
@@ -3806,7 +4457,7 @@ function labelsPageCSS(){
   var L = labelLook(), sc = (appLook().printScale || 100) / 100;
   return '@page{size:' + L.w + 'mm ' + L.h + 'mm;margin:0}' +
     'html,body{margin:0;padding:0;background:#fff}' +
-    '.lbl:last-child{page-break-after:auto}' +
+    '.lbl:last-child{page-break-after:avoid;break-after:avoid}' +
     '.lbl{display:flex;flex-direction:column;align-items:center;justify-content:space-between;' +
     'box-sizing:border-box;padding:0.6mm 0.8mm;overflow:hidden;page-break-after:always;' +
     'font-family:var(--print-font,Tahoma),Arial;color:#000;text-align:center}' +
