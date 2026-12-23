@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.259';
+const APP_VER='0.36.260';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -15499,7 +15499,10 @@ function VAccAging(){const s=store(),t=TODAY();
  const pats=mk((s.patients||[]).map(p=>{
   const unpaid=(s.invoices||[]).filter(v=>+v.patient===+p.id&&!v.canceled&&!v.deleted&&invDue(s,v)>0.001).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   return {name:p.name||'—',date:(unpaid[0]||{}).date||t,amt:Math.max(0,patBalance(s,p.id))}}).filter(x=>x.amt>0.001));
- const comps=mk((s.payers||[]).map(py=>{const d=compDue(s,py.id);return {name:py.name,date:py.date||t,amt:d.due}}).filter(x=>x.amt>0));
+ /* 0.36.260: عمر دين الشركة من تاريخ أقدم فاتورة غير محصّلة — مش من تاريخ إنشاء الجهة */
+ const comps=mk((s.payers||[]).map(py=>{const d=compDue(s,py.id);
+  const un=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&+v.payerId===+py.id&&invDue(s,v)>0.001).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  return {name:py.name,date:(un[0]||{}).date||t,amt:d.due}}).filter(x=>x.amt>0));
  let h='<div class=mtop><h3>⏳ أعمار الديون</h3></div>';
  h+='<div class=quick noprint><button class="add" onclick="printAccAging()">'+ICO.printer+' طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
  const tbl=(ttl,x)=>{let r='<div class=sec><h3>'+ttl+'</h3><div class=cards>'
@@ -18607,14 +18610,24 @@ function VSettings(){
   return reviewCard()+VSettingsSection(_first);
 }
 /* 0.36.252: وضع المراجعة بقى ظاهر في الإعدادات — مفتاح + أرقام الأساس الموثّقة في نفس الشاشة */
-window.reviewBaseline=[
- ['تحصيلات اليوم (عددها)',51115,'13'],
- ['فواتير محرّرة اليوم (إجماليها)',48640,'9'],
- ['تحصيلات مربوطة بفواتير',36315,'—'],
- ['اشتراكات مقدمة محصّلة اليوم',14800,'7'],
- ['إجمالي التحصيل = فواتير + اشتراكات',51115,'51115 = 36315 + 14800'],
- ['مرتجعات نقدية اليوم',0,'0']
-];
+/* 0.36.260: أرقام الأساس بتتحسب من البيانات نفسها (مش أرقام مكتوبة بتقدم مع النسخ) */
+window.reviewBaseline=function(){
+ const s=store(),t=TODAY();
+ const ci=cashIn(s,t);
+ const inv=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&String(v.date||'').slice(0,10)===t);
+ const subs=r2((s.pays||[]).filter(p=>String(p.date||'').slice(0,10)===t&&String(p.kind||'')==='contract').reduce((a,p)=>a+(+p.amt||0),0));
+ const invPart=r2(ci.net-subs-ci.prepay+ci.refunds);
+ const dd=dayDrawerNet(s,t);
+ return [
+  ['صافي النقد المحصّل اليوم',ci.net,'= '+num(invPart)+' فواتير + '+num(r2(subs+ci.prepay))+' اشتراكات − '+num(ci.refunds)+' مرتجعات'],
+  ['فواتير محرّرة اليوم (إجماليها)',r2(inv.reduce((a,v)=>a+invTotal(v),0)),inv.length+' فاتورة'],
+  ['تحصيلات مربوطة بفواتير',invPart,'—'],
+  ['اشتراكات مقدمة محصّلة اليوم',r2(subs+ci.prepay),'—'],
+  ['مصاريف نقدية اليوم',dd.exp,'—'],
+  ['= صافي الدرج',dd.net,num(dd.coll)+' − '+num(dd.exp)],
+  ['مرتجعات نقدية اليوم',ci.refunds,'—']
+ ];
+};
 window.reviewCard=function(){
  const on=reviewMode();
  return '<div class=panel style="border:2px solid '+(on?'#b91c1c':'#1e3a8a')+';margin-bottom:12px">'
@@ -18626,7 +18639,7 @@ window.reviewCard=function(){
   +'<p class=hint style="margin:8px 0 6px">لن تتغير الأرقام أثناء وضع المراجعة: يُرفض أي حفظ برسالة واضحة، ويظهر الشريط الأزرق أعلى الصفحة. '
   +'هذه أرقام الأساس الموثقة للنسخة التجريبية (23 ديسمبر 2026)، وأي اختلاف عنها في الشاشات يجب توضيحه.</p>'
   +'<table class=ptbl><tr><th>البند</th><th>القيمة</th><th>العدد / المعادلة</th></tr>'
-  +reviewBaseline.map(r=>'<tr><td>'+esc(r[0])+'</td><td><b>'+num(r[1])+'</b></td><td class=hint>'+esc(String(r[2]))+'</td></tr>').join('')
+  +reviewBaseline().map(r=>'<tr><td>'+esc(r[0])+'</td><td><b>'+num(r[1])+'</b></td><td class=hint>'+esc(String(r[2]))+'</td></tr>').join('')
   +'</table></div>';
 };
 window.reviewOn=function(){try{localStorage.setItem('nh.review','1')}catch(e){}
