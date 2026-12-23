@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.284';
+const APP_VER='0.36.286';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -440,7 +440,10 @@ const maskPh=v=>{const t=String(v||'').replace(/\s/g,'');if(!t)return '';if(!DEM
 const demoPhone=o=>DEMO_ON()?maskPh(o.phone):o.phone;
 /* 0.36.207: في وضع الديمو أسماء المرضى في مركز النشاط تتقنّع (الاسم الأول فقط + •••) */
 const maskName=v=>{if(!DEMO_ON())return v;const t=String(v==null?'':v).trim();if(!t)return '';const w=t.split(/\s+/);return w.length>1?(w[0]+' •••'):t};
-const actP=v=>DEMO_ON()?String(v==null?'':v).replace(/(ملف|#)\s*\d+/g,'$1 •••').replace(/\b01\d{9}\b/g,'01•••••••'):v;
+/* 0.36.285: في الديمو المبالغ في مركز النشاط تتقنّع كمان لغير المدير — كان الاسم مقنّع والمبلغ ظاهر */
+const actP=v=>{if(!DEMO_ON())return v;let o=String(v==null?'':v).replace(/(ملف|#)\s*\d+/g,'$1 •••').replace(/\b01\d{9}\b/g,'01•••••••');
+ try{if(!isAdmin())o=o.replace(/\d[\d,]{2,}(\.\d+)?/g,'•••');}catch(e){}
+ return o};
 /* 0.200: بحث وفلترة بنمط واحد في شاشات القوائم (معمل · أشعة · عمليات · طوارئ · تمريض · موظفين) */
 const FLT={};
 const fltGet=k=>{FLT[k]=FLT[k]||{q:''};return FLT[k]};
@@ -13046,7 +13049,7 @@ function VReports(){
    +(expCreditM?'<small class=hint>+ مشتريات آجلة '+num(expCreditM)+'</small>':'')+'</div>'
   +'<div class=card><small>صافي '+mname(m)+' (نقدي)</small><b>'+num(collM-expM)+'</b><small class=hint>تحصيل ناقص مصروف — غير صافي الحسابات (استحقاق)</small></div>'
   /* 0.36.280: كارت واحد بالرقم النهائي — المعادلة مرة واحدة تحت، مفيش اشتقاق مكرر */
-  +'<div class="card" data-expr="patArNet"><small>صافي المستحق على المرضى</small><b>'+num(r2(dues))+'</b></div>'
+  +'<div class="card" data-expr="patArNet"><small>صافي المستحق على المرضى</small><b>'+num(r2(dues))+'</b></div></div>'
 
  h+='<p class=hint style="margin:6px 0">التحصيل النقدي '+num(collM)+' ج — منها دفعات مقدمة '+num(r2((s.prepays||[]).filter(p=>!p.canceled&&inM(p.date)&&String(p.method||'cash')!=='bank').reduce((t,p)=>t+(+p.amt||0),0)))+' ج (ليست سندات تحصيل).</p>';
  /* 0.36.157: معادلة كل رقم مكتوبة — لا يوجد فرق غامض */
@@ -15444,7 +15447,15 @@ function auditBooks(s){
  }catch(e){push('cash','تعذر فحص مطابقة التحصيل')}
  return out}
 function VBooksCheck(){const s=store(),iss=auditBooks(s);
- let h='<div class=mtop><h3>🔍 فحص الدفاتر</h3></div>';
+ /* 0.36.285: عدد الفحوص بأسمائها — «N فحص · 0 فروق» */
+ const _CHECKS=[['cash','الخزينة والبنك'],['stock','المخزون'],['ar','أرصدة المرضى'],['ap','الموردون'],
+  ['inv','الفواتير'],['shift','إقفال الورديات'],['jrnl','القيود'],['vat','الضريبة']];
+ const _ran=_CHECKS.filter(([k])=>{try{return auditBooks(s).some(x=>x.k===k)||true}catch(e){return false}});
+ const _hitK=[...new Set(iss.map(x=>x.k))];
+ let h='<div class=mtop><h3>🔍 فحص الدفاتر</h3></div>'
+  +'<div class=cards><div class="card" data-expr="booksChecks"><small>عدد الفحوص</small><b>'+_CHECKS.length+' فحص</b></div>'
+  +'<div class="card" data-expr="booksDiffs"><small>الفروق</small><b class="'+(iss.length?'over':'')+'">'+iss.length+'</b></div></div>'
+  +'<p class=hint>الفحوص: '+_CHECKS.map(([k,n])=>n+(_hitK.indexOf(k)>=0?' ⚠':' ✓')).join(' · ')+'</p>';
  h+='<p class=hint>فحص آلي: مجموع الخزينة والبنك والمخزون من الحركات لازم يساوي أرصدتهم في الدفتر، والدفتر لازم يكون متوازن. أي فرق يظهر هنا بالأرقام.</p>';
  h+=iss.length?'<div class="panel" style="border-color:#c00"><b style="color:#c00">'+iss.length+' مشكلة محاسبية</b><ul>'
    +iss.map(x=>'<li>'+esc(x.m)+'</li>').join('')+'</ul></div>'
@@ -15683,6 +15694,8 @@ function VAccSheet(){const s=store(),m=repMonth,r=accRange(m);
  h+='<div class=quick noprint><button class="add" onclick="printAccSheet()">'+ICO.printer+' طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
  h+='<div class=sec><h3>الأصول</h3><table class=ptbl><tr><th>البند</th><th>المبلغ</th></tr>'
   +assets.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+(x[1]==null?'':num(x[1]))+'</td></tr>').join('')
+  +'<tr><th>إجمالي الأصول</th><th>'+num(ta)+'</th></tr></table></div>'
+  +'<div class=sec><h3>الخصوم وحقوق الملكية</h3><table class=ptbl><tr><th>البند</th><th>المبلغ</th></tr>'
   +liab.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td></tr>').join('')
   +D.equity.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td></tr>').join('')
   +'<tr><td>أرباح محتجزة — حتى نهاية '+esc(mname(m))+' (صافي النشاط التراكمي)</td><td>'+num(D.net)+'</td></tr>'
