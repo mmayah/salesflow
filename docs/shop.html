@@ -399,8 +399,10 @@ body{background:#f0f0f0;font-family:Tahoma,"Segoe UI",Arial,sans-serif}
 .awghdr .u{color:#333}
 .awghdr .db{background:#fff;border:1px solid #c9c9d6;border-radius:3px;padding:1px 6px;color:#444}
 .awghdr .ic{background:#fff;border:1px solid #c9c9d6;border-radius:3px;width:26px;height:24px;display:grid;place-items:center;padding:0;color:#444}
-.awgtabs{display:flex;flex-wrap:wrap;background:#fff;border-bottom:1px solid #c9c9d6;padding:0 4px}
-.awgt{padding:7px 13px;border:1px solid transparent;border-bottom:0;color:#222;font-size:13.5px;border-radius:4px 4px 0 0;margin-top:4px}
+.awgtabs{display:flex;flex-wrap:wrap;align-items:flex-start;background:#fff;border-bottom:1px solid #c9c9d6;padding:4px 6px 0;row-gap:2px}
+.awgt{display:inline-flex;align-items:center;justify-content:center;min-height:34px;height:100%;box-sizing:border-box;
+  padding:0 13px;border:1px solid transparent;border-bottom:0;color:#222;font-size:13.5px;
+  border-radius:4px 4px 0 0;margin-top:0;white-space:nowrap;line-height:1.1;text-decoration:none}
 .awgt.on{background:#1a73e8;color:#fff;border-color:#1a73e8;font-weight:700}
 main{max-width:none;margin:0;padding:8px}
 @media(min-width:900px){ main{margin-inline-start:0;max-width:none;padding:8px} }
@@ -456,7 +458,8 @@ main{max-width:none;margin:0;padding:8px}
   .awg-inv .awg-scroll{max-height:30vh}
   .awg-top{flex-wrap:wrap}
   .awg-f.grow{flex:1 1 100%}
-  .awgt{padding:8px 11px;font-size:13px}
+  .awgt{padding:0 9px;font-size:12.5px;min-height:32px}
+  .awgtabs{padding:0 4px}
   .awg-srch{flex-wrap:wrap;gap:6px}
   .awg-srch input#awg-q{flex:1 1 140px;min-width:120px}
   .awg-finbar{position:sticky;bottom:0;background:#fff;z-index:5;padding-bottom:6px}
@@ -466,8 +469,8 @@ main{max-width:none;margin:0;padding:8px}
 }
 
 /* قوايم التبويبات — لون Awg البنفسجي */
-.awgt-wrap{position:relative}
-.awgt.hasmenu{display:inline-block}
+.awgt-wrap{position:relative;display:flex;align-items:flex-start}
+.awgt.hasmenu{display:flex;align-items:center}
 .awgmenu{display:none;position:absolute;top:100%;inset-inline-end:0;z-index:70;min-width:210px;background:#c9c2e8;
   border:1px solid #a99fd4;border-radius:2px;box-shadow:0 6px 16px rgba(0,0,0,.22);padding:3px 0}
 .awgt-wrap:hover .awgmenu{display:block}
@@ -556,6 +559,19 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
   background:#2f7fd0;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .awg-tbb.dl{background:#fff;color:#2f7fd0}
 .awg-tbb:hover{filter:brightness(1.08)}
+
+@media(max-width:700px){
+  .grid3,.grid2{grid-template-columns:1fr !important}
+  .card.tight{overflow-x:auto}
+  .look-row,.look-sec{flex-wrap:wrap;overflow-x:auto}
+  .awg-top .awg-f{flex:1 1 100%}
+}
+
+.awg-codecell{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.awg-plus{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:1px solid #1a73e8;background:#e8f0fe;
+  color:#1a4fa0;font-size:17px;font-weight:800;line-height:1;cursor:pointer}
+.awg-plus:active{background:#1a73e8;color:#fff}
+.awg-items tr.sel{background:#e8f0fe !important;outline:2px solid #1a73e8;outline-offset:-2px}
 </style>
 </head>
 <body>
@@ -570,7 +586,7 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
    ============================================================ */
 'use strict';
 
-var VERSION = '1.7.6';
+var VERSION = '1.7.8';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-23';
@@ -1771,6 +1787,7 @@ ACT.posEnter = function(){
   else toast('الصنف غير موجود: ' + q, 'bad');
 };
 ACT.posAdd = function(d){ awgState().selItem = String(d.id); posAddItem(findItem(d.id)); };
+ACT.posPick = function(d){ awgState().selItem = String(d.id); render(); };
 ACT.posCartOpen = function(){
   openModal({
     title: 'الفاتورة — ' + S.cart.length + ' صنف',
@@ -3839,9 +3856,8 @@ SCREENS.invset = function(){
           var p = o.split('|');
           return '<option value="' + p[0] + '"' + (paper === p[0] ? ' selected' : '') + '>' + p[1] + '</option>';
         }).join('') + '</select></div>' +
-      '<div class="field"><label>مقاس ملصق الباركود (مم)</label>' +
-        '<div style="display:flex;gap:6px"><input class="inp" data-act="invsetField" data-k="lbl_w" value="' + L.w + '" inputmode="decimal" style="width:80px">' +
-        '<span style="align-self:center">×</span><input class="inp" data-act="invsetField" data-k="lbl_h" value="' + L.h + '" inputmode="decimal" style="width:80px"></div></div>' +
+      '<div class="field"><label>عرض ملصق الباركود (مم)</label><input class="inp" data-act="invsetField" data-k="lbl_w" value="' + L.w + '" inputmode="decimal"></div>' +
+      '<div class="field"><label>ارتفاع ملصق الباركود (مم)</label><input class="inp" data-act="invsetField" data-k="lbl_h" value="' + L.h + '" inputmode="decimal"></div>' +
     '</div>' +
     '<div class="grid2" style="margin-top:8px">' +
       '<div class="field"><label>اسم المحل على الفاتورة</label><input class="inp" id="inv-name" value="' + esc(info.name || '') + '"></div>' +
@@ -3958,12 +3974,12 @@ var AWG_MENUS = {
     { t: 'إضافة من إكسل', ico: 'save', sub: true }
   ],
   withdrawn: [
-    { t: 'سجل المحذوف', ico: 'trash' },
     { t: 'إعدادات الشكل', ico: 'gear' },
     { t: 'المستخدمين', ico: 'users' },
-    { t: 'ضبط الفاتورة', ico: 'key', right: true },
+    { t: 'ضبط الفاتورة', ico: 'key' },
     { t: 'نسخة إحتياطية', ico: 'save' },
-    { t: 'بريد إلكتروني', ico: 'mail', right: true }
+    { t: 'بريد إلكتروني', ico: 'mail' },
+    { t: 'سجل المحذوف', ico: 'trash' }
   ],
   held: [
     { t: 'عرض الفواتير المعلقة', ico: 'arrow' }
@@ -4015,7 +4031,9 @@ function topNavHTML(){
     var on = (S.route === r) || (r === 'invoices' && S.route === 'invoice');
     var menu = AWG_MENUS[r];
     h += '<div class="awgt-wrap">';
-    h += '<a class="awgt' + (on ? ' on' : '') + (menu ? ' hasmenu' : '') + '" href="#/' + r + '">' + ROUTES[r].title + (menu ? ' ▾' : '') + '</a>';
+    var href = (r === 'withdrawn') ? '#/appearance' : '#/' + r;
+    var isOn = (r === 'withdrawn') ? (S.route === 'appearance' || S.route === 'withdrawn') : on;
+    h += '<a class="awgt' + (isOn ? ' on' : '') + (menu ? ' hasmenu' : '') + '" href="' + href + '">' + ROUTES[r].title + (menu ? ' ▾' : '') + '</a>';
     if (menu){
       h += '<div class="awgmenu">';
       menu.forEach(function(m){
@@ -4080,11 +4098,11 @@ function awgItemsHTML(){
   var rows = awgItems();
   if (!rows.length) return '<tr><td colspan="4" class="awg-empty">لا يوجد صنف مطابق</td></tr>';
   return rows.map(function(it){
-    return '<tr' + (String(awgState().selItem) === String(it.id) ? ' class="sel"' : '') + ' data-act="posAdd" data-id="' + esc(it.id) + '">' +
+    return '<tr' + (String(awgState().selItem) === String(it.id) ? ' class="sel"' : '') + ' data-act="posPick" data-id="' + esc(it.id) + '">' +
       '<td>' + esc(it.name) + '</td>' +
       '<td class="c">' + awgNum(it.itemSellPrice) + '</td>' +
       '<td class="c">' + awgNum(it.count) + '</td>' +
-      '<td class="c">' + esc(it.code) + '</td></tr>';
+      '<td class="c awg-codecell"><span>' + esc(it.code) + '</span><button class="awg-plus" data-act="posAdd" data-id="' + esc(it.id) + '" title="إضافة للفاتورة">+</button></td></tr>';
   }).join('');
 }
 function awgCartHTML(){
@@ -4393,6 +4411,22 @@ SCREENS.withdrawn = function(){
 
 /* ربط البحث والمدفوع بالكتابة المباشرة */
 SCREENS.posAfter = function(){
+  var tb = document.getElementById('awg-items');
+  if (tb && !tb.__bound){
+    tb.__bound = true;
+    tb.addEventListener('dblclick', function(e){
+      var tr = e.target.closest ? e.target.closest('tr[data-id]') : null;
+      if (tr) { e.preventDefault(); ACT.posAdd({ id: tr.getAttribute('data-id') }); }
+    });
+    var lastTap = { id: null, t: 0 };
+    tb.addEventListener('click', function(e){
+      var tr = e.target.closest ? e.target.closest('tr[data-id]') : null;
+      if (!tr) return;
+      var id = tr.getAttribute('data-id'), now = Date.now();
+      if (lastTap.id === id && (now - lastTap.t) < 400){ lastTap.id = null; ACT.posAdd({ id: id }); return; }
+      lastTap.id = id; lastTap.t = now;
+    });
+  }
   var q = document.getElementById('awg-q');
   if (q) q.addEventListener('input', function(){
     awgState().q = q.value;
