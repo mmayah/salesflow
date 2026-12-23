@@ -257,10 +257,10 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
 @media(max-width:430px){ .devbar .dvtag,.devbar .dvsep.tagsep{display:none} }
 
 .devsig{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;flex-wrap:wrap}
-.devsig img{height:11px;width:auto;display:block}
-.devsig .dvline{font-size:9.5px;color:#444;display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center}
+.devsig img{height:16px;width:auto;display:block;cursor:pointer}
+.devsig .dvline{font-size:10.5px;color:#444;display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center}
 .devsig .dvsep{opacity:.5}
-.devsig.a img{height:16px}
+.devsig.a img{height:20px}
 .devsig.a .dvline{font-size:11px;color:#333}
 .devsig.p{justify-content:flex-start;background:#f8fafc;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin:0 0 10px}
 .devsig.p img{height:17px}
@@ -577,6 +577,23 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
 
 .upd-hint{margin-top:8px;font-size:12.5px;line-height:1.6;background:#fff8e1;border:1px solid #ffe082;
   border-radius:6px;padding:8px;word-break:break-all}
+
+/* 1024×768: يخلي كل عناصر شاشة البيع داخل الشاشة ومفيش تداخل مع الفوتر */
+main{padding-bottom:56px}
+.awg-acts{position:sticky;bottom:46px;background:#fff;z-index:6;padding:6px 4px;border-top:1px solid #e3e3ee}
+.awg-totrow input.awg-num{width:100%;max-width:120px;box-sizing:border-box}
+@media (max-height:820px){
+  .awg-inv .awg-scroll{max-height:24vh}
+  .awg-items{max-height:46vh}
+  .awg-totrow{font-size:12.5px}
+  .awg-finish{height:40px;font-size:15px}
+}
+@media (max-width:1100px){
+  .awg-inv .awg-scroll{max-height:26vh}
+}
+
+.devsig img{opacity:.92}
+.devsig img:hover{opacity:1}
 </style>
 </head>
 <body>
@@ -591,7 +608,7 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
    ============================================================ */
 'use strict';
 
-var VERSION = '1.8.2';
+var VERSION = '1.8.4';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-23';
@@ -721,7 +738,8 @@ function lsPut(val){ try { localStorage.setItem('awg_shop_state', JSON.stringify
 
 function snapshot(){
   return { dbs: S.dbs, cur: S.cur, loginRequired: S.loginRequired, version: VERSION,
-           session: S.user ? S.user.username : null, pwChanged: !!S.pwChanged };
+           session: S.user ? S.user.username : null, pwChanged: !!S.pwChanged,
+           ui: { look: S.ui.look, label: S.ui.label } };
 }
 
 function save(){
@@ -1613,6 +1631,8 @@ function bindEvents(){
     if (!el) return;
     var act = el.getAttribute('data-act');
     if (act === 'switchDb') return;
+    var tag = (el.tagName || '').toUpperCase();
+    if (tag === 'SELECT' || tag === 'OPTION' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'LABEL') return;
     if (ACT[act]){ e.preventDefault(); ACT[act](el.dataset, el, e); }
   });
   document.addEventListener('change', function(e){
@@ -3130,6 +3150,7 @@ function boot(){
       S.cur = st.cur && st.dbs[st.cur] ? st.cur : Object.keys(st.dbs)[0];
       S.loginRequired = !!st.loginRequired;
       S.pwChanged = !!st.pwChanged;
+      if (st.ui){ S.ui.look = st.ui.look || S.ui.look; S.ui.label = st.ui.label || S.ui.label; if (typeof applyLook === 'function') applyLook(); }
       fsRestoreHandle().then(function(){ if (S.route === 'settings') render(); });
       if (S.loginRequired && !S.user && st.session){
         var su = T('signup').filter(function(x){ return String(x.user_name) === String(st.session); })[0];
@@ -3970,7 +3991,9 @@ SCREENS.dev = function(){
   var c = devCfg(), info = shopInfo(), d = devInfo();
   var h = pageHead('صفحة المطوّر', 'خاصة بـ GAMA SOLUTIONS — مش ظاهرة لأي مستخدم');
   if (!c.hash){
-    h += '<div class="card"><div class="note info">أول مرة: حدّد كلمة سر المطوّر. بتتخزن مشفّرة (SHA-256) ومحدش يقدر يشوفها.</div>' +
+    h += '<div class="card"><div class="note warn"><b>الصفحة دي خاصة بالمطوّر فقط.</b><br>' +
+      'أول مرة: حدّد باسوورد المطوّر (بتتخزن مشفّرة SHA-256 ومحدش يقدر يشوفها).<br>' +
+      'محدش غيرك المفروض يفتحها — ولا صاحب المحل ولا الكاشير. متشاركهاش مع حد.</div>' +
       '<div class="field"><label>كلمة السر الجديدة</label><input class="inp" type="password" id="dev-p1"></div>' +
       '<div class="field"><label>تأكيد كلمة السر</label><input class="inp" type="password" id="dev-p2"></div>' +
       '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="devSetPass">حفظ كلمة السر</button></div></div>';
