@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.261';
+const APP_VER='0.36.262';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1047,6 +1047,8 @@ function denyPage(r){
   /* 0.36.239: اسم المنع من الشاشة التي اتطلبفت — نوع الطلب يتقال فقط لو الشاشة نفسها مسموحة */
   const m=/^order-(\d+)$/.exec(String(r||''));
   if(m&&canPage(pg)){const o=(store().orders||[]).find(x=>+x.id===+m[1]);if(o)return String(o.kind||'')==='rad'?'rad':'lab'}
+  /* 0.36.262: اسم الشاشة في رسالة المنع — «العهد» مش «المخزون» */
+  if(String(r||'').indexOf('custody')===0)return 'custody';
  }catch(e){}
  return pg;
 }
@@ -1084,7 +1086,7 @@ function notFoundScreen(r){
   +'<button class="add" onclick="go(\''+homePage()+'\')">رجوع للرئيسية</button></div>';
 }
 function noPermScreen(pg){
- const _pl={rad:'الأشعة',lab:'المعمل',order:'طلب',orders:'الطلبات',labtests:'قائمة أسعار التحاليل'};
+ const _pl={rad:'الأشعة',lab:'المعمل',order:'طلب',orders:'الطلبات',labtests:'قائمة أسعار التحاليل',custody:'العهد',payroll:'المرتبات'};
  const lbl=(TABS[pg]||_pl[pg]||pg||'');
  return '<div class="panel" style="max-width:560px;margin:40px auto;text-align:center">'
   +'<div style="font-size:44px">🔒</div><h3 style="margin:10px 0">ليست لديك صلاحية</h3>'
@@ -12915,7 +12917,7 @@ function VReports(){
   +'<tr><td>إجمالي باقي الفواتير (كل فاتورة على حدة)</td><td><b>'+num(_invDueAll)+'</b></td></tr>'
   +'<tr><td>− مخصص على نفس الفواتير من دفعات مقدمة / مرتجعات</td><td>'+num(r2(_invDueAll-dues))+'</td></tr>'
   +'<tr><td>= <b>مستحق على المرضى</b> (مجموع الأرصدة الموجبة)</td><td><b>'+num(dues)+'</b></td></tr>'
-  +'<tr><td>أرصدة دائنة للمرضى (دفعات مقدمة/مرتجعات غير مستخدمة — له)</td><td>'+num(Math.abs(_credits))+'</td></tr>'
+  +'<tr><td>مخصص أرصدة دائنة (يُخصم من إجمالي باقي الفواتير)</td><td>'+num(patCreditOpen(s))+'</td></tr>'
   +'<tr><td>خدمات على الحساب (غير مفوترة)</td><td>'+num(unbilledOf(s))+'</td></tr>'
   +'<tr><td>= صافي أرصدة المرضى (مستحق − أرصدة دائنة)</td><td><b>'+num(r2(dues+_credits))+'</b></td></tr>'
   +'<tr><td>+ مستحق غير مغطى بأرصدة دائنة</td><td>'+num(patCreditOpen(s))+'</td></tr>'
@@ -12932,7 +12934,9 @@ function VReports(){
  /* خزنة اليوم */
  h+='<div class=sec><h3>💰 خزنة اليوم — '+fdate(t)+'</h3>'
   +'<div class=cards><div class=card><small>فواتير اليوم</small><b>'+num(invT.reduce((x,v)=>x+invTotal(v),0))+'</b><small class=hint>'+invT.length+' فاتورة</small></div>'
-  +'<div class=card><small>تحصيل فواتير اليوم</small><b>'+num(collT)+'</b>'+(collCt>0?'<small class=hint>+ اشتراكات مقدمة '+num(collCt)+'</small>':'')+'</div>'
+  +'<div class=card><small>تحصيل فواتير</small><b>'+num(r2(collT-collCt))+'</b></div>'
+  +'<div class=card><small>اشتراكات مقدمة</small><b>'+num(collCt)+'</b></div>'
+  +'<div class="card"><small>= إجمالي التحصيل</small><b>'+num(collT)+'</b><small class=hint>'+num(r2(collT-collCt))+' + '+num(collCt)+'</small></div>'
   +(refT?'<div class=card><small>رد نقدي اليوم</small><b class=over>'+num(refT)+'</b></div>':'')
   +'<div class=card><small>مصاريف اليوم</small><b class="'+(expTSum?'over':'')+'">'+num(expTSum)+'</b></div>'
   +'<div class="card" data-expr="homeDrawer"><small>صافي الدرج</small><b>'+num(dayDrawerNet(s,t).net)+'</b></div>'
@@ -14945,7 +14949,9 @@ function ledgerRaw(s){
    else push(m.date,'إرجاع للمخزون — '+(it.name||''),'mv:'+m.id,[{acc:stockAcc,dr:cost},{acc:matAcc,cr:cost}])}});
  /* ٢.د) فروق جرد الخزنة: عجز مصروف / زيادة إيراد */
  (s.closings||[]).forEach(cl=>{const d=r2(+cl.cashDiff||0);if(!d)return;
-  const _otherExp=C('5390'),_otherAp=C(ACCC.otherAp);
+  /* 0.36.262: كل فروق الورديات على حساب واحد «5950 عجز/زيادة وردية» (كانت على 5390 مصاريف أخرى) */
+  let _otherExp=0;try{_otherExp=ensureAcc(s,'5950','عجز/زيادة وردية','expense','مدين')}catch(e){_otherExp=C('5390')}
+  const _otherAp=C(ACCC.otherAp);
   /* 0.36.8: الزيادة في الخزنة فرق غير مفسّر (التزام) — لا تُسجَّل إيرادًا أبدًا */
   if(d<0)push(cl.date,'عجز خزنة يوم '+fdate(cl.date),'close:'+cl.id,[{acc:_otherExp,dr:r2(-d)},{acc:cash,cr:r2(-d)}]);
   else push(cl.date,'زيادة خزنة غير مفسّرة يوم '+fdate(cl.date),'close:'+cl.id,[{acc:cash,dr:d},{acc:_otherAp,cr:d}])});
@@ -20329,7 +20335,9 @@ function VRoleDash(role){
   const _old30=unpaid.filter(v=>String(v.date||'')<DS30).length;
   add('غير محصل (كل الفترات)',unpaid.length,'','منها '+_old30+' مستحق أكثر من 30 يوم');
   btns='<button class="add" onclick="go(\'invoices\')">🧾 الفواتير</button> <button class="add grey" onclick="go(\'accounts\')">📒 الحسابات</button> <button class="add grey" onclick="go(\'banks\')">🏦 الخزينة</button>';
-  body=_rdRows('أكبر المديونيات',unpaid.slice().sort((a,b)=>invDue(s,b)-invDue(s,a)).slice(0,8).map(v=>'<tr><td><b>'+esc(pn(v.patient))+'</b></td><td>'+esc(v.date||'')+'</td><td class="over">'+num(invDue(s,v))+'</td><td><button class="add sm" onclick="go(\'inv-'+v.id+'\')">فتح</button></td></tr>'),'لا يوجد مديونيات.');
+  const _byPat={};unpaid.forEach(v=>{const k=+v.patient;_byPat[k]=_byPat[k]||{pid:k,amt:0,n:0,old:String(v.date||''),id:v.id};_byPat[k].amt=r2(_byPat[k].amt+invDue(s,v));_byPat[k].n++;if(String(v.date||'')<_byPat[k].old){_byPat[k].old=String(v.date||'')}});
+  const _topDebt=Object.values(_byPat).sort((a,b)=>b.amt-a.amt).slice(0,8);
+  body=_rdRows('أكبر المديونيات',_topDebt.map(x=>'<tr><td><b>'+esc(pn(x.pid))+'</b></td><td>'+esc(x.old||'')+'</td><td class="over">'+num(x.amt)+'</td><td><button class="add sm" onclick="go(\'inv-'+x.id+'\')">فتح</button></td></tr>').join(''),'لا يوجد مديونيات.');
  } else if(role==='doctor'){
   title='لوحة الدكتور';
   const me=String(u.name||'').replace('معاينة · ','');
