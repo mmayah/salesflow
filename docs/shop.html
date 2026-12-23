@@ -88,9 +88,9 @@ main{padding:12px;max-width:1080px;margin:0 auto}
 /* forms */
 .field{margin-bottom:10px}
 .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px;font-weight:600}
-.inp{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);min-height:42px}
+.inp{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);min-height:42px}
 .inp:focus{outline:2px solid var(--brand-l);border-color:var(--brand)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .chk{display:flex;align-items:center;gap:8px;font-size:14px;padding:7px 0}
 .chk input{width:19px;height:19px;accent-color:var(--brand)}
@@ -253,6 +253,7 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
 .devbar .dvn{font-weight:700;color:#475569;letter-spacing:.1px}
 .devbar .dvsep{opacity:.45}
 .devbar .dvph{letter-spacing:.2px}
+.devbar>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:430px){ .devbar .dvtag,.devbar .dvsep.tagsep{display:none} }
 
 .devsig{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;flex-wrap:wrap}
@@ -332,6 +333,8 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
   :root{--nav-h:0px}
   .nav{display:none !important}
   .topnav{display:block}
+  .tn{padding:0 9px;font-size:13px}
+  .tn-scroll{gap:5px;padding:8px 8px}
   body{font-size:15.5px}
   .hdr{padding:11px 12px;gap:8px}
   .hdr .logo{width:34px;height:34px;font-size:17px}
@@ -363,6 +366,13 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
   .btn-row{gap:10px}
   .tabs{flex-wrap:wrap;overflow:visible;gap:8px;margin-bottom:14px}
   .tab{padding:9px 14px;font-size:13.5px;min-height:38px;border-radius:999px}
+  .tabs-grid3,.tabs-grid2{display:grid;gap:8px;overflow:visible}
+  .tabs-grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tabs-grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tabs-grid3 .tab,.tabs-grid2 .tab{width:100%;justify-content:center;display:flex;align-items:center;text-align:center;
+    min-height:44px;font-size:13px;padding:0 6px;border-radius:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hdr .who span{white-space:normal;overflow:visible;text-overflow:clip;font-size:10.5px;line-height:1.35}
+  .hdr .who b{font-size:15.5px}
   .empty{padding:26px 14px;font-size:14px}
   .empty .big{font-size:34px}
   .msheet{border-radius:18px}
@@ -389,7 +399,7 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
    ============================================================ */
 'use strict';
 
-var VERSION = '1.5.0';
+var VERSION = '1.5.1';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-21';
@@ -2847,7 +2857,7 @@ SCREENS.stats = function(){
 
   // period filter
   h += '<div class="card tight">' +
-    '<div class="tabs" style="margin-bottom:8px">' +
+    '<div class="tabs tabs-grid3" style="margin-bottom:8px">' +
       '<button class="tab" data-act="stQuick" data-k="today">النهاردة</button>' +
       '<button class="tab" data-act="stQuick" data-k="week">الأسبوع</button>' +
       '<button class="tab" data-act="stQuick" data-k="month">الشهر</button>' +
@@ -2861,7 +2871,7 @@ SCREENS.stats = function(){
         '<div class="tsub" style="margin-top:3px">المختار: <b>' + fmtDate(p.to) + '</b></div></div>' +
     '</div></div>';
 
-  h += '<div class="tabs">' +
+  h += '<div class="tabs tabs-grid2">' +
     '<button class="tab ' + (tab === 'over' ? 'on' : '') + '" data-act="stTab" data-t="over">نظرة عامة</button>' +
     '<button class="tab ' + (tab === 'daily' ? 'on' : '') + '" data-act="stTab" data-t="daily">تقرير يومي</button>' +
     '<button class="tab ' + (tab === 'items' ? 'on' : '') + '" data-act="stTab" data-t="items">تقرير الأصناف</button>' +
