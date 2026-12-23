@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.266';
+const APP_VER='0.36.267';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1584,7 +1584,7 @@ window.ccForCat=ccForCat;
 window.numFix=async k=>{
  if(!isAdmin())return toast('صلاحية مدير');
  const s=store();const cur=+((s.cfg||{})[k])||1;
- const lbl=(k==='invno'?'رقم الفاتورة الجاي':'رقم الملف الجاي');
+ const lbl=(k==='invno'?'رقم الفاتورة التالي':'رقم الملف الجاي');
  const v=await prompt2(lbl+' — الرقم الحالي '+cur,String(cur));
  if(v===null)return;
  const n=Math.max(1,Math.round(+String(v).replace(/[^0-9]/g,'')||0));
@@ -2980,7 +2980,7 @@ window.orderBillAll=async()=>{
  if(!canAct('invNew'))return noPerm('invNew');
  const s=store();
  const list=(s.orders||[]).filter(o=>!o.invoiced&&!['canceled','closed'].includes(ordStage(o))&&(o.items||[]).some(i=>(+i.price||0)>0));
- if(!list.length)return toast('مفيش طلبات غير مفوترة');
+ if(!list.length)return toast('لا توجد طلبات غير مفوترة');
  const tot=r2(list.reduce((a,o)=>a+(o.items||[]).reduce((x,i)=>x+(+i.price||0),0),0));
  const ok=hasSwal()?await new Promise(r=>SA().fire({icon:'question',title:'فوترة الطلبات',html:'هيتعمل <b>'+list.length+'</b> فاتورة بإجمالي <b>'+num(tot)+' ج</b> (غير محصّلة).',showCancelButton:true,confirmButtonText:'فوتر',cancelButtonText:'إلغاء'}).then(x=>r(!!x.isConfirmed))):confirm('فوترة '+list.length+' طلب بإجمالي '+tot+' ج؟');
  if(!ok)return;
@@ -3147,7 +3147,7 @@ function patAdmSections(s,p){
  h+='</div>';
  h+='<div class=sec><h3>🧪 طلبات المعمل والأشعة ('+ords.length+')</h3>';
  h+=ords.length?ords.map(o=>'<div class=invrow><span class=no>'+fdate(o.date)+'</span><span class=m><b>'+ordKindTxt(o)+'</b><br><small>'+esc(ordItems(o))+'</small></span>'
-  +'<b>'+(o.status==='done'?'تم':'مطلوب')+'</b><button class="add sm" onclick="go(\'order-'+o.id+'\')">عرض</button></div>').join(''):'<p class=hint>لا توجد طلبات.</p>';
+  +'<b>'+esc(ordStgLbl(o))+'</b><button class="add sm" onclick="go(\'order-'+o.id+'\')">عرض</button></div>').join(''):'<p class=hint>لا توجد طلبات.</p>';
  h+='</div>';
  return h}
 
@@ -5661,13 +5661,13 @@ function VOrderResult(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
  /* 0.36.266: مفيش نتيجة مكتوبة = مفيش ورقة نتيجة */
  if(!(o.items||[]).some(i=>String((i||{}).result==null?'':i.result).trim()!==''))
   return '<div class=crumb><a href="#" onclick="go(\'order-'+o.id+'\');return false">← الطلب</a></div>'
-   +'<div class=panel><b>مفيش نتيجة مسجلة على الطلب ده بعد</b>'
+   +'<div class=panel><b>لا توجد نتيجة مسجلة على هذا الطلب بعد</b>'
    +'<p class=hint>اكتب النتيجة الأول من شاشة الطلب، وبعدها تقدر تطبع ورقة النتيجة.</p>'
    +'<button class="add sm" onclick="go(\'order-'+o.id+'\')">رجوع للطلب</button></div>';
  const p=pat(s,o.patient);
  const rows=(o.items||[]).map(i=>[i.name,{html:(String(i.result||'').trim()?esc(i.result):'—')}]);
  return '<div class=crumb><a href="#" onclick="go(\'order-'+o.id+'\');return false">← الطلب</a></div>'
- +PRINT.doc({title:'نتيجة '+ordKindTxt(o.kind)+((String(o.kind||'')==='rad')?' (أشعة)':' (معمل)'),sub:'رقم '+o.no,
+ +PRINT.doc({title:(String(o.kind||'')==='rad'?'نتيجة أشعة':'نتيجة معمل'),sub:'رقم '+o.no,
    meta:['التاريخ : '+fdate(o.date),(p?'المريض : <b>'+esc(p.name)+'</b>':''),(p&&p.no?'ملف : '+esc(p.no):''),(p&&p.phone?'<span dir=ltr>'+esc(demoPhone(p))+'</span>':'')],
    body:PRINT.tbl([{t:'الفحص',w:'38%'},{t:'النتيجة'}],rows),
    note:o.resultNote||'',
@@ -5990,7 +5990,7 @@ function VPatientPayer(s,p){
  +'<label>الجهة<select onchange="patPayerSet('+p.id+',this.value)"><option value=0 '+(cur?'':'selected')+'>نقدي (المريض)</option>'
  +(s.payers||[]).filter(payerActive).map(x=>'<option value="'+x.id+'" '+(cur===x.id?'selected':'')+'>'+esc(x.name)+' — '+payerKindTxt(x.kind)+'</option>').join('')+'</select></label>'
  +(cur?'<label>نسبة تحمل الجهة % (المريض بيدفع الباقي)<input type=number min=0 max=100 value="'+(p.cover!=null&&p.cover!==''?p.cover:(py?py.cover:0))+'" onchange="patCoverSet('+p.id+',this.value)"></label>':'')
- +'<p class=hint><b>بتتطبق على كل فواتير المريض الجديدة</b> — لو المريض على شركة أو تأمين، نسبة التحمل بتتحسب أوتوماتيك على أي فاتورة جديدة.</p></div></div>'}
+ +'<p class=hint><b>تُطبَّق على كل فواتير المريض الجديدة</b> — لو المريض على شركة أو تأمين، نسبة التحمل بتتحسب أوتوماتيك على أي فاتورة جديدة.</p></div></div>'}
 window.patPayerSet=(pid,v)=>{const s=store(),p=pat(s,pid);if(!p)return;
  const _old=+p.payerId||0;
  p.payerId=+v||0;
@@ -6399,7 +6399,7 @@ function VBank(){const s=store(),list=(s.banks||[]).filter(b=>b.active!==0);
  h+=list.length?'<table class=ptbl><tr><th>الاسم</th><th>النوع</th><th>رقم الحساب</th><th>رصيد بداية التشغيل</th><th>الرصيد الحالي</th><th></th></tr>'
   +list.map(b=>{const _b=_balOf(b);return '<tr><td><b>'+esc(b.name||'')+'</b></td><td>'+(b.kind==='bank'?'بنك':'نقدية')+'</td><td dir=ltr>'+esc(b.acc||'—')+'</td>'
    +'<td>'+num(b.opening||0)+'</td><td><b>'+(_b===null?'—':num(_b))+'</b></td><td>'+(canAct('cashEdit')?'<button class="add sm grey" onclick="bankDel('+b.id+')">إقفال</button>':'')+'</td></tr>'}).join('')+'</table>'
-  +'<p class=hint>الرصيد الحالي = الافتتاحي + كل حركة على الحساب. لو فيه أكتر من خزنة واحدة من نفس النوع، الرقم يظهر في الكروت إجمالي لأن الدفتر بيفرّق نقدية/بنك مش كل خزنة لوحدها.</p>'
+  +'<p class=hint>الرصيد الحالي = الافتتاحي + كل حركة على الحساب. لو كان هناك أكثر من خزنة واحدة من النوع نفسه، الرقم يظهر في الكروت إجمالي لأن الدفتر يفرّق بين النقدية والبنك وليس كل خزنة على حدة.</p>'
   :'<p class=hint>لا توجد خزائن — أضف خزنة رئيسية.</p>';
  h+='</div>';
  const CL=cashLog(s,'cash'),lastRows=CL.rows.slice(-8).reverse();
@@ -6575,7 +6575,7 @@ function VDataGaps(){
  });
  let h='<div class=mtop><h3>🔎 بيانات ناقصة</h3>'
   +'<button class="add sm" onclick="printDataGaps()">'+ICO.printer+' طباعة A4</button></div>'
-  +'<p class=hint>هذه السجلات القديمة الذي ناقصة بيانات مطلوبة. النظام لا يوقفها — بتفضل شغالة مثل ما هي، وتصحّحها من هنا لما تحب.</p>';
+  +'<p class=hint>هذه السجلات القديمة الناقصة بيانات مطلوبة. النظام لا يوقفها — تظل عاملة كما هي، وتصحّحها من هنا لما تحب.</p>';
  h+='<div class=cards><div class=card><small>عدد النواقص</small><b>'+rows.length+'</b></div>';
  ['مريض','صنف','أصل','فاتورة','تنويم'].forEach(k=>{const n=rows.filter(r=>r.kind===k).length;if(n)h+='<div class=card><small>'+k+'</small><b>'+n+'</b></div>'});
  h+='</div>';
@@ -10769,13 +10769,13 @@ function VQueue(){const s=store();
  /* قائمة الانتظار */
  h+='<div class=sec><h3>🔔 تم نداؤهم ('+called.length+')</h3>'
   +(called.length?called.map(a=>{const pp=pat(s,a.patient);
-   return '<div class="qrow called"><span class=qno>#'+esc(a.no)+'</span><span class=m><b>'+esc(pp?pp.name:'')+'</b><br><small>'+esc(a.time||'')+(a.doctor?' · '+esc(docName(s,a.doctor)):'')+'</small></span>'
+   return '<div class="qrow called"><span class=qno>#'+esc(apptNoRead(s,a))+'</span><span class=m><b>'+esc(pp?pp.name:'')+'</b><br><small>'+esc(a.time||'')+(a.doctor?' · '+esc(docName(s,a.doctor)):'')+'</small></span>'
    +'<button class="add sm" onclick="apptDone('+a.id+')">✅ تم الكشف</button><button class="add sm grey" onclick="apptTicket('+a.id+')">🎫 تذكرة</button><button class="add sm grey" onclick="apptCancel('+a.id+')">🚫 إلغاء</button></div>'}).join('')
   :'<p class=hint>لا يوجد من تم نداؤه الآن.</p>')+'</div>';
  h+='<div class=sec><h3>⏳ في الانتظار ('+waiting.length+')</h3>'
   +(waiting.length?'<button class="add qnext" onclick="callNext()">🔔 استدعاء التالي</button>'
    +waiting.map((a,i)=>{const pp=pat(s,a.patient);
-    return '<div class=qrow><span class=qno>#'+esc(a.no)+'</span><span class=m><b>'+esc(pp?pp.name:'')+'</b>'
+    return '<div class=qrow><span class=qno>#'+esc(apptNoRead(s,a))+'</span><span class=m><b>'+esc(pp?pp.name:'')+'</b>'
     +(a.notes?'<br><small>'+esc(a.notes)+'</small>':'')+'<br><small>'+esc(a.time||'')+(a.doctor?' · '+esc(docName(s,a.doctor)):'')+'</small></span>'
     +'<button class="add sm" onclick="apptCall('+a.id+')">استدعاء</button>'
     +'<button class="add sm grey" onclick="apptTicket('+a.id+')">🎫 تذكرة</button>'
@@ -10783,7 +10783,7 @@ function VQueue(){const s=store();
     +'<button class="add sm grey" onclick="apptCancel('+a.id+')">🚫 إلغاء</button></div>'}).join('')
    :'<p class=hint>لا يوجد أحد في الانتظار.</p>')+'</div>';
  if(done.length)h+='<div class=sec><h3>✅ تم الكشف ('+done.length+')</h3>'
-  +done.map(a=>{const pp=pat(s,a.patient);return '<div class="qrow done"><span class=qno>#'+esc(a.no)+'</span><span class=m><b>'+esc(pp?pp.name:'')+'</b><br><small>'+esc(a.time||'')+'</small></span>'
+  +done.map(a=>{const pp=pat(s,a.patient);return '<div class="qrow done"><span class=qno>#'+esc(apptNoRead(s,a))+'</span><span class=m><b>'+esc(pp?pp.name:'')+'</b><br><small>'+esc(a.time||'')+'</small></span>'
    +(canAct('invNew')?'<button class="add sm" onclick="invFromVisit('+a.id+')">🧾 فاتورة</button>':'')+'</div>'}).join('')+'</div>';
  if(canc.length)h+='<p class=hint>ملغي اليوم: '+canc.length+'</p>';
  return h}
@@ -11051,10 +11051,15 @@ function apptNoRead(s,a){
  if(!a)return '';
  if(a.tno)return String(a.tno);
  if(a.no!=null&&String(a.no).trim()!=='')return String(a.no);
- const day=String(a.date||TODAY()).replace(/-/g,'').slice(2);
- const used=(s.appts||[]).filter(x=>String(x.date||TODAY())===String(a.date||TODAY())&&x.tno)
+ const d=String(a.date||TODAY());
+ const day=d.replace(/-/g,'').slice(2);
+ /* 0.36.267: رقم فريد لكل موعد — ترتيبه داخل اليوم (كان كل الصفوف تاخد نفس الرقم) */
+ const dayList=(s.appts||[]).filter(x=>String(x.date||TODAY())===d)
+   .sort((x,y)=>String(x.time||'').localeCompare(String(y.time||''))||(+x.id-+y.id));
+ const idx=Math.max(0,dayList.findIndex(x=>+x.id===+a.id));
+ const used=(s.appts||[]).filter(x=>String(x.date||TODAY())===d&&x.tno)
    .reduce((m,x)=>Math.max(m,+String(x.tno).split('-').pop()||0),0);
- return 'T-'+day+'-'+String(used+1).padStart(3,'0')}
+ return 'T-'+day+'-'+String(Math.max(used,idx)+1).padStart(3,'0')}
 function apptTno(s,a){
  if(!a)return '';
  if(a.tno)return String(a.tno);
@@ -11481,14 +11486,15 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
  const _admAll=(s.admissions||[]).filter(a=>+a.patient===+v.patient);
  const _cov=_admAll.filter(a=>{const _in=String(a.dateIn||a.date||'').slice(0,10);
    const _out=a.dateOut?String(a.dateOut).slice(0,10):'';return _in&&_in<=_vd&&(!_out||_out>=_vd)});
- const adm=(_cov.length?_cov:_admAll).sort((a,b)=>String(b.dateIn||b.date||'').localeCompare(String(a.dateIn||a.date||'')))[0];
+ /* 0.36.267: لو مفيش تنويم بيغطي تاريخ الفاتورة مفيش رأس تنويم خالص — كان بيرجع لآخر تنويم فيعرض دخول بعد الفاتورة */
+ const adm=(_cov.length?_cov:[]).sort((a,b)=>String(b.dateIn||b.date||'').localeCompare(String(a.dateIn||a.date||'')))[0];
  const admLine=adm?('<div class=inv-pt style="margin-top:6px">'
    +'<div>القسم : <b>'+esc(deptName(s,adm.dept))+'</b></div>'
    +'<div>السرير : <b>'+esc(bedName(s,adm.bed))+'</b>'+(adm.roomTypeName?' — '+esc(adm.roomTypeName):'')+'</div>'
    +(adm.doctor?'<div>الطبيب المعالج : <b>'+esc(docLabel(s,adm.doctor))+'</b></div>':'')
    +'<div>دخول : '+fdate(adm.dateIn)+' '+esc(adm.atIn||'')+' — خروج : '+(adm.dateOut?fdate(adm.dateOut)+' '+esc(adm.atOut||''):'لم يخرج')+'</div>'
    +((adm.nights||adm.days)?'<div>مدة الإقامة : <b>'+num(adm.nights)+' ليلة / '+num(adm.days)+' يوم</b></div>':'')
-   +'</div>'):'';
+   +'</div>'):(_admAll.length?'<div class=hint style="margin-top:6px">لا يوجد تنويم في تاريخ هذه الفاتورة ('+fdate(_vd)+').</div>':'');
  const lk=(window.__lockInv&&+window.__lockInv.id===+id)?('<div class=lockban>🔒 هذه الفاتورة مفتوحة الآن عند <b>'+esc(window.__lockInv.by||'')+'</b> — أي تعديل قد يتعارض مع تعديله.</div>'):'';
  const pt=lk+admLine+'<div class=inv-pt><div>المريض : <b>'+esc(p?p.name:'—')+'</b></div>'
   +(p&&p.no?'<div>ملف : <b>'+esc(p.no)+'</b></div>':'')
@@ -11751,7 +11757,7 @@ function VItem(id){const s=store();const isNew=!id;const it=isNew?null:item(s,id
   /* 0.36.266: «صنف جديد» في التمريض كان بيقع (it = null) — بنمنعه برسالة مفهومة بدل شاشة واقفة */
   if(_isNurse&&isNew)return '<div class=crumb><a href="#" onclick="go(\'stock\');return false">← المخزون</a></div>'
    +'<div class=panel><b>إضافة صنف جديد من صلاحية المخزن/المشتريات</b>'
-   +'<p class=hint>دور التمريض بيصرف كمية لمريض أو يضيف كمية — إنشاء صنف جديد يتم من شاشة المخزون بصلاحية «تعديل مخزون».</p>'
+   +'<p class=hint>دور التمريض يصرف كمية لمريض أو يضيف كمية — إنشاء صنف جديد يتم من شاشة المخزون بصلاحية «تعديل مخزون».</p>'
    +'<button class="add sm" onclick="go(\'stock\')">رجوع للمخزون</button></div>';
   const m=/<form class=fcard onsubmit="itemSave\([^"]*\)">([\s\S]*?)<\/form>/.exec(h);
   if(m){
@@ -12108,7 +12114,8 @@ window.rxDispenseSave=async(ev,id)=>{ev.preventDefault();if(!canAct('rxDispense'
   AUD('dispAllergy','روشتة',rx.id,'صرف رغم تحذير: '+_ddi.map(w=>w.txt).join(' | ').slice(0,240));}
  const short=pick.filter(x=>stockAvail(s,x.item)<x.qty);
  if(short.length){const names=short.map(x=>x.drug+' (المتاح غير المنتهي '+num(stockAvail(s,x.item))+')').join('، ');
-  if(!(await ask('المتاح غير المنتهي غير كافٍ في: '+names+'. تحب تصرف أيضًا؟','الرصيد قليل','صرف أيضًا')))return}
+  /* 0.36.267: ممنوع الصرف بأكتر من الرصيد — كان بيسأل ويسمح فيطلع رصيد سالب */
+  return warn('الرصيد غير كافٍ في: '+names+'. الصرف بأكتر من المتاح ممنوع — سجّل استلام دفعة أول أو عدّل الكمية.','رصيد غير كافٍ')}
  pick.forEach(x=>{x.price=priceFor(s,rx.patient,x.drug,x.price)});
  const tot=pick.reduce((t,x)=>t+x.qty*x.price,0);
  const _lk=countLockFor(s,pick.map(x=>+x.item));if(_lk)return warn(countLockMsg(_lk),'الجرد شغال');
@@ -14344,10 +14351,10 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<div class=hint style="flex:1 1 200px">PNG أو JPG أقل من ٣٠٠ كيلو — يظهر في الطباعة وفي رأس البرنامج.</div></div></div>'
  +'<div class=cfgcard><div class=cfghead><span class=cfgico>🧾</span><span class=cfgt>الفاتورة وأرقام المستندات</span></div><div class=cfggrid>'
  +'<label class="cfgfield full"><span>جملة آخر الفاتورة</span><input name=footer value="'+esc(c.footer||'')+'" placeholder="شكرًا لتعاملكم معنا"></label>'
- +'<label class="cfgfield ro"><span>رقم الفاتورة الجاي</span><input value="'+(+c.invno||1)+'" readonly dir=ltr></label>'
+ +'<label class="cfgfield ro"><span>رقم الفاتورة التالي</span><input value="'+(+c.invno||1)+'" readonly dir=ltr></label>'
  +'<label class="cfgfield ro"><span>رقم الملف الجاي</span><input value="'+(+c.fileno||1)+'" readonly dir=ltr></label>'
  +'</div>'
- +'<p class=hint style="margin:6px 0 0">الأرقام هذه بتزيد أوتوماتيك — لا تتكتب يدوي لكي ما يحصلش تكرار. لو لازم تتصحح: '+(isAdmin()?'<button class="add sm grey" type=button onclick="numFix(\'invno\')">تصحيح رقم الفواتير</button> <button class="add sm grey" type=button onclick="numFix(\'fileno\')">تصحيح رقم الملفات</button>':'كلم مدير المستشفى')+'</p></div>'
+ +'<p class=hint style="margin:6px 0 0">هذه الأرقام تزيد تلقائيًا — لا تتكتب يدوي لمنع التكرار. لو لازم تتصحح: '+(isAdmin()?'<button class="add sm grey" type=button onclick="numFix(\'invno\')">تصحيح رقم الفواتير</button> <button class="add sm grey" type=button onclick="numFix(\'fileno\')">تصحيح رقم الملفات</button>':'كلم مدير المستشفى')+'</p></div>'
  +'<div class=fbtns><button class=add>💾 حفظ الإعدادات</button></div></form>';
 
  h+='<h3>🩺 العيادات</h3><div class=panel>'
