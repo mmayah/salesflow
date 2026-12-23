@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.262';
+const APP_VER='0.36.263';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -4273,8 +4273,11 @@ function VTodayProtect(){const s=store();
 
 /* ---------- تقارير المخزن والموردين ---------- */
 function repDeptUse(s,m){const rows={};
- (s.moves||[]).filter(x=>x.dept&&String(x.date).slice(0,7)===m).forEach(x=>{
-  const k=+x.dept;rows[k]=rows[k]||{qty:0,val:0};
+ /* 0.36.263: أي صرف قسم — سواء الحقل dept أو refKind=dept مع refId — كان بيسقط حركات كتير */
+ /* 0.36.263: الصرف للأقسام بيتسجل بـ refKind='issue' (طلب صرف داخلي) — كان الفلتر بيتجاهله فيطلع «لا يوجد» */
+ const _isDeptMove=x=>String(x.type||'')==='out'&&(x.dept||['dept','issue','deptReq','req'].includes(String(x.refKind||''))||String(x.src||'')==='dept');
+ (s.moves||[]).filter(x=>(!m||String(x.date||'').slice(0,7)===m)&&_isDeptMove(x)).forEach(x=>{
+  const k=+(x.dept||x.refId||0);if(!k)return;rows[k]=rows[k]||{qty:0,val:0};
   rows[k].qty+=+x.qty||0;rows[k].val=r2(rows[k].val+(+x.qty||0)*(+(item(s,x.item)||{}).buy||0))});
  return rows}
 function VRepStock(s,m){
@@ -5838,7 +5841,8 @@ function VInsurance(){const s=store(),list=s.payers||[];
  h+='<div class=sec><h3>تحصيلات الشهر</h3>';
  const m=MONTH();
  const cps=(s.compPays||[]).filter(x=>String(x.date).slice(0,7)===m).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
- h+='<p class=hint>إجمالي تحصيل الشركات والتأمين في '+mname(m)+': <b>'+num(compPaySum(s,null,m))+' ج</b></p>';
+ h+='<p class=hint>تحصيل الشركات والتأمين في '+mname(m)+': <b>'+num(compPaySum(s,null,m))+' ج</b>'
+  +' · إجمالي كل الفترات: <b>'+num(r2((s.compPays||[]).reduce((t,c)=>t+(+c.amt||0),0)))+' ج</b></p>';
  h+=cps.length?'<table class=ptbl><tr><th>التاريخ</th><th>الجهة</th><th>المبلغ</th></tr>'
   +cps.map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+esc((payerObj(s,x.payer)||{}).name||'—')+'</td><td>'+num(x.amt)+'</td></tr>').join('')+'</table>':'';
  h+='</div>';
@@ -11141,7 +11145,11 @@ function VInvoices(){const s=store();
    +'<td><button class="add sm" onclick="go(\'inv-'+v.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
   +pgBar(list.length,INV_PG,invPage,'invPageSet')}
  return h}
-function monthOpts(s,cur){const set=new Set(s.invoices.map(v=>mkey(v.date)).filter(Boolean));set.add(TODAY().slice(0,7));
+function monthOpts(s,cur){const set=new Set();
+ /* 0.36.263: الشهور من كل البيانات (فواتير · دفعات · مصروفات · مواعيد · إقفالات) — كانت من الفواتير بس */
+ ['invoices','pays','expenses','appts','closings','refunds','compPays','prepays','moves'].forEach(k=>{
+  (s[k]||[]).forEach(x=>{const m=mkey(x.date);if(m)set.add(m)})});
+ set.add(TODAY().slice(0,7));
  return [...set].sort().reverse().map(m=>'<option value="'+m+'" '+(m===cur?'selected':'')+'>'+mname(m)+'</option>').join('')+'<option value="" '+(cur===''?'selected':'')+'>كل الشهور</option>'}
 window.invSearch=v=>{invQ=v;render();const i=document.querySelector('.filters input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
 window.invSetMonth=v=>{invMonth=v;render()};
@@ -13329,7 +13337,9 @@ function VClaims(){const s=store();
  if(clSt==='open')L=L.filter(c=>['draft','submitted','approved','partial'].includes((c.status||'draft')));
  else if(clSt!=='all')L=L.filter(c=>(c.status||'draft')===clSt);
  const cnt=k=>(s.claims||[]).filter(c=>(c.status||'draft')===k).length;
- const dueAll=r2((s.claims||[]).filter(c=>['approved','partial'].includes(c.status)).reduce((t,c)=>t+claimTotals(c).remain,0));
+ /* 0.36.263: «مستحق الجهات» = نفس تعريف شاشة الشركات والميزانية (compDue) — مش تعريف المطالبات */
+ const dueAll=r2((s.payers||[]).reduce((t,py)=>t+compDue(s,py.id).due,0));
+ const paidAll=r2((s.compPays||[]).reduce((t,c)=>t+(+c.amt||0),0));
  let h='<div class=mtop><h3>📑 المطالبات</h3>'
   +(canAct('claimNew')?'<button class=add onclick="go(\'claim-new\')">➕ مطالبة جديدة</button>':'')+'</div>';
  h+='<div class=cards><div class=card><small>مسودة</small><b>'+cnt('draft')+'</b></div>'
@@ -13337,7 +13347,8 @@ function VClaims(){const s=store();
   +'<div class=card><small>معتمدة</small><b>'+(cnt('approved')+cnt('partial'))+'</b></div>'
   +'<div class=card><small>مسددة</small><b>'+cnt('paid')+'</b></div>'
   +'<div class=card><small>مرفوضة</small><b>'+cnt('rejected')+'</b></div>'
-  +'<div class=card><small>مستحق من الجهات</small><b>'+num(dueAll)+'</b></div></div>';
+  +'<div class="card" data-expr="payersDue"><small>مستحق من الجهات</small><b>'+num(dueAll)+'</b><small class=hint>نفس رقم شاشة الشركات</small></div>'
+  +'<div class=card><small>محصل من الجهات</small><b>'+num(paidAll)+'</b></div></div>';
  h+='<div class=quick noprint><select onchange="clPayer=this.value;render()"><option value="">كل الجهات</option>'
   +(s.payers||[]).map(p=>'<option value="'+p.id+'" '+(String(clPayer)===String(p.id)?'selected':'')+'>'+esc(p.name)+'</option>').join('')
   +'</select><select onchange="clSt=this.value;render()">'
