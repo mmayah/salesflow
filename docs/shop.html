@@ -437,10 +437,10 @@ main{max-width:none;margin:0;padding:8px}
 .awg-empty{text-align:center;color:#888;padding:18px}
 .awg-num{width:62px;height:24px;border:1px solid #c9c9c9;border-radius:3px;text-align:center;font-family:inherit;font-size:13px}
 .awg-tot{padding:6px 10px;border-top:1px solid #d4d4d4;background:#fbfbfb}
-.awg-totrow{display:flex;justify-content:space-between;font-size:15px;padding:3px 0;align-items:center}
+.awg-totrow{display:flex;justify-content:space-between;font-size:15px;padding:3px 10px;align-items:center}
 .awg-totrow.small{font-size:12.5px;color:#555}
 .awg-totrow b{font-size:17px}
-.awg-fadel{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#333;background:#fffbe6;border:1px solid #f0e0a0;padding:4px 8px;margin-top:6px}
+.awg-fadel{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#333;background:#fffbe6;border:1px solid #f0e0a0;padding:4px 10px;margin:6px 8px 0}
 .awg-fadel b{color:#a15c00}
 .awg-finish{margin:6px 10px 10px;background:#1e8e3e;color:#fff;border:0;border-radius:4px;height:40px;font-size:16px;font-weight:700}
 .awg-finish:disabled{background:#a9c9b3}
@@ -574,6 +574,26 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
 }
 
 .awg-codecell{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.awg-codecell span{direction:ltr;unicode-bidi:plaintext;text-align:left;display:inline-block}
+.date-inp{text-align:left}
+.date-wrap{position:relative;display:block}
+.date-wrap .date-inp{padding-inline-end:38px;width:100%;box-sizing:border-box}
+.date-cal{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:30px;height:30px;
+  display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line,#d9d9e3);
+  border-radius:6px;background:#fff;color:#555;cursor:pointer;padding:0}
+.date-cal:hover{background:#f2f4f8;color:#1a73e8}
+.cal-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cal-h b{font-size:15px}
+.cal-nav{width:32px;height:32px;border:1px solid #d9d9e3;border-radius:6px;background:#fff;font-size:18px;line-height:1;cursor:pointer;color:#444}
+.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-w span{text-align:center;font-size:11.5px;color:#777;padding:2px 0}
+.cal-g .cal-e{height:34px}
+.cal-d{height:34px;border:1px solid #e3e3ee;border-radius:6px;background:#fff;font-size:13.5px;cursor:pointer;font-family:inherit;color:#222}
+.cal-d:hover{background:#eef4ff;border-color:#9fc0e6}
+.cal-d.today{border-color:#1a7a2e;color:#1a7a2e;font-weight:700}
+.cal-d.sel{background:#1a73e8;border-color:#1a73e8;color:#fff;font-weight:700}
+.cal-f{margin-top:10px;text-align:center}
+textarea.inp{resize:vertical;min-height:44px;line-height:1.5;font-family:inherit}
 .awg-plus{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:1px solid #1a73e8;background:#e8f0fe;
   color:#1a4fa0;font-size:17px;font-weight:800;line-height:1;cursor:pointer}
 .awg-plus:active{background:#1a73e8;color:#fff}
@@ -591,6 +611,29 @@ main{padding-top:6px;padding-bottom:96px}
   .awg-items{max-height:46vh}
   .awg-totrow{font-size:12.5px}
   .awg-finish{height:40px;font-size:15px}
+}
+/* الشاشات القصيرة (690/700/768): مساحة أكبر لسطور الفاتورة وتوتال مضغوط بدون تداخل */
+@media (max-height:800px){
+  .awg-inv .awg-scroll{min-height:130px}
+  .awg-totrow{padding:1px 10px;font-size:13px}
+  .awg-totrow b{font-size:15px}
+  .awg-totrow input.awg-num{height:26px;padding:1px 4px;font-size:13px}
+  .awg-fadel{padding:2px 8px;margin-top:3px;font-size:12px}
+  .awg-finbar{padding:1px 0 2px}
+  .awg-finish{padding:7px 0;font-size:14px}
+  .awg-printon{padding:2px 8px;font-size:11.5px}
+}
+@media (max-height:760px){
+  .awg-inv .awg-scroll{min-height:100px}
+  .awg-inv .awg-scroll th,.awg-inv .awg-scroll td{padding:1px 5px;font-size:12.5px}
+  .awg-inv .awg-scroll .awg-num{height:21px;padding:0 3px;font-size:12.5px}
+  .awg-inv .awg-scroll .awg-x{width:20px;height:20px;font-size:12px}
+  .awg-finbar .awg-finish{padding:5px 0}
+  .awg-finbar{align-items:center}
+  .awg-totbox{height:44px;min-height:44px;font-size:13px}
+  .awg-finbar .awg-finish{height:40px;padding:0;font-size:14px}
+  .awg-totbox{font-size:13px}
+  .awg-finbar{gap:4px}
 }
 @media (max-width:1100px){
   .awg-inv .awg-scroll{max-height:26vh}
@@ -685,7 +728,7 @@ html,body{max-width:100%;overflow-x:hidden}
 .awgt.on .tni{opacity:1}
 
 /* صف الأزرار بعرض الجداول نفسه ولازق فوق الفوتر */
-.awg-acts{max-width:none;width:auto;justify-content:stretch;gap:8px;position:fixed;bottom:26px;left:8px;right:8px;
+.awg-acts{max-width:none;width:auto;justify-content:stretch;gap:8px;position:fixed;bottom:34px;left:8px;right:8px;
   background:#f6f7fb;padding:8px 0 6px;border-top:1px solid #e3e3ee;z-index:7}
 .awg-acts .awg-b{flex:1 1 0;max-width:none}
 .awg-main{padding-bottom:0}
@@ -704,8 +747,8 @@ html,body{max-width:100%;overflow-x:hidden}
 .card,.awg-box,.awg-inv,.awg-items,.tbl-wrap,.list-row{box-shadow:var(--sh-1);border-color:var(--line-2)}
 
 /* شريط كمية السطر المحدد: ثابت فوق صف الأزرار وفوق الفوتر */
-.awg-qtybar{position:fixed;left:8px;right:8px;bottom:84px;z-index:6;margin:0}
-@media (max-height:820px){ .awg-qtybar{bottom:84px} }
+.awg-qtybar{position:fixed;left:8px;right:8px;bottom:92px;z-index:6;margin:0}
+@media (max-height:820px){ .awg-qtybar{bottom:92px} }
 
 /* فوتر بارتفاع المحتوى وشعار أصغر حتى لا يُقطع */
 .devbar{height:auto !important;min-height:26px;padding:4px 8px;box-sizing:border-box;
@@ -738,7 +781,7 @@ html,body{height:100%;overflow:hidden}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.0';
+var VERSION = '2.1.1';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -795,6 +838,26 @@ function fmtDate(iso){
   var p = String(iso).slice(0,10).split('-');
   if (p.length !== 3) return iso;
   return p[2] + '/' + p[1] + '/' + p[0];
+}
+/* حقل تاريخ بصيغة يوم/شهر/سنة — العرض والكتابة بنفس الشكل في كل الشاشات */
+function parseDateText(v){
+  var s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  var m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
+  if (m) return m[1] + '-' + String(m[2]).padStart(2,'0') + '-' + String(m[3]).padStart(2,'0');
+  m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);
+  if (m){
+    var y = String(m[3]); if (y.length === 2) y = '20' + y;
+    var d = parseInt(m[1],10), mo = parseInt(m[2],10);
+    if (d < 1 || d > 31 || mo < 1 || mo > 12) return '';
+    return y + '-' + String(mo).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+  }
+  return '';
+}
+function dateInputHTML(iso, act, attrs){
+  return '<span class="date-wrap"><input class="inp date-inp" type="text" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="يوم/شهر/سنة" value="' +
+    esc(fmtDate(iso)) + '" data-act="' + act + '"' + (attrs || '') + '>' +
+    '<button type="button" class="date-cal" data-act="datePick" title="اختيار من التقويم" aria-label="اختيار من التقويم">' + icon('calendar', 15) + '</button></span>';
 }
 function fmtDateTime(v){
   if (!v) return '';
@@ -967,7 +1030,7 @@ function fsStatusHTML(){
   if (!window.showSaveFilePicker) return '<span class="pill warn">المتصفح لا يدعم</span>';
   if (!FS.handle) return '<span class="pill gray">غير مرتبط</span>';
   if (FS.state === 'err') return '<span class="pill bad">يحتاج إذنًا</span>';
-  return '<span class="pill ok">بيتحفظ تلقائي</span>' + (FS.last ? ' <span class="tsub">' + FS.last.slice(11, 16) + '</span>' : '');
+  return '<span class="pill ok">يُحفظ تلقائيًا</span>' + (FS.last ? ' <span class="tsub">' + FS.last.slice(11, 16) + '</span>' : '');
 }
 function fsRestoreHandle(){
   if (!_idb) return Promise.resolve(null);
@@ -2045,6 +2108,7 @@ var DRAWER_ORDER = ['pos','invoices','items','stats','stock','returns','purchase
 
 /* ---------- icons (inline svg, no external font) ---------- */
 var ICON = {
+  calendar:'M7 3v3M17 3v3M4 8h16M5 6h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z',
   home:'M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5',
   cart:'M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 7H6',
   receipt:'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4',
@@ -2126,6 +2190,35 @@ function closeModal(){
   root.innerHTML = '';
   document.body.style.overflow = '';
   if (_modalOnClose){ var f = _modalOnClose; _modalOnClose = null; f(); }
+}
+/* ---------- تقويم صغير لحقول التاريخ ---------- */
+var CAL = { el: null, y: 0, m: 0 };
+var CAL_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+var CAL_DAYS = ['س','ح','ن','ث','ر','خ','ج'];
+function calRender(){
+  var first = new Date(CAL.y, CAL.m - 1, 1);
+  var offset = (first.getDay() + 1) % 7;            /* الأسبوع يبدأ بالسبت */
+  var dim = new Date(CAL.y, CAL.m, 0).getDate();
+  var today = nowISO();
+  var sel = CAL.el ? parseDateText(CAL.el.value) : '';
+  var cells = '';
+  for (var i = 0; i < offset; i++) cells += '<span class="cal-e"></span>';
+  for (var d = 1; d <= dim; d++){
+    var iso = CAL.y + '-' + String(CAL.m).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+    var cls = 'cal-d' + (iso === today ? ' today' : '') + (iso === sel ? ' sel' : '');
+    cells += '<button type="button" class="' + cls + '" data-act="calDay" data-iso="' + iso + '">' + d + '</button>';
+  }
+  var body = '<div class="cal-h">' +
+      '<button type="button" class="cal-nav" data-act="calPrev" aria-label="الشهر السابق">‹</button>' +
+      '<b>' + CAL_MONTHS[CAL.m - 1] + ' ' + CAL.y + '</b>' +
+      '<button type="button" class="cal-nav" data-act="calNext" aria-label="الشهر التالي">›</button>' +
+    '</div>' +
+    '<div class="cal-w">' + CAL_DAYS.map(function(x){ return '<span>' + x + '</span>'; }).join('') + '</div>' +
+    '<div class="cal-g">' + cells + '</div>' +
+    '<div class="cal-f"><button type="button" class="btn sm" data-act="calToday">اليوم</button></div>';
+  var box = document.getElementById('cal-body');
+  if (box) box.innerHTML = body;
+  else openModal({ title: 'اختيار تاريخ', body: '<div id="cal-body">' + body + '</div>', actions: '<button class="btn" data-act="modalClose">إلغاء</button>' });
 }
 function confirmBox(title, msg, okLabel, onOk, danger){
   if (typeof Swal === 'undefined'){
@@ -2408,6 +2501,7 @@ function bindEvents(){
     var act = el.getAttribute('data-act');
     if (act === 'switchDb'){ switchDb(el.value); return; }
     if (ACT[act + 'Change']) ACT[act + 'Change'](el.dataset, el, e);
+    else if (ACT[act]) ACT[act](el.dataset, el, e);   /* حقول التاريخ بتستخدم اسم الدالة نفسه */
   });
   document.addEventListener('input', function(e){
     var el = e.target.closest('[data-act]');
@@ -2505,6 +2599,36 @@ function fitLayout(){
   } catch(e){}
 }
 window.addEventListener('resize', function(){ setTimeout(fitLayout, 60); });
+
+/* تقويم التاريخ — بعد تعريف ACT */
+ACT.datePick = function(d, el){
+  var wrap = el && el.closest ? el.closest('.date-wrap') : null;
+  CAL.el = wrap ? wrap.querySelector('input') : null;
+  if (!CAL.el) return;
+  var iso = parseDateText(CAL.el.value);
+  var base = iso ? new Date(iso + 'T00:00:00') : new Date();
+  CAL.y = base.getFullYear(); CAL.m = base.getMonth() + 1;
+  calRender();
+};
+ACT.calPrev = function(){
+  CAL.m--; if (CAL.m < 1){ CAL.m = 12; CAL.y--; }
+  calRender();
+};
+ACT.calNext = function(){
+  CAL.m++; if (CAL.m > 12){ CAL.m = 1; CAL.y++; }
+  calRender();
+};
+ACT.calToday = function(){
+  var t = new Date(); CAL.y = t.getFullYear(); CAL.m = t.getMonth() + 1;
+  ACT.calDay({ iso: nowISO() });
+};
+ACT.calDay = function(d){
+  if (CAL.el && d && d.iso){
+    CAL.el.value = fmtDate(d.iso);
+    try { CAL.el.dispatchEvent(new Event('change', { bubbles: true })); } catch(e){}
+  }
+  closeModal();
+};
 
 ;
 /* ============================================================
@@ -2785,9 +2909,9 @@ SCREENS.invoices = function(){
   });
   var h = pageHead('الفواتير', filtered.length + ' فاتورة', '<button class="btn primary sm" data-act="go" data-route="pos">＋ فاتورة</button>');
   h += '<div class="card tight"><div class="grid3">' +
-    '<div class="field" style="margin:0"><label>من تاريخ</label><input class="inp" type="date" value="' + esc(from) + '" data-act="invFromChange">' +
+    '<div class="field" style="margin:0"><label>من تاريخ</label>' + dateInputHTML(from, 'invFromChange') + 
       (from ? '<div class="tsub" style="margin-top:3px">' + fmtDate(from) + '</div>' : '') + '</div>' +
-    '<div class="field" style="margin:0"><label>إلى تاريخ</label><input class="inp" type="date" value="' + esc(to) + '" data-act="invToChange">' +
+    '<div class="field" style="margin:0"><label>إلى تاريخ</label>' + dateInputHTML(to, 'invToChange') + 
       (to ? '<div class="tsub" style="margin-top:3px">' + fmtDate(to) + '</div>' : '') + '</div>' +
     '<div class="field" style="margin:0"><label>بحث</label><input class="inp" placeholder="رقم الفاتورة أو صنف" value="' + esc(q) + '" data-act="invQ"></div>' +
   '</div></div>';
@@ -2815,8 +2939,8 @@ SCREENS.invoices = function(){
   return h;
 };
 ACT.openInv = function(d){ go('invoice', {inv: d.inv}); };
-ACT.invFromChange = function(d, el){ S.ui.invFrom = el.value; S.ui.invLimit = 60; render(); };
-ACT.invToChange = function(d, el){ S.ui.invTo = el.value; S.ui.invLimit = 60; render(); };
+ACT.invFromChange = function(d, el){ var v = parseDateText(el.value); if (v) S.ui.invFrom = v; S.ui.invLimit = 60; render(); };
+ACT.invToChange = function(d, el){ var v = parseDateText(el.value); if (v) S.ui.invTo = v; S.ui.invLimit = 60; render(); };
 ACT.invQ = function(d, el){ S.ui.invQ = el.value; S.ui.invLimit = 60; clearTimeout(S.ui.invT); S.ui.invT = setTimeout(render, 250); };
 ACT.invMore = function(){ S.ui.invLimit = (S.ui.invLimit || 60) + 100; render(); };
 
@@ -2866,7 +2990,7 @@ ACT.delInv = function(d){
     });
     return;
   }
-  confirmBox('حذف فاتورة', 'هيتم حذف الفاتورة <b>' + esc(d.inv) + '</b> وتُرجَع الكميات إلى المخزون. هل أنت متأكد؟', 'حذف', function(){ run(''); }, true);
+  confirmBox('حذف فاتورة', 'سيتم حذف الفاتورة <b>' + esc(d.inv) + '</b> وتُرجَع الكميات إلى المخزون. هل أنت متأكد؟', 'حذف', function(){ run(''); }, true);
 };
 
 /* ---------------- الأصناف ---------------- */
@@ -3066,8 +3190,8 @@ SCREENS.stock = function(){
   var h = pageHead('المخزون', rows.length + ' صنف · ' + (T('stock')[0] ? esc(T('stock')[0].name) : 'المعرض'));
   h += '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
     kpi('قيمة المخزون', fmt(sv.cost), 'بسعر الشراء', 'brand') +
-    kpi('بسعر البيع', fmt(sv.sell), 'لو اتباع كله') +
-    kpi('قاربت تخلص', fmt(low.length), 'صنف', low.length ? 'bad' : 'ok') + '</div>';
+    kpi('بسعر البيع', fmt(sv.sell), 'لو بيع بالكامل') +
+    kpi('قاربت على النفاد', fmt(low.length), 'صنف', low.length ? 'bad' : 'ok') + '</div>';
   var stockShown = rows.slice(0, parseInt(S.ui.stockShown || 200, 10));
   var trs = stockShown.map(function(it){
     var st = n(it.count) <= 0 ? '<span class="pill bad">خلص</span>' :
@@ -3218,8 +3342,8 @@ SCREENS.expenses = function(){
   var h = pageHead('المصروفات', fmt(total) + ' من ' + fmtDate(from) + ' إلى ' + fmtDate(to),
     '<button class="btn primary sm" data-act="expNew">＋ مصروف</button>');
   h += '<div class="card tight"><div class="grid2">' +
-    '<div class="field" style="margin:0"><label>من</label><input class="inp" type="date" value="' + esc(from) + '" data-act="expFromChange"></div>' +
-    '<div class="field" style="margin:0"><label>إلى</label><input class="inp" type="date" value="' + esc(to) + '" data-act="expToChange"></div>' +
+    '<div class="field" style="margin:0"><label>من</label>' + dateInputHTML(from, 'expFromChange') + '</div>' +
+    '<div class="field" style="margin:0"><label>إلى</label>' + dateInputHTML(to, 'expToChange') + '</div>' +
   '</div></div>';
   var trs = rows.slice(0, 300).map(function(r){
     return { cells: [ fmtDate(r.date), esc(r.name), '<span class="pill ' + (r.status === 'مرتجع بيع' ? 'warn' : 'gray') + '">' + esc(r.status || 'مصروف') + '</span>', '<b>' + fmt(r.price) + '</b>' ] };
@@ -3227,8 +3351,8 @@ SCREENS.expenses = function(){
   h += '<div class="card">' + tableHTML([{label:'التاريخ'},{label:'البيان'},{label:'النوع'},{label:'المبلغ',cls:'num'}], trs, {icon:'wallet', empty:'لا توجد مصروفات في هذه الفترة'}) + '</div>';
   return h;
 };
-ACT.expFromChange = function(d, el){ S.ui.expFrom = el.value; render(); };
-ACT.expToChange = function(d, el){ S.ui.expTo = el.value; render(); };
+ACT.expFromChange = function(d, el){ var v = parseDateText(el.value); if (v) S.ui.expFrom = v; render(); };
+ACT.expToChange = function(d, el){ var v = parseDateText(el.value); if (v) S.ui.expTo = v; render(); };
 ACT.expNew = function(){
   var types = T('expenses_types').map(function(t){ return '<option value="' + esc(t.name) + '">' + esc(t.name) + '</option>'; }).join('');
   openModal({
@@ -3236,7 +3360,7 @@ ACT.expNew = function(){
     body: '<div class="field"><label>نوع المصروف</label><select class="inp" id="ex-type">' + types + '<option value="أخرى">أخرى</option></select></div>' +
       '<div class="field"><label>البيان</label><input class="inp" id="ex-name" data-autofocus placeholder="مثال: فاتورة كهرباء"></div>' +
       '<div class="grid2"><div class="field"><label>المبلغ</label><input class="inp" id="ex-price" inputmode="decimal"></div>' +
-      '<div class="field"><label>التاريخ</label><input class="inp" type="date" id="ex-date" value="' + nowISO() + '"></div></div>',
+      '<div class="field"><label>التاريخ</label><input class="inp date-inp" type="text" inputmode="numeric" dir="ltr" id="ex-date" value="' + fmtDate(nowISO()) + '"></div></div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="expSave">حفظ</button>'
   });
 };
@@ -3244,7 +3368,7 @@ ACT.expSave = function(){
   var name = document.getElementById('ex-name').value.trim() || document.getElementById('ex-type').value;
   var price = n(document.getElementById('ex-price').value);
   if (price <= 0) return toast('اكتب المبلغ', 'bad');
-  T('expense').push(row('expense', { id: uid('expense'), name: name, price: s(round2(price)), status: document.getElementById('ex-type').value, date: document.getElementById('ex-date').value || nowISO() }));
+  T('expense').push(row('expense', { id: uid('expense'), name: name, price: s(round2(price)), status: document.getElementById('ex-type').value, date: parseDateText(document.getElementById('ex-date').value) || nowISO() }));
   save(); closeModal(); render(); toast('تم حفظ المصروف', 'ok');
 };
 
@@ -3292,7 +3416,7 @@ ACT.payNew = function(){
       '<div class="field"><label>المبلغ</label><input class="inp" id="pm-paid" inputmode="decimal"></div></div>') +
       (HIDE_PHONES ? '<div class="field"><label>المبلغ</label><input class="inp" id="pm-paid" inputmode="decimal"></div>' : '') +
       '<div class="field"><label>البيان</label><input class="inp" id="pm-desc" placeholder="دفعة نقدية"></div>' +
-      '<div class="field"><label>التاريخ</label><input class="inp" type="date" id="pm-date" value="' + nowISO() + '"></div>',
+      '<div class="field"><label>التاريخ</label><input class="inp date-inp" type="text" inputmode="numeric" dir="ltr" id="pm-date" value="' + fmtDate(nowISO()) + '"></div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="paySave">حفظ</button>'
   });
 };
@@ -3303,7 +3427,7 @@ ACT.paySave = function(){
   T('customer_payment').push(row('customer_payment', {
     id: uid('customer_payment'), name: name, phone: (HIDE_PHONES || !document.getElementById('pm-phone')) ? 'لايوجد' : (document.getElementById('pm-phone').value.trim() || 'لايوجد'),
     paid: s(round2(paid)), description: document.getElementById('pm-desc').value.trim() || 'دفعة',
-    pay_date: document.getElementById('pm-date').value || nowISO(), invoice: ''
+    pay_date: parseDateText(document.getElementById('pm-date').value) || nowISO(), invoice: ''
   }));
   save(); closeModal(); render(); toast('تم تسجيل الدفعة', 'ok');
 };
@@ -3364,7 +3488,7 @@ ACT.heldResume = function(d){
   toast('تم استكمال الفاتورة المعلقة ' + d.code, 'ok');
 };
 ACT.heldDel = function(d){
-  confirmBox('حذف فاتورة معلقة', 'هتتحذف الفاتورة المعلقة ' + esc(d.code) + '؟', 'حذف', function(){
+  confirmBox('حذف فاتورة معلقة', 'هل تُحذف الفاتورة المعلقة ' + esc(d.code) + '؟', 'حذف', function(){
     var db = cur();
     db.tables.suspesion = T('suspesion').filter(function(r){ return String(r.suspession_recipt || r.customer) !== String(d.code); });
     save(); render(); toast('تم الحذف', 'ok');
@@ -3379,8 +3503,8 @@ SCREENS.reports = function(){
   var h = pageHead('التقارير', fmtDate(from) + ' → ' + fmtDate(to),
     '<button class="btn sm" data-act="repPrint">طباعة</button>');
   h += '<div class="card tight"><div class="grid2">' +
-    '<div class="field" style="margin:0"><label>من</label><input class="inp" type="date" value="' + esc(from) + '" data-act="repFromChange"></div>' +
-    '<div class="field" style="margin:0"><label>إلى</label><input class="inp" type="date" value="' + esc(to) + '" data-act="repToChange"></div>' +
+    '<div class="field" style="margin:0"><label>من</label>' + dateInputHTML(from, 'repFromChange') + '</div>' +
+    '<div class="field" style="margin:0"><label>إلى</label>' + dateInputHTML(to, 'repToChange') + '</div>' +
   '</div></div>';
   h += '<div class="tabs">' +
     '<button class="tab ' + (tab === 'daily' ? 'on' : '') + '" data-act="repTab" data-t="daily">تقرير يومي</button>' +
@@ -3445,8 +3569,8 @@ function buildReport(tab, from, to){
   return { html: html3, kind:'stock', from: from, to: to, rows: items };
 }
 ACT.repTab = function(d){ S.ui.repTab = d.t; render(); };
-ACT.repFromChange = function(d, el){ S.ui.repFrom = el.value; render(); };
-ACT.repToChange = function(d, el){ S.ui.repTo = el.value; render(); };
+ACT.repFromChange = function(d, el){ var v = parseDateText(el.value); if (v) S.ui.repFrom = v; render(); };
+ACT.repToChange = function(d, el){ var v = parseDateText(el.value); if (v) S.ui.repTo = v; render(); };
 ACT.repPrint = function(){
   var tab = S.ui.repTab || 'daily', from = S.ui.repFrom || monthStart(nowISO()), to = S.ui.repTo || nowISO();
   var info = shopInfo();
@@ -3498,20 +3622,20 @@ SCREENS.more = function(){
 /* ---------------- الإعدادات ---------------- */
 SCREENS.settings = function(){
   var info = shopInfo(), ad = appData();
-  var h = pageHead('الإعدادات', 'النسخة ' + VERSION + ' · ' + BUILD_DATE);
+  var h = pageHead('الإعدادات', 'النسخة ' + VERSION + ' · ' + fmtDate(BUILD_DATE));
   if (S.storage !== 'idb'){
     h += '<div class="note">التخزين المحلي في المتصفح محدود هنا. نزّل نسخة احتياطية بعد كل عمل مهم.</div>';
   }
   // shop info
-  h += '<div class="card"><div class="card-h"><h2>بيانات المحل</h2><span class="hint">بتظهر في الفاتورة والتقارير</span></div>' +
+  h += '<div class="card"><div class="card-h"><h2>بيانات المحل</h2><span class="hint">تظهر في الفاتورة والتقارير</span></div>' +
     '<form data-form="shopInfo">' +
       '<div class="field"><label>اسم المحل</label><input class="inp" name="name" value="' + esc(info.name || '') + '"></div>' +
-      '<div class="field"><label>العنوان</label><input class="inp" name="address" value="' + esc(info.address || '') + '"></div>' +
+      '<div class="field"><label>العنوان</label><textarea class="inp" name="address" rows="2">' + esc(info.address || '') + '</textarea></div>' +
       '<div class="grid2"><div class="field"><label>التليفون</label><input class="inp" name="phone" value="' + esc(info.phone || '') + '"></div>' +
       '<div class="field"><label>الإيميل</label><input class="inp" name="mail" value="' + esc(info.mail || '') + '"></div></div>' +
-      '<div class="field"><label>سطر تحت الاسم (شعار)</label><input class="inp" name="slogan" value="' + esc(info.slogan || '') + '"></div>' +
-      '<div class="field"><label>سطر إضافي</label><input class="inp" name="slogan_2" value="' + esc(info.slogan_2 || '') + '"></div>' +
-      '<div class="field"><label>رسالة أسفل الفاتورة</label><input class="inp" name="addition" value="' + esc(info.addition || '') + '"></div>' +
+      '<div class="field"><label>سطر تحت الاسم (شعار)</label><textarea class="inp" name="slogan" rows="2">' + esc(info.slogan || '') + '</textarea></div>' +
+      '<div class="field"><label>سطر إضافي</label><textarea class="inp" name="slogan_2" rows="2">' + esc(info.slogan_2 || '') + '</textarea></div>' +
+      '<div class="field"><label>رسالة أسفل الفاتورة</label><textarea class="inp" name="addition" rows="3">' + esc(info.addition || '') + '</textarea></div>' +
       '<button class="btn primary block" type="submit">حفظ البيانات</button>' +
     '</form></div>';
 
@@ -3547,7 +3671,7 @@ SCREENS.settings = function(){
   var users = T('signup');
   h += '<div class="card"><div class="card-h"><h2>المستخدمون والصلاحيات</h2><div class="spacer"></div>' +
     '<button class="btn sm primary" data-act="userNew">＋ مستخدم</button></div>' +
-    '<label class="list-row"><div class="g"><b>تسجيل الدخول عند الفتح</b><span>لو مقفول، البرنامج بيفتح على طول بأول مستخدم</span></div>' +
+    '<label class="list-row"><div class="g"><b>تسجيل الدخول عند الفتح</b><span>إذا كان مغلقًا، يفتح البرنامج مباشرة بأول مستخدم</span></div>' +
       '<span class="switch"><input type="checkbox" data-act="loginToggle"' + (S.loginRequired ? ' checked' : '') + '><i></i></span></label>';
   users.forEach(function(u){
     h += '<div class="list-row"><div class="g"><b>' + esc(u.user_name) + '</b><span>' + esc((u.first_name || '') + ' ' + (u.last_name || '')) + '</span></div>' +
@@ -3594,11 +3718,11 @@ SCREENS.settings = function(){
     '<div class="btn-row" style="margin-top:8px">' +
     '<button class="btn" data-act="backupJson">نسخة احتياطية (ملف)</button>' +
     '<button class="btn" data-act="restoreJson">استعادة من ملف</button></div>' +
-    '<div class="note info" style="margin-top:10px">الاستيراد بياخد نسخة تلقائية من بياناتك قبل أي تغيير، وملف المصدر بيتقرا للقراءة فقط. التصدير بيطلع كل الجداول وكل الأعمدة بنفس شكل SQL.</div>' +
+    '<div class="note info" style="margin-top:10px">يأخذ الاستيراد نسخة تلقائية من بياناتك قبل أي تغيير، ويُقرأ ملف المصدر دون تعديل. أمّا التصدير فيُخرج كل الجداول وكل الأعمدة بنفس شكل SQL.</div>' +
   '</div>';
 
   h += '<div class="card"><div class="card-h"><h2>عن البرنامج</h2></div>' +
-    '<div class="list-row"><div class="g"><b>النسخة</b><span>' + VERSION + ' — ' + BUILD_DATE + '</span></div></div>' +
+    '<div class="list-row"><div class="g"><b>النسخة</b><span>' + VERSION + ' — ' + fmtDate(BUILD_DATE) + '</span></div></div>' +
     '<div class="list-row"><div class="g"><b>التخزين</b><span>' + (S.storage === 'idb' ? 'IndexedDB (آمن داخل الجهاز)' : S.storage === 'ls' ? 'localStorage' : 'الذاكرة فقط — نزّل نسخة احتياطية') + '</span></div></div>' +
     '<div class="list-row"><div class="g"><b>يعمل أوفلاين</b><span>من غير إنترنت ومن غير XAMPP أو MySQL</span></div></div>' +
     '<div class="btn-row" style="margin-top:10px"><button class="btn" data-act="wipeDemo">مسح البيانات التجريبية</button></div>' +
@@ -3660,7 +3784,7 @@ FORMS.appData = function(f){
 ACT.loginToggleChange = function(d, el){
   S.loginRequired = el.checked;
   if (!S.loginRequired) S.user = { username: (T('signup')[0] || {}).user_name || 'admin', perms: permsOf((T('signup')[0] || {}).user_name || 'admin') };
-  save(); render(); toast(S.loginRequired ? 'تسجيل الدخول مطلوب' : 'البرنامج بيفتح على طول', 'ok');
+  save(); render(); toast(S.loginRequired ? 'تسجيل الدخول مطلوب' : 'البرنامج يفتح مباشرة', 'ok');
 };
 ACT.userNew = function(){
   openModal({
@@ -3743,7 +3867,7 @@ ACT.dbRenameSave = function(d){
   S.dbs[d.id].name = name; save(); closeModal(); render(); toast('تم', 'ok');
 };
 ACT.dbDel = function(d){
-  confirmBox('حذف قاعدة بيانات', 'هتتحذف قاعدة <b>' + esc(S.dbs[d.id].name) + '</b> بالكامل. متأكد؟', 'حذف', function(){
+  confirmBox('حذف قاعدة بيانات', 'ستُحذف قاعدة <b>' + esc(S.dbs[d.id].name) + '</b> بالكامل. متأكد؟', 'حذف', function(){
     delete S.dbs[d.id];
     if (S.cur === d.id) S.cur = Object.keys(S.dbs)[0];
     save(); render(); toast('تم الحذف', 'ok');
@@ -3765,7 +3889,7 @@ ACT.importSql = function(){
   openModal({
     title: 'استيراد بيانات من ملف',
     body: '<div class="note info">اختَر ملف <b>SQL</b> (dump من البرنامج القديم، من أي جهاز) أو ملف <b>SQLite .db</b>. ' +
-          'البرنامج هيقراه على قطع، ويعمل نسخة احتياطية من بياناتك الحالية قبل أي تغيير، وبعدها يقولك تقرير كامل.</div>' +
+          'يقرأه البرنامج على أجزاء، ويأخذ نسخة احتياطية من بياناتك الحالية قبل أي تغيير، ثم يعرض تقريرًا كاملًا.</div>' +
       '<input type="file" id="f-sql" accept=".sql,.txt,.db,.sqlite,.sqlite3" class="inp" style="padding:8px">' +
       '<div id="imp-info" style="margin-top:10px"></div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>'
@@ -3775,7 +3899,7 @@ ACT.importSql = function(){
 function readSqlFile(e){
   var file = e.target.files[0]; if (!file) return;
   var box = document.getElementById('imp-info');
-  box.innerHTML = '<div class="tsub">بيقرا الملف… <b id="imp-pct">0%</b></div>' +
+  box.innerHTML = '<div class="tsub">جارٍ قراءة الملف… <b id="imp-pct">0%</b></div>' +
     '<div style="height:6px;background:#eee;border-radius:4px;overflow:hidden;margin-top:6px"><div id="imp-bar" style="height:6px;width:0;background:#6b46c1"></div></div>';
   var isSqlite = /\.(db|sqlite|sqlite3)$/i.test(file.name);
   var CHUNK = 1024 * 512;
@@ -3889,6 +4013,8 @@ ACT.impReplace = function(){
     d.tables = p.tables; d.schemas = p.schemas;
     var info = (p.tables.info || [])[0] || {};
     d.shop = info.name || d.shop;
+    d.demo = false;
+    if (S.ui.parsedName) d.name = S.ui.parsedName;
     save(); closeModal(); go('pos');
     toast('تم الاستبدال' + (bk ? ' · نسخة احتياطية محفوظة' : ''), 'ok');
   }, true);
@@ -3912,7 +4038,7 @@ ACT.restoreBackup = function(){
   }
   var rows = list.map(function(b, i){
     var d = new Date(b.at);
-    return '<tr><td>' + (i + 1) + '</td><td>' + esc(d.toLocaleString('ar-EG')) + '</td>' +
+    return '<tr><td>' + (i + 1) + '</td><td>' + esc(fmtDateTime(b.at.replace('T',' ').replace('Z',''))) + '</td>' +
       '<td class="c">' + Math.round(b.bytes / 1024) + ' ك.ب</td>' +
       '<td class="c"><button class="btn sm" data-act="restoreGo" data-key="' + esc(b.key) + '">الرجوع إلى هذه النسخة</button></td></tr>';
   }).join('');
@@ -3989,7 +4115,7 @@ ACT.pwChange = function(){
     body: '<div class="field"><label>كلمة المرور الحالية</label><input class="inp" id="pw-old" type="password" data-autofocus></div>' +
       '<div class="field"><label>كلمة المرور الجديدة</label><input class="inp" id="pw-new" type="password"></div>' +
       '<div class="field"><label>تأكيد كلمة المرور الجديدة</label><input class="inp" id="pw-new2" type="password"></div>' +
-      '<div class="note info">بعد التغيير هتحتاج كلمة المرور الجديدة في الدخول.</div>',
+      '<div class="note info">بعد التغيير ستحتاج كلمة المرور الجديدة عند الدخول.</div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="pwSave">حفظ</button>'
   });
 };
@@ -4024,7 +4150,7 @@ ACT.fsLink = function(){
     if (_idb) idbPut('fshandle', h);
     fsWrite();
     render();
-    toast('تم ربط ملف البيانات — بيتحفظ تلقائي', 'ok');
+    toast('تم ربط ملف البيانات — يُحفظ تلقائيًا', 'ok');
   }).catch(function(){});
 };
 ACT.fsResume = function(){
@@ -4244,16 +4370,16 @@ SCREENS.stats = function(){
   // period filter
   h += '<div class="card tight">' +
     '<div class="tabs tabs-grid3" style="margin-bottom:8px">' +
-      '<button class="tab" data-act="stQuick" data-k="today">النهاردة</button>' +
+      '<button class="tab" data-act="stQuick" data-k="today">اليوم</button>' +
       '<button class="tab" data-act="stQuick" data-k="week">الأسبوع</button>' +
       '<button class="tab" data-act="stQuick" data-k="month">الشهر</button>' +
       '<button class="tab" data-act="stQuick" data-k="year">السنة</button>' +
       '<button class="tab" data-act="stQuick" data-k="ytd">من أول السنة</button>' +
     '</div>' +
     '<div class="grid2">' +
-      '<div class="field" style="margin:0"><label>من تاريخ</label><input class="inp" type="date" value="' + esc(p.from) + '" data-act="stFromChange">' +
+      '<div class="field" style="margin:0"><label>من تاريخ</label>' + dateInputHTML(p.from, 'stFromChange') + 
         '<div class="tsub" style="margin-top:3px">المختار: <b>' + fmtDate(p.from) + '</b></div></div>' +
-      '<div class="field" style="margin:0"><label>إلى تاريخ</label><input class="inp" type="date" value="' + esc(p.to) + '" data-act="stToChange">' +
+      '<div class="field" style="margin:0"><label>إلى تاريخ</label>' + dateInputHTML(p.to, 'stToChange') + 
         '<div class="tsub" style="margin-top:3px">المختار: <b>' + fmtDate(p.to) + '</b></div></div>' +
     '</div></div>';
 
@@ -4309,8 +4435,8 @@ SCREENS.stats = function(){
 };
 
 ACT.stTab = function(d){ S.ui.stTab = d.t; render(); };
-ACT.stFromChange = function(d, el){ S.ui.stFrom = el.value; render(); };
-ACT.stToChange = function(d, el){ S.ui.stTo = el.value; render(); };
+ACT.stFromChange = function(d, el){ var v = parseDateText(el.value); if (v) S.ui.stFrom = v; render(); };
+ACT.stToChange = function(d, el){ var v = parseDateText(el.value); if (v) S.ui.stTo = v; render(); };
 ACT.stQuick = function(d){
   var today = nowISO(), k = d.k;
   if (k === 'today'){ S.ui.stFrom = today; S.ui.stTo = today; }
@@ -4997,7 +5123,7 @@ var ALL_PERMS = [
 /* ---------- المستخدمين ---------- */
 SCREENS.users = function(){
   var rows = T('permissions');
-  var h = pageHead('المستخدمين', rows.length + ' مستخدم · الصلاحيات بتتحفظ فورًا');
+  var h = pageHead('المستخدمين', rows.length + ' مستخدم · الصلاحيات تُحفظ فورًا');
   h += '<div class="card"><div class="tw"><table><thead><tr><th>المستخدم</th><th>النوع</th><th>عدد الصلاحيات</th><th></th></tr></thead><tbody>';
   rows.forEach(function(u, i){
     var cnt = ALL_PERMS.filter(function(p){ return String(u[p[0]] || '0') === '1'; }).length;
@@ -5081,7 +5207,7 @@ SCREENS.invset = function(){
     '<div class="field"><label>ملاحظة أسفل الفاتورة</label><input class="inp" id="inv-add" value="' + esc(info.addition || '') + '"></div>' +
     '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="invsetSave">حفظ الضبط</button>' +
     '<button class="btn" data-act="invsetPreview">معاينة فاتورة</button></div>' +
-    '<div class="note info" style="margin-top:10px">معاينة الفاتورة بتفتح فاتورة حقيقية من بياناتك بنفس إعدادات الطباعة الحالية.</div>' +
+    '<div class="note info" style="margin-top:10px">معاينة الفاتورة تفتح فاتورة حقيقية من بياناتك بنفس إعدادات الطباعة الحالية.</div>' +
   '</div>';
   return h;
 };
@@ -5148,7 +5274,7 @@ ACT.mailTest = function(){
     var el = document.getElementById('mail-msg');
     if (!el) return;
     el.innerHTML = 'الإعدادات متسجلة: <b>' + esc(m.host) + ':' + esc(m.port || '587') + '</b> · ' + esc(m.user) +
-      '<br><span class="tsub">الإرسال الفعلي بيتأكد من نسخة ويندوز (اتصال SMTP من الجهاز).</span>';
+      '<br><span class="tsub">الإرسال الفعلي يُتحقَّق منه من نسخة ويندوز (اتصال SMTP من الجهاز).</span>';
   }, 500);
 };
 
@@ -5172,7 +5298,7 @@ SCREENS.dev = function(){
   var h = pageHead('صفحة المطوّر', 'خاصة بـ GAMA SOLUTIONS — غير ظاهرة لأي مستخدم');
   if (!c.hash){
     h += '<div class="card"><div class="note warn"><b>هذه الصفحة مخصصة للمطوّر فقط.</b><br>' +
-      'أول مرة: حدّد باسوورد المطوّر (بتتخزن مشفّرة SHA-256 ومحدش يقدر يشوفها).<br>' +
+      'أول مرة: حدّد باسوورد المطوّر (تُخزَّن مشفّرة SHA-256 ولا يمكن لأحد الاطلاع عليها).<br>' +
       'محدش غيرك المفروض يفتحها — ولا صاحب المحل ولا الكاشير. متشاركهاش مع حد.</div>' +
       '<div class="field"><label>كلمة السر الجديدة</label><input class="inp" type="password" id="dev-p1"></div>' +
       '<div class="field"><label>تأكيد كلمة السر</label><input class="inp" type="password" id="dev-p2"></div>' +
@@ -5202,7 +5328,7 @@ SCREENS.dev = function(){
 
   var rows = T('permissions'), tot = Object.keys(T('item')).length;
   h += '<div class="card"><div class="card-h"><h2>التشخيص</h2></div>' +
-    '<div class="list-row"><div class="g"><b>النسخة</b><span>' + VERSION + ' — ' + BUILD_DATE + '</span></div></div>' +
+    '<div class="list-row"><div class="g"><b>النسخة</b><span>' + VERSION + ' — ' + fmtDate(BUILD_DATE) + '</span></div></div>' +
     '<div class="list-row"><div class="g"><b>إصدار البرنامج والغلاف</b><span>البرنامج ' + VERSION + ' · الغلاف 1.6.0</span></div></div>' +
     '<div class="list-row"><div class="g"><b>التخزين</b><span>' + (S.storage === 'idb' ? 'IndexedDB' : S.storage === 'ls' ? 'localStorage' : 'ذاكرة') + '</span></div></div>' +
     '<div class="list-row"><div class="g"><b>الجداول</b><span>' + Object.keys(cur().tables).length + ' جدول · ' + Object.keys(cur().tables).reduce(function(a, k){ return a + (cur().tables[k] || []).length; }, 0) + ' صف</span></div></div>' +
@@ -5669,7 +5795,7 @@ ACT.awgMore = function(){
 function awgNum(v){
   var x = n(v);
   if (!isFinite(x)) return '';
-  return x.toFixed(1);
+  return fmt(x);            /* 45 مش 45.0 · والكسر بخانتين */
 }
 function awgItemsHTML(){
   var rows = awgItems();
@@ -5737,7 +5863,7 @@ SCREENS.pos = function(){
       '<button class="awg-tbb dl" data-act="awgSaveItems" title="حفظ نسخة من الأصناف">' + icon('down', 14) + '</button>' +
       '</div>';
   h += '<div class="awg-main">';
-  h += '<div class="awg-box awg-inv"><div class="awg-scroll"><table><thead><tr><th>عدد</th><th>صنف</th><th>سعر</th><th>جمال</th><th>خصم</th><th>حذف</th></tr></thead>' +
+  h += '<div class="awg-box awg-inv"><div class="awg-scroll"><table><thead><tr><th>عدد</th><th>صنف</th><th>سعر</th><th>الإجمالي</th><th>خصم</th><th>حذف</th></tr></thead>' +
        '<tbody id="awg-cart">' + awgCartHTML() + '</tbody></table></div>' +
        '<div id="awg-tot">' + awgTotHTML() + '</div>' +
        '<button class="awg-printon' + (printOn() ? ' on' : '') + '" data-act="posPrintToggle" title="F11 تفعيل · F12 إيقاف">' +
@@ -6045,9 +6171,9 @@ function closingOf(day){
 function dayNavHTML(day){
   return '<div class="card tight"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
     '<button class="btn sm" data-act="dayNav" data-k="-1">◀ اليوم السابق</button>' +
-    '<input class="inp" type="date" style="max-width:170px" value="' + esc(day) + '" data-act="dayPick">' +
+    dateInputHTML(day, 'dayPick', ' style="max-width:170px"') +
     '<button class="btn sm" data-act="dayNav" data-k="1">اليوم التالي ▶</button>' +
-    '<button class="btn sm ghost" data-act="dayToday">النهاردة</button>' +
+    '<button class="btn sm ghost" data-act="dayToday">اليوم</button>' +
     '<div class="spacer"></div><span class="hint">' + dayName(day) + ' · ' + fmtDate(day) + '</span>' +
     '</div></div>';
 }
@@ -6057,7 +6183,7 @@ SCREENS.daily = function(){
   var st = dayStats(day);
   var cl = closingOf(day);
   var isToday = (day === nowISO());
-  var h = pageHead('الحركة اليومية', fmtDate(day) + ' · ' + dayName(day) + (isToday ? ' — النهاردة' : ''),
+  var h = pageHead('الحركة اليومية', fmtDate(day) + ' · ' + dayName(day) + (isToday ? ' — اليوم' : ''),
     '<button class="btn primary sm" data-act="dayClose">تقفيلة اليوم</button>' +
     '<button class="btn sm" data-act="dayPrint">طباعة</button>');
   h += dayNavHTML(day);
@@ -6115,7 +6241,7 @@ ACT.dayNav = function(d){
   S.ui.day = addDays(day, parseInt(d.k, 10) || 0);
   render();
 };
-ACT.dayPick = function(d, el){ S.ui.day = normDay(el.value) || nowISO(); render(); };
+ACT.dayPick = function(d, el){ var v = parseDateText(el.value); S.ui.day = v || S.ui.day || nowISO(); render(); };
 ACT.dayToday = function(){ S.ui.day = nowISO(); render(); };
 ACT.dayOpen = function(d){ S.ui.day = normDay(d.day) || nowISO(); render(); };
 ACT.dayItemsReport = function(){
@@ -6168,7 +6294,7 @@ ACT.dayClose = function(){
       el.textContent = (d > 0 ? '+' : '') + fmt(d);
       el.style.color = Math.abs(d) < 0.01 ? '#0f766e' : '#c62828';
       var note = document.getElementById('dr-note');
-      note.innerHTML = Math.abs(d) < 0.01 ? 'الدرج مطابق بالظبط' :
+      note.innerHTML = Math.abs(d) < 0.01 ? 'الدرج مطابق تمامًا' :
         (d > 0 ? 'زيادة ' + fmt(d) + ' ج.م عن المتوقع' : 'نقص ' + fmt(Math.abs(d)) + ' ج.م عن المتوقع');
     };
     inp.addEventListener('input', upd);
@@ -6265,6 +6391,31 @@ SCREENS.posAfter = function(){
     var b = document.getElementById('awg-items');
     if (b) b.innerHTML = awgItemsHTML();
   });
+  /* Enter بعد قراءة الباركود: صنف واحد مطابق → ينزل في الفاتورة · أكتر من واحد → القائمة زي ما هي */
+  if (q) q.addEventListener('keydown', function(e){
+    if (e.key !== 'Enter' && e.keyCode !== 13) return;
+    e.preventDefault();
+    var val = String(q.value || '').trim();
+    if (!val) return;
+    var a = awgState();
+    /* 1) كود مطابق تمامًا → هو المقصود، حتى لو أكواد تانية بتبدأ بنفس الحروف */
+    var low = val.toLowerCase();
+    var exact = T('item').filter(function(it){ return String(it.code == null ? '' : it.code).trim().toLowerCase() === low; });
+    var hit = null;
+    if (exact.length === 1) hit = exact[0];
+    else if (exact.length > 1) return;              /* كود مكرر في البيانات → لا تخمين */
+    else {
+      a.q = val; a._ck = null; a._rows = null;
+      var rows = awgItems();
+      if (!rows.length){ toast('لا يوجد صنف مطابق: ' + val, 'warn'); return; }
+      if (rows.length > 1) return;                  /* أكتر من مطابق → القائمة زي ما هي */
+      hit = rows[0];
+    }
+    a.q = ''; a._ck = null; a._rows = null;
+    ACT.posAdd({ id: hit.id });
+    var q2 = document.getElementById('awg-q');
+    if (q2){ q2.value = ''; try { q2.focus(); } catch(err){} }
+  });
   var p = document.getElementById('awg-paid');
   if (p) p.addEventListener('input', function(){ awgState().paid = n(p.value) || 0; awgFadel(); });
   var sl = document.getElementById('awg-qty');
@@ -6274,6 +6425,23 @@ SCREENS.posAfter = function(){
   });
 };
 
+
+/* ---------- تحديث شاشة البيع بعد أي تغيير في السلة ----------
+   refreshPos الأصلية (screens1) بتحدّث شاشة screens1 بس، فكانت سطور الفاتورة
+   على شاشة البيع (awg) ما بتتحدّثش بعد إضافة صنف تاني. */
+var __posRefreshBase = refreshPos;
+refreshPos = function(){
+  try { __posRefreshBase(); } catch(e){}
+  var c = document.getElementById('awg-cart'); if (c) c.innerHTML = awgCartHTML();
+  var t = document.getElementById('awg-tot'); if (t) t.innerHTML = awgTotHTML();
+  var b = document.getElementById('awg-totbox'); if (b) b.textContent = fmt(cartTotals(S.cart, S.cartDiscount).total);
+  var f = document.querySelector('.awg-finish'); if (f) f.disabled = !S.cart.length;
+  var ks = ['hold','price','del'];
+  for (var i = 0; i < ks.length; i++){
+    var el = document.querySelector('.awg-acts .awg-b.' + ks[i]);
+    if (el) el.disabled = !S.cart.length;
+  }
+};
 
 /* ---------- تقرير التكرارات ---------- */
 function dupGroups(includeKept){
@@ -6293,11 +6461,11 @@ SCREENS.dups = function(){
   var groups = dupGroups(showKept);
   var items = groups.reduce(function(a, g){ return a + g.items.length; }, 0);
   var kept = (T('dup_keep') || []).length;
-  var h = pageHead('تقرير التكرارات', 'كل كود شايله أكتر من صنف — قرار لكل واحد من غير ما تتغيّر أي فاتورة قديمة',
+  var h = pageHead('تقرير التكرارات', 'كل كود يحمله أكثر من صنف — قرار لكل واحد دون تغيير أي فاتورة قديمة',
     '<button class="btn sm" data-act="dupsToggle">' + (showKept ? 'إخفاء ما تم البت فيه' : 'عرض ما تم البت فيه') + '</button>');
   h += '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
-    kpi('أكواد مكررة', fmt(groups.length), 'محتاجة قرار', groups.length ? 'warn' : 'ok') +
-    kpi('أصناف متأثرة', fmt(items), 'شايلة نفس الكود') +
+    kpi('أكواد مكررة', fmt(groups.length), 'بحاجة إلى قرار', groups.length ? 'warn' : 'ok') +
+    kpi('أصناف متأثرة', fmt(items), 'تحمل نفس الكود') +
     kpi('قرارات محفوظة', fmt(kept), 'تُركت كما هي') + '</div>';
   if (!groups.length){
     h += '<div class="card">' + emptyBox('check', 'لا توجد أكواد مكررة تحتاج قرارًا') + '</div>';
@@ -6323,7 +6491,7 @@ SCREENS.dups = function(){
       '<div style="margin-top:8px"><button class="btn sm ghost" data-act="dupKeep" data-key="' + esc(g.key) + '">تركها كما هي</button></div>' +
       '</div>';
   });
-  if (groups.length > 80) h += '<div class="tsub" style="margin-top:6px">بيتعرض أول ٨٠ كود من ' + fmt(groups.length) + '.</div>';
+  if (groups.length > 80) h += '<div class="tsub" style="margin-top:6px">يُعرض أول ٨٠ كودًا من ' + fmt(groups.length) + '.</div>';
   return h;
 };
 ACT.dupsToggle = function(){ S.ui.dupsKept = !S.ui.dupsKept; render(); };
@@ -6342,7 +6510,7 @@ ACT.dupKeep = function(d){
 ACT.dupMerge = function(d){
   var from = findItem(d.from), to = findItem(d.to);
   if (!from || !to) return toast('الصنف غير موجود', 'bad');
-  confirmBox('دمج صنفين', 'هتتجمع كمية <b>' + esc(from.name) + '</b> (' + fmt(from.count) + ') في <b>' + esc(to.name) + '</b> (' + fmt(to.count) + '). ' +
+  confirmBox('دمج صنفين', 'ستُجمع كمية <b>' + esc(from.name) + '</b> (' + fmt(from.count) + ') في <b>' + esc(to.name) + '</b> (' + fmt(to.count) + '). ' +
     'لا تتغير الفواتير القديمة — يُحوَّل الصنف إلى اسم بديل بكود خاص.', 'دمج', function(){
       var ok = opWrite('دمج أصناف', function(){
         var qty = n(from.count);
@@ -6436,12 +6604,12 @@ ACT.runCheck = function(){ S.ui.checkAt = Date.now(); render(); toast('تم إج
 SCREENS.auditlog = function(){
   var rows = T('audit').slice().reverse();
   var v = auditVerify();
-  var h = pageHead('سجل التدقيق', fmt(rows.length) + ' قيد — مين عمل إيه وامتى وبأي سبب',
+  var h = pageHead('سجل التدقيق', fmt(rows.length) + ' قيد — مَن فعل ماذا ومتى ولأي سبب',
     '<button class="btn sm" data-act="auditVerifyNow">تحقق من السلسلة</button>' +
     '<button class="btn sm" data-act="auditExport">تصدير CSV</button>');
   h += '<div class="kpis" style="grid-template-columns:repeat(2,1fr)">' +
     kpi('حالة السلسلة', v.ok ? 'سليمة' : 'يوجد ' + v.broken.length + ' قيد مكسور', v.ok ? 'كل قيد مرتبط بالسابق له' : 'أول قيد مكسور: ' + (v.broken[0] || {}).ts, v.ok ? 'ok' : 'bad') +
-    kpi('عدد القيود', fmt(rows.length), 'ما بيتحذفوش من الواجهة') + '</div>';
+    kpi('عدد القيود', fmt(rows.length), 'لا تُحذف من الواجهة') + '</div>';
   var trs = rows.slice(0, 400).map(function(r){
     return { cells: [
       esc(String(r.ts || '').replace('T', ' ')),
@@ -6454,7 +6622,7 @@ SCREENS.auditlog = function(){
     ] };
   });
   h += '<div class="card">' + tableHTML([{label:'الوقت'},{label:'العملية'},{label:'المرجع'},{label:'قبل'},{label:'بعد'},{label:'السبب'},{label:'المستخدم'}], trs, {icon:'lock', empty:'لا توجد قيود بعد'}) + '</div>';
-  if (rows.length > 400) h += '<div class="tsub" style="margin-top:6px">بيتعرض آخر ٤٠٠ قيد من ' + fmt(rows.length) + '.</div>';
+  if (rows.length > 400) h += '<div class="tsub" style="margin-top:6px">يُعرض آخر ٤٠٠ قيد من ' + fmt(rows.length) + '.</div>';
   return h;
 };
 ACT.auditVerifyNow = function(){
@@ -6616,7 +6784,7 @@ function pagesExeUrl(v){
 ACT.appUpdate = function(){
   var h = appHost();
   if (!h){ toast('التحديث من داخل البرنامج يعمل في نسخة ويندوز فقط', 'warn'); return; }
-  updBox('<div class="upd-t">تحديث البرنامج</div><div class="upd-b" id="upd-msg">بيسأل على آخر نسخة…</div>' +
+  updBox('<div class="upd-t">تحديث البرنامج</div><div class="upd-b" id="upd-msg">جارٍ البحث عن آخر نسخة…</div>' +
          '<div class="upd-a"><button class="awg-b" data-act="updClose">إغلاق</button></div>');
   h.CheckUpdate(UPDATE_API).then(function(raw){
     var rel;
@@ -6688,7 +6856,7 @@ ACT.updDownload = function(){
   var h = appHost(), u = window.__upd;
   if (!h || !u){ toast('التنزيل من البرنامج يعمل في نسخة ويندوز', 'warn'); return; }
   var msg = document.getElementById('upd-msg');
-  if (msg) msg.innerHTML = 'بنتحقق من بصمة الملف…';
+  if (msg) msg.innerHTML = 'جارٍ التحقق من بصمة الملف…';
   var url = pagesExeUrl(u.ver);
   Promise.all([fileSha256(url), fetchHashes()]).then(function(res){
     var got = res[0], hashes = res[1] || {};
@@ -6956,7 +7124,7 @@ SCREENS.traders = function(){
     h += '<div class="awg-emptybox">' +
       '<div class="awg-emptybox-i">' + icon('users', 34) + '</div>' +
       '<div class="awg-emptybox-t">لا يوجد تجار مسجلين</div>' +
-      '<div class="awg-emptybox-s">لما تضيف تاجر، هتقدر تسجّل مشترياتك منه وسداد الدفعات وتتابع رصيده.</div>' +
+      '<div class="awg-emptybox-s">عند إضافة تاجر، يمكنك تسجيل مشترياتك منه وسداد الدفعات ومتابعة رصيده.</div>' +
       '<button class="awg-b upd-go" data-act="traderNew" style="margin-top:10px">إضافة تاجر</button>' +
       '</div>';
   } else {
