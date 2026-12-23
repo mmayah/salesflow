@@ -83,8 +83,12 @@ const EXPR = {
   /* 0.36.253: كروت الاستقبال — إجمالي فواتير اليوم (بنود − خصم + ضريبة) والمحصّل منها (عمود المدفوع) */
   receptionInvTotal: (st, today) => (st.invoices || []).filter((v) => !v.canceled && !v.deleted && String(v.date || '').slice(0, 10) === today)
     .reduce((a, v) => a + ((v.items || []).reduce((x, i) => x + (+i.price || 0) * (+i.qty || 1), 0) - (+v.disc || 0) + (+v.vat || 0)), 0),
-  receptionInvPaid: (st, today) => (st.invoices || []).filter((v) => !v.canceled && !v.deleted && String(v.date || '').slice(0, 10) === today)
-    .reduce((a, v) => a + (+v.paid || 0), 0),
+  /* 0.36.264: المحصّل = paid الفاتورة + الدفعات المسجلة عليها (نفس invPaid في البرنامج) */
+  receptionInvPaid: (st, today) => {
+    const pays = (st.pays || []);
+    return (st.invoices || []).filter((v) => !v.canceled && !v.deleted && String(v.date || '').slice(0, 10) === today)
+      .reduce((a, v) => a + (+v.paid || 0) + pays.filter((x) => +x.invoice === +v.id).reduce((s, x) => s + (+x.amt || 0), 0), 0);
+  },
   /* 0.36.254: صافي الدرج = (دفعات + مدفوع الفواتير + تحصيل شركات + دفعات مقدمة − مرتجعات) − مصاريف نقدية اليوم */
   homeDrawer: (st, today) => {
     const day = (d) => String(d || '').slice(0, 10) === today;
