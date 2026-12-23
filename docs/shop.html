@@ -433,7 +433,7 @@ main{max-width:none;margin:0;padding:8px}
 .awg-box td.c{text-align:center}
 .awg-items{max-height:520px}
 .awg-inv{display:flex;flex-direction:column;max-height:520px}
-.awg-inv .awg-scroll{flex:1;overflow:auto;min-height:180px}
+.awg-inv .awg-scroll{flex:1;overflow:auto;min-height:0}
 .awg-empty{text-align:center;color:#888;padding:18px}
 .awg-num{width:62px;height:24px;border:1px solid #c9c9c9;border-radius:3px;text-align:center;font-family:inherit;font-size:13px}
 .awg-tot{padding:6px 10px;border-top:1px solid #d4d4d4;background:#fbfbfb}
@@ -690,6 +690,8 @@ html,body{max-width:100%;overflow-x:hidden}
 .awg-acts .awg-b{flex:1 1 0;max-width:none}
 .awg-main{padding-bottom:0}
 .awg-items{max-height:calc(100vh - 300px)}
+/* الارتفاع الفعلي للنافذة على ويندوز أقل من الشاشة (شريط عنوان + شريط مهام) */
+@media (max-height:760px){ .awg-items,.awg-inv{max-height:none} }
 @media (max-height:820px){ .awg-items{max-height:calc(100vh - 300px)} }
 
 /* عمق أوضح */
@@ -736,7 +738,7 @@ html,body{height:100%;overflow:hidden}
    ============================================================ */
 'use strict';
 
-var VERSION = '1.9.6';
+var VERSION = '1.9.7';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -1772,10 +1774,16 @@ function render(){
   var body = '';
   try { body = fn(); }
   catch(e){ body = '<div class="note">خطأ في العرض: ' + esc(e.message) + '</div>'; console.error(e); }
-  var __demoBar = (window.__SEED__ && window.__SEED__.demo)
+  var __demoBar = (window.__SEED__ && window.__SEED__.demo && cur() && cur().demo)
     ? '<div class="demo-banner">نسخة تجريبية للشكل — البيانات وهمية</div>' : '';
   document.getElementById('app').innerHTML = __demoBar + headerHTML() + topNavHTML() + '<main id="main">' + body + '</main>' + navHTML() + devBarHTML();
-  if (typeof fitLayout === 'function') setTimeout(fitLayout, 0);
+  if (typeof fitLayout === 'function'){
+    fitLayout();
+    setTimeout(fitLayout, 0);
+    setTimeout(fitLayout, 120);
+    setTimeout(fitLayout, 350);
+    if (window.requestAnimationFrame) requestAnimationFrame(fitLayout);
+  }
   document.body.classList.toggle('pos-open', S.route === 'pos');
   if (S.route === 'pos') posAfterRender();
   if (typeof applyLook === 'function') applyLook();
@@ -1909,6 +1917,16 @@ function fitLayout(){
     else if (foot) bottom = Math.round(foot.getBoundingClientRect().height);
     var h = Math.max(240, window.innerHeight - top - bottom - 2);
     main.style.height = h + 'px';
+    /* شاشة البيع: صناديق الشبكة تاخد المساحة المتاحة بالظبط وتعمل سكرول جوّاها
+       بدل ما تتقطع تحت صف الأزرار على الشاشات القصيرة (690/700 بكسل) */
+    var grid = document.querySelector('.awg-main');
+    if (grid){
+      var qb = document.querySelector('.awg-qtybar');
+      var qh = qb ? Math.round(qb.getBoundingClientRect().height) + 8 : 0;
+      var gTop = Math.round(grid.getBoundingClientRect().top + window.scrollY);
+      var avail = Math.max(200, window.innerHeight - gTop - bottom - 8 - qh);
+      Array.prototype.forEach.call(grid.children, function(el){ el.style.height = avail + 'px'; el.style.maxHeight = avail + 'px'; });
+    }
     window.scrollTo(0, 0);
   } catch(e){}
 }
@@ -4346,6 +4364,10 @@ SCREENS.dev = function(){
       '<button class="btn" data-act="importSql">استيراد ملف SQL / SQLite</button>' +
       '<button class="btn" data-act="restoreBackup">الرجوع لنسخة احتياطية</button>' +
       '<button class="btn" data-act="exportSql">تصدير نسخة كاملة</button>' +
+    '</div>' +
+    '<div class="note info" style="margin-top:10px;line-height:1.6">' +
+      '<b>تحديث من ملف:</b> نزّل ملف التثبيت <b>Shop-Setup-x.y.z.exe</b> من صفحة الإصدارات بالمتصفح، وبعدها اختاره من هنا. ' +
+      'ده الطريق المضمون — التنزيل من جوه البرنامج ممكن يعلق على 0% على بعض الأجهزة.' +
     '</div></div>';
 
   h += '<div class="card"><div class="card-h"><h2>أمان</h2></div>' +
