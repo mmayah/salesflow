@@ -2535,7 +2535,7 @@ function pickHTML(){
   }).join('');
 }
 function cartHTML(){
-  if (!S.cart.length) return emptyBox('cart', 'الفاتورة فاضية — ابحث بالباركود أو اسم الصنف');
+  if (!S.cart.length) return emptyBox('cart', 'الفاتورة فارغة — ابحث بالباركود أو باسم الصنف');
   return S.cart.map(function(l, i){
     return '<div class="cart-line">' +
       '<div><div class="t">' + esc(l.name) + '</div><div class="m">' + fmt(l.price) + ' × ' + fmt(l.qty) +
@@ -3141,7 +3141,7 @@ ACT.rtSearch = function(d, el){
 ACT.rtPick = function(d){ returnForm(d.inv); };
 function returnForm(inv){
   var lines = invoiceLines(inv);
-  if (!lines.length) return toast('الفاتورة فاضية', 'bad');
+  if (!lines.length) return toast('الفاتورة فارغة', 'bad');
   var body = '<div class="note info">الفاتورة <b>' + esc(inv) + '</b> — اكتب الكمية المرتجعة لكل صنف</div>';
   lines.forEach(function(l, i){
     var left = round2(n(l.count) - n(l.back_count));
@@ -3837,7 +3837,7 @@ function showImportReport(tables, schemas, fileName){
     '<div class="list-row"><div class="g"><b>فرق الفواتير عن الأسطر</b><span>' + fmt(round2(invTotal - dsTotal)) + '</span></div></div>' +
     (skipped ? '<div class="list-row"><div class="g"><b>صفوف اتجاهلت</b><span>' + fmt(skipped) + '</span></div></div>' : '') +
     '<div class="tbl-wrap" style="max-height:220px;overflow:auto;margin-top:8px"><table><thead><tr><th>الجدول</th><th>صفوف</th><th>أعمدة</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-    (unused.length ? '<div class="tsub" style="margin-top:6px">جداول ملهاش مقابل ومش هتتحمّل: ' + esc(unused.join(' · ')) + '</div>' : '') +
+    (unused.length ? '<div class="tsub" style="margin-top:6px">جداول بلا مقابل ولن تُحمَّل: ' + esc(unused.join(' · ')) + '</div>' : '') +
     '<div class="btn-row" style="margin-top:10px">' +
       '<button class="btn primary" data-act="impNew">إنشاء قاعدة جديدة</button>' +
       '<button class="btn danger" data-act="impReplace">استبدال الحالية (بعد نسخة احتياطية)</button></div>';
@@ -5688,7 +5688,7 @@ function awgItemsHTML(){
   }).join('') + more;
 }
 function awgCartHTML(){
-  if (!S.cart.length) return '<tr><td colspan="6" class="awg-empty">الفاتورة فاضية — اختَر صنف من القائمة</td></tr>';
+  if (!S.cart.length) return '<tr><td colspan="6" class="awg-empty">الفاتورة فارغة — اختر صنفًا من القائمة</td></tr>';
   return S.cart.map(function(l, i){
     var a = awgState();
     return '<tr class="' + (a.sel === i ? 'sel' : '') + '" data-act="awgSel" data-i="' + i + '">' +
@@ -6743,7 +6743,7 @@ window.__updMsg = function(d){
     var p = (d.data.total && d.data.total > 0) ? Math.round(d.data.got * 100 / d.data.total) : 0;
     el.innerHTML = 'بنزّل… <b>' + (p > 0 ? p + '%' : (Math.round((d.data.got || 0) / 1024) + ' ك.ب')) + '</b>';
   } else if (d.type === 'update:done'){
-    el.innerHTML = 'التنزيل خلص (' + (d.data.size / 1048576).toFixed(2) + ' ميجا).<br>تثبته دلوقتي؟';
+    el.innerHTML = 'التنزيل خلص (' + (d.data.size / 1048576).toFixed(2) + ' ميجا).<br>هل تثبّته الآن؟';
     el.insertAdjacentHTML('afterend', '<div class="upd-a"><button class="awg-b upd-go" data-act="updInstall" data-path="' + esc(d.data.path) + '">تثبيت وإعادة تشغيل</button></div>');
   } else if (d.type === 'update:error'){
     el.textContent = 'التنزيل فشل: ' + d.data.message;
