@@ -594,6 +594,8 @@ main{padding-bottom:56px}
 
 .devsig img{opacity:.92}
 .devsig img:hover{opacity:1}
+
+.devbar .devlogo{height:18px;cursor:pointer;padding:5px;box-sizing:content-box;min-width:28px;min-height:28px;object-fit:contain}
 </style>
 </head>
 <body>
@@ -608,7 +610,7 @@ main{padding-bottom:56px}
    ============================================================ */
 'use strict';
 
-var VERSION = '1.8.4';
+var VERSION = '1.8.5';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-23';
@@ -1397,7 +1399,7 @@ function devBarHTML(){
   var d = devInfo();
   if (!d.show) return '';
   return '<div class="devbar">' +
-      '<img class="devlogo" src="' + d.logo + '" alt="GAMA SOLUTIONS">' +
+      '<img class="devlogo" src="' + d.logo + '" alt="GAMA SOLUTIONS" data-act="devSecret" title="GAMA SOLUTIONS">' +
       '<span class="dvn">' + esc(d.name) + '</span>' +
       '<span class="dvsep">·</span><span class="dvtag">' + esc(d.tag) + '</span>' +
       '<span class="dvsep">·</span><span class="dvph" dir="ltr">' + esc(d.phone) + '</span>' +
@@ -1692,6 +1694,16 @@ ACT.devSecret = function(){
   __devTimer = setTimeout(function(){ __devTaps = 0; }, 1200);
   if (__devTaps >= 3){ __devTaps = 0; go('dev'); }
 };
+
+/* اختصار المطوّر: Ctrl+Shift+D — المسار المضمون جوه تطبيق ويندوز */
+document.addEventListener('keydown', function(e){
+  try {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && String(e.key).toLowerCase() === 'd'){
+      e.preventDefault();
+      go('dev');
+    }
+  } catch(err){}
+});
 
 ;
 /* ============================================================
