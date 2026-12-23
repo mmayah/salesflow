@@ -153,6 +153,21 @@ jobs:
                       }
                   }
 
+                  public string PickInstaller()
+                  {
+                      try
+                      {
+                          using (var d = new OpenFileDialog())
+                          {
+                              d.Title = "اختر ملف تحديث البرنامج";
+                              d.Filter = "Update (*.exe)|*.exe|كل الملفات (*.*)|*.*";
+                              if (d.ShowDialog() == DialogResult.OK) return d.FileName;
+                          }
+                      }
+                      catch { }
+                      return "";
+                  }
+
                   public void OpenFolder(string path)
                   {
                       try { Process.Start("explorer.exe", "\"" + path + "\""); } catch { }
@@ -488,6 +503,14 @@ jobs:
           $g = [System.Drawing.Graphics]::FromImage($bmp)
           $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $bmp.Save("$PWD\screenshot.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          Start-Process taskmgr.exe
+          Start-Sleep -Seconds 10
+          Get-Process Shop,msedgewebview2 -ErrorAction SilentlyContinue | Select-Object ProcessName, Id, @{n="MB";e={[math]::Round($_.WorkingSet64/1MB,1)}} | Format-Table -AutoSize | Out-String | Write-Host
+          $bmp2 = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
+          $g2.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp2.Save("$PWD\taskmgr.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          Get-Process taskmgr -ErrorAction SilentlyContinue | Stop-Process -Force
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
 
       - name: Release
@@ -499,3 +522,4 @@ jobs:
           files: |
             dist/Shop-Setup-${{ env.VER }}.exe
             screenshot.png
+            taskmgr.png
