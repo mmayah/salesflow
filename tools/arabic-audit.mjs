@@ -35,7 +35,12 @@ const MAP = {
   'بتاعته': 'الخاص به', 'بتاعتها': 'الخاص بها', 'امبارح': 'أمس', 'دلوقت': 'الآن',
   'على طول': 'مباشرة', 'يلا': 'هيا', 'استنى': 'انتظر', 'استنوا': 'انتظروا', 'وريّني': 'أرني',
   'قولي': 'أخبرني', 'مش': null, 'بس': 'فقط', 'أوي': null, 'قوي': null, 'شوية': null,
-  'بعدين': null, 'خليها كده': null
+  'بعدين': null, 'خليها كده': null,
+  /* 0.36.269: كلمات ظهرت على الشاشات وعدّت الأداة قبل كده */
+  'قربت': 'قاربت', 'قربت تخلص': 'قاربت على النفاد', 'هيتصرف': 'سيُصرف', 'الجاي': 'التالي',
+  'تتصحح': 'تُصحَّح', 'التانية': 'الأخرى', 'من غير': 'بدون', 'كتير': 'كثير', 'خلصوا': 'انتهوا',
+  'الذي فوق': 'المذكورة أعلاه', 'الذي هيتصرف': 'الذي سيُصرف', 'بيتحفظ': 'يُحفظ', 'بيتنسخ': 'يُنسخ',
+  'بيتسجل': 'يُسجَّل', 'بيتم': 'يتم', 'بيظهر': 'يظهر', 'بيوقف': 'يتوقف', 'بيتحدد': 'يُحدَّد'
 };
 
 /* أخطاء إملائية شائعة → الصواب */
@@ -132,8 +137,12 @@ async function renderScan() {
   const tabs = /const TABS\s*=\s*\{([\s\S]*?)\n\};/.exec(appSrc);
   if (tabs) for (const m of tabs[1].matchAll(/([A-Za-z_$][\w$]*)\s*:/g)) routes.add(m[1]);
   const list = [...routes].sort();
-  const USERS = { admin: 'admin', doctor: 'doctor', radiology: 'radiology', lab: 'lab', nurse: 'nurse', pharmacist: 'pharmacy', cashier: 'cashier', reception: 'reception1' };
-  const roles = ROLE ? [ROLE] : ['admin', 'doctor', 'radiology', 'cashier', 'nurse'];
+  const USERS = { admin: 'admin', doctor: 'doctor', radiology: 'radiology', lab: 'lab', nurse: 'nurse', nurse_mgr: 'nurse_mgr',
+    pharmacist: 'pharmacy', cashier: 'cashier', finance: 'finance', reception: 'reception1', purch: 'purch', hr: 'hr',
+    quality: 'quality', maint: 'maint', claims: 'claims', user: 'user' };
+  /* 0.36.269: كل الأدوار اللي في البذرة — الأداة كانت بتفحص 5 بس */
+  const roles = ROLE ? [ROLE] : ['admin', 'doctor', 'radiology', 'lab', 'cashier', 'finance', 'nurse',
+    'nurse_mgr', 'pharmacist', 'reception', 'purch', 'hr', 'quality', 'maint', 'claims', 'user'];
   const app = await openApp({ root: path.join(ROOT, 'docs/nahhas'), demoFile: path.join(ROOT, 'docs/nahhas/demo-data.js') });
   const hits = [];
   const latin = {};

@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.268';
+const APP_VER='0.36.269';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2207,7 +2207,7 @@ window.orDocPay=async (doc,_cf)=>{
  if(!needName())return;
  if(!_cf){const _d0=(store().doctors||[]).find(d=>+d.id===+doc)||{};nhConfirm('صرف مستحقات '+(_d0.name||'الدكتور')+'؟ العملية تُسجَّل في الخزينة والدفتر.',()=>window.orDocPay(doc,1),'صرف مستحقات');return}
  const s=store(),q=docDues(s,doc);if(!(q.due>0))return toast('لا يوجد مستحق');
- const v=await prompt2('المبلغ الذي هيتصرف للدكتور (الباقي '+num(q.due)+' ج)',''+q.due);
+ const v=await prompt2('المبلغ الذي سيُصرف للدكتور (الباقي '+num(q.due)+' ج)',''+q.due);
  if(v===null)return;
  const amt=r2(+v||0);
  if(!(amt>0))return warn('اكتب مبلغ أكبر من صفر','المبلغ');
@@ -3243,7 +3243,7 @@ function VMaterials(){const s=store();
  h+='<div class=fbtns style="margin:8px 0">'+_tabs.map(t=>'<button class="add sm '+(MT===t[0]?'':'grey')+'" onclick="matTab(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div>';
  if(MT==='moves'){ h+=VStkMoves(); return h; }
  if(MT==='counts'){ h+=VCountsTab(s); return h; }
- if(MT==='items'&&low.length)h+='<div class=sec><h3>⚠ أصناف قربت تخلص</h3><div class=panel>'
+ if(MT==='items'&&low.length)h+='<div class=sec><h3>⚠ أصناف قاربت على النفاد</h3><div class=panel>'
   +low.slice(0,12).map(i=>'<div class=invrow><span class=no>'+num(stockQty(s,i.id))+'</span><span class=m><b>'+esc(i.name)+'</b><br><small>الحد الأدنى '+num(i.min)+' '+(i.unit||'')+'</small></span>'
    +(canAct('poNew')?'<button class="add sm" onclick="go(\'po-new\')">اطلب</button>':'')+'</div>').join('')+'</div></div>';
  if(MT==='orders'){ h+='<div class=sec><h3>أوامر الشراء ('+pos.length+')</h3>';
@@ -5951,7 +5951,7 @@ function VPatientPayer(s,p){
  +'<label>الجهة<select onchange="patPayerSet('+p.id+',this.value)"><option value=0 '+(cur?'':'selected')+'>نقدي (المريض)</option>'
  +(s.payers||[]).filter(payerActive).map(x=>'<option value="'+x.id+'" '+(cur===x.id?'selected':'')+'>'+esc(x.name)+' — '+payerKindTxt(x.kind)+'</option>').join('')+'</select></label>'
  +(cur?'<label>نسبة تحمل الجهة % (المريض بيدفع الباقي)<input type=number min=0 max=100 value="'+(p.cover!=null&&p.cover!==''?p.cover:(py?py.cover:0))+'" onchange="patCoverSet('+p.id+',this.value)"></label>':'')
- +'<p class=hint><b>تُطبَّق على كل فواتير المريض الجديدة</b> — لو المريض على شركة أو تأمين، نسبة التحمل تُحسب تلقائيًا على أي فاتورة جديدة.</p></div></div>'}
+ +'<p class=hint><b>تُطبَّق على كل فواتير المريض الجديدة</b> — إذا كان المريض على شركة أو تأمين، نسبة التحمل تُحسب تلقائيًا على أي فاتورة جديدة.</p></div></div>'}
 window.patPayerSet=(pid,v)=>{const s=store(),p=pat(s,pid);if(!p)return;
  const _old=+p.payerId||0;
  p.payerId=+v||0;
@@ -8995,7 +8995,7 @@ function VGroup(k){
  h+='<div class=seccards>'+items.map(x=>'<button class=seccard onclick="go(\''+x+'\')"><span class=sci>'+icOf(x)+'</span>'
   +'<span class=sct><span class=scl>'+esc(TABS[x]||x)+'</span>'+(SCREEN_DESC[x]?'<span class=scd>'+esc(SCREEN_DESC[x])+'</span>':'')+'</span></button>').join('')+'</div>';
  if(!items.length)h+=emptyBox('🔒','لا يوجد شاشات متاحة لك في القسم هذا','كلم مدير المستشفى لو يحتاج صلاحية.');
- else h+='<div class=panel style="margin-top:16px"><b>'+esc(g.t)+'</b><p class=hint style="margin:6px 0 0">'+esc(g.d||'')+' — الشاشات الذي فوق بتفتح حسب صلاحيتك. أي شاشة ناقصة عندك، مدير المستشفى هو الذي يفتحها.</p></div>';
+ else h+='<div class=panel style="margin-top:16px"><b>'+esc(g.t)+'</b><p class=hint style="margin:6px 0 0">'+esc(g.d||'')+' — الشاشات المذكورة أعلاه بتفتح حسب صلاحيتك. أي شاشة ناقصة عندك، مدير المستشفى هو الذي يفتحها.</p></div>';
  return h;
 }
 /* 0.36.146: تنقّل من مستويين — القسم النشط + شريط ثانوي بكل شاشات القسم + بحث سريع (Ctrl+K) */
@@ -9816,12 +9816,12 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
    /* 0.36.268: «#» زيادة فوق رقم التذكرة (اللي أصلاً T-…) والأسماء بتتلزق */
    +(cl.length?'<div class=qcalled>🔔 تحت الكشف: <b>'+esc(pat(s,cl[0].patient)?pat(s,cl[0].patient).name:'')+'</b>'
      +(cl.length>1?' <small>+'+num(cl.length-1)+' آخرين</small>':'')
-     +' <small dir=ltr>'+esc(apptNoRead(s,cl[0]))+'</small></div>':'');
+     +' <small dir=ltr>'+esc(apptNoRead(s,cl[0]))+'</small></div>':'')
    +(w.length?'<div class=qwait>'+w.slice(0,6).map(a=>'<span class=qpill>#'+esc(apptNoRead(s,a))+' '+esc(pat(s,a.patient)?pat(s,a.patient).name:'')+'</span>').join('')+(w.length>6?'<span class=qpill>+'+(w.length-6)+'</span>':'')+'</div>':'<p class=hint>لا توجد حد في الانتظار</p>')
    +'<button class="add sm" onclick="go(\'queue\')">افتح قائمة الانتظار</button></div>'}).join('')
   :'<p class=hint>لا توجد حجوزات اليوم. اضغط «حجز في عيادة».</p>';
  h+='</div>';
- if(low.length)h+='<div class=sec><h3>⚠ أصناف قربت تخلص</h3>'+low.slice(0,8).map(i=>'<div class=invrow><span class=no>'+esc(i.name)+'</span><span class=m><small>الحد الأدنى '+num(i.min)+' '+esc(i.unit||'')+'</small></span><b class=over>'+num(stockQty(s,i.id))+'</b><button class="add sm" onclick="go(\'item-'+i.id+'\')">عرض</button></div>').join('')+'</div>';
+ if(low.length)h+='<div class=sec><h3>⚠ أصناف قاربت على النفاد</h3>'+low.slice(0,8).map(i=>'<div class=invrow><span class=no>'+esc(i.name)+'</span><span class=m><small>الحد الأدنى '+num(i.min)+' '+esc(i.unit||'')+'</small></span><b class=over>'+num(stockQty(s,i.id))+'</b><button class="add sm" onclick="go(\'item-'+i.id+'\')">عرض</button></div>').join('')+'</div>';
  /* 0.36.140: تنبيه الانتهاء — الذي ينتهي أولًا يُصرف أولًا (FEFO) */
  if(_expSoon.length)h+='<div class=sec><h3>⏳ أصناف قربت تنتهي (٩٠ يوم)</h3><table class=ptbl><tr><th>الصنف</th><th>التشغيلة</th><th>ينتهي</th><th>الكمية</th></tr>'
   +_expSoon.sort((a,b)=>a.exp.localeCompare(b.exp)).slice(0,20).map(x=>'<tr><td><b>'+esc(x.item.name)+'</b></td><td dir=ltr>'+esc(x.batch||'—')+'</td>'
@@ -11613,7 +11613,7 @@ function VStock(){const s=store();
  const _sell=_cm||(((curUser()||{}).role||'')==='pharmacist');
  h+='<div class=cards>'+(_cm?'<div class=card><small>قيمة المخزون (بسعر الشراء)</small><b>'+num(val)+'</b></div>':'')
   +'<div class="card" data-expr="itemsCount"><small>أصناف</small><b>'+s.items.length+'</b></div>'
-  +'<div class="card" data-expr="stockLow"><small>قربت تخلص</small><b class="'+(low.length?'over':'')+'">'+low.length+'</b></div>'
+  +'<div class="card" data-expr="stockLow"><small>قاربت على النفاد</small><b class="'+(low.length?'over':'')+'">'+low.length+'</b></div>'
   +'<div class=card onclick="go(\'expiring\')" style="cursor:pointer"><small>قربت تنتهي / منتهية</small><b class="'+(expSoon(s).length?'over':'')+'">'+expSoon(s).length+'</b></div></div>';
  h+='<div class=quick>'+(canAct('stockEdit')?'<button class="add qbtn2" onclick="go(\'dispense\')">💊 صرف دواء لمريض</button>':'')
   +'<button class="add qbtn2 grey" onclick="go(\'stkmoves\')">📜 حركة المخزون</button>'+VStockButtons(s)+'</div>';
@@ -11807,7 +11807,7 @@ function VDispense(){const s=store();
   +'<input name=price type=number min=0 step=0.01 placeholder="السعر" style="max-width:110px">'
   +'<button class=add>＋</button></form></div>';
  const tot=disLines.reduce((t,l)=>t+l.qty*l.price,0);
- h+='<div class=sec><h3>🛒 الذي هيتصرف</h3>'
+ h+='<div class=sec><h3>🛒 الذي سيُصرف</h3>'
   +(disLines.length?'<p class=hint>'+disLines.map(l=>{const ls=lotsOf(s,l.item);const nx=ls[0];
     if(!nx)return esc(l.name)+': لا توجد تشغيلة مسجلة';
     const st=lotStatus(nx.exp);
@@ -11909,7 +11909,7 @@ function VPharmacy(){const s=store(),t=TODAY();
  h+='<div class=cards><div class=card><small>روشتات جديدة</small><b class="'+(news.length?'over':'')+'">'+news.length+'</b></div>'
   +'<div class=card><small>اتصرفت اليوم</small><b>'+dispToday.length+'</b></div>'
   +'<div class=card><small>مرتجعات اليوم</small><b>'+retToday.length+'</b></div>'
-  +'<div class=card><small>أصناف قربت تخلص</small><b class="'+(low.length?'over':'')+'">'+low.length+'</b></div></div>';
+  +'<div class=card><small>أصناف قاربت على النفاد</small><b class="'+(low.length?'over':'')+'">'+low.length+'</b></div></div>';
  h+='<div class=filters><input placeholder="🔍 بحث برقم الروشتة أو اسم المريض" value="'+esc(rxQ)+'" oninput="rxSearch(this.value)"></div>';
  if(!list.length)h+='<p class=hint>لا توجد روشتات بعد — اضغط «روشتة جديدة».</p>';
  else h+='<table class=ptbl><tr><th>الروشتة</th><th>التاريخ</th><th>المريض</th><th>الدكتور</th><th>أدوية</th><th>الحالة</th><th></th></tr>'
@@ -14194,7 +14194,7 @@ window.bkSizeTick=async()=>{
  let line='📁 فولدر النسخ على السيرفر: <b>'+r.files+'</b> ملف · <b>'+tot+'</b>';
  if(r.disk&&r.disk.total){const fp=Math.round(r.disk.free/r.disk.total*100);
   line+=' — القرص: فاضي <b>'+gb(r.disk.free)+' جيجا</b> من '+gb(r.disk.total);
-  if(fp<10)line+=' <b style="color:#B42318">⚠ المساحة قربت تخلص</b>';}
+  if(fp<10)line+=' <b style="color:#B42318">⚠ المساحة قاربت على النفاد</b>';}
  if(b2)b2.innerHTML=line;
  if(b1)b1.innerHTML=line;
 };
@@ -14317,9 +14317,9 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<div class=cfgcard><div class=cfghead><span class=cfgico>🧾</span><span class=cfgt>الفاتورة وأرقام المستندات</span></div><div class=cfggrid>'
  +'<label class="cfgfield full"><span>جملة آخر الفاتورة</span><input name=footer value="'+esc(c.footer||'')+'" placeholder="شكرًا لتعاملكم معنا"></label>'
  +'<label class="cfgfield ro"><span>رقم الفاتورة التالي</span><input value="'+(+c.invno||1)+'" readonly dir=ltr></label>'
- +'<label class="cfgfield ro"><span>رقم الملف الجاي</span><input value="'+(+c.fileno||1)+'" readonly dir=ltr></label>'
+ +'<label class="cfgfield ro"><span>رقم الملف التالي</span><input value="'+(+c.fileno||1)+'" readonly dir=ltr></label>'
  +'</div>'
- +'<p class=hint style="margin:6px 0 0">هذه الأرقام تزيد تلقائيًا — لا تتكتب يدوي لمنع التكرار. لو لازم تتصحح: '+(isAdmin()?'<button class="add sm grey" type=button onclick="numFix(\'invno\')">تصحيح رقم الفواتير</button> <button class="add sm grey" type=button onclick="numFix(\'fileno\')">تصحيح رقم الملفات</button>':'كلم مدير المستشفى')+'</p></div>'
+ +'<p class=hint style="margin:6px 0 0">هذه الأرقام تزيد تلقائيًا — لا تتكتب يدوي لمنع التكرار. إن احتاجت تصحيحًا: '+(isAdmin()?'<button class="add sm grey" type=button onclick="numFix(\'invno\')">تصحيح رقم الفواتير</button> <button class="add sm grey" type=button onclick="numFix(\'fileno\')">تصحيح رقم الملفات</button>':'كلم مدير المستشفى')+'</p></div>'
  +'<div class=fbtns><button class=add>💾 حفظ الإعدادات</button></div></form>';
 
  h+='<h3>🩺 العيادات</h3><div class=panel>'
@@ -14684,7 +14684,7 @@ function VLook(){const u=uiGet();
   +'<div class=hint>اللون والخط والحجم والوضع والكثافة تُحفظ على هذا الجهاز فقط — باقي الأجهزة لا تتأثر.</div>'
   +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">'
   +(isAdmin()?'<button class="add sm" onclick="uiPushAll()">📤 طبّق على كل الأجهزة</button>':'')
-  +'<span id=uiSaved class=hint>اللون والخط والشاشة إعدادات الجهاز هذا — لا تتغير عند الأجهزة التانية</span></div></div>'
+  +'<span id=uiSaved class=hint>اللون والخط والشاشة إعدادات الجهاز هذا — لا تتغير عند الأجهزة الأخرى</span></div></div>'
   +'<div class=lookwrap><div class=look><div>'
  +'<div class=lookcard><h4>الخط</h4>'
  +'<div class=lookrow><label>نوع الخط</label><select onchange="uiSet(\'font\',this.value)">'
@@ -14714,7 +14714,7 @@ window.appReload=async()=>{try{if('caches' in window){const ks=await caches.keys
  const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString())};
 window.uiSet=(k,v)=>{const d=uiDevGet();d[k]=v;uiDevSet(d);
  const u=uiGet();applyUI(u);
- const b=document.getElementById('uiSaved');if(b){b.textContent='✓ حُفظ على الجهاز هذا';b.style.color='#1f8a70';setTimeout(()=>{const x=document.getElementById('uiSaved');if(x){x.textContent='اللون والخط والشاشة إعدادات الجهاز هذا — لا تتغير عند الأجهزة التانية';x.style.color=''}},2500)}
+ const b=document.getElementById('uiSaved');if(b){b.textContent='✓ حُفظ على الجهاز هذا';b.style.color='#1f8a70';setTimeout(()=>{const x=document.getElementById('uiSaved');if(x){x.textContent='اللون والخط والشاشة إعدادات الجهاز هذا — لا تتغير عند الأجهزة الأخرى';x.style.color=''}},2500)}
  render()};
 /* زرار المدير: يوحّد الشكل على كل الأجهزة (يتخزن في القاعدة) */
 window.uiPushAll=async()=>{if(!isAdmin())return toast('صلاحية مدير');
@@ -20328,7 +20328,7 @@ window.printSettle=pid=>{
    {k:due>=0?'المتبقي على المريض':'رصيد للمريض',v:Math.abs(due),grand:true}],
   signs:moneySigns('المحاسب',['المريض / المرافق: (توقيع)','مدير المستشفى: (توقيع)'])}),'تسوية خروج')};
 /* ---------- صفحة الاستقبال ---------- */
-/* 0.36.219: داشبورد الاستقبال — أرقام كبيرة، قائمة انتظار بالترتيب ورقم الدور، وتنبيه للي في الانتظار كتير */
+/* 0.36.219: داشبورد الاستقبال — أرقام كبيرة، قائمة انتظار بالترتيب ورقم الدور، وتنبيه للي في الانتظار وقتًا طويلًا */
 function recDashHTML(s,t){
  const WARN=20;
  const _m=tt=>{const p=String(tt||'').split(':');return (+p[0]||0)*60+(+p[1]||0)};
@@ -20364,6 +20364,16 @@ function recDashHTML(s,t){
   +'<div class="card" data-expr="receptionInvTotal" style="flex:1 1 96px;min-width:0"><small>إجمالي فواتير اليوم</small><b>'+num(totalT)+'</b><small class=hint>'+invT.length+' فاتورة · عليه باقي <b class="'+(dueT>0.001?'over':'')+'">'+num(dueT)+'</b></small></div>'
   +'<div class="card" data-expr="receptionInvPaid" style="flex:1 1 96px;min-width:0"><small>المحصّل من فواتير اليوم</small><b>'+num(paidT)+'</b><small class=hint>مدفوع من الفواتير</small></div>'
   +'</div>';
+ /* 0.36.269: كارت العيادة في رئيسية الاستقبال — اسم واحد + رقم واحد + «+N آخرين» */
+ {const _cl=(s.clinics||[]).filter(c=>td.some(a=>+a.clinic===+c.id));
+  if(_cl.length)h+='<div class=sec><h3>🏥 العيادات اليوم</h3>'+_cl.map(c=>{
+    const _w=waitingList(s,c.id),_cl2=calledList(s,c.id);
+    return '<div class=qclinic><div class=qch><b>'+esc(c.name)+'</b><span class=hint>'+_w.length+' في الانتظار · '+_cl2.length+' تحت الكشف</span></div>'
+     +(_cl2.length?'<div class=qcalled>🔔 تحت الكشف: <b>'+esc(pat(s,_cl2[0].patient)?pat(s,_cl2[0].patient).name:'')+'</b>'
+        +(_cl2.length>1?' <small>+'+num(_cl2.length-1)+' آخرين</small>':'')
+        +' <small dir=ltr>'+esc(apptNoRead(s,_cl2[0]))+'</small></div>':'')
+     +(_w.length?'<div class=qwait>'+_w.slice(0,4).map(a=>'<span class=qpill>#'+esc(apptNoRead(s,a))+' '+esc(pat(s,a.patient)?pat(s,a.patient).name:'')+'</span>').join('')+'</div>':'')
+     +'</div>'}).join('')+'</div>'}
  h+='<h3 style="margin-top:12px">🎫 قائمة الانتظار بالترتيب</h3>';
  if(!q.length)h+='<p class=hint>لا يوجد حد في الانتظار الآن.</p>';
  else{
@@ -20377,7 +20387,7 @@ function recDashHTML(s,t){
      +'<td data-l="وقت الموعد" dir=ltr>'+esc(a.time||'—')+'</td>'
      +'<td data-l="الحالة"><b>'+esc(apptStLbl(a))+'</b></td>'
      /* 0.36.264: «لم مجيش» كانت بتطلع كمان لموعد لسه مجاش — التفريق بين اللي فات ميعاده واللي لسه */
-     +'<td data-l="في الانتظار">'+((w>=0&&w<=240)?(w+' دقيقة'+(late?' <b class=over>⚠ في الانتظار كتير</b>':'')):(w<0?'<span class=hint>لم يحضر بعد</span>':'<span class=hint>لم يحضر</span>'))+'</td>'
+     +'<td data-l="في الانتظار">'+((w>=0&&w<=240)?(w+' دقيقة'+(late?' <b class=over>⚠ في الانتظار وقتًا طويلًا</b>':'')):(w<0?'<span class=hint>لم يحضر بعد</span>':'<span class=hint>لم يحضر</span>'))+'</td>'
      +'<td>'+(canAct('orderAdd')?'<button class="add sm" onclick="apptCall('+a.id+')">نداء للكشف</button>':'')+'</td></tr>'}).join('')
    +'</table>';
  }
@@ -20413,7 +20423,7 @@ function VRoleDash(role){
   const noV=adm.filter(a=>{const v=(a.vitals||[]).slice().sort((x,y)=>String(y.date).localeCompare(String(x.date)))[0];return !v||v.date!==t});
   /* 0.36.266: نفس تعريف شاشة الطلبات (ordStage) — كان بيعدّ الحقل status فيطلع 7 مقابل 8 */
   const pend=(s.orders||[]).filter(o=>ordStage(o)==='requested');
-  add('المنومين حاليًا',adm.length);add('من غير علامات حيوية اليوم',noV.length,noV.length?'over':'');
+  add('المنومين حاليًا',adm.length);add('بدون علامات حيوية اليوم',noV.length,noV.length?'over':'');
   add('طلبات معلقة',pend.length,pend.length?'over':'');add('أسرّة فاضية',(()=>{try{const b=(s.beds||[]).filter(x=>!x.deleted);return b.filter(x=>bedStatus(s,x).k==='free').length+' من '+b.length}catch(e){return '—'}})());
   btns='<button class="add" onclick="go(\'nursing\')">🩺 شاشة التمريض</button> <button class="add grey" onclick="go(\'inpatient\')">🛏 المنومين</button> <button class="add grey" onclick="go(\'orders\')">🧪 الطلبات</button>';
   body=_rdRows('المنومين — علامات حيوية ناقصة',noV.slice(0,8).map(a=>'<tr><td><b>'+esc(pn(a.patient))+'</b></td><td><small>'+esc(deptName(s,a.dept)||'')+'</small></td><td>'+esc(docLabel(s,a.doctor)||'—')+'</td><td><button class="add sm" onclick="go(\'adm-'+a.id+'\')">فتح الملف</button></td></tr>'),'كل المنومين اتسجلت لهم علامات حيوية اليوم.');
@@ -20468,7 +20478,7 @@ function VRoleDash(role){
   const done=list.filter(a=>apptStage(a)==='done').length;
   const adm=(s.admissions||[]).filter(a=>a.status==='active'&&((_did&&+a.doctor===+_did)||String(a.doctor||'')===me));
   const rxs=(s.rxs||[]).filter(x=>!x.deleted&&x.date===t&&String(x.by||'')===me);
-  add('مواعيدي اليوم',list.length,'','','list');add('في الانتظار',wait,wait?'over':'','','waiting');add('خلصوا',done,'','','done');
+  add('مواعيدي اليوم',list.length,'','','list');add('في الانتظار',wait,wait?'over':'','','waiting');add('انتهوا',done,'','','done');
   add('المنومين تحت إشرافي',adm.length,'','','admitted');add('وصفات اليوم',rxs.length,'','','rxToday');
   btns='<button class="add" onclick="go(\'queue\')">📋 العيادة</button> <button class="add grey" onclick="go(\'patients\')">👤 مرضاي</button> <button class="add grey" onclick="go(\'pharmacy\')">💊 وصفة</button>';
   /* 0.36.247: كل مواعيدي في الجدول (مش 10 فقط) والحالة من apptStage — نفس مصدر الكروت */
@@ -21343,7 +21353,7 @@ window.reviewBar=function(){try{
  const el=document.createElement('div');
  el.id='nh-review';el.className='noprint';
  el.style.cssText='position:sticky;top:0;z-index:9998;background:#1e3a8a;color:#fff;padding:8px 14px;text-align:center;font-weight:700';
- el.innerHTML='🔒 وضع المراجعة — البيانات مقفولة للقراءة فقط (أي حفظ مرفوض). '
+ el.innerHTML='🔒 وضع المراجعة — البيانات للقراءة فقط، وأي حفظ يُرفض. '
   +'<button class="add sm" style="margin-inline-start:8px" onclick="reviewOff()">اقفل وضع المراجعة</button> '
   +((typeof isTrialWeb==='function'&&isTrialWeb())?'<button class="add sm grey" style="margin-inline-start:6px" onclick="reviewRestoreSeed()">↩ إرجاع البيانات التجريبية</button>':'');
  document.body.insertBefore(el,document.body.firstChild);
