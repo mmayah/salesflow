@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.257';
+const APP_VER='0.36.258';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2191,7 +2191,7 @@ window.orDocPay=async (doc,_cf)=>{
  /* 0.36.256: صرف مستحقات الأطباء للمالية/المحاسب فقط، وممنوع اللي بيستلم يصرف لنفسه */
  if(!canAct('docPay')&&!isAdmin())return noPerm('docPay');
  const _u0=curUser()||{};
- if((_u0.role==='doctor')&&(+doc===+(+_u0.docId||+_u0.doctor||0)))return warn('مش من صلاحيتك تصرف مستحقاتك لنفسك — الصرف من المالية أو المحاسب','غير مسموح');
+ if((_u0.role==='doctor')&&(+doc===+(+_u0.docId||+_u0.doctor||0)))return warn('لا تملك صلاحية صرف مستحقاتك لنفسك — الصرف من المالية أو المحاسب','غير مسموح');
  if(!needName())return;
  if(!_cf){const _d0=(store().doctors||[]).find(d=>+d.id===+doc)||{};nhConfirm('صرف مستحقات '+(_d0.name||'الدكتور')+'؟ العملية بتتسجل في الخزينة والدفتر.',()=>window.orDocPay(doc,1),'صرف مستحقات');return}
  const s=store(),q=docDues(s,doc);if(!(q.due>0))return toast('لا يوجد مستحق');
@@ -10378,7 +10378,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
  /* 0.36.235: الطبيب مايفتحش ملف مريض مش من مرضاه — حتى بالرابط المباشر */
  if(!isNew&&((curUser()||{}).role==='doctor')&&!patOfDoc(s,p.id))
   return '<div class="panel" style="max-width:560px;margin:40px auto;text-align:center"><div style="font-size:44px">🔒</div>'
-   +'<h3 style="margin:10px 0">الملف لمريض دكتور آخر</h3><p class=hint>الملف ده لمريض متابَع مع دكتور تاني — مش من صلاحيتك تفتحه.</p>'
+   +'<h3 style="margin:10px 0">الملف لمريض دكتور آخر</h3><p class=hint>هذا الملف لمريض متابَع مع طبيب آخر — لا تملك صلاحية فتحه.</p>'
    +'<button class="add" onclick="go(\'patients\')">رجوع لمرضاي</button></div>';
  /* 0.36.199: لا يوجد أي قيمة مختارة مسبقًا — النوع والمحافظة والمركز يبدأوا فاضيين وإجباريين */
  if(isNew&&(!pDraft||pDraft.id!==0))pDraft={id:0,name:'',phone:'',nid:'',sex:'',birth:'',gov:'',markaz:'',addr:'',notes:''};
@@ -11481,6 +11481,10 @@ window.collect=async id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)
  if(!chk.ok)return warn(chk.msg,'التحصيل');
  const amt=chk.val;
  if(amt>due+0.001)return warn('المبلغ '+num(amt)+' ج أكبر من الباقي على الفاتورة ('+num(due)+' ج). سجّل الباقي فقط — وأي زيادة تتحول لرصيد للمريض بتسوية منفصلة.','تحصيل أكبر من الباقي');
+ /* 0.36.258: تاريخ الدفعة مايسبقش تاريخ فاتورتها — حماية وقت التحصيل */
+ const _invD=String(v.date||'').slice(0,10);
+ if(_invD&&String(_dg.date||'').slice(0,10)<_invD)
+  return warn('تاريخ التحصيل '+_dg.date+' قبل تاريخ الفاتورة '+_invD+' — التحصيل مايسبقش الفاتورة.','تاريخ غير صالح');
  const py={id:nid(s,'pays'),no:'',_wn:'RCP',invoice:+id,amt:r2(amt),date:_dg.date,at:NOWT(),
   method:'cash',by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.pays.push(py);
@@ -14576,7 +14580,8 @@ function VPriceList(){const s=store();
 
 /* تقرير المصروفات حسب البند والقسم */
 function VRepExp(){const s=store(),m=repMonth;
- const ex=(s.expenses||[]).filter(e=>monthOf(e.date)===m);
+ /* 0.36.258: «كل الشهور» (m='') كانت بتفلتر على شهر فاضي فتطلع صفر — بقت تجمع كل المصروفات */
+ const ex=(s.expenses||[]).filter(e=>!m||monthOf(e.date)===m);
  const byCat={},byCC={};let fix=0,vr=0;
  ex.forEach(e=>{const amt=+e.amt||0;
   const ck=e.cat?expCatName(s,e.cat):'غير مصنف';byCat[ck]=r2((byCat[ck]||0)+amt);
@@ -14591,7 +14596,7 @@ function VRepExp(){const s=store(),m=repMonth;
    +PRINT.tbl([{t:'البيان',w:'56%'},{t:'المبلغ (ج)',w:'24%'},{t:'النسبة',w:'20%'}],rows)};
  return '<div class=crumb><a href="#" onclick="go(\'reports\');return false">← التقارير</a></div>'
  +PRINT.doc({title:'تقرير المصروفات',sub:mname(m),
-   meta:['عدد المصروفات : '+ex.length,'ثابت : '+num(fix)+' ج','متغير : '+num(vr)+' ج'],
+   meta:['الفترة : '+(m?mname(m):'كل الشهور'),'عدد المصروفات : '+ex.length,'ثابت : '+num(fix)+' ج','متغير : '+num(vr)+' ج'],
    body:tblOf(byCat,'حسب البند')+tblOf(byCC,'حسب القسم'),
    totals:[{k:'إجمالي المصروفات',v:tot,grand:true}],
    note:'المصروفات الأوتوماتيك (مرتبات، مشتريات، سداد موردين) بتدخل على بند «مرتبات وأجور» أو «مستلزمات طبية» حسب مصدرها.'})
@@ -15451,7 +15456,7 @@ function VAccTrial(){const s=store(),m=repMonth,r=accRange(m);
   +'<div class=card><small>دائن الشهر '+mname(m)+'</small><b>'+num(tcr)+'</b></div>'
   +'<div class="card" data-expr="trialMonthDr"><small>حركة الشهر (مدين − دائن)</small><b>'+num(r2(tdr-tcr))+'</b></div>'
   +'<div class=card><small>الرصيد التراكمي (مدين − دائن)</small><b>'+num(tcb)+'</b><small class=hint>'+(Math.abs(tcb)<0.01?'متوازن':'فرق')+'</small></div>'
-  +'<div class=card><small>إجمالي مدين تراكمي (من بداية التشغيل)</small><b>'+num(tcd)+'</b><small class=hint>للمراجعة — مش حركة الشهر</small></div></div>';
+  +'<div class=card><small>إجمالي مدين تراكمي (من بداية التشغيل)</small><b>'+num(tcd)+'</b><small class=hint>للمراجعة — ليس حركة الشهر</small></div></div>';
  h+='<div class=sec><h3>حركة الشهر '+mname(m)+' والرصيد التراكمي</h3><table class=ptbl><tr><th>الكود</th><th>الحساب</th><th>مدين (الشهر)</th><th>دائن (الشهر)</th><th>حركة الشهر (مدين−دائن)</th><th>الرصيد التراكمي</th></tr>'
   +rows.map(x=>'<tr><td>'+esc(x.a.code)+'</td><td>'+esc(x.a.name)+'</td><td>'+num(x.dr)+'</td><td>'+num(x.cr)+'</td><td>'+num(x.mv)+'</td><td'+(x.bal<0?' class=over':'')+'>'+num(Math.abs(x.bal))+' '+(x.bal<0?'دائن':'مدين')+'</td></tr>').join('')
   +'</table></div>';
