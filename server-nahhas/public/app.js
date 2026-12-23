@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.260';
+const APP_VER='0.36.261';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -15492,13 +15492,20 @@ function VAccSheet(){const s=store(),m=repMonth,r=accRange(m);
 function VAccAging(){const s=store(),t=TODAY();
  const buckets=[0,30,60,90];
  const mk=(items)=>{const out={0:0,30:0,60:0,90:0,total:0,rows:[]};
-  items.forEach(x=>{const days=Math.floor((new Date(t)-new Date(x.date))/86400000);
-   let k=days<=30?0:days<=60?30:days<=90?60:90;out[k]=r2(out[k]+x.amt);out.total=r2(out.total+x.amt);
-   out.rows.push({name:x.name,date:x.date,amt:x.amt,days})});return out};
+  items.forEach(x=>{const has=!!x.date;
+   const days=has?Math.floor((new Date(t)-new Date(x.date))/86400000):0;
+   if(!has){out.nodate=r2((out.nodate||0)+x.amt)}else{
+    let k=days<=30?0:days<=60?30:days<=90?60:90;out[k]=r2(out[k]+x.amt)}
+   out.total=r2(out.total+x.amt);
+   out.rows.push({name:x.name,date:x.date||t,amt:x.amt,days:has?days:null})});return out};
  /* 0.36.157: أعمار الديون من صافي رصيد المريض (بعد المرتجعات والدفعات المقدمة) مثل الداشبورد */
- const pats=mk((s.patients||[]).map(p=>{
-  const unpaid=(s.invoices||[]).filter(v=>+v.patient===+p.id&&!v.canceled&&!v.deleted&&invDue(s,v)>0.001).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  return {name:p.name||'—',date:(unpaid[0]||{}).date||t,amt:Math.max(0,patBalance(s,p.id))}}).filter(x=>x.amt>0.001));
+ /* 0.36.261: صف لكل فاتورة غير محصّلة بتاريخها — مجموع الشرائح = مجموع باقي الفواتير = مستحق المرضى
+    (قبل كده كان صف لكل مريض برصيده الصافي، فالمجموع يطلع أقل من المستحق والشرائح ماتجمعش). */
+ const pats=mk((s.patients||[]).flatMap(p=>{
+  const unpaid=(s.invoices||[]).filter(v=>+v.patient===+p.id&&!v.canceled&&!v.deleted&&invDue(s,v)>0.001)
+   .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  return unpaid.map(v=>({name:p.name||'—',date:String(v.date||'').slice(0,10)||'',amt:r2(invDue(s,v))}));
+ }).filter(x=>x.amt>0.001));
  /* 0.36.260: عمر دين الشركة من تاريخ أقدم فاتورة غير محصّلة — مش من تاريخ إنشاء الجهة */
  const comps=mk((s.payers||[]).map(py=>{const d=compDue(s,py.id);
   const un=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&+v.payerId===+py.id&&invDue(s,v)>0.001).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
@@ -15510,13 +15517,14 @@ function VAccAging(){const s=store(),t=TODAY();
    +'<div class=card><small>31–60</small><b>'+num(x[30])+'</b></div>'
    +'<div class=card><small>61–90</small><b>'+num(x[60])+'</b></div>'
    +'<div class=card><small>أكثر من 90</small><b class=over>'+num(x[90])+'</b></div>'
-   +'<div class=card><small>الإجمالي</small><b>'+num(x.total)+'</b></div></div>';
+   +(x.nodate?'<div class="card"><small>بدون تاريخ</small><b>'+num(x.nodate)+'</b></div>':'')
+   +'<div class="card" data-expr="agingTotal"><small>إجمالي باقي الفواتير (قبل المخصص)</small><b>'+num(x.total)+'</b><small class=hint>'+(x.rows.length)+' صف</small></div></div>';
   r+='<table class=ptbl><tr><th>الاسم</th><th>التاريخ</th><th>المتبقي</th><th>العمر (يوم)</th></tr>'
-   +x.rows.sort((a,b)=>b.days-a.days).map(rw=>'<tr><td>'+esc(rw.name)+'</td><td>'+fdate(rw.date)+'</td><td>'+num(rw.amt)+'</td><td'+(rw.days>90?' class=over':'')+'>'+rw.days+'</td></tr>').join('')
+   +x.rows.sort((a,b)=>(b.days||0)-(a.days||0)).map(rw=>'<tr><td>'+esc(rw.name)+'</td><td>'+(rw.days==null?'بدون تاريخ':fdate(rw.date))+'</td><td>'+num(rw.amt)+'</td><td'+((rw.days||0)>90?' class=over':'')+'>'+(rw.days==null?'—':rw.days)+'</td></tr>').join('')
    +'</table></div>';return r};
  h+=tbl('مديونية المرضى',pats)
   +(()=>{const invSum=r2((s.invoices||[]).filter(v=>!v.canceled&&!v.deleted).reduce((x,v)=>x+Math.max(0,invDue(s,v)),0));
-    return '<p class=hint>إجمالي باقي الفواتير <b>'+num(invSum)+'</b> − مخصص أرصدة دائنة <b>'+num(r2(invSum-patDues(s)))+'</b> = <b>'+num(patDues(s))+'</b></p>'})()
+    return '<p class=hint>الشرائح فوق مجموعها <b>'+num(invSum)+'</b> = إجمالي باقي الفواتير. وبعد خصم مخصص أرصدة دائنة <b>'+num(r2(invSum-patDues(s)))+'</b> = <b>مستحق على المرضى '+num(patDues(s))+'</b> (نفس رقم شاشة التقارير).</p>'})()
   +tbl('مديونية الشركات والتأمين',comps);
  return h}
 
