@@ -209,7 +209,7 @@
       try { localStorage.setItem(SK, JSON.stringify({ u: u2.u, t: Date.now() })); } catch (e) {}
       location.reload();
     };
-    b.appendChild(sp); b.appendChild(bl); b.appendChild(rl); b.appendChild(bt);
+    b.appendChild(sp); b.appendChild(bt); /* 0.36.283: زر تحميل البيانات انتقل للإعدادات */
     document.body.insertBefore(b, document.body.firstChild);
     /* الدرج لازم يبقى فوق شريط الديمو عشان عنوانه وزرار إغلاقه يبانوا */
     var st0 = document.createElement('style');

@@ -101,6 +101,11 @@ const EXPR = {
     return pays + invPaid + comp + pp - refs - expCash;
   },
   /* 0.36.255: إجمالي مدينون المرضى = مستحق + الجزء غير المغطى بأرصدة دائنة (نفس معادلة الشاشة) */
+  /* 0.36.280: كارت «صافي المستحق على المرضى» = مجموع الأرصدة الموجبة */
+  patArNet: (st) => {
+    const invDueOf = (v) => Math.max(0, (v.items || []).reduce((a, i) => a + (+i.price || 0) * (+i.qty || 1), 0) - (+v.disc || 0) + (+v.vat || 0) - (+v.paid || 0) - (v.retUse || 0) - (v.ppUse || 0) - (+v.compShare || 0) - (+v.shieldShare || 0));
+    return (st.patients || []).reduce((x, p) => x + (st.invoices || []).filter((v) => +v.patient === +p.id && !v.canceled && !v.deleted).reduce((t, v) => t + invDueOf(v), 0), 0);
+  },
   patArGross: (st) => {
     const invDueOf = (v) => Math.max(0, (v.items || []).reduce((a, i) => a + (+i.price || 0) * (+i.qty || 1), 0) - (+v.disc || 0) + (+v.vat || 0) - (+v.paid || 0));
     const dues = (st.patients || []).reduce((x, p) => x + (st.invoices || []).filter((v) => +v.patient === +p.id && !v.canceled && !v.deleted).reduce((t, v) => t + invDueOf(v), 0), 0);
