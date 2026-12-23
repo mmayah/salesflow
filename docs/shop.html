@@ -596,6 +596,10 @@ main{padding-bottom:56px}
 .devsig img:hover{opacity:1}
 
 .devbar .devlogo{height:18px;cursor:pointer;padding:5px;box-sizing:content-box;min-width:28px;min-height:28px;object-fit:contain}
+
+.awg-printon{display:inline-block;border:0;border-radius:4px;padding:3px 10px;font-size:12px;font-weight:700;
+  background:#eceff3;color:#5b6570;cursor:pointer}
+.awg-printon.on{background:#e6f4ea;color:#1a7a2e}
 </style>
 </head>
 <body>
@@ -610,7 +614,7 @@ main{padding-bottom:56px}
    ============================================================ */
 'use strict';
 
-var VERSION = '1.8.5';
+var VERSION = '1.8.6';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-23';
@@ -741,7 +745,7 @@ function lsPut(val){ try { localStorage.setItem('awg_shop_state', JSON.stringify
 function snapshot(){
   return { dbs: S.dbs, cur: S.cur, loginRequired: S.loginRequired, version: VERSION,
            session: S.user ? S.user.username : null, pwChanged: !!S.pwChanged,
-           ui: { look: S.ui.look, label: S.ui.label } };
+           ui: { look: S.ui.look, label: S.ui.label, printOn: S.ui.printOn } };
 }
 
 function save(){
@@ -1705,6 +1709,14 @@ document.addEventListener('keydown', function(e){
   } catch(err){}
 });
 
+/* F11 = تفعيل الطباعة · F12 = إيقافها (زي awg) */
+document.addEventListener('keydown', function(e){
+  try {
+    if (e.key === 'F11'){ e.preventDefault(); if (typeof setPrintOn === 'function') setPrintOn(true); }
+    else if (e.key === 'F12'){ e.preventDefault(); if (typeof setPrintOn === 'function') setPrintOn(false); }
+  } catch(err){}
+}, true);
+
 ;
 /* ============================================================
    screens (1): الرئيسية · فاتورة بيع · الفواتير · الأصناف · المخزون
@@ -1892,7 +1904,7 @@ function doSaveSale(print){
   S.cart = []; S.cartDiscount = 0; S.cartCustomer = 'عميل نقدي';
   render();
   toast('تم حفظ الفاتورة ' + res.invoice, 'ok');
-  if (print) printHTML(receiptHTML(res.invoice));
+  if (print && printOn()) printHTML(receiptHTML(res.invoice));
 }
 ACT.posSave = function(){ doSaveSale(true); };
 ACT.posSaveNoPrint = function(){ doSaveSale(false); };
@@ -3162,7 +3174,7 @@ function boot(){
       S.cur = st.cur && st.dbs[st.cur] ? st.cur : Object.keys(st.dbs)[0];
       S.loginRequired = !!st.loginRequired;
       S.pwChanged = !!st.pwChanged;
-      if (st.ui){ S.ui.look = st.ui.look || S.ui.look; S.ui.label = st.ui.label || S.ui.label; if (typeof applyLook === 'function') applyLook(); }
+      if (st.ui){ S.ui.look = st.ui.look || S.ui.look; S.ui.label = st.ui.label || S.ui.label; if (st.ui.printOn !== undefined) S.ui.printOn = st.ui.printOn; if (typeof applyLook === 'function') applyLook(); }
       fsRestoreHandle().then(function(){ if (S.route === 'settings') render(); });
       if (S.loginRequired && !S.user && st.session){
         var su = T('signup').filter(function(x){ return String(x.user_name) === String(st.session); })[0];
@@ -4113,6 +4125,18 @@ ROUTES.withdrawn = { title: 'مسؤول النظام', ico: 'gear', perm: 'admin
 var AWG_TABS_REVERSED = false;
 var AWG_TABS = ['pos','items','expenses','daily','stock','invoices','stats','customers','held','withdrawn'];
 
+function printOn(){
+  if (!S.ui) S.ui = {};
+  if (S.ui.printOn === undefined) S.ui.printOn = true;
+  return !!S.ui.printOn;
+}
+function setPrintOn(v){
+  S.ui.printOn = !!v;
+  save();
+  var b = document.querySelector('.awg-printon');
+  if (b){ b.classList.toggle('on', printOn()); b.textContent = printOn() ? 'الطباعة مفعلة' : 'الطباعة مقفولة'; }
+  toast(printOn() ? 'الطباعة مفعلة (F11)' : 'الطباعة مقفولة (F12)', printOn() ? 'ok' : 'warn');
+}
 function awgState(){
   if (!S.awg) S.awg = { emp: '', cust: '', pay: 'cash', q: '', sort: 'sold', sel: -1, paid: 0 };
   return S.awg;
@@ -4309,7 +4333,8 @@ SCREENS.pos = function(){
   h += '<div class="awg-box awg-inv"><div class="awg-scroll"><table><thead><tr><th>عدد</th><th>صنف</th><th>سعر</th><th>جمال</th><th>خصم</th><th>حذف</th></tr></thead>' +
        '<tbody id="awg-cart">' + awgCartHTML() + '</tbody></table></div>' +
        '<div id="awg-tot">' + awgTotHTML() + '</div>' +
-       '<div class="awg-printon">الطباعة مفعلة</div>' +
+       '<button class="awg-printon' + (printOn() ? ' on' : '') + '" data-act="posPrintToggle" title="F11 تفعيل · F12 إيقاف">' +
+         (printOn() ? 'الطباعة مفعلة' : 'الطباعة مقفولة') + '</button>' +
        '<div class="awg-finbar">' +
          '<div class="awg-totbox" id="awg-totbox">' + fmt(cartTotals(S.cart, S.cartDiscount).total) + '</div>' +
          '<button class="awg-finish" data-act="posSave"' + (S.cart.length ? '' : ' disabled') + '>إتمام</button>' +
