@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.258';
+const APP_VER='0.36.259';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -13097,7 +13097,25 @@ window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
   expList:expT.map(e=>({t:e.t,amt:e.amt})),by:_me0,scope:(_isDay?'day':'own'),scopeUser:(_isDay?'':_me0),
   diffReason:_diffWhy,approved:(Math.abs(_diff)<=0.01),approvedBy:'',approvedAt:'',
   shiftFrom:(function(){const mv=[].concat(paysT,expT,invT,compT).map(o=>String(o.at||'')).filter(Boolean).sort();return mv[0]||''})()};
- s.closings.push(x);closeCash='';save(s);go('close-'+x.id)};
+ s.closings.push(x);
+ /* 0.36.259: أي فرق في الوردية يترحّل قيد تلقائي على حساب «عجز/زيادة وردية» (5950)
+    عجز = مدين على 5950 ودائن على الخزينة · زيادة = العكس — عشان الدفاتر ومطابقة الخزينة يتفقوا */
+ try{
+  if(Math.abs(_diff)>0.01){
+   const _accShort=ensureAcc(s,'5950','عجز/زيادة وردية','expense','مدين');
+   const _accCash=accIdOf(s,ACCC.cash);
+   const _short=(_diff<0);
+   const _amt=r2(Math.abs(_diff));
+   const _lines=_short?[{acc:_accShort,dr:_amt,cr:0},{acc:_accCash,dr:0,cr:_amt}]
+                      :[{acc:_accCash,dr:_amt,cr:0},{acc:_accShort,dr:0,cr:_amt}];
+   s.jrnl=s.jrnl||[];
+   s.jrnl.push({id:nid(s,'jrnl'),date:t,desc:(_short?'عجز':'زيادة')+' وردية — إقفال '+(_isDay?'اليوم':'وردية '+_me0)+(_diffWhy?' · '+_diffWhy:''),
+    lines:_lines,by:'النظام (إقفال وردية)',auto:1,closing:x.id});
+   x.shortAcc=_accShort;x.shortAmt=_amt;x.shortPosted=1;
+   try{AUD('jrnl','قيد عجز/زيادة وردية',x.id,(_short?'عجز ':'زيادة ')+num(_amt)+' ج — إقفال '+t)}catch(e){}
+  }
+ }catch(e){}
+ save(s);go('close-'+x.id)};
 /* 0.36.83: إلغاء إقفالة (مدير) + كشف الحركات الذي دخلت بعد القفل */
 function backPosted(s,x){const d=String(x.date||'').slice(0,10),at=String(x.at||'');
  if(!d)return 0;
