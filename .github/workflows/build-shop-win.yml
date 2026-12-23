@@ -39,9 +39,7 @@ jobs:
               <AssemblyName>Shop</AssemblyName>
               <RootNamespace>Shop</RootNamespace>
               <LangVersion>7.3</LangVersion>
-              <Prefer32Bit>true</Prefer32Bit>
-              <PlatformTarget>x86</PlatformTarget>
-              <Platforms>x86</Platforms>
+              <Prefer32Bit>false</Prefer32Bit>
               <Version>1.6.0</Version>
               <Company>Selection</Company>
               <Product>Shop</Product>
@@ -336,18 +334,18 @@ jobs:
                           string lastFile = Path.Combine(DataDir, "backup", "last.txt");
                           if (!File.Exists(lastFile))
                           {
-                              MessageBox.Show("لا توجد نسخة سابقة محفوظة.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                              MessageBox.Show("مفيش نسخة سابقة محفوظة.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
                               return;
                           }
                           string src = File.ReadAllText(lastFile).Trim();
                           if (!Directory.Exists(src))
                           {
-                              MessageBox.Show("مجلد النسخة السابقة غير موجود.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                              MessageBox.Show("مجلد النسخة السابقة مش موجود.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
                               return;
                           }
                           foreach (var f in Directory.GetFiles(src))
                               File.Copy(f, Path.Combine(InstallDir, Path.GetFileName(f)), true);
-                          MessageBox.Show("تم الرجوع إلى النسخة السابقة. سيُغلق البرنامج — افتحه مرة أخرى.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                          MessageBox.Show("تم الرجوع للنسخة السابقة. البرنامج هيتقفل — افتحه تاني.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
                           Application.Exit();
                       }
                       catch (Exception ex)
@@ -418,7 +416,8 @@ jobs:
                   {
                       try
                       {
-                          var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "webview"));
+                          var opt = new CoreWebView2EnvironmentOptions("--kiosk-printing");
+          var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "webview"), opt);
                           await web.EnsureCoreWebView2Async(env);
                           var core = web.CoreWebView2;
                           core.Settings.AreDevToolsEnabled = false;
@@ -444,44 +443,18 @@ jobs:
                       }
                       catch (Exception ex)
                       {
-                          string hint = Program.DiagnoseWebView(ex);
-                          MessageBox.Show("تعذّر فتح شاشة البرنامج.\n\n" + hint +
-                              "\n\nإذا تكررت المشكلة، يمكنك الرجوع إلى النسخة السابقة من زر «رجوع».",
+                          MessageBox.Show("مش قادر أفتح شاشة البرنامج.\n\n" + ex.Message +
+                              "\n\nلو المشكلة متكررة، ممكن ترجع للنسخة السابقة من زر «رجوع».",
                               "برنامج المحل", MessageBoxButtons.OK, MessageBoxIcon.Error);
                           OfferRollback();
                       }
-                  }
-
-                  public static string DiagnoseWebView(Exception ex)
-                  {
-                      try
-                      {
-                          string ver = null;
-                          foreach (var hive in new[] { @"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}", @"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" })
-                          {
-                              using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(hive))
-                              {
-                                  if (k != null) { var pv = k.GetValue("pv") as string; if (!string.IsNullOrEmpty(pv)) { ver = pv; break; } }
-                              }
-                          }
-                          string arch = Environment.Is64BitOperatingSystem ? "64" : "32";
-                          if (ver == null)
-                              return "البرنامج يحتاج «Microsoft Edge WebView2 Runtime» وهو غير مثبَّت على الجهاز.\n" +
-                                     "نزّله من: https://go.microsoft.com/fwlink/p/?LinkId=2124703\nثم شغّل البرنامج مرة أخرى.";
-                          if (ex != null && ex.Message.IndexOf("0x8007000B", StringComparison.OrdinalIgnoreCase) >= 0)
-                              return "النسخة المثبَّتة على الجهاز غير متوافقة مع نظام " + arch + "-بت.\n" +
-                                     "الويندوز عندك: " + arch + "-بت · WebView2: " + ver + "\n" +
-                                     "نزّل نسخة البرنامج المناسبة من صفحة التحميل، أو تواصل معنا وسنرسل لك النسخة المناسبة.";
-                          return "التفاصيل: " + (ex == null ? "" : ex.Message) + "\nويندوز " + arch + "-بت · WebView2: " + ver;
-                      }
-                      catch { return ex == null ? "" : ex.Message; }
                   }
 
                   private void OfferRollback()
                   {
                       string lastFile = Path.Combine(Program.DataDir, "backup", "last.txt");
                       if (!File.Exists(lastFile)) return;
-                      var r = MessageBox.Show("النسخة الجديدة لا تعمل بشكل صحيح. هل تريد الرجوع إلى النسخة السابقة؟",
+                      var r = MessageBox.Show("النسخة الجديدة مش شغالة صح. ترجع للنسخة اللي قبلها؟",
                           "برنامج المحل", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                       if (r == DialogResult.Yes) Program.Rollback();
                   }
@@ -542,7 +515,7 @@ jobs:
           AppVerName=برنامج المحل __VER__
           DefaultDirName={localappdata}\Shop
           DefaultGroupName=برنامج المحل
-          PrivilegesRequired=admin
+          PrivilegesRequired=lowest
           OutputDir=dist
           OutputBaseFilename=Shop-Setup-__VER__
           Compression=lzma2/max
@@ -550,13 +523,7 @@ jobs:
           WizardStyle=modern
           DisableProgramGroupPage=yes
           UninstallDisplayName=برنامج المحل
-          CloseApplications=yes
-          CloseApplicationsFilter=*.exe,*.dll
-          RestartApplications=no
-          SetupLogging=yes
-
-          [InstallDelete]
-          Type: files; Name: "{app}\*.dll"
+          CloseApplications=no
 
           [Files]
           Source: "build\out\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -626,15 +593,6 @@ jobs:
           Get-Process taskmgr -ErrorAction SilentlyContinue | Stop-Process -Force
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
 
-      - name: Portable zip
-        run: |
-          $p = "dist\Shop-Portable-$env:VER"
-          New-Item -ItemType Directory -Force -Path $p | Out-Null
-          Copy-Item build\out\* $p -Recurse -Force
-          Copy-Item build\app.html $p -Force
-          Compress-Archive -Path "$p\*" -DestinationPath "dist\Shop-Portable-$env:VER.zip" -Force
-          Get-ChildItem dist | Format-Table Name, Length | Out-String | Write-Host
-
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
@@ -643,6 +601,5 @@ jobs:
           body: "نسخة ويندوز — برنامج المحل (WebView2)."
           files: |
             dist/Shop-Setup-${{ env.VER }}.exe
-            dist/Shop-Portable-${{ env.VER }}.zip
             screenshot.png
             taskmgr.png
