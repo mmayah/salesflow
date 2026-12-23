@@ -462,6 +462,31 @@ main{max-width:none;margin:0;padding:8px}
 .awgmi .ic{display:grid;place-items:center;color:#2b6fb8;width:16px}
 .awgmi:hover{background:#b3a9e0}
 .awgmi.sub{padding-inline-start:26px;background:rgba(255,255,255,.25)}
+
+.awg-qc{white-space:nowrap}
+.awg-sn{color:#777;font-size:11px}
+.awg-x{background:transparent;border:0;color:#d21f1f;font-weight:700;cursor:pointer;font-size:13px;padding:0 4px}
+.awg-x:hover{background:#ffe9e9}
+.awg-printon{text-align:left;color:#1a8f3c;font-size:11.5px;font-weight:700;padding:2px 4px}
+.awg-finbar{display:flex;align-items:stretch;gap:6px;padding:2px 0 4px}
+.awg-totbox{flex:0 0 92px;display:grid;place-items:center;background:#fff;border:1px solid #c9c9c9;font-weight:700;font-size:14px;color:#111}
+.awg-finish{flex:1;background:#1a7a2e;color:#fff;border:0;border-radius:2px;padding:9px 0;font-size:15px;font-weight:700;font-family:inherit}
+.awg-finish:disabled{background:#9dbfa4;color:#eee}
+.awg-acts .awg-b.hold{color:#d98200;border-color:#e2b271;background:#fff}
+.awg-acts .awg-b.price{color:#1565c0;border-color:#9fc0e6;background:#fff}
+.awg-acts .awg-b.del{color:#c62828;border-color:#e6a3a3;background:#fff}
+.awg-acts .awg-b{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+
+.awg-updbtn{background:#1f6f3f;color:#fff;border:0;border-radius:2px;padding:4px 10px;font-size:12px;font-family:inherit;cursor:pointer;margin-inline-end:6px}
+.awg-updbtn:hover{background:#25834b}
+.upd-box{display:none;position:fixed;inset-inline-start:50%;top:90px;transform:translateX(-50%);z-index:200;
+  background:#fff;border:1px solid #b9b9c9;border-radius:4px;box-shadow:0 12px 34px rgba(0,0,0,.25);
+  min-width:340px;max-width:440px;padding:14px 16px;font-family:inherit;direction:rtl}
+.upd-t{font-weight:700;font-size:15px;margin-bottom:8px;color:#1b1b2b}
+.upd-b{font-size:13.5px;color:#333;line-height:1.7}
+.upd-a{display:flex;gap:8px;margin-top:12px;justify-content:flex-start}
+.upd-a .awg-b{flex:1;padding:7px 10px}
+.upd-a .upd-go{background:#1a7a2e;color:#fff;border-color:#1a7a2e}
 </style>
 </head>
 <body>
@@ -476,7 +501,7 @@ main{max-width:none;margin:0;padding:8px}
    ============================================================ */
 'use strict';
 
-var VERSION = '1.6.0';
+var VERSION = '1.6.1';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-21';
@@ -3196,9 +3221,11 @@ function topNavHTML(){
 }
 
 function headerHTML(){
+  var __updBtn = appHostExists() ? '<button class="awg-updbtn" data-act="appUpdate" title="تحديث البرنامج">&#8635; تحديث</button>' : '';
   var d = cur(), info = shopInfo();
   var name = info.name || d.name || 'المحل';
   return '<div class="awghdr">' +
+      __updBtn +
       '<button class="ic" data-act="go" data-route="settings" title="الإعدادات">' + icon('gear', 17) + '</button>' +
       '<span class="sp"></span>' +
       '<span class="u">' + esc(S.user ? S.user.username : '') + '</span>' +
@@ -3235,15 +3262,16 @@ function awgItemsHTML(){
   }).join('');
 }
 function awgCartHTML(){
-  if (!S.cart.length) return '<tr><td colspan="5" class="awg-empty">الفاتورة فاضية — اختَر صنف من القائمة</td></tr>';
+  if (!S.cart.length) return '<tr><td colspan="6" class="awg-empty">الفاتورة فاضية — اختَر صنف من القائمة</td></tr>';
   return S.cart.map(function(l, i){
     var a = awgState();
     return '<tr class="' + (a.sel === i ? 'sel' : '') + '" data-act="awgSel" data-i="' + i + '">' +
-      '<td class="c"><input class="awg-num" value="' + fmt(l.qty) + '" data-act="awgQty" data-i="' + i + '" inputmode="decimal"></td>' +
+      '<td class="c awg-qc"><input class="awg-num" value="' + fmt(l.qty) + '" data-act="awgQty" data-i="' + i + '" inputmode="decimal"><span class="awg-sn">.' + (i + 1) + '</span></td>' +
       '<td>' + esc(l.name) + '</td>' +
       '<td class="c">' + fmt(l.price) + '</td>' +
       '<td class="c"><b>' + fmt(n(l.qty) * n(l.price)) + '</b></td>' +
-      '<td class="c"><input class="awg-num" value="' + (n(l.disc) || '') + '" data-act="awgDisc" data-i="' + i + '" inputmode="decimal"></td></tr>';
+      '<td class="c"><input class="awg-num" value="' + (n(l.disc) || '') + '" data-act="awgDisc" data-i="' + i + '" inputmode="decimal"></td>' +
+      '<td class="c"><button class="awg-x" data-act="awgRowDel" data-i="' + i + '" title="حذف السطر">✕</button></td></tr>';
   }).join('');
 }
 function awgTotHTML(){
@@ -3276,18 +3304,22 @@ SCREENS.pos = function(){
         '<button class="' + (a.sort !== 'alpha' ? 'on' : '') + '" data-act="awgSort" data-k="sold">المعروض</button>' +
       '</div></div>';
   h += '<div class="awg-main">';
-  h += '<div class="awg-box awg-inv"><div class="awg-scroll"><table><thead><tr><th>عدد</th><th>صنف</th><th>سعر</th><th>إجمالي</th><th>خصم</th></tr></thead>' +
+  h += '<div class="awg-box awg-inv"><div class="awg-scroll"><table><thead><tr><th>عدد</th><th>صنف</th><th>سعر</th><th>جمال</th><th>خصم</th><th>حذف</th></tr></thead>' +
        '<tbody id="awg-cart">' + awgCartHTML() + '</tbody></table></div>' +
        '<div id="awg-tot">' + awgTotHTML() + '</div>' +
-       '<button class="awg-finish" data-act="posSave"' + (S.cart.length ? '' : ' disabled') + '>إتمام</button>' +
+       '<div class="awg-printon">الطباعة مفعلة</div>' +
+       '<div class="awg-finbar">' +
+         '<div class="awg-totbox" id="awg-totbox">' + fmt(cartTotals(S.cart, S.cartDiscount).total) + '</div>' +
+         '<button class="awg-finish" data-act="posSave"' + (S.cart.length ? '' : ' disabled') + '>إتمام</button>' +
+       '</div>' +
        '</div>';
   h += '<div class="awg-box awg-items"><table><thead><tr><th>سريال</th><th>اسم الصنف</th><th>السعر</th><th>العدد</th><th>الكود</th></tr></thead>' +
        '<tbody id="awg-items">' + awgItemsHTML() + '</tbody></table></div>';
   h += '</div>';
   h += '<div class="awg-acts">' +
-      '<button class="awg-b del" data-act="awgDelete"' + (S.cart.length ? '' : ' disabled') + '>حذف</button>' +
-      '<button class="awg-b reg" data-act="posSaveNoPrint"' + (S.cart.length ? '' : ' disabled') + '>تسجيل</button>' +
-      '<button class="awg-b hold" data-act="posHold"' + (S.cart.length ? '' : ' disabled') + '>تعليق</button>' +
+      '<button class="awg-b hold" data-act="posHold"' + (S.cart.length ? '' : ' disabled') + '>' + icon('up', 14) + ' تعليق</button>' +
+      '<button class="awg-b price" data-act="posPrice"' + (S.cart.length ? '' : ' disabled') + '>تسعير <b>$</b></button>' +
+      '<button class="awg-b del" data-act="awgDelete"' + (S.cart.length ? '' : ' disabled') + '>' + icon('x', 14) + ' حذف</button>' +
       '</div>';
   h += '<input type="range" class="awg-slider" id="awg-qty" min="1" max="99" value="1" data-act="awgSlider">';
   h += '</div>';
@@ -3324,6 +3356,16 @@ ACT.awgSort = function(d){ awgState().sort = d.k; render(); };
 ACT.awgEmp = function(d, el){ awgState().emp = el.value; };
 ACT.awgCust = function(d, el){ awgState().cust = el.value; S.cartCustomer = el.value; saveSoon(); };
 ACT.awgPay = function(d, el){ awgState().pay = el.value; };
+ACT.awgRowDel = function(d){
+  var i = parseInt(d.i, 10);
+  if (!S.cart[i]) return;
+  S.cart.splice(i, 1);
+  var a = awgState(); if (a.sel >= S.cart.length) a.sel = S.cart.length - 1;
+  var c = document.getElementById('awg-cart'); if (c) c.innerHTML = awgCartHTML();
+  var t = document.getElementById('awg-tot'); if (t) t.innerHTML = awgTotHTML();
+  var b = document.getElementById('awg-totbox'); if (b) b.textContent = fmt(cartTotals(S.cart, S.cartDiscount).total);
+};
+ACT.posPrice = function(){ toast('تسعير السطر — قيد التنفيذ', 'ok'); };
 ACT.awgSel = function(d){ awgState().sel = parseInt(d.i, 10); var c = document.getElementById('awg-cart'); if (c) c.innerHTML = awgCartHTML(); };
 ACT.awgQty = function(d, el){ var i = parseInt(d.i, 10); if (S.cart[i]){ S.cart[i].qty = n(el.value) || 0; var t = document.getElementById('awg-tot'); if (t) t.innerHTML = awgTotHTML(); var c = document.getElementById('awg-cart'); if (c) c.innerHTML = awgCartHTML(); } };
 ACT.awgDisc = function(d, el){ var i = parseInt(d.i, 10); if (S.cart[i]){ S.cart[i].disc = n(el.value) || 0; var t = document.getElementById('awg-tot'); if (t) t.innerHTML = awgTotHTML(); } };
@@ -3399,6 +3441,98 @@ SCREENS.posAfter = function(){
     if (S.cart[i]){ S.cart[i].qty = n(sl.value) || 1; var c = document.getElementById('awg-cart'); if (c) c.innerHTML = awgCartHTML(); var t = document.getElementById('awg-tot'); if (t) t.innerHTML = awgTotHTML(); }
   });
 };
+
+
+/* ---------- التحديث من جوه البرنامج ---------- */
+var UPDATE_API = 'https://api.github.com/repos/mmayah/salesflow/releases/latest';
+function appHostExists(){
+  try { return !!(window.chrome && window.chrome.webview && window.chrome.webview.hostObjects); } catch (e) { return false; }
+}
+function appHost(){
+  try {
+    if (window.chrome && window.chrome.webview && window.chrome.webview.hostObjects)
+      return window.chrome.webview.hostObjects.shopHost;
+  } catch (e) {}
+  return null;
+}
+function verNum(v){ return String(v || '').split('.').map(function(x){ return parseInt(x, 10) || 0; }); }
+function verCmp(a, b){
+  var A = verNum(a), B = verNum(b);
+  for (var i = 0; i < 3; i++){ if ((A[i]||0) !== (B[i]||0)) return (A[i]||0) > (B[i]||0) ? 1 : -1; }
+  return 0;
+}
+function updBox(html){
+  var el = document.getElementById('upd-box');
+  if (!el){
+    el = document.createElement('div');
+    el.id = 'upd-box';
+    el.className = 'upd-box';
+    document.body.appendChild(el);
+  }
+  el.innerHTML = html;
+  el.style.display = 'block';
+  return el;
+}
+function updHide(){ var el = document.getElementById('upd-box'); if (el) el.style.display = 'none'; }
+
+ACT.appUpdate = function(){
+  var h = appHost();
+  if (!h){ toast('التحديث من جوه البرنامج شغال في نسخة الويندوز', 'warn'); return; }
+  updBox('<div class="upd-t">تحديث البرنامج</div><div class="upd-b" id="upd-msg">بيسأل على آخر نسخة…</div>' +
+         '<div class="upd-a"><button class="awg-b" data-act="updClose">إغلاق</button></div>');
+  h.CheckUpdate(UPDATE_API).then(function(raw){
+    var rel;
+    try { rel = JSON.parse(raw); } catch (e) { document.getElementById('upd-msg').textContent = 'رد غير مفهوم من السيرفر'; return; }
+    if (rel.error){ document.getElementById('upd-msg').textContent = 'مش قادر أوصل للسيرفر: ' + rel.error; return; }
+    var latest = String(rel.tag_name || '').replace(/[^0-9.]/g, '');
+    var exe = (rel.assets || []).filter(function(a){ return /\.exe$/i.test(a.name); })[0];
+    if (!exe){ document.getElementById('upd-msg').textContent = 'مفيش ملف تثبيت في النسخة ' + latest; return; }
+    window.__upd = { ver: latest, url: exe.browser_download_url, name: exe.name, size: exe.size };
+    if (verCmp(latest, VERSION) <= 0){
+      document.getElementById('upd-msg').innerHTML = 'البرنامج محدّث — النسخة الحالية ' + VERSION;
+      return;
+    }
+    var mb = (exe.size / 1048576).toFixed(2);
+    document.getElementById('upd-msg').innerHTML = 'في نسخة جديدة <b>' + latest + '</b><br>الحجم: <b>' + mb + ' ميجا</b><br>النسخة الحالية: ' + VERSION;
+    document.getElementById('upd-box').insertAdjacentHTML('beforeend',
+      '<div class="upd-a"><button class="awg-b upd-go" data-act="updDownload">تنزيل التحديث</button>' +
+      '<button class="awg-b" data-act="updFile">تحديث من ملف (USB)</button></div>');
+  });
+};
+ACT.updClose = function(){ updHide(); };
+ACT.updFile = function(){
+  var h = appHost(); if (!h) return;
+  h.PickInstaller().then(function(p){
+    if (!p) return;
+    if (confirm('تثبيت التحديث من الملف:\n' + p + '\n\nالبرنامج هيتقفل ويثبت النسخة الجديدة، والبيانات مش هتتأثر.')) h.InstallUpdate(p);
+  });
+};
+ACT.updDownload = function(){
+  var h = appHost(), u = window.__upd; if (!h || !u) return;
+  document.getElementById('upd-msg').innerHTML = 'بنزّل… <b id="upd-pct">0%</b>';
+  var go = document.querySelector('.upd-go'); if (go) go.disabled = true;
+  h.Download(u.url, u.name, 'upd');
+};
+window.__updMsg = function(d){
+  var el = document.getElementById('upd-msg'); if (!el) return;
+  if (d.type === 'update:progress'){
+    var p = d.data.total ? Math.round(d.data.got * 100 / d.data.total) : 0;
+    el.innerHTML = 'بنزّل… <b>' + p + '%</b>';
+  } else if (d.type === 'update:done'){
+    el.innerHTML = 'التنزيل خلص (' + (d.data.size / 1048576).toFixed(2) + ' ميجا).<br>تثبته دلوقتي؟';
+    el.insertAdjacentHTML('afterend', '<div class="upd-a"><button class="awg-b upd-go" data-act="updInstall" data-path="' + esc(d.data.path) + '">تثبيت وإعادة تشغيل</button></div>');
+  } else if (d.type === 'update:error'){
+    el.textContent = 'التنزيل فشل: ' + d.data.message;
+  }
+};
+ACT.updInstall = function(d){
+  var h = appHost(); if (!h) return;
+  if (confirm('هيتقفل البرنامج، يتعمل نسخة احتياطية من النسخة الحالية، وبعدها يتثبت التحديث.\n\nنكمل؟')) h.InstallUpdate(d.path);
+};
+try {
+  if (window.chrome && window.chrome.webview)
+    window.chrome.webview.addEventListener('message', function(e){ if (window.__updMsg) window.__updMsg(e.data); });
+} catch (e) {}
 </script>
 <script>boot();</script>
 </body>
