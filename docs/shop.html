@@ -869,7 +869,7 @@ body.profit-open .awg{padding-inline-end:246px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.6';
+var VERSION = '2.1.7';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -1410,7 +1410,7 @@ function saveSale(opt){
 
     txPush('invs', { id: uid('invs'), invoice: inv, discount: s(tt.disc + tt.extra),
       invoice_date: date, total: s(tt.total), method: isCredit ? 'credit' : (['instapay','vodafone','card'].indexOf(opt.method) >= 0 ? opt.method : 'cash'),
-      user: currentUserName(), src: 'app' });
+      user: currentUserName(), src: 'app', ref: opt.ref || '', customer: opt.customer || '' });
 
     for (var i = 0; i < cart.length; i++){
       var l = cart[i];
@@ -1640,6 +1640,19 @@ function lossCheck(lines, extraDisc){
     if (lineNet < n(l.cost) * qty) bad.push({ name: l.name, net: round2(lineNet), cost: round2(n(l.cost) * qty) });
   });
   return { loss: p.cost > 0 && p.net < p.cost, profit: p, badLines: bad };
+}
+var PAY_LABEL = { cash: 'نقدي', credit: 'آجل', instapay: 'انستا باي', vodafone: 'فودافون كاش', card: 'شبكة' };
+/* تسجيل العميل تلقائيًا لو مش موجود (مقارنة بعد التطبيع) */
+function ensureCustomerRow(name, phone){
+  name = String(name || '').trim();
+  if (!name || name === 'عميل نقدي') return;
+  function norm(x){ return String(x || '').replace(/[\u0640\s]+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim().toLowerCase(); }
+  var cs = T('customers') || [], k = norm(name);
+  for (var i = 0; i < cs.length; i++){ if (norm(cs[i].name) === k) return; }
+  opWrite('عميل جديد', function(){
+    txPush('customers', { id: uid('customers'), name: name, phone: String(phone || '').trim() || 'لايوجد' });
+    return true;
+  }, 'addItem');
 }
 function shopInfo(){ var r = T('info'); return r[0] || {}; }
 /* اسم مكان placeholder قديم (بيانات تجريبية) لا يظهر في الواجهة */
@@ -2580,8 +2593,11 @@ function receiptHTML(invNo){
   h += '<div class="sep"></div>';
   h += '<div style="display:flex;justify-content:space-between;font-size:11.5px"><span>فاتورة: ' + esc(invNo) + '</span><span>' + fmtDate(date) + '</span></div>';
   h += '<div style="font-size:11.5px">العميل: ' + esc(cust) + '</div>';
+  var mth = String((head && head.method) || 'cash');
+  h += '<div style="font-size:11.5px">طريقة الدفع: ' + esc(PAY_LABEL[mth] || 'نقدي') +
+       (head && head.ref ? ' — مرجع: ' + esc(head.ref) : '') + '</div>';
   var who = (head && head.user) ? String(head.user) : currentUserName();
-  if (who) h += '<div style="font-size:11.5px">المستخدم: ' + esc(who) + '</div>';
+  if (who) h += '<div style="font-size:11.5px">الكاشير: ' + esc(who) + '</div>';
   h += '<div class="sep"></div>';
   h += '<table><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>' +
        '<thead><tr><th>الصنف</th><th>كمية</th><th>سعر</th><th>إجمالي</th></tr></thead><tbody>';
@@ -3156,6 +3172,13 @@ ACT.posClear = function(){
 
 function doSaveSale(print){
   if (!S.cart.length) return;
+  var __a = (typeof awgState === 'function') ? awgState() : {};
+  var __pay = (__a.pay === 'credit') ? 'credit' : 'cash';
+  var __cust = String(S.cartCustomer || '').trim();
+  if (__cust === 'عميل نقدي') __cust = '';
+  if (__pay === 'credit' && !__cust){
+    return toast('فاتورة آجل لازم يكون فيها اسم العميل أو رقم الموبايل', 'bad');
+  }
   var lc = lossCheck(S.cart, S.cartDiscount);
   if (lc.loss){
     return toast('ممنوع البيع بأقل من التكلفة — الصافي ' + fmt(lc.profit.net) + ' والتكلفة ' + fmt(lc.profit.cost) +
@@ -3180,7 +3203,9 @@ function doSaveSale(print){
   Array.prototype.forEach.call(document.querySelectorAll('[data-act="posSave"]'), function(b){
     b.disabled = true; b.setAttribute('data-label', b.textContent); b.textContent = 'جارٍ الحفظ…';
   });
-  var res = saveSale({ lines: S.cart, extraDiscount: S.cartDiscount, customer: S.cartCustomer || 'عميل نقدي', pay: 'cash', method: (awgState().method || 'cash') });
+  var __method = (__pay === 'credit') ? 'credit' : (__a.method || 'cash');
+  var res = saveSale({ lines: S.cart, extraDiscount: S.cartDiscount, customer: __cust || 'عميل نقدي',
+    phone: __a.custPhone || '', pay: __pay, method: __method, ref: __a.ref || '' });
   S._saving = false;
   if (!res){
     Array.prototype.forEach.call(document.querySelectorAll('[data-act="posSave"]'), function(b){
@@ -3188,9 +3213,11 @@ function doSaveSale(print){
     });
     return;
   }
+  if (__cust && __cust !== 'عميل نقدي' && typeof ensureCustomerRow === 'function') ensureCustomerRow(__cust, __a.custPhone || '');
   S.cart = []; S.cartDiscount = 0; S.cartCustomer = 'عميل نقدي';
+  if (typeof awgState === 'function'){ var __s = awgState(); __s.cust = ''; __s.custPhone = ''; __s.ref = ''; }
   render();
-  toast('تم حفظ الفاتورة ' + res.invoice, 'ok');
+  toast('تم حفظ الفاتورة ' + res.invoice + ' · ' + PAY_LABEL[__method], 'ok');
   if (print && printOn()) printHTML(receiptHTML(res.invoice));
 }
 ACT.posSave = function(){ doSaveSale(true); };
@@ -6761,13 +6788,17 @@ SCREENS.pos = function(){
   var h = profitPanelHTML() + '<div class="awg">';
   h += '<div class="awg-top">' +
       '<div class="awg-f"><label>المستخدم</label><input id="awg-user" value="' + esc(currentUserName()) + '" readonly title="اسم المستخدم الذي فتح البرنامج الآن — يُعدَّل من شاشة المستخدمين"></div>' +
-      '<div class="awg-f grow"><label>اسم العميل</label><input id="awg-cust" value="' + esc(a.cust || S.cartCustomer || '') + '" data-act="awgCust"></div>' +
+      '<div class="awg-f grow"><label>اسم العميل</label><input id="awg-cust" list="awg-cust-list" autocomplete="off" placeholder="اكتب اسم العميل أو الموبايل…" value="' + esc(a.cust || (S.cartCustomer && S.cartCustomer !== 'عميل نقدي' ? S.cartCustomer : '')) + '" data-act="awgCust"></div>' +
+      '<datalist id="awg-cust-list">' + (T('customers') || []).slice(0, 500).map(function(c){ return '<option value="' + esc(c.name) + '">' + esc(String(c.phone && c.phone !== 'لايوجد' ? c.phone : '')) + '</option>'; }).join('') + '</datalist>' +
       '<div class="awg-pay">' +
         '<label class="r"><input type="radio" name="awgpay" value="cash"' + ((a.pay !== 'credit' && (a.method || 'cash') === 'cash') ? ' checked' : '') + ' data-act="awgPay4"> نقدي</label>' +
         '<label class="r"><input type="radio" name="awgpay" value="credit"' + (a.pay === 'credit' ? ' checked' : '') + ' data-act="awgPay4"> آجل</label>' +
         '<label class="r"><input type="radio" name="awgpay" value="instapay"' + ((a.pay !== 'credit' && a.method === 'instapay') ? ' checked' : '') + ' data-act="awgPay4"> انستا باي</label>' +
         '<label class="r"><input type="radio" name="awgpay" value="vodafone"' + ((a.pay !== 'credit' && a.method === 'vodafone') ? ' checked' : '') + ' data-act="awgPay4"> فودافون كاش</label>' +
-      '</div></div>';
+      '</div>' +
+      ((a.pay !== 'credit' && (a.method === 'instapay' || a.method === 'vodafone'))
+        ? '<div class="awg-f"><label>رقم العملية/المرجع</label><input id="awg-ref" dir="ltr" placeholder="اختياري" value="' + esc(a.ref || '') + '" data-act="awgRef"></div>' : '') +
+      '</div>';
   h += '<div class="awg-srch">' +
       '<span class="lbl">شاشة البيع</span>' +
       '<input id="awg-q" placeholder="بحث بالكود أو الاسم أو السريال…" value="' + esc(a.q || '') + '" data-act="awgSearch" autocomplete="off">' +
@@ -7022,12 +7053,13 @@ ACT.awgSearch = function(d, el){ awgState().q = el.value; awgState().limit = 200
 ACT.awgSearchGo = function(){ var i = document.getElementById('awg-q'); if (i){ awgState().q = i.value; render(); } };
 ACT.awgSort = function(d){ awgState().sort = d.k; awgState().limit = 200; render(); };
 ACT.awgCust = function(d, el){ awgState().cust = el.value; S.cartCustomer = el.value; saveSoon(); };
+ACT.awgRef = function(d, el){ awgState().ref = el.value; saveSoon(); };
 ACT.awgPay = function(d, el){ awgState().pay = el.value; render(); };
 ACT.awgMethod = function(d, el){ awgState().method = el.value; };
 ACT.awgPay4 = function(d, el){
   var v = el.value, s = awgState();
-  if (v === 'credit'){ s.pay = 'credit'; s.method = 'credit'; }
-  else { s.pay = 'cash'; s.method = (v === 'cash' ? 'cash' : v); }
+  if (v === 'credit'){ s.pay = 'credit'; s.method = 'credit'; s.ref = ''; }
+  else { s.pay = 'cash'; s.method = (v === 'cash' ? 'cash' : v); if (v === 'cash') s.ref = ''; }
   render();
 };
 ACT.awgRowDel = function(d){
