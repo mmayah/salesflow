@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.269';
+const APP_VER='0.36.270';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -9856,7 +9856,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
    +(cl.length?'<div class=qcalled>🔔 تحت الكشف: <b>'+esc(pat(s,cl[0].patient)?pat(s,cl[0].patient).name:'')+'</b>'
      +(cl.length>1?' <small>+'+num(cl.length-1)+' آخرين</small>':'')
      +' <small dir=ltr>'+esc(apptNoRead(s,cl[0]))+'</small></div>':'')
-   +(w.length?'<div class=qwait>'+w.slice(0,6).map(a=>'<span class=qpill>#'+esc(apptNoRead(s,a))+' '+esc(pat(s,a.patient)?pat(s,a.patient).name:'')+'</span>').join('')+(w.length>6?'<span class=qpill>+'+(w.length-6)+'</span>':'')+'</div>':'<p class=hint>لا توجد حد في الانتظار</p>')
+   +(w.length?'<div class=qwait><span class=qpill>'+num(w.length)+' في الانتظار</span>'+(w.length>1?'<span class=qpill>+'+num(w.length-1)+' آخرين</span>':'')+'</div>':'')
    +'<button class="add sm" onclick="go(\'queue\')">افتح قائمة الانتظار</button></div>'}).join('')
   :'<p class=hint>لا توجد حجوزات اليوم. اضغط «حجز في عيادة».</p>';
  h+='</div>';
@@ -20390,7 +20390,9 @@ function recDashHTML(s,t){
  const paidT=r2(invT.reduce((a,v)=>a+invPaid(s,v),0));
  /* 0.36.253: إجمالي فواتير اليوم = invTotal لكل فواتير اليوم (مش عمود المدفوع) */
  const totalT=r2(invT.reduce((a,v)=>a+invTotal(v),0));
- const dueT=r2(invT.reduce((a,v)=>a+invDue(s,v),0));
+ /* 0.36.270: الباقي = الإجمالي − المدفوع على نفس الفواتير */
+ const dueT=r2(Math.max(0,totalT-paidT));
+ const dueCnt=invT.filter(v=>r2(invTotal(v)-invPaid(s,v))>0.001).length;
  /* 0.36.248: الكروت من apptStage — نفس مصدر صفوف جدول المواعيد تحت، ومعلنة مفاتيحها للفحص */
  let h='<div class=sec><h3>📊 مواعيد اليوم</h3><div class=cards style="display:flex;flex-wrap:wrap;gap:8px">'
   +'<div class="card" data-k="all" style="flex:1 1 96px;min-width:0"><small>إجمالي المواعيد</small><b>'+total+'</b></div>'
@@ -20400,7 +20402,7 @@ function recDashHTML(s,t){
   +'<div class="card" data-k="done" style="flex:1 1 96px;min-width:0"><small>تم الكشف</small><b>'+done+'</b></div>'
   +'<div class="card" style="flex:1 1 96px;min-width:0"><small>مرضى جدد اليوم</small><b>'+newP+'</b></div>'
   +'<div class="card" style="flex:1 1 96px;min-width:0"><small>ملفات ناقصة</small><b class="'+(missP?'over':'')+'">'+missP+'</b><small class=hint>تليفون ناقص</small></div>'
-  +'<div class="card" data-expr="receptionInvTotal" style="flex:1 1 96px;min-width:0"><small>إجمالي فواتير اليوم</small><b>'+num(totalT)+'</b><small class=hint>'+invT.length+' فاتورة · عليه باقي <b class="'+(dueT>0.001?'over':'')+'">'+num(dueT)+'</b></small></div>'
+  +'<div class="card" data-expr="receptionInvTotal" style="flex:1 1 96px;min-width:0"><small>إجمالي فواتير اليوم</small><b>'+num(totalT)+'</b><small class=hint>'+invT.length+' فاتورة · منها <b>'+dueCnt+'</b> عليها باقي <b class="'+(dueT>0.001?'over':'')+'">'+num(dueT)+'</b></small></div>'
   +'<div class="card" data-expr="receptionInvPaid" style="flex:1 1 96px;min-width:0"><small>المحصّل من فواتير اليوم</small><b>'+num(paidT)+'</b><small class=hint>مدفوع من الفواتير</small></div>'
   +'</div>';
  /* 0.36.269: كارت العيادة في رئيسية الاستقبال — اسم واحد + رقم واحد + «+N آخرين» */
@@ -20411,7 +20413,7 @@ function recDashHTML(s,t){
      +(_cl2.length?'<div class=qcalled>🔔 تحت الكشف: <b>'+esc(pat(s,_cl2[0].patient)?pat(s,_cl2[0].patient).name:'')+'</b>'
         +(_cl2.length>1?' <small>+'+num(_cl2.length-1)+' آخرين</small>':'')
         +' <small dir=ltr>'+esc(apptNoRead(s,_cl2[0]))+'</small></div>':'')
-     +(_w.length?'<div class=qwait>'+_w.slice(0,4).map(a=>'<span class=qpill>#'+esc(apptNoRead(s,a))+' '+esc(pat(s,a.patient)?pat(s,a.patient).name:'')+'</span>').join('')+'</div>':'')
+     +(_w.length?'<div class=qwait><span class=qpill>'+num(_w.length)+' في الانتظار</span></div>':'')
      +'</div>'}).join('')+'</div>'}
  h+='<h3 style="margin-top:12px">🎫 قائمة الانتظار بالترتيب</h3>';
  if(!q.length)h+='<p class=hint>لا يوجد حد في الانتظار الآن.</p>';
