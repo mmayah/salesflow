@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.289';
+const APP_VER='0.36.290';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -1381,7 +1381,7 @@ function VPermsPrint(){const us=usersStore().users.slice().sort((a,b)=>String(a.
  +PRINT.doc({title:'مصفوفة الصلاحيات',sub:'من يرى ماذا ويعمل ماذا',
    meta:['عدد المستخدمين : '+us.length,'التاريخ : '+fdate(TODAY())],
    body:PRINT.tbl(heads,rows),
-   note:'المستخدمون: '+us.map(u=>u.u+' ('+(u.role==='admin'?'مدير':(ROLES[u.role]?ROLES[u.role].label:'موظف'))+')').join(' — '),
+   note:'المستخدمون: '+us.map(u=>(u.name||u.u)+' ('+(u.role==='admin'?'مدير':(ROLES[u.role]?ROLES[u.role].label:'موظف'))+')').join(' — '),
    signs:['مدير المستشفى','مسؤول النظام']})
  +PRINT.bar('perms')}
 function VUsers(){const us=usersStore();
