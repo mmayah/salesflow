@@ -1,0 +1,497 @@
+name: build-shop-win
+
+on:
+  push:
+    paths:
+      - '.github/workflows/build-shop-win.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage app and host sources
+        run: |
+          New-Item -ItemType Directory -Force -Path build\host | Out-Null
+          Copy-Item docs/shop.html build\app.html
+          $m = Select-String -Path build\app.html -Pattern "var VERSION = '([0-9.]+)'"
+          $ver = $m.Matches.Groups[1].Value
+          "app version: $ver"
+          "VER=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>WinExe</OutputType>
+              <TargetFramework>net48</TargetFramework>
+              <AssemblyName>Shop</AssemblyName>
+              <RootNamespace>Shop</RootNamespace>
+              <LangVersion>7.3</LangVersion>
+              <Prefer32Bit>false</Prefer32Bit>
+              <Version>1.6.0</Version>
+              <Company>Selection</Company>
+              <Product>Shop</Product>
+              <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+            </PropertyGroup>
+            <ItemGroup>
+              <Reference Include="System.Windows.Forms" />
+              <Reference Include="System.Drawing" />
+              <Reference Include="System.Net.Http" />
+            </ItemGroup>
+            <ItemGroup>
+              <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+            </ItemGroup>
+          </Project>
+'@ | Set-Content build\host\Shop.csproj -Encoding UTF8
+          @'
+          using System;
+          using System.Collections.Generic;
+          using System.Diagnostics;
+          using System.IO;
+          using System.Net;
+          using System.Reflection;
+          using System.Runtime.InteropServices;
+          using System.Text;
+          using System.Threading;
+          using System.Threading.Tasks;
+          using System.Windows.Forms;
+
+          namespace Shop
+          {
+              [ComVisible(true)]
+              [ClassInterface(ClassInterfaceType.AutoDual)]
+              public class HostBridge
+              {
+                  public string GetVersion()
+                  {
+                      return Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+                  }
+
+                  public string GetDataDir() { return Program.DataDir; }
+                  public string GetInstallDir() { return Program.InstallDir; }
+
+                  public string CheckUpdate(string url)
+                  {
+                      try
+                      {
+                          using (var wc = new WebClient())
+                          {
+                              wc.Encoding = Encoding.UTF8;
+                              wc.Headers.Add("User-Agent", "Shop-Updater");
+                              wc.Headers.Add("Cache-Control", "no-cache");
+                              return wc.DownloadString(url);
+                          }
+                      }
+                      catch (Exception ex)
+                      {
+                          return "{\"error\":\"" + Program.JsSafe(ex.Message) + "\"}";
+                      }
+                  }
+
+                  public void Download(string url, string fileName, string tag)
+                  {
+                      Task.Run(delegate
+                      {
+                          try
+                          {
+                              string dir = Path.Combine(Program.DataDir, "updates");
+                              Directory.CreateDirectory(dir);
+                              string path = Path.Combine(dir, fileName);
+                              using (var wc = new WebClient())
+                              {
+                                  wc.Headers.Add("User-Agent", "Shop-Updater");
+                                  var done = new ManualResetEvent(false);
+                                  string err = null;
+                                  wc.DownloadProgressChanged += delegate(object s, DownloadProgressChangedEventArgs e)
+                                  {
+                                      Program.Post("update:progress", "{\"tag\":\"" + Program.JsSafe(tag) + "\",\"got\":" + e.BytesReceived + ",\"total\":" + e.TotalBytesToReceive + "}");
+                                  };
+                                  wc.DownloadFileCompleted += delegate(object s, System.ComponentModel.AsyncCompletedEventArgs e)
+                                  {
+                                      if (e.Error != null) err = e.Error.Message;
+                                      done.Set();
+                                  };
+                                  wc.DownloadFileAsync(new Uri(url), path);
+                                  done.WaitOne(TimeSpan.FromMinutes(30));
+                                  if (err != null)
+                                  {
+                                      Program.Post("update:error", "{\"tag\":\"" + Program.JsSafe(tag) + "\",\"message\":\"" + Program.JsSafe(err) + "\"}");
+                                      return;
+                                  }
+                              }
+                              Program.Post("update:done", "{\"tag\":\"" + Program.JsSafe(tag) + "\",\"path\":\"" + Program.JsSafe(path) + "\",\"size\":" + new FileInfo(path).Length + "}");
+                          }
+                          catch (Exception ex)
+                          {
+                              Program.Post("update:error", "{\"tag\":\"" + Program.JsSafe(tag) + "\",\"message\":\"" + Program.JsSafe(ex.Message) + "\"}");
+                          }
+                      });
+                  }
+
+                  public void InstallUpdate(string path)
+                  {
+                      try
+                      {
+                          Program.BackupCurrent();
+                          Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, Arguments = "/SILENT /NORESTART /SUPPRESSMSGBOXES" });
+                          Application.Exit();
+                      }
+                      catch (Exception ex)
+                      {
+                          MessageBox.Show("تعذر تشغيل ملف التحديث:\n" + ex.Message, "تحديث البرنامج", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                      }
+                  }
+
+                  public void OpenFolder(string path)
+                  {
+                      try { Process.Start("explorer.exe", "\"" + path + "\""); } catch { }
+                  }
+
+                  public void RollbackNow()
+                  {
+                      Program.Rollback();
+                  }
+
+                  public string ListBackups()
+                  {
+                      var sb = new StringBuilder("[");
+                      try
+                      {
+                          string dir = Path.Combine(Program.DataDir, "backup");
+                          if (Directory.Exists(dir))
+                          {
+                              bool first = true;
+                              foreach (var d in Directory.GetDirectories(dir))
+                              {
+                                  if (!first) sb.Append(",");
+                                  first = false;
+                                  sb.Append("{\"name\":\"" + Program.JsSafe(Path.GetFileName(d)) + "\"}");
+                              }
+                          }
+                      }
+                      catch { }
+                      sb.Append("]");
+                      return sb.ToString();
+                  }
+              }
+
+              static class Program
+              {
+                  public static string InstallDir;
+                  public static string DataDir;
+                  public static Form MainFormRef;
+
+                  [STAThread]
+                  static void Main()
+                  {
+                      Application.EnableVisualStyles();
+                      Application.SetCompatibleTextRenderingDefault(false);
+                      InstallDir = Path.GetDirectoryName(Application.ExecutablePath);
+                      DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Shop", "data");
+                      Directory.CreateDirectory(DataDir);
+                      Application.Run(new MainForm());
+                  }
+
+                  public static string JsSafe(string s)
+                  {
+                      if (s == null) return "";
+                      return s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", " ").Replace("\n", " ");
+                  }
+
+                  public static void Post(string type, string json)
+                  {
+                      var f = MainFormRef as MainForm;
+                      if (f != null) f.PostJson(type, json);
+                  }
+
+                  public static void BackupCurrent()
+                  {
+                      try
+                      {
+                          string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                          string dst = Path.Combine(DataDir, "backup", stamp);
+                          Directory.CreateDirectory(dst);
+                          foreach (var f in Directory.GetFiles(InstallDir))
+                          {
+                              string ext = Path.GetExtension(f).ToLowerInvariant();
+                              if (ext == ".exe" || ext == ".dll" || ext == ".html" || ext == ".json" || ext == ".ico")
+                                  File.Copy(f, Path.Combine(dst, Path.GetFileName(f)), true);
+                          }
+                          File.WriteAllText(Path.Combine(DataDir, "backup", "last.txt"), dst);
+                      }
+                      catch { }
+                  }
+
+                  public static void Rollback()
+                  {
+                      try
+                      {
+                          string lastFile = Path.Combine(DataDir, "backup", "last.txt");
+                          if (!File.Exists(lastFile))
+                          {
+                              MessageBox.Show("مفيش نسخة سابقة محفوظة.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                              return;
+                          }
+                          string src = File.ReadAllText(lastFile).Trim();
+                          if (!Directory.Exists(src))
+                          {
+                              MessageBox.Show("مجلد النسخة السابقة مش موجود.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                              return;
+                          }
+                          foreach (var f in Directory.GetFiles(src))
+                              File.Copy(f, Path.Combine(InstallDir, Path.GetFileName(f)), true);
+                          MessageBox.Show("تم الرجوع للنسخة السابقة. البرنامج هيتقفل — افتحه تاني.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                          Application.Exit();
+                      }
+                      catch (Exception ex)
+                      {
+                          MessageBox.Show("الرجوع فشل: " + ex.Message, "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                      }
+                  }
+              }
+          }
+'@ | Set-Content build\host\Program.cs -Encoding UTF8
+          @'
+          using System;
+          using System.Drawing;
+          using System.IO;
+          using System.Windows.Forms;
+          using Microsoft.Web.WebView2.Core;
+          using Microsoft.Web.WebView2.WinForms;
+
+          namespace Shop
+          {
+              public class MainForm : Form
+              {
+                  private WebView2 web;
+                  private Timer health;
+                  private bool loaded;
+                  private HostBridge bridge = new HostBridge();
+
+                  public MainForm()
+                  {
+                      Text = ReadAppName();
+                      StartPosition = FormStartPosition.CenterScreen;
+                      WindowState = FormWindowState.Maximized;
+                      BackColor = Color.FromArgb(238, 240, 244);
+                      MinimumSize = new Size(1024, 700);
+                      try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+
+                      web = new WebView2();
+                      web.Dock = DockStyle.Fill;
+                      Controls.Add(web);
+                      Program.MainFormRef = this;
+
+                      Load += async delegate { await StartAsync(); };
+                  }
+
+                  private string ReadAppName()
+                  {
+                      try
+                      {
+                          string cfg = Path.Combine(Program.InstallDir, "config.json");
+                          if (File.Exists(cfg))
+                          {
+                              string t = File.ReadAllText(cfg);
+                              int i = t.IndexOf("\"name\"");
+                              if (i >= 0)
+                              {
+                                  int c = t.IndexOf(':', i);
+                                  int q1 = t.IndexOf('"', c + 1);
+                                  int q2 = t.IndexOf('"', q1 + 1);
+                                  if (q1 > 0 && q2 > q1) return t.Substring(q1 + 1, q2 - q1 - 1);
+                              }
+                          }
+                      }
+                      catch { }
+                      return "برنامج المحل";
+                  }
+
+                  private async System.Threading.Tasks.Task StartAsync()
+                  {
+                      try
+                      {
+                          var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "webview"));
+                          await web.EnsureCoreWebView2Async(env);
+                          var core = web.CoreWebView2;
+                          core.Settings.AreDevToolsEnabled = false;
+                          core.Settings.IsStatusBarEnabled = false;
+                          core.Settings.AreDefaultContextMenusEnabled = false;
+                          core.SetVirtualHostNameToFolderMapping("shop.local", Program.InstallDir, CoreWebView2HostResourceAccessKind.Allow);
+                          core.AddHostObjectToScript("shopHost", bridge);
+                          core.WebMessageReceived += OnMessage;
+                          core.NavigationCompleted += delegate(object s, CoreWebView2NavigationCompletedEventArgs e)
+                          {
+                              if (e.IsSuccess) { loaded = true; }
+                          };
+                          core.Navigate("https://shop.local/app.html");
+
+                          health = new Timer();
+                          health.Interval = 25000;
+                          health.Tick += delegate
+                          {
+                              health.Stop();
+                              if (!loaded) OfferRollback();
+                          };
+                          health.Start();
+                      }
+                      catch (Exception ex)
+                      {
+                          MessageBox.Show("مش قادر أفتح شاشة البرنامج.\n\n" + ex.Message +
+                              "\n\nلو المشكلة متكررة، ممكن ترجع للنسخة السابقة من زر «رجوع».",
+                              "برنامج المحل", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                          OfferRollback();
+                      }
+                  }
+
+                  private void OfferRollback()
+                  {
+                      string lastFile = Path.Combine(Program.DataDir, "backup", "last.txt");
+                      if (!File.Exists(lastFile)) return;
+                      var r = MessageBox.Show("النسخة الجديدة مش شغالة صح. ترجع للنسخة اللي قبلها؟",
+                          "برنامج المحل", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                      if (r == DialogResult.Yes) Program.Rollback();
+                  }
+
+                  private void OnMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+                  {
+                      try
+                      {
+                          string raw = e.WebMessageAsJson;
+                          if (raw == null) return;
+                          if (raw.IndexOf("\"update:install\"", StringComparison.Ordinal) >= 0) return;
+                          if (raw.IndexOf("\"app:ready\"", StringComparison.Ordinal) >= 0)
+                          {
+                              loaded = true;
+                              if (health != null) health.Stop();
+                          }
+                      }
+                      catch { }
+                  }
+
+                  public void PostJson(string type, string json)
+                  {
+                      try
+                      {
+                          if (web != null && web.CoreWebView2 != null)
+                              web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"" + Program.JsSafe(type) + "\",\"data\":" + json + "}");
+                      }
+                      catch { }
+                  }
+              }
+          }
+'@ | Set-Content build\host\MainForm.cs -Encoding UTF8
+          Get-ChildItem build\host | Format-Table Name, Length | Out-String | Write-Host
+
+      - name: WebView2 runtime present
+        run: |
+          $keys = @(
+            'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}',
+            'HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          )
+          $found = $false
+          foreach ($k in $keys) { if (Test-Path $k) { $found = $true; "runtime: " + (Get-ItemProperty $k).pv } }
+          if (-not $found) { "WebView2 runtime NOT found on runner" } else { "WebView2 runtime found" }
+
+      - name: Build host exe
+        run: |
+          dotnet build build\host\Shop.csproj -c Release -o build\out
+          if ($LASTEXITCODE -ne 0) { throw "host build failed" }
+          Get-ChildItem build\out -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize | Out-String | Write-Host
+
+      - name: Build installer
+        run: |
+          $iss = @"
+  [Setup]
+  AppName=برنامج المحل
+  AppPublisher=Selection
+  AppVersion={VER}
+  AppVerName=برنامج المحل {VER}
+  DefaultDirName={localappdata}\Shop
+  DefaultGroupName=برنامج المحل
+  PrivilegesRequired=lowest
+  OutputDir=dist
+  OutputBaseFilename=Shop-Setup-{VER}
+  Compression=lzma2/max
+  SolidCompression=yes
+  WizardStyle=modern
+  DisableProgramGroupPage=yes
+  UninstallDisplayName=برنامج المحل
+  CloseApplications=no
+  AppMutex=ShopOfflineAppMutex
+
+  [Files]
+  Source: "build\out\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+  Source: "build\app.html"; DestDir: "{app}"; Flags: ignoreversion
+
+  [Icons]
+  Name: "{userdesktop}\برنامج المحل"; Filename: "{app}\Shop.exe"; WorkingDir: "{app}"
+  Name: "{group}\برنامج المحل"; Filename: "{app}\Shop.exe"; WorkingDir: "{app}"
+
+  [Run]
+  Filename: "{app}\Shop.exe"; Description: "تشغيل برنامج المحل"; Flags: nowait postinstall skipifsilent
+"@
+          [System.IO.File]::WriteAllText("$PWD\installer.iss", $iss, (New-Object System.Text.UTF8Encoding($true)))
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "iscc failed" }
+          Get-ChildItem dist | Format-Table Name, Length | Out-String | Write-Host
+
+      - name: Install, launch, screenshot
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $setup = Get-ChildItem dist\Shop-Setup-*.exe | Select-Object -First 1
+          "installer bytes: " + $setup.Length
+          Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          Start-Sleep -Seconds 3
+          "installed exe: " + (Test-Path "$env:LOCALAPPDATA\Shop\Shop.exe")
+          "installed app.html: " + (Test-Path "$env:LOCALAPPDATA\Shop\app.html")
+          Get-ChildItem "$env:LOCALAPPDATA\Shop" | Format-Table Name, Length | Out-String | Write-Host
+          $p = Start-Process -FilePath "$env:LOCALAPPDATA\Shop\Shop.exe" -PassThru
+          Start-Sleep -Seconds 25
+          $alive = -not $p.HasExited
+          "shop process alive: $alive"
+          "shop process name: " + $p.ProcessName
+          $wv = Get-Process msedgewebview2 -ErrorAction SilentlyContinue
+          "webview2 child processes: " + ($wv | Measure-Object).Count
+          "webview data dir: " + (Test-Path "$env:LOCALAPPDATA\Shop\data\webview")
+          $cs = @(
+            'using System;',
+            'using System.Runtime.InteropServices;',
+            'public class Win {',
+            '  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);',
+            '  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);',
+            '}'
+          ) -join "`n"
+          Add-Type -TypeDefinition $cs
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          if (-not $p.HasExited -and $p.MainWindowHandle -ne 0) {
+            "window title: " + $p.MainWindowTitle
+            [Win]::ShowWindow($p.MainWindowHandle, 3) | Out-Null
+            [Win]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
+            Start-Sleep -Seconds 5
+          } else {
+            "no main window (exited or hidden)"
+          }
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\screenshot.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: shop-v${{ env.VER }}
+          name: برنامج المحل ${{ env.VER }}
+          body: "نسخة ويندوز — برنامج المحل (WebView2)."
+          files: |
+            dist/Shop-Setup-${{ env.VER }}.exe
+            screenshot.png
