@@ -96,6 +96,20 @@ const EXPR = {
     const expCash = (st.expenses || []).filter((e) => day(e.date) && String(e.kind || '') !== 'shield').reduce((a, e) => a + (+e.amt || 0), 0);
     return pays + invPaid + comp + pp - refs - expCash;
   },
+  /* 0.36.255: إجمالي مدينون المرضى = مستحق + الجزء غير المغطى بأرصدة دائنة (نفس معادلة الشاشة) */
+  patArGross: (st) => {
+    const invDueOf = (v) => Math.max(0, (v.items || []).reduce((a, i) => a + (+i.price || 0) * (+i.qty || 1), 0) - (+v.disc || 0) + (+v.vat || 0) - (+v.paid || 0));
+    const dues = (st.patients || []).reduce((x, p) => x + (st.invoices || []).filter((v) => +v.patient === +p.id && !v.canceled && !v.deleted).reduce((t, v) => t + invDueOf(v), 0), 0);
+    let copen = 0;
+    (st.patients || []).forEach((p) => {
+      const due = (st.invoices || []).filter((v) => +v.patient === +p.id && !v.canceled && !v.deleted).reduce((t, v) => t + invDueOf(v), 0);
+      const b = (st.pays || []).filter((x) => +x.patient === +p.id).reduce((t, x) => t + (+x.amt || 0), 0)
+        + (st.invoices || []).filter((v) => +v.patient === +p.id).reduce((t, v) => t + (+v.paid || 0), 0)
+        - (st.prepays || []).filter((x) => +x.patient === +p.id && !x.canceled).reduce((t, x) => t + (+x.amt || 0), 0);
+      if (b >= 0 && due > b + 0.001) copen += due - b;
+    });
+    return dues + copen;
+  },
   /* دفعات بتنتهي خلال 90 يوم أو منتهية بالفعل */
   stockExpSoon: (st, today) => {
     const lim = new Date(today + 'T12:00:00'); lim.setDate(lim.getDate() + 90);

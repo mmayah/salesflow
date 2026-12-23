@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.254';
+const APP_VER='0.36.255';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2927,7 +2927,7 @@ function VOrders(){const s=store(),_role=((curUser()||{}).role||'');
    const quick=(!(_canDo)&&!isAdmin())?'':(_stg==='requested'?'<button class="add sm" onclick="orderDone('+o.id+')">تم</button> ':'')
     +(_stg==='resulted'?'<button class="add sm" onclick="orderClose('+o.id+')">إغلاق</button> ':'')
     +((_stg!=='closed'&&_stg!=='canceled')?'<button class="add sm grey" onclick="orderCancel('+o.id+')">إلغاء</button> ':'');
-   return '<tr data-rk="'+ordStgKey(o)+'"><td>'+esc(o.no)+(o.prio==='urgent'?' <b style="color:#B42318">عاجل</b>':'')+'</td><td>'+fdate(o.date)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td>'
+   return '<tr data-rk="'+ordStgKey(o)+' all"><td>'+esc(o.no)+(o.prio==='urgent'?' <b style="color:#B42318">عاجل</b>':'')+'</td><td>'+fdate(o.date)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td>'
    +'<td>'+ordKindTxt(o.kind)+'</td><td><small>'+esc(ordItems(o))+'</small></td><td>'+ordStatusTxt(o)+(o.invoiced?' · فاتورة':'')+'</td>'
    +'<td>'+quick+'<button class="add sm grey" onclick="go(\'order-'+o.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
   :'<p class=hint>لا توجد طلبات في هذا الفلتر.</p>';
@@ -12878,8 +12878,8 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
    +(expCreditM?'<small class=hint>+ مشتريات آجلة '+num(expCreditM)+'</small>':'')+'</div>'
   +'<div class=card><small>صافي '+mname(m)+' (نقدي)</small><b>'+num(collM-expM)+'</b><small class=hint>تحصيل ناقص مصروف — غير صافي الحسابات (استحقاق)</small></div>'
   +'<div class=card><small>مستحق على المرضى (أرصدة مدينة)</small><b>'+num(dues)+'</b></div>'
-  +'<div class=card><small>أرصدة دائنة للمرضى (لهم)</small><b>'+num(patCreditOpen(s))+'</b><small class=hint>مرتجعات/دفعات مقدمة مخصومة من أرصدتهم</small></div>'
-  +'<div class=card><small>مدينون المرضى (الصافي = الدفتر)</small><b>'+num(r2(dues+patCreditOpen(s)))+'</b></div></div>';
+  +'<div class=card><small>مستحق غير مغطى بأرصدة دائنة</small><b>'+num(patCreditOpen(s))+'</b><small class=hint>مرضى رصيدهم أقل من فواتيرهم — يُضاف للمستحق</small></div>'
+  +'<div class="card" data-expr="patArGross"><small>إجمالي مدينون المرضى</small><b>'+num(r2(dues+patCreditOpen(s)))+'</b><small class=hint>= مستحق '+num(dues)+' + غير مغطى '+num(patCreditOpen(s))+'</small></div></div>';
  h+='<p class=hint style="margin:6px 0">التحصيل النقدي '+num(collM)+' ج — منها دفعات مقدمة '+num(r2((s.prepays||[]).filter(p=>!p.canceled&&inM(p.date)&&String(p.method||'cash')!=='bank').reduce((t,p)=>t+(+p.amt||0),0)))+' ج (ليست سندات تحصيل).</p>';
  /* 0.36.157: معادلة كل رقم مكتوبة — لا يوجد فرق غامض */
  const _invDueAll=r2((s.invoices||[]).filter(v=>!v.canceled&&!v.deleted).reduce((x,v)=>x+Math.max(0,invDue(s,v)),0));
@@ -12915,11 +12915,13 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
   +'<tr><td>= <b>مستحق على المرضى</b> (مجموع الأرصدة الموجبة)</td><td><b>'+num(dues)+'</b></td></tr>'
   +'<tr><td>أرصدة دائنة للمرضى (دفعات مقدمة/مرتجعات غير مستخدمة — له)</td><td>'+num(Math.abs(_credits))+'</td></tr>'
   +'<tr><td>خدمات على الحساب (غير مفوترة)</td><td>'+num(unbilledOf(s))+'</td></tr>'
-  +'<tr><td>= صافي مركز المرضى (مستحق − أرصدة دائنة)</td><td><b>'+num(r2(dues+_credits))+'</b></td></tr>'
+  +'<tr><td>= صافي أرصدة المرضى (مستحق − أرصدة دائنة)</td><td><b>'+num(r2(dues+_credits))+'</b></td></tr>'
+  +'<tr><td>+ مستحق غير مغطى بأرصدة دائنة</td><td>'+num(patCreditOpen(s))+'</td></tr>'
+  +'<tr><td>= <b>إجمالي مدينون المرضى</b> (نفس كارت فوق)</td><td><b>'+num(r2(dues+patCreditOpen(s)))+'</b></td></tr>'
   +'</table>'
   +_collTbl
   +_crTbl
-  +'<p class=hint>الأرصدة الدائنة لا تتخصم من مريض مرة أخرى — لذلك صافي المركز أقل من المستحق.</p></div>';
+  +'<p class=hint>الأرصدة الدائنة لا تُخصم من مريض مرتين: صافي الأرصدة = المستحق − الأرصدة الدائنة، وبعدها يُضاف الجزء غير المغطى من مرضى رصيدهم أقل من فواتيرهم للوصول لإجمالي مدينون المرضى.</p></div>';
  h+='<div class=quick><button class="add qbtn2" onclick="go(\'rep-month\')">📅 تقرير الشهر</button>'
   +'<button class="add qbtn2 grey" onclick="go(\'rep-exp\')">📂 مصروفات حسب البند</button>'
   +'<button class="add qbtn2 grey" onclick="go(\'rep-pay\')">💰 تقرير المرتبات</button>'
@@ -15764,7 +15766,8 @@ function VLab(sec){const s=store();
  let h='<div class=mtop><h3>'+(fixed==='rad'?ICO.lab+' الأشعة':fixed==='lab'?ICO.lab+' المعمل':ICO.lab+' المعمل والأشعة')+'</h3>'
   +(canAct('orderAdd')?'<button class=add onclick="PK.ord.pid=0;go(\''+(fixed||'order')+'-new\')">➕ '+(fixed==='rad'?'طلب أشعة جديد':fixed==='lab'?'طلب تحاليل جديد':'طلب جديد')+'</button>':'')+'</div>';
  const _R=(fixed==='rad');
- h+='<div class=cards><div class=card data-k="requested"><small>مطلوب</small><b>'+cnt('requested')+'</b></div>'
+ h+='<div class=cards><div class=card data-k="all"><small>إجمالي المعروض</small><b>'+L.length+'</b><small class=hint>حسب الفلتر</small></div>'
+  +'<div class=card data-k="requested"><small>مطلوب</small><b>'+cnt('requested')+'</b></div>'
   +'<div class=card data-k="partial"><small>جاري التنفيذ</small><b>'+cnt('partial')+'</b></div>'
   +'<div class=card data-k="collected"><small>'+(_R?'تم التصوير':'تم السحب')+'</small><b>'+cnt('collected')+'</b></div>'
   +'<div class=card data-k="resulted"><small>'+(_R?'تقارير مسجّلة':'نتايج مسجّلة')+'</small><b>'+cnt('resulted')+'</b></div>'
@@ -15794,7 +15797,7 @@ function VLab(sec){const s=store();
  h+=fltBar(_lq,'بحث بالاسم أو رقم الملف أو رقم الطلب');
  h+='<div class=sec><table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المريض</th><th>النوع</th><th>الفحوصات</th><th>الحالة</th><th></th></tr>'
   +(L.length?L.slice(0,listLim('lab')).map(o=>{const p=pat(s,o.patient);
-   return '<tr data-rk="'+ordStgKey(o)+'"><td>'+esc(o.no||o.id)+'</td><td>'+fdate(o.date)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td>'
+   return '<tr data-rk="'+ordStgKey(o)+' all"><td>'+esc(o.no||o.id)+'</td><td>'+fdate(o.date)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td>'
    +'<td>'+ordKindTxt2(o.kind)+'</td><td><small>'+esc(ordItemsTxt(o))+'</small></td>'
    +'<td>'+esc(ordStTxt(o,(o.kind||'lab'))) +'</td><td><button class="add sm" onclick="go(\'order-'+o.id+'\')">فتح</button></td></tr>'}).join('')
    :'<tr><td colspan=7><small class=hint>لا توجد طلبات في الفلتر هذا.</small></td></tr>')

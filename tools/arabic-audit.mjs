@@ -64,7 +64,9 @@ const ALLOW_EN = ['IP', 'A4', 'PDF', 'Excel', 'Word', 'WhatsApp', 'USB', 'LAN', 
   'Enter', 'Esc', 'Ctrl', 'Shift', 'cdata', 'File', 'Save', 'As',
   /* أسماء دخول (بيانات مستخدمين مش نص واجهة) */
   'admin', 'cashier', 'doctor', 'finance', 'lab', 'nurse', 'pharmacy', 'radiology',
-  'reception', 'reception1', 'reception2', 'manager', 'hr', 'maint', 'claims', 'quality'];
+  'reception', 'reception1', 'reception2', 'manager', 'hr', 'maint', 'claims', 'quality',
+  /* أسماء أدوية/أصناف تجريبية — أسماء أعلام مش نص واجهة */
+  'paracetamol', 'Panadol', 'Augmentin', 'Cataflam', 'Concor', 'Glucophage'];
 
 const TOKENS = Object.keys(MAP).sort((a, b) => b.length - a.length);
 const SPELLS = Object.keys(SPELL).sort((a, b) => b.length - a.length);
