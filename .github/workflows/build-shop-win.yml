@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/build-shop-win.yml'
+      - 'docs/shop.html'
   workflow_dispatch:
 
 permissions:
