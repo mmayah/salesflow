@@ -77,6 +77,7 @@ const doFix = args.has('--fix');
 const asJson = args.has('--json');
 const RENDER = args.has('--render');
 const ROLE = (() => { const i = process.argv.indexOf('--role'); return i > 0 ? process.argv[i + 1] : ''; })();
+const ROUTES_ONLY = (() => { const a = process.argv.find((x) => x.startsWith('--routes=')); return a ? a.split('=')[1].split(',') : null; })();
 
 function scan(file) {
   const abs = path.join(ROOT, file);
@@ -146,12 +147,20 @@ async function renderScan() {
       await app.seed(USERS[role] || role);
       await app.nav('today');
       await sleep(1200);
-      const walk = role === 'admin' ? list : list.filter((r) => ['today', 'orders', 'rad', 'lab', 'patients', 'queue', 'invoices', 'pharmacy', 'stock', 'nursing', 'inpatient', 'accounts', 'reception', 'reports', 'board', 'ct', 'shield'].includes(r));
+      let walk = role === 'admin' ? list : list.filter((r) => ['today', 'orders', 'rad', 'lab', 'patients', 'queue', 'invoices', 'pharmacy', 'stock', 'nursing', 'inpatient', 'accounts', 'reception', 'reports', 'board', 'ct', 'shield'].includes(r));
+      if (ROUTES_ONLY) walk = walk.filter((r) => ROUTES_ONLY.includes(r));
       for (const r of walk) {
         await app.hash(r);
         await sleep(r === 'today' || r === 'ct' ? 700 : 300);
         let txt = '';
-        try { txt = await app.ev("(function(){const a=document.querySelector('#app')||document.body;return a.innerText||''})()"); } catch (e) { continue; }
+        /* 0.36.253: مش النص الظاهر بس — كمان placeholder/title/aria-label/alt،
+           وكل عنصر نصي صغير (hint/desc/small) حتى لو مش باين في innerText */
+        try {
+          txt = await app.ev("(function(){const a=document.querySelector('#app')||document.body;let t=a.innerText||'';"
+            + "const at=[...document.querySelectorAll('[placeholder],[title],[aria-label],[alt]')].map(e=>[e.getAttribute('placeholder'),e.getAttribute('title'),e.getAttribute('aria-label'),e.getAttribute('alt')].filter(Boolean).join(' ')).join(' ');"
+            + "const sm=[...document.querySelectorAll('small,.hint,.desc,.sub,.muted,[data-l]')].map(e=>e.textContent||'').join(' ');"
+            + "return t+' '+at+' '+sm})()");
+        } catch (e) { continue; }
         if (!txt) continue;
         /* صفحة «الصفحة غير موجودة» بتطبع اسم المسار الوهمي — ده مش نص واجهة */
         if (txt.indexOf('الصفحة غير موجودة') >= 0) continue;
@@ -180,6 +189,7 @@ async function renderScan() {
           if (/^[A-Za-z]\d+$/.test(w)) continue;               /* أكواد مختصرة */
           if (/^[A-Z0-9-]+$/.test(w)) continue;                 /* اختصارات/أكواد: CSSD · CBC · ADMIN-PC */
           if (/\d/.test(w)) continue;                           /* أي كلمة فيها رقم = كود مش نص */
+          if (/^x+$/i.test(w) || /x{3,}/i.test(w)) continue;     /* أقنعة نماذج: 01xxxxxxxxx */
           latin[w] = (latin[w] || 0) + 1;
           if (latin[w] <= 3) { hits.push({ kind: 'إنجليزي', token: w, route: r, role, ctx: flat.slice(Math.max(0, flat.indexOf(w) - 40), flat.indexOf(w) + 40) }); row.hits++; }
         }
@@ -215,6 +225,9 @@ if (!RENDER) {
     if (vis0.length) console.log('  ' + Object.entries(byTok).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(' · '));
     process.exit(vis0.length);
   }
+  /* 0.36.253: نصوص المنبثقات والتوستات ورسائل التحقق — بند مستقل في التقرير عشان تبان مغطّاة */
+  const DIALOG = /(?:toast|warn|alert|confirm|nhConfirm|prompt2|promptSel|SA\(\)\.fire)\s*\(/;
+  const dialogHits = all.filter((h) => !h.comment && DIALOG.test(h.text));
   const vis = all.filter((h) => !h.comment);
   const byTok = {}; vis.forEach((h) => { byTok[h.kind + ':' + h.token] = (byTok[h.kind + ':' + h.token] || 0) + 1; });
   if (asJson) console.log(JSON.stringify({ total_visible: vis.length, total_all: all.length, byToken: byTok, hits: vis }, null, 1));

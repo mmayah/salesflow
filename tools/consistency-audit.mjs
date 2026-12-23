@@ -80,6 +80,11 @@ const EXPR = {
     (st.moves || []).forEach((m) => { const k = +m.item; q.set(k, (q.get(k) || 0) + (String(m.type) === 'out' ? -(+m.qty || 0) : (+m.qty || 0))); });
     return (st.items || []).filter((i) => !i.deleted && (q.get(+i.id) || 0) <= (+i.min || 0)).length;
   },
+  /* 0.36.253: كروت الاستقبال — إجمالي فواتير اليوم (بنود − خصم + ضريبة) والمحصّل منها (عمود المدفوع) */
+  receptionInvTotal: (st, today) => (st.invoices || []).filter((v) => !v.canceled && !v.deleted && String(v.date || '').slice(0, 10) === today)
+    .reduce((a, v) => a + ((v.items || []).reduce((x, i) => x + (+i.price || 0) * (+i.qty || 1), 0) - (+v.disc || 0) + (+v.vat || 0)), 0),
+  receptionInvPaid: (st, today) => (st.invoices || []).filter((v) => !v.canceled && !v.deleted && String(v.date || '').slice(0, 10) === today)
+    .reduce((a, v) => a + (+v.paid || 0), 0),
   /* دفعات بتنتهي خلال 90 يوم أو منتهية بالفعل */
   stockExpSoon: (st, today) => {
     const lim = new Date(today + 'T12:00:00'); lim.setDate(lim.getDate() + 90);
