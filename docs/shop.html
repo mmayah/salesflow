@@ -528,6 +528,15 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
 
 .demo-banner{background:#fff3cd;color:#7a5b00;border-bottom:1px solid #ffe08a;text-align:center;
   font-size:12.5px;font-weight:700;padding:4px 8px;font-family:inherit}
+
+.awgmi-wrap{position:relative}
+.awgmi.has-kids{display:flex;align-items:center}
+.awgmi.has-kids .ar{margin-inline-start:auto;font-size:11px;opacity:.75;padding-inline-start:10px}
+.awgsub{display:none;position:absolute;top:-4px;right:100%;min-width:180px;
+  background:#fff;border:1px solid #b9a9d6;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);
+  padding:4px;z-index:60}
+.awgmi-wrap:hover .awgsub{display:block}
+.awgsub .awgmi{width:100%}
 </style>
 </head>
 <body>
@@ -3177,7 +3186,7 @@ ROUTES.items.title = 'الأصناف';
 ROUTES.expenses.title = 'مصروفات';
 ROUTES.stock.title = 'المخازن';
 ROUTES.invoices.title = 'الفواتير';
-ROUTES.stats.title = 'التقارير';
+ROUTES.stats.title = 'تقارير';
 ROUTES.customers.title = 'حسابات';
 ROUTES.held.title = 'فواتير معلقة';
 ROUTES.daily = { title: 'الحركة اليومية', ico: 'receipt', perm: null };
@@ -3228,7 +3237,10 @@ var AWG_MENUS = {
     { t: 'أداء فترة زمنية', ico: 'chart' }
   ],
   invoices: [
-    { t: 'انشاء فاتورة', ico: 'plus' },
+    { t: 'انشاء فاتورة', ico: 'plus', go: 'pos', kids: [
+      { t: 'فاتورة مشتريات', ico: 'invoice', go: 'purchases' },
+      { t: 'فاتورة مرتجعات', ico: 'return', go: 'returns' }
+    ] },
     { t: 'فواتير البيع', ico: 'invoice' },
     { t: 'فواتير الشراء', ico: 'invoice' },
     { t: 'مرتجع شراء', ico: 'return' },
@@ -3261,8 +3273,19 @@ function topNavHTML(){
     if (menu){
       h += '<div class="awgmenu">';
       menu.forEach(function(m){
-        h += '<button class="awgmi' + (m.sub ? ' sub' : '') + '" data-act="awgMenu" data-route="' + r + '" data-item="' + esc(m.t) + '">' +
-               '<span class="ic">' + icon(m.ico || 'inbox', 14) + '</span><span>' + esc(m.t) + '</span></button>';
+        if (m.kids && m.kids.length){
+          h += '<div class="awgmi-wrap"><button class="awgmi has-kids" data-act="awgMenu" data-route="' + r + '" data-item="' + esc(m.t) + '">' +
+                 '<span class="ic">' + icon(m.ico || 'inbox', 14) + '</span><span>' + esc(m.t) + '</span><span class="ar">◂</span></button>' +
+                 '<div class="awgsub">';
+          m.kids.forEach(function(k){
+            h += '<button class="awgmi" data-act="awgMenu" data-route="' + r + '" data-item="' + esc(k.t) + '">' +
+                   '<span class="ic">' + icon(k.ico || 'inbox', 14) + '</span><span>' + esc(k.t) + '</span></button>';
+          });
+          h += '</div></div>';
+        } else {
+          h += '<button class="awgmi' + (m.sub ? ' sub' : '') + '" data-act="awgMenu" data-route="' + r + '" data-item="' + esc(m.t) + '">' +
+                 '<span class="ic">' + icon(m.ico || 'inbox', 14) + '</span><span>' + esc(m.t) + '</span></button>';
+        }
       });
       h += '</div>';
     }
@@ -3398,7 +3421,13 @@ ACT.awgMenu = function(d){
   }
   if (r === 'stats'){ go('stats'); return; }
   if (r === 'invoices'){
+    if (/فاتورة مشتريات/.test(item)) return go('purchases');
+    if (/فاتورة مرتجعات/.test(item)) return go('returns');
     if (/انشاء فاتورة/.test(item)) return go('pos');
+    if (/فواتير الشراء|مرتجع شراء/.test(item)) return go('purchases');
+    if (/مرتجع بيع/.test(item)) return go('returns');
+    if (/سندات القبض/.test(item)) return go('customers');
+    if (/دفعات التجار/.test(item)) return go('traders');
     return go('invoices');
   }
   if (r === 'stock'){
