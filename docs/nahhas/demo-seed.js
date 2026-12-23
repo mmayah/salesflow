@@ -96,7 +96,10 @@
       return true;
     } catch (e) { return false; }
   };
-  if (!hasData || staleDemo) window.__nhDemoLoad();
+  /* 0.36.289: البيانات القديمة ما تتستبدلش لوحدها — الشريط يفضل يقول «البيانات قديمة» وزر التجديد
+     موجود، لغاية ما الزائر يضغطه. قبل كده كان الشريط يقولها مرة واحدة ويختفي بعد أول إعادة تحميل. */
+  if (!hasData) window.__nhDemoLoad();
+  window.__nhDemoStale = staleDemo;
   /* 0.36.199: الدخول التلقائي في الديمو بدور محدود (استقبال) مش مدير — وصاحب المستشفى يقدر يدخل كمدير بلينك */
   try {
     var sess = null; try { sess = JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) {}

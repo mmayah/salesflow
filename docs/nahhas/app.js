@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.288';
+const APP_VER='0.36.289';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -11403,7 +11403,10 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
    ex.patient=+d.patient;
    /* 0.36.248: تاريخ الفاتورة بيتغيّر فقط لو المستخدم كتبه بنفسه في حقل التاريخ.
       الفتح والرجوع من غير تعديل التاريخ مش بيمسّ تاريخ الفاتورة ولا التحصيل الظاهر. */
+   /* 0.36.289: تاريخ الفاتورة مايتغيّرش في التعديل إلا لو المستخدم عدّله بنفسه.
+      لو المسودة خدت تاريخ اليوم بالغلط بترجع لتاريخ الفاتورة الأصلي. */
    if(d.dateTouched&&d.date)ex.date=d.date;
+   else if(!String(ex.date||'').trim())ex.date=String(d.date||TODAY());
    ex.clinic=+d.clinic||0;ex.items=items;
    /* 0.36.188t: الإعداد بيقول «الفواتير القديمة لا تتأثر» — فأي فاتورة اتعملت قبل تشغيل الضريبة
       (vat = صفر ومفيش عليها علامة تطبيق) تفضل صفر مهما اتحررت. التطبيق فقط بزرار واضح. */
@@ -15584,7 +15587,7 @@ function periodsPanel(s){
  let h='<div class=sec><h3>🗓 الفترات المالية</h3><div class=panel><p class=hint>الشهر المقفول ما تُقبل عليه أي حركة مالية (فاتورة · تحصيل · مصروف · قيد) من أي دور غير المدير أو صاحب صلاحية الفترات.</p>';
  h+='<table class=ptbl><tr><th>الشهر</th><th>الحالة</th><th>بواسطة</th><th></th></tr>'
   +months.map(mo=>{const p=(s.periods||[]).find(x=>String(x.month)===mo);const cl=!!(p&&p.closed);
-   return '<tr><td dir=ltr>'+mo+'</td><td>'+(cl?'<b class=over>مقفول</b>':'<b class=ok>مفتوح</b>')+'</td><td>'+esc(cl?(p.closedBy||''):'')+'</td>'
+   return '<tr><td>'+esc(mname(mo))+'</td><td>'+(cl?'<b class=over>مقفول</b>':'<b class=ok>مفتوح</b>')+'</td><td>'+esc(cl?(p.closedBy||''):'')+'</td>'
     +'<td>'+(canAct('periodClose')?'<button class="add sm '+(cl?'grey':'')+'" onclick="periodToggle(\''+mo+'\')">'+(cl?'إعادة فتح':'إقفال')+'</button>':'')+'</td></tr>'}).join('')+'</table></div></div>';
  return h;
 }
@@ -15744,17 +15747,23 @@ function accSheetData(s,to){
  return {assets:assets,liab:liab,equity:equity,net:p.net,ta:ta,tl:tl,teq:teq,eq:eq,diff:r2(ta-tl-eq),unknown:unknown,M:M}}
 function VAccSheet(){const s=store(),m=repMonth,r=accRange(m);
  const D=accSheetData(s,r.to);
- const assets=D.assets,liab=D.liab,ta=D.ta,tl=D.tl,eq=D.eq,diff=D.diff,cap=D.teq;
+ const assets=D.assets,liab=D.liab,tl=D.tl,eq=D.eq,cap=D.teq;
+ /* 0.36.289: الإجمالي بيتحسب من السطور المطبوعة نفسها — مش من رقم محسوب جانبًا.
+    قبل كده كان ممكن الإجمالي يطلع أعلى من مجموع سطوره ويبان متوازن وهو مش متطابق. */
+ const _sumRows=(rows)=>r2(rows.reduce((t,x)=>t+((x&&x[1]!=null)?(+x[1]||0):0),0));
+ const ta=_sumRows(assets), _tlEq=_sumRows(liab.concat(D.equity,[['',D.net]]));
+ const diff=r2(ta-_tlEq);
  let h='<div class=mtop><h3>🏦 الميزانية العمومية</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
  h+='<div class=quick noprint><button class="add" onclick="printAccSheet()">'+ICO.printer+' طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
  h+='<div class=sec><h3>الأصول</h3><table class=ptbl><tr><th>البند</th><th>المبلغ</th></tr>'
   +assets.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+(x[1]==null?'':num(x[1]))+'</td></tr>').join('')
-  +'<tr><th>إجمالي الأصول</th><th>'+num(ta)+'</th></tr></table></div>'
+  +'<tr><th>إجمالي الأصول (جمع السطور)</th><th>'+num(ta)+'</th></tr></table></div>'
   +'<div class=sec><h3>الخصوم وحقوق الملكية</h3><table class=ptbl><tr><th>البند</th><th>المبلغ</th></tr>'
   +liab.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td></tr>').join('')
   +D.equity.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td></tr>').join('')
   +'<tr><td>أرباح محتجزة — حتى نهاية '+esc(mname(m))+' (صافي النشاط التراكمي)</td><td>'+num(D.net)+'</td></tr>'
-  +'<tr><th>الإجمالي</th><th>'+num(r2(tl+eq))+'</th></tr></table>';
+  +'<tr><th>الإجمالي (جمع السطور)</th><th>'+num(_tlEq)+'</th></tr></table>'
+  +'<p class=hint>جمع سطور الأصول <b>'+num(ta)+'</b> · جمع سطور الخصوم وحقوق الملكية <b>'+num(_tlEq)+'</b> · الفرق <b>'+num(diff)+'</b></p>';
  h+='<p class="hint'+(Math.abs(diff)>0.01?' over':'')+'">'+(Math.abs(diff)>0.01?'فرق في الميزانية: '+num(diff)+' ج — راجع الأرصدة الناقصة في الميزانية'+(D.unknown.length?' (حسابات غير مصنفة: '+esc(D.unknown.join(' · '))+')':''):'الميزانية متوازنة ✔ (أصول = خصوم + حقوق ملكية)')+'</p></div>';
  return h}
 
@@ -15860,13 +15869,18 @@ function printAccIncome(){
 function printAccSheet(){
  const s=store(),m=repMonth,r=accRange(m);
  const D=accSheetData(s,r.to);
- const assets=D.assets,liab=D.liab,ta=D.ta,tl=D.tl;
- const body='<h4>الأصول</h4>'+PRINT.tbl([{t:'البند'},{t:'المبلغ'}],assets.map(x=>[esc(x[0]),num(x[1])]))
+ const assets=D.assets,liab=D.liab;
+ /* 0.36.289: نفس قاعدة الشاشة — الإجمالي = جمع السطور المطبوعة، والسطور التوضيحية (بدون رقم) مش بتطبع صفر */
+ const _v=(x)=>(x==null?'':num(x));
+ const _sumRows=(rows)=>r2(rows.reduce((t,x)=>t+((x&&x[1]!=null)?(+x[1]||0):0),0));
+ const ta=_sumRows(assets), tlEq=_sumRows(liab.concat(D.equity,[['',D.net]]));
+ const body='<h4>الأصول</h4>'+PRINT.tbl([{t:'البند'},{t:'المبلغ'}],assets.map(x=>[esc(x[0]),_v(x[1])]))
   +'<h4>الخصوم وحقوق الملكية</h4>'+PRINT.tbl([{t:'البند'},{t:'المبلغ'}],
-   liab.map(x=>[esc(x[0]),num(x[1])]).concat(D.equity.map(x=>[esc(x[0]),num(x[1])])).concat([['أرباح محتجزة',num(D.net)]]));
+   liab.map(x=>[esc(x[0]),_v(x[1])]).concat(D.equity.map(x=>[esc(x[0]),_v(x[1])])).concat([['أرباح محتجزة',_v(D.net)]]))
+  +'<div class=doc-sub style="margin-top:8px">جمع سطور الأصول '+num(ta)+' · جمع سطور الخصوم وحقوق الملكية '+num(tlEq)+' · الفرق '+num(r2(ta-tlEq))+'</div>';
  const html=PRINT.doc({title:'الميزانية العمومية',sub:s.cfg.name,meta:['كما في '+fdate(r.to)],
   body:body,
-  totals:[{k:'إجمالي الأصول',v:ta},{k:'إجمالي الخصوم + حقوق الملكية',v:r2(tl+D.eq),grand:true}],
+  totals:[{k:'إجمالي الأصول (جمع السطور)',v:ta},{k:'إجمالي الخصوم + حقوق الملكية (جمع السطور)',v:tlEq,grand:true}],
   signs:['المحاسب','المدير المالي','مدير المستشفى']});
  accPrint(html,'الميزانية العمومية')}
 function printAccAging(){
@@ -20632,7 +20646,7 @@ function VRoleDash(role){
   const _byPat={};unpaid.forEach(v=>{const k=+v.patient;_byPat[k]=_byPat[k]||{pid:k,amt:0,n:0,old:String(v.date||''),id:v.id};_byPat[k].amt=r2(_byPat[k].amt+invDue(s,v));_byPat[k].n++;if(String(v.date||'')<_byPat[k].old){_byPat[k].old=String(v.date||'')}});
   const _topDebt=Object.values(_byPat).sort((a,b)=>b.amt-a.amt).slice(0,8);
   /* 0.36.264: كان فيه .join('') زيادة هنا فـ_rdRows بقت تستقبل نص وتقع بـrows.join is not a function — لوحة المحاسب كانت بتتوقف */
-  body=_rdRows('أكبر المديونيات',_topDebt.map(x=>'<tr><td><b>'+esc(pn(x.pid))+'</b></td><td>'+esc(x.old||'')+'</td><td class="over">'+num(x.amt)+'</td><td><button class="add sm" onclick="go(\'inv-'+x.id+'\')">فتح</button></td></tr>'),'لا يوجد مديونيات.');
+  body=_rdRows('أكبر المديونيات',_topDebt.map(x=>'<tr><td><b>'+esc(pn(x.pid))+'</b></td><td>'+esc(fdate(x.old))+'</td><td class="over">'+num(x.amt)+'</td><td><button class="add sm" onclick="go(\'inv-'+x.id+'\')">فتح</button></td></tr>'),'لا يوجد مديونيات.');
  } else if(role==='doctor'){
   title='لوحة الطبيب';
   const me=String(u.name||'').replace('معاينة · ','');
