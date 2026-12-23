@@ -1114,7 +1114,7 @@ const impState=()=>{try{const x=JSON.parse(localStorage.getItem('nh.impAs')||'nu
 const impPrevRole=()=>{try{return localStorage.getItem('nh.impPrev')||''}catch(e){return ''}};
 window.impPreview=function(rk){
  const st0=impState();
- if(!isDevU()&&!st0&&!impPrevRole()&&!isTrialWeb())return toast('معاينة الأدوار متاحة من صفحة GAMA بحساب المطور');
+ if(!isDevU()&&!st0&&!impPrevRole()&&!isDemoHost())return toast('معاينة الأدوار متاحة من صفحة GAMA بحساب المطور');
  const r=ROLES[rk];if(!r||rk==='dev')return toast('الدور هذا غير متاح للمعاينة');
  try{localStorage.setItem('nh.impPrev',rk)}catch(e){}
  try{AUD('view','معاينة دور',0,ROLE_LABEL(rk))}catch(e){}
@@ -1162,7 +1162,7 @@ const impBar=()=>{const pr=impPrevRole();
   +'<span class=imp-role>'+esc(ROLE_LABEL(x.role))+'</span>'
   +'<button class=add onclick="impBack()">↩ ارجع لحسابك</button></div>';
  /* 0.36.288: في الديمو — مبدّل الدور بارز فوق كل شاشة، بشرح مكتوب، لتجربة صلاحيات كل دور */
- if(!isTrialWeb())return '';
+ if(!isDemoHost())return '';
  const _opts=Object.keys(ROLES).filter(k=>k!=='dev').map(k=>'<option value="'+esc(k)+'">'+esc(ROLE_LABEL(k))+'</option>').join('');
  return '<div class="impbar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:color-mix(in srgb,var(--brand) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);border-radius:9px;padding:8px 12px;margin:0 0 10px;font-size:13px;line-height:1.6">'
   +'<b>👁 بدّل الدور من هنا لتجربة الصلاحيات</b>'
@@ -1299,6 +1299,8 @@ function renderLogin(msg,ok){const nav=document.getElementById('nav');if(nav)nav
   setSession(acc.u);route='today';render()}}
 
 const isTrialWeb=()=>{try{return !updIsServer()}catch(e){return true}};
+/* 0.36.288: الديمو المنشور على الويب — عليه مبدّل الأدوار. سيرفر المستشفى ما يعرضهوش. */
+const isDemoHost=()=>{try{const h=String(location.hostname||''),pa=String(location.pathname||'');return /(^|\.)github\.io$/i.test(h)||/\/nahhas\/demo\//.test(pa)||isTrialWeb()}catch(e){return false}};
 /* 0.36.27: الدخول السريع كمدير اتقفل نهائيًا — ممنوع أي حد يبقى مدير من غير كلمة سر */
 window.quickAdmin=()=>{toast('الدخول السريع اتقفل — سجّل الدخول بكلمة السر')};
 const quickBtn=()=>isTrialWeb()?'<div class=trialbox><b>نسخة تجربة على المتصفح</b><br>النظام الحقيقي هو برنامج السيرفر (El-Nahas-Server.exe) على كمبيوتر المستشفى. البيانات هنا على هذا المتصفح فقط.<br><b>الدخول بكلمة السر فقط</b> — الدخول السريع اتقفل.</div>':'';
@@ -11133,7 +11135,7 @@ window.apptDone=async(id,_cf)=>{const s=store(),a=s.appts.find(x=>x.id===id);if(
   const _has=!!(a.invId||a.chgId);
   const _msg=_has
    ?('تسجيل «تم الكشف» لـ'+_pn+' هيغيّر حالة الموعد إلى «تم الكشف» — الفاتورة موجودة بالفعل. نكمّل؟')
-   :('تسجيل «تم الكشف» لـ'+_pn+' هيولّد فاتورة كشف بقيمة <b>'+num(+a.fee)+' ج</b> على حسابه، والفاتورة تُنشأ غير محصّلة. نكمّل؟');
+   :('تسجيل «تم الكشف» لـ'+_pn+' هيولّد فاتورة كشف بقيمة '+num(+a.fee)+' ج على حسابه، والفاتورة تُنشأ غير محصّلة. نكمّل؟');
   if(!(await ask(_msg,'تأكيد الكشف','تم الكشف')))return;
   _cf=1; /* 0.36.288: موافقة واحدة كافية — مفيش تأكيد تاني بعدها */
  }
