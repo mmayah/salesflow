@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.270';
+const APP_VER='0.36.271';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -5813,7 +5813,7 @@ function VInsurance(){const s=store(),list=s.payers||[];
   +'<div class=card><small>إجمالي مستحق عليهم</small><b>'+num(list.reduce((t,x)=>t+compDue(s,x.id).due,0))+'</b></div></div>';
  try{const soon=list.filter(x=>x.active!==0&&x.contractTo&&String(x.contractTo)>=TODAY()
    &&dayDiff(x.contractTo,TODAY())!=null&&dayDiff(x.contractTo,TODAY())<=60);
-  if(soon.length)h+='<div class="panel" style="border-color:#c2410c"><b style="color:#c2410c">تنبيه: عقود قربت تنتهي</b><p class=hint>'
+  if(soon.length)h+='<div class="panel" style="border-color:#c2410c"><b style="color:#c2410c">تنبيه: عقود قاربت على الانتهاء</b><p class=hint>'
    +soon.map(x=>esc(x.name)+' — تنتهي '+fdate(x.contractTo)).join(' · ')+'</p></div>'}catch(e){}
  h+='<div class=sec><h3>الجهات</h3>';
  h+=list.length?'<table class=ptbl><tr><th>الجهة</th><th>النوع</th><th>العقد</th><th>الحالة</th><th>نسبة التحمل</th><th>مستحق</th><th>محصل</th><th>متأخر</th><th></th></tr>'
@@ -9757,7 +9757,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
  /* 0.36.216: خريطة أصناف جاهزة — الكود كان بيدوّر على الصنف في كل حركة (1868×400) */
  const _itm=(function(){const m=_idxs(s);if(!m.itm){const g=new Map();(s.items||[]).forEach(i=>g.set(+i.id,i));m.itm=g}return m.itm})();
  const low=__agg('low',()=>s.items.filter(i=>stockQty(s,i.id)<=(+i.min||0)));
- /* 0.36.140: أصناف قربت تنتهي (٩٠ يوم) — FEFO */
+ /* 0.36.140: أصناف قاربت على الانتهاء (٩٠ يوم) — FEFO */
  const _expSoon=__agg('expSoon',()=>(s.moves||[]).filter(m=>m.exp&&String(m.type||'in')==='in'&&String(m.exp)>=TODAY()&&String(m.exp)<=addDays(TODAY(),90))
   .map(m=>({item:_itm.get(+m.item)||{},exp:String(m.exp),qty:+m.qty||0,batch:String(m.batch||'')}))
   .filter(x=>x.item.id));
@@ -9823,7 +9823,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
  h+='</div>';
  if(low.length)h+='<div class=sec><h3>⚠ أصناف قاربت على النفاد</h3>'+low.slice(0,8).map(i=>'<div class=invrow><span class=no>'+esc(i.name)+'</span><span class=m><small>الحد الأدنى '+num(i.min)+' '+esc(i.unit||'')+'</small></span><b class=over>'+num(stockQty(s,i.id))+'</b><button class="add sm" onclick="go(\'item-'+i.id+'\')">عرض</button></div>').join('')+'</div>';
  /* 0.36.140: تنبيه الانتهاء — الذي ينتهي أولًا يُصرف أولًا (FEFO) */
- if(_expSoon.length)h+='<div class=sec><h3>⏳ أصناف قربت تنتهي (٩٠ يوم)</h3><table class=ptbl><tr><th>الصنف</th><th>التشغيلة</th><th>ينتهي</th><th>الكمية</th></tr>'
+ if(_expSoon.length)h+='<div class=sec><h3>⏳ أصناف قاربت على الانتهاء (٩٠ يوم)</h3><table class=ptbl><tr><th>الصنف</th><th>التشغيلة</th><th>ينتهي</th><th>الكمية</th></tr>'
   +_expSoon.sort((a,b)=>a.exp.localeCompare(b.exp)).slice(0,20).map(x=>'<tr><td><b>'+esc(x.item.name)+'</b></td><td dir=ltr>'+esc(x.batch||'—')+'</td>'
    +'<td dir=ltr class="'+(x.exp<=addDays(TODAY(),30)?'over':'')+'">'+esc(x.exp)+'</td><td>'+num(x.qty)+'</td></tr>').join('')+'</table>'
   +'<p class=hint>الأصناف هذه تُصرف الأول (FEFO) — راجعها قبل ما تنتهي.</p></div>';
@@ -11614,7 +11614,7 @@ function VStock(){const s=store();
  h+='<div class=cards>'+(_cm?'<div class=card><small>قيمة المخزون (بسعر الشراء)</small><b>'+num(val)+'</b></div>':'')
   +'<div class="card" data-expr="itemsCount"><small>أصناف</small><b>'+s.items.length+'</b></div>'
   +'<div class="card" data-expr="stockLow"><small>قاربت على النفاد</small><b class="'+(low.length?'over':'')+'">'+low.length+'</b></div>'
-  +'<div class=card onclick="go(\'expiring\')" style="cursor:pointer"><small>قربت تنتهي / منتهية</small><b class="'+(expSoon(s).length?'over':'')+'">'+expSoon(s).length+'</b></div></div>';
+  +'<div class=card onclick="go(\'expiring\')" style="cursor:pointer"><small>قاربت على الانتهاء / منتهية</small><b class="'+(expSoon(s).length?'over':'')+'">'+expSoon(s).length+'</b></div></div>';
  h+='<div class=quick>'+(canAct('stockEdit')?'<button class="add qbtn2" onclick="go(\'dispense\')">💊 صرف دواء لمريض</button>':'')
   +'<button class="add qbtn2 grey" onclick="go(\'stkmoves\')">📜 حركة المخزون</button>'+VStockButtons(s)+'</div>';
  h+='<div class=filters><input placeholder="🔍 بحث بالاسم أو الباركود أو الكود" value="'+esc(stkQ)+'" oninput="stkSearch(this.value)"></div>';
@@ -20293,14 +20293,14 @@ function VSettle(pid){
  let h='<div class=crumb><a href="#" onclick="go(\'patient-'+pid+'\');return false">← ملف المريض</a></div>'
   +'<div class=mtop><h3>🧾 تسوية خروج — '+esc(p.name||'')+'</h3>'
   +'<button class="add sm" onclick="printSettle('+pid+')">'+ICO.printer+' طباعة تسوية A4</button></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>ببساطة:</b> قبل ما المريض يمشي، الشاشة هذه بتجمع كل حسابه في مكان واحد: الذي حُسب عليه ولسه ما اتفوترش، والفواتير، واللي دفع. الرقم الأخير هو المستحق عليه أو لماذا — من غير أي حساب بالإيد.</div>';
- h+='<div class=cards><div class=card><small>خدمات لم اتفوترتش</small><b class="'+(unb>0?'over':'')+'">'+num(unb)+'</b></div>'
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>باختصار:</b> قبل مغادرة المريض، تجمع هذه الشاشة كل حسابه في مكان واحد: ما حُسب عليه ولم يُفوتر بعد، والفواتير، والمدفوع. الرقم الأخير هو المستحق عليه أو رصيده الدائن — بدون أي حساب يدوي.</div>';
+ h+='<div class=cards><div class=card><small>خدمات لم تُفوتر</small><b class="'+(unb>0?'over':'')+'">'+num(unb)+'</b></div>'
   +'<div class=card><small>إجمالي الفواتير</small><b>'+num(inv)+'</b></div>'
   +'<div class=card><small>المدفوع</small><b>'+num(paid)+'</b></div>'
   +'<div class="card"><small>'+(due>=0?'المتبقي عليه':'له رصيد')+'</small><b style="color:'+(due>0?'#B42318':'#1F7A3F')+'">'+num(Math.abs(due))+'</b></div></div>';
  if(adm) h+='<div class=panel><b>التنويم:</b> <span class=hint>من '+fdate(adm.date)+(adm.bed?(' · سرير '+esc(String(adm.bed))):'')+(adm.discharge?' · خروج '+fdate(adm.discharge):' · لم منوم')+'</span></div>';
- if(unb>0) h+='<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">فيه خدمات لم اتفوترتش</b>'
-  +'<div class=hint>لازم تتحول لفواتير الأول، وإلا الحساب هيطلع ناقص. البرنامج مبيدخلش أي مبلغ بالإيد.</div>'
+ if(unb>0) h+='<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">فيه خدمات لم تُفوتر</b>'
+  +'<div class=hint>لازم تتحول لفواتير الأول، وإلا الحساب هيطلع ناقص. البرنامج لا يُدخل أي مبلغ يدويًا.</div>'
   +'<button class="add sm" onclick="go(\'patient-'+pid+'\')">افتح ملف المريض وحوّلها لفواتير</button></div>';
  h+='<div class=sec><h3>الفواتير</h3>'+(invs.length?'<table class="ptbl cards"><tr class=hrow><th>الفاتورة</th><th>التاريخ</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th></th></tr>'
   +invs.map(v=>{const t=invTotal(v),pd=invPaid(s,v);return '<tr><td data-l="الفاتورة"><b>#'+esc(v.no||v.id)+'</b></td>'
@@ -20323,7 +20323,7 @@ window.printSettle=pid=>{
    p.phone?'التليفون: '+p.phone:''],
   body:PRINT.tbl(['الفاتورة','التاريخ','الإجمالي','المدفوع','المتبقي'],
    invs.map(v=>{const t=invTotal(v),pd=invPaid(s,v);return [esc(v.no||v.id),fdate(v.date),num(t),num(pd),num(r2(t-pd))]}))
-   +(unb>0?'<div style="margin-top:8px;color:#B45309;font-size:12px">خدمات لم اتفوترتش: '+num(unb)+' ج — لازم تتحول لفواتير قبل إقفال الحساب.</div>':''),
+   +(unb>0?'<div style="margin-top:8px;color:#B45309;font-size:12px">خدمات لم تُفوتر: '+num(unb)+' ج — لازم تتحول لفواتير قبل إقفال الحساب.</div>':''),
   totals:[{k:'إجمالي الفواتير',v:inv},{k:'خدمات غير مفوترة',v:unb},{k:'المدفوع',v:paid},
    {k:due>=0?'المتبقي على المريض':'رصيد للمريض',v:Math.abs(due),grand:true}],
   signs:moneySigns('المحاسب',['المريض / المرافق: (توقيع)','مدير المستشفى: (توقيع)'])}),'تسوية خروج')};
