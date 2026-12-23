@@ -6627,7 +6627,7 @@ function VBoard(){bedsDefaultType();const s=store(),rows=boardRows(s),F=window._
      +'<div class=bc-type>'+esc(r.rt.type||'بدون نوع')+(canSeeAgg()?' · <b>'+num(r.rt.price)+' ج</b>/ليلة':'')
        +((canSeeAgg()&&r.rt.override)?' <span class="hint" style="color:#c2410c">· سعر خاص'+(r.b.priceWhy?' — '+esc(r.b.priceWhy):'')+'</span>':'')+'</div>'
      +(a?'<div class=bc-pt><b>'+esc(p?p.name:'—')+'</b><small>دخول '+fdate(a.dateIn)+' · '+nights+' ليالي</small>'
-        +'<small>'+esc(a.doctor||'—')+' · '+esc(payerTxt({payer:(p&&p.payerId)?'company':'cash',payerName:(p&&p.payerId)?(payerObj(s,p.payerId)||{}).name:''})||'نقدي')+'</small></div>'
+        +'<small>'+esc(docLabel(s,a.doctor)||'—')+' · '+esc(payerTxt({payer:(p&&p.payerId)?'company':'cash',payerName:(p&&p.payerId)?(payerObj(s,p.payerId)||{}).name:''})||'نقدي')+'</small></div>'
        :'<div class=bc-pt><small>'+(r.st.k==='clean'?'في انتظار التعقيم':(r.st.k==='oos'?'خارج الخدمة':(r.st.k==='res'?('محجوزة'+((r.b.res&&r.b.res.name)?' — '+esc(r.b.res.name):'')):'جاهزة للتنويم')))+'</small></div>')
      /* 0.36.126: الكارت للعرض وتسكين المريض فقط — تعديل النوع والسعر من الإعدادات ← الأسعار والخدمات */
      +'<div class=bc-act>'
@@ -6648,7 +6648,7 @@ function VBoard(){bedsDefaultType();const s=store(),rows=boardRows(s),F=window._
 window.printBoard=()=>{const s=store(),rows=boardRows(s);
  const body=PRINT.tbl([{t:'القسم'},{t:'الغرفة'},{t:'النوع'},{t:'سعر الليلة'},{t:'الحالة'},{t:'المريض'},{t:'دخول'},{t:'ليالي'},{t:'الطبيب'}],
   rows.map(r=>{const a=r.st.a,p=r.p;return [esc(r.d.name),esc(r.b.name),esc(r.rt.type||'—'),num(r.rt.price),
-   BED_ST[r.st.k].t,p?esc(p.name):'—',a?fdate(a.dateIn):'—',a?num(stayCount(a.atInISO||a.dateIn,null).nights):'—',a?esc(a.doctor||'—'):'—']}));
+   BED_ST[r.st.k].t,p?esc(p.name):'—',a?fdate(a.dateIn):'—',a?num(stayCount(a.atInISO||a.dateIn,null).nights):'—',a?esc(docLabel(s,a.doctor)||'—'):'—']}));
  const busy=rows.filter(r=>r.st.k==='busy').length;
  const html=PRINT.doc({title:'لوحة إشغال الغرف',sub:s.cfg.name,meta:['التاريخ : '+fdate(TODAY())+' — '+NOWT()],
   body:body,totals:[{k:'إجمالي الأسرّة',v:rows.length},{k:'مشغول',v:busy},{k:'فاضي',v:rows.filter(r=>r.st.k==='free').length},
@@ -9847,7 +9847,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
  h+=clinics.length?clinics.map(c=>{const w=waitingList(s,c.id),cl=calledList(s,c.id);
   return '<div class=qclinic><div class=qch><b>'+esc(c.name)+'</b><span class=hint>'+w.length+' في الانتظار · '+cl.length+' تحت الكشف</span></div>'
    +(cl.length?'<div class=qcalled>🔔 تحت الكشف: <b>'+esc(pat(s,cl[0].patient)?pat(s,cl[0].patient).name:'')+'</b> <small>#'+esc(cl[0].no)+'</small></div>':'')
-   +(w.length?'<div class=qwait>'+w.slice(0,6).map(a=>'<span class=qpill>#'+esc(a.no)+' '+esc(pat(s,a.patient)?pat(s,a.patient).name:'')+'</span>').join('')+(w.length>6?'<span class=qpill>+'+(w.length-6)+'</span>':'')+'</div>':'<p class=hint>لا توجد حد في الانتظار</p>')
+   +(w.length?'<div class=qwait>'+w.slice(0,6).map(a=>'<span class=qpill>#'+esc(apptNoRead(s,a))+' '+esc(pat(s,a.patient)?pat(s,a.patient).name:'')+'</span>').join('')+(w.length>6?'<span class=qpill>+'+(w.length-6)+'</span>':'')+'</div>':'<p class=hint>لا توجد حد في الانتظار</p>')
    +'<button class="add sm" onclick="go(\'queue\')">افتح قائمة الانتظار</button></div>'}).join('')
   :'<p class=hint>لا توجد حجوزات اليوم. اضغط «حجز في عيادة».</p>';
  h+='</div>';
@@ -10133,7 +10133,9 @@ function patStickyHead(s,p,bal){
  } else if(d&&d.parts.length)h+='<span class="chip grey">خصم: '+esc(d.parts.join(' · '))+'</span>';
  return h+'</div></div>';
 }
-function patTimeline(s,p){
+/* 0.36.266: كانت معرّفة بنفس اسم patTimeline (المصفوفية) فكانت بتغلب عليها وVTimeline تستقبل نص وتقع.
+   الاسم بقى patTimelineHTML — والتكرار في الباندل بقى بيفشل البناء (tools/dup-fn-audit.mjs). */
+function patTimelineHTML(s,p){
  const ev=[],pid=+p.id;
  const D=x=>String(x||'').slice(0,10),TM=x=>{const m=String(x||'').match(/(\d{2}):(\d{2})/);return m?m[0]:''};
  try{(s.appts||[]).filter(a=>+a.patient===pid).forEach(a=>ev.push({d:D(a.date),t:TM(a.time),ic:'📋',k:'موعد',
@@ -10141,9 +10143,9 @@ function patTimeline(s,p){
  try{(s.charges||[]).filter(c=>+c.patient===pid&&!c.canceled).forEach(c=>ev.push({d:D(c.date),t:'',ic:'🧪',k:'خدمة',
   tx:esc(c.kind||'')+(c.desc?' — '+esc(c.desc):'')+(c.invId?'':' · غير مفوترة'),amt:+c.net||0,go:''}))}catch(e){}
  try{(s.orders||[]).filter(o=>+o.patient===pid).forEach(o=>ev.push({d:D(o.date),t:'',ic:'🔬',k:'طلب',
-  tx:(o.kind==='rad'?'أشعة':'تحاليل')+' — '+(o.tests||[]).length+' فحص · '+ordStTxt(o,o.kind),go:'ord-'+o.id}))}catch(e){}
+  tx:(o.kind==='rad'?'أشعة':'تحاليل')+' — '+((o.items||[]).length)+' فحص · '+ordStTxt(o,o.kind),go:'order-'+o.id}))}catch(e){}
  try{(s.rxs||[]).filter(r=>+r.patient===pid).forEach(r=>ev.push({d:D(r.date),t:'',ic:'💊',k:'روشتة',
-  tx:((r.items||[]).length)+' دواء'+(r.dispensed?' · مصروفة':''),go:'rx-'+r.id}))}catch(e){}
+  tx:((r.lines||[]).length)+' دواء'+((r.status==='dispensed')?' · مصروفة':''),go:'rx-'+r.id}))}catch(e){}
  try{(s.surgeries||[]).filter(x=>+x.patient===pid).forEach(x=>ev.push({d:D(x.date),t:TM(x.time),ic:'🔪',k:'عملية',
   tx:esc(x.procedure||'')+(x.surgeon?' · '+esc(x.surgeon):''),amt:+x.price||0,go:''}))}catch(e){}
  try{(s.admissions||[]).filter(x=>+x.patient===pid).forEach(x=>ev.push({d:D(x.dateIn),t:'',ic:'🛏',k:'تنويم',
@@ -10498,7 +10500,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
    +'<button class="add grey" onclick="go(\'tl-'+p.id+'\')">📋 حركة الملف</button>'
    +'<button class="add grey" onclick="window.print()">'+ICO.printer+' طباعة الملف</button>'
    +'</div></div></details></div>';
-  h+=patTimeline(s,p);
+  h+=patTimelineHTML(s,p);
   if(canSeeMoney())h+=patVisitSummary(s,p);
   h+='<div class=sec><h3>🩺 الزيارات والمواعيد ('+appts.length+')</h3>'
    +(appts.length?appts.slice(0,20).map(a=>'<div class=invrow><span class=no>'+fdate(a.date)+'</span><span class=m><b>'+esc(clinicName(s,a.clinic))+'</b>'
@@ -11038,6 +11040,15 @@ window.callNext=()=>{const s=store(),cl=+qClinic,w=waitingList(s,cl);if(!w.lengt
  apptCall(w[0].id)};
 /* 0.36.188t: تذكرة دخول المريض — رقم ثابت بيتحفظ على الحجز نفسه، فلو اتطبع مرة أخرى بيطلع نفس الرقم.
    الرقم يومي: T-YYMMDD-NNN (تسلسل اليوم كله، لا لكل عيادة، لأن يبقى سهل النداء). */
+/* 0.36.266: قراءة رقم الدور بدون أي كتابة — الرسم ما بيعدّلش البيانات */
+function apptNoRead(s,a){
+ if(!a)return '';
+ if(a.tno)return String(a.tno);
+ if(a.no!=null&&String(a.no).trim()!=='')return String(a.no);
+ const day=String(a.date||TODAY()).replace(/-/g,'').slice(2);
+ const used=(s.appts||[]).filter(x=>String(x.date||TODAY())===String(a.date||TODAY())&&x.tno)
+   .reduce((m,x)=>Math.max(m,+String(x.tno).split('-').pop()||0),0);
+ return 'T-'+day+'-'+String(used+1).padStart(3,'0')}
 function apptTno(s,a){
  if(!a)return '';
  if(a.tno)return String(a.tno);
@@ -11917,7 +11928,7 @@ function VPharmacy(){const s=store(),t=TODAY();
  else h+='<table class=ptbl><tr><th>الروشتة</th><th>التاريخ</th><th>المريض</th><th>الدكتور</th><th>أدوية</th><th>الحالة</th><th></th></tr>'
   +list.slice(0,200).map(r=>{const p=rxPat(s,r);
    return '<tr><td><b>'+esc(r.no||r.id)+'</b></td><td>'+fdate(r.date)+'</td>'
-   +'<td>'+esc(p.name||'—')+' <small class=hint>'+esc(p.no||'')+'</small></td><td><small>'+esc(r.doctor||'—')+'</small></td>'
+   +'<td>'+esc(p.name||'—')+' <small class=hint>'+esc(p.no||'')+'</small></td><td><small>'+esc(docLabel(s,r.doctor)||'—')+'</small></td>'
    +'<td>'+((r.lines||[]).length)+'</td>'
    +'<td'+(r.status==='new'?' class=over':'')+'>'+esc(rxStTxt(r.status))+'</td>'
    +'<td><button class="add sm" onclick="go(\'rx-'+r.id+'\')">فتح</button></td></tr>'}).join('')+'</table>';
@@ -13679,7 +13690,7 @@ function VNursing(){const s=store(),act=activeAdm(s);
   +(L.length?L.map(a=>{const p=pat(s,a.patient)||{},v=lastVital(a),h2=vitalAgeH(a);
    return '<tr><td><b>'+esc(p.name||'—')+'</b><br><small>ملف '+esc(p.no||'')+'</small></td>'
    +'<td>'+esc(deptName(s,a.dept))+'<br><small>'+esc(bedName(s,a.bed))+'</small></td>'
-   +'<td>'+esc(a.doctor||'—')+'</td>'
+   +'<td>'+esc(docLabel(s,a.doctor)||'—')+'</td>'
    +'<td>'+(v?esc(v.at||'')+' <small>('+Math.round(h2)+' ساعة)</small>':'<span class=over>لا توجد</span>')+'</td>'
    +'<td>'+((a.meds||[]).filter(m=>m.active!==false).length)+'</td>'
    +'<td><button class="add sm" onclick="go(\'care-'+a.id+'\')">فتح الملف</button></td></tr>'}).join('')
@@ -13694,7 +13705,7 @@ function VAdmCare(id){const s=store(),a=admById(s,id);
  let h='<div class=crumb><a href="#" onclick="go(\'nursing\');return false">← التمريض</a></div>';
  h+='<div class=panel><h3>🩺 '+esc(p.name||'—')+' — '+esc(deptName(s,a.dept))+' / '+esc(bedName(s,a.bed))+'</h3>'
   +'<div class=invrow><span class=no>'+esc(a.no||a.id)+'</span><span class=m><small>دخول '+fdate(a.dateIn)
-  +' · إقامة '+nightsTxt(admNightsNow(a))+' · '+esc(a.doctor||'—')+'</small></span>'
+  +' · إقامة '+nightsTxt(admNightsNow(a))+' · '+esc(docLabel(s,a.doctor)||'—')+'</small></span>'
   +'<span class="'+(a.status==='active'?'tag ok':'tag')+'">'+(a.status==='active'?'منوّم':'خرج '+fdate(a.dateOut))+'</span></div>'
   +'<p class=hint>التشخيص: '+esc(a.dx||'—')+'</p>';
  if(v)h+='<p class=hint>آخر علامات: '+esc(v.at||'')+' — حرارة '+esc(v.temp||'-')+' · ضغط '+esc(v.bp||'-')+' · نبض '+esc(v.pulse||'-')+' · تنفس '+esc(v.resp||'-')+' · أكسجين '+esc(v.spo2||'-')+' · سكر '+esc(v.sugar||'-')+'</p>';
@@ -20367,13 +20378,15 @@ function recDashHTML(s,t){
  h+='<h3 style="margin-top:12px">🎫 قائمة الانتظار بالترتيب</h3>';
  if(!q.length)h+='<p class=hint>لا يوجد حد في الانتظار الآن.</p>';
  else{
-  h+='<table class=ptbl><tr class=hrow><th>رقم الدور</th><th>المريض</th><th>العيادة</th><th>وقت الموعد</th><th>في الانتظار</th><th></th></tr>'
+  /* 0.36.266: عمود «الحالة» كان ناقص — فالكروت (في الانتظار/دخل العيادة) مكنش ليها صفوف تطابقها */
+  h+='<table class=ptbl><tr class=hrow><th>رقم الدور</th><th>المريض</th><th>العيادة</th><th>وقت الموعد</th><th>الحالة</th><th>في الانتظار</th><th></th></tr>'
    +q.map((a,i)=>{const w=_now-_m(a.time);const late=(w>WARN&&w<=240);
     const cn=(()=>{try{const c=(s.clinics||[]).find(x=>+x.id===+a.clinic);return c?c.name:'—'}catch(e){return '—'}})();
     return '<tr><td data-l="رقم الدور"><b style="font-size:17px">'+(i+1)+'</b></td>'
      +'<td data-l="المريض"><b>'+esc(pn(a.patient))+'</b></td>'
      +'<td data-l="العيادة">'+esc(cn)+'</td>'
      +'<td data-l="وقت الموعد" dir=ltr>'+esc(a.time||'—')+'</td>'
+     +'<td data-l="الحالة"><b>'+esc(apptStLbl(a))+'</b></td>'
      /* 0.36.264: «لم مجيش» كانت بتطلع كمان لموعد لسه مجاش — التفريق بين اللي فات ميعاده واللي لسه */
      +'<td data-l="في الانتظار">'+((w>=0&&w<=240)?(w+' دقيقة'+(late?' <b class=over>⚠ في الانتظار كتير</b>':'')):(w<0?'<span class=hint>لم يحضر بعد</span>':'<span class=hint>لم يحضر</span>'))+'</td>'
      +'<td>'+(canAct('orderAdd')?'<button class="add sm" onclick="apptCall('+a.id+')">نداء للكشف</button>':'')+'</td></tr>'}).join('')
@@ -20413,7 +20426,7 @@ function VRoleDash(role){
   add('المنومين حاليًا',adm.length);add('من غير علامات حيوية اليوم',noV.length,noV.length?'over':'');
   add('طلبات معلقة',pend.length,pend.length?'over':'');add('أسرّة فاضية',(()=>{try{const b=(s.beds||[]).filter(x=>!x.deleted);return b.filter(x=>bedStatus(s,x).k==='free').length+' من '+b.length}catch(e){return '—'}})());
   btns='<button class="add" onclick="go(\'nursing\')">🩺 شاشة التمريض</button> <button class="add grey" onclick="go(\'inpatient\')">🛏 المنومين</button> <button class="add grey" onclick="go(\'orders\')">🧪 الطلبات</button>';
-  body=_rdRows('المنومين — علامات حيوية ناقصة',noV.slice(0,8).map(a=>'<tr><td><b>'+esc(pn(a.patient))+'</b></td><td><small>'+esc(a.deptName||'')+'</small></td><td>'+esc(a.doctor||'—')+'</td><td><button class="add sm" onclick="go(\'adm-'+a.id+'\')">فتح الملف</button></td></tr>'),'كل المنومين اتسجلت لهم علامات حيوية اليوم.');
+  body=_rdRows('المنومين — علامات حيوية ناقصة',noV.slice(0,8).map(a=>'<tr><td><b>'+esc(pn(a.patient))+'</b></td><td><small>'+esc(deptName(s,a.dept)||'')+'</small></td><td>'+esc(docLabel(s,a.doctor)||'—')+'</td><td><button class="add sm" onclick="go(\'adm-'+a.id+'\')">فتح الملف</button></td></tr>'),'كل المنومين اتسجلت لهم علامات حيوية اليوم.');
  } else if(role==='pharmacist'){
   title='لوحة الصيدلي';
   const rxs=(s.rxs||[]).filter(x=>!x.deleted);
@@ -20471,7 +20484,7 @@ function VRoleDash(role){
   /* 0.36.247: كل مواعيدي في الجدول (مش 10 فقط) والحالة من apptStage — نفس مصدر الكروت */
   body=_rdRows('مواعيدي اليوم ('+list.length+')',list.slice(0,40).map(a=>'<tr data-rk="list '+apptStage(a)+'"><td><b>'+esc(pn(a.patient))+'</b></td><td>'+esc(_cn(a.clinic))+'</td><td dir=ltr>'+esc(a.time||'')+'</td><td>'+esc(apptStLbl(a))+'</td><td><button class="add sm" onclick="go(\'pat-'+a.patient+'\')">الملف</button></td></tr>'),'لا يوجد مواعيد اليوم.')
    /* 0.36.247: كارت «المنومين» و«وصفات اليوم» بيعدّوا صفوف ظاهرة تحتيهم — لا يوجد رقم بلا صفوف */
-   +_rdRows('المنومين تحت إشرافي ('+adm.length+')',adm.slice(0,20).map(a=>'<tr data-rk="admitted"><td><b>'+esc(pn(a.patient))+'</b></td><td><small>'+esc(a.deptName||'')+'</small></td><td>'+esc(a.date||'')+'</td><td><button class="add sm" onclick="go(\'adm-'+a.id+'\')">فتح الملف</button></td></tr>'),'لا يوجد منومين تحت إشرافك.')
+   +_rdRows('المنومين تحت إشرافي ('+adm.length+')',adm.slice(0,20).map(a=>'<tr data-rk="admitted"><td><b>'+esc(pn(a.patient))+'</b></td><td><small>'+esc(deptName(s,a.dept)||'')+'</small></td><td>'+esc(fdate(a.dateIn||a.date))+'</td><td><button class="add sm" onclick="go(\'adm-'+a.id+'\')">فتح الملف</button></td></tr>'),'لا يوجد منومين تحت إشرافك.')
    +_rdRows('وصفاتي اليوم ('+rxs.length+')',rxs.slice(0,20).map(x=>'<tr data-rk="rxToday"><td><b>'+esc(pn(x.patient))+'</b></td><td><small>'+esc(x.no||'')+'</small></td><td>'+esc(x.date||'')+'</td><td><button class="add sm" onclick="go(\'rx-'+x.id+'\')">فتح</button></td></tr>'),'لا توجد وصفات اليوم.');
  } else if(role==='lab'||role==='radiology'){
   title=(role==='lab')?'لوحة المعمل':'لوحة الأشعة';
