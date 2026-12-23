@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.286';
+const APP_VER='0.36.287';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -13080,6 +13080,32 @@ function VReports(){
   +(Math.abs(_cpDiff)>0.01?('<tr><td style="color:#c00"><b>فرق غير مفسر</b></td><td style="color:#c00"><b>'+num(_cpDiff)+'</b></td></tr>')
     :'<tr><td class=hint>مطابقة</td><td class=hint>صفر فرق</td></tr>')
   +'</table>';
+ /* 0.36.287: جسر الاستحقاق ← النقدي — كل بند برقمه والمجموع = صافي النقد بالقرش */
+ {const _binv=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&inM(v.date));
+  const _bacc=r2(_binv.reduce((a,v)=>a+invTotal(v),0));
+  const _bcomp=r2(_binv.reduce((a,v)=>a+(+v.compShare||0)+(+v.shieldShare||0),0));
+  const _bdue=r2(_binv.reduce((a,v)=>a+Math.max(0,invDue(s,v)),0));
+  const _bcoll=r2(_bacc-_bcomp-_bdue);
+  const _bct=r2((s.pays||[]).filter(p=>!p.deleted&&inM(p.date)&&p.kind==='contract').reduce((a,p)=>a+(+p.amt||0),0));
+  const _bpp=r2((s.prepays||[]).filter(p=>!p.canceled&&inM(p.date)&&String(p.method||'cash')!=='bank').reduce((a,p)=>a+(+p.amt||0),0));
+  const _bref=r2((s.refunds||[]).filter(r=>inM(r.date)).reduce((a,r)=>a+(+r.amt||0),0));
+  const _bexp=r2((s.expenses||[]).filter(e=>inM(e.date)&&e.approved!==false&&String(e.kind||'')!=='shield').reduce((a,e)=>a+(+e.amt||0),0));
+  const _bnet=r2(_bcoll+_bct+_bpp-_bref-_bexp);
+  const _bfact=r2(cashIn(s,null,m).net-_bexp); /* 0.36.287: الفعلي بعد المصاريف النقدية */
+  const _bgap=r2(_bfact-_bnet);
+  h+='<div class=sec><h3>جسر الاستحقاق ← النقدي — '+mname(m)+'</h3><table class=ptbl>'
+   +'<tr><td>إيراد الفواتير (استحقاق)</td><td><b>'+num(_bacc)+'</b></td></tr>'
+   +'<tr><td>− حصة الجهات/التأمين ودرع النحاس (ليست نقدًا للمستشفى)</td><td>'+num(_bcomp)+'</td></tr>'
+   +'<tr><td>− متبقي على المرضى لم يُحصَّل بعد</td><td>'+num(_bdue)+'</td></tr>'
+   +'<tr><td>= تحصيل فواتير نقدي</td><td><b>'+num(_bcoll)+'</b></td></tr>'
+   +'<tr><td>+ دفعات عضويات وعقود</td><td>'+num(_bct)+'</td></tr>'
+   +'<tr><td>+ دفعات مقدمة نقدية</td><td>'+num(_bpp)+'</td></tr>'
+   +'<tr><td>− ردود نقدية</td><td>'+num(_bref)+'</td></tr>'
+   +'<tr><td>− مصاريف نقدية</td><td>'+num(_bexp)+'</td></tr>'
+   +'<tr><td>= صافي النقد المحسوب</td><td><b>'+num(_bnet)+'</b></td></tr>'
+   +'<tr><td>صافي النقد الفعلي (تحصيل − مصاريف)</td><td><b>'+num(_bfact)+'</b></td></tr>'
+   +'<tr'+(Math.abs(_bgap)>0.01?' style="color:#B42318"':'')+'><td><b>'+(Math.abs(_bgap)>0.01?'غير مفسَّر (فرق)':'مطابق — صفر فرق')+'</b></td><td><b>'+num(_bgap)+'</b></td></tr>'
+   +'</table></div>';}
  h+='<div class=sec><h3>معادلة الأرقام (مرة واحدة، مصدر واحد)</h3><table class=ptbl>'
   +'<tr><td>إجمالي مدينو المرضى</td><td><b>'+num(r2(dues+patCreditOpen(s)))+'</b></td></tr>'
   +'<tr><td>منها مغطاة بأرصدة دائنة لمرضى</td><td>'+num(patCreditOpen(s))+'</td></tr>'
