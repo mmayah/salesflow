@@ -26,6 +26,10 @@ jobs:
           $ver = $m.Matches.Groups[1].Value
           "app version: $ver"
           "VER=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $appText = Get-Content build\app.html -Raw
+          $appText = $appText.Replace('"loginRequired":true', '"loginRequired":false')
+          [System.IO.File]::WriteAllText("$PWD\build\app.html", $appText, (New-Object System.Text.UTF8Encoding($false)))
+          "login flag: " + ((Select-String -Path build\app.html -Pattern '"loginRequired":([a-z]+)').Matches.Groups[1].Value)
           @'
           <Project Sdk="Microsoft.NET.Sdk">
             <PropertyGroup>
