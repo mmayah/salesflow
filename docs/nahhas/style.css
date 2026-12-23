@@ -70,6 +70,9 @@ footer{text-align:center;padding:16px}footer .x{color:var(--muted)}
 .hint{color:var(--muted);font-size:.9rem}
 .tag{display:inline-block;background:var(--ok);color:#fff;border-radius:999px;padding:1px 9px;font-size:.72rem;vertical-align:middle}
 .tag.off{background:var(--bad)}
+/* 0.36.266: صف الطلب غير المفوتر — تعليم واضح على الصف نفسه */
+tr.unbilled>td{background:rgba(180,83,9,.06)}
+tr.unbilled>td:first-child{box-shadow:inset 3px 0 0 #B45309}
 .clsb{display:inline-block;min-width:20px;text-align:center;border-radius:6px;font-weight:700;font-size:.75rem;padding:1px 5px;color:#fff}
 .clsA{background:#1a7f37}.clsB{background:#b57900}.clsC{background:#777}
 
