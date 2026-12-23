@@ -449,12 +449,20 @@ main{max-width:none;margin:0;padding:8px}
 .awg-b:disabled{opacity:.55}
 .awg-slider{width:100%;margin:0}
 @media(max-width:900px){
-  .awg-main{grid-template-columns:1fr}
-  .awg-items{max-height:300px}
-  .awg-inv{max-height:none}
+  /* الموبايل: الأصناف الأول (الشغل الأساسي) والسلة بعدها */
+  .awg-main{display:flex;flex-direction:column;gap:8px}
+  .awg-items{order:1;max-height:46vh;overflow:auto}
+  .awg-inv{order:2;max-height:none}
+  .awg-inv .awg-scroll{max-height:30vh}
   .awg-top{flex-wrap:wrap}
   .awg-f.grow{flex:1 1 100%}
   .awgt{padding:8px 11px;font-size:13px}
+  .awg-srch{flex-wrap:wrap;gap:6px}
+  .awg-srch input#awg-q{flex:1 1 140px;min-width:120px}
+  .awg-finbar{position:sticky;bottom:0;background:#fff;z-index:5;padding-bottom:6px}
+  .awghdr .db{display:none}
+  .awg-items table{font-size:12.5px}
+  .awg-items th,.awg-items td{padding:5px 4px}
 }
 
 /* قوايم التبويبات — لون Awg البنفسجي */
@@ -562,7 +570,7 @@ body.look-dark table td{border-color:#33333c;color:#e6e6ea}
    ============================================================ */
 'use strict';
 
-var VERSION = '1.7.1';
+var VERSION = '1.7.2';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-23';
@@ -3859,7 +3867,7 @@ function headerHTML(){
       '<button class="ic" data-act="go" data-route="settings" title="الإعدادات">' + icon('gear', 17) + '</button>' +
       '<span class="sp"></span>' +
       '<span class="u">' + esc(S.user ? S.user.username : '') + '</span>' +
-      '<span class="db">' + esc(d.name) + '</span>' +
+      (String(d.name) === String(name) ? '' : '<span class="db">' + esc(d.name) + '</span>') +
       '<b>' + esc(name) + '</b>' +
     '</div>';
 }
