@@ -7915,7 +7915,7 @@ ACT.appUpdate = function(){
     document.getElementById('upd-box').insertAdjacentHTML('beforeend',
       '<div class="upd-a"><button class="awg-b upd-go" data-act="updFile">تحديث من ملف نزّلته من المتصفح</button>' +
       '<button class="awg-b" data-act="updOpenPage">فتح صفحة التحديثات في المتصفح</button></div>' +
-      '<div class="upd-a"><button class="awg-b" data-act="updDownload">محاولة التنزيل من البرنامج</button></div>');
+      '<div class="upd-a"><button class="awg-b" data-act="updDownload" title="ممكن ما يشتغلش على بعض الأجهزة — لو حصل، استخدم التحديث من ملف">محاولة التنزيل من داخل البرنامج</button></div>');
   });
 };
 ACT.updClose = function(){ updHide(); };
@@ -7994,23 +7994,37 @@ function updHashFail(reason, got, want){
   auditAdd('رفض تحديث', 'update', (window.__upd || {}).ver || '', 'بصمة مختلفة', reason, '');
   save();
 }
+/* فشل التنزيل المباشر: رسالة + زرارين ينقذوا الموقف (مفيش طريق مسدود) */
+function updDownloadFailed(why){
+  if (window.__updWatch){ clearInterval(window.__updWatch); window.__updWatch = null; }
+  var el = document.getElementById('upd-msg');
+  if (!el) return;
+  el.innerHTML = '<b style="color:#c62828">التنزيل من البرنامج ما نجحش.</b>' +
+    (why ? '<div class="upd-hint">السبب: ' + esc(why) + '</div>' : '') +
+    '<div>الطريق المضمون: نزّل الملف من صفحة التحديثات، وبعدها اختاره من «تحديث من ملف».</div>';
+  var box = document.getElementById('upd-box');
+  if (box && !document.getElementById('upd-fb')){
+    box.insertAdjacentHTML('beforeend',
+      '<div class="upd-a" id="upd-fb">' +
+      '<button class="awg-b upd-go" data-act="updFile">تحديث من ملف نزّلته من المتصفح</button>' +
+      '<button class="awg-b" data-act="updOpenPage">فتح صفحة التحديثات في المتصفح</button></div>');
+  }
+}
 function updStartDownload(h, u, url){
   var msg = document.getElementById('upd-msg');
-  if (msg) msg.innerHTML = 'بنزّل… <b id="upd-pct">…</b>';
-  var got = 0;
-  window.__updWatch = setInterval(function(){
-    got++;
-    if (got >= 15){
-      clearInterval(window.__updWatch);
-      var el = document.getElementById('upd-msg');
-      if (el && !window.__updProgress){
-        el.innerHTML = 'التنزيل المباشر لا يستجيب على هذه النسخة.<br>' +
-          '<b>استخدم «تحديث من ملف»</b> — نزّل الملف من صفحة التحديثات ثم اختره من هناك.';
-      }
-    }
-  }, 1000);
+  if (msg) msg.innerHTML = 'بنزّل… <b id="upd-pct">بنستنى رد من الموقع…</b>';
   window.__updProgress = false;
-  try { h.Download(url, u.name, 'upd'); } catch (e) { toast('تعذّر بدء التنزيل: ' + e.message, 'bad'); }
+  var t = 0;
+  if (window.__updWatch) clearInterval(window.__updWatch);
+  window.__updWatch = setInterval(function(){
+    t++;
+    if (window.__updProgress) return;
+    var el = document.getElementById('upd-msg');
+    if (el) el.innerHTML = 'بنزّل… <b>بنستنى رد من الموقع (' + t + ' ثانية)</b>';
+    if (t >= 45) updDownloadFailed('مفيش أي استجابة من الموقع خلال 45 ثانية');
+  }, 1000);
+  try { h.Download(url, u.name, 'upd'); }
+  catch (e) { updDownloadFailed('تعذّر بدء التنزيل: ' + (e && e.message ? e.message : e)); }
 }
 window.__updMsg = function(d){
   var el = document.getElementById('upd-msg'); if (!el) return;
@@ -8022,7 +8036,8 @@ window.__updMsg = function(d){
     el.innerHTML = 'التنزيل خلص (' + (d.data.size / 1048576).toFixed(2) + ' ميجا).<br>هل تثبّته الآن؟';
     el.insertAdjacentHTML('afterend', '<div class="upd-a"><button class="awg-b upd-go" data-act="updInstall" data-path="' + esc(d.data.path) + '">تثبيت وإعادة تشغيل</button></div>');
   } else if (d.type === 'update:error'){
-    el.textContent = 'التنزيل فشل: ' + d.data.message;
+    if (window.__updWatch){ clearInterval(window.__updWatch); window.__updWatch = null; }
+    updDownloadFailed(d.data.message || 'خطأ غير معروف');
   }
 };
 ACT.updInstall = function(d){
