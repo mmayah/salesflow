@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.253';
+const APP_VER='0.36.254';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -549,6 +549,15 @@ function cashIn(s,date,monthFilter){
  /* 0.36.90: الدفعات المقدمة النقدية فلوس داخلة الدرج — كانت بتتسجل في الخزينة والدفتر وبس */
  const ppIn=r2((s.prepays||[]).filter(p=>inD(p.date)&&!p.canceled&&String(p.method||'cash')!=='bank').reduce((x,p)=>x+(+p.amt||0),0));
  return {gross:r2(pays+withInv+comp+ppIn),prepay:ppIn,refunds:refs,net:r2(pays+withInv+comp+ppIn-refs)}}
+/* 0.36.254: صافي الدرج = صافي النقد المحصّل − المصاريف النقدية اليوم. دالة واحدة لكل الشاشات
+   (الرئيسية · لوحة المحاسب · التقارير) عشان مفيش رقمين لنفس الاسم. */
+window.dayDrawerNet=function(s,t){
+ s=s||store();t=t||TODAY();
+ const ci=cashIn(s,t);
+ let expCash=0;
+ try{expCash=r2(expSplit(s,e=>String(e.date||'').slice(0,10)===t).cash)}catch(e){}
+ return {coll:r2(ci.net),exp:r2(expCash),net:r2(ci.net-expCash)};
+};
 function applyRetCredit(s,pid){
  let cred=patRetCredit(s,pid);if(!(cred>0))return 0;
  /* 0.36.160: المرتجع يتخصم من الفاتورة الذي اترجعت الأول، والفايض فقط يروح FIFO */
@@ -4226,8 +4235,8 @@ function VTodayProtect(){const s=store();
  return '<div class=panel style="border-color:#2563eb;background:#f0f7ff">'
   +'<b>🛡 حماية البيانات</b>'
   +'<div class=hint style="margin-top:6px">البيانات محفوظة على جهاز السيرفر، وبتتنسخ تلقائيًا، وكل تعديل بيتسجل باسم صاحبه.</div>'
-  +'<div class="row" style="margin-top:8px"><span>آخر نسخة احتياطية</span><b>'+(at?fdate(localDayISO(new Date(at))):'— لا يوجد حتى الآن')+'</b></div>'
-  +'<div class=row><span>آخر عملية حساسة</span><b>'+(_sens?esc((_sens.act||'')+' — '+(_sens.kind||'')+' · '+(_sens.by||'')):'—')+'</b></div>'
+  +'<div class="row" style="margin-top:8px"><span>آخر نسخة احتياطية</span><b>'+(at?fdate(localDayISO(new Date(at))):'لا يوجد بعد')+'</b></div>'
+  +'<div class=row><span>آخر عملية حساسة</span><b>'+(_sens?esc((_sens.act||'')+' — '+(_sens.kind||'')+' · '+(_sens.by||'')):'لا يوجد بعد')+'</b></div>'
   +'<div class=fbtns style="margin-top:8px"><button class="add sm" onclick="backupNow()">⬇ خد نسخة الآن</button>'
   +(isAdmin()?'<button class="add sm grey" onclick="go(\'settings\')">إعدادات النسخ</button>':'')
   +'<button class="add sm grey" onclick="go(\'activity\')">سجل التعديلات</button></div></div>'}
@@ -9648,7 +9657,7 @@ window.fillHomeKpisNow=function(){
  try{const ex=__agg('exp'+t,()=>expSplit(s,e=>e.date===t));
   put('kv-exp',ex.cash);const e2=document.getElementById('kv-expc');
   if(e2)e2.innerHTML=ex.credit?'<small class=hint>+ مشتريات آجلة '+num(ex.credit)+'</small>':'';
-  put('kv-drawer',__agg('coll'+t,()=>cashIn(s,t).net)-ex.cash)}catch(e){}
+  put('kv-drawer',__agg('drawer'+t,()=>dayDrawerNet(s,t).net))}catch(e){}
  try{put('kv-unb',__agg('unb',()=>unbilledOf(s)))}catch(e){}
  try{put('kv-dues',__agg('dues',()=>patDues(s)))}catch(e){}
  try{const g=id=>{const e=document.getElementById(id);return e?e.textContent.trim():''};
@@ -9667,7 +9676,7 @@ window.fillHomeKpis=function(){
  setTimeout(function(){try{const ex=__agg('exp'+t,()=>expSplit(s,e=>e.date===t));
    put('kv-exp',ex.cash);const e2=document.getElementById('kv-expc');
    if(e2)e2.innerHTML=ex.credit?'<small class=hint>+ مشتريات آجلة '+num(ex.credit)+'</small>':'';
-   put('kv-drawer',__agg('coll'+t,()=>cashIn(s,t).net)-ex.cash)}catch(e){}},80);
+   put('kv-drawer',__agg('drawer'+t,()=>dayDrawerNet(s,t).net))}catch(e){}},80);
  setTimeout(function(){try{put('kv-unb',__agg('unb',()=>unbilledOf(s)))}catch(e){}},120);
  setTimeout(function(){try{put('kv-dues',__agg('dues',()=>patDues(s)));
    try{const g=id=>{const e=document.getElementById(id);return e?e.textContent.trim():''};
@@ -9720,7 +9729,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
   mcards+='<div class=card><small>فواتير اليوم</small>'+scTag('اليوم')+'<b id=kv-sales>'+(window.__kpiLast["kv-sales"]||"…")+'</b><small class=hint>'+invToday.length+' فاتورة</small></div>'
    +'<div class=card><small>صافي النقد المحصّل</small>'+scTag('اليوم')+'<b id=kv-coll>'+(window.__kpiLast["kv-coll"]||"…")+'</b><small class=hint id=kv-coll-bd>'+(window.__kpiLast["kv-coll-bd"]||"…")+'</small></div>'
    +'<div class=card><small>مصاريف نقدية اليوم</small>'+scTag('اليوم')+'<b id=kv-exp>'+(window.__kpiLast["kv-exp"]||"…")+'</b><span id=kv-expc></span></div>'
-   +'<div class=card><small>صافي الدرج</small>'+scTag('اليوم')+'<b id=kv-drawer>'+(window.__kpiLast["kv-drawer"]||"…")+'</b></div>'
+   +'<div class=card data-expr="homeDrawer"><small>صافي الدرج</small>'+scTag('اليوم')+'<b id=kv-drawer>'+(window.__kpiLast["kv-drawer"]||"…")+'</b><small class=hint>المحصّل − المصاريف النقدية</small></div>'
    +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+(window.__kpiLast["kv-dues"]||"…")+'</b></div>'
    +'<div class=card><small>غير مفوتر (خدمات على الحساب)</small><b id=kv-unb>'+(window.__kpiLast["kv-unb"]||"…")+'</b><small class=hint>لم اتعملهاش فاتورة</small></div>'
    +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b id=kv-credit>'+(window.__kpiLast["kv-credit"]||"…")+'</b></div>';
@@ -12922,7 +12931,7 @@ function VReports(){const s=store(),t=TODAY(),m=repMonth;
   +'<div class=card><small>تحصيل فواتير اليوم</small><b>'+num(collT)+'</b>'+(collCt>0?'<small class=hint>+ اشتراكات مقدمة '+num(collCt)+'</small>':'')+'</div>'
   +(refT?'<div class=card><small>رد نقدي اليوم</small><b class=over>'+num(refT)+'</b></div>':'')
   +'<div class=card><small>مصاريف اليوم</small><b class="'+(expTSum?'over':'')+'">'+num(expTSum)+'</b></div>'
-  +'<div class=card><small>صافي الدرج</small><b>'+num(collT-expTSum)+'</b></div>'
+  +'<div class="card" data-expr="homeDrawer"><small>صافي الدرج</small><b>'+num(dayDrawerNet(s,t).net)+'</b></div>'
   +'<div class=card><small>مستحق على الشركات/التأمين</small><b>'+num(creditT)+'</b></div></div>';
  /* 0.36.207: التقارير للقراءة فقط — تسجيل المصروف أصبح في شاشة المصروفات لن نا */
  /* 0.36.216: صفحة التقارير للقراءة فقط — لا يوجد أي زر كتابة أو تسجيل فيها */
@@ -20249,7 +20258,9 @@ function VRoleDash(role){
   add('تحصيل فواتير',num(r2(paysInv))+' ج','','دفعات على الفواتير');
   add('اشتراكات مقدمة',num(r2(paysCt))+' ج','','عضويات/عقود مدفوعة');
   add('إجمالي التحصيل',num(r2(pays))+' ج','','فواتير + اشتراكات');
-  add('مصروفات اليوم',num(r2(exp))+' ج');add('صافي الدرج',num(r2(pays-exp))+' ج',(pays-exp)<0?'over':'');
+  add('مصروفات اليوم',num(r2(exp))+' ج');
+  const _dr=dayDrawerNet(s,t);
+  add('صافي الدرج',num(_dr.net)+' ج',_dr.net<0?'over':'','المحصّل '+num(_dr.coll)+' − مصاريف نقدية '+num(_dr.exp));
   add('فواتير اليوم',invT.length);add('عليه باقي (اليوم)',num(r2(invT.reduce((a,v)=>a+invDue(s,v),0)))+' ج');
   const _old30=unpaid.filter(v=>String(v.date||'')<DS30).length;
   add('غير محصل (كل الفترات)',unpaid.length,'','منها '+_old30+' مستحق أكثر من 30 يوم');

@@ -85,6 +85,17 @@ const EXPR = {
     .reduce((a, v) => a + ((v.items || []).reduce((x, i) => x + (+i.price || 0) * (+i.qty || 1), 0) - (+v.disc || 0) + (+v.vat || 0)), 0),
   receptionInvPaid: (st, today) => (st.invoices || []).filter((v) => !v.canceled && !v.deleted && String(v.date || '').slice(0, 10) === today)
     .reduce((a, v) => a + (+v.paid || 0), 0),
+  /* 0.36.254: صافي الدرج = (دفعات + مدفوع الفواتير + تحصيل شركات + دفعات مقدمة − مرتجعات) − مصاريف نقدية اليوم */
+  homeDrawer: (st, today) => {
+    const day = (d) => String(d || '').slice(0, 10) === today;
+    const pays = (st.pays || []).filter((p) => day(p.date)).reduce((a, p) => a + (+p.amt || 0), 0);
+    const invPaid = (st.invoices || []).filter((v) => day(v.date) && !v.canceled && !v.deleted).reduce((a, v) => a + (+v.paid || 0), 0);
+    const comp = (st.compPays || []).filter((c) => day(c.date)).reduce((a, c) => a + (+c.amt || 0), 0);
+    const pp = (st.prepays || []).filter((p) => day(p.date) && !p.canceled && String(p.method || 'cash') !== 'bank').reduce((a, p) => a + (+p.amt || 0), 0);
+    const refs = (st.refunds || []).filter((r) => day(r.date)).reduce((a, r) => a + (+r.amt || 0), 0);
+    const expCash = (st.expenses || []).filter((e) => day(e.date) && String(e.kind || '') !== 'shield').reduce((a, e) => a + (+e.amt || 0), 0);
+    return pays + invPaid + comp + pp - refs - expCash;
+  },
   /* دفعات بتنتهي خلال 90 يوم أو منتهية بالفعل */
   stockExpSoon: (st, today) => {
     const lim = new Date(today + 'T12:00:00'); lim.setDate(lim.getDate() + 90);
