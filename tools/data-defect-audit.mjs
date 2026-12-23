@@ -36,6 +36,23 @@ const bal = {};
   const want = String(m.type) === 'out' ? (+m.qtyBefore - Math.abs(+m.qty || 0)) : (+m.qtyBefore + Math.abs(+m.qty || 0));
   if (Math.abs(want - +m.qtyAfter) > 0.001) bad.push({ kind: 'move-math', ref: 'move ' + m.id, before: m.qtyBefore, qty: m.qty, after: m.qtyAfter });
 });
+/* 6) 0.36.273: مصدر واحد للتحصيل — حقل paid ممنوع يحمل رقم، والتحصيلات pays فقط */
+(s.invoices || []).forEach((v) => { if (+v.paid || 0) bad.push({ kind: 'paid-field', ref: v.no || v.id, paid: +v.paid }); });
+/* 7) طريقة الدفع لازم تكون من القائمة المعتمدة (cash/bank) — لا نصوص عربية */
+const METHODS = new Set(['cash', 'bank']);
+(s.pays || []).forEach((p) => { if (!METHODS.has(String(p.method || 'cash'))) bad.push({ kind: 'pay-method', ref: 'pay ' + (p.no || p.id), method: p.method }); });
+/* 8) كل تحصيل لازم يكون له رقم إيصال */
+(s.pays || []).forEach((p) => { if (!String(p.no || '').trim()) bad.push({ kind: 'pay-no', ref: 'pay ' + p.id }); });
+/* 9) 0.36.273: قاعدة إقامة التنويم — بند الإقامة على فاتورة مريض منوّم لازم يساوي الليالي المكتملة */
+const _stayN = (din) => Math.max(1, Math.round((new Date('2026-12-23') - new Date(String(din).slice(0, 10))) / 86400000));
+(s.admissions || []).filter((a) => a.status !== 'discharged').forEach((a) => {
+  const want = _stayN(a.dateIn);
+  const inv = (s.invoices || []).find((v) => +v.patient === +a.patient && !v.canceled && !v.deleted && String(v.date || '').slice(0, 10) === '2026-12-23');
+  if (!inv) return; /* مفيش فاتورة اليوم — الإقامة غير مفوترة وتظهر في ملف التنويم */
+  const line = (inv.items || []).find((it) => /إقامة/.test(String(it.name || '')));
+  if (!line) bad.push({ kind: 'stay-missing', ref: a.no + ' / ' + (inv.no || inv.id), nights: want });
+  else if (+line.qty !== want) bad.push({ kind: 'stay-qty', ref: a.no + ' / ' + (inv.no || inv.id), qty: +line.qty, nights: want });
+});
 /* 5) إجمالي اليوم = مجموع فواتيره، والباقي = الإجمالي − المدفوع */
 const day = '2026-12-23';
 const dayInvs = (s.invoices || []).filter((v) => !v.canceled && !v.deleted && String(v.date || '').slice(0, 10) === day);

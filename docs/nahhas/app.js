@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.272';
+const APP_VER='0.36.273';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -543,6 +543,7 @@ function cashIn(s,date,monthFilter){
  const pays=r2((s.pays||[]).filter(p=>inD(p.date)).reduce((x,p)=>x+(+p.amt||0),0));
  /* 0.36.207: المدفوع على فاتورة التأمين فلوس نقدية دخلت الدرج — الدفتر والإقفال بيسجلوها في الخزينة،
     وكان فلتر isCash بيسقطها من «تحصيل اليوم» والتقارير فقط، فتقرير اليوم يقل عن الإقفال. */
+ /* 0.36.273: pays هي المصدر الوحيد للتحصيل — withInv بتضيف الحقل فقط (صفر دايمًا) عشان مفيش عدّ مزدوج */
  const withInv=r2((s.invoices||[]).filter(v=>inD(v.date)&&!v.canceled&&!v.deleted).reduce((x,v)=>x+(+v.paid||0),0));
  const comp=r2((s.compPays||[]).filter(c=>inD(c.date)).reduce((x,c)=>x+(+c.amt||0),0));
  const refs=r2((s.refunds||[]).filter(r=>inD(r.date)).reduce((x,r)=>x+(+r.amt||0),0));
@@ -1864,7 +1865,9 @@ function VAdm(id){const s=store(),a=(s.admissions||[]).find(x=>x.id===id);
   /* 0.36.264: ليالي الإقامة من تاريخ الدخول لحظة العرض — وسعر الليلة وقيمتها ظاهرين */
   (function(){const _n=admNightsNow(a),_r=(+a.nightRate||+((bedRate(s,a.bed)||{}).price)||0);
     return '<b>مدة الإقامة : '+nightsTxt(_n)+'</b> حتى اليوم ('+fdate(TODAY())+')'
-     +(_r>0?' — سعر الليلة : '+num(_r)+' ج — قيمة الإقامة : <b>'+num(r2(_n*_r))+' ج</b>':' — <span style=color:#B42318>السرير مالوش سعر</span>')})()];
+     +(_r>0?' — سعر الليلة : '+num(_r)+' ج — قيمة الإقامة : <b>'+num(r2(_n*_r))+' ج</b>':' — <span style=color:#B42318>السرير مالوش سعر</span>')})()
+  /* 0.36.273: قاعدة واحدة لفوترة الإقامة — مكتوبة على الورقة وعلى الشاشة */
+  ,'قاعدة الفوترة : إقامة التنويم تُفوتر بعدد الليالي المكتملة في بند واحد على فاتورة اليوم — ولو المريض لم تُصدر له فاتورة، بتظهر هنا كمستحقة غير مفوترة لحد الإخلاء.'];
  const pt='<div class=inv-pt><div>المريض : <b>'+esc(p?p.name:'—')+'</b></div>'+(p?'<div>ملف : <b>'+esc(p.no)+'</b></div>':'')
   +'<div>القسم : <b>'+esc(deptName(s,a.dept))+'</b></div><div>السرير : <b>'+esc(bedName(s,a.bed))+'</b></div>'
   +(a.doctor?'<div>الدكتور : <b>'+esc(docLabel(s,a.doctor))+'</b></div>':'')+'</div>';
@@ -8348,7 +8351,7 @@ function VKpi(){const s=store(),m=MONTH();
  const byDoc={};apptsM.forEach(a=>{const d=docName(s,a.doctor)||'غير محدد';byDoc[d]=(byDoc[d]||0)+1});
  const invM=(s.invoices||[]).filter(v=>String(v.date).slice(0,7)===m&&!v.cancelled);
  const revByDoc={};invM.forEach(v=>{const a=(s.appts||[]).find(x=>+x.patient===+v.patient&&x.doctor);
-  if(!a)return;const d=docName(s,a.doctor)||'غير محدد';revByDoc[d]=r2((revByDoc[d]||0)+(+v.paid||0))});
+  if(!a)return;const d=docName(s,a.doctor)||'غير محدد';revByDoc[d]=r2((revByDoc[d]||0)+invPaid(s,v))});
  const dxM={};(s.dxs||[]).forEach(x=>{if(String(x.date||x.at||'').slice(0,7)!==m)return;
   const k=String(x.dx||x.diag||x.text||'').trim();if(k)dxM[k]=(dxM[k]||0)+1});
  adm.filter(a=>String(a.dateIn||'').slice(0,7)===m&&a.dx).forEach(a=>{const k=String(a.dx).trim();if(k)dxM[k]=(dxM[k]||0)+1});
@@ -11199,7 +11202,7 @@ function VInvoices(){const s=store();
   +'<select onchange="invSetSt(this.value)"><option value="">الكل</option><option value="due" '+(invSt==='due'?'selected':'')+'>عليها باقي</option><option value="paid" '+(invSt==='paid'?'selected':'')+'>مدفوعة</option></select></div>';
  h+='<div class=cards><div class=card data-expr="invMonthCount"><small>عدد الفواتير</small><b>'+list.length+'</b></div>'
   +'<div class=card><small>الإجمالي</small><b>'+num(tot)+'</b></div>'
-  +'<div class=card><small>الباقي على المرضى</small><b class="'+(due?'over':'')+'">'+num(due)+'</b></div></div>';
+  +'<div class=card><small>باقي على المرضى (نصيب المريض)</small><b class="'+(due?'over':'')+'">'+num(due)+'</b></div></div>';
  if(!list.length)h+=emptyBox('🧾','لا يوجد فواتير في الفترة هذه','جرّب توسّع الفترة، أو أنشئ فاتورة جديدة من شاشة الفواتير.');
  else {const _anyIns=list.some(v=>+v.compShare>0);
   const _anySh=list.some(v=>+v.shieldShare>0);
@@ -11389,7 +11392,7 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
  if(v.ctOver&&v.ctOver.length)return warn('الكمية أكبر من رصيد الباقة: '+v.ctOver.map(x=>x.name+' (المتاح '+num(x.left||0)+')').join(' · ')+' — قلّل الكمية أو اعملها فاتورة منفصلة بالسعر العادي.','تجاوز حد الباقة');
  recalcVat(s,v);
  /* 0.200: تحقق المعادلة — مدفوع المريض + حصة الجهة ما يعدّيش إجمالي الفاتورة */
- {const _tot=r2(invTotal(v)),_cv=r2(+v.compShare||0),_ps=r2(_tot-_cv),_pd=r2(+v.paid||0);
+ {const _tot=r2(invTotal(v)),_cv=r2(+v.compShare||0),_ps=r2(_tot-_cv),_pd=r2(invPaid(s,v));
   if(_cv>0&&_pd>_ps+0.01){
    const _ok=await ask('المدفوع ('+num(_pd)+' ج) أكبر من نصيب المريض ('+num(_ps)+' ج).<br>'
     +'إجمالي الفاتورة '+num(_tot)+' ج = حصة الجهة '+num(_cv)+' ج + نصيب المريض '+num(_ps)+' ج.<br>تسجّل كما هو؟','تحقق الفاتورة','سجّل');
@@ -11625,7 +11628,7 @@ window.invDel=async (id,_cf)=>{if(!canAct('delInv'))return noPerm('delInv');
  AUD('del','فاتورة',v.id,'حذف فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name+' — '+num(invTotal(v))+' ج');
  /* 0.36.194: الفلوس الذي اتقبضت فعلًا ممنوع تختفي بصمت — بنسيب سطر عكس في اليومية */
  const _pays=(s.pays||[]).filter(p=>+p.invoice===+id&&!p.deleted);
- const _sum=r2(_pays.reduce((t,p)=>t+(+p.amt||0),0)+(+v.paid||0));
+ const _sum=r2(invPaid(s,v)); /* 0.36.273: مصدر واحد = التحصيلات */
  if(_sum>0){
   s.pays.push({id:nid(s,'pays'),no:'',invoice:+id,amt:r2(-_sum),date:TODAY(),at:NOWT(),method:(_pays[0]||{}).method||'cash',
    kind:'reverse',reverseOf:+id,by:(curUser()||{}).name||(curUser()||{}).u||'',
@@ -12355,7 +12358,7 @@ function printRx(id){const s=store(),rx=rxObj(s,id);if(!rx)return;const p=rxPat(
 function printDispense(invId){const s=store(),v=invById(s,invId);if(!v)return;const p=pat(s,v.patient)||{};
  const rx=v.rx?rxObj(s,v.rx):null;
  const rows=(v.items||[]).map(it=>[esc(it.name),num(it.qty),num(it.price),num((+it.qty||0)*(+it.price||0))]);
- const tot=invTotal(v),paid=+v.paid||0;
+ const tot=invTotal(v),paid=invPaid(s,v);
  const html=PRINT.doc({title:'إيصال صرف من الصيدلية',sub:s.cfg.name,
   meta:['المريض: '+esc(p.name||'—'),'ملف: '+esc(p.no||'—'),'إيصال رقم: '+esc(v.no),'التاريخ: '+fdate(v.date)]
    .concat(rx?['روشتة رقم: '+esc(rx.no||rx.id)]:[]),
@@ -13237,7 +13240,7 @@ function shiftRange(s,u,t){
  const refs=(s.refunds||[]).filter(mine);
  const cashPays=r2(pays.filter(p=>String(p.method||'cash')!=='bank').reduce((a,p)=>a+(+p.amt||0),0));
  const ctPays=r2(pays.filter(p=>p.kind==='contract').reduce((a,p)=>a+(+p.amt||0),0));
- const invPaid=r2(invs.reduce((a,v)=>a+(+v.paid||0),0));
+ const invPaid=0; /* 0.36.273: pays هي المصدر الوحيد — الحقل paid ممنوع يُقرأ */
  const comp=r2(comps.reduce((a,c)=>a+(+c.amt||0),0));
  const refd=r2(refs.reduce((a,r)=>a+(+r.amt||0),0));
  const exp=r2(exps.filter(isCashExp).reduce((a,e)=>a+(+e.amt||0),0));
@@ -13288,8 +13291,11 @@ function VShiftClose(){
   +(canAct('closeDay')?'<button class="add sm grey" onclick="closeDay()">اقفل ورديتي</button>':'')
   +(isAdmin()?' <button class="add sm grey" onclick="closeDay()">اقفل اليوم كله</button>':'')+'</div></div>'
   +'<div class=kpis style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">'
-  +(()=>{const _ci=cashIn(s,t);return '<div class="card"><small>إجمالي النقد المحصَّل</small><b>'+num(_ci.net)+'</b>'
-     +'<small class=hint>فواتير '+num(r2(_ci.gross-_ci.prepay-_ci.refunds))+' + اشتراكات مقدمة '+num(_ci.prepay)+(_ci.refunds?' − مرتجعات '+num(_ci.refunds):'')+'</small></div>'})()
+  +(()=>{const _ci=cashIn(s,t);
+     const _sp=r2((s.pays||[]).filter(p=>String(p.date||'').slice(0,10)===t&&String(p.kind||'')==='contract').reduce((a,p)=>a+(+p.amt||0),0));
+     const _iv=r2(_ci.net-_sp);
+     return '<div class="card"><small>إجمالي النقد المحصَّل</small><b>'+num(_ci.net)+'</b>'
+     +'<small class=hint>فواتير '+num(_iv)+' + اشتراكات مقدمة '+num(_sp)+(_ci.refunds?' − مرتجعات '+num(_ci.refunds):'')+'</small></div>'})()
   +'<div class=card><small>ورديات مقفولة</small><b>'+own.length+'</b></div>'
   +'<div class=card><small>ورديات مفتوحة</small><b>'+openU.length+'</b></div>'
   +'<div class=card><small>إجمالي المتوقع</small><b>'+num(tE)+'</b></div>'
@@ -13364,6 +13370,7 @@ function VRepMonth(){const s=store(),m=repMonth;
  const add=(d,k,v)=>{if(!inR(d))return;days[d]=days[d]||{sales:0,coll:0,exp:0,inv:0,ret:0};days[d][k]=r2((days[d][k]||0)+v)};
  for(const v of s.invoices)add(v.date,'sales',invTotal(v));
  for(const v of s.invoices)add(v.date,'inv',1);
+ /* 0.36.273: التحصيلات (pays) هي المصدر — الحقل paid دايمًا صفر، فمفيش تحصيل مزدوج */
  for(const v of s.invoices)if(+v.paid)add(v.date,'coll',+v.paid);
  for(const p of s.pays)add(p.date,'coll',+p.amt||0);
  for(const e of s.expenses)add(e.date,'exp',+e.amt||0);
@@ -13920,6 +13927,7 @@ window.admSumPrint=function(id){const s=store(),a=admById(s,id);if(!a)return;
   +'<tr><th>القسم</th><td>'+esc(dept)+'</td></tr>'
   +'<tr><th>تاريخ الدخول</th><td>'+fdate(a.dateIn||a.date)+'</td></tr>'
   +'<tr><th>تاريخ الخروج</th><td>'+fdate(a.dateOut||TODAY())+' — إقامة '+nightsTxt(a.nights||admNightsNow(a))+'</td></tr>'
+  +'<tr><th>قاعدة فوترة الإقامة</th><td>تُفوتر بعدد الليالي المكتملة في بند واحد على فاتورة اليوم، ومفيش فاتورة = مستحقة غير مفوترة حتى الإخلاء</td></tr>'
   +'<tr><th>التشخيص النهائي</th><td>'+esc(a.dxOut||a.dx||'')+'</td></tr>'
   +(dxs.length?'<tr><th>تشخيصات مسجلة</th><td>'+dxs.map(esc).join(' · ')+'</td></tr>':'')
   +'<tr><th>ملاحظات وتوصيات بعد الخروج</th><td>'+esc(a.outNote||'—')+'</td></tr>'
@@ -14901,7 +14909,7 @@ function ledgerRaw(s){
   const tot=invTotal(v);if(!(tot>0))return;
   /* 0.36.170: فاتورة البيع النقدي — المدفوع المسجل صافي بعد الردود، والقيد بيستخدم المدفوع الأصلي */
   const posRef=r2(+v.posRef||0),posRet=r2(+v.posRet||0);
-  const paid=r2((+v.paid||0)+posRef);
+  const paid=r2((+v.paid||0)+posRef); /* 0.36.273: القيد بياخد posRef — pays متسجلة في مكانها */
   /* 0.36.44: تحصيل أكبر من إجمالي الفاتورة مايكسرش القيد — الزيادة بتروح رصيد دائن للمريض */
   const overpay=paid>tot+0.001?r2(paid-tot):0;
   /* 0.36.166: الحصة الأصلية = الحالية + المسحوب بالمرتجعات (ممنوع خصم مزدوج) */
@@ -15355,7 +15363,7 @@ function auditBooks(s){
    const tot=invTotal(v);
    if(paid>tot+0.01)push('overpay','فاتورة '+v.no+': مدفوع '+num(paid)+' ج أكبر من إجماليها '+num(tot)+' ج');
    /* 0.36.207: فاتورة ملغية عليها تحصيل = مدينون مقلوبين — لازم قيد عكسي أو منع الإلغاء */
-   if(v.canceled&&(paid>0.01||+v.paid>0.01))
+   if(v.canceled&&(paid>0.01||invPaid(s,v)>0.01))
     push('cancel',(v.no?'فاتورة '+v.no+' (#'+v.id+')':'فاتورة #'+v.id)+' ملغية وعليها تحصيل '+num(r2(paid+(+v.paid||0)))+' ج — لازم قيد عكسي كامل أو رد')});
  }catch(e){push('invoices','تعذر فحص الفواتير')}
  /* 0.36.227: مطابقة التحصيل النقدي إجبارية — مكوّنات التحصيل لازم تساوي التحصيل نفسه، والورديات تساوي الدرج */
@@ -15860,7 +15868,7 @@ function radSeed(s){let n=0;if(!Array.isArray(s.services))s.services=[];
   if(!seen[k]){seen[k]=x;return}
   const keep=seen[k];
   if((+x.price||0)>(+keep.price||0)){const p0=+keep.price||0;keep.price=+x.price||0;
-   try{AUD('edit','خدمة',keep.id,'دمج فحص أشعة مكرر: '+keep.name+' — سعر '+p0+' أصبح '+keep.price+' (النسخة التانية: '+x.name+')')}catch(e){}}
+   try{AUD('edit','خدمة',keep.id,'دمج فحص أشعة مكرر: '+keep.name+' — سعر '+p0+' أصبح '+keep.price+' (النسخة الثانية: '+x.name+')')}catch(e){}}
   x.deleted=1;x.mergedInto=keep.id;n++;
  });
  try{labSync(s)}catch(e){}
@@ -20430,7 +20438,7 @@ function recDashHTML(s,t){
      +'<td data-l="وقت الموعد" dir=ltr>'+esc(a.time||'—')+'</td>'
      +'<td data-l="الحالة"><b>'+esc(apptStLbl(a))+'</b></td>'
      /* 0.36.264: «لم مجيش» كانت بتطلع كمان لموعد لسه مجاش — التفريق بين اللي فات ميعاده واللي لسه */
-     +'<td data-l="في الانتظار">'+((w>=0&&w<=240)?(w+' دقيقة'+(late?' <b class=over>⚠ في الانتظار وقتًا طويلًا</b>':'')):(w<0?'<span class=hint>لم يحضر بعد</span>':'<span class=hint>لم يحضر</span>'))+'</td>'
+     +'<td data-l="في الانتظار">'+((w>=0)?(w+' دقيقة'+(late?' <b class=over>⚠ في الانتظار وقتًا طويلًا</b>':'')):'<span class=hint>لم يحضر بعد</span>')+'</td>'
      +'<td>'+(canAct('orderAdd')?'<button class="add sm" onclick="apptCall('+a.id+')">نداء للكشف</button>':'')+'</td></tr>'}).join('')
    +'</table>';
  }
@@ -20498,7 +20506,8 @@ function VRoleDash(role){
   add('مصروفات اليوم',num(r2(exp))+' ج');
   const _dr=dayDrawerNet(s,t);
   add('صافي الدرج',num(_dr.net)+' ج',_dr.net<0?'over':'','المحصّل '+num(_dr.coll)+' − مصاريف نقدية '+num(_dr.exp));
-  add('فواتير اليوم',invT.length);add('عليه باقي (اليوم)',num(r2(invT.reduce((a,v)=>a+invDue(s,v),0)))+' ج');
+  add('فواتير اليوم',invT.length);
+  add('باقي الفواتير (إجمالي)',num(r2(invT.reduce((a,v)=>a+invDue(s,v),0)))+' ج','','إجمالي غير المسدَّد على فواتير اليوم');
   const _old30=unpaid.filter(v=>String(v.date||'')<DS30).length;
   add('غير محصل (كل الفترات)',unpaid.length,'','منها '+_old30+' مستحق أكثر من 30 يوم');
   btns='<button class="add" onclick="go(\'invoices\')">🧾 الفواتير</button> <button class="add grey" onclick="go(\'accounts\')">📒 الحسابات</button> <button class="add grey" onclick="go(\'banks\')">🏦 الخزينة</button>';
