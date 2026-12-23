@@ -763,7 +763,7 @@ html,body{height:100%;overflow:hidden}
 </style>
 </head>
 <body>
-<div id="app"><div style="padding:40px;text-align:center;color:#64748b;font-family:Tahoma">بيفتح…</div></div>
+<div id="app"><div style="padding:40px;text-align:center;color:#64748b;font-family:Tahoma">جارٍ الفتح…</div></div>
 <div id="modal-root"></div>
 <div id="toast-root"></div>
 <div id="print-root"></div>
@@ -781,7 +781,7 @@ html,body{height:100%;overflow:hidden}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.1';
+var VERSION = '2.1.2';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -1812,7 +1812,7 @@ function selfCheck(){
     if (Math.abs(diff) <= 1) roundDiff.push({ inv: h.invoice, head: n(h.total), lines: sum });
     else realDiff.push({ inv: h.invoice, head: n(h.total), lines: sum, diff: diff });
   });
-  note('فرق تقريب أقل من جنيه', heads.length, roundDiff, 'البرنامج القديم كان بيقرّب الفاتورة للجنيه');
+  note('فرق تقريب أقل من جنيه', heads.length, roundDiff, 'كان البرنامج القديم يقرّب الفاتورة إلى أقرب جنيه');
   note('فرق بين رأس الفاتورة وسطورها', heads.length, realDiff, 'يحتاج مراجعة يدوية');
   var lineBad = [];
   lines.forEach(function(l){
@@ -1861,7 +1861,7 @@ function askReason(title, msg, label, cb){
   openModal({
     title: title,
     body: '<div class="tsub" style="margin-bottom:10px;line-height:1.6">' + msg + '</div>' +
-      '<div class="field"><label>السبب (مطلوب)</label><input class="inp" id="rsn" data-autofocus placeholder="مثال: فاتورة اتدفعت غلط"></div>',
+      '<div class="field"><label>السبب (مطلوب)</label><input class="inp" id="rsn" data-autofocus placeholder="مثال: فاتورة دُفعت بالخطأ"></div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
       '<button class="btn primary" data-act="reasonOk">' + esc(label || 'تأكيد') + '</button>'
   });
@@ -2065,7 +2065,7 @@ function integrityStart(){
       integrityBanner('تنبيه: تغيّرت بيانات البرنامج من خارج البرنامج. راجع سجل التدقيق، وإن لم تكن أنت من عدّل فارجع إلى آخر نسخة احتياطية. ' +
         '<button class="btn sm" style="margin-inline-start:8px" data-act="integAck">فهمت — البيانات صح</button>');
       try { auditAdd('تغيّر بيانات من برّه البرنامج', 'integrity', '', String(r.stored).slice(0, 16), String(r.now).slice(0, 16), ''); save(); } catch(e){}
-      toast('البيانات اتغيّرت من برّه البرنامج — راجع التنبيه فوق', 'bad');
+      toast('تغيّرت البيانات من خارج البرنامج — راجع التنبيه أعلى الشاشة', 'bad');
     }
     if (!INTEG_SUSPECT) integritySchedule();
   });
@@ -3959,7 +3959,7 @@ function showImportReport(tables, schemas, fileName){
     '<div class="list-row"><div class="g"><b>الفواتير</b><span>' + fmt(invs.length) + ' فاتورة · إجمالي ' + fmt(invTotal) + '</span></div></div>' +
     '<div class="list-row"><div class="g"><b>أسطر البيع</b><span>' + fmt(ds.length) + ' سطر · إجمالي ' + fmt(dsTotal) + '</span></div></div>' +
     '<div class="list-row"><div class="g"><b>فرق الفواتير عن الأسطر</b><span>' + fmt(round2(invTotal - dsTotal)) + '</span></div></div>' +
-    (skipped ? '<div class="list-row"><div class="g"><b>صفوف اتجاهلت</b><span>' + fmt(skipped) + '</span></div></div>' : '') +
+    (skipped ? '<div class="list-row"><div class="g"><b>صفوف تم تجاهلها</b><span>' + fmt(skipped) + '</span></div></div>' : '') +
     '<div class="tbl-wrap" style="max-height:220px;overflow:auto;margin-top:8px"><table><thead><tr><th>الجدول</th><th>صفوف</th><th>أعمدة</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
     (unused.length ? '<div class="tsub" style="margin-top:6px">جداول بلا مقابل ولن تُحمَّل: ' + esc(unused.join(' · ')) + '</div>' : '') +
     '<div class="btn-row" style="margin-top:10px">' +
@@ -4247,12 +4247,12 @@ function boot(){
         S.user = { username: u0 ? u0.user_name : 'admin', perms: permsOf(u0 ? u0.user_name : 'admin') };
       }
       render();
-      if (typeof pwMigrateAll === 'function') pwMigrateAll().then(function(n){ if (n) toast('اتأمّنت ' + n + ' كلمة سر قديمة', 'ok'); });
+      if (typeof pwMigrateAll === 'function') pwMigrateAll().then(function(n){ if (n) toast('تم تأمين ' + n + ' كلمة سر قديمة', 'ok'); });
       if (typeof autoBackupStart === 'function') autoBackupStart();
       if (typeof integrityStart === 'function') integrityStart();
       if (typeof migrateAll === 'function'){
         var mg = migrateAll();
-        if (mg.length && mg.some(function(x){ return !x.ok; })) toast('الترحيل اترجع — في مشكلة', 'bad');
+        if (mg.length && mg.some(function(x){ return !x.ok; })) toast('أُلغيت عملية الترحيل — حدثت مشكلة', 'bad');
         else if (mg.length) toast('تم ترحيل البيانات (' + mg.map(function(x){ return x.from + '→' + x.to; }).join(', ') + ')', 'ok');
       }
     } else {
@@ -5151,14 +5151,14 @@ ACT.userSave = function(){
   var row0 = row('permissions', { name: name, display: (document.getElementById('u-show').value || '').trim() });
   ALL_PERMS.forEach(function(p){ row0[p[0]] = p[0] === 'home' ? '1' : '0'; });
   T('permissions').push(row0);
-  save(); closeModal(); render(); toast('اتضاف المستخدم', 'ok');
+  save(); closeModal(); render(); toast('تمت إضافة المستخدم', 'ok');
 };
 ACT.userDel = function(d){
   var rows = T('permissions');
   if (rows.length <= 1) return toast('لازم يفضل مستخدم واحد على الأقل', 'warn');
   confirmBox('مسح مستخدم', 'سيُمسح المستخدم وصلاحياته. هل أنت متأكد؟', 'مسح', function(){
     cur().tables.permissions = rows.filter(function(r){ return String(r.id) !== String(d.id); });
-    save(); render(); toast('اتمسح', 'ok');
+    save(); render(); toast('تم الحذف', 'ok');
   }, true);
 };
 ACT.userEdit = function(d){
@@ -5180,7 +5180,7 @@ ACT.permSave = function(d){
   if (!u) return;
   if (S.user && String(S.user.username) === String(u.name)) return toast('لا يُسمح بتعديل صلاحياتك بنفسك', 'warn');
   document.querySelectorAll('[data-perm]').forEach(function(el){ u[el.getAttribute('data-perm')] = el.checked ? '1' : '0'; });
-  save(); closeModal(); render(); toast('اتحفظت الصلاحيات', 'ok');
+  save(); closeModal(); render(); toast('تم حفظ الصلاحيات', 'ok');
 };
 
 /* ---------- ضبط الفاتورة ---------- */
@@ -5225,7 +5225,7 @@ ACT.invsetSave = function(){
   info.address = document.getElementById('inv-addr').value.trim();
   info.addition = document.getElementById('inv-add').value.trim();
   a.paper_size = a.paper_size || '1';
-  save(); render(); toast('اتحفظ ضبط الفاتورة', 'ok');
+  save(); render(); toast('تم حفظ ضبط الفاتورة', 'ok');
 };
 ACT.invsetPreview = function(){
   var inv = (T('invs').slice(-1)[0] || {}).invoice;
@@ -5264,12 +5264,12 @@ ACT.mailField = function(d, el){
 ACT.mailSave = function(){
   var m = mailCfg();
   if (String(m.on) === '1' && (!m.host || !m.user)) return toast('اكمل السيرفر والمستخدم الأول', 'warn');
-  save(); toast('اتحفظت إعدادات البريد', 'ok');
+  save(); toast('تم حفظ إعدادات البريد', 'ok');
 };
 ACT.mailTest = function(){
   var m = mailCfg(), box = document.getElementById('mail-msg');
   if (!m.host || !m.user){ if (box) box.textContent = 'اكتب السيرفر والمستخدم الأول.'; return; }
-  if (box) box.innerHTML = 'بيجرّب الاتصال بـ <b>' + esc(m.host) + ':' + esc(m.port || '587') + '</b>…';
+  if (box) box.innerHTML = 'جارٍ اختبار الاتصال بـ <b>' + esc(m.host) + ':' + esc(m.port || '587') + '</b>…';
   setTimeout(function(){
     var el = document.getElementById('mail-msg');
     if (!el) return;
@@ -5366,7 +5366,7 @@ ACT.devSetPass = function(){
   if (p1.length < 4) return toast('كلمة السر قصيرة (4 حروف على الأقل)', 'warn');
   if (p1 !== p2) return toast('كلمتا السر غير متطابقتين', 'warn');
   sha256hex(p1).then(function(hash){
-    var c = devCfg(); c.hash = hash; c.unlocked = true; save(); render(); toast('اتحددت كلمة سر المطوّر', 'ok');
+    var c = devCfg(); c.hash = hash; c.unlocked = true; save(); render(); toast('تم تعيين كلمة سر المطوّر', 'ok');
   });
 };
 ACT.devLogin = function(){
@@ -5377,7 +5377,7 @@ ACT.devLogin = function(){
     else { var m = document.getElementById('dev-msg'); if (m) m.textContent = 'كلمة السر غلط'; }
   });
 };
-ACT.devLock = function(){ devCfg().unlocked = false; save(); render(); toast('اتقفلت الصفحة', 'ok'); };
+ACT.devLock = function(){ devCfg().unlocked = false; save(); render(); toast('تم إغلاق الصفحة', 'ok'); };
 ACT.devChangePass = function(){
   devCfg().hash = ''; devCfg().unlocked = false; save(); render(); toast('حدّد كلمة سر جديدة', 'ok');
 };
@@ -5388,7 +5388,7 @@ ACT.devSaveFooter = function(){
   r.dev_phone = document.getElementById('dev-phone').value.trim();
   r.dev_show = document.getElementById('dev-show').value;
   r.dev_logo = document.getElementById('dev-logo').value.trim() || DEV_LOGO_DEFAULT;
-  save(); render(); toast('اتحفظ الفوتر واللوجو', 'ok');
+  save(); render(); toast('تم حفظ الفوتر والشعار', 'ok');
 };
 (function(){
   document.addEventListener('change', function(e){
@@ -5397,7 +5397,7 @@ ACT.devSaveFooter = function(){
       fr.onload = function(){
         var r = T('info')[0] || {};
         r.dev_logo = String(fr.result);
-        save(); render(); toast('اتغير اللوجو', 'ok');
+        save(); render(); toast('تم تغيير الشعار', 'ok');
       };
       fr.readAsDataURL(f);
     }
@@ -5434,7 +5434,7 @@ ACT.backupEnc = function(){
       setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
       auditAdd('نسخة احتياطية مشفّرة', 'backup', d.name, '', fmt(Object.keys(d.tables).length) + ' جدول', '');
       save();
-      toast('اتعملت النسخة المشفّرة (' + Math.round(txt.length / 1024) + ' كيلو)', 'ok');
+      toast('تم إنشاء النسخة المشفّرة (' + Math.round(txt.length / 1024) + ' كيلو)', 'ok');
     }).catch(function(e){ toast('تعذّر إنشاء النسخة: ' + e.message, 'bad'); });
   });
 };
@@ -5458,7 +5458,7 @@ ACT.backupRestoreEnc = function(){
           if (chk.diffs > 0){
             var b = JSON.parse(before);
             d.tables = b.tables; d.schemas = b.schemas;
-            toast('الاستعادة اتلغت — الفحص الذاتي طلع ' + chk.diffs + ' فرق', 'bad');
+            toast('أُلغيت الاستعادة — نتيجة الفحص الذاتي: ' + chk.diffs + ' فرق', 'bad');
             return;
           }
           auditAdd('استعادة نسخة مشفّرة', 'backup', d.name, '', fmt(chk.rows) + ' صف · صفر فروق', '');
@@ -5501,7 +5501,7 @@ ACT.mirrorExport = function(){
     auditAdd('تصدير ملف SQLite', 'backup', d.name, '', fmt(rows) + ' صف · ' + Object.keys(counts).length + ' جدول', '');
     save();
     openModal({
-      title: 'ملف SQLite اتصدّر',
+      title: 'تم تصدير ملف SQLite',
       body: '<div class="tsub" style="line-height:1.8">' +
         'الجداول: <b>' + Object.keys(counts).length + '</b> · الصفوف: <b>' + fmt(rows) + '</b><br>' +
         'حجم الملف: <b>' + fmt(Math.round(bytes.length / 1024)) + ' كيلو</b> · الزمن: <b>' + fmt(ms) + ' مللي</b><br>' +
@@ -5510,7 +5510,7 @@ ACT.mirrorExport = function(){
       actions: '<button class="btn primary" data-act="modalClose">تمام</button>'
     });
   }).catch(function(e){
-    toast('الملف اتبنى بس التحقق فشل: ' + e.message, 'bad');
+    toast('تم إنشاء الملف، لكن فشل التحقق: ' + e.message, 'bad');
   });
 };
 
@@ -6505,7 +6505,7 @@ ACT.dupKeep = function(d){
       return 1;
     });
   }
-  render(); toast('اتسجل القرار', 'ok');
+  render(); toast('تم تسجيل القرار', 'ok');
 };
 ACT.dupMerge = function(d){
   var from = findItem(d.from), to = findItem(d.to);
@@ -6547,7 +6547,7 @@ ACT.dupCodeSave = function(d){
     auditAdd('تعديل كود صنف', 'item', it.id, String(old), v, '');
     return 1;
   });
-  if (ok){ closeModal(); render(); toast('اتغيّر الكود', 'ok'); }
+  if (ok){ closeModal(); render(); toast('تم تغيير الكود', 'ok'); }
 };
 
 /* ---------- الفحص الذاتي ---------- */
@@ -6643,7 +6643,7 @@ ACT.auditExport = function(){
   a.href = url; a.download = 'سجل-التدقيق-' + nowISO() + '.xlsx';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
-  toast('اتصدّر ' + rows.length + ' قيد', 'ok');
+  toast('تم تصدير ' + rows.length + ' قيدًا', 'ok');
 };
 
 /* ---------- نقل كمية بين المخازن ---------- */
@@ -6681,7 +6681,7 @@ ACT.stockTransferOk = function(d){
   if (!ok) return;
   S.ui.lastStock = to;
   closeModal(); render();
-  toast('اتنقل ' + fmt(qty) + ' من ' + from + ' إلى ' + to, 'ok');
+  toast('تم نقل ' + fmt(qty) + ' من ' + from + ' إلى ' + to, 'ok');
 };
 
 /* ---------- التنبيهات ---------- */
