@@ -62,6 +62,12 @@ const main = () => {
     try { execFileSync(process.execPath, [_chk], { stdio: 'inherit' }); }
     catch (e) { console.error('✖ البناء اتوقف: فحص الدفاتر على الديمو فيه مشاكل'); process.exit(1); }
   }
+  /* 0.36.276: بوابة النص — أي لفظ عامي في الكود (شاشات/منبثقات/توستات/أخطاء) يوقف البناء */
+  const _arb = path.join(ROOT, 'tools', 'arabic-audit.mjs');
+  if (fs.existsSync(_arb)) {
+    try { execFileSync(process.execPath, [_arb], { stdio: 'inherit' }); }
+    catch (e) { console.error('✖ البناء اتوقف: فحص النص العربي لقى ألفاظًا عامية'); process.exit(1); }
+  }
   /* نسخة البيانات بتتغير مع نسخة البرنامج — الزائر القديم بياخد البيانات الجديدة */
   const _ver = (fs.readFileSync(path.join(SRC, 'version.json'), 'utf8').match(/"ver"\s*:\s*"([^"]+)"/) || [])[1] || '';
   if (_ver) {
