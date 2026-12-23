@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.256';
+const APP_VER='0.36.257';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -13182,8 +13182,22 @@ function VShiftClose(){
  h+='<table class=ptbl><thead><tr><th>الموظف</th><th>بداية الوردية</th><th>المتوقع</th><th>الفعلي (العدّ)</th><th>الفرق</th><th>سبب الفرق</th><th>الاعتماد</th><th>إجراءات</th></tr></thead><tbody>'
   +(rows||'<tr><td colspan=8 class=hint>لا يوجد ورديات ولا حركة نقدية اليوم لم</td></tr>')+'</tbody>'
   +'<tfoot><tr><th>الإجمالي</th><th></th><th>'+num(tE)+'</th><th>'+num(tA)+'</th><th>'+((tD>0?'+':'')+num(tD))+'</th><th colspan=3>عجز '+nShort+' · زيادة '+nOver+' · بانتظار اعتماد '+nWait+'</th></tr></tfoot></table>';
- h+='<div class=panel2 style="margin-top:10px"><b>إقفال اليوم</b><br><small class=hint>إجمالي الورديات '+own.length+' · فروق '+((tD>0?'+':'')+num(tD))+' ج · '
-  +'تحصيل نقدي '+num(cash)+' ج − مصاريف نقدية '+num(cashEx)+' ج = رصيد الدرج <b>'+num(drawer)+' ج</b></small>'
+ /* 0.36.257: تفصيل درج اليوم — نفس مصدر الرئيسية ولوحة المحاسب (cashIn + dayDrawerNet) */
+ const _dd=dayDrawerNet(s,t);
+ const _subsP=r2((s.pays||[]).filter(p=>String(p.date||'').slice(0,10)===t&&String(p.kind||'')==='contract').reduce((a,p)=>a+(+p.amt||0),0));
+ const _invPart=r2(_dd.coll-_subsP);
+ const _invTotalT=r2((s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&String(v.date||'').slice(0,10)===t).reduce((a,v)=>a+invTotal(v),0));
+ const _compShare=r2((s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&String(v.date||'').slice(0,10)===t).reduce((a,v)=>a+(+v.compShare||0),0));
+ h+='<div class=panel2 style="margin-top:10px"><b>إقفال اليوم — تفصيل الدرج</b>'
+  +'<table class=ptbl style="margin-top:6px">'
+  +'<tr><td>إجمالي فواتير اليوم ('+((s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&String(v.date||'').slice(0,10)===t).length)+' فاتورة)</td><td><b>'+num(_invTotalT)+'</b></td></tr>'
+  +'<tr><td>حصة الشركات/التأمين في فواتير اليوم</td><td>'+num(_compShare)+'</td></tr>'
+  +'<tr><td>تحصيل فواتير</td><td>'+num(_invPart)+'</td></tr>'
+  +'<tr><td>اشتراكات مقدمة/عضويات</td><td>'+num(_subsP)+'</td></tr>'
+  +'<tr><td>= صافي النقد المحصّل</td><td><b>'+num(_dd.coll)+'</b></td></tr>'
+  +'<tr><td>− مصاريف نقدية</td><td>'+num(_dd.exp)+'</td></tr>'
+  +'<tr><td>= رصيد الدرج</td><td><b>'+num(_dd.net)+'</b></td></tr></table>'
+  +'<small class=hint>إجمالي الورديات '+own.length+' · فروق '+((tD>0?'+':'')+num(tD))+' ج</small>'
   +(day?'<div style="margin-top:6px"><span class="tag ok">اليوم مقفول</span> <button class="add sm grey" onclick="go(\'close-'+day.id+'\')">كشف إقفال اليوم</button></div>':'<div class=hint style="margin-top:6px">اليوم لم مفتوح — الإقفال النهائي من زر «اقفل اليوم كله» بعد ما كل وردية تتقفل وتتعمد.</div>')+'</div>';
  h+='<div class=hint style="margin-top:8px">المتوقع = تحصيل نقدي (فواتير + دفعات + عضويات + مطالبات) − ردود نقدية − مصاريف نقدية. أي فرق لازم يتكتب سببه وقت الإقفال ويعتمده المدير، والفروق بتترحل تلقائيًا في دفتر اليومية (عجز 5390 / زيادة 5390 مقابل التزام).</div></div>';
  return h;
@@ -15424,16 +15438,21 @@ function VAccTrial(){const s=store(),m=repMonth,r=accRange(m);
  let tdr=0,tcr=0;
  /* 0.36.32: الأرصدة تراكمية من بداية التشغيل لحد آخر الشهر، وحركة الشهر عمود إضافي */
  const MC=accMap(s,null,r.to);
+ /* 0.36.257: عمود «حركة الشهر» = مدين الشهر − دائن الشهر (كان بيطرح الرصيد التراكمي فيطلع سالب)،
+    والرصيد التراكمي عمود منفصل باسمه، وإجماليات الهيدر للشهر مش للتراكمي. */
+ let tcb=0,tcd=0,tcc=0;
  const rows=(s.accounts||[]).map(a=>{const x=M[a.id]||{dr:0,cr:0};const c=MC[a.id]||{dr:0,cr:0};
-  tdr=r2(tdr+c.dr);tcr=r2(tcr+c.cr);
-  const bal=r2(c.dr-c.cr);
-  return {a,dr:x.dr,cr:x.cr,bal,mv:r2((x.dr-x.cr)-bal),cb:bal}}).filter(x=>x.dr||x.cr||x.bal);
+  tdr=r2(tdr+x.dr);tcr=r2(tcr+x.cr);
+  const bal=r2(c.dr-c.cr);tcb=r2(tcb+bal);tcd=r2(tcd+c.dr);tcc=r2(tcc+c.cr);
+  return {a,dr:r2(x.dr),cr:r2(x.cr),mv:r2(x.dr-x.cr),bal,cb:bal}}).filter(x=>x.dr||x.cr||x.bal);
  let h='<div class=mtop><h3>⚖ ميزان الأرصدة</h3><select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div>';
  h+='<div class=quick noprint><button class="add" onclick="printAccTrial()">'+ICO.printer+' طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
- h+='<div class=cards><div class=card><small>إجمالي مدين</small><b>'+num(tdr)+'</b></div>'
-  +'<div class=card><small>إجمالي دائن</small><b>'+num(tcr)+'</b></div>'
-  +'<div class=card><small>الفرق</small><b class="'+(Math.abs(r2(tdr-tcr))>0.01?'over':'')+'">'+num(r2(tdr-tcr))+'</b></div></div>';
- h+='<div class=sec><h3>الأرصدة التراكمية لحد '+mname(m)+'</h3><table class=ptbl><tr><th>الكود</th><th>الحساب</th><th>مدين (الشهر)</th><th>دائن (الشهر)</th><th>حركة الشهر</th><th>الرصيد التراكمي</th></tr>'
+ h+='<div class=cards><div class=card><small>مدين الشهر '+mname(m)+'</small><b>'+num(tdr)+'</b></div>'
+  +'<div class=card><small>دائن الشهر '+mname(m)+'</small><b>'+num(tcr)+'</b></div>'
+  +'<div class="card" data-expr="trialMonthDr"><small>حركة الشهر (مدين − دائن)</small><b>'+num(r2(tdr-tcr))+'</b></div>'
+  +'<div class=card><small>الرصيد التراكمي (مدين − دائن)</small><b>'+num(tcb)+'</b><small class=hint>'+(Math.abs(tcb)<0.01?'متوازن':'فرق')+'</small></div>'
+  +'<div class=card><small>إجمالي مدين تراكمي (من بداية التشغيل)</small><b>'+num(tcd)+'</b><small class=hint>للمراجعة — مش حركة الشهر</small></div></div>';
+ h+='<div class=sec><h3>حركة الشهر '+mname(m)+' والرصيد التراكمي</h3><table class=ptbl><tr><th>الكود</th><th>الحساب</th><th>مدين (الشهر)</th><th>دائن (الشهر)</th><th>حركة الشهر (مدين−دائن)</th><th>الرصيد التراكمي</th></tr>'
   +rows.map(x=>'<tr><td>'+esc(x.a.code)+'</td><td>'+esc(x.a.name)+'</td><td>'+num(x.dr)+'</td><td>'+num(x.cr)+'</td><td>'+num(x.mv)+'</td><td'+(x.bal<0?' class=over':'')+'>'+num(Math.abs(x.bal))+' '+(x.bal<0?'دائن':'مدين')+'</td></tr>').join('')
   +'</table></div>';
  return h}
