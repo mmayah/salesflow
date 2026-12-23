@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم التانية: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.274';
+const APP_VER='0.36.275';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2958,7 +2958,9 @@ function VOrders(){const s=store(),_role=((curUser()||{}).role||'');
   +'<div class=card data-k="collected"><small>تم تنفيذها</small><b>'+_ordN('collected')+'</b></div>'
   +'<div class=card data-k="resulted|verified"><small>نتيجة جاهزة</small><b>'+(list.filter(x=>['resulted','verified'].includes(ordStage(x))).length)+'</b></div>'
   +(()=>{const _u=list.filter(o=>!o.invoiced&&!['canceled','closed'].includes(ordStage(o))&&(o.items||[]).some(i=>(+i.price||0)>0));
-    return '<div class="card" data-k="unbilled"><small>غير مفوترة</small><b>'+_u.length+'</b><small class=hint>'+num(r2(_u.reduce((a,o)=>a+(o.items||[]).reduce((x,i)=>x+(+i.price||0),0),0)))+' ج</small></div>'})()+'</div>';
+    /* 0.36.275: المبلغ للمدير/المالية/الاستقبال بس — بقية الأدوار تشوف العدد فقط */
+    return '<div class="card" data-k="unbilled"><small>غير مفوترة</small><b>'+_u.length+'</b>'
+     +(canSeeMoney()?'<small class=hint>'+num(r2(_u.reduce((a,o)=>a+(o.items||[]).reduce((x,i)=>x+(+i.price||0),0),0)))+' ج</small>':'')+'</div>'})()+'</div>';
  h+='<div class=sec><h3>الطلبات</h3>';
  /* 0.36.6: فلتر بالحالة + إجراءات سريعة من القايمة نفسها */
  const fl=window.__ordFilter||'all';
@@ -11206,12 +11208,13 @@ function VInvoices(){const s=store();
  if(!list.length)h+=emptyBox('🧾','لا يوجد فواتير في الفترة هذه','جرّب توسّع الفترة، أو أنشئ فاتورة جديدة من شاشة الفواتير.');
  else {const _anyIns=list.some(v=>+v.compShare>0);
   const _anySh=list.some(v=>+v.shieldShare>0);
-  h+='<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المريض</th><th>الإجمالي</th>'+(_anyIns?'<th>حصة التأمين</th>':'')+(_anySh?'<th>درع النحاس</th>':'')+'<th>نصيب المريض</th><th>المدفوع</th><th>المتبقي</th><th></th></tr>'
+  h+='<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المريض</th><th>الإجمالي</th>'+(_anyIns?'<th>حصة التأمين</th>':'')+(_anySh?'<th>درع النحاس</th>':'')+'<th>نصيب المريض</th><th>مرتجع</th><th>المدفوع</th><th>المتبقي</th><th></th></tr>'
   +list.slice(invPage*INV_PG,invPage*INV_PG+INV_PG).map(v=>{const p=pat(s,v.patient),due=invDue(s,v),paid=invPaid(s,v),_cv=r2(+v.compShare||0),_sh=r2(+v.shieldShare||0);
    const _ps=r2(invTotal(v)-_cv-_sh);
    return '<tr><td>'+esc(v.no)+'</td><td>'+fdate(v.date)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td>'
    +'<td>'+num(invTotal(v))+'</td>'+(_anyIns?'<td>'+(_cv>0?num(_cv):'—')+'</td>':'')+(_anySh?'<td>'+(_sh>0?num(_sh):'—')+'</td>':'')
    +'<td><b>'+num(_ps)+'</b></td>'
+   +(()=>{const _rf=r2(retUseOf(v));return '<td'+(_rf>0?' style="color:#B42318"':'')+'>'+(_rf>0?num(_rf):'—')+'</td>'})()
    +'<td>'+num(paid)+'</td><td'+(due>0.009?' class=over':'')+'>'+num(due>0?due:0)+'</td>'
    +'<td><button class="add sm" onclick="go(\'inv-'+v.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
   +pgBar(list.length,INV_PG,invPage,'invPageSet')}
@@ -11291,8 +11294,13 @@ function VInvNew(){const s=store(),c=s.cfg;
    +(_ctAmt>0?'<div><span>خصم الاشتراك/العضوية</span><b style="color:#0f7b4f">−'+num(_ctAmt)+'</b></div>':'')
    +(_vatAmt>0?'<div><span>ضريبة القيمة المضافة</span><b>'+num(_vatAmt)+'</b></div>':'')
    +'<div class=grand><span>المطلوب</span><b>'+num(net)+' جنيه</b></div>'
-   +'<div><span>المدفوع</span><b>'+num(+d.paid||0)+'</b></div>'
-   +'<div><span>الباقي</span><b class="'+((net-(+d.paid||0))>0?'over':'')+'">'+num(Math.max(0,net-(+d.paid||0)))+'</b></div></div>';
+   /* 0.36.275: في التعديل المدفوع والمرتجع من التحصيلات المخزّنة — النموذج ما يعرضش «مدفوع 0» ولا باقي كامل */
+   +(()=>{const _ev=d.editing?((s.invoices||[]).find(x=>+x.id===+d.editing)||null):null;
+     const _pb=_ev?r2(invPaid(s,_ev)):0,_rb=_ev?r2(retUseOf(_ev)):0;
+     const _due=r2(Math.max(0,net-_pb-_rb));
+     return '<div><span>المدفوع المسجل</span><b>'+num(_pb)+'</b></div>'
+      +(_rb>0?'<div><span>مرتجع مسجل</span><b>'+num(_rb)+'</b></div>':'')
+      +'<div><span>الباقي</span><b class="'+(_due>0?'over':'')+'">'+num(_due)+'</b></div>';})()+'</div>';
   h+='<button class="add t13big" onclick="invSave()" '+(d.items.some(l=>l.name&&+l.price>=0)?'':'disabled')+'>💾 حفظ الفاتورة وطباعتها</button>';
  }
  return h}
@@ -13049,11 +13057,10 @@ function VReports(){
   +'<tr><td>إجمالي باقي الفواتير (كل فاتورة على حدة)</td><td><b>'+num(_invDueAll)+'</b></td></tr>'
   +'<tr><td>− مخصص على نفس الفواتير من دفعات مقدمة / مرتجعات</td><td>'+num(r2(_invDueAll-dues))+'</td></tr>'
   +'<tr><td>= <b>مستحق على المرضى</b> (مجموع الأرصدة الموجبة)</td><td><b>'+num(dues)+'</b></td></tr>'
-  +'<tr><td>مخصص أرصدة دائنة (يُخصم من إجمالي باقي الفواتير)</td><td>'+num(patCreditOpen(s))+'</td></tr>'
   +'<tr><td>خدمات على الحساب (غير مفوترة)</td><td>'+num(unbilledOf(s))+'</td></tr>'
-  +'<tr><td>= صافي أرصدة المرضى (مستحق − أرصدة دائنة)</td><td><b>'+num(r2(dues+_credits))+'</b></td></tr>'
-  +'<tr><td>+ مستحق غير مغطى بأرصدة دائنة</td><td>'+num(patCreditOpen(s))+'</td></tr>'
-  +'<tr><td>= <b>إجمالي مدينون المرضى</b> (نفس كارت فوق)</td><td><b>'+num(r2(dues+patCreditOpen(s)))+'</b></td></tr>'
+  +'<tr><td>= <b>إجمالي مدينون المرضى</b> (مستحق + غير مغطى بأرصدة دائنة)</td><td><b>'+num(r2(dues+patCreditOpen(s)))+'</b></td></tr>'
+  +'<tr><td>− أرصدة دائنة غير مغطاة (مخصص)</td><td>'+num(patCreditOpen(s))+'</td></tr>'
+  +'<tr><td>= <b>صافي مدينون المرضى</b> (إجمالي − مخصص = مجموع الأرصدة الموجبة)</td><td><b>'+num(r2(dues))+'</b></td></tr>'
   +'</table>'
   +_collTbl
   +_crTbl
@@ -20534,7 +20541,7 @@ function VRoleDash(role){
   add('المنومين تحت إشرافي',adm.length,'','','admitted');add('وصفات اليوم',rxs.length,'','','rxToday');
   btns='<button class="add" onclick="go(\'queue\')">📋 العيادة</button> <button class="add grey" onclick="go(\'patients\')">👤 مرضاي</button> <button class="add grey" onclick="go(\'pharmacy\')">💊 وصفة</button>';
   /* 0.36.247: كل مواعيدي في الجدول (مش 10 فقط) والحالة من apptStage — نفس مصدر الكروت */
-  body=_rdRows('مواعيدي اليوم ('+list.length+')',list.slice(0,40).map(a=>'<tr data-rk="list '+apptStage(a)+'"><td><b>'+esc(pn(a.patient))+'</b></td><td>'+esc(_cn(a.clinic))+'</td><td dir=ltr>'+esc(a.time||'')+'</td><td>'+esc(apptStLbl(a))+'</td><td><button class="add sm" onclick="go(\'pat-'+a.patient+'\')">الملف</button></td></tr>'),'لا يوجد مواعيد اليوم.')
+  body=_rdRows('مواعيدي اليوم ('+list.length+')',list.slice(0,40).map(a=>'<tr data-rk="list '+apptStage(a)+'"><td><b>'+esc(pn(a.patient))+'</b></td><td>'+esc(_cn(a.clinic))+'</td><td dir=ltr>'+esc(a.time||'')+'</td><td>'+esc(apptStLbl(a))+'</td><td><button class="add sm" onclick="go(\'patient-'+a.patient+'\')">الملف</button></td></tr>'),'لا يوجد مواعيد اليوم.')
    /* 0.36.247: كارت «المنومين» و«وصفات اليوم» بيعدّوا صفوف ظاهرة تحتيهم — لا يوجد رقم بلا صفوف */
    +_rdRows('المنومين تحت إشرافي ('+adm.length+')',adm.slice(0,20).map(a=>'<tr data-rk="admitted"><td><b>'+esc(pn(a.patient))+'</b></td><td><small>'+esc(deptName(s,a.dept)||'')+'</small></td><td>'+esc(fdate(a.dateIn||a.date))+'</td><td><button class="add sm" onclick="go(\'adm-'+a.id+'\')">فتح الملف</button></td></tr>'),'لا يوجد منومين تحت إشرافك.')
    +_rdRows('وصفاتي اليوم ('+rxs.length+')',rxs.slice(0,20).map(x=>'<tr data-rk="rxToday"><td><b>'+esc(pn(x.patient))+'</b></td><td><small>'+esc(x.no||'')+'</small></td><td>'+esc(x.date||'')+'</td><td><button class="add sm" onclick="go(\'rx-'+x.id+'\')">فتح</button></td></tr>'),'لا توجد وصفات اليوم.');
