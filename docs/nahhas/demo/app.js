@@ -3047,6 +3047,7 @@ function VOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
  const _ostg=ordStage(o);
  let h='<div class=crumb><a href="#" onclick="go(\'orders\');return false">← الطلبات</a></div>'
  +'<div class="panel"><h3>🧪 طلب '+ordKindTxt(o.kind)+' رقم '+esc(o.no)+'</h3>'
+ +'<div class=noprint style="margin:4px 0"><button class="add sm grey" onclick="go(\'patient-'+o.patient+'\')">📁 ملف المريض</button></div>'
  +'<div class=invrow><span class=no>'+fdate(o.date)+' <small dir=ltr>'+esc(o.at||'')+'</small></span><span class=m><b>'+esc(p?p.name:'—')+'</b><br><small>'+esc(p?('ملف '+p.no):'')+'</small></span><b>'+ordStatusTxt(o)+'</b></div>'
  +'<table class=ptbl><tr><th>الفحص</th>'+(canSeeMoney()?'<th>السعر</th>':'')+'<th>النتيجة</th></tr>'
  +(o.items||[]).map(i=>'<tr><td>'+esc(i.name)+'</td>'+(canSeeMoney()?'<td>'+num(i.price)+'</td>':'')+'<td>'+(String(i.result||'').trim()?'<span class=ok>'+ordItemStTxt(i)+'</span>':ordItemStTxt(i))+'</td></tr>').join('')+'</table>';
@@ -11204,7 +11205,8 @@ function VInvoices(){const s=store();
   +'<select onchange="invSetSt(this.value)"><option value="">الكل</option><option value="due" '+(invSt==='due'?'selected':'')+'>عليها باقي</option><option value="paid" '+(invSt==='paid'?'selected':'')+'>مدفوعة</option></select></div>';
  h+='<div class=cards><div class=card data-expr="invMonthCount"><small>عدد الفواتير</small><b>'+list.length+'</b></div>'
   +'<div class=card><small>الإجمالي</small><b>'+num(tot)+'</b></div>'
-  +'<div class=card><small>باقي على المرضى (نصيب المريض)</small><b class="'+(due?'over':'')+'">'+num(due)+'</b></div></div>';
+  +'<div class=card><small>باقي على المرضى (نصيب المريض)</small><b class="'+(due?'over':'')+'">'+num(due)+'</b>'
+  +'<small class=hint>نصيب المريض فقط — بعد خصم حصة التأمين/الجهات</small></div></div>';
  if(!list.length)h+=emptyBox('🧾','لا يوجد فواتير في الفترة هذه','جرّب توسّع الفترة، أو أنشئ فاتورة جديدة من شاشة الفواتير.');
  else {const _anyIns=list.some(v=>+v.compShare>0);
   const _anySh=list.some(v=>+v.shieldShare>0);
@@ -20528,7 +20530,8 @@ function VRoleDash(role){
   const _dr=dayDrawerNet(s,t);
   add('صافي الدرج',num(_dr.net)+' ج',_dr.net<0?'over':'','المحصّل '+num(_dr.coll)+' − مصاريف نقدية '+num(_dr.exp));
   add('فواتير اليوم',invT.length);
-  add('باقي الفواتير (إجمالي)',num(r2(invT.reduce((a,v)=>a+invDue(s,v),0)))+' ج','','إجمالي غير المسدَّد على فواتير اليوم');
+  add('باقي الفواتير (إجمالي)',num(r2(invT.reduce((a,v)=>a+invDue(s,v),0)))+' ج','',
+    'شامل حصة التأمين '+num(r2(invT.reduce((a,v)=>a+(+v.compShare||0),0)))+' ج — ونصيب المريض فقط في شاشة الفواتير');
   const _old30=unpaid.filter(v=>String(v.date||'')<DS30).length;
   add('غير محصل (كل الفترات)',unpaid.length,'','منها '+_old30+' مستحق أكثر من 30 يوم');
   btns='<button class="add" onclick="go(\'invoices\')">🧾 الفواتير</button> <button class="add grey" onclick="go(\'accounts\')">📒 الحسابات</button> <button class="add grey" onclick="go(\'banks\')">🏦 الخزينة</button>';
