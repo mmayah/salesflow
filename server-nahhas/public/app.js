@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.278';
+const APP_VER='0.36.279';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -4997,7 +4997,8 @@ function VCapital(){
   +'<td><b>'+num(c.assetsCost)+'</b></td><td></td><td><b>'+num(c.assetsBook)+'</b></td></tr></table></div>';
  h+='<div class=sec><h3>البنود</h3><table class="ptbl cards"><tr class=hrow><th>البند</th><th>المبلغ</th></tr>'
   +[['الأصول بعد الإهلاك',c.assetsBook],['المخزون (بسعر التكلفة)',c.inv],['النقدية بالخزينة',c.cash],['أرصدة البنوك',c.bank],
-    ['مدينو المرضى',c.patAr],['مدينو الشركات والمطالبات',c.compAr],['مستحق على الدكاترة',c.docAr],
+    ['مدينو المرضى',c.patAr],['منها مغطاة بأرصدة دائنة لمرضى · صافي المستحق',r2(c.patAr-(function(){try{return patCreditOpen(store())}catch(e){return 0}})())],
+    ['مدينو الشركات والمطالبات',c.compAr],['مستحق على الدكاترة',c.docAr],
     ['− مستحق الموردين',-c.supAp],['− مستحقات الأطباء',-c.docAp]]
    .map(([k,v])=>'<tr><td data-l="البند">'+esc(k)+'</td><td data-l="المبلغ"><b style="color:'+(v<0?'#B42318':'')+'">'+num(v)+'</b></td></tr>').join('')
   +'<tr><td data-l=""><b>صافي رأس المال</b></td><td><b>'+num(c.net)+'</b></td></tr></table></div>';
@@ -9861,8 +9862,8 @@ function VPatMemberships(s){
   +(canSeeMoney()||canPage('ct')?'<button class="'+(window.__patTab==='ct'?'on':'')+'" onclick="patTabGo(\'ct\')">العضويات</button>':'')+'</div>'
   /* 0.36.247: كل عدّاد معلن مفاتيحه من ctStatus/ctDue — نفس التي بيرسم عمود الحالة تحت */
   +'<div class=ctsum><span class="cs ok" data-k="active|due"><b>'+actN+'</b> سارية</span>'
-  +'<span class="cs warn" data-k="pending"><b>'+pendN+'</b> بانتظار السداد</span>'
-  +'<span class="cs due" data-k="due"><b>'+dueN+'</b> عليها متبقي</span>'
+  +'<span class="cs warn" data-k="pending"><b>'+pendN+'</b> غير مفعّلة (بانتظار السداد)</span>'
+  +'<span class="cs due" data-k="due"><b>'+dueN+'</b> عليها متبقي · '+num(r2(all.filter(m=>st(m)==='active').reduce((a,m)=>a+ctDue(s,m).due,0)))+' ج</span>'
   +'<span class="cs over" data-k="expired|canceled"><b>'+expN+'</b> منتهية</span></div>';
  h+='<div class=fbtns style="margin-bottom:8px">'
   +(canAct('expense')?'<button class=add onclick="ctNewPick()">➕ عضوية جديدة</button>':'')
@@ -13027,9 +13028,9 @@ function VReports(){
   +'<tr><td>− مخصص على نفس الفواتير من دفعات مقدمة / مرتجعات</td><td>'+num(r2(_invDueAll-dues))+'</td></tr>'
   +'<tr><td>= <b>مستحق على المرضى</b> (مجموع الأرصدة الموجبة)</td><td><b>'+num(dues)+'</b></td></tr>'
   +'<tr><td>خدمات على الحساب (غير مفوترة)</td><td>'+num(unbilledOf(s))+'</td></tr>'
-  +'<tr><td>= <b>إجمالي مدينون المرضى</b> (مستحق + غير مغطى بأرصدة دائنة)</td><td><b>'+num(r2(dues+patCreditOpen(s)))+'</b></td></tr>'
-  +'<tr><td>− أرصدة دائنة غير مغطاة (مخصص)</td><td>'+num(patCreditOpen(s))+'</td></tr>'
-  +'<tr><td>= <b>صافي مدينون المرضى</b> (إجمالي − مخصص = مجموع الأرصدة الموجبة)</td><td><b>'+num(r2(dues))+'</b></td></tr>'
+  +'<tr><td>= <b>إجمالي مدينو المرضى</b></td><td><b>'+num(r2(dues+patCreditOpen(s)))+'</b></td></tr>'
+  +'<tr><td>منها مغطاة بأرصدة دائنة لمرضى</td><td>'+num(patCreditOpen(s))+'</td></tr>'
+  +'<tr><td>= <b>صافي المستحق</b> (إجمالي مدينو المرضى − المغطى بأرصدة دائنة)</td><td><b>'+num(r2(dues))+'</b></td></tr>'
   +'</table>'
   +_collTbl
   +_crTbl
@@ -15630,7 +15631,7 @@ function VAccSheet(){const s=store(),m=repMonth,r=accRange(m);
  h+='<h3>الخصوم وحقوق الملكية</h3><table class=ptbl><tr><th>البند</th><th>المبلغ</th></tr>'
   +liab.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td></tr>').join('')
   +D.equity.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td></tr>').join('')
-  +'<tr><td>أرباح محتجزة (صافي النشاط)</td><td>'+num(D.net)+'</td></tr>'
+  +'<tr><td>أرباح محتجزة — حتى نهاية '+esc(mname(m))+' (صافي النشاط التراكمي)</td><td>'+num(D.net)+'</td></tr>'
   +'<tr><th>الإجمالي</th><th>'+num(r2(tl+eq))+'</th></tr></table>';
  h+='<p class="hint'+(Math.abs(diff)>0.01?' over':'')+'">'+(Math.abs(diff)>0.01?'فرق في الميزانية: '+num(diff)+' ج — راجع الأرصدة الناقصة في الميزانية'+(D.unknown.length?' (حسابات غير مصنفة: '+esc(D.unknown.join(' · '))+')':''):'الميزانية متوازنة ✔ (أصول = خصوم + حقوق ملكية)')+'</p></div>';
  return h}
