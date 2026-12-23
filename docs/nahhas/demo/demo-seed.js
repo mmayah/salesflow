@@ -16,7 +16,9 @@
   var hasData = !!(cur && Array.isArray(cur.patients) && cur.patients.length > 0);
   var storedVer = '', wasDemo = false;
   try { storedVer = localStorage.getItem('nh.demo.ver') || ''; wasDemo = localStorage.getItem('nh.demo') === '1'; } catch (e) {}
-  var staleDemo = hasData && wasDemo && !!DV && storedVer !== DV;
+  /* 0.36.291: المقارنة على رقم النسخة فقط (بدون -demo). ولو مفيش نسخة محفوظة مش بنقول «قديمة». */
+  var _num = function (v) { return String(v || '').replace(/-demo$/i, '').trim(); };
+  var staleDemo = hasData && wasDemo && !!_num(DV) && !!_num(storedVer) && _num(storedVer) !== _num(DV);
   /* 0.201: وقت العرض الثابت — من تاريخ المواعيد في البيانات نفسها، والساعة 1:30 م */
   var refDate = (function () {
     var c = {}, best = '';

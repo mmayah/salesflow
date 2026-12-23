@@ -13,7 +13,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const arg = (n, d) => { const a = process.argv.find((x) => x.startsWith('--' + n + '=')); return a ? a.split('=')[1] : d; };
 const JSON_OUT = process.argv.includes('--json');
 const ROUTES_ONLY = (() => { const v = arg('routes', ''); return v ? v.split(',') : null; })();
-const ISO = /\b(19|20)\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b/;
+const ISO = /\b(19|20)\d{2}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?\b/;
 
 const appSrc = (await import('node:fs')).readFileSync(path.join(ROOT, 'docs/nahhas/app.js'), 'utf8');
 const routes = new Set();
@@ -29,17 +29,23 @@ if (ROUTES_ONLY) list = list.filter((r) => ROUTES_ONLY.includes(r));
 const app = await openApp({ root: path.join(ROOT, 'docs/nahhas'), demoFile: path.join(ROOT, 'docs/nahhas/demo-data.js') });
 const hits = [];
 try {
-  await app.seed('admin');
+  const ROLES_LIST = (arg('roles','admin') === 'all')
+    ? ['admin','doctor','radiology','lab','cashier','finance','nurse','nurse_mgr','pharmacist','reception','purch','hr','quality','maint','claims','user']
+    : arg('roles','admin').split(',');
+  for (const role of ROLES_LIST) {
+  const USERS={admin:'admin',doctor:'doctor',radiology:'radiology',lab:'lab',cashier:'cashier',finance:'finance',nurse:'nurse',nurse_mgr:'nurse_mgr',pharmacist:'pharmacy',reception:'reception1',purch:'purch',hr:'hr',quality:'quality',maint:'maint',claims:'claims',user:'user'};
+  await app.seed(USERS[role] || role);
   await app.nav('today');
   await sleep(1200);
-  for (const r of list) {
+  const _walk = (role==='admin') ? list : list.filter(r=>['today','orders','rad','lab','patients','queue','invoices','pharmacy','stock','nursing','inpatient','accounts','reception','reports','board','ct','shield','acc-sheet','activity','audit'].includes(r));
+  for (const r of _walk) {
     await app.hash(r);
     await sleep(r === 'today' || r === 'ct' ? 700 : 320);
     let txt = '';
     try {
-      txt = await app.ev("(function(){const a=document.querySelector('#app')||document.body;"
+      txt = await app.ev("(function(){const a=document.body;"
         + "const t=a.innerText||'';"
-        + "const at=[...document.querySelectorAll('[title],[aria-label]')].map(e=>[e.getAttribute('title'),e.getAttribute('aria-label')].filter(Boolean).join(' ')).join(' ');"
+        + "const at=[...document.querySelectorAll('[title],[aria-label],[placeholder]')].map(e=>[e.getAttribute('title'),e.getAttribute('aria-label'),e.getAttribute('placeholder')].filter(Boolean).join(' ')).join(' ');"
         + "return t+' '+at})()");
     } catch (e) { continue; }
     if (!txt) continue;
@@ -47,8 +53,9 @@ try {
     const flat = txt.replace(/\s+/g, ' ');
     if (ISO.test(flat)) {
       const m = ISO.exec(flat);
-      hits.push({ route: r, found: m[0], ctx: flat.slice(Math.max(0, m.index - 60), m.index + 40) });
+      hits.push({ role: role, route: r, found: m[0], ctx: flat.slice(Math.max(0, m.index - 60), m.index + 40) });
     }
+  }
   }
 } finally { app.close(); }
 

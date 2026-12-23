@@ -119,7 +119,8 @@ function scan(file) {
         const pos = line.search(re);
         const openC = line.lastIndexOf('/*', pos);
         const closeC = line.lastIndexOf('*/', pos);
-        const isComment = wasBlock || inBlock || /^\s*(\/\*|\*|\/\/)/.test(line) || (openC >= 0 && openC > closeC) || /\*\/\s*$/.test(line);
+        /* 0.36.291: سطر عليه sc-ok = قائمة كلمات الفحص نفسها (مش نص واجهة) */
+        const isComment = wasBlock || inBlock || /sc-ok/.test(line) || /^\s*(\/\*|\*|\/\/)/.test(line) || (openC >= 0 && openC > closeC) || /\*\/\s*$/.test(line);
         hits.push({ file, line: i + 1, screen: fn, kind, token: t, comment: isComment, text: line.trim().slice(0, 120) });
         if (doFix && map[t] && !isCompare) { newLine = newLine.replace(re, map[t]); touched = true; }
       }
@@ -173,7 +174,7 @@ async function renderScan() {
         /* 0.36.253: مش النص الظاهر بس — كمان placeholder/title/aria-label/alt،
            وكل عنصر نصي صغير (hint/desc/small) حتى لو مش باين في innerText */
         try {
-          txt = await app.ev("(function(){const a=document.querySelector('#app')||document.body;let t=a.innerText||'';"
+          txt = await app.ev("(function(){const a=document.body;let t=a.innerText||'';"
             + "const at=[...document.querySelectorAll('[placeholder],[title],[aria-label],[alt]')].map(e=>[e.getAttribute('placeholder'),e.getAttribute('title'),e.getAttribute('aria-label'),e.getAttribute('alt')].filter(Boolean).join(' ')).join(' ');"
             + "const sm=[...document.querySelectorAll('small,.hint,.desc,.sub,.muted,[data-l]')].map(e=>e.textContent||'').join(' ');"
             + "return t+' '+at+' '+sm})()");
