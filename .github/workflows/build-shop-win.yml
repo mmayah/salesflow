@@ -111,9 +111,13 @@ jobs:
                               string dir = Path.Combine(Program.DataDir, "updates");
                               Directory.CreateDirectory(dir);
                               string path = Path.Combine(dir, fileName);
+                              try { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls; } catch { }
+                              ServicePointManager.Expect100Continue = false;
                               using (var wc = new WebClient())
                               {
                                   wc.Headers.Add("User-Agent", "Shop-Updater");
+                                  wc.Headers.Add("Accept", "application/octet-stream");
+                                  wc.Proxy = null;
                                   var done = new ManualResetEvent(false);
                                   string err = null;
                                   wc.DownloadProgressChanged += delegate(object s, DownloadProgressChangedEventArgs e)
