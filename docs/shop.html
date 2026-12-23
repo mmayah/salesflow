@@ -736,10 +736,10 @@ html,body{height:100%;overflow:hidden}
    ============================================================ */
 'use strict';
 
-var VERSION = '1.9.5';
+var VERSION = '1.9.6';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
-var BUILD_DATE = '2026-12-23';
+var BUILD_DATE = '2026-12-24';
 
 /* ---------- helpers ---------- */
 function n(v){ var x = parseFloat(v); return isFinite(x) ? x : 0; }
@@ -757,10 +757,37 @@ function fmt(x, dec){
 function money(x){ return fmt(x) + ' ج.م'; }
 function pad5(i){ return String(i).padStart(5, '0'); }
 
-function nowISO(){
-  var d = new Date();
-  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+function ymd(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function nowISO(){ return ymd(new Date()); }
+/* توحيد صيغة التاريخ — برنامج awg بيخزّن أكتر من صيغة، وده بيرجّعها كلها YYYY-MM-DD
+   أو '' لو التاريخ فاضي/صفر (0000-00-00). اليوم بيتحدد بتوقيت الجهاز. */
+function normDay(v){
+  if (v === null || v === undefined) return '';
+  if (v instanceof Date) return isNaN(v.getTime()) ? '' : ymd(v);
+  var t = String(v).trim();
+  if (!t || t === '0' || t === 'null' || t === 'undefined') return '';
+  if (/^0{4}[-\/.]0{1,2}[-\/.]0{1,2}/.test(t)) return '';
+  if (/^\d{10}$/.test(t)){ var d1 = new Date(parseInt(t, 10) * 1000); return isNaN(d1.getTime()) ? '' : ymd(d1); }
+  if (/^\d{13}$/.test(t)){ var d2 = new Date(parseInt(t, 10)); return isNaN(d2.getTime()) ? '' : ymd(d2); }
+  var m = /^(\d{1,4})[-\/.](\d{1,2})[-\/.](\d{1,4})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/.exec(t);
+  if (!m) return '';
+  var a = m[1], b = m[2], c = m[3], y, mo, da;
+  if (a.length === 4){ y = parseInt(a, 10); mo = parseInt(b, 10); da = parseInt(c, 10); }
+  else {
+    var f = parseInt(a, 10), sc = parseInt(b, 10);
+    y = parseInt(c, 10); if (c.length <= 2) y += (y < 70 ? 2000 : 1900);
+    if (f > 12 && sc <= 12){ da = f; mo = sc; }
+    else if (sc > 12 && f <= 12){ mo = f; da = sc; }
+    else { da = f; mo = sc; }
+  }
+  if (!y || !mo || !da || mo > 12 || da > 31 || y < 1900 || y > 2200) return '';
+  var chk = new Date(y, mo - 1, da);
+  if (chk.getFullYear() !== y || chk.getMonth() !== mo - 1 || chk.getDate() !== da) return '';
+  return y + '-' + String(mo).padStart(2, '0') + '-' + String(da).padStart(2, '0');
 }
+function dayStart(day){ return new Date(normDay(day) + 'T00:00:00').getTime(); }
+function dayEnd(day){ return new Date(normDay(day) + 'T23:59:59.999').getTime(); }
+function dayOf(v){ return normDay(v); }
 function fmtDate(iso){
   if (!iso) return '';
   var p = String(iso).slice(0,10).split('-');
@@ -2219,54 +2246,143 @@ ACT.delInv = function(d){
 };
 
 /* ---------------- الأصناف ---------------- */
+var ITEM_TABS = [
+  ['list', 'الأصناف'],
+  ['new',  'جديد'],
+  ['add',  'إضافة صنف'],
+  ['qty',  'إضافة كمية'],
+  ['xls',  'إضافة من إكسل']
+];
+function itemFieldsHTML(v){
+  return '<div class="field"><label>اسم الصنف</label><input class="inp" id="it-name" data-autofocus value="' + esc(v.name) + '"></div>' +
+    '<div class="grid2">' +
+      '<div class="field"><label>الكود / الباركود</label><input class="inp" id="it-code" type="text" value="' + esc(v.code) + '"></div>' +
+      '<div class="field"><label>الكمية</label><input class="inp" id="it-count" inputmode="decimal" value="' + esc(v.count) + '"></div>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<div class="field"><label>سعر الشراء</label><input class="inp" id="it-cost" inputmode="decimal" value="' + esc(v.itemCost) + '"></div>' +
+      '<div class="field"><label>سعر البيع</label><input class="inp" id="it-price" inputmode="decimal" value="' + esc(v.itemSellPrice) + '"></div>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<div class="field"><label>المخزن</label><input class="inp" id="it-stock" value="' + esc(v.stock || 'المعرض') + '"></div>' +
+      '<div class="field"><label>حد التنبيه</label><input class="inp" id="it-alert" inputmode="decimal" value="' + esc(v.alert) + '"></div>' +
+    '</div>' +
+    '<div class="field"><label>الصلاحية</label><input class="inp" id="it-expire" value="' + esc(v.expire || 'بدون صلاحية') + '"></div>';
+}
+function itemTabsHTML(tab){
+  var h = '<div class="tabs">';
+  ITEM_TABS.forEach(function(t){
+    h += '<button class="tab ' + (tab === t[0] ? 'on' : '') + '" data-act="itemTab" data-t="' + t[0] + '">' + t[1] + '</button>';
+  });
+  return h + '</div>';
+}
 SCREENS.items = function(){
+  var tab = S.ui.itemsTab || 'list';
   var q = (S.ui.itemQ || '').trim().toLowerCase();
-  var rows = T('item').slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ar'); });
-  if (q) rows = rows.filter(function(it){
-    return String(it.name).toLowerCase().indexOf(q) >= 0 || String(it.code).indexOf(q) >= 0;
-  });
-  var h = pageHead('الأصناف', rows.length + ' صنف',
-    '<button class="btn primary sm" data-act="itemNew">＋ صنف جديد</button>');
-  h += '<div class="search"><input class="inp" placeholder="بحث بالاسم أو الكود" value="' + esc(S.ui.itemQ || '') + '" data-act="itemQ"></div>';
-  var trs = rows.map(function(it){
-    return {
-      attrs: ' class="rowlink" data-act="itemEdit" data-id="' + esc(it.id) + '"',
-      cells: [
-        '<b>' + esc(it.name) + '</b>' + (n(it.count) <= 0 ? ' <span class="pill bad">خلص</span>' : ''),
-        esc(it.code),
-        '<b>' + fmt(it.count) + '</b>',
-        fmt(it.itemCost),
-        fmt(it.itemSellPrice),
-        esc(it.stock || '')
-      ]
-    };
-  });
-  h += '<div class="card">' + tableHTML([{label:'الصنف'},{label:'الكود'},{label:'الكمية',cls:'num'},{label:'سعر الشراء',cls:'num'},{label:'سعر البيع',cls:'num'},{label:'المخزن'}], trs, {icon:'tag', empty:'لا توجد أصناف'}) + '</div>';
+  var all = T('item').slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ar'); });
+  var h = '';
+  if (tab === 'list'){
+    var rows = all;
+    if (q) rows = rows.filter(function(it){
+      return String(it.name).toLowerCase().indexOf(q) >= 0 || String(it.code).indexOf(q) >= 0;
+    });
+    h = pageHead('الأصناف', rows.length + ' صنف',
+      '<button class="btn primary sm" data-act="itemTab" data-t="new">＋ صنف جديد</button>');
+    h += itemTabsHTML(tab);
+    h += '<div class="search"><input class="inp" placeholder="بحث بالاسم أو الكود" value="' + esc(S.ui.itemQ || '') + '" data-act="itemQ"></div>';
+    var trs = rows.map(function(it){
+      return {
+        attrs: ' class="rowlink" data-act="itemEdit" data-id="' + esc(it.id) + '"',
+        cells: [
+          '<b>' + esc(it.name) + '</b>' + (n(it.count) <= 0 ? ' <span class="pill bad">خلص</span>' : ''),
+          esc(it.code),
+          '<b>' + fmt(it.count) + '</b>',
+          fmt(it.itemCost),
+          fmt(it.itemSellPrice),
+          esc(it.stock || '')
+        ]
+      };
+    });
+    h += '<div class="card">' + tableHTML([{label:'الصنف'},{label:'الكود'},{label:'الكمية',cls:'num'},{label:'سعر الشراء',cls:'num'},{label:'سعر البيع',cls:'num'},{label:'المخزن'}], trs, {icon:'tag', empty:'لا توجد أصناف'}) + '</div>';
+    return h;
+  }
+  if (tab === 'new' || tab === 'add'){
+    h = pageHead('الأصناف', tab === 'new' ? 'صنف جديد' : 'إضافة صنف', '');
+    h += itemTabsHTML(tab);
+    h += '<div class="card"><div class="card-h"><h2>' + (tab === 'new' ? 'صنف جديد' : 'إضافة صنف') + '</h2>' +
+      '<div class="spacer"></div><button class="btn sm ghost" data-act="itemTab" data-t="list">رجوع للقائمة</button></div>' +
+      itemFieldsHTML({ name:'', code:'', count:'0', itemCost:'', itemSellPrice:'', stock:'المعرض', expire:'بدون صلاحية', alert:'0' }) +
+      '<div style="display:flex;gap:8px;margin-top:12px">' +
+        '<button class="btn primary" data-act="itemSave" data-id="">حفظ الصنف</button>' +
+        '<button class="btn" data-act="itemTab" data-t="list">إلغاء</button>' +
+      '</div></div>';
+    return h;
+  }
+  if (tab === 'qty'){
+    var qq = (S.ui.itemQtyQ || '').trim().toLowerCase();
+    var list = all;
+    if (qq) list = list.filter(function(it){
+      return String(it.name).toLowerCase().indexOf(qq) >= 0 || String(it.code).indexOf(qq) >= 0;
+    });
+    var sel = S.ui.itemQtySel ? findItem(S.ui.itemQtySel) : null;
+    h = pageHead('الأصناف', 'إضافة كمية لصنف موجود', '');
+    h += itemTabsHTML(tab);
+    h += '<div class="card"><div class="card-h"><h2>إضافة كمية</h2><div class="spacer"></div>' +
+      '<span class="hint">اختار الصنف من القائمة وبعدين اكتب الكمية</span></div>';
+    if (sel){
+      h += '<div class="note info">الصنف المختار: <b>' + esc(sel.name) + '</b> · الكود ' + esc(sel.code || '—') +
+        ' · الكمية الحالية <b>' + fmt(sel.count) + '</b></div>' +
+        '<div class="grid2"><div class="field"><label>الكمية المضافة</label>' +
+        '<input class="inp" id="it-addqty" inputmode="decimal" data-autofocus value="' + esc(S.ui.itemQtyVal || '1') + '"></div>' +
+        '<div class="field"><label>&nbsp;</label><button class="btn primary" data-act="itemQtyAdd" data-id="' + esc(sel.id) + '">إضافة للمخزون</button></div></div>' +
+        '<div style="margin-top:6px"><button class="btn sm ghost" data-act="itemQtyClear">تغيير الصنف</button></div>';
+    } else {
+      h += '<div class="search"><input class="inp" placeholder="بحث بالاسم أو الكود" value="' + esc(S.ui.itemQtyQ || '') + '" data-act="itemQtyQ"></div>';
+      h += '<div class="tw"><table><thead><tr><th>الصنف</th><th>الكود</th><th class="num">الكمية</th><th></th></tr></thead><tbody>' +
+        (list.length ? list.slice(0, 60).map(function(it){
+          return '<tr class="rowlink" data-act="itemQtyPick" data-id="' + esc(it.id) + '"><td data-l="الصنف"><b>' + esc(it.name) + '</b></td>' +
+            '<td data-l="الكود">' + esc(it.code) + '</td><td data-l="الكمية" class="num">' + fmt(it.count) + '</td>' +
+            '<td data-l=""><span class="pill gray">اختار</span></td></tr>';
+        }).join('') : '<tr><td colspan="4">' + emptyBox('tag', 'لا توجد أصناف مطابقة') + '</td></tr>') +
+        '</tbody></table></div>';
+    }
+    h += '</div>';
+    return h;
+  }
+  /* إكسل */
+  h = pageHead('الأصناف', 'استيراد وتصدير الأصناف بإكسل', '');
+  h += itemTabsHTML(tab);
+  h += '<div class="card"><div class="card-h"><h2>إضافة من إكسل</h2></div>' +
+    '<div class="tsub" style="line-height:1.6;margin-bottom:10px">الملف لازم يكون إكسل (.xlsx) بعمود للأسماء وعمود للكود وعمود للكمية وعمود للسعر. ' +
+    'الاستيراد بيضيف أصناف جديدة ويحدّث الموجود بنفس الكود — مش بيمسح حاجة.</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button class="btn primary" data-act="importExcel" data-k="item">استيراد من إكسل</button>' +
+      '<button class="btn" data-act="awgSaveItems">تصدير الأصناف لإكسل</button>' +
+      '<button class="btn ghost" data-act="itemTab" data-t="list">رجوع للقائمة</button>' +
+    '</div></div>';
   return h;
 };
+ACT.itemTab = function(d){ S.ui.itemsTab = d.t || 'list'; if (d.t !== 'qty'){ S.ui.itemQtySel = null; } render(); };
+ACT.itemQtyQ = function(d, el){ S.ui.itemQtyQ = el.value; clearTimeout(S.ui.itemQtyT); S.ui.itemQtyT = setTimeout(render, 220); };
+ACT.itemQtyPick = function(d){ S.ui.itemQtySel = d.id; S.ui.itemQtyVal = '1'; render(); };
+ACT.itemQtyClear = function(){ S.ui.itemQtySel = null; render(); };
+ACT.itemQtyAdd = function(d){
+  var it = findItem(d.id); if (!it) return toast('الصنف مش موجود', 'bad');
+  var v = n((document.getElementById('it-addqty') || {}).value);
+  if (!v) return toast('اكتب كمية أكبر من صفر', 'bad');
+  it.count = s(round2(n(it.count) + v));
+  save(); S.ui.itemQtyVal = '1'; render();
+  toast('تمت إضافة ' + fmt(v) + ' لـ ' + it.name + ' — الكمية بقت ' + fmt(it.count), 'ok');
+};
 ACT.itemQ = function(d, el){ S.ui.itemQ = el.value; clearTimeout(S.ui.itemT); S.ui.itemT = setTimeout(render, 220); };
-ACT.itemNew = function(){ itemForm(null); };
+ACT.itemNew = function(){ S.ui.itemsTab = 'new'; go('items'); render(); };
 ACT.itemEdit = function(d){ itemForm(findItem(d.id)); };
 function itemForm(it){
   var isNew = !it;
   var v = it || { name:'', code:'', count:'0', itemCost:'', itemSellPrice:'', stock:'المعرض', expire:'بدون صلاحية', alert:'0' };
   openModal({
     title: isNew ? 'صنف جديد' : 'تعديل صنف',
-    body:
-      '<div class="field"><label>اسم الصنف</label><input class="inp" id="it-name" data-autofocus value="' + esc(v.name) + '"></div>' +
-      '<div class="grid2">' +
-        '<div class="field"><label>الكود / الباركود</label><input class="inp" id="it-code" type="text" value="' + esc(v.code) + '"></div>' +
-        '<div class="field"><label>الكمية</label><input class="inp" id="it-count" inputmode="decimal" value="' + esc(v.count) + '"></div>' +
-      '</div>' +
-      '<div class="grid2">' +
-        '<div class="field"><label>سعر الشراء</label><input class="inp" id="it-cost" inputmode="decimal" value="' + esc(v.itemCost) + '"></div>' +
-        '<div class="field"><label>سعر البيع</label><input class="inp" id="it-price" inputmode="decimal" value="' + esc(v.itemSellPrice) + '"></div>' +
-      '</div>' +
-      '<div class="grid2">' +
-        '<div class="field"><label>المخزن</label><input class="inp" id="it-stock" value="' + esc(v.stock || 'المعرض') + '"></div>' +
-        '<div class="field"><label>حد التنبيه</label><input class="inp" id="it-alert" inputmode="decimal" value="' + esc(v.alert) + '"></div>' +
-      '</div>' +
-      '<div class="field"><label>الصلاحية</label><input class="inp" id="it-expire" value="' + esc(v.expire || 'بدون صلاحية') + '"></div>',
+    body: itemFieldsHTML(v),
     actions: (isNew ? '' : '<button class="btn danger" data-act="itemDel" data-id="' + esc(v.id) + '">حذف</button>' +
       '<button class="btn" data-act="itemBarcode" data-id="' + esc(v.id) + '">باركود</button>') +
       '<button class="btn primary" data-act="itemSave" data-id="' + esc(v.id || '') + '">حفظ</button>'
@@ -2285,14 +2401,14 @@ ACT.itemSave = function(d){
     alert: s(round2(n(document.getElementById('it-alert').value))),
     expire: document.getElementById('it-expire').value.trim()
   };
-  if (d.id){
+  if (d && d.id){
     var it = findItem(d.id);
     for (var k in obj) it[k] = obj[k];
   } else {
     obj.id = uid('item');
     T('item').push(row('item', obj));
   }
-  save(); closeModal(); render();
+  save(); closeModal(); S.ui.itemsTab = 'list'; render();
   toast('تم الحفظ', 'ok');
 };
 ACT.itemDel = function(d){
@@ -4551,10 +4667,13 @@ SCREENS.pos = function(){
 ACT.awgMenu = function(d){
   var r = d.route, item = d.item;
   if (r === 'items'){
-    if (/إضافة من إكسل/.test(item)) return (ACT.importExcel ? ACT.importExcel('item') : toast('استيراد إكسل — قيد التنفيذ','ok'));
-    if (/^جديد/.test(item)) return go('items', { newItem: true });
+    if (/إضافة من إكسل/.test(item)){ S.ui.itemsTab = 'xls'; return go('items'); }
+    if (/إضافة كمية/.test(item)){ S.ui.itemsTab = 'qty'; return go('items'); }
+    if (/^جديد/.test(item)){ S.ui.itemsTab = 'new'; return go('items'); }
+    if (/إضافة صنف/.test(item)){ S.ui.itemsTab = 'add'; return go('items'); }
     if (/انتهت/.test(item)) return go('stock');
     if (/حركة صنف/.test(item)) return go('daily');
+    S.ui.itemsTab = 'list';
     return go('items');
   }
   if (r === 'appearance'){ go('appearance'); return; }
@@ -4749,25 +4868,163 @@ ACT.awgSlider = function(d, el){
   var t = document.getElementById('awg-tot'); if (t) t.innerHTML = awgTotHTML();
 };
 
-/* ---------- الحركة اليومية ---------- */
-SCREENS.daily = function(){
-  var days = {};
+/* ---------- الحركة اليومية + تقفيلة اليوم ---------- */
+function dayStats(day){
+  day = normDay(day) || nowISO();
+  var heads = {}, linesBy = {}, lines = [];
+  T('invs').forEach(function(r){ if (normDay(r.invoice_date) === day) heads[String(r.invoice)] = r; });
   T('daily_sales').forEach(function(r){
-    var d = String(r.date || '').slice(0, 10);
-    if (!d) return;
-    if (!days[d]) days[d] = { date: d, qty: 0, total: 0, profit: 0, lines: 0, returns: 0, expenses: 0, paid: 0 };
-    days[d].qty += n(r.count); days[d].total += n(r.total); days[d].profit += n(r.profit); days[d].lines++;
+    if (normDay(r.date) !== day) return;
+    lines.push(r);
+    var k = String(r.invoice);
+    (linesBy[k] = linesBy[k] || []).push(r);
   });
-  T('back_sales').forEach(function(r){ var d = String(r.back_date || '').slice(0, 10); if (days[d]) days[d].returns += n(r.total); });
-  T('expense').forEach(function(r){ var d = String(r.date || '').slice(0, 10); if (days[d]) days[d].expenses += n(r.price); });
-  T('customer_payment').forEach(function(r){ var d = String(r.pay_date || '').slice(0, 10); if (days[d]) days[d].paid += payAmt(r); });
-  var rows = Object.keys(days).sort().reverse().slice(0, 120).map(function(d){
-    var x = days[d];
-    return { cells: [ fmtDate(d), fmt(x.lines), fmt(x.qty), '<b>' + fmt(x.total) + '</b>', fmt(x.profit), fmt(x.returns), fmt(x.expenses), fmt(x.paid) ] };
+  var keys = {};
+  Object.keys(heads).forEach(function(k){ keys[k] = 1; });
+  Object.keys(linesBy).forEach(function(k){ keys[k] = 1; });
+  var total = 0, discount = 0, cash = 0, credit = 0;
+  Object.keys(keys).forEach(function(k){
+    var h = heads[k], ls = linesBy[k] || [];
+    var stat = ls.length ? String(ls[0].stat || '') : '';
+    var tot = h ? n(h.total) : ls.reduce(function(a, l){ return a + n(l.total); }, 0);
+    var dsc = h ? n(h.discount) : ls.reduce(function(a, l){ return a + n(l.discount); }, 0);
+    total += tot; discount += dsc;
+    if (/آجل|اجل/.test(stat)) credit += tot; else cash += tot;
   });
-  var h = pageHead('الحركة اليومية', 'كل يوم بمبيعاته ومرتجعاته ومصروفاته وتحصيلاته');
-  h += '<div class="awg-box" style="padding:0">' + tableHTML([{label:'التاريخ'},{label:'فواتير'},{label:'قطع'},{label:'المبيعات',cls:'num'},{label:'الربح',cls:'num'},{label:'مرتجعات',cls:'num'},{label:'مصروفات',cls:'num'},{label:'تحصيل',cls:'num'}], rows, {icon:'receipt', empty:'لا توجد حركة'}) + '</div>';
+  var items = 0;
+  lines.forEach(function(l){ items += n(l.count); });
+  var returns = 0, expenses = 0, collected = 0, remain = 0, debtRows = 0, cancelled = 0;
+  T('back_sales').forEach(function(r){ if (normDay(r.back_date) === day) returns += n(r.total); });
+  T('expense').forEach(function(r){ if (normDay(r.date) === day) expenses += n(r.price); });
+  T('customer_payment').forEach(function(r){ if (normDay(r.pay_date || r.date) === day) collected += payAmt(r); });
+  T('debt').forEach(function(r){ if (normDay(r.date) === day){ debtRows++; remain += n(r.remain); } });
+  T('withdrawn').forEach(function(r){ if (normDay(r.date) === day && /فاتورة/.test(String(r.kind || ''))) cancelled++; });
+  if (!debtRows && credit > 0) remain = credit;
+  return {
+    day: day,
+    invoices: Object.keys(keys).length,
+    lines: lines.length,
+    total: round2(total), discount: round2(discount),
+    cash: round2(cash), credit: round2(credit), remain: round2(remain),
+    items: round2(items), returns: round2(returns), expenses: round2(expenses),
+    collected: round2(collected), cancelled: cancelled,
+    net: round2(total - returns - expenses)
+  };
+}
+function closingOf(day){
+  var rows = T('closing');
+  for (var i = rows.length - 1; i >= 0; i--) if (String(rows[i].day) === String(day)) return rows[i];
+  return null;
+}
+function dayNavHTML(day){
+  return '<div class="card tight"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+    '<button class="btn sm" data-act="dayNav" data-k="-1">◀ اليوم السابق</button>' +
+    '<input class="inp" type="date" style="max-width:170px" value="' + esc(day) + '" data-act="dayPick">' +
+    '<button class="btn sm" data-act="dayNav" data-k="1">اليوم التالي ▶</button>' +
+    '<button class="btn sm ghost" data-act="dayToday">النهاردة</button>' +
+    '<div class="spacer"></div><span class="hint">' + dayName(day) + ' · ' + fmtDate(day) + '</span>' +
+    '</div></div>';
+}
+SCREENS.daily = function(){
+  var day = normDay(S.ui.day) || nowISO();
+  S.ui.day = day;
+  var st = dayStats(day);
+  var cl = closingOf(day);
+  var isToday = (day === nowISO());
+  var h = pageHead('الحركة اليومية', fmtDate(day) + ' · ' + dayName(day) + (isToday ? ' — النهاردة' : ''),
+    '<button class="btn primary sm" data-act="dayClose">تقفيلة اليوم</button>' +
+    '<button class="btn sm" data-act="dayPrint">طباعة</button>');
+  h += dayNavHTML(day);
+  h += '<div class="kpis" style="grid-template-columns:repeat(4,1fr)">' +
+    kpi('عدد الفواتير', fmt(st.invoices), fmt(st.lines) + ' سطر بيع', 'brand') +
+    kpi('إجمالي بيع اليوم', fmt(st.total), 'قبل المرتجعات') +
+    kpi('إجمالي الخصم', fmt(st.discount), 'خصم على الفواتير') +
+    kpi('المدفوع كاش', fmt(st.cash), 'فواتير نقدية', 'ok') +
+    kpi('الآجل', fmt(st.credit), 'فواتير على الحساب', st.credit ? 'warn' : '') +
+    kpi('المتبقي على العملاء', fmt(st.remain), 'لسه ما اتحصّلش', st.remain ? 'bad' : '') +
+    kpi('عدد الأصناف المباعة', fmt(st.items), 'قطعة') +
+    kpi('فواتير ملغية', fmt(st.cancelled), 'من سجل المحذوف', st.cancelled ? 'bad' : '') +
+    '</div>';
+
+  /* تقفيلة اليوم */
+  var diff = cl ? round2(st.total - n(cl.total)) : 0;
+  h += '<div class="card"><div class="card-h"><h2>تقفيلة اليوم</h2><div class="spacer"></div>' +
+    (cl ? '<span class="pill ok">مقفلة</span>' : '<span class="pill warn">مفتوحة</span>') + '</div>';
+  if (!cl){
+    h += '<div class="tsub" style="line-height:1.6">اليوم ده لسه مفتوح. لما تعمل «تقفيلة اليوم» البرنامج بيثبّت أرقام اليوم زي ما هي، ' +
+      'وبتقدر ترجع تشوفها في أي وقت من القايمة اللي تحت.</div>';
+  } else {
+    h += '<div class="grid2" style="margin-bottom:8px">' +
+      '<div class="list-row"><div class="g"><b>إجمالي مقفول</b><span>' + fmtDate(cl.day) + '</span></div><b>' + fmt(cl.total) + ' ج.م</b></div>' +
+      '<div class="list-row"><div class="g"><b>الصافي بعد المرتجعات والمصروفات</b><span>مرتجعات ' + fmt(cl.returns) + ' · مصروفات ' + fmt(cl.expenses) + '</span></div><b>' + fmt(cl.net) + ' ج.م</b></div>' +
+      '</div>' +
+      '<div class="tsub">عدد الفواتير ' + fmt(cl.invoices) + ' · قطع ' + fmt(cl.items) + ' · كاش ' + fmt(cl.cash) + ' · آجل ' + fmt(cl.credit) +
+      ' · مقفلة ' + esc(String(cl.at || '').replace('T', ' ').slice(0, 16)) + (cl.user ? ' · ' + esc(cl.user) : '') + '</div>';
+    if (Math.abs(diff) >= 0.01)
+      h += '<div class="note warn" style="margin-top:8px">فيه فرق بعد التقفيلة: <b>' + fmt(diff) + ' ج.م</b> — أرقام اليوم اتغيّرت بعد ما اتقفلت. ' +
+        'دوس «تقفيلة اليوم» تاني لو عايز تحدّثها.</div>';
+  }
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+    '<button class="btn primary sm" data-act="dayClose">' + (cl ? 'تحديث التقفيلة' : 'تقفيلة اليوم') + '</button>' +
+    '<button class="btn sm" data-act="dayItemsReport">تفصيل مبيعات الأصناف في التقارير</button>' +
+    '</div></div>';
+
+  /* آخر التقفيلات */
+  var closings = T('closing').slice().sort(function(a, b){ return String(b.day) > String(a.day) ? 1 : -1; }).slice(0, 14);
+  h += '<div class="card"><div class="card-h"><h2>آخر التقفيلات</h2><div class="spacer"></div>' +
+    '<span class="hint">دوس على أي يوم تشوف تقفيلته</span></div>';
+  h += tableHTML([{label:'التاريخ'},{label:'اليوم'},{label:'فواتير',cls:'num'},{label:'الإجمالي',cls:'num'},{label:'كاش',cls:'num'},{label:'آجل',cls:'num'},{label:'الصافي',cls:'num'}],
+    closings.map(function(c){
+      return { attrs: ' class="rowlink" data-act="dayOpen" data-day="' + esc(c.day) + '"',
+        cells: [ fmtDate(c.day), dayName(c.day), fmt(c.invoices), '<b>' + fmt(c.total) + '</b>', fmt(c.cash), fmt(c.credit), fmt(c.net) ] };
+    }), { icon:'receipt', empty:'لسه مفيش تقفيلات — اعمل أول تقفيلة من فوق' });
+  h += '</div>';
   return h;
+};
+ACT.dayNav = function(d){
+  var day = normDay(S.ui.day) || nowISO();
+  S.ui.day = addDays(day, parseInt(d.k, 10) || 0);
+  render();
+};
+ACT.dayPick = function(d, el){ S.ui.day = normDay(el.value) || nowISO(); render(); };
+ACT.dayToday = function(){ S.ui.day = nowISO(); render(); };
+ACT.dayOpen = function(d){ S.ui.day = normDay(d.day) || nowISO(); render(); };
+ACT.dayItemsReport = function(){
+  var day = normDay(S.ui.day) || nowISO();
+  S.ui.stTab = 'items'; S.ui.stFrom = day; S.ui.stTo = day;
+  go('stats');
+};
+ACT.dayClose = function(){
+  var day = normDay(S.ui.day) || nowISO();
+  var st = dayStats(day);
+  var prev = closingOf(day);
+  var msg = fmtDate(day) + ' — ' + fmt(st.invoices) + ' فاتورة · إجمالي ' + fmt(st.total) + ' ج.م' +
+    '\nالصافي بعد المرتجعات والمصروفات: ' + fmt(st.net) + ' ج.م' +
+    (prev ? '\n\nفيه تقفيلة قديمة (' + fmt(prev.total) + ') — هتتحدّث بالأرقام الحالية.' : '');
+  confirmBox('تقفيلة ' + fmtDate(day), msg, prev ? 'تحديث التقفيلة' : 'قفل اليوم', function(){
+    var obj = {
+      day: day, invoices: st.invoices, total: s(st.total), discount: s(st.discount),
+      cash: s(st.cash), credit: s(st.credit), remain: s(st.remain), items: s(st.items),
+      cancelled: st.cancelled, returns: s(st.returns), expenses: s(st.expenses), net: s(st.net),
+      user: (S.user && (S.user.name || S.user.user)) || 'المستخدم', at: ymd(new Date()) + 'T' + [new Date().getHours(), new Date().getMinutes(), new Date().getSeconds()].map(function(x){ return String(x).padStart(2,'0'); }).join(':')
+    };
+    if (prev){ for (var k in obj) prev[k] = obj[k]; }
+    else { obj.id = uid('closing'); T('closing').push(row('closing', obj)); }
+    save(); render();
+    toast('تمت تقفيلة ' + fmtDate(day) + ' — ' + fmt(st.total) + ' ج.م', 'ok');
+  });
+};
+ACT.dayPrint = function(){
+  var day = normDay(S.ui.day) || nowISO();
+  var st = dayStats(day);
+  printHTML('<div style="padding:14px;font-family:Cairo,Arial"><h3 style="margin:0 0 8px">حركة يوم ' + fmtDate(day) + ' — ' + dayName(day) + '</h3>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:13px">' +
+    [['عدد الفواتير', fmt(st.invoices)], ['إجمالي بيع اليوم', fmt(st.total)], ['إجمالي الخصم', fmt(st.discount)],
+     ['المدفوع كاش', fmt(st.cash)], ['الآجل', fmt(st.credit)], ['المتبقي على العملاء', fmt(st.remain)],
+     ['عدد الأصناف المباعة', fmt(st.items)], ['فواتير ملغية', fmt(st.cancelled)],
+     ['مرتجعات', fmt(st.returns)], ['مصروفات', fmt(st.expenses)], ['الصافي', fmt(st.net)]]
+    .map(function(r){ return '<tr><td style="border-bottom:1px solid #ddd;padding:5px">' + r[0] + '</td><td style="border-bottom:1px solid #ddd;padding:5px;text-align:left"><b>' + r[1] + '</b></td></tr>'; }).join('') +
+    '</table></div>');
 };
 
 /* ---------- مسحوب النظام ---------- */
