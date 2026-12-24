@@ -107,7 +107,8 @@ jobs:
           Start-Process -FilePath $exe
           Start-Sleep -Seconds 18
           Shot "login-shot.png"
-          "window title: " + ((Get-Process Shop -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Select-Object -First 1).MainWindowTitle)
+          $w = Get-Process Shop -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Select-Object -First 1
+          if ($w) { "window title: " + $w.MainWindowTitle } else { "window title: (none)" }
           Kill
 
           # 4) الدخول بـ gama / mm من شاشة الدخول الحقيقية

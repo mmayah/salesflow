@@ -5278,12 +5278,19 @@ ACT.itemSave = function(d){
   if (!name) return toast('اكتب اسم الصنف', 'bad');
   var codeEl = document.getElementById('it-code');
   var codeVal = codeEl.value.trim();
+  var autoGen = false;
   if (!codeVal && typeof autoCodeOn === 'function' && autoCodeOn() && !(d && d.id)){
     codeVal = nextFreeCode();
     codeEl.value = codeVal;
+    autoGen = true;
   }
   if (!codeVal) return toast('اكتب كود أو باركود للصنف', 'bad');
   var clash = codeConflict(codeVal, d && d.id);
+  /* كود مولّد تلقائيًا اتكرر؟ نولّد اللي بعده بدل ما نوقف المستخدم — الرسالة تظهر بس للكود اللي هو كتبه بإيده */
+  if (clash && autoGen){
+    for (var gi = 0; gi < 200 && clash; gi++){ codeVal = nextFreeCode(d && d.id); clash = codeConflict(codeVal, d && d.id); }
+    codeEl.value = codeVal;
+  }
   if (clash) return toast('الكود <b>' + esc(codeVal) + '</b> مستخدم سابقًا في الصنف: <b>' + esc(clash.name) + '</b> — غيّر الكود', 'bad');
   var noExpEl = document.getElementById('it-noexp');
   if (noExpEl && !noExpEl.checked){
@@ -10068,17 +10075,25 @@ function refreshItems(){
   } catch(e){}
   if (typeof render === 'function') render();
 }
-function nextFreeCode(){
+function nextFreeCode(exceptId){
   var used = {}, mx = 0;
-  (T('item') || []).forEach(function(it){
-    var c = String(it.code || '').trim();
-    if (c) used[c] = 1;
-    var num = parseInt(String(c).replace(/\D/g, ''), 10);
-    if (!isNaN(num) && num > mx && /^\d+$/.test(String(c).trim())) mx = num;
-  });
-  var nxt = mx + 1;
-  while (used[String(nxt)]) nxt++;
-  return String(nxt);
+  function bump(c){
+    c = String(c == null ? '' : c).trim();
+    if (!c) return;
+    used[c.toLowerCase()] = 1;
+    if (/^\d+$/.test(c)){ var num = parseInt(c, 10); if (!isNaN(num) && num > mx) mx = num; }
+  }
+  /* الكود بيتحسب مستخدم لو موجود في الأصناف أو في جدول الباركودات (زي ما codeConflict بيفحص) */
+  (T('item') || []).forEach(function(it){ bump(it.code); });
+  (T('barcodes') || []).forEach(function(b){ bump(b.bars); });
+  var nxt = mx + 1, guard = 0;
+  while (guard++ < 200000){
+    var c = String(nxt);
+    var clash = (typeof codeConflict === 'function') ? codeConflict(c, exceptId) : (used[c.toLowerCase()] ? 1 : null);
+    if (!clash && !used[c.toLowerCase()]) return c;
+    nxt++;
+  }
+  return String(Date.now());
 }
 function autoCodeOn(){
   var a = (typeof appData === 'function' ? appData() : {});
