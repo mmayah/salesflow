@@ -886,7 +886,7 @@ body.profit-open .awg{padding-inline-end:246px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.24';
+var VERSION = '2.1.25';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -2668,6 +2668,7 @@ var ICON = {
   more:'M5 12h.01M12 12h.01M19 12h.01',
   search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
   lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
+  logout:'M15 12H3m4-4-4 4 4 4M13 5h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-6',
   inbox:'M3 12h5l2 3h4l2-3h5M3 12l3-7h12l3 7v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   print:'M6 9V3h12v6M6 18H4v-6h16v6h-2M8 14h8v7H8z',
   save:'M5 3h11l3 3v15H5zM8 3v6h7V3M8 14h8v7H8z',
@@ -3050,26 +3051,37 @@ function topNavHTML(){
 function headerHTML(){
   var d = cur();
   var info = shopInfo();
-  var name = cleanShopName(info.name) || cleanShopName(d.name) || 'المحل';
+  var name = cleanShopName(info.name) || 'المحل';
   var dbs = Object.keys(S.dbs);
-  var opts = dbs.map(function(id){
-    var x = S.dbs[id];
-    return '<option value="' + esc(id) + '"' + (id === S.cur ? ' selected' : '') + '>' + esc(x.name) +  + '</option>';
-  }).join('');
-  return '<div class="hdr">' +
-      '<div class="logo">' + esc((name || 'م').trim().charAt(0)) + '</div>' +
-      '<div class="who"><b>' + esc(name) + '</b><span>' + esc(info.address || 'برنامج المحل — يعمل أوفلاين') + '</span></div>' +
+  var uname = '';
+  if (S.user){
+    uname = String(S.user.display || '').trim();
+    if (!uname){
+      var pr = (T('permissions') || []).filter(function(x){ return String(x.name) === String(S.user.username); })[0];
+      uname = pr && pr.display ? String(pr.display).trim() : String(S.user.username || '');
+    }
+  }
+  var hh = new Date().getHours();
+  var greet = hh < 12 ? 'صباح الخير' : 'مساء الخير';
+  var who = uname ? (greet + ' يا ' + uname) : greet;
+  var logoHtml = validLogo(info.logo)
+    ? '<div class="logo hdr-logo"><img src="' + esc(info.logo) + '" alt="" onerror="this.parentNode.textContent=\'' + esc(name.trim().charAt(0)) + '\'"></div>'
+    : '<div class="logo">' + esc(name.trim().charAt(0)) + '</div>';
+  var h = '<div class="hdr">' +
+      logoHtml +
+      '<div class="who"><b>' + esc(name) + '</b><span>' + esc(who) + '</span></div>' +
       '<button class="ic hdr-gear" data-act="go" data-route="settings" title="الإعدادات">' + icon('gear', 19) + '</button>' +
-    '</div>' +
-    '<div class="dbbar">' +
-      '<span>قاعدة البيانات:</span>' +
-      (dbs.length > 1
-        ? '<select data-act="switchDb">' + opts + '</select>'
-        : '<b>' + esc(d.name) + '</b>') +
-      '<span class="spacer"></span>' +
-      '<span>' + esc(S.user ? S.user.username : '') + '</span>' +
-      (S.loginRequired ? '<button class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.35)" data-act="logout">خروج</button>' : '') +
+      (S.loginRequired && S.user ? '<button class="ic hdr-gear" data-act="logout" title="خروج">' + icon('logout', 18) + '</button>' : '') +
     '</div>';
+  /* شريط قواعد البيانات: يظهر بس لما يبقى فيه أكتر من قاعدة */
+  if (dbs.length > 1){
+    var opts = dbs.map(function(id){
+      var x = S.dbs[id];
+      return '<option value="' + esc(id) + '"' + (id === S.cur ? ' selected' : '') + '>' + esc(x.name) + '</option>';
+    }).join('');
+    h += '<div class="dbbar"><span>قاعدة البيانات:</span><select data-act="switchDb">' + opts + '</select></div>';
+  }
+  return h;
 }
 function navHTML(){
   var items = NAV_ORDER.filter(function(r){ return !ROUTES[r].perm || can(ROUTES[r].perm); });
@@ -4210,6 +4222,101 @@ ACT.barDel = function(d){
 ACT.itemsMore = function(){ S.ui.itemsShown = parseInt(S.ui.itemsShown || 200, 10) + 200; render(); };
 ACT.stockMore = function(){ S.ui.stockShown = parseInt(S.ui.stockShown || 200, 10) + 200; render(); };
 ACT.stockTab = function(d){ S.ui.stockTab = d.t || 'list'; render(); };
+/* جرد المخزون: عرض للفروق قبل الحفظ، والحفظ يعدّل الكمية ويسجل الفرق في audit — مفيش جدول جديد */
+function stockTakeScreen(){
+  if (typeof need === 'function' && !need('stock', 'المخزون')) return '<div class="card">' + emptyBox('lock', 'الجرد متاح لمن عنده صلاحية المخزون') + '</div>';
+  var q = (S.ui.takeQ || '').trim().toLowerCase();
+  var rows = T('item').slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ar'); });
+  if (q) rows = rows.filter(function(it){ return String(it.name).toLowerCase().indexOf(q) >= 0 || String(it.code).indexOf(q) >= 0; });
+  var shown = rows.slice(0, parseInt(S.ui.takeShown || 100, 10));
+  var vals = S.ui.takeVals || {};
+  var diffs = 0, diffVal = 0, counted = 0;
+  Object.keys(vals).forEach(function(id){
+    var it = findItem(id); if (!it) return;
+    var actual = n(vals[id]);
+    if (vals[id] === '' || vals[id] == null) return;
+    counted++;
+    var d = round2(actual - n(it.count));
+    if (Math.abs(d) > 0.001){ diffs++; diffVal += d * n(it.itemCost); }
+  });
+  var h = pageHead('المخزون', 'جرد — ادخل الكمية الفعلية، الفرق بيتحسب قبل الحفظ',
+    '<button class="btn primary sm" data-act="takeSave">حفظ الجرد</button>' +
+    '<button class="btn sm" data-act="takePrint">طباعة نتيجة الجرد</button>' +
+    '<button class="btn sm ghost" data-act="stockTab" data-t="list">رجوع للأصناف</button>');
+  h += '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
+    kpi('أصناف اتعدّت', fmt(counted), 'من ' + fmt(rows.length) + ' صنف') +
+    kpi('أصناف فيها فرق', fmt(diffs), diffs ? 'محتاجة مراجعة' : 'مطابقة', diffs ? 'bad' : 'ok') +
+    kpi('قيمة الفرق', fmt(round2(diffVal)), diffVal < 0 ? 'عجز' : 'زيادة', diffVal < 0 ? 'bad' : 'ok') + '</div>';
+  h += '<div class="search"><input class="inp" placeholder="بحث بالاسم أو الكود" value="' + esc(S.ui.takeQ || '') + '" data-act="takeQ"></div>';
+  var trs = shown.map(function(it){
+    var v = (vals[it.id] === undefined ? '' : vals[it.id]);
+    var d = v === '' ? null : round2(n(v) - n(it.count));
+    return { cells: [
+      '<b>' + esc(it.name) + '</b><div class="tsub" style="font-size:10.5px">' + esc(it.code) + '</div>',
+      fmt(it.count),
+      '<input class="inp" style="width:100px;min-height:34px" inputmode="decimal" data-act="takeVal" data-id="' + esc(it.id) + '" value="' + esc(v) + '" placeholder="—">',
+      d === null ? '—' : '<b style="color:' + (d < 0 ? '#b91c1c' : (d > 0 ? '#15803d' : '#334155')) + '">' + (d > 0 ? '+' : '') + fmt(d) + '</b>',
+      d === null ? '—' : fmt(round2(d * n(it.itemCost)))
+    ] };
+  });
+  h += '<div class="card">' + tableHTML([{label:'الصنف'},{label:'المسجل',cls:'num'},{label:'الفعلي'},{label:'الفرق',cls:'num'},{label:'قيمة الفرق',cls:'num'}],
+    trs, {icon:'box', empty:'لا توجد أصناف'}) + '</div>';
+  if (rows.length > shown.length)
+    h += '<div style="margin:8px 0"><button class="btn sm" data-act="takeMore">عرض المزيد (' + fmt(rows.length - shown.length) + ' صنف باقي)</button></div>';
+  h += '<div class="tsub" style="margin-top:8px;line-height:1.6">الحفظ بيعدّل كمية كل صنف للفعلي اللي كتبته، ويسجّل الفرق (المسجل · الفعلي · الفرق · المستخدم · الوقت) في سجل التدقيق. الأصناف اللي سايبها فاضية مش هتتغير.</div>';
+  return h;
+}
+ACT.takeQ = function(d, el){ S.ui.takeQ = el.value; clearTimeout(S.ui.takeT); S.ui.takeT = setTimeout(render, 220); };
+ACT.takeMore = function(){ S.ui.takeShown = parseInt(S.ui.takeShown || 100, 10) + 100; render(); };
+ACT.takeVal = function(d, el){
+  if (!S.ui.takeVals) S.ui.takeVals = {};
+  S.ui.takeVals[d.id] = String(el.value || '').trim();
+  clearTimeout(S.ui.takeT2);
+  S.ui.takeT2 = setTimeout(render, 400);
+};
+ACT.takeSave = function(){
+  if (typeof need === 'function' && !need('stock', 'المخزون')) return;
+  var vals = S.ui.takeVals || {};
+  var changed = [];
+  Object.keys(vals).forEach(function(id){
+    var it = findItem(id);
+    if (!it) return;
+    var raw = String(vals[id] === undefined ? '' : vals[id]).trim();
+    if (raw === '') return;
+    var actual = n(raw);
+    var d = round2(actual - n(it.count));
+    if (Math.abs(d) < 0.001) return;
+    changed.push({ it: it, actual: actual, d: d, before: n(it.count) });
+  });
+  if (!changed.length) return toast('مفيش فروق — عدّل كمية أو اكتب الفعلي الأول', 'warn');
+  confirmBox('حفظ الجرد', 'هيتعدّل ' + countNoun(changed.length, ['صنف واحد', 'صنفان', 'أصناف', 'صنفًا', 'صنف']) +
+    ' وتسجيل الفرق في سجل التدقيق. تمام؟', 'حفظ', function(){
+    opWrite('جرد', function(){
+      changed.forEach(function(c){
+        txSet(c.it, 'count', s(round2(c.actual)));
+        auditAdd('جرد', 'item', c.it.code || '', c.it.name,
+          'المسجل ' + fmt(c.before) + ' · الفعلي ' + fmt(c.actual) + ' · الفرق ' + (c.d > 0 ? '+' : '') + fmt(c.d), '');
+      });
+      return true;
+    }, 'stock');
+    S.ui.takeVals = {};
+    render();
+    toast('تم حفظ الجرد — ' + countNoun(changed.length, ['صنف واحد', 'صنفان', 'أصناف', 'صنفًا', 'صنف']), 'ok');
+  });
+};
+ACT.takePrint = function(){
+  var today = nowISO();
+  var rows = T('audit').filter(function(r){ return String(r.action) === 'جرد' && String(r.ts || '').slice(0, 10) === today; });
+  var info = shopInfo();
+  var body = '<div class="a4"><h2>' + esc(info.name || '') + '</h2><div class="meta">نتيجة الجرد — ' + fmtDate(today) + '</div>' +
+    '<table><thead><tr><th>الصنف</th><th>الكود</th><th>المسجل</th><th>الفعلي</th><th>الفرق</th><th>المستخدم</th><th>الوقت</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    body += '<tr><td>' + esc(r.before || '') + '</td><td>' + esc(r.ref || '') + '</td><td colspan="3">' + esc(r.after || '') + '</td><td>' + esc(r.user || '') + '</td><td>' + esc(String(r.ts || '').slice(11, 16)) + '</td></tr>';
+  });
+  body += '</tbody></table><div style="font-size:11px;color:#555;margin-top:6px">عدد الأصناف: ' + fmt(rows.length) + '</div></div>';
+  if (!rows.length) return toast('مفيش جرد محفوظ النهارده', 'warn');
+  printHTML(body);
+};
 function stockMovesScreen(){
   var from = S.ui.mvFrom || addDays(nowISO(), -30), to = S.ui.mvTo || nowISO();
   var q = (S.ui.mvQ || '').trim().toLowerCase();
@@ -4432,6 +4539,7 @@ function stockMoves(from, to, q, kind){
 SCREENS.stock = function(){
   var tab = S.ui.stockTab || 'list';
   if (tab === 'moves') return stockMovesScreen();
+  if (tab === 'take') return stockTakeScreen();
   var sv = stockValue();
   var rows = T('item').slice().sort(function(a, b){ return n(a.count) - n(b.count); });
   var low = rows.filter(function(it){ return n(it.count) <= (n(it.alert) > 0 ? n(it.alert) : 3); });
@@ -4656,16 +4764,112 @@ function returnReceiptHTML(backNo){
 }
 
 /* ---------------- المشتريات ---------------- */
+/* فواتير التوريد: تجميع سطور items_purchases بنفس (المورد + التاريخ) — عرض فقط، مفيش جدول جديد */
+function purchaseInvoices(){
+  var g = {};
+  T('items_purchases').forEach(function(r){
+    var d = String(r.date || '').slice(0, 10) || 'بدون تاريخ';
+    var sup = String(r.supplier || 'بدون مورد').trim();
+    var k = sup + '|' + d;
+    if (!g[k]) g[k] = { supplier: sup, date: d, lines: [], total: 0, qty: 0 };
+    g[k].lines.push(r); g[k].total += n(r.total); g[k].qty += n(r.qty);
+  });
+  return Object.keys(g).map(function(k){ return g[k]; })
+    .sort(function(a, b){ return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
+}
 SCREENS.purchases = function(){
-  var rows = T('items_purchases').slice().sort(function(a, b){ return n(b.id) - n(a.id); }).slice(0, 200);
+  var tab = S.ui.purTab || 'invoices';
   var total = sumBy(T('items_purchases'), 'total');
-  var h = pageHead('المشتريات', rows.length + ' عملية · ' + fmt(total),
-    '<button class="btn primary sm" data-act="purNew">＋ إضافة مشتريات</button>');
+  var rows = T('items_purchases').slice().sort(function(a, b){ return n(b.id) - n(a.id); }).slice(0, 200);
+  var h = pageHead('المشتريات', fmt(total) + ' إجمالي التوريد',
+    '<button class="btn primary sm" data-act="purInvoiceNew">＋ فاتورة توريد</button>');
+  h += '<div class="tabs" style="margin-bottom:8px">' +
+    '<button class="tab ' + (tab === 'invoices' ? 'on' : '') + '" data-act="purTab" data-t="invoices">فواتير التوريد</button>' +
+    '<button class="tab ' + (tab === 'lines' ? 'on' : '') + '" data-act="purTab" data-t="lines">السطور</button></div>';
+  if (tab === 'invoices'){
+    var invs = purchaseInvoices();
+    var supF = S.ui.purSup || '';
+    var sups = {};
+    invs.forEach(function(v){ sups[v.supplier] = 1; });
+    h += '<div class="tabs" style="margin-bottom:8px">' +
+      '<button class="tab ' + (!supF ? 'on' : '') + '" data-act="purSup" data-k="">كل الموردين (' + fmt(invs.length) + ')</button>' +
+      Object.keys(sups).slice(0, 12).map(function(k){
+        return '<button class="tab ' + (supF === k ? 'on' : '') + '" data-act="purSup" data-k="' + esc(k) + '">' + esc(k) + '</button>';
+      }).join('') + '</div>';
+    var list = supF ? invs.filter(function(v){ return v.supplier === supF; }) : invs;
+    list.slice(0, 60).forEach(function(v, vi){
+      h += '<div class="card"><div class="card-h"><h2>' + esc(v.supplier) + '</h2><div class="spacer"></div>' +
+        '<span class="hint">' + fmtDate(v.date) + ' · ' + countNoun(v.lines.length, ['سطر واحد', 'سطرين', 'سطور', 'سطرًا', 'سطر']) + ' · <b>' + fmt(v.total) + '</b></span></div>' +
+        '<div class="tw"><table><thead><tr><th>الصنف</th><th class="num">الكمية</th><th class="num">السعر</th><th class="num">الإجمالي</th></tr></thead><tbody>' +
+        v.lines.slice(0, 30).map(function(l){
+          return '<tr><td>' + esc(l.name) + '</td><td class="num">' + fmt(l.qty) + '</td><td class="num">' + fmt(l.price) + '</td><td class="num"><b>' + fmt(l.total) + '</b></td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+    });
+    if (!list.length) h += '<div class="card">' + emptyBox('box', 'لا توجد فواتير توريد') + '</div>';
+    return h;
+  }
   var trs = rows.map(function(r){
     return { cells: [ '<b>' + esc(r.name) + '</b>', fmt(r.qty), fmt(r.price), '<b>' + fmt(r.total) + '</b>', esc(r.supplier || '—') ] };
   });
   h += '<div class="card">' + tableHTML([{label:'الصنف'},{label:'الكمية',cls:'num'},{label:'سعر الشراء',cls:'num'},{label:'الإجمالي',cls:'num'},{label:'المورد'}], trs, {icon:'box', empty:'لا توجد مشتريات'}) + '</div>';
   return h;
+};
+ACT.purTab = function(d){ S.ui.purTab = d.t || 'invoices'; render(); };
+ACT.purSup = function(d){ S.ui.purSup = d.k || ''; render(); };
+/* فاتورة توريد بسطور متعددة — بتتحفظ سطورها في items_purchases */
+ACT.purInvoiceNew = function(){
+  if (typeof need === 'function' && !need('supplierPayment', 'المشتريات')) return;
+  if (!S.ui.purLines) S.ui.purLines = [];
+  var opts = T('item').slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ar'); })
+    .map(function(it){ return '<option value="' + esc(it.id) + '">' + esc(it.name) + '</option>'; }).join('');
+  var linesHtml = S.ui.purLines.map(function(l, i){
+    return '<div class="list-row"><div class="g"><b>' + esc(l.name) + '</b><span>' + fmt(l.qty) + ' × ' + fmt(l.price) + ' = ' + fmt(round2(l.qty * l.price)) + '</span></div>' +
+      '<button class="btn sm ghost" data-act="purLineDel" data-i="' + i + '">حذف</button></div>';
+  }).join('') || '<div class="tsub">مفيش سطور — اختار صنف واكتب الكمية والسعر</div>';
+  openModal({
+    title: 'فاتورة توريد',
+    body: '<div class="grid2"><div class="field"><label>المورد</label><input class="inp" id="pi-sup" placeholder="اسم المورد"></div>' +
+      '<div class="field"><label>التاريخ</label><input class="inp date-inp" type="text" inputmode="numeric" dir="ltr" id="pi-date" value="' + fmtDate(nowISO()) + '"></div></div>' +
+      '<div class="field"><label>الصنف</label><select class="inp" id="pi-item">' + opts + '</select></div>' +
+      '<div class="grid2"><div class="field"><label>الكمية</label><input class="inp" id="pi-qty" inputmode="decimal" value="1"></div>' +
+      '<div class="field"><label>سعر الشراء</label><input class="inp" id="pi-price" inputmode="decimal"></div></div>' +
+      '<button class="btn" data-act="purLineAdd">إضافة سطر للفاتورة</button>' +
+      '<div style="margin-top:6px">' + linesHtml + '</div>',
+    actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="purInvoiceSave">حفظ الفاتورة</button>'
+  });
+};
+ACT.purLineAdd = function(){
+  var it = findItem(document.getElementById('pi-item').value);
+  var qty = n(document.getElementById('pi-qty').value);
+  var price = n(document.getElementById('pi-price').value);
+  if (!it || qty <= 0) return toast('اختار صنف واكتب كمية', 'bad');
+  if (!S.ui.purLines) S.ui.purLines = [];
+  S.ui.purLines.push({ itemId: it.id, name: it.name, qty: qty, price: price });
+  ACT.purInvoiceNew();
+};
+ACT.purLineDel = function(d){ if (S.ui.purLines) S.ui.purLines.splice(+d.i, 1); ACT.purInvoiceNew(); };
+ACT.purInvoiceSave = function(){
+  if (typeof need === 'function' && !need('supplierPayment', 'المشتريات')) return;
+  var sup = (document.getElementById('pi-sup').value || '').trim() || 'بدون مورد';
+  var date = parseDateText(document.getElementById('pi-date').value) || nowISO();
+  var lines = S.ui.purLines || [];
+  if (!lines.length) return toast('ضيف سطر واحد على الأقل', 'bad');
+  var tot = 0;
+  opWrite('فاتورة توريد', function(){
+    lines.forEach(function(l){
+      var it = findItem(l.itemId);
+      if (!it) return;
+      tot += l.qty * l.price;
+      txPush('items_purchases', { id: uid('items_purchases'), name: l.name, qty: s(l.qty), price: s(l.price),
+        total: s(round2(l.qty * l.price)), confirm: '1', supplier: sup, date: date, user: currentUserName() });
+      txSet(it, 'count', s(round2(n(it.count) + l.qty)));
+      if (l.price > 0) txSet(it, 'itemCost', s(round2(l.price)));
+    });
+    auditAdd('فاتورة توريد', 'purchase', sup, '', fmt(round2(tot)) + ' · ' + lines.length + ' سطر', '');
+    return true;
+  }, 'supplierPayment');
+  S.ui.purLines = [];
+  closeModal(); render(); toast('تم حفظ فاتورة التوريد — ' + fmt(round2(tot)), 'ok');
 };
 ACT.purNew = function(){
   var opts = T('item').slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ar'); })
@@ -8203,16 +8407,28 @@ function topNavHTML(){
 }
 
 function headerHTML(){
-  var __updBtn = '';
-  var d = cur(), info = shopInfo();
-  var name = cleanShopName(info.name) || cleanShopName(d.name) || 'المحل';
-  var dbn = cleanShopName(d.name);
+  var info = shopInfo();
+  var name = cleanShopName(info.name) || 'المحل';
+  var uname = '';
+  if (S.user){
+    uname = String(S.user.display || '').trim();
+    if (!uname){
+      var pr = (T('permissions') || []).filter(function(x){ return String(x.name) === String(S.user.username); })[0];
+      uname = pr && pr.display ? String(pr.display).trim() : String(S.user.username || '');
+    }
+  }
+  var hh = new Date().getHours();
+  var greet = hh < 12 ? 'صباح الخير' : 'مساء الخير';
+  var who = uname ? (greet + ' يا ' + uname) : greet;
+  var logoHtml = validLogo(info.logo)
+    ? '<div class="logo hdr-logo"><img src="' + esc(info.logo) + '" alt="" onerror="this.parentNode.textContent=\'' + esc(name.trim().charAt(0)) + '\'"></div>'
+    : '<div class="logo">' + esc(name.trim().charAt(0)) + '</div>';
   return '<div class="awghdr">' +
-      __updBtn +
+      (S.loginRequired && S.user ? '<button class="ic" data-act="logout" title="خروج">' + icon('logout', 17) + '</button>' : '') +
       '<button class="ic" data-act="go" data-route="settings" title="الإعدادات">' + icon('gear', 17) + '</button>' +
       '<span class="sp"></span>' +
-      '<span class="u">' + esc(currentUserName()) + '</span>' +
-      (dbn && dbn !== name ? '<span class="db">' + esc(dbn) + '</span>' : '') +
+      '<span class="u">' + esc(who) + '</span>' +
+      logoHtml +
       '<b>' + esc(name) + '</b>' +
     '</div>';
 }
