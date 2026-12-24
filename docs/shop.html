@@ -1088,7 +1088,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.55';
+var VERSION = '2.1.56';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -3907,6 +3907,15 @@ function doLogout(){
   toast('تم الخروج');
 }
 ACT.logout = function(){
+  /* نسخة الديسكتوب (Electron/WebView2): «خروج» معناها قفل البرنامج — بتأكيد أولًا */
+  var h = (typeof printHost === 'function') ? printHost() : null;
+  var quitFn = h && (h.Quit || h.CloseApp);
+  if (quitFn){
+    return confirmBox('الخروج من البرنامج', 'تقفل البرنامج دلوقتي؟', 'خروج', function(){
+      try { auditAdd('خروج', 'user', S.user ? S.user.username : '', '', '', ''); save(); } catch(e){}
+      try { quitFn.call(h); } catch(e){ try { window.close(); } catch(_){} }
+    }, true);
+  }
   if (S.cart && S.cart.length){
     return confirmBox('فيه فاتورة مفتوحة', 'الفاتورة اللي فاتحة فيها ' + S.cart.length + ' صنف وهتتضيع لو خرجت. تحب تخرج؟', 'خروج', function(){
       S.cart = []; S.cartDiscount = 0;
@@ -7811,11 +7820,10 @@ function boot(){
   // أول رسم فوري من البيانات المدمجة (من غير انتظار التخزين)
   try {
     seedState();
-    /* الافتراضي الجديد: مفيش كلمة سر عند الفتح — البرنامج يفتح على طول كمدير */
-    S.loginRequired = false;
+    /* 2.1.56: شاشة الدخول تظهر أول ما البرنامج يفتح (مش فتح مباشر) */
+    S.loginRequired = true;
     S.user = null;
-    ensureDefaultAdmin();          /* أول تشغيل: admin / admin1234 */
-    autoLoginAdmin();
+    ensureDefaultAdmin();          /* أول تشغيل: gama / mm */
     render();
   } catch(e){ console.error(e); }
 
@@ -7829,23 +7837,17 @@ function boot(){
     if (st && st.dbs && Object.keys(st.dbs).length){
       S.dbs = st.dbs;
       S.cur = st.cur && st.dbs[st.cur] ? st.cur : Object.keys(st.dbs)[0];
-      /* الإعداد محفوظ مع البيانات — الافتراضي: مفيش كلمة سر عند الفتح */
-      S.loginRequired = false; /* 2.1.48: شاشة الدخول متظهرش عند الفتح مهما كان الإعداد المحفوظ */
+      /* 2.1.56: شاشة الدخول مطلوبة عند كل فتح للبرنامج */
+      S.loginRequired = true;
       S.user = null;
       S.pwChanged = !!st.pwChanged;
       if (st.ui){ S.ui.look = st.ui.look || S.ui.look; S.ui.label = st.ui.label || S.ui.label; if (st.ui.printOn !== undefined) S.ui.printOn = st.ui.printOn;
       if (st.ui.autoPrint !== undefined) S.ui.autoPrint = st.ui.autoPrint; if (typeof applyLook === 'function') applyLook(); }
       fsRestoreHandle().then(function(){ if (S.route === 'settings') render(); });
       ensureDefaultAdmin();
-      if (S.loginRequired){ S.user = null; renderLogin(); return; }
+      if (S.loginRequired && !S.user){ renderLogin(); return; }
       if (!S.user) autoLoginAdmin();
       render();
-      try {
-        if (!S.ui.loginHintShown){
-          S.ui.loginHintShown = 1; save();
-          setTimeout(function(){ toast('البرنامج بيفتح دلوقتي بدون كلمة سر. لو عايز تطلبها: الإعدادات ← «طلب كلمة سر عند فتح البرنامج»', 'ok'); }, 1200);
-        }
-      } catch(e){}
       var __selfChanged = false;
       if (typeof migrateAll === 'function'){
         var mg = migrateAll();

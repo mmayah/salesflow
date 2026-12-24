@@ -1,5 +1,5 @@
 // برنامج المحل — نسخة Electron (Chromium كامل جوّاه: مش محتاج WebView2 ولا نت)
-const { app, BrowserWindow, Menu, ipcMain, protocol, net, dialog } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, protocol, net, dialog, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -93,6 +93,29 @@ ipcMain.handle('shop:openBrowser', async () => {
   return 'ok';
 });
 
+/* إغلاق البرنامج من جوه الصفحة (زرار «خروج») — بعد تأكيد المستخدم في الواجهة */
+let allowClose = false;
+ipcMain.handle('shop:quit', async () => {
+  allowClose = true;
+  app.quit();
+  return 'ok';
+});
+
+/* إغلاق بالـX: تأكيد قبل الإغلاق — وبنعدّيها من غير سؤال وقت إغلاق الجهاز */
+function confirmClose(win) {
+  const r = dialog.showMessageBoxSync(win, {
+    type: 'question',
+    buttons: ['إغلاق', 'إلغاء'],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+    title: 'إغلاق البرنامج',
+    message: 'هل تريد إغلاق البرنامج؟',
+    detail: 'لو فيه شغل مفتوح، اضغط «إلغاء» وارجع له.'
+  });
+  return r === 0;
+}
+
 function createWindow() {
   const w = new BrowserWindow({
     width: 1280, height: 800, title: 'برنامج المحل', autoHideMenuBar: true, show: false,
@@ -100,6 +123,11 @@ function createWindow() {
   });
   Menu.setApplicationMenu(null);
   w.once('ready-to-show', () => w.show());
+  w.on('close', (e) => {
+    if (allowClose) return;                 /* خروج من جوه البرنامج أو إغلاق الجهاز */
+    e.preventDefault();
+    if (confirmClose(w)) { allowClose = true; w.close(); }
+  });
   w.loadURL(ORIGIN + '/shop.html');
 }
 
@@ -115,6 +143,55 @@ async function selfTestPrint() {
     console.log('SELFTEST_PRINTERS=' + printers.map(p => p.name).join('|'));
     w.webContents.print({ silent: false }, (ok, why) => console.log('SELFTEST_PRINT_CALLBACK ok=' + ok + ' why=' + why));
   } catch (e) { console.log('SELFTEST_PRINT_ERROR ' + String((e && e.message) || e)); }
+}
+
+/* اختبار ذاتي: يدخل بالحساب الافتراضي من شاشة الدخول الحقيقية */
+async function selfTestLogin() {
+  try {
+    const w = BrowserWindow.getAllWindows()[0];
+    const ver = await w.webContents.executeJavaScript('String(VERSION)');
+    console.log('APP_VERSION=' + ver);
+    const r = await w.webContents.executeJavaScript(`(function(){
+      var f = document.querySelector('form[data-form="login"]');
+      if (!f) return 'NO_LOGIN_SCREEN';
+      f.elements.user.value = 'gama';
+      f.elements.pass.value = 'mm';
+      f.elements.pass.dispatchEvent(new Event('input', {bubbles:true}));
+      FORMS.login(f);
+      return 'SUBMITTED';
+    })()`);
+    console.log('SELFTEST_LOGIN=' + r);
+    await new Promise(r2 => setTimeout(r2, 2500));
+    const who = await w.webContents.executeJavaScript("(S.user && S.user.username) || ''");
+    console.log('SELFTEST_LOGGED_IN_AS=' + who);
+  } catch (e) { console.log('SELFTEST_LOGIN_ERROR ' + String((e && e.message) || e)); }
+}
+
+/* اختبار ذاتي: زرار «خروج» يقفل البرنامج (بعد تأكيد الواجهة) */
+async function selfTestLogout() {
+  try {
+    const w = BrowserWindow.getAllWindows()[0];
+    await w.webContents.executeJavaScript(`(function(){
+      var f = document.querySelector('form[data-form="login"]');
+      if (f){ f.elements.user.value='gama'; f.elements.pass.value='mm'; FORMS.login(f); }
+    })()`);
+    await new Promise(r => setTimeout(r, 2500));
+    const clicked = await w.webContents.executeJavaScript(`(function(){
+      var b = document.querySelector('[data-act="logout"]');
+      if (!b) return 'NO_LOGOUT_BUTTON';
+      b.click();
+      return 'LOGOUT_CLICKED';
+    })()`);
+    console.log('SELFTEST_LOGOUT=' + clicked);
+    await new Promise(r => setTimeout(r, 1200));
+    const ok = await w.webContents.executeJavaScript(`(function(){
+      var yes = document.querySelector('.swal2-confirm') || document.querySelector('#modal-root [data-act="confirmOk"]');
+      if (!yes) return 'NO_CONFIRM';
+      yes.click();
+      return 'CONFIRMED';
+    })()`);
+    console.log('SELFTEST_LOGOUT_CONFIRM=' + ok);
+  } catch (e) { console.log('SELFTEST_LOGOUT_ERROR ' + String((e && e.message) || e)); }
 }
 
 /* اختبار ذاتي لاستيراد ملف: نافذة ملفات ويندوز لازم تفتح (تستخدمه CI كدليل) */
@@ -151,6 +228,10 @@ else {
     createWindow();
     if (process.argv.includes('--selftest-print')) setTimeout(selfTestPrint, 4000);
     if (process.argv.includes('--selftest-import')) setTimeout(selfTestImport, 4000);
+    if (process.argv.includes('--selftest-login')) setTimeout(selfTestLogin, 6000);
+    if (process.argv.includes('--selftest-logout')) setTimeout(selfTestLogout, 6000);
   });
+  app.on('before-quit', () => { allowClose = true; });
+  try { powerMonitor.on('shutdown', () => { allowClose = true; }); } catch (e) {}
   app.on('window-all-closed', () => app.quit());
 }
