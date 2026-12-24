@@ -45,8 +45,19 @@ jobs:
           cp desktop-shop/dist/win-unpacked/resources/app.asar updater/payload/app.asar
           echo "app.asar bytes: $(stat -c%s updater/payload/app.asar)"
           sed -i "s/__VER__/${{ steps.ver.outputs.v }}/g" updater/updater.nsi
-          MAKENSIS="/c/Program Files (x86)/NSIS/makensis.exe"
-          if [ -x "$MAKENSIS" ]; then "$MAKENSIS" updater/updater.nsi; else makensis updater/updater.nsi; fi
+          MK=""
+          for c in "/c/Program Files (x86)/NSIS/makensis.exe" "/c/Program Files/NSIS/makensis.exe" "/c/ProgramData/chocolatey/bin/makensis.exe"; do
+            if [ -f "$c" ]; then MK="$c"; break; fi
+          done
+          if [ -z "$MK" ]; then
+            echo "NSIS not installed - installing"
+            choco install nsis -y --no-progress
+            for c in "/c/Program Files (x86)/NSIS/makensis.exe" "/c/Program Files/NSIS/makensis.exe"; do
+              if [ -f "$c" ]; then MK="$c"; break; fi
+            done
+          fi
+          echo "makensis: $MK"
+          "$MK" updater/updater.nsi
           ls -l updater/Shop-Update-*.exe
           echo "updater bytes: $(stat -c%s updater/Shop-Update-*.exe)"
 
