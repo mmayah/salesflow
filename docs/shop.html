@@ -878,7 +878,7 @@ body.profit-open .awg{padding-inline-end:246px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.14';
+var VERSION = '2.1.15';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -2919,6 +2919,7 @@ function render(){
   }
   document.body.classList.toggle('pos-open', S.route === 'pos');
   document.body.classList.toggle('profit-open', !!(S.ui && S.ui.profitOpen) && S.route === 'pos' && can('profits'));
+  if (typeof dbRescueBanner === 'function') dbRescueBanner();
   if (S.route === 'pos') posAfterRender();
   if (typeof applyLook === 'function') applyLook();
   if (SCREENS[S.route + 'After']) SCREENS[S.route + 'After']();
@@ -4688,11 +4689,26 @@ ACT.dbRenameSave = function(d){
   S.dbs[d.id].name = name; save(); closeModal(); render(); toast('تم', 'ok');
 };
 ACT.dbDel = function(d){
-  confirmBox('حذف قاعدة بيانات', 'ستُحذف قاعدة <b>' + esc(S.dbs[d.id].name) + '</b> بالكامل. متأكد؟', 'حذف', function(){
-    delete S.dbs[d.id];
-    if (S.cur === d.id) S.cur = Object.keys(S.dbs)[0];
-    save(); render(); toast('تم الحذف', 'ok');
-  }, true);
+  var db = S.dbs[d.id]; if (!db) return;
+  var nItems = ((db.tables && db.tables.item) || []).length;
+  openModal({
+    title: 'حذف قاعدة بيانات',
+    body: '<div class="note bad">ستُحذف قاعدة <b>' + esc(db.name) + '</b> بالكامل (' + fmt(nItems) + ' صنف). ' +
+          'لو فيها بياناتك الحقيقية، مفيش رجوع بعد الحذف.</div>' +
+          '<div class="note warn">لو مش متأكد، اقفل الرسالة واعمل نسخة احتياطية الأول من «النسخ الاحتياطي».</div>' +
+          '<div class="field"><label>اكتب اسم القاعدة للتأكيد</label><input class="inp" id="dbdel-name" data-autofocus placeholder="' + esc(db.name) + '"></div>',
+    actions: '<button class="btn primary" data-act="modalClose">إلغاء</button>' +
+             '<button class="btn danger" data-act="dbDelGo" data-id="' + esc(d.id) + '">حذف نهائي</button>'
+  });
+};
+ACT.dbDelGo = function(d){
+  var db = S.dbs[d.id]; if (!db) return;
+  var typed = String((document.getElementById('dbdel-name') || {}).value || '').trim();
+  if (typed !== String(db.name).trim()) return toast('اسم القاعدة مش مطابق — ما اتحذفتش', 'bad');
+  if (typeof autoBackup === 'function') autoBackup();
+  delete S.dbs[d.id];
+  if (S.cur === d.id) S.cur = Object.keys(S.dbs)[0];
+  save(); closeModal(); render(); toast('تم الحذف', 'ok');
 };
 ACT.dbNew = function(){
   var id = 'db' + (Object.keys(S.dbs).length + 1) + '_' + String(new Date().getTime()).slice(-4);
@@ -5292,6 +5308,40 @@ window.__closeRequest = function(){
   __closeAsked = true;
   closeFlow();
   setTimeout(function(){ __closeAsked = false; }, 1500);
+};
+
+/* ---------- حماية: لو القاعدة الحالية فاضية وفيه قاعدة فيها بيانات ---------- */
+function dbRescueTarget(){
+  var curDb = S.dbs[S.cur];
+  var curItems = curDb && curDb.tables && curDb.tables.item ? curDb.tables.item.length : 0;
+  if (curItems > 0) return null;
+  var best = null, bestN = 0;
+  Object.keys(S.dbs).forEach(function(id){
+    if (id === S.cur) return;
+    var t = S.dbs[id].tables || {};
+    var n = (t.item || []).length;
+    if (n > bestN){ bestN = n; best = id; }
+  });
+  return best && bestN > 0 ? { id: best, name: S.dbs[best].name, items: bestN } : null;
+}
+function dbRescueBanner(){
+  var old = document.getElementById('db-rescue');
+  var t = (typeof dbRescueTarget === 'function') ? dbRescueTarget() : null;
+  if (!t){ if (old) old.remove(); return; }
+  if (!old){
+    old = document.createElement('div');
+    old.id = 'db-rescue';
+    old.style.cssText = 'background:#fff3cd;color:#7a5b00;border-bottom:1px solid #ffe08a;padding:8px 12px;text-align:center;font-weight:700;font-size:13px';
+    var app = document.getElementById('app');
+    if (app && app.parentNode) app.parentNode.insertBefore(old, app);
+  }
+  old.innerHTML = 'القاعدة الحالية فاضية، بس فيه قاعدة فيها بياناتك: <b>' + esc(t.name) + '</b> (' + fmt(t.items) + ' صنف) ' +
+    '<button class="btn sm primary" style="margin-inline-start:10px" data-act="dbRescue" data-id="' + esc(t.id) + '">رجوع لبياناتي</button>';
+}
+ACT.dbRescue = function(d){
+  if (!S.dbs[d.id]) return;
+  switchDb(d.id);
+  toast('رجعت لقاعدة: ' + S.dbs[d.id].name, 'ok');
 };
 
 ;
