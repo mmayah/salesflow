@@ -905,6 +905,9 @@ tr.rowflash>td:first-child{ border-inline-start:3px solid #34a853; }
 .awg-cart-tbl .awg-frac button{flex:1 1 0;min-width:22px;height:18px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:4px;font-size:11px;line-height:1;padding:0;cursor:pointer}
 .awg-cart-tbl .awg-num{width:100%;max-width:84px}
 
+/* خانة مقفولة بالصلاحيات: تبان مقفولة مش ميتة */
+.qty-lock{display:inline-block;min-width:46px;padding:2px 6px;border:1px dashed #cbd5e1;border-radius:6px;background:#f8fafc;color:#64748b;font-size:12px;cursor:help}
+
 /* شاشة البيع — تقسيمة كاشير حقيقية: أصناف بأزرار كبيرة + فاتورة + إجمالي ودفع.
    الصفحة نفسها ما بتسكرولش: السكرول جوه قايمة الأصناف وسطور الفاتورة بس. */
 /* شاشة البيع بتاخد ارتفاع الشاشة كلها من غير سكرول للصفحة */
@@ -993,7 +996,7 @@ body.pos-open #main{height:calc(100vh - 64px - 46px);overflow:hidden;padding:6px
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.32';
+var VERSION = '2.1.33';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -1914,7 +1917,7 @@ var PERM_ACTIONS = [
   ['payLater', 'البيع الآجل'], ['editPrice', 'تعديل سعر'], ['editQty', 'تعديل كمية/جرد'],
   ['editDeleteItem', 'إضافة/تعديل/مسح صنف'], ['restoreBk', 'استرجاع نسخة احتياطية'],
   ['users', 'إدارة المستخدمين'], ['shopData', 'تعديل بيانات المحل'], ['profits', 'عرض تقرير الأرباح'],
-  ['quotes', 'عروض الأسعار']
+  ['quotes', 'عروض الأسعار'], ['returns', 'مرتجع بيع']
 ];
 /* توافق مع المفاتيح القديمة (home/addItem/invoices/stock/reports/expense/customerPayment/supplierPayment/admin) */
 var PERM_LEGACY = {
@@ -1924,9 +1927,18 @@ var PERM_LEGACY = {
   sell: 'make_order', users: 'admin', shopData: 'admin', restoreBk: 'admin'
 };
 var PERM_LABELS = PERM_SCREENS.concat(PERM_ACTIONS);
+/* عكسي: الشاشات بتسأل بالمفاتيح القديمة (home/addItem/...) — نوصّلها بالمفتاح الجديد */
+var PERM_NEW_OF = (function(){ var o = {}; Object.keys(PERM_LEGACY).forEach(function(nk){ o[PERM_LEGACY[nk]] = nk; }); return o; })();
 var PERM_ROLES = {
   admin: { label: 'مدير', all: true },
-  cashier: { label: 'كاشير', on: ['s_pos', 'sell', 'payLater', 'quotes'], off: ['discount', 'editOrder', 'profits', 's_stats', 'users', 'shopData', 'restoreBk', 'editPrice', 'editQty', 'editDeleteItem', 's_withdrawn', 's_items', 's_stock'] },
+  /* الكاشير: بيع · تعديل كمية (بالكسور) · طريقة الدفع · خصم السطر · طباعة · عروض أسعار — والمرتجع مقفول */
+  cashier: { label: 'كاشير',
+    on: ['s_pos', 'sell', 'editQty', 'discount', 'payLater', 'quotes'],
+    off: ['s_items', 's_stock', 's_daily', 's_invoices', 's_stats', 's_customers', 's_expenses', 's_withdrawn',
+          'editOrder', 'editPrice', 'editDeleteItem', 'users', 'shopData', 'restoreBk', 'profits', 'returns'] },
+  accountant: { label: 'محاسب',
+    on: ['s_stats', 'profits', 's_daily', 's_invoices', 's_customers', 's_expenses', 'quotes'],
+    off: ['sell', 'discount', 'payLater', 'editQty', 'editOrder', 'editPrice', 'editDeleteItem', 'users', 'shopData', 'restoreBk', 's_withdrawn', 'returns'] },
   store: { label: 'أمين مخزن', on: ['s_items', 's_stock', 'editDeleteItem', 'editQty', 'editPrice', 's_pos'], off: ['sell', 'discount', 'profits', 's_stats', 's_customers', 's_invoices', 's_daily', 'users', 'restoreBk'] }
 };
 function permOn(p, key){
@@ -1935,7 +1947,16 @@ function permOn(p, key){
   if (String(p[key]) === '1') return true;
   var lg = PERM_LEGACY[key];
   if (lg && String(p[lg]) === '1' && String(p[key]) !== '0') return true;
+  var nk = PERM_NEW_OF[key];
+  if (nk && String(p[nk]) === '1') return true;
   return false;
+}
+/* المفاتيح القديمة = مجموع (أو) المفاتيح الجديدة اللي بتغذّيها — مفتاح زي home بياخد من s_pos وs_daily */
+function syncLegacyPerms(p){
+  var on = {};
+  Object.keys(PERM_LEGACY).forEach(function(nk){ if (String(p[nk]) === '1') on[PERM_LEGACY[nk]] = '1'; });
+  Object.keys(PERM_LEGACY).forEach(function(nk){ p[PERM_LEGACY[nk]] = on[PERM_LEGACY[nk]] === '1' ? '1' : '0'; });
+  return p;
 }
 function applyRoleTo(p, role){
   var r = PERM_ROLES[role];
@@ -1944,6 +1965,7 @@ function applyRoleTo(p, role){
   if (r.all){ p.admin = '1'; return; }
   (r.on || []).forEach(function(k){ p[k] = '1'; });
   (r.off || []).forEach(function(k){ p[k] = '0'; });
+  syncLegacyPerms(p);
   p.admin = '0';
 }
 /* اسم المستخدم اللي فاتح البرنامج دلوقتي (الاسم الظاهر، وإلا اسم الدخول) */
@@ -1957,15 +1979,26 @@ function currentUserName(){
   return String(disp || u.username || 'المستخدم').trim() || 'المستخدم';
 }
 function permsOf(username){
-  var rows = T('permissions'), p = {};
-  for (var i = 0; i < rows.length; i++) if (String(rows[i].name) === String(username)) p = rows[i];
-  if (!p.name) { for (var k in PERM_LABELS.length) {} PERM_LABELS.forEach(function(x){ p[x[0]] = '1'; }); p.admin = '1'; }
-  return p;
+  var rows = T('permissions') || [];
+  for (var i = 0; i < rows.length; i++) if (String(rows[i].name) === String(username)) return rows[i];
+  /* مستخدم من غير صف صلاحيات: لو هو المستخدم الوحيد يبقى مدير، وإلا مفيش صلاحيات */
+  var sg = T('signup') || [];
+  if (sg.length <= 1){
+    var p = { name: String(username || ''), admin: '1' };
+    PERM_LABELS.forEach(function(x){ p[x[0]] = '1'; });
+    return p;
+  }
+  return { name: '', admin: '0' };
 }
 function can(perm){
   if (!S.loginRequired || !S.user) return true;
-  if (S.user.username === 'admin') return true;
-  return permOn(S.user.perms || {}, perm);
+  var uname = String(S.user.username || '');
+  if (uname === 'admin') return true;
+  /* صف الصلاحيات الحقيقي بيتقرأ كل مرة — التغيير بيسري من غير خروج ودخول */
+  var rows = T('permissions') || [], row0 = null;
+  for (var i = 0; i < rows.length; i++) if (String(rows[i].name) === uname) row0 = rows[i];
+  if (!row0) return permOn(S.user.perms || {}, perm);
+  return permOn(row0, perm);
 }
 /* حارس الأفعال: يمنع الفعل فعلًا (مش بإخفاء زرار) ويسجّله في التدقيق */
 function need(perm, what){
@@ -3499,7 +3532,7 @@ function renderLogin(){
     body =
       '<h1>' + esc((shopInfo().name || 'برنامج المحل')) + '</h1><p>سجّل الدخول للمتابعة</p>' +
       '<form data-form="login">' +
-        '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" autocomplete="username" data-autofocus></div>' +
+        '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" dir="ltr" autocomplete="username" placeholder="ahmed" data-autofocus></div>' +
         '<div class="field"><label>كلمة السر</label><input class="inp" name="pass" type="password" autocomplete="current-password"></div>' +
         '<button class="btn primary block" type="submit">دخول</button>' +
       '</form>' +
@@ -3556,6 +3589,13 @@ function bindEvents(){
       try { el.setSelectionRange(Math.min(pos, nv.length), Math.min(pos, nv.length)); } catch (err) {}
     }
   }
+  /* خطاف الكتابة المباشرة: ACT.<act>Input لو موجودة (بدون إعادة رسم الخانة) */
+  document.addEventListener('input', function(e){
+    var el = e.target;
+    if (!el || !el.getAttribute) return;
+    var act = el.getAttribute('data-act');
+    if (act && ACT[act + 'Input']) ACT[act + 'Input'](el.dataset, el, e);
+  });
   /* قناع خانات التاريخ: أرقام بس + الشرطات بتتضاف تلقائيًا (يوم/شهر/سنة) */
   document.addEventListener('input', function(e){
     var el = e.target;
@@ -3797,16 +3837,20 @@ function pickHTML(){
 }
 function cartHTML(){
   if (!S.cart.length) return emptyBox('cart', 'الفاتورة فارغة — ابحث بالباركود أو باسم الصنف');
+  var qtyOK = (typeof can === 'function') ? can('editQty') : true;
+  var priceOK = (typeof can === 'function') ? can('editPrice') : true;
   return S.cart.map(function(l, i){
+    var qtyCell = qtyOK
+      ? '<button data-act="posQty" data-i="' + i + '" data-d="-1">−</button>' +
+        '<input value="' + fmtQty(l.qty) + '" data-act="posQtySet" data-i="' + i + '" inputmode="decimal" data-dec="3">' +
+        '<button data-act="posQty" data-i="' + i + '" data-d="1">＋</button>'
+      : '<span class="qty-lock" title="مالكش صلاحية تعديل الكمية">' + fmtQty(l.qty) + '</span>';
+    var lineBtn = (qtyOK || priceOK)
+      ? '<button data-act="posLine" data-i="' + i + '" title="تعديل السطر" style="width:auto;padding:0 8px;font-size:13px">⋯</button>' : '';
     return '<div class="cart-line">' +
-      '<div><div class="t">' + esc(l.name) + '</div><div class="m">' + fmt(l.price) + ' × ' + fmt(l.qty) +
+      '<div><div class="t">' + esc(l.name) + '</div><div class="m">' + fmt(l.price) + ' × ' + fmtQty(l.qty) +
       (n(l.disc) ? ' · خصم ' + fmt(l.disc) : '') + ' = <b>' + fmt(round2(round2(n(l.qty) * n(l.price)) - n(l.disc))) + '</b></div></div>' +
-      '<div class="qtybox">' +
-        '<button data-act="posQty" data-i="' + i + '" data-d="-1">−</button>' +
-        '<input value="' + fmt(l.qty) + '" data-act="posQtySet" data-i="' + i + '" inputmode="numeric">' +
-        '<button data-act="posQty" data-i="' + i + '" data-d="1">＋</button>' +
-        '<button data-act="posLine" data-i="' + i + '" title="تعديل السطر" style="width:auto;padding:0 8px;font-size:13px">⋯</button>' +
-      '</div></div>';
+      '<div class="qtybox">' + qtyCell + lineBtn + '</div></div>';
   }).join('');
 }
 function posTotHTML(){
@@ -3928,6 +3972,7 @@ ACT.posCartOpen = function(){
   });
 };
 ACT.posQty = function(d){
+  if (typeof need === 'function' && !need('editQty', 'تعديل الكمية')) return;
   var l = S.cart[+d.i]; if (!l) return;
   var nq = clampQty(l.itemId, round2(n(l.qty) + n(d.d)), l.name);
   l.qty = nq;
@@ -3935,18 +3980,33 @@ ACT.posQty = function(d){
   refreshPos();
 };
 ACT.posQtySetChange = function(d, el){
+  if (typeof need === 'function' && !need('editQty', 'تعديل الكمية')) return;
   var l = S.cart[+d.i]; if (!l) return;
   var v = clampQty(l.itemId, n(el.value), l.name);
   if (v <= 0) S.cart.splice(+d.i, 1); else l.qty = round2(v);
   refreshPos();
+};
+ACT.posQtySetInput = function(d, el){
+  var l = S.cart[+d.i]; if (!l) return;
+  var v = n(el.value);
+  if (!(v > 0)) return;
+  var lim = (typeof qtyLimit === 'function') ? qtyLimit(l.itemId) : null;
+  if (lim !== null && v > lim + 0.0001) return;      /* بلاش تصحيح وهو بيكتب */
+  l.qty = round3(v);
+  var t = document.getElementById('pos-tot'); if (t) t.innerHTML = posTotHTML();
+  var mc = document.getElementById('m-cart'); if (mc) mc.innerHTML = cartHTML();
 };
 ACT.posLine = function(d){
   var i = +d.i, l = S.cart[i]; if (!l) return;
   openModal({
     title: 'تعديل الصنف في الفاتورة',
     body: '<div class="field"><label>الصنف</label><input class="inp" value="' + esc(l.name) + '" disabled></div>' +
-      '<div class="grid2"><div class="field"><label>الكمية</label><input class="inp" id="ln-qty" inputmode="numeric" value="' + fmt(l.qty) + '" data-autofocus></div>' +
-      '<div class="field"><label>سعر البيع</label><input class="inp" id="ln-price" inputmode="decimal" value="' + fmt(l.price) + '"></div></div>' +
+      '<div class="grid2"><div class="field"><label>الكمية</label><input class="inp" id="ln-qty" inputmode="decimal" data-dec="3" value="' + fmtQty(l.qty) + '" data-autofocus></div>' +
+      '<div class="field"><label>سعر البيع</label>' +
+        (can('editPrice')
+          ? '<input class="inp" id="ln-price" inputmode="decimal" value="' + fmt(l.price) + '">'
+          : '<input class="inp" id="ln-price" value="' + fmt(l.price) + '" disabled><div class="tsub">مالكش صلاحية تعديل السعر</div>') +
+      '</div></div>' +
       '<div class="field"><label>خصم على الصنف</label><input class="inp" id="ln-disc" inputmode="decimal" value="' + (n(l.disc) || '') + '"></div>',
     actions: '<button class="btn" data-act="posLineDel" data-i="' + i + '">حذف الصنف</button>' +
              '<button class="btn primary" data-act="posLineSave" data-i="' + i + '">حفظ</button>'
@@ -3957,6 +4017,8 @@ ACT.posLineSave = function(d){
   var q = clampQty(l.itemId, n(document.getElementById('ln-qty').value), l.name);
   var pr = round2(n(document.getElementById('ln-price').value));
   var dc = round2(n(document.getElementById('ln-disc').value));
+  if (!can('editPrice') && Math.abs(pr - n(l.price)) > 0.001)
+    return toast('مالكش صلاحية تعديل السعر — كلّم المدير', 'bad');
   if (dc > pr){ toast('خصم الصنف (' + fmt(dc) + ') أكبر من سعره (' + fmt(pr) + ')', 'bad'); return; }
   if (n(l.cost) > 0 && pr - dc < n(l.cost) - 0.001){
     toast('سعر البيع بعد الخصم (' + fmt(pr - dc) + ') أقل من التكلفة (' + fmt(n(l.cost)) + ') — ممنوع', 'bad'); return;
@@ -4278,7 +4340,7 @@ function itemFieldsHTML(v){
   return '<div class="field"><label>اسم الصنف</label><input class="inp" id="it-name" data-autofocus value="' + esc(v.name) + '"></div>' +
     '<div class="grid2">' +
       '<div class="field"><label>الكود / الباركود</label><input class="inp" id="it-code" type="text" value="' + esc(v.code) + '"></div>' +
-      '<div class="field"><label>الكمية</label><input class="inp" id="it-count" inputmode="numeric" data-dec="3" value="' + esc(v.count) + '"></div>' +
+      '<div class="field"><label>الكمية</label><input class="inp" id="it-count" inputmode="decimal" data-dec="3" value="' + esc(v.count) + '"></div>' +
     '</div>' +
     '<div class="field"><label>الوحدة</label><select class="inp" id="it-unit">' +
       unitsList().map(function(u){ return '<option value="' + esc(u) + '"' + (String(v.unit || 'قطعة') === u ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') +
@@ -4433,7 +4495,7 @@ SCREENS.items = function(){
       h += '<div class="note info">الصنف المختار: <b>' + esc(sel.name) + '</b> · الكود ' + esc(sel.code || '—') +
         ' · الكمية الحالية <b>' + fmt(sel.count) + '</b></div>' +
         '<div class="grid2"><div class="field"><label>الكمية المضافة</label>' +
-        '<input class="inp" id="it-addqty" inputmode="numeric" data-dec="3" data-autofocus value="' + esc(S.ui.itemQtyVal || '1') + '"></div>' +
+        '<input class="inp" id="it-addqty" inputmode="decimal" data-dec="3" data-autofocus value="' + esc(S.ui.itemQtyVal || '1') + '"></div>' +
         '<div class="field"><label>&nbsp;</label><button class="btn primary" data-act="itemQtyAdd" data-id="' + esc(sel.id) + '">إضافة للمخزون</button></div></div>' +
         '<div style="margin-top:6px"><button class="btn sm ghost" data-act="itemQtyClear">تغيير الصنف</button></div>';
     } else {
@@ -4506,7 +4568,7 @@ function barModal(mode, i){
   var body = (linking ? '<div class="note info">الباركود: <b style="font-family:monospace">' + esc(row0.bars) + '</b> — اختار الصنف اللي يخصه</div>' : '') +
     barPickHTML() +
     (!linking ? (S.ui.barPickId ? '<div class="field" style="margin-top:10px"><label>الباركود الجديد</label>' +
-      '<input class="inp" id="bar-code" inputmode="numeric" placeholder="امسح الباركود بالماسح أو اكتبه"></div>' : '') : '');
+      '<input class="inp" id="bar-code" inputmode="text" placeholder="امسح الباركود بالماسح أو اكتبه"></div>' : '') : '');
   var acts = '<button class="btn" data-act="modalClose">إلغاء</button>';
   if (!linking && S.ui.barPickId) acts += '<button class="btn primary" data-act="barNewSave" data-id="' + esc(S.ui.barPickId) + '">حفظ الباركود</button>';
   openModal({ title: linking ? 'ربط باركود بصنف' : 'إضافة باركود لصنف', body: body, actions: acts });
@@ -4933,7 +4995,7 @@ ACT.stockEdit = function(d){
   var it = findItem(d.id); if (!it) return;
   openModal({
     title: 'تعديل كمية: ' + it.name,
-    body: '<div class="field"><label>الكمية الحالية</label><input class="inp" id="sk-count" inputmode="numeric" data-autofocus value="' + esc(it.count) + '"></div>' +
+    body: '<div class="field"><label>الكمية الحالية</label><input class="inp" id="sk-count" inputmode="decimal" data-dec="3" data-autofocus value="' + esc(it.count) + '"></div>' +
       '<div class="note info">يُسجَّل التعديل هنا في المخزون فورًا.</div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="stockSave" data-id="' + esc(d.id) + '">حفظ</button>'
   });
@@ -5345,7 +5407,7 @@ ACT.purNew = function(){
   openModal({
     title: 'إضافة مشتريات',
     body: '<div class="field"><label>الصنف</label><select class="inp" id="pu-item" data-autofocus>' + opts + '</select></div>' +
-      '<div class="grid2"><div class="field"><label>الكمية</label><input class="inp" id="pu-qty" inputmode="numeric" value="1"></div>' +
+      '<div class="grid2"><div class="field"><label>الكمية</label><input class="inp" id="pu-qty" inputmode="decimal" data-dec="3" value="1"></div>' +
       '<div class="field"><label>سعر الشراء للواحد</label><input class="inp" id="pu-price" inputmode="decimal" value="0"></div></div>' +
       '<div class="field"><label>المورد</label><input class="inp" id="pu-sup"></div>' +
       '<label class="chk"><input type="checkbox" id="pu-cost" checked> تحديث سعر الشراء في الصنف</label>',
@@ -8164,9 +8226,17 @@ ACT.userAdd = function(){
   if (typeof need === 'function' && !need('users','إدارة المستخدمين')) return;
   openModal({
     title: 'مستخدم جديد',
-    body: '<div class="field"><label>اسم المستخدم (للدخول)</label><input class="inp" id="u-name" data-autofocus placeholder="مثال: كاشير"></div>' +
-          '<div class="field"><label>كلمة السر</label><input class="inp" id="u-pass" placeholder="4 حروف على الأقل"></div>' +
-          '<div class="field"><label>الاسم الظاهر (على الفاتورة)</label><input class="inp" id="u-show" placeholder="مثال: أحمد"></div>',
+    body: '<div class="field"><label>اسم المستخدم (للدخول)</label>' +
+            '<input class="inp" id="u-name" dir="ltr" autocomplete="off" data-autofocus placeholder="مثال: ahmed">' +
+            '<div class="tsub">إنجليزي وأرقام ونقطة وشرطة سفلية بس (a-z 0-9 . _ -)</div></div>' +
+          '<div class="field"><label>كلمة السر</label><input class="inp" id="u-pass" dir="ltr" placeholder="4 حروف على الأقل"></div>' +
+          '<div class="field"><label>الاسم الظاهر (على الفاتورة)</label><input class="inp" id="u-show" placeholder="مثال: أحمد"></div>' +
+          '<div class="field"><label>الصلاحية / الدور</label><select class="inp" id="u-role">' +
+            '<option value="cashier" selected>كاشير — بيع وتعديل كمية وخصم سطر وطباعة وعروض أسعار</option>' +
+            '<option value="accountant">محاسب — تقارير وأرباح وحركة يومية وحسابات ومصروفات</option>' +
+            '<option value="store">أمين مخزن — أصناف ومخازن وجرد</option>' +
+            '<option value="admin">مدير — كل حاجة</option>' +
+          '</select></div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="userSave">حفظ</button>'
   });
 };
@@ -8176,7 +8246,10 @@ ACT.userSave = function(){
   var name = String((el('u-name') || {}).value || '').trim();
   var pass = String((el('u-pass') || {}).value || '').trim();
   var show = String((el('u-show') || {}).value || '').trim();
+  var role = String((el('u-role') || {}).value || 'cashier');
   if (!name) return toast('اكتب اسم المستخدم', 'warn');
+  if (!/^[a-z0-9._-]{2,32}$/i.test(name))
+    return toast('اسم المستخدم بالإنجليزي بس: a-z 0-9 . _ - (من غير مسافات ولا عربي)', 'bad');
   if (pass.length < 4) return toast('كلمة السر 4 حروف على الأقل', 'warn');
   if (T('signup').some(function(r){ return String(r.user_name).toLowerCase() === name.toLowerCase(); }))
     return toast('الاسم ده مستخدم بالفعل', 'bad');
@@ -8184,12 +8257,14 @@ ACT.userSave = function(){
   T('signup').push(rec);
   var pr = (T('permissions') || []).filter(function(x){ return String(x.name) === name; })[0];
   if (!pr){ pr = row('permissions', { id: uid('permissions'), name: name, display: show || name }); T('permissions').push(pr); }
-  PERM_LABELS.forEach(function(x){ pr[x[0]] = '0'; });
-  pr.home = '1'; pr.make_order = '1'; pr.addItem = '1';
+  /* الدور المختار في الفورم بيتطبق فورًا — والمدير يعدّل بند بند بعدها */
+  applyRoleTo(pr, role);
+  pr.display = show || name;
   save();
   pwMake(pass).then(function(h){ rec.user_password = h; save(); });
-  auditAdd('مستخدم جديد', 'user', name, show, 'كاشير', '');
-  closeModal(); render(); toast('تمت إضافة المستخدم — يدخل باسم «' + name + '»', 'ok');
+  auditAdd('مستخدم جديد', 'user', name, show, (PERM_ROLES[role] ? PERM_ROLES[role].label : role), '');
+  closeModal(); render();
+  toast('تمت إضافة المستخدم «' + name + '» بدور ' + (PERM_ROLES[role] ? PERM_ROLES[role].label : role), 'ok');
 };
 ACT.userDel = function(d){
   if (typeof need === 'function' && !need('users','إدارة المستخدمين')) return;
@@ -8210,12 +8285,22 @@ ACT.userEdit = function(d){
   var u = T('permissions').filter(function(r){ return String(r.id) === String(d.id); })[0];
   if (!u) return;
   var me = (S.user && String(S.user.username) === String(u.name));
-  var body = '<div class="note info">المستخدم: <b>' + esc(u.name || '') + '</b>' + (me ? ' · <b>هذا حسابك — لا يُسمح بتعديل صلاحياتك بنفسك</b>' : '') + '</div>' +
+  var box = function(x){
+    return '<label class="chk"><input type="checkbox" data-perm="' + x[0] + '"' + (permOn(u, x[0]) ? ' checked' : '') + '> ' + x[1] + '</label>';
+  };
+  var body = '<div class="note info">المستخدم: <b>' + esc(u.name || '') + '</b>' +
+      (me ? ' · <b>هذا حسابك — بيتعدّل الاسم الظاهر بس</b>' : '') + '</div>' +
     '<div class="field"><label>الاسم الظاهر (يظهر في البرنامج وعلى الفاتورة)</label>' +
-    '<input class="inp" id="u-display" value="' + esc(u.display || '') + '" placeholder="مثال: أحمد"></div>';
-  ALL_PERMS.forEach(function(p){
-    body += '<label class="chk"><input type="checkbox" data-perm="' + p[0] + '"' + (String(u[p[0]] || '0') === '1' ? ' checked' : '') + '> ' + p[1] + '</label>';
-  });
+    '<input class="inp" id="u-display" value="' + esc(u.display || '') + '" placeholder="مثال: أحمد"></div>' +
+    '<div class="btn-row" style="margin:4px 0 10px">' +
+      '<button class="btn sm" data-act="permRole" data-role="admin">مدير (كل حاجة)</button>' +
+      '<button class="btn sm" data-act="permRole" data-role="cashier">كاشير</button>' +
+      '<button class="btn sm" data-act="permRole" data-role="accountant">محاسب</button>' +
+      '<button class="btn sm ghost" data-act="permRole" data-role="store">أمين مخزن</button>' +
+    '</div>' +
+    '<div class="perm-h">الشاشات</div><div class="perm-grid">' + PERM_SCREENS.map(box).join('') + '</div>' +
+    '<div class="perm-h">الأفعال والأزرار والعمليات</div><div class="perm-grid">' + PERM_ACTIONS.map(box).join('') + '</div>' +
+    (me ? '' : '<div class="tsub" style="margin-top:8px">الحفظ بيسري على المستخدم فورًا من غير ما يخرج ويدخل.</div>');
   openModal({
     title: 'صلاحيات ' + (u.name || ''),
     body: body,
@@ -8227,12 +8312,25 @@ ACT.permSave = function(d){
   var u = T('permissions').filter(function(r){ return String(r.id) === String(d.id); })[0];
   if (!u) return;
   var dn = document.getElementById('u-display');
+  var self = (S.user && String(S.user.username) === String(u.name));
   if (dn) u.display = dn.value.trim();
-  if (S.user && String(S.user.username) === String(u.name)){
-    save(); closeModal(); render(); return toast('تم حفظ الاسم الظاهر — لا تُعدَّل صلاحياتك من هنا', 'ok');
+  if (self){
+    save(); closeModal(); render(); return toast('تم حفظ الاسم الظاهر', 'ok');
   }
-  document.querySelectorAll('[data-perm]').forEach(function(el){ u[el.getAttribute('data-perm')] = el.checked ? '1' : '0'; });
-  save(); closeModal(); render(); toast('تم حفظ الصلاحيات', 'ok');
+  var boxes = document.querySelectorAll('[data-perm]');
+  var next = {};
+  for (var i = 0; i < boxes.length; i++) next[boxes[i].getAttribute('data-perm')] = boxes[i].checked ? '1' : '0';
+  /* آخر مدير لازم يفضل قادر يدير المستخدمين */
+  var admins = T('permissions').filter(function(r){ return String(r.admin) === '1'; });
+  if (String(u.admin) === '1' && admins.length <= 1 && next.users !== '1')
+    return toast('ده آخر مدير — لازم تفضل صلاحية «إدارة المستخدمين» مقفولة عليه', 'bad');
+  PERM_LABELS.forEach(function(x){ u[x[0]] = next[x[0]] === '1' ? '1' : '0'; });
+  /* المفاتيح القديمة تتزامن مع الجديدة — مفيش صلاحية تفضل شغالة من مسار قديم */
+  syncLegacyPerms(u);
+  var allOn = PERM_LABELS.every(function(x){ return String(u[x[0]]) === '1'; });
+  u.admin = allOn ? '1' : '0';
+  save(); closeModal(); render();
+  toast('تم حفظ الصلاحيات — بتسري على «' + (u.name || '') + '» فورًا', 'ok');
 };
 
 /* ---------- ضبط الفاتورة ---------- */
@@ -9261,20 +9359,19 @@ function awgItemsHTML(){
     '</button>';
   }).join('') + more;
 }
+function canQty(){ return (typeof can === 'function') ? can('editQty') : true; }
 function awgCartHTML(){
   if (!S.cart.length) return '<tr><td colspan="6" class="awg-empty">الفاتورة فارغة — دوس على صنف</td></tr>';
   return S.cart.map(function(l, i){
     var a = awgState();
     return '<tr class="' + (a.sel === i ? 'sel' : '') + '" data-act="awgSel" data-i="' + i + '">' +
-      '<td class="c awg-qc"><input class="awg-num" value="' + fmtQty(l.qty) + '" data-act="awgQty" data-i="' + i + '" inputmode="numeric" data-dec="3">' +
-        (function(){
-          var u = itemUnit(findItem(l.itemId) || {});
-          if (['كيلو','لتر','متر','جرام'].indexOf(u) < 0) return '';
-          return '<span class="awg-frac">' +
+      '<td class="c awg-qc">' + (canQty()
+        ? '<input class="awg-num" value="' + fmtQty(l.qty) + '" data-act="awgQty" data-i="' + i + '" inputmode="decimal" data-dec="3">' +
+          '<span class="awg-frac">' +
             [['0.5','½'],['0.25','¼'],['0.75','¾']].map(function(f){
               return '<button data-act="awgQtyFrac" data-i="' + i + '" data-f="' + f[0] + '" title="' + f[1] + '">' + f[1] + '</button>';
-            }).join('') + '</span>';
-        })() +
+            }).join('') + '</span>'
+        : '<span class="qty-lock" title="تعديل الكمية مقفول لحسابك — كلّم المدير">' + fmtQty(l.qty) + ' 🔒</span>') +
       '</td>' +
       '<td class="awg-namecell"><span class="awg-nm">' + esc(l.name) + '</span>' +
         (String(l.unit || '').trim() && String(l.unit) !== 'قطعة' ? ' <span class="awg-unit">' + esc(l.unit) + '</span>' : '') +
@@ -9283,7 +9380,9 @@ function awgCartHTML(){
           expireShort(l.expire) + '</span>') + '</td>' +
       '<td class="c">' + fmt(l.price) + '</td>' +
       '<td class="c"><b>' + fmt(round2(n(l.qty) * n(l.price))) + '</b></td>' +
-      '<td class="c"><input class="awg-num" value="' + (n(l.disc) || '') + '" data-act="awgDisc" data-i="' + i + '" inputmode="decimal" placeholder="0"></td>' +
+      '<td class="c">' + ((typeof can === 'function' ? can('discount') : true)
+        ? '<input class="awg-num" value="' + (n(l.disc) || '') + '" data-act="awgDisc" data-i="' + i + '" inputmode="decimal" placeholder="0">'
+        : '<span class="qty-lock" title="الخصم مقفول لحسابك">' + (n(l.disc) ? fmt(l.disc) : '—') + ' 🔒</span>') + '</td>' +
       '<td class="c"><button class="awg-x" data-act="awgRowDel" data-i="' + i + '" title="حذف السطر">✕</button></td></tr>';
   }).join('');
 }
