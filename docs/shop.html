@@ -878,7 +878,7 @@ body.profit-open .awg{padding-inline-end:246px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.9';
+var VERSION = '2.1.10';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -4688,12 +4688,41 @@ ACT.importSql = function(){
           'يقرأه البرنامج على أجزاء، ويأخذ نسخة احتياطية من بياناتك الحالية قبل أي تغيير، ثم يعرض تقريرًا كاملًا.</div>' +
       '<input type="file" id="f-sql" accept=".sql,.txt,.db,.sqlite,.sqlite3" class="inp" style="padding:8px">' +
       '<div id="imp-info" style="margin-top:10px"></div>',
-    actions: '<button class="btn" data-act="modalClose">إلغاء</button>'
+    actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
+      '<button class="btn primary" data-act="impPick">اختر الملف</button>'
   });
   document.getElementById('f-sql').addEventListener('change', readSqlFile);
 };
+/* اختيار الملف من ويندوز مباشرة (الهوست) — ولو مش متاح نستخدم حقل المتصفح */
+ACT.impPick = function(){
+  var h = (typeof printHost === 'function') ? printHost() : null;
+  if (!h || !h.PickFile){
+    var inp = document.getElementById('f-sql');
+    if (inp) inp.click();
+    return;
+  }
+  var path = '';
+  try { path = String(h.PickFile('SQL|*.sql;*.txt;*.db;*.sqlite;*.sqlite3|كل الملفات|*.*') || ''); }
+  catch(e){ toast('تعذّر فتح نافذة الملفات: ' + (e && e.message ? e.message : e), 'bad'); return; }
+  if (!path){ return; }
+  var name = path.split(/[\\/]/).pop();
+  var box = document.getElementById('imp-info');
+  if (box) box.innerHTML = '<div class="tsub">جارٍ قراءة الملف <b>' + esc(name) + '</b>…</div>';
+  var b64 = '';
+  try { b64 = String(h.ReadFileBase64(path) || ''); }
+  catch(e){ toast('تعذّر قراءة الملف: ' + (e && e.message ? e.message : e), 'bad'); return; }
+  if (!b64){ toast('الملف فاضي أو غير مقروء', 'bad'); return; }
+  var bin = atob(b64), len = bin.length, bytes = new Uint8Array(len);
+  for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+  var f = new File([bytes], name, { type: 'application/octet-stream' });
+  importFromFile(f);
+};
 function readSqlFile(e){
   var file = e.target.files[0]; if (!file) return;
+  importFromFile(file);
+}
+function importFromFile(file){
+  if (!file) return;
   var box = document.getElementById('imp-info');
   box.innerHTML = '<div class="tsub">جارٍ قراءة الملف… <b id="imp-pct">0%</b></div>' +
     '<div style="height:6px;background:#eee;border-radius:4px;overflow:hidden;margin-top:6px"><div id="imp-bar" style="height:6px;width:0;background:#6b46c1"></div></div>';
@@ -8308,9 +8337,17 @@ ACT.updDownload = function(){
     var wantApi = String(u.digest || '').replace(/^sha256:/i, '').toLowerCase();
     var wantSite = String(hashes[u.ver] || '').toLowerCase();
     var problems = [];
-    if (!wantApi && !wantSite) problems.push('لا توجد بصمة منشورة لهذه النسخة');
-    if (wantApi && got !== wantApi) problems.push('البصمة مختلفة عن البصمة المنشورة على GitHub');
-    if (wantSite && got !== wantSite) problems.push('البصمة مختلفة عن البصمة المنشورة على الموقع');
+    /* بصمة GitHub هي الأساس — بصمة الموقع ثانوية (ممكن تكون قديمة) */
+    if (wantApi){
+      if (got !== wantApi) problems.push('البصمة مختلفة عن البصمة المنشورة على GitHub');
+    } else if (wantSite){
+      if (got !== wantSite) problems.push('البصمة مختلفة عن البصمة المنشورة على الموقع');
+    } else {
+      problems.push('لا توجد بصمة منشورة لهذه النسخة');
+    }
+    if (!problems.length && wantSite && got !== wantSite){
+      try { auditAdd('تحديث', 'update', u.ver, '', 'بصمة الموقع مختلفة — تم الاعتماد على بصمة GitHub', ''); save(); } catch(e){}
+    }
     if (problems.length){
       updHashFail(problems.join(' · '), got, wantApi || wantSite);
       return;
