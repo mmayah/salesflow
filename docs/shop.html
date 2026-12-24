@@ -1011,17 +1011,23 @@ body.pos-open #app>#main{flex:1 1 auto;min-height:0}
 /* الصنف المختار بضغطة أولى (بانتظار الضغطة التانية) */
 .ptile.tap{background:#e0f2fe;border-color:#0284c7;box-shadow:0 0 0 2px #bae6fd inset}
 
-/* شاشة قصيرة (zoom عالي أو ارتفاع صغير): سكرول للصفحة + صف الأزرار مثبّت تحت ومستحيل يتدفن */
-body.pos-tiny #main{overflow:auto !important;height:auto !important}
+/* شاشة قصيرة (zoom عالي أو ارتفاع صغير):
+   العمود بيسكرول جوّاه، والفوتر (إتمام + تعليق/تسعير/حذف) ثابت في الشاشة،
+   ومساحة محجوزة تحته (padding) عشان آخر سطر في الفاتورة ما يتغطاش. */
+body.pos-tiny #main{overflow:auto !important;max-height:none !important;
+  padding-bottom:calc(var(--dev-h, 34px) + 116px) !important}
 body.pos-tiny .awg.pos2{height:auto;min-height:0;overflow:visible}
 body.pos-tiny .pos-grid{display:block}
-body.pos-tiny .pos-products{max-height:36vh;overflow:auto;margin-bottom:6px}
+body.pos-tiny .pos-products{max-height:30vh;overflow:auto;margin-bottom:6px}
 body.pos-tiny .pos-cart{overflow:visible;min-height:0}
-body.pos-tiny .pos-cart .awg-scroll{max-height:32vh;min-height:0;overflow:auto}
+body.pos-tiny .pos-cart .awg-scroll{max-height:26vh;min-height:76px;overflow:auto}
 body.pos-tiny .pos-cart #awg-tot{padding:2px 6px}
-body.pos-tiny .awg-finbar{position:fixed;bottom:calc(var(--dev-h, 34px) + 52px);left:10px;right:10px;background:#fff;z-index:70;padding:4px 8px;border:1px solid #e2e8f0;border-radius:10px 10px 0 0;box-shadow:0 -4px 12px rgba(15,23,42,.12)}
-body.pos-tiny .pos-mini{position:fixed;bottom:calc(var(--dev-h, 34px) + 4px);left:10px;right:10px;background:#fff;z-index:71;padding:6px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 10px 10px;box-shadow:0 4px 12px rgba(15,23,42,.16)}
-body.pos-tiny #main{padding-bottom:calc(var(--dev-h, 34px) + 150px) !important}
+body.pos-tiny .awg-finbar{position:fixed;bottom:calc(var(--dev-h, 34px) + 48px);left:10px;right:10px;
+  background:#fff;z-index:70;padding:4px 8px;border:1px solid #e2e8f0;border-radius:10px 10px 0 0;
+  box-shadow:0 -4px 12px rgba(15,23,42,.12)}
+body.pos-tiny .pos-mini{position:fixed;bottom:calc(var(--dev-h, 34px) + 2px);left:10px;right:10px;
+  background:#fff;z-index:71;padding:6px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 10px 10px;
+  box-shadow:0 4px 12px rgba(15,23,42,.16)}
 body.pos-tiny .pos-mini .pm{height:36px}
 
 /* SweetAlert2 (inline, offline) */
@@ -1047,7 +1053,7 @@ body.pos-tiny .pos-mini .pm{height:36px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.41';
+var VERSION = '2.1.42';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -4057,7 +4063,8 @@ function fitMainHeight(){
   /* مساحة أقل من اللازم: نسمح بسكرول الصفحة ونثبّت صف الأزرار تحت (مستحيل يتدفن) */
   if (avail < 430){
     document.body.classList.add('pos-tiny');
-    main.style.height = 'auto';
+    /* ارتفاع محدد = المساحة المتاحة بالظبط، والسكرول جوه #main — كده الفوتر اللازق يفضل في الشاشة */
+    main.style.height = Math.max(160, avail) + 'px';
     main.style.overflow = 'auto';
     return;
   }
