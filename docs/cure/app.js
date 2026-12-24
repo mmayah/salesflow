@@ -100,7 +100,9 @@ function VToday(){const s=store(),t=TODAY(),m=t.slice(0,7);
  +'<div class=cards><div class=card><small>مبيعات النهارده</small><b>'+num(sales(d=>d===t))+'</b></div>'
  +'<div class=card><small>مبيعات '+mname(m)+'</small><b>'+num(sales(d=>mkey(d)===m))+'</b></div>'
  +'<div class=card><small>تحصيل '+mname(m)+'</small><b>'+num(cm)+'</b>'+(tg?'<div class=bar><i style="width:'+Math.min(100,Math.round(cm/tg*100))+'%"></i></div><small>'+Math.round(cm/tg*100)+'% من '+num(tg)+'</small>':'')+'</div>'
- +'<div class=card><small>مديونيات العملاء</small><b>'+num(out)+'</b></div></div>'+alertsBox(s);
+ +'<div class=card><small>مديونيات العملاء</small><b>'+num(out)+'</b></div></div>'
+ +(function(){const np=s.products.filter(p=>p.active&&!(+p.price>0));return np.length?'<div class=warnbox>⚠ <b>'+np.length+' صنف سعرهم لسه متحددش</b> — '+np.map(p=>esc(p.name)).join(' · ')+' <button class="add sm" onclick="setSTab(\'co\');go(\'settings\')">حدد الأسعار</button></div>':''})()
+ +alertsBox(s);
  /* مهام */
  const tasks=s.tasks.filter(x=>!x.done).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  const late=tasks.filter(x=>x.date<t),now=tasks.filter(x=>x.date===t),soon=tasks.filter(x=>x.date>t).slice(0,8);
@@ -173,17 +175,34 @@ window.saveInv=()=>{const s=store(),d=draft;
  s.invoices.push(inv);save(s);draft=null;go('inv-'+inv.id)};
 
 /* ===== عرض/طباعة فاتورة ===== */
+/* فاتورة الموبايل: أعمدة أقل، السعر والقيمة تحت اسم الصنف، والإجمالي بعرض الشاشة */
+function minvHtml(s,v,cu){const c=s.cfg,dc=+((v.dc||{}).v)>0;
+ const rows=v.lines.map(l=>{
+  const sub=[l.expiry?'صلاحية '+fexp(l.expiry):'',l.batch?'تشغيلة '+esc(l.batch):'',(+l.base?'خصم '+num(l.base)+'%':''),(+l.cash>0?'نقدي '+num(l.cash)+'%':'')].filter(Boolean).join(' · ');
+  return '<div class=mitem><div class=mname>'+esc(l.name)+'</div>'+(sub?'<div class=msub>'+sub+'</div>':'')
+   +'<div class=mcalc><span>'+num(l.qty)+' × '+num(lineAfter(l))+'</span><b>'+num(lineVal(l))+'</b></div></div>'}).join('');
+ return '<div class="minv mobonly">'
+ +'<div class=mhead><img class=lw src="'+GWORD+'" alt=""><div class=mco><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small>'+((c.cr||c.tax)?'<small>'+(c.cr?'س.ت '+esc(c.cr):'')+(c.cr&&c.tax?' · ':'')+(c.tax?'ب.ض '+esc(c.tax):'')+'</small>':'')+'</div>'
+ +'<div class=mno><b>فاتورة</b><span>#'+esc(v.no||'')+'</span><span>'+fdate(v.date)+'</span></div></div>'
+ +'<div class=mmeta><b>'+esc(cu.name||'')+'</b><span>'+esc(locTxt(cu))+'</span></div>'
+ +'<div class=mitems>'+rows+'</div>'
+ +'<div class=mtot>'+(dc?'<div><span>الإجمالي قبل خصم العميل</span><b>'+num(invTotal(v.lines))+'</b></div><div><span>خصم العميل ('+esc(dcTxt(v.dc))+')</span><b>-'+num(discAmt(v.dc,invTotal(v.lines)))+'</b></div>':'')
+ +'<div class=grand><span>الإجمالي</span><b>'+num(v.total)+'</b></div></div>'
+ +'<p class=mwords>'+esc(tafqeet(v.total))+'</p>'
+ +(v.note?'<p class=mnote>ملاحظة: '+esc(v.note)+'</p>':'')
+ +'<div class=msig><span>المندوب: '+esc(c.rep||'')+'</span><span>استلم: ____________</span></div></div>'}
+
 function invHtml(s,v){const c=s.cfg,cu=cust(s,v.customer_id)||{name:'',area:''};
- const scrollHint='<p class="hint noprint mobonly">اسحب الجدول يمين وشمال عشان تشوف باقي الأعمدة، أو اطبعه من الكمبيوتر.</p>';
+
  const rows=v.lines.map((l,i)=>'<tr'+(i%2?' class=alt':'')+'><td>'+(i+1)+'</td><td class=nm>'+esc(l.name)+'</td><td>'+esc(fexp(l.expiry))+'</td><td>'+esc(l.batch)+'</td><td>'+num(l.qty)+'</td><td>'+num(l.price)+'</td><td>'+num(l.base)+'%</td><td>'+(l.cash===''||l.cash==null?'':num(l.cash)+'%')+'</td><td>'+(l.bonus===''||l.bonus==null?'':num(l.bonus)+'%')+'</td><td>'+num(lineAfter(l))+'</td><td><b>'+num(lineVal(l))+'</b></td></tr>').join('');
  let fill='';for(let i=v.lines.length;i<6;i++)fill+='<tr'+(i%2?' class=alt':'')+'><td>&nbsp;</td>'+'<td></td>'.repeat(10)+'</tr>';
- return '<div class=pinvw><div class=pinv>'
+ return '<div class="pinvw deskonly"><div class=pinv>'
  +'<table class=ph><tr><td class=a><img class=lw src="'+GWORD+'" alt=""><b>'+esc(c.company_ar)+'</b><small>'+esc(c.company_en)+'</small>'+(c.address?'<small>'+esc(c.address)+(c.phone?' · '+esc(c.phone):'')+'</small>':'')+'</td><td class=b>فاتورة</td><td class=c>'+(c.cr?'<b>س.ت: <bdi dir=ltr>'+esc(c.cr)+'</bdi></b>':'')+(c.tax?'<b>ب.ض: <bdi dir=ltr>'+esc(c.tax)+'</bdi></b>':'')+'</td></tr></table>'
  +'<table class=pi><tr><th>اسم العميل</th><td><b>'+esc(cu.name)+'</b></td><th>التاريخ</th><td>'+fdate(v.date)+'</td></tr><tr><th>المنطقة</th><td>'+esc(locTxt(cu))+'</td><th>رقم الفاتورة</th><td>'+esc(v.no||'')+'</td></tr></table>'
  +'<table class=pt><thead><tr><th>م</th><th>الصنف</th><th>الصلاحية</th><th>التشغيلة</th><th>الكمية</th><th>السعر</th><th>الخصم الأساسي</th><th>نقدي</th><th>بونص</th><th>السعر بعد الخصم</th><th>القيمة</th></tr></thead><tbody>'+rows+fill+'</tbody></table>'
  +'<table class=ptot>'+(+((v.dc||{}).v)>0?'<tr><td class=l>الإجمالي قبل خصم العميل</td><td class=w></td><td class=n>'+num(invTotal(v.lines))+'</td></tr><tr><td class=l>خصم العميل ('+esc(dcTxt(v.dc))+')</td><td class=w></td><td class=n>-'+num(discAmt(v.dc,invTotal(v.lines)))+'</td></tr>':'')+'<tr><td class=l>الإجمالي</td><td class=w>'+esc(tafqeet(v.total))+'</td><td class=n>'+num(v.total)+'</td></tr></table>'
  +(v.note?'<p class=pnote>ملاحظة: '+esc(v.note)+'</p>':'')
- +'<table class=ps><tr><th>اسم المندوب</th><th>اسم مستلم البضاعة</th><th>ختم المكان</th></tr><tr><td>'+esc(c.rep||'')+'</td><td></td><td></td></tr></table></div></div>'+scrollHint}
+ +'<table class=ps><tr><th>اسم المندوب</th><th>اسم مستلم البضاعة</th><th>ختم المكان</th></tr><tr><td>'+esc(c.rep||'')+'</td><td></td><td></td></tr></table></div></div>'+minvHtml(s,v,cu)}
 function VInvOne(id){const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return '<p>الفاتورة مش موجودة.</p>';
  const L=ledger(s,v.customer_id);
  return '<div class="noprint bar2"><button class=add onclick="printAs(\'landscape\')">🖨 طباعة</button> <button class="add grey" onclick="go(\'invoices\')">كل الفواتير</button> <button class="add grey" onclick="go(\'new\')">＋ فاتورة جديدة</button> <button class="add grey" onclick="editInv('+id+')">✏ تعديل</button> <button class="add grey" onclick="delInv('+id+')">🗑 حذف</button></div>'
@@ -342,10 +361,10 @@ let setTab='co';
 window.setSTab=t=>{setTab=t;render()};
 function VSettings(){const s=store(),c=s.cfg;
  const f=(k,l,t)=>'<label class=fl>'+l+'<input '+(t?'type='+t:'')+' value="'+esc(c[k])+'" onchange="setCfg(\''+k+'\',this.value)"></label>';
-  let A='<div class=wlcm>⚙ الإعدادات</div><div class=sec><h3>بيانات الشركة (بتظهر على الفاتورة)</h3>'+f('company_ar','اسم الشركة (عربي)')+f('company_en','الاسم بالإنجليزي')+f('cr','السجل التجاري')+f('tax','البطاقة الضريبية')+f('address','العنوان (اختياري)')+f('phone','التليفون (اختياري)')+f('rep','اسمك كمندوب (يظهر في خانة المندوب)')+'<p class=hint>السجل التجاري والبطاقة الضريبية لسه مش معروفين — اكتبهم هنا وهتلاقيهم مطبوعين على الفاتورة. سيبهم فاضيين لحد ما تعرفهم.</p></div>'
+  let A='<div class=sec><h3>بيانات الشركة (بتظهر على الفاتورة)</h3>'+f('company_ar','اسم الشركة (عربي)')+f('company_en','الاسم بالإنجليزي')+f('cr','السجل التجاري')+f('tax','البطاقة الضريبية')+f('address','العنوان (اختياري)')+f('phone','التليفون (اختياري)')+f('rep','اسمك كمندوب (يظهر في خانة المندوب)')+'<p class=hint>السجل التجاري والبطاقة الضريبية لسه مش معروفين — اكتبهم هنا وهتلاقيهم مطبوعين على الفاتورة. سيبهم فاضيين لحد ما تعرفهم.</p></div>'
  +'<div class=sec><h3>الفواتير والهدف</h3>'+f('invno','رقم الفاتورة الجاية','number')+f('target','هدف التحصيل الشهري (جنيه)','number')+f('base','الخصم الأساسي الافتراضي %','number')+f('cash','نقدي الافتراضي %','number')+f('bonus','بونص الافتراضي %','number')+'<p class=hint>الخصومات دي بتتحط تلقائي في كل سطر وتقدر تغيرها في الفاتورة نفسها.</p></div>'
- +'<div class=sec><h3>نسخة احتياطية</h3><p class=hint>تنزّل كل بياناتك (عملاء، فواتير، تحصيلات، مديونيات) في ملف إكسل تحتفظ بيه.</p><button class="add sm" onclick="exportXlsx()">🗎 نزّل نسخة إكسل</button><p class=hint>آخر نسخة احتياطية على الجهاز ده: <b>'+((localStorage.getItem(KEY+'.lastbk')||'')?fdate(localStorage.getItem(KEY+'.lastbk')):'مفيش')+'</b></p></div><div class=sec><h3>الأصناف والأسعار</h3><p class=hint>السعر 0 معناه لسه ما اتحددش. اكتب سعر الجمهور بتاع كل صنف. اكتب في «المخزون» عدد العلب المتوفرة دلوقتي، وبعدها بينقص مع كل فاتورة ويزيد مع المرتجع. «الحد الأدنى» بيطلّعلك تنبيه لما المخزون يقل، و«تشغيلة/انتهاء افتراضي» بيتحطوا في الفاتورة وتقدر تغيرهم للسطر.</p>'
- +s.products.map(p=>'<div class="prow"><input value="'+esc(p.name)+'" onchange="setProd('+p.id+',\'name\',this.value)" style="flex:3 1 180px"><label class=fl style="flex:1 1 90px">السعر<input type=number step=0.01 min=0 value="'+esc(p.price)+'" onchange="setProd('+p.id+',\'price\',+this.value)"></label><label class=fl style="flex:1 1 90px">المخزون (علب)<input type=number step=1 value="'+(tracked(p)?esc(p.stock):'')+'" placeholder="—" onchange="setStock('+p.id+',this.value)"></label><label class=fl style="flex:1 1 90px">تشغيلة افتراضية<input value="'+esc(p.batch||'')+'" onchange="setProd('+p.id+',\'batch\',this.value)"></label><label class=fl style="flex:1 1 90px">انتهاء افتراضي<input type=month value="'+esc(p.expiry||'')+'" onchange="setProd('+p.id+',\'expiry\',this.value)"></label><label class=fl style="flex:1 1 90px">حد أدنى<input type=number step=1 min=0 value="'+esc(p.min||'')+'" placeholder="—" onchange="setProd('+p.id+',\'min\',+this.value)"></label><label class=chk><input type=checkbox '+(p.active?'checked':'')+' onchange="setProd('+p.id+',\'active\',this.checked)"> شغال</label><button class=x onclick="delProd('+p.id+')">✕</button></div>').join('')
+ +'<div class=sec><h3>نسخة احتياطية</h3><p class=hint>تنزّل كل بياناتك (عملاء، فواتير، تحصيلات، مديونيات) في ملف إكسل تحتفظ بيه.</p><button class="add sm" onclick="exportXlsx()">🗎 نزّل نسخة إكسل</button><p class=hint>آخر نسخة احتياطية على الجهاز ده: <b>'+((localStorage.getItem(KEY+'.lastbk')||'')?fdate(localStorage.getItem(KEY+'.lastbk')):'مفيش')+'</b></p></div><div class=sec><h3>الأصناف والأسعار</h3>'+(function(){const np=s.products.filter(p=>p.active&&!(+p.price>0));return np.length?'<div class=warnbox>⚠ <b>'+np.length+' صنف سعرهم لسه صفر:</b> '+np.map(p=>esc(p.name)).join(' · ')+'<br>اكتب سعر كل صنف في خانته تحت. طول ما السعر صفر الفاتورة هتطلع بفلوس غلط.</div>':''})()+'<p class=hint>السعر 0 معناه لسه ما اتحددش. اكتب سعر الجمهور بتاع كل صنف. اكتب في «المخزون» عدد العلب المتوفرة دلوقتي، وبعدها بينقص مع كل فاتورة ويزيد مع المرتجع. «الحد الأدنى» بيطلّعلك تنبيه لما المخزون يقل، و«تشغيلة/انتهاء افتراضي» بيتحطوا في الفاتورة وتقدر تغيرهم للسطر.</p>'
+ +s.products.map(p=>'<div class="prow"><input value="'+esc(p.name)+'" onchange="setProd('+p.id+',\'name\',this.value)" style="flex:3 1 180px"><label class=fl style="flex:1 1 90px">السعر<input class="'+(+p.price>0?'':'need')+'" type=number step=0.01 min=0 value="'+esc(p.price)+'" onchange="setProd('+p.id+',\'price\',+this.value)"></label><label class=fl style="flex:1 1 90px">المخزون (علب)<input type=number step=1 value="'+(tracked(p)?esc(p.stock):'')+'" placeholder="—" onchange="setStock('+p.id+',this.value)"></label><label class=fl style="flex:1 1 90px">تشغيلة افتراضية<input value="'+esc(p.batch||'')+'" onchange="setProd('+p.id+',\'batch\',this.value)"></label><label class=fl style="flex:1 1 90px">انتهاء افتراضي<input type=month value="'+esc(p.expiry||'')+'" onchange="setProd('+p.id+',\'expiry\',this.value)"></label><label class=fl style="flex:1 1 90px">حد أدنى<input type=number step=1 min=0 value="'+esc(p.min||'')+'" placeholder="—" onchange="setProd('+p.id+',\'min\',+this.value)"></label><label class=chk><input type=checkbox '+(p.active?'checked':'')+' onchange="setProd('+p.id+',\'active\',this.checked)"> شغال</label><button class=x onclick="delProd('+p.id+')">✕</button></div>').join('')
  +'<button class="add sm" onclick="addProd()">＋ صنف جديد</button></div>'
  ;
  let B='<div class=sec><h3>المحافظات والمراكز</h3><p class=hint>في بيانات العميل تختار المحافظة الأول وبعدها المركز. تقدر تضيف مراكز جديدة هنا أو من شاشة العميل.</p>'

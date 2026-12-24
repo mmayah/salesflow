@@ -41,8 +41,8 @@ Nothing existing is modified by this archive: no file in the repo is overwritten
 The same source was built here with JDK 17 / AGP 8.5.2 / Gradle 8.7 (the toolchain the workflow
 uses) and is attached as `Pharma-Cure-1.0.0.apk`:
 
-- 744,885 bytes
-- sha256 `d77c271105f8b8c75c9198b9bf64b50e9de678dd01b2f52328ec13e23cfd0b38`
+- 767,670 bytes
+- sha256 `0574a5817da581a2960369d562bb87819346a0e1f3152a48ee07d0b8deb3222b`
 - package `com.pharmacure.app`, versionCode 100, versionName 1.0.0, label «فارما كيور»
 - INTERNET + ACCESS_NETWORK_STATE permissions, minSdk 23, targetSdk 34, debug-signed like the
   other apps in this repo
