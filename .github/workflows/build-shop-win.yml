@@ -76,6 +76,27 @@ jobs:
               [ClassInterface(ClassInterfaceType.AutoDual)]
               public class HostBridge
               {
+                  public string PickFile(string filter)
+                  {
+                      try
+                      {
+                          var f = Program.MainFormRef as MainForm;
+                          if (f == null) return "";
+                          return f.DoPickFile(filter);
+                      }
+                      catch { return ""; }
+                  }
+
+                  public string ReadFileBase64(string path)
+                  {
+                      try
+                      {
+                          if (string.IsNullOrEmpty(path) || !File.Exists(path)) return "";
+                          return Convert.ToBase64String(File.ReadAllBytes(path));
+                      }
+                      catch { return ""; }
+                  }
+
                   public string ListPrinters()
                   {
                       try
@@ -501,6 +522,23 @@ jobs:
                           }
                       }
                       catch { }
+                  }
+
+                  public string DoPickFile(string filter)
+                  {
+                      try
+                      {
+                          string res = "";
+                          Invoke((MethodInvoker)delegate {
+                              var dlg = new OpenFileDialog();
+                              dlg.Filter = string.IsNullOrEmpty(filter) ? "كل الملفات|*.*" : filter;
+                              dlg.CheckFileExists = true;
+                              dlg.Multiselect = false;
+                              if (dlg.ShowDialog(this) == DialogResult.OK) res = dlg.FileName;
+                          });
+                          return res;
+                      }
+                      catch { return ""; }
                   }
 
                   public string DoPrint(string mode, string printer, int copies)
