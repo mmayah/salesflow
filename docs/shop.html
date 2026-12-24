@@ -1062,7 +1062,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.46';
+var VERSION = '2.1.47';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -6766,7 +6766,7 @@ SCREENS.settings = function(){
   var users = T('signup');
   h += '<div class="card"><div class="card-h"><h2>المستخدمون والصلاحيات</h2><div class="spacer"></div>' +
     '<button class="btn sm primary" data-act="userNew">＋ مستخدم</button></div>' +
-    '<label class="list-row"><div class="g"><b>تسجيل الدخول عند الفتح</b><span>إذا كان مغلقًا، يفتح البرنامج مباشرة بأول مستخدم</span></div>' +
+    '<label class="list-row"><div class="g"><b>طلب كلمة سر عند فتح البرنامج</b><span>مقفول افتراضيًا: البرنامج يفتح مباشرة كمدير. لو شغّلته، هيطلب كلمة السر عند كل فتح</span></div>' +
       '<span class="switch"><input type="checkbox" data-act="loginToggle"' + (S.loginRequired ? ' checked' : '') + '><i></i></span></label>';
   users.forEach(function(u){
     h += '<div class="list-row"><div class="g"><b>' + esc(u.user_name) + '</b><span>' + esc((u.first_name || '') + ' ' + (u.last_name || '')) + '</span></div>' +
@@ -7687,6 +7687,15 @@ ACT.wipeDemo = function(){
 };
 
 /* ---------------- تشغيل البرنامج ---------------- */
+/* فتح مباشر كمدير من غير شاشة دخول (لما «طلب كلمة سر عند فتح البرنامج» مقفول) */
+function autoLoginAdmin(){
+  try {
+    var u0 = T('signup')[0];
+    var name = u0 ? String(u0.user_name || 'admin') : 'admin';
+    S.user = { username: name, perms: permsOf(name) };
+  } catch(e){ S.user = { username: 'admin', perms: {} }; }
+  return S.user;
+}
 function boot(){
   bindEvents();
   /* المودال المفتوح يفضل مفتوح: لو أي حاجة مسحت #modal-root من غير إغلاق، نرجّعه */
@@ -7702,10 +7711,12 @@ function boot(){
   // أول رسم فوري من البيانات المدمجة (من غير انتظار التخزين)
   try {
     seedState();
-    S.loginRequired = true;
+    /* الافتراضي الجديد: مفيش كلمة سر عند الفتح — البرنامج يفتح على طول كمدير */
+    S.loginRequired = false;
     S.user = null;
     ensureDefaultAdmin();          /* أول تشغيل: admin / admin1234 */
-    renderLogin();                 /* البرنامج ما بيفتحش غير بشاشة الدخول */
+    autoLoginAdmin();
+    render();
   } catch(e){ console.error(e); }
 
   idbOpen().then(function(db){
@@ -7718,20 +7729,23 @@ function boot(){
     if (st && st.dbs && Object.keys(st.dbs).length){
       S.dbs = st.dbs;
       S.cur = st.cur && st.dbs[st.cur] ? st.cur : Object.keys(st.dbs)[0];
-      S.loginRequired = true;          /* الدخول إجباري — ما فيش فتح مباشر */
-      S.user = null;                   /* كل تشغيل يبدأ من شاشة الدخول */
+      /* الإعداد محفوظ مع البيانات — الافتراضي: مفيش كلمة سر عند الفتح */
+      S.loginRequired = (st.loginRequired === true);
+      S.user = null;
       S.pwChanged = !!st.pwChanged;
       if (st.ui){ S.ui.look = st.ui.look || S.ui.look; S.ui.label = st.ui.label || S.ui.label; if (st.ui.printOn !== undefined) S.ui.printOn = st.ui.printOn;
       if (st.ui.autoPrint !== undefined) S.ui.autoPrint = st.ui.autoPrint; if (typeof applyLook === 'function') applyLook(); }
       fsRestoreHandle().then(function(){ if (S.route === 'settings') render(); });
-      /* مفيش دخول تلقائي: شاشة الدخول كل مرة */
       ensureDefaultAdmin();
-      if (S.loginRequired && !S.user){ renderLogin(); return; }
-      if (!S.user){
-        var u0 = T('signup')[0];
-        S.user = { username: u0 ? u0.user_name : 'admin', perms: permsOf(u0 ? u0.user_name : 'admin') };
-      }
+      if (S.loginRequired){ S.user = null; renderLogin(); return; }
+      if (!S.user) autoLoginAdmin();
       render();
+      try {
+        if (!S.ui.loginHintShown){
+          S.ui.loginHintShown = 1; save();
+          setTimeout(function(){ toast('البرنامج بيفتح دلوقتي بدون كلمة سر. لو عايز تطلبها: الإعدادات ← «طلب كلمة سر عند فتح البرنامج»', 'ok'); }, 1200);
+        }
+      } catch(e){}
       var __selfChanged = false;
       if (typeof migrateAll === 'function'){
         var mg = migrateAll();
