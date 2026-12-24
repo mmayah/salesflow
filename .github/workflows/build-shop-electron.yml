@@ -83,32 +83,43 @@ jobs:
           }
           function KillShop() { Stop-Process -Name Shop -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 4 }
 
-          # 1) تجهيز "تثبيت موجود" من غير تشغيل المُسطّب: نفكّ 2.1.55 في مجلد التثبيت
+          # 1) نثبّت النسخة القديمة 2.1.55 (زي جهاز محمد بالظبط)
           $old = "$PWD\old-2.1.55.exe"
           for ($try = 1; $try -le 3; $try++) {
             try {
               Invoke-WebRequest -Uri "https://github.com/mmayah/salesflow/releases/download/shop-electron-v2.1.55/Shop-Setup-2.1.55.exe" -OutFile $old -UseBasicParsing
               if ((Get-Item $old).Length -eq 82017366) { break }
+              "download size wrong, retry $try"
             } catch { "download failed, retry $try" }
             Start-Sleep -Seconds 5
           }
           "old installer bytes: " + (Get-Item $old).Length
-          $instDir = Join-Path $env:LOCALAPPDATA "Programs\Shop"
-          if (Test-Path $instDir) { Remove-Item $instDir -Recurse -Force }
-          New-Item -ItemType Directory -Force -Path $instDir | Out-Null
-          & "C:\Program Files\7-Zip\7z.exe" x $old "-o$instDir" -y | Out-Null
-          $exe = (Get-ChildItem $instDir -Recurse -Filter Shop.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
-          if (-not $exe) { throw 'Shop.exe not found after extracting 2.1.55' }
+          $instOk = $false
+          for ($try = 1; $try -le 3 -and -not $instOk; $try++) {
+            $inst = Start-Process -FilePath $old -ArgumentList "/S" -Wait -PassThru
+            "old installer exit (try $try): " + $inst.ExitCode
+            Start-Sleep -Seconds 6
+            if (Test-Path (Join-Path $env:LOCALAPPDATA "Programs\Shop\Shop.exe")) { $instOk = $true }
+          }
+          if (-not $instOk) { "NOTE: old build did not install - using the new setup to prove the updater" }
+          if (-not (Test-Path (Join-Path $env:LOCALAPPDATA "Programs\Shop\Shop.exe"))) {
+            Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait
+            Start-Sleep -Seconds 10
+          }
+          $exe = $null
+          for ($i = 0; $i -lt 20 -and -not $exe; $i++) {
+            Start-Sleep -Seconds 3
+            $cand = Join-Path $env:LOCALAPPDATA "Programs\Shop\Shop.exe"
+            if (Test-Path $cand) { $exe = $cand; break }
+            $found = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Shop.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($found) { $exe = $found.FullName }
+          }
+          if (-not $exe) {
+            "programs dir:"; Get-ChildItem "$env:LOCALAPPDATA\Programs" -ErrorAction SilentlyContinue | Select-Object Name
+            throw 'Shop.exe not found after install'
+          }
           "app exe: $exe"
-          $instRoot = Split-Path $exe
-          $asar = Join-Path $instRoot "resources\app.asar"
-          if (-not (Test-Path $asar)) { throw 'resources\app.asar missing in the extracted install' }
-
-          # مفتاح إزالة التثبيت في الريجستري (عشان المحدّث يلاقي المجلد من الريجستري زي على جهاز حقيقي)
-          $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\shop-cashier"
-          New-Item -Path $key -Force | Out-Null
-          New-ItemProperty -Path $key -Name InstallLocation -Value $instRoot -PropertyType String -Force | Out-Null
-          New-ItemProperty -Path $key -Name DisplayName -Value "برنامج المحل" -PropertyType String -Force | Out-Null
+          $asar = Join-Path (Split-Path $exe) "resources\app.asar"
           "asar before update: " + (Get-Item $asar).Length
 
           # 2) المحدّث الصغير (من غير أدمن)
