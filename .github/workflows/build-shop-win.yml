@@ -520,7 +520,15 @@ jobs:
                   {
                       try
                       {
-                          var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "webview"));
+                          /* WebView2 مدمجة (fixed version) جنب البرنامج: تشتغل من غير تثبيت runtime على الجهاز */
+                          string fixedDir = null;
+                          try
+                          {
+                              string cand = Path.Combine(Program.InstallDir, "WebView2Runtime");
+                              if (Directory.Exists(cand) && File.Exists(Path.Combine(cand, "msedgewebview2.exe"))) fixedDir = cand;
+                          }
+                          catch { }
+                          var env = await CoreWebView2Environment.CreateAsync(fixedDir, Path.Combine(Program.DataDir, "webview"));
                           await web.EnsureCoreWebView2Async(env);
                           var core = web.CoreWebView2;
                           core.Settings.AreDevToolsEnabled = false;
@@ -714,14 +722,26 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'host build failed' }
           Get-ChildItem build\out -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize | Out-String | Write-Host
 
-      - name: Download WebView2 Evergreen Standalone (offline installer)
+      - name: Fetch WebView2 fixed-version runtime (bundled inside the app)
         run: |
-          New-Item -ItemType Directory -Force -Path build\wv2 | Out-Null
-          $url = "https://go.microsoft.com/fwlink/?linkid=2124701"
-          Invoke-WebRequest -Uri $url -OutFile build\wv2\MicrosoftEdgeWebView2RuntimeInstallerX64.exe -UseBasicParsing
-          $f = Get-Item build\wv2\MicrosoftEdgeWebView2RuntimeInstallerX64.exe
-          "runtime installer bytes: " + $f.Length
-          if ($f.Length -lt 20000000) { throw 'WebView2 runtime download looks wrong (too small)' }
+          $pkg = "https://api.nuget.org/v3-flatcontainer/webview2.runtime.x64/159.0.4402.78/webview2.runtime.x64.159.0.4402.78.nupkg"
+          Invoke-WebRequest -Uri $pkg -OutFile build\wv2fix.nupkg -UseBasicParsing
+          "nupkg bytes: " + (Get-Item build\wv2fix.nupkg).Length
+          Expand-Archive build\wv2fix.nupkg -DestinationPath build\wv2fix -Force
+          $exe = Get-ChildItem build\wv2fix -Recurse -Filter msedgewebview2.exe | Select-Object -First 1
+          if (-not $exe) { throw 'msedgewebview2.exe not found in the fixed-version package' }
+          $src = $exe.Directory.FullName
+          New-Item -ItemType Directory -Force -Path build\WebView2Runtime | Out-Null
+          Copy-Item "$src\*" build\WebView2Runtime -Recurse -Force
+          # تقليم اللغات: نجيب الإنجليزي والعربي بس (بيقلّل الحجم بشكل كبير)
+          if (Test-Path build\WebView2Runtime\locales) {
+            Get-ChildItem build\WebView2Runtime\locales -Directory |
+              Where-Object { $_.Name -notin @('en-US','ar') } |
+              Remove-Item -Recurse -Force
+          }
+          $sz = (Get-ChildItem build\WebView2Runtime -Recurse -File | Measure-Object Length -Sum).Sum
+          "fixed runtime bytes (trimmed): " + $sz
+          if ($sz -lt 50000000) { throw 'fixed runtime looks incomplete' }
 
       - name: Build installer
         run: |
@@ -733,9 +753,9 @@ jobs:
           AppVerName=برنامج المحل __VER__
           DefaultDirName={localappdata}\Shop
           DefaultGroupName=برنامج المحل
-          PrivilegesRequired=admin
+          PrivilegesRequired=lowest
           OutputDir=dist
-          OutputBaseFilename=Shop-Setup-__VER__
+          OutputBaseFilename=Shop-Setup-Online-__VER__
           Compression=lzma2/max
           SolidCompression=yes
           WizardStyle=modern
@@ -765,29 +785,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'iscc failed' }
 
           # نسخة أوفلاين: نفس المثبّت + WebView2 Runtime بيتثبت صامت لو ناقص
-          $issOff = $iss.Replace("OutputBaseFilename=Shop-Setup-__VER__", "OutputBaseFilename=Shop-Setup-Offline-__VER__")
-          $issOff = $issOff.Replace('Source: "build\app.html"; DestDir: "{app}"; Flags: ignoreversion',
+          # النسخة اللي تتسلّم: WebView2 مدمجة جوّاها (تشتغل على جهاز مفيهوش runtime ومفيهوش نت)
+          $issFull = $iss.Replace("OutputBaseFilename=Shop-Setup-Online-__VER__", "OutputBaseFilename=Shop-Setup-__VER__")
+          $issFull = $issFull.Replace('Source: "build\app.html"; DestDir: "{app}"; Flags: ignoreversion',
             'Source: "build\app.html"; DestDir: "{app}"; Flags: ignoreversion' + "`r`n" +
-            'Source: "build\wv2\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall')
-          $issOff = $issOff.Replace('Filename: "{app}\Shop.exe"; Description: "تشغيل برنامج المحل"; Flags: nowait postinstall skipifsilent',
-            'Filename: "{tmp}\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"; Parameters: "/silent /install"; StatusMsg: "تثبيت مكوّن العرض (WebView2)…"; Flags: waituntilterminated; Check: WebView2Missing' + "`r`n" +
-            'Filename: "{app}\Shop.exe"; Description: "تشغيل برنامج المحل"; Flags: nowait postinstall skipifsilent')
-          $code = @"
-
-          [Code]
-          function WebView2Missing: Boolean;
-          var
-            pv: String;
-          begin
-            Result := True;
-            if RegQueryStringValue(HKLM, 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', pv) then Result := False
-            else if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', pv) then Result := False
-            else if RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', pv) then Result := False;
-          end;
-          "@
-          [System.IO.File]::WriteAllText("$PWD\installer-offline.iss", ($issOff + $code).Replace("__VER__", $env:VER), (New-Object System.Text.UTF8Encoding($true)))
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer-offline.iss
-          if ($LASTEXITCODE -ne 0) { throw 'iscc offline failed' }
+            'Source: "build\WebView2Runtime\*"; DestDir: "{app}\WebView2Runtime"; Flags: ignoreversion recursesubdirs createallsubdirs')
+          [System.IO.File]::WriteAllText("$PWD\installer-full.iss", $issFull.Replace("__VER__", $env:VER), (New-Object System.Text.UTF8Encoding($true)))
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer-full.iss
+          if ($LASTEXITCODE -ne 0) { throw 'iscc full failed' }
           Get-ChildItem dist | Format-Table Name, Length | Out-String | Write-Host
 
       - name: Install, launch, screenshot
@@ -859,7 +864,7 @@ jobs:
           body: "نسخة ويندوز — برنامج المحل (WebView2)."
           files: |
             dist/Shop-Setup-${{ env.VER }}.exe
-            dist/Shop-Setup-Offline-${{ env.VER }}.exe
+            dist/Shop-Setup-Online-${{ env.VER }}.exe
             dist/Shop-Portable-${{ env.VER }}.zip
             screenshot.png
             taskmgr.png
