@@ -29,7 +29,7 @@ jobs:
           "app version: $ver"
           "VER=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           $appText = Get-Content build\app.html -Raw
-          $appText = $appText.Replace('"loginRequired":true', '"loginRequired":false')
+          # الدخول إجباري من 2.1.9 — مفيش إطفاء للدخول في نسخة ويندوز
           [System.IO.File]::WriteAllText("$PWD\build\app.html", $appText, (New-Object System.Text.UTF8Encoding($false)))
           "login flag: " + ((Select-String -Path build\app.html -Pattern '"loginRequired":([a-z]+)').Matches.Groups[1].Value)
           @'
