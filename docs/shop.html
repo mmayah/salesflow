@@ -1062,7 +1062,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.48';
+var VERSION = '2.1.49';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -1336,13 +1336,22 @@ function fsWrite(){
   } catch(e){ FS.state = 'err'; }
 }
 function fsStatusHTML(){
+  if (!fsSupported()) return '<span class="pill warn">غير متاح على ملف مباشر</span>';
   if (!window.showSaveFilePicker) return '<span class="pill warn">المتصفح لا يدعم</span>';
   if (!FS.handle) return '<span class="pill gray">غير مرتبط</span>';
   if (FS.state === 'err') return '<span class="pill bad">يحتاج إذنًا</span>';
   return '<span class="pill ok">يُحفظ تلقائيًا</span>' + (FS.last ? ' <span class="tsub">' + FS.last.slice(11, 16) + '</span>' : '');
 }
+/* File System Access متاح فعلًا؟ (ملف مباشر file:// بيتعامل معاه المتصفح بحذر) */
+function fsSupported(){
+  try {
+    if (location.protocol === 'file:') return false;   /* فتح shop.html من الملف مباشرة */
+    return !!window.showSaveFilePicker;
+  } catch(e){ return false; }
+}
 function fsRestoreHandle(){
   if (!_idb) return Promise.resolve(null);
+  if (!fsSupported()) return Promise.resolve(null);
   return idbGet('fshandle').then(function(h){
     if (!h) return null;
     FS.handle = h;
@@ -3362,10 +3371,27 @@ function pickFileSmart(filter, accept, cb){
     });
     return;
   }
-  var inp = document.createElement('input');
-  inp.type = 'file'; if (accept) inp.accept = accept;
-  inp.onchange = function(){ var f = inp.files && inp.files[0]; cb(f || null, f ? f.name : ''); };
-  inp.click();
+  /* المتصفح: نافذة الملفات الرسمية الأول (بتشتغل من ضغطة المستخدم) وبعدها حقل الملف */
+  if (window.showOpenFilePicker){
+    try {
+      window.showOpenFilePicker({ multiple: false }).then(function(hs){
+        if (!hs || !hs[0]) { cb(null, ''); return; }
+        hs[0].getFile().then(function(f){ cb(f, f.name); }).catch(function(){ cb(null, ''); });
+      }).catch(function(err){
+        var nm = (err && err.name) || '';
+        if (nm === 'AbortError') { cb(null, ''); return; }
+        fallbackInput();
+      });
+      return;
+    } catch(e){ /* نكمل للحقل */ }
+  }
+  fallbackInput();
+  function fallbackInput(){
+    var inp = document.createElement('input');
+    inp.type = 'file'; if (accept) inp.accept = accept;
+    inp.onchange = function(){ var f = inp.files && inp.files[0]; cb(f || null, f ? f.name : ''); };
+    try { if (inp.showPicker) inp.showPicker(); else inp.click(); } catch(e){ try { inp.click(); } catch(e2){} }
+  }
 }
 /* قايمة الطابعات من ويندوز: كل المثبتة (متوصلة أو لأ) + الافتراضية + حالة الاتصال */
 function printerList(){
@@ -3844,6 +3870,7 @@ function switchDb(id){
 }
 
 ACT.modalClose = function(){ closeModal(); };
+ACT.reload = function(){ try { render(); } catch(e){ location.reload(); } };
 ACT.modalBack = function(d, el, e){ if (e.target === el) closeModal(); };
 ACT.go = function(d){ if (d && d.tab && d.route === 'items') S.ui.itemsTab = d.tab; go(d.route || 'pos', d); };
 function doLogout(){
@@ -6641,6 +6668,15 @@ SCREENS.more = function(){
 
 /* ---------------- الإعدادات ---------------- */
 SCREENS.settings = function(){
+  try { return settingsBody(); }
+  catch(e){
+    console.error(e);
+    return '<div class="card"><div class="card-h"><h2>الإعدادات</h2></div>' +
+      '<div class="note bad">حصل خطأ في عرض جزء من الإعدادات: ' + esc(e && e.message ? e.message : String(e)) + '</div>' +
+      '<div class="btn-row"><button class="btn primary" data-act="reload">إعادة تحميل الشاشة</button></div></div>';
+  }
+};
+function settingsBody(){
   var info = shopInfo(), ad = appData();
   var h = pageHead('الإعدادات', 'النسخة ' + VERSION + ' · ' + fmtDate(BUILD_DATE));
   if (S.storage !== 'idb'){
@@ -6778,15 +6814,22 @@ SCREENS.settings = function(){
   });
   h += '</div>';
 
-  // data file on this device
-  if (window.showSaveFilePicker){
-    h += '<div class="card"><div class="card-h"><h2>ملف البيانات على الجهاز</h2><div class="spacer"></div><span id="fs-status">' + fsStatusHTML() + '</span></div>' +
-      '<div class="list-row"><div class="g"><b>حفظ تلقائي في ملف</b><span>يُحفظ العمل تلقائيًا في ملف على الجهاز يمكنك نسخه أو نقله</span></div></div>' +
-      '<div class="btn-row" style="margin-top:8px">' +
-        '<button class="btn primary" data-act="fsLink">' + (FS.handle ? 'تغيير ملف البيانات' : 'ربط ملف على الجهاز') + '</button>' +
-        '<button class="btn" data-act="backupJson">حفظ نسخة الآن</button>' +
-      '</div></div>';
-  }
+  // data file on this device (مش متاح على file:// — بنشرح بدل ما الشاشة تقع)
+  try {
+    if (typeof fsSupported === 'function' && fsSupported()){
+      h += '<div class="card"><div class="card-h"><h2>ملف البيانات على الجهاز</h2><div class="spacer"></div><span id="fs-status">' + fsStatusHTML() + '</span></div>' +
+        '<div class="list-row"><div class="g"><b>حفظ تلقائي في ملف</b><span>يُحفظ العمل تلقائيًا في ملف على الجهاز يمكنك نسخه أو نقله</span></div></div>' +
+        '<div class="btn-row" style="margin-top:8px">' +
+          '<button class="btn primary" data-act="fsLink">' + (FS.handle ? 'تغيير ملف البيانات' : 'ربط ملف على الجهاز') + '</button>' +
+          '<button class="btn" data-act="backupJson">حفظ نسخة الآن</button>' +
+        '</div></div>';
+    } else {
+      h += '<div class="card"><div class="card-h"><h2>ملف البيانات على الجهاز</h2></div>' +
+        '<div class="note info">انت فاتح البرنامج من ملف مباشر (بدون تثبيت)، فميزة «الحفظ في ملف على الجهاز» مش متاحة هنا. ' +
+        'البيانات محفوظة جوه المتصفح، وخد نسخة احتياطية من زرار «حفظ نسخة الآن» أو من «النسخ الاحتياطي» تحت.</div>' +
+        '<div class="btn-row" style="margin-top:8px"><button class="btn" data-act="backupJson">حفظ نسخة الآن</button></div></div>';
+    }
+  } catch(e){ h += '<div class="note warn">تعذّر عرض إعدادات ملف البيانات على الجهاز ده — باقي الإعدادات شغالة عادي.</div>'; }
 
   // change password
   h += '<div class="card"><div class="card-h"><h2>كلمة المرور</h2><span class="hint">' + esc(S.user ? S.user.username : '') + '</span></div>' +
@@ -7181,8 +7224,8 @@ ACT.importSql = function(){
       '<label class="r" style="display:block;margin:6px 0"><input type="radio" name="impmode" value="append" data-act="impMode"' + (impMode() === 'append' ? ' checked' : '') + '> إضافة للموجود</label>' +
       '<label class="r" style="display:block;margin:6px 0"><input type="radio" name="impmode" value="newdb" data-act="impMode"' + (impMode() === 'newdb' ? ' checked' : '') + '> قاعدة جديدة منفصلة <span class="tsub">(من غير لمس الحالية)</span></label>' +
       '<div class="tsub" id="imp-mode-note" style="margin:4px 0 10px"></div>' +
-      '<input type="file" id="f-sql" accept=".sql,.txt,.db,.sqlite,.sqlite3" class="inp" style="padding:8px;' +
-        ((typeof printHost === 'function' && printHost() && printHost().PickFile) ? 'display:none' : '') + '">' +
+      '<div class="field"><label>ملف البيانات (.sql / .db) — اضغط على الخانة دي واختار الملف</label>' +
+        '<input type="file" id="f-sql" accept=".sql,.txt,.db,.sqlite,.sqlite3" class="inp" style="padding:8px;width:100%"></div>' +
       '<div id="imp-info" style="margin-top:10px"></div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
       '<button class="btn primary" data-act="impPick">اختر الملف</button>'
@@ -7198,8 +7241,32 @@ ACT.impMode = function(d, el){
 ACT.impPick = function(){
   var h = (typeof printHost === 'function') ? printHost() : null;
   if (!h || !h.PickFile){
+    /* المتصفح: showOpenFilePicker من نفس ضغطة الزرار = نافذة الملفات بتاعة ويندوز */
+    var box1 = document.getElementById('imp-info');
+    if (window.showOpenFilePicker){
+      window.showOpenFilePicker({
+        multiple: false,
+        types: [{ description: 'ملف بيانات', accept: { 'application/octet-stream': ['.sql', '.txt', '.db', '.sqlite', '.sqlite3'] } }]
+      }).then(function(handles){
+        if (!handles || !handles[0]) return;
+        return handles[0].getFile().then(function(f){ importFromFile(f); });
+      }).catch(function(err){
+        var nm = (err && err.name) || '';
+        if (nm === 'AbortError') { if (box1) box1.innerHTML = '<div class="note warn">ما اتختارش ملف — اضغط «اختر الملف» تاني.</div>'; return; }
+        if (box1) box1.innerHTML = '<div class="note warn">تعذّر فتح نافذة الملفات (' + esc(nm || String(err)) + ') — استخدم الخانة اللي تحت واختار الملف منها.</div>';
+      });
+      return;
+    }
     var inp = document.getElementById('f-sql');
-    if (inp) inp.click();
+    if (!inp) return;
+    try {
+      if (inp.showPicker) inp.showPicker(); else inp.click();
+    } catch(e){
+      try { inp.click(); } catch(e2){
+        if (box1) box1.innerHTML = '<div class="note warn">المتصفح منع فتح نافذة الملفات — اضغط على الخانة اللي فوق «ملف البيانات» واختار الملف من هناك.</div>';
+      }
+    }
+    if (box1 && !box1.innerHTML) box1.innerHTML = '<div class="note info">لو نافذة الملفات ما فتحتش، اضغط على الخانة اللي فوق واختار الملف من هناك.</div>';
     return;
   }
   var box0 = document.getElementById('imp-info');
