@@ -614,6 +614,13 @@ textarea.inp{resize:vertical;min-height:44px;line-height:1.5;font-family:inherit
 main{padding-top:6px;padding-bottom:96px}
 .awg-acts{position:sticky;bottom:46px;background:#fff;z-index:6;padding:6px 4px;border-top:1px solid #e3e3ee}
 .awg-totrow input.awg-num{width:100%;max-width:120px;box-sizing:border-box}
+.invset-grid{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:12px;align-items:start}
+@media (max-width:1000px){.invset-grid{grid-template-columns:1fr}}
+.invset-prev{min-width:0}
+.inv-prev{background:#f2f3f7;border-radius:10px;padding:12px;overflow-x:auto;display:flex;justify-content:center}
+.inv-prev .receipt{background:#fff;padding:8px;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.08);max-width:100%}
+.inv-prev .receipt *{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.shoplogo-acts .btn{white-space:nowrap}
 .awg-dmode{min-width:46px;height:26px;border:1px solid #c9c9c9;border-radius:6px;background:#fff;font-family:inherit;font-size:12px;color:#334155;cursor:pointer;margin-inline-start:6px}
 @media (max-height:820px){
   .awg-inv .awg-scroll{max-height:24vh}
@@ -879,7 +886,7 @@ body.profit-open .awg{padding-inline-end:246px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.21';
+var VERSION = '2.1.22';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -1539,6 +1546,11 @@ function saveSale(opt){
     if (isCredit){
       txPush('debt', { id: uid('debt'), invoice: inv, name: opt.customer || 'عميل', phone: opt.phone || '',
         paid: s(paid), allmoney: s(tt.total), remain: s(round2(tt.total - paid)), date: date });
+      /* دفعة مقدمة على الحساب: تتسجل تحصيل عشان تبان في التقفيلة وكشف الحساب */
+      if (paid > 0){
+        txPush('customer_payment', { id: uid('customer_payment'), name: opt.customer || 'عميل', phone: opt.phone || 'لايوجد',
+          paid: s(paid), description: 'دفعة على فاتورة آجلة ' + inv, pay_date: date, invoice: inv });
+      }
     } else {
       txPush('customer_payment', { id: uid('customer_payment'), name: opt.customer || 'عميل نقدي', phone: opt.phone || 'لايوجد',
         paid: s(tt.total), description: 'اجمالى قيمة الفاتورة رقم ' + inv + ' ', pay_date: date, invoice: inv });
@@ -2880,37 +2892,58 @@ function hostPrinters(){
   return null;
 }
 
-function receiptHTML(invNo){
-  var head = invoiceHead(invNo);
-  var lines = invoiceLines(invNo);
+function receiptHTML(invNo, ov){
+  var head = (ov && ov.head) || invoiceHead(invNo);
+  var lines = (ov && ov.lines) || invoiceLines(invNo);
   var info = shopInfo();
+  var ad = (T('app_data') || [])[0] || {};
+  var paper = String(ad.paper_size || '1');
   var total = head ? n(head.total) : sumBy(lines, 'total');
   var disc = head ? n(head.discount) : sumBy(lines, 'discount');
   var date = head ? head.invoice_date : (lines[0] ? lines[0].date : '');
   var pay = T('customer_payment').filter(function(p){ return String(p.invoice) === String(invNo); });
   var debtRow = T('debt').filter(function(p){ return String(p.invoice) === String(invNo); })[0];
-  var cust = pay.length ? pay[0].name : (debtRow ? debtRow.name : 'عميل نقدي');
-  var custPhone = (pay.length && pay[0].phone && String(pay[0].phone).trim() !== 'لايوجد') ? String(pay[0].phone).trim()
-                : (debtRow && debtRow.phone ? String(debtRow.phone).trim() : '');
-  var h = '<style>@page{size:80mm auto;margin:2mm}' +
-          '.receipt{width:74mm !important;margin:0 auto;overflow:visible}</style>' +
+  /* الاسم: من الفاتورة نفسها الأول، وبعدها من الدفعة أو الدين */
+  var custName = String((head && head.customer) || '').trim();
+  if ((!custName || custName === 'عميل نقدي') && debtRow) custName = String(debtRow.name || '').trim();
+  if ((!custName || custName === 'عميل نقدي') && pay.length) custName = String(pay[0].name || '').trim();
+  if (custName === 'عميل نقدي') custName = '';
+  var custPhone = (debtRow && debtRow.phone && String(debtRow.phone).trim() !== 'لايوجد') ? String(debtRow.phone).trim()
+                : ((pay.length && pay[0].phone && String(pay[0].phone).trim() !== 'لايوجد') ? String(pay[0].phone).trim() : '');
+  var mth = String((head && head.method) || 'cash');
+  var isCredit = mth === 'credit';
+  var paid = isCredit ? (debtRow ? n(debtRow.paid) : 0) : total;
+  var remain = isCredit ? (debtRow ? n(debtRow.remain) : round2(total - paid)) : 0;
+  var wmm = paper === '2' ? '54mm' : (paper === '3' ? '186mm' : '74mm');
+  var pageSize = paper === '3' ? 'A4' : (paper === '2' ? '58mm auto' : '80mm auto');
+  var pageMargin = paper === '3' ? '10mm' : '2mm';
+  var big = paper === '3';
+  var h = '<style>@page{size:' + pageSize + ';margin:' + pageMargin + '}' +
+          '.receipt{width:' + wmm + ' !important;margin:0 auto;overflow:visible}' +
+          '.rc-head{display:flex;align-items:center;justify-content:center;gap:6px}' +
+          '.rc-head .rc-logo img{max-height:' + (info.logo_size === 'medium' ? (big ? '22mm' : '14mm') : (big ? '16mm' : '10mm')) + ';max-width:' + (info.logo_size === 'medium' ? (big ? '30mm' : '19mm') : (big ? '22mm' : '13mm')) + ';object-fit:contain;display:block}' +
+          '.rc-head h2{margin:0;font-size:' + (big ? '21px' : '15px') + ';font-weight:800}' +
+          '.rc-slogan{text-align:center;font-size:' + (big ? '13px' : '11.5px') + ';color:#333;margin-top:2px}' +
+          '.rc-pay{font-size:' + (big ? '13px' : '11.5px') + '}' +
+          '.rc-foot{text-align:center;font-size:' + (big ? '12.5px' : '11px') + ';line-height:1.5}' +
+          '</style>' +
           '<div class="receipt">';
-  if (String(info.logo_print) === '1' && validLogo(info.logo)){
-    /* للطباعة الحرارية: نسخة أبيض/أسود بعتبة، ولو مش موجودة نستخدم الأصل */
-    var printSrc = validLogo(info.logo_bw) ? info.logo_bw : info.logo;
-    h += '<div class="rc-logo"><img src="' + esc(printSrc) + '" alt="" ' +
-      'onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'' + esc(info.logo) + '\'}else{this.parentNode.style.display=\'none\'}"></div>';
-  }
-  h += '<h2>' + esc(info.name || 'المحل') + '</h2>';
-  if (info.address) h += '<div class="c">' + esc(info.address) + '</div>';
-  if (info.phone) h += '<div class="c">ت: ' + esc(info.phone) + '</div>';
-  if (info.slogan) h += '<div class="c">' + esc(info.slogan) + '</div>';
+  var logoSrc = '';
+  if (String(info.logo_print) === '1' && validLogo(info.logo)) logoSrc = validLogo(info.logo_bw) ? info.logo_bw : info.logo;
+  h += '<div class="rc-head">';
+  if (logoSrc) h += '<div class="rc-logo"><img src="' + esc(logoSrc) + '" alt="" onerror="this.parentNode.style.display=\'none\'"></div>';
+  h += '<h2>' + esc(cleanShopName(info.name) || 'المحل') + '</h2></div>';
+  if (info.slogan) h += '<div class="rc-slogan">' + esc(info.slogan) + '</div>';
   h += '<div class="sep"></div>';
   h += '<div style="display:flex;justify-content:space-between;font-size:11.5px"><span>فاتورة: ' + esc(invNo) + '</span><span>' + fmtDate(date) + '</span></div>';
-  h += '<div style="font-size:11.5px">العميل: ' + esc(cust) + (custPhone ? ' — ' + esc(custPhone) : '') + '</div>';
-  var mth = String((head && head.method) || 'cash');
-  h += '<div style="font-size:11.5px">طريقة الدفع: ' + esc(PAY_LABEL[mth] || 'نقدي') +
-       (head && head.ref ? ' — مرجع: ' + esc(head.ref) : '') + '</div>';
+  if (custName) h += '<div class="rc-pay">العميل: ' + esc(custName) + (custPhone ? ' — ' + esc(custPhone) : '') + '</div>';
+  else if (custPhone) h += '<div class="rc-pay">الموبايل: ' + esc(custPhone) + '</div>';
+  h += '<div class="rc-pay">طريقة الدفع: ' + esc(PAY_LABEL[mth] || 'نقدي') + (head && head.ref ? ' — مرجع: ' + esc(head.ref) : '') + '</div>';
+  if (isCredit){
+    h += '<div class="rc-pay">دفع: ' + fmt(paid) + ' ج.م · المتبقي: ' + fmt(remain) + ' ج.م</div>';
+  } else {
+    h += '<div class="rc-pay">مدفوع بالكامل: ' + fmt(total) + ' ج.م</div>';
+  }
   var who = (head && head.user) ? String(head.user) : currentUserName();
   if (who) h += '<div style="font-size:11.5px">الكاشير: ' + esc(who) + '</div>';
   h += '<div class="sep"></div>';
@@ -2935,11 +2968,15 @@ function receiptHTML(invNo){
   h += '<div class="tot">الإجمالي: ' + fmt(total) + ' ج.م</div>';
   h += '<div class="sep"></div>';
   if (info.addition) h += '<div class="c" style="font-size:11px">' + esc(info.addition) + '</div>';
-  h += '<div class="thx">شكراً لتعاملكم معنا</div>';
+  var policyTxt = String(info.policy || '').trim();
+  if (policyTxt) h += '<div class="rc-foot" style="margin-top:3px">' + esc(policyTxt) + '</div>';
+  if (info.phone) h += '<div class="rc-foot">ت: ' + esc(info.phone) + '</div>';
+  if (info.address) h += '<div class="rc-foot">' + esc(info.address) + '</div>';
+  h += '<div class="thx">' + esc(String(info.thanks || 'شكرًا لزيارتكم')) + '</div>';
   var nd = new Date();
   var stamp = String(nd.getDate()).padStart(2,'0') + '/' + String(nd.getMonth()+1).padStart(2,'0') + '/' + nd.getFullYear() +
               ' ' + String(nd.getHours()).padStart(2,'0') + ':' + String(nd.getMinutes()).padStart(2,'0');
-  h += '<div class="c" style="font-size:10px;margin-top:5px">طُبعت: ' + stamp + '</div>';
+  h += '<div class="c" style="font-size:10px;margin-top:4px">طُبعت: ' + stamp + '</div>';
   h += '</div>';
   return h;
 }
@@ -3057,6 +3094,7 @@ function render(){
   if (r.perm && !can(r.perm)){
     var fallback = NAV_ORDER.filter(function(x){ return ROUTES[x] && (!ROUTES[x].perm || can(ROUTES[x].perm)); })[0];
     if (fallback && fallback !== S.route && !S.ui.permFallback){
+      try { toast('مالكش صلاحية للشاشة دي: ' + (r.title || S.route), 'bad'); } catch(e){}
       S.ui.permFallback = true;
       setTimeout(function(){ S.ui.permFallback = false; go(fallback); }, 0);
       return;
@@ -3566,8 +3604,13 @@ ACT.posClear = function(){
 function doSaveSale(print){
   if (!S.cart.length) return;
   var __a = (typeof awgState === 'function') ? awgState() : {};
+  /* نقرأ الخانات من الشاشة نفسها قبل أي حاجة — عشان الاسم ما يضيعش لو الحفظ جه قبل الـchange */
+  var __custEl = document.getElementById('awg-cust');
+  var __phoneEl = document.getElementById('awg-phone');
+  if (__custEl && String(__custEl.value || '').trim()){ __a.cust = __custEl.value.trim(); S.cartCustomer = __a.cust; }
+  if (__phoneEl && String(__phoneEl.value || '').trim()){ __a.custPhone = normPhone(__phoneEl.value) || String(__phoneEl.value).trim(); }
   var __pay = (__a.pay === 'credit') ? 'credit' : 'cash';
-  var __cust = String(S.cartCustomer || '').trim();
+  var __cust = String(S.cartCustomer || __a.cust || '').trim();
   if (__cust === 'عميل نقدي') __cust = '';
   if (__pay === 'credit' && !__cust){
     return toast('فاتورة آجل لازم يكون فيها اسم العميل أو رقم الموبايل', 'bad');
@@ -3600,7 +3643,8 @@ function doSaveSale(print){
   });
   var __method = (__pay === 'credit') ? 'credit' : (__a.method || 'cash');
   var res = saveSale({ lines: S.cart, extraDiscount: S.cartDiscount, customer: __cust || 'عميل نقدي',
-    phone: __phone || '', pay: __pay, method: __method, ref: __a.ref || '' });
+    phone: __phone || '', pay: __pay, method: __method, ref: __a.ref || '',
+    paidNow: Math.min(Math.max(0, n(__a.paid)), cartTotals(S.cart, S.cartDiscount).total) });
   S._saving = false;
   if (!res){
     Array.prototype.forEach.call(document.querySelectorAll('[data-act="posSave"]'), function(b){
@@ -4457,13 +4501,57 @@ SCREENS.customers = function(){
     });
     h += '<div class="card">' + tableHTML([{label:'التاريخ'},{label:'العميل'},{label:'التليفون'},{label:'الفاتورة'},{label:'الإجمالي',cls:'num'},{label:'المدفوع',cls:'num'},{label:'المتبقي',cls:'num'}], trs2, {icon:'wallet', empty:'لا توجد ديون'}) + '</div>';
   } else {
+    var cq = (S.ui.custQ || '').trim().toLowerCase();
     var cs = T('customers');
-    var trs3 = cs.map(function(r){ return { cells: [ '<b>' + esc(r.name) + '</b>', HIDE_PHONES ? '—' : esc(r.phone) ] }; });
-    h += '<div class="card">' + tableHTML([{label:'العميل'},{label:'التليفون'}], trs3, {icon:'users', empty:'لا يوجد عملاء مسجلين'}) + '</div>';
+    if (cq) cs = cs.filter(function(r){ return String(r.name).toLowerCase().indexOf(cq) >= 0 || String(r.phone || '').indexOf(cq) >= 0; });
+    h += '<div class="search"><input class="inp" placeholder="بحث بالاسم أو الموبايل" value="' + esc(S.ui.custQ || '') + '" data-act="custQ"></div>';
+    var trs3 = cs.map(function(r){
+      var bal = customerBalance(r);
+      return { attrs: ' class="rowlink" data-act="custStatement" data-id="' + esc(r.id) + '"',
+        cells: [ '<b>' + esc(r.name) + '</b>', HIDE_PHONES ? '—' : esc(r.phone),
+                 bal > 0 ? '<b style="color:#b45309">' + fmt(bal) + '</b>' : fmt(0) ] };
+    });
+    h += '<div class="card">' + tableHTML([{label:'العميل'},{label:'التليفون'},{label:'عليه',cls:'num'}], trs3, {icon:'users', empty:'لا يوجد عملاء مسجلين'}) + '</div>';
   }
   return h;
 };
 ACT.custTab = function(d){ S.ui.custTab = d.t; render(); };
+ACT.custQ = function(d, el){ S.ui.custQ = el.value; clearTimeout(S.ui.custT); S.ui.custT = setTimeout(render, 220); };
+/* رصيد العميل = مجموع المتبقي في فواتير الآجل */
+function customerBalance(c){
+  if (!c) return 0;
+  var p = normPhone(c.phone) || '';
+  return round2(T('debt').filter(function(d){
+    if (p && normPhone(d.phone) === p) return true;
+    return customerNorm(d.name) === customerNorm(c.name);
+  }).reduce(function(a, d){ return a + n(d.remain); }, 0));
+}
+ACT.custStatement = function(d){
+  var c = (T('customers') || []).filter(function(x){ return String(x.id) === String(d.id); })[0];
+  if (!c) return;
+  var p = normPhone(c.phone) || '';
+  function mine(row){
+    if (p && normPhone(row.phone) === p) return true;
+    return customerNorm(row.name) === customerNorm(c.name);
+  }
+  var debts = T('debt').filter(mine).sort(function(a, b){ return String(b.date) > String(a.date) ? 1 : -1; });
+  var pays = T('customer_payment').filter(mine).sort(function(a, b){ return String(b.pay_date || b.date) > String(a.pay_date || a.date) ? 1 : -1; });
+  var bal = customerBalance(c);
+  var body = '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
+    kpi('عليه', fmt(bal), 'متبقي آجل', bal > 0 ? 'bad' : 'ok') +
+    kpi('فواتير آجلة', fmt(debts.length), '') +
+    kpi('دفعات', fmt(pays.length), '') + '</div>';
+  body += '<div class="card"><div class="card-h"><h2>فواتير الآجل</h2></div>' +
+    tableHTML([{label:'التاريخ'},{label:'الفاتورة'},{label:'الإجمالي',cls:'num'},{label:'دفع',cls:'num'},{label:'متبقي',cls:'num'}],
+      debts.map(function(x){ return { cells: [ fmtDate(x.date), esc(x.invoice), fmt(x.allmoney), fmt(x.paid), '<b>' + fmt(x.remain) + '</b>' ] }; }),
+      {icon:'receipt', empty:'مفيش فواتير آجلة'}) + '</div>';
+  body += '<div class="card"><div class="card-h"><h2>الدفعات</h2></div>' +
+    tableHTML([{label:'التاريخ'},{label:'الفاتورة'},{label:'المبلغ',cls:'num'}],
+      pays.map(function(x){ return { cells: [ fmtDate(x.pay_date || x.date), esc(x.invoice || '—'), '<b>' + fmt(payAmt(x)) + '</b>' ] }; }),
+      {icon:'wallet', empty:'مفيش دفعات'}) + '</div>';
+  openModal({ title: 'كشف حساب — ' + c.name + (c.phone && c.phone !== 'لايوجد' ? ' · ' + c.phone : ''), body: body,
+    actions: '<button class="btn" data-act="modalClose">إغلاق</button>' });
+};
 ACT.payQ = function(d, el){ S.ui.payQ = el.value; clearTimeout(S.ui.payT); S.ui.payT = setTimeout(render, 250); };
 ACT.payNew = function(){
   openModal({
@@ -6637,7 +6725,7 @@ function sqliteBuild(tables, schemas){
 /* admin.js — أقسام تاب «مسؤول النظام»: المستخدمين · ضبط الفاتورة · البريد الإلكتروني */
 
 ROUTES.users = { title: 'المستخدمين', ico: 'users', perm: 'admin' };
-ROUTES.invset = { title: 'ضبط الفاتورة', ico: 'key', perm: 'admin' };
+ROUTES.invset = { title: 'ضبط الفاتورة', ico: 'key', perm: 'invoice_settings' };
 ROUTES.mailset = { title: 'البريد الإلكتروني', ico: 'mail', perm: 'admin' };
 
 var ALL_PERMS = [
@@ -6645,7 +6733,7 @@ var ALL_PERMS = [
   ['dailySales', 'الحركة اليومية'], ['reports', 'التقارير'], ['expense', 'المصروفات'],
   ['customerPayment', 'حسابات العملاء'], ['invoices', 'الفواتير'], ['editOrder', 'تعديل/مسح فاتورة'],
   ['supplierPayment', 'المشتريات'], ['editDeleteItem', 'مسح صنف'], ['payLater', 'البيع الآجل'],
-  ['admin', 'الإدارة والإعدادات'], ['make_order', 'عمل فاتورة/أوردر'], ['profits', 'رؤية الأرباح']
+  ['admin', 'الإدارة والإعدادات'], ['invoice_settings', 'ضبط الفاتورة'], ['make_order', 'عمل فاتورة/أوردر'], ['profits', 'رؤية الأرباح']
 ];
 
 /* ---------- المستخدمين ---------- */
@@ -6724,31 +6812,96 @@ ACT.permSave = function(d){
 
 /* ---------- ضبط الفاتورة ---------- */
 function ad0(){ var r = T('app_data'); if (!r.length) r.push(row('app_data', { id: '1' })); return r[0]; }
+var INV_POLICY_DEF = 'لا تُستبدل إلا بحالتها وخلال 14 يوم من تاريخ الفاتورة';
+var INV_THANKS_DEF = 'شكرًا لزيارتكم';
+/* ضبط الفاتورة للمدير ولحساب المطور فقط — منع في الكود مش إخفاء زرار */
+function canInvoiceSettings(){
+  if (typeof can === 'function' && (can('invoice_settings') || can('admin'))) return true;
+  var u = S.user && String(S.user.username || '').toLowerCase();
+  return u === 'gama' || u === 'developer' || u === 'dev';
+}
+function invField(label, key, val, opts){
+  opts = opts || {};
+  var inp = opts.area
+    ? '<textarea class="inp" rows="2" data-act="invF" data-f="' + key + '">' + esc(val) + '</textarea>'
+    : '<input class="inp" data-act="invF" data-f="' + key + '" value="' + esc(val) + '">';
+  return '<div class="field"><label>' + label + '</label>' + inp + '</div>';
+}
 SCREENS.invset = function(){
-  var a = ad0(), info = shopInfo(), L = labelLook();
+  if (!canInvoiceSettings()) return '<div class="card">' + emptyBox('lock', 'ضبط الفاتورة متاح للمدير فقط') + '</div>';
+  var info = shopInfo(), a = ad0(), L = labelLook();
   var paper = String(a.paper_size || '1');
-  var h = pageHead('ضبط الفاتورة', 'مقاس الطباعة وبيانات الفاتورة');
-  h += '<div class="card">' +
-    '<div class="grid2">' +
-      '<div class="field"><label>مقاس ورق الفاتورة</label><select class="inp" data-act="invsetField" data-k="paper_size">' +
-        ['1|80 مم (حراري)', '2|58 مم (حراري صغير)', '3|A4'].map(function(o){
-          var p = o.split('|');
-          return '<option value="' + p[0] + '"' + (paper === p[0] ? ' selected' : '') + '>' + p[1] + '</option>';
-        }).join('') + '</select></div>' +
-      '<div class="field"><label>عرض ملصق الباركود (مم)</label><input class="inp" data-act="invsetField" data-k="lbl_w" value="' + L.w + '" inputmode="decimal"></div>' +
-      '<div class="field"><label>ارتفاع ملصق الباركود (مم)</label><input class="inp" data-act="invsetField" data-k="lbl_h" value="' + L.h + '" inputmode="decimal"></div>' +
-    '</div>' +
-    '<div class="grid2" style="margin-top:8px">' +
-      '<div class="field"><label>اسم المحل على الفاتورة</label><input class="inp" id="inv-name" value="' + esc(info.name || '') + '"></div>' +
-      '<div class="field"><label>التليفون</label><input class="inp" id="inv-phone" value="' + esc(info.phone || '') + '"></div>' +
-    '</div>' +
-    '<div class="field"><label>العنوان</label><input class="inp" id="inv-addr" value="' + esc(info.address || '') + '"></div>' +
-    '<div class="field"><label>ملاحظة أسفل الفاتورة</label><input class="inp" id="inv-add" value="' + esc(info.addition || '') + '"></div>' +
-    '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="invsetSave">حفظ الضبط</button>' +
-    '<button class="btn" data-act="invsetPreview">معاينة فاتورة</button></div>' +
-    '<div class="note info" style="margin-top:10px">معاينة الفاتورة تفتح فاتورة حقيقية من بياناتك بنفس إعدادات الطباعة الحالية.</div>' +
-  '</div>';
+  var lsz = String(info.logo_size || 'small');
+  var h = pageHead('ضبط الفاتورة', 'اللي بتكتبه هنا هو اللي بيتطبع — المعاينة على اليمين بتتحدث مع كل حرف');
+  h += '<div class="invset-grid">';
+  h += '<div class="card invset-form"><div class="card-h"><h2>بيانات الفاتورة</h2></div>';
+  h += invField('اسم المحل', 'name', info.name || '');
+  h += invField('السلوجان / الوصف (سطر تحت الاسم)', 'slogan', info.slogan || '');
+  h += '<div class="field"><label>اللوجو (صغير في الرأس)</label>' +
+       '<div class="shoplogo-box"><div class="shoplogo-prev" id="shoplogo-prev">' +
+         (validLogo(info.logo) ? '<img src="' + esc(info.logo) + '" alt="" id="shoplogo-img" onerror="this.style.display=\'none\';document.getElementById(\'shoplogo-prev\').classList.add(\'empty\')">' : '<span>لا يوجد لوجو</span>') +
+       '</div><div class="shoplogo-acts">' +
+         '<input type="file" id="shoplogo-file" accept="image/png,image/jpeg" style="display:none">' +
+         '<button type="button" class="btn sm" data-act="shopLogoPick">اختيار صورة</button>' +
+         '<button type="button" class="btn sm ghost" data-act="shopLogoClear">مسح اللوجو</button>' +
+       '</div></div></div>';
+  h += '<div class="field"><label>حجم اللوجو في الفاتورة</label><select class="inp" data-act="invLogoSize">' +
+       '<option value="small"' + (lsz === 'small' ? ' selected' : '') + '>صغير</option>' +
+       '<option value="medium"' + (lsz === 'medium' ? ' selected' : '') + '>متوسط</option></select></div>';
+  h += invField('العنوان', 'address', info.address || '', { area: true });
+  h += invField('التليفون', 'phone', info.phone || '');
+  h += invField('سطر سياسة الاستبدال', 'policy', info.policy || INV_POLICY_DEF, { area: true });
+  h += invField('سطر الترحيب / الشكر', 'thanks', info.thanks || INV_THANKS_DEF);
+  h += '<div class="field"><label>مقاس الطباعة</label><select class="inp" data-act="invPaper">' +
+       [['1', '80 مم (حراري)'], ['2', '58 مم (حراري صغير)'], ['3', 'A4']].map(function(o){
+         return '<option value="' + o[0] + '"' + (paper === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+       }).join('') + '</select></div>';
+  h += '<div class="grid2"><div class="field"><label>عرض ملصق الباركود (مم)</label><input class="inp" data-act="invsetField" data-k="lbl_w" value="' + L.w + '" inputmode="decimal"></div>' +
+       '<div class="field"><label>ارتفاع ملصق الباركود (مم)</label><input class="inp" data-act="invsetField" data-k="lbl_h" value="' + L.h + '" inputmode="decimal"></div></div>';
+  h += '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="invsetPreview">طباعة الفاتورة الأخيرة</button>' +
+       '<button class="btn ghost" data-act="invResetText">استرجاع النصوص الافتراضية</button></div>';
+  h += '</div>';
+  h += '<div class="card invset-prev"><div class="card-h"><h2>معاينة حية</h2><div class="spacer"></div>' +
+       '<span class="hint">' + (invPreviewInvoice() ? 'فاتورة ' + esc(invPreviewInvoice()) : 'أصنافك وتاريخ اليوم') + '</span></div>' +
+       '<div class="inv-prev" id="inv-prev-live">' + invPrevBody() + '</div></div>';
+  h += '</div>';
   return h;
+};
+function invPreviewInvoice(){
+  var last = T('invs').slice().sort(function(a, b){ return String(b.invoice_date) > String(a.invoice_date) ? 1 : -1; })[0];
+  return last ? String(last.invoice) : '';
+}
+function invPrevBody(){
+  var inv = invPreviewInvoice();
+  return inv ? receiptHTML(inv) : sampleReceiptHTML();
+}
+function invPrevRefresh(){
+  var el = document.getElementById('inv-prev-live');
+  if (el) el.innerHTML = invPrevBody();
+}
+function invTouch(){ try { if (typeof saveSoon === 'function') saveSoon(); else save(); } catch(e){} invPrevRefresh(); }
+ACT.invF = function(d, el){
+  if (!canInvoiceSettings()) return;
+  var k = String(d.f || '');
+  if (!k) return;
+  shopInfo()[k] = String(el.value || '');
+  invTouch();
+};
+ACT.invPaper = function(d, el){
+  if (!canInvoiceSettings()) return;
+  ad0().paper_size = el.value;
+  invTouch();
+};
+ACT.invLogoSize = function(d, el){
+  if (!canInvoiceSettings()) return;
+  shopInfo().logo_size = el.value;
+  invTouch();
+};
+ACT.invResetText = function(){
+  if (!canInvoiceSettings()) return;
+  var info = shopInfo();
+  info.policy = INV_POLICY_DEF; info.thanks = INV_THANKS_DEF;
+  invTouch(); render(); toast('رجع النص الافتراضي', 'ok');
 };
 ACT.invsetField = function(d, el){
   var a = ad0();
@@ -6757,21 +6910,23 @@ ACT.invsetField = function(d, el){
   if (d.k === 'lbl_h'){ labelLook().h = n(el.value) || 25; }
   save();
 };
-ACT.invsetSave = function(){
-  var info = shopInfo(), a = ad0();
-  if (!phoneOK(document.getElementById('inv-phone').value)) return toast(PHONE_MSG, 'bad');
-  info.name = document.getElementById('inv-name').value.trim();
-  info.phone = normPhone(document.getElementById('inv-phone').value);
-  info.address = document.getElementById('inv-addr').value.trim();
-  info.addition = document.getElementById('inv-add').value.trim();
-  a.paper_size = a.paper_size || '1';
-  save(); render(); toast('تم حفظ ضبط الفاتورة', 'ok');
-};
 ACT.invsetPreview = function(){
-  var inv = (T('invs').slice(-1)[0] || {}).invoice;
-  if (!inv) return toast('لا توجد فواتير للمعاينة', 'warn');
-  printHTML(receiptHTML(inv));
+  var inv = invPreviewInvoice();
+  printHTML(inv ? receiptHTML(inv) : sampleReceiptHTML());
 };
+/* معاينة من غير فواتير: أصناف حقيقية وتاريخ اليوم */
+function sampleReceiptHTML(){
+  var items = (T('item') || []).slice(0, 3);
+  if (!items.length) items = [{ name: 'صنف', code: '1001', itemSellPrice: '100', itemCost: '60' }];
+  var lines = items.map(function(it, i){
+    return { item_id: it.id, item_name: it.name, count: String(i + 1), price: String(it.itemSellPrice || 0),
+             total: String(round2(n(it.itemSellPrice) * (i + 1))), discount: '0' };
+  });
+  var total = lines.reduce(function(a, l){ return a + n(l.total); }, 0);
+  var head = { invoice: 'معاينة', invoice_date: nowISO(), total: String(total), discount: '0',
+               method: 'cash', user: currentUserName(), customer: '' };
+  return receiptHTML('معاينة', { head: head, lines: lines });
+}
 
 /* ---------- البريد الإلكتروني ---------- */
 function mailCfg(){ var a = ad0(); if (!a.mail) a.mail = { on: '0', host: '', port: '587', user: '', from: '' }; return a.mail; }
