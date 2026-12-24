@@ -3256,6 +3256,7 @@ function printStyles(){
 function printHost(){
   /* النداء الافتراضي بيرجّع Promise — أأمن من المتزامن (المتزامن بيجمّد الواجهة وقت قراءة ملف كبير) */
   try {
+    if (window.shopHost) return window.shopHost;   /* نسخة Electron */
     var ho = window.chrome && window.chrome.webview && window.chrome.webview.hostObjects;
     if (ho && ho.shopHost) return ho.shopHost;
     if (ho && ho.sync && ho.sync.shopHost) return ho.sync.shopHost;

@@ -1,0 +1,15 @@
+// جسر بسيط: نفس الواجهة اللي البرنامج بيتوقعها من نسخة ويندوز (shopHost)
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('shopHost', {
+  PrintPage: function (mode, printer, copies, html) {
+    return ipcRenderer.invoke('shop:print', {
+      silent: String(mode || '').toLowerCase() !== 'dialog',
+      printer: printer || '',
+      copies: copies || 1,
+      html: String(html || '')
+    });
+  },
+  ListPrinters: function () { return ipcRenderer.invoke('shop:printers'); },
+  OpenInBrowser: function () { return ipcRenderer.invoke('shop:openBrowser'); }
+});

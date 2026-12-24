@@ -1,0 +1,74 @@
+name: build-shop-electron
+on:
+  workflow_dispatch:
+  push:
+    paths: ['desktop-shop/**', 'docs/shop.html']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Assemble app (shop.html inside the Electron app)
+        run: |
+          mkdir -p desktop-shop/app
+          cp docs/shop.html desktop-shop/app/shop.html
+          ls -l desktop-shop/app
+
+      - name: Version guard (shop.html must match package.json)
+        id: ver
+        run: |
+          APP=$(grep -o "var VERSION = '[^']*'" docs/shop.html | head -1 | cut -d"'" -f2)
+          PKG=$(node -p "require('./desktop-shop/package.json').version")
+          echo "shop.html VERSION=$APP  package.json=$PKG"
+          if [ "$APP" != "$PKG" ]; then echo "::error::VERSION ($APP) != package.json ($PKG)"; exit 1; fi
+          echo "v=$PKG" >> $GITHUB_OUTPUT
+
+      - name: Build installer
+        working-directory: desktop-shop
+        run: |
+          npm install
+          npx electron-builder --win --x64 --publish never
+          ls -l dist
+
+      - name: Install, launch, screenshot (proof it works)
+        run: |
+          $setup = Get-Item "desktop-shop/dist/Shop-Setup-$env:VER.exe"
+          "installer bytes: " + $setup.Length
+          Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait
+          Start-Sleep -Seconds 6
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\Shop\Shop.exe"
+          if (-not (Test-Path $exe)) { $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Shop.exe | Select-Object -First 1).FullName }
+          "app exe: $exe"
+          if (-not $exe) { throw 'Shop.exe not found after install' }
+          Start-Process -FilePath $exe
+          Start-Sleep -Seconds 12
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\electron-shot.png")
+          Get-Process Shop -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, MainWindowTitle | Format-Table | Out-String | Write-Host
+        shell: pwsh
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: shop-electron-v${{ steps.ver.outputs.v }}
+          name: برنامج المحل (Electron) ${{ steps.ver.outputs.v }}
+          body: |
+            نسخة ويندوز مبنية بـElectron — كل حاجة جوّاها، مش محتاجة WebView2 ولا إنترنت.
+            رقم النسخة: ${{ steps.ver.outputs.v }} · آخر تعديل: ${{ github.sha }}
+          files: |
+            desktop-shop/dist/Shop-Setup-${{ steps.ver.outputs.v }}.exe
+            electron-shot.png

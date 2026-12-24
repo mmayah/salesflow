@@ -1,0 +1,32 @@
+{
+  "name": "shop-cashier",
+  "version": "2.1.53",
+  "description": "Shop cashier (offline)",
+  "author": "Selection",
+  "main": "main.js",
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.selection.shop",
+    "productName": "Shop",
+    "files": ["main.js", "preload.js", "app/**/*"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "برنامج المحل",
+      "runAfterFinish": true,
+      "artifactName": "Shop-Setup-${version}.exe"
+    }
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2"
+  }
+}
