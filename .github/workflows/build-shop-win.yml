@@ -528,7 +528,13 @@ jobs:
                               if (Directory.Exists(cand) && File.Exists(Path.Combine(cand, "msedgewebview2.exe"))) fixedDir = cand;
                           }
                           catch { }
-                          var env = await CoreWebView2Environment.CreateAsync(fixedDir, Path.Combine(Program.DataDir, "webview"));
+                          CoreWebView2Environment env = null;
+                          try { env = await CoreWebView2Environment.CreateAsync(fixedDir, Path.Combine(Program.DataDir, "webview")); }
+                          catch (Exception exFix)
+                          {
+                              if (fixedDir == null) throw;
+                              env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "webview"));
+                          }
                           await web.EnsureCoreWebView2Async(env);
                           var core = web.CoreWebView2;
                           core.Settings.AreDevToolsEnabled = false;
@@ -732,7 +738,12 @@ jobs:
           if (-not $exe) { throw 'msedgewebview2.exe not found in the fixed-version package' }
           $src = $exe.Directory.FullName
           New-Item -ItemType Directory -Force -Path build\WebView2Runtime | Out-Null
-          Copy-Item "$src\*" build\WebView2Runtime -Recurse -Force
+          robocopy "$src" "build\WebView2Runtime" /E /NFL /NDL /NJH /NJS /NP | Out-Null
+          if ($LASTEXITCODE -ge 8) { throw ("robocopy failed: " + $LASTEXITCODE) }
+          $srcCount = (Get-ChildItem "$src" -Recurse -File).Count
+          $dstCount = (Get-ChildItem "build\WebView2Runtime" -Recurse -File).Count
+          "runtime files src=$srcCount dst=$dstCount"
+          if ($dstCount -lt ($srcCount * 0.95)) { throw "fixed runtime copy incomplete ($dstCount of $srcCount)" }
           # تقليم اللغات: نجيب الإنجليزي والعربي بس (بيقلّل الحجم بشكل كبير)
           if (Test-Path build\WebView2Runtime\locales) {
             Get-ChildItem build\WebView2Runtime\locales -Directory |
