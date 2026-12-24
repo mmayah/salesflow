@@ -76,6 +76,16 @@ jobs:
               [ClassInterface(ClassInterfaceType.AutoDual)]
               public class HostBridge
               {
+                  public void CloseApp()
+                  {
+                      try
+                      {
+                          var f = Program.MainFormRef as MainForm;
+                          if (f != null) f.DoCloseApp();
+                      }
+                      catch { }
+                  }
+
                   public string PickFile(string filter)
                   {
                       try
@@ -420,6 +430,7 @@ jobs:
                   private WebView2 web;
                   private Timer health;
                   private bool loaded;
+                  private bool allowClose;
                   private HostBridge bridge = new HostBridge();
 
                   public MainForm()
@@ -437,6 +448,13 @@ jobs:
                       Program.MainFormRef = this;
 
                       Load += async delegate { await StartAsync(); };
+
+                      FormClosing += delegate(object s2, FormClosingEventArgs e)
+                      {
+                          if (allowClose) return;
+                          e.Cancel = true;
+                          try { PostJson("app:closeRequest", "{}"); } catch { allowClose = true; Close(); }
+                      };
                   }
 
                   private string ReadAppName()
@@ -522,6 +540,15 @@ jobs:
                           }
                       }
                       catch { }
+                  }
+
+                  public void DoCloseApp()
+                  {
+                      try
+                      {
+                          Invoke((MethodInvoker)delegate { allowClose = true; Close(); });
+                      }
+                      catch { allowClose = true; try { Close(); } catch { } }
                   }
 
                   public string DoPickFile(string filter)
