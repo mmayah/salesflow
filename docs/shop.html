@@ -878,7 +878,7 @@ body.profit-open .awg{padding-inline-end:246px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.13';
+var VERSION = '2.1.14';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -3797,7 +3797,12 @@ function itemForm(it){
 ACT.itemSave = function(d){
   var name = document.getElementById('it-name').value.trim();
   if (!name) return toast('اكتب اسم الصنف', 'bad');
-  var codeVal = document.getElementById('it-code').value.trim();
+  var codeEl = document.getElementById('it-code');
+  var codeVal = codeEl.value.trim();
+  if (!codeVal && typeof autoCodeOn === 'function' && autoCodeOn() && !(d && d.id)){
+    codeVal = nextFreeCode();
+    codeEl.value = codeVal;
+  }
   if (!codeVal) return toast('اكتب كود أو باركود للصنف', 'bad');
   var clash = codeConflict(codeVal, d && d.id);
   if (clash) return toast('الكود <b>' + esc(codeVal) + '</b> مستخدم سابقًا في الصنف: <b>' + esc(clash.name) + '</b> — غيّر الكود', 'bad');
@@ -3814,7 +3819,7 @@ ACT.itemSave = function(d){
   }
   var obj = {
     name: name,
-    code: document.getElementById('it-code').value.trim(),
+    code: codeVal,
     count: s(round2(n(document.getElementById('it-count').value))),
     itemCost: s(round2(costVal)),
     itemSellPrice: s(round2(sellVal)),
@@ -3834,7 +3839,10 @@ ACT.itemSave = function(d){
     obj.id = uid('item');
     T('item').push(row('item', obj));
   }
-  save(); closeModal(); S.ui.itemsTab = 'list'; render();
+  save(); closeModal(); S.ui.itemsTab = 'list';
+  /* نعرض الصنف الجديد فورًا في قائمة الأصناف بالبحث بكوده */
+  if (!isEdit) S.ui.itemQ = String(obj.code || '');
+  if (typeof refreshItems === 'function') refreshItems(); else render();
   if (costVal > 0 && sellVal < costVal) toast('تم الحفظ — تنبيه: سعر البيع أقل من سعر الشراء بفرق ' + fmt(costVal - sellVal) + ' ج.م', 'warn');
   else toast('تم الحفظ', 'ok');
 };
@@ -3842,7 +3850,9 @@ ACT.itemDel = function(d){
   confirmBox('حذف صنف', 'يُحذف الصنف من القائمة. هل أنت متأكد؟', 'حذف', function(){
     var db = cur();
     db.tables.item = T('item').filter(function(r){ return String(r.id) !== String(d.id); });
-    save(); closeModal(); render(); toast('تم الحذف', 'ok');
+    save(); closeModal();
+    if (typeof refreshItems === 'function') refreshItems(); else render();
+    toast('تم الحذف', 'ok');
   }, true);
 };
 ACT.itemBarcode = function(d){
@@ -7131,6 +7141,31 @@ function headerHTML(){
 }
 
 /* ---------- شاشة البيع ---------- */
+/* تحديث قوائم الأصناف في كل الشاشات بعد أي تغيير (بدون إعادة تشغيل) */
+function refreshItems(){
+  try {
+    if (S.awg){ S.awg._ck = ''; S.awg._rows = null; }
+    if (S.ui){ S.ui.itemsVer = (S.ui.itemsVer || 0) + 1; }
+    if (typeof window !== 'undefined' && window.__DATA_VER !== undefined) window.__DATA_VER++;
+  } catch(e){}
+  if (typeof render === 'function') render();
+}
+function nextFreeCode(){
+  var used = {}, mx = 0;
+  (T('item') || []).forEach(function(it){
+    var c = String(it.code || '').trim();
+    if (c) used[c] = 1;
+    var num = parseInt(String(c).replace(/\D/g, ''), 10);
+    if (!isNaN(num) && num > mx && /^\d+$/.test(String(c).trim())) mx = num;
+  });
+  var nxt = mx + 1;
+  while (used[String(nxt)]) nxt++;
+  return String(nxt);
+}
+function autoCodeOn(){
+  var a = (typeof appData === 'function' ? appData() : {});
+  return String(a.auto_code === undefined ? '1' : a.auto_code) !== '0';
+}
 function awgItems(){
   var a = awgState(), q = (a.q || '').trim().toLowerCase();
   var ck = q + '|' + (a.sort || '');
