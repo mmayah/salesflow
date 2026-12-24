@@ -753,6 +753,7 @@ jobs:
           $sz = (Get-ChildItem build\WebView2Runtime -Recurse -File | Measure-Object Length -Sum).Sum
           "fixed runtime bytes (trimmed): " + $sz
           if ($sz -lt 50000000) { throw 'fixed runtime looks incomplete' }
+          $global:LASTEXITCODE = 0
 
       - name: Build installer
         run: |
