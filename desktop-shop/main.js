@@ -1,5 +1,5 @@
 // برنامج المحل — نسخة Electron (Chromium كامل جوّاه: مش محتاج WebView2 ولا نت)
-const { app, BrowserWindow, Menu, ipcMain, protocol, net } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, protocol, net, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -61,6 +61,32 @@ ipcMain.handle('shop:printers', async (e) => {
   } catch (err) { return '[]'; }
 });
 
+/* فلتر ويندوز بصيغة «الاسم|*.sql;*.txt|كل الملفات|*.*» -> فلاتر نافذة الملفات */
+function parseFilter(str) {
+  const out = [];
+  const parts = String(str || '').split('|');
+  for (let i = 0; i + 1 < parts.length; i += 2) {
+    const name = parts[i].trim() || 'الملفات';
+    const exts = parts[i + 1].split(';').map(x => x.trim().replace(/^\*/, '').replace(/^\./, '')).filter(Boolean);
+    out.push({ name: name, extensions: exts.length ? exts : ['*'] });
+  }
+  if (!out.length) out.push({ name: 'كل الملفات', extensions: ['*'] });
+  return out;
+}
+
+ipcMain.handle('shop:pickFile', async (e, filter) => {
+  try {
+    const w = BrowserWindow.fromWebContents(e.sender);
+    const r = await dialog.showOpenDialog(w, { properties: ['openFile'], filters: parseFilter(filter) });
+    if (r.canceled || !r.filePaths || !r.filePaths.length) return '';
+    return r.filePaths[0];
+  } catch (err) { return ''; }
+});
+
+ipcMain.handle('shop:readFileB64', async (_e, p) => {
+  try { return fs.readFileSync(String(p)).toString('base64'); } catch (err) { return ''; }
+});
+
 ipcMain.handle('shop:openBrowser', async () => {
   const { shell } = require('electron');
   shell.openPath(path.join(__dirname, 'app', 'shop.html'));
@@ -91,6 +117,16 @@ async function selfTestPrint() {
   } catch (e) { console.log('SELFTEST_PRINT_ERROR ' + String((e && e.message) || e)); }
 }
 
+/* اختبار ذاتي لاستيراد ملف: نافذة ملفات ويندوز لازم تفتح (تستخدمه CI كدليل) */
+async function selfTestImport() {
+  try {
+    const w = BrowserWindow.getAllWindows()[0];
+    console.log('SELFTEST_IMPORT_OPEN');
+    await dialog.showOpenDialog(w, { properties: ['openFile'], filters: parseFilter('ملف بيانات|*.sql;*.txt;*.db|كل الملفات|*.*') });
+    console.log('SELFTEST_IMPORT_CLOSED');
+  } catch (e) { console.log('SELFTEST_IMPORT_ERROR ' + String((e && e.message) || e)); }
+}
+
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 else {
   app.on('second-instance', () => {
@@ -114,6 +150,7 @@ else {
     });
     createWindow();
     if (process.argv.includes('--selftest-print')) setTimeout(selfTestPrint, 4000);
+    if (process.argv.includes('--selftest-import')) setTimeout(selfTestImport, 4000);
   });
   app.on('window-all-closed', () => app.quit());
 }

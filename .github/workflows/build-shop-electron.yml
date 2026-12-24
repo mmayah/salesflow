@@ -81,6 +81,14 @@ jobs:
           "shop processes during print test: " + ((Get-Process Shop -ErrorAction SilentlyContinue | Measure-Object).Count)
           Shot "print-shot.png"
           Stop-Process -Name Shop -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 4
+
+          # 3) استيراد ملف: نافذة ملفات ويندوز لازم تفتح
+          Start-Process -FilePath $exe -ArgumentList "--selftest-import"
+          Start-Sleep -Seconds 18
+          "shop processes during import test: " + ((Get-Process Shop -ErrorAction SilentlyContinue | Measure-Object).Count)
+          Shot "import-shot.png"
+          Stop-Process -Name Shop -Force -ErrorAction SilentlyContinue
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -94,3 +102,4 @@ jobs:
             desktop-shop/dist/Shop-Setup-${{ steps.ver.outputs.v }}.exe
             electron-shot.png
             print-shot.png
+            import-shot.png

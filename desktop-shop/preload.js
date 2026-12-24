@@ -11,5 +11,7 @@ contextBridge.exposeInMainWorld('shopHost', {
     });
   },
   ListPrinters: function () { return ipcRenderer.invoke('shop:printers'); },
+  PickFile: function (filter) { return ipcRenderer.invoke('shop:pickFile', String(filter || '')); },
+  ReadFileBase64: function (path) { return ipcRenderer.invoke('shop:readFileB64', String(path || '')); },
   OpenInBrowser: function () { return ipcRenderer.invoke('shop:openBrowser'); }
 });
