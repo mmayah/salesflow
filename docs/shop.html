@@ -180,14 +180,14 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
 
 /* modal */
 .mback{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:0}
-.msheet{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;max-height:92vh;display:flex;flex-direction:column;animation:up .18s ease-out}
+.msheet{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;max-height:calc(100vh - 24px);display:flex;flex-direction:column;overflow:hidden;animation:up .18s ease-out}
 @keyframes up{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
 .mhead{display:flex;align-items:center;gap:8px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
 .mhead h3{margin:0;font-size:16px;font-weight:800;flex:1}
-.mbody{padding:14px 16px;overflow:auto}
-.mfoot{padding:10px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:8px}
+.mbody{padding:14px 16px;overflow:auto;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch}
+.mfoot{padding:10px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;flex:0 0 auto;position:sticky;bottom:0;background:#fff;z-index:2}
 .mfoot .btn{flex:1}
-@media(min-width:700px){ .mback{align-items:center} .msheet{border-radius:18px;max-height:86vh} }
+@media(min-width:700px){ .mback{align-items:center} .msheet{border-radius:18px;max-height:calc(100vh - 40px)} }
 
 /* toast */
 #toast-root{position:fixed;inset-inline:0;bottom:calc(var(--nav-h) + var(--dev-h) + 14px);z-index:80;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
@@ -917,7 +917,24 @@ tr.rowflash>td:first-child{ border-inline-start:3px solid #34a853; }
 .ret-bar .rb-info span{font-size:11.5px;opacity:.9}
 .ret-bar .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
 .ret-bar .btn.primary{background:#fff;color:#0f766e;font-weight:700}
-body.ret-sel #main{padding-bottom:96px}
+/* الشريط ثابت فوق الفوتر — نسيب تحته مساحة كفايتها عشان آخر سطر يبان ويتنقر */
+body.ret-sel main#main{padding-bottom:calc(var(--dev-h, 34px) + var(--ret-bar-h, 56px) + 40px) !important}
+.ret-sel .tw table tbody tr:last-child{scroll-margin-bottom:calc(var(--ret-bar-h, 56px) + 32px)}
+
+/* نافذة إعدادات/طباعة الملصقات: الحقول جنب المعاينة عشان تبان كاملة على 560 */
+.lp-wrap{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.lp-cols{flex:1 1 220px;min-width:200px}
+.lp-wrap .copies-row{display:flex;gap:6px;align-items:center}
+.lp-wrap .copies-row .inp{flex:0 0 88px}
+.lp-wrap .copies-row .btn{flex:0 0 auto;min-width:44px;height:36px}
+.lp-wrap .field{margin-bottom:4px}
+.lp-wrap .note{margin-bottom:6px;padding:8px 10px;font-size:11.5px;line-height:1.45}
+.lp-wrap .tsub{font-size:10.5px;line-height:1.3}
+.lp-wrap .note{margin-bottom:8px}
+.lp-side{flex:0 0 168px;max-width:100%}
+.lp-side #lp-prev{display:inline-block;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:8px}
+.lp-wrap .field{margin-bottom:8px}
+@media(max-width:520px){ .lp-side{flex:1 1 100%} }
 
 /* شاشة البيع — تقسيمة كاشير حقيقية: أصناف بأزرار كبيرة + فاتورة + إجمالي ودفع.
    الصفحة نفسها ما بتسكرولش: السكرول جوه قايمة الأصناف وسطور الفاتورة بس. */
@@ -1014,7 +1031,7 @@ body.pos-open #app>#main{flex:1 1 auto;min-height:0}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.37';
+var VERSION = '2.1.38';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -3014,9 +3031,12 @@ function toast(msg, kind){
 
 /* ---------- modal ---------- */
 var _modalOnClose = null;
+var _modalWant = false, _modalHTML = '', _modalOpenedAt = 0;
 function openModal(o){
   var root = document.getElementById('modal-root');
   _modalOnClose = o.onClose || null;
+  _modalWant = true;
+  _modalOpenedAt = Date.now();
   root.innerHTML =
     '<div class="mback" data-act="modalBack">' +
       '<div class="msheet" role="dialog" aria-modal="true">' +
@@ -3026,15 +3046,29 @@ function openModal(o){
         (o.actions ? '<div class="mfoot">' + o.actions + '</div>' : '') +
       '</div>' +
     '</div>';
+  _modalHTML = root.innerHTML;
   document.body.style.overflow = 'hidden';
   var f = root.querySelector('[data-autofocus]');
   if (f) setTimeout(function(){ try { f.focus(); f.select && f.select(); } catch(e){} }, 60);
 }
 function closeModal(){
   var root = document.getElementById('modal-root');
+  _modalWant = false;
+  _modalHTML = '';
   root.innerHTML = '';
   document.body.style.overflow = '';
   if (_modalOnClose){ var f = _modalOnClose; _modalOnClose = null; f(); }
+}
+/* المودال لازم يفضل مفتوح لحد ما المستخدم يقفله:
+   لو أي كود مسح #modal-root (render/route/idle) من غير closeModal، بنرجّعه زي ما كان. */
+function keepModalAlive(){
+  var root = document.getElementById('modal-root');
+  if (!root) return;
+  if (!_modalWant) return;
+  if (root.childElementCount > 0) return;
+  if (!_modalHTML) return;
+  root.innerHTML = _modalHTML;
+  document.body.style.overflow = 'hidden';
 }
 /* ---------- تقويم صغير لحقول التاريخ ---------- */
 var CAL = { el: null, y: 0, m: 0 };
@@ -3562,6 +3596,9 @@ function render(){
   try {
     var __sel = (S.route === 'returns' && typeof retSelRows === 'function') ? retSelRows().length : 0;
     document.body.classList.toggle('ret-sel', __sel > 0);
+    var __bar = document.getElementById('ret-bar');
+    if (__bar) document.documentElement.style.setProperty('--ret-bar-h', (__bar.offsetHeight || 56) + 'px');
+    else document.documentElement.style.removeProperty('--ret-bar-h');
   } catch(e){}
   document.body.classList.toggle('profit-open', !!(S.ui && S.ui.profitOpen) && S.route === 'pos' && can('profits'));
   if (typeof dbRescueBanner === 'function') dbRescueBanner();
@@ -3570,6 +3607,7 @@ function render(){
   try { if (typeof idleReset === 'function') idleReset(); } catch(e){}
   if (SCREENS[S.route + 'After']) SCREENS[S.route + 'After']();
   try { focusRowPaint(); } catch(e){}
+  try { keepModalAlive(); } catch(e){}
 }
 
 /* ---------- login ---------- */
@@ -4527,6 +4565,7 @@ SCREENS.items = function(){
     h = pageHead('الأصناف', 'الباركودات',
       '<button class="btn primary sm" data-act="barNew">＋ إضافة باركود</button>' +
       '<button class="btn sm" data-act="barPrintSel">طباعة ملصقات المحدد</button>' +
+      '<button class="btn sm ghost" data-act="labelSettings">إعدادات الباركود</button>' +
       '<button class="btn sm ghost" data-act="itemTab" data-t="list">رجوع للأصناف</button>');
     h += '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
       kpi('باركودات', fmt(bars.length), 'باركود إضافي غير كود الصنف') +
@@ -4618,7 +4657,8 @@ ACT.barSelToggle = function(d, el){
 };
 ACT.barPrintSel = function(){
   var sel = Object.keys(S.ui.barSel || {});
-  if (!sel.length) return toast('حدّد صنف واحد على الأقل من الجدول', 'warn');
+  /* مفيش تحديد؟ افتح إعدادات الملصق بدل التوست — الطباعة بس هي اللي بتقفل */
+  if (!sel.length) return openLabelPrint([]);
   openLabelPrint(sel);
 };
 ACT.barFilter = function(d){ S.ui.barFilter = d.k || ''; S.ui.barShown = 200; render(); };
@@ -6593,6 +6633,10 @@ SCREENS.settings = function(){
         '<div class="field"><label>عدد الملصقات في الصف</label><input class="inp" name="label_cols" inputmode="numeric" value="' + esc(String(LL.perRow || 1)) + '" data-act="labelPrev"></div>' +
       '</div>' +
       '<div class="field"><label>المسافة بين الملصقات (مم)</label><input class="inp" name="label_gap" inputmode="decimal" value="' + esc(String(LL.gap || 0)) + '" data-act="labelPrev"></div>' +
+      '<div class="grid2">' +
+        '<div class="field"><label>ارتفاع الباركود (مم)</label><input class="inp" name="label_bc_h" inputmode="decimal" value="' + esc(String(LL.bcH || 8.5)) + '" data-act="labelPrev"></div>' +
+        '<div class="field"><label>عرض الموديول (مم)</label><input class="inp" name="label_bc_mod" inputmode="decimal" placeholder="تلقائي" value="' + esc(LL.bcMod > 0 ? String(LL.bcMod) : '') + '" data-act="labelPrev"><div class="tsub">فاضي = تلقائي</div></div>' +
+      '</div>' +
       '<div class="field"><label>معاينة بمقاس الملصق الحقيقي</label>' +
         '<div id="label-prev" style="display:inline-block;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:8px">' +
           '<div id="label-prev-box" style="display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box;overflow:hidden;border:1px dashed #94a3b8;background:#fff;' +
@@ -6808,6 +6852,8 @@ FORMS.labelCfg = function(f){
   ad[0].label_margin = String(n(d.label_margin.value));
   ad[0].label_cols = String(Math.max(1, parseInt(d.label_cols.value, 10) || 1));
   ad[0].label_gap = String(n(d.label_gap.value));
+  if (d.label_bc_h) ad[0].label_bc_h = String(n(d.label_bc_h.value) > 0 ? n(d.label_bc_h.value) : 8.5);
+  if (d.label_bc_mod) ad[0].label_bc_mod = String(n(d.label_bc_mod.value) > 0 ? n(d.label_bc_mod.value) : 0);
   if (S.ui.label) S.ui.label = null;
   save(); render(); toast('تم حفظ إعدادات الملصق', 'ok');
 };
@@ -7541,6 +7587,13 @@ ACT.wipeDemo = function(){
 /* ---------------- تشغيل البرنامج ---------------- */
 function boot(){
   bindEvents();
+  /* المودال المفتوح يفضل مفتوح: لو أي حاجة مسحت #modal-root من غير إغلاق، نرجّعه */
+  try {
+    var __mr = document.getElementById('modal-root');
+    if (__mr && window.MutationObserver && typeof keepModalAlive === 'function'){
+      new MutationObserver(function(){ setTimeout(keepModalAlive, 0); }).observe(__mr, { childList: true });
+    }
+  } catch(e){}
   var p = parseHash();
   S.route = p.route; S.params = p.params;
   S.ui = S.ui || {};
@@ -11749,8 +11802,10 @@ function labelLook(){
   var mg = (a.label_margin === undefined || a.label_margin === '') ? 1.4 : n(a.label_margin);
   var cols = parseInt(a.label_cols, 10) || 1;
   var gap = (a.label_gap === undefined || a.label_gap === '') ? 0 : n(a.label_gap);
+  var bcH = (a.label_bc_h === undefined || a.label_bc_h === '') ? 8.5 : n(a.label_bc_h);
+  var bcMod = (a.label_bc_mod === undefined || a.label_bc_mod === '') ? 0 : n(a.label_bc_mod);
   if (S.ui.label && S.ui.label.__manual){ return S.ui.label; }
-  return { w: w, h: h, perRow: cols, margin: mg, gap: gap };
+  return { w: w, h: h, perRow: cols, margin: mg, gap: gap, bcH: bcH, bcMod: bcMod };
 }
 /* مقاسات الباركود على الليبل: عرض مستهدف 32 مم (هامش ~2.5 مم لكل جنب على ليبل 37 مم)
    وحد أدنى للموديول 0.25 مم (طابعة 203dpi = 8 نقاط/مم، أي نقطتين على الأقل لكل موديول). */
@@ -11775,9 +11830,11 @@ function labelHTML(it){
   var m = barcodeMetrics(code);
   /* كود طويل: منصغّرش الموديول تحت الحد الآمن — نضغط خط الاسم والسعر بدل كده */
   var cls = m.fits ? 'lbl' : 'lbl lbl-long';
+  var mod = (n(L.bcMod) > 0) ? n(L.bcMod) : m.module;
+  var bch = (n(L.bcH) > 0) ? n(L.bcH) : 8.5;
   return '<div class="' + cls + '" style="width:' + L.w + 'mm;height:' + (L.h - 0.5).toFixed(2) + 'mm">' +
     '<div class="lbl-n">' + esc(String(it.name || '').trim()) + '</div>' +
-    '<div class="lbl-b">' + barcodeSVG(code, { module: m.module, height: 8.5 }) + '</div>' +
+    '<div class="lbl-b">' + barcodeSVG(code, { module: mod, height: bch }) + '</div>' +
     '<div class="lbl-p">' + fmt(price) + ' ج.م</div>' +
     '<div class="lbl-c">كود: ' + esc(code) + '</div>' +
   '</div>';
@@ -11822,14 +11879,16 @@ function labelDefaults(){
     h: n(ad.label_h) || 25,
     margin: (ad.label_margin === undefined || ad.label_margin === '') ? 1.4 : n(ad.label_margin),
     gap: n(ad.label_gap) || 0,
+    cols: Math.max(1, parseInt(ad.label_cols, 10) || 1),
+    bcH: (ad.label_bc_h === undefined || ad.label_bc_h === '') ? 8.5 : n(ad.label_bc_h),
+    bcMod: (ad.label_bc_mod === undefined || ad.label_bc_mod === '') ? 0 : n(ad.label_bc_mod),
     copies: Math.max(1, parseInt(ad.label_copies, 10) || 1)
   };
 }
 function openLabelPrint(ids){
   ids = (ids || []).map(String);
-  if (!ids.length) return toast('اختار صنف الأول', 'warn');
   var items = T('item').filter(function(it){ return ids.indexOf(String(it.id)) >= 0; });
-  if (!items.length) return toast('مفيش أصناف للطباعة', 'warn');
+  var settingsOnly = !ids.length;
   var d = labelDefaults();
   var prOpts = '<option value=""' + (d.printer ? '' : ' selected') + '>— اختر الطابعة —</option>' +
     d.printers.map(function(x){
@@ -11839,40 +11898,116 @@ function openLabelPrint(ids){
   var prNote = !d.printers.length
     ? '<div class="tsub">مفيش قايمة طابعات من ويندوز — شغّل نسخة ويندوز عشان تختار الطابعة.</div>'
     : (d.hasLabel ? '' : '<div class="tsub" style="color:#b45309">مفيش طابعة ملصقات متثبتة على الجهاز — اختار طابعة من القايمة، ولو مفيش، ثبّت طابعة الملصقات الأول.</div>');
-  var sample = labelHTML(items[0]);
+  var sampleItem = items[0] || (settingsOnly
+    ? { id: 'sample', name: 'صنف تجريبي', code: '1001', itemSellPrice: 25 }
+    : ((T('item') || [])[0] || { id: 'sample', name: 'صنف تجريبي', code: '1001', itemSellPrice: 25 }));
+  var sample = labelHTML(sampleItem);
   openModal({
-    title: 'طباعة ملصقات — ' + countNoun(items.length, ['صنف واحد', 'صنفان', 'أصناف', 'صنفًا']),
-    body: '<div class="note info">نافذة الطباعة بتاعة ويندوز هي اللي هتفتح — تختار الطابعة وتظبط المقاس وعدد النسخ من هناك كمان.</div>' +
-      '<div class="field"><label>الطابعة</label><select class="inp" id="lp-printer">' + prOpts + '</select>' + prNote + '</div>' +
-      '<div class="grid2">' +
-        '<div class="field"><label>عرض الملصق (مم)</label><input class="inp" id="lp-w" inputmode="decimal" value="' + d.w + '" data-act="lpPrev"></div>' +
-        '<div class="field"><label>ارتفاع الملصق (مم)</label><input class="inp" id="lp-h" inputmode="decimal" value="' + d.h + '" data-act="lpPrev"></div>' +
-      '</div>' +
-      '<div class="grid2">' +
-        '<div class="field"><label>الهامش (مم)</label><input class="inp" id="lp-margin" inputmode="decimal" value="' + d.margin + '" data-act="lpPrev"></div>' +
-        '<div class="field"><label>عدد النسخ</label><input class="inp" id="lp-copies" inputmode="numeric" value="' + d.copies + '"></div>' +
-      '</div>' +
-      '<div class="field"><label>معاينة بمقاس الملصق الحقيقي</label>' +
-        '<div id="lp-prev" style="display:inline-block;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:8px">' + sample + '</div>' +
-        '<div class="tsub" id="lp-note"></div></div>',
+    title: settingsOnly ? 'إعدادات الملصق' : 'طباعة ملصقات — ' + countNoun(items.length, ['صنف واحد', 'صنفان', 'أصناف', 'صنفًا']),
+    body: '<div class="lp-wrap">' +
+        '<div class="lp-cols">' +
+          (settingsOnly
+            ? '<div class="note info">الإعدادات دي هي اللي بتتحكم في طباعة الملصقات كلها — بتتحفظ فورًا وبتفضل بعد إغلاق البرنامج.</div>'
+            : '<div class="note info">الطباعة بتفتح نافذة تعريف الطابعة نفسه — تختار الطابعة والمقاس من هناك، والبرنامج بيبعت كل النسخ في مستند واحد (جوب واحد).</div>') +
+          '<div class="grid2">' +
+            '<div class="field"><label>عرض الملصق (مم)</label><input class="inp" id="lp-w" inputmode="decimal" value="' + d.w + '" data-act="lpPrev"></div>' +
+            '<div class="field"><label>ارتفاع الملصق (مم)</label><input class="inp" id="lp-h" inputmode="decimal" value="' + d.h + '" data-act="lpPrev"></div>' +
+          '</div>' +
+          '<div class="grid2">' +
+            '<div class="field"><label>الهامش (مم)</label><input class="inp" id="lp-margin" inputmode="decimal" value="' + d.margin + '" data-act="lpPrev"></div>' +
+            '<div class="field"><label>المسافة بين الملصقات (مم)</label><input class="inp" id="lp-gap" inputmode="decimal" value="' + d.gap + '" data-act="lpPrev"></div>' +
+          '</div>' +
+          '<div class="grid2">' +
+            '<div class="field"><label>عدد الملصقات في الصف</label><input class="inp" id="lp-cols" inputmode="numeric" value="' + d.cols + '" data-act="lpPrev"></div>' +
+            '<div class="field"><label>ارتفاع الباركود (مم)</label><input class="inp" id="lp-bch" inputmode="decimal" value="' + d.bcH + '" data-act="lpPrev"></div>' +
+          '</div>' +
+          '<div class="grid2">' +
+            '<div class="field"><label>عرض الموديول (مم)</label><input class="inp" id="lp-bcmod" inputmode="decimal" placeholder="تلقائي" value="' + (d.bcMod > 0 ? d.bcMod : '') + '" data-act="lpPrev"><div class="tsub">فاضي = تلقائي من عرض الملصق</div></div>' +
+            '<div class="field"><label>عدد النسخ (1–500)</label>' +
+              '<div class="copies-row">' +
+                '<input class="inp" id="lp-copies" inputmode="numeric" value="' + d.copies + '" data-act="lpPrev">' +
+                [10,50,100].map(function(c){ return '<button class="btn sm ghost" data-act="lpCopies" data-n="' + c + '">' + c + '</button>'; }).join('') +
+              '</div></div>' +
+          '</div>' +
+          (settingsOnly ? '' : '<div class="btn-row" style="margin-top:6px"><button class="btn sm ghost" data-act="labelSettings">إعدادات الملصق</button></div>') +
+        '</div>' +
+        '<div class="lp-side">' +
+          '<div class="field"><label>معاينة بمقاس حقيقي</label>' +
+            '<div id="lp-prev">' + sample + '</div>' +
+            '<div class="tsub" id="lp-note"></div></div>' +
+        '</div>' +
+      '</div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
-             '<button class="btn primary" data-act="labelPrintGo" data-ids="' + esc(ids.join(',')) + '">طباعة</button>'
+      '<button class="btn" data-act="labelSaveCfg">حفظ إعدادات الملصق</button>' +
+      (settingsOnly
+        ? '<button class="btn primary" data-act="labelPrintGo" data-ids="" disabled title="حدّد أصناف من الجدول عشان تطبع">طباعة</button>'
+        : '<button class="btn primary" data-act="labelPrintGo" data-ids="' + esc(ids.join(',')) + '">طباعة</button>')
   });
+  if (settingsOnly){
+    var foot = document.querySelector('.mfoot');
+    if (foot) foot.insertAdjacentHTML('beforeend', '<div class="tsub" style="flex-basis:100%;text-align:center;margin-top:4px">حدّد أصناف من الجدول عشان تطبع</div>');
+  }
   setTimeout(function(){ if (typeof ACT.lpPrev === 'function') ACT.lpPrev({}, document.getElementById('lp-w')); }, 60);
 }
+function lpPersist(){
+  var ad = labelCfgStore();
+  var w = n((document.getElementById('lp-w')||{}).value);
+  var hh = n((document.getElementById('lp-h')||{}).value);
+  if (!(w >= 10 && w <= 200) || !(hh >= 10 && hh <= 200)) return false;
+  ad.label_w = String(w);
+  ad.label_h = String(hh);
+  ad.label_margin = String(n((document.getElementById('lp-margin')||{}).value));
+  ad.label_gap = String(n((document.getElementById('lp-gap')||{}).value));
+  ad.label_cols = String(Math.max(1, parseInt((document.getElementById('lp-cols')||{}).value, 10) || 1));
+  ad.label_copies = String(Math.max(1, parseInt((document.getElementById('lp-copies')||{}).value, 10) || 1));
+  var bh = n((document.getElementById('lp-bch')||{}).value);
+  var bm = n((document.getElementById('lp-bcmod')||{}).value);
+  ad.label_bc_h = String(bh > 0 ? bh : 8.5);
+  ad.label_bc_mod = String(bm > 0 ? bm : 0);
+  if (S.ui.label) S.ui.label = null;
+  save();
+  return true;
+}
+ACT.lpCopies = function(d){
+  var el = document.getElementById('lp-copies');
+  if (!el) return;
+  el.value = String(Math.min(500, Math.max(1, parseInt(d.n, 10) || 1)));
+  if (typeof ACT.lpPrev === 'function') ACT.lpPrev({}, el);
+};
+ACT.labelSaveCfg = function(){
+  if (!lpPersist()) return toast('مقاس الملصق من 10 لـ200 مم', 'bad');
+  var ad = labelCfgStore();
+  toast('تم حفظ إعدادات الملصق — ' + ad.label_w + '×' + ad.label_h + ' مم · ' + ad.label_cols + ' في الصف · ' + ad.label_copies + ' نسخة', 'ok');
+};
+ACT.labelSettings = function(){ openLabelPrint([]); };
 ACT.lpPrev = function(d, el){
   var w = n((document.getElementById('lp-w')||{}).value) || 37;
   var hh = n((document.getElementById('lp-h')||{}).value) || 25;
   var mg = n((document.getElementById('lp-margin')||{}).value);
   var ad = labelCfgStore();
   var keepW = ad.label_w, keepH = ad.label_h, keepM = ad.label_margin;
+  var keepBH = ad.label_bc_h, keepBM = ad.label_bc_mod;
   ad.label_w = String(w); ad.label_h = String(hh); ad.label_margin = String(mg);
+  var bch0 = n((document.getElementById('lp-bch')||{}).value);
+  var bm0 = n((document.getElementById('lp-bcmod')||{}).value);
+  if (bch0 > 0) ad.label_bc_h = String(bch0);
+  ad.label_bc_mod = String(bm0 > 0 ? bm0 : 0);
   var box = document.getElementById('lp-prev');
   var first = (T('item') || [])[0];
   if (box && first) box.innerHTML = labelHTML(first);
   var note = document.getElementById('lp-note');
-  if (note) note.textContent = w + '×' + hh + ' مم · هامش ' + mg + ' مم · ' + (parseInt((document.getElementById('lp-copies')||{}).value, 10) || 1) + ' نسخة';
+  var gp = n((document.getElementById('lp-gap')||{}).value);
+  var cl = Math.max(1, parseInt((document.getElementById('lp-cols')||{}).value, 10) || 1);
+  var bmNote = bm0 > 0 ? bm0 + ' مم' : 'تلقائي';
+  if (note) note.textContent = w + '×' + hh + ' مم · هامش ' + mg + ' مم · مسافة ' + gp + ' مم · ' + cl + ' في الصف · ' +
+    (parseInt((document.getElementById('lp-copies')||{}).value, 10) || 1) + ' نسخة · باركود ' + (bch0 > 0 ? bch0 : 8.5) + ' مم · موديول ' + bmNote;
   ad.label_w = keepW; ad.label_h = keepH; ad.label_margin = keepM;
+  ad.label_bc_h = keepBH; ad.label_bc_mod = keepBM;
+  clearTimeout(window.__lpT);
+  window.__lpT = setTimeout(function(){
+    if (!document.getElementById('lp-w')) return;
+    if (lpPersist() && S.ui && S.ui.label) S.ui.label = null;
+  }, 400);
 };
 ACT.labelPrintGo = function(d){
   var ids = String(d.ids || '').split(',').filter(Boolean);
@@ -11880,20 +12015,21 @@ ACT.labelPrintGo = function(d){
   var hh = n((document.getElementById('lp-h')||{}).value) || 25;
   var mg = n((document.getElementById('lp-margin')||{}).value);
   var copies = Math.max(1, parseInt((document.getElementById('lp-copies')||{}).value, 10) || 1);
-  var printer = String((document.getElementById('lp-printer')||{}).value || '');
-  if (!printer) return toast('اختار الطابعة الأول', 'warn');
   if (!(w >= 10 && w <= 200) || !(hh >= 10 && hh <= 200)) return toast('مقاس الملصق من 10 لـ200 مم', 'bad');
   if (copies < 1 || copies > 500) return toast('عدد النسخ من 1 لـ500', 'bad');
-  if (typeof printerOffline === 'function' && printerOffline(printer)){
-    if (!window.confirm('الطابعة «' + printer + '» غير موصولة على الجهاز.\nهيظهرلك اختيار الطابعة في نافذة ويندوز — تكمل؟')) return;
-  }
   var ad = labelCfgStore();
   ad.label_w = String(w); ad.label_h = String(hh); ad.label_margin = String(mg);
+  ad.label_gap = String(n((document.getElementById('lp-gap')||{}).value));
+  ad.label_cols = String(Math.max(1, parseInt((document.getElementById('lp-cols')||{}).value, 10) || 1));
+  var bch1 = n((document.getElementById('lp-bch')||{}).value);
+  var bm1 = n((document.getElementById('lp-bcmod')||{}).value);
+  ad.label_bc_h = String(bch1 > 0 ? bch1 : 8.5);
+  ad.label_bc_mod = String(bm1 > 0 ? bm1 : 0);
   ad.label_copies = String(copies);
-  if (printer) ad.pr_label = printer;
   save();
   closeModal();
-  printLabels(ids, copies, printer);
+  /* الملصقات دايمًا بنافذة تعريف الطابعة — البرنامج مبيختارش طابعة */
+  printLabels(ids, copies, '');
 };
 function printLabels(ids, copies, printer){
   var items = T('item').filter(function(it){ return ids.map(String).indexOf(String(it.id)) >= 0; });
@@ -11905,11 +12041,12 @@ function printLabels(ids, copies, printer){
   }
   var n0 = Math.max(1, parseInt(copies, 10) || 1);
   var out = [];
+  /* كل الملصقات جوه مستند واحد — جوب طباعة واحد بس مهما كان عدد النسخ */
   items.forEach(function(it){ for (var i = 0; i < n0; i++) out.push(labelHTML(it)); });
   var doc = labelDocHTML(out);
   var h = (typeof printHost === 'function') ? printHost() : null;
   if (h && h.PrintPage){
-    printDoc(doc, 'label', { printer: printer || '', copies: n0 });
+    printDoc(doc, 'label', { printer: printer || '', copies: 1 });
     return;
   }
   /* مفيش هوست: رسالة واضحة + معاينة المتصفح */
