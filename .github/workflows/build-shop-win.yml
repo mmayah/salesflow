@@ -76,6 +76,28 @@ jobs:
               [ClassInterface(ClassInterfaceType.AutoDual)]
               public class HostBridge
               {
+                  public string ListPrinters()
+                  {
+                      try
+                      {
+                          var names = new List<string>();
+                          foreach (string p in System.Drawing.Printing.PrinterSettings.InstalledPrinters) names.Add(p);
+                          return "[" + string.Join(",", names.ConvertAll(x => "\"" + Program.JsSafe(x) + "\"").ToArray()) + "]";
+                      }
+                      catch { return "[]"; }
+                  }
+
+                  public string PrintPage(string mode, string printer, int copies)
+                  {
+                      try
+                      {
+                          var f = Program.MainFormRef as MainForm;
+                          if (f == null) return "{\"ok\":false,\"why\":\"no-form\"}";
+                          return f.DoPrint(mode, printer, copies);
+                      }
+                      catch (Exception ex) { return "{\"ok\":false,\"why\":\"" + Program.JsSafe(ex.Message) + "\"}"; }
+                  }
+
                   public string GetVersion()
                   {
                       return Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
@@ -477,6 +499,35 @@ jobs:
                               loaded = true;
                               if (health != null) health.Stop();
                           }
+                      }
+                      catch { }
+                  }
+
+                  public string DoPrint(string mode, string printer, int copies)
+                  {
+                      try
+                      {
+                          if (web == null || web.CoreWebView2 == null) return "{\"ok\":false,\"why\":\"no-webview\"}";
+                          if (mode == "dialog")
+                          {
+                              try { web.CoreWebView2.ShowPrintUI(CoreWebView2PrintDialogKind.Browser); return "{\"ok\":true}"; }
+                              catch (Exception ex) { return "{\"ok\":false,\"why\":\"" + Program.JsSafe(ex.Message) + "\"}"; }
+                          }
+                          SilentPrint(printer, copies);
+                          return "{\"ok\":true,\"mode\":\"silent\"}";
+                      }
+                      catch (Exception ex) { return "{\"ok\":false,\"why\":\"" + Program.JsSafe(ex.Message) + "\"}"; }
+                  }
+
+                  private async void SilentPrint(string printer, int copies)
+                  {
+                      try
+                      {
+                          var s = web.CoreWebView2.Environment.CreatePrintSettings();
+                          s.ShouldPrintBackgrounds = true;
+                          if (!string.IsNullOrEmpty(printer)) s.PrinterName = printer;
+                          s.NumberOfCopies = copies > 0 ? copies : 1;
+                          await web.CoreWebView2.PrintAsync(s);
                       }
                       catch { }
                   }
