@@ -1062,7 +1062,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.43';
+var VERSION = '2.1.44';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -3266,7 +3266,12 @@ function printDoc(html, kind, opts){
           setTimeout(function(){ var x = document.getElementById('print-ov'); if (x) x.parentNode.removeChild(x); }, kind === 'label' ? 2500 : 4000);
         } else {
           var x2 = document.getElementById('print-ov'); if (x2) x2.parentNode.removeChild(x2);
-          if (res && res.why) { try { toast('الطباعة من ويندوز ما نجحتش: ' + res.why + ' — جرّب من المتصفح', 'warn'); } catch(e){} }
+          /* فشل الهوست: نعرض رد الهوست الخام على الشاشة — مفيش فشل صامت */
+          var raw = String(raw || '');
+          try {
+            toast('نافذة الطباعة ما فتحتش: ' + ((res && res.why) ? res.why : (raw || 'رد فاضي من ويندوز')) +
+              '<br><span style="font-size:11px;opacity:.85" dir="ltr">' + esc(raw.slice(0, 300)) + '</span>', 'bad');
+          } catch(e){}
         }
       });
       /* المسار اتسجل عند الهوست — ما نروحش للمتصفح أبدًا (hostCall غير متزامن) */
