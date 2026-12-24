@@ -1012,15 +1012,15 @@ body.pos-open #app>#main{flex:1 1 auto;min-height:0}
 .ptile.tap{background:#e0f2fe;border-color:#0284c7;box-shadow:0 0 0 2px #bae6fd inset}
 
 /* شاشة قصيرة (zoom عالي أو ارتفاع صغير):
-   العمود بيسكرول جوّاه، والفوتر (إتمام + تعليق/تسعير/حذف) ثابت في الشاشة،
-   ومساحة محجوزة تحته (padding) عشان آخر سطر في الفاتورة ما يتغطاش. */
+   عمودين زي العادي (الأصناف | الفاتورة) عشان الفاتورة تفضل مقروءة،
+   والفوتر (إتمام + تعليق/تسعير/حذف) ثابت في الشاشة مع مساحة محجوزة تحته. */
 body.pos-tiny #main{overflow:auto !important;max-height:none !important;
-  padding-bottom:calc(var(--dev-h, 34px) + 116px) !important}
+  padding-bottom:calc(var(--dev-h, 34px) + 112px) !important}
 body.pos-tiny .awg.pos2{height:auto;min-height:0;overflow:visible}
-body.pos-tiny .pos-grid{display:block}
-body.pos-tiny .pos-products{max-height:30vh;overflow:auto;margin-bottom:6px}
+body.pos-tiny .pos-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,44%);gap:6px;align-items:start}
+body.pos-tiny .pos-products{max-height:none;overflow:auto;margin:0}
 body.pos-tiny .pos-cart{overflow:visible;min-height:0}
-body.pos-tiny .pos-cart .awg-scroll{max-height:26vh;min-height:76px;overflow:auto}
+body.pos-tiny .pos-cart .awg-scroll{max-height:22vh;min-height:56px;overflow:auto}
 body.pos-tiny .pos-cart #awg-tot{padding:2px 6px}
 body.pos-tiny .awg-finbar{position:fixed;bottom:calc(var(--dev-h, 34px) + 48px);left:10px;right:10px;
   background:#fff;z-index:70;padding:4px 8px;border:1px solid #e2e8f0;border-radius:10px 10px 0 0;
