@@ -878,7 +878,7 @@ body.profit-open .awg{padding-inline-end:246px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.17';
+var VERSION = '2.1.18';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -952,9 +952,15 @@ function parseDateText(v){
   return '';
 }
 function dateInputHTML(iso, act, attrs){
-  return '<span class="date-wrap"><input class="inp date-inp" type="text" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="يوم/شهر/سنة" value="' +
+  return '<span class="date-wrap"><input class="inp date-inp" type="text" inputmode="text" dir="ltr" autocomplete="off" placeholder="يوم/شهر/سنة" data-date="1" value="' +
     esc(fmtDate(iso)) + '" data-act="' + act + '"' + (attrs || '') + '>' +
     '<button type="button" class="date-cal" data-act="datePick" title="اختيار من التقويم" aria-label="اختيار من التقويم">' + icon('calendar', 15) + '</button></span>';
+}
+/* نفس خانة التاريخ بس تعرض النص المكتوب (أثناء الكتابة) بدل القيمة المنسّقة */
+function dateInputHTMLText(iso, act, text, attrs){
+  var h = dateInputHTML(iso, act, attrs);
+  if (text != null && String(text) !== '') h = h.replace('value="' + esc(fmtDate(iso)) + '"', 'value="' + esc(text) + '"');
+  return h;
 }
 function fmtDateTime(v){
   if (!v) return '';
@@ -3023,6 +3029,9 @@ function bindEvents(){
   /* تنظيف خانات الأرقام والتليفون أثناء الكتابة واللصق */
   function cleanField(el){
     if (!el || (el.tagName || '').toUpperCase() !== 'INPUT') return;
+    /* خانات التاريخ: ليها قناع خاص (يوم/شهر/سنة) — ما نمسحش الشرطات */
+    if (el.classList && el.classList.contains('date-inp')) return;
+    if (el.getAttribute && el.getAttribute('data-date') === '1') return;
     var mode = el.getAttribute('inputmode') || (el.type === 'number' ? 'decimal' : '');
     var v = el.value, nv = v;
     if (mode === 'tel') nv = telClean(v);
@@ -3034,10 +3043,26 @@ function bindEvents(){
       try { el.setSelectionRange(Math.min(pos, nv.length), Math.min(pos, nv.length)); } catch (err) {}
     }
   }
+  /* قناع خانات التاريخ: أرقام بس + الشرطات بتتضاف تلقائيًا (يوم/شهر/سنة) */
+  document.addEventListener('input', function(e){
+    var el = e.target;
+    if (!el || !el.classList || !el.classList.contains('date-inp')) return;
+    var digits = String(el.value || '').replace(/[^0-9]/g, '').slice(0, 8);
+    var out = digits;
+    if (digits.length > 4) out = digits.slice(0,2) + '/' + digits.slice(2,4) + '/' + digits.slice(4);
+    else if (digits.length > 2) out = digits.slice(0,2) + '/' + digits.slice(2);
+    if (out !== el.value){
+      el.value = out;
+      try { el.setSelectionRange(out.length, out.length); } catch(err){}
+    }
+    var act = el.getAttribute('data-act');
+    if (act && ACT[act]) ACT[act](el.dataset || {}, el);
+  }, true);
   /* الكمية عدد صحيح: الفاصلة ممنوعة في الخانات الرقمية الصحيحة */
   document.addEventListener('keydown', function(e){
     var el = e.target;
     if (!el || (el.tagName || '').toUpperCase() !== 'INPUT') return;
+    if (el.classList && el.classList.contains('date-inp')) return;
     if (el.getAttribute('inputmode') !== 'numeric') return;
     if (e.key === '.' || e.key === ','){
       e.preventDefault();
@@ -3180,6 +3205,10 @@ ACT.calToday = function(){
 ACT.calDay = function(d){
   if (CAL.el && d && d.iso){
     CAL.el.value = fmtDate(d.iso);
+    /* التاريخ اتحدد من التقويم: امسح النص المكتوب يدويًا عشان المعروض يبقى القيمة الرسمية */
+    if (S.ui){ S.ui.invFromText = ''; S.ui.invToText = ''; }
+    var act = CAL.el.getAttribute('data-act');
+    if (act && ACT[act]) ACT[act](CAL.el.dataset || {}, CAL.el);
     try { CAL.el.dispatchEvent(new Event('change', { bubbles: true })); } catch(e){}
   }
   closeModal();
@@ -3573,9 +3602,9 @@ SCREENS.invoices = function(){
   });
   var h = pageHead('الفواتير', filtered.length + ' فاتورة', '<button class="btn primary sm" data-act="go" data-route="pos">＋ فاتورة</button>');
   h += '<div class="card tight"><div class="grid3">' +
-    '<div class="field" style="margin:0"><label>من تاريخ</label>' + dateInputHTML(from, 'invFromChange') + 
+    '<div class="field" style="margin:0"><label>من تاريخ</label>' + dateInputHTMLText(from, 'invFromChange', S.ui.invFromText) + 
       (from ? '<div class="tsub" style="margin-top:3px">' + fmtDate(from) + '</div>' : '') + '</div>' +
-    '<div class="field" style="margin:0"><label>إلى تاريخ</label>' + dateInputHTML(to, 'invToChange') + 
+    '<div class="field" style="margin:0"><label>إلى تاريخ</label>' + dateInputHTMLText(to, 'invToChange', S.ui.invToText) + 
       (to ? '<div class="tsub" style="margin-top:3px">' + fmtDate(to) + '</div>' : '') + '</div>' +
     '<div class="field" style="margin:0"><label>بحث</label><input class="inp" placeholder="رقم الفاتورة أو صنف" value="' + esc(q) + '" data-act="invQ"></div>' +
   '</div></div>';
@@ -3604,8 +3633,15 @@ SCREENS.invoices = function(){
   return h;
 };
 ACT.openInv = function(d){ go('invoice', {inv: d.inv}); };
-ACT.invFromChange = function(d, el){ var v = parseDateText(el.value); if (v) S.ui.invFrom = v; S.ui.invLimit = 60; render(); };
-ACT.invToChange = function(d, el){ var v = parseDateText(el.value); if (v) S.ui.invTo = v; S.ui.invLimit = 60; render(); };
+function invDateTyping(el, keyIso, keyText){
+  S.ui[keyText] = el.value;
+  var v = parseDateText(el.value);
+  if (v){ S.ui[keyIso] = v; S.ui.invLimit = 60; }
+  clearTimeout(S.ui.invDateT);
+  S.ui.invDateT = setTimeout(function(){ render(); }, 250);
+}
+ACT.invFromChange = function(d, el){ invDateTyping(el, 'invFrom', 'invFromText'); };
+ACT.invToChange = function(d, el){ invDateTyping(el, 'invTo', 'invToText'); };
 ACT.invQ = function(d, el){ S.ui.invQ = el.value; S.ui.invLimit = 60; clearTimeout(S.ui.invT); S.ui.invT = setTimeout(render, 250); };
 ACT.invMore = function(){ S.ui.invLimit = (S.ui.invLimit || 60) + 100; render(); };
 
