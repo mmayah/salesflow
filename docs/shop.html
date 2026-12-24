@@ -878,7 +878,7 @@ body.profit-open .awg{padding-inline-end:246px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.16';
+var VERSION = '2.1.17';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -2718,6 +2718,30 @@ function hostCall(fn, args, cb){
   if (out && typeof out.then === 'function'){ out.then(function(v){ cb(v); }).catch(function(){ cb(null); }); }
   else cb(out);
 }
+/* اختيار ملف: الهوست أولًا (ويندوز) وإلا حقل المتصفح */
+function pickFileSmart(filter, accept, cb){
+  var h = printHost();
+  if (h && h.PickFile && h.ReadFileBase64){
+    hostCall(h.PickFile, [filter], function(path){
+      if (!path){ cb(null, ''); return; }
+      hostCall(h.ReadFileBase64, [path], function(b64){
+        if (!b64){ try { toast('تعذّر قراءة الملف', 'bad'); } catch(e){} cb(null, ''); return; }
+        var bin = atob(b64), len = bin.length, bytes = new Uint8Array(len);
+        for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+        var name = String(path).split(/[\\/]/).pop();
+        var mime = /\.png$/i.test(name) ? 'image/png' : /\.jpe?g$/i.test(name) ? 'image/jpeg'
+                 : /\.json$/i.test(name) ? 'application/json'
+                 : /\.xlsx$/i.test(name) ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : '';
+        cb(new File([bytes], name, { type: mime }), name);
+      });
+    });
+    return;
+  }
+  var inp = document.createElement('input');
+  inp.type = 'file'; if (accept) inp.accept = accept;
+  inp.onchange = function(){ var f = inp.files && inp.files[0]; cb(f || null, f ? f.name : ''); };
+  inp.click();
+}
 function printCfg(){
   var a = (typeof appData === 'function' ? appData() : {});
   return { receipt: String(a.pr_receipt || ''), label: String(a.pr_label || '') };
@@ -3835,10 +3859,14 @@ ACT.itemSave = function(d){
   };
   if (d && d.id){
     var it = findItem(d.id);
+    var before = it ? { name: it.name, code: it.code, price: it.itemSellPrice, count: it.count, cost: it.itemCost } : {};
     for (var k in obj) it[k] = obj[k];
+    try { auditAdd('تعديل صنف', 'item', obj.code, before.name + ' · ' + fmt(before.price) + ' · ' + before.count,
+      obj.name + ' · ' + fmt(obj.itemSellPrice) + ' · ' + obj.count, ''); } catch(e){}
   } else {
     obj.id = uid('item');
     T('item').push(row('item', obj));
+    try { auditAdd('إضافة صنف', 'item', obj.code, '', obj.name + ' · ' + fmt(obj.itemSellPrice) + ' · ' + obj.count, ''); } catch(e){}
   }
   save(); closeModal(); S.ui.itemsTab = 'list';
   /* نعرض الصنف الجديد فورًا في قائمة الأصناف بالبحث بكوده */
@@ -3850,7 +3878,9 @@ ACT.itemSave = function(d){
 ACT.itemDel = function(d){
   confirmBox('حذف صنف', 'يُحذف الصنف من القائمة. هل أنت متأكد؟', 'حذف', function(){
     var db = cur();
+    var gone = findItem(d.id);
     db.tables.item = T('item').filter(function(r){ return String(r.id) !== String(d.id); });
+    try { auditAdd('حذف صنف', 'item', gone ? gone.code : d.id, gone ? gone.name : '', 'محذوف', ''); } catch(e){}
     save(); closeModal();
     if (typeof refreshItems === 'function') refreshItems(); else render();
     toast('تم الحذف', 'ok');
@@ -4483,10 +4513,22 @@ SCREENS.settings = function(){
 
 /* لوجو المحل: صورة → data URI في قاعدة البيانات */
 ACT.shopLogoPick = function(){
-  var f = document.getElementById('shoplogo-file');
-  if (!f) return;
-  f.value = '';
-  f.click();
+  var hid = document.getElementById('shoplogo-file');
+  var useHost = (typeof printHost === 'function' && printHost() && printHost().PickFile);
+  if (hid && useHost) hid.style.display = 'none';
+  if (!useHost){
+    if (!hid) return;
+    hid.value = ''; hid.click();
+    return;
+  }
+  pickFileSmart('صور|*.png;*.jpg;*.jpeg|كل الملفات|*.*', 'image/png,image/jpeg', function(f){
+    if (!f) return;
+    if (!/\.(png|jpe?g)$/i.test(f.name)) return toast('اختار صورة PNG أو JPG', 'bad');
+    if (f.size > 2 * 1048576) return toast('الصورة أكبر من 2 ميجا', 'bad');
+    var fr = new FileReader();
+    fr.onload = function(){ shopLogoSave(String(fr.result)); };
+    fr.readAsDataURL(f);
+  });
 };
 /* تحويل اللوجو لأبيض/أسود نقي بعتبة (للطابعة الحرارية) */
 function makeBwLogo(dataUri, cb){
@@ -4525,6 +4567,16 @@ ACT.shopLogoClear = function(){
   info[0].logo_bw = '';
   save(); render(); toast('تم مسح لوجو المحل', 'ok');
 };
+function shopLogoSave(dataUri){
+  var info = T('info');
+  if (!info.length) info.push(row('info', { id: '1' }));
+  info[0].logo = String(dataUri);
+  makeBwLogo(String(dataUri), function(bw){
+    info[0].logo_bw = bw || '';
+    save(); render();
+    toast('تم حفظ لوجو المحل' + (bw ? ' ونسخة الطباعة أبيض/أسود' : ''), 'ok');
+  });
+}
 document.addEventListener('change', function(e){
   var el = e.target;
   if (!el || el.id !== 'shoplogo-file' || !el.files || !el.files[0]) return;
@@ -4532,17 +4584,7 @@ document.addEventListener('change', function(e){
   if (!/^image\/(png|jpeg|jpg)$/i.test(file.type)) return toast('الملف لازم يكون صورة PNG أو JPG', 'bad');
   if (file.size > 2 * 1024 * 1024) return toast('الصورة كبيرة — الحد الأقصى 2 ميجا (حجمها ' + Math.round(file.size / 1024) + ' كيلو)', 'bad');
   var fr = new FileReader();
-  fr.onload = function(){
-    var info = T('info');
-    if (!info.length) info.push(row('info', { id: '1' }));
-    info[0].logo = String(fr.result);
-    /* نسخة أبيض/أسود بعتبة للطابعة الحرارية (تتولد مرة واحدة وقت الرفع) */
-    makeBwLogo(String(fr.result), function(bw){
-      info[0].logo_bw = bw || '';
-      save(); render();
-      toast('تم حفظ لوجو المحل' + (bw ? ' ونسخة الطباعة أبيض/أسود' : ''), 'ok');
-    });
-  };
+  fr.onload = function(){ shopLogoSave(String(fr.result)); };
   fr.readAsDataURL(file);
 });
 
@@ -5067,21 +5109,32 @@ ACT.restoreJson = function(){
     body: '<div class="note info">اختر ملف النسخة الاحتياطية (JSON) الذي نزّلته من البرنامج.</div><input type="file" id="f-json" accept=".json" class="inp" style="padding:8px"><div id="rs-info" style="margin-top:10px"></div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>'
   });
-  document.getElementById('f-json').addEventListener('change', function(e){
+  var __jsonInput = document.getElementById('f-json');
+  if (__jsonInput && typeof printHost === 'function' && printHost() && printHost().PickFile){
+    __jsonInput.style.display = 'none';
+    pickFileSmart('نسخة احتياطية|*.json|كل الملفات|*.*', '.json', function(hf){
+      if (!hf) return;
+      var fr2 = new FileReader();
+      fr2.onload = function(){ __applyJsonRestore(String(fr2.result)); };
+      fr2.readAsText(hf, 'utf-8');
+    });
+  }
+  __jsonInput.addEventListener('change', function(e){
     var f = e.target.files[0]; if (!f) return;
     var fr = new FileReader();
-    fr.onload = function(){
-      try {
-        var obj = JSON.parse(String(fr.result));
-        if (!obj.tables) throw new Error('ملف غير صالح');
-        var id = 'db' + (Object.keys(S.dbs).length + 1) + '_' + String(new Date().getTime()).slice(-4);
-        S.dbs[id] = { id: id, name: obj.name || 'نسخة مستعادة', shop: '', created: nowISO(), demo: false, tables: obj.tables, schemas: obj.schemas || {} };
-        S.cur = id; save(); closeModal(); go('pos'); toast('تم استعادة النسخة', 'ok');
-      } catch(err){ document.getElementById('rs-info').innerHTML = '<div class="note">' + esc(err.message) + '</div>'; }
-    };
+    fr.onload = function(){ __applyJsonRestore(String(fr.result)); };
     fr.readAsText(f, 'utf-8');
   });
 };
+function __applyJsonRestore(text){
+  try {
+    var obj = JSON.parse(text);
+    if (!obj.tables) throw new Error('ملف غير صالح');
+    var id = 'db' + (Object.keys(S.dbs).length + 1) + '_' + String(new Date().getTime()).slice(-4);
+    S.dbs[id] = { id: id, name: obj.name || 'نسخة مستعادة', shop: '', created: nowISO(), demo: false, tables: obj.tables, schemas: obj.schemas || {} };
+    S.cur = id; save(); closeModal(); go('pos'); toast('تم استعادة النسخة', 'ok');
+  } catch(err){ var el = document.getElementById('rs-info'); if (el) el.innerHTML = '<div class="note">' + esc(err.message) + '</div>'; }
+}
 ACT.wipeDemo = function(){
   confirmBox('مسح البيانات التجريبية', 'تُمسح كل الفواتير والأصناف من القاعدة الحالية. هل أنت متأكد؟', 'مسح', function(){
     var d = cur();
@@ -7522,11 +7575,11 @@ ACT.downloadItemTemplate = function(){
   toast('تم تنزيل القالب: ' + name, 'ok');
 };
 ACT.importExcel = function(kind){
-  var inp = document.createElement('input');
-  inp.type = 'file';
-  inp.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-  inp.onchange = function(){
-    var f = inp.files && inp.files[0];
+  pickFileSmart('ملفات إكسل|*.xlsx|كل الملفات|*.*', '.xlsx', function(hf){
+    if (hf) __importXlsxFile(hf);
+  });
+};
+function __importXlsxFile(f){
     if (!f) return;
     var fr = new FileReader();
     fr.onload = function(){
@@ -7586,9 +7639,7 @@ ACT.importExcel = function(kind){
       }).catch(function(e){ toast('تعذّرت قراءة الملف: ' + (e && e.message || e), 'warn'); });
     };
     fr.readAsArrayBuffer(f);
-  };
-  inp.click();
-};
+}
 ACT.awgSearch = function(d, el){ awgState().q = el.value; awgState().limit = 200; var b = document.getElementById('awg-items'); if (b) b.innerHTML = awgItemsHTML(); };
 ACT.awgSearchGo = function(){ var i = document.getElementById('awg-q'); if (i){ awgState().q = i.value; render(); } };
 ACT.awgSort = function(d){ awgState().sort = d.k; awgState().limit = 200; render(); };
