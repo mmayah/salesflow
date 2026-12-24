@@ -1088,7 +1088,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.53';
+var VERSION = '2.1.54';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -7063,18 +7063,24 @@ FORMS.appData = function(f){
   }
   save(); toast('تم حفظ الإعدادات', 'ok');
 };
-/* أول تشغيل: مستخدم مدير افتراضي (admin / admin1234) — يتغيّر من شاشة المستخدمين */
+/* أول تشغيل: مستخدم مدير افتراضي (gama / mm) — بيتغيّر من شاشة المستخدمين */
 function ensureDefaultAdmin(){
   try {
     var sg = T('signup') || [];
     var hasPass = sg.some(function(r){ return String(r.user_password == null ? '' : r.user_password) !== ''; });
     if (hasPass) return false;
-    var rec = sg[0] || row('signup', { id: uid('signup') });
-    if (!sg.length) T('signup').push(rec);
-    rec.user_name = 'admin';               /* اسم المستخدم الافتراضي الثابت */
+    var rec = sg[0];
+    if (!rec){
+      rec = row('signup', { id: uid('signup'), first_name: 'المدير', last_name: '', Phone: '', user_name: 'gama', user_password: '' });
+      sg.push(rec);
+    }
+    /* مفيش أي مستخدم له كلمة سر = أول تشغيل: الحساب الافتراضي اسمه gama */
+    rec.user_name = 'gama';
     rec.first_name = rec.first_name || 'المدير';
     rec.last_name = rec.last_name || '';
-    pwMake('admin1234').then(function(h){
+    rec.active = '1';
+    rec.fail_count = '0'; rec.lock_until = '0';
+    pwMake('mm').then(function(h){
       rec.user_password = h; save();
       /* بعد ما كلمة السر الافتراضية تتجهز، الشاشة تبقى شاشة دخول عادية (مش إعداد أول مرة) */
       try { if (!S.user) render(); } catch(e){}

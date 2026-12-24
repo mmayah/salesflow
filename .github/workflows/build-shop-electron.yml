@@ -40,26 +40,47 @@ jobs:
           ls -l dist
 
       - name: Install, launch, screenshot (proof it works)
+        shell: pwsh
         run: |
-          $setup = Get-Item "desktop-shop/dist/Shop-Setup-$env:VER.exe"
+          $ErrorActionPreference = 'Stop'
+          $ver = "${{ steps.ver.outputs.v }}"
+          $setup = Get-Item "desktop-shop/dist/Shop-Setup-$ver.exe"
           "installer bytes: " + $setup.Length
           Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait
-          Start-Sleep -Seconds 6
+          Start-Sleep -Seconds 8
           $exe = Join-Path $env:LOCALAPPDATA "Programs\Shop\Shop.exe"
           if (-not (Test-Path $exe)) { $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Shop.exe | Select-Object -First 1).FullName }
           "app exe: $exe"
           if (-not $exe) { throw 'Shop.exe not found after install' }
-          Start-Process -FilePath $exe
-          Start-Sleep -Seconds 12
+
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          $g = [System.Drawing.Graphics]::FromImage($bmp)
-          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-          $bmp.Save("$PWD\electron-shot.png")
-          Get-Process Shop -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, MainWindowTitle | Format-Table | Out-String | Write-Host
-        shell: pwsh
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$PWD\$name")
+            "saved $name ($($b.Width)x$($b.Height))"
+          }
+
+          # 1) فتح عادي: لقطة للبرنامج
+          Start-Process -FilePath $exe
+          Start-Sleep -Seconds 18
+          $p = Get-Process Shop -ErrorAction SilentlyContinue
+          if (-not $p) { throw 'Shop process is not running after launch' }
+          "window title: " + (($p | Where-Object { $_.MainWindowTitle } | Select-Object -First 1).MainWindowTitle)
+          Shot "electron-shot.png"
+          $p | Select-Object Id, ProcessName, MainWindowTitle | Format-Table | Out-String | Write-Host
+          Stop-Process -Name Shop -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 4
+
+          # 2) الطباعة: نافذة طباعة النظام لازم تفتح
+          Start-Process -FilePath $exe -ArgumentList "--selftest-print"
+          Start-Sleep -Seconds 20
+          "shop processes during print test: " + ((Get-Process Shop -ErrorAction SilentlyContinue | Measure-Object).Count)
+          Shot "print-shot.png"
+          Stop-Process -Name Shop -Force -ErrorAction SilentlyContinue
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -72,3 +93,4 @@ jobs:
           files: |
             desktop-shop/dist/Shop-Setup-${{ steps.ver.outputs.v }}.exe
             electron-shot.png
+            print-shot.png

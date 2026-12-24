@@ -77,6 +77,20 @@ function createWindow() {
   w.loadURL(ORIGIN + '/shop.html');
 }
 
+
+/* اختبار ذاتي للطباعة: يفتح نافذة بمستند تجريبي ويطلب نافذة طباعة النظام (تستخدمه CI كدليل) */
+async function selfTestPrint() {
+  try {
+    const w = new BrowserWindow({ width: 900, height: 650, title: 'اختبار الطباعة', show: true });
+    const html = '<html dir="rtl"><body style="font-family:Tahoma;padding:24px"><h1>اختبار الطباعة - برنامج المحل</h1><p>فاتورة تجريبية: صنفان × 10 = 20 جنيه</p></body></html>';
+    await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+    await new Promise(r => setTimeout(r, 1200));
+    const printers = await w.webContents.getPrintersAsync();
+    console.log('SELFTEST_PRINTERS=' + printers.map(p => p.name).join('|'));
+    w.webContents.print({ silent: false }, (ok, why) => console.log('SELFTEST_PRINT_CALLBACK ok=' + ok + ' why=' + why));
+  } catch (e) { console.log('SELFTEST_PRINT_ERROR ' + String((e && e.message) || e)); }
+}
+
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 else {
   app.on('second-instance', () => {
@@ -99,6 +113,7 @@ else {
       } catch (e) { return new Response('', { status: 500 }); }
     });
     createWindow();
+    if (process.argv.includes('--selftest-print')) setTimeout(selfTestPrint, 4000);
   });
   app.on('window-all-closed', () => app.quit());
 }
