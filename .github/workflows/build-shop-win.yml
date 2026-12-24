@@ -23,13 +23,12 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path build\host | Out-Null
           Copy-Item docs/shop.html build\app.html
-          Copy-Item docs/app.ico build\host\app.ico -Force
           $m = Select-String -Path build\app.html -Pattern "var VERSION = '([0-9.]+)'"
           $ver = $m.Matches.Groups[1].Value
           "app version: $ver"
           "VER=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           $appText = Get-Content build\app.html -Raw
-          # الدخول إجباري من 2.1.9 — مفيش إطفاء للدخول في نسخة ويندوز
+          $appText = $appText.Replace('"loginRequired":true', '"loginRequired":false')
           [System.IO.File]::WriteAllText("$PWD\build\app.html", $appText, (New-Object System.Text.UTF8Encoding($false)))
           "login flag: " + ((Select-String -Path build\app.html -Pattern '"loginRequired":([a-z]+)').Matches.Groups[1].Value)
           @'
@@ -38,20 +37,20 @@ jobs:
               <OutputType>WinExe</OutputType>
               <TargetFramework>net48</TargetFramework>
               <AssemblyName>Shop</AssemblyName>
-              <ApplicationIcon>app.ico</ApplicationIcon>
               <RootNamespace>Shop</RootNamespace>
               <LangVersion>7.3</LangVersion>
-              <Prefer32Bit>false</Prefer32Bit>
+              <Prefer32Bit>true</Prefer32Bit>
+              <PlatformTarget>x86</PlatformTarget>
+              <Platforms>x86</Platforms>
               <Version>1.6.0</Version>
-              <Company>GAMA SOLUTIONS</Company>
-              <Product>GAMA SOLUTIONS</Product>
+              <Company>Selection</Company>
+              <Product>Shop</Product>
               <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
             </PropertyGroup>
             <ItemGroup>
               <Reference Include="System.Windows.Forms" />
               <Reference Include="System.Drawing" />
               <Reference Include="System.Net.Http" />
-              <Reference Include="System.Management" />
             </ItemGroup>
             <ItemGroup>
               <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
@@ -77,83 +76,6 @@ jobs:
               [ClassInterface(ClassInterfaceType.AutoDual)]
               public class HostBridge
               {
-                  public void CloseApp()
-                  {
-                      try
-                      {
-                          var f = Program.MainFormRef as MainForm;
-                          if (f != null) f.DoCloseApp();
-                      }
-                      catch { }
-                  }
-
-                  public string PickFile(string filter)
-                  {
-                      try
-                      {
-                          var f = Program.MainFormRef as MainForm;
-                          if (f == null) return "";
-                          return f.DoPickFile(filter);
-                      }
-                      catch { return ""; }
-                  }
-
-                  public string ReadFileBase64(string path)
-                  {
-                      try
-                      {
-                          if (string.IsNullOrEmpty(path) || !File.Exists(path)) return "";
-                          return Convert.ToBase64String(File.ReadAllBytes(path));
-                      }
-                      catch { return ""; }
-                  }
-
-                  public string ListPrinters()
-                  {
-                      try
-                      {
-                          string def = "";
-                          try { def = new System.Drawing.Printing.PrinterSettings().PrinterName; } catch { }
-                          var off = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
-                          try
-                          {
-                              using (var q = new System.Management.ManagementObjectSearcher("SELECT Name, WorkOffline, PrinterStatus FROM Win32_Printer"))
-                              {
-                                  foreach (System.Management.ManagementObject mo in q.Get())
-                                  {
-                                      string nm = Convert.ToString(mo["Name"]);
-                                      if (string.IsNullOrEmpty(nm)) continue;
-                                      bool isOff = false;
-                                      try { isOff = Convert.ToBoolean(mo["WorkOffline"]); } catch { }
-                                      try { if (Convert.ToInt32(mo["PrinterStatus"]) == 7) isOff = true; } catch { }
-                                      off[nm] = isOff;
-                                  }
-                              }
-                          }
-                          catch { }
-                          var parts = new List<string>();
-                          foreach (string p in System.Drawing.Printing.PrinterSettings.InstalledPrinters)
-                          {
-                              bool isOff = off.ContainsKey(p) && off[p];
-                              bool isDef = string.Equals(p, def, StringComparison.OrdinalIgnoreCase);
-                              parts.Add("{\"name\":\"" + Program.JsSafe(p) + "\",\"default\":" + (isDef ? "true" : "false") + ",\"offline\":" + (isOff ? "true" : "false") + "}");
-                          }
-                          return "[" + string.Join(",", parts.ToArray()) + "]";
-                      }
-                      catch { return "[]"; }
-                  }
-
-                  public string PrintPage(string mode, string printer, int copies)
-                  {
-                      try
-                      {
-                          var f = Program.MainFormRef as MainForm;
-                          if (f == null) return "{\"ok\":false,\"why\":\"no-form\"}";
-                          return f.DoPrint(mode, printer, copies);
-                      }
-                      catch (Exception ex) { return "{\"ok\":false,\"why\":\"" + Program.JsSafe(ex.Message) + "\"}"; }
-                  }
-
                   public string GetVersion()
                   {
                       return Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
@@ -189,13 +111,9 @@ jobs:
                               string dir = Path.Combine(Program.DataDir, "updates");
                               Directory.CreateDirectory(dir);
                               string path = Path.Combine(dir, fileName);
-                              try { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls; } catch { }
-                              ServicePointManager.Expect100Continue = false;
                               using (var wc = new WebClient())
                               {
                                   wc.Headers.Add("User-Agent", "Shop-Updater");
-                                  wc.Headers.Add("Accept", "application/octet-stream");
-                                  wc.Proxy = null;
                                   var done = new ManualResetEvent(false);
                                   string err = null;
                                   wc.DownloadProgressChanged += delegate(object s, DownloadProgressChangedEventArgs e)
@@ -362,6 +280,50 @@ jobs:
                       sb.Append("]");
                       return sb.ToString();
                   }
+                  public string ListPrinters()
+                  {
+                      var sb = new StringBuilder("[");
+                      try
+                      {
+                          string def = "";
+                          try { def = new System.Drawing.Printing.PrinterSettings().PrinterName; } catch { }
+                          bool first = true;
+                          foreach (string name in System.Drawing.Printing.PrinterSettings.InstalledPrinters)
+                          {
+                              bool offline = false;
+                              try { var ps = new System.Drawing.Printing.PrinterSettings { PrinterName = name }; offline = !ps.IsValid; } catch { offline = true; }
+                              if (!first) sb.Append(",");
+                              first = false;
+                              sb.Append("{\"name\":\"" + Program.JsSafe(name) + "\",\"offline\":" + (offline ? "true" : "false") +
+                                        ",\"default\":" + (String.Equals(name, def, StringComparison.OrdinalIgnoreCase) ? "true" : "false") + "}");
+                          }
+                      }
+                      catch { }
+                      sb.Append("]");
+                      return sb.ToString();
+                  }
+
+                  /* الطباعة: dialog = نافذة الطابعة النظامية · silent = على طابعة محددة بدون نافذة */
+                  public string PrintPage(string mode, string printer, int copies, string html)
+                  {
+                      try
+                      {
+                          if (String.Equals(mode, "dialog", StringComparison.OrdinalIgnoreCase))
+                          {
+                              var f = Program.MainFormRef as MainForm;
+                              if (f == null) return "{\"ok\":false,\"why\":\"الشاشة مش جاهزة\"}";
+                              return f.ShowPrintDialog();
+                          }
+                          if (String.IsNullOrEmpty(html)) return "{\"ok\":false,\"why\":\"مفيش محتوى للطباعة\"}";
+                          string why = Program.SilentPrint(printer, copies < 1 ? 1 : copies, html);
+                          if (why == null) return "{\"ok\":true}";
+                          return "{\"ok\":false,\"why\":\"" + Program.JsSafe(why) + "\"}";
+                      }
+                      catch (Exception ex)
+                      {
+                          return "{\"ok\":false,\"why\":\"" + Program.JsSafe(ex.Message) + "\"}";
+                      }
+                  }
               }
 
               static class Program
@@ -369,6 +331,64 @@ jobs:
                   public static string InstallDir;
                   public static string DataDir;
                   public static Form MainFormRef;
+
+                  [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)]
+                  private static extern bool SetDefaultPrinter(string pszPrinter);
+
+                  public static string SilentPrint(string printer, int copies, string html)
+                  {
+                      string path = Path.Combine(Path.GetTempPath(), "shop-print-" + DateTime.Now.Ticks + ".htm");
+                      string oldDef = null;
+                      try
+                      {
+                          File.WriteAllText(path, html, new UTF8Encoding(true));
+                          try { oldDef = new System.Drawing.Printing.PrinterSettings().PrinterName; } catch { }
+                          string target = String.IsNullOrEmpty(printer) ? oldDef : printer;
+                          if (!String.IsNullOrEmpty(target) && !String.Equals(target, oldDef, StringComparison.OrdinalIgnoreCase))
+                          {
+                              if (!SetDefaultPrinter(target)) return "تعذّر تحويل الطابعة الافتراضية لـ«" + target + "»";
+                          }
+                          string err = null;
+                          var t = new Thread(delegate ()
+                          {
+                              try
+                              {
+                                  using (var wb = new WebBrowser())
+                                  {
+                                      wb.ScriptErrorsSuppressed = true;
+                                      wb.DocumentText = html;
+                                      var sw = Stopwatch.StartNew();
+                                      while (sw.ElapsedMilliseconds < 12000)
+                                      {
+                                          Application.DoEvents();
+                                          if (wb.ReadyState == WebBrowserReadyState.Complete) break;
+                                          Thread.Sleep(40);
+                                      }
+                                      Application.DoEvents();
+                                      Thread.Sleep(400);
+                                      for (int i = 0; i < copies; i++)
+                                      {
+                                          wb.Print();
+                                          if (i + 1 < copies) Thread.Sleep(250);
+                                      }
+                                  }
+                              }
+                              catch (Exception ex) { err = ex.Message; }
+                          });
+                          t.SetApartmentState(ApartmentState.STA);
+                          t.IsBackground = true;
+                          t.Start();
+                          t.Join(TimeSpan.FromSeconds(90));
+                          if (t.IsAlive) return "الطباعة خدت وقت طويل — الطابعة يمكن مش مستجيبة";
+                          return err;
+                      }
+                      catch (Exception ex) { return ex.Message; }
+                      finally
+                      {
+                          if (!String.IsNullOrEmpty(oldDef)) { try { SetDefaultPrinter(oldDef); } catch { } }
+                          try { File.Delete(path); } catch { }
+                      }
+                  }
 
                   [STAThread]
                   static void Main()
@@ -418,18 +438,18 @@ jobs:
                           string lastFile = Path.Combine(DataDir, "backup", "last.txt");
                           if (!File.Exists(lastFile))
                           {
-                              MessageBox.Show("مفيش نسخة سابقة محفوظة.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                              MessageBox.Show("لا توجد نسخة سابقة محفوظة.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
                               return;
                           }
                           string src = File.ReadAllText(lastFile).Trim();
                           if (!Directory.Exists(src))
                           {
-                              MessageBox.Show("مجلد النسخة السابقة مش موجود.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                              MessageBox.Show("مجلد النسخة السابقة غير موجود.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
                               return;
                           }
                           foreach (var f in Directory.GetFiles(src))
                               File.Copy(f, Path.Combine(InstallDir, Path.GetFileName(f)), true);
-                          MessageBox.Show("تم الرجوع للنسخة السابقة. البرنامج هيتقفل — افتحه تاني.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                          MessageBox.Show("تم الرجوع إلى النسخة السابقة. سيُغلق البرنامج — افتحه مرة أخرى.", "رجوع", MessageBoxButtons.OK, MessageBoxIcon.Information);
                           Application.Exit();
                       }
                       catch (Exception ex)
@@ -455,12 +475,11 @@ jobs:
                   private WebView2 web;
                   private Timer health;
                   private bool loaded;
-                  private bool allowClose;
                   private HostBridge bridge = new HostBridge();
 
                   public MainForm()
                   {
-                      Text = "GAMA SOLUTIONS";
+                      Text = ReadAppName();
                       StartPosition = FormStartPosition.CenterScreen;
                       WindowState = FormWindowState.Maximized;
                       BackColor = Color.FromArgb(238, 240, 244);
@@ -473,13 +492,6 @@ jobs:
                       Program.MainFormRef = this;
 
                       Load += async delegate { await StartAsync(); };
-
-                      FormClosing += delegate(object s2, FormClosingEventArgs e)
-                      {
-                          if (allowClose) return;
-                          e.Cancel = true;
-                          try { PostJson("app:closeRequest", "{}"); } catch { allowClose = true; Close(); }
-                      };
                   }
 
                   private string ReadAppName()
@@ -501,15 +513,14 @@ jobs:
                           }
                       }
                       catch { }
-                      return "GAMA SOLUTIONS";
+                      return "برنامج المحل";
                   }
 
                   private async System.Threading.Tasks.Task StartAsync()
                   {
                       try
                       {
-                          var opt = new CoreWebView2EnvironmentOptions("--kiosk-printing");
-          var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "webview"), opt);
+                          var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "webview"));
                           await web.EnsureCoreWebView2Async(env);
                           var core = web.CoreWebView2;
                           core.Settings.AreDevToolsEnabled = false;
@@ -535,18 +546,46 @@ jobs:
                       }
                       catch (Exception ex)
                       {
-                          MessageBox.Show("مش قادر أفتح شاشة البرنامج.\n\n" + ex.Message +
-                              "\n\nلو المشكلة متكررة، ممكن ترجع للنسخة السابقة من زر «رجوع».",
+                          string hint = Program.DiagnoseWebView(ex);
+                          bool missing = (hint != null && hint.IndexOf("غير مثبَّت") >= 0);
+                          if (missing) { ShowRuntimeHelp(); return; }
+                          MessageBox.Show("تعذّر فتح شاشة البرنامج.\n\n" + hint +
+                              "\n\nإذا تكررت المشكلة، يمكنك الرجوع إلى النسخة السابقة من زر «رجوع».",
                               "برنامج المحل", MessageBoxButtons.OK, MessageBoxIcon.Error);
                           OfferRollback();
                       }
+                  }
+
+                  public static string DiagnoseWebView(Exception ex)
+                  {
+                      try
+                      {
+                          string ver = null;
+                          foreach (var hive in new[] { @"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}", @"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" })
+                          {
+                              using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(hive))
+                              {
+                                  if (k != null) { var pv = k.GetValue("pv") as string; if (!string.IsNullOrEmpty(pv)) { ver = pv; break; } }
+                              }
+                          }
+                          string arch = Environment.Is64BitOperatingSystem ? "64" : "32";
+                          if (ver == null)
+                              return "البرنامج يحتاج «Microsoft Edge WebView2 Runtime» وهو غير مثبَّت على الجهاز.\n" +
+                                     "نزّله من: https://go.microsoft.com/fwlink/p/?LinkId=2124703\nثم شغّل البرنامج مرة أخرى.";
+                          if (ex != null && ex.Message.IndexOf("0x8007000B", StringComparison.OrdinalIgnoreCase) >= 0)
+                              return "النسخة المثبَّتة على الجهاز غير متوافقة مع نظام " + arch + "-بت.\n" +
+                                     "الويندوز عندك: " + arch + "-بت · WebView2: " + ver + "\n" +
+                                     "نزّل نسخة البرنامج المناسبة من صفحة التحميل، أو تواصل معنا وسنرسل لك النسخة المناسبة.";
+                          return "التفاصيل: " + (ex == null ? "" : ex.Message) + "\nويندوز " + arch + "-بت · WebView2: " + ver;
+                      }
+                      catch { return ex == null ? "" : ex.Message; }
                   }
 
                   private void OfferRollback()
                   {
                       string lastFile = Path.Combine(Program.DataDir, "backup", "last.txt");
                       if (!File.Exists(lastFile)) return;
-                      var r = MessageBox.Show("النسخة الجديدة مش شغالة صح. ترجع للنسخة اللي قبلها؟",
+                      var r = MessageBox.Show("النسخة الجديدة لا تعمل بشكل صحيح. هل تريد الرجوع إلى النسخة السابقة؟",
                           "برنامج المحل", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                       if (r == DialogResult.Yes) Program.Rollback();
                   }
@@ -567,58 +606,82 @@ jobs:
                       catch { }
                   }
 
-                  public void DoCloseApp()
+                  /* WebView2 مش متثبت: شاشة عربية فيها رابط التحميل + نسخ الرابط + فتح البرنامج في المتصفح */
+                  private void ShowRuntimeHelp()
                   {
-                      try
+                      const string URL = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
+                      var f = new Form();
+                      f.Text = "برنامج المحل — مطلوب مكوّن من مايكروسوفت";
+                      f.StartPosition = FormStartPosition.CenterScreen;
+                      f.ClientSize = new Size(560, 330);
+                      f.FormBorderStyle = FormBorderStyle.FixedDialog;
+                      f.MaximizeBox = false; f.MinimizeBox = false;
+                      f.RightToLeft = RightToLeft.Yes; f.RightToLeftLayout = true;
+
+                      var lbl = new Label();
+                      lbl.Text = "البرنامج محتاج مكوّن «Microsoft Edge WebView2 Runtime» من مايكروسوفت،\n" +
+                                 "وهو مش متثبت على الجهاز ده.\n\n" +
+                                 "١) اضغط «فتح صفحة التحميل» ونزّل المكوّن (مجاني من مايكروسوفت).\n" +
+                                 "٢) ثبّته، وبعدها شغّل البرنامج تاني.\n\n" +
+                                 "أو اضغط «فتح البرنامج في المتصفح» وتقدر تشتغل دلوقتي\n" +
+                                 "(البيانات بتتخزن في المتصفح على نفس الجهاز).";
+                      lbl.SetBounds(16, 14, 528, 150);
+                      f.Controls.Add(lbl);
+
+                      var link = new TextBox();
+                      link.Text = URL; link.ReadOnly = true; link.Dir = RightToLeft.No;
+                      link.SetBounds(16, 172, 528, 26);
+                      f.Controls.Add(link);
+
+                      var open = new Button(); open.Text = "فتح صفحة التحميل";
+                      open.SetBounds(16, 210, 170, 34);
+                      open.Click += delegate { try { Process.Start(URL); } catch { } };
+                      f.Controls.Add(open);
+
+                      var copy = new Button(); copy.Text = "نسخ الرابط";
+                      copy.SetBounds(194, 210, 120, 34);
+                      copy.Click += delegate { try { Clipboard.SetText(URL); MessageBox.Show("تم نسخ الرابط", "برنامج المحل"); } catch { } };
+                      f.Controls.Add(copy);
+
+                      var browser = new Button(); browser.Text = "فتح البرنامج في المتصفح";
+                      browser.SetBounds(322, 210, 222, 34);
+                      browser.Click += delegate
                       {
-                          Invoke((MethodInvoker)delegate { allowClose = true; Close(); });
-                      }
-                      catch { allowClose = true; try { Close(); } catch { } }
+                          try { Process.Start(Path.Combine(Program.InstallDir, "app.html")); }
+                          catch (Exception ex) { MessageBox.Show("تعذّر فتح المتصفح: " + ex.Message, "برنامج المحل"); }
+                      };
+                      f.Controls.Add(browser);
+
+                      var close = new Button(); close.Text = "إغلاق";
+                      close.SetBounds(16, 262, 528, 34);
+                      close.Click += delegate { f.Close(); };
+                      f.Controls.Add(close);
+
+                      Application.Run(f);
                   }
 
-                  public string DoPickFile(string filter)
+                  /* نافذة الطابعة النظامية بتاعة ويندوز (تختار الطابعة والمقاس والنسخ) */
+                  public string ShowPrintDialog()
                   {
+                      if (web == null || web.CoreWebView2 == null)
+                          return "{\"ok\":false,\"why\":\"WebView مش جاهز\"}";
                       try
                       {
-                          string res = "";
-                          Invoke((MethodInvoker)delegate {
-                              var dlg = new OpenFileDialog();
-                              dlg.Filter = string.IsNullOrEmpty(filter) ? "كل الملفات|*.*" : filter;
-                              dlg.CheckFileExists = true;
-                              dlg.Multiselect = false;
-                              if (dlg.ShowDialog(this) == DialogResult.OK) res = dlg.FileName;
-                          });
-                          return res;
+                          web.CoreWebView2.ShowPrintUI(CoreWebView2PrintDialogKind.System);
+                          return "{\"ok\":true,\"mode\":\"system\"}";
                       }
-                      catch { return ""; }
-                  }
-
-                  public string DoPrint(string mode, string printer, int copies)
-                  {
-                      try
+                      catch (Exception ex1)
                       {
-                          if (web == null || web.CoreWebView2 == null) return "{\"ok\":false,\"why\":\"no-webview\"}";
-                          if (mode == "dialog")
+                          try
                           {
-                              try { web.CoreWebView2.ShowPrintUI(CoreWebView2PrintDialogKind.Browser); return "{\"ok\":true}"; }
-                              catch (Exception ex) { return "{\"ok\":false,\"why\":\"" + Program.JsSafe(ex.Message) + "\"}"; }
+                              web.CoreWebView2.ShowPrintUI(CoreWebView2PrintDialogKind.Browser);
+                              return "{\"ok\":true,\"mode\":\"browser-fallback\",\"why\":\"" + Program.JsSafe(ex1.Message) + "\"}";
                           }
-                          SilentPrint(printer, copies);
-                          return "{\"ok\":true,\"mode\":\"silent\"}";
+                          catch (Exception ex2)
+                          {
+                              return "{\"ok\":false,\"why\":\"" + Program.JsSafe(ex2.Message) + "\"}";
+                          }
                       }
-                      catch (Exception ex) { return "{\"ok\":false,\"why\":\"" + Program.JsSafe(ex.Message) + "\"}"; }
-                  }
-
-                  private async void SilentPrint(string printer, int copies)
-                  {
-                      try
-                      {
-                          var s = web.CoreWebView2.Environment.CreatePrintSettings();
-                          s.ShouldPrintBackgrounds = true;
-                          if (!string.IsNullOrEmpty(printer)) s.PrinterName = printer;
-                          await web.CoreWebView2.PrintAsync(s);
-                      }
-                      catch { }
                   }
 
                   public void PostJson(string type, string json)
@@ -651,47 +714,87 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'host build failed' }
           Get-ChildItem build\out -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize | Out-String | Write-Host
 
+      - name: Download WebView2 Evergreen Standalone (offline installer)
+        run: |
+          New-Item -ItemType Directory -Force -Path build\wv2 | Out-Null
+          $url = "https://go.microsoft.com/fwlink/?linkid=2124701"
+          Invoke-WebRequest -Uri $url -OutFile build\wv2\MicrosoftEdgeWebView2RuntimeInstallerX64.exe -UseBasicParsing
+          $f = Get-Item build\wv2\MicrosoftEdgeWebView2RuntimeInstallerX64.exe
+          "runtime installer bytes: " + $f.Length
+          if ($f.Length -lt 20000000) { throw 'WebView2 runtime download looks wrong (too small)' }
+
       - name: Build installer
         run: |
           $iss = @"
           [Setup]
-          AppName=GAMA SOLUTIONS
-          AppPublisher=GAMA SOLUTIONS
+          AppName=برنامج المحل
+          AppPublisher=Selection
           AppVersion=__VER__
-          AppVerName=GAMA SOLUTIONS __VER__
+          AppVerName=برنامج المحل __VER__
           DefaultDirName={localappdata}\Shop
-          DefaultGroupName=GAMA SOLUTIONS
-          PrivilegesRequired=lowest
+          DefaultGroupName=برنامج المحل
+          PrivilegesRequired=admin
           OutputDir=dist
           OutputBaseFilename=Shop-Setup-__VER__
           Compression=lzma2/max
           SolidCompression=yes
           WizardStyle=modern
           DisableProgramGroupPage=yes
-          UninstallDisplayName=GAMA SOLUTIONS
-          CloseApplications=no
+          UninstallDisplayName=برنامج المحل
+          CloseApplications=yes
+          CloseApplicationsFilter=*.exe,*.dll
+          RestartApplications=no
+          SetupLogging=yes
+
+          [InstallDelete]
+          Type: files; Name: "{app}\*.dll"
 
           [Files]
           Source: "build\out\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
           Source: "build\app.html"; DestDir: "{app}"; Flags: ignoreversion
 
           [Icons]
-          Name: "{userdesktop}\GAMA SOLUTIONS"; Filename: "{app}\Shop.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Shop.exe"; IconIndex: 0
-          Name: "{group}\GAMA SOLUTIONS"; Filename: "{app}\Shop.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Shop.exe"; IconIndex: 0
+          Name: "{userdesktop}\برنامج المحل"; Filename: "{app}\Shop.exe"; WorkingDir: "{app}"
+          Name: "{group}\برنامج المحل"; Filename: "{app}\Shop.exe"; WorkingDir: "{app}"
 
           [Run]
-          Filename: "{app}\Shop.exe"; Description: "تشغيل GAMA SOLUTIONS"; Flags: nowait postinstall skipifsilent
+          Filename: "{app}\Shop.exe"; Description: "تشغيل برنامج المحل"; Flags: nowait postinstall skipifsilent
           "@
           [System.IO.File]::WriteAllText("$PWD\installer.iss", $iss.Replace("__VER__", $env:VER), (New-Object System.Text.UTF8Encoding($true)))
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
           if ($LASTEXITCODE -ne 0) { throw 'iscc failed' }
+
+          # نسخة أوفلاين: نفس المثبّت + WebView2 Runtime بيتثبت صامت لو ناقص
+          $issOff = $iss.Replace("OutputBaseFilename=Shop-Setup-__VER__", "OutputBaseFilename=Shop-Setup-Offline-__VER__")
+          $issOff = $issOff.Replace('Source: "build\app.html"; DestDir: "{app}"; Flags: ignoreversion',
+            'Source: "build\app.html"; DestDir: "{app}"; Flags: ignoreversion' + "`r`n" +
+            'Source: "build\wv2\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall')
+          $issOff = $issOff.Replace('Filename: "{app}\Shop.exe"; Description: "تشغيل برنامج المحل"; Flags: nowait postinstall skipifsilent',
+            'Filename: "{tmp}\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"; Parameters: "/silent /install"; StatusMsg: "تثبيت مكوّن العرض (WebView2)…"; Flags: waituntilterminated; Check: WebView2Missing' + "`r`n" +
+            'Filename: "{app}\Shop.exe"; Description: "تشغيل برنامج المحل"; Flags: nowait postinstall skipifsilent')
+          $code = @"
+
+          [Code]
+          function WebView2Missing: Boolean;
+          var
+            pv: String;
+          begin
+            Result := True;
+            if RegQueryStringValue(HKLM, 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', pv) then Result := False
+            else if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', pv) then Result := False
+            else if RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', pv) then Result := False;
+          end;
+          "@
+          [System.IO.File]::WriteAllText("$PWD\installer-offline.iss", ($issOff + $code).Replace("__VER__", $env:VER), (New-Object System.Text.UTF8Encoding($true)))
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer-offline.iss
+          if ($LASTEXITCODE -ne 0) { throw 'iscc offline failed' }
           Get-ChildItem dist | Format-Table Name, Length | Out-String | Write-Host
 
       - name: Install, launch, screenshot
         run: |
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
-          $setup = Get-ChildItem dist\Shop-Setup-*.exe | Select-Object -First 1
+          $setup = Get-Item ("dist\Shop-Setup-" + $env:VER + ".exe")
           "installer bytes: " + $setup.Length
           "installer MB: " + [math]::Round($setup.Length / 1MB, 2)
           Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
@@ -739,29 +842,14 @@ jobs:
           Get-Process taskmgr -ErrorAction SilentlyContinue | Stop-Process -Force
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
 
-      - name: Publish installer + hash to docs (atomic with docs/shop.html)
+      - name: Portable zip
         run: |
-          $ver = $env:VER
-          $exe = "dist/Shop-Setup-$ver.exe"
-          if (-not (Test-Path $exe)) { throw "installer missing: $exe" }
-          Copy-Item $exe "docs/Shop-Setup-$ver.exe" -Force
-          $sha = (Get-FileHash -Algorithm SHA256 -Path $exe).Hash.ToLower()
-          $hPath = "docs/hashes.json"
-          if (Test-Path $hPath) { $obj = Get-Content $hPath -Raw | ConvertFrom-Json } else { $obj = New-Object psobject }
-          $obj | Add-Member -NotePropertyName $ver -NotePropertyValue $sha -Force
-          $json = $obj | ConvertTo-Json -Depth 5
-          [System.IO.File]::WriteAllText("$PWD/$hPath", $json, (New-Object System.Text.UTF8Encoding($false)))
-          $appVer = (Select-String -Path docs/shop.html -Pattern "var VERSION = '([0-9.]+)'").Matches.Groups[1].Value
-          "app version in docs/shop.html: $appVer"
-          if ($appVer -ne $ver) { throw "version mismatch: docs/shop.html=$appVer installer=$ver" }
-          $after = (Get-Content $hPath -Raw | ConvertFrom-Json).$ver
-          if ($after -ne $sha) { throw "hash mismatch in docs/hashes.json" }
-          "published: docs/Shop-Setup-$ver.exe  bytes=" + (Get-Item "docs/Shop-Setup-$ver.exe").Length + "  sha256=$sha"
-          git config user.name "shop-bot"
-          git config user.email "shop-bot@users.noreply.github.com"
-          git add "docs/Shop-Setup-$ver.exe" "docs/hashes.json"
-          git commit -m "publish $ver installer + hash (atomic with docs/shop.html)"
-          git push origin HEAD:refs/heads/main
+          $p = "dist\Shop-Portable-$env:VER"
+          New-Item -ItemType Directory -Force -Path $p | Out-Null
+          Copy-Item build\out\* $p -Recurse -Force
+          Copy-Item build\app.html $p -Force
+          Compress-Archive -Path "$p\*" -DestinationPath "dist\Shop-Portable-$env:VER.zip" -Force
+          Get-ChildItem dist | Format-Table Name, Length | Out-String | Write-Host
 
       - name: Release
         uses: softprops/action-gh-release@v2
@@ -771,5 +859,7 @@ jobs:
           body: "نسخة ويندوز — برنامج المحل (WebView2)."
           files: |
             dist/Shop-Setup-${{ env.VER }}.exe
+            dist/Shop-Setup-Offline-${{ env.VER }}.exe
+            dist/Shop-Portable-${{ env.VER }}.zip
             screenshot.png
             taskmgr.png
