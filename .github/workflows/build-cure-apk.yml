@@ -1,0 +1,63 @@
+name: build-cure-apk
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android-cure/**', 'docs/cure/**']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version from build.gradle
+        id: ver
+        run: |
+          V=$(grep -o 'versionName "[^"]*"' android-cure/app/build.gradle | head -1 | cut -d'"' -f2)
+          C=$(grep -o 'versionCode [0-9]*' android-cure/app/build.gradle | head -1 | awk '{print $2}')
+          echo "versionName=$V versionCode=$C"
+          echo "v=$V" >> $GITHUB_OUTPUT
+
+      - name: Assemble the web app into the APK assets (offline start)
+        run: |
+          rm -rf android-cure/app/src/main/assets/www
+          mkdir -p android-cure/app/src/main/assets/www
+          cp docs/cure/index.html docs/cure/app.js docs/cure/extras.js docs/cure/logos.js docs/cure/cloud.js docs/cure/style.css docs/cure/manifest.json docs/cure/logo.svg android-cure/app/src/main/assets/www/
+          cp docs/cure/icon-192.png docs/cure/icon-512.png android-cure/app/src/main/assets/www/
+          ls -l android-cure/app/src/main/assets/www
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        working-directory: android-cure
+        run: gradle assembleDebug --no-daemon
+
+      - name: Rename APK
+        id: apk
+        run: |
+          OUT="Pharma-Cure-${{ steps.ver.outputs.v }}.apk"
+          cp android-cure/app/build/outputs/apk/debug/app-debug.apk "$OUT"
+          ls -l "$OUT"
+          sha256sum "$OUT"
+          echo "file=$OUT" >> $GITHUB_OUTPUT
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: cure-android-${{ steps.ver.outputs.v }}
+          name: Pharma Cure — Android ${{ steps.ver.outputs.v }}
+          body: |
+            تطبيق أندرويد لبرنامج فارما كيور — الإصدار ${{ steps.ver.outputs.v }}
+            نسخة موقعة بتوقيع debug للتثبيت المباشر (مش موقعة لمتجر Play).
+          files: ${{ steps.apk.outputs.file }}
