@@ -878,7 +878,7 @@ body.profit-open .awg{padding-inline-end:246px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.10';
+var VERSION = '2.1.11';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -7255,6 +7255,21 @@ ACT.awgPrintBarcode = function(){
   if (!it) return toast('الصنف المحدد غير موجود', 'warn');
   printLabels([String(it.id)], 1);
 };
+/* حفظ ملف على الجهاز — نفس المسار اللي بيعمل في تصدير الأصناف (anchor + blob) */
+function saveBytes(name, bytes, mime){
+  try {
+    var blob = new Blob([bytes], { type: mime || 'application/octet-stream' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
+    return true;
+  } catch(e){
+    toast('تعذّر تنزيل الملف: ' + (e && e.message ? e.message : e), 'bad');
+    return false;
+  }
+}
 ACT.awgSaveItems = function(){
   var rows = awgItems();
   if (!rows.length) return toast('لا توجد أصناف للحفظ', 'warn');
