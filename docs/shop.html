@@ -908,6 +908,17 @@ tr.rowflash>td:first-child{ border-inline-start:3px solid #34a853; }
 /* خانة مقفولة بالصلاحيات: تبان مقفولة مش ميتة */
 .qty-lock{display:inline-block;min-width:46px;padding:2px 6px;border:1px dashed #cbd5e1;border-radius:6px;background:#f8fafc;color:#64748b;font-size:12px;cursor:help}
 
+/* شريط سفلي ثابت لتحديد سطور المرتجع — فوق الفوتر ومش بيغطي الجدول */
+.ret-bar{position:fixed;inset-inline:0;bottom:calc(var(--dev-h, 34px) + 8px);z-index:55;
+  display:flex;align-items:center;gap:8px;padding:8px 14px;background:#0f766e;color:#fff;
+  box-shadow:0 -2px 10px rgba(0,0,0,.18);border-radius:10px;margin:0 12px}
+.ret-bar .rb-info{display:flex;flex-direction:column;line-height:1.25;margin-inline-end:auto}
+.ret-bar .rb-info b{font-size:13.5px}
+.ret-bar .rb-info span{font-size:11.5px;opacity:.9}
+.ret-bar .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
+.ret-bar .btn.primary{background:#fff;color:#0f766e;font-weight:700}
+body.ret-sel #main{padding-bottom:96px}
+
 /* شاشة البيع — تقسيمة كاشير حقيقية: أصناف بأزرار كبيرة + فاتورة + إجمالي ودفع.
    الصفحة نفسها ما بتسكرولش: السكرول جوه قايمة الأصناف وسطور الفاتورة بس. */
 /* شاشة البيع بتاخد ارتفاع الشاشة كلها من غير سكرول للصفحة */
@@ -1003,7 +1014,7 @@ body.pos-open #app>#main{flex:1 1 auto;min-height:0}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.36';
+var VERSION = '2.1.37';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -1708,14 +1719,14 @@ function soldQtyOf(inv, itemId){
 }
 function saveReturn(opt){
   var date = normDay(opt.date) || nowISO();
-  var inv = String(opt.invoice || '');
   var user = currentUserName();
   var lines = (opt.lines || []).filter(function(l){ return n(l.qty) > 0; });
   if (!lines.length) return null;
-  /* ما ينفعش نرجّع أكتر من المباع ناقص المرتجع */
+  /* كل سطر ليه فاتورته — ممكن المستند يغطي أكتر من فاتورة */
   for (var k = 0; k < lines.length; k++){
     var l0 = lines[k];
-    var left = soldQtyOf(inv, l0.itemId);
+    var inv0 = String(l0.inv || opt.invoice || '');
+    var left = soldQtyOf(inv0, l0.itemId);
     if (n(l0.qty) > left + 0.0001){
       try { toast('الكمية المرتجعة من «' + l0.name + '» أكبر من المتاح للإرجاع (' + fmt(left) + ')', 'bad'); } catch(e){}
       return null;
@@ -1723,17 +1734,20 @@ function saveReturn(opt){
   }
   return opWrite('مرتجع', function(){
     var backNo = nextBackNo();
-    var total = 0;
+    var total = 0, perInv = {}, rowsMade = [];
     for (var i = 0; i < lines.length; i++){
       var l = lines[i];
-      /* السعر الصافي بعد خصم السطر وخصم الفاتورة — مش السعر الأصلي */
+      var inv = String(l.inv || opt.invoice || '');
       var unit = (l.netPrice === undefined || l.netPrice === null || l.netPrice === '') ? n(l.price) : n(l.netPrice);
       var lineTotal = round2(n(l.qty) * unit);
-      total += lineTotal;
-      txPush('back_sales', { id: uid('back_sales'), item: l.name, count: s(n(l.qty)), price: s(unit),
+      total = round2(total + lineTotal);
+      perInv[inv] = round2((perInv[inv] || 0) + lineTotal);
+      var rec = { id: uid('back_sales'), item: l.name, count: s(n(l.qty)), price: s(unit),
         total: s(lineTotal), sales_invoice: backNo, invoice: inv, back_date: date,
-        customer_name: opt.customer || 'نقدى', phone: opt.phone || '', user: user,
-        reason: opt.reason || '', refund: '', refund_method: opt.refundMethod || '', src: 'app' });
+        customer_name: l.customer || opt.customer || 'نقدى', phone: l.phone || opt.phone || '', user: user,
+        reason: opt.reason || '', refund: '', refund_method: opt.refundMethod || '', src: 'app' };
+      txPush('back_sales', rec);
+      rowsMade.push(rec);
       var it = findItem(l.itemId);
       if (it) txSet(it, 'count', s(round2(n(it.count) + n(l.qty))));
       var rows = T('daily_sales');
@@ -1744,30 +1758,29 @@ function saveReturn(opt){
         }
       }
     }
-    /* آجل: قيمة الفاتورة على العميل تنقص بالمرتجع (allmoney)، والباقي عليه (remain) يتعاد حسب المدفوع */
-    var applied = 0;
-    var debt = T('debt').filter(function(d){ return String(d.invoice) === inv; })[0];
-    if (debt){
+    var appliedTotal = 0;
+    Object.keys(perInv).forEach(function(iv){
+      var amt = perInv[iv];
+      var debt = T('debt').filter(function(d){ return String(d.invoice) === iv; })[0];
+      if (!debt) return;
       var oldAll = n(debt.allmoney), oldPaid = n(debt.paid), oldRemain = n(debt.remain);
-      var newAll = round2(oldAll - round2(total));
+      var newAll = round2(oldAll - amt);
       if (newAll < 0) newAll = 0;
-      /* اللي عليه اتلغى بمقدار المتبقي، والباقي بيرجع كاش — والمدفوع ما يزيدش عن قيمة الفاتورة الجديدة */
-      applied = round2(Math.min(oldRemain > 0 ? oldRemain : 0, round2(total)));
+      appliedTotal = round2(appliedTotal + round2(Math.min(oldRemain > 0 ? oldRemain : 0, amt)));
       var newPaid = oldPaid > newAll ? newAll : oldPaid;
       txSet(debt, 'allmoney', s(newAll));
       txSet(debt, 'paid', s(newPaid));
       txSet(debt, 'remain', s(round2(newAll - newPaid)));
-    }
-    var refund = round2(total - applied);
-    if (refund > 0 && refund <= total){
-      T('back_sales').slice(-lines.length).forEach(function(r){ txSet(r, 'refund', s(refund)); });
-    }
+    });
+    var refund = round2(total - appliedTotal);
+    if (refund > 0 && rowsMade.length) txSet(rowsMade[0], 'refund', s(refund));
     txPush('back_no', { id: uid('back_no'), recipt: backNo });
     txPush('expense', { id: uid('expense'), name: 'قيمة المرتجعات فى الفاتورة رقم ' + backNo,
       price: s(round2(total)), status: 'مرتجع بيع', date: date });
-    auditAdd('مرتجع', 'return', backNo, inv, fmt(total) + ' ج.م' + (applied ? ' · خصم من الدين ' + fmt(applied) : '') +
-      (refund ? ' · رد كاش ' + fmt(refund) : ''), opt.reason || '');
-    return { backNo: backNo, total: round2(total), applied: round2(applied), refund: refund };
+    auditAdd('مرتجع', 'return', backNo, Object.keys(perInv).join(' · '), fmt(total) + ' ج.م' +
+      (appliedTotal ? ' · خصم من الدين ' + fmt(appliedTotal) : '') + (refund ? ' · رد كاش ' + fmt(refund) : ''),
+      (opt.reason || '') + (lines.length > 1 ? ' · ' + lines.length + ' سطر' : ''));
+    return { backNo: backNo, total: round2(total), applied: round2(appliedTotal), refund: refund, lines: lines.length };
   }, 'invoices');
 }
 
@@ -3546,6 +3559,10 @@ function render(){
     if (window.requestAnimationFrame) requestAnimationFrame(fitLayout);
   }
   document.body.classList.toggle('pos-open', S.route === 'pos');
+  try {
+    var __sel = (S.route === 'returns' && typeof retSelRows === 'function') ? retSelRows().length : 0;
+    document.body.classList.toggle('ret-sel', __sel > 0);
+  } catch(e){}
   document.body.classList.toggle('profit-open', !!(S.ui && S.ui.profitOpen) && S.route === 'pos' && can('profits'));
   if (typeof dbRescueBanner === 'function') dbRescueBanner();
   if (S.route === 'pos') posAfterRender();
@@ -5297,14 +5314,23 @@ SCREENS.returns = function(){
       }), { icon:'return', empty:'لا توجد مرتجعات في الفترة دي' }) + '</div>';
   }
 
-  h += '<div class="card"><div class="card-h"><h2>آخر المرتجعات المسجّلة</h2><div class="spacer"></div>' +
-    '<span class="hint">' + countNoun(all.length, ['صنف واحد', 'صنفان', 'أصناف', 'صنفًا', 'صنف']) + ' في الفترة</span></div>' +
-    tableHTML([{label:'التاريخ'},{label:'إيصال الرجوع'},{label:'الفاتورة'},{label:'العميل'},{label:'الصنف'},{label:'الكمية',cls:'num'},{label:'المبلغ',cls:'num'},{label:''}],
-      all.slice().sort(function(a, b){ return String(b.back_date) > String(a.back_date) ? 1 : -1; }).slice(0, 200).map(function(r){
-        return { cells: [ fmtDate(r.back_date), esc(r.sales_invoice || '—'), esc(r.invoice || '—'), esc(r.customer_name || 'نقدى'),
-          esc(r.item), fmt(r.count), '<b>' + fmt(r.total) + '</b>',
-          '<button class="btn sm ghost" data-act="retPrint" data-no="' + esc(r.sales_invoice || '') + '">إيصال</button>' ] };
-      }), { icon:'return', empty:'لا توجد مرتجعات مسجّلة في الفترة دي' }) + '</div>';
+  var docs2 = {};
+  all.forEach(function(r){
+    var k = String(r.sales_invoice || '');
+    if (!docs2[k]) docs2[k] = { no: k, date: r.back_date, customer: r.customer_name || 'نقدى', lines: 0, total: 0, method: r.refund_method || '', invoices: [] };
+    docs2[k].lines += 1;
+    docs2[k].total = round2(docs2[k].total + n(r.total));
+    if (String(r.invoice) && docs2[k].invoices.indexOf(String(r.invoice)) < 0) docs2[k].invoices.push(String(r.invoice));
+  });
+  var docList = Object.keys(docs2).map(function(k){ return docs2[k]; }).sort(function(a, b){ return String(a.date) < String(b.date) ? 1 : -1; });
+  h += '<div class="card"><div class="card-h"><h2>مستندات المرتجعات</h2><div class="spacer"></div>' +
+    '<span class="hint">' + countNoun(docList.length, ['مستند واحد', 'مستندان', 'مستندات', 'مستندًا', 'مستند']) + ' في الفترة</span></div>' +
+    tableHTML([{label:'رقم المستند'},{label:'التاريخ'},{label:'العميل'},{label:'سطور',cls:'num'},{label:'الإجمالي',cls:'num'},{label:'الاسترداد'},{label:''}],
+      docList.slice(0, 200).map(function(x){
+        var mth = (x.method === 'debt' || x.method === 'credit') ? 'خصم من الحساب' : (x.method === 'none' ? 'بدون رد' : 'نقدي');
+        return { cells: [ '<b>' + esc(x.no) + '</b>', fmtDate(x.date), esc(x.customer), fmt(x.lines), '<b>' + fmt(x.total) + '</b>', mth,
+          '<button class="btn sm" data-act="retDocOpen" data-no="' + esc(x.no) + '">تفاصيل</button>' ] };
+      }), { icon:'return', empty:'لا توجد مستندات مرتجع في الفترة دي' }) + '</div>';
   return h;
 };
 ACT.retRangeFrom = function(d, el){ var v = parseDateText(el.value); if (v){ S.ui.retFrom = v; if (String(S.ui.retTo||nowISO()) < v) S.ui.retTo = v; render(); } };
@@ -5340,29 +5366,134 @@ function returnSaleLines(q, days){
   });
   return out.sort(function(a, b){ return String(a.date) < String(b.date) ? 1 : (String(a.date) > String(b.date) ? -1 : 0); });
 }
+function retKey(inv, id){ return String(inv) + '|' + String(id); }
+function retSelMap(){ if (!S.ui.retSel) S.ui.retSel = {}; return S.ui.retSel; }
+function retSelRows(){
+  var sel = retSelMap(), out = [];
+  returnSaleLines('', 0).forEach(function(r){ if (sel[retKey(r.inv, r.itemId)]) out.push(r); });
+  return out;
+}
+function retSelTotal(){
+  var t = 0;
+  retSelRows().forEach(function(r){ t = round2(t + round2(r.left * r.net)); });
+  return t;
+}
 function returnSalesHTML(){
   var q = String(S.ui.retItemQ || '').trim().toLowerCase();
   var days = retDays();
   var rows = returnSaleLines(q, days);
+  var sel = retSelMap();
   var h = '<div class="card"><div class="card-h"><h2>كل المبيعات القابلة للإرجاع</h2><div class="spacer"></div>' +
     '<span class="hint">' + (rows.length ? countNoun(rows.length, ['سطر واحد', 'سطران', 'سطور', 'سطرًا', 'سطر']) : 'مفيش سطور') + '</span></div>';
-  h += tableHTML(
-    [{label:'التاريخ'},{label:'الفاتورة'},{label:'العميل'},{label:'الصنف'},{label:'العدد',cls:'num'},{label:'السعر',cls:'num'},{label:'الإجمالي',cls:'num'},{label:'المتبقي للرجوع',cls:'num'},{label:''}],
-    rows.slice(0, 300).map(function(r){
-      return { cells: [
-        fmtDate(r.date),
-        '<b>' + esc(r.inv) + '</b>',
-        esc(r.customer) + (r.phone ? '<div class="tsub" dir="ltr" style="font-size:10.5px">' + esc(r.phone) + '</div>' : ''),
-        esc(r.name),
-        fmt(r.sold),
-        fmt(r.net) + (Math.abs(r.net - r.price) > 0.005 ? ' <s style="color:#94a3b8;font-size:10.5px">' + fmt(r.price) + '</s>' : ''),
-        fmt(r.total),
-        '<b>' + fmt(r.left) + '</b>',
-        '<button class="btn sm primary" data-act="retLineOpen" data-inv="' + esc(r.inv) + '" data-id="' + esc(r.itemId) + '">إرجاع</button>'
-      ] };
-    }), { icon: 'return', empty: 'مفيش سطور قابلة للإرجاع في الفترة دي — غيّر الفترة أو البحث' }) + '</div>';
+  var head = '<tr><th style="width:34px"><input type="checkbox" data-act="retSelAll" title="تحديد كل السطور الظاهرة"></th>' +
+    ['التاريخ','الفاتورة','العميل','الصنف','العدد','السعر','الإجمالي','المتبقي للرجوع',''].map(function(x){ return '<th>' + x + '</th>'; }).join('') + '</tr>';
+  var body = rows.slice(0, 300).map(function(r){
+    var k = retKey(r.inv, r.itemId);
+    return '<tr><td><input type="checkbox" data-act="retSel" data-inv="' + esc(r.inv) + '" data-id="' + esc(r.itemId) + '"' + (sel[k] ? ' checked' : '') + '></td>' +
+      '<td>' + fmtDate(r.date) + '</td>' +
+      '<td><b>' + esc(r.inv) + '</b></td>' +
+      '<td>' + esc(r.customer) + (r.phone ? '<div class="tsub" dir="ltr" style="font-size:10.5px">' + esc(r.phone) + '</div>' : '') + '</td>' +
+      '<td>' + esc(r.name) + '</td>' +
+      '<td class="num">' + fmt(r.sold) + '</td>' +
+      '<td class="num">' + fmt(r.net) + (Math.abs(r.net - r.price) > 0.005 ? ' <s style="color:#94a3b8;font-size:10.5px">' + fmt(r.price) + '</s>' : '') + '</td>' +
+      '<td class="num">' + fmt(r.total) + '</td>' +
+      '<td class="num"><b>' + fmt(r.left) + '</b></td>' +
+      '<td><button class="btn sm primary" data-act="retLineOpen" data-inv="' + esc(r.inv) + '" data-id="' + esc(r.itemId) + '">إرجاع</button></td></tr>';
+  }).join('');
+  h += rows.length
+    ? '<div class="tw"><table><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>'
+    : '<div class="empty">مفيش سطور قابلة للإرجاع في الفترة دي — غيّر الفترة أو البحث</div>';
+  h += '</div>';
+  var picked = retSelRows();
+  if (picked.length){
+    h += '<div id="ret-bar" class="ret-bar">' +
+      '<div class="rb-info"><b>محدد: ' + countNoun(picked.length, ['سطر واحد', 'سطران', 'سطور', 'سطرًا', 'سطر']) + '</b>' +
+      '<span>إجمالي الاسترداد ' + fmt(retSelTotal()) + ' ج.م</span></div>' +
+      '<button class="btn" data-act="retSelClear">إلغاء التحديد</button>' +
+      '<button class="btn primary" data-act="retSelGo">إتمام الإرجاع</button></div>';
+  }
   return h;
 }
+ACT.retSel = function(d, el){
+  var sel = retSelMap(), k = retKey(d.inv, d.id);
+  if (el && el.checked) sel[k] = 1; else delete sel[k];
+  render();
+};
+ACT.retSelAll = function(d, el){
+  var q = String(S.ui.retItemQ || '').trim().toLowerCase();
+  var rows = returnSaleLines(q, retDays());
+  var sel = retSelMap();
+  if (el && el.checked) rows.forEach(function(r){ sel[retKey(r.inv, r.itemId)] = 1; });
+  else rows.forEach(function(r){ delete sel[retKey(r.inv, r.itemId)]; });
+  render();
+};
+ACT.retSelClear = function(){ S.ui.retSel = {}; render(); };
+ACT.retSelGo = function(){
+  var picked = retSelRows();
+  if (!picked.length) return toast('حدد سطر واحد على الأقل', 'warn');
+  var body = '<div class="note info">مستند مرتجع واحد — ' + countNoun(picked.length, ['سطر واحد', 'سطران', 'سطور', 'سطرًا', 'سطر']) + '</div>' +
+    '<div class="tw" style="max-height:300px;overflow:auto"><table><thead><tr><th>الصنف</th><th>الفاتورة</th><th>العميل</th><th class="num">المتاح</th><th>الكمية المرتجعة</th><th class="num">السعر</th><th class="num">الإجمالي</th></tr></thead><tbody>' +
+    picked.map(function(r, i){
+      return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.inv) + '</td><td>' + esc(r.customer) + '</td>' +
+        '<td class="num">' + fmt(r.left) + '</td>' +
+        '<td><input class="inp" style="width:90px;min-height:34px" inputmode="decimal" data-dec="3" id="rs-q' + i + '" value="' + fmtQty(r.left) + '" data-max="' + r.left + '"></td>' +
+        '<td class="num">' + fmt(r.net) + '</td><td class="num" id="rs-t' + i + '">' + fmt(round2(r.left * r.net)) + '</td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<div class="grid2" style="margin-top:8px">' +
+      '<div class="field"><label>طريقة الاسترداد</label><select class="inp" id="rs-method">' +
+        '<option value="cash">نقدي</option><option value="same">نفس طريقة الدفع الأصلية</option><option value="credit">رصيد للعميل</option></select></div>' +
+      '<div class="field"><label>سبب الإرجاع (اختياري)</label><input class="inp" id="rs-reason" placeholder="مقاس غلط · عيب صناعة…"></div></div>' +
+    '<div class="list-row" style="background:#f8fafc"><div class="g"><b>الإجمالي النهائي</b><span>مجموع الكميات × السعر بعد الخصم</span></div><b id="rs-total">' + fmt(retSelTotal()) + '</b></div>';
+  openModal({
+    title: 'تأكيد الإرجاع',
+    body: body,
+    actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
+      '<button class="btn primary" data-act="retSelConfirm">تأكيد الإرجاع</button>'
+  });
+  S.ui.retPicked = picked;
+};
+ACT.retSelConfirm = function(){
+  var picked = S.ui.retPicked || [];
+  if (!picked.length) return closeModal();
+  var lines = [], bad = null;
+  picked.forEach(function(r, i){
+    var el = document.getElementById('rs-q' + i);
+    var q = n(el && el.value);
+    if (q <= 0) return;
+    if (q > r.left + 0.0001){ if (!bad) bad = '«' + r.name + '» المتاح ' + fmt(r.left) + ' بس'; return; }
+    lines.push({ itemId: r.itemId, name: r.name, qty: q, price: r.price, netPrice: r.net, inv: r.inv, customer: r.customer, phone: r.phone });
+  });
+  if (bad) return toast('كمية أكبر من المتاح: ' + bad, 'bad');
+  if (!lines.length) return toast('مفيش كمية أكبر من صفر في أي سطر', 'warn');
+  var method = String((document.getElementById('rs-method') || {}).value || 'cash');
+  var res = saveReturn({ lines: lines, customer: picked[0].customer, phone: picked[0].phone,
+    reason: String((document.getElementById('rs-reason') || {}).value || ''),
+    refundMethod: method === 'same' ? (picked[0].method || 'cash') : method });
+  if (!res) return;
+  S.ui.retSel = {}; S.ui.retPicked = null;
+  closeModal();
+  try { printHTML(returnReceiptHTML(res.backNo)); } catch(e){}
+  render();
+  toast('تم حفظ مستند المرتجع ' + res.backNo + ' — ' + countNoun(res.lines, ['سطر واحد', 'سطران', 'سطور', 'سطرًا', 'سطر']) +
+    ' بمبلغ ' + fmt(res.total) + (res.applied ? ' · خصم من الدين ' + fmt(res.applied) : '') + (res.refund ? ' · رد كاش ' + fmt(res.refund) : ''), 'ok');
+};
+
+ACT.retDocOpen = function(d){
+  var no = String(d.no || '');
+  var rows = T('back_sales').filter(function(r){ return String(r.sales_invoice) === no; });
+  if (!rows.length) return toast('المستند مش موجود', 'warn');
+  var total = sumBy(rows, 'total');
+  openModal({
+    title: 'مستند مرتجع ' + no,
+    body: '<div class="note info">' + fmtDate(rows[0].back_date) + ' · العميل <b>' + esc(rows[0].customer_name || 'نقدى') + '</b> · ' +
+        countNoun(rows.length, ['سطر واحد', 'سطران', 'سطور', 'سطرًا', 'سطر']) + ' · الإجمالي <b>' + fmt(total) + '</b></div>' +
+      '<div class="tw" style="max-height:320px;overflow:auto"><table><thead><tr><th>الصنف</th><th>الفاتورة</th><th class="num">الكمية</th><th class="num">السعر</th><th class="num">الإجمالي</th></tr></thead><tbody>' +
+      rows.map(function(r){ return '<tr><td>' + esc(r.item) + '</td><td>' + esc(r.invoice) + '</td><td class="num">' + fmt(r.count) + '</td><td class="num">' + fmt(r.price) + '</td><td class="num">' + fmt(r.total) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>',
+    actions: '<button class="btn" data-act="modalClose">إغلاق</button>' +
+      '<button class="btn primary" data-act="retPrint" data-no="' + esc(no) + '">طباعة الإيصال</button>'
+  });
+};
 ACT.retMode = function(d){
   S.ui.retMode = d.m === 'invoice' ? 'invoice' : 'item';
   render();
@@ -5481,7 +5612,7 @@ function returnForm(inv){
     title: 'مرتجع من ' + inv,
     body: body,
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
-             '<button class="btn" data-act="rtAll">إرجاع كل المتبقي</button>' +
+             '<button class="btn" data-act="rtAll">إرجاع الفاتورة كاملة</button>' +
              '<button class="btn primary" data-act="rtSave" data-inv="' + esc(inv) + '"' + (canBack ? '' : ' disabled') + '>حفظ المرتجع</button>'
   });
   S.ui.rtLines = lines; S.ui.rtInv = inv;
