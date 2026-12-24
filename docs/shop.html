@@ -993,7 +993,7 @@ body.pos-open #main{height:calc(100vh - 64px - 46px);overflow:hidden;padding:6px
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.30';
+var VERSION = '2.1.31';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -1716,9 +1716,11 @@ function saveReturn(opt){
     var total = 0;
     for (var i = 0; i < lines.length; i++){
       var l = lines[i];
-      var lineTotal = round2(n(l.qty) * n(l.price));
+      /* السعر الصافي بعد خصم السطر وخصم الفاتورة — مش السعر الأصلي */
+      var unit = (l.netPrice === undefined || l.netPrice === null || l.netPrice === '') ? n(l.price) : n(l.netPrice);
+      var lineTotal = round2(n(l.qty) * unit);
       total += lineTotal;
-      txPush('back_sales', { id: uid('back_sales'), item: l.name, count: s(n(l.qty)), price: s(n(l.price)),
+      txPush('back_sales', { id: uid('back_sales'), item: l.name, count: s(n(l.qty)), price: s(unit),
         total: s(lineTotal), sales_invoice: backNo, invoice: inv, back_date: date,
         customer_name: opt.customer || 'نقدى', phone: opt.phone || '', user: user,
         reason: opt.reason || '', refund: '', refund_method: opt.refundMethod || '', src: 'app' });
@@ -1732,12 +1734,19 @@ function saveReturn(opt){
         }
       }
     }
-    /* آجل: المرتجع يتخصم من دين العميل الأول، والباقي يرجع كاش */
+    /* آجل: قيمة الفاتورة على العميل تنقص بالمرتجع (allmoney)، والباقي عليه (remain) يتعاد حسب المدفوع */
     var applied = 0;
     var debt = T('debt').filter(function(d){ return String(d.invoice) === inv; })[0];
-    if (debt && n(debt.remain) > 0){
-      applied = Math.min(n(debt.remain), round2(total));
-      txSet(debt, 'remain', s(round2(n(debt.remain) - applied)));
+    if (debt){
+      var oldAll = n(debt.allmoney), oldPaid = n(debt.paid), oldRemain = n(debt.remain);
+      var newAll = round2(oldAll - round2(total));
+      if (newAll < 0) newAll = 0;
+      /* اللي عليه اتلغى بمقدار المتبقي، والباقي بيرجع كاش — والمدفوع ما يزيدش عن قيمة الفاتورة الجديدة */
+      applied = round2(Math.min(oldRemain > 0 ? oldRemain : 0, round2(total)));
+      var newPaid = oldPaid > newAll ? newAll : oldPaid;
+      txSet(debt, 'allmoney', s(newAll));
+      txSet(debt, 'paid', s(newPaid));
+      txSet(debt, 'remain', s(round2(newAll - newPaid)));
     }
     var refund = round2(total - applied);
     if (refund > 0 && refund <= total){
@@ -2034,6 +2043,70 @@ function ensureCustomerRow(name, phone){
     return true;
   }, 'addItem');
   return findCustomer(name, p);
+}
+/* ---------- أرصدة الموردين والتحصيل: دوال واحدة يستخدمها كل المسارات ---------- */
+function supplierRow(name){
+  var nm = customerNorm(name);
+  return (T('b2b_accounts') || []).filter(function(x){ return customerNorm(x.name) === nm; })[0] || null;
+}
+/* رصيد المورد = توريد − مسدد − مرتجع شراء (بنحسبه من الحقول نفسها) */
+function supplierBalance(row){
+  if (!row) return 0;
+  return round2(n(row.total) - n(row.paid) - n(row.back));
+}
+function supplierSyncRemain(row){
+  if (!row) return 0;
+  row.remain = s(supplierBalance(row));
+  return n(row.remain);
+}
+/* إضافة قيمة توريد على رصيد المورد — ينشئ المورد لو مش موجود */
+function supplierAddBalance(name, amount){
+  name = String(name || '').trim();
+  if (!name || name === 'بدون مورد' || name === 'إضافة مخزون') return null;
+  var row = supplierRow(name);
+  if (!row){
+    row = row0('b2b_accounts', { id: uid('b2b_accounts'), name: name, phone: '', total: '0', paid: '0', remain: '0', back: '0', last_back: '' });
+    T('b2b_accounts').push(row);
+  }
+  txSet(row, 'total', s(round2(n(row.total) + n(amount))));
+  supplierSyncRemain(row);
+  return row;
+}
+function row0(t, o){ return (typeof row === 'function') ? row(t, o) : o; }
+/* إجمالي المتبقي على العميل (بالموبايل أو الاسم بعد التطبيع) */
+function customerDebts(name, phone){
+  var p = normPhone(phone) || '', nm = customerNorm(name);
+  return (T('debt') || []).filter(function(d){
+    if (p && normPhone(d.phone) === p) return true;
+    return nm && customerNorm(d.name) === nm;
+  });
+}
+function customerOutstanding(name, phone){
+  return round2(customerDebts(name, phone).reduce(function(a, d){ return a + n(d.remain); }, 0));
+}
+/* تحصيل دفعة: يرفض صفر/سالب/أكبر من المتبقي، ويوزّع على أقدم الفواتير */
+function collectCustomerPayment(name, phone, amount, outstanding, desc, date){
+  amount = round2(n(amount));
+  if (!(amount > 0)) return { ok: false, why: 'المبلغ لازم أكبر من صفر' };
+  outstanding = round2(n(outstanding));
+  if (outstanding <= 0) return { ok: false, why: 'مفيش متبقي على العميل ده — مفيش حاجة تتحصّل' };
+  if (amount > outstanding + 0.001) return { ok: false, why: 'المبلغ أكبر من المتبقي (' + fmt(outstanding) + ')' };
+  var debts = customerDebts(name, phone).slice().sort(function(a, b){ return String(a.date) > String(b.date) ? 1 : -1; });
+  var left = amount;
+  opWrite('تحصيل دفعة', function(){
+    for (var i = 0; i < debts.length && left > 0.001; i++){
+      var d = debts[i];
+      var take = Math.min(left, n(d.remain));
+      if (take <= 0) continue;
+      txSet(d, 'paid', s(round2(n(d.paid) + take)));
+      txSet(d, 'remain', s(round2(n(d.remain) - take)));
+      left = round2(left - take);
+    }
+    txPush('customer_payment', { id: uid('customer_payment'), name: name, phone: phone || 'لايوجد',
+      paid: s(amount), description: desc || 'دفعة', pay_date: date || nowISO(), invoice: '' });
+    return true;
+  }, 'customerPayment');
+  return { ok: true, applied: amount };
 }
 function shopInfo(){ var r = T('info'); return r[0] || {}; }
 /* اسم مكان placeholder قديم (بيانات تجريبية) لا يظهر في الواجهة */
@@ -3020,11 +3093,19 @@ function printFullDoc(html){
     '</style></head><body>' + html + '</body></html>';
 }
 /* kind: 'receipt' (صامتة على طابعة الفواتير) أو 'label' (نافذة طباعة ويندوز) */
-function printDoc(html, kind){
+function printDoc(html, kind, opts){
+  opts = opts || {};
   var h = printHost();
-  var doc = printFullDoc(html);
+  var doc = /^\s*<!doctype/i.test(String(html)) ? String(html) : printFullDoc(html);
   var cfg = (typeof printCfg === 'function') ? printCfg() : { receipt: '', label: '' };
-  var printer = kind === 'label' ? (cfg.label || '') : (cfg.receipt || '');
+  var printer = opts.printer || (kind === 'label' ? (cfg.label || '') : (cfg.receipt || ''));
+  var copies = Math.max(1, parseInt(opts.copies, 10) || 1);
+  /* طابعة الفاتورة لو غير موصولة: نطبع على الافتراضية بدل ما نفشل في صمت (ممنوع أي حوار على الفاتورة) */
+  var fellBack = '';
+  if (kind !== 'label' && printer && typeof printerOffline === 'function' && printerOffline(printer)){
+    var def = defaultPrinterName();
+    if (def && def !== printer){ fellBack = printer; printer = def; }
+  }
   /* مسار الهوست: نحط الفاتورة في طبقة فوق الصفحة، نطبع، وبعدها نشيلها — من غير أي نافذة */
   try {
     if (h && h.PrintPage){
@@ -3036,10 +3117,11 @@ function printDoc(html, kind){
       ov.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99999;overflow:auto';
       document.body.appendChild(ov);
       /* الطباعة من الهوست: الملصق بنافذة اختيار (dialog) والفاتورة صامتة (silent) */
-      hostCall(h.PrintPage, [kind === 'label' ? 'dialog' : 'silent', printer, 1], function(raw){
+      hostCall(h.PrintPage, [kind === 'label' ? 'dialog' : 'silent', printer, copies, doc], function(raw){
         var res = null;
         try { res = JSON.parse(String(raw || '{}')); } catch(e){ res = null; }
         if (res && res.ok){
+          if (fellBack) { try { toast('الطابعة «' + fellBack + '» غير موصولة — اطبعنا على الافتراضية «' + printer + '»', 'warn'); } catch(e){} }
           setTimeout(function(){ var x = document.getElementById('print-ov'); if (x) x.parentNode.removeChild(x); }, kind === 'label' ? 2500 : 4000);
         } else {
           var x2 = document.getElementById('print-ov'); if (x2) x2.parentNode.removeChild(x2);
@@ -3091,9 +3173,41 @@ function pickFileSmart(filter, accept, cb){
   inp.onchange = function(){ var f = inp.files && inp.files[0]; cb(f || null, f ? f.name : ''); };
   inp.click();
 }
+/* قايمة الطابعات من ويندوز: كل المثبتة (متوصلة أو لأ) + الافتراضية + حالة الاتصال */
+function printerList(){
+  var raw = hostPrinters();
+  if (!raw) return null;
+  return raw.map(function(x){
+    if (typeof x === 'string') return { name: x, default: false, offline: false };
+    return { name: String(x.name || x.printer || ''), 'default': !!x['default'], offline: !!x.offline };
+  }).filter(function(x){ return !!x.name; });
+}
+function printerOffline(name){
+  var list = printerList() || [];
+  for (var i = 0; i < list.length; i++) if (list[i].name === name) return list[i].offline;
+  return false;
+}
+function defaultPrinterName(){
+  var list = printerList() || [];
+  for (var i = 0; i < list.length; i++) if (list[i]['default']) return list[i].name;
+  return '';
+}
+/* الاختيار التلقائي بمطابقة جزئية في الاسم: «80c» بتلمس «XP-80C (copy 1)» كمان */
+function autoPrinter(kind){
+  var list = printerList() || [];
+  var names = list.map(function(x){ return x.name; });
+  var pick = function(re){ var f = names.filter(function(x){ return re.test(x); })[0]; return f || ''; };
+  if (kind === 'label') return pick(/235/i) || pick(/xprinter|label|ملصق/i) || '';
+  /* الفاتورة: الافتراضية لو هي طابعة فواتير → 80C → حرارية/POS → الافتراضية */
+  var def = defaultPrinterName();
+  if (def && /80c|xprinter|thermal|pos|حرار/i.test(def)) return def;
+  return pick(/80c/i) || pick(/xprinter|thermal|pos|حرار/i) || def;
+}
 function printCfg(){
   var a = (typeof appData === 'function' ? appData() : {});
-  return { receipt: String(a.pr_receipt || ''), label: String(a.pr_label || '') };
+  /* الفاتورة: المتظبطة في الإعدادات، وإلا سيبها فاضية → ويندوز يطبع على الافتراضية بنفسه */
+  return { receipt: String(a.pr_receipt || ''),
+           label: String(a.pr_label || '') || autoPrinter('label') };
 }
 function hostPrinters(){
   var h = printHost();
@@ -4264,6 +4378,7 @@ SCREENS.items = function(){
     var bq = (S.ui.barQ || '').trim().toLowerCase();
     h = pageHead('الأصناف', 'الباركودات',
       '<button class="btn primary sm" data-act="barNew">＋ إضافة باركود</button>' +
+      '<button class="btn sm" data-act="barPrintSel">طباعة ملصقات المحدد</button>' +
       '<button class="btn sm ghost" data-act="itemTab" data-t="list">رجوع للأصناف</button>');
     h += '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
       kpi('باركودات', fmt(bars.length), 'باركود إضافي غير كود الصنف') +
@@ -4285,16 +4400,18 @@ SCREENS.items = function(){
       return {
         attrs: ' data-i="' + b.__i + '"',
         cells: [
+          (own ? '<input type="checkbox" data-act="barSelToggle" data-id="' + esc(own.id) + '"' + ((S.ui.barSel||{})[String(own.id)] ? ' checked' : '') + '>' : ''),
           '<b style="font-family:monospace">' + esc(b.bars) + '</b>',
           own ? esc(own.name) : '<span class="pill bad">غير مربوط</span>',
           own ? '<span class="pill ok">مربوط</span>' : '<span class="pill bad">مش بيشتغل</span>',
           own ? '<button class="btn sm ghost" data-act="barUnlink" data-i="' + b.__i + '">فصل</button>' :
                  '<button class="btn sm primary" data-act="barLink" data-i="' + b.__i + '">ربط بصنف</button>',
-          '<button class="btn sm ghost" data-act="barDel" data-i="' + b.__i + '">حذف</button>'
+          '<button class="btn sm ghost" data-act="barDel" data-i="' + b.__i + '">حذف</button>' +
+          (own ? '<button class="btn sm" data-act="itemBarcode" data-id="' + esc(own.id) + '" title="طباعة ملصق">ملصق</button>' : '')
         ]
       };
     });
-    h += '<div class="card">' + tableHTML([{label:'الباركود'},{label:'الصنف'},{label:'الحالة'},{label:''},{label:''}], trs, {icon:'barcode', empty: f === 'un' ? 'كل الباركودات مربوطة' : 'لا توجد باركودات إضافية'}) + '</div>';
+    h += '<div class="card">' + tableHTML([{label:'تحديد'},{label:'الباركود'},{label:'الصنف'},{label:'الحالة'},{label:''},{label:''},{label:''}], trs, {icon:'barcode', empty: f === 'un' ? 'كل الباركودات مربوطة' : 'لا توجد باركودات إضافية'}) + '</div>';
     if (list.length > shownB.length)
       h += '<div style="margin:8px 0"><button class="btn sm" data-act="barMore">عرض المزيد (' + fmt(list.length - shownB.length) + ' باركود باقي)</button></div>';
     h += '<div class="tsub" style="margin-top:8px;line-height:1.6">كود الصنف نفسه هو باركوده الأساسي. ' +
@@ -4345,6 +4462,16 @@ SCREENS.items = function(){
       '<button class="btn ghost" data-act="itemTab" data-t="list">رجوع للقائمة</button>' +
     '</div></div>';
   return h;
+};
+ACT.barSelToggle = function(d, el){
+  if (!S.ui.barSel) S.ui.barSel = {};
+  var id = String(d.id);
+  if (el && el.checked) S.ui.barSel[id] = 1; else delete S.ui.barSel[id];
+};
+ACT.barPrintSel = function(){
+  var sel = Object.keys(S.ui.barSel || {});
+  if (!sel.length) return toast('حدّد صنف واحد على الأقل من الجدول', 'warn');
+  openLabelPrint(sel);
 };
 ACT.barFilter = function(d){ S.ui.barFilter = d.k || ''; S.ui.barShown = 200; render(); };
 ACT.barQ = function(d, el){ S.ui.barQ = el.value; clearTimeout(S.ui.barT); S.ui.barT = setTimeout(render, 220); };
@@ -4451,6 +4578,7 @@ ACT.barDel = function(d){
 ACT.itemsMore = function(){ S.ui.itemsShown = parseInt(S.ui.itemsShown || 200, 10) + 200; render(); };
 ACT.stockMore = function(){ S.ui.stockShown = parseInt(S.ui.stockShown || 200, 10) + 200; render(); };
 ACT.stockTab = function(d){ S.ui.stockTab = d.t || 'list'; render(); };
+ACT.stockTakeGo = function(){ if (typeof need === 'function' && !need('stock', 'المخزون')) return; S.ui.stockTab = 'take'; render(); };
 /* جرد المخزون: عرض للفروق قبل الحفظ، والحفظ يعدّل الكمية ويسجل الفرق في audit — مفيش جدول جديد */
 function stockTakeScreen(){
   if (typeof need === 'function' && !need('stock', 'المخزون')) return '<div class="card">' + emptyBox('lock', 'الجرد متاح لمن عنده صلاحية المخزون') + '</div>';
@@ -4625,10 +4753,10 @@ ACT.stockInSave = function(){
     lines.forEach(function(l){
       var it = findItem(l.itemId);
       if (!it) return;
-      txPush('items_purchases', { id: uid('items_purchases'), name: l.name, qty: s(l.qty), price: s(l.price),
-        total: s(round2(l.qty * l.price)), confirm: '1', supplier: (l.sup || 'إضافة مخزون'), date: nowISO(), user: currentUserName() });
+      /* حركة مخزون — مش فاتورة شراء: الكمية تزيد والحركة تتسجل في سجل التدقيق، ومجموع المشتريات ما يتغيّرش */
       txSet(it, 'count', s(round2(n(it.count) + l.qty)));
       if (l.price > 0) txSet(it, 'itemCost', s(round2(l.price)));
+      auditAdd('إضافة مخزون', 'stock', it.code || '', it.name, '+' + String(n(l.qty)), l.sup || 'إضافة مخزون');
     });
     auditAdd('إضافة مخزون', 'stock', String(lines.length), '', fmt(sumBy(lines, 'qty')) + ' قطعة', '');
     return true;
@@ -4736,12 +4864,7 @@ ACT.itemDel = function(d){
     toast('تم الحذف', 'ok');
   }, true);
 };
-ACT.itemBarcode = function(d){
-  var it = findItem(d.id); if (!it) return;
-  printHTML('<div style="text-align:center;padding:10px"><div style="font-size:12px">' + esc(it.name) + '</div>' +
-    '<div style="font-family:monospace;font-size:26px;letter-spacing:3px;margin:4px 0">' + esc(it.code) + '</div>' +
-    '<div style="font-size:11px">' + fmt(it.itemSellPrice) + ' ج.م</div></div>');
-};
+/* ACT.itemBarcode اتشال من هنا — النسخة الصح في awg.js (شاشة طباعة الملصقات) */
 
 /* ---------------- المخزون ---------------- */
 /* حركات المخزون — من الجداول الأصلية: بيع (daily_sales) · مرتجع (back_sales) · شراء/إضافة (items_purchases) */
@@ -4760,7 +4883,14 @@ function stockMoves(from, to, q, kind){
   T('items_purchases').forEach(function(r){
     var d = String(r.date || '').slice(0, 10);
     if (!d || d < from || d > to) return;
-    out.push({ date: d, kind: (String(r.supplier || '').indexOf('إضافة مخزون') >= 0 ? 'إضافة مخزون' : 'شراء'), item: r.name, qty: n(r.qty), ref: r.supplier || '', user: r.user || '' });
+    out.push({ date: d, kind: 'شراء', item: r.name, qty: n(r.qty), ref: r.supplier || '', user: r.user || '' });
+  });
+  /* إضافة المخزون بقت حركة مخزون في سجل التدقيق — مش فاتورة شراء */
+  T('audit').forEach(function(r){
+    if (String(r.action) !== 'إضافة مخزون') return;
+    var d = String(r.ts || '').slice(0, 10);
+    if (!d || d < from || d > to) return;
+    out.push({ date: d, kind: 'إضافة مخزون', item: r.before || '', qty: n(String(r.after || '').replace('+', '')), ref: r.reason || '', user: r.user || '' });
   });
   if (kind) out = out.filter(function(m){ return m.kind === kind; });
   if (q) out = out.filter(function(m){ return String(m.item || '').toLowerCase().indexOf(q) >= 0 || String(m.ref || '').toLowerCase().indexOf(q) >= 0; });
@@ -4775,6 +4905,8 @@ SCREENS.stock = function(){
   var low = rows.filter(function(it){ return n(it.count) <= (n(it.alert) > 0 ? n(it.alert) : 3); });
   var h = pageHead('المخزون', rows.length + ' صنف · ' + (T('stock')[0] ? esc(T('stock')[0].name) : 'المعرض'),
     '<button class="btn primary sm" data-act="stockIn">＋ إضافة مخزون</button>' +
+    '<button class="btn sm" data-act="stockTakeGo">جرد المخزون</button>' +
+    '<button class="btn sm" data-act="storeNew">＋ مخزن جديد</button>' +
     '<button class="btn sm" data-act="stockTab" data-t="moves">حركات المخزون</button>');
   h += '<div class="tabs" style="margin-bottom:8px">' +
     '<button class="tab on" data-act="stockTab" data-t="list">الأصناف</button>' +
@@ -4889,6 +5021,12 @@ ACT.rtSearch = function(d, el){
   }).join('') || '<div class="empty">لا توجد فاتورة</div>';
 };
 ACT.rtPick = function(d){ returnForm(d.inv); };
+/* سعر الوحدة الصافي بعد خصم السطر وخصم الفاتورة = إجمالي السطر / الكمية */
+function retNetUnit(l){
+  var c = n(l && l.count);
+  if (!c) return n(l && l.price);
+  return round2(n(l.total) / c);
+}
 function returnForm(inv){
   if (typeof need === 'function' && !need('returns', 'المرتجعات')) return;
   var lines = invoiceLines(inv);
@@ -4902,11 +5040,14 @@ function returnForm(inv){
   var body = '<div class="note ' + (canBack ? 'info' : 'warn') + '">فاتورة <b>' + esc(inv) + '</b> · العميل <b>' + esc(cust) + '</b> · الإجمالي ' + fmt(head.total) +
              ' · ' + (isCredit ? 'آجل (المتبقي ' + fmt(debt ? debt.remain : 0) + ')' : 'نقدي') + '</div>';
   if (!canBack) body += '<div class="note warn">كل أصناف الفاتورة اترجعت خلاص — مفيش حاجة ترجعها.</div>';
-  body += '<div class="tw" style="max-height:280px;overflow:auto"><table><thead><tr><th>الصنف</th><th class="num">مباع</th><th class="num">مرتجع قبل كده</th><th class="num">متاح للإرجاع</th><th>الكمية المرتجعة</th></tr></thead><tbody>';
+  body += '<div class="tw" style="max-height:280px;overflow:auto"><table><thead><tr><th>الصنف</th><th class="num">مباع</th><th class="num">مرتجع قبل كده</th><th class="num">متاح للإرجاع</th><th class="num">سعر بعد الخصم</th><th>الكمية المرتجعة</th></tr></thead><tbody>';
   lines.forEach(function(l, i){
-    body += '<tr><td><b>' + esc(l.item_name) + '</b><div class="tsub" style="font-size:10.5px">' + fmt(l.price) + ' ج.م</div></td>' +
+    var nu = retNetUnit(l), pr = n(l.price);
+    var priceCell = fmt(nu) + (Math.abs(nu - pr) > 0.005 ? ' <s style="color:#94a3b8;font-size:10.5px">' + fmt(pr) + '</s>' : '');
+    body += '<tr><td><b>' + esc(l.item_name) + '</b></td>' +
       '<td class="num">' + fmt(l.count) + '</td><td class="num">' + fmt(l.back_count) + '</td>' +
       '<td class="num"><b>' + fmt(left[i]) + '</b></td>' +
+      '<td class="num">' + priceCell + '</td>' +
       '<td><input class="inp" style="width:90px;min-height:34px" inputmode="decimal" id="rt-n' + i + '" value="0" data-max="' + left[i] + '"' + (left[i] > 0 ? '' : ' disabled') + '></td></tr>';
   });
   body += '</tbody></table></div>';
@@ -4939,7 +5080,7 @@ ACT.rtSave = function(d){
   lines.forEach(function(l, i){
     var el = document.getElementById('rt-n' + i);
     var q = n(el && el.value);
-    if (q > 0) out.push({ itemId: l.item_id, name: l.item_name, qty: q, price: n(l.price) });
+    if (q > 0) out.push({ itemId: l.item_id, name: l.item_name, qty: q, price: n(l.price), netPrice: retNetUnit(l) });
   });
   if (!out.length) return toast('اكتب كمية مرتجعة', 'bad');
   var inv = d.inv;
@@ -5190,6 +5331,8 @@ ACT.purInvoiceSave = function(){
       txSet(it, 'count', s(round2(n(it.count) + l.qty)));
       if (l.price > 0) txSet(it, 'itemCost', s(round2(l.price)));
     });
+    /* رصيد المورد بيزيد بقيمة الفاتورة (زي ما مرتجع الشراء بيخصم) */
+    supplierAddBalance(sup, round2(tot));
     auditAdd('فاتورة توريد', 'purchase', sup, '', fmt(round2(tot)) + ' · ' + lines.length + ' سطر', '');
     return true;
   }, 'supplierPayment');
@@ -5477,15 +5620,15 @@ ACT.payNew = function(){
 ACT.paySave = function(){
   var name = document.getElementById('pm-name').value.trim();
   var paid = n(document.getElementById('pm-paid').value);
-  if (!name || paid <= 0) return toast('اكتب الاسم والمبلغ', 'bad');
+  if (!name) return toast('اكتب اسم العميل', 'bad');
   var phEl = document.getElementById('pm-phone');
   if (phEl && !phoneOK(phEl.value)) return toast(PHONE_MSG, 'bad');
-  T('customer_payment').push(row('customer_payment', {
-    id: uid('customer_payment'), name: name, phone: (HIDE_PHONES || !document.getElementById('pm-phone')) ? 'لايوجد' : (normPhone(document.getElementById('pm-phone').value) || 'لايوجد'),
-    paid: s(round2(paid)), description: document.getElementById('pm-desc').value.trim() || 'دفعة',
-    pay_date: parseDateText(document.getElementById('pm-date').value) || nowISO(), invoice: ''
-  }));
-  save(); closeModal(); render(); toast('تم تسجيل الدفعة', 'ok');
+  var phone = (HIDE_PHONES || !phEl) ? '' : (normPhone(phEl.value) || '');
+  var out = customerOutstanding(name, phone);
+  var res = collectCustomerPayment(name, phone, paid, out, document.getElementById('pm-desc').value.trim() || 'دفعة',
+                                   parseDateText(document.getElementById('pm-date').value) || nowISO());
+  if (!res.ok) return toast(res.why, 'bad');
+  save(); closeModal(); render(); toast('تم تسجيل الدفعة — اتخصمت من المتبقي', 'ok');
 };
 ACT.debtPay = function(d){
   var debt = T('debt').filter(function(r){ return String(r.id) === String(d.id); })[0];
@@ -5501,7 +5644,8 @@ ACT.debtPaySave = function(d){
   var debt = T('debt').filter(function(r){ return String(r.id) === String(d.id); })[0];
   if (!debt) return;
   var paid = n(document.getElementById('dp-paid').value);
-  if (paid <= 0) return toast('اكتب المبلغ', 'bad');
+  if (!(paid > 0)) return toast('اكتب مبلغ أكبر من صفر', 'bad');
+  if (paid > n(debt.remain) + 0.001) return toast('المبلغ أكبر من المتبقي (' + fmt(debt.remain) + ')', 'bad');
   debt.paid = s(round2(n(debt.paid) + paid));
   debt.remain = s(round2(n(debt.remain) - paid));
   T('customer_payment').push(row('customer_payment', {
@@ -5877,6 +6021,10 @@ SCREENS.settings = function(){
       '<label class="chk"><input type="checkbox" name="showItems"' + (String(ad.showItems) === '1' ? ' checked' : '') + '> عرض الأصناف في الفاتورة</label>' +
       '<label class="chk"><input type="checkbox" name="discount"' + (String(ad.discount) === '1' ? ' checked' : '') + '> السماح بالخصم</label>' +
       '<label class="chk"><input type="checkbox" name="confirm"' + (String(ad.confirm) === '1' ? ' checked' : '') + '> سؤال تأكيد قبل الحفظ</label>' +
+      '<div class="grid2">' +
+        '<div class="field"><label>قفل تلقائي بعد خمول (دقيقة)</label><input class="inp" name="idle_min" inputmode="numeric" value="' + esc(String(typeof idleMinutes === 'function' ? idleMinutes() : 15)) + '"></div>' +
+        '<div class="field"><label>استيراد بيانات</label><button type="button" class="btn block" data-act="importSql">استيراد ملف SQL / SQLite</button></div>' +
+      '</div>' +
       '<button class="btn primary block" style="margin-top:8px" type="submit">حفظ الإعدادات</button>' +
     '</form></div>';
 
@@ -6150,6 +6298,11 @@ FORMS.appData = function(f){
   ad[0].discount = d.discount.checked ? '1' : '0';
   ad[0].confirm = d.confirm.checked ? '1' : '0';
   if (d.units) ad[0].units = String(d.units.value || '').trim();
+  if (d.idle_min){
+    var iv = parseInt(d.idle_min.value, 10);
+    if (iv >= 1 && iv <= 240){ try { localStorage.setItem('awg_idle_min', String(iv)); } catch(e){} }
+    else { toast('مدة القفل من دقيقة لـ240 دقيقة', 'warn'); }
+  }
   save(); toast('تم حفظ الإعدادات', 'ok');
 };
 /* أول تشغيل: مستخدم مدير افتراضي (admin / admin1234) — يتغيّر من شاشة المستخدمين */
@@ -6190,27 +6343,8 @@ ACT.loginToggleChange = function(d, el){
   if (!S.loginRequired) S.user = { username: (T('signup')[0] || {}).user_name || 'admin', perms: permsOf((T('signup')[0] || {}).user_name || 'admin') };
   save(); render(); toast(S.loginRequired ? 'تسجيل الدخول مطلوب' : 'البرنامج يفتح مباشرة', 'ok');
 };
-ACT.userNew = function(){
-  openModal({
-    title: 'مستخدم جديد',
-    body: '<div class="field"><label>اسم المستخدم</label><input class="inp" id="us-name" data-autofocus></div>' +
-      '<div class="field"><label>كلمة السر</label><input class="inp" id="us-pass"></div>' +
-      '<div class="field"><label>الاسم الكامل</label><input class="inp" id="us-full"></div>',
-    actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="userSave">حفظ</button>'
-  });
-};
-ACT.userSave = function(){
-  var u = document.getElementById('us-name').value.trim();
-  var p = document.getElementById('us-pass').value.trim();
-  if (!u || !p) return toast('اكتب الاسم وكلمة السر', 'bad');
-  var rec = row('signup', { id: uid('signup'), first_name: document.getElementById('us-full').value.trim(), last_name: '', Phone: '', user_name: u, user_password: '' });
-  T('signup').push(rec);
-  pwMake(p).then(function(h){ rec.user_password = h; save(); });
-  var perms = row('permissions', { id: uid('permissions'), name: u });
-  PERM_LABELS.forEach(function(x){ perms[x[0]] = '1'; });
-  T('permissions').push(perms);
-  save(); closeModal(); render(); toast('تمت إضافة المستخدم', 'ok');
-};
+/* شاشة المستخدمين بقت في admin.js — دي مجرد اختصار لنفس المسار (مفيش نسخة تانية من userSave) */
+ACT.userNew = function(){ return ACT.userAdd(); };
 ACT.userPass = function(d){
   var u = T('signup').filter(function(x){ return String(x.id) === String(d.id); })[0];
   if (!u) return;
@@ -6226,13 +6360,7 @@ ACT.userPassSave = function(d){
   if (!u || !p) return toast('اكتب كلمة السر', 'bad');
   pwMake(p).then(function(h){ u.user_password = h; save(); closeModal(); toast('تم تغيير كلمة السر', 'ok'); });
 };
-ACT.userDel = function(d){
-  confirmBox('حذف مستخدم', 'يُحذف المستخدم. هل أنت متأكد؟', 'حذف', function(){
-    var db = cur();
-    db.tables.signup = T('signup').filter(function(x){ return String(x.id) !== String(d.id); });
-    save(); render(); toast('تم الحذف', 'ok');
-  }, true);
-};
+/* ACT.userDel في admin.js — بتمسح من signup وpermissions مع بعض */
 ACT.userPerms = function(d){
   var u = T('signup').filter(function(x){ return String(x.id) === String(d.id); })[0];
   if (!u) return;
@@ -8036,25 +8164,44 @@ ACT.userAdd = function(){
   if (typeof need === 'function' && !need('users','إدارة المستخدمين')) return;
   openModal({
     title: 'مستخدم جديد',
-    body: '<div class="field"><label>اسم المستخدم (للدخول)</label><input class="inp" id="u-name" placeholder="مثال: كاشير"></div>' +
-          '<div class="field"><label>الاسم الظاهر</label><input class="inp" id="u-show" placeholder="مثال: أحمد"></div>',
+    body: '<div class="field"><label>اسم المستخدم (للدخول)</label><input class="inp" id="u-name" data-autofocus placeholder="مثال: كاشير"></div>' +
+          '<div class="field"><label>كلمة السر</label><input class="inp" id="u-pass" placeholder="4 حروف على الأقل"></div>' +
+          '<div class="field"><label>الاسم الظاهر (على الفاتورة)</label><input class="inp" id="u-show" placeholder="مثال: أحمد"></div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="userSave">حفظ</button>'
   });
 };
 ACT.userSave = function(){
-  var name = (document.getElementById('u-name').value || '').trim();
+  if (typeof need === 'function' && !need('users','إدارة المستخدمين')) return;
+  var el = function(id){ return document.getElementById(id); };
+  var name = String((el('u-name') || {}).value || '').trim();
+  var pass = String((el('u-pass') || {}).value || '').trim();
+  var show = String((el('u-show') || {}).value || '').trim();
   if (!name) return toast('اكتب اسم المستخدم', 'warn');
-  var row0 = row('permissions', { name: name, display: (document.getElementById('u-show').value || '').trim() });
-  ALL_PERMS.forEach(function(p){ row0[p[0]] = p[0] === 'home' ? '1' : '0'; });
-  T('permissions').push(row0);
-  save(); closeModal(); render(); toast('تمت إضافة المستخدم', 'ok');
+  if (pass.length < 4) return toast('كلمة السر 4 حروف على الأقل', 'warn');
+  if (T('signup').some(function(r){ return String(r.user_name).toLowerCase() === name.toLowerCase(); }))
+    return toast('الاسم ده مستخدم بالفعل', 'bad');
+  var rec = row('signup', { id: uid('signup'), first_name: show || name, last_name: '', Phone: '', user_name: name, user_password: '' });
+  T('signup').push(rec);
+  var pr = (T('permissions') || []).filter(function(x){ return String(x.name) === name; })[0];
+  if (!pr){ pr = row('permissions', { id: uid('permissions'), name: name, display: show || name }); T('permissions').push(pr); }
+  PERM_LABELS.forEach(function(x){ pr[x[0]] = '0'; });
+  pr.home = '1'; pr.make_order = '1'; pr.addItem = '1';
+  save();
+  pwMake(pass).then(function(h){ rec.user_password = h; save(); });
+  auditAdd('مستخدم جديد', 'user', name, show, 'كاشير', '');
+  closeModal(); render(); toast('تمت إضافة المستخدم — يدخل باسم «' + name + '»', 'ok');
 };
 ACT.userDel = function(d){
   if (typeof need === 'function' && !need('users','إدارة المستخدمين')) return;
-  var rows = T('permissions');
-  if (rows.length <= 1) return toast('لازم يفضل مستخدم واحد على الأقل', 'warn');
-  confirmBox('مسح مستخدم', 'سيُمسح المستخدم وصلاحياته. هل أنت متأكد؟', 'مسح', function(){
-    cur().tables.permissions = rows.filter(function(r){ return String(r.id) !== String(d.id); });
+  var row0 = T('permissions').filter(function(r){ return String(r.id) === String(d.id); })[0] || {};
+  var uname = String(row0.name || '');
+  var admins = T('permissions').filter(function(r){ return String(r.admin) === '1'; });
+  if (String(row0.admin) === '1' && admins.length <= 1) return toast('لازم يفضل مدير واحد على الأقل', 'warn');
+  if (T('signup').length <= 1) return toast('لازم يفضل مستخدم واحد على الأقل', 'warn');
+  confirmBox('مسح مستخدم', 'سيُمسح المستخدم «' + (uname || '—') + '» وصلاحياته. هل أنت متأكد؟', 'مسح', function(){
+    var db = cur();
+    db.tables.permissions = T('permissions').filter(function(r){ return String(r.id) !== String(d.id); });
+    if (uname) db.tables.signup = (db.tables.signup || []).filter(function(r){ return String(r.user_name) !== uname; });
     save(); render(); toast('تم الحذف', 'ok');
   }, true);
 };
@@ -9337,8 +9484,8 @@ ACT.awgMenu = function(d){
     return go('invoices');
   }
   if (r === 'stock'){
-    if (/اضافة مخزن/.test(item)) return toast('إضافة مخزن جديد','ok');
-    if (/جرد/.test(item)) return toast('جرد المخازن','ok');
+    if (/اضافة مخزن/.test(item)) return ACT.storeNew();
+    if (/جرد/.test(item)){ S.ui.stockTab = 'take'; return go('stock'); }
     return go('stock');
   }
   go(r);
@@ -9676,8 +9823,22 @@ function dayIndex(){
   T('invs').forEach(function(r){ var d = normDay(r.invoice_date); if (!d) return; bucket(d).heads[String(r.invoice)] = r; });
   T('daily_sales').forEach(function(r){ var d = normDay(r.date); if (!d) return; bucket(d).lines.push(r); });
   T('back_sales').forEach(function(r){ var d = normDay(r.back_date); if (!d) return; bucket(d).returns += n(r.total); });
-  T('expense').forEach(function(r){ var d = normDay(r.date); if (!d) return; bucket(d).expenses += n(r.price); });
-  T('customer_payment').forEach(function(r){ var d = normDay(r.pay_date || r.date); if (!d) return; bucket(d).collected += payAmt(r); });
+  /* مصروفات حقيقية بس — البرنامج القديم سجّل مرتجعات بيع جوه المصروفات */
+  T('expense').forEach(function(r){
+    var d = normDay(r.date); if (!d) return;
+    var tag = String(r.status || '') + ' ' + String(r.name || '');
+    if (/مرتجع/.test(tag)) return;
+    bucket(d).expenses += n(r.price);
+  });
+  /* تحصيل آجل بس — دفعات الفواتير النقدية مش تحصيل */
+  var debtInvoices = {};
+  T('debt').forEach(function(r){ if (String(r.invoice || '')) debtInvoices[String(r.invoice)] = 1; });
+  T('customer_payment').forEach(function(r){
+    var d = normDay(r.pay_date || r.date); if (!d) return;
+    var inv = String(r.invoice || '');
+    if (inv && !debtInvoices[inv]) return;      /* دفعة على فاتورة نقدية — مش تحصيل آجل */
+    bucket(d).collected += payAmt(r);
+  });
   T('debt').forEach(function(r){ var d = normDay(r.date); if (!d) return; var b = bucket(d); b.debt += n(r.remain); b.debtRows++; });
   T('withdrawn').forEach(function(r){ var d = normDay(r.date); if (!d) return; if (/فاتورة/.test(String(r.kind || ''))) bucket(d).cancelled++; });
   _dayIdx = { ver: ver, days: days };
@@ -9772,7 +9933,9 @@ SCREENS.daily = function(){
   /* حركة اليوم الشاملة — كل سطر بيفتح صفحته */
   var dayBuys = sumBy(T('items_purchases').filter(function(r){ return String(r.date || '').slice(0,10) === day; }), 'total');
   var dayCollected = n(st.collected);
-  var netMove = round2(n(st.total) - n(st.returns) - n(st.expenses) + dayCollected);
+  /* الصافي = (مبيعات نقدية + تحصيل آجل) − مرتجعات − مصروفات. الآجل غير المحصّل ما يدخلش كاش. */
+  var cashSales = round2(n(st.total) - n(st.credit));
+  var netMove = round2(cashSales + dayCollected - n(st.returns) - n(st.expenses));
   h += '<div class="card"><div class="card-h"><h2>حركة اليوم</h2><div class="spacer"></div>' +
     '<span class="hint">كل سطر بيفتح صفحته</span></div>' +
     '<div class="list-row" data-act="go" data-route="pos" style="cursor:pointer"><div class="g"><b>مبيعات</b><span>' + fmt(st.invoices) + ' فاتورة</span></div><b>' + fmt(st.total) + '</b></div>' +
@@ -9780,7 +9943,7 @@ SCREENS.daily = function(){
     '<div class="list-row" data-act="go" data-route="purchases" style="cursor:pointer"><div class="g"><b>مشتريات</b><span>بضاعة داخلة</span></div><b>' + fmt(dayBuys) + '</b></div>' +
     '<div class="list-row" data-act="go" data-route="expenses" style="cursor:pointer"><div class="g"><b>مصروفات</b><span>بدون المرتجعات</span></div><b style="color:#b91c1c">− ' + fmt(st.expenses) + '</b></div>' +
     '<div class="list-row" data-act="go" data-route="customers" style="cursor:pointer"><div class="g"><b>تحصيل آجل</b><span>دفعات واردة اليوم</span></div><b style="color:#15803d">+' + fmt(dayCollected) + '</b></div>' +
-    '<div class="list-row" style="background:#f8fafc"><div class="g"><b>صافي الحركة</b><span>مبيعات − مرتجعات − مصروفات + تحصيل</span></div><b style="font-size:17px">' + fmt(netMove) + '</b></div>' +
+    '<div class="list-row" style="background:#f8fafc"><div class="g"><b>صافي الحركة</b><span>مبيعات نقدية + تحصيل آجل − مرتجعات − مصروفات</span></div><b style="font-size:17px">' + fmt(netMove) + '</b></div>' +
     '</div>';
 
   /* تقفيلة اليوم */
@@ -10279,40 +10442,70 @@ ACT.auditExport = function(){
   toast('تم تصدير ' + rows.length + ' قيدًا', 'ok');
 };
 
-/* ---------- نقل كمية بين المخازن ---------- */
+/* ---------- المخازن: جدول stock الأصلي (id, name) — والصنف ليه مخزن واحد stock ---------- */
+function storeNames(){
+  var out = [];
+  T('stock').forEach(function(r){ var nm = String(r.name || '').trim(); if (nm && out.indexOf(nm) < 0) out.push(nm); });
+  T('item').forEach(function(it){ var nm = String(it.stock || '').trim(); if (nm && out.indexOf(nm) < 0) out.push(nm); });
+  return out;
+}
+ACT.storeNew = function(){
+  if (typeof need === 'function' && !need('stock', 'المخزون')) return;
+  var names = storeNames();
+  openModal({
+    title: 'إضافة مخزن',
+    body: '<div class="field"><label>اسم المخزن</label><input class="inp" id="st-name" data-autofocus placeholder="مثال: المخزن"></div>' +
+      '<div class="note info">المخازن الحالية: ' + esc(names.join(' · ') || 'مفيش') + '</div>',
+    actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="storeSave">حفظ</button>'
+  });
+};
+ACT.storeSave = function(){
+  var nm = String((document.getElementById('st-name') || {}).value || '').trim();
+  if (!nm) return toast('اكتب اسم المخزن', 'bad');
+  if (storeNames().indexOf(nm) >= 0) return toast('المخزن ده موجود بالفعل', 'warn');
+  opWrite('إضافة مخزن', function(){
+    txPush('stock', { id: uid('stock'), name: nm });
+    auditAdd('إضافة مخزن', 'stock', nm, '', nm, '');
+    return true;
+  }, 'stock');
+  closeModal(); render(); toast('تمت إضافة المخزن «' + nm + '»', 'ok');
+};
+/* نقل الصنف لمخزن تاني — الداتا الأصلية فيها مخزن واحد لكل صنف (item.stock) وكمية واحدة (item.count) */
 ACT.stockTransfer = function(d){
   var it = findItem(d.id);
   if (!it) return;
+  var cur = String(it.stock || 'المعرض');
+  var others = storeNames().filter(function(x){ return x !== cur; });
   openModal({
-    title: 'نقل كمية: ' + it.name,
-    body: '<div class="tsub" style="margin-bottom:8px">المخزن الحالي: <b>' + esc(it.stock || 'المعرض') + '</b> · الكمية ' + fmt(it.count) + '</div>' +
-      '<div class="grid2">' +
-        '<div class="field"><label>الكمية المنقولة</label><input class="inp" id="tr-qty" inputmode="numeric" data-autofocus value="' + esc(String(n(it.count))) + '"></div>' +
-        '<div class="field"><label>إلى مخزن</label><input class="inp" id="tr-to" value="' + esc(S.ui.lastStock || 'المخزن') + '"></div>' +
-      '</div>' +
-      '<div class="note info">يتابع البرنامج مخزنًا واحدًا لكل صنف. عند نقل الكمية كاملة يتغيّر مخزن الصنف، وعند نقل جزء فقط يُسجَّل النقل ويبقى مخزن الصنف كما هو.</div>',
+    title: 'نقل مخزن: ' + it.name,
+    body: '<div class="tsub" style="margin-bottom:8px">المخزن الحالي: <b>' + esc(cur) + '</b> · الكمية ' + fmt(it.count) + '</div>' +
+      '<div class="field"><label>إلى مخزن</label><select class="inp" id="tr-to">' +
+        others.map(function(x){ return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('') +
+        '</select>' +
+        (others.length ? '' : '<div class="tsub">مفيش مخزن تاني — ضيف مخزن الأول من «إضافة مخزن»</div>') + '</div>' +
+      '<div class="field"><label>الكمية</label><input class="inp" id="tr-qty" inputmode="decimal" value="' + esc(String(n(it.count))) + '"></div>' +
+      '<div class="note info">الصنف في الداتا الأصلية ليه مخزن واحد وكمية واحدة — النقل بيحوّل الصنف كله للمخزن الجديد. الكمية الجزئية محتاجة تقسيم كمية لكل مخزن، وده مش في الداتا الأصلية.</div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
       '<button class="btn primary" data-act="stockTransferOk" data-id="' + esc(it.id) + '">نقل</button>'
   });
 };
 ACT.stockTransferOk = function(d){
   var it = findItem(d.id);
+  if (!it) return;
   var qty = n((document.getElementById('tr-qty') || {}).value);
-  var to = ((document.getElementById('tr-to') || {}).value || '').trim();
-  if (!to) return toast('اكتب اسم المخزن', 'bad');
+  var to = String((document.getElementById('tr-to') || {}).value || '').trim();
+  if (!to) return toast('مفيش مخزن تاني متاح — ضيف مخزن الأول', 'bad');
   if (!qty || qty <= 0) return toast('اكتب كمية صحيحة', 'bad');
   if (qty > n(it.count)) return toast('المتاح من الصنف ' + fmt(it.count) + ' بس', 'bad');
-  var from = it.stock || 'المعرض';
-  var full = Math.abs(qty - n(it.count)) < 0.001;
+  if (Math.abs(qty - n(it.count)) > 0.001)
+    return toast('الصنف بيتنقل كله: الكمية ' + fmt(it.count) + ' — التقسيم مش في الداتا الأصلية', 'warn');
+  var from = String(it.stock || 'المعرض');
   var ok = opWrite('نقل مخزون', function(){
-    txPush('stock_move', { id: uid('stock_move'), item_id: it.id, item: it.name, qty: s(qty),
-      from_stock: from, to_stock: to, date: nowISO(), user: auditUser() });
-    if (full) txSet(it, 'stock', to);
-    auditAdd('نقل مخزون', 'stock', it.id, from + ' (' + fmt(qty) + ')', to, '');
+    txSet(it, 'stock', to);
+    auditAdd('نقل مخزون', 'stock', it.id, from, to, 'الكمية: ' + String(n(qty)));
     return 1;
   }, 'stock');
   if (!ok) return;
-  S.ui.lastStock = to;
   closeModal(); render();
   toast('تم نقل ' + fmt(qty) + ' من ' + from + ' إلى ' + to, 'ok');
 };
@@ -10725,20 +10918,21 @@ SCREENS.appearance = function(){
        '<input type="range" min="80" max="130" step="5" value="' + l.printScale + '" data-act="lookPrintScale" class="look-range">' +
        '<b id="look-psz">' + l.printScale + '%</b></div></div>';
   var lb = labelLook();
-  var __prs = (typeof hostPrinters === 'function') ? hostPrinters() : null;
   var __pc = (typeof printCfg === 'function') ? printCfg() : { receipt: '', label: '' };
-  var __opts = function(cur){ return '<option value="">— الافتراضية في ويندوز —</option>' + (__prs || []).map(function(nm){
-      return '<option value="' + esc(nm) + '"' + (cur === nm ? ' selected' : '') + '>' + esc(nm) + '</option>';
+  var __plist = (typeof printerList === 'function') ? printerList() : null;
+  var __opts = function(cur){ return '<option value="">— الافتراضية في ويندوز —</option>' + (__plist || []).map(function(x){
+      return '<option value="' + esc(x.name) + '"' + (cur === x.name ? ' selected' : '') + '>' + esc(x.name) +
+        (x.offline ? ' — غير موصولة' : '') + (x['default'] ? ' (الافتراضية)' : '') + '</option>';
     }).join(''); };
   h += '<div class="look-sec"><div class="look-lbl">طابعة الفواتير (80mm) — طباعة صامتة</div><div class="look-row">' +
-       (__prs ? '<select class="look-inp" data-act="lookPrReceipt">' + __opts(__pc.receipt) + '</select>'
+       (__plist ? '<select class="look-inp" data-act="lookPrReceipt">' + __opts(__pc.receipt) + '</select>'
               : '<span class="look-note">قائمة الطابعات تظهر في نسخة ويندوز</span>') + '</div></div>';
   h += '<div class="look-sec"><div class="look-lbl">طابعة الملصقات — بنافذة الطباعة</div><div class="look-row">' +
-       (__prs ? '<select class="look-inp" data-act="lookPrLabel">' + __opts(__pc.label) + '</select>'
+       (__plist ? '<select class="look-inp" data-act="lookPrLabel">' + __opts(__pc.label) + '</select>'
               : '<span class="look-note">قائمة الطابعات تظهر في نسخة ويندوز</span>') + '</div></div>';
   h += '<div class="look-sec"><div class="look-lbl">مسار الطباعة</div><div class="look-row">' +
        '<span class="look-note">' + (printHost() ? 'ويندوز مباشر' : 'متصفح (الهوست مش متاح)') +
-       (__prs ? ' · الطابعات: ' + esc(__prs.join(' · ') || 'مفيش طابعة متصلة') : '') + '</span></div></div>';
+       (__plist ? ' · الطابعات: ' + esc(__plist.map(function(x){ return x.name + (x.offline ? ' (غير موصولة)' : ''); }).join(' · ') || 'مفيش طابعة مثبتة') : '') + '</span></div></div>';
   h += '<div class="look-sec"><div class="look-lbl">الطباعة التلقائية بعد إتمام الفاتورة</div><div class="look-row">' +
        '<label class="look-sw"><input type="checkbox" data-act="lookAutoPrint"' + (autoPrintOn() ? ' checked' : '') + '><i></i></label>' +
        '<span class="look-note">مقفولة = بيسألك تطبع ولا لأ · مفعّلة = تطبع على طول</span></div></div>';
@@ -10891,38 +11085,131 @@ function labelsPageCSS(){
     '.lbl-p{font-size:' + (8.5 * sc).toFixed(2) + 'pt;font-weight:800;line-height:1}' +
     '.lbl-c{font-size:5.6pt;letter-spacing:.2px}';
 }
-ACT.itemBarcode = function(d){ printLabels([String(d.id)], 1); };
+ACT.itemBarcode = function(d){ openLabelPrint([String(d.id)]); };
+
+/* ---------- شاشة طباعة الملصقات: طابعة · مقاس · هوامش · نسخ · معاينة ---------- */
+function labelCfgStore(){
+  var ad = T('app_data');
+  if (!ad.length) ad.push(row('app_data', { id: '1' }));
+  return ad[0];
+}
+function labelDefaults(){
+  var ad = labelCfgStore();
+  var list = (typeof printerList === 'function') ? (printerList() || []) : [];
+  var names = list.map(function(x){ return x.name; });
+  var saved = String(ad.pr_label || '');
+  var pick = (saved && names.indexOf(saved) >= 0) ? saved : (typeof autoPrinter === 'function' ? autoPrinter('label') : '');
+  return {
+    printers: list,
+    hasLabel: !!pick,
+    printer: pick,
+    w: n(ad.label_w) || 37,
+    h: n(ad.label_h) || 25,
+    margin: (ad.label_margin === undefined || ad.label_margin === '') ? 1.4 : n(ad.label_margin),
+    gap: n(ad.label_gap) || 0,
+    copies: Math.max(1, parseInt(ad.label_copies, 10) || 1)
+  };
+}
+function openLabelPrint(ids){
+  ids = (ids || []).map(String);
+  if (!ids.length) return toast('اختار صنف الأول', 'warn');
+  var items = T('item').filter(function(it){ return ids.indexOf(String(it.id)) >= 0; });
+  if (!items.length) return toast('مفيش أصناف للطباعة', 'warn');
+  var d = labelDefaults();
+  var prOpts = '<option value=""' + (d.printer ? '' : ' selected') + '>— اختر الطابعة —</option>' +
+    d.printers.map(function(x){
+      return '<option value="' + esc(x.name) + '"' + (x.name === d.printer ? ' selected' : '') + '>' +
+        esc(x.name) + (x.offline ? ' — غير موصولة' : '') + (x['default'] ? ' (الافتراضية)' : '') + '</option>';
+    }).join('');
+  var prNote = !d.printers.length
+    ? '<div class="tsub">مفيش قايمة طابعات من ويندوز — شغّل نسخة ويندوز عشان تختار الطابعة.</div>'
+    : (d.hasLabel ? '' : '<div class="tsub" style="color:#b45309">مفيش طابعة ملصقات متثبتة على الجهاز — اختار طابعة من القايمة، ولو مفيش، ثبّت طابعة الملصقات الأول.</div>');
+  var sample = labelHTML(items[0]);
+  openModal({
+    title: 'طباعة ملصقات — ' + countNoun(items.length, ['صنف واحد', 'صنفان', 'أصناف', 'صنفًا']),
+    body: '<div class="note info">نافذة الطباعة بتاعة ويندوز هي اللي هتفتح — تختار الطابعة وتظبط المقاس وعدد النسخ من هناك كمان.</div>' +
+      '<div class="field"><label>الطابعة</label><select class="inp" id="lp-printer">' + prOpts + '</select>' + prNote + '</div>' +
+      '<div class="grid2">' +
+        '<div class="field"><label>عرض الملصق (مم)</label><input class="inp" id="lp-w" inputmode="decimal" value="' + d.w + '" data-act="lpPrev"></div>' +
+        '<div class="field"><label>ارتفاع الملصق (مم)</label><input class="inp" id="lp-h" inputmode="decimal" value="' + d.h + '" data-act="lpPrev"></div>' +
+      '</div>' +
+      '<div class="grid2">' +
+        '<div class="field"><label>الهامش (مم)</label><input class="inp" id="lp-margin" inputmode="decimal" value="' + d.margin + '" data-act="lpPrev"></div>' +
+        '<div class="field"><label>عدد النسخ</label><input class="inp" id="lp-copies" inputmode="numeric" value="' + d.copies + '"></div>' +
+      '</div>' +
+      '<div class="field"><label>معاينة بمقاس الملصق الحقيقي</label>' +
+        '<div id="lp-prev" style="display:inline-block;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:8px">' + sample + '</div>' +
+        '<div class="tsub" id="lp-note"></div></div>',
+    actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
+             '<button class="btn primary" data-act="labelPrintGo" data-ids="' + esc(ids.join(',')) + '">طباعة</button>'
+  });
+  setTimeout(function(){ if (typeof ACT.lpPrev === 'function') ACT.lpPrev({}, document.getElementById('lp-w')); }, 60);
+}
+ACT.lpPrev = function(d, el){
+  var w = n((document.getElementById('lp-w')||{}).value) || 37;
+  var hh = n((document.getElementById('lp-h')||{}).value) || 25;
+  var mg = n((document.getElementById('lp-margin')||{}).value);
+  var ad = labelCfgStore();
+  var keepW = ad.label_w, keepH = ad.label_h, keepM = ad.label_margin;
+  ad.label_w = String(w); ad.label_h = String(hh); ad.label_margin = String(mg);
+  var box = document.getElementById('lp-prev');
+  var first = (T('item') || [])[0];
+  if (box && first) box.innerHTML = labelHTML(first);
+  var note = document.getElementById('lp-note');
+  if (note) note.textContent = w + '×' + hh + ' مم · هامش ' + mg + ' مم · ' + (parseInt((document.getElementById('lp-copies')||{}).value, 10) || 1) + ' نسخة';
+  ad.label_w = keepW; ad.label_h = keepH; ad.label_margin = keepM;
+};
+ACT.labelPrintGo = function(d){
+  var ids = String(d.ids || '').split(',').filter(Boolean);
+  var w = n((document.getElementById('lp-w')||{}).value) || 37;
+  var hh = n((document.getElementById('lp-h')||{}).value) || 25;
+  var mg = n((document.getElementById('lp-margin')||{}).value);
+  var copies = Math.max(1, parseInt((document.getElementById('lp-copies')||{}).value, 10) || 1);
+  var printer = String((document.getElementById('lp-printer')||{}).value || '');
+  if (!printer) return toast('اختار الطابعة الأول', 'warn');
+  if (!(w >= 10 && w <= 200) || !(hh >= 10 && hh <= 200)) return toast('مقاس الملصق من 10 لـ200 مم', 'bad');
+  if (copies < 1 || copies > 500) return toast('عدد النسخ من 1 لـ500', 'bad');
+  if (typeof printerOffline === 'function' && printerOffline(printer)){
+    if (!window.confirm('الطابعة «' + printer + '» غير موصولة على الجهاز.\nهيظهرلك اختيار الطابعة في نافذة ويندوز — تكمل؟')) return;
+  }
+  var ad = labelCfgStore();
+  ad.label_w = String(w); ad.label_h = String(hh); ad.label_margin = String(mg);
+  ad.label_copies = String(copies);
+  if (printer) ad.pr_label = printer;
+  save();
+  closeModal();
+  printLabels(ids, copies, printer);
+};
+function printLabels(ids, copies, printer){
+  var items = T('item').filter(function(it){ return ids.map(String).indexOf(String(it.id)) >= 0; });
+  if (!items.length) return toast('لا توجد أصناف للطباعة', 'warn');
+  var tooLong = items.filter(function(it){ return !barcodeMetrics(String(it.code || it.id || '')).fits; });
+  if (tooLong.length){
+    var names = tooLong.slice(0, 3).map(function(it){ return '«' + it.name + '» (' + String(it.code || '').length + ' حرفًا)'; }).join(' · ');
+    toast('كود طويل لا يناسب عرض الليبل الحالي: ' + names + ' — كبّر عرض الليبل أو استخدم كودًا أقصر', 'warn');
+  }
+  var n0 = Math.max(1, parseInt(copies, 10) || 1);
+  var out = [];
+  items.forEach(function(it){ for (var i = 0; i < n0; i++) out.push(labelHTML(it)); });
+  var doc = labelDocHTML(out);
+  var h = (typeof printHost === 'function') ? printHost() : null;
+  if (h && h.PrintPage){
+    printDoc(doc, 'label', { printer: printer || '', copies: n0 });
+    return;
+  }
+  /* مفيش هوست: رسالة واضحة + معاينة المتصفح */
+  toast('طباعة ويندوز مش متاحة هنا — فتحنا معاينة المتصفح بدلها', 'warn');
+  var w2 = window.open('', '_blank');
+  if (!w2) return toast('المتصفح منع فتح نافذة الطباعة', 'warn');
+  w2.document.write(doc); w2.document.close(); w2.focus();
+  setTimeout(function(){ try { w2.print(); } catch(e){} }, 300);
+}
 function labelDocHTML(out){
   return '<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>' + labelsPageCSS() +
     '@media print{@page{margin:0}}' +
     '</style></head><body>' + out.join('') + '</body></html>';
 }
-function printLabels(ids, copies){
-  var items = T('item').filter(function(it){ return ids.indexOf(String(it.id)) >= 0; });
-  if (!items.length) return toast('لا توجد أصناف للطباعة', 'warn');
-  /* أكواد أطول من الليبل: لا نصغّر الموديول تحت الحد الآمن — ننبّه بدل ما نطبع باركود غير مقروء */
-  var tooLong = items.filter(function(it){ return !barcodeMetrics(String(it.code || it.id || '')).fits; });
-  if (tooLong.length){
-    var names = tooLong.slice(0, 3).map(function(it){ return '«' + it.name + '» (' + String(it.code || '').length + ' حرفًا)'; }).join(' · ');
-    toast('كود طويل لا يناسب عرض الليبل الحالي: ' + names + ' — كبّر عرض الليبل من «الشكل» أو استخدم كودًا أقصر', 'warn');
-  }
-  var n0 = Math.max(1, parseInt(copies, 10) || 1);
-  var out = [];
-  items.forEach(function(it){ for (var i = 0; i < n0; i++) out.push(labelHTML(it)); });
-  if (typeof printDoc === 'function' && printDoc(labelDocHTML(out), 'label')) return;
-  var w = window.open('', '_blank');
-  if (!w) return toast('المتصفح منع فتح نافذة الطباعة', 'warn');
-  w.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>' + labelsPageCSS() +
-    '.prev-bar{position:fixed;top:0;left:0;right:0;background:#fff3cd;color:#7a5b00;font:700 12px Tahoma;text-align:center;padding:5px;z-index:9;border-bottom:1px solid #ffe08a}' +
-    '.prev-pad{height:26px}' +
-    '@media print{.prev-bar,.prev-pad{display:none !important}@page{margin:0}}' +
-    '</style></head><body>' +
-    '<div class="prev-bar">معاينة — لم تُطبع · الطباعة الفعلية بمقاس الطابعة المضبوط في ويندوز</div><div class="prev-pad"></div>' +
-    out.join('') + '</body></html>');
-  w.document.close();
-  w.focus();
-  setTimeout(function(){ w.print(); }, 400);
-}
+/* printLabels اتعرّفت فوق — النسخة القديمة اتشالت (كانت بتتغلّب على الجديدة وبتتجاهل عدد النسخ) */
 
 
 /* ---------- التجار والموردين ---------- */
@@ -10942,10 +11229,11 @@ SCREENS.traders = function(){
   } else {
     var trs = rows.map(function(r){
       return '<tr class="rowlink" data-act="traderStatement" data-id="' + esc(r.id) + '"><td>' + esc(r.name || '') + '</td><td class="c">' + esc(r.phone || '') + '</td>' +
-        '<td class="c">' + fmt(n(r.total) - n(r.paid)) + '</td></tr>';
+        '<td class="c">' + fmt(n(r.total) - n(r.paid)) + '</td>' +
+        '<td class="c"><button class="btn sm ghost" data-act="traderEdit" data-id="' + esc(r.id) + '">تعديل</button></td></tr>';
     }).join('');
     h += '<div style="padding:6px 8px"><button class="awg-b upd-go" data-act="traderNew">＋ إضافة مورد / تاجر</button></div>';
-    h += '<table><thead><tr><th>التاجر</th><th>التليفون</th><th>الرصيد</th></tr></thead><tbody>' + trs + '</tbody></table>';
+    h += '<table><thead><tr><th>التاجر</th><th>التليفون</th><th>الرصيد</th><th></th></tr></thead><tbody>' + trs + '</tbody></table>';
   }
   h += '</div>';
   if (pays.length){
