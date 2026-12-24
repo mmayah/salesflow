@@ -878,7 +878,7 @@ body.profit-open .awg{padding-inline-end:246px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.12';
+var VERSION = '2.1.13';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -2655,13 +2655,11 @@ function printStyles(){
 }
 /* طباعة: الهوست أولًا (فاتورة صامتة · ملصق بنافذة ويندوز) — والمتصفح احتياطي */
 function printHost(){
-  /* hostObjects.sync = نداء متزامن بيرجّع القيمة نفسها (المتزامن الافتراضي بيرجّع Promise) */
+  /* النداء الافتراضي بيرجّع Promise — أأمن من المتزامن (المتزامن بيجمّد الواجهة وقت قراءة ملف كبير) */
   try {
     var ho = window.chrome && window.chrome.webview && window.chrome.webview.hostObjects;
-    if (ho){
-      if (ho.sync && ho.sync.shopHost) return ho.sync.shopHost;
-      return ho.shopHost;
-    }
+    if (ho && ho.shopHost) return ho.shopHost;
+    if (ho && ho.sync && ho.sync.shopHost) return ho.sync.shopHost;
   } catch(e){}
   return null;
 }
