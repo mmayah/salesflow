@@ -1031,7 +1031,7 @@ body.pos-open #app>#main{flex:1 1 auto;min-height:0}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.38';
+var VERSION = '2.1.39';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -1326,6 +1326,13 @@ function fsRestoreHandle(){
 }
 
 /* ---------- seed ---------- */
+/* هل إحنا جوه نسخة ويندوز المثبتة (WebView2 host) ولا نسخة الويب؟ */
+function isDesktopApp(){
+  try {
+    if (window.chrome && window.chrome.webview) return true;
+  } catch(e){}
+  return false;
+}
 function seedState(){
   var seed = window.__SEED__ || {tables:{}, schemas:{}};
   var id = 'db1';
@@ -1344,6 +1351,13 @@ function seedState(){
     d.schemas[k] = seed.schemas[k] || (seed.tables[k][0] ? Object.keys(seed.tables[k][0]) : []);
   }
   for (var k2 in seed.schemas) if (!d.schemas[k2]) d.schemas[k2] = seed.schemas[k2];
+  /* النسخة المثبتة على ويندوز تبدأ فاضية: نفس الجداول والأعمدة بالحرف، بدون أي صفوف.
+     البيانات التجريبية تفضل في نسخة الويب (الديمو) بس. */
+  if (isDesktopApp()){
+    for (var k3 in d.tables) if (Object.prototype.hasOwnProperty.call(d.tables, k3)) d.tables[k3] = [];
+    d.demo = false;
+    d.name = (seed.tables && seed.tables.info && seed.tables.info[0] && seed.tables.info[0].name) ? String(seed.tables.info[0].name) : 'المحل';
+  }
   S.dbs = {}; S.dbs[id] = d; S.cur = id;
   S.loginRequired = true;
 }
@@ -7577,10 +7591,14 @@ function __applyJsonRestore(text){
   } catch(err){ var el = document.getElementById('rs-info'); if (el) el.innerHTML = '<div class="note">' + esc(err.message) + '</div>'; }
 }
 ACT.wipeDemo = function(){
-  confirmBox('مسح البيانات التجريبية', 'تُمسح كل الفواتير والأصناف من القاعدة الحالية. هل أنت متأكد؟', 'مسح', function(){
+  confirmBox('مسح البيانات التجريبية', 'تُمسح كل الجداول (أصناف · فواتير · حركات · مرتجعات · مشتريات · مصروفات · حسابات) ويتبقى مستخدم المدير فقط. متأكد؟', 'مسح', function(){
     var d = cur();
-    ['invs','daily_sales','customer_payment','back_sales','back_no','expense','items_purchases','debt','suspesion','barcode'].forEach(function(k){ if (d.tables[k]) d.tables[k] = []; });
-    save(); render(); toast('تم المسح', 'ok');
+    var keep = { signup: 1, app_data: 1, info: 1 };   /* المستخدمون وإعدادات البرنامج وبيانات المحل */
+    Object.keys(d.tables || {}).forEach(function(k){ if (!keep[k]) d.tables[k] = []; });
+    d.demo = false;
+    if (typeof ensureDefaultAdmin === 'function') ensureDefaultAdmin();
+    if (typeof integrityRefresh === 'function') integrityRefresh('مسح البيانات التجريبية');
+    save(); render(); toast('تم المسح — القاعدة فاضية ومستخدم المدير موجود', 'ok');
   }, true);
 };
 
