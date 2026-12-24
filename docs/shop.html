@@ -900,7 +900,7 @@ tr.rowflash>td:first-child{ border-inline-start:3px solid #34a853; }
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.27';
+var VERSION = '2.1.28';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -1904,7 +1904,7 @@ function lossCheck(lines, extraDisc){
   (lines || []).forEach(function(l){
     var qty = n(l.qty);
     if (n(l.cost) <= 0) return;
-    var lineNet = n(l.price) * qty - n(l.disc);
+    var lineNet = round2(round2(n(l.price) * qty) - n(l.disc));
     if (lineNet < n(l.cost) * qty) bad.push({ name: l.name, net: round2(lineNet), cost: round2(n(l.cost) * qty) });
   });
   return { loss: p.cost > 0 && p.net < p.cost, profit: p, badLines: bad };
@@ -3592,7 +3592,7 @@ function cartHTML(){
   return S.cart.map(function(l, i){
     return '<div class="cart-line">' +
       '<div><div class="t">' + esc(l.name) + '</div><div class="m">' + fmt(l.price) + ' × ' + fmt(l.qty) +
-      (n(l.disc) ? ' · خصم ' + fmt(l.disc) : '') + ' = <b>' + fmt(n(l.qty) * n(l.price) - n(l.disc)) + '</b></div></div>' +
+      (n(l.disc) ? ' · خصم ' + fmt(l.disc) : '') + ' = <b>' + fmt(round2(round2(n(l.qty) * n(l.price)) - n(l.disc))) + '</b></div></div>' +
       '<div class="qtybox">' +
         '<button data-act="posQty" data-i="' + i + '" data-d="-1">−</button>' +
         '<input value="' + fmt(l.qty) + '" data-act="posQtySet" data-i="' + i + '" inputmode="numeric">' +
@@ -5020,7 +5020,8 @@ ACT.preturnSave = function(){
     if (!it || lines[i].qty > n(it.count)) return toast('الكمية أكبر من المتاح في «' + lines[i].name + '»', 'bad');
   }
   var backNo = 'PR-' + String(Date.now()).slice(-6);
-  var tot = lines.reduce(function(a, l){ return a + l.qty * l.price; }, 0);
+  /* الإجمالي = مجموع السطور المقرّبة (مش تقريب الضرب الخام) */
+  var tot = lines.reduce(function(a, l){ return round2(a + round2(n(l.qty) * n(l.price))); }, 0);
   opWrite('مرتجع شراء', function(){
     txPush('back_recipt', { id: uid('back_recipt'), recipt: backNo, supplier: sup, total: s(round2(tot)), action: why, recipt_date: date });
     lines.forEach(function(l){
@@ -5088,7 +5089,7 @@ ACT.purInvoiceSave = function(){
     lines.forEach(function(l){
       var it = findItem(l.itemId);
       if (!it) return;
-      tot += l.qty * l.price;
+      tot = round2(tot + round2(n(l.qty) * n(l.price)));
       txPush('items_purchases', { id: uid('items_purchases'), name: l.name, qty: s(l.qty), price: s(l.price),
         total: s(round2(l.qty * l.price)), confirm: '1', supplier: sup, date: date, user: currentUserName() });
       txSet(it, 'count', s(round2(n(it.count) + l.qty)));
@@ -8926,7 +8927,7 @@ function awgCartHTML(){
           ' <span class="pill ' + (expireState(l.expire) === 'expired' ? 'bad' : expireState(l.expire) === 'soon' ? 'warn' : 'ok') + '" style="font-size:10px">' +
           expireShort(l.expire) + '</span>') + '</td>' +
       '<td class="c">' + fmt(l.price) + '</td>' +
-      '<td class="c"><b>' + fmt(n(l.qty) * n(l.price)) + '</b></td>' +
+      '<td class="c"><b>' + fmt(round2(n(l.qty) * n(l.price))) + '</b></td>' +
       '<td class="c"><input class="awg-num" value="' + (n(l.disc) || '') + '" data-act="awgDisc" data-i="' + i + '" inputmode="decimal"></td>' +
       '<td class="c"><button class="awg-x" data-act="awgRowDel" data-i="' + i + '" title="حذف السطر">✕</button></td></tr>';
   }).join('');
@@ -9394,7 +9395,7 @@ function awgRowTotalRefresh(i){
   if (!tr) return;
   var l = S.cart[i]; if (!l) return;
   var cells = tr.querySelectorAll('td');
-  if (cells && cells[3]) cells[3].innerHTML = '<b>' + fmt(n(l.qty) * n(l.price) - n(l.disc)) + '</b>';
+  if (cells && cells[3]) cells[3].innerHTML = '<b>' + fmt(round2(round2(n(l.qty) * n(l.price)) - n(l.disc))) + '</b>';
 }
 ACT.awgQtyInput = function(d, el){
   var i = parseInt(d.i, 10);
@@ -10890,7 +10891,7 @@ function quoteItems(no){
 }
 function quoteTotals(lines, extraDisc){
   var sub = 0, qty = 0;
-  (lines || []).forEach(function(l){ sub += n(l.count) * n(l.price); qty += n(l.count); });
+  (lines || []).forEach(function(l){ sub = round2(sub + round2(n(l.count) * n(l.price))); qty = round3(qty + n(l.count)); });
   var disc = Math.min(Math.max(0, n(extraDisc)), sub);
   return { sub: round2(sub), disc: round2(disc), total: round2(sub - disc), qty: round2(qty) };
 }
