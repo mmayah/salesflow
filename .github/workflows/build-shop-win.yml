@@ -526,7 +526,6 @@ jobs:
                           var s = web.CoreWebView2.Environment.CreatePrintSettings();
                           s.ShouldPrintBackgrounds = true;
                           if (!string.IsNullOrEmpty(printer)) s.PrinterName = printer;
-                          s.NumberOfCopies = copies > 0 ? copies : 1;
                           await web.CoreWebView2.PrintAsync(s);
                       }
                       catch { }
