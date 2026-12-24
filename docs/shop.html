@@ -1019,8 +1019,9 @@ body.pos-tiny .pos-products{max-height:36vh;overflow:auto;margin-bottom:6px}
 body.pos-tiny .pos-cart{overflow:visible;min-height:0}
 body.pos-tiny .pos-cart .awg-scroll{max-height:32vh;min-height:0;overflow:auto}
 body.pos-tiny .pos-cart #awg-tot{padding:2px 6px}
-body.pos-tiny .awg-finbar{position:sticky;bottom:40px;background:#fff;z-index:8;padding:2px 6px 4px}
-body.pos-tiny .pos-mini{position:sticky;bottom:0;background:#fff;z-index:9;padding:6px;box-shadow:0 -3px 8px rgba(15,23,42,.14);border-top:1px solid #e2e8f0}
+body.pos-tiny .awg-finbar{position:fixed;bottom:calc(var(--dev-h, 34px) + 52px);left:10px;right:10px;background:#fff;z-index:70;padding:4px 8px;border:1px solid #e2e8f0;border-radius:10px 10px 0 0;box-shadow:0 -4px 12px rgba(15,23,42,.12)}
+body.pos-tiny .pos-mini{position:fixed;bottom:calc(var(--dev-h, 34px) + 4px);left:10px;right:10px;background:#fff;z-index:71;padding:6px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 10px 10px;box-shadow:0 4px 12px rgba(15,23,42,.16)}
+body.pos-tiny #main{padding-bottom:calc(var(--dev-h, 34px) + 150px) !important}
 body.pos-tiny .pos-mini .pm{height:36px}
 
 /* SweetAlert2 (inline, offline) */
@@ -1046,7 +1047,7 @@ body.pos-tiny .pos-mini .pm{height:36px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.40';
+var VERSION = '2.1.41';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -3024,6 +3025,7 @@ var ICON = {
   menu:'M4 7h16M4 12h16M4 17h16',
   x:'M6 6l12 12M18 6 6 18',
   barcode:'M3 5v14M6 5v14M9 5v14M13 5v14M16 5v14M21 5v14',
+  camera:'M4 8h3l2-2h6l2 2h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   down:'M12 3v12M7 10l5 5 5-5M5 21h14'
 };
 function icon(name, size){
@@ -4594,8 +4596,9 @@ SCREENS.items = function(){
     h += '<div class="card"><div class="card-h"><h2>إضافة صنف</h2>' +
       '<div class="spacer"></div><button class="btn sm ghost" data-act="itemTab" data-t="list">رجوع للقائمة</button></div>' +
       itemFieldsHTML({ name:'', code:'', count:'0', itemCost:'', itemSellPrice:'', stock:'المعرض', expire:'بدون صلاحية', alert:'0' }) +
-      '<div style="display:flex;gap:8px;margin-top:12px">' +
-        '<button class="btn primary" data-act="itemSave" data-id="">حفظ الصنف</button>' +
+      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">' +
+        '<button class="btn primary" data-act="itemSave" data-id="">حفظ بس</button>' +
+        '<button class="btn" data-act="itemSave" data-id="" data-barcode="1">حفظ وطباعة باركود</button>' +
         '<button class="btn" data-act="itemTab" data-t="list">إلغاء</button>' +
       '</div></div>';
     return h;
@@ -4666,7 +4669,11 @@ SCREENS.items = function(){
         ' · الكمية الحالية <b>' + fmt(sel.count) + '</b></div>' +
         '<div class="grid2"><div class="field"><label>الكمية المضافة</label>' +
         '<input class="inp" id="it-addqty" inputmode="decimal" data-dec="3" data-autofocus value="' + esc(S.ui.itemQtyVal || '1') + '"></div>' +
-        '<div class="field"><label>&nbsp;</label><button class="btn primary" data-act="itemQtyAdd" data-id="' + esc(sel.id) + '">إضافة للمخزون</button></div></div>' +
+        '<div class="field"><label>&nbsp;</label>' +
+          '<div class="btn-row" style="flex-wrap:wrap">' +
+            '<button class="btn primary" data-act="itemQtyAdd" data-id="' + esc(sel.id) + '">حفظ بس</button>' +
+            '<button class="btn" data-act="itemQtyAdd" data-id="' + esc(sel.id) + '" data-barcode="1">حفظ وطباعة باركود</button>' +
+          '</div></div></div>' +
         '<div style="margin-top:6px"><button class="btn sm ghost" data-act="itemQtyClear">تغيير الصنف</button></div>';
     } else {
       h += '<div class="search"><input class="inp" placeholder="بحث بالاسم أو الكود" value="' + esc(S.ui.itemQtyQ || '') + '" data-act="itemQtyQ"></div>';
@@ -5155,6 +5162,11 @@ ACT.itemQtyAdd = function(d){
   it.count = s(round2(n(it.count) + v));
   save(); S.ui.itemQtyVal = '1'; render();
   toast('تمت إضافة ' + fmt(v) + ' لـ ' + it.name + ' — الكمية بقت ' + fmt(it.count), 'ok');
+  /* حفظ وطباعة باركود: عدد النسخ = الكمية اللي اتضافت (ويقدر يغيّرها) */
+  if (d && String(d.barcode) === '1'){
+    var copies = Math.max(1, Math.min(500, Math.round(v) || 1));
+    setTimeout(function(){ if (typeof openLabelPrint === 'function') openLabelPrint([String(it.id)], { copies: copies }); }, 120);
+  }
 };
 ACT.itemExpFilter = function(d){ S.ui.itemExp = d.k || ''; S.ui.itemsShown = 200; render(); };
 ACT.itNoExpire = function(d, el){
@@ -5173,7 +5185,8 @@ function itemForm(it){
     body: itemFieldsHTML(v),
     actions: (isNew ? '' : '<button class="btn danger" data-act="itemDel" data-id="' + esc(v.id) + '">حذف</button>' +
       '<button class="btn" data-act="itemBarcode" data-id="' + esc(v.id) + '">باركود</button>') +
-      '<button class="btn primary" data-act="itemSave" data-id="' + esc(v.id || '') + '">حفظ</button>'
+      '<button class="btn primary" data-act="itemSave" data-id="' + esc(v.id || '') + '">حفظ بس</button>' +
+      '<button class="btn" data-act="itemSave" data-id="' + esc(v.id || '') + '" data-barcode="1">حفظ وطباعة باركود</button>'
   });
 }
 ACT.itemSave = function(d){
@@ -5232,6 +5245,10 @@ ACT.itemSave = function(d){
   if (typeof refreshItems === 'function') refreshItems(); else render();
   if (costVal > 0 && sellVal < costVal) toast('تم الحفظ — تنبيه: سعر البيع أقل من سعر الشراء بفرق ' + fmt(costVal - sellVal) + ' ج.م', 'warn');
   else toast('تم الحفظ', 'ok');
+  /* حفظ وطباعة باركود: الحفظ تم الأول (الصنف ليه id) وبعدها نافذة الملصق — الإلغاء منها مبيلغيش الحفظ */
+  if (d && String(d.barcode) === '1'){
+    setTimeout(function(){ if (typeof openLabelPrint === 'function') openLabelPrint([String(obj.id)], { copies: 1 }); }, 120);
+  }
 };
 ACT.itemDel = function(d){
   confirmBox('حذف صنف', 'يُحذف الصنف من القائمة. هل أنت متأكد؟', 'حذف', function(){
@@ -10129,6 +10146,8 @@ SCREENS.pos = function(){
         '<button class="' + (a.sort === 'alpha' ? 'on' : '') + '" data-act="awgSort" data-k="alpha">أبجدي</button>' +
         '<button class="' + (a.sort !== 'alpha' ? 'on' : '') + '" data-act="awgSort" data-k="sold">المعروض</button>' +
       '</div>' +
+      ((typeof isDesktopApp === 'function' && isDesktopApp()) ? '' :
+        '<button class="awg-tbb" data-act="cameraScan" title="مسح بالكاميرا">' + icon('camera', 14) + '</button>') +
       '<button class="awg-tbb" data-act="awgPrintBarcode" title="طباعة باركود">' + icon('barcode', 14) + '</button>' +
       '<button class="awg-tbb dl" data-act="awgSaveItems" title="حفظ نسخة من الأصناف">' + icon('down', 14) + '</button>' +
       '</div>';
@@ -10212,7 +10231,8 @@ ACT.awgPrintBarcode = function(){
   if (!a.selItem) return toast('اختر صنفًا من القائمة أولًا', 'warn');
   var it = findItem(a.selItem);
   if (!it) return toast('الصنف المحدد غير موجود', 'warn');
-  printLabels([String(it.id)], 1);
+  /* نافذة الملصق (بمعاينة وزرار طباعة) هي المسار المضمون — مش طباعة مباشرة بدون نافذة */
+  openLabelPrint([String(it.id)]);
 };
 /* حفظ ملف على الجهاز — نفس المسار اللي بيعمل في تصدير الأصناف (anchor + blob) */
 function saveBytes(name, bytes, mime){
@@ -10995,8 +11015,92 @@ SCREENS.withdrawn = function(){
 };
 
 
+/* صوت قصير للتنبيه (كود مش موجود) */
+function beep(){
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    var c = new AC(), o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(c.destination);
+    o.start(); setTimeout(function(){ try { o.stop(); c.close(); } catch(e){} }, 130);
+  } catch(e){}
+}
+/* كاشف الباركود بيكتب أسرع من الكيبورد: نلتقط الأكواد اللي بتيجي بسرعة حتى لو الخانة مش focused */
+function scannerKeyInit(){
+  if (window.__scanBound) return;
+  window.__scanBound = true;
+  var buf = '', last = 0;
+  document.addEventListener('keydown', function(e){
+    if (S.route !== 'pos') return;
+    var t = e.target || {};
+    var inField = /^(INPUT|TEXTAREA|SELECT)$/.test(String(t.tagName || ''));
+    var now = Date.now();
+    if (now - last > 700) buf = '';
+    last = now;
+    if (e.key === 'Enter'){
+      var code = String(buf || '').trim();
+      buf = '';
+      if (code.length >= 4 && !(inField && String(t.id || '') === 'awg-q')){ awgScanAdd(code); }
+      return;
+    }
+    if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey){
+      if (!inField || String(t.id || '') === 'awg-q') buf += e.key;
+    }
+  }, true);
+}
+function awgScanAdd(code){
+  code = String(code || '').trim();
+  if (!code) return;
+  var low = code.toLowerCase();
+  var exact = T('item').filter(function(it){ return String(it.code == null ? '' : it.code).trim().toLowerCase() === low; });
+  var hit = exact.length ? exact[0] : null;
+  if (!hit){
+    var rows = awgItems().filter(function(it){ return String(it.code || '').toLowerCase().indexOf(low) === 0 || String(it.name || '').toLowerCase().indexOf(low) >= 0; });
+    if (!rows.length){ toast('مفيش صنف بالكود ده: ' + code, 'warn'); beep(); return; }
+    hit = rows[0];
+  }
+  ACT.posAdd({ id: hit.id });
+  var q = document.getElementById('awg-q'); if (q){ q.value = ''; try { q.focus(); } catch(e){} }
+}
+/* زرار «مسح بالكاميرا» — نسخة الويب على الموبايل */
+ACT.cameraScan = function(){
+  if (!('BarcodeDetector' in window)) return toast('المتصفح ده مش بيدعم قراءة الباركود بالكاميرا — استخدم كاشف الباركود أو اكتب الكود', 'warn');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('الكاميرا مش متاحة على الجهاز ده', 'warn');
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function(stream){
+    openModal({
+      title: 'مسح بالكاميرا',
+      body: '<div class="note info">وجّه الكاميرا على الباركود — بيتقرأ أوتوماتيك.</div>' +
+        '<video id="cam-v" autoplay playsinline style="width:100%;border-radius:10px;background:#000"></video>' +
+        '<div class="tsub" id="cam-info">جارٍ التشغيل…</div>',
+      actions: '<button class="btn" data-act="cameraStop">إلغاء</button>'
+    });
+    var v = document.getElementById('cam-v');
+    if (v) v.srcObject = stream;
+    var det = new window.BarcodeDetector();
+    var stop = false;
+    window.__camStop = function(){ stop = true; try { stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){} };
+    (function tick(){
+      if (stop || !document.getElementById('cam-v')) { try { stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){} return; }
+      det.detect(v).then(function(codes){
+        if (codes && codes.length){
+          var val = codes[0].rawValue;
+          stop = true; try { stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){}
+          closeModal(); awgScanAdd(val);
+          return;
+        }
+        setTimeout(tick, 350);
+      }).catch(function(){ setTimeout(tick, 600); });
+    })();
+  }).catch(function(e){
+    toast('تعذّر فتح الكاميرا: ' + ((e && e.message) || 'مرفوضة من المتصفح'), 'bad');
+  });
+};
+ACT.cameraStop = function(){ try { if (window.__camStop) window.__camStop(); } catch(e){} closeModal(); };
 /* ربط البحث والمدفوع بالكتابة المباشرة */
 SCREENS.posAfter = function(){
+  scannerKeyInit();
+  var qq = document.getElementById('awg-q');
+  if (qq && !document.querySelector('#modal-root .msheet')){ try { qq.focus(); } catch(e){} }
   var tb = document.getElementById('awg-items');
   if (tb && !tb.__bound){
     tb.__bound = true;
@@ -11034,19 +11138,23 @@ SCREENS.posAfter = function(){
     var low = val.toLowerCase();
     var exact = T('item').filter(function(it){ return String(it.code == null ? '' : it.code).trim().toLowerCase() === low; });
     var hit = null;
-    if (exact.length === 1) hit = exact[0];
-    else if (exact.length > 1) return;              /* كود مكرر في البيانات → لا تخمين */
+    if (exact.length >= 1){
+      hit = exact[0];
+      if (exact.length > 1) toast('أكتر من صنف ليه نفس الكود ' + val + ' — أضفنا الأول (' + hit.name + ')', 'warn');
+    }
     else {
-      a.q = val; a._ck = null; a._rows = null;
+        a.q = val; a._ck = null; a._rows = null;
       var rows = awgItems();
-      if (!rows.length){ toast('لا يوجد صنف مطابق: ' + val, 'warn'); return; }
-      if (rows.length > 1) return;                  /* أكتر من مطابق → القائمة زي ما هي */
-      hit = rows[0];
+      if (!rows.length){ toast('مفيش صنف بالكود ده: ' + val, 'warn'); try { beep(); } catch(e){} return; }
+      hit = rows[0];                                /* أكتر من مطابق → الأول + القايمة تفضل ظاهرة */
+      if (rows.length > 1) toast('أكتر من صنف بيطابق «' + val + '» — أضفنا الأول (' + hit.name + ')', 'warn');
     }
     a.q = ''; a._ck = null; a._rows = null;
     ACT.posAdd({ id: hit.id });
+    S.ui.posQ = ''; awgState().q = '';
     var q2 = document.getElementById('awg-q');
-    if (q2){ q2.value = ''; try { q2.focus(); } catch(err){} }
+    if (q2){ q2.value = ''; try { q2.focus(); q2.select(); } catch(err){} }
+    setTimeout(function(){ var q3 = document.getElementById('awg-q'); if (q3){ q3.value = ''; try { q3.focus(); } catch(e){} } }, 90);
   });
   var p = document.getElementById('awg-paid');
   if (p) p.addEventListener('input', function(){ awgState().paid = n(p.value) || 0; awgFadel(); });
@@ -11963,11 +12071,13 @@ function labelDefaults(){
     copies: Math.max(1, parseInt(ad.label_copies, 10) || 1)
   };
 }
-function openLabelPrint(ids){
+function openLabelPrint(ids, opts){
   ids = (ids || []).map(String);
+  opts = opts || {};
   var items = T('item').filter(function(it){ return ids.indexOf(String(it.id)) >= 0; });
   var settingsOnly = !ids.length;
   var d = labelDefaults();
+  if (opts.copies) d.copies = Math.max(1, Math.min(500, parseInt(opts.copies, 10) || 1));
   var prOpts = '<option value=""' + (d.printer ? '' : ' selected') + '>— اختر الطابعة —</option>' +
     d.printers.map(function(x){
       return '<option value="' + esc(x.name) + '"' + (x.name === d.printer ? ' selected' : '') + '>' +
@@ -12124,9 +12234,11 @@ function printLabels(ids, copies, printer){
   var doc = labelDocHTML(out);
   var h = (typeof printHost === 'function') ? printHost() : null;
   if (h && h.PrintPage){
-    printDoc(doc, 'label', { printer: printer || '', copies: 1 });
+    var ok = printDoc(doc, 'label', { printer: printer || '', copies: 1 });
+    if (!ok) toast('تعذّر فتح نافذة الطباعة — هنفتح معاينة المتصفح بدلًا منها', 'bad');
     return;
   }
+  toast('مفيش اتصال بطباعة ويندوز من النسخة دي — فتحنا معاينة المتصفح', 'warn');
   /* مفيش هوست: رسالة واضحة + معاينة المتصفح */
   toast('طباعة ويندوز مش متاحة هنا — فتحنا معاينة المتصفح بدلها', 'warn');
   var w2 = window.open('', '_blank');
