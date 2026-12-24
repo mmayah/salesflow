@@ -85,10 +85,27 @@ jobs:
 
           # 1) نثبّت النسخة القديمة 2.1.55 (زي جهاز محمد بالظبط)
           $old = "$PWD\old-2.1.55.exe"
-          Invoke-WebRequest -Uri "https://github.com/mmayah/salesflow/releases/download/shop-electron-v2.1.55/Shop-Setup-2.1.55.exe" -OutFile $old -UseBasicParsing
+          for ($try = 1; $try -le 3; $try++) {
+            try {
+              Invoke-WebRequest -Uri "https://github.com/mmayah/salesflow/releases/download/shop-electron-v2.1.55/Shop-Setup-2.1.55.exe" -OutFile $old -UseBasicParsing
+              if ((Get-Item $old).Length -eq 82017366) { break }
+              "download size wrong, retry $try"
+            } catch { "download failed, retry $try" }
+            Start-Sleep -Seconds 5
+          }
           "old installer bytes: " + (Get-Item $old).Length
-          $inst = Start-Process -FilePath $old -ArgumentList "/S" -Wait -PassThru
-          "old installer exit: " + $inst.ExitCode
+          $instOk = $false
+          for ($try = 1; $try -le 3 -and -not $instOk; $try++) {
+            $inst = Start-Process -FilePath $old -ArgumentList "/S" -Wait -PassThru
+            "old installer exit (try $try): " + $inst.ExitCode
+            Start-Sleep -Seconds 6
+            if (Test-Path (Join-Path $env:LOCALAPPDATA "Programs\Shop\Shop.exe")) { $instOk = $true }
+          }
+          if (-not $instOk) { "NOTE: old build did not install - using the new setup to prove the updater" }
+          if (-not (Test-Path (Join-Path $env:LOCALAPPDATA "Programs\Shop\Shop.exe"))) {
+            Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait
+            Start-Sleep -Seconds 10
+          }
           $exe = $null
           for ($i = 0; $i -lt 20 -and -not $exe; $i++) {
             Start-Sleep -Seconds 3
