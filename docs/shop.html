@@ -1003,7 +1003,7 @@ body.pos-open #app>#main{flex:1 1 auto;min-height:0}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.35';
+var VERSION = '2.1.36';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -5233,55 +5233,83 @@ ACT.stockSave = function(d){
 SCREENS.returns = function(){
   if (typeof can === 'function' && !can('returns'))
     return '<div class="card">' + emptyBox('lock', 'المرتجعات متاحة للمدير أو من عنده صلاحية المرتجعات') + '</div>';
-  var from = S.ui.retFrom || monthStart(nowISO()), to = S.ui.retTo || nowISO();
-  var q = (S.ui.retQ || '').trim().toLowerCase();
-  var all = T('back_sales').filter(function(r){
-    var d = String(r.back_date || '').slice(0, 10);
-    return d >= from && d <= to;
-  });
-  var rows = all.filter(function(r){
-    if (!q) return true;
-    return String(r.invoice || '').toLowerCase().indexOf(q) >= 0 ||
-           String(r.sales_invoice || '').toLowerCase().indexOf(q) >= 0 ||
-           String(r.customer_name || '').toLowerCase().indexOf(q) >= 0 ||
-           String(r.item || '').toLowerCase().indexOf(q) >= 0;
-  }).sort(function(a, b){ return String(b.back_date) > String(a.back_date) ? 1 : -1; });
-  var total = sumBy(rows, 'total');
-  var docs = {};
-  rows.forEach(function(r){ docs[String(r.sales_invoice || '')] = 1; });
-  var salesTot = invoiceSalesInRange(from, to);
   var mode = S.ui.retMode || 'item';
-  var h = pageHead('المرتجعات', fmtDate(from) + ' → ' + fmtDate(to),
+  var days = retDays();
+  var to = nowISO();
+  var from = days === 0 ? '2000-01-01' : ymd(new Date(Date.now() - days * 86400000));
+  var rangeFrom = (mode === 'item') ? from : (S.ui.retFrom || monthStart(to));
+  var rangeTo = (mode === 'item') ? to : (S.ui.retTo || to);
+  if (String(rangeFrom) > String(rangeTo)){ var tmp0 = rangeFrom; rangeFrom = rangeTo; rangeTo = tmp0; }
+  var h = pageHead('المرتجعات', 'من ' + fmtDate(rangeFrom) + ' إلى ' + fmtDate(rangeTo),
     '<button class="btn ' + (mode === 'item' ? 'primary ' : '') + 'sm" data-act="retMode" data-m="item">＋ مرتجع بالصنف</button>' +
     '<button class="btn ' + (mode === 'invoice' ? 'primary ' : '') + 'sm" data-act="retMode" data-m="invoice">مرتجع بالفاتورة</button>');
-  if (mode === 'item') h += returnSalesHTML();
+
+  var all = T('back_sales').filter(function(r){
+    var d = String(r.back_date || '').slice(0, 10);
+    return d >= rangeFrom && d <= rangeTo;
+  });
+  var total = sumBy(all, 'total');
+  var docs = {};
+  all.forEach(function(r){ docs[String(r.sales_invoice || '')] = 1; });
+  var salesTot = invoiceSalesInRange(rangeFrom, rangeTo);
   h += '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
     kpi('قيمة المرتجعات', fmt(total), 'في الفترة المختارة', total ? 'bad' : 'ok') +
-    kpi('عدد المرتجعات', fmt(Object.keys(docs).length), countNoun(rows.length, ['صنف واحد', 'صنفان', 'أصناف', 'صنفًا', 'صنف'])) +
+    kpi('عدد المرتجعات', fmt(Object.keys(docs).length), countNoun(all.length, ['صنف واحد', 'صنفان', 'أصناف', 'صنفًا', 'صنف'])) +
     kpi('نسبة من البيع', fmt(salesTot > 0 ? round2(total * 100 / salesTot) : 0) + '%', 'من إجمالي مبيعات الفترة') +
     '</div>';
-  h += '<div class="card tight"><div class="grid2">' +
-    '<div class="field" style="margin:0"><label>من</label>' + dateInputHTML(from, 'retFromChange') + '</div>' +
-    '<div class="field" style="margin:0"><label>إلى</label>' + dateInputHTML(to, 'retToChange') + '</div>' +
+
+  var bar = '<div class="card tight"><div class="grid2">' +
+      '<div class="field" style="margin:0"><label>بحث</label>' +
+        '<input class="inp" placeholder="' + (mode === 'item' ? 'اسم العميل · الموبايل · الصنف · الباركود' : 'بالفاتورة أو العميل أو الصنف') + '" ' +
+        'value="' + esc(mode === 'item' ? (S.ui.retItemQ || '') : (S.ui.retQ || '')) + '" data-act="' + (mode === 'item' ? 'retItemQ' : 'retQ') + '"></div>' +
+      '<div class="field" style="margin:0"><label>الفترة</label><div style="display:flex;gap:6px;align-items:center">' +
+        '<span class="tsub" style="white-space:nowrap">من</span>' + dateInputHTML(rangeFrom, 'retRangeFrom', ' style="flex:1"') +
+        '<span class="tsub" style="white-space:nowrap">إلى</span>' + dateInputHTML(rangeTo, 'retRangeTo', ' style="flex:1"') +
+      '</div></div></div>' +
+    '<div class="btn-row" style="margin-top:6px">' +
+      [['1','اليوم'],['7','آخر أسبوع'],['30','آخر شهر'],['0','الكل']].map(function(x){
+        return '<button class="btn sm ' + (String(days) === x[0] ? 'primary' : 'ghost') + '" data-act="retDays" data-d="' + x[0] + '">' + x[1] + '</button>';
+      }).join('') +
+      '<span class="tsub" style="align-self:center;margin-inline-start:8px">الترتيب: الأحدث أولًا</span>' +
     '</div></div>';
-  h += '<div class="search"><input class="inp" placeholder="بحث بالفاتورة أو العميل أو الصنف" value="' + esc(S.ui.retQ || '') + '" data-act="retQ"></div>';
-  var trs = rows.slice(0, 300).map(function(r){
-    return { cells: [
-      fmtDate(r.back_date),
-      '<b>' + esc(r.invoice || '—') + '</b><div class="tsub" style="font-size:10.5px">' + esc(r.sales_invoice || '') + '</div>',
-      esc(r.customer_name || 'نقدى'),
-      esc(r.item),
-      fmt(r.count),
-      '<b>' + fmt(r.total) + '</b>',
-      esc(r.user || '—'),
-      esc(r.reason || '—'),
-      '<button class="btn sm ghost" data-act="retPrint" data-no="' + esc(r.sales_invoice || '') + '">إيصال</button>'
-    ] };
-  });
-  h += '<div class="card">' + tableHTML([{label:'التاريخ'},{label:'الفاتورة'},{label:'العميل'},{label:'الصنف'},{label:'الكمية',cls:'num'},{label:'المبلغ',cls:'num'},{label:'المستخدم'},{label:'السبب'},{label:''}],
-    trs, {icon:'return', empty:'لا توجد مرتجعات في الفترة دي'}) + '</div>';
+  h += bar;
+
+  if (mode === 'item'){
+    h += returnSalesHTML();
+  } else {
+    var rows = all.filter(function(r){
+      var q = String(S.ui.retQ || '').trim().toLowerCase();
+      if (!q) return true;
+      return String(r.invoice || '').toLowerCase().indexOf(q) >= 0 ||
+             String(r.sales_invoice || '').toLowerCase().indexOf(q) >= 0 ||
+             String(r.customer_name || '').toLowerCase().indexOf(q) >= 0 ||
+             String(r.item || '').toLowerCase().indexOf(q) >= 0;
+    }).sort(function(a, b){ return String(b.back_date) > String(a.back_date) ? 1 : -1; });
+    h += '<div class="card">' + tableHTML([{label:'التاريخ'},{label:'الفاتورة'},{label:'العميل'},{label:'الصنف'},{label:'الكمية',cls:'num'},{label:'المبلغ',cls:'num'},{label:'المستخدم'},{label:'السبب'},{label:''}],
+      rows.slice(0, 300).map(function(r){
+        return { cells: [
+          fmtDate(r.back_date),
+          '<b>' + esc(r.invoice || '—') + '</b><div class="tsub" style="font-size:10.5px">' + esc(r.sales_invoice || '') + '</div>',
+          esc(r.customer_name || 'نقدى'), esc(r.item), fmt(r.count), '<b>' + fmt(r.total) + '</b>',
+          esc(r.user || '—'), esc(r.reason || '—'),
+          '<button class="btn sm ghost" data-act="retPrint" data-no="' + esc(r.sales_invoice || '') + '">إيصال</button>'
+        ] };
+      }), { icon:'return', empty:'لا توجد مرتجعات في الفترة دي' }) + '</div>';
+  }
+
+  h += '<div class="card"><div class="card-h"><h2>آخر المرتجعات المسجّلة</h2><div class="spacer"></div>' +
+    '<span class="hint">' + countNoun(all.length, ['صنف واحد', 'صنفان', 'أصناف', 'صنفًا', 'صنف']) + ' في الفترة</span></div>' +
+    tableHTML([{label:'التاريخ'},{label:'إيصال الرجوع'},{label:'الفاتورة'},{label:'العميل'},{label:'الصنف'},{label:'الكمية',cls:'num'},{label:'المبلغ',cls:'num'},{label:''}],
+      all.slice().sort(function(a, b){ return String(b.back_date) > String(a.back_date) ? 1 : -1; }).slice(0, 200).map(function(r){
+        return { cells: [ fmtDate(r.back_date), esc(r.sales_invoice || '—'), esc(r.invoice || '—'), esc(r.customer_name || 'نقدى'),
+          esc(r.item), fmt(r.count), '<b>' + fmt(r.total) + '</b>',
+          '<button class="btn sm ghost" data-act="retPrint" data-no="' + esc(r.sales_invoice || '') + '">إيصال</button>' ] };
+      }), { icon:'return', empty:'لا توجد مرتجعات مسجّلة في الفترة دي' }) + '</div>';
   return h;
 };
+ACT.retRangeFrom = function(d, el){ var v = parseDateText(el.value); if (v){ S.ui.retFrom = v; if (String(S.ui.retTo||nowISO()) < v) S.ui.retTo = v; render(); } };
+ACT.retRangeTo = function(d, el){ var v = parseDateText(el.value); if (v){ S.ui.retTo = v; if (String(S.ui.retFrom||'') > v) S.ui.retFrom = v; render(); } };
+
 /* ---------- مرتجع بالصنف: بحث بالاسم/الكود/الباركود على سطور البيع ---------- */
 function retDays(){ var d = parseInt(S.ui.retDays, 10); return (d === 0 || d > 0) ? d : 30; }
 function returnSaleLines(q, days){
@@ -5316,17 +5344,9 @@ function returnSalesHTML(){
   var q = String(S.ui.retItemQ || '').trim().toLowerCase();
   var days = retDays();
   var rows = returnSaleLines(q, days);
-  var h = '<div class="card tight">' +
-    '<div class="search"><input class="inp" placeholder="بحث: اسم العميل · الموبايل · الصنف · الباركود" value="' + esc(S.ui.retItemQ || '') + '" data-act="retItemQ"></div>' +
-    '<div class="btn-row" style="margin-top:6px">' +
-      [['1','اليوم'],['7','آخر أسبوع'],['30','آخر شهر'],['0','الكل']].map(function(x){
-        return '<button class="btn sm ' + (String(days) === x[0] ? 'primary' : 'ghost') + '" data-act="retDays" data-d="' + x[0] + '">' + x[1] + '</button>';
-      }).join('') +
-      '<span class="tsub" style="align-self:center;margin-inline-start:8px">الترتيب: الأحدث أولًا</span>' +
-    '</div>' +
-    '<div class="tsub" style="margin-top:6px">' + (rows.length ? countNoun(rows.length, ['سطر واحد', 'سطران', 'سطور', 'سطرًا', 'سطر']) + ' قابل للإرجاع' : 'مفيش سطور قابلة للإرجاع في الفترة دي') + '</div>' +
-  '</div>';
-  h += '<div class="card">' + tableHTML(
+  var h = '<div class="card"><div class="card-h"><h2>كل المبيعات القابلة للإرجاع</h2><div class="spacer"></div>' +
+    '<span class="hint">' + (rows.length ? countNoun(rows.length, ['سطر واحد', 'سطران', 'سطور', 'سطرًا', 'سطر']) : 'مفيش سطور') + '</span></div>';
+  h += tableHTML(
     [{label:'التاريخ'},{label:'الفاتورة'},{label:'العميل'},{label:'الصنف'},{label:'العدد',cls:'num'},{label:'السعر',cls:'num'},{label:'الإجمالي',cls:'num'},{label:'المتبقي للرجوع',cls:'num'},{label:''}],
     rows.slice(0, 300).map(function(r){
       return { cells: [
@@ -5340,7 +5360,7 @@ function returnSalesHTML(){
         '<b>' + fmt(r.left) + '</b>',
         '<button class="btn sm primary" data-act="retLineOpen" data-inv="' + esc(r.inv) + '" data-id="' + esc(r.itemId) + '">إرجاع</button>'
       ] };
-    }), { icon: 'return', empty: 'مفيش سطور قابلة للإرجاع' }) + '</div>';
+    }), { icon: 'return', empty: 'مفيش سطور قابلة للإرجاع في الفترة دي — غيّر الفترة أو البحث' }) + '</div>';
   return h;
 }
 ACT.retMode = function(d){
