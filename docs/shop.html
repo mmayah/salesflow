@@ -878,7 +878,7 @@ body.profit-open .awg{padding-inline-end:246px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.15';
+var VERSION = '2.1.16';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -7761,11 +7761,13 @@ function closingOf(day){
   return null;
 }
 function dayNavHTML(day){
+  var today = nowISO();
+  var isToday = String(normDay(day) || '') >= String(today);
   return '<div class="card tight"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
     '<button class="btn sm" data-act="dayNav" data-k="-1">◀ اليوم السابق</button>' +
     dateInputHTML(day, 'dayPick', ' style="max-width:170px"') +
-    '<button class="btn sm" data-act="dayNav" data-k="1">اليوم التالي ▶</button>' +
-    '<button class="btn sm ghost" data-act="dayToday">اليوم</button>' +
+    '<button class="btn sm" data-act="dayNav" data-k="1"' + (isToday ? ' disabled title="مفيش أيام بعد النهارده"' : '') + '>اليوم التالي ▶</button>' +
+    '<button class="btn sm ghost" data-act="dayToday"' + (isToday ? ' disabled title="إنت على النهارده"' : '') + '>اليوم</button>' +
     '<div class="spacer"></div><span class="hint">' + dayName(day) + ' · ' + fmtDate(day) + '</span>' +
     '</div></div>';
 }
@@ -7832,6 +7834,11 @@ SCREENS.daily = function(){
   return h;
 };
 ACT.dayNav = function(d){
+  var k = parseInt(d.k, 10) || 0;
+  if (k > 0){
+    var cur = normDay(S.ui.day) || nowISO();
+    if (String(cur) >= String(nowISO())) return toast('مفيش أيام بعد النهارده', 'warn');
+  }
   var day = normDay(S.ui.day) || nowISO();
   S.ui.day = addDays(day, parseInt(d.k, 10) || 0);
   render();
