@@ -51,6 +51,7 @@ jobs:
               <Reference Include="System.Windows.Forms" />
               <Reference Include="System.Drawing" />
               <Reference Include="System.Net.Http" />
+              <Reference Include="System.Management" />
             </ItemGroup>
             <ItemGroup>
               <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
@@ -111,9 +112,33 @@ jobs:
                   {
                       try
                       {
-                          var names = new List<string>();
-                          foreach (string p in System.Drawing.Printing.PrinterSettings.InstalledPrinters) names.Add(p);
-                          return "[" + string.Join(",", names.ConvertAll(x => "\"" + Program.JsSafe(x) + "\"").ToArray()) + "]";
+                          string def = "";
+                          try { def = new System.Drawing.Printing.PrinterSettings().PrinterName; } catch { }
+                          var off = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+                          try
+                          {
+                              using (var q = new System.Management.ManagementObjectSearcher("SELECT Name, WorkOffline, PrinterStatus FROM Win32_Printer"))
+                              {
+                                  foreach (System.Management.ManagementObject mo in q.Get())
+                                  {
+                                      string nm = Convert.ToString(mo["Name"]);
+                                      if (string.IsNullOrEmpty(nm)) continue;
+                                      bool isOff = false;
+                                      try { isOff = Convert.ToBoolean(mo["WorkOffline"]); } catch { }
+                                      try { if (Convert.ToInt32(mo["PrinterStatus"]) == 7) isOff = true; } catch { }
+                                      off[nm] = isOff;
+                                  }
+                              }
+                          }
+                          catch { }
+                          var parts = new List<string>();
+                          foreach (string p in System.Drawing.Printing.PrinterSettings.InstalledPrinters)
+                          {
+                              bool isOff = off.ContainsKey(p) && off[p];
+                              bool isDef = string.Equals(p, def, StringComparison.OrdinalIgnoreCase);
+                              parts.Add("{\"name\":\"" + Program.JsSafe(p) + "\",\"default\":" + (isDef ? "true" : "false") + ",\"offline\":" + (isOff ? "true" : "false") + "}");
+                          }
+                          return "[" + string.Join(",", parts.ToArray()) + "]";
                       }
                       catch { return "[]"; }
                   }
@@ -713,6 +738,30 @@ jobs:
           $bmp2.Save("$PWD\taskmgr.png", [System.Drawing.Imaging.ImageFormat]::Png)
           Get-Process taskmgr -ErrorAction SilentlyContinue | Stop-Process -Force
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+
+      - name: Publish installer + hash to docs (atomic with docs/shop.html)
+        run: |
+          $ver = $env:VER
+          $exe = "dist/Shop-Setup-$ver.exe"
+          if (-not (Test-Path $exe)) { throw "installer missing: $exe" }
+          Copy-Item $exe "docs/Shop-Setup-$ver.exe" -Force
+          $sha = (Get-FileHash -Algorithm SHA256 -Path $exe).Hash.ToLower()
+          $hPath = "docs/hashes.json"
+          if (Test-Path $hPath) { $obj = Get-Content $hPath -Raw | ConvertFrom-Json } else { $obj = New-Object psobject }
+          $obj | Add-Member -NotePropertyName $ver -NotePropertyValue $sha -Force
+          $json = $obj | ConvertTo-Json -Depth 5
+          [System.IO.File]::WriteAllText("$PWD/$hPath", $json, (New-Object System.Text.UTF8Encoding($false)))
+          $appVer = (Select-String -Path docs/shop.html -Pattern "var VERSION = '([0-9.]+)'").Matches.Groups[1].Value
+          "app version in docs/shop.html: $appVer"
+          if ($appVer -ne $ver) { throw "version mismatch: docs/shop.html=$appVer installer=$ver" }
+          $after = (Get-Content $hPath -Raw | ConvertFrom-Json).$ver
+          if ($after -ne $sha) { throw "hash mismatch in docs/hashes.json" }
+          "published: docs/Shop-Setup-$ver.exe  bytes=" + (Get-Item "docs/Shop-Setup-$ver.exe").Length + "  sha256=$sha"
+          git config user.name "shop-bot"
+          git config user.email "shop-bot@users.noreply.github.com"
+          git add "docs/Shop-Setup-$ver.exe" "docs/hashes.json"
+          git commit -m "publish $ver installer + hash (atomic with docs/shop.html)"
+          git push origin HEAD:refs/heads/main
 
       - name: Release
         uses: softprops/action-gh-release@v2
