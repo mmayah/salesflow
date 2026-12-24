@@ -81,7 +81,7 @@ jobs:
             $bmp.Save("$PWD\$name")
             "saved $name"
           }
-          function Kill() { Stop-Process -Name Shop -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 4 }
+          function KillShop() { Stop-Process -Name Shop -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 4 }
 
           # 1) نثبّت النسخة القديمة 2.1.55 (زي جهاز محمد بالظبط)
           $old = "$PWD\old-2.1.55.exe"
@@ -118,14 +118,14 @@ jobs:
           Shot "login-shot.png"
           $w = Get-Process Shop -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Select-Object -First 1
           if ($w) { "window title: " + $w.MainWindowTitle } else { "window title: (none)" }
-          Kill
+          KillShop
 
           # 4) الدخول بـ gama / mm من شاشة الدخول الحقيقية
           Start-Process -FilePath $exe -ArgumentList "--selftest-login" -RedirectStandardOutput "$PWD\login-log.txt"
           Start-Sleep -Seconds 22
           Shot "after-login-shot.png"
           Get-Content "$PWD\login-log.txt" -ErrorAction SilentlyContinue
-          Kill
+          KillShop
 
           # 5) الضغط على X لازم يسأل قبل الإغلاق
           $p = Start-Process -FilePath $exe -PassThru
@@ -134,14 +134,14 @@ jobs:
           Start-Sleep -Seconds 4
           "still running after X (should be true): " + [bool](Get-Process Shop -ErrorAction SilentlyContinue)
           Shot "close-prompt-shot.png"
-          Kill
+          KillShop
 
           # 6) زرار «خروج» لازم يقفل البرنامج فعلاً
           Start-Process -FilePath $exe -ArgumentList "--selftest-logout" -RedirectStandardOutput "$PWD\logout-log.txt"
           Start-Sleep -Seconds 24
           "running after logout (should be false): " + [bool](Get-Process Shop -ErrorAction SilentlyContinue)
           Get-Content "$PWD\logout-log.txt" -ErrorAction SilentlyContinue
-          Kill
+          KillShop
 
           # 7) النسخ الاحتياطي على درايف مختلف (D:) - لازم ينسخ ملف فعلي
           $bkdir = "D:\backup"
@@ -151,7 +151,7 @@ jobs:
           Shot "backup-shot.png"
           Get-Content "$PWD\backup-log.txt" -ErrorAction SilentlyContinue
           if (Test-Path $bkdir) { "backup folder:"; Get-ChildItem $bkdir | Select-Object Name, Length } else { "backup folder missing" }
-          Kill
+          KillShop
 
       - name: Publish release
         uses: softprops/action-gh-release@v2

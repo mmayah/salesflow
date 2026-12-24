@@ -6228,7 +6228,7 @@ ACT.expPrint = function(){
 /* ---------------- حسابات العملاء ---------------- */
 SCREENS.customers = function(){
   var tab = S.ui.custTab || 'pay';
-  var h = pageHead('حسابات العملاء', '', '<button class="btn primary sm" data-act="payNew">＋ تسجيل دفعة</button>');
+  var h = pageHead('حسابات العملاء', '', '<button class="btn sm" data-act="custAdd">＋ عميل جديد</button><button class="btn primary sm" data-act="payNew">＋ تسجيل دفعة</button>');
   h += '<div class="tabs">' +
     '<button class="tab ' + (tab === 'pay' ? 'on' : '') + '" data-act="custTab" data-t="pay">الدفعات</button>' +
     '<button class="tab ' + (tab === 'debt' ? 'on' : '') + '" data-act="custTab" data-t="debt">الديون (آجل)</button>' +
@@ -6268,6 +6268,29 @@ SCREENS.customers = function(){
     h += '<div class="card">' + tableHTML([{label:'العميل'},{label:'التليفون'},{label:'عليه',cls:'num'}], trs3, {icon:'users', empty:'لا يوجد عملاء مسجلين'}) + '</div>';
   }
   return h;
+};
+/* إضافة عميل: الجدول الأصلي فيه name وphone بس — مفيش حقل جديد */
+ACT.custAdd = function(){
+  openModal({
+    title: 'إضافة عميل',
+    body: '<div class="field"><label>اسم العميل</label><input class="inp" id="cu-name" data-autofocus></div>' +
+          '<div class="field"><label>التليفون</label><input class="inp" id="cu-phone" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"></div>',
+    actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="custSave">حفظ</button>'
+  });
+};
+ACT.custSave = function(){
+  var nm = String((document.getElementById('cu-name') || {}).value || '').trim();
+  var ph = String((document.getElementById('cu-phone') || {}).value || '').trim();
+  if (!nm) return toast('اكتب اسم العميل', 'bad');
+  var dup = (T('customers') || []).filter(function(c){ return customerNorm(c.name) === customerNorm(nm); })[0];
+  if (dup) return toast('العميل <b>' + esc(nm) + '</b> موجود بالفعل', 'bad');
+  var rec = row('customers', { id: uid('customers'), name: nm, phone: ph || 'لايوجد' });
+  T('customers').push(rec);
+  try { auditAdd('إضافة عميل', 'customer', nm, '', ph || '', ''); } catch(e){}
+  save(); closeModal();
+  S.ui.custTab = 'cust';
+  render();
+  toast('تم إضافة العميل: ' + nm, 'ok');
 };
 ACT.custTab = function(d){ S.ui.custTab = d.t; render(); };
 ACT.custQ = function(d, el){ S.ui.custQ = el.value; clearTimeout(S.ui.custT); S.ui.custT = setTimeout(render, 220); };
@@ -10362,7 +10385,8 @@ ACT.awgMenu = function(d){
   if (r === 'held'){ go('held'); return; }
   if (r === 'customers'){
     if (/التجار والموردين|إضافة تاجر|سداد دفعة/.test(item)) return go('traders');
-    if (/ادارة العملاء|اضافة عميل|اضافة رصيد/.test(item)) return go('customers');
+    if (/اضافة عميل/.test(item)) return (typeof ACT.custAdd === 'function') ? ACT.custAdd() : go('customers');
+    if (/ادارة العملاء|اضافة رصيد/.test(item)) return go('customers');
     return go('customers');
   }
   if (r === 'stats'){ go('stats'); return; }
