@@ -912,7 +912,11 @@ tr.rowflash>td:first-child{ border-inline-start:3px solid #34a853; }
    الصفحة نفسها ما بتسكرولش: السكرول جوه قايمة الأصناف وسطور الفاتورة بس. */
 /* شاشة البيع بتاخد ارتفاع الشاشة كلها من غير سكرول للصفحة */
 body.pos-open{overflow:hidden}
-body.pos-open #main{height:calc(100vh - 64px - 46px);overflow:hidden;padding:6px;box-sizing:border-box}
+/* الارتفاع بيتظبط بالقياس الفعلي للهيدر/الناف/الفوتر — مش بأرقام ثابتة.
+   مهم: من غير min-height:0 في سلسلة الـflex البانل بيتمدد وبيقطع آخر سطر. */
+body.pos-open #main{height:calc(100vh - 110px);height:calc(100dvh - 110px);overflow:hidden;padding:6px;box-sizing:border-box;min-height:0}
+body.pos-open #app{display:flex;flex-direction:column;height:calc(100vh - 10px);height:calc(100dvh - 10px);min-height:0;overflow:hidden}
+body.pos-open #app>#main{flex:1 1 auto;min-height:0}
 .awg.pos2{display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;padding:0;box-sizing:border-box;gap:6px}
 .awg.pos2 .awg-top,.awg.pos2 .awg-srch{flex:0 0 auto}
 .awg.pos2 .pos-grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,470px);gap:6px;align-items:stretch}
@@ -935,6 +939,9 @@ body.pos-open #main{height:calc(100vh - 64px - 46px);overflow:hidden;padding:6px
 .awg.pos2 .pos-cart .awg-scroll{flex:1 1 auto;min-height:0;overflow:auto}
 .awg.pos2 .pos-cart #awg-tot{flex:0 0 auto;padding:4px 8px;border-top:1px solid #d4d4d4;background:#fbfbfb}
 .awg.pos2 .pos-cart .awg-printon{flex:0 0 auto}
+.awg.pos2 .pos-cart .awg-prline{flex:0 0 auto;padding:3px 8px 0;font-size:11.5px;color:#475569;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.awg.pos2 .pos-cart .awg-prline b{font-weight:700;color:#334155}
+.awg.pos2 .pos-cart .awg-prline .nopr{color:#94a3b8}
 .awg.pos2 .pos-cart .awg-finbar{flex:0 0 auto;padding:4px 6px 6px}
 
 /* الإجماليات المختصرة */
@@ -996,7 +1003,7 @@ body.pos-open #main{height:calc(100vh - 64px - 46px);overflow:hidden;padding:6px
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.33';
+var VERSION = '2.1.34';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -3133,11 +3140,10 @@ function printDoc(html, kind, opts){
   var cfg = (typeof printCfg === 'function') ? printCfg() : { receipt: '', label: '' };
   var printer = opts.printer || (kind === 'label' ? (cfg.label || '') : (cfg.receipt || ''));
   var copies = Math.max(1, parseInt(opts.copies, 10) || 1);
-  /* طابعة الفاتورة لو غير موصولة: نطبع على الافتراضية بدل ما نفشل في صمت (ممنوع أي حوار على الفاتورة) */
-  var fellBack = '';
+  /* طابعة الفاتورة لو غير موصولة: ممنوع نبعت جوب — ويندوز بيخزّنه ويطبعه كله مرة واحدة لما تتوصل */
   if (kind !== 'label' && printer && typeof printerOffline === 'function' && printerOffline(printer)){
-    var def = defaultPrinterName();
-    if (def && def !== printer){ fellBack = printer; printer = def; }
+    offlinePrintBlocked(printer, html, kind);
+    return false;
   }
   /* مسار الهوست: نحط الفاتورة في طبقة فوق الصفحة، نطبع، وبعدها نشيلها — من غير أي نافذة */
   try {
@@ -3174,6 +3180,54 @@ function printDoc(html, kind, opts){
   return true;
 }
 function printHTML(html){ return printDoc(html, 'receipt'); }
+/* ---------- طابعة غير موصولة: مفيش إرسال جوب + خيار الانتظار ---------- */
+function pendingPrints(){
+  try { var a = appData(); return JSON.parse(String(a.print_pending || '[]')) || []; } catch(e){ return []; }
+}
+function setPendingPrints(list){
+  try { var a = appData(); a.print_pending = JSON.stringify((list || []).slice(-50)); save(); } catch(e){}
+}
+function queuePendingPrint(printer, html){
+  var list = pendingPrints();
+  list.push({ printer: String(printer || ''), html: String(html || ''), at: nowISO() });
+  setPendingPrints(list);
+}
+function retryPendingPrints(){
+  var list = pendingPrints();
+  if (!list.length) return;
+  var keep = [], sent = 0;
+  list.forEach(function(it){
+    if (!it.printer || (typeof printerOffline === 'function' && printerOffline(it.printer))){ keep.push(it); return; }
+    var h = printHost();
+    if (!h || !h.PrintPage){ keep.push(it); return; }
+    try {
+      hostCall(h.PrintPage, ['silent', it.printer, 1, printFullDoc(it.html)], function(){});
+      sent++;
+    } catch(e){ keep.push(it); }
+  });
+  if (sent){
+    setPendingPrints(keep);
+    try { toast('اتطبعت ' + sent + ' فاتورة كانت مستنية الطابعة', 'ok'); } catch(e){}
+    try { auditAdd('طباعة مؤجلة', 'print', String(sent), '', 'اتطبعت بعد ما الطابعة اتوصلت', ''); save(); } catch(e){}
+  } else setPendingPrints(keep);
+}
+try { setInterval(function(){ try { retryPendingPrints(); } catch(e){} }, 60000); } catch(e){}
+
+function offlinePrintBlocked(printer, html, kind){
+  try { auditAdd('طباعة متخطية', 'print', String(printer), '', 'الطابعة غير موصولة — الجوب ما اتبعتش', ''); save(); } catch(e){}
+  try {
+    openModal({
+      title: 'الطابعة غير موصولة',
+      body: '<div class="note warn">الطابعة <b>' + esc(printer) + '</b> غير موصولة — <b>الفاتورة ما اتبعتتش للطباعة</b>.' +
+            '<div class="tsub" style="margin-top:6px">لو بعتنا الجوب وهي غير موصولة، ويندوز بيخزّنه ويطبعه مع كل الفواتير القديمة لما تتوصل.</div></div>',
+      actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
+               '<button class="btn" data-act="prChooseOther">اختار طابعة تانية</button>' +
+               '<button class="btn primary" data-act="prPrintLater" data-p="' + esc(printer) + '">اطبع لما توصل</button>'
+    });
+    window.__pendingPrint = { printer: String(printer || ''), html: String(html || '') };
+  } catch(e){}
+}
+
 /* نداء دالة في الهوست: ممكن ترجّع قيمة (sync) أو Promise (async) — بنتعامل مع الاتنين */
 function hostCall(fn, args, cb){
   var out;
@@ -3896,7 +3950,22 @@ function posBarHTML(){
     '<span>' + fmt(tt.qty) + ' قطعة · ' + S.cart.length + ' صنف</span></div>' +
     '<button class="btn primary" data-act="posSave">حفظ وطباعة</button></div>';
 }
+/* ارتفاع شاشة البيع = الشاشة − (الهيدر + التابات + الناف + الفوتر) — قياس فعلي على أي مقاس */
+function fitMainHeight(){
+  var app = document.getElementById('app'), main = document.getElementById('main');
+  if (!app || !main || S.route !== 'pos') return;
+  var used = 0, kids = app.children;
+  for (var i = 0; i < kids.length; i++){
+    if (kids[i] === main) continue;
+    used += kids[i].getBoundingClientRect().height;
+  }
+  var h = Math.max(300, Math.round(window.innerHeight - used - 12));
+  main.style.height = h + 'px';
+  main.style.overflow = 'hidden';
+}
+window.addEventListener('resize', function(){ try { fitMainHeight(); } catch(e){} });
 function posAfterRender(){
+  fitMainHeight();
   var tr = document.getElementById('toast-root');
   if (tr) tr.style.bottom = document.getElementById('posbar') ? 'calc(var(--dev-h) + 84px)' : '';
   var inp = document.getElementById('pos-q');
@@ -8333,6 +8402,20 @@ ACT.permSave = function(d){
   toast('تم حفظ الصلاحيات — بتسري على «' + (u.name || '') + '» فورًا', 'ok');
 };
 
+/* ---------- طابعة غير موصولة: أزرار الرسالة ---------- */
+ACT.prPrintLater = function(){
+  var it = window.__pendingPrint;
+  if (it && typeof queuePendingPrint === 'function') queuePendingPrint(it.printer, it.html);
+  window.__pendingPrint = null;
+  closeModal();
+  toast('الفاتورة اتحفظت للطباعة — هتطبع أول ما الطابعة تتوصل', 'ok');
+};
+ACT.prChooseOther = function(){
+  closeModal();
+  go('appearance');
+  toast('اختار طابعة الفواتير من قايمة الطابعات', 'ok');
+};
+
 /* ---------- ضبط الفاتورة ---------- */
 function ad0(){ var r = T('app_data'); if (!r.length) r.push(row('app_data', { id: '1' })); return r[0]; }
 var INV_POLICY_DEF = 'لا تُستبدل إلا بحالتها وخلال 14 يوم من تاريخ الفاتورة';
@@ -9126,11 +9209,8 @@ ROUTES.alerts = { title: 'التنبيهات', ico: 'inbox', perm: 'home' };
 var AWG_TABS_REVERSED = false;
 var AWG_TABS = ['pos','items','expenses','daily','stock','invoices','stats','customers','held','withdrawn'];
 
-function printOn(){
-  if (!S.ui) S.ui = {};
-  if (S.ui.printOn === undefined) S.ui.printOn = true;
-  return !!S.ui.printOn;
-}
+/* printOn: بقت دايماً true — شريط «الطباعة مفعلة» اتشال لأنه كان بيوهم بحالة مش حقيقية */
+function printOn(){ return true; }
 function autoPrintOn(){
   if (!S.ui) S.ui = {};
   if (S.ui.autoPrint === undefined) S.ui.autoPrint = false;
@@ -9140,12 +9220,14 @@ function setAutoPrint(v){ S.ui.autoPrint = !!v; save(); applyLook && applyLook()
 ACT.lookPrReceipt = function(d, el){ var a=(typeof ad0==='function')?ad0():appData(); a.pr_receipt = el.value; save(); toast(el.value ? 'طابعة الفواتير: ' + el.value : 'طابعة الفواتير: الافتراضية', 'ok'); };
 ACT.lookPrLabel = function(d, el){ var a=(typeof ad0==='function')?ad0():appData(); a.pr_label = el.value; save(); toast(el.value ? 'طابعة الملصقات: ' + el.value : 'طابعة الملصقات: الافتراضية', 'ok'); };
 ACT.lookAutoPrint = function(d, el){ setAutoPrint(el.checked); toast(el.checked ? 'الطباعة التلقائية مفعّلة' : 'الطباعة التلقائية مقفولة', 'ok'); };
-function setPrintOn(v){
-  S.ui.printOn = !!v;
-  save();
-  var b = document.querySelector('.awg-printon');
-  if (b){ b.classList.toggle('on', printOn()); b.textContent = printOn() ? 'الطباعة مفعلة' : 'الطباعة مقفولة'; }
-  toast(printOn() ? 'الطباعة مفعلة (F11)' : 'الطباعة مقفولة (F12)', printOn() ? 'ok' : 'warn');
+/* مفيش مفتاح تفعيل طباعة — الطباعة بتتنفذ على طول */
+function setPrintOn(){ }
+/* سطر رفيع في شاشة البيع: اسم طابعة الفواتير الحقيقي — أو «مفيش طابعة متاحة» */
+function receiptPrinterLine(){
+  var name = '';
+  try { name = String((typeof printCfg === 'function' ? printCfg().receipt : '') || (typeof defaultPrinterName === 'function' ? defaultPrinterName() : '') || ''); } catch(e){}
+  if (!name) return '<span class="nopr">مفيش طابعة متاحة</span>';
+  return 'الطباعة على <b>' + esc(name) + '</b>';
 }
 function awgState(){
   if (!S.awg) S.awg = { cust: '', pay: 'cash', method: 'cash', q: '', sort: 'sold', sel: -1, paid: 0 };
@@ -9523,8 +9605,7 @@ SCREENS.pos = function(){
        '<thead><tr><th>عدد</th><th>صنف</th><th>سعر</th><th>الإجمالي</th><th>خصم</th><th></th></tr></thead>' +
        '<tbody id="awg-cart">' + awgCartHTML() + '</tbody></table></div>' +
        '<div id="awg-tot">' + awgTotHTML() + '</div>' +
-       '<button class="awg-printon' + (printOn() ? ' on' : '') + '" data-act="posPrintToggle" title="F11 تفعيل · F12 إيقاف">' +
-         (printOn() ? 'الطباعة مفعلة' : 'الطباعة مقفولة') + '</button>' +
+       '<div class="awg-prline">' + receiptPrinterLine() + '</div>' +
        '<div class="awg-finbar">' +
          '<div class="awg-totbox" id="awg-totbox">' + fmt(cartTotals(S.cart, S.cartDiscount).total) + '</div>' +
          '<button class="awg-finish" data-act="posSave"' + (S.cart.length ? '' : ' disabled') + '>إتمام</button>' +
