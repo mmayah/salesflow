@@ -239,6 +239,38 @@ async function selfTestLogout() {
   } catch (e) { console.log('SELFTEST_LOGOUT_ERROR ' + String((e && e.message) || e)); }
 }
 
+/* اختبار ذاتي: كشف حساب — معاينة على الشاشة وبعدها نافذة طباعة ويندوز */
+async function selfTestStmt() {
+  try {
+    const w = BrowserWindow.getAllWindows()[0];
+    await w.webContents.executeJavaScript(`(function(){
+      var f = document.querySelector('form[data-form="login"]');
+      if (f){ f.elements.user.value='gama'; f.elements.pass.value='mm'; FORMS.login(f); }
+    })()`);
+    await new Promise(r => setTimeout(r, 2500));
+    const info = await w.webContents.executeJavaScript(`(function(){
+      var c = (T('customers')||[]).filter(function(x){ return customerBalance(x) > 0; })[0];
+      if (!c){
+        c = (T('customers')||[])[0] || row('customers',{id:uid('customers'),name:'شركة زينة',phone:'01000000001'});
+        if (!T('customers').length) T('customers').push(c);
+        T('debt').push(row('debt',{id:uid('debt'),date:nowISO(),name:c.name,phone:c.phone,invoice:'INV-CI-1',allmoney:'500',paid:'200',remain:'300'}));
+        save();
+      }
+      ACT.custStatement({id:c.id});
+      setTimeout(function(){ ACT.custStmtPreview({id:c.id}); }, 700);
+      return { id: c.id, name: c.name, bal: customerBalance(c) };
+    })()`);
+    console.log('SELFTEST_STMT=' + JSON.stringify(info));
+    await new Promise(r => setTimeout(r, 13000));
+    const pr = await w.webContents.executeJavaScript(`(function(){
+      if (typeof ACT.previewPrint !== 'function') return 'NO_PREVIEW_HANDLER';
+      ACT.previewPrint();
+      return 'PRINT_REQUESTED';
+    })()`);
+    console.log('SELFTEST_STMT_PRINT=' + pr);
+  } catch (e) { console.log('SELFTEST_STMT_ERROR ' + String((e && e.message) || e)); }
+}
+
 /* اختبار ذاتي للنسخ الاحتياطي: مسار على درايف مختلف + تأكيد إن الملف اتحفظ فعلاً على القرص */
 async function selfTestBackup() {
   try {
@@ -302,6 +334,7 @@ else {
     if (process.argv.includes('--selftest-login')) setTimeout(selfTestLogin, 6000);
     if (process.argv.includes('--selftest-logout')) setTimeout(selfTestLogout, 6000);
     if (process.argv.includes('--selftest-backup')) setTimeout(selfTestBackup, 6000);
+    if (process.argv.includes('--selftest-stmt')) setTimeout(selfTestStmt, 6000);
   });
   app.on('before-quit', () => { allowClose = true; });
   try { powerMonitor.on('shutdown', () => { allowClose = true; }); } catch (e) {}

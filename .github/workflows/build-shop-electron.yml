@@ -159,6 +159,15 @@ jobs:
           if (Test-Path $bkdir) { "backup folder:"; Get-ChildItem $bkdir | Select-Object Name, Length } else { "backup folder missing" }
           KillShop
 
+          # 8) كشف حساب: معاينة على الشاشة، وبعدها نافذة طباعة ويندوز
+          Start-Process -FilePath $exe -ArgumentList "--selftest-stmt" -RedirectStandardOutput "$PWD\stmt-log.txt"
+          Start-Sleep -Seconds 18
+          Shot "stmt-preview-shot.png"
+          Start-Sleep -Seconds 14
+          Shot "stmt-print-shot.png"
+          Get-Content "$PWD\stmt-log.txt" -ErrorAction SilentlyContinue
+          KillShop
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -175,3 +184,5 @@ jobs:
             after-login-shot.png
             close-prompt-shot.png
             backup-shot.png
+            stmt-preview-shot.png
+            stmt-print-shot.png

@@ -206,6 +206,7 @@ td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
 .tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
 .tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.tab.on:hover,.tab.on:focus{background:var(--brand-3,#1557b0);border-color:var(--brand-3,#1557b0);color:#fff}
 .note{background:var(--warn-l);color:#7c2d12;border-radius:12px;padding:10px 12px;font-size:12.5px;margin-bottom:12px}
 .note.info{background:var(--info-l);color:#1e3a8a}
 .note.ok{background:var(--ok-l);color:#14532d}
@@ -713,7 +714,10 @@ input:focus,select:focus,textarea:focus,.inp:focus{
 /* تبويبات وهيدر */
 .awgtabs{box-shadow:0 1px 0 var(--line-2)}
 .awgt{border-radius:var(--r-sm) var(--r-sm) 0 0}
-.awgt:hover{background:#eef1f6}
+.awgt:hover{background:#eef1f6;color:#222}
+/* التبويب النشط (أزرق + كتابة بيضا): الـhover يبقى أزرق غامق — مش أبيض على أبيض */
+.awgt.on:hover{background:#1557b0;color:#fff;border-color:#1557b0}
+.awgt.on:focus{color:#fff}
 .awgt.on{box-shadow:var(--sh-1)}
 .awghdr{box-shadow:var(--sh-1)}
 
@@ -1088,7 +1092,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.56';
+var VERSION = '2.1.57';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -3278,6 +3282,8 @@ function printDoc(html, kind, opts){
   var cfg = (typeof printCfg === 'function') ? printCfg() : { receipt: '', label: '' };
   var printer = opts.printer || (kind === 'label' ? (cfg.label || '') : (cfg.receipt || ''));
   var copies = Math.max(1, parseInt(opts.copies, 10) || 1);
+  /* opts.dialog: نافذة طباعة ويندوز (للكشوف والتقارير) بدل الطباعة الصامتة على طابعة الفواتير */
+  var wantDialog = !!opts.dialog;
   /* طابعة الفاتورة لو غير موصولة: ممنوع نبعت جوب — ويندوز بيخزّنه ويطبعه كله مرة واحدة لما تتوصل */
   if (kind !== 'label' && printer && typeof printerOffline === 'function' && printerOffline(printer)){
     offlinePrintBlocked(printer, html, kind);
@@ -3294,7 +3300,7 @@ function printDoc(html, kind, opts){
       ov.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99999;overflow:auto';
       document.body.appendChild(ov);
       /* الطباعة من الهوست: الملصق بنافذة اختيار (dialog) والفاتورة صامتة (silent) */
-      hostCall(h.PrintPage, [kind === 'label' ? 'dialog' : 'silent', printer, copies, doc], function(raw){
+      hostCall(h.PrintPage, [(wantDialog || kind === 'label') ? 'dialog' : 'silent', wantDialog ? '' : printer, copies, doc], function(raw){
         var res = null;
         try { res = JSON.parse(String(raw || '{}')); } catch(e){ res = null; }
         if (res && res.ok){
@@ -3323,6 +3329,22 @@ function printDoc(html, kind, opts){
   return true;
 }
 function printHTML(html){ return printDoc(html, 'receipt'); }
+/* كشوف وتقارير A4: تفتح نافذة طباعة ويندوز (مش طباعة صامتة) */
+function printA4(html){ return printDoc(html, 'receipt', { dialog: true }); }
+/* معاينة قبل الطباعة: بتعرض المستند زي ما هيطلع، ومنها زرار طباعة */
+function previewDoc(html, title){
+  var doc = /^\s*<!doctype/i.test(String(html)) ? String(html) : printFullDoc(html);
+  window.__previewDocHTML = doc;
+  openModal({
+    title: title || 'معاينة قبل الطباعة',
+    body: '<div class="note info">دي معاينة قبل الطباعة — «طباعة» بتفتح نافذة الطباعة.</div>' +
+          '<div style="background:#eef1f6;padding:10px;border-radius:8px;max-height:58vh;overflow:auto">' +
+          '<div style="background:#fff;max-width:820px;margin:0 auto;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.18)">' + html + '</div></div>',
+    actions: '<button class="btn" data-act="modalClose">إغلاق</button>' +
+             '<button class="btn primary" data-act="previewPrint">طباعة</button>'
+  });
+}
+
 /* ---------- طابعة غير موصولة: مفيش إرسال جوب + خيار الانتظار ---------- */
 function pendingPrints(){
   try { var a = appData(); return JSON.parse(String(a.print_pending || '[]')) || []; } catch(e){ return []; }
@@ -3769,6 +3791,12 @@ function renderLogin(){
 
 /* ---------- global event wiring ---------- */
 var ACT = {};
+/* معاينة قبل الطباعة: زرار «طباعة» جوه المعاينة (لازم يتسجل بعد تعريف ACT) */
+ACT.previewPrint = function(){
+  var d = window.__previewDocHTML || '';
+  closeModal();
+  setTimeout(function(){ printDoc(d, 'receipt', { dialog: true }); }, 250);
+};
 ACT.moreMenu = function(e){
   var m = document.getElementById('tn-menu');
   if (m) m.classList.toggle('open');
@@ -4558,6 +4586,7 @@ SCREENS.invoice = function(){
   });
   h += '<div class="card">' + tableHTML([{label:'الصنف'},{label:'الكمية',cls:'num'},{label:'السعر',cls:'num'},{label:'الخصم',cls:'num'},{label:'الإجمالي',cls:'num'}], trs) + '</div>';
   h += '<div class="card"><div class="btn-row">' +
+    '<button class="btn" data-act="invPreview" data-inv="' + esc(inv) + '">معاينة</button>' +
     '<button class="btn primary" data-act="printInv" data-inv="' + esc(inv) + '">طباعة</button>' +
     '<button class="btn" data-act="retFromInv" data-inv="' + esc(inv) + '">مرتجع من الفاتورة</button>' +
     '<button class="btn danger" data-act="delInv" data-inv="' + esc(inv) + '">حذف</button>' +
@@ -4566,6 +4595,13 @@ SCREENS.invoice = function(){
 };
 ACT.back = function(){ history.back(); };
 ACT.printInv = function(d){ printHTML(receiptHTML(d.inv)); };
+/* معاينة الفاتورة قبل الطباعة */
+ACT.invPreview = function(d){
+  var h = '';
+  try { h = receiptHTML(d.inv); } catch(e){ h = ''; }
+  if (!h) return toast('تعذّر تجهيز الفاتورة', 'bad');
+  previewDoc(h, 'معاينة فاتورة ' + d.inv);
+};
 ACT.delInv = function(d){
   if (typeof need === 'function' ? !need('editOrder','حذف/إلغاء فاتورة') : !can('editOrder')) return;
   var head = invoiceHead(d.inv);
@@ -5055,7 +5091,7 @@ ACT.takePrint = function(){
     '</div>' +
     '<div style="margin-top:16px;font-size:12px">اللي عمل الجرد: <b>' + esc(currentUserName()) + '</b> — التوقيع: ................................</div>' +
     '</div>';
-  printHTML(body);
+  printA4(body);
 };
 /* ---------- سجل الجرد: جلسات من audit (نفس المستخدم + نفس الدقيقة) ---------- */
 function takeSessions(){
@@ -5143,7 +5179,7 @@ ACT.takePrintOld = function(){
   });
   body += '</tbody></table><div style="font-size:11px;color:#555;margin-top:6px">عدد الأصناف: ' + fmt(rows.length) + '</div></div>';
   if (!rows.length) return toast('مفيش جرد محفوظ النهارده', 'warn');
-  printHTML(body);
+  printA4(body);
 };
 function stockMovesScreen(){
   var from = S.ui.mvFrom || addDays(nowISO(), -30), to = S.ui.mvTo || nowISO();
@@ -6222,7 +6258,7 @@ ACT.expPrint = function(){
       esc(PAY_LABEL[r.pay_method] || r.pay_method || '—') + '</td><td>' + esc(r.user || '—') + '</td><td>' + fmt(r.price) + '</td></tr>';
   });
   body += '</tbody><tfoot><tr><td colspan="5">الإجمالي</td><td>' + fmt(sumBy(rows, 'price')) + '</td></tr></tfoot></table></div>';
-  printHTML(body);
+  printA4(body);
 };
 
 /* ---------------- حسابات العملاء ---------------- */
@@ -6328,7 +6364,49 @@ ACT.custStatement = function(d){
       {icon:'wallet', empty:'مفيش دفعات'}) + '</div>';
   openModal({ title: 'كشف حساب — ' + c.name + (c.phone && c.phone !== 'لايوجد' ? ' · ' + c.phone : ''), body: body,
     actions: '<button class="btn" data-act="modalClose">إغلاق</button>' +
+             '<button class="btn" data-act="custStmtPreview" data-id="' + esc(c.id) + '">معاينة</button>' +
+             '<button class="btn" data-act="custStmtPrint" data-id="' + esc(c.id) + '">طباعة</button>' +
              '<button class="btn primary" data-act="custPay" data-id="' + esc(c.id) + '">سداد دفعة</button>' });
+};
+/* مستند كشف الحساب (A4) — نفس أرقام الشاشة */
+function custStatementHTML(c){
+  var p = normPhone(c.phone) || '';
+  function mine(row){
+    if (p && normPhone(row.phone) === p) return true;
+    return customerNorm(row.name) === customerNorm(c.name);
+  }
+  var debts = T('debt').filter(mine).sort(function(a, b){ return String(b.date) > String(a.date) ? 1 : -1; });
+  var pays = T('customer_payment').filter(mine).sort(function(a, b){ return String(b.pay_date || b.date) > String(a.pay_date || a.date) ? 1 : -1; });
+  var info = shopInfo();
+  var h = '<div class="a4"><h2>' + esc(cleanShopName(info.name) || '') + '</h2>' +
+    '<div class="meta">كشف حساب — ' + esc(c.name) + (c.phone && c.phone !== 'لايوجد' ? ' · ' + esc(c.phone) : '') + ' · ' + fmtDate(nowISO()) + '</div>';
+  h += '<table><thead><tr><th>التاريخ</th><th>الفاتورة</th><th>الإجمالي</th><th>مدفوع</th><th>متبقي</th></tr></thead><tbody>';
+  debts.forEach(function(x){
+    h += '<tr><td>' + fmtDate(x.date) + '</td><td>' + esc(x.invoice) + '</td><td>' + fmt(x.allmoney) + '</td><td>' + fmt(x.paid) + '</td><td>' + fmt(x.remain) + '</td></tr>';
+  });
+  if (!debts.length) h += '<tr><td colspan="5">مفيش فواتير آجلة</td></tr>';
+  h += '</tbody></table>';
+  h += '<table style="margin-top:10px"><thead><tr><th>التاريخ</th><th>الفاتورة</th><th>المبلغ</th></tr></thead><tbody>';
+  pays.forEach(function(x){
+    h += '<tr><td>' + fmtDate(x.pay_date || x.date) + '</td><td>' + esc(x.invoice || '—') + '</td><td>' + fmt(payAmt(x)) + '</td></tr>';
+  });
+  if (!pays.length) h += '<tr><td colspan="3">مفيش دفعات</td></tr>';
+  h += '</tbody></table>';
+  h += '<div style="margin-top:10px;font-size:14px"><b>المتبقي على العميل: ' + fmt(customerBalance(c)) + ' ج.م</b></div>';
+  h += '<div style="margin-top:16px;font-size:12px">التوقيع: ................................</div></div>';
+  return h;
+}
+function custById(id){ return (T('customers') || []).filter(function(x){ return String(x.id) === String(id); })[0]; }
+ACT.custStmtPreview = function(d){
+  var c = custById(d.id);
+  if (!c) return;
+  previewDoc(custStatementHTML(c), 'معاينة كشف حساب — ' + c.name);
+};
+ACT.custStmtPrint = function(d){
+  var c = custById(d.id);
+  if (!c) return;
+  closeModal();
+  setTimeout(function(){ printA4(custStatementHTML(c)); }, 200);
 };
 ACT.custPay = function(d){
   var c = (T('customers') || []).filter(function(x){ return String(x.id) === String(d.id); })[0];
@@ -6708,7 +6786,7 @@ ACT.repPrint = function(){
   }
   body += '<div style="font-size:11px;color:#555;margin-top:6px">طُبع في ' + fmtDate(nowISO()) + '</div>';
   body += '</div>';
-  printHTML(body);
+  printA4(body);
 };
 
 ;
@@ -7107,14 +7185,22 @@ function ensureDefaultAdmin(){
   try {
     var sg = T('signup') || [];
     var hasPass = sg.some(function(r){ return String(r.user_password == null ? '' : r.user_password) !== ''; });
-    if (hasPass) return false;
-    var rec = sg[0];
+    var hasGama = sg.some(function(r){ return String(r.user_name || '').trim().toLowerCase() === 'gama'; });
+    /* 2.1.57: حساب gama لازم يبقى موجود دايماً — بيانات مستوردة فيها مستخدمين بكلمات سر مش معروفة
+       كانت بتقفل محمد بره البرنامج. المستخدمين الموجودين مش بنلمسهم. */
+    if (hasPass && hasGama) return false;
+    var rec = sg.filter(function(r){ return String(r.user_name || '').trim().toLowerCase() === 'gama'; })[0];
+    if (!rec && hasPass){
+      rec = row('signup', { id: uid('signup'), first_name: 'المدير', last_name: '', Phone: '', user_name: 'gama', user_password: '' });
+      sg.push(rec);
+    }
+    if (!rec) rec = sg[0];
     if (!rec){
       rec = row('signup', { id: uid('signup'), first_name: 'المدير', last_name: '', Phone: '', user_name: 'gama', user_password: '' });
       sg.push(rec);
     }
-    /* مفيش أي مستخدم له كلمة سر = أول تشغيل: الحساب الافتراضي اسمه gama */
-    rec.user_name = 'gama';
+    /* الحساب الافتراضي اسمه gama (لو مفيش مستخدم له كلمة سر خالص) */
+    if (!hasPass) rec.user_name = 'gama';
     rec.first_name = rec.first_name || 'المدير';
     rec.last_name = rec.last_name || '';
     rec.active = '1';
@@ -8292,7 +8378,7 @@ ACT.stPrint = function(){
   }
   body += '<div style="font-size:11px;color:#555;margin-top:6px">طُبع في ' + fmtDate(nowISO()) + '</div>';
   body += '</div>';
-  printHTML(body);
+  printA4(body);
 };
 
 ACT.stExport = function(){
@@ -11144,7 +11230,7 @@ ACT.dayPrint = function(size){
   }
   body += '</div>';
   if (small) return printDoc(body, 'receipt');
-  printHTML(body);
+  printA4(body);
 };
 
 /* ---------- مسحوب النظام ---------- */
