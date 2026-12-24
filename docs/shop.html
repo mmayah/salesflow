@@ -878,7 +878,7 @@ body.profit-open .awg{padding-inline-end:246px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.11';
+var VERSION = '2.1.12';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -2449,6 +2449,7 @@ function lockClear(u){ u.fail_count = '0'; u.lock_until = '0'; save(); }
 
 
 
+
 ;
 /* ============================================================
    ui: layout, router, modals, toasts, printing, components
@@ -2654,9 +2655,13 @@ function printStyles(){
 }
 /* طباعة: الهوست أولًا (فاتورة صامتة · ملصق بنافذة ويندوز) — والمتصفح احتياطي */
 function printHost(){
+  /* hostObjects.sync = نداء متزامن بيرجّع القيمة نفسها (المتزامن الافتراضي بيرجّع Promise) */
   try {
-    if (window.chrome && window.chrome.webview && window.chrome.webview.hostObjects)
-      return window.chrome.webview.hostObjects.shopHost;
+    var ho = window.chrome && window.chrome.webview && window.chrome.webview.hostObjects;
+    if (ho){
+      if (ho.sync && ho.sync.shopHost) return ho.sync.shopHost;
+      return ho.shopHost;
+    }
   } catch(e){}
   return null;
 }
@@ -2683,15 +2688,19 @@ function printDoc(html, kind){
       ov.innerHTML = '<style>@media print{body>*:not(#print-ov){display:none !important}#print-ov{position:static !important;background:#fff}}</style>' + html;
       ov.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99999;overflow:auto';
       document.body.appendChild(ov);
-      var res = null;
-      try { res = JSON.parse(String(h.PrintPage(kind === 'label' ? 'dialog' : 'silent', printer, 1) || '{}')); }
-      catch(e){ res = null; }
-      if (res && res.ok){
-        setTimeout(function(){ var x = document.getElementById('print-ov'); if (x) x.parentNode.removeChild(x); }, kind === 'label' ? 2500 : 4000);
-        return true;
-      }
-      var x2 = document.getElementById('print-ov'); if (x2) x2.parentNode.removeChild(x2);
-      if (res && res.why) { try { toast('الطباعة من ويندوز ما نجحتش: ' + res.why + ' — جرّب من المتصفح', 'warn'); } catch(e){} }
+      var done = false;
+      hostCall(h.PrintPage, [kind === 'label' ? 'dialog' : 'silent', printer, 1], function(raw){
+        var res = null;
+        try { res = JSON.parse(String(raw || '{}')); } catch(e){ res = null; }
+        if (res && res.ok){
+          done = true;
+          setTimeout(function(){ var x = document.getElementById('print-ov'); if (x) x.parentNode.removeChild(x); }, kind === 'label' ? 2500 : 4000);
+        } else {
+          var x2 = document.getElementById('print-ov'); if (x2) x2.parentNode.removeChild(x2);
+          if (res && res.why) { try { toast('الطباعة من ويندوز ما نجحتش: ' + res.why + ' — جرّب من المتصفح', 'warn'); } catch(e){} }
+        }
+      });
+      if (done || document.getElementById('print-ov') === null) return true;
     }
   } catch(e){ /* الهوست مش جاهز للطباعة — نرجع للمتصفح */ }
   var w = window.open('', '_blank');
@@ -2703,6 +2712,14 @@ function printDoc(html, kind){
   return true;
 }
 function printHTML(html){ return printDoc(html, 'receipt'); }
+/* نداء دالة في الهوست: ممكن ترجّع قيمة (sync) أو Promise (async) — بنتعامل مع الاتنين */
+function hostCall(fn, args, cb){
+  var out;
+  try { out = fn.apply(null, args || []); }
+  catch(e){ try { toast('تعذّر نداء الهوست: ' + (e && e.message ? e.message : e), 'bad'); } catch(_){} return; }
+  if (out && typeof out.then === 'function'){ out.then(function(v){ cb(v); }).catch(function(){ cb(null); }); }
+  else cb(out);
+}
 function printCfg(){
   var a = (typeof appData === 'function' ? appData() : {});
   return { receipt: String(a.pr_receipt || ''), label: String(a.pr_label || '') };
@@ -4686,7 +4703,8 @@ ACT.importSql = function(){
     title: 'استيراد بيانات من ملف',
     body: '<div class="note info">اختَر ملف <b>SQL</b> (dump من البرنامج القديم، من أي جهاز) أو ملف <b>SQLite .db</b>. ' +
           'يقرأه البرنامج على أجزاء، ويأخذ نسخة احتياطية من بياناتك الحالية قبل أي تغيير، ثم يعرض تقريرًا كاملًا.</div>' +
-      '<input type="file" id="f-sql" accept=".sql,.txt,.db,.sqlite,.sqlite3" class="inp" style="padding:8px">' +
+      '<input type="file" id="f-sql" accept=".sql,.txt,.db,.sqlite,.sqlite3" class="inp" style="padding:8px;' +
+        ((typeof printHost === 'function' && printHost() && printHost().PickFile) ? 'display:none' : '') + '">' +
       '<div id="imp-info" style="margin-top:10px"></div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
       '<button class="btn primary" data-act="impPick">اختر الملف</button>'
@@ -4701,28 +4719,46 @@ ACT.impPick = function(){
     if (inp) inp.click();
     return;
   }
-  var path = '';
-  try { path = String(h.PickFile('SQL|*.sql;*.txt;*.db;*.sqlite;*.sqlite3|كل الملفات|*.*') || ''); }
-  catch(e){ toast('تعذّر فتح نافذة الملفات: ' + (e && e.message ? e.message : e), 'bad'); return; }
-  if (!path){ return; }
+  var box0 = document.getElementById('imp-info');
+  if (box0) box0.innerHTML = '<div class="tsub">بنفتح نافذة الملفات…</div>';
+  hostCall(h.PickFile, ['SQL|*.sql;*.txt;*.db;*.sqlite;*.sqlite3|كل الملفات|*.*'], function(p){
+    var path = String(p || '');
+    if (!path){
+      var b2 = document.getElementById('imp-info');
+      if (b2) b2.innerHTML = '<div class="note warn">ما اتختارش ملف. لو نافذة الملفات مش بتفتح، اضغط «اختر الملف» تاني أو استخدم حقل الملف من المتصفح.</div>';
+      return;
+    }
+    impReadHost(path);
+  });
+};
+function impReadHost(path){
   var name = path.split(/[\\/]/).pop();
+  if (!/\.(sql|txt|db|sqlite|sqlite3)$/i.test(name)){
+    toast('نوع الملف مش مدعوم — اختار ملف .sql أو .db', 'bad'); return;
+  }
   var box = document.getElementById('imp-info');
-  if (box) box.innerHTML = '<div class="tsub">جارٍ قراءة الملف <b>' + esc(name) + '</b>…</div>';
-  var b64 = '';
-  try { b64 = String(h.ReadFileBase64(path) || ''); }
-  catch(e){ toast('تعذّر قراءة الملف: ' + (e && e.message ? e.message : e), 'bad'); return; }
+  if (box) box.innerHTML = '<div class="tsub">جارٍ قراءة الملف…</div>';
+  hostCall(printHost().ReadFileBase64, [path], function(raw){
+  var b64 = String(raw || '');
   if (!b64){ toast('الملف فاضي أو غير مقروء', 'bad'); return; }
   var bin = atob(b64), len = bin.length, bytes = new Uint8Array(len);
   for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
   var f = new File([bytes], name, { type: 'application/octet-stream' });
+  if (box) box.innerHTML = '<div class="tsub"><b>' + esc(name) + '</b> · ' +
+    (bytes.length > 1048576 ? (bytes.length / 1048576).toFixed(1) + ' ميجا' : Math.max(1, Math.round(bytes.length / 1024)) + ' كيلو') + '</div>';
   importFromFile(f);
-};
+  });
+}
 function readSqlFile(e){
   var file = e.target.files[0]; if (!file) return;
   importFromFile(file);
 }
 function importFromFile(file){
   if (!file) return;
+  if (file.size > 20 * 1048576){
+    var big = document.getElementById('imp-info');
+    if (big) big.innerHTML = '<div class="note warn">الملف كبير (' + (file.size / 1048576).toFixed(1) + ' ميجا) — هياخد وقت أطول. سيب البرنامج مفتوح لحد ما يخلص.</div>';
+  }
   var box = document.getElementById('imp-info');
   box.innerHTML = '<div class="tsub">جارٍ قراءة الملف… <b id="imp-pct">0%</b></div>' +
     '<div style="height:6px;background:#eee;border-radius:4px;overflow:hidden;margin-top:6px"><div id="imp-bar" style="height:6px;width:0;background:#6b46c1"></div></div>';
@@ -5202,6 +5238,52 @@ ACT.rcSave = function(){
       auditAdd('استرجاع كلمة سر', 'user', u.user_name, 'بكود الاسترجاع', '', '');
     });
   }).catch(function(e){ toast('تعذّر: ' + (e && e.message ? e.message : e), 'bad'); });
+};
+
+/* ---------- تأكيد الخروج: نسخة احتياطية أولًا ثم سؤال ---------- */
+var __closing = false, __closeAsked = false;
+function closeFlow(){
+  if (__closing) return;
+  __closing = true;
+  var bkState = null;
+  var doBackup = (typeof bkRun === 'function' && typeof bkCfg === 'function' && bkCfg().dir)
+    ? bkRun('latest').then(function(r){ return r && r.ok !== false; }).catch(function(){ return false; })
+    : Promise.resolve(null);
+  doBackup.then(function(ok){
+    var hasCart = !!(S.cart && S.cart.length);
+    var hasHeld = (T('suspesion') || []).length > 0;
+    var head = '<div class="note warn" style="font-size:15px">تخرج من البرنامج؟</div>';
+    var lines = '';
+    if (ok === false) lines += '<div class="note bad">النسخة الاحتياطية فشلت — تخرج برضه؟</div>';
+    else if (ok === true) lines += '<div class="note ok">اتاخدت نسخة احتياطية قبل الخروج.</div>';
+    if (hasCart) lines += '<div class="note warn">فيه فاتورة مفتوحة فيها ' + countNoun(S.cart.length, ['صنف واحد','صنفان','أصناف','صنفًا']) + ' — هتضيع لو خرجت.</div>';
+    openModal({
+      title: 'الخروج من البرنامج',
+      body: head + lines + '<div class="note info">«رجوع» هي الخيار الافتراضي — Esc أو Enter بترجّعك للبرنامج.</div>',
+      actions: '<button class="btn primary" data-act="closeCancel" data-autofocus>رجوع</button>' +
+               (S.loginRequired && S.user ? '<button class="btn" data-act="closeLogout">تسجيل خروج</button>' : '') +
+               '<button class="btn danger" data-act="closeConfirm">خروج</button>'
+    });
+  });
+}
+ACT.closeCancel = function(){ __closing = false; closeModal(); };
+ACT.closeConfirm = function(){
+  closeModal();
+  var h = (typeof printHost === 'function') ? printHost() : null;
+  try { if (h && h.CloseApp) { h.CloseApp(); return; } } catch(e){}
+  window.close();
+};
+ACT.closeLogout = function(){
+  closeModal();
+  __closing = false;
+  try { auditAdd('خروج', 'user', S.user ? S.user.username : '', '', '', ''); save(); } catch(e){}
+  S.user = null; render();
+};
+window.__closeRequest = function(){
+  if (__closeAsked) return;
+  __closeAsked = true;
+  closeFlow();
+  setTimeout(function(){ __closeAsked = false; }, 1500);
 };
 
 ;
@@ -8435,7 +8517,11 @@ ACT.updInstall = function(d){
 };
 try {
   if (window.chrome && window.chrome.webview)
-    window.chrome.webview.addEventListener('message', function(e){ if (window.__updMsg) window.__updMsg(e.data); });
+    window.chrome.webview.addEventListener('message', function(e){
+    var d = e.data || {};
+    if (d.type === 'app:closeRequest'){ if (window.__closeRequest) window.__closeRequest(); return; }
+    if (window.__updMsg) window.__updMsg(d);
+  });
 } catch (e) {}
 
 
