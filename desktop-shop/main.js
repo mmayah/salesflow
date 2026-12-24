@@ -83,6 +83,51 @@ ipcMain.handle('shop:pickFile', async (e, filter) => {
   } catch (err) { return ''; }
 });
 
+/* مجلد النسخ الاحتياطي: اختيار المجلد + كتابة/قراءة/مسح الملفات بالمسار (نسخة ويندوز) */
+ipcMain.handle('shop:pickFolder', async (e, start) => {
+  try {
+    const w = BrowserWindow.fromWebContents(e.sender);
+    const r = await dialog.showOpenDialog(w, { properties: ['openDirectory', 'createDirectory'], defaultPath: start ? String(start) : undefined });
+    if (r.canceled || !r.filePaths || !r.filePaths.length) return '';
+    return r.filePaths[0];
+  } catch (err) { return ''; }
+});
+
+ipcMain.handle('shop:writeTextFile', async (_e, full, text) => {
+  try {
+    const fp = String(full || '');
+    fs.mkdirSync(path.dirname(fp), { recursive: true });
+    fs.writeFileSync(fp, String(text == null ? '' : text), 'utf8');
+    return fs.statSync(fp).size;
+  } catch (err) { throw new Error('تعذّر الكتابة في المسار: ' + String((err && err.message) || err)); }
+});
+
+ipcMain.handle('shop:readTextFile', async (_e, full) => {
+  try { return fs.readFileSync(String(full || ''), 'utf8'); } catch (err) { return ''; }
+});
+
+ipcMain.handle('shop:deleteFile', async (_e, full) => {
+  try { fs.unlinkSync(String(full || '')); return true; } catch (err) { return false; }
+});
+
+ipcMain.handle('shop:listFiles', async (_e, dir) => {
+  try {
+    const d = String(dir || '');
+    if (!d || !fs.existsSync(d)) return '[]';
+    const out = fs.readdirSync(d).map(function (name) {
+      try {
+        const st = fs.statSync(path.join(d, name));
+        return { name: name, size: st.size, modified: st.mtime.toISOString() };
+      } catch (e) { return { name: name, size: 0, modified: '' }; }
+    });
+    return JSON.stringify(out);
+  } catch (err) { return '[]'; }
+});
+
+ipcMain.handle('shop:getDataDir', async () => {
+  try { return app.getPath('userData'); } catch (err) { return ''; }
+});
+
 ipcMain.handle('shop:readFileB64', async (_e, p) => {
   try { return fs.readFileSync(String(p)).toString('base64'); } catch (err) { return ''; }
 });
@@ -194,6 +239,32 @@ async function selfTestLogout() {
   } catch (e) { console.log('SELFTEST_LOGOUT_ERROR ' + String((e && e.message) || e)); }
 }
 
+/* اختبار ذاتي للنسخ الاحتياطي: مسار على درايف مختلف + تأكيد إن الملف اتحفظ فعلاً على القرص */
+async function selfTestBackup() {
+  try {
+    const w = BrowserWindow.getAllWindows()[0];
+    const dir = process.argv.find(a => a.indexOf('--backup-dir=') === 0)
+      ? process.argv.find(a => a.indexOf('--backup-dir=') === 0).slice('--backup-dir='.length)
+      : 'D:\\backup';
+    await w.webContents.executeJavaScript(`(function(){
+      var f = document.querySelector('form[data-form="login"]');
+      if (f){ f.elements.user.value='gama'; f.elements.pass.value='mm'; FORMS.login(f); }
+    })()`);
+    await new Promise(r => setTimeout(r, 2500));
+    const res = await w.webContents.executeJavaScript(`(function(){
+      return bkUseFolder(${JSON.stringify(dir)}).then(function(u){
+        if (!u || !u.ok) return { step: 'pick', err: (u && (u.error || 'cancelled')) || 'unknown' };
+        return bkRun('latest').then(function(r){ return { step: 'run', ok: !!r.ok, name: r.name || '', size: r.size || 0, err: r.error || '' }; });
+      }).catch(function(e){ return { step: 'exception', err: String((e && e.message) || e) }; });
+    })()`);
+    console.log('SELFTEST_BACKUP=' + JSON.stringify(res));
+    const full = require('path').join(dir, String(res.name || 'GAMA-SOLUTIONS-latest.sql'));
+    const exists = fs.existsSync(full);
+    console.log('SELFTEST_BACKUP_FILE=' + full + ' exists=' + exists + ' size=' + (exists ? fs.statSync(full).size : 0));
+    await new Promise(r => setTimeout(r, 1500));
+  } catch (e) { console.log('SELFTEST_BACKUP_ERROR ' + String((e && e.message) || e)); }
+}
+
 /* اختبار ذاتي لاستيراد ملف: نافذة ملفات ويندوز لازم تفتح (تستخدمه CI كدليل) */
 async function selfTestImport() {
   try {
@@ -230,6 +301,7 @@ else {
     if (process.argv.includes('--selftest-import')) setTimeout(selfTestImport, 4000);
     if (process.argv.includes('--selftest-login')) setTimeout(selfTestLogin, 6000);
     if (process.argv.includes('--selftest-logout')) setTimeout(selfTestLogout, 6000);
+    if (process.argv.includes('--selftest-backup')) setTimeout(selfTestBackup, 6000);
   });
   app.on('before-quit', () => { allowClose = true; });
   try { powerMonitor.on('shutdown', () => { allowClose = true; }); } catch (e) {}

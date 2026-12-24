@@ -9632,6 +9632,11 @@ function bkHost(){
     if (window.chrome && window.chrome.webview && window.chrome.webview.hostObjects)
       return window.chrome.webview.hostObjects.shopHost;
   } catch(e){}
+  /* نسخة Electron: نفس الواجهة على window.shopHost — نسخ فعلي بالمسار، من غير أي إذن متصفح */
+  try {
+    var h = window.shopHost;
+    if (h && (h.WriteTextFile || h.PickFolder)) return h;
+  } catch(e){}
   return null;
 }
 /* اختيار مجلد: الـhost أولًا، وبعده File System Access */

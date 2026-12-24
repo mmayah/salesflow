@@ -87,11 +87,20 @@ jobs:
           $old = "$PWD\old-2.1.55.exe"
           Invoke-WebRequest -Uri "https://github.com/mmayah/salesflow/releases/download/shop-electron-v2.1.55/Shop-Setup-2.1.55.exe" -OutFile $old -UseBasicParsing
           "old installer bytes: " + (Get-Item $old).Length
-          Start-Process -FilePath $old -ArgumentList "/S" -Wait
-          Start-Sleep -Seconds 8
-          $exe = Join-Path $env:LOCALAPPDATA "Programs\Shop\Shop.exe"
-          if (-not (Test-Path $exe)) { $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Shop.exe | Select-Object -First 1).FullName }
-          if (-not $exe) { throw 'Shop.exe not found after install' }
+          $inst = Start-Process -FilePath $old -ArgumentList "/S" -Wait -PassThru
+          "old installer exit: " + $inst.ExitCode
+          $exe = $null
+          for ($i = 0; $i -lt 20 -and -not $exe; $i++) {
+            Start-Sleep -Seconds 3
+            $cand = Join-Path $env:LOCALAPPDATA "Programs\Shop\Shop.exe"
+            if (Test-Path $cand) { $exe = $cand; break }
+            $found = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Shop.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($found) { $exe = $found.FullName }
+          }
+          if (-not $exe) {
+            "programs dir:"; Get-ChildItem "$env:LOCALAPPDATA\Programs" -ErrorAction SilentlyContinue | Select-Object Name
+            throw 'Shop.exe not found after install'
+          }
           "app exe: $exe"
           $asar = Join-Path (Split-Path $exe) "resources\app.asar"
           "asar before update: " + (Get-Item $asar).Length
@@ -134,6 +143,16 @@ jobs:
           Get-Content "$PWD\logout-log.txt" -ErrorAction SilentlyContinue
           Kill
 
+          # 7) النسخ الاحتياطي على درايف مختلف (D:) - لازم ينسخ ملف فعلي
+          $bkdir = "D:\backup"
+          if (Test-Path $bkdir) { Remove-Item $bkdir -Recurse -Force }
+          Start-Process -FilePath $exe -ArgumentList "--selftest-backup", "--backup-dir=$bkdir" -RedirectStandardOutput "$PWD\backup-log.txt"
+          Start-Sleep -Seconds 22
+          Shot "backup-shot.png"
+          Get-Content "$PWD\backup-log.txt" -ErrorAction SilentlyContinue
+          if (Test-Path $bkdir) { "backup folder:"; Get-ChildItem $bkdir | Select-Object Name, Length } else { "backup folder missing" }
+          Kill
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -149,3 +168,4 @@ jobs:
             login-shot.png
             after-login-shot.png
             close-prompt-shot.png
+            backup-shot.png

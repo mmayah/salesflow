@@ -15,5 +15,11 @@ contextBridge.exposeInMainWorld('shopHost', {
   ReadFileBase64: function (path) { return ipcRenderer.invoke('shop:readFileB64', String(path || '')); },
   OpenInBrowser: function () { return ipcRenderer.invoke('shop:openBrowser'); },
   CloseApp: function () { return ipcRenderer.invoke('shop:quit'); },
-  Quit: function () { return ipcRenderer.invoke('shop:quit'); }
+  Quit: function () { return ipcRenderer.invoke('shop:quit'); },
+  PickFolder: function (start) { return ipcRenderer.invoke('shop:pickFolder', String(start || '')); },
+  WriteTextFile: function (full, text) { return ipcRenderer.invoke('shop:writeTextFile', String(full || ''), String(text == null ? '' : text)); },
+  ReadTextFile: function (full) { return ipcRenderer.invoke('shop:readTextFile', String(full || '')); },
+  DeleteFile: function (full) { return ipcRenderer.invoke('shop:deleteFile', String(full || '')); },
+  ListFiles: function (dir) { return ipcRenderer.invoke('shop:listFiles', String(dir || '')); },
+  GetDataDir: function () { return ipcRenderer.invoke('shop:getDataDir'); }
 });
