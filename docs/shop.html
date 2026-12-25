@@ -1092,7 +1092,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.60';
+var VERSION = '2.1.61';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -1904,6 +1904,8 @@ function savePurchase(opt){
         if (opt.updateCost && n(opt.price) > 0) txSet(it, 'itemCost', s(round2(n(opt.price))));
       }
     }
+    /* 2.1.61: أي شراء باسم مورد يزوّد رصيده — نفس سلوك فاتورة التوريد */
+    if (String(opt.supplier || '').trim()) { try { supplierAddBalance(String(opt.supplier).trim(), total); } catch(e){} }
     auditAdd('شراء', 'purchase', opt.name || '', '', fmt(total) + ' ج.م', opt.supplier || '');
     return { total: total };
   }, 'supplierPayment');
@@ -11024,7 +11026,15 @@ SCREENS.daily = function(){
 
   /* ---------- الخزنة/الدرج: النقد مقسّم بطريقة الدفع ---------- */
   var pay = dayPayBreakdown(day);
-  var collected = round2(pay.cash.amt + pay.instapay.amt + pay.vodafone.amt + (pay.card ? pay.card.amt : 0));
+  /* 2.1.61: المحصّل = فواتير اليوم + تحصيل الآجل النهارده (دفعات واردة) */
+  var collected = round2(pay.cash.amt + pay.instapay.amt + pay.vodafone.amt + (pay.card ? pay.card.amt : 0) + n(st.collected));
+  /* رد المرتجع كاش النهارده — بيتخصم من الدرج */
+  var dayRefundCash = 0;
+  (T('back_sales') || []).forEach(function(r){
+    if (String(r.back_date || '').slice(0, 10) !== day) return;
+    var m = String(r.refund_method || 'cash');
+    if (m === 'cash' || m === '') dayRefundCash = round2(dayRefundCash + n(r.refund));
+  });
   h += '<div class="card"><div class="card-h"><h2>الخزنة / الدرج</h2><div class="spacer"></div>' +
     '<span class="hint">كل طريقة بمبلغها وعدد فواتيرها</span></div>' +
     tableHTML([{label:'طريقة الدفع'},{label:'فواتير',cls:'num'},{label:'المبلغ',cls:'num'},{label:'ملاحظة'}], [
@@ -11032,7 +11042,7 @@ SCREENS.daily = function(){
       { cells: ['انستا باي', fmt(pay.instapay.n), '<b>' + fmt(pay.instapay.amt) + '</b>', 'تحويل فوري'] },
       { cells: ['فودافون كاش', fmt(pay.vodafone.n), '<b>' + fmt(pay.vodafone.amt) + '</b>', 'محفظة إلكترونية'] },
       (pay.card && (pay.card.n || pay.card.amt) ? { cells: ['شبكة (قديم)', fmt(pay.card.n), fmt(pay.card.amt), 'فواتير قديمة'] } : null),
-      { cells: ['<b>إجمالي المحصّل فعليًا</b>', '', '<b style="color:#15803d">' + fmt(collected) + '</b>', 'نقدي + انستا + فودافون'] },
+      { cells: ['<b>إجمالي المحصّل فعليًا</b>', '', '<b style="color:#15803d">' + fmt(collected) + '</b>', 'فواتير اليوم + تحصيل آجل ' + fmt(n(st.collected))] },
       { cells: ['آجل', fmt(pay.credit.n), '<b style="color:#b45309">' + fmt(pay.credit.amt) + '</b>', 'مش محصّل — على الحساب'] }
     ].filter(Boolean), { icon: 'wallet' }) +
     '<div class="tsub" style="margin-top:6px">الآجل مش داخل الدرج. المحصّل من الآجل النهارده: <b>' + fmt(st.collected) + '</b></div>' +
@@ -11041,12 +11051,13 @@ SCREENS.daily = function(){
   /* ---------- المعادلة ---------- */
   var netSales = round2(n(st.total) - n(st.returns));
   var creditUnpaid = round2(n(st.credit) - n(st.collected));
-  var drawer = round2(pay.cash.amt + pay.vodafone.amt - n(st.expenses));
+  /* 2.1.61: الدرج = نقدي + فودافون + تحصيل آجل − مصروفات − رد مرتجع كاش */
+  var drawer = round2(pay.cash.amt + pay.vodafone.amt + n(st.collected) - n(st.expenses) - dayRefundCash);
   h += '<div class="card"><div class="card-h"><h2>المعادلة</h2><div class="spacer"></div><span class="hint">كل رقم من حركة اليوم نفسه</span></div>' +
     '<div class="list-row"><div class="g"><b>صافي المبيعات</b><span>مبيعات ' + fmt(st.total) + ' − مرتجعات ' + fmt(st.returns) + '</span></div><b>' + fmt(netSales) + '</b></div>' +
     '<div class="list-row"><div class="g"><b>المحصّل</b><span>نقدي + انستا + فودافون</span></div><b style="color:#15803d">' + fmt(collected) + '</b></div>' +
     '<div class="list-row"><div class="g"><b>الآجل</b><span>مبيعات آجلة ' + fmt(st.credit) + ' − اتحصّل منها ' + fmt(st.collected) + ' — مش محصّل</span></div><b style="color:#b45309">' + fmt(creditUnpaid) + '</b></div>' +
-    '<div class="list-row" style="background:#f8fafc"><div class="g"><b>الدرج المتوقع</b><span>نقدي ' + fmt(pay.cash.amt) + ' + فودافون كاش ' + fmt(pay.vodafone.amt) + ' − مصروفات ' + fmt(st.expenses) + '</span></div><b style="font-size:17px">' + fmt(drawer) + '</b></div>' +
+    '<div class="list-row" style="background:#f8fafc"><div class="g"><b>الدرج المتوقع</b><span>نقدي ' + fmt(pay.cash.amt) + ' + فودافون ' + fmt(pay.vodafone.amt) + ' + تحصيل آجل ' + fmt(n(st.collected)) + ' − مصروفات ' + fmt(st.expenses) + ' − رد مرتجع ' + fmt(dayRefundCash) + '</span></div><b style="font-size:17px">' + fmt(drawer) + '</b></div>' +
     '<div class="list-row"><div class="g"><b>توريد اليوم</b><span>فواتير التوريد (بضاعة داخلة)</span></div><b>' + fmt(dayBuys) + '</b></div>' +
     '</div>';
 
