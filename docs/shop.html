@@ -1096,7 +1096,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.74';
+var VERSION = '2.1.75';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -7762,6 +7762,40 @@ ACT.impRun = function(){
 };
 ACT.impReplace = function(){ S.ui.impMode = 'replace'; ACT.impRun(); };
 ACT.impNew = function(){ S.ui.impMode = 'newdb'; ACT.impRun(); };
+/* 2.1.75: بعد أي استيراد — لو مفيش حساب gama بكلمة سر، بيتعمل بكلمة عشوائية
+   وتظهر على الشاشة مرة واحدة في كارت واضح (بدل ما الحساب يتقفل على المستخدم). */
+function afterImportDevAccess(d){
+  var sg = (d.tables && d.tables.signup) || [];
+  var g = sg.filter(function(r){ return String(r.user_name || '').trim().toLowerCase() === 'gama'; })[0];
+  var hasAnyPass = sg.some(function(r){ return String(r.user_password == null ? '' : r.user_password) !== ''; });
+  var known = g && String(g.user_password == null ? '' : g.user_password) !== '';
+  if (known) return;                       /* الملف فيه حساب مطور بكلمة سر — بنسيبه زي ما هو */
+  var pw = 'gama-' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
+  if (!g){
+    g = row('signup', { id: uid('signup'), user_name: 'gama', first_name: 'المدير', last_name: '', Phone: '', user_password: '' });
+    sg.push(g);
+    d.tables.signup = sg;
+  }
+  g.user_name = 'gama'; g.active = '1'; g.fail_count = '0'; g.lock_until = '0';
+  try { var ad = (d.tables.app_data || [])[0]; if (ad) ad.gama_default_pw = '0'; } catch(e){}
+  pwMake(pw).then(function(h){ g.user_password = h; save(); });
+  openModal({
+    title: 'كلمة سر حساب المطور الجديدة',
+    body: '<div class="note warn">الملف اللي استوردته مفيهوش حساب مطور بكلمة سر معروفة، فاتعمل حساب <b>gama</b> بكلمة سر جديدة.</div>' +
+      '<div style="font-size:26px;font-weight:800;direction:ltr;text-align:center;background:#e8f5f1;border-radius:12px;padding:14px;margin:10px 0;letter-spacing:2px" id="devpw-box">' + esc(pw) + '</div>' +
+      '<div class="tsub">المستخدم: <b>gama</b> · الكلمة دي هتظهر مرة واحدة بس — انسخها واحفظها في مكان آمن، وغيّرها بعد أول دخول.</div>' +
+      (hasAnyPass ? '<div class="tsub" style="margin-top:6px">مستخدمي الملف المستورد موجودين زي ما هما — ادخل بأي واحد فيهم أو بـgama.</div>' : ''),
+    actions: '<button class="btn" data-act="modalClose">تمام</button><button class="btn primary" data-act="copyDevPw" data-v="' + esc(pw) + '">انسخ كلمة السر</button>'
+  });
+}
+ACT.copyDevPw = function(d){
+  var v = String((d && d.v) || '');
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v);
+    else { var t = document.createElement('textarea'); t.value = v; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    toast('اتنسخت — احفظها في مكان آمن', 'ok');
+  } catch(e){ toast('انسخها بإيدك: ' + v, 'warn'); }
+};
 function impApply(mode){
   var p = S.ui.parsed; if (!p) return;
   var bk = (mode === 'newdb') ? '' : autoBackup();
@@ -7828,6 +7862,8 @@ function impApply(mode){
   try { __supBuilt = buildSupplierAccountsFromPurchases(d); } catch(e){}
   impResetUI();
   if (__supBuilt) toast('اتحسبت أرصدة ' + __supBuilt + ' مورد من فواتير الشراء المستوردة', 'ok');
+  /* 2.1.75: الاستيراد ميسيبش النظام من غير حساب مطور معروف */
+  try { afterImportDevAccess(d); } catch(e){}
   if (typeof integrityRefresh === 'function') integrityRefresh('استيراد بيانات');
   save();
   if (typeof flushSave === 'function') flushSave();
