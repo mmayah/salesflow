@@ -1092,7 +1092,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.59';
+var VERSION = '2.1.60';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -12558,7 +12558,7 @@ function labelDocHTML(out){
 
 
 /* ---------- التجار والموردين ---------- */
-ROUTES.traders = { title: 'التجار والموردين', ico: 'users', perm: null };
+ROUTES.traders = { title: 'التجار والموردين', ico: 'users', perm: 'users' };
 SCREENS.traders = function(){
   var rows = T('b2b_accounts');
   var pays = T('b2b_payments');
@@ -12638,7 +12638,7 @@ ACT.traderStatement = function(d){
   var buys = T('items_purchases').filter(function(x){ return customerNorm(x.supplier) === nm; })
     .sort(function(a, b){ return String(b.date) > String(a.date) ? 1 : -1; });
   var pays = T('b2b_payments').filter(function(x){ return customerNorm(x.name) === nm; })
-    .sort(function(a, b){ return String(b.pay_date) > String(a.pay_date) ? 1 : -1; });
+    .sort(function(a, b){ return String(b.pay_date || b.date || '') > String(a.pay_date || a.date || '') ? 1 : -1; });
   var bal = round2(n(r.total) - n(r.paid));
   var body = '<div class="kpis" style="grid-template-columns:repeat(3,1fr)">' +
     kpi('عليه', fmt(bal), 'الرصيد الحالي', bal > 0 ? 'bad' : 'ok') +
@@ -12649,7 +12649,7 @@ ACT.traderStatement = function(d){
       {icon:'box', empty:'مفيش فواتير توريد'}) + '</div>';
   body += '<div class="card"><div class="card-h"><h2>الدفعات</h2></div>' +
     tableHTML([{label:'التاريخ'},{label:'البيان'},{label:'المبلغ',cls:'num'}],
-      pays.slice(0, 200).map(function(x){ return { cells: [ fmtDate(x.pay_date), esc(x.description || 'دفعة'), '<b>' + fmt(x.paid) + '</b>' ] }; }),
+      pays.slice(0, 200).map(function(x){ return { cells: [ fmtDate(x.pay_date || x.date), esc(x.description || 'دفعة'), '<b>' + fmt(n(x.paid || x.amount || x.price)) + '</b>' ] }; }),
       {icon:'wallet', empty:'مفيش دفعات'}) + '</div>';
   openModal({ title: 'كشف حساب — ' + r.name, body: body,
     actions: '<button class="btn" data-act="modalClose">إغلاق</button><button class="btn primary" data-act="traderPay" data-id="' + esc(r.id) + '">سداد دفعة</button>' });
@@ -12670,6 +12670,11 @@ ACT.traderPaySave = function(d){
   if (!r) return;
   var amt = n(document.getElementById('tp-amt').value);
   if (amt <= 0) return toast('اكتب المبلغ', 'bad');
+  var remainNow = round2(n(r.total) - n(r.paid));
+  /* 2.1.60: الدفع الزائد مرفوض (رجّعنا الحماية) */
+  if (amt > remainNow + 0.001){
+    return toast('المبلغ أكبر من المتبقي للمورد (<b>' + fmt(remainNow) + '</b>) — اكتب مبلغ أصغر أو صفر', 'bad');
+  }
   T('b2b_payments').push(row('b2b_payments', { id: uid('b2b_payments'), name: r.name, phone: r.phone || '',
     paid: s(round2(amt)), description: (document.getElementById('tp-desc').value || 'سداد').trim(), pay_date: nowISO() }));
   txSet(r, 'paid', s(round2(n(r.paid) + amt)));
