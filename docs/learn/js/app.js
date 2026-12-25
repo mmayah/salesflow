@@ -777,24 +777,24 @@
       function say(t) { if (st) st.textContent = t; }
       if (!(window.Android && Android.installUpdate)) { say('التحديث من جوه البرنامج شغال في نسخة أندرويد بس.'); return; }
       say('بندوّر على آخر إصدار…');
-      var API = 'https://api.github.com/repos/mmayah/salesflow/releases?per_page=30';
-      fetch(API, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (list) {
-        var rels = (list || []).filter(function (x) { return /^nogoom-v/i.test(String(x.tag_name || '')); });
-        if (!rels.length) { say('مفيش إصدارات للتطبيق على السيرفر.'); return; }
-        var rel = rels[0];
-        var latest = String(rel.tag_name).replace(/^nogoom-v/i, '');
+      /* مصدر الإصدارات: ملف على موقع التطبيق نفسه (مش محتاج GitHub) */
+      var API = 'https://mmayah.github.io/salesflow/dl/nogoom-versions.json?t=' + Date.now();
+      fetch(API, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || !j.latest || !(j.versions || []).length) { say('مفيش بيانات إصدارات على الموقع.'); return; }
+        var rel = (j.versions || []).filter(function (v) { return String(v.version) === String(j.latest); })[0] || j.versions[0];
+        var latest = String(rel.version || j.latest);
         function cmp(a, b) {
           var A = String(a).split('.').map(Number), B = String(b).split('.').map(Number);
           for (var i = 0; i < Math.max(A.length, B.length); i++) { if ((A[i] || 0) !== (B[i] || 0)) return (A[i] || 0) > (B[i] || 0) ? 1 : -1; }
           return 0;
         }
         if (cmp(latest, APP_VER) <= 0) { say('إنت على آخر إصدار — ' + APP_VER); return; }
-        var apk = (rel.assets || []).filter(function (a) { return /\.apk$/i.test(a.name); })[0];
-        if (!apk) { say('مفيش ملف APK في الإصدار ' + latest); return; }
-        var mb = (apk.size / 1048576).toFixed(1);
+        if (!rel.file) { say('مفيش ملف APK في الإصدار ' + latest); return; }
+        var apk = { size: rel.size || 0, name: rel.file, url: 'https://mmayah.github.io/salesflow/dl/' + rel.file };
+        var mb = ((rel.size || 0) / 1048576).toFixed(1);
         if (!confirm('فيه تحديث جديد — النسخة ' + latest + ' — الحجم ' + mb + ' ميجا.\nننزّله ونثبته فوق النسخة الحالية؟ (بياناتك وتقدّمك بتفضل زي ما هي)')) { say(''); return; }
         say('بنزّل التحديث… (' + mb + ' ميجا)');
-        try { Android.installUpdate(apk.browser_download_url, apk.name); } catch (e) { say('فشل بدء التنزيل.'); }
+        try { Android.installUpdate(apk.url, apk.name); } catch (e) { say('فشل بدء التنزيل.'); }
       }).catch(function () { say('مفيش نت أو حصل خطأ في الاتصال — جرّب تاني بعد شوية.'); });
     }
     $('btnReset').onclick = function () {

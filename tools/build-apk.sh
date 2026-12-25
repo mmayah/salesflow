@@ -137,5 +137,25 @@ fi
 mkdir -p "$OUT"
 cp "nogoom-v$VER.apk" "$OUT/nogoom-v$VER.apk"
 ls -l "$OUT/nogoom-v$VER.apk"
+# ---------- ٩) تحديث ملف الإصدارات اللي التطبيق بيقراه للتحقق من التحديث ----------
+python3 - "$OUT/nogoom-versions.json" "$VER" "nogoom-v$VER.apk" "$OUT/nogoom-v$VER.apk" "$EXPECTED_CERT" <<'PYEOF'
+import json, os, sys, hashlib, datetime
+path, ver, name, apk, cert = sys.argv[1:6]
+data = {"app": "nogoom", "latest": ver, "versions": []}
+if os.path.exists(path):
+    try: data = json.load(open(path, encoding='utf-8'))
+    except Exception: pass
+data['app'] = 'nogoom'
+data['updated'] = datetime.datetime.utcnow().replace(microsecond=0).isoformat() + 'Z'
+data['latest'] = ver
+h = hashlib.sha256(open(apk, 'rb').read()).hexdigest()
+entry = {"version": ver, "file": name, "size": os.path.getsize(apk), "sha256": h,
+         "cert_sha256": cert, "min_version": "3.7"}
+rows = [r for r in (data.get('versions') or []) if str(r.get('version')) != str(ver)]
+rows.insert(0, entry)
+data['versions'] = rows[:20]
+json.dump(data, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+print('versions.json updated:', ver, entry['size'], 'bytes')
+PYEOF
 echo "OK: docs/dl/nogoom-v$VER.apk (versionCode $CODE، من $SOURCE @ $SHA)"
 echo "الخطوة اللي بعدها: رفعه للمستخدم أو نشره، وبعدها اتأكد إن كل الألعاب شغالة."

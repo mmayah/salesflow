@@ -1,0 +1,16 @@
+{
+  "app": "nogoom",
+  "updated": "2026-12-24T19:04:00Z",
+  "latest": "3.7.1",
+  "versions": [
+    {
+      "version": "3.7.1",
+      "file": "nogoom-v3.7.1.apk",
+      "size": 1724632,
+      "sha256": "a9e61d94aae6483796abbdae73555344566b64242e9df7d21a67f77f3c475aed",
+      "cert_sha256": "1bfdd9a63acc7897324604bac39444cc9f6a71778337320dc441f45e87fe2b8f",
+      "min_version": "3.7"
+    }
+  ],
+  "note": "أي نسخة أقدم من 3.7 كانت بتوقيع قديم ضاع، فالتحديث المباشر بيشتغل من 3.7 وطالع."
+}
