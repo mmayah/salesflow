@@ -1092,7 +1092,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.58';
+var VERSION = '2.1.59';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -1785,7 +1785,7 @@ function saveSale(opt){
       txPush('daily_sales', {
         id: uid('daily_sales'), count: s(n(l.qty)), item_name: l.name, price: s(n(l.price)),
         total: s(lineTotal), date: date, stat: isCredit ? 'آجل' : 'نقدى', invoice: inv,
-        profit: s(profit), discount: s(n(l.disc)), price_per_one: s(n(l.qty) ? round2(lineTotal / n(l.qty)) : 0),
+        profit: s(profit), discount: s(round2(n(l.disc) + share)), price_per_one: s(n(l.qty) ? round2(lineTotal / n(l.qty)) : 0),
         item_id: s(l.itemId), item_code: s(l.code), back_count: '0',
         method: isCredit ? 'credit' : (['instapay','vodafone','card'].indexOf(opt.method) >= 0 ? opt.method : 'cash'), src: 'app'
       });
@@ -1849,11 +1849,18 @@ function saveReturn(opt){
         reason: opt.reason || '', refund: '', refund_method: opt.refundMethod || '', src: 'app' };
       txPush('back_sales', rec);
       rowsMade.push(rec);
+      /* الصنف ممكن ييجي بالـid أو بالكود أو بالاسم — بيانات قديمة كتير item_id فيها فاضي */
       var it = findItem(l.itemId);
+      if (!it && l.code) it = (T('item') || []).filter(function(x){ return String(x.code == null ? '' : x.code).trim() === String(l.code).trim(); })[0];
+      if (!it && l.name) it = (T('item') || []).filter(function(x){ return String(x.name == null ? '' : x.name).trim() === String(l.name).trim(); })[0];
       if (it) txSet(it, 'count', s(round2(n(it.count) + n(l.qty))));
+      else { try { toast('المرتجع اتسجل بس <b>' + esc(l.name || '') + '</b> مش موجود في الأصناف — المخزون مش اتعدّل. راجع الصنف أو ضيفه.', 'warn'); } catch(e){} }
       var rows = T('daily_sales');
       for (var j = 0; j < rows.length; j++){
-        if (String(rows[j].invoice) === inv && String(rows[j].item_id) === String(l.itemId)){
+        var sameItem = (String(rows[j].item_id) === String(l.itemId) && String(l.itemId)) ||
+                       (it && String(rows[j].item_id) === String(it.id)) ||
+                       (String(rows[j].item_name || '').trim() === String(l.name || '').trim());
+        if (String(rows[j].invoice) === inv && sameItem){
           txSet(rows[j], 'back_count', s(round2(n(rows[j].back_count) + n(l.qty))));
           break;
         }
@@ -3845,8 +3852,22 @@ function bindEvents(){
     var el = e.target;
     if (!el || !el.getAttribute) return;
     var act = el.getAttribute('data-act');
-    if (act && ACT[act + 'Input']) ACT[act + 'Input'](el.dataset, el, e);
+    if (!act) return;
+    if (ACT[act + 'Input']) ACT[act + 'Input'](el.dataset, el, e);
+    /* خانات البحث (اسمها بينتهي بـQ) بتفلتر وهي بتتكتب — مش مستنية الخانة تسيب التركيز */
+    else if (/Q$/.test(act) && ACT[act]) ACT[act](el.dataset, el, e);
   });
+  /* Enter جوه أي خانة ليها data-act بينفّذها فورًا (بحث/تحديث) */
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Enter' && e.keyCode !== 13) return;
+    var el = e.target;
+    if (!el || !el.getAttribute) return;
+    if ((el.tagName || '').toUpperCase() === 'TEXTAREA') return;
+    var act = el.getAttribute('data-act');
+    if (!act || !ACT[act]) return;
+    e.preventDefault();
+    ACT[act](el.dataset, el, e);
+  }, true);
   /* قناع خانات التاريخ: أرقام بس + الشرطات بتتضاف تلقائيًا (يوم/شهر/سنة) */
   document.addEventListener('input', function(e){
     var el = e.target;
@@ -5690,7 +5711,7 @@ ACT.retSelConfirm = function(){
     var q = n(el && el.value);
     if (q <= 0) return;
     if (q > r.left + 0.0001){ if (!bad) bad = '«' + r.name + '» المتاح ' + fmt(r.left) + ' بس'; return; }
-    lines.push({ itemId: r.itemId, name: r.name, qty: q, price: r.price, netPrice: r.net, inv: r.inv, customer: r.customer, phone: r.phone });
+    lines.push({ itemId: r.itemId, code: r.code || '', name: r.name, qty: q, price: r.price, netPrice: r.net, inv: r.inv, customer: r.customer, phone: r.phone });
   });
   if (bad) return toast('كمية أكبر من المتاح: ' + bad, 'bad');
   if (!lines.length) return toast('مفيش كمية أكبر من صفر في أي سطر', 'warn');
@@ -6074,8 +6095,8 @@ ACT.purInvoiceNew = function(){
   }).join('') || '<div class="tsub">مفيش سطور — اختار صنف واكتب الكمية والسعر</div>';
   openModal({
     title: 'فاتورة توريد',
-    body: '<div class="grid2"><div class="field"><label>المورد</label><input class="inp" id="pi-sup" placeholder="اسم المورد"></div>' +
-      '<div class="field"><label>التاريخ</label><input class="inp date-inp" type="text" inputmode="numeric" dir="ltr" id="pi-date" value="' + fmtDate(nowISO()) + '"></div></div>' +
+    body: '<div class="grid2"><div class="field"><label>المورد</label><input class="inp" id="pi-sup" placeholder="اسم المورد" value="' + esc(S.ui.purSup || '') + '" data-act="purSupTyped"></div>' +
+      '<div class="field"><label>التاريخ</label><input class="inp date-inp" type="text" inputmode="numeric" dir="ltr" id="pi-date" value="' + esc(S.ui.purDate || fmtDate(nowISO())) + '" data-act="purDateTyped"></div></div>' +
       '<div class="field"><label>الصنف</label><select class="inp" id="pi-item">' + opts + '</select></div>' +
       '<div class="grid2"><div class="field"><label>الكمية</label><input class="inp" id="pi-qty" inputmode="decimal" value="1"></div>' +
       '<div class="field"><label>سعر الشراء</label><input class="inp" id="pi-price" inputmode="decimal"></div></div>' +
@@ -6084,7 +6105,16 @@ ACT.purInvoiceNew = function(){
     actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="purInvoiceSave">حفظ الفاتورة</button>'
   });
 };
+/* اسم المورد والتاريخ بيتحفظوا في حالة الشاشة قبل أي إعادة رسم */
+ACT.purSupTyped = function(d, el){ S.ui.purSup = String(el.value || ''); };
+ACT.purSupTypedInput = function(d, el){ S.ui.purSup = String(el.value || ''); };
+ACT.purDateTyped = function(d, el){ S.ui.purDate = String(el.value || ''); };
+ACT.purDateTypedInput = function(d, el){ S.ui.purDate = String(el.value || ''); };
 ACT.purLineAdd = function(){
+  var supEl = document.getElementById('pi-sup');
+  if (supEl) S.ui.purSup = String(supEl.value || '');
+  var dEl = document.getElementById('pi-date');
+  if (dEl) S.ui.purDate = String(dEl.value || '');
   var it = findItem(document.getElementById('pi-item').value);
   var qty = n(document.getElementById('pi-qty').value);
   var price = n(document.getElementById('pi-price').value);
@@ -6096,7 +6126,7 @@ ACT.purLineAdd = function(){
 ACT.purLineDel = function(d){ if (S.ui.purLines) S.ui.purLines.splice(+d.i, 1); ACT.purInvoiceNew(); };
 ACT.purInvoiceSave = function(){
   if (typeof need === 'function' && !need('supplierPayment', 'المشتريات')) return;
-  var sup = (document.getElementById('pi-sup').value || '').trim() || 'بدون مورد';
+  var sup = String((document.getElementById('pi-sup') || {}).value || S.ui.purSup || '').trim() || 'بدون مورد';
   var date = parseDateText(document.getElementById('pi-date').value) || nowISO();
   var lines = S.ui.purLines || [];
   if (!lines.length) return toast('ضيف سطر واحد على الأقل', 'bad');
@@ -6116,7 +6146,7 @@ ACT.purInvoiceSave = function(){
     auditAdd('فاتورة توريد', 'purchase', sup, '', fmt(round2(tot)) + ' · ' + lines.length + ' سطر', '');
     return true;
   }, 'supplierPayment');
-  S.ui.purLines = [];
+  S.ui.purLines = []; S.ui.purSup = ''; S.ui.purDate = '';
   closeModal(); render(); toast('تم حفظ فاتورة التوريد — ' + fmt(round2(tot)), 'ok');
 };
 ACT.purNew = function(){
@@ -6154,6 +6184,9 @@ SCREENS.expenses = function(){
   var rows = expensesInRange(from, to).sort(function(a, b){ return String(b.date) > String(a.date) ? 1 : -1; });
   var real = rows.filter(function(e){ return String(e.status || '').trim() !== 'مرتجع بيع'; });
   var legacy = rows.filter(function(e){ return String(e.status || '').trim() === 'مرتجع بيع'; });
+  var legacyNote = legacy.length
+    ? '<div class="note info" style="margin-bottom:8px">سطور «مرتجع بيع» هنا <b>للعرض بس</b> — مش مصروف حقيقي، ومش محسوبة في إجمالي المصروفات ولا في صافي الربح. قيمتها بتتخصم من المبيعات في شاشة المرتجعات.</div>'
+    : '';
   var typeF = S.ui.expType || '';
   if (typeF) real = real.filter(function(e){ return String(e.status || '').trim() === typeF; });
   var total = sumBy(real, 'price');
@@ -6163,6 +6196,7 @@ SCREENS.expenses = function(){
     (legacy.length ? ' · ' + countNoun(legacy.length, ['مرتجع واحد', 'مرتجعان', 'مرتجعات', 'مرتجعًا', 'مرتجع']) + ' مسجَّل هنا ومحسوب في المرتجعات (' + fmt(sumBy(legacy, 'price')) + ')' : ''),
     '<button class="btn primary sm" data-act="expNew">＋ مصروف</button>' +
     '<button class="btn sm" data-act="expPrint">طباعة</button>');
+  h += legacyNote;
   h += '<div class="card tight"><div class="grid2">' +
     '<div class="field" style="margin:0"><label>من</label>' + dateInputHTML(from, 'expFromChange') + '</div>' +
     '<div class="field" style="margin:0"><label>إلى</label>' + dateInputHTML(to, 'expToChange') + '</div>' +
@@ -10472,7 +10506,8 @@ ACT.awgMenu = function(d){
   if (r === 'customers'){
     if (/التجار والموردين|إضافة تاجر|سداد دفعة/.test(item)) return go('traders');
     if (/اضافة عميل/.test(item)) return (typeof ACT.custAdd === 'function') ? ACT.custAdd() : go('customers');
-    if (/ادارة العملاء|اضافة رصيد/.test(item)) return go('customers');
+    if (/اضافة رصيد/.test(item)) return (typeof ACT.openOpeningBalance === 'function') ? ACT.openOpeningBalance() : go('customers');
+    if (/ادارة العملاء/.test(item)) return go('customers');
     return go('customers');
   }
   if (r === 'stats'){ go('stats'); return; }
@@ -11255,7 +11290,7 @@ SCREENS.withdrawn = function(){
     '<div class="ov-card"><div class="ov-h">' + icon('save', 18) + '<b>النسخ الاحتياطي</b></div>' +
       '<div class="ov-big">' + (cfg.lastSize ? Math.round(cfg.lastSize / 1024) + ' ك.ب' : '—') + '</div>' +
       '<div class="ov-sub">' + bkState + '<br>' + (cfg.dir ? esc(cfg.dir) : '<span class="ov-warn">لم يُحدَّد مسار الحفظ</span>') + '</div>' +
-      '<button class="btn sm" data-act="go" data-route="settings">إعدادات النسخ</button></div>' +
+      '<button class="btn sm" data-act="openBackup">إعدادات النسخ</button></div>' +
     '<div class="ov-card"><div class="ov-h">' + icon('shop', 18) + '<b>بيانات المحل</b></div>' +
       '<div class="ov-big" style="font-size:17px">' + esc(shopName) + '</div>' +
       '<div class="ov-sub">' + (info.phone ? 'ت: ' + esc(info.phone) : 'لا يوجد رقم تليفون') + '<br>' + (info.address ? esc(info.address) : 'لا يوجد عنوان') + '</div>' +
@@ -12242,7 +12277,8 @@ function barcodeSVG(text, opts){
 /* وضع إضافة الصنف للفاتورة: 'dbl' (افتراضي) أو 'single' */
 function addMode(){
   var a = (typeof T === 'function' ? (T('app_data') || [])[0] : null) || {};
-  return String(a.add_mode || 'dbl') === 'single' ? 'single' : 'dbl';
+  /* الافتراضي بقى ضغطة واحدة (استخدام يومي) — اللي عايز ضغطتين يغيّر الإعداد */
+  return String(a.add_mode || 'single') === 'dbl' ? 'dbl' : 'single';
 }
 function labelLook(){
   var a = (typeof T === 'function' ? (T('app_data') || [])[0] : null) || {};
@@ -12666,6 +12702,24 @@ ACT.posPriceSave = function(d){
   closeModal();
   try { refreshPos(); posCartScrollEnd(); } catch(e){ render(); }
   toast('اتغير سعر «' + l.name + '» إلى ' + fmt(p), 'ok');
+};
+
+/* «إعدادات النسخ»: يفتح الإعدادات وينزل على قسم النسخ الاحتياطي */
+ACT.openBackup = function(){
+  go('settings');
+  setTimeout(function(){
+    var el = document.getElementById('bk-dir') || document.getElementById('bk-section');
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+    else toast('النسخ الاحتياطي في: الإعدادات ← النسخ الاحتياطي', 'ok');
+  }, 350);
+};
+/* «إضافة رصيد»: الرصيد الافتتاحي للعميل — بيفتح تبويب الديون/العملاء ويشرح */
+ACT.openOpeningBalance = function(){
+  S.ui.custTab = 'cust';
+  go('customers');
+  setTimeout(function(){
+    toast('الرصيد الافتتاحي = فلوس على العميل قبل البرنامج. بيتسجل من كشف حساب العميل ← سداد دفعة.', 'ok');
+  }, 400);
 };
 
 ;
