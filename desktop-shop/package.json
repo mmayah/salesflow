@@ -1,6 +1,6 @@
 {
   "name": "shop-cashier",
-  "version": "2.1.64",
+  "version": "2.1.65",
   "description": "Shop cashier (offline)",
   "author": "Selection",
   "main": "main.js",

@@ -1096,7 +1096,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.64';
+var VERSION = '2.1.65';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -1885,7 +1885,15 @@ function saveReturn(opt){
       txSet(debt, 'remain', s(round2(newAll - newPaid)));
     });
     var refund = round2(total - appliedTotal);
-    if (refund > 0 && rowsMade.length) txSet(rowsMade[0], 'refund', s(refund));
+    /* 2.1.65: الرد بيتكتب على السطر الحقيقي في الجدول (مش على النسخة اللي في الليد) */
+    if (rowsMade.length){
+      var firstId = rowsMade[0].id;
+      var realRow = (T('back_sales') || []).filter(function(x){ return String(x.id) === String(firstId); })[0];
+      if (realRow){
+        txSet(realRow, 'refund', s(round2(refund)));
+        txSet(realRow, 'refund_method', String(opt.refundMethod || 'cash'));
+      }
+    }
     txPush('back_no', { id: uid('back_no'), recipt: backNo });
     txPush('expense', { id: uid('expense'), name: 'قيمة المرتجعات فى الفاتورة رقم ' + backNo,
       price: s(round2(total)), status: 'مرتجع بيع', date: date });
@@ -4411,7 +4419,17 @@ function doSaveSale(print){
     });
     return;
   }
-  if (typeof ensureCustomerRow === 'function' && ((__cust && __cust !== 'عميل نقدي') || __phone)) ensureCustomerRow(__cust, __phone);
+  /* 2.1.65: عرض السعر يتحول مرة واحدة بس */
+  if (S.ui && S.ui.quoteFrom){
+    try {
+      var __q = (T('quotes') || []).filter(function(x){ return String(x.quote_no) === String(S.ui.quoteFrom); })[0];
+      if (__q){ __q.status = 'converted'; __q.converted_invoice = res.invoice; __q.converted_at = nowISO(); }
+      auditAdd('تحويل عرض', 'quote', S.ui.quoteFrom, '', 'فاتورة ' + res.invoice, '');
+      save();
+    } catch(e){}
+    S.ui.quoteFrom = null;
+  }
+  try { if (typeof ensureCustomerRow === 'function' && ((__cust && __cust !== 'عميل نقدي') || __phone)) ensureCustomerRow(__cust, __phone); } catch(e){}
   S.cart = []; S.cartDiscount = 0; S.cartCustomer = 'عميل نقدي';
   if (typeof awgState === 'function'){ var __s = awgState(); __s.cust = ''; __s.custPhone = ''; __s.ref = ''; __s.paid = 0; }
   render();
@@ -4640,8 +4658,15 @@ ACT.invEdit = function(d){
   if (!lines.length) return toast('الفاتورة مش موجودة', 'bad');
   if (T('back_sales').some(function(r){ return String(r.invoice) === inv; }))
     return toast('الفاتورة عليها مرتجع — مينفعش تتعدل. اعمل مرتجع جديد بدل التعديل', 'bad');
-  if (T('customer_payment').some(function(r){ return String(r.invoice) === inv; }))
-    return toast('الفاتورة عليها دفعات — مينفعش تتعدل. امسح الدفعة الأول أو اتعامل بمرتجع', 'bad');
+  /* 2.1.65: كل فاتورة نقدية بيتسجل لها سطر دفعة تلقائي — ده مش «تحصيل منفصل» ومش بيمنع التعديل */
+  var pays = T('customer_payment').filter(function(r){ return String(r.invoice) === inv; });
+  var invTotal = head ? n(head.total) : lines.reduce(function(a, l){ return a + n(l.total); }, 0);
+  var extraPays = pays.filter(function(r){
+    var own = Math.abs(n(r.paid) - invTotal) < 0.01 && /اجمالى قيمة الفاتورة|دفعة على فاتورة آجلة/.test(String(r.description || ''));
+    return !own;
+  });
+  if (extraPays.length)
+    return toast('الفاتورة عليها تحصيل/دفعات منفصلة — مينفعش تتعدل. استخدم المرتجع أو امسح الدفعة الأول', 'bad');
   if (S.cart && S.cart.length) return toast('فيه فاتورة مفتوحة على الشاشة — احفظها أو امسحها الأول', 'bad');
   S.cart = lines.map(function(l){
     var it = findItem(l.item_id) || {};
@@ -7277,7 +7302,16 @@ function ensureDefaultAdmin(){
     var hasGama = sg.some(function(r){ return String(r.user_name || '').trim().toLowerCase() === 'gama'; });
     /* 2.1.57: حساب gama لازم يبقى موجود دايماً — بيانات مستوردة فيها مستخدمين بكلمات سر مش معروفة
        كانت بتقفل محمد بره البرنامج. المستخدمين الموجودين مش بنلمسهم. */
-    if (hasPass && hasGama) return false;
+    if (hasPass && hasGama){
+      /* 2.1.65: العلم لازم يتضبط هنا كمان — مش بس في مسار الإنشاء */
+      try {
+        var ad0 = T('app_data');
+        if (!ad0.length) ad0.push(row('app_data', { id: '1' }));
+        if (String(ad0[0].gama_default_pw === undefined ? '1' : ad0[0].gama_default_pw) !== '0') ad0[0].gama_default_pw = '1';
+        save();
+      } catch(e){}
+      return false;
+    }
     var rec = sg.filter(function(r){ return String(r.user_name || '').trim().toLowerCase() === 'gama'; })[0];
     if (!rec && hasPass){
       rec = row('signup', { id: uid('signup'), first_name: 'المدير', last_name: '', Phone: '', user_name: 'gama', user_password: '' });
@@ -11133,7 +11167,7 @@ SCREENS.daily = function(){
   (T('back_sales') || []).forEach(function(r){
     if (String(r.back_date || '').slice(0, 10) !== day) return;
     var m = String(r.refund_method || 'cash');
-    if (m === 'cash' || m === '') dayRefundCash = round2(dayRefundCash + n(r.refund));
+    if (m === 'cash' || m === '') dayRefundCash = round2(dayRefundCash + n(r.refund || r.refund_amount || 0));
   });
   h += '<div class="card"><div class="card-h"><h2>الخزنة / الدرج</h2><div class="spacer"></div>' +
     '<span class="hint">كل طريقة بمبلغها وعدد فواتيرها</span></div>' +
@@ -11873,7 +11907,8 @@ ACT.stockTransferOk = function(d){
       return 1;
     }
     /* 2.1.62: نقل جزئي — سطر للصنف في المخزن الجديد بالكمية المنقولة، والمصدر بينقص */
-    cloneCode = (typeof nextFreeCode === 'function') ? nextFreeCode() : String(Date.now());
+    /* 2.1.65: نفس الكود/الباركود — الصنف واحد والمخزون بيتوزع بين المخزنين */
+    cloneCode = String(it.code || '');
     T('item').push(row('item', { id: uid('item'), name: it.name, code: cloneCode,
       count: s(round2(n(qty))), itemCost: it.itemCost, itemSellPrice: it.itemSellPrice,
       stock: to, alert: it.alert, unit: it.unit, expire: it.expire }));
@@ -12350,9 +12385,18 @@ ACT.lookScaleInput = ACT.lookScale;
 ACT.lookPrintScaleInput = ACT.lookPrintScale;
 ACT.lookHdrInput = ACT.lookHdr;
 ACT.lookFinishInput = ACT.lookFinish;
-ACT.lookLblWInput = function(d, el){ labelLook().w = Math.max(20, Math.min(120, parseInt(el.value, 10) || 37)); save(); };
-ACT.lookLblHInput = function(d, el){ labelLook().h = Math.max(15, Math.min(120, parseInt(el.value, 10) || 25)); save(); };
-ACT.lookLblRowInput = function(d, el){ labelLook().perRow = Math.max(1, Math.min(8, parseInt(el.value, 10) || 1)); save(); };
+/* 2.1.65: الكتابة في app_data نفسها (labelLook بترجّع نسخة فمش بتنفع للحفظ) */
+function lookAdRow(){
+  var ad = T('app_data');
+  if (!ad.length) ad.push(row('app_data', { id: '1' }));
+  return ad[0];
+}
+ACT.lookLblWInput = function(d, el){ lookAdRow().label_w = String(Math.max(20, Math.min(120, parseInt(el.value, 10) || 37))); save(); };
+ACT.lookLblW = function(d, el){ ACT.lookLblWInput(d, el); };
+ACT.lookLblHInput = function(d, el){ lookAdRow().label_h = String(Math.max(15, Math.min(120, parseInt(el.value, 10) || 25))); save(); };
+ACT.lookLblH = function(d, el){ ACT.lookLblHInput(d, el); };
+ACT.lookLblRowInput = function(d, el){ lookAdRow().label_cols = String(Math.max(1, Math.min(8, parseInt(el.value, 10) || 1))); save(); };
+ACT.lookLblRow = function(d, el){ ACT.lookLblRowInput(d, el); };
 ACT.lookLblPreview = function(){
   var it = T('item')[0] || { name: 'صنف تجريبي', code: '1001', itemSellPrice: 100 };
   var w = window.open('', '_blank');
@@ -13069,7 +13113,7 @@ ACT.quoteToInvoice = function(d){
   });
   if (!cart.length) return toast('مفيش أصناف من العرض موجودة في المخزون', 'bad');
   var body = '<div class="note info">الأصناف هتتنقل لشاشة البيع بأسعار العرض — <b>المخزون هيتخصم وقت ما تحفظ الفاتورة</b>.</div>' +
-    '<div class="list-row"><div class="g"><b>عدد الأصناف</b><span>' + countNoun(cart.length, ['صنف واحد', 'صنفان', 'أصناف', 'صنفًا']) + '</span></div><b>' + fmt(quoteTotals(cart, q.discount).total) + '</b></div>';
+    '<div class="list-row"><div class="g"><b>عدد الأصناف</b><span>' + countNoun(cart.length, ['صنف واحد', 'صنفان', 'أصناف', 'صنفًا']) + '</span></div><b>' + fmt(quoteTotals(lines, q.discount).total) + '</b></div>';
   if (changed.length) body += '<div class="note warn">أصناف سعرها اتغير بعد العرض: ' + esc(changed.slice(0, 5).join(' · ')) + (changed.length > 5 ? ' …' : '') + ' — راجع السعر قبل الحفظ.</div>';
   if (missing.length) body += '<div class="note bad">أصناف مش موجودة في المخزون (اتشالت): ' + esc(missing.slice(0, 5).join(' · ')) + '</div>';
   if (quoteState(q) === 'expired') body += '<div class="note bad">العرض منتهي الصلاحية — راجع الأسعار قبل ما تحفظ.</div>';
