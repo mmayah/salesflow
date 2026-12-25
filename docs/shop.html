@@ -1096,7 +1096,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.65';
+var VERSION = '2.1.66';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -3797,9 +3797,9 @@ function renderLogin(){
   } else {
     body =
       '<h1>' + esc((shopInfo().name || 'برنامج المحل')) + '</h1><p>سجّل الدخول للمتابعة</p>' +
-      '<form data-form="login">' +
-        '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" dir="ltr" autocomplete="username" placeholder="ahmed" data-autofocus></div>' +
-        '<div class="field"><label>كلمة السر</label><input class="inp" name="pass" type="password" autocomplete="current-password"></div>' +
+      '<form data-form="login" autocomplete="off">' +
+        '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" dir="ltr" autocomplete="off" value="" placeholder="ادخل اسم المستخدم" data-autofocus></div>' +
+        '<div class="field"><label>كلمة السر</label><input class="inp" name="pass" type="password" autocomplete="off" value="" placeholder="ادخل كلمة المرور"></div>' +
         '<button class="btn primary block" type="submit">دخول</button>' +
       '</form>' +
       '<div class="btn-row" style="margin-top:10px"><button class="btn sm" data-act="recoverPass">نسيت كلمة السر — استرجاع بكود الاسترجاع</button></div>' +
@@ -3808,6 +3808,11 @@ function renderLogin(){
   }
   document.getElementById('app').innerHTML = '<div class="login-wrap"><div class="login">' + body + '</div></div>';
   document.getElementById('toast-root').innerHTML = '';
+  /* 2.1.66: الخانات تبدأ فاضية والتركيز على اسم المستخدم */
+  setTimeout(function(){
+    var u = document.querySelector('#app form input[name="user"]');
+    if (u){ try { u.value = ''; u.focus(); } catch(e){} }
+  }, 60);
 }
 
 /* ---------- global event wiring ---------- */
