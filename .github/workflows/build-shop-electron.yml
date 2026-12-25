@@ -2,7 +2,7 @@ name: build-shop-electron
 on:
   workflow_dispatch:
   push:
-    paths: ['desktop-shop/**', 'updater/**', 'docs/shop.html']
+    paths: ['desktop-shop/**', 'updater/**', 'docs/app.html', 'docs/shop.html']
 permissions:
   contents: write
 jobs:
@@ -20,15 +20,15 @@ jobs:
       - name: Assemble app (shop.html inside the Electron app)
         run: |
           mkdir -p desktop-shop/app
-          cp docs/shop.html desktop-shop/app/shop.html
+          cp docs/app.html desktop-shop/app/shop.html
           ls -l desktop-shop/app
 
       - name: Version guard (shop.html must match package.json)
         id: ver
         run: |
-          APP=$(grep -o "var VERSION = '[^']*'" docs/shop.html | head -1 | cut -d"'" -f2)
+          APP=$(grep -o "var VERSION = '[^']*'" docs/app.html | head -1 | cut -d"'" -f2)
           PKG=$(node -p "require('./desktop-shop/package.json').version")
-          echo "shop.html VERSION=$APP  package.json=$PKG"
+          echo "app.html VERSION=$APP  package.json=$PKG"
           if [ "$APP" != "$PKG" ]; then echo "::error::VERSION ($APP) != package.json ($PKG)"; exit 1; fi
           echo "v=$PKG" >> $GITHUB_OUTPUT
 
