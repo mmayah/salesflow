@@ -1096,7 +1096,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.75';
+var VERSION = '2.1.76';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -3848,7 +3848,7 @@ function renderLogin(){
       '<div class="users-hint">مفيش كلمة سر افتراضية — اللي هتكتبه هنا هو اللي هيدخل بيه من الآن.</div>';
   } else {
     body =
-      '<h1>' + esc(loginTitle()) + '</h1><p>سجّل الدخول للمتابعة</p>' +
+      '<h1 id="login-title" style="cursor:default">' + esc(loginTitle()) + '</h1><p>سجّل الدخول للمتابعة</p>' +
       '<form data-form="login" autocomplete="off">' +
         '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" dir="ltr" autocomplete="off" value="" placeholder="ادخل اسم المستخدم" data-autofocus></div>' +
         '<div class="field"><label>كلمة السر</label><input class="inp" name="pass" type="password" autocomplete="off" value="" placeholder="ادخل كلمة المرور"></div>' +
@@ -3863,6 +3863,22 @@ function renderLogin(){
   setTimeout(function(){
     var u = document.querySelector('#app form input[name="user"]');
     if (u){ try { u.value = ''; u.focus(); } catch(e){} }
+    /* 2.1.76: 7 ضغطات على العنوان = إعادة تعيين كلمة سر المطور (نسخة ويندوز بس) */
+    var h1 = document.getElementById('login-title');
+    if (h1){
+      h1.addEventListener('click', function(){
+        var now = Date.now();
+        if (!window.__devClicks || now - (window.__devClickT || 0) > 3000) window.__devClicks = 0;
+        window.__devClickT = now;
+        window.__devClicks++;
+        if (window.__devClicks < 7) return;
+        window.__devClicks = 0;
+        if (typeof devResetAllowed !== 'function' || !devResetAllowed()) return;
+        confirmBox('إعادة تعيين كلمة سر المطور', 'هيتعمل كلمة سر جديدة لحساب gama وتظهر على الشاشة مرة واحدة. متأكد؟', 'إعادة التعيين', function(){
+          if (typeof resetDevPasswordLocal === 'function') resetDevPasswordLocal();
+        }, true);
+      });
+    }
   }, 60);
 }
 
@@ -7553,6 +7569,8 @@ var IMP_KEY_ROWS = [
   ['مشتريات', 'items_purchases'], ['فواتير معلقة', 'suspesion'], ['سندات قبض', 'recipts']
 ];
 var IMP_CFG_TABLES = ['info', 'app_data'];
+/* 2.1.76: المستخدمون والصلاحيات وإعدادات البرنامج مابيتستبدلوش بالملف المستورد */
+var IMP_KEEP_TABLES = ['signup', 'permissions', 'app_data'];
 function impMode(){ var m = S.ui.impMode; return (m === 'append' || m === 'newdb') ? m : 'replace'; }
 function impModeText(m){
   if (m === 'append') return 'إضافة للموجود';
@@ -7762,6 +7780,31 @@ ACT.impRun = function(){
 };
 ACT.impReplace = function(){ S.ui.impMode = 'replace'; ACT.impRun(); };
 ACT.impNew = function(){ S.ui.impMode = 'newdb'; ACT.impRun(); };
+/* 2.1.76: دمج مستخدمي الملف مع الموجودين:
+   - الاسم الموجود عندنا بيفضل بكلمة سرّه (مش بنستبدله بكلمة الملف).
+   - أي مستخدم جديد في الملف بيتضاف، وبياخد صلاحية بيع بس لحد ما المدير يظبطها. */
+function mergeImportedUsers(d, rows){
+  d.tables.signup = d.tables.signup || [];
+  d.tables.permissions = d.tables.permissions || [];
+  var have = {}, ids = {};
+  d.tables.signup.forEach(function(r){ have[String(r.user_name || '').trim().toLowerCase()] = 1; if (r.id != null) ids[String(r.id)] = 1; });
+  d.tables.permissions.forEach(function(r){ if (r && r.name) have['perm:' + String(r.name)] = 1; });
+  var added = 0, dups = 0;
+  (rows || []).forEach(function(r){
+    var nm = String((r && r.user_name) || '').trim();
+    if (!nm) return;
+    var key = nm.toLowerCase();
+    if (have[key]){ dups++; return; }
+    var c = {}; for (var k in r) if (Object.prototype.hasOwnProperty.call(r, k)) c[k] = r[k];
+    if (c.id == null || ids[String(c.id)]) c.id = uid('signup');
+    ids[String(c.id)] = 1;
+    d.tables.signup.push(c);
+    have[key] = 1;
+    added++;
+    if (!have['perm:' + nm]) d.tables.permissions.push(row('permissions', { name: nm, admin: '0', make_order: '1' }));
+  });
+  return { added: added, dups: dups };
+}
 /* 2.1.75: بعد أي استيراد — لو مفيش حساب gama بكلمة سر، بيتعمل بكلمة عشوائية
    وتظهر على الشاشة مرة واحدة في كارت واضح (بدل ما الحساب يتقفل على المستخدم). */
 function afterImportDevAccess(d){
@@ -7779,13 +7822,42 @@ function afterImportDevAccess(d){
   g.user_name = 'gama'; g.active = '1'; g.fail_count = '0'; g.lock_until = '0';
   try { var ad = (d.tables.app_data || [])[0]; if (ad) ad.gama_default_pw = '0'; } catch(e){}
   pwMake(pw).then(function(h){ g.user_password = h; save(); });
+  showDevPasswordCard(pw, hasAnyPass);
+}
+/* كارت واحد لكلمة سر المطور — بيستخدمه الاستيراد وزرار شاشة الدخول */
+function showDevPasswordCard(pw, hasAnyPass){
   openModal({
     title: 'كلمة سر حساب المطور الجديدة',
-    body: '<div class="note warn">الملف اللي استوردته مفيهوش حساب مطور بكلمة سر معروفة، فاتعمل حساب <b>gama</b> بكلمة سر جديدة.</div>' +
+    body: '<div class="note warn">اتعملت كلمة سر جديدة لحساب المطور <b>gama</b>.</div>' +
       '<div style="font-size:26px;font-weight:800;direction:ltr;text-align:center;background:#e8f5f1;border-radius:12px;padding:14px;margin:10px 0;letter-spacing:2px" id="devpw-box">' + esc(pw) + '</div>' +
       '<div class="tsub">المستخدم: <b>gama</b> · الكلمة دي هتظهر مرة واحدة بس — انسخها واحفظها في مكان آمن، وغيّرها بعد أول دخول.</div>' +
-      (hasAnyPass ? '<div class="tsub" style="margin-top:6px">مستخدمي الملف المستورد موجودين زي ما هما — ادخل بأي واحد فيهم أو بـgama.</div>' : ''),
+      (hasAnyPass ? '<div class="tsub" style="margin-top:6px">مستخدمينك الحاليين موجودين زي ما هما — ادخل بأي واحد فيهم أو بـgama.</div>' : ''),
     actions: '<button class="btn" data-act="modalClose">تمام</button><button class="btn primary" data-act="copyDevPw" data-v="' + esc(pw) + '">انسخ كلمة السر</button>'
+  });
+}
+/* 2.1.76: إعادة تعيين كلمة سر المطور من شاشة الدخول — نسخة ويندوز المثبتة بس
+   (مقفولة في نسخة السيرفر/المتصفح: هناك نافذة السيرفر اللي بتعمل ده). */
+function devResetAllowed(){
+  try {
+    if (typeof SRV !== 'undefined' && SRV.on) return false;      /* نسخة السيرفر */
+    if (!(typeof IS_FILE !== 'undefined' && IS_FILE)) return false; /* المتصفح */
+    return true;
+  } catch(e){ return false; }
+}
+function resetDevPasswordLocal(){
+  if (!devResetAllowed()) return;
+  var d = cur();
+  d.tables.signup = d.tables.signup || [];
+  var sg = d.tables.signup;
+  var g = sg.filter(function(r){ return String(r.user_name || '').trim().toLowerCase() === 'gama'; })[0];
+  var pw = 'gama-' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
+  if (!g){ g = row('signup', { id: uid('signup'), user_name: 'gama', first_name: 'المدير', last_name: '', Phone: '', user_password: '' }); sg.push(g); }
+  g.user_name = 'gama'; g.active = '1'; g.fail_count = '0'; g.lock_until = '0';
+  try { var ad = (T('app_data') || [])[0]; if (ad) ad.gama_default_pw = '0'; } catch(e){}
+  pwMake(pw).then(function(h){
+    g.user_password = h;
+    save();
+    showDevPasswordCard(pw, true);
   });
 }
 ACT.copyDevPw = function(d){
@@ -7811,7 +7883,11 @@ function impApply(mode){
   var stat = { mode: mode, file: S.ui.parsedName || '', at: nowISO(), rows: [], failed: [], skipped: [], unknown: [] };
   var names = Object.keys(p.tables);
   if (mode === 'replace'){
+    var __keep = {};
+    IMP_KEEP_TABLES.forEach(function(k){ __keep[k] = (d.tables && d.tables[k]) ? d.tables[k] : []; });
     d.tables = {}; d.schemas = p.schemas || {};
+    IMP_KEEP_TABLES.forEach(function(k){ d.tables[k] = __keep[k]; });
+    names = names.filter(function(n){ return IMP_KEEP_TABLES.indexOf(n) < 0; });
   }
   names.forEach(function(name){
     var rows = p.tables[name] || [];
@@ -7848,6 +7924,15 @@ function impApply(mode){
     }
     stat.rows.push(rec);
   });
+  /* 2.1.76: مستخدمو الملف بيتضافوا من غير ما يمسحوا الموجود — والاسم الموجود عندنا بيفضل بكلمته */
+  if (mode === 'replace'){
+    try {
+      var __m = mergeImportedUsers(d, p.tables.signup || []);
+      stat.rows.push({ name: 'signup', before: (d.tables.signup || []).length - __m.added, imported: (p.tables.signup || []).length,
+        after: (d.tables.signup || []).length, status: 'مدموج',
+        note: __m.added + ' مستخدم جديد من الملف · ' + __m.dups + ' اسم موجود عندك بيفضل بكلمته' });
+    } catch(e){}
+  }
   /* كل جداول البرنامج موجودة بعد الاستيراد (حتى لو الملف مفيهوش الجدول) */
   APP_TABLES.forEach(function(k){ if (!d.tables[k]) d.tables[k] = []; });
   var info = (p.tables.info || [])[0] || {};
