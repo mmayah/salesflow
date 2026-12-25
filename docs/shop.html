@@ -1096,7 +1096,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.62';
+var VERSION = '2.1.63';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -4395,6 +4395,12 @@ function doSaveSale(print){
     b.disabled = true; b.setAttribute('data-label', b.textContent); b.textContent = 'جارٍ الحفظ…';
   });
   var __method = (__pay === 'credit') ? 'credit' : (__a.method || 'cash');
+  if (S.editInv){
+    var __old = S.editInv;
+    if (!deleteInvoice(__old, 'تعديل فاتورة')){ S._saving = false; return toast('تعذّر إلغاء الفاتورة القديمة — مفيش تعديل', 'bad'); }
+    S.editInv = null;
+    try { auditAdd('تعديل فاتورة', 'invoice', __old, '', 'اتعدلت وحُفظت من جديد', ''); } catch(e){}
+  }
   var res = saveSale({ lines: S.cart, extraDiscount: S.cartDiscount, customer: __cust || 'عميل نقدي',
     phone: __phone || '', pay: __pay, method: __method, ref: __a.ref || '',
     paidNow: Math.min(Math.max(0, n(__a.paid)), cartTotals(S.cart, S.cartDiscount).total) });
@@ -4616,12 +4622,38 @@ SCREENS.invoice = function(){
     '<button class="btn" data-act="invPreview" data-inv="' + esc(inv) + '">معاينة</button>' +
     '<button class="btn primary" data-act="printInv" data-inv="' + esc(inv) + '">طباعة</button>' +
     '<button class="btn" data-act="retFromInv" data-inv="' + esc(inv) + '">مرتجع من الفاتورة</button>' +
+    (isAdminUser() ? '<button class="btn" data-act="invEdit" data-inv="' + esc(inv) + '">تعديل</button>' : '') +
     '<button class="btn danger" data-act="delInv" data-inv="' + esc(inv) + '">حذف</button>' +
   '</div></div>';
   return h;
 };
 ACT.back = function(){ history.back(); };
 ACT.printInv = function(d){ printHTML(receiptHTML(d.inv)); };
+/* ---------- تعديل فاتورة (مدير فقط) — إلغاء تأثير القديمة ثم حفظ الجديدة ---------- */
+function isAdminUser(){
+  try { return !!(S.user && S.user.perms && String(S.user.perms.admin) === '1'); } catch(e){ return false; }
+}
+ACT.invEdit = function(d){
+  if (!isAdminUser()) return toast('تعديل الفاتورة للمدير فقط', 'bad');
+  var inv = String(d.inv || '');
+  var head = invoiceHead(inv), lines = invoiceLines(inv);
+  if (!lines.length) return toast('الفاتورة مش موجودة', 'bad');
+  if (T('back_sales').some(function(r){ return String(r.invoice) === inv; }))
+    return toast('الفاتورة عليها مرتجع — مينفعش تتعدل. اعمل مرتجع جديد بدل التعديل', 'bad');
+  if (T('customer_payment').some(function(r){ return String(r.invoice) === inv; }))
+    return toast('الفاتورة عليها دفعات — مينفعش تتعدل. امسح الدفعة الأول أو اتعامل بمرتجع', 'bad');
+  if (S.cart && S.cart.length) return toast('فيه فاتورة مفتوحة على الشاشة — احفظها أو امسحها الأول', 'bad');
+  S.cart = lines.map(function(l){
+    var it = findItem(l.item_id) || {};
+    return { itemId: l.item_id, name: l.item_name, code: it.code || l.item_code || '', price: n(l.price),
+             qty: n(l.count), cost: n(it.itemCost), disc: n(l.discount), unit: it.unit || 'قطعة', expire: it.expire };
+  });
+  S.cartDiscount = head ? n(head.discount) : 0;
+  S.editInv = inv;
+  S.cartCustomer = (head && head.customer) ? head.customer : 'عميل نقدي';
+  go('pos');
+  toast('بتعدل الفاتورة ' + inv + ' — عدّل واحفظ، والقديمة هتتلغي وتتحسب من جديد', 'warn');
+};
 /* معاينة الفاتورة قبل الطباعة */
 ACT.invPreview = function(d){
   var h = '';
