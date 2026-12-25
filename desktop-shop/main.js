@@ -239,6 +239,51 @@ async function selfTestLogout() {
   } catch (e) { console.log('SELFTEST_LOGOUT_ERROR ' + String((e && e.message) || e)); }
 }
 
+/* اختبار ذاتي: دورة نسخ احتياطي كاملة — كتابة على القرص + قراءة الملف + استرجاعه ومقارنة الأعداد */
+async function selfTestBackup2() {
+  try {
+    const w = BrowserWindow.getAllWindows()[0];
+    const dir = process.argv.find(a => a.indexOf('--backup-dir=') === 0)
+      ? process.argv.find(a => a.indexOf('--backup-dir=') === 0).slice('--backup-dir='.length)
+      : 'D:\\backup2';
+    await w.webContents.executeJavaScript(`(function(){
+      var f = document.querySelector('form[data-form="login"]');
+      if (f){ f.elements.user.value='gama'; f.elements.pass.value='mm'; FORMS.login(f); }
+    })()`);
+    await new Promise(r => setTimeout(r, 2500));
+    const res = await w.webContents.executeJavaScript(`(function(){
+      return bkUseFolder(${JSON.stringify(dir)}).then(function(u){
+        if (!u || !u.ok) return { step:'pick', err: (u && u.error) || 'cancelled' };
+        var before = { items: T('item').length, invs: T('invs').length, customers: T('customers').length };
+        return bkRun('latest').then(function(r){
+          if (!r || !r.ok) return { step:'run', err: (r && r.error) || 'failed', before: before };
+          return bkRead(r.name).then(function(txt){
+            var parsed = parseDump(txt);
+            var back = {
+              items: (parsed.tables.item || []).length,
+              invs: (parsed.tables.invs || []).length,
+              customers: (parsed.tables.customers || []).length,
+              tables: Object.keys(parsed.tables).length,
+              bytes: String(txt || '').length
+            };
+            return { step:'done', name: r.name, size: r.size, before: before, back: back };
+          });
+        });
+      }).catch(function(e){ return { step:'exception', err: String((e && e.message) || e) }; });
+    })()`);
+    console.log('SELFTEST_BACKUP2=' + JSON.stringify(res));
+    if (res && res.name) {
+      const full = require('path').join(dir, String(res.name));
+      const exists = fs.existsSync(full);
+      const size = exists ? fs.statSync(full).size : 0;
+      let head = '';
+      try { head = fs.readFileSync(full, 'utf8').slice(0, 120).replace(/\s+/g, ' '); } catch (e) {}
+      console.log('SELFTEST_BACKUP2_FILE=' + full + ' exists=' + exists + ' size=' + size);
+      console.log('SELFTEST_BACKUP2_HEAD=' + head);
+    }
+  } catch (e) { console.log('SELFTEST_BACKUP2_ERROR ' + String((e && e.message) || e)); }
+}
+
 /* اختبار ذاتي: كشف حساب — معاينة على الشاشة وبعدها نافذة طباعة ويندوز */
 async function selfTestStmt() {
   try {
@@ -335,6 +380,7 @@ else {
     if (process.argv.includes('--selftest-logout')) setTimeout(selfTestLogout, 6000);
     if (process.argv.includes('--selftest-backup')) setTimeout(selfTestBackup, 6000);
     if (process.argv.includes('--selftest-stmt')) setTimeout(selfTestStmt, 6000);
+    if (process.argv.includes('--selftest-backup2')) setTimeout(selfTestBackup2, 6000);
   });
   app.on('before-quit', () => { allowClose = true; });
   try { powerMonitor.on('shutdown', () => { allowClose = true; }); } catch (e) {}

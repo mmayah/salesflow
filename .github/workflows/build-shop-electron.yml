@@ -170,6 +170,16 @@ jobs:
           if (Test-Path $bkdir) { "backup folder:"; Get-ChildItem $bkdir | Select-Object Name, Length } else { "backup folder missing" }
           KillShop
 
+          # 7ب) دورة نسخ احتياطي كاملة: كتابة + قراءة + استرجاع
+          $bk2 = "D:\backup2"
+          if (Test-Path $bk2) { Remove-Item $bk2 -Recurse -Force }
+          Start-Process -FilePath $exe -ArgumentList "--selftest-backup2", "--backup-dir=$bk2" -RedirectStandardOutput "$PWD\backup2-log.txt"
+          Start-Sleep -Seconds 24
+          Shot "backup2-shot.png"
+          Get-Content "$PWD\backup2-log.txt" -ErrorAction SilentlyContinue
+          if (Test-Path $bk2) { "backup2 folder:"; Get-ChildItem $bk2 | Select-Object Name, Length } else { "backup2 folder missing" }
+          KillShop
+
           # 8) كشف حساب: معاينة على الشاشة، وبعدها نافذة طباعة ويندوز
           Start-Process -FilePath $exe -ArgumentList "--selftest-stmt" -RedirectStandardOutput "$PWD\stmt-log.txt"
           Start-Sleep -Seconds 18
@@ -195,5 +205,6 @@ jobs:
             after-login-shot.png
             close-prompt-shot.png
             backup-shot.png
+            backup2-shot.png
             stmt-preview-shot.png
             stmt-print-shot.png
