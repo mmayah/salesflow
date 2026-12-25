@@ -145,6 +145,83 @@ ipcMain.handle('shop:openBrowser', async () => {
 
 /* إغلاق البرنامج من جوه الصفحة (زرار «خروج») — بعد تأكيد المستخدم في الواجهة */
 let allowClose = false;
+/* ---------- 2.1.71: تحديث أونلاين من جوه البرنامج ---------- */
+const UPD_REPO = 'mmayah/salesflow';
+const UPD_PREFIX = 'shop-electron-v';
+
+function httpsJson(host, pathname) {
+  return new Promise((resolve, reject) => {
+    const https = require('https');
+    https.get({ host, path: pathname, headers: { 'User-Agent': 'gama-shop', Accept: 'application/vnd.github+json' } }, res => {
+      let b = '';
+      res.on('data', c => { b += c; });
+      res.on('end', () => { try { resolve(JSON.parse(b)); } catch (e) { reject(e); } });
+    }).on('error', reject);
+  });
+}
+
+function cmpVer(a, b) {
+  const pa = String(a).split('.').map(x => parseInt(x, 10) || 0);
+  const pb = String(b).split('.').map(x => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] || 0, y = pb[i] || 0;
+    if (x !== y) return x > y ? 1 : -1;
+  }
+  return 0;
+}
+
+ipcMain.handle('shop:updateCheck', async () => {
+  try {
+    const rel = await httpsJson('api.github.com', '/repos/' + UPD_REPO + '/releases/latest');
+    const tag = String(rel.tag_name || '');
+    if (tag.indexOf(UPD_PREFIX) !== 0) return JSON.stringify({ error: 'آخر إصدار مش إصدار برنامج المحل' });
+    const latest = tag.slice(UPD_PREFIX.length);
+    /* ملف التحديث الصغير أولاً (بيستبدل البرنامج بس) — المسطّب الكامل آخر حل */
+    const exes = (rel.assets || []).filter(a => /\\.exe$/i.test(a.name));
+    const asset = exes.filter(a => /Update/i.test(a.name))[0] || exes.filter(a => /Setup/i.test(a.name))[0] || exes[0];
+    if (!asset) return JSON.stringify({ error: 'مفيش ملف تثبيت في الإصدار ' + latest });
+    return JSON.stringify({
+      current: app.getVersion(), latest: latest, size: asset.size,
+      published: rel.published_at || '', url: asset.browser_download_url, name: asset.name,
+      digest: asset.digest || '', newer: cmpVer(latest, app.getVersion()) > 0
+    });
+  } catch (e) {
+    return JSON.stringify({ error: 'تعذّر الاتصال بالإنترنت (' + String((e && e.message) || e) + ')' });
+  }
+});
+
+ipcMain.handle('shop:updateRun', async (_e, url, digest) => {
+  const https = require('https');
+  const crypto = require('crypto');
+  if (!/^https:\/\/github\.com\//.test(String(url || ''))) return JSON.stringify({ ok: false, error: 'لينك غير صالح' });
+  const file = path.join(app.getPath('temp'), 'GAMA-SOLUTIONS-Setup.exe');
+  try {
+    await new Promise((resolve, reject) => {
+      const go = (u, depth) => {
+        if (depth > 4) return reject(new Error('تحويلات كتير'));
+        https.get(u, { headers: { 'User-Agent': 'gama-shop' } }, res => {
+          if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) { res.resume(); return go(res.headers.location, depth + 1); }
+          if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
+          const f = fs.createWriteStream(file);
+          res.pipe(f);
+          f.on('finish', () => f.close(resolve));
+        }).on('error', reject);
+      };
+      go(url, 0);
+    });
+    if (digest) {
+      const want = String(digest).replace(/^sha256:/i, '').toLowerCase();
+      const got = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+      if (got !== want) return JSON.stringify({ ok: false, error: 'الملف اللي نزّل مش مطابق للبصمة — مااتنفذش' });
+    }
+    spawn(file, ['/S'], { detached: true, stdio: 'ignore' }).unref();
+    setTimeout(() => { app.isQuitting = true; app.quit(); }, 2500);
+    return JSON.stringify({ ok: true });
+  } catch (e) {
+    return JSON.stringify({ ok: false, error: 'فشل التنزيل: ' + String((e && e.message) || e) });
+  }
+});
+
 ipcMain.handle('shop:quit', async () => {
   allowClose = true;
   app.quit();

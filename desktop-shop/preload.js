@@ -21,5 +21,7 @@ contextBridge.exposeInMainWorld('shopHost', {
   ReadTextFile: function (full) { return ipcRenderer.invoke('shop:readTextFile', String(full || '')); },
   DeleteFile: function (full) { return ipcRenderer.invoke('shop:deleteFile', String(full || '')); },
   ListFiles: function (dir) { return ipcRenderer.invoke('shop:listFiles', String(dir || '')); },
-  GetDataDir: function () { return ipcRenderer.invoke('shop:getDataDir'); }
+  GetDataDir: function () { return ipcRenderer.invoke('shop:getDataDir'); },
+  CheckUpdate: function () { return ipcRenderer.invoke('shop:updateCheck'); },
+  RunUpdate: function (url, digest) { return ipcRenderer.invoke('shop:updateRun', String(url || ''), String(digest || '')); }
 });

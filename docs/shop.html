@@ -1096,7 +1096,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.70';
+var VERSION = '2.1.71';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -12131,6 +12131,8 @@ function appHostExists(){
 }
 function appHost(){
   try {
+    /* 2.1.71: نسخة Electron بتوصل نفس الجسر على window.shopHost */
+    if (window.shopHost && typeof window.shopHost.PrintPage === 'function') return window.shopHost;
     if (window.chrome && window.chrome.webview && window.chrome.webview.hostObjects)
       return window.chrome.webview.hostObjects.shopHost;
   } catch (e) {}
@@ -12163,32 +12165,55 @@ function pagesExeUrl(v){
 }
 ACT.appUpdate = function(){
   var h = appHost();
-  if (!h){ toast('التحديث من داخل البرنامج يعمل في نسخة ويندوز فقط', 'warn'); return; }
-  updBox('<div class="upd-t">تحديث البرنامج</div><div class="upd-b" id="upd-msg">جارٍ البحث عن آخر نسخة…</div>' +
+  updBox('<div class="upd-t">تحديث البرنامج</div><div class="upd-b" id="upd-msg">جارٍ التحقق من آخر إصدار…</div>' +
          '<div class="upd-a"><button class="awg-b" data-act="updClose">إغلاق</button></div>');
-  h.CheckUpdate(UPDATE_API).then(function(raw){
-    var rel;
-    try { rel = JSON.parse(raw); } catch (e) { document.getElementById('upd-msg').textContent = 'رد غير مفهوم من السيرفر'; return; }
-    if (rel.error){ document.getElementById('upd-msg').textContent = 'تعذّر الاتصال بالخادم: ' + rel.error; return; }
-    var latest = String(rel.tag_name || '').replace(/[^0-9.]/g, '');
-    var exe = (rel.assets || []).filter(function(a){ return /\.exe$/i.test(a.name); })[0];
-    if (!exe){ document.getElementById('upd-msg').textContent = 'لا يوجد ملف تثبيت في النسخة ' + latest; return; }
-    window.__upd = { ver: latest, url: exe.browser_download_url, name: exe.name, size: exe.size, digest: exe.digest || '' };
-    if (verCmp(latest, VERSION) <= 0){
-      document.getElementById('upd-msg').innerHTML = 'البرنامج محدّث — النسخة الحالية ' + VERSION;
+  var msg = function(){ return document.getElementById('upd-msg'); };
+  if (!h || !h.CheckUpdate){
+    if (msg()) msg().innerHTML = 'التحديث الأونلاين شغال في نسخة ويندوز بس.<br>النسخة الحالية: <b>' + VERSION + '</b>';
+    return;
+  }
+  h.CheckUpdate().then(function(raw){
+    var j;
+    try { j = JSON.parse(raw); } catch(e){ if (msg()) msg().textContent = 'رد غير مفهوم من الخادم'; return; }
+    if (j.error){ if (msg()) msg().textContent = j.error; return; }
+    if (!j.newer){
+      if (msg()) msg().innerHTML = 'إنت على آخر إصدار — <b>' + VERSION + '</b>';
       return;
     }
-    var mb = (exe.size / 1048576).toFixed(2);
-    var relPage = 'https://github.com/mmayah/salesflow/releases/latest';
-    document.getElementById('upd-msg').innerHTML =
-      'في نسخة جديدة <b>' + latest + '</b><br>الحجم: <b>' + mb + ' ميجا</b><br>النسخة الحالية: ' + VERSION +
-      '<div class="upd-hint">يمكنك تنزيلها من المتصفح من هنا: <b dir="ltr">' + relPage + '</b><br>' +
-      'بعد ما تنزّل الملف، اختاره من زرار <b>«تحديث من ملف»</b> تحت — وده الطريق المضمون.</div>';
+    var mb = (j.size / 1048576).toFixed(2);
+    var when = String(j.published || '').slice(0, 10);
+    window.__upd = j;
+    if (msg()) msg().innerHTML = 'في نسخة جديدة <b>' + j.latest + '</b><br>الحجم: <b>' + mb + ' ميجا</b>' +
+      (when ? '<br>تاريخ النشر: ' + when : '') + '<br>النسخة الحالية: ' + VERSION;
     document.getElementById('upd-box').insertAdjacentHTML('beforeend',
-      '<div class="upd-a"><button class="awg-b upd-go" data-act="updFile">تحديث من ملف نزّلته من المتصفح</button>' +
-      '<button class="awg-b" data-act="updOpenPage">فتح صفحة التحديثات في المتصفح</button></div>' +
-      '<div class="upd-a"><button class="awg-b" data-act="updDownload" title="ممكن ما يشتغلش على بعض الأجهزة — لو حصل، استخدم التحديث من ملف">محاولة التنزيل من داخل البرنامج</button></div>');
-  });
+      '<div class="upd-a"><button class="awg-b upd-go" data-act="updRun">نزّل وحدّث</button>' +
+      '<button class="awg-b" data-act="updClose">بعدين</button></div>');
+  }).catch(function(e){ if (msg()) msg().textContent = 'تعذّر التحقق من التحديث: ' + (e && e.message ? e.message : e); });
+};
+ACT.updRun = function(){
+  var h = appHost(), u = window.__upd;
+  var msg = function(){ return document.getElementById('upd-msg'); };
+  if (!h || !u || !h.RunUpdate){ if (msg()) msg().textContent = 'التحديث من البرنامج مش متاح هنا'; return; }
+  var go = function(){
+    if (msg()) msg().innerHTML = 'بنزّل التحديث… البرنامج هيقفل ويفتح لوحده لما يخلص.';
+    h.RunUpdate(u.url, u.digest).then(function(raw){
+      var j = {};
+      try { j = JSON.parse(raw); } catch(e){}
+      if (j.ok){
+        try { auditAdd('تحديث أونلاين', 'update', u.latest, '', 'تم التنزيل والتطبيق', ''); save(); } catch(e){}
+        if (msg()) msg().innerHTML = 'تم التنزيل — البرنامج بيتقفل ويثبت التحديث.';
+      } else if (msg()) msg().textContent = (j.error || 'فشل التنزيل — البرنامج زي ما هو.');
+    }).catch(function(e){ if (msg()) msg().textContent = 'فشل التنزيل: ' + (e && e.message ? e.message : e); });
+  };
+  /* نسخة احتياطية تلقائية قبل التطبيق */
+  try {
+    if (typeof bkRun === 'function' && typeof bkCfg === 'function' && bkCfg().dir){
+      if (msg()) msg().textContent = 'بنعمل نسخة احتياطية قبل التحديث…';
+      Promise.resolve(bkRun('before-update')).then(go, go);
+      return;
+    }
+  } catch(e){}
+  go();
 };
 ACT.updClose = function(){ updHide(); };
 ACT.updFile = function(){
