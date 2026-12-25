@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>برنامج المحل</title>
+<title>GAMA SOLUTIONS</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0f766e">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1096,7 +1096,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.66';
+var VERSION = '2.1.67';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -8187,6 +8187,13 @@ FORMS.login = function(f){
       try { auditAdd('دخول', 'user', cand.user_name, '', '', ''); } catch(e){}
       save();
       render(); toast('أهلاً ' + (cand.first_name || cand.user_name), 'ok');
+      /* 2.1.67: تنبيه كلمة السر الافتراضية بعد الدخول نفسه */
+      try {
+        var __ad2 = (T('app_data') || [])[0] || {};
+        if (String(__ad2.gama_default_pw === undefined ? '' : __ad2.gama_default_pw) === '1'){
+          setTimeout(function(){ toast('كلمة سر المدير لسه الافتراضية gama / mm — غيّرها من مسؤول النظام ← المستخدمين', 'warn'); }, 1400);
+        }
+      } catch(e){}
     });
   }).catch(function(){ toast('حصلت مشكلة في تسجيل الدخول', 'bad'); });
 };
@@ -9733,6 +9740,7 @@ ACT.backupRestoreEnc = function(){
       askPass('استعادة نسخة مشفّرة', 'اكتب كلمة سر النسخة المراد استعادتها.', function(pass){
         backupDecrypt(String(rd.result), pass).then(function(obj){
           var d = cur();
+          var __cfgSnap = bkCfgSnapshot();
           var before = JSON.stringify({ tables: d.tables, schemas: d.schemas });
           if (_idb) idbPut('prerestore', before).catch(function(){});
           d.tables = obj.tables || {};
@@ -9746,6 +9754,7 @@ ACT.backupRestoreEnc = function(){
             toast('أُلغيت الاستعادة — نتيجة الفحص الذاتي: ' + chk.diffs + ' فرق', 'bad');
             return;
           }
+          bkCfgReapply(__cfgSnap);
           auditAdd('استعادة نسخة مشفّرة', 'backup', d.name, '', fmt(chk.rows) + ' صف · صفر فروق', '');
           save(); render();
           toast('تمت الاستعادة · ' + fmt(chk.rows) + ' صف · صفر فروق', 'ok');
@@ -9911,6 +9920,21 @@ function bkCfg(){
   };
 }
 function bkSet(patch){ var a = ad0(); for (var k in patch) a[k] = patch[k]; save(); }
+/* 2.1.67: إعدادات النسخ الاحتياطي تفضل محفوظة بعد أي استعادة */
+function bkCfgSnapshot(){ var c = bkCfg(); return { dir: c.dir, keep: c.keep, lastLatest: c.lastLatest, lastHourly: c.lastHourly, lastDay: c.lastDay }; }
+function bkCfgReapply(snap){
+  try {
+    if (!snap) return;
+    var row = (T('app_data') || [])[0];
+    if (!row) return;
+    row.bk_dir = snap.dir || '';
+    row.bk_keep = String(snap.keep || 5);
+    row.bk_last_latest = snap.lastLatest || '';
+    row.bk_last_hourly = snap.lastHourly || '';
+    row.bk_last_day = snap.lastDay || '';
+  } catch(e){}
+}
+
 function bkHost(){
   try {
     if (window.chrome && window.chrome.webview && window.chrome.webview.hostObjects)
@@ -10162,7 +10186,9 @@ ACT.bkRestoreGo = function(d){
       if (!v.ok) throw new Error('النسخة غير صالحة: ' + v.why);
       var parsed = parseDump(txt);
       var d = cur();
+      var __cfgSnap2 = bkCfgSnapshot();
       d.tables = parsed.tables;
+      bkCfgReapply(__cfgSnap2);
       if (typeof integrityRefresh === 'function') integrityRefresh('استرجاع نسخة');
       d.schemas = parsed.schemas || d.schemas;
       d.demo = false;
@@ -12764,7 +12790,9 @@ SCREENS.traders = function(){
   h += '</div>';
   if (pays.length){
     h += '<div class="awg-box"><div class="awg-boxh">دفعات التجار</div><table><thead><tr><th>التاريخ</th><th>التاجر</th><th>المبلغ</th></tr></thead><tbody>' +
-      pays.map(function(p){ return '<tr><td>' + esc(p.date || '') + '</td><td>' + esc(p.name || '') + '</td><td class="c">' + fmt(p.amount) + '</td></tr>'; }).join('') +
+      pays.map(function(p){ var pd = String(p.pay_date || p.date || '').slice(0, 10);
+        var pa = n(p.paid !== undefined && p.paid !== '' ? p.paid : p.amount);
+        return '<tr><td>' + esc(pd || '—') + '</td><td>' + esc(p.name || '') + '</td><td class="c">' + fmt(pa) + '</td></tr>'; }).join('') +
       '</tbody></table></div>';
   }
   h += '</div></div>';

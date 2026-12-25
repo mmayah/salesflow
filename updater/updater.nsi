@@ -3,13 +3,13 @@ Unicode true
 !include "LogicLib.nsh"
 
 ; محدّث صغير: بيستبدل app.asar بس جوه النسخة المثبتة — من غير أدمن ومن غير ما يلمس بيانات المستخدم
-Name "تحديث برنامج المحل"
-OutFile "Shop-Update-__VER__.exe"
+Name "تحديث GAMA SOLUTIONS"
+OutFile "GAMA-SOLUTIONS-Update-__VER__.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Shop"
 ShowInstDetails nevershow
 SilentInstall normal
-BrandingText "برنامج المحل"
+BrandingText "GAMA SOLUTIONS"
 
 Var INST
 
@@ -46,6 +46,7 @@ FunctionEnd
 
 Section "update"
   ; البرنامج لو مفتوح، app.asar بيبقى مقفول — نقفله الأول
+  ExecWait '"$SYSDIR\taskkill.exe" /IM "GAMA SOLUTIONS.exe" /F'
   ExecWait '"$SYSDIR\taskkill.exe" /IM Shop.exe /F'
   Sleep 2000
 

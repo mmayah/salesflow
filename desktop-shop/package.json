@@ -1,7 +1,7 @@
 {
   "name": "shop-cashier",
-  "version": "2.1.66",
-  "description": "Shop cashier (offline)",
+  "version": "2.1.67",
+  "description": "GAMA SOLUTIONS — shop program (offline)",
   "author": "Selection",
   "main": "main.js",
   "devDependencies": {
@@ -10,20 +10,33 @@
   },
   "build": {
     "appId": "com.selection.shop",
-    "productName": "Shop",
-    "files": ["main.js", "preload.js", "app/**/*"],
+    "productName": "GAMA SOLUTIONS",
+    "files": [
+      "main.js",
+      "preload.js",
+      "build/gama.ico",
+      "app/**/*"
+    ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
-      "signAndEditExecutable": false
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false,
+      "icon": "build/gama.ico"
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
-      "shortcutName": "برنامج المحل",
+      "shortcutName": "GAMA SOLUTIONS",
       "runAfterFinish": true,
-      "artifactName": "Shop-Setup-${version}.exe"
+      "artifactName": "GAMA-SOLUTIONS-Setup-${version}.exe"
     }
   },
   "overrides": {

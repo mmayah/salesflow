@@ -4,6 +4,11 @@ const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 
+/* 2.1.67: اسم البرنامج GAMA SOLUTIONS — لكن مسار البيانات يفضل زي ما هو (مجلد Shop)
+   عشان بيانات المحل المسجلة على الأجهزة القديمة ما تضيعش */
+try { app.setName('GAMA SOLUTIONS'); } catch(e){}
+try { app.setPath('userData', path.join(app.getPath('appData'), 'Shop')); } catch(e){}
+
 const ORIGIN = 'https://shop.local';   // نفس الأصل اللي كانت بتفتح بيه نسخة WebView2 (مهم لبياناته القديمة)
 
 protocol.registerSchemesAsPrivileged([
@@ -163,7 +168,7 @@ function confirmClose(win) {
 
 function createWindow() {
   const w = new BrowserWindow({
-    width: 1280, height: 800, title: 'برنامج المحل', autoHideMenuBar: true, show: false,
+    width: 1280, height: 800, title: 'GAMA SOLUTIONS', autoHideMenuBar: true, show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
   Menu.setApplicationMenu(null);

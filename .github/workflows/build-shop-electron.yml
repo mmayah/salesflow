@@ -58,19 +58,23 @@ jobs:
           fi
           echo "makensis: $MK"
           "$MK" updater/updater.nsi
-          ls -l updater/Shop-Update-*.exe
-          echo "updater bytes: $(stat -c%s updater/Shop-Update-*.exe)"
+          ls -l updater/GAMA-SOLUTIONS-Update-*.exe
+          echo "updater bytes: $(stat -c%s updater/GAMA-SOLUTIONS-Update-*.exe)"
 
       - name: Proof on Windows - install old build, apply updater, open, login, close, logout
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $ver = "${{ steps.ver.outputs.v }}"
-          $upd = Get-Item "updater/Shop-Update-$ver.exe"
+          $upd = Get-Item "updater/GAMA-SOLUTIONS-Update-$ver.exe"
           "updater bytes: " + $upd.Length
-          $setup = Get-Item "desktop-shop/dist/Shop-Setup-$ver.exe"
+          $setup = Get-Item "desktop-shop/dist/GAMA-SOLUTIONS-Setup-$ver.exe"
           "full installer bytes: " + $setup.Length
 
+          function FindShopExe {
+            Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter *.exe -ErrorAction SilentlyContinue |
+              Where-Object { $_.Name -match '^(GAMA SOLUTIONS|Shop)\.exe$' } | Select-Object -First 1
+          }
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
           function Shot($name) {
@@ -81,7 +85,7 @@ jobs:
             $bmp.Save("$PWD\$name")
             "saved $name"
           }
-          function KillShop() { Stop-Process -Name Shop -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 4 }
+          function KillShop() { Stop-Process -Name 'Shop','GAMA SOLUTIONS' -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 4 }
 
           # 1) نثبّت النسخة القديمة 2.1.55 (زي جهاز محمد بالظبط)
           $old = "$PWD\old-2.1.55.exe"
@@ -99,24 +103,26 @@ jobs:
             $inst = Start-Process -FilePath $old -ArgumentList "/S" -Wait -PassThru
             "old installer exit (try $try): " + $inst.ExitCode
             Start-Sleep -Seconds 6
-            if (Test-Path (Join-Path $env:LOCALAPPDATA "Programs\Shop\Shop.exe")) { $instOk = $true }
+            $exeG = FindShopExe
+            if ($exeG) { $instOk = $true }
           }
           if (-not $instOk) { "NOTE: old build did not install - using the new setup to prove the updater" }
-          if (-not (Test-Path (Join-Path $env:LOCALAPPDATA "Programs\Shop\Shop.exe"))) {
+          $exeG2 = FindShopExe
+          if (-not $exeG2) {
             Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait
             Start-Sleep -Seconds 10
           }
           $exe = $null
           for ($i = 0; $i -lt 20 -and -not $exe; $i++) {
             Start-Sleep -Seconds 3
-            $cand = Join-Path $env:LOCALAPPDATA "Programs\Shop\Shop.exe"
+            $cand = if ($exeG2) { $exeG2.FullName } else { '' }
             if (Test-Path $cand) { $exe = $cand; break }
-            $found = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Shop.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            $found = FindShopExe
             if ($found) { $exe = $found.FullName }
           }
           if (-not $exe) {
             "programs dir:"; Get-ChildItem "$env:LOCALAPPDATA\Programs" -ErrorAction SilentlyContinue | Select-Object Name
-            throw 'Shop.exe not found after install'
+            throw 'GAMA SOLUTIONS.exe not found after install'
           }
           "app exe: $exe"
           $asar = Join-Path (Split-Path $exe) "resources\app.asar"
@@ -133,7 +139,7 @@ jobs:
           Start-Process -FilePath $exe
           Start-Sleep -Seconds 18
           Shot "login-shot.png"
-          $w = Get-Process Shop -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Select-Object -First 1
+          $w = Get-Process -Name 'Shop','GAMA SOLUTIONS' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Select-Object -First 1
           if ($w) { "window title: " + $w.MainWindowTitle } else { "window title: (none)" }
           KillShop
 
@@ -149,14 +155,14 @@ jobs:
           Start-Sleep -Seconds 16
           $p.CloseMainWindow() | Out-Null
           Start-Sleep -Seconds 4
-          "still running after X (should be true): " + [bool](Get-Process Shop -ErrorAction SilentlyContinue)
+          "still running after X (should be true): " + [bool](Get-Process -Name 'Shop','GAMA SOLUTIONS' -ErrorAction SilentlyContinue)
           Shot "close-prompt-shot.png"
           KillShop
 
           # 6) زرار «خروج» لازم يقفل البرنامج فعلاً
           Start-Process -FilePath $exe -ArgumentList "--selftest-logout" -RedirectStandardOutput "$PWD\logout-log.txt"
           Start-Sleep -Seconds 24
-          "running after logout (should be false): " + [bool](Get-Process Shop -ErrorAction SilentlyContinue)
+          "running after logout (should be false): " + [bool](Get-Process -Name 'Shop','GAMA SOLUTIONS' -ErrorAction SilentlyContinue)
           Get-Content "$PWD\logout-log.txt" -ErrorAction SilentlyContinue
           KillShop
 
@@ -189,22 +195,35 @@ jobs:
           Get-Content "$PWD\stmt-log.txt" -ErrorAction SilentlyContinue
           KillShop
 
+          # 9) هوية البرنامج: تثبيت النسخة الكاملة الجديدة ولقطة للديسكتوب فيها الأيقونة
+          Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait
+          Start-Sleep -Seconds 14
+          "desktop shortcuts:"
+          Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -ErrorAction SilentlyContinue | Select-Object Name
+          "installed exe:"
+          (FindShopExe).FullName
+          try { (New-Object -ComObject Shell.Application).MinimizeAll() } catch {}
+          Start-Sleep -Seconds 3
+          Shot "desktop-shot.png"
+          KillShop
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: shop-electron-v${{ steps.ver.outputs.v }}
-          name: برنامج المحل (Electron) ${{ steps.ver.outputs.v }}
+          name: GAMA SOLUTIONS ${{ steps.ver.outputs.v }}
           body: |
             نسخة ويندوز مبنية بـElectron — كل حاجة جوّاها، مش محتاجة WebView2 ولا إنترنت.
             رقم النسخة: ${{ steps.ver.outputs.v }} · آخر تعديل: ${{ github.sha }}
-            المحدّث الصغير `Shop-Update-<ver>.exe` بيستبدل ملفات البرنامج بس فوق نسخة مثبتة، من غير أدمن.
+            المحدّث الصغير `GAMA-SOLUTIONS-Update-<ver>.exe` بيستبدل ملفات البرنامج بس فوق نسخة مثبتة، من غير أدمن.
           files: |
-            desktop-shop/dist/Shop-Setup-${{ steps.ver.outputs.v }}.exe
-            updater/Shop-Update-${{ steps.ver.outputs.v }}.exe
+            desktop-shop/dist/GAMA-SOLUTIONS-Setup-${{ steps.ver.outputs.v }}.exe
+            updater/GAMA-SOLUTIONS-Update-${{ steps.ver.outputs.v }}.exe
             login-shot.png
             after-login-shot.png
             close-prompt-shot.png
             backup-shot.png
             backup2-shot.png
             stmt-preview-shot.png
+            desktop-shot.png
             stmt-print-shot.png
