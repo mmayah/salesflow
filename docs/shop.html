@@ -1096,7 +1096,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.73';
+var VERSION = '2.1.74';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -3854,7 +3854,6 @@ function renderLogin(){
         '<div class="field"><label>كلمة السر</label><input class="inp" name="pass" type="password" autocomplete="off" value="" placeholder="ادخل كلمة المرور"></div>' +
         '<button class="btn primary block" type="submit">دخول</button>' +
       '</form>' +
-      '<div class="btn-row" style="margin-top:10px"><button class="btn sm" data-act="recoverPass">نسيت كلمة السر — استرجاع بكود الاسترجاع</button></div>' +
       (S.pwChanged ? '<div class="note ok" style="margin:10px 0 0">تم تغيير كلمة المرور على هذا الجهاز.</div>' : '') +
       '<div class="users-hint">' + esc(note) + '</div>';
   }
@@ -9791,7 +9790,9 @@ SCREENS.dev = function(){
 
   h += '<div class="card"><div class="card-h"><h2>أمان</h2></div>' +
     '<div class="btn-row"><button class="btn" data-act="devLock">قفل الصفحة</button>' +
-    '<button class="btn danger" data-act="devChangePass">تغيير كلمة سر صفحة المطور</button></div></div>';
+    '<button class="btn danger" data-act="devChangePass">تغيير كلمة سر صفحة المطور</button>' +
+    '<button class="btn" data-act="recoverPass">استرجاع حساب بكود الاسترجاع</button></div>' +
+    '<div class="note info" style="margin-top:8px">الاسترجاع بقى من هنا بس — شاشة الدخول مابقاش فيها أي حاجة ليه.</div></div>';
 
   /* 2.1.72: كلمة سر حساب gama نفسه — هي اللي بتفتح البرنامج على كل الأجهزة ونسخة السيرفر */
   var gamaRow = (T('signup') || []).filter(function(x){ return String(x.user_name || '').toLowerCase() === 'gama'; })[0];
