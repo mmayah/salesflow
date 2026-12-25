@@ -759,6 +759,7 @@
       '<div class="prow"><span class="pn">إصدار التطبيق</span><span class="pv">' + APP_VER + '</span></div>' +
       '<div class="prow"><span class="pn">مصدر المحتوى</span><span class="pv">' + (Content.get().source === 'cache' ? 'محفوظ على الجهاز' : 'من النت') + '</span></div>' +
       '<div style="display:grid;gap:8px;margin-top:10px">' +
+      '<button class="btn ghost small" id="btnAppUpdate">تحقق من تحديث التطبيق</button>' +
       '<button class="btn ghost small" id="btnUpdate">تحقق من تحديثات المحتوى</button>' +
       '<button class="btn ghost small" id="btnImport">استيراد محتوى من ملف</button>' +
       '<button class="btn ghost small" id="btnReset">تصفير تقدّم اللاعب</button>' +
@@ -767,8 +768,35 @@
 
     $('parentsBody').innerHTML = body;
     if ($('btnWeekly')) $('btnWeekly').onclick = function () { if (window.Extra && Extra.openWeekly) Extra.openWeekly(); };
+    $('btnAppUpdate').onclick = doAppUpdate;
     $('btnUpdate').onclick = doUpdate;
     $('btnImport').onclick = openImport;
+    /* تحديث التطبيق نفسه من جوه البرنامج (APK) */
+    function doAppUpdate() {
+      var st = $('cstatus');
+      function say(t) { if (st) st.textContent = t; }
+      if (!(window.Android && Android.installUpdate)) { say('التحديث من جوه البرنامج شغال في نسخة أندرويد بس.'); return; }
+      say('بندوّر على آخر إصدار…');
+      var API = 'https://api.github.com/repos/mmayah/salesflow/releases?per_page=30';
+      fetch(API, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (list) {
+        var rels = (list || []).filter(function (x) { return /^nogoom-v/i.test(String(x.tag_name || '')); });
+        if (!rels.length) { say('مفيش إصدارات للتطبيق على السيرفر.'); return; }
+        var rel = rels[0];
+        var latest = String(rel.tag_name).replace(/^nogoom-v/i, '');
+        function cmp(a, b) {
+          var A = String(a).split('.').map(Number), B = String(b).split('.').map(Number);
+          for (var i = 0; i < Math.max(A.length, B.length); i++) { if ((A[i] || 0) !== (B[i] || 0)) return (A[i] || 0) > (B[i] || 0) ? 1 : -1; }
+          return 0;
+        }
+        if (cmp(latest, APP_VER) <= 0) { say('إنت على آخر إصدار — ' + APP_VER); return; }
+        var apk = (rel.assets || []).filter(function (a) { return /\.apk$/i.test(a.name); })[0];
+        if (!apk) { say('مفيش ملف APK في الإصدار ' + latest); return; }
+        var mb = (apk.size / 1048576).toFixed(1);
+        if (!confirm('فيه تحديث جديد — النسخة ' + latest + ' — الحجم ' + mb + ' ميجا.\nننزّله ونثبته فوق النسخة الحالية؟ (بياناتك وتقدّمك بتفضل زي ما هي)')) { say(''); return; }
+        say('بنزّل التحديث… (' + mb + ' ميجا)');
+        try { Android.installUpdate(apk.browser_download_url, apk.name); } catch (e) { say('فشل بدء التنزيل.'); }
+      }).catch(function () { say('مفيش نت أو حصل خطأ في الاتصال — جرّب تاني بعد شوية.'); });
+    }
     $('btnReset').onclick = function () {
       openModal('تصفير التقدّم', '<p>هيتشال كل التقدّم (نجوم، عملات، شارات) ومش هينفع نرجّعه. متأكد؟</p>', function () {
         Store.reset(); location.reload();

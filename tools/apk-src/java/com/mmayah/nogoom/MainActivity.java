@@ -58,6 +58,64 @@ public class MainActivity extends Activity {
         public void printPage() {
             runOnUiThread(new Runnable() { public void run() { doPrint(); } });
         }
+        /* ---------- تحديث التطبيق من جوه البرنامج ---------- */
+        @JavascriptInterface
+        public void installUpdate(final String url, final String fileName) {
+            if (url == null || !url.startsWith("https://")) { showToast("لينك التحديث غير صالح"); return; }
+            final String name = (fileName == null || fileName.length() == 0) ? "nogoom-update.apk" : fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+            new Thread(new Runnable() { public void run() {
+                java.io.InputStream in = null;
+                java.io.FileOutputStream out = null;
+                java.net.HttpURLConnection c = null;
+                try {
+                    java.net.URL u = new java.net.URL(url);
+                    c = (java.net.HttpURLConnection) u.openConnection();
+                    c.setInstanceFollowRedirects(true);
+                    c.setConnectTimeout(20000);
+                    c.setReadTimeout(60000);
+                    c.connect();
+                    int code = c.getResponseCode();
+                    if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+                    File apk = new File(getCacheDir(), name);
+                    in = c.getInputStream();
+                    out = new FileOutputStream(apk);
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    out.flush();
+                    out.close(); out = null;
+                    in.close(); in = null;
+                    final File ready = apk;
+                    runOnUiThread(new Runnable() { public void run() { startInstall(ready); } });
+                } catch (final Exception e) {
+                    showToast("فشل تنزيل التحديث — اتأكد من الإنترنت وحاول تاني");
+                } finally {
+                    try { if (out != null) out.close(); } catch (Throwable t) {}
+                    try { if (in != null) in.close(); } catch (Throwable t) {}
+                    try { if (c != null) c.disconnect(); } catch (Throwable t) {}
+                }
+            } }).start();
+        }
+
+        @JavascriptInterface
+        public boolean canInstall() {
+            try {
+                if (Build.VERSION.SDK_INT >= 26) return getPackageManager().canRequestPackageInstalls();
+                return true;
+            } catch (Throwable t) { return true; }
+        }
+
+        @JavascriptInterface
+        public void openInstallPermission() {
+            try {
+                if (Build.VERSION.SDK_INT >= 26) {
+                    Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                }
+            } catch (Throwable t) {}
+        }
+
         @JavascriptInterface
         public String appVersion() {
             try {
@@ -245,6 +303,31 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    private void showToast(final String msg) {
+        runOnUiThread(new Runnable() { public void run() {
+            try { Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_LONG).show(); } catch (Throwable t) {}
+        } });
+    }
+
+    private void startInstall(File apk) {
+        try {
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                showToast("اسمح لنجّوم بتثبيت التطبيقات، وبعدها اضغط «تحقق من التحديث» تاني");
+                Intent s = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+                s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(s);
+                return;
+            }
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(ApkProvider.uriFor(apk.getName()), "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Throwable t) {
+            showToast("تعذّر فتح شاشة التثبيت — نزّل النسخة الجديدة من صفحة التحديثات");
+        }
+    }
+
     public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
         super.onRequestPermissionsResult(req, perms, results);
         if (req == REQ_PERM_MEDIA) {
