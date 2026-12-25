@@ -1096,7 +1096,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.67';
+var VERSION = '2.1.68';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -3297,6 +3297,12 @@ function printFullDoc(html){
 }
 /* kind: 'receipt' (صامتة على طابعة الفواتير) أو 'label' (نافذة طباعة ويندوز) */
 function printDoc(html, kind, opts){
+  /* 2.1.68: التوقيع ممنوع على الفاتورة الحرارية والملصقات */
+  try {
+    if (!(opts && opts.dialog) && String(html).indexOf('devsig') >= 0){
+      html = String(html).replace(/<div class="a4sig">[\s\S]*?<\/div><\/div>/g, '').replace(/<div class="devsig[\s\S]*?<\/div><\/div>/g, '');
+    }
+  } catch(e){}
   opts = opts || {};
   var h = printHost();
   var doc = /^\s*<!doctype/i.test(String(html)) ? String(html) : printFullDoc(html);
@@ -3351,7 +3357,15 @@ function printDoc(html, kind, opts){
 }
 function printHTML(html){ return printDoc(html, 'receipt'); }
 /* كشوف وتقارير A4: تفتح نافذة طباعة ويندوز (مش طباعة صامتة) */
-function printA4(html){ return printDoc(html, 'receipt', { dialog: true }); }
+function printA4(html){
+  /* توقيع المطور على A4 بس (فاتورة/كشف/تقرير) — مش على الحرارية ولا الملصقات */
+  try {
+    if (typeof devSigHTML === 'function' && String(html).indexOf('class="devsig') < 0){
+      html = String(html) + '<div class="a4sig">' + devSigHTML('a') + '</div>';
+    }
+  } catch(e){}
+  return printDoc(html, 'receipt', { dialog: true });
+}
 /* معاينة قبل الطباعة: بتعرض المستند زي ما هيطلع، ومنها زرار طباعة */
 function previewDoc(html, title){
   var doc = /^\s*<!doctype/i.test(String(html)) ? String(html) : printFullDoc(html);
