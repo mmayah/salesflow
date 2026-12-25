@@ -944,6 +944,10 @@ body.ret-sel main#main{padding-bottom:calc(var(--dev-h, 34px) + var(--ret-bar-h,
 .nopr{color:#b45309 !important;font-weight:700;font-size:12px}
 .posbar .nopr,.awg-acts .nopr{font-size:12.5px}
 
+/* 2.1.76: زرار تعديل سعر السطر في سلة البيع (للمدير/المطور بس) */
+.awg-price-edit{background:none;border:1px dashed #b7c4c1;border-radius:8px;padding:2px 8px;font:inherit;color:#0f3d34;cursor:pointer}
+.awg-price-edit:hover{background:#e8f5f1;border-color:#0f3d34}
+
 /* شاشة البيع — تقسيمة كاشير حقيقية: أصناف بأزرار كبيرة + فاتورة + إجمالي ودفع.
    الصفحة نفسها ما بتسكرولش: السكرول جوه قايمة الأصناف وسطور الفاتورة بس. */
 /* شاشة البيع بتاخد ارتفاع الشاشة كلها من غير سكرول للصفحة */
@@ -1810,6 +1814,15 @@ function saveSale(opt){
         paid: s(tt.total), description: 'اجمالى قيمة الفاتورة رقم ' + inv + ' ', pay_date: date, invoice: inv });
     }
     auditAdd('بيع', 'invoice', inv, '', fmt(tt.total) + ' ج.م · ' + cart.length + ' سطر', '');
+    /* 2.1.76: أي سعر اتعدّل في السطر بيتسجل بالاسم والقديم والجديد ورقم الفاتورة */
+    try {
+      cart.forEach(function(l){
+        if (l.__oldPrice !== undefined && round2(n(l.__oldPrice)) !== round2(n(l.price))){
+          auditAdd('تعديل سعر في فاتورة', 'price', inv, s(round2(n(l.__oldPrice))), s(round2(n(l.price))),
+            l.name + ' · ' + fmtQty(l.qty) + ' وحدة');
+        }
+      });
+    } catch(e) {}
     return { invoice: inv, total: tt.total, discount: tt.disc + tt.extra };
   }, 'make_order');
 }
@@ -10786,7 +10799,9 @@ function awgCartHTML(){
         (expireState(l.expire) === 'none' ? '' :
           ' <span class="pill ' + (expireState(l.expire) === 'expired' ? 'bad' : expireState(l.expire) === 'soon' ? 'warn' : 'ok') + '" style="font-size:10px">' +
           expireShort(l.expire) + '</span>') + '</td>' +
-      '<td class="c">' + fmt(l.price) + '</td>' +
+      '<td class="c">' + ((typeof can === 'function' ? can('editPrice') : false)
+        ? '<input class="awg-num" value="' + esc(n(l.price)) + '" data-act="awgPrice" data-i="' + i + '" inputmode="decimal" title="سعر السطر في الفاتورة دي بس">'
+        : fmt(l.price)) + '</td>' +
       '<td class="c"><b>' + fmt(round2(n(l.qty) * n(l.price))) + '</b></td>' +
       '<td class="c">' + ((typeof can === 'function' ? can('discount') : true)
         ? '<input class="awg-num" value="' + (n(l.disc) || '') + '" data-act="awgDisc" data-i="' + i + '" inputmode="decimal" placeholder="0">'
@@ -11303,6 +11318,46 @@ ACT.awgPaidInput = function(d, el){
 };
 ACT.awgQtyChange = function(d, el){
   if (typeof need === 'function' && !need('editQty','تعديل الكمية')) return; ACT.awgQtyInput(d, el); var c = document.getElementById('awg-cart'); if (c) c.innerHTML = awgCartHTML(); };
+/* 2.1.76: سعر السطر نفسه قابل للكتابة وقت البيع — للمدير/المطور بس (صلاحية editPrice).
+   التعديل على الفاتورة دي بس؛ سعر الصنف في الأصناف/المخزون مايتغيرش. */
+function cartListPrice(l){
+  var it = (typeof findItem === 'function') ? findItem(l && l.itemId) : null;
+  return it ? n(it.itemSellPrice) : 0;
+}
+ACT.awgPriceInput = function(d, el){
+  if (typeof can === 'function' && !can('editPrice')) return;
+  var i = parseInt(d && d.i, 10);
+  var l = S.cart[i];
+  if (!l || !el) return;
+  var v = n(el.value);
+  var list = cartListPrice(l);
+  if (!(v > 0)) return;
+  /* 2.1.76: وقت البيع زيادة بس — أي رقم أقل من سعر القائمة بيترفض */
+  if (list > 0 && v < list) return;
+  if (l.__oldPrice === undefined) l.__oldPrice = n(l.price);
+  l.price = round2(v);
+  awgRowTotalRefresh(i); awgTotalsRefresh(); saveSoon();
+};
+ACT.awgPriceChange = function(d, el){
+  if (typeof can === 'function' && !can('editPrice')) return;
+  var i = parseInt(d && d.i, 10);
+  var l = S.cart[i];
+  if (!l || !el) return;
+  var v = n(el.value);
+  var list = cartListPrice(l);
+  /* 2.1.76: الزيادة وقت البيع بس — مفيش تخفيض */
+  if (list > 0 && v < list){
+    el.value = fmt(n(l.price));
+    return toast('السعر وقت البيع بيزيد بس — مفيش تخفيض عن سعر القائمة (' + fmt(list) + ')', 'bad');
+  }
+  if (!(v > 0)){ el.value = fmt(n(l.price)); return toast('السعر لازم أكبر من صفر', 'bad'); }
+  if (l.__oldPrice === undefined) l.__oldPrice = n(l.price);
+  l.price = round2(v);
+  var c = document.getElementById('awg-cart');
+  if (c) c.innerHTML = awgCartHTML();
+  awgTotalsRefresh();
+  toast('سعر السطر اتزوّد للفاتورة دي بس', 'ok');
+};
 ACT.awgDiscChange = function(d, el){
   if (typeof need === 'function' && !need('discount','الخصم')) return; ACT.awgDiscInput(d, el); var c = document.getElementById('awg-cart'); if (c) c.innerHTML = awgCartHTML(); };
 ACT.awgDelete = function(){
