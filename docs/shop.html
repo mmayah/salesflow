@@ -1096,7 +1096,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.63';
+var VERSION = '2.1.64';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -7729,12 +7729,40 @@ function impApply(mode){
   }
   d.demo = false;
   /* تحديث فوري في نفس المكان: كاش القوايم يتفضّى والقوايم والأرصدة تتحسب من جديد */
+  /* 2.1.64: لو الملف فيه فواتير شراء وجدول أرصدة الموردين فاضي — نبني الأرصدة من الفواتير */
+  var __supBuilt = 0;
+  try { __supBuilt = buildSupplierAccountsFromPurchases(d); } catch(e){}
   impResetUI();
+  if (__supBuilt) toast('اتحسبت أرصدة ' + __supBuilt + ' مورد من فواتير الشراء المستوردة', 'ok');
   if (typeof integrityRefresh === 'function') integrityRefresh('استيراد بيانات');
   save();
   if (typeof flushSave === 'function') flushSave();
   stat.rows.sort(function(a, b){ return (b.imported || 0) - (a.imported || 0); });
   showImportResult(stat, bk);
+}
+/* أرصدة الموردين من فواتير الشراء — بس لو الجدول فاضي (مش بنلمس أرصدة موجودة) */
+function buildSupplierAccountsFromPurchases(d){
+  if (!d || !d.tables) return 0;
+  var accs = d.tables.b2b_accounts || [];
+  if (accs.length) return 0;
+  var buys = d.tables.items_purchases || [];
+  if (!buys.length) return 0;
+  var by = {}, order = [];
+  buys.forEach(function(b){
+    var nm = String(b.supplier || '').trim();
+    if (!nm) return;
+    var key = nm.toLowerCase();
+    if (!by[key]){ by[key] = { name: nm, total: 0, count: 0 }; order.push(key); }
+    by[key].total = round2(by[key].total + (n(b.total) || round2(n(b.qty) * n(b.price))));
+    by[key].count++;
+  });
+  if (!order.length) return 0;
+  d.tables.b2b_accounts = order.map(function(k){
+    var x = by[k];
+    return row('b2b_accounts', { id: uid('b2b_accounts'), name: x.name, phone: '',
+      total: s(x.total), paid: '0', remain: s(x.total), back: '0', last_back: '' });
+  });
+  return d.tables.b2b_accounts.length;
 }
 function impResetUI(){
   S.cart = []; S.cartDiscount = 0;
