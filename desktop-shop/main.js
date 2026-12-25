@@ -172,9 +172,13 @@ function cmpVer(a, b) {
 
 ipcMain.handle('shop:updateCheck', async () => {
   try {
-    const rel = await httpsJson('api.github.com', '/repos/' + UPD_REPO + '/releases/latest');
+    /* 2.1.72: بنقرا آخر 30 إصدار ونختار أحدث واحد بتاج برنامج المحل بس —
+       أي إصدار تاني في الريبو بيتجاهله بدل ما يرجّع خطأ */
+    const list = await httpsJson('api.github.com', '/repos/' + UPD_REPO + '/releases?per_page=30');
+    const rels = (Array.isArray(list) ? list : []).filter(function (r) { return String(r.tag_name || '').indexOf(UPD_PREFIX) === 0; });
+    if (!rels.length) return JSON.stringify({ error: 'مفيش إصدار لبرنامج المحل في الريبو' });
+    const rel = rels[0];
     const tag = String(rel.tag_name || '');
-    if (tag.indexOf(UPD_PREFIX) !== 0) return JSON.stringify({ error: 'آخر إصدار مش إصدار برنامج المحل' });
     const latest = tag.slice(UPD_PREFIX.length);
     /* ملف التحديث الصغير أولاً (بيستبدل البرنامج بس) — المسطّب الكامل آخر حل */
     const exes = (rel.assets || []).filter(a => /\\.exe$/i.test(a.name));

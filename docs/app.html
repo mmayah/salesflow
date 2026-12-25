@@ -1096,7 +1096,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.71';
+var VERSION = '2.1.72';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -3036,6 +3036,15 @@ function recVerify(code){
 }
 /* قفل بعد 5 محاولات غلط */
 var LOCK_TRIES = 5, LOCK_MIN = 5;
+/* 2.1.72: عدّاد المحاولات بصيغة عربية مظبوطة: 1 محاولة واحدة · 2 محاولتين · 3–10 محاولات · 11+ محاولة */
+function arTries(n){
+  n = Math.max(0, parseInt(n, 10) || 0);
+  if (n === 0) return 'مفيش محاولات فاضلة';
+  if (n === 1) return 'محاولة واحدة';
+  if (n === 2) return 'محاولتين';
+  if (n <= 10) return n + ' محاولات';
+  return n + ' محاولة';
+}
 function lockState(u){
   if (String((u && u.user_name) || '').toLowerCase() === 'gama') return 0;   /* حساب المطور مايتقفلش */
   var until = parseInt(u.lock_until || '0', 10) || 0;
@@ -3804,6 +3813,13 @@ function renderLogin(){
   var seed = window.__SEED__ || {};
   var note = IS_FILE ? 'البيانات محفوظة على هذا الجهاز' : (seed.note || 'نسخة عرض — البيانات محفوظة على جهازك الأصلي');
   var body;
+  /* 2.1.72: عنوان شاشة الدخول = اسم المحل من الإعدادات، وإلا GAMA SOLUTIONS */
+  var loginTitle = function(){
+    var nm = String((shopInfo() || {}).name || '').trim();
+    var bad = ['', 'محل تجريبي', 'تجريبي', 'نسخة تجريبية', 'demo', 'Demo', 'DEMO', 'بيانات تجريبية', 'برنامج المحل', 'المحل'];
+    if (bad.indexOf(nm) >= 0) return 'GAMA SOLUTIONS';
+    return nm;
+  };
   if (needsSetup()){
     var first = (T('signup') || [])[0] || {};
     body =
@@ -3819,7 +3835,7 @@ function renderLogin(){
       '<div class="users-hint">مفيش كلمة سر افتراضية — اللي هتكتبه هنا هو اللي هيدخل بيه من الآن.</div>';
   } else {
     body =
-      '<h1>' + esc((shopInfo().name || 'برنامج المحل')) + '</h1><p>سجّل الدخول للمتابعة</p>' +
+      '<h1>' + esc(loginTitle()) + '</h1><p>سجّل الدخول للمتابعة</p>' +
       '<form data-form="login" autocomplete="off">' +
         '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" dir="ltr" autocomplete="off" value="" placeholder="ادخل اسم المستخدم" data-autofocus></div>' +
         '<div class="field"><label>كلمة السر</label><input class="inp" name="pass" type="password" autocomplete="off" value="" placeholder="ادخل كلمة المرور"></div>' +
@@ -6826,59 +6842,51 @@ SCREENS.reports = function(){
 };
 function buildReport(tab, from, to){
   if (tab === 'daily'){
+    /* 2.1.72: كل يوم من dayStats — المبيعات من رأس الفاتورة، الخصم شامل خصم الفاتورة،
+       والمرتجع بيتخصم في نفس اليوم اللي اترجع فيه (مش في صف إجمالي تحت بس). */
     var sales = salesInRange(from, to);
-    var days = {};
+    var profitBy = {}, lineTotalBy = {}, invsBy = {};
     sales.forEach(function(r){
       var d = String(r.date).slice(0,10);
-      if (!days[d]) days[d] = { date: d, total: 0, profit: 0, disc: 0, qty: 0, invs: {} };
-      days[d].total += n(r.total); days[d].profit += n(r.profit); days[d].disc += n(r.discount); days[d].qty += n(r.count);
-      days[d].invs[r.invoice] = 1;
+      profitBy[d] = round2((profitBy[d] || 0) + n(r.profit));
+      lineTotalBy[d] = round2((lineTotalBy[d] || 0) + n(r.total));
+      (invsBy[d] = invsBy[d] || {})[r.invoice] = 1;
     });
-    var exps = expensesRealInRange(from, to);
-    var legacyExp = sumBy(expensesLegacyReturnsInRange(from, to), 'price');
-    exps.forEach(function(e){
-      var d = String(e.date).slice(0,10);
-      if (!days[d]) days[d] = { date: d, total: 0, profit: 0, disc: 0, qty: 0, invs: {}, exp: 0 };
-      days[d].exp = (days[d].exp || 0) + n(e.price);
-    });
-    /* الإجمالي من رأس الفاتورة: نستبدل مجموع السطور بإجمالي الرأس لنفس اليوم */
-    var headByDay = {}, headAll = 0;
-    invoicesInRange(from, to).forEach(function(h){
-      var d = String(h.invoice_date || '').slice(0,10);
-      headByDay[d] = round2((headByDay[d] || 0) + n(h.total));
-      headAll = round2(headAll + n(h.total));
-    });
+    var dayKeys = {};
+    var idxAll = dayIndex();
+    Object.keys(idxAll).forEach(function(d){ if (d >= from && d <= to) dayKeys[d] = 1; });
+    Object.keys(profitBy).forEach(function(d){ if (d >= from && d <= to) dayKeys[d] = 1; });
+    keys = Object.keys(dayKeys).sort();
+    var T1 = { total:0, profit:0, disc:0, qty:0, exp:0, invs:0, ret:0 };
     var linesAll = 0;
-    Object.keys(days).forEach(function(k){ linesAll = round2(linesAll + days[k].total); });
-    Object.keys(headByDay).forEach(function(k){
-      if (!days[k]) days[k] = { date: k, total: 0, profit: 0, disc: 0, qty: 0, invs: {}, exp: 0 };
-      days[k].headTotal = headByDay[k];
-    });
-    keys = Object.keys(days).sort();
-    var T1 = { total:0, profit:0, disc:0, qty:0, exp:0, invs:0 };
     var trs = keys.map(function(k){
-      var d = days[k];
-      var dayTotal = (d.headTotal !== undefined) ? d.headTotal : d.total;
-      T1.total += dayTotal; T1.profit += d.profit; T1.disc += d.disc; T1.qty += d.qty; T1.exp += (d.exp || 0); T1.invs += Object.keys(d.invs).length;
-      return { cells: [ fmtDate(d.date), dayName(d.date), fmt(Object.keys(d.invs).length), fmt(d.qty), fmt(dayTotal), fmt(d.disc), fmt(d.profit), fmt(d.exp || 0), '<b>' + fmt(round2(dayTotal - (d.exp || 0))) + '</b>' ] };
+      var st = dayStats(k);
+      var prof = round2((profitBy[k] || 0) - (st.returnsProfit || 0));   /* 2.1.72: الربح بعد مرتجعات اليوم */
+      var net = round2(st.total - st.returns - st.expenses);
+      T1.total = round2(T1.total + st.total); T1.profit = round2(T1.profit + prof);
+      T1.disc = round2(T1.disc + st.discount); T1.qty = round2(T1.qty + st.items);
+      T1.exp = round2(T1.exp + st.expenses); T1.invs += st.invoices; T1.ret = round2(T1.ret + st.returns);
+      linesAll = round2(linesAll + (lineTotalBy[k] || 0));
+      return { date: k, day: st, net: net, profit: prof,
+        cells: [ fmtDate(k), dayName(k), fmt(st.invoices), fmt(st.items), fmt(st.total), fmt(st.returns), fmt(st.discount), fmt(prof), fmt(st.expenses), '<b>' + fmt(net) + '</b>' ] };
     });
-    var html = tableHTML([{label:'التاريخ'},{label:'اليوم'},{label:'فواتير',cls:'num'},{label:'قطع',cls:'num'},{label:'المبيعات',cls:'num'},{label:'الخصم',cls:'num'},{label:'الربح',cls:'num'},{label:'مصروفات',cls:'num'},{label:'الصافي',cls:'num'}], trs, {icon:'chart', empty:'لا توجد حركة في هذه الفترة'});
+    var html = tableHTML([{label:'التاريخ'},{label:'اليوم'},{label:'فواتير',cls:'num'},{label:'قطع',cls:'num'},{label:'المبيعات',cls:'num'},{label:'مرتجعات',cls:'num'},{label:'الخصم',cls:'num'},{label:'الربح',cls:'num'},{label:'مصروفات',cls:'num'},{label:'الصافي',cls:'num'}], trs, {icon:'chart', empty:'لا توجد حركة في هذه الفترة'});
     html += '<div class="list-row" style="margin-top:8px"><div class="g"><b>الإجمالي</b><span>' + fmt(T1.invs) + ' فاتورة · ' + fmt(T1.qty) + ' قطعة</span></div><b>' + fmt(T1.total) + '</b></div>';
-    html += '<div class="list-row"><div class="g"><b>الربح</b><span>بعد الخصم</span></div><b>' + fmt(T1.profit) + '</b></div>';
+    html += '<div class="list-row"><div class="g"><b>الربح</b><span>بعد الخصم وبعد المرتجعات</span></div><b>' + fmt(T1.profit) + '</b></div>';
     var headLinesDiff = round2(T1.total - linesAll);
     if (Math.abs(headLinesDiff) > 0.01){
       html += '<div class="list-row"><div class="g"><b>فرق رأس الفاتورة عن أسطرها</b><span>موجود في بيانات البرنامج القديم — مش من البرنامج · الأسطر ' + fmt(linesAll) + '</span></div><b style="color:#b45309">' + fmt(headLinesDiff) + '</b></div>';
     }
-    var retTotal = sumBy(returnsInRange(from, to), 'total');
+    var retTotal = T1.ret;
     if (retTotal) html += '<div class="list-row"><div class="g"><b>المرتجعات</b><span>بتتخصم من صافي البيع</span></div><b style="color:#b45309">− ' + fmt(retTotal) + '</b></div>';
     var invDiscTotal = sumBy(T('invs').filter(function(h){ var d = String(h.invoice_date || '').slice(0,10); return d >= from && d <= to; }), 'discount');
     var extraDisc = round2(n(invDiscTotal) - n(T1.disc));
     if (extraDisc > 0.004) html += '<div class="list-row"><div class="g"><b>خصم على الفواتير</b><span>خصم إجمالي مطبّق بعد السطور</span></div><b>' + fmt(extraDisc) + '</b></div>';
     html += '<div class="list-row"><div class="g"><b>المصروفات</b><span>بدون المرتجعات</span></div><b>' + fmt(T1.exp) + '</b></div>';
+    var legacyExp = sumBy(expensesLegacyReturnsInRange(from, to), 'price');
     if (legacyExp) html += '<div class="list-row"><div class="g"><b>مرتجع بيع مسجَّل في المصروفات</b><span>محسوب في المرتجعات — مش في المصروفات</span></div><b>' + fmt(legacyExp) + '</b></div>';
-    if (retTotal) html += '<div class="list-row"><div class="g"><b>الربح بعد المرتجعات</b><span>الربح − المرتجعات</span></div><b>' + fmt(round2(T1.profit - retTotal)) + '</b></div>';
     html += '<div class="list-row"><div class="g"><b>الصافي</b><span>مبيعات − مرتجعات − مصروفات</span></div><b style="font-size:16px">' + fmt(round2(T1.total - retTotal - T1.exp)) + '</b></div>';
-    return { html: html, kind:'daily', from: from, to: to, totals: T1, rows: keys.map(function(k){ return days[k]; }) };
+    return { html: html, kind:'daily', from: from, to: to, totals: T1, rows: trs.map(function(x){ return x.day; }) };
   }
   if (tab === 'items'){
     var sales2 = salesInRange(from, to);
@@ -8200,8 +8208,10 @@ FORMS.login = function(f){
       if (typeof lockFail === 'function'){
         lockFail(cand);
         if (lockState(cand)) return toast('تم قفل الدخول ' + LOCK_MIN + ' دقايق بعد 5 محاولات غلط', 'bad');
+        /* 2.1.72: حساب المطور (gama) مايتقفلش — فمفيش عدّاد وهمي ثابت على 5 */
+        if (String(cand.user_name || '').toLowerCase() === 'gama') return toast('اسم المستخدم أو كلمة السر غلط', 'bad');
         var left = LOCK_TRIES - (parseInt(cand.fail_count || '0', 10) || 0);
-        return toast('اسم المستخدم أو كلمة السر غلط — باقي ' + Math.max(0, left) + ' محاولة', 'bad');
+        return toast('اسم المستخدم أو كلمة السر غلط — باقي ' + arTries(Math.max(0, left)), 'bad');
       }
       return toast('اسم المستخدم أو كلمة السر غلط', 'bad');
     }
@@ -9699,7 +9709,7 @@ SCREENS.dev = function(){
   var rows = T('permissions'), tot = Object.keys(T('item')).length;
   h += '<div class="card"><div class="card-h"><h2>التشخيص</h2></div>' +
     '<div class="list-row"><div class="g"><b>النسخة</b><span>' + VERSION + ' — ' + fmtDate(BUILD_DATE) + '</span></div></div>' +
-    '<div class="list-row"><div class="g"><b>إصدار البرنامج والغلاف</b><span>البرنامج ' + VERSION + ' · الغلاف 1.6.0</span></div></div>' +
+    '<div class="list-row"><div class="g"><b>إصدار البرنامج</b><span>' + VERSION + ' — ' + fmtDate(BUILD_DATE) + '</span></div></div>' +
     '<div class="list-row"><div class="g"><b>التخزين</b><span>' + (S.storage === 'idb' ? 'IndexedDB' : S.storage === 'ls' ? 'localStorage' : 'ذاكرة') + '</span></div></div>' +
     '<div class="list-row"><div class="g"><b>الجداول</b><span>' + Object.keys(cur().tables).length + ' جدول · ' + Object.keys(cur().tables).reduce(function(a, k){ return a + (cur().tables[k] || []).length; }, 0) + ' صف</span></div></div>' +
     '<div class="list-row"><div class="g"><b>المستخدمين</b><span>' + rows.length + '</span></div></div>' +
@@ -9731,7 +9741,17 @@ SCREENS.dev = function(){
 
   h += '<div class="card"><div class="card-h"><h2>أمان</h2></div>' +
     '<div class="btn-row"><button class="btn" data-act="devLock">قفل الصفحة</button>' +
-    '<button class="btn danger" data-act="devChangePass">تغيير كلمة السر</button></div></div>';
+    '<button class="btn danger" data-act="devChangePass">تغيير كلمة سر صفحة المطور</button></div></div>';
+
+  /* 2.1.72: كلمة سر حساب gama نفسه — هي اللي بتفتح البرنامج على كل الأجهزة ونسخة السيرفر */
+  var gamaRow = (T('signup') || []).filter(function(x){ return String(x.user_name || '').toLowerCase() === 'gama'; })[0];
+  h += '<div class="card"><div class="card-h"><h2>كلمة سر حساب gama</h2></div>' +
+    '<div class="note info">دي كلمة السر اللي بتفتح البرنامج نفسه (ومعاها كل أجهزة نسخة السيرفر) — مش كلمة سر صفحة المطور.</div>' +
+    (gamaRow ? ('<div class="field"><label>كلمة السر الجديدة</label><input class="inp" type="password" id="gama-p1"></div>' +
+      '<div class="field"><label>تأكيد كلمة السر</label><input class="inp" type="password" id="gama-p2"></div>' +
+      '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="gamaSetPass">حفظ كلمة سر gama</button></div>')
+      : '<div class="note warn">حساب gama مش موجود في النسخة دي.</div>') +
+    '</div>';
   try { setTimeout(devClientsRefresh, 80); } catch(e){}
   return h;
 };
@@ -10288,6 +10308,25 @@ ACT.devOpen = function(){
   if (typeof isDevUser !== 'function' || !isDevUser()) return toast('الصفحة دي لحساب المطور بس', 'bad');
   auditAdd('فتح صفحة المطور', 'dev', 'gama', VERSION, '', '');
   go('dev');
+};
+
+
+/* 2.1.72: تغيير كلمة سر حساب gama من صفحة المطور — بتتحفظ في صف المستخدم نفسه
+   فالنسخة المحلية ونسخة السيرفر الاتنين بيقبلوا الجديدة على طول. */
+ACT.gamaSetPass = function(){
+  if (typeof isDevUser === 'function' && !isDevUser()) return toast('الصفحة دي لحساب المطور بس', 'bad');
+  var p1 = (document.getElementById('gama-p1') || {}).value || '';
+  var p2 = (document.getElementById('gama-p2') || {}).value || '';
+  if (p1.length < 4) return toast('كلمة السر قصيرة — 4 حروف/أرقام على الأقل', 'bad');
+  if (p1 !== p2) return toast('التأكيد مش مطابق لكلمة السر', 'bad');
+  var row = (T('signup') || []).filter(function(x){ return String(x.user_name || '').toLowerCase() === 'gama'; })[0];
+  if (!row) return toast('حساب gama مش موجود في النسخة دي', 'bad');
+  pwMake(p1).then(function(h){
+    row.user_password = h;
+    row.fail_count = '0'; row.lock_until = '0';
+    save(); render();
+    toast('اتحفظت كلمة سر gama — هتشتغل على أجهزة السيرفر كمان', 'ok');
+  });
 };
 
 ;
@@ -11110,17 +11149,43 @@ ACT.awgSlider = function(d, el){
 /* ---------- الحركة اليومية + تقفيلة اليوم ---------- */
 var _dayCache = {};
 var _dayIdx = { ver: -1, days: {} };
+/* ربح المرتجع: من سطر البيع الأصلي (نفس الفاتورة + نفس الصنف) بنسبة الكمية؛
+   ولو السطر مش موجود نستخدم تكلفة الصنف الحالية؛ ولو الصنف نفسه مش موجود = صفر. */
+function returnProfitOf(r){
+  var qty = n(r.count), amt = n(r.total);
+  if (!(qty > 0)) return 0;
+  var inv = String(r.invoice || ''), nm = String(r.item || '').trim();
+  var lines = T('daily_sales') || [];
+  for (var i = 0; i < lines.length; i++){
+    var l = lines[i];
+    if (String(l.invoice) !== inv) continue;
+    if (String(l.item_name || '').trim() !== nm) continue;
+    var lc = n(l.count), lt = n(l.total);
+    /* بنسبة المبلغ أولًا (المرتجع ممكن يكون جزئي في نفس القطعة)، وبعدها بنسبة الكمية */
+    if (lt > 0) return round2(n(l.profit) * (amt / lt));
+    if (lc > 0) return round2(n(l.profit) / lc * qty);
+  }
+  var it = (T('item') || []).filter(function(x){ return String(x.name || '').trim() === nm; })[0];
+  if (it) return round2(amt - n(it.itemCost) * qty);
+  return 0;
+}
 function dayIndex(){
   var ver = window.__DATA_VER || 0;
   if (_dayIdx.ver === ver) return _dayIdx.days;
   var days = {};
   function bucket(d){
-    if (!days[d]) days[d] = { heads: {}, lines: [], returns: 0, expenses: 0, collected: 0, debt: 0, debtRows: 0, cancelled: 0 };
+    if (!days[d]) days[d] = { heads: {}, lines: [], returns: 0, retProfit: 0, expenses: 0, collected: 0, debt: 0, debtRows: 0, cancelled: 0 };
     return days[d];
   }
   T('invs').forEach(function(r){ var d = normDay(r.invoice_date); if (!d) return; bucket(d).heads[String(r.invoice)] = r; });
   T('daily_sales').forEach(function(r){ var d = normDay(r.date); if (!d) return; bucket(d).lines.push(r); });
-  T('back_sales').forEach(function(r){ var d = normDay(r.back_date); if (!d) return; bucket(d).returns += n(r.total); });
+  T('back_sales').forEach(function(r){
+    var d = normDay(r.back_date); if (!d) return;
+    var b = bucket(d);
+    b.returns = round2(b.returns + n(r.total));
+    /* 2.1.72: ربح المرتجع — بناخده من سطر البيع الأصلي بنسبة الكمية المرتجعة */
+    b.retProfit = round2((b.retProfit || 0) + returnProfitOf(r));
+  });
   /* مصروفات حقيقية بس — البرنامج القديم سجّل مرتجعات بيع جوه المصروفات */
   T('expense').forEach(function(r){
     var d = normDay(r.date); if (!d) return;
@@ -11146,7 +11211,7 @@ function dayStats(day){
   day = normDay(day) || nowISO();
   var ck = day + '#' + (window.__DATA_VER || 0);
   if (_dayCache[ck]) return _dayCache[ck];
-  var idx = dayIndex()[day] || { heads: {}, lines: [], returns: 0, expenses: 0, collected: 0, debt: 0, debtRows: 0, cancelled: 0 };
+  var idx = dayIndex()[day] || { heads: {}, lines: [], returns: 0, retProfit: 0, expenses: 0, collected: 0, debt: 0, debtRows: 0, cancelled: 0 };
   var heads = idx.heads, lines = idx.lines, linesBy = {};
   lines.forEach(function(l){ var k = String(l.invoice); (linesBy[k] = linesBy[k] || []).push(l); });
   var keys = {};
@@ -11180,7 +11245,7 @@ function dayStats(day){
     total: round2(total), discount: round2(discount),
     cash: round2(cash), card: round2(card), credit: round2(credit),
     instapay: round2(instapay), vodafone: round2(vodafone), remain: round2(remain),
-    items: round2(items), returns: round2(returns), expenses: round2(expenses),
+    items: round2(items), returns: round2(returns), returnsProfit: round2(idx.retProfit || 0), expenses: round2(expenses),
     collected: round2(collected), cancelled: cancelled,
     net: round2(total - returns - expenses)
   };
@@ -12007,7 +12072,7 @@ ACT.stockTransfer = function(d){
         '</select>' +
         (others.length ? '' : '<div class="tsub">مفيش مخزن تاني — ضيف مخزن الأول من «إضافة مخزن»</div>') + '</div>' +
       '<div class="field"><label>الكمية</label><input class="inp" id="tr-qty" inputmode="decimal" value="' + esc(String(n(it.count))) + '"></div>' +
-      '<div class="note info">لو الكمية أقل من المتاح: المصدر بينقص والصنف بيتفتح له سطر بكود جديد في المخزن التاني بنفس الاسم والسعر (البيانات الأصلية مالهاش كمية لكل مخزن).</div>',
+      '<div class="note info">لو الكمية أقل من المتاح: المصدر بينقص والصنف بيتنقل للمخزن التاني بنفس الكود والاسم والسعر (البيانات الأصلية مالهاش كمية لكل مخزن).</div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
       '<button class="btn primary" data-act="stockTransferOk" data-id="' + esc(it.id) + '">نقل</button>'
   });
@@ -12915,14 +12980,29 @@ SCREENS.traders = function(){
   h += '</div></div>';
   return h;
 };
+/* 2.1.72: حركة التوريد ومرتجع الشراء للتاجر — بنحسب منها الرصيد الافتتاحي الحقيقي.
+   total في b2b_accounts = الرصيد الافتتاحي + التوريد − مرتجع الشراء، فبنرجع للأصل بالطرح. */
+function traderMoves(name){
+  var nm = customerNorm(name), buy = 0, back = 0;
+  (T('items_purchases') || []).forEach(function(r){ if (nm && customerNorm(r.supplier || '') === nm) buy += n(r.total); });
+  (T('back_recipt') || []).forEach(function(r){ if (nm && customerNorm(r.supplier || '') === nm) back += n(r.total); });
+  return { buy: round2(buy), back: round2(back) };
+}
+function traderOpening(row){
+  if (!row) return 0;
+  var m = traderMoves(row.name);
+  return round2(n(row.total) - m.buy + m.back);
+}
 /* إضافة/تعديل مورد أو تاجر — على جدول b2b_accounts الأصلي */
 function traderForm(r){
   var v = r || { name: '', phone: '', total: '', paid: '0' };
+  var opening = r ? traderOpening(r) : '';
   openModal({
     title: r ? 'تعديل ' + esc(v.name) : 'إضافة مورد / تاجر',
     body: '<div class="field"><label>الاسم</label><input class="inp" id="tr-name" data-autofocus value="' + esc(v.name) + '"></div>' +
       '<div class="grid2"><div class="field"><label>التليفون</label><input class="inp" id="tr-phone" dir="ltr" inputmode="tel" value="' + esc(v.phone || '') + '"></div>' +
-      '<div class="field"><label>رصيد افتتاحي (عليه)</label><input class="inp" id="tr-total" inputmode="decimal" value="' + esc(r ? v.total : '') + '"' + (r ? ' readonly' : '') + '></div></div>',
+      '<div class="field"><label>رصيد افتتاحي (عليه)</label><input class="inp" id="tr-total" inputmode="decimal" value="' + esc(opening) + '"></div></div>' +
+      (r ? '<div class="hint" style="margin-top:6px">الرصيد الافتتاحي لوحده — التوريد والمرتجعات بتتحسب لوحدها في كشف الحساب.</div>' : ''),
     actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="traderSave" data-id="' + esc(r ? r.id : '') + '">حفظ</button>'
   });
 }
@@ -12943,7 +13023,11 @@ ACT.traderSave = function(d){
   if (d && d.id){
     var r = T('b2b_accounts').filter(function(x){ return String(x.id) === String(d.id); })[0];
     if (!r) return;
+    var openingNew = round2(n(document.getElementById('tr-total').value));
+    var mv = traderMoves(r.name);
     txSet(r, 'name', name); txSet(r, 'phone', phone);
+    /* الرصيد الكلي = الافتتاحي الجديد + التوريد − مرتجع الشراء (نفس معادلة traderOpening) */
+    txSet(r, 'total', s(round2(openingNew + mv.buy - mv.back)));
     txSet(r, 'remain', s(round2(n(r.total) - n(r.paid))));
     auditAdd('تعديل مورد', 'b2b', name, '', phone, '');
   } else {
