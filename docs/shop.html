@@ -940,6 +940,10 @@ body.ret-sel main#main{padding-bottom:calc(var(--dev-h, 34px) + var(--ret-bar-h,
 .lp-wrap .field{margin-bottom:8px}
 @media(max-width:520px){ .lp-side{flex:1 1 100%} }
 
+/* 2.1.62: نص «مفيش طابعة متاحة» أوضح */
+.nopr{color:#b45309 !important;font-weight:700;font-size:12px}
+.posbar .nopr,.awg-acts .nopr{font-size:12.5px}
+
 /* شاشة البيع — تقسيمة كاشير حقيقية: أصناف بأزرار كبيرة + فاتورة + إجمالي ودفع.
    الصفحة نفسها ما بتسكرولش: السكرول جوه قايمة الأصناف وسطور الفاتورة بس. */
 /* شاشة البيع بتاخد ارتفاع الشاشة كلها من غير سكرول للصفحة */
@@ -1092,7 +1096,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.61';
+var VERSION = '2.1.62';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -6102,6 +6106,8 @@ ACT.purInvoiceNew = function(){
       '<div class="field"><label>الصنف</label><select class="inp" id="pi-item">' + opts + '</select></div>' +
       '<div class="grid2"><div class="field"><label>الكمية</label><input class="inp" id="pi-qty" inputmode="decimal" value="1"></div>' +
       '<div class="field"><label>سعر الشراء</label><input class="inp" id="pi-price" inputmode="decimal"></div></div>' +
+      '<div class="grid2"><div class="field"><label>المدفوع الآن (اختياري)</label><input class="inp" id="pi-paid" inputmode="decimal" value="' + esc(S.ui.purPaid || '0') + '" data-act="purPaidTyped"></div>' +
+      '<div class="field" style="display:flex;align-items:flex-end"><span class="tsub">الافتراضي آجل كامل — اكتب المبلغ لو دفعته كاش</span></div></div>' +
       '<button class="btn" data-act="purLineAdd">إضافة سطر للفاتورة</button>' +
       '<div style="margin-top:6px">' + linesHtml + '</div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button><button class="btn primary" data-act="purInvoiceSave">حفظ الفاتورة</button>'
@@ -6111,8 +6117,12 @@ ACT.purInvoiceNew = function(){
 ACT.purSupTyped = function(d, el){ S.ui.purSup = String(el.value || ''); };
 ACT.purSupTypedInput = function(d, el){ S.ui.purSup = String(el.value || ''); };
 ACT.purDateTyped = function(d, el){ S.ui.purDate = String(el.value || ''); };
+ACT.purPaidTyped = function(d, el){ S.ui.purPaid = String(el.value || ''); };
+ACT.purPaidTypedInput = function(d, el){ S.ui.purPaid = String(el.value || ''); };
 ACT.purDateTypedInput = function(d, el){ S.ui.purDate = String(el.value || ''); };
 ACT.purLineAdd = function(){
+  var paidEl = document.getElementById('pi-paid');
+  if (paidEl) S.ui.purPaid = String(paidEl.value || '');
   var supEl = document.getElementById('pi-sup');
   if (supEl) S.ui.purSup = String(supEl.value || '');
   var dEl = document.getElementById('pi-date');
@@ -6145,10 +6155,21 @@ ACT.purInvoiceSave = function(){
     });
     /* رصيد المورد بيزيد بقيمة الفاتورة (زي ما مرتجع الشراء بيخصم) */
     supplierAddBalance(sup, round2(tot));
+    /* 2.1.62: المدفوع بيتخصم من الرصيد وبيتسجل كدفعة في كشف الحساب */
+    var paidNow = Math.min(Math.max(0, n(S.ui.purPaid || 0)), round2(tot));
+    if (paidNow > 0){
+      var acc = (T('b2b_accounts') || []).filter(function(x){ return customerNorm(x.name) === customerNorm(sup); })[0];
+      if (acc){
+        txSet(acc, 'paid', s(round2(n(acc.paid) + paidNow)));
+        txSet(acc, 'remain', s(round2(n(acc.total) - n(acc.paid))));
+        txPush('b2b_payments', row('b2b_payments', { id: uid('b2b_payments'), name: sup, phone: acc.phone || '',
+          paid: s(paidNow), description: 'مدفوع مع فاتورة توريد', pay_date: date }));
+      }
+    }
     auditAdd('فاتورة توريد', 'purchase', sup, '', fmt(round2(tot)) + ' · ' + lines.length + ' سطر', '');
     return true;
   }, 'supplierPayment');
-  S.ui.purLines = []; S.ui.purSup = ''; S.ui.purDate = '';
+  S.ui.purLines = []; S.ui.purSup = ''; S.ui.purDate = ''; S.ui.purPaid = '0';
   closeModal(); render(); toast('تم حفظ فاتورة التوريد — ' + fmt(round2(tot)), 'ok');
 };
 ACT.purNew = function(){
@@ -6291,7 +6312,7 @@ ACT.expPrint = function(){
     '<table><thead><tr><th>التاريخ</th><th>البيان</th><th>النوع</th><th>طريقة الدفع</th><th>المستخدم</th><th>المبلغ</th></tr></thead><tbody>';
   rows.forEach(function(r){
     body += '<tr><td>' + fmtDate(r.date) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.status || '') + '</td><td>' +
-      esc(PAY_LABEL[r.pay_method] || r.pay_method || '—') + '</td><td>' + esc(r.user || '—') + '</td><td>' + fmt(r.price) + '</td></tr>';
+      esc(PAY_LABEL[r.pay_method] || r.pay_method || 'غير محدد') + '</td><td>' + esc(r.user || 'غير محدد') + '</td><td>' + fmt(r.price) + '</td></tr>';
   });
   body += '</tbody><tfoot><tr><td colspan="5">الإجمالي</td><td>' + fmt(sumBy(rows, 'price')) + '</td></tr></tfoot></table></div>';
   printA4(body);
@@ -7241,6 +7262,12 @@ function ensureDefaultAdmin(){
     rec.last_name = rec.last_name || '';
     rec.active = '1';
     rec.fail_count = '0'; rec.lock_until = '0';
+    /* 2.1.62: علامة إن كلمة السر لسه الافتراضية (mm) عشان ننبّه المستخدم */
+    try {
+      var ad = T('app_data');
+      if (!ad.length) ad.push(row('app_data', { id: '1' }));
+      if (String(ad[0].gama_default_pw === undefined ? '1' : ad[0].gama_default_pw) !== '0') ad[0].gama_default_pw = '1';
+    } catch(e){}
     pwMake('mm').then(function(h){
       rec.user_password = h; save();
       /* بعد ما كلمة السر الافتراضية تتجهز، الشاشة تبقى شاشة دخول عادية (مش إعداد أول مرة) */
@@ -7283,7 +7310,12 @@ ACT.userPassSave = function(d){
   var u = T('signup').filter(function(x){ return String(x.id) === String(d.id); })[0];
   var p = document.getElementById('np-pass').value.trim();
   if (!u || !p) return toast('اكتب كلمة السر', 'bad');
-  pwMake(p).then(function(h){ u.user_password = h; save(); closeModal(); toast('تم تغيير كلمة السر', 'ok'); });
+  pwMake(p).then(function(h){
+    u.user_password = h;
+    /* كلمة سر gama اتغيرت → التنبيه يختفي */
+    try { if (String(u.user_name || '').trim().toLowerCase() === 'gama'){ var ad = T('app_data')[0]; if (ad) ad.gama_default_pw = '0'; } } catch(e){}
+    save(); closeModal(); toast('تم تغيير كلمة السر', 'ok');
+  });
 };
 /* ACT.userDel في admin.js — بتمسح من signup وpermissions مع بعض */
 ACT.userPerms = function(d){
@@ -7998,6 +8030,14 @@ function boot(){
       fsRestoreHandle().then(function(){ if (S.route === 'settings') render(); });
       ensureDefaultAdmin();
       if (S.loginRequired && !S.user){ renderLogin(); return; }
+      /* 2.1.62: تنبيه إن كلمة سر gama لسه افتراضية */
+      try {
+        var __ad = (T('app_data') || [])[0] || {};
+        if (String(__ad.gama_default_pw === undefined ? '' : __ad.gama_default_pw) === '1' && !S.ui.gamaHintShown){
+          S.ui.gamaHintShown = 1;
+          setTimeout(function(){ toast('كلمة سر المدير لسه الافتراضية gama / mm — غيّرها من مسؤول النظام ← المستخدمين', 'warn'); }, 1500);
+        }
+      } catch(e){}
       if (!S.user) autoLoginAdmin();
       render();
       var __selfChanged = false;
@@ -11280,6 +11320,9 @@ ACT.dayPrint = function(size){
 };
 
 /* ---------- مسحوب النظام ---------- */
+function gamaDefaultPw(){
+  try { var ad = (T('app_data') || [])[0] || {}; return String(ad.gama_default_pw === undefined ? '' : ad.gama_default_pw) === '1'; } catch(e){ return false; }
+}
 SCREENS.withdrawn = function(){
   var rows = (T('withdrawn') || []).slice().reverse();
   var info = shopInfo();
@@ -11293,6 +11336,12 @@ SCREENS.withdrawn = function(){
               : '<span class="ov-warn">لا توجد نسخة احتياطية بعد</span>');
   var shopName = cleanShopName(info.name) || 'لم يُكتب اسم المحل بعد';
   var h = pageHead(ROUTES.withdrawn.title, 'نظرة عامة على إدارة البرنامج — المستخدمون · النسخ الاحتياطي · بيانات المحل · سجل المحذوفات');
+  if (gamaDefaultPw()){
+    h += '<div class="note warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+      '<b>كلمة سر المدير لسه الافتراضية (gama / mm)</b>' +
+      '<span style="opacity:.85">أي حد يعرفها يقدر يدخل البرنامج — غيّرها دلوقتي.</span>' +
+      '<button class="btn primary sm" data-act="go" data-route="users">تغيير كلمة السر</button></div>';
+  }
   h += '<div class="ov-grid">' +
     '<div class="ov-card"><div class="ov-h">' + icon('users', 18) + '<b>المستخدمون والصلاحيات</b></div>' +
       '<div class="ov-big">' + users.length + '</div>' +
@@ -11741,7 +11790,7 @@ ACT.stockTransfer = function(d){
         '</select>' +
         (others.length ? '' : '<div class="tsub">مفيش مخزن تاني — ضيف مخزن الأول من «إضافة مخزن»</div>') + '</div>' +
       '<div class="field"><label>الكمية</label><input class="inp" id="tr-qty" inputmode="decimal" value="' + esc(String(n(it.count))) + '"></div>' +
-      '<div class="note info">الصنف في الداتا الأصلية ليه مخزن واحد وكمية واحدة — النقل بيحوّل الصنف كله للمخزن الجديد. الكمية الجزئية محتاجة تقسيم كمية لكل مخزن، وده مش في الداتا الأصلية.</div>',
+      '<div class="note info">لو الكمية أقل من المتاح: المصدر بينقص والصنف بيتفتح له سطر بكود جديد في المخزن التاني بنفس الاسم والسعر (البيانات الأصلية مالهاش كمية لكل مخزن).</div>',
     actions: '<button class="btn" data-act="modalClose">إلغاء</button>' +
       '<button class="btn primary" data-act="stockTransferOk" data-id="' + esc(it.id) + '">نقل</button>'
   });
@@ -11754,17 +11803,29 @@ ACT.stockTransferOk = function(d){
   if (!to) return toast('مفيش مخزن تاني متاح — ضيف مخزن الأول', 'bad');
   if (!qty || qty <= 0) return toast('اكتب كمية صحيحة', 'bad');
   if (qty > n(it.count)) return toast('المتاح من الصنف ' + fmt(it.count) + ' بس', 'bad');
-  if (Math.abs(qty - n(it.count)) > 0.001)
-    return toast('الصنف بيتنقل كله: الكمية ' + fmt(it.count) + ' — التقسيم مش في الداتا الأصلية', 'warn');
   var from = String(it.stock || 'المعرض');
+  var partial = Math.abs(qty - n(it.count)) > 0.001;
+  var cloneCode = '';
   var ok = opWrite('نقل مخزون', function(){
-    txSet(it, 'stock', to);
-    auditAdd('نقل مخزون', 'stock', it.id, from, to, 'الكمية: ' + String(n(qty)));
+    if (!partial){
+      txSet(it, 'stock', to);
+      auditAdd('نقل مخزون', 'stock', it.id, from, to, 'الكمية: ' + String(n(qty)));
+      return 1;
+    }
+    /* 2.1.62: نقل جزئي — سطر للصنف في المخزن الجديد بالكمية المنقولة، والمصدر بينقص */
+    cloneCode = (typeof nextFreeCode === 'function') ? nextFreeCode() : String(Date.now());
+    T('item').push(row('item', { id: uid('item'), name: it.name, code: cloneCode,
+      count: s(round2(n(qty))), itemCost: it.itemCost, itemSellPrice: it.itemSellPrice,
+      stock: to, alert: it.alert, unit: it.unit, expire: it.expire }));
+    txSet(it, 'count', s(round2(n(it.count) - n(qty))));
+    auditAdd('نقل مخزون جزئي', 'stock', it.code, from + ' → ' + to, 'الكمية: ' + String(n(qty)) + ' · كود بالمخزن الجديد: ' + cloneCode, '');
     return 1;
   }, 'stock');
   if (!ok) return;
   closeModal(); render();
-  toast('تم نقل ' + fmt(qty) + ' من ' + from + ' إلى ' + to, 'ok');
+  toast(partial
+    ? 'تم نقل ' + fmt(qty) + ' من ' + from + ' إلى ' + to + ' — اتفتح سطر جديد للصنف بكود ' + cloneCode + ' في ' + to
+    : 'تم نقل ' + fmt(qty) + ' من ' + from + ' إلى ' + to, 'ok');
 };
 
 /* ---------- التنبيهات ---------- */
