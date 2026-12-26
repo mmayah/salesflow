@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.299';
+const APP_VER='0.36.300';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -362,7 +362,7 @@ window.addEventListener('keydown',e=>{
  const saving=(typeof window.nhSaving==='function')&&window.nhSaving();
  if(window.Swal)Swal.fire({title:'تحديث الصفحة؟',icon:'warning',showCancelButton:true,
   confirmButtonText:'حدّث الصفحة',cancelButtonText:'أكمل شغلي',
-  html:'<div dir=rtl>'+(saving?'هناك حفظ جارٍ على السيرفر — لو حدّثت الآن ممكن الشغل هذا يتوه.':'هناك تعديلات في الشاشة لم تُحفظ بعد اتحفظتش — لو حدّثت هتضيع.')+'</div>'})
+  html:'<div dir=rtl>'+(saving?'هناك حفظ جارٍ على السيرفر — لو حدّثت الآن ممكن الشغل هذا يتوه.':'هناك تعديلات في الشاشة لم تُحفظ بعد — لو حدّثت الصفحة ستضيع.')+'</div>'})
   .then(r=>{if(r.isConfirmed){NH_LEAVE=true;location.reload()}});
 },true);
 /* 0.36.31: الذرّية — أي حفظ بيدخّل قيد مرفوض يُرفض كله، فلا توجد حركة تُسجَّل */
@@ -868,7 +868,7 @@ const PRINT={
 };
 
 /* ============================================================
-   الأساس ٢: سجل التدقيق — كل عملية كتابة تتسجل
+   الأساس ٢: سجل التدقيق — كل عملية كتابة تُسجَّل
    ============================================================ */
 const AUD_PEND=[];
 /* 0.36.18: مركز النشاط — كل سطر فيه المستخدم والجهاز والقسم وبالثانية */
@@ -3090,7 +3090,7 @@ function VOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
   +'<label>ملاحظات على النتيجة<textarea id=ordresnote rows=2>'+esc(o.resultNote||'')+'</textarea></label>'
   +'<div class=fbtns><button class="add sm" onclick="orderResultSave('+o.id+')">💾 حفظ النتائج</button></div></div>';
  else if(can&&!_ordPerf)h+='<div class=sec><h3>✍ نتائج الفحوصات</h3>'
-  +'<p class=hint style="color:#B45309"><b>الطلب لم يُنفَّذ بعد</b> — سجّل «'+(_ordRad?'تم التصوير':'تم سحب العينة')+'» الأول، وبعدها تتفتح خانات النتيجة.</p></div>';
+  +'<p class=hint style="color:#B45309"><b>الطلب لم يُنفَّذ بعد</b> — سجّل «'+(_ordRad?'تم التصوير':'تم سحب العينة')+'» الأول، وبعدها تُفتح خانات النتيجة.</p></div>';
  h+=((tot&&canSeeMoney())?'<p class=hint>الإجمالي: <b>'+num(tot)+' ج</b></p>':'')
  +(o.notes?'<p class=hint>ملاحظات: '+esc(o.notes)+'</p>':'')
  +(o.doneAt?'<p class=hint>تم التنفيذ '+esc(o.doneAt)+' — '+esc(o.doneBy||'')+'</p>':'')
@@ -4104,7 +4104,7 @@ window.bkSetup=async()=>{
  await bkSetPass(p1);
  const w=await bkPwWrap(key,p1);localStorage.setItem(BKW,JSON.stringify(w));
  render();
- return warn('كود الاسترجاع الخاص بك (اكتبه على ورق واحفظه بره الجهاز):\n\n'+bkFmt(code)+'\n\nالكود هذا بديل كلمة السر في فتح أي نسخة احتياطية على أي جهاز. لو الجهاز باظ والكود ضاع، النسخ ما تتفتحش.','كود الاسترجاع')};
+ return warn('كود الاسترجاع الخاص بك (اكتبه على ورق واحفظه بره الجهاز):\n\n'+bkFmt(code)+'\n\nالكود هذا بديل كلمة السر في فتح أي نسخة احتياطية على أي جهاز. لو تلف الجهاز وضاع الكود، فلا تُفتح النسخ.','كود الاسترجاع')};
 window.bkShowCode=async()=>{
  if(!bkSetUp())return warn('لا يوجد إعداد للنسخة المشفّرة بعد.','النسخة المشفّرة');
  const pw=await promptPass('كلمة سر البرنامج');
@@ -4282,7 +4282,7 @@ function VBkup(){const at=bkLast();
  +'<button class="add" onclick="backupNow()">⬇ نزّل نسخة</button>'
  +'<label class="add grey" style="cursor:pointer;display:inline-block">⬆ رجّع من نسخة<input type=file accept=".nhbak,.json,application/json,application/octet-stream" onchange="backupRestore(event)" style="display:none"></label></div>'
  +'<div class="fbtns" style="margin-top:6px">'+(up?'<button class="add sm grey" onclick="bkShowCode()">اعرض كود الاسترجاع</button><button class="add sm grey" onclick="bkChangePass()">غيّر كلمة السر</button>':'')+'</div>'
- +'<p class=hint>«رجّع من نسخة» بيبدّل كل البيانات الحالية — خذ نسخة أولًا إن لم تكن متأكدًا. لو الكود أو الكلمة ضاعوا، النسخة المشفّرة ما تتفتحش، وده مقصود.</p>'
+ +'<p class=hint>«رجّع من نسخة» بيبدّل كل البيانات الحالية — خذ نسخة أولًا إن لم تكن متأكدًا. لو الكود أو الكلمة ضاعا، فلا تُفتح النسخة المشفّرة، وهذا مقصود.</p>'
  +'<p class=hint>التشفير بيحمي الملف نفسه (الفلاشة أو الإيميل) — لا يحمي الجهاز من الذي قاعد عليه.</p>'
  +((typeof isAdmin==='function'&&isAdmin())?'<p class=hint><b>للدقة:</b> «قاعدة البيانات» التي تعمل على جهاز السيرفر (ملف على جهاز الخادم) غير مشفّرة — حمايتها إن الجهاز نفسه مقفول ومحدش بيقعد عليه. الذي يُشفَّر هو «ملف النسخة الاحتياطية» الذي تُصدره على فلاشة أو إيميل.</p>':'<p class=hint><b>للدقة:</b> قاعدة البيانات الذي تعمل على جهاز الخادم غير مشفّرة — حمايتها إن الجهاز نفسه مقفول. الذي يُشفَّر هو «ملف النسخة الاحتياطية».</p>')}
 /* 0.201: بدل رسالة «النسخة على فلاشة» — قصة الحماية الحقيقية: نسخ تلقائي على السيرفر + سجل تعديلات + صلاحيات */
@@ -5162,7 +5162,7 @@ function VPaySup(id){const s=store(),x=supObj(s,id);
     +'<td>'+num(poPaidAmt(s,p.id))+'</td><td><b>'+num(poRemain(s,p))+'</b></td>'
     +'<td><input name="al_'+p.id+'" type=number min=0 step=0.01 placeholder="0" style="max-width:110px"></td></tr>').join('')+'</table>'
    +'<p class=hint>اترك الخانات فارغة إذا كانت الدفعة على الحساب. أي جزء غير موزّع يُسجل «دفعة مقدمة للموردين».</p></div>';
- }else h+='<p class=hint>لا يوجد أوامر شراء مستلمة ومفتوحة للمورد — الدفعة هتتسجل على الحساب.</p>';
+ }else h+='<p class=hint>لا يوجد أوامر شراء مستلمة ومفتوحة للمورد — الدفعة ستُسجَّل على الحساب.</p>';
  h+='<div class=fbtns"><button class=add>💾 سجّل السداد واطبع السند</button> <button type=button class="add sm grey" onclick="go(\'sup-'+x.id+'\')">رجوع</button></div></form></div>';
  return h}
 window.supPaySave=async(e,id)=>{e.preventDefault();
@@ -5185,7 +5185,7 @@ window.supPaySave=async(e,id)=>{e.preventDefault();
  if(_bad.length)return warn('ممنوع السداد: فاتورة الشراء '+_bad.map(x=>x.no+' ('+x.txt+')').join('، ')+' بها فرق مع أمر الشراء/الاستلام.<br>لازم اعتماد الفرق من المدير أو مدير الحسابات بسبب مكتوب، من شاشة الفاتورة.','المطابقة الثلاثية');
  const b=supBal(s,id),rest=r2(amt-sum),dueNow=r2(Math.max(0,b.due));
  if(rest>dueNow+0.01){
-  if(!(await ask('الباقي للمورد '+num(dueNow)+' ج، والجزء غير الموزّع '+num(rest)+' ج. الزيادة هتتسجل «دفعة مقدمة للموردين» (أصل في الميزانية).','المبلغ أكبر من الباقي','سجّل الزيادة دفعة مقدمة')))return}
+  if(!(await ask('الباقي للمورد '+num(dueNow)+' ج، والجزء غير الموزّع '+num(rest)+' ج. الزيادة ستُسجَّل «دفعة مقدمة للموردين» (أصل في الميزانية).','المبلغ أكبر من الباقي','سجّل الزيادة دفعة مقدمة')))return}
  const ac=expAutoCat(s,'supplierPay'),expId=nid(s,'expenses');
  const adv=r2(Math.max(0,amt-dueNow));
  const exp={id:expId,date:_dg.date,at:NOWT(),t:'سداد لمورد — '+x.name,amt:amt,src:'supplierPay',ref:id,
@@ -5579,7 +5579,7 @@ function VRepSup(s){
    +'<td'+(b.due>0?' class=over':'')+'><b>'+num(b.due)+'</b>'+(b.adv>0?'<div class=hint style="color:#0a7">دفعة مقدمة '+num(b.adv)+' ج</div>':'')+'</td>'
    +'<td>'+(b.due>0&&canAct('expense')?'<button class="add sm" onclick="supPayAsk('+x.id+')">سداد</button>':'')+'</td></tr>'}).join('')
   +'</table>';
- h+='<p class=hint>الباقي = قيمة أوامر الشراء المستلمة ناقص ما سُدِّد للمورد من هنا. السداد يُسجل مصروف في سجل حركة الخزينة وبسند صرف مطبوع. ممنوع تدفع أكثر من الباقي: أي زيادة تتسجل «دفعة مقدمة للموردين» (أصل) لا تُحتسب سدادًا.</p></div>';
+ h+='<p class=hint>الباقي = قيمة أوامر الشراء المستلمة ناقص ما سُدِّد للمورد من هنا. السداد يُسجل مصروف في سجل حركة الخزينة وبسند صرف مطبوع. ممنوع تدفع أكثر من الباقي: أي زيادة تُسجَّل «دفعة مقدمة للموردين» (أصل) لا تُحتسب سدادًا.</p></div>';
  h+=VRepSupAge(s);
  return h}
 window.supPayAsk=id=>{const s=store(),x=supObj(s,id);if(!x)return;
@@ -7434,7 +7434,7 @@ function ctDraftFrom(s){const c=ctTermsCfg(s);
   base:+c.ver||1,id:c.id||0,no:ctTermsNextNo(s)}}
 function ctPrevHTML(s,d){
  const c=(s.cfg||{}),cl=(d.clauses||[]).map(x=>String(x).trim()).filter(Boolean);
- return '<div class=tm-draft>مسودة — لم اتحفظتش · هتتحفظ كإصدار رقم '+esc(String(d.no||'—'))+'</div>'
+ return '<div class=tm-draft>مسودة — لم تُحفظ بعد · ستُحفظ كإصدار رقم '+esc(String(d.no||'—'))+'</div>'
   +'<div class=tm-doc><div class=tm-dh><b>'+esc(c.name||'مستشفى النحاس التخصصي')+'</b>'
   +'<div class=tm-dt>'+esc(d.title||CT_TERMS_TITLE)+'</div>'
   +'<small>إصدار رقم '+esc(String(d.no||'—'))+' · سريان من <span dir=ltr>'+esc(fdate(d.date))+'</span></small></div>'
@@ -8236,7 +8236,7 @@ function VQuality(){const s=store(),list=qList(s),off=qOfficers(s);
    +'<td>'+esc(String(x.issue||x.desc||'').slice(0,60))+'</td><td>'+esc(x.ownerName||'—')+'</td>'
    +'<td class="'+st.cls+'"><b>'+esc(st.t)+'</b></td>'
    +'<td><button class="add sm" onclick="go(\'q-'+x.id+'\')">فتح</button></td></tr>'}).join('')+'</table>'
-  :emptyBox('🛡','لا يوجد ملاحظات جودة مسجلة','أول ما تتسجل ملاحظة هتظهر هنا مع حالتها والمسؤول عنها.');
+  :emptyBox('🛡','لا يوجد ملاحظات جودة مسجلة','عند تسجيل أول ملاحظة ستظهر هنا مع حالتها والمسؤول عنها.');
  h+='</div>';
  /* تقرير */
  const closed=list.filter(x=>x.status==='closed'&&x.closedAt);
@@ -9837,6 +9837,7 @@ const SC_ROUTES=(function(){const base=PAGE_DEF.map(x=>x[0]);
 const SC_PAT=[/*sc-ok*/
  {n:'فعل بمقدمة عامية',re:/*sc-ok*//(^|[\s"«(])(بت|بي|ب|هت|هي|هو)(شوف|فتح|قفل|رجع|عمل|اخد|خد|قول|كلم|سجل|دخل|خرج|شغل|حسب|ظبط|عرف|قدر|حب|سيب|مسك|كتب|قري|طلع|نزل)(?![\u0621-\u064A])/},
  {n:'نهي عامي',re:/*sc-ok*//(مت|ما)(سيب|نسى|نساش|حط|عمل|قول|خاف|تأخر|تأخ|تقلق)ش/},
+ {n:'جملة بصيغة عامية',re:/*sc-ok*/ /(^|[^\u0621-\u064A\u064B-\u0652\u0670])(تتفتح|هتتحفظ|اتحفظتش|اتسجلتش|هتضيع|هيتحفظ|تتحفظ|تتسجل|بتتفتح|هتتفتح|مش|لسه)(?![\u0621-\u064A\u064B-\u0652\u0670])/},
  {n:'أمر عامي',re:/*sc-ok*//(^|[\s"«(])(ارجع|اقفل|سيب|شوف|بص|تعالى|خد|خلي|دوس|استنى|يلا)(?=[\s"»).،:!]|$)/}];
 const SC_AMMIYA=[/*sc-ok*/ 'فيه','فيها','فيهم','ليك','كده','كدا','برضو','مافيش','بقه','لسة','دلوقت','النهارده','إمبارح','بكره','عايزة','بتوع','حاجه','خلى','استنّى','يلّا','شويّة','علشان','إزاي','اللى','دي','دول','خلص','معلش','طيب','أيوه','أهو','كفاية','هات','ورّيني','بتقولي','بتقول','هقولك','خد','خدي','روح','تعالى','بتاعك','بتاعتك','بدّل','عايز','عاوز','مش','لسه','دلوقتي','النهاردة','كده','كمان','بقى','مفيش','عشان','ليه','فين','كام','ازاي','برضه','خلاص','حاجة','بتاع','بتاعة','دوس','خلي','أوي','قوي','شوية','بعدين','يلا','استنى','ده','دي','دول','اللي','هيعمل','هتبقى','هيبقى','بيحصل','بيعمل','بتعمل','بيظهر','بيتسجل','متحفظش','اتحفظ','اتلغى','اتعمل','اتشال','اتسجل','اتحسب','اتفتح','اتبعت','اتظبط','إمتى','مين','عشانك','بص','شوف'];
 const SC_FIN_ROLES=['admin','fin','cashier'];
@@ -9872,7 +9873,9 @@ function scChecks(rk){
  /* د) ألفاظ عامية */
  {const bad=[];/* 0.36.294: الحدود تحسب التشكيل جزء من الكلمة — «مكرَّمين» كانت بتتقري «مين» */SC_AMMIYA.forEach(w=>{const re=new RegExp('(^|[^\\u0621-\\u064A\\u064B-\\u0652\\u0670])'+w+'([^\\u0621-\\u064A\\u064B-\\u0652\\u0670]|$)');if(re.test(flat))bad.push('لفظ: '+w)});
    /* 0.36.299: أنماط صيغ الأفعال العامية — القايمة لوحدها كانت بتفوّتها (بترى · ترى · تُفتح · ارجع · اقفل) */
-   SC_PAT.forEach(p2=>{const m2=flat.match(p2.re);if(m2&&m2[0])bad.push('صيغة: '+String(m2[0]).trim())});
+   SC_PAT.forEach(p2=>{const m2=flat.match(p2.re);if(m2&&m2[0]){const _i=flat.indexOf(m2[0]);
+     const _ctx=flat.slice(Math.max(0,_i-35),_i+String(m2[0]).length+35).trim();
+     bad.push('صيغة: '+String(m2[0]).trim()+' — «'+_ctx+'»')}});
   out.push({id:'ammiya',name:'لا ألفاظ عامية',ok:!bad.length,count:SC_AMMIYA.length,bad:bad.slice(0,5)});}
  /* هـ) حالات المواعيد */
  {const rows=[...document.querySelectorAll('tr[data-st]')].map(t=>String(t.getAttribute('data-st')));
@@ -16299,7 +16302,7 @@ function VLab(sec){const s=store();
   +(L.length?L.slice(0,listLim('lab')).map(o=>{const p=pat(s,o.patient);const _urg=o.prio==='urgent';
    /* 0.36.299: الصف نفسه بقى معلّم «عاجل» — الكارت كان بيعدّ العاجل والصفوف مش بتعرّفه */
    return '<tr data-rk="'+ordStgKey(o)+' all'+(!o.invoiced?' unbilled':'')+'"'+( _urg?' data-urgent="1"':'')+'><td>'+esc(o.no||o.id)+'</td>'
-   +'<td>'+(_urg?'<b class="tag over">عاجل</b>':'<span class=hint>عادي</span>')+'</td>'
+   +'<td>'+(_urg?'<b style="display:inline-block;background:#B42318;color:#fff;border-radius:999px;padding:1px 10px;font-size:.72rem">عاجل</b>':'<span class=hint>عادي</span>')+'</td>'
    +'<td>'+fdate(o.date)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td>'
    +'<td>'+ordKindTxt2(o.kind)+'</td><td><small>'+esc(ordItemsTxt(o))+'</small></td>'
    +'<td>'+esc(ordStTxt(o,(o.kind||'lab'))) +'</td><td><button class="add sm" onclick="go(\'order-'+o.id+'\')">فتح</button></td></tr>'}).join('')
@@ -16342,6 +16345,8 @@ function VLabOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
  if(st==='verified'&&canAct('labResult'))h+='<button class="add sm" onclick="go(\'labres-'+o.id+'\')">✍ تعديل النتيجة</button> ';
  if(['verified','delivered'].includes(st)&&canAct('labResult'))h+='<button class="add sm grey" onclick="labDeliver('+o.id+')">📤 تم التسليم</button> ';
  if(ordHasResult(o))h+='<button class="add sm grey" onclick="'+(isRad?'printRadReport':'printLabResult')+'('+o.id+')">'+ICO.printer+' طباعة التقرير</button> ';
+ /* 0.36.300: طباعة الطلب نفسه (بأولويته) — قبل كده مفيش زرار طباعة غير لتقرير النتيجة */
+ h+='<button class="add sm grey" onclick="printLabOrder('+o.id+')">'+ICO.printer+' طباعة الطلب</button> ';
  h+='<button class="add sm grey" onclick="go(\''+_sec+'\')">رجوع</button></div>';
  h+='</div>';
  return h}
@@ -16357,7 +16362,7 @@ function VLabResult(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
  if(!_performed)return '<div class=crumb><a href="#" onclick="go(\'lab-'+o.id+'\');return false">← الطلب</a></div>'
   +'<div class=panel><h3>'+(isRad?'🩻 تقرير أشعة':'🧪 نتيجة تحاليل')+' — طلب '+esc(o.no||o.id)+'</h3>'
   +'<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">الطلب لم يُنفَّذ بعد</b>'
-  +'<div class=hint>سجّل «'+(isRad?'تم التصوير':'تم سحب العينة')+'» الأول — بعدها تتفتح خانات النتيجة والحفظ.</div></div>'
+  +'<div class=hint>سجّل «'+(isRad?'تم التصوير':'تم سحب العينة')+'» الأول — بعدها تُفتح خانات النتيجة والحفظ.</div></div>'
   +'<div class=fbtns><button class="add grey" type=button onclick="go(\'lab-'+o.id+'\')">رجوع للطلب</button></div></div>';
  let rows='';
  (o.items||[]).forEach((i,n)=>{
@@ -16531,6 +16536,20 @@ function printLabResult(id){
    +(o.labNote?'<div class=inv-note>ملاحظات: '+esc(o.labNote)+'</div>':''),
   signs:['فني المعمل',(o.verifiedBy?'اعتماد: '+o.verifiedBy:'المسؤول')]});
  accPrint(html,'تقرير تحاليل')}
+/* 0.36.300: طباعة طلب المعمل/الأشعة كامل — الأولوية والبنود والحالة */
+function printLabOrder(id){
+ const s=store(),o=(s.orders||[]).find(x=>x.id===+id);if(!o)return;
+ const p=pat(s,o.patient)||{};
+ const _urg=o.prio==='urgent';
+ const _prio=_urg?'<b style="background:#B42318;color:#fff;border-radius:999px;padding:1px 10px">عاجل</b>':'عادي';
+ const rows=(o.items||[]).map((i,k)=>[String(k+1),esc(i.name||''),esc(i.done?'تم':'مطلوب')]);
+ const body='<div class=sec><b>الأولوية:</b> '+_prio+' &nbsp;·&nbsp; <b>الحالة:</b> '+esc(ordStatusTxt(o))+'</div>'
+  +PRINT.tbl([{t:'#'},{t:'الفحص'},{t:'التنفيذ'}],rows)
+  +(o.notes?'<div class=inv-note>ملاحظات: '+esc(o.notes)+'</div>':'');
+ const html=PRINT.doc({title:'طلب '+((o.kind||'lab')==='rad'?'أشعة':'تحاليل'),sub:s.cfg.name,
+  meta:['المريض: '+esc(p.name||'—'),'رقم الملف: '+esc(p.no||'—'),'التاريخ: '+fdate(o.date),'طلب رقم: '+esc(o.no||o.id),'القسم: '+esc(ordKindTxt2(o.kind))],
+  body:body,signs:['الطالب',(o.by||'الاستقبال')]});
+ accPrint(html,'طلب '+((o.kind||'lab')==='rad'?'أشعة':'تحاليل'))}
 function printRadReport(id){
  const s=store(),o=(s.orders||[]).find(x=>x.id===+id);if(!o)return;
  const p=pat(s,o.patient)||{};
