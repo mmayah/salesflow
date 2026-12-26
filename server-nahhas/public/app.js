@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.326';
+const APP_VER='0.36.327';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -4343,9 +4343,11 @@ function VTodayProtect(){const s=store();
   +'<div class=hint style="margin-top:6px">البيانات محفوظة على جهاز السيرفر، وتُنسخ تلقائيًا، وكل تعديل يُسجَّل باسم صاحبه.</div>'
   +'<div class="row" style="margin-top:8px"><span>آخر نسخة احتياطية</span><b>'+(at?fdate(localDayISO(new Date(at))):'لا يوجد بعد')+'</b></div>'
   +'<div class=row><span>آخر عملية حساسة</span><b>'+(_sens?esc((_sens.act||'')+' — '+(_sens.kind||'')+' · '+(_sens.by||'')):'لا يوجد بعد')+'</b></div>'
-  +'<div class=fbtns style="margin-top:8px"><button class="add sm" onclick="backupNow()">⬇ إنشاء نسخة احتياطية الآن</button>'
+  +'<div class=fbtns style="margin-top:8px">'
+  +((isAdmin())?'<button class="add sm" onclick="backupNow()">⬇ إنشاء نسخة احتياطية الآن</button>':'')
   +(isAdmin()?'<button class="add sm grey" onclick="go(\'settings\')">إعدادات النسخ</button>':'')
-  +'<button class="add sm grey" onclick="go(\'activity\')">سجل التعديلات</button></div></div>'}
+  +(canPage('activity')?'<button class="add sm grey" onclick="go(\'activity\')">سجل التعديلات</button>':'')
+  +'</div></div>'}
 
 /* ---------- تقارير المخزن والموردين ---------- */
 function repDeptUse(s,m){const rows={};
@@ -10315,11 +10317,13 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
  /* 0.36.216: كروت الفلوس في صف لوحدها بأعمدة أوسع — الأرقام الكبيرة كانت تُصدر خارج الكارت */
  if(mcards)h+='<div class="cards money">'+mcards+'</div>';
  h+=VTodayInpatient(s);
- h+='<div class=quick>'
-  +(canAct('patientEdit')?'<button class="add qbtn2" onclick="go(\'patient-new\')">'+ICO.users+' مريض جديد</button>':'')
-  +'<button class="add qbtn2" onclick="go(\'queue\')">📋 حجز في عيادة</button>'
-  +(canAct('invNew')?'<button class="add qbtn2" onclick="go(\'inv-new\')">🧾 فاتورة جديدة</button>':'')
-  +(canAct('stockEdit')&&canPage('pharmacy')?'<button class="add qbtn2 grey" onclick="go(\'dispense\')">💊 صرف دواء</button>':'')+'</div>';
+ { /* 0.36.327: اختصارات لوحة التحكم مربوطة بالصلاحية — ومفيش شريط لدور مالوش أي اختصار */
+   let _qb='';
+   if(canAct('patientEdit'))_qb+='<button class="add qbtn2" onclick="go(\'patient-new\')">'+ICO.users+' مريض جديد</button>';
+   if(canBook())_qb+='<button class="add qbtn2" onclick="go(\'queue\')">📋 حجز في عيادة</button>';
+   if(canAct('invNew'))_qb+='<button class="add qbtn2" onclick="go(\'inv-new\')">🧾 فاتورة جديدة</button>';
+   if(canAct('stockEdit')&&canPage('pharmacy'))_qb+='<button class="add qbtn2 grey" onclick="go(\'dispense\')">💊 صرف دواء</button>';
+   if(_qb)h+='<div class=quick>'+_qb+'</div>'; }
  /* قائمة الانتظار العيادات اليوم */
  const clinics=(s.clinics||[]).filter(c=>todays.some(a=>+a.clinic===c.id));
  h+='<div class=sec><h3>📋 قائمة الانتظار العيادات اليوم</h3>';
