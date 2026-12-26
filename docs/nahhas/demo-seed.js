@@ -6,7 +6,23 @@
   var K = 'nahhas.v1', UK = 'nahhas.users', SK = 'nahhas.session', OFF = 'nh.demo.off';
   var isPages = /\.github\.io$/i.test(location.hostname);
   if (!isPages) return;                       /* الويب المنشور بس */
-  try { if (localStorage.getItem(OFF) === '1') return; } catch (e) { return; }
+  /* 0.36.308: علامة «ابدأ شاغر» القديمة كانت بتسيب الزائر على شاشة «إنشاء المدير» للأبد
+     (مفيش بيانات ولا مستخدمين، والعلامة بتمنع تحميل الحزمة). بقى بنشيلها لوحدنا في الحالتين:
+     (١) مفيش بيانات ولا مستخدمين أصلًا، (٢) الحزمة أحدث من النسخة اللي اتعمل عليها المسح. */
+  var _off = false; try { _off = localStorage.getItem(OFF) === '1'; } catch (e) { return; }
+  if (_off) {
+    var _nrm = function (v) { return String(v || '').replace(/-demo$/i, '').trim(); };
+    var _hasU = false, _hasD = false, _offVer = '';
+    try { var _u = JSON.parse(localStorage.getItem(UK) || 'null'); _hasU = !!(_u && _u.users && _u.users.length); } catch (e) {}
+    try { var _d = JSON.parse(localStorage.getItem(K) || 'null'); _hasD = !!(_d && _d.patients && _d.patients.length); } catch (e) {}
+    try { _offVer = String(localStorage.getItem(OFF + '.ver') || ''); } catch (e) {}
+    var _dv0 = String(window.__NH_DEMO_VER || '');
+    if ((!_hasU && !_hasD) || (_dv0 && _nrm(_offVer) !== _nrm(_dv0))) {
+      try { localStorage.removeItem(OFF); } catch (e) {}
+      _off = false;
+    }
+  }
+  if (_off) return;
   var D = window.__NH_DEMO_DATA;
   if (!D || !D.state) return;
   /* 0.36.179: نسخة الديمو بتتغير مع نسخة البرنامج — الترقية بتحصل قبل إقلاع البرنامج فمفيش reload */
