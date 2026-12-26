@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-26T12:12:33Z",
+  "generated_at": "2026-12-26T12:14:01Z",
   "source": "https://github.com/mmayah/salesflow/releases + catalog/notes.json",
   "sections": [
     {
@@ -25,10 +25,10 @@
     }
   ],
   "self": {
-    "version": "1.0.0",
-    "url": "https://mmayah.github.io/salesflow/dl/myapps-v1.0.0.apk",
+    "version": "1.0.1",
+    "url": "https://mmayah.github.io/salesflow/dl/myapps-v1.0.1.apk",
     "size": 74686,
-    "sha256": "11884485d6250cc60f3627870c73199b17e729f9cb0d8e991a72ce3c5e023acc",
+    "sha256": "b61e77dcd565f86318e0ee174ac81bc63bf27d817afdf17952d688b9d15d63fd",
     "date": "2026-12-26"
   },
   "apps": [
@@ -53,7 +53,7 @@
         {
           "label": "نسخة ويندوز (WebView2)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-v2.1.77/Shop-Setup-Online-2.1.77.exe",
-          "size": 2619764,
+          "size": 2619726,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-v2.1.77"
@@ -61,7 +61,7 @@
         {
           "label": "نسخة محمولة (ZIP)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-v2.1.77/Shop-Portable-2.1.77.zip",
-          "size": 805260,
+          "size": 805257,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-v2.1.77"

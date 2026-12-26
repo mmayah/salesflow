@@ -129,7 +129,7 @@
 (function () {
   'use strict';
   var MANIFEST = 'manifest.json';
-  var state = { data: null, q: '', offline: false, error: '' };
+  var state = { data: null, q: '', offline: false, error: '', vnote: '', onote: '' };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -165,11 +165,15 @@
     return 0;
   }
 
-  function notice(msg, kind) {
+  /* تنبيهات: نسخة أحدث من التطبيق + نسخة محفوظة أوفلاين — بيظهروا مع بعض */
+  function refreshNotice() {
     var n = $('notice');
-    if (!msg) { n.className = 'note hide'; n.textContent = ''; return; }
-    n.className = 'note' + (kind === 'ok' ? ' ok' : '');
-    n.textContent = msg;
+    var parts = [];
+    if (state.vnote) parts.push(state.vnote);
+    if (state.onote) parts.push(state.onote);
+    if (!parts.length) { n.className = 'note hide'; n.textContent = ''; return; }
+    n.className = 'note';
+    n.textContent = parts.join(' · ');
   }
 
   function fileName(url) {
@@ -353,13 +357,14 @@
       f.push('نسخة التطبيق: ' + av);
       if (d.self && d.self.version && cmp(d.self.version, av) > 0) {
         f.push('فيه نسخة أحدث من التطبيق (' + d.self.version + ')');
-        notice('فيه نسخة أحدث من التطبيق: ' + d.self.version + '. نزّلها من صفحة البرنامج في الأسفل.', '');
+        state.vnote = 'فيه نسخة أحدث من التطبيق: ' + d.self.version + ' — نزّلها من اللينك تحت.';
       } else {
-        notice('');
+        state.vnote = '';
       }
     } else {
-      notice('');
+      state.vnote = '';
     }
+    refreshNotice();
     f.push('القائمة بتتحدث أوتوماتيك مع كل إصدار جديد');
     $('foot').innerHTML = f.map(esc).join(' · ');
     if (av && d.self && d.self.url && d.self.version && cmp(d.self.version, av) > 0) {
@@ -375,7 +380,7 @@
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (d) {
         if (!d || !d.apps || !d.apps.length) throw new Error('قائمة فاضية');
-        state.data = d; state.offline = false; state.error = '';
+        state.data = d; state.offline = false; state.error = ''; state.onote = '';
         $('refresh').disabled = false;
         paintHeader(); route();
       })
@@ -386,15 +391,18 @@
           state.offline = true;
           $('refresh').disabled = false;
           paintHeader(); route();
-          notice('مفيش اتصال بالنت — دي آخر قائمة محفوظة جوّه التطبيق.');
+          state.onote = 'مفيش اتصال بالنت — دي آخر قائمة محفوظة جوّه التطبيق.';
+          refreshNotice();
           return;
         }
         if (state.data) {
           state.offline = true; $('refresh').disabled = false; paintHeader(); route();
-          notice('مفيش اتصال بالنت — دي آخر قائمة محفوظة على الجهاز.');
+          state.onote = 'مفيش اتصال بالنت — دي آخر قائمة محفوظة على الجهاز.';
+          refreshNotice();
         } else {
           $('refresh').disabled = false;
-          notice('مش قادر أجيب القائمة: ' + state.error + '. جرّب زرار «تحديث».');
+          state.onote = 'مش قادر أجيب القائمة: ' + state.error + '. جرّب زرار «تحديث».';
+          refreshNotice();
         }
       });
   }

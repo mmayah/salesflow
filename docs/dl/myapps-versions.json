@@ -1,13 +1,21 @@
 {
   "app": "myapps",
-  "latest": "1.0.0",
-  "updated": "2026-12-26T12:10:28Z",
-  "apk": "https://mmayah.github.io/salesflow/dl/myapps-v1.0.0.apk",
+  "latest": "1.0.1",
+  "updated": "2026-12-26T12:13:35Z",
+  "apk": "https://mmayah.github.io/salesflow/dl/myapps-v1.0.1.apk",
   "size": 74686,
-  "sha256": "11884485d6250cc60f3627870c73199b17e729f9cb0d8e991a72ce3c5e023acc",
+  "sha256": "b61e77dcd565f86318e0ee174ac81bc63bf27d817afdf17952d688b9d15d63fd",
   "cert_sha256": "bbbb339a6b1663152a19c9d8ee0b24e2610056b605e9cceb5c1a96ff6441cbba",
   "apps_in_manifest": 19,
   "versions": [
+    {
+      "version": "1.0.1",
+      "url": "https://mmayah.github.io/salesflow/dl/myapps-v1.0.1.apk",
+      "size": 74686,
+      "sha256": "b61e77dcd565f86318e0ee174ac81bc63bf27d817afdf17952d688b9d15d63fd",
+      "cert_sha256": "bbbb339a6b1663152a19c9d8ee0b24e2610056b605e9cceb5c1a96ff6441cbba",
+      "date": "2026-12-26"
+    },
     {
       "version": "1.0.0",
       "url": "https://mmayah.github.io/salesflow/dl/myapps-v1.0.0.apk",
