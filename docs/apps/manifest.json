@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-26T17:43:26Z",
+  "generated_at": "2026-12-26T21:57:48Z",
   "source": "https://github.com/mmayah/salesflow/releases + catalog/notes.json",
   "sections": [
     {
@@ -53,7 +53,7 @@
         {
           "label": "نسخة ويندوز (WebView2)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-v2.1.77/Shop-Setup-Online-2.1.77.exe",
-          "size": 2619808,
+          "size": 2619883,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-v2.1.77"
@@ -61,7 +61,7 @@
         {
           "label": "نسخة محمولة (ZIP)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-v2.1.77/Shop-Portable-2.1.77.zip",
-          "size": 805260,
+          "size": 805259,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-v2.1.77"
@@ -202,23 +202,23 @@
       "downloads": [
         {
           "label": "نسخة ويندوز",
-          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v339/Cafe-Cashier-Setup-1.1.0.exe",
-          "size": 82319786,
+          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v352/Cafe-Cashier-Setup-1.1.0.exe",
+          "size": 82319787,
           "version": "1.1.0",
           "date": "2026-12-26",
-          "tag": "cafe-v339"
+          "tag": "cafe-v352"
         }
       ],
       "version": "1.1.0",
       "date": "2026-12-26",
-      "size": 82319786,
-      "release_count": 257,
+      "size": 82319787,
+      "release_count": 270,
       "history": [
         {
           "version": "1.1.0",
           "date": "2026-12-26",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v339"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v352"
         }
       ],
       "open": [
@@ -399,7 +399,7 @@
         {
           "label": "تطبيق أندرويد",
           "url": "https://github.com/mmayah/salesflow/releases/download/cure-android-1.0.0/Pharma-Cure-1.0.0.apk",
-          "size": 746434,
+          "size": 746435,
           "version": "1.0.0",
           "date": "2026-12-24",
           "tag": "cure-android-1.0.0"
@@ -407,7 +407,7 @@
       ],
       "version": "1.0.0",
       "date": "2026-12-24",
-      "size": 746434,
+      "size": 746435,
       "release_count": 1,
       "history": [
         {
@@ -433,11 +433,11 @@
       "downloads": [
         {
           "label": "مثبّت السيرفر (ويندوز)",
-          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-0.36.304/El-Nahas-Hospital-Setup-0.36.304.exe",
-          "size": 82987521,
-          "version": "0.36.304",
+          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-0.36.317/El-Nahas-Hospital-Setup-0.36.317.exe",
+          "size": 82989113,
+          "version": "0.36.317",
           "date": "2026-12-26",
-          "tag": "nahhas-0.36.304"
+          "tag": "nahhas-0.36.317"
         },
         {
           "label": "حزمة السيرفر كاملة (ZIP)",
@@ -456,16 +456,28 @@
           "tag": "v0.36.302"
         }
       ],
-      "version": "0.36.304",
+      "version": "0.36.317",
       "date": "2026-12-26",
-      "size": 82987521,
-      "release_count": 130,
+      "size": 82989113,
+      "release_count": 143,
       "history": [
         {
-          "version": "0.36.304",
+          "version": "0.36.317",
           "date": "2026-12-26",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.304"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.317"
+        },
+        {
+          "version": "0.36.316",
+          "date": "2026-12-26",
+          "changes": null,
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.316"
+        },
+        {
+          "version": "0.36.315",
+          "date": "2026-12-26",
+          "changes": null,
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.315"
         },
         {
           "version": "0.36.303",
@@ -529,103 +541,6 @@
             "شاشة طلبات المعمل/الأشعة: عمود «عاجل» على الصف نفسه، والفحص الذاتي بيقابل كارت عاجل بالصفوف المعلّمة بالعلم مش بالعدد."
           ],
           "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.298"
-        },
-        {
-          "version": "0.36.297",
-          "date": "2026-12-26",
-          "changes": [
-            "الفحص الذاتي: عدد ثابت 518 فحص على أي دور (74 شاشة × 7 فحوصات) · قائمة العامية اتوسّعت (فيه · فيها · خلص · طيب · معلش · خد · تعالى · بتاعك …) · 49 سطر نص ظاهر اتصلح فصحى · وشريط «توجد نسخة أحدث» بقى فصحى.",
-            "كارت «مستحق على المرضى» في شاشة الحسابات بقى من نفس مصدر المديونية: نوفمبر 113,329 وديسمبر 123,404 والاشتقاق تحته.",
-            "معاينة العقد: التواريخ بصيغة يوم/شهر/سنة، وتاريخ التوقيع فاضي طول ما العقد غير موقّع."
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.297"
-        },
-        {
-          "version": "0.36.296",
-          "date": "2026-12-26",
-          "changes": [
-            "إصلاح عاجل: شاشة التقارير كانت بتقع في 0.36.295 (متغير غير معرّف في لوحة معادلة الأرقام). دلوقتي بتفتح وبتعرض مبيعات ديسمبر 43,470 وتحصيل 45,606 وصافي 45,456.",
-            "بوابة الإجماليات (totals-audit) بقت بتتحقق شهر بشهر (سبتمبر/أكتوبر/نوفمبر/ديسمبر) وتغطيتها رجعت 16 إجمالي في الشهر بدل 6."
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.296"
-        },
-        {
-          "version": "0.36.295",
-          "date": "2026-12-26",
-          "changes": [
-            "الشريط المشترك (شريط النسخة التجريبية تحت الترويسة) والرسائل الجاهزة فيه بقوا فصحى بالكامل: دخول المدير، جارٍ تحميل البيانات التجريبية، تعذر الحفظ، توجد بيانات محفوظة… إلخ.",
-            "الفحص الذاتي بقى يمسح الشريط المشترك والرسائل الجاهزة كمان ويعدّهم ضمن عدد الفحوصات — الصفر بقى على كل نص الموظف بيقراه مش على الشاشات بس.",
-            "مصدر واحد لمديونية المرضى: الإجمالي − أرصدة دائنة = الصافي، بيطبع تحت الرقم في شاشة التقارير والميزانية وأعمار الديون وكارت المدير. ديسمبر 124,298.75 − 894.75 = 123,404 · نوفمبر 114,223.75 − 894.75 = 113,329 (كان الرقم ثابت على 123,404 في كل الشهور).",
-            "أعمار الديون بقت بتختار الشهر وتتحسب حتى نهايته (كانت ثابتة على النهاردة).",
-            "التقرير الشهري: تغيير الشهر بيغيّر مدى التقرير فعليًا (كان المدى بيتثبت أول مرة على ديسمبر).",
-            "تواريخ العقود: الفحص بقى يرفض تاريخ توقيع في المستقبل أو توقيع قبل بداية العقد."
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.295"
-        },
-        {
-          "version": "0.36.294",
-          "date": "2026-12-26",
-          "changes": [
-            "لا مبالغ في لوحات التمريض والطبيب والمعمل والأشعة والصيدلي: كارت «طلبات غير مفوترة» بقى عدد فقط بدون أي جنيه. المبالغ باقية للمدير والمالية والخزنة والاستقبال.",
-            "فصحى: «مين» بقت «مَن» في 17 موضع ظاهر (تبع مَن، أبلغ مَن، مَن أنت، مَن أكد، مَن اطّلع، سجل التدقيق: مَن ومتى…).",
-            "الفحص الذاتي بقى يحسب التشكيل جزء من الكلمة — كان بيبلّغ غلط عن «مكرَّمين» في شاشة التكريم على إنها «مين». النتيجة دلوقتي: 370 فحص على كل الشاشات وصفر مخالفة."
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.294"
-        },
-        {
-          "version": "0.36.293",
-          "date": "2026-12-26",
-          "changes": [
-            "كارت «طلبات غير مفوترة» في الرئيسية عند المدير بيعرض العدد والمبلغ مع بعض: 12 · 2,280 ج — نفس شاشة الطلبات. قبل كده المبلغ كان بيظهر لحظة وبعدين يرجع لنص ثابت، فالمدير كان هيحتاج يسأل تاني.",
-            "المبلغ بقى جزء من تحديث الكارت الطبيعي، ومتحقق بعد ما الصفحة تستقر تسع ثواني كاملة.",
-            "باقي 0.36.292 زي ما هو (كارت لكل دور، الفحص الذاتي بالعامية وتواريخ العقود)."
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.293"
-        },
-        {
-          "version": "0.36.292",
-          "date": "2026-12-26",
-          "changes": [
-            "كارت «طلبات غير مفوترة» في الرئيسية بقى بيقرا من نفس دالة شاشة الطلبات (unbilledOrders) — كان بيعرض 0 والطلبات فيها 12 طلب بـ 2,280 ج. والكارت القديم اتسمّى «خدمات على الحساب (لم تُفوتر)» عشان ميبقاش فيه لخبطة.",
-            "نفس الكارت اتضاف لكل دور على لوحته وبنطاقه: تمريض (منومين)، صيدلية، دكتور (مرضاه)، معمل، أشعة.",
-            "لوحة الفحص الذاتي بقت بتمسك ألفاظ العامية (مش، عايز، بتاع، حاجة…) في أي نص ظاهر، وبتفحص تواريخ العقود (نهاية قبل بداية، عقد لسه ما اتوقّعش وبدايته في الماضي، تواريخ ناقصة).",
-            "تاريخ توقيع العقد بقى تاريخ التوقيع الفعلي مش تاريخ اليوم."
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.292"
-        },
-        {
-          "version": "0.36.291",
-          "date": "2026-12-23",
-          "changes": [
-            "لوحة الفحص الذاتي في الديمو (6 فحوصات × 74 شاشة)",
-            "تواريخ dd/mm في المخزون/الصيدلي/استيراد البصمات",
-            "معاينة العقد بدون سبب والسبب وقت الطباعة",
-            "شريط البيانات القديمة على رقم النسخة",
-            "فحص التاريخ لكل الأدوار والنص الكامل"
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.291"
-        },
-        {
-          "version": "0.36.290",
-          "date": "2026-12-23",
-          "changes": [
-            "طباعة الصلاحيات بأسماء المستخدمين",
-            "مسح النص كامل: 16 دور × 480 فحص = صفر موضع",
-            "perm-proof 10/10",
-            "cards-vs-rows 0"
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.290"
-        },
-        {
-          "version": "0.36.289",
-          "date": "2026-12-23",
-          "changes": [
-            "إجمالي الميزانية = جمع السطور + بوابة الإجماليات",
-            "تواريخ dd/mm/yyyy في المديونيات والفترات",
-            "شريط البيانات القديمة يفضل ظاهر",
-            "نسخة الexe 0.36.289"
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.289"
         }
       ],
       "open": [
@@ -636,7 +551,7 @@
       "next": [
         "استكمال بنود القبول الـ١٩ على أجهزة متعددة بتعارض متعمد وقطع اتصال"
       ],
-      "documented": 15
+      "documented": 6
     },
     {
       "id": "nahhas-android",
@@ -650,35 +565,35 @@
       "downloads": [
         {
           "label": "تطبيق أندرويد",
-          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-android-0.36.304/El-Nahas-Hospital-0.36.304.apk",
-          "size": 11754957,
-          "version": "0.36.304",
+          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-android-0.36.317/El-Nahas-Hospital-0.36.317.apk",
+          "size": 11765612,
+          "version": "0.36.317",
           "date": "2026-12-26",
-          "tag": "nahhas-android-0.36.304"
+          "tag": "nahhas-android-0.36.317"
         }
       ],
-      "version": "0.36.304",
+      "version": "0.36.317",
       "date": "2026-12-26",
-      "size": 11754957,
-      "release_count": 183,
+      "size": 11765612,
+      "release_count": 187,
       "history": [
         {
-          "version": "0.36.304",
+          "version": "0.36.317",
           "date": "2026-12-26",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.304"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.317"
         },
         {
-          "version": "0.36.303",
+          "version": "0.36.316",
           "date": "2026-12-26",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.303"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.316"
         },
         {
-          "version": "0.36.302",
+          "version": "0.36.315",
           "date": "2026-12-26",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.302"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.315"
         }
       ],
       "open": [],
