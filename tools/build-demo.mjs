@@ -77,6 +77,9 @@ const main = () => {
     for (const df of [path.join(OUT, 'demo-data.js'), path.join(SRC, 'demo-data.js')]) {
       let ds = fs.readFileSync(df, 'utf8');
       ds = ds.replace(/window\.__NH_DEMO_VER\s*=\s*"[^"]*"/, 'window.__NH_DEMO_VER="' + _ver + '-demo"');
+      /* 0.36.306: الرقم الداخلي في البيانات كان قاعد على 0.36.259-demo — بيستخدم كاحتياطي لو الغلاف
+         مش موجود، فبقى بنفس رقم الغلاف عشان مفيش رقمين يتناقضوا جوه نفس الملف. */
+      ds = ds.replace(/"ver"\s*:\s*"[^"]*-demo"/, '"ver":"' + _ver + '-demo"');
       fs.writeFileSync(df, ds);
     }
   }
@@ -93,6 +96,8 @@ const main = () => {
       const m = fs.readFileSync(df, 'utf8').match(/window\.__NH_DEMO_VER\s*=\s*"([^"]*)"/);
       const got = m ? m[1] : '';
       if (got !== _ver + '-demo') { console.error('✖ رقم حزمة البيانات مش مطابق: ' + df + ' = ' + got + ' والمطلوب ' + _ver + '-demo'); process.exit(1); }
+      const inner = (fs.readFileSync(df, 'utf8').match(/"ver"\s*:\s*"([^"]*)"/) || [])[1] || '';
+      if (inner !== _ver + '-demo') { console.error('✖ الرقم الداخلي للبيانات مش مطابق: ' + df + ' = ' + inner + ' والمطلوب ' + _ver + '-demo'); process.exit(1); }
     }
     const idx = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
     if (idx.indexOf('app.js?v=' + _ver) < 0) { console.error('✖ index.html مش مربوط بنسخة ' + _ver); process.exit(1); }
