@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.315';
+const APP_VER='0.36.316';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -171,7 +171,7 @@ function nid(s,k){if(!s._id)s._id={};
  let v=+(s._id[key])||0;if(!v)v=lo;
  for(const it of (s[k]||[])){const x=+it.id;if(x>v&&x<lo+1000000)v=x}
  v++;s._id[key]=v;return v}
-/* 0.36.217: قايمة الأقسام الأساسية — «العيادات الخارجية» قسم أساسي بيتربط بيه كل عيادة كشف خارجي.
+/* 0.36.217: قائمة الأقسام الأساسية — «العيادات الخارجية» قسم أساسي بيتربط بيه كل عيادة كشف خارجي.
    قاعدة محمد: العيادات هذه عيادات كشف خارجية، ومفيش قسم اسمه «بدون قسم». */
 /* 0.36.218: الأقسام الإدارية لهيكل الموظفين — طبقة أخرى غير أقسام الخدمات الطبية (DEP_SEED).
    كل قسم لماذا شيفت افتراضي من الآن (يُجهّز للحضور والانصراف لاحقًا). */
@@ -969,7 +969,7 @@ window.loadSrvAudit=async()=>{
  if(!_srvAud.length){box.innerHTML='<p class=hint>لا توجد أحداث على السيرفر بعد.</p>';return}
  const det=(x,kind)=>{try{const o=JSON.parse(x||'{}');const p=[];
    if(kind==='save'&&o.n)p.push('حفظ '+o.n+' سجل — نسخة '+o.version+(o.fixed?' · '+o.fixed+' تصحيح':''));
-   if(kind==='users'&&o.n)p.push('قايمة المستخدمين: '+o.n+' مستخدم');
+   if(kind==='users'&&o.n)p.push('قائمة المستخدمين: '+o.n+' مستخدم');
    if(o.file)p.push('القاعدة: '+o.file);if(o.from&&o.to)p.push(o.from+' → '+o.to);
    if(o.from&&!o.to)p.push('من: '+o.from);if(o.ip)p.push('الجهاز: '+o.ip);if(o.err)p.push('خطأ: '+o.err);
    return p.length?p.join(' · '):(typeof x==='string'?x:String(x||''))}catch(e){return String(x||'')}};
@@ -1420,9 +1420,9 @@ function VPermsPrint(){const us=usersStore().users.slice().sort((a,b)=>String(a.
    signs:['مدير المستشفى','مسؤول النظام']})
  +PRINT.bar('perms')}
 function VUsers(){const us=usersStore();
- /* 0.36.124: قايمة المستخدمين وصلاحياتهم للمدير فقط */
+ /* 0.36.124: قائمة المستخدمين وصلاحياتهم للمدير فقط */
  if(!isAdmin())return '<div class=panel><p class=hint>شاشة المستخدمين والصلاحيات للمدير فقط.</p></div>';
- /* 0.36.105: حساب المطور غير ظاهر في قايمة المستخدمين غير للمطور */
+ /* 0.36.105: حساب المطور غير ظاهر في قائمة المستخدمين غير للمطور */
  const _vu=isDevU()?us.users:us.users.filter(x=>x.role!=='dev');
  let h='<h3>المستخدمين</h3><div class=panel><p class=hint>كل مستخدم يرى الصفحات والأزرار التي تحددها له. المدير يرى كل شيء.</p>';
  h+=_vu.map(u=>'<div class=invrow><span class=no>'+esc(u.u)+'</span><span class=m><b>'+esc(u.name||u.u)+'</b><br><small>'
@@ -2038,7 +2038,7 @@ window.erClose=async id=>{const s=store(),c=(s.er||[]).find(x=>x.id===id);if(!c)
 function VOR(){const s=store();orSeed(s);
  const tab=window.orTab||'list';
  let h='<div class=mtop><h3>'+ICO.or+' غرفة العمليات</h3>'+(canAct('orBook')?'<button class=add onclick="PK.or.pid=0;go(\'or-new\')">➕ حجز عملية</button>':'')+'</div>';
- h+='<div class="quick ortabs">'+[['list','📋 الجدول'],['cat','📚 قايمة العمليات والأسعار'],['dues','💰 مستحقات الأطباء'],['settle','🤝 تسويات الأطباء'],['prod','📈 إنتاجية الأطباء'],['rep','📊 تقارير العمليات']]
+ h+='<div class="quick ortabs">'+[['list','📋 الجدول'],['cat','📚 قائمة العمليات والأسعار'],['dues','💰 مستحقات الأطباء'],['settle','🤝 تسويات الأطباء'],['prod','📈 إنتاجية الأطباء'],['rep','📊 تقارير العمليات']]
   .map(([k,t])=>'<button class="add sm '+(tab===k?'':'grey')+'" onclick="orTabSet(\''+k+'\')">'+t+'</button>').join(' ')+'</div>';
  if(tab==='cat')return h+VOrCatalog(s);
  if(tab==='dues')return h+VOrDues(s);
@@ -2074,14 +2074,14 @@ window.orAllSet=()=>{window.orAll=!window.orAll;render()};
  h+='</div>';return h}
 window.orTabSet=k=>{window.orTab=k;render()};
 
-/* قايمة العمليات والأسعار: ٣ طبقات + سعر خاص لكل طبيب */
+/* قائمة العمليات والأسعار: ٣ طبقات + سعر خاص لكل طبيب */
 function VOrCatalog(s){
  /* 0.36.256: الطبيب يشوف سعر الخدمة ونصيبه هو فقط — نصيب المستشفى وأزرار التعديل لأصحاب الصلاحية */
  const _orMg=canAct('orManage')||isAdmin();
  let h='<div class=sec><h3>📚 العمليات والأسعار</h3><p class=hint>لكل قسم بنوده. السعر الاسترشادي = إجمالي العملية، وبعده نصيب المستشفى ونصيب الطبيب (نسبة أو مبلغ ثابت). أي تعديل يُحفظ فورًا ويُسجَّل.</p>';
  (s.orCats||[]).forEach(c=>{
   const ops=orOpsOf(s,c.id);
-  h+='<h4 style="margin:14px 0 6px">'+esc(c.name)+(c.maternity?' <small class=hint>(قايمة توليد)</small>':'')+'</h4>'
+  h+='<h4 style="margin:14px 0 6px">'+esc(c.name)+(c.maternity?' <small class=hint>(قائمة توليد)</small>':'')+'</h4>'
    +'<table class="ptbl cards"><tr class=hrow><th>العملية</th><th>السعر الاسترشادي</th>'+(_orMg?'<th>نصيب المستشفى</th>':'')+'<th>نصيب الطبيب</th>'+(_orMg?'<th></th>':'')+'</tr>'
    +(ops.length?ops.map(o=>'<tr>'
     +'<td data-l="العملية"><b>'+esc(o.name)+'</b></td>'
@@ -2121,7 +2121,7 @@ window.orOpSet=(id,k,v)=>{if(!isAdmin()&&!canPage('settings'))return noPerm('pri
  AUD('edit','عملية',id,'تعديل '+k+' لعملية '+o.name+' من '+old+' إلى '+o[k]);
  save(s);render()};
 window.orOpDel=async id=>{const s=store(),o=orOp(s,id);if(!o)return;
- if(!(await ask('حذف العملية «'+o.name+'» من القايمة؟ العمليات المحجوزة القديمة تفضل مثل ما هي.','حذف عملية','احذف')))return;
+ if(!(await ask('حذف العملية «'+o.name+'» من القائمة؟ العمليات المحجوزة القديمة تفضل مثل ما هي.','حذف عملية','احذف')))return;
  o.deleted=true;AUD('del','عملية',id,o.name);save(s);render()};
 window.orOpAdd=(e,cat)=>{e.preventDefault();if(!isAdmin()&&!canPage('settings'))return noPerm('priceEdit');
  const f=Object.fromEntries(new FormData(e.target)),s=store();
@@ -2252,7 +2252,7 @@ window.orDocSettle=async function(doc,kind){
  save(s);render();
  const rec=(s.docSettles||[]).slice(-1)[0];
  try{printDocVoucher({id:rec.id,doc:+doc,amt:amt,date:dg.date,by:rec.by,kind:(isOff?'offset':'cash')})}catch(e){}
- toast(isOff?('أُنشئت مقاصة '+num(amt)+' ج'):('اتسلم '+num(amt)+' ج من الطبيب'))};
+ toast(isOff?('أُنشئت مقاصة '+num(amt)+' ج'):('استُلم '+num(amt)+' ج من الطبيب'))};
 
 window.orDocPay=async (doc,_cf)=>{
  /* 0.36.256: صرف مستحقات الأطباء للمالية/المحاسب فقط، وممنوع التي بيستلم يصرف لنفسه */
@@ -2338,7 +2338,7 @@ function VOrEdit(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===+id);
  const listPrice=list?list.price:(+x.listPrice||0);
  return '<div class=crumb><a href="#" onclick="go(\'or-'+x.id+'\');return false">← العملية</a></div>'
   +'<form class=fcard onsubmit="orEditSave(event,'+x.id+')"><h3>✏ تعديل عملية '+esc(x.no||x.id)+' — '+esc(x.procedure||'')+'</h3>'
-  +'<p class=hint>سعر القايمة: <b>'+num(listPrice)+' ج</b> · القيمة الحالية: <b>'+num(+x.price||0)+' ج</b></p>'
+  +'<p class=hint>سعر القائمة: <b>'+num(listPrice)+' ج</b> · القيمة الحالية: <b>'+num(+x.price||0)+' ج</b></p>'
   +'<div class=inl><label class=fl>التاريخ<input name=date type=date value="'+esc(x.date||TODAY())+'"></label>'
   +'<label class=fl>الوقت<input name=time type=time lang="en-GB" value="'+esc(x.time||'09:00')+'"></label></div>'
   +'<label>غرفة العمليات<select name=room>'+((s.ors||[]).length?(s.ors||[]).map(r=>'<option value="'+esc(r.name)+'"'+(String(x.room||'')===String(r.name)?' selected':'')+'>'+esc(r.name)+'</option>').join(''):'<option value="">—</option>')+'</select></label>'
@@ -2364,7 +2364,7 @@ window.orEditSave=async function(e,id){e.preventDefault();if(!canAct('orManage')
  if(price!==oldPrice){
   let why=String(f.why||'').trim();
   if(price!==listPrice){
-   if(why.length<3){const w2=await prompt2('السعر تغيّر من '+num(oldPrice)+' إلى '+num(price)+' (القايمة '+num(listPrice)+'). اكتب السبب — إجباري:','');if(w2===null)return;why=String(w2||'').trim()}
+   if(why.length<3){const w2=await prompt2('السعر تغيّر من '+num(oldPrice)+' إلى '+num(price)+' (القائمة '+num(listPrice)+'). اكتب السبب — إجباري:','');if(w2===null)return;why=String(w2||'').trim()}
    if(why.length<3)return warn('اكتب سبب تعديل السعر (٣ حروف على الأقل).','سبب التعديل');
   }
   if(why.length<3)return warn('اكتب سبب تعديل القيمة','سبب التعديل');
@@ -2844,7 +2844,7 @@ window.orAddDoc=async(spec)=>{
  if(phone)d.phone=phone;
  s.doctors.push(d);
  save(s);
- /* 0.36.173: ممنوع render كامل — كان بيمسح الذي المستخدم كتبه في الفورم. بنضيف الخيار في القايمة فقط */
+ /* 0.36.173: ممنوع render كامل — كان بيمسح الذي المستخدم كتبه في الفورم. بنضيف الخيار في القائمة فقط */
  try{
   const sel=document.querySelector(spec==='تخدير'?'select[name=anesth]':'select[name=surgeon]');
   if(sel){
@@ -2941,7 +2941,7 @@ window.orSave=async e=>{e.preventDefault();if(!canAct('orBook'))return noPerm('o
  const s=store(),f=Object.fromEntries(new FormData(e.target));
  if(!PK.or.pid)return warn('اختر المريض','المريض');
  const op=orOp(s,f.op);
- if(!op)return warn('اختار العملية من القايمة','العملية');
+ if(!op)return warn('اختار العملية من القائمة','العملية');
  const sv=document.querySelector('select[name=surgeon]');
  if(!sv||!+sv.value)return warn('اختار الجراح','الجراح');
  const anSel=document.querySelector('select[name=anesth]');
@@ -3015,7 +3015,7 @@ function VOrders(){const s=store(),_role=((curUser()||{}).role||'');
     return '<div class="card" data-k="unbilled"><small>غير مفوترة</small><b>'+_u.length+'</b>'
      +(canSeeMoney()?'<small class=hint>'+num(r2(_u.reduce((a,o)=>a+(o.items||[]).reduce((x,i)=>x+(+i.price||0),0),0)))+' ج</small>':'')+'</div>'})()+'</div>';
  h+='<div class=sec><h3>الطلبات</h3>';
- /* 0.36.6: فلتر بالحالة + إجراءات سريعة من القايمة نفسها */
+ /* 0.36.6: فلتر بالحالة + إجراءات سريعة من القائمة نفسها */
  const fl=window.__ordFilter||'all';
  const F=[['all','الكل'],['requested','مطلوب'],['partial','جاري التنفيذ'],['collected','تم التنفيذ'],['resulted','نتيجة جاهزة'],['closed','مغلقة'],['canceled','ملغية']];
  h+='<div class="quick ordfbar">' + F.map(([k,t])=>'<button class="add sm ordf '+(fl===k?'':'grey')+'" onclick="ordFilter(\''+k+'\')">'+t+'</button>').join(' ')+'</div>';
@@ -6099,14 +6099,14 @@ const GROUPS=[
  {k:'more',    t:'التقارير والسجلات', ic:'rep',   d:'التقارير · الحوادث · الشات', anchors:['reports'], items:['reports','docs','kpi','activity','incidents','chat','boardmtg']}
 ];
 function groupOf(pg){for(const g of GROUPS){if(g.items.indexOf(pg)>=0)return g}return null}
-/* 0.36.190: كاش للقوايم — كانت بتتحسب في كل رسم (٤٠٠ مللي مع ٥٠٠٠ مريض) */
+/* 0.36.190: كاش للقوائم — كانت بتتحسب في كل رسم (٤٠٠ مللي مع ٥٠٠٠ مريض) */
 let __grpCache=null,__grpKey='';
 function groupsOn(){
  const u=curUser()||{};
  const _key=(u.role||'')+'|'+(u.u||'')+'|'+JSON.stringify(((store().cfg||{}).mods)||{})+'|'+JSON.stringify(u.perm||{});
  if(__grpCache&&__grpKey===_key)return __grpCache;
  const _r=GROUPS.map(g=>({g:g,items:g.items.filter(k=>canPage(k))}))
-  /* 0.36.181: القسم المقفول (شاشاته الأساسية كلها مقفولة) يختفي من الرئيسية والقايمة مثل التبويبات */
+  /* 0.36.181: القسم المقفول (شاشاته الأساسية كلها مقفولة) يختفي من الرئيسية والقائمة مثل التبويبات */
   .filter(x=>x.items.length&&(!x.g.anchors||x.g.anchors.some(k=>canPage(k))));
  __grpKey=_key;__grpCache=_r;return _r}
 /* ===== 0.36.0: سجلات الأقسام الجديدة (أصول · صيانة · جودة · حضانات · مشرحة · إسعاف) ===== */
@@ -6130,7 +6130,7 @@ const REGS={
   cols:['رقم الحضانة','المريض','الطبيب','تاريخ الدخول','الحالة'],
   row:x=>[esc(x.no||''),esc(x.patient||'—'),esc(x.doctor||'—'),fdate(x.date),esc(x.status||'')]},
  morgue:{t:'المشرحة',ico:'shield',d:'سجل المشرحة: الاستلام والحفظ والتسليم',
-  f:[['no','رقم المشرحة','t'],['name','الاسم','t'],['date','التاريخ','d'],['cause','سبب الوفاة','t'],['status','الحالة (محفوظ/اتسلم)','t'],['note','ملاحظات','t']],
+  f:[['no','رقم المشرحة','t'],['name','الاسم','t'],['date','التاريخ','d'],['cause','سبب الوفاة','t'],['status','الحالة (محفوظ/مُستلَم)','t'],['note','ملاحظات','t']],
   cols:['رقم','الاسم','التاريخ','السبب','الحالة','ملاحظات'],
   row:x=>[esc(x.no||''),esc(x.name||''),fdate(x.date),esc(x.cause||'—'),esc(x.status||''),esc(x.note||'—')]},
  calibration:{t:'معايرة الأجهزة',ico:'gear',d:'معايرة الأجهزة الطبية وشهادات المعايرة وتواريخها',
@@ -7866,7 +7866,7 @@ function VMarketing(){const s=store();
   +'<div class=card><small>المتبقي</small><b class="'+(bud-spent<0?'over':'')+'">'+num(bud-spent)+'</b></div>'
   +'<div class=card><small>مهام الافتتاح</small><b>'+done+' / '+tasks.length+'</b></div></div>';
  if(!items.length){
-  h+='<div class=panel><p class=hint>لا توجد بنود بعد. اضغط «تحميل بنود جاهزة» لتجد بنود صرف الافتتاح المعتادة + قايمة مهام الافتتاح، وتعدّل الميزانية كما تريد.</p>'
+  h+='<div class=panel><p class=hint>لا توجد بنود بعد. اضغط «تحميل بنود جاهزة» لتجد بنود صرف الافتتاح المعتادة + قائمة مهام الافتتاح، وتعدّل الميزانية كما تريد.</p>'
    +(canAct('expense')?'<button class=add onclick="mktSeed()">'+ICO.rep+' حمّل بنود ومهام جاهزة</button>':'')+'</div>';
  }else{
   h+='<div class=sec><h3>بنود الصرف</h3><table class=ptbl><tr><th>البند</th><th>الميزانية</th><th>المصروف</th><th>الفرق</th><th>الحالة</th><th></th></tr>'
@@ -9867,15 +9867,15 @@ const SC_PAT=[/*sc-ok*/
  {n:'نهي عامي',re:/*sc-ok*//(مت|ما)(سيب|نسى|نساش|حط|عمل|قول|خاف|تأخر|تأخ|تقلق)ش/},
  {n:'جملة بصيغة عامية',re:/*sc-ok*/ /(^|[^\u0621-\u064A\u064B-\u0652\u0670])(تتفتح|هتتحفظ|اتحفظتش|سُجّلتش|هتضيع|هيتحفظ|تتحفظ|تتسجل|بتتفتح|هتتفتح|مش|لسه)(?![\u0621-\u064A\u064B-\u0652\u0670])/},
  {n:'أمر عامي',re:/*sc-ok*//(^|[\s"«(])(ارجع|اقفل|سيب|شوف|بص|تعالى|خد|خلي|دوس|استنى|يلا)(?=[\s"»).،:!]|$)/},
- {n:'اتـ + فعل ماضي (عامية)',re:/*sc-ok*//(^|[\s"«(>])ات(قفل|حدد|سجل|عتمد|ستلم|حسب|عمل|شال|لغى|لغي|ظبط|فتح|بعت|حول|نقل|ضاف|كتب|صرف|حجز|طلب|عرض|غير)(ت|وا)?(?![\u0621-\u064A])/},
+ {n:'اتـ + فعل ماضي (عامية)',re:/*sc-ok*//(^|[\s"«(>])ات(قفل|حدد|سجل|عتمد|ستلم|سلم|حفظ|مسح|عدل|حذف|حسب|عمل|شال|لغى|لغي|ظبط|فتح|بعت|حول|نقل|ضاف|كتب|صرف|حجز|طلب|عرض|غير)(ت|وا)?(?![\u0621-\u064A])/},
  {n:'نفي عامي بـ ـش',re:/*sc-ok*//(^|[\s"«(>])(ما|م|مت|مي)[\u0621-\u064A]{2,}ش(?![\u0621-\u064A])/},
  {n:'صيغة تتـ + فعل (عامية)',re:/*sc-ok*//(^|[\s"«(>])تت(كتب|عدل|حفظ|حسب|رحل|شال|قفل|فتح|سجل|ظبط|عمل|قرأ|قري|ساب|خلّى)(?![\u0621-\u064A])/},
  {n:'فعل مضارع بمقدمة عامية',re:/*sc-ok*//(^|[\s"«(>])(?:بي|بت|هي|هت|ه)(?:تعمل|تعرف|تعرّف|تظبط|تكتب|تشال|تعرض|تنقل|تتحفظ|تتسجل|تتصرف|ظهر|طبع|عمل|حصل|ظبط|كتب|نقل|عرض|قفل|فتح|اخد|خد)(?![\u0621-\u064A])/}];
-const SC_AMMIYA=[...new Set([/*sc-ok*/ 'فيه','فيها','فيهم','ليك','كده','كدا','برضو','مافيش','بقه','لسة','دلوقت','النهارده','إمبارح','بكره','عايزة','بتوع','حاجه','خلى','استنّى','يلّا','شويّة','علشان','إزاي','اللى','دي','دول','خلص','معلش','طيب','أيوه','أهو','كفاية','هات','ورّيني','بتقولي','بتقول','هقولك','خد','خدي','روح','تعالى','بتاعك','بتاعتك','بدّل','عايز','عاوز','مش','لسه','دلوقتي','النهاردة','كده','كمان','بقى','مفيش','عشان','ليه','فين','كام','ازاي','برضه','خلاص','حاجة','بتاع','بتاعة','دوس','خلي','أوي','قوي','شوية','بعدين','يلا','استنى','ده','دي','دول','اللي','هيعمل','هتبقى','هيبقى','بيحصل','بيعمل','بتعمل','بيظهر','بيتسجل','متحفظش','اتحفظ','إمتى','مين','عشانك','بص','شوف','بيتعمل','بتتعمل','بيتعرف','بتتعرف','بتتعرّف','بيتظبط','بتتظبط','بيتكتب','بتتكتب','بيتشال','بتتشال','بيعرض','بتعرض','بينقل','بتنقل','بيحصّلوا','بيحصلوا','بيها','بيه','إحنا','هتكون','هيظهر','هيتعمل','هتطبع','هتيجي','هيجي','هيروح','بياخد','بيدخل','بيخرج','بيجي','بقاله','رجّع','حوّل','هرجعها','هنضيف','اتحفظت','اتحذف','اتحذفت','اتمسح','اتعدل','اتعدلت','اتعدلوا','بيتصرف','بتتصرف','هيتصرف','بيتوزع','بيتحول','بتنزل','بيتاخد','بتتاخد','هتاخد','هيتاخد','هتشوف','هيشوف','بتشوف','بيشوف','هيتسجل','هيتوقف','هيتحسب','هيتضاف','هيتخصم','هيتلغى','هيتلغي','هتتلغي','هتتقفل','هتتضاف','بتنتهي','بيسري','بيحمّل','بيعيد','هتمسح','بيحضر','بيشتغل','بيحدد','بتتقفل','بيشمل','بيتطلب','بيخلي','بيستخدم','بتتأثرش','بيقوم','بالإيد',
+const SC_AMMIYA=[...new Set([/*sc-ok*/ 'فيه','فيها','فيهم','ليك','كده','كدا','برضو','مافيش','بقه','لسة','دلوقت','النهارده','إمبارح','بكره','عايزة','بتوع','حاجه','خلى','استنّى','يلّا','شويّة','علشان','إزاي','اللى','دي','دول','خلص','معلش','طيب','أيوه','أهو','كفاية','هات','ورّيني','بتقولي','بتقول','هقولك','خد','خدي','روح','تعالى','بتاعك','بتاعتك','بدّل','عايز','عاوز','مش','لسه','دلوقتي','النهاردة','كده','كمان','بقى','مفيش','عشان','ليه','فين','كام','ازاي','برضه','خلاص','حاجة','بتاع','بتاعة','دوس','خلي','أوي','قوي','شوية','بعدين','يلا','استنى','ده','دي','دول','اللي','هيعمل','هتبقى','هيبقى','بيحصل','بيعمل','بتعمل','بيظهر','بيتسجل','متحفظش','اتحفظ','إمتى','مين','عشانك','بص','شوف','بيتعمل','بتتعمل','بيتعرف','بتتعرف','بتتعرّف','بيتظبط','بتتظبط','بيتكتب','بتتكتب','بيتشال','بتتشال','بيعرض','بتعرض','بينقل','بتنقل','بيحصّلوا','بيحصلوا','بيها','بيه','إحنا','هتكون','هيظهر','هيتعمل','هتطبع','هتيجي','هيجي','هيروح','بياخد','بيدخل','بيخرج','بيجي','بقاله','رجّع','حوّل','هرجعها','هنضيف','اتحفظت','اتحذف','اتحذفت','اتمسح','اتعدل','اتعدلت','اتعدلوا','اتسلم','اتسلمت','اتحفظ','اتحفظت','اتمسحت','اتقفلت','بيتصرف','بتتصرف','هيتصرف','بيتوزع','بيتحول','بتنزل','بيتاخد','بتتاخد','هتاخد','هيتاخد','هتشوف','هيشوف','بتشوف','بيشوف','هيتسجل','هيتوقف','هيتحسب','هيتضاف','هيتخصم','هيتلغى','هيتلغي','هتتلغي','هتتقفل','هتتضاف','بتنتهي','بيسري','بيحمّل','بيعيد','هتمسح','بيحضر','بيشتغل','بيحدد','بتتقفل','بيشمل','بيتطلب','بيخلي','بيستخدم','بتتأثرش','بيقوم','بالإيد',
  /* 0.36.313: جمع تكسير عامي · فعل بـ«بـ» للجمع/المتكلم · أسماء شائعة */'روشتة','روشتات','نتايج','قوايم','كهربا','دواويب','خزايم','مقايس','اتسلّمت','اتسلّم','بتسحب','بتتسحب','بنطلع','بنكتب','بنعمل','بندخل','بنقفل','بنحسب','بنطبع','بنسجل','بندفع','بنصرف','بتاعت','تاعتنا','اتغير','اتغيرت','تتكتب','تتعدل','تتحفظ','تتحسب','تترحل','تتشال','تتقفل','تتسجل',/*sc-ok*/
  'فلوس','حاجات','لاء','واخد','زي','خد','خُد','سيبه','سيبها','هاته','خليه','اعمله','سيبهم',/* 0.36.310: البوابة كانت تفوّت الكلمة الملزوقة بحرف عطف — «ومفيش» مش «مفيش» */'ومفيش','ومافيش','ومش','وده','ودي','ودول','وكمان','وبرضه','وبرضو','وبقى','ولسه','ولسة','وحاجة','وبعدين','وفيه','وفيها','وكده','وخلاص','وعشان','وإحنا','واحنا','ليها','ليهم','مالوش','مالهمش','مالهاش','مالهم','مينفعش','مافيش','ماحصلش','مايتعدلش','متقفلش','مفيهوش','مبيتغيرش','مبقاش','مافيهوش','مايقدرش','مقدرتش','متكتبش','مبيبقاش','مبيتكتبش','متتأثرش','متظلمش','كارتة','بره','جوه'])];/*sc-ok*/
 /* 0.36.306: قاعدة نحوية للصيغ العامية اللي مش في القاموس — مقدمة الفعل (بـ/بيـ/بتـ/هـ/هتـ/هيـ/هنـ)
-   + فعل، مع قايمة كلمات فصحى بتشترك في نفس الحروف عشان مفيش إنذار كدب. */
+   + فعل، مع قائمة كلمات فصحى بتشترك في نفس الحروف عشان مفيش إنذار كدب. */
 const SC_OKW={};["بدون", "بيانات", "بياناتك", "بياناته", "بالفعل", "بنود", "بنوده", "بواسطة", "باكدج", "بداية", "بدايته", "باقي", "بسعر", "بسعرها", "بصمات", "بصمة", "ببساطة", "بالاسم", "بالسعر", "بانتظار", "باسم", "باسمك", "بتاريخ", "بالكامل", "بسبب", "بنكي", "هيكلة", "بحاجة", "باركود", "بنفس", "بنفسك", "بنفسه", "برغم", "هناك", "بصلاحية", "باسورد", "بفاتورة", "بالترتيب", "بملف", "بعلامة", "بكلمة", "برنامج", "بهذه", "بالمنظار", "بمبلغ", "بأكثر", "بدلات", "بالسالب", "بالظبط", "بعدية", "بالسنين", "برصيده", "بأسبوع", "باتفاق", "بأرصدة", "بتكلفة", "بالجنيه", "بالنوع", "بالخزينة", "بالشكل", "بطاقة", "بشهر", "بيان", "بهذا", "بالتفصيل", "بقيمة", "برقم", "باعتماد", "برصيد", "بناء", "بالعملية", "بتعليم", "بورسعيد", "بحساب", "بالتعديل", "بتسوية", "بترحيل", "بالأقسام", "بأسعارها", "بعدد", "بالطريقة", "بالفاتورة", "بالاعتماد", "باطنة", "بصيغة", "بمفتاح", "بالباركود", "بالإضافة", "هامش", "بوستر", "ببياناته", "بالشهور", "بانتهاء", "بصحة", "بإبلاغ", "بلاتينية", "بوسترات", "باقة", "بموافقة", "بالصنف", "هوية", "برسالة", "بنسلين", "بالمفتاح", "بأسهم", "بمسؤول", "بيئة", "بعدها", "بولاق", "بنها", "بركة", "بسيون", "بلقاس", "بلبيس", "ههيا", "بلطيم", "بيلا", "بورفؤاد", "باريس", "بلاط", "براني", "بجوار", "بنفسجي", "بشرية", "بقاعدة", "باهتة", "بصلاحياته", "بالإجراء", "بالمريض", "هرمون", "هالة", "باراسيتامول", "بعد", "بعض", "بشكل", "بخصوص", "بل", "بلا", "بما", "بموجب", "به", "بها", "بيد", "بيوت", "بيت", "هيئة", "هذا", "هذه", "هؤلاء", "هكذا", "هدف", "هدوء", "هجوم", "هلال", "هيبة", "هبوط", "هاتف", "بسيط", "بالشهور", "بالأسعار"].forEach(function(w){SC_OKW[w]=1});
 function scDialect(txt){
  const out=[],seen={};
@@ -9916,7 +9916,7 @@ function scChecks(rk){
   out.push({id:'iso',name:'لا تواريخ ISO',ok:!m.length,count:1,bad:m.slice(0,5).map(x=>'تاريخ ظاهر: '+x)});}
  /* د) ألفاظ عامية */
  {const bad=[];/* 0.36.294: الحدود تحسب التشكيل جزء من الكلمة — «مكرَّمين» كانت بتتقري «مين» */SC_AMMIYA.forEach(w=>{const re=new RegExp('(^|[^\\u0621-\\u064A\\u064B-\\u0652\\u0670])'+w+'([^\\u0621-\\u064A\\u064B-\\u0652\\u0670]|$)');if(re.test(flat))bad.push('لفظ: '+w)});
-   /* 0.36.299: أنماط صيغ الأفعال العامية — القايمة لوحدها كانت بتفوّتها (بترى · ترى · تُفتح · ارجع · اقفل) */
+   /* 0.36.299: أنماط صيغ الأفعال العامية — القائمة لوحدها كانت بتفوّتها (بترى · ترى · تُفتح · ارجع · اقفل) */
 
    SC_PAT.forEach(p2=>{const m2=flat.match(p2.re);if(m2&&m2[0]){const _i=flat.indexOf(m2[0]);
      const _ctx=flat.slice(Math.max(0,_i-35),_i+String(m2[0]).length+35).trim();
@@ -10252,7 +10252,7 @@ window.ctNewPick=async()=>{if(!canAct('expense'))return noPerm('expense');
  const p=ps.find(x=>(x.name+(x.no?' — '+x.no:'')+(x.phone?' — '+x.phone:''))===pick);
  if(p)return ctAddForPatient(+p.id)};
 
-/* 0.36.192: قايمة المرضى كمستند A4 نضيف — لا يوجد أزرار ولا عدادات شاشة ولا عمود إجراءات */
+/* 0.36.192: قائمة المرضى كمستند A4 نضيف — لا يوجد أزرار ولا عدادات شاشة ولا عمود إجراءات */
 window.printPatients=()=>{
  const s=store(),q=patQ.trim().toLowerCase();
  let list=(s.patients||[]).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));
@@ -10267,11 +10267,11 @@ window.printPatients=()=>{
  const rows=list.map(p=>[esc(p.no||''),esc(p.name||''),esc(demoPhone(p)||''),esc(age(p.birth)||''),esc(locTxt(p)),due(p)?num(due(p)):'—']);
  const tot=r2(list.reduce((t,p)=>t+due(p),0));
  const flt=[patGov?('المحافظة: '+patGov):'',patMarkaz?('المركز: '+patMarkaz):'',patQ?('بحث: '+patQ):'',patSubsOnly?'العضويات السارية فقط':''].filter(Boolean);
- accPrint(PRINT.doc({title:'قايمة المرضى',sub:'كشف رسمي بأسماء المرضى وأرصدتهم',
+ accPrint(PRINT.doc({title:'قائمة المرضى',sub:'كشف رسمي بأسماء المرضى وأرصدتهم',
   meta:['التاريخ: '+fdate(TODAY()),'عدد المرضى: '+num(list.length)].concat(flt.length?[flt.join(' · ')]:[]),
   body:rows.length?PRINT.tbl(['رقم الملف','الاسم','التليفون','السن','المنطقة','عليه'],[].concat(rows)):'<p class=hint>لا يوجد مرضى مطابقين للفلتر.</p>',
   totals:[{k:'عدد المرضى',v:list.length},{k:'إجمالي المستحق عليهم',v:tot,grand:true}],
-  signs:moneySigns('موظف الاستقبال',['مدير المستشفى: (توقيع)'])}),'قايمة المرضى')};
+  signs:moneySigns('موظف الاستقبال',['مدير المستشفى: (توقيع)'])}),'قائمة المرضى')};
 const PAT_PG=50;let patPage=0;
 window.patPageSet=v=>{patPage=Math.max(0,v);render()};
 const __arColl=(function(){try{return new Intl.Collator('ar')}catch(e){return {compare:(a,b)=>String(a)<String(b)?-1:(String(a)>String(b)?1:0)}}})();
@@ -10299,7 +10299,7 @@ function VPatients(){const s=store();
  if(patSubsOnly)list=list.filter(p=>!!_subOf(p.id));
  if(q)list=list.filter(p=>{const _m=_subOf(p.id);
   return [p.name,p.phone,p.nid,p.no,(_m?_m.no:'')].some(x=>String(x||'').toLowerCase().includes(q))});
- /* 0.36.208: قايمة المحافظات = محافظات البرنامج + أي محافظة موجودة في ملفات المرضى فعلًا (لا يوجد محافظة ناقصة) */
+ /* 0.36.208: قائمة المحافظات = محافظات البرنامج + أي محافظة موجودة في ملفات المرضى فعلًا (لا يوجد محافظة ناقصة) */
  const _govOpts=[...new Set([...((s.govs||[]).map(g=>g.name)),...((s.patients||[]).map(p=>p.gov).filter(Boolean))])].sort((a,b)=>String(a).localeCompare(String(b),'ar'));
  const centers=patGov?((s.govs.find(g=>g.name===patGov)||{}).centers||[]):[];
  const _ctL=(s.subs||[]).filter(x=>!x.deleted);
@@ -17118,7 +17118,7 @@ window.custodyNew=ev=>{ev.preventDefault();if(!canAct('custodyEdit'))return noPe
   s.moves.push(m);c.moveIds.push(m.id)}
  s.custody.push(c);
  AUD('custodyNew','عهدة',id,'تسليم عهدة '+c.no+' — '+name+' × '+qty+' — '+hname);
- save(s);toast('اتسلمت العهدة '+c.no);printCustody(id);go('custody-'+id)};
+ save(s);toast('تم تسليم العهدة '+c.no);printCustody(id);go('custody-'+id)};
 function VCustodyOne(id){const s=store(),c=custodyById(s,id);
  if(!c)return '<p class=hint>العهدة غير موجودة. <a href="#" onclick="go(\'custody\');return false">رجوع</a></p>';
  const open=c.status==='open';
@@ -17727,7 +17727,7 @@ window.devLoad=async(tries)=>{
 window.devClean=async(action,fp)=>{
  const my=(function(){try{return localStorage.getItem('nahhas.dev.fp')||''}catch(e){return ''}})();
  const msg=action==='clearAll'?'ستُمسح كل الأجهزة ما عدا الجهاز الذي أنت عليه الآن. ومن كان داخلًا من هذه الأجهزة سيخرج ويعود للدخول مرة أخرى.'
-  :action==='remove'?'ستُمسح الجهاز هذا من القايمة — لو كان داخل سيخرج.':'ستُمسح كل جهاز آخر ظهور له أكثر من 14 يوم.';
+  :action==='remove'?'ستُمسح الجهاز هذا من القائمة — لو كان داخل سيخرج.':'ستُمسح كل جهاز آخر ظهور له أكثر من 14 يوم.';
  if(!(await ask(msg,'مسح أجهزة؟','امسح')))return;
  const out=await NH.devAction(action==='remove'?fp:(my||''),action,false);
  if(out&&out.ok){toast('حُذف '+((out.removed!=null)?out.removed:0)+' جهاز ✅');devLoad(1)}
@@ -18752,7 +18752,7 @@ function VMods() {
       + '<button class="add sm ' + (on ? '' : 'grey') + '" onclick="modSet(\'' + k + '\')">' + (on ? '✅ مفتوحة' : '⛔ مقفولة') + '</button>'
       + '</div>';
   }).join('') + '</div>';
-  h += '<div class=panel><b>ما يتأثر:</b><div class=hint>القايمة والتبويبات والبحث السريع وأي شاشة داخل الوحدة — كلها بتختفي وهي مقفولة. البيانات نفسها لا تتمسح، والحسابات واليومية لا تتأثر.</div></div>';
+  h += '<div class=panel><b>ما يتأثر:</b><div class=hint>القائمة والتبويبات والبحث السريع وأي شاشة داخل الوحدة — كلها بتختفي وهي مقفولة. البيانات نفسها لا تتمسح، والحسابات واليومية لا تتأثر.</div></div>';
   return h;
 }
 window.modSet = async k => {
@@ -19935,7 +19935,7 @@ const bmCan=s=>{try{const u=curUser()||{};return u.role==='admin'||u.role==='dev
 function bmNo(s,y){const n=bmAll(s).filter(m=>String(m.year)===String(y)).reduce((t,m)=>Math.max(t,+String(m.no||0).replace(/[^0-9]/g,'')||0),0);return n+1}
 function bmAttend(s,m){const A=(m.attend||[]);
  const pres=A.filter(a=>String(a.state)==='present'||(String(a.state)==='proxy'&&((s.cfg||{}).bmProxyQuorum!==0))).length;
- /* 0.36.191: النصاب من قايمة الأعضاء المثبتة على الاجتماع — مش من القايمة الحيّة */
+ /* 0.36.191: النصاب من قائمة الأعضاء المثبتة على الاجتماع — مش من القائمة الحيّة */
  const frozen=Array.isArray(m.memIds)?m.memIds.length:((m.snap&&Array.isArray(m.snap.members))?m.snap.members.length:null);
  const members=frozen!=null?frozen:bmMembers(s).length;
  return {present:pres,members,quorum:pres*2>members,needed:Math.floor(members/2)+1,frozen:frozen!=null}}
@@ -20716,7 +20716,7 @@ function VItemsImport(){
  const st=window.__imp||null;
  let h='<div class=crumb><a href="#" onclick="go(\'stock\');return false">← المخزون</a></div>'
   +'<div class=mtop><h3>📥 استيراد أصناف من Excel</h3><button class="add sm grey" onclick="go(\'stock\')">رجوع</button></div>'
-  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>ببساطة:</b> لو عندك قايمة أصناف في Excel، احفظها <b>CSV</b> من Excel (File ← Save As ← CSV) وارفعها هنا. البرنامج يقرأ الاسم وسعر الشراء والبيع والحد الأدنى والوحدة والباركود، ويراجع كل سطر قبل الاستيراد — السطر الغلط يُرفض ولا يدخل نصّه.</div>'
+  +'<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>ببساطة:</b> لو عندك قائمة أصناف في Excel، احفظها <b>CSV</b> من Excel (File ← Save As ← CSV) وارفعها هنا. البرنامج يقرأ الاسم وسعر الشراء والبيع والحد الأدنى والوحدة والباركود، ويراجع كل سطر قبل الاستيراد — السطر الغلط يُرفض ولا يدخل نصّه.</div>'
   +'<div class=panel><b>الأعمدة المطلوبة:</b> <span class=hint>اسم الصنف (إجباري) · سعر البيع (إجباري وأكبر من صفر) · سعر الشراء · الحد الأدنى · الوحدة · الباركود. الترتيب غير مهم لو عندك سطر عناوين، وغير المفهوم يُقرأ بالترتيب.</span></div>'
   +'<form class=fcard onsubmit="impRead(event)"><label>ملف CSV<input type=file name=f accept=".csv,.txt,text/csv" required></label>'
   +'<div class=fbtns><button class=add>اقرأ الملف</button></div></form>';
@@ -20758,7 +20758,7 @@ window.impRead=e=>{e.preventDefault();
 window.impDo=async()=>{
  if(!canAct('stockEdit'))return noPerm('stockEdit');
  const st=window.__imp;if(!st||!st.rows.length)return;
- if(!(await ask('سيُضاف '+st.rows.length+' صنف للمخزون بأرصدتهم صفر. الأصناف الموجودة بالفعل أُزيلت من القايمة.','استيراد أصناف؟','استورد')))return;
+ if(!(await ask('سيُضاف '+st.rows.length+' صنف للمخزون بأرصدتهم صفر. الأصناف الموجودة بالفعل أُزيلت من القائمة.','استيراد أصناف؟','استورد')))return;
  const s=store();s.items=s.items||[];
  st.rows.forEach(r=>{
   const it={id:nid(s,'items'),name:r.name,unit:r.unit||'علبة',buy:r2(r.buy||0),sell:r2(r.sell||0),
@@ -20980,7 +20980,7 @@ function VRoleDash(role){
   const _dclin=(_drec.clinic||_drec.clinicId||0);
   const mine=(s.appts||[]).filter(a=>!a.deleted&&dayOf(a.date)===t&&((_did&&+a.doctor===+_did)||String(a.doctor||'')===me))
    .filter(a=>!_dclin||!a.clinic||+a.clinic===+_dclin);
-  /* 0.36.234: الطبيب مايشوفش مواعيد عيادات غيره — لو لا يوجد ربط يبقى القايمة شاغرة */
+  /* 0.36.234: الطبيب مايشوفش مواعيد عيادات غيره — لو لا يوجد ربط يبقى القائمة شاغرة */
   const list=mine;
   const wait=list.filter(a=>apptStage(a)==='waiting').length;
   const done=list.filter(a=>apptStage(a)==='done').length;
@@ -21389,7 +21389,7 @@ window.shieldApproveUI=async id=>{const s=store(),b=(s.shieldBen||[]).find(x=>+x
   AUD('edit','درع النحاس',b.id,'تفعيل عضوية — '+((pat(s,b.patient)||{}).name||''));
   save(s);render();toast(r.msg)};
 window.shieldUseUI=async id=>{const s=store(),b=(s.shieldBen||[]).find(x=>+x.id===+id);if(!b)return;
-  const item=await prompt2('اسم الخدمة (مثل ما هي في القايمة)','');
+  const item=await prompt2('اسم الخدمة (كما هي في القائمة)','');
   if(!item)return;
   const val=await prompt2('قيمة الخدمة بالجنيه','0');
   if(val==null)return;

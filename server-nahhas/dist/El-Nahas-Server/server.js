@@ -1329,7 +1329,7 @@ function fullState() {
   return out;
 }
 const usersCount = () => st('SELECT COUNT(*) n FROM users').get().n;
-/* 0.36.93: حساب المطور غير ظاهر في أي قايمة مستخدمين إلا للمطور نفسه */
+/* 0.36.93: حساب المطور غير ظاهر في أي قائمة مستخدمين إلا للمطور نفسه */
 /* 0.36.216: حساب المطور بيشوف نفسه في القائمة — من غير كذلك كان بيدخل وغير لاقي سجله */
 const visUsers = (u) => listUsers(false).filter(x => isDev(u) || x.role !== 'dev' || !!(u && x.u === u.u));
 /* عدد مستخدمي المستشفى من غير حساب المطور — لأن شاشة أول مرة تفضل تظهر للمدير */
@@ -1364,7 +1364,7 @@ function devTouch(fp, name, ip, u, agent, ignoreLimit) {
       .run(nowISO(), String(ip || ''), String(u || ''), name || null, agent || null, String(fp));
     return { ok: true };
   }
-  /* 0.36.216: حساب المطور غير محكوم بحد الـ14 جهاز، وغير يأخذ مكان في القايمة أيضًا */
+  /* 0.36.216: حساب المطور غير محكوم بحد الـ14 جهاز، وغير يأخذ مكان في القائمة أيضًا */
   if (ignoreLimit) return { ok: true };
   if (devActive().length >= DEV_LIMIT) return { ok: false, limit: true, active: devActive().length };
   st('INSERT INTO dev_reg(fp,name,ip,user,first_at,last_at,blocked,agent) VALUES(?,?,?,?,?,?,0,?)')
@@ -2006,7 +2006,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bootstrap') {
-    /* 0.36.195: نفس قايمة writable التي /api/state بيبعتها — من غيرها أول حفظ على قاعدة فاضية
+    /* 0.36.195: نفس قائمة writable التي /api/state بيبعتها — من غيرها أول حفظ على قاعدة فاضية
        كان بيتخطى كل المجموعات بصمت (SEEN فاضي) والبيانات تتوه من غير أي رسالة */
     /* 0.36.203: الحالة نفسها مبقتش تتبعت هنا — بناء كائن كامل للقاعدة كان يأخذ ~500 ميجا
        لكل جهاز، و14 جهاز في الصباح كانوا بيقتلوا السيرفر. العميل يأخذ الميتا من هنا،
@@ -2020,7 +2020,7 @@ async function handleApi(req, res, url) {
 
   /* 0.36.83: شاشة الأجهزة — عرض · حجب/فك حجب · طرد · إعداد الأدمن من جهاز واحد */
   if (p === '/api/devices' && m === 'GET') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'قايمة الأجهزة للمدير والمطور فقط' });
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'قائمة الأجهزة للمدير والمطور فقط' });
     return send(res, 200, { ok: true, limit: DEV_LIMIT, single: adminSingleOn(), adminBind: st('SELECT * FROM admin_bind').all(),
       devices: devList().map(d => ({ fp: d.fp, name: d.name || '', ip: d.ip || '', user: d.user || '', first: d.first_at || '', last: d.last_at || '',
         blocked: !!d.blocked, agent: d.agent || '', sessions: st('SELECT COUNT(*) c FROM sess_dev WHERE fp=?').get(d.fp).c })) });
@@ -2650,7 +2650,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     /* صلاحيات الكتابة: ممنوع تكتب في مجموعة ليست لديك صلاحية */
     if (!isAdmin(a.u)) {
       /* 0.36.130: الحفظ ما بيضيعش كله لأن كوليكشن واحد غير من حق المستخدم.
-         الكوليكشنز المرفوضة بتتشال من الطلب، والباقي يُحفظ، والرد بيرجّع قايمة «skipped»
+         الكوليكشنز المرفوضة بتتشال من الطلب، والباقي يُحفظ، والرد بيرجّع قائمة «skipped»
          لأن الشاشة تقول للمستخدم إيه التي اتخطى. أي فعل حساس (خصم/حذف/سعر/تقفيل/رد/مخزون/مصروف)
          بعد بيترفض بـ403 من فحص الفعل التي تحت. */
       const skipped = [], denied = [];
@@ -3104,7 +3104,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
 
   if (p === '/api/users') {
     if (m === 'GET') {
-      /* 0.36.123: قايمة المستخدمين للمدير فقط — أي حد تاني يشوف حسابه هو فقط */
+      /* 0.36.123: قائمة المستخدمين للمدير فقط — أي حد تاني يشوف حسابه هو فقط */
       if (isAdmin(a.u)) return send(res, 200, { ok: true, users: visUsers(a.u) });
       const me = visUsers(a.u).filter(x => String(x.u).toLowerCase() === String(a.u.u).toLowerCase());
       return send(res, 200, { ok: true, users: me, self: true });
@@ -3366,14 +3366,14 @@ function autoAccounts() {
 /* 0.36.210: إعادة ضبط حساب المدير من سطر الأوامر — الحل لما محمد يقفل نفسه برّه البرنامج
    الاستخدام:  دبل كليك على reset-admin.bat   (أسهل طريقة)
    أو:  node server.js --reset-admin ["كلمة السر"]   (الافتراضي Nahas@2026) */
-/* 0.36.216: مسح قايمة الأجهزة من سطر الأوامر — reset-devices.bat بيستخدمه */
+/* 0.36.216: مسح قائمة الأجهزة من سطر الأوامر — reset-devices.bat بيستخدمه */
 function devicesResetBoot() {
   if (process.argv.indexOf('--reset-devices') < 0) return false;
   try {
     const n = st('DELETE FROM dev_reg').run().changes || 0;
     st('DELETE FROM sess_dev').run();
     try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'local', 'devResetAll', String(n)); } catch (_) {}
-    console.log('  ✔ اتمسحت قايمة الأجهزة (' + n + ' جهاز). شغّل start.bat وادخل تاني.');
+    console.log('  ✔ مُسحت قائمة الأجهزة (' + n + ' جهاز). شغّل start.bat وادخل تاني.');
   } catch (e) { console.log('  ✖ ' + e.message); }
   return true;
 }
