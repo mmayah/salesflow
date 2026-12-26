@@ -9,7 +9,7 @@
   var S = null, USERS = null, _t = 0;
   function ls(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function lset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
-  function serverOnly() { return { ok: false, error: 'الحاجة دي في نسخة السيرفر بس — نسخة المتصفح بتخزّن على الجهاز نفسه' }; }
+  function serverOnly() { return { ok: false, error: 'هذه الميزة في نسخة السيرفر فقط — نسخة المتصفح تحفظ على الجهاز نفسه' }; }
   function norm(u) { return String(u == null ? '' : u).trim().toLowerCase(); }
 
   var NH = window.NH = {
@@ -35,7 +35,7 @@
     slot: function () { return 1; },
     needSetup: function () { var u = NH.users(); return !(u && u.users && u.users.length); },
     devSetup: function () { return false; },
-    devInit: async function () { return { ok: false, msg: 'حساب المطور في نسخة السيرفر بس' }; },
+    devInit: async function () { return { ok: false, msg: 'حساب المطور في نسخة السيرفر فقط' }; },
     devPass: async function () { return serverOnly(); },
     version: function () { return 0; },
     pending: function () { return false; },
@@ -48,11 +48,11 @@
       var us = (NH.users() || {}).users || [];
       var u = null;
       for (var i = 0; i < us.length; i++) if (norm(us[i].u) === norm(un)) { u = us[i]; break; }
-      if (!u) return { ok: false, msg: 'اسم المستخدم أو كلمة السر غلط' };
-      if (u.disabled) return { ok: false, msg: 'الحساب ده موقوف — كلّم المدير' };
+      if (!u) return { ok: false, msg: 'اسم المستخدم أو كلمة المرور غير صحيح' };
+      if (u.disabled) return { ok: false, msg: 'هذا الحساب موقوف — تواصل مع المدير' };
       var h = '';
       try { h = await window.pbk(String(pw || ''), String(u.salt || '')); } catch (e) { return { ok: false, msg: 'تعذّر التحقق من كلمة السر' }; }
-      if (String(h) !== String(u.hash)) return { ok: false, msg: 'اسم المستخدم أو كلمة السر غلط' };
+      if (String(h) !== String(u.hash)) return { ok: false, msg: 'اسم المستخدم أو كلمة المرور غير صحيح' };
       return { ok: true, u: u.u, name: u.name || u.u, role: u.role || 'admin' };
     },
     verify: async function (pass, acc) {
@@ -79,7 +79,7 @@
     hello: async function () { return { ok: true, app: 'nahhas-web', ver: (typeof APP_VER !== 'undefined' ? APP_VER : ''), setup: NH.needSetup(), devSetup: false }; },
     srvAudit: async function () { return { ok: false, rows: [] }; },
     updateInfo: async function () { return { ok: false }; },
-    updateCheck: async function () { return { ok: false, error: 'التحديث في نسخة السيرفر بس' }; },
+    updateCheck: async function () { return { ok: false, error: 'التحديث متاح في نسخة السيرفر فقط' }; },
     updateApply: async function () { return serverOnly(); },
     updateRollback: async function () { return serverOnly(); },
     updateFromFile: async function () { return serverOnly(); },
