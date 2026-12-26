@@ -46,10 +46,12 @@ if [ -n "${MYAPPS_KEYSTORE_B64:-}" ]; then
   chmod 600 "$KEYSTORE"
 else
   KEYSTORE="${MYAPPS_KEYSTORE:-$HOME/.keys/myapps.keystore}"
+  [ -f "$KEYSTORE" ] || KEYSTORE=/workspace/keys/myapps.keystore
 fi
 KS_PASS="${MYAPPS_KS_PASS:-}"
 if [ -z "$KS_PASS" ]; then
   PASS_FILE="${MYAPPS_KS_PASS_FILE:-$HOME/.keys/myapps-keystore.pass}"
+  [ -f "$PASS_FILE" ] || PASS_FILE=/workspace/keys/myapps-keystore.pass
   [ -f "$PASS_FILE" ] && KS_PASS="$(cat "$PASS_FILE")"
 fi
 [ -n "$KS_PASS" ] || die "كلمة سر مفتاح التوقيع مش موجودة (MYAPPS_KS_PASS أو ~/.keys/myapps-keystore.pass)"
