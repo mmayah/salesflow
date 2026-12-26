@@ -186,6 +186,16 @@ db.exec(`CREATE TABLE IF NOT EXISTS dev_reg(fp TEXT PRIMARY KEY,name TEXT,ip TEX
 db.exec(`CREATE TABLE IF NOT EXISTS sess_dev(tok TEXT PRIMARY KEY,fp TEXT,at TEXT)`);
 db.exec(`CREATE TABLE IF NOT EXISTS admin_bind(u TEXT PRIMARY KEY,fp TEXT,at TEXT)`);
 db.exec(`CREATE TABLE IF NOT EXISTS devices(slot INTEGER PRIMARY KEY,at TEXT NOT NULL,note TEXT)`);
+/* 0.36.302 (بند ١٨): سجل تشغيلات السيرفر — كل قومة وكل قفلة. القفلة الناقصة = السيرفر وقع */
+db.exec(`CREATE TABLE IF NOT EXISTS boots(id INTEGER PRIMARY KEY AUTOINCREMENT,boot TEXT,at TEXT NOT NULL,ver TEXT,clean_at TEXT,reason TEXT)`);
+try {
+  const _last = db.prepare('SELECT id,boot,at FROM boots ORDER BY id DESC LIMIT 1').get();
+  if (_last && !_last.clean_at) db.prepare('UPDATE boots SET reason=? WHERE id=?').run('crash', _last.id);
+  db.prepare('INSERT INTO boots(boot,at,ver) VALUES(?,?,?)').run(BOOT_ID, new Date().toISOString(), APP_VER);
+} catch (e) { console.log('boot log: ' + e.message); }
+/* علامة القفلة النظيفة — لو السيرفر اتقفل بأمر مش بوقع */
+function markCleanBoot() { try { st('UPDATE boots SET clean_at=? WHERE boot=?').run(new Date().toISOString(), BOOT_ID); } catch (e) { } }
+try { process.on('SIGINT', () => { markCleanBoot(); process.exit(0); }); process.on('SIGTERM', () => { markCleanBoot(); process.exit(0); }); } catch (e) { }
 /* 0.36.203: جلسات الدخول التجريبي (المطور يدخل بحساب أي مستخدم) — للسجل والإلغاء */
 db.exec(`CREATE TABLE IF NOT EXISTS sess_imp(tok TEXT PRIMARY KEY,dev TEXT NOT NULL,target TEXT NOT NULL,at TEXT NOT NULL,ended TEXT)`);
 /* 0.36.203: تتبّع التغييرات للمزامنة بالفروق (delta).
@@ -3108,6 +3118,24 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
 
   if (p === '/api/backup-done' && m === 'POST') { metaSet('backupAt', Date.now()); return send(res, 200, { ok: true }); }
 
+  /* 0.36.302 (بند ١٨): تقرير الحالة اليومي — تشغيلات النهاردة، وقوع، آخر نسخة، عدد الأجهزة اللي اتصلت */
+  if (p === '/api/report/daily') {
+    if (!isAdmin(a.u) && !isDev(a.u)) return send(res, 403, { ok: false, error: 'تقرير الحالة للمدير والمطور بس' });
+    const day = ymd();
+    let boots = [], devs = [], lastBk = null;
+    try { boots = st('SELECT boot,at,ver,clean_at,reason FROM boots ORDER BY id DESC LIMIT 40').all().filter(b => String(b.at || '').slice(0, 10) === day); } catch (e) { }
+    try { devs = st("SELECT fp,name,last_at FROM dev_reg WHERE substr(last_at,1,10)=? ORDER BY last_at DESC").all(day); } catch (e) { }
+    try { lastBk = metaGet('lbLast') || null; } catch (e) { }
+    /* القفلة النظيفة تغلب: القفلة اللي اتسجلت بعد ما السيرفر قام تاني مش «وقوع» */
+    const crashes = boots.filter(b => b.reason === 'crash' && !b.clean_at).length;
+    return send(res, 200, {
+      ok: true, day: day, now: nowISO(), ver: APP_VER, upSec: Math.round(process.uptime()),
+      starts: boots.length, crashes: crashes, lastStart: boots.length ? boots[0].at : null,
+      boots: boots.slice(0, 10), devicesToday: devs.length, devices: devs.slice(0, 20).map(d => ({ name: d.name || '', last: d.last_at || '' })),
+      lastBackup: lastBk, lastBackupErr: metaGet('lbLastErr') || null,
+      dbHealth: DB_HEALTH || null
+    });
+  }
   /* 0.36.302 (بند ٤): عدد الأجهزة المتصلة الآن — لأي مستخدم مسجّل، بدون أسماء ولا IP */
   if (p === '/api/devcount') {
     return send(res, 200, { ok: true, n: devActive().length, limit: DEV_LIMIT, single: adminSingleOn() });
