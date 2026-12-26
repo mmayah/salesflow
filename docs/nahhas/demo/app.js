@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.291';
+const APP_VER='0.36.292';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -5651,6 +5651,10 @@ const ordStgKey=o=>{const k=[ordStage(o)];
 const ordItemStTxt=i=>{if(String((i||{}).result||'').trim())return 'نتيجة مكتوبة';return (i&&i.done)?'تم التنفيذ':'لم يُنفَّذ'};
 /* 0.36.264: الحالة نص واحد — «عاجل» يظهر جنب رقم الطلب مش داخل عمود الحالة */
 const ordStatusTxt=o=>ordStgLbl(o);
+/* 0.36.292: تعريف واحد لـ«طلبات غير مفوترة» — نفس الاستعلام في شاشة الطلبات وكل الكروت.
+   طلب غير مفوتر = طلب لم تُصدر له فاتورة، وليس ملغيًا ولا مغلقًا. أي شاشة تعرض رقمًا غيره غلط. */
+const unbilledOrders=(s,filter)=>((s&&s.orders)||[]).filter(o=>o&&!o.invoiced&&!['canceled','closed'].includes(ordStage(o))&&(!filter||filter(o)));
+const unbilledAmt=os=>r2(((os)||[]).reduce((a,o)=>a+((o.items||[]).reduce((x,i)=>x+(+i.price||0),0)),0));
 
 /* 1) إلغاء استلام أمر شراء (قيد عكسي) */
 window.poCancel=async id=>{const s=store(),o=(s.purchases||[]).find(x=>x.id===id);if(!o)return;
@@ -7661,7 +7665,7 @@ function ctContractBody(s,m){
   +'<p class=ct-ver>نسخة الشروط: '+(+sn.termsVer||1)+' — تاريخ السريان: <span dir=ltr>'+esc(fdate(sn.termsDate))+'</span></p></div>';
  h+='<div class=ct-signs><div class=ct-sg><span>توقيع العضو</span><i></i><small>'+esc(m.name)+'</small></div>'
   +'<div class=ct-sg><span>عن المستشفى</span><i></i><small>الاسم / التوقيع</small></div>'
-  +'<div class=ct-sg><span>التاريخ</span><i></i><small>'+esc(String(m.signedAt||'').slice(0,10)||TODAY())+'</small></div>'
+  +'<div class=ct-sg><span>التاريخ</span><i></i><small>'+esc(fdate(m.signedAt||m.start||''))+'</small></div>'
   +'<div class=ct-sg><span>ختم المستشفى</span><i class=stamp></i><small>&nbsp;</small></div></div>';
  return h}
 window.ctContract=async id=>{const s=store(),m=(s.subs||[]).find(x=>!x.deleted&&+x.id===+id);if(!m)return;
@@ -9347,7 +9351,8 @@ function render(){
     +'<div class=card><small>مصاريف نقدية اليوم</small>'+scTag('اليوم')+'<b id=kv-exp>'+_v('kv-exp')+'</b><span id=kv-expc></span></div>'
     +'<div class=card><small>صافي الدرج</small>'+scTag('اليوم')+'<b id=kv-drawer>'+_v('kv-drawer')+'</b></div>'
     +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+_v('kv-dues')+'</b></div>'
-    +'<div class=card><small>غير مفوتر (خدمات على الحساب)</small><b id=kv-unb>'+_v('kv-unb')+'</b></div>'
+    +'<div class=card><small>طلبات غير مفوترة</small><b id=kv-unbo>'+_v('kv-unbo')+'</b><small class=hint id=kv-unbo-bd>لم تُصدر لها فاتورة</small></div>'
+    +'<div class=card><small>خدمات على الحساب (لم تُفوتر)</small><b id=kv-unb>'+_v('kv-unb')+'</b></div>'
     +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b id=kv-credit>'+_v('kv-credit')+'</b></div>'
     +'</div><div class=hint style="margin-top:8px">جارٍ استكمال الشاشة…</div>';
    setTimeout(function(){
@@ -9790,6 +9795,12 @@ window.fillHomeKpisNow=function(){
   if(e2)e2.innerHTML=ex.credit?'<small class=hint>+ مشتريات آجلة '+num(ex.credit)+'</small>':'';
   put('kv-drawer',__agg('drawer'+t,()=>dayDrawerNet(s,t).net))}catch(e){}
  try{put('kv-unb',__agg('unb',()=>unbilledOf(s)))}catch(e){}
+ /* 0.36.292: كارت «طلبات غير مفوترة» من نفس دالة شاشة الطلبات */
+ try{const _uo=__agg('unbo',()=>unbilledOrders(s));
+  window.__kpiLast['kv-unbo']=String(_uo.length);
+  const _el=document.getElementById('kv-unbo');if(_el)_el.textContent=num(_uo.length);
+  const _el2=document.getElementById('kv-unbo-bd');
+  if(_el2)_el2.textContent='منها '+num(unbilledAmt(_uo))+' ج — نفس شاشة الطلبات';}catch(e){}
  try{put('kv-dues',__agg('dues',()=>patDues(s)))}catch(e){}
  try{const g=id=>{const e=document.getElementById(id);return e?e.textContent.trim():''};
   localStorage.setItem('nh.kpi',JSON.stringify({v:(window.NH&&NH.dataVer)?NH.dataVer():0,sales:g('kv-sales'),coll:g('kv-coll'),exp:g('kv-exp'),drawer:g('kv-drawer'),dues:g('kv-dues'),unb:g('kv-unb'),credit:g('kv-credit')}))}catch(e){}
@@ -9834,7 +9845,7 @@ window.homeKpiCache=function(){
 const SC_ROUTES=(function(){const base=PAGE_DEF.map(x=>x[0]);
  const extra=['acc-sheet','acc-trial','acc-income','acc-journal','acc-aging','books-check','activity','audit','ct','ct-terms','shield','shield-terms','reports','accounts','claims','insurance','stock','pharmacy','lab','rad','orders','queue','reception','inpatient','board','nursing','er','or','hr','payroll','att','leaves','ot','pen','custody','units','jobdesc','empdocs','ins','shifts','shiftgrid','shiftswap','honor','invoices','materials','suppliers','itemsimport','stkloc','banks','shiftclose','petty','meals','mkt','maintenance','quality','assets','capital'];
  const seen={},out=[];base.concat(extra).forEach(r=>{if(!seen[r]){seen[r]=1;out.push(r)}});return out})();
-const SC_AMMIYA=[/*sc-ok*/ 'بدّل','عايز','لسه','دلوقتي','النهاردة','كده','كمان','بقى','مفيش','عشان','ليه','فين','كام','ازاي','برضه','خلاص','حاجة','بتاع','دوس','خلي','أوي','قوي','شوية','بعدين','يلا','استنى','ده','دي','دول','اللي','هيعمل','هتبقى','هيبقى','بيحصل','بيعمل','بتعمل','بيظهر','بيتسجل','متحفظش','اتحفظ','اتلغى','اتعمل','اتشال','اتسجل','اتحسب','اتفتح','اتبعت','اتظبط'];
+const SC_AMMIYA=[/*sc-ok*/ 'بدّل','عايز','عاوز','مش','لسه','دلوقتي','النهاردة','كده','كمان','بقى','مفيش','عشان','ليه','فين','كام','ازاي','برضه','خلاص','حاجة','بتاع','بتاعة','دوس','خلي','أوي','قوي','شوية','بعدين','يلا','استنى','ده','دي','دول','اللي','هيعمل','هتبقى','هيبقى','بيحصل','بيعمل','بتعمل','بيظهر','بيتسجل','متحفظش','اتحفظ','اتلغى','اتعمل','اتشال','اتسجل','اتحسب','اتفتح','اتبعت','اتظبط','إمتى','مين','عشانك','بص','شوف'];
 const SC_FIN_ROLES=['admin','fin','cashier'];
 const scNum=t=>{const m=String(t||'').replace(/,/g,'').match(/-?\d+(\.\d+)?/);return m?+m[0]:null};
 function scCan(r){try{if(!r)return false;if(r==='selfcheck')return true;return canPage(r)}catch(e){return false}}
@@ -9873,6 +9884,21 @@ function scChecks(rk){
   if(rows.length){const cards=[...document.querySelectorAll('[data-k]')].map(c=>scNum(((c.querySelector('b')||{}).textContent||'')));
    const tot=cards.length?Math.max.apply(null,cards.filter(x=>x!=null)):rows.length;
    const sum=rows.length;out.push({id:'appt',name:'حالات المواعيد = الإجمالي',ok:sum===tot,count:rows.length,bad:sum===tot?[]:['مجموع الحالات '+sum+' والإجمالي '+tot]});}}
+ /* ز) تواريخ العقود منطقية */
+ {const bad=[];let cnt=0;
+  const today=TODAY();
+  (function(){let s2=null;try{s2=store()}catch(e){return}if(!s2)return;
+   (s2.subs||[]).filter(m=>!m.deleted).forEach(m=>{cnt++;
+    const st=String(m.start||'').slice(0,10),en=String(m.end||'').slice(0,10);
+    if(!st||!en){bad.push('عضوية '+(m.cardNo||m.id)+': تاريخ بداية أو نهاية ناقص');return}
+    if(en<st)bad.push('عضوية '+(m.cardNo||m.id)+': النهاية '+en+' قبل البداية '+st);
+    if(String(m.status||'')==='pending'&&st<today)bad.push('عضوية '+(m.cardNo||m.id)+': بداية '+st+' في الماضي وهي لم تُفعَّل');
+    const sn=m.snapshot||{};
+    if(sn.start&&sn.end&&String(sn.end)<String(sn.start))bad.push('عقد '+(m.cardNo||m.id)+': نهاية العقد قبل بدايته');
+   });
+   (s2.ctTerms||[]).forEach(t=>{cnt++;const d=String(t.date||'').slice(0,10);if(!d)bad.push('إصدار شروط '+t.no+': تاريخ سريان ناقص');});
+  })();
+  out.push({id:'contracts',name:'تواريخ العقود منطقية',ok:!bad.length,count:cnt,bad:bad.slice(0,5)});}
  /* و) مبلغ مالي لدور غير مالي */
  {let role='';try{role=(curUser()||{}).role||''}catch(e){}
   const acts=(ROLES[role]&&ROLES[role].acts)||[];
@@ -9897,7 +9923,7 @@ window.scRun=async function(all){
 };
 function VSelfCheck(){
  const st=window.__sc||{rows:[],running:false,done:0,total:0,scope:''};
- const ids=[['cards','الكروت = الصفوف'],['totals','الإجمالي = جمع السطور'],['iso','لا تواريخ ISO'],['ammiya','لا ألفاظ عامية'],['appt','حالات المواعيد = الإجمالي'],['money','لا مبالغ مالية لدور غير مالي']];
+ const ids=[['cards','الكروت = الصفوف'],['totals','الإجمالي = جمع السطور'],['iso','لا تواريخ ISO'],['ammiya','لا ألفاظ عامية'],['appt','حالات المواعيد = الإجمالي'],['contracts','تواريخ العقود منطقية'],['money','لا مبالغ مالية لدور غير مالي']];
  const byId={};(st.rows||[]).forEach(r=>{(byId[r.id]=byId[r.id]||[]).push(r)});
  let role='';try{role=(curUser()||{}).role||''}catch(e){}
  let h='<div class=mtop><h3>🔍 الفحص الذاتي</h3></div>';
@@ -9958,7 +9984,8 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
    +'<div class=card><small>مصاريف نقدية اليوم</small>'+scTag('اليوم')+'<b id=kv-exp>'+(window.__kpiLast["kv-exp"]||"…")+'</b><span id=kv-expc></span></div>'
    +'<div class=card data-expr="homeDrawer"><small>صافي الدرج</small>'+scTag('اليوم')+'<b id=kv-drawer>'+(window.__kpiLast["kv-drawer"]||"…")+'</b><small class=hint>المحصّل − المصاريف النقدية</small></div>'
    +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+(window.__kpiLast["kv-dues"]||"…")+'</b></div>'
-   +'<div class=card><small>غير مفوتر (خدمات على الحساب)</small><b id=kv-unb>'+(window.__kpiLast["kv-unb"]||"…")+'</b><small class=hint>لم تُفوتر بعد</small></div>'
+   +'<div class=card><small>طلبات غير مفوترة</small><b id=kv-unbo>'+(window.__kpiLast["kv-unbo"]||"…")+'</b><small class=hint id=kv-unbo-bd>لم تُصدر لها فاتورة</small></div>'
+   +'<div class=card><small>خدمات على الحساب (لم تُفوتر)</small><b id=kv-unb>'+(window.__kpiLast["kv-unb"]||"…")+'</b><small class=hint>لم تُفوتر بعد</small></div>'
    +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b id=kv-credit>'+(window.__kpiLast["kv-credit"]||"…")+'</b></div>';
  } else {
   if(canPage('nursing')){
@@ -20714,7 +20741,12 @@ function VRoleDash(role){
   /* 0.36.266: نفس تعريف شاشة الطلبات (ordStage) — كان بيعدّ الحقل status فيطلع 7 مقابل 8 */
   const pend=(s.orders||[]).filter(o=>ordStage(o)==='requested');
   add('المنومين حاليًا',adm.length);add('بدون علامات حيوية اليوم',noV.length,noV.length?'over':'');
-  add('طلبات معلقة',pend.length,pend.length?'over':'');add('أسرّة فاضية',(()=>{try{const b=(s.beds||[]).filter(x=>!x.deleted);return b.filter(x=>bedStatus(s,x).k==='free').length+' من '+b.length}catch(e){return '—'}})());
+  add('طلبات معلقة',pend.length,pend.length?'over':'');
+  /* 0.36.292: طلبات أقسام التمريض غير المفوترة (المنومون حاليًا) — من نفس مصدر شاشة الطلبات */
+  {const _adm=new Set((s.admissions||[]).filter(a=>a.status==='active').map(a=>+a.patient));
+   const _uo=unbilledOrders(s,o=>_adm.has(+o.patient));
+   add('طلبات غير مفوترة (منومين)',_uo.length,_uo.length?'over':'',num(unbilledAmt(_uo))+' ج');}
+  add('أسرّة فاضية',(()=>{try{const b=(s.beds||[]).filter(x=>!x.deleted);return b.filter(x=>bedStatus(s,x).k==='free').length+' من '+b.length}catch(e){return '—'}})());
   btns='<button class="add" onclick="go(\'nursing\')">🩺 شاشة التمريض</button> <button class="add grey" onclick="go(\'inpatient\')">🛏 المنومين</button> <button class="add grey" onclick="go(\'orders\')">🧪 الطلبات</button>';
   body=_rdRows('المنومين — علامات حيوية ناقصة',noV.slice(0,8).map(a=>'<tr><td><b>'+esc(pn(a.patient))+'</b></td><td><small>'+esc(deptName(s,a.dept)||'')+'</small></td><td>'+esc(docLabel(s,a.doctor)||'—')+'</td><td><button class="add sm" onclick="go(\'adm-'+a.id+'\')">فتح الملف</button></td></tr>'),'كل المنومين اتسجلت لهم علامات حيوية اليوم.');
  } else if(role==='pharmacist'){
@@ -20724,6 +20756,9 @@ function VRoleDash(role){
   const today=rxs.filter(x=>x.date===t);
   const low=(s.items||[]).filter(i=>{try{return stockQty(s,i.id)<=(+i.min||0)}catch(e){return false}});
   add('وصفات جديدة (معلقة)',neu.length,neu.length?'over':'');add('وصفات اليوم',today.length);add('أصناف تحت الحد',low.length,low.length?'over':'');add('أصناف في المخزن',(s.items||[]).filter(i=>!i.deleted).length);
+  /* 0.36.292: طلبات الصيدلية غير المفوترة — من نفس مصدر شاشة الطلبات */
+  {const _uo=unbilledOrders(s,o=>String(o.kind||'')==='pharm');
+   add('طلبات صيدلية غير مفوترة',_uo.length,_uo.length?'over':'',num(unbilledAmt(_uo))+' ج');}
   btns='<button class="add" onclick="go(\'pharmacy\')">💊 الصيدلية</button> <button class="add grey" onclick="go(\'stock\')">📦 المخزون</button>';
   body=_rdRows('وصفات معلّقة الصرف',neu.slice(0,8).map(x=>'<tr><td><b>'+esc(pn(x.patient))+'</b></td><td><small>'+esc(x.no||'')+'</small></td><td>'+esc(fdate(x.date))+'</td><td><button class="add sm" onclick="go(\'rx-'+x.id+'\')">صرف</button></td></tr>'),'لا يوجد وصفات معلقة.');
  } else if(role==='cashier'||role==='fin'){
@@ -20771,6 +20806,9 @@ function VRoleDash(role){
   const adm=(s.admissions||[]).filter(a=>a.status==='active'&&((_did&&+a.doctor===+_did)||String(a.doctor||'')===me));
   const rxs=(s.rxs||[]).filter(x=>!x.deleted&&x.date===t&&String(x.by||'')===me);
   add('مواعيدي اليوم',list.length,'','','list');add('في الانتظار',wait,wait?'over':'','','waiting');add('انتهوا',done,'','','done');
+  /* 0.36.292: طلبات مرضاي غير المفوترة — من نفس مصدر شاشة الطلبات */
+  {const _uo=unbilledOrders(s,o=>{try{return patOfDoc(s,o.patient)}catch(e){return false}});
+   add('طلبات غير مفوترة (مرضاي)',_uo.length,_uo.length?'over':'',num(unbilledAmt(_uo))+' ج');}
   add('المنومين تحت إشرافي',adm.length,'','','admitted');add('وصفات اليوم',rxs.length,'','','rxToday');
   btns='<button class="add" onclick="go(\'queue\')">📋 العيادة</button> <button class="add grey" onclick="go(\'patients\')">👤 مرضاي</button> <button class="add grey" onclick="go(\'pharmacy\')">💊 وصفة</button>';
   /* 0.36.247: كل مواعيدي في الجدول (مش 10 فقط) والحالة من apptStage — نفس مصدر الكروت */
@@ -20786,6 +20824,9 @@ function VRoleDash(role){
   const ready=ord.filter(o=>['resulted','verified'].includes(ordStage(o)));
   const todayDone=ord.filter(o=>ordStage(o)==='collected'&&String(o.date||'')===t);
   add('طلبات معلقة',req.length,req.length?'over':'','','requested');
+  /* 0.36.292: طلبات القسم غير المفوترة — من نفس مصدر شاشة الطلبات */
+  {const _uo=unbilledOrders(s,o=>String(o.kind||'lab')===kind);
+   add('غير مفوترة ('+(role==='lab'?'المعمل':'الأشعة')+')',_uo.length,_uo.length?'over':'',num(unbilledAmt(_uo))+' ج');}
   add('عاجل',req.filter(o=>o.prio==='urgent').length,'over','','requested urgent');
   add('نتائج جاهزة',ready.length,'','','resulted|verified');
   add('تم تنفيذها اليوم',todayDone.length,'','','collected today');
