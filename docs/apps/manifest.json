@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-26T12:14:28Z",
+  "generated_at": "2026-12-26T12:22:10Z",
   "source": "https://github.com/mmayah/salesflow/releases + catalog/notes.json",
   "sections": [
     {
@@ -45,7 +45,7 @@
         {
           "label": "نسخة ويندوز (Electron)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-electron-v2.1.77/GAMA-SOLUTIONS-Setup-2.1.77.exe",
-          "size": 82403663,
+          "size": 82403659,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-electron-v2.1.77"
@@ -69,7 +69,7 @@
       ],
       "version": "2.1.77",
       "date": "2026-12-25",
-      "size": 82403663,
+      "size": 82403659,
       "release_count": 24,
       "history": [
         {
@@ -1036,6 +1036,55 @@
       ],
       "next": [],
       "documented": 0
+    },
+    {
+      "id": "myapps",
+      "name_ar": "تطبيقاتي",
+      "name_en": "My Apps",
+      "section": "tools",
+      "icon": "🗂️",
+      "desc": "دليل كل البرامج اللي بنيناها: كل برنامج بلينكه ولينك تحميله ونسخته وآخر تحديث، وصفحة تفاصيل فيها سجل التغييرات واللي ناقص واللي جاي. بيقرا القايمة من النت كل فتحة، والتحميل جوّاه بينزل في مجلد Downloads بزرار تثبيت.",
+      "web": "https://mmayah.github.io/salesflow/apps/",
+      "links": [],
+      "downloads": [
+        {
+          "label": "تطبيق أندرويد",
+          "url": "https://mmayah.github.io/salesflow/dl/myapps-v1.0.1.apk",
+          "size": 74686,
+          "version": "1.0.1",
+          "date": "2026-12-26"
+        }
+      ],
+      "version": "1.0.1",
+      "date": "2026-12-26",
+      "size": 74686,
+      "release_count": 0,
+      "history": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-26",
+          "changes": [
+            "تنبيه «نسخة أحدث» وتنبيه «مفيش نت» بقوا يظهروا مع بعض",
+            "الـAPK بيربط نسخة القايمة جوّاه للوضع الأوفلاين"
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-26",
+          "changes": [
+            "أول نسخة: ١٩ برنامج في ٤ أقسام + سجل تغييرات + ناقص + جاي",
+            "التحميل عن طريق DownloadManager لمجلد Downloads/تطبيقاتي مع شريط تقدّم وزرار تثبيت وعلامة «تم التنزيل»",
+            "مانيفست بيتولد أوتوماتيك من إصدارات GitHub مع Workflow كل ٦ ساعات"
+          ]
+        }
+      ],
+      "open": [
+        "اختبار تنزيل وتثبيت حقيقي على تليفون (مفيش إيموليتر في بيئة البناء)",
+        "مفتاح التوقيع لازم يطلع بره الريبو العام ويتخزن في مكان خاص",
+        "إصدارات قديمة كتير من غير ملاحظات تغييرات — بتظهر «غير موثق»"
+      ],
+      "next": [],
+      "documented": 2
     }
   ]
 }

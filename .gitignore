@@ -28,3 +28,7 @@ server-clinic/updater.js
 server-clinic/apply-update.js
 server-clinic/rollback.js
 server-clinic/rollback-now.js
+
+# مفتاح التوقيع ممنوع يدخل الريبو — بيتقرا من secrets أو من ~/.keys
+android-myapps/*.keystore
+android-myapps/keystore.pass

@@ -36,13 +36,29 @@ fi
 [ -f "$PLAT" ] || die "android.jar مش موجود"
 [ -x "$JDK/javac" ] || die "javac مش موجود"
 
-# ---------- ٢) مفتاح التوقيع ----------
-KEYSTORE="$REPO/android-myapps/myapps.keystore"
+# ---------- ٢) مفتاح التوقيع (بره الريبو — من secrets أو ~/.keys) ----------
 KS_ALIAS=myapps
-[ -f "$KEYSTORE" ] || die "مفتاح التوقيع مش موجود: $KEYSTORE"
-if [ -n "${MYAPPS_KS_PASS:-}" ]; then KS_PASS="$MYAPPS_KS_PASS"
-elif [ -f "$REPO/android-myapps/keystore.pass" ]; then KS_PASS="$(cat "$REPO/android-myapps/keystore.pass")"
-else die "كلمة سر مفتاح التوقيع مش موجودة"; fi
+# في GitHub Actions: MYAPPS_KEYSTORE_B64 + MYAPPS_KS_PASS من الـSecrets
+if [ -n "${MYAPPS_KEYSTORE_B64:-}" ]; then
+  KEYSTORE=/tmp/myapps-key/myapps.keystore
+  mkdir -p "$(dirname "$KEYSTORE")"
+  printf '%s' "$MYAPPS_KEYSTORE_B64" | base64 -d > "$KEYSTORE"
+  chmod 600 "$KEYSTORE"
+else
+  KEYSTORE="${MYAPPS_KEYSTORE:-$HOME/.keys/myapps.keystore}"
+fi
+KS_PASS="${MYAPPS_KS_PASS:-}"
+if [ -z "$KS_PASS" ]; then
+  PASS_FILE="${MYAPPS_KS_PASS_FILE:-$HOME/.keys/myapps-keystore.pass}"
+  [ -f "$PASS_FILE" ] && KS_PASS="$(cat "$PASS_FILE")"
+fi
+[ -n "$KS_PASS" ] || die "كلمة سر مفتاح التوقيع مش موجودة (MYAPPS_KS_PASS أو ~/.keys/myapps-keystore.pass)"
+[ -f "$KEYSTORE" ] || die "مفتاح التوقيع مش موجود: $KEYSTORE (حدّده بـMYAPPS_KEYSTORE أو MYAPPS_KEYSTORE_B64)"
+# تحقق من إن المفتاح هو المفتاح الرسمي للتطبيق
+EXPECTED_CERT="bbbb339a6b1663152a19c9d8ee0b24e2610056b605e9cceb5c1a96ff6441cbba"
+GOT=$("$JDK/keytool" -list -v -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KS_ALIAS" 2>/dev/null \
+      | grep -oE 'SHA256: [0-9A-F:]+' | head -1 | sed 's/^SHA256: //' | tr 'A-F' 'a-f' | tr -d ':')
+[ "$GOT" = "$EXPECTED_CERT" ] || die "المفتاح مش مفتاح تطبيقاتي الرسمي (SHA-256 = $GOT)"
 
 # ---------- ٣) الصفحة + المانيفست ----------
 [ -f "$REPO/docs/apps/manifest.json" ] || die "docs/apps/manifest.json مش موجود — شغّل node catalog/build-manifest.mjs الأول"
