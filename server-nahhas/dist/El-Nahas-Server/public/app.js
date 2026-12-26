@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.292';
+const APP_VER='0.36.293';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -9312,7 +9312,7 @@ function render(){
     +'<div class=card><small>مصاريف نقدية اليوم</small>'+scTag('اليوم')+'<b id=kv-exp>'+_v('kv-exp')+'</b><span id=kv-expc></span></div>'
     +'<div class=card><small>صافي الدرج</small>'+scTag('اليوم')+'<b id=kv-drawer>'+_v('kv-drawer')+'</b></div>'
     +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+_v('kv-dues')+'</b></div>'
-    +'<div class=card><small>طلبات غير مفوترة</small><b id=kv-unbo>'+_v('kv-unbo')+'</b><small class=hint id=kv-unbo-bd>لم تُصدر لها فاتورة</small></div>'
+    +'<div class=card><small>طلبات غير مفوترة</small><b id=kv-unbo>'+_v('kv-unbo')+'</b><small class=hint id=kv-unbo-bd>'+(window.__kpiLast["kv-unbo-bd"]||"لم تُصدر لها فاتورة")+'</small></div>'
     +'<div class=card><small>خدمات على الحساب (لم تُفوتر)</small><b id=kv-unb>'+_v('kv-unb')+'</b></div>'
     +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b id=kv-credit>'+_v('kv-credit')+'</b></div>'
     +'</div><div class=hint style="margin-top:8px">جارٍ استكمال الشاشة…</div>';
@@ -9760,8 +9760,10 @@ window.fillHomeKpisNow=function(){
  try{const _uo=__agg('unbo',()=>unbilledOrders(s));
   window.__kpiLast['kv-unbo']=String(_uo.length);
   const _el=document.getElementById('kv-unbo');if(_el)_el.textContent=num(_uo.length);
+  const _bd2=num(unbilledAmt(_uo))+' ج — نفس شاشة الطلبات';
+  window.__kpiLast['kv-unbo-bd']=_bd2;
   const _el2=document.getElementById('kv-unbo-bd');
-  if(_el2)_el2.textContent='منها '+num(unbilledAmt(_uo))+' ج — نفس شاشة الطلبات';}catch(e){}
+  if(_el2)_el2.textContent=_bd2;}catch(e){}
  try{put('kv-dues',__agg('dues',()=>patDues(s)))}catch(e){}
  try{const g=id=>{const e=document.getElementById(id);return e?e.textContent.trim():''};
   localStorage.setItem('nh.kpi',JSON.stringify({v:(window.NH&&NH.dataVer)?NH.dataVer():0,sales:g('kv-sales'),coll:g('kv-coll'),exp:g('kv-exp'),drawer:g('kv-drawer'),dues:g('kv-dues'),unb:g('kv-unb'),credit:g('kv-credit')}))}catch(e){}
@@ -9781,6 +9783,13 @@ window.fillHomeKpis=function(){
    if(e2)e2.innerHTML=ex.credit?'<small class=hint>+ مشتريات آجلة '+num(ex.credit)+'</small>':'';
    put('kv-drawer',__agg('drawer'+t,()=>dayDrawerNet(s,t).net))}catch(e){}},80);
  setTimeout(function(){try{put('kv-unb',__agg('unb',()=>unbilledOf(s)))}catch(e){}},120);
+ /* 0.36.293: كارت «طلبات غير مفوترة» بيعرض العدد والمبلغ مع بعض — ويفضلوا بعد ما الشاشة تستقر */
+ setTimeout(function(){try{const _uo=__agg('unbo',()=>unbilledOrders(s));
+   window.__kpiLast['kv-unbo']=String(_uo.length);
+   const _el=document.getElementById('kv-unbo');if(_el)_el.textContent=num(_uo.length);
+   const _bd=num(unbilledAmt(_uo))+' ج — نفس شاشة الطلبات';
+   window.__kpiLast['kv-unbo-bd']=_bd;
+   const _e2=document.getElementById('kv-unbo-bd');if(_e2)_e2.textContent=_bd;}catch(e){}},130);
  setTimeout(function(){try{put('kv-dues',__agg('dues',()=>patDues(s)));
    try{const g=id=>{const e=document.getElementById(id);return e?e.textContent.trim():''};
     localStorage.setItem('nh.kpi',JSON.stringify({v:(window.NH&&NH.dataVer)?NH.dataVer():0,sales:g('kv-sales'),coll:g('kv-coll'),exp:g('kv-exp'),drawer:g('kv-drawer'),dues:g('kv-dues'),unb:g('kv-unb'),credit:g('kv-credit')}))}catch(e){}
@@ -9945,7 +9954,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
    +'<div class=card><small>مصاريف نقدية اليوم</small>'+scTag('اليوم')+'<b id=kv-exp>'+(window.__kpiLast["kv-exp"]||"…")+'</b><span id=kv-expc></span></div>'
    +'<div class=card data-expr="homeDrawer"><small>صافي الدرج</small>'+scTag('اليوم')+'<b id=kv-drawer>'+(window.__kpiLast["kv-drawer"]||"…")+'</b><small class=hint>المحصّل − المصاريف النقدية</small></div>'
    +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+(window.__kpiLast["kv-dues"]||"…")+'</b></div>'
-   +'<div class=card><small>طلبات غير مفوترة</small><b id=kv-unbo>'+(window.__kpiLast["kv-unbo"]||"…")+'</b><small class=hint id=kv-unbo-bd>لم تُصدر لها فاتورة</small></div>'
+   +'<div class=card><small>طلبات غير مفوترة</small><b id=kv-unbo>'+(window.__kpiLast["kv-unbo"]||"…")+'</b><small class=hint id=kv-unbo-bd>'+(window.__kpiLast["kv-unbo-bd"]||"لم تُصدر لها فاتورة")+'</small></div>'
    +'<div class=card><small>خدمات على الحساب (لم تُفوتر)</small><b id=kv-unb>'+(window.__kpiLast["kv-unb"]||"…")+'</b><small class=hint>لم تُفوتر بعد</small></div>'
    +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b id=kv-credit>'+(window.__kpiLast["kv-credit"]||"…")+'</b></div>';
  } else {
