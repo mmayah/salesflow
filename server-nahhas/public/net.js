@@ -1,24 +1,24 @@
 /* net.js — طبقة الاتصال بالسيرفر (نسخة المستشفى بالسيرفر)
    بتحمّل قبل app.js وبتدي البرنامج: قراءة البيانات من السيرفر، حفظ بتأكيد من السيرفر،
-   وحالة اتصال واضحة. مفيش أي نسخة من بيانات المرضى على الجهاز. */
+   وحالة اتصال واضحة. لا يوجد أي نسخة من بيانات المرضى على الجهاز. */
 (function () {
   'use strict';
   var TK = 'nh.tk', DEVK = 'nh.dev', SKEY = 'nahhas.session';
   var S = null, USERS = { ver: 1, users: [] }, VER = 0, SLOT = 0, NEEDSETUP = false, DEVREADY = false;
-  /* 0.36.206: ممنوع أي حفظ قبل ما حالة السيرفر توصل — كان بيعمل حفظ للحالة الافتراضية
+  /* 0.36.206: ممنوع أي حفظ قبل ما حالة السيرفر توصل — كان يعمل حفظ للحالة الافتراضية
      (عيادات 1..5) فتطلع تعارضات وهمية أول ما المستخدم يفتح البرنامج. */
   var LOADED = false;
   var LAN = [], SPORT = 0;
   var TOKEN = localStorage.getItem(TK) || '';
   var BASE = new Map(), MB = { cfg: 'null', govs: 'null', ids: 'null' };
-  /* 0.36.216: «الأساس» (JSON لكل سجل) مش بيتبني عند فتح البرنامج — بيتبني أول ما المستخدم يحفظ فعلاً.
-     على 39 ألف سجل ده كان ثانيتين من زمن الفتح الأول، ومش مستخدم في أي قراءة. */
+  /* 0.36.216: «الأساس» (JSON لكل سجل) غير بيتبني عند فتح البرنامج — بيتبني أول ما المستخدم يحفظ فعلاً.
+     على 39 ألف سجل هذا كان ثانيتين من زمن الفتح الأول، وغير مستخدم في أي قراءة. */
   var BASE_PENDING = null;
-  /* 0.36.196: SBASE = نسخة السجل وقت آخر تأكيد من السيرفر (بمثابة «اللي المستخدم شافه»)
-     ومش بتتحدث مع السحب في الخلفية — بيها نعرف الحقول اللي المستخدم عدّلها بنفسه فعلًا */
+  /* 0.36.196: SBASE = نسخة السجل وقت آخر تأكيد من السيرفر (بمثابة «التي المستخدم شافه»)
+     وغير بتتحدث مع السحب في الخلفية — بيها نعرف الحقول التي المستخدم عدّلها بنفسه فعلًا */
   var SBASE = new Map();
-  /* 0.34.0: المجموعات اللي السيرفر بعتها في الجلسة دي. أي مجموعة مش هنا ممنوع نحذف منها — */
-  /* كده مستخدم مش من حقه يشوف مجموعة مستحيل يمسحها، ومفيش مسح بالغلط لو السيرفر رجّع بيانات أقل. */
+  /* 0.34.0: المجموعات التي السيرفر بعتها في الجلسة هذه. أي مجموعة غير هنا ممنوع نحذف منها — */
+  /* كذلك مستخدم غير من حقه يشوف مجموعة مستحيل يمسحها، ولا يوجد مسح بالغلط لو السيرفر استعادة بيانات أقل. */
   var SEEN = {};
   var sending = false, frozen = null, failN = 0, mode = 'boot', lastOkAt = 0;
   var saveT = null, retryT = null, pollT = null, booted = false;
@@ -26,7 +26,7 @@
   /* ---------- أدوات ---------- */
   var ARRS = ['patients', 'appts', 'invoices', 'pays', 'items', 'moves', 'expenses', 'closings', 'clinics', 'doctors', 'services', 'govs', 'departments', 'ors', 'beds', 'admissions', 'er', 'surgeries', 'orders', 'suppliers', 'purchases', 'employees', 'att', 'payrolls', 'payers', 'compPays', 'prepays', 'refunds', 'returns', 'charges', 'insPays', 'apprReq', 'assets', 'petty', 'pettyTx', 'quality', 'attPunch', 'auths', 'shiftAssign', 'shiftSwap', 'honor', 'locations', 'disposals', 'purInv', 'maintOrders', 'shareholders', 'shAcc', 'shDiv', 'shareTx', 'bmMembers', 'bmMeetings', 'bmActs', 'jobDesc', 'nursingCalls', 'shifts', 'eiDocs', 'maintenance', 'calibration', 'incubators', 'morgue', 'ambulance', 'infection','shieldBen','shieldUse','shieldDeal', 'shieldPays'];
   function colls() { try { return ARR; } catch (e) { return ARRS; } }
-  var WRITABLE;   /* 0.36.130: من /api/state — undefined = لسه ما وصلتش (مفيش إرسال)، null = مدير (كل حاجة) */
+  var WRITABLE;   /* 0.36.130: من /api/state — undefined = بعد ما وصلتش (لا يوجد إرسال)، null = مدير (كل شيء) */
   function uid() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('') + Date.now().toString(36); }
   function hhmm() { var d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -93,11 +93,11 @@
     d.className = 'nh-' + kind;
     d.style.display = '';
     var t = d.querySelector('.nh-txt');
-    /* 0.36.220: رقم النسخة أول الشريط في كل الشاشات — عشان يبان هو على أي إصدار */
+    /* 0.36.220: رقم النسخة أول الشريط في كل الشاشات — لأن يبان هو على أي إصدار */
     if (t) t.textContent = ((typeof APP_VER !== 'undefined' && APP_VER) ? ('v' + APP_VER + ' · ') : '') + txt;
   }
   /* 0.36.302 (بند ٤): عدد الأجهزة المتصلة الآن — شارة ظاهرة في كل شاشة للمدير/المطور.
-     لو الخادم رفض (دور مش من حقه) الشارة بتختفي — مفيش إظهار لمعلومة مش مسموحة. */
+     لو الخادم رفض (دور غير من حقه) الشارة بتختفي — لا يوجد إظهار لمعلومة غير مسموحة. */
   var DEVSTAT = null, DEV_TICK = 0;
   function devChip() {
     try {
@@ -119,7 +119,7 @@
     DEV_TICK = setInterval(devTick, 30000);
     setTimeout(devTick, 1500);
   }
-  /* 0.36.97: قبل تسجيل الدخول مفيش «انقطاع» — الشريط بيتخفي بدل ما يخض الموظف */
+  /* 0.36.97: قبل تسجيل الدخول لا يوجد «انقطاع» — الشريط بيتخفي بدل ما يخض الموظف */
   function hideBar() { try { mode = 'idle'; var d = bar(); d.className = 'nh-idle'; d.style.display = 'none'; } catch (e) {} }
   /* 0.36.302 (بند ٨): نص الشريط بيقول إن الحفظ تلقائي + وقت آخر حفظ تلقائي */
   function barTxt() {
@@ -131,12 +131,12 @@
     try { var d = new Date(ms || Date.now()); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
     catch (e) { return hhmm(); }
   }
-  /* 0.36.302 (بند ٤): عدد الأجهزة المتصلة في نص الشريط — مفيش عنصر إضافي يتصادم مع العنوان */
+  /* 0.36.302 (بند ٤): عدد الأجهزة المتصلة في نص الشريط — لا يوجد عنصر إضافي يتصادم مع العنوان */
   function okBar() { lastOkAt = Date.now(); setBar('ok', barTxt()); try { devStart(); devChip(); } catch (e) { } }
   function barRefresh() { if (mode === 'ok') setBar('ok', barTxt()); }
 
   /* ---------- قواعد البيانات في الذاكرة ---------- */
-  /* 0.36.216: بناء «الأساس» (JSON لكل سجل) كان بيتم كله في نفس اللحظة — على 39 ألف سجل ده ثانيتين
+  /* 0.36.216: بناء «الأساس» (JSON لكل سجل) كان بيتم كله في نفس اللحظة — على 39 ألف سجل هذا ثانيتين
      قبل ما تظهر أول شاشة. بقى بيتبني على دفعات في الخلفية، والشاشة تظهر على طول، والحفظ بيستنى لحد ما يخلص. */
   var BOOTING = false;
   function setBaseChunked(remote, done) {
@@ -169,8 +169,8 @@
       var m = new Map();
       var sb = SBASE.get(c); if (!sb) { sb = new Map(); SBASE.set(c, sb); }
       (remote[c] || []).forEach(function (r) { m.set(+r.id, JSON.stringify(r)); if (!sb.has(+r.id)) sb.set(+r.id, JSON.stringify(r)); });
-      /* 0.36.196: سطر عند الجهاز فيه تعديل لسه ما اتحفظش — أساسه يفضل زي ما المستخدم شافه،
-         عشان السحب في الخلفية ما يخليش الفورم القديم يبان «معدّل» في حقول ما لمسهاش */
+      /* 0.36.196: سطر عند الجهاز فيه تعديل بعد ما اتحفظش — أساسه يفضل مثل ما المستخدم شافه،
+         لأن السحب في الخلفية ما يخليش الفورم القديم يبان «معدّل» في حقول ما لمسهاش */
       var ob = oldBase && oldBase.get(c);
       if (ob && S) {
         var local = new Map();
@@ -210,11 +210,11 @@
     if (!S) return null;
 
     var ops = {}, del = {}, newIds = {}, bases = {}, patches = {};
-    /* 0.36.130: مفيش إرسال لمجموعة المستخدم مش من حقه يكتبها — كانت بترجع 403/409 وتضيّع الحفظ كله */
+    /* 0.36.130: لا يوجد إرسال لمجموعة المستخدم غير من حقه يكتبها — كانت بترجع 403/409 وتضيّع الحفظ كله */
     var _wr = WRITABLE;
     colls().forEach(function (c) {
-      /* 0.36.130: نبعت المجموعات المسموح بيها بس. لو القايمة لسه ما وصلتش، نبعت اللي السيرفر بعتهالنا فعلاً —
-         كده البيانات الافتراضية المحلية لمجموعات ممنوعة (حسابات/بنوك/بنود مصروف) ما تتبعتش وتضيّع الحفظ. */
+      /* 0.36.130: نبعت المجموعات المسموح بيها فقط. لو القايمة بعد ما وصلتش، نبعت التي السيرفر بعتهالنا فعلاً —
+         كذلك البيانات الافتراضية المحلية لمجموعات ممنوعة (حسابات/بنوك/بنود مصروف) ما تتبعتش وتضيّع الحفظ. */
       if (_wr === undefined) { if (!SEEN[c]) return; }
       else if (_wr && _wr.indexOf(c) < 0) return;
       var b = BASE.get(c) || new Map();
@@ -226,18 +226,18 @@
         var row0; try { row0 = JSON.parse(j); } catch (e) { row0 = {}; }
         if (normJ(b.get(id)) !== norm(row0)) {
           var row = row0;
-          /* 0.36.83: كل سجل بياخد rev متزايد — السيرفر بيرفض الحفظ الأقدم */
+          /* 0.36.83: كل سجل يأخذ rev متزايد — السيرفر بيرفض الحفظ الأقدم */
           var prevJ = b.get(id), prevRev = 0;
           if (prevJ) { try { prevRev = +(JSON.parse(prevJ).rev || 0); } catch (e) {} }
           if (!(+row.rev > prevRev)) row.rev = prevRev + 1;
-          /* 0.36.195: بنبعت نسخة الأساس اللي الجهاز فتحها — بيها السيرفر يعرف
-             هل السجل اتغير من جهاز تاني، ويدمج الحقول المختلفة بدل ما يغطيها.
-             الأساس في ماب منفصل مش جوه الصف: الصف بيتخزن في BASE بعد الحفظ،
+          /* 0.36.195: بنبعت نسخة الأساس التي الجهاز فتحها — بيها السيرفر يعرف
+             هل السجل تغيّر من جهاز تاني، ويدمج الحقول المختلفة بدل ما يغطيها.
+             الأساس في ماب منفصل غير جوه الصف: الصف بيتخزن في BASE بعد الحفظ،
              فلو الأساس جواه هيفضل يبان «متغير» ويعمل حلقة حفظ لا نهائية. */
           if (prevJ) { try { bases[c + '|' + id] = JSON.parse(prevJ); } catch (e) { } }
-          /* 0.36.196: بنبعت الحقول اللي المستخدم عدّلها بنفسه بس مع قيمتها الأصلية اللي شافها.
+          /* 0.36.196: بنبعت الحقول التي المستخدم عدّلها بنفسه فقط مع قيمتها الأصلية التي شافها.
              الحقل بيتحسب «معدّل» لو مختلف عن SBASE (آخر نسخة المستخدم شافها) ومختلف عن BASE (حالة السيرفر الحالية):
-             كده فورم مفتوح من زمان بقيمه قديمة مش بيبعت الحقول اللي ما لمسهاش، ومستحيل يمحو شغل جهاز تاني. */
+             كذلك فورم مفتوح من زمان بقيمه قديمة غير بيبعت الحقول التي ما لمسهاش، ومستحيل يمحو شغل جهاز تاني. */
           if (prevJ) {
             try {
               var _sb = SBASE.get(c), _sbj = _sb && _sb.get(id), _seen = null;
@@ -246,12 +246,12 @@
               Object.keys(row).forEach(function (k) {
                 if (BOOK[k] || k === '_wn' || k === '_base') return;
                 var _sv = row[k], _fb = _seen ? _seen[k] : undefined, _cb = _b0[k];
-                if (JSON.stringify(_sv) === JSON.stringify(_fb)) return;   /* المستخدم ما عدّلش الحقل ده */
+                if (JSON.stringify(_sv) === JSON.stringify(_fb)) return;   /* المستخدم ما عدّلش الحقل هذا */
                 if (JSON.stringify(_sv) === JSON.stringify(_cb)) return;   /* نفس قيمة السيرفر أصلًا */
                 _fl[k] = { v: _sv, b: (_fb === undefined ? null : _fb) };
               });
               if (Object.keys(_fl).length) patches[c + '|' + id] = _fl;
-              /* سطر قديم مالوش ولا حقل معدّل = مفيش حاجة تتكتب — بنبعتهوش خالص */
+              /* سطر قديم ليس له ولا حقل معدّل = لا يوجد شيء تتكتب — بنبعتهوش خالص */
               if (!Object.keys(_fl).length) return;
             } catch (e) { }
           }
@@ -260,12 +260,12 @@
         }
       });
       var rm = [];
-      /* 0.34.0: مسح سطور مسموح بس للمجموعات اللي السيرفر بعتهالنا في الجلسة دي.
-         كده مستخدم مش من حقه يشوف مجموعة مستحيل يمسحها، والسيرفر لو رجّع بيانات أقل مفيش مسح بالغلط. */
+      /* 0.34.0: مسح سطور مسموح فقط للمجموعات التي السيرفر بعتهالنا في الجلسة هذه.
+         كذلك مستخدم غير من حقه يشوف مجموعة مستحيل يمسحها، والسيرفر لو استعادة بيانات أقل لا يوجد مسح بالغلط. */
       if (SEEN[c]) b.forEach(function (v, id) { if (!cur.has(id)) rm.push(id); });
       if (rm.length) del[c] = rm;
     });
-    /* 0.36.143: المستندات اللي لسه من غير رقم — السيرفر بيدّيها رقم مسلسل ذري */
+    /* 0.36.143: المستندات التي بعد من غير رقم — السيرفر بيدّيها رقم مسلسل ذري */
     var wantNos = [];
     Object.keys(ops).forEach(function (c) {
       ops[c].forEach(function (r) { if (r && r._wn && !r.no) wantNos.push({ coll: c, id: +r.id, code: String(r._wn), date: String(r.date || r.dateIn || '') }); });
@@ -288,7 +288,7 @@
     if (document.querySelector('.swal2-container,.nh-gate')) return true;
     return false;
   }
-  /* 0.36.87: لو السيرفر فتح قاعدة فاضية وفيه قاعدة تانية فيها بيانات — تحذير أحمر ثابت فوق الشاشة */
+  /* 0.36.87: لو السيرفر فتح قاعدة فاضية ويوجد فيه قاعدة تانية فيها بيانات — تحذير أحمر ثابت فوق الشاشة */
   function showDbWarn(w) {
     var el = document.getElementById('nh-dbwarn');
     if (!w) { if (el) el.remove(); return; }
@@ -297,15 +297,15 @@
       el.style.cssText = 'position:sticky;top:0;z-index:9999;background:#B42318;color:#fff;padding:10px 14px;text-align:center;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)';
       document.body.insertBefore(el, document.body.firstChild);
     }
-    /* 0.36.146: غير المدير بيشوف رسالة عامة بس — مفيش مسارات ولا أحجام قواعد */
+    /* 0.36.146: غير المدير بيشوف رسالة عامة فقط — لا يوجد مسارات ولا أحجام قواعد */
     if (w.msg && !w.others && !w.expected) { el.innerHTML = '<span dir=rtl>' + w.msg + '</span>'; return; }
     var others = (w.others || []).map(function (o) { return o.file + ' — ' + o.rows + ' سجل'; }).join(' · ');
     var head = (w.kind === 'after-update')
       ? '⚠ بعد التحديث البرنامج فتح قاعدة بيانات فاضية — كان متوقع ' + ((w.expected && w.expected.rows) || 0) + ' سجل.'
-      : '⚠ البرنامج شغال على قاعدة بيانات فاضية.';
+      : '⚠ البرنامج يعمل على قاعدة بيانات فاضية.';
     el.innerHTML = '<span dir=rtl>' + head
       + (others ? '<br><small>فيه قاعدة بيانات تانية فيها بيانات: ' + others + '</small>' : '')
-      + '<br><small>متسجلش أي بيانات جديدة قبل ما تراجع. الانسحاب: زر «رجوع للنسخة السابقة» في الإعدادات، أو رجّع ملف nahhas.db من نسخة احتياطية.</small></span>';
+      + '<br><small>متسجلش أي بيانات جديدة قبل ما تراجع. الانسحاب: زر «رجوع للنسخة السابقة» في الإعدادات، أو استعادة ملف nahhas.db من نسخة احتياطية.</small></span>';
   }
   function safeRender() {
     if (typeof window.render === 'function' && !document.hidden && !busyUI()) { try { window.render(); } catch (e) { console.warn(e); } }
@@ -319,7 +319,7 @@
     updated_at: 'آخر تحديث', updatedAt: 'آخر تحديث', at: 'الوقت', sec: 'الثانية', section: 'الشاشة', detail: 'التفاصيل',
     invId: 'الفاتورة', uses: 'الاستخدام', canceled: 'ملغي', op: 'العملية', val: 'القيمة', act: 'الإجراء', user: 'المستخدم' };
   var FHIDE = { rev: 1, updatedAt: 1, updatedBy: 1, updated_at: 1, sec: 1, _del: 1 };
-  /* 0.36.119: المقارنة بتتجاهل حقول الحفظ — من غير كده السجل اللي ما اتغيرش كان بيتبعت كل حفظة
+  /* 0.36.119: المقارنة بتتجاهل حقول الحفظ — من غير كذلك السجل التي ما تغيّرش كان بيتبعت كل حفظة
      ورقم rev بتاعه بيزيد، فبتحصل تعارضات وهمية وحلقة حفظ مستمرة */
   var BOOK = { rev: 1, updatedAt: 1, updatedBy: 1, updated_at: 1, _base: 1 };
   function norm(o) { try { var c = {}; Object.keys(o || {}).forEach(function (k) { if (!BOOK[k]) c[k] = o[k]; }); return JSON.stringify(c); } catch (e) { return JSON.stringify(o); } }
@@ -352,7 +352,7 @@
         + '</td><td dir=auto style="padding:3px 6px;border-bottom:1px solid #eee;background:#eef7ee;word-break:break-word">' + esc2(a)
         + '</td><td dir=auto style="padding:3px 6px;border-bottom:1px solid #eee;background:#fdf0f0;word-break:break-word">' + esc2(b) + '</td></tr>';
     });
-    if (!rows) rows = '<tr><td colspan=3 style="padding:4px">القيم متطابقة — الفرق بس في وقت الحفظ</td></tr>';
+    if (!rows) rows = '<tr><td colspan=3 style="padding:4px">القيم متطابقة — الفرق فقط في وقت الحفظ</td></tr>';
     return '<div style="margin:6px 0"><b>' + esc2(c.coll) + ' #' + esc2(c.id)
       + (c.label ? ' — ' + esc2(c.label) : '') + '</b>'
       + '<table dir=rtl style="width:100%;border-collapse:collapse;font-size:12px;margin-top:3px">'
@@ -362,7 +362,7 @@
       + (c.by ? '<small>آخر تعديل عندهم: ' + esc2(c.by) + (c.at ? ' · ' + esc2(c.at) : '') + '</small>' : '')
       + '</div>';
   }
-  /* 0.36.84: خد نسخة السيرفر للسجل المتعارض — الشاشة تعرض الحقيقة مش التعديل المرفوض */
+  /* 0.36.84: خُذ نسخة السيرفر للسجل المتعارض — الشاشة تعرض الحقيقة غير التعديل المرفوض */
   function takeTheirs(c) {
     if (!c || !c.rec || !S) return;
     var arr = S[c.coll] || [], i;
@@ -380,18 +380,18 @@
     if (!frozen) frozen = buildPayload();
     if (!frozen) { if (mode !== 'ok') okBar(); return; }
     sending = true;
-    setBar('work', 'بيتحفظ على السيرفر…');
+    setBar('work', 'يُحفظ على السيرفر…');
     var p = frozen;
     try {
       var r = await req('/api/save', { method: 'POST', body: JSON.stringify(p) });
       frozen = null; sending = false; failN = 0;
       applyAcked(p);
       VER = +r.version || VER;
-      /* 0.36.130: لو السيرفر خطّى كوليكشنز مش من حق المستخدم، بنقوله — والباقي بيتحفظ عادي */
-      /* 0.36.130: كوليكشنز مش من حق المستخدم بتتخطى بصمت (بيانات داخلية زي الحسابات والبنوك)
+      /* 0.36.130: لو السيرفر خطّى كوليكشنز غير من حق المستخدم، بنقوله — والباقي يُحفظ عادي */
+      /* 0.36.130: كوليكشنز غير من حق المستخدم بتتخطى بصمت (بيانات داخلية مثل الحسابات والبنوك)
          — الحفظ بيكمل عادي، والمنع الحقيقي للأفعال الحساسة بيرجع 403 برسالة واضحة. */
       if (r.skipped && r.skipped.length) { try { console.warn('skipped (not permitted): ' + r.skipped.join(', ')); } catch (e) {} }
-      /* 0.36.143: أرقام المستندات اللي السيرفر دّاها — بتتثبت محليًا وتتشال علامة الانتظار */
+      /* 0.36.143: أرقام المستندات التي السيرفر دّاها — بتتثبت محليًا وتتشال علامة الانتظار */
       if (r.nos && r.nos.length) {
         r.nos.forEach(function (a) {
           var row = (S[a.coll] || []).filter(function (x) { return +x.id === +a.id; })[0];
@@ -404,10 +404,10 @@
           var inv = (S.invoices || []).filter(function (v) { return +v.id === +f.id; })[0];
           if (inv) inv.no = f.no;
         });
-        if (typeof toast === 'function') toast('رقم فاتورة كان مستخدم على جهاز تاني — اتسجل برقم ' + r.fixed[0].no);
+        if (typeof toast === 'function') toast('رقم فاتورة كان مستخدم على جهاز تاني — سُجّل برقم ' + r.fixed[0].no);
       }
       /* 0.36.195: السيرفر دمج حقول تانية — بناخد نسخته للسجلات المدمجة */
-      /* 0.36.196: السيرفر بيرجّع كل سطر اتكتب (merged) عشان نتبنى نسخته — التوست بس لما دمج حصل فعلًا */
+      /* 0.36.196: السيرفر بيرجّع كل سطر اتكتب (merged) لأن نتبنى نسخته — التوست فقط لما دمج حصل فعلًا */
       if (r.merged && r.merged.length) {
         var _didMerge = false;
         r.merged.forEach(function (m) {
@@ -421,7 +421,7 @@
         safeRender();
       }
       var again = buildPayload();
-      if (again) { okBar(); setBar('work', 'بيتحفظ على السيرفر…'); frozen = again; sending = false; doFlush(); return; }
+      if (again) { okBar(); setBar('work', 'يُحفظ على السيرفر…'); frozen = again; sending = false; doFlush(); return; }
       okBar();
       // لو جهاز تاني حفظ في نفس الوقت
       req('/api/version').then(function (v) { if (+v.version > VER) pollNow(); }).catch(function () {});
@@ -431,7 +431,7 @@
       if (e.status === 409 && e.body && e.body.guard) {
         frozen = null;
         var _gm = e.body.error || 'العملية اترفضت — حد تاني سبقك';
-        /* 0.36.196: إقفال مكرر — بنشيل الإقفالة المحلية المكررة عشان ما نفضلش نحاول نحفظها */
+        /* 0.36.196: إقفال مكرر — بنشيل الإقفالة المحلية المكررة لأن ما نفضلش نحاول نحفظها */
         if (e.body.guard === 'closing' && e.body.closing && S && S.closings) {
           try {
             S.closings = S.closings.filter(function (c) {
@@ -449,7 +449,7 @@
       if (e.status === 409) {
         var _b = e.body || {};
         var _cf = _b.conflicts || [];
-        /* 0.36.216: قبل أي رسالة — لو ده أول رفض، اسحب أحدث نسخة وحاول تاني مرة واحدة بصمت */
+        /* 0.36.216: قبل أي رسالة — لو هذا أول رفض، اسحب أحدث نسخة وحاول تاني مرة واحدة بصمت */
         if (!_b.hard && !(e.body && e.body.boot && BOOT && e.body.boot !== BOOT)) {
           var _p0 = frozen;
           if (_p0 && !_p0._auto) {
@@ -475,8 +475,8 @@
             safeRender();
             setBar('bad', 'حركة مالية متعارضة — اترفضت بالكامل.\n' + _txt);
             if (window.Swal) Swal.fire({
-              title: 'السجل ده اتعدل من جهاز تاني',
-              html: '<div dir=rtl>البيانات اتحدّثت من السيرفر.<br><b>حمّل أحدث نسخة وابدأ الحركة تاني</b> — مش محتاج تقفل البرنامج.</div>'
+              title: 'السجل هذا اتعدل من جهاز تاني',
+              html: '<div dir=rtl>البيانات اتحدّثت من السيرفر.<br><b>حمّل أحدث نسخة وابدأ الحركة تاني</b> — دون إغلاق البرنامج.</div>'
                 + '<details style="margin-top:8px;text-align:right"><summary>التفاصيل</summary>' + _det + '<small dir=rtl style="white-space:pre-wrap">' + _txt + '</small></details>',
               icon: 'info', confirmButtonText: 'حمّل أحدث نسخة وأكمل'
             }).then(function () { pull(true).then(function () { safeRender(); if (typeof toast === 'function') toast('البيانات محدّثة — ابدأ الحركة تاني'); }); });
@@ -496,16 +496,16 @@
             if (inOps) {
               inOps.rev = (+c.theirs || 0) + 1;
               try { delete inOps._base; } catch (e) { }
-              /* 0.36.195: «استخدم نسختي» = مفيش دمج — بنمسح الأساس عشان السيرفر ياخد نسختنا زي ما هي */
+              /* 0.36.195: «استخدم نسختي» = لا يوجد دمج — بنمسح الأساس لأن السيرفر ياخد نسختنا مثل ما هي */
               if (_p.bases) { try { delete _p.bases[coll + '|' + id]; } catch (e) { } }
               req2.push(coll + ':' + id);
             }
           });
-          if (!req2.length) { setBar('bad', 'مش قادر أفرض نسختك — حدّث الصفحة وجرب تاني'); return; }
+          if (!req2.length) { setBar('bad', 'لا أستطيع أفرض نسختك — حدّث الصفحة وجرب تاني'); return; }
           frozen = _p; sending = false; doFlush();
         };
         var _det2 = _cf.filter(function (c) { return c.coll !== 'audit'; }).slice(0, 6).map(diffTable).join('');
-        /* 0.36.195: لو نفس الحقل اتغير من الاتنين — مقارنة حقل بحقل */
+        /* 0.36.195: لو نفس الحقل تغيّر من الاتنين — مقارنة حقل بحقل */
         var _fld = '';
         _cf.forEach(function (c) {
           if (!c.fields || !c.fields.length) return;
@@ -515,7 +515,7 @@
             var mv = '', tv = '';
             (c.mineVals || []).forEach(function (x) { if (x.k === k) mv = x.v; });
             (c.theirVals || []).forEach(function (x) { if (x.k === k) tv = x.v; });
-            /* 0.36.196: الحقول اللي القيمة فيها متطابقة مش تعارض — متتعرضش */
+            /* 0.36.196: الحقول التي القيمة فيها متطابقة غير تعارض — متتعرضش */
             if (JSON.stringify(mv == null ? null : mv) === JSON.stringify(tv == null ? null : tv)) return;
             _fld += '<tr><td style="border:1px solid #ddd;padding:4px">' + k + '</td>'
               + '<td style="border:1px solid #ddd;padding:4px">' + String(mv == null ? '—' : mv) + '</td>'
@@ -526,7 +526,7 @@
         var _theirs = function () { _cf.forEach(takeTheirs); pull(false).then(function () { safeRender(); setBar('ok', 'اتاخدت نسخة السيرفر — راجع الشاشة قبل أي تعديل جديد'); }); };
         if (window.Swal) {
           Swal.fire({ title: 'تعارض: السجل اتعدل من جهاز تاني',
-            html: '<div dir=rtl>حد تاني عدّل نفس الملف بعد ما فتحته. الحقول اللي اتغيرت في الاتنين:</div>' + (_fld || _det2)
+            html: '<div dir=rtl>حد تاني عدّل نفس الملف بعد ما فتحته. الحقول التي تغيّرت في الاتنين:</div>' + (_fld || _det2)
               + (_fld ? '' : '<small dir=rtl style="white-space:pre-wrap">' + _lines + '</small>'),
             width: 720,
             icon: 'warning', showCancelButton: true, confirmButtonText: 'استخدم نسختي', cancelButtonText: 'استخدم نسختهم' })
@@ -540,21 +540,21 @@
         return;
       }
       if (e.status === 403) {
-        /* 0.34.0: ممنوع تعديل — مفيش فايدة من إعادة المحاولة، والرسالة لازم تكون واضحة */
+        /* 0.34.0: ممنوع تعديل — لا يوجد فايدة من إعادة المحاولة، والرسالة لازم تكون واضحة */
         frozen = null;
         var m403 = (e.body && (e.body.error || e.body.msg)) || e.message || '';
-        setBar('bad', 'ليست لديك صلاحية التعديل البيانات دي — ' + m403);
+        setBar('bad', 'ليست لديك صلاحية التعديل البيانات هذه — ' + m403);
         if (typeof toast === 'function') toast('ليست لديك صلاحية التعديل: ' + m403);
         return;
       }
       failN++;
-      setBar('bad', 'مفيش اتصال بالسيرفر — اللي كتبته لسه مش محفوظ');
+      setBar('bad', 'لا يوجد اتصال بالسيرفر — ما كتبته لم يُحفظ بعد');
       clearTimeout(retryT);
       retryT = setTimeout(function () { doFlush(); }, Math.min(15000, 1500 * Math.pow(2, Math.min(failN, 4))));
     }
   }
   function hasPending() {
-    /* 0.36.118: من غير جلسة مسجّلة مفيش شغل «مستني يتحفظ» — كان بينبّه غلط على شاشة الدخول */
+    /* 0.36.118: من غير جلسة مسجّلة لا يوجد شغل «مستني يتحفظ» — كان بينبّه غلط على شاشة الدخول */
     if (!TOKEN) return false;
     if (sending || frozen) return true;
     try { return !!buildPayload(); } catch (e) { return false; }
@@ -565,8 +565,8 @@
   function mergeRemote(remote) {
     Object.keys(remote || {}).forEach(function (k) { SEEN[k] = 1; });
     if (!S) { S = remote; BASE_PENDING = remote; return true; }
-    /* 0.36.216: مفيش أي تعديل محلي لسه (مفيش أساس ولا حفظ معلّق) → ناخد بيانات السيرفر زي ما هي
-       من غير ما نبني «الأساس» (JSON لكل سجل) — ده كان بيضيف ثانيتين على كل سحب قبل أول حفظ */
+    /* 0.36.216: لا يوجد أي تعديل محلي بعد (لا يوجد أساس ولا حفظ معلّق) → ناخد بيانات السيرفر مثل ما هي
+       من غير ما نبني «الأساس» (JSON لكل سجل) — هذا كان بيضيف ثانيتين على كل سحب قبل أول حفظ */
     if (!BASE.size && !frozen && !sending) { S = remote; BASE_PENDING = remote; try { checkUnsynced(); } catch (e) { } return true; }
     var changed = false;
     colls().forEach(function (c) {
@@ -605,7 +605,7 @@
     try { window.__snapReset && window.__snapReset(); } catch (e) { }
     return changed;
   }
-  /* 0.36.196: أي مجموعة فيها بيانات ومش داخلة في المزامنة — الشريط ما يقولش «محفوظ» عليها */
+  /* 0.36.196: أي مجموعة فيها بيانات وغير داخلة في المزامنة — الشريط ما يقولش «محفوظ» عليها */
   function checkUnsynced() {
     try {
       if (!S) return;
@@ -614,7 +614,7 @@
       var bad = Object.keys(S).filter(function (k) {
         return !known[k] && k.charAt(0) !== '_' && k !== 'cfg' && k !== 'govs' && k !== 'users' && Array.isArray(S[k]) && S[k].length;
       });
-      if (bad.length) setBar('bad', 'بيانات مش بتتحفظ على السيرفر: ' + bad.join(' · '));
+      if (bad.length) setBar('bad', 'بيانات لا تُحفظ على السيرفر: ' + bad.join(' · '));
       return bad;
     } catch (e) { return []; }
   }
@@ -639,7 +639,7 @@
       return true;
     } catch (e) {
       if (e.status === 401) { setBar('bad', 'الجلسة انتهت — سجّل دخول تاني'); return false; }
-      setBar('bad', 'مفيش اتصال بالسيرفر' + (hasPending() ? ' — اللي كتبته لسه مش محفوظ' : ''));
+      setBar('bad', 'لا يوجد اتصال بالسيرفر' + (hasPending() ? ' — ما كتبته لم يُحفظ بعد' : ''));
       return false;
     }
   }
@@ -656,7 +656,7 @@
       if (document.hidden || sending || frozen) return;
       try {
         var v = await req('/api/version', { timeout: 8000 });
-        /* 0.36.216: السيرفر اتعاد تشغيله؟ سحب صامت للبيانات قبل أي حفظ — مش شاشة تعارض */
+        /* 0.36.216: السيرفر اتعاد تشغيله؟ سحب صامت للبيانات قبل أي حفظ — غير شاشة تعارض */
         if (v && v.boot) {
           if (!BOOT) BOOT = v.boot;
           else if (BOOT !== v.boot) {
@@ -671,25 +671,25 @@
       } catch (e) {
         var _st = e && e.status;
         var _logged = false; try { _logged = !!(typeof curUser === 'function' && curUser()); } catch (x) {}
-        if (_st === 401 || _st === 403 || !_logged) { hideBar(); return; }   /* مش مسجل دخول ≠ السيرفر وقع */
-        if (hasPending()) setBar('bad', 'مفيش اتصال بالسيرفر — اللي كتبته لسه مش محفوظ');
-        else setBar('bad', 'مفيش اتصال بالسيرفر');
+        if (_st === 401 || _st === 403 || !_logged) { hideBar(); return; }   /* غير مسجل دخول ≠ السيرفر وقع */
+        if (hasPending()) setBar('bad', 'لا يوجد اتصال بالسيرفر — ما كتبته لم يُحفظ بعد');
+        else setBar('bad', 'لا يوجد اتصال بالسيرفر');
       }
     }, 2000);
   }
 
-  /* ---------- شاشة مفيش اتصال ---------- */
+  /* ---------- شاشة لا يوجد اتصال ---------- */
   function offlineScreen(msg) {
     css();
-    document.body.innerHTML = '<div class="nh-gate"><h2>مفيش اتصال بالسيرفر</h2>' +
-      '<p>البرنامج بيقرا ويكتب على السيرفر، فمش بيفتح من غير اتصال — ومفيش نسخة على الجهاز عشان البيانات ما تتفرقش.</p>' +
-      '<p>اتأكد إن جهاز السيرفر شغال، وإن الجهاز ده على نفس شبكة المستشفى.<br>العنوان: <code>' + (location.origin || '') + '</code></p>' +
-      '<p style="font-size:13px;opacity:.85">لو السيرفر على جهاز المستشفى ومش شغال: افتح البرنامج من <code>start.cmd</code>، أو فعّل «التشغيل التلقائي مع ويندوز» من الإعدادات مرة واحدة عشان يقوم لوحده كل مرة.</p>' +
+    document.body.innerHTML = '<div class="nh-gate"><h2>لا يوجد اتصال بالسيرفر</h2>' +
+      '<p>البرنامج بيقرا ويكتب على السيرفر، فلا بيفتح من غير اتصال — ولا يوجد نسخة على الجهاز لأن البيانات ما تتفرقش.</p>' +
+      '<p>اتأكد إن جهاز السيرفر يعمل، وإن الجهاز هذا على نفس شبكة المستشفى.<br>العنوان: <code>' + (location.origin || '') + '</code></p>' +
+      '<p style="font-size:13px;opacity:.85">لو السيرفر على جهاز المستشفى ولا يعمل: افتح البرنامج من <code>start.cmd</code>، أو فعّل «التشغيل التلقائي مع ويندوز» من الإعدادات مرة واحدة لأن يقوم لوحده كل مرة.</p>' +
       '<p style="opacity:.7;font-weight:600">' + (msg || '') + '</p>' +
       '<button onclick="location.reload()">حاول تاني</button></div>';
   }
 
-  /* ---------- الواجهة اللي البرنامج بيستخدمها ---------- */
+  /* ---------- الواجهة التي البرنامج بيستخدمها ---------- */
   var NH = window.NH = {
     state: function () { return S; },
     bootId: function () { return BOOT; },   /* 0.36.216: هوية تشغيل السيرفر — للتشخيص والاختبار */
@@ -707,14 +707,14 @@
     },
     slot: function () { return SLOT; },
     needSetup: function () { return NEEDSETUP; },
-    /* 0.36.96: خانة إنشاء حساب المطور — السيرفر هو اللي بيقول هل مسموح (loopback + مفيش حساب مطور) */
+    /* 0.36.96: خانة إنشاء حساب المطور — السيرفر هو التي بيقول هل مسموح (loopback + لا يوجد حساب مطور) */
     devSetup: function () { return !!DEVREADY; },
     devInit: async function (pass) {
       try {
         var r = await req('/api/dev/init', { method: 'POST', body: JSON.stringify({ p: String(pass || '') }) });
         DEVREADY = false;
         return { ok: true, u: (r && r.u) || 'gama' };
-      } catch (e) { return { ok: false, msg: (e.body && e.body.error) || e.message || 'مش عارف أعمل الحساب' }; }
+      } catch (e) { return { ok: false, msg: (e.body && e.body.error) || e.message || 'لا أعرف أعمل الحساب' }; }
     },
     version: function () { return VER; },
     pending: hasPending,
@@ -741,7 +741,7 @@
           var dg = await crypto.subtle.digest('SHA-256', buf);
           sha = Array.prototype.map.call(new Uint8Array(dg), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
           file = new Blob([buf], { type: 'application/zip' });
-        } catch (e0) { return { ok: false, error: 'مش قادر أحسب بصمة الملف: ' + (e0 && e0.message) }; }
+        } catch (e0) { return { ok: false, error: 'لا أستطيع أحسب بصمة الملف: ' + (e0 && e0.message) }; }
         if (!sha) return { ok: false, error: 'ملف التحديث بلا بصمة — التثبيت مرفوض' };
         const r = await fetch('/api/update/file', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/zip', 'X-NH-SHA256': sha }, body: file });
         const j = await r.json().catch(function () { return {}; });
@@ -767,15 +767,15 @@
       catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; }
     },
 
-    /* 0.36.197: توليد UUID للفاتورة الإلكترونية — السيرفر هو اللي بيقرر، والجهاز بياخد نتيجته */
+    /* 0.36.197: توليد UUID للفاتورة الإلكترونية — السيرفر هو التي بيقرر، والجهاز يأخذ نتيجته */
     eiIssue: async function (inv, serial) {
       return await req('/api/ei/issue', { method: 'POST', body: JSON.stringify({ inv: +inv, serial: String(serial || '') }) });
     },
-    /* 0.36.197: سحب فوري بعد عملية على السيرفر عشان الشاشة تعرض الحقيقة */
+    /* 0.36.197: سحب فوري بعد عملية على السيرفر لأن الشاشة تعرض الحقيقة */
     refresh: async function () { return await pull(true); },
     login: async function (u, p) {
       try {
-        /* 0.36.83: بصمة جهاز ثابتة (مش IP) للحد الأقصى 14 جهاز وللحجب والطرد */
+        /* 0.36.83: بصمة جهاز ثابتة (غير IP) للحد الأقصى 14 جهاز وللحجب والطرد */
         var _fp = '';
         try {
           _fp = localStorage.getItem('nahhas.dev.fp') || '';
@@ -790,7 +790,7 @@
         okBar();
         return { ok: true, u: r.u };
       } catch (e) {
-        return { ok: false, msg: (e.body && e.body.msg) || e.message || 'مش عارف أسجل دخول' };
+        return { ok: false, msg: (e.body && e.body.msg) || e.message || 'لا أعرف أسجل دخول' };
       }
     },
 
@@ -812,7 +812,7 @@
       await NH.loadState();
       return { ok: true };
     },
-    /* 0.36.107: تنزيل نسخة احتياطية مشفرة من السيرفر (المفتاح على السيرفر — مفيش باسورد على المستخدم) */
+    /* 0.36.107: تنزيل نسخة احتياطية مشفرة من السيرفر (المفتاح على السيرفر — لا يوجد باسورد على المستخدم) */
     backupFile: async function () {
       var h = {}; if (TOKEN) h['Authorization'] = 'Bearer ' + TOKEN;
       var r = await fetch('/api/backup', { method: 'GET', headers: h, cache: 'no-store' });
@@ -867,7 +867,7 @@
       try {
         var r = await req('/api/dev/password', { method: 'POST', body: JSON.stringify({ old: String(oldP || ''), new: String(newP || '') }) });
         return { ok: !!(r && r.ok), relogin: !!(r && r.relogin) };
-      } catch (e) { return { ok: false, msg: (e.body && e.body.error) || 'مش عارف أغيّر كلمة السر' }; }
+      } catch (e) { return { ok: false, msg: (e.body && e.body.error) || 'لا أعرف أغيّر كلمة السر' }; }
     },
 
     verify: async function (pass) {
@@ -880,14 +880,14 @@
       req('/api/users', { method: 'POST', body: JSON.stringify({ users: x.users }) }).then(function (r) {
         if (r && r.users) USERS = { ver: 1, users: r.users };
       }).catch(function (e) {
-        if (typeof warn === 'function') warn((e.body && e.body.error) || 'مش عارف أحفظ المستخدمين على السيرفر', 'المستخدمين');
+        if (typeof warn === 'function') warn((e.body && e.body.error) || 'لا أعرف أحفظ المستخدمين على السيرفر', 'المستخدمين');
       });
     },
 
     loadState: async function () {
       var r = await req('/api/bootstrap');
       VER = +r.version || 0;
-      /* 0.36.195: لازم نعرف المجموعات المسموح بيها من أول تحميل — كانت بتتعرف بس جوه pull،
+      /* 0.36.195: لازم نعرف المجموعات المسموح بيها من أول تحميل — كانت بتتعرف فقط جوه pull،
          وأول حفظ على قاعدة فاضية كان بيتخطى كله بصمت */
       WRITABLE = (r.writable === undefined) ? undefined : r.writable;
       S = r.state && Object.keys(r.state).length ? r.state : null;
@@ -896,7 +896,7 @@
       /* 0.36.206: البوتستراب بقى من غير الحالة (noState) — بنجيبها من /api/state
          بدل ما نعتبرها فاضية ونحفظ حالة افتراضية فوق بيانات السيرفر */
       if (!S && r.noState) { try { await pull(false); } catch (e) { } }
-      /* 0.36.216: مش بنبني «الأساس» هنا — بيتأجل لأول حفظ فعلي (BASE_PENDING) */
+      /* 0.36.216: غير بنبني «الأساس» هنا — بيتأجل لأول حفظ فعلي (BASE_PENDING) */
       BASE_PENDING = S || {};
       LOADED = true;
       if (!S) { S = (typeof emptyState === 'function') ? emptyState() : {}; flush(50); }
@@ -907,8 +907,8 @@
       return r;
     },
 
-    /* 0.36.111: نفس ملف .nhbak المشفر المضغوط اللي بتيجي من السيرفر — فورمات واحد في كل حاجة.
-       (قبل كده كانت الدالة دي بتقرا رد /api/backup كأنه JSON، والرد بقى ملف خام، فكانت بتنزّل ملف فاضي) */
+    /* 0.36.111: نفس ملف .nhbak المشفر المضغوط التي بتيجي من السيرفر — فورمات واحد في كل شيء.
+       (قبل كذلك كانت الدالة هذه بتقرا رد /api/backup كأنه JSON، والرد بقى ملف خام، فكانت بتنزّل ملف فاضي) */
     backupDownload: async function () {
       try {
         var r = await NH.backupFile();
@@ -918,7 +918,7 @@
         try { localStorage.setItem('nahhas.backup.at', String(Date.now())); } catch (e) {}
         return r.name;
       } catch (e) {
-        if (typeof warn === 'function') warn((e.body && e.body.error) || e.message || 'مش عارف أجيب النسخة من السيرفر', 'النسخة');
+        if (typeof warn === 'function') warn((e.body && e.body.error) || e.message || 'لا أعرف أجيب النسخة من السيرفر', 'النسخة');
         return null;
       }
     },
@@ -929,7 +929,7 @@
         frozen = null;
         await NH.loadState();
         return { ok: true };
-      } catch (e) { return { ok: false, msg: (e.body && e.body.error) || 'مش عارف أرجّع النسخة' }; }
+      } catch (e) { return { ok: false, msg: (e.body && e.body.error) || 'لا أعرف أرجّع النسخة' }; }
     },
 
     boot: async function () {
@@ -973,11 +973,11 @@
   }
   function clLine(c) {
     if (!c) return 'بحمّل الحالة…';
-    if (!c.email || !c.hasPass || !c.hasPhrase) return 'مش مظبوطة — محتاجة إعداد مرة واحدة (الخطوات في CLOUD-SETUP-AR.txt).';
+    if (!c.email || !c.hasPass || !c.hasPhrase) return 'غير مضبوطة — بحاجة إعداد مرة واحدة (الخطوات في CLOUD-SETUP-AR.txt).';
     if (!c.on) return 'الرفع الليلي متوقف.';
-    if (c.todayDone) return 'تمام — نسخة النهاردة مرفوعة (' + clKb(c.lastSize) + ').';
+    if (c.todayDone) return 'تمام — نسخة اليوم مرفوعة (' + clKb(c.lastSize) + ').';
     if (c.lastErr) return 'آخر محاولة فشلت: ' + c.lastErr + ' — هيحاول تاني لوحده.';
-    return 'مظبوطة — آخر نسخة مرفوعة: ' + (c.lastDate || 'لسه مفيش') + '.';
+    return 'مظبوطة — آخر نسخة مرفوعة: ' + (c.lastDate || 'لا يوجد بعد') + '.';
   }
   function clBody() {
     var c = CL;
@@ -990,12 +990,12 @@
         '<input name=phrase type=password dir=ltr placeholder="كلمة سر التشفير — اكتبها واحفظها في مكان آمن" required>' +
         '<input name=keep type=number min=1 max=60 value="' + (c.keep || 14) + '" placeholder="عدد الأيام على السحابة">' +
         '<button class=add>حفظ وتشغيل</button></form>' +
-        '<p class=hint>كلمة سر التشفير هي مفتاح النسخ: من غيرها مفيش حد يقدر يفتح النسخة السحابية، ولا إحنا. لو ضاعت، النسخ القديمة مش هتتفتح.</p>';
+        '<p class=hint>كلمة سر التشفير هي مفتاح النسخ: من غيرها لا يوجد حد يقدر يفتح النسخة السحابية، ولا نحن. لو ضاعت، النسخ القديمة غير هتتفتح.</p>';
       return h;
     }
-    h += '<p class=hint>الحساب: <b dir=ltr>' + c.email + '</b> · بتفضل على السحابة <b>' + c.keep + '</b> يوم · آخر رفع: <b>' + (clDate(c.lastOk) || 'لسه مفيش') + '</b></p>';
-    h += '<p><button class=add onclick="cloudNow()">⬆ ارفع نسخة دلوقتي</button> ' +
-      '<button class="add grey" onclick="cloudList()">☁ النسخ اللي على السحابة</button> ' +
+    h += '<p class=hint>الحساب: <b dir=ltr>' + c.email + '</b> · بتفضل على السحابة <b>' + c.keep + '</b> يوم · آخر رفع: <b>' + (clDate(c.lastOk) || 'لا يوجد بعد') + '</b></p>';
+    h += '<p><button class=add onclick="cloudNow()">⬆ ارفع نسخة الآن</button> ' +
+      '<button class="add grey" onclick="cloudList()">☁ النسخ التي على السحابة</button> ' +
       '<button class="add grey" onclick="cloudTest()">اختبر الاتصال</button></p>';
     h += c.on
       ? '<p><button class="add grey" onclick="cloudToggle(0)">وقّف الرفع الليلي</button></p>'
@@ -1016,7 +1016,7 @@
     ev.preventDefault();
     var f = new FormData(ev.target);
     var body = { email: String(f.get('email') || '').trim(), pass: String(f.get('pass') || ''), phrase: String(f.get('phrase') || ''), keep: +f.get('keep') || 14, on: true };
-    try { var r = await req('/api/cloud/config', { method: 'POST', body: JSON.stringify(body), timeout: 30000 }); CL = r.status; clPaint(); clMsg('اتظبطت — الرفع الليلي شغال'); }
+    try { var r = await req('/api/cloud/config', { method: 'POST', body: JSON.stringify(body), timeout: 30000 }); CL = r.status; clPaint(); clMsg('ضُبطت — الرفع الليلي يعمل'); }
     catch (e) { clMsg(e.message); clLoad(); }
   };
   window.cloudToggle = async function (v) {
@@ -1025,7 +1025,7 @@
   };
   window.cloudTest = async function () {
     clMsg('بجرب الاتصال…');
-    try { var r = await req('/api/cloud/test', { method: 'POST', body: '{}', timeout: 40000 }); clMsg(r.msg || 'الاتصال شغال'); }
+    try { var r = await req('/api/cloud/test', { method: 'POST', body: '{}', timeout: 40000 }); clMsg(r.msg || 'الاتصال يعمل'); }
     catch (e) { clMsg('فشل: ' + e.message); }
     clLoad();
   };
@@ -1041,15 +1041,15 @@
       var r = await req('/api/cloud/list', { timeout: 40000 });
       var rows = (r.list || []).map(function (x) {
         return '<tr><td dir=ltr>' + x.date + '</td><td>' + clKb(x.size) + '</td><td>' + x.parts + '</td>' +
-          '<td><button class="add sm" onclick="cloudRestore(\'' + x.date + '\')">رجّع النسخة دي</button></td></tr>';
+          '<td><button class="add sm" onclick="cloudRestore(\'' + x.date + '\')">استعادة النسخة هذه</button></td></tr>';
       }).join('');
       if (box) box.innerHTML = rows
         ? '<table class=grid><tr><th>التاريخ</th><th>الحجم</th><th>قطع</th><th></th></tr>' + rows + '</table>'
-        : '<p class=hint>مفيش نسخ على السحابة لسه.</p>';
+        : '<p class=hint>لا توجد نسخ على السحابة بعد.</p>';
     } catch (e) { if (box) box.innerHTML = '<p class=hint>فشل: ' + e.message + '</p>'; }
   };
   window.cloudRestore = async function (date) {
-    var ok = confirm('هترجع بيانات السيرفر لنسخة يوم ' + date + '.\nكل اللي اتعمل بعد التاريخ ده هيتشال.\n\nخد نسخة محلية الأول لو مش متأكد. نكمل؟');
+    var ok = confirm('هترجع بيانات السيرفر لنسخة يوم ' + date + '.\nكل التي أُنشئ بعد التاريخ هذا هيتشال.\n\nخُذ نسخة محلية الأول لو غير متأكد. نكمل؟');
     if (!ok) return;
     clMsg('برجع من النسخة السحابية…');
     try {
@@ -1069,72 +1069,72 @@
   function hhmmOf(t) { var m = /^([0-2]?\d):([0-5]\d)$/.exec(String(t || '')); return m ? (m[1].length < 2 ? '0' + m[1] : m[1]) + ':' + m[2] : '23:00'; }
 
   /* لوحة الحالة: آخر نسخة محلية / آخر رفع خارجي / آخر خطأ */
-  /* 0.36.302 (بند ١٨): تقرير حالة النهاردة */
+  /* 0.36.302 (بند ١٨): تقرير حالة اليوم */
   function dailyBody() {
     setTimeout(function () {
       req('/api/report/daily', { timeout: 12000 }).then(function (r) {
         var box = document.getElementById('nh-daily-in'); if (!box) return;
-        if (!r || !r.ok) { box.innerHTML = '<p class=hint>التقرير للمدير والمطور بس.</p>'; return; }
+        if (!r || !r.ok) { box.innerHTML = '<p class=hint>التقرير للمدير والمطور فقط.</p>'; return; }
         var rows = '';
-        rows += '<tr><td>التشغيلات النهاردة</td><td><b>' + (r.starts || 0) + '</b></td></tr>';
-        rows += '<tr><td>وقوع (قام من غير قفلة نظيفة)</td><td>' + (r.crashes ? '<b style="color:#B42318">' + r.crashes + '</b>' : '<b style="color:#1F7A3F">مفيش</b>') + '</td></tr>';
+        rows += '<tr><td>التشغيلات اليوم</td><td><b>' + (r.starts || 0) + '</b></td></tr>';
+        rows += '<tr><td>وقوع (قام من غير قفلة نظيفة)</td><td>' + (r.crashes ? '<b style="color:#B42318">' + r.crashes + '</b>' : '<b style="color:#1F7A3F">لا يوجد</b>') + '</td></tr>';
         rows += '<tr><td>آخر تشغيل</td><td>' + (r.lastStart ? clDate(r.lastStart) : '—') + '</td></tr>';
         rows += '<tr><td>مدة التشغيل الحالية</td><td>' + Math.round((r.upSec || 0) / 60) + ' دقيقة</td></tr>';
-        rows += '<tr><td>أجهزة اتصلت النهاردة</td><td><b>' + (r.devicesToday || 0) + '</b></td></tr>';
-        rows += '<tr><td>آخر نسخة احتياطية</td><td>' + (r.lastBackup ? clDate(r.lastBackup.at) + ' · ' + clKb(r.lastBackup.size) : 'لسه مفيش') + '</td></tr>';
+        rows += '<tr><td>أجهزة اتصلت اليوم</td><td><b>' + (r.devicesToday || 0) + '</b></td></tr>';
+        rows += '<tr><td>آخر نسخة احتياطية</td><td>' + (r.lastBackup ? clDate(r.lastBackup.at) + ' · ' + clKb(r.lastBackup.size) : 'لا يوجد بعد') + '</td></tr>';
         if (r.lastBackupErr && r.lastBackupErr.err) rows += '<tr><td>آخر خطأ في النسخ</td><td style="color:#B42318">' + clEsc(r.lastBackupErr.err) + '</td></tr>';
         rows += '<tr><td>سلامة القاعدة</td><td>' + (r.dbHealth && r.dbHealth.ok ? '<b style="color:#1F7A3F">سليمة</b>' + (r.dbHealth.restoredFrom ? ' (اترجعت من ' + clEsc(r.dbHealth.restoredFrom) + ')' : '') : '<b style="color:#B42318">فيها مشكلة</b>') + '</td></tr>';
         box.innerHTML = '<table class=grid>' + rows + '</table><p class=hint>اليوم: ' + clEsc(r.day || '') + '</p>';
-      }).catch(function () { var box = document.getElementById('nh-daily-in'); if (box) box.innerHTML = '<p class=hint>مش قادر أجيب التقرير.</p>'; });
+      }).catch(function () { var box = document.getElementById('nh-daily-in'); if (box) box.innerHTML = '<p class=hint>لا أستطيع أجيب التقرير.</p>'; });
     }, 80);
-    return '<p class=hint>السيرفر اشتغل امتى، وقع ولا لأ، آخر نسخة احتياطية، وعدد الأجهزة اللي اتصلت النهاردة.</p><div id=nh-daily-in><p class=hint>بحمّل…</p></div>';
+    return '<p class=hint>السيرفر اشتغل امتى، وقع ولا لأ، آخر نسخة احتياطية، وعدد الأجهزة التي اتصلت اليوم.</p><div id=nh-daily-in><p class=hint>بحمّل…</p></div>';
   }
   /* 0.36.302 (بند ١٧): سجل الأخطاء من الشاشة — للمطور */
   function logsBody() {
-    return '<p class=hint>آخر سطور السجل (data\\log.txt) والمشاكل اللي فيها — من غير ما حد يروح الجهاز.</p>'
+    return '<p class=hint>آخر سطور السجل (data\\log.txt) والمشاكل التي فيها — من غير ما حد يروح الجهاز.</p>'
       + '<div class=fbtns><button class="add" onclick="nhLogs()">اعرض آخر الأخطاء</button></div><div id=nh-logs-in></div>';
   }
   window.nhLogs = function () {
     req('/api/logs?lines=400', { timeout: 15000 }).then(function (r) {
       var box = document.getElementById('nh-logs-in'); if (!box) return;
-      if (!r || !r.ok) { box.innerHTML = '<p class=hint>سجل الأخطاء للمطور بس.</p>'; return; }
+      if (!r || !r.ok) { box.innerHTML = '<p class=hint>سجل الأخطاء للمطور فقط.</p>'; return; }
       var probs = (r.problems || []);
       var h = '<p class=hint>ملف السجل: <span dir=ltr>' + clEsc(r.file || '') + '</span> · ' + (r.total || 0) + ' سطر · آخر ' + ((r.lines || []).length) + ' سطر:</p>';
-      h += '<p><b>' + (probs.length ? 'مشاكل: ' + probs.length : 'مفيش مشاكل في آخر السطور') + '</b></p>';
+      h += '<p><b>' + (probs.length ? 'مشاكل: ' + probs.length : 'لا يوجد مشاكل في آخر السطور') + '</b></p>';
       h += '<pre dir=ltr style="max-height:280px;overflow:auto;background:#0f172a;color:#e5e7eb;padding:10px;border-radius:8px;font-size:12px">' + clEsc((r.lines || []).join('\n')) + '</pre>';
       box.innerHTML = h;
-    }).catch(function () { var box = document.getElementById('nh-logs-in'); if (box) box.innerHTML = '<p class=hint>مش قادر أقرا السجل.</p>'; });
+    }).catch(function () { var box = document.getElementById('nh-logs-in'); if (box) box.innerHTML = '<p class=hint>لا أستطيع أقرا السجل.</p>'; });
   };
   function bkBody() {
     var c = BK;
     if (!c) return '<p class=hint>بحمّل…</p>';
     var L = c.local || {}, M = c.mail || {}, E = c.enc || {}, V = c.verify || null;
     var rows = '';
-    rows += '<tr><td>آخر نسخة محلية (على الجهاز)</td><td>' + (L.last ? clDate(L.last.at) + ' · ' + clKb(L.last.size) : 'لسه مفيش') + '</td></tr>';
-    rows += '<tr><td>آخر نقل للمكان اللي انت اخترته</td><td>' + (L.copy && L.copy.day
+    rows += '<tr><td>آخر نسخة محلية (على الجهاز)</td><td>' + (L.last ? clDate(L.last.at) + ' · ' + clKb(L.last.size) : 'لا يوجد بعد') + '</td></tr>';
+    rows += '<tr><td>آخر نقل للمكان التي انت اخترته</td><td>' + (L.copy && L.copy.day
       ? (L.copy.ok ? clOk(1) + ' · ' + clDate(L.copy.at) + ' · <span dir=ltr>' + clEsc(L.copy.dir || '') + '</span>' + (L.copy.enc ? ' · مشفّرة 🔒' : '')
         : clOk(0) + ' · ' + clDate(L.copy.at) + ' — ' + clEsc(L.copy.err || ''))
-      : 'لسه مفيش') + '</td></tr>';
-    /* 0.36.101: نجاح / غير مؤكد / فشل — مش كل timeout يبقى فشل */
+      : 'لا يوجد بعد') + '</td></tr>';
+    /* 0.36.101: نجاح / غير مؤكد / فشل — غير كل timeout يبقى فشل */
     var mState = M.last ? (M.last.state || (M.last.ok ? 'ok' : 'failed')) : '';
     var mMark = mState === 'ok' ? clOk(1) : (mState === 'uncertain' ? '<b style="color:#B54708">⚠ غير مؤكد</b>' : clOk(0));
     rows += '<tr><td>آخر رفع على الإيميل</td><td>' + (M.last
       ? mMark + ' · ' + clDate(M.last.at) + ' · ' + (+M.last.parts || 1) + ' رسالة · ' + clKb(M.last.size)
         + (mState === 'uncertain' ? ' — السيرفر ماردش في الوقت المحدد، والرسالة اتبعتت على الأرجح — راجع بريدك' : '')
         + (mState === 'failed' && M.last.err ? ' — ' + clEsc(M.last.err) : '')
-      : 'لسه مفيش') + '</td></tr>';
+      : 'لا يوجد بعد') + '</td></tr>';
     var errs = [];
     if (L.lastErr && L.lastErr.err) errs.push('نسخة محلية: ' + clEsc(L.lastErr.err));
     if (L.copy && L.copy.day && !L.copy.ok) errs.push('نقل للمكان التاني: ' + clEsc(L.copy.err || ''));
     if (M.last && (M.last.state || (M.last.ok ? 'ok' : 'failed')) === 'failed') errs.push('إيميل: ' + clEsc(M.last.err || ''));
-    rows += '<tr><td>آخر خطأ</td><td>' + (errs.length ? errs.join('<br>') : 'مفيش أخطاء') + '</td></tr>';
+    rows += '<tr><td>آخر خطأ</td><td>' + (errs.length ? errs.join('<br>') : 'لا يوجد أخطاء') + '</td></tr>';
     rows += '<tr><td>التشفير</td><td>' + (E.on && E.hasPass ? 'مشغّل 🔒' : 'مقفول') + '</td></tr>';
     if (V && V.at) rows += '<tr><td>آخر تحقق من النسخة</td><td>' + clDate(V.at) + ' · ' + (V.ok ? clOk(1) + ' (' + (+((V.tables || {}).rec) || 0) + ' سجل)' : clOk(0) + ' — ' + clEsc(V.err || '')) + '</td></tr>';
     var h = '<table class=grid>' + rows + '</table>';
     h += '<div class=fbtns style="margin-top:10px"><button class="add" onclick="bkTestNow()">🧪 جرّب الآن (نسخة + رفع للإيميل)</button>'
       + '<button class="add grey" onclick="bkPrint()">🖨 طباعة حالة النسخ</button></div>'
       + '<div id=nh-bk-res class=hint style="margin-top:6px"></div>';
-    h += '<p class=hint>«جرّب الآن» بيعمل نسخة فعلية، بينقلها للمكان اللي انت اختاره، ويرفعها على الإيميل — وبيقيس الملف ويتأكد إنه سليم.</p>';
+    h += '<p class=hint>«جرّب الآن» يعمل نسخة فعلية، بينقلها للمكان التي انت اختاره، ويرفعها على الإيميل — وبيقيس الملف ويتأكد إنه سليم.</p>';
     return h;
   }
 
@@ -1142,12 +1142,12 @@
   function lbBody() {
     var c = BK; if (!c) return '<p class=hint>بحمّل…</p>';
     var L = c.local || {};
-    var h = '<p class=hint>السيرفر بيعمل نسخة كاملة من البيانات كل يوم لوحده (ملف قاعدة بيانات جاهز)، وبيحتفظ بآخر عدد انت تحدده.</p>';
+    var h = '<p class=hint>السيرفر يعمل نسخة كاملة من البيانات كل يوم لوحده (ملف قاعدة بيانات جاهز)، وبيحتفظ بآخر عدد انت تحدده.</p>';
     h += '<form onsubmit="return lbSave(event)">';
     h += '<p class=hint>مكان النسخة (فولدر على E: أو F: أو فلاشة):<br><input name=dir dir=ltr style="width:320px" placeholder="F:\\nahhas-backup" value="' + clEsc(L.dir || '') + '"></p>';
     h += '<p class=hint>ميعاد النسخة اليومي: <input type=time name=time dir=ltr value="' + hhmmOf(L.time) + '"> '
       + ' عدد النسخ المحفوظة: <input name=keep type=number min=1 max=60 style="width:70px" value="' + (+L.keep || 14) + '"></p>';
-    h += '<p><button class=add>حفظ الإعدادات</button> <button type=button class=add grey onclick="lbNow()">💾 اعمل نسخة دلوقتي</button>'
+    h += '<p><button class=add>حفظ الإعدادات</button> <button type=button class=add grey onclick="lbNow()">💾 أنشئ نسخة الآن</button>'
       + ' <button type=button class=add grey onclick="bkPathCheck()">🔍 افحص المكان</button></p>';
     h += '</form>';
     h += '<div id="nh-pc-res" class=hint></div>';
@@ -1164,20 +1164,20 @@
   function mlBody() {
     var c = BK; if (!c) return '<p class=hint>بحمّل…</p>';
     var M = c.mail || {};
-    var h = '<p class=hint>السيرفر يبعت نسخة البيانات كل يوم على إيميل انت تحدده — عشان لو الجهاز أو الفلاشة ضاعوا تفضل البيانات موجودة برّه. لجيميل: لازم App Password (مش باسورد الإيميل العادي) من myaccount.google.com/apppasswords.</p>';
+    var h = '<p class=hint>السيرفر يبعت نسخة البيانات كل يوم على إيميل انت تحدده — لأن لو الجهاز أو الفلاشة ضاعوا تفضل البيانات موجودة برّه. لجيميل: لازم App Password (غير باسورد الإيميل العادي) من myaccount.google.com/apppasswords.</p>';
     h += '<form onsubmit="return mlSave(event)">';
     h += '<p class=hint>السيرفر: <input name=host dir=ltr style="width:200px" value="' + clEsc(M.host || 'smtp.gmail.com') + '"> البورت: <input name=port dir=ltr style="width:70px" value="' + clEsc(M.port || 465) + '"></p>';
     h += '<p class=hint>إيميل المرسل: <input name=user dir=ltr style="width:250px" value="' + clEsc(M.user || '') + '"></p>';
-    h += '<p class=hint>App Password: <input name=pass type=password dir=ltr style="width:250px" placeholder="' + (M.hasPass ? 'محفوظ — سيبه فاضي لو مش عايز تغيره' : 'اكتب الـ App Password') + '"></p>';
-    h += '<p class=hint>إيميل المستلم: <input name=to dir=ltr style="width:250px" value="' + clEsc(M.to || '') + '"> <span style="opacity:.7">(أكتر من واحد بفاصلة)</span></p>';
+    h += '<p class=hint>App Password: <input name=pass type=password dir=ltr style="width:250px" placeholder="' + (M.hasPass ? 'محفوظ — اتركه فاضي لو غير أريد تغيره' : 'اكتب الـ App Password') + '"></p>';
+    h += '<p class=hint>إيميل المستلم: <input name=to dir=ltr style="width:250px" value="' + clEsc(M.to || '') + '"> <span style="opacity:.7">(أكثر من واحد بفاصلة)</span></p>';
     h += '<p class=hint>ميعاد الإرسال: <input type=time name=time dir=ltr value="' + hhmmOf((M.hour == null ? 23 : (+M.hour < 10 ? '0' + M.hour : M.hour)) + ':' + (M.min == null ? '00' : (+M.min < 10 ? '0' + M.min : M.min))) + '"> '
       + ' عدد النسخ المحفوظة على الإيميل: <input name=keep type=number min=1 max=365 style="width:70px" value="' + (+M.keep || 30) + '"> '
       + '<label style="margin-inline-start:14px"><input type=checkbox name=on ' + (M.on ? 'checked' : '') + '> شغّل الإرسال اليومي</label></p>';
     h += '<p><button class=add>حفظ</button> <button type=button class=add grey onclick="mlTest()">📧 جرّب الإرسال</button></p>';
     h += '</form>';
     var l = M.last;
-    h += l ? '<p class=hint>آخر إرسال: ' + clOk(l.ok) + ' · ' + clDate(l.at) + (l.ok ? (' · ' + ((+l.parts > 1) ? l.parts + ' رسايل' : 'رسالة واحدة') + ' · ' + clKb(l.size) + (l.enc ? ' · مشفّرة 🔒' : '')) : (' · ' + clEsc(l.err || ''))) + '</p>'
-      : '<p class=hint>لسه مفيش إرسال.</p>';
+    h += l ? '<p class=hint>آخر إرسال: ' + clOk(l.ok) + ' · ' + clDate(l.at) + (l.ok ? (' · ' + ((+l.parts > 1) ? l.parts + ' رسائل' : 'رسالة واحدة') + ' · ' + clKb(l.size) + (l.enc ? ' · مشفّرة 🔒' : '')) : (' · ' + clEsc(l.err || ''))) + '</p>'
+      : '<p class=hint>لا يوجد بعد إرسال.</p>';
     if (M.log && M.log.length) {
       h += '<table class=grid><tr><th>التاريخ</th><th>الحالة</th><th>الحجم</th><th>قطع</th></tr>'
         + M.log.slice().reverse().map(function (x) {
@@ -1191,25 +1191,25 @@
   function encBody() {
     var c = BK; if (!c) return '<p class=hint>بحمّل…</p>';
     var E = c.enc || {};
-    var h = '<p class=hint>لو شغّلت التشفير، كل نسخة بتتكتب مشفّرة (AES-256) بكلمة سر انت تحددها. الملف المشفّر ميتفتحش غير بكلمة السر دي، فخليها في مكان آمن — لو ضاعت، النسخة مش هتترجع.</p>';
+    var h = '<p class=hint>لو شغّلت التشفير، كل نسخة تُكتب مشفّرة (AES-256) بكلمة سر انت تحددها. الملف المشفّر ميتفتحش غير بكلمة السر هذه، فخليها في مكان آمن — لو ضاعت، النسخة غير هتترجع.</p>';
     h += '<form onsubmit="return encSave(event)">';
     h += '<p class=hint><label><input type=checkbox name=on ' + (E.on ? 'checked' : '') + '> شغّل تشفير النسخ</label></p>';
-    h += '<p class=hint>كلمة السر: <input name=pass type=password dir=ltr style="width:250px" placeholder="' + (E.hasPass ? 'محفوظة — اكتب واحدة جديدة لو عايز تغيرها' : 'اكتب كلمة سر قوية') + '"></p>';
+    h += '<p class=hint>كلمة السر: <input name=pass type=password dir=ltr style="width:250px" placeholder="' + (E.hasPass ? 'محفوظة — اكتب واحدة جديدة لو أريد تغيرها' : 'اكتب كلمة سر قوية') + '"></p>';
     h += '<p><button class=add>حفظ</button>' + (E.hasPass ? ' <button type=button class="add grey" onclick="encClear()">شيل كلمة السر</button>' : '') + '</p>';
     h += '</form>';
-    h += '<p class=hint>الحالة: ' + (E.on && E.hasPass ? 'مشغّل 🔒' : (E.hasPass ? 'كلمة السر محفوظة بس التشفير مقفول' : 'مقفول')) + '</p>';
+    h += '<p class=hint>الحالة: ' + (E.on && E.hasPass ? 'مشغّل 🔒' : (E.hasPass ? 'كلمة السر محفوظة، والتشفير مقفول' : 'مقفول')) + '</p>';
     return h;
   }
 
   /* الرجوع من نسخة */
   function restBody() {
-    var h = '<p class=hint>بترجّع كل البيانات من ملف نسخة (من الفلاشة أو من الإيميل). البرنامج بياخد نسخة أمان من الوضع الحالي الأول، وبعدين يبدّل البيانات — الإعدادات (المكان، الإيميل، التشفير) بتفضل زي ما هي.</p>';
+    var h = '<p class=hint>بترجّع كل البيانات من ملف نسخة (من الفلاشة أو من الإيميل). البرنامج يأخذ نسخة أمان من الوضع الحالي الأول، ثم يبدّل البيانات — الإعدادات (المكان، الإيميل، التشفير) بتفضل مثل ما هي.</p>';
     h += '<form onsubmit="return restPath(event)">';
-    h += '<p class=hint>ملف على الجهاز: <input name=path dir=ltr style="width:320px" placeholder="F:\\nahhas-backup\\nahhas-2026-12-10.db"> <button class=add>رجّع من الملف ده</button></p>';
-    h += '<p class=hint>كلمة سر النسخة (لو مشفّرة): <input name=pass type=password dir=ltr style="width:200px" placeholder="لو مش مشفّرة سيبه فاضي"></p>';
+    h += '<p class=hint>ملف على الجهاز: <input name=path dir=ltr style="width:320px" placeholder="F:\\nahhas-backup\\nahhas-2026-12-10.db"> <button class=add>استعادة من الملف هذا</button></p>';
+    h += '<p class=hint>كلمة سر النسخة (لو مشفّرة): <input name=pass type=password dir=ltr style="width:200px" placeholder="لو غير مشفّرة اتركه فاضي"></p>';
     h += '</form>';
-    h += '<p class=hint>أو اختار ملف من الجهاز (نفس الملف اللي نزّلته من الإيميل):</p>';
-    h += '<p><label class=filebtn for=bk-file>📁 اختيار ملف النسخة</label><input type=file id=bk-file onchange="restUpload(this)" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);inset-inline-start:0;top:0"> <span id=bk-fname class=hint>مفيش ملف مختار</span></p>';
+    h += '<p class=hint>أو اختار ملف من الجهاز (نفس الملف التي نزّلته من الإيميل):</p>';
+    h += '<p><label class=filebtn for=bk-file>📁 اختيار ملف النسخة</label><input type=file id=bk-file onchange="restUpload(this)" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);inset-inline-start:0;top:0"> <span id=bk-fname class=hint>لا يوجد ملف مختار</span></p>';
     h += '<div id=nh-bk-rres class=hint></div>';
     return h;
   }
@@ -1261,11 +1261,11 @@
       var t = [];
       if (r.err) t.push(clOk(0) + ' ' + clEsc(r.err));
       else {
-        t.push(clOk(1) + ' المكان موجود' + (r.created ? ' (اتعمل دلوقتي)' : ''));
-        t.push(r.writable ? (clOk(1) + ' مكتوب عليه فعلًا') : (clOk(0) + ' مش قادر أكتب عليه'));
+        t.push(clOk(1) + ' المكان موجود' + (r.created ? ' (أُنشئ الآن)' : ''));
+        t.push(r.writable ? (clOk(1) + ' مكتوب عليه فعلًا') : (clOk(0) + ' لا أستطيع أكتب عليه'));
         if (r.free) t.push('المساحة الفاضية: <b>' + clKb(r.free) + '</b>');
       }
-      if (r.systemDrive) t.push('<span style="color:#b3261e"><b>⚠ المكان على درايف النظام (C:) — لو الجهاز باظ أو الويندوز اتمسح، النسخة دي بتضيع معاه. الأفضل درايف تاني أو فلاشة.</b></span>');
+      if (r.systemDrive) t.push('<span style="color:#b3261e"><b>⚠ المكان على درايف النظام (C:) — لو الجهاز باظ أو الويندوز اتمسح، النسخة هذه بتضيع معاه. الأفضل درايف تاني أو فلاشة.</b></span>');
       if (box) box.innerHTML = t.join('<br>');
     } catch (e) { if (box) box.innerHTML = clOk(0) + ' فشل الفحص: ' + clEsc(e.message); }
   };
@@ -1274,17 +1274,17 @@
   function closeBody() {
     var c = CL || {};
     var cfg = c.cfg || {};
-    var h = '<p class=hint>لما السيرفر يتقفل (زرار الإغلاق أو قفل النافذة أو إطفاء الكمبيوتر)، بيعمل نسخة النهاردة، وينسخها على أول فلاشة موصولة، ويبعتها على الإيميل — كل ده لو مفعّل. لو أي حاجة فشلت بتتسجل هنا والبرنامج بيكمّل عادي.</p>';
+    var h = '<p class=hint>لما السيرفر يتقفل (زرار الإغلاق أو قفل النافذة أو إطفاء الكمبيوتر)، يعمل نسخة اليوم، وينسخها على أول فلاشة موصولة، ويبعتها على الإيميل — كل هذا لو مفعّل. لو أي شيء فشلت بتتسجل هنا والبرنامج بيكمّل عادي.</p>';
     h += '<p class=hint>'
       + '<label style="margin-inline-start:12px"><input type=checkbox id=cl-snap ' + (cfg.on !== false ? 'checked' : '') + '> نسخة محلية</label>'
       + '<label style="margin-inline-start:12px"><input type=checkbox id=cl-usb ' + (cfg.usb !== false ? 'checked' : '') + '> نسخ على الفلاشة</label>'
       + '<label style="margin-inline-start:12px"><input type=checkbox id=cl-mail ' + (cfg.mail !== false ? 'checked' : '') + '> إرسال على الإيميل</label>'
       + '</p>';
     h += '<p><button type=button class=add onclick="clSave()">حفظ</button> '
-      + '<button type=button class=add grey onclick="clNow()">🧪 جرّب تسلسل الإغلاق دلوقتي</button></p>';
+      + '<button type=button class=add grey onclick="clNow()">🧪 جرّب تسلسل الإغلاق الآن</button></p>';
     h += '<div id="nh-cl-res" class=hint></div>';
     var d = (c.drives || []);
-    h += '<p class=hint>الفلاشات الموصولة دلوقتي: <b>' + (d.length ? d.map(function (x) { return clEsc(x.root + (x.label ? ' (' + x.label + ')' : '')); }).join(' · ') : 'مفيش') + '</b></p>';
+    h += '<p class=hint>الفلاشات الموصولة الآن: <b>' + (d.length ? d.map(function (x) { return clEsc(x.root + (x.label ? ' (' + x.label + ')' : '')); }).join(' · ') : 'لا يوجد') + '</b></p>';
     var u = c.usb || null;
     if (u) h += '<p class=hint>آخر نسخ على فلاشة: ' + (u.ok ? clOk(1) + ' · ' + clEsc(u.drive || '') + ' · ' + clEsc(u.file || '') : clOk(0) + ' — ' + clEsc(u.err || '')) + ' · ' + clDate(u.at) + '</p>';
     var lg = (c.log || []);
@@ -1293,13 +1293,13 @@
         + lg.slice().reverse().map(function (x) {
           return '<tr><td>' + clDate(x.at) + '</td><td>' + clEsc(x.step || '') + '</td><td>' + clOk(x.ok) + '</td><td style="font-size:12px">' + clEsc(x.detail || '') + '</td></tr>';
         }).join('') + '</table>';
-    } else h += '<p class=hint>لسه مفيش إغلاق اتسجل.</p>';
+    } else h += '<p class=hint>لا يوجد بعد إغلاق سُجّل.</p>';
     return h;
   }
   window.clSave = async function () {
     var g = function (id) { var e = document.getElementById(id); return e ? !!e.checked : true; };
     var body = { on: g('cl-snap'), usb: g('cl-usb'), mail: g('cl-mail') };
-    try { await req('/api/close/cfg', { method: 'POST', body: JSON.stringify(body), timeout: 20000 }); await bkLoad(); bkMsg('nh-cl-res', clOk(1) + ' اتحفظ'); }
+    try { await req('/api/close/cfg', { method: 'POST', body: JSON.stringify(body), timeout: 20000 }); await bkLoad(); bkMsg('nh-cl-res', clOk(1) + ' حُفظ'); }
     catch (e) { bkMsg('nh-cl-res', clOk(0) + ' ' + clEsc(e.message)); }
   };
   window.clNow = async function () {
@@ -1309,7 +1309,7 @@
       var res = (r && r.result) || {};
       var t = (res.steps || []).map(function (st) {
         var nm = st.step === 'snapshot' ? 'نسخة محلية' : (st.step === 'usb' ? 'الفلاشة' : 'الإيميل');
-        if (st.ok && st.skipped) return nm + ': ' + clOk(1) + ' نسخة النهاردة موجودة';
+        if (st.ok && st.skipped) return nm + ': ' + clOk(1) + ' نسخة اليوم موجودة';
         if (st.ok) return nm + ': ' + clOk(1) + ' ' + clEsc(st.drive || st.name || st.file || '');
         return nm + ': ' + clOk(0) + ' ' + clEsc(st.err || '');
       });
@@ -1322,12 +1322,12 @@
     var c = BK; if (!c) return;
     var L = c.local || {}, M = c.mail || {}, E = c.enc || {};
     var rows = [
-      ['آخر نسخة محلية', L.last ? clDate(L.last.at) + ' — ' + clKb(L.last.size) : 'لسه مفيش'],
+      ['آخر نسخة محلية', L.last ? clDate(L.last.at) + ' — ' + clKb(L.last.size) : 'لا يوجد بعد'],
       ['مكان النسخة', L.dir || '—'],
       ['ميعاد النسخة اليومي', hhmmOf(L.time)],
       ['عدد النسخ المحفوظة', String(+L.keep || 0)],
-      ['آخر نقل للمكان التاني', (L.copy && L.copy.day) ? (L.copy.ok ? 'تمام — ' + clDate(L.copy.at) : 'فشل — ' + (L.copy.err || '')) : 'لسه مفيش'],
-      ['آخر رفع على الإيميل', M.last ? (((M.last.state || (M.last.ok ? 'ok' : 'failed')) === 'ok' ? 'تمام' : ((M.last.state === 'uncertain') ? 'غير مؤكد — راجع بريدك' : 'فشل')) + ' — ' + clDate(M.last.at) + ' — ' + (+M.last.parts || 1) + ' رسالة') : 'لسه مفيش'],
+      ['آخر نقل للمكان التاني', (L.copy && L.copy.day) ? (L.copy.ok ? 'تمام — ' + clDate(L.copy.at) : 'فشل — ' + (L.copy.err || '')) : 'لا يوجد بعد'],
+      ['آخر رفع على الإيميل', M.last ? (((M.last.state || (M.last.ok ? 'ok' : 'failed')) === 'ok' ? 'تمام' : ((M.last.state === 'uncertain') ? 'غير مؤكد — راجع بريدك' : 'فشل')) + ' — ' + clDate(M.last.at) + ' — ' + (+M.last.parts || 1) + ' رسالة') : 'لا يوجد بعد'],
       ['إيميل المستلم', M.to || '—'],
       ['التشفير', (E.on && E.hasPass) ? 'مشغّل' : 'مقفول']
     ];
@@ -1342,12 +1342,12 @@
     var f = new FormData(ev.target);
     try {
       await req('/api/local', { method: 'POST', body: JSON.stringify({ dir: String(f.get('dir') || '').trim(), keep: +f.get('keep') || 14, time: String(f.get('time') || '23:00') }), timeout: 60000 });
-      await bkLoad(); clMsg('اتحفظت إعدادات النسخة');
+      await bkLoad(); clMsg('حُفظت إعدادات النسخة');
     } catch (e) { clMsg(e.message); bkLoad(); }
   };
   window.lbNow = async function () {
     clMsg('بعمل نسخة…');
-    try { var r = await req('/api/local/now', { method: 'POST', body: '{}', timeout: 180000 }); await bkLoad(); clMsg('اتعملت نسخة ' + ((r.snap && r.snap.day) || '')); }
+    try { var r = await req('/api/local/now', { method: 'POST', body: '{}', timeout: 180000 }); await bkLoad(); clMsg('أُنشئت نسخة ' + ((r.snap && r.snap.day) || '')); }
     catch (e) { clMsg('فشل: ' + e.message); }
   };
   window.mlSave = async function (ev) {
@@ -1358,7 +1358,7 @@
     if (t) { body.hour = +t[1]; body.min = +t[2]; }
     var pw = String(f.get('pass') || '').trim();
     if (pw) body.pass = pw;
-    try { await req('/api/mail', { method: 'POST', body: JSON.stringify(body), timeout: 60000 }); await bkLoad(); clMsg('اتحفظ'); }
+    try { await req('/api/mail', { method: 'POST', body: JSON.stringify(body), timeout: 60000 }); await bkLoad(); clMsg('حُفظ'); }
     catch (e) { clMsg(e.message); bkLoad(); }
   };
   window.mlTest = async function () {
@@ -1373,13 +1373,13 @@
     var pw = String(f.get('pass') || '').trim();
     if (pw) body.pass = pw;
     if (body.on && !pw && !(BK && BK.enc && BK.enc.hasPass)) { clMsg('اكتب كلمة السر الأول'); return false; }
-    try { var r = await req('/api/bk/enc', { method: 'POST', body: JSON.stringify(body), timeout: 60000 }); await bkLoad(); clMsg('اتحفظ التشفير: ' + (r.on ? 'شغّال' : 'مقفول')); }
+    try { var r = await req('/api/bk/enc', { method: 'POST', body: JSON.stringify(body), timeout: 60000 }); await bkLoad(); clMsg('حُفظ التشفير: ' + (r.on ? 'شغّال' : 'مقفول')); }
     catch (e) { clMsg(e.message); }
     return false;
   };
   window.encClear = async function () {
     if (!confirm('هتشيل كلمة سر التشفير؟ النسخ الجديدة هتتكتب من غير تشفير.')) return;
-    try { await req('/api/bk/enc', { method: 'POST', body: JSON.stringify({ on: false, clearPass: true }), timeout: 60000 }); await bkLoad(); clMsg('اتشالت كلمة السر'); }
+    try { await req('/api/bk/enc', { method: 'POST', body: JSON.stringify({ on: false, clearPass: true }), timeout: 60000 }); await bkLoad(); clMsg('أُزيلت كلمة السر'); }
     catch (e) { clMsg(e.message); }
   };
   window.restPath = async function (ev) {
@@ -1387,7 +1387,7 @@
     var f = new FormData(ev.target);
     var p = String(f.get('path') || '').trim();
     if (!p) { clMsg('اكتب مسار الملف'); return false; }
-    if (!confirm('هترجع كل البيانات من الملف:\n' + p + '\n\nالبرنامج هياخد نسخة أمان من الوضع الحالي الأول.\nالبيانات اللي اتكتبت بعد تاريخ النسخة هتتشال.\n\nنكمل؟')) return false;
+    if (!confirm('هترجع كل البيانات من الملف:\n' + p + '\n\nالبرنامج هياخد نسخة أمان من الوضع الحالي الأول.\nالبيانات التي اتكتبت بعد تاريخ النسخة هتتشال.\n\nنكمل؟')) return false;
     bkMsg('nh-bk-rres', 'برجع…');
     try {
       var r = await req('/api/bk/restore', { method: 'POST', body: JSON.stringify({ path: p, pass: String(f.get('pass') || '') }), timeout: 300000 });
@@ -1404,7 +1404,7 @@
     if (!confirm('هترجع كل البيانات من الملف:\n' + f.name + '\n\nالبرنامج هياخد نسخة أمان من الوضع الحالي الأول.\nنكمل؟')) { inp.value = ''; return; }
     var pw = '';
     try { var e = document.getElementById('bk-file-pass'); if (e) pw = String(e.value || ''); } catch (_) {}
-    if (!pw) { pw = prompt('لو الملف مشفّر اكتب كلمة السر (لو مش مشفّر سيبه فاضي):') || ''; }
+    if (!pw) { pw = prompt('لو الملف مشفّر اكتب كلمة السر (لو غير مشفّر اتركه فاضي):') || ''; }
     bkMsg('nh-bk-rres', 'برفع الملف وبرجع… (' + clKb(f.size) + ')');
     try {
       var r = await fetch('/api/bk/restore-upload', { method: 'POST', headers: { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/octet-stream', 'x-bk-pass': encodeURIComponent(pw) }, body: f });
@@ -1417,12 +1417,12 @@
 
   window.cloudPanel = function () {
     var st = mode;
-    var txt = st === 'bad' ? '⚠ مفيش اتصال بالسيرفر' : (hasPending() ? 'بيتحفظ…' : 'متصل · كل حاجة محفوظة');
+    var txt = st === 'bad' ? '⚠ لا يوجد اتصال بالسيرفر' : (hasPending() ? 'يُحفظ…' : 'متصل · كل شيء محفوظة');
     var ips = location.host || '';
     var h = '<h3>🖥 السيرفر</h3><div class="panel">' +
-      '<p class=hint>البرنامج شغال من السيرفر، وكل الأجهزة بتقرا وتكتب عليه. مفيش نسخة من بيانات المرضى على الأجهزة.</p>' +
-      '<p class=hint>عنوان السيرفر على الجهاز ده: <b dir=ltr>' + ips + '</b></p>' +
-      '<p class=hint>افتح من أي جهاز على نفس الشبكة: <b dir=ltr id="nh-lan">' + (lanUrls() || '…') + '</b><br>نفس العنوان مكتوب كمان في ملف data\\addresses.txt جنب البرنامج.</p>' +
+      '<p class=hint>البرنامج يعمل من السيرفر، وكل الأجهزة بتقرا وتكتب عليه. لا يوجد نسخة من بيانات المرضى على الأجهزة.</p>' +
+      '<p class=hint>عنوان السيرفر على الجهاز هذا: <b dir=ltr>' + ips + '</b></p>' +
+      '<p class=hint>افتح من أي جهاز على نفس الشبكة: <b dir=ltr id="nh-lan">' + (lanUrls() || '…') + '</b><br>نفس العنوان مكتوب أيضًا في ملف data\\addresses.txt جنب البرنامج.</p>' +
       '<p class=hint>الحالة: <b>' + txt + '</b>' + (lastOkAt ? ' · آخر حفظ ' + hhmm() : '') + '</p>' +
       '<p class=hint>رقم آخر تعديل على البيانات: <b>' + VER + '</b></p>' +
       '</div>' +
@@ -1435,7 +1435,7 @@
       '<h3>🔒 تشفير النسخ</h3><div class="panel"><div id="nh-enc-body">' + encBody() + '</div></div>' +
       '<h3>♻️ الرجوع من نسخة</h3><div class="panel">' + restBody() + '</div>' +
       '<h3>☁ النسخة اليومية على السحابة</h3><div class="panel">' +
-      '<p class=hint>الأساس دايمًا: النسخة اللي بتنزل على فلاشة أو جهاز تاني (زرار «نزّل نسخة» تحت). اللي هنا نسخة زيادة برّه المكان — مشفّرة، وبتطلع لوحدها كل يوم بالليل على مشروع Firebase بتاعك.</p>' +
+      '<p class=hint>الأساس دايمًا: النسخة التي بتنزل على فلاشة أو جهاز تاني (زرار «نزّل نسخة» تحت). التي هنا نسخة زيادة برّه المكان — مشفّرة، وبتطلع لوحدها كل يوم بالليل على مشروع Firebase الخاص بك.</p>' +
       '<div id="nh-cloud-body">' + clBody() + '</div></div>';
     clLoadSoon();
     lanLoad();
@@ -1443,7 +1443,7 @@
     return h;
   };
 
-  /* عنوان الشبكة: بنجيبه من السيرفر وبعدين نرسمه في مكانه (مش وقت بناء اللوحة) */
+  /* عنوان الشبكة: بنجيبه من السيرفر ثم نرسمه في مكانه (غير وقت بناء اللوحة) */
   function lanLoad(n) {
     Promise.resolve().then(async function () {
       if (!LAN.length) {
@@ -1451,11 +1451,11 @@
       }
       var el = document.getElementById('nh-lan');
       if (!el) { if ((n || 0) < 12) setTimeout(function () { lanLoad((n || 0) + 1); }, 40); return; }
-      el.textContent = lanUrls() || 'لسه مش معروف — بص على الشباك الأسود';
+      el.textContent = lanUrls() || 'بعد غير معروف — بص على الشباك الأسود';
     });
   }
 
-  /* عناوين الشبكة اللي الأجهزة التانية تفتحها (بترجع من السيرفر) */
+  /* عناوين الشبكة التي الأجهزة التانية تفتحها (بترجع من السيرفر) */
   function lanUrls() {
     if (!LAN.length) return '';
     var p = SPORT || location.port || 80;
@@ -1471,9 +1471,9 @@
   }
 
   window.addEventListener('beforeunload', function (e) {
-    if (hasPending()) { e.preventDefault(); e.returnValue = 'لسه فيه شغل مش محفوظ على السيرفر'; return e.returnValue; }
+    if (hasPending()) { e.preventDefault(); e.returnValue = 'بعد فيه شغل غير محفوظ على السيرفر'; return e.returnValue; }
   });
   window.addEventListener('online', function () { if (hasPending()) { failN = 0; doFlush(); } });
-  window.addEventListener('offline', function () { if (hasPending()) setBar('bad', 'مفيش اتصال بالسيرفر — اللي كتبته لسه مش محفوظ'); });
+  window.addEventListener('offline', function () { if (hasPending()) setBar('bad', 'لا يوجد اتصال بالسيرفر — ما كتبته لم يُحفظ بعد'); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && hasPending()) { failN = 0; doFlush(); } });
 })();

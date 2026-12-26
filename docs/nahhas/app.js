@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.310';
+const APP_VER='0.36.311';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -1504,7 +1504,7 @@ window.userReset=async key=>{const us=usersStore(),u=us.users.find(x=>x.u===key)
  if(u.role==='dev'&&!isDevU())return warn('حساب المطور لا يُعدَّل من هنا','ليست لديك صلاحية');   /* 0.36.105 */
  const np=await prompt2('أدخل كلمة السر الجديدة للمستخدم '+u.u);
  if(!np)return;if(String(np).length<4)return warn('كلمة السر 4 حروف/أرقام على الأقل','كلمة السر');
- u.salt=rnd(16);u.hash=await pbk(String(np),u.salt);saveUsers(us);toast('اتغيرت كلمة السر')};
+ u.salt=rnd(16);u.hash=await pbk(String(np),u.salt);saveUsers(us);toast('تغيّرت كلمة السر')};
 /* 0.36.39: ممنوع حذف مستخدم نهائيًا — تعطيل مع سبب، والحساب يفضل في السجل */
 window.userDel=async key=>{const us=usersStore(),u=us.users.find(x=>x.u===key);if(!u)return;
  if(u.role==='dev'&&!isDevU())return warn('حساب المطور لا يُعدَّل من هنا','ليست لديك صلاحية');   /* 0.36.105 */
@@ -2343,7 +2343,7 @@ function VOrEdit(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===+id);
   +'<label>غرفة العمليات<select name=room>'+((s.ors||[]).length?(s.ors||[]).map(r=>'<option value="'+esc(r.name)+'"'+(String(x.room||'')===String(r.name)?' selected':'')+'>'+esc(r.name)+'</option>').join(''):'<option value="">—</option>')+'</select></label>'
   +'<label>قيمة العملية (ج)<input name=price type=number min=0 step=0.01 value="'+(+x.price||0)+'"></label>'
   +'<label>طريقة تحصيل الأتعاب<select name=feeMode>'+FEE_MODES.map(([k,t])=>'<option value="'+k+'"'+(orFeeMode(s,x)===k?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'
-  +'<label>سبب التعديل (لو القيمة اتغيرت)<input name=why placeholder="اتفاق مع الطبيب / تصحيح"></label>'
+  +'<label>سبب التعديل (لو القيمة تغيّرت)<input name=why placeholder="اتفاق مع الطبيب / تصحيح"></label>'
   +'<div class=fbtns><button class=add type=submit>💾 حفظ التعديل</button>'
   +'<button class="add grey" type=button onclick="go(\'or-'+x.id+'\')">رجوع</button></div></form>'}
 window.orEditSave=async function(e,id){e.preventDefault();if(!canAct('orManage'))return noPerm('orManage');
@@ -2363,7 +2363,7 @@ window.orEditSave=async function(e,id){e.preventDefault();if(!canAct('orManage')
  if(price!==oldPrice){
   let why=String(f.why||'').trim();
   if(price!==listPrice){
-   if(why.length<3){const w2=await prompt2('السعر اتغير من '+num(oldPrice)+' إلى '+num(price)+' (القايمة '+num(listPrice)+'). اكتب السبب — إجباري:','');if(w2===null)return;why=String(w2||'').trim()}
+   if(why.length<3){const w2=await prompt2('السعر تغيّر من '+num(oldPrice)+' إلى '+num(price)+' (القايمة '+num(listPrice)+'). اكتب السبب — إجباري:','');if(w2===null)return;why=String(w2||'').trim()}
    if(why.length<3)return warn('اكتب سبب تعديل السعر (٣ حروف على الأقل).','سبب التعديل');
   }
   if(why.length<3)return warn('اكتب سبب تعديل القيمة','سبب التعديل');
@@ -3885,7 +3885,7 @@ function VPayroll(){const s=store(),m=payMonth;
    +'</div></div>';
  }else h+='<p class=hint>لا يوجد كشف رواتب لشهر '+monName(m)+' — اضغط «كشف الشهر».</p>';
  if(cur&&!cur.lock&&cur.attSig&&cur.attSig!==attSig(s,m))
-  h+='<div class=warnbox>⚠ يوجد بصمات اتغيرت بعد إنشاء الكشف — الأرقام المعروضة من البصمات الحالية، والخصومات المحفوظة على حالة إنشاء الكشف. اضغط «تحديث من الحضور» لكي يتطابقوا.</div>';
+  h+='<div class=warnbox>⚠ يوجد بصمات تغيّرت بعد إنشاء الكشف — الأرقام المعروضة من البصمات الحالية، والخصومات المحفوظة على حالة إنشاء الكشف. اضغط «تحديث من الحضور» لكي يتطابقوا.</div>';
  h+='<div class=sec><h3>كشوف الرواتب السابقة ('+pay.length+')</h3>';
  h+=pay.length?pay.map(p=>'<div class=invrow><span class=no>'+esc(monName(p.month))+'</span><span class=m><b>'+num(payTot(p))+' ج</b><br><small>'+p.rows.length+' موظف'+(p.paid?' · مصروف':(p.lock?' · معتمد':' · مسودة'))+'</small></span>'
    +'<button class="add sm" onclick="go(\'pay-'+p.id+'\')">عرض</button></div>').join(''):'<p class=hint>لا توجد كشوف الرواتب.</p>';
@@ -4091,7 +4091,7 @@ async function bkUnseal(p){
   if(!raw&&p.pw){const k2=await bkPwUnwrap(p.pw,t);if(k2)raw=await bkDecrypt(k2,p)}
   if(!raw&&asCode&&asCode.length)raw=await bkDecrypt(asCode,p);
  }
- if(!raw){warn('الكود أو الكلمة غلط، أو الملف تالف. لا يوجد أي شيء اتغيرت في البيانات.','النسخة المشفّرة');return null}
+ if(!raw){warn('الكود أو الكلمة غلط، أو الملف تالف. لا يوجد أي شيء تغيّرت في البيانات.','النسخة المشفّرة');return null}
  return raw}
 window.bkUnseal=bkUnseal;
 const bkImpKey=(bytes,usage)=>crypto.subtle.importKey('raw',bytes,{name:'AES-GCM'},false,usage);
@@ -4146,7 +4146,7 @@ window.bkChangePass=async()=>{
  const p2=await promptPass('اكتب الكلمة الجديدة مرة أخرى');
  if(p2===null)return;
  if(String(p2)!==String(p1))return warn('الكلمتان غير متطابقتين — لم يُغيَّر شيء.','النسخة المشفّرة');
- await bkSetPass(p1);render();toast('اتغيرت كلمة السر ✅')};
+ await bkSetPass(p1);render();toast('تغيّرت كلمة السر ✅')};
 /* التصدير: تلقائي بمفتاح الجهاز، من غير أي سؤال */
 /* 0.36.168: نسخة أمان حقيقية قبل أي استرجاع — بتتكتب فعلًا وبتظهر بتاريخها */
 function bkPreSnapshot(){
@@ -9902,12 +9902,12 @@ const SC_PAT=[/*sc-ok*/
  {n:'نهي عامي',re:/*sc-ok*//(مت|ما)(سيب|نسى|نساش|حط|عمل|قول|خاف|تأخر|تأخ|تقلق)ش/},
  {n:'جملة بصيغة عامية',re:/*sc-ok*/ /(^|[^\u0621-\u064A\u064B-\u0652\u0670])(تتفتح|هتتحفظ|اتحفظتش|سُجّلتش|هتضيع|هيتحفظ|تتحفظ|تتسجل|بتتفتح|هتتفتح|مش|لسه)(?![\u0621-\u064A\u064B-\u0652\u0670])/},
  {n:'أمر عامي',re:/*sc-ok*//(^|[\s"«(])(ارجع|اقفل|سيب|شوف|بص|تعالى|خد|خلي|دوس|استنى|يلا)(?=[\s"»).،:!]|$)/},
- {n:'اتـ + فعل ماضي (عامية)',re:/*sc-ok*//(^|[\s"«(>])ات(قفل|حدد|سجل|عتمد|ستلم|حسب|عمل|شال|لغى|لغي|ظبط|فتح|بعت|حول|نقل|ضاف|كتب|صرف|حجز|طلب|عرض)(ت|وا)?(?![\u0621-\u064A])/},
+ {n:'اتـ + فعل ماضي (عامية)',re:/*sc-ok*//(^|[\s"«(>])ات(قفل|حدد|سجل|عتمد|ستلم|حسب|عمل|شال|لغى|لغي|ظبط|فتح|بعت|حول|نقل|ضاف|كتب|صرف|حجز|طلب|عرض|غير)(ت|وا)?(?![\u0621-\u064A])/},
  {n:'نفي عامي بـ ـش',re:/*sc-ok*//(^|[\s"«(>])(ما|م|مت|مي)[\u0621-\u064A]{2,}ش(?![\u0621-\u064A])/},
  {n:'صيغة تتـ + فعل (عامية)',re:/*sc-ok*//(^|[\s"«(>])تت(كتب|عدل|حفظ|حسب|رحل|شال|قفل|فتح|سجل|ظبط|نقل|غير|عرض|طلب|عمل|قرأ|قري|ساب|خلّى)(?![\u0621-\u064A])/},
  {n:'فعل مضارع بمقدمة عامية',re:/*sc-ok*//(^|[\s"«(>])(?:بي|بت|هي|هت|ه)(?:تعمل|تعرف|تعرّف|تظبط|تكتب|تشال|تعرض|تنقل|تتحفظ|تتسجل|تتصرف|ظهر|طبع|عمل|حصل|ظبط|كتب|نقل|عرض|قفل|فتح|اخد|خد)(?![\u0621-\u064A])/}];
 const SC_AMMIYA=[...new Set([/*sc-ok*/ 'فيه','فيها','فيهم','ليك','كده','كدا','برضو','مافيش','بقه','لسة','دلوقت','النهارده','إمبارح','بكره','عايزة','بتوع','حاجه','خلى','استنّى','يلّا','شويّة','علشان','إزاي','اللى','دي','دول','خلص','معلش','طيب','أيوه','أهو','كفاية','هات','ورّيني','بتقولي','بتقول','هقولك','خد','خدي','روح','تعالى','بتاعك','بتاعتك','بدّل','عايز','عاوز','مش','لسه','دلوقتي','النهاردة','كده','كمان','بقى','مفيش','عشان','ليه','فين','كام','ازاي','برضه','خلاص','حاجة','بتاع','بتاعة','دوس','خلي','أوي','قوي','شوية','بعدين','يلا','استنى','ده','دي','دول','اللي','هيعمل','هتبقى','هيبقى','بيحصل','بيعمل','بتعمل','بيظهر','بيتسجل','متحفظش','اتحفظ','أُلغى','أُنشئ','أُزيل','سُجّل','حُسب','فُتح','أُرسل','ضُبط','إمتى','مين','عشانك','بص','شوف','بيتعمل','بتتعمل','بيتعرف','بتتعرف','بتتعرّف','بيتظبط','بتتظبط','ضُبطت','بيتكتب','بتتكتب','بيتشال','بتتشال','بيعرض','بتعرض','بينقل','بتنقل','بيحصّلوا','بيحصلوا','بيها','بيه','إحنا','هتكون','هيظهر','هيتعمل','هتطبع','هتيجي','هيجي','هيروح','بياخد','بيدخل','بيخرج','بيجي','بقاله','رجّع','حوّل','هرجعها','هنضيف','اتحفظت','بيتصرف','بتتصرف','هيتصرف','بيتوزع','بيتحول','حُوّلت','بتنزل','بيتاخد','بتتاخد','هتاخد','هيتاخد','هتشوف','هيشوف','بتشوف','بيشوف','هيتسجل','هيتوقف','هيتحسب','هيتضاف','هيتخصم','هيتلغى','هيتلغي','هتتلغي','هتتقفل','هتتضاف','بتنتهي','بيسري','بيحمّل','جارٍ التجهيز','بيعيد','هتمسح','بيحضر','بيشتغل','بيحدد','بتتقفل','بيشمل','بيتطلب','بيخلي','بيستخدم','بتتأثرش','بيقوم','بالإيد',
- 'تتكتب','تتعدل','تتحفظ','تتحسب','تترحل','تتشال','تتقفل','تتسجل',/*sc-ok*/
+ 'اتغير','اتغيرت','تتكتب','تتعدل','تتحفظ','تتحسب','تترحل','تتشال','تتقفل','تتسجل',/*sc-ok*/
  'فلوس','حاجات','لاء','واخد','زي','خد','خُد','سيبه','سيبها','هاته','خليه','اعمله','سيبهم','خذ',/* 0.36.310: البوابة كانت تفوّت الكلمة الملزوقة بحرف عطف — «ومفيش» مش «مفيش» */'ومفيش','ومافيش','ومش','وده','ودي','ودول','وكمان','وبرضه','وبرضو','وبقى','ولسه','ولسة','وحاجة','وبعدين','وفيه','وفيها','وكده','وخلاص','وعشان','وإحنا','واحنا','ليها','ليهم','مالوش','مالهمش','مالهاش','مالهم','مينفعش','مافيش','ماحصلش','مايتعدلش','متقفلش','مفيهوش','مبيتغيرش','مبقاش','مافيهوش','مايقدرش','مقدرتش','متكتبش','مبيبقاش','مبيتكتبش','متتأثرش','متظلمش','كارتة','بره','جوه'])];/*sc-ok*/
 /* 0.36.306: قاعدة نحوية للصيغ العامية اللي مش في القاموس — مقدمة الفعل (بـ/بيـ/بتـ/هـ/هتـ/هيـ/هنـ)
    + فعل، مع قايمة كلمات فصحى بتشترك في نفس الحروف عشان مفيش إنذار كدب. */
@@ -10372,7 +10372,7 @@ function VPatients(){const s=store();
 window.patToggleSubs=()=>{patSubsOnly=patSubsOnly?0:1;render()};
 window.patSearch=v=>{patQ=v;const s=store();render();
  const i=document.querySelector('.filters input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
-window.patClearSearch=()=>{patQ='';patGov='';patMarkaz='';patSubsOnly=0;render();toast('اتعرض كل المرضى')};
+window.patClearSearch=()=>{patQ='';patGov='';patMarkaz='';patSubsOnly=0;render();toast('عُرض كل المرضى')};
 window.patSetGov=v=>{patGov=v;patMarkaz='';render()};
 window.patSetMarkaz=v=>{patMarkaz=v;render()};
 
@@ -10921,7 +10921,7 @@ window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))retu
  if(!id&&!String(f.gov||'').trim())return warn('اختر المحافظة','المحافظة مطلوبة');
  if(!id&&!String(f.markaz||'').trim())return warn('اختر المركز / المدينة','المركز مطلوب');
  /* 0.36.128: تليفون المريض 11 رقم يبدأ بـ 01، وتاريخ الميلاد مش في المستقبل.
-    0.36.129: القاعدة على الجديد أو الذي اتغير فقط — السجلات القديمة الناقصة تتعدل عادي. */
+    0.36.129: القاعدة على الجديد أو الذي تغيّر فقط — السجلات القديمة الناقصة تتعدل عادي. */
  const _ph0=String(f.phone||'').replace(/\D/g,'');
  const _oldP=id?(pat(s,id)||{}):{};
  const _oldPh=String(_oldP.phone||'').replace(/\D/g,'');
@@ -15035,7 +15035,7 @@ window.srvPrice=(id,v)=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!sv
  if(_isExamSvc(sv)&&!(n>0)){warn('سعر بند «'+sv.name+'» لازم يكون أكبر من صفر — البند هذا هو سعر الكشف الذي بيتحوّل لفاتورة تلقائي عند «تم الكشف».','سعر الكشف');render();return}
  sv.price=n;AUD('edit','خدمة',sv.id,'سعر '+sv.name+' = '+num(sv.price));
  const _rq=(n>0)?priceReqResolve(s,sv.clinic||0):0;
- save(s);render();toast('اتغير السعر'+(_rq?' — أُزيل '+_rq+' طلب سعر ناقص':''))};
+ save(s);render();toast('تغيّر السعر'+(_rq?' — أُزيل '+_rq+' طلب سعر ناقص':''))};
 function vatPanel(s){const vc=vatCfg(s);
  return '<h3>🧾 ضريبة القيمة المضافة</h3><div class=panel>'
  +'<p class=hint>مقفولة افتراضيًا — لا تُحسب أي ضريبة على أي فاتورة وهي مقفولة. لو تم تسجيل المستشفى في الضريبة، افتحها وحدد النسبة، وستظهر كسطر في الفاتورة والتقارير. الفواتير القديمة لا تتأثر، ويمكن تحديد نسبة مختلفة لأي صنف أو خدمة.</p>'
@@ -19001,7 +19001,7 @@ if ('serviceWorker' in navigator) {
 /* ================= الإعدادات مقسّمة أقسام (0.35.3) =================
    الصفحة القديمة كانت بتعرض ٢٨ قسم ورا بعض في صفحة واحدة طويلة (أكثر من ١١ ألف بكسل).
    الآن: فهرس كروت + بحث، وكل قسم في شاشته لوحده مع زر رجوع.
-   المحتوى نفسه ما اتغيرش — بنقسّم نفس الـHTML الذي بترجّعه VSettingsAll على الأقسام. */
+   المحتوى نفسه ما تغيّرش — بنقسّم نفس الـHTML الذي بترجّعه VSettingsAll على الأقسام. */
 const SET_CATS=[
  {k:'org',   i:'🏥', t:'المنشأة والهوية',      d:'اسم المستشفى، العنوان، بيانات الفاتورة، وشكل البرنامج'},
  {k:'users', i:'👥', t:'المستخدمون والصلاحيات', d:'الحسابات، الأدوار، وصلاحيات مخصّصة'},
@@ -19094,7 +19094,7 @@ window.devPassSave=async ev=>{ev.preventDefault();
   }
  }catch(e){r={ok:false,msg:'لا أستطيع تغيير كلمة السر'}}
  if(!r.ok)return warn(r.msg||'كلمة السر الحالية غلط','كلمة السر');
- toast('اتغيرت كلمة السر ✅');
+ toast('تغيّرت كلمة السر ✅');
  setTimeout(()=>{try{clearSession()}catch(e){}setTimeout(()=>{try{location.reload()}catch(e){}},200)},900);
 };
 /* 0.36.112: جدول النسخ الاحتياطي — كل ساعة (محلي + فلاشة) · كل 6 ساعات إيميل · يومية */
@@ -19174,7 +19174,7 @@ window.bkKeyShow=async()=>{
  const _p=await devPass();if(_p===null)return;
  const r=await NH.bkKeyShow(_p);
  if(!r||!r.ok)return warn((r&&r.error)||'لا أستطيع عرض المفتاح','مفتاح الاسترجاع');
- bkKeyPresent(r.key,'مفتاح الاسترجاع — اتعرض مرة واحدة ولن يتعرض مرة أخرى');
+ bkKeyPresent(r.key,'مفتاح الاسترجاع — عُرض مرة واحدة ولن يتعرض مرة أخرى');
 };
 window.bkKeyRegen=async()=>{
  const ok=await ask('توليد مفتاح جديد: المفتاح القديم يُحفظ في السلسلة فتبقى النسخ القديمة تُفتح، وأي شخص معه المفتاح القديم يظل قادرًا على فتحها.\n\nوستُشفَّر النسخ الجديدة بالمفتاح الجديد. هل تريد المتابعة؟','مفتاح استرجاع جديد','ولّد');
@@ -19184,11 +19184,11 @@ window.bkKeyRegen=async()=>{
  const _p=await devPass();if(_p===null)return;
  const r=await NH.bkKeyRegen(String(w).trim(),_p);
  if(!r||!r.ok)return warn((r&&r.error)||'لا أستطيع توليد مفتاح','مفتاح الاسترجاع');
- bkKeyPresent(r.key,'مفتاح استرجاع جديد — اتعرض مرة واحدة ولن يتعرض مرة أخرى');
+ bkKeyPresent(r.key,'مفتاح استرجاع جديد — عُرض مرة واحدة ولن يتعرض مرة أخرى');
 };
 window.bkKeyWeb=async()=>{
  if(!bkHasCrypto())return warn('التشفير يحتاج البرنامج يفتح من https أو localhost','مفتاح الاسترجاع');
- if(localStorage.getItem('nahhas.bkshown')==='1'&&!confirm('المفتاح اتعرض قبل كذلك. تعرضه مرة أخرى؟ (لو حد شافه، ولّد مفتاح جديد من نسخة السيرفر)'))return;
+ if(localStorage.getItem('nahhas.bkshown')==='1'&&!confirm('المفتاح عُرض قبل كذلك. تعرضه مرة أخرى؟ (لو حد شافه، ولّد مفتاح جديد من نسخة السيرفر)'))return;
  bkAutoKey();
  const code=localStorage.getItem(BKC)||bkEnc(bkKeyLocal());
  localStorage.setItem('nahhas.bkshown','1');
@@ -19987,7 +19987,7 @@ function bmAnnex(s,m){
   const ids=sn.acts.map(a=>String(a.id));
   bmActsOf(s,m.id).filter(a=>ids.indexOf(String(a.id))<0).forEach(a=>out.push('قرار أُضيف بعد الاعتماد: '+String(a.text||'')));
   sn.acts.forEach(sa=>{const now=bmActsOf(s,m.id).find(a=>String(a.id)===String(sa.id));
-   if(now&&String(now.status||'')!==String(sa.status||''))out.push('حالة قرار اتغيرت بعد الاعتماد: '+String(sa.text||'').slice(0,60)+' — '+(BM_ACT[sa.status]||'')+' ← '+(BM_ACT[now.status]||''))});
+   if(now&&String(now.status||'')!==String(sa.status||''))out.push('حالة قرار تغيّرت بعد الاعتماد: '+String(sa.text||'').slice(0,60)+' — '+(BM_ACT[sa.status]||'')+' ← '+(BM_ACT[now.status]||''))});
  }
  return out}
 function VBoardMtg(){
@@ -20416,7 +20416,7 @@ window.printBmMinutes=id=>{
    +PRINT.tbl(['م','البند','المناقشة','القرار/التوصية','موافق/مخالف/ممتنع'],items)
    +(acts.length?'<h4 style="margin-top:10px">القرارات والتوصيات والمتابعة</h4>'+PRINT.tbl(['النوع','النص','المسؤول','التنفيذ','الحالة'],acts):'')
    +(_annex.length?'<h4 style="margin-top:12px">ملحق التغييرات بعد الاعتماد</h4>'
-     +'<div style="font-size:11px;margin-bottom:4px">الأصل المعتمد فوق ما اتغيرش. الذي اتغير بعد الاعتماد مسجل هنا لوحده.</div>'
+     +'<div style="font-size:11px;margin-bottom:4px">الأصل المعتمد فوق ما تغيّرش. الذي تغيّر بعد الاعتماد مسجل هنا لوحده.</div>'
      +PRINT.tbl(['م','التغيير بعد الاعتماد'],_annex.map((t,i)=>[String(i+1),esc(t)])):'')
    +'<h4 style="margin-top:14px">التوقيعات</h4><table style="width:100%;border-collapse:collapse"><tr>'+sigBlock+'</tr></table>',
   totals:[{k:'عدد البنود',v:(m.items||[]).length},{k:'قرارات وتوصيات',v:acts.length},{k:'الحاضرون',v:q.present,grand:true}],
@@ -21265,7 +21265,7 @@ function shieldCalc(s,b,o){
   }
   /* جوّه إقامة داخلي: التحاليل والأشعة والأدوية والمستلزمات بالسعر الكامل */
   if(o.inpatientCtx&&!(kind==='inpatient'&&cfg.inpatOk.some(x=>item.indexOf(x)>=0))){
-    out.reason='جوّه الإقامة الداخلي التحمل على الغرفة والرعاية والتمريض فقط — البند هذا بالسعر الكامل.';return out;
+    out.reason='داخل الإقامة الداخلي التحمل على الغرفة والرعاية والتمريض فقط — البند هذا بالسعر الكامل.';return out;
   }
   if(kind==='icu'||kind==='nursery'||kind==='or'){
     const deal=o.deal||(s.shieldDeal||[]).find(x=>+x.ben===+b.id&&!x.canceled&&String(x.kind)===kind&&String(x.status||'')==='approved');

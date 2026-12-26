@@ -1,4 +1,4 @@
-/* build.mjs — يبني نسخة السيرفر: بياخد البرنامج من docs/nahhas ويضيف طبقة السيرفر.
+/* build.mjs — يبني نسخة السيرفر: يأخذ البرنامج من docs/nahhas ويضيف طبقة السيرفر.
    التشغيل:  node build.mjs            (يبني public/)
              node build.mjs --zip      (يبني ويعمل ملف التوزيع في dist/)
    مصدر البرنامج واحد: docs/nahhas. الملفات المولّدة في public/ متولّدة، متعدلهاش بإيدك. */
@@ -19,7 +19,7 @@ const SHARED = process.env.SHARED_UPDATE || path.join(HERE, '..', 'shared', 'ser
 const SHARED_FILES = ['updater.js', 'apply-update.js', 'rollback.js', 'rollback-now.js'];
 
 /* ---------- ملفات التحديث المشتركة (نفسها مع العيادة) ---------- */
-if (!fs.existsSync(SHARED)) die('مجلد الملفات المشتركة مش موجود: ' + SHARED);
+if (!fs.existsSync(SHARED)) die('مجلد الملفات المشتركة غير موجود: ' + SHARED);
 for (const f of SHARED_FILES) {
   const src = path.join(SHARED, f);
   if (!fs.existsSync(src)) die('ناقص في المشترك: ' + f);
@@ -32,15 +32,15 @@ function once(src, from, to, label) {
   const i = src.indexOf(from);
   /* 0.36.205: لو الباتش متطبق خلاص في المصدر، نكمّل من غير ما نقف */
   if (i < 0 && src.indexOf(to) >= 0) return src;
-  if (i < 0) die('الباتش مش لاقي مكانه: ' + label);
+  if (i < 0) die('الباتش غير لاقي مكانه: ' + label);
   if (src.indexOf(from, i + 1) >= 0) die('الباتش مكرر في البرنامج: ' + label);
   return src.slice(0, i) + to + src.slice(i + from.length);
 }
 function between(src, startMark, endMark, to, label) {
   const i = src.indexOf(startMark);
-  if (i < 0) die('الباتش مش لاقي بدايته: ' + label);
+  if (i < 0) die('الباتش غير لاقي بدايته: ' + label);
   const j = src.indexOf(endMark, i);
-  if (j < 0) die('الباتش مش لاقي نهايته: ' + label);
+  if (j < 0) die('الباتش غير لاقي نهايته: ' + label);
   return src.slice(0, i) + to + src.slice(j + endMark.length);
 }
 
@@ -60,7 +60,7 @@ if (fs.existsSync(path.join(SITEWEB, 'index.html'))) {
   fs.cpSync(SITEWEB, path.join(OUT, 'site'), { recursive: true });
   console.log('✔ الموقع العام اتنسخ لـ public/site');
 } else {
-  console.log('! مجلد الموقع docs/nahhas-site مش موجود — اتخطى');
+  console.log('! مجلد الموقع docs/nahhas-site غير موجود — اتخطى');
 }
 
 /* ---------- app.js ---------- */
@@ -109,7 +109,7 @@ app = once(app,
   "  saveUsers(us);const lr=await NH.login(un,p1);if(lr.ok)setSession(lr.u);route='today';render();toast('تم حساب المدير')}}",
   'setup-submit');
 
-app = once(app, "بياناتك تُحفظ على الجهاز.", "بياناتك بتتحفظ على السيرفر — لا توجد نسخة على الأجهزة.", 'setup-hint');
+app = once(app, "بياناتك تُحفظ على الجهاز.", "بياناتك تُحفظ على السيرفر — لا توجد نسخة على الأجهزة.", 'setup-hint');
 
 app = once(app,
   "function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup();",
@@ -127,19 +127,19 @@ app = between(app,
 app = between(app,
   "window.backupNow=async()=>{",
   "toast('اتنزلت نسخة مشفّرة: '+name);render()};",
-  "window.backupNow=async()=>{\n /* 0.36.107: النسخة بتتشفّر على السيرفر بمفتاحه — مفيش باسورد على المستخدم ومفيش ملف مفتوح */\n if(!(window.NH&&NH.backupFile))return warn('النسخة الاحتياطية بتيجي من السيرفر في النسخة دي','النسخة');\n try{\n  const r=await NH.backupFile();\n  bkSave(r.blob,r.name);\n  localStorage.setItem(BKAT,String(Date.now()));\n  toast('اتنزلت نسخة مشفّرة: '+r.name);render();\n }catch(e){warn((e&&e.message)||'مش عارف أنزّل النسخة','النسخة الاحتياطية')}};",
+  "window.backupNow=async()=>{\n /* 0.36.107: النسخة بتتشفّر على السيرفر بمفتاحه — لا يوجد باسورد على المستخدم ولا يوجد ملف مفتوح */\n if(!(window.NH&&NH.backupFile))return warn('النسخة الاحتياطية بتيجي من السيرفر في النسخة هذه','النسخة');\n try{\n  const r=await NH.backupFile();\n  bkSave(r.blob,r.name);\n  localStorage.setItem(BKAT,String(Date.now()));\n  toast('اتنزلت نسخة مشفّرة: '+r.name);render();\n }catch(e){warn((e&&e.message)||'لا أعرف أنزّل النسخة','النسخة الاحتياطية')}};",
   'backupNow');
 
 app = between(app,
   "window.backupRestore=async ev=>{",
   "try{setTimeout(()=>{try{location.reload()}catch(e){}},1500)}catch(e){}};",
-  "window.backupRestore=async ev=>{\n const f=ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;\n const clear=()=>{try{ev.target.value=''}catch(e){}};\n /* 0.36.107: ملف النسخة بيوصل مشفر للسيرفر، والسيرفر بيفكه بمفتاحه — من غير باسورد */\n if(window.NH&&NH.restoreUpload){\n  let buf=null;try{buf=await f.arrayBuffer()}catch(e){}\n  if(!buf){clear();return warn('مش عارف أقرأ الملف','النسخة')}\n  const go2=async key=>{try{const r=await NH.restoreUpload(buf,key);clear();toast('تم الاسترجاع — نسخة البيانات '+(r.version||''));setTimeout(()=>{try{location.reload()}catch(e){}},1200);return true}catch(e){if(e.needKey&&!key){const ok=await ask('النسخة دي مشفرة ومفتاح السيرفر مش بيفتحها (يعني جاية من جهاز أو تنصيب تاني).\\n\\nعندك مفتاح استرجاع؟','فتح النسخة','عندي مفتاح');if(!ok){clear();return true}const k=await prompt2('الصق مفتاح الاسترجاع (اللي اتحفظ في صفحة GAMA)','');if(k===null){clear();return true}return await go2(String(k).trim())}clear();warn((e&&e.message)||'الاسترجاع ماحصلش','النسخة');return true}};\n  return await go2('');\n }\n let p=null;try{p=JSON.parse(await f.text())}catch(e){}\n if(!p||typeof p!=='object'){clear();return warn('الملف ده مش نسخة من البرنامج','النسخة')}\n if(p.enc==='AES-GCM'){const u=await bkUnseal(p);if(!u){clear();return}p=u}\n else{const okp=await ask('النسخة دي غير مشفّرة — أي حد يلاقي الملف يقدر يقرا بيانات المرضى. هرجعها زي ما هي، وبعد كده اعمل نسخة مشفّرة.','نسخة غير محمية','كمّل');if(!okp){clear();return}}\n if(!p.data||!Array.isArray(p.data.patients)){clear();return warn('الملف ده مش نسخة من البرنامج','النسخة')}\n const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';\n const sz=(f.size>=1048576?Math.round(f.size/1048576*10)/10+' م.ب':Math.round(f.size/1024)+' ك.ب');\n const when=(p.at?new Date(p.at).toLocaleString('ar-EG'):'—');\n const ok=await ask('النسخة: '+String(p.ver||'؟')+'\\nتاريخ النسخة: '+when+'\\nحجم الملف: '+sz+'\\nالمحتوى: '+cnt+'\\n\\nكل البيانات اللي على السيرفر دلوقتي هتتبدل بالنسخة دي. تأكد إنك متأكد.','استرجاع نسخة؟','أيوه، استرجع');\n clear();\n if(!ok)return;\n const _pre=bkPreSnapshot();\n if(!_pre.ok)return warn('مش قادر أعمل نسخة أمان قبل الاسترجاع — بياناتك الحالية زي ما هي. جرّب تفضّي مساحة على الجهاز.','النسخة الأمان');\n const rr=await NH.restore(p);\n if(!rr.ok)return warn(rr.msg||'مش عارف أرجّع النسخة','النسخة');\n warn('تم الاسترجاع بنجاح ✅<br><br><b>سجّل الدخول تاني بكلمة السر</b> — الجلسة بتتقفل بعد الاسترجاع لحماية البيانات.','تم الاسترجاع');\n try{setTimeout(()=>{try{location.reload()}catch(e){}},1500)}catch(e){}};",
+  "window.backupRestore=async ev=>{\n const f=ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;\n const clear=()=>{try{ev.target.value=''}catch(e){}};\n /* 0.36.107: ملف النسخة بيوصل مشفر للسيرفر، والسيرفر بيفكه بمفتاحه — من غير باسورد */\n if(window.NH&&NH.restoreUpload){\n  let buf=null;try{buf=await f.arrayBuffer()}catch(e){}\n  if(!buf){clear();return warn('لا أعرف أقرأ الملف','النسخة')}\n  const go2=async key=>{try{const r=await NH.restoreUpload(buf,key);clear();toast('تم الاسترجاع — نسخة البيانات '+(r.version||''));setTimeout(()=>{try{location.reload()}catch(e){}},1200);return true}catch(e){if(e.needKey&&!key){const ok=await ask('النسخة هذه مشفرة ومفتاح السيرفر غير بيفتحها (يعني جاية من جهاز أو تنصيب تاني).\\n\\nعندك مفتاح استرجاع؟','فتح النسخة','عندي مفتاح');if(!ok){clear();return true}const k=await prompt2('الصق مفتاح الاسترجاع (التي حُفظ في صفحة GAMA)','');if(k===null){clear();return true}return await go2(String(k).trim())}clear();warn((e&&e.message)||'الاسترجاع لم يحدث','النسخة');return true}};\n  return await go2('');\n }\n let p=null;try{p=JSON.parse(await f.text())}catch(e){}\n if(!p||typeof p!=='object'){clear();return warn('الملف هذا غير نسخة من البرنامج','النسخة')}\n if(p.enc==='AES-GCM'){const u=await bkUnseal(p);if(!u){clear();return}p=u}\n else{const okp=await ask('النسخة هذه غير مشفّرة — أي حد يلاقي الملف يقدر يقرا بيانات المرضى. ستُستعاد مثل ما هي، وبعد كذلك أنشئ نسخة مشفّرة.','نسخة غير محمية','كمّل');if(!okp){clear();return}}\n if(!p.data||!Array.isArray(p.data.patients)){clear();return warn('الملف هذا غير نسخة من البرنامج','النسخة')}\n const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';\n const sz=(f.size>=1048576?Math.round(f.size/1048576*10)/10+' م.ب':Math.round(f.size/1024)+' ك.ب');\n const when=(p.at?new Date(p.at).toLocaleString('ar-EG'):'—');\n const ok=await ask('النسخة: '+String(p.ver||'؟')+'\\nتاريخ النسخة: '+when+'\\nحجم الملف: '+sz+'\\nالمحتوى: '+cnt+'\\n\\nكل البيانات التي على السيرفر الآن هتتبدل بالنسخة هذه. تأكد إنك متأكد.','استرجاع نسخة؟','أيوه، استرجع');\n clear();\n if(!ok)return;\n const _pre=bkPreSnapshot();\n if(!_pre.ok)return warn('لا أستطيع أعمل نسخة أمان قبل الاسترجاع — بياناتك الحالية مثل ما هي. جرّب تفضّي مساحة على الجهاز.','النسخة الأمان');\n const rr=await NH.restore(p);\n if(!rr.ok)return warn(rr.msg||'لا أعرف أرجّع النسخة','النسخة');\n warn('تم الاسترجاع بنجاح ✅<br><br><b>سجّل الدخول تاني بكلمة السر</b> — الجلسة تُغلق بعد الاسترجاع لحماية البيانات.','تم الاسترجاع');\n try{setTimeout(()=>{try{location.reload()}catch(e){}},1500)}catch(e){}};",
   'backupRestore');
 
-/* التشغيل: بانتظار السيرفر قبل أي حاجة */
+/* التشغيل: بانتظار السيرفر قبل أي شيء */
 app = once(app, "applyUI();bootAuth();", "NH.boot();", 'boot');
 
-if (!/const APP_VER='[0-9.]+';/.test(app)) die('مش لاقي APP_VER في app.js');
+if (!/const APP_VER='[0-9.]+';/.test(app)) die('غير لاقي APP_VER في app.js');
 app = app.replace(/const APP_VER='[0-9.]+';/, "const APP_VER='" + VER + "';");
 
 fs.writeFileSync(path.join(OUT, 'app.js'), app, 'utf8');
@@ -152,14 +152,14 @@ html = html.replace(/<script src="nh-local\.js(?:\?v=[^"]*)?"><\/script>/g, '');
 html = html.replace(/<script src="app(?:\.[0-9.]+)?\.js(?:\?v=[^"]*)?"><\/script>(?:<script type="module" src="cloud\.js(?:\?v=[^"]*)?"><\/script>)?/,
   '<script src="net.js?v=' + VER + '"></script><script src="app.js?v=' + VER + '"></script>');
 html = html.replace(/style(?:\.[0-9.]+)?\.css(?:\?v=[0-9.]+)?/g, 'style.css?v=' + VER);
-if (html === before) die('مش لاقي سكربتات index.html');
+if (html === before) die('غير لاقي سكربتات index.html');
 html = html.replace(/\?v=[0-9.]+/g, '?v=' + VER);
 /* 0.36.172: نسخة المستشفى من غير أي بيانات تجريبية — الملفات بتتشال من الحزمة خالص (حمل أقل ١ ميجا) */
 html = html.replace(/<script src="demo-data\.js[^"]*"><\/script>/g, '');
 html = html.replace(/<script src="demo-seed\.js[^"]*"><\/script>/g, '');
 fs.writeFileSync(path.join(OUT, 'index.html'), html, 'utf8');
 for (const f of ['demo-data.js', 'demo-seed.js']) { try { fs.rmSync(path.join(OUT, f), { force: true }); } catch (e) {} }
-/* 0.36.153: نفس أرقام الكاش بستربنج تتكتب في نسخة الويب المنشورة (docs/nahhas) — نسخة المصدر زي ما هي */
+/* 0.36.153: نفس أرقام الكاش بستربنج تتكتب في نسخة الويب المنشورة (docs/nahhas) — نسخة المصدر مثل ما هي */
 try {
   let srcHtml = read(path.join(SRC, 'index.html'));
   srcHtml = srcHtml.replace(/\?v=[0-9.]+/g, '?v=' + VER);
@@ -172,33 +172,33 @@ app = once(app, "else if(route==='books-check')h=VBooksCheck();",
 
 app = once(app, "function VBooksCheck(){",
 `function VDevices(){
- if(typeof NH==='undefined'||!NH.devices)return '<p class=hint>شاشة الأجهزة متاحة في نسخة السيرفر بس.</p>';
+ if(typeof NH==='undefined'||!NH.devices)return '<p class=hint>شاشة الأجهزة متاحة في نسخة السيرفر فقط.</p>';
  if(!window.__devData){NH.devices().then(function(d){window.__devData=d||{ok:false};render()});
   return '<div class=panel><h3>🖥️ الأجهزة</h3><p class=hint>بيتحميل…</p></div>'}
  const d=window.__devData;
- if(!d.ok)return '<div class=panel><h3>🖥️ الأجهزة</h3><p class=hint>'+esc(d.error||'مش قادر أجيب قائمة الأجهزة')+'</p>'
+ if(!d.ok)return '<div class=panel><h3>🖥️ الأجهزة</h3><p class=hint>'+esc(d.error||'لا أستطيع أجيب قائمة الأجهزة')+'</p>'
   +'<button class="add sm grey" onclick="devRefresh()">حاول تاني</button></div>';
  const list=d.devices||[];
  let h='<div class=mtop><h3>🖥️ الأجهزة ('+list.length+' / '+d.limit+')</h3><button class="add sm" onclick="devRefresh()">🔄 تحديث</button></div>';
- h+='<div class=panel><div class=invrow><span class=no>الأدمن من جهاز واحد<div class=hint>مقفول = الأدمن يدخل من أي جهاز. مفتوح = جلسة الأدمن مربوطة بجهاز واحد بس.</div></span>'
+ h+='<div class=panel><div class=invrow><span class=no>الأدمن من جهاز واحد<div class=hint>مقفول = الأدمن يدخل من أي جهاز. مفتوح = جلسة الأدمن مربوطة بجهاز واحد فقط.</div></span>'
   +'<span class=m><label class=chk><input type=checkbox '+(d.single?'checked':'')+' onchange="devSingle(this.checked)"> '+(d.single?'مفتوح':'مقفول')+'</label></span></div></div>';
  h+=list.length?'<table class=ptbl><tr><th>الجهاز</th><th>IP</th><th>آخر ظهور</th><th>المستخدم</th><th>الحالة</th><th></th></tr>'
   +list.map(x=>'<tr><td><b>'+esc(x.name||'جهاز')+'</b><div class=hint dir=ltr>'+esc(String(x.fp||'').slice(0,14))+'</div></td>'
    +'<td dir=ltr>'+esc(x.ip||'—')+'</td><td><small>'+esc(x.last||'—')+'</small></td><td>'+esc(x.user||'—')+'</td>'
-   +'<td>'+(x.blocked?'<span class=over>محجوب</span>':(x.sessions?'<span class=ok>متصل</span>':'<span class=hint>مش متصل</span>'))+'</td>'
+   +'<td>'+(x.blocked?'<span class=over>محجوب</span>':(x.sessions?'<span class=ok>متصل</span>':'<span class=hint>غير متصل</span>'))+'</td>'
    +'<td><button class="add sm grey" onclick="devAct(\''+esc(x.fp)+'\',\''+(x.blocked?'unblock':'block')+'\')">'+(x.blocked?'فك الحجب':'حجب')+'</button> '
    +'<button class="add sm grey" onclick="devAct(\''+esc(x.fp)+'\',\'kick\')">اطرد</button></td></tr>').join('')+'</table>'
-  :'<p class=hint>مفيش أجهزة مسجلة بعد.</p>';
+  :'<p class=hint>لا يوجد أجهزة مسجلة بعد.</p>';
  return h}
 window.devRefresh=function(){window.__devData=null;render()};
 window.devAct=async function(fp,action){
  const r=await NH.devAction(fp,action);
  if(r&&r.ok){window.__devData=null;render();toast(action==='kick'?'اتطرد الجهاز':(action==='block'?'اتحجب الجهاز':'اتفك الحجب'))}
- else warn((r&&r.error)||'مش قادر أنفذ','الأجهزة')};
+ else warn((r&&r.error)||'لا أستطيع أنفذ','الأجهزة')};
 window.devSingle=async function(on){
  const r=await NH.devAction('','single',on);
- if(r&&r.ok){window.__devData=null;render();toast(on?'الإعداد اتفعّل — الأدمن من جهاز واحد':'الإعداد اتقفل — الأدمن من أي جهاز')}
- else warn((r&&r.error)||'مش قادر أغيّر الإعداد','الأجهزة')};
+ if(r&&r.ok){window.__devData=null;render();toast(on?'الإعداد اتفعّل — الأدمن من جهاز واحد':'الإعداد أُغلق — الأدمن من أي جهاز')}
+ else warn((r&&r.error)||'لا أستطيع أغيّر الإعداد','الأجهزة')};
 function VBooksCheck(){`, 'screen-devices');
 
 /* ---------- فحص ---------- */
@@ -233,7 +233,7 @@ if (process.argv.includes('--zip')) {
     fs.writeFileSync(path.join(stage, f), t, 'utf8');
   }
   fs.cpSync(OUT, path.join(stage, 'public'), { recursive: true });
-  /* 0.36.188q: دليلين المستشفى (PDF) جنب البرنامج زي المثبّت */
+  /* 0.36.188q: دليلين المستشفى (PDF) جنب البرنامج مثل المثبّت */
   if (fs.existsSync(path.join(HERE, 'docs'))) fs.cpSync(path.join(HERE, 'docs'), path.join(stage, 'docs'), { recursive: true });
   // الكود المصدري: لأجل أي تعديل جاي يتبني من جديد
   fs.mkdirSync(path.join(stage, 'source'), { recursive: true });
@@ -245,18 +245,18 @@ if (process.argv.includes('--zip')) {
     // المحرك مضغوط (node.7z) ومعاه أداة فكّه (7zr.exe) — بهذه الطريقة الباكدج بيبقى أصغر من 25 ميجا
     const node7z = path.join(HERE, 'node.7z');
     const z7r = path.join(HERE, '7zr.exe');
-    if (!fs.existsSync(node7z) || !fs.existsSync(z7r)) die('النسخة الكاملة محتاجة node.7z و 7zr.exe جنب build.mjs');
+    if (!fs.existsSync(node7z) || !fs.existsSync(z7r)) die('النسخة الكاملة بحاجة node.7z و 7zr.exe جنب build.mjs');
     fs.copyFileSync(node7z, path.join(stage, 'node.7z'));
     fs.copyFileSync(z7r, path.join(stage, '7zr.exe'));
   }
   const zipName = 'El-Nahas-Server-' + VER + (full ? '-full' : '') + '.zip';
   /* 0.36.217: علامة الاعتماد — الـupdater مبيعرضش أي إصدار من غير ملف stable.txt في الريلز،
-     ومحتواه لازم يكون نفس رقم الإصدار. الباني بيكتبه مع كل بناء عشان ما يتنسيش. */
+     ومحتواه لازم يكون نفس رقم الإصدار. الباني بيكتبه مع كل بناء لأن ما يتنسيش. */
   try {
     fs.writeFileSync(path.join(dist, 'stable.txt'), VER + '\n');
     console.log('✔ ' + path.join(dist, 'stable.txt') + '  (علامة الاعتماد: ' + VER + ')');
-  } catch (e) { console.log('⚠ مش قادر أكتب stable.txt: ' + e.message); }
-  /* 0.36.98: ملف تحديث صغير للكود بس — من غير المحرك (node.7z) وأداة فكّه والمصدر.
+  } catch (e) { console.log('⚠ لا أستطيع أكتب stable.txt: ' + e.message); }
+  /* 0.36.98: ملف تحديث صغير للكود فقط — من غير المحرك (node.7z) وأداة فكّه والمصدر.
      الـupdater بيجرّبه الأول لما يكون المحرك موجود عند المستخدم، فالتحديث بيبقى ~2 ميجا بدل 23. */
   try {
     execFileSync('zip', ['-r', '-q', path.join(dist, zipName), 'El-Nahas-Server'], { cwd: dist });
@@ -274,7 +274,7 @@ if (process.argv.includes('--zip')) {
       execFileSync('zip', ['-r', '-q', path.join(dist, appZip), 'El-Nahas-Server'], { cwd: appDir });
       const asz = (fs.statSync(path.join(dist, appZip)).size / 1048576).toFixed(2);
       console.log('✔ ' + path.join(dist, appZip) + '  (' + asz + ' MB)');
-      /* 0.36.213: تحديث بالفروق — الملفات اللي اتغيرت بس، مقارنةً بمانيفست آخر بناء */
+      /* 0.36.213: تحديث بالفروق — الملفات التي تغيّرت فقط، مقارنةً بمانيفست آخر بناء */
       try {
         const walkFiles = (root, rel) => {
           const out = [];
@@ -315,11 +315,11 @@ if (process.argv.includes('--zip')) {
             console.log('✔ ' + path.join(dist, dZip) + '  (' + dsz + ' MB · من ' + prev.ver + ' · ' + changed.length + ' ملف متغير · ' + deleted.length + ' محذوف)');
             fs.rmSync(dDir, { recursive: true, force: true });
           } else {
-            console.log('ℹ مفيش ملفات متغيرة كفاية لعمل تحديث بالفروق');
+            console.log('ℹ لا يوجد ملفات متغيرة كفاية لعمل تحديث بالفروق');
           }
         }
         fs.writeFileSync(manF, JSON.stringify({ ver: VER, at: new Date().toISOString(), files: cur }, null, 0), 'utf8');
-      } catch (e) { console.log('ℹ تحديث الفروق مش اتعمل: ' + e.message); }
+      } catch (e) { console.log('ℹ تحديث الفروق غير أُنشئ: ' + e.message); }
       /* 0.36.109: فحص إجباري — أي ملف كود في النسخة الكاملة لازم يكون في ملف التحديث الصغير، وإلا البناء يفشل */
       {
         const chk = path.join(dist, '.chk-app');
@@ -342,10 +342,10 @@ if (process.argv.includes('--zip')) {
         const missing = fullFiles.filter(f => !appFiles.has(f));
         fs.rmSync(chk, { recursive: true, force: true });
         if (missing.length) die('ملف التحديث الصغير ناقص ملفات: ' + missing.join(', ') + ' — البناء اتوقف');
-        console.log('✔ فحص ملف التحديث الصغير: ' + appFiles.size + ' ملف، مفيش ناقص');
+        console.log('✔ فحص ملف التحديث الصغير: ' + appFiles.size + ' ملف، لا يوجد ناقص');
       }
       fs.rmSync(appDir, { recursive: true, force: true });
-    } catch (e) { console.log('ℹ ملف التحديث الصغير مش اتعمل: ' + e.message); }
+    } catch (e) { console.log('ℹ ملف التحديث الصغير غير أُنشئ: ' + e.message); }
   } catch (e) {
     console.log('ℹ لا توجد zip هنا — ارفع الفولدر ' + stage);
   }
@@ -359,14 +359,14 @@ try{
   const deadScreens = screens.filter(n => countOf(n) <= 1);
   const deadFns = [...defs].filter(n => !/^V[A-Z]/.test(n) && countOf(n) <= 1);
   if (deadScreens.length) {
-    console.log('✖ شاشات ميتة (مفيش أي نداء عليها): ' + deadScreens.join(' · '));
+    console.log('✖ شاشات ميتة (لا يوجد أي نداء عليها): ' + deadScreens.join(' · '));
     process.exit(1);
   }
-  if (deadFns.length) console.log('ℹ دوال غير مستخدمة (تنبيه مش خطأ): ' + deadFns.join(' · '));
-  console.log('✔ فحص الموت: ' + screens.length + ' شاشة كلها مربوطة، مفيش شاشة يتيمة');
+  if (deadFns.length) console.log('ℹ دوال غير مستخدمة (تنبيه غير خطأ): ' + deadFns.join(' · '));
+  console.log('✔ فحص الموت: ' + screens.length + ' شاشة كلها مربوطة، لا يوجد شاشة يتيمة');
 } catch (e) { console.log('ℹ تعذر فحص الكود: ' + (e && e.message || e)); }
 console.log('✔ اتبنت نسخة السيرفر ' + VER + ' في ' + OUT);
-/* 0.199: الديمو بيتولّد من نسخة المنتج أوتوماتيك — مش نسخ يدوي */
+/* 0.199: الديمو بيتولّد من نسخة المنتج أوتوماتيك — غير نسخ يدوي */
 try {
   const demo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'tools', 'build-demo.mjs');
   if (fs.existsSync(demo)) execFileSync(process.execPath, [demo], { stdio: 'inherit' });

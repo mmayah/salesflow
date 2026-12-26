@@ -12,11 +12,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const FILES = ['docs/nahhas/app.js', 'docs/nahhas/index.html', 'docs/nahhas/demo-seed.js', 'docs/nahhas/nh-local.js'];
+/* 0.36.311: نصوص نسخة السيرفر اللي بتتحقن في العميل بقت داخل البوابة كمان */
+const FILES = ['docs/nahhas/app.js', 'docs/nahhas/index.html', 'docs/nahhas/demo-seed.js', 'docs/nahhas/nh-local.js',
+  'server-nahhas/build.mjs', 'server-nahhas/client/net.js', 'server-nahhas/server.js'];
 
 /* كلمات عامية مصرية → فصحى. القيم null = محتاجة إعادة صياغة يدوية (مش بتتصلح آليًا). */
 const MAP = {
   /* 0.36.310: اتـ+فعل ماضي · نفي بـ ـش · كلمات ملزوقة بحرف عطف */
+  'اتغير':'تغيّر','اتغيرت':'تغيّرت','اتعرض':'عُرض','اتطلب':'طُلب',
   'اتقفل':'أُغلق','اتقفلت':'أُغلقت','اتسجل':'سُجّل','اتسجلت':'سُجّلت','اتضاف':'أُضيف','اتضافت':'أُضيفت',
   'اتصرف':'صُرف','اتصرفت':'صُرفت','اتحول':'حُوّل','اتحولت':'حُوّلت','اتشال':'أُزيل','اتشالت':'أُزيلت',
   'اتستلم':'استُلم','اتعتمد':'اعتُمد','اتعمل':'أُنشئ','اتعملت':'أُنشئت','اتفتح':'فُتح','اتفتحت':'فُتحت',

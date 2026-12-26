@@ -1,8 +1,8 @@
 'use strict';
 /* مستشفى النحاس التخصصي — سيرفر محلي
    Node + SQLite (بدون أي مكتبات خارجية).
-   البرنامج نفسه (public/) هو نسخة الويب المولّدة من docs/nahhas، بس الحفظ هنا على السيرفر. */
-/* 0.36.188e: تبديل ملف الـEXE نفسه (تحديث النسخة المحزومة) — لازم يكون أول حاجة قبل أي إعداد */
+   البرنامج نفسه (public/) هو نسخة الويب المولّدة من docs/nahhas، فقط الحفظ هنا على السيرفر. */
+/* 0.36.188e: تبديل ملف الـEXE نفسه (تحديث النسخة المحزومة) — لازم يكون أول شيء قبل أي إعداد */
 if (process.argv.includes('--apply-exe')) {
   require('./selfupdate.js').run(process.argv).then(c => process.exit(c || 0)).catch(e => { console.error('self-update failed:', e && e.message); process.exit(1); });
   return;
@@ -27,7 +27,7 @@ if (process.argv.includes('--install') || (_isSetupExe && !process.argv.includes
   Promise.resolve(runInstall()).then(c => process.exit(c || 0)).catch(e => { console.error('setup failed:', e && e.message); process.exit(1); });
   return;
 }
-/* 0.36.182: لو مفيش فولدر public جنب الـEXE، بنقرأ الواجهة المدمجة جوّه الملف نفسه */
+/* 0.36.182: لو لا يوجد فولدر public جنب الـEXE، بنقرأ الواجهة المدمجة جوّه الملف نفسه */
 const PUB_EXT = path.join(ROOT, 'public');
 const PUB_SNAP = path.join(__dirname, 'public');
 const PUB = fs.existsSync(path.join(PUB_EXT, 'index.html')) ? PUB_EXT
@@ -53,7 +53,7 @@ const fixNestedData = () => {
   } catch (e) { return false; }
 };
 fixNestedData();
-/* 0.36.182: package.json من جنب الـEXE، ولو مش موجود فالمدمج جوّه الملف */
+/* 0.36.182: package.json من جنب الـEXE، ولو غير موجود فالمدمج جوّه الملف */
 const PKG = (() => {
   for (const f of [path.join(ROOT, 'package.json'), path.join(__dirname, 'package.json')]) {
     try { return JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch (_) { }
@@ -62,7 +62,7 @@ const PKG = (() => {
 })();
 const APP_VER = PKG.version;
 const BOOT_ID = crypto.randomBytes(8).toString('hex');   /* 0.36.216: هوية تشغيل السيرفر — الواجهة تعرف إنه اتعاد تشغيله */
-const HITER = 150000;                 // نفس عدد تكرارات التشفير اللي في البرنامج
+const HITER = 150000;                 // نفس عدد تكرارات التشفير التي في البرنامج
 const SESSION_DAYS = 30;
 const PORT_ARG = (process.argv.find(a => /^--port=/.test(a)) || '').split('=')[1];
 const PORT0 = +(PORT_ARG || process.env.PORT || 8080);
@@ -70,7 +70,7 @@ const OPEN_BROWSER = !process.argv.includes('--no-open');
 
 fs.mkdirSync(DATA, { recursive: true });
 let DBF = path.join(DATA, 'nahhas.db');
-/* 0.36.91: «افتح القاعدة دي» بيسجّل مسار القاعدة — السيرفر يفتحها مكان قاعدة فولدره بدون نسخ ولا لمس أي ملف */
+/* 0.36.91: «افتح القاعدة هذه» بيسجّل مسار القاعدة — السيرفر يفتحها مكان قاعدة فولدره بدون نسخ ولا لمس أي ملف */
 try {
   const _pj = JSON.parse(fs.readFileSync(path.join(DATA, 'dbpath.json'), 'utf8'));
   if (_pj && _pj.file && fs.existsSync(_pj.file)) { DBF = String(_pj.file); console.log('db path override:', DBF); }
@@ -110,7 +110,7 @@ try {
     }
   }
 } catch (e) { console.error('auto-restore failed:', e.message); }
-/* 0.36.112: لو ملف القاعدة تالف (قطع كهرباء/قرص)، بنرجّع آخر نسخة سليمة قبل الفتح — عشان البرنامج يقوم مش يقف */
+/* 0.36.112: لو ملف القاعدة تالف (قطع كهرباء/قرص)، بنرجّع آخر نسخة سليمة قبل الفتح — لأن البرنامج يقوم غير يقف */
 function dbHeaderOk() {
   try {
     const fd = fs.openSync(DBF, 'r');
@@ -184,12 +184,12 @@ function schemaGone(d) {
 }
 function recRowCount(d) { try { return +d.prepare('SELECT COUNT(*) c FROM rec').get().c || 0; } catch (e) { return -1; } }
 
-/* قاعدة موجودة أصلاً؟ (تنصيب جديد = مفيش ملف) — الفحوصات اللي تحت للقواعد الموجودة بس */
+/* قاعدة موجودة أصلاً؟ (تنصيب جديد = لا يوجد ملف) — الفحوصات التي تحت للقواعد الموجودة فقط */
 let DB_EXISTED = false;
 try { DB_EXISTED = fs.existsSync(DBF) && fs.statSync(DBF).size > 0; } catch (e) { DB_EXISTED = false; }
 /* ١) هيدر تالف (صفر بايت / مقصوص / تالف) */
 if (DB_EXISTED && !dbHeaderOk()) restoreFromNewestBackup('header-bad');
-/* ٢) الملف مش قادر يفتح */
+/* ٢) الملف لا أستطيع يفتح */
 let db = null;
 try { db = openDbFile(); }
 catch (e) {
@@ -197,7 +197,7 @@ catch (e) {
   restoreFromNewestBackup('open-failed');
   try { db = openDbFile(); } catch (e2) { console.log('!! still unreadable: ' + e2.message); db = null; }
 }
-/* ٣) الملف بيفتح لكن الصفحات تالفة (integrity_check مش ok) */
+/* ٣) الملف بيفتح لكن الصفحات تالفة (integrity_check غير ok) */
 if (db) {
   const h = dbQuickHealth(db);
   if (!h.ok) {
@@ -208,17 +208,17 @@ if (db) {
     if (!r) { CORRUPT_NO_BACKUP = true; }
   }
 }
-/* ٤) الملف بيفتح لكن الجداول اختفت (قاعدة فاضية) وفيه نسخة فيها بيانات — قاعدة موجودة بس */
+/* ٤) الملف بيفتح لكن الجداول اختفت (قاعدة فاضية) ويوجد فيه نسخة فيها بيانات — قاعدة موجودة فقط */
 if (db && DB_EXISTED && schemaGone(db)) {
   try { db.close(); } catch (_) { }
   const r = restoreFromNewestBackup('schema-missing');
   try { db = openDbFile(); } catch (e4) { db = null; }
   if (!r && db && schemaGone(db)) {
-    /* مفيش نسخة سليمة خالص — مش بنعمل قاعدة جديدة بصمت: الحفظ بيتقفل بشاشة حمراء */
+    /* لا يوجد نسخة سليمة خالص — غير بنعمل قاعدة جديدة بصمت: الحفظ بيتقفل بشاشة حمراء */
     CORRUPT_NO_BACKUP = true;
   }
 }
-/* ٥) مفيش قاعدة صالحة بأي حال: الملف التالف بيتنقل جانبًا (مش بيتمسح)، وقاعدة جديدة بتتعمل والحفظ مقفول */
+/* ٥) لا يوجد قاعدة صالحة بأي حال: الملف التالف بيتنقل جانبًا (غير بيتمسح)، وقاعدة جديدة تُنفَّذ والحفظ مقفول */
 if (!db) {
   setAsideCorrupt('unreadable');
   db = openDbFile();
@@ -232,14 +232,14 @@ try {
 } catch (e) { log('pragmas: ' + e.message); }
 db.exec(`CREATE TABLE IF NOT EXISTS rec(coll TEXT NOT NULL,id INTEGER NOT NULL,json TEXT NOT NULL,PRIMARY KEY(coll,id))`);
 db.exec(`CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL)`);
-/* 0.36.143: عدّاد ترقيم المستندات — ذري لكل (نوع، سنة) عشان ١٤ جهاز ما يطلعوش نفس الرقم */
+/* 0.36.143: عدّاد ترقيم المستندات — ذري لكل (نوع، سنة) لأن ١٤ جهاز ما يطلعوش نفس الرقم */
 db.exec(`CREATE TABLE IF NOT EXISTS docno(code TEXT NOT NULL,year INTEGER NOT NULL,last INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(code,year))`);
 db.exec(`CREATE TABLE IF NOT EXISTS users(u TEXT PRIMARY KEY COLLATE NOCASE,json TEXT NOT NULL)`);
 db.exec(`CREATE TABLE IF NOT EXISTS saves(save_id TEXT PRIMARY KEY,at TEXT NOT NULL)`);
 db.exec(`CREATE TABLE IF NOT EXISTS sessions(tok TEXT PRIMARY KEY,u TEXT NOT NULL,at TEXT NOT NULL,exp INTEGER NOT NULL)`);
 /* 0.36.216: جلسة «تبديل الدور» بتحمل مين صاحب الحساب الأصلي */
 try { db.exec('ALTER TABLE sessions ADD COLUMN imp_by TEXT'); } catch (_) {}
-/* 0.36.83: سجل الأجهزة — حد أقصى 14 جهاز، بصمة جهاز مش IP، وحجب/طرد */
+/* 0.36.83: سجل الأجهزة — حد أقصى 14 جهاز، بصمة جهاز غير IP، وحجب/طرد */
 db.exec(`CREATE TABLE IF NOT EXISTS dev_reg(fp TEXT PRIMARY KEY,name TEXT,ip TEXT,user TEXT,first_at TEXT,last_at TEXT,blocked INTEGER DEFAULT 0,agent TEXT)`);
 db.exec(`CREATE TABLE IF NOT EXISTS sess_dev(tok TEXT PRIMARY KEY,fp TEXT,at TEXT)`);
 db.exec(`CREATE TABLE IF NOT EXISTS admin_bind(u TEXT PRIMARY KEY,fp TEXT,at TEXT)`);
@@ -251,14 +251,14 @@ try {
   if (_last && !_last.clean_at) db.prepare('UPDATE boots SET reason=? WHERE id=?').run('crash', _last.id);
   db.prepare('INSERT INTO boots(boot,at,ver) VALUES(?,?,?)').run(BOOT_ID, new Date().toISOString(), APP_VER);
 } catch (e) { console.log('boot log: ' + e.message); }
-/* علامة القفلة النظيفة — لو السيرفر اتقفل بأمر مش بوقع */
+/* علامة القفلة النظيفة — لو السيرفر أُغلق بأمر غير بوقع */
 function markCleanBoot() { try { st('UPDATE boots SET clean_at=? WHERE boot=?').run(new Date().toISOString(), BOOT_ID); } catch (e) { } }
 try { process.on('SIGINT', () => { markCleanBoot(); process.exit(0); }); process.on('SIGTERM', () => { markCleanBoot(); process.exit(0); }); } catch (e) { }
 /* 0.36.203: جلسات الدخول التجريبي (المطور يدخل بحساب أي مستخدم) — للسجل والإلغاء */
 db.exec(`CREATE TABLE IF NOT EXISTS sess_imp(tok TEXT PRIMARY KEY,dev TEXT NOT NULL,target TEXT NOT NULL,at TEXT NOT NULL,ended TEXT)`);
 /* 0.36.203: تتبّع التغييرات للمزامنة بالفروق (delta).
    عدّاد عام + عمود chg على كل سجل + تريجرات، فكل كتابة (من أي مسار) بتاخد رقم متزايد
-   من غير ما نلمس كود الحفظ. المحذوف بيتسجل في rec_del عشان الأجهزة تعرف تشيله. */
+   من غير ما نلمس كود الحفظ. المحذوف بيتسجل في rec_del لأن الأجهزة تعرف تشيله. */
 try {
   const _cols = db.prepare("PRAGMA table_info(rec)").all().map(c => c.name);
   if (_cols.indexOf('chg') < 0) db.exec("ALTER TABLE rec ADD COLUMN chg INTEGER NOT NULL DEFAULT 0");
@@ -294,7 +294,7 @@ const tx = fn => {
   catch (e) { try { db.exec('ROLLBACK'); } catch (_) {} throw e; }
 };
 const nowISO = () => new Date().toISOString();
-/* الكونسول على ويندوز بيفضل ASCII — بنطبع إنجليزي بس، والنص الكامل (بالعربي) بيتكتب في data\log.txt */
+/* الكونسول على ويندوز بيفضل ASCII — بنطبع إنجليزي فقط، والنص الكامل (بالعربي) بيتكتب في data\log.txt */
 const LOGF = path.join(DATA, 'log.txt');
 const asciiOnly = s => String(s).replace(/[^\x20-\x7E\r\n\t]/g, '?');
 const log = (...a) => {
@@ -329,14 +329,14 @@ const lbCfg = () => {
   const t = /^([0-2]?\d):([0-5]\d)$/.test(String(c.time || '')) ? String(c.time) : '23:00';
   return { dir: String(c.dir || ''), keep: Math.max(1, Math.min(60, +c.keep || BK_KEEP)), time: t };
 };
-/* 0.36.92: وضع اختبار للنسخة اليومية — يتخطى شرط الساعة عشان يتجرّب من غير انتظار يوم */
+/* 0.36.92: وضع اختبار للنسخة اليومية — يتخطى شرط الساعة لأن يتجرّب من غير انتظار يوم */
 const BK_TEST = (process.env.NH_BK_TEST === '1') || process.argv.includes('--bk-test');
 /* وقت النسخة المحلية اليومي */
 function bkTime() { const t = lbCfg().time.split(':'); return { h: +t[0] || 0, m: +t[1] || 0 }; }
 function bkDueNow() {
   const day = ymd();
   const last = metaGet('lbLast') || {};
-  if (last.day === day) return false;                 /* عملنا نسخة النهاردة خلاص */
+  if (last.day === day) return false;                 /* عملنا نسخة اليوم خلاص */
   const t = bkTime(), n = new Date();
   if (BK_TEST) { log('bk test mode: treating scheduled time as due'); return true; }
   const passed = n.getHours() > t.h || (n.getHours() === t.h && n.getMinutes() >= t.m);
@@ -344,7 +344,7 @@ function bkDueNow() {
   if (!last.at) return true;                          /* أول مرة */
   return (Date.now() - new Date(last.at).getTime()) > 24 * 3600 * 1000; /* الجهاز كان مقفول وقت الميعاد */
 }
-/* التشفير بكلمة سر: الإعداد بيتخزن مشفر بـDPAPI، والباسورد نفسه مش بيتسجل في أي مكان ظاهر */
+/* التشفير بكلمة سر: الإعداد بيتخزن مشفر بـDPAPI، والباسورد نفسه غير بيتسجل في أي مكان ظاهر */
 function bkSealPass(pw) {
   const s = String(pw || '');
   if (!s) return null;
@@ -373,7 +373,7 @@ function lbSnapshot() {
   const tmp = path.join(BKD, '.tmp-' + Date.now() + '.db');
   try { fs.rmSync(tmp, { force: true }); } catch (_) {}
   db.exec("VACUUM INTO '" + tmp.replace(/'/g, "''") + "'");
-  /* 0.36.107: النسخة المحلية بتتكتب مشفرة دايمًا — مفيش ملف نسخة مفتوح على الجهاز */
+  /* 0.36.107: النسخة المحلية تُكتب مشفرة دايمًا — لا يوجد ملف نسخة مفتوح على الجهاز */
   const sealed = bkkey.seal(fs.readFileSync(tmp));
   try { fs.rmSync(tmp, { force: true }); } catch (_) {}
   try { fs.rmSync(dst, { force: true }); } catch (_) {}
@@ -385,11 +385,11 @@ function lbSnapshot() {
   return { day: day, size: size, name: name };
 }
 function lbCopy(dir, name) {
-  if (!dir) return { ok: false, err: 'مفيش مسار محدد للنسخة' };
+  if (!dir) return { ok: false, err: 'لا يوجد مسار محدد للنسخة' };
   try {
-    if (!fs.existsSync(dir)) return { ok: false, err: 'المسار مش موجود (الفلاشة مش موصولة؟)' };
+    if (!fs.existsSync(dir)) return { ok: false, err: 'المسار غير موجود (الفلاشة غير موصولة؟)' };
     const src = path.join(BKD, name);
-    if (!fs.existsSync(src)) return { ok: false, err: 'مفيش نسخة النهاردة' };
+    if (!fs.existsSync(src)) return { ok: false, err: 'لا يوجد نسخة اليوم' };
     /* 0.36.107: أي ملف بيتنقل بره بيتنقل مشفر — لو لقينا ملف قديم مفتوح بيتقفل قبل النقل */
     let outName = name, buf = fs.readFileSync(src);
     if (!bkkey.isEnc(buf)) buf = bkkey.seal(buf);
@@ -400,10 +400,10 @@ function lbCopy(dir, name) {
   } catch (e) { return { ok: false, err: e.message }; }
 }
 /* ---------- اختبار استرجاع حقيقي للنسخة الاحتياطية ----------
-   بيفتح ملف النسخة كقاعدة قراءة بس، ويقارن عدد الصفوف ورقم النسخة بالحالية.
-   النتيجة بتتسجل في meta + الأوديت، فالنسخة بتبقى "مجرّبة" مش بس موجودة. */
+   بيفتح ملف النسخة كقاعدة قراءة فقط، ويقارن عدد الصفوف ورقم النسخة بالحالية.
+   النتيجة بتتسجل في meta + الأوديت، فالنسخة بتبقى "مجرّبة" غير فقط موجودة. */
 function bkVerify(name) {
-  /* لو مفيش نسخة لسه، بنعمل واحدة دلوقتي الأول */
+  /* لو لا يوجد نسخة بعد، بنعمل واحدة الآن الأول */
   if (!name) {
     const last = metaGet('lbLast') || {};
     if (!last.name || !fs.existsSync(path.join(BKD, last.name))) {
@@ -414,13 +414,13 @@ function bkVerify(name) {
   const f = path.join(BKD, name || '');
   const out = { at: nowISO(), name: name || '', ok: false, err: '', tables: {}, live: {}, version: null, liveVersion: getVer() };
   try {
-    if (!name || !fs.existsSync(f) || !fs.statSync(f).isFile()) { out.err = 'ملف النسخة مش موجود'; return out; }
-    /* 0.36.107: النسخة بقت مشفرة — بنفكها في ملف مؤقت للفحص وبعدين بنمسحه */
+    if (!name || !fs.existsSync(f) || !fs.statSync(f).isFile()) { out.err = 'ملف النسخة غير موجود'; return out; }
+    /* 0.36.107: النسخة بقت مشفرة — بنفكها في ملف مؤقت للفحص ثم بنمسحه */
     let _read = f, _tmpv = '';
     const _raw = fs.readFileSync(f);
     if (bkkey.isEnc(_raw)) {
       const _p = bkkey.open(_raw);
-      if (!_p) { out.err = 'النسخة مشفرة ومش عارف أفتحها'; metaSet('lbVerify', out); return out; }
+      if (!_p) { out.err = 'النسخة مشفرة ولا أستطيع فتحها'; metaSet('lbVerify', out); return out; }
       _tmpv = path.join(BKD, '.verify-' + Date.now() + '.db');
       fs.writeFileSync(_tmpv, _p); _read = _tmpv;
     }
@@ -430,7 +430,7 @@ function bkVerify(name) {
     try { out.version = JSON.parse((bdb.prepare("SELECT v FROM meta WHERE k='version'").get() || {}).v || '0'); } catch (_) { out.version = 0; }
     bdb.close();
     out.ok = out.tables.rec > 0 && out.tables.users > 0 && out.tables.rec <= out.live.rec + 5;
-    if (!out.ok) out.err = 'النسخة ناقصة أو مش مطابقة';
+    if (!out.ok) out.err = 'النسخة ناقصة أو غير مطابقة';
     if (_tmpv) { try { fs.rmSync(_tmpv, { force: true }); } catch (_) { } }
   } catch (e) { out.err = e.message; }
   metaSet('lbVerify', out);
@@ -440,14 +440,14 @@ function bkVerify(name) {
 }
 
 /* ---------- استرجاع كامل من ملف نسخة (db أو مشفر أو JSON) ----------
-   بياخد نسخة أمان من الحالة الحالية الأول، وبعدين بيستبدل البيانات.
-   إعدادات النسخ والإيميل والتشفير بتفضل زي ما هي (مش بترجع من الملف). */
+   يأخذ نسخة أمان من الحالة الحالية الأول، ثم بيستبدل البيانات.
+   إعدادات النسخ والإيميل والتشفير بتفضل مثل ما هي (غير بترجع من الملف). */
 const BK_KEEP_META = ['localBackup', 'mail', 'bkEnc', 'lbLast', 'lbCopy', 'lbLastErr', 'mailLast', 'mailTest', 'bkMailLog', 'lbVerify', 'updRollback', 'updApply', 'updCheck', 'backupAt', 'version'];
 function dbRestoreFrom(file, who) {
   const bdb = new DatabaseSync(file, { readOnly: true });
   try {
     const has = t => !!bdb.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(t);
-    if (!has('rec') || !has('users')) throw new Error('الملف ده مش نسخة من البرنامج');
+    if (!has('rec') || !has('users')) throw new Error('الملف هذا غير نسخة من البرنامج');
     const cnt = t => { try { return bdb.prepare('SELECT COUNT(*) n FROM ' + t).get().n; } catch (e) { return 0; } };
     const recN = cnt('rec'), usrN = cnt('users');
     if (!usrN) throw new Error('النسخة مفيهاش مستخدمين');
@@ -483,16 +483,16 @@ function bkRestoreBuf(buf, pass, who) {
     if (opened) data = opened;
     else {
       const pw = String(pass || '') || bkEncCfg().pass;
-      /* 0.36.203: نفرّق بين «محتاج مفتاح» و«الملف ناقص/مقطوع» — قبل كده الملف المقطوع كان بيقول محتاج مفتاح */
+      /* 0.36.203: نفرّق بين «بحاجة مفتاح» و«الملف ناقص/مقطوع» — قبل كذلك الملف المقطوع كان بيقول بحاجة مفتاح */
       if (!pw) {
         const _hdr = data.slice(0, 24).toString('latin1');
-        if (/^NHBAK/i.test(_hdr) && data.length < 2 * 1024 * 1024) throw new Error('الملف ناقص — النسخة دي ما اكتملتش، هات نسخة تانية');
-        throw new Error('الملف مشفر — محتاج مفتاح الاسترجاع');
+        if (/^NHBAK/i.test(_hdr) && data.length < 2 * 1024 * 1024) throw new Error('الملف ناقص — النسخة هذه ما اكتملتش، هات نسخة تانية');
+        throw new Error('الملف مشفر — بحاجة مفتاح الاسترجاع');
       }
       try { data = bk.decrypt(data, pw); }
       catch (e) {
         const _hdr = data.slice(0, 24).toString('latin1');
-        if (/^NHBAK/i.test(_hdr)) throw new Error('الملف ناقص أو تالف — النسخة دي ما اكتملتش، هات نسخة تانية');
+        if (/^NHBAK/i.test(_hdr)) throw new Error('الملف ناقص أو تالف — النسخة هذه ما اكتملتش، هات نسخة تانية');
         throw e;
       }
     }
@@ -514,7 +514,7 @@ function bkRestoreBuf(buf, pass, who) {
     try { return Object.assign({ kind: 'db' }, dbRestoreFrom(tmp, who)); }
     finally { try { fs.rmSync(tmp, { force: true }); } catch (_) {} }
   }
-  throw new Error('الملف ده مش نسخة من البرنامج');
+  throw new Error('الملف هذا غير نسخة من البرنامج');
 }
 
 /* 0.36.112: جدول النسخ الاحتياطي — كل ساعة (محلي + فلاشة، آخر 24) · كل 6 ساعات إيميل · يومية (آخر 30) */
@@ -530,7 +530,7 @@ function bkDirStatus() {
   const c = lbCfg(); const dir = String(c.dir || '').trim();
   if (!dir) return { path: '', ok: null, err: '' };
   try {
-    if (!fs.existsSync(dir)) return { path: dir, ok: false, err: 'الفلاشة/المسار مش موجود — النسخ المحلي واقف' };
+    if (!fs.existsSync(dir)) return { path: dir, ok: false, err: 'الفلاشة/المسار غير موجود — النسخ المحلي واقف' };
     let used = 0, n = 0;
     for (const f of fs.readdirSync(dir)) {
       if (!/\.nhbak$/i.test(f)) continue;
@@ -643,13 +643,13 @@ function mailParts(buf, name) {
   for (let i = 0; i < parts; i++) out.push({ filename: name + '.gz.' + String(i + 1).padStart(2, '0'), data: gz.slice(i * MAIL_PART, (i + 1) * MAIL_PART) });
   return out;
 }
-/* 0.36.101: ترجمة أخطاء الإرسال لمصري مفهوم — الكود التقني بيتخزن في errRaw بس */
+/* 0.36.101: ترجمة أخطاء الإرسال لمصري مفهوم — الكود التقني بيتخزن في errRaw فقط */
 function mailErrAr(raw) {
   const t = String(raw || '');
   if (/connect timeout|SMTP timeout|timeout|ETIMEDOUT|timed out/i.test(t)) return 'السيرفر ماردش في الوقت المحدد';
   if (/rejected|\bsend:|RCPT|MAIL FROM|DATA:/i.test(t)) return 'السيرفر رفض استقبال الرسالة';
   if (/login failed|AUTH|535|534|credentials/i.test(t)) return 'بيانات الدخول على الإيميل مرفوضة';
-  if (/ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(t)) return 'مش لاقي سيرفر الإيميل — اتأكد من العنوان';
+  if (/ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(t)) return 'غير لاقي سيرفر الإيميل — اتأكد من العنوان';
   if (/ECONNREFUSED/i.test(t)) return 'سيرفر الإيميل رفض الاتصال — اتأكد من البورت';
   if (/certificate|self signed|SSL|TLS/i.test(t)) return 'مشكلة في شهادة الأمان — جرّب بورت 587';
   return 'الرسالة ماوصلتش';
@@ -676,11 +676,11 @@ async function mailSendDaily(force) {
   }
   let buf, fname = snap.name;
   try { buf = fs.readFileSync(path.join(BKD, snap.name)); } catch (e) { return { ok: false, err: 'read: ' + e.message, parts: 0, sent: 0 }; }
-  /* 0.36.107: المرفق مشفر دايمًا — لو الملف مش مشفر لأي سبب بنقفله قبل الإرسال */
+  /* 0.36.107: المرفق مشفر دايمًا — لو الملف غير مشفر لأي سبب بنقفله قبل الإرسال */
   if (!bkkey.isEnc(buf)) buf = bkkey.seal(buf);
   if (!/\.nhbak$/i.test(fname)) fname += '.nhbak';
   const atts = mailParts(buf, fname);
-  const body = 'نسخة قاعدة بيانات سيرفر مستشفى النحاس بتاريخ ' + snap.day + '.\nالحجم: ' + Math.round(buf.length / 1024) + ' كيلو بايت.\n' + (atts.length > 1 ? 'اتبعتت على ' + atts.length + ' رسايل لأن حجمها أكبر من حد جيميل 25 ميجا.\n' : '');
+  const body = 'نسخة قاعدة بيانات سيرفر مستشفى النحاس بتاريخ ' + snap.day + '.\nالحجم: ' + Math.round(buf.length / 1024) + ' كيلو بايت.\n' + (atts.length > 1 ? 'اتبعتت على ' + atts.length + ' رسائل لأن حجمها أكبر من حد جيميل 25 ميجا.\n' : '');
   let sent = 0, err = '', errRaw = '';
   for (let i = 0; i < atts.length; i++) {
     const sub = atts.length > 1 ? ('نسخة بيانات المستشفى ' + snap.day + ' - جزء ' + (i + 1) + ' من ' + atts.length) : ('نسخة بيانات المستشفى ' + snap.day);
@@ -709,7 +709,7 @@ async function mailSendDaily(force) {
 function mailTick() { mailSendDaily(false).catch((e) => log('mail tick failed:', e.message)); }
 
 /* ---------- الإغلاق الآمن: نسخة محلية + فلاشة + إيميل ----------
-   كل خطوة ليها مهلة، وأي فشل بيتسجل في «سجل الإغلاق» والبرنامج بيكمّل.
+   كل خطوة لها مهلة، وأي فشل بيتسجل في «سجل الإغلاق» والبرنامج بيكمّل.
    الإغلاق عمره ما بيتعلق بسبب الإيميل أو الفلاشة. */
 const CLOSE_MAX_MS = 20000;
 const _sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -760,19 +760,19 @@ function usbDrives() {
   } catch (e) { log('usb detect failed:', e.message); }
   return out;
 }
-/* نسخ آخر نسخة على أول فلاشة فيها مساحة — لو مفيش فلاشة بيرجع سبب واضح ومش بيفشل */
+/* نسخ آخر نسخة على أول فلاشة فيها مساحة — لو لا يوجد فلاشة بيرجع سبب واضح وغير بيفشل */
 function usbCopy(name) {
-  if (!name) return { ok: false, err: 'مفيش نسخة محلية بعد' };
+  if (!name) return { ok: false, err: 'لا يوجد نسخة محلية بعد' };
   const src = path.join(BKD, name);
-  if (!fs.existsSync(src)) return { ok: false, err: 'مفيش نسخة النهاردة على القرص' };
+  if (!fs.existsSync(src)) return { ok: false, err: 'لا يوجد نسخة اليوم على القرص' };
   const drives = usbDrives();
-  if (!drives.length) { metaSet('usbLast', { at: nowISO(), ok: false, err: 'مفيش فلاشة موصولة' }); return { ok: false, err: 'مفيش فلاشة موصولة' }; }
+  if (!drives.length) { metaSet('usbLast', { at: nowISO(), ok: false, err: 'لا يوجد فلاشة موصولة' }); return { ok: false, err: 'لا يوجد فلاشة موصولة' }; }
   const enc = bkEncCfg();
   const need = fs.statSync(src).size + 2 * 1024 * 1024;
-  let lastErr = 'مفيش فلاشة فيها مساحة كفاية';
+  let lastErr = 'لا يوجد فلاشة فيها مساحة كفاية';
   for (const d of drives) {
     const free = d.free || dirFree(d.root);
-    if (free && free < need) { lastErr = 'مساحة الفلاشة مش كفاية (' + Math.round(free / 1048576) + ' ميجا)'; continue; }
+    if (free && free < need) { lastErr = 'مساحة الفلاشة غير كافٍ (' + Math.round(free / 1048576) + ' ميجا)'; continue; }
     try {
       const dir = path.join(d.root, 'El-Nahas-Backup');
       fs.mkdirSync(dir, { recursive: true });
@@ -799,7 +799,7 @@ async function closeSequence(reason) {
   const out = { at: nowISO(), reason: String(reason || ''), steps: [] };
   const t0 = Date.now();
   if (!c.on) { out.skipped = true; metaSet('closeLast', out); return out; }
-  /* 1) نسخة النهاردة */
+  /* 1) نسخة اليوم */
   try {
     const last0 = metaGet('lbLast') || {};
     if (last0.day === ymd() && last0.name && fs.existsSync(path.join(BKD, last0.name))) {
@@ -825,12 +825,12 @@ async function closeSequence(reason) {
       closeLogAdd('نسخ على الفلاشة', false, e.message);
     }
   }
-  /* 3) الإيميل — محاولتين، ومش بيوقف الإغلاق */
+  /* 3) الإيميل — محاولتين، وغير بيوقف الإغلاق */
   if (c.mail) {
     const mc = mailCfg();
     if (!mc.on || !mc.user || !mc.hasPass || !mc.to) {
-      out.steps.push({ step: 'mail', ok: false, err: 'إعدادات الإيميل مش كاملة' });
-      closeLogAdd('إرسال إيميل', false, 'إعدادات الإيميل مش كاملة — تتحط من الإعدادات');
+      out.steps.push({ step: 'mail', ok: false, err: 'إعدادات الإيميل غير كاملة' });
+      closeLogAdd('إرسال إيميل', false, 'إعدادات الإيميل غير كاملة — تتحط من الإعدادات');
     } else {
       let r = null;
       for (let i = 0; i < 2; i++) {
@@ -855,7 +855,7 @@ async function runClose(reason) {
   log('close done in', Date.now() - t0, 'ms');
 }
 /* فحص مسار النسخة: موجود؟ مكتوب عليه؟ مساحة؟ وعلى درايف النظام؟
-   بيتنفذ async وبمهلة 3 ثواني — لأن بعض المسارات الغريبة (زي /proc) بتعلق الـmkdir العودي. */
+   بيتنفذ async وبمهلة 3 ثواني — لأن بعض المسارات الغريبة (مثل /proc) بتعلق الـmkdir العودي. */
 const fsp = fs.promises;
 async function ensureDirPath(d) {
   const missing = [];
@@ -864,12 +864,12 @@ async function ensureDirPath(d) {
     let stt = null;
     try { stt = await fsp.stat(cur); } catch (e) { stt = null; }
     if (stt) {
-      if (!stt.isDirectory()) { const err = new Error('المسار موجود بس ده ملف مش فولدر'); err.code = 'ENOTDIR2'; throw err; }
+      if (!stt.isDirectory()) { const err = new Error('المسار موجود فقط هذا ملف غير فولدر'); err.code = 'ENOTDIR2'; throw err; }
       break;
     }
     missing.unshift(cur);
     const up = path.dirname(cur);
-    if (up === cur) throw new Error('المسار مش صالح');
+    if (up === cur) throw new Error('المسار غير صالح');
     cur = up;
   }
   for (const m of missing) await fsp.mkdir(m);
@@ -884,12 +884,12 @@ async function pathCheckWork(d) {
     out.exists = true;
     out.dirOk = stt.isDirectory();
   } catch (e) {
-    out.err = (e && e.code === 'ENOTDIR2') ? e.message : ('المسار مش موجود ومش قادر أعمله: ' + (e && e.message));
+    out.err = (e && e.code === 'ENOTDIR2') ? e.message : ('المسار غير موجود ولا أستطيع إنشاءه: ' + (e && e.message));
     return out;
   }
   const f = path.join(d, '.nh-write-test-' + Date.now() + '.tmp');
   try { await fsp.writeFile(f, 'ok'); await fsp.rm(f, { force: true }); out.writable = true; }
-  catch (e) { out.err = 'مش قادر أكتب في المسار: ' + (e && e.message); }
+  catch (e) { out.err = 'لا أستطيع أكتب في المسار: ' + (e && e.message); }
   out.free = dirFree(d);
   if (process.platform === 'win32') {
     const sys = String(process.env.SystemDrive || 'C:').toUpperCase();
@@ -903,23 +903,23 @@ async function pathCheck(dir) {
     pathCheckWork(d).catch(e => ({ dir: d, exists: false, dirOk: false, writable: false, free: 0, systemDrive: false, created: false, err: String(e && e.message) })),
     _sleep(3000).then(() => ({ timeout: true }))
   ]);
-  if (t && t.timeout) return { dir: d, exists: false, dirOk: false, writable: false, free: 0, systemDrive: false, created: false, err: 'المسار مش بيرد (أكتر من 3 ثواني) — جرّب مسار تاني' };
+  if (t && t.timeout) return { dir: d, exists: false, dirOk: false, writable: false, free: 0, systemDrive: false, created: false, err: 'المسار غير بيرد (أكثر من 3 ثواني) — جرّب مسار تاني' };
   return t;
 }
 
 const updater = makeUpdater({ ROOT: ROOT, DATA: DATA, APP_VER: APP_VER, log: log, metaGet: metaGet, metaSet: metaSet });
 const isAdmin = u => !!u && (u.role === 'admin' || u.role === 'dev');   /* 0.36.100: المطور أعلى صلاحية */
-/* 0.36.93: حساب المطور (GAMA SOLUTIONS) — مش دور مستشفى، ومحدش يشوفه */
+/* 0.36.93: حساب المطور (GAMA SOLUTIONS) — غير دور مستشفى، ومحدش يشوفه */
 const isDev = u => !!u && (u.role === 'dev');
 /* 0.36.217: العمليات الخطيرة في صفحة المطور (كشف/توليد مفتاح الاسترجاع، الرجوع لنسخة) —
-   أي حساب فتح الصفحة بالكود يقدر يعملها، بس بعد ما يكتب باسورد حساب المطور mm. */
+   أي حساب فتح الصفحة بالكود يقدر يعملها، فقط بعد ما يكتب باسورد حساب المطور mm. */
 function mmDevUser() { try { for (const r of st('SELECT json FROM users').all()) { const u = JSON.parse(r.json || '{}'); if (u && u.role === 'dev') return u; } } catch (e) { } return null; }
 function mmPassOk(p) { const u = mmDevUser(); if (!u || !u.salt || !u.hash || !p) return false; try { return pbk(String(p), u.salt) === String(u.hash); } catch (e) { return false; } }
 
 /* ---------- صلاحيات على السيرفر (0.11.0) ----------
-   كل مجموعة بيانات مربوطة بالشاشات اللي ليها حق تشوفها أو تكتبها.
-   المدير بيشوف ويكتب كل حاجة. غيره بيتفلتر له الحالة قبل ما تنزل الجهاز،
-   وأي كتابة لمجموعة مش من حقه بترجع 403. */
+   كل مجموعة بيانات مربوطة بالشاشات التي لها حق تشوفها أو تكتبها.
+   المدير بيشوف ويكتب كل شيء. غيره بيتفلتر له الحالة قبل ما تنزل الجهاز،
+   وأي كتابة لمجموعة غير من حقه بترجع 403. */
 const COLL_ACT = { periods: 'periodClose', suppliers: 'supplierEdit', costCenters: 'expense', expCats: 'expense', insPays: 'jrnlNew' };
 const COLL_PAGES = {
   /* 0.201: درع النحاس (المسؤولية المجتمعية) */
@@ -927,7 +927,7 @@ const COLL_PAGES = {
   shieldUse: ['ct', 'accounts', 'reports'],
   shieldDeal: ['ct', 'accounts'],
   shieldPays: ['ct', 'accounts'],
-  /* 0.36.91: مجموعات كانت بتتحفظ محليًا ومش معروفة للسيرفر (كانت بتترفض أو متتزامنش) */
+  /* 0.36.91: مجموعات كانت تُحفظ محليًا وغير معروفة للسيرفر (كانت بتترفض أو متتزامنش) */
   prepays: ['patients', 'invoices', 'accounts', 'reports'],
   purInv: ['materials', 'stock', 'accounts', 'reports'],
   maintOrders: ['assets', 'maintenance', 'materials', 'accounts', 'reports'],
@@ -996,7 +996,7 @@ const COLL_PAGES = {
   att: ['hr'],
   payrolls: ['payroll', 'hr'],
   payers: ['insurance', 'claims', 'settings'],
-  /* 0.36.216: فلوس بتأثر على رصيد المريض — أي حد شايف الفواتير لازم يشوفها، وإلا «مستحق على المرضى» يطلع رقم مختلف لكل دور */
+  /* 0.36.216: أموال بتأثر على رصيد المريض — أي حد شايف الفواتير لازم يشوفها، وإلا «مستحق على المرضى» يطلع رقم مختلف لكل دور */
   compPays: ['insurance', 'claims', 'invoices', 'accounts'],
   advances: ['payroll', 'hr'],
   accounts: ['accounts'],
@@ -1020,7 +1020,7 @@ const COLL_PAGES = {
   chatGroups: ['chat'],
   msgs: ['chat'],
   instrs: ['chat'],
-  /* 0.36.130: مجموعات كانت بتترفض لأنها مش معروفة للسيرفر */
+  /* 0.36.130: مجموعات كانت بتترفض لأنها غير معروفة للسيرفر */
   poRecvs: ['materials', 'stock'],
   rfqs: ['materials'],
   rfqQuotes: ['materials'],
@@ -1035,10 +1035,10 @@ const COLL_PAGES = {
   meals: ['meals'],
   soap: ['patients', 'nursing']
 };
-/* بيانات مرجعية كل الشاشات محتاجاها (مش فيها بيانات مرضى ولا فلوس) */
+/* بيانات مرجعية كل الشاشات محتاجاها (غير فيها بيانات مرضى ولا أموال) */
 const CORE_COLLS = ['cfg', 'govs', '_id', 'clinics', 'doctors', 'services', 'departments', 'units', 'items'];
-/* ---------- 0.36.123: صلاحيات على مستوى الفعل مش المجموعة ----------
-   الشاشة بتخفي الزرار، وده مش كفاية: أي حد يقدر يبعت نداء مباشر للسيرفر.
+/* ---------- 0.36.123: صلاحيات على مستوى الفعل غير المجموعة ----------
+   الشاشة بتخفي الزرار، وده غير كافٍ: أي حد يقدر يبعت نداء مباشر للسيرفر.
    هنا بنفحص الفعل نفسه (خصم/حذف فاتورة/تقفيل/رد نقدي/تعديل سعر/حركة مخزون/مصروف)
    قبل أي كتابة، والقرار 403 برسالة عربية واضحة + سطر في سجل التدقيق. */
 function userActs(u){ return (u && u.perm && Array.isArray(u.perm.acts)) ? u.perm.acts : []; }
@@ -1078,7 +1078,7 @@ function _discSig(r){
   return JSON.stringify([+r.disc || 0, +r.discPct || 0, +r.ctDisc || 0, r.ctOff ? 1 : 0, +r.insDisc || 0,
     (r.items || []).map(i => [+i.disc || 0, +i.discPct || 0])]);
 }
-/* 0.36.135: الفترات المالية المقفولة — مفيش حركة مالية على شهر مقفول غير بصلاحية periodClose */
+/* 0.36.135: الفترات المالية المقفولة — لا يوجد حركة مالية على شهر مقفول غير بصلاحية periodClose */
 const FIN_DATE_COLLS = ['invoices', 'pays', 'expenses', 'jrnl', 'closings', 'refunds', 'prepays', 'charges', 'purInv', 'purchases', 'poRecvs', 'supPays', 'compPays', 'claims', 'payrolls', 'banks'];
 function closedMonths() {
   try {
@@ -1128,9 +1128,9 @@ function actViolations(u, b){
   const _periodOK = !_cm.size || hasAct(u, 'periodClose');
   const push = (act, why) => out.push({ act: act, why: why });
   for(const coll in del) for(const id of (del[coll] || [])){
-    /* 0.36.128: حذف ملف مريض للمدير بس — الملف بيشيل فواتير وزيارات ورصيد */
+    /* 0.36.128: حذف ملف مريض للمدير فقط — الملف بيشيل فواتير وزيارات ورصيد */
     if(coll === 'patients' && !(u.role === 'admin' || u.role === 'dev')){
-      push('patientDel', 'حذف ملف مريض — للمدير بس (أو اعمل له أرشفة)'); continue;
+      push('patientDel', 'حذف ملف مريض — للمدير فقط (أو أنشئ له أرشفة)'); continue;
     }
     const act = DEL_ACT[coll];
     if(act && !hasAct(u, act)) push(act, (ACT_NAME[act] || act) + ' — حذف ' + coll + ' #' + id);
@@ -1146,15 +1146,15 @@ function actViolations(u, b){
       push('discount', 'تعديل خصم على ' + coll + ' #' + r.id);
     if((coll === 'services' || coll === 'items' || coll === 'labTests') && old && _priceChanged(old, r) && !hasAct(u, 'priceEdit'))
       push('priceEdit', 'تعديل سعر في ' + coll + ' #' + r.id);
-    /* 0.36.240: سجل جديد بسعر من دور مش مالي = رفض صريح (كان بيمرّ بصلاحية المخزون).
-       الحماية هنا على السيرفر — مش في الواجهة. */
+    /* 0.36.240: سجل جديد بسعر من دور غير مالي = رفض صريح (كان بيمرّ بصلاحية المخزون).
+       الحماية هنا على السيرفر — غير في الواجهة. */
     if((coll === 'items' || coll === 'labTests' || coll === 'services') && !old && !hasAct(u, 'priceEdit')){
       const _hp = PRICE_FIELDS.some(f => (+r[f] || 0) > 0);
       if(_hp) push('priceEdit', 'إضافة ' + coll + ' بسعر — تحتاج صلاحية التسعير (إدارة/مالية/مشتريات)');
     }
     if(coll === 'moves'){
       if(!old){
-        /* الحركة مسموحة لو صاحبها عنده الفعل اللي بيولّدها: صرف قسم · عملية · صرف روشتة · مرتجع صيدلية · تحويل · أو تعديل مخزون عام */
+        /* الحركة مسموحة لو صاحبها عنده الفعل التي بيولّدها: صرف قسم · عملية · صرف روشتة · مرتجع صيدلية · تحويل · أو تعديل مخزون عام */
         const rk = String(r.refKind || ''), why = String(r.why || '');
         let okMove = hasAct(u, 'stockEdit');
         if(!okMove && rk === 'issue' && hasAct(u, 'issueDept')) okMove = true;
@@ -1162,7 +1162,7 @@ function actViolations(u, b){
         if(!okMove && rk === 'dispense' && hasAct(u, 'rxDispense')) okMove = true;
         if(!okMove && /مرتجع/.test(why) && hasAct(u, 'pharmReturn')) okMove = true;
         if(!okMove && /صرف/.test(why) && hasAct(u, 'issueDept')) okMove = true;
-        if(!okMove) push('stockEdit', 'حركة مخزون مش من صلاحيتك (تعديل المخزون)');
+        if(!okMove) push('stockEdit', 'حركة مخزون غير من صلاحيتك (تعديل المخزون)');
       } else if(!hasAct(u, 'stockEdit')) push('stockEdit', 'تعديل حركة مخزون #' + r.id);
     }
     if(coll === 'closings' && old && !hasAct(u, 'closeDay')) push('closeDay', 'تعديل تقفيلة اليوم');
@@ -1219,19 +1219,19 @@ function actViolations(u, b){
     const _need = NEW_ACT[_c];
     if(_need && !hasAct(u, _need)) push(_need, (ACT_NAME[_need] || _need) + ' — تعديل مباشر ' + _c);
     if(_c === 'invoices' && _keys.some(k => ['paid','compShare','cover','payerId'].includes(k))){
-      if(!hasAct(u, 'collect')) push('collect', 'تعديل مباشر لحقول فلوس في فاتورة');
+      if(!hasAct(u, 'collect')) push('collect', 'تعديل مباشر لحقول أموال في فاتورة');
     }
     if((_c === 'pays' || _c === 'prepays' || _c === 'compPays') && !hasAct(u, 'collect')) push('collect', 'تعديل مباشر في ' + _c);
   }
   return out;
 }
-/* قراءة القوائم المرجعية: بنخلي الأصول/المراكز/بنود المصروف/الفحوصات حسب الدور زي المصفوفة */
+/* قراءة القوائم المرجعية: بنخلي الأصول/المراكز/بنود المصروف/الفحوصات حسب الدور مثل المصفوفة */
 const ROLE_ONLY_COLLS = ['costCenters', 'expCats', 'labTests'];
 /* ---------- 0.34.0: بوابة الموديولات ----------
    كل تنصيب ليه ملف data/site.json فيه الموديولات المفتوحة:
    { "site": "clinic", "mods": { "inpatient": 0, "pharmacy": 0 } }
-   مفيش ملف = كل الموديولات مفتوحة (نسخة المستشفى).
-   الموديول المقفول: شاشته متخفية وبياناته مش بتنزل على الأجهزة. البيانات نفسها بتفضل في القاعدة. */
+   لا يوجد ملف = كل الموديولات مفتوحة (نسخة المستشفى).
+   الموديول المقفول: شاشته متخفية وبياناته غير بتنزل على الأجهزة. البيانات نفسها بتفضل في القاعدة. */
 const SITEF = path.join(DATA, 'site.json');
 function siteCfg() { try { const j = JSON.parse(fs.readFileSync(SITEF, 'utf8')); return (j && typeof j === 'object') ? j : null; } catch (_) { return null; } }
 const MOD_COLLS = {
@@ -1263,7 +1263,7 @@ const EMP_SECRET = ['salary', 'allow', 'ins', 'insurance', 'bonus', 'ded', 'net'
 
 function userPages(u) {
   if (!u) return [];
-  if (u.role === 'admin') return null;                 // null = كل حاجة
+  if (u.role === 'admin') return null;                 // null = كل شيء
   const p = (u.perm && Array.isArray(u.perm.pages)) ? u.perm.pages.slice() : [];
   return p;
 }
@@ -1272,9 +1272,9 @@ function canColl(u, coll) {
   if (pages === null) return true;
   if (CORE_COLLS.includes(coll)) return true;
   const need = COLL_PAGES[coll];
-  if (!need) return false;                             // مجموعة مش معروفة = ممنوعة
+  if (!need) return false;                             // مجموعة غير معروفة = ممنوعة
   if (!need.some(p => pages.includes(p))) return false;
-  /* 0.36.208: مجموعات محتاجة فعل صريح مش صفحة بس — المحاسب كان بيقفل الشهر المالي
+  /* 0.36.208: مجموعات بحاجة فعل صريح غير صفحة فقط — المحاسب كان بيقفل الشهر المالي
      والتمريض كان بيضيف موردين لأن صفحات accounts/stock كانت كافية */
   const act = COLL_ACT[coll];
   if (act && !hasAct(u, act)) return false;
@@ -1290,20 +1290,20 @@ function costVisible(u) {
 }
 function filterState(u, stObj) {
   const pages = userPages(u);
-  const all = pages === null || (u && u.role === 'dev');   /* المطور بيقرأ كل حاجة عشان شاشة إعداداته تشتغل، ومش بيكتب بيانات مستشفى */
+  const all = pages === null || (u && u.role === 'dev');   /* المطور بيقرأ كل شيء لأن شاشة إعداداته تشتغل، وغير بيكتب بيانات مستشفى */
   const mods = effMods(stObj);
   const off = offColls(mods);
   const out = {};
   const hideMoney = all ? false : !(pages.includes('hr') || pages.includes('payroll'));
   for (const k in stObj) {
-    if (off.has(k)) continue;                                   /* موديول مقفول: بياناته مش بتنزل */
+    if (off.has(k)) continue;                                   /* موديول مقفول: بياناته غير بتنزل */
     if (!all && !canColl(u, k)) continue;
     let v = stObj[k];
     if (k === 'employees' && Array.isArray(v) && hideMoney) {
       v = v.map(e => { const c = Object.assign({}, e); for (const f of EMP_SECRET) delete c[f]; return c; });
     }
-    /* 0.36.247: تكلفة المخزون (سعر الشراء/التكلفة) مش بتنزل على الجهاز لدور مش مالي/مخزني.
-       قبل كده كانت بتوصل للكاشير والتمريض والاستقبال في /api/state لأن items من المجموعات الأساسية. */
+    /* 0.36.247: تكلفة المخزون (سعر الشراء/التكلفة) غير بتنزل على الجهاز لدور غير مالي/مخزني.
+       قبل كذلك كانت بتوصل للكاشير والتمريض والاستقبال في /api/state لأن items من المجموعات الأساسية. */
     if (!all && COST_HIDDEN.has(k) && Array.isArray(v) && !costVisible(u)) {
       v = v.map(it => { const c = Object.assign({}, it); COST_FIELDS.forEach(f => { delete c[f]; }); return c; });
     }
@@ -1329,12 +1329,12 @@ function fullState() {
   return out;
 }
 const usersCount = () => st('SELECT COUNT(*) n FROM users').get().n;
-/* 0.36.93: حساب المطور مش ظاهر في أي قايمة مستخدمين إلا للمطور نفسه */
-/* 0.36.216: حساب المطور بيشوف نفسه في القائمة — من غير كده كان بيدخل ومش لاقي سجله */
+/* 0.36.93: حساب المطور غير ظاهر في أي قايمة مستخدمين إلا للمطور نفسه */
+/* 0.36.216: حساب المطور بيشوف نفسه في القائمة — من غير كذلك كان بيدخل وغير لاقي سجله */
 const visUsers = (u) => listUsers(false).filter(x => isDev(u) || x.role !== 'dev' || !!(u && x.u === u.u));
-/* عدد مستخدمي المستشفى من غير حساب المطور — عشان شاشة أول مرة تفضل تظهر للمدير */
+/* عدد مستخدمي المستشفى من غير حساب المطور — لأن شاشة أول مرة تفضل تظهر للمدير */
 const hospUsersCount = () => st('SELECT COUNT(*) n FROM users WHERE json NOT LIKE ?').get('%"role":"dev"%').n;
-/* 0.36.96: حساب المطور بيتعمل من شاشة الدخول — من جهاز السيرفر نفسه (loopback) وبس، ومرة واحدة */
+/* 0.36.96: حساب المطور يُنفَّذ من شاشة الدخول — من جهاز السيرفر نفسه (loopback) وبس، ومرة واحدة */
 const devUsersCount = () => st('SELECT COUNT(*) n FROM users WHERE json LIKE ?').get('%"role":"dev"%').n;
 const isLoopback = (req) => { try { const a = String((req.socket && req.socket.remoteAddress) || ''); return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1'; } catch (e) { return false; } };
 
@@ -1364,7 +1364,7 @@ function devTouch(fp, name, ip, u, agent, ignoreLimit) {
       .run(nowISO(), String(ip || ''), String(u || ''), name || null, agent || null, String(fp));
     return { ok: true };
   }
-  /* 0.36.216: حساب المطور مش محكوم بحد الـ14 جهاز، ومش بياخد مكان في القايمة كمان */
+  /* 0.36.216: حساب المطور غير محكوم بحد الـ14 جهاز، وغير يأخذ مكان في القايمة أيضًا */
   if (ignoreLimit) return { ok: true };
   if (devActive().length >= DEV_LIMIT) return { ok: false, limit: true, active: devActive().length };
   st('INSERT INTO dev_reg(fp,name,ip,user,first_at,last_at,blocked,agent) VALUES(?,?,?,?,?,?,0,?)')
@@ -1393,7 +1393,7 @@ function sendBuf(res, code, b) {
   try { if (res && res._nh0) { const _ms = Date.now() - res._nh0; _mrec(res._nhp || '?', _ms); res._nh0 = 0;
     if (_ms > 200 && res._nhp === '/api/save') log('slow save', _ms, 'read=' + (res._pA || 0), 'checks=' + ((res._pB || 0) - (res._pA || 0)), 'write=' + ((res._pC || 0) - (res._pB || 0)), 'tail=' + (_ms - (res._pC || 0))); } } catch (e) { }
   /* 0.36.203: ضغط gzip — القاعدة الكبيرة كانت بتتبعت 37 ميجا خام في كل فتح.
-     المتصفح بيفكّها لوحده، فالواجهة مش بتتغير. */
+     المتصفح بيفكّها لوحده، فالواجهة غير بتتغير. */
   if (b.length > 2048 && wantsGzip(res)) {
     let z = null;
     try { z = zlib.gzipSync(b, { level: 4 }); } catch (e) { z = null; }
@@ -1411,7 +1411,7 @@ function send(res, code, obj) {
 function readRaw(req, limit) {
   return new Promise((resolve, reject) => {
     const chunks = []; let n = 0;
-    req.on('data', c => { n += c.length; if (n > (limit || 8 * 1024 * 1024)) { req.destroy(); reject(new Error('الملف كبير أوي')); } else chunks.push(c); });
+    req.on('data', c => { n += c.length; if (n > (limit || 8 * 1024 * 1024)) { req.destroy(); reject(new Error('الملف كبير جدًا')); } else chunks.push(c); });
     req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
@@ -1435,7 +1435,7 @@ const MIME = {
 const _GZCACHE = new Map();
 function sendFile(res, f, req) {
   fs.readFile(f, (e, buf) => {
-    if (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('مش موجود'); }
+    if (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('غير موجود'); }
     const ext = path.extname(f).toLowerCase();
     const base = path.basename(f).toLowerCase();
     const noStore = (base === 'index.html' || base === 'version.json' || base === 'sw.js');
@@ -1479,7 +1479,7 @@ function dbWarnScope() {
 }
 function dbGuardOn() {
   try {
-    /* 0.36.302 (بند ١٦): قاعدة تالفة ومفيش نسخة سليمة → مفيش حفظ خالص */
+    /* 0.36.302 (بند ١٦): قاعدة تالفة ولا يوجد نسخة سليمة → لا يوجد حفظ خالص */
     if (typeof CORRUPT_NO_BACKUP !== 'undefined' && CORRUPT_NO_BACKUP) return true;
     if (!DB_WARN) return false;
     const after = DB_WARN.kind === 'after-update';
@@ -1506,12 +1506,12 @@ function warnPage() {
       + '.box{max-width:760px;margin:8vh auto;background:#fff;border:2px solid #B42318;border-radius:14px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,.08)}'
       + 'h1{color:#B42318;margin:0 0 10px;font-size:22px}code{background:#eef2f9;padding:2px 8px;border-radius:6px;direction:ltr;display:inline-block}'
       + 'ul{margin:10px 0 0;padding-inline-start:22px}li{margin:6px 0}</style></head><body><div class="box">'
-      + '<h1>⚠ قاعدة البيانات تالفة ومفيش نسخة سليمة</h1>'
-      + '<p>السيرفر فتح، بس قاعدة البيانات فيها تلف ومقدرتش ألاقي نسخة احتياطية سليمة أرجع منها. '
-      + '<b>الحفظ مقفول</b> لحد ما تختار نسخة — مفيش أي بيانات هتتكتب في قاعدة تالفة.</p>'
-      + '<ul><li>الملف التالف اتنقل جانبًا باسم <code>nahhas.db.bad-…</code> (مش اتمسح).</li>'
-      + '<li>اختار نسخة احتياطية من الإعدادات ← النسخ الاحتياطي، أو رجّع ملف من فولدر النسخ.</li>'
-      + '<li>لو محتاج مساعدة، ابعت للمطور آخر سطور من <code>data/log.txt</code>.</li></ul>'
+      + '<h1>⚠ قاعدة البيانات تالفة ولا يوجد نسخة سليمة</h1>'
+      + '<p>السيرفر فتح، فقط قاعدة البيانات فيها تلف ومقدرتش ألاقي نسخة احتياطية سليمة أرجع منها. '
+      + '<b>الحفظ مقفول</b> لحد ما تختار نسخة — لا يوجد أي بيانات هتتكتب في قاعدة تالفة.</p>'
+      + '<ul><li>الملف التالف نُقل جانبًا باسم <code>nahhas.db.bad-…</code> (غير اتمسح).</li>'
+      + '<li>اختار نسخة احتياطية من الإعدادات ← النسخ الاحتياطي، أو استعادة ملف من فولدر النسخ.</li>'
+      + '<li>لو بحاجة مساعدة، ابعت للمطور آخر سطور من <code>data/log.txt</code>.</li></ul>'
       + '<p style="margin-top:16px"><button onclick="location.reload()" style="background:#B42318;color:#fff;border:0;border-radius:8px;padding:10px 22px;font:inherit;cursor:pointer">حاول تاني</button></p>'
       + '</div></body></html>';
   }
@@ -1521,7 +1521,7 @@ function warnPage() {
     '<tr><td dir=ltr style="padding:6px;border-bottom:1px solid #eee;font-size:12px">' + escHtml(o.file) + '</td>'
     + '<td style="padding:6px;border-bottom:1px solid #eee">' + o.rows + ' سجل</td>'
     + '<td style="padding:6px;border-bottom:1px solid #eee">' + escHtml(String(o.at || '').slice(0, 16).replace('T', ' ')) + '</td>'
-    + '<td style="padding:6px;border-bottom:1px solid #eee"><button onclick="useDb(' + JSON.stringify(o.file).replace(/"/g, '&quot;') + ')" style="padding:6px 10px;cursor:pointer">افتح القاعدة دي</button></td></tr>').join('');
+    + '<td style="padding:6px;border-bottom:1px solid #eee"><button onclick="useDb(' + JSON.stringify(o.file).replace(/"/g, '&quot;') + ')" style="padding:6px 10px;cursor:pointer">افتح القاعدة هذه</button></td></tr>').join('');
   return '<!doctype html><html lang=ar dir=rtl><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">'
     + '<title>تحذير: قاعدة بيانات فاضية</title><style>body{font-family:system-ui,Segoe UI,Tahoma,sans-serif;background:#fff5f5;color:#111;margin:0;padding:24px}'
     + '.box{max-width:900px;margin:auto;background:#fff;border:2px solid #B42318;border-radius:12px;padding:20px}'
@@ -1531,20 +1531,20 @@ function warnPage() {
     + '.row{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}.muted{color:#666;font-size:13px}</style></head><body><div class=box>'
     + '<h1>' + (w.kind === 'after-update'
         ? ('⚠ البرنامج فتح قاعدة بيانات فاضية بعد تحديث — كان متوقع ' + exp + ' سجل.')
-        : '⚠ البرنامج فتح قاعدة بيانات فاضية — وفيه قاعدة بيانات تانية فيها بيانات على نفس الجهاز.') + '</h1>'
+        : '⚠ البرنامج فتح قاعدة بيانات فاضية — ويوجد فيه قاعدة بيانات تانية فيها بيانات على نفس الجهاز.') + '</h1>'
     + '<p><b>متسجلش أي بيانات هنا.</b> القاعدة الحالية: <span dir=ltr style="font-size:12px">' + escHtml(w.db || DBF) + '</span> — فيها ' + (w.rows || 0) + ' سجل.</p>'
     + ((w.others || []).length
-      ? '<p>فيه قواعد بيانات تانية فيها بيانات على الجهاز. اختار واحدة عشان البرنامج يشتغل عليها (بيتعمل نسخة أمان من الحالية الأول):</p>'
+      ? '<p>فيه قواعد بيانات تانية فيها بيانات على الجهاز. اختار واحدة لأن البرنامج يشتغل عليها (يُنفَّذ نسخة أمان من الحالية الأول):</p>'
         + '<table><tr><th style="text-align:right;padding:6px">المسار</th><th style="text-align:right;padding:6px">السجلات</th><th style="text-align:right;padding:6px">آخر تعديل</th><th></th></tr>' + rows + '</table>'
-      : '<p>مفيش قاعدة بيانات تانية فيها بيانات اتلقيت جانب البرنامج. هات ملف <b>nahhas.db</b> من النسخة الاحتياطية (فلاشة أو <span dir=ltr>data\backups</span>) وحطه في فولدر <span dir=ltr>data</span> والسيرفر مقفول.</p>')
+      : '<p>لا يوجد قاعدة بيانات تانية فيها بيانات اتلقيت جانب البرنامج. هات ملف <b>nahhas.db</b> من النسخة الاحتياطية (فلاشة أو <span dir=ltr>data\backups</span>) وحطه في فولدر <span dir=ltr>data</span> والسيرفر مقفول.</p>')
     + '<div class=row><button class=sec onclick="rollback()">↩ رجوع للنسخة السابقة</button></div>'
-    + '<div class=row><input id=cf placeholder="اكتب: متأكد" ><button class=sec onclick="accept()">أنا متأكد إن دي قاعدة جديدة فعلاً — كمّل</button></div>'
+    + '<div class=row><input id=cf placeholder="اكتب: متأكد" ><button class=sec onclick="accept()">أنا متأكد إن هذه قاعدة جديدة فعلاً — كمّل</button></div>'
     + '<p class=muted id=msg></p>'
     + '<script>'
     + 'function msg(t){document.getElementById("msg").textContent=t||""}'
     + 'async function post(p,b){const r=await fetch(p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b||{})});let j={};try{j=await r.json()}catch(e){};return j}'
-    + 'async function useDb(f){if(!confirm("هيتم فتح القاعدة دي:\n"+f+"\n\nنسخة أمان من القاعدة الحالية بتتعمل الأول. تكمل؟"))return;msg("بيحوّل…");const j=await post("/api/db/use",{file:f});if(j.ok){location.reload()}else msg(j.error||"فشل")}'
-    + 'async function rollback(){if(!confirm("هرجع لملفات وبيانات النسخة السابقة. تكمل؟"))return;const w=(prompt("تأكيد نهائي: اكتب كلمة رجوع")||"").trim();if(w!=="رجوع"){msg("لازم تكتب كلمة: رجوع");return}msg("بيرجع…");const j=await post("/api/db/rollback",{confirm:w});if(j.ok){msg("تم — البرنامج بيعيد التشغيل");setTimeout(()=>location.reload(),6000)}else msg(j.error||"فشل")}'
+    + 'async function useDb(f){if(!confirm("هيتم فتح القاعدة هذه:\n"+f+"\n\nنسخة أمان من القاعدة الحالية تُنفَّذ الأول. تكمل؟"))return;msg("بيحوّل…");const j=await post("/api/db/use",{file:f});if(j.ok){location.reload()}else msg(j.error||"فشل")}'
+    + 'async function rollback(){if(!confirm("هرجع لملفات وبيانات النسخة السابقة. تكمل؟"))return;const w=(prompt("تأكيد نهائي: اكتب كلمة رجوع")||"").trim();if(w!=="رجوع"){msg("لازم تكتب كلمة: رجوع");return}msg("بيرجع…");const j=await post("/api/db/rollback",{confirm:w});if(j.ok){msg("تم — البرنامج يعيد التشغيل");setTimeout(()=>location.reload(),6000)}else msg(j.error||"فشل")}'
     + 'async function accept(){const v=document.getElementById("cf").value.trim();if(v!=="متأكد"){msg("اكتب كلمة: متأكد");return}const j=await post("/api/db/accept",{word:v});if(j.ok){location.reload()}else msg(j.error||"فشل")}'
     + '</script></div></body></html>';
 }
@@ -1560,12 +1560,12 @@ function serveStatic(req, res, u) {
   if (!f.startsWith(PUB)) { res.writeHead(403); return res.end('forbidden'); }
   fs.stat(f, (e, s) => {
     if (e || !s.isFile()) {
-      /* ملف ناقص: لو الطلب صفحة (مفيش امتداد) رجّع الواجهة، ولو ملف (js/css/...) رجّع 404 صريح.
-         قبل كده كنا بنرجّع index.html مكان أي ملف ناقص، فالمتصفح كان بياخد HTML مكان السكربت
+      /* ملف ناقص: لو الطلب صفحة (لا يوجد امتداد) استعادة الواجهة، ولو ملف (js/css/...) استعادة 404 صريح.
+         قبل كذلك كنا بنرجّع index.html مكان أي ملف ناقص، فالمتصفح كان يأخذ HTML مكان السكربت
          والبرنامج ما كانش بيفتح. */
       if (!path.extname(p)) return sendFile(res, path.join(PUB, 'index.html'));
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end('مش موجود');
+      return res.end('غير موجود');
     }
     sendFile(res, f, req);
   });
@@ -1576,8 +1576,8 @@ function fixInvoiceNumbers() {
   const rows = st("SELECT id,json FROM rec WHERE coll='invoices'").all();
   if (!rows.length) return [];
   const list = rows.map(r => ({ id: r.id, o: JSON.parse(r.json) }));
-  /* 0.36.171: الأرقام اللي من نوع INV-2026-0001 كانت بتتحسب NaN فكلها تتحسب «مكررة» وتترقم 1,2,3 —
-     ده كان بيضيّع ترقيم السيرفر. دلوقتي الأرقام الرقمية بس هي اللي بتتصحح. */
+  /* 0.36.171: الأرقام التي من نوع INV-2026-0001 كانت بتتحسب NaN فكلها تتحسب «مكررة» وتترقم 1,2,3 —
+     هذا كان بيضيّع ترقيم السيرفر. الآن الأرقام الرقمية فقط هي التي بتتصحح. */
   const numOf = o => { const t = String((o && o.no) == null ? '' : o.no).trim(); return /^\d+$/.test(t) ? +t : 0; };
   let maxNo = 0;
   for (const x of list) { const n = numOf(x.o); if (n > maxNo) maxNo = n; }
@@ -1599,14 +1599,14 @@ function fixInvoiceNumbers() {
 }
 
 /* ---------- API ---------- */
-/* 0.36.203: كاش حالة السيرفر — بناء الحالة كلها (260 ألف سجل) في كل فتح كان بيعمل 1.6 ث
-   لكل جهاز وبيتصفّ لما أكتر من جهاز يفتح مع بعض. الكاش بيتشال مع أي كتابة (rev). */
+/* 0.36.203: كاش حالة السيرفر — بناء الحالة كلها (260 ألف سجل) في كل فتح كان يعمل 1.6 ث
+   لكل جهاز وبيتصفّ لما أكثر من جهاز يفتح مع بعض. الكاش بيتشال مع أي كتابة (rev). */
 let STATE_REV = 1;
 let SCACHE = null;          /* { rev, lanKey, plain: Buffer, gz: Buffer|null } */
 /* 0.36.203: كاش لكل مستخدم + طابور بناء واحد في المرة.
-   السبب: بناء الحالة ككائنات JS لـ331 ألف سجل بياخد ~500 ميجا، فسيرفر بـ2 جيجا كان بيتقتل
-   لما 14 جهاز يفتحوا مع بعض. دلوقتي بنبني النص من صفوف SQLite مباشرة ونضغطه على طول،
-   فمفيش كائنات JS خالص، وبنحتفظ بالمضغوط بس. */
+   السبب: بناء الحالة ككائنات JS لـ331 ألف سجل يأخذ ~500 ميجا، فسيرفر بـ2 جيجا كان بيتقتل
+   لما 14 جهاز يفتحوا مع بعض. الآن بنبني النص من صفوف SQLite مباشرة ونضغطه على طول،
+   فمفيش كائنات JS خالص، وبنحتفظ بالمضغوط فقط. */
 const SCACHE_MAP = new Map();      /* key -> { rev, lanKey, gz } */
 const S_BUILD = new Map();         /* key -> Promise (طابور البناء) */
 let S_BUILD_CHAIN = Promise.resolve();
@@ -1627,7 +1627,7 @@ async function buildStateJsonStream(u, write) {
   for (const c of cols) {
     if (off.has(c)) continue;
     if (!all && !canColl(u, c)) continue;
-    /* مفاتيح الميتا (govs/_id) بتتكتب في الآخر وبتغلب — فمنكتبهاش مرتين في نفس الـJSON */
+    /* مفاتيح الميتا (govs/_id) تُكتب في الآخر وبتغلب — فمنكتبهاش مرتين في نفس الـJSON */
     if ((c === 'govs' && _metaGovs) || (c === '_id' && _metaIds)) continue;
     if (!first) write(','); first = false;
     write(JSON.stringify(c) + ':[');
@@ -1637,7 +1637,7 @@ async function buildStateJsonStream(u, write) {
     for (const r of rows) {
       let j = r.json;
       if (c === 'employees' && hideMoney) { try { const o = JSON.parse(j); for (const f of EMP_SECRET) delete o[f]; j = JSON.stringify(o); } catch (e) { } }
-      /* 0.36.247: نفس فلتر تكلفة المخزون في مسار الحالة المتدفّق (هو المسار اللي بيستخدمه العميل) */
+      /* 0.36.247: نفس فلتر تكلفة المخزون في مسار الحالة المتدفّق (هو المسار التي بيستخدمه العميل) */
       if (_hideCost) { try { const o = JSON.parse(j); COST_FIELDS.forEach(f => { delete o[f]; }); j = JSON.stringify(o); } catch (e) { } }
       if (!f2) write(','); f2 = false;
       write(j);
@@ -1670,13 +1670,13 @@ async function getStateGz(u) {
   if (hit && hit.rev === STATE_REV) return hit.gz;
   if (S_BUILD.has(key)) return await S_BUILD.get(key);
   const p = (async () => {
-    /* طابور: بناء واحد في المرة عشان الذاكرة ما تتضاعفش */
+    /* طابور: بناء واحد في المرة لأن الذاكرة ما تتضاعفش */
     const run = S_BUILD_CHAIN.then(async () => {
       const cur = SCACHE_MAP.get(key);
       if (cur && cur.rev === STATE_REV) return cur.gz;
       const gz = await buildStateGz(u);
       SCACHE_MAP.set(key, { rev: STATE_REV, gz: gz });
-      /* مفيش أكتر من 4 مستخدمين في الكاش — كل واحد ~14 ميجا */
+      /* لا يوجد أكثر من 4 مستخدمين في الكاش — كل واحد ~14 ميجا */
       while (SCACHE_MAP.size > 4) { const k0 = SCACHE_MAP.keys().next().value; SCACHE_MAP.delete(k0); }
       return gz;
     });
@@ -1687,7 +1687,7 @@ async function getStateGz(u) {
   try { return await p; } finally { S_BUILD.delete(key); }
 }
 
-/* 0.36.203: قياس زمن السيرفر نفسه (مش زمن الشبكة/العميل) — عشان نقيس من غير ما جهاز الاختبار يلوّث النتيجة */
+/* 0.36.203: قياس زمن السيرفر نفسه (غير زمن الشبكة/العميل) — لأن نقيس من غير ما جهاز الاختبار يلوّث النتيجة */
 const METRICS = new Map();
 function _mrec(path, ms) {
   if (ms < 0) return;
@@ -1707,7 +1707,7 @@ async function handleApi(req, res, url) {
   const p = url.pathname;
   const m = req.method.toUpperCase();
   res._nh0 = Date.now(); res._nhp = p;
-  /* 0.36.203: أي كتابة (POST/PUT/DELETE) بتلغي كاش الحالة — القاعدة اتغيرت */
+  /* 0.36.203: أي كتابة (POST/PUT/DELETE) بتلغي كاش الحالة — القاعدة تغيّرت */
   if (m !== 'GET' && m !== 'HEAD') stateBust();
 
   /* 0.36.191: الموقع العام + الحجز — قبل تسجيل الدخول (زوار من بره) */
@@ -1720,17 +1720,17 @@ async function handleApi(req, res, url) {
   }
   /* 0.36.209: فحص سريع للسيرفر — تستخدمه status.bat و«اختبر-التشغيل-التلقائي» (من غير تسجيل دخول) */
   if (p === '/api/ping') return send(res, 200, { ok: true, ver: APP_VER, at: nowISO(), boot: BOOT_ID, up: Math.round(process.uptime()) });
-  /* 0.36.210: هوية النسخة — عشان أي نسخة تانية على الجهاز تعرف مسارها وإصدار قاعدة بياناتها */
+  /* 0.36.210: هوية النسخة — لأن أي نسخة تانية على الجهاز تعرف مسارها وإصدار قاعدة بياناتها */
   if (p === '/api/whoami') { let _dbv = 0; try { _dbv = getVer() } catch (e) {}
     return send(res, 200, { app: 'nahhas-server', product: 'nahhas', ok: true, ver: APP_VER, path: ROOT, data: DATA, dbVer: _dbv, port: PORT0, at: nowISO() }); }
   if (p === '/api/db/info') {
-    /* 0.36.123: تفاصيل القاعدة للمدير بس — غير كده بنقول بس هل فيه مشكلة */
+    /* 0.36.123: تفاصيل القاعدة للمدير فقط — غير كذلك بنقول فقط هل فيه مشكلة */
     const _a = auth(req);
     if(_a && isAdmin(_a.u)) return send(res, 200, { ok: true, guard: dbGuardOn(), warn: DB_WARN });
     return send(res, 200, { ok: true, guard: dbGuardOn(), warn: DB_WARN ? { kind: (DB_WARN.kind || '') } : undefined });
   }
   if (p === '/api/hello') {
-    /* 0.36.146: تفاصيل القاعدة (مسارات/أحجام) للأدمن أو من نفس جهاز السيرفر وقت أول تشغيل بس */
+    /* 0.36.146: تفاصيل القاعدة (مسارات/أحجام) للأدمن أو من نفس جهاز السيرفر وقت أول تشغيل فقط */
     const _ha = auth(req);
     const _nousers = hospUsersCount() === 0;
     const _canSee = (_ha && isAdmin(_ha.u)) || (_nousers && isLoopback(req));
@@ -1738,9 +1738,9 @@ async function handleApi(req, res, url) {
     return send(res, 200, { app: 'nahhas-server', ver: APP_VER, setup: _nousers, users: hospUsersCount(), devSetup: (isLoopback(req) && devUsersCount() === 0), dbWarn: _w, dbLocked: !!DB_WARN, time: nowISO() });
   }
 
-  /* 0.36.96: إنشاء حساب المطور من الواجهة — loopback بس، ومرة واحدة في العمر */
+  /* 0.36.96: إنشاء حساب المطور من الواجهة — loopback فقط، ومرة واحدة في العمر */
   if (p === '/api/dev/init' && m === 'POST') {
-    if (!isLoopback(req)) return send(res, 403, { ok: false, error: 'إنشاء حساب المطور من جهاز السيرفر نفسه بس' });
+    if (!isLoopback(req)) return send(res, 403, { ok: false, error: 'إنشاء حساب المطور من جهاز السيرفر نفسه فقط' });
     if (devUsersCount() > 0) return send(res, 409, { ok: false, error: 'حساب المطور موجود بالفعل — سجّل دخول باسم gama' });
     const b = await readBody(req);
     const pw = String(b.p || '');
@@ -1756,7 +1756,7 @@ async function handleApi(req, res, url) {
   if (p === '/api/login' && m === 'POST') {
     const ip = (req.socket.remoteAddress || '') + '';
     /* 0.36.203: الحماية من التخمين بقت على المحاولات **الفاشلة** لكل (مستخدم + جهاز)،
-       مش على كل الدخول لكل IP. قبل كده 14 جهاز يدخلوا الصبح من نفس شبكة المستشفى
+       غير على كل الدخول لكل IP. قبل كذلك 14 جهاز يدخلوا الصبح من نفس شبكة المستشفى
        (نفس IP) كانوا يتقفلوا كلهم بعد 20 محاولة. */
     const _k0 = () => {
       let f = ''; try { f = String((LOGIN_FP_HINT || '')); } catch (e) { }
@@ -1767,13 +1767,13 @@ async function handleApi(req, res, url) {
     const _tFail = (k) => { const t = _tGet(k); t.n++; t.at = t.at || Date.now(); LOGIN_TRIES.set(k, t); };
     /* حد أقصى للفشل: 30 محاولة فاشلة/دقيقة لنفس المستخدم+الجهاز، و200/دقيقة لنفس الـIP (حماية عامة) */
     const _ipT = _tGet('ip:' + ip);
-    if (_ipT.n > 200) return send(res, 429, { ok: false, msg: 'محاولات كتير — استنى دقيقة وجرب تاني' });
+    if (_ipT.n > 200) return send(res, 429, { ok: false, msg: 'محاولات كثير — انتظر دقيقة وجرب تاني' });
 
     const b = await readBody(req);
     const un = String(b.u || '').trim(), pw = String(b.p || '');
     LOGIN_FP_HINT = String(b.dev || '');
     const _fk = un.toLowerCase() + '|' + LOGIN_FP_HINT;
-    if (_tGet(_fk).n > 30) return send(res, 429, { ok: false, msg: 'محاولات دخول فاشلة كتير للحساب ده — استنى دقيقة وجرب تاني' });
+    if (_tGet(_fk).n > 30) return send(res, 429, { ok: false, msg: 'محاولات دخول فاشلة كثير للحساب هذا — انتظر دقيقة وجرب تاني' });
     const _fail = (code, obj) => { _tFail(_fk); _tFail('ip:' + ip); return send(res, code, obj); };
     if (!un || !pw) return _fail(400, { ok: false, msg: 'اكتب اسم المستخدم وكلمة السر' });
     let row = st('SELECT json FROM users WHERE u=?').get(un);
@@ -1785,7 +1785,7 @@ async function handleApi(req, res, url) {
         if (hit) row = { json: JSON.stringify(hit) };
       } catch (_) {}
     }
-    if (!row) return _fail(401, { ok: false, msg: 'مفيش مستخدم بالاسم ده' });
+    if (!row) return _fail(401, { ok: false, msg: 'لا يوجد مستخدم بالاسم هذا' });
     const u = JSON.parse(row.json);
     if (u.disabled) return send(res, 403, { ok: false, msg: 'المستخدم متوقف — كلم مدير المستشفى' });
     if (!u.salt || !u.hash || pbk(pw, u.salt) !== String(u.hash)) return _fail(401, { ok: false, msg: 'كلمة السر غلط' });
@@ -1795,15 +1795,15 @@ async function handleApi(req, res, url) {
     if (fp) {
       const dv = devTouch(fp, String(b.devName || '').trim(), ip, u.u, String(b.agent || '').slice(0, 120), u.role === 'dev');
       if (!dv.ok) {
-        if (dv.blocked) return send(res, 403, { ok: false, msg: 'الجهاز ده محجوب من المدير — كلم مدير المستشفى' });
-        return send(res, 403, { ok: false, msg: 'وصلنا للحد الأقصى (' + DEV_LIMIT + ' جهاز). اقفل جهاز مش مستخدم من شاشة الأجهزة الأول.', limit: true });
+        if (dv.blocked) return send(res, 403, { ok: false, msg: 'الجهاز هذا محجوب من المدير — كلم مدير المستشفى' });
+        return send(res, 403, { ok: false, msg: 'وصلنا للحد الأقصى (' + DEV_LIMIT + ' جهاز). اقفل جهاز غير مستخدم من شاشة الأجهزة الأول.', limit: true });
       }
     }
     if (u.role === 'admin' && adminSingleOn()) {
       const bind = st('SELECT * FROM admin_bind WHERE u=?').get(u.u);
       if (bind && fp && bind.fp !== fp) {
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u.u, 'denyAdminDevice', fp.slice(0, 12)); } catch (_) {}
-        return send(res, 403, { ok: false, msg: 'إعداد «الأدمن من جهاز واحد» مفعّل — الدخول كأدمن من الجهاز ده ممنوع. الجهاز المعتمد اتسجل قبل كده.', singleDevice: true });
+        return send(res, 403, { ok: false, msg: 'إعداد «الأدمن من جهاز واحد» مفعّل — الدخول كأدمن من الجهاز هذا ممنوع. الجهاز المعتمد سُجّل قبل كذلك.', singleDevice: true });
       }
       if (!bind && fp) st('INSERT INTO admin_bind(u,fp,at) VALUES(?,?,?)').run(u.u, fp, nowISO());
     }
@@ -1827,17 +1827,17 @@ async function handleApi(req, res, url) {
       const _by = _sr && _sr.imp_by ? String(_sr.imp_by) : '';
       const _dr = _by ? st('SELECT json FROM users WHERE u=?').get(_by) : null;
       const _du = _dr ? JSON.parse(_dr.json) : null;
-      if (!_du || !isDev(_du)) return send(res, 403, { ok: false, msg: 'تبديل الدور متاح لحساب المطور بس' });
+      if (!_du || !isDev(_du)) return send(res, 403, { ok: false, msg: 'تبديل الدور متاح لحساب المطور فقط' });
       _owner = _du;
       st('DELETE FROM sessions WHERE tok=?').run(a2.tok);
     }
     const b = await readBody(req);
     const target = String(b.u || '').trim();
     const row = target ? st('SELECT json FROM users WHERE u=?').get(target) : null;
-    if (!row) return send(res, 404, { ok: false, msg: 'مفيش مستخدم بالاسم ده' });
+    if (!row) return send(res, 404, { ok: false, msg: 'لا يوجد مستخدم بالاسم هذا' });
     const tu = JSON.parse(row.json);
     if (tu.disabled) return send(res, 400, { ok: false, msg: 'الحساب موقوف' });
-    if (tu.role === 'dev') return send(res, 400, { ok: false, msg: 'مينفعش تبدّل لحساب مطور' });
+    if (tu.role === 'dev') return send(res, 400, { ok: false, msg: 'لا يمكن تبدّل لحساب مطور' });
     const tk2 = crypto.randomBytes(32).toString('hex');
     st('INSERT INTO sessions(tok,u,at,exp,imp_by) VALUES(?,?,?,?,?)').run(tk2, tu.u, nowISO(), Date.now() + SESSION_DAYS * 864e5, _owner.u);
     try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), _owner.u, 'impStart', JSON.stringify({ as: tu.u, role: tu.role || 'user', name: tu.name || tu.u })); } catch (_) {}
@@ -1907,30 +1907,30 @@ async function handleApi(req, res, url) {
   }
   const firstRunUsers = (p === '/api/users' && m === 'POST' && hospUsersCount() === 0);
   const a = firstRunUsers ? { tok: '', u: { u: 'setup', role: 'admin' } } : auth(req);
-  /* 0.36.92: الإعدادات الحساسة (إيميل/سحابة/تحديث/خدمة/تشخيص/نسخ) للمدير فقط — على السيرفر مش في الواجهة بس.
+  /* 0.36.92: الإعدادات الحساسة (إيميل/سحابة/تحديث/خدمة/تشخيص/نسخ) للمدير فقط — على السيرفر غير في الواجهة فقط.
      /api/db/info و/api/db/use|accept|rollback مستثناة لأنها صفحة الإنقاذ وقت القاعدة الفاضية. */
-  /* 0.36.203: bk/size مسموح للمدير (حجم فولدر النسخ) — الباقي للمطور بس */
-  /* 0.36.217: العمليات الخطيرة دي بقت متاحة لأي حساب فتح صفحة المطور بالكود — بس بعد باسورد حساب المطور mm،
-     والتحقق نفسه جوه كل مسار (mmPassOk). باقي /api/update/* و/api/bk/* لسه للمطور بس. */
+  /* 0.36.203: bk/size مسموح للمدير (حجم فولدر النسخ) — الباقي للمطور فقط */
+  /* 0.36.217: العمليات الخطيرة هذه بقت متاحة لأي حساب فتح صفحة المطور بالكود — فقط بعد باسورد حساب المطور mm،
+     والتحقق نفسه جوه كل مسار (mmPassOk). باقي /api/update/* و/api/bk/* بعد للمطور فقط. */
   const MM_GATE = ['/api/bk/key/show', '/api/bk/key/regen', '/api/update/rollback'];
   if (/^\/api\/(mail|cloud|update|service|diag|devices|restore|local|bk\/(?!size$)[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u)) && MM_GATE.indexOf(p) < 0) {
-    return send(res, 403, { ok: false, error: 'الإعدادات دي للمطور بس' });
+    return send(res, 403, { ok: false, error: 'الإعدادات هذه للمطور فقط' });
   }
   if (p === '/api/db/use' && m === 'POST') {
     const _who = (a && a.u && a.u.u) || 'local';
-    /* 0.36.106: المدير والمطور بس — المحاسب وأي دور تاني 403 (والمسموح من غير جلسة في وضع الإنقاذ بس) */
-    if (!(a && isAdmin(a.u)) && !(dbGuardOn() && !a)) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    /* 0.36.106: المدير والمطور فقط — المحاسب وأي دور تاني 403 (والمسموح من غير جلسة في وضع الإنقاذ فقط) */
+    if (!(a && isAdmin(a.u)) && !(dbGuardOn() && !a)) return send(res, 403, { ok: false, error: 'للمدير فقط' });
     const b = await readBody(req);
     const f = String(b.file || '');
     const cand = (DB_WARN && DB_WARN.others || []).find(o => o.file === f);
-    if (!cand) return send(res, 400, { ok: false, error: 'المسار مش في القائمة' });
+    if (!cand) return send(res, 400, { ok: false, error: 'المسار غير في القائمة' });
     try {
-      /* 0.36.91: بنسجّل مسار القاعدة المختارة ونفتحها زي ما هي — مفيش نسخ ولا خطر على WAL */
+      /* 0.36.91: بنسجّل مسار القاعدة المختارة ونفتحها مثل ما هي — لا يوجد نسخ ولا خطر على WAL */
       fs.writeFileSync(path.join(DATA, 'dbpath.json'), JSON.stringify({ file: f, at: nowISO(), by: _who }, null, 2), 'utf8');
       try { fs.rmSync(path.join(DATA, 'update', 'expect.json'), { force: true }); } catch (_) { }
       try { const _i = reqInfo(req); st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), _who, 'dbSwitch', JSON.stringify({ file: f, from: DBF, ip: _i.ip, ua: _i.ua })); } catch (_) { }
       log('db switched to ' + f + ' by ' + _who);
-      /* 0.36.91: لازم نرجّع السيرفر بنفسنا — process.exit لوحده بيسيب البرنامج مقفول لو مش متسطب كخدمة */
+      /* 0.36.91: لازم نرجّع السيرفر بنفسنا — process.exit لوحده بيسيب البرنامج مقفول لو غير متسطب كخدمة */
       const _port = (server.address() || {}).port || PORT0;
       try {
         /* نسيب العملية القديمة تخرج الأول (وإلا البورت هيفضل مشغول والسيرفر الجديد ياخد بورت تاني) */
@@ -1945,7 +1945,7 @@ async function handleApi(req, res, url) {
   }
   if (p === '/api/db/accept' && m === 'POST') {
     const _who = (a && a.u && a.u.u) || 'local';
-    if (!(a && isAdmin(a.u)) && !(dbGuardOn() && !a)) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    if (!(a && isAdmin(a.u)) && !(dbGuardOn() && !a)) return send(res, 403, { ok: false, error: 'للمدير فقط' });
     const b = await readBody(req);
     if (String(b.word || '').trim() !== 'متأكد') return send(res, 400, { ok: false, error: 'اكتب كلمة التأكيد' });
     try {
@@ -1957,7 +1957,7 @@ async function handleApi(req, res, url) {
   }
   if (p === '/api/db/rollback' && m === 'POST') {
     const _who = (a && a.u && a.u.u) || 'local';
-    if (!(a && isAdmin(a.u)) && !(dbGuardOn() && !a)) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    if (!(a && isAdmin(a.u)) && !(dbGuardOn() && !a)) return send(res, 403, { ok: false, error: 'للمدير فقط' });
     const b = await readBody(req).catch(() => ({}));
     /* 0.36.106: الرجوع للنسخة السابقة لازم تأكيد صريح بكلمة «رجوع» */
     if (String((b && b.confirm) || '').trim() !== 'رجوع') return send(res, 400, { ok: false, error: 'لازم تكتب كلمة رجوع للتأكيد' });
@@ -1976,18 +1976,18 @@ async function handleApi(req, res, url) {
 
   /* 0.36.106: مركز النشاط — آخر أحداث السيرفر (تحديث، رجوع، فتح قاعدة، نسخ احتياطي) للمدير والمطور */
   if (p === '/api/audit' && m === 'GET') {
-    if (!a) return send(res, 401, { ok: false, error: 'مش مسجل دخول' });
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    if (!a) return send(res, 401, { ok: false, error: 'غير مسجل دخول' });
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'للمدير فقط' });
     let rows = [];
     try { rows = st('SELECT id,at,u,kind,detail FROM audit ORDER BY id DESC LIMIT 200').all(); } catch (e) { rows = []; }
     return send(res, 200, { ok: true, rows: rows });
   }
-  /* 0.36.216: الخروج من غير جلسة مش خطأ — العميل بينادي عليه وهو بيمسح جلسة قديمة،
+  /* 0.36.216: الخروج من غير جلسة غير خطأ — العميل بينادي عليه وهو بيمسح جلسة قديمة،
      وكان بيرجّع 401 ويسجّل «طلب فشل» في فحص الإصدار */
   if (p === '/api/logout' && m === 'POST' && !a) return send(res, 200, { ok: true });
-  if (!a) return send(res, 401, { ok: false, error: 'مش مسجل دخول' });
+  if (!a) return send(res, 401, { ok: false, error: 'غير مسجل دخول' });
 
-  /* 0.36.203: تسجيل «فتح ملف» من غير ما العميل يرفع كل البيانات — سطر صغير بس */
+  /* 0.36.203: تسجيل «فتح ملف» من غير ما العميل يرفع كل البيانات — سطر صغير فقط */
   if (p === '/api/aud' && m === 'POST') {
     const b = await readBody(req);
     const rows = Array.isArray(b && b.rows) ? b.rows.slice(0, 50) : [];
@@ -2006,10 +2006,10 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bootstrap') {
-    /* 0.36.195: نفس قايمة writable اللي /api/state بيبعتها — من غيرها أول حفظ على قاعدة فاضية
+    /* 0.36.195: نفس قايمة writable التي /api/state بيبعتها — من غيرها أول حفظ على قاعدة فاضية
        كان بيتخطى كل المجموعات بصمت (SEEN فاضي) والبيانات تتوه من غير أي رسالة */
-    /* 0.36.203: الحالة نفسها مبقتش تتبعت هنا — بناء كائن كامل للقاعدة كان بياخد ~500 ميجا
-       لكل جهاز، و14 جهاز في الصباح كانوا بيقتلوا السيرفر. العميل بياخد الميتا من هنا،
+    /* 0.36.203: الحالة نفسها مبقتش تتبعت هنا — بناء كائن كامل للقاعدة كان يأخذ ~500 ميجا
+       لكل جهاز، و14 جهاز في الصباح كانوا بيقتلوا السيرفر. العميل يأخذ الميتا من هنا،
        وبعدها الحالة من /api/state (نص مضغوط + كاش + طابور). */
     let _rv = 0; try { _rv = +st('SELECT v FROM chgseq WHERE id=1').get().v || 0; } catch (e) { }
     return send(res, 200, { ok: true, ver: APP_VER, version: getVer(), noState: 1, rev: _rv, users: visUsers(a.u), backupAt: metaGet('backupAt') || null, lan: lanAddresses(), port: (server.address() || {}).port || PORT0, time: nowISO(),
@@ -2020,14 +2020,14 @@ async function handleApi(req, res, url) {
 
   /* 0.36.83: شاشة الأجهزة — عرض · حجب/فك حجب · طرد · إعداد الأدمن من جهاز واحد */
   if (p === '/api/devices' && m === 'GET') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'قايمة الأجهزة للمدير والمطور بس' });
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'قايمة الأجهزة للمدير والمطور فقط' });
     return send(res, 200, { ok: true, limit: DEV_LIMIT, single: adminSingleOn(), adminBind: st('SELECT * FROM admin_bind').all(),
       devices: devList().map(d => ({ fp: d.fp, name: d.name || '', ip: d.ip || '', user: d.user || '', first: d.first_at || '', last: d.last_at || '',
         blocked: !!d.blocked, agent: d.agent || '', sessions: st('SELECT COUNT(*) c FROM sess_dev WHERE fp=?').get(d.fp).c })) });
   }
   if (p === '/api/devices/action' && m === 'POST') {
     const _who = (a && a.u && a.u.u) || 'local';
-    if (!(a && isAdmin(a.u)) && !dbGuardOn()) return send(res, 403, { ok: false, error: 'للمدير بس' });
+    if (!(a && isAdmin(a.u)) && !dbGuardOn()) return send(res, 403, { ok: false, error: 'للمدير فقط' });
     const b = await readBody(req);
     const fp = String(b.fp || '');
     const act = String(b.action || '');
@@ -2068,7 +2068,7 @@ async function handleApi(req, res, url) {
       const was = adminSingleOn() ? '1' : '0';
       metaSet('adminSingle', on);
       if (!b.on) st('DELETE FROM admin_bind').run();
-      /* أول ما يتفتح: نربط الإعداد بالجهاز اللي فتحه */
+      /* أول ما يتفتح: نربط الإعداد بالجهاز التي فتحه */
       if (b.on) {
         const _fp = String(b.fp || '').trim();
         if (_fp) st('INSERT OR REPLACE INTO admin_bind(u,fp,at) VALUES(?,?,?)').run(a.u.u, _fp, nowISO());
@@ -2081,7 +2081,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/backup/verify' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور فقط' });
     try {
       const last = metaGet('lbLast') || {};
       const r = bkVerify(last.name);
@@ -2090,14 +2090,14 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/local' && m === 'GET') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخة المحلية للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخة المحلية للمطور فقط' });
     const c = lbCfg();
     const e = bkEncCfg();
     return send(res, 200, { ok: true, dir: c.dir, keep: c.keep, time: c.time, last: metaGet('lbLast') || null, lastErr: metaGet('lbLastErr') || null, copy: metaGet('lbCopy') || null, count: lbList().length, enc: { on: e.on, hasPass: !!e.pass } });
   }
 
   if (p === '/api/local' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخة المحلية للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخة المحلية للمطور فقط' });
     const b = await readBody(req);
     const dir = String(b.dir || '').trim();
     const keep = Math.max(1, Math.min(60, +b.keep || BK_KEEP));
@@ -2110,7 +2110,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/local/now' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخة المحلية للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخة المحلية للمطور فقط' });
     try {
       const snap = lbSnapshot();
       const c = lbCfg();
@@ -2122,7 +2122,7 @@ async function handleApi(req, res, url) {
 
   /* ---------- الإغلاق الآمن + الفلاشة + فحص مسار النسخة ---------- */
   if (p === '/api/close/status' && m === 'GET') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور فقط' });
     const c = closeCfg();
     return send(res, 200, {
       ok: true, cfg: c, last: metaGet('closeLast') || null, log: (metaGet('closeLog') || []).slice(-20),
@@ -2130,7 +2130,7 @@ async function handleApi(req, res, url) {
     });
   }
   if (p === '/api/close/cfg' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور فقط' });
     const b = await readBody(req);
     const cur = closeCfg();
     const cfg = { on: b.on == null ? cur.on : !!b.on, usb: b.usb == null ? cur.usb : !!b.usb, mail: b.mail == null ? cur.mail : !!b.mail };
@@ -2139,23 +2139,23 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true, cfg: closeCfg() });
   }
   if (p === '/api/close/now' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور فقط' });
     try { return send(res, 200, { ok: true, result: await closeSequence('manual') }); }
     catch (e) { return send(res, 200, { ok: false, error: e.message }); }
   }
   if (p === '/api/backup/pathcheck' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور فقط' });
     const b = await readBody(req);
     return send(res, 200, Object.assign({ ok: true }, await pathCheck(b.dir)));
   }
   if (p === '/api/backup/usb' && m === 'GET') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور فقط' });
     return send(res, 200, { ok: true, drives: usbDrives(), last: metaGet('usbLast') || null });
   }
 
   /* ---------- النسخ الاحتياطي: حالة / تشفير / تجربة / استرجاع ---------- */
   if (p === '/api/bk/status' && m === 'GET') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور فقط' });
     const c = lbCfg(), e = bkEncCfg(), m2 = mailCfg();
     return send(res, 200, {
       ok: true,
@@ -2167,7 +2167,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bk/enc' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'تشفير النسخ للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'تشفير النسخ للمطور فقط' });
     const b = await readBody(req);
     const cur = metaGet('bkEnc') || {};
     const on = b.on == null ? !!cur.on : !!b.on;
@@ -2181,7 +2181,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bk/test' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور فقط' });
     const b = await readBody(req);
     const what = String(b.what || 'all');
     const out = { ok: true, local: null, mail: null };
@@ -2208,11 +2208,11 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bk/restore' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمطور فقط' });
     const b = await readBody(req);
     const f = String(b.path || '').trim();
     if (!f) return send(res, 400, { ok: false, error: 'اكتب مسار ملف النسخة' });
-    if (!fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, 400, { ok: false, error: 'الملف مش موجود: ' + f });
+    if (!fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, 400, { ok: false, error: 'الملف غير موجود: ' + f });
     try {
       const r = bkRestoreBuf(fs.readFileSync(f), b.pass, a.u.u);
       return send(res, 200, Object.assign({ ok: true, file: f }, r));
@@ -2220,7 +2220,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bk/restore-upload' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمطور فقط' });
     let raw = null;
     try { raw = await readRaw(req, 200 * 1024 * 1024); } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
     let pass = '';
@@ -2232,12 +2232,12 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/mail' && m === 'GET') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الإيميل للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الإيميل للمطور فقط' });
     return send(res, 200, mailState());
   }
 
   if (p === '/api/mail' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الإيميل للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الإيميل للمطور فقط' });
     const b = await readBody(req);
     const cur = metaGet('mail') || {};
     const next = {
@@ -2264,23 +2264,23 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/mail/now' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الإيميل للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الإيميل للمطور فقط' });
     try { const r = await mailSendDaily(true); return send(res, 200, r); }
     catch (e) { return send(res, 400, { ok: false, error: e.message }); }
   }
 
   if (p === '/api/mail/test' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الإيميل للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الإيميل للمطور فقط' });
     try {
       const c = mailCfg();
       if (!c.user || !c.hasPass || !c.to) return send(res, 400, { ok: false, error: 'الإيميل أو الباسورد أو المستلم ناقص' });
-      const r = await mailer.sendMail(c, { to: c.to, subject: 'تجربة إيميل من سيرفر النحاس', text: 'لو الرسالة دي وصلت يبقى إعداد الإيميل شغال.', attachments: [] });
+      const r = await mailer.sendMail(c, { to: c.to, subject: 'تجربة إيميل من سيرفر النحاس', text: 'لو الرسالة هذه وصلت يبقى إعداد الإيميل يعمل.', attachments: [] });
       metaSet('mailTest', { at: nowISO(), ok: r.ok, err: r.err || '' });
       return send(res, 200, { ok: r.ok, error: r.err || '' });
     } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
   }
 
-  /* 0.36.182: اسم البرنامج والشعار — بيتحفظ على السيرفر وبيعيد كتابة اختصارات ويندوز */
+  /* 0.36.182: اسم البرنامج والشعار — يُحفظ على السيرفر وبيعيد كتابة اختصارات ويندوز */
   if (p === '/api/brand') {
     if (req.method !== 'POST') return send(res, 405, { ok: false });
     return readBody(req, 20000).then(b => {
@@ -2321,9 +2321,9 @@ async function handleApi(req, res, url) {
       return send(res, 200, { ok: true, appName: appName, shortcuts: made, platform: process.platform });
     }).catch(() => send(res, 400, { ok: false }));
   }
-  /* 0.36.302 (بند ١٧): قراءة سجل الأخطاء من غير ما حد يروح الجهاز — للمطور بس */
+  /* 0.36.302 (بند ١٧): قراءة سجل الأخطاء من غير ما حد يروح الجهاز — للمطور فقط */
   if (p === '/api/logs') {
-    if (!isDev(a.u) && !isAdmin(a.u)) return send(res, 403, { ok: false, error: 'سجل الأخطاء للمدير والمطور بس' });
+    if (!isDev(a.u) && !isAdmin(a.u)) return send(res, 403, { ok: false, error: 'سجل الأخطاء للمدير والمطور فقط' });
     let txt = '';
     try { txt = fs.readFileSync(LOGF, 'utf8'); } catch (e) { txt = ''; }
     const lines = txt.split('\n').filter(Boolean);
@@ -2335,7 +2335,7 @@ async function handleApi(req, res, url) {
   }
   if (p === '/api/diag') {
     const _who = (a && a.u && a.u.u) || 'local';
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التشخيص للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التشخيص للمطور فقط' });
     const counts = {};
     let total = 0;
     for (const r of st('SELECT coll, COUNT(*) c FROM rec GROUP BY coll').all()) { counts[r.coll] = r.c; total += r.c; }
@@ -2378,8 +2378,8 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true, locks: out });
   }
 
-  /* 0.36.203: مزامنة بالفروق — الجهاز بيطلب اللي اتغير بعد الرقم اللي عنده.
-     لو الرقم قديم أوي (أو مش معروف) بنرجّع full:1 وهو يعمل تحميل كامل. */
+  /* 0.36.203: مزامنة بالفروق — الجهاز بيطلب التي تغيّر بعد الرقم التي عنده.
+     لو الرقم قديم جدًا (أو غير معروف) بنرجّع full:1 وهو يعمل تحميل كامل. */
   if (p === '/api/state' && url.searchParams.get('since') != null) {
     try {
       const since = Math.max(0, +url.searchParams.get('since') || 0);
@@ -2391,7 +2391,7 @@ async function handleApi(req, res, url) {
       const mods = effMods(_cfg0), off = offColls(mods);
       const hideMoney = all ? false : !(pages.includes('hr') || pages.includes('payroll'));
       const okColl = c => !off.has(c) && (all || canColl(a.u, c));
-      /* 0.36.203: لو حصل استرجاع بعد آخر مرة الجهاز ده سحب، ياخد الحالة كاملة */
+      /* 0.36.203: لو حصل استرجاع بعد آخر مرة الجهاز هذا سحب، ياخد الحالة كاملة */
       try {
         const _rr = +(metaGet('restoreRev') || 0);
         if (_rr && since > 0 && since <= _rr) return send(res, 200, { ok: true, full: 1, rev: rev, version: getVer(), restored: 1 });
@@ -2423,7 +2423,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/state') {
-    /* 0.36.203: الحالة بتتبني نص من SQLite وتتضغط على طول — مفيش كائنات JS ولا نسخة خام في الذاكرة.
+    /* 0.36.203: الحالة بتتبني نص من SQLite وتتضغط على طول — لا يوجد كائنات JS ولا نسخة خام في الذاكرة.
        الكاش لكل مستخدم + طابور بناء واحد في المرة، فأول موجة فتح ما بتضاعفش الذاكرة. */
     try {
       const _gz = await getStateGz(a.u);
@@ -2439,17 +2439,17 @@ async function handleApi(req, res, url) {
     }
   }
   if (p === '/api/metrics') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
     const r = _mstat(); METRICS.clear();
     return send(res, 200, { ok: true, metrics: r, rssMB: Math.round(process.memoryUsage().rss / 1048576) });
   }
   if (p === '/api/state') return send(res, 200, { ok: true, version: getVer(), state: filterState(a.u, fullState()), lan: lanAddresses(), port: (server.address() || {}).port || PORT0,
-    /* 0.36.130: المجموعات اللي المستخدم ده يقدر يكتب فيها — العميل بيبعت الفروق عليها بس */
+    /* 0.36.130: المجموعات التي المستخدم هذا يقدر يكتب فيها — العميل بيبعت الفروق عليها فقط */
     writable: (a && isAdmin(a.u)) ? null : Object.keys(COLL_PAGES).filter(c => canColl(a.u, c)).concat(['audit']) });
 
   /* ---------- تحديث البرنامج (0.10.0) ---------- */
   if (p === '/api/update/check' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور فقط' });
     try {
       const info = await updater.check();
       metaSet('updCheck', { at: nowISO(), cur: APP_VER, latest: info.latest, newer: info.newer });
@@ -2457,12 +2457,12 @@ async function handleApi(req, res, url) {
       return send(res, 200, Object.assign({ ok: true }, info));
     } catch (e) {
       log('update check failed:', e.message);
-      return send(res, 200, { ok: false, error: 'مش عارف يتحقق من التحديث: ' + e.message });
+      return send(res, 200, { ok: false, error: 'لا أعرف يتحقق من التحديث: ' + e.message });
     }
   }
 
   if (p === '/api/update/info') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور فقط' });
     return send(res, 200, {
       ok: true, ver: APP_VER, check: metaGet('updCheck') || null, apply: metaGet('updApply') || null,
       rollback: metaGet('updRollback') || null, rollbackDone: metaGet('updRollbackDone') || null,
@@ -2473,21 +2473,21 @@ async function handleApi(req, res, url) {
 
   /* تحديث من ملف (زيب على فلاشة) — نفس مسار التحديث بالتحقق الكامل */
   if (p === '/api/update/file' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور فقط' });
     try {
       fs.mkdirSync(path.join(DATA, 'update'), { recursive: true });
       const dest = path.join(DATA, 'update', 'upload-' + Date.now() + '.zip');
       await new Promise((resolve, reject) => {
         const ws = fs.createWriteStream(dest);
         let n = 0;
-        req.on('data', c => { n += c.length; if (n > 120 * 1024 * 1024) { req.destroy(); reject(new Error('الملف كبير أوي')); } });
+        req.on('data', c => { n += c.length; if (n > 120 * 1024 * 1024) { req.destroy(); reject(new Error('الملف كبير جدًا')); } });
         req.on('error', reject);
         ws.on('error', reject);
         ws.on('finish', resolve);
         req.pipe(ws);
       });
       writeUpdateExpect();
-      /* 0.36.302 (بند ١٩): البصمة لازم تيجي مع الملف — من غيرها مفيش تثبيت */
+      /* 0.36.302 (بند ١٩): البصمة لازم تيجي مع الملف — من غيرها لا يوجد تثبيت */
       const _sha = String(req.headers['x-nh-sha256'] || '').trim();
       const r = await updater.apply({ port: (server.address() || {}).port || PORT0, who: a.u.u, file: dest, expectSha: _sha });
       try {
@@ -2511,7 +2511,7 @@ async function handleApi(req, res, url) {
     catch (e) { return send(res, 200, { ok: false, error: e.message }); }
   }
   if (p === '/api/service/install' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التشغيل التلقائي للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التشغيل التلقائي للمطور فقط' });
     try {
       const svc = service.install((server.address() || {}).port || PORT0);
       try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'serviceOn', 'auto start enabled'); } catch (_) {}
@@ -2519,7 +2519,7 @@ async function handleApi(req, res, url) {
     } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
   }
   if (p === '/api/service/remove' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التشغيل التلقائي للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التشغيل التلقائي للمطور فقط' });
     try {
       const svc = service.remove();
       try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'serviceOff', 'auto start disabled'); } catch (_) {}
@@ -2539,7 +2539,7 @@ async function handleApi(req, res, url) {
     } catch (e) { log('write expect failed', e.message); }
   }
   if (p === '/api/update/apply' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور فقط' });
     let r;
     writeUpdateExpect();
     try { r = await updater.apply({ port: (server.address() || {}).port || PORT0, who: a.u.u }); }
@@ -2554,9 +2554,9 @@ async function handleApi(req, res, url) {
     return;
   }
 
-  /* رجوع للنسخة السابقة (0.32.0) — بضغطة المدير بس */
+  /* رجوع للنسخة السابقة (0.32.0) — بضغطة المدير فقط */
   if (p === '/api/update/rollback' && m === 'POST') {
-    { const b = await readBody(req); if (!isDev(a.u) && !mmPassOk(b && b.p)) return send(res, 403, { ok: false, error: 'الرجوع لنسخة قديمة محتاج باسورد حساب المطور (mm)' }); }
+    { const b = await readBody(req); if (!isDev(a.u) && !mmPassOk(b && b.p)) return send(res, 403, { ok: false, error: 'الرجوع لنسخة قديمة بحاجة باسورد حساب المطور (mm)' }); }
     let r;
     try { r = await updater.rollback({ port: (server.address() || {}).port || PORT0, who: a.u.u }); }
     catch (e) { log('rollback failed:', e.message); return send(res, 200, { ok: false, error: e.message }); }
@@ -2582,7 +2582,7 @@ async function handleApi(req, res, url) {
 
 /* ---------- 0.36.171: حماية التزامن على السيرفر (مخزون + حجوزات) ----------
    المشكلة: جهازين بيقروا نفس الرصيد في نفس اللحظة ويصرفوا الاتنين، أو بيحجزوا نفس ميعاد الدكتور.
-   الحل: السيرفر نفسه يرفض العملية التانية قبل ما تتكتب — مش الشاشة. */
+   الحل: السيرفر نفسه يرفض العملية التانية قبل ما تتكتب — غير الشاشة. */
 const r2s = n => Math.round((+n || 0) * 100) / 100;
 function dbCollRows(coll) {
   try {
@@ -2631,7 +2631,7 @@ function apptGuard(b) {
     if (ex != null && +ex !== +a.id) {
       const dn = (dbCollRows('doctors').find(d => +d.id === +a.doctor) || {}).name || ('#' + a.doctor);
       out.push({ kind: 'appt', id: +a.id, doctor: +a.doctor, date: a.date, time: a.time,
-        msg: dn + ' عنده حجز في نفس الوقت (' + a.date + ' ' + String(a.time).slice(0, 5) + ') — الحجز ده مش هيتسجل.' });
+        msg: dn + ' عنده حجز في نفس الوقت (' + a.date + ' ' + String(a.time).slice(0, 5) + ') — الحجز هذا غير يُسجَّل.' });
     } else slot.set(k, +a.id);
   }
   return out;
@@ -2649,25 +2649,25 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     // منع تصادم الأرقام بين الأجهزة
     /* صلاحيات الكتابة: ممنوع تكتب في مجموعة ليست لديك صلاحية */
     if (!isAdmin(a.u)) {
-      /* 0.36.130: الحفظ ما بيضيعش كله عشان كوليكشن واحد مش من حق المستخدم.
-         الكوليكشنز المرفوضة بتتشال من الطلب، والباقي بيتحفظ، والرد بيرجّع قايمة «skipped»
-         عشان الشاشة تقول للمستخدم إيه اللي اتخطى. أي فعل حساس (خصم/حذف/سعر/تقفيل/رد/مخزون/مصروف)
-         لسه بيترفض بـ403 من فحص الفعل اللي تحت. */
+      /* 0.36.130: الحفظ ما بيضيعش كله لأن كوليكشن واحد غير من حق المستخدم.
+         الكوليكشنز المرفوضة بتتشال من الطلب، والباقي يُحفظ، والرد بيرجّع قايمة «skipped»
+         لأن الشاشة تقول للمستخدم إيه التي اتخطى. أي فعل حساس (خصم/حذف/سعر/تقفيل/رد/مخزون/مصروف)
+         بعد بيترفض بـ403 من فحص الفعل التي تحت. */
       const skipped = [], denied = [];
       const _allowAny = [];   /* 0.36.130: مجموعات مسموحة لأي مستخدم (فاضية حاليًا) */
       const _recExists = (coll, id) => { try { return !!st('SELECT 1 x FROM rec WHERE coll=? AND id=?').get(String(coll), +id); } catch (e) { return false; } };
-      /* مجموعة مش من حق المستخدم:
-         · لو كل اللي باعته سجلات موجودة عنده على السيرفر (بيانات داخلية زي الحسابات والبنوك) → بتتخطى بصمت والحفظ بيكمل.
+      /* مجموعة غير من حق المستخدم:
+         · لو كل التي باعته سجلات موجودة عنده على السيرفر (بيانات داخلية مثل الحسابات والبنوك) → بتتخطى بصمت والحفظ بيكمل.
          · لو بيحاول يعمل سجل جديد أو يمسح → 403 برسالة واضحة. */
       /* 0.36.138: مجموعات مرجعية (محافظات/إعدادات/عدّادات) بتتخطى بهدوء لأي مستخدم —
-         مش بيانات يكتبها الموظف، وكانت بتفشّل حفظ الإقفال والفاتورة عند غير المدير */
+         غير بيانات يكتبها الموظف، وكانت بتفشّل حفظ الإقفال والفاتورة عند غير المدير */
       const META_COLLS = ['govs', 'cfg', '_id', 'ids'];
       for (const coll in (b.ops || {})) {
         if (META_COLLS.includes(coll)) { skipped.push(coll); delete b.ops[coll]; if (b.newIds) delete b.newIds[coll]; continue; }
         if (_allowAny.includes(coll) || canColl(a.u, coll)) continue;
         const rows = b.ops[coll] || [];
         const allKnown = rows.length > 0 && rows.every(r => r && r.id != null && _recExists(coll, r.id));
-        /* 0.36.207: تعديل سجل موجود في مجموعة محتاجة فعل (زي تعديل مدفوع فاتورة) ما يتخطاش بصمت —
+        /* 0.36.207: تعديل سجل موجود في مجموعة بحاجة فعل (مثل تعديل مدفوع فاتورة) ما يتخطاش بصمت —
            يترفض 403 صريح بدل 200 مع «skipped» */
         if (allKnown && NEW_ACT[coll] && !hasAct(a.u, NEW_ACT[coll])) { denied.push(coll); delete b.ops[coll]; if (b.newIds) delete b.newIds[coll]; }
         else if (allKnown) { skipped.push(coll); delete b.ops[coll]; if (b.newIds) delete b.newIds[coll]; }
@@ -2683,11 +2683,11 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         for (const k in meta.cfg) { if (/no$/i.test(k) && typeof meta.cfg[k] === 'number') _picked[k] = meta.cfg[k]; else _other.push(k); }
         delete b.meta.cfg;
         if (Object.keys(_picked).length) b._cfgCounters = _picked;
-        /* أي إعداد حقيقي (مش عدّاد رقم) بيتخطى بصمت — شاشة الإعدادات أصلاً مش متاحة لغير المدير،
-           والعميل بيعمل تعديلات محلية على cfg (زي أنواع الغرف الافتراضية) مش المفروض تفشل الحفظ. */
+        /* أي إعداد حقيقي (غير عدّاد رقم) بيتخطى بصمت — شاشة الإعدادات أصلاً غير متاحة لغير المدير،
+           والعميل يعمل تعديلات محلية على cfg (مثل أنواع الغرف الافتراضية) غير المفروض تفشل الحفظ. */
         if (_other.length) skipped.push('cfg');
       }
-      /* 0.36.138: المحافظات مرجع للقراءة بس — كانت بتفشّل حفظ الإقفال/الفاتورة عند غير المدير */
+      /* 0.36.138: المحافظات مرجع للقراءة فقط — كانت بتفشّل حفظ الإقفال/الفاتورة عند غير المدير */
       if (meta.govs && !pages.includes('settings')) { delete b.meta.govs; skipped.push('govs'); }
       if (denied.length) {
         const uniq = Array.from(new Set(denied));
@@ -2750,7 +2750,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     } catch (e) { log('snapshot failed', e.message); }
     /* 0.36.83: حماية تعارض على مستوى السجل — كل سجل له rev، والحفظ الأقدم بيترفض */
     /* 0.36.143: ترقيم المستندات على السيرفر — الرقم بيتحجز جوه الحفظ نفسه:
-       مفيش تكرار (عداد ذري) ومفيش فجوات (لو الحفظ فشل بعد كده الرقم مش بيتحفظ معاه حاجة) */
+       لا يوجد تكرار (عداد ذري) ولا يوجد فجوات (لو الحفظ فشل بعد كذلك الرقم غير يُحفظ معاه شيء) */
     let _assigned = [];
     if (Array.isArray(b.wantNos) && b.wantNos.length) {
       const upNo = st('INSERT INTO docno(code,year,last) VALUES(?,?,1) ON CONFLICT(code,year) DO UPDATE SET last=last+1 RETURNING last');
@@ -2785,10 +2785,10 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         let o; try { o = JSON.parse(x.json); } catch (_) { continue; }
         if (o.uuid && String(o.uuid) === String(r.uuid)) {
           try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyEiDup', JSON.stringify({ uuid: r.uuid, id: +x.id })); } catch (_) { }
-          return send(res, 409, { ok: false, error: 'UUID مكرر — الرقم ده مسجل لفاتورة تانية', guard: 'eiDup', uuid: o.uuid });
+          return send(res, 409, { ok: false, error: 'UUID مكرر — الرقم هذا مسجل لفاتورة تانية', guard: 'eiDup', uuid: o.uuid });
         }
         if (o.uuid && +o.inv === +r.inv) {
-          return send(res, 409, { ok: false, error: 'الفاتورة ليها UUID بالفعل — ' + o.uuid, guard: 'eiDup', uuid: o.uuid, serial: o.serial || '' });
+          return send(res, 409, { ok: false, error: 'الفاتورة لها UUID بالفعل — ' + o.uuid, guard: 'eiDup', uuid: o.uuid, serial: o.serial || '' });
         }
       }
     }
@@ -2822,12 +2822,12 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       let prev = null; try { prev = JSON.parse(ex.json); } catch (_) {}
       const prevRev = +(prev && prev.rev || 0);
       const myRev = +(r.rev || 0);
-      /* 0.36.196: القرار من الحقول اللي المستخدم عدّلها بس — مش من الـrev.
-         كل حقل بييجي مع قيمته الأصلية اللي المستخدم شافها وقت ما بدأ يعدّل:
-         - السيرفر زي الأصل → اكتب
-         - السيرفر زي اللي الجهاز عايزه → مفيش حاجة
-         - السيرفر بقى حاجة تانية → تعارض على الحقل ده بس
-         الحقول اللي المستخدم ما لمسهاش مبتتكتبش خالص، ففورم قديم مستحيل يمحو تعديل جهاز تاني. */
+      /* 0.36.196: القرار من الحقول التي المستخدم عدّلها فقط — غير من الـrev.
+         كل حقل بييجي مع قيمته الأصلية التي المستخدم شافها وقت ما بدأ يعدّل:
+         - السيرفر مثل الأصل → اكتب
+         - السيرفر مثل التي الجهاز عايزه → لا يوجد شيء
+         - السيرفر بقى شيء تانية → تعارض على الحقل هذا فقط
+         الحقول التي المستخدم ما لمسهاش مبتتكتبش خالص، ففورم قديم مستحيل يمحو تعديل جهاز تاني. */
       const _bk = String(coll) + '|' + (+r.id);
       const base = (b.bases && b.bases[_bk] && typeof b.bases[_bk] === 'object') ? b.bases[_bk] : ((r._base && typeof r._base === 'object') ? r._base : null);
       const pset = (b.patches && b.patches[_bk]) ? b.patches[_bk] : null;
@@ -2865,7 +2865,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       if (base && prevRev > 0) {
         const theirF = _diff(prev, base), mineF = _diff(r, base);
         if (!theirF.length) {
-          /* السيرفر ما اتغيرش عن الأساس — مفيش تعارض، بس نضمن إن الـrev طالع */
+          /* السيرفر ما تغيّرش عن الأساس — لا يوجد تعارض، فقط نضمن إن الـrev طالع */
           if (myRev <= prevRev) r.rev = prevRev + 1;
         } else {
           const overlap = mineF.filter(k => theirF.indexOf(k) >= 0);
@@ -2956,14 +2956,14 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         return send(res, 409, { ok: false, error: e.message, guard: 'closing', closing: e.dupClose, version: getVer() });
       }
       log('save error:', e.message);
-      return send(res, 500, { ok: false, error: 'مش عارف أحفظ: ' + e.message });
+      return send(res, 500, { ok: false, error: 'لا أعرف أحفظ: ' + e.message });
     }
     return send(res, 200, out);
   }
 
   /* 0.36.197: توليد UUID للفاتورة الإلكترونية قرار السيرفر — جهازين مستحيل يولّدوا رقمين لنفس الفاتورة */
   if (p === '/api/ei/issue' && m === 'POST') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'الفاتورة الإلكترونية للمدير والمطور بس' });
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'الفاتورة الإلكترونية للمدير والمطور فقط' });
     const b = await readBody(req);
     const inv = +b.inv || 0;
     if (!inv) return send(res, 400, { ok: false, error: 'رقم الفاتورة ناقص' });
@@ -2975,7 +2975,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     try {
       tx(() => {
         const dup = st("SELECT id,json FROM rec WHERE coll='eiDocs'").all().map(x => { let o = {}; try { o = JSON.parse(x.json); } catch (_) { } return o; }).find(o => +o.inv === inv && o.uuid);
-        if (dup) { const e = new Error('الفاتورة ليها UUID بالفعل'); e.eiDup = dup; throw e; }
+        if (dup) { const e = new Error('الفاتورة لها UUID بالفعل'); e.eiDup = dup; throw e; }
         st('INSERT INTO rec(coll,id,json) VALUES(?,?,?)').run('eiDocs', rec.id, JSON.stringify(rec));
         bumpVer();
         st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'eiIssue', JSON.stringify({ inv: inv, uuid: rec.uuid, serial: serial }));
@@ -2994,10 +2994,10 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     return send(res, 200, { ok });
   }
 
-  /* 0.36.112: جدول النسخ الاحتياطي — قراءة/حفظ (للمطور بس) + حالة كاملة */
-  /* 0.36.203: حجم فولدر النسخ والمساحة الفاضية — للمدير، عشان يعرف قبل ما القرص يتملى */
+  /* 0.36.112: جدول النسخ الاحتياطي — قراءة/حفظ (للمطور فقط) + حالة كاملة */
+  /* 0.36.203: حجم فولدر النسخ والمساحة الفاضية — للمدير، لأن يعرف قبل ما القرص يتملى */
   if (p === '/api/bk/size') {
-    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'ده للمدير بس' });
+    if (!isAdmin(a.u)) return send(res, 403, { ok: false, error: 'هذا للمدير فقط' });
     let files = 0, bytes = 0;
     try { for (const f of fs.readdirSync(BKD)) { try { const stt = fs.statSync(path.join(BKD, f)); if (stt.isFile()) { files++; bytes += stt.size; } } catch (e) { } } } catch (e) { }
     let disk = null;
@@ -3005,7 +3005,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     return send(res, 200, { ok: true, files: files, bytes: bytes, dir: BKD, disk: disk });
   }
   if (p === '/api/bk/sched' && (m === 'GET' || m === 'POST')) {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
     if (m === 'POST') {
       const b = await readBody(req);
       const c = bkSchedCfg();
@@ -3022,7 +3022,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       mail: metaGet('mailLast') || null, dir: bkDirStatus(), at: nowISO() });
   }
   if (p === '/api/bk/run' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
     const b = await readBody(req);
     const what = String(b.what || 'hourly');
     try {
@@ -3032,13 +3032,13 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
   }
 
-  /* 0.36.107: مفتاح تشفير النسخ الاحتياطية ومفتاح الاسترجاع — للمطور بس */
+  /* 0.36.107: مفتاح تشفير النسخ الاحتياطية ومفتاح الاسترجاع — للمطور فقط */
   if (p === '/api/bk/key' && m === 'GET') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
     return send(res, 200, Object.assign({ ok: true }, bkkey.status()));
   }
   if (p === '/api/bk/key/show' && m === 'POST') {
-    { const b = await readBody(req); if (!isDev(a.u) && !mmPassOk(b && b.p)) return send(res, 403, { ok: false, error: 'العملية دي محتاجة باسورد حساب المطور (mm)' }); }
+    { const b = await readBody(req); if (!isDev(a.u) && !mmPassOk(b && b.p)) return send(res, 403, { ok: false, error: 'العملية هذه بحاجة باسورد حساب المطور (mm)' }); }
     const r = bkkey.showOnce();
     if (!r.ok) return send(res, 400, { ok: false, error: r.error });
     try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'bkKeyShow', 'عرض مفتاح الاسترجاع مرة واحدة'); } catch (_) { }
@@ -3046,16 +3046,16 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
   }
   if (p === '/api/bk/key/regen' && m === 'POST') {
     const b = await readBody(req);
-    if (!isDev(a.u) && !mmPassOk(b && b.p)) return send(res, 403, { ok: false, error: 'العملية دي محتاجة باسورد حساب المطور (mm)' });
+    if (!isDev(a.u) && !mmPassOk(b && b.p)) return send(res, 403, { ok: false, error: 'العملية هذه بحاجة باسورد حساب المطور (mm)' });
     if (String((b && b.confirm) || '').trim() !== 'جديد') return send(res, 400, { ok: false, error: 'لازم تكتب كلمة: جديد' });
     const r = bkkey.regen();
     try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'bkKeyRegen', 'توليد مفتاح استرجاع جديد (النسخ القديمة تفضل تتفتح)'); } catch (_) { }
     return send(res, 200, { ok: true, key: r.key });
   }
 
-  /* 0.36.105: المطور بيغيّر كلمة سره بنفسه — لازم كلمة السر الحالية، وكل الجلسات بتتقفل بعد التغيير */
+  /* 0.36.105: المطور بيغيّر كلمة سره بنفسه — لازم كلمة السر الحالية، وكل الجلسات تُغلق بعد التغيير */
   if (p === '/api/dev/password' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
     const b = await readBody(req);
     const oldP = String(b.old || ''), newP = String(b.new || '');
     const row = st('SELECT json FROM users WHERE u=?').get(a.u.u);
@@ -3073,7 +3073,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     return send(res, 200, { ok: true, relogin: true });
   }
 
-  /* 0.36.203: الدخول التجريبي — المطور بس، بينشئ جلسة للمستخدم المستهدَف بنفس صلاحياته بالحرف */
+  /* 0.36.203: الدخول التجريبي — المطور فقط، بينشئ جلسة للمستخدم المستهدَف بنفس صلاحياته بالحرف */
   if (p === '/api/dev/imp' && m === 'POST') {
     const b = await readBody(req);
     const _impRow = (tok) => { try { return st('SELECT * FROM sess_imp WHERE tok=? AND ended IS NULL').get(String(tok || '')) || null; } catch (e) { return null; } };
@@ -3089,10 +3089,10 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), du.u, 'impEnd', JSON.stringify({ target: me })); } catch (e) {}
       return send(res, 200, { ok: true });
     }
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'ده للمطور بس' });
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
     const t = String(b.u || '').trim();
     const row = st('SELECT json FROM users WHERE u=?').get(t);
-    if (!row) return send(res, 404, { ok: false, error: 'مفيش مستخدم بالاسم ده' });
+    if (!row) return send(res, 404, { ok: false, error: 'لا يوجد مستخدم بالاسم هذا' });
     const tu = JSON.parse(row.json);
     const tok = crypto.randomBytes(32).toString('hex');
     st('INSERT INTO sessions(tok,u,at,exp) VALUES(?,?,?,?)').run(tok, tu.u, nowISO(), Date.now() + SESSION_DAYS * 864e5);
@@ -3104,7 +3104,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
 
   if (p === '/api/users') {
     if (m === 'GET') {
-      /* 0.36.123: قايمة المستخدمين للمدير بس — أي حد تاني يشوف حسابه هو بس */
+      /* 0.36.123: قايمة المستخدمين للمدير فقط — أي حد تاني يشوف حسابه هو فقط */
       if (isAdmin(a.u)) return send(res, 200, { ok: true, users: visUsers(a.u) });
       const me = visUsers(a.u).filter(x => String(x.u).toLowerCase() === String(a.u.u).toLowerCase());
       return send(res, 200, { ok: true, users: me, self: true });
@@ -3115,11 +3115,11 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       const b = await readBody(req);
       const incoming = Array.isArray(b.users) ? b.users : [];
       const firstRun = usersCount() === 0;
-      if (!firstRun && a.u.role !== 'admin' && !isDev(a.u)) return send(res, 403, { ok: false, error: 'المستخدمين للمدير بس' });
-      /* 0.36.93: حساب المطور مش بيتعمل ولا بيتشال من أي حد غير المطور */
+      if (!firstRun && a.u.role !== 'admin' && !isDev(a.u)) return send(res, 403, { ok: false, error: 'المستخدمين للمدير فقط' });
+      /* 0.36.93: حساب المطور غير يُنفَّذ ولا بيتشال من أي حد غير المطور */
       const _devCaller = isDev(a.u);
       /* 0.36.100: ممنوع يمسح آخر حساب مطور بالغلط من شاشة المستخدمين */
-      if (_devCaller && devUsersCount() > 0 && !incoming.some(x => x && x.role === 'dev')) return send(res, 400, { ok: false, error: 'ليست لديك صلاحية تمسح حساب المطور من شاشة المستخدمين — الحساب ده أساسي' });
+      if (_devCaller && devUsersCount() > 0 && !incoming.some(x => x && x.role === 'dev')) return send(res, 400, { ok: false, error: 'ليست لديك صلاحية تمسح حساب المطور من شاشة المستخدمين — الحساب هذا أساسي' });
       if (!_devCaller && incoming.some(x => x && x.role === 'dev')) return send(res, 403, { ok: false, error: 'ليست لديك صلاحية تعمل حساب مطور' });
       /* 0.36.105: حساب المطور مايتعدلش من أي دور تاني — لا كلمة سر ولا دور ولا تعطيل */
       if (!_devCaller) {
@@ -3127,7 +3127,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         if (incoming.some(x => x && _devNames.has(String(x.u || '').toLowerCase()))) return send(res, 403, { ok: false, error: 'حساب المطور ليست لديك صلاحية تعدله' });
         /* 0.36.105: وممنوع يعمل حساب باسم المطور */
         _devNames.add('gama');
-        if (incoming.some(x => x && _devNames.has(String(x.u || '').toLowerCase()))) return send(res, 403, { ok: false, error: 'اسم المستخدم ده محجوز للمطور' });
+        if (incoming.some(x => x && _devNames.has(String(x.u || '').toLowerCase()))) return send(res, 403, { ok: false, error: 'اسم المستخدم هذا محجوز للمطور' });
       }
       if (firstRun && !(incoming.length === 1 && incoming[0].role === 'admin')) return send(res, 400, { ok: false, error: 'أول حساب لازم يكون المدير' });
       try {
@@ -3156,33 +3156,33 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
   }
 
   if (p === '/api/backup' && m === 'GET') {
-    /* 0.36.124: النسخة الاحتياطية للمدير والمطور بس — أي دور تاني 403 + سطر في سجل التدقيق.
-       الملف متشفر دايمًا، والمطور بس بياخد نسخة كاملة بالحسابات. */
+    /* 0.36.124: النسخة الاحتياطية للمدير والمطور فقط — أي دور تاني 403 + سطر في سجل التدقيق.
+       الملف متشفر دايمًا، والمطور فقط يأخذ نسخة كاملة بالحسابات. */
     if (!(a && isAdmin(a.u))) {
       try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), (a && a.u && a.u.u) || 'anon', 'denyBackup', 'محاولة تنزيل نسخة احتياطية'); } catch (_) {}
       log('deny backup', (a && a.u && a.u.u) || 'anon');
-      return send(res, 403, { ok: false, error: 'النسخة الاحتياطية للمدير بس — كلم مدير المستشفى' });
+      return send(res, 403, { ok: false, error: 'النسخة الاحتياطية للمدير فقط — كلم مدير المستشفى' });
     }
     const _full = isDev(a.u);
     const payload = { app: 'el-nahas-hmis', ver: APP_VER, at: nowISO(), data: fullState(),
       users: { ver: 1, users: _full ? listUsers(true).filter(u => u.role !== 'dev') : visUsers(a.u) } };
     let buf;
     try { buf = bkkey.seal(Buffer.from(JSON.stringify(payload), 'utf8')); }
-    catch (e) { return send(res, 500, { ok: false, error: 'مش عارف أشفر النسخة: ' + e.message }); }
+    catch (e) { return send(res, 500, { ok: false, error: 'لا أعرف أشفر النسخة: ' + e.message }); }
     const _nm = 'nahhas-backup-' + ymd() + '-' + String(Date.now()).slice(-5) + '.nhbak';
     res.writeHead(200, {
       'Content-Type': 'application/octet-stream', 'Content-Length': buf.length, 'Cache-Control': 'no-store',
       'Content-Disposition': 'attachment; filename="' + _nm + '"'
     });
     res.end(buf);
-    /* 0.36.207: تنزيل النسخة بيتسجل في التدقيق (كان بيتسجل الرفض بس) */
+    /* 0.36.207: تنزيل النسخة بيتسجل في التدقيق (كان بيتسجل الرفض فقط) */
     try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'backup', 'تنزيل نسخة احتياطية مشفرة — ' + _nm + ' — ' + buf.length + ' بايت'); } catch (_) {}
     return;
   }
 
   if (p === '/api/restore' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمطور بس' });
-    /* 0.36.107: ملف النسخة بيوصل خام (مشفر) — بنفكه بمفاتيح السيرفر، ولو مش عرفنا بنطلب مفتاح الاسترجاع */
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمطور فقط' });
+    /* 0.36.107: ملف النسخة بيوصل خام (مشفر) — بنفكه بمفاتيح السيرفر، ولو غير عرفنا بنطلب مفتاح الاسترجاع */
     const _ct = String(req.headers['content-type'] || '');
     if (/octet-stream|zip|binary/i.test(_ct)) {
       const _buf = await readRaw(req, 96 * 1024 * 1024);
@@ -3200,20 +3200,20 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     const b = await readBody(req, 96 * 1024 * 1024);
     const p2 = b.payload || b;
     try { const r = doRestore(p2, a.u.u, 'file'); try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (_) { } return send(res, 200, { ok: true, version: r.version }); }
-    catch (e) { return send(res, /مش نسخة/.test(String(e.message)) ? 400 : 500, { ok: false, error: e.message }); }
+    catch (e) { return send(res, /غير نسخة/.test(String(e.message)) ? 400 : 500, { ok: false, error: e.message }); }
   }
 
   if (p === '/api/backup-done' && m === 'POST') { metaSet('backupAt', Date.now()); return send(res, 200, { ok: true }); }
 
-  /* 0.36.302 (بند ١٨): تقرير الحالة اليومي — تشغيلات النهاردة، وقوع، آخر نسخة، عدد الأجهزة اللي اتصلت */
+  /* 0.36.302 (بند ١٨): تقرير الحالة اليومي — تشغيلات اليوم، وقوع، آخر نسخة، عدد الأجهزة التي اتصلت */
   if (p === '/api/report/daily') {
-    if (!isAdmin(a.u) && !isDev(a.u)) return send(res, 403, { ok: false, error: 'تقرير الحالة للمدير والمطور بس' });
+    if (!isAdmin(a.u) && !isDev(a.u)) return send(res, 403, { ok: false, error: 'تقرير الحالة للمدير والمطور فقط' });
     const day = ymd();
     let boots = [], devs = [], lastBk = null;
     try { boots = st('SELECT boot,at,ver,clean_at,reason FROM boots ORDER BY id DESC LIMIT 40').all().filter(b => String(b.at || '').slice(0, 10) === day); } catch (e) { }
     try { devs = st("SELECT fp,name,last_at FROM dev_reg WHERE substr(last_at,1,10)=? ORDER BY last_at DESC").all(day); } catch (e) { }
     try { lastBk = metaGet('lbLast') || null; } catch (e) { }
-    /* القفلة النظيفة تغلب: القفلة اللي اتسجلت بعد ما السيرفر قام تاني مش «وقوع» */
+    /* القفلة النظيفة تغلب: القفلة التي اتسجلت بعد ما السيرفر قام تاني غير «وقوع» */
     const crashes = boots.filter(b => b.reason === 'crash' && !b.clean_at).length;
     return send(res, 200, {
       ok: true, day: day, now: nowISO(), ver: APP_VER, upSec: Math.round(process.uptime()),
@@ -3241,13 +3241,13 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     if (await cloud.handle(p, m, a, req, res, send, readBody)) return;
   }
 
-  return send(res, 404, { ok: false, error: 'مش موجود' });
+  return send(res, 404, { ok: false, error: 'غير موجود' });
 }
 
 /* ---------- الرجوع من نسخة (محلي أو من السحابة) ---------- */
 function doRestore(p2, who, note) {
   const d = p2 && p2.data;
-  if (!d || !Array.isArray(d.patients)) throw new Error('الملف ده مش نسخة من البرنامج');
+  if (!d || !Array.isArray(d.patients)) throw new Error('الملف هذا غير نسخة من البرنامج');
   tx(() => {
     st('DELETE FROM rec').run();
     st('DELETE FROM meta WHERE k IN (?,?,?)').run('cfg', 'govs', '_id');
@@ -3282,7 +3282,7 @@ const cloud = makeCloud({
   log, audit: (u, k, dt) => st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u, k, dt)
 });
 
-/* 0.36.93: إنشاء/تغيير حساب المطور من سطر الأوامر — محمد بس اللي قاعد على الجهاز
+/* 0.36.93: إنشاء/تغيير حساب المطور من سطر الأوامر — محمد فقط التي قاعد على الجهاز
    الاستخدام:  دوس دبل كليك على create-dev-account.cmd  (أسهل طريقة)
    أو:  node server.js --dev-pass "كلمة السر" [--dev-user gama]
    أو متغيرات بيئة: NH_DEV_PASS / NH_DEV_USER  */
@@ -3312,15 +3312,15 @@ function devBoot() {
   });
   st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run(un, JSON.stringify(rec));
   st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), un, 'devBoot', 'dev account set');
-  log('✔ حساب المطور «' + un + '» اتظبط. شغّل السيرفر تاني من غير الأمر ده.');
+  log('✔ حساب المطور «' + un + '» ضُبط. شغّل السيرفر تاني من غير الأمر هذا.');
   return true;
 }
 
 
 /* 0.36.212: حسابان تلقائيان أول تشغيل — مدير المستشفى m/m وحساب المطور mm/mm.
-   مفيش أي خطوة يدوية، وبيتعملوا مرة واحدة بس (meta.autoAccounts). */
+   لا يوجد أي خطوة يدوية، وبيتعملوا مرة واحدة فقط (meta.autoAccounts). */
 /* 0.36.216: data\accounts.txt بيتكتب في كل تشغيل — الحسابات التلقائية + حسابات الأدوار التجريبية
-   (اللي بتتزرع مع بيانات الديمو) عشان محمد يعرف يدخل بأي دور. */
+   (التي بتتزرع مع بيانات الديمو) لأن محمد يعرف يدخل بأي دور. */
 const DEMO_ROLE_USERS = ['rec1', 'rec2', 'acc', 'accmgr', 'nmgr', 'nurse', 'doc', 'pharm', 'purch', 'hr'];
 function writeAccountsFile() {
   try {
@@ -3338,7 +3338,7 @@ function writeAccountsFile() {
       demo.forEach(k => L.push(k + ' / ' + k + ' = ' + (by[k].name || k) + '  [' + (by[k].role || 'user') + ']'));
     }
     L.push('');
-    L.push('Change both passwords before real use — ده سيرفر فيه بيانات مرضى.');
+    L.push('Change both passwords before real use — هذا سيرفر فيه بيانات مرضى.');
     fs.writeFileSync(path.join(DATA, 'accounts.txt'), L.join('\n') + '\n', 'utf8');
   } catch (e) { log('accounts.txt: ' + e.message); }
 }
@@ -3346,7 +3346,7 @@ function writeAccountsFile() {
 function autoAccounts() {
   try {
     /* 0.36.216: مبقاش بيخرج لو الفلاج موجود — بيكمّل أي حساب ناقص.
-       ده اللي كان بيخلي mm مش موجود على قاعدة اتظبط عليها الفلاج قبل ما الحسابين يتعملوا. */
+       هذا التي كان بيخلي mm غير موجود على قاعدة ضُبط عليها الفلاج قبل ما الحسابين يتعملوا. */
     const _done = !!metaGet('autoAccounts');
     const mk = (un, pw, name, role) => {
       if (st('SELECT 1 x FROM users WHERE u=?').get(un)) return;
@@ -3414,7 +3414,7 @@ function adminResetBoot() {
       created: (old && old.created) || nowISO(), resetAt: nowISO()
     });
     st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run(un, JSON.stringify(rec));
-    /* 0.36.216: الدخول السريع بيظبط حساب المطور mm/mm كمان (ولو موجود بيعيد ضبط باسورده) */
+    /* 0.36.216: الدخول السريع بيظبط حساب المطور mm/mm أيضًا (ولو موجود يعيد ضبط باسورده) */
     try {
       const ex2 = st('SELECT json FROM users WHERE u=?').get('mm');
       const s2 = crypto.randomBytes(16).toString('hex');
@@ -3423,10 +3423,10 @@ function adminResetBoot() {
         perm: { pages: ['devset'], acts: [] }, created: (ex2 ? JSON.parse(ex2.json).created : nowISO()), resetAt: nowISO()
       });
       st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run('mm', JSON.stringify(r2));
-      console.log('   ✔ حساب المطور mm / mm اتظبط كمان');
+      console.log('   ✔ حساب المطور mm / mm ضُبط أيضًا');
     } catch (_) {}
     try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), un, 'adminReset', 'إعادة ضبط حساب المدير'); } catch (_) {}
-    console.log('   ✔ اتحفظ الحساب في قاعدة البيانات: ' + path.join(DATA, 'nahhas.db'));
+    console.log('   ✔ حُفظ الحساب في قاعدة البيانات: ' + path.join(DATA, 'nahhas.db'));
     console.log('   المستخدمين قبل: ' + before + ' — بعد: ' + st('SELECT COUNT(*) n FROM users').get().n);
     console.log('  ----------------------------------------------------------------');
     console.log('   اسم المستخدم:  ' + un);
@@ -3442,10 +3442,10 @@ function adminResetBoot() {
     return true;
   } catch (e) {
     const m = String((e && e.message) || e);
-    console.log('   ✖ مقدرتش أعدّل قاعدة البيانات: ' + m);
+    console.log('   ✖ لم أستطع أعدّل قاعدة البيانات: ' + m);
     if (/lock|busy|SQLITE_BUSY/i.test(m)) {
-      console.log('   السبب: السيرفر شغال وواخد قاعدة البيانات.');
-      console.log('   الحل: شغّل stop.bat الأول، وبعدين شغّل reset-admin.bat تاني.');
+      console.log('   السبب: السيرفر يعمل وواخد قاعدة البيانات.');
+      console.log('   الحل: شغّل stop.bat الأول، ثم شغّل reset-admin.bat تاني.');
     } else {
       console.log('   اتأكد إن مجلد البرنامج كامل وإن فيه مجلد data.');
     }
@@ -3529,7 +3529,7 @@ server.on('listening', () => {
         (urls.length ? urls.join('\n') : '(no network address found)') + '\n\n' +
         'On this PC: http://localhost:' + port + '\n', 'utf8');
     } catch (_) {}
-    /* 0.36.188: البورت الفعلي بيتكتب في ملفات — عشان المثبّت والعميل مايفترضوش 8080 */
+    /* 0.36.188: البورت الفعلي بيتكتب في ملفات — لأن المثبّت والعميل مايفترضوش 8080 */
     try {
       const _u = 'http://localhost:' + port + '/';
       fs.writeFileSync(path.join(DATA, 'server-url.json'),
@@ -3540,7 +3540,7 @@ server.on('listening', () => {
     } catch (_) {}
     try {
       fs.writeFileSync(path.join(DATA, 'العنوان.txt'),
-        'افتح من أي جهاز في نفس الشبكة:\n' + (urls.length ? urls.join('\n') : '(مفيش عنوان شبكة)') +
+        'افتح من أي جهاز في نفس الشبكة:\n' + (urls.length ? urls.join('\n') : '(لا يوجد عنوان شبكة)') +
         '\n\nعلى نفس الجهاز: http://localhost:' + port + '\n', 'utf8');
     } catch (_) {}
     if (OPEN_BROWSER && process.platform === 'win32') {
@@ -3552,9 +3552,9 @@ server.on('listening', () => {
     t.unref();
 });
 
-/* 0.36.188: البورت اللي عليه نسخة من نفس البرنامج — نستخدمه بدل ما نشغّل نسخة تانية على بورت تاني */
+/* 0.36.188: البورت التي عليه نسخة من نفس البرنامج — نستخدمه بدل ما نشغّل نسخة تانية على بورت تاني */
 function sameProductOn(port, cb) {
-  /* 0.36.188: الرد مرة واحدة بس — timeout و error ممكن يضربوا الاتنين فيتادى start() مرتين (ERR_SERVER_ALREADY_LISTEN) */
+  /* 0.36.188: الرد مرة واحدة فقط — timeout و error ممكن يضربوا الاتنين فيتادى start() مرتين (ERR_SERVER_ALREADY_LISTEN) */
   let done = false;
   const once = v => { if (done) return; done = true; try { cb(v); } catch (e) { } };
   try {
@@ -3573,7 +3573,7 @@ function start(port, tries) {
     if (e.code === 'EADDRINUSE' && tries < 10) {
       return sameProductOn(port, mine => {
         if (mine) {
-          log('برنامج المستشفى شغال بالفعل على البورت', port, '— هستخدمه ومش هشغّل نسخة تانية');
+          log('برنامج المستشفى يعمل بالفعل على البورت', port, '— هستخدمه وغير هشغّل نسخة تانية');
           try {
             const u = 'http://localhost:' + port + '/';
             fs.writeFileSync(path.join(DATA, 'server-url.json'), JSON.stringify({ port: port, url: u, reuse: true, at: nowISO() }, null, 2), 'utf8');
@@ -3581,14 +3581,14 @@ function start(port, tries) {
             const _cd2 = path.join(ROOT, 'client');
             try { if (fs.existsSync(_cd2)) fs.writeFileSync(path.join(_cd2, 'server-url.txt'), u, 'utf8'); } catch (_) {}
           } catch (_) {}
-          console.log('\n  البرنامج شغال بالفعل: http://localhost:' + port + '/\n');
+          console.log('\n  البرنامج يعمل بالفعل: http://localhost:' + port + '/\n');
           process.exit(0);
         }
-        /* 0.36.188q: مفيش زحلقة لبورت تاني. البورت واحد وثابت — إما نسختنا شغالة عليه،
+        /* 0.36.188q: لا يوجد زحلقة لبورت تاني. البورت واحد وثابت — إما نسختنا سارية عليه،
            أو فيه برنامج تاني واخده وده لازم يبان للمستخدم بدل ما يتوه. */
-        const msg = 'البورت ' + port + ' مشغول ببرنامج تاني (مش برنامج المستشفى) — مش هشتغل على بورت غيره.';
+        const msg = 'البورت ' + port + ' مشغول ببرنامج تاني (غير برنامج المستشفى) — غير هشتغل على بورت غيره.';
         log('!! ' + msg);
-        log('   اقفل البرنامج اللي واخد ' + port + ' وشغّل السيرفر تاني، أو غيّر بورت البرنامج التاني.');
+        log('   اقفل البرنامج التي آخذ ' + port + ' وشغّل السيرفر تاني، أو غيّر بورت البرنامج التاني.');
         try { fs.writeFileSync(path.join(DATA, 'last-error.txt'), nowISO() + ' ' + msg + '\n', 'utf8'); } catch (_) { }
         console.log('\n  ' + msg + '\n');
         process.exit(3);
@@ -3604,24 +3604,24 @@ function start(port, tries) {
   if (_ar) { try { process.exit(_ar === 'fail' ? 2 : 0); } catch (e) {} return; }
   if (devBoot()) { try { process.exit(0); } catch (e) {} }
   const _go = () => server.listen(port, '0.0.0.0');
-  /* 0.36.210: حارس النسخة الواحدة — لو فيه نسخة تانية شغالة على الجهاز بنقف ونقول مكانها */
+  /* 0.36.210: حارس النسخة الواحدة — لو فيه نسخة تانية سارية على الجهاز بنقف ونقول مكانها */
   if (process.env.NH_MULTI === '1' || process.argv.indexOf('--multi') > 0) return _go();
   try {
     require('./instance.js').scanOthers(port).then(list => {
       if (!list.length) return _go();
       const x = list[0];
-      const msg = 'فيه نسخة تانية شغالة من البرنامج على البورت ' + x.port + (x.path ? (' من المسار: ' + x.path) : '') +
-        ' — اقفلها الأول (شغّل stop.bat من مجلدها) وبعدين شغّل النسخة دي.';
+      const msg = 'فيه نسخة تانية سارية من البرنامج على البورت ' + x.port + (x.path ? (' من المسار: ' + x.path) : '') +
+        ' — اقفلها الأول (شغّل stop.bat من مجلدها) ثم شغّل النسخة هذه.';
       log('!! ' + msg);
       try { fs.writeFileSync(path.join(DATA, 'last-error.txt'), nowISO() + ' ' + msg + '\n', 'utf8'); } catch (_) {}
       console.log('\n  ' + msg + '\n');
-      console.log('  لو محتاج تشغّل النسختين مع بعض: start.bat --multi\n');
+      console.log('  لو بحاجة تشغّل النسختين مع بعض: start.bat --multi\n');
       process.exit(4);
     }).catch(() => _go());
   } catch (e) { _go(); }
 }
 /* 0.36.87: حماية من فتح قاعدة فاضية بالغلط (تحديث، فولدر جديد، تشغيل من مسار مختلف)
-   لو القاعدة الحالية فاضية وفيه قاعدة تانية فيها بيانات جانبنا — بنحذّر بصوت عالي ونسجّل المكان. */
+   لو القاعدة الحالية فاضية ويوجد فيه قاعدة تانية فيها بيانات جانبنا — بنحذّر بصوت عالي ونسجّل المكان. */
 function dbCountsOf(file) {
   try {
     const { DatabaseSync } = require('node:sqlite');
@@ -3765,7 +3765,7 @@ function bkPrune() {
 
 /* 0.34.0: نسخة أمان عند كل إقلاع — لو حصل أي مسح بالغلط، آخر حالة معروفة موجودة على القرص */
 if (!process.argv.includes('--close-run')) try {
-  /* 0.36.107: نسخة الإقلاع بقت مشفرة زي كل النسخ — مفيش ملف قاعدة مفتوح في فولدر النسخ */
+  /* 0.36.107: نسخة الإقلاع بقت مشفرة مثل كل النسخ — لا يوجد ملف قاعدة مفتوح في فولدر النسخ */
   const bootName = 'startup-' + ymd() + '-' + String(Date.now()).slice(-6) + '.db.nhbak';
   const total0 = st('SELECT COUNT(*) c FROM rec').get().c;
   if (total0 > 0) {
@@ -3774,8 +3774,8 @@ if (!process.argv.includes('--close-run')) try {
     fs.writeFileSync(path.join(BKD, bootName), bkkey.seal(fs.readFileSync(_tmp0)));
     try { fs.rmSync(_tmp0, { force: true }); } catch (_) { }
     const list = fs.readdirSync(BKD).filter(f => /^startup-.*\.db(\.nhbak)?$/.test(f)).sort();
-    /* 0.36.203: نسخة الإقلاع بتتعمل كل مرة السيرفر يفتح — 10 نسخ × 19 ميجا = 188 ميجا بلا فايدة.
-       آخر 3 كفاية (اللي قبل الأخيرة للطوارئ). */
+    /* 0.36.203: نسخة الإقلاع تُنفَّذ كل مرة السيرفر يفتح — 10 نسخ × 19 ميجا = 188 ميجا بلا فايدة.
+       آخر 3 كفاية (التي قبل الأخيرة للطوارئ). */
     while (list.length > 3) { const f = list.shift(); try { fs.unlinkSync(path.join(BKD, f)); } catch (_) {} }
     log('boot snapshot', bootName, 'rows', total0);
   }
@@ -3786,7 +3786,7 @@ if (!process.argv.includes('--close-run')) try {
 try { bootDbCheck(); } catch (e) { log('bootDbCheck failed', e.message); }
 try { bootIntegrityCheck(); } catch (e) { log('bootIntegrityCheck failed', e.message); }
 
-/* 0.36.188: علامة إقلاع تُكتب قبل أي حاجة — لو السيرفر مات فورًا بنعرف إنه بدأ أصلًا ولا لأ */
+/* 0.36.188: علامة إقلاع تُكتب قبل أي شيء — لو السيرفر مات فورًا بنعرف إنه بدأ أصلًا ولا لأ */
 try {
   fs.mkdirSync(DATA, { recursive: true });
   fs.writeFileSync(path.join(DATA, 'boot.txt'),
@@ -3794,7 +3794,7 @@ try {
     '\nexe ' + process.execPath + '\nargv ' + JSON.stringify(process.argv.slice(1)) + '\nplatform ' + process.platform + '\n', 'utf8');
 } catch (_) { }
 
-/* 0.36.188: أي خطأ قاتل بيتكتب في السجل — عشان نعرف سبب توقّف السيرفر على ويندوز */
+/* 0.36.188: أي خطأ قاتل بيتكتب في السجل — لأن نعرف سبب توقّف السيرفر على ويندوز */
 try {
   process.on('uncaughtException', e => {
     try { log('FATAL uncaught: ' + (e && (e.stack || e.message || e))); } catch (_) { }
