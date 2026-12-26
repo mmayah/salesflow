@@ -62,6 +62,8 @@
       '#nh-bar.nh-work{background:#2C58B7;color:#fff}',
       '#nh-bar.nh-boot{background:#5a6478;color:#fff}',
       '#nh-bar.nh-idle{background:#5a6478;color:#fff}',
+      /* 0.36.302 (بند ٤): شارة الأجهزة المتصلة في شريط الحالة */
+      '#nh-bar .nh-dev{background:rgba(255,255,255,.20);border-radius:6px;padding:2px 9px;margin:0 10px;font-size:12px;cursor:pointer;white-space:nowrap}',
       'body{padding-bottom:34px!important}',
       '@media print{#nh-bar{display:none!important}body{padding-bottom:0!important}}',
       '.nh-gate{max-width:560px;margin:12vh auto;padding:28px;border-radius:14px;background:#fff;',
@@ -77,7 +79,9 @@
     var d = document.getElementById('nh-bar');
     if (d) return d;
     d = document.createElement('div'); d.id = 'nh-bar'; d.className = 'nh-boot';
-    d.innerHTML = '<span class="nh-dot"></span><span class="nh-txt">بيدور على السيرفر…</span>' +
+    d.innerHTML = '<span class="nh-dot"></span>' +
+      '<span class="nh-dev" style="display:none" onclick="location.hash=\'#settings\'" title="الأجهزة المتصلة الآن من الحد الأقصى"></span>' +
+      '<span class="nh-txt">بيدور على السيرفر…</span>' +
       '<button class="nh-btn" onclick="nhRetry()">حاول تاني</button>' +
       '<span class="nh-addr">' + (location.host || '') + '</span>';
     document.body.appendChild(d);
@@ -92,9 +96,44 @@
     /* 0.36.220: رقم النسخة أول الشريط في كل الشاشات — عشان يبان هو على أي إصدار */
     if (t) t.textContent = ((typeof APP_VER !== 'undefined' && APP_VER) ? ('v' + APP_VER + ' · ') : '') + txt;
   }
+  /* 0.36.302 (بند ٤): عدد الأجهزة المتصلة الآن — شارة ظاهرة في كل شاشة للمدير/المطور.
+     لو الخادم رفض (دور مش من حقه) الشارة بتختفي — مفيش إظهار لمعلومة مش مسموحة. */
+  var DEVSTAT = null, DEV_TICK = 0;
+  function devChip() {
+    try {
+      var d = bar(), c = d.querySelector('.nh-dev');
+      if (!c) return;
+      c.style.display = 'none';
+      barRefresh();
+    } catch (e) { }
+  }
+  function devTick() {
+    if (!TOKEN) return;
+    req('/api/devcount', { timeout: 8000 }).then(function (r) {
+      if (r && r.ok) { DEVSTAT = { n: (+r.n || 0), lim: r.limit || 14 }; devChip(); }
+      else { DEVSTAT = null; devChip(); }
+    }).catch(function () { });
+  }
+  function devStart() {
+    if (DEV_TICK) return;
+    DEV_TICK = setInterval(devTick, 30000);
+    setTimeout(devTick, 1500);
+  }
   /* 0.36.97: قبل تسجيل الدخول مفيش «انقطاع» — الشريط بيتخفي بدل ما يخض الموظف */
   function hideBar() { try { mode = 'idle'; var d = bar(); d.className = 'nh-idle'; d.style.display = 'none'; } catch (e) {} }
-  function okBar() { lastOkAt = Date.now(); setBar('ok', 'متصل بالسيرفر · محفوظ ' + hhmm()); }
+  /* 0.36.302 (بند ٨): نص الشريط بيقول إن الحفظ تلقائي + وقت آخر حفظ تلقائي */
+  function barTxt() {
+    var t = 'متصل بالسيرفر · حفظ تلقائي · محفوظ ' + hhmmOfStr(lastOkAt);
+    if (DEVSTAT) t += ' · الأجهزة المتصلة ' + DEVSTAT.n + ' من ' + (DEVSTAT.lim || 14);
+    return t;
+  }
+  function hhmmOfStr(ms) {
+    try { var d = new Date(ms || Date.now()); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+    catch (e) { return hhmm(); }
+  }
+  /* 0.36.302 (بند ٤): عدد الأجهزة المتصلة في نص الشريط — مفيش عنصر إضافي يتصادم مع العنوان */
+  function okBar() { lastOkAt = Date.now(); setBar('ok', barTxt()); try { devStart(); devChip(); } catch (e) { } }
+  function barRefresh() { if (mode === 'ok') setBar('ok', barTxt()); }
 
   /* ---------- قواعد البيانات في الذاكرة ---------- */
   /* 0.36.216: بناء «الأساس» (JSON لكل سجل) كان بيتم كله في نفس اللحظة — على 39 ألف سجل ده ثانيتين
@@ -695,7 +734,16 @@
     updateInfo: async function () { try { return await req('/api/update/info', { timeout: 20000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
     updateFromFile: async function (file) {
       try {
-        const r = await fetch('/api/update/file', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/zip' }, body: file });
+        /* 0.36.302 (بند ١٩): بصمة الملف بتتحسب هنا وبتتبعت — السيرفر بيرفض أي ملف بلا بصمة */
+        var sha = '';
+        try {
+          var buf = await file.arrayBuffer();
+          var dg = await crypto.subtle.digest('SHA-256', buf);
+          sha = Array.prototype.map.call(new Uint8Array(dg), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+          file = new Blob([buf], { type: 'application/zip' });
+        } catch (e0) { return { ok: false, error: 'مش قادر أحسب بصمة الملف: ' + (e0 && e0.message) }; }
+        if (!sha) return { ok: false, error: 'ملف التحديث بلا بصمة — التثبيت مرفوض' };
+        const r = await fetch('/api/update/file', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/zip', 'X-NH-SHA256': sha }, body: file });
         const j = await r.json().catch(function () { return {}; });
         if (!r.ok) return { ok: false, error: (j && (j.error || j.msg)) || ('HTTP ' + r.status) };
         return j;

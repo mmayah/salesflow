@@ -2390,7 +2390,9 @@ async function handleApi(req, res, url) {
         req.pipe(ws);
       });
       writeUpdateExpect();
-      const r = await updater.apply({ port: (server.address() || {}).port || PORT0, who: a.u.u, file: dest });
+      /* 0.36.302 (بند ١٩): البصمة لازم تيجي مع الملف — من غيرها مفيش تثبيت */
+      const _sha = String(req.headers['x-nh-sha256'] || '').trim();
+      const r = await updater.apply({ port: (server.address() || {}).port || PORT0, who: a.u.u, file: dest, expectSha: _sha });
       try {
         metaSet('updApply', { at: nowISO(), from: APP_VER, to: r.to, by: a.u.u, backup: r.backup, kind: 'file' });
         st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'updateFile', APP_VER + ' -> ' + r.to + ' | backup ' + r.backup);
@@ -3106,6 +3108,10 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
 
   if (p === '/api/backup-done' && m === 'POST') { metaSet('backupAt', Date.now()); return send(res, 200, { ok: true }); }
 
+  /* 0.36.302 (بند ٤): عدد الأجهزة المتصلة الآن — لأي مستخدم مسجّل، بدون أسماء ولا IP */
+  if (p === '/api/devcount') {
+    return send(res, 200, { ok: true, n: devActive().length, limit: DEV_LIMIT, single: adminSingleOn() });
+  }
   if (p === '/api/status') {
     return send(res, 200, {
       ok: true, ver: APP_VER, version: getVer(), user: a.u.u, role: a.u.role,

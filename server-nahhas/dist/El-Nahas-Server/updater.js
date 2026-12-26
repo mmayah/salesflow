@@ -120,6 +120,9 @@ function getText(url, hops) {
   });
 }
 
+/* 0.36.302: بصمة الملف (SHA-256) — تُقارن بالبصمة المعلنة قبل التثبيت */
+function fileSha(f) { const h = crypto.createHash('sha256'); h.update(fs.readFileSync(f)); return h.digest('hex'); }
+
 function download(url, dest, expectSize, expectSha, hops) {
   hops = hops || 0;
   return new Promise((resolve, reject) => {
@@ -394,6 +397,13 @@ function makeUpdater(ctx) {
     opts = opts || {};
     const port = opts.port, who = opts.who, file = opts.file;
     if (busy) throw new Error('فيه تحديث شغال بالفعل');
+    /* 0.36.302 (بند ١٩): البصمة بتتحقق **قبل** أي قراءة للملف وقبل أي كتابة — غيابها أو خطؤها = رفض فوري */
+    if (file) {
+      const _s0 = String(opts.expectSha || '').trim().toLowerCase();
+      if (!_s0) throw new Error('ملف التحديث بلا بصمة (SHA-256) — التثبيت مرفوض');
+      if (!/^[0-9a-f]{64}$/.test(_s0)) throw new Error('صيغة البصمة غير صحيحة — التثبيت مرفوض');
+      if (fileSha(file) !== _s0) throw new Error('بصمة ملف التحديث لا تطابق الملف — التثبيت مرفوض');
+    }
     busy = true;
     const steps = [];
     try {
@@ -443,11 +453,15 @@ function makeUpdater(ctx) {
         } catch (e) { log('delta unusable -> full:', e.message); isDelta = false; }
       }
       if (file) {
+        /* البصمة اتحققت قبل أي كتابة (فوق) */
+        steps.push('sha-ok');
         fs.copyFileSync(file, zip);
         const sz = fs.statSync(zip).size;
         steps.push('file:' + sz);
         try { fs.unlinkSync(file); } catch (_) {}
       } else if (!isDelta) {
+        /* 0.36.302 (بند ١٩): إصدار بلا بصمة معلنة = مرفوض */
+        if (!info.digest) throw new Error('الإصدار ' + info.latest + ' بلا بصمة معلنة — التثبيت مرفوض');
         const got = await download(info.url, zip, info.size, info.digest);
         steps.push('download:' + got.bytes);
       }
