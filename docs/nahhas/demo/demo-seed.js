@@ -135,17 +135,17 @@
     /* 0.36.199: «ابدأ فاضي» اتشال من الشريط — بقى في الإعدادات. والشريط فيه لينك دخول المدير */
     var bt = document.createElement('a');
     bt.href = '#';
-    bt.textContent = 'ادخل كمدير';
+    bt.textContent = 'دخول المدير';
     bt.style.cssText = 'font:inherit;background:#fff;color:#7A4B00;border:1px solid #E9C46A;border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none';
     bt.onclick = function (ev) {
       ev.preventDefault();
       try {
         var us2 = JSON.parse(localStorage.getItem(UK) || 'null');
         var adm2 = us2 && Array.isArray(us2.users) ? us2.users.filter(function (x) { return x.role === 'admin' && !x.disabled })[0] : null;
-        if (!adm2) { alert('حساب المدير مش موجود في البيانات التجريبية.'); return; }
+        if (!adm2) { alert('حساب المدير غير موجود في البيانات التجريبية.'); return; }
         localStorage.setItem(SK, JSON.stringify({ u: adm2.u, t: Date.now() }));
         location.reload();
-      } catch (e) { alert('مش قادر أبدّل الحساب.'); }
+      } catch (e) { alert('تعذر تبديل الحساب.'); }
     };
     if (_stale) {
       var brf = document.createElement('button');
@@ -165,16 +165,16 @@
     bl.onclick = function () {
       var cur2 = null; try { cur2 = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
       var has = !!(cur2 && Array.isArray(cur2.patients) && cur2.patients.length > 0);
-      if (has && !window.confirm('فيه بيانات موجودة بالفعل. تحميل البيانات التجريبية هيستبدلها. تكمل؟')) return;
+      if (has && !window.confirm('توجد بيانات محفوظة بالفعل. تحميل البيانات التجريبية سيستبدلها. هل تريد المتابعة؟')) return;
       /* 0.36.216: تغذية راجعة — الزر بيتقفل ويقول بيحمّل، وبعدها رسالة نجاح أو سبب الفشل */
-      bl.disabled = true; bl.style.opacity = '0.7'; bl.textContent = 'بيحمّل البيانات التجريبية...';
+      bl.disabled = true; bl.style.opacity = '0.7'; bl.textContent = 'جارٍ تحميل البيانات التجريبية…';
       setTimeout(function () {
         try {
           var ok = window.__nhDemoLoad();
-          if (ok) { bl.textContent = 'تم التحميل — بيفتح البرنامج...'; setTimeout(function () { location.reload(); }, 300); }
+          if (ok) { bl.textContent = 'تم التحميل — جارٍ فتح البرنامج…'; setTimeout(function () { location.reload(); }, 300); }
           else {
             bl.disabled = false; bl.style.opacity = ''; bl.textContent = 'حمّل البيانات التجريبية';
-            alert('مش قادر أحفظ البيانات التجريبية.\nالسبب الغالب: مساحة المتصفح مليانة.\nجرّب تمسح بيانات الموقع من إعدادات المتصفح وبعدها اضغط الزر تاني.');
+            alert('تعذر حفظ البيانات التجريبية.\nالسبب الأرجح: مساحة المتصفح ممتلئة.\nامسح بيانات الموقع من إعدادات المتصفح ثم اضغط الزر مرة أخرى.');
           }
         } catch (e) {
           bl.disabled = false; bl.style.opacity = ''; bl.textContent = 'حمّل البيانات التجريبية';
@@ -214,6 +214,12 @@
       try { localStorage.setItem(SK, JSON.stringify({ u: u2.u, t: Date.now() })); } catch (e) {}
       location.reload();
     };
+    /* 0.36.295: نصوص الشريط المشترك والرسائل الجاهزة تتصدّر للفحص الذاتي عشان تتحسب مع باقي النص */
+    try { window.__NH_DEMO_TEXTS = ['نسخة تجريبية · البيانات من نسخة', 'البيانات قديمة — اضغط لتجديدها', 'جارٍ التجديد…',
+      'تعذر التجديد — امسح بيانات المتصفح', 'حمّل البيانات التجريبية', 'جارٍ تحميل البيانات التجريبية…',
+      'تم التحميل — جارٍ فتح البرنامج…', 'تعذر حفظ البيانات التجريبية. السبب الأرجح: مساحة المتصفح ممتلئة. امسح بيانات الموقع من إعدادات المتصفح ثم اضغط الزر مرة أخرى.',
+      'حصل خطأ أثناء تحميل البيانات التجريبية', 'دخول المدير', 'حساب المدير غير موجود في البيانات التجريبية.', 'تعذر تبديل الحساب.',
+      'توجد بيانات محفوظة بالفعل. تحميل البيانات التجريبية سيستبدلها. هل تريد المتابعة؟', 'اختيار الدور التجريبي', 'دور: استقبال']; } catch (e) {}
     b.appendChild(sp); b.appendChild(bt); /* 0.36.283: زر تحميل البيانات انتقل للإعدادات */
     document.body.insertBefore(b, document.body.firstChild);
     /* الدرج لازم يبقى فوق شريط الديمو عشان عنوانه وزرار إغلاقه يبانوا */

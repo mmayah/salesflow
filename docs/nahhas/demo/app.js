@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.294';
+const APP_VER='0.36.295';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -541,6 +541,17 @@ const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-(+((o&&o.shieldShare)||0))-
 /* 0.36.32: مصدر واحد لأرقام المدير — كل الشاشات بتنادي على الدالتين هؤلاء */
 /* 0.36.156: المستحق على المرضى = صافي رصيد كل مريض (بعد الدفعات المقدمة والمرتجعات) مش مجموع باقي الفواتير */
 const patDues=s=>r2((s.patients||[]).reduce((t,p)=>t+Math.max(0,patBalance(s,p.id)),0));
+/* 0.36.295: مصدر واحد لمديونية المرضى حتى نهاية أي فترة — من دفتر الحسابات (نفس مصدر الميزانية).
+   بيرجع الإجمالي والأرصدة الدائنة والصافي، عشان كل شاشة تطبع نفس الاشتقاق ونفس الرقم. */
+function duesAsOf(s,to){
+ const M=(typeof accMap==='function')?accMap(s,null,to):{};
+ let gross=0;
+ Object.keys(M||{}).forEach(id=>{const a=(s.accounts||[]).find(x=>+x.id===+id);
+  if(a&&a.type==='asset'&&/مدينو[ن]?\s+\S*مرضى/.test(String(a.name||'')))gross=r2(gross+(typeof accBalOf==='function'?accBalOf(M,+id):0));});
+ const credits=r2(typeof patCreditOpen==='function'?patCreditOpen(s):0);
+ return {gross:r2(gross),credits:credits,net:r2(gross-credits)};
+}
+const duesLine=p=>'الإجمالي '+num(p.gross)+' − أرصدة دائنة '+num(p.credits)+' = الصافي '+num(p.net)+' ج';
 function cashIn(s,date,monthFilter){
  const inD=date?((d)=>String(d||'').slice(0,10)===date):(monthFilter?((d)=>String(d||'').slice(0,7)===monthFilter):(()=>true));
  const pays=r2((s.pays||[]).filter(p=>inD(p.date)).reduce((x,p)=>x+(+p.amt||0),0));
@@ -9350,7 +9361,7 @@ function render(){
     +'<div class=card><small>صافي النقد المحصّل</small>'+scTag('اليوم')+'<b id=kv-coll>'+_v('kv-coll')+'</b><small class=hint id=kv-coll-bd>'+_v('kv-coll-bd')+'</small></div>'
     +'<div class=card><small>مصاريف نقدية اليوم</small>'+scTag('اليوم')+'<b id=kv-exp>'+_v('kv-exp')+'</b><span id=kv-expc></span></div>'
     +'<div class=card><small>صافي الدرج</small>'+scTag('اليوم')+'<b id=kv-drawer>'+_v('kv-drawer')+'</b></div>'
-    +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+_v('kv-dues')+'</b></div>'
+    +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+_v('kv-dues')+'</b><small class=hint id=kv-dues-bd>'+(window.__kpiLast["kv-dues-bd"]||'')+'</small></div>'
     +'<div class=card><small>طلبات غير مفوترة</small><b id=kv-unbo>'+_v('kv-unbo')+'</b><small class=hint id=kv-unbo-bd>'+(window.__kpiLast["kv-unbo-bd"]||"لم تُصدر لها فاتورة")+'</small></div>'
     +'<div class=card><small>خدمات على الحساب (لم تُفوتر)</small><b id=kv-unb>'+_v('kv-unb')+'</b></div>'
     +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b id=kv-credit>'+_v('kv-credit')+'</b></div>'
@@ -9803,7 +9814,12 @@ window.fillHomeKpisNow=function(){
   window.__kpiLast['kv-unbo-bd']=_bd2;
   const _el2=document.getElementById('kv-unbo-bd');
   if(_el2)_el2.textContent=_bd2;}catch(e){}
- try{put('kv-dues',__agg('dues',()=>patDues(s)))}catch(e){}
+ try{put('kv-dues',__agg('dues',()=>{const _q=duesAsOf(s,accRange(TODAY().slice(0,7)).to);
+   const _b=document.getElementById('kv-dues-bd');
+   const _t=duesLine(_q);
+   window.__kpiLast['kv-dues-bd']=_t;
+   if(_b)_b.textContent=_t;
+   return _q.net}))}catch(e){}
  try{const g=id=>{const e=document.getElementById(id);return e?e.textContent.trim():''};
   localStorage.setItem('nh.kpi',JSON.stringify({v:(window.NH&&NH.dataVer)?NH.dataVer():0,sales:g('kv-sales'),coll:g('kv-coll'),exp:g('kv-exp'),drawer:g('kv-drawer'),dues:g('kv-dues'),unb:g('kv-unb'),credit:g('kv-credit')}))}catch(e){}
  return true};
@@ -9829,7 +9845,9 @@ window.fillHomeKpis=function(){
    const _bd=num(unbilledAmt(_uo))+' ج — نفس شاشة الطلبات';
    window.__kpiLast['kv-unbo-bd']=_bd;
    const _e2=document.getElementById('kv-unbo-bd');if(_e2)_e2.textContent=_bd;}catch(e){}},130);
- setTimeout(function(){try{put('kv-dues',__agg('dues',()=>patDues(s)));
+ setTimeout(function(){try{put('kv-dues',__agg('dues',()=>{const _q=duesAsOf(s,accRange(TODAY().slice(0,7)).to);
+   const _b=document.getElementById('kv-dues-bd');const _t=duesLine(_q);
+   window.__kpiLast['kv-dues-bd']=_t;if(_b)_b.textContent=_t;return _q.net}));
    try{const g=id=>{const e=document.getElementById(id);return e?e.textContent.trim():''};
     localStorage.setItem('nh.kpi',JSON.stringify({v:(window.NH&&NH.dataVer)?NH.dataVer():0,sales:g('kv-sales'),coll:g('kv-coll'),exp:g('kv-exp'),drawer:g('kv-drawer'),dues:g('kv-dues'),unb:g('kv-unb'),credit:g('kv-credit')}))}catch(e){}
   }catch(e){}},160);
@@ -9902,12 +9920,24 @@ function scChecks(rk){
     if(!st||!en){bad.push('عضوية '+(m.cardNo||m.id)+': تاريخ بداية أو نهاية ناقص');return}
     if(en<st)bad.push('عضوية '+(m.cardNo||m.id)+': النهاية '+en+' قبل البداية '+st);
     if(String(m.status||'')==='pending'&&st<today)bad.push('عضوية '+(m.cardNo||m.id)+': بداية '+st+' في الماضي وهي لم تُفعَّل');
+    const sg=String(m.signedAt||'').slice(0,10);
+    if(sg&&sg>today)bad.push('عضوية '+(m.cardNo||m.id)+': تاريخ توقيع في المستقبل '+sg);
+    if(sg&&st&&sg<st)bad.push('عضوية '+(m.cardNo||m.id)+': التوقيع '+sg+' قبل بداية العقد '+st);
     const sn=m.snapshot||{};
     if(sn.start&&sn.end&&String(sn.end)<String(sn.start))bad.push('عقد '+(m.cardNo||m.id)+': نهاية العقد قبل بدايته');
    });
    (s2.ctTerms||[]).forEach(t=>{cnt++;const d=String(t.date||'').slice(0,10);if(!d)bad.push('إصدار شروط '+t.no+': تاريخ سريان ناقص');});
   })();
   out.push({id:'contracts',name:'تواريخ العقود منطقية',ok:!bad.length,count:cnt,bad:bad.slice(0,5)});}
+ /* ز) 0.36.295: الشريط المشترك والرسائل الجاهزة — النص اللي مش جوه #app */
+ {const parts=[];
+  try{const b=document.getElementById('nh-demo-bar');if(b)parts.push(b.textContent||'')}catch(e){}
+  try{const tEl=document.getElementById('tick');if(tEl)parts.push(tEl.textContent||'',tEl.getAttribute('title')||'')}catch(e){}
+  try{const s0=store();tickLines(s0).forEach(l=>parts.push(String(l.t||'')))}catch(e){}
+  try{(window.__NH_DEMO_TEXTS||[]).forEach(t=>parts.push(String(t||'')))}catch(e){}
+  const flatBar=parts.join(' · ').replace(/\s+/g,' ');
+  const bad=[];SC_AMMIYA.forEach(w=>{const re=new RegExp('(^|[^\\u0621-\\u064A\\u064B-\\u0652\\u0670])'+w+'([^\\u0621-\\u064A\\u064B-\\u0652\\u0670]|$)');if(re.test(flatBar))bad.push('لفظ: '+w)});
+  out.push({id:'bar',name:'الشريط المشترك والرسائل الجاهزة',ok:!bad.length,count:parts.length,bad:bad.slice(0,5)});}
  /* و) مبلغ مالي لدور غير مالي */
  {let role='';try{role=(curUser()||{}).role||''}catch(e){}
   const acts=(ROLES[role]&&ROLES[role].acts)||[];
@@ -9932,7 +9962,7 @@ window.scRun=async function(all){
 };
 function VSelfCheck(){
  const st=window.__sc||{rows:[],running:false,done:0,total:0,scope:''};
- const ids=[['cards','الكروت = الصفوف'],['totals','الإجمالي = جمع السطور'],['iso','لا تواريخ ISO'],['ammiya','لا ألفاظ عامية'],['appt','حالات المواعيد = الإجمالي'],['contracts','تواريخ العقود منطقية'],['money','لا مبالغ مالية لدور غير مالي']];
+ const ids=[['cards','الكروت = الصفوف'],['totals','الإجمالي = جمع السطور'],['iso','لا تواريخ ISO'],['ammiya','لا ألفاظ عامية'],['bar','الشريط المشترك والرسائل الجاهزة'],['appt','حالات المواعيد = الإجمالي'],['contracts','تواريخ العقود منطقية'],['money','لا مبالغ مالية لدور غير مالي']];
  const byId={};(st.rows||[]).forEach(r=>{(byId[r.id]=byId[r.id]||[]).push(r)});
  let role='';try{role=(curUser()||{}).role||''}catch(e){}
  let h='<div class=mtop><h3>🔍 الفحص الذاتي</h3></div>';
@@ -9992,7 +10022,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
    +'<div class=card><small>صافي النقد المحصّل</small>'+scTag('اليوم')+'<b id=kv-coll>'+(window.__kpiLast["kv-coll"]||"…")+'</b><small class=hint id=kv-coll-bd>'+(window.__kpiLast["kv-coll-bd"]||"…")+'</small></div>'
    +'<div class=card><small>مصاريف نقدية اليوم</small>'+scTag('اليوم')+'<b id=kv-exp>'+(window.__kpiLast["kv-exp"]||"…")+'</b><span id=kv-expc></span></div>'
    +'<div class=card data-expr="homeDrawer"><small>صافي الدرج</small>'+scTag('اليوم')+'<b id=kv-drawer>'+(window.__kpiLast["kv-drawer"]||"…")+'</b><small class=hint>المحصّل − المصاريف النقدية</small></div>'
-   +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+(window.__kpiLast["kv-dues"]||"…")+'</b></div>'
+   +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+(window.__kpiLast["kv-dues"]||"…")+'</b><small class=hint id=kv-dues-bd>'+(window.__kpiLast["kv-dues-bd"]||'')+'</small></div>'
    +'<div class=card><small>طلبات غير مفوترة</small><b id=kv-unbo>'+(window.__kpiLast["kv-unbo"]||"…")+'</b><small class=hint id=kv-unbo-bd>'+(window.__kpiLast["kv-unbo-bd"]||"لم تُصدر لها فاتورة")+'</small></div>'
    +'<div class=card><small>خدمات على الحساب (لم تُفوتر)</small><b id=kv-unb>'+(window.__kpiLast["kv-unb"]||"…")+'</b><small class=hint>لم تُفوتر بعد</small></div>'
    +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b id=kv-credit>'+(window.__kpiLast["kv-credit"]||"…")+'</b></div>';
@@ -13209,7 +13239,8 @@ function VReports(){
  const collCt=r2((s.pays||[]).filter(p=>!p.deleted&&String(p.date||'').slice(0,10)===t&&String(p.kind||'')==='contract').reduce((a,p)=>a+(+p.amt||0),0));
  const creditT=insDue(s);
  const expTSum=r2(expT);
- const dues=patDues(s);
+ /* 0.36.295: مديونية التقارير من نفس مصدر الميزانية وحتى نهاية الشهر المختار — كانت ثابتة على كل الشهور */
+ const _dp=duesAsOf(s,accRange(m).to),dues=_dp.net;
  let h='<div class=mtop><h3>📊 التقارير</h3><div class=fbtns style="margin:0">'
   +'<button class="add sm" style="white-space:nowrap" onclick="go(\'datagaps\')">🔎 بيانات ناقصة</button>'
   +'<select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div></div>';
@@ -13219,7 +13250,7 @@ function VReports(){
    +(expCreditM?'<small class=hint>+ مشتريات آجلة '+num(expCreditM)+'</small>':'')+'</div>'
   +'<div class=card><small>صافي '+mname(m)+' (نقدي)</small><b>'+num(collM-expM)+'</b><small class=hint>تحصيل ناقص مصروف — غير صافي الحسابات (استحقاق)</small></div>'
   /* 0.36.280: كارت واحد بالرقم النهائي — المعادلة مرة واحدة تحت، مفيش اشتقاق مكرر */
-  +'<div class="card" data-expr="patArNet"><small>صافي المستحق على المرضى</small><b>'+num(r2(dues))+'</b></div></div>'
+  +'<div class="card" data-expr="patArNet"><small>صافي المستحق على المرضى — '+mname(m)+'</small><b>'+num(r2(dues))+'</b><small class=hint>'+esc(duesLine(_dp))+'</small></div></div>'
 
  h+='<p class=hint style="margin:6px 0">التحصيل النقدي '+num(collM)+' ج — منها دفعات مقدمة '+num(r2((s.prepays||[]).filter(p=>!p.canceled&&inM(p.date)&&String(p.method||'cash')!=='bank').reduce((t,p)=>t+(+p.amt||0),0)))+' ج (ليست سندات تحصيل).</p>';
  /* 0.36.157: معادلة كل رقم مكتوبة — لا يوجد فرق غامض */
@@ -13279,10 +13310,10 @@ function VReports(){
    +'<tr><td>صافي النقد الفعلي (تحصيل − مصاريف)</td><td><b>'+num(_bfact)+'</b></td></tr>'
    +'<tr'+(Math.abs(_bgap)>0.01?' style="color:#B42318"':'')+'><td><b>'+(Math.abs(_bgap)>0.01?'غير مفسَّر (فرق)':'مطابق — صفر فرق')+'</b></td><td><b>'+num(_bgap)+'</b></td></tr>'
    +'</table></div>';}
- h+='<div class=sec><h3>معادلة الأرقام (مرة واحدة، مصدر واحد)</h3><table class=ptbl>'
-  +'<tr><td>إجمالي مدينو المرضى</td><td><b>'+num(r2(dues+patCreditOpen(s)))+'</b></td></tr>'
-  +'<tr><td>منها مغطاة بأرصدة دائنة لمرضى</td><td>'+num(patCreditOpen(s))+'</td></tr>'
-  +'<tr><td>= <b>صافي المستحق</b> (إجمالي مدينو المرضى − المغطى بأرصدة دائنة)</td><td><b>'+num(r2(dues))+'</b></td></tr>'
+ h+='<div class=sec><h3>معادلة الأرقام (مرة واحدة، مصدر واحد) — '+esc(mname(m))+'</h3><table class=ptbl>'
+  +'<tr><td>إجمالي مدينو المرضى (حتى '+fdate(accRange(m).to)+')</td><td><b>'+num(_dpa.gross)+'</b></td></tr>'
+  +'<tr><td>منها مغطاة بأرصدة دائنة لمرضى</td><td>'+num(_dpa.credits)+'</td></tr>'
+  +'<tr><td>= <b>صافي المستحق</b> (إجمالي مدينو المرضى − المغطى بأرصدة دائنة)</td><td><b>'+num(_dpa.net)+'</b></td></tr>'
   +'</table>'
   +_collTbl
   +_crTbl
@@ -13325,7 +13356,14 @@ function VReports(){
  h+=VRepStock(s,m);
  h+=VRepSup(s);
  return h}
-window.repSet=v=>{repMonth=v;render()};
+/* 0.36.295: تغيير الشهر بيغيّر مدى التقرير الشهري كمان — قبل كده repFrom/repTo كانوا بيتثبتوا أول مرة
+   فكل التقارير اللي بتقرا المدى تفضل على نفس الشهر (ديسمبر) مهما اخترت. */
+window.repSet=v=>{repMonth=v;
+ const _mEnd=(mm)=>{try{const _y=+String(mm).slice(0,4),_mo=+String(mm).slice(5,7);const d=new Date(_y,_mo,0);
+   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}catch(e){return TODAY()}};
+ if(!v||v==='all'){repFrom='';repTo='';}
+ else {repFrom=v+'-01';const _e=_mEnd(v);repTo=(v===TODAY().slice(0,7))?TODAY():_e;}
+ render()};
 window.expAdd=async e=>{e.preventDefault();if(!need('expense'))return;const f=Object.fromEntries(new FormData(e.target)),s=store();
  const amt=r2(f.amt);if(!(amt>0))return warn('أدخل المبلغ','المصروف');
  const _dg=assertDayOpen(s,TODAY(),'مصروف');if(!_dg.ok)return;
@@ -15891,6 +15929,8 @@ function accSheetData(s,to){
  return {assets:assets,liab:liab,equity:equity,net:p.net,ta:ta,tl:tl,teq:teq,eq:eq,diff:r2(ta-tl-eq),unknown:unknown,M:M}}
 function VAccSheet(){const s=store(),m=repMonth,r=accRange(m);
  const D=accSheetData(s,r.to);
+ /* 0.36.295: لوحة المعادلة بتقرا من نفس دالة المديونية الموحّدة */
+ const _dpa=duesAsOf(s,r.to);
  const assets=D.assets,liab=D.liab,tl=D.tl,eq=D.eq,cap=D.teq;
  /* 0.36.289: الإجمالي بيتحسب من السطور المطبوعة نفسها — مش من رقم محسوب جانبًا.
     قبل كده كان ممكن الإجمالي يطلع أعلى من مجموع سطوره ويبان متوازن وهو مش متطابق. */
@@ -15911,7 +15951,7 @@ function VAccSheet(){const s=store(),m=repMonth,r=accRange(m);
  h+='<p class="hint'+(Math.abs(diff)>0.01?' over':'')+'">'+(Math.abs(diff)>0.01?'فرق في الميزانية: '+num(diff)+' ج — راجع الأرصدة الناقصة في الميزانية'+(D.unknown.length?' (حسابات غير مصنفة: '+esc(D.unknown.join(' · '))+')':''):'الميزانية متوازنة ✔ (أصول = خصوم + حقوق ملكية)')+'</p></div>';
  return h}
 
-function VAccAging(){const s=store(),t=TODAY();
+function VAccAging(){const s=store(),t=TODAY(),_m=repMonth,_rng=accRange(_m),_asOf=_rng.to,_p=duesAsOf(s,_asOf);
  const buckets=[0,30,60,90];
  const mk=(items)=>{const out={0:0,30:0,60:0,90:0,total:0,rows:[]};
   items.forEach(x=>{const has=!!x.date;
@@ -15923,8 +15963,9 @@ function VAccAging(){const s=store(),t=TODAY();
  /* 0.36.157: أعمار الديون من صافي رصيد المريض (بعد المرتجعات والدفعات المقدمة) مثل الداشبورد */
  /* 0.36.261: صف لكل فاتورة غير محصّلة بتاريخها — مجموع الشرائح = مجموع باقي الفواتير = مستحق المرضى
     (قبل كذلك كان صف لكل مريض برصيده الصافي، فالمجموع يطلع أقل من المستحق والشرائح ماتجمعش). */
+ /* 0.36.295: الفلتر بقى على الشهر المختار — قبل كده الشاشة كانت ثابتة على النهاردة مهما غيّرت الشهر */
  const pats=mk((s.patients||[]).flatMap(p=>{
-  const unpaid=(s.invoices||[]).filter(v=>+v.patient===+p.id&&!v.canceled&&!v.deleted&&invDue(s,v)>0.001)
+  const unpaid=(s.invoices||[]).filter(v=>+v.patient===+p.id&&!v.canceled&&!v.deleted&&String(v.date||'').slice(0,10)<=_asOf&&invDue(s,v)>0.001)
    .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   return unpaid.map(v=>({name:p.name||'—',date:String(v.date||'').slice(0,10)||'',amt:r2(invDue(s,v))}));
  }).filter(x=>x.amt>0.001));
@@ -15932,7 +15973,8 @@ function VAccAging(){const s=store(),t=TODAY();
  const comps=mk((s.payers||[]).map(py=>{const d=compDue(s,py.id);
   const un=(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&+v.payerId===+py.id&&invDue(s,v)>0.001).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   return {name:py.name,date:(un[0]||{}).date||t,amt:d.due}}).filter(x=>x.amt>0));
- let h='<div class=mtop><h3>⏳ أعمار الديون</h3></div>';
+ let h='<div class=mtop><h3>⏳ أعمار الديون — '+esc(mname(_m))+'</h3><select onchange="repSet(this.value)">'+monthOpts(s,_m)+'</select></div>'
+  +'<p class=hint>محسوبة حتى '+esc(fdate(_asOf))+' — '+esc(duesLine(_p))+'</p>';
  h+='<div class=quick noprint><button class="add" onclick="printAccAging()">'+ICO.printer+' طباعة A4</button><button class="add grey" onclick="go(\'accounts\')">رجوع</button></div>';
  const tbl=(ttl,x)=>{let r='<div class=sec><h3>'+ttl+'</h3><div class=cards>'
    +'<div class=card><small>حتى 30 يوم</small><b>'+num(x[0])+'</b></div>'
@@ -15945,8 +15987,8 @@ function VAccAging(){const s=store(),t=TODAY();
    +x.rows.sort((a,b)=>(b.days||0)-(a.days||0)).map(rw=>'<tr><td>'+esc(rw.name)+'</td><td>'+(rw.days==null?'بدون تاريخ':fdate(rw.date))+'</td><td>'+num(rw.amt)+'</td><td'+((rw.days||0)>90?' class=over':'')+'>'+(rw.days==null?'—':rw.days)+'</td></tr>').join('')
    +'</table></div>';return r};
  h+=tbl('مديونية المرضى',pats)
-  +(()=>{const invSum=r2((s.invoices||[]).filter(v=>!v.canceled&&!v.deleted).reduce((x,v)=>x+Math.max(0,invDue(s,v)),0));
-    return '<p class=hint>الشرائح فوق مجموعها <b>'+num(invSum)+'</b> = إجمالي باقي الفواتير. وبعد خصم مخصص أرصدة دائنة <b>'+num(r2(invSum-patDues(s)))+'</b> = <b>مستحق على المرضى '+num(patDues(s))+'</b> (نفس رقم شاشة التقارير).</p>'})()
+  +(()=>{const invSum=r2((s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&String(v.date||'').slice(0,10)<=_asOf).reduce((x,v)=>x+Math.max(0,invDue(s,v)),0));
+    return 'الشرائح فوق مجموعها <b>'+num(invSum)+'</b> = إجمالي مدينو المرضى حتى '+fdate(_asOf)+'. وبعد خصم أرصدة دائنة <b>'+num(_p.credits)+'</b> = <b>مستحق على المرضى '+num(_p.net)+'</b> (نفس رقم شاشة التقارير والميزانية).</p>'})()
   +tbl('مديونية الشركات والتأمين',comps);
  return h}
 
