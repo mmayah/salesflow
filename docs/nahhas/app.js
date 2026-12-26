@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.327';
+const APP_VER='0.36.328';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -10531,7 +10531,7 @@ function VPatients(){const s=store();
     +(_ctP?'<span class="cs warn"><b>'+_ctP+'</b> بانتظار السداد</span>':'')
     +(_ctD?'<span class="cs due"><b>'+_ctD+'</b> عليها متبقي</span>':'')
     +(_ctE?'<span class="cs over"><b>'+_ctE+'</b> منتهية</span>':'')+'</div>':'')
-  +'<div class=mtop>'+(canAct('patientEdit')?'<button class=add onclick="go(\'patient-new\')">➕ مريض جديد</button>':'')+'</div>';
+  +'<div class=mtop>'+((canAct('patientEdit')&&(isAdmin()||canPage('reception')||String((curUser()||{}).role)==='reception'))?'<button class=add onclick="go(\'patient-new\')">➕ مريض جديد</button>':'')+'</div>';
  h+='<div class=filters><input placeholder="🔍 بحث بالاسم أو التليفون أو رقم الملف'+(canSeeMoney()?' أو رقم العضوية':'')+'" value="'+esc(patQ)+'" oninput="patSearch(this.value)">'
   +(canSeeMoney()?'<button class="add sm '+(patSubsOnly?'on2':'grey')+'" onclick="patToggleSubs()" title="'+(patSubsOnly?'مفعّل — يعرض المشتركين فقط':'غير مفعّل — يعرض كل المرضى (اضغط لعرض المشتركين فقط)')+'">🎫 '
   +(patSubsOnly?'المشتركين فقط ✓':'المشتركين فقط')+'</button>':'')
@@ -11841,18 +11841,18 @@ function VInvNew(){const s=store(),c=s.cfg;
   h+='<div class=sec><p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(demoPhone(p)):'')+'</small> <button type=button class="x" onclick="invDraft.patient=\'\';invDraft.q=\'\';render()">✕</button></p>'
    +'<div class=inl><label class=fl>التاريخ<input type=date value="'+esc(d.date)+'" onchange="invSet(\'date\',this.value)"></label>'
    +'<label class=fl>العيادة / التصنيف<select onchange="invSet(\'clinic\',this.value)"><option value="">خدمات عامة (بدون عيادة)</option>'+s.clinics.map(cl=>'<option value="'+cl.id+'" '+(+d.clinic===cl.id?'selected':'')+'>'+esc(cl.name)+'</option>').join('')+'</select></label>'
-   +'<button class="add sm" type=button onclick="snStart(\'clinic\',\'invclinic\')">➕ عيادة جديدة</button>'
+   +((canPage('settings')||isAdmin())?'<button class="add sm" type=button onclick="snStart(\'clinic\',\'invclinic\')">➕ عيادة جديدة</button>':'')
    +(snOn==='clinic'?snForm():'')
    +'<label class=fl>جهة الدفع<select onchange="invSet(\'payer\',this.value)">'
    +Object.entries(PAYERS).map(([k,v])=>'<option value="'+k+'" '+(d.payer===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label></div>'
    +((d.payer&&d.payer!=='cash')?'<label class=fl>الجهة<select onchange="invSet(\'payerId\',this.value,1)"><option value="">— اختر جهة مسجلة —</option>'+(s.payers||[]).filter(payerActive).map(py=>'<option value="'+py.id+'" '+(+d.payerId===py.id?'selected':'')+'>'+esc(py.name)+(py.cover?' · '+py.cover+'%':'')+'</option>').join('')+'</select>'
-     +'<button class="add sm" type=button onclick="snStart(\'payer\',\'invpay\')">➕ جهة جديدة</button></label>'
+     +((canPage('settings')||isAdmin())?'<button class="add sm" type=button onclick="snStart(\'payer\',\'invpay\')">➕ جهة جديدة</button>':'')+'</label>'
      +(snOn==='payer'?snForm():''):'')
    +'</div>';
   /* البنود */
   h+='<div class=sec><h3>💵 الخدمات</h3>';
   h+='<div class=srvbar>'+(s.services||[]).slice(0,12).map(sv=>'<button class=srv onclick="invAddService('+sv.id+')">'+esc(sv.name)+(sv.price?' · '+num(sv.price):'')+'</button>').join('')
-   +'<button class="add sm" type=button onclick="snStart(\'service\',\'invsvc\')">➕ خدمة جديدة</button></div>';
+   +((canAct('priceEdit')||isAdmin())?'<button class="add sm" type=button onclick="snStart(\'service\',\'invsvc\')">➕ خدمة جديدة</button>':'')+'</div>';
   if(snOn==='service')h+=snForm();
   h+='<div id=lines>'+d.items.map((l,i)=>lineHtml(l,i)).join('')+'</div>'
    +'<button class="add grey sm" onclick="invAddLine()">＋ بند جديد</button></div>';
