@@ -155,11 +155,18 @@ try {
   db.exec('PRAGMA synchronous=FULL');
   db.exec('PRAGMA busy_timeout=8000');
 } catch (e) {
-  console.log('!! DB unusable (' + e.message + ') — starting a fresh file, old kept aside');
+  /* 0.36.302 (بند ١٦): الملف اللي بيفتح ومش صالح — بنجرّب نرجّع آخر نسخة سليمة **قبل** ما نعمل قاعدة جديدة */
+  console.log('!! DB unusable (' + e.message + ') — trying the newest backup first');
   try { db.close(); } catch (_) { }
-  try { fs.renameSync(DBF, DBF + '.bad-' + Date.now()); } catch (_) { }
-  try { fs.rmSync(DBF + '-wal', { force: true }); } catch (_) { }
-  try { fs.rmSync(DBF + '-shm', { force: true }); } catch (_) { }
+  const _rec2 = restoreFromNewestBackup('unusable:' + e.message);
+  if (_rec2) {
+    try { db = new DatabaseSync(DBF); db.exec('PRAGMA journal_mode=WAL'); db.exec('PRAGMA busy_timeout=8000'); } catch (e3) { console.log('!! restored file still unreadable: ' + e3.message); }
+  } else {
+    console.log('!! no usable backup — starting a fresh file, old kept aside');
+    try { fs.renameSync(DBF, DBF + '.bad-' + Date.now()); } catch (_) { }
+    try { fs.rmSync(DBF + '-wal', { force: true }); } catch (_) { }
+    try { fs.rmSync(DBF + '-shm', { force: true }); } catch (_) { }
+  }
   db = new DatabaseSync(DBF);
   db.exec('PRAGMA journal_mode=WAL');
   db.exec('PRAGMA synchronous=FULL');
