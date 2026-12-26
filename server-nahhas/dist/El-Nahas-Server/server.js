@@ -2323,7 +2323,7 @@ async function handleApi(req, res, url) {
   }
   /* 0.36.302 (بند ١٧): قراءة سجل الأخطاء من غير ما حد يروح الجهاز — للمطور بس */
   if (p === '/api/logs') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'سجل الأخطاء للمطور بس' });
+    if (!isDev(a.u) && !isAdmin(a.u)) return send(res, 403, { ok: false, error: 'سجل الأخطاء للمدير والمطور بس' });
     let txt = '';
     try { txt = fs.readFileSync(LOGF, 'utf8'); } catch (e) { txt = ''; }
     const lines = txt.split('\n').filter(Boolean);

@@ -1069,6 +1069,42 @@
   function hhmmOf(t) { var m = /^([0-2]?\d):([0-5]\d)$/.exec(String(t || '')); return m ? (m[1].length < 2 ? '0' + m[1] : m[1]) + ':' + m[2] : '23:00'; }
 
   /* لوحة الحالة: آخر نسخة محلية / آخر رفع خارجي / آخر خطأ */
+  /* 0.36.302 (بند ١٨): تقرير حالة النهاردة */
+  function dailyBody() {
+    setTimeout(function () {
+      req('/api/report/daily', { timeout: 12000 }).then(function (r) {
+        var box = document.getElementById('nh-daily-in'); if (!box) return;
+        if (!r || !r.ok) { box.innerHTML = '<p class=hint>التقرير للمدير والمطور بس.</p>'; return; }
+        var rows = '';
+        rows += '<tr><td>التشغيلات النهاردة</td><td><b>' + (r.starts || 0) + '</b></td></tr>';
+        rows += '<tr><td>وقوع (قام من غير قفلة نظيفة)</td><td>' + (r.crashes ? '<b style="color:#B42318">' + r.crashes + '</b>' : '<b style="color:#1F7A3F">مفيش</b>') + '</td></tr>';
+        rows += '<tr><td>آخر تشغيل</td><td>' + (r.lastStart ? clDate(r.lastStart) : '—') + '</td></tr>';
+        rows += '<tr><td>مدة التشغيل الحالية</td><td>' + Math.round((r.upSec || 0) / 60) + ' دقيقة</td></tr>';
+        rows += '<tr><td>أجهزة اتصلت النهاردة</td><td><b>' + (r.devicesToday || 0) + '</b></td></tr>';
+        rows += '<tr><td>آخر نسخة احتياطية</td><td>' + (r.lastBackup ? clDate(r.lastBackup.at) + ' · ' + clKb(r.lastBackup.size) : 'لسه مفيش') + '</td></tr>';
+        if (r.lastBackupErr && r.lastBackupErr.err) rows += '<tr><td>آخر خطأ في النسخ</td><td style="color:#B42318">' + clEsc(r.lastBackupErr.err) + '</td></tr>';
+        rows += '<tr><td>سلامة القاعدة</td><td>' + (r.dbHealth && r.dbHealth.ok ? '<b style="color:#1F7A3F">سليمة</b>' + (r.dbHealth.restoredFrom ? ' (اترجعت من ' + clEsc(r.dbHealth.restoredFrom) + ')' : '') : '<b style="color:#B42318">فيها مشكلة</b>') + '</td></tr>';
+        box.innerHTML = '<table class=grid>' + rows + '</table><p class=hint>اليوم: ' + clEsc(r.day || '') + '</p>';
+      }).catch(function () { var box = document.getElementById('nh-daily-in'); if (box) box.innerHTML = '<p class=hint>مش قادر أجيب التقرير.</p>'; });
+    }, 80);
+    return '<p class=hint>السيرفر اشتغل امتى، وقع ولا لأ، آخر نسخة احتياطية، وعدد الأجهزة اللي اتصلت النهاردة.</p><div id=nh-daily-in><p class=hint>بحمّل…</p></div>';
+  }
+  /* 0.36.302 (بند ١٧): سجل الأخطاء من الشاشة — للمطور */
+  function logsBody() {
+    return '<p class=hint>آخر سطور السجل (data\\log.txt) والمشاكل اللي فيها — من غير ما حد يروح الجهاز.</p>'
+      + '<div class=fbtns><button class="add" onclick="nhLogs()">اعرض آخر الأخطاء</button></div><div id=nh-logs-in></div>';
+  }
+  window.nhLogs = function () {
+    req('/api/logs?lines=400', { timeout: 15000 }).then(function (r) {
+      var box = document.getElementById('nh-logs-in'); if (!box) return;
+      if (!r || !r.ok) { box.innerHTML = '<p class=hint>سجل الأخطاء للمطور بس.</p>'; return; }
+      var probs = (r.problems || []);
+      var h = '<p class=hint>ملف السجل: <span dir=ltr>' + clEsc(r.file || '') + '</span> · ' + (r.total || 0) + ' سطر · آخر ' + ((r.lines || []).length) + ' سطر:</p>';
+      h += '<p><b>' + (probs.length ? 'مشاكل: ' + probs.length : 'مفيش مشاكل في آخر السطور') + '</b></p>';
+      h += '<pre dir=ltr style="max-height:280px;overflow:auto;background:#0f172a;color:#e5e7eb;padding:10px;border-radius:8px;font-size:12px">' + clEsc((r.lines || []).join('\n')) + '</pre>';
+      box.innerHTML = h;
+    }).catch(function () { var box = document.getElementById('nh-logs-in'); if (box) box.innerHTML = '<p class=hint>مش قادر أقرا السجل.</p>'; });
+  };
   function bkBody() {
     var c = BK;
     if (!c) return '<p class=hint>بحمّل…</p>';
@@ -1391,6 +1427,8 @@
       '<p class=hint>رقم آخر تعديل على البيانات: <b>' + VER + '</b></p>' +
       '</div>' +
       '<h3>💾 حالة النسخ الاحتياطي</h3><div class="panel"><div id="nh-bk-body">' + bkBody() + '</div></div>' +
+      '<h3>📋 تقرير حالة اليوم</h3><div class="panel"><div id="nh-daily-body">' + dailyBody() + '</div></div>' +
+      '<h3>🧾 سجل الأخطاء</h3><div class="panel">' + logsBody() + '</div>' +
       '<h3>🗂 النسخة المحلية اليومية</h3><div class="panel"><div id="nh-lb-body">' + lbBody() + '</div></div>' +
       '<h3>🔌 عند إغلاق السيرفر</h3><div class="panel"><div id="nh-cl-body">' + closeBody() + '</div></div>' +
       '<h3>📧 النسخة اليومية على الإيميل</h3><div class="panel"><div id="nh-ml-body">' + mlBody() + '</div></div>' +
