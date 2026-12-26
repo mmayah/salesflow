@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.300';
+const APP_VER='0.36.301';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -9955,6 +9955,15 @@ function scChecks(rk){
    const bad=[];cards.forEach(c=>{const v=scNum(((c.querySelector('b')||{}).textContent||''));const lbl=((c.querySelector('small')||{}).textContent||'').trim();
     if(v!=null&&v!==flags)bad.push('كارت «'+lbl+'» = '+v+' والصفوف المعلّمة عاجل '+flags)});
    out.push({id:'urgent',name:'كارت عاجل = صفوف معلّمة عاجل',ok:!bad.length,count:cards.length,bad:bad});}}
+ /* ز٣) 0.36.301: شارة «عاجل» حمراء وبتطبع بالألوان — نفس اللون في الشاشة والورقة */
+ {const bad=[];let u='',nn='';
+  try{u=prioPillHTML({prio:'urgent'});nn=prioPillHTML({prio:'normal'})}catch(e){bad.push('دالة الشارة غير موجودة: '+e.message)}
+  if(u){
+   if(u.indexOf('#B42318')<0)bad.push('شارة عاجل بلا أحمر');
+   if(u.indexOf('print-color-adjust:exact')<0)bad.push('شارة عاجل بلا print-color-adjust — الخلفية تُفقد في الطباعة');
+   if(u.indexOf('عاجل')<0)bad.push('شارة عاجل بلا كلمة «عاجل»');
+   if(/#B42318/.test(nn))bad.push('الطلب العادي يظهر بشارة حمراء')}
+  out.push({id:'printprio',name:'شارة «عاجل» حمراء وواضحة في الطباعة',ok:!bad.length,count:1,bad:bad.slice(0,5)});}
  /* و) مبلغ مالي لدور غير مالي */
  {let role='';try{role=(curUser()||{}).role||''}catch(e){}
   const acts=(ROLES[role]&&ROLES[role].acts)||[];
@@ -9980,7 +9989,7 @@ window.scRun=async function(all){
 };
 function VSelfCheck(){
  const st=window.__sc||{rows:[],running:false,done:0,total:0,scope:''};
- const ids=[['cards','الكروت = الصفوف'],['totals','الإجمالي = جمع السطور'],['iso','لا تواريخ ISO'],['ammiya','لا ألفاظ عامية'],['bar','الشريط المشترك والرسائل الجاهزة'],['urgent','كارت عاجل = صفوف معلّمة عاجل'],['appt','حالات المواعيد = الإجمالي'],['contracts','تواريخ العقود منطقية'],['money','لا مبالغ مالية لدور غير مالي']];
+ const ids=[['cards','الكروت = الصفوف'],['totals','الإجمالي = جمع السطور'],['iso','لا تواريخ ISO'],['ammiya','لا ألفاظ عامية'],['bar','الشريط المشترك والرسائل الجاهزة'],['urgent','كارت عاجل = صفوف معلّمة عاجل'],['printprio','شارة «عاجل» حمراء وواضحة في الطباعة'],['appt','حالات المواعيد = الإجمالي'],['contracts','تواريخ العقود منطقية'],['money','لا مبالغ مالية لدور غير مالي']];
  const byId={};(st.rows||[]).forEach(r=>{(byId[r.id]=byId[r.id]||[]).push(r)});
  let role='';try{role=(curUser()||{}).role||''}catch(e){}
  let h='<div class=mtop><h3>🔍 الفحص الذاتي</h3></div>';
@@ -16362,7 +16371,8 @@ function VLabOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
  const items=o.items||[];
  const _sec=ordSecOf(o);
  let h='<div class=crumb><a href="#" onclick="go(\''+_sec+'\');return false">← '+ordSecTxt(_sec)+'</a></div>';
- h+='<div class=panel><h3>'+(isRad?'🩻':'🧪')+' طلب '+esc(o.no||o.id)+' — '+esc(ordKindTxt2(o.kind))+'</h3>'
+ h+='<div class=panel><h3>'+(isRad?'🩻':'🧪')+' طلب '+esc(o.no||o.id)+' — '+esc(ordKindTxt2(o.kind))
+  +(o.prio==='urgent'?' '+prioPillHTML(o):'')+'</h3>'
   +'<div class=invrow><span class=no>'+fdate(o.date)+'</span><span class=m><b>'+esc(p?p.name:'—')+'</b><br><small>'
   +esc([p&&p.phone,o.notes].filter(Boolean).join(' · '))+'</small></span><b>'+esc(ordStTxt(o,o.kind))+'</b></div>';
  if(p)h+='<p class=hint>ملف المريض: <a href="#" onclick="go(\'patient-'+p.id+'\');return false">'+esc(p.no||p.id)+'</a>'
@@ -16575,12 +16585,19 @@ function printLabResult(id){
    +(o.labNote?'<div class=inv-note>ملاحظات: '+esc(o.labNote)+'</div>':''),
   signs:['فني المعمل',(o.verifiedBy?'اعتماد: '+o.verifiedBy:'المسؤول')]});
  accPrint(html,'تقرير تحاليل')}
+/* 0.36.301: شارة «عاجل» موحّدة — نفس الأحمر في الشاشة والورقة.
+   المتصفح بيسقط خلفيات العناصر في الطباعة افتراضيًا، فبنثبّتها بـprint-color-adjust
+   وبنحطّ حدود حمراء كمان عشان تفضل مقروءة لو الخلفية اتشالت. */
+function prioPillHTML(o){
+ const u=!!(o&&o.prio==='urgent');
+ if(!u)return '<span class=hint>عادي</span>';
+ return '<b style="display:inline-block;background:#B42318;color:#fff;border:1px solid #7F1D1D;border-radius:999px;padding:1px 10px;font-size:.78rem;-webkit-print-color-adjust:exact;print-color-adjust:exact">عاجل</b>'}
 /* 0.36.300: طباعة طلب المعمل/الأشعة كامل — الأولوية والبنود والحالة */
 function printLabOrder(id){
  const s=store(),o=(s.orders||[]).find(x=>x.id===+id);if(!o)return;
  const p=pat(s,o.patient)||{};
  const _urg=o.prio==='urgent';
- const _prio=_urg?'<b style="background:#B42318;color:#fff;border-radius:999px;padding:1px 10px">عاجل</b>':'عادي';
+ const _prio=prioPillHTML(o);
  const rows=(o.items||[]).map((i,k)=>[String(k+1),esc(i.name||''),esc(i.done?'تم':'مطلوب')]);
  const body='<div class=sec><b>الأولوية:</b> '+_prio+' &nbsp;·&nbsp; <b>الحالة:</b> '+esc(ordStatusTxt(o))+'</div>'
   +PRINT.tbl([{t:'#'},{t:'الفحص'},{t:'التنفيذ'}],rows)
