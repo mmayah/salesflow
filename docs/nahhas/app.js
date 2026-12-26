@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.324';
+const APP_VER='0.36.325';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -333,12 +333,15 @@ function _prepSave(s){
    وكل محاولة كتابة بتتعد — عشان نقدر نثبت بالأرقام إن مفيش مسار بيكتب من غير البوابة. */
 window.__nhWriteAttempts=0; window.__nhWriteBlocked=0;
 window.__nhWriteGate=function(kind){
+ /* 0.36.325: وضع الفحص قراءة فقط — أي كتابة تترفض حتى لو الزرار بيغيّر من غير سؤال */
+ if(window.__nhRO){ window.__nhWriteBlocked++; window.__nhSaveRefused=Date.now(); return {ok:false,why:'audit'} }
  try{ if(typeof reviewMode==='function'&&reviewMode()){ window.__nhWriteBlocked++; window.__nhSaveRefused=Date.now();
    return {ok:false,why:'review'} } }catch(e){}
  window.__nhWriteAttempts++;
  return {ok:true,why:''};
 };
 const save0=s=>{
+ if(window.__nhRO)return false;
  const _g=window.__nhWriteGate('save');
  if(!_g.ok)return false;
  const out=_prepSave(s);localStorage.setItem(KEY,JSON.stringify(out));localStorage.setItem(KEY+'.mt',String(Date.now()));localStorage.setItem(KEY+'.dirty','1');if(window.cloudPush)cloudPush();
@@ -10074,7 +10077,22 @@ window.scInjectTest=function(word){
 /* ===== 0.36.319: «افحص البرنامج كله» — تقرير واحد بخمسة أقسام + ملف ينزل =====
    بيشتغل في حساب المطور (وكمان المدير)، وعلى نسخة السيرفر والويب — كله جوه المتصفح. */
 window.scFullReport=async function(){
+ const _roPrev2=window.__nhRO;window.__nhRO=1;
+ /* 0.36.325: قفل التخزين — ممنوع أي setItem/removeItem أثناء الفحص (حتى كاش الواجهة) */
+ const _si=localStorage.setItem.bind(localStorage),_ri=localStorage.removeItem.bind(localStorage);
+ window.__nhROWrites=0;
+ localStorage.setItem=function(k,v){try{if(window.__nhRO){window.__nhROWrites++;return}_si(k,v)}catch(e){}};
+ localStorage.removeItem=function(k){try{if(window.__nhRO){window.__nhROWrites++;return}_ri(k)}catch(e){}};
+ try{return await _scFullReportInner(_roPrev2)}
+ catch(e){localStorage.setItem=_si;localStorage.removeItem=_ri;window.__nhRO=_roPrev2;throw e}
+ finally{localStorage.setItem=_si;localStorage.removeItem=_ri;window.__nhRO=_roPrev2}
+};
+window._scFullReportInner=async function(_roPrev2){
  const R={at:new Date().toISOString().slice(0,19).replace('T',' '),ver:APP_VER,secs:[],bad:0};
+ /* 0.36.325: الفحص قراءة فقط — بنقيس بصمة التخزين وعدد السجلات قبل وبعد */
+ const _fp=function(){try{let t='';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);t+=k+'='+String(localStorage.getItem(k)||'').length+';'}let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;return x+':'+t.length}catch(e){return 'n/a'}};
+ const _cnt=function(){try{const s0=store();return ['patients','invoices','appts','pays','items','moves','expenses'].map(k=>k+'='+((s0[k]||[]).length)).join(' ')}catch(e){return 'n/a'}};
+ const _fp0=_fp(),_c0=_cnt();
  try{ if(!(window.__sc&&!window.__sc.running&&window.__sc.rows&&window.__sc.rows.length)){ await scRun(true) } }catch(e){}
  const rows=(window.__sc&&window.__sc.rows)||[];
  const screens=[...new Set(rows.map(r=>r.screen).filter(Boolean))];
@@ -10133,17 +10151,20 @@ window.scFullReport=async function(){
   }
  }
  try{ go(cur) }catch(e){}
+ const _fp1=_fp(),_c1=_cnt();R.ro={same:_fp0===_fp1,recSame:_c0===_c1,before:_fp0,after:_fp1,recBefore:_c0,recAfter:_c1};
  R.secs.push({n:'٤) الأزرار المدمّرة في وضع المراجعة',ok:!silent.length,
    lines:['شاشات مفحوصة: '+list.length,
           'أزرار كتابة/حذف مفحوصة: '+tested.length,
           'فتح تأكيد: '+tested.filter(x=>x.asked).length,
-          'كتب من غير سؤال (لازم صفر): '+silent.length].concat(silent.slice(0,10).map(x=>'  ⚠ '+x))});
+          'كتب من غير سؤال (لازم صفر): '+silent.length,
+          'وضع الفحص: قراءة فقط — التخزين قبل = بعد: '+(_fp0===_fp1?'متطابق ✔':'مختلف ✖')+' · محاولات كتابة اترفضت: '+(window.__nhROWrites||0),
+          'السجلات قبل/بعد: '+(_c0===_c1?'متطابقة ✔':'مختلفة ✖')+' ('+_c0+')'].concat(silent.slice(0,10).map(x=>'  ⚠ '+x))});
  R.bad=R.secs.reduce((a,s)=>a+(s.ok?0:1),0);
  R.ok=R.bad===0;
  const txt=['تقرير فحص برنامج النحاس','الإصدار: '+R.ver+'   ·   التاريخ: '+R.at,'='.repeat(52)]
   .concat(...R.secs.map(s=>['','■ '+s.n+' — '+(s.ok?'نجح':'فشل')].concat(s.lines.map(l=>'   '+l))))
   .concat(['','='.repeat(52),'الخلاصة: '+(R.ok?'نجح ✅ — كل الأقسام سليمة':'فشل ❌ — '+R.bad+' قسم به مخالفة'),'='.repeat(52)]).join('\n');
- R.txt=txt;window.__scRep=R;
+ R.txt=txt;R.blocks=window.__nhROWrites||0;window.__scRep=R;
  try{const el=document.getElementById('nh-rep');if(el)el.innerHTML=repHtml(R)}catch(e){}
  return R;
 };
@@ -10215,12 +10236,14 @@ function scSrcCheck(){
   {id:'srcrev',name:'صيغ للمراجعة (قاعدة نحوية — ليست مخالفة مؤكدة)',ok:true,count:L.length,rev:rev.length,bad:rev.slice(0,200),screen:'app.js'}];
 }
 window.scRun=async function(all){
+ /* 0.36.325: الفحص قراءة فقط — ممنوع أي كتابة أثناء الفحص */
+ const _roPrev=window.__nhRO;window.__nhRO=1;
  window.__sc={running:true,scope:all?'all':'screen',rows:[],done:0,total:1,route:route};
  render();
  try{ if(!window.__scSrcLines){const t=await scSrcText();window.__scSrcLines=scSrcLines(t);window.__scSrcRoutes=scSrcRoutes(t);} }
  catch(e){ window.__scSrcLines=window.__scSrcLines||[] }
  const srcRows=scSrcCheck();
- if(!all){window.__sc.rows=srcRows.concat(scChecks(route).map(r=>Object.assign(r,{screen:route})));window.__sc.running=false;render();return}
+ if(!all){window.__sc.rows=srcRows.concat(scChecks(route).map(r=>Object.assign(r,{screen:route})));window.__sc.running=false;window.__nhRO=_roPrev;render();return}
  const prev=route,list=(window.__scSrcRoutes||SC_ROUTES).filter(r=>scCanAll(r));
  window.__sc.total=list.length;window.__sc.scanned=0;window.__sc.skipped=0;
  for(let i=0;i<list.length;i++){
@@ -10237,7 +10260,7 @@ window.scRun=async function(all){
   const el=document.getElementById('sc-prog');if(el)el.textContent='جارٍ الفحص… '+window.__sc.done+' / '+window.__sc.total;
  }
  window.__sc.rows=srcRows.concat(window.__sc.rows);
- route=prev;window.__sc.running=false;render();
+ route=prev;window.__sc.running=false;window.__nhRO=_roPrev;render();
 };
 function VSelfCheck(){
  const st=window.__sc||{rows:[],running:false,done:0,total:0,scope:''};
@@ -10913,6 +10936,10 @@ function patDrawerHTML(s,p){
     return ad?VAdmOut(ad.id):'<p class=hint>المريض غير منوّم حاليًا — لا يوجد خروج يُسجل.</p>'}],
   inv:['🧾 فاتورة جديدة',()=>{if(!invDraft||+invDraft.patient!==+p.id){invDraft={patient:+p.id,date:TODAY(),clinic:'',payer:'cash',payerName:'',items:[newLine(s)],disc:0,paid:'',notes:''};invPid=+p.id}return VInvNew()}]};
  const m=MAP[PD.k];if(!m)return '';
+ /* 0.36.325: دروج الفلوس مقفولة لأي دور ما بيشوفش مبالغ */
+ if(['ledger','pay','inv','chg','prepay','rxd'].indexOf(String(PD.k))>=0&&!canSeeMoney())return '<div class=panel><b>ليست لديك صلاحية عرض حساب المريض.</b><div class=hint>الأرقام والمبالغ تظهر لأدوار الاستقبال والمالية والمدير فقط.</div></div>';
+ /* 0.36.325: صلاحية الحجز — الاستقبال/المدير فقط */
+ if(String(PD.k)==='book'&&!canPage('queue'))return '<div class=panel><b>ليست لديك صلاحية الحجز في العيادات.</b><div class=hint>الحجز من شاشة الاستقبال — كلّم مدير المستشفى لو تحتاج الصلاحية.</div></div>';
  const d=patDiscTxt(s,p.id);
  const _m=ctFor(s,p.id),_act=_m&&ctStatus(_m)==='active';
  const hint=(PD.k==='chg')?(d?(_act
@@ -10958,7 +10985,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
    h+='<div class=patquick noprint>'
     +(_ph?'<a class=pq href="tel:'+esc(_ph)+'"><span>📞</span>اتصال</a>':'<a class="pq dis" href="#" onclick="return false"><span>📞</span>اتصال</a>')
     +(_ph?'<a class=pq target="_blank" rel="noopener" href="https://wa.me/2'+esc(_ph.replace(/^\+?2?/,''))+'"><span>💬</span>واتساب</a>':'<a class="pq dis" href="#" onclick="return false"><span>💬</span>واتساب</a>')
-    +'<a class=pq href="#" onclick="patDraw(\'book\','+p.id+');return false"><span>📋</span>حجز</a>'
+    +(canPage('queue')?'<a class=pq href="#" onclick="patDraw(\'book\','+p.id+');return false"><span>📋</span>حجز</a>':'')
     +'<a class=pq href="#" onclick="go(\'med-'+p.id+'\');return false"><span>🩺</span>الملف</a>'
     +'</div>';}
   h+=patStickyHead(s,p,bal);
@@ -10979,7 +11006,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
   }catch(e){}
   h+='<div class="quick patab">'
    +'<div class=abg><span class=abg-h>طبي</span>'
-   +'<button class="add pri" onclick="patDraw(\'book\','+p.id+')">📋 حجز عيادة</button>'
+   +(canPage('queue')?'<button class="add pri" onclick="patDraw(\'book\','+p.id+')">📋 حجز عيادة</button>':'')
    +(canAct('orBook')?'<button class="add x" onclick="patDraw(\'or\','+p.id+')">🔪 حجز عملية</button>':'')
    +(canAct('admit')?'<button class="add" onclick="patDraw(\'adm\','+p.id+')">🛏 تنويم / غرفة</button>':'')
    +(canAct('admit')?'<button class="add x" onclick="patDraw(\'admOut\','+p.id+')">🚪 خروج تنويم</button>':'')

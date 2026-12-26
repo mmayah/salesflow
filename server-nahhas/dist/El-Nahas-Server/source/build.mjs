@@ -72,8 +72,8 @@ app = once(app,
   'store');
 
 app = once(app,
-  "const save0=s=>{\n const _g=window.__nhWriteGate('save');\n if(!_g.ok)return false;\n const out=_prepSave(s);localStorage.setItem(KEY,JSON.stringify(out));localStorage.setItem(KEY+'.mt',String(Date.now()));localStorage.setItem(KEY+'.dirty','1');if(window.cloudPush)cloudPush();\n return true};",
-  "const save0=s=>{\n const _g=window.__nhWriteGate('save');\n if(!_g.ok)return false;\n const out=_prepSave(s);NH.save(out);\n return true};",
+  "const save0=s=>{\n if(window.__nhRO)return false;\n const _g=window.__nhWriteGate('save');\n if(!_g.ok)return false;\n const out=_prepSave(s);localStorage.setItem(KEY,JSON.stringify(out));localStorage.setItem(KEY+'.mt',String(Date.now()));localStorage.setItem(KEY+'.dirty','1');if(window.cloudPush)cloudPush();\n return true};",
+  "const save0=s=>{\n if(window.__nhRO)return false;\n const _g=window.__nhWriteGate('save');\n if(!_g.ok)return false;\n const out=_prepSave(s);NH.save(out);\n return true};",
   'save');
 
 app = once(app,
