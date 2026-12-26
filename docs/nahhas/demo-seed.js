@@ -189,12 +189,30 @@
       }, 60);
     };
     /* 0.36.199: مسح البيانات التجريبية من الإعدادات */
-    window.__nhDemoReset = function () {
+    /* 0.36.307: «ابدأ شاغر» كان بيمسح من غير تأكيد وبيحط علامة OFF فمفيش حزمة بترجع بعدها.
+       بقى: (١) وضع المراجعة بيرفض، (٢) تأكيد بيقول هيمسح كام سجل، (٣) كتابة كلمة للتأكيد،
+       (٤) مفيش OFF — البيانات التجريبية بترجع فورًا من الحزمة. */
+    window.__nhDemoReset = function (opts) {
+      var o = opts || {};
+      try { if (window.reviewMode && window.reviewMode()) { try { alert('وضع المراجعة — البيانات للقراءة فقط، والمسح مرفوض. أغلق وضع المراجعة أولًا.') } catch (e) {} return false; } } catch (e) {}
+      if (!o.confirmed) {
+        var cnt = 'البيانات التجريبية';
+        try { var st = JSON.parse(localStorage.getItem(K) || 'null');
+          if (st) cnt = (st.patients || []).length + ' مريض · ' + (st.invoices || []).length + ' فاتورة · ' + (st.items || []).length + ' صنف · ' + (st.appts || []).length + ' موعد';
+        } catch (e) {}
+        var msg = 'سيُمسح: ' + cnt + '، وكل ما أدخلته في النسخة التجريبية.\n\nستعود بيانات الحزمة الأصلية فورًا بعد المسح.\n\nللتأكيد اكتب: مسح';
+        var typed = null; try { typed = prompt(msg, ''); } catch (e) { typed = null; }
+        if (typed === null || String(typed).trim() !== 'مسح') return false;
+        o.confirmed = true;
+      }
       try {
         localStorage.removeItem(K); localStorage.removeItem(UK); localStorage.removeItem(SK);
-        localStorage.removeItem('nh.demo'); localStorage.setItem(OFF, '1');
+        localStorage.removeItem('nh.demo'); localStorage.removeItem(OFF);
       } catch (e) {}
+      /* مفيش OFF: الحزمة ترجع حالًا */
+      try { if (window.__nhDemoLoad) window.__nhDemoLoad(); } catch (e) {}
       location.replace(location.pathname);
+      return true;
     };
     /* 0.201: اختيار دور تجريبي — كل دور بيشوف اللي يخصه */
     var rl = document.createElement('select');

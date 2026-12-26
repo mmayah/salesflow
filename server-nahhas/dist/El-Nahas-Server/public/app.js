@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.306';
+const APP_VER='0.36.307';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -331,7 +331,21 @@ function _prepSave(s){
  const out={};for(const k in s)out[k]=s[k];
  for(const t of ARR){const dead=(s._del&&Array.isArray(s._del[t]))?s._del[t]:[];if(dead.length)out[t]=(Array.isArray(s[t])?s[t]:[]).concat(dead)}
  return out}
-const save0=s=>{const out=_prepSave(s);NH.save(out)};
+/* ===== 0.36.307: بوابة الكتابة الوحيدة =====
+   كل حفظ/مسح/استرجاع/استيراد بيعدي من هنا. وضع المراجعة بيرفض هنا (مش بيخفي أزرار)،
+   وكل محاولة كتابة بتتعد — عشان نقدر نثبت بالأرقام إن مفيش مسار بيكتب من غير البوابة. */
+window.__nhWriteAttempts=0; window.__nhWriteBlocked=0;
+window.__nhWriteGate=function(kind){
+ try{ if(typeof reviewMode==='function'&&reviewMode()){ window.__nhWriteBlocked++; window.__nhSaveRefused=Date.now();
+   return {ok:false,why:'review'} } }catch(e){}
+ window.__nhWriteAttempts++;
+ return {ok:true,why:''};
+};
+const save0=s=>{
+ const _g=window.__nhWriteGate('save');
+ if(!_g.ok)return false;
+ const out=_prepSave(s);NH.save(out);
+ return true};
 /* 0.36.118: تنبيه الإغلاق/التحديث يظهر فقط لو فيه تعديل حقيقي غير محفوظ */
 let NH_DIRTY=false, NH_LEAVE=false;
 const nhDirty=()=>NH_DIRTY||(typeof nhPending==='function'&&nhPending());
@@ -383,7 +397,8 @@ const save=s=>{
  /* 0.36.218: معاينة الدور للعرض فقط — لا يوجد أي حفظ أثناء المعاينة */
  try{if(impPrevRole()){toast('معاينة دور — للعرض فقط، لا يوجد حفظ');return true}}catch(e){}
  /* 0.36.248: وضع المراجعة — بيانات مقفولة للقراءة فقط، أي حفظ يترفض برسالة واضحة */
- try{if(reviewMode()){toast('وضع المراجعة — البيانات مقفولة للقراءة فقط. أغلق وضع المراجعة من الشريط العلوي إذا أردت التعديل.');return true}}catch(e){}
+ try{if(reviewMode()){window.__nhWriteBlocked++;window.__nhSaveRefused=Date.now();
+   toast('وضع المراجعة — لم يُحفظ شيء. البيانات للقراءة فقط؛ أغلق وضع المراجعة من الشريط العلوي للتعديل.');return false}}catch(e){}
  try{
   try{ledger(s)}catch(e){}
   const after=(NHLEDGER_BAD||[]).map(b=>b.src+'|'+b.why).sort().join('~');
@@ -397,7 +412,8 @@ const save=s=>{
   const last=s.audit.length?(+s.audit[s.audit.length-1].id||0):0;
   AUD_PEND.splice(0).forEach((e,i)=>{e.id=last+i+1;s.audit.push(e)});
   if(s.audit.length>3000)s.audit=s.audit.slice(-3000)}
- save0(s);
+ const _wrote=save0(s);
+ if(_wrote===false)return false;
  try{TXBASE=txSig()}catch(e){}
  try{applyBrand()}catch(e){}
  return true};
@@ -736,6 +752,8 @@ function SA(){const cs=getComputedStyle(document.documentElement);
   confirmButtonColor:(cs.getPropertyValue('--brand')||'#0e3b34').trim(),
   cancelButtonColor:(cs.getPropertyValue('--btn2')||'#5b6472').trim()})}
 function toast(msg){if(!hasSwal())return alert(msg);
+ /* 0.36.307: لو الحفظ اترفض (وضع المراجعة) مينفعش نطلع رسالة نجاح كدب بعدها */
+ try{if(window.__nhSaveRefused&&Date.now()-window.__nhSaveRefused<2000){msg='وضع المراجعة — لم يُحفظ شيء. '+String(msg||'')}}catch(e){}
  SA().fire({toast:true,position:'top',timer:2000,timerProgressBar:true,showConfirmButton:false,text:msg})}
 function warn(msg,title){if(!hasSwal())return alert(msg);
  return SA().fire({icon:'warning',title:title||'لاحظ',text:msg})}
@@ -16276,6 +16294,8 @@ function ordMigrate(s){let n=0;const cat={};(s.services||[]).forEach(x=>{cat[Str
 window.svcClassify=async()=>{const s=store();if(!canAct('expense'))return noPerm('expense');
  const miss=(s.services||[]).filter(x=>!x.deleted&&!+x.cc);
  if(!miss.length)return toast('كل الخدمات عندها مركز تكلفة');
+ /* 0.36.307: تغيير جماعي — تأكيد بيقول العدد بالظبط قبل أي كتابة */
+ if(!(await ask('سيتم ربط '+miss.length+' خدمة بمراكز التكلفة (تغيير في '+miss.length+' سجل). هل تريد المتابعة؟','تصنيف سريع للخدمات؟','متابعة')))return;
  const opts=(s.costCenters||[]).map(c=>c.name);
  if(!opts.length)return warn('لا يوجد أقسام — أضف قسم الأول','الأقسام');
  /* 0.36.120: الأول نربط تلقائي من تصنيف الخدمة، وبعدين نسأل على الذي فضل فقط */
@@ -21824,8 +21844,14 @@ window.reviewMode=function(){try{
 }catch(e){return false}};
 window.reviewOff=function(){try{localStorage.removeItem('nh.review')}catch(e){}
  try{const u=new URL(location.href);u.searchParams.delete('review');location.replace(u.toString())}catch(e){location.reload()}};
-window.reviewRestoreSeed=function(){
- try{if(!confirm('ستُمسح كل البيانات التجريبية وتُستعاد النسخة الأصلية — وأي تعديل أجريته في الديمو سيُزال. هل أنت متأكد؟'))return}catch(e){}
+window.reviewRestoreSeed=async function(){
+ /* 0.36.307: استرجاع الحزمة — تأكيد بيقول هيمسح كام سجل + كتابة كلمة، ومش ضغطة واحدة */
+ let cnt='البيانات التجريبية';
+ try{const s0=store();cnt=(s0.patients||[]).length+' مريض · '+(s0.invoices||[]).length+' فاتورة · '+(s0.items||[]).length+' صنف · '+(s0.appts||[]).length+' موعد'}catch(e){}
+ const ok=await ask('سيُمسح: '+cnt+'، وكل تعديل أجريته في النسخة التجريبية. وستعود بيانات الحزمة الأصلية.\n\nللتأكيد اكتب كلمة: مسح','إرجاع البيانات التجريبية؟','متابعة');
+ if(!ok)return;
+ let typed=null;try{typed=await prompt2('اكتب كلمة «مسح» للتأكيد','')}catch(e){typed=null}
+ if(String(typed||'').trim()!=='مسح'){try{toast('أُلغي — الكلمة غير مطابقة')}catch(e){};return}
  try{['nahhas.v1','nahhas.users','nahhas.session','nh.kpi','nh.review'].forEach(k=>localStorage.removeItem(k))}catch(e){}
  try{location.replace(location.pathname+'?review=1&t='+Date.now())}catch(e){location.reload()}
 };
