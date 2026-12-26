@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.322';
+const APP_VER='0.36.324';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -9894,11 +9894,12 @@ const SC_PAT=[/*sc-ok*/
  {n:'نهي عامي',re:/*sc-ok*//(مت|ما)(سيب|نسى|نساش|حط|عمل|قول|خاف|تأخر|تأخ|تقلق)ش/},
  {n:'جملة بصيغة عامية',re:/*sc-ok*/ /(^|[^\u0621-\u064A\u064B-\u0652\u0670])(تتفتح|هتتحفظ|اتحفظتش|سُجّلتش|هتضيع|هيتحفظ|تتحفظ|تتسجل|بتتفتح|هتتفتح|مش|لسه)(?![\u0621-\u064A\u064B-\u0652\u0670])/},
  {n:'أمر عامي',re:/*sc-ok*//(^|[\s"«(])(ارجع|اقفل|سيب|شوف|بص|تعالى|خد|خلي|دوس|استنى|يلا)(?=[\s"»).،:!]|$)/},
+ {n:'«لأن» بمعنى «عشان»',re:/*sc-ok*//لأن\s+(تظهر|يظهر|تشوف|يفتح|يعمل|يشتغل)/},
  {n:'اتـ + فعل ماضي (عامية)',re:/*sc-ok*//(^|[\s"«(>])ات(قفل|حدد|سجل|عتمد|ستلم|سلم|حفظ|مسح|عدل|حذف|حسب|عمل|شال|لغى|لغي|ظبط|فتح|بعت|حول|نقل|ضاف|كتب|صرف|حجز|طلب|عرض|غير)(ت|وا)?(?![\u0621-\u064A])/},
  {n:'نفي عامي بـ ـش',re:/*sc-ok*//(^|[\s"«(>])(ما|م|مت|مي)[\u0621-\u064A]{2,}ش(?![\u0621-\u064A])/},
  {n:'صيغة تتـ + فعل (عامية)',re:/*sc-ok*//(^|[\s"«(>])تت(كتب|عدل|حفظ|حسب|رحل|شال|قفل|فتح|سجل|ظبط|عمل|قرأ|قري|ساب|خلّى)(?![\u0621-\u064A])/},
  {n:'فعل مضارع بمقدمة عامية',re:/*sc-ok*//(^|[\s"«(>])(?:بي|بت|هي|هت|ه)(?:تعمل|تعرف|تعرّف|تظبط|تكتب|تشال|تعرض|تنقل|تتحفظ|تتسجل|تتصرف|ظهر|طبع|عمل|حصل|ظبط|كتب|نقل|عرض|قفل|فتح|اخد|خد)(?![\u0621-\u064A])/}];
-const SC_AMMIYA=[...new Set([/*sc-ok*/ 'فيه','فيها','فيهم','ليك','كده','كدا','برضو','مافيش','بقه','لسة','دلوقت','النهارده','إمبارح','بكره','عايزة','بتوع','حاجه','خلى','استنّى','يلّا','شويّة','علشان','إزاي','اللى','دي','دول','خلص','معلش','طيب','أيوه','أهو','كفاية','هات','ورّيني','بتقولي','بتقول','هقولك','خد','خدي','روح','تعالى','بتاعك','بتاعتك','بدّل','عايز','عاوز','مش','لسه','دلوقتي','النهاردة','كده','كمان','بقى','مفيش','عشان','ليه','فين','كام','ازاي','برضه','خلاص','حاجة','بتاع','بتاعة','دوس','خلي','أوي','قوي','شوية','بعدين','يلا','استنى','ده','دي','دول','اللي','هيعمل','هتبقى','هيبقى','بيحصل','بيعمل','بتعمل','بيظهر','بيتسجل','متحفظش','اتحفظ','إمتى','مين','عشانك','بص','شوف','بيتعمل','بتتعمل','بيتعرف','بتتعرف','بتتعرّف','بيتظبط','بتتظبط','بيتكتب','بتتكتب','بيتشال','بتتشال','بيعرض','بتعرض','بينقل','بتنقل','بيحصّلوا','بيحصلوا','بيها','بيه','إحنا','هتكون','هيظهر','هيتعمل','هتطبع','هتيجي','هيجي','هيروح','بياخد','بيدخل','بيخرج','بيجي','بقاله','رجّع','حوّل','هرجعها','هنضيف','اتحفظت','اتحذف','اتحذفت','اتمسح','اتعدل','اتعدلت','اتعدلوا','اتسلم','اتسلمت','اتحفظ','اتحفظت','اتمسحت','اتقفلت','بيتصرف','بتتصرف','هيتصرف','بيتوزع','بيتحول','بتنزل','بيتاخد','بتتاخد','هتاخد','هيتاخد','هتشوف','هيشوف','بتشوف','بيشوف','هيتسجل','هيتوقف','هيتحسب','هيتضاف','هيتخصم','هيتلغى','هيتلغي','هتتلغي','هتتقفل','هتتضاف','بتنتهي','بيسري','بيحمّل','بيعيد','هتمسح','بيحضر','بيشتغل','بيحدد','بتتقفل','بيشمل','بيتطلب','بيخلي','بيستخدم','بتتأثرش','بيقوم','بالإيد',
+const SC_AMMIYA=[...new Set([/*sc-ok*/ 'فيه','فيها','فيهم','ليك','كده','كدا','برضو','مافيش','بقه','لسة','دلوقت','النهارده','إمبارح','بكره','عايزة','بتوع','حاجه','خلى','استنّى','يلّا','شويّة','علشان','إزاي','اللى','دي','دول','خلص','معلش','طيب','أيوه','أهو','كفاية','هات','ورّيني','بتقولي','بتقول','هقولك','خد','خدي','روح','تعالى','بتاعك','بتاعتك','بدّل','عايز','عاوز','مش','لسه','دلوقتي','النهاردة','كده','كمان','بقى','مفيش','عشان','ليه','فين','كام','ازاي','برضه','خلاص','حاجة','بتاع','بتاعة','دوس','خلي','أوي','قوي','شوية','بعدين','يلا','استنى','ده','دي','دول','اللي','هيعمل','هتبقى','هيبقى','بيحصل','بيعمل','بتعمل','بيظهر','بيتسجل','متحفظش','اتحفظ','إمتى','مين','عشانك','بص','شوف','بيتعمل','بتتعمل','بيتعرف','بتتعرف','بتتعرّف','بيتظبط','بتتظبط','بيتكتب','بتتكتب','بيتشال','بتتشال','بيعرض','بتعرض','بينقل','بتنقل','بيحصّلوا','بيحصلوا','بيها','بيه','إحنا','هتكون','هيظهر','هيتعمل','هتطبع','هتيجي','هيجي','هيروح','بياخد','بيدخل','بيخرج','بيجي','بقاله','رجّع','حوّل','هرجعها','هنضيف','اتحفظت','اتحذف','اتحذفت','اتمسح','اتعدل','اتعدلت','اتعدلوا','اختاروا','اختاري','اختارو','هاتوا','هاتي','اتسلم','اتسلمت','اتحفظ','اتحفظت','اتمسحت','اتقفلت','بيتصرف','بتتصرف','هيتصرف','بيتوزع','بيتحول','بتنزل','بيتاخد','بتتاخد','هتاخد','هيتاخد','هتشوف','هيشوف','بتشوف','بيشوف','هيتسجل','هيتوقف','هيتحسب','هيتضاف','هيتخصم','هيتلغى','هيتلغي','هتتلغي','هتتقفل','هتتضاف','بتنتهي','بيسري','بيحمّل','بيعيد','هتمسح','بيحضر','بيشتغل','بيحدد','بتتقفل','بيشمل','بيتطلب','بيخلي','بيستخدم','بتتأثرش','بيقوم','بالإيد',
  /* 0.36.313: جمع تكسير عامي · فعل بـ«بـ» للجمع/المتكلم · أسماء شائعة */'روشتة','روشتات','نتايج','قوايم','كهربا','دواويب','خزايم','مقايس','اتسلّمت','اتسلّم','بتسحب','بتتسحب','بنطلع','بنكتب','بنعمل','بندخل','بنقفل','بنحسب','بنطبع','بنسجل','بندفع','بنصرف','بتاعت','تاعتنا','اتغير','اتغيرت','تتكتب','تتعدل','تتحفظ','تتحسب','تترحل','تتشال','تتقفل','تتسجل',/*sc-ok*/
  'فلوس','حاجات','لاء','واخد','زي','خد','خُد','سيبه','سيبها','هاته','خليه','اعمله','سيبهم',/* 0.36.310: البوابة كانت تفوّت الكلمة الملزوقة بحرف عطف — «ومفيش» مش «مفيش» */'ومفيش','ومافيش','ومش','وده','ودي','ودول','وكمان','وبرضه','وبرضو','وبقى','ولسه','ولسة','وحاجة','وبعدين','وفيه','وفيها','وكده','وخلاص','وعشان','وإحنا','واحنا','ليها','ليهم','مالوش','مالهمش','مالهاش','مالهم','مينفعش','مافيش','ماحصلش','مايتعدلش','متقفلش','مفيهوش','مبيتغيرش','مبقاش','مافيهوش','مايقدرش','مقدرتش','متكتبش','مبيبقاش','مبيتكتبش','متتأثرش','متظلمش','كارتة','بره','جوه'])];/*sc-ok*/
 /* 0.36.306: قاعدة نحوية للصيغ العامية اللي مش في القاموس — مقدمة الفعل (بـ/بيـ/بتـ/هـ/هتـ/هيـ/هنـ)
@@ -10692,10 +10693,16 @@ function patBookForm(s,p){
   :'<div class=pdr-hint>سعر الكشف: <b>'+num(fx.price||0)+' ج</b> · '+(fx.name?esc(fx.name):'كشف')+'</div>')
   +'<form class=fcard onsubmit="bookSave(event)">'
   +'<label>العيادة<select onchange="patBookClinic(this.value)">'+cls.map(c=>'<option value="'+c.id+'" '+(+c.id===+cl.id?'selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label>'
-  +'<label>الطبيب<select name=doctor onchange="patBookDoc(this.value)"><option value=0>— بدون تحديد —</option>'+docs.map(d=>'<option value="'+d.id+'" '+(+bookDoc===+d.id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'
+  +'<label>الطبيب'+(docs.length?' (مطلوب)':'')+'<select name=doctor onchange="patBookDoc(this.value)">'+(docs.length?'':'<option value=0>— بدون تحديد (يُحدَّد عند الكشف) —</option>')+docs.map(d=>'<option value="'+d.id+'" '+(+bookDoc===+d.id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'
   +(()=>{
-    const did=+bookDoc||0;
-    if(!did)return '<div class=hint>اختار الطبيب الأول لأن تظهر المواعيد المتاحة.</div>';
+    /* 0.36.324: العيادة اللي فيها أطباء — الطبيب الأول بيتحدد تلقائيًا، فالمواعيد تظهر فورًا
+       (كان الاختيار بيبان في القائمة والفحص بيفضل يقول «اختر الطبيب») */
+    const did=(+bookDoc||0)||(docs.length?+docs[0].id:0);
+    if(!did){
+      const freeOk0=(canPage('settings')||isAdmin())&&((store().cfg||{}).freeBooking!==false);
+      return '<div class=hint>العيادة بدون أطباء مسجلين — يُحدَّد الطبيب عند الكشف.</div>'
+       +(freeOk0?'<label>وقت الحجز<input name=time type=time lang=en-GB value="'+esc(bookTime||NOWT())+'"></label>':'');
+    }
     if(!docWorks(s,did,TODAY()))return '<div class="pdr-hint over">د. '+esc(docName(s,did))+' غير متاح اليوم ('+DAY_AR[new Date(TODAY()+'T00:00:00').getDay()]+') — اختار طبيب مرة أخرى من نفس العيادة.</div>';
     const sl=docSlots(s,did,TODAY());
     if(!sl.length){
@@ -11161,6 +11168,14 @@ function VQueue(){const s=store();
   +'<div class=fbtns style="margin:0">'
   +(canPage('board')?'<button class="add grey" onclick="go(\'board\')">🛏 لوحة الغرف</button>':'')
   +'<button class=add onclick="bookNew()">➕ حجز جديد</button></div></div>';
+ /* 0.36.324: أي حجز بلا طبيب يظهر تنبيه في الاستقبال لحد ما يتحدد */
+ const _noDoc=(s.appts||[]).filter(a=>String(a.date)===TODAY()&&!a.doctor&&a.status!=='cancelled');
+ if(_noDoc.length){
+  h+='<div class="panel" style="border-color:#B42318;background:#fff5f5;margin:6px"><b style="color:#B42318">⚠ '+_noDoc.length+' حجز بلا طبيب اليوم</b>'
+   +'<div class=hint>نصيب الطبيب لا يُحسب لحجز بلا طبيب — حدّد الطبيب من التنبيه.</div>'
+   +'<div style="margin-top:6px">'+_noDoc.slice(0,6).map(a=>{const p=pat(s,a.patient)||{};
+      return '<button class="add sm grey" onclick="qJumpDoc('+(+a.clinic||0)+','+a.id+')">'+esc(p.name||('#'+a.patient))+' — دور '+esc(a.no)+' ('+esc((s.clinics||[]).filter(c=>+c.id===+a.clinic).map(c=>c.name)[0]||'')+')</button>'}).join(' ')+'</div></div>';
+ }
  h+='<div class=clinicbar>'+(s.clinics||[]).map(c=>{const w=waitingList(s,c.id).length;
   return '<button class="cbtn '+(c.id===cl?'on':'')+'" onclick="qSet('+c.id+')">'+esc(c.name)+(w?' <b class=wcount>'+w+'</b>':'')+'</button>'}).join('')+'</div>';
  /* الحجز */
@@ -11190,7 +11205,7 @@ function VQueue(){const s=store();
    +'<label>تاريخ الحجز<input type=date name=date value="'+esc(BD)+'" min="'+TODAY()+'" onchange="bookDate=this.value;bookTime=\'\';render()"></label>'
    +(snOn==='doctor'?snForm():'')
    +(()=>{const did=+bookDoc||0;
-     if(!did)return '<div class=hint>اختار الطبيب لأن تظهر المواعيد المتاحة.</div>';
+     if(!did)return '<div class=hint>اختر الطبيب أولًا لتظهر المواعيد المتاحة.</div>';
      if(!docWorks(s,did,BD))return '<div class="pdr-hint over">'+esc(docName(s,did))+' غير متاح يوم '+fdate(BD)+' — اختار طبيب مرة أخرى من نفس العيادة.</div>';
      const sl=docSlots(s,did,BD);
      if(!sl.length){
@@ -11430,6 +11445,23 @@ window.snPick_disitem=id=>{const s=store(),it=item(s,+id);if(!it)return render()
  if(ex)ex.qty++;else disLines.push({item:it.id,qty:1,price:pr});
  render()};
 
+window.qJumpDoc=function(cid,aid){qClinic=+cid||0;qSetDoc(aid)};
+/* 0.36.324: تعيين طبيب لحجز بلا طبيب — من تنبيه الاستقبال */
+window.qSetDoc=async function(aid){
+ const s=store(),a=(s.appts||[]).find(x=>+x.id===+aid);
+ if(!a)return;
+ const docs=(s.doctors||[]).filter(d=>!d.deleted&&(!d.clinic||+d.clinic===+a.clinic));
+ if(!docs.length)return warn('لا يوجد أطباء مسجلين في العيادة هذه — أضف طبيبًا من الإعدادات أولًا.','تعيين طبيب');
+ if(!window.Swal)return warn('قائمة الأطباء: '+docs.map(d=>d.name).join(' · '),'تعيين طبيب');
+ const _opts={};docs.forEach(d=>{_opts[String(d.id)]=d.name});
+ const r=await Swal.fire({title:'تعيين طبيب للحجز',html:'<div style="font-size:13px;color:#475467">دور '+esc(a.no)+' — '+esc((pat(s,a.patient)||{}).name||'')+'</div>',input:'select',inputOptions:_opts,inputValue:String(docs[0].id),showCancelButton:true,confirmButtonText:'تعيين',cancelButtonText:'إلغاء'});
+ if(!r.isConfirmed||r.value==null)return;
+ const did=+r.value;
+ if(!docs.some(d=>+d.id===did))return warn('الطبيب غير موجود في العيادة هذه.','تعيين طبيب');
+ a.doctor=did;delete a.needsDoctor;a.assignedAt=nowISO();a.assignedBy=(curUser()||{}).u||'';
+ save(s);try{AUD('bookAssignDoc','حجز',a.id,'طبيب '+did)}catch(e){}
+ toast('تحدّد الطبيب — '+docName(s,did));render();
+};
 window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
  const cl=+qClinic,date=String(f.date||bookDate||TODAY());
@@ -11438,7 +11470,12 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
  const no=(s.appts||[]).filter(a=>String(a.date)===String(date)&&(+a.clinic===+cl)).reduce((mx,a)=>Math.max(mx,+a.no||0),0)+1;
  const _fx=examFeeFor(s,cl,+f.doctor||0);
  const _doc=+f.doctor||0,_time=String(f.time||'').trim();
- if(_time&&String(date)===TODAY()&&_time<=NOWT())return warn('هذا الميعاد انقضى وقته ('+_time+'). اختر ميعادًا قادمًا من الشرائح المتاحة.','ميعاد عدّى');
+ /* 0.36.324: الطبيب إلزامي لو العيادة فيها أطباء — نصيب الطبيب بيتحسب من الحجز */
+ const _docsHere=(s.doctors||[]).filter(d=>!d.deleted&&(!d.clinic||+d.clinic===+cl));
+ if(_docsHere.length&&!_doc)return warn('اختر الطبيب أولًا — الحجز بدون طبيب لا يُحسب في نصيب الأطباء.','الطبيب مطلوب');
+ if(!_doc&&!_time)return warn('اكتب وقت الحجز — العيادة هذه بدون أطباء مسجلين.','الوقت مطلوب');
+ if(_doc&&!_time&&!(canPage('settings')||isAdmin()))return warn('اختر ميعادًا من المواعيد المتاحة.','الميعاد مطلوب');
+ if(_time&&String(date)===TODAY()&&_time<NOWT())return warn('هذا الميعاد انقضى وقته ('+_time+'). اختر وقتًا قادمًا.','ميعاد عدّى');
  if(_doc&&_time){
   const sl=docSlots(s,_doc,date,{includePast:true});
   const freeOk=(canPage('settings')||isAdmin())&&((s.cfg||{}).freeBooking!==false);
@@ -11456,6 +11493,7 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
  const a={id:nid(s,'appts'),no:String(no),patient:+bookPid,clinic:cl,doctor:+f.doctor||0,date,time:_time||NOWT(),
   status:'waiting',notes:String(f.notes||'').trim(),by:(curUser()||{}).u||'',created:Date.now(),
   fee:+_fx.price||0,feeName:_fx.name||'كشف',feeSvc:+_fx.svc||0};
+ if(!a.doctor){a.needsDoctor=1;try{AUD('bookNoDoctor','حجز',a.id,'حجز بلا طبيب — عيادة '+cl)}catch(e){}}
  if(window.__apptOverlap){a.overlap=1;window.__apptOverlap=false}
  s.appts.push(a);save(s);
  /* 0.36.116: بعد الحجز — تأكيد واضح والرجوع لملف المريض بنفس السياق */

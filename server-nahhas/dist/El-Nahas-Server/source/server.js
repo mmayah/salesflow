@@ -288,6 +288,20 @@ db.exec(`CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,a
 
 const PS = new Map();
 const st = sql => { let p = PS.get(sql); if (!p) { p = db.prepare(sql); PS.set(sql, p); } return p; };
+/* 0.36.323: فهرس أرقام المستندات — رقم مكرر = 409 حتى لو العميل بعت الرقم جاهز */
+db.exec(`CREATE TABLE IF NOT EXISTS docnum(coll TEXT, no TEXT, id INTEGER, PRIMARY KEY(coll,no))`);
+try {
+  if (!st('SELECT COUNT(*) c FROM docnum').get().c) {
+    const ins0 = st('INSERT OR IGNORE INTO docnum(coll,no,id) VALUES(?,?,?)');
+    st('SELECT coll,id,json FROM rec').all().forEach(r => {
+      let o = null; try { o = JSON.parse(r.json); } catch (e) { return; }
+      const no = (o && typeof o.no === 'string') ? o.no.trim() : '';
+      if (no) ins0.run(String(r.coll), no, +r.id);
+    });
+    console.log('docnum indexed: ' + st('SELECT COUNT(*) c FROM docnum').get().c);
+  }
+} catch (e) { console.log('docnum index failed: ' + e.message); }
+
 const tx = fn => {
   db.exec('BEGIN IMMEDIATE');
   try { const r = fn(); db.exec('COMMIT'); return r; }
@@ -2947,6 +2961,17 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
               throw err;
             }
           }
+          /* 0.36.323: رقم مستند مكرر — حارس واحد بيغطي كل المستندات اللي ليها رقم (فاتورة/إيصال/سند/مطالبة/عملية…) */
+          const _no = (r && typeof r.no === 'string') ? r.no.trim() : '';
+          if (_no) {
+            const _hit = st('SELECT id FROM docnum WHERE coll=? AND no=?').get(String(coll), _no);
+            if (_hit && +_hit.id !== +r.id) {
+              const e2 = new Error('رقم المستند ' + _no + ' مستخدم بالفعل في ' + coll);
+              e2.dupNo = { coll: String(coll), no: _no, id: +_hit.id };
+              throw e2;
+            }
+            st('INSERT INTO docnum(coll,no,id) VALUES(?,?,?) ON CONFLICT(coll,no) DO UPDATE SET id=excluded.id').run(String(coll), _no, +r.id);
+          }
           const _row = Object.assign({}, r);
           try { delete _row._base; } catch (e) { }
           _row.rev = +(r.rev || 0) || 1;
@@ -2954,7 +2979,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
           _row.updatedBy = (a.u && a.u.u) || '';
           up.run(String(coll), +r.id, JSON.stringify(_row)); n++;
         }
-        for (const coll in (b.del || {})) for (const id of b.del[coll]) { dl.run(String(coll), +id); n++; }
+        for (const coll in (b.del || {})) for (const id of b.del[coll]) { dl.run(String(coll), +id); try { st('DELETE FROM docnum WHERE coll=? AND id=?').run(String(coll), +id); } catch (_) { } n++; }
         const meta = b.meta || {};
         if (meta.cfg) metaSet('cfg', meta.cfg);
         else if (b._cfgCounters) { const _c = metaGet('cfg') || {}; for (const k in b._cfgCounters) _c[k] = b._cfgCounters[k]; metaSet('cfg', _c); }
@@ -2970,6 +2995,10 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
           merged: mergedOut.length ? mergedOut : undefined };
       });
     } catch (e) {
+      if (e && e.dupNo) {
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyDupNo', JSON.stringify(e.dupNo)); } catch (_) { }
+        return send(res, 409, { ok: false, error: 'رقم المستند «' + e.dupNo.no + '» مستخدم بالفعل — اختر رقمًا آخر أو اتركه فارغًا ليأخذه السيرفر', guard: 'dupNo', dup: e.dupNo, version: getVer() });
+      }
       if (e && e.dupClose) {
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyCloseDup', JSON.stringify(e.dupClose)); } catch (_) { }
         return send(res, 409, { ok: false, error: e.message, guard: 'closing', closing: e.dupClose, version: getVer() });
