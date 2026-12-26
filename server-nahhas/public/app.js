@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.302';
+const APP_VER='0.36.303';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -2154,7 +2154,7 @@ function VOrSettle(s){
  if(_u2.role==='doctor'){const _md=(+_u2.docId||+_u2.doctor||0);docs=docs.filter(d=>_md?+d.id===_md:false)}
  const rows=docs.map(d=>({d:d,q:docSettleAcct(s,d.id),dues:docDues(s,d.id)})).filter(x=>x.q.count||x.q.paid);
  const totC=r2(rows.reduce((t,x)=>t+x.q.collected,0)),totP=r2(rows.reduce((t,x)=>t+x.q.paid,0));
- let h='<div class=sec><h3>🤝 تسويات الأطباء</h3><p class=hint>للدكاترة الذي بيحصّلوا كل شيء من المريض: المستشفى ليها عندهم حصتها، وده حساب الاستلام.</p>'
+ let h='<div class=sec><h3>🤝 تسويات الأطباء</h3><p class=hint>للأطباء الذين يُحصّلون كل شيء من المريض: للمستشفى عندهم حصتها، وهذا حساب الاستلام.</p>'
   +'<div class=cards><div class=card><small>حصّلوا من المرضى</small><b>'+num(totC)+'</b></div>'
   +'<div class=card><small>اتسلّم للمستشفى</small><b>'+num(totP)+'</b></div>'
   +'<div class=card><small>المتبقي على الأطباء</small><b class="'+(totC-totP>0?'over':'')+'">'+num(r2(totC-totP))+'</b></div></div>';
@@ -2167,7 +2167,7 @@ function VOrSettle(s){
     +'<td data-l="">'+(rest>0?'<button class="add sm" onclick="orDocSettle('+x.d.id+')">💵 استلام من الطبيب</button> ':'')
       +(rest>0&&x.dues.due>0?'<button class="add sm grey" onclick="orDocSettle('+x.d.id+',\'offset\')">🔁 مقاصة</button> ':'')
       +'<button class="add sm grey" onclick="go(\'doc-acc-'+x.d.id+'\')">📄 كشف حساب</button></td></tr>'}).join('')+'</table>'
-  :'<p class=hint>لا يوجد دكاترة بالطريقة هذه لحد الآن — الطريقة بتتظبط من شاشة الإعدادات ← الأطباء أو من حجز العملية.</p>';
+  :'<p class=hint>لا يوجد أطباء بهذه الطريقة حتى الآن — تُضبط الطريقة من شاشة الإعدادات ← الأطباء أو من حجز العملية.</p>';
  const last=(s.docSettles||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,20);
  if(last.length)h+='<div class=sec><h3>آخر التسويات</h3><table class="ptbl cards"><tr class=hrow><th>التاريخ</th><th>الطبيب</th><th>المبلغ</th><th>النوع</th><th>بواسطة</th></tr>'
   +last.map(z=>'<tr><td data-l="التاريخ">'+fdate(z.date)+'</td><td data-l="الطبيب">'+esc((((s.doctors||[]).find(d=>+d.id===+z.doc))||{}).name||'—')+'</td>'
@@ -2467,7 +2467,7 @@ function orSplit(price,rate){
 /* 0.36.176: طريقة تحصيل أتعاب الطبيب — (١) من المريض مباشرة · (٢) عن طريق المستشفى */
 const FEE_MODES=[['hospitalCollects','المستشفى بتحصّل كل شيء وتدفع للطبيب'],
  ['doctorDirect','الطبيب يأخذ نصيبه من المريض والباقي للمستشفى'],
- ['doctorCollectsAll','الطبيب بيحصّل كل شيء من المريض وبعدين يدفع للمستشفى حصتها']];
+ ['doctorCollectsAll','الطبيب يُحصّل كل شيء من المريض ثم يدفع للمستشفى حصتها']];
 const SETTLE_KEYS=FEE_MODES.map(x=>x[0]);
 const normSettle=m=>{m=String(m||'');if(m==='direct')return 'doctorDirect';if(m==='hospital')return 'hospitalCollects';
  return SETTLE_KEYS.includes(m)?m:'hospitalCollects'};
@@ -2912,7 +2912,7 @@ function orSplitShow(){
   +'<span>نصيب الطبيب: <b>'+num(sp.doc)+' ج</b></span>'
   +'<span>الفاتورة على المريض: <b>'+num(fm==='hospitalCollects'?price:(fm==='doctorDirect'?sp.hosp:0))+' ج</b></span></div>'
   +(fm==='doctorDirect'?'<small class=hint>أتعاب الطبيب '+num(sp.doc)+' ج تُحصّل <b>خارج المستشفى</b> — ليست في الفاتورة ولا في المستحقات.</small>':'')
-  +(fm==='doctorCollectsAll'?'<small class=hint>الطبيب بيحصّل <b>'+num(price)+' ج</b> من المريض، وعليه للمستشفى <b>'+num(sp.hosp)+' ج</b> — بتظهر في «تسويات الأطباء».</small>':'')
+  +(fm==='doctorCollectsAll'?'<small class=hint>الطبيب يُحصّل <b>'+num(price)+' ج</b> من المريض، وعليه للمستشفى <b>'+num(sp.hosp)+' ج</b> — تظهر في «تسويات الأطباء».</small>':'')
   +(rate&&rate.custom?'<small class=hint>سعر خاص للطبيب هذا (ليس سعر القائمة)</small>':'');
 }
 window.orSave=async e=>{e.preventDefault();if(!canAct('orBook'))return noPerm('orBook');
@@ -2967,7 +2967,7 @@ window.orSave=async e=>{e.preventDefault();if(!canAct('orBook'))return noPerm('o
  }
  if(adj.length)AUD('edit','عملية',x.id,'تعديل سعر عملية '+x.no+' من '+num(listPrice)+' إلى '+num(price)+' — السبب: '+adj[0].reason);
  save(s);PK.or.pid=0;window.orFormOp=0;window.orFormPrice=null;go('or-'+x.id);
- toast(fm==='doctorCollectsAll'?('اتحجزت العملية — الطبيب بيحصّل من المريض، وعليه للمستشفى '+num(sp.hosp)+' ج'):(billAmt>0?('اتحجزت العملية واتحملت على فاتورة'+(fm==='doctorDirect'?' (حصة المستشفى فقط)':'')):'اتحجزت العملية'))};
+ toast(fm==='doctorCollectsAll'?('حُجزت العملية — الطبيب يُحصّل من المريض، وعليه للمستشفى '+num(sp.hosp)+' ج'):(billAmt>0?('حُجزت العملية وحُمّلت على فاتورة'+(fm==='doctorDirect'?' (حصة المستشفى فقط)':'')):'حُجزت العملية'))};
 
 /* ===== طلبات المعمل والأشعة ===== */
 const ordCats=['تحاليل','أشعة'];
@@ -3077,7 +3077,8 @@ function VOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
  const can=canAct('labResult');
  const _ostg=ordStage(o);
  let h='<div class=crumb><a href="#" onclick="go(\'orders\');return false">← الطلبات</a></div>'
- +'<div class="panel"><h3>🧪 طلب '+ordKindTxt(o.kind)+' رقم '+esc(o.no)+'</h3>'
+ +'<div class="panel"><h3>🧪 طلب '+ordKindTxt(o.kind)+' رقم '+esc(o.no)
+ +((o.prio==='urgent')?' '+prioPillHTML(o):'')+'</h3>'
  +'<div class=noprint style="margin:4px 0"><button class="add sm grey" onclick="go(\'patient-'+o.patient+'\')">📁 ملف المريض</button></div>'
  +'<div class=invrow><span class=no>'+fdate(o.date)+' <small dir=ltr>'+esc(o.at||'')+'</small></span><span class=m><b>'+esc(p?p.name:'—')+'</b><br><small>'+esc(p?('ملف '+p.no):'')+'</small></span><b>'+ordStatusTxt(o)+'</b></div>'
  +'<table class=ptbl><tr><th>الفحص</th>'+(canSeeMoney()?'<th>السعر</th>':'')+'<th>النتيجة</th></tr>'
@@ -3090,7 +3091,7 @@ function VOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
   +'<label>ملاحظات على النتيجة<textarea id=ordresnote rows=2>'+esc(o.resultNote||'')+'</textarea></label>'
   +'<div class=fbtns><button class="add sm" onclick="orderResultSave('+o.id+')">💾 حفظ النتائج</button></div></div>';
  else if(can&&!_ordPerf)h+='<div class=sec><h3>✍ نتائج الفحوصات</h3>'
-  +'<p class=hint style="color:#B45309"><b>الطلب لم يُنفَّذ بعد</b> — سجّل «'+(_ordRad?'تم التصوير':'تم سحب العينة')+'» الأول، وبعدها تُفتح خانات النتيجة.</p></div>';
+  +'<p class=hint style="color:#B45309"><b>الطلب لم يُنفَّذ بعد</b> — سجّل «'+(_ordRad?'تم التصوير':'تم سحب العينة')+'» أولًا، ثم تُفتح خانات النتيجة.</p></div>';
  h+=((tot&&canSeeMoney())?'<p class=hint>الإجمالي: <b>'+num(tot)+' ج</b></p>':'')
  +(o.notes?'<p class=hint>ملاحظات: '+esc(o.notes)+'</p>':'')
  +(o.doneAt?'<p class=hint>تم التنفيذ '+esc(o.doneAt)+' — '+esc(o.doneBy||'')+'</p>':'')
@@ -3106,6 +3107,7 @@ function VOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===id);
  +(o.invoiced?'<button class="add sm grey" onclick="go(\'inv-'+o.invoiced+'\')">الفاتورة</button> ':'')
  +(o.invoiced&&(()=>{const _v=s.invoices.find(x=>x.id===+o.invoiced);return _v&&invPaid(s,_v)===0})()?'<button class="add sm grey" onclick="orderUnbill('+o.id+')">إلغاء ربط الطلب بالفاتورة</button> ':'')
  +((o.items||[]).some(i=>String((i||{}).result==null?'':i.result).trim()!=='')?'<button class="add sm grey" onclick="go(\'res-'+o.id+'\')">'+ICO.printer+' نتيجة للطباعة</button> ':'')
+ +'<button class="add sm grey" onclick="printLabOrder('+o.id+')">'+ICO.printer+' طباعة الطلب</button> '
  +'<button class="add sm grey" onclick="go(\'orders\')">رجوع</button></div></div>';
  return h}
 window.orderDone=async (id,_cf)=>{const s=store(),o=(s.orders||[]).find(x=>x.id===id);if(!o)return;
@@ -9831,7 +9833,7 @@ window.homeKpiCache=function(){
    الفحوصات: (أ) الكروت مقابل الصفوف (ب) كل سطر إجمالي = جمع سطوره (ج) أي تاريخ ISO ظاهر
    (د) أي لفظ عامي من القائمة (هـ) حالات المواعيد = الإجمالي (و) مبلغ مالي ظاهر لدور غير مالي */
 const SC_ROUTES=(function(){const base=PAGE_DEF.map(x=>x[0]);
- const extra=['acc-sheet','acc-trial','acc-income','acc-journal','acc-aging','books-check','activity','audit','ct','ct-terms','shield','shield-terms','reports','accounts','claims','insurance','stock','pharmacy','lab','rad','orders','queue','reception','inpatient','board','nursing','er','or','hr','payroll','att','leaves','ot','pen','custody','units','jobdesc','empdocs','ins','shifts','shiftgrid','shiftswap','honor','invoices','materials','suppliers','itemsimport','stkloc','banks','shiftclose','petty','meals','mkt','maintenance','quality','assets','capital'];
+ const extra=['acc-sheet','acc-trial','acc-income','acc-journal','acc-aging','books-check','activity','audit','ct','ct-terms','shield','shield-terms','reports','accounts','claims','insurance','stock','pharmacy','lab','rad','orders','queue','reception','inpatient','board','nursing','er','or','hr','payroll','att','leaves','ot','pen','custody','units','jobdesc','empdocs','ins','shifts','shiftgrid','shiftswap','honor','invoices','materials','suppliers','itemsimport','stkloc','banks','shiftclose','petty','meals','mkt','maintenance','quality','assets','capital','settings-org','settings-users','settings-dept','settings-price','settings-backup','settings-dev','settings-more'];
  const seen={},out=[];base.concat(extra).forEach(r=>{if(!seen[r]){seen[r]=1;out.push(r)}});return out})();
 /* 0.36.299: أنماط العامية في صيغ الأفعال — مش كلمات مفردة بس */
 const SC_PAT=[/*sc-ok*/
@@ -12187,7 +12189,7 @@ function VPharmacy(){const s=store(),t=TODAY();
  /* 0.36.21: قائمة التداخلات الدوائية (يضبطها الصيدلي) */
  const _ddi=ddiPairs(s);
  h+='<div class=sec><h3>تحذيرات التداخل الدوائي</h3>'
-  +'<p class=hint>هذه القائمة يضبطها الصيدلي بنفسه (النظام لا يخمّن الطب). عند صرف روشتة بها دواءان من القائمة، البرنامج يتوقف ويطلب تأكيد بسبب، والتأكيد يُسجَّل في مركز النشاط. وكمان يحذر لو دواءين لهم نفس المادة الفعالة.</p>';
+  +'<p class=hint>هذه القائمة يضبطها الصيدلي بنفسه (النظام لا يخمّن الطب). عند صرف روشتة بها دواءان من القائمة، البرنامج يتوقف ويطلب تأكيد بسبب، والتأكيد يُسجَّل في مركز النشاط. كما يحذر عند وجود دواءين لهم نفس المادة الفعالة.</p>';
  h+=_ddi.length?'<table class=ptbl><tr><th>الدواء الأول</th><th>الدواء الثاني</th><th>ملاحظة</th><th></th></tr>'
   +_ddi.map((p2,ix)=>'<tr><td>'+esc(p2.a)+'</td><td>'+esc(p2.b)+'</td><td><small>'+esc(p2.note||'—')+'</small></td>'
    +'<td>'+(canAct('rxDispense')?'<button class="add sm grey" onclick="ddiDel('+ix+')">حذف</button>':'')+'</td></tr>').join('')+'</table>'
@@ -14667,7 +14669,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<select name=clinic><option value="">كل العيادات</option>'+s.clinics.map(cl=>'<option value="'+cl.id+'">'+esc(cl.name)+'</option>').join('')+'</select>'
  +'<button class=add>＋ أضف طبيب</button></form></div>';
 
- h+='<h3>💵 الخدمات والأسعار</h3><div class=panel><p class=hint>الخدمات هذه بتظهر كأزرار داخل الفاتورة. السعر والتصنيف والقسم بيتظبطوا من هنا. بند تصنيفه «كشف» مربوط بعيادة هو الذي يظهر كسعر الكشف في شاشة الحجز ويترحّل للفاتورة.</p>'
+ h+='<h3>💵 الخدمات والأسعار</h3><div class=panel><p class=hint>هذه الخدمات تظهر كأزرار داخل الفاتورة. السعر والتصنيف والقسم تُضبط من هنا. بند تصنيفه «كشف» مربوط بعيادة هو الذي يظهر كسعر الكشف في شاشة الحجز ويترحّل للفاتورة.</p>'
  +(()=>{const ccs=(s.costCenters||[]);
    const cnt=id=>(s.services||[]).filter(x=>!x.deleted&&+x.cc===+id).length;
    const all=(s.services||[]).filter(x=>!x.deleted).length;
@@ -14751,7 +14753,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  h+='<h3>🎨 شكل البرنامج</h3>'+VLook();
  if(isAdmin())h+=VUsers();
  h+='<div class=panel style="margin-top:14px"><b>الإصدار <span dir=ltr>'+APP_VER+'</span></b>'
-  +' <span class=hint>· بناء <span dir=ltr>'+APP_BUILD+'</span></span>'
+  +' <span class=hint>· بناء <b>'+fdate(APP_BUILD)+'</b></span>'
   +' <button class="add sm grey" onclick="appReload()" style="margin-inline-start:8px">🔄 تحديث البرنامج</button>'
   +'<p class=hint style="margin:8px 0 0">هذا الرقم هو نفسه الموجود في الكود وفي ملف التثبيت و APK. لو الرقم الذي عندك أقدم من آخر إصدار، اضغط «تحديث البرنامج» أو نزّل النسخة الجديدة.</p></div>';
  h+=(window.cloudPanel?cloudPanel():'');
@@ -16372,7 +16374,7 @@ function VLabResult(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
  if(!_performed)return '<div class=crumb><a href="#" onclick="go(\'lab-'+o.id+'\');return false">← الطلب</a></div>'
   +'<div class=panel><h3>'+(isRad?'🩻 تقرير أشعة':'🧪 نتيجة تحاليل')+' — طلب '+esc(o.no||o.id)+'</h3>'
   +'<div class=panel style="border-color:#B45309;background:#fffbeb"><b style="color:#B45309">الطلب لم يُنفَّذ بعد</b>'
-  +'<div class=hint>سجّل «'+(isRad?'تم التصوير':'تم سحب العينة')+'» الأول — بعدها تُفتح خانات النتيجة والحفظ.</div></div>'
+  +'<div class=hint>سجّل «'+(isRad?'تم التصوير':'تم سحب العينة')+'» أولًا — ثم تُفتح خانات النتيجة والحفظ.</div></div>'
   +'<div class=fbtns><button class="add grey" type=button onclick="go(\'lab-'+o.id+'\')">رجوع للطلب</button></div></div>';
  let rows='';
  (o.items||[]).forEach((i,n)=>{

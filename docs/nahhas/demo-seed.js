@@ -129,7 +129,8 @@
   /* 0.36.277: نسخة البيانات ظاهرة، ولو مختلفة عن نسخة التطبيق يظهر زر تجديد */
   var _dv = String(window.__NH_DEMO_VER || '');
   var _appVer = (function(){try{var m=String(window.APP_VER||'');return m}catch(e){return ''}})();
-  var _stale = !!_dv && !!storedVer && storedVer !== _dv;
+  /* 0.36.303: المقارنة من غير لاحقة -demo — كانت «0.36.302» مقابل «0.36.302-demo» فتطلع «قديمة» دايمًا */
+  var _stale = !!_num(_dv) && !!_num(storedVer) && _num(storedVer) !== _num(_dv);
   sp.textContent = 'نسخة تجريبية · البيانات من نسخة ' + (_dv || '—') + (_stale ? ' — البيانات قديمة' : '');
   try { localStorage.setItem('nh.demo.bar', '1'); } catch (e) {}
     /* 0.36.199: «ابدأ فاضي» اتشال من الشريط — بقى في الإعدادات. والشريط فيه لينك دخول المدير */
