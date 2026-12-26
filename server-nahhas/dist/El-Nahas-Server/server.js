@@ -214,7 +214,7 @@ if (db && DB_EXISTED && schemaGone(db)) {
   const r = restoreFromNewestBackup('schema-missing');
   try { db = openDbFile(); } catch (e4) { db = null; }
   if (!r && db && schemaGone(db)) {
-    /* لا يوجد نسخة سليمة خالص — غير بنعمل قاعدة جديدة بصمت: الحفظ بيتقفل بشاشة حمراء */
+    /* لا يوجد نسخة سليمة خالص — غير بنعمل قاعدة جديدة بصمت: الحفظ بيُغلق بشاشة حمراء */
     CORRUPT_NO_BACKUP = true;
   }
 }
@@ -373,7 +373,7 @@ function lbSnapshot() {
   const tmp = path.join(BKD, '.tmp-' + Date.now() + '.db');
   try { fs.rmSync(tmp, { force: true }); } catch (_) {}
   db.exec("VACUUM INTO '" + tmp.replace(/'/g, "''") + "'");
-  /* 0.36.107: النسخة المحلية تُكتب مشفرة دايمًا — لا يوجد ملف نسخة مفتوح على الجهاز */
+  /* 0.36.107: النسخة المحلية تُكتب مشفرة دائمًا — لا يوجد ملف نسخة مفتوح على الجهاز */
   const sealed = bkkey.seal(fs.readFileSync(tmp));
   try { fs.rmSync(tmp, { force: true }); } catch (_) {}
   try { fs.rmSync(dst, { force: true }); } catch (_) {}
@@ -387,10 +387,10 @@ function lbSnapshot() {
 function lbCopy(dir, name) {
   if (!dir) return { ok: false, err: 'لا يوجد مسار محدد للنسخة' };
   try {
-    if (!fs.existsSync(dir)) return { ok: false, err: 'المسار غير موجود (الفلاشة غير موصولة؟)' };
+    if (!fs.existsSync(dir)) return { ok: false, err: 'المسار غير موجود (الذاكرة USB غير موصولة؟)' };
     const src = path.join(BKD, name);
     if (!fs.existsSync(src)) return { ok: false, err: 'لا يوجد نسخة اليوم' };
-    /* 0.36.107: أي ملف بيتنقل بره بيتنقل مشفر — لو لقينا ملف قديم مفتوح بيتقفل قبل النقل */
+    /* 0.36.107: أي ملف بيتنقل بره بيتنقل مشفر — لو لقينا ملف قديم مفتوح بيُغلق قبل النقل */
     let outName = name, buf = fs.readFileSync(src);
     if (!bkkey.isEnc(buf)) buf = bkkey.seal(buf);
     if (!/\.nhbak$/i.test(outName)) outName += '.nhbak';
@@ -517,7 +517,7 @@ function bkRestoreBuf(buf, pass, who) {
   throw new Error('الملف هذا غير نسخة من البرنامج');
 }
 
-/* 0.36.112: جدول النسخ الاحتياطي — كل ساعة (محلي + فلاشة، آخر 24) · كل 6 ساعات إيميل · يومية (آخر 30) */
+/* 0.36.112: جدول النسخ الاحتياطي — كل ساعة (محلي + ذاكرة USB، آخر 24) · كل 6 ساعات إيميل · يومية (آخر 30) */
 function bkSchedCfg() {
   const c = metaGet('bkSched') || {};
   return {
@@ -530,7 +530,7 @@ function bkDirStatus() {
   const c = lbCfg(); const dir = String(c.dir || '').trim();
   if (!dir) return { path: '', ok: null, err: '' };
   try {
-    if (!fs.existsSync(dir)) return { path: dir, ok: false, err: 'الفلاشة/المسار غير موجود — النسخ المحلي واقف' };
+    if (!fs.existsSync(dir)) return { path: dir, ok: false, err: 'الذاكرة USB/المسار غير موجود — النسخ المحلي واقف' };
     let used = 0, n = 0;
     for (const f of fs.readdirSync(dir)) {
       if (!/\.nhbak$/i.test(f)) continue;
@@ -676,7 +676,7 @@ async function mailSendDaily(force) {
   }
   let buf, fname = snap.name;
   try { buf = fs.readFileSync(path.join(BKD, snap.name)); } catch (e) { return { ok: false, err: 'read: ' + e.message, parts: 0, sent: 0 }; }
-  /* 0.36.107: المرفق مشفر دايمًا — لو الملف غير مشفر لأي سبب بنقفله قبل الإرسال */
+  /* 0.36.107: المرفق مشفر دائمًا — لو الملف غير مشفر لأي سبب بنقفله قبل الإرسال */
   if (!bkkey.isEnc(buf)) buf = bkkey.seal(buf);
   if (!/\.nhbak$/i.test(fname)) fname += '.nhbak';
   const atts = mailParts(buf, fname);
@@ -708,9 +708,9 @@ async function mailSendDaily(force) {
 }
 function mailTick() { mailSendDaily(false).catch((e) => log('mail tick failed:', e.message)); }
 
-/* ---------- الإغلاق الآمن: نسخة محلية + فلاشة + إيميل ----------
+/* ---------- الإغلاق الآمن: نسخة محلية + ذاكرة USB + إيميل ----------
    كل خطوة لها مهلة، وأي فشل بيتسجل في «سجل الإغلاق» والبرنامج بيكمّل.
-   الإغلاق عمره ما بيتعلق بسبب الإيميل أو الفلاشة. */
+   الإغلاق عمره ما بيتعلق بسبب الإيميل أو الذاكرة USB. */
 const CLOSE_MAX_MS = 20000;
 const _sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
@@ -726,7 +726,7 @@ function closeLogAdd(step, ok, detail) {
 function dirFree(dir) {
   try { const st2 = fs.statfsSync(dir); return st2.bavail * st2.bsize; } catch (e) { return 0; }
 }
-/* الفلاشات المتاحة: ويندوز DriveType=2، ولينكس من /media و/run/media و/Volumes */
+/* الوحدات USB المتاحة: ويندوز DriveType=2، ولينكس من /media و/run/media و/Volumes */
 function usbDrives() {
   const out = [];
   if (process.env.NH_USB_DIR) { out.push({ root: process.env.NH_USB_DIR, label: 'test', free: dirFree(process.env.NH_USB_DIR) }); return out; }
@@ -760,19 +760,19 @@ function usbDrives() {
   } catch (e) { log('usb detect failed:', e.message); }
   return out;
 }
-/* نسخ آخر نسخة على أول فلاشة فيها مساحة — لو لا يوجد فلاشة بيرجع سبب واضح وغير بيفشل */
+/* نسخ آخر نسخة على أول ذاكرة USB فيها مساحة — لو لا يوجد ذاكرة USB بيرجع سبب واضح وغير بيفشل */
 function usbCopy(name) {
   if (!name) return { ok: false, err: 'لا يوجد نسخة محلية بعد' };
   const src = path.join(BKD, name);
   if (!fs.existsSync(src)) return { ok: false, err: 'لا يوجد نسخة اليوم على القرص' };
   const drives = usbDrives();
-  if (!drives.length) { metaSet('usbLast', { at: nowISO(), ok: false, err: 'لا يوجد فلاشة موصولة' }); return { ok: false, err: 'لا يوجد فلاشة موصولة' }; }
+  if (!drives.length) { metaSet('usbLast', { at: nowISO(), ok: false, err: 'لا يوجد ذاكرة USB موصولة' }); return { ok: false, err: 'لا يوجد ذاكرة USB موصولة' }; }
   const enc = bkEncCfg();
   const need = fs.statSync(src).size + 2 * 1024 * 1024;
-  let lastErr = 'لا يوجد فلاشة فيها مساحة كفاية';
+  let lastErr = 'لا يوجد ذاكرة USB فيها مساحة كفاية';
   for (const d of drives) {
     const free = d.free || dirFree(d.root);
-    if (free && free < need) { lastErr = 'مساحة الفلاشة غير كافٍ (' + Math.round(free / 1048576) + ' ميجا)'; continue; }
+    if (free && free < need) { lastErr = 'مساحة الذاكرة USB غير كافٍ (' + Math.round(free / 1048576) + ' ميجا)'; continue; }
     try {
       const dir = path.join(d.root, 'El-Nahas-Backup');
       fs.mkdirSync(dir, { recursive: true });
@@ -814,15 +814,15 @@ async function closeSequence(reason) {
     closeLogAdd('نسخة محلية', false, e.message);
   }
   const last = metaGet('lbLast') || {};
-  /* 2) الفلاشة */
+  /* 2) الذاكرة USB */
   if (c.usb) {
     try {
       const r = usbCopy(last.name);
       out.steps.push(Object.assign({ step: 'usb' }, r));
-      closeLogAdd('نسخ على الفلاشة', r.ok, r.ok ? (r.drive + ' — ' + r.file) : r.err);
+      closeLogAdd('نسخ على الذاكرة USB', r.ok, r.ok ? (r.drive + ' — ' + r.file) : r.err);
     } catch (e) {
       out.steps.push({ step: 'usb', ok: false, err: e.message });
-      closeLogAdd('نسخ على الفلاشة', false, e.message);
+      closeLogAdd('نسخ على الذاكرة USB', false, e.message);
     }
   }
   /* 3) الإيميل — محاولتين، وغير بيوقف الإغلاق */
@@ -1536,7 +1536,7 @@ function warnPage() {
     + ((w.others || []).length
       ? '<p>فيه قواعد بيانات تانية فيها بيانات على الجهاز. اختار واحدة لأن البرنامج يشتغل عليها (يُنفَّذ نسخة أمان من الحالية الأول):</p>'
         + '<table><tr><th style="text-align:right;padding:6px">المسار</th><th style="text-align:right;padding:6px">السجلات</th><th style="text-align:right;padding:6px">آخر تعديل</th><th></th></tr>' + rows + '</table>'
-      : '<p>لا يوجد قاعدة بيانات تانية فيها بيانات اتلقيت جانب البرنامج. هات ملف <b>nahhas.db</b> من النسخة الاحتياطية (فلاشة أو <span dir=ltr>data\backups</span>) وحطه في فولدر <span dir=ltr>data</span> والسيرفر مقفول.</p>')
+      : '<p>لا يوجد قاعدة بيانات تانية فيها بيانات اتلقيت جانب البرنامج. هات ملف <b>nahhas.db</b> من النسخة الاحتياطية (ذاكرة USB أو <span dir=ltr>data\backups</span>) وحطه في فولدر <span dir=ltr>data</span> والسيرفر مقفول.</p>')
     + '<div class=row><button class=sec onclick="rollback()">↩ رجوع للنسخة السابقة</button></div>'
     + '<div class=row><input id=cf placeholder="اكتب: متأكد" ><button class=sec onclick="accept()">أنا متأكد إن هذه قاعدة جديدة فعلاً — كمّل</button></div>'
     + '<p class=muted id=msg></p>'
@@ -1757,7 +1757,7 @@ async function handleApi(req, res, url) {
     const ip = (req.socket.remoteAddress || '') + '';
     /* 0.36.203: الحماية من التخمين بقت على المحاولات **الفاشلة** لكل (مستخدم + جهاز)،
        غير على كل الدخول لكل IP. قبل كذلك 14 جهاز يدخلوا الصبح من نفس شبكة المستشفى
-       (نفس IP) كانوا يتقفلوا كلهم بعد 20 محاولة. */
+       (نفس IP) كانوا يُغلقوا كلهم بعد 20 محاولة. */
     const _k0 = () => {
       let f = ''; try { f = String((LOGIN_FP_HINT || '')); } catch (e) { }
       return ip + '|' + f;
@@ -1795,7 +1795,7 @@ async function handleApi(req, res, url) {
     if (fp) {
       const dv = devTouch(fp, String(b.devName || '').trim(), ip, u.u, String(b.agent || '').slice(0, 120), u.role === 'dev');
       if (!dv.ok) {
-        if (dv.blocked) return send(res, 403, { ok: false, msg: 'الجهاز هذا محجوب من المدير — كلم مدير المستشفى' });
+        if (dv.blocked) return send(res, 403, { ok: false, msg: 'هذا الجهاز محجوب من المدير — كلم مدير المستشفى' });
         return send(res, 403, { ok: false, msg: 'وصلنا للحد الأقصى (' + DEV_LIMIT + ' جهاز). اقفل جهاز غير مستخدم من شاشة الأجهزة الأول.', limit: true });
       }
     }
@@ -1803,7 +1803,7 @@ async function handleApi(req, res, url) {
       const bind = st('SELECT * FROM admin_bind WHERE u=?').get(u.u);
       if (bind && fp && bind.fp !== fp) {
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u.u, 'denyAdminDevice', fp.slice(0, 12)); } catch (_) {}
-        return send(res, 403, { ok: false, msg: 'إعداد «الأدمن من جهاز واحد» مفعّل — الدخول كأدمن من الجهاز هذا ممنوع. الجهاز المعتمد سُجّل قبل كذلك.', singleDevice: true });
+        return send(res, 403, { ok: false, msg: 'إعداد «الأدمن من جهاز واحد» مفعّل — الدخول كأدمن من هذا الجهاز ممنوع. الجهاز المعتمد سُجّل قبل كذلك.', singleDevice: true });
       }
       if (!bind && fp) st('INSERT INTO admin_bind(u,fp,at) VALUES(?,?,?)').run(u.u, fp, nowISO());
     }
@@ -2120,7 +2120,7 @@ async function handleApi(req, res, url) {
     } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
   }
 
-  /* ---------- الإغلاق الآمن + الفلاشة + فحص مسار النسخة ---------- */
+  /* ---------- الإغلاق الآمن + الذاكرة USB + فحص مسار النسخة ---------- */
   if (p === '/api/close/status' && m === 'GET') {
     if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور فقط' });
     const c = closeCfg();
@@ -2391,7 +2391,7 @@ async function handleApi(req, res, url) {
       const mods = effMods(_cfg0), off = offColls(mods);
       const hideMoney = all ? false : !(pages.includes('hr') || pages.includes('payroll'));
       const okColl = c => !off.has(c) && (all || canColl(a.u, c));
-      /* 0.36.203: لو حصل استرجاع بعد آخر مرة الجهاز هذا سحب، ياخد الحالة كاملة */
+      /* 0.36.203: لو حصل استرجاع بعد آخر مرة هذا الجهاز سحب، ياخد الحالة كاملة */
       try {
         const _rr = +(metaGet('restoreRev') || 0);
         if (_rr && since > 0 && since <= _rr) return send(res, 200, { ok: true, full: 1, rev: rev, version: getVer(), restored: 1 });
@@ -2471,7 +2471,7 @@ async function handleApi(req, res, url) {
     });
   }
 
-  /* تحديث من ملف (زيب على فلاشة) — نفس مسار التحديث بالتحقق الكامل */
+  /* تحديث من ملف (زيب على ذاكرة USB) — نفس مسار التحديث بالتحقق الكامل */
   if (p === '/api/update/file' && m === 'POST') {
     if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التحديث للمطور فقط' });
     try {
@@ -3157,7 +3157,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
 
   if (p === '/api/backup' && m === 'GET') {
     /* 0.36.124: النسخة الاحتياطية للمدير والمطور فقط — أي دور تاني 403 + سطر في سجل التدقيق.
-       الملف متشفر دايمًا، والمطور فقط يأخذ نسخة كاملة بالحسابات. */
+       الملف متشفر دائمًا، والمطور فقط يأخذ نسخة كاملة بالحسابات. */
     if (!(a && isAdmin(a.u))) {
       try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), (a && a.u && a.u.u) || 'anon', 'denyBackup', 'محاولة تنزيل نسخة احتياطية'); } catch (_) {}
       log('deny backup', (a && a.u && a.u.u) || 'anon');
@@ -3808,7 +3808,7 @@ try {
 } catch (_) { }
 
 if (process.argv.includes('--close-run')) {
-  /* بيتشغل من start.cmd بعد ما السيرفر يقفل: نسخة + فلاشة + إيميل، وبعدها خروج */
+  /* بيتشغل من start.cmd بعد ما السيرفر يقفل: نسخة + ذاكرة USB + إيميل، وبعدها خروج */
   runClose('start.cmd').finally(() => { try { db.close(); } catch (e) { } process.exit(0); });
 } else {
   start(PORT0);

@@ -683,7 +683,7 @@
     css();
     document.body.innerHTML = '<div class="nh-gate"><h2>لا يوجد اتصال بالسيرفر</h2>' +
       '<p>البرنامج بيقرا ويكتب على السيرفر، فلا بيفتح من غير اتصال — ولا يوجد نسخة على الجهاز لأن البيانات ما تتفرقش.</p>' +
-      '<p>اتأكد إن جهاز السيرفر يعمل، وإن الجهاز هذا على نفس شبكة المستشفى.<br>العنوان: <code>' + (location.origin || '') + '</code></p>' +
+      '<p>اتأكد إن جهاز السيرفر يعمل، وإن هذا الجهاز على نفس شبكة المستشفى.<br>العنوان: <code>' + (location.origin || '') + '</code></p>' +
       '<p style="font-size:13px;opacity:.85">لو السيرفر على جهاز المستشفى ولا يعمل: افتح البرنامج من <code>start.cmd</code>، أو فعّل «التشغيل التلقائي مع ويندوز» من الإعدادات مرة واحدة لأن يقوم لوحده كل مرة.</p>' +
       '<p style="opacity:.7;font-weight:600">' + (msg || '') + '</p>' +
       '<button onclick="location.reload()">حاول تاني</button></div>';
@@ -1144,7 +1144,7 @@
     var L = c.local || {};
     var h = '<p class=hint>السيرفر يعمل نسخة كاملة من البيانات كل يوم لوحده (ملف قاعدة بيانات جاهز)، وبيحتفظ بآخر عدد انت تحدده.</p>';
     h += '<form onsubmit="return lbSave(event)">';
-    h += '<p class=hint>مكان النسخة (فولدر على E: أو F: أو فلاشة):<br><input name=dir dir=ltr style="width:320px" placeholder="F:\\nahhas-backup" value="' + clEsc(L.dir || '') + '"></p>';
+    h += '<p class=hint>مكان النسخة (فولدر على E: أو F: أو ذاكرة USB):<br><input name=dir dir=ltr style="width:320px" placeholder="F:\\nahhas-backup" value="' + clEsc(L.dir || '') + '"></p>';
     h += '<p class=hint>ميعاد النسخة اليومي: <input type=time name=time dir=ltr value="' + hhmmOf(L.time) + '"> '
       + ' عدد النسخ المحفوظة: <input name=keep type=number min=1 max=60 style="width:70px" value="' + (+L.keep || 14) + '"></p>';
     h += '<p><button class=add>حفظ الإعدادات</button> <button type=button class=add grey onclick="lbNow()">💾 أنشئ نسخة الآن</button>'
@@ -1164,7 +1164,7 @@
   function mlBody() {
     var c = BK; if (!c) return '<p class=hint>بحمّل…</p>';
     var M = c.mail || {};
-    var h = '<p class=hint>السيرفر يبعت نسخة البيانات كل يوم على إيميل انت تحدده — لأن لو الجهاز أو الفلاشة ضاعوا تفضل البيانات موجودة برّه. لجيميل: لازم App Password (غير باسورد الإيميل العادي) من myaccount.google.com/apppasswords.</p>';
+    var h = '<p class=hint>السيرفر يبعت نسخة البيانات كل يوم على إيميل انت تحدده — لأن لو الجهاز أو الذاكرة USB ضاعوا تفضل البيانات موجودة برّه. لجيميل: لازم App Password (غير باسورد الإيميل العادي) من myaccount.google.com/apppasswords.</p>';
     h += '<form onsubmit="return mlSave(event)">';
     h += '<p class=hint>السيرفر: <input name=host dir=ltr style="width:200px" value="' + clEsc(M.host || 'smtp.gmail.com') + '"> البورت: <input name=port dir=ltr style="width:70px" value="' + clEsc(M.port || 465) + '"></p>';
     h += '<p class=hint>إيميل المرسل: <input name=user dir=ltr style="width:250px" value="' + clEsc(M.user || '') + '"></p>';
@@ -1203,7 +1203,7 @@
 
   /* الرجوع من نسخة */
   function restBody() {
-    var h = '<p class=hint>بترجّع كل البيانات من ملف نسخة (من الفلاشة أو من الإيميل). البرنامج يأخذ نسخة أمان من الوضع الحالي الأول، ثم يبدّل البيانات — الإعدادات (المكان، الإيميل، التشفير) بتفضل مثل ما هي.</p>';
+    var h = '<p class=hint>بترجّع كل البيانات من ملف نسخة (من الذاكرة USB أو من الإيميل). البرنامج يأخذ نسخة أمان من الوضع الحالي الأول، ثم يبدّل البيانات — الإعدادات (المكان، الإيميل، التشفير) بتفضل مثل ما هي.</p>';
     h += '<form onsubmit="return restPath(event)">';
     h += '<p class=hint>ملف على الجهاز: <input name=path dir=ltr style="width:320px" placeholder="F:\\nahhas-backup\\nahhas-2026-12-10.db"> <button class=add>استعادة من الملف هذا</button></p>';
     h += '<p class=hint>كلمة سر النسخة (لو مشفّرة): <input name=pass type=password dir=ltr style="width:200px" placeholder="لو غير مشفّرة اتركه فاضي"></p>';
@@ -1265,28 +1265,28 @@
         t.push(r.writable ? (clOk(1) + ' مكتوب عليه فعلًا') : (clOk(0) + ' لا أستطيع أكتب عليه'));
         if (r.free) t.push('المساحة الفاضية: <b>' + clKb(r.free) + '</b>');
       }
-      if (r.systemDrive) t.push('<span style="color:#b3261e"><b>⚠ المكان على درايف النظام (C:) — لو تعطّل الجهاز أو مُسح الويندوز، تضيع هذه النسخة معه. الأفضل درايف آخر أو فلاشة.</b></span>');
+      if (r.systemDrive) t.push('<span style="color:#b3261e"><b>⚠ المكان على درايف النظام (C:) — لو تعطّل الجهاز أو مُسح الويندوز، تضيع هذه النسخة معه. الأفضل درايف آخر أو ذاكرة USB.</b></span>');
       if (box) box.innerHTML = t.join('<br>');
     } catch (e) { if (box) box.innerHTML = clOk(0) + ' فشل الفحص: ' + clEsc(e.message); }
   };
 
-  /* ---------- عند إغلاق السيرفر: نسخة + فلاشة + إيميل ---------- */
+  /* ---------- عند إغلاق السيرفر: نسخة + ذاكرة USB + إيميل ---------- */
   function closeBody() {
     var c = CL || {};
     var cfg = c.cfg || {};
-    var h = '<p class=hint>لما السيرفر يتقفل (زرار الإغلاق أو قفل النافذة أو إطفاء الكمبيوتر)، يعمل نسخة اليوم، وينسخها على أول فلاشة موصولة، ويبعتها على الإيميل — كل هذا لو مفعّل. لو أي شيء فشلت بتتسجل هنا والبرنامج بيكمّل عادي.</p>';
+    var h = '<p class=hint>لما السيرفر يُغلق (زرار الإغلاق أو قفل النافذة أو إطفاء الكمبيوتر)، يعمل نسخة اليوم، وينسخها على أول ذاكرة USB موصولة، ويبعتها على الإيميل — كل هذا لو مفعّل. لو أي شيء فشلت بتتسجل هنا والبرنامج بيكمّل عادي.</p>';
     h += '<p class=hint>'
       + '<label style="margin-inline-start:12px"><input type=checkbox id=cl-snap ' + (cfg.on !== false ? 'checked' : '') + '> نسخة محلية</label>'
-      + '<label style="margin-inline-start:12px"><input type=checkbox id=cl-usb ' + (cfg.usb !== false ? 'checked' : '') + '> نسخ على الفلاشة</label>'
+      + '<label style="margin-inline-start:12px"><input type=checkbox id=cl-usb ' + (cfg.usb !== false ? 'checked' : '') + '> نسخ على الذاكرة USB</label>'
       + '<label style="margin-inline-start:12px"><input type=checkbox id=cl-mail ' + (cfg.mail !== false ? 'checked' : '') + '> إرسال على الإيميل</label>'
       + '</p>';
     h += '<p><button type=button class=add onclick="clSave()">حفظ</button> '
       + '<button type=button class=add grey onclick="clNow()">🧪 جرّب تسلسل الإغلاق الآن</button></p>';
     h += '<div id="nh-cl-res" class=hint></div>';
     var d = (c.drives || []);
-    h += '<p class=hint>الفلاشات الموصولة الآن: <b>' + (d.length ? d.map(function (x) { return clEsc(x.root + (x.label ? ' (' + x.label + ')' : '')); }).join(' · ') : 'لا يوجد') + '</b></p>';
+    h += '<p class=hint>الوحدات USB الموصولة الآن: <b>' + (d.length ? d.map(function (x) { return clEsc(x.root + (x.label ? ' (' + x.label + ')' : '')); }).join(' · ') : 'لا يوجد') + '</b></p>';
     var u = c.usb || null;
-    if (u) h += '<p class=hint>آخر نسخ على فلاشة: ' + (u.ok ? clOk(1) + ' · ' + clEsc(u.drive || '') + ' · ' + clEsc(u.file || '') : clOk(0) + ' — ' + clEsc(u.err || '')) + ' · ' + clDate(u.at) + '</p>';
+    if (u) h += '<p class=hint>آخر نسخ على ذاكرة USB: ' + (u.ok ? clOk(1) + ' · ' + clEsc(u.drive || '') + ' · ' + clEsc(u.file || '') : clOk(0) + ' — ' + clEsc(u.err || '')) + ' · ' + clDate(u.at) + '</p>';
     var lg = (c.log || []);
     if (lg.length) {
       h += '<table class=grid><tr><th>الوقت</th><th>الخطوة</th><th>النتيجة</th><th>التفاصيل</th></tr>'
@@ -1303,12 +1303,12 @@
     catch (e) { bkMsg('nh-cl-res', clOk(0) + ' ' + clEsc(e.message)); }
   };
   window.clNow = async function () {
-    bkMsg('nh-cl-res', 'بجرّب تسلسل الإغلاق… (نسخة + فلاشة + إيميل)');
+    bkMsg('nh-cl-res', 'بجرّب تسلسل الإغلاق… (نسخة + ذاكرة USB + إيميل)');
     try {
       var r = await req('/api/close/now', { method: 'POST', body: '{}', timeout: 180000 });
       var res = (r && r.result) || {};
       var t = (res.steps || []).map(function (st) {
-        var nm = st.step === 'snapshot' ? 'نسخة محلية' : (st.step === 'usb' ? 'الفلاشة' : 'الإيميل');
+        var nm = st.step === 'snapshot' ? 'نسخة محلية' : (st.step === 'usb' ? 'الذاكرة USB' : 'الإيميل');
         if (st.ok && st.skipped) return nm + ': ' + clOk(1) + ' نسخة اليوم موجودة';
         if (st.ok) return nm + ': ' + clOk(1) + ' ' + clEsc(st.drive || st.name || st.file || '');
         return nm + ': ' + clOk(0) + ' ' + clEsc(st.err || '');
@@ -1421,7 +1421,7 @@
     var ips = location.host || '';
     var h = '<h3>🖥 السيرفر</h3><div class="panel">' +
       '<p class=hint>البرنامج يعمل من السيرفر، وكل الأجهزة بتقرا وتكتب عليه. لا يوجد نسخة من بيانات المرضى على الأجهزة.</p>' +
-      '<p class=hint>عنوان السيرفر على الجهاز هذا: <b dir=ltr>' + ips + '</b></p>' +
+      '<p class=hint>عنوان السيرفر على هذا الجهاز: <b dir=ltr>' + ips + '</b></p>' +
       '<p class=hint>افتح من أي جهاز على نفس الشبكة: <b dir=ltr id="nh-lan">' + (lanUrls() || '…') + '</b><br>نفس العنوان مكتوب أيضًا في ملف data\\addresses.txt جنب البرنامج.</p>' +
       '<p class=hint>الحالة: <b>' + txt + '</b>' + (lastOkAt ? ' · آخر حفظ ' + hhmm() : '') + '</p>' +
       '<p class=hint>رقم آخر تعديل على البيانات: <b>' + VER + '</b></p>' +
@@ -1435,7 +1435,7 @@
       '<h3>🔒 تشفير النسخ</h3><div class="panel"><div id="nh-enc-body">' + encBody() + '</div></div>' +
       '<h3>♻️ الرجوع من نسخة</h3><div class="panel">' + restBody() + '</div>' +
       '<h3>☁ النسخة اليومية على السحابة</h3><div class="panel">' +
-      '<p class=hint>الأساس دايمًا: النسخة التي بتنزل على فلاشة أو جهاز تاني (زرار «نزّل نسخة» تحت). التي هنا نسخة زيادة برّه المكان — مشفّرة، وبتطلع لوحدها كل يوم بالليل على مشروع Firebase الخاص بك.</p>' +
+      '<p class=hint>الأساس دائمًا: النسخة التي بتنزل على ذاكرة USB أو جهاز تاني (زرار «نزّل نسخة» تحت). التي هنا نسخة زيادة برّه المكان — مشفّرة، وبتطلع لوحدها كل يوم بالليل على مشروع Firebase الخاص بك.</p>' +
       '<div id="nh-cloud-body">' + clBody() + '</div></div>';
     clLoadSoon();
     lanLoad();

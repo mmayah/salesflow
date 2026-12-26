@@ -150,7 +150,7 @@
   /* 0.36.277: نسخة البيانات ظاهرة، ولو مختلفة عن نسخة التطبيق يظهر زر تجديد */
   var _dv = String(window.__NH_DEMO_VER || '');
   var _appVer = (function(){try{var m=String(window.APP_VER||'');return m}catch(e){return ''}})();
-  /* 0.36.303: المقارنة من غير لاحقة -demo — كانت «0.36.302» مقابل «0.36.302-demo» فتطلع «قديمة» دايمًا */
+  /* 0.36.303: المقارنة من غير لاحقة -demo — كانت «0.36.302» مقابل «0.36.302-demo» فتطلع «قديمة» دائمًا */
   var _stale = !!_num(_dv) && !!_num(storedVer) && _num(storedVer) !== _num(_dv);
   sp.textContent = 'نسخة تجريبية · البيانات من نسخة ' + (_dv || '—') + (_stale ? ' — البيانات قديمة' : '');
   try { localStorage.setItem('nh.demo.bar', '1'); } catch (e) {}
@@ -188,7 +188,7 @@
       var cur2 = null; try { cur2 = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
       var has = !!(cur2 && Array.isArray(cur2.patients) && cur2.patients.length > 0);
       if (has && !window.confirm('توجد بيانات محفوظة بالفعل. تحميل البيانات التجريبية سيستبدلها. هل تريد المتابعة؟')) return;
-      /* 0.36.216: تغذية راجعة — الزر بيتقفل ويقول بيحمّل، وبعدها رسالة نجاح أو سبب الفشل */
+      /* 0.36.216: تغذية راجعة — الزر بيُغلق ويقول بيحمّل، وبعدها رسالة نجاح أو سبب الفشل */
       bl.disabled = true; bl.style.opacity = '0.7'; bl.textContent = 'جارٍ تحميل البيانات التجريبية…';
       setTimeout(function () {
         try {
