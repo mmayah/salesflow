@@ -2274,7 +2274,7 @@ async function handleApi(req, res, url) {
     try {
       const c = mailCfg();
       if (!c.user || !c.hasPass || !c.to) return send(res, 400, { ok: false, error: 'الإيميل أو الباسورد أو المستلم ناقص' });
-      const r = await mailer.sendMail(c, { to: c.to, subject: 'تجربة إيميل من سيرفر النحاس', text: 'لو الرسالة هذه وصلت يبقى إعداد الإيميل يعمل.', attachments: [] });
+      const r = await mailer.sendMail(c, { to: c.to, subject: 'تجربة إيميل من سيرفر النحاس', text: 'لو وصلت هذه الرسالة فإن إعداد الإيميل يعمل.', attachments: [] });
       metaSet('mailTest', { at: nowISO(), ok: r.ok, err: r.err || '' });
       return send(res, 200, { ok: r.ok, error: r.err || '' });
     } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
