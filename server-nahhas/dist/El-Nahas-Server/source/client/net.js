@@ -475,7 +475,7 @@
             safeRender();
             setBar('bad', 'حركة مالية متعارضة — اترفضت بالكامل.\n' + _txt);
             if (window.Swal) Swal.fire({
-              title: 'السجل هذا اتعدل من جهاز تاني',
+              title: 'هذا السجل عُدّل من جهاز آخر',
               html: '<div dir=rtl>البيانات اتحدّثت من السيرفر.<br><b>حمّل أحدث نسخة وابدأ الحركة تاني</b> — دون إغلاق البرنامج.</div>'
                 + '<details style="margin-top:8px;text-align:right"><summary>التفاصيل</summary>' + _det + '<small dir=rtl style="white-space:pre-wrap">' + _txt + '</small></details>',
               icon: 'info', confirmButtonText: 'حمّل أحدث نسخة وأكمل'
@@ -525,7 +525,7 @@
         });
         var _theirs = function () { _cf.forEach(takeTheirs); pull(false).then(function () { safeRender(); setBar('ok', 'اتاخدت نسخة السيرفر — راجع الشاشة قبل أي تعديل جديد'); }); };
         if (window.Swal) {
-          Swal.fire({ title: 'تعارض: السجل اتعدل من جهاز تاني',
+          Swal.fire({ title: 'تعارض: السجل عُدّل من جهاز آخر',
             html: '<div dir=rtl>حد تاني عدّل نفس الملف بعد ما فتحته. الحقول التي تغيّرت في الاتنين:</div>' + (_fld || _det2)
               + (_fld ? '' : '<small dir=rtl style="white-space:pre-wrap">' + _lines + '</small>'),
             width: 720,
@@ -1265,7 +1265,7 @@
         t.push(r.writable ? (clOk(1) + ' مكتوب عليه فعلًا') : (clOk(0) + ' لا أستطيع أكتب عليه'));
         if (r.free) t.push('المساحة الفاضية: <b>' + clKb(r.free) + '</b>');
       }
-      if (r.systemDrive) t.push('<span style="color:#b3261e"><b>⚠ المكان على درايف النظام (C:) — لو الجهاز باظ أو الويندوز اتمسح، النسخة هذه بتضيع معاه. الأفضل درايف تاني أو فلاشة.</b></span>');
+      if (r.systemDrive) t.push('<span style="color:#b3261e"><b>⚠ المكان على درايف النظام (C:) — لو تعطّل الجهاز أو مُسح الويندوز، تضيع هذه النسخة معه. الأفضل درايف آخر أو فلاشة.</b></span>');
       if (box) box.innerHTML = t.join('<br>');
     } catch (e) { if (box) box.innerHTML = clOk(0) + ' فشل الفحص: ' + clEsc(e.message); }
   };

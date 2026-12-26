@@ -1509,7 +1509,7 @@ function warnPage() {
       + '<h1>⚠ قاعدة البيانات تالفة ولا يوجد نسخة سليمة</h1>'
       + '<p>السيرفر فتح، فقط قاعدة البيانات فيها تلف ومقدرتش ألاقي نسخة احتياطية سليمة أرجع منها. '
       + '<b>الحفظ مقفول</b> لحد ما تختار نسخة — لا يوجد أي بيانات هتتكتب في قاعدة تالفة.</p>'
-      + '<ul><li>الملف التالف نُقل جانبًا باسم <code>nahhas.db.bad-…</code> (غير اتمسح).</li>'
+      + '<ul><li>الملف التالف نُقل جانبًا باسم <code>nahhas.db.bad-…</code> (لم يُحذف).</li>'
       + '<li>اختار نسخة احتياطية من الإعدادات ← النسخ الاحتياطي، أو استعادة ملف من فولدر النسخ.</li>'
       + '<li>لو بحاجة مساعدة، ابعت للمطور آخر سطور من <code>data/log.txt</code>.</li></ul>'
       + '<p style="margin-top:16px"><button onclick="location.reload()" style="background:#B42318;color:#fff;border:0;border-radius:8px;padding:10px 22px;font:inherit;cursor:pointer">حاول تاني</button></p>'
