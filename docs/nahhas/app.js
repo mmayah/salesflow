@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.320';
+const APP_VER='0.36.321';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -3719,12 +3719,12 @@ function VHr(){const s=store(),t=TODAY();
   +emps.map(x=>{const a=attOf(s,x.id,t);
    return '<tr><td><b>'+esc(x.name)+'</b></td><td><small>'+esc(x.job||'—')+(x.adept?' · '+esc(adminDeptName(s,x.adept)):'')+'</small></td><td>'+esc(a?(a.in||'—'):'—')+'</td><td>'+esc(a?(a.out||'—'):'—')+'</td>'
    +'<td>'+(canAct('attMark')?(a?'<button class="add sm grey" onclick="attOut('+x.id+')">انصراف</button>':'<button class="add sm" onclick="attIn('+x.id+')">حاضر</button>'):'')+'</td></tr>'}).join('')+'</table>'
-  :'<p class=hint>لا توجد موظفين — أضف موظف.</p>';
+  :'<p class=hint>لا يوجد موظفون — أضف موظف.</p>';
  h+='</div>';
  h+='<div class=sec><h3>كل الموظفين ('+emps.length+')</h3>';
  h+=emps.length?emps.map(x=>'<div class=invrow><span class=no>'+esc(x.name)+'</span><span class=m><b>'+esc(x.job||'')+'</b><br><small>'+esc(x.dept?deptName(s,x.dept):'')+' · مرتب '+num(x.salary)+'</small></span>'
    +'<button class="add sm" onclick="go(\'emp-'+x.id+'\')">بيانات</button> '
-   +'<button class="add sm grey" onclick="go(\'empfile-'+x.id+'\')">📁 ملف الموظف</button></div>').join(''):emptyAdd('لا توجد موظفين بعد.','موظف جديد','emp-new','empEdit');
+   +'<button class="add sm grey" onclick="go(\'empfile-'+x.id+'\')">📁 ملف الموظف</button></div>').join(''):emptyAdd('لا يوجد موظفون بعد.','موظف جديد','emp-new','empEdit');
  h+='</div>';
  if(isAdmin()){
   h+='<div class="sec noprint" style="margin-top:14px"><h3>⏱ ورديات الأقسام الإدارية</h3><table class="ptbl cards"><tr class=hrow><th>القسم</th><th>موظفين</th><th>الوردية</th><th>من</th><th>إلى</th></tr>'
@@ -5654,7 +5654,7 @@ function VRepSup(s){
  let h='<div class=sec><h3>🚚 أرصدة الموردين</h3>'
   +'<div class="fbtns noprint"><button class="add sm grey" onclick="printSupBal()">'+ICO.printer+' طباعة الأرصدة A4</button>'
   +'<button class="add sm grey" onclick="go(\'sup-pays\')">🧾 سجل سندات الصرف</button></div>';
- if(!sups.length)return h+emptyAdd('لا توجد موردين بعد.','مورد جديد','materials','supplierEdit')+'</div>';
+ if(!sups.length)return h+emptyAdd('لا يوجد موردون بعد.','مورد جديد','materials','supplierEdit')+'</div>';
  h+='<table class=ptbl><tr><th>المورد</th><th>الحالة</th><th>مشتريات مستلمة</th><th>مسدد</th><th>الباقي</th><th></th></tr>'
   +sups.map(x=>{const b=supBal(s,x.id);
    return '<tr><td><b>'+esc(x.name)+'</b></td>'
@@ -13166,7 +13166,7 @@ function VUnits(){const s=store();
    +emps.map(e=>'<tr><td>'+esc(e.name)+'</td><td><small>'+esc(e.job||'')+'</small></td>'
    +'<td><small>'+esc(unitName(s,e.unit)||'—')+'</small></td>'
    +'<td><small>'+esc(e.mgr?((empOf(s,e.mgr)||{}).name||''):'—')+'</small></td></tr>').join('')+'</table>'
-   :'<p class=hint>لا توجد موظفين.</p>')+'</div>';
+   :'<p class=hint>لا يوجد موظفون.</p>')+'</div>';
  return h}
 /* ---------- الهيكل التنظيمي: رسمة شجرة ---------- */
 const UNIT_TPL=[
@@ -13433,7 +13433,7 @@ function VIns(){const s=store();
    +'<td>'+num(e.insBase||0)+'</td><td>'+num(empS)+'</td><td>'+num(compS)+'</td>'
    +'<td>'+num(r2((+e.insBase||0)*empS/100))+'</td>'
    +'<td>'+(canAct('insEdit')?'<button class="add sm" onclick="insEditAsk('+e.id+')">تعديل</button>':'')+'</td></tr>'}).join('')+'</table>'
-  :'<p class=hint>لا توجد موظفين.</p>';
+  :'<p class=hint>لا يوجد موظفون.</p>';
  h+='<p class=hint>حصة الموظف بتتخصم تلقائي في كشف الرواتب. الافتراضي: موظف 11% — مستشفى 18.75%.</p></div>';
  return h}
 window.insEditAsk=async(id)=>{if(!canAct('insEdit'))return noPerm('insEdit');
@@ -17501,7 +17501,7 @@ function VChatNew(){const s=store(),me=chatMe(s);
  const emps=(s.employees||[]).filter(e=>e.active!==false&&+e.id!==+me);
  h+=emps.length?emps.map(e=>'<div class=invrow onclick="go(\'chat-'+chatThrD(me,e.id)+'\')" style="cursor:pointer">'
   +'<span class=no>'+esc(String(e.name||'').slice(0,2))+'</span><span class=m><b>'+esc(e.name)+'</b><br><small>'+esc(e.job||'')+'</small></span>'
-  +'<button class="add sm">فتح</button></div>').join(''):'<p class=hint>لا توجد موظفين مسجلين.</p>';
+  +'<button class="add sm">فتح</button></div>').join(''):'<p class=hint>لا يوجد موظفون مسجلين.</p>';
  return h+'</div>'}
 function VChatGroupForm(){const s=store(),me=chatMe(s);
  let h='<div class=crumb><a href="#" onclick="go(\'chat\');return false">← الشات</a></div>'
