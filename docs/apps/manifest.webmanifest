@@ -1,0 +1,10 @@
+{
+  "name": "تطبيقاتي",
+  "short_name": "تطبيقاتي",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#0f766e"
+}

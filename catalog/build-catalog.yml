@@ -1,0 +1,47 @@
+name: build-catalog
+# يبني docs/apps/manifest.json من إصدارات GitHub + catalog/notes.json
+# كل ما ينزل إصدار جديد في أي ريبو، أو تتعدّل notes.json، أو كل ٦ ساعات.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'catalog/**'
+      - 'docs/apps/index.html'
+      - 'docs/dl/myapps-versions.json'
+      - '.github/workflows/build-catalog.yml'
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-catalog
+  cancel-in-progress: true
+
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build manifest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node catalog/build-manifest.mjs
+
+      - name: Commit if changed
+        run: |
+          git config user.name "catalog-bot"
+          git config user.email "catalog-bot@users.noreply.github.com"
+          git add docs/apps/manifest.json
+          if git diff --cached --quiet; then
+            echo "manifest مفيش فيه تغيير"
+          else
+            git commit -m "catalog: تحديث قائمة البرامج $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi

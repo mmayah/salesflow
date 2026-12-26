@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تطبيقاتي — كل البرامج اللي بنيناها</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#ffffff; --ink:#12222b; --muted:#5f7480;
+    --line:#e2e8ee; --brand:#0f766e; --brand-soft:#e6f4f1; --warn:#b45309; --warn-soft:#fef3c7;
+    --ok:#15803d; --ok-soft:#dcfce7;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); font-size:16px; line-height:1.65;
+    font-family:"Segoe UI","Tahoma","Noto Naskh Arabic","Cairo",system-ui,sans-serif;
+    padding-bottom:28px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  a{color:var(--brand); text-decoration:none}
+  header.top{
+    position:sticky; top:0; z-index:10;
+    background:linear-gradient(180deg,#0f766e,#0d6a63); color:#fff;
+    padding:14px 16px 12px; box-shadow:0 2px 10px rgba(0,0,0,.12);
+  }
+  header.top h1{margin:0; font-size:20px; font-weight:700; letter-spacing:0}
+  header.top .sub{font-size:13px; opacity:.9; margin-top:2px}
+  .bar{display:flex; gap:8px; align-items:center; margin-top:10px}
+  .bar input{
+    flex:1; min-width:0; border:0; border-radius:12px; padding:11px 12px; font-size:15px;
+    font-family:inherit; background:rgba(255,255,255,.16); color:#fff;
+  }
+  .bar input::placeholder{color:rgba(255,255,255,.75)}
+  .btn{
+    border:0; border-radius:12px; padding:11px 14px; font-size:15px; font-family:inherit;
+    background:#fff; color:var(--brand); font-weight:600; cursor:pointer; white-space:nowrap;
+  }
+  .btn.ghost{background:rgba(255,255,255,.16); color:#fff}
+  .btn:active{transform:scale(.98)}
+  .wrap{max-width:820px; margin:0 auto; padding:14px 14px 0}
+  .note{
+    background:var(--warn-soft); color:#7c2d12; border:1px solid #fcd34d;
+    border-radius:12px; padding:10px 12px; font-size:14px; margin:0 0 12px;
+  }
+  .note.ok{background:var(--ok-soft); color:#14532d; border-color:#86efac}
+  section.sec{margin-bottom:18px}
+  .sec h2{
+    font-size:17px; margin:14px 2px 8px; display:flex; align-items:center; gap:8px; color:#0b3b39;
+  }
+  .sec h2 .count{font-size:13px; color:var(--muted); font-weight:500}
+  .cards{display:grid; gap:10px}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:12px; display:grid; grid-template-columns:44px 1fr; gap:10px; align-items:start;
+  }
+  .card .ic{
+    width:44px; height:44px; border-radius:12px; background:var(--brand-soft);
+    display:flex; align-items:center; justify-content:center; font-size:24px;
+  }
+  .card h3{margin:0; font-size:16px; font-weight:700}
+  .card .en{font-size:12px; color:var(--muted); margin-top:-2px}
+  .card p{margin:6px 0 0; font-size:13.5px; color:#2c4048}
+  .meta{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+  .tag{
+    font-size:12px; padding:3px 8px; border-radius:999px; background:#eef2f6; color:#3c5560;
+    white-space:nowrap;
+  }
+  .tag.v{background:var(--brand-soft); color:#0b5d57; font-weight:600}
+  .tag.warn{background:var(--warn-soft); color:#92400e}
+  .actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+  .actions a, .actions button{
+    font-size:14px; padding:9px 13px; border-radius:11px; border:1px solid var(--brand);
+    background:var(--brand); color:#fff; font-family:inherit; font-weight:600; cursor:pointer;
+  }
+  .actions a.alt, .actions button.alt{background:#fff; color:var(--brand)}
+  .actions a.plain, .actions button.plain{border-color:var(--line); background:#fff; color:#33505c}
+  footer{max-width:820px; margin:18px auto 0; padding:0 16px; color:var(--muted); font-size:12.5px; text-align:center}
+
+  /* تفاصيل تطبيق */
+  .back{display:inline-flex; align-items:center; gap:6px; font-size:14px; margin:12px 0 6px; color:var(--brand); font-weight:600}
+  .detail-head{display:flex; gap:12px; align-items:flex-start; margin-bottom:12px}
+  .detail-head .ic{width:56px;height:56px;border-radius:14px;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;font-size:30px}
+  .detail-head h2{margin:0; font-size:19px}
+  .block{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; margin-bottom:12px}
+  .block h3{margin:0 0 8px; font-size:15.5px; color:#0b3b39}
+  .block ul{margin:0; padding-inline-start:18px}
+  .block li{margin:4px 0; font-size:14px}
+  .empty{color:var(--muted); font-size:14px}
+  .hist{border-top:1px dashed var(--line); padding-top:10px; margin-top:10px}
+  .hist:first-of-type{border-top:0; padding-top:0; margin-top:0}
+  .hist .hv{display:flex; justify-content:space-between; gap:8px; align-items:baseline}
+  .hist .hv b{font-size:14.5px}
+  .hist .hv span{font-size:12.5px; color:var(--muted)}
+  .hist ul{margin:6px 0 0; padding-inline-start:18px}
+  .hist li{font-size:13.5px; margin:3px 0}
+  .undoc{font-size:13px; color:var(--warn); background:var(--warn-soft); border-radius:8px; padding:4px 8px; display:inline-block; margin-top:4px}
+  .dl-row{display:flex; justify-content:space-between; gap:10px; align-items:center; padding:9px 0; border-top:1px dashed var(--line)}
+  .dl-row:first-child{border-top:0}
+  .dl-row .lbl{font-size:14px}
+  .dl-row .sz{font-size:12.5px; color:var(--muted)}
+  .dl-row a{font-size:13.5px; font-weight:700}
+  .hide{display:none !important}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>تطبيقاتي</h1>
+  <div class="sub" id="stamp">جارٍ تحميل القائمة…</div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="ابحث باسم البرنامج" autocomplete="off">
+    <button class="btn" id="refresh" type="button">تحديث</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="notice" class="note hide"></div>
+  <div id="view"></div>
+</div>
+
+<footer>
+  <div id="foot"></div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var MANIFEST = 'manifest.json';
+  var state = { data: null, q: '', offline: false, error: '' };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function bytes(n) {
+    if (!n && n !== 0) return 'غير معروف';
+    var mb = n / (1024 * 1024);
+    if (mb >= 1) return (mb >= 100 ? Math.round(mb) : mb.toFixed(1)) + ' ميجا';
+    return Math.max(1, Math.round(n / 1024)) + ' كيلو';
+  }
+  var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  function date(s) {
+    if (!s) return '';
+    var p = String(s).slice(0, 10).split('-');
+    if (p.length !== 3) return s;
+    return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1] + ' ' + p[0];
+  }
+  function appVersion() {
+    try {
+      if (window.MyAppsBridge && window.MyAppsBridge.appVersion) return String(window.MyAppsBridge.appVersion());
+    } catch (e) {}
+    return '';
+  }
+  function cmp(a, b) {
+    var pa = String(a).match(/\d+/g) || [], pb = String(b).match(/\d+/g) || [];
+    for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
+      var d = (Number(pa[i] || 0) - Number(pb[i] || 0));
+      if (d) return d;
+    }
+    return 0;
+  }
+
+  function notice(msg, kind) {
+    var n = $('notice');
+    if (!msg) { n.className = 'note hide'; n.textContent = ''; return; }
+    n.className = 'note' + (kind === 'ok' ? ' ok' : '');
+    n.textContent = msg;
+  }
+
+  function fileName(url) {
+    try {
+      var p = String(url).split('?')[0].split('#')[0];
+      var n = decodeURIComponent(p.substring(p.lastIndexOf('/') + 1));
+      return n || '';
+    } catch (e) { return ''; }
+  }
+  function bridge() {
+    try { return window.MyAppsBridge || null; } catch (e) { return null; }
+  }
+  function isDownloaded(name) {
+    var b = bridge();
+    if (!b || !b.isDownloaded || !name) return false;
+    try { return !!b.isDownloaded(name); } catch (e) { return false; }
+  }
+  /* بعد الرسم: أي ملف نزل قبل كده بياخد علامة «تم التنزيل» وزرار تثبيت */
+  function markDownloaded() {
+    var links = document.querySelectorAll('a[data-file]');
+    for (var i = 0; i < links.length; i++) {
+      var a = links[i];
+      var name = a.getAttribute('data-file');
+      if (!isDownloaded(name)) continue;
+      var wrap = document.createElement('span');
+      wrap.style.display = 'inline-flex';
+      wrap.style.gap = '8px';
+      wrap.style.alignItems = 'center';
+      wrap.innerHTML = '<span class="tag v">تم التنزيل</span>';
+      var b = bridge();
+      if (b && b.install && /\.apk$/i.test(name)) {
+        var btn = document.createElement('button');
+        btn.textContent = 'تثبيت';
+        btn.style.cssText = 'font-family:inherit;font-size:13px;font-weight:700;border:0;border-radius:9px;padding:6px 11px;background:#0f766e;color:#fff';
+        btn.setAttribute('data-install', name);
+        btn.addEventListener('click', function () {
+          try { bridge().install(this.getAttribute('data-install')); } catch (e) {}
+        });
+        wrap.appendChild(btn);
+      }
+      a.parentNode.insertBefore(wrap, a);
+      a.parentNode.removeChild(a);
+    }
+  }
+
+  function card(app) {
+    var tags = [];
+    if (app.version) tags.push('<span class="tag v">نسخة ' + esc(app.version) + '</span>');
+    if (app.date) tags.push('<span class="tag">' + esc(date(app.date)) + '</span>');
+    var d = (app.downloads || [])[0];
+    if (d && d.size) tags.push('<span class="tag">' + esc(bytes(d.size)) + '</span>');
+    if (!app.version) tags.push('<span class="tag warn">النسخة غير موثقة</span>');
+
+    var acts = [];
+    if (app.web) acts.push('<a href="' + esc(app.web) + '">فتح</a>');
+    if (d) acts.push('<a class="' + (app.web ? 'alt' : '') + '" href="' + esc(d.url) + '">تحميل</a>');
+    acts.push('<a class="plain" href="#/app/' + encodeURIComponent(app.id) + '">السجل والتفاصيل</a>');
+
+    return '<article class="card">' +
+      '<div class="ic">' + esc(app.icon) + '</div>' +
+      '<div>' +
+        '<h3>' + esc(app.name_ar) + '</h3>' +
+        (app.name_en ? '<div class="en">' + esc(app.name_en) + '</div>' : '') +
+        '<p>' + esc(app.desc) + '</p>' +
+        '<div class="meta">' + tags.join('') + '</div>' +
+        '<div class="actions">' + acts.join('') + '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function renderHome() {
+    var data = state.data;
+    var q = state.q.trim().toLowerCase();
+    var html = '';
+    data.sections.forEach(function (sec) {
+      var apps = data.apps.filter(function (a) {
+        if (a.section !== sec.id) return false;
+        if (!q) return true;
+        return (a.name_ar + ' ' + a.name_en + ' ' + a.desc + ' ' + a.id).toLowerCase().indexOf(q) >= 0;
+      });
+      if (!apps.length) return;
+      html += '<section class="sec"><h2>' + esc(sec.title) +
+        ' <span class="count">(' + apps.length + ')</span></h2>' +
+        '<div class="cards">' + apps.map(card).join('') + '</div></section>';
+    });
+    if (!html) html = '<div class="block"><p class="empty">مفيش برنامج بالاسم دا.</p></div>';
+    $('view').innerHTML = html;
+  }
+
+  function renderDetail(app) {
+    var h = '';
+    h += '<a class="back" href="#/">‹ رجوع للكل</a>';
+    h += '<div class="detail-head"><div class="ic">' + esc(app.icon) + '</div><div>' +
+         '<h2>' + esc(app.name_ar) + '</h2>' +
+         (app.name_en ? '<div class="en">' + esc(app.name_en) + '</div>' : '') +
+         '<div class="meta">' +
+           (app.version ? '<span class="tag v">نسخة ' + esc(app.version) + '</span>' : '<span class="tag warn">النسخة غير موثقة</span>') +
+           (app.date ? '<span class="tag">' + esc(date(app.date)) + '</span>' : '') +
+         '</div></div></div>';
+    h += '<div class="block"><h3>نبذة</h3><p style="margin:0;font-size:14px">' + esc(app.desc) + '</p></div>';
+
+    var links = [];
+    if (app.web) links.push({ label: 'فتح النسخة الأونلاين', url: app.web });
+    (app.links || []).forEach(function (l) { links.push(l); });
+    if (links.length) {
+      h += '<div class="block"><h3>اللينكات</h3>' + links.map(function (l) {
+        return '<div class="dl-row"><span class="lbl">' + esc(l.label) + '</span><a href="' + esc(l.url) + '">فتح</a></div>';
+      }).join('') + '</div>';
+    }
+
+    var dls = app.downloads || [];
+    h += '<div class="block"><h3>التحميل</h3>';
+    if (!dls.length) {
+      h += '<p class="empty">مفيش ملف تحميل منشور للبرنامج دا حاليًا.</p>';
+    } else {
+      h += dls.map(function (d) {
+        return '<div class="dl-row"><span><span class="lbl">' + esc(d.label) + '</span>' +
+          '<div class="sz">نسخة ' + esc(d.version || 'غير موثقة') + (d.date ? ' · ' + esc(date(d.date)) : '') +
+          (d.size ? ' · ' + esc(bytes(d.size)) : '') + '</div></span>' +
+          '<a href="' + esc(d.url) + '" data-file="' + esc(fileName(d.url)) + '">تحميل</a></div>';
+      }).join('');
+    }
+    h += '</div>';
+
+    h += '<div class="block"><h3>اللي ناقص</h3>';
+    h += (app.open && app.open.length)
+      ? '<ul>' + app.open.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'
+      : '<p class="empty">مفيش بنود ناقصة مسجّلة.</p>';
+    h += '</div>';
+
+    h += '<div class="block"><h3>اللي جاي</h3>';
+    h += (app.next && app.next.length)
+      ? '<ul>' + app.next.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'
+      : '<p class="empty">مفيش بنود جاية مسجّلة.</p>';
+    h += '</div>';
+
+    h += '<div class="block"><h3>سجل التحديثات</h3>';
+    if (app.release_count) {
+      h += '<p class="empty" style="margin:0 0 8px">عدد الإصدارات المنشورة: ' + app.release_count +
+           ' · منها ' + (app.documented || 0) + ' بتغييرات موثقة.</p>';
+    }
+    if (!app.history || !app.history.length) {
+      h += '<p class="empty">مفيش سجل منشور.</p>';
+    } else {
+      h += app.history.map(function (x) {
+        var body = (x.changes && x.changes.length)
+          ? '<ul>' + x.changes.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>'
+          : '<div class="undoc">غير موثق — مفيش تفاصيل تغييرات مسجّلة للإصدار دا</div>';
+        return '<div class="hist"><div class="hv"><b>نسخة ' + esc(x.version) + '</b><span>' + esc(date(x.date)) + '</span></div>' + body + '</div>';
+      }).join('');
+    }
+    h += '</div>';
+
+    $('view').innerHTML = h;
+    markDownloaded();
+    window.scrollTo(0, 0);
+  }
+
+  function route() {
+    if (!state.data) return;
+    var hash = location.hash || '#/';
+    var m = hash.match(/^#\/app\/(.+)$/);
+    if (m) {
+      var id = decodeURIComponent(m[1]);
+      var app = state.data.apps.filter(function (a) { return a.id === id; })[0];
+      if (app) { renderDetail(app); return; }
+    }
+    renderHome();
+  }
+
+  function paintHeader() {
+    var d = state.data;
+    if (!d) return;
+    var s = 'آخر تحديث للقايمة: ' + date((d.generated_at || '').slice(0, 10)) +
+            ' · ' + d.apps.length + ' برنامج';
+    if (state.offline) s += ' · نسخة محفوظة (مفيش نت)';
+    $('stamp').textContent = s;
+    var f = [];
+    var av = appVersion();
+    if (av) {
+      f.push('نسخة التطبيق: ' + av);
+      if (d.self && d.self.version && cmp(d.self.version, av) > 0) {
+        f.push('فيه نسخة أحدث من التطبيق (' + d.self.version + ')');
+        notice('فيه نسخة أحدث من التطبيق: ' + d.self.version + '. نزّلها من صفحة البرنامج في الأسفل.', '');
+      } else {
+        notice('');
+      }
+    } else {
+      notice('');
+    }
+    f.push('القائمة بتتحدث أوتوماتيك مع كل إصدار جديد');
+    $('foot').innerHTML = f.map(esc).join(' · ');
+    if (av && d.self && d.self.url && d.self.version && cmp(d.self.version, av) > 0) {
+      $('foot').innerHTML += '<div style="margin-top:8px"><a href="' + esc(d.self.url) +
+        '" style="font-weight:700">تحميل نسخة التطبيق ' + esc(d.self.version) + '</a></div>';
+    }
+  }
+
+  function load() {
+    $('refresh').disabled = true;
+    var bust = MANIFEST + '?t=' + Date.now();
+    fetch(bust, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) {
+        if (!d || !d.apps || !d.apps.length) throw new Error('قائمة فاضية');
+        state.data = d; state.offline = false; state.error = '';
+        $('refresh').disabled = false;
+        paintHeader(); route();
+      })
+      .catch(function (e) {
+        state.error = e.message || String(e);
+        if (!state.data && window.__OFFLINE_MANIFEST__ && window.__OFFLINE_MANIFEST__.apps) {
+          state.data = window.__OFFLINE_MANIFEST__;
+          state.offline = true;
+          $('refresh').disabled = false;
+          paintHeader(); route();
+          notice('مفيش اتصال بالنت — دي آخر قائمة محفوظة جوّه التطبيق.');
+          return;
+        }
+        if (state.data) {
+          state.offline = true; $('refresh').disabled = false; paintHeader(); route();
+          notice('مفيش اتصال بالنت — دي آخر قائمة محفوظة على الجهاز.');
+        } else {
+          $('refresh').disabled = false;
+          notice('مش قادر أجيب القائمة: ' + state.error + '. جرّب زرار «تحديث».');
+        }
+      });
+  }
+
+  $('refresh').addEventListener('click', load);
+  $('q').addEventListener('input', function (e) {
+    state.q = e.target.value || '';
+    if (location.hash && location.hash !== '#/') location.hash = '#/';
+    else renderHome();
+  });
+  window.addEventListener('hashchange', route);
+
+  // لو التطبيق بيقرا القائمة أوفلاين لأول مرة
+  window.addEventListener('load', load);
+})();
+</script>
+</body>
+</html>
