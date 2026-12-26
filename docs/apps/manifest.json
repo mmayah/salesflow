@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-26T12:24:41Z",
+  "generated_at": "2026-12-26T12:25:49Z",
   "source": "https://github.com/mmayah/salesflow/releases + catalog/notes.json",
   "sections": [
     {
@@ -1050,14 +1050,14 @@
         {
           "label": "تطبيق أندرويد",
           "url": "https://mmayah.github.io/salesflow/dl/myapps-v1.1.0.apk",
-          "size": null,
+          "size": 74686,
           "version": "1.1.0",
           "date": "2026-12-26"
         }
       ],
       "version": "1.1.0",
       "date": "2026-12-26",
-      "size": null,
+      "size": 74686,
       "release_count": 0,
       "history": [
         {
