@@ -1753,6 +1753,25 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true, u: 'gama' });
   }
 
+  /* 0.36.318: تغيير كلمة السر من جوه البرنامج — أي حساب بيغيّر باسورده بعد ما يكتب القديم */
+  if (p === '/api/pass' && m === 'POST') {
+    const a0 = auth(req);
+    if (!a0 || !a0.u || a0.u.u === 'setup') return send(res, 401, { ok: false, msg: 'سجّل الدخول أولًا' });
+    const b = await readBody(req);
+    const oldp = String(b.old || ''), np = String(b.new || '');
+    if (np.length < 8) return send(res, 200, { ok: false, msg: 'كلمة السر الجديدة 8 حروف/أرقام على الأقل' });
+    const row = st('SELECT json FROM users WHERE u=?').get(a0.u.u);
+    if (!row) return send(res, 200, { ok: false, msg: 'الحساب غير موجود' });
+    const rec = JSON.parse(row.json);
+    if (!rec.salt || !rec.hash || pbk(oldp, rec.salt) !== String(rec.hash)) return send(res, 200, { ok: false, msg: 'كلمة السر الحالية غلط' });
+    const salt2 = crypto.randomBytes(16).toString('hex');
+    rec.salt = salt2; rec.hash = pbk(np, salt2); delete rec.mustChange; rec.passAt = nowISO();
+    st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run(rec.u, JSON.stringify(rec));
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), rec.u, 'passChange', 'تغيير كلمة السر من داخل البرنامج'); } catch (_) {}
+    log('password changed by ' + rec.u);
+    return send(res, 200, { ok: true });
+  }
+
   if (p === '/api/login' && m === 'POST') {
     const ip = (req.socket.remoteAddress || '') + '';
     /* 0.36.203: الحماية من التخمين بقت على المحاولات **الفاشلة** لكل (مستخدم + جهاز)،
@@ -1812,7 +1831,7 @@ async function handleApi(req, res, url) {
     if (fp) st('INSERT OR REPLACE INTO sess_dev(tok,fp,at) VALUES(?,?,?)').run(tok, fp, nowISO());
     st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u.u, 'login', ip);
     log('login:', u.u);
-    return send(res, 200, { ok: true, token: tok, u: u.u, name: u.name || u.u, users: visUsers(u) });
+    return send(res, 200, { ok: true, token: tok, u: u.u, name: u.name || u.u, users: visUsers(u), mustChange: !!u.mustChange });
   }
 
   /* 0.36.216: تبديل الدور لحساب المطور — بيدخل بجلسة حقيقية للدور المستهدف ويرجع لحسابه بضغطة.
@@ -3410,7 +3429,7 @@ function adminResetBoot() {
       u: un, name: (old && old.name) || 'مدير المستشفى',
       role: 'admin',
       salt: salt, hash: pbk(pw, salt), disabled: false,
-      perm: { pages: [], acts: [] }, dev: 0,
+      perm: { pages: [], acts: [] }, dev: 0, mustChange: 1,
       created: (old && old.created) || nowISO(), resetAt: nowISO()
     });
     st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run(un, JSON.stringify(rec));
@@ -3420,7 +3439,7 @@ function adminResetBoot() {
       const s2 = crypto.randomBytes(16).toString('hex');
       const r2 = Object.assign(ex2 ? JSON.parse(ex2.json) : {}, {
         u: 'mm', name: 'GAMA SOLUTIONS', role: 'dev', salt: s2, hash: pbk('mm', s2), disabled: false,
-        perm: { pages: ['devset'], acts: [] }, created: (ex2 ? JSON.parse(ex2.json).created : nowISO()), resetAt: nowISO()
+        perm: { pages: ['devset'], acts: [] }, mustChange: 1, created: (ex2 ? JSON.parse(ex2.json).created : nowISO()), resetAt: nowISO()
       });
       st('INSERT OR REPLACE INTO users(u,json) VALUES(?,?)').run('mm', JSON.stringify(r2));
       console.log('   ✔ حساب المطور mm / mm ضُبط أيضًا');

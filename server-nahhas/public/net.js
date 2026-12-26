@@ -773,6 +773,11 @@
     },
     /* 0.36.197: سحب فوري بعد عملية على السيرفر لأن الشاشة تعرض الحقيقة */
     refresh: async function () { return await pull(true); },
+    /* 0.36.318: تغيير كلمة السر من جوه البرنامج — بيتحقق من القديمة على السيرفر */
+    pass: async function (oldp, newp) {
+      try { return await req('/api/pass', { method: 'POST', body: JSON.stringify({ old: String(oldp || ''), new: String(newp || '') }) }); }
+      catch (e) { return { ok: false, msg: (e && (e.body && e.body.msg)) || (e && e.message) || 'تعذّر تغيير كلمة السر' }; }
+    },
     login: async function (u, p) {
       try {
         /* 0.36.83: بصمة جهاز ثابتة (غير IP) للحد الأقصى 14 جهاز وللحجب والطرد */
