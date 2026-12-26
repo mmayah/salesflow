@@ -2246,6 +2246,18 @@ async function handleApi(req, res, url) {
       return send(res, 200, { ok: true, appName: appName, shortcuts: made, platform: process.platform });
     }).catch(() => send(res, 400, { ok: false }));
   }
+  /* 0.36.302 (بند ١٧): قراءة سجل الأخطاء من غير ما حد يروح الجهاز — للمطور بس */
+  if (p === '/api/logs') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'سجل الأخطاء للمطور بس' });
+    let txt = '';
+    try { txt = fs.readFileSync(LOGF, 'utf8'); } catch (e) { txt = ''; }
+    const lines = txt.split('\n').filter(Boolean);
+    const want = Math.max(20, Math.min(3000, +(new URL(req.url, 'http://x').searchParams.get('lines') || 300)));
+    const tail = lines.slice(-want);
+    const bad = tail.filter(l => /!!|failed|خطأ|تعارض|deny|conflict|error/i.test(l)).slice(-40);
+    return send(res, 200, { ok: true, file: LOGF, size: txt.length, total: lines.length,
+      lines: tail, problems: bad, boots: (() => { try { return st('SELECT at,reason,clean_at FROM boots ORDER BY id DESC LIMIT 10').all(); } catch (e) { return []; } })() });
+  }
   if (p === '/api/diag') {
     const _who = (a && a.u && a.u.u) || 'local';
     if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'التشخيص للمطور بس' });
