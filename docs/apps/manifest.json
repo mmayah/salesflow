@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-26T12:25:49Z",
+  "generated_at": "2026-12-26T17:43:26Z",
   "source": "https://github.com/mmayah/salesflow/releases + catalog/notes.json",
   "sections": [
     {
@@ -45,7 +45,7 @@
         {
           "label": "نسخة ويندوز (Electron)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-electron-v2.1.77/GAMA-SOLUTIONS-Setup-2.1.77.exe",
-          "size": 82403659,
+          "size": 82403663,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-electron-v2.1.77"
@@ -53,7 +53,7 @@
         {
           "label": "نسخة ويندوز (WebView2)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-v2.1.77/Shop-Setup-Online-2.1.77.exe",
-          "size": 2619726,
+          "size": 2619808,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-v2.1.77"
@@ -61,7 +61,7 @@
         {
           "label": "نسخة محمولة (ZIP)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-v2.1.77/Shop-Portable-2.1.77.zip",
-          "size": 805257,
+          "size": 805260,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-v2.1.77"
@@ -69,7 +69,7 @@
       ],
       "version": "2.1.77",
       "date": "2026-12-25",
-      "size": 82403659,
+      "size": 82403663,
       "release_count": 24,
       "history": [
         {
@@ -202,23 +202,23 @@
       "downloads": [
         {
           "label": "نسخة ويندوز",
-          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v336/Cafe-Cashier-Setup-1.1.0.exe",
-          "size": 82319787,
+          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v339/Cafe-Cashier-Setup-1.1.0.exe",
+          "size": 82319786,
           "version": "1.1.0",
           "date": "2026-12-26",
-          "tag": "cafe-v336"
+          "tag": "cafe-v339"
         }
       ],
       "version": "1.1.0",
       "date": "2026-12-26",
-      "size": 82319787,
-      "release_count": 262,
+      "size": 82319786,
+      "release_count": 257,
       "history": [
         {
           "version": "1.1.0",
           "date": "2026-12-26",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v336"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v339"
         }
       ],
       "open": [
@@ -399,7 +399,7 @@
         {
           "label": "تطبيق أندرويد",
           "url": "https://github.com/mmayah/salesflow/releases/download/cure-android-1.0.0/Pharma-Cure-1.0.0.apk",
-          "size": 746428,
+          "size": 746434,
           "version": "1.0.0",
           "date": "2026-12-24",
           "tag": "cure-android-1.0.0"
@@ -407,7 +407,7 @@
       ],
       "version": "1.0.0",
       "date": "2026-12-24",
-      "size": 746428,
+      "size": 746434,
       "release_count": 1,
       "history": [
         {
@@ -433,34 +433,64 @@
       "downloads": [
         {
           "label": "مثبّت السيرفر (ويندوز)",
-          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-0.36.301/El-Nahas-Hospital-Setup-0.36.301.exe",
-          "size": 82985748,
-          "version": "0.36.301",
+          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-0.36.304/El-Nahas-Hospital-Setup-0.36.304.exe",
+          "size": 82987521,
+          "version": "0.36.304",
           "date": "2026-12-26",
-          "tag": "nahhas-0.36.301"
+          "tag": "nahhas-0.36.304"
         },
         {
           "label": "حزمة السيرفر كاملة (ZIP)",
-          "url": "https://github.com/mmayah/salesflow/releases/download/v0.36.301/El-Nahas-Server-0.36.301-full.zip",
-          "size": 24744095,
-          "version": "0.36.301",
+          "url": "https://github.com/mmayah/salesflow/releases/download/v0.36.303/El-Nahas-Server-0.36.303-full.zip",
+          "size": 24753884,
+          "version": "0.36.303",
           "date": "2026-12-26",
-          "tag": "v0.36.301"
+          "tag": "v0.36.303"
         },
         {
           "label": "تحديث صغير (delta ZIP)",
-          "url": "https://github.com/mmayah/salesflow/releases/download/v0.36.301/El-Nahas-Server-0.36.301-delta.zip",
-          "size": 541371,
-          "version": "0.36.301",
+          "url": "https://github.com/mmayah/salesflow/releases/download/v0.36.302/El-Nahas-Server-0.36.302-delta.zip",
+          "size": 541398,
+          "version": "0.36.302",
           "date": "2026-12-26",
-          "tag": "v0.36.301"
+          "tag": "v0.36.302"
         }
       ],
-      "version": "0.36.301",
+      "version": "0.36.304",
       "date": "2026-12-26",
-      "size": 82985748,
-      "release_count": 127,
+      "size": 82987521,
+      "release_count": 130,
       "history": [
+        {
+          "version": "0.36.304",
+          "date": "2026-12-26",
+          "changes": null,
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.304"
+        },
+        {
+          "version": "0.36.303",
+          "date": "2026-12-26",
+          "changes": [
+            "زرار «طباعة الطلب» وشارة «عاجل» في شاشة تفاصيل الطلب نفسها (order-N) — كانت في شاشة قسم المعمل/الأشعة بس",
+            "فصحى تنبيه الطلب وتسويات وأتعاب الأطباء وشاشة الأسعار والصيدلية",
+            "بانر «البيانات قديمة» بيقارن نسخة البذرة بنسخة البرنامج من غير لاحقة -demo",
+            "الفحص الذاتي بقى يغطي شاشات الإعدادات السبعة (648 فحص)"
+          ],
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.303"
+        },
+        {
+          "version": "0.36.302",
+          "date": "2026-12-26",
+          "changes": [
+            "قائمة القبول: رجوع تلقائي من النسخة الاحتياطية في كل حالات التلف (هيدر/صفحات/جداول) مع لوج باسم الملف وعدد السجلات",
+            "شاشة حمراء ومنع حفظ لو مفيش نسخة سليمة",
+            "تقرير حالة يومي وسجل تشغيلات وكشف وقوع",
+            "قراءة سجل الأخطاء من الإعدادات",
+            "بصمة SHA-256 إلزامية لملف التحديث",
+            "شريط الحالة: حفظ تلقائي + عدد الأجهزة المتصلة"
+          ],
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.302"
+        },
         {
           "version": "0.36.301",
           "date": "2026-12-26",
@@ -606,7 +636,7 @@
       "next": [
         "استكمال بنود القبول الـ١٩ على أجهزة متعددة بتعارض متعمد وقطع اتصال"
       ],
-      "documented": 13
+      "documented": 15
     },
     {
       "id": "nahhas-android",
@@ -620,35 +650,35 @@
       "downloads": [
         {
           "label": "تطبيق أندرويد",
-          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-android-0.36.301/El-Nahas-Hospital-0.36.301.apk",
-          "size": 11749688,
-          "version": "0.36.301",
+          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-android-0.36.304/El-Nahas-Hospital-0.36.304.apk",
+          "size": 11754957,
+          "version": "0.36.304",
           "date": "2026-12-26",
-          "tag": "nahhas-android-0.36.301"
+          "tag": "nahhas-android-0.36.304"
         }
       ],
-      "version": "0.36.301",
+      "version": "0.36.304",
       "date": "2026-12-26",
-      "size": 11749688,
-      "release_count": 180,
+      "size": 11754957,
+      "release_count": 183,
       "history": [
         {
-          "version": "0.36.301",
+          "version": "0.36.304",
           "date": "2026-12-26",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.301"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.304"
         },
         {
-          "version": "0.36.300",
+          "version": "0.36.303",
           "date": "2026-12-26",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.300"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.303"
         },
         {
-          "version": "0.36.277",
-          "date": "2026-12-23",
+          "version": "0.36.302",
+          "date": "2026-12-26",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.277"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.302"
         }
       ],
       "open": [],
