@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.295';
+const APP_VER='0.36.296';
 const APP_BUILD='2026-12-14';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -13272,9 +13272,9 @@ function VReports(){
    +'<tr'+(Math.abs(_bgap)>0.01?' style="color:#B42318"':'')+'><td><b>'+(Math.abs(_bgap)>0.01?'غير مفسَّر (فرق)':'مطابق — صفر فرق')+'</b></td><td><b>'+num(_bgap)+'</b></td></tr>'
    +'</table></div>';}
  h+='<div class=sec><h3>معادلة الأرقام (مرة واحدة، مصدر واحد) — '+esc(mname(m))+'</h3><table class=ptbl>'
-  +'<tr><td>إجمالي مدينو المرضى (حتى '+fdate(accRange(m).to)+')</td><td><b>'+num(_dpa.gross)+'</b></td></tr>'
-  +'<tr><td>منها مغطاة بأرصدة دائنة لمرضى</td><td>'+num(_dpa.credits)+'</td></tr>'
-  +'<tr><td>= <b>صافي المستحق</b> (إجمالي مدينو المرضى − المغطى بأرصدة دائنة)</td><td><b>'+num(_dpa.net)+'</b></td></tr>'
+  +'<tr><td>إجمالي مدينو المرضى (حتى '+fdate(accRange(m).to)+')</td><td><b>'+num(_dp.gross)+'</b></td></tr>'
+  +'<tr><td>منها مغطاة بأرصدة دائنة لمرضى</td><td>'+num(_dp.credits)+'</td></tr>'
+  +'<tr><td>= <b>صافي المستحق</b> (إجمالي مدينو المرضى − المغطى بأرصدة دائنة)</td><td><b>'+num(_dp.net)+'</b></td></tr>'
   +'</table>'
   +_collTbl
   +_crTbl

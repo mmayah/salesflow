@@ -22,8 +22,8 @@ try {
   await app.seed('admin');
   for (const route of ROUTES) {
     for (const m of MONTHS) {
-      await app.hash(route); await sleep(900);
-      if (MONTHS.length) { try { await app.ev(`(function(){if(typeof repSet==='function')repSet('${m}');return 1})()`); await sleep(700); } catch (e) { } }
+      await app.hash(route); await sleep(1500);
+      if (MONTHS.length) { try { await app.ev(`(function(){if(typeof repSet==='function')repSet('${m}');return 1})()`); await sleep(1200); } catch (e) { } }
       const tables = await app.ev(`(function(){
         const out=[];
         document.querySelectorAll('#app table.ptbl').forEach((tb,ti)=>{
