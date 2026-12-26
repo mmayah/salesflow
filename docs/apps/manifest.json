@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-26T12:10:35Z",
+  "generated_at": "2026-12-26T12:12:33Z",
   "source": "https://github.com/mmayah/salesflow/releases + catalog/notes.json",
   "sections": [
     {
@@ -202,23 +202,23 @@
       "downloads": [
         {
           "label": "نسخة ويندوز",
-          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v335/Cafe-Cashier-Setup-1.1.0.exe",
-          "size": 82319783,
+          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v336/Cafe-Cashier-Setup-1.1.0.exe",
+          "size": 82319787,
           "version": "1.1.0",
           "date": "2026-12-26",
-          "tag": "cafe-v335"
+          "tag": "cafe-v336"
         }
       ],
       "version": "1.1.0",
       "date": "2026-12-26",
-      "size": 82319783,
+      "size": 82319787,
       "release_count": 262,
       "history": [
         {
           "version": "1.1.0",
           "date": "2026-12-26",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v335"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v336"
         }
       ],
       "open": [
@@ -433,11 +433,11 @@
       "downloads": [
         {
           "label": "مثبّت السيرفر (ويندوز)",
-          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-0.36.300/El-Nahas-Hospital-Setup-0.36.300.exe",
-          "size": 82985520,
-          "version": "0.36.300",
+          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-0.36.301/El-Nahas-Hospital-Setup-0.36.301.exe",
+          "size": 82985748,
+          "version": "0.36.301",
           "date": "2026-12-26",
-          "tag": "nahhas-0.36.300"
+          "tag": "nahhas-0.36.301"
         },
         {
           "label": "حزمة السيرفر كاملة (ZIP)",
@@ -456,11 +456,19 @@
           "tag": "v0.36.301"
         }
       ],
-      "version": "0.36.300",
+      "version": "0.36.301",
       "date": "2026-12-26",
-      "size": 82985520,
-      "release_count": 126,
+      "size": 82985748,
+      "release_count": 127,
       "history": [
+        {
+          "version": "0.36.301",
+          "date": "2026-12-26",
+          "changes": [
+            "شارة «عاجل» موحّدة: نفس الأحمر في الشاشة والورقة، ومثبّتة بـprint-color-adjust عشان تطبع بالألوان من غير ما تفعّل خلفيات الطباعة. الشارة ظاهرة في رأس شاشة الطلب وفي ورقة «طباعة الطلب». فحص ذاتي جديد: شارة «عاجل» حمراء وواضحة في الطباعة."
+          ],
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.301"
+        },
         {
           "version": "0.36.300",
           "date": "2026-12-26",
@@ -598,7 +606,7 @@
       "next": [
         "استكمال بنود القبول الـ١٩ على أجهزة متعددة بتعارض متعمد وقطع اتصال"
       ],
-      "documented": 12
+      "documented": 13
     },
     {
       "id": "nahhas-android",
@@ -612,16 +620,16 @@
       "downloads": [
         {
           "label": "تطبيق أندرويد",
-          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-android-0.36.300/El-Nahas-Hospital-0.36.300.apk",
-          "size": 11748269,
-          "version": "0.36.300",
+          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-android-0.36.301/El-Nahas-Hospital-0.36.301.apk",
+          "size": 11749688,
+          "version": "0.36.301",
           "date": "2026-12-26",
-          "tag": "nahhas-android-0.36.300"
+          "tag": "nahhas-android-0.36.301"
         }
       ],
-      "version": "0.36.300",
+      "version": "0.36.301",
       "date": "2026-12-26",
-      "size": 11748269,
+      "size": 11749688,
       "release_count": 180,
       "history": [
         {
