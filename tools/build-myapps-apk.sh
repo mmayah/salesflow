@@ -38,7 +38,7 @@ fi
 
 # ---------- ٢) مفتاح التوقيع (بره الريبو — من secrets أو ~/.keys) ----------
 KS_ALIAS=myapps
-# في GitHub Actions: MYAPPS_KEYSTORE_B64 + MYAPPS_KS_PASS من الـSecrets
+# المفتاح بره الريبو: MYAPPS_KEYSTORE_B64/MYAPPS_KS_PASS، أو MYAPPS_KEYSTORE، أو ~/.keys، أو /workspace/keys
 if [ -n "${MYAPPS_KEYSTORE_B64:-}" ]; then
   KEYSTORE=/tmp/myapps-key/myapps.keystore
   mkdir -p "$(dirname "$KEYSTORE")"
