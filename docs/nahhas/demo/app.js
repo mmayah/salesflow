@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.328';
+const APP_VER='0.36.329';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -10159,7 +10159,8 @@ window._scFullReportInner=async function(_roPrev2){
           'أزرار كتابة/حذف مفحوصة: '+tested.length,
           'فتح تأكيد: '+tested.filter(x=>x.asked).length,
           'كتب من غير سؤال (لازم صفر): '+silent.length,
-          'وضع الفحص: قراءة فقط — التخزين قبل = بعد: '+(_fp0===_fp1?'متطابق ✔':'مختلف ✖')+' · محاولات كتابة اترفضت: '+(window.__nhROWrites||0),
+          'وضع الفحص: قراءة فقط — التخزين قبل = بعد: '+(_fp0===_fp1?'متطابق ✔':'مختلف ✖'),
+          'أزرار ضُغطت في وضع المراجعة: '+tested.length+' · منها محاولات كتابة اترفضت: '+(window.__nhROWrites||0),
           'السجلات قبل/بعد: '+(_c0===_c1?'متطابقة ✔':'مختلفة ✖')+' ('+_c0+')'].concat(silent.slice(0,10).map(x=>'  ⚠ '+x))});
  R.bad=R.secs.reduce((a,s)=>a+(s.ok?0:1),0);
  R.ok=R.bad===0;
@@ -11023,10 +11024,10 @@ function VPatient(id,edit){const s=store();const isNew=!id;
    /* 0.200: الأساسي في المقدمة والباقي في «المزيد» — والحساس بلون مختلف */
    +'<details class=abg-more><summary>💠 المزيد من الإجراءات</summary><div class="quick patab">'
    +'<div class=abg><span class=abg-h>مالي</span>'
-   +(canAct('chargeAdd')?'<button class="add pri" onclick="patDraw(\'chg\','+p.id+')">➕ خدمة على الحساب (بدون دفع)</button>':'')
-   +(canAct('invNew')?'<button class="add pri" onclick="patDraw(\'inv\','+p.id+')">🧾 فاتورة جديدة</button>':'')
-   +(canAct('collect')?'<button class="add pri" onclick="patDraw(\'pay\','+p.id+')">💵 تحصيل</button>':'')
-   +(canAct('collect')?'<button class="add grey" onclick="patDraw(\'prepay\','+p.id+')">💳 دفعة مقدمة</button>':'')
+   +((canAct('chargeAdd')&&canSeeMoney())?'<button class="add pri" onclick="patDraw(\'chg\','+p.id+')">➕ خدمة على الحساب (بدون دفع)</button>':'')
+   +((canAct('invNew')&&canSeeMoney())?'<button class="add pri" onclick="patDraw(\'inv\','+p.id+')">🧾 فاتورة جديدة</button>':'')
+   +((canAct('collect')&&canSeeMoney())?'<button class="add pri" onclick="patDraw(\'pay\','+p.id+')">💵 تحصيل</button>':'')
+   +((canAct('collect')&&canSeeMoney())?'<button class="add grey" onclick="patDraw(\'prepay\','+p.id+')">💳 دفعة مقدمة</button>':'')
    +(canSeeMoney()?'<button class="add grey" onclick="go(\'patacc-'+p.id+'\')">🧾 حساب المريض</button>':'')
    +(canSeeMoney()?'<button class="add grey" onclick="patDraw(\'ledger\','+p.id+')">📒 دفتر الحساب</button>':'')
    +(canSeeMoney()?'<button class="add grey" onclick="patPrintLast('+p.id+')">🖨 طباعة آخر فاتورة</button>':'')
