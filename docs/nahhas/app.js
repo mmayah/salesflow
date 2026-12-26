@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.325';
+const APP_VER='0.36.326';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -10358,7 +10358,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
   +(canAct('patientEdit')?'<button class="add qbtn2" onclick="go(\'patient-new\')">'+ICO.users+' مريض جديد</button>':'')
   +'<button class="add qbtn2" onclick="go(\'queue\')">📋 حجز في عيادة</button>'
   +(canAct('invNew')?'<button class="add qbtn2" onclick="go(\'inv-new\')">🧾 فاتورة جديدة</button>':'')
-  +(canAct('stockEdit')?'<button class="add qbtn2 grey" onclick="go(\'dispense\')">💊 صرف دواء</button>':'')+'</div>';
+  +(canAct('stockEdit')&&canPage('pharmacy')?'<button class="add qbtn2 grey" onclick="go(\'dispense\')">💊 صرف دواء</button>':'')+'</div>';
  /* قائمة الانتظار العيادات اليوم */
  const clinics=(s.clinics||[]).filter(c=>todays.some(a=>+a.clinic===c.id));
  h+='<div class=sec><h3>📋 قائمة الانتظار العيادات اليوم</h3>';
@@ -10607,6 +10607,8 @@ function lockPatientFile(pid){
  }catch(e){}
 }
 /* ===== 0.36.146: ملف المريض كمركز عمل — هيدر ثابت + شريط إجراءات + سجل موحّد + دراور ===== */
+/* 0.36.326: صلاحية الحجز في العيادات — مدير/طبيب/استقبال فقط (التمريض والأشعة والمعمل لأ) */
+window.canBook=function(){try{const r=String((curUser()||{}).role||'');return r==='admin'||r==='dev'||r==='doctor'||r==='reception'||isAdmin()}catch(e){return false}};
 window.patDraw=(k,pid)=>{
  PD={k:String(k),pid:+pid};
 
@@ -10939,7 +10941,7 @@ function patDrawerHTML(s,p){
  /* 0.36.325: دروج الفلوس مقفولة لأي دور ما بيشوفش مبالغ */
  if(['ledger','pay','inv','chg','prepay','rxd'].indexOf(String(PD.k))>=0&&!canSeeMoney())return '<div class=panel><b>ليست لديك صلاحية عرض حساب المريض.</b><div class=hint>الأرقام والمبالغ تظهر لأدوار الاستقبال والمالية والمدير فقط.</div></div>';
  /* 0.36.325: صلاحية الحجز — الاستقبال/المدير فقط */
- if(String(PD.k)==='book'&&!canPage('queue'))return '<div class=panel><b>ليست لديك صلاحية الحجز في العيادات.</b><div class=hint>الحجز من شاشة الاستقبال — كلّم مدير المستشفى لو تحتاج الصلاحية.</div></div>';
+ if(String(PD.k)==='book'&&!canBook())return '<div class=panel><b>ليست لديك صلاحية الحجز في العيادات.</b><div class=hint>الحجز من شاشة الاستقبال — كلّم مدير المستشفى لو تحتاج الصلاحية.</div></div>';
  const d=patDiscTxt(s,p.id);
  const _m=ctFor(s,p.id),_act=_m&&ctStatus(_m)==='active';
  const hint=(PD.k==='chg')?(d?(_act
@@ -10985,7 +10987,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
    h+='<div class=patquick noprint>'
     +(_ph?'<a class=pq href="tel:'+esc(_ph)+'"><span>📞</span>اتصال</a>':'<a class="pq dis" href="#" onclick="return false"><span>📞</span>اتصال</a>')
     +(_ph?'<a class=pq target="_blank" rel="noopener" href="https://wa.me/2'+esc(_ph.replace(/^\+?2?/,''))+'"><span>💬</span>واتساب</a>':'<a class="pq dis" href="#" onclick="return false"><span>💬</span>واتساب</a>')
-    +(canPage('queue')?'<a class=pq href="#" onclick="patDraw(\'book\','+p.id+');return false"><span>📋</span>حجز</a>':'')
+    +(canBook()?'<a class=pq href="#" onclick="patDraw(\'book\','+p.id+');return false"><span>📋</span>حجز</a>':'')
     +'<a class=pq href="#" onclick="go(\'med-'+p.id+'\');return false"><span>🩺</span>الملف</a>'
     +'</div>';}
   h+=patStickyHead(s,p,bal);
@@ -11006,7 +11008,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
   }catch(e){}
   h+='<div class="quick patab">'
    +'<div class=abg><span class=abg-h>طبي</span>'
-   +(canPage('queue')?'<button class="add pri" onclick="patDraw(\'book\','+p.id+')">📋 حجز عيادة</button>':'')
+   +(canBook()?'<button class="add pri" onclick="patDraw(\'book\','+p.id+')">📋 حجز عيادة</button>':'')
    +(canAct('orBook')?'<button class="add x" onclick="patDraw(\'or\','+p.id+')">🔪 حجز عملية</button>':'')
    +(canAct('admit')?'<button class="add" onclick="patDraw(\'adm\','+p.id+')">🛏 تنويم / غرفة</button>':'')
    +(canAct('admit')?'<button class="add x" onclick="patDraw(\'admOut\','+p.id+')">🚪 خروج تنويم</button>':'')
@@ -11021,9 +11023,9 @@ function VPatient(id,edit){const s=store();const isNew=!id;
    +(canAct('invNew')?'<button class="add pri" onclick="patDraw(\'inv\','+p.id+')">🧾 فاتورة جديدة</button>':'')
    +(canAct('collect')?'<button class="add pri" onclick="patDraw(\'pay\','+p.id+')">💵 تحصيل</button>':'')
    +(canAct('collect')?'<button class="add grey" onclick="patDraw(\'prepay\','+p.id+')">💳 دفعة مقدمة</button>':'')
-   +'<button class="add grey" onclick="go(\'patacc-'+p.id+'\')">🧾 حساب المريض</button>'
-   +'<button class="add grey" onclick="patDraw(\'ledger\','+p.id+')">📒 دفتر الحساب</button>'
-   +'<button class="add grey" onclick="patPrintLast('+p.id+')">🖨 طباعة آخر فاتورة</button>'
+   +(canSeeMoney()?'<button class="add grey" onclick="go(\'patacc-'+p.id+'\')">🧾 حساب المريض</button>':'')
+   +(canSeeMoney()?'<button class="add grey" onclick="patDraw(\'ledger\','+p.id+')">📒 دفتر الحساب</button>':'')
+   +(canSeeMoney()?'<button class="add grey" onclick="patPrintLast('+p.id+')">🖨 طباعة آخر فاتورة</button>':'')
    +'</div>'
    +'<div class=abg><span class=abg-h>إداري</span>'
    +(canAct('patientEdit')?'<button class="add grey" onclick="go(\'patient-edit-'+p.id+'\')">✏ تعديل البيانات</button>':'')
