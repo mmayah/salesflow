@@ -19,6 +19,10 @@
   /* 0.36.291: المقارنة على رقم النسخة فقط (بدون -demo). ولو مفيش نسخة محفوظة مش بنقول «قديمة». */
   var _num = function (v) { return String(v || '').replace(/-demo$/i, '').trim(); };
   var staleDemo = hasData && wasDemo && !!_num(DV) && !!_num(storedVer) && _num(storedVer) !== _num(DV);
+  /* 0.36.305: حزمة البيانات الجديدة بتحل محل القديمة لوحدها — رقم البيانات يبقى رقم البرنامج
+     والبشر مايشوفوش «البيانات قديمة» مع كل نشر. النسخة السابقة بتتحفظ في nh.demo.prev. */
+  var autoUpd = staleDemo;
+  if (autoUpd) { try { localStorage.setItem('nh.demo.prev', localStorage.getItem(K) || ''); } catch (e) {} }
   /* 0.201: وقت العرض الثابت — من تاريخ المواعيد في البيانات نفسها، والساعة 1:30 م */
   var refDate = (function () {
     var c = {}, best = '';
@@ -101,7 +105,8 @@
   /* 0.36.289: البيانات القديمة ما تتستبدلش لوحدها — الشريط يفضل يقول «البيانات قديمة» وزر التجديد
      موجود، لغاية ما الزائر يضغطه. قبل كده كان الشريط يقولها مرة واحدة ويختفي بعد أول إعادة تحميل. */
   if (!hasData) window.__nhDemoLoad();
-  window.__nhDemoStale = staleDemo;
+  else if (autoUpd) { try { if (window.__nhDemoLoad()) { storedVer = DV; window.__nhDemoAuto = 1; } } catch (e) {} }
+  window.__nhDemoStale = staleDemo && !window.__nhDemoAuto;
   /* 0.36.199: الدخول التلقائي في الديمو بدور محدود (استقبال) مش مدير — وصاحب المستشفى يقدر يدخل كمدير بلينك */
   try {
     var sess = null; try { sess = JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) {}

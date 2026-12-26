@@ -71,10 +71,14 @@ const main = () => {
   /* نسخة البيانات بتتغير مع نسخة البرنامج — الزائر القديم بياخد البيانات الجديدة */
   const _ver = (fs.readFileSync(path.join(SRC, 'version.json'), 'utf8').match(/"ver"\s*:\s*"([^"]+)"/) || [])[1] || '';
   if (_ver) {
-    const df = path.join(OUT, 'demo-data.js');
-    let ds = fs.readFileSync(df, 'utf8');
-    ds = ds.replace(/window\.__NH_DEMO_VER\s*=\s*"[^"]*"/, 'window.__NH_DEMO_VER="' + _ver + '-demo"');
-    fs.writeFileSync(df, ds);
+    /* 0.36.305: النسخة الجذرية docs/nahhas/demo-data.js كانت بتفضل على رقم قديم —
+       الصفحة الرئيسية (/nahhas/) هي اللي بتحمّلها، فالبانر كان بيقول «البيانات من نسخة 0.36.303»
+       والبرنامج 0.36.304. بقى الاتنين بيتكتبوا بنفس الرقم، والبناء بيتأكد قبل ما يخلص. */
+    for (const df of [path.join(OUT, 'demo-data.js'), path.join(SRC, 'demo-data.js')]) {
+      let ds = fs.readFileSync(df, 'utf8');
+      ds = ds.replace(/window\.__NH_DEMO_VER\s*=\s*"[^"]*"/, 'window.__NH_DEMO_VER="' + _ver + '-demo"');
+      fs.writeFileSync(df, ds);
+    }
   }
   /* مفاتيح التخزين بتتغير في كل ملفات JS (app.js و cloud.js) — مش app.js بس */
   let hits = 0;
@@ -83,6 +87,17 @@ const main = () => {
     hits += rewriteKeys(path.join(OUT, f));
   }
   const ver = (fs.readFileSync(path.join(SRC, 'version.json'), 'utf8').match(/"ver"\s*:\s*"([^"]+)"/) || [])[1] || '';
+  /* تأكيد إن رقم حزمة البيانات = رقم البرنامج في النسختين — وإلا البناء يفشل */
+  if (_ver) {
+    for (const df of [path.join(OUT, 'demo-data.js'), path.join(SRC, 'demo-data.js')]) {
+      const m = fs.readFileSync(df, 'utf8').match(/window\.__NH_DEMO_VER\s*=\s*"([^"]*)"/);
+      const got = m ? m[1] : '';
+      if (got !== _ver + '-demo') { console.error('✖ رقم حزمة البيانات مش مطابق: ' + df + ' = ' + got + ' والمطلوب ' + _ver + '-demo'); process.exit(1); }
+    }
+    const idx = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
+    if (idx.indexOf('app.js?v=' + _ver) < 0) { console.error('✖ index.html مش مربوط بنسخة ' + _ver); process.exit(1); }
+    console.log('✔ نسخة البيانات = نسخة البرنامج = ' + _ver + ' (الجذر والديمو)');
+  }
   const seedFile = path.join(OUT, 'demo-seed.js');
   if (!fs.existsSync(seedFile)) console.error('✖ demo-seed.js مش موجود في نسخة المنتج');
   fs.writeFileSync(path.join(OUT, '.demo-build.json'),
