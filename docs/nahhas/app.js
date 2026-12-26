@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.318';
+const APP_VER='0.36.319';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -10070,6 +10070,100 @@ window.scInjectTest=function(word){
  const r0=rows[0]||{ok:true,bad:[]};
  return {ok:!r0.ok,det:String((r0.bad||[])[0]||det||'')};
 };
+/* ===== 0.36.319: «افحص البرنامج كله» — تقرير واحد بخمسة أقسام + ملف ينزل =====
+   بيشتغل في حساب المطور (وكمان المدير)، وعلى نسخة السيرفر والويب — كله جوه المتصفح. */
+window.scFullReport=async function(){
+ const R={at:new Date().toISOString().slice(0,19).replace('T',' '),ver:APP_VER,secs:[],bad:0};
+ try{ if(!(window.__sc&&!window.__sc.running&&window.__sc.rows&&window.__sc.rows.length)){ await scRun(true) } }catch(e){}
+ const rows=(window.__sc&&window.__sc.rows)||[];
+ const screens=[...new Set(rows.map(r=>r.screen).filter(Boolean))];
+ const fails=rows.filter(r=>!r.ok);
+ const chromeRows=rows.filter(r=>r.id==='chrome');
+ const chromeBad=chromeRows.filter(r=>!r.ok);
+ R.secs.push({n:'١) الشاشات',ok:!fails.length,
+   lines:['المسارات: '+((window.__sc&&window.__sc.total)||SC_ROUTES.length),
+          'اترسم منها محتوى: '+screens.length,
+          'عدد الفحوصات: '+rows.length,
+          'المخالفات: '+fails.length].concat(fails.slice(0,8).map(f=>'  • '+(f.screen||'')+' — '+((f.bad||[])[0]||'')))});
+ R.secs.push({n:'٢) التنقل والعناوين',ok:!chromeBad.length,
+   lines:['فحوصات الشريط العلوي والتنقل والعناوين: '+chromeRows.length,
+          'المخالفات: '+chromeBad.length,
+          'كلمات محقونة للتأكد أن الفحص يكتشفها: ثلاث كلمات عامية (اختبار حقن)'].concat(chromeBad.slice(0,8).map(f=>'  • '+(f.screen||'')+' — '+((f.bad||[])[0]||'')))});
+ /* ٣) نصوص النوافذ والتأكيدات — من نص البرنامج نفسه */
+ const L=window.__scSrcLines||[];
+ const dlg=L.filter(x=>/ask\(|warn\(|prompt2\(|promptPass\(|Swal\.fire|toast\(/.test(x.t));
+ const dlgBad=[];
+ dlg.forEach(x=>{SC_AMMIYA.forEach(w=>{const re=new RegExp('(^|[^\\u0621-\\u064A\\u064B-\\u0652\\u0670])'+w+'([^\\u0621-\\u064A\\u064B-\\u0652\\u0670]|$)');if(re.test(x.t))dlgBad.push('سطر '+x.n+' — '+w)})});
+ R.secs.push({n:'٣) النوافذ والتأكيدات',ok:!dlgBad.length,
+   lines:['عدد النوافذ/المنبّهات/التأكيدات: '+dlg.length,'المخالفات: '+dlgBad.length].concat(dlgBad.slice(0,8))});
+ /* ٥) الطباعة */
+ const prt=L.filter(x=>/print|طبع|ترويسة/.test(x.t));
+ const prtBad=[];prt.forEach(x=>{SC_AMMIYA.forEach(w=>{const re=new RegExp('(^|[^\\u0621-\\u064A\\u064B-\\u0652\\u0670])'+w+'([^\\u0621-\\u064A\\u064B-\\u0652\\u0670]|$)');if(re.test(x.t))prtBad.push('سطر '+x.n+' — '+w)})});
+ R.secs.push({n:'٥) الطباعة والترويسات',ok:!prtBad.length,
+   lines:['أسطر الطباعة: '+prt.length,'المخالفات: '+prtBad.length].concat(prtBad.slice(0,8))});
+ /* ٤) الأزرار المدمّرة في وضع المراجعة */
+ const DEST=/مسح|حذف|تصفير|ترحيل|استرجاع|إرجاع|استيراد|اعتماد|إقفال|اقفال|إلغاء|نهائي|تفريغ|تسوية|إيقاف|مزامنة/;
+ const WRITE=/(save|softDel|softDelWhere|del|purge|reset|import|post|apply|approve|transfer|close|void|restore|sync)\(/;
+ const cur=route;const tested=[];const silent=[];
+ const h=function(){try{const v=localStorage.getItem('nahhas.v1')||'';let x=0;for(let i=0;i<v.length;i++)x=(x*31+v.charCodeAt(i))|0;return x+':'+v.length}catch(e){return '0'}};
+ const list=(window.__scSrcRoutes||SC_ROUTES).filter(scCanAll).slice(0,window.__scRepLimit||999);
+ for(const r of list){
+  try{ go(r) }catch(e){ continue }
+  await new Promise(function(z){setTimeout(z,90)});
+  let btns=[];try{btns=[...document.querySelectorAll('#app button')]}catch(e){}
+  for(const b of btns){
+   const oc=String(b.getAttribute('onclick')||'');const lbl=(b.textContent||'').trim();
+   if(!(WRITE.test(oc)||DEST.test(lbl)))continue;
+   if(b.disabled)continue;
+   const h0=h();
+   const oc0=window.confirm,op0=window.prompt;
+   window.confirm=function(){return false};window.prompt=function(){return null};
+   let asked=false,askedTxt='';
+   try{ b.click() }catch(e){}
+   await new Promise(function(z){setTimeout(z,140)});
+   try{const p=document.querySelector('.swal2-popup');if(p){asked=true;askedTxt=(p.innerText||'').replace(/\s+/g,' ').slice(0,90)}}catch(e){}
+   window.confirm=oc0;window.prompt=op0;
+   const h1=h();
+   tested.push({r:r,lbl:lbl.slice(0,40),asked:asked,ask:askedTxt});
+   if(h0!==h1)silent.push(r+' — '+lbl.slice(0,40));
+   try{const c=document.querySelector('.swal2-cancel,.swal2-deny,.swal2-close');if(c)c.click()}catch(e){}
+   await new Promise(function(z){setTimeout(z,60)});
+  }
+ }
+ try{ go(cur) }catch(e){}
+ R.secs.push({n:'٤) الأزرار المدمّرة في وضع المراجعة',ok:!silent.length,
+   lines:['شاشات مفحوصة: '+list.length,
+          'أزرار كتابة/حذف مفحوصة: '+tested.length,
+          'فتح تأكيد: '+tested.filter(x=>x.asked).length,
+          'كتب من غير سؤال (لازم صفر): '+silent.length].concat(silent.slice(0,10).map(x=>'  ⚠ '+x))});
+ R.bad=R.secs.reduce((a,s)=>a+(s.ok?0:1),0);
+ R.ok=R.bad===0;
+ const txt=['تقرير فحص برنامج النحاس','الإصدار: '+R.ver+'   ·   التاريخ: '+R.at,'='.repeat(52)]
+  .concat(...R.secs.map(s=>['','■ '+s.n+' — '+(s.ok?'نجح':'فشل')].concat(s.lines.map(l=>'   '+l))))
+  .concat(['','='.repeat(52),'الخلاصة: '+(R.ok?'نجح ✅ — كل الأقسام سليمة':'فشل ❌ — '+R.bad+' قسم به مخالفة'),'='.repeat(52)]).join('\n');
+ R.txt=txt;window.__scRep=R;
+ try{const el=document.getElementById('nh-rep');if(el)el.innerHTML=repHtml(R)}catch(e){}
+ return R;
+};
+function repHtml(R){
+ return '<div class=panel id=nh-rep-panel><div class="mtop"><h3>🧪 تقرير فحص البرنامج — '+esc(R.ver)+'</h3><div class=mtopb><button class="add" onclick="repDownload()">⬇ نزّل التقرير (TXT)</button></div></div>'
+  +'<p class=hint>التاريخ: '+esc(R.at)+'</p>'
+  +R.secs.map(function(s){return '<div class=sec><h3>'+(s.ok?'✅':'❌')+' '+esc(s.n)+'</h3><pre style="white-space:pre-wrap;margin:0;font-size:12px">'+esc(s.lines.join('\n'))+'</pre></div>'}).join('')
+  +'<div class=panel style="border-color:'+(R.ok?'#067647':'#B42318')+';background:'+(R.ok?'#f0fdf4':'#fff5f5')+'"><b style="font-size:16px;color:'+(R.ok?'#067647':'#B42318')+'">الخلاصة: '+(R.ok?'نجح ✅':'فشل ❌ — '+R.bad+' قسم')+'</b></div></div>';
+}
+window.repDownload=function(){
+ const R=window.__scRep||{txt:'لا يوجد تقرير'};
+ try{const b=new Blob([R.txt],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='nahhas-check-'+String(R.ver||APP_VER)+'.txt';document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);toast('تم تنزيل التقرير')}catch(e){warn('تعذّر تنزيل التقرير: '+e.message,'التقرير')}
+};
+window.scFullRun=async function(){
+ let el=document.getElementById('nh-rep');if(!el){el=document.createElement('div');el.id='nh-rep';document.body.appendChild(el)}
+ el.innerHTML='<div class=panel><b>⏳ جارٍ فحص البرنامج كله…</b><div class=hint>الشاشات · التنقل · النوافذ · الأزرار المدمّرة · الطباعة</div></div>';
+ window.scrollTo(0,0);
+ await window.scFullReport();
+ try{const p=document.getElementById('nh-rep-panel');if(p)p.scrollIntoView({behavior:'smooth'})}catch(e){}
+};
 /* ===== 0.36.304: فحص نص البرنامج نفسه (رسائل · منبثقات · عناوين طباعة) وكل المسارات =====
    الشاشة بتوريك اللي ظاهر دلوقتي بس. رسائل التأكيد والخطأ والنجاح وعنوان الطباعة ما بيظهروش
    غير في لحظتهم، فبنقرا ملف البرنامج نفسه ونفحص كل سطر فيه نص عربي. */
@@ -10153,6 +10247,7 @@ function VSelfCheck(){
  h+='<div class="panel noprint"><b>الدور الحالي: '+esc(ROLE_LABEL(role)||role||'—')+'</b>'
   +'<div class=fbtns style="margin-top:8px"><button class="add" onclick="scRun(false)">افحص الشاشة الحالية</button>'
   +'<button class="add grey" onclick="scRun(true)">افحص كل الشاشات ('+(window.__scSrcRoutes||SC_ROUTES).filter(scCanAll).length+')</button>'
+  +'<button class="add" style="background:#0B4DA2" onclick="scFullRun()">🧪 افحص البرنامج كله — تقرير</button>'
   +(st.running?'<span class=hint id=sc-prog>جارٍ الفحص… '+st.done+' / '+st.total+'</span>':'')+'</div></div>';
  if(!st.rows||!st.rows.length)return h+'<p class=hint>اضغط أحد الزرين لبدء الفحص.</p>';
  h+='<div class=sec><h3>النتيجة — '+(st.scope==='all'?'كل الشاشات':'الشاشة الحالية')+' ('+st.rows.length+' فحص)</h3>'
