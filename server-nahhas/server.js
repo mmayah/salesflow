@@ -119,59 +119,110 @@ function dbHeaderOk() {
     return b.slice(0, 15).toString('latin1') === 'SQLite format 3';
   } catch (e) { return true; }
 }
-function restoreFromNewestBackup(why) {
-  try {
-    const cands = fs.readdirSync(path.join(DATA, 'backups')).filter(f => /^(nahhas-\d{4}-\d{2}-\d{2}\.db|startup-\d{4}-\d{2}-\d{2}-\d+)\.db\.nhbak$/.test(f))
-      .map(f => ({ f: f, m: fs.statSync(path.join(DATA, 'backups',  f)).mtimeMs })).sort((a, b) => b.m - a.m);
-    for (const c of cands) {
-      const plain = require('./bkkey.js').makeKeys(DATA).open(fs.readFileSync(path.join(DATA, 'backups',  c.f)));
-      if (!plain || plain.length < 100) continue;
-      const tmp = path.join(DATA, 'backups',  '.recover-' + Date.now() + '.db');
-      fs.writeFileSync(tmp, plain);
-      const cnt = dbCountsOf(tmp);
-      if (!cnt || !cnt.rows) { try { fs.rmSync(tmp, { force: true }); } catch (_) { } continue; }
-      try { fs.copyFileSync(DBF, DBF + '.corrupt-' + Date.now()); } catch (_) { }
-      fs.copyFileSync(tmp, DBF);
-      try { fs.rmSync(tmp, { force: true }); } catch (_) { }
-      try { fs.rmSync(DBF + '-wal', { force: true }); } catch (_) { }
-      try { fs.rmSync(DBF + '-shm', { force: true }); } catch (_) { }
-      console.log('!! DB recovered from backup (' + why + '): ' + c.f + ' rows=' + cnt.rows);
-      return { file: c.f, rows: cnt.rows, why: why };
-    }
-  } catch (e) { console.log('recover failed: ' + e.message); }
-  return null;
+/* 0.36.302 (بند ١٦): رجوع تلقائي من النسخة الاحتياطية عند أي شكل تلف — قبل أي جدول أو أي حفظ.
+   الترتيب: اليومية الأول، وبعدها الساعية، وبعدها نسخ التشغيل. وكل نسخة لازم يكون فيها سجلات فعلية. */
+const BKD0 = path.join(DATA, 'backups');
+const LOGF0 = path.join(DATA, 'log.txt');
+let CORRUPT_NO_BACKUP = false;
+function backupCandidates() {
+  let files = [];
+  try { files = fs.readdirSync(BKD0); } catch (e) { return []; }
+  const tier = f => /^nahhas-\d{4}-\d{2}-\d{2}\.db\.nhbak$/.test(f) ? 0
+    : (/^hour-.*\.db\.nhbak$/.test(f) ? 1
+      : (/^startup-.*\.db\.nhbak$/.test(f) ? 2 : 9));
+  return files.map(f => {
+    let m = 0; try { m = fs.statSync(path.join(BKD0, f)).mtimeMs; } catch (e) { }
+    return { f: f, t: tier(f), m: m };
+  }).filter(x => x.t < 9).sort((a, b) => a.t - b.t || b.m - a.m);
+}
+function setAsideCorrupt(tag) {
+  try { if (fs.existsSync(DBF)) fs.renameSync(DBF, DBF + '.bad-' + Date.now() + (tag ? '-' + tag : '')); } catch (_) { }
+  try { fs.rmSync(DBF + '-wal', { force: true }); } catch (_) { }
+  try { fs.rmSync(DBF + '-shm', { force: true }); } catch (_) { }
 }
 let _recovered = null;
-if (!dbHeaderOk()) { _recovered = restoreFromNewestBackup('header-bad'); }
-let db;
-try { db = new DatabaseSync(DBF); }
-catch (e) {
-  log('!! DB open failed: ' + e.message);
-  _recovered = _recovered || restoreFromNewestBackup('open-failed');
-  try { db = new DatabaseSync(DBF); } catch (e2) { log('!! DB still unreadable — starting a new file'); try { fs.renameSync(DBF, DBF + '.bad-' + Date.now()); } catch (_) { } db = new DatabaseSync(DBF); }
-}
-try {
-  db.exec('PRAGMA journal_mode=WAL');
-  db.exec('PRAGMA synchronous=FULL');
-  db.exec('PRAGMA busy_timeout=8000');
-} catch (e) {
-  /* 0.36.302 (بند ١٦): الملف اللي بيفتح ومش صالح — بنجرّب نرجّع آخر نسخة سليمة **قبل** ما نعمل قاعدة جديدة */
-  console.log('!! DB unusable (' + e.message + ') — trying the newest backup first');
-  try { db.close(); } catch (_) { }
-  const _rec2 = restoreFromNewestBackup('unusable:' + e.message);
-  if (_rec2) {
-    try { db = new DatabaseSync(DBF); db.exec('PRAGMA journal_mode=WAL'); db.exec('PRAGMA busy_timeout=8000'); } catch (e3) { console.log('!! restored file still unreadable: ' + e3.message); }
-  } else {
-    console.log('!! no usable backup — starting a fresh file, old kept aside');
-    try { fs.renameSync(DBF, DBF + '.bad-' + Date.now()); } catch (_) { }
-    try { fs.rmSync(DBF + '-wal', { force: true }); } catch (_) { }
-    try { fs.rmSync(DBF + '-shm', { force: true }); } catch (_) { }
+function restoreFromNewestBackup(why) {
+  let keys = null;
+  try { keys = require('./bkkey.js').makeKeys(DATA); } catch (e) { console.log('bkkey: ' + e.message); return null; }
+  for (const c of backupCandidates()) {
+    try {
+      const plain = keys.open(fs.readFileSync(path.join(BKD0, c.f)));
+      if (!plain || plain.length < 100) { console.log('backup empty/short: ' + c.f); continue; }
+      const tmp = path.join(BKD0, '.recover-' + Date.now() + '.db');
+      fs.writeFileSync(tmp, plain);
+      const cnt = dbCountsOf(tmp);
+      if (!cnt || !cnt.rows) { try { fs.rmSync(tmp, { force: true }); } catch (_) { } console.log('backup has no rows: ' + c.f); continue; }
+      setAsideCorrupt('corrupt');
+      fs.copyFileSync(tmp, DBF);
+      try { fs.rmSync(tmp, { force: true }); } catch (_) { }
+      _recovered = { file: c.f, rows: cnt.rows, why: why, at: new Date().toISOString() };
+      console.log('!! db restored from backup — ' + c.f + ' — ' + cnt.rows + ' (' + why + ')');
+      try { fs.appendFileSync(LOGF0, '[' + new Date().toLocaleTimeString('en-GB') + '] db restored from backup — ' + c.f + ' — rows=' + cnt.rows + ' (' + why + ')\n', 'utf8'); } catch (_) { }
+      return _recovered;
+    } catch (e) { console.log('backup unusable: ' + c.f + ' — ' + e.message); }
   }
-  db = new DatabaseSync(DBF);
-  db.exec('PRAGMA journal_mode=WAL');
-  db.exec('PRAGMA synchronous=FULL');
-  db.exec('PRAGMA busy_timeout=8000');
-  _recovered = _recovered || { file: '', why: 'unrecoverable:' + e.message, fresh: true };
+  return null;
+}
+function openDbFile() {
+  const d = new DatabaseSync(DBF);
+  d.exec('PRAGMA journal_mode=WAL');
+  d.exec('PRAGMA busy_timeout=8000');
+  return d;
+}
+function dbQuickHealth(d) {
+  try {
+    const r = d.prepare('PRAGMA integrity_check').all();
+    const t = String((r[0] && Object.values(r[0])[0]) || '').toLowerCase();
+    return { ok: t === 'ok', detail: t.slice(0, 200) };
+  } catch (e) { return { ok: false, detail: e.message }; }
+}
+function schemaGone(d) {
+  try {
+    const n = d.prepare("SELECT COUNT(*) c FROM sqlite_master WHERE type='table' AND name IN ('rec','users')").get().c;
+    return (+n || 0) < 2;
+  } catch (e) { return true; }
+}
+function recRowCount(d) { try { return +d.prepare('SELECT COUNT(*) c FROM rec').get().c || 0; } catch (e) { return -1; } }
+
+/* قاعدة موجودة أصلاً؟ (تنصيب جديد = مفيش ملف) — الفحوصات اللي تحت للقواعد الموجودة بس */
+let DB_EXISTED = false;
+try { DB_EXISTED = fs.existsSync(DBF) && fs.statSync(DBF).size > 0; } catch (e) { DB_EXISTED = false; }
+/* ١) هيدر تالف (صفر بايت / مقصوص / تالف) */
+if (DB_EXISTED && !dbHeaderOk()) restoreFromNewestBackup('header-bad');
+/* ٢) الملف مش قادر يفتح */
+let db = null;
+try { db = openDbFile(); }
+catch (e) {
+  console.log('!! DB open failed: ' + e.message);
+  restoreFromNewestBackup('open-failed');
+  try { db = openDbFile(); } catch (e2) { console.log('!! still unreadable: ' + e2.message); db = null; }
+}
+/* ٣) الملف بيفتح لكن الصفحات تالفة (integrity_check مش ok) */
+if (db) {
+  const h = dbQuickHealth(db);
+  if (!h.ok) {
+    console.log('!! DB integrity failed: ' + h.detail);
+    try { db.close(); } catch (_) { }
+    const r = restoreFromNewestBackup('integrity:' + h.detail);
+    try { db = openDbFile(); } catch (e3) { db = null; }
+    if (!r) { CORRUPT_NO_BACKUP = true; }
+  }
+}
+/* ٤) الملف بيفتح لكن الجداول اختفت (قاعدة فاضية) وفيه نسخة فيها بيانات — قاعدة موجودة بس */
+if (db && DB_EXISTED && schemaGone(db)) {
+  try { db.close(); } catch (_) { }
+  const r = restoreFromNewestBackup('schema-missing');
+  try { db = openDbFile(); } catch (e4) { db = null; }
+  if (!r && db && schemaGone(db)) {
+    /* مفيش نسخة سليمة خالص — مش بنعمل قاعدة جديدة بصمت: الحفظ بيتقفل بشاشة حمراء */
+    CORRUPT_NO_BACKUP = true;
+  }
+}
+/* ٥) مفيش قاعدة صالحة بأي حال: الملف التالف بيتنقل جانبًا (مش بيتمسح)، وقاعدة جديدة بتتعمل والحفظ مقفول */
+if (!db) {
+  setAsideCorrupt('unreadable');
+  db = openDbFile();
+  if (DB_EXISTED) CORRUPT_NO_BACKUP = true;
 }
 /* 0.36.203: ضبط الـWAL — الـcheckpoint التلقائي على قاعدة كبيرة كان بيوقف كل الطلبات ثواني */
 try {
@@ -1428,6 +1479,8 @@ function dbWarnScope() {
 }
 function dbGuardOn() {
   try {
+    /* 0.36.302 (بند ١٦): قاعدة تالفة ومفيش نسخة سليمة → مفيش حفظ خالص */
+    if (typeof CORRUPT_NO_BACKUP !== 'undefined' && CORRUPT_NO_BACKUP) return true;
     if (!DB_WARN) return false;
     const after = DB_WARN.kind === 'after-update';
     const newFolder = DB_WARN.kind === 'empty-db' && (DB_WARN.others || []).length > 0;
@@ -1447,6 +1500,21 @@ function reqInfo(req) {
 }
 function escHtml(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function warnPage() {
+  if (typeof CORRUPT_NO_BACKUP !== 'undefined' && CORRUPT_NO_BACKUP) {
+    return '<!doctype html><html lang=ar dir=rtl><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">'
+      + '<title>قاعدة البيانات تالفة</title><style>body{font:600 16px/1.9 Cairo,system-ui,Tahoma,Arial,sans-serif;background:#fff5f4;color:#1c2333;margin:0;padding:40px}'
+      + '.box{max-width:760px;margin:8vh auto;background:#fff;border:2px solid #B42318;border-radius:14px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,.08)}'
+      + 'h1{color:#B42318;margin:0 0 10px;font-size:22px}code{background:#eef2f9;padding:2px 8px;border-radius:6px;direction:ltr;display:inline-block}'
+      + 'ul{margin:10px 0 0;padding-inline-start:22px}li{margin:6px 0}</style></head><body><div class="box">'
+      + '<h1>⚠ قاعدة البيانات تالفة ومفيش نسخة سليمة</h1>'
+      + '<p>السيرفر فتح، بس قاعدة البيانات فيها تلف ومقدرتش ألاقي نسخة احتياطية سليمة أرجع منها. '
+      + '<b>الحفظ مقفول</b> لحد ما تختار نسخة — مفيش أي بيانات هتتكتب في قاعدة تالفة.</p>'
+      + '<ul><li>الملف التالف اتنقل جانبًا باسم <code>nahhas.db.bad-…</code> (مش اتمسح).</li>'
+      + '<li>اختار نسخة احتياطية من الإعدادات ← النسخ الاحتياطي، أو رجّع ملف من فولدر النسخ.</li>'
+      + '<li>لو محتاج مساعدة، ابعت للمطور آخر سطور من <code>data/log.txt</code>.</li></ul>'
+      + '<p style="margin-top:16px"><button onclick="location.reload()" style="background:#B42318;color:#fff;border:0;border-radius:8px;padding:10px 22px;font:inherit;cursor:pointer">حاول تاني</button></p>'
+      + '</div></body></html>';
+  }
   const w = DB_WARN || {};
   const exp = (w.expected && w.expected.rows) || 0;
   const rows = (w.others || []).map(o =>
