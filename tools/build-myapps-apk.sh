@@ -57,7 +57,7 @@ fi
 [ -n "$KS_PASS" ] || die "كلمة سر مفتاح التوقيع مش موجودة (MYAPPS_KS_PASS أو ~/.keys/myapps-keystore.pass)"
 [ -f "$KEYSTORE" ] || die "مفتاح التوقيع مش موجود: $KEYSTORE (حدّده بـMYAPPS_KEYSTORE أو MYAPPS_KEYSTORE_B64)"
 # تحقق من إن المفتاح هو المفتاح الرسمي للتطبيق
-EXPECTED_CERT="bbbb339a6b1663152a19c9d8ee0b24e2610056b605e9cceb5c1a96ff6441cbba"
+EXPECTED_CERT="e27006e8168f8524f36d844ad4369dbe093b43449c779be6b16a959024c8c06e"
 GOT=$("$JDK/keytool" -list -v -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KS_ALIAS" 2>/dev/null \
       | grep -oE 'SHA256: [0-9A-F:]+' | head -1 | sed 's/^SHA256: //' | tr 'A-F' 'a-f' | tr -d ':')
 [ "$GOT" = "$EXPECTED_CERT" ] || die "المفتاح مش مفتاح تطبيقاتي الرسمي (SHA-256 = $GOT)"

@@ -47,7 +47,9 @@ fi
 [ -x "$JDK/javac" ] || die "javac مش موجود"
 
 # ---------- ٢) مفتاح التوقيع ----------
-KEYSTORE="$REPO/tools/apk-src/nogoom.keystore"
+KEYSTORE="${NOGOOM_KEYSTORE:-$REPO/tools/apk-src/nogoom.keystore}"
+[ -f "$KEYSTORE" ] || KEYSTORE="$HOME/.keys/nogoom.keystore"
+[ -f "$KEYSTORE" ] || KEYSTORE="/workspace/keys/nogoom.keystore"
 KS_ALIAS=nogoom
 [ -f "$KEYSTORE" ] || die "مفتاح التوقيع مش موجود: $KEYSTORE"
 if [ -n "${NOGOOM_KS_PASS:-}" ]; then

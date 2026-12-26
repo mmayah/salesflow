@@ -32,3 +32,8 @@ server-clinic/rollback-now.js
 # مفتاح التوقيع ممنوع يدخل الريبو — بيتقرا من secrets أو من ~/.keys
 android-myapps/*.keystore
 android-myapps/keystore.pass
+
+# مفاتيح التوقيع ممنوعة في الريبو
+android-myapps/*.keystore
+android-myapps/keystore.pass
+tools/apk-src/*.keystore

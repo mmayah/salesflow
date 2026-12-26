@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-26T12:22:10Z",
+  "generated_at": "2026-12-26T12:24:13Z",
   "source": "https://github.com/mmayah/salesflow/releases + catalog/notes.json",
   "sections": [
     {
@@ -25,10 +25,10 @@
     }
   ],
   "self": {
-    "version": "1.0.1",
-    "url": "https://mmayah.github.io/salesflow/dl/myapps-v1.0.1.apk",
+    "version": "1.1.0",
+    "url": "https://mmayah.github.io/salesflow/dl/myapps-v1.1.0.apk",
     "size": 74686,
-    "sha256": "b61e77dcd565f86318e0ee174ac81bc63bf27d817afdf17952d688b9d15d63fd",
+    "sha256": "d314887b5cbd332d6a7149e57b6476403fcef13e6aa9eef8267ef9637ca01581",
     "date": "2026-12-26"
   },
   "apps": [
@@ -1049,17 +1049,25 @@
       "downloads": [
         {
           "label": "تطبيق أندرويد",
-          "url": "https://mmayah.github.io/salesflow/dl/myapps-v1.0.1.apk",
-          "size": 74686,
-          "version": "1.0.1",
+          "url": "https://mmayah.github.io/salesflow/dl/myapps-v1.1.0.apk",
+          "size": null,
+          "version": "1.1.0",
           "date": "2026-12-26"
         }
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "date": "2026-12-26",
-      "size": 74686,
+      "size": null,
       "release_count": 0,
       "history": [
+        {
+          "version": "1.1.0",
+          "date": "2026-12-26",
+          "changes": [
+            "تدوير مفتاح التوقيع للأمان: المفتاح القديم كان مرفوع في الريبو العام",
+            "كل نسخة قديمة (1.0.x) لازم تتشال وتتثبت 1.1.0 من جديد"
+          ]
+        },
         {
           "version": "1.0.1",
           "date": "2026-12-26",
@@ -1080,11 +1088,10 @@
       ],
       "open": [
         "اختبار تنزيل وتثبيت حقيقي على تليفون (مفيش إيموليتر في بيئة البناء)",
-        "مفتاح التوقيع لازم يطلع بره الريبو العام ويتخزن في مكان خاص",
         "إصدارات قديمة كتير من غير ملاحظات تغييرات — بتظهر «غير موثق»"
       ],
       "next": [],
-      "documented": 2
+      "documented": 3
     }
   ]
 }
