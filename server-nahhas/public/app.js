@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.321';
+const APP_VER='0.36.322';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -10067,7 +10067,8 @@ window.scFullReport=async function(){
  const WRITE=/(save|softDel|softDelWhere|del|purge|reset|import|post|apply|approve|transfer|close|void|restore|sync)\(/;
  const cur=route;const tested=[];const silent=[];
  const h=function(){try{const v=localStorage.getItem('nahhas.v1')||'';let x=0;for(let i=0;i<v.length;i++)x=(x*31+v.charCodeAt(i))|0;return x+':'+v.length}catch(e){return '0'}};
- const list=(window.__scSrcRoutes||SC_ROUTES).filter(scCanAll).slice(0,window.__scRepLimit||999);
+ const _all=(window.__scSrcRoutes||SC_ROUTES).filter(scCanAll);
+ const list=_all.slice(window.__scRepFrom||0,(window.__scRepFrom||0)+(window.__scRepLimit||999));
  for(const r of list){
   try{ go(r) }catch(e){ continue }
   await new Promise(function(z){setTimeout(z,90)});
@@ -10077,13 +10078,13 @@ window.scFullReport=async function(){
    if(!(WRITE.test(oc)||DEST.test(lbl)))continue;
    if(b.disabled)continue;
    const h0=h();
-   const oc0=window.confirm,op0=window.prompt;
-   window.confirm=function(){return false};window.prompt=function(){return null};
+   const oc0=window.confirm,op0=window.prompt,oa0=window.alert;
+   window.confirm=function(){return false};window.prompt=function(){return null};window.alert=function(){};
    let asked=false,askedTxt='';
    try{ b.click() }catch(e){}
    await new Promise(function(z){setTimeout(z,140)});
    try{const p=document.querySelector('.swal2-popup');if(p){asked=true;askedTxt=(p.innerText||'').replace(/\s+/g,' ').slice(0,90)}}catch(e){}
-   window.confirm=oc0;window.prompt=op0;
+   window.confirm=oc0;window.prompt=op0;window.alert=oa0;
    const h1=h();
    tested.push({r:r,lbl:lbl.slice(0,40),asked:asked,ask:askedTxt});
    if(h0!==h1)silent.push(r+' — '+lbl.slice(0,40));
@@ -16740,9 +16741,16 @@ window.labDeliver=async function(id){
  AUD('labDeliver','تسليم نتيجة',o.id,'طلب '+(o.no||o.id));save(s);render();toast('تم التسجيل التسليم')};
 
 /* ---------- كتالوج الفحوصات ---------- */
-window.labSyncAsk=()=>{const s=store();if(!canAct('labTest')&&!isAdmin())return toast('ليست لديك صلاحية');
- const n=labSync(s);save(s);render();
- toast(n?('أُضيفت '+n+' خدمة لكتالوج الفحوصات'):'لا يوجد خدمات جديدة بحاجة مزامنة')};
+window.labSyncAsk=async()=>{const s=store();if(!canAct('labTest')&&!isAdmin())return toast('ليست لديك صلاحية');
+ /* 0.36.322: المزامنة بتسأل الأول وتقول هيتضاف كام سعر ومن فين — ولو رفض مفيش كتابة */
+ let n=0;
+ try{const dry=JSON.parse(JSON.stringify(s));n=labSync(dry)}catch(e){n=0}
+ if(!n)return toast('لا توجد خدمات جديدة تحتاج مزامنة');
+ const _pn=n===1?'سعرًا واحدًا':(n>=3&&n<=10?n+' أسعار':n+' سعرًا');
+ const ok=await ask('سيتم إضافة '+_pn+' إلى كتالوج الفحوصات من قائمة الخدمات (المعمل والأشعة). الأسماء الموجودة بالفعل لن تتكرر. متابعة؟','مزامنة الأسعار من الخدمات؟','أضف الأسعار');
+ if(!ok)return toast('لم تُضَف أي أسعار — الكتالوج كما هو');
+ const n2=labSync(s);save(s);render();
+ toast(n2?('أُضيف '+(n2===1?'سعر واحد':(n2>=3&&n2<=10?n2+' أسعار':n2+' سعرًا'))+' إلى كتالوج الفحوصات'):'لا توجد خدمات جديدة تحتاج مزامنة')};
 function VLabTests(sec){const s=store();
  const fixed=(sec==='lab'||sec==='rad')?sec:'';
  /* 0.36.235: أسعار الفحوصات وتعديلها للمالي والمدير فقط — المعمل والأشعة ممنوع */
