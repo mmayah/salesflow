@@ -83,7 +83,7 @@
     x.setDate(x.getDate() + n);
     return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
   }
-  if (_deltaDays && D.state) { try { _shiftDates(D.state); } catch (e) {} }
+  /* 0.36.344: الزحزحة بتحصل مرة واحدة وقت تحميل البيانات التجريبية (تحت)، مش على أي بيانات محفوظة */
   refDate = _realToday; /* التواريخ المولّدة بعد كده (تسجيل المرضى/الانضمام) تكون النهاردة */
   /* 0.201: ٣ مرضى من تسجيل النهاردة عشان عدّاد «مرضى جدد» يقرا رقم حقيقي */
   /* 0.201: بيانات الديمو — درع النحاس بدل العضويات القديمة (٣ مستفيدين من المستويات التلاتة) */
@@ -139,7 +139,10 @@
   if (refDate && D.state) _freshPats(D.state);
   window.__nhDemoLoad = function () {
     try {
-      localStorage.setItem(K, JSON.stringify(_sanitizeDemo(refDate ? _shield(_freshPats(D.state)) : D.state)));
+      /* 0.36.344: نسخة مزحوزة مرة واحدة — البيانات المحفوظة بعد كده ما تتزحزش تاني */
+      var _st0 = (refDate ? _shield(_freshPats(D.state)) : D.state);
+      try { if (_deltaDays) { _st0 = JSON.parse(JSON.stringify(_st0)); _shiftDates(_st0); } } catch (e) {}
+      localStorage.setItem(K, JSON.stringify(_sanitizeDemo(_st0)));
       localStorage.setItem(UK, JSON.stringify({ ver: 1, users: D.users }));
       /* 0.199: الدخول الافتراضي في الديمو دور محدود (استقبال) — المدير بيجي بلينك */
       var _lim = (D.users || []).filter(function (x) { return x.role === 'reception' && !x.disabled })[0]

@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.343';
+const APP_VER='0.36.344';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -1139,7 +1139,7 @@ function routeAllowedFor(u,r){
  if(/^(count-new|count-|stocktake)/.test(x)&&!canActFor(u,'countDo'))return false;
  if(/^custody/.test(x)&&!canActFor(u,'custodyEdit'))return false;
  if(/^(item-|move-)/.test(x)&&!canActFor(u,'stockEdit')&&!canActFor(u,'stockSettle')&&!canPageFor(u,'stock'))return false;
- if(x==='selfcheck'&&String(u&&u.role)!=='dev')return false;
+ if(x==='selfcheck'&&['dev','admin'].indexOf(String(u&&u.role))<0)return false;
  try{return canPageFor(u,pageOf(x))}catch(e){return false}
 }
 /* 0.36.124: رسالة منع مفهومة — بتقول مَن يقدر يعمل الإجراء بدل «ليست لديك صلاحية» */
@@ -1149,7 +1149,7 @@ const ACT_WHO={patientEdit:'تسجيل وتعديل بيانات المرضى',c
 function routeKnown(r){
  const x=String(r||'');
  if(!x)return false;
- if(x==='selfcheck')return String(((curUser()||{}).role))==='dev'; /* 0.36.291: لوحة الفحص الذاتي */
+ if(x==='selfcheck')return ['dev','admin'].indexOf(String(((curUser()||{}).role)))>=0; /* 0.36.291: لوحة الفحص الذاتي */
  if(typeof TABS!=='undefined'&&TABS[x])return true;
  if(typeof REGS!=='undefined'&&REGS[x])return true;
  if(pageOf(x)!=='settings')return true;
@@ -1237,7 +1237,7 @@ const impBar=()=>{const pr=impPrevRole();
  return '<div class="impbar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:color-mix(in srgb,var(--brand) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);border-radius:9px;padding:8px 12px;margin:0 0 10px;font-size:13px;line-height:1.6">'
   +'<b>👁 تغيير الدور لمعاينة الصلاحيات</b>'
   +'<select onchange="if(this.value)impPreview(this.value)" style="min-width:190px"><option value="">اختر دورًا…</option>'+_opts+'</select>'
-  +(String(((curUser()||{}).role))==='dev'?'<button class="add sm" onclick="go(\'selfcheck\')">🔍 الفحص الذاتي</button>':'')
+  +(['dev','admin'].indexOf(String(((curUser()||{}).role)))>=0?'<button class="add sm" onclick="go(\'selfcheck\')">🔍 الفحص الذاتي</button>':'')
   +'<span class=hint>عرض الشاشات والأزرار كما يراها كل دور، للاطلاع فقط دون حفظ.</span></div>'};
 /* 0.36.219: كل دور يتفتح ويوريك تبويباته وشاشاته — الغير شايفه باهت وغيرطوب، ومقارنة دورين جنب بعض */
 const _pgLbl=k=>{try{const d=PAGE_DEF.find(x=>x[0]===k);return (d&&d[1])||TABS[k]||k}catch(e){return k}};
@@ -3532,7 +3532,9 @@ const poStCls=o=>{const t=(o&&o.status)||'draft';
 function VPo(id){const s=store(),o=(s.purchases||[]).find(x=>x.id===id);
  if(!o)return '<p class=hint>أمر الشراء غير موجود. <a href="#" onclick="go(\'materials\');return false">رجوع</a></p>';
  const stTxt=poStTxt(o);
- const rows=(o.items||[]).map(i=>[i.name,num(i.qty),num(poRecvQty(s,o.id,i.item)),num(poRemainQty(s,o,i)),num(i.price),{html:num(poRecvQty(s,o.id,i.item)*(+i.price||0))}]);
+ /* 0.36.344: أمر الشراء لأمين المخزن = كميات بس — مفيش سعر ولا قيمة ولا إجمالي */
+ const _cmPO=canSeeMoney();
+ const rows=(o.items||[]).map(i=>_cmPO?[i.name,num(i.qty),num(poRecvQty(s,o.id,i.item)),num(poRemainQty(s,o,i)),num(i.price),{html:num(poRecvQty(s,o.id,i.item)*(+i.price||0))}]:[i.name,num(i.qty),num(poRecvQty(s,o.id,i.item)),num(poRemainQty(s,o,i))]);
  return '<div class="crumb noprint"><a href="#" onclick="go(\'materials\');return false">← المشتريات</a></div>'
  +PRINT.doc({title:'أمر شراء',sub:'رقم '+o.no,
    meta:['التاريخ : '+fdate(o.date),'المورد : <b>'+esc(supName(s,o.supplier)||'—')+'</b>','الحالة : <b>'+stTxt+'</b>']
@@ -3541,8 +3543,9 @@ function VPo(id){const s=store(),o=(s.purchases||[]).find(x=>x.id===id);
      .concat(o.status==='received'?['تاريخ الاستلام : '+fdate(o.dateRecv)]:[])
      .concat(o.invNo?['فاتورة المورد : <b>'+esc(o.invNo)+'</b>'+(o.invDate?' — '+fdate(o.invDate):'')]:[])
      .concat(o.status==='cancelled'?['سبب الإلغاء : '+esc(o.cancelReason||'')+' ('+fdate(o.cancelAt)+')']:[]),
-   body:PRINT.tbl([{t:'الصنف',w:'30%'},{t:'المطلوب',w:'12%'},{t:'المستلم',w:'12%'},{t:'الباقي',w:'12%'},{t:'السعر',w:'14%'},{t:'قيمة المستلم'}],rows),
-   totals:[{k:'إجمالي أمر الشراء',v:poTotal(o)},{k:'المستلم فعليًا',v:poRecvVal(s,o)},{k:'الباقي (غير مستلم)',v:poOpenVal(s,o),grand:true}],
+   body:_cmPO?PRINT.tbl([{t:'الصنف',w:'30%'},{t:'المطلوب',w:'12%'},{t:'المستلم',w:'12%'},{t:'الباقي',w:'12%'},{t:'السعر',w:'14%'},{t:'قيمة المستلم'}],rows)
+     :PRINT.tbl([{t:'الصنف',w:'40%'},{t:'المطلوب',w:'20%'},{t:'المستلم',w:'20%'},{t:'الباقي',w:'20%'}],rows),
+   totals:_cmPO?[{k:'إجمالي أمر الشراء',v:poTotal(o)},{k:'المستلم فعليًا',v:poRecvVal(s,o)},{k:'الباقي (غير مستلم)',v:poOpenVal(s,o),grand:true}]:[],
    note:o.notes||'',
    signs:['المشتريات','المخزن']})
  +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
@@ -3550,7 +3553,7 @@ function VPo(id){const s=store(),o=(s.purchases||[]).find(x=>x.id===id);
  +(['approved','ordered'].includes(o.status)&&canAct('poSend')?'<button class="add sm" onclick="poSentMark('+o.id+')">📤 سجّل إرساله للمورد</button> ':'')
  +(['approved','ordered','sent','partial'].includes(o.status)&&canAct('poRecv')?'<button class="add sm" onclick="go(\'po-recv-'+o.id+'\')">📥 استلام</button> ':'')
  +(['draft','approved','ordered','sent'].includes(o.status)&&canAct('poCancelOrder')?'<button class="add sm grey" onclick="poCancelAsk('+o.id+')">✕ إلغاء الأمر</button> ':'')
- +(o.status==='received'?'<span class=hint>✅ استُلم وأُضيف للمخزن وسُجّل مصروف '+num(poTotal(o))+' ج</span> '
+ +(o.status==='received'?(_cmPO?'<span class=hint>✅ استُلم وأُضيف للمخزن وسُجّل مصروف '+num(poTotal(o))+' ج</span> ':'<span class=hint>✅ استُلم وأُضيف للمخزن</span> ')
  +(canAct('poRecvCancel')?'<button class="add sm grey" onclick="poCancel('+o.id+')">↩ إلغاء الاستلام</button> ':''):'')
  +(o.status==='cancelled'?'<span class=hint>↩ أُلغي الاستلام وانعكس المصروف</span> ':'')
  +'<button class="add sm grey" onclick="go(\'materials\')">رجوع</button></div>'}
@@ -9561,7 +9564,7 @@ function render(){
  const V={today:VToday,patients:VPatients,queue:VQueue,follow:VFollow,inpatient:VInpatient,er:VER,or:VOR,orders:VOrders,materials:VMaterials,insurance:VInsurance,hr:VHr,payroll:VPayroll,invoices:VInvoices,stock:VStock,reports:VReports,settings:VSettings};
  let h;
  if(curUser()&&!routeKnown(route))h=notFoundScreen(route);
- else if(route==='selfcheck')h=(isDemoHost()||isAdmin())?VSelfCheck():noPermScreen('settings');
+ else if(route==='selfcheck')h=(isAdmin()||String(((curUser()||{}).role))==='dev')?VSelfCheck():noPermScreen('settings');
  else if(curUser()&&!routeAllowed(route))h=noPermScreen(denyPage(route));
  else if(REGS[route]&&route!=='quality')h=VReg(route);
  else if(route==='quality')h=VQuality();
@@ -9698,7 +9701,7 @@ function render(){
  else if(route.startsWith('pv-'))h=VPv(+route.slice(3));
  else if(route==='perms')h=VPerms();
  else if(route==='perms-print')h=VPermsPrint();
- else if(route==='selfcheck')h=(String(((curUser()||{}).role))==='dev')?VSelfCheck():noPermScreen('settings');
+ else if(route==='selfcheck')h=(['dev','admin'].indexOf(String(((curUser()||{}).role)))>=0)?VSelfCheck():noPermScreen('settings');
  else if(route.startsWith('sup-'))h=VSup(+route.slice(4));
  else if(route.startsWith('slip-'))h=VPaySlip(route.slice(5));
  else if(route==='adm-new')h=VAdmForm();
@@ -10218,6 +10221,17 @@ window.scLeakScan=async function(opts){
  return {ok:!bad.length,checked:us.length*routes.length,roles:rows.length,bad:bad.slice(0,30),rows:rows};
 };
 /* 0.36.337: بنود دورية — مبالغ المشتريات · تسويات المخزون · القايمة مقابل التفاصيل · سعر بيع الصيدلي */
+/* 0.36.344: أرقام الشهور متطابقة بين تشغيلين — الزحزحة كانت بتحرك إيرادات الشهر */
+window.scMonthStable=function(){
+ const s=store();const m={};
+ (s.invoices||[]).forEach(v=>{if(v.canceled||v.deleted)return;const k=String(v.date||'').slice(0,7);m[k]=(m[k]||0)+invTotal(v)});
+ (s.expenses||[]).forEach(e=>{if(e.deleted)return;const k=String(e.date||'').slice(0,7);m[k]=(m[k]||0)-(+e.amt||0)});
+ const sig=JSON.stringify(Object.keys(m).sort().map(k=>k+':'+Math.round(m[k]*100)));
+ let prev=null;try{prev=localStorage.getItem('nh.month.sig')}catch(e){}
+ const ok=!prev||prev===sig;
+ try{if(ok)localStorage.setItem('nh.month.sig',sig)}catch(e){}
+ return {ok,count:Object.keys(m).length,bad:ok?[]:['أرقام الشهور مختلفة عن التشغيل السابق — البيانات تغيّرت']};
+};
 window.scRoleRules=function(){
  const bad=[];const R=ROLES||{};
  const st=R.store;
@@ -10233,6 +10247,7 @@ window.scRoleRules=function(){
   if(canActFor(u,'stockDestroy'))bad.push('أمين المخزن عنده إتلاف');
   /* 0.36.338: كروت المستندات المالية (فواتير شراء · فاتورة بدون استلام) مش للدور ده */
   if(seesMoneyFor(u))bad.push('أمين المخزن بيشوف كروت الفواتير');
+  if(seesMoneyFor(u))bad.push('أمين المخزن بيشوف مبالغ في أمر الشراء');
  }
  const ph=R.pharmacist;
  if(ph){const u={u:'role:pharmacist',role:'pharmacist',perm:{pages:ph.pages||[],acts:ph.acts||[]}};
@@ -10471,6 +10486,10 @@ window.scRun=async function(all){
   window.__sc.rows=window.__sc.rows.concat([{id:'leak',name:'تسريب الصلاحيات (الدور × شاشات المبالغ)',ok:!!l1.ok&&_same,count:l1.checked,
    bad:(l1.bad||[]).slice(0,10).concat(_same?[]:['النتيجة مختلفة بين تشغيلتين متتاليتين — الفحص غير ثابت']),screen:'كل الأدوار ('+l1.roles+' دور)'}]);
  }catch(e){window.__sc.rows=window.__sc.rows.concat([{id:'leak',name:'تسريب الصلاحيات (الدور × شاشات المبالغ)',ok:false,count:0,bad:['تعذر الفحص: '+e.message],screen:'كل الأدوار'}])}
+ /* 0.36.344: أرقام الشهور ثابتة بين تشغيلين */
+ try{const ms=window.scMonthStable();
+  window.__sc.rows=window.__sc.rows.concat([{id:'monthstable',name:'أرقام الشهور متطابقة بين تشغيلين',ok:!!ms.ok,count:ms.count,bad:(ms.bad||[]).slice(0,6),screen:'البيانات'}]);
+ }catch(e){window.__sc.rows=window.__sc.rows.concat([{id:'monthstable',name:'أرقام الشهور متطابقة بين تشغيلين',ok:false,count:0,bad:['تعذر الفحص: '+e.message],screen:'البيانات'}])}
  /* 0.36.337: بنود الأدوار الدورية */
  try{const rr=window.scRoleRules();
   window.__sc.rows=window.__sc.rows.concat([{id:'rolerules',name:'بنود الأدوار (مشتريات · تسويات · القائمة مقابل التفاصيل · الصيدلي)',ok:!!rr.ok,count:rr.count,bad:(rr.bad||[]).slice(0,10),screen:'أمين المخزن والصيدلي'}]);
@@ -10985,8 +11004,9 @@ window.docSched=docSched;window.docSlots=docSlots;window.docWorks=docWorks;
 function patBookForm(s,p){
  const cls=(s.clinics||[]).filter(c=>!c.deleted);
  if(!cls.length)return '<p class=hint>لا يوجد عيادات مسجلة — ضيف عيادة من الإعدادات الأول.</p>';
- const cl=cls.find(c=>+c.id===+qClinic)||cls[0];
- const docs=(s.doctors||[]).filter(d=>!d.deleted&&(!d.clinic||+d.clinic===+cl.id));
+ /* 0.36.344: مفيش عيادة مفترضة — لازم يختار */
+ const cl=(+qClinic?cls.find(c=>+c.id===+qClinic):null)||null;
+ const docs=cl?(s.doctors||[]).filter(d=>!d.deleted&&(!d.clinic||+d.clinic===+cl.id)):[];
  const fx=examFeeFor(s,cl.id,0);
  const _zero=!(+fx.price>0);
  return (_zero
@@ -10994,12 +11014,18 @@ function patBookForm(s,p){
    +'<a href="#" onclick="patDrawClose();go(\'settings-price\');return false">حدّد السعر من الأسعار</a></div>'
   :'<div class=pdr-hint>سعر الكشف: <b>'+num(fx.price||0)+' ج</b> · '+(fx.name?esc(fx.name):'كشف')+'</div>')
   +'<form class=fcard onsubmit="bookSave(event)">'
-  +'<label>العيادة<select onchange="patBookClinic(this.value)">'+cls.map(c=>'<option value="'+c.id+'" '+(+c.id===+cl.id?'selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label>'
-  +'<label>الطبيب'+(docs.length?' (مطلوب)':'')+'<select name=doctor onchange="patBookDoc(this.value)">'+(docs.length?'':'<option value=0>— بدون تحديد (يُحدَّد عند الكشف) —</option>')+docs.map(d=>'<option value="'+d.id+'" '+(+bookDoc===+d.id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'
+  +'<div class=fldsel><span class=fl>العيادة</span><div class=clinicbar>'
+  +cls.map(c=>'<button type=button class="'+(cl&&+c.id===+cl.id?'on':'')+'" onclick="patBookClinic('+c.id+')">'+esc(c.name)+'</button>').join('')
+  +'</div></div>'
+  +(!cl?'<p class=hint style="color:#B45309">اختر العيادة أولًا — بعدها تظهر أطباء العيادة والمواعيد.</p>':'')
+  +(docs.length?'<div class=fldsel><span class=fl>الطبيب</span><div class=clinicbar>'
+    +docs.map(d=>'<button type=button class="'+(+bookDoc===+d.id?'on':'')+'" onclick="patBookDoc('+d.id+')">'+esc(d.name)+'</button>').join('')
+    +'</div></div>':'')
+  +(docs.length?'':'<input type=hidden name=doctor value=0>')
+  /* 0.36.344: الطبيب أزرار ومفيش طبيب مفترض */
   +(()=>{
-    /* 0.36.324: العيادة اللي فيها أطباء — الطبيب الأول بيتحدد تلقائيًا، فالمواعيد تظهر فورًا
-       (كان الاختيار بيبان في القائمة والفحص بيفضل يقول «اختر الطبيب») */
-    const did=(+bookDoc||0)||(docs.length?+docs[0].id:0);
+    /* 0.36.344: مفيش طبيب مفترض — المواعيد تظهر بعد اختيار الطبيب بس */
+    const did=(+bookDoc||0);
     if(!did){
       const freeOk0=(canPage('settings')||isAdmin())&&((store().cfg||{}).freeBooking!==false);
       return '<div class=hint>العيادة بدون أطباء مسجلين — يُحدَّد الطبيب عند الكشف.</div>'
@@ -11807,7 +11833,7 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
     if(!(await ask(docName(s,_doc)+' عنده حجز في الوقت هذا ('+_time+') للمريض '+(_p.name||'—')+'. لو كمّلت سيكون عند الطبيب حجزين في نفس الوقت.','تعارض في الميعاد','كمّل برغم التعارض')))return
     window.__apptOverlap=true /* 0.36.171: تأكيد صريح — السيرفر بيسمح بالتعارض المسجّل */}}
  }
- const a={id:nid(s,'appts'),no:String(no),patient:+bookPid,clinic:cl,doctor:+f.doctor||0,date,time:_time||NOWT(),
+ const a={id:nid(s,'appts'),no:String(no),patient:+bookPid,clinic:cl,doctor:_doc,date,time:_time||NOWT(),
   status:'waiting',notes:String(f.notes||'').trim(),by:(curUser()||{}).u||'',created:Date.now(),
   fee:+_fx.price||0,feeName:_fx.name||'كشف',feeSvc:+_fx.svc||0};
  if(!a.doctor){a.needsDoctor=1;try{AUD('bookNoDoctor','حجز',a.id,'حجز بلا طبيب — عيادة '+cl)}catch(e){}}
