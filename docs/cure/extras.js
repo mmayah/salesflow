@@ -402,13 +402,9 @@ function accErr(e){const c=((e&&e.code)||(e&&e.message)||'')+'';
  if(/no-user/.test(c))return 'مش مسجل دخول.';
  return 'حصلت مشكلة: '+c}
 function accTab(){
- return '<div class=sec><h3>كلمة سر البرنامج</h3><p class=hint>البرنامج بيفتح بكلمة سر على الجهاز ده — مفيش إيميل ومش محتاج إنترنت.</p>'
- +'<label class=fl>كلمة السر الحالية<input id=lk0 type=password autocomplete=current-password></label>'
- +'<label class=fl>كلمة السر الجديدة<input id=lk1 type=password autocomplete=new-password></label>'
- +'<label class=fl>تأكيد كلمة السر الجديدة<input id=lk2 type=password autocomplete=new-password></label>'
- +'<button class="add sm" onclick="localChangePass()">تغيير كلمة السر</button> <button class="add sm grey" onclick="localLock()">🔒 اقفل البرنامج</button>'
- +'<p class=hint>لو نسيتها: زرار «نسيت كلمة السر» في شاشة القفل بيمسح بيانات الجهاز المحلية بس — أي حاجة مش متزامنة مع السحابة هتتفقد.</p></div>'
- +(window.cloudPanel?'':'<div class=sec><h3>السحابة (اختياري)</h3><p class=hint>مش مربوطة. البرنامج شغال محلي تمامًا؛ الربط بيخلي البيانات تتزامن بين الأجهزة — دمج بند بند، ومفيش كتابة فوق بيانات موجودة ببيانات فاضية.</p><button class="add sm grey" onclick="cloudBoot()">☁ ربط بالسحابة</button><p class=hint>الربط محتاج إنترنت مرة واحدة. لو مش عايز، سيبها زي ما هي.</p></div>');}
+ return '<div class=sec><h3>الحساب</h3><p class=hint>البرنامج بيدخل بإيميل وكلمة السر (نفس حساب SalesFlow). البيانات بتتزامن مع السحابة تلقائي، والشغل بيكمل أوفلاين بعد أول دخول.</p>'
+ +'<p class=hint>للخروج من الحساب: زر ⏻ فوق.</p></div>';
+}
 thApply();
 
 
@@ -567,6 +563,5 @@ thApply();
     a.value=b.value=c2.value='';
     alert('اتغيرت كلمة السر ✔');
   };
-  /* أول ما الصفحة تفتح: لو مفيش كلمة سر → تحديدها، وإلا → شاشة القفل */
-  if(lkRec())lockScreen();else setupScreen();
+  /* بوابة الدخول بقت من cloud.js (إيميل/باسورد زي جاما وBHP) — مفيش كلمة سر محلية */
 })();

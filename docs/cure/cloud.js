@@ -132,6 +132,37 @@ window.cloudForgetPw=async()=>{
   try{await withTimeout(sendPasswordResetEmail(auth,em),TMO(),'app/timeout');alert('لو الإيميل مسجل هيوصلك رابط. شوف الـInbox والـSpam.')}catch(x){alert(authMsg(x))}
 };
 
+
+/* ---------- بوابة الدخول (زي جاما وBHP) ---------- */
+const CLOGO='logo.svg';
+function cgate(mode,msg){
+  const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
+  let h;
+  if(mode==='load')h='<img class="bhpmark big" src="'+CLOGO+'" alt="PC"><h2>فارما كيور</h2><p class=hint>'+esc2(msg||'جاري التحميل...')+'</p>';
+  else if(mode==='err')h='<h2>⚠ مشكلة في الاتصال</h2><p class=over>'+esc2(msg)+'</p><button class=add onclick="location.reload()">إعادة المحاولة</button>';
+  else h='<img class="bhpmark big" src="'+CLOGO+'" alt="PC"><h2>PHARMA CURE <small>فواتير وعملاء</small></h2>'
+    +'<form id=cl-form><input name=e type=email placeholder="الإيميل" required dir=ltr autocomplete=username>'
+    +'<input name=p type=password placeholder="كلمة السر" required autocomplete=current-password>'
+    +'<button class=add>دخول</button></form>'+(msg?'<p class=over>'+esc2(msg)+'</p>':'')
+    +'<p><a href="#" id=cl-forgot>نسيت كلمة السر / أول مرة؟ ابعتلي رابط</a></p>';
+  const a=document.getElementById('app');if(a)a.innerHTML='<div class=gate>'+h+'</div>';
+  const f=document.getElementById('cl-form');
+  if(f){f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);
+      cgate('load','جاري الدخول...');
+      try{await withTimeout(signInWithEmailAndPassword(auth,String(d.get('e')).trim(),String(d.get('p'))),TMO(),'app/timeout')}
+      catch(x){cgate('login',authMsg(x))}};
+    const fo=document.getElementById('cl-forgot');
+    if(fo)fo.onclick=async ev=>{ev.preventDefault();const e=String(new FormData(f).get('e')||'').trim();
+      if(!e){alert('اكتب الإيميل فوق الأول');return}
+      try{await withTimeout(sendPasswordResetEmail(auth,e),TMO(),'app/timeout');alert('لو الإيميل مسجل هيوصلك رابط لتعيين كلمة السر. شوف الـ Inbox والـ Spam.')}
+      catch(x){alert(authMsg(x))}};
+  }
+}
+window.cloudSignOut=async()=>{
+  if(!confirm('هتخرج من الحساب. البيانات على الجهاز هتفضل زي ما هي، والمزامنة هتوقف لحد ما تدخل تاني. تكمل؟'))return;
+  try{await signOut(auth)}catch(e){}
+};
+
 /* ---------- لوحة السحابة في الإعدادات ---------- */
 window.cloudPanel=()=>{
   const f=clFlag(),linked=!!(uid&&f.linked);
@@ -160,11 +191,14 @@ let started=false;
 window.cureCloudStart=function(){
   if(started)return;started=true;
   onAuthStateChanged(auth,async u=>{
-    if(!u){uid=null;email='';if(clFlag().linked){setCl(Object.assign(clFlag(),{linked:false}))}setSt('محلي · غير مربوط');return}
+    if(!u){uid=null;email='';setCl(Object.assign(clFlag(),{linked:false}));setSt('');cgate('login');return}
     uid=u.uid;email=u.email||'';
     setCl(Object.assign(clFlag(),{linked:true,email}));
     ensureBadge();
+    cgate('load','جاري تجهيز بياناتك...');
+    try{await syncNow()}
+    catch(e){console.warn(e);cgate('err','مشكلة في قراءة البيانات: '+authMsg(e));return}
     if(typeof render==='function')render();
-    try{await syncNow()}catch(e){console.warn(e)}
   });
 };
+window.cureCloudStart();
