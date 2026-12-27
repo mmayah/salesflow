@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.356';
+const APP_VER='0.36.357';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -3944,7 +3944,8 @@ function VPayroll(){const s=store(),m=payMonth;
  let h='<div class=mtop><h3>💰 المرتبات</h3>'
   +(canAct('payrollRun')?'<button class=add onclick="payrollMake()">➕ كشف الشهر</button>':'')
   +((cur&&!cur.lock&&canAct('payrollRun'))?'<button class="add grey" onclick="payRefresh('+cur.id+')">🔄 تحديث من الإضافي/الجزاءات</button>':'')
-  +'<button class="add grey" onclick="go(\'rep-pay\')">📊 تقرير المرتبات</button></div>';
+  +'<button class="add grey" onclick="go(\'rep-pay\')">📊 تقرير المرتبات</button>'
+  +'<button class="add grey" onclick="go(\'pay-accrual\')">🔎 تشخيص القيود</button></div>';
  h+='<div class=filters><label style="display:flex;gap:8px;align-items:center">الشهر <input type=month value="'+esc(m)+'" onchange="paySetMonth(this.value)" style="max-width:170px"></label>'
   +(canAct('payrollRun')?'<label style="display:flex;gap:6px;align-items:center;margin-inline-start:12px"><input type=checkbox '+(+payCfg(s).absentOn===1?'checked':'')+' onchange="paySetAbsent(this.checked)"> احتساب الغياب للموظف الذي ليس له خطة ورديات</label>':'')+'</div>';
  if(cur){
@@ -9467,6 +9468,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='reception')return 'reception';
  if(r==='moves-noreason')return 'stock';
  if(r==='svc-dups')return 'settings';
+ if(r==='pay-accrual')return 'payroll';
  if(r==='stock'||r==='item-new'||r.startsWith('item-')||r==='dispense'||r==='stocktake'||r==='count-new'||r.startsWith('count-')||r==='custody'||r==='custody-new'||r.startsWith('custody-'))return 'stock';
  if(r==='chat'||r.startsWith('chat')||r==='instrs'||r.startsWith('instr'))return 'chat';
  if(r==='shiftclose')return 'banks';
@@ -9888,6 +9890,7 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  else if(route==='stkmoves')h=VStkMoves();
  else if(route==='moves-noreason')h=VMovesNoReason();
  else if(route==='svc-dups')h=VSvcDups();
+ else if(route==='pay-accrual')h=VPayAccrualDiag();
  else if(route==='maint')h=VMaintList();
  else if(route==='maint-new')h=VMaintNew();
  else if(route.startsWith('maint-'))h=VMaintOrder(+route.slice(6));
@@ -10561,7 +10564,17 @@ window._scFullReportInner=async function(_roPrev2){
  const R={at:new Date().toISOString().slice(0,19).replace('T',' '),ver:APP_VER,secs:[],bad:0};
  /* 0.36.325: الفحص قراءة فقط — بنقيس بصمة التخزين وعدد السجلات قبل وبعد */
  /* 0.36.356: بصمة المحتوى الكامل — الأطوال لوحدها كانت بتخفي تغيّر القيمة لو الطول زي ما هو */
- const _fp=function(){try{let t='';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!==KEY&&k.indexOf(KEY+'.')!==0)continue;t+=k+'='+String(localStorage.getItem(k)||'')+';'}let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;return x+':'+t.length}catch(e){return 'n/a'}};
+ const _fp=function(){try{let t='';
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!==KEY&&k.indexOf(KEY+'.')!==0)continue;
+   let v=String(localStorage.getItem(k)||'');
+   /* 0.36.357: حقول الوقت المتغيرة (at/d/created/updated_at) ومفاتيح .mt/.dirty مش جزء من محتوى البيانات —
+      لو حسبناها في البصمة، تشغيلتين متطابقتين يطلعوا مختلفين بسبب الساعة بس */
+   if(/\.mt$|\.dirty$/.test(k))v='';
+   v=v.replace(/"(at|d|created|updated_at|ts|paidAt|lockAt|mergedAt|noteAt)":\s*("[^"]*"|\d+)/g,'"$1":*');
+   /* أي طابع زمني إضافي (مللي ثانية أو ISO) — الحقول اللي فاتت مش كلها معروفة بالاسم */
+   v=v.replace(/\b1[6-9]\d{11}\b/g,'*').replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g,'*');
+   t+=k+'='+v+';'}
+  let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;return x+':'+t.length}catch(e){return 'n/a'}};
  const _cnt=function(){try{const s0=store();return ['patients','invoices','appts','pays','items','moves','expenses'].map(k=>k+'='+((s0[k]||[]).length)).join(' ')}catch(e){return 'n/a'}};
  const _fp0=_fp(),_c0=_cnt();
  try{ if(!(window.__sc&&!window.__sc.running&&window.__sc.rows&&window.__sc.rows.length)){ await scRun(true) } }catch(e){}
@@ -10629,7 +10642,7 @@ window._scFullReportInner=async function(_roPrev2){
           'أزرار كتابة/حذف مفحوصة: '+tested.length,
           'فتح تأكيد: '+tested.filter(x=>x.asked).length,
           'كتب من غير سؤال (لازم صفر): '+silent.length,
-          'وضع الفحص: قراءة فقط — بصمة محتوى البيانات قبل/بعد: '+(_fp0===_fp1?('متطابقة ✔ ('+_fp0+')'):('مختلفة ✖ ('+_fp0+' → '+_fp1+')')),
+          'وضع الفحص: قراءة فقط — بصمة محتوى البيانات قبل/بعد: '+(_fp0===_fp1?'متطابقة ✔':('مختلفة ✖ ('+_fp0+' → '+_fp1+')')),
           'أزرار ضُغطت في وضع المراجعة: '+tested.length+' · منها محاولات كتابة اترفضت: '+(window.__nhROWrites||0),
           'محاولات الكتابة أثناء الفحص (مفصّلة): '+((window.__nhWLOG||[]).length?((window.__nhWLOG||[]).slice(0,6).map(x=>x.op+' '+x.k).join(' · ')+((window.__nhWLOG||[]).length>6?' …':'')):'صفر'),
           'السجلات قبل/بعد: '+(_c0===_c1?'متطابقة ✔':'مختلفة ✖')+' ('+_c0+')'].concat(silent.slice(0,10).map(x=>'  ⚠ '+x))});
@@ -16313,6 +16326,41 @@ function accPrint(html,title){
  w.document.write('<html dir=rtl><head><meta charset=utf-8><title'+'>'+title+'</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'+html+'\n<script>window.onload=function(){window.print()}<\/script></body></html>');
  try{w.document.close()}catch(e){}}
 
+/* ===== 0.36.357: شاشة تشخيص قيود المرتبات — كل كشف معتمد وحالته ومرجعه ===== */
+function VPayAccrualDiag(){
+ const s=store();
+ let L=[];try{L=ledger(s)}catch(e){L=[]}
+ const jr=(s.jrnl||[]);
+ const rows=(s.payrolls||[]).slice().sort((a,b)=>String(b.month).localeCompare(String(a.month))).map(p=>{
+  const ref='pr:'+p.id;
+  const stored=jr.find(j=>String(j.ref||'')===ref);
+  const inLedger=L.find(e=>String(e.src||'')===ref);
+  const A=(()=>{try{return payAccrualCalc(s,p)}catch(e){return null}})();
+  const amt=A?r2(A.exp):0;
+  let st,cls;
+  if(stored){st='مسجَّل في القيود';cls='ok'}
+  else if(inLedger){st='محسوب في الدفتر فقط (غير محفوظ)';cls='warn'}
+  else{st='بلا قيد';cls='bad'}
+  return {p:p,ref:ref,stored:!!stored,ledger:!!inLedger,state:st,cls:cls,amt:amt,
+   date:(stored?stored.date:(inLedger?inLedger.date:'—')),desc:(stored?stored.desc:(inLedger?inLedger.desc:'—'))};
+ });
+ const bad=rows.filter(r=>r.cls!=='ok').length;
+ let h='<div class=crumb><a href="#" onclick="go(\'payroll\');return false">← المرتبات</a></div>'
+  +'<div class=mtop><h3>🔎 تشخيص قيود المرتبات ('+rows.length+' كشف)</h3>'
+  +'<div class=fbtns style="margin:0"><button class="add grey" onclick="go(\'acc-journal\')">دفتر اليومية</button>'
+  +'<button class="add grey" onclick="go(\'acc-trial\')">ميزان المراجعة</button></div></div>'
+  +'<p class=hint>«مسجَّل في القيود» = يوجد صف في s.jrnl بمرجع pr:&lt;id&gt; ويظهر في اليومية. «محسوب في الدفتر فقط» = الرقم داخل الأرصدة بلا صف محفوظ. «بلا قيد» = الكشف بلا أثر مالي.</p>'
+  +'<p class="'+(bad?'over':'hint')+'">'+(bad?('كشوف تحتاج تصحيح: '+bad):'كل الكشوف المعتمدة لها قيد محفوظ ✅')+'</p>';
+ if(!rows.length)return h+'<p class=hint>لا توجد كشوف مرتبات.</p>';
+ h+='<table class=ptbl><tr><th>الشهر</th><th>المبلغ</th><th>الحالة</th><th>المرجع</th><th>التاريخ</th><th>الوصف</th></tr>'
+  +rows.map(r=>'<tr><td><b>'+esc(monName(r.p.month)||'—')+'</b><br><small>'+esc(r.p.draft?'مسودة':(r.p.lock?'معتمد':'مفتوح'))+(r.p.paid?' · مصروف':'')+'</small></td>'
+   +'<td>'+num(r.amt)+'</td>'
+   +'<td style="'+(r.cls==='warn'?'color:#B45309':(r.cls==='bad'?'color:#B42318':''))+'">'+esc(r.state)+'</td>'
+   +'<td dir=ltr><small>'+esc(r.ref)+'</small></td>'
+   +'<td><small>'+esc(String(r.date||'—')==='—'?'—':fdate(r.date))+'</small></td>'
+   +'<td><small>'+esc(String(r.desc||'—')).slice(0,80)+'</small></td></tr>').join('')+'</table>';
+ return h;
+}
 /* ===== 0.36.355: قيد استحقاق المرتبات — حساب واحد يستخدمه المحرك والترحيل ===== */
 function payAccrualCalc(s,p){
  if(!p||p.draft)return null;
@@ -16928,8 +16976,15 @@ const insDue=s=>{const id=accIdOf(s,ACCC.compAr);if(!id)return 0;let b=0;
 function accRange(m){
  /* 0.36.227: «كل الشهور» كان بيبني from=all-01 فالحسابات كلها تطلع صفر */
  if(!m||m==='all'){
+  /* 0.36.357: «كل الشهور» كان بيبدأ من أول **فاتورة** — فقيود المرتبات اللي تاريخها قبل أول فاتورة
+     (استحقاق يناير…مايو) كانت بتختفي من اليومية وهي موجودة في الميزان. بقى البداية من أول قيد في الدفتر نفسه. */
   let f='2000-01-01';
-  try{const s0=store();const ds=(s0.invoices||[]).map(v=>String(v.date||'').slice(0,10)).filter(Boolean).sort();if(ds.length)f=ds[0]}catch(e){}
+  try{
+   const L=ledger(store());
+   const ds=L.map(e=>String(e.date||'').slice(0,10)).filter(Boolean).sort();
+   if(ds.length)f=ds[0];
+   else{const s0=store();const ds2=(s0.invoices||[]).map(v=>String(v.date||'').slice(0,10)).filter(Boolean).sort();if(ds2.length)f=ds2[0]}
+  }catch(e){}
   return {from:f,to:TODAY()}}
  const y=+String(m).slice(0,4),mo=+String(m).slice(5,7);
  const from=m+'-01',to=m+'-'+String(new Date(y,mo,0).getDate()).padStart(2,'0');
@@ -16972,6 +17027,16 @@ function firstOpenMonth(s,fromMonth){
  return cur;
 }
 /* 0.36.353: المرتبات — استحقاق الشهر مقابل المسجَّل في الشهر (لما يختلفوا بيبانوا مع بعض) */
+/* 0.36.357: إجمالي الاستحقاق المسجَّل في الدفتر — مرجع واحد يطابق الميزان */
+function payAccrualTotals(s,L0){
+ const L=L0||(()=>{try{return ledger(s)}catch(e){return []}})();
+ const rows=L.filter(e=>/^pr:/.test(String(e.src||'')));
+ let total=0,last=null;
+ rows.forEach(e=>{total=r2(total+r2((e.lines||[]).reduce((t,l)=>t+(+l.dr||0),0)));
+  if(!last||String(e.date)>String(last.date))last={date:e.date,desc:e.desc}});
+ const sheets=(s.payrolls||[]).filter(p=>p&&!p.draft);
+ return {count:rows.length,total:total,last:last,sheets:sheets.length};
+}
 function payMonthSplit(s,month,L0){
  const L=L0||(()=>{try{return ledger(s)}catch(e){return []}})();
  const _m=String(month||'');
@@ -17045,7 +17110,13 @@ function VAcc(){const s=store(),m=repMonth,r=accRange(m);
     +'<p class=hint style="margin:6px 0 0">استحقاق الشهر: <b>'+num(_ps.accrue)+' ج</b>'
     +' · المسجَّل في الشهر: <b>'+num(_ps.posted)+' ج</b>'
     +(_ps.diff?(' · الفرق: <b>'+num(_ps.diff)+' ج</b>'+(Math.abs(_ps.diff)>0.01?' (الاستحقاق غير مسجل في هذا الشهر — إما سُجل بتسوية في شهر آخر، أو لم يُقيد بعد)':'')):'')
-    +(_ps.paid?' · المصروف نقدًا في الشهر: '+num(_ps.paid)+' ج':'')+'</p></div>'}
+    +(_ps.paid?' · المصروف نقدًا في الشهر: '+num(_ps.paid)+' ج':'')+'</p>'
+    +(()=>{try{const _t=payAccrualTotals(s,L);
+      if(!_t.count)return '<p class=hint style="margin:2px 0 0">لا يوجد أي قيد استحقاق مرتبات في الدفتر.</p>';
+      return '<p class=hint style="margin:2px 0 0">إجمالي استحقاق المرتبات في الدفتر: <b>'+num(_t.total)+' ج</b> · عدد القيود '+_t.count
+       +(_t.last?(' · آخر قيد: '+esc(_t.last.desc)+' بتاريخ '+fdate(_t.last.date)):'')
+       +' <a href="#" onclick="go(\'pay-accrual\');return false">— شاشة التشخيص</a></p>'}catch(e){return ''}})()
+    +'</div>'}
  }catch(e){}
 
  /* 0.36.149: داشبورد اليوم — مدفوعات ومصروفات وصافي */
