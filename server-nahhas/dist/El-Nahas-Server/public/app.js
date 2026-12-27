@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.334';
+const APP_VER='0.36.335';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -773,6 +773,8 @@ const ROLES={
  reception:{label:'استقبال',pages:['reception','today','chat','patients','queue','follow','board','er','orders','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','orderAdd','chargeAdd','admit']},
  doctor:{label:'طبيب',pages:['today','chat','patients','queue','inpatient','er','or','orders','pharmacy'],acts:['chatUse','patientEdit','admit','erIntake','orBook','orderAdd','labVerify','noteAdd','orManage','rxNew','medEdit','incEdit','reqNew']},
  nurse:{label:'تمريض',pages:['today','chat','patients','queue','inpatient','nursing','board','er','orders','stock'],acts:['chatUse','patientEdit','orderAdd','issueDept','labDraw','vitalAdd','medGive','noteAdd','handover','custodyEdit','incEdit','reqNew']},
+ /* 0.36.335: دور مدمج «أمين المخزن» — كميات بلا أي مبالغ: استلام/صرف/تحويل/جرد وعرض أرصدة بس */
+ store:{label:'أمين المخزن',pages:['today','chat','stock','stkloc','materials'],acts:['chatUse','poRecv','issueDept','countDo','reqNew']},
  pharmacist:{label:'صيدلي',pages:['today','chat','patients','stock','pharmacy'],acts:['chatUse','stockEdit','rxNew','rxDispense','pharmReturn']},
  lab:{label:'فني معمل',pages:['today','chat','patients','orders','lab'],acts:['chatUse','labDraw','labResult','orderAdd','labTest']},
  radiology:{label:'فني أشعة',pages:['today','chat','patients','orders','rad'],acts:['chatUse','labDraw','labResult']},
@@ -8744,7 +8746,8 @@ function VStockLoc(){const s=store(),locs=stkLocs(s);
   +(canAct('stockEdit')?'<button class=add onclick="locAdd()">➕ مكان جديد</button>':'')+'</div>';
  h+='<p class=hint>كل صنف له رصيد في كل مكان على حدة. التحويل بين الأماكن ينقل الكمية دون أن يغيّر إجمالي المخزون ولا التكلفة.</p>';
  h+='<div class=cards>'+locs.map(l=>{const t=stkLocTotals(s,l.id);
-  return '<div class=card><small>'+esc(l.name)+(l.main?' (رئيسي)':'')+'</small><b>'+num(t.val)+' ج</b><small>'+t.items+' صنف · '+num(t.qty)+' وحدة</small></div>'}).join('')+'</div>';
+  /* 0.36.335: قيمة المخزون بالجنيه لأصحاب رؤية المبالغ بس — أمين المخزن يشوف كمية بس */
+  return '<div class=card><small>'+esc(l.name)+(l.main?' (رئيسي)':'')+'</small>'+(canSeeMoney()?'<b>'+num(t.val)+' ج</b>':'')+'<small>'+t.items+' صنف · '+num(t.qty)+' وحدة</small></div>'}).join('')+'</div>';
  h+='<div class=sec><h3>رصيد الأصناف في الأماكن</h3><table class=ptbl><tr><th>الصنف</th>'+locs.map(l=>'<th>'+esc(l.name)+'</th>').join('')+'<th>الإجمالي</th></tr>'
   +((s.items||[]).filter(i=>i.active!==0).slice(0,80).map(i=>'<tr><td>'+esc(i.name)+'</td>'
    +locs.map(l=>'<td'+(stkAt(s,i.id,l.id)?'':' style="color:#94a3b8"')+'>'+num(stkAt(s,i.id,l.id))+'</td>').join('')
@@ -10087,14 +10090,18 @@ window.scLeakLogic=function(){
  /* شاشات المبالغ بس — أي دور مالوش رؤية مبالغ ما يوصلش لواحدة منها */
  const routes=['patacc-1','chg-new-1','prepay-1','inv-new','inv-1','collect-1','pay-1','accounts','insurance','payroll','invoices'];
  const us=(usersStore().users||[]).filter(x=>!x.disabled);
+ /* 0.36.335: كل دور في جدول الأدوار يتفحص حتى لو مفيش مستخدم عليه */
+ const _roleUsers=Object.keys(ROLES||{}).filter(k=>k!=='admin'&&k!=='dev')
+  .map(k=>({u:'role:'+k,role:k,perm:{pages:(ROLES[k].pages||[]),acts:(ROLES[k].acts||[])}}));
+ const _all=us.concat(_roleUsers);
  const bad=[],rows=[];
- us.forEach(u=>{
+ _all.forEach(u=>{
   const money=seesMoneyFor(u);const leaked=[];
   routes.forEach(r=>{if(!money&&routeAllowedFor(u,r))leaked.push(r)});
   rows.push({u:u.u,role:u.role,money:money,leaked:leaked});
   leaked.forEach(r=>bad.push(u.u+' ('+u.role+') يقدر يوصل لـ '+r));
  });
- return {ok:!bad.length,checked:us.length*routes.length,roles:us.length,bad:bad.slice(0,30),rows:rows};
+ return {ok:!bad.length,checked:_all.length*routes.length,roles:_all.length,bad:bad.slice(0,30),rows:rows};
 };
 window.scLeakScan=async function(opts){
  const _raw=(window.__nhRawSetItem||localStorage.setItem.bind(localStorage));
@@ -12354,7 +12361,8 @@ function VStock(){const s=store();
  const low=s.items.filter(i=>stockQty(s,i.id)<=(+i.min||0));
  let h='<div class=mtop><h3>💊 المخزون والصيدلية ('+s.items.length+')</h3>'
   +((canAct('stockEdit')&&canSeeMoney())?'<button class=add onclick="go(\'item-new\')">➕ صنف جديد</button> <button class="add grey" onclick="go(\'itemsimport\')">📥 استيراد من Excel</button>':'')+'</div>';
- const _cm=canSeeMoney()||canPage('materials')||canPage('stock')&&(((curUser()||{}).role||'')==='purch');
+ /* 0.36.335: قيمة المخزون لأصحاب المبالغ أو المشتريات بس — أمين المخزن ما يشوفش قيمة */
+ const _cm=canSeeMoney()||(((curUser()||{}).role||'')==='purch');
  /* 0.36.236: الصيدلية ترى سعر البيع فقط — بدون سعر الشراء ولا قيمة المخزون. التمريض/الأشعة/المعمل: صفر أسعار */
  const _sell=_cm||(((curUser()||{}).role||'')==='pharmacist');
  h+='<div class=cards>'+(_cm?'<div class=card><small>قيمة المخزون (بسعر الشراء)</small><b>'+num(val)+'</b></div>':'')
