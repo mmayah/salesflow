@@ -67,8 +67,8 @@ if (fs.existsSync(path.join(SITEWEB, 'index.html'))) {
 let app = read(path.join(SRC, 'app.js'));
 
 app = once(app,
-  "function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}\n if(!s||typeof s!=='object'){s=emptyState();localStorage.setItem(KEY,JSON.stringify(s))}",
-  "function store(){let s=NH.state();\n if(!s||typeof s!=='object'){s=emptyState();NH.init(s)}",
+  "function storeBase(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}\n if(!s||typeof s!=='object'){s=emptyState();if(!_pvOn())localStorage.setItem(KEY,JSON.stringify(s))}",
+  "function storeBase(){let s=NH.state();\n if(!s||typeof s!=='object'){s=emptyState();if(!_pvOn())NH.init(s)}",
   'store');
 
 app = once(app,
