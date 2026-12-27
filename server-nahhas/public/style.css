@@ -1991,3 +1991,5 @@ html[data-dark="1"]{--muted:#a8b4c8}
 .abg-more{position:relative}
 .abg-more[open]{z-index:30}
 .abg-more[open]>div,.abg-more[open] .quick.patab{position:relative;z-index:31;background:var(--surface);border-radius:10px}
+/* 0.36.352: حقل ناقص في فورم — يبان أحمر */
+.badfld{border:2px solid var(--bad)!important;background:color-mix(in srgb,var(--bad) 10%,#fff)!important}

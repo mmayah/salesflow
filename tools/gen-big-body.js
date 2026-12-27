@@ -189,8 +189,10 @@
   const q=Math.min(ri(3,35),Math.floor(have*0.5));
   if(q<1)continue;
   usedQ[it.id]=(usedQ[it.id]||0)+q;
-  mkMove({item:it.id,type:'out',qty:q,date:anyDay(),cost:it.buy,why:'صرف قسم — '+pick(['العيادات','الداخلي','الطوارئ','المعمل','العمليات','العناية']),
-   refKind:'issue',refId:ri(1,8)});
+  /* 0.36.352: كل حركة ليها بيان مكتوب — «بلا مستند» تبقى استثناء مش القاعدة */
+  {const _dp=pick(['العيادات','الداخلي','الطوارئ','المعمل','العمليات','العناية']);
+   mkMove({item:it.id,type:'out',qty:q,date:anyDay(),cost:it.buy,why:'صرف قسم — '+_dp,
+    note:'صرف قسم '+_dp+' — طلب صرف داخلي',refKind:'issue',refId:ri(1,8)})}
  }
  items.forEach(it=>{it.qty=r2((bought[it.id]||0)-(usedQ[it.id]||0))});
  /* ===== الفواتير: 6,000 فاتورة على آخر 6 شهور ===== */

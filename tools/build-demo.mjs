@@ -55,6 +55,10 @@ const main = () => {
   fs.rmSync(OUT, { recursive: true, force: true });
   copyTree(SRC, OUT);
   fs.copyFileSync(DATA, path.join(OUT, 'demo-data.js'));
+  /* 0.36.352: النسخة الجذرية كانت بتاخد رقم الإصدار بس من غير المحتوى —
+     فكانت بتفضل على بيانات قديمة (حركات بلا بيان مثلًا) والصفحة الرئيسية بتحمّلها.
+     بقى المحتوى واحد في الاتنين، ومفيش نسختين بيتفرقوا. */
+  fs.copyFileSync(DATA, path.join(SRC, 'demo-data.js'));
   /* 0.36.207: بوابة إلزامية — «فحص الدفاتر» على نسخة الديمو لازم يطلع صفر مشاكل،
      وإلا البناء يفشل ومفيش نسخة تخرج وفيها فرق محاسبي. */
   const _chk = path.join(ROOT, 'tools', 'check-demo-books.mjs');

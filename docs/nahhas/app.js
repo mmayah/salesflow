@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.351';
+const APP_VER='0.36.352';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -4037,15 +4037,30 @@ window.payLock=async(id,unlock)=>{if(!canAct('payrollRun'))return noPerm('payrol
  AUD(unlock?'unlock':'lock','كشف رواتب',p.id,(unlock?'فتح ':'اعتماد ')+monName(p.month));
  save(s);render();toast(unlock?'الكشف تم الفتح':'تم اعتماد الكشف — لم تُصرف المبالغ بعد؛ اضغط «صرف المرتبات»')};
 /* 0.36.40: صرف المرتبات — هنا فقط تخرج فلوس من الخزنة */
+/* 0.36.352: وصف قيد المرتبات يوضّح شهر الكشف وشهر الصرف لو مختلفين — وميولّدش نص قديم */
+function payDesc(p,date){
+ /* نص واحد قصير: شهر الكشف نفسه — التاريخ على السطر بيقول الشهر اللي اتصرف/اتسجل فيه */
+ return 'مرتبات '+monName(p&&p.month);
+}
+function payrollDescMigrate(s){
+ let n=0;
+ (s.expenses||[]).forEach(ex=>{
+  if(ex.src!=='payroll'||ex.del)return;
+  const p=(s.payrolls||[]).find(x=>+x.id===+ex.ref);if(!p||!p.month)return;
+  const t=payDesc(p,ex.date);
+  if(ex.t!==t){ex.t=t;n++}
+ });
+ return n;
+}
 window.payPay=async id=>{if(!canAct('payrollRun'))return noPerm('payrollRun');
  const s=store(),p=(s.payrolls||[]).find(x=>+x.id===+id);if(!p)return;
  if(p.draft||!p.lock)return warn('الكشف لا يزال مسودة — اعتمده أولًا قبل الصرف','غير معتمد');
  if(p.paid)return warn('الكشف صُرف قبل كذلك','مصروف بالفعل');
  const amt=r2(payTot(p));
  if(!(await ask('صرف '+num(amt)+' ج مرتبات '+monName(p.month)+' من الخزنة؟','صرف المرتبات','اصرف')))return;
- if(!(await cashOutGuard(s,amt,'صرف مرتبات '+monName(p.month),'cash')))return;
+ if(!(await cashOutGuard(s,amt,'صرف '+payDesc(p,TODAY()),'cash')))return;
  const _dg=assertDayOpen(s,TODAY(),'صرف مرتبات');if(!_dg.ok)return;
- if(!expSet(s,'payroll',p.id,amt,'مرتبات '+monName(p.month),_dg.date))return warn('اليوم مقفول — لا يمكن صرف المرتبات','اليوم مقفول');
+ if(!expSet(s,'payroll',p.id,amt,payDesc(p,_dg.date),_dg.date))return warn('اليوم مقفول — لا يمكن صرف المرتبات','اليوم مقفول');
  p.paid=1;p.paidAt=NOWT();p.paidBy=(curUser()||{}).name||'';
  AUD('exp','كشف رواتب',p.id,'صرف مرتبات '+monName(p.month)+' — '+num(amt)+' ج');
  save(s);render();toast('صُرفت المرتبات — '+num(amt)+' ج')};
@@ -4868,6 +4883,29 @@ function VMaintList(){const s=store();
 /* ===== 0.36.122: سجل حركة المخزون ===== */
 let mvF={q:'',type:'',from:'',to:''};
 window.mvSet=(k,v)=>{mvF[k]=v;render()};
+/* 0.36.352: شاشة «حركات بلا مستند» — كل حركة مخزون بلا بيان، بسطرها وتاريخها ومخزنها وصنفها وكميتها */
+function VMovesNoReason(){
+ const s=store();
+ const rows=movesNoReasonRows(s);
+ let h='<div class=crumb><a href="#" onclick="go(\'stock\');return false">← المخزون</a></div>'
+  +'<div class=mtop><h3>📋 حركات بلا مستند ('+rows.length+')</h3>'
+  +'<div class=fbtns style="margin:0"><button class="add grey" onclick="go(\'stkmoves\')">كل حركات المخزون</button></div></div>'
+  +'<p class=hint>أي حركة مخزون بلا بيان مكتوب — للمراجعة. الحركات القديمة تظهر هنا لحد ما يتسجل لها بيان أو تُصحَّح بحركة جديدة ببيان.</p>';
+ if(!rows.length)return h+'<p class=hint>لا توجد حركات بلا مستند ✅</p>';
+ const _can=canAct('stockSettle');
+ h+='<table class=ptbl><tr><th>السطر</th><th>التاريخ</th><th>الوقت</th><th>المخزن</th><th>الصنف</th><th>النوع</th><th>الكمية</th><th>السبب المسجَّل</th><th>البيان</th><th>بواسطة</th>'+(_can?'<th></th>':'')+'</tr>'
+  +rows.slice(0,300).map(m=>{const it=(s.items||[]).find(x=>+x.id===+m.item)||{};
+    const loc=(s.locations||[]).find?((s.locations||[]).find(x=>+x.id===+(m.loc||0))||{}).name:'';
+    const store=loc||it.store||'—';
+    return '<tr><td dir=ltr>#'+m.id+'</td><td dir=ltr>'+esc(fdate(m.date))+'</td><td dir=ltr>'+esc(m.at||'—')+'</td><td>'+esc(store)+'</td>'
+     +'<td><b>'+esc(it.name||('#'+m.item))+'</b></td><td>'+(m.type==='in'?'وارد':'منصرف')+'</td>'
+     +'<td'+(m.type==='out'?' class=over':'')+'>'+(m.type==='out'?'-':'+')+num(m.qty)+'</td>'
+     +'<td><small>'+esc(m.why||'—')+'</small></td><td><small class=over>فاضي</small></td>'
+     +'<td><small>'+esc(m.by||'—')+'</small></td>'
+     +(_can?'<td><button class="add sm grey" onclick="mvNoteAdd('+m.id+')">✍ تسجيل بيان</button></td>':'')+'</tr>'}).join('')+'</table>';
+ return h;
+}
+window.VMovesNoReason=VMovesNoReason;
 function VStkMoves(){const s=store();
  const q=String(mvF.q||'').trim().toLowerCase();
  let list=(s.moves||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||(+b.id-+a.id));
@@ -4878,6 +4916,7 @@ function VStkMoves(){const s=store();
  const sumIn=r2(list.filter(m=>m.type==='in').reduce((t,m)=>t+(+m.qty||0),0));
  const sumOut=r2(list.filter(m=>m.type==='out').reduce((t,m)=>t+(+m.qty||0),0));
  let h='<div class=mtop><h3>📜 حركة المخزون ('+list.length+')</h3>'
+  +'<button class="add sm grey" onclick="go(\'moves-noreason\')">📋 حركات بلا مستند</button>'
   +'<button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button></div>';
  h+='<div class=filters><input placeholder="🔍 الصنف" value="'+esc(mvF.q||'')+'" oninput="mvSet(\'q\',this.value)">'
   +'<select onchange="mvSet(\'type\',this.value)"><option value="">كل الأنواع</option><option value="in"'+(mvF.type==='in'?' selected':'')+'>داخل</option><option value="out"'+(mvF.type==='out'?' selected':'')+'>خارج</option></select>'
@@ -9338,6 +9377,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='datagaps')return 'reports';
  if(r==='itemsimport')return 'itemsimport';
  if(r==='reception')return 'reception';
+ if(r==='moves-noreason')return 'stock';
  if(r==='stock'||r==='item-new'||r.startsWith('item-')||r==='dispense'||r==='stocktake'||r==='count-new'||r.startsWith('count-')||r==='custody'||r==='custody-new'||r.startsWith('custody-'))return 'stock';
  if(r==='chat'||r.startsWith('chat')||r==='instrs'||r.startsWith('instr'))return 'chat';
  if(r==='shiftclose')return 'banks';
@@ -9487,7 +9527,7 @@ function render(){
  try{applyBrand()}catch(e){}applyUI();
  /* 0.36.216: ميجريشن الأسعار بيكتب في services — ممنوع يشتغل لحساب مش من حقه، وممنوع يطلّع شريط خطأ عند فتح الشاشة */
  try{const _s0=store();if(canAct('priceEdit')){const _c1=orSeed(_s0);const _c2=ordMigrate(_s0)>0;const _c3=radSeed(_s0)>0;if(_c1||_c2||_c3)save(_s0)}}catch(e){}
- try{const _sM=store();if(ctCardNoMigrate(_sM)>0||shieldCardNoMigrate(_sM)>0)save(_sM)}catch(e){}try{setTimeout(helpFabScroll,0)}catch(e){}
+ try{const _sM=store();if(ctCardNoMigrate(_sM)>0||shieldCardNoMigrate(_sM)>0)save(_sM)}catch(e){}try{const _sP=store();if(payrollDescMigrate(_sP)>0)save(_sP)}catch(e){}try{setTimeout(helpFabScroll,0)}catch(e){}
  try{sessionStorage.removeItem('nh.rl')}catch(e){}
  try{const hh='#'+encodeURIComponent(route);if(!nhPop&&location.hash!==hh)history.replaceState({nh:route},'',hh)}catch(e){}
  const u=curUser();if(!u)return;
@@ -9755,6 +9795,7 @@ function render(){
  else if(route==='purinv-new')h=VPurInvNew();
  else if(route.startsWith('purinv-'))h=VPurInv(+route.slice(7));
  else if(route==='stkmoves')h=VStkMoves();
+ else if(route==='moves-noreason')h=VMovesNoReason();
  else if(route==='maint')h=VMaintList();
  else if(route==='maint-new')h=VMaintNew();
  else if(route.startsWith('maint-'))h=VMaintOrder(+route.slice(6));
@@ -10435,8 +10476,9 @@ window._scFullReportInner=async function(_roPrev2){
  try{orphL=orphanFinReport(store())}catch(e){orphL=['الفحص وقع: '+e.message]}
  try{mvNoL=movesNoReason(store())}catch(e){mvNoL=['الفحص وقع: '+e.message]}
  R.secs.push({n:'٨) لا قيود يتيمة ولا حركة بلا سبب',ok:!orphL.length&&!mvNoL.length,
-  lines:['قيود يتيمة: '+orphL.length,'حركات مخزون بلا سبب: '+mvNoL.length]
-   .concat(orphL.slice(0,6).map(x=>'  ⚠ '+x)).concat(mvNoL.slice(0,6).map(x=>'  ⚠ '+x))});
+  lines:['قيود يتيمة: '+orphL.length,'حركات مخزون بلا بيان: '+mvNoL.length+' (المعيار: حقل البيان فارغ — نفس الحقل الظاهر في شاشة المخزون)']
+   .concat(orphL.slice(0,6).map(x=>'  ⚠ '+x)).concat(mvNoL.slice(0,8).map(x=>'  ⚠ '+x))
+   .concat(['↳ التقرير الكامل: شاشة «حركات بلا مستند» (من المخزون أو من هنا)'])});
  /* 0.36.348: بند الفحص الدائم «مافيش سطر مالي مكرر» */
  let dupL=[];try{dupL=dupFinReport(store())}catch(e){dupL=['الفحص وقع: '+e.message]}
  R.secs.push({n:'٧) لا سطر مالي مكرر',ok:!dupL.length,
@@ -12569,10 +12611,26 @@ window.orphanFix=async function(){
 };
 
 /* 0.36.350: حركة مخزون بلا سبب — القديمة للتقارير، والجديدة ممنوعة من الحفظ */
-function movesNoReason(s){
- return ((s&&s.moves)||[]).filter(m=>m&&!String(m.note||'').trim()&&!String(m.why||'').trim())
-  .map(m=>'حركة #'+m.id+' · صنف '+m.item+' · '+m.type+' '+num(m.qty)+' · '+fdate(m.date)+' · '+String(m.by||'—'));
+/* 0.36.352: المعيار = حقل «البيان» اللي بيظهر في شاشة المخزون — لو فاضي يبقى الحركة بلا مستند */
+function movesNoReasonRows(s){
+ return ((s&&s.moves)||[]).filter(m=>m&&!m.deleted&&!String(m.note||'').trim())
+  .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(+b.id-+a.id));
 }
+function movesNoReason(s){
+ const S=(s&&s.items)||[];
+ return movesNoReasonRows(s).map(m=>{const it=S.find(x=>+x.id===+m.item)||{};
+  return 'حركة #'+m.id+' · '+fdate(m.date)+' · '+String(it.name||('صنف #'+m.item))+' · '+(m.type==='out'?'-':'+')+num(m.qty)+' · '+(m.why||'بلا سبب')+' · '+String(m.by||'—')});
+}
+window.movesNoReasonRows=movesNoReasonRows;
+/* 0.36.352: تسجيل بيان لحركة قديمة — بيحوّلها من «بلا مستند» لمستندة، وبيسجّل في الأوديت */
+window.mvNoteAdd=async(id)=>{if(!canAct('stockSettle'))return noPerm('stockSettle');
+ const s=store(),m=(s.moves||[]).find(x=>+x.id===+id);if(!m)return;
+ const v=await prompt2('اكتب بيان الحركة (المستند: مورد/فاتورة/قسم/سبب التلف)','بيان حركة #'+id,'');
+ if(v===null||v===undefined)return; const t=String(v).trim();
+ if(t.length<3)return warn('البيان لازم ٣ حروف على الأقل','بيان غير كافٍ');
+ m.note=t;m.noteAt=NOWT();m.noteBy=(curUser()||{}).name||(curUser()||{}).u||'';
+ try{AUD('edit','حركة مخزون',m.id,'تسجيل بيان للحركة #'+m.id+' — '+t)}catch(e){}
+ save(s);render();toast('تم تسجيل البيان ✅')};
 window.movesNoReason=movesNoReason;
 /* 0.36.348: دالة واحدة لإنشاء تحميل خدمة على حساب المريض — كل المسارات (خدمة/إجراء · إقامة · طوارئ) بتناديها */
 function chargeCreate(s,c){
@@ -12777,7 +12835,10 @@ function VStock(){const s=store();
   +'<div class="card" data-expr="stockLow"><small>قاربت على النفاد</small><b class="'+(low.length?'over':'')+'">'+low.length+'</b></div>'
   +'<div class=card onclick="go(\'expiring\')" style="cursor:pointer"><small>قاربت على الانتهاء / منتهية</small><b class="'+(expSoon(s).length?'over':'')+'">'+expSoon(s).length+'</b></div></div>';
  h+='<div class=quick>'+(canAct('stockEdit')?'<button class="add qbtn2" onclick="go(\'dispense\')">💊 صرف دواء لمريض</button>':'')
-  +'<button class="add qbtn2 grey" onclick="go(\'stkmoves\')">📜 حركة المخزون</button>'+VStockButtons(s)+'</div>';
+  +'<button class="add qbtn2 grey" onclick="go(\'stkmoves\')">📜 حركة المخزون</button>'
+  /* 0.36.352: تقرير حركات بلا مستند ظاهر في شاشة المخزون */
+  +(()=>{const _n=movesNoReason(s).length;return '<button class="add qbtn2 '+( _n?'':'grey')+'" onclick="go(\'moves-noreason\')">📋 حركات بلا مستند'+(_n?' ('+_n+')':'')+'</button>'})()
+  +VStockButtons(s)+'</div>';
  h+='<div class=filters><input placeholder="🔍 بحث بالاسم أو الباركود أو الكود" value="'+esc(stkQ)+'" oninput="stkSearch(this.value)"></div>';
  if(!list.length)h+='<p class=hint>'+(s.items.length?'لا توجد نتائج.':'لا توجد أصناف — اضغط «صنف جديد».')+'</p>';
  else h+='<table class=ptbl><tr><th>الصنف</th><th>الرصيد</th><th>متاح (غير منتهي)</th><th>منتهي</th><th>الوحدة</th>'+(_sell?'<th>سعر البيع</th>':'')+'<th></th></tr>'
@@ -12868,7 +12929,7 @@ function VItem(id){const s=store();const isNew=!id;const it=isNew?null:item(s,id
    +'<input name=qty type=number min=0 step=1 placeholder="الكمية" required>'
    +'<input name=batch placeholder="رقم التشغيلة (اختياري)" style="max-width:170px">'
    +'<input name=exp type=date title="تاريخ الانتهاء" style="max-width:160px">'
-   +'<input name=note placeholder="البيان (مورد، فاتورة شراء، تلف…)">'
+   +'<input name=note placeholder="البيان (مورد، فاتورة شراء، تلف…) — مطلوب" oninput="this.classList.remove(\'badfld\')">'
    +'<input name=witness placeholder="الشاهد (اسم)" required>'
    +'<input name=approver placeholder="المعتمد (اسم المستخدم)" required>'
    +'<input name=appass type=password placeholder="كلمة سر المعتمد" required>'
@@ -12937,7 +12998,9 @@ window.moveSave=async (ev,id)=>{ev.preventDefault();if(!canAct('stockSettle'))re
  const _me=(curUser()||{}).u||'';
  const _wit=String(f.witness||'').trim(),_ap=String(f.approver||'').trim(),_apw=String(f.appass||'');
  const _why=String(f.note||'').trim();
- if(!_why)return warn('اكتب سبب الحركة','تسوية المخزون');
+ /* 0.36.352: البيان أولًا — رفض فوري وواضح قبل أي بيانات معتمد أو كلمة سر */
+ if(!_why||_why.length<3){const _nf=ev.target.querySelector('input[name=note]');if(_nf){_nf.classList.add('badfld');try{_nf.focus()}catch(e){}}
+  return warn('البيان مطلوب — اكتب سبب الحركة الأول (٣ حروف على الأقل) وبعدها بيانات المعتمد','تسوية المخزون')}
  if(!_wit)return warn('اكتب اسم الشاهد','تسوية المخزون');
  if(!_ap)return warn('اكتب حساب المعتمد','تسوية المخزون');
  if(_ap===_me)return warn('لا يمكن اعتماد الحركة بنفس الحساب — يلزم معتمد آخر','تسوية المخزون');
@@ -14075,7 +14138,7 @@ window.payRefresh=async(pid)=>{if(!canAct('payrollRun'))return noPerm('payrollRu
   r.attOt=ap.otAmt;r.absDed=ap.absentDed;r.lateDed=ap.lateDed;r.attAbs=ap.abs;r.attLate=ap.lateMin;r.attOtMin=ap.otMin;r.noPlan=ap.noPlan});
  p.attSig=attSig(s,p.month);
  /* 0.36.5 (إصلاح): مصروف المرتبات يتحدّث مع صافي الكشف بعد أي تحديث، وإلا الحسابات تطلع فرق مستحق */
- expSet(s,'payroll',p.id,payTot(p),'مرتبات '+monName(p.month));
+ expSet(s,'payroll',p.id,payTot(p),payDesc(p,(expAuto(s,'payroll',p.id)||{}).date||TODAY()));
  AUD('edit','كشف رواتب',p.id,'تحديث من الإضافي/الجزاءات '+monName(p.month)+' — صافي '+num(payTot(p)));
  save(s);render();toast('اتحدث الكشف')};
 
@@ -16346,7 +16409,10 @@ function ledgerRaw(s){
    const _spv=(s.supPays||[]).find(x=>+x.id===+e.ref)||{};
    _L.push({acc:(String(_spv.method||'cash')==='bank')?C(ACCC.bank):cash,cr:amt});
    push(e.date,'سداد مورد'+( _adv>0?' (منها دفعة مقدمة '+num(_adv)+' ج)':''),'spay:'+e.id,_L);return}
-  if(e.src==='payroll'){push(e.date,'صرف مرتبات','ppay:'+e.id,[{acc:payAp,dr:amt},{acc:cash,cr:amt}]);return}
+  if(e.src==='payroll'){
+   /* 0.36.352: سطر الصرف يذكر شهر الكشف بدل «صرف مرتبات» المجهول */
+   const _pp=(s.payrolls||[]).find(x=>+x.id===+e.ref)||{};
+   push(e.date,_pp.month?('صرف '+payDesc(_pp,e.date)):'صرف مرتبات','ppay:'+e.id,[{acc:payAp,dr:amt},{acc:cash,cr:amt}]);return}
   if(e.src)return; /* po بيتقيد من أمر الشراء نفسه */
   const code=expCode(s,e.cat);
   /* 0.36.156: المصروف البنكي يتخصم من البنك */
@@ -16392,7 +16458,9 @@ function ledgerRaw(s){
   if(adv>0)L.push({acc:advEmp,cr:adv});
   if(empIns>0)L.push({acc:insPay,cr:empIns});
   if(compIns>0){L.push({acc:insExp,dr:compIns});L.push({acc:insPay,cr:compIns})}
-  push(p.date||TODAY(),'مرتبات '+(monName(p.month)||''),'pr:'+p.id,L)});
+  /* 0.36.352: القيد يوضّح شهر الكشف — ولو القيد مسجَّل في شهر تاني يبان ده بالنص */
+  {const _pd=String(p.date||TODAY()).slice(0,7),_pm=String(p.month||'').slice(0,7);
+   push(p.date||TODAY(),'استحقاق مرتبات '+(monName(p.month)||'')+((_pm&&_pd&&_pd!==_pm)?' — مسجَّل '+monName(_pd):''),'pr:'+p.id,L)}});
  /* ٦.ب) سداد التأمينات المستحقة: مدين ٢٢٢٠ / دائن خزينة أو بنك */
  (s.insPays||[]).forEach(ip=>{const amt=r2(+ip.amt||0);if(!(amt>0))return;
   const acc=(String(ip.method||'cash')==='bank')?C(ACCC.bank):cash;
