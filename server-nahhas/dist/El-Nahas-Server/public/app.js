@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.345';
+const APP_VER='0.36.346';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -778,7 +778,7 @@ const ROLES={
  pharmacist:{label:'صيدلي',pages:['today','chat','patients','stock','pharmacy'],acts:['chatUse','stockEdit','rxNew','rxDispense','pharmReturn']},
  lab:{label:'فني معمل',pages:['today','chat','patients','orders','lab'],acts:['chatUse','labDraw','labResult','orderAdd','labTest']},
  radiology:{label:'فني أشعة',pages:['today','chat','patients','orders','rad'],acts:['chatUse','labDraw','labResult']},
- purch:{label:'مشتريات ومخزن',pages:['today','chat','materials','stock','stkloc','reports'],acts:['chatUse','supplierEdit','poNew','poSend','poRecv','poRecvCancel','reqNew','rfqNew','rfqQuote','issueDept','countDo','stockEdit','stockSettle']},
+ purch:{label:'مشتريات ومخزن',pages:['today','chat','materials','suppliers','stock','stkloc','reports'], /* 0.36.346: الموردون كانت ممنوعة على المشتريات رغم إن صلاحية تعديل الموردين معاه */acts:['chatUse','supplierEdit','poNew','poSend','poRecv','poRecvCancel','reqNew','rfqNew','rfqQuote','issueDept','countDo','stockEdit','stockSettle']},
  cashier:{label:'محاسب / خزينة',pages:['today','chat','patients','orders','invoices','accounts','banks','shiftclose','reports','petty'],acts:['chatUse','collect','expense','closeDay','invNew','jrnlNew','cashEdit','refund','custodyEdit','discount','docPay']},
  fin:{label:'مدير مالي',pages:['today','chat','orders','materials','stock','accounts','banks','shiftclose','reports','invoices','kpi','activity'],acts:['chatUse','supplierEdit','poNew','expense','expApprove','closeDay','collect','jrnlNew','jrnlDel','jrnlEdit','cashEdit','countApprove','periodClose','refund','stockEdit','discount','docPay']},
  hr:{label:'موارد بشرية',pages:['today','chat','hr','payroll','att','attimp','attmobile','attdev','attset','attunmatched','shifts','shiftgrid','shiftswap','leaves','ot','pen','empdocs','ins','units'],acts:['chatUse','empEdit','attMark','payrollRun','leaveApprove','otApprove','penApprove','unitEdit','empDocEdit','insEdit','shiftEdit']},
@@ -10340,6 +10340,20 @@ window._scFullReportInner=async function(_roPrev2){
           'وضع الفحص: قراءة فقط — التخزين قبل = بعد: '+(_fp0===_fp1?'متطابق ✔':'مختلف ✖'),
           'أزرار ضُغطت في وضع المراجعة: '+tested.length+' · منها محاولات كتابة اترفضت: '+(window.__nhROWrites||0),
           'السجلات قبل/بعد: '+(_c0===_c1?'متطابقة ✔':'مختلفة ✖')+' ('+_c0+')'].concat(silent.slice(0,10).map(x=>'  ⚠ '+x))});
+ /* 0.36.346: بند الفحص «طبيب في إجازة = مرفوض دايمًا، ومفيش مسار استثناء» */
+ const lvBad=[];let lvN=0;
+ try{
+  const _s=store(),_t=TODAY();
+  const _lv=(_s.doctors||[]).filter(d=>!d.deleted&&!docWorks(_s,d.id,_t));
+  lvN=_lv.length;
+  _lv.forEach(d=>{try{if(docSlots(_s,d.id,_t).length)lvBad.push(docName(_s,d.id)+' — في إجازة وله مواعيد متاحة')}catch(e){}});
+  const g=L.filter(x=>/غير متاح يوم/.test(x.t));
+  if(!g.length)lvBad.push('لا يوجد سطر يمنع حجز طبيب في إجازة في الكود');
+  g.forEach(x=>{if(/isAdmin\(|canAct\(|canPage\(|_canOver/.test(x.t))lvBad.push('سطر '+x.n+' — بوابة الإجازة فيها مسار استثناء')});
+  if(L.some(x=>/docWorks\(/.test(x.t)&&/isAdmin\(/.test(x.t)))lvBad.push('سطر فيه docWorks مع isAdmin — استثناء مدير على الإجازة');
+ }catch(e){lvBad.push('الفحص نفسه وقع: '+e.message)}
+ R.secs.push({n:'٦) قاعدة الإجازة (لا استثناء)',ok:!lvBad.length,
+  lines:['أطباء في إجازة اليوم: '+lvN,'بوابة المنع في الكود: '+(L.filter(x=>/غير متاح يوم/.test(x.t)).length)+' سطر','مسارات استثناء: '+lvBad.filter(x=>/استثناء/.test(x)).length,'المخالفات: '+lvBad.length].concat(lvBad.slice(0,8).map(x=>'  ⚠ '+x))});
  R.bad=R.secs.reduce((a,s)=>a+(s.ok?0:1),0);
  R.ok=R.bad===0;
  const txt=['تقرير فحص برنامج النحاس','الإصدار: '+R.ver+'   ·   التاريخ: '+R.at,'='.repeat(52)]
@@ -11817,6 +11831,7 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
    const clash=(s.appts||[]).some(x=>+x.doctor===_doc&&String(x.date)===date&&String(x.time||'').slice(0,5)===_time&&x.status!=='cancelled');
    return warn(clash?docName(s,_doc)+' محجوز في الميعاد هذا — اختار ميعاد مرة أخرى.':'الميعاد '+_time+' خارج الوردية '+docName(s,_doc)+' — اختار من الشرائح المتاحة.',clash?'ميعاد محجوز':'خارج الوردية');
   }
+  /* قرار محمد (٢٧/١٢/٢٠٢٦): طبيب في إجازة = مرفوض دايمًا، ومفيش مسار استثناء للمدير — الحجز عنده موعد وهمي. */
   if(!docWorks(s,_doc,date))return warn(docName(s,_doc)+' غير متاح يوم '+fdate(date)+' — اختار طبيب مرة أخرى أو يوم مرة أخرى.','إجازة');
   /* 0.36.158: المسار الحر للمدير أيضًا بيمنع تكرار نفس الطبيب في نفس الوقت من غير تأكيد صريح */
   if(freeOk){const _clash=(s.appts||[]).filter(x=>+x.doctor===_doc&&String(x.date)===date&&String(x.time||'').slice(0,5)===_time&&x.status!=='cancelled');
