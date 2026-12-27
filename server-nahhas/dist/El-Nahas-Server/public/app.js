@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.357';
+const APP_VER='0.36.358';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -325,6 +325,8 @@ function _prepSave(s){
    if(!SNAP[t])SNAP[t]={};
    for(const r of (Array.isArray(s[t])?s[t]:[])){
     const j=_rowJ(r);
+    /* 0.36.358: بيانات مرجعية ثابتة (المحافظ) ما تتعلّمش كإنها متغيرة كل تحميل — كانت بتحرك بصمة البيانات */
+    if(t==='govs'){SNAP[t][r.id]=j;continue}
     if(!r.updated_at||SNAP[t][r.id]!==j)r.updated_at=now;
     SNAP[t][r.id]=j;
    }
@@ -857,11 +859,23 @@ const PRINT={
    +(ph?'<div dir=ltr>'+esc(ph)+'</div>':'')
    +(reg?'<div>'+esc(reg).replace(/([0-9][0-9\-]{2,})/g,'<span dir=ltr>$1</span>')+'</div>':'')
    +'</div></div>'},
+ /* 0.36.358: علامة مائية للطباعة A4 فقط — طبقة ثابتة (fixed) بتتكرر في كل صفحة، تحت المحتوى ومش بتلمس أي رقم */
+ wm(){
+  try{
+   const c=(store().cfg)||{};const w=c.wm||{};
+   if(w.on===0||w.on===false)return '';
+   const op=Math.min(12,Math.max(8,(+w.op||10)));
+   const logo=w.logo||c.logo||'img/nh-shield.png';
+   const nm=String(w.name||c.name||'').trim();
+   return '<div class="wm" aria-hidden="true" style="opacity:'+(op/100)+'">'
+    +'<img src="'+esc(logo)+'" alt="">'+(nm?'<span>'+esc(nm)+'</span>':'')+'</div>'
+  }catch(e){return ''}
+ },
  doc(o){
   o=o||{};
   const u=(curUser()||{});
   const when=new Date().toLocaleString('ar-EG');
-  let h='<div class="inv doc">';
+  let h='<div class="inv doc">'+PRINT.wm();
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
   /* 0.36.83: الرأس واللوجو أصبحوا في thead المتكرر — لن نا */
@@ -883,7 +897,7 @@ const PRINT={
   h+='</div>';
   return h},
  wrapDoc(h,title){try{const _head=PRINT.head();
-  return '<div class="inv doc"><table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table></div>'}catch(e){return h}},
+  return '<div class="inv doc">'+PRINT.wm()+'<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table></div>'}catch(e){return h}},
  bar(back){return '<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
   +(back?'<button class="add sm grey" onclick="go(\''+back+'\')">رجوع</button>':'')+'</div>'},
  tbl(heads,rows,opts){
@@ -3687,7 +3701,7 @@ window.poRecvSave=async(e,id)=>{e.preventDefault();
  const done=(o.items||[]).every(it=>poRemainQty(s,o,it)<=0.001);
  o.status=done?'received':'partial';
  if(done)o.dateRecv=rec.date;
- expSet(s,'po',o.id,poRecvVal(s,o),'مشتريات — أمر شراء '+o.no+(supName(s,o.supplier)?' — '+supName(s,o.supplier):''));
+ expSet(s,'po',o.id,poRecvVal(s,o),'مشتريات — أمر شراء '+o.no+(supName(s,o.supplier)?' — '+supName(s,o.supplier):''),rec.date);
  AUD('recv','مشتريات',o.id,'استلام '+(done?'كامل':'جزئي')+' أمر '+o.no+' — '+num(amount)+' ج'+(rec.invNo?' — فاتورة '+rec.invNo:''));
  save(s);render();toast(done?'استُلم الأمر بالكامل ✅':'تم تسجيل استلام جزئي — الأمر لا يزال مفتوحًا')};
 window.poRecvCancelAsk=async rid=>{const s=store(),r=(s.poRecvs||[]).find(x=>x.id===+rid);if(!r)return;
@@ -4070,7 +4084,7 @@ window.payPay=async id=>{if(!canAct('payrollRun'))return noPerm('payrollRun');
  if(!(await ask('صرف '+num(amt)+' ج مرتبات '+monName(p.month)+' من الخزنة؟','صرف المرتبات','اصرف')))return;
  if(!(await cashOutGuard(s,amt,'صرف '+payDesc(p,TODAY()),'cash')))return;
  const _dg=assertDayOpen(s,TODAY(),'صرف مرتبات');if(!_dg.ok)return;
- if(!expSet(s,'payroll',p.id,amt,payDesc(p,_dg.date),_dg.date))return warn('اليوم مقفول — لا يمكن صرف المرتبات','اليوم مقفول');
+ if(!expSet(s,'payroll',p.id,amt,payDesc(p,_dg.date),_dg.date,{moved:1}))return warn('اليوم مقفول — لا يمكن صرف المرتبات','اليوم مقفول');
  p.paid=1;p.paidAt=NOWT();p.paidBy=(curUser()||{}).name||'';
  AUD('exp','كشف رواتب',p.id,'صرف مرتبات '+monName(p.month)+' — '+num(amt)+' ج');
  save(s);render();toast('صُرفت المرتبات — '+num(amt)+' ج')};
@@ -4145,12 +4159,28 @@ const ccByName=(s,n)=>{const c=(s.costCenters||[]).find(x=>x.name===n);return c?
 function expAutoCat(s,kind){if(kind==='payroll')return {cat:expCatByName(s,'مرتبات وأجور'),cc:ccByName(s,'الإدارة')};
  if(kind==='po'||kind==='supplierPay')return {cat:expCatByName(s,'مستلزمات طبية'),cc:ccByName(s,'المشتريات والمخازن')};
  return {cat:0,cc:0}}
-function expSet(s,kind,ref,amt,text,date){
- const _g=assertDayOpen(s,date,'مصروف');if(!_g.ok)return null;date=_g.date;
+function expSet(s,kind,ref,amt,text,date,opt){
+ const _g=assertDayOpen(s,date,'مصروف');if(!_g.ok)return null;
+ const _d=String(_g.date||'').slice(0,10)||TODAY();
  const ex=expAuto(s,kind,ref);
- if(ex){ex.amt=r2(+amt||0);ex.t=text;if(date)ex.date=date;return ex}
+ if(ex){
+  /* 0.36.358: المصروف الموجود ميتنقلش بين الشهور من نفسه.
+     الترحيل مسموح في حالة واحدة بس: صرف المرتبات (بيتسجل في يوم الصرف) — وبيتكتب في الأوديت بالسجل والتاريخين والمبلغ.
+     غيره (استلام مشتريات مثلًا) التاريخ بيفضل زي ما هو، وأي محاولة ترحيل بتتسجل في الأوديت. */
+  ex.amt=r2(+amt||0);ex.t=text;
+  const _o=String(ex.date||'').slice(0,10);
+  if(_o&&_d&&_o!==_d){
+   if(opt&&opt.moved){
+    ex.date=_d;
+    AUD('edit','مصروف تلقائي',ex.id,'مصروف '+(kind||'')+' انتقل من '+fdate(_o)+' إلى '+fdate(_d)+' — تاريخ الصرف — المبلغ '+num(Math.abs(+amt||0))+' ج — السجل «'+String(text||'').slice(0,40)+'»');
+   } else if(_o.slice(0,7)!==_d.slice(0,7)){
+    AUD('edit','مصروف تلقائي',ex.id,'محاولة ترحيل مصروف من '+fdate(_o)+' إلى '+fdate(_d)+' رُفضت — المصروف ثابت في شهره — المصدر: '+(kind||'—'));
+   }
+  }
+  return ex;
+ }
  const ac=expAutoCat(s,kind);
- const e={id:nid(s,'expenses'),date:date||TODAY(),at:NOWT(),t:text,amt:r2(+amt||0),src:kind,ref:+ref,
+ const e={id:nid(s,'expenses'),date:_d,at:NOWT(),t:text,amt:r2(+amt||0),src:kind,ref:+ref,
   cat:ac.cat,cc:ac.cc,by:(curUser()||{}).name||(curUser()||{}).u||''};
  s.expenses.push(e);return e}
 
@@ -10412,10 +10442,11 @@ window.scLeakScan=async function(opts){
    وبيخزّن لقطة كاملة (شهر → إجمالي، ومستند → مبلغ) عشان التشغيلة اللي بعدها تقدر تسمّي السبب. */
 window.scMonthSnap=function(){
  const s=store();const m={},docs={};
+ /* 0.36.358: اللقطة بتحفظ الشهر مع المبلغ — عشان سجل ينتقل من شهر لشهر يبان بالاسم حتى لو مبلغه ما اتغيرش */
  (s.invoices||[]).forEach(v=>{if(v.canceled||v.deleted)return;const k=String(v.date||'').slice(0,7);const a=invTotal(v);
-  m[k]=r2((m[k]||0)+a);docs['inv'+v.id]=r2(a)});
+  m[k]=r2((m[k]||0)+a);docs['inv'+v.id]={a:r2(a),m:k}});
  (s.expenses||[]).forEach(e=>{if(e.deleted)return;const k=String(e.date||'').slice(0,7);const a=r2(+e.amt||0);
-  m[k]=r2((m[k]||0)-a);docs['exp'+e.id]=r2(-a)});
+  m[k]=r2((m[k]||0)-a);docs['exp'+e.id]={a:r2(-a),m:k}});
  return {m:m,docs:docs};
 };
 window.scMonthStable=function(){
@@ -10425,41 +10456,64 @@ window.scMonthStable=function(){
  try{prev=localStorage.getItem('nh.month.sig')}catch(e){}
  try{prevDocs=JSON.parse(localStorage.getItem('nh.month.docs')||'null')}catch(e){}
  try{prevAt=localStorage.getItem('nh.month.at')||''}catch(e){}
- const bad=[],okLines=[];
+ const bad=[],okLines=[],mDiff=[],expM={};
+ const _addM=(k,v)=>{if(!k)return;expM[k]=r2((expM[k]||0)+v)};
  if(prev&&prev!==sig){
   /* ١) أي شهر اختلف — من كام لكام */
   let arr=[];try{arr=JSON.parse(prev||'[]')}catch(e){}
   const pk={};arr.forEach(x=>{const t=String(x),i=t.lastIndexOf(':');if(i>0)pk[t.slice(0,i)]=+t.slice(i+1)/100});
   const keys=[...new Set(Object.keys(pk).concat(Object.keys(cur.m)))].sort();
   keys.forEach(k=>{const a=r2(pk[k]||0),b=r2(cur.m[k]||0);if(Math.round(a*100)!==Math.round(b*100))
-   bad.push('شهر '+k+': كان '+num(a)+' ج · أصبح '+num(b)+' ج · الفرق '+num(r2(b-a))+' ج')});
+   mDiff.push({k:k,a:a,b:b})});
   /* ٢) أي مستند اختلف — بالاسم والرقم */
   if(prevDocs){
    const s2=store();
    /* 0.36.355: نفصل «تغيّر مبرر» (حركة اتسجلت بعد اللقطة وفيها أثر في الأوديت) عن «غير مبرر» (رقم اتغير من غير مستند) */
    const _aud=(s2.audit||[]);
    /* بند الأوديت اللي يفسر التغيير — بالاسم والوقت، عشان نعرف مين عمل الحركة مش بس إنها اتغيرت */
-   const _why=(id)=>{
-    const k=String(id);
+   const _why=(id,amt)=>{
+    const _nm=v=>String(v==null?'':v).replace(/[,\u066C\s]/g,'');
+    const k=String(id), amtTxt=amt!=null?_nm(Math.round(Math.abs(+amt||0))):'';
     const hit=_aud.slice().reverse().find(a=>{
-     const blob=String(a.ref||'')+' '+String(a.entity||'')+' '+String(a.detail||'')+' '+String(a.section||'');
+     const blob=_nm(String(a.ref||'')+' '+String(a.entity||'')+' '+String(a.detail||'')+' '+String(a.section||''));
      const t=String(a.at||a.d||'');if(prevAt&&t&&t<prevAt)return false;
-     return blob.indexOf(k)>=0});
-    return hit?(' — أوديت: '+String(hit.action||'')+' · '+String(hit.by||hit.u||'')+' · '+String(hit.at||hit.d||'')):'';
+     if(blob.indexOf(k)>=0)return true;
+     /* 0.36.358: لو المعرّف مش مكتوب في الأوديت، بندوّر على المبلغ نفسه (ده اللي بيمسك تعديلات التاريخ) */
+     return !!(amtTxt&&amtTxt.length>2&&blob.indexOf(amtTxt)>=0);
+    });
+    return hit?(' — أوديت: '+String(hit.action||'')+' · '+String(hit.by||hit.u||'')+' · '+String(hit.at||hit.d||'')):' — لا يوجد أثر في سجل الأوديت';
    };
    const _justified=(id)=>!!_why(id);
+   const _pv=x=>(x&&typeof x==='object')?{a:r2(+x.a||0),m:String(x.m||'')}:{a:r2(+x||0),m:''};
    [...new Set(Object.keys(prevDocs).concat(Object.keys(cur.docs)))].forEach(d=>{
-    const a=r2(prevDocs[d]||0),b=r2(cur.docs[d]||0);
-    if(Math.round(a*100)===Math.round(b*100))return;
+    const _A=_pv(prevDocs[d]),_B=_pv(cur.docs[d]);
+    const a=_A.a,b=_B.a;
+    /* 0.36.358: تغيّر الشهر نفسه بند مستقل — السجل اللي اتنقل من شهر لشهر مبلغه ما بيتغيرش */
+    const _mv=!!(_A.m&&_B.m&&_A.m!==_B.m);
+    if(Math.round(a*100)===Math.round(b*100)&&!_mv)return;
     const isInv=d.indexOf('inv')===0,id=+d.slice(3);
     const o=isInv?(s2.invoices||[]).find(x=>+x.id===id):(s2.expenses||[]).find(x=>+x.id===id);
     const nm=isInv?('فاتورة '+(o?('#'+o.no):'#'+id)):('مصروف #'+id+(o?(' — '+String(o.t||'').slice(0,30)):''));
-    const line=nm+': كان '+num(a)+' ج · أصبح '+num(b)+' ج'+(o?' · بتاريخ '+fdate(o.date):'');
+    const line=nm+': كان '+num(a)+' ج · أصبح '+num(b)+' ج'+(_mv?(' · الشهر اتغيّر من '+monName(_A.m)+' إلى '+monName(_B.m)):'')+(o?(' · بتاريخ '+fdate(o.date)):' · (السجل غير موجود الآن)');
     const isNew=!(d in prevDocs);
-    if(isNew||_justified(id))okLines.push(line+(isNew?' (سجل جديد بعد اللقطة)':(' (له أثر في سجل الأوديت)'+_why(id))));
-    else if(bad.length<=14)bad.push(line);
+    const _j=_why(id,b);
+    const _audited=_j.indexOf('لا يوجد أثر')<0;
+    if(isNew||_audited){
+     okLines.push(line+(isNew?' (سجل جديد بعد اللقطة)':(' (مبرر'+_j+')')));
+     /* 0.36.358: نفس الحركة المبررة بتفسّر فرق الشهر كمان — عشان ما يبقاش فيه «مخالفة» بلا سبب مسمّى */
+     if(isNew)_addM(_B.m,b);
+     else if(_mv){_addM(_A.m,r2(-a));_addM(_B.m,b)}
+     else _addM(_B.m,r2(b-a));
+    }
+    else if(bad.length<=14)bad.push(line+_j);
    });
   }
+  /* ٣) فروق الشهور: لو كل الفرق جاي من سجلات مبررة، السطر بيتقال مبرر مش مخالفة */
+  mDiff.forEach(x=>{
+   const diff=r2(x.b-x.a),e=r2(expM[x.k]||0);
+   if(Math.abs(r2(diff-e))<0.02)okLines.push('شهر '+monName(x.k)+': كان '+num(x.a)+' ج · أصبح '+num(x.b)+' ج · الفرق '+num(diff)+' ج (مبرر — كله من السجلات المذكورة)');
+   else bad.push('شهر '+monName(x.k)+': كان '+num(x.a)+' ج · أصبح '+num(x.b)+' ج · الفرق '+num(diff)+' ج'+(Math.abs(e)>0.02?(' — المبرر من السجلات '+num(e)+' ج · غير مبرر '+num(r2(diff-e))+' ج'):' — لا يوجد سجل يفسّره'));
+  });
   if(!bad.length&&!okLines.length)bad.push('إجمالي الشهور تغيّر دون تغيّر أي سجل — التغيير في حساب الإجمالي نفسه');
  }
  /* الفحص ناجح لو مفيش تغيّر غير مبرر — التغيّر المبرر بيتقال في اسم البند مش كإخفاق */
@@ -10467,7 +10521,45 @@ window.scMonthStable=function(){
  /* بنخزّن اللقطة في كل تشغيلة (مش بس لما تنجح) عشان الفحص ما يفضلش فاشل للأبد بعد تغيير حقيقي */
  try{localStorage.setItem('nh.month.sig',sig);localStorage.setItem('nh.month.docs',JSON.stringify(cur.docs));
    localStorage.setItem('nh.month.at',NOWT())}catch(e){}
+ try{localStorage.setItem('nh.month.diff',JSON.stringify({at:NOWT(),bad:bad.slice(0,20),justified:okLines.slice(0,20)}))}catch(e){}
  return {ok,count:Object.keys(cur.m).length,bad:bad.slice(0,16),justified:okLines.slice(0,8)};
+};
+/* 0.36.358: مصروف في شهر مختلف عن شهر مستنده — القرار للمستخدم، بس السجل نفسه لازم يتسمى.
+   ده اللي بيمسك مصروف اتسجل في شهر واتصرف/اتستلم في شهر تاني (مرتبات كشف أو أمر شراء). */
+function expDocOf(s,e){
+ if(!e||!e.src)return null;
+ if(e.src==='payroll'){
+  const p=(s.payrolls||[]).find(x=>+x.id===+e.ref);if(!p||!p.month)return null;
+  const m=String(p.month).slice(0,7);
+  return {kind:'مرتبات',month:m,date:payPeriodEnd(m),sheet:m,paidAt:String(p.paidAt||''),amt:r2(payTot(p))};
+ }
+ if(e.src==='po'){
+  const recs=(s.poRecvs||[]).filter(r=>+r.po===+e.ref&&!r.deleted);
+  if(!recs.length)return null;
+  const ds=recs.map(r=>String(r.date||'').slice(0,10)).filter(Boolean).sort();
+  const m=ds.length?ds[0].slice(0,7):'';
+  return {kind:'مشتريات',month:m,date:ds[0]||'',sheet:m,paidAt:'',amt:r2(+e.amt||0)};
+ }
+ return null;
+}
+window.scExpDocMonth=function(){
+ const s=store(),rows=[];
+ (s.expenses||[]).forEach(e=>{
+  if(e.deleted||!e.src)return;
+  const d=expDocOf(s,e);if(!d||!d.month)return;
+  const em=String(e.date||'').slice(0,7);
+  if(em&&em!==d.month)rows.push({id:e.id,t:String(e.t||'').slice(0,40),date:String(e.date||''),em:em,dm:d.month,kind:d.kind,target:d.date,
+   amt:Math.abs(+e.amt||0),paidAt:d.paidAt});
+ });
+ return {count:(s.expenses||[]).filter(e=>!e.deleted&&e.src).length,rows:rows};
+};
+window.expDateBack=async id=>{
+ const s=store();const e=(s.expenses||[]).find(x=>+x.id===+id);if(!e)return;
+ const d=expDocOf(s,e);if(!d||!d.target)return warn('لا يوجد مستند مرتبط بهذا المصروف','غير موجود');
+ if(!(await ask('تاريخ المصروف #'+e.id+' «'+String(e.t||'').slice(0,40)+'» سيعود من '+fdate(e.date)+' إلى '+fdate(d.target)+' (شهر المستند). الحركة تُسجَّل في سجل التدقيق باسمك. هل تريد المتابعة؟','إعادة تاريخ المصروف','أعِد التاريخ')))return;
+ const old=String(e.date||'');e.date=d.target;
+ AUD('edit','مصروف',e.id,'تاريخ المصروف أُعيد من '+fdate(old)+' إلى '+fdate(d.target)+' — شهر المستند '+d.kind+' — المبلغ '+num(Math.abs(+e.amt||0))+' ج');
+ save(s);render();toast('أُعيد تاريخ المصروف إلى شهر المستند');
 };
 window.scRoleRules=function(){
  const bad=[];const R=ROLES||{};
@@ -10826,6 +10918,15 @@ function VSelfCheck(){
    +'<td><small>'+esc(badRows.slice(0,5).map(r=>(r.screen?'#'+r.screen+' — ':'')+(r.bad[0]||'')).join(' · ')||'—')+'</small></td></tr>';
  });
  h+='</table>';
+ /* 0.36.358: مصروفات في شهر غير شهر مستندها — السجل بالاسم والرقم، والقرار للمستخدم */
+ try{const _dm=window.scExpDocMonth();
+  if(_dm.rows&&_dm.rows.length){
+   h+='<h3>مصروفات في شهر مختلف عن شهر مستندها ('+_dm.rows.length+')</h3>'
+    +'<p class=hint>المصروف مسجل في شهر، ومستنده (كشف مرتبات أو استلام أمر شراء) في شهر آخر. هذه ليست مخالفة مؤكدة — القرار للمستخدم: يبقى كما هو، أو يعود لشهر المستند بالزر، وتُسجَّل الحركة في سجل التدقيق باسم من نفّذها.</p>'
+    +'<table class=ptbl><tr><th>المصروف</th><th>البيان</th><th>تاريخ المصروف</th><th>شهر المستند</th><th>المبلغ</th><th>إجراء</th></tr>'
+    +_dm.rows.slice(0,40).map(r=>'<tr><td>#'+r.id+'</td><td><small>'+esc(r.t)+'</small></td><td>'+fdate(r.date)+'</td><td>'+monName(r.dm)+' ('+esc(r.kind)+')</td><td>'+num(r.amt)+' ج</td><td><button class="add sm grey" onclick="expDateBack('+r.id+')">↩ أعِد التاريخ لشهر المستند</button></td></tr>').join('')
+    +'</table>';
+  }}catch(e){}
  const fails=st.rows.filter(r=>!r.ok);
  if(fails.length){
   h+='<h3>المخالفات بالتفصيل</h3><table class=ptbl><tr><th>الشاشة</th><th>الفحص</th><th>التفاصيل</th></tr>'
@@ -12397,8 +12498,12 @@ function VInvoices(){const s=store();
  return h}
 function monthOpts(s,cur){const set=new Set();
  /* 0.36.263: الشهور من كل البيانات (فواتير · دفعات · مصروفات · مواعيد · إقفالات) — كانت من الفواتير فقط */
- ['invoices','pays','expenses','appts','closings','refunds','compPays','prepays','moves'].forEach(k=>{
+ ['invoices','pays','expenses','appts','closings','refunds','compPays','prepays','moves','insPays','supPays','advances','leaves'].forEach(k=>{
   (s[k]||[]).forEach(x=>{const m=mkey(x.date);if(m)set.add(m)})});
+ /* 0.36.358: الشهور اللي ليها كشوف مرتبات أو قيود محفوظة لازم تبقى في القائمة —
+    كان شهر مايو (كشف معتمد بلا فواتير) مش موجود، فسطر الفرق بتاعه مش قابل للاختيار */
+ (s.payrolls||[]).forEach(p=>{const m=mkey(p.month)||mkey(String(p.month||'')+'-01');if(m)set.add(m)});
+ (s.jrnl||[]).forEach(j=>{const m=mkey(j.date);if(m)set.add(m)});
  set.add(TODAY().slice(0,7));
  if(cur)set.add(String(cur)); /* 0.36.353: الشهر المختار لازم يظهر في القائمة حتى لو مفيش عليه بيانات */
  return [...set].sort().reverse().map(m=>'<option value="'+m+'" '+(m===cur?'selected':'')+'>'+mname(m)+'</option>').join('')+'<option value="" '+(cur===''?'selected':'')+'>كل الشهور</option>'}
@@ -15811,6 +15916,20 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<input type=file id=logoFile accept="image/png,image/jpeg" onchange="logoPick(event)" style="position:absolute;width:1px;height:1px;opacity:0">'
  +'<button class="add sm grey" type=button onclick="logoClear()">مسح الشعار</button></div>'
  +'<div class=hint style="flex:1 1 200px">PNG أو JPG أقل من ٣٠٠ كيلو — يظهر في الطباعة وفي رأس البرنامج.</div></div></div>'
+ /* 0.36.358: العلامة المائية — تشغيل/إيقاف · لوجو · الاسم الظاهر · درجة الشفافية (٨–١٢٪) */
+ +(()=>{const w=(c.wm||{});const on=(w.on==null?1:+w.on)!==0;const op=Math.min(12,Math.max(8,(+w.op||10)));
+   return '<div class=cfgcard><div class=cfghead><span class=cfgico>💧</span><span class=cfgt>العلامة المائية في الطباعة (A4)</span></div>'
+   +'<div class=cfggrid>'
+   +'<label class="cfgfield"><span>التشغيل</span><select name=wmOn><option value=1 '+(on?'selected':'')+'>مشتغلة</option><option value=0 '+(!on?'selected':'')+'>موقوفة</option></select></label>'
+   +'<label class="cfgfield"><span>الاسم الظاهر</span><input name=wmName value="'+esc(w.name||c.name||'')+'" placeholder="اسم المستشفى"></label>'
+   +'<label class="cfgfield"><span>درجة الشفافية % (٨–١٢)</span><input name=wmOp type=number min=8 max=12 step=0.5 value="'+op+'"></label>'
+   +'</div>'
+   +'<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px">'
+   +'<img id=wmPrev src="'+esc(w.logo||c.logo||'img/icon-192.png')+'" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid var(--line)">'
+   +'<label class="filebtn" for=wmFile>📁 لوجو العلامة</label>'
+   +'<input type=file id=wmFile accept="image/png,image/jpeg" onchange="wmLogoPick(event)" style="position:absolute;width:1px;height:1px;opacity:0">'
+   +'<button class="add sm grey" type=button onclick="wmLogoClear()">مسح لوجو العلامة</button>'
+   +'<span class=hint style="flex:1 1 180px">تظهر في منتصف صفحة A4 فقط (فاتورة · سند تحصيل · كشف حساب · تقارير) وفي كل صفحة. الطابعة الحرارية 80مم بدونها.</span></div></div>'})()
  +'<div class=cfgcard><div class=cfghead><span class=cfgico>🧾</span><span class=cfgt>الفاتورة وأرقام المستندات</span></div><div class=cfggrid>'
  +'<label class="cfgfield full"><span>جملة آخر الفاتورة</span><input name=footer value="'+esc(c.footer||'')+'" placeholder="شكرًا لتعاملكم معنا"></label>'
  +'<label class="cfgfield ro"><span>رقم الفاتورة التالي</span><input value="'+(+c.invno||1)+'" readonly dir=ltr></label>'
@@ -15958,6 +16077,21 @@ window.cfgSaveNow=function(f){
  if(g('invno')!==undefined)s.cfg.invno=Math.max(1,+g('invno')||1);
  if(g('fileno')!==undefined)s.cfg.fileno=Math.max(1,+g('fileno')||1);
  if(window.__logoDraft!=null){s.cfg.logo=window.__logoDraft||'';window.__logoDraft=null}
+ /* 0.36.358: إعدادات العلامة المائية */
+ try{
+  const _wmForm=(f&&f.querySelector)?f:document.querySelector('form.cfgform');
+  if(_wmForm){
+   const _g=_n=>{const el=_wmForm.querySelector('[name='+_n+']');return el?el.value:null};
+   const _on=_g('wmOn'),_nm=_g('wmName'),_op=_g('wmOp');
+   if(_on!==null){
+    s.cfg.wm=s.cfg.wm||{};
+    s.cfg.wm.on=(+_on===1)?1:0;
+    if(_nm!==null)s.cfg.wm.name=String(_nm||'').trim();
+    if(_op!==null)s.cfg.wm.op=Math.min(12,Math.max(8,+_op||10));
+   }
+   if(window.__wmLogoDraft!=null){s.cfg.wm=s.cfg.wm||{};s.cfg.wm.logo=window.__wmLogoDraft||'';window.__wmLogoDraft=null}
+  }
+ }catch(e){}
  save(s);try{applyBrand()}catch(e){}
  const b=document.getElementById('cfgSaved');
  if(b){b.textContent='✓ حُفظ';b.style.color='#1f8a70';
@@ -15994,6 +16128,13 @@ window.logoPick=ev=>{const f=(ev.target.files||[])[0];if(!f)return;
   const pv=document.getElementById('logoPrev');if(pv)pv.src=window.__logoDraft;
   toast('اللوجو اتجهّز — اضغط «حفظ البيانات»')};r.readAsDataURL(f)};
 window.logoClear=()=>{window.__logoDraft='';const pv=document.getElementById('logoPrev');if(pv)pv.src='img/icon-192.png';toast('سيُزال الشعار بعد الحفظ')};
+/* 0.36.358: لوجو العلامة المائية — مستقل عن شعار المستشفى */
+window.wmLogoPick=ev=>{const f=(ev.target.files||[])[0];if(!f)return;
+ if(f.size>300*1024)return warn('لوجو العلامة لازم يكون أقل من ٣٠٠ كيلوبايت.','اللوجو كبير');
+ const r=new FileReader();r.onload=()=>{window.__wmLogoDraft=String(r.result||'');
+  const pv=document.getElementById('wmPrev');if(pv)pv.src=window.__wmLogoDraft;
+  toast('لوجو العلامة جاهز — اضغط «حفظ الإعدادات»')};r.readAsDataURL(f)};
+window.wmLogoClear=()=>{window.__wmLogoDraft='';const pv=document.getElementById('wmPrev');if(pv)pv.src='img/icon-192.png';toast('سيُزال لوجو العلامة بعد الحفظ')};
 /* 0.36.120: العيادة بتتربط بقسم — التقارير تجمع الاتنين */
 /* 0.36.217: تبويبات الخدمات والأسعار بالأقسام — كل قسم بأسعاره في تاب لوحده */
 let svDeptTab=0;
@@ -17110,8 +17251,9 @@ function VAcc(){const s=store(),m=repMonth,r=accRange(m);
     +'<p class=hint style="margin:6px 0 0">استحقاق الشهر: <b>'+num(_ps.accrue)+' ج</b>'
     +' · المسجَّل في الشهر: <b>'+num(_ps.posted)+' ج</b>'
     +(_ps.diff?(' · الفرق: <b>'+num(_ps.diff)+' ج</b>'+(Math.abs(_ps.diff)>0.01?' (الاستحقاق غير مسجل في هذا الشهر — إما سُجل بتسوية في شهر آخر، أو لم يُقيد بعد)':'')):'')
-    +(_ps.paid?' · المصروف نقدًا في الشهر: '+num(_ps.paid)+' ج':'')+'</p>'
-    +(()=>{try{const _t=payAccrualTotals(s,L);
+    +(_ps.paid?' · المصروف نقدًا في الشهر: '+num(_ps.paid)+' ج':'')
+    +((!(_ps.accrue||_ps.posted)&&_ps.tot&&_ps.tot.count)?' · لا يوجد استحقاق مرتبات مسجل في هذا الشهر — الاستحقاق في شهور أخرى (انظر الإجمالي)':'')+'</p>'
+    +(()=>{try{const _t=payAccrualTotals(s,L);_ps.tot=_t;
       if(!_t.count)return '<p class=hint style="margin:2px 0 0">لا يوجد أي قيد استحقاق مرتبات في الدفتر.</p>';
       return '<p class=hint style="margin:2px 0 0">إجمالي استحقاق المرتبات في الدفتر: <b>'+num(_t.total)+' ج</b> · عدد القيود '+_t.count
        +(_t.last?(' · آخر قيد: '+esc(_t.last.desc)+' بتاريخ '+fdate(_t.last.date)):'')

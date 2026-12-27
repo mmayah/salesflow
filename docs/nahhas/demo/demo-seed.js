@@ -137,8 +137,25 @@
     }
   } catch (e) {}
   if (refDate && D.state) _freshPats(D.state);
-  window.__nhDemoLoad = function () {
+  window.__nhDemoLoad = function (force) {
     try {
+      /* حماية: لو فيه بيانات مستخدم موجودة، ممنوع الاستبدال من غير تأكيد + نسخة قبلها */
+      var _cur0 = null; try { _cur0 = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { _cur0 = null; }
+      var _has = !!(_cur0 && Array.isArray(_cur0.patients) && _cur0.patients.length);
+      if (_has && !force) {
+        if (window.Swal && window.Swal.fire) {
+          window.Swal.fire({ icon: 'warning', title: 'استبدال البيانات بالديمو؟',
+            html: '<div dir=rtl>البيانات الموجودة هتتستبدل بالكامل ببيانات تجريبية.<br><b>هيتم أخذ نسخة احتياطية في المتصفح قبل الاستبدال.</b></div>',
+            showCancelButton: true, confirmButtonText: 'استبدل بعد النسخة', cancelButtonText: 'إلغاء'
+          }).then(function (r) { if (r && r.isConfirmed) window.__nhDemoLoad(true); });
+        } else if (window.confirm('استبدال البيانات بالديمو؟ هيتم أخذ نسخة احتياطية أولًا.')) {
+          window.__nhDemoLoad(true);
+        }
+        return false;
+      }
+      if (_has) {
+        try { localStorage.setItem('nh.demo.bak', JSON.stringify({ at: Date.now(), key: K, data: _cur0 })); } catch (e) {}
+      }
       /* 0.36.344: نسخة مزحوزة مرة واحدة — البيانات المحفوظة بعد كده ما تتزحزش تاني */
       var _st0 = (refDate ? _shield(_freshPats(D.state)) : D.state);
       try { if (_deltaDays) { _st0 = JSON.parse(JSON.stringify(_st0)); _shiftDates(_st0); } } catch (e) {}
@@ -157,8 +174,10 @@
   };
   /* 0.36.289: البيانات القديمة ما تتستبدلش لوحدها — الشريط يفضل يقول «البيانات قديمة» وزر التجديد
      موجود، لغاية ما الزائر يضغطه. قبل كده كان الشريط يقولها مرة واحدة ويختفي بعد أول إعادة تحميل. */
+  /* 0.36.358: تحميل الديمو ما يستبدلش بيانات موجودة أبدًا. تلقائي بس لما المتصفح فاضي تمامًا
+     (أول زيارة)، وأي تحميل فوق بيانات موجودة لازم تأكيد صريح + نسخة احتياطية قبلها. */
   if (!hasData) window.__nhDemoLoad();
-  else if (autoUpd) { try { if (window.__nhDemoLoad()) { storedVer = DV; window.__nhDemoAuto = 1; } } catch (e) {} }
+  else if (autoUpd) { window.__nhDemoStaleAsk = 1; }
   window.__nhDemoStale = staleDemo && !window.__nhDemoAuto;
   /* 0.36.199: الدخول التلقائي في الديمو بدور محدود (استقبال) مش مدير — وصاحب المستشفى يقدر يدخل كمدير بلينك */
   try {
@@ -218,7 +237,7 @@
       brf.onclick = function () {
         brf.disabled = true; brf.textContent = 'جارٍ التجديد…';
         try { localStorage.removeItem('nh.demo.off'); } catch (e) {}
-        var ok2 = window.__nhDemoLoad();
+        var ok2 = window.__nhDemoLoad(true);
         if (ok2) location.reload(); else { brf.disabled = false; brf.textContent = 'تعذر التجديد — امسح بيانات المتصفح'; }
       };
       b.appendChild(brf);
@@ -234,7 +253,7 @@
       bl.disabled = true; bl.style.opacity = '0.7'; bl.textContent = 'جارٍ تحميل البيانات التجريبية…';
       setTimeout(function () {
         try {
-          var ok = window.__nhDemoLoad();
+          var ok = window.__nhDemoLoad(true);
           if (ok) { bl.textContent = 'تم التحميل — جارٍ فتح البرنامج…'; setTimeout(function () { location.reload(); }, 300); }
           else {
             bl.disabled = false; bl.style.opacity = ''; bl.textContent = 'حمّل البيانات التجريبية';
@@ -268,7 +287,7 @@
         localStorage.removeItem('nh.demo'); localStorage.removeItem(OFF);
       } catch (e) {}
       /* مفيش OFF: الحزمة ترجع حالًا */
-      try { if (window.__nhDemoLoad) window.__nhDemoLoad(); } catch (e) {}
+      try { if (window.__nhDemoLoad) window.__nhDemoLoad(true); } catch (e) {}
       location.replace(location.pathname);
       return true;
     };
