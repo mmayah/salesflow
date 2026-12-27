@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.333';
+const APP_VER='0.36.334';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -1051,13 +1051,17 @@ function curDocId(){
   return 0;
  }catch(e){return 0}
 }
+/* 0.36.334: طبيب بلا سجل طبيب مربوط — الفلترة ترجّع صفر، فالهيدر لازم يقول صفر مش عدد كل المرضى */
+function _docUnlinked(){try{const u=curUser();return !!(u&&u.role==='doctor'&&!curDocId())}catch(e){return false}}
 /* هل المريض هذا من مرضى الطبيب الحالي؟ (له موعد أو تنويم أو عملية معه) */
 function patOfDoc(s,pid){
  const doc=curDocId();if(!doc)return true;
  const nm=String(((s.doctors||[]).find(d=>+d.id===doc)||{}).name||'');
- return (s.appts||[]).some(a=>+a.patient===+pid&&+a.doctor===doc)
-  ||(s.admissions||[]).some(a=>+a.patient===+pid&&String(a.doctor||'').trim()===nm)
-  ||(s.surgeries||[]).some(a=>+a.patient===+pid&&String(a.surgeon||'').trim()===nm);
+ /* 0.36.334: المقارنة رقم أو اسم — كانت نص بس في التنويم/العمليات فتفلتر المرضى غلط */
+ const _same=v=>{const t=String(v==null?'':v).trim();if(!t)return false;if(t===nm)return true;const q=+t;return !isNaN(q)&&q===+doc};
+ return (s.appts||[]).some(a=>+a.patient===+pid&&_same(a.doctor))
+  ||(s.admissions||[]).some(a=>+a.patient===+pid&&_same(a.doctor))
+  ||(s.surgeries||[]).some(a=>+a.patient===+pid&&(_same(a.surgeon)||_same(a.surgeonId)));
 }
 function patsVisible(s){const list=(s.patients||[]).filter(p=>!p.deleted);
  /* 0.36.233: حساب طبيب غير مربوط بسجل طبيب = صفر مرضى (مش كل المرضى) */
@@ -1119,6 +1123,22 @@ function routeAllowed(r){
  return false;
 }
 function canAct(a){const u=curUser();if(!u)return false;if(u.role==='admin'||u.role==='dev')return true;return u.perm.acts.includes(a)}
+/* 0.36.334: نسخ بمعامل مستخدم — الفحص الذاتي يقيس الصلاحيات من الجدول من غير ما يفتح شاشات بحساب اللي شغّله */
+function canActFor(u,a){try{if(!u)return false;if(u.role==='admin'||u.role==='dev')return true;return ((u.perm&&u.perm.acts)||[]).includes(a)}catch(e){return false}}
+function canPageFor(u,p){try{if(!u)return false;if(p==='devset')return u.role==='dev'||!!u.dev;
+ if(u.role==='admin'||u.role==='dev')return true;return ((u.perm&&u.perm.pages)||[]).includes(p)}catch(e){return false}}
+function seesMoneyFor(u){try{if(!u)return false;if(u.role==='admin'||u.role==='dev')return true;
+ return ['collect','invNew','expense','claimPay','cashEdit','payrollRun'].some(a=>canActFor(u,a))}catch(e){return false}}
+function routeAllowedFor(u,r){
+ const x=String(r||'');
+ if(/^(patacc|chg-new|prepay|inv-new|collect|pay-)/.test(x)&&!seesMoneyFor(u))return false;
+ if(/^writeoff/.test(x)&&!canActFor(u,'stockDestroy'))return false;
+ if(/^(count-new|count-|stocktake)/.test(x)&&!canActFor(u,'countDo'))return false;
+ if(/^custody/.test(x)&&!canActFor(u,'custodyEdit'))return false;
+ if(/^(item-|move-)/.test(x)&&!canActFor(u,'stockEdit')&&!canActFor(u,'stockSettle'))return false;
+ if(x==='selfcheck'&&String(u&&u.role)!=='dev')return false;
+ try{return canPageFor(u,pageOf(x))}catch(e){return false}
+}
 /* 0.36.124: رسالة منع مفهومة — بتقول مَن يقدر يعمل الإجراء بدل «ليست لديك صلاحية» */
 const ACT_WHO={patientEdit:'تسجيل وتعديل بيانات المرضى',chargeAdd:'تحميل خدمة على حساب المريض',medEdit:'الملف الطبي',incEdit:'سجل الحوادث',invNew:'إنشاء فاتورة',discount:'عمل خصم',delInv:'حذف فاتورة',collect:'تحصيل مبلغ',stockEdit:'تعديل المخزون',expense:'تسجيل مصروف',closeDay:'إقفال اليوم',admit:'التنويم والإخلاء',erIntake:'استقبال طوارئ',orBook:'حجز عمليات',orderAdd:'طلبات المعمل والأشعة',supplierEdit:'الموردون',poNew:'أوامر الشراء',poApprove:'اعتماد أمر شراء',poSend:'إرسال أمر للمورد',poRecv:'استلام المشتريات',poRecvCancel:'إلغاء استلام',poCancelOrder:'إلغاء أمر شراء',reqNew:'طلب شراء داخلي',reqApprove:'اعتماد طلب شراء',rfqNew:'طلب عرض سعر',rfqQuote:'تسجيل عرض مورد',rfqPick:'اختيار عرض',issueDept:'صرف المخزون للأقسام',empEdit:'ملفات الموظفين',attMark:'تسجيل الحضور',payrollRun:'كشف الرواتب',payerEdit:'الشركات والتأمين',jrnlNew:'التسويات اليدوية',jrnlDel:'حذف تسوية يدوية',labDraw:'سحب العينات',labResult:'إدخال النتائج',labVerify:'اعتماد النتائج',labTest:'كتالوج الفحوصات',claimNew:'المطالبات',claimSubmit:'تقديم مطالبة',claimApprove:'اعتماد مطالبة',claimPay:'تحصيل مطالبة',vitalAdd:'العلامات الحيوية',medGive:'إعطاء الدواء',noteAdd:'ملاحظات التمريض',handover:'تسليم الوردية',orManage:'إدارة العمليات',rxNew:'الوصفات الطبية',rxDispense:'صرف الوصفات الطبية',pharmReturn:'مرتجع الصيدلية',leaveApprove:'اعتماد الإجازات',otApprove:'اعتماد الإضافي',penApprove:'اعتماد الجزاءات',unitEdit:'الهيكل التنظيمي',empDocEdit:'مستندات الموظفين',insEdit:'التأمينات',countDo:'جرد المخزون',countApprove:'اعتماد فروق الجرد',custodyEdit:'العهد',chatUse:'الشات',instrSend:'إرسال التعليمات',chatAdmin:'إدارة الشات',deptEdit:'سجلات الأقسام',cashEdit:'الخزينة والبنوك',roomRate:'أسعار الغرف',updateSys:'تحديث البرنامج',refund:'الرد النقدي',docPay:'صرف مستحقات الأطباء'};
 /* 0.36.239: رابط غير معروف — شاشة واضحة بزرار رجوع بدل الرجوع الصامت للرئيسية */
@@ -1126,7 +1146,7 @@ const ACT_WHO={patientEdit:'تسجيل وتعديل بيانات المرضى',c
 function routeKnown(r){
  const x=String(r||'');
  if(!x)return false;
- if(x==='selfcheck')return true; /* 0.36.291: لوحة الفحص الذاتي */
+ if(x==='selfcheck')return String(((curUser()||{}).role))==='dev'; /* 0.36.291: لوحة الفحص الذاتي */
  if(typeof TABS!=='undefined'&&TABS[x])return true;
  if(typeof REGS!=='undefined'&&REGS[x])return true;
  if(pageOf(x)!=='settings')return true;
@@ -1214,7 +1234,7 @@ const impBar=()=>{const pr=impPrevRole();
  return '<div class="impbar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:color-mix(in srgb,var(--brand) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);border-radius:9px;padding:8px 12px;margin:0 0 10px;font-size:13px;line-height:1.6">'
   +'<b>👁 تغيير الدور لمعاينة الصلاحيات</b>'
   +'<select onchange="if(this.value)impPreview(this.value)" style="min-width:190px"><option value="">اختر دورًا…</option>'+_opts+'</select>'
-  +'<button class="add sm" onclick="go(\'selfcheck\')">🔍 الفحص الذاتي</button>'
+  +(String(((curUser()||{}).role))==='dev'?'<button class="add sm" onclick="go(\'selfcheck\')">🔍 الفحص الذاتي</button>':'')
   +'<span class=hint>عرض الشاشات والأزرار كما يراها كل دور، للاطلاع فقط دون حفظ.</span></div>'};
 /* 0.36.219: كل دور يتفتح ويوريك تبويباته وشاشاته — الغير شايفه باهت وغيرطوب، ومقارنة دورين جنب بعض */
 const _pgLbl=k=>{try{const d=PAGE_DEF.find(x=>x[0]===k);return (d&&d[1])||TABS[k]||k}catch(e){return k}};
@@ -10062,6 +10082,20 @@ function scChecks(rk){
 try{window.__nhRawSetItem=localStorage.setItem.bind(localStorage);window.__nhRawRemove=localStorage.removeItem.bind(localStorage)}catch(e){}
 window.__nhMoneyRe=function(){return /(?:^|[\s>(])\d[\d,]{1,}(?:\.\d+)?\s*ج(?:نيه)?(?![ء-ي])|الرصيد بعد الحركة|إجمالي مستحق|المدفوع|دفتر حساب/};
 window.scMoneyHit=function(txt){try{return window.__nhMoneyRe().test(String(txt||''))}catch(e){return false}};
+window.scLeakLogic=function(){
+ /* 0.36.334: يقيس من جدول الصلاحيات والراوتر مباشرة — مفيش فتح شاشات بحساب اللي شغّل الفحص */
+ /* شاشات المبالغ بس — أي دور مالوش رؤية مبالغ ما يوصلش لواحدة منها */
+ const routes=['patacc-1','chg-new-1','prepay-1','inv-new','inv-1','collect-1','pay-1','accounts','insurance','payroll','invoices'];
+ const us=(usersStore().users||[]).filter(x=>!x.disabled);
+ const bad=[],rows=[];
+ us.forEach(u=>{
+  const money=seesMoneyFor(u);const leaked=[];
+  routes.forEach(r=>{if(!money&&routeAllowedFor(u,r))leaked.push(r)});
+  rows.push({u:u.u,role:u.role,money:money,leaked:leaked});
+  leaked.forEach(r=>bad.push(u.u+' ('+u.role+') يقدر يوصل لـ '+r));
+ });
+ return {ok:!bad.length,checked:us.length*routes.length,roles:us.length,bad:bad.slice(0,30),rows:rows};
+};
 window.scLeakScan=async function(opts){
  const _raw=(window.__nhRawSetItem||localStorage.setItem.bind(localStorage));
  const _rawRm=(window.__nhRawRemove||localStorage.removeItem.bind(localStorage));
@@ -10319,8 +10353,10 @@ window.scRun=async function(all){
  }
  window.__sc.rows=srcRows.concat(window.__sc.rows);
  /* 0.36.331: فحص تسريب الصلاحيات بيدخل بكل دور ويفتح شاشات الفلوس — أي مبالغ لدور ممنوع = فشل */
- try{const lk=await window.scLeakScan();
-  window.__sc.rows=window.__sc.rows.concat([{id:'leak',name:'تسريب الصلاحيات (الدور × شاشات المبالغ)',ok:!!lk.ok,count:lk.checked,bad:(lk.bad||[]).slice(0,10),screen:'كل الأدوار ('+lk.roles+' دور)'}]);
+ try{const l1=window.scLeakLogic(),l2=window.scLeakLogic();
+  const _same=JSON.stringify(l1.bad)===JSON.stringify(l2.bad);
+  window.__sc.rows=window.__sc.rows.concat([{id:'leak',name:'تسريب الصلاحيات (الدور × شاشات المبالغ)',ok:!!l1.ok&&_same,count:l1.checked,
+   bad:(l1.bad||[]).slice(0,10).concat(_same?[]:['النتيجة مختلفة بين تشغيلتين متتاليتين — الفحص غير ثابت']),screen:'كل الأدوار ('+l1.roles+' دور)'}]);
  }catch(e){window.__sc.rows=window.__sc.rows.concat([{id:'leak',name:'تسريب الصلاحيات (الدور × شاشات المبالغ)',ok:false,count:0,bad:['تعذر الفحص: '+e.message],screen:'كل الأدوار'}])}
  /* 0.36.333: طريقين لنفس الشاشة — الصلاحية واحدة مهما كان الطريق */
  try{const pc=await window.scPathCheck();
@@ -10332,9 +10368,14 @@ function VSelfCheck(){
  const st=window.__sc||{rows:[],running:false,done:0,total:0,scope:''};
  const ids=[['cards','الكروت = الصفوف'],['totals','الإجمالي = جمع السطور'],['iso','لا تواريخ ISO'],['ammiya','لا ألفاظ عامية'],['srcamm','نص البرنامج كله (رسائل · منبثقات · عناوين طباعة)'],['srcrev','صيغ للمراجعة (قاعدة نحوية — ليست مخالفة مؤكدة)'],['bar','الشريط المشترك والرسائل الجاهزة'],['urgent','كارت عاجل = صفوف معلّمة عاجل'],['printprio','شارة «عاجل» حمراء وواضحة في الطباعة'],['appt','حالات المواعيد = الإجمالي'],['contracts','تواريخ العقود منطقية'],['money','لا مبالغ مالية لدور غير مالي']];
  const byId={};(st.rows||[]).forEach(r=>{(byId[r.id]=byId[r.id]||[]).push(r)});
+ /* 0.36.334: أي قسم ما اشتغلش يبان باسمه — ممنوع «فشل» صامت أو قسم يتخطى من غير ما يتقال */
+ const _ran=Object.keys(byId),_skipped=(st.scope==='all'?ids.map(x=>x[0]).filter(k=>!_ran.includes(k)):[]);
  let role='';try{role=(curUser()||{}).role||''}catch(e){}
  let h='<div class=mtop><h3>🔍 الفحص الذاتي</h3></div>';
  h+='<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>ببساطة:</b> هذه الصفحة تفحص البيانات والشاشات التي أمامك الآن داخل متصفحك — نفس الفحوصات التي تُشغَّل قبل كل نسخة، لكن هنا وبأي دور تختاره من شريط تغيير الدور. أي نتيجة ✗ تعني عيبًا يحتاج إصلاحًا، ومعها اسم الشاشة والنص بالحرف.</div>';
+ if(_skipped.length)h+='<div class="panel" style="border-color:#B45309;background:#FFFBEB"><b>أقسام لم تُشغَّل في التشغيلة هذه ('+_skipped.length+')</b>'
+  +'<div class=hint>'+esc(_skipped.map(k=>((ids.find(x=>x[0]===k)||[])[1]||k)).join(' · '))+'</div>'
+  +'<div class=hint>التشغيلة الكاملة بتحتاج «افحص البرنامج كله» من حساب المطور.</div></div>';
  h+='<div class="panel noprint"><b>الدور الحالي: '+esc(ROLE_LABEL(role)||role||'—')+'</b>'
   +'<div class=fbtns style="margin-top:8px"><button class="add" onclick="scRun(false)">افحص الشاشة الحالية</button>'
   +'<button class="add grey" onclick="scRun(true)">افحص كل الشاشات ('+(window.__scSrcRoutes||SC_ROUTES).filter(scCanAll).length+')</button>'
@@ -10597,7 +10638,7 @@ function VPatients(){const s=store();
  const _ctD=_ctL.filter(x=>ctStatus(x)==='active'&&ctDue(s,x).due>0.01).length;
  const _ctE=_ctL.filter(x=>['expired','canceled'].includes(ctStatus(x))).length;
  let h='<div class=tseg style="margin-bottom:8px">'
-  +'<button class="on" onclick="patTabGo(\'\')">المرضى ('+(curDocId()?(s.patients||[]).filter(function(p){return patOfDoc(s,p.id)}).length:(s.patients||[]).length)+')</button>'
+  +'<button class="on" onclick="patTabGo(\'\')">المرضى ('+(_docUnlinked()?0:(curDocId()?(s.patients||[]).filter(function(p){return patOfDoc(s,p.id)}).length:(s.patients||[]).length))+')</button>'
   +(canSeeMoney()||canPage('ct')?'<button onclick="patTabGo(\'ct\')">العضويات</button>':'')
   +'<button class="noprint" onclick="printPatients()">'+ICO.printer+' طباعة A4</button></div>'
   /* 0.36.192: الكارت الصفري لا يظهر — ورقة رسمية بأصفار بتوهم إن لا يوجد شغل */
@@ -10612,7 +10653,8 @@ function VPatients(){const s=store();
   +(patSubsOnly?'المشتركين فقط ✓':'المشتركين فقط')+'</button>':'')
   +'<select onchange="patSetGov(this.value)"><option value="">كل المحافظات</option>'+_govOpts.map(g=>'<option value="'+esc(g)+'" '+(patGov===g?'selected':'')+'>'+esc(g)+'</option>').join('')+'</select>'
   +(patGov?'<select onchange="patSetMarkaz(this.value)"><option value="">كل المراكز</option>'+centers.map(c=>'<option value="'+esc(c)+'" '+(patMarkaz===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select>':'')+'</div>';
- if(!list.length)h+=s.patients.length?(emptyBox('🔍','لا يوجد نتائج للبحث هذا','جرّب اسم أو رقم تليفون مرة أخرى، أو اضغط «عرض كل المرضى».')
+ if(!list.length&&_docUnlinked())h+=emptyBox('🔗','حسابك غير مربوط بسجل طبيب','الفلترة على مرضى الطبيب بتحتاج ربط الحساب بسجل الطبيب في الإعدادات — راجع مدير النظام.');
+ else if(!list.length)h+=s.patients.length?(emptyBox('🔍','لا يوجد نتائج للبحث هذا','جرّب اسم أو رقم تليفون مرة أخرى، أو اضغط «عرض كل المرضى».')
    +'<div class=quick style="justify-content:center"><button class="add" onclick="patClearSearch()">عرض كل المرضى</button></div>'):emptyBox('👥','لا يوجد مرضى مسجلين','اضغط «مريض جديد» لإضافة أول مريض.');
  else h+='<table class=ptbl><tr><th>رقم الملف</th><th>الاسم</th><th>التليفون</th><th>السن</th><th>المنطقة</th>'+(canSeeMoney()?'<th>عليه</th>':'')+'<th class=noprint>إجراءات</th></tr>'
   +list.slice(patPage*PAT_PG,patPage*PAT_PG+PAT_PG).map(p=>{const bal=patTotalDue(s,p.id);
@@ -12330,7 +12372,7 @@ function VStock(){const s=store();
    +'<td'+(lo?' class=over':'')+'><b>'+num(av)+'</b></td>'
    +'<td'+(ex>0?' class=over':'')+'>'+(ex>0?num(ex):'—')+'</td>'
    +'<td>'+esc(i.unit||'')+'</td>'+(_sell?'<td>'+num(i.sell)+'</td>':'')
-   +'<td>'+(canAct('stockEdit')?'<button class="add sm" onclick="itemQtyAdd('+i.id+')">＋ كمية</button> ':'')
+   +'<td>'+(canAct('stockSettle')?'<button class="add sm" onclick="itemQtyAdd('+i.id+')">＋ كمية</button> ':'')
    +'<button class="add sm grey" onclick="go(\'item-'+i.id+'\')">عرض</button></td></tr>'}).join('')+'</table>';
  /* 0.36.7: تقرير الصلاحية — دفعات منتهية أو قاربت */
  const soon=[];(s.items||[]).forEach(it=>lotsOf(s,it.id).forEach(l=>{
