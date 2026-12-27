@@ -1999,15 +1999,17 @@ html[data-dark="1"]{--muted:#a8b4c8}
 .chklist .chk input,.chklist .chk{position:relative;z-index:3}
 .fcard input,.fcard select,.fcard textarea{position:relative;z-index:2}
 /* ===== 0.36.358: العلامة المائية في طباعة A4 فقط =====
-   طبقة ثابتة (fixed) بتتكرر في كل صفحة، تحت المحتوى، مش بتستقبل لمس، وبتختفي في الشاشة والحراري. */
+   0.36.360: العلامة بتتوسط **منطقة المحتوى** مش الصفحة كلها — مستند قصير = نص الحاوية،
+   مستند أطول من صفحة = ثابتة في نص كل صفحة. تحت المحتوى، مش بتستقبل لمس، وبتختفي في الحراري. */
 .wm{display:none}
 @media print{
- .wm{display:flex;position:fixed;inset:0;z-index:0;pointer-events:none;
+ .inv.doc{position:relative;z-index:1}
+ .wm{display:flex;position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:0;pointer-events:none;
   flex-direction:column;align-items:center;justify-content:center;gap:6mm;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body.wm-long .wm{position:fixed;inset:0;top:0;transform:none}
  .wm img{width:52mm;max-height:52mm;object-fit:contain;filter:grayscale(100%)}
  .wm span{font:700 13mm/1.2 Cairo,system-ui,Tahoma,sans-serif;letter-spacing:.5mm;color:#1f2937;text-align:center}
- .inv.doc{position:relative;z-index:1}
  /* الحراري 80مم: من غير علامة مائية خالص */
  body.thermal .wm,body.rcpt .wm,.thermal .wm,.rcpt .wm{display:none!important}
 }
