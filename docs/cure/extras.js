@@ -401,24 +401,13 @@ function accErr(e){const c=((e&&e.code)||(e&&e.message)||'')+'';
  if(/too-many/.test(c))return 'محاولات كتير، استنى شوية وجرب تاني.';
  if(/no-user/.test(c))return 'مش مسجل دخول.';
  return 'حصلت مشكلة: '+c}
-function accTab(){const em=(window.cloudUserEmail?cloudUserEmail():'');
- return '<div class=sec><h3>الحساب</h3><p class=hint>الإيميل الحالي: <b dir=ltr>'+esc(em||'—')+'</b></p></div>'
- +'<div class=sec><h3>تغيير الإيميل</h3><label class=fl>الإيميل الجديد<input id=accnew type=email dir=ltr placeholder="new@example.com" autocomplete=email></label><label class=fl>كلمة السر الحالية<input id=accmailpw type=password autocomplete=current-password></label><button class="add sm" onclick="accChangeEmail()">تغيير الإيميل</button><p class=hint>هيتبعت لينك تأكيد على الإيميل الجديد، والإيميل ما بيتغيرش غير لما تفتح اللينك وتأكده.</p></div>'
- +'<div class=sec><h3>تغيير كلمة السر</h3><label class=fl>كلمة السر الحالية<input id=accpw0 type=password autocomplete=current-password></label><label class=fl>كلمة السر الجديدة<input id=accpw1 type=password autocomplete=new-password></label><label class=fl>تأكيد كلمة السر الجديدة<input id=accpw2 type=password autocomplete=new-password></label><button class="add sm" onclick="accChangePw()">تغيير كلمة السر</button><p class=hint>كلمة السر الحالية مطلوبة للتأكيد. لو ظهر إن لازم تسجيل دخول حديث، اخرج وادخل تاني وجرب.</p></div>'
- +'<div class=sec><h3>الجلسة</h3><button class="add sm grey" onclick="cloudSignOut()">⚿ خروج من الحساب</button></div>'}
-window.accChangePw=async()=>{const a=document.getElementById('accpw0'),b=document.getElementById('accpw1'),c2=document.getElementById('accpw2');
- if(!a||!b||!c2)return;const cur=a.value,nw=b.value,cf=c2.value;
- if(!cur){alert('اكتب كلمة السر الحالية.');return}
- if(!nw||nw.length<6){alert('كلمة السر الجديدة لازم ٦ حروف على الأقل.');return}
- if(nw!==cf){alert('تأكيد كلمة السر مش مطابق.');return}
- if(!window.cloudChangePw){alert('تغيير كلمة السر محتاج نت.');return}
- try{await cloudChangePw(cur,nw);a.value=b.value=c2.value='';alert('اتغيرت كلمة السر ✔')}catch(e){alert(accErr(e))}};
-window.accChangeEmail=async()=>{const n=document.getElementById('accnew'),p=document.getElementById('accmailpw');
- if(!n||!p)return;const ne=String(n.value||'').trim(),pw=p.value;
- if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ne)){alert('اكتب إيميل جديد صح.');return}
- if(!pw){alert('اكتب كلمة السر الحالية.');return}
- if(!window.cloudChangeEmail){alert('تغيير الإيميل محتاج نت.');return}
- try{await cloudChangeEmail(pw,ne);p.value='';alert('بعتنالك لينك تأكيد على '+ne+'. افتح اللينك وبعدها الإيميل يتغير.')}catch(e){alert(accErr(e))}};
+function accTab(){
+ return '<div class=sec><h3>كلمة سر البرنامج</h3><p class=hint>البرنامج بيفتح بكلمة سر على الجهاز ده — مفيش إيميل ومش محتاج إنترنت.</p>'
+ +'<label class=fl>كلمة السر الحالية<input id=lk0 type=password autocomplete=current-password></label>'
+ +'<label class=fl>كلمة السر الجديدة<input id=lk1 type=password autocomplete=new-password></label>'
+ +'<label class=fl>تأكيد كلمة السر الجديدة<input id=lk2 type=password autocomplete=new-password></label>'
+ +'<button class="add sm" onclick="localChangePass()">تغيير كلمة السر</button> <button class="add sm grey" onclick="localLock()">🔒 اقفل البرنامج</button>'
+ +'<p class=hint>لو نسيتها: زرار «نسيت كلمة السر» في شاشة القفل بيمسح بيانات الجهاز المحلية بس — أي حاجة مش متزامنة مع السحابة هتتفقد.</p></div>';}
 thApply();
 
 
@@ -456,4 +445,124 @@ thApply();
       +(opt.after||'');
   }
   window.invHtmlShared=invHtmlShared;
+})();
+
+/* ==========================================================================
+   البوابة المحلية — كلمة سر على الجهاز، بدون إنترنت وبدون إيميل.
+   أول تشغيل: تحديد كلمة سر. بعدها: البرنامج بيفتح على طول.
+   السحابة اختيارية من الإعدادات (cloud.js بيتحمّل بس لما تحتاجه).
+   ========================================================================== */
+(function(){
+  const LK='cure.lock',KEY='cure.v1',TRYK='cure.lock.try';
+  const enc=new TextEncoder();
+  const b64=b=>btoa(String.fromCharCode.apply(null,new Uint8Array(b)));
+  const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const hasSub=!!(window.crypto&&crypto.subtle&&crypto.subtle.importKey);
+  async function hsh(pass,salt,iter){
+    if(hasSub){
+      const k=await crypto.subtle.importKey('raw',enc.encode(pass),{name:'PBKDF2'},false,['deriveBits']);
+      const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:ub64(salt),iterations:iter,hash:'SHA-256'},k,256);
+      return b64(bits);
+    }
+    let h=2166136261;const s=salt+'|'+pass;
+    for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}
+    return 'f'+((h>>>0).toString(16));
+  }
+  const lkRec=()=>{try{return JSON.parse(localStorage.getItem(LK))||null}catch(e){return null}};
+  const clFlag=()=>{try{return JSON.parse(localStorage.getItem('cure.cloud'))||{}}catch(e){return {}}};
+  const el=id=>document.getElementById(id);
+  function gate(html){const n=el('nav');if(n)n.innerHTML='';el('app').innerHTML='<div class=gate>'+html+'</div>'}
+  function passErr(p){
+    if(!p||p.length<4)return 'كلمة السر ٤ خانات على الأقل';
+    if(/^\d+$/.test(p)&&p.length>6)return 'الرقم السري ٤ لـ٦ أرقام';
+    return '';
+  }
+  window.loadCloud=function(){
+    if(window.__cloudLoaded)return Promise.resolve();
+    window.__cloudLoaded=true;
+    return import('./cloud.js?v='+Date.now()).catch(e=>{window.__cloudLoaded=false;throw e});
+  };
+  function afterUnlock(){
+    window.__cureUnlocked=true;
+    const n=el('nav');if(n)n.innerHTML='';
+    const a=el('app');if(a)a.innerHTML='';
+    if(typeof render==='function')render();
+    if(clFlag().linked){window.loadCloud().then(()=>{if(window.cureCloudStart)cureCloudStart()}).catch(()=>{})}
+  }
+  window.localLock=function(){window.__cureUnlocked=false;lockScreen()};
+  function setupScreen(msg){
+    gate('<img class="bhpmark big" src="logo.svg" alt="PC"><h2>فارما كيور</h2>'
+      +'<p class=hint>أول تشغيل: حدد كلمة سر للبرنامج على الجهاز ده.</p>'
+      +'<form id=lkform><input id=lk1 type=password inputmode=numeric autocomplete=new-password placeholder="كلمة السر (٤ خانات على الأقل)">'
+      +'<input id=lk2 type=password inputmode=numeric autocomplete=new-password placeholder="تأكيد كلمة السر">'
+      +'<button class=add>حفظ وفتح البرنامج</button></form>'
+      +(msg?'<p class=over>'+msg+'</p>':'')
+      +'<p class=hint>الكلمة بتتحفظ مشفّرة على الجهاز. مفيش إيميل ومفيش إنترنت.</p>');
+    const f=el('lkform');
+    f.onsubmit=async ev=>{
+      ev.preventDefault();
+      const p=el('lk1').value,q=el('lk2').value,e=passErr(p);
+      if(e){setupScreen(e);return}
+      if(p!==q){setupScreen('الكلمتين مش زي بعض');return}
+      const salt=b64(crypto.getRandomValues(new Uint8Array(16))),iter=120000;
+      const h=await hsh(p,salt,iter);
+      localStorage.setItem(LK,JSON.stringify({v:1,salt,iter,hash:h,at:Date.now()}));
+      localStorage.removeItem(TRYK);
+      afterUnlock();
+    };
+    const i=el('lk1');if(i)i.focus();
+  }
+  function lockScreen(msg){
+    const rec=lkRec();
+    if(!rec){setupScreen();return}
+    let until=0;try{until=+(JSON.parse(localStorage.getItem(TRYK)||'{}').until||0)}catch(e){}
+    gate('<img class="bhpmark big" src="logo.svg" alt="PC"><h2>فارما كيور</h2>'
+      +'<form id=lkform><input id=lk1 type=password inputmode=numeric autocomplete=current-password placeholder="كلمة السر">'
+      +'<button class=add>دخول</button></form>'
+      +'<p id=lkmsg class="'+(msg?'over':'hint')+'">'+(msg||'')+'</p>'
+      +'<p><a href="#" id=lkforgot>نسيت كلمة السر؟</a></p>');
+    const f=el('lkform'),inp=el('lk1'),box=el('lkmsg');
+    if(until>Date.now()){
+      inp.disabled=true;
+      const tick=()=>{const s=Math.ceil((until-Date.now())/1000);if(s>0){box.textContent='محاولات كتير — استنى '+s+' ثانية';setTimeout(tick,500)}else{inp.disabled=false;box.textContent='';box.className='hint'}};
+      tick();
+    }else inp.focus();
+    f.onsubmit=async ev=>{
+      ev.preventDefault();
+      if(inp.disabled)return;
+      const p=inp.value;if(!p)return;
+      const h=await hsh(p,rec.salt,rec.iter||120000);
+      if(h===rec.hash){localStorage.removeItem(TRYK);afterUnlock();return}
+      let st={n:0,until:0};try{st=JSON.parse(localStorage.getItem(TRYK)||'{}')||{n:0,until:0}}catch(e){}
+      st.n=(st.n||0)+1;
+      if(st.n>=5){st.until=Date.now()+30000;st.n=0;localStorage.setItem(TRYK,JSON.stringify(st));lockScreen('محاولات كتير — استنى ٣٠ ثانية');return}
+      localStorage.setItem(TRYK,JSON.stringify(st));
+      inp.value='';
+      box.className='over';box.textContent='كلمة السر غلط (محاولة '+st.n+' من 5)';
+    };
+    el('lkforgot').onclick=ev=>{
+      ev.preventDefault();
+      if(!confirm('نسيت كلمة السر؟ الحل الوحيد إننا نمسح بيانات البرنامج المحلية على الجهاز ده ونبدأ من جديد.'))return;
+      if(!confirm('تأكيد أخير: البيانات المحلية اللي مش متزامنة مع السحابة هتتفقد خلاص. تكمل؟'))return;
+      ['cure.v1','cure.v1.mt','cure.v1.dirty','cure.v1.prev',LK,TRYK].forEach(k=>localStorage.removeItem(k));
+      setupScreen('اتمسحت البيانات المحلية — حدد كلمة سر جديدة.');
+    };
+  }
+  window.localChangePass=async function(){
+    const a=el('lk0'),b=el('lk1'),c2=el('lk2');
+    if(!a||!b||!c2)return;
+    const rec=lkRec();if(!rec){alert('مفيش كلمة سر محفوظة');return}
+    const cur=a.value,nw=b.value,cf=c2.value;
+    if(!cur){alert('اكتب كلمة السر الحالية');return}
+    const h=await hsh(cur,rec.salt,rec.iter||120000);
+    if(h!==rec.hash){alert('كلمة السر الحالية غلط');return}
+    const e=passErr(nw);if(e){alert(e);return}
+    if(nw!==cf){alert('تأكيد كلمة السر مش مطابق');return}
+    const salt=b64(crypto.getRandomValues(new Uint8Array(16)));
+    localStorage.setItem(LK,JSON.stringify({v:1,salt,iter:120000,hash:await hsh(nw,salt,120000),at:Date.now()}));
+    a.value=b.value=c2.value='';
+    alert('اتغيرت كلمة السر ✔');
+  };
+  /* أول ما الصفحة تفتح: لو مفيش كلمة سر → تحديدها، وإلا → شاشة القفل */
+  if(lkRec())lockScreen();else setupScreen();
 })();

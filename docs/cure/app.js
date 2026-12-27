@@ -54,7 +54,17 @@ function store(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  const NZ=t=>String(t||'').trim().replace(/[أإآ]/g,'ا').replace(/[يى]/g,'ي').replace(/[ةه]/g,'ه');s.customers.forEach(c=>{if(c.gov===undefined){const a=String(c.area||'').trim();let g='';if(a){const h=s.govs.filter(x=>x.centers.indexOf(a)>-1)[0];if(h)g=h.name;else{const gg=s.govs.filter(x=>NZ(x.name)===NZ(a))[0];if(gg){g=gg.name;c.area=''}else{const h2=s.govs.filter(x=>x.centers.some(y=>NZ(y)===NZ(a)))[0];if(h2){g=h2.name;c.area=h2.centers.filter(y=>NZ(y)===NZ(a))[0]}}}}c.gov=g}});const D=emptyState().cfg;if(!s.cfg)s.cfg=D;
  for(const k of['company_ar','company_en','cr','tax'])if(!s.cfg[k])s.cfg[k]=D[k];
  return s}
-const save=s=>{localStorage.setItem(KEY,JSON.stringify(s));localStorage.setItem('cure.v1.mt',String(Date.now()));localStorage.setItem('cure.v1.dirty','1');if(window.cloudPush)cloudPush()};
+const save=s=>{try{const pv=JSON.parse(localStorage.getItem(KEY)||'null');if(pv)stampRec(s,pv)}catch(e){}
+ localStorage.setItem(KEY,JSON.stringify(s));localStorage.setItem('cure.v1.mt',String(Date.now()));localStorage.setItem('cure.v1.dirty','1');if(window.cloudPush)cloudPush()};
+/* بصمة وقت لكل سطر + أثر للحذف — عشان المزامنة تدمج بند بند بدل ما تستبدل */
+function stampRec(s,pv){const now=Date.now(),strip=r=>{const c={};for(const k in r)if(k!=='_mt')c[k]=r[k];return JSON.stringify(c)};
+ const colls=['customers','invoices','payments','tasks','products','returns'],old={};
+ colls.forEach(c=>{old[c]=new Map(((pv&&pv[c])||[]).map(r=>[r.id,strip(r)]))});
+ s._del=Array.isArray(s._del)?s._del:[];
+ colls.forEach(c=>{const cur=Array.isArray(s[c])?s[c]:[];
+  cur.forEach(r=>{const o=old[c].get(r.id);if(o===undefined||o!==strip(r))r._mt=now});
+  ((pv&&pv[c])||[]).forEach(r=>{if(!cur.some(x=>x.id===r.id))s._del.push({c,id:r.id,mt:now})})});
+ if(s._del.length>500)s._del=s._del.slice(-500);}
 const cust=(s,id)=>s.customers.find(a=>a.id===id);
 const PAYM=[['cash','كاش'],['vf','فودافون كاش'],['insta','إنستاباي'],['bank','تحويل بنكي'],['cheque','شيك']];
 const payName=k=>{const f=PAYM.filter(x=>x[0]===k)[0];return f?f[1]:'كاش'};
