@@ -19,6 +19,23 @@ function setSt(t){st=t;const e=document.getElementById('cloudst');if(e)e.textCon
 function ensureBadge(){let e=document.getElementById('cloudst');if(!e){const h=document.querySelector('.hbtns');if(!h)return;e=document.createElement('span');e.id='cloudst';e.style.cssText='color:#fff;font-size:12px;align-self:center;opacity:.85';h.prepend(e)}e.textContent=st}
 const COLLS=['customers','invoices','payments','tasks','products','returns'];
 
+/* ---------- مهلة + رسائل واضحة ---------- */
+const TMO=()=>+window.__cloudTimeoutMs||18000;
+const withTimeout=(pr,ms,label)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>{const e=new Error(label||'timeout');e.code='app/timeout';rej(e)},ms))]);
+const authMsg=x=>{
+  const c=(x&&x.code)||'';
+  if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-login-credentials')return 'الإيميل أو كلمة السر غلط';
+  if(c==='auth/invalid-email')return 'صيغة الإيميل غلط';
+  if(c==='auth/network-request-failed')return 'مفيش إنترنت أو الشبكة واقفة';
+  if(c==='auth/too-many-requests')return 'محاولات كتير — استنى شوية وجرب تاني';
+  if(c==='auth/operation-not-allowed')return 'الدخول بالإيميل مش مفعّل في المشروع';
+  if(c==='auth/user-disabled')return 'الحساب موقوف';
+  if(c==='auth/requires-recent-login')return 'محتاج تسجيل دخول تاني';
+  if(c==='app/timeout')return 'السيرفر مش بيرد بعد '+Math.round(TMO()/1000)+' ثانية — اتأكد من النت وجرب تاني';
+  return 'الربط ما نجحش'+(c?' ('+c+')':' — جرب تاني');
+};
+
+
 /* ---------- دمج بند بند ---------- */
 function mergeState(L,R){
   const out=JSON.parse(JSON.stringify(R||{}));L=L||{};
@@ -48,7 +65,7 @@ function counts(s){const c={};COLLS.forEach(k=>c[k]=(s&&s[k]?s[k].length:0));ret
 function isEmptyData(s){const c=counts(s);return COLLS.every(k=>!c[k])}
 
 /* ---------- قراءة/كتابة السحابة ---------- */
-function chunks(raw){const out=[];let i=0;while(i<raw.length){let j=Math.min(i,300000,raw.length);if(j<raw.length){const c=raw.charCodeAt(j-1);if(c>=0xD800&&c<=0xDBFF)j--}out.push(raw.slice(i,j));i=j}return out.length?out:['']}
+function chunks(raw){const out=[];let i=0;while(i<raw.length){let j=Math.min(i+300000,raw.length);if(j<raw.length){const c=raw.charCodeAt(j-1);if(c>=0xD800&&c<=0xDBFF)j--}out.push(raw.slice(i,j));i=j}return out.length?out:['']}
 async function pushRaw(raw){const parts=chunks(raw),b=writeBatch(db);
  parts.forEach((s,i)=>b.set(doc(db,'users',uid,'state','curec'+i),{s}));
  b.set(doc(db,'users',uid,'state','curemeta'),{mt:Date.now(),n:parts.length,by:DEV,at:serverTimestamp()});
@@ -58,24 +75,25 @@ async function pullRaw(){const m=await getDoc(doc(db,'users',uid,'state','cureme
  for(let i=0;i<md.n;i++){const d=await getDoc(doc(db,'users',uid,'state','curec'+i));ps.push(d.exists()?d.data().s:'')}
  const raw=ps.join('');if(!raw)return null;try{return JSON.parse(raw)}catch(e){return null}}
 
-async function syncNow(){
+async function syncNow(manual){
   if(!uid)return;
   setSt('☁ بيتزامن...');
+  const MS=Math.min(TMO(),15000);
   try{
-    const remote=await pullRaw();
+    const remote=await withTimeout(pullRaw(),MS,'app/timeout');
     const localRaw=localStorage.getItem(KEY);
     let local=null;try{local=JSON.parse(localRaw||'null')}catch(e){}
     if(!remote&&!local){setSt('☁ مفيش بيانات');return}
-    if(!remote){await pushRaw(JSON.stringify(local));setSt('☁ اترفع أول مرة');return}
+    if(!remote){await withTimeout(pushRaw(JSON.stringify(local)),MS,'app/timeout');setSt('☁ اترفع أول مرة');return}
     if(!local){localStorage.setItem(KEY,JSON.stringify(remote));localStorage.setItem(MT,String(Date.now()));localStorage.removeItem(DIRTY);setSt('☁ اتنزل من السحابة');if(typeof render==='function')render();return}
     const merged=mergeState(local,remote);
     const a=JSON.stringify(merged),b=JSON.stringify(remote),l=JSON.stringify(local);
     if(a!==l){localStorage.setItem(KEY,a);localStorage.setItem(MT,String(Date.now()));localStorage.removeItem(DIRTY);if(typeof render==='function')render()}
-    if(a!==b){await pushRaw(a);setSt('☁ اتدمج واترفع')}else setSt('☁ متزامن');
+    if(a!==b){await withTimeout(pushRaw(a),MS,'app/timeout');setSt('☁ اتدمج واترفع')}else setSt('☁ متزامن');
     lastOk=new Date().toISOString();localStorage.setItem('cure.lastsync',lastOk);
     setCl(Object.assign(clFlag(),{linked:true,email:email||clFlag().email||''}));
     if(typeof render==='function'&&/settings/.test(location.hash||''))render();
-  }catch(e){setSt('⚠ المزامنة ما نجحتش');console.warn(e)}
+  }catch(e){try{window.__lastSyncErr=String((e&&e.code||'')+' | '+(e&&e.message||e))}catch(_){}const m=authMsg(e);setSt('⚠ '+m);console.warn(e);if(manual)alert('المزامنة: '+m)}
 }
 window.cloudPush=()=>{if(!uid)return;clearTimeout(timer);timer=setTimeout(syncNow,1500);setSt('☁ ...')};
 
@@ -84,8 +102,23 @@ window.cloudLink=async()=>{
   const e=document.getElementById('cle'),p=document.getElementById('clp');
   if(!e||!p)return;const em=e.value.trim(),pw=p.value;
   if(!em||!pw){alert('اكتب الإيميل وكلمة السر');return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){alert('صيغة الإيميل غلط');return}
   setSt('☁ جاري الربط...');
-  try{await signInWithEmailAndPassword(auth,em,pw)}catch(x){alert('الإيميل أو كلمة السر غلط');setSt('');return}
+  const re=()=>{if(typeof render==='function')render()};
+  re();
+  try{
+    const cred=await withTimeout(signInWithEmailAndPassword(auth,em,pw),TMO(),'app/timeout');
+    uid=cred.user.uid;email=cred.user.email||em;
+    setCl(Object.assign(clFlag(),{linked:true,email}));
+    ensureBadge();setSt('☁ مربوط — بيتزامن...');re();
+    await syncNow(true);
+  }catch(x){
+    uid=null;email='';
+    setCl(Object.assign(clFlag(),{linked:false}));
+    setSt('محلي · غير مربوط');
+    re();
+    alert(authMsg(x));
+  }
 };
 window.cloudUnlink=async()=>{
   if(!confirm('هتفصل السحابة. بياناتك على الجهاز هتفضل زي ما هي، والنسخة السحابية هتفضل موجودة. تكمل؟'))return;
@@ -96,7 +129,7 @@ window.cloudUnlink=async()=>{
 window.cloudForgetPw=async()=>{
   const e=document.getElementById('cle');const em=(e&&e.value.trim())||clFlag().email||'';
   if(!em){alert('اكتب الإيميل الأول');return}
-  try{await sendPasswordResetEmail(auth,em);alert('لو الإيميل مسجل هيوصلك رابط. شوف الـInbox والـSpam.')}catch(x){alert('حصلت مشكلة، جرب تاني')}
+  try{await withTimeout(sendPasswordResetEmail(auth,em),TMO(),'app/timeout');alert('لو الإيميل مسجل هيوصلك رابط. شوف الـInbox والـSpam.')}catch(x){alert(authMsg(x))}
 };
 
 /* ---------- لوحة السحابة في الإعدادات ---------- */
@@ -131,6 +164,7 @@ window.cureCloudStart=function(){
     uid=u.uid;email=u.email||'';
     setCl(Object.assign(clFlag(),{linked:true,email}));
     ensureBadge();
-    await syncNow();
+    if(typeof render==='function')render();
+    try{await syncNow()}catch(e){console.warn(e)}
   });
 };
