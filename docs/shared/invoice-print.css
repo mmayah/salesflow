@@ -18,6 +18,8 @@
 
   /* ---------- إطار الفاتورة ---------- */
   .pinvw{overflow:visible!important;box-shadow:none!important;padding:0!important;border-radius:0!important;background:#fff!important;margin:0!important;border:0!important}
+  /* letter-spacing بيكسر توصيل الحروف العربي — ممنوع في الطباعة */
+  .pinv,.pinv *{letter-spacing:normal!important;word-spacing:normal!important}
   .pinv{min-width:0!important;width:100%!important;max-width:100%!important;color:#000!important;
         font-size:10pt!important;line-height:1.35;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"lnum" 1;
         position:relative;min-height:262mm;padding-bottom:9mm}
@@ -34,7 +36,7 @@
   .ph .a b{display:block;font-size:14pt!important;font-weight:800;line-height:1.25;color:var(--pfx,#000)!important;
            -webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ph .a small{display:block;font-size:8pt!important;line-height:1.35}
-  .ph .b{width:18%!important;font-size:15pt!important;font-weight:800;text-align:center;letter-spacing:1px}
+  .ph .b{width:18%!important;font-size:15pt!important;font-weight:800;text-align:center}
   .ph .c{width:36%!important;text-align:left;font-size:8.5pt!important}
   .ph .c b{display:block;font-size:8.5pt!important;line-height:1.5}
   .ph .lw{height:24pt!important;width:auto!important;max-width:80%;margin:0 0 2pt!important;
