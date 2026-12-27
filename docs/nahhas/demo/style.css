@@ -1402,7 +1402,11 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
 .patstick .chip.over{border-color:#B42318;color:#B42318;background:color-mix(in srgb,#B42318 9%,transparent)}
 .patstick .chip.grey{color:var(--muted)}
 .ptl{border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.ptl-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:.85rem}
+.ptl-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:.85rem;flex-wrap:wrap} /* 0.36.348: التفاف بدل تراكب العناصر */
+.ptl-row>*{min-width:0}
+/* 0.36.348: النص ما يمدّش على الأزرار — قص + الأزرار فوق */
+.ptl-row .ptl-t{overflow:hidden;text-overflow:ellipsis}
+.ptl-row .add.sm{flex:0 0 auto;position:relative;z-index:2}
 .ptl-row:last-child{border-bottom:0}
 .ptl-ic{width:20px;text-align:center}
 .ptl-t{flex:1 1 auto;min-width:0}
@@ -1901,7 +1905,7 @@ html[data-dark="1"]{--muted:#a8b4c8}
 @media print{.inv-co b{font-size:13.5pt}}
 
 /* 0.36.220: شريط «حفظ الإعدادات» الثابت تحت في كل تبويب */
-.savebar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:14px;box-shadow:0 -4px 14px rgba(0,0,0,.07);z-index:6}
+.savebar{position:static; /* 0.36.348: كان sticky فبيغطي حقول الفورم تحته — صفر عناصر متغطية */display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:14px;box-shadow:0 -4px 14px rgba(0,0,0,.07);z-index:6}
 .savebar .add{min-width:170px;font-size:15px}
 
 /* 0.36.221: تبويب المنشأة والهوية — كروت مرتبة وحقول بنفس المقاس */
@@ -1951,7 +1955,7 @@ html[data-dark="1"]{--muted:#a8b4c8}
 .cfgfield.ro::after{content:'🔒';position:absolute;left:10px;bottom:11px;font-size:12px;opacity:.55}
 @media (max-width:760px){.cfggrid{grid-template-columns:1fr}}
 /* شريط الحفظ السفلي */
-.savebar{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;border-top:1px solid var(--line);padding:0 14px;min-height:64px;margin:14px 0 0;box-shadow:0 -3px 12px rgba(15,23,42,.06);z-index:6;border-radius:0}
+.savebar{position:static; /* 0.36.348: كان sticky فبيغطي حقول الفورم تحته — صفر عناصر متغطية */display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;border-top:1px solid var(--line);padding:0 14px;min-height:64px;margin:14px 0 0;box-shadow:0 -3px 12px rgba(15,23,42,.06);z-index:6;border-radius:0}
 .savebar .add{min-width:190px;font-size:15px;height:42px}
 .savebar #cfgSaved{order:-1}
 
@@ -1973,3 +1977,17 @@ html[data-dark="1"]{--muted:#a8b4c8}
 .cards .card b{white-space:nowrap;overflow:visible;text-overflow:clip;letter-spacing:-.2px}
 /* 0.36.230: السطر التوضيحي تحت الرقم يلتف بدل ما يتقص */
 .cards .card small{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+
+/* ===== 0.36.348: أزرار رأس الشاشة في سطر واحد مضغوط — كانت بتتراكم وتعمل فراغ ~٢٠٠px ===== */
+.mtop .fbtns{flex-wrap:nowrap!important;margin-top:0!important;gap:6px!important;width:auto!important;max-width:100%}
+.mtop .fbtns .add,.mtop .fbtns button{flex:0 0 auto!important;min-height:38px!important;padding:6px 12px!important;font-size:.9rem!important;white-space:nowrap;line-height:1.2!important}
+@media(max-width:430px){
+  /* شريط التابات: ٤ تابات يدخلوا الشاشة بدل ما واحدة تتقطع */
+  .subtabs{padding-inline:6px!important;gap:6px!important}
+  .subtabs .st{padding:8px 10px!important;font-size:12.5px!important;min-height:40px!important}
+}
+
+/* 0.36.348: لوحة «المزيد من الإجراءات» فوق محتوى الصفحة — كانت سطور السجل تغطي أزرارها */
+.abg-more{position:relative}
+.abg-more[open]{z-index:30}
+.abg-more[open]>div,.abg-more[open] .quick.patab{position:relative;z-index:31;background:var(--surface);border-radius:10px}
