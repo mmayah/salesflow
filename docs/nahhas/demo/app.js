@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.338';
+const APP_VER='0.36.339';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -3338,6 +3338,7 @@ const audFilter={u:'',a:'',d:''};
 
 /* ---------- المشتريات والمخازن ---------- */
 function VMaterials(){const s=store();
+ const _cmM=canSeeMoney(); /* 0.36.339: لازم قبل الكروت — كان معرّف بعدها */
  const pos=(s.purchases||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  const open=(s.purchases||[]).filter(p=>['draft','approved','sent','partial','ordered'].includes(p.status)),low=s.items.filter(i=>stockQty(s,i.id)<=(+i.min||0));
  let h='<div class=mtop><h3>🧾 المشتريات والمخازن</h3>'
@@ -3366,7 +3367,6 @@ function VMaterials(){const s=store();
  /* 0.36.131: تابات صفحة المشتريات — كل تاب بيعرض الجزء بتاعه فقط */
  const MT=window.__matTab||'items';
  /* 0.36.337: المشتريات لأمين المخزن = استلام بكميات بس — مفيش فواتير ولا مبالغ */
- const _cmM=canSeeMoney();
  const _tabs=(_cmM?[['items','الأصناف والمخزون'],['orders','أوامر الشراء'],['inv','فواتير الشراء'],['moves','حركة المخزون'],['counts','الجرد والتسويات']]:[['items','الأصناف والمخزون'],['orders','أوامر الشراء'],['moves','حركة المخزون'],['counts','الجرد']]);
  h+='<div class=fbtns style="margin:8px 0">'+_tabs.map(t=>'<button class="add sm '+(MT===t[0]?'':'grey')+'" onclick="matTab(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div>';
  if(MT==='moves'){ h+=VStkMoves(); return h; }
@@ -9324,6 +9324,7 @@ function pageOf(r){if(!r)return 'today';
  /* 0.36.246: مسارات كانت في سلسلة الرسم وناقصة هنا → كانت تُصدر 404 بالرابط المباشر */
  if(r==='shield'||r==='assocs'||r==='ct-terms'||r==='ct-types')return 'ct';
  if(r==='expiring'||r==='stkmoves'||r==='writeoff'||r==='stktake'||r==='custody'||r==='dispense')return 'stock';
+ if(r==='exp-new')return 'accounts'; /* 0.36.339: شاشة تسجيل المصروف تتبع شاشة الحسابات */
  if(r==='lab-tests'||r==='lab-prices')return 'lab';
  if(r==='rad-prices')return 'rad';
  if(r==='maint'||r.startsWith('maint-'))return 'stock';
