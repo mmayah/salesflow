@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.348';
+const APP_VER='0.36.349';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -12485,11 +12485,13 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
  +(vatCfg(s).on&&!(+v.vat>0)&&!v.vatAppliedAt&&canAct('invNew')?'<button class="add sm grey" onclick="invApplyVat('+v.id+')">➕ طبّق الضريبة على الفاتورة هذه</button> ':'')
  +(v.vatAppliedAt?'<span class=hint>ضريبة مطبقة</span> ':'')
  +(canAct('invNew')?'<button class="add sm grey" onclick="invEdit('+v.id+')">✏ تعديل</button> ':'')
- +(canAct('delInv')?'<button class=x onclick="invDel('+v.id+')">حذف</button> ':'')
+ +(canAct('refund')&&!v.canceled?'<button class="add sm grey" onclick="invReturn('+v.id+')">↩ مرتجع</button> ':'')  /* 0.36.349: مرتجع واضح على الفاتورة */
+ +(canAct('delInv')&&!v.canceled?'<button class=x onclick="invCancel('+v.id+')">إلغاء</button> ':'')  /* 0.36.349: إلغاء مش حذف */
+ +(v.canceled?'<span class="tag off">ملغاة — '+esc(v.cancelReason||'')+'</span> ':'')
  +'<button class="add sm grey" onclick="go(\'invoices\')">رجوع</button> <span class=hint>'+(due<=0?'✅ مدفوعة':'⏳ باقي '+num(due))+'</span></div>'
  +(pays.length?'<div class="panel noprint"><h4>التحصيلات</h4>'+pays.map(x=>'<div class=invrow><span class=no>'+esc(x.no||fdate(x.date))+'</span>'
    +'<span class=m><small>'+esc(x.by||'')+' · '+fdate(x.date)+'</small></span><b>'+num(x.amt)+'</b>'
-   +' <button class="add sm grey" onclick="go(\'rcp-\'+x.id)">🧾 سند تحصيل</button></div>').join('')+'</div>':'')}
+   +' <button class="add sm grey" onclick="go(\'rcp-'+x.id+'\')">🧾 سند تحصيل</button></div>').join('')+'</div>':'')}
 window.invEdit=id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;
  invDraft={patient:v.patient,date:v.date,dateTouched:0,clinic:v.clinic||'',items:v.items.map(i=>({name:i.name,price:i.price,qty:i.qty})),disc:v.disc||0,paid:'',notes:v.notes||'',editing:id};
  go('inv-new');
@@ -12519,15 +12521,26 @@ function dupFinReport(s){
   Object.keys(byAppt).forEach(k=>{if(byAppt[k].length>1)out.push('موعد '+k+': '+byAppt[k].length+' سطور مالية — '+byAppt[k].join(' | '))});
   /* ٣) تحصيل مكرر لنفس الفاتورة (نفس المبلغ ونفس المستخدم داخل نفس الدقيقة) */
   const byPay={};
-  (s.pays||[]).filter(p=>p&&!p.deleted&&!p.refund&&!p.reverseOf).forEach(p=>{
-   const k=[p.invoice,r2(+p.amt||0),String(p.by||''),String(p.date||''),String(p.at||'').slice(0,5)].join('|');
-   (byPay[k]=byPay[k]||[]).push(p.no||('#'+p.id))});
+  /* 0.36.349: التكرار الحقيقي = نفس الفاتورة + نفس المبلغ + نفس المستخدم + فرق وقت < ٥ ثوانٍ */
+  const payRows=(s.pays||[]).filter(p=>p&&!p.deleted&&!p.refund&&!p.reverseOf);
+  payRows.forEach(p=>{p.__ms=(+p.atMs>0)?+p.atMs:(function(){try{const d=new Date(String(p.date||'')+'T'+String(p.at||'00:00:00'));return isNaN(d)?0:d.getTime()}catch(e){return 0}})()});
+  for(let i=0;i<payRows.length;i++){for(let j=i+1;j<payRows.length;j++){const a=payRows[i],b=payRows[j];
+   if(+a.invoice!==+b.invoice)continue;
+   if(r2(+a.amt||0)!==r2(+b.amt||0))continue;
+   if(String(a.by||'')!==String(b.by||''))continue;
+   const d=Math.abs((+a.__ms||0)-(+b.__ms||0));
+   if(d>0&&d<5000)out.push('تحصيل مكرر خلال '+(d/1000).toFixed(1)+' ثانية: فاتورة '+a.invoice+' · '+num(a.amt)+' ج · '+a.by+' → '+(a.no||'#'+a.id)+' و '+(b.no||'#'+b.id));
+  }}
   Object.keys(byPay).forEach(k=>{if(byPay[k].length>1)out.push('تحصيل مكرر: '+k.replace(/\|/g,' · ')+' → '+byPay[k].join('، '))});
   /* ٤) حركة مخزون مكررة */
-  const byMv={};
-  (s.moves||[]).forEach(m=>{const k=[m.item,m.type,r2(+m.qty||0),String(m.date||''),String(m.at||'')].join('|');
-   (byMv[k]=byMv[k]||[]).push(m.id)});
-  Object.keys(byMv).forEach(k=>{if(byMv[k].length>1)out.push('حركة مخزون مكررة: '+k.replace(/\|/g,' · ')+' → '+byMv[k].length+' حركة')});
+  /* 0.36.349: حركة مخزون مكررة = نفس الصنف/النوع/الكمية/المستخدم وفرق < ٥ ثوانٍ */
+  const mvRows=(s.moves||[]).map(m=>Object.assign({},m,{__ms:(+m.atMs>0)?+m.atMs:(function(){try{const d=new Date(String(m.date||'')+'T'+String(m.at||'00:00:00'));return isNaN(d)?0:d.getTime()}catch(e){return 0}})()}));
+  for(let i=0;i<mvRows.length;i++){for(let j=i+1;j<mvRows.length;j++){const a=mvRows[i],b=mvRows[j];
+   if(+a.item!==+b.item||String(a.type)!==String(b.type)||r2(+a.qty||0)!==r2(+b.qty||0))continue;
+   if(String(a.by||'')!==String(b.by||''))continue;
+   const d=Math.abs((+a.__ms||0)-(+b.__ms||0));
+   if(d>0&&d<5000)out.push('حركة مخزون مكررة خلال '+(d/1000).toFixed(1)+' ثانية: صنف '+a.item+' · '+a.type+' · '+num(a.qty)+' · '+(a.by||'—'));
+  }}
  }catch(e){out.push('الفحص نفسه وقع: '+e.message)}
  return out;
 }
@@ -12612,25 +12625,57 @@ function VRcp(id){const s=store(),x=(s.pays||[]).find(y=>+y.id===+id);
  +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
  +(due>0&&canAct('collect')?'<button class="add sm" onclick="collect('+v.id+')">💵 تحصيل الباقي '+num(due)+'</button> ':'')
  +'<button class="add sm grey" onclick="go(\'invoices\')">رجوع</button></div>'}
-window.invDel=async (id,_cf)=>{if(!canAct('delInv'))return noPerm('delInv');
- {const _s0=store(),_v0=(_s0.invoices||[]).find(x=>+x.id===+id);
-  if(!_cf&&_v0){nhConfirm('حذف الفاتورة '+( _v0.no||'')+' بمبلغ '+num(invTotal(_v0))+' ج؟ لو عليها تحصيل سيُسجَّل قيد عكسي.',()=>window.invDel(id,1),'حذف فاتورة');return}}
- const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;
- if(dayLocked(s,v.date))return warn(lockedMsg(v.date),'اليوم مقفول');
- if(!(await moneyAsk('حذف فاتورة — تأكيد',[['رقم الفاتورة',String(v.no||'')],['المريض',(pat(s,v.patient)||{}).name||'—'],
-   ['إجمالي الفاتورة',num(invTotal(v))+' ج'],['المدفوع عليها',num(invPaid(s,v))+' ج']],'احذف الفاتورة')))return;
- AUD('del','فاتورة',v.id,'حذف فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name+' — '+num(invTotal(v))+' ج');
- /* 0.36.194: الفلوس الذي اتقبضت فعلًا ممنوع تختفي بصمت — بنسيب سطر عكس في اليومية */
- const _pays=(s.pays||[]).filter(p=>+p.invoice===+id&&!p.deleted);
- const _sum=r2(invPaid(s,v)); /* 0.36.273: مصدر واحد = التحصيلات */
- if(_sum>0){
-  /* 0.36.348: العكس بيمر على دالة التحصيل/المرتجع الواحدة — ممنوع أي مسار يضيف صف في pays بنفسه */
-  const _rr=payAdd(s,{invoice:+id,amt:_sum,refund:true,date:TODAY(),method:(_pays[0]||{}).method||'cash',
-   note:'عكس تحصيل — حذف فاتورة '+v.no});
-  if(_rr.err){return warn(_rr.err,'عكس تحصيل')}
-  if(_rr.pay){_rr.pay.kind='reverse';_rr.pay.reverseOf=+id}
+/* 0.36.349: مرتجع من على الفاتورة نفسها — كميات لكل بند + سبب، والسعر بنسبة صافي الفاتورة */
+window.invReturn=async function(invId){
+ const s=store(),v=(s.invoices||[]).find(x=>+x.id===+invId);
+ if(!v||v.deleted||v.canceled)return warn('الفاتورة غير متاحة للمرتجع','المرتجع');
+ const dg=assertDayOpen(s,TODAY(),'مرتجع');if(!dg.ok)return;
+ const lines=[];
+ for(const it of (v.items||[])){
+  const done=retQtyOf(s,v.id,it.name);const max=Math.max(0,(+it.qty||0)-done);
+  if(!(max>0))continue;
+  const q=await prompt2('كمية المرتجع من «'+it.name+'» (المتاح '+max+')','0');
+  if(q===null)return;
+  const n=Math.min(max,Math.max(0,+String(q).replace(/[^0-9.]/g,'')||0));
+  if(n>0)lines.push({name:it.name,qty:n,price:+it.price||0});
  }
- softDel(s,'invoices',id);save(s);go('invoices');toast('حُذفت — وسُجّل عكس التحصيل في اليومية')};
+ if(!lines.length)return warn('أدخل كمية في بند واحد على الأقل','المرتجع');
+ const why=await prompt2('سبب المرتجع','');if(why===null)return;
+ if(!String(why).trim())return warn('اكتب سبب المرتجع','المرتجع');
+ const sub=r2((v.items||[]).reduce((t,i)=>t+r2((+i.price||0)*(+i.qty||0)),0));
+ const ratio=sub>0?r2(invTotal(v)/sub):1;
+ lines.forEach(l=>{l.price=r2(l.price*ratio)});
+ const amt=r2(lines.reduce((t,l)=>t+r2(l.qty*l.price),0));
+ if(!(amt>0))return warn('قيمة المرتجع صفر','المرتجع');
+ const paid=r2(invPaid(s,v));
+ if(amt>paid+0.01)return warn('قيمة المرتجع '+num(amt)+' ج أكبر من المدفوع على الفاتورة ('+num(paid)+' ج) — سجّل التحصيل الناقص الأول','المرتجع');
+ const r={id:nid(s,'returns'),inv:+v.id,patient:+v.patient||0,pos:(+v.patient>0?0:1),date:dg.date,at:NOWT(),
+  items:lines,amt,reason:String(why).trim(),by:(curUser()||{}).name||'',created:Date.now()};
+ s.returns.push(r);
+ try{applyRetCredit(s,v.patient)}catch(e){}
+ if(amt>0){const _p=payAdd(s,{invoice:+v.id,amt:amt,refund:true,date:dg.date,note:'مرتجع — '+String(why).trim()});
+  if(_p.err)return warn(_p.err,'المرتجع')}
+ AUD('del','مرتجع',v.id,'مرتجع '+num(amt)+' ج على فاتورة '+v.no+' — '+String(why).trim());
+ save(s);render();toast('سُجّل مرتجع '+num(amt)+' ج على فاتورة '+v.no);
+};
+/* 0.36.349: إلغاء الفاتورة بدل حذفها — تفضل في السجل مع سبب، والتحصيل يتعكس مرة واحدة */
+window.invCancel=async function(id){
+ if(!canAct('delInv'))return noPerm('delInv');
+ const s=store(),v=(s.invoices||[]).find(x=>+x.id===+id);if(!v)return;
+ if(v.canceled)return toast('الفاتورة ملغاة بالفعل');
+ if(dayLocked(s,v.date))return warn(lockedMsg(v.date),'اليوم مقفول');
+ const why=await prompt2('سبب إلغاء الفاتورة '+String(v.no||'')+' (مطلوب ويتسجل في التدقيق)','');
+ if(why===null)return;
+ if(!String(why).trim())return warn('اكتب سبب الإلغاء','إلغاء فاتورة');
+ const paid=r2(invPaid(s,v));
+ if(paid>0){const _p=payAdd(s,{invoice:+v.id,amt:paid,refund:true,date:TODAY(),note:'عكس تحصيل — إلغاء فاتورة '+v.no});
+  if(_p.err)return warn(_p.err,'إلغاء فاتورة')}
+ v.canceled=1;v.canceledAt=NOWT();v.canceledBy=(curUser()||{}).name||'';v.cancelReason=String(why).trim();
+ AUD('del','فاتورة',v.id,'إلغاء فاتورة '+v.no+' — '+String(why).trim()+' — عكس '+num(paid)+' ج');
+ save(s);go('invoices');toast('أُلغيت الفاتورة '+v.no+' (تفضل في السجل)');
+};
+window.invDel=async (id)=>{/* 0.36.349: أي «حذف» قديم بقى «إلغاء» — الفاتورة ما تتمسحش من السجل */
+ return window.invCancel(id)};
 
 /* ===== المخزون والصيدلية ===== */
 let stkQ='';
@@ -19184,7 +19229,7 @@ function mvAdd(s,o){
   cost:(o&&o.cost!=null&&o.cost!=='')?(+o.cost||0):null,
   batch:String((o&&o.batch)||''),exp:String((o&&o.exp)||''),
   note:String((o&&o.note)||''),
-  by:(curUser()||{}).name||(curUser()||{}).u||''};
+  by:(curUser()||{}).name||(curUser()||{}).u||'',atMs:Date.now()};
  if((o||{}).disposal)mv.disposal=true;
  if((o||{}).rev)mv.rev=1;
  /* 0.36.348: أي حقول زيادة (مريض/فاتورة/وصفة/عهدة/شاهد/معتمد) بتنتقل زي ما هي */
