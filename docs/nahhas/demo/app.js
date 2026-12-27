@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.342';
+const APP_VER='0.36.343';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -10055,6 +10055,16 @@ function scChecks(rk){
    if(real===0)bad.push('«'+lbl+'» ('+nm+') بدون خيارات');
   });
   out.push({id:'sels',name:'القوائم المنسدلة فيها خيارات',ok:!bad.length,count:document.querySelectorAll('#app form select').length,bad:bad.slice(0,8)});}
+ /* 0.36.343: ممنوع افتراضي على حقل شخص/مكان/مبلغ/صنف — التاريخ ومخزن المستخدم مسموحين */
+ {const bad=[];
+  const RX=/doctor|doc\b|clinic|patient|user|supplier|sup\b|store|loc|item|dept|acc|bank|payer|unit|emp/i;
+  [...document.querySelectorAll('#app form select')].forEach(sl=>{
+   const nm=sl.getAttribute('name')||'';const lbl=String((sl.closest('label')||{}).innerText||'').split('\n')[0];
+   if(!RX.test(nm+' '+lbl))return;
+   const v=String((sl.options[sl.selectedIndex]||{}).value||'');
+   if(v!=='')bad.push('«'+(lbl||nm)+'» بيفتح على قيمة محددة ('+v+')');
+  });
+  out.push({id:'nodefault',name:'لا يوجد افتراضي على حقل شخص أو مكان أو مبلغ',ok:!bad.length,count:document.querySelectorAll('#app form select').length,bad:bad.slice(0,8)});}
  /* 0.36.341: عناصر الفورم مش متغطية — أي طبقة فوق select/input/button بتاكل اللمسة */
  {const bad=[],els=[...document.querySelectorAll('#app select, #app input, #app textarea, #app button')];
   els.forEach(e=>{try{
@@ -11495,6 +11505,7 @@ function VQueue(){const s=store();
  h+='<p class=hint>٢) بيانات الحجز في <b>'+esc(clinicName(s,cl))+'</b></p>';
   h+='<form class=fcard onsubmit="bookSave(event)"><p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no)+(p.phone?' · '+esc(demoPhone(p)):'')+'</small> <button type=button class="x" onclick="bookPid=null;render()">✕</button></p>'
    /* 0.36.342: قايمة الطبيب بقت أزرار أسماء (chips) — الـselect كان بيتجمّد على موبايل محمد */
+   +'<input type=hidden name=doctor value="'+(+bookDoc||'')+'">'
    +'<div class=fldsel><span class=fl>الطبيب</span><div class=clinicbar id=bookdocbar>'
    +(function(){const _u0=curUser()||{},_isDoc=String(_u0.role||'')==='doctor',_md=_isDoc?curDocId():0;
       if(_isDoc&&!_md)return '<span class=hint style="color:#B45309">حسابك غير مربوط بسجل طبيب — الحجز باسمك غير متاح. راجع مدير النظام.</span>';
@@ -11775,7 +11786,7 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
  /* 0.36.162: رقم الدور لنفس اليوم ونفس العيادة — مش لمواعيد اليوم */
  const no=(s.appts||[]).filter(a=>String(a.date)===String(date)&&(+a.clinic===+cl)).reduce((mx,a)=>Math.max(mx,+a.no||0),0)+1;
  const _fx=examFeeFor(s,cl,+f.doctor||0);
- const _doc=+f.doctor||0,_time=String(f.time||'').trim();
+ const _doc=+f.doctor||+bookDoc||0,_time=String(f.time||'').trim(); /* 0.36.343: الأزرار بتحدد bookDoc مش حقل فورم */
  /* 0.36.324: الطبيب إلزامي لو العيادة فيها أطباء — نصيب الطبيب بيتحسب من الحجز */
  const _docsHere=(s.doctors||[]).filter(d=>!d.deleted&&(!d.clinic||+d.clinic===+cl));
  /* 0.36.340: الحجز من غير طبيب مسموح — العيادة هي اللي تحدد الطبيب لو القايمة مش محددة */
