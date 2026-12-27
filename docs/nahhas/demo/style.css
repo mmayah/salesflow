@@ -1993,3 +1993,8 @@ html[data-dark="1"]{--muted:#a8b4c8}
 .abg-more[open]>div,.abg-more[open] .quick.patab{position:relative;z-index:31;background:var(--surface);border-radius:10px}
 /* 0.36.352: حقل ناقص في فورم — يبان أحمر */
 .badfld{border:2px solid var(--bad)!important;background:color-mix(in srgb,var(--bad) 10%,#fff)!important}
+/* 0.36.355: النص الإرشادي ما يمنعش اللمس — كان .hint ممكن يغطي حقل (عنصر mem في #chatg-new) فيمنع الضغط عليه */
+.hint{pointer-events:none}
+.chklist{position:relative;z-index:2}
+.chklist .chk input,.chklist .chk{position:relative;z-index:3}
+.fcard input,.fcard select,.fcard textarea{position:relative;z-index:2}

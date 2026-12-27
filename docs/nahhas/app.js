@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.354';
+const APP_VER='0.36.355';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -3972,7 +3972,13 @@ function VPayroll(){const s=store(),m=payMonth;
      :(canAct('payrollRun')?'<button class="add sm" onclick="payLock('+cur.id+',0)">🔒 اعتماد الكشف</button>':''))
    +(cur.lock&&!cur.paid&&canAct('payrollRun')?'<button class="add sm" style="background:#0f7b4f" onclick="payPay('+cur.id+')">💵 صرف المرتبات</button>':'')
    +'<span class=hint>'+(cur.paid?'✅ مصروف '+(cur.paidAt||''):(cur.lock?'معتمد — لم يُصرف بعد':'مسودة — غير معتمد ولا تخرج أموال'))+'</span>'
-   +'</div></div>';
+   +'</div>'
+   /* 0.36.355: حالة قيد الاستحقاق — أي كشف معتمد لازم يبان له قيد بتاريخه، ولو ناقص يبان بالنص */
+   +(()=>{if(cur.draft)return '';const st=payAccrualState(s,cur);
+     return st.ok
+      ?'<p class=hint style="margin-top:8px">قيد الاستحقاق: <b>'+esc(st.date)+'</b> · '+num(st.amt)+' ج · «'+esc(st.desc)+'»</p>'
+      :'<div class=warnbox>⚠ هذا الكشف معتمد وليس له قيد استحقاق — أعد فتح البرنامج (الترحيل يعمل تلقائيًا)، وإن ظل ناقصًا راجع الحسابات.</div>'})()
+   +'</div>';
  }else h+='<p class=hint>لا يوجد كشف رواتب لشهر '+monName(m)+' — اضغط «كشف الشهر».</p>';
  if(cur&&!cur.lock&&cur.attSig&&cur.attSig!==attSig(s,m))
   h+='<div class=warnbox>⚠ يوجد بصمات تغيّرت بعد إنشاء الكشف — الأرقام المعروضة من البصمات الحالية، والخصومات المحفوظة على حالة إنشاء الكشف. اضغط «تحديث من الحضور» لكي يتطابقوا.</div>';
@@ -4034,6 +4040,8 @@ window.payLock=async(id,unlock)=>{if(!canAct('payrollRun'))return noPerm('payrol
  if(!(await ask(unlock?'الكشف سيعود قابل للتعديل. الخصومات المسجلة ستبقى كما هي.':'بعد الاعتماد الكشف يُقفل وغير ممكن يتعدل. تقدر تفتحه مرة أخرى لو احتجت.',unlock?'فتح الكشف؟':'اعتماد الكشف؟',unlock?'افتح':'اعتمد')))return;
  p.lock=!unlock;p.lockAt=unlock?'':NOWT();p.lockBy=unlock?'':((curUser()||{}).name||'');
  if(!unlock)p.draft=false; else p.draft=!p.paid;
+ /* 0.36.355: فتح الكشف معناه الأرقام ممكن تتغير — القيد المحفوظ بيتشال ويتولد من جديد */
+ if(unlock){try{const _d=payAccrualDrop(s,p.id);if(_d)AUD('del','قيد استحقاق مرتبات',p.id,'شيل قيد الاستحقاق المحفوظ بعد فتح الكشف ('+_d+' قيد)')}catch(e){}}
  AUD(unlock?'unlock':'lock','كشف رواتب',p.id,(unlock?'فتح ':'اعتماد ')+monName(p.month));
  save(s);render();toast(unlock?'الكشف تم الفتح':'تم اعتماد الكشف — لم تُصرف المبالغ بعد؛ اضغط «صرف المرتبات»')};
 /* 0.36.40: صرف المرتبات — هنا فقط تخرج فلوس من الخزنة */
@@ -4064,6 +4072,12 @@ window.payPay=async id=>{if(!canAct('payrollRun'))return noPerm('payrollRun');
  p.paid=1;p.paidAt=NOWT();p.paidBy=(curUser()||{}).name||'';
  AUD('exp','كشف رواتب',p.id,'صرف مرتبات '+monName(p.month)+' — '+num(amt)+' ج');
  save(s);render();toast('صُرفت المرتبات — '+num(amt)+' ج')};
+/* 0.36.355: حالة قيد الاستحقاق لكل كشف — تظهر في شاشة المرتبات عشان ما يبقاش فيه كشف بلا قيد من غير ما يبان */
+function payAccrualState(s,p){
+ const L=(()=>{try{return ledger(s)}catch(e){return []}})();
+ const e=L.find(x=>String(x.src||'')==='pr:'+p.id);
+ return e?{ok:true,date:e.date,desc:e.desc,amt:r2((e.lines||[]).reduce((t,l)=>t+(+l.dr||0),0))}:{ok:false};
+}
 function VPaySheet(id){const s=store(),p=(s.payrolls||[]).find(x=>+x.id===+id);
  if(!p)return '<p class=hint>الكشف غير موجود.</p>';
  const tot=payTot(p);
@@ -4917,6 +4931,42 @@ function svcDupGroups(s){
 }
 window.svcDupGroups=svcDupGroups;
 /* الدمج: نعيد ربط كل استخدام بالسجل الباقي، وبعدين نعلّم التاني deleted + mergedInto (مش حذف نهائي) */
+/* 0.36.355: دمج سجلين محددين بالاسم — بيستخدمه الترحيل المعتمد (وظائف كبد) وشاشة الأسماء المتشابهة */
+function svcMergePair(s,keepId,dropId,why){
+ const keep=(s.services||[]).find(x=>+x.id===+keepId&&!x.deleted);
+ const drop=(s.services||[]).find(x=>+x.id===+dropId&&!x.deleted);
+ if(!keep||!drop||+keep.id===+drop.id)return {ok:false,reason:'السجل غير موجود'};
+ let moved=0;
+ (s.invoices||[]).forEach(v=>{(v.items||[]).forEach(it=>{if(it.svc&&+it.svc===+drop.id){it.svc=+keep.id;moved++}})});
+ (s.charges||[]).forEach(c=>{if(c.svc&&+c.svc===+drop.id){c.svc=+keep.id;moved++}});
+ (s.docRates||[]).forEach(d=>{if(+d.svc===+drop.id){d.svc=+keep.id;moved++}});
+ (s.orOps||[]).forEach(o=>{if(+o.svc===+drop.id){o.svc=+keep.id;moved++}});
+ (s.priceEdits||[]).forEach(x=>{if(+x.svc===+drop.id){x.svc=+keep.id;moved++}});
+ /* كتالوج المعمل: النسخة المربوطة بالسجل المدموج تروح للباقي */
+ (s.labTests||[]).forEach(t=>{if(+t.fromSvc===+drop.id){t.fromSvc=+keep.id;moved++}});
+ drop.mergedInto=+keep.id;drop.mergedAt=NOWT();
+ try{AUD('edit','خدمة',drop.id,(why||'دمج خدمة')+' — «'+drop.name+'» (#'+drop.id+') في «'+keep.name+'» (#'+keep.id+') — '+moved+' مرجع تم تحويله')}catch(e){}
+ try{softDel(s,'services',drop.id)}catch(e){drop.deleted=1}
+ return {ok:true,moved:moved,keep:keep.name,drop:drop.name};
+}
+window.svcMergePair=svcMergePair;
+/* الترحيل المعتمد: «وظائف كبد (ALT/AST)» → «وظائف كبد» — بشرط نفس السعر وصفر استخدام على المدموج */
+function svcKbdMigrate(s){
+ try{
+  if(!s.cfg)s.cfg={};
+  if(s.cfg.svcKbdMerge)return 0;
+  const live=(s.services||[]).filter(x=>x&&!x.deleted);
+  const keep=live.find(x=>svcNorm(x.name)==='وظائف كبد');
+  const drop=live.find(x=>svcNorm(x.name)==='وظائف كبد alt ast');
+  if(!keep||!drop){s.cfg.svcKbdMerge=1;return 0}
+  if(+keep.price!==+drop.price)return 0;              /* مش مطابق → تتساب للشاشة يقرر */
+  if(svcUsage(s,drop).total>0)return 0;               /* مستخدم → ممنوع دمج تلقائي */
+  const r=svcMergePair(s,keep.id,drop.id,'دمج معتمد من صاحب المستشفى — وظائف كبد');
+  s.cfg.svcKbdMerge=1;
+  return r.ok?1:0;
+ }catch(e){return 0}
+}
+window.svcKbdMigrate=svcKbdMigrate;
 window.svcDupMerge=async(keepId)=>{
  if(!canEditPrices())return noPerm('priceEdit');
  const s=store(),keep=(s.services||[]).find(x=>+x.id===+keepId&&!x.deleted);
@@ -9605,7 +9655,9 @@ function render(){
  try{applyBrand()}catch(e){}applyUI();
  /* 0.36.216: ميجريشن الأسعار بيكتب في services — ممنوع يشتغل لحساب مش من حقه، وممنوع يطلّع شريط خطأ عند فتح الشاشة */
  try{const _s0=store();if(canAct('priceEdit')){const _c1=orSeed(_s0);const _c2=ordMigrate(_s0)>0;const _c3=radSeed(_s0)>0;if(_c1||_c2||_c3)save(_s0)}}catch(e){}
- try{const _sM=store();if(ctCardNoMigrate(_sM)>0||shieldCardNoMigrate(_sM)>0)save(_sM)}catch(e){}try{const _sP=store();if(payrollDescMigrate(_sP)>0)save(_sP)}catch(e){}try{setTimeout(helpFabScroll,0)}catch(e){}
+ try{const _sM=store();if(ctCardNoMigrate(_sM)>0||shieldCardNoMigrate(_sM)>0)save(_sM)}catch(e){}try{const _sP=store();if(payrollDescMigrate(_sP)>0)save(_sP)}catch(e){}
+try{const _sA=store();if(payAccrualBackfill(_sA)>0)save(_sA)}catch(e){}
+try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout(helpFabScroll,0)}catch(e){}
  try{sessionStorage.removeItem('nh.rl')}catch(e){}
  try{const hh='#'+encodeURIComponent(route);if(!nhPop&&location.hash!==hh)history.replaceState({nh:route},'',hh)}catch(e){}
  const u=curUser();if(!u)return;
@@ -10405,10 +10457,11 @@ window.scMonthSnap=function(){
 window.scMonthStable=function(){
  const cur=window.scMonthSnap();
  const sig=JSON.stringify(Object.keys(cur.m).sort().map(k=>k+':'+Math.round(cur.m[k]*100)));
- let prev=null,prevDocs=null;
+ let prev=null,prevDocs=null,prevAt='';
  try{prev=localStorage.getItem('nh.month.sig')}catch(e){}
  try{prevDocs=JSON.parse(localStorage.getItem('nh.month.docs')||'null')}catch(e){}
- const bad=[];
+ try{prevAt=localStorage.getItem('nh.month.at')||''}catch(e){}
+ const bad=[],okLines=[];
  if(prev&&prev!==sig){
   /* ١) أي شهر اختلف — من كام لكام */
   let arr=[];try{arr=JSON.parse(prev||'[]')}catch(e){}
@@ -10419,22 +10472,34 @@ window.scMonthStable=function(){
   /* ٢) أي مستند اختلف — بالاسم والرقم */
   if(prevDocs){
    const s2=store();
+   /* 0.36.355: نفصل «تغيّر مبرر» (حركة اتسجلت بعد اللقطة وفيها أثر في الأوديت) عن «غير مبرر» (رقم اتغير من غير مستند) */
+   const _aud=(s2.audit||[]);
+   const _justified=(id,isInv)=>{
+    const keys=[String(id)];
+    return _aud.some(a=>{const blob=String(a.ref||'')+' '+String(a.entity||'')+' '+String(a.detail||'')+' '+String(a.section||'');
+     const t=String(a.at||a.d||'');if(prevAt&&t&&t<prevAt)return false;
+     return keys.some(k=>blob.indexOf(k)>=0)});
+   };
    [...new Set(Object.keys(prevDocs).concat(Object.keys(cur.docs)))].forEach(d=>{
     const a=r2(prevDocs[d]||0),b=r2(cur.docs[d]||0);
     if(Math.round(a*100)===Math.round(b*100))return;
-    if(bad.length>14)return;
     const isInv=d.indexOf('inv')===0,id=+d.slice(3);
     const o=isInv?(s2.invoices||[]).find(x=>+x.id===id):(s2.expenses||[]).find(x=>+x.id===id);
     const nm=isInv?('فاتورة '+(o?('#'+o.no):'#'+id)):('مصروف #'+id+(o?(' — '+String(o.t||'').slice(0,30)):''));
-    bad.push(nm+': كان '+num(a)+' ج · أصبح '+num(b)+' ج'+(o?' · بتاريخ '+fdate(o.date):''));
+    const line=nm+': كان '+num(a)+' ج · أصبح '+num(b)+' ج'+(o?' · بتاريخ '+fdate(o.date):'');
+    const isNew=!(d in prevDocs);
+    if(isNew||_justified(id,isInv))okLines.push(line+(isNew?' (سجل جديد بعد اللقطة)':' (له أثر في سجل الأوديت)'));
+    else if(bad.length<=14)bad.push(line);
    });
   }
-  if(!bad.length)bad.push('إجمالي الشهور تغيّر دون تغيّر أي سجل — التغيير في حساب الإجمالي نفسه');
+  if(!bad.length&&!okLines.length)bad.push('إجمالي الشهور تغيّر دون تغيّر أي سجل — التغيير في حساب الإجمالي نفسه');
  }
- const ok=!prev||prev===sig;
+ /* الفحص ناجح لو مفيش تغيّر غير مبرر — التغيّر المبرر بيتقال في اسم البند مش كإخفاق */
+ const ok=!prev||prev===sig||bad.length===0;
  /* بنخزّن اللقطة في كل تشغيلة (مش بس لما تنجح) عشان الفحص ما يفضلش فاشل للأبد بعد تغيير حقيقي */
- try{localStorage.setItem('nh.month.sig',sig);localStorage.setItem('nh.month.docs',JSON.stringify(cur.docs))}catch(e){}
- return {ok,count:Object.keys(cur.m).length,bad:bad.slice(0,16)};
+ try{localStorage.setItem('nh.month.sig',sig);localStorage.setItem('nh.month.docs',JSON.stringify(cur.docs));
+   localStorage.setItem('nh.month.at',NOWT())}catch(e){}
+ return {ok,count:Object.keys(cur.m).length,bad:bad.slice(0,16),justified:okLines.slice(0,8)};
 };
 window.scRoleRules=function(){
  const bad=[];const R=ROLES||{};
@@ -10720,7 +10785,10 @@ window.scRun=async function(all){
  }catch(e){window.__sc.rows=window.__sc.rows.concat([{id:'leak',name:'تسريب الصلاحيات (الدور × شاشات المبالغ)',ok:false,count:0,bad:['تعذر الفحص: '+e.message],screen:'كل الأدوار'}])}
  /* 0.36.344: أرقام الشهور ثابتة بين تشغيلين */
  try{const ms=window.scMonthStable();
-  window.__sc.rows=window.__sc.rows.concat([{id:'monthstable',name:'أرقام الشهور متطابقة بين تشغيلين',ok:!!ms.ok,count:ms.count,bad:(ms.bad||[]).slice(0,6),screen:'البيانات'}]);
+  const _jn=(ms.justified||[]).length;
+  window.__sc.rows=window.__sc.rows.concat([{id:'monthstable',
+   name:'أرقام الشهور متطابقة بين تشغيلين'+(_jn?(' — تغيّر مبرر في '+_jn+' سجل'):''),ok:!!ms.ok,count:ms.count,
+   bad:(ms.bad||[]).slice(0,6).concat((ms.justified||[]).slice(0,4).map(x=>'مبرر: '+x)),screen:'البيانات'}]);
  }catch(e){window.__sc.rows=window.__sc.rows.concat([{id:'monthstable',name:'أرقام الشهور متطابقة بين تشغيلين',ok:false,count:0,bad:['تعذر الفحص: '+e.message],screen:'البيانات'}])}
  /* 0.36.337: بنود الأدوار الدورية */
  try{const rr=window.scRoleRules();
@@ -14257,6 +14325,7 @@ window.payRefresh=async(pid)=>{if(!canAct('payrollRun'))return noPerm('payrollRu
   r.extra=r2(hrExtraFor(s,r.emp,p.month)+ap.otAmt);r.ded=hrDedFor(s,r.emp,p.month);
   r.attOt=ap.otAmt;r.absDed=ap.absentDed;r.lateDed=ap.lateDed;r.attAbs=ap.abs;r.attLate=ap.lateMin;r.attOtMin=ap.otMin;r.noPlan=ap.noPlan});
  p.attSig=attSig(s,p.month);
+ try{payAccrualDrop(s,p.id)}catch(e){} /* 0.36.355: صافي الكشف اتغير — قيد الاستحقاق يتولد من جديد */
  /* 0.36.5 (إصلاح): مصروف المرتبات يتحدّث مع صافي الكشف بعد أي تحديث، وإلا الحسابات تطلع فرق مستحق */
  expSet(s,'payroll',p.id,payTot(p),payDesc(p,(expAuto(s,'payroll',p.id)||{}).date||TODAY()));
  AUD('edit','كشف رواتب',p.id,'تحديث من الإضافي/الجزاءات '+monName(p.month)+' — صافي '+num(payTot(p)));
@@ -16260,6 +16329,74 @@ function accPrint(html,title){
  w.document.write('<html dir=rtl><head><meta charset=utf-8><title'+'>'+title+'</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'+html+'\n<script>window.onload=function(){window.print()}<\/script></body></html>');
  try{w.document.close()}catch(e){}}
 
+/* ===== 0.36.355: قيد استحقاق المرتبات — حساب واحد يستخدمه المحرك والترحيل ===== */
+function payAccrualCalc(s,p){
+ if(!p||p.draft)return null;
+ const rows=p.rows||[];if(!rows.length)return null;
+ let exp=0,net=0,adv=0,empIns=0,compIns=0;
+ rows.forEach(r=>{const e=empObj(s,r.emp)||{};
+  const gross=r2((+r.base||0)+(+r.allow||0)+(+r.extra||0));
+  const earned=r2(gross-(+r.absDed||0)-(+r.lateDed||0));
+  const _ei=(r.insEmp!=null?+r.insEmp:r2((+e.insBase||0)*(+e.insEmpShare||0)/100))||0;
+  const _ci=(r.insComp!=null?+r.insComp:r2((+e.insBase||0)*(+e.insCompShare||0)/100))||0;
+  const ei=r2(_ei>0?_ei:(+r.ded||0));
+  const use=r2((r.advUse||[]).reduce((t,u)=>t+(+u.amt||0),0))||r2(+r.advDed||0);
+  const n=r2(earned-ei-(+r.other||0)-use);
+  if(n<0)return;
+  exp=r2(exp+earned);net=r2(net+n);adv=r2(adv+use);empIns=r2(empIns+ei);compIns=r2(compIns+_ci)});
+ if(!(exp>0))return null;
+ return {exp:exp,net:net,adv:adv,empIns:empIns,compIns:compIns};
+}
+function payAccrualLines(s,A){
+ const insPay=ensureAcc(s,'2220','تأمينات مستحقة تدفع','liability','دائن');
+ const insExp=ensureAcc(s,'5310','مصروف تأمينات اجتماعية','expense','مدين');
+ const L=[{acc:accIdOf(s,ACCC.sal),dr:A.exp,cc:ccByName(s,'الإدارة')}];
+ if(A.net>0)L.push({acc:accIdOf(s,ACCC.payAp),cr:A.net});
+ if(A.adv>0)L.push({acc:accIdOf(s,ACCC.advEmp),cr:A.adv});
+ if(A.empIns>0)L.push({acc:insPay,cr:A.empIns});
+ if(A.compIns>0){L.push({acc:insExp,dr:A.compIns});L.push({acc:insPay,cr:A.compIns})}
+ return L;
+}
+/* تاريخ ووصف الاستحقاق: شهر الاستحقاق، ولو مقفول ← تسوية في أول شهر مفتوح بالنص */
+function payAccrualDate(s,p){
+ const _pm=String((p&&p.month)||'').slice(0,7)||String((p&&p.date)||TODAY()).slice(0,7);
+ if(_pm&&!periodClosed(s,_pm))return payPeriodEnd(p.month);
+ const _om=firstOpenMonth(s,_pm||TODAY().slice(0,7));
+ return (_om===TODAY().slice(0,7))?TODAY():payPeriodEnd(_om);
+}
+function payAccrualDesc(s,p){
+ const _pm=String((p&&p.month)||'').slice(0,7)||String((p&&p.date)||TODAY()).slice(0,7);
+ if(_pm&&!periodClosed(s,_pm))return 'استحقاق مرتبات '+(monName(p.month)||'');
+ const _om=firstOpenMonth(s,_pm||TODAY().slice(0,7));
+ return 'تسوية استحقاق مرتبات '+(monName(p.month)||'')+' — مسجَّلة في '+monName(_om)+' لكون '+(monName(_pm)||_pm)+' مقفول';
+}
+/* الترحيل: كل كشف معتمد مالوش قيد محفوظ → يتولّد له قيد مرة واحدة (idempotent) */
+function payAccrualBackfill(s){
+ if(!s||!Array.isArray(s.payrolls))return 0;
+ s.jrnl=Array.isArray(s.jrnl)?s.jrnl:[];
+ let n=0;
+ (s.payrolls||[]).forEach(p=>{
+  if(!p||p.draft)return;
+  const ref='pr:'+p.id;
+  if(s.jrnl.some(j=>String((j&&j.ref)||'')===ref))return;
+  const A=payAccrualCalc(s,p);if(!A)return;
+  const lines=payAccrualLines(s,A);
+  const dr=r2(lines.reduce((t,l)=>t+(+l.dr||0),0)),cr=r2(lines.reduce((t,l)=>t+(+l.cr||0),0));
+  if(lines.length<2||Math.abs(r2(dr-cr))>0.01)return;
+  s.jrnl.push({id:nid(s,'jrnl'),date:payAccrualDate(s,p),desc:payAccrualDesc(s,p),ref:ref,lines:lines,
+   auto:1,by:'النظام — ترحيل قيد الاستحقاق',at:NOWT()});
+  try{AUD('add','قيد استحقاق مرتبات',p.id,'ترحيل قيد استحقاق '+(monName(p.month)||'')+' — '+num(dr)+' ج بتاريخ '+fdate(payAccrualDate(s,p)))}catch(e){}
+  n++;
+ });
+ return n;
+}
+/* قيد محفوظ لكشف معيّن (يتشال عند فتح الكشف أو تحديثه عشان يتولد من جديد) */
+function payAccrualDrop(s,pid){
+ if(!s||!Array.isArray(s.jrnl))return 0;
+ const ref='pr:'+pid,before=s.jrnl.length;
+ s.jrnl=s.jrnl.filter(j=>String((j&&j.ref)||'')!==ref);
+ return before-s.jrnl.length;
+}
 /* ---------- محرك القيود ---------- */
 /* 0.36.216: دفتر اليومية يُحسب لكل الشاشات — أصبح محفوظ لكل نسخة بيانات.
    قبل كذلك insDue لوحدها كانت بتنادي ledger كامل وتاخد ١.١ ثانية في الشاشة الرئيسية. */
@@ -16559,36 +16696,10 @@ function ledgerRaw(s){
  /* ٦) كشف الرواتب: مصروف المرتب مقابل مستحق + خصم السلف */
  (s.payrolls||[]).forEach(p=>{
   if(p.draft)return; /* 0.36.40: الكشف المسودة لا يتقيد ولا يصرف */
-  const rows=p.rows||[];if(!rows.length)return;
-  /* 0.36.84: الأجر المتحقق مصروف كامل + التأمينات (حصة الموظف والمستشفى) التزام */
-  let exp=0,net=0,adv=0,empIns=0,compIns=0;
-  rows.forEach(r=>{const e=empObj(s,r.emp)||{};
-   const gross=r2((+r.base||0)+(+r.allow||0)+(+r.extra||0));
-   const earned=r2(gross-(+r.absDed||0)-(+r.lateDed||0));
-   const _ei=(r.insEmp!=null?+r.insEmp:r2((+e.insBase||0)*(+e.insEmpShare||0)/100))||0;
-   const _ci=(r.insComp!=null?+r.insComp:r2((+e.insBase||0)*(+e.insCompShare||0)/100))||0;
-   const ei=r2(_ei>0?_ei:(+r.ded||0));
-   const use=r2((r.advUse||[]).reduce((t,u)=>t+(+u.amt||0),0))||r2(+r.advDed||0);
-   const n=r2(earned-ei-(+r.other||0)-use);
-   if(n<0)return;
-   exp=r2(exp+earned);net=r2(net+n);adv=r2(adv+use);empIns=r2(empIns+ei);compIns=r2(compIns+_ci)});
-  if(!(exp>0))return;
-  const insPay=ensureAcc(s,'2220','تأمينات مستحقة تدفع','liability','دائن');
-  const insExp=ensureAcc(s,'5310','مصروف تأمينات اجتماعية','expense','مدين');
-  const L=[{acc:sal,dr:exp,cc:ccByName(s,'الإدارة')}];
-  if(net>0)L.push({acc:payAp,cr:net});
-  if(adv>0)L.push({acc:advEmp,cr:adv});
-  if(empIns>0)L.push({acc:insPay,cr:empIns});
-  if(compIns>0){L.push({acc:insExp,dr:compIns});L.push({acc:insPay,cr:compIns})}
-  /* 0.36.353: الاستحقاق يقع في شهر الاستحقاق نفسه (شهر الكشف).
-     ولو شهر الاستحقاق مقفول: ممنوع أي كتابة فيه — يتسجل قيد تسوية في أول شهر مفتوح، ووصفه يقول ده بالنص. */
-  {const _pm=String(p.month||'').slice(0,7)||String(p.date||TODAY()).slice(0,7);
-   let _d,_desc;
-   if(_pm&&!periodClosed(s,_pm)){_d=payPeriodEnd(p.month);_desc='استحقاق مرتبات '+(monName(p.month)||'')}
-   else{const _om=firstOpenMonth(s,_pm||TODAY().slice(0,7));
-    _d=(_om===TODAY().slice(0,7))?TODAY():payPeriodEnd(_om);
-    _desc='تسوية استحقاق مرتبات '+(monName(p.month)||'')+' — مسجَّلة في '+monName(_om)+' لكون '+(monName(_pm)||_pm)+' مقفول'}
-   push(_d,_desc,'pr:'+p.id,L)}});
+  /* 0.36.355: لو الكشف اتولّد له قيد محفوظ (ترحيل) ممنوع يتكرر من الحساب */
+  if((s.jrnl||[]).some(j=>String(j.ref||'')==='pr:'+p.id))return;
+  const A=payAccrualCalc(s,p);if(!A)return;
+  push(payAccrualDate(s,p),payAccrualDesc(s,p),'pr:'+p.id,payAccrualLines(s,A))});
  /* ٦.ب) سداد التأمينات المستحقة: مدين ٢٢٢٠ / دائن خزينة أو بنك */
  (s.insPays||[]).forEach(ip=>{const amt=r2(+ip.amt||0);if(!(amt>0))return;
   const acc=(String(ip.method||'cash')==='bank')?C(ACCC.bank):cash;
@@ -16681,7 +16792,8 @@ function ledgerRaw(s){
     [{acc:_div(),dr:tot},{acc:String(d.mode)==='acc'?_cur():_cash(d.method),cr:tot}]);
   });
  }catch(e){try{console.warn('sh ledger',e&&e.message)}catch(_){}}
- (s.jrnl||[]).forEach(j=>push(j.date,j.desc,'man:'+j.id,j.lines));
+ /* 0.36.355: القيود المحفوظة اللي أصلها استحقاق مرتبات بتفضل معروفة بمصدرها pr:<id> */
+ (s.jrnl||[]).forEach(j=>push(j.date,j.desc,(j.ref&&/^pr:/.test(String(j.ref)))?String(j.ref):('man:'+j.id),j.lines));
  return _fin().sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.src).localeCompare(String(b.src)))}
 
 /* 0.36.28: فحص آلي للدفاتر — أي فرق بين الحركات والقيود يظهر هنا */
@@ -16944,7 +17056,7 @@ function VAcc(){const s=store(),m=repMonth,r=accRange(m);
  h+=_pendHTML;
  /* 0.36.353: مرتبات الشهر — «استحقاق الشهر» مش بالضرورة هو «المسجَّل في الشهر» (شهر مقفول ← تسوية في شهر مفتوح) */
  try{const _ps=payMonthSplit(s,m,L);
-  if(_ps.accrue||_ps.posted||_ps.paid){
+  {
    h+='<div class=panel><b>💼 مرتبات '+esc(mname(m))+'</b>'
     +'<p class=hint style="margin:6px 0 0">استحقاق الشهر: <b>'+num(_ps.accrue)+' ج</b>'
     +' · المسجَّل في الشهر: <b>'+num(_ps.posted)+' ج</b>'
