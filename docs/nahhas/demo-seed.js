@@ -50,7 +50,41 @@
     });
     return best;
   })();
-  if (refDate) { try { window.__NH_DEMO_NOW = refDate + 'T13:30:00'; } catch (e) {} }
+  /* 0.36.338: «النهاردة» في الديمو = تاريخ الجهاز الحقيقي، وبيانات الديمو تتزح بمقدار الفرق
+     — قبل كده كان الوقت متجمّد على تاريخ المواعيد (23/12) فكل التواريخ الافتراضية كانت 23/12. */
+  var _realToday = (function () {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  })();
+  var _deltaDays = 0;
+  if (refDate && /^\d{4}-\d{2}-\d{2}$/.test(refDate)) {
+    _deltaDays = Math.round((new Date(_realToday + 'T00:00:00') - new Date(refDate + 'T00:00:00')) / 86400000);
+  }
+  if (refDate) { try { window.__NH_DEMO_NOW = _realToday + 'T' + (new Date().toTimeString().slice(0, 5)) + ':00'; } catch (e) {} }
+  function _shiftDates(o, seen) {
+    if (!o || typeof o !== 'object') return o;
+    seen = seen || new WeakSet();
+    if (seen.has(o)) return o;
+    seen.add(o);
+    for (var k in o) {
+      if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
+      var v = o[k];
+      if (typeof v === 'string') {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { o[k] = _addDaysStr(v, _deltaDays); }
+        else if (/^\d{4}-\d{2}-\d{2}T/.test(v)) { o[k] = _addDaysStr(v.slice(0, 10), _deltaDays) + v.slice(10); }
+      } else if (v && typeof v === 'object') { _shiftDates(v, seen); }
+    }
+    return o;
+  }
+  function _addDaysStr(d, n) {
+    if (!n) return d;
+    var x = new Date(d + 'T00:00:00');
+    if (isNaN(x.getTime())) return d;
+    x.setDate(x.getDate() + n);
+    return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  }
+  if (_deltaDays && D.state) { try { _shiftDates(D.state); } catch (e) {} }
+  refDate = _realToday; /* التواريخ المولّدة بعد كده (تسجيل المرضى/الانضمام) تكون النهاردة */
   /* 0.201: ٣ مرضى من تسجيل النهاردة عشان عدّاد «مرضى جدد» يقرا رقم حقيقي */
   /* 0.201: بيانات الديمو — درع النحاس بدل العضويات القديمة (٣ مستفيدين من المستويات التلاتة) */
   function _shield(st) {

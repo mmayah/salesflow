@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.337';
+const APP_VER='0.36.338';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -3349,9 +3349,12 @@ function VMaterials(){const s=store();
  const _withInv={};_pinv.forEach(v=>{if(+v.poId)_withInv[+v.poId]=1});
  const _noInv=(s.purchases||[]).filter(p=>['received','partial'].includes(p.status)&&!p.canceled&&!_withInv[+p.id]);
  const _noRecv=_pinv.filter(v=>!v.poId);
- h+='<div class=cards><div class=card><small>فواتير شراء</small><b>'+_pinv.length+'</b></div>'
+ /* 0.36.338: كروت المستندات المالية لمين يشوف مبالغ بس — أمين المخزن يشوف الاستلام بس */
+ h+='<div class=cards>'
+  +(_cmM?'<div class=card><small>فواتير شراء</small><b>'+_pinv.length+'</b></div>':'')
   +'<div class="card"><small>استلام بدون فاتورة</small><b class="'+(_noInv.length?'over':'')+'">'+_noInv.length+'</b></div>'
-  +'<div class="card"><small>فاتورة بدون استلام</small><b>'+_noRecv.length+'</b></div></div>';
+  +(_cmM?'<div class="card"><small>فاتورة بدون استلام</small><b>'+_noRecv.length+'</b></div>':'')
+  +'</div>';
  h+='<div class=quick>'
   +(canAct('poNew')?'<button class="add qbtn2" onclick="purNew()">🧾 فاتورة شراء</button>':'')
   +'<button class="add qbtn2 grey" onclick="go(\'stkmoves\')">📜 حركة المخزون</button>'
@@ -9601,6 +9604,7 @@ function render(){
  else if(route.startsWith('item-'))h=VItem(+route.slice(5));
  else if(route==='dispense')h=VDispense();
  else if(route==='expiring')h=VExpiring();
+ else if(route==='exp-new')h=VExpForm();
  else if(route==='writeoff')h=VWriteOff();
  else if(route==='stocktake')h=VCounts();
  else if(route==='count-new')h=VCountNew();
@@ -10195,6 +10199,8 @@ window.scRoleRules=function(){
   if(canActFor(u,'countApprove'))bad.push('أمين المخزن يقدر يعتمد جرد/تسوية');
   if(canActFor(u,'stockSettle'))bad.push('أمين المخزن عنده تسوية مخزون');
   if(canActFor(u,'stockDestroy'))bad.push('أمين المخزن عنده إتلاف');
+  /* 0.36.338: كروت المستندات المالية (فواتير شراء · فاتورة بدون استلام) مش للدور ده */
+  if(seesMoneyFor(u))bad.push('أمين المخزن بيشوف كروت الفواتير');
  }
  const ph=R.pharmacist;
  if(ph){const u={u:'role:pharmacist',role:'pharmacist',perm:{pages:ph.pages||[],acts:ph.acts||[]}};
@@ -11286,7 +11292,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
  +'<label>الجنسية<select name=nation>'+['مصري','سوداني','سوري','فلسطيني','يمني','ليبي','أخرى'].map(v=>'<option'+((d.nation||'مصري')===v?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'
   +'</div><div class=fg-h>العنوان والتواصل</div><div class=fgrid>'
   +'<label>المحافظة<select name=gov required onchange="pGov(this.value)"><option value="" '+(d.gov?'':'selected')+' disabled>اختر المحافظة…</option>'+s.govs.map(g=>'<option value="'+esc(g.name)+'" '+(d.gov===g.name?'selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select></label>'
-  +'<label>المركز / المدينة<select name=markaz id=pmark required onchange="pMark(this.value)"><option value="" '+(d.markaz?'':'selected')+' disabled>اختر المركز…</option>'+Array.from(new Set(centers)).map(c=>'<option value="'+esc(c)+'" '+(d.markaz===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'<option value="__new">➕ مركز جديد…</option></select></label>'
+  +'<label>المركز / المدينة<select name=markaz id=pmark required onchange="pMark(this.value)"><option value="" '+(d.markaz?'':'selected')+' disabled>اختر المركز…</option>'+Array.from(new Set(centers.concat(d.markaz?[d.markaz]:[]))).map(c=>'<option value="'+esc(c)+'" '+(d.markaz===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'<option value="__new">➕ مركز جديد…</option></select></label>'
   +'<label id=newmarkw style="display:none">اسم المركز الجديد<input name=newmark placeholder="مثال: سرس الليان"></label>'
   +'<label>العنوان بالتفصيل<input name=addr value="'+esc(d.addr||'')+'" placeholder="الشارع / علامة مميزة"></label>'
   +'</div><div class=fg-h>ملاحظات</div><div class=fgrid>'
@@ -13936,6 +13942,23 @@ window.repSet=v=>{repMonth=v;
  if(!v||v==='all'){repFrom='';repTo='';}
  else {repFrom=v+'-01';const _e=_mEnd(v);repTo=(v===TODAY().slice(0,7))?TODAY():_e;}
  render()};
+/* 0.36.338: شاشة «تسجيل مصروف» — كانت الأزرار بتفتح مسار exp-new غير موجود = «الصفحة غير موجودة» */
+function VExpForm(){
+ const s=store();
+ if(!canAct('expense'))return '<div class=panel><b>ليست لديك صلاحية تسجيل مصروف.</b></div>';
+ const t=TODAY();
+ let h='<div class=crumb><a href="#" onclick="go(\'expenses\');return false">← المصروفات</a></div>'
+  +'<div class=wlcm>🧾 تسجيل مصروف</div>'
+  +'<form class=fcard onsubmit="expAdd(event)">'
+  +'<label>البيان (وصف المصروف)<input name=t required placeholder="مثال: فاتورة كهرباء ديسمبر"></label>'
+  +'<div class=inl><label class=fl>المبلغ (ج)<input name=amt type=number min=0 step=0.01 required></label>'
+  +'<label class=fl>التاريخ<input type=date value="'+esc(t)+'" readonly title="المصروف يُسجَّل بتاريخ اليوم"></label></div>'
+  +'<div class=inl><label class=fl>البند<select name=cat><option value=0>— بدون تصنيف —</option>'+(s.expCats||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select></label>'
+  +'<label class=fl>مركز التكلفة<select name=cc><option value=0>— بدون —</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select></label></div>'
+  +'<div class=fbtns><button class=add>تسجيل المصروف</button>'
+  +'<button class="add grey" type=button onclick="go(\'expenses\')">رجوع</button></div></form>'
+  +'<p class=hint>المصروف يُخصم من الخزينة فورًا، وأي مبلغ أكبر من '+num(EXP_APPROVE_LIMIT)+' ج يُسجَّل معلّقًا حتى اعتماد المدير المالي.</p>';
+ return h}
 window.expAdd=async e=>{e.preventDefault();if(!need('expense'))return;const f=Object.fromEntries(new FormData(e.target)),s=store();
  const amt=r2(f.amt);if(!(amt>0))return warn('أدخل المبلغ','المصروف');
  const _dg=assertDayOpen(s,TODAY(),'مصروف');if(!_dg.ok)return;
