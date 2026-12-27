@@ -430,7 +430,7 @@ thApply();
     const c=s.cfg||{};
     const cu=(typeof cust==='function'?cust(s,v.customer_id):null)||{name:'',area:''};
     const logo=opt.logo?'<img class=lw src="'+opt.logo+'" alt="">':'';
-    const fillTo=(opt.fillTo==null?24:opt.fillTo);
+    const fillTo=Math.max(5,v.lines.length);
     const rows=v.lines.map((l,i)=>'<tr'+(i%2?' class=alt':'')+'><td>'+(i+1)+'</td><td class=nm>'+esc(l.name)+'</td><td>'+esc(fexp(l.expiry))+'</td><td>'+esc(l.batch)+'</td><td>'+num(l.qty)+'</td><td>'+num(l.price)+'</td><td>'+num(l.base)+'%</td><td>'+(l.cash===''||l.cash==null?'':num(l.cash)+'%')+'</td><td>'+(l.bonus===''||l.bonus==null?'':num(l.bonus)+'%')+'</td><td>'+num(lineAfter(l))+'</td><td><b>'+num(lineVal(l))+'</b></td></tr>').join('');
     let fill='';for(let i=v.lines.length;i<fillTo;i++)fill+='<tr class="fill'+(i%2?' alt':'')+'"><td>&nbsp;</td>'+'<td></td>'.repeat(10)+'</tr>';
     const dc=(+((v.dc||{}).v)>0);

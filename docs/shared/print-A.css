@@ -1,0 +1,76 @@
+/* ==========================================================================
+   قالب الطباعة «A» — كلاسيكي نظيف · A4 رأسي · أبيض وأسود أولًا
+   جاما · فارما لصحة أفضل · فارما كيور (نفس الـDOM المشترك)
+   v2-A · 2026-12-27
+   ========================================================================== */
+@page{size:A4 portrait;margin:12mm}
+
+@media print{
+  html,body{background:#fff!important;color:#000!important;margin:0}
+  body{font-family:var(--ff,'Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif);font-size:10pt}
+  header,nav,.hbtns,.noprint,.minv{display:none!important}
+  main{padding:0!important;max-width:none!important}
+
+  .pinvw{overflow:visible!important;box-shadow:none!important;padding:0!important;background:#fff!important;border:0!important}
+  .pinv{position:relative;width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;
+        color:#000!important;font-size:10pt!important;line-height:1.4;
+        font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+  /* letter-spacing بيكسر توصيل الحروف العربي — ممنوع في الطباعة */
+  .pinv,.pinv *{letter-spacing:normal!important;word-spacing:normal!important}
+  .pinv{background:#fff!important}
+  .pinv *{color:#000!important;background:transparent!important;background-image:none!important;
+          box-shadow:none!important;text-shadow:none!important;border-radius:0!important;
+          box-sizing:border-box!important;overflow-wrap:anywhere}
+  .pinv table{width:100%!important;max-width:100%!important;border-collapse:collapse!important;table-layout:fixed!important}
+
+  /* ---------- الهيدر ---------- */
+  .ph{margin:0 0 3mm!important}
+  .ph td{border:0!important;border-bottom:0.75pt solid var(--pfx,#000)!important;
+         padding:0 0 2.5mm!important;vertical-align:bottom}
+  .ph .a{width:52%!important;text-align:right}
+  .ph .a b{display:block;font-size:12.5pt!important;font-weight:800;line-height:1.25;color:var(--pfx,#000)!important}
+  .ph .a small{display:block;font-size:7.5pt!important;line-height:1.35;font-weight:400}
+  .ph .b{width:20%!important;font-size:13pt!important;font-weight:800;text-align:center;vertical-align:middle}
+  .ph .c{width:28%!important;text-align:left;font-size:8pt!important}
+  .ph .c b{display:block;font-weight:700;line-height:1.55;white-space:nowrap}
+  .ph .lw{display:block;height:13mm!important;width:auto!important;max-width:100%!important;
+          margin:0 0 1.5mm!important;filter:grayscale(1) contrast(1.05);background:#fff!important}
+
+  /* ---------- بيانات العميل ---------- */
+  .pi{margin:0!important}
+  .pi th{width:15%!important;border:0.5pt solid #000!important;padding:1.6mm 1.5mm!important;
+         font-size:8pt!important;font-weight:700;text-align:center;white-space:nowrap}
+  .pi td{width:35%!important;border:0.5pt solid #000!important;padding:1.6mm 2mm!important;font-size:9pt!important}
+
+  /* ---------- جدول الأصناف ---------- */
+  .pt{margin:3mm 0 0!important}
+  .pt thead{display:table-header-group}
+  .pt tr{page-break-inside:avoid}
+  .pt th{border:0.5pt solid #000!important;padding:1.5mm 0.8mm!important;font-size:8pt!important;
+         font-weight:700;line-height:1.2;text-align:center}
+  .pt td{border:0.5pt solid #000!important;padding:1.5mm 0.8mm!important;font-size:9pt!important;
+         text-align:center;white-space:nowrap;height:6.2mm!important}
+  .pt td.nm{text-align:right;padding-inline:2mm!important;white-space:normal;font-weight:600}
+  .pt tr.alt td{background:#fff!important}
+
+  /* ---------- الإجماليات ---------- */
+  .ptot{margin:2.5mm 0 0!important}
+  .ptot td{border:0.5pt solid #000!important;padding:2mm!important}
+  .ptot .l{width:24%!important;font-size:9pt!important;font-weight:700;text-align:right;white-space:normal}
+  .ptot .w{width:52%!important;font-size:8.5pt!important;text-align:center;line-height:1.4}
+  .ptot .n{width:24%!important;font-size:13pt!important;font-weight:800;text-align:center}
+  .ptot tr:last-child td{border-width:0.75pt!important}
+
+  /* ---------- التوقيعات ---------- */
+  .ps{margin:3mm 0 0!important;page-break-inside:avoid}
+  .ps th{border:0.5pt solid #000!important;padding:1.5mm!important;font-size:8pt!important;font-weight:700}
+  .ps td{border:0.5pt solid #000!important;height:11mm!important;font-size:9pt!important}
+
+  .pnote{font-size:8.5pt!important;margin:2mm 0 0!important}
+
+  /* ---------- الفوتر ---------- */
+  .pfoot{display:flex;justify-content:space-between;align-items:baseline;gap:6mm;
+         border-top:0.5pt solid #000;margin-top:3mm;padding-top:1.5mm;font-size:7pt!important;line-height:1.4}
+  .pfoot span{font-size:7pt!important}
+  .pfoot .fno{white-space:nowrap}
+}
