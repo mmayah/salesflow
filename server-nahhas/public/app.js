@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.353';
+const APP_VER='0.36.354';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -10353,15 +10353,49 @@ window.scLeakScan=async function(opts){
 };
 /* 0.36.337: بنود دورية — مبالغ المشتريات · تسويات المخزون · القايمة مقابل التفاصيل · سعر بيع الصيدلي */
 /* 0.36.344: أرقام الشهور متطابقة بين تشغيلين — الزحزحة كانت بتحرك إيرادات الشهر */
+/* 0.36.354: الفحص بقى يقول **إيه اللي اتغير بالظبط** — الشهر والرقم والسجل — بدل «البيانات تغيّرت».
+   وبيخزّن لقطة كاملة (شهر → إجمالي، ومستند → مبلغ) عشان التشغيلة اللي بعدها تقدر تسمّي السبب. */
+window.scMonthSnap=function(){
+ const s=store();const m={},docs={};
+ (s.invoices||[]).forEach(v=>{if(v.canceled||v.deleted)return;const k=String(v.date||'').slice(0,7);const a=invTotal(v);
+  m[k]=r2((m[k]||0)+a);docs['inv'+v.id]=r2(a)});
+ (s.expenses||[]).forEach(e=>{if(e.deleted)return;const k=String(e.date||'').slice(0,7);const a=r2(+e.amt||0);
+  m[k]=r2((m[k]||0)-a);docs['exp'+e.id]=r2(-a)});
+ return {m:m,docs:docs};
+};
 window.scMonthStable=function(){
- const s=store();const m={};
- (s.invoices||[]).forEach(v=>{if(v.canceled||v.deleted)return;const k=String(v.date||'').slice(0,7);m[k]=(m[k]||0)+invTotal(v)});
- (s.expenses||[]).forEach(e=>{if(e.deleted)return;const k=String(e.date||'').slice(0,7);m[k]=(m[k]||0)-(+e.amt||0)});
- const sig=JSON.stringify(Object.keys(m).sort().map(k=>k+':'+Math.round(m[k]*100)));
- let prev=null;try{prev=localStorage.getItem('nh.month.sig')}catch(e){}
+ const cur=window.scMonthSnap();
+ const sig=JSON.stringify(Object.keys(cur.m).sort().map(k=>k+':'+Math.round(cur.m[k]*100)));
+ let prev=null,prevDocs=null;
+ try{prev=localStorage.getItem('nh.month.sig')}catch(e){}
+ try{prevDocs=JSON.parse(localStorage.getItem('nh.month.docs')||'null')}catch(e){}
+ const bad=[];
+ if(prev&&prev!==sig){
+  /* ١) أي شهر اختلف — من كام لكام */
+  let arr=[];try{arr=JSON.parse(prev||'[]')}catch(e){}
+  const pk={};arr.forEach(x=>{const t=String(x),i=t.lastIndexOf(':');if(i>0)pk[t.slice(0,i)]=+t.slice(i+1)/100});
+  const keys=[...new Set(Object.keys(pk).concat(Object.keys(cur.m)))].sort();
+  keys.forEach(k=>{const a=r2(pk[k]||0),b=r2(cur.m[k]||0);if(Math.round(a*100)!==Math.round(b*100))
+   bad.push('شهر '+k+': كان '+num(a)+' ج · أصبح '+num(b)+' ج · الفرق '+num(r2(b-a))+' ج')});
+  /* ٢) أي مستند اختلف — بالاسم والرقم */
+  if(prevDocs){
+   const s2=store();
+   [...new Set(Object.keys(prevDocs).concat(Object.keys(cur.docs)))].forEach(d=>{
+    const a=r2(prevDocs[d]||0),b=r2(cur.docs[d]||0);
+    if(Math.round(a*100)===Math.round(b*100))return;
+    if(bad.length>14)return;
+    const isInv=d.indexOf('inv')===0,id=+d.slice(3);
+    const o=isInv?(s2.invoices||[]).find(x=>+x.id===id):(s2.expenses||[]).find(x=>+x.id===id);
+    const nm=isInv?('فاتورة '+(o?('#'+o.no):'#'+id)):('مصروف #'+id+(o?(' — '+String(o.t||'').slice(0,30)):''));
+    bad.push(nm+': كان '+num(a)+' ج · أصبح '+num(b)+' ج'+(o?' · بتاريخ '+fdate(o.date):''));
+   });
+  }
+  if(!bad.length)bad.push('إجمالي الشهور تغيّر دون تغيّر أي سجل — التغيير في حساب الإجمالي نفسه');
+ }
  const ok=!prev||prev===sig;
- try{if(ok)localStorage.setItem('nh.month.sig',sig)}catch(e){}
- return {ok,count:Object.keys(m).length,bad:ok?[]:['أرقام الشهور مختلفة عن التشغيل السابق — البيانات تغيّرت']};
+ /* بنخزّن اللقطة في كل تشغيلة (مش بس لما تنجح) عشان الفحص ما يفضلش فاشل للأبد بعد تغيير حقيقي */
+ try{localStorage.setItem('nh.month.sig',sig);localStorage.setItem('nh.month.docs',JSON.stringify(cur.docs))}catch(e){}
+ return {ok,count:Object.keys(cur.m).length,bad:bad.slice(0,16)};
 };
 window.scRoleRules=function(){
  const bad=[];const R=ROLES||{};
@@ -12971,9 +13005,10 @@ function VItem(id){const s=store();const isNew=!id;const it=isNew?null:item(s,id
    +'<input name=batch placeholder="رقم التشغيلة (اختياري)" style="max-width:170px">'
    +'<input name=exp type=date title="تاريخ الانتهاء" style="max-width:160px">'
    +'<input name=note placeholder="البيان (مورد، فاتورة شراء، تلف…) — مطلوب" oninput="this.classList.remove(\'badfld\')">'
-   +'<input name=witness placeholder="الشاهد (اسم)" required>'
-   +'<input name=approver placeholder="المعتمد (اسم المستخدم)" required>'
-   +'<input name=appass type=password placeholder="كلمة سر المعتمد" required>'
+   /* 0.36.354: مفيش required على حقول المعتمد — التحقق كله بالترتيب في moveSave (البيان الأول دايمًا) */
+   +'<input name=witness placeholder="الشاهد (اسم)" oninput="this.classList.remove(\'badfld\')">'
+   +'<input name=approver placeholder="المعتمد (اسم المستخدم)" oninput="this.classList.remove(\'badfld\')">'
+   +'<input name=appass type=password placeholder="كلمة سر المعتمد" oninput="this.classList.remove(\'badfld\')">'
    +'<button class=add>تسجيل الحركة</button></form>'
    +'<p class=hint>الشراء من مورد يُسجَّل من شاشة «المشتريات» — هنا للتسويات والرصيد الافتتاحي فقط.</p>';
   h+=mv.length?'<table class=ptbl><tr><th>التاريخ</th><th>النوع</th><th>الكمية</th><th>البيان</th><th>بواسطة</th></tr>'
@@ -13034,21 +13069,26 @@ window.itemSave=async(ev,id)=>{ev.preventDefault();if(!canAct('stockEdit'))retur
  if(f.vat!=null&&String(f.vat)!=='')it.vat=Math.max(0,Math.min(100,+f.vat||0));
  AUD(id?'edit':'add','صنف',it.id,(id?'تعديل ':'إضافة ')+it.name);save(s);toast('تم الحفظ ✅');go('item-'+it.id)};
 window.moveSave=async (ev,id)=>{ev.preventDefault();if(!canAct('stockSettle'))return noPerm('stockSettle');
+ try{[...ev.target.querySelectorAll('.badfld')].forEach(x=>x.classList.remove('badfld'))}catch(e){}
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
  /* 0.36.331: أي حركة مخزون يدوية = سبب + شاهد + معتمد بحساب تاني (مش خطوة واحدة) */
  const _me=(curUser()||{}).u||'';
  const _wit=String(f.witness||'').trim(),_ap=String(f.approver||'').trim(),_apw=String(f.appass||'');
  const _why=String(f.note||'').trim();
- /* 0.36.352: البيان أولًا — رفض فوري وواضح قبل أي بيانات معتمد أو كلمة سر */
- if(!_why||_why.length<3){const _nf=ev.target.querySelector('input[name=note]');if(_nf){_nf.classList.add('badfld');try{_nf.focus()}catch(e){}}
+ /* 0.36.354: ترتيب ثابت في كل الحالات — البيان الأول دايمًا، وبعده الشاهد، وبعده المعتمد، وكلمة السر آخر حاجة.
+    كل رفض بيعلّم الحقل الغلط بالأحمر ويرجّعه بالتركيز. */
+ const _mark=(nm)=>{[...ev.target.querySelectorAll('.badfld')].forEach(x=>x.classList.remove('badfld'));
+  const f2=ev.target.querySelector('[name='+nm+']');if(f2){f2.classList.add('badfld');try{f2.focus()}catch(e){}}};
+ if(!_why||_why.length<3){_mark('note');
   return warn('البيان مطلوب — اكتب سبب الحركة الأول (٣ حروف على الأقل) وبعدها بيانات المعتمد','تسوية المخزون')}
- if(!_wit)return warn('اكتب اسم الشاهد','تسوية المخزون');
- if(!_ap)return warn('اكتب حساب المعتمد','تسوية المخزون');
- if(_ap===_me)return warn('لا يمكن اعتماد الحركة بنفس الحساب — يلزم معتمد آخر','تسوية المخزون');
+ if(!_wit){_mark('witness');return warn('اكتب اسم الشاهد','تسوية المخزون')}
+ if(!_ap){_mark('approver');return warn('اكتب حساب المعتمد','تسوية المخزون')}
+ if(_ap===_me){_mark('approver');return warn('لا يمكن اعتماد الحركة بنفس الحساب — يلزم معتمد آخر','تسوية المخزون')}
  const _us=usersStore(),_au=(_us.users||[]).find(x=>x.u===_ap&&!x.disabled);
- if(!_au)return warn('حساب المعتمد غير موجود','تسوية المخزون');
- if(!(_au.role==='admin'||_au.role==='dev'||((_au.perm&&_au.perm.acts)||[]).includes('stockSettle')))return warn('حساب المعتمد ليس له صلاحية تسوية المخزون','تسوية المخزون');
- if(!(await verifyPass(_apw,_au)))return warn('كلمة سر المعتمد غلط','تسوية المخزون');
+ if(!_au){_mark('approver');return warn('حساب المعتمد غير موجود','تسوية المخزون')}
+ if(!(_au.role==='admin'||_au.role==='dev'||((_au.perm&&_au.perm.acts)||[]).includes('stockSettle'))){_mark('approver');return warn('حساب المعتمد ليس له صلاحية تسوية المخزون','تسوية المخزون')}
+ if(!String(_apw||'').trim()){_mark('appass');return warn('اكتب كلمة سر المعتمد','تسوية المخزون')}
+ if(!(await verifyPass(_apw,_au))){_mark('appass');return warn('كلمة سر المعتمد غلط','تسوية المخزون')}
  const qty=+f.qty||0;if(!(qty>0))return warn('أدخل كمية صح','الكمية');
  const _lk=countLockFor(s,[+id]);if(_lk)return warn(countLockMsg(_lk),'الجرد يعمل');
  const _m={id:nid(s,'moves'),item:+id,type:f.type==='out'?'out':'in',qty,date:TODAY(),at:NOWT(),
