@@ -107,3 +107,105 @@ input.need{border-color:#d9a300!important;background:#fffdf3!important;box-shado
   .minv .msig{display:flex;justify-content:space-between;gap:10px;padding:12px;font-size:calc(12px * var(--fs,1));color:#5a6478}
 }
 @media print{.minv{display:none!important}.warnbox{display:none!important}}
+
+
+/* ============================================================
+   قالب طباعة الفاتورة — نسخة مدمجة جوه التطبيق نفسه (تطبيق أندرويد
+   بيشيل نسخة من الملفات دي، فمش بنعتمد على أي مسار خارجي).
+   المصدر الأصلي: docs/shared/invoice-print.css — أي تعديل يتعمل هناك
+   ويتنسخ هنا. v1 · 2026-12-27
+   ============================================================ */
+/* ==========================================================================
+   قالب طباعة الفاتورة — مشترك بين: جاما · فارما لصحة أفضل · فارما كيور
+   v1 · 2026-12-27
+   A4 رأسي · أبيض وأسود (يُطبع صح حتى و«رسومات الخلفية» مقفولة) · صفحة واحدة
+   أي تعديل في شكل الطباعة يتعمل هنا مرة واحدة وبيظهر في التلات برامج.
+   ========================================================================== */
+@page{size:A4 portrait;margin:10mm}
+
+/* على الشاشة: صفوف الفورم الفاضية والفوتر مش بيتعرضوا — للطباعة بس */
+@media screen{.pinv tr.fill,.pfoot{display:none}}
+
+@media print{
+  /* ---------- الصفحة ---------- */
+  html,body{background:#fff!important;color:#000!important}
+  body{font-family:var(--ff,'Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif);font-size:10pt;margin:0}
+  main{padding:0!important;max-width:none!important}
+  header,nav,.hbtns,.noprint,.minv{display:none!important}
+
+  /* ---------- إطار الفاتورة ---------- */
+  .pinvw{overflow:visible!important;box-shadow:none!important;padding:0!important;border-radius:0!important;background:#fff!important;margin:0!important;border:0!important}
+  .pinv{min-width:0!important;width:100%!important;max-width:100%!important;color:#000!important;
+        font-size:10pt!important;line-height:1.35;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"lnum" 1;
+        position:relative;min-height:262mm;padding-bottom:9mm}
+  .pinv *{color:#000!important;box-shadow:none!important;text-shadow:none!important;border-radius:0!important}
+  .pinv table{width:100%!important;border-collapse:collapse!important;table-layout:auto}
+
+  /* ---------- الهيدر: لوجو + اسم الشركة + رقم الفاتورة ----------
+     اللون الأساسي (--pfx) في عنصرين بس: الشريط تحت الهيدر + اسم الشركة.
+     أي حاجة تانية أسود على أبيض، والصفحة تفضل مفهومة لو اطبعتها رمادية. */
+  .ph{margin:0 0 4pt!important;border-bottom:1.5pt solid var(--pfx,#000)}
+  .ph td{background:#fff!important;border:0!important;border-bottom:1.5pt solid var(--pfx,#000)!important;padding:0 0 4pt!important;vertical-align:middle;
+         -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ph .a{width:46%!important;text-align:right}
+  .ph .a b{display:block;font-size:14pt!important;font-weight:800;line-height:1.25;color:var(--pfx,#000)!important;
+           -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ph .a small{display:block;font-size:8pt!important;line-height:1.35}
+  .ph .b{width:18%!important;font-size:15pt!important;font-weight:800;text-align:center;letter-spacing:1px}
+  .ph .c{width:36%!important;text-align:left;font-size:8.5pt!important}
+  .ph .c b{display:block;font-size:8.5pt!important;line-height:1.5}
+  .ph .lw{height:24pt!important;width:auto!important;max-width:80%;margin:0 0 2pt!important;
+          background:#fff!important;padding:0!important;filter:grayscale(1) contrast(1.06)}
+
+  /* ---------- بيانات العميل والتاريخ ---------- */
+  .pi{margin:4pt 0 0!important}
+  .pi th{background:#fff!important;border:0.8pt solid #000!important;padding:3pt 4pt!important;
+         font-size:9pt!important;font-weight:700;width:15%!important;white-space:nowrap}
+  .pi td{border:0.8pt solid #000!important;padding:3pt 4pt!important;font-size:10pt!important;width:35%!important}
+
+  /* ---------- جدول الأصناف ---------- */
+  .pt{margin:4pt 0 0!important;table-layout:fixed!important}
+  .pt thead{display:table-header-group}
+  .pt tr{page-break-inside:avoid}
+  .pt th{background:#fff!important;border:0.8pt solid #000!important;padding:2.5pt 1.5pt!important;
+         font-size:8.5pt!important;font-weight:700;line-height:1.2}
+  .pt td{border:0.8pt solid #000!important;padding:2.5pt 1.5pt!important;font-size:10pt!important;
+         height:auto!important;white-space:nowrap;overflow-wrap:normal;word-break:normal;font-variant-numeric:tabular-nums}
+  .pt tr.alt td{background:#fff!important}
+  .pt td.nm{text-align:right;font-weight:600;white-space:normal;overflow-wrap:anywhere;padding-inline:4pt!important}
+
+  /* ---------- الإجماليات: إطار أسود واضح ---------- */
+  .ptot{margin:5pt 0 0!important}
+  .ptot td{border:1.4pt solid #000!important;background:#fff!important;padding:4pt 5pt!important}
+  .ptot .l{background:#fff!important;font-weight:700;font-size:9.5pt!important;width:24%!important}
+  .ptot .w{background:#fff!important;font-size:9pt!important;width:52%!important;line-height:1.4}
+  .ptot .n{background:#fff!important;font-size:13pt!important;font-weight:800;width:20%!important;
+           font-variant-numeric:tabular-nums}
+  .ptot tr:last-child td{border-width:2pt!important}
+
+  /* ---------- ملاحظة + التوقيعات ---------- */
+  .pnote{font-size:9pt!important;margin:4pt 0 0!important;line-height:1.4}
+  .ps{margin-top:8pt!important;page-break-inside:avoid}
+  .ps th{background:#fff!important;border:0.8pt solid #000!important;padding:3pt!important;
+         font-size:8.5pt!important;font-weight:700}
+  .ps td{border:0.8pt solid #000!important;height:32pt!important;font-size:9pt!important}
+
+  /* ---------- الفوتر ---------- */
+  .pfoot{display:flex;justify-content:space-between;align-items:baseline;gap:8pt;
+         border-top:0.8pt solid #000;padding-top:3pt;font-size:8pt!important;line-height:1.4;
+         position:absolute;bottom:0;left:0;right:0}
+  .pfoot span{font-size:8pt!important}
+  .pfoot .fno{white-space:nowrap}
+
+  /* ---------- التقارير (نفس منطق الأبيض والأسود) ---------- */
+  .rep{box-shadow:none!important;border:0!important;padding:0!important;margin:0!important}
+  .rep,.rep *{color:#000!important}
+  .rhead{border-bottom:1.5pt solid #000!important}
+  .rt th{background:#fff!important;border:0.8pt solid #000!important;font-size:9pt!important}
+  .rt td{border:0.5pt solid #000!important;font-size:9pt!important}
+  .rt tfoot th{background:#fff!important;border:0.8pt solid #000!important}
+  .ghead,.ghtop{background:#fff!important;border:1pt solid #000!important;padding:4pt 6pt!important}
+  .ghead b,.ghtop b{font-weight:800}
+  .gt b{font-weight:700}
+  .over{font-weight:800}
+}
