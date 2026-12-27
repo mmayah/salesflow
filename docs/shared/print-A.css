@@ -12,7 +12,7 @@
   main{padding:0!important;max-width:none!important}
 
   .pinvw{overflow:visible!important;box-shadow:none!important;padding:0!important;background:#fff!important;border:0!important}
-  .pinv{position:relative;width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;
+  .pinv{position:relative;width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;padding:0 2mm!important;
         color:#000!important;font-size:10pt!important;line-height:1.4;
         font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
   /* letter-spacing بيكسر توصيل الحروف العربي — ممنوع في الطباعة */
@@ -69,6 +69,10 @@
   .pnote{font-size:8.5pt!important;margin:2mm 0 0!important}
 
   /* ---------- الفوتر ---------- */
+  /* صفحة واحدة: الفوتر ينزل لآخر الصفحة (والملفات المتعددة يفضل في نهاية المستند) */
+  .pinv.one{min-height:265mm!important;display:flex!important;flex-direction:column!important}
+  .pinv.one .pfoot{margin-top:auto!important}
+
   .pfoot{display:flex;justify-content:space-between;align-items:baseline;gap:6mm;
          border-top:0.5pt solid #000;margin-top:3mm;padding-top:1.5mm;font-size:7pt!important;line-height:1.4}
   .pfoot span{font-size:7pt!important}
