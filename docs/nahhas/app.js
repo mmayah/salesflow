@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.344';
+const APP_VER='0.36.345';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -11006,7 +11006,7 @@ function patBookForm(s,p){
  if(!cls.length)return '<p class=hint>لا يوجد عيادات مسجلة — ضيف عيادة من الإعدادات الأول.</p>';
  /* 0.36.344: مفيش عيادة مفترضة — لازم يختار */
  const cl=(+qClinic?cls.find(c=>+c.id===+qClinic):null)||null;
- const docs=cl?(s.doctors||[]).filter(d=>!d.deleted&&(!d.clinic||+d.clinic===+cl.id)):[];
+ const docs=cl?(s.doctors||[]).filter(d=>docInClinic(d,cl)):[];
  const fx=examFeeFor(s,cl.id,0);
  const _zero=!(+fx.price>0);
  return (_zero
@@ -11028,7 +11028,9 @@ function patBookForm(s,p){
     const did=(+bookDoc||0);
     if(!did){
       const freeOk0=(canPage('settings')||isAdmin())&&((store().cfg||{}).freeBooking!==false);
-      return '<div class=hint>العيادة بدون أطباء مسجلين — يُحدَّد الطبيب عند الكشف.</div>'
+      return (docs.length
+       ? '<div class=hint>اختر الطبيب من فوق لتظهر المواعيد المتاحة.</div>'
+       : '<div class=hint>العيادة بدون أطباء مسجلين — يُحدَّد الطبيب عند الكشف.</div>')
        +(freeOk0?'<label>وقت الحجز<input name=time type=time lang=en-GB value="'+esc(bookTime||NOWT())+'"></label>':'');
     }
     if(!docWorks(s,did,TODAY()))return '<div class="pdr-hint over">د. '+esc(docName(s,did))+' غير متاح اليوم ('+DAY_AR[new Date(TODAY()+'T00:00:00').getDay()]+') — اختار طبيب مرة أخرى من نفس العيادة.</div>';
@@ -11054,7 +11056,15 @@ function patBookForm(s,p){
 }
 window.patBookDoc=v=>{bookDoc=+v||0;bookTime='';if(PD)bookPid=+PD.pid;bookMode=true;render()};
 window.patBookSlot=t=>{bookTime=String(t||'');if(PD)bookPid=+PD.pid;bookMode=true;render()};
-window.patBookClinic=v=>{qClinic=+v;if(PD)bookPid=+PD.pid;bookMode=true;render()};
+/* 0.36.345: مطابقة عيادة الطبيب بالمعرّف أو بالاسم — كانت بالمعرّف بس فطبيب مربوط بالاسم ما كانش يظهر */
+function docInClinic(d,cl){
+ if(!d||d.deleted||!cl)return false;
+ if(d.clinic==null||d.clinic==='')return true;
+ const a=String(d.clinic).trim(),b=String(cl.id).trim(),nm=String(cl.name||'').trim();
+ return a===b||a===nm||+a===+cl.id;
+}
+/* 0.36.345: تغيير العيادة يصفّر الطبيب والوقت */
+window.patBookClinic=v=>{qClinic=+v;bookDoc=0;bookTime='';if(PD)bookPid=+PD.pid;bookMode=true;render()};
 /* 0.36.147: طباعة فاتورة/إيصال من ملف المريض من غير ما تسيبه — تُفتح في تاب جديد */
 window.patPrintLast=pid=>{
  const s=store(),v=(s.invoices||[]).filter(x=>+x.patient===+pid&&!x.canceled&&!x.deleted)
@@ -11535,8 +11545,9 @@ function VQueue(){const s=store();
    +'<div class=fldsel><span class=fl>الطبيب</span><div class=clinicbar id=bookdocbar>'
    +(function(){const _u0=curUser()||{},_isDoc=String(_u0.role||'')==='doctor',_md=_isDoc?curDocId():0;
       if(_isDoc&&!_md)return '<span class=hint style="color:#B45309">حسابك غير مربوط بسجل طبيب — الحجز باسمك غير متاح. راجع مدير النظام.</span>';
-      const _own=_isDoc?[]:s.doctors.filter(d=>!d.deleted&&+d.clinic===+cl);
-      const _other=_isDoc?[s.doctors.find(d=>+d.id===_md)].filter(Boolean):s.doctors.filter(d=>!d.deleted&&+d.clinic!==+cl);
+      const _clO=s.clinics.find(c=>+c.id===+cl)||{id:cl}; /* 0.36.345: مرّر العيادة كاملة عشان مطابقة الاسم تشتغل */
+      const _own=_isDoc?[]:s.doctors.filter(d=>docInClinic(d,_clO));
+      const _other=_isDoc?[s.doctors.find(d=>+d.id===_md)].filter(Boolean):s.doctors.filter(d=>!d.deleted&&!docInClinic(d,_clO));
       const _chip=d=>'<button type=button class="'+(+bookDoc===+d.id?'on':'')+'" onclick="bookDoc='+(+d.id)+';bookTime=\'\';render()" title="'+esc(d.name)+'">'
         +esc(d.name)+(docWorks(s,d.id,BD)?'':' <small>— في إجازة</small>')+'</button>';
       return '<button type=button class="'+(!bookDoc?'on':'')+'" onclick="bookDoc=0;bookTime=\'\';render()">بدون طبيب</button>'
@@ -11599,7 +11610,7 @@ function VQueue(){const s=store();
  return h}
 window.qSet=id=>{
  /* 0.36.116: في وضع الحجز اختيار العيادة يكمّل الحجز في نفس الشاشة — مش يخرج من سياق المريض */
- if(bookMode||bookPid!==null){qClinic=+id;bookClinicChosen=true;render();return}
+ if(bookMode||bookPid!==null){qClinic=+id;bookClinicChosen=true;bookDoc=0;bookTime='';render();return} /* 0.36.345: تغيير العيادة يصفّر الطبيب والوقت */
  qClinic=+id;bookPid=null;bookQ='';render()};
 window.bookNew=()=>{bookMode=true;bookPid=null;bookQ='';render()};
 window.bookClose=()=>{bookMode=false;bookPid=null;bookQ='';render()};
@@ -11805,6 +11816,24 @@ window.qSetDoc=async function(aid){
  save(s);try{AUD('bookAssignDoc','حجز',a.id,'طبيب '+did)}catch(e){}
  toast('تحدّد الطبيب — '+docName(s,did));render();
 };
+/* 0.36.345: فاتورة كشف تلقائية عند الحجز — سطر واحد مربوط بالموعد، وما يتكررش لو الحجز اتعدل */
+function autoInvoiceExam(s,a){
+ if(!s||!a||!a.id)return null;
+ if(String(a.status||'')==='cancelled')return null;
+ const fee=+a.fee||0;
+ if(!(fee>0))return null;
+ const dup=(s.invoices||[]).some(v=>!v.canceled&&!v.deleted&&(v.items||[]).some(i=>+i.appt===+a.id));
+ if(dup)return null;
+ const cl=(s.clinics||[]).find(c=>+c.id===+a.clinic)||{};
+ const v={id:nid(s,'invoices'),no:nextInvNo(s),patient:+a.patient,date:TODAY(),clinic:+a.clinic||0,
+  items:[{name:a.feeName||('كشف '+(cl.name||'عيادة')),price:fee,qty:1,appt:+a.id}],disc:0,paid:0,
+  vat:invVatCalc(s,[{name:'كشف',price:fee,qty:1}]),notes:'كشف موعد '+(a.no||a.id),payer:'cash',payerName:'',
+  by:(curUser()||{}).name||(curUser()||{}).u||'',created:Date.now()};
+ try{applyPayer(s,v)}catch(e){}
+ s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);a.invoiced=v.id;
+ try{AUD('add','فاتورة',v.id,'فاتورة كشف تلقائية — موعد '+a.no+' — '+num(fee)+' ج')}catch(e){}
+ return v;
+}
 window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
  const cl=+qClinic,date=String(f.date||bookDate||TODAY());
@@ -11814,7 +11843,8 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
  const _fx=examFeeFor(s,cl,+f.doctor||0);
  const _doc=+f.doctor||+bookDoc||0,_time=String(f.time||'').trim(); /* 0.36.343: الأزرار بتحدد bookDoc مش حقل فورم */
  /* 0.36.324: الطبيب إلزامي لو العيادة فيها أطباء — نصيب الطبيب بيتحسب من الحجز */
- const _docsHere=(s.doctors||[]).filter(d=>!d.deleted&&(!d.clinic||+d.clinic===+cl));
+ const _clS=(s.clinics||[]).find(c=>+c.id===+cl)||{id:cl};
+ const _docsHere=(s.doctors||[]).filter(d=>docInClinic(d,_clS));
  /* 0.36.340: الحجز من غير طبيب مسموح — العيادة هي اللي تحدد الطبيب لو القايمة مش محددة */
  if(!_doc&&!_time)return warn('اكتب وقت الحجز — العيادة هذه بدون أطباء مسجلين.','الوقت مطلوب');
  if(_doc&&!_time&&!(canPage('settings')||isAdmin()))return warn('اختر ميعادًا من المواعيد المتاحة.','الميعاد مطلوب');
@@ -11833,12 +11863,28 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
     if(!(await ask(docName(s,_doc)+' عنده حجز في الوقت هذا ('+_time+') للمريض '+(_p.name||'—')+'. لو كمّلت سيكون عند الطبيب حجزين في نفس الوقت.','تعارض في الميعاد','كمّل برغم التعارض')))return
     window.__apptOverlap=true /* 0.36.171: تأكيد صريح — السيرفر بيسمح بالتعارض المسجّل */}}
  }
+ /* 0.36.345: مريض واحد ما يتعملهوش حجزين في نفس الوقت — عبر كل العيادات (كان بيتقفل لنفس الطبيب بس) */
+ if(_time){
+  const _pc=(s.appts||[]).filter(x=>+x.patient===+bookPid&&String(x.date)===date&&String(x.time||'').slice(0,5)===_time&&x.status!=='cancelled');
+  if(_pc.length){
+   const _cn0=(s.clinics||[]).find(c=>+c.id===+_pc[0].clinic)||{};
+   const _canOver=isAdmin()||canAct('periodClose');
+   if(!_canOver)return warn('المريض محجوز الساعة '+_time+' في عيادة '+(_cn0.name||'—')+' — ممنوع حجزين لنفس المريض في نفس الوقت.','تعارض موعد المريض');
+   const _rsn=await prompt2('المريض عنده حجز الساعة '+_time+' في عيادة '+(_cn0.name||'—')+'. سبب السماح (يتسجل في التدقيق)','');
+   if(_rsn===null)return;
+   if(!String(_rsn).trim())return warn('اكتب سبب السماح','تعارض موعد المريض');
+   try{AUD('bookPatientClash','حجز',0,'سماح بتعارض مريض — '+date+' '+_time+' — '+String(_rsn).trim())}catch(e){}
+  }
+ }
  const a={id:nid(s,'appts'),no:String(no),patient:+bookPid,clinic:cl,doctor:_doc,date,time:_time||NOWT(),
   status:'waiting',notes:String(f.notes||'').trim(),by:(curUser()||{}).u||'',created:Date.now(),
   fee:+_fx.price||0,feeName:_fx.name||'كشف',feeSvc:+_fx.svc||0};
  if(!a.doctor){a.needsDoctor=1;try{AUD('bookNoDoctor','حجز',a.id,'حجز بلا طبيب — عيادة '+cl)}catch(e){}}
  if(window.__apptOverlap){a.overlap=1;window.__apptOverlap=false}
- s.appts.push(a);save(s);
+ s.appts.push(a);
+ /* 0.36.345: كل حجز بيعمل سطر فاتورة خدمة الكشف بسعر العيادة — مربوط بالموعد (ومنع التكرار) */
+ try{autoInvoiceExam(s,a)}catch(e){}
+ save(s);
  /* 0.36.116: بعد الحجز — تأكيد واضح والرجوع لملف المريض بنفس السياق */
  window.bookDone={pid:+a.patient,clinic:+a.clinic,doctor:+a.doctor||0,time:a.time||'',no:a.no,date:a.date,id:a.id,fee:+a.fee||0};
  bookPid=null;bookMode=false;qClinic=null;bookClinicChosen=false;bookTime='';bookNote='';bookDoc='';bookDate='';
