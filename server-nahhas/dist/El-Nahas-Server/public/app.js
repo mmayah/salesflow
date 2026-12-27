@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.332';
+const APP_VER='0.36.333';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -776,7 +776,7 @@ const ROLES={
  pharmacist:{label:'صيدلي',pages:['today','chat','patients','stock','pharmacy'],acts:['chatUse','stockEdit','rxNew','rxDispense','pharmReturn']},
  lab:{label:'فني معمل',pages:['today','chat','patients','orders','lab'],acts:['chatUse','labDraw','labResult','orderAdd','labTest']},
  radiology:{label:'فني أشعة',pages:['today','chat','patients','orders','rad'],acts:['chatUse','labDraw','labResult']},
- purch:{label:'مشتريات ومخزن',pages:['today','chat','materials','stock','stkloc','reports'],acts:['chatUse','supplierEdit','poNew','poSend','poRecv','poRecvCancel','reqNew','rfqNew','rfqQuote','issueDept','countDo','stockEdit']},
+ purch:{label:'مشتريات ومخزن',pages:['today','chat','materials','stock','stkloc','reports'],acts:['chatUse','supplierEdit','poNew','poSend','poRecv','poRecvCancel','reqNew','rfqNew','rfqQuote','issueDept','countDo','stockEdit','stockSettle']},
  cashier:{label:'محاسب / خزينة',pages:['today','chat','patients','orders','invoices','accounts','banks','shiftclose','reports','petty'],acts:['chatUse','collect','expense','closeDay','invNew','jrnlNew','cashEdit','refund','custodyEdit','discount','docPay']},
  fin:{label:'مدير مالي',pages:['today','chat','orders','materials','stock','accounts','banks','shiftclose','reports','invoices','kpi','activity'],acts:['chatUse','supplierEdit','poNew','expense','expApprove','closeDay','collect','jrnlNew','jrnlDel','jrnlEdit','cashEdit','countApprove','periodClose','refund','stockEdit','discount','docPay']},
  hr:{label:'موارد بشرية',pages:['today','chat','hr','payroll','att','attimp','attmobile','attdev','attset','attunmatched','shifts','shiftgrid','shiftswap','leaves','ot','pen','empdocs','ins','units'],acts:['chatUse','empEdit','attMark','payrollRun','leaveApprove','otApprove','penApprove','unitEdit','empDocEdit','insEdit','shiftEdit']},
@@ -4840,7 +4840,8 @@ window.itemLabel=async id=>{const s=store(),it=(s.items||[]).find(x=>+x.id===+id
  AUD('print','صنف',it.id,'طباعة '+n+' ملصق باركود — '+it.name)};
 
 window.itemQtyAdd=async id=>{const s=store(),it=(s.items||[]).find(x=>+x.id===+id);if(!it)return;
- if(!canAct('stockEdit'))return noPerm('stockEdit');
+ /* 0.36.333: زيادة مخزون يدوية = نفس بوابة التسوية (سبب + شاهد + معتمد بحساب تاني) */
+ if(!canAct('stockSettle'))return noPerm('stockSettle');
  const q=await prompt2('الكمية التي ستُضاف إلى الصنف «'+it.name+'» (الرصيد الحالي '+num(stockQty(s,id))+')','');
  if(q===null)return;const qty=r2(+String(q).replace(/[^0-9.]/g,'')||0);if(!(qty>0))return warn('أدخل كمية أكبر من صفر','الكمية');
  const why=await promptSel('سبب الإضافة',['استلام مورد','تحويل من مخزن مرة أخرى','تصحيح جرد','إرجاع من قسم','هدية/عينة'],'استلام مورد');
@@ -4849,10 +4850,20 @@ window.itemQtyAdd=async id=>{const s=store(),it=(s.items||[]).find(x=>+x.id===+i
  const _pharm=((curUser()||{}).role==='pharmacist');
  const cost=await prompt2('سعر الشراء للكمية هذه (اختياري — اتركه فارغًا إذا لم تكن تعرف)',_pharm?'':''+(+it.buy||''));
  if(cost===null)return;
- const mv=mvAdd(s,{item:+id,type:'in',qty:qty,cost:(String(cost).trim()===''?null:r2(+String(cost).replace(/[^0-9.]/g,'')||0)),
+ const _me=(curUser()||{}).u||'';
+ const wit=await prompt2('اسم الشاهد على إضافة الكمية','');if(wit===null)return;
+ if(!String(wit).trim())return warn('اكتب اسم الشاهد','إضافة كمية');
+ const ap=await prompt2('اسم مستخدم المعتمد (حساب تاني)','');if(ap===null)return;
+ if(!String(ap).trim()||String(ap).trim()===_me)return warn('يلزم معتمد آخر غير حسابك','إضافة كمية');
+ const _us2=usersStore(),_au2=(_us2.users||[]).find(x=>x.u===String(ap).trim()&&!x.disabled);
+ if(!_au2)return warn('حساب المعتمد غير موجود','إضافة كمية');
+ if(!(_au2.role==='admin'||_au2.role==='dev'||((_au2.perm&&_au2.perm.acts)||[]).includes('stockSettle')))return warn('حساب المعتمد ليس له صلاحية تسوية المخزون','إضافة كمية');
+ const apw=await prompt2('كلمة سر المعتمد','');if(apw===null)return;
+ if(!(await verifyPass(String(apw),_au2)))return warn('كلمة سر المعتمد غلط','إضافة كمية');
+ const mv=mvAdd(s,{item:+id,type:'in',qty:qty,witness:String(wit).trim(),approver:String(ap).trim(),cost:(String(cost).trim()===''?null:r2(+String(cost).replace(/[^0-9.]/g,'')||0)),
   why:'إضافة كمية — '+why,refKind:'manual',note:why});
  if(String(cost).trim()!==''){it.buy=r2(+String(cost).replace(/[^0-9.]/g,'')||0);it.lastBuy=it.buy;it.lastBuyDate=TODAY()}
- AUD('edit','مخزون',+id,it.name+': إضافة '+num(qty)+' ('+why+') — الرصيد من '+num(mv.qtyBefore)+' إلى '+num(mv.qtyAfter));
+ AUD('edit','مخزون',+id,it.name+': إضافة '+num(qty)+' ('+why+') — الرصيد من '+num(mv.qtyBefore)+' إلى '+num(mv.qtyAfter)+' — شاهد: '+String(wit).trim()+' — اعتمد: '+String(ap).trim());
  save(s);render();toast('أُضيفت '+num(qty)+' — الرصيد أصبح '+num(mv.qtyAfter))};
 
 function VSup(id){const s=store(),x=supObj(s,id);
@@ -10083,6 +10094,21 @@ window.scLeakScan=async function(opts){
  }
  return {ok:!bad.length,checked:us.length*routes.length,roles:rows.length,bad:bad.slice(0,30),rows:rows};
 };
+/* 0.36.333: طريقين لنفس الشاشة — الصلاحية لازم تكون واحدة مهما كان الطريق (لينك/قائمة/بحث) */
+window.scPathCheck=async function(){
+ const routes=['patacc-1','chg-new-1','prepay-1','inv-new','inv-1','collect-1','pay-1','med-1','patient-1','order-1','res-1','rxnew-1','rx-1','accounts','insurance','payroll','invoices','stock','writeoff','stocktake','custody'];
+ const bad=[];
+ for(const r of routes){
+  let allowed=true;try{allowed=routeAllowed(r)}catch(e){allowed=true}
+  try{ go(r) }catch(e){}
+  await new Promise(z=>setTimeout(z,0));
+  const t=String(((document.getElementById('app')||{}).innerText)||'');
+  const blocked=/ليست لديك صلاحية|الصفحة غير موجودة/.test(t);
+  if(!allowed&&!blocked)bad.push(r+' — المسار ممنوع لكن الشاشة فتحت');
+  else if(allowed&&blocked)bad.push(r+' — المسار مسموح لكن الشاشة قالت ممنوع');
+ }
+ return {ok:!bad.length,count:routes.length,bad:bad.slice(0,12)};
+};
 /* إثبات إن الفحص بيمسك فعلًا: بنحقن شاشة فيها مبالغ ونشوف الفحص بيقول تسريب */
 window.scLeakInject=async function(){
  const el=document.getElementById('app');if(!el)return {ok:false,det:'لا توجد شاشة'};
@@ -10296,6 +10322,10 @@ window.scRun=async function(all){
  try{const lk=await window.scLeakScan();
   window.__sc.rows=window.__sc.rows.concat([{id:'leak',name:'تسريب الصلاحيات (الدور × شاشات المبالغ)',ok:!!lk.ok,count:lk.checked,bad:(lk.bad||[]).slice(0,10),screen:'كل الأدوار ('+lk.roles+' دور)'}]);
  }catch(e){window.__sc.rows=window.__sc.rows.concat([{id:'leak',name:'تسريب الصلاحيات (الدور × شاشات المبالغ)',ok:false,count:0,bad:['تعذر الفحص: '+e.message],screen:'كل الأدوار'}])}
+ /* 0.36.333: طريقين لنفس الشاشة — الصلاحية واحدة مهما كان الطريق */
+ try{const pc=await window.scPathCheck();
+  window.__sc.rows=window.__sc.rows.concat([{id:'paths',name:'طريقين لنفس الشاشة = نفس الصلاحية',ok:!!pc.ok,count:pc.count,bad:(pc.bad||[]).slice(0,10),screen:'المسارات المباشرة'}]);
+ }catch(e){window.__sc.rows=window.__sc.rows.concat([{id:'paths',name:'طريقين لنفس الشاشة = نفس الصلاحية',ok:false,count:0,bad:['تعذر الفحص: '+e.message],screen:'المسارات المباشرة'}])}
  route=prev;window.__sc.running=false;window.__nhRO=_roPrev;render();
 };
 function VSelfCheck(){
@@ -12347,7 +12377,7 @@ function VItem(id){const s=store();const isNew=!id;const it=isNew?null:item(s,id
  const mv=isNew?[]:(s.moves||[]).filter(m=>m.item===it.id).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
  let h='<div class=crumb><a href="#" onclick="go(\'stock\');return false">← المخزون</a></div>'
  +(isNew?'':'<div class="panel noprint" style="display:flex;gap:6px;flex-wrap:wrap">'
-   +(canAct('stockEdit')?'<button class="add sm" onclick="itemQtyAdd('+it.id+')">＋ إضافة كمية</button>':'')
+   +(canAct('stockSettle')?'<button class="add sm" onclick="itemQtyAdd('+it.id+')">＋ إضافة كمية</button>':'')
    +'<button class="add sm grey" onclick="itemLabel('+it.id+')">🏷 طباعة باركود</button>'
    +(_moneyI?'<button class="add sm grey" onclick="itemPriceHist('+it.id+')">💵 تاريخ الأسعار</button>':'')
    +'<button class="add sm grey" onclick="go(\'stkmoves\')">📜 حركة المخزون</button></div>')
