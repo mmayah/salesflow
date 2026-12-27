@@ -407,7 +407,8 @@ function accTab(){
  +'<label class=fl>كلمة السر الجديدة<input id=lk1 type=password autocomplete=new-password></label>'
  +'<label class=fl>تأكيد كلمة السر الجديدة<input id=lk2 type=password autocomplete=new-password></label>'
  +'<button class="add sm" onclick="localChangePass()">تغيير كلمة السر</button> <button class="add sm grey" onclick="localLock()">🔒 اقفل البرنامج</button>'
- +'<p class=hint>لو نسيتها: زرار «نسيت كلمة السر» في شاشة القفل بيمسح بيانات الجهاز المحلية بس — أي حاجة مش متزامنة مع السحابة هتتفقد.</p></div>';}
+ +'<p class=hint>لو نسيتها: زرار «نسيت كلمة السر» في شاشة القفل بيمسح بيانات الجهاز المحلية بس — أي حاجة مش متزامنة مع السحابة هتتفقد.</p></div>'
+ +(window.cloudPanel?'':'<div class=sec><h3>السحابة (اختياري)</h3><p class=hint>مش مربوطة. البرنامج شغال محلي تمامًا؛ الربط بيخلي البيانات تتزامن بين الأجهزة — دمج بند بند، ومفيش كتابة فوق بيانات موجودة ببيانات فاضية.</p><button class="add sm grey" onclick="cloudBoot()">☁ ربط بالسحابة</button><p class=hint>الربط محتاج إنترنت مرة واحدة. لو مش عايز، سيبها زي ما هي.</p></div>');}
 thApply();
 
 
@@ -490,6 +491,9 @@ thApply();
     if(clFlag().linked){window.loadCloud().then(()=>{if(window.cureCloudStart)cureCloudStart()}).catch(()=>{})}
   }
   window.localLock=function(){window.__cureUnlocked=false;lockScreen()};
+  window.cloudBoot=function(){
+    window.loadCloud().then(()=>{if(window.cureCloudStart)cureCloudStart();if(typeof render==='function')render()}).catch(()=>alert('الربط بالسحابة محتاج إنترنت'));
+  };
   function setupScreen(msg){
     gate('<img class="bhpmark big" src="logo.svg" alt="PC"><h2>فارما كيور</h2>'
       +'<p class=hint>أول تشغيل: حدد كلمة سر للبرنامج على الجهاز ده.</p>'
