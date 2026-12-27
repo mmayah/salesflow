@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.349';
+const APP_VER='0.36.350';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -10404,6 +10404,13 @@ window._scFullReportInner=async function(_roPrev2){
           'وضع الفحص: قراءة فقط — التخزين قبل = بعد: '+(_fp0===_fp1?'متطابق ✔':'مختلف ✖'),
           'أزرار ضُغطت في وضع المراجعة: '+tested.length+' · منها محاولات كتابة اترفضت: '+(window.__nhROWrites||0),
           'السجلات قبل/بعد: '+(_c0===_c1?'متطابقة ✔':'مختلفة ✖')+' ('+_c0+')'].concat(silent.slice(0,10).map(x=>'  ⚠ '+x))});
+ /* 0.36.350: قيود يتيمة + حركات بلا سبب */
+ let orphL=[],mvNoL=[];
+ try{orphL=orphanFinReport(store())}catch(e){orphL=['الفحص وقع: '+e.message]}
+ try{mvNoL=movesNoReason(store())}catch(e){mvNoL=['الفحص وقع: '+e.message]}
+ R.secs.push({n:'٨) لا قيود يتيمة ولا حركة بلا سبب',ok:!orphL.length&&!mvNoL.length,
+  lines:['قيود يتيمة: '+orphL.length,'حركات مخزون بلا سبب: '+mvNoL.length]
+   .concat(orphL.slice(0,6).map(x=>'  ⚠ '+x)).concat(mvNoL.slice(0,6).map(x=>'  ⚠ '+x))});
  /* 0.36.348: بند الفحص الدائم «مافيش سطر مالي مكرر» */
  let dupL=[];try{dupL=dupFinReport(store())}catch(e){dupL=['الفحص وقع: '+e.message]}
  R.secs.push({n:'٧) لا سطر مالي مكرر',ok:!dupL.length,
@@ -12497,6 +12504,47 @@ window.invEdit=id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return
  go('inv-new');
  /* 0.36.277: العنوان يفضل رقم الفاتورة في التعديل (كان #inv-new) */
  try{history.replaceState(null,'','#inv-'+id)}catch(e){}};
+/* 0.36.350: فاحص القيود اليتيمة — أي سطر مالي بيشاور على مستند مش موجود أو محذوف */
+function orphanFinReport(s){
+ const out=[];
+ try{
+  const byId={};(s.invoices||[]).forEach(v=>byId[+v.id]=v);
+  const gone=id=>{const v=byId[+id];return !v||v.deleted};
+  (s.pays||[]).forEach(p=>{if(p&&!p.deleted&&!p.orphanFix&&!p.orphanFixed&&+p.invoice>0&&gone(p.invoice))out.push('تحصيل بلا فاتورة: '+(p.no||('#'+p.id))+' · '+num(p.amt)+' ج · فاتورة '+(+p.invoice))});
+  (s.charges||[]).forEach(c=>{if(c&&c.invId&&gone(c.invId))out.push('تحميل بيشاور على فاتورة محذوفة: #'+c.id+' · '+num(c.net)+' ج')});
+  (s.returns||[]).forEach(r=>{if(r&&+r.inv>0&&gone(r.inv))out.push('مرتجع بلا فاتورة: #'+r.id+' · '+num(r.amt)+' ج')});
+  (s.moves||[]).forEach(m=>{if(m&&m.invoice&&gone(m.invoice))out.push('حركة مخزون مربوطة بفاتورة محذوفة: #'+m.id+' · صنف '+m.item)});
+  (s.appts||[]).forEach(a=>{if(a&&a.invoiced&&gone(a.invoiced))out.push('موعد '+String(a.no||a.id)+' بيشاور على فاتورة محذوفة')});
+ }catch(e){out.push('الفحص وقع: '+e.message)}
+ return out;
+}
+window.orphanFinReport=orphanFinReport;
+/* 0.36.350: إصلاح القيود اليتيمة — بيعكس كل تحصيل مربوط بفاتورة محذوفة مرة واحدة (يدوي من الفحص) */
+window.orphanFix=async function(){
+ const s=store();const list=orphanFinReport(s);
+ if(!list.length)return toast('لا توجد قيود يتيمة');
+ if(!(await ask('سيتم عكس '+list.length+' قيد يتيم بقيد عكسي في اليومية (بدون مسح أي سجل). نكمّل؟','إصلاح القيود اليتيمة','اعكس')))return;
+ let n=0;
+ const byId={};(s.invoices||[]).forEach(v=>byId[+v.id]=v);
+ (s.pays||[]).forEach(p=>{
+  if(!p||p.deleted||!(+p.invoice>0))return;
+  const v=byId[+p.invoice];
+  if(v&&!v.deleted)return;
+  if(p.orphanFixed)return;
+  s.pays.push({id:nid(s,'pays'),no:'',invoice:+p.invoice,amt:r2(-(+p.amt||0)),date:TODAY(),at:NOWT(),
+   method:p.method||'cash',by:(curUser()||{}).name||'',orphanFix:1,note:'عكس قيد يتيم — فاتورة محذوفة '+p.invoice,atMs:Date.now()});
+  p.orphanFixed=1;n++;
+ });
+ AUD('edit','قيود يتيمة',0,'عكس '+n+' قيد يتيم');
+ save(s);render();toast('اتعكس '+n+' قيد يتيم');
+};
+
+/* 0.36.350: حركة مخزون بلا سبب — القديمة للتقارير، والجديدة ممنوعة من الحفظ */
+function movesNoReason(s){
+ return ((s&&s.moves)||[]).filter(m=>m&&!String(m.why||'').trim()&&!String(m.note||'').trim()&&!String(m.refKind||'').trim())
+  .map(m=>'حركة #'+m.id+' · صنف '+m.item+' · '+m.type+' '+num(m.qty)+' · '+fdate(m.date)+' · '+String(m.by||'—'));
+}
+window.movesNoReason=movesNoReason;
 /* 0.36.348: دالة واحدة لإنشاء تحميل خدمة على حساب المريض — كل المسارات (خدمة/إجراء · إقامة · طوارئ) بتناديها */
 function chargeCreate(s,c){
  if(!s||!c)return null;
@@ -19217,6 +19265,13 @@ function costExpense(s,kind,ref,amt,text,date,catName,ccName){
 window.costExpense=costExpense;
 function mvAdd(s,o){
  const item=+((o||{}).item)||0;if(!item)return null;
+ /* 0.36.350: أي حركة مخزون لازم يكون لها سبب مكتوب (why/note/refKind) — ممنوع حركة ببيان فارغ */
+ const _why0=String((o||{}).why||'').trim(),_note0=String((o||{}).note||'').trim(),_ref0=String((o||{}).refKind||'').trim();
+ if(!_why0&&!_note0&&!_ref0){
+  try{window.__mvBlocked=(window.__mvBlocked||[]);window.__mvBlocked.push({item:item,type:(o||{}).type,qty:(o||{}).qty,at:NOWT()})}catch(e){}
+  try{warn('حركة المخزون مرفوضة: لازم سبب مكتوب (بيان أو مرجع) — ممنوع حركة بلا مستند.','حركة مخزون بلا سبب')}catch(e){}
+  return null;
+ }
  const qty=r2(Math.abs(+((o||{}).qty)||0));
  const before=stockQtyAll(s,item);
  const type=(o&&o.type)==='out'?'out':'in';
