@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.350';
+const APP_VER='0.36.351';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -562,7 +562,7 @@ const patRetCredit=(s,pid)=>{/* 0.36.166: نصيب المريض من المرت�
 const ppUseOf=v=>r2(+((v&&v.ppUse)||0));
 /* 0.201: مساهمة درع النحاس بتقلّل المستحق على المريض مثل حصة التأمين بالظبط */
 /* 0.36.208: حصة الجهة في المرتجع بتتقيّد في قيد المرتجع (دائن 1210) — فممنوع retCompCut يتخصم مرة أخرى من رصيد المريض */
-const invDue=(s,o)=>r2(invTotal(o)-(+o.compShare||0)-(+((o&&o.shieldShare)||0))-invPaid(s,o)-retUseOf(o)-ppUseOf(o)-(+((o&&o.posRet)||0)));
+const invDue=(s,o)=>{if(!o||o.deleted||o.canceled)return 0;/* 0.36.351: الفاتورة الملغاة باقيها صفر */return r2(invTotal(o)-(+o.compShare||0)-(+((o&&o.shieldShare)||0))-invPaid(s,o)-retUseOf(o)-ppUseOf(o)-(+((o&&o.posRet)||0)))};
 /* 0.36.32: مصدر واحد لأرقام المدير — كل الشاشات بتنادي على الدالتين هؤلاء */
 /* 0.36.156: المستحق على المرضى = صافي رصيد كل مريض (بعد الدفعات المقدمة والمرتجعات) مش مجموع باقي الفواتير */
 const patDues=s=>r2((s.patients||[]).reduce((t,p)=>t+Math.max(0,patBalance(s,p.id)),0));
@@ -1514,6 +1514,12 @@ function VUser(key){const us=usersStore();const isNew=key==='new';
  if(!isNew&&u.role==='admin')h+='<p class=hint>هذا حساب المدير — يرى كل شيء ويضيف المستخدمين.</p>';
  else{
   h+='<label>الوظيفة<select name=role onchange="rolePre(this.value)">'+Object.entries(ROLES).map(([k,v])=>'<option value="'+k+'" '+(u.role===k?'selected':'')+'>'+v.label+'</option>').join('')+'</select></label>';
+  /* 0.36.351: ربط حساب الطبيب بملف الطبيب — كان مفيش حقل خالص فحساب الطبيب يفضل بلا ملف و«مرضاي» تطلع صفر */
+  {const _ds=(store().doctors||[]).filter(d=>!d.deleted);
+   h+='<label>ملف الطبيب المرتبط (لحساب الطبيب)<select name=docId'+(u.role==='doctor'?'':' data-opt="1"')+'><option value="0">— بلا ربط —</option>'
+    +_ds.map(d=>'<option value="'+d.id+'"'+((+u.docId===+d.id||+u.doctor===+d.id)?' selected':'')+'>'+esc(d.name)+(d.clinic?' — '+esc(clinicName(store(),d.clinic)):'')+'</option>').join('')
+    +'</select></label>'
+    +((u.role==='doctor'&&!(+u.docId||+u.doctor))?'<p class="pdr-hint over">حساب طبيب بلا ملف مرتبط: «مرضاي» ولوحة الطبيب ستظهر فارغة. اختر ملف الطبيب.</p>':'');}
   /* 0.36.133: معاينة قبل الحفظ — الدور يأخذ صلاحياته تلقائيًا، والمعاينة بتقول هيشوف ماذا ولن يشوف ماذا */
   h+='<div id=permPrev class=panel style="background:color-mix(in srgb,var(--brand) 6%,var(--surface))">'+permPrevHTML(u.perm.pages)+'</div>';
   h+='<h4>الصفحات المسموحة</h4><div class=permgrid onchange="permPrevUpdate()">'+PAGE_DEF.filter(([k])=>k!=='devset').map(([k,l])=>'<label class=chk><input type=checkbox name=pg value="'+k+'"'+(u.perm.pages.includes(k)?' checked':'')+'> '+l+'</label>').join('')+'</div>';
@@ -1557,6 +1563,9 @@ window.userSave=async(ev,key)=>{ev.preventDefault();const f=Object.fromEntries(n
   const pg=[...ev.target.querySelectorAll('input[name=pg]:checked')].map(x=>x.value);
   const ac=[...ev.target.querySelectorAll('input[name=ac]:checked')].map(x=>x.value);
   u.perm={pages:pg,acts:ac};u.disabled=!!(ev.target.querySelector('input[name=dis]')||{}).checked;
+  /* 0.36.351: حفظ ربط حساب الطبيب بملف الطبيب */
+  const _did=+(f.docId||0)||0;
+  if(u.role==='doctor'){u.docId=_did;if(_did)u.doctor=_did}else{u.docId=0;delete u.doctor}
  }
  saveUsers(us);toast('تم الحفظ ✅');go('settings')};
 window.userReset=async key=>{const us=usersStore(),u=us.users.find(x=>x.u===key);if(!u)return;
@@ -3972,6 +3981,14 @@ function VPayroll(){const s=store(),m=payMonth;
    +'<button class="add sm" onclick="go(\'pay-'+p.id+'\')">عرض</button></div>').join(''):'<p class=hint>لا توجد كشوف الرواتب.</p>';
  h+='</div>';
  return h}
+/* 0.36.351: تاريخ فترة الكشف = آخر يوم في شهر الكشف — كان بيعرض تاريخ الإنشاء فيتلخبط */
+function payPeriodEnd(month){
+ const p=String(month||'').split('-');const y=+p[0],m=+p[1];
+ if(!y||!m)return TODAY();
+ const d=new Date(y,m,0);const pad=n=>String(n).padStart(2,'0');
+ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+}
+window.payPeriodEnd=payPeriodEnd;
 window.paySetMonth=v=>{payMonth=v||MONTH();render()};
 window.payrollMake=async()=>{if(!canAct('payrollRun'))return noPerm('payrollRun');
  const s=store(),m=payMonth||MONTH();
@@ -4039,7 +4056,7 @@ function VPaySheet(id){const s=store(),p=(s.payrolls||[]).find(x=>+x.id===+id);
  rows.push([{html:'<b>الإجمالي</b>'},'','','','','',{html:'<b>'+num(tot)+' ج</b>'},'']);
  return '<div class=crumb><a href="#" onclick="go(\'payroll\');return false">← المرتبات</a></div>'
  +PRINT.doc({title:'كشف رواتب',sub:'شهر '+monName(p.month),
-   meta:['التاريخ : '+fdate(p.date),'عدد الموظفين : '+p.rows.length,(p.lock?'الحالة : معتمد':'الحالة : مفتوح')],
+   meta:['الشهر : '+monName(p.month),'التاريخ : '+fdate(payPeriodEnd(p.month)),'عدد الموظفين : '+p.rows.length,(p.lock?'الحالة : معتمد':'الحالة : مفتوح')],
    body:PRINT.tbl([{t:'الموظف',w:'26%'},{t:'أساسي'},{t:'بدل'},{t:'إضافي'},{t:'سلفة'},{t:'خصم'},{t:'صافي'},{t:'توقيع',w:'13%'}],rows,{cls:'paysheet'}),
    totals:[{k:'إجمالي الصافي',v:tot,grand:true}],
    signs:['المحاسب','المدير']})
@@ -10041,10 +10058,10 @@ function scChecks(rk){
  const attrs=[...document.querySelectorAll('[placeholder],[title],[aria-label]')].map(e=>[e.getAttribute('placeholder'),e.getAttribute('title'),e.getAttribute('aria-label')].filter(Boolean).join(' ')).join(' ');
  const flat=(bodyTxt+' '+attrs).replace(/\s+/g,' ');
  /* أ) الكروت مقابل الصفوف */
- {const cards=[...document.querySelectorAll('[data-k]')].map(c=>({k:String(c.getAttribute('data-k')||''),v:scNum(((c.querySelector('b')||{}).textContent||'')),lbl:((c.querySelector('small')||{}).textContent||'').trim()}));
+ {const cards=[...document.querySelectorAll('[data-k]')].map(c=>({k:String(c.getAttribute('data-k')||''),v:scNum(((c.querySelector('b')||{}).textContent||'')),lbl:((c.querySelector('small')||{}).textContent||'').trim(),norow:c.hasAttribute('data-norow')}));
   const rks=[...document.querySelectorAll('[data-rk]')].map(x=>String(x.getAttribute('data-rk')||'').split(/\s+/));
   const bad=[];
-  cards.forEach(c=>{const alts=c.k.split('|');const n=rks.filter(keys=>alts.some(a=>keys.includes(a))).length;if(c.v!=null&&c.v!==n)bad.push('كارت «'+c.lbl+'» = '+c.v+' والصفوف '+n)});
+  cards.forEach(c=>{if(c.norow)return;/* 0.36.351: كارت تنقّل مش مشتق من صفوف الشاشة */const alts=c.k.split('|');const n=rks.filter(keys=>alts.some(a=>keys.includes(a))).length;if(c.v!=null&&c.v!==n)bad.push('كارت «'+c.lbl+'» = '+c.v+' والصفوف '+n)});
   out.push({id:'cards',name:'الكروت = الصفوف',ok:!bad.length,count:cards.length,bad:bad});}
  /* ب) كل سطر إجمالي = جمع سطوره */
  {const TOTRE=/^(إجمالي|الإجمالي|المجموع|جمع السطور|صافي الإجمالي)/,SKIP=/النسبة|العمر|%|التاريخ|الوقت/;
@@ -10153,10 +10170,19 @@ function scChecks(rk){
  /* ز٢) 0.36.299: كارت «عاجل» يتقابل بصفوف معلّمة عاجل — بالعلم مش بالعدد */
  {const cards=[...document.querySelectorAll('[data-k]')].filter(c=>/urgent/.test(String(c.getAttribute('data-k')||'')));
   if(cards.length){
+   /* 0.36.351: المقارنة بمصدر البيانات (طلبات عاجلة لم تُنفَّذ) — الصفوف على نفس الشاشة لو موجودة */
+   const _expU=(store().orders||[]).filter(o=>ordStage(o)==='requested'&&o.prio==='urgent').length;
    const flags=document.querySelectorAll('[data-urgent="1"]').length;
    const bad=[];cards.forEach(c=>{const v=scNum(((c.querySelector('b')||{}).textContent||''));const lbl=((c.querySelector('small')||{}).textContent||'').trim();
-    if(v!=null&&v!==flags)bad.push('كارت «'+lbl+'» = '+v+' والصفوف المعلّمة عاجل '+flags)});
-   out.push({id:'urgent',name:'كارت عاجل = صفوف معلّمة عاجل',ok:!bad.length,count:cards.length,bad:bad});}}
+    if(v!=null&&v!==_expU)bad.push('كارت «'+lbl+'» = '+v+' والطلبات العاجلة المعلقة '+_expU);
+    else if(flags&&v!=null&&v!==flags)bad.push('كارت «'+lbl+'» = '+v+' والصفوف المعلّمة عاجل '+flags)});
+   out.push({id:'urgent',name:'كارت عاجل = صفوف معلّمة عاجل',ok:!bad.length,count:cards.length,bad:bad});}
+  else{
+   /* 0.36.351: البند بقى بيشتغل من حساب المدير — لو الكارت مش موجود في دور المفروض يشوفه = فشل */
+   const _r=String(((curUser()||{}).role)||'');
+   const _exp=/^(admin|dev|nurse|nurse_mgr|lab|radiology)$/.test(_r)&&/^today$/.test(String(route||''));
+   out.push({id:'urgent',name:'كارت عاجل = صفوف معلّمة عاجل',ok:!_exp,count:0,
+    bad:_exp?['كارت «عاجل» غير موجود في الشاشة هذه — لازم يظهر للدور '+_r]:[]});}}
  /* ز٣) 0.36.301: شارة «عاجل» حمراء وبتطبع بالألوان — نفس اللون في الشاشة والورقة */
  {const bad=[];let u='',nn='';
   try{u=prioPillHTML({prio:'urgent'});nn=prioPillHTML({prio:'normal'})}catch(e){bad.push('دالة الشارة غير موجودة: '+e.message)}
@@ -10625,7 +10651,10 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
    +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+(window.__kpiLast["kv-dues"]||"…")+'</b><small class=hint id=kv-dues-bd>'+(window.__kpiLast["kv-dues-bd"]||'')+'</small></div>'
    +'<div class=card><small>طلبات غير مفوترة</small><b id=kv-unbo>'+(window.__kpiLast["kv-unbo"]||"…")+'</b><small class=hint id=kv-unbo-bd>'+(window.__kpiLast["kv-unbo-bd"]||"لم تُصدر لها فاتورة")+'</small></div>'
    +'<div class=card><small>خدمات على الحساب (لم تُفوتر)</small><b id=kv-unb>'+(window.__kpiLast["kv-unb"]||"…")+'</b><small class=hint>لم تُفوتر بعد</small></div>'
-   +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b id=kv-credit>'+(window.__kpiLast["kv-credit"]||"…")+'</b></div>';
+   +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b id=kv-credit>'+(window.__kpiLast["kv-credit"]||"…")+'</b></div>'
+   /* 0.36.351: كارت العاجل على رئيسية المدير — نفس تعريف بقية اللوحات */
+   +(()=>{const _u=(s.orders||[]).filter(o=>ordStage(o)==='requested'&&o.prio==='urgent').length;
+     return '<div class="card" data-k="urgent" data-norow="1" onclick="go(\'orders\')" style="cursor:pointer"><small>عاجل</small><b class="'+(_u?'over':'')+'">'+_u+'</b><small class=hint>طلبات عاجلة لم تُنفَّذ بعد</small></div>'})();
  } else {
   if(canPage('nursing')){
    const _dueOrders=(s.orders||[]).filter(o=>String(o.date||'')===t&&(o.status||'pending')==='pending').length;
@@ -12541,7 +12570,7 @@ window.orphanFix=async function(){
 
 /* 0.36.350: حركة مخزون بلا سبب — القديمة للتقارير، والجديدة ممنوعة من الحفظ */
 function movesNoReason(s){
- return ((s&&s.moves)||[]).filter(m=>m&&!String(m.why||'').trim()&&!String(m.note||'').trim()&&!String(m.refKind||'').trim())
+ return ((s&&s.moves)||[]).filter(m=>m&&!String(m.note||'').trim()&&!String(m.why||'').trim())
   .map(m=>'حركة #'+m.id+' · صنف '+m.item+' · '+m.type+' '+num(m.qty)+' · '+fdate(m.date)+' · '+String(m.by||'—'));
 }
 window.movesNoReason=movesNoReason;
@@ -19266,8 +19295,8 @@ window.costExpense=costExpense;
 function mvAdd(s,o){
  const item=+((o||{}).item)||0;if(!item)return null;
  /* 0.36.350: أي حركة مخزون لازم يكون لها سبب مكتوب (why/note/refKind) — ممنوع حركة ببيان فارغ */
- const _why0=String((o||{}).why||'').trim(),_note0=String((o||{}).note||'').trim(),_ref0=String((o||{}).refKind||'').trim();
- if(!_why0&&!_note0&&!_ref0){
+ const _why0=String((o||{}).why||'').trim(),_note0=String((o||{}).note||'').trim();
+ if(!_why0&&!_note0){
   try{window.__mvBlocked=(window.__mvBlocked||[]);window.__mvBlocked.push({item:item,type:(o||{}).type,qty:(o||{}).qty,at:NOWT()})}catch(e){}
   try{warn('حركة المخزون مرفوضة: لازم سبب مكتوب (بيان أو مرجع) — ممنوع حركة بلا مستند.','حركة مخزون بلا سبب')}catch(e){}
   return null;
@@ -19278,7 +19307,7 @@ function mvAdd(s,o){
  const after=r2(before+(type==='in'?qty:-qty));
  const mv={id:nid(s,'moves'),item:item,type:type,qty:qty,date:String((o&&o.date)||TODAY()),at:NOWT(),
   qtyBefore:before,qtyAfter:after,
-  why:String((o&&o.why)||'').trim()||(type==='in'?'إضافة كمية':'صرف'),
+  why:String((o&&o.why)||'').trim()||String((o&&o.note)||'').trim(),
   refKind:String((o&&o.refKind)||'').trim(),refId:+((o&&o.refId)||0),
   loc:+((o&&o.loc)||0),locTo:+((o&&o.locTo)||0),
   cost:(o&&o.cost!=null&&o.cost!=='')?(+o.cost||0):null,
@@ -21753,6 +21782,8 @@ function VRoleDash(role){
   const pend=(s.orders||[]).filter(o=>ordStage(o)==='requested');
   add('المرضى المقيمين حاليًا',adm.length);add('بدون علامات حيوية اليوم',noV.length,noV.length?'over':'');
   add('طلبات معلقة',pend.length,pend.length?'over':'');
+  /* 0.36.351: كارت «عاجل» للتمريض — نفس تعريف المعمل/الأشعة (طلب عاجل لسه مطلوب) */
+  add('عاجل',pend.filter(o=>o.prio==='urgent').length,'over','','urgent');
   /* 0.36.292: طلبات أقسام التمريض غير المفوترة (المرضى المقيمون حاليًا) — من نفس مصدر شاشة الطلبات */
   {const _adm=new Set((s.admissions||[]).filter(a=>a.status==='active').map(a=>+a.patient));
    const _uo=unbilledOrders(s,o=>_adm.has(+o.patient));
@@ -21796,6 +21827,9 @@ function VRoleDash(role){
     'شامل حصة التأمين '+num(r2(invT.reduce((a,v)=>a+(+v.compShare||0),0)))+' ج — ونصيب المريض فقط في شاشة الفواتير');
   const _old30=unpaid.filter(v=>String(v.date||'')<DS30).length;
   add('غير محصل (كل الفترات)',unpaid.length,'','منها '+_old30+' مستحق أكثر من 30 يوم');
+  /* 0.36.351: كارت «عاجل» على رئيسية المدير — نفس تعريف المعمل/الأشعة/التمريض (طلب عاجل لسه مطلوب) */
+  {const _urg=(s.orders||[]).filter(o=>ordStage(o)==='requested'&&o.prio==='urgent');
+   add('عاجل',_urg.length,'over','طلبات عاجلة لم تُنفَّذ بعد','urgent');}
   btns='<button class="add" onclick="go(\'invoices\')">🧾 الفواتير</button> <button class="add grey" onclick="go(\'accounts\')">📒 الحسابات</button> <button class="add grey" onclick="go(\'banks\')">🏦 الخزينة</button>';
   const _byPat={};unpaid.forEach(v=>{const k=+v.patient;_byPat[k]=_byPat[k]||{pid:k,amt:0,n:0,old:String(v.date||''),id:v.id};_byPat[k].amt=r2(_byPat[k].amt+invDue(s,v));_byPat[k].n++;if(String(v.date||'')<_byPat[k].old){_byPat[k].old=String(v.date||'')}});
   const _topDebt=Object.values(_byPat).sort((a,b)=>b.amt-a.amt).slice(0,8);
