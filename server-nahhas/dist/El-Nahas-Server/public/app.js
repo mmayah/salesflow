@@ -1,11 +1,13 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.346';
+const APP_VER='0.36.347';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
 try{localStorage.setItem('nh.ver',APP_VER)}catch(e){}
+/* 0.36.347: رقم النسخة متاح للشريط التجريبي و«حول» — من APP_VER نفسه مش مكتوب بالإيد */
+try{window.__NH_APP_VER=APP_VER}catch(e){}
 try{if(!/\.github\.io$/i.test(location.hostname)){['nh.demo','nh.demo.ver','nh.demo.bar','nh.demo.off'].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}})}}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -10280,7 +10282,8 @@ window._scFullReportInner=async function(_roPrev2){
  const chromeRows=rows.filter(r=>r.id==='chrome');
  const chromeBad=chromeRows.filter(r=>!r.ok);
  R.secs.push({n:'١) الشاشات',ok:!fails.length,
-   lines:['المسارات: '+((window.__sc&&window.__sc.total)||SC_ROUTES.length),
+   lines:['الإصدار: '+APP_VER,
+          'المسارات: '+((window.__sc&&window.__sc.total)||SC_ROUTES.length),
           'اترسم منها محتوى: '+screens.length,
           'عدد الفحوصات: '+rows.length,
           'المخالفات: '+fails.length].concat(fails.slice(0,8).map(f=>'  • '+(f.screen||'')+' — '+((f.bad||[])[0]||'')))});
@@ -15295,7 +15298,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'</div>'
  +'<h3>🧩 الوحدات الاختيارية</h3><div class=panel>'+modsPanel(s)+'</div>'
  /* 0.36.199: في النسخة التجريبية — مسح البيانات من الإعدادات مش من الشريط */
- +(DEMO_ON()?'<h3>🧪 النسخة التجريبية</h3><div class=panel><div class=hint>هذه بيانات وهمية للعرض — لا تحتوي بيانات مستشفى حقيقي.</div>'
+ +(DEMO_ON()?'<h3>🧪 النسخة التجريبية</h3><div class=panel><div class=hint>هذه بيانات وهمية للعرض — لا تحتوي بيانات مستشفى حقيقي. · إصدار البرنامج <b dir=ltr>v'+APP_VER+'</b></div>'
    +'<button class="add sm grey" onclick="if(window.__nhDemoReset)window.__nhDemoReset();else alert(\'افتح النسخة التجريبية من الموقع\')">🗑 ابدأ شاغر — امسح البيانات التجريبية</button></div>':'')
  +'<h3>🔐 خزنة الملف الطبي</h3><div class=panel>'+vaultPanel(s)+'</div>'
  +(updIsServer()?'<h3>📱 دخول الأجهزة</h3><div class=panel><button class="add sm" onclick="joinQR()">📷 كود دخول الأجهزة (QR)</button><div class=hint>افتح الصفحة على جهاز السيرفر وامسح الكود من الموبايل أو التابلت — البرنامج يفتح فورًا على عنوان السيرفر.</div></div>':'')

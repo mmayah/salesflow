@@ -191,7 +191,10 @@
   /* 0.36.303: المقارنة من غير لاحقة -demo — كانت «0.36.302» مقابل «0.36.302-demo» فتطلع «قديمة» دائمًا */
   var _stale = !!_num(_dv) && !!_num(storedVer) && _num(storedVer) !== _num(_dv);
   sp.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%';
-  sp.textContent = 'نسخة تجريبية · بيانات وهمية للعرض' + (_stale ? ' · البيانات قديمة' : '');
+  /* 0.36.347: رقم النسخة في الشريط — من APP_VER (window.__NH_APP_VER) مش مكتوب بالإيد */
+  var _vbar = String(window.__NH_APP_VER || (function(){try{return localStorage.getItem('nh.ver')||''}catch(e){return ''}})() || _appVer || '');
+  var _lbl = 'نسخة تجريبية · ' + (narrow ? 'بيانات وهمية' : 'بيانات وهمية للعرض') + (_vbar ? ' · v' + _vbar : '');
+  sp.textContent = _lbl + (_stale ? ' · البيانات قديمة' : '');
   try { localStorage.setItem('nh.demo.bar', '1'); } catch (e) {}
     /* 0.36.199: «ابدأ فاضي» اتشال من الشريط — بقى في الإعدادات. والشريط فيه لينك دخول المدير */
     var bt = document.createElement('a');
