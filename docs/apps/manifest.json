@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-26T21:57:48Z",
+  "generated_at": "2026-12-27T05:55:07Z",
   "source": "https://github.com/mmayah/salesflow/releases + catalog/notes.json",
   "sections": [
     {
@@ -45,7 +45,7 @@
         {
           "label": "نسخة ويندوز (Electron)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-electron-v2.1.77/GAMA-SOLUTIONS-Setup-2.1.77.exe",
-          "size": 82403663,
+          "size": 82403664,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-electron-v2.1.77"
@@ -53,7 +53,7 @@
         {
           "label": "نسخة ويندوز (WebView2)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-v2.1.77/Shop-Setup-Online-2.1.77.exe",
-          "size": 2619883,
+          "size": 2619923,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-v2.1.77"
@@ -61,7 +61,7 @@
         {
           "label": "نسخة محمولة (ZIP)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-v2.1.77/Shop-Portable-2.1.77.zip",
-          "size": 805259,
+          "size": 805254,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-v2.1.77"
@@ -69,7 +69,7 @@
       ],
       "version": "2.1.77",
       "date": "2026-12-25",
-      "size": 82403663,
+      "size": 82403664,
       "release_count": 24,
       "history": [
         {
@@ -202,23 +202,23 @@
       "downloads": [
         {
           "label": "نسخة ويندوز",
-          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v352/Cafe-Cashier-Setup-1.1.0.exe",
-          "size": 82319787,
+          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v377/Cafe-Cashier-Setup-1.1.0.exe",
+          "size": 82319788,
           "version": "1.1.0",
-          "date": "2026-12-26",
-          "tag": "cafe-v352"
+          "date": "2026-12-27",
+          "tag": "cafe-v377"
         }
       ],
       "version": "1.1.0",
-      "date": "2026-12-26",
-      "size": 82319787,
-      "release_count": 270,
+      "date": "2026-12-27",
+      "size": 82319788,
+      "release_count": 251,
       "history": [
         {
           "version": "1.1.0",
-          "date": "2026-12-26",
+          "date": "2026-12-27",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v352"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v377"
         }
       ],
       "open": [
@@ -399,7 +399,7 @@
         {
           "label": "تطبيق أندرويد",
           "url": "https://github.com/mmayah/salesflow/releases/download/cure-android-1.0.0/Pharma-Cure-1.0.0.apk",
-          "size": 746435,
+          "size": 746441,
           "version": "1.0.0",
           "date": "2026-12-24",
           "tag": "cure-android-1.0.0"
@@ -407,7 +407,7 @@
       ],
       "version": "1.0.0",
       "date": "2026-12-24",
-      "size": 746435,
+      "size": 746441,
       "release_count": 1,
       "history": [
         {
@@ -433,11 +433,11 @@
       "downloads": [
         {
           "label": "مثبّت السيرفر (ويندوز)",
-          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-0.36.317/El-Nahas-Hospital-Setup-0.36.317.exe",
-          "size": 82989113,
-          "version": "0.36.317",
-          "date": "2026-12-26",
-          "tag": "nahhas-0.36.317"
+          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-0.36.347/El-Nahas-Hospital-Setup-0.36.347.exe",
+          "size": 83001694,
+          "version": "0.36.347",
+          "date": "2026-12-27",
+          "tag": "nahhas-0.36.347"
         },
         {
           "label": "حزمة السيرفر كاملة (ZIP)",
@@ -456,91 +456,28 @@
           "tag": "v0.36.302"
         }
       ],
-      "version": "0.36.317",
-      "date": "2026-12-26",
-      "size": 82989113,
-      "release_count": 143,
+      "version": "0.36.347",
+      "date": "2026-12-27",
+      "size": 83001694,
+      "release_count": 168,
       "history": [
         {
-          "version": "0.36.317",
-          "date": "2026-12-26",
+          "version": "0.36.347",
+          "date": "2026-12-27",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.317"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.347"
         },
         {
-          "version": "0.36.316",
-          "date": "2026-12-26",
+          "version": "0.36.346",
+          "date": "2026-12-27",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.316"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.346"
         },
         {
-          "version": "0.36.315",
-          "date": "2026-12-26",
+          "version": "0.36.345",
+          "date": "2026-12-27",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.315"
-        },
-        {
-          "version": "0.36.303",
-          "date": "2026-12-26",
-          "changes": [
-            "زرار «طباعة الطلب» وشارة «عاجل» في شاشة تفاصيل الطلب نفسها (order-N) — كانت في شاشة قسم المعمل/الأشعة بس",
-            "فصحى تنبيه الطلب وتسويات وأتعاب الأطباء وشاشة الأسعار والصيدلية",
-            "بانر «البيانات قديمة» بيقارن نسخة البذرة بنسخة البرنامج من غير لاحقة -demo",
-            "الفحص الذاتي بقى يغطي شاشات الإعدادات السبعة (648 فحص)"
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.303"
-        },
-        {
-          "version": "0.36.302",
-          "date": "2026-12-26",
-          "changes": [
-            "قائمة القبول: رجوع تلقائي من النسخة الاحتياطية في كل حالات التلف (هيدر/صفحات/جداول) مع لوج باسم الملف وعدد السجلات",
-            "شاشة حمراء ومنع حفظ لو مفيش نسخة سليمة",
-            "تقرير حالة يومي وسجل تشغيلات وكشف وقوع",
-            "قراءة سجل الأخطاء من الإعدادات",
-            "بصمة SHA-256 إلزامية لملف التحديث",
-            "شريط الحالة: حفظ تلقائي + عدد الأجهزة المتصلة"
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.302"
-        },
-        {
-          "version": "0.36.301",
-          "date": "2026-12-26",
-          "changes": [
-            "شارة «عاجل» موحّدة: نفس الأحمر في الشاشة والورقة، ومثبّتة بـprint-color-adjust عشان تطبع بالألوان من غير ما تفعّل خلفيات الطباعة. الشارة ظاهرة في رأس شاشة الطلب وفي ورقة «طباعة الطلب». فحص ذاتي جديد: شارة «عاجل» حمراء وواضحة في الطباعة."
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.301"
-        },
-        {
-          "version": "0.36.300",
-          "date": "2026-12-26",
-          "changes": [
-            "فصحى: «وبعدها تُفتح خانات النتيجة» في تفاصيل طلب الأشعة/المعمل، و«مسودة — لم تُحفظ بعد · ستُحفظ كإصدار رقم» في شروط العقد.",
-            "الفحص الذاتي بقى يمسك الجمل كمان (تتفتح · هتتحفظ · اتحفظتش · تتسجل · هتضيع · مش · لسه) وبيعرض نص المخالفة بالحرف مع الشاشة.",
-            "بادج «عاجل» في قوائم الأشعة/المعمل بقى أحمر واضح (#B42318) زي أحمر التنبيه.",
-            "زرار «طباعة الطلب» في تفاصيل طلب المعمل/الأشعة: يطبع الطلب كامل بالأولوية والبنود والحالة والتوقيعات."
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.300"
-        },
-        {
-          "version": "0.36.299",
-          "date": "2026-12-26",
-          "changes": [
-            "نص زر الشريط المشترك: «البيانات قديمة — اضغط هنا لتحديثها» (كان «اضغط لتجديدها»).",
-            "باقي قائمة محمد الفصحى كانت في 0.36.298."
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.299"
-        },
-        {
-          "version": "0.36.298",
-          "date": "2026-12-26",
-          "changes": [
-            "الفحص الذاتي بقى بأنماط صيغ الأفعال (بتـ/بيـ/هـ/هتـ + الفعل، والنهي العامي، والأوامر) مش بكايمة كلمات — بيمسك «بتشوف» و«هيخرج» و«ارجع» و«اقفل».",
-            "84 نص ظاهر اتصلح فصحى حسب قائمة محمد: العودة إلى حسابك · إغلاق وضع المراجعة · البيانات قديمة — اضغط هنا لتحديثها · إنشاء نسخة احتياطية الآن · عرض الشاشات والأزرار كما يراها كل دور للاطلاع فقط دون حفظ.",
-            "المصطلحات: «المرضى المقيمون» بدل «المنومون» و«أسرّة شاغرة» بدل «فاضية» في كل الشاشات والطباعة.",
-            "شاشة طلبات المعمل/الأشعة: عمود «عاجل» على الصف نفسه، والفحص الذاتي بيقابل كارت عاجل بالصفوف المعلّمة بالعلم مش بالعدد."
-          ],
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.298"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.345"
         }
       ],
       "open": [
@@ -551,7 +488,7 @@
       "next": [
         "استكمال بنود القبول الـ١٩ على أجهزة متعددة بتعارض متعمد وقطع اتصال"
       ],
-      "documented": 6
+      "documented": 0
     },
     {
       "id": "nahhas-android",
@@ -565,35 +502,35 @@
       "downloads": [
         {
           "label": "تطبيق أندرويد",
-          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-android-0.36.317/El-Nahas-Hospital-0.36.317.apk",
-          "size": 11765612,
-          "version": "0.36.317",
-          "date": "2026-12-26",
-          "tag": "nahhas-android-0.36.317"
+          "url": "https://github.com/mmayah/salesflow/releases/download/nahhas-android-0.36.347/El-Nahas-Hospital-0.36.347.apk",
+          "size": 11814854,
+          "version": "0.36.347",
+          "date": "2026-12-27",
+          "tag": "nahhas-android-0.36.347"
         }
       ],
-      "version": "0.36.317",
-      "date": "2026-12-26",
-      "size": 11765612,
-      "release_count": 187,
+      "version": "0.36.347",
+      "date": "2026-12-27",
+      "size": 11814854,
+      "release_count": 205,
       "history": [
         {
-          "version": "0.36.317",
-          "date": "2026-12-26",
+          "version": "0.36.347",
+          "date": "2026-12-27",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.317"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.347"
         },
         {
-          "version": "0.36.316",
-          "date": "2026-12-26",
+          "version": "0.36.346",
+          "date": "2026-12-27",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.316"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.346"
         },
         {
-          "version": "0.36.315",
-          "date": "2026-12-26",
+          "version": "0.36.345",
+          "date": "2026-12-27",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.315"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-android-0.36.345"
         }
       ],
       "open": [],
