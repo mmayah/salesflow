@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.335';
+const APP_VER='0.36.337';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -1104,9 +1104,12 @@ function routeAllowed(r){
  try{
   /* 0.36.330: شاشات الفلوس مقفولة بالصلاحية مش بالزرار — أي طريق (لينك/بحث/زر) يوصلها يترفض */
   if(/^(patacc|chg-new|prepay|inv-new|collect|pay-)/.test(String(r||''))&&!canSeeMoney())return false;
+  /* 0.36.337: فواتير الشراء مستند مالي — مش لأمين المخزن */
+  if(/^purinv-/.test(String(r||''))&&!canSeeMoney())return false;
   /* 0.36.330: الإتلاف والجرد والعهد — صلاحية مستقلة، مش أي حد عنده تعديل مخزون */
   if(/^writeoff/.test(String(r||''))&&!canAct('stockDestroy'))return false;
-  if(/^(item-|move-)/.test(String(r||''))&&!canAct('stockEdit')&&!canAct('stockSettle'))return false;
+  /* 0.36.337: لو شاشة المخزون مسموحة، تفاصيل الصنف وطباعته وباركوده مسموحين — ممنوع «مالكش صلاحية» على تفاصيل قايمة ظاهرة */
+  if(/^(item-|move-)/.test(String(r||''))&&!canAct('stockEdit')&&!canAct('stockSettle')&&!canPage('stock'))return false;
   if(/^(count-new|count-|stocktake)/.test(String(r||''))&&!canAct('countDo'))return false;
   if(/^custody/.test(String(r||''))&&!canAct('custodyEdit'))return false;
   const pg=pageOf(r);
@@ -1131,10 +1134,11 @@ function seesMoneyFor(u){try{if(!u)return false;if(u.role==='admin'||u.role==='d
 function routeAllowedFor(u,r){
  const x=String(r||'');
  if(/^(patacc|chg-new|prepay|inv-new|collect|pay-)/.test(x)&&!seesMoneyFor(u))return false;
+ if(/^purinv-/.test(x)&&!seesMoneyFor(u))return false;
  if(/^writeoff/.test(x)&&!canActFor(u,'stockDestroy'))return false;
  if(/^(count-new|count-|stocktake)/.test(x)&&!canActFor(u,'countDo'))return false;
  if(/^custody/.test(x)&&!canActFor(u,'custodyEdit'))return false;
- if(/^(item-|move-)/.test(x)&&!canActFor(u,'stockEdit')&&!canActFor(u,'stockSettle'))return false;
+ if(/^(item-|move-)/.test(x)&&!canActFor(u,'stockEdit')&&!canActFor(u,'stockSettle')&&!canPageFor(u,'stock'))return false;
  if(x==='selfcheck'&&String(u&&u.role)!=='dev')return false;
  try{return canPageFor(u,pageOf(x))}catch(e){return false}
 }
@@ -3358,7 +3362,9 @@ function VMaterials(){const s=store();
   +'<button class="add qbtn2 grey" onclick="go(\'stock\')">💊 المخزون</button></div>';
  /* 0.36.131: تابات صفحة المشتريات — كل تاب بيعرض الجزء بتاعه فقط */
  const MT=window.__matTab||'items';
- const _tabs=[['items','الأصناف والمخزون'],['orders','أوامر الشراء'],['inv','فواتير الشراء'],['moves','حركة المخزون'],['counts','الجرد والتسويات']];
+ /* 0.36.337: المشتريات لأمين المخزن = استلام بكميات بس — مفيش فواتير ولا مبالغ */
+ const _cmM=canSeeMoney();
+ const _tabs=(_cmM?[['items','الأصناف والمخزون'],['orders','أوامر الشراء'],['inv','فواتير الشراء'],['moves','حركة المخزون'],['counts','الجرد والتسويات']]:[['items','الأصناف والمخزون'],['orders','أوامر الشراء'],['moves','حركة المخزون'],['counts','الجرد']]);
  h+='<div class=fbtns style="margin:8px 0">'+_tabs.map(t=>'<button class="add sm '+(MT===t[0]?'':'grey')+'" onclick="matTab(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div>';
  if(MT==='moves'){ h+=VStkMoves(); return h; }
  if(MT==='counts'){ h+=VCountsTab(s); return h; }
@@ -3369,7 +3375,7 @@ function VMaterials(){const s=store();
  h+=pos.length?'<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المورد</th><th>القيمة</th><th>الحالة</th><th></th></tr>'
   +pos.slice(0,60).map(o=>{const _rm=poRemain(s,o),_pd=poPaidAmt(s,o.id);
    return '<tr><td>'+esc(o.no)+'</td><td>'+fdate(o.date)+'</td><td>'+esc(supName(s,o.supplier)||'—')+'</td>'
-   +'<td>'+num(poTotal(o))+(o.status==='cancelled'?'<div class=hint>ملغي — لا يوجد باقي</div>':'<div class=hint>مدفوع '+num(_pd)+' · باقي '+num(_rm)+'</div>')+'</td>'
+   +'<td>'+(_cmM?num(poTotal(o))+(o.status==='cancelled'?'<div class=hint>ملغي — لا يوجد باقي</div>':'<div class=hint>مدفوع '+num(_pd)+' · باقي '+num(_rm)+'</div>'):'<span class=hint>كميات فقط</span>')+'</td>'
    +'<td><span class="'+poStCls(o)+'">'+esc(poStTxt(o))+'</span>'+(o.status==='received'&&_rm<=0.009?'<div class=ok>مسدد بالكامل ✓</div>':'')+'</td>'
    +'<td><button class="add sm" onclick="go(\'po-'+o.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
   :'<p class=hint>لا توجد أوامر شراء.</p>';
@@ -3391,7 +3397,7 @@ function VMaterials(){const s=store();
   h+='<div class=sec><h3>⚠ مستندات معلّقة</h3><div class=panel>';
   if(_noInv.length)h+='<div class=hint style="margin-bottom:6px"><b>'+_noInv.length+' استلام من غير فاتورة</b> — البضاعة دخلت المخزن والمورد لم حاسبش.</div>'
    +_noInv.slice(0,10).map(p=>'<div class=invrow><span class=no>'+esc(p.no)+'</span><span class=m><b>'+esc(supName(s,p.supplier)||'—')+'</b><br><small>استلام '+fdate(p.dateRecv||p.date)+' · '+num(poRecvVal(s,p))+' ج</small></span>'
-    +'<button class="add sm" onclick="purNew('+p.id+')">🧾 سجّل الفاتورة</button> <button class="add sm grey" onclick="go(\'po-'+p.id+'\')">الأمر</button></div>').join('');
+    +(canAct('poNew')?'<button class="add sm" onclick="purNew('+p.id+')">🧾 سجّل الفاتورة</button> ':'')+'<button class="add sm grey" onclick="go(\'po-'+p.id+'\')">الأمر</button></div>').join('');
   if(_noRecv.length)h+='<div class=hint style="margin:8px 0 6px"><b>'+_noRecv.length+' فاتورة من غير استلام</b> — سُجّلت والتكلفة محسوبة، راجع الاستلام.</div>'
    +_noRecv.slice(0,10).map(v=>'<div class=invrow><span class=no>'+esc(v.no)+'</span><span class=m><b>'+esc(supName(s,v.supplier)||'—')+'</b><br><small>'+fdate(v.date)+' · '+num(v.total)+' ج</small></span>'
     +'<button class="add sm grey" onclick="go(\'purinv-'+v.id+'\')">عرض</button></div>').join('');
@@ -3406,12 +3412,13 @@ function VCountsTab(s){
  const list=(s.counts||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(+b.id-+a.id));
  let h='<div class=sec><h3>📋 الجرد والتسويات ('+list.length+')</h3>';
  h+=(canAct('countDo')?'<div class=fbtns style="margin-bottom:8px"><button class=add onclick="go(\'count-new\')">➕ جرد جديد</button></div>':'');
- h+=list.length?'<table class=ptbl><tr><th>التاريخ</th><th>المخزن</th><th>بنود</th><th>زيادة</th><th>عجز</th><th>الحالة</th><th></th></tr>'
+ const _cmC=canSeeMoney();
+ h+=list.length?'<table class=ptbl><tr><th>التاريخ</th><th>المخزن</th><th>بنود</th>'+(_cmC?'<th>زيادة</th><th>عجز</th>':'<th>فرق كميات</th>')+'<th>الحالة</th><th></th></tr>'
   +list.slice(0,60).map(c=>{const d=c.diff||c.lines||[];
    const up=r2(d.filter(x=>(+x.diff||0)>0).reduce((t,x)=>t+(+x.diff||0),0));
    const dn=r2(d.filter(x=>(+x.diff||0)<0).reduce((t,x)=>t+Math.abs(+x.diff||0),0));
    return '<tr><td>'+fdate(c.date)+'</td><td>'+esc((s.locations||[]).find(l=>+l.id===+c.loc)?((s.locations||[]).find(l=>+l.id===+c.loc).name||'—'):'الرئيسي')+'</td>'
-   +'<td>'+d.length+'</td><td>'+(up?num(up):'—')+'</td><td>'+(dn?num(dn):'—')+'</td>'
+   +'<td>'+d.length+'</td>'+(_cmC?'<td>'+(up?num(up):'—')+'</td><td>'+(dn?num(dn):'—')+'</td>':'<td>'+(d.filter(x=>(+x.diff||0)!==0).length||'—')+'</td>')
    +'<td>'+(c.approved?'<b class=ok>معتمد</b>':'<b class=over>معلّق</b>')+'</td>'
    +'<td><button class="add sm" onclick="go(\'count-'+c.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
   :'<p class=hint>لا يوجد جرد بعد.</p>';
@@ -9686,7 +9693,7 @@ function render(){
  else if(route.startsWith('pv-'))h=VPv(+route.slice(3));
  else if(route==='perms')h=VPerms();
  else if(route==='perms-print')h=VPermsPrint();
- else if(route==='selfcheck')h=VSelfCheck();
+ else if(route==='selfcheck')h=(String(((curUser()||{}).role))==='dev')?VSelfCheck():noPermScreen('settings');
  else if(route.startsWith('sup-'))h=VSup(+route.slice(4));
  else if(route.startsWith('slip-'))h=VPaySlip(route.slice(5));
  else if(route==='adm-new')h=VAdmForm();
@@ -10174,6 +10181,28 @@ window.scLeakScan=async function(opts){
  }
  return {ok:!bad.length,checked:us.length*routes.length,roles:rows.length,bad:bad.slice(0,30),rows:rows};
 };
+/* 0.36.337: بنود دورية — مبالغ المشتريات · تسويات المخزون · القايمة مقابل التفاصيل · سعر بيع الصيدلي */
+window.scRoleRules=function(){
+ const bad=[];const R=ROLES||{};
+ const st=R.store;
+ if(!st)bad.push('دور «أمين المخزن» غير موجود في جدول الأدوار');
+ else{
+  const u={u:'role:store',role:'store',perm:{pages:st.pages||[],acts:st.acts||[]}};
+  if(seesMoneyFor(u))bad.push('أمين المخزن يشوف مبالغ');
+  ['purinv-1','invoices','accounts','banks','payroll','insurance','patacc-1','inv-new','prepay-1'].forEach(r=>{if(routeAllowedFor(u,r))bad.push('أمين المخزن يقدر يفتح '+r)});
+  ['stock','materials','stkloc','count-new','item-1'].forEach(r=>{if(!routeAllowedFor(u,r))bad.push('أمين المخزن ممنوع من '+r+' — لازم يكون مسموح')});
+  if(canActFor(u,'poNew'))bad.push('أمين المخزن يقدر يسجل فاتورة شراء');
+  if(canActFor(u,'countApprove'))bad.push('أمين المخزن يقدر يعتمد جرد/تسوية');
+  if(canActFor(u,'stockSettle'))bad.push('أمين المخزن عنده تسوية مخزون');
+  if(canActFor(u,'stockDestroy'))bad.push('أمين المخزن عنده إتلاف');
+ }
+ const ph=R.pharmacist;
+ if(ph){const u={u:'role:pharmacist',role:'pharmacist',perm:{pages:ph.pages||[],acts:ph.acts||[]}};
+  if(seesMoneyFor(u))bad.push('الصيدلي يشوف مبالغ/أسعار بيع');
+  ['purinv-1','accounts','payroll','insurance'].forEach(r=>{if(routeAllowedFor(u,r))bad.push('الصيدلي يقدر يفتح '+r)});
+ }
+ return {ok:!bad.length,count:18,bad:bad.slice(0,12)};
+};
 /* 0.36.333: طريقين لنفس الشاشة — الصلاحية لازم تكون واحدة مهما كان الطريق (لينك/قائمة/بحث) */
 window.scPathCheck=async function(){
  const routes=['patacc-1','chg-new-1','prepay-1','inv-new','inv-1','collect-1','pay-1','med-1','patient-1','order-1','res-1','rxnew-1','rx-1','accounts','insurance','payroll','invoices','stock','writeoff','stocktake','custody'];
@@ -10404,6 +10433,10 @@ window.scRun=async function(all){
   window.__sc.rows=window.__sc.rows.concat([{id:'leak',name:'تسريب الصلاحيات (الدور × شاشات المبالغ)',ok:!!l1.ok&&_same,count:l1.checked,
    bad:(l1.bad||[]).slice(0,10).concat(_same?[]:['النتيجة مختلفة بين تشغيلتين متتاليتين — الفحص غير ثابت']),screen:'كل الأدوار ('+l1.roles+' دور)'}]);
  }catch(e){window.__sc.rows=window.__sc.rows.concat([{id:'leak',name:'تسريب الصلاحيات (الدور × شاشات المبالغ)',ok:false,count:0,bad:['تعذر الفحص: '+e.message],screen:'كل الأدوار'}])}
+ /* 0.36.337: بنود الأدوار الدورية */
+ try{const rr=window.scRoleRules();
+  window.__sc.rows=window.__sc.rows.concat([{id:'rolerules',name:'بنود الأدوار (مشتريات · تسويات · القائمة مقابل التفاصيل · الصيدلي)',ok:!!rr.ok,count:rr.count,bad:(rr.bad||[]).slice(0,10),screen:'أمين المخزن والصيدلي'}]);
+ }catch(e){window.__sc.rows=window.__sc.rows.concat([{id:'rolerules',name:'بنود الأدوار (مشتريات · تسويات · القائمة مقابل التفاصيل · الصيدلي)',ok:false,count:0,bad:['تعذر الفحص: '+e.message],screen:'أمين المخزن والصيدلي'}])}
  /* 0.36.333: طريقين لنفس الشاشة — الصلاحية واحدة مهما كان الطريق */
  try{const pc=await window.scPathCheck();
   window.__sc.rows=window.__sc.rows.concat([{id:'paths',name:'طريقين لنفس الشاشة = نفس الصلاحية',ok:!!pc.ok,count:pc.count,bad:(pc.bad||[]).slice(0,10),screen:'المسارات المباشرة'}]);
@@ -12403,7 +12436,8 @@ function VStock(){const s=store();
  /* 0.36.335: قيمة المخزون لأصحاب المبالغ أو المشتريات بس — أمين المخزن ما يشوفش قيمة */
  const _cm=canSeeMoney()||(((curUser()||{}).role||'')==='purch');
  /* 0.36.236: الصيدلية ترى سعر البيع فقط — بدون سعر الشراء ولا قيمة المخزون. التمريض/الأشعة/المعمل: صفر أسعار */
- const _sell=_cm||(((curUser()||{}).role||'')==='pharmacist');
+ /* 0.36.337: الصيدلي كميات بس — سعر البيع اتشال من شاشة الصنف والقايمة */
+ const _sell=_cm;
  h+='<div class=cards>'+(_cm?'<div class=card><small>قيمة المخزون (بسعر الشراء)</small><b>'+num(val)+'</b></div>':'')
   +'<div class="card" data-expr="itemsCount"><small>أصناف</small><b>'+s.items.length+'</b></div>'
   +'<div class="card" data-expr="stockLow"><small>قاربت على النفاد</small><b class="'+(low.length?'over':'')+'">'+low.length+'</b></div>'
@@ -12460,7 +12494,8 @@ window.stkSearch=v=>{stkQ=v;render();const i=document.querySelector('.filters in
 
 function VItem(id){const s=store();const isNew=!id;const it=isNew?null:item(s,id);
  /* 0.36.238: الأسعار في شاشة الصنف — التمريض صفر، الصيدلية سعر بيع للقراءة فقط، المالي/الإدارة تعديل كامل */
- const _uI=curUser()||{},_moneyI=canSeeMoney(),_sellView=_moneyI||((_uI.role||'')==='pharmacist');
+ /* 0.36.337: سعر البيع للقراءة لأصحاب المبالغ بس — الصيدلي بقى كميات وصرف بدون أسعار */
+ const _uI=curUser()||{},_moneyI=canSeeMoney(),_sellView=_moneyI;
  if(!isNew&&!it)return '<p class=hint>الصنف غير موجود. <a href="#" onclick="go(\'stock\');return false">رجوع</a></p>';
  const qy=isNew?0:stockQty(s,it.id);
  const mv=isNew?[]:(s.moves||[]).filter(m=>m.item===it.id).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
@@ -19656,6 +19691,10 @@ function VDevSet(){
  let h='<div class=gama-head>'
   +gamaLogoHead()
   +'<div class=gama-sub>كل الإعدادات الحساسة في مكان واحد — للمطور فقط</div></div>';
+ /* 0.36.337: مدخل واضح للفحص الذاتي من صفحة المطور */
+ h+='<div class=panel style="border-color:#2563eb;background:#f0f7ff"><b>🔍 الفحص الذاتي</b>'
+  +'<div class=hint>يفحص الشاشات والبيانات وصلاحيات كل دور — ويعمل بحساب المطور فقط.</div>'
+  +'<div class=fbtns style="margin-top:6px"><button class="add" onclick="go(\'selfcheck\')">افتح الفحص الذاتي</button></div></div>';
  h+=impPanel();
  h+='<div class=panel style="border-color:#B42318"><b>🔒 إعدادات حساسة — للمطور فقط</b>'
   +'<p class=hint>الإيميل والنسخ على السحابة والسيرفر والتحديث والتشفير ودخول الأجهزة. الصفحة هذه غير ظاهرة لمدير المستشفى ولا لأي مستخدم مرة أخرى، ويرفض السيرفر أي قراءة أو حفظ لها من غير حساب المطور — حتى لو حد ناداها مباشرة.</p></div>';

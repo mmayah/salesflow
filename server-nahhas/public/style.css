@@ -1581,7 +1581,8 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
 @media print{.print-only-head{display:block!important;margin-bottom:6px}}
 
 /* 0.36.152: ارتفاع شريط الديمو كمتغير (يتلغي في الطباعة) */
-body.nh-demo-on{padding-top:var(--nh-demo-h,30px)!important}
+/* 0.36.336: الشريط بقى في التدفق (مش fixed) — مفيش حشو إضافي للجسم */
+body.nh-demo-on{padding-top:0!important}
 @media print{body.nh-demo-on{padding-top:0!important}}
 
 /* 0.36.153: الطباعة تخفي كل عناصر الواجهة في أي شاشة (أزرار/روابط/فلاتر/كروت سريعة) */

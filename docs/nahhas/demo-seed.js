@@ -140,9 +140,10 @@
     var b = document.createElement('div');
     b.id = 'nh-demo-bar';
     b.setAttribute('dir', 'rtl');
-    b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#FEF3C7;color:#7A4B00;' +
-      'border-bottom:1px solid #E9C46A;font:600 12px/1.4 Cairo,system-ui,Tahoma,sans-serif;display:flex;' +
-      'gap:8px;align-items:center;justify-content:center;padding:6px 10px;flex-wrap:wrap;white-space:normal;overflow:visible;row-gap:6px;text-align:center';
+    /* 0.36.336: الشريط بقى سطر واحد صغير وفي التدفق (مش fixed) — مش بيغطي الهيدر ولا الجرس ولا الإشعارات */
+    b.style.cssText = 'position:relative;z-index:1;background:#FEF3C7;color:#7A4B00;' +
+      'border-bottom:1px solid #E9C46A;font:600 11px/1.35 Cairo,system-ui,Tahoma,sans-serif;display:flex;' +
+      'gap:6px;align-items:center;justify-content:center;padding:3px 8px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;text-align:center';
     var sp = document.createElement('span');
     var narrow = (window.innerWidth || 400) < 430;
     /* 0.201: البانر بيقصر بعد أول ظهور */
@@ -152,13 +153,14 @@
   var _appVer = (function(){try{var m=String(window.APP_VER||'');return m}catch(e){return ''}})();
   /* 0.36.303: المقارنة من غير لاحقة -demo — كانت «0.36.302» مقابل «0.36.302-demo» فتطلع «قديمة» دائمًا */
   var _stale = !!_num(_dv) && !!_num(storedVer) && _num(storedVer) !== _num(_dv);
-  sp.textContent = 'نسخة تجريبية · البيانات من نسخة ' + (_dv || '—') + (_stale ? ' — البيانات قديمة' : '');
+  sp.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%';
+  sp.textContent = 'نسخة تجريبية · بيانات وهمية للعرض' + (_stale ? ' · البيانات قديمة' : '');
   try { localStorage.setItem('nh.demo.bar', '1'); } catch (e) {}
     /* 0.36.199: «ابدأ فاضي» اتشال من الشريط — بقى في الإعدادات. والشريط فيه لينك دخول المدير */
     var bt = document.createElement('a');
     bt.href = '#';
     bt.textContent = 'دخول المدير';
-    bt.style.cssText = 'font:inherit;background:#fff;color:#7A4B00;border:1px solid #E9C46A;border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none';
+    bt.style.cssText = 'font:inherit;background:#fff;color:#7A4B00;border:1px solid #E9C46A;border-radius:6px;padding:1px 8px;height:24px!important;min-height:24px!important;line-height:22px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;flex:0 0 auto';
     bt.onclick = function (ev) {
       ev.preventDefault();
       try {
@@ -272,11 +274,11 @@
         /* ارتفاع الشريط كمتغير CSS — عشان قاعدة الطباعة تقدر تلغيه */
         document.documentElement.style.setProperty('--nh-demo-h', h + 'px');
         document.body.classList.add('nh-demo-on');
-        /* الهيدر لاصق (sticky) — لازم ينزل تحت الشريط */
+        /* الشريط في التدفق — الهيدر اللاصق يلزق في أعلى الشاشة زي ما هو */
         var hd = document.querySelector('header');
-        if (hd) hd.style.setProperty('top', h + 'px', 'important');
+        if (hd) hd.style.setProperty('top', '0px', 'important');
         var sub = document.getElementById('subtabs');
-        if (sub) sub.style.setProperty('top', h + 'px', 'important');
+        if (sub) sub.style.setProperty('top', (hd ? (hd.offsetHeight || 0) : 0) + 'px', 'important');
       } catch (e) {}
     }
     fit();
