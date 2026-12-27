@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.355';
+const APP_VER='0.36.356';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -10474,12 +10474,16 @@ window.scMonthStable=function(){
    const s2=store();
    /* 0.36.355: نفصل «تغيّر مبرر» (حركة اتسجلت بعد اللقطة وفيها أثر في الأوديت) عن «غير مبرر» (رقم اتغير من غير مستند) */
    const _aud=(s2.audit||[]);
-   const _justified=(id,isInv)=>{
-    const keys=[String(id)];
-    return _aud.some(a=>{const blob=String(a.ref||'')+' '+String(a.entity||'')+' '+String(a.detail||'')+' '+String(a.section||'');
+   /* بند الأوديت اللي يفسر التغيير — بالاسم والوقت، عشان نعرف مين عمل الحركة مش بس إنها اتغيرت */
+   const _why=(id)=>{
+    const k=String(id);
+    const hit=_aud.slice().reverse().find(a=>{
+     const blob=String(a.ref||'')+' '+String(a.entity||'')+' '+String(a.detail||'')+' '+String(a.section||'');
      const t=String(a.at||a.d||'');if(prevAt&&t&&t<prevAt)return false;
-     return keys.some(k=>blob.indexOf(k)>=0)});
+     return blob.indexOf(k)>=0});
+    return hit?(' — أوديت: '+String(hit.action||'')+' · '+String(hit.by||hit.u||'')+' · '+String(hit.at||hit.d||'')):'';
    };
+   const _justified=(id)=>!!_why(id);
    [...new Set(Object.keys(prevDocs).concat(Object.keys(cur.docs)))].forEach(d=>{
     const a=r2(prevDocs[d]||0),b=r2(cur.docs[d]||0);
     if(Math.round(a*100)===Math.round(b*100))return;
@@ -10488,7 +10492,7 @@ window.scMonthStable=function(){
     const nm=isInv?('فاتورة '+(o?('#'+o.no):'#'+id)):('مصروف #'+id+(o?(' — '+String(o.t||'').slice(0,30)):''));
     const line=nm+': كان '+num(a)+' ج · أصبح '+num(b)+' ج'+(o?' · بتاريخ '+fdate(o.date):'');
     const isNew=!(d in prevDocs);
-    if(isNew||_justified(id,isInv))okLines.push(line+(isNew?' (سجل جديد بعد اللقطة)':' (له أثر في سجل الأوديت)'));
+    if(isNew||_justified(id))okLines.push(line+(isNew?' (سجل جديد بعد اللقطة)':(' (له أثر في سجل الأوديت)'+_why(id))));
     else if(bad.length<=14)bad.push(line);
    });
   }
@@ -10566,19 +10570,37 @@ window.scInjectTest=function(word){
    بيشتغل في حساب المطور (وكمان المدير)، وعلى نسخة السيرفر والويب — كله جوه المتصفح. */
 window.scFullReport=async function(){
  const _roPrev2=window.__nhRO;window.__nhRO=1;
- /* 0.36.325: قفل التخزين — ممنوع أي setItem/removeItem أثناء الفحص (حتى كاش الواجهة) */
+ /* 0.36.356: الفحص معزول فعليًا — قفل الكتابة + تسجيل كل محاولة + لقطة للمفاتيح المالية واسترجاعها بعد الفحص */
  const _si=localStorage.setItem.bind(localStorage),_ri=localStorage.removeItem.bind(localStorage);
- window.__nhROWrites=0;
- localStorage.setItem=function(k,v){try{if(window.__nhRO){window.__nhROWrites++;return}_si(k,v)}catch(e){}};
- localStorage.removeItem=function(k){try{if(window.__nhRO){window.__nhROWrites++;return}_ri(k)}catch(e){}};
+ window.__nhROWrites=0;window.__nhWLOG=[];
+ /* لقطة كاملة لمفاتيح البيانات (مش كاش الواجهة) قبل أي حاجة */
+ const SNAP={};
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k===KEY||k.indexOf(KEY+'.')===0)SNAP[k]=localStorage.getItem(k)}}catch(e){}
+ const _log=(op,k)=>{try{window.__nhWLOG.push({op:op,k:String(k)})}catch(e){}};
+ /* 0.36.356: القفل على **مفاتيح البيانات** بس (nahhas.v1 وما يتفرع منه). كاش الواجهة (nh.* · route) مسموح
+    عشان الفحص يقدر يخزّن لقطة أرقام الشهور ويقارن بيها التشغيلة اللي بعدها. */
+ const _isData=k=>{const x=String(k||'');return x===KEY||x.indexOf(KEY+'.')===0};
+ localStorage.setItem=function(k,v){try{if(window.__nhRO&&_isData(k)){window.__nhROWrites++;_log('set',k);return}_si(k,v)}catch(e){}};
+ localStorage.removeItem=function(k){try{if(window.__nhRO&&_isData(k)){window.__nhROWrites++;_log('remove',k);return}_ri(k)}catch(e){}};
+ const _cp=window.cloudPush;
+ if(_cp)window.cloudPush=function(){try{if(window.__nhRO)_log('cloudPush','—')}catch(e){}};
  try{return await _scFullReportInner(_roPrev2)}
- catch(e){localStorage.setItem=_si;localStorage.removeItem=_ri;window.__nhRO=_roPrev2;throw e}
- finally{localStorage.setItem=_si;localStorage.removeItem=_ri;window.__nhRO=_roPrev2}
+ catch(e){localStorage.setItem=_si;localStorage.removeItem=_ri;window.__nhRO=_roPrev2;if(_cp)window.cloudPush=_cp;throw e}
+ finally{
+  localStorage.setItem=_si;localStorage.removeItem=_ri;window.__nhRO=_roPrev2;if(_cp)window.cloudPush=_cp;
+  /* استرجاع اللقطة: أي مفتاح بيانات اتغير أثناء الفحص يرجع زي ما كان بالحرف */
+  try{window.__nhRestored=0;
+   for(const k in SNAP){if(localStorage.getItem(k)!==SNAP[k]){_si(k,SNAP[k]);window.__nhRestored++}}
+   for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);
+    if((k===KEY||k.indexOf(KEY+'.')===0)&&!(k in SNAP)){_ri(k);window.__nhRestored++}}
+  }catch(e){}
+ }
 };
 window._scFullReportInner=async function(_roPrev2){
  const R={at:new Date().toISOString().slice(0,19).replace('T',' '),ver:APP_VER,secs:[],bad:0};
  /* 0.36.325: الفحص قراءة فقط — بنقيس بصمة التخزين وعدد السجلات قبل وبعد */
- const _fp=function(){try{let t='';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);t+=k+'='+String(localStorage.getItem(k)||'').length+';'}let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;return x+':'+t.length}catch(e){return 'n/a'}};
+ /* 0.36.356: بصمة المحتوى الكامل — الأطوال لوحدها كانت بتخفي تغيّر القيمة لو الطول زي ما هو */
+ const _fp=function(){try{let t='';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!==KEY&&k.indexOf(KEY+'.')!==0)continue;t+=k+'='+String(localStorage.getItem(k)||'')+';'}let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;return x+':'+t.length}catch(e){return 'n/a'}};
  const _cnt=function(){try{const s0=store();return ['patients','invoices','appts','pays','items','moves','expenses'].map(k=>k+'='+((s0[k]||[]).length)).join(' ')}catch(e){return 'n/a'}};
  const _fp0=_fp(),_c0=_cnt();
  try{ if(!(window.__sc&&!window.__sc.running&&window.__sc.rows&&window.__sc.rows.length)){ await scRun(true) } }catch(e){}
@@ -10646,8 +10668,9 @@ window._scFullReportInner=async function(_roPrev2){
           'أزرار كتابة/حذف مفحوصة: '+tested.length,
           'فتح تأكيد: '+tested.filter(x=>x.asked).length,
           'كتب من غير سؤال (لازم صفر): '+silent.length,
-          'وضع الفحص: قراءة فقط — التخزين قبل = بعد: '+(_fp0===_fp1?'متطابق ✔':'مختلف ✖'),
+          'وضع الفحص: قراءة فقط — بصمة محتوى البيانات قبل/بعد: '+(_fp0===_fp1?('متطابقة ✔ ('+_fp0+')'):('مختلفة ✖ ('+_fp0+' → '+_fp1+')')),
           'أزرار ضُغطت في وضع المراجعة: '+tested.length+' · منها محاولات كتابة اترفضت: '+(window.__nhROWrites||0),
+          'محاولات الكتابة أثناء الفحص (مفصّلة): '+((window.__nhWLOG||[]).length?((window.__nhWLOG||[]).slice(0,6).map(x=>x.op+' '+x.k).join(' · ')+((window.__nhWLOG||[]).length>6?' …':'')):'صفر'),
           'السجلات قبل/بعد: '+(_c0===_c1?'متطابقة ✔':'مختلفة ✖')+' ('+_c0+')'].concat(silent.slice(0,10).map(x=>'  ⚠ '+x))});
  /* 0.36.350: قيود يتيمة + حركات بلا سبب */
  let orphL=[],mvNoL=[];
