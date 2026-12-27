@@ -158,6 +158,7 @@ window.saveInv=()=>{const s=store(),d=draft;
 
 /* ===== عرض/طباعة فاتورة ===== */
 function invHtml(s,v){const c=s.cfg,cu=cust(s,v.customer_id)||{name:'',area:''};
+ if(window.invHtmlShared)return window.invHtmlShared(s,v,{logo:'logo.svg',fillTo:24});
  const rows=v.lines.map((l,i)=>'<tr'+(i%2?' class=alt':'')+'><td>'+(i+1)+'</td><td class=nm>'+esc(l.name)+'</td><td>'+esc(fexp(l.expiry))+'</td><td>'+esc(l.batch)+'</td><td>'+num(l.qty)+'</td><td>'+num(l.price)+'</td><td>'+num(l.base)+'%</td><td>'+(l.cash===''||l.cash==null?'':num(l.cash)+'%')+'</td><td>'+(l.bonus===''||l.bonus==null?'':num(l.bonus)+'%')+'</td><td>'+num(lineAfter(l))+'</td><td><b>'+num(lineVal(l))+'</b></td></tr>').join('');
  let fill='';for(let i=v.lines.length;i<7;i++)fill+='<tr'+(i%2?' class=alt':'')+'><td>&nbsp;</td>'+'<td></td>'.repeat(10)+'</tr>';
  return '<div class=pinvw><div class=pinv>'
@@ -169,7 +170,7 @@ function invHtml(s,v){const c=s.cfg,cu=cust(s,v.customer_id)||{name:'',area:''};
  +'<table class=ps><tr><th>اسم المندوب</th><th>اسم مستلم البضاعة</th><th>ختم المكان</th></tr><tr><td>'+esc(c.rep||'')+'</td><td></td><td></td></tr></table></div></div>'}
 function VInvOne(id){const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return '<p>الفاتورة مش موجودة.</p>';
  const L=ledger(s,v.customer_id);
- return '<div class="noprint bar2"><button class=add onclick="printAs(\'landscape\')">🖨 طباعة</button> <button class="add grey" onclick="go(\'invoices\')">كل الفواتير</button> <button class="add grey" onclick="go(\'new\')">＋ فاتورة جديدة</button> <button class="add grey" onclick="editInv('+id+')">✏ تعديل</button> <button class="add grey" onclick="delInv('+id+')">🗑 حذف</button></div>'
+ return '<div class="noprint bar2"><button class=add onclick="printAs(\'portrait\')">🖨 طباعة</button> <button class="add grey" onclick="go(\'invoices\')">كل الفواتير</button> <button class="add grey" onclick="go(\'new\')">＋ فاتورة جديدة</button> <button class="add grey" onclick="editInv('+id+')">✏ تعديل</button> <button class="add grey" onclick="delInv('+id+')">🗑 حذف</button></div>'
  +invHtml(s,v)+'<p class="hint noprint">رصيد العميل دلوقتي: <b>'+num(L.balance)+'</b> جنيه</p>'}
 window.delInv=id=>{if(!confirm('تحذف الفاتورة دي؟'))return;const s=store();s.invoices=s.invoices.filter(x=>x.id!==id);save(s);go('invoices')};
 window.editInv=id=>{const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return;

@@ -1,3 +1,4 @@
+:root{--pfx:#20456B}
 *{box-sizing:border-box}body{margin:0;font-family:var(--ff,Segoe UI,Tahoma,Arial,sans-serif);font-weight:var(--fw,400);background:#eef1f7;color:#1c2333;font-size:calc(15px * var(--fs,1));line-height:1.5}
 header{background:linear-gradient(135deg,#1f3a5f,#2b4f80);color:#fff;padding:10px 18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 8px #0002}
 h1{margin:0;font-size:calc(19px * var(--fs,1));color:#ffd75e}
@@ -43,7 +44,7 @@ button.add,a.add{background:#1f3a5f;color:#fff;border:0;border-radius:8px;paddin
 @media(max-width:700px){header{padding:8px 10px;gap:6px}nav{overflow-x:auto;flex-wrap:nowrap;width:100%;order:3}nav button{flex:none}main{padding:10px}input,select{font-size:calc(16px * var(--fs,1));min-height:46px}.card b{font-size:calc(22px * var(--fs,1))}.cards{grid-template-columns:1fr 1fr}}
 @media print{header,nav,.noprint,.hbtns{display:none!important}body{background:#fff}main{padding:0;max-width:none}.pinvw{box-shadow:none;padding:0;overflow:visible}.pinv{min-width:0;width:100%}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-@page{size:A4 landscape;margin:10mm}
+@page{size:A4 portrait;margin:10mm}
 .inl .x{flex:none!important}
 .add.del{background:#c1121f}.row .add.sm{flex:none}
 .row .add.sm{padding:4px 8px;min-height:34px;font-size:calc(13px * var(--fs,1))}.row .g{flex:1 1 90px}

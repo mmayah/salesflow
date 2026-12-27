@@ -193,6 +193,7 @@ function minvHtml(s,v,cu){const c=s.cfg,dc=+((v.dc||{}).v)>0;
  +'<div class=msig><span>المندوب: '+esc(c.rep||'')+'</span><span>استلم: ____________</span></div></div>'}
 
 function invHtml(s,v){const c=s.cfg,cu=cust(s,v.customer_id)||{name:'',area:''};
+ if(window.invHtmlShared)return window.invHtmlShared(s,v,{logo:GWORD,fillTo:24,deskOnly:1,after:minvHtml(s,v,cu)});
 
  const rows=v.lines.map((l,i)=>'<tr'+(i%2?' class=alt':'')+'><td>'+(i+1)+'</td><td class=nm>'+esc(l.name)+'</td><td>'+esc(fexp(l.expiry))+'</td><td>'+esc(l.batch)+'</td><td>'+num(l.qty)+'</td><td>'+num(l.price)+'</td><td>'+num(l.base)+'%</td><td>'+(l.cash===''||l.cash==null?'':num(l.cash)+'%')+'</td><td>'+(l.bonus===''||l.bonus==null?'':num(l.bonus)+'%')+'</td><td>'+num(lineAfter(l))+'</td><td><b>'+num(lineVal(l))+'</b></td></tr>').join('');
  let fill='';for(let i=v.lines.length;i<6;i++)fill+='<tr'+(i%2?' class=alt':'')+'><td>&nbsp;</td>'+'<td></td>'.repeat(10)+'</tr>';
@@ -205,7 +206,7 @@ function invHtml(s,v){const c=s.cfg,cu=cust(s,v.customer_id)||{name:'',area:''};
  +'<table class=ps><tr><th>اسم المندوب</th><th>اسم مستلم البضاعة</th><th>ختم المكان</th></tr><tr><td>'+esc(c.rep||'')+'</td><td></td><td></td></tr></table></div></div>'+minvHtml(s,v,cu)}
 function VInvOne(id){const s=store(),v=s.invoices.find(x=>x.id===id);if(!v)return '<p>الفاتورة مش موجودة.</p>';
  const L=ledger(s,v.customer_id);
- return '<div class="noprint bar2"><button class=add onclick="printAs(\'landscape\')">🖨 طباعة</button> <button class="add grey" onclick="go(\'invoices\')">كل الفواتير</button> <button class="add grey" onclick="go(\'new\')">＋ فاتورة جديدة</button> <button class="add grey" onclick="editInv('+id+')">✏ تعديل</button> <button class="add grey" onclick="delInv('+id+')">🗑 حذف</button></div>'
+ return '<div class="noprint bar2"><button class=add onclick="printAs(\'portrait\')">🖨 طباعة</button> <button class="add grey" onclick="go(\'invoices\')">كل الفواتير</button> <button class="add grey" onclick="go(\'new\')">＋ فاتورة جديدة</button> <button class="add grey" onclick="editInv('+id+')">✏ تعديل</button> <button class="add grey" onclick="delInv('+id+')">🗑 حذف</button></div>'
  +invHtml(s,v)+retBox(s,v)+'<p class="hint noprint">رصيد العميل دلوقتي: <b>'+num(L.balance)+'</b> جنيه</p>'}
 function retBox(s,v){const rs=(s.returns||[]).filter(r=>r.invoice_id===v.id);return '<div class="sec noprint"><h3>↩ المرتجعات</h3>'+(rs.length?rs.map(r=>'<div class=row><span class=g>'+fdate(r.date)+' <small>'+r.lines.map(x=>esc((v.lines[x.i]||{}).name||'')+' × '+num(x.qty)).join('، ')+(r.refund?' · اتردّ '+num(r.refund)+' جنيه':'')+'</small></span><b>'+num(r.value)+'</b><button class=x onclick="delRet('+r.id+')">✕</button></div>').join(''):'<p class=hint>مفيش مرتجع على الفاتورة دي.</p>')+'<button class="add sm" onclick="go(\'ret-'+v.id+'\')">↩ مرتجع جديد</button></div>'}
 let retD=null;
