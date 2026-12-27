@@ -26,14 +26,21 @@
   .pinv *{color:#000!important;box-shadow:none!important;text-shadow:none!important;border-radius:0!important}
   .pinv table{width:100%!important;border-collapse:collapse!important;table-layout:auto}
 
+  /* ---------- حماية: القالب يغلب أي بلوك ثيم محقون (extras.js thApply) ----------
+     نفس القاعدة عند الثيم بسبق أقل (0,1,1) — هنا (0,2,1) فبتكسب مهما كان ترتيب الحقن. */
+  .pinv .ph td,.pinv .ph td b,.pinv .ph td small{background-color:#fff!important;color:#000!important}
+  .pinv .ph .a b{color:var(--pfx-soft,var(--pfx,#000))!important}
+  .pinv .pt th,.pinv .pi th,.pinv .ps th,.pinv .ptot .l,.pinv .ptot .w,.pinv .ptot .n{background:#fff!important}
+  .pinv .pt th,.pinv .pi th,.pinv .ps th,.pinv .ptot .l{color:#000!important}
+
   /* ---------- الهيدر: لوجو + اسم الشركة + رقم الفاتورة ----------
      اللون الأساسي (--pfx) في عنصرين بس: الشريط تحت الهيدر + اسم الشركة.
      أي حاجة تانية أسود على أبيض، والصفحة تفضل مفهومة لو اطبعتها رمادية. */
-  .ph{margin:0 0 4pt!important;border-bottom:1.5pt solid var(--pfx,#000)}
-  .ph td{background:#fff!important;border:0!important;border-bottom:1.5pt solid var(--pfx,#000)!important;padding:0 0 4pt!important;vertical-align:middle;
+  .ph{margin:0 0 4pt!important;border-bottom:1.5pt solid var(--pfx-soft,var(--pfx,#000))}
+  .ph td{background:#fff!important;border:0!important;border-bottom:1.5pt solid var(--pfx-soft,var(--pfx,#000))!important;padding:0 0 4pt!important;vertical-align:middle;
          -webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ph .a{width:46%!important;text-align:right}
-  .ph .a b{display:block;font-size:14pt!important;font-weight:800;line-height:1.25;color:var(--pfx,#000)!important;
+  .ph .a b{display:block;font-size:14pt!important;font-weight:800;line-height:1.25;color:var(--pfx-soft,var(--pfx,#000))!important;
            -webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ph .a small{display:block;font-size:8pt!important;line-height:1.35}
   .ph .b{width:18%!important;font-size:15pt!important;font-weight:800;text-align:center}

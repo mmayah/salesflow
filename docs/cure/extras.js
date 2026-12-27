@@ -378,7 +378,7 @@ function thApply(){const t=thGet(),a=ACCENTS[t.a]||ACCENTS[0],d=t.m==='dark';
    +'.rep h2,.rep h3,.rep b,.rep td,.pinv td,.pt td{color:#000!important}'
    +'.rep th,.pinv th,.pt th,.ps th,.pi th{background:#fff!important;color:#000!important}'
    +'.ph td,.ph td b,.ph td small{background-color:#fff!important;color:#000!important}'
-   +'.ph .a b{color:var(--pfx,#000)!important}'
+   +'.ph .a b{color:var(--pfx-soft,var(--pfx,#000))!important}'
    +'.rep td.over,.pinv td.over,.pt td.over,.over{color:#000!important;font-weight:700!important}'
    +'.rep .hint,.rep small{color:#000!important}'
    +'.rt td,.pt td,.rt th,.pt th,.ps td,.ps th,.pi td,.pi th,.ptot td{border-color:#000!important}'
