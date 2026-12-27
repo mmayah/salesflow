@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.352';
+const APP_VER='0.36.353';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -1155,7 +1155,7 @@ function routeKnown(r){
  if(typeof TABS!=='undefined'&&TABS[x])return true;
  if(typeof REGS!=='undefined'&&REGS[x])return true;
  if(pageOf(x)!=='settings')return true;
- return /^(settings|user-|perms|svc-print|price-edits|mods|dev|sec|audit|bk|cfg|branch|lab-prices|rad-prices)/.test(x);
+ return /^(settings|user-|perms|svc-print|svc-dups|price-edits|mods|dev|sec|audit|bk|cfg|branch|lab-prices|rad-prices)/.test(x);
 }
 function notFoundScreen(r){
  return '<div class="panel" style="max-width:560px;margin:40px auto;text-align:center">'
@@ -4880,6 +4880,83 @@ function VMaintList(){const s=store();
    +'<td><button class="add sm" onclick="go(\'maint-'+o.id+'\')">عرض</button></td></tr>').join('')+'</table>'
   :'<p class=hint>لا توجد أوامر صيانة بعد.</p>';
  return h}
+/* ===== 0.36.353: خدمات مكررة في قائمة الأسعار — كشف + دمج آمن (بدون فقد بيانات) ===== */
+function svcNorm(n){return String(n||'').toLowerCase()
+ .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
+ .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+ .replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+/* استخدام السجل: فواتير (بالمعرّف أو بالاسم) · تحميلات · تعريفة أطباء · عمليات · تعديلات سعر */
+function svcUsage(s,sv){
+ const nm=svcNorm(sv.name);
+ /* byId = مربوط بالمعرّف · byName = مكتوب بالاسم بس (مشترك بين السجلين المكررين، فمش بيمنع الدمج) */
+ let inv=0,chg=0,rate=0,op=0,pe=0,byName=0;
+ (s.invoices||[]).forEach(v=>{(v.items||[]).forEach(it=>{
+  if(it.svc&&+it.svc===+sv.id)inv++;
+  else if(!it.svc&&nm&&svcNorm(it.name)===nm)byName++})});
+ (s.charges||[]).forEach(c=>{
+  if(c.svc&&+c.svc===+sv.id)chg++; else if(nm&&svcNorm(c.desc)===nm)byName++});
+ (s.docRates||[]).forEach(d=>{if(+d.svc===+sv.id)rate++});
+ (s.orOps||[]).forEach(o=>{if(+o.svc===+sv.id)op++});
+ (s.priceEdits||[]).forEach(x=>{if(+x.svc===+sv.id)pe++});
+ return {inv:inv,chg:chg,rate:rate,op:op,pe:pe,byName:byName,total:inv+chg+rate+op+pe};
+}
+function svcDupGroups(s){
+ const map={};
+ (s.services||[]).filter(x=>x&&!x.deleted).forEach(x=>{
+  const k=svcNorm(x.name);if(!k)return;(map[k]=map[k]||[]).push(x)});
+ return Object.keys(map).filter(k=>map[k].length>1).map(k=>{
+  const rows=map[k].map(x=>({id:+x.id,name:x.name,price:+x.price||0,cat:String(x.cat||''),cc:+x.cc||0,use:svcUsage(s,x)}));
+  rows.sort((a,b)=>a.id-b.id);
+  const used=rows.filter(r=>r.use.total>0);   /* الاستخدام المربوط بالمعرّف بس */
+  const prices=[...new Set(rows.map(r=>r.price))];
+  const cats=[...new Set(rows.map(r=>r.cat))];
+  /* الباقي دايمًا الأقدم (أقل ID) — كل الاستخدامات بتتربط عليه، فمفيش داعي نغيّر السجل الأصلي */
+  const safe=(prices.length===1&&cats.length===1&&used.length<=1);
+  return {key:k,rows:rows,safe:safe,keep:rows[0].id};
+ });
+}
+window.svcDupGroups=svcDupGroups;
+/* الدمج: نعيد ربط كل استخدام بالسجل الباقي، وبعدين نعلّم التاني deleted + mergedInto (مش حذف نهائي) */
+window.svcDupMerge=async(keepId)=>{
+ if(!canEditPrices())return noPerm('priceEdit');
+ const s=store(),keep=(s.services||[]).find(x=>+x.id===+keepId&&!x.deleted);
+ if(!keep)return warn('السجل الباقي غير موجود','دمج خدمات');
+ const g=svcDupGroups(s).find(x=>x.rows.some(r=>r.id===+keepId));
+ if(!g)return warn('لا يوجد تكرار على هذا السجل','دمج خدمات');
+ if(!g.safe)return warn('السجلان بهما استخدامات مختلفة أو أسعار مختلفة — يلزم قرار قبل الدمج','غير آمن للدمج');
+ const drop=g.rows.filter(r=>r.id!==+keepId);
+ if(!(await ask('سيتم دمج '+drop.length+' سجل في «'+keep.name+'» وإعادة ربط كل الاستخدامات عليه. السجل القديم يُعلَّم «مدموج» ولا يُمسح.','دمج خدمات مكررة؟','ادمج')))return;
+ let moved=0;
+ (s.invoices||[]).forEach(v=>{(v.items||[]).forEach(it=>{
+  if(it.svc&&drop.some(d=>+d.id===+it.svc)){it.svc=+keep.id;moved++}})});
+ (s.charges||[]).forEach(c=>{if(c.svc&&drop.some(d=>+d.id===+c.svc)){c.svc=+keep.id;moved++}});
+ (s.docRates||[]).forEach(d=>{if(drop.some(x=>+x.id===+d.svc)){d.svc=+keep.id;moved++}});
+ (s.orOps||[]).forEach(o=>{if(drop.some(x=>+x.id===+o.svc)){o.svc=+keep.id;moved++}});
+ (s.priceEdits||[]).forEach(x=>{if(drop.some(y=>+y.id===+x.svc)){x.svc=+keep.id;moved++}});
+ drop.forEach(d=>{const x=(s.services||[]).find(y=>+y.id===+d.id);if(!x)return;
+  /* بنستخدم نفس مسار الحذف الناعم في البرنامج: السجل بيتنقل لسلة المحذوفات (قابل للاسترجاع) ومش بيتمسح نهائيًا */
+  x.mergedInto=+keep.id;x.mergedAt=NOWT();
+  try{AUD('edit','خدمة',x.id,'دمج خدمة مكررة «'+x.name+'» (#'+x.id+') في «'+keep.name+'» (#'+keep.id+') — اتربط '+moved+' استخدام')}catch(e){}
+  try{softDel(s,'services',x.id)}catch(e){}});
+ save(s);render();toast('تم الدمج — اتربط '+moved+' استخدام ✅')};
+function VSvcDups(){
+ const s=store(),G=svcDupGroups(s);
+ const labs=(s.labTests||[]).filter(x=>!x.deleted);
+ const twin=(s.services||[]).filter(x=>!x.deleted&&labs.some(t=>svcNorm(t.name)===svcNorm(x.name))).length;
+ let h='<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>'
+  +'<div class=mtop><h3>🧩 خدمات مكررة في قائمة الأسعار ('+G.length+')</h3>'
+  +'<div class=fbtns style="margin:0"><button class="add grey" onclick="go(\'svc-print\')">قائمة الأسعار</button></div></div>'
+  +'<p class=hint>التكرار يُقاس بالاسم بعد توحيد الهمزات والألف والتاء المربوطة والمسافات — أي أن «كشف باطنة» و«كشف باطنه » يُقرآن تكرارًا. الدمج يُبقي سجلًا واحدًا ويعيد ربط كل الفواتير والتحميلات والتعريفة عليه، والآخر يُعلَّم «مدموج» ولا يُمسح.</p>'
+  +'<p class=hint>خدمات لها نسخة في كتالوج التحاليل/الأشعة: '+twin+' — هذه ليست تكرارًا في قائمة الأسعار، بل نسخة كتالوج المعمل ولا بد أن تبقى.</p>';
+ if(!G.length)return h+'<p class=hint>لا توجد خدمات مكررة ✅</p>';
+ h+='<table class=ptbl><tr><th>الاسم</th><th>السجلات (ID · سعر · تصنيف)</th><th>الاستخدام</th><th>الحالة</th><th></th></tr>'
+  +G.map(g=>'<tr><td><b>'+esc(g.rows[0].name)+'</b></td>'
+   +'<td><small>'+g.rows.map(r=>'#'+r.id+' · '+num(r.price)+' ج · '+esc(r.cat||'—')).join('<br>')+'</small></td>'
+   +'<td><small>'+g.rows.map(r=>'#'+r.id+': فواتير '+r.use.inv+' · تحميلات '+r.use.chg+' · تعريفة '+r.use.rate+' · عمليات '+r.use.op+(r.use.byName?' · بالاسم '+r.use.byName:'')).join('<br>')+'</small></td>'
+   +'<td>'+(g.safe?'<span style="color:#2a9d8f">آمن للدمج</span>':'<span class=over>يحتاج قرارًا</span>')+'</td>'
+   +'<td>'+(g.safe?'<button class="add sm" onclick="svcDupMerge('+g.keep+')">ادمج في #'+g.keep+'</button>':'<small class=hint>الأسعار أو الاستخدامات مختلفة — راجع الأرقام ثم قرّر</small>')+'</td></tr>').join('')+'</table>';
+ return h;
+}
 /* ===== 0.36.122: سجل حركة المخزون ===== */
 let mvF={q:'',type:'',from:'',to:''};
 window.mvSet=(k,v)=>{mvF[k]=v;render()};
@@ -9378,6 +9455,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='itemsimport')return 'itemsimport';
  if(r==='reception')return 'reception';
  if(r==='moves-noreason')return 'stock';
+ if(r==='svc-dups')return 'settings';
  if(r==='stock'||r==='item-new'||r.startsWith('item-')||r==='dispense'||r==='stocktake'||r==='count-new'||r.startsWith('count-')||r==='custody'||r==='custody-new'||r.startsWith('custody-'))return 'stock';
  if(r==='chat'||r.startsWith('chat')||r==='instrs'||r.startsWith('instr'))return 'chat';
  if(r==='shiftclose')return 'banks';
@@ -9796,6 +9874,7 @@ function render(){
  else if(route.startsWith('purinv-'))h=VPurInv(+route.slice(7));
  else if(route==='stkmoves')h=VStkMoves();
  else if(route==='moves-noreason')h=VMovesNoReason();
+ else if(route==='svc-dups')h=VSvcDups();
  else if(route==='maint')h=VMaintList();
  else if(route==='maint-new')h=VMaintNew();
  else if(route.startsWith('maint-'))h=VMaintOrder(+route.slice(6));
@@ -12222,6 +12301,7 @@ function monthOpts(s,cur){const set=new Set();
  ['invoices','pays','expenses','appts','closings','refunds','compPays','prepays','moves'].forEach(k=>{
   (s[k]||[]).forEach(x=>{const m=mkey(x.date);if(m)set.add(m)})});
  set.add(TODAY().slice(0,7));
+ if(cur)set.add(String(cur)); /* 0.36.353: الشهر المختار لازم يظهر في القائمة حتى لو مفيش عليه بيانات */
  return [...set].sort().reverse().map(m=>'<option value="'+m+'" '+(m===cur?'selected':'')+'>'+mname(m)+'</option>').join('')+'<option value="" '+(cur===''?'selected':'')+'>كل الشهور</option>'}
 window.invSearch=v=>{invQ=v;render();const i=document.querySelector('.filters input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
 window.invSetMonth=v=>{invMonth=v;render()};
@@ -15671,7 +15751,9 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
    const btn=(id,label,n)=>'<button class="add sm'+(svDeptTab===+id?'':' grey')+'" onclick="svDeptSel('+id+')">'+esc(label)+' ('+n+')</button>';
    return '<div class=fbtns style="margin-bottom:8px">'+btn(0,'كل الأقسام',all)+ccs.map(c=>btn(+c.id,c.name,cnt(+c.id))).join('')+'</div>'})()
  +(()=>{const miss=(s.services||[]).filter(x=>!x.deleted&&!+x.cc);return miss.length?('<div class=warnbox>⚠ <b>'+miss.length+' خدمة بدون قسم</b> — إيرادها يذهب إلى «إيرادات أخرى» ولن تظهر في أرباح الأقسام: '+miss.slice(0,6).map(x=>esc(x.name)).join(' · ')+(miss.length>6?' …':'')+' <button class="add sm" onclick="svcClassify()">تصنيف سريع</button></div>'):''})()
- +'<div class=fbtns style="margin-bottom:8px"><button class="add sm" onclick="go(\'svc-print\')">'+ICO.printer+' طباعة قائمة الأسعار</button></div>'
+ +'<div class=fbtns style="margin-bottom:8px"><button class="add sm" onclick="go(\'svc-print\')">'+ICO.printer+' طباعة قائمة الأسعار</button>'
+   +(()=>{const _d=svcDupGroups(s).length;return '<button class="add sm '+( _d?'':'grey')+'" onclick="go(\'svc-dups\')">🧩 خدمات مكررة'+(_d?' ('+_d+')':'')+'</button>'})()
+   +'</div>'
  +'<table class=ptbl><tr><th>الخدمة</th><th>التصنيف</th><th>العيادة</th><th>القسم</th><th>السعر</th><th>ضريبة %</th><th>كود UHIA</th><th></th></tr>'
  +(s.services||[]).filter(sv=>!svDeptTab||+sv.cc===+svDeptTab).map(sv=>'<tr><td>'+esc(sv.name)+'</td>'
   +'<td><input list=svccats value="'+esc(sv.cat||'')+'" onchange="srvEdit('+sv.id+',\'cat\',this.value)" style="max-width:120px"></td>'
@@ -16458,9 +16540,15 @@ function ledgerRaw(s){
   if(adv>0)L.push({acc:advEmp,cr:adv});
   if(empIns>0)L.push({acc:insPay,cr:empIns});
   if(compIns>0){L.push({acc:insExp,dr:compIns});L.push({acc:insPay,cr:compIns})}
-  /* 0.36.352: القيد يوضّح شهر الكشف — ولو القيد مسجَّل في شهر تاني يبان ده بالنص */
-  {const _pd=String(p.date||TODAY()).slice(0,7),_pm=String(p.month||'').slice(0,7);
-   push(p.date||TODAY(),'استحقاق مرتبات '+(monName(p.month)||'')+((_pm&&_pd&&_pd!==_pm)?' — مسجَّل '+monName(_pd):''),'pr:'+p.id,L)}});
+  /* 0.36.353: الاستحقاق يقع في شهر الاستحقاق نفسه (شهر الكشف).
+     ولو شهر الاستحقاق مقفول: ممنوع أي كتابة فيه — يتسجل قيد تسوية في أول شهر مفتوح، ووصفه يقول ده بالنص. */
+  {const _pm=String(p.month||'').slice(0,7)||String(p.date||TODAY()).slice(0,7);
+   let _d,_desc;
+   if(_pm&&!periodClosed(s,_pm)){_d=payPeriodEnd(p.month);_desc='استحقاق مرتبات '+(monName(p.month)||'')}
+   else{const _om=firstOpenMonth(s,_pm||TODAY().slice(0,7));
+    _d=(_om===TODAY().slice(0,7))?TODAY():payPeriodEnd(_om);
+    _desc='تسوية استحقاق مرتبات '+(monName(p.month)||'')+' — مسجَّلة في '+monName(_om)+' لكون '+(monName(_pm)||_pm)+' مقفول'}
+   push(_d,_desc,'pr:'+p.id,L)}});
  /* ٦.ب) سداد التأمينات المستحقة: مدين ٢٢٢٠ / دائن خزينة أو بنك */
  (s.insPays||[]).forEach(ip=>{const amt=r2(+ip.amt||0);if(!(amt>0))return;
   const acc=(String(ip.method||'cash')==='bank')?C(ACCC.bank):cash;
@@ -16736,6 +16824,32 @@ function accPL(s,from,to){
 /* ---------- شاشة الحسابات ---------- */
 /* 0.36.135: الفترات المالية — شهر مقفول لا يوجد حركة مالية عليه غير بصلاحية periodClose */
 function periodClosed(s,month){return (s.periods||[]).some(p=>p&&p.closed&&String(p.month)===String(month))}
+/* 0.36.353: أول شهر مفتوح من الشهر المطلوب — بنستخدمه لقيد تسوية لما شهر الاستحقاق يبقى مقفول */
+function firstOpenMonth(s,fromMonth){
+ const cur=String(TODAY()).slice(0,7), base=String(fromMonth||cur)>cur?String(fromMonth||cur):cur;
+ let y=+base.slice(0,4), m=+base.slice(5,7);
+ for(let i=0;i<36;i++){
+  const k=y+'-'+String(m).padStart(2,'0');
+  if(!periodClosed(s,k))return k;
+  m++;if(m>12){m=1;y++}
+ }
+ return cur;
+}
+/* 0.36.353: المرتبات — استحقاق الشهر مقابل المسجَّل في الشهر (لما يختلفوا بيبانوا مع بعض) */
+function payMonthSplit(s,month,L0){
+ const L=L0||(()=>{try{return ledger(s)}catch(e){return []}})();
+ const _m=String(month||'');
+ let accrue=0,posted=0,accrueOther=0;
+ (s.payrolls||[]).forEach(p=>{
+  const e=L.find(x=>String(x.src||'')==='pr:'+p.id);if(!e)return;
+  const amt=r2((e.lines||[]).reduce((t,l)=>t+(+l.dr||0),0));
+  if(String(p.month||'')===_m)accrue=r2(accrue+amt);
+  if(String(e.date||'').slice(0,7)===_m)posted=r2(posted+amt);
+  if(String(p.month||'')===_m&&String(e.date||'').slice(0,7)!==_m)accrueOther=r2(accrueOther+amt);
+ });
+ const paid=r2(L.filter(e=>/^ppay:/.test(String(e.src||''))&&String(e.date||'').slice(0,7)===_m).reduce((t,e)=>t+(+((e.lines||[])[1]||{}).cr||0),0));
+ return {accrue:accrue,posted:posted,paid:paid,settledOut:accrueOther,diff:r2(accrue-posted)};
+}
 window.periodToggle=async month=>{
  if(!canAct('periodClose'))return noPerm('periodClose');
  const s=store();s.periods=s.periods||[];
@@ -16788,6 +16902,16 @@ function VAcc(){const s=store(),m=repMonth,r=accRange(m);
   +(canPage('suppliers')?'<button class="add sm grey" onclick="go(\'suppliers\')">💳 دفعات الموردين</button>':'')
   +'<select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div></div>';
  h+=_pendHTML;
+ /* 0.36.353: مرتبات الشهر — «استحقاق الشهر» مش بالضرورة هو «المسجَّل في الشهر» (شهر مقفول ← تسوية في شهر مفتوح) */
+ try{const _ps=payMonthSplit(s,m,L);
+  if(_ps.accrue||_ps.posted||_ps.paid){
+   h+='<div class=panel><b>💼 مرتبات '+esc(mname(m))+'</b>'
+    +'<p class=hint style="margin:6px 0 0">استحقاق الشهر: <b>'+num(_ps.accrue)+' ج</b>'
+    +' · المسجَّل في الشهر: <b>'+num(_ps.posted)+' ج</b>'
+    +(_ps.diff?(' · الفرق: <b>'+num(_ps.diff)+' ج</b>'+(Math.abs(_ps.diff)>0.01?' (الاستحقاق غير مسجل في هذا الشهر — إما سُجل بتسوية في شهر آخر، أو لم يُقيد بعد)':'')):'')
+    +(_ps.paid?' · المصروف نقدًا في الشهر: '+num(_ps.paid)+' ج':'')+'</p></div>'}
+ }catch(e){}
+
  /* 0.36.149: داشبورد اليوم — مدفوعات ومصروفات وصافي */
  {const _td=TODAY();
   const _cin=cashIn(s,_td);
