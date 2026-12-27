@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.361';
+const APP_VER='0.36.362';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -261,8 +261,9 @@ function _ensureDepts(s){
  return s}
 /* قسم «العيادات الخارجية» — كل عيادة كشف خارجي بتتربط بيه افتراضيًا */
 function outDeptId(s){const d=(s.departments||[]).find(x=>x.kind==='outpatient')||(s.departments||[]).find(x=>String(x.name||'').indexOf('العيادات الخارجية')>=0);return d?+d.id:0}
-/* 0.36.361: معاينة قابلة للتعديل — كل قراءة وكل حفظ على نسخة في الذاكرة، والبيانات الحقيقية ما تتلمسش */
-const _pvOn=()=>{try{return !!impPrevRole()}catch(e){return false}};
+/* 0.36.362: معاينة قابلة للتعديل — كل قراءة وكل حفظ على نسخة في الذاكرة، والبيانات الحقيقية ما تتلمسش */
+/* 0.36.362: وضع واحد للمعاينة — معاينة الدور ووضع المراجعة بنفس السلوك: تعديل على نسخة في الذاكرة */
+const _pvOn=()=>{try{return !!(impPrevRole()||(typeof reviewMode==='function'&&reviewMode()))}catch(e){return false}};
 function store(){
  if(_pvOn()){
   if(!window.__pvState)window.__pvState=storeBase();
@@ -334,7 +335,7 @@ function _prepSave(s){
    if(!SNAP[t])SNAP[t]={};
    for(const r of (Array.isArray(s[t])?s[t]:[])){
     const j=_rowJ(r);
-    /* 0.36.361: بيانات مرجعية ثابتة (المحافظ) ما تتعلّمش كإنها متغيرة كل تحميل — كانت بتحرك بصمة البيانات */
+    /* 0.36.362: بيانات مرجعية ثابتة (المحافظ) ما تتعلّمش كإنها متغيرة كل تحميل — كانت بتحرك بصمة البيانات */
     if(t==='govs'){SNAP[t][r.id]=j;continue}
     if(!r.updated_at||SNAP[t][r.id]!==j)r.updated_at=now;
     SNAP[t][r.id]=j;
@@ -410,8 +411,8 @@ const save=s=>{
    if(!Array.isArray(s.audit))s.audit=[];
    if(AUD_PEND.length===0)AUD_PEND.push({at:new Date().toISOString(),action:'edit',entity:'حفظ بحساب المطور',ref:0,detail:'',by:_cu.u||'mm'});
  }}catch(e){}
- /* 0.36.361: معاينة قابلة للتعديل — الحفظ بيتم على نسخة الذاكرة بس (مفيش localStorage ولا سيرفر) */
- try{if(impPrevRole()){
+ /* 0.36.362: معاينة قابلة للتعديل — الحفظ بيتم على نسخة الذاكرة بس (مفيش localStorage ولا سيرفر) */
+ try{if(_pvOn()){
   window.__pvState=(s&&typeof s==='object')?s:store();
   window.__pvDirty=true;
   try{render()}catch(e){}
@@ -872,8 +873,8 @@ const PRINT={
    +(ph?'<div dir=ltr>'+esc(ph)+'</div>':'')
    +(reg?'<div>'+esc(reg).replace(/([0-9][0-9\-]{2,})/g,'<span dir=ltr>$1</span>')+'</div>':'')
    +'</div></div>'},
- /* 0.36.361: علامة مائية للطباعة A4 فقط — طبقة ثابتة (fixed) بتتكرر في كل صفحة، تحت المحتوى ومش بتلمس أي رقم */
- /* 0.36.361: هل المستند أطول من صفحة A4؟ عليه العلامة تتكرر في نص كل صفحة، وإلا تتوسط المحتوى نفسه */
+ /* 0.36.362: علامة مائية للطباعة A4 فقط — طبقة ثابتة (fixed) بتتكرر في كل صفحة، تحت المحتوى ومش بتلمس أي رقم */
+ /* 0.36.362: هل المستند أطول من صفحة A4؟ عليه العلامة تتكرر في نص كل صفحة، وإلا تتوسط المحتوى نفسه */
  wmFit(){
   try{
    const d=document.querySelector('.inv.doc');if(!d)return;
@@ -882,7 +883,7 @@ const PRINT={
    const h=(d.getBoundingClientRect()||{}).height||0;
    const long=h>pageH*1.02;
    document.body.classList.toggle('wm-long',long);
-   /* 0.36.361: الطبقة الثابتة بتتكرر في كل صفحة بشرط تكون ابن مباشر لـbody —
+   /* 0.36.362: الطبقة الثابتة بتتكرر في كل صفحة بشرط تكون ابن مباشر لـbody —
       جوّه حاوية المستند كروم بيرسمها في الصفحات اللي فيها محتوى بس (آخر صفحة كانت تطلع من غير علامة). */
    if(long){if(w.parentElement!==document.body){w.__wmHome={p:w.parentElement,n:w.nextSibling};document.body.appendChild(w)}}
    else if(w.__wmHome&&w.__wmHome.p){try{w.__wmHome.p.insertBefore(w,w.__wmHome.n||null)}catch(e){};w.__wmHome=null}
@@ -926,7 +927,7 @@ const PRINT={
   return h},
  wrapDoc(h,title){try{const _head=PRINT.head();
   return '<div class="inv doc">'+PRINT.wm()+'<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table></div>'+PRINT.wmScript()}catch(e){return h}},
- /* 0.36.361: في نافذة طباعة مستقلة (document.write) مفيش app.js — السكربت بيتحسب الوضع قبل الطباعة */
+ /* 0.36.362: في نافذة طباعة مستقلة (document.write) مفيش app.js — السكربت بيتحسب الوضع قبل الطباعة */
  wmScript(){
   return '<scr'+'ipt>(function(){function f(){try{var d=document.querySelector(".inv.doc");if(!d)return;'
    +'var w=document.querySelector(".wm");if(!w)return;'
@@ -1248,7 +1249,7 @@ window.impPreview=function(rk){
 };
 window.impPrevBack=function(){
  try{localStorage.removeItem('nh.impPrev')}catch(e){}
- /* 0.36.361: الخروج بيلغي كل تعديلات المعاينة — البيانات الحقيقية ما اتلمستش من الأساس */
+ /* 0.36.362: الخروج بيلغي كل تعديلات المعاينة — البيانات الحقيقية ما اتلمستش من الأساس */
  window.__pvState=null;window.__pvDirty=false;
  try{AUD('view','خروج من معاينة الدور',0,'')}catch(e){}
  route=homePage();render();
@@ -4092,7 +4093,7 @@ window.payRow=(pid,emp,k,v)=>{const s=store(),p=(s.payrolls||[]).find(x=>+x.id==
  save(s);render()};
 window.payLock=async(id,unlock)=>{if(!canAct('payrollRun'))return noPerm('payrollRun');
  const s=store(),p=(s.payrolls||[]).find(x=>+x.id===+id);if(!p)return;
- /* 0.36.361: كشف اتصرف ما ينفعش يُفتح — فتحه بيشيل قيد الاستحقاق ويسيب قيد الصرف، فيبقى 2200 مدين */
+ /* 0.36.362: كشف اتصرف ما ينفعش يُفتح — فتحه بيشيل قيد الاستحقاق ويسيب قيد الصرف، فيبقى 2200 مدين */
  if(unlock&&p.paid)return warn('الكشف مصروف بالفعل — فتحه يُلغي قيد الاستحقاق ويترك قيد الصرف، فيصبح رصيد 2200 مدينًا. استخدم تسوية يدوية إن لزم التصحيح.','الكشف مصروف');
  if(!(await ask(unlock?'الكشف سيعود قابل للتعديل. الخصومات المسجلة ستبقى كما هي.':'بعد الاعتماد الكشف يُقفل وغير ممكن يتعدل. تقدر تفتحه مرة أخرى لو احتجت.',unlock?'فتح الكشف؟':'اعتماد الكشف؟',unlock?'افتح':'اعتمد')))return;
  p.lock=!unlock;p.lockAt=unlock?'':NOWT();p.lockBy=unlock?'':((curUser()||{}).name||'');
@@ -4125,7 +4126,7 @@ window.payPay=async id=>{if(!canAct('payrollRun'))return noPerm('payrollRun');
  if(!(await ask('صرف '+num(amt)+' ج مرتبات '+monName(p.month)+' من الخزنة؟','صرف المرتبات','اصرف')))return;
  if(!(await cashOutGuard(s,amt,'صرف '+payDesc(p,TODAY()),'cash')))return;
  const _dg=assertDayOpen(s,TODAY(),'صرف مرتبات');if(!_dg.ok)return;
- /* 0.36.361: ممنوع صرف كشف من غير قيد استحقاق — وإلا 2200 يبقى مدين. الترحيل بيتولّد هنا قبل الصرف. */
+ /* 0.36.362: ممنوع صرف كشف من غير قيد استحقاق — وإلا 2200 يبقى مدين. الترحيل بيتولّد هنا قبل الصرف. */
  try{payAccrualBackfill(s)}catch(e){}
  if(!(s.jrnl||[]).some(j=>String(j.ref||'')==='pr:'+p.id)){
   AUD('deny','صرف مرتبات',p.id,'صرف مرفوض — لا يوجد قيد استحقاق للكشف '+monName(p.month)+' — راجع شاشة تشخيص القيود');
@@ -4197,7 +4198,7 @@ function VRepPay(){const s=store();
    totals:[{k:'إجمالي السلف المخصومة',v:advAll},{k:'إجمالي الخصومات',v:dedAll},{k:'إجمالي المرتبات',v:totAll,grand:true}]})
  +PRINT.bar('reports')}
 
-/* 0.36.361: قبل أي طباعة داخل البرنامج — العلامة تتحسب على مقاس المحتوى */
+/* 0.36.362: قبل أي طباعة داخل البرنامج — العلامة تتحسب على مقاس المحتوى */
 try{window.addEventListener('beforeprint',()=>{try{PRINT.wmFit()}catch(e){}})}catch(e){}
 /* ===== المرحلة الرابعة: مصاريف أوتوماتيك، نسخة احتياطية، تقارير المخزن والموردين ===== */
 const BKAT='nahhas.backup.at';
@@ -4213,7 +4214,7 @@ function expSet(s,kind,ref,amt,text,date,opt){
  const _d=String(_g.date||'').slice(0,10)||TODAY();
  const ex=expAuto(s,kind,ref);
  if(ex){
-  /* 0.36.361: المصروف الموجود ميتنقلش بين الشهور من نفسه.
+  /* 0.36.362: المصروف الموجود ميتنقلش بين الشهور من نفسه.
      الترحيل مسموح في حالة واحدة بس: صرف المرتبات (بيتسجل في يوم الصرف) — وبيتكتب في الأوديت بالسجل والتاريخين والمبلغ.
      غيره (استلام مشتريات مثلًا) التاريخ بيفضل زي ما هو، وأي محاولة ترحيل بتتسجل في الأوديت. */
   ex.amt=r2(+amt||0);ex.t=text;
@@ -9586,7 +9587,7 @@ function nhOvOpen(){try{if(document.querySelector('.swal2-container'))return 'sw
  return document.body.classList.contains('drawer-open')?'drawer':''}
 function nhCloseOv(){try{if(document.querySelector('.swal2-container')&&window.Swal&&Swal.close){Swal.close();return}}catch(e){}
  try{if(window.drClose)drClose()}catch(e){}}
-/* 0.36.361: الحقول مفتوحة في المعاينة — التعديل بيتم على نسخة الذاكرة (كانت مقفولة للعرض فقط) */
+/* 0.36.362: الحقول مفتوحة في المعاينة — التعديل بيتم على نسخة الذاكرة (كانت مقفولة للعرض فقط) */
 (function(){try{
  document.addEventListener('pointerdown',function(e){
   try{return}catch(_){}
@@ -10484,7 +10485,7 @@ window.scLeakScan=async function(opts){
    وبيخزّن لقطة كاملة (شهر → إجمالي، ومستند → مبلغ) عشان التشغيلة اللي بعدها تقدر تسمّي السبب. */
 window.scMonthSnap=function(){
  const s=store();const m={},docs={};
- /* 0.36.361: اللقطة بتحفظ الشهر مع المبلغ — عشان سجل ينتقل من شهر لشهر يبان بالاسم حتى لو مبلغه ما اتغيرش */
+ /* 0.36.362: اللقطة بتحفظ الشهر مع المبلغ — عشان سجل ينتقل من شهر لشهر يبان بالاسم حتى لو مبلغه ما اتغيرش */
  (s.invoices||[]).forEach(v=>{if(v.canceled||v.deleted)return;const k=String(v.date||'').slice(0,7);const a=invTotal(v);
   m[k]=r2((m[k]||0)+a);docs['inv'+v.id]={a:r2(a),m:k}});
  (s.expenses||[]).forEach(e=>{if(e.deleted)return;const k=String(e.date||'').slice(0,7);const a=r2(+e.amt||0);
@@ -10520,7 +10521,7 @@ window.scMonthStable=function(){
      const blob=_nm(String(a.ref||'')+' '+String(a.entity||'')+' '+String(a.detail||'')+' '+String(a.section||''));
      const t=String(a.at||a.d||'');if(prevAt&&t&&t<prevAt)return false;
      if(blob.indexOf(k)>=0)return true;
-     /* 0.36.361: لو المعرّف مش مكتوب في الأوديت، بندوّر على المبلغ نفسه (ده اللي بيمسك تعديلات التاريخ) */
+     /* 0.36.362: لو المعرّف مش مكتوب في الأوديت، بندوّر على المبلغ نفسه (ده اللي بيمسك تعديلات التاريخ) */
      return !!(amtTxt&&amtTxt.length>2&&blob.indexOf(amtTxt)>=0);
     });
     return hit?(' — أوديت: '+String(hit.action||'')+' · '+String(hit.by||hit.u||'')+' · '+String(hit.at||hit.d||'')):' — لا يوجد أثر في سجل الأوديت';
@@ -10530,7 +10531,7 @@ window.scMonthStable=function(){
    [...new Set(Object.keys(prevDocs).concat(Object.keys(cur.docs)))].forEach(d=>{
     const _A=_pv(prevDocs[d]),_B=_pv(cur.docs[d]);
     const a=_A.a,b=_B.a;
-    /* 0.36.361: تغيّر الشهر نفسه بند مستقل — السجل اللي اتنقل من شهر لشهر مبلغه ما بيتغيرش */
+    /* 0.36.362: تغيّر الشهر نفسه بند مستقل — السجل اللي اتنقل من شهر لشهر مبلغه ما بيتغيرش */
     const _mv=!!(_A.m&&_B.m&&_A.m!==_B.m);
     if(Math.round(a*100)===Math.round(b*100)&&!_mv)return;
     const isInv=d.indexOf('inv')===0,id=+d.slice(3);
@@ -10542,7 +10543,7 @@ window.scMonthStable=function(){
     const _audited=_j.indexOf('لا يوجد أثر')<0;
     if(isNew||_audited){
      okLines.push(line+(isNew?' (سجل جديد بعد اللقطة)':(' (مبرر'+_j+')')));
-     /* 0.36.361: نفس الحركة المبررة بتفسّر فرق الشهر كمان — عشان ما يبقاش فيه «مخالفة» بلا سبب مسمّى */
+     /* 0.36.362: نفس الحركة المبررة بتفسّر فرق الشهر كمان — عشان ما يبقاش فيه «مخالفة» بلا سبب مسمّى */
      if(isNew)_addM(_B.m,b);
      else if(_mv){_addM(_A.m,r2(-a));_addM(_B.m,b)}
      else _addM(_B.m,r2(b-a));
@@ -10566,7 +10567,7 @@ window.scMonthStable=function(){
  try{localStorage.setItem('nh.month.diff',JSON.stringify({at:NOWT(),bad:bad.slice(0,20),justified:okLines.slice(0,20)}))}catch(e){}
  return {ok,count:Object.keys(cur.m).length,bad:bad.slice(0,16),justified:okLines.slice(0,8)};
 };
-/* 0.36.361: مصروف في شهر مختلف عن شهر مستنده — القرار للمستخدم، بس السجل نفسه لازم يتسمى.
+/* 0.36.362: مصروف في شهر مختلف عن شهر مستنده — القرار للمستخدم، بس السجل نفسه لازم يتسمى.
    ده اللي بيمسك مصروف اتسجل في شهر واتصرف/اتستلم في شهر تاني (مرتبات كشف أو أمر شراء). */
 function expDocOf(s,e){
  if(!e||!e.src)return null;
@@ -10960,7 +10961,7 @@ function VSelfCheck(){
    +'<td><small>'+esc(badRows.slice(0,5).map(r=>(r.screen?'#'+r.screen+' — ':'')+(r.bad[0]||'')).join(' · ')||'—')+'</small></td></tr>';
  });
  h+='</table>';
- /* 0.36.361: مصروفات في شهر غير شهر مستندها — السجل بالاسم والرقم، والقرار للمستخدم */
+ /* 0.36.362: مصروفات في شهر غير شهر مستندها — السجل بالاسم والرقم، والقرار للمستخدم */
  try{const _dm=window.scExpDocMonth();
   if(_dm.rows&&_dm.rows.length){
    h+='<h3>مصروفات في شهر مختلف عن شهر مستندها ('+_dm.rows.length+')</h3>'
@@ -11186,6 +11187,36 @@ const PAT_PG=50;let patPage=0;
 window.patPageSet=v=>{patPage=Math.max(0,v);render()};
 const __arColl=(function(){try{return new Intl.Collator('ar')}catch(e){return {compare:(a,b)=>String(a)<String(b)?-1:(String(a)>String(b)?1:0)}}})();
 let __patSort={key:'',arr:null};
+/* 0.36.362: ملفات ناقصة البيانات — البيانات القديمة تفضل شغالة، والقايمة بتوريك مين محتاج ضبط */
+function patIssues(p){
+ const b=[];
+ const n=vName(p.name);if(!n.ok)b.push({f:'name',t:'الاسم'});
+ if(!String(p.phone||'').trim())b.push({f:'phone',t:'التليفون'});
+ else{const ph=vPhone(p.phone);if(!ph.ok)b.push({f:'phone',t:'التليفون'})}
+ if(String(p.nid||'').trim()){const ni=vNid(p.nid);if(!ni.ok)b.push({f:'nid',t:'الرقم القومي'})}
+ if(!String(p.birth||'').trim())b.push({f:'birth',t:'تاريخ الميلاد'});
+ if(!String(p.sex||'').trim())b.push({f:'sex',t:'النوع'});
+ if(!String(p.gov||'').trim())b.push({f:'gov',t:'المحافظة'});
+ return b;
+}
+function patIncompleteList(){
+ const s=store(),rows=[];
+ (s.patients||[]).forEach(p=>{if(p.deleted)return;const b=patIssues(p);if(b.length)rows.push({p:p,b:b})});
+ return rows;
+}
+function patIncompletePanel(){
+ let rows=[];try{rows=patIncompleteList()}catch(e){return ''}
+ if(!rows.length)return '';
+ const shown=rows.slice(0,8);
+ return '<div class=panel style="border-color:#B45309;background:#FFFBEB"><b>⚠ ملفات ناقصة البيانات ('+rows.length+' من '+(store().patients||[]).length+')</b>'
+  +'<div class=hint>الملفات القديمة تعمل كما هي، لكن أي تعديل جديد يخضع للتحقق الكامل. اضغط «افتح وظبّط» لاستكمال الناقص.</div>'
+  +'<table class=ptbl><tr><th>ملف</th><th>الاسم</th><th>الناقص</th><th></th></tr>'
+  +shown.map(x=>'<tr><td>'+esc(x.p.no||'')+'</td><td>'+esc(x.p.name||'—')+'</td><td><small>'+esc(x.b.map(y=>y.t).join(' · '))+'</small></td>'
+   +'<td><button class="add sm grey" onclick="go(\'patient-'+x.p.id+'\')">افتح وظبّط</button></td></tr>').join('')
+  +'</table>'+(rows.length>shown.length?'<div class=hint>و'+(rows.length-shown.length)+' ملفًا آخر — استخدم البحث.</div>':'')+'</div>';
+}
+window.patIncompleteList=patIncompleteList;
+window.patIncompletePanel=patIncompletePanel;
 function VPatients(){const s=store();
  if(window.__patTab==='ct')return VPatMemberships(s);
  const q=patQ.trim().toLowerCase();
@@ -11227,6 +11258,7 @@ function VPatients(){const s=store();
     +(_ctD?'<span class="cs due"><b>'+_ctD+'</b> عليها متبقي</span>':'')
     +(_ctE?'<span class="cs over"><b>'+_ctE+'</b> منتهية</span>':'')+'</div>':'')
   +'<div class=mtop>'+((canAct('patientEdit')&&(isAdmin()||canPage('reception')||String((curUser()||{}).role)==='reception'))?'<button class=add onclick="go(\'patient-new\')">➕ مريض جديد</button>':'')+'</div>';
+ h+=patIncompletePanel();
  h+='<div class=filters><input placeholder="🔍 بحث بالاسم أو التليفون أو رقم الملف'+(canSeeMoney()?' أو رقم العضوية':'')+'" value="'+esc(patQ)+'" oninput="patSearch(this.value)">'
   +(canSeeMoney()?'<button class="add sm '+(patSubsOnly?'on2':'grey')+'" onclick="patToggleSubs()" title="'+(patSubsOnly?'مفعّل — يعرض المشتركين فقط':'غير مفعّل — يعرض كل المرضى (اضغط لعرض المشتركين فقط)')+'">🎫 '
   +(patSubsOnly?'المشتركين فقط ✓':'المشتركين فقط')+'</button>':'')
@@ -11789,7 +11821,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
   +'<div class=fg-h>البيانات الأساسية</div><div class=fgrid>'
   +'<label>الاسم بالكامل<input name=name value="'+esc(d.name||'')+'" required autofocus></label>'
   +'<label>التليفون<input name=phone value="'+esc(d.phone||'')+'" inputmode=tel dir=ltr></label>'
-  +'<label>الرقم القومي (اختياري)<input name=nid value="'+esc(d.nid||'')+'" inputmode=numeric dir=ltr maxlength=14></label>'
+  +'<label>الرقم القومي (اختياري)<input name=nid value="'+esc(d.nid||'')+'" inputmode=numeric dir=ltr maxlength=14 oninput="vNidFill(this)"></label>'
   +'<label>النوع<select name=sex required><option value="" '+(d.sex?'':'selected')+' disabled>اختر…</option><option '+(d.sex==='ذكر'?'selected':'')+'>ذكر</option><option '+(d.sex==='أنثى'?'selected':'')+'>أنثى</option></select></label>'
   +'<label>تاريخ الميلاد (يوم/شهر/سنة)<input name=birth type=date lang=ar-EG value="'+esc(d.birth||'')+'"><small class=hint>الترتيب: يوم ثم شهر ثم سنة</small></label>'
  +'</div><div class=fg-h>بيانات إضافية</div><div class=fgrid>'
@@ -11813,43 +11845,163 @@ window.pGov=v=>{const w=document.getElementById('pmark');if(!w)return;const s=st
  const nw=document.getElementById('newmarkw');if(nw)nw.style.display='none'};
 window.pMark=v=>{const w=document.getElementById('newmarkw');if(!w)return;
  const isNew=v==='__new';w.style.display=isNew?'':'none';if(isNew){const i=w.querySelector('input');if(i)i.focus()}};
+/* ===== 0.36.362: تحقق موحّد لإدخال البيانات (اسم · موبايل مصري · رقم قومي · بريد · تواريخ · مبالغ) ===== */
+const VGOV={'01':'القاهرة','02':'الإسكندرية','03':'بورسعيد','04':'السويس','11':'دمياط','12':'الدقهلية','13':'الشرقية','14':'القليوبية','15':'كفر الشيخ','16':'الغربية','17':'المنوفية','18':'البحيرة','19':'الإسماعيلية','21':'الجيزة','22':'بني سويف','23':'الفيوم','24':'المنيا','25':'أسيوط','26':'سوهاج','27':'قنا','28':'أسوان','29':'الأقصر','31':'البحر الأحمر','32':'الوادي الجديد','33':'مطروح','34':'شمال سيناء','35':'جنوب سيناء'};
+/* الأرقام العربية-الهندية بتتحول، والمسافات والشرطات بتتشال قبل أي تحقق */
+const arDigits=v=>String(v==null?'':v).replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g,d=>String(d.charCodeAt(0)-0x06F0));
+const digitsOf=v=>arDigits(v).replace(/[^\d]/g,'');
+const VNAME_WORDS=3;
+/* الاسم: ٣ مقاطع على الأقل، حروف بس (عربي/لاتيني)، ممنوع أرقام أو رموز */
+function vName(v){
+ const t=arDigits(v).replace(/\s+/g,' ').trim();
+ if(!t)return {ok:false,msg:'اكتب الاسم بالكامل'};
+ if(/\d/.test(t))return {ok:false,msg:'الاسم ما يحتويش أرقام — اكتب الاسم بالحروف فقط'};
+ if(!/^[\p{L}\s'’\-]+$/u.test(t))return {ok:false,msg:'الاسم يحتوي رموزًا غير مسموحة — يُقبل الحروف والمسافات فقط'};
+ const w=t.split(' ').filter(Boolean);
+ if(w.length<VNAME_WORDS)return {ok:false,msg:'الاسم لازم '+VNAME_WORDS+' مقاطع على الأقل (ثلاثي أو كامل) — المكتوب '+w.length+' مقطع'};
+ return {ok:true,val:t};
+}
+/* الموبايل المصري: ١١ رقم ويبدأ بـ 010 · 011 · 012 · 015 */
+function vPhone(v){
+ const t=digitsOf(v);
+ if(!t)return {ok:false,msg:'اكتب رقم الموبايل (١١ رقم يبدأ بـ 01)'};
+ if(t.length!==11)return {ok:false,msg:'رقم الموبايل لازم ١١ رقم — المكتوب '+t.length+' رقم'};
+ if(!/^01[0125]\d{8}$/.test(t))return {ok:false,msg:'رقم الموبايل لازم يبدأ بـ 010 أو 011 أو 012 أو 015 — المكتوب '+t.slice(0,3)};
+ return {ok:true,val:t};
+}
+/* الرقم القومي: ١٤ رقم + قرن + تاريخ ميلاد حقيقي + كود محافظة + نوع (فردي ذكر / زوجي أنثى) */
+function vNid(v){
+ const t=digitsOf(v);
+ if(!t)return {ok:false,msg:'اكتب الرقم القومي (١٤ رقم)'};
+ if(t.length!==14)return {ok:false,msg:'الرقم القومي لازم ١٤ رقم — المكتوب '+t.length+' رقم'};
+ const c=t[0];
+ if(c!=='2'&&c!=='3')return {ok:false,msg:'الرقم القومي غلط: أول رقم لازم ٢ (مواليد ١٩٠٠–١٩٩٩) أو ٣ (٢٠٠٠–٢٠٩٩) — المكتوب '+c};
+ const yy=+t.slice(1,3),mm=+t.slice(3,5),dd=+t.slice(5,7);
+ const year=(c==='2'?1900:2000)+yy;
+ if(!(mm>=1&&mm<=12))return {ok:false,msg:'الرقم القومي غلط: شهر الميلاد «'+t.slice(3,5)+'» غير موجود'};
+ const dim=new Date(year,mm,0).getDate();
+ if(!(dd>=1&&dd<=dim))return {ok:false,msg:'الرقم القومي غلط: يوم الميلاد «'+t.slice(5,7)+'» غير موجود في الشهر '+mm+'/'+year};
+ const gov=t.slice(7,9);
+ if(!VGOV[gov])return {ok:false,msg:'الرقم القومي غلط: كود المحافظة «'+gov+'» غير معروف في أرقام مصر'};
+ const g=+t[12];
+ const sex=(g%2)?'ذكر':'أنثى';
+ const birth=year+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0');
+ if(birth>TODAY())return {ok:false,msg:'الرقم القومي غير صحيح: تاريخ الميلاد المسجل به في المستقبل ('+fdate(birth)+')'};
+ return {ok:true,val:t,birth:birth,sex:sex,gov:VGOV[gov],govCode:gov};
+}
+function vEmail(v){
+ const t=arDigits(v).trim();
+ if(!t)return {ok:false,msg:'اكتب البريد الإلكتروني'};
+ if(!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(t))return {ok:false,msg:'البريد الإلكتروني غير صحيح — مثال: name@example.com'};
+ return {ok:true,val:t};
+}
+function vDate(v,opt){
+ const t=arDigits(v).trim();
+ if(!t)return {ok:false,msg:'اكتب التاريخ'};
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(t))return {ok:false,msg:'التاريخ لازم بالشكل سنة-شهر-يوم'};
+ const _p=t.split('-').map(Number);const d=new Date(_p[0],_p[1]-1,_p[2]);
+ if(isNaN(d.getTime())||d.getFullYear()!==_p[0]||(d.getMonth()+1)!==_p[1]||d.getDate()!==_p[2])return {ok:false,msg:'التاريخ غير موجود في التقويم'};
+ if(!(opt&&opt.allowFuture)&&t>TODAY())return {ok:false,msg:'التاريخ في المستقبل'};
+ return {ok:true,val:t};
+}
+function vAmt(v,opt){
+ const t=digitsOf(v);
+ if(!t&&String(v||'').trim()==='')return {ok:false,msg:'اكتب المبلغ'};
+ if(/[^\d.\-]/.test(arDigits(String(v)).replace(/[,\s]/g,'')))return {ok:false,msg:'المبلغ لازم يكون أرقامًا فقط'};
+ const n=+arDigits(String(v)).replace(/[,\s]/g,'');
+ if(!isFinite(n))return {ok:false,msg:'المبلغ غير صحيح'};
+ if(n<0)return {ok:false,msg:'المبلغ لا يكون سالبًا'};
+ if(opt&&opt.max!=null&&n>opt.max)return {ok:false,msg:'المبلغ أكبر من المسموح ('+num(opt.max)+' ج)'};
+ return {ok:true,val:r2(n)};
+}
+/* سجل تجاري / بطاقة ضريبية — أرقام بس بأطوال مصرية */
+function vRegNo(v,len,label){
+ const t=digitsOf(v);
+ if(!t)return {ok:false,msg:'اكتب '+(label||'الرقم')};
+ if(t.length!==len)return {ok:false,msg:(label||'الرقم')+' لازم '+len+' رقم — المكتوب '+t.length};
+ return {ok:true,val:t};
+}
+/* تعليم الحقل بالخطأ + رسالة تحته + تركيز عليه، وتنضيف العلامات قبل أي فحص جديد */
+function valClear(form){
+ try{(form?form.querySelectorAll('.valerr'):[]).forEach(m=>m.remove());
+  (form?form.querySelectorAll('[data-valbad]'):[]).forEach(el=>{el.removeAttribute('data-valbad');el.style.borderColor='';el.style.boxShadow=''})}catch(e){}
+}
+function valBad(form,name,msg){
+ let el=null;try{el=form&&form.querySelector('[name="'+name+'"]')}catch(e){}
+ if(el){try{el.setAttribute('data-valbad','1');el.style.borderColor='#B42318';el.style.boxShadow='0 0 0 2px rgba(180,35,24,.18)';
+  const m=document.createElement('div');m.className='valerr';m.style.cssText='color:#B42318;font:600 12px Cairo,system-ui;margin-top:4px';
+  m.textContent=msg;(el.parentNode||form).appendChild(m);
+  el.focus();try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}catch(e){}}
+ return warn(msg,'تحقق البيانات');
+}
+window.vNidFill=function(el){
+ try{
+  const r=vNid(el.value);const form=el.form||document;
+  const b=form.querySelector('[name=birth]'),sx=form.querySelector('[name=sex]');
+  if(r.ok){if(b&&!b.value)b.value=r.birth;if(sx&&!sx.value)sx.value=r.sex}
+ }catch(e){}
+};
+window.__val={vName:vName,vPhone:vPhone,vNid:vNid,vEmail:vEmail,vDate:vDate,vAmt:vAmt,vRegNo:vRegNo,valBad:valBad,valClear:valClear};
 window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))return noPerm('patientEdit');
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
- const name=String(f.name||'').trim();if(!name)return warn('أدخل اسم المريض','الاسم');
+ const _vf=ev.target;valClear(_vf);
+ /* 0.36.362: الاسم ٣ مقاطع على الأقل، حروف بس */
+ const _vn=vName(f.name);if(!_vn.ok)return valBad(_vf,'name',_vn.msg);
+ const name=_vn.val;
  /* 0.36.199: النوع والمحافظة والمركز إجباريين — لا يوجد قيمة افتراضية تتسجل بالغلط */
  if(!id&&!String(f.sex||'').trim())return warn('اختر النوع (ذكر / أنثى)','النوع مطلوب');
  if(!id&&!String(f.gov||'').trim())return warn('اختر المحافظة','المحافظة مطلوبة');
  if(!id&&!String(f.markaz||'').trim())return warn('اختر المركز / المدينة','المركز مطلوب');
  /* 0.36.128: تليفون المريض 11 رقم يبدأ بـ 01، وتاريخ الميلاد مش في المستقبل.
     0.36.129: القاعدة على الجديد أو الذي تغيّر فقط — السجلات القديمة الناقصة تتعدل عادي. */
- const _ph0=String(f.phone||'').replace(/\D/g,'');
  const _oldP=id?(pat(s,id)||{}):{};
  const _oldPh=String(_oldP.phone||'').replace(/\D/g,'');
- if(_ph0&&_ph0!==_oldPh&&!/^01[0-9]{9}$/.test(_ph0))return warn('التليفون لازم 11 رقم ويبدأ بـ 01 — الذي مكتوب: '+esc(String(f.phone||'')),'التليفون');
+ /* 0.36.362: موبايل مصري ١١ رقم ببادئة 010/011/012/015 — بيتحقق لو مكتوب أو متغيّر */
+ const _vph=vPhone(f.phone);
+ const _phTxt=String(f.phone||'').trim();
+ if(_phTxt&&!_vph.ok)return valBad(_vf,'phone',_vph.msg);
+ if(!_phTxt&&!id)return valBad(_vf,'phone','رقم الموبايل مطلوب (١١ رقم يبدأ بـ 01)');
+ const _ph0=_vph.ok?_vph.val:_oldPh;
  const _bd0=String(f.birth||'');
  if(_bd0&&_bd0!==String(_oldP.birth||'')&&_bd0>TODAY())return warn('تاريخ الميلاد في المستقبل — اكتب تاريخ صح.','تاريخ الميلاد');
  const _before=id?Object.assign({},pat(s,id)||{}):{};
  let markaz=String(f.markaz||'').trim();
  if(markaz==='__new')markaz=String(f.newmark||'').trim();
  if(markaz){const g=s.govs.find(x=>x.name===f.gov);if(g&&!g.centers.includes(markaz))g.centers.push(markaz)}
- const nidv=String(f.nid||'').replace(/\D/g,'');
+ /* 0.36.362: الرقم القومي — ١٤ رقم + قرن + تاريخ حقيقي + كود محافظة + نوع، وبيملّي الميلاد والنوع لو فاضيين */
+ const _vnid=vNid(f.nid);
+ if(String(f.nid||'').trim()&&!_vnid.ok)return valBad(_vf,'nid',_vnid.msg);
+ const nidv=_vnid.ok?_vnid.val:String(f.nid||'').replace(/\D/g,'');
+ if(_vnid.ok){
+  const _b=_vf.querySelector('[name=birth]'),_sx=_vf.querySelector('[name=sex]');
+  if(_b&&!_b.value)_b.value=_vnid.birth;
+  if(_sx&&!_sx.value)_sx.value=_vnid.sex;
+  /* 0.36.362: القيم المقروءة من الفورم اتقرت قبل التعبئة — بنكمّلها عشان الميلاد والنوع يتسجلوا فعلًا */
+  if(!String(f.birth||'').trim())f.birth=_vnid.birth;
+  if(!String(f.sex||'').trim())f.sex=_vnid.sex;
+ }
  /* 0.36.57: منع التسجيل المكرر — الرقم القومي يمنع، والاسم/التليفون جارٍ سؤال ويعرض الملفات الموجودة */
- if(!id){
+ {
   const _nz=x=>String(x||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
-  if(nidv){const dup=(s.patients||[]).find(x=>!x.deleted&&String(x.nid||'').replace(/\D/g,'')===nidv);
-   if(dup)return warn('الرقم القومي هذا مسجل بالفعل للمريض «'+dup.name+'» — ملف رقم '+dup.no+'. افتح ملفه بدل ما تسجل مريض جديد.','مريض مكرر')}
-  const phv=String(f.phone||'').replace(/\D/g,'');
+  /* 0.36.362: منع التكرار على الرقم القومي والموبايل — للجديد وللتعديل، مع اسم الملف الموجود */
+  if(nidv){const dup=(s.patients||[]).find(x=>!x.deleted&&+x.id!==+id&&String(x.nid||'').replace(/\D/g,'')===nidv);
+   if(dup)return valBad(_vf,'nid','الرقم القومي مسجل بالفعل للمريض «'+dup.name+'» — ملف رقم '+dup.no+'. افتح ملفه بدل ما تسجل ملف جديد.')}
+  if(_ph0){const dup=(s.patients||[]).find(x=>!x.deleted&&+x.id!==+id&&String(x.phone||'').replace(/\D/g,'')===_ph0);
+   if(dup)return valBad(_vf,'phone','رقم الموبايل مسجل بالفعل للمريض «'+dup.name+'» — ملف رقم '+dup.no+'. افتح ملفه بدل ما تسجل ملف جديد.')}
+  if(!id){
+  const phv=_ph0;
   const nz=_nz(name);
   const cands=(s.patients||[]).filter(x=>!x.deleted&&((nz&&_nz(x.name)===nz)||(phv&&String(x.phone||'').replace(/\D/g,'')===phv)));
   if(cands.length){
    const list=cands.slice(0,4).map(x=>esc(x.name)+' — ملف '+esc(x.no||'')+(x.phone?' — <span dir=ltr>'+esc(demoPhone(x))+'</span>':'')).join(' · ');
    if(!(await ask('يوجد مريض مسجل بنفس الاسم أو رقم التليفون:<br><b>'+list+'</b><br><br>إذا كان هو نفس الشخص، افتح ملفه بدلًا من تسجيل ملف جديد. هل تريد تسجيل مريض جديد رغم ذلك؟','مريض مكرر','تسجيل جديد')))return;
    AUD('edit','مريض',0,'تسجيل مريض جديد رغم التشابه مع: '+cands.slice(0,4).map(x=>x.name+' #'+x.no).join(' · '))}
+  }
  }
  let p=id?pat(s,id):null;
  if(!p){p={id:nid(s,'patients'),no:'',created:TODAY(),createdAt:Date.now(),by:(curUser()||{}).u||''};
   p.no=String(+s.cfg.fileno||1);s.cfg.fileno=(+s.cfg.fileno||1)+1;s.patients.push(p)}
- p.name=name;p.phone=String(f.phone||'').trim();p.nid=nidv;p.sex=f.sex||'ذكر';p.birth=f.birth||'';
+ p.name=name;p.phone=(_vph.ok?_vph.val:String(f.phone||'').trim());p.nid=nidv;p.sex=f.sex||'ذكر';p.birth=f.birth||'';
  p.gov=f.gov||'';p.markaz=markaz;p.addr=String(f.addr||'').trim();p.notes=String(f.notes||'').trim();
  p.marital=String(f.marital||'').trim();p.blood=String(f.blood||'').trim();p.nation=String(f.nation||'').trim()||'مصري';p.updated_at=Date.now();
  AUDD(id?'edit':'add','مريض',p.id,_before,p,(id?'تعديل ':'تسجيل ')+name+' — ملف '+p.no+(p.phone?' — '+p.phone:''),
@@ -12423,7 +12575,7 @@ window.apptTicket=id=>{
 window.apptDone=async(id,_cf)=>{const s=store(),a=s.appts.find(x=>x.id===id);if(!a)return;
  /* 0.36.288: «تم الكشف» بيكتب فلوس — تأكيد فعلي في كل ضغطة، ومفيش أي حفظ قبل الموافقة.
     قبل كده: لو الموعد عليه فاتورة بالفعل كان التأكيد بيتخطى، وفي وضع المراجعة كان بيدّعي النجاح والعدادات ما لا تتغير. */
- if(reviewMode())return warn('وضع المراجعة — البيانات مقفولة للقراءة فقط، فلا يُسجَّل «تم الكشف» ولا تُنشأ فاتورة. إغلاق وضع المراجعة من الشريط العلوي لتجربة الحفظ.','وضع المراجعة');
+ /* 0.36.362: المعاينة بقت قابلة للتعديل — الحفظ بيتم على نسخة الذاكرة، فمفيش منع هنا */
  if(!_cf){
   const _pn=(pat(s,a.patient)||{}).name||'';
   const _has=!!(a.invId||a.chgId);
@@ -12542,7 +12694,7 @@ function monthOpts(s,cur){const set=new Set();
  /* 0.36.263: الشهور من كل البيانات (فواتير · دفعات · مصروفات · مواعيد · إقفالات) — كانت من الفواتير فقط */
  ['invoices','pays','expenses','appts','closings','refunds','compPays','prepays','moves','insPays','supPays','advances','leaves'].forEach(k=>{
   (s[k]||[]).forEach(x=>{const m=mkey(x.date);if(m)set.add(m)})});
- /* 0.36.361: الشهور اللي ليها كشوف مرتبات أو قيود محفوظة لازم تبقى في القائمة —
+ /* 0.36.362: الشهور اللي ليها كشوف مرتبات أو قيود محفوظة لازم تبقى في القائمة —
     كان شهر مايو (كشف معتمد بلا فواتير) مش موجود، فسطر الفرق بتاعه مش قابل للاختيار */
  (s.payrolls||[]).forEach(p=>{const m=mkey(p.month)||mkey(String(p.month||'')+'-01');if(m)set.add(m)});
  (s.jrnl||[]).forEach(j=>{const m=mkey(j.date);if(m)set.add(m)});
@@ -12749,7 +12901,7 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
 
 /* 0.36.188t: إيصال ٨٠مم كاختيار جانب A4 — نفس بيانات الفاتورة، عرض ضيق للطابعة الحرارية.
    الافتراضي فضل A4 وكل أزرار الطباعة القديمة مثل ما هي؛ هذا زرار إضافي فقط. */
-/* 0.36.361: نفس مستند الحراري متاح كـHTML كامل — الاختبار بيطبع نسخة المطبعة الحقيقية مش نسخة مشابهة */
+/* 0.36.362: نفس مستند الحراري متاح كـHTML كامل — الاختبار بيطبع نسخة المطبعة الحقيقية مش نسخة مشابهة */
 function r80doc(inner,title){
  const css='@page{size:80mm auto;margin:3mm}'
   +'*{box-sizing:border-box}'
@@ -15963,13 +16115,13 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<input type=file id=logoFile accept="image/png,image/jpeg" onchange="logoPick(event)" style="position:absolute;width:1px;height:1px;opacity:0">'
  +'<button class="add sm grey" type=button onclick="logoClear()">مسح الشعار</button></div>'
  +'<div class=hint style="flex:1 1 200px">PNG أو JPG أقل من ٣٠٠ كيلو — يظهر في الطباعة وفي رأس البرنامج.</div></div></div>'
- /* 0.36.361: العلامة المائية — تشغيل/إيقاف · لوجو · الاسم الظاهر · درجة الشفافية (٨–١٢٪) */
+ /* 0.36.362: العلامة المائية — تشغيل/إيقاف · لوجو · الاسم الظاهر · درجة الشفافية (٨–١٢٪) */
  +(()=>{const w=(c.wm||{});const on=(w.on==null?1:+w.on)!==0;const op=Math.min(12,Math.max(8,(+w.op||10)));
    return '<div class=cfgcard><div class=cfghead><span class=cfgico>💧</span><span class=cfgt>العلامة المائية في الطباعة (A4)</span></div>'
    +'<div class=cfggrid>'
    +'<label class="cfgfield"><span>التشغيل</span><select name=wmOn><option value=1 '+(on?'selected':'')+'>مشتغلة</option><option value=0 '+(!on?'selected':'')+'>موقوفة</option></select></label>'
    +'<label class="cfgfield"><span>الاسم الظاهر</span><input name=wmName value="'+esc(w.name||c.name||'')+'" placeholder="اسم المستشفى"></label>'
-   +'<label class="cfgfield"><span>درجة الشفافية % (٨–١٢)</span><input name=wmOp type=number min=8 max=12 step=0.5 value="'+op+'"></label>'
+   +'<label class="cfgfield"><span>درجة الشفافية % (٨–١٢)</span><input name=wmOp type=number min=8 max=12 step=0.5 value="'+op+'" oninput="wmOpClamp(this)"></label>'
    +'</div>'
    +'<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px">'
    +'<img id=wmPrev src="'+esc(w.logo||c.logo||'img/icon-192.png')+'" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid var(--line)">'
@@ -16123,7 +16275,15 @@ window.cfgSaveNow=function(f){
  if(g('invno')!==undefined)s.cfg.invno=Math.max(1,+g('invno')||1);
  if(g('fileno')!==undefined)s.cfg.fileno=Math.max(1,+g('fileno')||1);
  if(window.__logoDraft!=null){s.cfg.logo=window.__logoDraft||'';window.__logoDraft=null}
- /* 0.36.361: إعدادات العلامة المائية */
+ /* 0.36.362: درجة الشفافية — سلوك واحد معلن: أي قيمة برّه ٨–١٢ بتتقص لأقرب حد، ورسالة بتقول كده */
+ window.wmOpClamp=function(el){
+  try{
+   const raw=+el.value;if(!isFinite(raw))return;
+   const c=Math.min(12,Math.max(8,raw));
+   if(Math.abs(raw-c)>0.001){el.value=String(c);toast('درجة الشفافية بين ٨٪ و١٢٪ — اتصححت إلى '+c+'٪')}
+  }catch(e){}
+ };
+ /* 0.36.362: إعدادات العلامة المائية */
  try{
   const _wmForm=(f&&f.querySelector)?f:document.querySelector('form.cfgform');
   if(_wmForm){
@@ -16134,7 +16294,7 @@ window.cfgSaveNow=function(f){
     s.cfg.wm.on=(+_on===1)?1:0;
     if(_nm!==null)s.cfg.wm.name=String(_nm||'').trim();
     if(_op!==null){
-     /* 0.36.361: الحدين (٨ و١٢) بيتفرضوا في الحفظ نفسه، وأي قيمة برّه المدى بتتصحّح برسالة */
+     /* 0.36.362: الحدين (٨ و١٢) بيتفرضوا في الحفظ نفسه، وأي قيمة برّه المدى بتتصحّح برسالة */
      const _raw=+_op;
      const _c=isFinite(_raw)?Math.min(12,Math.max(8,_raw)):10;
      s.cfg.wm.op=_c;
@@ -16179,7 +16339,7 @@ window.logoPick=ev=>{const f=(ev.target.files||[])[0];if(!f)return;
   const pv=document.getElementById('logoPrev');if(pv)pv.src=window.__logoDraft;
   toast('اللوجو اتجهّز — اضغط «حفظ البيانات»')};r.readAsDataURL(f)};
 window.logoClear=()=>{window.__logoDraft='';const pv=document.getElementById('logoPrev');if(pv)pv.src='img/icon-192.png';toast('سيُزال الشعار بعد الحفظ')};
-/* 0.36.361: لوجو العلامة المائية — مستقل عن شعار المستشفى */
+/* 0.36.362: لوجو العلامة المائية — مستقل عن شعار المستشفى */
 window.wmLogoPick=ev=>{const f=(ev.target.files||[])[0];if(!f)return;
  if(f.size>300*1024)return warn('لوجو العلامة لازم يكون أقل من ٣٠٠ كيلوبايت.','اللوجو كبير');
  const r=new FileReader();r.onload=()=>{window.__wmLogoDraft=String(r.result||'');
@@ -16892,14 +17052,14 @@ function ledgerRaw(s){
    const _spv=(s.supPays||[]).find(x=>+x.id===+e.ref)||{};
    _L.push({acc:(String(_spv.method||'cash')==='bank')?C(ACCC.bank):cash,cr:amt});
    push(e.date,'سداد مورد'+( _adv>0?' (منها دفعة مقدمة '+num(_adv)+' ج)':''),'spay:'+e.id,_L);return}
-  if(e.src==='payroll')return; /* 0.36.361: قيد الصرف بيتولد من الكشف نفسه تحت — مش من سطر المصروف */
+  if(e.src==='payroll')return; /* 0.36.362: قيد الصرف بيتولد من الكشف نفسه تحت — مش من سطر المصروف */
   if(e.src)return; /* po بيتقيد من أمر الشراء نفسه */
   const code=expCode(s,e.cat);
   /* 0.36.156: المصروف البنكي يتخصم من البنك */
   const _exAcc=(String(e.method||e.payWay||'cash')==='bank')?C(ACCC.bank):cash;
   push(e.date,e.t||'مصروف','exp:'+e.id,[{acc:C(code),dr:amt,cc:+e.cc||0},{acc:_exAcc,cr:amt}])});
  /* ٤.ب) صرف المرتبات: القيد من الكشف المعتمد المدفوع (مرجع ppay:<id>) مش من سطر المصروف.
-    0.36.361: لو سطر المصروف اتحذف أو ما اتسجلش، القيد يفضل موجود والخزينة تنقص صح. */
+    0.36.362: لو سطر المصروف اتحذف أو ما اتسجلش، القيد يفضل موجود والخزينة تنقص صح. */
  (s.payrolls||[]).forEach(p=>{
   if(!p||!p.paid)return;
   const ex=expAuto(s,'payroll',p.id);
@@ -20706,9 +20866,9 @@ window.reviewCard=function(){
  const on=reviewMode();
  return '<div class=panel style="border:2px solid '+(on?'#b91c1c':'#1e3a8a')+';margin-bottom:12px">'
   +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
-  +'<b>'+(on?'🔒 وضع المراجعة: البيانات مقفولة':'🔓 وضع المراجعة: غير مفعّل')+'</b>'
-  +(on?'<button class="add sm" onclick="reviewOff()">إغلاق وضع المراجعة واسمح بالتعديل</button>'
-      :'<button class="add sm grey" onclick="reviewOn()">افتح وضع المراجعة (قراءة فقط)</button>')
+  +'<b>'+(on?'👁 المعاينة مفعّلة: تعديل على نسخة مؤقتة':'المعاينة غير مفعّلة')+'</b>'
+  +(on?'<button class="add sm" onclick="reviewOff()">↩ خروج وإلغاء كل التعديلات</button>'
+      :'<button class="add sm grey" onclick="reviewOn()">افتح المعاينة (تعديل مؤقت بدون حفظ)</button>')
   +'<button class="add sm" style="background:#b91c1c" onclick="reviewRestoreSeed()">↩ إرجاع البيانات التجريبية</button></div>'
   +'<p class=hint style="margin:8px 0 6px">لن تتغير الأرقام أثناء وضع المراجعة: يُرفض أي حفظ برسالة واضحة، ويظهر الشريط الأزرق أعلى الصفحة. '
   +'هذه أرقام الأساس الموثقة للنسخة التجريبية (23 ديسمبر 2026)، وأي اختلاف عنها في الشاشات يجب توضيحه.</p>'
@@ -20717,7 +20877,9 @@ window.reviewCard=function(){
   +'</table></div>';
 };
 window.reviewOn=function(){try{localStorage.setItem('nh.review','1')}catch(e){}
- try{reviewBar()}catch(e){}render();toast('وضع المراجعة مفتوح — البيانات مقفولة للقراءة فقط')};
+ /* 0.36.362: نفس سلوك معاينة الدور — تعديل على نسخة في الذاكرة، والخروج بيلغي كل حاجة */
+ window.__pvState=null;window.__pvDirty=false;
+ try{reviewBar()}catch(e){}render();toast('المعاينة مفتوحة — أي تعديل في الذاكرة فقط وبيتمسح لما تخرج')};
 window.setFilter=function(v){
   const q=String(v||'').trim().toLowerCase();
   const grid=document.getElementById('setgrid'),res=document.getElementById('setqres');
@@ -23320,6 +23482,8 @@ window.reviewMode=function(){try{
  return localStorage.getItem('nh.review')==='1';
 }catch(e){return false}};
 window.reviewOff=function(){try{localStorage.removeItem('nh.review')}catch(e){}
+ /* 0.36.362: الخروج بيلغي كل تعديلات المعاينة */
+ window.__pvState=null;window.__pvDirty=false;
  try{const u=new URL(location.href);u.searchParams.delete('review');location.replace(u.toString())}catch(e){location.reload()}};
 window.reviewRestoreSeed=async function(){
  /* 0.36.307: استرجاع الحزمة — تأكيد بيقول هيمسح كام سجل + كتابة كلمة، وغير ضغطة واحدة */
@@ -23338,8 +23502,8 @@ window.reviewBar=function(){try{
  const el=document.createElement('div');
  el.id='nh-review';el.className='noprint';
  el.style.cssText='position:sticky;top:0;z-index:9998;background:#1e3a8a;color:#fff;padding:8px 14px;text-align:center;font-weight:700';
- el.innerHTML='🔒 وضع المراجعة — البيانات للقراءة فقط، وأي حفظ يُرفض. '
-  +'<button class="add sm" style="margin-inline-start:8px" onclick="reviewOff()">إغلاق وضع المراجعة</button> '
+ el.innerHTML='👁 معاينة قابلة للتعديل — التغييرات في الذاكرة فقط وبتتمسح لما تخرج، والبيانات الحقيقية ما تتكتبش. '
+  +'<button class="add sm" style="margin-inline-start:8px" onclick="reviewOff()">↩ خروج وإلغاء كل التعديلات</button> '
   +((typeof isTrialWeb==='function'&&isTrialWeb())?'<button class="add sm grey" style="margin-inline-start:6px" onclick="reviewRestoreSeed()">↩ إرجاع البيانات التجريبية</button>':'');
  document.body.insertBefore(el,document.body.firstChild);
 }catch(e){}};
