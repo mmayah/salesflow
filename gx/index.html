@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1520">
+<title>ريموت GX</title>
+<link rel="stylesheet" href="app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6.2 6.2a8 8 0 1 0 11.6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h3l4-3v12l-4-3H4z" fill="currentColor"/><path d="M15 9l5 6M20 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 7l10-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="13" r="2" fill="currentColor"/><path d="M13 12h5M13 16h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-remote" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><path d="M9.5 12h5M9.5 15h5M9.5 18h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3.4 3 14.6 0 18M12 3c-3 3.4-3 14.6 0 18" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M4 19v-4M9 19v-7M14 19V8M19 19V4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.6M12 18.6v2.6M4.2 4.2l1.9 1.9M17.9 17.9l1.9 1.9M2.8 12h2.6M18.6 12h2.6M4.2 19.8l1.9-1.9M17.9 6.1l1.9-1.9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M5.2 18.8l1.7-1.7M17.1 6.9l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.6-1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5h5v2M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.3 2.7 1.1-5.8L3.5 9.7l5.9-.8z" fill="currentColor"/></symbol>
+  <symbol id="i-recall" viewBox="0 0 24 24"><path d="M4 9h11a4.5 4.5 0 0 1 0 9H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7.5 5.5L4 9l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 13.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.8 4.8a10.2 10.2 0 0 0 0 14.4M19.2 4.8a10.2 10.2 0 0 1 0 14.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-logo"><svg class="ic ic-26"><use href="#i-logo"/></svg></span>
+    <div>
+      <div class="brand-name" data-i18n="app.name">ريموت GX</div>
+      <div class="brand-sub" id="brandSub" data-i18n="app.tagline">تحكم كامل في رسيفر GX</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button class="icon-btn" id="btnTheme" title="Theme" aria-label="Theme"><svg class="ic"><use href="#i-moon"/></svg></button>
+    <button class="icon-btn lang-btn" id="btnLang" title="Language" aria-label="Language">EN</button>
+  </div>
+</header>
+
+<div class="connbar" id="connBar">
+  <span class="dot" id="connDot"></span>
+  <span id="connText" data-i18n="conn.demo">وضع التجربة</span>
+  <span class="spacer"></span>
+  <button class="mini-btn" id="btnQuickConnect" data-i18n="conn.connect">اتصال</button>
+</div>
+
+<main id="main">
+
+  <!-- ================= REMOTE ================= -->
+  <section class="screen" id="screen-remote" data-screen="remote">
+    <div class="status-card">
+      <div class="status-left">
+        <div class="muted small" data-i18n="remote.now">القناة الحالية</div>
+        <div class="chan-now" id="nowName">—</div>
+        <div class="muted small" id="nowMeta">—</div>
+      </div>
+      <div class="sig-mini">
+        <div class="sig-mini-row"><span data-i18n="signal.signal">الإشارة</span><b id="miniSig">—</b></div>
+        <div class="sig-mini-row"><span data-i18n="signal.quality">الجودة</span><b id="miniQual">—</b></div>
+      </div>
+    </div>
+
+    <div class="remote">
+      <div class="remote-top">
+        <button class="rkey rkey-power" data-key="power"><svg class="ic"><use href="#i-power"/></svg><span data-i18n="key.power">تشغيل</span></button>
+        <button class="rkey" data-key="mute"><svg class="ic"><use href="#i-mute"/></svg><span data-i18n="key.mute">كتم</span></button>
+        <button class="rkey" data-key="tvradio"><svg class="ic"><use href="#i-radio"/></svg><span data-i18n="key.tvradio">راديو</span></button>
+        <button class="rkey" data-key="info"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="key.info">معلومة</span></button>
+      </div>
+
+      <div class="remote-mid">
+        <div class="dpad">
+          <button class="dbtn up" data-key="up" aria-label="up">▲</button>
+          <button class="dbtn left" data-key="left" aria-label="left">◀</button>
+          <button class="dbtn ok" data-key="ok">OK</button>
+          <button class="dbtn right" data-key="right" aria-label="right">▶</button>
+          <button class="dbtn down" data-key="down" aria-label="down">▼</button>
+        </div>
+        <div class="side-keys">
+          <button class="rkey wide" data-key="volup"><svg class="ic"><use href="#i-plus"/></svg><span data-i18n="key.volup">صوت</span></button>
+          <button class="rkey wide" data-key="voldown"><svg class="ic"><use href="#i-minus"/></svg><span data-i18n="key.voldown">صوت</span></button>
+          <button class="rkey wide" data-key="chup"><svg class="ic"><use href="#i-up"/></svg><span data-i18n="key.chup">قناة</span></button>
+          <button class="rkey wide" data-key="chdown"><svg class="ic"><use href="#i-down"/></svg><span data-i18n="key.chdown">قناة</span></button>
+        </div>
+      </div>
+
+      <div class="remote-row">
+        <button class="rkey sm" data-key="menu" data-i18n="key.menu">قائمة</button>
+        <button class="rkey sm" data-key="exit" data-i18n="key.exit">خروج</button>
+        <button class="rkey sm" data-key="back" data-i18n="key.back">رجوع</button>
+        <button class="rkey sm" data-key="epg" data-i18n="key.epg">الدليل</button>
+      </div>
+      <div class="remote-row">
+        <button class="rkey sm col-red" data-key="red" data-i18n="key.red">أحمر</button>
+        <button class="rkey sm col-green" data-key="green" data-i18n="key.green">أخضر</button>
+        <button class="rkey sm col-yellow" data-key="yellow" data-i18n="key.yellow">أصفر</button>
+        <button class="rkey sm col-blue" data-key="blue" data-i18n="key.blue">أزرق</button>
+      </div>
+
+      <div class="keypad" id="keypad"></div>
+
+      <div class="remote-row">
+        <button class="rkey sm" data-key="fav" data-i18n="key.fav">المفضلة</button>
+        <button class="rkey sm" data-key="sat" data-i18n="key.sat">الأقمار</button>
+        <button class="rkey sm" data-key="sub" data-i18n="key.sub">ترجمة</button>
+        <button class="rkey sm" data-key="audio" data-i18n="key.audio">الصوت</button>
+      </div>
+      <div class="remote-row">
+        <button class="rkey sm" data-key="prev" data-i18n="key.prev">السابق</button>
+        <button class="rkey sm" data-key="play" data-i18n="key.play">تشغيل</button>
+        <button class="rkey sm" data-key="pause" data-i18n="key.pause">إيقاف مؤقت</button>
+        <button class="rkey sm" data-key="next" data-i18n="key.next">التالي</button>
+      </div>
+    </div>
+    <p class="hint" id="remoteHint" data-i18n="remote.hint"></p>
+  </section>
+
+  <!-- ================= CHANNELS ================= -->
+  <section class="screen" id="screen-channels" data-screen="channels" hidden>
+    <div class="screen-head">
+      <h2 data-i18n="ch.title">قنوات الرسيفر</h2>
+      <button class="mini-btn" id="btnRefreshCh" data-i18n="common.refresh">تحديث</button>
+    </div>
+    <input class="search" id="chSearch" type="search" data-i18n-ph="ch.search" placeholder="ابحث عن قناة...">
+    <div class="chips" id="chFilters">
+      <button class="chip on" data-filter="all" data-i18n="ch.all">الكل</button>
+      <button class="chip" data-filter="tv" data-i18n="ch.tv">تلفزيون</button>
+      <button class="chip" data-filter="radio" data-i18n="ch.radio">راديو</button>
+      <button class="chip" data-filter="fav" data-i18n="ch.favs">المفضلة</button>
+    </div>
+    <div class="list-meta"><span id="chCount">0</span> <span data-i18n="ch.unit">قناة</span></div>
+    <div class="chan-list" id="chList"></div>
+  </section>
+
+  <!-- ================= IPTV ================= -->
+  <section class="screen" id="screen-iptv" data-screen="iptv" hidden>
+    <div class="screen-head">
+      <h2 data-i18n="iptv.title">قنوات IPTV</h2>
+      <button class="mini-btn" id="btnImport" data-i18n="iptv.import">استيراد قائمة</button>
+    </div>
+    <input class="search" id="iptvSearch" type="search" data-i18n-ph="iptv.search" placeholder="ابحث في كل القنوات...">
+    <div class="chips scroll-x" id="iptvGroups"></div>
+    <div class="list-meta"><span id="iptvCount">0</span> <span data-i18n="ch.unit">قناة</span></div>
+    <div class="grid-list" id="iptvList"></div>
+  </section>
+
+  <!-- ================= SIGNAL ================= -->
+  <section class="screen" id="screen-signal" data-screen="signal" hidden>
+    <div class="screen-head">
+      <h2 data-i18n="signal.title">الإشارة</h2>
+      <button class="mini-btn" id="btnSignalRefresh" data-i18n="common.refresh">تحديث</button>
+    </div>
+    <div class="card signal-card">
+      <div class="chan-big" id="sigChan">—</div>
+      <div class="muted" id="sigMeta">—</div>
+      <div class="bars">
+        <div class="bar-block">
+          <div class="bar-label"><span data-i18n="signal.signal">الإشارة</span><b id="sigSignalVal">—</b></div>
+          <div class="bar"><div class="bar-fill sig" id="sigSignalBar"></div></div>
+        </div>
+        <div class="bar-block">
+          <div class="bar-label"><span data-i18n="signal.quality">الجودة</span><b id="sigQualityVal">—</b></div>
+          <div class="bar"><div class="bar-fill qual" id="sigQualityBar"></div></div>
+        </div>
+      </div>
+      <p class="hint" id="sigNote"></p>
+    </div>
+    <div class="card">
+      <div class="kv"><span data-i18n="signal.sat">القمر</span><b id="sigSat">—</b></div>
+      <div class="kv"><span data-i18n="signal.freq">التردد</span><b id="sigFreq">—</b></div>
+      <div class="kv"><span data-i18n="signal.pol">الاستقطاب</span><b id="sigPol">—</b></div>
+      <div class="kv"><span data-i18n="signal.sr">معدل الترميز</span><b id="sigSR">—</b></div>
+      <div class="kv"><span data-i18n="signal.num">رقم القناة</span><b id="sigNum">—</b></div>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section class="screen" id="screen-settings" data-screen="settings" hidden>
+    <div class="screen-head"><h2 data-i18n="set.title">الإعدادات</h2></div>
+
+    <div class="card">
+      <div class="card-title" data-i18n="set.receiver">الرسيفر</div>
+      <label class="field"><span data-i18n="set.ip">عنوان الرسيفر (IP)</span>
+        <input id="inpIp" type="text" inputmode="decimal" placeholder="192.168.1.10"></label>
+      <label class="field"><span data-i18n="set.port">المنفذ</span>
+        <input id="inpPort" type="number" inputmode="numeric" placeholder="20000" value="20000"></label>
+      <div class="btn-row">
+        <button class="btn primary" id="btnConnect" data-i18n="conn.connect">اتصال</button>
+        <button class="btn" id="btnDiscover" data-i18n="set.discover">بحث تلقائي</button>
+        <button class="btn ghost" id="btnDemo" data-i18n="set.demo">وضع التجربة</button>
+      </div>
+      <p class="hint" id="setConnNote"></p>
+    </div>
+
+    <div class="card">
+      <div class="card-title" data-i18n="set.look">الشكل واللغة</div>
+      <div class="kv-row">
+        <button class="btn" id="btnLang2" data-i18n="set.lang">العربية / English</button>
+        <button class="btn" id="btnTheme2" data-i18n="set.theme">فاتح / غامق</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" data-i18n="set.pin">الرقم السري</div>
+      <p class="hint" data-i18n="set.pinHint">الرقم السري بيقفل القنوات والمجموعات والقوائم المستوردة.</p>
+      <div class="btn-row">
+        <button class="btn" id="btnSetPin" data-i18n="set.pinSet">تعيين / تغيير</button>
+        <button class="btn ghost" id="btnClearPin" data-i18n="set.pinClear">إلغاء القفل</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" data-i18n="set.lists">القوائم المستوردة</div>
+      <div id="listsBox" class="lists-box"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" data-i18n="set.about">عن التطبيق</div>
+      <div class="kv"><span data-i18n="set.version">الإصدار</span><b id="appVersion">1.0.0</b></div>
+      <div class="kv"><span data-i18n="set.proto">بروتوكول</span><b>G-MScreen / MScreen</b></div>
+      <p class="hint" data-i18n="set.aboutHint">التطبيق مجاني بالكامل، بدون إعلانات وبدون أي خدمة مدفوعة.</p>
+    </div>
+  </section>
+
+</main>
+
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-btn on" data-go="remote"><span><svg class="ic"><use href="#i-remote"/></svg></span><em data-i18n="nav.remote">ريموت</em></button>
+  <button class="nav-btn" data-go="channels"><span><svg class="ic"><use href="#i-tv"/></svg></span><em data-i18n="nav.channels">القنوات</em></button>
+  <button class="nav-btn" data-go="iptv"><span><svg class="ic"><use href="#i-globe"/></svg></span><em data-i18n="nav.iptv">IPTV</em></button>
+  <button class="nav-btn" data-go="signal"><span><svg class="ic"><use href="#i-signal"/></svg></span><em data-i18n="nav.signal">الإشارة</em></button>
+  <button class="nav-btn" data-go="settings"><span><svg class="ic"><use href="#i-settings"/></svg></span><em data-i18n="nav.settings">الإعدادات</em></button>
+</nav>
+
+<!-- Player overlay -->
+<div class="overlay" id="playerOverlay" hidden>
+  <div class="player-head">
+    <div class="player-title" id="playerTitle">—</div>
+    <button class="icon-btn" id="btnPlayerClose"><svg class="ic"><use href="#i-close"/></svg></button>
+  </div>
+  <video id="playerVideo" playsinline controls></video>
+  <div class="player-status" id="playerStatus"></div>
+</div>
+
+<!-- Generic sheet (import / pin) -->
+<div class="overlay" id="sheetOverlay" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title" id="sheetTitle">—</div>
+      <button class="icon-btn" id="btnSheetClose"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="hls.min.js"></script>
+<script src="i18n.js"></script>
+<script src="proto.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
