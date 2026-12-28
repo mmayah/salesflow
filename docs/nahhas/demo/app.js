@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.370';
+const APP_VER='0.36.371';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -1859,7 +1859,7 @@ function bedRate(s,bedId){const b=bedObj(s,bedId);if(!b)return {price:0,type:'',
  if(!t){const _l=roomTypes(s);t=_l.find(x=>x.def)||_l[0]||null}
  const ov=(b.price!=null&&b.price!=='')?+b.price:null;
  return {price:ov!=null?ov:(t?+t.price||0:0),type:t?t.name:'',typeId:t?+t.id:0,override:ov!=null}}
-/* 0.36.370: الإشغال منفصل عن الفاتورة — سجل إشغال لكل سرير (فتح/قفل: مَن ومتى) */
+/* 0.36.371: الإشغال منفصل عن الفاتورة — سجل إشغال لكل سرير (فتح/قفل: مَن ومتى) */
 const OCC_KINDS={night:'مبيت',day:'نهاري'};
 const OCC_AUTO_H=12;
 function curName(){try{const u=curUser()||{};return u.name||u.u||''}catch(e){return ''}}
@@ -1970,7 +1970,7 @@ async function admApplyDischarge(s,a,iso){
      desc:(g.px.type?'غرفة '+g.px.type:'غرفة')+' — '+nightsTxt(g.take)+' × '+num(g.px.price),
      qty:g.take,price:g.px.price,net:r2(g.take*g.px.price),adm:a.id,bed:g.px.bed,cc:roomCc(s,g.px.rtype),
      by:(curUser()||{}).name||(curUser()||{}).u||''})})}
-  /* 0.36.370: الإقامة النهارية تُحسب مرة واحدة لكل حالة يومية، وافتراضيّها صفر */
+  /* 0.36.371: الإقامة النهارية تُحسب مرة واحدة لكل حالة يومية، وافتراضيّها صفر */
   try{const _df=dayCaseFee(s,a);
    if(_df.price>0&&!_df.billed){chargeCreate(s,{id:nid(s,'charges'),patient:+a.patient,date:TODAY(),kind:'إقامة نهارية',
     desc:'إقامة نهارية — يوم واحد'+(a.roomTypeName?' ('+a.roomTypeName+')':''),qty:1,price:_df.price,net:r2(_df.price),
@@ -2007,7 +2007,7 @@ function stayPeriods(s,a,toISO){
   const n=admKindOf(a)==='day'?0:stayCount(from,to).nights;
   return {bed:x.bed,rtype:x.rtype,type:x.rtypeName||(roomTypeOf(s,x.rtype)||{}).name||'',
    price:+x.price||0,nights:n,amt:r2(n*(+x.price||0)),from:from,to:to}})}
-/* 0.36.370: السرير مشغول من سجل الإشغال — وإلا فمن الإقامات القديمة بلا سجل إشغال */
+/* 0.36.371: السرير مشغول من سجل الإشغال — وإلا فمن الإقامات القديمة بلا سجل إشغال */
 const admAtBed=(s,bed)=>{const o=occOpenAt(s,bed);
  if(o)return (s.admissions||[]).find(a=>+a.id===+o.adm)||null;
  return (s.admissions||[]).find(a=>+a.bed===+bed&&a.status==='active')||null};
@@ -2042,7 +2042,7 @@ function selPat(k){const s=store(),p=pat(s,PK[k].pid);
 /* ===== الأقسام الداخلية ===== */
 let admDept=0;let admBed=0;
 function VInpatient(){const s=store();
- /* 0.36.370: الإشغال النهاري المفتوح أكثر من ١٢ ساعة يُغلق تلقائيًا مع إشعار */
+ /* 0.36.371: الإشغال النهاري المفتوح أكثر من ١٢ ساعة يُغلق تلقائيًا مع إشعار */
  try{if(bedOccAuto(s))save(s)}catch(e){}
  const act=activeAdm(s),beds=s.beds||[],free=beds.filter(b=>!admAtBed(s,b.id));
  let h='<div class=mtop><h3>🛏 الأقسام الداخلية</h3>'
@@ -2110,19 +2110,19 @@ window.admSave=e=>{e.preventDefault();if(!canAct('admit'))return noPerm('admit')
   dateIn:TODAY(),atIn:NOWT(),atInISO:new Date().toISOString(),
   /* السعر بيتثبت لحظة التنويم — تغيير الإعدادات بعد كذلك مايغيّرش الإقامات القديمة */
   roomType:_rt.typeId,roomTypeName:_rt.type,nightRate:(kind==='day'?0:_rt.price),
-  /* 0.36.370: نوع الإشغال مبيت/نهاري، وسعر الإقامة النهارية اختياري وافتراضيه صفر */
+  /* 0.36.371: نوع الإشغال مبيت/نهاري، وسعر الإقامة النهارية اختياري وافتراضيه صفر */
   kind:kind,dayPrice:(kind==='day'?dayRate(s,bed):0),
   periods:[{bed:bed,rtype:_rt.typeId,rtypeName:_rt.type,price:_rt.price,from:new Date().toISOString(),to:null}],
   dateOut:'',atOut:'',atOutISO:'',nights:0,days:0,
   status:'active',by:(curUser()||{}).name||(curUser()||{}).u||''};
  a.no=String(a.id);
  s.admissions.push(a);
- /* 0.36.370: فتح سجل إشغال للسرير — السرير يبقى مشغولًا حتى الإخلاء أو الخروج */
+ /* 0.36.371: فتح سجل إشغال للسرير — السرير يبقى مشغولًا حتى الإخلاء أو الخروج */
  occOpenNew(s,{bed:bed,dept:a.dept,adm:a.id,patient:a.patient,kind:kind});
  save(s);PK.adm.pid=0;admBed=0;go('adm-'+a.id);
  toast(kind==='day'?'سُجّلت إقامة نهارية — بدون مبيت':'سُجّلت الإقامة')};
 
-/* 0.36.370: «إخلاء السرير» — زرار منفصل عن الخروج: يفضي السرير وملف المريض يبقى مفتوحًا */
+/* 0.36.371: «إخلاء السرير» — زرار منفصل عن الخروج: يفضي السرير وملف المريض يبقى مفتوحًا */
 window.admReleaseBed=async id=>{const s=store();
  if(!canAct('admit'))return noPerm('admit');
  const a=(s.admissions||[]).find(x=>+x.id===+id);if(!a)return toast('حالة الإقامة غير موجودة');
@@ -2156,7 +2156,7 @@ function admTicketNo(s,a,kind){
   return a.tk[k];
  }catch(e){return 'T-'+String(a&&a.no||'')}
 }
-/* 0.36.370: معاينة الطباعة جوه الصفحة — تصغير تلقائي (scale-to-fit) بلا أي قص، مع تكبير وتمرير */
+/* 0.36.371: معاينة الطباعة جوه الصفحة — تصغير تلقائي (scale-to-fit) بلا أي قص، مع تكبير وتمرير */
 function nhPreviewCSS(){
  if(document.getElementById('nhpv-style'))return;
  const st=document.createElement('style');st.id='nhpv-style';
@@ -2204,7 +2204,7 @@ window.nhPreviewOpen=function(title,size,docHtml){
    scroll.style.justifyContent=full?'flex-start':'center';
   };
   applyFit();
-  /* 0.36.370: لو محتوى المستند أطول من الورقة (نسختان في A5) المعاينة تطول معه — مفيش قص رأسي */
+  /* 0.36.371: لو محتوى المستند أطول من الورقة (نسختان في A5) المعاينة تطول معه — مفيش قص رأسي */
   const syncH=function(){
    try{
     const d=ifr.contentDocument;if(!d)return;
@@ -7587,7 +7587,7 @@ function admMapHTML(s){
        :(canAct('admit')?'onclick="admStartAt('+d.id+','+b.id+')" style="cursor:pointer"':''))+'>'
       +'<b>'+esc(b.name)+'</b><small>'+(p?esc(p.name):'شاغر')+'</small></div>'}).join('')+'</div></div>'}).join('');
 }
-/* ===== 0.36.370: تقرير إشغال الأسرّة — فترات مبيت/نهاري لكل سرير ونسبة الاستغلال ===== */
+/* ===== 0.36.371: تقرير إشغال الأسرّة — فترات مبيت/نهاري لكل سرير ونسبة الاستغلال ===== */
 function VBedOcc(){const s=store();
  const beds=(s.beds||[]).filter(b=>b.active!==0);
  const WINDOW_D=30, winH=WINDOW_D*24, since=Date.now()-winH*3600000;
@@ -7597,7 +7597,7 @@ function VBedOcc(){const s=store();
  const all=occList(s);
  const rows=beds.map(b=>{
   const occ=all.filter(o=>+o.bed===+b.id).slice();
-  /* 0.36.370: إقامة قديمة بلا سجل إشغال (قبل هذا الإصدار) تُحسب من وقت دخولها */
+  /* 0.36.371: إقامة قديمة بلا سجل إشغال (قبل هذا الإصدار) تُحسب من وقت دخولها */
   if(!occ.length){const a0=(s.admissions||[]).find(a=>+a.bed===+b.id&&a.status==='active');
    if(a0)occ.push({id:'legacy-'+a0.id,bed:b.id,dept:b.dept,adm:a0.id,patient:a0.patient,kind:admKindOf(a0),
     fromISO:a0.atInISO||a0.dateIn,toISO:'',status:'open',openedBy:'سجل الإقامة',closedBy:'',closedAt:'',closedWhy:'',derived:true})}
@@ -11333,7 +11333,9 @@ window._scFullReportInner=async function(_roPrev2){
    const _a5=_t('A5'),_a4=_t('A4');
    if(_a5.err)docBad.push('معاينة الطباعة لم تُفتح داخل الصفحة');
    else{
-    if(Math.abs(_a5.pw-559)>2)docBad.push('عرض ورقة A5 ليس 148مم (طلع '+_a5.pw+'px)');
+    /* 0.36.371: المقاس يُقاس قبل التحويل (data-pw) — عرض الشاشة لا يدخل في التأكيد */
+    if(Math.abs(_a5.pw-559)>2)docBad.push('عرض ورقة A5 قبل التحويل ليس 148مم (طلع '+_a5.pw+'px)');
+    if(Math.abs(_a5.k*_a5.pw-_a5.shownW)>2)docBad.push('النسبة لا تطابق عرض الورقة: '+_a5.k+'×'+_a5.pw+' ≠ '+_a5.shownW);
     if(!_a5.hasPrint)docBad.push('زرار الطباعة ليس داخل المعاينة');
     if(!_a5.hasIframe)docBad.push('محتوى المعاينة ليس في حاوية مستقلة');
     if(Math.abs(_a5.shownW-_a5.fitW)>2)docBad.push('محتوى A5 مقصوص: المعروض '+_a5.shownW+' والحاوية '+_a5.fitW);
@@ -11343,7 +11345,8 @@ window._scFullReportInner=async function(_roPrev2){
     if(_a5.vcut>2)docBad.push('محتوى الورقة أطول من الورقة بـ '+_a5.vcut+'px (قص رأسي)');
    }
    if(!_a4.err){
-    if(Math.abs(_a4.pw-794)>3)docBad.push('عرض ورقة A4 ليس 210مم (طلع '+_a4.pw+'px)');
+    if(Math.abs(_a4.pw-794)>3)docBad.push('عرض ورقة A4 قبل التحويل ليس 210مم (طلع '+_a4.pw+'px)');
+    if(Math.abs(_a4.k*_a4.pw-_a4.shownW)>2)docBad.push('نسبة A4 لا تطابق عرض الورقة: '+_a4.k+'×'+_a4.pw+' ≠ '+_a4.shownW);
     if(Math.abs(_a4.shownW-_a4.fitW)>2)docBad.push('محتوى A4 مقصوص: المعروض '+_a4.shownW+' والحاوية '+_a4.fitW);
     if(_a4.overflow>2)docBad.push('محتوى A4 أوسع من الشاشة بـ '+_a4.overflow+'px (قص)');
    }
@@ -11447,7 +11450,31 @@ window._scFullReportInner=async function(_roPrev2){
   }catch(e){exitBad.push('تعذر فحص الخروج من المعاينة: '+(e.message||''))}
   R.secs.push({n:'٩) الخروج من المعاينة',ok:!exitBad.length,
    lines:['الفحص: افتح المعاينة ← اخرج ← نفس الصفحة من غير إعادة تحميل','أثر المعاينة في الصفحة بعد الخروج (لازم صفر): '+exitBad.length].concat(exitBad.slice(0,4))});}
- /* ١٢) الإشغال والإقامة النهارية (0.36.370) */
+ /* ١٣) شريط النشاط — كل فاتورة معروضة موجودة بنفس رقمها وفي شهرها (0.36.371) */
+ {const tickBad=[];
+  try{
+   const st=JSON.parse(JSON.stringify(store()));
+   const pid=((st.patients||[])[0]||{}).id;
+   const mkInv=(no,date,extra)=>{const v=Object.assign({id:-900-Number(String(no).replace(/\D/g,'')||0),no:no,patient:pid,date:date,items:[],total:100,paid:0,status:'open'},extra||{});st.invoices=(st.invoices||[]).concat([v]);return v};
+   const oldD=(function(){const d=new Date();d.setMonth(d.getMonth()-3);return d.toISOString().slice(0,10)})();
+   const todayS=TODAY();
+   mkInv('TST-NEW',todayS,{created:Date.now()});
+   mkInv('TST-OLD',oldD,{});
+   mkInv('TST-CAN',todayS,{created:Date.now(),canceled:true});
+   const lines=tickLines(st).filter(l=>l.k==='invoice').map(l=>(String(l.t).match(/TST-[A-Z]+/)||[])[0]).filter(Boolean);
+   if(lines.indexOf('TST-NEW')<0)tickBad.push('فاتورة اليوم غير ظاهرة في الشريط');
+   if(lines.indexOf('TST-OLD')>=0)tickBad.push('فاتورة عمرها ثلاثة أشهر ظاهرة في الشريط');
+   if(lines.indexOf('TST-CAN')>=0)tickBad.push('فاتورة ملغية ظاهرة في الشريط');
+   const real=tickLines(store()).filter(l=>l.k==='invoice');
+   const bad=real.filter(l=>{const no=(String(l.t).match(/INV-\d+/)||[])[0];if(!no)return false;
+    const v=(store().invoices||[]).find(x=>x.no===no);return !v||!!v.canceled||!!v.deleted});
+   if(bad.length)tickBad.push('فاتورة في الشريط بلا سجل مطابق: '+bad.length);
+  }catch(e){tickBad.push('تعذر فحص الشريط: '+(e.message||''))}
+  R.secs.push({n:'١٣) شريط النشاط',ok:!tickBad.length,
+   lines:['القاعدة: كل فاتورة في الشريط لها سجل بنفس الرقم وتاريخها هو تاريخها — والملغية والمحذوفة والقديمة لا تظهر',
+          'المخالفات: '+tickBad.length].concat(tickBad.slice(0,4))});
+ }
+ /* ١٢) الإشغال والإقامة النهارية (0.36.371) */
  {const occBad=[];
   try{
    const base=JSON.parse(JSON.stringify(store()));
@@ -11495,7 +11522,8 @@ window._scFullReportInner=async function(_roPrev2){
            'المخالفات: '+occBad.length].concat(occBad.slice(0,6))});
  }
  R.secs.push({n:'٥) الطباعة والترويسات',ok:!prtBad.length&&!docBad.length,
-   lines:['أسطر الطباعة: '+prt.length,'المخالفات: '+prtBad.length,'مستندات مطلوبة: تذكرة دخول (A5) · تذكرة تخدير (A5) · إقرار العمليات (A4) · إقرار الرفض (A4)',
+   lines:['عرض الشاشة عند الفحص: '+innerWidth+'px — المقاسات تُقاس قبل التحويل (A5 559px · A4 794px)',
+          'أسطر الطباعة: '+prt.length,'المخالفات: '+prtBad.length,'مستندات مطلوبة: تذكرة دخول (A5) · تذكرة تخدير (A5) · إقرار العمليات (A4) · إقرار الرفض (A4)',
           'مخالفات المستندات: '+docBad.length].concat(prtBad.slice(0,6),docBad.slice(0,4))});
  /* ٤) الأزرار المدمّرة في وضع المراجعة */
  const DEST=/مسح|حذف|تصفير|ترحيل|استرجاع|إرجاع|استيراد|اعتماد|إقفال|اقفال|إلغاء|نهائي|تفريغ|تسوية|إيقاف|مزامنة/;
@@ -20983,20 +21011,35 @@ const tickIcon=k=>'<i class="tick-ic">'+(ICO[TICK_ICO[k]]||ICO.bell)+'</i>';
 function tickMs(v){if(!v)return 0;if(typeof v==='number')return v;
  const t=String(v);if(/^\d{4}-\d{2}-\d{2}$/.test(t))return 0; /* تاريخ فقط: من غير وقت */
  const d=new Date(t);return isNaN(d)?0:d.getTime()}
+/* 0.36.371: وقت الحدث من created، وإلا من التاريخ+الساعة، وإلا مفيش وقت ⇒ الخبر مش «جديد» ومش يظهر.
+   قبل كده كان at=0 بيفلت من فلتر الـ24 ساعة، ففواتير قديمة كانت تظهر للأبد في التيكر. */
+function tickStamp(v){
+ if(!v)return 0;
+ /* تاريخ العملية هو المرجع — لأن created في بعض البيانات (والديمو) مش متسق مع التاريخ */
+ const d=String(v.date||'').slice(0,10);
+ if(/^\d{4}-\d{2}-\d{2}$/.test(d)){
+  const t=String(v.at||'').trim();
+  const hh=/^\d{1,2}:\d{2}$/.test(t)?t:'00:00';
+  const ms=new Date(d+'T'+hh+':00').getTime();
+  if(!isNaN(ms))return ms}
+ return tickMs(v.created)||0}
 function tickAuto(s,u){
  const c=tickCfg(s);if(!isAdmin())return [];
  const out=[],lim=Date.now()-24*3600*1000;
- const push=(k,t,at)=>{if(at&&at<lim)return;out.push({k:k,t:t,at:at||0})};
+ const push=(k,t,at,noWin)=>{if(!at)return;if(!noWin&&at<lim)return;out.push({k:k,t:t,at:at})};
  /* 0.36.216: الشريط ما يعرضش أسماء مرضى ولا أرقام ملفات ولا مبالغ — أي حد يرى الشاشة */
- if(c.auto.patients)(s.patients||[]).slice(-8).forEach(p=>push('patient','تسجيل مريض جديد',tickMs(p.created)));
- if(c.auto.invoices)(s.invoices||[]).slice(-8).forEach(v=>{
-  push('invoice','فاتورة جديدة'+(v.no?' — '+v.no:''),tickMs(v.created))});
+ if(c.auto.patients)(s.patients||[]).filter(p=>!p.deleted).slice(-8).forEach(p=>push('patient','تسجيل مريض جديد',tickStamp(p)));
+ /* 0.36.371: أحدث ٨ فواتير بالوقت الفعلي (مش آخر ٨ في ترتيب المصفوفة)، والفواتير الملغية/المحذوفة مستبعدة */
+ if(c.auto.invoices)(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted)
+  .map(v=>({v:v,at:tickStamp(v)})).filter(x=>x.at)
+  .sort((a,b)=>b.at-a.at).slice(0,12)
+  .forEach(x=>{const v=x.v;push('invoice','فاتورة جديدة'+(v.no?' — '+v.no:''),x.at,true)});
  if(c.auto.dispense)(s.moves||[]).filter(m=>m.type==='out'&&m.patient).slice(-8).forEach(m=>{
   const it=item(s,m.item)||{};
   const at=m.at?new Date(TODAY()+'T'+String(m.at).slice(0,5)+':00').getTime():tickMs(m.date);
   push('dispense','صرف دواء — '+(it.name||'')+' × '+num(m.qty),at)});
  if(c.auto.crit)(s.orders||[]).filter(o=>o.crit&&!o.critAck).slice(-6).forEach(o=>{
-  push('crit','نتيجة حرجة تحتاج مراجعة — طلب '+(o.no||o.id),o.critAt?Date.now():0)});
+  push('crit','نتيجة حرجة تحتاج مراجعة — طلب '+(o.no||o.id),tickStamp(o)||Date.now())});
  if(c.auto.login)(s.audit||[]).filter(a=>a.action==='login'||a.action==='logout').slice(-6).forEach(a=>{
   push(a.action==='login'?'login':'logout',(a.action==='login'?'دخول ':'خروج ')+(a.name||a.u||''),a.at?new Date(a.at).getTime():0)});
  return out.sort((a,b)=>b.at-a.at).slice(0,12).map(x=>({k:x.k,t:x.t+(x.at?' ('+tickAgo(x.at)+')':''),at:x.at}))}

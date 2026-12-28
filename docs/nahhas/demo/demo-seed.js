@@ -32,9 +32,27 @@
   var hasData = !!(cur && Array.isArray(cur.patients) && cur.patients.length > 0);
   var storedVer = '', wasDemo = false;
   try { storedVer = localStorage.getItem('nh.demo.ver') || ''; wasDemo = localStorage.getItem('nh.demo') === '1'; } catch (e) {}
+  /* 0.36.372: «البيانات قديمة» بقى ليها دليلان: بصمة محتوى البيانات، أو تاريخ تحميل أقدم من ٧ أيام.
+     قبل كده كانت بتقارن رقم النسخة، وكل نشر بيرفع الرقم فالبانر كان ظاهر دايمًا والبيانات ما اتغيرتش. */
+  var GEN = String(window.__NH_DATA_GEN || '');
+  var AGE_DAYS = 7;
+  var genStored = '', atStored = 0;
+  try { genStored = String(localStorage.getItem('nh.demo.gen') || ''); } catch (e) {}
+  try { atStored = +localStorage.getItem('nh.demo.at') || 0; } catch (e) {}
+  var _dataStale = function () {
+    if (!hasData || !wasDemo) return false;
+    if (GEN && genStored && genStored !== GEN) return true;
+    if (atStored > 0 && (Date.now() - atStored) > AGE_DAYS * 86400000) return true;
+    return false;
+  };
   /* 0.36.291: المقارنة على رقم النسخة فقط (بدون -demo). ولو مفيش نسخة محفوظة مش بنقول «قديمة». */
   var _num = function (v) { return String(v || '').replace(/-demo$/i, '').trim(); };
-  var staleDemo = hasData && wasDemo && !!_num(DV) && !!_num(storedVer) && _num(storedVer) !== _num(DV);
+  var staleDemo = _dataStale();
+  /* بصمة/تاريخ مش موجودين (متصفح من نسخة أقدم) — بنسجّل الحاليين بدل ما نخمّن إن البيانات قديمة */
+  if (hasData && wasDemo && (!genStored || !atStored)) {
+    try { localStorage.setItem('nh.demo.gen', GEN || ''); localStorage.setItem('nh.demo.at', String(Date.now())); } catch (e) {}
+    staleDemo = false;
+  }
   /* 0.36.305: حزمة البيانات الجديدة بتحل محل القديمة لوحدها — رقم البيانات يبقى رقم البرنامج
      والبشر مايشوفوش «البيانات قديمة» مع كل نشر. النسخة السابقة بتتحفظ في nh.demo.prev. */
   var autoUpd = staleDemo;
@@ -168,6 +186,7 @@
       localStorage.setItem(SK, JSON.stringify({ u: _lim.u, t: Date.now() }));
       localStorage.setItem('nh.demo', '1');
       localStorage.setItem('nh.demo.ver', DV || '0');
+      try { localStorage.setItem('nh.demo.gen', String(window.__NH_DATA_GEN || '')); localStorage.setItem('nh.demo.at', String(Date.now())); } catch (e) {}
       try { localStorage.removeItem(OFF); } catch (e) {}
       return true;
     } catch (e) { return false; }
@@ -208,7 +227,7 @@
   var _dv = String(window.__NH_DEMO_VER || '');
   var _appVer = (function(){try{var m=String(window.APP_VER||'');return m}catch(e){return ''}})();
   /* 0.36.303: المقارنة من غير لاحقة -demo — كانت «0.36.302» مقابل «0.36.302-demo» فتطلع «قديمة» دائمًا */
-  var _stale = !!_num(_dv) && !!_num(storedVer) && _num(storedVer) !== _num(_dv);
+  var _stale = !!window.__nhDemoStale;
   sp.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%';
   /* 0.36.347: رقم النسخة في الشريط — من APP_VER (window.__NH_APP_VER) مش مكتوب بالإيد */
   var _vbar = String(window.__NH_APP_VER || (function(){try{return localStorage.getItem('nh.ver')||''}catch(e){return ''}})() || _appVer || '');

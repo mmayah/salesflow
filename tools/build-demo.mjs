@@ -87,6 +87,25 @@ const main = () => {
       fs.writeFileSync(df, ds);
     }
   }
+  /* 0.36.372: بصمة محتوى البيانات — بانر «البيانات قديمة» يقارنها بدل رقم النسخة،
+     فما يظهرش مع كل نشر والبيانات نفسها ما اتغيرتش. البصمة على المحتوى بعد حجب أرقام النسخ. */
+  if (_ver) {
+    const _gen = (txt) => { let h = 5381; for (let i = 0; i < txt.length; i++) h = ((h * 33) ^ txt.charCodeAt(i)) >>> 0; return h.toString(16).padStart(8, '0'); };
+    for (const df of [path.join(OUT, 'demo-data.js'), path.join(SRC, 'demo-data.js')]) {
+      let ds = fs.readFileSync(df, 'utf8');
+      const base = ds
+        .replace(/window\.__NH_DEMO_VER\s*=\s*"[^"]*";?/g, '')
+        .replace(/window\.__NH_DATA_GEN\s*=\s*"[^"]*";?/g, '')
+        .replace(/0\.\d+\.\d+/g, 'V');
+      const gen = _gen(base);
+      if (/window\.__NH_DATA_GEN\s*=\s*"/.test(ds)) ds = ds.replace(/window\.__NH_DATA_GEN\s*=\s*"[^"]*"/, 'window.__NH_DATA_GEN="' + gen + '"');
+      else ds = ds.replace(/(window\.__NH_DEMO_VER\s*=\s*"[^"]*";)/, '$1\nwindow.__NH_DATA_GEN="' + gen + '";');
+      fs.writeFileSync(df, ds);
+    }
+    const _g = (fs.readFileSync(path.join(OUT, 'demo-data.js'), 'utf8').match(/window\.__NH_DATA_GEN\s*=\s*"([^"]*)"/) || [])[1] || '';
+    if (!_g) { console.error('✖ بصمة بيانات الديمو لم تُكتب'); process.exit(1); }
+    console.log('✔ بصمة بيانات الديمو: ' + _g);
+  }
   /* مفاتيح التخزين بتتغير في كل ملفات JS (app.js و cloud.js) — مش app.js بس */
   let hits = 0;
   for (const f of fs.readdirSync(OUT)) {
