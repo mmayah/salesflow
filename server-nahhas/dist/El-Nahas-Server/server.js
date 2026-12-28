@@ -1649,7 +1649,11 @@ function warnPage() {
     + '</script></div></body></html>';
 }
 function serveStatic(req, res, u) {
-  let p = decodeURIComponent(String(u).split('?')[0]);
+  /* 0.36.391: أي رابط مشفّر غلط (/% أو %zz) كان يرمي URIError ويقتل العملية كلها.
+     دلوقتي بيرد 400 والبرنامج يكمل. */
+  let p;
+  try { p = decodeURIComponent(String(u).split('?')[0]); }
+  catch (e) { try { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('رابط غير صالح'); } catch (_) { } return; }
   if (p === '/' || p === '') p = '/index.html';
   if (dbGuardOn() && (p === '/index.html' || /\.html?$/i.test(p) || !path.extname(p))) {
     const b = Buffer.from(warnPage(), 'utf8');
@@ -1835,6 +1839,19 @@ function serverSelfCheck() {
     lines: ['القاعدة: المشروع قابل للتغيير (Project ID + Web API key) · الفاضي = الافتراضي فما تتكسرش نسخة قديمة · رفض القواعد والمفتاح الغلط لهم رسالة مفهومة · فيه رجوع للمشروع السابق',
             'المخالفات: ' + b6.length].concat(b6) });
   const bad = secs.filter(x => !x.ok).length;
+  /* ٩) الطلبات الغلط ما تقتلش السيرفر (0.36.391) */
+  const b9 = [];
+  try {
+    if (process.listenerCount('uncaughtException') < 1) b9.push('لا يوجد حارس uncaughtException');
+    if (process.listenerCount('unhandledRejection') < 1) b9.push('لا يوجد حارس unhandledRejection');
+    try { new URL('//', 'http://x'); b9.push('new URL("//") لم يرمِ — الاختبار لا يمثل الحالة'); } catch (_) { }
+    let _bad = false;
+    try { decodeURIComponent('/%'); } catch (_) { _bad = true; }
+    if (!_bad) b9.push('decodeURIComponent("/%") لم يرمِ — الاختبار لا يمثل الحالة');
+  } catch (e) { b9.push('تعذر فحص الحراس: ' + e.message); }
+  secs.push({ n: '٩) الطلبات الغلط لا تقتل السيرفر', ok: !b9.length,
+    lines: ['القاعدة: رابط غلط (// أو /% أو %zz) يرد 400 ويُسجَّل، والسيرفر يكمل — أي سكانر على الشبكة لا يوقف المستشفى',
+      'المخالفات: ' + b9.length].concat(b9.slice(0, 5)) });
   return { ok: !bad, bad: bad, ver: APP_VER, at: nowISO(), secs: secs };
 }
 
@@ -3260,6 +3277,11 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         const dl = st('DELETE FROM rec WHERE coll=? AND id=?');
         for (const coll in (b.ops || {})) for (const r of b.ops[coll]) {
           if (!r || r.id == null) continue;
+          /* 0.36.391: لا يصل مريض للسيرفر بلا رقم ملف — لو جه أوفلاين بلا رقم، السيرفر يدّيه رقمًا
+             من عدّاده ويرجّعه للعميل في nos، فمفيش سجل برقم ملف فاضي على السيرفر. */
+          if (String(coll) === 'patients' && !String(r.no == null ? '' : r.no).trim()) {
+            try { r.no = String(fileNoNext(1)[0]); _assigned.push({ coll: 'patients', id: +r.id, no: r.no }); } catch (_) { }
+          }
           /* 0.36.196: إقفال اليوم من جهازين = إقفالة واحدة — الفحص جوه نفس المعاملة */
           if (String(coll) === 'closings' && !r.canceled) {
             const _d = String(r.date || '').slice(0, 10), _sc = String(r.scope || 'day');
@@ -3820,9 +3842,20 @@ function adminResetBoot() {
   }
 }
 
+/* 0.36.391: حراس عامة — أي استثناء غير متوقع يتسجل والسيرفر يكمل بدل ما يموت ويوقف المستشفى */
+process.on('uncaughtException', (e) => { try { log('uncaughtException: ' + (e && e.stack || e)); } catch (_) { } });
+process.on('unhandledRejection', (e) => { try { log('unhandledRejection: ' + (e && e.stack || e)); } catch (_) { } });
 /* ---------- السيرفر ---------- */
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://x');
+  /* 0.36.391: req.url غلط (مثل //) كان يرمي TypeError: Invalid URL ويقتل السيرفر.
+     الطلب الغلط يرد 400 والسيرفر يكمل — أي سكانر على الشبكة ما يوقفش المستشفى. */
+  let url;
+  try { url = new URL(req.url, 'http://x'); }
+  catch (e) {
+    try { log('bad url: ' + String(req.url).slice(0, 120)); } catch (_) { }
+    try { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('رابط غير صالح'); } catch (_) { }
+    return;
+  }
   res.setHeader('X-Content-Type-Options', 'nosniff');
   if (url.pathname.startsWith('/api/')) {
     handleApi(req, res, url).catch(e => {
