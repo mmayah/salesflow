@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.374';
+const APP_VER='0.36.375';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -1859,7 +1859,7 @@ function bedRate(s,bedId){const b=bedObj(s,bedId);if(!b)return {price:0,type:'',
  if(!t){const _l=roomTypes(s);t=_l.find(x=>x.def)||_l[0]||null}
  const ov=(b.price!=null&&b.price!=='')?+b.price:null;
  return {price:ov!=null?ov:(t?+t.price||0:0),type:t?t.name:'',typeId:t?+t.id:0,override:ov!=null}}
-/* 0.36.374: الإشغال منفصل عن الفاتورة — سجل إشغال لكل سرير (فتح/قفل: مَن ومتى) */
+/* 0.36.375: الإشغال منفصل عن الفاتورة — سجل إشغال لكل سرير (فتح/قفل: مَن ومتى) */
 const OCC_KINDS={night:'مبيت',day:'نهاري'};
 const OCC_AUTO_H=12;
 function curName(){try{const u=curUser()||{};return u.name||u.u||''}catch(e){return ''}}
@@ -1970,7 +1970,7 @@ async function admApplyDischarge(s,a,iso){
      desc:(g.px.type?'غرفة '+g.px.type:'غرفة')+' — '+nightsTxt(g.take)+' × '+num(g.px.price),
      qty:g.take,price:g.px.price,net:r2(g.take*g.px.price),adm:a.id,bed:g.px.bed,cc:roomCc(s,g.px.rtype),
      by:(curUser()||{}).name||(curUser()||{}).u||''})})}
-  /* 0.36.374: الإقامة النهارية تُحسب مرة واحدة لكل حالة يومية، وافتراضيّها صفر */
+  /* 0.36.375: الإقامة النهارية تُحسب مرة واحدة لكل حالة يومية، وافتراضيّها صفر */
   try{const _df=dayCaseFee(s,a);
    if(_df.price>0&&!_df.billed){chargeCreate(s,{id:nid(s,'charges'),patient:+a.patient,date:TODAY(),kind:'إقامة نهارية',
     desc:'إقامة نهارية — يوم واحد'+(a.roomTypeName?' ('+a.roomTypeName+')':''),qty:1,price:_df.price,net:r2(_df.price),
@@ -2007,7 +2007,7 @@ function stayPeriods(s,a,toISO){
   const n=admKindOf(a)==='day'?0:stayCount(from,to).nights;
   return {bed:x.bed,rtype:x.rtype,type:x.rtypeName||(roomTypeOf(s,x.rtype)||{}).name||'',
    price:+x.price||0,nights:n,amt:r2(n*(+x.price||0)),from:from,to:to}})}
-/* 0.36.374: السرير مشغول من سجل الإشغال — وإلا فمن الإقامات القديمة بلا سجل إشغال */
+/* 0.36.375: السرير مشغول من سجل الإشغال — وإلا فمن الإقامات القديمة بلا سجل إشغال */
 const admAtBed=(s,bed)=>{const o=occOpenAt(s,bed);
  if(o)return (s.admissions||[]).find(a=>+a.id===+o.adm)||null;
  return (s.admissions||[]).find(a=>+a.bed===+bed&&a.status==='active')||null};
@@ -2042,7 +2042,7 @@ function selPat(k){const s=store(),p=pat(s,PK[k].pid);
 /* ===== الأقسام الداخلية ===== */
 let admDept=0;let admBed=0;
 function VInpatient(){const s=store();
- /* 0.36.374: الإشغال النهاري المفتوح أكثر من ١٢ ساعة يُغلق تلقائيًا مع إشعار */
+ /* 0.36.375: الإشغال النهاري المفتوح أكثر من ١٢ ساعة يُغلق تلقائيًا مع إشعار */
  try{if(bedOccAuto(s))save(s)}catch(e){}
  const act=activeAdm(s),beds=s.beds||[],free=beds.filter(b=>!admAtBed(s,b.id));
  let h='<div class=mtop><h3>🛏 الأقسام الداخلية</h3>'
@@ -2110,19 +2110,19 @@ window.admSave=e=>{e.preventDefault();if(!canAct('admit'))return noPerm('admit')
   dateIn:TODAY(),atIn:NOWT(),atInISO:new Date().toISOString(),
   /* السعر بيتثبت لحظة التنويم — تغيير الإعدادات بعد كذلك مايغيّرش الإقامات القديمة */
   roomType:_rt.typeId,roomTypeName:_rt.type,nightRate:(kind==='day'?0:_rt.price),
-  /* 0.36.374: نوع الإشغال مبيت/نهاري، وسعر الإقامة النهارية اختياري وافتراضيه صفر */
+  /* 0.36.375: نوع الإشغال مبيت/نهاري، وسعر الإقامة النهارية اختياري وافتراضيه صفر */
   kind:kind,dayPrice:(kind==='day'?dayRate(s,bed):0),
   periods:[{bed:bed,rtype:_rt.typeId,rtypeName:_rt.type,price:_rt.price,from:new Date().toISOString(),to:null}],
   dateOut:'',atOut:'',atOutISO:'',nights:0,days:0,
   status:'active',by:(curUser()||{}).name||(curUser()||{}).u||''};
  a.no=String(a.id);
  s.admissions.push(a);
- /* 0.36.374: فتح سجل إشغال للسرير — السرير يبقى مشغولًا حتى الإخلاء أو الخروج */
+ /* 0.36.375: فتح سجل إشغال للسرير — السرير يبقى مشغولًا حتى الإخلاء أو الخروج */
  occOpenNew(s,{bed:bed,dept:a.dept,adm:a.id,patient:a.patient,kind:kind});
  save(s);PK.adm.pid=0;admBed=0;go('adm-'+a.id);
  toast(kind==='day'?'سُجّلت إقامة نهارية — بدون مبيت':'سُجّلت الإقامة')};
 
-/* 0.36.374: «إخلاء السرير» — زرار منفصل عن الخروج: يفضي السرير وملف المريض يبقى مفتوحًا */
+/* 0.36.375: «إخلاء السرير» — زرار منفصل عن الخروج: يفضي السرير وملف المريض يبقى مفتوحًا */
 window.admReleaseBed=async id=>{const s=store();
  if(!canAct('admit'))return noPerm('admit');
  const a=(s.admissions||[]).find(x=>+x.id===+id);if(!a)return toast('حالة الإقامة غير موجودة');
@@ -2156,7 +2156,7 @@ function admTicketNo(s,a,kind){
   return a.tk[k];
  }catch(e){return 'T-'+String(a&&a.no||'')}
 }
-/* 0.36.374: معاينة الطباعة جوه الصفحة — تصغير تلقائي (scale-to-fit) بلا أي قص، مع تكبير وتمرير */
+/* 0.36.375: معاينة الطباعة جوه الصفحة — تصغير تلقائي (scale-to-fit) بلا أي قص، مع تكبير وتمرير */
 function nhPreviewCSS(){
  if(document.getElementById('nhpv-style'))return;
  const st=document.createElement('style');st.id='nhpv-style';
@@ -2204,7 +2204,7 @@ window.nhPreviewOpen=function(title,size,docHtml){
    scroll.style.justifyContent=full?'flex-start':'center';
   };
   applyFit();
-  /* 0.36.374: لو محتوى المستند أطول من الورقة (نسختان في A5) المعاينة تطول معه — مفيش قص رأسي */
+  /* 0.36.375: لو محتوى المستند أطول من الورقة (نسختان في A5) المعاينة تطول معه — مفيش قص رأسي */
   const syncH=function(){
    try{
     const d=ifr.contentDocument;if(!d)return;
@@ -2535,11 +2535,11 @@ function VAdm(id){const s=store(),a=(s.admissions||[]).find(x=>x.id===id);
  +(a.status==='active'&&canAct('admit')?'<button class="add sm" onclick="admTransfer('+a.id+')">↔ نقل مريض</button> <button class="add sm" onclick="admDischarge('+a.id+')">🏠 خروج المريض</button> ':'')
  +(a.status==='discharged'?'<span class=hint>✅ تم الخروج '+fdate(a.dateOut)+'</span> ':'')
  +'<button class="add sm grey" onclick="go(\'inpatient\')">رجوع</button></div>'}
-/* 0.36.374: حفظ النسخة الموقّعة من الإقرار (صورة أو PDF) في ملف المريض — بالأثر والمستخدم */
+/* 0.36.375: حفظ النسخة الموقّعة من الإقرار (صورة أو PDF) في ملف المريض — بالأثر والمستخدم */
 const CONSENT_KIND={surgery:'إقرار العمليات',refusal:'إقرار الرفض/المغادرة'};
 function consentFilesOf(a){return Array.isArray(a&&a.consents)?a.consents:[]}
-/* 0.36.374: تصغير صورة الإقرار الموقّع تلقائيًا — أقصى بعد 1600px وJPEG بجودة 0.8 */
-/* 0.36.374: حد الإدخال يفرق بين النسختين — المتصفح مساحته ٥ ميجا للبرنامج كله، والسيرفر بيخزن على السيرفر */
+/* 0.36.375: تصغير صورة الإقرار الموقّع تلقائيًا — أقصى بعد 1600px وJPEG بجودة 0.8 */
+/* 0.36.375: حد الإدخال يفرق بين النسختين — المتصفح مساحته ٥ ميجا للبرنامج كله، والسيرفر بيخزن على السيرفر */
 const CONSENT_MAX_SERVER=5*1024*1024;
 const CONSENT_MAX_WEB=1.5*1024*1024;
 function consentMaxBytes(){return isDemoHost()?CONSENT_MAX_WEB:CONSENT_MAX_SERVER}
@@ -7698,7 +7698,7 @@ function admMapHTML(s){
        :(canAct('admit')?'onclick="admStartAt('+d.id+','+b.id+')" style="cursor:pointer"':''))+'>'
       +'<b>'+esc(b.name)+'</b><small>'+(p?esc(p.name):'شاغر')+'</small></div>'}).join('')+'</div></div>'}).join('');
 }
-/* ===== 0.36.374: تقرير إشغال الأسرّة — فترات مبيت/نهاري لكل سرير ونسبة الاستغلال ===== */
+/* ===== 0.36.375: تقرير إشغال الأسرّة — فترات مبيت/نهاري لكل سرير ونسبة الاستغلال ===== */
 function VBedOcc(){const s=store();
  const beds=(s.beds||[]).filter(b=>b.active!==0);
  const WINDOW_D=30, winH=WINDOW_D*24, since=Date.now()-winH*3600000;
@@ -7708,7 +7708,7 @@ function VBedOcc(){const s=store();
  const all=occList(s);
  const rows=beds.map(b=>{
   const occ=all.filter(o=>+o.bed===+b.id).slice();
-  /* 0.36.374: إقامة قديمة بلا سجل إشغال (قبل هذا الإصدار) تُحسب من وقت دخولها */
+  /* 0.36.375: إقامة قديمة بلا سجل إشغال (قبل هذا الإصدار) تُحسب من وقت دخولها */
   if(!occ.length){const a0=(s.admissions||[]).find(a=>+a.bed===+b.id&&a.status==='active');
    if(a0)occ.push({id:'legacy-'+a0.id,bed:b.id,dept:b.dept,adm:a0.id,patient:a0.patient,kind:admKindOf(a0),
     fromISO:a0.atInISO||a0.dateIn,toISO:'',status:'open',openedBy:'سجل الإقامة',closedBy:'',closedAt:'',closedWhy:'',derived:true})}
@@ -10409,6 +10409,7 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  brandMode(u.role==='dev');
  if(ACT_TMR&&route!=='activity'){try{clearInterval(ACT_TMR)}catch(e){}ACT_TMR=null}
  audLogView();
+ try{dataChangeBar()}catch(e){}
  /* 0.36.318: بانر كلمة السر الافتراضية — ظاهر لحد ما تتغير */
  try{let pb=document.getElementById('nh-passbar');
   if(!pb){pb=document.createElement('div');pb.id='nh-passbar';document.body.appendChild(pb)}
@@ -10997,7 +10998,7 @@ function scChecks(rk){
    if(!e.offsetParent&&getComputedStyle(e).position!=='fixed')return;
    const r=e.getBoundingClientRect();if(r.width<8||r.height<8)return;
    if(r.top<0||r.left<0||r.top>window.innerHeight||r.left>window.innerWidth)return;
-   /* 0.36.374: عنصر مقصوص داخل حاوية سكرول (قائمة طويلة) مش ظاهر للمستخدم — مش «متغطّي» */
+   /* 0.36.375: عنصر مقصوص داخل حاوية سكرول (قائمة طويلة) مش ظاهر للمستخدم — مش «متغطّي» */
    {let p=e.parentElement,clipped=false;
     while(p&&p!==document.body){try{const cs=getComputedStyle(p);
      if(/(auto|scroll|hidden)/.test(String(cs.overflowY)+String(cs.overflowX))){
@@ -11452,7 +11453,7 @@ window._scFullReportInner=async function(_roPrev2){
    const _a5=_t('A5'),_a4=_t('A4');
    if(_a5.err)docBad.push('معاينة الطباعة لم تُفتح داخل الصفحة');
    else{
-    /* 0.36.374: المقاس يُقاس قبل التحويل (data-pw) — عرض الشاشة لا يدخل في التأكيد */
+    /* 0.36.375: المقاس يُقاس قبل التحويل (data-pw) — عرض الشاشة لا يدخل في التأكيد */
     if(Math.abs(_a5.pw-559)>2)docBad.push('عرض ورقة A5 قبل التحويل ليس 148مم (طلع '+_a5.pw+'px)');
     if(Math.abs(_a5.k*_a5.pw-_a5.shownW)>2)docBad.push('النسبة لا تطابق عرض الورقة: '+_a5.k+'×'+_a5.pw+' ≠ '+_a5.shownW);
     if(!_a5.hasPrint)docBad.push('زرار الطباعة ليس داخل المعاينة');
@@ -11569,7 +11570,7 @@ window._scFullReportInner=async function(_roPrev2){
   }catch(e){exitBad.push('تعذر فحص الخروج من المعاينة: '+(e.message||''))}
   R.secs.push({n:'٩) الخروج من المعاينة',ok:!exitBad.length,
    lines:['الفحص: افتح المعاينة ← اخرج ← نفس الصفحة من غير إعادة تحميل','أثر المعاينة في الصفحة بعد الخروج (لازم صفر): '+exitBad.length].concat(exitBad.slice(0,4))});}
- /* ١٥) حفظ النسخة الموقّعة في ملف المريض (0.36.374) */
+ /* ١٥) حفظ النسخة الموقّعة في ملف المريض (0.36.375) */
  {const cBad=[];
   try{
    if(typeof window.consentUpload!=='function')cBad.push('زر حفظ النسخة الموقّعة غير موجود');
@@ -11593,7 +11594,7 @@ window._scFullReportInner=async function(_roPrev2){
   R.secs.push({n:'١٥) النسخة الموقّعة في ملف المريض',ok:!cBad.length,
    lines:['القاعدة: الإقرار الموقّع يُحفظ كصورة أو PDF في ملف المريض، بمن حفظه ومتى، ويُفتح ويُحذف بسطر أوديت','المخالفات: '+cBad.length].concat(cBad.slice(0,4))});
  }
- /* ١٤) ثبات أرقام التقارير + تسمية أي تغيير (0.36.374) */
+ /* ١٤) ثبات أرقام التقارير + تسمية أي تغيير (0.36.375) */
  {const repBad=[];
   try{
    const _mon=TODAY().slice(0,7);
@@ -11603,16 +11604,29 @@ window._scFullReportInner=async function(_roPrev2){
    if(JSON.stringify(r1)!==JSON.stringify(r2))repBad.push('أرقام التقارير تغيّرت بين تشغيلتين في نفس الجلسة');
    if(JSON.stringify(r1)!==JSON.stringify(r3))repBad.push('أرقام التقارير تغيّرت في التشغيل الثالث');
    if(typeof dataChangeNote!=='function')repBad.push('دالة تسمية تغيير الأرقام غير موجودة');
+   /* 0.36.375: عنوان كارت المعاينة ما يوعدش بتاريخ وقيمه بتتحرك */
+   try{const _rc=String(reviewCard());
+    if(_rc.indexOf('23 ديسمبر')>=0)repBad.push('كارت المعاينة ما زال يقول إن الأرقام موثقة بتاريخ 23 ديسمبر');
+    if(_rc.indexOf('أرقام اليوم')<0)repBad.push('كارت المعاينة لا يوضح أن الأرقام محسوبة من بيانات اليوم');
+   }catch(e){repBad.push('تعذر فحص كارت المعاينة')}
    let _mk=null;try{_mk=localStorage.getItem('nh.demo.redate')}catch(e){}
    if(_mk){try{localStorage.removeItem('nh.demo.redate.seen')}catch(e){}
     readCards();
     const txt=String(document.body.innerText||'');
-    if(txt.indexOf('تغيير مسمّى في الأرقام')<0)repBad.push('إعادة تأريخ البيانات مسجلة والشاشة لا تذكر السبب')}
+    if(txt.indexOf('تغيير مسمّى في الأرقام')<0)repBad.push('إعادة تأريخ البيانات مسجلة والشاشة لا تذكر السبب');
+    /* 0.36.375: الشريط المسمّى لازم يظهر على شاشة غير التقارير كمان */
+    try{go('today')}catch(e){}
+    if(!document.getElementById('nh-datachange'))repBad.push('الشريط المسمّى لا يظهر على الشاشة الرئيسية');
+    try{localStorage.setItem('nh.demo.redate.seen','1')}catch(e){}
+    try{go('today')}catch(e){}
+    if(document.getElementById('nh-datachange'))repBad.push('الشريط المسمّى بقي بعد «تم الاطلاع»');
+    try{localStorage.removeItem('nh.demo.redate.seen')}catch(e){}
+   }
   }catch(e){repBad.push('تعذر فحص ثبات أرقام التقارير: '+(e.message||''))}
   R.secs.push({n:'١٤) ثبات أرقام التقارير',ok:!repBad.length,
    lines:['القاعدة: تشغيلتان متتاليتان في نفس الجلسة ⇒ نفس الأرقام بالقرش — وأي تغيير يجب أن يكون له سبب مسمّى على الشاشة','المخالفات: '+repBad.length].concat(repBad.slice(0,4))});
  }
- /* ١٣) شريط النشاط — كل فاتورة معروضة موجودة بنفس رقمها وفي شهرها (0.36.374) */
+ /* ١٣) شريط النشاط — كل فاتورة معروضة موجودة بنفس رقمها وفي شهرها (0.36.375) */
  {const tickBad=[];
   try{
    const st=JSON.parse(JSON.stringify(store()));
@@ -11636,7 +11650,7 @@ window._scFullReportInner=async function(_roPrev2){
    lines:['القاعدة: كل فاتورة في الشريط لها سجل بنفس الرقم وتاريخها هو تاريخها — والملغية والمحذوفة والقديمة لا تظهر',
           'المخالفات: '+tickBad.length].concat(tickBad.slice(0,4))});
  }
- /* ١٢) الإشغال والإقامة النهارية (0.36.374) */
+ /* ١٢) الإشغال والإقامة النهارية (0.36.375) */
  {const occBad=[];
   try{
    const base=JSON.parse(JSON.stringify(store()));
@@ -15623,7 +15637,21 @@ function printInsReport(month){const s=store();month=month||MONTH();
 /* ===== التقارير والخزنة ===== */
 let repMonth=TODAY().slice(0,7),repFrom='',repTo='',closeCash='';
 const monthOf=d=>String(d).slice(0,7);
-/* 0.36.374: أي إعادة تأريخ للبيانات (ديمو) تتسمّى في شاشة التقارير — ممنوع رقم يتغير في صمت */
+/* 0.36.375: شريط مسمّى لكل شاشة بتعرض أرقام شهور — بنفس «تم الاطلاع» وبنفس شرط الصلاحية */
+function dataChangeBar(){
+ try{
+  const id='nh-datachange',txt=dataChangeNote();
+  const el=document.getElementById(id);
+  if(!txt||!canSeeAgg()){if(el&&el.parentNode)el.parentNode.removeChild(el);return}
+  if(el){const t=el.querySelector('.dc-txt');if(t)t.textContent=txt;return}
+  const b=document.createElement('div');b.id=id;b.className='noprint';
+  b.style.cssText='position:sticky;top:0;z-index:9998;background:#B45309;color:#fff;padding:8px 12px;text-align:center;font:600 12px/1.5 Cairo,system-ui,Tahoma,sans-serif';
+  b.innerHTML='<b>⚠ تغيير مسمّى في الأرقام</b> <span class="dc-txt"></span> '
+   +'<button class="add sm" style="margin-inline-start:8px" onclick="dataChangeSeen()">تم الاطلاع</button>';
+  b.querySelector('.dc-txt').textContent=txt;
+  document.body.insertBefore(b,document.body.firstChild);
+ }catch(e){}}
+/* 0.36.375: أي إعادة تأريخ للبيانات (ديمو) تتسمّى في شاشة التقارير — ممنوع رقم يتغير في صمت */
 function dataChangeNote(){
  try{
   const raw=localStorage.getItem('nh.demo.redate');if(!raw)return '';
@@ -15661,7 +15689,6 @@ function VReports(){
  let h='<div class=mtop><h3>📊 التقارير</h3><div class=fbtns style="margin:0">'
   +'<button class="add sm" style="white-space:nowrap" onclick="go(\'datagaps\')">🔎 بيانات ناقصة</button>'
   +'<select onchange="repSet(this.value)">'+monthOpts(s,m)+'</select></div></div>';
- try{const _dn=dataChangeNote();if(_dn)h+='<div class=panel style="border-color:#B45309;background:rgba(180,83,9,.08)"><b>⚠ تغيير مسمّى في الأرقام</b><p class=hint>'+esc(_dn)+'</p><button class="add sm grey" onclick="dataChangeSeen()">تم الاطلاع</button></div>'}catch(e){}
  h+='<div class=cards><div class=card><small>مبيعات '+mname(m)+'</small><b>'+num(sales)+'</b><small class=hint>'+invM.length+' فاتورة</small></div>'
   +'<div class=card><small>تحصيل '+mname(m)+'</small><b>'+num(collM)+'</b></div>'
   +'<div class=card><small>مصاريف نقدية '+mname(m)+'</small><b class="'+(expM?'over':'')+'">'+num(expM)+'</b>'
@@ -21181,7 +21208,7 @@ const TICK_DEF={on:true,speed:42,msgs:[],auto:{patients:true,invoices:true,dispe
 const tickCfg=s=>{const c=(s.cfg&&s.cfg.ticker)||{};return Object.assign({},TICK_DEF,c,{auto:Object.assign({},TICK_DEF.auto,c.auto||{})})};
 function tickAgo(ts){const d=new Date(ts||0);if(isNaN(d)||!ts)return '';const p=n=>String(n).padStart(2,'0');
  return p(d.getHours())+':'+p(d.getMinutes())}
-/* 0.36.374: لو السجل مالوش وقت (تاريخ فقط) نعرض التاريخ — «(00:00)» مضللة */
+/* 0.36.375: لو السجل مالوش وقت (تاريخ فقط) نعرض التاريخ — «(00:00)» مضللة */
 function tickDay(ts){const d=new Date(ts||0);if(isNaN(d)||!ts)return '';const p=n=>String(n).padStart(2,'0');
  return p(d.getDate())+'/'+p(d.getMonth()+1)}
 const TICK_ICO={patient:'users',invoice:'inv',dispense:'pill',crit:'inc',login:'unlock',logout:'lock',msg:'bell'};
@@ -21189,7 +21216,7 @@ const tickIcon=k=>'<i class="tick-ic">'+(ICO[TICK_ICO[k]]||ICO.bell)+'</i>';
 function tickMs(v){if(!v)return 0;if(typeof v==='number')return v;
  const t=String(v);if(/^\d{4}-\d{2}-\d{2}$/.test(t))return 0; /* تاريخ فقط: من غير وقت */
  const d=new Date(t);return isNaN(d)?0:d.getTime()}
-/* 0.36.374: وقت الحدث من created، وإلا من التاريخ+الساعة، وإلا مفيش وقت ⇒ الخبر مش «جديد» ومش يظهر.
+/* 0.36.375: وقت الحدث من created، وإلا من التاريخ+الساعة، وإلا مفيش وقت ⇒ الخبر مش «جديد» ومش يظهر.
    قبل كده كان at=0 بيفلت من فلتر الـ24 ساعة، ففواتير قديمة كانت تظهر للأبد في التيكر. */
 /* وقت السجل + هل فيه ساعة معروفة فعلًا (وإلا نعرض التاريخ) */
 function tickStampInfo(v){
@@ -21219,7 +21246,7 @@ function tickAuto(s,u){
  const push=(k,t,at,noWin,dt)=>{if(!at)return;if(!noWin&&at<lim)return;out.push({k:k,t:t,at:at,dt:!!dt})};
  /* 0.36.216: الشريط ما يعرضش أسماء مرضى ولا أرقام ملفات ولا مبالغ — أي حد يرى الشاشة */
  if(c.auto.patients)(s.patients||[]).filter(p=>!p.deleted).slice(-8).forEach(p=>push('patient','تسجيل مريض جديد',tickStamp(p)));
- /* 0.36.374: أحدث ٨ فواتير بالوقت الفعلي (مش آخر ٨ في ترتيب المصفوفة)، والفواتير الملغية/المحذوفة مستبعدة */
+ /* 0.36.375: أحدث ٨ فواتير بالوقت الفعلي (مش آخر ٨ في ترتيب المصفوفة)، والفواتير الملغية/المحذوفة مستبعدة */
  if(c.auto.invoices)(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted)
   .map(v=>{const i=tickStampInfo(v);return {v:v,at:i.at,dt:i.dt}}).filter(x=>x.at)
   .sort((a,b)=>b.at-a.at).slice(0,12)
@@ -21863,7 +21890,8 @@ window.reviewCard=function(){
       :'<button class="add sm grey" onclick="reviewOn()">افتح المعاينة (تعديل مؤقت بدون حفظ)</button>')
   +'<button class="add sm" style="background:#b91c1c" onclick="reviewRestoreSeed()">↩ إرجاع البيانات التجريبية</button></div>'
   +'<p class=hint style="margin:8px 0 6px">لن تتغير الأرقام أثناء وضع المراجعة: يُرفض أي حفظ برسالة واضحة، ويظهر الشريط الأزرق أعلى الصفحة. '
-  +'هذه أرقام الأساس الموثقة للنسخة التجريبية (23 ديسمبر 2026)، وأي اختلاف عنها في الشاشات يجب توضيحه.</p>'
+  /* 0.36.375: العنوان ما يعيشش بعد بياناته — القيم دي محسوبة من بيانات اليوم مش أرقام موثقة بتاريخ سابق */
+  +'هذه <b>أرقام اليوم</b> محسوبة من البيانات الحالية، وأي اختلاف عنها في الشاشات يجب توضيحه.</p>'
   +'<table class=ptbl><tr><th>البند</th><th>القيمة</th><th>العدد / المعادلة</th></tr>'
   +reviewBaseline().map(r=>'<tr><td>'+esc(r[0])+'</td><td><b>'+num(r[1])+'</b></td><td class=hint>'+esc(String(r[2]))+'</td></tr>').join('')
   +'</table></div>';
