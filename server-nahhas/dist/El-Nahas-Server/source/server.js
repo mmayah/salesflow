@@ -443,8 +443,16 @@ function bkVerify(name) {
     for (const t of ['rec', 'users', 'meta']) { out.tables[t] = cnt(bdb, t); out.live[t] = cnt(db, t); }
     try { out.version = JSON.parse((bdb.prepare("SELECT v FROM meta WHERE k='version'").get() || {}).v || '0'); } catch (_) { out.version = 0; }
     bdb.close();
-    out.ok = out.tables.rec > 0 && out.tables.users > 0 && out.tables.rec <= out.live.rec + 5;
-    if (!out.ok) out.err = 'النسخة ناقصة أو غير مطابقة';
+    /* 0.36.379: قاعدة فاضية (0 صفوف) = اختبار ناجح، مش فشل — وكان بيدي «النسخة ناقصة أو غير مطابقة»
+       على أي تثبيت جديد، فيفقد الثقة في النسخ الاحتياطية كلها. الرسالة بقت تفرّق بين الحالات. */
+    const _bRec = out.tables.rec, _bUsr = out.tables.users, _lRec = out.live.rec;
+    const _broken = _bRec < 0 || _bUsr < 0 || _lRec < 0;
+    out.empty = (!_broken && _bRec === 0 && _lRec === 0);
+    if (_broken) { out.ok = false; out.err = 'النسخة تالفة أو ليست نسخة من البرنامج (تعذّر قراءة جداولها)'; }
+    else if (out.empty) { out.ok = true; out.err = ''; out.note = 'قاعدة البيانات فاضية — لا يوجد ما يُقارن، والنسخة سليمة'; }
+    else if (_bUsr === 0) { out.ok = false; out.err = 'النسخة لا تحتوي حسابات — ناقصة'; }
+    else if (_bRec > _lRec + 5) { out.ok = false; out.err = 'النسخة أحدث من القاعدة الحالية (صفوف ' + _bRec + ' مقابل ' + _lRec + ') — ليست نسخة من هذه القاعدة'; }
+    else out.ok = true;
     if (_tmpv) { try { fs.rmSync(_tmpv, { force: true }); } catch (_) { } }
   } catch (e) { out.err = e.message; }
   metaSet('lbVerify', out);
@@ -1586,6 +1594,136 @@ function serveStatic(req, res, u) {
 }
 
 /* ---------- أرقام الفواتير: منع التكرار ---------- */
+/* ---------- 0.36.379: حراس الأمان والترقيم (بيستخدمها الـAPI والفحص الذاتي) ---------- */
+/* الاستعادة: المدير أو المطور — وقت العطل المطور مش موجود، والمدير لازم يقدر يرجع بنسخة */
+function canRestore(u) { try { return !!(u && (isAdmin(u) || isDev(u))); } catch (e) { return false; } }
+
+/* مسارات البرنامج والقاعدة للمطور فقط */
+function whoamiFor(a, dbVer) {
+  const dev = !!(a && isDev(a.u));
+  const o = { app: 'nahhas-server', product: 'nahhas', ok: true, ver: APP_VER, port: PORT0, at: nowISO() };
+  if (dev) { o.path = ROOT; o.data = DATA; o.dbVer = dbVer; }
+  return o;
+}
+
+/* حالة السيرفر: مسار قاعدة البيانات وحالتها التفصيلية للمطور فقط */
+function statusFor(u) {
+  const dev = !!(u && isDev(u));
+  const o = {
+    ok: true, ver: APP_VER, version: getVer(), user: u && u.u, role: u && u.role,
+    users: usersCount(),
+    invoices: st("SELECT COUNT(*) n FROM rec WHERE coll='invoices'").get().n,
+    patients: st("SELECT COUNT(*) n FROM rec WHERE coll='patients'").get().n,
+    backupAt: metaGet('backupAt') || null,
+    size: (function () { try { return (fs.statSync(DBF).size / 1048576).toFixed(1) + ' MB'; } catch (e) { return ''; } })()
+  };
+  if (dev) {
+    o.db = DBF;
+    o.dbHealth = DB_HEALTH || metaGet('dbHealth') || null;
+  } else {
+    const h = DB_HEALTH || metaGet('dbHealth') || null;
+    o.dbHealth = h ? { ok: !!h.ok, at: h.at || '' } : null;
+  }
+  return o;
+}
+
+/* رقم الفاتورة التالي — نفس قاعدة العميل: أكبر INV-n موجود + 1، ولا يتكرر مع رقم محجوز */
+function nextInvoiceNo() {
+  let mx = 0;
+  try {
+    for (const r of st("SELECT json FROM rec WHERE coll='invoices'").all()) {
+      let o = {}; try { o = JSON.parse(r.json); } catch (_) { }
+      const t = String(o && o.no == null ? '' : o.no).trim();
+      const m = /INV-(\d+)/i.exec(t) || /^(\d+)$/.exec(t);
+      if (m) mx = Math.max(mx, +m[1]);
+    }
+    const c = +((metaGet('cfg') || {}).invno) || 0;
+    if (c > mx) mx = c;
+  } catch (e) { }
+  for (let n = mx + 1, i = 0; i < 2000; i++, n++) {
+    const no = 'INV-' + n;
+    let hit = null;
+    try { hit = st('SELECT id FROM docnum WHERE coll=? AND no=?').get('invoices', no); } catch (e) { }
+    if (!hit) return no;
+  }
+  return 'INV-' + Date.now();
+}
+
+/* الفحص الذاتي للسيرفر — بنود دائمة تغطي: بصمة التحديث، ترقيم الفواتير، صلاحية الاستعادة، تسريب المسارات */
+function serverSelfCheck() {
+  const secs = [];
+  /* ١) التحديث: بصمة معلنة إجبارية (delta والكامل) */
+  const b1 = [];
+  try {
+    const noDig = updater.deltaOf({ assets: [{ name: 'El-Nahas-Server-9.9.9-delta.zip', size: 10, browser_download_url: 'http://x/y.zip' }] }, '9.9.9');
+    if (noDig) b1.push('delta بلا بصمة مقبول — يجب رفضه');
+    const withDig = updater.deltaOf({ assets: [{ name: 'El-Nahas-Server-9.9.9-delta.zip', size: 10, browser_download_url: 'http://x/y.zip', digest: 'sha256:' + 'a'.repeat(64) }] }, '9.9.9');
+    if (!withDig || !withDig.digest) b1.push('delta ببصمة صحيحة غير مقبول');
+  } catch (e) { b1.push('تعذر فحص بصمة التحديث: ' + e.message); }
+  secs.push({ n: '١) بصمة التحديث إجبارية', ok: !b1.length,
+    lines: ['القاعدة: لا تنزيل ولا تركيب من غير بصمة معلنة — الـdelta والكامل بنفس القاعدة',
+            'المخالفات: ' + b1.length].concat(b1) });
+  /* ٢) ترقيم الفواتير من السيرفر */
+  const b2 = [];
+  try {
+    const seen = new Map();
+    for (const r of st("SELECT id,json FROM rec WHERE coll='invoices'").all()) {
+      let o = {}; try { o = JSON.parse(r.json); } catch (_) { }
+      if (o.deleted) continue;
+      const no = String(o.no == null ? '' : o.no).trim();
+      if (!no) { b2.push('فاتورة رقم ' + r.id + ' بلا رقم'); continue; }
+      if (seen.has(no)) b2.push('رقم مكرر ' + no + ' — السجل ' + seen.get(no) + ' والسجل ' + r.id);
+      else seen.set(no, r.id);
+    }
+    const probe = nextInvoiceNo();
+    if (!/^INV-\d+$/.test(probe)) b2.push('الرقم المقترح ليس بصيغة INV-n: ' + probe);
+    if (seen.has(probe)) b2.push('الرقم المقترح مستخدم بالفعل: ' + probe);
+  } catch (e) { b2.push('تعذر فحص الترقيم: ' + e.message); }
+  secs.push({ n: '٢) رقم الفاتورة من السيرفر', ok: !b2.length,
+    lines: ['القاعدة: لا فاتورة بلا رقم، ولا رقمان متساويان — السيرفر يعيّن الرقم التالي وقت الحفظ',
+            'المخالفات: ' + b2.length].concat(b2.slice(0, 6)) });
+  /* ٣) صلاحية الاستعادة */
+  const b3 = [];
+  if (!canRestore({ role: 'admin' })) b3.push('المدير لا يستطيع الاستعادة');
+  if (!canRestore({ role: 'dev' })) b3.push('المطور لا يستطيع الاستعادة');
+  if (canRestore({ role: 'cashier' })) b3.push('الكاشير يستطيع الاستعادة');
+  if (canRestore(null)) b3.push('الاستعادة متاحة من غير دخول');
+  secs.push({ n: '٣) صلاحية الاستعادة', ok: !b3.length,
+    lines: ['القاعدة: المدير والمطور يستعيدان، والباقي مرفوض', 'المخالفات: ' + b3.length].concat(b3) });
+  /* ٤) عدم تسريب المسارات */
+  const b4 = [];
+  try {
+    const anon = whoamiFor(null, 0);
+    if (anon.path || anon.data) b4.push('/api/whoami يسرّب المسارات من غير دخول');
+    const stA = statusFor({ u: 'm', role: 'admin' });
+    if (stA.db) b4.push('/api/status يسرّب مسار القاعدة للمدير');
+    const dev = whoamiFor({ u: { u: 'mm', role: 'dev' } }, 0);
+    if (!dev.path || !dev.data) b4.push('/api/whoami لا يعطي المسارات للمطور');
+    const stD = statusFor({ u: 'mm', role: 'dev' });
+    if (!stD.db) b4.push('/api/status لا يعطي المسار للمطور');
+  } catch (e) { b4.push('تعذر فحص المسارات: ' + e.message); }
+  secs.push({ n: '٤) لا تسريب للمسارات', ok: !b4.length,
+    lines: ['القاعدة: مسار البرنامج وقاعدة البيانات للمطور فقط، ولا يظهران من غير دخول',
+            'المخالفات: ' + b4.length].concat(b4) });
+  /* ٥) رسالة فشل التحديث تفرّق بين الأسباب (0.36.379) */
+  const b5 = [];
+  try {
+    const ui = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+    [['net', 'لا يوجد اتصال'], ['noRelease', 'لا إصدار بالتاج المتوقع'], ['download', 'فشل التنزيل']].forEach(function (pr) {
+      if (ui.indexOf("_code==='" + pr[0] + "'") < 0) b5.push('الواجهة لا تفرّق حالة ' + pr[0] + ' (' + pr[1] + ')');
+    });
+    const upSrc = fs.readFileSync(path.join(ROOT, 'updater.js'), 'utf8');
+    if (upSrc.indexOf("er.code = 'net'") < 0) b5.push('الـupdater لا يصنّف فشل الاتصال');
+    if (upSrc.indexOf("er.code = 'noRelease'") < 0) b5.push('الـupdater لا يصنّف غياب الإصدار');
+    if (upSrc.indexOf("code: 'notStable'") < 0) b5.push('الـupdater لا يصنّف الإصدار غير المعتمد');
+  } catch (e) { b5.push('تعذر فحص رسائل التحديث: ' + e.message); }
+  secs.push({ n: '٥) رسالة فشل التحديث تفرّق بين الأسباب', ok: !b5.length,
+    lines: ['القاعدة: انقطاع الاتصال · لا إصدار بالتاج المتوقع · إصدار غير معتمد · فشل التنزيل — لكل حالة رسالة مختلفة، وليست رسالة إنترنت عامة',
+            'المخالفات: ' + b5.length].concat(b5) });
+  const bad = secs.filter(x => !x.ok).length;
+  return { ok: !bad, bad: bad, ver: APP_VER, at: nowISO(), secs: secs };
+}
+
 function fixInvoiceNumbers() {
   const rows = st("SELECT id,json FROM rec WHERE coll='invoices'").all();
   if (!rows.length) return [];
@@ -1736,7 +1874,8 @@ async function handleApi(req, res, url) {
   if (p === '/api/ping') return send(res, 200, { ok: true, ver: APP_VER, at: nowISO(), boot: BOOT_ID, up: Math.round(process.uptime()) });
   /* 0.36.210: هوية النسخة — لأن أي نسخة تانية على الجهاز تعرف مسارها وإصدار قاعدة بياناتها */
   if (p === '/api/whoami') { let _dbv = 0; try { _dbv = getVer() } catch (e) {}
-    return send(res, 200, { app: 'nahhas-server', product: 'nahhas', ok: true, ver: APP_VER, path: ROOT, data: DATA, dbVer: _dbv, port: PORT0, at: nowISO() }); }
+    /* 0.36.379: مسارات البرنامج وقاعدة البيانات للمطور فقط — كانت بتطلع لأي حد من غير دخول */
+    return send(res, 200, whoamiFor(auth(req), _dbv)); }
   if (p === '/api/db/info') {
     /* 0.36.123: تفاصيل القاعدة للمدير فقط — غير كذلك بنقول فقط هل فيه مشكلة */
     const _a = auth(req);
@@ -1945,7 +2084,7 @@ async function handleApi(req, res, url) {
   /* 0.36.203: bk/size مسموح للمدير (حجم فولدر النسخ) — الباقي للمطور فقط */
   /* 0.36.217: العمليات الخطيرة هذه بقت متاحة لأي حساب فتح صفحة المطور بالكود — فقط بعد باسورد حساب المطور mm،
      والتحقق نفسه جوه كل مسار (mmPassOk). باقي /api/update/* و/api/bk/* بعد للمطور فقط. */
-  const MM_GATE = ['/api/bk/key/show', '/api/bk/key/regen', '/api/update/rollback'];
+  const MM_GATE = ['/api/bk/key/show', '/api/bk/key/regen', '/api/update/rollback', '/api/bk/restore', '/api/bk/restore-upload'];
   if (/^\/api\/(mail|cloud|update|service|diag|devices|restore|local|bk\/(?!size$)[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u)) && MM_GATE.indexOf(p) < 0) {
     return send(res, 403, { ok: false, error: 'الإعدادات هذه للمطور فقط' });
   }
@@ -2241,7 +2380,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bk/restore' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمطور فقط' });
+    if (!canRestore(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمدير أو المطور فقط' });
     const b = await readBody(req);
     const f = String(b.path || '').trim();
     if (!f) return send(res, 400, { ok: false, error: 'اكتب مسار ملف النسخة' });
@@ -2253,7 +2392,7 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/bk/restore-upload' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمطور فقط' });
+    if (!canRestore(a.u)) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمدير أو المطور فقط' });
     let raw = null;
     try { raw = await readRaw(req, 200 * 1024 * 1024); } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
     let pass = '';
@@ -2365,6 +2504,11 @@ async function handleApi(req, res, url) {
     const bad = tail.filter(l => /!!|failed|خطأ|تعارض|deny|conflict|error/i.test(l)).slice(-40);
     return send(res, 200, { ok: true, file: LOGF, size: txt.length, total: lines.length,
       lines: tail, problems: bad, boots: (() => { try { return st('SELECT at,reason,clean_at FROM boots ORDER BY id DESC LIMIT 10').all(); } catch (e) { return []; } })() });
+  }
+  if (p === '/api/selfcheck') {
+    /* 0.36.379: فحص ذاتي دائم للسيرفر — بصمة التحديث · ترقيم الفواتير · صلاحية الاستعادة · تسريب المسارات */
+    if (!(isAdmin(a.u) || isDev(a.u))) return send(res, 403, { ok: false, error: 'الفحص الذاتي للمدير أو المطور فقط' });
+    return send(res, 200, serverSelfCheck());
   }
   if (p === '/api/diag') {
     const _who = (a && a.u && a.u.u) || 'local';
@@ -2490,7 +2634,7 @@ async function handleApi(req, res, url) {
       return send(res, 200, Object.assign({ ok: true }, info));
     } catch (e) {
       log('update check failed:', e.message);
-      return send(res, 200, { ok: false, error: 'لا أعرف يتحقق من التحديث: ' + e.message });
+      return send(res, 200, { ok: false, code: (e && e.code) || 'unknown', tags: (e && e.tags) || null, error: 'لا أعرف يتحقق من التحديث: ' + e.message });
     }
   }
 
@@ -2961,6 +3105,12 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
               throw err;
             }
           }
+          /* 0.36.379: رقم الفاتورة من السيرفر — أي فاتورة توصل بلا رقم تاخد الرقم التالي جوه نفس المعاملة،
+             بنفس صيغة العميل (INV-n) عشان الويب والـAPK يحسبوا نفس الأرقام. الفاتورة اللي جاية برقمها ما تتلمسش. */
+          if (String(coll) === 'invoices') {
+            const _noIn = (typeof r.no === 'string') ? r.no.trim() : (r.no == null ? '' : String(r.no).trim());
+            if (!_noIn) { r.no = nextInvoiceNo(); _assigned.push({ coll: 'invoices', id: +r.id, no: r.no }); }
+          }
           /* 0.36.323: رقم مستند مكرر — حارس واحد بيغطي كل المستندات اللي ليها رقم (فاتورة/إيصال/سند/مطالبة/عملية…) */
           const _no = (r && typeof r.no === 'string') ? r.no.trim() : '';
           if (_no) {
@@ -3276,13 +3426,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     return send(res, 200, { ok: true, n: devActive().length, limit: DEV_LIMIT, single: adminSingleOn() });
   }
   if (p === '/api/status') {
-    return send(res, 200, {
-      ok: true, ver: APP_VER, version: getVer(), user: a.u.u, role: a.u.role,
-      users: usersCount(), invoices: st("SELECT COUNT(*) n FROM rec WHERE coll='invoices'").get().n,
-      patients: st("SELECT COUNT(*) n FROM rec WHERE coll='patients'").get().n,
-      backupAt: metaGet('backupAt') || null, db: DBF, size: (fs.statSync(DBF).size / 1048576).toFixed(1) + ' MB',
-      dbHealth: DB_HEALTH || metaGet('dbHealth') || null
-    });
+    return send(res, 200, statusFor(a.u));
   }
 
   if (p.indexOf('/api/cloud') === 0) {

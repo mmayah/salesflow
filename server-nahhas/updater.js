@@ -285,7 +285,12 @@ function makeUpdater(ctx) {
     try {
       const a = (rel.assets || []).find(x => /-delta\.zip$/i.test(String(x.name || '')) &&
         String(x.name || '').indexOf(String(ver)) >= 0 && x.browser_download_url);
-      return a ? { url: a.browser_download_url, size: a.size || 0 } : null;
+      if (!a) return null;
+      /* 0.36.379: البصمة المعلنة إجبارية للـdelta زي المسار الكامل — غيابها يعني تجاهل الـdelta بالكامل
+         والنزول بالحزمة الكاملة (واللي هي كذلك بلا بصمة = رفض). مفيش تنزيل من غير تحقق. */
+      const dig = a.digest ? String(a.digest).replace(/^sha256:/i, '') : '';
+      if (!/^[a-f0-9]{64}$/i.test(dig)) return null;
+      return { url: a.browser_download_url, size: a.size || 0, digest: dig };
     } catch (e) { return null; }
   }
 
@@ -316,12 +321,20 @@ function makeUpdater(ctx) {
       digest: pick.digest ? String(pick.digest).replace(/^sha256:/, '') : '',
       notes: String(rel.body || '').slice(0, 1200), at: rel.published_at || '',
       stableAt: rel.published_at || '', source: 'fixed',
-      deltaUrl: (deltaOf(rel, ver) || {}).url || '', deltaSize: (deltaOf(rel, ver) || {}).size || 0
+      deltaUrl: (deltaOf(rel, ver) || {}).url || '', deltaSize: (deltaOf(rel, ver) || {}).size || 0,
+      deltaDigest: (deltaOf(rel, ver) || {}).digest || ''
     };
   }
 
   async function check() {
-    const rel = await getJson(API);
+    /* 0.36.379: كل فشل بيرجّع كود مسمّى عشان الرسالة تفرّق بين الأسباب بدل «اتأكد من الإنترنت» */
+    let rel;
+    try { rel = await getJson(API); }
+    catch (e) {
+      const er = new Error('مفيش اتصال بالإنترنت أو الريبو غير متاح (' + (e.message || '') + ')');
+      er.code = 'net';
+      throw er;
+    }
     const list = Array.isArray(rel) ? rel : [rel];
     /* 0.36.187: الريلز الثابت الأول، ولو مش موجود أو مش متسق نرجع للطريقة القديمة */
     const fixed = list.find(r => r && !r.draft && FIXED_RE.test(String(r.tag_name || '')));
@@ -353,11 +366,16 @@ function makeUpdater(ctx) {
       const asset = process.pkg ? setupA : ((enginePresent() && appA) ? appA : (fullA || assets[0]));
       rels.push({ ver: m[1], rel: r, asset: asset });
     }
-    if (!rels.length) throw new Error('مفيش إصدارات للبرنامج على GitHub (لا ريلز ' + FIXED_TAG + ' ولا ريلز بالتاج ' + PREFIXES.join(' / ') + 'X.Y.Z)');
+    if (!rels.length) {
+      const er = new Error('الريبو متاح، لكن مفيش إصدار بالتاج المتوقع — التاجات المقبولة: ' + PREFIXES.join(' / ') + 'X.Y.Z (ولا ريلز باسم ' + FIXED_TAG + ')');
+      er.code = 'noRelease';
+      er.tags = PREFIXES.slice();
+      throw er;
+    }
     const st = await stableVers(list);
     if (!st.vers.size) {
       const out = {
-        current: APP_VER, latest: '', newer: false, stable: false,
+        current: APP_VER, latest: '', newer: false, stable: false, code: 'notStable',
         reason: st.err || 'مفيش نسخة معتمدة (مستقرة) للتنزيل — المدير لسه معلمش على نسخة جديدة',
         at: st.at || ''
       };
@@ -385,7 +403,8 @@ function makeUpdater(ctx) {
       digest: best.asset.digest ? String(best.asset.digest).replace(/^sha256:/, '') : '',
       notes: String(best.rel.body || '').slice(0, 1200), at: best.rel.published_at || '',
       stableAt: st.at || '',
-      deltaUrl: (deltaOf(best.rel, best.ver) || {}).url || '', deltaSize: (deltaOf(best.rel, best.ver) || {}).size || 0
+      deltaUrl: (deltaOf(best.rel, best.ver) || {}).url || '', deltaSize: (deltaOf(best.rel, best.ver) || {}).size || 0,
+      deltaDigest: (deltaOf(best.rel, best.ver) || {}).digest || ''
     };
     last = out;
     log('update check:', APP_VER, '->', best.ver, out.newer ? 'NEW' : 'same');
@@ -436,10 +455,13 @@ function makeUpdater(ctx) {
       const isExeUpd = info.kind === 'exe';
       let zip = path.join(UPD, (PRODUCT.assetPrefix || 'App-') + info.latest + (isExeUpd ? '-setup.exe' : '.zip'));
       let isDelta = false;
-      if (!isExeUpd && !file && info.deltaUrl) {
+      if (!isExeUpd && !file && info.deltaUrl && !info.deltaDigest) {
+        /* 0.36.379: delta بلا بصمة معلنة — لا يُستخدم أبدًا (fail-closed) */
+        log('delta skipped: no declared digest -> full package');
+      } else if (!isExeUpd && !file && info.deltaUrl) {
         try {
           const dz = path.join(UPD, 'delta-' + info.latest + '.zip');
-          const got = await download(info.deltaUrl, dz, info.deltaSize, '');
+          const got = await download(info.deltaUrl, dz, info.deltaSize, info.deltaDigest);
           const chk = path.join(UPD, 'delta-chk');
           fs.rmSync(chk, { recursive: true, force: true });
           try {
@@ -591,7 +613,7 @@ function makeUpdater(ctx) {
     }
   }
 
-  return { check, apply, rollback, isBusy: () => busy, UPD };
+  return { check, apply, rollback, isBusy: () => busy, UPD, deltaOf };
 }
 
 module.exports = { makeUpdater, vcmp, unzip, readZipVersion };

@@ -7,32 +7,32 @@ set "PORT=8080"
 
 echo ================================================================
 echo  El Nahas Hospital - network / firewall setup
-echo  إعداد الشبكة والفايروول (مش محتاج إنترنت)
+echo  (No internet needed)
 echo ================================================================
 echo.
 
-echo --- 1) عناوين الجهاز على الشبكة / this PC addresses ---
-ipconfig | findstr /i "IPv4 IPv6 Gateway" 
+echo --- 1) This PC addresses on the network ---
+ipconfig | findstr /i "IPv4 IPv6 Gateway"
 echo.
-echo   اللي الأجهزة التانية هتفتحه:  http://<عنوان IPv4 فوق>: %PORT%
+echo   Other devices open:  http://[the IPv4 address above]:%PORT%
 echo.
 
-echo --- 2) فتح البورت %PORT% في الفايروول ---
+echo --- 2) Opening port %PORT% in the firewall ---
 netsh advfirewall firewall show rule name="El-Nahas-Server" >nul 2>&1
 if not errorlevel 1 (
-  echo   القاعدة موجودة بالفعل / rule already exists
+  echo   Rule already exists.
   goto verify
 )
 
-echo   بتعمل القاعدة... / adding rule...
+echo   Adding the rule...
 netsh advfirewall firewall add rule name="El-Nahas-Server" dir=in action=allow protocol=TCP localport=%PORT% profile=any >nul 2>&1
 netsh advfirewall firewall show rule name="El-Nahas-Server" >nul 2>&1
 if not errorlevel 1 (
-  echo   تم / added with netsh
+  echo   Added with netsh.
   goto verify
 )
 
-echo   netsh ما نفعش — بنجرب PowerShell...
+echo   netsh did not work - trying PowerShell...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "try{ New-NetFirewallRule -DisplayName 'El-Nahas-Server' -Direction Inbound -Action Allow -Protocol TCP -LocalPort %PORT% -Profile Any -ErrorAction Stop | Out-Null; 'ok' } catch { 'fail: ' + $_.Exception.Message }"
 
 :verify
@@ -40,25 +40,26 @@ netsh advfirewall firewall show rule name="El-Nahas-Server" >nul 2>&1
 if errorlevel 1 (
   echo.
   echo   ============================================================
-  echo   [!] ما قدرناش نضيف قاعدة الفايروول تلقائيًا.
-  echo   [!] التنصيب مكمّل عادي — بس الأجهزة التانية مش هتشوف السيرفر
-  echo       غير لما تشغّل الأمر ده مرة واحدة كـ Administrator:
+  echo   [!] The firewall rule could not be added automatically.
+  echo   [!] Setup can continue, but other devices will not see the
+  echo       server until you run this once as Administrator:
   echo.
   echo   netsh advfirewall firewall add rule name="El-Nahas-Server" dir=in action=allow protocol=TCP localport=%PORT%
   echo.
-  echo   (Start menu - write cmd - right click - Run as administrator)
+  echo   (Start menu - type cmd - right click - Run as administrator)
   echo   ============================================================
 ) else (
-  echo   ✔ البورت %PORT% مفتوح في الفايروول
+  echo   OK - port %PORT% is open in the firewall.
 )
 
 echo.
-echo --- 3) اختبار سريع ---
-echo   من نفس الجهاز:  http://127.0.0.1:%PORT%
-echo   من جهاز تاني على نفس السويتش:  http://<IPv4 فوق>:%PORT%
-echo   لو الأول شغال والتاني لأ: الفايروول أو الشبكة مختلفة.
+echo --- 3) Quick test ---
+echo   On this PC:            http://127.0.0.1:%PORT%
+echo   From another device:   http://[the IPv4 above]:%PORT%
+echo   If the first works and the second does not: firewall, or a different network.
 echo.
-echo   ملاحظة: كل ده شغال على شبكة محلية بدون إنترنت.
+echo   Note: everything runs on the local network without internet.
+echo   Arabic details: see README-AR.txt
 echo.
 pause
 exit /b 0

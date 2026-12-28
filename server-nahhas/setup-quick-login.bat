@@ -4,22 +4,16 @@ title El-Nahas - Quick login m / m
 cd /d "%~dp0"
 echo.
 echo ================================================================
-echo   دخول سريع للاختبار - El-Nahas Server
 echo ----------------------------------------------------------------
-echo   الملف ده بيعمل مستخدم باسم:  m
-echo   وكلمة سر:                     m     (+ حساب المطور mm / mm)
-echo   ده حساب مدير المستشفى - كل الصلاحيات. وحساب المطور mm/mm بيتظبط كمان.
-echo   لو المستخدم موجود، بيحدّث كلمة السر ويرجّعه مدير شغال.
 echo ================================================================
 echo.
 if exist "%~dp0data\data\nahhas.db" (
-  echo   لقيت قاعدة البيانات في مكان غلط - data\data - بصلّحها لوحدي...
+  echo   Database found in the wrong place (data\data) - fixing it...
 )
 if exist "%~dp0data\*.zip" (
-  echo   تنبيه: فيه ملف مضغوط جوه مجلد data.
-  echo   الحزمة بتتفك في فولدر النسخة نفسه - اللي فيه server.js - مش جوه data.
+  echo   Warning: an archive file is inside the data folder.
+  echo   Extract the package into the folder that contains server.js, not into data.
 )
-rem 0.36.216: الحسابات بتتكتب والسيرفر واقف — وإلا الدخول مش بيشوفها غير بعد إعادة تشغيل
 call "%~dp0_stop-srv.bat"
 if errorlevel 1 (pause & exit /b 1)
 
@@ -33,9 +27,9 @@ if exist "%~dp0El-Nahas-Server.exe" (
 )
 where node >nul 2>nul
 if errorlevel 1 (
-  echo   [X] مفيش node.exe في الفولدر، ومفيش Node على الجهاز.
-  echo       انسخ مجلد البرنامج كامل من ملف الإصدار - فيه node.exe -
-  echo       وبعدها شغّل الملف ده تاني.
+  echo   [X] No node.exe in this folder and Node is not installed.
+  echo       Use the full release folder - it contains node.exe -
+  echo       then run this file again.
   echo.
   pause
   exit /b 1
@@ -45,16 +39,13 @@ node "%~dp0server.js" --quick-login
 set "RC=%errorlevel%"
 echo.
 if not "%RC%"=="0" (
-  echo   [!] ماحصلش - كود %RC%. شوف الرسالة اللي فوق.
+  echo   [!] Failed - exit code %RC%. See the message above.
   echo.
   pause
   exit /b %RC%
 )
-if exist "%~dp0data\nahhas.db" echo   قاعدة البيانات في مكانها الصح: data\nahhas.db
-echo   تمام - ادخل بـ  m / m  (مدير المستشفى)  أو  mm / mm  (حساب المطور)
+if exist "%~dp0data\nahhas.db" echo   Database is in the right place: data\nahhas.db
 echo.
-echo   !!! الحساب ده للاختبار على اللاب بس. قبل تشغيل المستشفى
-echo       غيّر كلمة السر لباسورد قوي - السيرفر فيه بيانات مرضى.
 echo.
 call "%~dp0_start-srv.bat"
 pause

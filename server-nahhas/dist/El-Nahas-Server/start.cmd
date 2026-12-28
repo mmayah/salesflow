@@ -5,18 +5,14 @@ cd /d "%~dp0"
 setlocal EnableExtensions
 
 rem ============================================================
-rem  0.36.143: غلاف التشغيل — مسارات مطلقة، فحص الملفات، لوج،
-rem  وآخر ٢٠ سطر من مخرجات node بدل رسالة «server stopped» المبهمة.
 rem ============================================================
 
 set "APP=%~dp0"
 set "ENTRY=%APP%server.js"
 if not exist "%ENTRY%" if exist "%APP%El-Nahas-Server.exe" goto runexe
 
-rem ---------- فحص ملف السيرفر قبل أي تشغيل ----------
 if not exist "%ENTRY%" goto noentry
 
-rem ---------- المحرك: node.exe في نفس المجلد أو node من النظام ----------
 if exist "%APP%node.exe" goto havenode
 
 if exist "%APP%node.7z" if exist "%APP%\7zr.exe" (
@@ -37,6 +33,22 @@ goto mklog
 :havenode
 set "NODE=%APP%node.exe"
 
+rem ---------- install drive check (warning only: the server can still run) ----------
+set "DRV=%~d0"
+set "DT="
+for /f "usebackq delims=" %%D in (`powershell -NoProfile -Command "try{(Get-Volume -DriveLetter %DRV:~0,1% -ErrorAction Stop).DriveType}catch{'Unknown'}"`) do set "DT=%%D"
+if /i "%DT%"=="Fixed" goto driveok
+echo.
+echo   ============================================================
+echo   [!] WARNING: this folder is on drive %DRV%  (type: %DT%)
+echo   [!] The server should run from a FIXED internal drive (C:).
+echo   [!] On a removable drive the server stops when the drive is
+echo   [!] unplugged and the automatic start will fail.
+echo   ============================================================
+echo.
+timeout /t 6 >nul 2>&1
+:driveok
+
 :mklog
 if not exist "%APP%logs" mkdir "%APP%logs" 2>nul
 set "LOG=%APP%logs\server-%DATE:~-4%%DATE:~3,2%%DATE:~0,2%.log"
@@ -51,7 +63,6 @@ echo.
 "%NODE%" "%ENTRY%" %* > "%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 
-rem آخر ٢٠ سطر من مخرجات السيرفر — عشان السبب يبان في نفس النافذة
 if exist "%LOG%" powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -LiteralPath '%LOG%' -Tail 20"
 
 echo.
@@ -70,10 +81,8 @@ echo.
 echo ================================================================
 echo   [!] server.js is missing from this folder:
 echo       %ENTRY%
-echo   [!] ملف السيرفر مش موجود في المسار ده:
 echo       %ENTRY%
 echo.
-echo   Fix / الحل:
 echo   1) Unzip the server package again into this same folder
 echo      (Extract All ... choose C:\hospital\t\El-Nahas-Server)
 echo   2) Make sure you see these files here: server.js, package.json,
@@ -87,7 +96,6 @@ exit /b 1
 echo.
 echo ================================================================
 echo   [!] The engine (node.exe) is missing and node is not installed.
-echo   [!] المحرك node.exe مش موجود.
 echo   1) Make sure node.7z and 7zr.exe are in this folder, run start.cmd again.
 echo   2) Or install Node.js v22 from nodejs.org and run start.cmd again.
 echo   ================================================================
@@ -100,7 +108,6 @@ echo.
 echo  ================================================================
 echo   El Nahas Hospital - server
 echo   Folder: %APP%
-echo   لو ظهر أي خطأ أحمر تحت، صوّر الشاشة دي كلها.
 echo  ================================================================
 echo.
 "%APP%El-Nahas-Server.exe" %*
@@ -109,7 +116,7 @@ echo.
 echo  El Nahas server stopped.  Exit code: %RC%
 if exist "%APP%data\log.txt" (
   echo.
-  echo  ---- آخر ٢٠ سطر من سجل السيرفر ----
+  echo  ---- last 20 lines of the server log ----
   powershell -NoProfile -Command "Get-Content -Path '%APP%data\log.txt' -Tail 20 -ErrorAction SilentlyContinue"
 )
 echo.
