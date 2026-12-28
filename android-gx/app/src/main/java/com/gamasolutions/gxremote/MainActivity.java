@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void discover() {
-            discover(4000);
+            MainActivity.this.discover(4000);
         }
 
         @JavascriptInterface
