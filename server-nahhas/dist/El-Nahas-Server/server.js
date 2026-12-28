@@ -284,6 +284,68 @@ try {
   const _cur = db.prepare("SELECT v FROM chgseq WHERE id=1").get().v;
   if (+_cur < +_mx) db.exec("UPDATE chgseq SET v=" + (+_mx) + " WHERE id=1");
 } catch (e) { log('delta schema: ' + e.message); }
+/* 0.36.388: أرقام السجلات بقت من السيرفر — عدّاد ذري لكل مجموعة، وخريطة uuid للمطابقة */
+try {
+  db.exec(`CREATE TABLE IF NOT EXISTS idseq(coll TEXT PRIMARY KEY, last INTEGER NOT NULL DEFAULT 0)`);
+  db.exec(`CREATE TABLE IF NOT EXISTS uuid_map(uuid TEXT PRIMARY KEY, coll TEXT NOT NULL, id INTEGER NOT NULL)`);
+  db.exec(`CREATE INDEX IF NOT EXISTS uuid_map_ci ON uuid_map(coll,id)`);
+} catch (e) { log('idseq schema: ' + e.message); }
+function idSeqNext(coll, n) {
+  const c = String(coll), k = Math.max(1, Math.min(500, +n || 1));
+  let row = st('SELECT last FROM idseq WHERE coll=?').get(c);
+  /* 0.36.388: العدّاد ما يسبقش الواقع — لو فيه صفوف بأرقام أكبر من العدّاد (داتا قديمة أو استيراد)
+     بنرفعه لأكبر رقم موجود قبل الحجز، وإلا الأرقام الجديدة تتكرر. */
+  const mx = +st('SELECT COALESCE(MAX(id),0) m FROM rec WHERE coll=?').get(c).m || 0;
+  if (!row) {
+    st('INSERT INTO idseq(coll,last) VALUES(?,?) ON CONFLICT(coll) DO NOTHING').run(c, mx);
+    row = { last: mx };
+  } else if (+row.last < mx) {
+    st('UPDATE idseq SET last=? WHERE coll=?').run(mx, c);
+  }
+  const got = st('UPDATE idseq SET last=last+? WHERE coll=? RETURNING last').get(k, c);
+  const end = +got.last, out = [];
+  for (let i = k; i >= 1; i--) out.push(end - i + 1);
+  return out;
+}
+/* 0.36.388: ترحيل الـuuid — مرة واحدة، جوه معاملة واحدة. لو فشل بنرفض الحفظ برسالة واضحة
+   بدل ما نعدّي بقاعدة نصها بلا uuid. */
+function uuidBackfill() {
+  try {
+    if (metaGet('uuidMig') === '1') return { ok: true, skipped: true };
+    const t0 = Date.now();
+    const rows = st('SELECT coll,id,json FROM rec WHERE instr(json,?) = 0').all('"uuid"');
+    if (!rows.length) { metaSet('uuidMig', '1'); metaSet('uuidMigMs', '0'); return { ok: true, n: 0, ms: 0 }; }
+    db.exec('DROP TRIGGER IF EXISTS rec_au');
+    const upd = st('UPDATE rec SET json=? WHERE coll=? AND id=?');
+    const map = st('INSERT OR IGNORE INTO uuid_map(uuid,coll,id) VALUES(?,?,?)');
+    let n = 0;
+    db.exec('BEGIN');
+    try {
+      for (const r of rows) {
+        let o = null; try { o = JSON.parse(r.json); } catch (e) { continue; }
+        if (!o || o.uuid) continue;
+        o.uuid = crypto.randomUUID();
+        upd.run(JSON.stringify(o), r.coll, +r.id);
+        map.run(o.uuid, r.coll, +r.id);
+        n++;
+      }
+      db.exec('COMMIT');
+    } catch (e) { try { db.exec('ROLLBACK'); } catch (_) { } throw e; }
+    db.exec(`CREATE TRIGGER IF NOT EXISTS rec_au AFTER UPDATE ON rec BEGIN
+      UPDATE chgseq SET v=v+1 WHERE id=1;
+      UPDATE rec SET chg=(SELECT v FROM chgseq WHERE id=1) WHERE rowid=new.rowid;
+    END`);
+    const ms = Date.now() - t0;
+    metaSet('uuidMig', '1'); metaSet('uuidMigAt', nowISO()); metaSet('uuidMigMs', String(ms)); metaSet('uuidMigRows', String(n));
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'system', 'uuidBackfill', n + ' سجل · ' + ms + ' مللي'); } catch (_) { }
+    log('uuid backfill', n, 'rows in', ms, 'ms');
+    return { ok: true, n: n, ms: ms };
+  } catch (e) {
+    try { metaSet('uuidMigFail', String(e.message || e)); } catch (_) { }
+    log('uuid backfill FAILED', e.message);
+    return { ok: false, err: String(e.message || e) };
+  }
+}
 db.exec(`CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,at TEXT,u TEXT,kind TEXT,detail TEXT)`);
 
 const PS = new Map();
@@ -2851,6 +2913,26 @@ function apptGuard(b) {
 }
 function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
 
+  /* 0.36.388: أرقام السجلات من السيرفر — عدّاد ذري لكل مجموعة */
+  if (p === '/api/nextid' && m === 'POST') {
+    if (!a) return send(res, 401, { ok: false, error: 'سجّل الدخول أولًا' });
+    if (metaGet('uuidMigFail')) return send(res, 503, { ok: false, error: 'قاعدة البيانات تحتاج ترحيلًا فاشلًا — راجع سجل السيرفر' });
+    const bb = await readBody(req);
+    const list = Array.isArray(bb && bb.colls) ? bb.colls.slice(0, 20) : [];
+    if (!list.length) return send(res, 400, { ok: false, error: 'colls مطلوبة' });
+    const out = {};
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      for (const it of list) {
+        const coll = String((it && it.coll) || '').replace(/[^A-Za-z_]/g, '').slice(0, 40);
+        if (!coll) continue;
+        const n = Math.max(1, Math.min(200, +(it && it.n) || 1));
+        out[coll] = idSeqNext(coll, n);
+      }
+      db.exec('COMMIT');
+    } catch (e) { try { db.exec('ROLLBACK'); } catch (_) { } log('nextid fail', e.message); return send(res, 500, { ok: false, error: 'تعذر توليد أرقام الآن' }); }
+    return send(res, 200, { ok: true, ids: out, version: getVer() });
+  }
   if (p === '/api/save' && m === 'POST') {
     const _t0 = Date.now();
     const b = await readBody(req);
@@ -2988,6 +3070,23 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     const conflicts = [];
     const incoming = {};
     for (const coll in (b.ops || {})) for (const r of b.ops[coll]) if (r && r.id != null) incoming[coll + ':' + (+r.id)] = JSON.stringify(r);
+    /* 0.36.388: عميل قديم بيبعت سجلات جديدة بلا uuid → 426 برسالة عربية تفتح شاشة التحديث */
+    try {
+      const _noU = [];
+      for (const coll in (b.ops || {})) for (const r of b.ops[coll]) {
+        if (!r || r.id == null || r.uuid) continue;
+        const _isNew = (b.newIds && b.newIds[coll] || []).some(x => +x === +r.id);
+        if (_isNew) _noU.push(coll + ':' + r.id);
+      }
+      if (_noU.length) {
+        return send(res, 426, { ok: false, code: 'needUuid', needUpdate: true,
+          error: 'النسخة التي على هذا الجهاز قديمة — لازم تحدّث البرنامج قبل ما تسجّل بيانات جديدة.',
+          items: _noU.slice(0, 8) });
+      }
+      if (metaGet('uuidMigFail')) {
+        return send(res, 503, { ok: false, error: 'قاعدة البيانات تحتاج ترحيلًا فاشلًا — أوقف السيرفر وراجع السجل' });
+      }
+    } catch (e) { log('uuid guard', e.message); }
     const ins = b.newIds || {};
     /* 0.36.197: الفاتورة الإلكترونية — ممنوع UUID مكرر أو رقمين عالميين لنفس الفاتورة */
     for (const r of (b.ops && b.ops.eiDocs) || []) {
@@ -3832,6 +3931,8 @@ function start(port, tries) {
   const _ar = adminResetBoot();
   if (_ar) { try { process.exit(_ar === 'fail' ? 2 : 0); } catch (e) {} return; }
   if (devBoot()) { try { process.exit(0); } catch (e) {} }
+  /* 0.36.388: ترحيل uuid مرة واحدة قبل ما السيرفر يفتح — لو فشل، الحفظ بيترفض برسالة واضحة */
+  try { const _um = uuidBackfill(); if (!_um.ok) log('!! uuid migration failed: ' + _um.err); } catch (e) { log('!! uuid migration crashed: ' + e.message); }
   const _go = () => server.listen(port, '0.0.0.0');
   /* 0.36.210: حارس النسخة الواحدة — لو فيه نسخة تانية سارية على الجهاز بنقف ونقول مكانها */
   if (process.env.NH_MULTI === '1' || process.argv.indexOf('--multi') > 0) return _go();

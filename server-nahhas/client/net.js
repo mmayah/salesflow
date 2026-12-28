@@ -205,6 +205,36 @@
     if (p.meta.ids !== undefined) MB.ids = JSON.stringify(p.meta.ids);
   }
 
+  function _uuid() {
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { }
+    return 'u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  }
+  /* 0.36.388: أرقام السجلات من السيرفر — بنحجز مدى مقدمًا ونصرفه من المخزون المحلي */
+  var POOL = {};
+  var POOL_WANT = { patients: 20, invoices: 30, pays: 30, appts: 15, admissions: 10, moves: 20, expenses: 15, closings: 5, refunds: 5, items: 10 };
+  function fillPool() {
+    var need = {};
+    Object.keys(POOL_WANT).forEach(function (c) {
+      if ((POOL[c] || []).length < Math.ceil(POOL_WANT[c] / 2)) need[c] = POOL_WANT[c];
+    });
+    var keys = Object.keys(need);
+    if (!keys.length) return Promise.resolve();
+    return req('/api/nextid', { method: 'POST', body: { colls: keys.map(function (c) { return { coll: c, n: need[c] }; }) } })
+      .then(function (r) {
+        if (r && r.ok && r.ids) Object.keys(r.ids).forEach(function (c) { POOL[c] = (POOL[c] || []).concat(r.ids[c]); });
+      }).catch(function () { });
+  }
+  window.nhIdPool = {
+    take: function (coll) { var a = POOL[coll] || []; return a.length ? a.shift() : null; },
+    fill: fillPool,
+    state: function () { var o = {}; Object.keys(POOL).forEach(function (c) { o[c] = POOL[c].length; }); return o; }
+  };
+  /* 0.36.388: حالة المزامنة معلنة للواجهة — عشان «تم» ما تظهرش قبل ما السجل يوصل السيرفر */
+  var NEEDSAVE = false;
+  window.nhSyncState = function () {
+    var p = null; try { p = buildPayload(); } catch (e) { p = null; }
+    return { mode: mode, pending: !!p, needSave: NEEDSAVE, lastOkAt: lastOkAt, online: (mode !== 'off') };
+  };
   function buildPayload() {
     if (BASE_PENDING) { var _bp = BASE_PENDING; BASE_PENDING = null; try { setBase(_bp); } catch (e) { } }
     if (!S) return null;
@@ -226,6 +256,8 @@
         var row0; try { row0 = JSON.parse(j); } catch (e) { row0 = {}; }
         if (normJ(b.get(id)) !== norm(row0)) {
           var row = row0;
+          /* 0.36.388: كل سجل جديد بياخد uuid مرة واحدة — المطابقة على السيرفر بتبقى بالـuuid مش بالرقم */
+          if (!b.has(id) && !row.uuid) { try { row.uuid = _uuid(); } catch (e) { } }
           /* 0.36.83: كل سجل يأخذ rev متزايد — السيرفر بيرفض الحفظ الأقدم */
           var prevJ = b.get(id), prevRev = 0;
           if (prevJ) { try { prevRev = +(JSON.parse(prevJ).rev || 0); } catch (e) {} }
@@ -384,8 +416,9 @@
     var p = frozen;
     try {
       var r = await req('/api/save', { method: 'POST', body: JSON.stringify(p) });
-      frozen = null; sending = false; failN = 0;
+      frozen = null; sending = false; failN = 0; NEEDSAVE = false;
       applyAcked(p);
+      try { fillPool(); } catch (e) { }
       VER = +r.version || VER;
       /* 0.36.130: لو السيرفر خطّى كوليكشنز غير من حق المستخدم، بنقوله — والباقي يُحفظ عادي */
       /* 0.36.130: كوليكشنز غير من حق المستخدم بتتخطى بصمت (بيانات داخلية مثل الحسابات والبنوك)
@@ -426,7 +459,14 @@
       // لو جهاز تاني حفظ في نفس الوقت
       req('/api/version').then(function (v) { if (+v.version > VER) pollNow(); }).catch(function () {});
     } catch (e) {
-      sending = false;
+      sending = false; NEEDSAVE = true;   /* 0.36.388: فشل الحفظ = الشغل لسه مش محفوظ */
+      /* 0.36.388: جلسة باطلة (تبديل قاعدة أو انتهاء صلاحية) = فشل حفظ معلن، مش سكوت */
+      if (e && e.status === 401) {
+        window.nhSessionExpired = true;
+        setBar('bad', 'انتهت الجلسة — سجّل الدخول من جديد. الشغل الموجود في الشاشة محفوظ على هذا الجهاز.');
+        try { if (typeof toast === 'function') toast('انتهت الجلسة — سجّل الدخول من جديد'); } catch (e2) { }
+        return;
+      }
       /* 0.36.171: رفض من حماية التزامن (مخزون/حجز) — رسالة واضحة + سحب الحقيقة من السيرفر */
       if (e.status === 409 && e.body && e.body.guard) {
         frozen = null;
@@ -465,7 +505,8 @@
           }
         }
         if (_b.hard) {
-          frozen = null;
+          /* 0.36.388: ممنوع السكوت — الشغل يفضل معلّم «مش محفوظ» والشريط أحمر لحد ما يوصل السيرفر */
+          frozen = null; NEEDSAVE = true;
           var _txt = _cf.slice(0, 5).map(function (c) {
             return (c.coll || '') + ' #' + c.id + (c.by ? ' — آخر تعديل: ' + c.by + (c.at ? ' · ' + c.at : '') : '');
           }).join('\n');
@@ -479,7 +520,8 @@
               html: '<div dir=rtl>البيانات اتحدّثت من السيرفر.<br><b>حمّل أحدث نسخة وابدأ الحركة تاني</b> — دون إغلاق البرنامج.</div>'
                 + '<details style="margin-top:8px;text-align:right"><summary>التفاصيل</summary>' + _det + '<small dir=rtl style="white-space:pre-wrap">' + _txt + '</small></details>',
               icon: 'info', confirmButtonText: 'حمّل أحدث نسخة وأكمل'
-            }).then(function () { pull(true).then(function () { safeRender(); if (typeof toast === 'function') toast('البيانات محدّثة — ابدأ الحركة تاني'); }); });
+            }).then(function () { pull(true).then(function () { safeRender(); if (typeof toast === 'function') toast('البيانات محدّثة — ابدأ الحركة تاني');
+              setTimeout(function () { try { if (buildPayload()) flush(600); } catch (e) { } }, 700); }); });
           });
           return;
         }
