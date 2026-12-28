@@ -95,7 +95,7 @@ jobs:
         run: |
           git config user.name "GAMA SOLUTIONS"
           git config user.email "gama@users.noreply.github.com"
-          git add docs/gx/dl docs/gx/version.json
+          git add -f docs/gx/dl docs/gx/version.json
           git commit -m "GX Remote APK ${{ steps.ver.outputs.v }}" || echo "nothing to commit"
           git pull --rebase origin main || true
           git push
