@@ -16,6 +16,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Normalize stray file names
+        run: |
+          set -e
+          cd android-gx
+          if [ ! -f app/build.gradle ] && [ -f "app/build (2).gradle" ]; then cp "app/build (2).gradle" app/build.gradle; fi
+          rm -f "app/build (2).gradle"
+          for f in app/src/main/res/values/*" (2)".xml; do
+            if [ -f "$f" ]; then
+              base="${f// (2)/}"
+              if [ ! -f "$base" ]; then cp "$f" "$base"; fi
+              rm -f "$f"
+            fi
+          done
+          ls -l app/build.gradle app/src/main/res/values
+
       - name: Check the Android project
         run: |
           test -f android-gx/app/build.gradle || { echo "::error::android-gx project missing"; exit 1; }
