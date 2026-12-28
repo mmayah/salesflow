@@ -1105,6 +1105,10 @@ function curUser(){const s=session();if(!s)return null;
  const us=usersStore();
  const u=us.users.find(x=>x.u===s.u);if(!u||u.disabled)return null;return u}
 const isAdmin=()=>{const u=curUser();return !!(u&&(u.role==='admin'||u.role==='dev'))};
+/* 0.36.390: الاستعادة من نسخة احتياطية للمطور حصريًا — لا تظهر أبدًا في واجهة المدير */
+const isDevOnly=()=>{const u=curUser();return !!(u&&u.role==='dev')};
+/* 0.36.390: رقم الملف من السيرفر فقط — لو مش متاح يبقى '' («مستني رقم») ولا نولّد رقمًا محليًا */
+function nextFileNo(){try{if(window.nhFileNo){const v=window.nhFileNo();if(v)return String(v)}}catch(e){}return ''}
 /* 0.36.224: مَن يشوف فلوس؟ الأدوار الفنية (أشعة/معمل/صيدلي/تمريض) ما ترىش أرصدة أو مبالغ */
 const canSeeMoney=()=>{try{
  const u=curUser();if(!u)return false;
@@ -2727,9 +2731,9 @@ function VErCase(id){const s=store(),c=(s.er||[]).find(x=>x.id===id);
  return h}
 async function erEnsurePatient(s,c){
  if(c.patient&&pat(s,c.patient))return pat(s,c.patient);
- const p={id:nid(s,'patients'),no:String(+s.cfg.fileno||1),name:c.name,phone:c.phone||'',nid:'',sex:c.sex||'ذكر',
+ const p={id:nid(s,'patients'),no:nextFileNo(),name:c.name,phone:c.phone||'',nid:'',sex:c.sex||'ذكر',
   birth:'',gov:'',markaz:'',addr:'',notes:'من الطوارئ — '+(c.complaint||''),created:TODAY(),docs:[]};
- s.cfg.fileno=(+s.cfg.fileno||1)+1;s.patients.push(p);c.patient=p.id;return p}
+ if(p.no)s.cfg.fileno=(+p.no)+1;s.patients.push(p);c.patient=p.id;return p}
 window.erToClinic=async (id,_cf)=>{const s=store(),c=(s.er||[]).find(x=>x.id===id);if(!c)return;
  if(!_cf){nhConfirm('تحويل حالة الطوارئ '+(c.no||'')+' إلى عيادة؟ سيُضاف إلى قائمة الانتظار.',()=>window.erToClinic(id,1),'تحويل للعيادة');return}
  const p=await erEnsurePatient(s,c);
@@ -5025,7 +5029,7 @@ window.cashOutGuard=cashOutGuard;
 window.bkPreSnapshot=bkPreSnapshot;
 window.bkPreLast=()=>{const v=+localStorage.getItem('nahhas.preRestoreAt')||0;return v||0};
 /* 0.36.169: الرجوع من نسخة الأمان بضغطة واحدة — بتأكيد، وبنسخة أمان من الوضع الحالي قبلها */
-window.bkRestorePre=async()=>{
+window.bkRestorePre=async()=>{ if(!isDevOnly()){toast('الاستعادة من نسخة تتم على يد المطور فقط');return}
  const raw=localStorage.getItem('nahhas.preRestore');
  if(!raw)return warn('لا يوجد نسخة أمان محفوظة على الجهاز.','نسخة الأمان');
  let p=null;try{p=JSON.parse(raw)}catch(e){}
@@ -5113,13 +5117,13 @@ function VBkup(){const at=bkLast();
  +'<p class=hint>كل نسخة تُصدر من البرنامج مشفّرة AES-GCM بمفتاح الجهاز، من غير ما تكتب أي شيء. النسخة تضم كل شيء: المرضى والفواتير والمخزون والمشتريات والموظفين والمرتبات والمستخدمين.</p>'
  +'<p class=hint>حالة الإعداد: <b>'+(up?'مظبوط ✅ — كلمة سر البرنامج وكود الاسترجاع متسجلين':'لم يتم بعد ⚠ — أنشئ الإعداد مرة واحدة الأول')+'</b></p>'
  +'<p class=hint>آخر نسخة: <b>'+when+'</b></p>'
- +((bkPreLast())?('<p class=hint>آخر نسخة أمان قبل استرجاع: <b>'+new Date(bkPreLast()).toLocaleString('ar-EG')+'</b></p>'
+ +((isDevOnly()&&bkPreLast())?('<p class=hint>آخر نسخة أمان قبل استرجاع: <b>'+new Date(bkPreLast()).toLocaleString('ar-EG')+'</b></p>'
    +'<div class=fbtns style="margin-top:6px"><button class="add grey" onclick="bkRestorePre()">↩ استعادة من نسخة الأمان ('+new Date(bkPreLast()).toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit'})+' '+new Date(bkPreLast()).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+')</button></div>'):'')
  +'<div class=fbtns">'+(up?'<button class="add grey" onclick="bkSetup()">إعادة الإعداد</button>':'<button class="add" onclick="bkSetup()">⚙ إعداد النسخة المشفّرة</button>')
  +'<button class="add" onclick="backupNow()">⬇ نزّل نسخة</button>'
- +'<label class="add grey" style="cursor:pointer;display:inline-block">⬆ استعادة من نسخة<input type=file accept=".nhbak,.json,application/json,application/octet-stream" onchange="backupRestore(event)" style="display:none"></label></div>'
+ +(isDevOnly()?'<label class="add grey" style="cursor:pointer;display:inline-block">⬆ استعادة من نسخة<input type=file accept=".nhbak,.json,application/json,application/octet-stream" onchange="backupRestore(event)" style="display:none"></label>':'')+'</div>'
  +'<div class="fbtns" style="margin-top:6px">'+(up?'<button class="add sm grey" onclick="bkShowCode()">اعرض كود الاسترجاع</button><button class="add sm grey" onclick="bkChangePass()">غيّر كلمة السر</button>':'')+'</div>'
- +'<p class=hint>«استعادة من نسخة» تستبدل كل البيانات الحالية — خُذ نسخة أولًا إن لم تكن متأكدًا. ولو ضاع الكود أو الكلمة، فلن تُفتح النسخة المشفّرة، وهذا مقصود.</p>'
+ +(isDevOnly()?'<p class=hint>«استعادة من نسخة» تستبدل كل البيانات الحالية — خُذ نسخة أولًا إن لم تكن متأكدًا. ولو ضاع الكود أو الكلمة، فلن تُفتح النسخة المشفّرة، وهذا مقصود.</p>':'<p class=hint>الاستعادة من نسخة تتم على يد المطور فقط — المدير ياخد نسخة ويشغّلها، ولا يستعيد بنفسه.</p>')
  +'<p class=hint>التشفير يحمي الملف نفسه (الذاكرة USB أو الإيميل) — ولا يحمي الجهاز من صاحبه.</p>'
  +((typeof isAdmin==='function'&&isAdmin())?'<p class=hint><b>للدقة:</b> «قاعدة البيانات» التي تعمل على جهاز السيرفر (ملف على جهاز الخادم) غير مشفّرة — حمايتها أن يكون الجهاز نفسه مقفولًا ولا يجلس عليه أحد. الذي يُشفَّر هو «ملف النسخة الاحتياطية» الذي تُصدره على ذاكرة USB أو إيميل.</p>':'<p class=hint><b>للدقة:</b> قاعدة البيانات الذي تعمل على جهاز الخادم غير مشفّرة — حمايتها إن الجهاز نفسه مقفول. الذي يُشفَّر هو «ملف النسخة الاحتياطية».</p>')}
 /* 0.201: بدل رسالة «النسخة على ذاكرة USB» — قصة الحماية الحقيقية: نسخ تلقائي على السيرفر + سجل تعديلات + صلاحيات */
@@ -8227,11 +8231,11 @@ window.ctSubAdd=async()=>{const s=store();if(!canAct('expense'))return noPerm('e
  if(!m.patient){
   let _p=(s.patients||[]).find(x=>!x.deleted&&String(x.name||'').trim()===m.name&&String(x.phone||'').trim()===String(m.phone||'').trim());
   if(!_p){
-   const _no=String(+((s.cfg||{}).fileno||1));
+   const _no=nextFileNo();
    _p={id:nid(s,'patients'),no:_no,name:m.name,phone:m.phone||'',nid:'',sex:'ذكر',gov:'المنوفية',markaz:'الشهداء',
     addr:'',notes:'مشترك — '+(t.name||''),created:TODAY(),docs:[]};
    s.patients=s.patients||[];s.patients.push(_p);
-   s.cfg=s.cfg||{};s.cfg.fileno=(+s.cfg.fileno||1)+1;
+   s.cfg=s.cfg||{};if(_no)s.cfg.fileno=(+_no)+1;
    AUD('add','مريض',_p.id,'ملف مريض تلقائي للمشترك '+m.name)}
   m.patient=+_p.id}
  s.subs=s.subs||[];m.cardNo=ctCardNoFor(s,m);m.snapshot=ctSnap(s,m);m.signedAt='';
@@ -11773,15 +11777,23 @@ window._scFullReportInner=async function(_roPrev2){
    }
    const btn=[...document.querySelectorAll('button')].find(b=>/تشغيل نسخة الآن/.test(b.textContent||''));
    if(!btn)bBad.push('زر «تشغيل نسخة الآن» غير موجود للمدير');
-   /* الاستعادة تفضل للمطور: صفحة المطور غير متاحة للمدير */
-   let devReach=false;
-   /* الاستعادة تفضل للمطور: صفحة إعدادات المطور بلا شرط الدور = الاستعادة مفتوحة */
-   try{const _vs=String(window.VDevSet||'');if(_vs&&_vs.indexOf("role!=='dev'")<0)devReach=true}catch(e){}
-   if(devReach)bBad.push('صفحة إعدادات المطور مفتوحة للمدير — الاستعادة لازم تفضل للمطور');
+   /* 0.36.390: الاستعادة للمطور حصريًا — تتحقق من الشاشة نفسها مش من الشرط في الكود بس */
+   try{
+    const _html=String(VBkup());
+    const _u=curUser()||{};
+    const _isDev=_u.role==='dev';
+    const _has=/(استعادة من نسخة|bkRestorePre|backupRestore)/.test(_html);
+    if(!_isDev&&_has)bBad.push('واجهة غير المطور فيها أدوات استعادة — يجب ألا تكون موجودة إطلاقًا');
+    if(!_isDev&&!/الاستعادة من نسخة تتم على يد المطور/.test(_html))bBad.push('واجهة غير المطور لا توضح أن الاستعادة للمطور');
+    const _gs=String(typeof isDevOnly==='function'?isDevOnly.toString():'');
+    if(_gs.indexOf("role==='dev'")<0)bBad.push('دالة الصلاحية isDevOnly غير مربوطة بدور المطور');
+    if(typeof bkRestorePre==='function'&&String(bkRestorePre).indexOf('isDevOnly()')<0)bBad.push('bkRestorePre بلا حارس دور');
+    if(typeof backupRestore==='function'&&String(backupRestore).indexOf('isDevOnly()')<0)bBad.push('backupRestore بلا حارس دور');
+   }catch(e){bBad.push('تعذر فحص صلاحية الاستعادة: '+(e.message||''))}
    try{go(_cur5)}catch(e){}
   }catch(e){bBad.push('تعذر فحص النسخ: '+(e.message||''))}
   R.secs.push({n:'٢٥) النسخ الاحتياطي للمدير',ok:!bBad.length,
-   lines:['القاعدة: المدير يشوف آخر نسخة (ساعية/إيميل/يومية) ويشغّل نسخة يدوية — والاستعادة للمطور فقط',
+   lines:['القاعدة: المدير يشوف آخر نسخة (ساعية/إيميل/يومية) ويشغّل نسخة يدوية — والاستعادة للمطور فقط، وأدواتها لا تظهر في واجهة غيره إطلاقًا',
           'المخالفات: '+bBad.length].concat(bBad.slice(0,6))});}
  /* ٢٤) الباقي في سند التحصيل = نفس حساب الشاشة (0.36.389) */
  {const dBad2=[];
@@ -13282,7 +13294,7 @@ window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))retu
  }
  let p=id?pat(s,id):null;
  if(!p){p={id:nid(s,'patients'),no:'',created:TODAY(),createdAt:Date.now(),by:(curUser()||{}).u||''};
-  p.no=String(+s.cfg.fileno||1);s.cfg.fileno=(+s.cfg.fileno||1)+1;s.patients.push(p)}
+  p.no=nextFileNo();if(p.no)s.cfg.fileno=(+p.no)+1;s.patients.push(p)}
  p.name=name;p.phone=(_vph.ok?_vph.val:String(f.phone||'').trim());p.nid=nidv;p.sex=f.sex||'ذكر';p.birth=f.birth||'';
  p.gov=f.gov||'';p.markaz=markaz;p.addr=String(f.addr||'').trim();p.notes=String(f.notes||'').trim();
  p.marital=String(f.marital||'').trim();p.blood=String(f.blood||'').trim();p.nation=String(f.nation||'').trim()||'مصري';p.updated_at=Date.now();
@@ -13499,9 +13511,9 @@ window.quickPatient=async()=>{const nm=await prompt2('اسم المريض الج
    return}
   return warn(_qv.msg,'اسم المريض');
  }
- const s=store();const p={id:nid(s,'patients'),no:String(+s.cfg.fileno||1),name:_qv.val,phone:_qv.phone,
+ const s=store();const p={id:nid(s,'patients'),no:nextFileNo(),name:_qv.val,phone:_qv.phone,
   nid:'',sex:'ذكر',birth:'',gov:'المنوفية',markaz:'الشهداء',addr:'',notes:'',created:TODAY(),createdAt:Date.now(),by:(curUser()||{}).u||''};
- s.cfg.fileno=(+s.cfg.fileno||1)+1;s.patients.push(p);save(s);bookPid=p.id;bookMode=true;toast('تم التسجيل المريض — ملف '+p.no);render()};
+ if(p.no)s.cfg.fileno=(+p.no)+1;s.patients.push(p);save(s);bookPid=p.id;bookMode=true;toast('تم التسجيل المريض — ملف '+(p.no||'بانتظار رقم من السيرفر'));render()};
 /* ===== 0.23.0: تسجيل مريض جديد من نفس شاشة الحجز/الاختيار ===== */
 let qpOn='',qpD=null,qpDup=null;
 function qpBlank(){return {name:'',phone:'',nid:'',sex:'ذكر',birth:'',gov:'المنوفية',markaz:'الشهداء'}}
@@ -13539,12 +13551,12 @@ function qpDo(f){
  const s=store();
  const dup=s.patients.find(x=>(nd&&String(x.nid||'').trim()===nd)||(ph&&String(x.phone||'').trim()===ph));
  if(dup&&qpDup!==dup.id){qpDup=dup.id;qpD=Object.assign({},f);return render()}
- const p={id:nid(s,'patients'),no:String(+s.cfg.fileno||1),name:nm,phone:ph,nid:nd,sex:f.sex||'ذكر',birth:f.birth||'',
+ const p={id:nid(s,'patients'),no:nextFileNo(),name:nm,phone:ph,nid:nd,sex:f.sex||'ذكر',birth:f.birth||'',
   gov:String(f.gov||'').trim(),markaz:String(f.markaz||'').trim(),addr:'',notes:'',created:TODAY(),createdAt:Date.now(),
   by:(curUser()||{}).u||'',updated_at:Date.now(),deleted:false};
- s.cfg.fileno=(+s.cfg.fileno||1)+1;s.patients.push(p);save(s);
+ if(p.no)s.cfg.fileno=(+p.no)+1;s.patients.push(p);save(s);
  const w=qpOn;qpOn='';qpD=null;qpDup=null;qpApply(w,p.id);
- toast('تم التسجيل المريض — ملف '+p.no);render()};
+ toast('تم التسجيل المريض — ملف '+(p.no||'بانتظار رقم من السيرفر'));render()};
 
 /* ===== 0.24.0: أيقونات SVG محلية بدل الإيموجي (الإيموجي لا يتعرض على موبايل بعض الأجهزة) ===== */
 const SVGI={

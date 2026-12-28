@@ -211,7 +211,7 @@
   }
   /* 0.36.388: أرقام السجلات من السيرفر — بنحجز مدى مقدمًا ونصرفه من المخزون المحلي */
   var POOL = {};
-  var POOL_WANT = { patients: 20, invoices: 30, pays: 30, appts: 15, admissions: 10, moves: 20, expenses: 15, closings: 5, refunds: 5, items: 10 };
+  var POOL_WANT = { patients: 20, invoices: 30, pays: 30, appts: 15, admissions: 10, moves: 20, expenses: 15, closings: 5, refunds: 5, items: 10, fileno: 10 };
   function fillPool() {
     var need = {};
     Object.keys(POOL_WANT).forEach(function (c) {
@@ -229,6 +229,9 @@
     fill: fillPool,
     state: function () { var o = {}; Object.keys(POOL).forEach(function (c) { o[c] = POOL[c].length; }); return o; }
   };
+  /* 0.36.390: رقم ملف المريض من السيرفر — ممنوع يتولد على الجهاز (كان بيتكرر بين جهازين ويترفض الحفظ).
+     لو المخزون فاضي بيرجّع '' والسجل يفضل «مستني رقم» لحد ما السيرفر يدّي رقمًا. */
+  window.nhFileNo = function () { try { fillPool(); } catch (e) { } var v = window.nhIdPool.take('fileno'); return (v == null ? '' : String(v)); };
   /* 0.36.388: حالة المزامنة معلنة للواجهة — عشان «تم» ما تظهرش قبل ما السجل يوصل السيرفر */
   var NEEDSAVE = false;
   window.nhSyncState = function () {
@@ -485,7 +488,9 @@
       }
       /* 0.36.171: رفض من حماية التزامن (مخزون/حجز) — رسالة واضحة + سحب الحقيقة من السيرفر */
       if (e.status === 409 && e.body && e.body.guard) {
-        frozen = null;
+        /* 0.36.390: رفض الحارس ما يسكتش — الشغل يفضل معلّم «مش محفوظ» والشريط الأحمر ما يتمسحش
+           غير بعد حفظ ناجح فعلي، وإلا الموظف بيكمّل وهو فاكر إنه بيحفظ. */
+        frozen = null; NEEDSAVE = true;
         var _gm = e.body.error || 'العملية اترفضت — حد تاني سبقك';
         /* 0.36.196: إقفال مكرر — بنشيل الإقفالة المحلية المكررة لأن ما نفضلش نحاول نحفظها */
         if (e.body.guard === 'closing' && e.body.closing && S && S.closings) {
