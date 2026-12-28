@@ -1720,6 +1720,21 @@ function serverSelfCheck() {
   secs.push({ n: '٥) رسالة فشل التحديث تفرّق بين الأسباب', ok: !b5.length,
     lines: ['القاعدة: انقطاع الاتصال · لا إصدار بالتاج المتوقع · إصدار غير معتمد · فشل التنزيل — لكل حالة رسالة مختلفة، وليست رسالة إنترنت عامة',
             'المخالفات: ' + b5.length].concat(b5) });
+  /* ٦) النسخ على السحابة: المشروع قابل للتغيير، والغلط بيرجّع رسالة مفهومة (0.36.381) */
+  const b6 = [];
+  try {
+    const cs = cloud.status();
+    if (typeof cs.pid !== 'string' || !cs.pid) b6.push('لا يوجد مشروع Firebase محدد');
+    if (!('custom' in cs)) b6.push('الحالة ما بتقولش إذا كان المشروع مخصص ولا افتراضي');
+    const csrc = fs.readFileSync(path.join(ROOT, 'cloud.js'), 'utf8');
+    if (csrc.indexOf("c.pid || 'salesflow-ad591'") < 0) b6.push('الافتراضي للمشروع اتغيّر — النسخ القديمة ممكن تتكسر');
+    if (csrc.indexOf('قواعد Firestore رافضة') < 0) b6.push('رسالة رفض القواعد غير واضحة');
+    if (csrc.indexOf('مفتاح المشروع غلط') < 0) b6.push('رسالة مفتاح المشروع غير واضحة');
+    if (!/api\/cloud\/use-prev/.test(csrc)) b6.push('لا يوجد مسار للرجوع لمشروع سابق');
+  } catch (e) { b6.push('تعذر فحص السحابة: ' + e.message); }
+  secs.push({ n: '٦) النسخ على السحابة', ok: !b6.length,
+    lines: ['القاعدة: المشروع قابل للتغيير (Project ID + Web API key) · الفاضي = الافتراضي فما تتكسرش نسخة قديمة · رفض القواعد والمفتاح الغلط لهم رسالة مفهومة · فيه رجوع للمشروع السابق',
+            'المخالفات: ' + b6.length].concat(b6) });
   const bad = secs.filter(x => !x.ok).length;
   return { ok: !bad, bad: bad, ver: APP_VER, at: nowISO(), secs: secs };
 }
@@ -2085,7 +2100,7 @@ async function handleApi(req, res, url) {
   /* 0.36.217: العمليات الخطيرة هذه بقت متاحة لأي حساب فتح صفحة المطور بالكود — فقط بعد باسورد حساب المطور mm،
      والتحقق نفسه جوه كل مسار (mmPassOk). باقي /api/update/* و/api/bk/* بعد للمطور فقط. */
   const MM_GATE = ['/api/bk/key/show', '/api/bk/key/regen', '/api/update/rollback', '/api/bk/restore', '/api/bk/restore-upload'];
-  if (/^\/api\/(mail|cloud|update|service|diag|devices|restore|local|bk\/(?!size$)[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u)) && MM_GATE.indexOf(p) < 0) {
+  if (/^\/api\/(mail|update|service|diag|devices|restore|local|bk\/(?!size$)[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u)) && MM_GATE.indexOf(p) < 0) {
     return send(res, 403, { ok: false, error: 'الإعدادات هذه للمطور فقط' });
   }
   if (p === '/api/db/use' && m === 'POST') {
@@ -3471,7 +3486,8 @@ function doRestore(p2, who, note) {
 const cloud = makeCloud({
   APP_VER, DATA, nowISO, fullState, listUsers,
   restore: (payload, who, note) => doRestore(payload, who, note),
-  log, audit: (u, k, dt) => st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u, k, dt)
+  log, audit: (u, k, dt) => st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u, k, dt),
+  isCloudUser: (u) => { try { return !!(u && (isAdmin(u) || isDev(u))); } catch (e) { return false; } }
 });
 
 /* 0.36.93: إنشاء/تغيير حساب المطور من سطر الأوامر — محمد فقط التي قاعد على الجهاز

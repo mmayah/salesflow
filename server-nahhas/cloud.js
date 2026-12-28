@@ -57,7 +57,7 @@ function makeCloud(d) {
     const e = (j && j.error) || {};
     const m = e.message || String((j && j.error) || '');
     if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(m)) return 'إيميل أو كلمة سر حساب النسخ غلط';
-    if (/PERMISSION_DENIED|insufficient/i.test(m)) return 'الحساب مش مسموح له يكتب في مسار النسخ — راجع الـ Rules';
+    if (/PERMISSION_DENIED|insufficient/i.test(m)) return 'قواعد Firestore رافضة الحساب ده — تأكد أن إيميل الحساب في الإعدادات هو نفسه المكتوب في القواعد، وأنك دوست Publish';
     if (/API key|API_KEY/i.test(m)) return 'مفتاح المشروع غلط';
     if (/QUOTA|RESOURCE_EXHAUSTED/i.test(m)) return 'الكوتة اليومية للمشروع خلصت';
     return m || 'مشكلة في فايربيز';
@@ -277,6 +277,8 @@ function makeCloud(d) {
     const t = today();
     return {
       ok: true, on: !!c.on, email: c.email || '', pid: base(c).pid, keep: +c.keep > 0 ? +c.keep : KEEP_DEFAULT,
+      keySet: !!c.key, custom: !!(c.pid || c.key),
+      prev: (c.prev && c.prev.pid) ? { pid: c.prev.pid, email: c.prev.email || '', at: c.prev.at || null } : null,
       hasPass: !!c.pass, hasPhrase: !!c.phrase, hasRt: !!c.rt,
       lastAt: c.lastAt || null, lastOk: c.lastOk || null, lastErr: c.lastErr || '',
       lastSize: c.lastSize || 0, lastParts: c.lastParts || 0, lastDate: c.lastDate || '',
@@ -287,12 +289,12 @@ function makeCloud(d) {
   /* ---------- الـ API ---------- */
   async function handle(p, m, a, req, res, send, readBody) {
     if (p === '/api/cloud' && m === 'GET') {
-      if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'السحابة للمدير بس' }), true;
+      if (!(d.isCloudUser && d.isCloudUser(a.u))) return send(res, 403, { ok: false, error: 'السحابة للمدير أو المطور فقط' }), true;
       return send(res, 200, status()), true;
     }
 
     if (p === '/api/cloud/config' && m === 'POST') {
-      if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'السحابة للمدير بس' }), true;
+      if (!(d.isCloudUser && d.isCloudUser(a.u))) return send(res, 403, { ok: false, error: 'السحابة للمدير أو المطور فقط' }), true;
       const b = await readBody(req);
       const cur = cfg();
       const next = Object.assign({}, cur);
@@ -301,7 +303,13 @@ function makeCloud(d) {
       if (b.phrase) next.phrase = String(b.phrase);
       if (b.keep != null) next.keep = Math.max(1, Math.min(60, +b.keep || KEEP_DEFAULT));
       if (b.on != null) next.on = !!b.on;
-      if (b.pid) next.pid = String(b.pid).trim();
+      if (b.pid) {
+        const np = String(b.pid).trim();
+        /* 0.36.381: لو المشروع اتغيّر، نحفظ القديم — عشان النسخ القديمة ما تضيعش وتفضل قابلة للعرض */
+        const _curPid = String(cur.pid || 'salesflow-ad591');
+        if (np && np !== _curPid) next.prev = { pid: _curPid, key: cur.key || '', email: cur.email || '', at: new Date().toISOString() };
+        next.pid = np;
+      }
       if (b.key) next.key = String(b.key).trim();
       if (b.off) { next.on = false; }
       TOK = null;
@@ -313,8 +321,19 @@ function makeCloud(d) {
       return send(res, 200, { ok: true, status: status() }), true;
     }
 
+    if (p === '/api/cloud/use-prev' && m === 'POST') {
+      if (!(d.isCloudUser && d.isCloudUser(a.u))) return send(res, 403, { ok: false, error: 'السحابة للمدير أو المطور فقط' }), true;
+      const c = cfg();
+      if (!c.prev || !c.prev.pid) return send(res, 400, { ok: false, error: 'لا يوجد مشروع سابق محفوظ' }), true;
+      const now = { pid: c.pid || '', key: c.key || '', email: c.email || '' };
+      const next = Object.assign({}, c, { pid: c.prev.pid, key: c.prev.key || '', email: c.prev.email || '', prev: now, rt: '', uid: '' });
+      TOK = null;
+      save(next);
+      return send(res, 200, { ok: true, status: status() }), true;
+    }
+
     if (p === '/api/cloud/now' && m === 'POST') {
-      if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'السحابة للمدير بس' }), true;
+      if (!(d.isCloudUser && d.isCloudUser(a.u))) return send(res, 403, { ok: false, error: 'السحابة للمدير أو المطور فقط' }), true;
       try {
         const r = await upload();
         st_audit(a, 'cloud', r);
@@ -323,13 +342,13 @@ function makeCloud(d) {
     }
 
     if (p === '/api/cloud/list' && m === 'GET') {
-      if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'السحابة للمدير بس' }), true;
+      if (!(d.isCloudUser && d.isCloudUser(a.u))) return send(res, 403, { ok: false, error: 'السحابة للمدير أو المطور فقط' }), true;
       try { return send(res, 200, { ok: true, list: await list() }), true; }
       catch (e) { return send(res, 400, { ok: false, error: String(e.message || e) }), true; }
     }
 
     if (p === '/api/cloud/restore' && m === 'POST') {
-      if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمدير بس' }), true;
+      if (!(d.isCloudUser && d.isCloudUser(a.u))) return send(res, 403, { ok: false, error: 'الرجوع من نسخة للمدير أو المطور فقط' }), true;
       const b = await readBody(req);
       const date = String(b.date || '').trim();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return send(res, 400, { ok: false, error: 'اختار تاريخ النسخة' }), true;
@@ -342,7 +361,7 @@ function makeCloud(d) {
     }
 
     if (p === '/api/cloud/test' && m === 'POST') {
-      if (a.u.role !== 'admin') return send(res, 403, { ok: false, error: 'السحابة للمدير بس' }), true;
+      if (!(d.isCloudUser && d.isCloudUser(a.u))) return send(res, 403, { ok: false, error: 'السحابة للمدير أو المطور فقط' }), true;
       const c = cfg();
       try {
         if (!c.email || !c.pass) throw new Error('اكتب إيميل وكلمة سر حساب النسخ الأول');

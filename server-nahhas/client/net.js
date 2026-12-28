@@ -994,11 +994,26 @@
         '<input name=pass type=password dir=ltr placeholder="كلمة سر حساب النسخ" required>' +
         '<input name=phrase type=password dir=ltr placeholder="كلمة سر التشفير — اكتبها واحفظها في مكان آمن" required>' +
         '<input name=keep type=number min=1 max=60 value="' + (c.keep || 14) + '" placeholder="عدد الأيام على السحابة">' +
+        '<input name=pid dir=ltr placeholder="Project ID (اتركه فارغًا للمشروع الافتراضي)" value="">' +
+        '<input name=key dir=ltr placeholder="Web API key (اتركه فارغًا للافتراضي)">' +
         '<button class=add>حفظ وتشغيل</button></form>' +
         '<p class=hint>كلمة سر التشفير هي مفتاح النسخ: من غيرها لا يوجد حد يقدر يفتح النسخة السحابية، ولا نحن. لو ضاعت، النسخ القديمة غير هتتفتح.</p>';
       return h;
     }
     h += '<p class=hint>الحساب: <b dir=ltr>' + c.email + '</b> · بتفضل على السحابة <b>' + c.keep + '</b> يوم · آخر رفع: <b>' + (clDate(c.lastOk) || 'لا يوجد بعد') + '</b></p>';
+    /* 0.36.381: المشروع — خانتان اختياريتان؛ فاضيتان = المشروع الافتراضي (النسخ القديمة ما تتكسرش) */
+    h += '<p class=hint>مشروع Firebase: <b dir=ltr>' + (c.pid || 'salesflow-ad591 (افتراضي)') + '</b>'
+      + (c.custom ? ' · <b>مخصص</b>' : ' · <b>افتراضي</b>')
+      + ' · مفتاح الويب: <b>' + (c.keySet ? 'مضبوط' : 'الافتراضي') + '</b></p>';
+    h += '<form onsubmit="return cloudSaveProj(event)">'
+      + '<input name=pid dir=ltr placeholder="Project ID" value="' + ((c.custom && c.pid) ? c.pid : '') + '">'
+      + '<input name=key dir=ltr placeholder="Web API key (فاضي = الإبقاء على الحالي)">'
+      + '<button class="add grey">حفظ المشروع</button></form>';
+    if (c.prev && c.prev.pid) {
+      h += '<p class=hint>فيه مشروع سابق محفوظ: <b dir=ltr>' + c.prev.pid + '</b>'
+        + (c.prev.email ? (' · الحساب ' + c.prev.email) : '')
+        + ' — النسخ الموجودة عليه لا تزال محفوظة: <button class="add grey" onclick="cloudUsePrev()">اعرض نسخ المشروع السابق</button></p>';
+    }
     h += '<p><button class=add onclick="cloudNow()">⬆ ارفع نسخة الآن</button> ' +
       '<button class="add grey" onclick="cloudList()">☁ النسخ التي على السحابة</button> ' +
       '<button class="add grey" onclick="cloudTest()">اختبر الاتصال</button></p>';
@@ -1021,8 +1036,28 @@
     ev.preventDefault();
     var f = new FormData(ev.target);
     var body = { email: String(f.get('email') || '').trim(), pass: String(f.get('pass') || ''), phrase: String(f.get('phrase') || ''), keep: +f.get('keep') || 14, on: true };
+    var _pid = String(f.get('pid') || '').trim(), _key = String(f.get('key') || '').trim();
+    if (_pid) body.pid = _pid;
+    if (_key) body.key = _key;
     try { var r = await req('/api/cloud/config', { method: 'POST', body: JSON.stringify(body), timeout: 30000 }); CL = r.status; clPaint(); clMsg('ضُبطت — الرفع الليلي يعمل'); }
     catch (e) { clMsg(e.message); clLoad(); }
+  };
+  window.cloudSaveProj = async function (ev) {
+    ev.preventDefault();
+    var f = new FormData(ev.target);
+    var pid = String(f.get('pid') || '').trim(), key = String(f.get('key') || '').trim();
+    var body = {};
+    if (pid) body.pid = pid;
+    if (key) body.key = key;
+    if (!pid && !key) { clMsg('اكتب Project ID أو مفتاح الويب'); return false; }
+    try { var r = await req('/api/cloud/config', { method: 'POST', body: JSON.stringify(body), timeout: 30000 }); CL = r.status; clPaint(); clMsg('تم حفظ المشروع — اضغط «اختبر الاتصال»'); }
+    catch (e) { clMsg(e.message); clLoad(); }
+    return false;
+  };
+  window.cloudUsePrev = async function () {
+    if (!confirm('هيتم الرجوع لمشروع Firebase السابق (' + ((CL && CL.prev && CL.prev.pid) || '') + ') للوصول لنسخه القديمة. تحفظ التغيير؟')) return;
+    try { var r = await req('/api/cloud/use-prev', { method: 'POST', body: '{}', timeout: 30000 }); CL = r.status; clPaint(); clMsg('تم التحويل للمشروع السابق — اعرض النسخ، وبعدها ارجع للمشروع الحالي من نفس الزر'); }
+    catch (e) { clMsg(e.message); }
   };
   window.cloudToggle = async function (v) {
     try { var r = await req('/api/cloud/config', { method: 'POST', body: JSON.stringify({ on: !!v }), timeout: 30000 }); CL = r.status; clPaint(); }
