@@ -1016,7 +1016,8 @@
     }
     h += '<p><button class=add onclick="cloudNow()">⬆ ارفع نسخة الآن</button> ' +
       '<button class="add grey" onclick="cloudList()">☁ النسخ التي على السحابة</button> ' +
-      '<button class="add grey" onclick="cloudTest()">اختبر الاتصال</button></p>';
+      '<button class="add grey" onclick="cloudTest()">اختبر الاتصال</button> '
+      + '<button class="add grey" onclick="cloudDiag()">تشخيص السحابة</button></p>';
     h += c.on
       ? '<p><button class="add grey" onclick="cloudToggle(0)">وقّف الرفع الليلي</button></p>'
       : '<p><button class=add onclick="cloudToggle(1)">شغّل الرفع الليلي</button></p>';
@@ -1068,6 +1069,20 @@
     try { var r = await req('/api/cloud/test', { method: 'POST', body: '{}', timeout: 40000 }); clMsg(r.msg || 'الاتصال يعمل'); }
     catch (e) { clMsg('فشل: ' + e.message); }
     clLoad();
+  };
+  window.cloudDiag = async function () {
+    var box = document.getElementById('nh-cloud-list');
+    if (box) box.innerHTML = '<p class=hint>جارٍ التشخيص… (٣ خطوات)</p>';
+    try {
+      var r = await req('/api/cloud/diag', { method: 'POST', body: '{}', timeout: 60000 });
+      var h = '<div class=panel><b>تشخيص السحابة — ' + (r.pid || '') + '</b><table class=ptbl><tr><th>الخطوة</th><th>النتيجة</th><th>الكود</th></tr>';
+      (r.steps || []).forEach(function (x) {
+        h += '<tr><td>' + x.name + '</td><td>' + (x.ok ? '✅ تمام' : '✖ ' + String(x.msg || '')) + '</td><td dir=ltr>' + (x.code || '—') + '</td></tr>';
+      });
+      h += '</table><p class=hint>أرسل هذه الصفوف للمطور إذا فشلت أي خطوة — الكود في العمود الأخير هو الذي يحدد السبب.</p></div>';
+      if (box) box.innerHTML = h;
+      clMsg(r.ok ? 'التشخيص: الثلاث خطوات سليمة' : 'التشخيص: فيه خطوة فاشلة — شوف الجدول');
+    } catch (e) { if (box) box.innerHTML = '<p class=hint>' + String(e.message || e) + '</p>'; }
   };
   window.cloudNow = async function () {
     clMsg('برفع نسخة…');

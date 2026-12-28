@@ -53,14 +53,26 @@ function makeCloud(d) {
     key: c.key || 'AIzaSyCmQnJtVmOTOC_8mYlcUXw_obm9npJVcAo'
   });
 
+  /* 0.36.382: الرسالة بتحمل كود فايربيز الخام بين قوسين — عشان التشخيص ما يبقاش تخمين */
+  function rawCode(m) {
+    const t = String(m || '');
+    const mm = t.match(/[A-Z][A-Z0-9_]{4,}/);
+    return mm ? mm[0] : t.slice(0, 60);
+  }
   function fbMsg(j) {
     const e = (j && j.error) || {};
     const m = e.message || String((j && j.error) || '');
-    if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(m)) return 'إيميل أو كلمة سر حساب النسخ غلط';
-    if (/PERMISSION_DENIED|insufficient/i.test(m)) return 'قواعد Firestore رافضة الحساب ده — تأكد أن إيميل الحساب في الإعدادات هو نفسه المكتوب في القواعد، وأنك دوست Publish';
-    if (/API key|API_KEY/i.test(m)) return 'مفتاح المشروع غلط';
-    if (/QUOTA|RESOURCE_EXHAUSTED/i.test(m)) return 'الكوتة اليومية للمشروع خلصت';
-    return m || 'مشكلة في فايربيز';
+    const code = rawCode(m);
+    const tail = code ? (' [' + code + ']') : '';
+    if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(m))
+      return 'إيميل أو كلمة سر حساب النسخ غلط — أو الحساب مش موجود في مشروع Firebase ده' + tail;
+    if (/OPERATION_NOT_ALLOWED|CONFIGURATION_NOT_FOUND/.test(m))
+      return 'تسجيل الدخول بالإيميل/كلمة السر مقفول في المشروع ده — Authentication ← Sign-in method ← Email/Password ← Enable' + tail;
+    if (/PERMISSION_DENIED|insufficient/i.test(m))
+      return 'قواعد Firestore رافضة الحساب ده — تأكد أن إيميل الحساب في الإعدادات هو نفسه المكتوب في القواعد، وأنك دوست Publish' + tail;
+    if (/API key|API_KEY/i.test(m)) return 'مفتاح المشروع غلط' + tail;
+    if (/QUOTA|RESOURCE_EXHAUSTED/i.test(m)) return 'الكوتة اليومية للمشروع خلصت' + tail;
+    return (m || 'مشكلة في فايربيز') + tail;
   }
 
   /* ---------- الدخول على Firebase ---------- */
@@ -358,6 +370,58 @@ function makeCloud(d) {
         st_audit(a, 'cloud-restore', { date });
         return send(res, 200, { ok: true, date, version: r && r.version }), true;
       } catch (e) { return send(res, 400, { ok: false, error: String(e.message || e) }), true; }
+    }
+
+    if (p === '/api/cloud/diag' && m === 'POST') {
+      /* 0.36.382: تشخيص خطوة بخطوة — كل خطوة بكودها الخام بدل رسالة واحدة عامة */
+      if (!(d.isCloudUser && d.isCloudUser(a.u))) return send(res, 403, { ok: false, error: 'السحابة للمدير أو المطور فقط' }), true;
+      const c = cfg(), b = base(c);
+      const steps = [];
+      const push = (name, ok, code, msg) => steps.push({ name: name, ok: !!ok, code: code || '', msg: msg || '' });
+      /* 1) المفتاح: بنجرب دخول بإيميل غير موجود — لو المفتاح غلط فايربيز بيرد API key not valid */
+      let keyOk = false, keyCode = '', keyMsg = '';
+      try {
+        const r = await fetch(b.auth + '/v1/accounts:signInWithPassword?key=' + encodeURIComponent(b.key), {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'diag-check@invalid.local', password: 'x' + Date.now(), returnSecureToken: true })
+        });
+        const j = await r.json().catch(() => ({}));
+        const m = ((j.error || {}).message) || '';
+        keyOk = !/API key|API_KEY|badRequest/i.test(m);
+        keyCode = keyOk ? 'OK' : (rawCode(m) || ('HTTP ' + r.status));
+        keyMsg = keyOk ? 'المفتاح صالح — Identity Toolkit وصل' : fbMsg(j);
+      } catch (e) { keyCode = 'NETWORK'; keyMsg = 'مفيش اتصال بـ identitytoolkit: ' + e.message; }
+      push('١) مفتاح المشروع (Web API key)', keyOk, keyCode, keyMsg + ' · المشروع: ' + b.pid);
+      /* 2) الحساب: دخول حقيقي بالإيميل والباسورد المحفوظين */
+      let credOk = false, credCode = '', credMsg = '';
+      try {
+        if (!c.email || !c.pass) throw new Error('مفيش إيميل أو كلمة سر محفوظة');
+        await signIn(c);
+        credOk = true; credCode = 'OK'; credMsg = 'الحساب موجود والباسورد صح · ' + c.email;
+      } catch (e) {
+        const m = String(e.message || '');
+        const mm = m.match(/\[([A-Z0-9_]+)\]/);
+        credCode = mm ? mm[1] : rawCode(m);
+        credMsg = m;
+      }
+      push('٢) حساب النسخ (إيميل + كلمة سر)', credOk, credCode, credMsg);
+      /* 3) القواعد: كتابة مستند التشخيص */
+      let rulesOk = false, rulesCode = '', rulesMsg = '';
+      if (!credOk) { rulesCode = 'SKIPPED'; rulesMsg = 'اتخطّت — الحساب مش داخل'; }
+      else {
+        try {
+          await fsSet(c, 'hospital_backups/_diag', { at: { stringValue: d.nowISO() }, by: { stringValue: a.u.u } });
+          rulesOk = true; rulesCode = 'OK'; rulesMsg = 'القواعد قبلت الكتابة في hospital_backups';
+        } catch (e) {
+          const m = String(e.message || '');
+          const mm = m.match(/\[([A-Z0-9_]+)\]/);
+          rulesCode = mm ? mm[1] : rawCode(m);
+          rulesMsg = m;
+        }
+      }
+      push('٣) قواعد Firestore (كتابة في hospital_backups)', rulesOk, rulesCode, rulesMsg);
+      const allOk = keyOk && credOk && rulesOk;
+      return send(res, 200, { ok: allOk, ver: d.APP_VER, pid: b.pid, email: c.email || '', steps: steps }), true;
     }
 
     if (p === '/api/cloud/test' && m === 'POST') {

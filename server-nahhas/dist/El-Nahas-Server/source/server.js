@@ -1731,6 +1731,8 @@ function serverSelfCheck() {
     if (csrc.indexOf('قواعد Firestore رافضة') < 0) b6.push('رسالة رفض القواعد غير واضحة');
     if (csrc.indexOf('مفتاح المشروع غلط') < 0) b6.push('رسالة مفتاح المشروع غير واضحة');
     if (!/api\/cloud\/use-prev/.test(csrc)) b6.push('لا يوجد مسار للرجوع لمشروع سابق');
+    if (csrc.indexOf("' [' + code + ']'") < 0) b6.push('الرسائل لا تحمل كود فايربيز الخام');
+    if (csrc.indexOf('/api/cloud/diag') < 0) b6.push('لا توجد نقطة تشخيص للسحابة');
   } catch (e) { b6.push('تعذر فحص السحابة: ' + e.message); }
   secs.push({ n: '٦) النسخ على السحابة', ok: !b6.length,
     lines: ['القاعدة: المشروع قابل للتغيير (Project ID + Web API key) · الفاضي = الافتراضي فما تتكسرش نسخة قديمة · رفض القواعد والمفتاح الغلط لهم رسالة مفهومة · فيه رجوع للمشروع السابق',
