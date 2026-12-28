@@ -2,7 +2,7 @@ name: build-gx-apk
 on:
   workflow_dispatch:
   push:
-    paths: ['android-gx.zip', 'docs/gx/**', '.github/workflows/build-gx-apk.yml']
+    paths: ['android-gx/**', 'docs/gx/**', '.github/workflows/build-gx-apk.yml']
 
 permissions:
   contents: write
@@ -16,12 +16,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unpack the Android project
+      - name: Check the Android project
         run: |
-          rm -rf android-gx
-          mkdir -p android-gx
-          unzip -o android-gx.zip -d android-gx
-          ls -l android-gx
+          test -f android-gx/app/build.gradle || { echo "::error::android-gx project missing"; exit 1; }
+          find android-gx -type f | sort
 
       - name: Version
         id: ver
