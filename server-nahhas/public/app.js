@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.392';
+const APP_VER='0.36.393';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -11739,6 +11739,39 @@ window._scFullReportInner=async function(_roPrev2){
   R.secs.push({n:'٢٢) قاعدة الاسم',ok:!nBad.length,
    lines:['القاعدة: عربي ومسافات فقط · كل كلمة حرفين عربي على الأقل · ٣ أسماء على الأقل بلا حد أقصى · الاسم المركّب (عبد الرحمن · أبو بكر · نور الدين) يُعدّ اسمًا واحدًا',
           'المخالفات: '+nBad.length].concat(nBad.slice(0,6)).concat(_unit)});}
+ /* ٣٠) الصيدلية: خصم الدفعات ومتوسط التكلفة (0.36.393) */
+ {const iBad=[];
+  try{
+   const _d=(n)=>{const t=new Date();t.setDate(t.getDate()+n);return t.toISOString().slice(0,10)};
+   /* أ) متوسط التكلفة على الرصيد: ٥×١٠ ثم ١٠×٣٠ = ٢٣٫٣٣ لا ١٥ */
+   const f1={items:[{id:1,buy:10}],cfg:{acc:{valMethod:'avg'}},moves:[
+     {id:1,item:1,type:'in',qty:5,cost:10,date:_d(-20)},
+     {id:2,item:1,type:'in',qty:10,cost:30,date:_d(-10)}]};
+   const c1=stockUnitCost(f1,1);
+   if(Math.abs(c1-23.33)>0.05)iBad.push('متوسط التكلفة غلط: '+c1+' بدل 23.33');
+   /* ب) خصم الدفعات: منتهية ١٠ + صالحتين ١٠+١٠، صرف ١٥ ← منتهي ١٠ ومتاح ٥ */
+   const f2={items:[{id:2,buy:10}],cfg:{},moves:[
+     {id:1,item:2,type:'in',qty:10,exp:_d(-100),date:_d(-30)},
+     {id:2,item:2,type:'in',qty:10,exp:_d(100),date:_d(-25)},
+     {id:3,item:2,type:'in',qty:10,exp:_d(300),date:_d(-20)},
+     {id:4,item:2,type:'out',qty:15,date:_d(-5)}]};
+   const av=stockAvail(f2,2), ex=stockExpired(f2,2);
+   if(Math.abs(av-5)>0.01)iBad.push('المتاح غلط: '+av+' بدل 5');
+   if(Math.abs(ex-10)>0.01)iBad.push('المنتهي غلط: '+ex+' بدل 10');
+   /* ج) في البيانات الحقيقية: مجموع الدفعات = الوارد - المنصرف لكل صنف */
+   const s=store();
+   (s.items||[]).slice(0,300).forEach(function(it){
+     const mv=(s.moves||[]).filter(m=>+m.item===+it.id);
+     const inn=r2(mv.filter(m=>m.type==='in').reduce((t,m)=>t+(+m.qty||0),0));
+     const out=r2(mv.filter(m=>m.type==='out').reduce((t,m)=>t+(+m.qty||0),0));
+     const sum=r2(lotsOf(s,it.id).reduce((t,l)=>t+(+l.qty||0),0));
+     if(Math.abs(sum-(inn-out))>0.02)iBad.push('الصنف '+it.name+': الدفعات '+sum+' لا تساوي '+(inn-out));
+   });
+  }catch(e){iBad.push('تعذر فحص المخزون: '+(e.message||''))}
+  R.secs.push({n:'٣٠) دفعات الصيدلية والتكلفة',ok:!iBad.length,
+   lines:['القاعدة: المنصرف يخصم من الدفعات الصالحة أولًا (نفس ترتيب FEFO)، والمنتهي لا يُخصم منه إلا بعد نفاد الصالح',
+          'ومتوسط التكلفة مرجّح على الرصيد الحالي لا على كل الوارد',
+          'المخالفات: '+iBad.length].concat(iBad.slice(0,5))});}
  /* ٢٩) رقم الملف من السيرفر لا من الجهاز (0.36.390) */
  {const nBad=[],nInfo=[];
   try{
@@ -21507,8 +21540,12 @@ const lotsOf=(s,id)=>{
   .sort((a,b)=>String(a.date).localeCompare(String(b.date))||(+a.id-+b.id));
  let outs=r2(mv.filter(m=>m.type==='out').reduce((t,m)=>t+(+m.qty||0),0));
  const lots=mv.filter(m=>m.type==='in').map(m=>({id:m.id,date:m.date,exp:m.exp||'',batch:m.batch||'',qty:+m.qty||0,note:m.note||''}));
- lots.sort((a,b)=>(a.exp||'9999-99-99').localeCompare(b.exp||'9999-99-99'));
- for(const l of lots){if(outs<=0)break;const take=Math.min(outs,l.qty);l.qty=r2(l.qty-take);outs=r2(outs-take)}
+ /* 0.36.393: الخصم يتوزع على نفس ترتيب fefoPick — الصالح أولًا (الأقرب انتهاءً)، والمنتهي آخرًا.
+    قبل كده كان بيخصم من أقدم صلاحية مطلقًا، يعني من الدفعة المنتهية، فيطلع «منتهي ٠» ومتاح مبالغ فيه. */
+ const _byExp=(a,b)=>(a.exp||'9999-99-99').localeCompare(b.exp||'9999-99-99');
+ const _valid=lots.filter(l=>!l.exp||String(l.exp)>=TODAY()).sort(_byExp);
+ const _expd=lots.filter(l=>l.exp&&String(l.exp)<TODAY()).sort(_byExp);
+ for(const l of _valid.concat(_expd)){if(outs<=0)break;const take=Math.min(outs,l.qty);l.qty=r2(l.qty-take);outs=r2(outs-take)}
  return lots.filter(l=>l.qty>0)};
 /* 0.36.7: المتاح فعليًا = الدفعات غير المنتهية فقط (FEFO) */
 /* 0.36.8: تقييم المخزون — آخر سعر أو متوسط مرجّح حسب الإعداد */
@@ -21516,11 +21553,18 @@ function stockValMethod(s){return ((s.cfg&&s.cfg.acc&&s.cfg.acc.valMethod)||'avg
 function stockUnitCost(s,id){
  const it=(s.items||[]).find(i=>+i.id===+id)||{};
  if(stockValMethod(s)!=='avg')return +it.buy||0;
- const ins=(s.moves||[]).filter(m=>+m.item===+id&&m.type==='in'&&(+m.qty||0)>0);
- if(!ins.length)return +it.buy||0;
- const q=ins.reduce((t,m)=>t+(+m.qty||0),0);
- const c=ins.reduce((t,m)=>t+(+m.qty||0)*((m.cost!=null?+m.cost:(+it.buy||0))),0);
- return q>0?r2(c/q):(+it.buy||0)}
+ /* 0.36.393: متوسط مرجّح متحرك على الرصيد الحالي — مش إجمالي الوارد مقسوم على كل الكميات.
+    قبل كده: 5×10 + 10×30 كان يدّي 15 بدل 23.33، وتكلفة الصرف تنقص 125 على 15 وحدة. */
+ const mv=(s.moves||[]).filter(m=>+m.item===+id&&(+m.qty||0)>0)
+  .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(+a.id-+b.id));
+ if(!mv.length)return +it.buy||0;
+ let qty=0,val=0;
+ for(const m of mv){
+  const q=+m.qty||0;const c=(m.cost!=null?+m.cost:(+it.buy||0));
+  if(m.type==='in'){qty+=q;val+=q*c}
+  else if(m.type==='out'){const avg=qty>0?val/qty:c;const take=Math.min(q,qty);qty=r2(qty-take);val=r2(val-take*avg)}
+ }
+ return qty>0?r2(val/qty):(+it.buy||0)}
 function stockAvail(s,id){return r2(lotsOf(s,id).filter(l=>!l.exp||String(l.exp)>=TODAY()).reduce((t,l)=>t+(+l.qty||0),0))}
 function stockExpired(s,id){return r2(lotsOf(s,id).filter(l=>l.exp&&String(l.exp)<TODAY()).reduce((t,l)=>t+(+l.qty||0),0))}
 function fefoPick(s,id,qty){
