@@ -26,7 +26,8 @@
   ],
   "tagPrefixes": [
     "v",
-    "nahhas-server-"
+    "nahhas-server-",
+    "nahhas-"
   ],
   "fixedTag": "latest"
 }
