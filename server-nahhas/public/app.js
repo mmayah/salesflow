@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.364';
+const APP_VER='0.36.365';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -2048,6 +2048,43 @@ function admTicketNo(s,a,kind){
   return a.tk[k];
  }catch(e){return 'T-'+String(a&&a.no||'')}
 }
+/* 0.36.365: نوع التذكرة يتبع نوع الدخول المسجّل — مش الزر اللي اتدوس */
+function admOrCase(s,a){
+ try{
+  if(!a)return false;
+  if(a.orCase===1||a.anestType||a.asa||a.weight||a.anestName)return true;
+  return !!(s.surgeries||[]).find(x=>+x.patient===+a.patient&&String(x.date||'')===String(a.dateIn||''));
+ }catch(e){return false}
+}
+function admCaseKind(s,a){return admOrCase(s,a)?'or':'inpatient'}
+/* 0.36.365: بيانات تذكرة التخدير من الملف الطبي والدخول والعملية — الفراغ بس لما الحقل مش موجود فعلًا */
+function admAnesthInfo(s,a){
+ const p=pat(s,a.patient)||{};
+ const sur=(s.surgeries||[]).filter(x=>+x.patient===+a.patient)
+  .sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))||((+y.id||0)-(+x.id||0)))[0]||null;
+ const al=(s.allergies||[]).filter(x=>+x.patient===+a.patient&&!x.cancel&&String(x.substance||'').trim()).map(x=>String(x.substance).trim());
+ return {
+  anest:String(a.anestName||(sur&&sur.anesth)||''),
+  type:String(a.anestType||''),
+  asa:String(a.asa||''),
+  weight:String(a.weight||''),
+  notes:String(a.anestNotes||(sur&&sur.notes)||''),
+  allergy:al.length?al.join(' · '):'لا يوجد',
+  proc:String(a.proc||(sur&&sur.procedure)||a.dx||'')
+ };
+}
+/* 0.36.365: ترقيم النماذج الصادرة بنفس منطق التذاكر — C-OR / C-RF + تاريخ الدخول + تسلسل */
+function cnsDocNo(s,a,kind){
+ try{
+  const k=kind==='rf'?'RF':'OR';
+  a.cns=a.cns||{};
+  if(a.cns[k])return a.cns[k];
+  const d=String(a.dateIn||TODAY()).replace(/-/g,'').slice(2);
+  const used=(s.admissions||[]).filter(x=>x.cns&&x.cns[k]).reduce((m,x)=>Math.max(m,+String(x.cns[k]).split('-').pop()||0),0);
+  a.cns[k]='C-'+k+'-'+d+'-'+String(used+1).padStart(3,'0');
+  return a.cns[k];
+ }catch(e){return 'C-'+(kind==='rf'?'RF':'OR')+'-'+String((a&&a.no)||'')}
+}
 function admPatientReady(p){
  const bad=[];
  if(!p)return ['ملف المريض غير موجود'];
@@ -2091,6 +2128,8 @@ window.printAdmTicket=function(id,kind){
  const p=pat(s,a.patient);
  const bad=admPatientReady(p);
  if(bad.length)return warn('ممنوع إصدار التذكرة: ناقص أو غير صحيح — '+bad.join(' · ')+'. كمّل بيانات المريض من ملفه الأول.','بيانات المريض ناقصة');
+ /* 0.36.365: النوع من السجل — دخول عادي ما يطبعش عنوان العمليات */
+ kind=admCaseKind(s,a);
  a.tkno=admTicketNo(s,a,kind);save(s);
  const body=admTicketBody(s,a,kind,'أصل — للمريض')
   +'<div class=admtk-br></div>'+admTicketBody(s,a,kind,'صورة — للملف الطبي');
@@ -2119,6 +2158,8 @@ window.printAnesthTicket=function(id){
  if(bad.length)return warn('ممنوع إصدار تذكرة التخدير: ناقص أو غير صحيح — '+bad.join(' · '),'بيانات المريض ناقصة');
  a.tknoA=admTicketNo(s,a,'an');save(s);
  const row=(k,v)=>'<tr><th>'+esc(k)+'</th><td>'+esc(v||'')+'</td></tr>';
+ const ai=admAnesthInfo(s,a);
+ const typeRow=[['كلي','كلي'],['نصفي','نصفي'],['موضعي','موضعي'],['بدون','بدون تخدير']].map(p2=>((ai.type&&ai.type.indexOf(p2[0])>=0)?'☑ ':'☐ ')+p2[1]).join('&nbsp;&nbsp;&nbsp; ');
  const body='<div class=admtk>'
   +'<div class=admtk-h><div class=admtk-lg><img src="'+esc((s.cfg&&s.cfg.logo)||'img/nh-shield.png')+'" alt=""></div>'
   +'<div class=admtk-nm><b>'+esc((s.cfg&&s.cfg.name)||'')+'</b><span>'+esc((s.cfg&&(s.cfg.phone||s.cfg.landline))||'')+'</span></div>'
@@ -2126,11 +2167,11 @@ window.printAnesthTicket=function(id){
   +'<div class=admtk-ttl>تذكرة تخدير</div>'
   +'<table class=admtk-t>'
   +row('اسم المريض',p?p.name:'')+row('الرقم القومي',String((p&&p.nid)||''))
-  +row('القسم / الوحدة',deptName(s,a.dept))+row('الإجراء / العملية',a.proc||a.dx||'')
-  +row('نوع التخدير','كلي ☐   نصفي ☐   موضعي ☐   بدون ☐')
-  +row('تقييم ما قبل التخدير','ASA : ......   الوزن : ......   الحساسية : ......')
-  +row('ملاحظات طبيب التخدير','')
-  +row('اسم طبيب التخدير','')
+  +row('القسم / الوحدة',deptName(s,a.dept))+row('الإجراء / العملية',ai.proc)
+  +row('نوع التخدير',typeRow)
+  +row('تقييم ما قبل التخدير','ASA : '+(ai.asa||'......')+'   الوزن : '+(ai.weight||'......')+'   الحساسية : '+ai.allergy)
+  +row('ملاحظات طبيب التخدير',ai.notes)
+  +row('اسم طبيب التخدير',ai.anest)
   +'</table>'
   +'<table class=admtk-s><tr><th>طبيب التخدير</th><th>التوقيع</th><th>التاريخ والساعة</th></tr><tr><td></td><td></td><td></td></tr></table>'
   +'<div class=admtk-f>تُحفظ صورة التذكرة في الملف الطبي للمريض</div></div>';
@@ -2187,7 +2228,8 @@ window.printConsentSurgery=function(id){
  const D='<span class=cns-d></span>';
  const two=(k1,v1,k2,v2)=>'<tr><th>'+k1+'</th><td>'+v1+'</td><th>'+k2+'</th><td>'+v2+'</td></tr>';
  const one=(k,v)=>'<tr><th>'+k+'</th><td colspan=3>'+v+'</td></tr>';
- const body='<div class=cns>'+cnsHead(s,'')
+ const no=cnsDocNo(s,a,'or');save(s);
+ const body='<div class=cns>'+cnsHead(s,no)
   +'<div class=cns-ttl>نموذج الموافقة المستنيرة للتدخل الجراحي</div>'
   +'<table class=cns-t>'
   +two('اسم المريض',esc(p.name||''),'الجنسية','ذكر ☐&nbsp;&nbsp;&nbsp; أنثى ☐')
@@ -2218,7 +2260,7 @@ window.printConsentSurgery=function(id){
   +'<div>❖ كافة المعلومات الطبية يتم كتابتها بوسيلة الطبيب المعالج، ويتم توقيع الموافقة المستنيرة بعد قراءتها وفهم ما ورد بها وطرح كافة الأسئلة والاستفسارات.</div>'
   +'<div>❖ يحفظ هذا النموذج في الملف الطبي للمريض.</div></div></div>';
  if(!cnsOpen('نموذج الموافقة المستنيرة للتدخل الجراحي',body))return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- AUD('print','إقرار العمليات',a.id,'طباعة نموذج الموافقة المستنيرة للتدخل الجراحي');save(s);
+ AUD('print','إقرار العمليات',a.id,'إصدار نموذج الموافقة المستنيرة للتدخل الجراحي رقم '+no+' — المريض '+String((p&&p.name)||'')+' (ملف '+String((p&&p.no)||'')+')');save(s);
 };
 window.printConsentRefusal=function(id){
  const o=cnsPt(id);if(!o.a)return toast('حالة التنويم غير موجودة');
@@ -2227,7 +2269,8 @@ window.printConsentRefusal=function(id){
  const D='<span class=cns-d></span>';
  const two=(k1,v1,k2,v2)=>'<tr><th>'+k1+'</th><td>'+v1+'</td><th>'+k2+'</th><td>'+v2+'</td></tr>';
  const one=(k,v)=>'<tr><th>'+k+'</th><td colspan=3>'+v+'</td></tr>';
- const body='<div class=cns>'+cnsHead(s,'')
+ const no=cnsDocNo(s,a,'rf');save(s);
+ const body='<div class=cns>'+cnsHead(s,no)
   +'<div class=cns-ttl>نموذج الموافقة المستنيرة لرفض الإجراء الطبي ومغادرة المنشأة الطبية</div>'
   +'<table class=cns-t>'
   +two('اسم المريض',esc(p.name||''),'الجنسية','ذكر ☐&nbsp;&nbsp;&nbsp; أنثى ☐')
@@ -2258,7 +2301,32 @@ window.printConsentRefusal=function(id){
   +'<div>❖ كافة المعلومات الطبية يتم كتابتها بواسطة الطبيب المعالج، ويتم توقيع الموافقة المستنيرة بعد قراءتها وفهم ما ورد بها وطرح كافة الأسئلة والاستفسارات.</div>'
   +'<div>❖ يحفظ هذا النموذج في الملف الطبي للمريض.</div></div></div>';
  if(!cnsOpen('نموذج الموافقة المستنيرة لرفض الإجراء الطبي ومغادرة المنشأة الطبية',body))return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- AUD('print','إقرار الرفض والمغادرة',a.id,'طباعة نموذج رفض الإجراء الطبي ومغادرة المنشأة');save(s);
+ AUD('print','إقرار الرفض والمغادرة',a.id,'إصدار نموذج رفض الإجراء الطبي ومغادرة المنشأة رقم '+no+' — المريض '+String((p&&p.name)||'')+' (ملف '+String((p&&p.no)||'')+')');save(s);
+};
+/* 0.36.365: تقييم ما قبل التخدير على شاشة التنويم — هو مصدر تذكرة التخدير */
+function admAnesthCard(s,a){
+ if(!canAct('admit'))return '';
+ const ai=admAnesthInfo(s,a);
+ const sel=(v)=>['','كلي','نصفي','موضعي','بدون'].map(x=>'<option value="'+x+'"'+(String(v||'')===x?' selected':'')+'>'+(x||'— اختر —')+'</option>').join('');
+ return '<div class="panel noprint"><h4 style="margin:0 0 6px">تقييم ما قبل التخدير <small class=hint>(هو مصدر بيانات تذكرة التخدير)</small></h4>'
+  +'<form onsubmit="admAnesthSave(event,'+a.id+')" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">'
+  +'<label>طبيب التخدير<input name=anestName value="'+esc(ai.anest)+'" style="min-width:180px"></label>'
+  +'<label>نوع التخدير<select name=anestType>'+sel(ai.type)+'</select></label>'
+  +'<label>ASA<input name=asa value="'+esc(ai.asa)+'" style="width:70px"></label>'
+  +'<label>الوزن (كجم)<input name=weight value="'+esc(ai.weight)+'" style="width:80px"></label>'
+  +'<label style="flex:1 1 240px">ملاحظات طبيب التخدير<input name=anestNotes value="'+esc(ai.notes)+'"></label>'
+  +'<button class=add>حفظ التقييم</button></form>'
+  +'<p class=hint style="margin:6px 0 0">الحساسية من الملف الطبي: <b>'+esc(ai.allergy)+'</b></p></div>';
+}
+window.admAnesthSave=function(e,id){e.preventDefault();
+ if(!canAct('admit'))return noPerm('admit');
+ const s=store(),a=(s.admissions||[]).find(x=>+x.id===+id);if(!a)return toast('حالة التنويم غير موجودة');
+ const f=Object.fromEntries(new FormData(e.target));
+ a.anestName=String(f.anestName||'').trim();a.anestType=String(f.anestType||'').trim();
+ a.asa=String(f.asa||'').trim();a.weight=String(f.weight||'').trim();a.anestNotes=String(f.anestNotes||'').trim();
+ if(a.anestName||a.anestType||a.asa||a.weight)a.orCase=1;
+ AUD('edit','تنويم',a.id,'تقييم ما قبل التخدير — '+(a.anestType||'بدون نوع')+(a.asa?' · ASA '+a.asa:'')+(a.weight?' · الوزن '+a.weight:'')+(a.anestName?' · '+a.anestName:''));
+ save(s);render();toast('حُفظ تقييم ما قبل التخدير — تذكرة التخدير ستُطبع به');
 };
 function VAdm(id){const s=store(),a=(s.admissions||[]).find(x=>x.id===id);
  if(!a)return '<p class=hint>حالة التنويم غير موجودة. <a href="#" onclick="go(\'inpatient\');return false">رجوع</a></p>';
@@ -2281,10 +2349,10 @@ function VAdm(id){const s=store(),a=(s.admissions||[]).find(x=>x.id===id);
      esc(deptName(s,mv.fromDept))+' / '+esc(bedName(s,mv.fromBed)),esc(deptName(s,mv.toDept))+' / '+esc(bedName(s,mv.toBed)),esc(mv.by||'—')]))+'</div>':'');
  return '<div class=crumb><a href="#" onclick="go(\'inpatient\');return false">← الداخلي</a></div>'
  +PRINT.doc({title:'ورقة تنويم',sub:esc(c.name||''),meta:meta,body:body,signs:['التمريض','الطبيب']})
- +dischOverrideCard(s,a)
+ +admAnesthCard(s,a)+dischOverrideCard(s,a)
  +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
  +(canAct('admit')?'<button class="add sm" onclick="printAdmTicket('+a.id+',\'inpatient\')">🎫 تذكرة دخول (A5)</button> '
-   +'<button class="add sm" onclick="printAdmTicket('+a.id+',\'or\')">🔪 تذكرة عمليات (A5)</button> '
+   +(admOrCase(s,a)?'<button class="add sm" onclick="printAdmTicket('+a.id+',\'or\')">🔪 تذكرة عمليات (A5)</button> ':'')
    +'<button class="add sm grey" onclick="printAnesthTicket('+a.id+')">💉 تذكرة تخدير (A5)</button> '
    +'<button class="add sm" onclick="printConsentSurgery('+a.id+')">📄 إقرار العمليات (A4)</button> '
    +'<button class="add sm grey" onclick="printConsentRefusal('+a.id+')">📄 إقرار الرفض/المغادرة (A4)</button> ':'')
@@ -10981,6 +11049,32 @@ window._scFullReportInner=async function(_roPrev2){
   if(src&&src.indexOf('size:A5')<0)docBad.push('تذكرة الدخول/التخدير غير معرّفة على مقاس A5');
   if(typeof window.printConsentSurgery!=='function')docBad.push('نموذج الموافقة المستنيرة للتدخل الجراحي غير موجود في الكود');
   if(typeof window.printConsentRefusal!=='function')docBad.push('نموذج رفض الإجراء ومغادرة المنشأة غير موجود في الكود');
+  if(typeof cnsDocNo!=='function')docBad.push('ترقيم النماذج الصادرة غير موجود في الكود');
+  /* 0.36.365: عنوان التذكرة يتبع نوع الدخول */
+  try{
+   const _s=store();
+   const _ttl=(rec,k)=>{const h=String(admTicketBody(_s,rec,admCaseKind(_s,rec),'أصل'));const m=h.match(/admtk-ttl>([^<]*)</);return m?m[1]:''};
+   const _plain={id:-901,patient:-902,dateIn:TODAY(),dept:0,no:'X',proc:'متابعة'};
+   const _or={id:-903,patient:-902,dateIn:TODAY(),dept:0,no:'Y',proc:'استئصال المرارة',anesthType:'كلي'};
+   const _t1=_ttl(_plain,'or'),_t2=_ttl(_or,'or');
+   if(_t1.indexOf('القسم الداخلي')<0)docBad.push('دخول عادي طبع عنوان قسم العمليات');
+   if(_t2.indexOf('قسم العمليات')<0)docBad.push('دخول عمليات ما طبعش عنوان قسم العمليات');
+  }catch(e){docBad.push('تعذر فحص عنوان التذكرة: '+(e.message||''))}
+  /* 0.36.365: تذكرة التخدير تتملى من السجل */
+  try{
+   const _s=store(),_pid=-777;
+   _s.patients.push({id:_pid,name:'سالم محمد ابراهيم',nid:'29005152112345',phone:'01012345678',no:'X'});
+   _s.allergies.push({id:-771,patient:_pid,substance:'بنسلين'});
+   const _a={id:-778,patient:_pid,dateIn:TODAY(),dept:0,no:'X',proc:'استئصال المرارة',anestName:'د. هالة فؤاد',anestType:'كلي',asa:'II',weight:'82'};
+   const _ai=admAnesthInfo(_s,_a);
+   if(_ai.anest.indexOf('هالة')<0)docBad.push('اسم طبيب التخدير لا يُسحب من السجل');
+   if(_ai.allergy.indexOf('بنسلين')<0)docBad.push('الحساسية لا تُسحب من الملف الطبي');
+   if(_ai.asa!=='II'||_ai.weight!=='82')docBad.push('ASA أو الوزن لا يُسحب من سجل الدخول');
+   if(_ai.type!=='كلي')docBad.push('نوع التخدير لا يُسحب من سجل الدخول');
+   const _a2={id:-779,patient:_pid,dateIn:TODAY(),dept:0,no:'Y'};
+   if(admAnesthInfo(_s,_a2).allergy.indexOf('لا يوجد')<0)docBad.push('مريض بلا حساسية لازم تُطبع «لا يوجد»');
+   _s.patients=_s.patients.filter(x=>x.id!==_pid);_s.allergies=_s.allergies.filter(x=>x.id!==-771);
+  }catch(e){docBad.push('تعذر فحص تعبئة تذكرة التخدير: '+(e.message||''))}
   if(src&&src.indexOf('printConsentSurgery')>=0&&src.indexOf('size:A4')<0)docBad.push('مقاس A4 غير محدد لنموذجي الإقرار');
   if(src&&/تذكرة[^']*وزارة الصحة/.test(src))docBad.push('ترويسة وزارة الصحة ظاهرة في تذكرة الدخول — ممنوع');
  }catch(e){docBad.push('تعذر فحص مستندات الطباعة: '+e.message)}
