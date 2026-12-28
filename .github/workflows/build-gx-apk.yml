@@ -18,7 +18,9 @@ jobs:
 
       - name: Unpack the Android project
         run: |
-          unzip -o android-gx.zip -d .
+          rm -rf android-gx
+          mkdir -p android-gx
+          unzip -o android-gx.zip -d android-gx
           ls -l android-gx
 
       - name: Version
