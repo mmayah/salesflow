@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.368';
+const APP_VER='0.36.369';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -2048,33 +2048,71 @@ function admTicketNo(s,a,kind){
   return a.tk[k];
  }catch(e){return 'T-'+String(a&&a.no||'')}
 }
-/* 0.36.368: معاينة الطباعة جوه الصفحة — طبقة فوق الشاشة بصندوق ورقة بمقاسه، من غير أي نافذة منبثقة */
+/* 0.36.369: معاينة الطباعة جوه الصفحة — تصغير تلقائي (scale-to-fit) بلا أي قص، مع تكبير وتمرير */
 function nhPreviewCSS(){
  if(document.getElementById('nhpv-style'))return;
  const st=document.createElement('style');st.id='nhpv-style';
- st.textContent='.nhpv{position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.55);display:flex;flex-direction:column;overflow:hidden}'
+ st.textContent='.nhpv{position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.6);display:flex;flex-direction:column;overflow:hidden}'
  +'.nhpv-bar{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;background:#1e3a8a;color:#fff;padding:8px 10px;font:700 13px Cairo,system-ui,Tahoma,sans-serif}'
  +'.nhpv-bar button{border:0;border-radius:8px;padding:7px 14px;font:700 13px Cairo,system-ui,Tahoma,sans-serif;background:#fff;color:#1e3a8a;cursor:pointer}'
  +'.nhpv-scroll{flex:1;overflow:auto;padding:14px 8px 26px;display:flex;justify-content:center;align-items:flex-start}'
- +'.nhpv-page{background:#fff;box-shadow:0 2px 16px rgba(15,23,42,.35);max-width:100%}'
- +'.nhpv-page iframe{display:block;width:100%;height:100%;border:0;background:#fff}'
- +'@media(max-width:520px){.nhpv-page{width:100%!important;min-height:0!important}.nhpv-page iframe{height:72vh!important}}';
+ +'.nhpv-fit{position:relative;margin:0 auto;flex:0 0 auto}'
+ +'.nhpv-scale{position:absolute;top:0;right:0;transform-origin:top right}'
+ +'.nhpv-page{position:relative;margin:0;background:#fff;box-shadow:0 2px 16px rgba(15,23,42,.35)}'
+ +'.nhpv-page iframe{display:block;width:100%;height:100%;border:0;background:#fff}';
  document.head.appendChild(st);
 }
 window.nhPreviewOpen=function(title,size,docHtml){
  try{
   nhPreviewCSS();
   const old=document.getElementById('nhpv');if(old&&old.parentNode)old.parentNode.removeChild(old);
-  const pw=size==='A5'?'148mm':'210mm', ph=size==='A5'?'210mm':'297mm';
+  const mm=size==='A5'?{w:148,h:210}:{w:210,h:297};
+  const PW=Math.round(mm.w*96/25.4*100)/100, PH=Math.round(mm.h*96/25.4*100)/100;
+  let PHv=PH;
   const wrap=document.createElement('div');wrap.id='nhpv';wrap.className='nhpv noprint';
   wrap.innerHTML='<div class="nhpv-bar"><b>معاينة الطباعة — '+size+'</b>'
-   +'<button type=button id=nhpv-do>🖨 طباعة</button><button type=button id=nhpv-close>إغلاق</button></div>'
-   +'<div class="nhpv-scroll"><div class="nhpv-page" style="width:'+pw+';height:'+ph+'"><iframe id=nhpv-f title="'+esc(title)+'"></iframe></div></div>';
+   +'<button type=button id=nhpv-do>🖨 طباعة</button>'
+   +'<button type=button id=nhpv-zoom>⤢ تكبير</button>'
+   +'<button type=button id=nhpv-close>إغلاق</button></div>'
+   +'<div class="nhpv-scroll"><div class="nhpv-fit" id=nhpv-fit><div class="nhpv-scale" id=nhpv-scale><div class="nhpv-page" id=nhpv-page><iframe id=nhpv-f title="'+esc(title)+'"></iframe></div></div></div></div>';
   document.body.appendChild(wrap);
-  const f=document.getElementById('nhpv-f');
-  try{const d=f.contentDocument||f.contentWindow.document;d.open();d.write(docHtml);d.close()}catch(e){}
-  document.getElementById('nhpv-close').onclick=function(){try{wrap.parentNode.removeChild(wrap)}catch(e){}};
-  document.getElementById('nhpv-do').onclick=function(){try{f.contentWindow.focus();f.contentWindow.print()}catch(e){try{window.print()}catch(e2){}}};
+  const page=document.getElementById('nhpv-page'),fit=document.getElementById('nhpv-fit'),
+        scaler=document.getElementById('nhpv-scale'),
+        scroll=wrap.querySelector('.nhpv-scroll'),ifr=document.getElementById('nhpv-f');
+  page.style.width=PW+'px';page.style.height=PHv+'px';
+  scaler.style.width=PW+'px';scaler.style.height=PHv+'px';
+  try{const d=ifr.contentDocument||ifr.contentWindow.document;d.open();d.write(docHtml);d.close()}catch(e){}
+  let full=false;
+  const applyFit=function(){
+   const avail=Math.max(120,(scroll.clientWidth||document.documentElement.clientWidth)-16);
+   const k=full?1:Math.min(1,avail/PW);
+   scaler.style.transform='scale('+k+')';
+   scaler.style.transformOrigin='top right';
+   fit.style.width=Math.round(PW*k)+'px';
+   fit.style.height=Math.round(PHv*k)+'px';
+   fit.setAttribute('data-k',String(Math.round(k*10000)/10000));
+   fit.setAttribute('data-pw',String(PW));
+   fit.setAttribute('data-ph',String(PHv));
+   scroll.style.justifyContent=full?'flex-start':'center';
+  };
+  applyFit();
+  /* 0.36.369: لو محتوى المستند أطول من الورقة (نسختان في A5) المعاينة تطول معه — مفيش قص رأسي */
+  const syncH=function(){
+   try{
+    const d=ifr.contentDocument;if(!d)return;
+    const de=d.documentElement;
+    const h=Math.max(PH,Math.ceil(de.scrollHeight||0),Math.ceil((d.body&&d.body.scrollHeight)||0));
+    if(h>PHv+1){PHv=h;page.style.height=PHv+'px';scaler.style.height=PHv+'px';ifr.style.height=PHv+'px';applyFit()}
+   }catch(e){}
+  };
+  syncH();setTimeout(syncH,250);setTimeout(syncH,900);
+  ifr.addEventListener('load',function(){syncH();setTimeout(syncH,200)});
+  const onResize=function(){try{syncH();applyFit()}catch(e){}};
+  window.addEventListener('resize',onResize);
+  const zbtn=document.getElementById('nhpv-zoom');
+  zbtn.onclick=function(){full=!full;zbtn.textContent=full?'⤡ تصغير':'⤢ تكبير';applyFit()};
+  document.getElementById('nhpv-close').onclick=function(){try{window.removeEventListener('resize',onResize)}catch(e){};try{wrap.parentNode.removeChild(wrap)}catch(e){}};
+  document.getElementById('nhpv-do').onclick=function(){try{ifr.contentWindow.focus();ifr.contentWindow.print()}catch(e){try{window.print()}catch(e2){}}};
   return wrap;
  }catch(e){warn('تعذر فتح معاينة الطباعة — '+(e.message||''),'الطباعة');return null}
 };
@@ -11080,23 +11118,38 @@ window._scFullReportInner=async function(_roPrev2){
   if(typeof nhPreviewOpen!=='function')docBad.push('معاينة الطباعة غير موجودة في الكود');
   if(src&&String(nhPreviewOpen).indexOf('window.open')>=0)docBad.push('معاينة الطباعة ما زالت تفتح نافذة منبثقة');
   try{
-   const _w=nhPreviewOpen('اختبار','A5','<html><body>اختبار</body></html>');
-   const _ov=document.getElementById('nhpv'),_pg=_ov?_ov.querySelector('.nhpv-page'):null;
-   if(!_ov)docBad.push('معاينة الطباعة لم تُفتح داخل الصفحة');
+   const _t=(sz)=>{const w=nhPreviewOpen('اختبار',sz,'<html><body>اختبار</body></html>');
+    const ov=document.getElementById('nhpv');
+    if(!ov)return {err:'لم تُفتح'};
+    const pg=document.getElementById('nhpv-page'),fit=document.getElementById('nhpv-fit'),sc=ov.querySelector('.nhpv-scroll');
+    const k=+(fit.getAttribute('data-k')||0),pw=+(fit.getAttribute('data-pw')||0),ph=+(fit.getAttribute('data-ph')||0);
+    const r=pg.getBoundingClientRect(),fw=fit.getBoundingClientRect().width,fh=fit.getBoundingClientRect().height;
+    const res={pw:pw,ph:ph,k:k,shownW:Math.round(r.width),fitW:Math.round(fw),shownH:Math.round(r.height),fitH:Math.round(fh),
+     avail:Math.round(sc.clientWidth-16),hasPrint:!!ov.querySelector('#nhpv-do'),hasIframe:!!ov.querySelector('#nhpv-f'),
+     overflow:Math.max(0,Math.round(r.width-sc.clientWidth)),
+     sideGap:Math.max(0,Math.round(Math.abs(r.left-fw.left)),Math.round(Math.abs(r.right-fw.right))),
+     vcut:Math.max(0,Math.round((function(){try{const f=document.getElementById('nhpv-f');const d=f&&f.contentDocument;return d?Math.max(0,(d.documentElement.scrollHeight||0)-ph):0}catch(e){return 0}})()))};
+    ov.parentNode.removeChild(ov);return res};
+   const _a5=_t('A5'),_a4=_t('A4');
+   if(_a5.err)docBad.push('معاينة الطباعة لم تُفتح داخل الصفحة');
    else{
-    const _wid=_pg?Math.round(_pg.getBoundingClientRect().width):0;
-    if(_wid<520||_wid>600)docBad.push('صندوق ورقة A5 ليس بعرض 148مم (طلع '+_wid+'px)');
-    if(!_ov.querySelector('#nhpv-do'))docBad.push('زرار الطباعة ليس داخل المعاينة');
-    if(!_ov.querySelector('#nhpv-f'))docBad.push('محتوى المعاينة ليس في حاوية مستقلة');
-    _ov.parentNode.removeChild(_ov);
+    if(Math.abs(_a5.pw-559)>2)docBad.push('عرض ورقة A5 ليس 148مم (طلع '+_a5.pw+'px)');
+    if(!_a5.hasPrint)docBad.push('زرار الطباعة ليس داخل المعاينة');
+    if(!_a5.hasIframe)docBad.push('محتوى المعاينة ليس في حاوية مستقلة');
+    if(Math.abs(_a5.shownW-_a5.fitW)>2)docBad.push('محتوى A5 مقصوص: المعروض '+_a5.shownW+' والحاوية '+_a5.fitW);
+    if(_a5.overflow>2)docBad.push('محتوى A5 أوسع من الشاشة بـ '+_a5.overflow+'px (قص)');
+    if(_a5.k<1&&Math.abs(_a5.shownH-_a5.fitH)>3)docBad.push('ارتفاع الحاوية لا يساوي ارتفاع الورقة × النسبة');
+    if(_a5.sideGap>2)docBad.push('محتوى الورقة منزاح داخل صندوقه بـ '+_a5.sideGap+'px (قص جانبي)');
+    if(_a5.vcut>2)docBad.push('محتوى الورقة أطول من الورقة بـ '+_a5.vcut+'px (قص رأسي)');
    }
-   const _w2=nhPreviewOpen('اختبار','A4','<html><body>اختبار</body></html>');
-   const _pg2=_w2?_w2.querySelector('.nhpv-page'):null;
-   const _w4=_pg2?Math.round(_pg2.getBoundingClientRect().width):0;
-   if(_w4<740||_w4>850)docBad.push('صندوق ورقة A4 ليس بعرض 210مم (طلع '+_w4+'px)');
-   if(_w2)_w2.parentNode.removeChild(_w2);
+   if(!_a4.err){
+    if(Math.abs(_a4.pw-794)>3)docBad.push('عرض ورقة A4 ليس 210مم (طلع '+_a4.pw+'px)');
+    if(Math.abs(_a4.shownW-_a4.fitW)>2)docBad.push('محتوى A4 مقصوص: المعروض '+_a4.shownW+' والحاوية '+_a4.fitW);
+    if(_a4.overflow>2)docBad.push('محتوى A4 أوسع من الشاشة بـ '+_a4.overflow+'px (قص)');
+   }
   }catch(e){docBad.push('تعذر فحص معاينة الطباعة: '+(e.message||''))}
   if(src&&src.indexOf('nhpv-page')<0)docBad.push('معاينة الطباعة بلا صندوق ورقة');
+  if(src&&String(nhPreviewOpen).indexOf('scrollHeight')<0)docBad.push('المعاينة لا تطول مع المستند الأطول من الورقة');
   if(src&&src.indexOf("window.onload=function(){window.print()}")>=0)docBad.push('الطباعة التلقائية موجودة داخل معاينة الطباعة');
   /* 0.36.365: عنوان التذكرة يتبع نوع الدخول */
   try{
