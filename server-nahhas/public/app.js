@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.394';
+const APP_VER='0.36.395';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -903,13 +903,12 @@ const PRINT={
   }catch(e){}
  },
  wm(){
-  /* 0.36.389: العلامة المائية اتشالت من كل المطبوعات (A4 و٨٠مم) — كانت بتراكب نص المستند.
-     الترويسة واللوجو كفاية للهوية. تفضل على الشاشة بس. */
-  if(true)return '';
+  /* 0.36.395: العلامة المائية رجعت بطلب محمد — شعار خفيف في نص الورقة، خلف المحتوى،
+     وتطلع في الطباعة والـPDF. قابلة للإطفاء من الإعدادات (cfg.wm.on=0) من غير نسخة جديدة. */
   try{
    const c=(store().cfg)||{};const w=c.wm||{};
    if(w.on===0||w.on===false)return '';
-   const op=Math.min(6,Math.max(4,(+w.op||6))); /* 0.36.389: أقصى ٦٪ — كانت بتغطي نص السند */
+   const op=Math.min(12,Math.max(4,(+w.op||8))); /* ٨٪ افتراضيًا — باين ومش بيغطي النص */
    const logo=w.logo||c.logo||'img/nh-shield.png';
    const nm=String(w.name||c.name||'').trim();
    return '<div class="wm" aria-hidden="true" style="opacity:'+(op/100)+'">'
@@ -920,7 +919,7 @@ const PRINT={
   o=o||{};
   const u=(curUser()||{});
   const when=new Date().toLocaleString('ar-EG');
-  let h='<div class="inv doc">'+(o.nowm?'':PRINT.wm());
+  let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
   /* 0.36.83: الرأس واللوجو أصبحوا في thead المتكرر — لن نا */
@@ -936,13 +935,15 @@ const PRINT={
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot||('طُبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
+  /* 0.36.395: العلامة المائية تحت المحتوى في المساحة الفاضية — مش ورا النص */
+  if(!o.nowm)h+=PRINT.wm();
   /* 0.36.83: الرأس واللوجو يتكرروا في أول كل صفحة (thead يتكرر في الطباعة) */
   try{const _head=PRINT.head();
    h='<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'}catch(e){}
   h+='</div>'+PRINT.wmScript();
   return h},
  wrapDoc(h,title){try{const _head=PRINT.head();
-  return '<div class="inv doc">'+PRINT.wm()+'<table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table></div>'+PRINT.wmScript()}catch(e){return h}},
+  return '<div class="inv doc"><table class="doc-wrap"><thead><tr><td>'+_head+'</td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody></table>'+PRINT.wm()+'</div>'+PRINT.wmScript()}catch(e){return h}},
  /* 0.36.363: في نافذة طباعة مستقلة (document.write) مفيش app.js — السكربت بيتحسب الوضع قبل الطباعة */
  wmScript(){
   return '<scr'+'ipt>(function(){function f(){try{var d=document.querySelector(".inv.doc");if(!d)return;'
@@ -11820,22 +11821,33 @@ window._scFullReportInner=async function(_roPrev2){
   R.secs.push({n:'٢٧) قاعدة الاسم في كل مسارات المريض',ok:!pBad.length,
    lines:['القاعدة: أي مسار يسجل مريضًا (الفورم · السريع · الحجز) يمر على vPatient/vName نفسها — لا يوجد تحقق آخر',
           'المخالفات: '+pBad.length].concat(pBad.slice(0,5))});}
- /* ٢٦) لا علامة مائية ولا تراكب في المطبوعات (0.36.389) */
+ /* ٢٦) العلامة المائية: شعار خفيف خلف النص في كل المطبوعات (0.36.395) */
  {const wBad=[];
   try{
-   const _c=(store().cfg)||{};
-   if(PRINT.wm())wBad.push('PRINT.wm بترجّع عنصرًا — المفروض فاضية في المطبوعات');
-   const _h=PRINT.doc({title:'اختبار',body:'<div>نص</div>'});
-   if(/class="?wm/.test(String(_h)))wBad.push('مستند PRINT.doc يحتوي طبقة wm');
-   /* كل قوالب الطباعة المباشرة */
-   ['payReceipt','VRcp'].forEach(function(fn){
-    try{const src=String(window[fn]||'');if(src.indexOf('PRINT.wm(')>=0)wBad.push(fn+' بتحقن علامة مائية')}catch(e){}
-   });
-   const _inv=String(window.invPrint||window.printInv||'');
-   if(_inv&&_inv.indexOf('PRINT.wm(')>=0)wBad.push('قالب الفاتورة بتحقن علامة مائية');
+   const _c=(store().cfg)||{};_c.wm=_c.wm||{};
+   const _w=PRINT.wm();
+   if(!_w)wBad.push('العلامة المائية مفقودة من المطبوعات — المفروض شعار خفيف خلف النص');
+   if(_w&&!/class="wm"/.test(_w))wBad.push('عنصر العلامة المائية لا يحمل الصنف wm');
+   if(_w&&!/<img/.test(_w)&&!String((_c.wm||{}).name||'').trim())wBad.push('لا شعار ولا اسم في العلامة المائية');
+   const _h=String(PRINT.doc({title:'اختبار',body:'<div>نص</div>'}));
+   if(!/class="wm"/.test(_h))wBad.push('PRINT.doc لا يحقن العلامة المائية');
+   /* 0.36.395: الأنماط في ملف خارجي — نقرأها من styleSheets لا من عناصر style */
+   let _cssAll='';
+   try{
+    for(const sh of Array.from(document.styleSheets||[])){
+     let rules=null;try{rules=sh.cssRules}catch(e){rules=null}
+     if(!rules)continue;
+     for(const r of Array.from(rules)){
+      _cssAll+=String(r.cssText||'')+'\n';
+      if(r.media&&r.cssRules)for(const r2 of Array.from(r.cssRules))_cssAll+=String(r2.cssText||'')+'\n';
+     }
+    }
+   }catch(e){}
+   if(!/print-color-adjust\s*:\s*exact/.test(_cssAll))wBad.push('لا يوجد print-color-adjust في الأنماط — العلامة قد لا تُطبع');
+   if(!/\.wm\b/.test(_cssAll))wBad.push('صنف wm غير معرّف في الأنماط');
   }catch(e){wBad.push('تعذر فحص العلامة المائية: '+(e.message||''))}
-  R.secs.push({n:'٢٦) لا علامة مائية في المطبوعات',ok:!wBad.length,
-   lines:['القاعدة: المطبوعات (A4 و٨٠مم) بلا علامة مائية وبلا طبقة زخرفية فوق النص — العلامة تظهر على الشاشة فقط',
+  R.secs.push({n:'٢٦) العلامة المائية في المطبوعات',ok:!wBad.length,
+   lines:['القاعدة: كل مطبوعة (A4 و٨٠مم) تحمل شعارًا خفيفًا تحت المحتوى في المساحة الفاضية، وبيطلع في الطباعة والـPDF — وقابل للإطفاء من الإعدادات',
           'المخالفات: '+wBad.length].concat(wBad.slice(0,5))});}
  /* ٢٥) المدير يشوف حالة النسخ ويشغّل نسخة — والاستعادة للمطور (0.36.389) */
  {const bBad=[];
@@ -13166,6 +13178,10 @@ function VPatient(id,edit){const s=store();const isNew=!id;
   +'<button class="add grey" type=button onclick="go(\''+(isNew?'patients':'patient-'+p.id)+'\')">رجوع</button></div></form>';
  return h}
 function stName(st){return {waiting:'في الانتظار',called:'تحت الكشف',done:'تم الكشف',cancelled:'ملغي'}[st]||st||''}
+window.wmSet=function(on){
+ if(!isAdmin())return noPerm('settings');
+ const s=store();s.cfg=s.cfg||{};s.cfg.wm=Object.assign({},s.cfg.wm||{},{on:(+on?1:0)});
+ save(s);AUD('edit','الإعدادات',0,'العلامة المائية: '+(+on?'شعار خفيف':'بدون'));toast(+on?'العلامة المائية مفعّلة':'العلامة المائية متوقفة');render()};
 window.pGov=v=>{const w=document.getElementById('pmark');if(!w)return;const s=store();
  const centers=((s.govs.find(g=>g.name===v)||{}).centers||[]);
  w.innerHTML=centers.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'<option value="__new">➕ مركز جديد…</option>';
@@ -14601,7 +14617,7 @@ window.payReceipt=id=>{const s=store(),x=(s.pays||[]).find(y=>+y.id===+id);if(!x
  w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سند تحصيل '+(x.no||'')+'</title>'
   +'<link rel=stylesheet href="style.css"><style>'+_pg+'body{background:#fff}'+(_pA4?'':'body{width:74mm;font-size:9.5pt}.inv.doc{padding:0}')+'</style></head><body>'
   +PRINT.doc({title:'سند تحصيل',sub:esc(c.name||''),meta:meta.concat(['الموظف المحصّل : <b>'+esc(x.by||curName()||'—')+'</b>']),body:body,
-    totals:[{k:'المبلغ المحصّل',v:x.amt,grand:true}],signs:moneySigns('الموظف المحصّل',['المريض: (توقيع)']),nowm:!_pA4})
+    totals:[{k:'المبلغ المحصّل',v:x.amt,grand:true}],signs:moneySigns('الموظف المحصّل',['المريض: (توقيع)'])})
   +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close();
  AUD('print','تحصيل',x.id,'طباعة سند تحصيل '+(x.no||'')+' — '+num(x.amt)+' ج');save(s)};
@@ -17554,7 +17570,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<div class=hint style="flex:1 1 200px">PNG أو JPG أقل من ٣٠٠ كيلو — يظهر في الطباعة وفي رأس البرنامج.</div></div></div>'
  /* 0.36.363: العلامة المائية — تشغيل/إيقاف · لوجو · الاسم الظاهر · درجة الشفافية (٨–١٢٪) */
  +(()=>{const w=(c.wm||{});const on=(w.on==null?1:+w.on)!==0;const op=Math.min(12,Math.max(8,(+w.op||10)));
-   return '<div class=cfgcard><div class=cfghead><span class=cfgico>💧</span><span class=cfgt>العلامة المائية في الطباعة (A4)</span></div>'
+   return '<div class=cfgcard><div class=cfghead><span class=cfgico>💧</span><span class=cfgt>العلامة المائية في المطبوعات</span></div>'
    +'<div class=cfggrid>'
    +'<label class="cfgfield"><span>التشغيل</span><select name=wmOn><option value=1 '+(on?'selected':'')+'>مشتغلة</option><option value=0 '+(!on?'selected':'')+'>موقوفة</option></select></label>'
    +'<label class="cfgfield"><span>الاسم الظاهر</span><input name=wmName value="'+esc(w.name||c.name||'')+'" placeholder="اسم المستشفى"></label>'
@@ -17565,7 +17581,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
    +'<label class="filebtn" for=wmFile>📁 لوجو العلامة</label>'
    +'<input type=file id=wmFile accept="image/png,image/jpeg" onchange="wmLogoPick(event)" style="position:absolute;width:1px;height:1px;opacity:0">'
    +'<button class="add sm grey" type=button onclick="wmLogoClear()">مسح لوجو العلامة</button>'
-   +'<span class=hint style="flex:1 1 180px">تظهر في منتصف صفحة A4 فقط (فاتورة · سند تحصيل · كشف حساب · تقارير) وفي كل صفحة. الطابعة الحرارية 80مم بدونها.</span></div></div>'})()
+   +'<span class=hint style="flex:1 1 180px">تظهر في نص الورقة خلف المحتوى في كل المطبوعات — A4 (فاتورة · سند · كشف حساب · تقارير) وإيصال 80مم — وفي كل صفحة، وتُطبع في الـPDF.</span></div></div>'})()
  +'<div class=cfgcard><div class=cfghead><span class=cfgico>🧾</span><span class=cfgt>الفاتورة وأرقام المستندات</span></div><div class=cfggrid>'
  +'<label class="cfgfield full"><span>جملة آخر الفاتورة</span><input name=footer value="'+esc(c.footer||'')+'" placeholder="شكرًا لتعاملكم معنا"></label>'
  +'<label class="cfgfield ro"><span>رقم الفاتورة التالي</span><input value="'+(+c.invno||1)+'" readonly dir=ltr></label>'

@@ -2008,12 +2008,18 @@ html[data-dark="1"]{--muted:#a8b4c8}
 .wm{display:none}
 @media print{
  .inv.doc{position:relative;z-index:1}
- .wm{display:flex;position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:0;pointer-events:none;
-  flex-direction:column;align-items:center;justify-content:center;gap:6mm;
+ /* 0.36.395: العلامة في التدفق الطبيعي تحت المحتوى — متوسطة أفقيًا، مش ورا النص ولا فوقه */
+ .wm{display:flex;position:static;width:100%;margin:8mm 0 0;pointer-events:none;
+  flex-direction:column;align-items:center;justify-content:flex-start;gap:4mm;break-inside:avoid;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
- body.wm-long .wm{position:fixed;inset:0;top:0;transform:none}
+ body.wm-long .wm{position:static}
  .wm img{width:52mm;max-height:52mm;object-fit:contain;filter:grayscale(100%)}
  .wm span{font:700 13mm/1.2 Cairo,system-ui,Tahoma,sans-serif;letter-spacing:.5mm;color:#1f2937;text-align:center}
  /* الحراري 80مم: من غير علامة مائية خالص */
- body.thermal .wm,body.rcpt .wm,.thermal .wm,.rcpt .wm{display:none!important}
+ /* 0.36.395: العلامة تظهر على إيصال ٨٠مم كمان (كانت متخفية) — بمقاس أصغر */
+@media print{
+ body.thermal .wm,body.rcpt .wm,.thermal .wm,.rcpt .wm{display:flex!important}
+ body.thermal .wm img,.thermal .wm img,.rcpt .wm img,body.rcpt .wm img{width:28mm;max-height:28mm}
+ body.thermal .wm span,.thermal .wm span,.rcpt .wm span,body.rcpt .wm span{font-size:7mm}
+}
 }
