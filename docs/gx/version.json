@@ -2,5 +2,6 @@
   "version": "1.0.0",
   "versionCode": 1,
   "apk": "dl/gx-remote-1.0.0.apk",
-  "notes": "أول نسخة: ريموت كامل، قنوات الرسيفر، صفحة إشارة، IPTV، استيراد قوائم، أقفال برقم سري."
+  "sha256": "53dbabd5d903061e850c6adac76c28ed1742d05c28ab1917aef07cafd48f71a0",
+  "size": 193296
 }
