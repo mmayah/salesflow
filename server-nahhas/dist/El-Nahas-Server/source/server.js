@@ -1733,6 +1733,25 @@ function serverSelfCheck() {
     if (!/api\/cloud\/use-prev/.test(csrc)) b6.push('لا يوجد مسار للرجوع لمشروع سابق');
     if (csrc.indexOf("' [' + code + ']'") < 0) b6.push('الرسائل لا تحمل كود فايربيز الخام');
     if (csrc.indexOf('/api/cloud/diag') < 0) b6.push('لا توجد نقطة تشخيص للسحابة');
+    /* 0.36.383: كل قيمة محفوظة لازم تظهر في الشاشة — ممنوع خانة فاضية وفيها محفوظ */
+    if (typeof cs.emailSet !== 'boolean' || typeof cs.phraseSet !== 'boolean' || typeof cs.passSet !== 'boolean') b6.push('الحالة لا تعرض وجود القيم المحفوظة');
+    if (cs.keySet && !cs.keyTail) b6.push('المفتاح مضبوط لكن الشاشة لا تعرض آخره');
+    const netSrc = fs.readFileSync(path.join(ROOT, 'public', 'net.js'), 'utf8');
+    if (netSrc.indexOf('ملخص الإعداد المحفوظ') < 0) b6.push('الشاشة لا تعرض ملخص الإعداد المحفوظ');
+    if (netSrc.indexOf('cloudClear') < 0) b6.push('لا يوجد زر مسح لكل قيمة');
+    /* 0.36.383: الرفع اليدوي ما يترفضش لأن الرفع الليلي متوقف */
+    if (csrc.indexOf('async function upload(manual)') < 0) b6.push('الرفع اليدوي مربوط بحالة الرفع الليلي');
+    if (csrc.indexOf('await upload(true)') < 0) b6.push('نقطة الرفع اليدوي لا تمرر manual=true');
+    try {
+      const cf = path.join(DATA, 'cloud.json');
+      if (fs.existsSync(cf)) {
+        const j = JSON.parse(fs.readFileSync(cf, 'utf8'));
+        if (j.email && !cs.emailSet) b6.push('الإيميل محفوظ في الملف والشاشة تقول غير مضبوط');
+        if ((j.key || j.keyEnc) && !cs.keySet) b6.push('المفتاح محفوظ في الملف والشاشة تقول غير مضبوط');
+        if ((j.phrase || j.phraseEnc) && !cs.phraseSet) b6.push('كلمة التشفير محفوظة في الملف والشاشة تقول غير مضبوطة');
+        if ((j.pass || j.passEnc) && !cs.passSet) b6.push('كلمة السر محفوظة في الملف والشاشة تقول غير مضبوطة');
+      }
+    } catch (e) { b6.push('تعذر فحص ملف الإعدادات: ' + e.message); }
   } catch (e) { b6.push('تعذر فحص السحابة: ' + e.message); }
   secs.push({ n: '٦) النسخ على السحابة', ok: !b6.length,
     lines: ['القاعدة: المشروع قابل للتغيير (Project ID + Web API key) · الفاضي = الافتراضي فما تتكسرش نسخة قديمة · رفض القواعد والمفتاح الغلط لهم رسالة مفهومة · فيه رجوع للمشروع السابق',

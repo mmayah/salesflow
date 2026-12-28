@@ -186,10 +186,11 @@ function makeCloud(d) {
   /* ---------- الرفع ---------- */
   const today = () => new Date().toISOString().slice(0, 10);
 
-  async function upload() {
+  async function upload(manual) {
     const c = cfg();
-    if (!c.on) throw new Error('الرفع للسحابة متوقف');
-    if (!c.email || !c.pass || !c.phrase) throw new Error('إعدادات السحابة ناقصة');
+    /* 0.36.383: الرفع اليدوي («ارفع نسخة الآن») طلب صريح من المستخدم — مرفوضش لأن الرفع الليلي متوقف */
+    if (!c.on && !manual) throw new Error('الرفع الليلي متوقف — شغّله من الزر «شغّل الرفع الليلي»، أو ارفع نسخة الآن يدويًا');
+    if (!c.email || !c.pass || !c.phrase) throw new Error('إعدادات السحابة ناقصة — الإيميل وكلمة السر وكلمة التشفير مطلوبة');
     const payload = { app: 'el-nahas-hmis', ver: d.APP_VER, at: d.nowISO(), data: d.fullState(), users: { ver: 1, users: d.listUsers(true) } };
     const enc = encBackup(payload, c.phrase);
     const b64 = Buffer.from(enc, 'utf8').toString('base64');
@@ -290,6 +291,10 @@ function makeCloud(d) {
     return {
       ok: true, on: !!c.on, email: c.email || '', pid: base(c).pid, keep: +c.keep > 0 ? +c.keep : KEEP_DEFAULT,
       keySet: !!c.key, custom: !!(c.pid || c.key),
+      /* 0.36.383: الشاشة بتعرض حالة كل قيمة محفوظة — ممنوع خانة تبان فاضية وفيها قيمة */
+      keyTail: c.key ? String(c.key).slice(-4) : '', pidTail: (c.pid || 'salesflow-ad591').slice(-4),
+      phraseSet: !!c.phrase, passSet: !!c.pass, emailSet: !!c.email,
+      file: CF, updatedAt: (function () { try { return fs.statSync(CF).mtime.toISOString(); } catch (e) { return null; } })(),
       prev: (c.prev && c.prev.pid) ? { pid: c.prev.pid, email: c.prev.email || '', at: c.prev.at || null } : null,
       hasPass: !!c.pass, hasPhrase: !!c.phrase, hasRt: !!c.rt,
       lastAt: c.lastAt || null, lastOk: c.lastOk || null, lastErr: c.lastErr || '',
@@ -324,6 +329,17 @@ function makeCloud(d) {
       }
       if (b.key) next.key = String(b.key).trim();
       if (b.off) { next.on = false; }
+      /* 0.36.383: مسح انتقائي — قيمة واحدة بالاسم، من غير ما يمسح الباقي */
+      if (Array.isArray(b.clear)) {
+        b.clear.forEach(function (k) {
+          const kk = String(k || '');
+          if (kk === 'key') { delete next.key; delete next.keyEnc; }
+          if (kk === 'pass') { delete next.pass; delete next.passEnc; delete next.rt; delete next.uid; }
+          if (kk === 'phrase') { delete next.phrase; delete next.phraseEnc; }
+          if (kk === 'pid') { delete next.pid; }
+          if (kk === 'email') { delete next.email; }
+        });
+      }
       TOK = null;
       save(next);
       if (next.email && next.pass) {
@@ -347,7 +363,7 @@ function makeCloud(d) {
     if (p === '/api/cloud/now' && m === 'POST') {
       if (!(d.isCloudUser && d.isCloudUser(a.u))) return send(res, 403, { ok: false, error: 'السحابة للمدير أو المطور فقط' }), true;
       try {
-        const r = await upload();
+        const r = await upload(true);
         st_audit(a, 'cloud', r);
         return send(res, 200, { ok: true, result: r, status: status() }), true;
       } catch (e) { return send(res, 400, { ok: false, error: String(e.message || e), status: status() }), true; }

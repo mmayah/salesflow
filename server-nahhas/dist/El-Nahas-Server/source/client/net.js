@@ -977,7 +977,7 @@
     catch (e) { return ''; }
   }
   function clLine(c) {
-    if (!c) return 'بحمّل الحالة…';
+    if (!c) return 'جارٍ تحميل الحالة…';
     if (!c.email || !c.hasPass || !c.hasPhrase) return 'غير مضبوطة — بحاجة إعداد مرة واحدة (الخطوات في CLOUD-SETUP-AR.txt).';
     if (!c.on) return 'الرفع الليلي متوقف.';
     if (c.todayDone) return 'تمام — نسخة اليوم مرفوعة (' + clKb(c.lastSize) + ').';
@@ -986,41 +986,44 @@
   }
   function clBody() {
     var c = CL;
-    var h = '<p class=hint>الحالة: <b>' + clLine(c) + '</b></p>';
-    if (!c) return h;
-    if (!c.email || !c.hasPass || !c.hasPhrase) {
-      h += '<form onsubmit="return cloudSaveCfg(event)">' +
-        '<input name=email type=email dir=ltr placeholder="إيميل حساب النسخ" value="' + (c.email || '') + '" required>' +
-        '<input name=pass type=password dir=ltr placeholder="كلمة سر حساب النسخ" required>' +
-        '<input name=phrase type=password dir=ltr placeholder="كلمة سر التشفير — اكتبها واحفظها في مكان آمن" required>' +
-        '<input name=keep type=number min=1 max=60 value="' + (c.keep || 14) + '" placeholder="عدد الأيام على السحابة">' +
-        '<input name=pid dir=ltr placeholder="Project ID (اتركه فارغًا للمشروع الافتراضي)" value="">' +
-        '<input name=key dir=ltr placeholder="Web API key (اتركه فارغًا للافتراضي)">' +
-        '<button class=add>حفظ وتشغيل</button></form>' +
-        '<p class=hint>كلمة سر التشفير هي مفتاح النسخ: من غيرها لا يوجد حد يقدر يفتح النسخة السحابية، ولا نحن. لو ضاعت، النسخ القديمة غير هتتفتح.</p>';
-      return h;
-    }
-    h += '<p class=hint>الحساب: <b dir=ltr>' + c.email + '</b> · بتفضل على السحابة <b>' + c.keep + '</b> يوم · آخر رفع: <b>' + (clDate(c.lastOk) || 'لا يوجد بعد') + '</b></p>';
-    /* 0.36.381: المشروع — خانتان اختياريتان؛ فاضيتان = المشروع الافتراضي (النسخ القديمة ما تتكسرش) */
-    h += '<p class=hint>مشروع Firebase: <b dir=ltr>' + (c.pid || 'salesflow-ad591 (افتراضي)') + '</b>'
-      + (c.custom ? ' · <b>مخصص</b>' : ' · <b>افتراضي</b>')
-      + ' · مفتاح الويب: <b>' + (c.keySet ? 'مضبوط' : 'الافتراضي') + '</b></p>';
-    h += '<form onsubmit="return cloudSaveProj(event)">'
-      + '<input name=pid dir=ltr placeholder="Project ID" value="' + ((c.custom && c.pid) ? c.pid : '') + '">'
-      + '<input name=key dir=ltr placeholder="Web API key (فاضي = الإبقاء على الحالي)">'
-      + '<button class="add grey">حفظ المشروع</button></form>';
+    if (!c) return '<p class=hint>بحمّل الحالة…</p>';
+    /* 0.36.383: ملخص ثابت من data/cloud.json — كل قيمة بحالتها، وممنوع خانة تبان فاضية وفيها محفوظ */
+    var mask = function (n) { return '••••••••'; };
+    var row = function (k, v) { return '<tr><td>' + k + '</td><td>' + v + '</td></tr>'; };
+    var h = '<div class=panel style="border-color:#1e3a8a"><b>ملخص الإعداد المحفوظ</b>'
+      + '<table class=ptbl>'
+      + row('الإيميل', c.email ? '<b dir=ltr>' + c.email + '</b>' : '<span style="color:#b91c1c">غير مضبوط</span>')
+      + row('مشروع Firebase', '<b dir=ltr>' + c.pid + '</b> ' + (c.custom ? '(مخصص)' : '(افتراضي)'))
+      + row('Web API key', c.keySet ? ('<b>مضبوط</b> — ينتهي بـ <span dir=ltr>' + c.keyTail + '</span>') : '<b>الافتراضي</b> (مفتاح المشروع المدمج)')
+      + row('كلمة سر الحساب', c.passSet ? '<b>محفوظة</b> ' + mask() : '<span style="color:#b91c1c">غير مضبوطة</span>')
+      + row('كلمة سر التشفير', c.phraseSet ? '<b>محفوظة</b> ' + mask() : '<span style="color:#b91c1c">غير مضبوطة</span>')
+      + row('عدد الأيام على السحابة', '<b>' + c.keep + '</b>')
+      + row('الرفع الليلي', c.on ? '<b>يعمل</b>' : '<b>متوقف</b>')
+      + row('الحالة', '<b>' + clLine(c) + '</b>')
+      + '</table>'
+      + '<p class=hint>هذه القيم مقروءة من الملف <span dir=ltr>data/cloud.json</span> على السيرفر، وليست من حالة الشاشة. '
+      + (c.updatedAt ? ('آخر تعديل: <b>' + clDate(c.updatedAt) + '</b>') : '') + '</p></div>';
+
+    /* نموذج واحد: كل خانة بتعرض المحفوظ أو حالتها — والجديد اختياري */
+    h += '<form onsubmit="return cloudSaveAll(event)"><div class=panel>'
+      + '<label>إيميل حساب النسخ<input name=email type=email dir=ltr value="' + (c.email || '') + '" placeholder="اكتب الإيميل"></label>'
+      + '<label>كلمة سر الحساب<input name=pass type=password dir=ltr placeholder="' + (c.passSet ? 'محفوظة — اكتب قيمة جديدة للتغيير' : 'اكتب كلمة السر') + '"></label>'
+      + '<label>كلمة سر التشفير<input name=phrase type=password dir=ltr placeholder="' + (c.phraseSet ? 'محفوظة — اكتب قيمة جديدة للتغيير' : 'اكتب كلمة التشفير') + '"></label>'
+      + '<label>Project ID<input name=pid dir=ltr value="' + (c.pid || '') + '" placeholder="salesflow-ad591"></label>'
+      + '<label>Web API key<input name=key dir=ltr placeholder="' + (c.keySet ? ('مضبوط — ينتهي بـ ' + c.keyTail + ' — اكتب مفتاح جديد للتغيير') : 'اتركه فارغًا لاستخدام المفتاح المدمج') + '"></label>'
+      + '<label>عدد الأيام على السحابة<input name=keep type=number min=1 max=60 value="' + (c.keep || 14) + '"></label>'
+      + '<button class=add>حفظ</button></div></form>'
+      + '<p class=hint>الخانات التي تظهر عليها «محفوظة» أو «مضبوط» تبقى كما هي إذا تُركت فارغة — الكتابة تغيّر فقط. '
+      + 'ولمسح قيمة: <button class="add grey" onclick="cloudClear(\'key\')">امسح المفتاح</button> '
+      + '<button class="add grey" onclick="cloudClear(\'pass\')">امسح كلمة السر</button> '
+      + '<button class="add grey" onclick="cloudClear(\'phrase\')">امسح كلمة التشفير</button> '
+      + '<button class="add grey" onclick="cloudClear(\'pid\')">إرجاع المشروع الافتراضي</button></p>';
+
     if (c.prev && c.prev.pid) {
-      h += '<p class=hint>فيه مشروع سابق محفوظ: <b dir=ltr>' + c.prev.pid + '</b>'
+      h += '<p class=hint>مشروع سابق محفوظ: <b dir=ltr>' + c.prev.pid + '</b>'
         + (c.prev.email ? (' · الحساب ' + c.prev.email) : '')
         + ' — النسخ الموجودة عليه لا تزال محفوظة: <button class="add grey" onclick="cloudUsePrev()">اعرض نسخ المشروع السابق</button></p>';
     }
-    h += '<p><button class=add onclick="cloudNow()">⬆ ارفع نسخة الآن</button> ' +
-      '<button class="add grey" onclick="cloudList()">☁ النسخ التي على السحابة</button> ' +
-      '<button class="add grey" onclick="cloudTest()">اختبر الاتصال</button> '
-      + '<button class="add grey" onclick="cloudDiag()">تشخيص السحابة</button></p>';
-    h += c.on
-      ? '<p><button class="add grey" onclick="cloudToggle(0)">وقّف الرفع الليلي</button></p>'
-      : '<p><button class=add onclick="cloudToggle(1)">شغّل الرفع الليلي</button></p>';
     h += '<div id="nh-cloud-list"></div>';
     return h;
   }
@@ -1042,6 +1045,27 @@
     if (_key) body.key = _key;
     try { var r = await req('/api/cloud/config', { method: 'POST', body: JSON.stringify(body), timeout: 30000 }); CL = r.status; clPaint(); clMsg('ضُبطت — الرفع الليلي يعمل'); }
     catch (e) { clMsg(e.message); clLoad(); }
+  };
+  window.cloudSaveAll = async function (ev) {
+    ev.preventDefault();
+    var f = new FormData(ev.target);
+    var body = { keep: +f.get('keep') || 14 };
+    var e1 = String(f.get('email') || '').trim(); if (e1) body.email = e1;
+    var p1 = String(f.get('pass') || ''); if (p1) body.pass = p1;
+    var ph = String(f.get('phrase') || ''); if (ph) body.phrase = ph;
+    var pi = String(f.get('pid') || '').trim(); if (pi) body.pid = pi;
+    var ky = String(f.get('key') || '').trim(); if (ky) body.key = ky;
+    try {
+      var r = await req('/api/cloud/config', { method: 'POST', body: JSON.stringify(body), timeout: 30000 });
+      CL = r.status; clPaint(); clMsg('تم الحفظ — القيم ظاهرة في الملخص أعلى القسم');
+    } catch (e) { clMsg(String(e.message || e)); clLoad(); }
+    return false;
+  };
+  window.cloudClear = async function (what) {
+    var names = { key: 'مفتاح الويب', pass: 'كلمة سر الحساب', phrase: 'كلمة سر التشفير', pid: 'إرجاع المشروع الافتراضي' };
+    if (!confirm('متأكد من مسح: ' + (names[what] || what) + '؟')) return;
+    try { var r = await req('/api/cloud/config', { method: 'POST', body: JSON.stringify({ clear: [what] }), timeout: 30000 }); CL = r.status; clPaint(); clMsg('تم المسح'); }
+    catch (e) { clMsg(String(e.message || e)); clLoad(); }
   };
   window.cloudSaveProj = async function (ev) {
     ev.preventDefault();
