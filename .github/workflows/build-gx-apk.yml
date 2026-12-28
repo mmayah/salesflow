@@ -20,9 +20,14 @@ jobs:
         run: |
           set -e
           cd android-gx
-          if [ -f "app/build (2).gradle" ] && [ ! -f app/build.gradle ]; then cp "app/build (2).gradle" app/build.gradle; fi
+          if [ ! -f app/build.gradle ] && [ -f "app/build (2).gradle" ]; then cp "app/build (2).gradle" app/build.gradle; fi
+          rm -f "app/build (2).gradle"
           for f in app/src/main/res/values/*" (2)".xml; do
-            if [ -f "$f" ]; then cp "$f" "${f// (2)/}"; fi
+            if [ -f "$f" ]; then
+              base="${f// (2)/}"
+              if [ ! -f "$base" ]; then cp "$f" "$base"; fi
+              rm -f "$f"
+            fi
           done
           ls -l app/build.gradle app/src/main/res/values
 
