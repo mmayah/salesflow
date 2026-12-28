@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.363';
+const APP_VER='0.36.364';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -1252,7 +1252,11 @@ window.impPrevBack=function(){
  /* 0.36.363: الخروج بيلغي كل تعديلات المعاينة — البيانات الحقيقية ما اتلمستش من الأساس */
  window.__pvState=null;window.__pvDirty=false;
  try{AUD('view','خروج من معاينة الدور',0,'')}catch(e){}
+ /* 0.36.364: مسح أثر المعاينة من الصفحة فورًا — الشريط والبانر والألوان، من غير إعادة تحميل */
+ try{Array.prototype.forEach.call(document.querySelectorAll('.impbar'),function(x){if(x.parentNode)x.parentNode.removeChild(x)})}catch(e){}
+ try{if(!reviewMode()){const b=document.getElementById('nh-review');if(b&&b.parentNode)b.parentNode.removeChild(b)}}catch(e){}
  route=homePage();render();
+ try{reviewBar()}catch(e){}
 };
 const impBaseU=()=>{try{return localStorage.getItem('nh.impBaseU')||'mm'}catch(e){return 'mm'}};
 const ROLE_LABEL=r=>{try{return (ROLES[r]&&ROLES[r].label)||(r==='admin'?'مدير المستشفى':r)||''}catch(e){return r||''}};
@@ -2144,6 +2148,118 @@ window.printAnesthTicket=function(id){
  w.document.write(html+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt>');try{w.document.close()}catch(e){}
  AUD('print','تذكرة تخدير',a.id,'طباعة تذكرة تخدير رقم '+a.tknoA);save(s);
 };
+/* 0.36.364: نموذجا الإقرار الرسميان — نص حرفي من الوقائع المصرية العدد ٢٣ (٢٨ يناير ٢٠٢٦) ص١٥–١٦
+   (قرار وزير الصحة والسكان رقم ٤٤٤ لسنة ٢٠٢٥) · ترويسة المستشفى فقط · مقاس A4 · يُحفظ في الملف الطبي */
+function cnsCSS(){return '@page{size:A4;margin:12mm}body{background:#fff}'
+ +'.cns{font:11px/1.85 Cairo,system-ui,Tahoma,sans-serif;color:#111}'
+ +'.cns-h{display:flex;align-items:center;gap:5mm;border-bottom:1.6px solid #111;padding-bottom:2mm;margin-bottom:2.5mm}'
+ +'.cns-lg img{width:13mm;height:13mm;object-fit:contain}'
+ +'.cns-nm{flex:1 1 auto;min-width:0}.cns-nm b{display:block;font-size:14.5px;font-weight:800;line-height:1.3}.cns-nm span{font-size:9.5px;color:#333}'
+ +'.cns-no{flex:0 0 50mm;text-align:left;font-size:9.5px;line-height:1.5}'
+ +'.cns-ttl{border:1.4px solid #111;padding:2mm;text-align:center;font-weight:800;font-size:13.5px;margin:0 0 2.5mm}'
+ +'.cns-t{width:100%;border-collapse:collapse;margin-bottom:2mm}'
+ +'.cns-t th,.cns-t td{border:1px solid #444;padding:1.2mm 2mm;font-size:10.5px}'
+ +'.cns-t th{background:#f1f5f9;width:24%;text-align:right;font-weight:700}'
+ +'.cns-t td{width:26%}'
+ +'.cns-p{margin:1.2mm 0;text-align:right}'
+ +'.cns-d{display:inline-block;min-width:22mm;max-width:100%;height:3.2mm;border-bottom:1px dotted #444;vertical-align:baseline}'
+ +'.cns-meta{display:flex;justify-content:space-between;gap:6mm;font-size:9.5px;margin:-1mm 0 2.5mm}'
+ +'.cns-p b{font-weight:800}'
+ +'.cns-note{margin-top:2.5mm;border-top:1px solid #999;padding-top:1.5mm;font-size:9px;line-height:1.6}'
+ +'.cns-note div{margin:.5mm 0}'
+ +'.cns-sg{width:100%;border-collapse:collapse;margin-top:2.5mm}'
+ +'.cns-sg th,.cns-sg td{border:1px solid #444;padding:1.4mm 2mm;font-size:10px;text-align:right}'
+ +'.cns-sg th{background:#f1f5f9;font-weight:700}.cns-sg td{height:9mm}';}
+function cnsHead(s,no){return '<div class=cns-h><div class=cns-lg><img src="'+esc((s.cfg&&s.cfg.logo)||'img/nh-shield.png')+'" alt=""></div>'
+ +'<div class=cns-nm><b>'+esc((s.cfg&&s.cfg.name)||'')+'</b><span>'+esc((s.cfg&&(s.cfg.phone||s.cfg.landline))||'')+'</span></div>'
+ +'</div>'
+ +'<div class=cns-meta><span>اسم المنشأة الطبية : '+esc((s.cfg&&s.cfg.name)||'')+'</span><span>رقم النموذج : '+esc(no||'—')+'</span></div>';}
+function cnsOpen(title,body){const html='<html dir=rtl><head><meta charset=utf-8><title>'+esc(title)+'</title>'
+ +'<link rel=stylesheet href="style.css?v='+APP_VER+'"><style>'+cnsCSS()+'</style></head><body>'+body+'</body></html>';
+ const w=window.open('','_blank');if(!w)return null;
+ w.document.write(html+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt>');try{w.document.close()}catch(e){}return w;}
+function cnsPt(id){const s=store(),a=(s.admissions||[]).find(x=>+x.id===+id);if(!a)return {s:s};
+ const p=pat(s,a.patient)||{};const bad=admPatientReady(p);return {s:s,a:a,p:p,bad:bad};}
+window.printConsentSurgery=function(id){
+ const o=cnsPt(id);if(!o.a)return toast('حالة التنويم غير موجودة');
+ const s=o.s,a=o.a,p=o.p;
+ if(o.bad.length)return warn('ممنوع إصدار نموذج الموافقة: ناقص أو غير صحيح — '+o.bad.join(' · ')+'. كمّل بيانات المريض من ملفه الأول.','بيانات المريض ناقصة');
+ const D='<span class=cns-d></span>';
+ const two=(k1,v1,k2,v2)=>'<tr><th>'+k1+'</th><td>'+v1+'</td><th>'+k2+'</th><td>'+v2+'</td></tr>';
+ const one=(k,v)=>'<tr><th>'+k+'</th><td colspan=3>'+v+'</td></tr>';
+ const body='<div class=cns>'+cnsHead(s,'')
+  +'<div class=cns-ttl>نموذج الموافقة المستنيرة للتدخل الجراحي</div>'
+  +'<table class=cns-t>'
+  +two('اسم المريض',esc(p.name||''),'الجنسية','ذكر ☐&nbsp;&nbsp;&nbsp; أنثى ☐')
+  +two('الرقم القومي',esc(String(p.nid||'')),'تاريخ الميلاد',p.birth?esc(fdate(p.birth)):'..... / ..... / .....')
+  +two('رقم جواز السفر إذا كان المريض أجنبياً',D,'رقم التليفون',esc(p.phone||''))
+  +two('رقم الملف الطبي',esc(p.no||''),'القسم',esc(deptName(s,a.dept)))
+  +'</table>'
+  +'<p class=cns-p>أقر أنا (المريض) (الولي / الوصي / القيم، إذا كان المريض عديم الأهلية أو ناقصها)، ( أحد الأقارب حتى الدرجة الثانية ).</p>'
+  +'<p class=cns-p>بأنني قد وافقت على التدخل الجراحي التالي ذكره: <b>'+esc(a.proc||a.dx||'')+'</b> '+D+'</p>'
+  +'<p class=cns-p>تحت المخدر : كلي ☐&nbsp;&nbsp; نصفي ☐&nbsp;&nbsp; موضعي ☐&nbsp;&nbsp; / بدون تخدير ☐</p>'
+  +'<p class=cns-p>علماً بأنه قد قام الطبيب المعالج/ <b>'+esc(docLabel(s,a.doctor)||'')+'</b> بشرح طبيعة الإجراء بلغة مفهومة وواضحة والهدف منه وهو: '+D+'</p>'
+  +'<p class=cns-p>وبدائله (إن وجدت) مثل: '+D+'</p>'
+  +'<p class=cns-p>كما قام الطبيب المعالج بإيضاح المضاعفات المحتملة نتيجة التدخل الجراحي.</p>'
+  +'<p class=cns-p>وأبديت موافقتي على ذلك، مع احتفاظي بحقي في سحب الموافقة على التدخل قبل البدء فيه.</p>'/*sc-ok: نص حرفي من الوقائع المصرية — فصحى رسمية */
+  +'<p class=cns-p>كذلك أوافق على أي إجراء طبي تتضح الحاجة إليه أثناء سير التدخل الجراحي كتخدير كامل الدم / دخول الرعاية إن اقتضت الضرورة إلى ذلك.</p>'
+  +'<table class=cns-t>'
+  +two('اسم المقر بما فيه',D,'الرقم القومي',D)/*sc-ok: نص حرفي من الوقائع المصرية */
+  +one('(رقم جواز السفر والجنسية إذا كان المقر أجنبياً)',D)
+  +one('صفته (المريض نفسه) (الولي / الوصي / القيم) (أحد الأقارب حتى الدرجة الثانية)',D)
+  +one('التوقيع',D+'&nbsp;&nbsp;&nbsp; تحريراً في : ..... / ..... / .....')
+  +'</table>'
+  +'<table class=cns-sg><tr><th>اسم الطبيب المعالج : (تالياً)</th><th>اسم طبيب التخدير : (تالياً) — حال تطلب التدخل الجراحي وجوده</th></tr>'
+  +'<tr><td>'+D+'</td><td>'+D+'</td></tr>'
+  +'<tr><th>التوقيع</th><th>التوقيع</th></tr><tr><td></td><td></td></tr>'
+  +'<tr><th>تحريراً في : ..... / ..... / .....&nbsp;&nbsp; الساعة : ..... ص/م</th><th>تحريراً في : ..... / ..... / .....&nbsp;&nbsp; الساعة : ..... ص/م</th></tr></table>'
+  +'<div class=cns-note>'
+  +'<div>❖ يتم أخذ موافقة أحد الأقارب حتى الدرجة الثانية حال تعذر الحصول على موافقة المريض أو الولي/الوصي/القيم مع بيان اسمه وصلة القرابة والدرجة.</div>'
+  +'<div>❖ كافة المعلومات الطبية يتم كتابتها بوسيلة الطبيب المعالج، ويتم توقيع الموافقة المستنيرة بعد قراءتها وفهم ما ورد بها وطرح كافة الأسئلة والاستفسارات.</div>'
+  +'<div>❖ يحفظ هذا النموذج في الملف الطبي للمريض.</div></div></div>';
+ if(!cnsOpen('نموذج الموافقة المستنيرة للتدخل الجراحي',body))return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ AUD('print','إقرار العمليات',a.id,'طباعة نموذج الموافقة المستنيرة للتدخل الجراحي');save(s);
+};
+window.printConsentRefusal=function(id){
+ const o=cnsPt(id);if(!o.a)return toast('حالة التنويم غير موجودة');
+ const s=o.s,a=o.a,p=o.p;
+ if(o.bad.length)return warn('ممنوع إصدار نموذج الرفض: ناقص أو غير صحيح — '+o.bad.join(' · ')+'. كمّل بيانات المريض من ملفه الأول.','بيانات المريض ناقصة');
+ const D='<span class=cns-d></span>';
+ const two=(k1,v1,k2,v2)=>'<tr><th>'+k1+'</th><td>'+v1+'</td><th>'+k2+'</th><td>'+v2+'</td></tr>';
+ const one=(k,v)=>'<tr><th>'+k+'</th><td colspan=3>'+v+'</td></tr>';
+ const body='<div class=cns>'+cnsHead(s,'')
+  +'<div class=cns-ttl>نموذج الموافقة المستنيرة لرفض الإجراء الطبي ومغادرة المنشأة الطبية</div>'
+  +'<table class=cns-t>'
+  +two('اسم المريض',esc(p.name||''),'الجنسية','ذكر ☐&nbsp;&nbsp;&nbsp; أنثى ☐')
+  +two('الرقم القومي',esc(String(p.nid||'')),'تاريخ الميلاد',p.birth?esc(fdate(p.birth)):'..... / ..... / .....')
+  +two('رقم جواز السفر إذا كان المريض أجنبياً',D,'رقم التليفون',esc(p.phone||''))
+  +two('رقم الملف الطبي',esc(p.no||''),'القسم',esc(deptName(s,a.dept)))
+  +'</table>'
+  +'<p class=cns-p>• رفض الإجراء الطبي &nbsp;&nbsp;&nbsp; ☐</p>'
+  +'<p class=cns-p>• مغادرة المنشأة بناءً على طلب متلقى الخدمة خلافاً لتوصية الطبيب المعالج &nbsp;&nbsp;&nbsp; ☐</p>'
+  +'<p class=cns-p>أقر أنا الموقع أدناه (المريض) (الولي / الوصي / القيم إذا كان المريض عديم الأهلية أو ناقصها):</p>'
+  +'<p class=cns-p>الاسم رباعياً: <b>'+esc(p.name||'')+'</b> '+D+'</p>'
+  +'<p class=cns-p>بأنني أرفض تلقي الإجراء الطبي وهو: <b>'+esc(a.proc||a.dx||'')+'</b> '+D+'</p>'
+  +'<p class=cns-p>المقدم من المنشأة الطبية، وذلك خلافاً لتوصية مقدم الخدمة الطبية، وذلك نظراً للأسباب التالية: '+D+'</p>'
+  +'<p class=cns-p>وقد قام الطبيب المعالج: <b>'+esc(docLabel(s,a.doctor)||'')+'</b> التخصص : '+D+' بشرح حالتي الصحية وتشخيصها والإجراءات والعلاجات الموصى بها والفوائد المتوقعة من تلقي العلاج الموصى به، والمخاطر والمضاعفات التي قد تنجم عن رفضي للإجراء الطبي ومغادرة المنشأة الطبية.</p>'
+  +'<p class=cns-p>وقد تم عرض البدائل الطبية المتاحة لي (إن وجدت)، وتمت الإجابة عن جميع استفساراتي، ورغم ذلك فقد تمسكت بقراري، وإقراري بذلك أتحمل المسؤولية الكاملة عن أي مضاعفات قد تنجم عن ذلك.</p>'
+  +'<p class=cns-p>وقد تم توقيع هذا الإقرار بمعرفة إرادتي ودون ضغط أو إكراه.</p>'
+  +'<table class=cns-t>'
+  +two('اسم المقر بما فيه',D,'الرقم القومي',D)/*sc-ok: نص حرفي من الوقائع المصرية */
+  +one('(رقم جواز السفر والجنسية إذا كان المقر أجنبياً)',D)
+  +one('صفته (المريض نفسه) (الولي / الوصي / القيم) (أحد الأقارب حتى الدرجة الثانية)',D)
+  +one('التوقيع',D+'&nbsp;&nbsp;&nbsp; تحريراً في : ..... / ..... / .....')
+  +'</table>'
+  +'<table class=cns-sg><tr><th>اسم الشاهد (من المنشأة الطبية) : حال وجوده ووظيفته</th><th>الرقم القومي : رقم التليفون</th></tr>'
+  +'<tr><td></td><td></td></tr>'
+  +'<tr><th>التاريخ</th><th>الساعة</th></tr><tr><td></td><td></td></tr>'
+  +'<tr><th colspan=2>اسم الطبيب المعالج (تأكيداً) : '+D+'&nbsp;&nbsp; التوقيع : '+D+'&nbsp;&nbsp; تحريراً في : ..... / ..... / .....&nbsp;&nbsp; الساعة : ..... ص/م</th></tr></table>'
+  +'<div class=cns-note>'
+  +'<div>❖ كافة المعلومات الطبية يتم كتابتها بواسطة الطبيب المعالج، ويتم توقيع الموافقة المستنيرة بعد قراءتها وفهم ما ورد بها وطرح كافة الأسئلة والاستفسارات.</div>'
+  +'<div>❖ يحفظ هذا النموذج في الملف الطبي للمريض.</div></div></div>';
+ if(!cnsOpen('نموذج الموافقة المستنيرة لرفض الإجراء الطبي ومغادرة المنشأة الطبية',body))return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ AUD('print','إقرار الرفض والمغادرة',a.id,'طباعة نموذج رفض الإجراء الطبي ومغادرة المنشأة');save(s);
+};
 function VAdm(id){const s=store(),a=(s.admissions||[]).find(x=>x.id===id);
  if(!a)return '<p class=hint>حالة التنويم غير موجودة. <a href="#" onclick="go(\'inpatient\');return false">رجوع</a></p>';
  const p=pat(s,a.patient),c=s.cfg;
@@ -2169,7 +2285,9 @@ function VAdm(id){const s=store(),a=(s.admissions||[]).find(x=>x.id===id);
  +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
  +(canAct('admit')?'<button class="add sm" onclick="printAdmTicket('+a.id+',\'inpatient\')">🎫 تذكرة دخول (A5)</button> '
    +'<button class="add sm" onclick="printAdmTicket('+a.id+',\'or\')">🔪 تذكرة عمليات (A5)</button> '
-   +'<button class="add sm grey" onclick="printAnesthTicket('+a.id+')">💉 تذكرة تخدير (A5)</button> ':'')
+   +'<button class="add sm grey" onclick="printAnesthTicket('+a.id+')">💉 تذكرة تخدير (A5)</button> '
+   +'<button class="add sm" onclick="printConsentSurgery('+a.id+')">📄 إقرار العمليات (A4)</button> '
+   +'<button class="add sm grey" onclick="printConsentRefusal('+a.id+')">📄 إقرار الرفض/المغادرة (A4)</button> ':'')
  +(p?'<button class="add sm grey" onclick="go(\'patient-'+p.id+'\')">ملف المريض</button> ':'')
  +(a.status==='active'&&canAct('admit')?'<button class="add sm" onclick="admTransfer('+a.id+')">↔ نقل مريض</button> <button class="add sm" onclick="admDischarge('+a.id+')">🏠 إخلاء</button> ':'')
  +(a.status==='discharged'?'<span class=hint>✅ تم الخروج '+fdate(a.dateOut)+'</span> ':'')
@@ -10861,10 +10979,32 @@ window._scFullReportInner=async function(_roPrev2){
   if(typeof window.printAnesthTicket!=='function')docBad.push('تذكرة التخدير غير موجودة في الكود');
   const src=String(window.__scSrcAll||'');
   if(src&&src.indexOf('size:A5')<0)docBad.push('تذكرة الدخول/التخدير غير معرّفة على مقاس A5');
+  if(typeof window.printConsentSurgery!=='function')docBad.push('نموذج الموافقة المستنيرة للتدخل الجراحي غير موجود في الكود');
+  if(typeof window.printConsentRefusal!=='function')docBad.push('نموذج رفض الإجراء ومغادرة المنشأة غير موجود في الكود');
+  if(src&&src.indexOf('printConsentSurgery')>=0&&src.indexOf('size:A4')<0)docBad.push('مقاس A4 غير محدد لنموذجي الإقرار');
   if(src&&/تذكرة[^']*وزارة الصحة/.test(src))docBad.push('ترويسة وزارة الصحة ظاهرة في تذكرة الدخول — ممنوع');
  }catch(e){docBad.push('تعذر فحص مستندات الطباعة: '+e.message)}
+ /* ٩) الخروج من المعاينة — البانر يتمسح من الصفحة نفسها في نفس اللحظة (0.36.364) */
+ {let exitBad=[];
+  try{
+   const wasOn=reviewMode();
+   try{localStorage.setItem('nh.review','1')}catch(e){}
+   try{reviewBar()}catch(e){}
+   const before=!!document.getElementById('nh-review');
+   try{reviewOff()}catch(e){exitBad.push('reviewOff رمت خطأ: '+(e.message||''))}
+   const after=!!document.getElementById('nh-review');
+   const impAfter=document.querySelectorAll('.impbar').length;
+   const stillOn=reviewMode();
+   if(!before)exitBad.push('البانر لا يظهر عند فتح المعاينة');
+   if(after)exitBad.push('البانر بقي في الصفحة بعد الخروج');
+   if(impAfter)exitBad.push('شريط المعاينة بقي في الصفحة بعد الخروج');
+   if(stillOn)exitBad.push('المعاينة ما زالت مفعّلة بعد الخروج');
+   if(!wasOn){try{localStorage.removeItem('nh.review')}catch(e){};try{reviewBar()}catch(e){};try{render()}catch(e){}}
+  }catch(e){exitBad.push('تعذر فحص الخروج من المعاينة: '+(e.message||''))}
+  R.secs.push({n:'٩) الخروج من المعاينة',ok:!exitBad.length,
+   lines:['الفحص: افتح المعاينة ← اخرج ← نفس الصفحة من غير إعادة تحميل','أثر المعاينة في الصفحة بعد الخروج (لازم صفر): '+exitBad.length].concat(exitBad.slice(0,4))});}
  R.secs.push({n:'٥) الطباعة والترويسات',ok:!prtBad.length&&!docBad.length,
-   lines:['أسطر الطباعة: '+prt.length,'المخالفات: '+prtBad.length,'مستندات مطلوبة: تذكرة دخول (A5) · تذكرة تخدير (A5)',
+   lines:['أسطر الطباعة: '+prt.length,'المخالفات: '+prtBad.length,'مستندات مطلوبة: تذكرة دخول (A5) · تذكرة تخدير (A5) · إقرار العمليات (A4) · إقرار الرفض (A4)',
           'مخالفات المستندات: '+docBad.length].concat(prtBad.slice(0,6),docBad.slice(0,4))});
  /* ٤) الأزرار المدمّرة في وضع المراجعة */
  const DEST=/مسح|حذف|تصفير|ترحيل|استرجاع|إرجاع|استيراد|اعتماد|إقفال|اقفال|إلغاء|نهائي|تفريغ|تسوية|إيقاف|مزامنة/;
@@ -23607,10 +23747,17 @@ window.reviewMode=function(){try{
  if(new URLSearchParams(location.search).get('review')==='1'){try{localStorage.setItem('nh.review','1')}catch(e){};return true}
  return localStorage.getItem('nh.review')==='1';
 }catch(e){return false}};
-window.reviewOff=function(){try{localStorage.removeItem('nh.review')}catch(e){}
- /* 0.36.363: الخروج بيلغي كل تعديلات المعاينة */
+/* 0.36.364: الخروج من المعاينة فوري في نفس الصفحة — البانر يتمسح من الصفحة نفسها من غير إعادة تحميل */
+window.nhExitPreview=function(){
+ try{localStorage.removeItem('nh.review')}catch(e){}
  window.__pvState=null;window.__pvDirty=false;
- try{const u=new URL(location.href);u.searchParams.delete('review');location.replace(u.toString())}catch(e){location.reload()}};
+ try{const b=document.getElementById('nh-review');if(b&&b.parentNode)b.parentNode.removeChild(b)}catch(e){}
+ try{Array.prototype.forEach.call(document.querySelectorAll('.impbar'),function(x){if(x.parentNode)x.parentNode.removeChild(x)})}catch(e){}
+ try{const u=new URL(location.href);if(u.searchParams.get('review')!==null){u.searchParams.delete('review');history.replaceState(null,'',u.pathname+(u.search||'')+(u.hash||''))}}catch(e){}
+ try{reviewBar()}catch(e){}
+ try{render()}catch(e){}
+};
+window.reviewOff=function(){nhExitPreview();try{toast('خرجت من المعاينة — أُلغيت كل التعديلات والبيانات الحقيقية كما هي')}catch(e){}};
 window.reviewRestoreSeed=async function(){
  /* 0.36.307: استرجاع الحزمة — تأكيد بيقول هيمسح كام سجل + كتابة كلمة، وغير ضغطة واحدة */
  let cnt='البيانات التجريبية';
