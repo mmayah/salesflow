@@ -187,6 +187,24 @@ function recRowCount(d) { try { return +d.prepare('SELECT COUNT(*) c FROM rec').
 /* قاعدة موجودة أصلاً؟ (تنصيب جديد = لا يوجد ملف) — الفحوصات التي تحت للقواعد الموجودة فقط */
 let DB_EXISTED = false;
 try { DB_EXISTED = fs.existsSync(DBF) && fs.statSync(DBF).size > 0; } catch (e) { DB_EXISTED = false; }
+/* 0.36.392: قاعدة صفر بايت = ضياع صامت (كانت بتفتح فاضية والمستخدم ما يعرفش).
+   لو الملف موجود وفاضي: نرجّع من نسخة سليمة ونقول للمستخدم، ولو مفيش نسخة نرفع تحذيرًا واضحًا. */
+let ZERO_DB_RECOVERED = null, ZERO_DB_WARN = false;
+try {
+  const _exists = fs.existsSync(DBF);
+  const _size = _exists ? fs.statSync(DBF).size : -1;
+  if (_exists && _size === 0) {
+    let _cands = [];
+    try { _cands = backupCandidates(); } catch (e) { _cands = []; }
+    if (_cands.length) {
+      const _r = restoreFromNewestBackup('zero-byte');
+      try { DB_EXISTED = fs.existsSync(DBF) && fs.statSync(DBF).size > 0; } catch (e) { }
+      if (DB_EXISTED) ZERO_DB_RECOVERED = { from: (_r && _r.from) || 'backup', at: new Date().toISOString() };
+    }
+    if (!DB_EXISTED) ZERO_DB_WARN = true;
+    try { console.log('!! قاعدة البيانات كانت صفر بايت — ' + (ZERO_DB_RECOVERED ? ('تم الرجوع من نسخة: ' + ZERO_DB_RECOVERED.from) : 'لا توجد نسخة سليمة — السيرفر يعمل على قاعدة فارغة!')); } catch (_) { }
+  }
+} catch (e) { try { console.log('zero-db check failed: ' + e.message); } catch (_) { } }
 /* ١) هيدر تالف (صفر بايت / مقصوص / تالف) */
 if (DB_EXISTED && !dbHeaderOk()) restoreFromNewestBackup('header-bad');
 /* ٢) الملف لا أستطيع يفتح */
@@ -226,8 +244,9 @@ if (!db) {
 }
 /* 0.36.203: ضبط الـWAL — الـcheckpoint التلقائي على قاعدة كبيرة كان بيوقف كل الطلبات ثواني */
 try {
-  db.exec('PRAGMA synchronous=' + (process.env.NH_SYNC || 'NORMAL'));
-  db.exec('PRAGMA wal_autocheckpoint=' + (process.env.NH_WAL_AC ? +process.env.NH_WAL_AC : 10000));
+  /* 0.36.392: FULL افتراضيًا — قطع الكهربا كان يضيّع شغل لأن الـWAL ما بيتفريغش غير عند السقف */
+  db.exec('PRAGMA synchronous=' + (process.env.NH_SYNC || 'FULL'));
+  db.exec('PRAGMA wal_autocheckpoint=' + (process.env.NH_WAL_AC ? +process.env.NH_WAL_AC : 1000));
   db.exec('PRAGMA cache_size=-65536');
 } catch (e) { log('pragmas: ' + e.message); }
 db.exec(`CREATE TABLE IF NOT EXISTS rec(coll TEXT NOT NULL,id INTEGER NOT NULL,json TEXT NOT NULL,PRIMARY KEY(coll,id))`);
@@ -253,7 +272,7 @@ try {
 } catch (e) { console.log('boot log: ' + e.message); }
 /* علامة القفلة النظيفة — لو السيرفر أُغلق بأمر غير بوقع */
 function markCleanBoot() { try { st('UPDATE boots SET clean_at=? WHERE boot=?').run(new Date().toISOString(), BOOT_ID); } catch (e) { } }
-try { process.on('SIGINT', () => { markCleanBoot(); process.exit(0); }); process.on('SIGTERM', () => { markCleanBoot(); process.exit(0); }); } catch (e) { }
+/* 0.36.392: اتشال المعالج القديم — كان بيعمل process.exit فورًا فيمنع الإغلاق الآمن (checkpoint + نسخة) */
 /* 0.36.203: جلسات الدخول التجريبي (المطور يدخل بحساب أي مستخدم) — للسجل والإلغاء */
 db.exec(`CREATE TABLE IF NOT EXISTS sess_imp(tok TEXT PRIMARY KEY,dev TEXT NOT NULL,target TEXT NOT NULL,at TEXT NOT NULL,ended TEXT)`);
 /* 0.36.203: تتبّع التغييرات للمزامنة بالفروق (delta).
@@ -368,6 +387,26 @@ const PS = new Map();
 const st = sql => { let p = PS.get(sql); if (!p) { p = db.prepare(sql); PS.set(sql, p); } return p; };
 /* 0.36.323: فهرس أرقام المستندات — رقم مكرر = 409 حتى لو العميل بعت الرقم جاهز */
 db.exec(`CREATE TABLE IF NOT EXISTS docnum(coll TEXT, no TEXT, id INTEGER, PRIMARY KEY(coll,no))`);
+/* 0.36.392: فهرس أرقام تليفونات المرضى — منع التكرار على السيرفر لا في الواجهة فقط */
+db.exec(`CREATE TABLE IF NOT EXISTS phones(phone TEXT PRIMARY KEY, id INTEGER NOT NULL)`);
+/* مرة واحدة: تعبئة فهرس التليفونات من المرضى الموجودين (أول سجل لكل رقم يفوز) */
+try {
+  const _cnt = st('SELECT COUNT(*) c FROM phones').get().c;
+  if (!_cnt) {
+    const _all = st("SELECT id,json FROM rec WHERE coll='patients'").all();
+    const insP = st('INSERT INTO phones(phone,id) VALUES(?,?) ON CONFLICT(phone) DO NOTHING');
+    db.exec('BEGIN IMMEDIATE');
+    for (const row of _all) {
+      let o = null; try { o = JSON.parse(row.json); } catch (_) { }
+      if (!o || o.deleted) continue;
+      const ph = String(o.phone == null ? '' : o.phone).replace(/[^0-9]/g, '');
+      if (!/^01[0-9]{9}$/.test(ph)) continue;
+      insP.run(ph, +row.id);
+    }
+    db.exec('COMMIT');
+    console.log('phones index: seeded ' + _all.length + ' patients');
+  }
+} catch (e) { try { db.exec('ROLLBACK'); } catch (_) { } console.log('phones index seed failed: ' + e.message); }
 try {
   if (!st('SELECT COUNT(*) c FROM docnum').get().c) {
     const ins0 = st('INSERT OR IGNORE INTO docnum(coll,no,id) VALUES(?,?,?)');
@@ -1466,6 +1505,11 @@ function devTouch(fp, name, ip, u, agent, ignoreLimit) {
   }
   /* 0.36.216: حساب المطور غير محكوم بحد الـ14 جهاز، وغير يأخذ مكان في القائمة أيضًا */
   if (ignoreLimit) return { ok: true };
+  /* 0.36.392: جهاز غايب أكثر من ٧ أيام يتحرر تلقائيًا — كان الحد ١٤ مصيدة لما جهاز يتعاد تثبيته */
+  try {
+    const _cut = new Date(Date.now() - 7 * 864e5).toISOString();
+    st('DELETE FROM dev_reg WHERE blocked=0 AND last_at < ?').run(_cut);
+  } catch (_) { }
   if (devActive().length >= DEV_LIMIT) return { ok: false, limit: true, active: devActive().length };
   st('INSERT INTO dev_reg(fp,name,ip,user,first_at,last_at,blocked,agent) VALUES(?,?,?,?,?,?,0,?)')
     .run(String(fp), String(name || 'جهاز جديد'), String(ip || ''), String(u || ''), nowISO(), nowISO(), String(agent || ''));
@@ -1478,6 +1522,8 @@ function auth(req) {
   const s = st('SELECT u,exp FROM sessions WHERE tok=?').get(t);
   if (!s) return null;
   if (+s.exp < Date.now()) { st('DELETE FROM sessions WHERE tok=?').run(t); return null; }
+  /* 0.36.392: جلسة متجددة — أي استخدام يمدد ٣٠ يوم من آخر استخدام، فالموظف ما يتطردش في نص الشغل */
+  try { if (+s.exp - Date.now() < (SESSION_DAYS - 1) * 864e5) st('UPDATE sessions SET exp=? WHERE tok=?').run(Date.now() + SESSION_DAYS * 864e5, t); } catch (e) { }
   const row = st('SELECT json FROM users WHERE u=?').get(s.u);
   if (!row) return null;
   const u = JSON.parse(row.json);
@@ -1697,7 +1743,11 @@ function statusFor(u) {
     invoices: st("SELECT COUNT(*) n FROM rec WHERE coll='invoices'").get().n,
     patients: st("SELECT COUNT(*) n FROM rec WHERE coll='patients'").get().n,
     backupAt: metaGet('backupAt') || null,
-    size: (function () { try { return (fs.statSync(DBF).size / 1048576).toFixed(1) + ' MB'; } catch (e) { return ''; } })()
+    size: (function () { try { return (fs.statSync(DBF).size / 1048576).toFixed(1) + ' MB'; } catch (e) { return ''; } })(),
+    /* 0.36.392: مساحة القرص الحرة + حالة قاعدة البيانات — تحذير قبل ما القرص يتملى */
+    diskFreeMB: (function () { try { const st2 = fs.statfsSync(DATA); return Math.round(st2.bfree * st2.bsize / 1048576); } catch (e) { return null; } })(),
+    dbZeroRecovered: ZERO_DB_RECOVERED,
+    dbZeroWarn: ZERO_DB_WARN
   };
   if (dev) {
     o.db = DBF;
@@ -2099,7 +2149,7 @@ async function handleApi(req, res, url) {
       const dv = devTouch(fp, String(b.devName || '').trim(), ip, u.u, String(b.agent || '').slice(0, 120), u.role === 'dev');
       if (!dv.ok) {
         if (dv.blocked) return send(res, 403, { ok: false, msg: 'هذا الجهاز محجوب من المدير — كلم مدير المستشفى' });
-        return send(res, 403, { ok: false, msg: 'وصلنا للحد الأقصى (' + DEV_LIMIT + ' جهاز). اقفل جهاز غير مستخدم من شاشة الأجهزة الأول.', limit: true });
+        return send(res, 403, { ok: false, msg: 'الحد الأقصى ' + DEV_LIMIT + ' جهاز — لا يمكن دخول جهاز جديد. اطلب من مدير المستشفى أن يفصل جهازًا من شاشة الأجهزة (الإعدادات ← الأجهزة) ثم حاول الدخول.', limit: true, devLimit: DEV_LIMIT });
       }
     }
     if (u.role === 'admin' && adminSingleOn()) {
@@ -3285,6 +3335,32 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
           /* 0.36.196: إقفال اليوم من جهازين = إقفالة واحدة — الفحص جوه نفس المعاملة */
           if (String(coll) === 'closings' && !r.canceled) {
             const _d = String(r.date || '').slice(0, 10), _sc = String(r.scope || 'day');
+            /* 0.36.392: ما ينفعش تقفّل اليوم وفيه فواتير مفتوحة (اتحصّل منها أقل من إجماليها) —
+               إلا بموافقة مدير مع سبب مسجل. */
+            /* 0.36.392: لا إقفال بدون عدّ نقدية فعلي — الفرق الوهمي «صفر» كان يخفي العجز */
+            if (r.cashActual == null || r.cashActual === '') {
+              const e7 = new Error('اكتب النقدية الفعلية التي عدّيتها في الدرج قبل الإقفال');
+              e7.noCount = { date: _d, scope: _sc };
+              throw e7;
+            }
+            if (_sc === 'day' && !r.overReason) {
+              let _open = [];
+              try {
+                _open = st("SELECT id,json FROM rec WHERE coll='invoices'").all().filter(function (x) {
+                  try {
+                    const o = JSON.parse(x.json);
+                    if (!o || o.canceled) return false;
+                    if (String(o.date || '').slice(0, 10) !== _d) return false;
+                    return (+(o.total || 0) - +(o.paid || 0)) > 0.5;
+                  } catch (_) { return false; }
+                });
+              } catch (_) { }
+              if (_open.length) {
+                const e6 = new Error('يوجد ' + _open.length + ' فاتورة مفتوحة في هذا اليوم — حصّلها أو خُذ موافقة المدير مع سبب');
+                e6.openInv = { date: _d, count: _open.length, ids: _open.slice(0, 10).map(x => +x.id) };
+                throw e6;
+              }
+            }
             const _dup = st("SELECT id,json FROM rec WHERE coll='closings'").all().find(x => {
               if (+x.id === +r.id) return false;
               let o; try { o = JSON.parse(x.json); } catch (_) { return false; }
@@ -3303,6 +3379,43 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
           if (String(coll) === 'invoices') {
             const _noIn = (typeof r.no === 'string') ? r.no.trim() : (r.no == null ? '' : String(r.no).trim());
             if (!_noIn) { r.no = nextInvoiceNo(); _assigned.push({ coll: 'invoices', id: +r.id, no: r.no }); }
+          }
+          /* 0.36.392: فاتورة عليها تحصيل لا تُلغى — إلغاؤها كان يخفي الإيراد ويترك الفلوس في الخزنة */
+          if (String(coll) === 'invoices' && r.canceled) {
+            const _pj = st('SELECT json FROM rec WHERE coll=? AND id=?').get('invoices', +r.id);
+            let _pv = null; try { _pv = JSON.parse(_pj.json); } catch (_) { }
+            const _wasCanceled = !!(_pv && _pv.canceled);
+            const _paid = Math.max(+(r.paid || 0), +((_pv && _pv.paid) || 0));
+            let _pays = 0;
+            try {
+              _pays = st("SELECT json FROM rec WHERE coll='pays'").all().filter(function (x) {
+                try { const o = JSON.parse(x.json); return o && !o.canceled && +o.inv === +r.id; } catch (_) { return false; }
+              }).length;
+            } catch (_) { }
+            if (!_wasCanceled && (_paid > 0 || _pays > 0)) {
+              const e3 = new Error('الفاتورة عليها تحصيل — لا تُلغى قبل رد نقدي أو إشعار دائن');
+              e3.paidInv = { id: +r.id, no: r.no || '', paid: _paid, pays: _pays };
+              throw e3;
+            }
+          }
+          /* 0.36.392: تليفون المريض إجباري وفريد على السيرفر — جهازين سجلوا نفس الرقم في نفس اللحظة = ملفان */
+          if (String(coll) === 'patients' && !r.deleted) {
+            const _ph = String(r.phone == null ? '' : r.phone).replace(/[^0-9]/g, '');
+            if (_ph) {
+              if (!/^01[0-9]{9}$/.test(_ph)) {
+                const e4 = new Error('رقم التليفون لازم ١١ رقم ويبدأ بـ 01');
+                e4.badPhone = { id: +r.id, phone: _ph };
+                throw e4;
+              }
+              const _own = st('SELECT id FROM phones WHERE phone=?').get(_ph);
+              if (_own && +_own.id !== +r.id) {
+                let _nm = ''; try { const _o = JSON.parse(st('SELECT json FROM rec WHERE coll=? AND id=?').get('patients', +_own.id).json); _nm = _o.name || ''; } catch (_) { }
+                const e5 = new Error('رقم التليفون مسجل بالفعل لمريض: ' + (_nm || ('#' + _own.id)));
+                e5.dupPhone = { id: +_own.id, name: _nm, phone: _ph };
+                throw e5;
+              }
+              st('INSERT INTO phones(phone,id) VALUES(?,?) ON CONFLICT(phone) DO UPDATE SET id=excluded.id').run(_ph, +r.id);
+            }
           }
           /* 0.36.323: رقم مستند مكرر — حارس واحد بيغطي كل المستندات اللي ليها رقم (فاتورة/إيصال/سند/مطالبة/عملية…) */
           const _no = (r && typeof r.no === 'string') ? r.no.trim() : '';
@@ -3338,6 +3451,26 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
           merged: mergedOut.length ? mergedOut : undefined };
       });
     } catch (e) {
+      if (e && e.noCount) {
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyCloseNoCount', JSON.stringify(e.noCount)); } catch (_) { }
+        return send(res, 409, { ok: false, error: e.message, guard: 'noCount', close: e.noCount, version: getVer() });
+      }
+      if (e && e.openInv) {
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyCloseOpenInv', JSON.stringify(e.openInv)); } catch (_) { }
+        return send(res, 409, { ok: false, error: e.message, guard: 'openInv', open: e.openInv, version: getVer() });
+      }
+      if (e && e.paidInv) {
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyCancelPaid', JSON.stringify(e.paidInv)); } catch (_) { }
+        return send(res, 409, { ok: false, error: 'الفاتورة «' + (e.paidInv.no || ('#' + e.paidInv.id)) + '» عليها تحصيل — سجّل ردًا نقديًا أو إشعارًا دائنًا أولًا، ثم تُلغى', guard: 'cancelPaid', inv: e.paidInv, version: getVer() });
+      }
+      if (e && e.dupPhone) {
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyDupPhone', JSON.stringify(e.dupPhone)); } catch (_) { }
+        return send(res, 409, { ok: false, error: e.message, guard: 'dupPhone', dup: e.dupPhone, version: getVer() });
+      }
+      if (e && e.badPhone) {
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyBadPhone', JSON.stringify(e.badPhone)); } catch (_) { }
+        return send(res, 409, { ok: false, error: e.message, guard: 'badPhone', dup: e.badPhone, version: getVer() });
+      }
       if (e && e.dupNo) {
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyDupNo', JSON.stringify(e.dupNo)); } catch (_) { }
         return send(res, 409, { ok: false, error: 'رقم المستند «' + e.dupNo.no + '» مستخدم بالفعل — اختر رقمًا آخر أو اتركه فارغًا ليأخذه السيرفر', guard: 'dupNo', dup: e.dupNo, version: getVer() });
@@ -3347,6 +3480,10 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         return send(res, 409, { ok: false, error: e.message, guard: 'closing', closing: e.dupClose, version: getVer() });
       }
       log('save error:', e.message);
+      /* 0.36.392: رسالة عربية واضحة بدل الإنجليزية عند امتلاء القرص */
+      if (e && /disk is full|SQLITE_FULL|database or disk is full/i.test(String(e.message || ''))) {
+        return send(res, 507, { ok: false, error: 'مساحة القرص ممتلئة — لا يمكن الحفظ الآن. أفرغ مساحة على جهاز السيرفر ثم أعد المحاولة. العمل غير المحفوظ يبقى على الجهاز.', guard: 'diskFull', version: getVer() });
+      }
       return send(res, 500, { ok: false, error: 'لا أعرف أحفظ: ' + e.message });
     }
     return send(res, 200, out);
@@ -3966,6 +4103,26 @@ function sameProductOn(port, cb) {
 }
 function start(port, tries) {
   tries = tries || 0;
+  /* 0.36.392: قفل مجلد البيانات — نسختين على نفس القاعدة كانت تفتح على بورت تاني وتعمل تعارض صامت */
+  try {
+    const lockF = path.join(DATA, 'server.lock');
+    let prev = null;
+    try { prev = JSON.parse(fs.readFileSync(lockF, 'utf8')); } catch (e) { prev = null; }
+    let alive = false;
+    if (prev && prev.pid) {
+      try { process.kill(prev.pid, 0); alive = true; } catch (e) { alive = false; }
+    }
+    if (alive && +prev.pid !== process.pid) {
+      const msg = 'السيرفر يعمل بالفعل على نفس مجلد البيانات (عملية ' + prev.pid + '، بدأت ' + (prev.at || '') + ').\n'
+        + 'شغّل نسخة واحدة فقط. لو تأكدت أن النسخة القديمة متوقفة، احذف الملف: ' + lockF;
+      try { console.error('!! ' + msg); } catch (_) { }
+      try { log('second instance blocked: ' + JSON.stringify(prev)); } catch (_) { }
+      setTimeout(() => process.exit(3), 500);
+      return;
+    }
+    fs.writeFileSync(lockF, JSON.stringify({ pid: process.pid, at: new Date().toISOString(), ver: APP_VER }), 'utf8');
+    process.on('exit', () => { try { fs.rmSync(lockF, { force: true }); } catch (_) { } });
+  } catch (e) { try { log('lock file failed: ' + e.message); } catch (_) { } }
   server.once('error', e => {
     if (e.code === 'EADDRINUSE' && tries < 10) {
       return sameProductOn(port, mine => {
@@ -4217,11 +4374,14 @@ if (process.argv.includes('--close-run')) {
     if (_closing) return;
     _closing = true;
     log('shutdown signal', sig);
+    try { markCleanBoot(); } catch (e) { }
     setTimeout(() => { try { db.close(); } catch (e) { } process.exit(0); }, CLOSE_MAX_MS + 5000).unref();
     try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (e) { log('checkpoint on close failed: ' + e.message); }
     runClose(sig).finally(() => { try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (e) { } try { db.close(); } catch (e) { } process.exit(0); });
   };
   ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'].forEach(sig => { try { process.on(sig, () => _bye(sig)); } catch (e) { } });
+  /* 0.36.392: تفريغ الـWAL كل دقيقة — عشان الـWAL ما يفضلش فيه شغل غير مكتوب في ملف القاعدة */
+  setInterval(() => { try { db.exec('PRAGMA wal_checkpoint(PASSIVE)'); } catch (e) { } }, 60 * 1000);
   setTimeout(() => { try { bkSchedTick(); } catch (e) { log('backup tick failed:', e.message); } }, BK_TEST ? 3000 : 60 * 1000);
   setInterval(() => { try { bkSchedTick(); } catch (e) { log('backup tick failed:', e.message); } }, BK_TEST ? 20 * 1000 : 60 * 1000);
   if (BK_TEST) log('BK TEST MODE on — local daily backup runs within seconds (NH_BK_TEST=1)');

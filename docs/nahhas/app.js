@@ -1097,7 +1097,21 @@ const clearSession=()=>localStorage.removeItem(SKEY);
 function curUser(){const s=session();if(!s)return null;
  /* 0.36.218: معاينة دور من صفحة GAMA — جلسة العرض تكون على حساب المطور، والصلاحيات بتيجي من ROLES نفسها */
  const _pr=impPrevRole();
- if(_pr&&ROLES[_pr]){const r=ROLES[_pr];
+ if(_pr&&ROLES[_pr]){
+  /* 0.36.392: المعاينة تقرا صلاحيات المستخدم الحقيقي — كانت بتقرا جدول ROLES الافتراضي،
+     فأي مستخدم اتظبطت صلاحياته يدويًا كان يظهر في المعاينة بصلاحيات الدور، ويختلف عن حسابه. */
+  try{
+   const _st=impState();
+   if(_st&&_st.u){
+    const _us=usersStore();
+    const _real=_us.users.find(x=>x.u===_st.u);
+    if(_real&&_real.perm&&Array.isArray(_real.perm.pages)){
+     return {u:_real.u,name:'معاينة · '+(_real.name||_real.u),role:_real.role||_pr,preview:true,
+      perm:{pages:_real.perm.pages.slice(),acts:(_real.perm.acts||[]).slice()}}
+    }
+   }
+  }catch(e){}
+  const r=ROLES[_pr];
   const _pg=(_pr==='admin')?PAGE_DEF.map(x=>x[0]):(r.pages||[]).slice();
   const _acts=(_pr==='admin')?Array.from(new Set(Object.keys(ROLES).filter(k=>k!=='dev').reduce((a,k)=>a.concat(ROLES[k].acts||[]),[]))):(r.acts||[]).slice();
   return {u:s.u,name:'معاينة · '+ROLE_LABEL(_pr),role:_pr,preview:true,
@@ -16230,7 +16244,7 @@ function VReports(){
   +invT.map(v=>{const p=pat(s,v.patient),due=invDue(s,v);return '<tr><td><a href="#" onclick="go(\'inv-'+v.id+'\');return false">'+esc(v.no)+'</a></td><td>'+esc(p?p.name:'')+'</td><td>'+num(invTotal(v))+'</td><td'+(due>0?' class=over':'')+'>'+(due>0?num(due):'—')+'</td></tr>'}).join('')+'</table>';
  if(canAct('closeDay'))h+='<div class=panel2 style="margin-top:10px"><b>جرد الخزنة قبل الإقفال</b>'
   +'<p class=hint>المتوقع في الدرج: <b>'+num(collT-expTSum)+'</b> ج. عُدّ النقدية الموجودة في الدرج واكتبها — الفرق يُسجَّل عجزًا أو زيادة في الإقفال وفي التسويات المحاسبية.</p>'
-  +'<label class=fl>النقدية الفعلية<input type=number min=0 step=0.01 value="'+(closeCash===''?'':closeCash)+'" placeholder="اتركها فارغة = مثل المتوقع" oninput="closeCash=this.value"></label>'
+  +'<label class=fl>النقدية الفعلية (عدّ الدرج)<input type=number min=0 step=0.01 value="'+(closeCash===''?'':closeCash)+'" placeholder="اكتب المبلغ الذي عدّيته في الدرج" oninput="closeCash=this.value" required></label>'
   +'</div>'
   /* 0.36.199: الإقفال أُزيل من التقارير — مكانه شاشة الحسابات */
   +(canPage('accounts')?'<div class=hint>الإقفال وتسجيل المصروفات أصبحوا في شاشة «الحسابات والأرباح» — التقارير للقراءة فقط. <a href="#" onclick="go(\'accounts\');return false">افتح الحسابات</a></div>':'');
@@ -16343,7 +16357,9 @@ window.closeDay=async()=>{if(!need('closeDay'))return;const s=store(),t=TODAY();
  const byClinic={};for(const v of invT){const k=v.clinic?clinicName(s,v.clinic):'خدمات عامة (إقامة/عمليات/صيدلية)';byClinic[k]=r2((byClinic[k]||0)+invTotal(v))}
  const svc={};for(const v of invT)for(const it of v.items){svc[it.name]=svc[it.name]||{qty:0,amt:0};svc[it.name].qty+=+it.qty||0;svc[it.name].amt=r2(svc[it.name].amt+(+it.price||0)*(+it.qty||0))}
  const _expected=r2(_collNet-exp);
+ /* 0.36.392: العدّ الفعلي إجباري — كان بياخد المتوقع ويكتب فرق صفر من غير ما حد يعدّ الدرج */
  const _hasCash=(closeCash!==''&&closeCash!=null&&!isNaN(+closeCash));
+ if(!_hasCash)return warn('اكتب النقدية الفعلية التي عدّيتها في الدرج قبل الإقفال — لا يُقفل اليوم بدون عدّ','العدّ الفعلي إجباري');
  const _actual=_hasCash?r2(+closeCash):_expected;
  const _diff=r2(_actual-_expected);
  /* 0.36.225: أي فرق في الوردية لازم سبب مكتوب — لا يوجد إقفال بفرق بدون تفسير */
