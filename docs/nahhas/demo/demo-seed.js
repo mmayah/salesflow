@@ -79,6 +79,8 @@
     _deltaDays = Math.round((new Date(_realToday + 'T00:00:00') - new Date(refDate + 'T00:00:00')) / 86400000);
   }
   if (refDate) { try { window.__NH_DEMO_NOW = _realToday + 'T' + (new Date().toTimeString().slice(0, 5)) + ':00'; } catch (e) {} }
+  /* 0.36.372: أي إعادة تأريخ تتسجّل باسمها وعدد السجلات — عشان شاشة التقارير تسمّي سبب تغيّر الأرقام */
+  var _reDateCount = 0;
   function _shiftDates(o, seen) {
     if (!o || typeof o !== 'object') return o;
     seen = seen || new WeakSet();
@@ -88,7 +90,7 @@
       if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
       var v = o[k];
       if (typeof v === 'string') {
-        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { o[k] = _addDaysStr(v, _deltaDays); }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { var _nv = _addDaysStr(v, _deltaDays); if (_nv !== v) _reDateCount++; o[k] = _nv; }
         else if (/^\d{4}-\d{2}-\d{2}T/.test(v)) { o[k] = _addDaysStr(v.slice(0, 10), _deltaDays) + v.slice(10); }
       } else if (v && typeof v === 'object') { _shiftDates(v, seen); }
     }
@@ -176,7 +178,24 @@
       }
       /* 0.36.344: نسخة مزحوزة مرة واحدة — البيانات المحفوظة بعد كده ما تتزحزش تاني */
       var _st0 = (refDate ? _shield(_freshPats(D.state)) : D.state);
-      try { if (_deltaDays) { _st0 = JSON.parse(JSON.stringify(_st0)); _shiftDates(_st0); } } catch (e) {}
+      try {
+        if (_deltaDays) {
+          _st0 = JSON.parse(JSON.stringify(_st0));
+          _reDateCount = 0;
+          _shiftDates(_st0);
+          /* 0.36.372: التنبيه للمتصفح اللي كان عنده جلسة سابقة والأرقام اتغيّرت فعلًا —
+             أول زيارة لجهاز جديد مفيش تنبيه، ولو الإزاحة صفر مفيش تنبيه خالص */
+          if (storedVer && _reDateCount > 0) {
+            try {
+              localStorage.setItem('nh.demo.redate', JSON.stringify({
+                at: Date.now(), days: _deltaDays, records: _reDateCount,
+                from: refDate || '', to: _realToday || ''
+              }));
+              localStorage.removeItem('nh.demo.redate.seen');
+            } catch (e) {}
+          }
+        }
+      } catch (e) {}
       localStorage.setItem(K, JSON.stringify(_sanitizeDemo(_st0)));
       localStorage.setItem(UK, JSON.stringify({ ver: 1, users: D.users }));
       /* 0.199: الدخول الافتراضي في الديمو دور محدود (استقبال) — المدير بيجي بلينك */
@@ -218,7 +237,7 @@
     /* 0.36.336: الشريط بقى سطر واحد صغير وفي التدفق (مش fixed) — مش بيغطي الهيدر ولا الجرس ولا الإشعارات */
     b.style.cssText = 'position:relative;z-index:1;background:#FEF3C7;color:#7A4B00;' +
       'border-bottom:1px solid #E9C46A;font:600 11px/1.35 Cairo,system-ui,Tahoma,sans-serif;display:flex;' +
-      'gap:6px;align-items:center;justify-content:center;padding:3px 8px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;text-align:center';
+      'gap:6px;align-items:center;justify-content:center;padding:3px 8px;flex-wrap:wrap;white-space:nowrap;overflow:hidden;text-align:center;max-width:100vw;box-sizing:border-box';
     var sp = document.createElement('span');
     var narrow = (window.innerWidth || 400) < 430;
     /* 0.201: البانر بيقصر بعد أول ظهور */
