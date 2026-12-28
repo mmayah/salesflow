@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.366';
+const APP_VER='0.36.367';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -2048,12 +2048,39 @@ function admTicketNo(s,a,kind){
   return a.tk[k];
  }catch(e){return 'T-'+String(a&&a.no||'')}
 }
+/* 0.36.367: معاينة طباعة حقيقية — ورقة بمقاسها على الشاشة، وزرار طباعة جوه النافذة، من غير طباعة تلقائية */
+function nhPreviewOpen(title,size,docHtml){
+ const w=window.open('','_blank');
+ if(!w){warn('المتصفح منع فتح نافذة المعاينة. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.','الطباعة');return null}
+ const pw=size==='A5'?'148mm':'210mm', ph=size==='A5'?'210mm':'297mm';
+ const shell='<html dir=rtl><head><meta charset=utf-8><title>'+esc(title)+'</title>'
+  +'<style>html,body{margin:0;background:#e9edf3;font:13px/1.5 Cairo,system-ui,Tahoma,sans-serif;color:#0f172a}'
+  +'.nhpv-bar{position:sticky;top:0;z-index:9;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;background:#1e3a8a;color:#fff;padding:8px 10px}'
+  +'.nhpv-bar b{font-weight:700}.nhpv-bar button{cursor:pointer;border:0;border-radius:8px;padding:7px 14px;font:700 13px Cairo,system-ui,Tahoma,sans-serif;background:#fff;color:#1e3a8a}'
+  +'.nhpv-wrap{padding:14px 8px 26px}'
+  +'.nhpv-page{width:'+pw+';max-width:100%;min-height:'+ph+';margin:0 auto;background:#fff;box-shadow:0 2px 16px rgba(15,23,42,.25)}'
+  +'.nhpv-page iframe{display:block;width:100%;height:'+ph+';border:0;background:#fff}'
+  +'@media(max-width:520px){.nhpv-page{width:100%;min-height:0}.nhpv-page iframe{height:calc('+ph+' * .92)}}'
+  +'@media print{html,body{background:#fff}.nhpv-bar{display:none}.nhpv-wrap{padding:0}.nhpv-page{width:auto;min-height:0;box-shadow:none}.nhpv-page iframe{height:auto;min-height:0}}'
+  +'</style></head><body>'
+  +'<div class=nhpv-bar><b>معاينة الطباعة — '+size+'</b>'
+  +'<button onclick="var f=document.getElementById(\'nhpv-f\');try{f.contentWindow.focus();f.contentWindow.print()}catch(e){window.print()}">🖨 طباعة</button>'
+  +'<button onclick="window.close()">إغلاق</button></div>'
+  +'<div class=nhpv-wrap><div class=nhpv-page><iframe id=nhpv-f title="'+esc(title)+'"></iframe></div></div></body></html>';
+ w.document.write(shell);try{w.document.close()}catch(e){}
+ try{
+  const f=w.document.getElementById('nhpv-f');
+  const d=f.contentDocument||f.contentWindow.document;
+  d.open();d.write(docHtml);d.close();
+ }catch(e){try{w.document.body.innerHTML+='<p style="padding:12px;color:#B42318">تعذر رسم المعاينة — استخدم زرار الطباعة.</p>'}catch(e2){}}
+ return w;
+}
 /* 0.36.365: نوع التذكرة يتبع نوع الدخول المسجّل — مش الزر اللي اتدوس */
 function admOrCase(s,a){
+ /* 0.36.367: القاعدة من الحالة نفسها — عملية مسجلة للمريض في نفس اليوم لا تحوّل دخولاً داخلياً إلى عمليات */
  try{
   if(!a)return false;
-  if(a.orCase===1||a.anestType||a.asa||a.weight||a.anestName)return true;
-  return !!(s.surgeries||[]).find(x=>+x.patient===+a.patient&&String(x.date||'')===String(a.dateIn||''));
+  return !!(a.orCase===1||a.anestType||a.asa||a.weight||a.anestName);
  }catch(e){return false}
 }
 function admCaseKind(s,a){return admOrCase(s,a)?'or':'inpatient'}
@@ -2148,8 +2175,7 @@ window.printAdmTicket=function(id,kind){
   +'.admtk-s td{height:12mm}'
   +'.admtk-f{margin-top:2mm;font-size:9px;color:#333;text-align:center}'
   +'</style></head><body>'+body+'</body></html>';
- const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write(html+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt>');try{w.document.close()}catch(e){}
+ if(!nhPreviewOpen('تذكرة دخول مريض','A5',html))return;
  AUD('print','تذكرة دخول',a.id,'طباعة تذكرة دخول ('+(kind==='or'?'عمليات':'داخلي')+') رقم '+a.tkno);save(s);
 };
 window.printAnesthTicket=function(id){
@@ -2185,8 +2211,7 @@ window.printAnesthTicket=function(id){
   +'.admtk-t th{background:#f1f5f9;width:32%;text-align:right}'
   +'.admtk-s{width:100%;border-collapse:collapse;margin-top:5mm}.admtk-s th,.admtk-s td{border:1px solid #444;padding:1.4mm;text-align:center;font-size:10px}'
   +'.admtk-s td{height:14mm}.admtk-f{margin-top:2mm;font-size:9px;color:#333;text-align:center}</style></head><body>'+body+'</body></html>';
- const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- w.document.write(html+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt>');try{w.document.close()}catch(e){}
+ if(!nhPreviewOpen('تذكرة تخدير','A5',html))return;
  AUD('print','تذكرة تخدير',a.id,'طباعة تذكرة تخدير رقم '+a.tknoA);save(s);
 };
 /* 0.36.364: نموذجا الإقرار الرسميان — نص حرفي من الوقائع المصرية العدد ٢٣ (٢٨ يناير ٢٠٢٦) ص١٥–١٦
@@ -2217,8 +2242,7 @@ function cnsHead(s,no){return '<div class=cns-h><div class=cns-lg><img src="'+es
  +'<div class=cns-meta><span>اسم المنشأة الطبية : '+esc((s.cfg&&s.cfg.name)||'')+'</span><span>رقم النموذج : '+esc(no||'—')+'</span></div>';}
 function cnsOpen(title,body){const html='<html dir=rtl><head><meta charset=utf-8><title>'+esc(title)+'</title>'
  +'<link rel=stylesheet href="style.css?v='+APP_VER+'"><style>'+cnsCSS()+'</style></head><body>'+body+'</body></html>';
- const w=window.open('','_blank');if(!w)return null;
- w.document.write(html+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt>');try{w.document.close()}catch(e){}return w;}
+ return nhPreviewOpen(title,'A4',html);}
 function cnsPt(id){const s=store(),a=(s.admissions||[]).find(x=>+x.id===+id);if(!a)return {s:s};
  const p=pat(s,a.patient)||{};const bad=admPatientReady(p);return {s:s,a:a,p:p,bad:bad};}
 window.printConsentSurgery=function(id){
@@ -11050,6 +11074,9 @@ window._scFullReportInner=async function(_roPrev2){
   if(typeof window.printConsentSurgery!=='function')docBad.push('نموذج الموافقة المستنيرة للتدخل الجراحي غير موجود في الكود');
   if(typeof window.printConsentRefusal!=='function')docBad.push('نموذج رفض الإجراء ومغادرة المنشأة غير موجود في الكود');
   if(typeof cnsDocNo!=='function')docBad.push('ترقيم النماذج الصادرة غير موجود في الكود');
+  if(typeof nhPreviewOpen!=='function')docBad.push('معاينة الطباعة غير موجودة في الكود');
+  if(src&&src.indexOf('nhpv-page')<0)docBad.push('معاينة الطباعة بلا صندوق ورقة');
+  if(src&&src.indexOf("window.onload=function(){window.print()}")>=0)docBad.push('الطباعة التلقائية موجودة داخل معاينة الطباعة');
   /* 0.36.365: عنوان التذكرة يتبع نوع الدخول */
   try{
    const _s=store();
@@ -11059,6 +11086,14 @@ window._scFullReportInner=async function(_roPrev2){
    const _t1=_ttl(_plain,'or'),_t2=_ttl(_or,'or');
    if(_t1.indexOf('القسم الداخلي')<0)docBad.push('دخول عادي طبع عنوان قسم العمليات');
    if(_t2.indexOf('قسم العمليات')<0)docBad.push('دخول عمليات ما طبعش عنوان قسم العمليات');
+   /* 0.36.367: عملية مسجلة للمريض في نفس اليوم لا تحوّل الدخول الداخلي إلى عمليات */
+   const _surg=(_s.surgeries||[]).length;
+   _s.surgeries=(_s.surgeries||[]).concat([{id:-950,patient:-902,date:TODAY(),procedure:'عملية اختبار',status:'scheduled'}]);
+   if(admOrCase(_s,_plain))docBad.push('عملية مسجلة للمريض حوّلت دخولاً داخلياً إلى عمليات');
+   if(_ttl(_plain,'or').indexOf('القسم الداخلي')<0)docBad.push('عملية مسجلة للمريض غيّرت عنوان التذكرة');
+   const _or2={id:-904,patient:-902,dateIn:TODAY(),dept:0,no:'Z',asa:'I'};
+   if(!admOrCase(_s,_or2))docBad.push('تقييم تخدير محفوظ ما حوّلش الحالة لعمليات');
+   _s.surgeries=_s.surgeries.slice(0,_surg);
   }catch(e){docBad.push('تعذر فحص عنوان التذكرة: '+(e.message||''))}
   /* 0.36.365: تذكرة التخدير تتملى من السجل */
   try{
