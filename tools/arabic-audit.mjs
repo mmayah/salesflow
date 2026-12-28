@@ -14,7 +14,9 @@ import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..');
 /* 0.36.311: نصوص نسخة السيرفر اللي بتتحقن في العميل بقت داخل البوابة كمان */
 const FILES = ['docs/nahhas/app.js', 'docs/nahhas/index.html', 'docs/nahhas/demo-seed.js', 'docs/nahhas/nh-local.js',
-  'server-nahhas/build.mjs', 'server-nahhas/client/net.js', 'server-nahhas/server.js'];
+  'server-nahhas/build.mjs', 'server-nahhas/client/net.js', 'server-nahhas/server.js',
+  /* 0.36.380: نسخة السيرفر المبنية نفسها — النصوص المحقونة كانت بتفلت من البوابة قبل كده */
+  'server-nahhas/public/app.js'];
 
 /* كلمات عامية مصرية → فصحى. القيم null = محتاجة إعادة صياغة يدوية (مش بتتصلح آليًا). */
 const MAP = {
