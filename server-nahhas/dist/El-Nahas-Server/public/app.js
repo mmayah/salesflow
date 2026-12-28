@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.369';
+const APP_VER='0.36.370';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -1739,6 +1739,14 @@ window.rtCc=(id,v)=>{if(!canRoomRate())return warn('تعديل أسعار الغ
  const s=store(),t=roomTypeOf(s,id);if(!t)return;
  t.cc=+v||0;AUD('cfg','سعر غرفة',t.id,'مركز تكلفة نوع «'+t.name+'» = '+ccName(s,t.cc));
  save(s);render();toast('تم حفظ القسم')};
+window.rtDayPrice=(id,v)=>{if(!canRoomRate())return warn('تعديل أسعار الغرف صلاحية مدير','ليست لديك صلاحية');
+ const s=store(),t=roomTypeOf(s,id);if(!t)return;
+ const raw=String(v==null?'':v).trim();
+ if(raw===''){t.dayPrice=null;AUD('cfg','سعر غرفة',t.id,'سعر الإقامة النهارية لنوع «'+t.name+'» = فارغ (صفر)');save(s);render();toast('سعر الإقامة النهارية فارغ — لا يُحصَّل شيء');return}
+ const chk=moneyNum(raw,'سعر الإقامة النهارية');if(!chk.ok)return warn(chk.msg,'سعر الإقامة النهارية');
+ t.dayPrice=chk.val;
+ AUD('cfg','سعر غرفة',t.id,'سعر الإقامة النهارية لنوع «'+t.name+'» = '+num(t.dayPrice)+' ج (مرة لكل حالة يومية)');
+ save(s);render();toast('حُفظ سعر الإقامة النهارية — '+num(t.dayPrice)+' ج')};
 window.rtPrice=(id,v)=>{if(!canRoomRate())return warn('تعديل أسعار الغرف صلاحية مدير','ليست لديك صلاحية');
  const s=store(),t=roomTypeOf(s,id);if(!t)return;
  const chk=moneyNum(v,'سعر الليلة');if(!chk.ok)return warn(chk.msg,'سعر الليلة');
@@ -1852,6 +1860,62 @@ function bedRate(s,bedId){const b=bedObj(s,bedId);if(!b)return {price:0,type:'',
  if(!t){const _l=roomTypes(s);t=_l.find(x=>x.def)||_l[0]||null}
  const ov=(b.price!=null&&b.price!=='')?+b.price:null;
  return {price:ov!=null?ov:(t?+t.price||0:0),type:t?t.name:'',typeId:t?+t.id:0,override:ov!=null}}
+/* 0.36.370: الإشغال منفصل عن الفاتورة — سجل إشغال لكل سرير (فتح/قفل: مَن ومتى) */
+const OCC_KINDS={night:'مبيت',day:'نهاري'};
+const OCC_AUTO_H=12;
+function curName(){try{const u=curUser()||{};return u.name||u.u||''}catch(e){return ''}}
+function occList(s){if(!Array.isArray(s.bedOcc))s.bedOcc=[];return s.bedOcc}
+function occOpenAt(s,bed){return occList(s).find(o=>+o.bed===+bed&&o.status==='open')||null}
+function occOpenOf(s,admId){return occList(s).find(o=>+o.adm===+admId&&o.status==='open')||null}
+function occOfAdm(s,admId){return occList(s).filter(o=>+o.adm===+admId).sort((a,b)=>String(a.fromISO).localeCompare(String(b.fromISO)))}
+function occOpenNew(s,o){
+ const rec={id:nid(s,'bedOcc'),bed:+o.bed,dept:+o.dept||0,adm:+o.adm||0,patient:+o.patient||0,
+  kind:o.kind==='day'?'day':'night',fromISO:o.fromISO||new Date().toISOString(),toISO:'',
+  status:'open',openedBy:o.by||curName(),closedBy:'',closedAt:'',closedWhy:''};
+ occList(s).push(rec);return rec}
+function occCloseRec(s,o,why,by){
+ if(!o||o.status!=='open')return null;
+ o.status='closed';o.toISO=new Date().toISOString();o.closedWhy=String(why||'');
+ o.closedBy=by||curName();o.closedAt=NOWT();return o}
+function occHours(o){try{const f=new Date(o.fromISO).getTime(),t=o.toISO?new Date(o.toISO).getTime():Date.now();
+ if(!f||isNaN(f)||!t||isNaN(t)||t<f)return 0;return (t-f)/3600000}catch(e){return 0}}
+const admKindOf=a=>a&&a.kind==='day'?'day':'night';
+function admStay(s,a,toISO){const c=stayCount(a&&(a.atInISO||a.dateIn),toISO);
+ return admKindOf(a)==='day'?{nights:0,days:c.days}:c}
+/* سعر الإقامة النهارية: من نوع الغرفة، وافتراضيه صفر (اختياري) */
+function dayRate(s,bedId){const b=bedObj(s,bedId);const t=b?roomTypeOf(s,b.rtype):null;const rt=t||(roomTypes(s)[0]||{});
+ const v=rt.dayPrice;return (v==null||v==='')?0:(+v||0)}
+function dayCaseFee(s,a){if(admKindOf(a)!=='day')return {price:0,billed:false};
+ const price=+((a.dayPrice!=null&&a.dayPrice!=='')?a.dayPrice:dayRate(s,a.bed))||0;
+ const billed=(s.charges||[]).some(c=>+c.adm===+a.id&&String(c.kind||'')==='إقامة نهارية'&&!c.canceled);
+ return {price:price,billed:billed}}
+/* إخلاء السرير: يفضي السرير ويسجّل نهاية فترة الإشغال — وملف المريض يبقى مفتوحًا */
+function admReleaseBedCore(s,a,why){
+ if(!a||a.status!=='active')return {ok:false,msg:'الإقامة غير مفتوحة'};
+ const o=occOpenOf(s,a.id);
+ if(!o)return {ok:false,msg:'لا يوجد إشغال مفتوح على سرير لهذه الإقامة'};
+ const iso=new Date().toISOString();
+ occCloseRec(s,o,String(why||'إخلاء السرير'));
+ if(Array.isArray(a.periods)&&a.periods.length){const lp=a.periods[a.periods.length-1];if(lp&&!lp.to)lp.to=iso}
+ a.bedReleased={at:NOWT(),date:TODAY(),by:curName(),bed:o.bed};
+ a.bed=0;
+ return {ok:true,bed:o.bed,occ:o};
+}
+/* الإغلاق التلقائي للإشغال النهاري بعد ١٢ ساعة — مع إشعار لمن فتحه */
+function bedOccAuto(s){
+ const now=Date.now();let n=0;
+ occList(s).forEach(o=>{
+  if(o.status!=='open'||o.kind!=='day')return;
+  const f=new Date(o.fromISO).getTime();if(!f||isNaN(f))return;
+  if(now-f<OCC_AUTO_H*3600000)return;
+  occCloseRec(s,o,'إغلاق تلقائي بعد '+OCC_AUTO_H+' ساعة','النظام');
+  const a=(s.admissions||[]).find(x=>+x.id===+o.adm);
+  if(a&&a.status==='active'&&+a.bed===+o.bed){const lp=(a.periods||[])[a.periods.length-1];if(lp&&!lp.to)lp.to=o.toISO;a.bed=0}
+  if(!Array.isArray(s.bedAlerts))s.bedAlerts=[];
+  s.bedAlerts.unshift({id:nid(s,'bedAlerts'),date:TODAY(),at:NOWT(),bed:o.bed,adm:o.adm,patient:o.patient,to:o.openedBy,
+   text:'إشغال نهاري للسرير '+bedName(s,o.bed)+' أُغلق تلقائيًا بعد ١٢ ساعة — السرير أصبح شاغرًا'});
+  n++});
+ return n}
 /* عدد الليالي والأيام بين وقتين */
 /* 0.36.34: الحساب بالليلة — عدد الليالي = فرق التواريخ (يوم الخروج غير محسوب)، وأقل شيء ليلة واحدة */
 function stayCount(fromISO,toISO){
@@ -1862,7 +1926,7 @@ function stayCount(fromISO,toISO){
  return {nights:Math.max(1,days),days:days}}
 /* 0.36.83: نص الليالي بالعربي السليم + تطبيق الخروج في مكان واحد */
 const nightsTxt=n=>{n=+n||0;return n===1?'ليلة واحدة':n===2?'ليلتان':num(n)+' ليالي'};
-function admNightsNow(a){return stayCount(a.atInISO||a.dateIn,a.atOutISO||new Date().toISOString()).nights}
+function admNightsNow(a){return admStay(null,a,a.atOutISO||new Date().toISOString()).nights}
 const _finTxt=(s,a)=>{const v=a.finalInv?(s.invoices||[]).find(x=>+x.id===+a.finalInv):null;
  return v?' — فاتورة نهائية '+v.no+' بـ '+num(invTotal(v))+' ج':''};
 /* 0.36.84: إجمالي الإقامة المفوتر لمريض — بند «إقامة» يدوي أو تلقائي، مرة واحدة لكل ليلة */
@@ -1881,7 +1945,7 @@ async function admApplyDischarge(s,a,iso){
  try{
  /* 0.36.84: الفوترة الأول وبعدها البوابة على الرصيد الفعلي */
  const _snapChg=JSON.stringify(s.charges||[]),_snapInv=JSON.stringify(s.invoices||[]);
- const st=stayCount(a.atInISO||a.dateIn,iso);
+ const st=admStay(s,a,iso);
  /* 0.36.191: لا يوجد خروج بإقامة من غير سعر — بنوقف ونطلب سعر الغرفة */
  try{const _per0=stayPeriods(s,a,iso);
   const _unp=(_per0||[]).filter(x=>(+x.nights||0)>0&&!(+x.price>0));
@@ -1907,8 +1971,14 @@ async function admApplyDischarge(s,a,iso){
      desc:(g.px.type?'غرفة '+g.px.type:'غرفة')+' — '+nightsTxt(g.take)+' × '+num(g.px.price),
      qty:g.take,price:g.px.price,net:r2(g.take*g.px.price),adm:a.id,bed:g.px.bed,cc:roomCc(s,g.px.rtype),
      by:(curUser()||{}).name||(curUser()||{}).u||''})})}
+  /* 0.36.370: الإقامة النهارية تُحسب مرة واحدة لكل حالة يومية، وافتراضيّها صفر */
+  try{const _df=dayCaseFee(s,a);
+   if(_df.price>0&&!_df.billed){chargeCreate(s,{id:nid(s,'charges'),patient:+a.patient,date:TODAY(),kind:'إقامة نهارية',
+    desc:'إقامة نهارية — يوم واحد'+(a.roomTypeName?' ('+a.roomTypeName+')':''),qty:1,price:_df.price,net:r2(_df.price),
+    adm:a.id,bed:a.bed,cc:roomCc(s,a.roomType),by:curName()})}}catch(e){}
   a.stayAmt=r2(stayBilledInfo(s,a).net)}catch(e){}
  if(Array.isArray(a.periods)&&a.periods.length){const lp=a.periods[a.periods.length-1];if(lp&&!lp.to)lp.to=iso}
+ try{const _oc=occOpenOf(s,a.id);if(_oc)occCloseRec(s,_oc,'خروج المريض')}catch(e){}
  /* 0.36.83: الخروج يعمل فاتورة نهائية بكل خدمة لم تُحسب على فاتورة — لا يوجد خدمة تتنسى */
  let _newInv=null;
  try{_newInv=billUnbilled(s,a.patient,'فاتورة خروج — إقامة '+a.no,a.dateIn);if(_newInv)a.finalInv=_newInv.id}catch(e){}
@@ -1935,10 +2005,13 @@ function stayPeriods(s,a,toISO){
  return ps.map((x,i)=>{
   const from=x.from||a.atInISO||a.dateIn;
   const to=x.to||(i===ps.length-1?end:(ps[i+1]&&ps[i+1].from)||end);
-  const n=stayCount(from,to).nights;
+  const n=admKindOf(a)==='day'?0:stayCount(from,to).nights;
   return {bed:x.bed,rtype:x.rtype,type:x.rtypeName||(roomTypeOf(s,x.rtype)||{}).name||'',
    price:+x.price||0,nights:n,amt:r2(n*(+x.price||0)),from:from,to:to}})}
-const admAtBed=(s,bed)=>(s.admissions||[]).find(a=>+a.bed===+bed&&a.status==='active');
+/* 0.36.370: السرير مشغول من سجل الإشغال — وإلا فمن الإقامات القديمة بلا سجل إشغال */
+const admAtBed=(s,bed)=>{const o=occOpenAt(s,bed);
+ if(o)return (s.admissions||[]).find(a=>+a.id===+o.adm)||null;
+ return (s.admissions||[]).find(a=>+a.bed===+bed&&a.status==='active')||null};
 const activeAdm=s=>(s.admissions||[]).filter(a=>a.status==='active');
 const patAdm=(s,pid)=>(s.admissions||[]).find(a=>+a.patient===+pid&&a.status==='active');
 const patAdms=(s,pid)=>(s.admissions||[]).filter(a=>+a.patient===+pid).sort((a,b)=>String(b.dateIn).localeCompare(String(a.dateIn)));
@@ -1969,8 +2042,17 @@ function selPat(k){const s=store(),p=pat(s,PK[k].pid);
 
 /* ===== الأقسام الداخلية ===== */
 let admDept=0;let admBed=0;
-function VInpatient(){const s=store(),act=activeAdm(s),beds=s.beds||[],free=beds.filter(b=>!admAtBed(s,b.id));
- let h='<div class=mtop><h3>🛏 الأقسام الداخلية</h3>'+(canAct('admit')?'<button class=add onclick="PK.adm.pid=0;go(\'adm-new\')">➕ إقامة جديدة</button>':'')+'</div>';
+function VInpatient(){const s=store();
+ /* 0.36.370: الإشغال النهاري المفتوح أكثر من ١٢ ساعة يُغلق تلقائيًا مع إشعار */
+ try{if(bedOccAuto(s))save(s)}catch(e){}
+ const act=activeAdm(s),beds=s.beds||[],free=beds.filter(b=>!admAtBed(s,b.id));
+ let h='<div class=mtop><h3>🛏 الأقسام الداخلية</h3>'
+  +(canAct('admit')?'<button class=add onclick="PK.adm.pid=0;go(\'adm-new\')">➕ إقامة جديدة</button> ':'')
+  +'<button class="add grey" onclick="go(\'bedocc\')">📋 تقرير إشغال الأسرّة</button></div>';
+ try{const _me=curName();
+  const _al=(s.bedAlerts||[]).filter(x=>!x.seen&&(!x.to||x.to===_me||isAdmin())).slice(0,5);
+  if(_al.length)h+='<div class=panel style="border-color:#B45309;background:rgba(180,83,9,.08)"><b>🔔 إشعارات إشغال</b>'
+   +_al.map(x=>'<p class=hint>'+esc(x.text)+' <button class="add sm grey" onclick="bedAlertSeen('+x.id+')">تم الاطلاع</button></p>').join('')+'</div>'}catch(e){}
  const oc=admOcc(s);
  h+='<div class=cards><div class=card><small>مقيمين الآن</small><b>'+act.length+'</b></div>'
   +'<div class=card><small>أسرّة شاغرة</small><b>'+oc.free+'</b></div>'
@@ -1979,7 +2061,10 @@ function VInpatient(){const s=store(),act=activeAdm(s),beds=s.beds||[],free=beds
  h+=admMapHTML(s);
  h+='<div class=sec><h3>المرضى المقيمين حالياً ('+act.length+')</h3>';
  h+=act.length?'<table class=ptbl><tr><th>رقم</th><th>المريض</th><th>القسم</th><th>السرير</th><th>الطبيب</th><th>تاريخ الدخول</th><th>ليالي الإقامة</th><th></th></tr>'
-  +act.map(a=>{const p=pat(s,a.patient);return '<tr><td>'+esc(a.no)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td><td>'+esc(deptName(s,a.dept))+'</td><td>'+esc(bedName(s,a.bed))+'</td><td>'+esc(docLabel(s,a.doctor)||'—')+'</td><td>'+fdate(a.dateIn)+'</td><td>'+nightsTxt(admNightsNow(a))+'</td><td><button class="add sm" onclick="go(\'adm-'+a.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
+  +act.map(a=>{const p=pat(s,a.patient);const _day=admKindOf(a)==='day';
+    const _bed=bedName(s,a.bed)||'— بدون سرير —';
+    return '<tr><td>'+esc(a.no)+'</td><td><b>'+esc(p?p.name:'—')+'</b></td><td>'+esc(deptName(s,a.dept))+'</td><td>'+esc(_bed)+'</td><td>'+esc(docLabel(s,a.doctor)||'—')+'</td><td>'+fdate(a.dateIn)+'</td><td>'+(_day?'نهاري — بدون مبيت':nightsTxt(admNightsNow(a)))+'</td><td><button class="add sm" onclick="go(\'adm-'+a.id+'\')">عرض</button>'
+     +(canAct('admit')&&+a.bed?' <button class="add sm grey" onclick="admReleaseBed('+a.id+')">إخلاء السرير</button>':'')+'</td></tr>'}).join('')+'</table>'
   :'<p class=hint>لا توجد حالات إقامة الآن.</p>';
  h+='</div>';
  return h}
@@ -1997,6 +2082,8 @@ function VAdmForm(){const s=store();
   +'<button class="add sm" type=button onclick="snStart(\'dept\',\'admdept\')">➕ قسم جديد</button></label>'
   +(snOn==='dept'?snForm():'')
   +'<label>السرير<select name=bed>'+db.map(b=>{const a=admAtBed(s,b.id);return '<option value="'+b.id+'"'+((!a&&+admBed===+b.id)?' selected':'')+(a?' disabled':'')+'>'+esc(b.name)+(a?' — مشغول':'')+'</option>'}).join('')+'</select></label>'
+  +'<label>نوع الإقامة<select name=stayKind><option value=night>مبيت (ليالٍ)</option><option value=day>نهاري (بدون مبيت)</option></select></label>'
+  +'<p class=hint>النهاري بدون مبيت: لا تُحسب ليالٍ على فاتورة الإقامة، وتُحسب الخدمات فقط. سعر الإقامة النهارية اختياري — إن تُرك فارغًا فلا شيء يُحصَّل، وإن حُدِّد يُحصَّل مرة واحدة لكل حالة يومية.</p>'
   +'<label>الطبيب المسؤول<input name=doctor list=docsdl placeholder="اسم الطبيب"><datalist id=docsdl>'+(s.doctors||[]).map(d=>'<option>'+esc(d.name)+'</option>').join('')+'</datalist></label>'
   +'<label>التشخيص المبدئي<input name=dx placeholder="مثال: التهاب رئوي"></label>'
   +'<label>ملاحظات<textarea name=notes rows=2></textarea></label>'
@@ -2013,22 +2100,44 @@ window.admSave=e=>{e.preventDefault();if(!canAct('admit'))return noPerm('admit')
  if(!String(f.dx||'').trim())return warn('اكتب التشخيص المبدئي — مطلوب قبل الإقامة','التشخيص المبدئي');
  if(admAtBed(s,bed))return warn('السرير هذا مشغول','السرير');
  if((s.admissions||[]).some(x=>+x.patient===+PK.adm.pid&&x.status==='active'))return warn('المريض عنده إقامة مفتوح بالفعل — لا يمكن تسجيل إقامة آخر مرتين.','إقامة مكرر');
+ const kind=(String(f.stayKind||'')==='day')?'day':'night';
  const _rt=bedRate(s,bed);
  _rt.price=priceFor(s,PK.adm.pid,'إقامة — '+(_rt.type||'غرفة'),_rt.price);
- if(!(_rt.price>0))return warn('نوع الغرفة «'+(_rt.type||'غير محدد')+'» ليس له سعر — حدده في الإعدادات قبل الإقامة.','سعر الغرفة غير محدد');
+ if(kind!=='day'&&!(_rt.price>0))return warn('نوع الغرفة «'+(_rt.type||'غير محدد')+'» ليس له سعر — حدده في الإعدادات قبل الإقامة.','سعر الغرفة غير محدد');
  const a={id:nid(s,'admissions'),no:'',patient:+PK.adm.pid,dept:+f.dept||0,bed,
   doctor:String(f.doctor||'').trim(),dx:String(f.dx||'').trim(),notes:String(f.notes||'').trim(),
   /* 0.36.363: خانة تعميم ٢٠٢١ — الجهة القادم منها المريض واسم المتسبب (تظهر في تذكرة الدخول) */
   fromOrg:String(f.fromOrg||'').trim(),causeName:String(f.causeName||'').trim(),
   dateIn:TODAY(),atIn:NOWT(),atInISO:new Date().toISOString(),
   /* السعر بيتثبت لحظة التنويم — تغيير الإعدادات بعد كذلك مايغيّرش الإقامات القديمة */
-  roomType:_rt.typeId,roomTypeName:_rt.type,nightRate:_rt.price,
+  roomType:_rt.typeId,roomTypeName:_rt.type,nightRate:(kind==='day'?0:_rt.price),
+  /* 0.36.370: نوع الإشغال مبيت/نهاري، وسعر الإقامة النهارية اختياري وافتراضيه صفر */
+  kind:kind,dayPrice:(kind==='day'?dayRate(s,bed):0),
   periods:[{bed:bed,rtype:_rt.typeId,rtypeName:_rt.type,price:_rt.price,from:new Date().toISOString(),to:null}],
   dateOut:'',atOut:'',atOutISO:'',nights:0,days:0,
   status:'active',by:(curUser()||{}).name||(curUser()||{}).u||''};
  a.no=String(a.id);
- s.admissions.push(a);save(s);PK.adm.pid=0;admBed=0;go('adm-'+a.id);toast('اتنوم المريض')};
+ s.admissions.push(a);
+ /* 0.36.370: فتح سجل إشغال للسرير — السرير يبقى مشغولًا حتى الإخلاء أو الخروج */
+ occOpenNew(s,{bed:bed,dept:a.dept,adm:a.id,patient:a.patient,kind:kind});
+ save(s);PK.adm.pid=0;admBed=0;go('adm-'+a.id);
+ toast(kind==='day'?'سُجّلت إقامة نهارية — بدون مبيت':'سُجّلت الإقامة')};
 
+/* 0.36.370: «إخلاء السرير» — زرار منفصل عن الخروج: يفضي السرير وملف المريض يبقى مفتوحًا */
+window.admReleaseBed=async id=>{const s=store();
+ if(!canAct('admit'))return noPerm('admit');
+ const a=(s.admissions||[]).find(x=>+x.id===+id);if(!a)return toast('حالة الإقامة غير موجودة');
+ if(a.status!=='active')return warn('الإقامة مغلقة بالفعل','غير ممكن');
+ const o=occOpenOf(s,a.id);
+ if(!o)return warn('لا يوجد إشغال مفتوح على سرير لهذه الإقامة','غير ممكن');
+ const p=pat(s,a.patient)||{};
+ if(!(await ask('سيُفرَّغ السرير '+bedName(s,o.bed)+' للمريض '+String(p.name||'')+' — وملف المريض يبقى مفتوحًا.','إخلاء السرير؟','أخلِ السرير')))return;
+ const r=admReleaseBedCore(s,a,'إخلاء السرير');
+ if(!r.ok)return warn(r.msg,'غير ممكن');
+ AUD('edit','إقامة',a.id,'إخلاء سرير '+bedName(s,r.bed)+' — الملف مفتوح');
+ save(s);render();toast('تم إخلاء السرير — ملف المريض ما زال مفتوحًا')};
+window.bedAlertSeen=id=>{const s=store();const a=(s.bedAlerts||[]).find(x=>+x.id===+id);
+ if(!a)return; a.seen=true;save(s);render()};
 /* 0.36.83: خروج على مسؤولية المدير لازم يبان في وش الذي يفتح الملف */
 function dischOverrideCard(s,a){
  const o=a&&a.dischargeOverride;if(!o)return '';
@@ -2048,7 +2157,7 @@ function admTicketNo(s,a,kind){
   return a.tk[k];
  }catch(e){return 'T-'+String(a&&a.no||'')}
 }
-/* 0.36.369: معاينة الطباعة جوه الصفحة — تصغير تلقائي (scale-to-fit) بلا أي قص، مع تكبير وتمرير */
+/* 0.36.370: معاينة الطباعة جوه الصفحة — تصغير تلقائي (scale-to-fit) بلا أي قص، مع تكبير وتمرير */
 function nhPreviewCSS(){
  if(document.getElementById('nhpv-style'))return;
  const st=document.createElement('style');st.id='nhpv-style';
@@ -2096,7 +2205,7 @@ window.nhPreviewOpen=function(title,size,docHtml){
    scroll.style.justifyContent=full?'flex-start':'center';
   };
   applyFit();
-  /* 0.36.369: لو محتوى المستند أطول من الورقة (نسختان في A5) المعاينة تطول معه — مفيش قص رأسي */
+  /* 0.36.370: لو محتوى المستند أطول من الورقة (نسختان في A5) المعاينة تطول معه — مفيش قص رأسي */
   const syncH=function(){
    try{
     const d=ifr.contentDocument;if(!d)return;
@@ -7439,6 +7548,56 @@ function admMapHTML(s){
        :(canAct('admit')?'onclick="admStartAt('+d.id+','+b.id+')" style="cursor:pointer"':''))+'>'
       +'<b>'+esc(b.name)+'</b><small>'+(p?esc(p.name):'شاغر')+'</small></div>'}).join('')+'</div></div>'}).join('');
 }
+/* ===== 0.36.370: تقرير إشغال الأسرّة — فترات مبيت/نهاري لكل سرير ونسبة الاستغلال ===== */
+function VBedOcc(){const s=store();
+ const beds=(s.beds||[]).filter(b=>b.active!==0);
+ const WINDOW_D=30, winH=WINDOW_D*24, since=Date.now()-winH*3600000;
+ let h='<div class=mtop><h3>📋 تقرير إشغال الأسرّة</h3><button class="add grey" onclick="go(\'inpatient\')">رجوع للداخلي</button></div>';
+ h+='<p class=hint>كل سرير وفترات إشغاله: مبيت أو نهاري، من فتحها وقفلها ومتى. نسبة الاستغلال محسوبة على آخر '+num(WINDOW_D)+' يومًا.</p>';
+ if(!beds.length)return h+'<p class=hint>لا توجد أسرّة مسجلة.</p>';
+ const all=occList(s);
+ const rows=beds.map(b=>{
+  const occ=all.filter(o=>+o.bed===+b.id).slice();
+  /* 0.36.370: إقامة قديمة بلا سجل إشغال (قبل هذا الإصدار) تُحسب من وقت دخولها */
+  if(!occ.length){const a0=(s.admissions||[]).find(a=>+a.bed===+b.id&&a.status==='active');
+   if(a0)occ.push({id:'legacy-'+a0.id,bed:b.id,dept:b.dept,adm:a0.id,patient:a0.patient,kind:admKindOf(a0),
+    fromISO:a0.atInISO||a0.dateIn,toISO:'',status:'open',openedBy:'سجل الإقامة',closedBy:'',closedAt:'',closedWhy:'',derived:true})}
+  let nH=0,dH=0;const ps=[];
+  occ.forEach(o=>{
+   const from=new Date(o.fromISO).getTime();
+   const to=o.toISO?new Date(o.toISO).getTime():Date.now();
+   const f2=Math.max(from,since), t2=Math.min(to||Date.now(),Date.now());
+   const hh=(t2>f2)?(t2-f2)/3600000:0;
+   if(o.kind==='day')dH+=hh;else nH+=hh;
+   ps.push(o)});
+  const busy=nH+dH;
+  const pct=Math.min(100,Math.round(busy/winH*100));
+  const st=bedStatus(s,b);
+  const cur=occOpenAt(s,b.id);
+  const cp=cur?pat(s,cur.patient):null;
+  return {b:b,ps:ps.sort((x,y)=>String(y.fromISO).localeCompare(String(x.fromISO))),nH:nH,dH:dH,pct:pct,
+   state:(BED_ST[st.k]||{}).t||'',curKind:cur?(OCC_KINDS[cur.kind]||''):'',curPat:cp?cp.name:''};
+ });
+ h+='<div class=sec><table class=ptbl><tr><th>السرير</th><th>القسم</th><th>الحالة الآن</th><th>إشغال مبيت (ساعة)</th><th>إشغال نهاري (ساعة)</th><th>نسبة الاستغلال</th><th>عدد الفترات</th></tr>'
+  +rows.map(r=>'<tr><td><b>'+esc(r.b.name)+'</b></td><td>'+esc(deptName(s,r.b.dept))+'</td>'
+   +'<td>'+esc(r.state)+(r.curKind?' — '+esc(r.curKind):'')+(r.curPat?' · '+esc(r.curPat):'')+'</td>'
+   +'<td>'+num(Math.round(r.nH))+'</td><td>'+num(Math.round(r.dH))+'</td>'
+   +'<td><b class="'+(r.pct>=70?'':'')+'">'+r.pct+'%</b></td><td>'+num(r.ps.length)+'</td></tr>').join('')+'</table></div>';
+ const flat=[];
+ rows.forEach(r=>r.ps.forEach(o=>flat.push({o:o,b:r.b})));
+ flat.sort((x,y)=>String(y.o.fromISO).localeCompare(String(x.o.fromISO)));
+ h+='<div class=sec><h3>فترات الإشغال ('+num(flat.length)+')</h3>';
+ h+=flat.length?'<table class=ptbl><tr><th>السرير</th><th>المريض</th><th>النوع</th><th>من</th><th>إلى</th><th>المدة (ساعة)</th><th>فتحه</th><th>قفله / السبب</th></tr>'
+  +flat.slice(0,200).map(x=>{const p=pat(s,x.o.patient);
+   return '<tr><td>'+esc(x.b.name)+'</td><td>'+esc(p?p.name:'—')+'</td><td>'+esc(OCC_KINDS[x.o.kind]||'')+'</td>'
+    +'<td>'+fdate(String(x.o.fromISO||'').slice(0,10))+' '+esc(String(x.o.fromISO||'').slice(11,16))+'</td>'
+    +'<td>'+(x.o.toISO?fdate(String(x.o.toISO).slice(0,10))+' '+esc(String(x.o.toISO).slice(11,16)):'— مفتوح —')+'</td>'
+    +'<td>'+num(Math.round(occHours(x.o)))+'</td><td>'+esc(x.o.openedBy||'')+'</td>'
+    +'<td>'+esc(x.o.closedBy||'')+(x.o.closedWhy?' — '+esc(x.o.closedWhy):(x.o.derived?'— سجل الإقامة (بلا سجل إشغال)':''))+'</td></tr>'}).join('')+'</table>'
+  :'<p class=hint>لا توجد فترات إشغال مسجلة بعد.</p>';
+ h+='</div>';
+ return h}
+
 /* ===== 0.36.5: المطبخ والوجبات ===== */
 const MEAL_KINDS=['فطار','غداء','عشاء','سناك'];
 const MEAL_DIETS=['عادي','سكري','قليل الملح','سائل','ناعم','صائم'];
@@ -9939,6 +10098,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='lab-tests'||r==='lab-prices')return 'lab';
  if(r==='rad-prices')return 'rad';
  if(r==='maint'||r.startsWith('maint-'))return 'stock';
+ if(r==='bedocc')return 'inpatient';
  if(r==='admout'||r.startsWith('admout-')||r==='admtra'||r.startsWith('admtra-'))return 'inpatient';
  if(r==='claimapr'||r.startsWith('claimapr-'))return 'insurance';
  if(r==='dept-acc'||r.startsWith('dept-acc-'))return 'reports';
@@ -10307,6 +10467,7 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  else if(route==='selfcheck')h=(['dev','admin'].indexOf(String(((curUser()||{}).role)))>=0)?VSelfCheck():noPermScreen('settings');
  else if(route.startsWith('sup-'))h=VSup(+route.slice(4));
  else if(route.startsWith('slip-'))h=VPaySlip(route.slice(5));
+ else if(route==='bedocc')h=VBedOcc();
  else if(route==='adm-new')h=VAdmForm();
  else if(route==='nursing')h=VNursing();
  else if(route==='rep-ward')h=VRepWard();
@@ -11247,6 +11408,53 @@ window._scFullReportInner=async function(_roPrev2){
   }catch(e){exitBad.push('تعذر فحص الخروج من المعاينة: '+(e.message||''))}
   R.secs.push({n:'٩) الخروج من المعاينة',ok:!exitBad.length,
    lines:['الفحص: افتح المعاينة ← اخرج ← نفس الصفحة من غير إعادة تحميل','أثر المعاينة في الصفحة بعد الخروج (لازم صفر): '+exitBad.length].concat(exitBad.slice(0,4))});}
+ /* ١٢) الإشغال والإقامة النهارية (0.36.370) */
+ {const occBad=[];
+  try{
+   const base=JSON.parse(JSON.stringify(store()));
+   const mk=(kind,hours)=>{const st=JSON.parse(JSON.stringify(base));
+    const bed=(st.beds||[]).find(b=>b.active!==0&&!admAtBed(st,b.id));
+    if(!bed)return null;
+    const fromISO=new Date(Date.now()-hours*3600000).toISOString();
+    const adm={id:-880,no:'X',patient:-881,dept:bed.dept,bed:bed.id,kind:kind,status:'active',
+      dateIn:TODAY(),atInISO:fromISO,atIn:fromISO,
+      periods:[{bed:bed.id,rtype:0,rtypeName:'',price:600,from:fromISO,to:null}],dayPrice:0,nightRate:600};
+    st.admissions=(st.admissions||[]).concat([adm]);
+    st.bedOcc=[{id:-890,bed:bed.id,dept:bed.dept,adm:adm.id,patient:adm.patient,kind:kind,fromISO:fromISO,
+      toISO:'',status:'open',openedBy:'فحص',closedBy:'',closedAt:'',closedWhy:''}];
+    return {st:st,bed:bed,adm:adm}};
+   const A=mk('day',6);
+   if(!A)occBad.push('لا يوجد سرير شاغر لفحص الإشغال');
+   else{
+    const st=A.st;
+    if(!admAtBed(st,A.bed.id))occBad.push('إشغال نهاري مفتوح لم يجعل السرير مشغولًا');
+    if(bedStatus(st,A.bed).k!=='busy')occBad.push('حالة السرير ليست «مشغول» مع إشغال مفتوح');
+    if(+admStay(st,A.adm).nights!==0)occBad.push('حالة يومية ٦ ساعات حسبت ليالٍ على الإقامة');
+    if(stayPeriods(st,A.adm).reduce((t,x)=>t+(+x.nights||0),0)!==0)occBad.push('فاتورة الإقامة النهارية تحتوي ليالٍ');
+    if(dayCaseFee(st,A.adm).price!==0)occBad.push('سعر الإقامة النهارية الافتراضي ليس صفرًا');
+    const rl=admReleaseBedCore(st,A.adm,'فحص');
+    if(!rl.ok)occBad.push('إخلاء السرير لم ينجح');
+    if(admAtBed(st,A.bed.id))occBad.push('السرير ما زال مشغولًا بعد إخلاء السرير');
+    if(A.adm.status!=='active')occBad.push('إخلاء السرير أغلق ملف المريض');
+   }
+   const B=mk('day',13);
+   if(B){const n=bedOccAuto(B.st);
+    if(n!==1)occBad.push('الإغلاق التلقائي لم يعمل على إشغال نهاري عمره ١٣ ساعة');
+    if(admAtBed(B.st,B.bed.id))occBad.push('السرير ما زال مشغولًا بعد الإغلاق التلقائي');
+    if(!(B.st.bedAlerts||[]).length)occBad.push('لا إشعار لمن فتح الإشغال بعد الإغلاق التلقائي');
+   }
+   const C=mk('night',72);
+   if(C&&admStay(C.st,C.adm).nights<3)occBad.push('الإقامة بالمبيت لم تحسب الليالي');
+   const D=mk('day',4);
+   if(D){D.adm.dayPrice=250;
+    if(dayCaseFee(D.st,D.adm).price!==250)occBad.push('سعر الإقامة النهارية المحدد لم يُقرأ');
+    (D.st.charges||[]).push({id:-891,patient:D.adm.patient,date:TODAY(),kind:'إقامة نهارية',qty:1,price:250,net:250,adm:D.adm.id});
+    if(!dayCaseFee(D.st,D.adm).billed)occBad.push('الإقامة النهارية تُحصَّل أكثر من مرة لنفس الحالة')}
+  }catch(e){occBad.push('تعذر فحص الإشغال: '+(e.message||''))}
+  R.secs.push({n:'١٢) الإشغال والإقامة النهارية',ok:!occBad.length,
+   lines:['القاعدة: السرير مشغول من سجل الإشغال — والفاتورة منفصلة. الإقامة النهارية بلا ليالٍ وبسعر اختياري افتراضيه صفر، وتُغلق تلقائيًا بعد ١٢ ساعة، و«إخلاء السرير» يفضي السرير ويترك الملف مفتوحًا.',
+           'المخالفات: '+occBad.length].concat(occBad.slice(0,6))});
+ }
  R.secs.push({n:'٥) الطباعة والترويسات',ok:!prtBad.length&&!docBad.length,
    lines:['أسطر الطباعة: '+prt.length,'المخالفات: '+prtBad.length,'مستندات مطلوبة: تذكرة دخول (A5) · تذكرة تخدير (A5) · إقرار العمليات (A4) · إقرار الرفض (A4)',
           'مخالفات المستندات: '+docBad.length].concat(prtBad.slice(0,6),docBad.slice(0,4))});
@@ -16057,6 +16265,7 @@ function VAdmCare(id){const s=store(),a=admById(s,id);
  h+='<button class="add sm grey" onclick="printMeds('+a.id+')">'+ICO.printer+' سجل الأدوية</button> ';
  h+='<button class="add sm grey" onclick="printHandover('+a.id+')">'+ICO.printer+' تسليم الوردية</button> ';
  if(a.status==='active'&&canAct('admit'))h+='<button class="add sm" onclick="go(\'admtra-'+a.id+'\')">🔀 نقل سرير</button> ';
+ if(a.status==='active'&&canAct('admit')&&+a.bed)h+='<button class="add sm grey" onclick="admReleaseBed('+a.id+')">🚪 إخلاء السرير</button> ';
  if(a.status==='active'&&canAct('admit'))h+='<button class="add sm" onclick="go(\'admout-'+a.id+'\')">🏠 خروج</button> ';
  if(a.status==='discharged')h+='<button class="add sm" onclick="printDischarge('+a.id+')">'+ICO.printer+' ملخص خروج</button> ';
  h+='<button class="add sm grey" onclick="go(\'adm-'+a.id+'\')">ورقة الإقامة</button> ';
@@ -16730,9 +16939,10 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
        +'<td><button class="add sm grey" onclick="go(\'insurance\')">تعديل التعريفة</button></td></tr>'}).join('')+'</table>'})()
  +'</div>'
  h+='<h3>🛏 أنواع الغرف وأسعارها</h3><div class=panel><p class=hint>التعريف والسعر هنا مرة واحدة: تحدد نوع السرير من شاشة الأسرّة، والفاتورة تُسحب سعر الليلة من نفس السعر هذا. تعديل السعر يسري على الليالي الجديدة، والليالي المسجلة قبل كذلك تفضل بسعرها.</p>'
- +'<table class=ptbl><tr><th>نوع الغرفة</th><th>سعر الليلة (ج)</th><th>القسم</th><th>أسرّة بالنوع هذا</th><th></th></tr>'
+ +'<table class=ptbl><tr><th>نوع الغرفة</th><th>سعر الليلة (ج)</th><th>سعر الإقامة النهارية (اختياري)</th><th>القسم</th><th>أسرّة بالنوع هذا</th><th></th></tr>'
  +roomTypes(s).map(t=>'<tr><td><b>'+esc(t.name)+'</b></td>'
    +'<td><input type=number min=0 step=0.01 value="'+(+t.price||0)+'" onchange="rtPrice('+t.id+',this.value)" style="max-width:110px"></td>'
+   +'<td><input type=number min=0 step=0.01 value="'+((t.dayPrice==null||t.dayPrice==='')?'':(+t.dayPrice))+' placeholder="فارغ = صفر" onchange="rtDayPrice('+t.id+',this.value)" style="max-width:110px"></td>'
    +'<td><select onchange="rtCc('+t.id+',this.value)"><option value=0>تلقائي (إقامة)</option>'
      +(s.costCenters||[]).map(c=>'<option value="'+c.id+'"'+(+t.cc===+c.id?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></td>'
    +'<td>'+((s.beds||[]).filter(b=>+b.rtype===+t.id).length)+'</td>'
