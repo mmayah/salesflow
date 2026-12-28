@@ -3417,6 +3417,21 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
               st('INSERT INTO phones(phone,id) VALUES(?,?) ON CONFLICT(phone) DO UPDATE SET id=excluded.id').run(_ph, +r.id);
             }
           }
+          /* 0.36.394: كشف رواتب مكرر لنفس الشهر — كان يتقبل فيتكرر استحقاق نفس الموظف */
+          if (String(coll) === 'payrolls' && !r.canceled) {
+            const _m = String(r.month || '').slice(0, 7);
+            if (_m) {
+              const _dup = st("SELECT id,json FROM rec WHERE coll='payrolls'").all().find(function (x) {
+                if (+x.id === +r.id) return false;
+                try { const o = JSON.parse(x.json); return o && !o.canceled && String(o.month || '').slice(0, 7) === _m; } catch (_) { return false; }
+              });
+              if (_dup) {
+                const e8 = new Error('يوجد كشف رواتب بالفعل لشهر ' + _m + ' — اعتمده أو ألغِه قبل إنشاء كشف جديد');
+                e8.dupPayroll = { month: _m, id: +_dup.id };
+                throw e8;
+              }
+            }
+          }
           /* 0.36.323: رقم مستند مكرر — حارس واحد بيغطي كل المستندات اللي ليها رقم (فاتورة/إيصال/سند/مطالبة/عملية…) */
           const _no = (r && typeof r.no === 'string') ? r.no.trim() : '';
           if (_no) {
@@ -3451,6 +3466,10 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
           merged: mergedOut.length ? mergedOut : undefined };
       });
     } catch (e) {
+      if (e && e.dupPayroll) {
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyDupPayroll', JSON.stringify(e.dupPayroll)); } catch (_) { }
+        return send(res, 409, { ok: false, error: e.message, guard: 'dupPayroll', dup: e.dupPayroll, version: getVer() });
+      }
       if (e && e.noCount) {
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyCloseNoCount', JSON.stringify(e.noCount)); } catch (_) { }
         return send(res, 409, { ok: false, error: e.message, guard: 'noCount', close: e.noCount, version: getVer() });
