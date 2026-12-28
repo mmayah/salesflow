@@ -211,7 +211,7 @@
   }
   /* 0.36.388: أرقام السجلات من السيرفر — بنحجز مدى مقدمًا ونصرفه من المخزون المحلي */
   var POOL = {};
-  var POOL_WANT = { patients: 20, invoices: 30, pays: 30, appts: 15, admissions: 10, moves: 20, expenses: 15, closings: 5, refunds: 5, items: 10 };
+  var POOL_WANT = { patients: 20, invoices: 30, pays: 30, appts: 15, admissions: 10, moves: 20, expenses: 15, closings: 5, refunds: 5, items: 10, fileno: 10 };
   function fillPool() {
     var need = {};
     Object.keys(POOL_WANT).forEach(function (c) {
@@ -219,7 +219,9 @@
     });
     var keys = Object.keys(need);
     if (!keys.length) return Promise.resolve();
-    return req('/api/nextid', { method: 'POST', body: { colls: keys.map(function (c) { return { coll: c, n: need[c] }; }) } })
+    /* 0.36.390: req() بيبعت الـbody زي ما هو لـfetch — لازم JSON نصي، وإلا الطلب يوصل "[object Object]"
+       والسيرفر يرد 400 «colls مطلوبة» والمخزون يفضل فاضي (ده كان سبب الـ400 اللي المراجع شافه). */
+    return req('/api/nextid', { method: 'POST', body: JSON.stringify({ colls: keys.map(function (c) { return { coll: c, n: need[c] }; }) }) })
       .then(function (r) {
         if (r && r.ok && r.ids) Object.keys(r.ids).forEach(function (c) { POOL[c] = (POOL[c] || []).concat(r.ids[c]); });
       }).catch(function () { });
@@ -228,6 +230,15 @@
     take: function (coll) { var a = POOL[coll] || []; return a.length ? a.shift() : null; },
     fill: fillPool,
     state: function () { var o = {}; Object.keys(POOL).forEach(function (c) { o[c] = POOL[c].length; }); return o; }
+  };
+  /* 0.36.390: رقم ملف المريض من السيرفر — ممنوع يتولد على الجهاز (كان بيتكرر بين جهازين ويترفض الحفظ).
+     لو المخزون فاضي بيرجّع '' والسجل يفضل «مستني رقم» لحد ما السيرفر يدّي رقمًا. */
+  window.nhFileNo = function () { try { fillPool(); } catch (e) { } var v = window.nhIdPool.take('fileno'); return (v == null ? '' : String(v)); };
+  /* نفس الشيء لكن بينتظر الحجز من السيرفر — يستخدم في مسارات الحفظ عشان المريض ياخد رقمه في نفس الحركة */
+  window.nhFileNoAsync = function () {
+    var a = POOL.fileno || [];
+    if (a.length) return Promise.resolve(String(a.shift()));
+    return fillPool().then(function () { var v = window.nhIdPool.take('fileno'); return (v == null ? '' : String(v)); });
   };
   /* 0.36.388: حالة المزامنة معلنة للواجهة — عشان «تم» ما تظهرش قبل ما السجل يوصل السيرفر */
   var NEEDSAVE = false;
@@ -485,7 +496,9 @@
       }
       /* 0.36.171: رفض من حماية التزامن (مخزون/حجز) — رسالة واضحة + سحب الحقيقة من السيرفر */
       if (e.status === 409 && e.body && e.body.guard) {
-        frozen = null;
+        /* 0.36.390: رفض الحارس ما يسكتش — الشغل يفضل معلّم «مش محفوظ» والشريط الأحمر ما يتمسحش
+           غير بعد حفظ ناجح فعلي، وإلا الموظف بيكمّل وهو فاكر إنه بيحفظ. */
+        frozen = null; NEEDSAVE = true;
         var _gm = e.body.error || 'العملية اترفضت — حد تاني سبقك';
         /* 0.36.196: إقفال مكرر — بنشيل الإقفالة المحلية المكررة لأن ما نفضلش نحاول نحفظها */
         if (e.body.guard === 'closing' && e.body.closing && S && S.closings) {

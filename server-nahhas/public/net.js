@@ -219,7 +219,9 @@
     });
     var keys = Object.keys(need);
     if (!keys.length) return Promise.resolve();
-    return req('/api/nextid', { method: 'POST', body: { colls: keys.map(function (c) { return { coll: c, n: need[c] }; }) } })
+    /* 0.36.390: req() بيبعت الـbody زي ما هو لـfetch — لازم JSON نصي، وإلا الطلب يوصل "[object Object]"
+       والسيرفر يرد 400 «colls مطلوبة» والمخزون يفضل فاضي (ده كان سبب الـ400 اللي المراجع شافه). */
+    return req('/api/nextid', { method: 'POST', body: JSON.stringify({ colls: keys.map(function (c) { return { coll: c, n: need[c] }; }) }) })
       .then(function (r) {
         if (r && r.ok && r.ids) Object.keys(r.ids).forEach(function (c) { POOL[c] = (POOL[c] || []).concat(r.ids[c]); });
       }).catch(function () { });
@@ -232,6 +234,12 @@
   /* 0.36.390: رقم ملف المريض من السيرفر — ممنوع يتولد على الجهاز (كان بيتكرر بين جهازين ويترفض الحفظ).
      لو المخزون فاضي بيرجّع '' والسجل يفضل «مستني رقم» لحد ما السيرفر يدّي رقمًا. */
   window.nhFileNo = function () { try { fillPool(); } catch (e) { } var v = window.nhIdPool.take('fileno'); return (v == null ? '' : String(v)); };
+  /* نفس الشيء لكن بينتظر الحجز من السيرفر — يستخدم في مسارات الحفظ عشان المريض ياخد رقمه في نفس الحركة */
+  window.nhFileNoAsync = function () {
+    var a = POOL.fileno || [];
+    if (a.length) return Promise.resolve(String(a.shift()));
+    return fillPool().then(function () { var v = window.nhIdPool.take('fileno'); return (v == null ? '' : String(v)); });
+  };
   /* 0.36.388: حالة المزامنة معلنة للواجهة — عشان «تم» ما تظهرش قبل ما السجل يوصل السيرفر */
   var NEEDSAVE = false;
   window.nhSyncState = function () {

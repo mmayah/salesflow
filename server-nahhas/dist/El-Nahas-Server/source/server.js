@@ -307,6 +307,22 @@ function idSeqNext(coll, n) {
   for (let i = k; i >= 1; i--) out.push(end - i + 1);
   return out;
 }
+/* 0.36.390: رقم ملف المريض من السيرفر — كان بيتولد على الجهاز فيتصادم بين جهازين
+   ويترفض الحفظ بـdenyDupNo. العدّاد ده مستقل عن أرقام السجلات، وبيبدأ من أكبر رقم ملف موجود. */
+function fileNoNext(n) {
+  const k = Math.max(1, Math.min(200, +n || 1));
+  let row = st("SELECT last FROM idseq WHERE coll='@fileno'").get();
+  let mx = 0;
+  try {
+    mx = +st("SELECT COALESCE(MAX(CAST(json_extract(json,'$.no') AS INTEGER)),0) m FROM rec WHERE coll='patients'").get().m || 0;
+  } catch (e) { mx = 0; }
+  if (!row) { st("INSERT INTO idseq(coll,last) VALUES('@fileno',?) ON CONFLICT(coll) DO NOTHING").run(mx); row = { last: mx }; }
+  else if (+row.last < mx) { st("UPDATE idseq SET last=? WHERE coll='@fileno'").run(mx); }
+  const got = st("UPDATE idseq SET last=last+? WHERE coll='@fileno' RETURNING last").get(k);
+  const end = +got.last, out = [];
+  for (let i = k; i >= 1; i--) out.push(end - i + 1);
+  return out;
+}
 /* 0.36.388: ترحيل الـuuid — مرة واحدة، جوه معاملة واحدة. لو فشل بنرفض الحفظ برسالة واضحة
    بدل ما نعدّي بقاعدة نصها بلا uuid. */
 function uuidBackfill() {
@@ -2924,9 +2940,11 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     try {
       db.exec('BEGIN IMMEDIATE');
       for (const it of list) {
-        const coll = String((it && it.coll) || '').replace(/[^A-Za-z_]/g, '').slice(0, 40);
-        if (!coll) continue;
+        const raw = String((it && it.coll) || '');
         const n = Math.max(1, Math.min(200, +(it && it.n) || 1));
+        if (raw === 'fileno') { out.fileno = fileNoNext(n); continue; }
+        const coll = raw.replace(/[^A-Za-z_]/g, '').slice(0, 40);
+        if (!coll) continue;
         out[coll] = idSeqNext(coll, n);
       }
       db.exec('COMMIT');

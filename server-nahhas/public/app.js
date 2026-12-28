@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.389';
+const APP_VER='0.36.390';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -1109,6 +1109,8 @@ const isAdmin=()=>{const u=curUser();return !!(u&&(u.role==='admin'||u.role==='d
 const isDevOnly=()=>{const u=curUser();return !!(u&&u.role==='dev')};
 /* 0.36.390: رقم الملف من السيرفر فقط — لو مش متاح يبقى '' («مستني رقم») ولا نولّد رقمًا محليًا */
 function nextFileNo(){try{if(window.nhFileNo){const v=window.nhFileNo();if(v)return String(v)}}catch(e){}return ''}
+/* 0.36.390: نفس الرقم لكن بانتظار حجز السيرفر — مسارات الحفظ تستخدمها عشان الرقم يوصل مع الحفظ */
+async function nextFileNoA(){try{if(window.nhFileNoAsync){const v=await window.nhFileNoAsync();if(v)return String(v)}}catch(e){}return nextFileNo()}
 /* 0.36.224: مَن يشوف فلوس؟ الأدوار الفنية (أشعة/معمل/صيدلي/تمريض) ما ترىش أرصدة أو مبالغ */
 const canSeeMoney=()=>{try{
  const u=curUser();if(!u)return false;
@@ -2731,7 +2733,7 @@ function VErCase(id){const s=store(),c=(s.er||[]).find(x=>x.id===id);
  return h}
 async function erEnsurePatient(s,c){
  if(c.patient&&pat(s,c.patient))return pat(s,c.patient);
- const p={id:nid(s,'patients'),no:nextFileNo(),name:c.name,phone:c.phone||'',nid:'',sex:c.sex||'ذكر',
+ const p={id:nid(s,'patients'),no:await nextFileNoA(),name:c.name,phone:c.phone||'',nid:'',sex:c.sex||'ذكر',
   birth:'',gov:'',markaz:'',addr:'',notes:'من الطوارئ — '+(c.complaint||''),created:TODAY(),docs:[]};
  if(p.no)s.cfg.fileno=(+p.no)+1;s.patients.push(p);c.patient=p.id;return p}
 window.erToClinic=async (id,_cf)=>{const s=store(),c=(s.er||[]).find(x=>x.id===id);if(!c)return;
@@ -8231,7 +8233,7 @@ window.ctSubAdd=async()=>{const s=store();if(!canAct('expense'))return noPerm('e
  if(!m.patient){
   let _p=(s.patients||[]).find(x=>!x.deleted&&String(x.name||'').trim()===m.name&&String(x.phone||'').trim()===String(m.phone||'').trim());
   if(!_p){
-   const _no=nextFileNo();
+   const _no=await nextFileNoA();
    _p={id:nid(s,'patients'),no:_no,name:m.name,phone:m.phone||'',nid:'',sex:'ذكر',gov:'المنوفية',markaz:'الشهداء',
     addr:'',notes:'مشترك — '+(t.name||''),created:TODAY(),docs:[]};
    s.patients=s.patients||[];s.patients.push(_p);
@@ -11716,6 +11718,24 @@ window._scFullReportInner=async function(_roPrev2){
   R.secs.push({n:'٢٢) قاعدة الاسم',ok:!nBad.length,
    lines:['القاعدة: عربي ومسافات فقط · كل كلمة حرفين عربي على الأقل · ٣ أسماء على الأقل بلا حد أقصى · الاسم المركّب (عبد الرحمن · أبو بكر · نور الدين) يُعدّ اسمًا واحدًا',
           'المخالفات: '+nBad.length].concat(nBad.slice(0,6)).concat(_unit)});}
+ /* ٢٩) رقم الملف من السيرفر لا من الجهاز (0.36.390) */
+ {const nBad=[],nInfo=[];
+  try{
+   const s=store();const ps=(s.patients||[]).filter(x=>!x.deleted);
+   const nos=ps.map(x=>String(x.no||'').trim()).filter(Boolean);
+   const dup=[];const seen={};
+   nos.forEach(function(v){if(seen[v]){if(dup.indexOf(v)<0)dup.push(v)}seen[v]=1});
+   if(dup.length)nBad.push('رقم ملف مكرر: '+dup.slice(0,5).join(' · '));
+   const empty=ps.filter(x=>!String(x.no||'').trim()).length;
+   if(empty)nInfo.push(empty+' مريض بانتظار رقم من السيرفر');
+   const _demo=(function(){try{return localStorage.getItem('nh.demo')==='1'}catch(e){return false}})();
+   if(!_demo&&typeof window.nhSyncState==='function'&&typeof window.nhFileNoAsync!=='function')nBad.push('دالة رقم الملف من السيرفر غير موجودة في العميل');
+   const src=String(nextFileNoA||'');
+   if(src.indexOf('nhFileNoAsync')<0)nBad.push('مسار رقم الملف لا يستخدم السيرفر');
+  }catch(e){nBad.push('تعذر فحص أرقام الملفات: '+(e.message||''))}
+  R.secs.push({n:'٢٩) رقم الملف من السيرفر',ok:!nBad.length,
+   lines:['القاعدة: رقم ملف المريض يأتي من عدّاد السيرفر (fileno) ولا يُولَّد على الجهاز — منعًا لتصادم الأرقام بين جهازين',
+          'المخالفات: '+nBad.length].concat(nBad.slice(0,5)).concat(nInfo.slice(0,2))});}
  /* ٢٨) سجل التدقيق فريد ولا يعطّل الحفظ (0.36.389) */
  {const aBad=[],aInfo=[];
   try{
@@ -11782,8 +11802,8 @@ window._scFullReportInner=async function(_roPrev2){
     const _html=String(VBkup());
     const _u=curUser()||{};
     const _isDev=_u.role==='dev';
-    const _has=/(استعادة من نسخة|bkRestorePre|backupRestore)/.test(_html);
-    if(!_isDev&&_has)bBad.push('واجهة غير المطور فيها أدوات استعادة — يجب ألا تكون موجودة إطلاقًا');
+    const _has=/(⬆ استعادة من نسخة|bkRestorePre\(|backupRestore\()/.test(_html);
+    if(!_isDev&&_has)bBad.push('واجهة غير المطور تحوي أدوات استعادة — يجب ألا تكون موجودة إطلاقًا');
     if(!_isDev&&!/الاستعادة من نسخة تتم على يد المطور/.test(_html))bBad.push('واجهة غير المطور لا توضح أن الاستعادة للمطور');
     const _gs=String(typeof isDevOnly==='function'?isDevOnly.toString():'');
     if(_gs.indexOf("role==='dev'")<0)bBad.push('دالة الصلاحية isDevOnly غير مربوطة بدور المطور');
@@ -13294,7 +13314,7 @@ window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))retu
  }
  let p=id?pat(s,id):null;
  if(!p){p={id:nid(s,'patients'),no:'',created:TODAY(),createdAt:Date.now(),by:(curUser()||{}).u||''};
-  p.no=nextFileNo();if(p.no)s.cfg.fileno=(+p.no)+1;s.patients.push(p)}
+  p.no=await nextFileNoA();if(p.no)s.cfg.fileno=(+p.no)+1;s.patients.push(p)}
  p.name=name;p.phone=(_vph.ok?_vph.val:String(f.phone||'').trim());p.nid=nidv;p.sex=f.sex||'ذكر';p.birth=f.birth||'';
  p.gov=f.gov||'';p.markaz=markaz;p.addr=String(f.addr||'').trim();p.notes=String(f.notes||'').trim();
  p.marital=String(f.marital||'').trim();p.blood=String(f.blood||'').trim();p.nation=String(f.nation||'').trim()||'مصري';p.updated_at=Date.now();
@@ -13511,7 +13531,7 @@ window.quickPatient=async()=>{const nm=await prompt2('اسم المريض الج
    return}
   return warn(_qv.msg,'اسم المريض');
  }
- const s=store();const p={id:nid(s,'patients'),no:nextFileNo(),name:_qv.val,phone:_qv.phone,
+ const s=store();const p={id:nid(s,'patients'),no:await nextFileNoA(),name:_qv.val,phone:_qv.phone,
   nid:'',sex:'ذكر',birth:'',gov:'المنوفية',markaz:'الشهداء',addr:'',notes:'',created:TODAY(),createdAt:Date.now(),by:(curUser()||{}).u||''};
  if(p.no)s.cfg.fileno=(+p.no)+1;s.patients.push(p);save(s);bookPid=p.id;bookMode=true;toast('تم التسجيل المريض — ملف '+(p.no||'بانتظار رقم من السيرفر'));render()};
 /* ===== 0.23.0: تسجيل مريض جديد من نفس شاشة الحجز/الاختيار ===== */
@@ -13543,7 +13563,7 @@ function qpApply(w,id){if(w==='book'){bookPid=+id;bookMode=true;bookQ=''}
 window.qpUseExisting=id=>{const w=qpOn;qpOn='';qpD=null;qpDup=null;qpApply(w,id);toast('حُدّد المريض الموجود');render()};
 window.qpSave=ev=>{ev.preventDefault();qpDo(Object.fromEntries(new FormData(ev.target)))};
 window.qpSaveEl=el=>qpDo(snReadVals(el));
-function qpDo(f){
+async function qpDo(f){
  const _qv=vPatient(f);
  if(!_qv.ok){if(_qv.dup){qpDup=_qv.dup.id;qpD=Object.assign({},f);return render()}return toast(_qv.msg)}
  const nm=_qv.val;
@@ -13551,7 +13571,7 @@ function qpDo(f){
  const s=store();
  const dup=s.patients.find(x=>(nd&&String(x.nid||'').trim()===nd)||(ph&&String(x.phone||'').trim()===ph));
  if(dup&&qpDup!==dup.id){qpDup=dup.id;qpD=Object.assign({},f);return render()}
- const p={id:nid(s,'patients'),no:nextFileNo(),name:nm,phone:ph,nid:nd,sex:f.sex||'ذكر',birth:f.birth||'',
+ const p={id:nid(s,'patients'),no:await nextFileNoA(),name:nm,phone:ph,nid:nd,sex:f.sex||'ذكر',birth:f.birth||'',
   gov:String(f.gov||'').trim(),markaz:String(f.markaz||'').trim(),addr:'',notes:'',created:TODAY(),createdAt:Date.now(),
   by:(curUser()||{}).u||'',updated_at:Date.now(),deleted:false};
  if(p.no)s.cfg.fileno=(+p.no)+1;s.patients.push(p);save(s);
