@@ -1,0 +1,96 @@
+name: build-gx-apk
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android-gx.zip', 'docs/gx/**', '.github/workflows/build-gx-apk.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack the Android project
+        run: |
+          unzip -o android-gx.zip -d .
+          ls -l android-gx
+
+      - name: Version
+        id: ver
+        run: |
+          V=$(grep -o 'versionName "[^"]*"' android-gx/app/build.gradle | head -1 | cut -d'"' -f2)
+          C=$(grep -o 'versionCode [0-9]*' android-gx/app/build.gradle | head -1 | awk '{print $2}')
+          echo "v=$V" >> $GITHUB_OUTPUT
+          echo "c=$C" >> $GITHUB_OUTPUT
+          echo "version $V ($C)"
+
+      - name: Assemble the web app into the APK assets
+        run: |
+          rm -rf android-gx/app/src/main/assets/www
+          mkdir -p android-gx/app/src/main/assets/www
+          cp docs/gx/index.html docs/gx/app.css docs/gx/app.js docs/gx/proto.js \
+             docs/gx/demo.js docs/gx/i18n.js docs/gx/hls.min.js docs/gx/iptv.json \
+             android-gx/app/src/main/assets/www/
+          ls -l android-gx/app/src/main/assets/www
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Build signed release APK
+        working-directory: android-gx
+        run: gradle assembleRelease --no-daemon
+
+      - name: Name the APK, checksum, publish into the site
+        id: apk
+        run: |
+          OUT="gx-remote-${{ steps.ver.outputs.v }}.apk"
+          cp android-gx/app/build/outputs/apk/release/app-release.apk "$OUT"
+          ls -l "$OUT"
+          sha256sum "$OUT" | tee sha.txt
+          SIZE=$(stat -c%s "$OUT")
+          echo "size=$SIZE" >> $GITHUB_OUTPUT
+          echo "sha=$(cut -d' ' -f1 sha.txt)" >> $GITHUB_OUTPUT
+          echo "file=$OUT" >> $GITHUB_OUTPUT
+          mkdir -p docs/gx/dl
+          cp "$OUT" docs/gx/dl/"$OUT"
+          cat > docs/gx/version.json <<JSON
+          {
+            "version": "${{ steps.ver.outputs.v }}",
+            "versionCode": ${{ steps.ver.outputs.c }},
+            "apk": "dl/$OUT",
+            "sha256": "$(cut -d' ' -f1 sha.txt)",
+            "size": $SIZE
+          }
+          JSON
+          cat docs/gx/version.json
+
+      - name: Commit the APK and version file
+        run: |
+          git config user.name "GAMA SOLUTIONS"
+          git config user.email "gama@users.noreply.github.com"
+          git add docs/gx/dl docs/gx/version.json
+          git commit -m "GX Remote APK ${{ steps.ver.outputs.v }}" || echo "nothing to commit"
+          git push
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gx-android-${{ steps.ver.outputs.v }}
+          name: GX Remote — Android ${{ steps.ver.outputs.v }}
+          body: |
+            تطبيق GX Remote — إصدار ${{ steps.ver.outputs.v }}
+            الحجم: ${{ steps.apk.outputs.size }} بايت
+            SHA-256: ${{ steps.apk.outputs.sha }}
+          files: ${{ steps.apk.outputs.file }}
