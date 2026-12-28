@@ -139,7 +139,44 @@
   }
 
   /* ---------------- connection ---------------- */
-  function nativeBridge() { return window.GXBridge || null; }
+  const APP_VER = '1.0.0';
+  const UPDATE_URL = window.GX_UPDATE_URL || 'https://mmayah.github.io/salesflow/gx/version.json';
+
+  /* The Android shell exposes window.GXBridge (a Java object). Wrap it in the
+     same shape the browser transport has: promises in, base64 bytes out. */
+  let bridgeShim = null;
+  function nativeBridge() {
+    const raw = window.GXBridge;
+    if (!raw || typeof raw.connect !== 'function') return null;
+    if (bridgeShim) return bridgeShim;
+    const subs = [];
+    window.__gxOnData = (b64) => { subs.forEach((f) => f(b64)); };
+    window.__gxOnError = (msg) => { toast(msg || 'connection error', 3000); };
+    window.__gxOnClose = () => { if (state.mode === 'native') { setMode('offline'); } };
+    window.__gxConnectOk = () => { if (bridgeShim._ok) { bridgeShim._ok(); bridgeShim._ok = null; } };
+    window.__gxConnectErr = (msg) => { if (bridgeShim._err) { bridgeShim._err(new Error(msg || 'connect failed')); bridgeShim._err = null; } };
+    window.__gxDiscoverOk = (list) => { if (bridgeShim._dok) { bridgeShim._dok(list || []); bridgeShim._dok = null; } };
+    window.__gxDiscoverErr = (msg) => { if (bridgeShim._derr) { bridgeShim._derr(new Error(msg || 'discovery failed')); bridgeShim._derr = null; } };
+    bridgeShim = {
+      _ok: null, _err: null, _dok: null, _derr: null,
+      connect: (ip, port) => new Promise((resolve, reject) => {
+        bridgeShim._ok = resolve; bridgeShim._err = reject;
+        raw.connect(String(ip), Number(port) || 20000);
+      }),
+      discover: () => new Promise((resolve, reject) => {
+        bridgeShim._dok = resolve; bridgeShim._derr = reject;
+        raw.discover();
+      }),
+      write: (b64) => raw.write(b64),
+      onData: (cb) => subs.push(cb),
+      close: () => raw.close(),
+      version: () => (raw.appVersion ? String(raw.appVersion()) : APP_VER),
+      installUpdate: (url) => raw.installUpdate(url),
+      exitApp: () => raw.exitApp(),
+      toast: (m) => raw.toast(m)
+    };
+    return bridgeShim;
+  }
 
   function NativeTransport() {
     const bridge = nativeBridge();
@@ -689,7 +726,7 @@
         box.appendChild(row);
       });
     }
-    $('#appVersion').textContent = '1.0.0';
+    $('#appVersion').textContent = APP_VER;
     $('#setConnNote').textContent = nativeBridge() ? '' : t('conn.needApp');
   }
 
@@ -702,6 +739,90 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   const escapeAttr = escapeHtml;
+
+  /* ---------------- native shell: back button, exit, updates ---------------- */
+  const screenStack = [];
+
+  function setupNative() {
+    if (!nativeBridge()) return;
+
+    /* Android back: step back one screen; on the home screen a double press exits. */
+    let exitArmed = 0;
+    window.__showExitHint = () => {
+      exitArmed = Date.now();
+      toast(LANG === 'ar' ? 'اضغط خروج مرة أخرى للخروج' : 'Press back again to exit', 1600);
+    };
+    window.__androidBack = () => {
+      if (state.screen !== 'remote') { go('remote'); return 'true'; }
+      if ($('#playerOverlay') && !$('#playerOverlay').hidden) { closePlayer(); return 'true'; }
+      if ($('#sheetOverlay') && !$('#sheetOverlay').hidden) { closeSheet(); return 'true'; }
+      if (Date.now() - exitArmed < 2000) {
+        const b = nativeBridge();
+        if (b) b.exitApp();
+        return 'true';
+      }
+      window.__showExitHint();
+      return 'true';
+    };
+
+    checkUpdate();
+  }
+
+  async function checkUpdate() {
+    const b = nativeBridge();
+    if (!b) return;
+    try {
+      const res = await fetch(UPDATE_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      const info = await res.json();
+      if (!info || !info.version) return;
+      if (cmpVersion(info.version, b.version()) > 0) showUpdateBar(info);
+    } catch (e) { /* offline: nothing to do */ }
+  }
+
+  function cmpVersion(a, b) {
+    const pa = String(a).split('.').map((n) => parseInt(n, 10) || 0);
+    const pb = String(b).split('.').map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const x = pa[i] || 0, y = pb[i] || 0;
+      if (x > y) return 1;
+      if (x < y) return -1;
+    }
+    return 0;
+  }
+
+  function showUpdateBar(info) {
+    if ($('#updateBar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'updateBar';
+    bar.className = 'update-bar';
+    bar.innerHTML = '<span>' + (LANG === 'ar' ? 'تحديث جديد ' + info.version + ' — بياناتك هتفضل زي ما هي' : 'Update ' + info.version + ' available') + '</span>';
+    const btn = document.createElement('button');
+    btn.className = 'btn primary';
+    btn.textContent = LANG === 'ar' ? 'تحديث' : 'Update';
+    btn.addEventListener('click', () => {
+      const b = nativeBridge();
+      if (b && info.apk) b.installUpdate(info.apk.startsWith('http') ? info.apk : 'https://mmayah.github.io/salesflow/gx/' + info.apk);
+    });
+    bar.appendChild(btn);
+    $('#main').prepend(bar);
+  }
+
+  function renderBrand() {
+    const box = $('#screen-settings');
+    if (!box || $('#brandCard')) return;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = 'brandCard';
+    card.innerHTML =
+      '<div class="brand-line">' +
+        '<div class="brand-mark">GAMA<span>SOLUTIONS</span></div>' +
+        '<div class="brand-meta">' + (LANG === 'ar' ? 'المطور' : 'Developer') + '<bdi dir="ltr">01023909945</bdi></div>' +
+      '</div>' +
+      '<p class="hint">' + (LANG === 'ar'
+        ? 'تطبيق مجاني بالكامل، بدون إعلانات وبدون أي خدمة مدفوعة.'
+        : 'Completely free. No ads, no paid service.') + '</p>';
+    box.appendChild(card);
+  }
 
   /* ---------------- wiring ---------------- */
   function init() {
@@ -773,6 +894,8 @@
     connectDemo().then(() => { if (nativeBridge() && store.ip) connectNative(store.ip, store.port); });
 
     renderIptv().catch(() => {});
+    setupNative();
+    renderBrand();
   }
 
   document.addEventListener('DOMContentLoaded', init);
