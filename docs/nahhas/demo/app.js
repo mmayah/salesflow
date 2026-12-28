@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
-const APP_VER='0.36.365';
+const APP_VER='0.36.366';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -2198,18 +2198,18 @@ function cnsCSS(){return '@page{size:A4;margin:12mm}body{background:#fff}'
  +'.cns-no{flex:0 0 50mm;text-align:left;font-size:9.5px;line-height:1.5}'
  +'.cns-ttl{border:1.4px solid #111;padding:2mm;text-align:center;font-weight:800;font-size:13.5px;margin:0 0 2.5mm}'
  +'.cns-t{width:100%;border-collapse:collapse;margin-bottom:2mm}'
- +'.cns-t th,.cns-t td{border:1px solid #444;padding:1.2mm 2mm;font-size:10.5px}'
+ +'.cns-t th,.cns-t td{border:1px solid #444;padding:1mm 2mm;font-size:10.5px}'
  +'.cns-t th{background:#f1f5f9;width:24%;text-align:right;font-weight:700}'
  +'.cns-t td{width:26%}'
- +'.cns-p{margin:1.2mm 0;text-align:right}'
+ +'.cns-p{margin:.8mm 0;text-align:right}'
  +'.cns-d{display:inline-block;min-width:22mm;max-width:100%;height:3.2mm;border-bottom:1px dotted #444;vertical-align:baseline}'
  +'.cns-meta{display:flex;justify-content:space-between;gap:6mm;font-size:9.5px;margin:-1mm 0 2.5mm}'
  +'.cns-p b{font-weight:800}'
- +'.cns-note{margin-top:2.5mm;border-top:1px solid #999;padding-top:1.5mm;font-size:9px;line-height:1.6}'
+ +'.cns-note{margin-top:1.6mm;border-top:1px solid #999;padding-top:1.2mm;font-size:8.6px;line-height:1.5}'
  +'.cns-note div{margin:.5mm 0}'
  +'.cns-sg{width:100%;border-collapse:collapse;margin-top:2.5mm}'
  +'.cns-sg th,.cns-sg td{border:1px solid #444;padding:1.4mm 2mm;font-size:10px;text-align:right}'
- +'.cns-sg th{background:#f1f5f9;font-weight:700}.cns-sg td{height:9mm}';}
+ +'.cns-sg th{background:#f1f5f9;font-weight:700}.cns-sg td{height:7mm}';}
 function cnsHead(s,no){return '<div class=cns-h><div class=cns-lg><img src="'+esc((s.cfg&&s.cfg.logo)||'img/nh-shield.png')+'" alt=""></div>'
  +'<div class=cns-nm><b>'+esc((s.cfg&&s.cfg.name)||'')+'</b><span>'+esc((s.cfg&&(s.cfg.phone||s.cfg.landline))||'')+'</span></div>'
  +'</div>'

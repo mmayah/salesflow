@@ -1,7 +1,7 @@
 /* مستشفى النحاس التخصصي — نظام إدارة (المرحلة الأولى: المرضى + العيادات + الفواتير والخزنة + المخزون + التقارير)
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
-const APP_VER='0.36.365';
+const APP_VER='0.36.366';
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -1253,7 +1253,7 @@ window.impPrevBack=function(){
  window.__pvState=null;window.__pvDirty=false;
  try{AUD('view','خروج من معاينة الدور',0,'')}catch(e){}
  /* 0.36.364: مسح أثر المعاينة من الصفحة فورًا — الشريط والبانر والألوان، من غير إعادة تحميل */
- try{Array.prototype.forEach.call(document.querySelectorAll('.impbar'),function(x){if(x.parentNode)x.parentNode.removeChild(x)})}catch(e){}
+ try{['nh-review','nh-imp-prev'].forEach(function(id){const el=document.getElementById(id);if(el&&el.parentNode)el.parentNode.removeChild(el)})}catch(e){}
  try{if(!reviewMode()){const b=document.getElementById('nh-review');if(b&&b.parentNode)b.parentNode.removeChild(b)}}catch(e){}
  route=homePage();render();
  try{reviewBar()}catch(e){}
@@ -1287,7 +1287,7 @@ window.impBack=async function(){
  try{location.reload()}catch(e){route=homePage();render()}
 };
 const impBar=()=>{const pr=impPrevRole();
- if(pr)return '<div class="impbar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:color-mix(in srgb,var(--brand) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);border-radius:9px;padding:6px 12px;margin:0 0 10px;font-size:13px;line-height:1.5">'
+ if(pr)return '<div class="impbar" id="nh-imp-prev" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:color-mix(in srgb,var(--brand) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);border-radius:9px;padding:6px 12px;margin:0 0 10px;font-size:13px;line-height:1.5">'
   +'<b>👁 معاينة قابلة للتعديل: '+esc(ROLE_LABEL(pr))+'</b>'
   +'<span class=imp-role>التغييرات في الذاكرة فقط وبتتمسح لما تخرج — البيانات الحقيقية ما تتكتبش</span>'
   +'<button class="add sm" style="margin-inline-start:auto" onclick="impPrevBack()">↩ خروج وإلغاء كل التعديلات</button></div>';
@@ -2199,18 +2199,18 @@ function cnsCSS(){return '@page{size:A4;margin:12mm}body{background:#fff}'
  +'.cns-no{flex:0 0 50mm;text-align:left;font-size:9.5px;line-height:1.5}'
  +'.cns-ttl{border:1.4px solid #111;padding:2mm;text-align:center;font-weight:800;font-size:13.5px;margin:0 0 2.5mm}'
  +'.cns-t{width:100%;border-collapse:collapse;margin-bottom:2mm}'
- +'.cns-t th,.cns-t td{border:1px solid #444;padding:1.2mm 2mm;font-size:10.5px}'
+ +'.cns-t th,.cns-t td{border:1px solid #444;padding:1mm 2mm;font-size:10.5px}'
  +'.cns-t th{background:#f1f5f9;width:24%;text-align:right;font-weight:700}'
  +'.cns-t td{width:26%}'
- +'.cns-p{margin:1.2mm 0;text-align:right}'
+ +'.cns-p{margin:.8mm 0;text-align:right}'
  +'.cns-d{display:inline-block;min-width:22mm;max-width:100%;height:3.2mm;border-bottom:1px dotted #444;vertical-align:baseline}'
  +'.cns-meta{display:flex;justify-content:space-between;gap:6mm;font-size:9.5px;margin:-1mm 0 2.5mm}'
  +'.cns-p b{font-weight:800}'
- +'.cns-note{margin-top:2.5mm;border-top:1px solid #999;padding-top:1.5mm;font-size:9px;line-height:1.6}'
+ +'.cns-note{margin-top:1.6mm;border-top:1px solid #999;padding-top:1.2mm;font-size:8.6px;line-height:1.5}'
  +'.cns-note div{margin:.5mm 0}'
  +'.cns-sg{width:100%;border-collapse:collapse;margin-top:2.5mm}'
  +'.cns-sg th,.cns-sg td{border:1px solid #444;padding:1.4mm 2mm;font-size:10px;text-align:right}'
- +'.cns-sg th{background:#f1f5f9;font-weight:700}.cns-sg td{height:9mm}';}
+ +'.cns-sg th{background:#f1f5f9;font-weight:700}.cns-sg td{height:7mm}';}
 function cnsHead(s,no){return '<div class=cns-h><div class=cns-lg><img src="'+esc((s.cfg&&s.cfg.logo)||'img/nh-shield.png')+'" alt=""></div>'
  +'<div class=cns-nm><b>'+esc((s.cfg&&s.cfg.name)||'')+'</b><span>'+esc((s.cfg&&(s.cfg.phone||s.cfg.landline))||'')+'</span></div>'
  +'</div>'
@@ -11055,7 +11055,7 @@ window._scFullReportInner=async function(_roPrev2){
    const _s=store();
    const _ttl=(rec,k)=>{const h=String(admTicketBody(_s,rec,admCaseKind(_s,rec),'أصل'));const m=h.match(/admtk-ttl>([^<]*)</);return m?m[1]:''};
    const _plain={id:-901,patient:-902,dateIn:TODAY(),dept:0,no:'X',proc:'متابعة'};
-   const _or={id:-903,patient:-902,dateIn:TODAY(),dept:0,no:'Y',proc:'استئصال المرارة',anesthType:'كلي'};
+   const _or={id:-903,patient:-902,dateIn:TODAY(),dept:0,no:'Y',proc:'استئصال المرارة',anestType:'كلي',orCase:1};
    const _t1=_ttl(_plain,'or'),_t2=_ttl(_or,'or');
    if(_t1.indexOf('القسم الداخلي')<0)docBad.push('دخول عادي طبع عنوان قسم العمليات');
    if(_t2.indexOf('قسم العمليات')<0)docBad.push('دخول عمليات ما طبعش عنوان قسم العمليات');
@@ -11071,7 +11071,7 @@ window._scFullReportInner=async function(_roPrev2){
    if(_ai.allergy.indexOf('بنسلين')<0)docBad.push('الحساسية لا تُسحب من الملف الطبي');
    if(_ai.asa!=='II'||_ai.weight!=='82')docBad.push('ASA أو الوزن لا يُسحب من سجل الدخول');
    if(_ai.type!=='كلي')docBad.push('نوع التخدير لا يُسحب من سجل الدخول');
-   const _a2={id:-779,patient:_pid,dateIn:TODAY(),dept:0,no:'Y'};
+   const _a2={id:-779,patient:-776,dateIn:TODAY(),dept:0,no:'Y'};
    if(admAnesthInfo(_s,_a2).allergy.indexOf('لا يوجد')<0)docBad.push('مريض بلا حساسية لازم تُطبع «لا يوجد»');
    _s.patients=_s.patients.filter(x=>x.id!==_pid);_s.allergies=_s.allergies.filter(x=>x.id!==-771);
   }catch(e){docBad.push('تعذر فحص تعبئة تذكرة التخدير: '+(e.message||''))}
@@ -11087,13 +11087,24 @@ window._scFullReportInner=async function(_roPrev2){
    const before=!!document.getElementById('nh-review');
    try{reviewOff()}catch(e){exitBad.push('reviewOff رمت خطأ: '+(e.message||''))}
    const after=!!document.getElementById('nh-review');
-   const impAfter=document.querySelectorAll('.impbar').length;
+   /* الاستثناء: '.impbar' العامة فيها مبدّل الأدوار الثابت في نسخة الديمو (تغيير الدور للمعاينة) —
+      ده جزء من الشاشة ومقصود يفضل ظاهر، فمش أثر معاينة. الفحص يستهدف بانر المعاينة بمعرّفه فقط. */
+   const impAfter=document.getElementById('nh-imp-prev')?1:0;
    const stillOn=reviewMode();
    if(!before)exitBad.push('البانر لا يظهر عند فتح المعاينة');
    if(after)exitBad.push('البانر بقي في الصفحة بعد الخروج');
    if(impAfter)exitBad.push('شريط المعاينة بقي في الصفحة بعد الخروج');
    if(stillOn)exitBad.push('المعاينة ما زالت مفعّلة بعد الخروج');
    if(!wasOn){try{localStorage.removeItem('nh.review')}catch(e){};try{reviewBar()}catch(e){};try{render()}catch(e){}}
+   try{
+    const _pr0=impPrevRole();
+    try{localStorage.setItem('nh.impPrev','doctor')}catch(e){}
+    try{render()}catch(e){}
+    const _b1=!!document.getElementById('nh-imp-prev');
+    try{impPrevBack()}catch(e){exitBad.push('impPrevBack رمت خطأ: '+(e.message||''))}
+    if(_b1&&document.getElementById('nh-imp-prev'))exitBad.push('بانر معاينة الدور بقي بعد الخروج');
+    if(!_pr0){try{localStorage.removeItem('nh.impPrev')}catch(e){};try{render()}catch(e){}}
+   }catch(e){exitBad.push('تعذر فحص خروج معاينة الدور: '+(e.message||''))}
   }catch(e){exitBad.push('تعذر فحص الخروج من المعاينة: '+(e.message||''))}
   R.secs.push({n:'٩) الخروج من المعاينة',ok:!exitBad.length,
    lines:['الفحص: افتح المعاينة ← اخرج ← نفس الصفحة من غير إعادة تحميل','أثر المعاينة في الصفحة بعد الخروج (لازم صفر): '+exitBad.length].concat(exitBad.slice(0,4))});}
@@ -23846,7 +23857,7 @@ window.nhExitPreview=function(){
  try{localStorage.removeItem('nh.review')}catch(e){}
  window.__pvState=null;window.__pvDirty=false;
  try{const b=document.getElementById('nh-review');if(b&&b.parentNode)b.parentNode.removeChild(b)}catch(e){}
- try{Array.prototype.forEach.call(document.querySelectorAll('.impbar'),function(x){if(x.parentNode)x.parentNode.removeChild(x)})}catch(e){}
+ try{['nh-review','nh-imp-prev'].forEach(function(id){const el=document.getElementById(id);if(el&&el.parentNode)el.parentNode.removeChild(el)})}catch(e){}
  try{const u=new URL(location.href);if(u.searchParams.get('review')!==null){u.searchParams.delete('review');history.replaceState(null,'',u.pathname+(u.search||'')+(u.hash||''))}}catch(e){}
  try{reviewBar()}catch(e){}
  try{render()}catch(e){}
