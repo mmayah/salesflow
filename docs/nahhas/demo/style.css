@@ -1995,6 +1995,10 @@ html[data-dark="1"]{--muted:#a8b4c8}
 .badfld{border:2px solid var(--bad)!important;background:color-mix(in srgb,var(--bad) 10%,#fff)!important}
 /* 0.36.355: النص الإرشادي ما يمنعش اللمس — كان .hint ممكن يغطي حقل (عنصر mem في #chatg-new) فيمنع الضغط عليه */
 .hint{pointer-events:none}
+/* 0.36.377: النص الإرشادي نفسه يبقى شفاف للضغط (زي ما هو من 0.36.355)، لكن اللينك أو الزر اللي جواه لازم يستقبل
+   الضغطة بنفسه. القاعدة القديمة كانت بتلغي الماوس على كل اللي داخل .hint، فلينك «شاشة التشخيص» في شاشة الحسابات
+   كان بيفتح بـEnter بس، والضغطة العادية تعدّي للـpanel اللي تحته. */
+.hint a,.hint button,.hint input,.hint select,.hint textarea,.hint summary,.hint [onclick],.hint label{pointer-events:auto}
 .chklist{position:relative;z-index:2}
 .chklist .chk input,.chklist .chk{position:relative;z-index:3}
 .fcard input,.fcard select,.fcard textarea{position:relative;z-index:2}
