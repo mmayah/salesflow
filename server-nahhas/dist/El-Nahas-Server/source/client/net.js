@@ -369,6 +369,22 @@
     if (typeof v === 'object') { try { v = JSON.stringify(v); } catch (e) { v = String(v); } }
     v = String(v); return v.length > 90 ? v.slice(0, 90) + '…' : v;
   }
+  /* 0.36.389: سجل التدقيق (وغيره من سجلات الإضافة-فقط) ما بيعملش تعارض ولا بيوقف حفظ بيانات حد */
+  var APPEND_ONLY = { audit: 1, msgs: 1, instrs: 1 };
+  var COLL_AR = { patients: 'ملف المريض', invoices: 'الفاتورة', pays: 'الدفعة', refunds: 'المرتجع', expenses: 'المصروف',
+    moves: 'الحركة', closings: 'إقفال اليوم', supPays: 'دفعة المورد', claims: 'المطالبة', compPays: 'دفعة الشركة',
+    jrnl: 'القيد', charges: 'التحميل', poRecvs: 'استلام أمر الشراء', purchases: 'المشتريات', banks: 'البنك',
+    payrolls: 'المرتبات', appointments: 'الحجز', beds: 'السرير', drugs: 'الدواء', users: 'المستخدم',
+    labs: 'التحليل', rads: 'الأشعة', ops: 'العملية', admits: 'التنويم', doctors: 'الطبيب', clinics: 'العيادة',
+    suppliers: 'المورد', shifts: 'الوردية', pats: 'ملف المريض' };
+  function recLabel(c) {
+    var ar = COLL_AR[c.coll] || 'السجل';
+    var r = c.rec || null;
+    if (!r) { try { r = ((S && S[c.coll]) || []).filter(function (x) { return +x.id === +c.id; })[0] || null; } catch (e) { r = null; } }
+    var nm = '';
+    if (r) nm = String(r.name || r.pname || r.patientName || r.no || r.code || r.title || '').trim();
+    return ar + (nm ? ' — ' + nm : (c.id ? ' — رقم ' + c.id : ''));
+  }
   function diffTable(c) {
     var local = ((S && S[c.coll]) || []).filter(function (r) { return +r.id === +c.id; })[0];
     var theirs = c.rec;
@@ -385,7 +401,7 @@
         + '</td><td dir=auto style="padding:3px 6px;border-bottom:1px solid #eee;background:#fdf0f0;word-break:break-word">' + esc2(b) + '</td></tr>';
     });
     if (!rows) rows = '<tr><td colspan=3 style="padding:4px">القيم متطابقة — الفرق فقط في وقت الحفظ</td></tr>';
-    return '<div style="margin:6px 0"><b>' + esc2(c.coll) + ' #' + esc2(c.id)
+    return '<div style="margin:6px 0"><b>' + esc2(recLabel(c))
       + (c.label ? ' — ' + esc2(c.label) : '') + '</b>'
       + '<table dir=rtl style="width:100%;border-collapse:collapse;font-size:12px;margin-top:3px">'
       + '<tr><th style="padding:3px 6px;border-bottom:1px solid #ccc">الحقل</th>'
@@ -488,7 +504,13 @@
       }
       if (e.status === 409) {
         var _b = e.body || {};
-        var _cf = _b.conflicts || [];
+        var _cf = (_b.conflicts || []).filter(function (c) { return !APPEND_ONLY[c.coll]; });
+        /* 0.36.389: لو كل «التعارضات» سطور إضافة-فقط (تدقيق) — مفيش تعارض للمستخدم: أعد الإرسال بعد ما نسيبها تعدي */
+        if (!_cf.length && (_b.conflicts || []).length) {
+          var _pa = frozen;
+          if (_pa) { _pa._auto = 1; (_b.conflicts || []).forEach(function (c) { if (_pa.bases) { try { delete _pa.bases[c.coll + '|' + c.id]; } catch (e3) { } } }); }
+          frozen = _pa; sending = false; doFlush(); return;
+        }
         /* 0.36.216: قبل أي رسالة — لو هذا أول رفض، اسحب أحدث نسخة وحاول تاني مرة واحدة بصمت */
         if (!_b.hard && !(e.body && e.body.boot && BOOT && e.body.boot !== BOOT)) {
           var _p0 = frozen;
@@ -508,7 +530,7 @@
           /* 0.36.388: ممنوع السكوت — الشغل يفضل معلّم «مش محفوظ» والشريط أحمر لحد ما يوصل السيرفر */
           frozen = null; NEEDSAVE = true;
           var _txt = _cf.slice(0, 5).map(function (c) {
-            return (c.coll || '') + ' #' + c.id + (c.by ? ' — آخر تعديل: ' + c.by + (c.at ? ' · ' + c.at : '') : '');
+            return recLabel(c) + (c.by ? ' — آخر تعديل: ' + c.by + (c.at ? ' · ' + c.at : '') : '');
           }).join('\n');
           var _det = _cf.filter(function (c) { return c.coll !== 'audit'; }).slice(0, 6).map(diffTable).join('');
           _cf.forEach(takeTheirs);
@@ -528,7 +550,7 @@
         /* تعارض عادي: مقارنة وقرار */
         var _p = frozen; frozen = null;
         var _lines = _cf.slice(0, 6).map(function (c) {
-          return (c.coll || '') + ' #' + c.id + ' — عندك نسخة ' + (c.mine || 0) + ' · عندهم ' + (c.theirs || 0) + (c.by ? ' (' + c.by + ')' : '');
+          return recLabel(c) + (c.by ? ' — عدّله: ' + c.by : '') + (c.at ? ' · ' + c.at : '');
         }).join('\n');
         var _mine = function () {
           var req2 = [];

@@ -3067,6 +3067,9 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       }
     }
     const HARD_COLLS = ['invoices','pays','refunds','expenses','moves','closings','supPays','claims','compPays','jrnl','charges','poRecvs','purchases','banks','payrolls'];
+    /* 0.36.389: مجموعات إضافة-فقط (سجل التدقيق وأي سجل أحداث) ما بتعملش تعارض أبدًا —
+       معرّفها فريد عالميًا من العميل، ولو اتكرر الـuuid يتجاهل بدل ما يوقف الحفظ. */
+    const APPEND_ONLY = new Set(['audit','msgs','instrs']);
     const conflicts = [];
     const incoming = {};
     for (const coll in (b.ops || {})) for (const r of b.ops[coll]) if (r && r.id != null) incoming[coll + ':' + (+r.id)] = JSON.stringify(r);
@@ -3120,15 +3123,30 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         return send(res, 409, { ok: false, error: msg, guard: 'closing', closing: { id: +hit.id, no: o.no || '', by: o.by || '', date: _d, scope: _sc }, version: getVer() });
       }
     }
-    for (const coll in ins) for (const id of ins[coll]) {
-      const ex = st('SELECT json FROM rec WHERE coll=? AND id=?').get(coll, +id);
-      if (ex && ex.json !== incoming[coll + ':' + (+id)]) conflicts.push({ coll, id: +id, why: 'same-new-id' });
+    for (const coll in ins) {
+      if (APPEND_ONLY.has(String(coll))) continue;
+      for (const id of ins[coll]) {
+        const ex = st('SELECT json FROM rec WHERE coll=? AND id=?').get(coll, +id);
+        if (ex && ex.json !== incoming[coll + ':' + (+id)]) conflicts.push({ coll, id: +id, why: 'same-new-id' });
+      }
     }
     const mergedOut = [];
     const _skipKeys = { rev: 1, updatedAt: 1, updatedBy: 1, updated_at: 1, _base: 1, _wn: 1 };
     const _diff = (a, bb) => Object.keys(a || {}).filter(k => !_skipKeys[k] && JSON.stringify(a[k]) !== JSON.stringify(bb ? bb[k] : undefined));
     for (const coll in (b.ops || {})) for (const r of b.ops[coll]) {
       if (!r || r.id == null) continue;
+      if (APPEND_ONLY.has(String(coll))) {
+        /* نفس الـuuid موجود؟ يبقى مكرر — يتجاهل بهدوء */
+        if (r.uuid) { const _u = st('SELECT 1 x FROM uuid_map WHERE uuid=?').get(String(r.uuid)); if (_u) continue; }
+        /* الرقم مشغول بسجل تاني (جهاز آخر)؟ يبقى نديها رقمًا جديدًا بدل ما نكتب فوق سطر حد */
+        const _ex2 = st('SELECT json FROM rec WHERE coll=? AND id=?').get(String(coll), +r.id);
+        if (_ex2) {
+          let _other = null; try { _other = JSON.parse(_ex2.json); } catch (e) { }
+          if (!_other || String(_other.uuid || '') !== String(r.uuid || '')) {
+            try { r.id = idSeqNext(String(coll), 1)[0]; } catch (e) { }
+          }
+        }
+      }
       const ex = st('SELECT json FROM rec WHERE coll=? AND id=?').get(String(coll), +r.id);
       if (!ex) continue;
       let prev = null; try { prev = JSON.parse(ex.json); } catch (_) {}
