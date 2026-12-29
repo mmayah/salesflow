@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.403'}catch(e){return '0.36.403'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.404'}catch(e){return '0.36.404'}})();
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -16782,11 +16782,15 @@ function VClaims(){const s=store();
 
 /* ---------- مطالبة جديدة ---------- */
 function VClaimNew(){const s=store();
- const payers=(s.payers||[]).filter(p=>(+p.cover||0)>0||(s.invoices||[]).some(v=>+v.payerId===+p.id));
+ /* 0.36.404: قرار محمد — كل الجهات النشطة تظهر؛ صفر تغطية ملاحظة لا حجب. الاختيار ما يتقفلش على المستخدم */
+ const payers=(s.payers||[]).filter(p=>p&&p.active!==false&&!p.disabled)
+  .sort((x,y)=>((+x.cover||0)>0?0:1)-((+y.cover||0)>0?0:1)||String(x.name||'').localeCompare(String(y.name||'')));
  let h='<div class=crumb><a href="#" onclick="go(\'claims\');return false">← المطالبات</a></div>';
  h+='<form class=fcard onsubmit="claimCreate(event)"><h3>📑 مطالبة جديدة</h3>'
   +'<label>الجهة<select name=payer required><option value="">اختر الجهة</option>'
-  +payers.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — '+(p.kind==='ins'?'تأمين':'شركة')+' ('+(+p.cover||0)+'%)</option>').join('')
+  +payers.map(p=>{const cv=+p.cover||0;
+    return '<option value="'+p.id+'">'+esc(p.name)+' — '+(p.kind==='ins'?'تأمين':'شركة')+(cv>0?(' ('+cv+'%)'):' — لا توجد تغطية متفق عليها')+'</option>'}).join('')
+  +(payers.some(p=>(+p.cover||0)<=0)?'<p class=hint>الجهات التي تغطيتها صفر تظهر للمطالبة، والمبلغ المعتمد يُسجَّل يدويًا من شاشة رد الجهة. لضبط التغطية: الأسعار والخدمات ← أسعار الجهات.</p>':'')
   +'</select>'
   +'<button class="add sm" type=button onclick="snStart(\'payer\',\'claimpay\')">➕ جهة جديدة</button></label>'
   +(snOn==='payer'?snForm():'')
