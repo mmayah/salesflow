@@ -3484,7 +3484,9 @@ function VDocAccount(id){
   +'<label class=fl>إلى<input type=date value="'+esc(f.to)+'" onchange="docAccSet(\'to\',this.value)"></label>'
   +'<button class="add sm grey" onclick="docAccSet(\'from\',\'\');docAccSet(\'to\',\'\')">كل الفترات</button></div>';
  /* 0.36.217: كشف الطبيب لازم يوضّح الكشوف ونصيبه، والفرق بين الذي اتحصّل في المستشفى واللي اتحصّل خارج */
- const _pr=(docProdRows(s,+id,f.from,f.to)[0]||{count:0,total:0,docShare:0});
+ /* 0.36.396: كان بيتبعت (الطبيب, من, إلى) لدالة توقيعها (من, إلى) — فالفلتر يقارن تاريخًا برقم
+    والعدّاد يطلع صفر مع إن الحساب صح. بنمرر الفترة صح ونختار صف الطبيب. */
+ const _pr=((docProdRows(s,f.from,f.to)||[]).filter(function(r){return +r.d.id===+id})[0]||{count:0,total:0,docShare:0});
  const _dir=docDirect(s,+id);
  h+='<div class=cards><div class=card><small>كشوف العيادات في الفترة</small><b>'+_pr.count+'</b></div>'
   +'<div class=card><small>نصيبه من الكشوف</small><b>'+num(_pr.docShare)+'</b></div>'

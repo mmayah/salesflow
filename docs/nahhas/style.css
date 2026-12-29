@@ -2009,17 +2009,19 @@ html[data-dark="1"]{--muted:#a8b4c8}
 @media print{
  .inv.doc{position:relative;z-index:1}
  /* 0.36.395: العلامة في التدفق الطبيعي تحت المحتوى — متوسطة أفقيًا، مش ورا النص ولا فوقه */
- .wm{display:flex;position:static;width:100%;margin:8mm 0 0;pointer-events:none;
+ .wm{display:flex;position:static;width:100%;margin:6mm 0 0;pointer-events:none;
   flex-direction:column;align-items:center;justify-content:flex-start;gap:4mm;break-inside:avoid;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
  body.wm-long .wm{position:static}
- .wm img{width:52mm;max-height:52mm;object-fit:contain;filter:grayscale(100%)}
- .wm span{font:700 13mm/1.2 Cairo,system-ui,Tahoma,sans-serif;letter-spacing:.5mm;color:#1f2937;text-align:center}
+ /* 0.36.396: مقاس معقول — كان الشعار 52mm والاسم 13mm فكان بيتقص وطاغي على الورقة */
+ .wm img{width:32mm;max-width:45%;max-height:32mm;object-fit:contain;filter:grayscale(100%)}
+ .wm span{font:700 12px/1.35 Cairo,system-ui,Tahoma,sans-serif;letter-spacing:.2px;color:#1f2937;text-align:center;
+  white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
  /* الحراري 80مم: من غير علامة مائية خالص */
  /* 0.36.395: العلامة تظهر على إيصال ٨٠مم كمان (كانت متخفية) — بمقاس أصغر */
 @media print{
  body.thermal .wm,body.rcpt .wm,.thermal .wm,.rcpt .wm{display:flex!important}
- body.thermal .wm img,.thermal .wm img,.rcpt .wm img,body.rcpt .wm img{width:28mm;max-height:28mm}
- body.thermal .wm span,.thermal .wm span,.rcpt .wm span,body.rcpt .wm span{font-size:7mm}
+ body.thermal .wm img,.thermal .wm img,.rcpt .wm img,body.rcpt .wm img{width:18mm;max-height:18mm}
+ body.thermal .wm span,.thermal .wm span,.rcpt .wm span,body.rcpt .wm span{font-size:7px;white-space:nowrap;max-width:64mm;overflow:hidden;text-overflow:ellipsis}
 }
 }
