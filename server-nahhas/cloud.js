@@ -49,7 +49,7 @@ function makeCloud(d) {
     auth: c.authBase || 'https://identitytoolkit.googleapis.com',
     token: c.tokenBase || 'https://securetoken.googleapis.com',
     fs: c.fsBase || 'https://firestore.googleapis.com',
-    /* 0.36.398: افتراضيات مشروع مستشفى النحاس — مشروع SalesFlow القديم اتشال خالص.
+    /* 0.36.399: افتراضيات مشروع مستشفى النحاس — مشروع SalesFlow القديم اتشال خالص.
        الـapiKey مفتاح عميل عام (مش سر)، والباسورد لا يوجد في الكود: بيتكتب مرة على جهاز السيرفر ويتخزن مشفّرًا. */
     pid: c.pid || 'nahas-hospital-9ca60',
     key: c.key || 'AIzaSyCxpyzj1h1CsS_pEfgu1d7mzXBp22rCXFg'

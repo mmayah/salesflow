@@ -8,6 +8,7 @@
   /* 0.36.206: ممنوع أي حفظ قبل ما حالة السيرفر توصل — كان يعمل حفظ للحالة الافتراضية
      (عيادات 1..5) فتطلع تعارضات وهمية أول ما المستخدم يفتح البرنامج. */
   var LOADED = false;
+  var STATE_OK = false;   /* 0.36.398: بيانات السيرفر وصلت فعلاً — مش مجرد إن الدخول نجح */
   var LAN = [], SPORT = 0;
   var TOKEN = localStorage.getItem(TK) || '';
   var BASE = new Map(), MB = { cfg: 'null', govs: 'null', ids: 'null' };
@@ -243,7 +244,7 @@
   /* 0.36.388: حالة المزامنة معلنة للواجهة — عشان «تم» ما تظهرش قبل ما السجل يوصل السيرفر */
   var NEEDSAVE = false;
   /* 0.36.398: حالة أول تحميل — الواجهة لا تعرض أي أرقام قبلها */
-  window.nhLoaded = function () { return !!LOADED; };
+  window.nhLoaded = function () { return !!STATE_OK; };
   window.nhSyncState = function () {
     var p = null; try { p = buildPayload(); } catch (e) { p = null; }
     return { mode: mode, pending: !!p, needSave: NEEDSAVE, lastOkAt: lastOkAt, online: (mode !== 'off') };
@@ -707,6 +708,7 @@
       WRITABLE = (r.writable === undefined) ? undefined : r.writable;
       var changed = mergeRemote(r.state);
       LOADED = true;
+      STATE_OK = true;
       try { window.__idxReset && window.__idxReset(); } catch (e) { }
       try { window.__snapReset && window.__snapReset(); } catch (e) { }
       if (changed && full !== false) safeRender();
@@ -980,6 +982,7 @@
       /* 0.36.206: البوتستراب بقى من غير الحالة (noState) — بنجيبها من /api/state
          بدل ما نعتبرها فاضية ونحفظ حالة افتراضية فوق بيانات السيرفر */
       if (!S && r.noState) { try { await pull(false); } catch (e) { } }
+      if (S) STATE_OK = true;
       /* 0.36.216: غير بنبني «الأساس» هنا — بيتأجل لأول حفظ فعلي (BASE_PENDING) */
       BASE_PENDING = S || {};
       LOADED = true;
