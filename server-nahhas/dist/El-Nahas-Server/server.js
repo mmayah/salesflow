@@ -1264,7 +1264,9 @@ function matchBlock(b) {
 function actViolations(u, b){
   const out = [], del = b.del || {}, ops = b.ops || {};
   const _cm = closedMonths();
-  const _periodOK = !_cm.size || hasAct(u, 'periodClose');
+  /* 0.36.398: قرار محمد — الشهر المقفول ممنوع الكتابة عليه للجميع، المدير أيضًا.
+     المسار الوحيد: إعادة فتح الفترة صراحةً بسبب مسجل في التدقيق، ثم الإقفال بعد الانتهاء. */
+  const _periodOK = !_cm.size;
   const push = (act, why) => out.push({ act: act, why: why });
   for(const coll in del) for(const id of (del[coll] || [])){
     /* 0.36.128: حذف ملف مريض للمدير فقط — الملف بيشيل فواتير وزيارات ورصيد */
@@ -1859,7 +1861,7 @@ function serverSelfCheck() {
     if (typeof cs.pid !== 'string' || !cs.pid) b6.push('لا يوجد مشروع Firebase محدد');
     if (!('custom' in cs)) b6.push('الحالة ما بتقولش إذا كان المشروع مخصص ولا افتراضي');
     const csrc = fs.readFileSync(path.join(ROOT, 'cloud.js'), 'utf8');
-    /* 0.36.397: الافتراضي لازم يكون مشروع المستشفى، وممنوع أي أثر لمشروع SalesFlow القديم */
+    /* 0.36.398: الافتراضي لازم يكون مشروع المستشفى، وممنوع أي أثر لمشروع SalesFlow القديم */
     if (csrc.indexOf('nahas-hospital-9ca60') < 0) b6.push('الافتراضي لمشروع النسخ السحابي ليس مشروع المستشفى (nahas-hospital-9ca60)');
     if (/salesflow/i.test(csrc)) b6.push('كود السحابة ما زال فيه أثر لمشروع SalesFlow القديم');
     if (csrc.indexOf('قواعد Firestore رافضة') < 0) b6.push('رسالة رفض القواعد غير واضحة');

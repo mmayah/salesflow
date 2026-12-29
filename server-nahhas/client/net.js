@@ -242,6 +242,8 @@
   };
   /* 0.36.388: حالة المزامنة معلنة للواجهة — عشان «تم» ما تظهرش قبل ما السجل يوصل السيرفر */
   var NEEDSAVE = false;
+  /* 0.36.398: حالة أول تحميل — الواجهة لا تعرض أي أرقام قبلها */
+  window.nhLoaded = function () { return !!LOADED; };
   window.nhSyncState = function () {
     var p = null; try { p = buildPayload(); } catch (e) { p = null; }
     return { mode: mode, pending: !!p, needSave: NEEDSAVE, lastOkAt: lastOkAt, online: (mode !== 'off') };

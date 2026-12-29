@@ -4272,6 +4272,8 @@ function apprCfg(s){s=s||store();const c=(s.cfg&&s.cfg.appr)||{};
  return {purchApprove:!!c.purchApprove,purchPick:!!c.purchPick,finApprove:!!c.finApprove,selfApprove:!!c.selfApprove,
   refundNoApprove:!!c.refundNoApprove,refundLimit:(c.refundLimit==null?500:+c.refundLimit||0),lockedPost:!!c.lockedPost}}
 /* 0.36.83: فصل مهام على الرد النقدي — الافتراضي اعتماد مدير، وبه حد مبلغ لا يتجاوزه أحد */
+/* 0.36.398: رصيد أي حساب من الدفتر (مدين − دائن) — حارس الخزينة والبنوك على القيد اليدوي */
+function accBalNow(s,accId){let b=0;(ledger(s)||[]).forEach(e=>(e.lines||[]).forEach(l=>{if(+l.acc===+accId)b+=(+l.dr||0)-(+l.cr||0)}));return r2(b)}
 function cashOnHand(s){const id=accIdOf(s,ACCC.cash);if(!id)return 0;let b=0;
  (ledger(s)||[]).forEach(e=>(e.lines||[]).forEach(l=>{if(+l.acc===id)b+=(+l.dr||0)-(+l.cr||0)}));return r2(b)}
 function refundGate(s,amt){
@@ -10475,6 +10477,26 @@ try{(function(){const _r=window.render;if(typeof _r==='function'){window.render=
  try{if(document.getElementById('bkadm')&&typeof loadBkAdm==='function')setTimeout(function(){try{loadBkAdm()}catch(e){}},30)}catch(e){}
  return x}}})()}catch(e){}
 
+/* 0.36.398: بوابة التحميل — الشاشات لا تعرض أرقامًا قبل وصول بيانات السيرفر */
+let __nhGateAt=0,__nhGateTries=0;
+function nhLoadGate(){
+ try{
+  if(typeof window.nhLoaded!=='function')return false;
+  if(window.nhLoaded())return false;
+  if(typeof updIsServer==='function'&&!updIsServer())return false;
+  const app=document.getElementById('app');if(!app)return false;
+  const now=Date.now();
+  if(now-__nhGateAt>1200){__nhGateAt=now;__nhGateTries++;try{if(typeof window.nhRetry==='function')window.nhRetry()}catch(e){}}
+  const fail=__nhGateTries>8;
+  app.innerHTML='<div class=panel style="text-align:center;padding:26px;max-width:640px;margin:40px auto">'
+   +'<b style="font-size:17px">'+(fail?'⚠ تعذّر تحميل البيانات من السيرفر':'جارٍ تحميل البيانات من السيرفر…')+'</b>'
+   +'<div class=hint style="margin-top:8px">'+(fail
+     ?'لن تُعرض أي أرقام قبل وصول البيانات — لا تقارير ولا أرقام تقديرية. تحقق من الشبكة ثم أعد المحاولة.'
+     :'الشاشات والتقارير تُفتح بعد وصول البيانات، بدون أرقام مؤقتة.')+'</div>'
+   +'<div style="margin-top:12px"><button class="add" onclick="try{__nhGateTries=0;if(typeof window.nhRetry===\'function\')window.nhRetry();render()}catch(e){}">إعادة المحاولة</button></div></div>';
+  return true;
+ }catch(e){return false}
+}
 function render(){
  try{applyBrand()}catch(e){}applyUI();
  /* 0.36.216: ميجريشن الأسعار بيكتب في services — ممنوع يشتغل لحساب مش من حقه، وممنوع يطلّع شريط خطأ عند فتح الشاشة */
@@ -10485,6 +10507,8 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  try{sessionStorage.removeItem('nh.rl')}catch(e){}
  try{const hh='#'+encodeURIComponent(route);if(!nhPop&&location.hash!==hh)history.replaceState({nh:route},'',hh)}catch(e){}
  const u=curUser();if(!u)return;
+ /* 0.36.398: لا شاشة أرقام قبل انتهاء أول مزامنة — تحميل واضح أو خطأ، لا أرقام مؤقتة */
+ if(nhLoadGate())return;
  /* 0.36.216: أول رسم بعد الدخول = هيكل فوري، والشاشة كاملة بعده — من غير أي حساب تقيل قبل الرسم */
  if(!window.__firstDone&&!nhPop){
   window.__firstDone=1;
@@ -10493,7 +10517,8 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
   if(route==='today'&&_cm&&window.fillHomeKpisNow){
    /* 0.36.216: أول شيء تظهر = الأرقام نفسها، مش سبينر — الأرقام الخفيفة بتتحسب هنا فورًا
       (الكروت التقيلة مثل الأقسام والتنبيهات بتتكمّل في الرسم بعدها) */
-   const _v=id=>window.__kpiLast[id]||'…';
+   /* 0.36.398: الأرقام المخزّنة من جولة سابقة ممنوعة على أول رسم — كانت تطلع ١١ ضعف الرقم الصحيح */
+   const _v=id=>'…';
    _app.innerHTML='<div class=wlcm>🏥 أهلاً '+esc(u.name||u.u)+' <small>· '+fdate(TODAY())+'</small></div>'
     +'<div class="cards money">'
     +'<div class=card><small>فواتير اليوم</small>'+scTag('اليوم')+'<b id=kv-sales>'+_v('kv-sales')+'</b></div>'
@@ -16822,7 +16847,11 @@ window.claimAppealAsk=async function(id){const s=store(),c=claimById(s,id);if(!c
  c.appeal={at:NOWT(),no:String(no||'').trim(),why:String(why).trim(),due:f(due),by:(curUser()||{}).name||(curUser()||{}).u||''};
  AUD('edit','مطالبة',c.id,'استئناف مطالبة '+(c.no||c.id)+' — مهلة القرار '+c.appeal.due+' — السبب: '+c.appeal.why.slice(0,120));
  save(s);render();toast('سُجّل الاستئناف — مهلة القرار ٣ أشهر')};
-window.claimAppealDecide=async function(id){const s=store(),c=claimById(s,id);if(!c||!c.appeal||!canAct('claimApprove'))return;
+window.claimAppealDecide=async function(id){const s=store(),c=claimById(s,id);
+ if(!c)return;
+ /* 0.36.398: نفس القفل — مطالبة عليها تحصيل لا يُعدَّل اعتمادها ولا استئنافها */
+ if(r2(+c.paidAmt||0)>0)return warn('المطالبة عليها تحصيل — اعكس سند التحصيل أولًا قبل أي تعديل','مطالبة محصّلة');
+ if(!c.appeal||!canAct('claimApprove'))return;
  const v=await prompt2('المبلغ الإضافي المعتمد في الاستئناف (اكتب 0 لو اتأكد الرفض)','0');if(v===null)return;
  const amt=r2(+String(v).replace(/[^0-9.]/g,'')||0);
  c.approvedAmt=r2((+c.approvedAmt||0)+amt);
@@ -16833,6 +16862,8 @@ window.claimAppealDecide=async function(id){const s=store(),c=claimById(s,id);if
  save(s);render();toast(amt>0?'سُجّل قرار الاستئناف — زاد المعتمد '+num(amt)+' ج':'سُجّل رفض الاستئناف')};
 window.claimApproveSave=async function(ev){ev.preventDefault();const f=ev.target,s=store();
  const c=claimById(s,f.cid.value);if(!c)return;
+ /* 0.36.398: مطالبة عليها تحصيل — لا تعديل على رد الجهة إلا بعد عكس سند التحصيل */
+ if(r2(+c.paidAmt||0)>0)return warn('المطالبة عليها تحصيل — اعكس سند التحصيل أولًا قبل أي تعديل','مطالبة محصّلة');
  const t=claimTotals(c);
  const appr=r2(+f.approved.value||0),ded=r2(+f.deducted.value||0),reason=String(f.reason.value||'').trim();
  if(appr<0)return toast('المبلغ غلط');
@@ -16860,6 +16891,8 @@ window.claimDel=async function(id){const s=store(),c=claimById(s,id);if(!c||c.st
 /* ---------- شاشة رد الجهة ---------- */
 function VClaimApprove(id){const s=store(),c=claimById(s,id);
  if(!c)return '<p class=hint>المطالبة غير موجودة.</p>';
+ /* 0.36.398: الشاشة نفسها مقفولة على المطالبة المحصّلة — حتى لو اتفتح مسارها مباشرة */
+ if(r2(+c.paidAmt||0)>0)return '<div class=sec><div class=panel><p class=hint>المطالبة عليها تحصيل — اعكس سند التحصيل أولًا قبل أي تعديل.</p></div></div>';
  const t=claimTotals(c),py=payerObj(s,c.payer)||{};
  let h='<div class=crumb><a href="#" onclick="go(\'claim-'+c.id+'\');return false">← مطالبة '+esc(c.no||c.id)+'</a></div>';
  h+='<form class=fcard onsubmit="claimApproveSave(event)"><h3>✔ رد الجهة — '+esc(py.name||'')+'</h3>'
@@ -18920,8 +18953,12 @@ window.periodToggle=async month=>{
   AUD('edit','فترة مالية',0,'إقفال شهر '+month);
  }else{
   if(!(await ask('سيتم إعادة فتح الشهر '+month+' — يمكن تسجيل حركات مالية عليه مرة أخرى.','إعادة فتح فترة مالية؟','أفتح')))return;
-  cur.closed=false;cur.openedAt=new Date().toISOString();cur.openedBy=(curUser()||{}).name||'';
-  AUD('edit','فترة مالية',0,'إعادة فتح شهر '+month+' — بواسطة '+((curUser()||{}).name||''));
+  /* 0.36.398: قرار محمد — إعادة الفتح لازم بسبب مكتوب، مسجَّل في التدقيق، وبدونه لا تُفتح */
+  const _why=await prompt2('سبب إعادة فتح شهر '+month+' (إجباري — يُسجَّل في التدقيق)','');
+  if(_why===null)return;
+  if(!String(_why).trim())return warn('لازم تكتب سبب إعادة الفتح','السبب إجباري');
+  cur.closed=false;cur.openedAt=new Date().toISOString();cur.openedBy=(curUser()||{}).name||'';cur.openReason=String(_why).trim();
+  AUD('periodOpen','فترة مالية',0,'إعادة فتح شهر '+month+' — السبب: '+String(_why).trim()+' — بواسطة '+((curUser()||{}).name||''));
  }
  save(s);render();toast('تم تحديث الفترة')};
 function periodsPanel(s){
@@ -19266,7 +19303,7 @@ function printAccAging(){
  accPrint(html,'أعمار الديون')}
 
 const j0desc=f=>String((f&&f.get&&f.get('desc'))||'تسوية').slice(0,120);
-window.jrnlAdd=function(ev){ev.preventDefault();
+window.jrnlAdd=async function(ev){ev.preventDefault();
  if(!canAct('jrnlNew'))return noPerm('jrnlNew');
  const s=store(),f=new FormData(ev.target),lines=[];
  for(let i=0;i<4;i++){const acc=+f.get('acc'+i)||0;if(!acc)continue;
@@ -19277,21 +19314,28 @@ window.jrnlAdd=function(ev){ev.preventDefault();
  const dr=r2(lines.reduce((t,l)=>t+l.dr,0)),cr=r2(lines.reduce((t,l)=>t+l.cr,0));
  if(Math.abs(r2(dr-cr))>0.01)return warn('القيد غير متوازن: مدين '+num(dr)+' / دائن '+num(cr),'تسوية يدوية');
  const _jg=assertDayOpen(s,String(f.get('date')||TODAY()),'تسوية يدوية');if(!_jg.ok)return;
- /* 0.36.208: التسوية اليدوية ممنوع تنزّل الخزينة تحت الصفر إلا بصلاحية اعتماد المصروف أو مدير */
- {const _cash=accIdOf(s,ACCC.cash);
-  const _cr=r2(lines.filter(l=>+l.acc===+_cash).reduce((t,l)=>t+(+l.cr||0),0));
-  const _dr=r2(lines.filter(l=>+l.acc===+_cash).reduce((t,l)=>t+(+l.dr||0),0));
-  const _out=r2(_cr-_dr);
-  if(_out>0){
-   const have=r2(cashOnHand(s));
-   if(_out>have+0.001){
-    const _u=curUser()||{};
-    const _ok=canAct('expApprove')||['admin','dev','owner','manager'].indexOf(String(_u.role||''))>=0;
-    if(!_ok){
-     try{AUD('deny','تسوية تنزّل الخزينة تحت الصفر',0,'محاولة مرفوضة — '+(j0desc(f))+' — '+num(_out)+' ج والرصيد '+num(have)+' ج — '+(_u.name||_u.u||''))}catch(e){}
-     return warn('هذه التسوية تنزل بالخزينة تحت الصفر ('+num(_out)+' ج من أصل '+num(have)+' ج). تحتاج صلاحية «اعتماد مصروف» أو مدير — محاولتك سُجّلت.','ليست من صلاحيتك')}
-    try{AUD('cashOver','تسوية تنزل الخزينة تحت الصفر',0,(j0desc(f))+' — '+num(_out)+' ج — '+(_u.name||_u.u||''))}catch(e){}
-   }}}
+ /* 0.36.398: حارس القيد اليدوي — أي قيد ينزّل الخزينة أو البنك تحت الصفر يُرفض،
+    إلا بموافقة مدير صريحة مسجلة بسبب في سجل التدقيق (قرار محمد). */
+ {const _u=curUser()||{};
+  const _okRole=canAct('expApprove')||['admin','dev','owner','manager'].indexOf(String(_u.role||''))>=0;
+  const _liq=(s.accounts||[]).filter(x=>/^11/.test(String(x.code||'')));
+  const _hits=[];
+  _liq.forEach(x=>{const _net=r2(lines.filter(l=>+l.acc===+x.id).reduce((t,l)=>t+(+l.dr||0)-(+l.cr||0),0));
+   if(!_net)return;
+   const _before=accBalNow(s,x.id),_after=r2(_before+_net);
+   if(_after<-0.01)_hits.push({a:x,before:_before,after:_after})});
+  if(_hits.length){
+   const _txt=_hits.map(h=>(h.a.name||h.a.code)+' '+num(h.before)+' ← '+num(h.after)).join(' · ');
+   if(!_okRole){
+    try{AUD('deny','قيد يدوي ينزّل الخزينة أو البنك تحت الصفر',0,'محاولة مرفوضة — '+j0desc(f)+' — '+_txt+' — '+(_u.name||_u.u||''))}catch(e){}
+    return warn('هذا القيد ينزل بالخزينة أو البنك تحت الصفر ('+_txt+'). يحتاج صلاحية «اعتماد مصروف» أو مدير — محاولتك سُجّلت في سجل التدقيق ولم يُحفظ أي قيد.','قيد مرفوض');
+   }
+   if(!(await ask('هذا القيد ينزل بالرصيد تحت الصفر:<br><b>'+_txt+'</b><br>لن يُحفظ إلا بتأكيدك كمدير، وسيُسجَّل باسمك في سجل التدقيق.','تأكيد قيد يجعل الرصيد سالبًا','أؤكد على مسؤوليتي')))return;
+   const _why=await prompt2('سبب القيد الذي ينزل بالرصيد تحت الصفر (إجباري — يُسجَّل في التدقيق)','');
+   if(_why===null)return;
+   if(!String(_why).trim())return warn('لازم تكتب سبب القيد','السبب إجباري');
+   try{AUD('cashOver','قيد يدوي ينزّل الرصيد تحت الصفر',0,j0desc(f)+' — '+_txt+' — السبب: '+String(_why).trim()+' — '+(_u.name||_u.u||''))}catch(e){}
+  }}
  const j={id:nid(s,'jrnl'),date:_jg.date,desc:String(f.get('desc')||'').trim(),lines:lines,
   by:(curUser()||{}).name||''};
  s.jrnl.push(j);
