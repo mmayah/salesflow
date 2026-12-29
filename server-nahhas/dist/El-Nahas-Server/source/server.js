@@ -390,23 +390,18 @@ db.exec(`CREATE TABLE IF NOT EXISTS docnum(coll TEXT, no TEXT, id INTEGER, PRIMA
 /* 0.36.392: فهرس أرقام تليفونات المرضى — منع التكرار على السيرفر لا في الواجهة فقط */
 db.exec(`CREATE TABLE IF NOT EXISTS phones(phone TEXT PRIMARY KEY, id INTEGER NOT NULL)`);
 /* مرة واحدة: تعبئة فهرس التليفونات من المرضى الموجودين (أول سجل لكل رقم يفوز) */
+/* 0.36.406: تعبئة فهرس التليفونات بـSQL (json_extract) — كانت تحلل 260 ألف صف في JS فتأخذ ثواني عند كل إقلاع */
 try {
   const _cnt = st('SELECT COUNT(*) c FROM phones').get().c;
-  if (!_cnt) {
-    const _all = st("SELECT id,json FROM rec WHERE coll='patients'").all();
-    const insP = st('INSERT INTO phones(phone,id) VALUES(?,?) ON CONFLICT(phone) DO NOTHING');
-    db.exec('BEGIN IMMEDIATE');
-    for (const row of _all) {
-      let o = null; try { o = JSON.parse(row.json); } catch (_) { }
-      if (!o || o.deleted) continue;
-      const ph = String(o.phone == null ? '' : o.phone).replace(/[^0-9]/g, '');
-      if (!/^01[0-9]{9}$/.test(ph)) continue;
-      insP.run(ph, +row.id);
-    }
-    db.exec('COMMIT');
-    console.log('phones index: seeded ' + _all.length + ' patients');
+  const _pat = st("SELECT COUNT(*) c FROM rec WHERE coll='patients'").get().c;
+  if (!_cnt || _cnt < _pat) {
+    const t0 = Date.now();
+    st("INSERT OR IGNORE INTO phones(phone,id) SELECT replace(replace(replace(json_extract(json,'$.phone'),' ',''),'-',''),'+',''), id " +
+      "FROM rec WHERE coll='patients' AND json_extract(json,'$.deleted') IS NULL " +
+      "AND json_extract(json,'$.phone') GLOB '01?????????' ORDER BY id").run();
+    console.log('phones index: seeded from ' + _pat + ' patients in ' + (Date.now() - t0) + 'ms');
   }
-} catch (e) { try { db.exec('ROLLBACK'); } catch (_) { } console.log('phones index seed failed: ' + e.message); }
+} catch (e) { console.log('phones index seed failed: ' + e.message); }
 try {
   if (!st('SELECT COUNT(*) c FROM docnum').get().c) {
     const ins0 = st('INSERT OR IGNORE INTO docnum(coll,no,id) VALUES(?,?,?)');
@@ -1264,7 +1259,7 @@ function matchBlock(b) {
 function actViolations(u, b){
   const out = [], del = b.del || {}, ops = b.ops || {};
   const _cm = closedMonths();
-  /* 0.36.405: قرار محمد — الشهر المقفول ممنوع الكتابة عليه للجميع، المدير أيضًا.
+  /* 0.36.406: قرار محمد — الشهر المقفول ممنوع الكتابة عليه للجميع، المدير أيضًا.
      المسار الوحيد: إعادة فتح الفترة صراحةً بسبب مسجل في التدقيق، ثم الإقفال بعد الانتهاء. */
   const _periodOK = !_cm.size;
   const push = (act, why) => out.push({ act: act, why: why });
@@ -1861,7 +1856,7 @@ function serverSelfCheck() {
     if (typeof cs.pid !== 'string' || !cs.pid) b6.push('لا يوجد مشروع Firebase محدد');
     if (!('custom' in cs)) b6.push('الحالة ما بتقولش إذا كان المشروع مخصص ولا افتراضي');
     const csrc = fs.readFileSync(path.join(ROOT, 'cloud.js'), 'utf8');
-    /* 0.36.405: الافتراضي لازم يكون مشروع المستشفى، وممنوع أي أثر لمشروع SalesFlow القديم */
+    /* 0.36.406: الافتراضي لازم يكون مشروع المستشفى، وممنوع أي أثر لمشروع SalesFlow القديم */
     if (csrc.indexOf('nahas-hospital-9ca60') < 0) b6.push('الافتراضي لمشروع النسخ السحابي ليس مشروع المستشفى (nahas-hospital-9ca60)');
     if (/salesflow/i.test(csrc)) b6.push('كود السحابة ما زال فيه أثر لمشروع SalesFlow القديم');
     if (csrc.indexOf('قواعد Firestore رافضة') < 0) b6.push('رسالة رفض القواعد غير واضحة');
@@ -1910,26 +1905,27 @@ function serverSelfCheck() {
 }
 
 function fixInvoiceNumbers() {
-  const rows = st("SELECT id,json FROM rec WHERE coll='invoices'").all();
-  if (!rows.length) return [];
-  const list = rows.map(r => ({ id: r.id, o: JSON.parse(r.json) }));
-  /* 0.36.171: الأرقام التي من نوع INV-2026-0001 كانت بتتحسب NaN فكلها تتحسب «مكررة» وتترقم 1,2,3 —
-     هذا كان بيضيّع ترقيم السيرفر. الآن الأرقام الرقمية فقط هي التي بتتصحح. */
-  const numOf = o => { const t = String((o && o.no) == null ? '' : o.no).trim(); return /^\d+$/.test(t) ? +t : 0; };
+  /* 0.36.406: كشف التكرار بـSQL (json_extract) بدل تحليل كل صفوف الفواتير في JS.
+     الأرقام الرقمية فقط تُصحَّح — أرقام INV-2026-0001 تُترك كما هي. */
+  let dups = [];
+  try {
+    dups = st("SELECT json_extract(json,'$.no') AS no, COUNT(*) c FROM rec WHERE coll='invoices' " +
+      "AND json_extract(json,'$.no') GLOB '[0-9]*' GROUP BY no HAVING c > 1").all();
+  } catch (e) { return []; }
+  if (!dups.length) return [];
   let maxNo = 0;
-  for (const x of list) { const n = numOf(x.o); if (n > maxNo) maxNo = n; }
-  const by = new Map();
-  for (const x of list) { const n = numOf(x.o); if (n <= 0) continue; if (!by.has(n)) by.set(n, []); by.get(n).push(x); }
+  try { maxNo = +st("SELECT MAX(CAST(json_extract(json,'$.no') AS INTEGER)) m FROM rec WHERE coll='invoices' AND json_extract(json,'$.no') GLOB '[0-9]*'").get().m || 0; } catch (e) { maxNo = 0; }
   const fixed = [];
+  const sel = st("SELECT id,json FROM rec WHERE coll='invoices' AND json_extract(json,'$.no')=? ORDER BY id");
   const upd = st("UPDATE rec SET json=? WHERE coll='invoices' AND id=?");
-  for (const [n, arr] of by) {
-    if (n <= 0 || arr.length < 2) continue;
-    arr.sort((a, b) => a.id - b.id);
-    for (let i = 1; i < arr.length; i++) {
+  for (const d of dups) {
+    const rows = sel.all(String(d.no));
+    for (let i = 1; i < rows.length; i++) {
+      let o = null; try { o = JSON.parse(rows[i].json); } catch (e) { continue; }
       maxNo++;
-      const o = arr[i].o; o.no = String(maxNo);
-      upd.run(JSON.stringify(o), arr[i].id);
-      fixed.push({ id: arr[i].id, no: o.no });
+      o.no = String(maxNo);
+      upd.run(JSON.stringify(o), rows[i].id);
+      fixed.push({ id: rows[i].id, no: o.no });
     }
   }
   return fixed;
@@ -1948,7 +1944,7 @@ const SCACHE_MAP = new Map();      /* key -> { rev, lanKey, gz } */
 const S_BUILD = new Map();         /* key -> Promise (طابور البناء) */
 let S_BUILD_CHAIN = Promise.resolve();
 function stateBust() { STATE_REV++; SCACHE = null; SCACHE_MAP.clear(); S_BUILD.clear(); }
-/* 0.36.405: كاش الحالة بالأجزاء — كل مجموعة تتضغط لوحدها، والحفظة تعيد بناء المجموعات التي اتغيرت بس.
+/* 0.36.406: كاش الحالة بالأجزاء — كل مجموعة تتضغط لوحدها، والحفظة تعيد بناء المجموعات التي اتغيرت بس.
    الأجزاء المضغوطة تُلصق كما هي (gzip بيقبل أعضاء متتالية) فالتسليم نسخ ذاكرة مش بناء من الأول. */
 const COLL_VER = new Map();
 let ALL_VER = 0;
@@ -2010,7 +2006,7 @@ function buildStateGz(u) {
     catch (e) { try { gz.end(); } catch (x) { } reject(e); }
   });
 }
-/* 0.36.405: نص مجموعة واحدة كما يراه هذا المستخدم */
+/* 0.36.406: نص مجموعة واحدة كما يراه هذا المستخدم */
 function collText(u, c, hideMoney) {
   const rows = st('SELECT json FROM rec WHERE coll=? ORDER BY id').all(c);
   const _hideCost = !(userPages(u) === null || (u && u.role === 'dev')) && COST_HIDDEN.has(c) && !costVisible(u);
@@ -2097,7 +2093,7 @@ async function handleApi(req, res, url) {
   const m = req.method.toUpperCase();
   res._nh0 = Date.now(); res._nhp = p;
   /* 0.36.203: أي كتابة (POST/PUT/DELETE) بتلغي كاش الحالة — القاعدة تغيّرت */
-  /* 0.36.405: الحفظة تعيد بناء مجموعاتها فقط — غير الحفظة تلغي كل الأجزاء */
+  /* 0.36.406: الحفظة تعيد بناء مجموعاتها فقط — غير الحفظة تلغي كل الأجزاء */
   if (m !== 'GET' && m !== 'HEAD') { stateBust(); if (p !== '/api/save') bumpColls(null); }
 
   /* 0.36.191: الموقع العام + الحجز — قبل تسجيل الدخول (زوار من بره) */
@@ -3458,7 +3454,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
           /* 0.36.392: تليفون المريض إجباري وفريد على السيرفر — جهازين سجلوا نفس الرقم في نفس اللحظة = ملفان */
           if (String(coll) === 'patients' && !r.deleted) {
             const _ph = String(r.phone == null ? '' : r.phone).replace(/[^0-9]/g, '');
-            /* 0.36.405: قاعدة محمد الثابتة تُفرض من السيرفر على إنشاء المريض — ٣ كلمات وتليفون إجباري */
+            /* 0.36.406: قاعدة محمد الثابتة تُفرض من السيرفر على إنشاء المريض — ٣ كلمات وتليفون إجباري */
             let _isNewPat = false;
             try { _isNewPat = !st('SELECT 1 x FROM rec WHERE coll=? AND id=?').get('patients', +r.id); } catch (_) { }
             if (_isNewPat) {
@@ -3529,9 +3525,11 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         else if (b._cfgCounters) { const _c = metaGet('cfg') || {}; for (const k in b._cfgCounters) _c[k] = b._cfgCounters[k]; metaSet('cfg', _c); }
         if (meta.govs) metaSet('govs', meta.govs);
         if (meta.ids) metaSet('_id', meta.ids);
-        const fixed = fixInvoiceNumbers();
+        /* 0.36.406: ممنوع مسح كل الفواتير داخل حفظة — كان يقرأ 150 ألف صف ويحلل JSON لكل واحد.
+           الأرقام بقت من السيرفر (nextInvoiceNo) والتصحيح الشامل يجري عند الإقلاع/الاسترجاع فقط. */
+        const fixed = [];
         const version = bumpVer();
-        /* 0.36.405: المجموعات التي اتكتبت فعلاً فقط تعيد بناء جزءها */
+        /* 0.36.406: المجموعات التي اتكتبت فعلاً فقط تعيد بناء جزءها */
         bumpColls(Object.keys(b.ops || {}).concat(Object.keys(b.del || {})));
         st('INSERT INTO saves(save_id,at) VALUES(?,?)').run(saveId, nowISO());
         res._pC = Date.now() - _t0;
@@ -3560,6 +3558,11 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       if (e && e.dupPhone) {
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyDupPhone', JSON.stringify(e.dupPhone)); } catch (_) { }
         return send(res, 409, { ok: false, error: e.message, guard: 'dupPhone', dup: e.dupPhone, version: getVer() });
+      }
+      /* 0.36.406: اسم أقل من ٣ كلمات = خطأ إدخال → 400 مش 500 */
+      if (e && e.badName) {
+        try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyBadName', JSON.stringify(e.badName)); } catch (_) { }
+        return send(res, 400, { ok: false, error: e.message, guard: 'badName', bad: e.badName, version: getVer() });
       }
       if (e && e.badPhone) {
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyBadPhone', JSON.stringify(e.badPhone)); } catch (_) { }
@@ -3737,7 +3740,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       const b = await readBody(req);
       const incoming = Array.isArray(b.users) ? b.users : [];
       const firstRun = usersCount() === 0;
-      /* 0.36.405: طلب مستخدمين فاضي أو من غير مدير بيمسح حسابات المستشفى — مرفوض قبل أي حذف */
+      /* 0.36.406: طلب مستخدمين فاضي أو من غير مدير بيمسح حسابات المستشفى — مرفوض قبل أي حذف */
       if (!incoming.length) return send(res, 400, { ok: false, error: 'طلب المستخدمين فاضي — مرفوض، والحسابات كما هي' });
       if (!incoming.some(x => x && String(x.role || '') === 'admin') && !incoming.some(x => x && String(x.role || '') === 'dev'))
         return send(res, 400, { ok: false, error: 'الطلب لا يحتوي حساب مدير — مرفوض، والحسابات كما هي' });
@@ -3881,7 +3884,7 @@ function doRestore(p2, who, note) {
     if (d.govs) metaSet('govs', d.govs);
     if (d._id) metaSet('_id', d._id);
     if (p2.users && Array.isArray(p2.users.users) && p2.users.users.length) {
-      /* 0.36.405: الاستعادة كانت بتكتب مستخدمين من غير هاش — بعدها محدش يقدر يدخل.
+      /* 0.36.406: الاستعادة كانت بتكتب مستخدمين من غير هاش — بعدها محدش يقدر يدخل.
          القاعدة: الهاش الحالي يفضل لو النسخة ما فيهاش هاش، ولو مفيش ولا حساب صالح بكلمة سر
          الحسابات الحالية تفضل زي ما هي بدل ما المستشفى يقفل. */
       const _oldRows = st('SELECT json FROM users').all().map(r => JSON.parse(r.json));
