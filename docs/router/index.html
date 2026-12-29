@@ -24,10 +24,21 @@ code{background:#0F1A2B;padding:1px 6px;border-radius:6px;font-size:13px;directi
 </style></head><body><div class="wrap">
 <h1>راوتر البيت</h1>
 <div class="sub">تطبيق أندرويد للتحكم في راوتر WE Fiber — Huawei HG8145V5 (وبيشتغل على موديلات Huawei اللي بنفس واجهة الويب: HG8245H · HG8245H5 · HG8245V5)</div>
-<span class="tag">الإصدار 1.3.0</span><span class="tag">بدون إعلانات</span><span class="tag">بدون سيرفر</span><span class="tag">عربي وإنجليزي</span>
+<span class="tag">الإصدار 1.4.0</span><span class="tag">بدون إعلانات</span><span class="tag">بدون سيرفر</span><span class="tag">عربي وإنجليزي</span>
 
-<a class="btn" href="../dl/router-v1.3.0.apk">تحميل التطبيق (APK)</a>
-<div class="sub" style="text-align:center">حجم الملف صغير (~85 كيلوبايت). بعد التحميل، اسمح للتطبيق بالتركيب من المصادر غير المعروفة لو طلب.</div>
+<a class="btn" href="../dl/router-v1.4.0.apk">تحميل التطبيق (APK)</a>
+<div class="sub" style="text-align:center">حجم الملف صغير (~93 كيلوبايت). بعد التحميل، اسمح للتطبيق بالتركيب من المصادر غير المعروفة لو طلب.</div>
+
+<div class="card" style="border-color:rgba(244,63,94,.45)">
+<b>جديد في 1.4.0 — الحظر بقى يقول الحقيقة</b>
+<ul>
+<li><b>مسار الحظر اتصلح</b> ليطابق اللي الفيرموير بيعمله فعلًا: تشغيل مفتاح فلتر الـMAC أول (MacFilterRight)، وبعدها إضافة الجهاز بـ add.cgi بالحقول الصح.</li>
+<li><b>التطبيق بيتأكد بنفسه:</b> بعد الكتابة بيقرا جدول الحظر من الراوتر ويتأكد إن الجهاز اتضاف — مش بيفترض النجاح من كود 200.</li>
+<li><b>رسائل واضحة:</b> «الراوتر رفض الحظر (0x1)» أو «الراوتر قال تمام، بس الجهاز لسه مش في قايمة الحظر» أو «الحظر اتسجل والجهاز لسه متصل لأن الفلتر بيطبق على الاتصال الجديد».</li>
+<li><b>رسالة الخطأ بقت مقروءة:</b> حجم أكبر ولون غامق في الوضع الفاتح والداكن، وزرار <b>«نسخ الخطأ»</b> بينسخ المسار وكود الرد ورد الراوتر، وتفاصيل تقنية قابلة للطي.</li>
+<li><b>«سجل الطلبات»</b> في الإعدادات: آخر ٢٠ طلب للراوتر بالكود ورد الراوتر، وزرار نسخ الكل.</li>
+<li>زرار <b>«افتح صفحة الراوتر»</b> في الإعدادات يفتح صفحة الراوتر في متصفح التليفون للمقارنة.</li>
+</ul></div>
 
 <div class="card" style="border-color:rgba(56,189,248,.35)">
 <b>جديد في 1.3.0 — المراقبة من بره البيت</b>
@@ -104,6 +115,9 @@ code{background:#0F1A2B;padding:1px 6px;border-radius:6px;font-size:13px;directi
 <img src="monitor.png" alt="وضع المراقب">
 <img src="status.png" alt="حالة الراوتر">
 <img src="remote.png" alt="الوصول من بره البيت">
+<img src="block-error.png" alt="رسالة فشل الحظر">
+<img src="block-error-light.png" alt="رسالة الفشل في الوضع الفاتح">
+<img src="reqlog.png" alt="سجل الطلبات">
 </div>
 
 <h2>ملاحظات صريحة</h2>
