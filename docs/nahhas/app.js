@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.400'}catch(e){return '0.36.400'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.401'}catch(e){return '0.36.401'}})();
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -13271,12 +13271,15 @@ const NAME_ALWAYS_MERGE=['عبد','ابو','ام','بن','ابن'];
 const NAME_MERGE_IF_AL=['نور','سيف','عز','شمس','ضياء','محيي','صلاح','بدر','جمال'];
 const NAME_TASHKEEL=/[\u064B-\u0652\u0670\u0640]/g;
 function nameClean(v){return String(arDigits(v)||'').replace(NAME_TASHKEEL,'').replace(/\s+/g,' ').trim()}
+/* 0.36.401: «أبو بكر» كانت بتتحسب اسمين لأن القائمة فيها «ابو» بلا همزة — التطبيع قبل المقارنة */
+const NAME_NORMK=w=>String(w||'').replace(/[\u0623\u0625\u0622]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647');
 function nameUnits(t){
  const w=String(t||'').split(' ').filter(Boolean),out=[];
  for(let i=0;i<w.length;i++){
   const cur=w[i],nxt=w[i+1]||'';
-  const always=NAME_ALWAYS_MERGE.indexOf(cur)>=0;
-  const ifAl=NAME_MERGE_IF_AL.indexOf(cur)>=0&&/^ال/.test(nxt);
+  const curK=NAME_NORMK(cur),nxtK=NAME_NORMK(nxt);
+  const always=NAME_ALWAYS_MERGE.indexOf(curK)>=0;
+  const ifAl=NAME_MERGE_IF_AL.indexOf(curK)>=0&&/^ال/.test(nxtK);
   if(nxt&&(always||ifAl)){out.push(cur+' '+nxt);i++}else out.push(cur);
  }
  return out;
@@ -13942,6 +13945,13 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return;
    try{AUD('bookPatientClash','حجز',0,'سماح بتعارض مريض — '+date+' '+_time+' — '+String(_rsn).trim())}catch(e){}
   }
  }
+ /* 0.36.401: نفس المريض ونفس العيادة ولسه منتظر — تحذير صريح قبل رسوم كشف جديدة */
+ {const _w=(s.appts||[]).filter(x=>+x.patient===+bookPid&&+x.clinic===+cl&&String(x.date)===date&&x.status==='waiting');
+  if(_w.length){
+   const _wt=String(_w[0].time||'').slice(0,5)||'—';
+   if(!(await ask('المريض عنده حجز منتظر في نفس العيادة اليوم الساعة '+_wt+' ولم يدخل بعد. لو أكملت سيُحسب كشف جديد ب'+num(+_fx.price||0)+' ج.','كشف ثانٍ لنفس المريض؟','أكمل كشفًا جديدًا')))return;
+   try{AUD('bookDupWaiting','حجز',0,'كشف ثانٍ لنفس المريض في نفس العيادة — '+date+' — الحجز السابق '+( _w[0].no||_w[0].id))}catch(e){}
+  }}
  const a={id:nid(s,'appts'),no:String(no),patient:+bookPid,clinic:cl,doctor:_doc,date,time:_time||NOWT(),
   status:'waiting',notes:String(f.notes||'').trim(),by:(curUser()||{}).u||'',created:Date.now(),
   fee:+_fx.price||0,feeName:_fx.name||'كشف',feeSvc:+_fx.svc||0};

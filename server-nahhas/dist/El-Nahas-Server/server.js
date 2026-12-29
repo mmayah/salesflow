@@ -1264,7 +1264,7 @@ function matchBlock(b) {
 function actViolations(u, b){
   const out = [], del = b.del || {}, ops = b.ops || {};
   const _cm = closedMonths();
-  /* 0.36.400: قرار محمد — الشهر المقفول ممنوع الكتابة عليه للجميع، المدير أيضًا.
+  /* 0.36.401: قرار محمد — الشهر المقفول ممنوع الكتابة عليه للجميع، المدير أيضًا.
      المسار الوحيد: إعادة فتح الفترة صراحةً بسبب مسجل في التدقيق، ثم الإقفال بعد الانتهاء. */
   const _periodOK = !_cm.size;
   const push = (act, why) => out.push({ act: act, why: why });
@@ -1861,7 +1861,7 @@ function serverSelfCheck() {
     if (typeof cs.pid !== 'string' || !cs.pid) b6.push('لا يوجد مشروع Firebase محدد');
     if (!('custom' in cs)) b6.push('الحالة ما بتقولش إذا كان المشروع مخصص ولا افتراضي');
     const csrc = fs.readFileSync(path.join(ROOT, 'cloud.js'), 'utf8');
-    /* 0.36.400: الافتراضي لازم يكون مشروع المستشفى، وممنوع أي أثر لمشروع SalesFlow القديم */
+    /* 0.36.401: الافتراضي لازم يكون مشروع المستشفى، وممنوع أي أثر لمشروع SalesFlow القديم */
     if (csrc.indexOf('nahas-hospital-9ca60') < 0) b6.push('الافتراضي لمشروع النسخ السحابي ليس مشروع المستشفى (nahas-hospital-9ca60)');
     if (/salesflow/i.test(csrc)) b6.push('كود السحابة ما زال فيه أثر لمشروع SalesFlow القديم');
     if (csrc.indexOf('قواعد Firestore رافضة') < 0) b6.push('رسالة رفض القواعد غير واضحة');
@@ -3405,6 +3405,22 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
           /* 0.36.392: تليفون المريض إجباري وفريد على السيرفر — جهازين سجلوا نفس الرقم في نفس اللحظة = ملفان */
           if (String(coll) === 'patients' && !r.deleted) {
             const _ph = String(r.phone == null ? '' : r.phone).replace(/[^0-9]/g, '');
+            /* 0.36.401: قاعدة محمد الثابتة تُفرض من السيرفر على إنشاء المريض — ٣ كلمات وتليفون إجباري */
+            let _isNewPat = false;
+            try { _isNewPat = !st('SELECT 1 x FROM rec WHERE coll=? AND id=?').get('patients', +r.id); } catch (_) { }
+            if (_isNewPat) {
+              const _nm = String(r.name || '').replace(/\s+/g, ' ').trim();
+              if (_nm.split(' ').filter(Boolean).length < 3) {
+                const e6 = new Error('اسم المريض لازم ٣ كلمات على الأقل');
+                e6.badName = { id: +r.id, name: _nm };
+                throw e6;
+              }
+              if (!_ph) {
+                const e7 = new Error('تليفون المريض إجباري — ١١ رقمًا يبدأ بـ 01');
+                e7.badPhone = { id: +r.id, phone: '' };
+                throw e7;
+              }
+            }
             if (_ph) {
               if (!/^01[0-9]{9}$/.test(_ph)) {
                 const e4 = new Error('رقم التليفون لازم ١١ رقم ويبدأ بـ 01');
@@ -3666,6 +3682,10 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       const b = await readBody(req);
       const incoming = Array.isArray(b.users) ? b.users : [];
       const firstRun = usersCount() === 0;
+      /* 0.36.401: طلب مستخدمين فاضي أو من غير مدير بيمسح حسابات المستشفى — مرفوض قبل أي حذف */
+      if (!incoming.length) return send(res, 400, { ok: false, error: 'طلب المستخدمين فاضي — مرفوض، والحسابات كما هي' });
+      if (!incoming.some(x => x && String(x.role || '') === 'admin') && !incoming.some(x => x && String(x.role || '') === 'dev'))
+        return send(res, 400, { ok: false, error: 'الطلب لا يحتوي حساب مدير — مرفوض، والحسابات كما هي' });
       if (!firstRun && a.u.role !== 'admin' && !isDev(a.u)) return send(res, 403, { ok: false, error: 'المستخدمين للمدير فقط' });
       /* 0.36.93: حساب المطور غير يُنفَّذ ولا بيتشال من أي حد غير المطور */
       const _devCaller = isDev(a.u);
@@ -3806,11 +3826,29 @@ function doRestore(p2, who, note) {
     if (d.govs) metaSet('govs', d.govs);
     if (d._id) metaSet('_id', d._id);
     if (p2.users && Array.isArray(p2.users.users) && p2.users.users.length) {
-      const _keepDev = st('SELECT json FROM users').all().map(r => JSON.parse(r.json)).filter(u => u.role === 'dev');
-      st('DELETE FROM users').run();
-      const put = st('INSERT INTO users(u,json) VALUES(?,?)');
-      for (const u of p2.users.users) if (u && u.u) put.run(String(u.u), JSON.stringify(u));
-      for (const d of _keepDev) if (!p2.users.users.some(x => x && String(x.u || '').toLowerCase() === String(d.u).toLowerCase())) put.run(String(d.u), JSON.stringify(d));
+      /* 0.36.401: الاستعادة كانت بتكتب مستخدمين من غير هاش — بعدها محدش يقدر يدخل.
+         القاعدة: الهاش الحالي يفضل لو النسخة ما فيهاش هاش، ولو مفيش ولا حساب صالح بكلمة سر
+         الحسابات الحالية تفضل زي ما هي بدل ما المستشفى يقفل. */
+      const _oldRows = st('SELECT json FROM users').all().map(r => JSON.parse(r.json));
+      const _olds = new Map(_oldRows.map(u => [String(u.u || '').toLowerCase(), u]));
+      const _keepDev = _oldRows.filter(u => u.role === 'dev');
+      const merged = [];
+      for (const u of p2.users.users) {
+        if (!u || !u.u) continue;
+        const rec = Object.assign({}, u);
+        const old = _olds.get(String(rec.u).toLowerCase());
+        if ((!rec.hash || !rec.salt) && old && old.hash) { rec.hash = old.hash; rec.salt = old.salt; }
+        merged.push(rec);
+      }
+      const _loginable = merged.filter(u => u.hash && u.salt).length;
+      if (_loginable > 0) {
+        st('DELETE FROM users').run();
+        const put = st('INSERT INTO users(u,json) VALUES(?,?)');
+        for (const u of merged) put.run(String(u.u), JSON.stringify(u));
+        for (const d of _keepDev) if (!merged.some(x => String(x.u || '').toLowerCase() === String(d.u).toLowerCase())) put.run(String(d.u), JSON.stringify(d));
+      } else {
+        log('restore: نسخة بدون كلمات سر — الحسابات الحالية محفوظة كما هي');
+      }
     }
     metaSet('backupAt', Date.now());
     bumpVer();
