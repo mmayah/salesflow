@@ -37,6 +37,7 @@ dd{margin:2px 0 0}
 .who.sys{background:#f0f0f2;color:#3d434c}
 ul,ol{margin:6px 0;padding-inline-start:20px}
 li{margin:5px 0}
+.hn{display:inline-block;background:var(--accent2);color:var(--accent);font-size:14px;padding:1px 9px;border-radius:8px;margin-inline-end:8px;vertical-align:middle;font-weight:800}
 .tag{font-size:11.5px;background:#fff3d6;color:var(--warn);border:1px solid #f2dfae;
   padding:1px 7px;border-radius:6px;font-weight:700;white-space:nowrap}
 .note{background:var(--warnbg);border:1px solid #f2dfae;color:#5c4200;border-radius:12px;
@@ -74,13 +75,13 @@ th{color:var(--mut);font-size:12.5px;font-weight:700}
   <h3 style="margin-bottom:6px">قبل ما نبدأ: المرجع إيه بالظبط</h3>
   <p style="margin:6px 0;font-size:14.5px">اللينك اللي بعته هو موقع الحضور والمرتبات، وجواه قسم «قوة التوظيف» فيه ٦ بطاقات. التوظيف نفسه شغال على نفس الدومين كصفحات شركات:</p>
   <ul style="font-size:14px">
-    <li>صفحة شركة بلينك واحد: <code dir="ltr">workin.company/jobs/&lt;اسم الشركة&gt;</code></li>
-    <li>صفحة وظيفة: <code dir="ltr">...?job=&lt;رقم&gt;</code></li>
+    <li>صفحة شركة بلينك واحد: <code dir="ltr">workin.company/jobs/company-slug</code></li>
+    <li>صفحة وظيفة: <code dir="ltr">...?job=JOB-ID</code></li>
     <li>سياسة الخصوصية: <code dir="ltr">workin.company/jobs/_/privacy</code></li>
   </ul>
 </div>
 
-<h2><span class="c">١</span> السيناريو، ١٧ خطوة</h2>
+<h2><span class="hn">١</span> السيناريو، ١٧ خطوة</h2>
 
 <div class="card">
   <h3><span class="n">١</span> الشركة بتفتح حسابها</h3>
@@ -270,7 +271,7 @@ th{color:var(--mut);font-size:12.5px;font-weight:700}
   </dl>
 </div>
 
-<h2><span class="c">٢</span> الشاشات المطلوبة</h2>
+<h2><span class="hn">٢</span> الشاشات المطلوبة</h2>
 <div class="card">
   <ol>
     <li>تسجيل ودخول الشركة.</li>
@@ -288,7 +289,7 @@ th{color:var(--mut);font-size:12.5px;font-weight:700}
     <li>الصلاحيات والأدوار + اللوج.</li>
   </ol>
 </div>
-<h2><span class="c">٣</span> البيانات المطلوبة</h2>
+<h2><span class="hn">٣</span> البيانات المطلوبة</h2>
 <div class="card">
   <div class="kv"><div class="k">الشركة</div><div>الاسم · الاسم القصير (اللينك) · النشاط · اللوجو · النبذة · المحافظة</div></div>
   <div class="kv"><div class="k">المستخدم</div><div>الاسم · الموبايل · كلمة المرور · الدور (مدير توظيف / مراجع / مقابلات) · مفعّل أو موقوف</div></div>
@@ -303,7 +304,7 @@ th{color:var(--mut);font-size:12.5px;font-weight:700}
   <div class="kv"><div class="k">الرد</div><div>الطلب · القالب · النص · القناة · الحالة (اتجهز / اترسل) · الوقت · المستخدم</div></div>
 </div>
 
-<h2><span class="c">٤</span> اللي مش هنعمله</h2>
+<h2><span class="hn">٤</span> اللي مش هنعمله</h2>
 <div class="card">
   <div class="kv"><div class="k">سجل مرشحين بين كل الشركات</div><div>المرجع بيعمله. إحنا لأ: مالوش لازمة، وفيه التزام تخزين طويل من غير اختيار رفض.</div></div>
   <div class="kv"><div class="k">اقتراح وظائف مناسبة (٢٤ شهر)</div><div>المرجع نفسه بيقول لسه مش شغالة.</div></div>
@@ -313,7 +314,7 @@ th{color:var(--mut);font-size:12.5px;font-weight:700}
   <div class="kv"><div class="k">صلاحيات معقدة</div><div>٣ أدوار بس في الأول.</div></div>
 </div>
 
-<h2><span class="c">٥</span> اللي هنضيفه ومش في القايمة</h2>
+<h2><span class="hn">٥</span> اللي هنضيفه ومش في القايمة</h2>
 <div class="card">
   <div class="kv"><div class="k">منع التكرار</div><div>نفس الرقم على نفس الوظيفة = طلب واحد بيتحدّث، مش صفين.</div></div>
   <div class="kv"><div class="k">رابط حالة للمرشح</div><div>بدون تسجيل، يشوف حالته وموعده. وده اللي بيعوّض إن مفيش رسائل.</div></div>
@@ -324,7 +325,7 @@ th{color:var(--mut);font-size:12.5px;font-weight:700}
   <div class="kv"><div class="k">رقم طلب مقروء</div><div>مثال T-2026-014، عشان يتراجع بالكلام.</div></div>
   <div class="kv"><div class="k">نسخ احتياطي يومي</div><div>بيانات المرشحين والسير أثمن حاجة في النظام.</div></div>
 </div>
-<h2><span class="c">٦</span> القرارات الأربعة قبل التنفيذ</h2>
+<h2><span class="hn">٦</span> القرارات الأربعة قبل التنفيذ</h2>
 <div class="card">
   <ol>
     <li><b>النظام لمين؟</b> شركتك بس، ولا منصة متعددة الشركات بلينك لكل شركة زي المرجع؟ ده بيغيّر البيانات والصلاحيات والاستضافة.</li>
@@ -334,7 +335,7 @@ th{color:var(--mut);font-size:12.5px;font-weight:700}
   </ol>
 </div>
 
-<h2><span class="c">٧</span> قرارك إنت</h2>
+<h2><span class="hn">٧</span> قرارك إنت</h2>
 <div class="card">
   <table>
     <tr><th>النقطة</th><th>قراري</th><th>محتاج منك</th></tr>
