@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.401'}catch(e){return '0.36.401'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.402'}catch(e){return '0.36.402'}})();
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -7719,7 +7719,10 @@ function VBoard(){bedsDefaultType();const s=store(),rows=boardRows(s),F=window._
   return '<div class=bdgroup><h4>🏢 '+esc(g.d.name)+' <small>('+g.list.length+' سرير)</small></h4><div class=bdcards2>'
    +g.list.map(r=>{const st=BED_ST[r.st.k],a=r.st.a,p=r.p;
     const nights=a?stayCount(a.atInISO||a.dateIn,null).nights:0;
-    return '<div class="bedcard '+st.c+'" '+(a?'onclick="go(\'adm-'+a.id+'\')"':'onclick="admStartAt('+r.d.id+','+r.b.id+')"')+'>'
+    /* 0.36.401: الكارت ما يفتحش شاشة مش من حق الدور — كان الاستقبال يضغط سرير مشغول فيوصل adm-N ممنوع */
+    const _canAdm=(function(){try{return canPage('inpatient')}catch(e){return false}})();
+    const _click=!a?('onclick="admStartAt('+r.d.id+','+r.b.id+')"'):(_canAdm?('onclick="go(\'adm-'+a.id+'\')"'):'');
+    return '<div class="bedcard '+st.c+'" '+_click+'>'
      +'<div class=bc-top><b class=bc-no>'+esc(r.b.name)+'</b><span class="bc-st">'+st.t+'</span></div>'
      /* 0.36.256: التمريض والاستقبال يشوفوا حالة السرير فقط — السعر لأصحاب الأرقام المالية */
      +'<div class=bc-type>'+esc(r.rt.type||'بدون نوع')+(canSeeAgg()?' · <b>'+num(r.rt.price)+' ج</b>/ليلة':'')
@@ -7729,9 +7732,9 @@ function VBoard(){bedsDefaultType();const s=store(),rows=boardRows(s),F=window._
        :'<div class=bc-pt><small>'+(r.st.k==='clean'?'في انتظار التعقيم':(r.st.k==='oos'?'خارج الخدمة':(r.st.k==='res'?('محجوزة'+((r.b.res&&r.b.res.name)?' — '+esc(r.b.res.name):'')):'جاهزة للإقامة')))+'</small></div>')
      /* 0.36.126: الكارت للعرض وتسكين المريض فقط — تعديل النوع والسعر من الإعدادات ← الأسعار والخدمات */
      +'<div class=bc-act>'
-     +(a?'<button class="add sm grey" onclick="event.stopPropagation();go(\'adm-'+a.id+'\')">الملف</button>':'')
+     +(a&&_canAdm?'<button class="add sm grey" onclick="event.stopPropagation();go(\'adm-'+a.id+'\')">الملف</button>':'')
      +(a&&canAct('admit')?'<button class="bc-mini" title="نقل لغرفة أخرى" onclick="event.stopPropagation();admTransfer('+a.id+')">🔀</button>':'')
-     +(a&&canAct('admit')?'<button class="bc-mini" title="خروج المريض" onclick="event.stopPropagation();go(\'admout-'+a.id+'\')">🏠</button>':'')
+     +(a&&_canAdm?'<button class="bc-mini" title="خروج المريض" onclick="event.stopPropagation();go(\'admout-'+a.id+'\')">🏠</button>':'')
      +(!a&&r.st.k==='free'?'<button class="bc-primary" onclick="event.stopPropagation();admStartAt('+r.d.id+','+r.b.id+')">＋ إقامة</button>':'')
      +(!a&&r.st.k==='clean'?'<button class="bc-primary" onclick="event.stopPropagation();bedClean('+r.b.id+')">✔ تم التعقيم</button>':'')
      +(!a&&r.st.k==='free'?'<button class="bc-mini" title="حجز الغرفة" onclick="event.stopPropagation();bedReserve('+r.b.id+')">📌</button>':'')
@@ -11170,9 +11173,18 @@ function scChecks(rk){
   out.push({id:'ammiya',name:'لا ألفاظ عامية',ok:!bad.length,count:SC_AMMIYA.length,bad:bad.slice(0,5)});}
  /* هـ) حالات المواعيد */
  {const rows=[...document.querySelectorAll('tr[data-st]')].map(t=>String(t.getAttribute('data-st')));
-  if(rows.length){const cards=[...document.querySelectorAll('[data-k]')].map(c=>scNum(((c.querySelector('b')||{}).textContent||'')));
-   const tot=cards.length?Math.max.apply(null,cards.filter(x=>x!=null)):rows.length;
-   const sum=rows.length;out.push({id:'appt',name:'حالات المواعيد = الإجمالي',ok:sum===tot,count:rows.length,bad:sum===tot?[]:['مجموع الحالات '+sum+' والإجمالي '+tot]});}}
+  /* 0.36.402: Math.max على مصفوفة فاضية كان يرجّع -Infinity، والفحص كان يتخطى بصمت على شاشة بلا مواعيد */
+  const cards=[...document.querySelectorAll('[data-k]')].map(c=>scNum(((c.querySelector('b')||{}).textContent||'')));
+  const nums=cards.filter(x=>x!=null&&isFinite(x));
+  if(!rows.length){
+   out.push({id:'appt',name:'حالات المواعيد = الإجمالي',ok:true,count:0,bad:['لا توجد مواعيد على هذه الشاشة — تم تخطي المقارنة']});
+  }else if(!nums.length){
+   out.push({id:'appt',name:'حالات المواعيد = الإجمالي',ok:false,count:rows.length,bad:['لا توجد كروت رقمية للمقارنة مع '+rows.length+' صفًا — الفحص لا يستطيع التأكد']});
+  }else{
+   const tot=Math.max.apply(null,nums);
+   const sum=rows.length;
+   out.push({id:'appt',name:'حالات المواعيد = الإجمالي',ok:sum===tot,count:rows.length,bad:sum===tot?[]:['مجموع الحالات '+sum+' والإجمالي '+tot]});
+  }}
  /* ز) تواريخ العقود منطقية */
  {const bad=[];let cnt=0;
   const today=TODAY();
@@ -11921,7 +11933,9 @@ window._scFullReportInner=async function(_roPrev2){
           'المخالفات: '+wBad.length].concat(wBad.slice(0,5))});}
  /* ٢٥) المدير يشوف حالة النسخ ويشغّل نسخة — والاستعادة للمطور (0.36.389) */
  {const bBad=[];
+  const _isMgr25=(function(){try{return isAdmin()||String((curUser()||{}).role)==='dev'}catch(e){return false}})();
   try{
+   if(!_isMgr25){R.secs.push({n:'٢٥) النسخ الاحتياطي للمدير',ok:true,lines:['هذا الفحص للمدير/المطور — تم تخطيه لهذا الدور']});throw 'skip25'}
    const _cur5=route;go('today');
    const box=document.getElementById('bkadm');
    if(!box)bBad.push('بلوك حالة النسخ غير ظاهر للمدير في شاشة اليوم');
@@ -11948,7 +11962,7 @@ window._scFullReportInner=async function(_roPrev2){
    }catch(e){bBad.push('تعذر فحص صلاحية الاستعادة: '+(e.message||''))}
    try{go(_cur5)}catch(e){}
   }catch(e){bBad.push('تعذر فحص النسخ: '+(e.message||''))}
-  R.secs.push({n:'٢٥) النسخ الاحتياطي للمدير',ok:!bBad.length,
+  if(_isMgr25)R.secs.push({n:'٢٥) النسخ الاحتياطي للمدير',ok:!bBad.length,
    lines:['القاعدة: المدير يشوف آخر نسخة (ساعية/إيميل/يومية) ويشغّل نسخة يدوية — والاستعادة للمطور فقط، وأدواتها لا تظهر في واجهة غيره إطلاقًا',
           'المخالفات: '+bBad.length].concat(bBad.slice(0,6))});}
  /* ٢٤) الباقي في سند التحصيل = نفس حساب الشاشة (0.36.389) */
@@ -12077,7 +12091,9 @@ window._scFullReportInner=async function(_roPrev2){
    mkInv('TST-OLD',oldD,{});
    mkInv('TST-CAN',todayS,{created:Date.now(),canceled:true});
    const lines=tickLines(st).filter(l=>l.k==='invoice').map(l=>(String(l.t).match(/TST-[A-Z]+/)||[])[0]).filter(Boolean);
-   if(lines.indexOf('TST-NEW')<0)tickBad.push('فاتورة اليوم غير ظاهرة في الشريط');
+   /* 0.36.401: الشريط مفلتر بصلاحيات الدور — الفحص الاصطناعي للدور الذي يرى الفواتير فقط */
+   const _seeInv=(function(){try{return isAdmin()}catch(e){return true}})();
+   if(_seeInv&&lines.indexOf('TST-NEW')<0)tickBad.push('فاتورة اليوم غير ظاهرة في الشريط');
    if(lines.indexOf('TST-OLD')>=0)tickBad.push('فاتورة عمرها ثلاثة أشهر ظاهرة في الشريط');
    if(lines.indexOf('TST-CAN')>=0)tickBad.push('فاتورة ملغية ظاهرة في الشريط');
    const real=tickLines(store()).filter(l=>l.k==='invoice');
