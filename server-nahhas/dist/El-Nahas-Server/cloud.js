@@ -49,7 +49,7 @@ function makeCloud(d) {
     auth: c.authBase || 'https://identitytoolkit.googleapis.com',
     token: c.tokenBase || 'https://securetoken.googleapis.com',
     fs: c.fsBase || 'https://firestore.googleapis.com',
-    /* 0.36.407: افتراضيات مشروع مستشفى النحاس — مشروع SalesFlow القديم اتشال خالص.
+    /* 0.36.408: افتراضيات مشروع مستشفى النحاس — مشروع SalesFlow القديم اتشال خالص.
        الـapiKey مفتاح عميل عام (مش سر)، والباسورد لا يوجد في الكود: بيتكتب مرة على جهاز السيرفر ويتخزن مشفّرًا. */
     pid: c.pid || 'nahas-hospital-9ca60',
     key: c.key || 'AIzaSyCxpyzj1h1CsS_pEfgu1d7mzXBp22rCXFg'
@@ -273,17 +273,53 @@ function makeCloud(d) {
 
   /* ---------- الشغل الليلي ---------- */
   let busy = false;
+  /* 0.36.408: جدول النسخ السحابي — فروق كل دقيقة (بلا شبكة لو مفيش تغيير) + نسخة كاملة كل ساعة.
+     لو الفروق المتراكمة كبرت (انقطاع طويل) يتحول لنسخة كاملة بدل ما يرفع آلاف السجلات. */
+  const DELTA_MAX_ROWS = 20000;
+  const FULL_EVERY_MS = 60 * 60000;
+
+  async function uploadDelta(fromRev, toRev) {
+    const c = cfg();
+    if (!c.email || !c.pass || !c.phrase) throw new Error('إعدادات السحابة ناقصة — الإيميل وكلمة السر وكلمة التشفير مطلوبة');
+    const delta = (typeof d.delta === 'function') ? d.delta(fromRev) : null;
+    if (!delta || delta.full) { await upload(); return { full: true }; }
+    const payload = { app: 'el-nahas-hmis', ver: d.APP_VER, at: d.nowISO(), kind: 'delta', from: fromRev, to: toRev, ops: delta.ops || {}, del: delta.del || {} };
+    const enc = encBackup(payload, c.phrase);
+    const b64 = Buffer.from(enc, 'utf8').toString('base64');
+    const sha = crypto.createHash('sha256').update(b64).digest('hex');
+    const date = today();
+    const docId = date + '_d' + String(toRev);
+    await fsSet(c, 'hospital_backups/' + docId, {
+      s: { stringValue: b64 }, k: { stringValue: 'delta' }, from: { integerValue: String(fromRev) }, to: { integerValue: String(toRev) },
+      d: { stringValue: date }, h: { stringValue: sha }, at: { stringValue: d.nowISO() }, size: { integerValue: String(b64.length) }
+    });
+    return { full: false, doc: docId, size: b64.length, from: fromRev, to: toRev };
+  }
+
   async function tick() {
     if (busy) return;
     const c = cfg();
     if (!c.on || !c.email || !c.pass || !c.phrase) return;
-    if (c.lastDate === today()) return;
-    const wait = c.lastErr ? 30 * 60000 : 0;                 // بعد فشل: نحاول تاني بعد نص ساعة
+    /* مفيش تغيير من آخر رفع ناجح = مفيش طلب شبكة خالص */
+    let rev = 0; try { rev = (typeof d.curRev === 'function') ? d.curRev() : 0; } catch (e) { rev = 0; }
+    const lastRev = +c.lastRev || 0;
+    if (rev && lastRev && rev === lastRev && !c.lastErr) return;
+    const wait = c.lastErr ? 10 * 60000 : 0;                 // بعد فشل: نحاول تاني بعد ١٠ دقايق
     if (c.lastTry && Date.now() - c.lastTry < wait) return;
+    const fullDue = !c.lastFullAt || (Date.now() - (+c.lastFullAt || 0) >= FULL_EVERY_MS) || !lastRev;
     busy = true;
     upd({ lastTry: Date.now() });
-    try { await upload(); upd({ lastErr: '' }); }
-    catch (e) { upd({ lastErr: String(e.message || e) }); d.log('cloud backup failed:', e.message); }
+    try {
+      if (fullDue) {
+        const r = await upload();
+        upd({ lastErr: '', lastRev: rev || lastRev, lastFullAt: Date.now(), lastKind: 'full' });
+        d.log('cloud full upload rev', rev, 'parts', r.parts);
+      } else {
+        const r = await uploadDelta(lastRev, rev);
+        if (r.full) { upd({ lastErr: '', lastRev: rev, lastFullAt: Date.now(), lastKind: 'full' }); d.log('cloud full upload (delta too big) rev', rev); }
+        else { upd({ lastErr: '', lastRev: rev, lastKind: 'delta', lastDeltaAt: Date.now() }); d.log('cloud delta uploaded', r.doc, r.size, 'bytes'); }
+      }
+    } catch (e) { upd({ lastErr: String(e.message || e) }); d.log('cloud backup failed:', e.message); }
     finally { busy = false; }
   }
 

@@ -390,7 +390,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS docnum(coll TEXT, no TEXT, id INTEGER, PRIMA
 /* 0.36.392: فهرس أرقام تليفونات المرضى — منع التكرار على السيرفر لا في الواجهة فقط */
 db.exec(`CREATE TABLE IF NOT EXISTS phones(phone TEXT PRIMARY KEY, id INTEGER NOT NULL)`);
 /* مرة واحدة: تعبئة فهرس التليفونات من المرضى الموجودين (أول سجل لكل رقم يفوز) */
-/* 0.36.407: تعبئة فهرس التليفونات بـSQL (json_extract) — كانت تحلل 260 ألف صف في JS فتأخذ ثواني عند كل إقلاع */
+/* 0.36.408: تعبئة فهرس التليفونات بـSQL (json_extract) — كانت تحلل 260 ألف صف في JS فتأخذ ثواني عند كل إقلاع */
 try {
   const _cnt = st('SELECT COUNT(*) c FROM phones').get().c;
   const _pat = st("SELECT COUNT(*) c FROM rec WHERE coll='patients'").get().c;
@@ -402,7 +402,7 @@ try {
     console.log('phones index: seeded from ' + _pat + ' patients in ' + (Date.now() - t0) + 'ms');
   }
 } catch (e) { console.log('phones index seed failed: ' + e.message); }
-/* 0.36.407: فهرسة أرقام المستندات بـSQL — كانت تحلل JSON لكل صف في JS (16.7 ثانية على 179 ألف رقم) */
+/* 0.36.408: فهرسة أرقام المستندات بـSQL — كانت تحلل JSON لكل صف في JS (16.7 ثانية على 179 ألف رقم) */
 try {
   const _dn = st('SELECT COUNT(*) c FROM docnum').get().c;
   if (!_dn) {
@@ -1258,7 +1258,7 @@ function matchBlock(b) {
 function actViolations(u, b){
   const out = [], del = b.del || {}, ops = b.ops || {};
   const _cm = closedMonths();
-  /* 0.36.407: قرار محمد — الشهر المقفول ممنوع الكتابة عليه للجميع، المدير أيضًا.
+  /* 0.36.408: قرار محمد — الشهر المقفول ممنوع الكتابة عليه للجميع، المدير أيضًا.
      المسار الوحيد: إعادة فتح الفترة صراحةً بسبب مسجل في التدقيق، ثم الإقفال بعد الانتهاء. */
   const _periodOK = !_cm.size;
   const push = (act, why) => out.push({ act: act, why: why });
@@ -1855,7 +1855,7 @@ function serverSelfCheck() {
     if (typeof cs.pid !== 'string' || !cs.pid) b6.push('لا يوجد مشروع Firebase محدد');
     if (!('custom' in cs)) b6.push('الحالة ما بتقولش إذا كان المشروع مخصص ولا افتراضي');
     const csrc = fs.readFileSync(path.join(ROOT, 'cloud.js'), 'utf8');
-    /* 0.36.407: الافتراضي لازم يكون مشروع المستشفى، وممنوع أي أثر لمشروع SalesFlow القديم */
+    /* 0.36.408: الافتراضي لازم يكون مشروع المستشفى، وممنوع أي أثر لمشروع SalesFlow القديم */
     if (csrc.indexOf('nahas-hospital-9ca60') < 0) b6.push('الافتراضي لمشروع النسخ السحابي ليس مشروع المستشفى (nahas-hospital-9ca60)');
     if (/salesflow/i.test(csrc)) b6.push('كود السحابة ما زال فيه أثر لمشروع SalesFlow القديم');
     if (csrc.indexOf('قواعد Firestore رافضة') < 0) b6.push('رسالة رفض القواعد غير واضحة');
@@ -1904,7 +1904,7 @@ function serverSelfCheck() {
 }
 
 function fixInvoiceNumbers() {
-  /* 0.36.407: كشف التكرار بـSQL (json_extract) بدل تحليل كل صفوف الفواتير في JS.
+  /* 0.36.408: كشف التكرار بـSQL (json_extract) بدل تحليل كل صفوف الفواتير في JS.
      الأرقام الرقمية فقط تُصحَّح — أرقام INV-2026-0001 تُترك كما هي. */
   let dups = [];
   try {
@@ -1943,7 +1943,7 @@ const SCACHE_MAP = new Map();      /* key -> { rev, lanKey, gz } */
 const S_BUILD = new Map();         /* key -> Promise (طابور البناء) */
 let S_BUILD_CHAIN = Promise.resolve();
 function stateBust() { STATE_REV++; SCACHE = null; SCACHE_MAP.clear(); S_BUILD.clear(); }
-/* 0.36.407: كاش الحالة بالأجزاء — كل مجموعة تتضغط لوحدها، والحفظة تعيد بناء المجموعات التي اتغيرت بس.
+/* 0.36.408: كاش الحالة بالأجزاء — كل مجموعة تتضغط لوحدها، والحفظة تعيد بناء المجموعات التي اتغيرت بس.
    الأجزاء المضغوطة تُلصق كما هي (gzip بيقبل أعضاء متتالية) فالتسليم نسخ ذاكرة مش بناء من الأول. */
 const COLL_VER = new Map();
 let ALL_VER = 0;
@@ -2005,7 +2005,7 @@ function buildStateGz(u) {
     catch (e) { try { gz.end(); } catch (x) { } reject(e); }
   });
 }
-/* 0.36.407: نص مجموعة واحدة كما يراه هذا المستخدم */
+/* 0.36.408: نص مجموعة واحدة كما يراه هذا المستخدم */
 function collText(u, c, hideMoney) {
   const rows = st('SELECT json FROM rec WHERE coll=? ORDER BY id').all(c);
   const _hideCost = !(userPages(u) === null || (u && u.role === 'dev')) && COST_HIDDEN.has(c) && !costVisible(u);
@@ -2087,12 +2087,31 @@ function _mstat() {
   return out;
 }
 
+/* 0.36.408: فروق الحالة من رقم معيّن — تُستخدم في المزامنة وفي النسخ السحابي (نفس المصدر) */
+function stateDeltaSince(since) {
+  const rev = +st('SELECT v FROM chgseq WHERE id=1').get().v || 0;
+  const MAXOPS = 20000;
+  if (!since || since <= 0 || since > rev) return { full: true, rev: rev };
+  const n = +st('SELECT COUNT(*) n FROM rec WHERE chg>?').get(since).n || 0;
+  if (n > MAXOPS) return { full: true, rev: rev, big: n };
+  const ops = {}, del = {};
+  for (const r of st('SELECT coll,json FROM rec WHERE chg>? ORDER BY chg').all(since)) {
+    (ops[r.coll] = ops[r.coll] || []).push(JSON.parse(r.json));
+  }
+  for (const r of st('SELECT coll,id FROM rec_del WHERE chg>?').all(since)) {
+    (del[r.coll] = del[r.coll] || []).push(+r.id);
+  }
+  return { full: false, rev: rev, since: since, ops: ops, del: del, n: n };
+}
+
+let LAST_REQ_AT = Date.now();
 async function handleApi(req, res, url) {
+  LAST_REQ_AT = Date.now();
   const p = url.pathname;
   const m = req.method.toUpperCase();
   res._nh0 = Date.now(); res._nhp = p;
   /* 0.36.203: أي كتابة (POST/PUT/DELETE) بتلغي كاش الحالة — القاعدة تغيّرت */
-  /* 0.36.407: الحفظة تعيد بناء مجموعاتها فقط — غير الحفظة تلغي كل الأجزاء */
+  /* 0.36.408: الحفظة تعيد بناء مجموعاتها فقط — غير الحفظة تلغي كل الأجزاء */
   if (m !== 'GET' && m !== 'HEAD') { stateBust(); if (p !== '/api/save') bumpColls(null); }
 
   /* 0.36.191: الموقع العام + الحجز — قبل تسجيل الدخول (زوار من بره) */
@@ -3453,7 +3472,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
           /* 0.36.392: تليفون المريض إجباري وفريد على السيرفر — جهازين سجلوا نفس الرقم في نفس اللحظة = ملفان */
           if (String(coll) === 'patients' && !r.deleted) {
             const _ph = String(r.phone == null ? '' : r.phone).replace(/[^0-9]/g, '');
-            /* 0.36.407: قاعدة محمد الثابتة تُفرض من السيرفر على إنشاء المريض — ٣ كلمات وتليفون إجباري */
+            /* 0.36.408: قاعدة محمد الثابتة تُفرض من السيرفر على إنشاء المريض — ٣ كلمات وتليفون إجباري */
             let _isNewPat = false;
             try { _isNewPat = !st('SELECT 1 x FROM rec WHERE coll=? AND id=?').get('patients', +r.id); } catch (_) { }
             if (_isNewPat) {
@@ -3524,11 +3543,11 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         else if (b._cfgCounters) { const _c = metaGet('cfg') || {}; for (const k in b._cfgCounters) _c[k] = b._cfgCounters[k]; metaSet('cfg', _c); }
         if (meta.govs) metaSet('govs', meta.govs);
         if (meta.ids) metaSet('_id', meta.ids);
-        /* 0.36.407: ممنوع مسح كل الفواتير داخل حفظة — كان يقرأ 150 ألف صف ويحلل JSON لكل واحد.
+        /* 0.36.408: ممنوع مسح كل الفواتير داخل حفظة — كان يقرأ 150 ألف صف ويحلل JSON لكل واحد.
            الأرقام بقت من السيرفر (nextInvoiceNo) والتصحيح الشامل يجري عند الإقلاع/الاسترجاع فقط. */
         const fixed = [];
         const version = bumpVer();
-        /* 0.36.407: المجموعات التي اتكتبت فعلاً فقط تعيد بناء جزءها */
+        /* 0.36.408: المجموعات التي اتكتبت فعلاً فقط تعيد بناء جزءها */
         bumpColls(Object.keys(b.ops || {}).concat(Object.keys(b.del || {})));
         st('INSERT INTO saves(save_id,at) VALUES(?,?)').run(saveId, nowISO());
         res._pC = Date.now() - _t0;
@@ -3558,7 +3577,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyDupPhone', JSON.stringify(e.dupPhone)); } catch (_) { }
         return send(res, 409, { ok: false, error: e.message, guard: 'dupPhone', dup: e.dupPhone, version: getVer() });
       }
-      /* 0.36.407: اسم أقل من ٣ كلمات = خطأ إدخال → 400 مش 500 */
+      /* 0.36.408: اسم أقل من ٣ كلمات = خطأ إدخال → 400 مش 500 */
       if (e && e.badName) {
         try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'denyBadName', JSON.stringify(e.badName)); } catch (_) { }
         return send(res, 400, { ok: false, error: e.message, guard: 'badName', bad: e.badName, version: getVer() });
@@ -3739,7 +3758,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       const b = await readBody(req);
       const incoming = Array.isArray(b.users) ? b.users : [];
       const firstRun = usersCount() === 0;
-      /* 0.36.407: طلب مستخدمين فاضي أو من غير مدير بيمسح حسابات المستشفى — مرفوض قبل أي حذف */
+      /* 0.36.408: طلب مستخدمين فاضي أو من غير مدير بيمسح حسابات المستشفى — مرفوض قبل أي حذف */
       if (!incoming.length) return send(res, 400, { ok: false, error: 'طلب المستخدمين فاضي — مرفوض، والحسابات كما هي' });
       if (!incoming.some(x => x && String(x.role || '') === 'admin') && !incoming.some(x => x && String(x.role || '') === 'dev'))
         return send(res, 400, { ok: false, error: 'الطلب لا يحتوي حساب مدير — مرفوض، والحسابات كما هي' });
@@ -3883,7 +3902,7 @@ function doRestore(p2, who, note) {
     if (d.govs) metaSet('govs', d.govs);
     if (d._id) metaSet('_id', d._id);
     if (p2.users && Array.isArray(p2.users.users) && p2.users.users.length) {
-      /* 0.36.407: الاستعادة كانت بتكتب مستخدمين من غير هاش — بعدها محدش يقدر يدخل.
+      /* 0.36.408: الاستعادة كانت بتكتب مستخدمين من غير هاش — بعدها محدش يقدر يدخل.
          القاعدة: الهاش الحالي يفضل لو النسخة ما فيهاش هاش، ولو مفيش ولا حساب صالح بكلمة سر
          الحسابات الحالية تفضل زي ما هي بدل ما المستشفى يقفل. */
       const _oldRows = st('SELECT json FROM users').all().map(r => JSON.parse(r.json));
@@ -3919,6 +3938,8 @@ function doRestore(p2, who, note) {
 const cloud = makeCloud({
   APP_VER, DATA, nowISO, fullState, listUsers,
   restore: (payload, who, note) => doRestore(payload, who, note),
+  delta: (since) => stateDeltaSince(since),
+  curRev: () => { try { return +st('SELECT v FROM chgseq WHERE id=1').get().v || 0; } catch (e) { return 0; } },
   log, audit: (u, k, dt) => st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), u, k, dt),
   isCloudUser: (u) => { try { return !!(u && (isAdmin(u) || isDev(u))); } catch (e) { return false; } }
 });
@@ -4438,28 +4459,36 @@ function bkPrune() {
 }
 
 /* 0.34.0: نسخة أمان عند كل إقلاع — لو حصل أي مسح بالغلط، آخر حالة معروفة موجودة على القرص */
-/* 0.36.407: النسخة بتتنفّذ في الخلفية بعد ما السيرفر يبدأ يسمع — VACUUM على قاعدة كبيرة كان يوقف الإقلاع ثواني */
+/* 0.36.408: النسخة بتتنفّذ في الخلفية بعد ما السيرفر يبدأ يسمع — VACUUM على قاعدة كبيرة كان يوقف الإقلاع ثواني */
 function bootSnapshotJob(){ if (!process.argv.includes('--close-run')) try {
   /* 0.36.107: نسخة الإقلاع بقت مشفرة مثل كل النسخ — لا يوجد ملف قاعدة مفتوح في فولدر النسخ */
   const bootName = 'startup-' + ymd() + '-' + String(Date.now()).slice(-6) + '.db.nhbak';
   const total0 = st('SELECT COUNT(*) c FROM rec').get().c;
-  /* 0.36.407: نسخة الإقلاع شرطية — مرة كل 24 ساعة أو لو مفيش نسخة حديثة.
+  /* 0.36.408: نسخة الإقلاع شرطية — مرة كل 24 ساعة أو لو مفيش نسخة حديثة.
      5.8 ثانية في كل قومة مقابل فايدة مش مؤكدة = إقلاع بطيء كل صباح. */
   let _snapAge = Infinity;
   try { const _lb = metaGet('lastBootSnap'); if (_lb && _lb.at) _snapAge = Date.now() - new Date(_lb.at).getTime(); } catch (e) { }
   let _snapExists = false;
   try { _snapExists = fs.readdirSync(BKD).some(f => /^startup-.*\.db(\.nhbak)?$/.test(f)); } catch (e) { }
   if (total0 > 0 && (_snapAge > 24 * 3600 * 1000 || !_snapExists)) {
-    const _tmp0 = path.join(BKD, '.boot-' + Date.now() + '.db');
-    db.exec("VACUUM INTO '" + _tmp0.replace(/'/g, "''") + "'");
-    fs.writeFileSync(path.join(BKD, bootName), bkkey.seal(fs.readFileSync(_tmp0)));
-    try { fs.rmSync(_tmp0, { force: true }); } catch (_) { }
-    const list = fs.readdirSync(BKD).filter(f => /^startup-.*\.db(\.nhbak)?$/.test(f)).sort();
-    /* 0.36.203: نسخة الإقلاع تُنفَّذ كل مرة السيرفر يفتح — 10 نسخ × 19 ميجا = 188 ميجا بلا فايدة.
-       آخر 3 كفاية (التي قبل الأخيرة للطوارئ). */
-    while (list.length > 3) { const f = list.shift(); try { fs.unlinkSync(path.join(BKD, f)); } catch (_) {} }
-    log('boot snapshot', bootName, 'rows', total0);
-    try { metaSet('lastBootSnap', { at: nowISO(), rows: total0, file: bootName }); } catch (e) { }
+    /* 0.36.408: النسخة ما تبدأش والسيرفر مشغول — تستنى لحظة سكون (٢٠ ثانية بلا طلبات) وتعيد المحاولة كل ٥ دقايق */
+    try {
+      if (Date.now() - (typeof LAST_REQ_AT === 'number' ? LAST_REQ_AT : 0) < 20000) {
+        setTimeout(bootSnapshotJob, 5 * 60000);
+        metaSet('lastBoot', { at: nowISO(), rows: total0 });
+        return;
+      }
+    } catch (e) { }
+    /* 0.36.408: النسخة تُبنى في عملية منفصلة — VACUUM والتشفير جوه السيرفر كانوا يجمّدوا كل الطلبات ٦-٧ ثواني */
+    try {
+      const { spawn } = require('child_process');
+      const ch = spawn(process.execPath, [path.join(__dirname, 'snapshot.js'), DATA, bootName], { stdio: 'ignore', windowsHide: true });
+      ch.on('exit', (code) => {
+        if (code === 0) { try { metaSet('lastBootSnap', { at: nowISO(), rows: total0, file: bootName }); } catch (e) { } log('boot snapshot', bootName, 'rows', total0, '(child)'); }
+        else log('boot snapshot child failed', code);
+      });
+      ch.on('error', (e) => log('boot snapshot spawn failed', e.message));
+    } catch (e) { log('boot snapshot spawn error', e.message); }
   }
   metaSet('lastBoot', { at: nowISO(), rows: total0 });
   try { const _pr = bkPrune(); if (_pr) metaSet('bkSize', { at: nowISO(), total: _pr.total, removed: _pr.removed }); } catch (e) { }
@@ -4513,7 +4542,8 @@ if (process.argv.includes('--close-run')) {
   setInterval(() => { try { bkSchedTick(); } catch (e) { log('backup tick failed:', e.message); } }, BK_TEST ? 20 * 1000 : 60 * 1000);
   if (BK_TEST) log('BK TEST MODE on — local daily backup runs within seconds (NH_BK_TEST=1)');
   setTimeout(() => { cloud.tick().catch(() => {}); }, 90 * 1000);
-  setInterval(() => { cloud.tick().catch(() => {}); }, 15 * 60 * 1000);
+  /* 0.36.408: كل دقيقة — والرفع نفسه ما بيحصلش لو مفيش تغيير (مفيش طلب شبكة) */
+  setInterval(() => { cloud.tick().catch(() => {}); }, 60 * 1000);
   /* 0.36.112: الإيميل بقى جزء من جدول النسخ (bkSchedTick) */
 }
 
