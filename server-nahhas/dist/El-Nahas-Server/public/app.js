@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.402'}catch(e){return '0.36.402'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.403'}catch(e){return '0.36.403'}})();
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -1051,7 +1051,7 @@ window.loadSrvAudit=async()=>{
    if(o.from&&!o.to)p.push('من: '+o.from);if(o.ip)p.push('الجهاز: '+o.ip);if(o.err)p.push('خطأ: '+o.err);
    return p.length?p.join(' · '):(typeof x==='string'?x:String(x||''))}catch(e){return String(x||'')}};
  box.innerHTML='<table class=ptbl><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr>'
-  +_srvAud.slice(0,80).map(r=>'<tr><td><small>'+esc(String(r.at||'').slice(0,16).replace('T',' '))+'</small></td><td>'+esc(r.u||'')+'</td><td>'
+  +_srvAud.slice(0,80).map(r=>'<tr><td><small>'+esc(fdate(String(r.at||'').slice(0,10))+' '+String(r.at||'').slice(11,16))+'</small></td><td>'+esc(r.u||'')+'</td><td>'
    +esc(SRV_AUD_AR[r.kind]||r.kind)+'</td><td><small>'+esc(det(r.detail,r.kind))+'</small></td></tr>').join('')+'</table>';
 };
 function VAudit(){const s=store();
@@ -1084,7 +1084,7 @@ function VAudit(){const s=store();
  return h}
 window.audSet=(k,v)=>{audFilter[k]=v||'';render()};
 window.printAudit=()=>{const s=store(),rows=(s.audit||[]).slice().reverse().slice(0,400);
- const _srvRows=(_srvAud||[]).slice(0,80).map(r=>[String(r.at||'').slice(0,16).replace('T',' '),r.u||'',SRV_AUD_AR[r.kind]||r.kind,String(r.detail||'').slice(0,120)]);
+ const _srvRows=(_srvAud||[]).slice(0,80).map(r=>[fdate(String(r.at||'').slice(0,10))+' '+String(r.at||'').slice(11,16),r.u||'',SRV_AUD_AR[r.kind]||r.kind,String(r.detail||'').slice(0,120)]);
  const bodySrv=_srvRows.length?('<div class=sec><h4>أحداث السيرفر</h4>'+PRINT.tbl(['الوقت','المصدر','المستخدم','العملية','التفاصيل'],_srvRows.map(r=>[r[0],'السيرفر',r[1],r[2],r[3]]))+'</div>'):'';
  /* 0.36.174: عمود «المصدر» في الطباعة مثل الشاشة */
  const body=PRINT.tbl(['الوقت','المصدر','المستخدم','العملية','على ماذا','تفاصيل'],rows.map(r=>[(r.d||String(r.at).slice(0,10))+(r.t?' '+r.t:' '+String(r.at).slice(11,16)),'البرنامج',r.name||r.u,audAct(r.action),((r.action==='view'&&r.detail)?r.detail:(r.entity||'')+(r.ref?' #'+r.ref:'')),{html:'<small style="display:block;font-size:11px;opacity:.75">'+esc(r.action==='view'?'—':(r.detail||''))+'</small>'}]));
@@ -11062,18 +11062,40 @@ function scChecks(rk){
     if(!any)continue;cnt++;if(Math.abs(Math.round(sum*100)/100-tot)>0.011)bad.push('«'+String(last[0])+'» عمود '+(heads[c]||c)+' = '+tot+' وجمع السطور '+Math.round(sum*100)/100);}
   });
   out.push({id:'totals',name:'الإجمالي = جمع السطور',ok:!bad.length,count:cnt,bad:bad});}
- /* ج) تواريخ ISO */
- {const re=/\b(19|20)\d{2}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?\b/g;const m=flat.match(re)||[];
-  out.push({id:'iso',name:'لا تواريخ ISO',ok:!m.length,count:1,bad:m.slice(0,5).map(x=>'تاريخ ظاهر: '+x)});}
+ /* ج) تواريخ ISO — مع استثناء أسماء ملفات النسخ ونص تقرير الفحص نفسه (0.36.403) */
+ {const _isSC=(typeof route==='string'&&route==='selfcheck');
+  if(_isSC){
+   out.push({id:'iso',name:'لا تواريخ ISO',ok:true,count:0,bad:['شاشة الفحص تعرض تقريرها بنفسه — تم تخطي فحص التواريخ عليها']});
+  }else{
+   const re=/\b(19|20)\d{2}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?\b/g;
+   const _txt=String(flat).replace(/[\w.-]*\d{4}-\d{2}-\d{2}[\w.-]*/g,function(w){
+     return (/\.(nhbak|db|zip|txt|log|csv|json)\b/i.test(w)||/^(hour|daily|weekly|monthly)-/i.test(w))?' ':' '+w+' '});
+   const m=_txt.match(re)||[];
+   out.push({id:'iso',name:'لا تواريخ ISO',ok:!m.length,count:1,bad:m.slice(0,5).map(x=>'تاريخ ظاهر: '+x)});
+  }}
  /* 0.36.340: قوايم اختيار فاضية في فورم — قايمة بلا خيارات = المستخدم مش هيقدر يكمل */
  {const bad=[];
+  /* 0.36.403: قاعدة المراجع — القائمة الفاضية تُتخطى فقط لو المصدر فاضي، وتفشل لو فيه بيانات والقائمة فاضية */
+  const _s4=store();
+  const _nEmp=(_s4.employees||[]).filter(e=>e&&e.active!==false).length;
+  const _nItem=(_s4.items||[]).length;
+  const _nPay=(_s4.payers||[]).length;
+  const skip4=[];
   [...document.querySelectorAll('#app form select')].forEach(sl=>{
    const nm=sl.getAttribute('name')||'';if(!nm)return;
    const real=[...sl.options].filter(o=>String(o.value||'')!=='').length;
    const lbl=String((sl.closest('label')||{}).innerText||'').split('\n')[0].slice(0,30);
-   if(real===0)bad.push('«'+lbl+'» ('+nm+') بلا خيارات');
+   if(real!==0)return;
+   let src=null;
+   if(/payer/.test(nm)||/جهة/.test(lbl))src={n:_nPay,what:'جهات مسجلة'};
+   else if(/emp/.test(nm)||/موظف/.test(lbl))src={n:_nEmp,what:'موظفين'};
+   else if(/item|stk/.test(nm)||/صنف/.test(lbl))src={n:_nItem,what:'أصناف'};
+   if(src&&src.n===0){skip4.push('«'+lbl+'» ('+nm+') — لا يوجد '+src.what);return}
+   if(src)bad.push('«'+lbl+'» ('+nm+') بلا خيارات مع وجود '+src.n+' '+src.what);
+   else bad.push('«'+lbl+'» ('+nm+') بلا خيارات');
   });
-  out.push({id:'sels',name:'القوائم المنسدلة تحتوي على خيارات',ok:!bad.length,count:document.querySelectorAll('#app form select').length,bad:bad.slice(0,8)});}
+  out.push({id:'sels',name:'القوائم المنسدلة تحتوي على خيارات',ok:!bad.length,count:document.querySelectorAll('#app form select').length,
+   bad:bad.slice(0,8).concat(skip4.slice(0,4).map(x=>'تم التخطي: '+x))});}
  /* 0.36.343: ممنوع افتراضي على حقل شخص/مكان/مبلغ/صنف — التاريخ ومخزن المستخدم مسموحين */
  {const bad=[];
   const RX=/doctor|doc\b|clinic|patient|user|supplier|sup\b|store|loc|item|dept|acc|bank|payer|unit|emp/i;

@@ -1252,7 +1252,7 @@
   }
   /* 0.36.302 (بند ١٧): سجل الأخطاء من الشاشة — للمطور */
   function logsBody() {
-    return '<p class=hint>آخر سطور السجل (data\\log.txt) والمشاكل التي فيها — من غير ما حد يروح الجهاز.</p>'
+    return '<p class=hint>آخر سطور السجل (data\\log.txt) والمشاكل المسجّلة فيه — دون الحاجة إلى الوصول إلى الجهاز.</p>'
       + '<div class=fbtns><button class="add" onclick="nhLogs()">اعرض آخر الأخطاء</button></div><div id=nh-logs-in></div>';
   }
   window.nhLogs = function () {
