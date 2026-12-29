@@ -139,7 +139,9 @@ app = between(app,
 /* التشغيل: بانتظار السيرفر قبل أي شيء */
 app = once(app, "applyUI();bootAuth();", "NH.boot();", 'boot');
 
-if (!/const APP_VER='[0-9.]+';/.test(app)) die('غير لاقي APP_VER في app.js');
+/* 0.36.400: رقم النسخة الظاهر مصدره واحد — الصفحة تحقنه، والبناء يضمن أن الاحتياطي = الإصدار */
+if (!/const APP_VER=\(function\(\)\{[^]*?\}\)\(\);|const APP_VER='[0-9.]+';/.test(app)) die('غير لاقي APP_VER في app.js');
+app = app.replace(/\|\|'[0-9.]+'\}\)\(\)/g, "||'" + VER + "'})()");
 app = app.replace(/const APP_VER='[0-9.]+';/, "const APP_VER='" + VER + "';");
 
 fs.writeFileSync(path.join(OUT, 'app.js'), app, 'utf8');
