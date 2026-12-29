@@ -1264,7 +1264,7 @@ function matchBlock(b) {
 function actViolations(u, b){
   const out = [], del = b.del || {}, ops = b.ops || {};
   const _cm = closedMonths();
-  /* 0.36.404: قرار محمد — الشهر المقفول ممنوع الكتابة عليه للجميع، المدير أيضًا.
+  /* 0.36.405: قرار محمد — الشهر المقفول ممنوع الكتابة عليه للجميع، المدير أيضًا.
      المسار الوحيد: إعادة فتح الفترة صراحةً بسبب مسجل في التدقيق، ثم الإقفال بعد الانتهاء. */
   const _periodOK = !_cm.size;
   const push = (act, why) => out.push({ act: act, why: why });
@@ -1861,7 +1861,7 @@ function serverSelfCheck() {
     if (typeof cs.pid !== 'string' || !cs.pid) b6.push('لا يوجد مشروع Firebase محدد');
     if (!('custom' in cs)) b6.push('الحالة ما بتقولش إذا كان المشروع مخصص ولا افتراضي');
     const csrc = fs.readFileSync(path.join(ROOT, 'cloud.js'), 'utf8');
-    /* 0.36.404: الافتراضي لازم يكون مشروع المستشفى، وممنوع أي أثر لمشروع SalesFlow القديم */
+    /* 0.36.405: الافتراضي لازم يكون مشروع المستشفى، وممنوع أي أثر لمشروع SalesFlow القديم */
     if (csrc.indexOf('nahas-hospital-9ca60') < 0) b6.push('الافتراضي لمشروع النسخ السحابي ليس مشروع المستشفى (nahas-hospital-9ca60)');
     if (/salesflow/i.test(csrc)) b6.push('كود السحابة ما زال فيه أثر لمشروع SalesFlow القديم');
     if (csrc.indexOf('قواعد Firestore رافضة') < 0) b6.push('رسالة رفض القواعد غير واضحة');
@@ -1948,6 +1948,15 @@ const SCACHE_MAP = new Map();      /* key -> { rev, lanKey, gz } */
 const S_BUILD = new Map();         /* key -> Promise (طابور البناء) */
 let S_BUILD_CHAIN = Promise.resolve();
 function stateBust() { STATE_REV++; SCACHE = null; SCACHE_MAP.clear(); S_BUILD.clear(); }
+/* 0.36.405: كاش الحالة بالأجزاء — كل مجموعة تتضغط لوحدها، والحفظة تعيد بناء المجموعات التي اتغيرت بس.
+   الأجزاء المضغوطة تُلصق كما هي (gzip بيقبل أعضاء متتالية) فالتسليم نسخ ذاكرة مش بناء من الأول. */
+const COLL_VER = new Map();
+let ALL_VER = 0;
+function bumpColls(colls) {
+  if (!colls || !colls.length) { ALL_VER++; COLL_VER.clear(); return; }
+  for (const c of colls) COLL_VER.set(String(c), (COLL_VER.get(String(c)) || 0) + 1);
+}
+const PART_CACHE = new Map();   /* userKey -> { order, parts: Map(coll -> {v, buf}) } */
 
 async function buildStateJsonStream(u, write) {
   const pages = userPages(u);
@@ -2001,7 +2010,50 @@ function buildStateGz(u) {
     catch (e) { try { gz.end(); } catch (x) { } reject(e); }
   });
 }
+/* 0.36.405: نص مجموعة واحدة كما يراه هذا المستخدم */
+function collText(u, c, hideMoney) {
+  const rows = st('SELECT json FROM rec WHERE coll=? ORDER BY id').all(c);
+  const _hideCost = !(userPages(u) === null || (u && u.role === 'dev')) && COST_HIDDEN.has(c) && !costVisible(u);
+  const out = [];
+  for (const r of rows) {
+    let j = r.json;
+    if (c === 'employees' && hideMoney) { try { const o = JSON.parse(j); for (const f of EMP_SECRET) delete o[f]; j = JSON.stringify(o); } catch (e) { } }
+    if (_hideCost) { try { const o = JSON.parse(j); COST_FIELDS.forEach(f => { delete o[f]; }); j = JSON.stringify(o); } catch (e) { } }
+    out.push(j);
+  }
+  return out.join(',');
+}
 async function getStateGz(u) {
+  const key = String((u && u.u) || '') + '|' + String((u && u.role) || '');
+  const pages = userPages(u);
+  const all = pages === null || (u && u.role === 'dev');
+  const _cfg = metaGet('cfg') || {};
+  const off = offColls(effMods(_cfg));
+  const hideMoney = all ? false : !(pages.includes('hr') || pages.includes('payroll'));
+  const cols = st('SELECT DISTINCT coll FROM rec ORDER BY coll').all().map(r => String(r.coll))
+    .filter(c => !off.has(c) && (all || canColl(u, c)) && !(c === 'govs' && metaGet('govs')) && !(c === '_id' && metaGet('_id')));
+  let ent = PART_CACHE.get(key);
+  if (!ent || ent.order !== cols.join(',')) { ent = { order: cols.join(','), parts: new Map() }; PART_CACHE.set(key, ent); }
+  const bufs = [];
+  bufs.push(zlib.gzipSync('{"ok":true,"version":' + JSON.stringify(getVer()) + ',"state":{', { level: 4 }));
+  let first = true;
+  for (const c of cols) {
+    const v = ALL_VER + '|' + (COLL_VER.get(c) || 0);
+    let pc = ent.parts.get(c);
+    if (!pc || pc.v !== v) { pc = { v: v, buf: zlib.gzipSync((first ? '' : ',') + JSON.stringify(c) + ':[' + collText(u, c, hideMoney) + ']', { level: 4 }) }; ent.parts.set(c, pc); }
+    /* الفاصلة الأولى جزء من نص المجموعة الأولى — لو ترتيب المجموعات اتغير، الجزء يتعاد */
+    bufs.push(pc.buf);
+    first = false;
+  }
+  if (_cfg && Object.keys(_cfg).length) bufs.push(zlib.gzipSync(',' + JSON.stringify('cfg') + ':' + JSON.stringify(Object.assign({}, _cfg, { mods: effMods(_cfg) })), { level: 4 }));
+  const _govs = metaGet('govs'); if (_govs) bufs.push(zlib.gzipSync(',' + JSON.stringify('govs') + ':' + JSON.stringify(_govs), { level: 4 }));
+  const _ids = metaGet('_id'); if (_ids) bufs.push(zlib.gzipSync(',' + JSON.stringify('_id') + ':' + JSON.stringify(_ids), { level: 4 }));
+  let _rev = 0; try { _rev = +st('SELECT v FROM chgseq WHERE id=1').get().v || 0; } catch (e) { }
+  const wr = isAdmin(u) ? null : Object.keys(COLL_PAGES).filter(c => canColl(u, c)).concat(['audit']);
+  bufs.push(zlib.gzipSync('},"rev":' + _rev + ',"lan":' + JSON.stringify(lanAddresses()) + ',"port":' + ((server.address() || {}).port || PORT0) + ',"writable":' + JSON.stringify(wr) + '}', { level: 4 }));
+  return Buffer.concat(bufs);
+}
+async function getStateGzLegacy(u) {
   const key = String((u && u.u) || '') + '|' + String((u && u.role) || '');
   const hit = SCACHE_MAP.get(key);
   if (hit && hit.rev === STATE_REV) return hit.gz;
@@ -2045,7 +2097,8 @@ async function handleApi(req, res, url) {
   const m = req.method.toUpperCase();
   res._nh0 = Date.now(); res._nhp = p;
   /* 0.36.203: أي كتابة (POST/PUT/DELETE) بتلغي كاش الحالة — القاعدة تغيّرت */
-  if (m !== 'GET' && m !== 'HEAD') stateBust();
+  /* 0.36.405: الحفظة تعيد بناء مجموعاتها فقط — غير الحفظة تلغي كل الأجزاء */
+  if (m !== 'GET' && m !== 'HEAD') { stateBust(); if (p !== '/api/save') bumpColls(null); }
 
   /* 0.36.191: الموقع العام + الحجز — قبل تسجيل الدخول (زوار من بره) */
   if (p.startsWith('/api/public/') || p.startsWith('/api/site/')) {
@@ -3405,7 +3458,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
           /* 0.36.392: تليفون المريض إجباري وفريد على السيرفر — جهازين سجلوا نفس الرقم في نفس اللحظة = ملفان */
           if (String(coll) === 'patients' && !r.deleted) {
             const _ph = String(r.phone == null ? '' : r.phone).replace(/[^0-9]/g, '');
-            /* 0.36.404: قاعدة محمد الثابتة تُفرض من السيرفر على إنشاء المريض — ٣ كلمات وتليفون إجباري */
+            /* 0.36.405: قاعدة محمد الثابتة تُفرض من السيرفر على إنشاء المريض — ٣ كلمات وتليفون إجباري */
             let _isNewPat = false;
             try { _isNewPat = !st('SELECT 1 x FROM rec WHERE coll=? AND id=?').get('patients', +r.id); } catch (_) { }
             if (_isNewPat) {
@@ -3478,6 +3531,8 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
         if (meta.ids) metaSet('_id', meta.ids);
         const fixed = fixInvoiceNumbers();
         const version = bumpVer();
+        /* 0.36.405: المجموعات التي اتكتبت فعلاً فقط تعيد بناء جزءها */
+        bumpColls(Object.keys(b.ops || {}).concat(Object.keys(b.del || {})));
         st('INSERT INTO saves(save_id,at) VALUES(?,?)').run(saveId, nowISO());
         res._pC = Date.now() - _t0;
         st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'save', JSON.stringify({ n, version, fixed: fixed.length }));
@@ -3682,7 +3737,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       const b = await readBody(req);
       const incoming = Array.isArray(b.users) ? b.users : [];
       const firstRun = usersCount() === 0;
-      /* 0.36.404: طلب مستخدمين فاضي أو من غير مدير بيمسح حسابات المستشفى — مرفوض قبل أي حذف */
+      /* 0.36.405: طلب مستخدمين فاضي أو من غير مدير بيمسح حسابات المستشفى — مرفوض قبل أي حذف */
       if (!incoming.length) return send(res, 400, { ok: false, error: 'طلب المستخدمين فاضي — مرفوض، والحسابات كما هي' });
       if (!incoming.some(x => x && String(x.role || '') === 'admin') && !incoming.some(x => x && String(x.role || '') === 'dev'))
         return send(res, 400, { ok: false, error: 'الطلب لا يحتوي حساب مدير — مرفوض، والحسابات كما هي' });
@@ -3826,7 +3881,7 @@ function doRestore(p2, who, note) {
     if (d.govs) metaSet('govs', d.govs);
     if (d._id) metaSet('_id', d._id);
     if (p2.users && Array.isArray(p2.users.users) && p2.users.users.length) {
-      /* 0.36.404: الاستعادة كانت بتكتب مستخدمين من غير هاش — بعدها محدش يقدر يدخل.
+      /* 0.36.405: الاستعادة كانت بتكتب مستخدمين من غير هاش — بعدها محدش يقدر يدخل.
          القاعدة: الهاش الحالي يفضل لو النسخة ما فيهاش هاش، ولو مفيش ولا حساب صالح بكلمة سر
          الحسابات الحالية تفضل زي ما هي بدل ما المستشفى يقفل. */
       const _oldRows = st('SELECT json FROM users').all().map(r => JSON.parse(r.json));
