@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.409'}catch(e){return '0.36.409'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.410'}catch(e){return '0.36.410'}})();
 const APP_BUILD='2026-12-26';
 /* 0.36.304: الحالة المخزّنة اللي يعمل منها بانر «نسخة قديمة» — رقم النسخة الحالية يتخزن هنا،
    ونسخة المستشفى ما تخزّنش أي علامة تجريبية أصلًا. */
@@ -17634,6 +17634,9 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
  +'<div class="quick noprint"><button class="add qbtn2 grey" onclick="go(\'audit\')">🕵 سجل التدقيق</button> <button class="add qbtn2 grey" onclick="go(\'lab-tests\')">📋 كتالوج الفحوصات</button></div>'
  +vatPanel(s)
  +depPanel(s)
+ +'<h3>🩺 صحة النظام</h3><div class=panel id=health-box><div class=hint>جارٍ قراءة حالة السيرفر…</div></div>'
+ +'<h3>🔔 التنبيهات</h3><div class=panel id=alert-box><div class=hint>جارٍ قراءة التنبيهات…</div></div>'
+ +'<h3>🔒 قفل الشاشة</h3><div class=panel>'+lockPanel(s)+'</div>'
  +'<h3>🏥 بيانات المستشفى (تظهر في الفواتير والتقارير)</h3>'
  +'<form class="fcard cfgform" onsubmit="cfgSave(event)" oninput="window.__dirtyForm=true" onchange="window.__dirtyForm=true">'
  /* 0.36.221: تبويب المنشأة والهوية بكروت مرتبة — كل حقل ليبل فوقه، والقصير جنب بعضه، والطويل بعرض كامل */
@@ -20827,6 +20830,7 @@ let _svc=null;
 /* 0.36.90: أي قسم جارٍ سؤال السيرفر بيتنادى لما القسم يتفتح — ومع إعادة محاولة بدل التعليق */
 function secBootLoads(){
   try{if(updIsServer()&&curUser()){svcLoad();updLoad();diagLoad();if(typeof updBkInfo==='function')updBkInfo();devLoad()}}catch(e){}
+  try{if(typeof healthLoad==='function')healthLoad();if(typeof alertLoad==='function')alertLoad()}catch(e){}
 }
 window.svcLoad=async(tries)=>{
  const box=document.getElementById('svc-res');if(!box||!updIsServer())return;
@@ -22195,11 +22199,13 @@ const SET_CATS=[
  {k:'price', i:'💵', t:'الأسعار والخدمات',      d:'الخدمات، الأقسام، بنود المصروفات، الضريبة، الحسابات'},
  {k:'backup',i:'💾', t:'النسخ الاحتياطي والسيرفر', d:'النسخة اليومية، الذاكرة USB، الإيميل، التشفير، الاسترجاع'},
  {k:'dev',   i:'🛠', t:'المطور والبرنامج',       d:'التحديث، التشغيل مع الويندوز، مكان البيانات، الموديولات، الأجهزة'},
+ {k:'ops',   i:'🩺', t:'الصحة والتنبيهات',      d:'حالة السيرفر، التنبيهات، وقفل الشاشة عند عدم الاستخدام'},
  {k:'more',  i:'⚙️', t:'إعدادات أخرى',          d:'التنبيهات وباقي الإعدادات'}
 ];
 const SET_MAP=[
  ['بيانات المستشفى','org'],['شكل البرنامج','org'],
  ['المستخدمون','users'],
+ ['صحة النظام','ops'],['التنبيهات','ops'],['قفل الشاشة','ops'],
  ['العيادات','dept'],['الأطباء','dept'],['الأقسام والأسرّة','dept'],['غرف العمليات','dept'],
  ['الخدمات والأسعار','price'],['أسعار الجهات','price'],['أنواع الغرف وأسعارها','price'],['أنواع الغرف','dept'],['الأقسام','price'],['بنود المصروفات','price'],['ضريبة القيمة المضافة','price'],['إعدادات الحسابات','price'],
  ['نسخة احتياطية','backup'],['حالة النسخ الاحتياطي','backup'],['تقرير حالة اليوم','backup'],['سجل الأخطاء','backup'],['النسخة المحلية اليومية','backup'],['عند إغلاق السيرفر','backup'],
@@ -25124,3 +25130,176 @@ setTimeout(function(){try{reviewBar()}catch(e){}},600);
    الربط هنا يجعل الشريط يتبع reviewMode() في كل رندر، فلا يتناقض الاثنان في أي حالة. */
 (function(){try{var _r0=window.render;if(typeof _r0!=='function'||_r0.__rvWrapped)return;
  window.render=function(){var v=_r0.apply(this,arguments);try{reviewBar()}catch(e){};return v};window.render.__rvWrapped=1}catch(e){}})();
+
+/* ============================================================
+   0.36.410: شاشة الصحة + التنبيهات + قفل الشاشة عند عدم الاستخدام
+   كل رقم في الشاشة يأتي من /api/health على السيرفر — لا رقم مكتوب هنا.
+   ============================================================ */
+const _MB = n => Math.round((+n || 0) / 1048576 * 10) / 10;
+const _GB = n => Math.round((+n || 0) / 1073741824 * 10) / 10;
+const _agoTxt = m => (m == null ? '—' : (m < 60 ? num(m) + ' دقيقة' : (m < 1440 ? num(Math.round(m / 60)) + ' ساعة' : num(Math.round(m / 1440)) + ' يوم')));
+const _dtTxt = iso => { try { return new Date(iso).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) } catch (e) { return String(iso || '—') } };
+const _SEVT = { danger: 'خطر', warn: 'تحذير', info: 'ملاحظة', ok: 'سليم' };
+/* عدّ عربي سليم: ١ واحد · ٢ مثنى · ٣–١٠ جمع · ١١+ مفرد منصوب — وكل الأرقام عربية */
+const _cnt = (n, one, two, few, many) => { const x = +n || 0; if (x === 1) return one; if (x === 2) return two; if (x >= 3 && x <= 10) return num(x) + ' ' + few; return num(x) + ' ' + many; };
+/* أسماء الملفات والتواريخ لاتينية — تُعرض في اتجاه LTR معزول حتى لا تتقطع */
+const _nm = v => (v ? '<span class=nh-path dir=ltr>' + esc(String(v)) + '</span>' : '—');
+
+/* ---------- قفل الشاشة ---------- */
+function lockCfg() {
+  try {
+    const c = ((store() || {}).cfg || {}).lock || {}; const m = +c.min;
+    return { on: c.on !== 0, min: (isFinite(m) && m > 0) ? Math.max(1, Math.min(120, Math.round(m))) : 15 };
+  } catch (e) { return { on: true, min: 15 } }
+}
+function lockPanel(s) {
+  const c = lockCfg();
+  return '<b>🔒 قفل الشاشة عند عدم الاستخدام</b>'
+    + '<p class=hint>إذا تُرك الجهاز دون استخدام للمدة المحددة، تُقفل الشاشة وتطلب كلمة سر المستخدم نفسه قبل المتابعة. يمنع ذلك اطلاع أي شخص على بيانات المرضى أو تعديلها على جهاز مفتوح، دون فقد أي عمل: البرنامج لا يُغلق ولا يُلغي أي تعديل غير محفوظ.</p>'
+    + '<div class=cfggrid><label class="cfgfield"><span>الحالة</span><select onchange="lockSet(\'on\',this.value)">'
+    + '<option value="1"' + (c.on ? ' selected' : '') + '>مفعّل</option><option value="0"' + (!c.on ? ' selected' : '') + '>متوقف</option></select></label>'
+    + '<label class="cfgfield"><span>المدة قبل القفل (دقائق)</span><input type=number min=1 max=120 step=1 value="' + c.min + '" onchange="lockSet(\'min\',this.value)"></label></div>'
+    + '<p class=hint>المفتاح هو كلمة سر المستخدم الحالي، وكل محاولة فتح خاطئة تُسجَّل في سجل التدقيق.</p>';
+}
+let _lockLastAct = Date.now(), _lockTimer = null, _lockOpen = false;
+window.lockSet = function (k, v) {
+  const s = store(); s.cfg = s.cfg || {};
+  const c = Object.assign({ on: 1, min: 15 }, s.cfg.lock || {});
+  if (k === 'on') c.on = (+v === 1) ? 1 : 0;
+  if (k === 'min') { const m = +v; c.min = Math.max(1, Math.min(120, Math.round((isFinite(m) && m > 0) ? m : 15))) }
+  s.cfg.lock = { on: c.on, min: c.min }; save(s);
+  _lockLastAct = Date.now();
+  toast(k === 'on' ? (c.on ? 'قفل الشاشة مفعّل' : 'قفل الشاشة متوقف') : ('تُقفل الشاشة بعد ' + c.min + ' دقيقة من عدم الاستخدام'));
+};
+function lockTouch() { if (_lockOpen) return; _lockLastAct = Date.now() }
+function lockArm() {
+  try { ['pointerdown', 'keydown', 'mousemove', 'wheel', 'touchstart'].forEach(function (e) { document.addEventListener(e, lockTouch, { passive: true, capture: true }) }) } catch (e) { }
+  if (_lockTimer) clearInterval(_lockTimer);
+  _lockTimer = setInterval(lockCheck, 15000);
+}
+function lockCheck() {
+  if (_lockOpen || !curUser()) return;
+  const c = lockCfg();
+  if (!c.on) return;
+  if (Date.now() - _lockLastAct >= c.min * 60000) lockScreen();
+}
+function lockScreen() {
+  if (_lockOpen || !curUser()) return;
+  _lockOpen = true;
+  const u = curUser() || {}, cf = (store() || {}).cfg || {};
+  const rl = String(((typeof ROLES !== 'undefined' && ROLES[u.role] && ROLES[u.role].label) || (u.role === 'dev' ? 'مطوّر' : (u.role === 'admin' ? 'مدير' : 'مستخدم')))).replace(/\s*\(.*$/, '');
+  const d = document.createElement('div'); d.id = 'nh-lock';
+  d.innerHTML = '<div class=nh-lock-card>'
+    + '<img class=nh-lock-logo src="' + esc(cf.logo || 'img/icon-192.png') + '" alt="">'
+    + '<h2>الشاشة مقفولة</h2>'
+    + '<p class=hint>' + esc(cf.name || '') + ' — مقفولة لعدم الاستخدام.</p>'
+    + '<div class=nh-lock-acct>الحساب: <b>' + esc(u.name || u.u || '') + '</b> — ' + esc(rl) + '</div>'
+    + '<p class=hint>اكتب كلمة سر حسابك للمتابعة.</p>'
+    + '<form id=nh-lock-form><input id=nh-lock-p type=password placeholder="كلمة السر" autocomplete="current-password" dir=ltr required>'
+    + '<button class=add type=submit>فتح</button></form>'
+    + '<div id=nh-lock-msg class=hint></div>'
+    + '<button class="add sm grey" type=button onclick="lockRelease();logout()">دخول بحساب آخر</button>'
+    + '<div class=nh-lock-brand>GAMA SOLUTIONS</div></div>';
+  document.body.appendChild(d);
+  try { document.body.classList.add('nh-locked') } catch (e) { }
+  const f = document.getElementById('nh-lock-form'), inp = document.getElementById('nh-lock-p');
+  const msg = t => { const m = document.getElementById('nh-lock-msg'); if (m) { m.textContent = t || ''; m.style.color = t ? '#B42318' : '' } };
+  if (f) f.onsubmit = async ev => {
+    ev.preventDefault();
+    const p = String((inp && inp.value) || '');
+    if (!p) { msg('اكتب كلمة السر'); return }
+    msg('');
+    let r = null;
+    if (updIsServer()) r = await NH.relock(p);
+    else {
+      try {
+        const us = usersStore(); const acc = us.users.find(x => String(x.u) === String((curUser() || {}).u));
+        r = (acc && (await verifyPass(p, acc))) ? { ok: true } : { ok: false, msg: 'كلمة السر غلط' };
+      } catch (e) { r = { ok: false, msg: e.message || 'تعذّر التحقق' } }
+    }
+    if (!r || !r.ok) { msg((r && (r.msg || r.error)) || 'كلمة السر غلط'); if (inp) { inp.value = ''; inp.focus() } return }
+    lockRelease(); toast('تم فتح الشاشة');
+  };
+  setTimeout(() => { try { if (inp) inp.focus() } catch (e) { } }, 80);
+}
+window.lockRelease = function () {
+  _lockOpen = false; _lockLastAct = Date.now();
+  try { const d = document.getElementById('nh-lock'); if (d) d.remove() } catch (e) { }
+  try { document.body.classList.remove('nh-locked') } catch (e) { }
+};
+(function () {
+  try {
+    var _r0 = window.render; if (typeof _r0 !== 'function' || _r0.__lkWrapped) return;
+    window.render = function () { var v = _r0.apply(this, arguments); try { if (!_lockTimer) lockArm() } catch (e) { } return v };
+    window.render.__lkWrapped = 1;
+  } catch (e) { }
+})();
+
+/* ---------- شاشة الصحة ---------- */
+window.healthLoad = async function () {
+  const box = document.getElementById('health-box'); if (!box) return;
+  if (!updIsServer()) { box.innerHTML = '<div class=hint>شاشة الصحة تقرأ من سيرفر المستشفى. نسخة المتصفح لا تحتوي على سيرفر، لذلك لا تظهر هذه الشاشة.</div>'; return }
+  let h = null; try { h = await NH.health() } catch (e) { h = { ok: false, error: e.message } }
+  if (!h || !h.ok) {
+    box.innerHTML = '<div class=warnbox>تعذّر قراءة حالة السيرفر' + (h && h.error ? ' — ' + esc(h.error) : '') + '</div>'
+      + '<button class="add sm grey" onclick="healthLoad()">🔄 حاول مرة أخرى</button>';
+    return;
+  }
+  const al = h.alerts || []; const dn = al.filter(a => a.sev === 'danger').length, wn = al.filter(a => a.sev === 'warn').length;
+  const stt = dn ? 'danger' : (wn ? 'warn' : 'ok');
+  const stTxt = dn ? ('يوجد ' + _cnt(dn, 'تنبيه خطر واحد', 'تنبيهان خطر', 'تنبيهات خطر', 'تنبيه خطر'))
+    : (wn ? ('يوجد ' + _cnt(wn, 'تحذير واحد', 'تحذيران', 'تحذيرات', 'تحذيرًا')) : 'كل الأنظمة سليمة');
+  const card = (t, v, s2) => '<div class=card><small>' + esc(t) + '</small><b>' + v + '</b>' + (s2 ? '<span class=hint>' + s2 + '</span>' : '') + '</div>';
+  let html = '<div class="health-top ' + stt + '"><b>' + esc(stTxt) + '</b><span>آخر قراءة ' + esc(new Date().toLocaleTimeString('ar-EG')) + ' · نسخة البرنامج ' + esc(h.ver) + '</span></div>';
+  html += '<div class=cards>'
+    + card('مدة التشغيل', esc(_agoTxt(Math.round((+h.up || 0) / 60))), 'بدأ ' + esc(_dtTxt(h.startedAt)))
+    + card('قاعدة البيانات', esc(num(_MB(h.db.size + h.db.wal))) + ' ميجا', esc(num(h.db.recs)) + ' سجل · آخر حفظ ' + esc(_agoTxt(h.save.agoMin)))
+    + card('ذاكرة السيرفر', esc(num(_MB(h.mem.rss))) + ' ميجا', '')
+    + card('مساحة القرص', esc(num(_GB(h.disk.free))) + ' جيجا', 'على <span class=nh-path dir=ltr>' + esc(String(h.disk.dir || '')) + '</span>')
+    + card('النسخة الساعية', (h.hourly.ok === false ? 'فشلت' : esc(_agoTxt(h.hourly.agoMin))), _nm(h.hourly.file))
+    + card('النسخة المحلية اليومية', esc(_agoTxt(h.local.agoMin)), _nm(h.local.name))
+    + card('النسخة على الإيميل', (h.mail.ok === false ? 'فشلت' : esc(_agoTxt(h.mail.agoMin))), _nm(h.mail.day))
+    + card('السحابة', (h.cloud.on ? (h.cloud.err ? 'فشل' : esc(_agoTxt(h.cloud.agoMin))) : 'متوقفة'), _nm(h.cloud.date))
+    + card('نسخة الإقلاع', esc(h.snap.at ? _agoTxt(Math.round((Date.now() - Date.parse(h.snap.at)) / 60000)) : '—'), _nm(h.snap.file))
+    + card('فروق الدقيقة', esc(h.minute ? _agoTxt(Math.round((Date.now() - Date.parse(h.minute.at)) / 60000)) : '—'), esc(h.minute ? (num(h.minute.size) + ' بايت · ' + num(h.minute.n) + ' ملف') : '—'))
+    + card('الجلسات والأجهزة', esc(num(h.sessions)) + ' جلسة', esc(num(h.devices)) + ' جهاز مسجّل')
+    + card('سجل السيرفر', esc(num(_MB(h.log.size))) + ' ميجا', esc(num(h.log.bad)) + ' سطر خطأ في آخر ٤٠٠')
+    + '</div>';
+  html += '<div class=quick><button class="add sm grey" onclick="healthLoad()">🔄 تحديث</button>'
+    + '<button class="add sm grey" onclick="alertLoad()">🔔 التنبيهات</button></div>';
+  box.innerHTML = html;
+};
+
+/* ---------- التنبيهات ---------- */
+window.alertLoad = async function () {
+  const box = document.getElementById('alert-box'); if (!box) return;
+  if (!updIsServer()) { box.innerHTML = '<div class=hint>التنبيهات تقرأ من سيرفر المستشفى. نسخة المتصفح لا تحتوي على سيرفر، لذلك لا تظهر هذه الشاشة.</div>'; return }
+  let h = null; try { h = await NH.health() } catch (e) { h = { ok: false, error: e.message } }
+  if (!h || !h.ok) {
+    box.innerHTML = '<div class=warnbox>تعذّر قراءة التنبيهات' + (h && h.error ? ' — ' + esc(h.error) : '') + '</div>'
+      + '<button class="add sm grey" onclick="alertLoad()">🔄 حاول مرة أخرى</button>';
+    return;
+  }
+  const al = h.alerts || [];
+  let html = '<b>التنبيهات الحالية (' + num(al.length) + ')</b>';
+  html += al.length
+    ? ('<table class=ptbl><tr><th>النوع</th><th>التنبيه</th><th>التفاصيل</th></tr>'
+      + al.map(a => '<tr><td><span class="sevchip ' + esc(a.sev) + '">' + esc(_SEVT[a.sev] || a.sev) + '</span></td><td>' + esc(a.title) + '</td><td class=hint>' + esc(a.detail || '—') + '</td></tr>').join('') + '</table>')
+    : '<p class=hint>لا يوجد تنبيهات الآن.</p>';
+  const mailOn = !!(h.alertCfg && h.alertCfg.mail);
+  html += '<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type=checkbox ' + (mailOn ? 'checked' : '') + ' onchange="alertMailSet(this.checked)"><span>إرسال التنبيهات الخطيرة على إيميل النسخ الاحتياطي (مرة كل ٦ ساعات لكل نوع)</span></label>';
+  const lg = h.alertLog || [];
+  html += '<b>آخر الأحداث</b>';
+  html += lg.length
+    ? ('<table class=ptbl><tr><th>الوقت</th><th>الحالة</th><th>التنبيه</th></tr>'
+      + lg.slice(0, 15).map(x => '<tr><td dir=ltr>' + esc(_dtTxt(x.at)) + '</td><td><span class="sevchip ' + (x.ev === 'off' ? 'ok' : esc(x.sev)) + '">' + (x.ev === 'off' ? 'انتهى' : esc(_SEVT[x.sev] || x.sev)) + '</span></td><td>' + esc(x.title) + (x.detail ? ' <small class=hint>' + esc(x.detail) + '</small>' : '') + '</td></tr>').join('') + '</table>')
+    : '<p class=hint>لا يوجد سجل تنبيهات بعد — يبدأ السجل عند ظهور تنبيه جديد أو انتهائه.</p>';
+  html += '<div class=quick><button class="add sm grey" onclick="alertLoad()">🔄 تحديث</button></div>';
+  box.innerHTML = html;
+};
+window.alertMailSet = async function (on) {
+  const r = await NH.healthCfg({ mail: !!on });
+  if (r && r.ok) toast(on ? 'التنبيهات الخطيرة ستُرسل على الإيميل' : 'تنبيهات الإيميل متوقفة');
+  else toast('تعذّر حفظ الإعداد');
+  try { alertLoad() } catch (e) { }
+};

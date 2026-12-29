@@ -2025,3 +2025,29 @@ html[data-dark="1"]{--muted:#a8b4c8}
  body.thermal .wm span,.thermal .wm span,.rcpt .wm span,body.rcpt .wm span{font-size:7px;white-space:nowrap;max-width:64mm;overflow:hidden;text-overflow:ellipsis}
 }
 }
+
+/* 0.36.410: شاشة القفل + شرائح التنبيهات + رأس شاشة الصحة */
+#nh-lock{position:fixed;inset:0;z-index:2147483000;background:#0b1220;display:flex;align-items:center;justify-content:center;padding:20px}
+#nh-lock .nh-lock-card{background:#fff;border-radius:16px;padding:26px 24px;max-width:420px;width:100%;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+#nh-lock .nh-lock-logo{width:64px;height:64px;object-fit:contain;margin-bottom:6px}
+#nh-lock h2{margin:6px 0 4px;font-size:20px}
+#nh-lock form{display:flex;gap:8px;margin:14px 0 6px}
+#nh-lock input{flex:1 1 auto;padding:10px 12px;border:1px solid #d7dce5;border-radius:10px;font:inherit}
+#nh-lock .add{padding:10px 18px}
+#nh-lock #nh-lock-msg{min-height:18px;margin-bottom:8px}
+body.nh-locked #app{visibility:hidden!important}
+.sevchip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.sevchip.danger{background:#FEE4E2;color:#B42318}
+.sevchip.warn{background:#FEF0C7;color:#B54708}
+.sevchip.info{background:#E0EAFF;color:#2C58B7}
+.sevchip.ok{background:#D1FADF;color:#067647}
+.health-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-radius:10px;margin-bottom:10px;font-weight:700}
+.health-top.ok{background:#D1FADF;color:#067647}
+.health-top.warn{background:#FEF0C7;color:#B54708}
+.health-top.danger{background:#FEE4E2;color:#B42318}
+.health-top span{font-weight:600;font-size:12px;opacity:.85}
+
+/* 0.36.410: سطر الحساب في شاشة القفل + بصمة المطور + عرض المسارات اللاتينية */
+#nh-lock .nh-lock-acct{margin:10px 0 2px;padding:8px 10px;background:#F1F5F9;border-radius:10px;font-size:14px;color:#1e293b}
+#nh-lock .nh-lock-brand{margin-top:14px;font-size:11px;letter-spacing:.14em;color:#94a3b8;font-weight:700}
+.nh-path{unicode-bidi:isolate;direction:ltr;display:inline-block;max-width:100%;overflow-wrap:anywhere;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}

@@ -863,6 +863,135 @@ async function mailSendDaily(force) {
 }
 function mailTick() { mailSendDaily(false).catch((e) => log('mail tick failed:', e.message)); }
 
+/* ============ 0.36.410: شاشة الصحة والتنبيهات ============
+   كل رقم هنا مقروء من مصدره الحقيقي (ملف القاعدة، meta النسخ، ساعة العملية).
+   الشاشة والتنبيهات بيقروا من نفس الدالة — مفيش رقمين مختلفين لنفس الحاجة. */
+function _agoMin(iso) { const t = Date.parse(String(iso || '')); if (!t) return null; return Math.max(0, Math.round((Date.now() - t) / 60000)); }
+function alertCfg() { const c = metaGet('alertCfg') || {}; return { mail: c.mail !== 0 }; }
+function _fileInfo(p2) { try { const s = fs.statSync(p2); return { path: p2, size: s.size, at: s.mtime.toISOString() }; } catch (e) { return null; } }
+function _lastIn(dir, re) {
+  try {
+    const l = fs.readdirSync(dir).filter(f => re.test(f)).sort(); const f = l[l.length - 1]; if (!f) return null;
+    const s = fs.statSync(path.join(dir, f)); return { file: f, size: s.size, at: s.mtime.toISOString(), n: l.length };
+  } catch (e) { return null; }
+}
+function healthReport() {
+  const now = Date.now();
+  let dbSize = 0; try { dbSize = fs.statSync(DBF).size; } catch (e) { }
+  let walSize = 0; try { walSize = fs.statSync(DBF + '-wal').size; } catch (e) { }
+  let recs = 0; try { recs = +st('SELECT COUNT(*) n FROM rec').get().n || 0; } catch (e) { }
+  let rev = 0; try { rev = +st('SELECT v FROM chgseq WHERE id=1').get().v || 0; } catch (e) { }
+  let usersN = 0; try { usersN = +st('SELECT COUNT(*) n FROM users').get().n || 0; } catch (e) { }
+  let sessN = 0; try { sessN = +st('SELECT COUNT(*) n FROM sessions WHERE exp>?').get(now).n || 0; } catch (e) { }
+  let devN = 0; try { devN = +st('SELECT COUNT(*) n FROM devices').get().n || 0; } catch (e) { }
+  let lastSave = null; try { const r = st('SELECT at FROM saves ORDER BY at DESC LIMIT 1').get(); lastSave = r ? r.at : null; } catch (e) { }
+  let badLines = 0; try {
+    const lines = fs.readFileSync(LOGF, 'utf8').split('\n').filter(Boolean).slice(-400);
+    badLines = lines.filter(l => /failed|error|تعارض|conflict|deny/i.test(l)).length;
+  } catch (e) { }
+  const mem = process.memoryUsage();
+  const bkH = metaGet('bkHourly') || {};
+  const lb = metaGet('lbLast') || {};
+  const lbv = metaGet('lbVerify') || {};
+  const mailL = metaGet('mailLast') || {};
+  const snap = metaGet('lastBootSnap') || {};
+  const cs = (() => { try { return cloud.status(); } catch (e) { return { on: false }; } })();
+  const h = {
+    ok: true, ver: APP_VER, dbVer: getVer(), boot: BOOT_ID,
+    startedAt: new Date(now - process.uptime() * 1000).toISOString(), up: Math.round(process.uptime()),
+    mem: { rss: mem.rss, heap: mem.heapUsed },
+    db: { size: dbSize, wal: walSize, recs: recs, rev: rev },
+    disk: { dir: DATA, free: dirFree(DATA) },
+    users: usersN, sessions: sessN, devices: devN, locks: LOCKS.size,
+    log: Object.assign({ bad: badLines }, _fileInfo(LOGF) || {}),
+    save: { last: lastSave, agoMin: _agoMin(lastSave) },
+    hourly: { at: bkH.at || null, ok: bkH.ok, err: bkH.err || '', file: bkH.file || '', size: bkH.size || 0, agoMin: _agoMin(bkH.at) },
+    local: { at: lb.at || null, day: lb.day || '', name: lb.name || '', size: lb.size || 0, agoMin: _agoMin(lb.at), verify: { name: lbv.name || '', at: lbv.at || null, ok: lbv.ok } },
+    mail: { at: mailL.at || null, ok: mailL.ok, err: mailL.err || '', day: mailL.day || '', agoMin: _agoMin(mailL.at) },
+    cloud: { on: !!cs.on, at: cs.lastAt || null, ok: cs.lastOk, err: cs.lastErr || '', size: cs.lastSize || 0, parts: cs.lastParts || 0, date: cs.lastDate || '', agoMin: _agoMin(cs.lastAt), kind: cs.lastKind || '' },
+    snap: { at: snap.at || null, file: snap.file || '', rows: snap.rows || 0 },
+    minute: _lastIn(BKD, /^min-.*\.nhbak$/),
+    usb: bkDirStatus(),
+    port: (server.address() || {}).port || PORT0
+  };
+  h.alerts = healthAlerts(h);
+  h.alertLog = (metaGet('alertLog') || []).slice(-40).reverse();
+  h.alertCfg = alertCfg();
+  return h;
+}
+/* التنبيهات كلها مشتقة من الأرقام نفسها — مفيش تنبيه مكتوب بالإيد ولا رقم مخمّن */
+function healthAlerts(h) {
+  const out = []; const GB = 1073741824;
+  const A = (k, sev, title, detail) => out.push({ k: k, sev: sev, title: title, detail: detail || '' });
+  if (h.hourly.ok === false) A('bk_fail', 'danger', 'النسخة الساعية فشلت', h.hourly.err || 'الخطأ غير مسجل');
+  else if (h.hourly.agoMin == null) A('bk_none', 'warn', 'لا توجد نسخة ساعية بعد', 'لم تُنشأ أي نسخة ساعية على السيرفر');
+  else if (h.hourly.agoMin > 180) A('bk_old', 'danger', 'آخر نسخة ساعية قديمة', 'منذ ' + h.hourly.agoMin + ' دقيقة');
+  else if (h.hourly.agoMin > 90) A('bk_old', 'warn', 'آخر نسخة ساعية قديمة', 'منذ ' + h.hourly.agoMin + ' دقيقة');
+  if (!h.local.at) A('lb_none', 'warn', 'لا توجد نسخة محلية يومية', 'النسخة اليومية لم تُنشأ بعد');
+  else if (h.local.agoMin > 48 * 60) A('lb_old', 'danger', 'آخر نسخة محلية يومية قديمة', 'منذ ' + Math.round(h.local.agoMin / 60) + ' ساعة');
+  else if (h.local.agoMin > 26 * 60) A('lb_old', 'warn', 'آخر نسخة محلية يومية قديمة', 'منذ ' + Math.round(h.local.agoMin / 60) + ' ساعة');
+  if (h.local.verify && h.local.verify.ok === false) A('lb_verify', 'danger', 'اختبار النسخة المحلية فشل', 'النسخة لا تُقرأ كما يجب');
+  if (h.mail.ok === false && h.mail.at) A('mail_fail', 'warn', 'النسخة على الإيميل فشلت', h.mail.err || '');
+  if (!h.cloud.on) A('cloud_off', 'info', 'النسخة السحابية متوقفة', 'لا يوجد رفع للسحابة من هذا السيرفر');
+  else if (h.cloud.err) A('cloud_err', 'danger', 'الرفع للسحابة فشل', h.cloud.err);
+  else if (h.cloud.agoMin != null && h.cloud.agoMin > 180) A('cloud_old', 'warn', 'آخر رفع للسحابة قديم', 'منذ ' + Math.round(h.cloud.agoMin / 60) + ' ساعة');
+  if (h.disk.free && h.disk.free < 1 * GB) A('disk', 'danger', 'مساحة القرص أقل من ١ جيجا', Math.round(h.disk.free / 1048576) + ' ميجا متاحة');
+  else if (h.disk.free && h.disk.free < 3 * GB) A('disk', 'warn', 'مساحة القرص أقل من ٣ جيجا', Math.round(h.disk.free / 1048576) + ' ميجا متاحة');
+  if (h.db.size > 4 * GB) A('db_big', 'warn', 'حجم قاعدة البيانات كبير', Math.round(h.db.size / 1048576) + ' ميجا');
+  if (h.usb && h.usb.ok === false) A('usb', 'warn', 'نسخة الذاكرة (USB) واقفة', h.usb.err || '');
+  if (h.save.agoMin != null && h.save.agoMin > 48 * 60) A('save_old', 'warn', 'لا يوجد حفظ جديد من يومين', 'آخر حفظ منذ ' + Math.round(h.save.agoMin / 60) + ' ساعة');
+  if (h.log.bad > 0) A('log_bad', 'info', 'أخطاء في سجل السيرفر', h.log.bad + ' سطر في آخر ٤٠٠ سطر');
+  return out;
+}
+/* تنبيه جديد (مش موجود في اللقطة السابقة) بيتسجل، والخطير بيتبعت بالإيميل مرة كل ٦ ساعات لكل نوع */
+let _ALERT_LAST = 0;
+function alertTick() {
+  if (Date.now() - _ALERT_LAST < 4 * 60000) return null;
+  _ALERT_LAST = Date.now();
+  let h; try { h = healthReport(); } catch (e) { return null; }
+  const prev = metaGet('alertState');
+  const prevItems = (prev && Array.isArray(prev.items)) ? prev.items : null;
+  const items = h.alerts.map(x => ({ k: x.k, sev: x.sev, title: x.title }));
+  if (!prevItems) {
+    /* أول تقييم بعد التشغيل: التنبيهات الظاهرة تُسجَّل في السجل فورًا (بلا إيميل) —
+       الشاشة كانت تعرض «تنبيهات حالية» وسجلها فاضي، وده تناقض. */
+    if (h.alerts.length) {
+      const lg0 = (metaGet('alertLog') || []);
+      h.alerts.forEach(a => lg0.push({ at: nowISO(), k: a.k, sev: a.sev, title: a.title, detail: a.detail, ev: 'on' }));
+      metaSet('alertLog', lg0.slice(-200));
+      h.alerts.forEach(a => log('alert seed:', a.k, a.sev));
+    }
+    metaSet('alertState', { at: nowISO(), items: items });
+    return h.alerts;
+  }
+  const prevK = prevItems.map(x => x.k);
+  const nowK = items.map(x => x.k);
+  const added = h.alerts.filter(x => prevK.indexOf(x.k) < 0);
+  const gone = prevItems.filter(x => nowK.indexOf(x.k) < 0);
+  if (!added.length && !gone.length) return h.alerts;
+  const lg = (metaGet('alertLog') || []);
+  added.forEach(a => lg.push({ at: nowISO(), k: a.k, sev: a.sev, title: a.title, detail: a.detail, ev: 'on' }));
+  gone.forEach(a => lg.push({ at: nowISO(), k: a.k, sev: 'ok', title: 'انتهى: ' + a.title, detail: '', ev: 'off' }));
+  metaSet('alertLog', lg.slice(-200));
+  metaSet('alertState', { at: nowISO(), items: items });
+  added.forEach(a => { try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), 'system', 'alert', a.k + ' ' + a.sev); } catch (e) { } log('alert on:', a.k, a.sev); });
+  gone.forEach(a => log('alert off:', a.k));
+  if (added.length && alertCfg().mail) {
+    const c = mailCfg();
+    if (c.on && c.user && c.hasPass && c.to) {
+      const sentAt = metaGet('alertMailAt') || {};
+      const due = added.filter(a => a.sev !== 'info' && (!sentAt[a.k] || Date.now() - Date.parse(sentAt[a.k]) > 6 * 3600000));
+      if (due.length) {
+        const body = 'تنبيهات سيرفر مستشفى النحاس (' + nowISO() + ')\n\n' + due.map(x => '- ' + x.title + (x.detail ? ' — ' + x.detail : '')).join('\n') + '\n\nرسالة تلقائية من البرنامج عند ظهور تنبيه جديد. تظهر كل التنبيهات في شاشة الإعدادات ← الصحة والتنبيهات.';
+        mailer.sendMail(c, { to: c.to, subject: 'تنبيه سيرفر المستشفى: ' + due.length + ' تنبيه', text: body })
+          .then(r => { if (r && r.ok) { due.forEach(a => sentAt[a.k] = nowISO()); metaSet('alertMailAt', sentAt); log('alert mail sent:', due.length); } else log('alert mail failed:', (r && r.err) || ''); })
+          .catch(e => log('alert mail error:', e.message));
+      }
+    }
+  }
+  return h.alerts;
+}
+
 /* ---------- الإغلاق الآمن: نسخة محلية + ذاكرة USB + إيميل ----------
    كل خطوة لها مهلة، وأي فشل بيتسجل في «سجل الإغلاق» والبرنامج بيكمّل.
    الإغلاق عمره ما بيتعلق بسبب الإيميل أو الذاكرة USB. */
@@ -2803,6 +2932,40 @@ async function handleApi(req, res, url) {
       port: (server.address() || {}).port || PORT0, up: Math.round(process.uptime())
     });
   }
+  /* 0.36.410: شاشة الصحة — المدير والمطور فقط، والأرقام من السيرفر نفسه */
+  if (p === '/api/health') {
+    if (!(isAdmin(a.u) || isDev(a.u))) return send(res, 403, { ok: false, error: 'شاشة الصحة للمدير أو المطور فقط' });
+    return send(res, 200, healthReport());
+  }
+  if (p === '/api/health/cfg' && m === 'POST') {
+    if (!(isAdmin(a.u) || isDev(a.u))) return send(res, 403, { ok: false, error: 'الإعداد للمدير أو المطور فقط' });
+    const b = await readBody(req);
+    const c = Object.assign({}, alertCfg());
+    if (b.mail != null) c.mail = !!b.mail;
+    metaSet('alertCfg', c);
+    return send(res, 200, { ok: true, cfg: c });
+  }
+  /* 0.36.410: فتح الشاشة المقفولة — يتحقق من كلمة سر صاحب الجلسة نفسه، ومفيش جلسة جديدة */
+  if (p === '/api/relock' && m === 'POST') {
+    const b = await readBody(req);
+    const tk = String((req.headers['authorization'] || '').replace(/^Bearer\s+/i, '') || req.headers['x-nh-token'] || '').trim();
+    const key = 'relock:' + tk.slice(0, 16);
+    const g = LOGIN_TRIES.get(key) || { n: 0, at: 0 };
+    if (Date.now() - g.at > 60000) { g.n = 0; g.at = Date.now(); }
+    if (g.n >= 10) return send(res, 429, { ok: false, msg: 'محاولات كثيرة — انتظر دقيقة ثم حاول مرة أخرى' });
+    const pw = String(b.p || '');
+    if (!pw) return send(res, 400, { ok: false, msg: 'اكتب كلمة السر' });
+    let okp = false;
+    try { okp = !!a.u.salt && pbk(pw, a.u.salt) === String(a.u.hash); } catch (e) { okp = false; }
+    if (!okp) {
+      g.n++; LOGIN_TRIES.set(key, g);
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'relockFail', ''); } catch (e) { }
+      return send(res, 401, { ok: false, msg: 'كلمة السر غلط' });
+    }
+    LOGIN_TRIES.delete(key);
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'relock', 'فتح الشاشة بعد القفل'); } catch (e) { }
+    return send(res, 200, { ok: true });
+  }
   if (p === '/api/address') return send(res, 200, { ok: true, lan: lanAddresses(), port: (server.address() || {}).port || PORT0 });
 
   /* ---------- 0.36.134: قفل السجل — «مفتوح عند فلان» لمنع الكتابة فوق شغل بعض ---------- */
@@ -4565,6 +4728,8 @@ if (process.argv.includes('--close-run')) {
   /* 0.36.409: فروق محلية كل دقيقة */
   try { MIN_LAST_REV = +st('SELECT v FROM chgseq WHERE id=1').get().v || 0; } catch (e) { MIN_LAST_REV = 0; }
   setInterval(() => { try { minuteDeltaTick(); } catch (e) { } }, 60 * 1000);
+  setTimeout(() => { try { alertTick(); } catch (e) { } }, 4000);
+  setInterval(() => { try { alertTick(); } catch (e) { } }, 60 * 1000);
   if (BK_TEST) log('BK TEST MODE on — local daily backup runs within seconds (NH_BK_TEST=1)');
   setTimeout(() => { cloud.tick().catch(() => {}); }, 90 * 1000);
   /* 0.36.409: كل دقيقة — والرفع نفسه ما بيحصلش لو مفيش تغيير (مفيش طلب شبكة) */

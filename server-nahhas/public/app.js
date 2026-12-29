@@ -25140,6 +25140,8 @@ const _GB = n => Math.round((+n || 0) / 1073741824 * 10) / 10;
 const _agoTxt = m => (m == null ? '—' : (m < 60 ? num(m) + ' دقيقة' : (m < 1440 ? num(Math.round(m / 60)) + ' ساعة' : num(Math.round(m / 1440)) + ' يوم')));
 const _dtTxt = iso => { try { return new Date(iso).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) } catch (e) { return String(iso || '—') } };
 const _SEVT = { danger: 'خطر', warn: 'تحذير', info: 'ملاحظة', ok: 'سليم' };
+/* عدّ عربي سليم: ١ واحد · ٢ مثنى · ٣–١٠ جمع · ١١+ مفرد منصوب — وكل الأرقام عربية */
+const _cnt = (n, one, two, few, many) => { const x = +n || 0; if (x === 1) return one; if (x === 2) return two; if (x >= 3 && x <= 10) return num(x) + ' ' + few; return num(x) + ' ' + many; };
 /* أسماء الملفات والتواريخ لاتينية — تُعرض في اتجاه LTR معزول حتى لا تتقطع */
 const _nm = v => (v ? '<span class=nh-path dir=ltr>' + esc(String(v)) + '</span>' : '—');
 
@@ -25245,7 +25247,8 @@ window.healthLoad = async function () {
   }
   const al = h.alerts || []; const dn = al.filter(a => a.sev === 'danger').length, wn = al.filter(a => a.sev === 'warn').length;
   const stt = dn ? 'danger' : (wn ? 'warn' : 'ok');
-  const stTxt = dn ? ('يوجد ' + dn + ' تنبيه خطر') : (wn ? ('يوجد ' + wn + ' تحذير') : 'كل الأنظمة سليمة');
+  const stTxt = dn ? ('يوجد ' + _cnt(dn, 'تنبيه خطر واحد', 'تنبيهان خطر', 'تنبيهات خطر', 'تنبيه خطر'))
+    : (wn ? ('يوجد ' + _cnt(wn, 'تحذير واحد', 'تحذيران', 'تحذيرات', 'تحذيرًا')) : 'كل الأنظمة سليمة');
   const card = (t, v, s2) => '<div class=card><small>' + esc(t) + '</small><b>' + v + '</b>' + (s2 ? '<span class=hint>' + s2 + '</span>' : '') + '</div>';
   let html = '<div class="health-top ' + stt + '"><b>' + esc(stTxt) + '</b><span>آخر قراءة ' + esc(new Date().toLocaleTimeString('ar-EG')) + ' · نسخة البرنامج ' + esc(h.ver) + '</span></div>';
   html += '<div class=cards>'
@@ -25278,7 +25281,7 @@ window.alertLoad = async function () {
     return;
   }
   const al = h.alerts || [];
-  let html = '<b>التنبيهات الحالية (' + al.length + ')</b>';
+  let html = '<b>التنبيهات الحالية (' + num(al.length) + ')</b>';
   html += al.length
     ? ('<table class=ptbl><tr><th>النوع</th><th>التنبيه</th><th>التفاصيل</th></tr>'
       + al.map(a => '<tr><td><span class="sevchip ' + esc(a.sev) + '">' + esc(_SEVT[a.sev] || a.sev) + '</span></td><td>' + esc(a.title) + '</td><td class=hint>' + esc(a.detail || '—') + '</td></tr>').join('') + '</table>')
