@@ -49,8 +49,10 @@ function makeCloud(d) {
     auth: c.authBase || 'https://identitytoolkit.googleapis.com',
     token: c.tokenBase || 'https://securetoken.googleapis.com',
     fs: c.fsBase || 'https://firestore.googleapis.com',
-    pid: c.pid || 'salesflow-ad591',
-    key: c.key || 'AIzaSyCmQnJtVmOTOC_8mYlcUXw_obm9npJVcAo'
+    /* 0.36.397: افتراضيات مشروع مستشفى النحاس — مشروع SalesFlow القديم اتشال خالص.
+       الـapiKey مفتاح عميل عام (مش سر)، والباسورد لا يوجد في الكود: بيتكتب مرة على جهاز السيرفر ويتخزن مشفّرًا. */
+    pid: c.pid || 'nahas-hospital-9ca60',
+    key: c.key || 'AIzaSyCxpyzj1h1CsS_pEfgu1d7mzXBp22rCXFg'
   });
 
   /* 0.36.382: الرسالة بتحمل كود فايربيز الخام بين قوسين — عشان التشخيص ما يبقاش تخمين */
@@ -289,10 +291,10 @@ function makeCloud(d) {
     const c = cfg();
     const t = today();
     return {
-      ok: true, on: !!c.on, email: c.email || '', pid: base(c).pid, keep: +c.keep > 0 ? +c.keep : KEEP_DEFAULT,
+      ok: true, on: !!c.on, email: c.email || 'backup@nahas.app', pid: base(c).pid, keep: +c.keep > 0 ? +c.keep : KEEP_DEFAULT,
       keySet: !!c.key, custom: !!(c.pid || c.key),
       /* 0.36.383: الشاشة بتعرض حالة كل قيمة محفوظة — ممنوع خانة تبان فاضية وفيها قيمة */
-      keyTail: c.key ? String(c.key).slice(-4) : '', pidTail: (c.pid || 'salesflow-ad591').slice(-4),
+      keyTail: c.key ? String(c.key).slice(-4) : '', pidTail: (c.pid || 'nahas-hospital-9ca60').slice(-4),
       phraseSet: !!c.phrase, passSet: !!c.pass, emailSet: !!c.email,
       file: CF, updatedAt: (function () { try { return fs.statSync(CF).mtime.toISOString(); } catch (e) { return null; } })(),
       prev: (c.prev && c.prev.pid) ? { pid: c.prev.pid, email: c.prev.email || '', at: c.prev.at || null } : null,
@@ -323,7 +325,7 @@ function makeCloud(d) {
       if (b.pid) {
         const np = String(b.pid).trim();
         /* 0.36.381: لو المشروع اتغيّر، نحفظ القديم — عشان النسخ القديمة ما تضيعش وتفضل قابلة للعرض */
-        const _curPid = String(cur.pid || 'salesflow-ad591');
+        const _curPid = String(cur.pid || 'nahas-hospital-9ca60');
         if (np && np !== _curPid) next.prev = { pid: _curPid, key: cur.key || '', email: cur.email || '', at: new Date().toISOString() };
         next.pid = np;
       }

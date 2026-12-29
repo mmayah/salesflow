@@ -1859,7 +1859,9 @@ function serverSelfCheck() {
     if (typeof cs.pid !== 'string' || !cs.pid) b6.push('لا يوجد مشروع Firebase محدد');
     if (!('custom' in cs)) b6.push('الحالة ما بتقولش إذا كان المشروع مخصص ولا افتراضي');
     const csrc = fs.readFileSync(path.join(ROOT, 'cloud.js'), 'utf8');
-    if (csrc.indexOf("c.pid || 'salesflow-ad591'") < 0) b6.push('الافتراضي للمشروع اتغيّر — النسخ القديمة ممكن تتكسر');
+    /* 0.36.397: الافتراضي لازم يكون مشروع المستشفى، وممنوع أي أثر لمشروع SalesFlow القديم */
+    if (csrc.indexOf('nahas-hospital-9ca60') < 0) b6.push('الافتراضي لمشروع النسخ السحابي ليس مشروع المستشفى (nahas-hospital-9ca60)');
+    if (/salesflow/i.test(csrc)) b6.push('كود السحابة ما زال فيه أثر لمشروع SalesFlow القديم');
     if (csrc.indexOf('قواعد Firestore رافضة') < 0) b6.push('رسالة رفض القواعد غير واضحة');
     if (csrc.indexOf('مفتاح المشروع غلط') < 0) b6.push('رسالة مفتاح المشروع غير واضحة');
     if (!/api\/cloud\/use-prev/.test(csrc)) b6.push('لا يوجد مسار للرجوع لمشروع سابق');

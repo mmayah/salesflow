@@ -1086,7 +1086,7 @@
       + '<label>إيميل حساب النسخ<input name=email type=email dir=ltr value="' + (c.email || '') + '" placeholder="اكتب الإيميل"></label>'
       + '<label>كلمة سر الحساب<input name=pass type=password dir=ltr placeholder="' + (c.passSet ? 'محفوظة — اكتب قيمة جديدة للتغيير' : 'اكتب كلمة السر') + '"></label>'
       + '<label>كلمة سر التشفير<input name=phrase type=password dir=ltr placeholder="' + (c.phraseSet ? 'محفوظة — اكتب قيمة جديدة للتغيير' : 'اكتب كلمة التشفير') + '"></label>'
-      + '<label>Project ID<input name=pid dir=ltr value="' + (c.pid || '') + '" placeholder="salesflow-ad591"></label>'
+      + '<label>Project ID<input name=pid dir=ltr value="' + (c.pid || 'nahas-hospital-9ca60') + '" placeholder="nahas-hospital-9ca60"></label>'
       + '<label>Web API key<input name=key dir=ltr placeholder="' + (c.keySet ? ('مضبوط — ينتهي بـ ' + c.keyTail + ' — اكتب مفتاح جديد للتغيير') : 'اتركه فارغًا لاستخدام المفتاح المدمج') + '"></label>'
       + '<label>عدد الأيام على السحابة<input name=keep type=number min=1 max=60 value="' + (c.keep || 14) + '"></label>'
       + '<button class=add>حفظ</button></div></form>'
