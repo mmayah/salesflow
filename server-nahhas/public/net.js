@@ -836,6 +836,10 @@
       var _me = ''; try { _me = localStorage.getItem('nahhas.dev.fp') || ''; } catch (e) {}
       try { return await req('/api/devices/action', { method: 'POST', body: JSON.stringify({ fp: fp || _me, action: action, on: !!on }) }); } catch (e) { return { ok: false, error: (e && (e.body && e.body.error)) || e.message }; } },
     diag: async function () { try { return await req('/api/diag', { timeout: 15000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
+    /* 0.36.410: شاشة الصحة والتنبيهات + فتح الشاشة المقفولة */
+    health: async function () { try { return await req('/api/health', { timeout: 15000 }); } catch (e) { return { ok: false, error: (e && (e.body && e.body.error)) || e.message || 'خطأ' }; } },
+    healthCfg: async function (o) { try { return await req('/api/health/cfg', { method: 'POST', body: JSON.stringify(o || {}) }); } catch (e) { return { ok: false, error: (e && (e.body && e.body.error)) || e.message || 'خطأ' }; } },
+    relock: async function (p2) { try { return await req('/api/relock', { method: 'POST', body: JSON.stringify({ p: String(p2 || '') }), timeout: 20000 }); } catch (e) { return { ok: false, msg: (e && (e.body && e.body.msg)) || e.message || 'تعذّر التحقق من كلمة السر' }; } },
     serviceStatus: async function () { try { return await req('/api/service/status', { timeout: 20000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
     serviceInstall: async function () { try { return await req('/api/service/install', { method: 'POST', body: '{}', timeout: 60000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
     serviceRemove: async function () { try { return await req('/api/service/remove', { method: 'POST', body: '{}', timeout: 60000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
