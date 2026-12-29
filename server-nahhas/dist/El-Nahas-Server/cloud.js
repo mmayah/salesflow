@@ -49,7 +49,7 @@ function makeCloud(d) {
     auth: c.authBase || 'https://identitytoolkit.googleapis.com',
     token: c.tokenBase || 'https://securetoken.googleapis.com',
     fs: c.fsBase || 'https://firestore.googleapis.com',
-    /* 0.36.408: افتراضيات مشروع مستشفى النحاس — مشروع SalesFlow القديم اتشال خالص.
+    /* 0.36.409: افتراضيات مشروع مستشفى النحاس — مشروع SalesFlow القديم اتشال خالص.
        الـapiKey مفتاح عميل عام (مش سر)، والباسورد لا يوجد في الكود: بيتكتب مرة على جهاز السيرفر ويتخزن مشفّرًا. */
     pid: c.pid || 'nahas-hospital-9ca60',
     key: c.key || 'AIzaSyCxpyzj1h1CsS_pEfgu1d7mzXBp22rCXFg'
@@ -273,7 +273,7 @@ function makeCloud(d) {
 
   /* ---------- الشغل الليلي ---------- */
   let busy = false;
-  /* 0.36.408: جدول النسخ السحابي — فروق كل دقيقة (بلا شبكة لو مفيش تغيير) + نسخة كاملة كل ساعة.
+  /* 0.36.409: جدول النسخ السحابي — فروق كل دقيقة (بلا شبكة لو مفيش تغيير) + نسخة كاملة كل ساعة.
      لو الفروق المتراكمة كبرت (انقطاع طويل) يتحول لنسخة كاملة بدل ما يرفع آلاف السجلات. */
   const DELTA_MAX_ROWS = 20000;
   const FULL_EVERY_MS = 60 * 60000;
