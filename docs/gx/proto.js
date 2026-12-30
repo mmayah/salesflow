@@ -145,6 +145,8 @@
      transport: { write(Uint8Array), onData(cb), close() }
      ============================================================ */
   class GXClient {
+    static liveKeepalives = 0;   // test hook: proves timers are not leaked across reconnects
+
     constructor(transport) {
       this.tx = transport;
       this.buf = new Uint8Array(0);
@@ -155,6 +157,9 @@
       this.loggedIn = false;
       this.keepaliveTimer = null;
       this.queues = new Map();       // type -> promise chain (one request per type at a time)
+      this.dead = false;             // socket closed or IO failed: reconnect before the next command
+      this.keepaliveFails = 0;
+      this.lastOk = Date.now();      // last time the receiver answered anything
       if (transport && transport.onData) transport.onData((b) => this._feed(b));
     }
 
@@ -204,6 +209,7 @@
       if (!w) return;
       this.waiters.delete(type);
       clearTimeout(w.timer);
+      this.lastOk = Date.now();
       if (status !== 0) { w.reject(new GXError(status, type)); return; }
       if (!payload.length) { w.resolve([]); return; }
       try {
@@ -237,7 +243,12 @@
         }, timeout || 8000);
         this.waiters.set(type, { resolve, reject, timer });
         try { this.tx.write(frame(body)); }
-        catch (e) { clearTimeout(timer); this.waiters.delete(type); reject(e); }
+        catch (e) {
+          clearTimeout(timer);
+          this.waiters.delete(type);
+          this.dead = true;
+          reject(new GXError(0, type, 'io'));
+        }
       });
     }
 
@@ -251,14 +262,27 @@
 
     _startKeepalive() {
       this._stopKeepalive();
+      GXClient.liveKeepalives++;
       this.keepaliveTimer = setInterval(() => {
-        this._request(P.REQ.KEEPALIVE, REQ.keepalive(), 5000).catch(() => {});
+        if (this.dead) return;
+        this._request(P.REQ.KEEPALIVE, REQ.keepalive(), 5000).then(() => { this.keepaliveFails = 0; })
+          .catch(() => {
+            this.keepaliveFails++;
+            if (this.keepaliveFails >= 2) { this.dead = true; this._stopKeepalive(); }
+          });
       }, P.KEEPALIVE_MS);
     }
 
-    _stopKeepalive() { if (this.keepaliveTimer) clearInterval(this.keepaliveTimer); this.keepaliveTimer = null; }
+    _stopKeepalive() {
+      if (this.keepaliveTimer) {
+        clearInterval(this.keepaliveTimer);
+        this.keepaliveTimer = null;
+        GXClient.liveKeepalives = Math.max(0, GXClient.liveKeepalives - 1);
+      }
+    }
 
     close() {
+      this.dead = true;
       this._stopKeepalive();
       if (this.tx && this.tx.close) this.tx.close();
       if (this.onClose) this.onClose();
@@ -299,11 +323,38 @@
       const recs = await this._request(P.REQ.SAT_LIST, REQ.satList(), 8000);
       return recs || [];
     }
-    async key(nameOrCode) {
+    /* Keys are written straight to the socket and never queue behind each other:
+       a receiver that is slow to acknowledge (or never acknowledges) a key must not
+       delay the next press. The ack is only used to surface a real rejection. */
+    key(nameOrCode) {
       const code = typeof nameOrCode === 'number' ? nameOrCode : P.KEYS[nameOrCode];
-      if (code === undefined) throw new Error('unknown key ' + nameOrCode);
-      return this._request(P.REQ.SEND_KEY, REQ.key(code), 6000);
+      if (code === undefined) return Promise.reject(new Error('unknown key ' + nameOrCode));
+      const type = P.REQ.SEND_KEY;
+      return new Promise((resolve, reject) => {
+        const prev = this.waiters.get(type);
+        if (prev) { clearTimeout(prev.timer); this.waiters.delete(type); }  // drop a stale ack waiter
+        const timer = setTimeout(() => {
+          this.waiters.delete(type);
+          resolve(true);                       // no ack in time is fine for a key press
+        }, 1200);
+        this.waiters.set(type, {
+          resolve: (r) => { clearTimeout(timer); resolve(r); },
+          reject: (e) => { clearTimeout(timer); reject(e); },
+          timer
+        });
+        try { this.tx.write(frame(REQ.key(code))); }
+        catch (e) {
+          clearTimeout(timer);
+          this.waiters.delete(type);
+          this.dead = true;
+          reject(new GXError(0, type, 'io'));
+        }
+      });
     }
+    /* Cheap liveness probe: used before the first key press after a pause, so a
+       half-open socket (write succeeds, nothing ever answers) is detected. */
+    ping(timeout) { return this._request(P.REQ.KEEPALIVE, REQ.keepalive(), timeout || 2500); }
+
     async tune(ch) { return this._request(P.REQ.SWITCH, REQ.tune(ch.id, ch.radio), 8000); }
     async streamUrl(ch) {
       const recs = await this._request(P.REQ.STREAM_URL, REQ.streamUrl(ch.id, ch.radio), 8000);
@@ -314,10 +365,12 @@
   }
 
   class GXError extends Error {
-    constructor(status, request) {
-      super(P.STATUS[status] || ('status ' + status));
+    constructor(status, request, kind) {
+      super(kind === 'io' ? 'connection lost' : (P.STATUS[status] || ('status ' + status)));
       this.status = status;
       this.request = request;
+      this.kind = kind || 'protocol';
+      this.isIo = kind === 'io';
       this.isMenuOpen = status === 17;
     }
   }

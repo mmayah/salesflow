@@ -139,7 +139,7 @@
   }
 
   /* ---------------- connection ---------------- */
-  const APP_VER = '1.0.0';
+  const APP_VER = '1.0.1';
   const UPDATE_URL = window.GX_UPDATE_URL || 'https://mmayah.github.io/salesflow/gx/version.json';
 
   /* The Android shell exposes window.GXBridge (a Java object). Wrap it in the
@@ -151,8 +151,8 @@
     if (bridgeShim) return bridgeShim;
     const subs = [];
     window.__gxOnData = (b64) => { subs.forEach((f) => f(b64)); };
-    window.__gxOnError = (msg) => { toast(msg || 'connection error', 3000); };
-    window.__gxOnClose = () => { if (state.mode === 'native') { setMode('offline'); } };
+    window.__gxOnError = () => { markDead(); };
+    window.__gxOnClose = () => { markDead(); };
     window.__gxConnectOk = () => { if (bridgeShim._ok) { bridgeShim._ok(); bridgeShim._ok = null; } };
     window.__gxConnectErr = (msg) => { if (bridgeShim._err) { bridgeShim._err(new Error(msg || 'connect failed')); bridgeShim._err = null; } };
     window.__gxDiscoverOk = (list) => { if (bridgeShim._dok) { bridgeShim._dok(list || []); bridgeShim._dok = null; } };
@@ -167,7 +167,10 @@
         bridgeShim._dok = resolve; bridgeShim._derr = reject;
         raw.discover();
       }),
-      write: (b64) => raw.write(b64),
+      write: (b64) => {
+        const ok = raw.write(b64);
+        if (ok === false) throw new Error('io');   // the shell could not write: socket is gone
+      },
       onData: (cb) => subs.push(cb),
       close: () => raw.close(),
       version: () => (raw.appVersion ? String(raw.appVersion()) : APP_VER),
@@ -225,7 +228,6 @@
     state.client.onNotification = (type) => { if (type === 2001) refreshCurrent(); };
     setMode('demo', state.client.login);
     await refreshCurrent();
-    refreshChannels();
   }
 
   async function connectNative(ip, port) {
@@ -234,17 +236,24 @@
       toast(t('conn.nativeOnly'), 3200);
       return;
     }
+    if (state.connecting) return;
+    state.connecting = true;
     try {
+      if (state.client) { try { state.client.close(); } catch (e) {} state.client = null; }
       await bridge.connect(ip, Number(port) || 20000);
       state.client = await GX.GXClient.connect(NativeTransport());
       state.client.onNotification = (type) => { if (type === 2001) refreshCurrent(); };
+      state.channels = [];
+      state.current = null;
+      renderChannels();
       setMode('native', state.client.login);
       toast(t('set.connected'));
-      await refreshCurrent();
-      refreshChannels();
+      await refreshCurrent();          // one request only; the channel list waits for its tab
     } catch (e) {
       setMode('offline');
-      toast(e.message || String(e), 3200);
+      toast(msg.cannotReach(), 3200);
+    } finally {
+      state.connecting = false;
     }
   }
 
@@ -255,7 +264,7 @@
       state.current = await state.client.current();
       renderRemoteStatus();
       renderSignal();
-    } catch (e) { /* keep last */ }
+    } catch (e) { if (e && e.isIo) markDead(); }
   }
 
   function renderRemoteStatus() {
@@ -270,13 +279,75 @@
     $('#miniQual').textContent = c && c.quality !== undefined ? c.quality + '%' : '—';
   }
 
+  function markDead() {
+    if (state.client) state.client.dead = true;
+    renderConn();
+  }
+
+  const msg = {
+    reconnecting: () => (LANG === 'ar' ? 'أعد الاتصال بالرسيفر…' : 'Reconnecting to the receiver...'),
+    cannotReach: () => (LANG === 'ar' ? 'مش قادر أوصل للرسيفر. اتأكد إنه على نفس الشبكة.' : 'Cannot reach the receiver. Check it is on the same network.'),
+    menuOpen: () => (LANG === 'ar' ? 'الرسيفر فاتح منيو، اقفل المنيو الأول' : 'The receiver has a menu open'),
+    failed: () => (LANG === 'ar' ? 'الرسيفر ما ردّش. جرّب تاني.' : 'The receiver did not answer. Try again.')
+  };
+
+  /* Re-open the socket and log in again. Used when the receiver drops an idle connection. */
+  async function reconnectReceiver() {
+    const bridge = nativeBridge();
+    if (!bridge || !store.ip) return false;
+    try {
+      if (state.client) { try { state.client.close(); } catch (e) {} state.client = null; }
+      await bridge.connect(store.ip, store.port);
+      const client = await GX.GXClient.connect(NativeTransport());
+      client.onNotification = (type) => { if (type === 2001) refreshCurrent(); };
+      state.client = client;
+      setMode('native', client.login);
+      return true;
+    } catch (e) {
+      setMode('offline');
+      return false;
+    }
+  }
+
+  /* One command, with a single transparent reconnect+retry if the socket died. */
+  async function withReceiver(fn) {
+    if (!state.client || state.client.dead) {
+      toast(msg.reconnecting(), 1500);
+      if (!(await reconnectReceiver())) { toast(msg.cannotReach(), 3000); return { ok: false, io: true }; }
+    }
+    try {
+      return { ok: true, value: await fn(state.client) };
+    } catch (e) {
+      if (!e || !e.isIo) throw e;
+      toast(msg.reconnecting(), 1500);
+      if (!(await reconnectReceiver())) { toast(msg.cannotReach(), 3000); return { ok: false, io: true }; }
+      try {
+        return { ok: true, value: await fn(state.client) };   // exactly one retry
+      } catch (e2) {
+        if (e2 && e2.isIo) toast(msg.cannotReach(), 3000);
+        else toast(msg.failed());
+        return { ok: false, io: !!(e2 && e2.isIo) };
+      }
+    }
+  }
+
   async function pressKey(name) {
     if (!state.client) { toast(t('conn.offline')); return; }
+    /* After a pause the socket may be half-open: probe first, and treat a silent
+       probe as a dead connection so the reconnect happens before the key. */
+    const idle = state.client.lastOk && (Date.now() - state.client.lastOk > 15000);
+    if (idle) {
+      await withReceiver(async (c) => {
+        try { await c.ping(2500); }
+        catch (e) { c.dead = true; throw new GX.GXError(0, 26, 'io'); }
+      });
+      if (!state.client || state.client.dead) { toast(msg.cannotReach(), 3000); return; }
+    }
     try {
-      await state.client.key(name);
-      if (['chup', 'chdown', 'up', 'down', 'ok'].includes(name)) setTimeout(refreshCurrent, 220);
+      const r = await withReceiver((c) => c.key(name));
+      if (r.ok && ['chup', 'chdown', 'up', 'down', 'ok'].includes(name)) setTimeout(refreshCurrent, 260);
     } catch (e) {
-      toast(e.status === 17 ? (LANG === 'ar' ? 'الرسيفر فاتح منيو، اقفل المنيو الأول' : 'The receiver has a menu open') : (e.message || String(e)));
+      toast(e && e.isMenuOpen ? msg.menuOpen() : msg.failed());
     }
   }
 
@@ -286,13 +357,34 @@
     if (state.busy) return;
     state.busy = true;
     $('#chCount').textContent = '…';
+    const bar = $('#chProgress');
+    const fill = $('#chProgressFill');
+    const label = $('#chProgressText');
+    let total = 0;
+    const paint = (n) => {
+      $('#chCount').textContent = String(n);
+      if (label) label.textContent = (LANG === 'ar' ? 'بيقرأ قنوات الرسيفر… ' : 'Reading receiver channels... ') + n + (total ? ' / ' + total : '');
+      if (fill && total) fill.style.width = Math.min(100, Math.round((n / total) * 100)) + '%';
+    };
+    if (bar) { bar.hidden = false; if (fill) fill.style.width = '4%'; paint(0); }
+    const listBox = $('#chList'); if (listBox) listBox.innerHTML = '';
     try {
-      const list = await state.client.channelList((n) => { $('#chCount').textContent = n; });
-      state.channels = list;
-      renderChannels();
+      try {
+        const info = await withReceiver((cl) => cl.info());
+        if (info.ok && info.value) total = parseInt(info.value.ChannelNum, 10) || 0;
+      } catch (e) { /* progress without a total is fine */ }
+      const r = await withReceiver((cl) => cl.channelList((n) => {
+        paint(n);
+        if (n % 400 === 0 && state.channels.length) { renderChannels(); }   // show what has arrived
+      }));
+      if (r.ok && Array.isArray(r.value)) { state.channels = r.value; renderChannels(); }
+      else if (!r.ok && !r.io) toast(msg.failed());
     } catch (e) {
-      toast(e.message || String(e));
-    } finally { state.busy = false; }
+      toast(msg.failed());
+    } finally {
+      state.busy = false;
+      if (bar) bar.hidden = true;
+    }
   }
 
   function visibleChannels() {
@@ -312,7 +404,9 @@
     const list = visibleChannels();
     $('#chCount').textContent = String(list.length);
     if (!list.length) {
-      box.innerHTML = '<div class="empty">' + (state.channels.length ? t('iptv.empty') : t('ch.empty')) + '</div>';
+      const empty = state.channels.length ? t('iptv.empty')
+        : (state.mode === 'native' ? t('ch.emptyConnected') : t('ch.empty'));
+      box.innerHTML = state.busy ? '' : '<div class="empty">' + empty + '</div>';
       return;
     }
     const curId = state.current ? state.current.id : null;
@@ -351,7 +445,8 @@
     }
     if (!state.client) { toast(t('conn.offline')); return; }
     try {
-      await state.client.tune(c);
+      const r = await withReceiver((cl) => cl.tune(c));
+      if (!r.ok) return;
       state.current = c;
       renderChannels();
       renderRemoteStatus();
@@ -359,7 +454,7 @@
       toast(t('ch.tuned') + ' ' + c.name);
       setTimeout(refreshCurrent, 250);
     } catch (e) {
-      toast(e.status === 17 ? (LANG === 'ar' ? 'الرسيفر فاتح منيو، اقفل المنيو الأول' : 'The receiver has a menu open') : (e.message || String(e)));
+      toast(e && e.isMenuOpen ? msg.menuOpen() : msg.failed());
     }
   }
 
@@ -826,6 +921,7 @@
 
   /* ---------------- wiring ---------------- */
   function init() {
+    window.__gxState = state;   // diagnostics hook (tests and field debugging)
     applyTheme();
     applyLang();
 
