@@ -139,7 +139,7 @@
   }
 
   /* ---------------- connection ---------------- */
-  const APP_VER = '1.0.1';
+  const APP_VER = '1.0.2';
   const UPDATE_URL = window.GX_UPDATE_URL || 'https://mmayah.github.io/salesflow/gx/version.json';
 
   /* The Android shell exposes window.GXBridge (a Java object). Wrap it in the
@@ -933,7 +933,7 @@
     $$('.nav-btn').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
     $('#btnQuickConnect').addEventListener('click', () => go('settings'));
 
-    $$('.rkey[data-key]').forEach((b) => b.addEventListener('click', () => pressKey(b.dataset.key)));
+    $$('[data-key]').forEach((b) => b.addEventListener('click', () => pressKey(b.dataset.key)));
 
     const keypad = $('#keypad');
     ['1','2','3','4','5','6','7','8','9','fav','0','recall'].forEach((k) => {

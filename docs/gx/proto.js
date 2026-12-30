@@ -29,7 +29,7 @@
     /* Key codes both reverse-engineering sources agree on, plus the ones
        confirmed by pressing them on a real receiver. */
     KEYS: {
-      up: 1, down: 2, left: 3, right: 4, ok: 5, menu: 6, exit: 7, back: 29,
+      up: 1, down: 2, left: 3, right: 4, ok: 5, menu: 6, exit: 7,
       red: 8, green: 9, yellow: 10, blue: 11,
       '0': 12, '1': 13, '2': 14, '3': 15, '4': 16, '5': 17, '6': 18, '7': 19, '8': 20, '9': 21,
       tvradio: 22, mute: 23, resol: 24, timer: 26, recall: 29, sat: 30, sub: 31, epg: 32,
