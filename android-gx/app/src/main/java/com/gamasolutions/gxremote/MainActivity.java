@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
                     js("window.__gxOnData && window.__gxOnData('" + b64 + "')");
                 }
             } catch (Exception e) {
-                if (!closing) js("window.__gxOnError && window.__gxOnError('" + esc(e.getMessage()) + "')");
+                // idle timeout / reset / broken pipe: the page reconnects on the next command
             } finally {
                 js("window.__gxOnClose && window.__gxOnClose()");
             }
@@ -178,7 +178,7 @@ public class MainActivity extends Activity {
                     found.put(ip, info);
                 }
             } catch (Exception e) {
-                js("window.__gxDiscoverErr && window.__gxDiscoverErr('" + esc(e.getMessage()) + "')");
+                js("window.__gxDiscoverErr && window.__gxDiscoverErr('io')");
                 return;
             } finally {
                 if (ds != null) ds.close();
@@ -239,19 +239,23 @@ public class MainActivity extends Activity {
                     js("window.__gxConnectOk && window.__gxConnectOk()");
                     startReader();
                 } catch (Exception e) {
-                    js("window.__gxConnectErr && window.__gxConnectErr('" + esc(e.getMessage()) + "')");
+                    js("window.__gxConnectErr && window.__gxConnectErr('io')");
                 }
             }).start();
         }
 
+        /** Returns false when the socket is gone, so the page can reconnect and retry once. */
         @JavascriptInterface
-        public void write(String b64) {
+        public boolean write(String b64) {
             try {
-                if (out == null) return;
+                if (out == null) return false;
                 out.write(Base64.decode(b64, Base64.NO_WRAP));
                 out.flush();
+                return true;
             } catch (Exception e) {
-                js("window.__gxOnError && window.__gxOnError('" + esc(e.getMessage()) + "')");
+                closeSocket();
+                js("window.__gxOnClose && window.__gxOnClose()");
+                return false;
             }
         }
 
