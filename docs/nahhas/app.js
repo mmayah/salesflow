@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.420'}catch(e){return '0.36.420'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.421'}catch(e){return '0.36.421'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -25511,6 +25511,47 @@ function shieldCommitInvoice(s,v){
   s.expenses=(s.expenses||[]).filter(e=>String(e.shieldInv||'')!==String(v.id));
 }
 
+/* 0.36.421: أي إعادة رسم تحافظ على الخانة اللي بيكتب فيها المستخدم — الكيبورد ما يتقفلش بين رقم ورقم.
+   كانت الخانات (مدفوع حالًا · الخصم · السعر · الكمية · التليفون · الرقم القومي · البحث) بتعيد رسم الشاشة
+   مع كل حرف، فيفقد الإدخال التركيز والكيبورد يتقفل. الحفظ والاسترجاع هنا يغطي كل الخانات مرة واحدة. */
+(function(){
+ const _core=render;
+ const snap=function(){
+  try{
+   const a=document.activeElement;
+   if(!a||a===document.body)return null;
+   const t=String(a.tagName||'').toUpperCase();
+   if(t!=='INPUT'&&t!=='TEXTAREA'&&t!=='SELECT')return null;
+   const o={tag:t,name:a.getAttribute('name')||'',id:a.id||'',ss:null,se:null,st:a.scrollTop||0};
+   try{if(a.selectionStart!=null){o.ss=a.selectionStart;o.se=a.selectionEnd}}catch(e){}
+   return o;
+  }catch(e){return null}
+ };
+ const find=function(o){
+  try{
+   if(o.id){const e=document.getElementById(o.id);if(e&&String(e.tagName||'').toUpperCase()===o.tag)return e}
+   if(o.name){
+    const l=document.querySelectorAll(o.tag.toLowerCase()+'[name="'+o.name.replace(/"/g,'\\"')+'"]');
+    for(const e of l){if(e.getClientRects().length)return e}
+    if(l.length)return l[0];
+   }
+  }catch(e){}
+  return null;
+ };
+ render=function(){
+  const o=snap();
+  const r=_core.apply(this,arguments);
+  if(o){
+   const e=find(o);
+   if(e&&e!==document.activeElement){
+    try{e.focus({preventScroll:true})}catch(x){try{e.focus()}catch(y){}}
+    try{if(o.ss!=null&&e.setSelectionRange)e.setSelectionRange(o.ss,o.se)}catch(x){}
+    try{e.scrollTop=o.st}catch(x){}
+   }
+  }
+  return r;
+ };
+})();
 applyUI();bootAuth();
 
 /* ============================================================
