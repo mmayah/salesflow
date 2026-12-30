@@ -1,7 +1,7 @@
 {
-  "version": "1.11.20",
-  "versionCode": 39,
-  "url": "https://mmayah.github.io/salesflow/dl/router-v1.11.20.apk",
+  "version": "1.11.21",
+  "versionCode": 40,
+  "url": "https://mmayah.github.io/salesflow/dl/router-v1.11.21.apk",
   "size": 160555,
-  "notes": "الدخول بقى زي التطبيق اللي دخل فعلاً على الراوتر: التوكن من /asp/GetRandCount.asp بـPOST (و/GetRandToken.asp كبديل)، والحقول UserName وPassWord وLanguage وx.X_HW_Token، وكوكي اللغة Cookie=body:Language:english:id=-1، والجلسة بتتعرف بالشكل اللي بيدّيها الراوتر (Cookie...sid=... أو Cookie=body:...:id=رقم) · ولو صفحة الراوتر فيها LockLeftTime بعدّاد قفل، التطبيق بيعرض عدّاد الراوتر نفسه بدل عدّاد من عندنا · ومعاها كل إصلاحات 1.11.19 (قراءة الفورم والتحويلات يدويًا ولوحة الفحص)"
+  "notes": "نسخة مطابقة لطريقة التطبيق اللي دخل فعلاً على الراوتر: التوكن من /html/ssmp/common/GetRandToken.asp بـPOST (/asp/GetRandCount.asp بديل بس)، UA بسيط Mozilla/5.0، كوكي اللغة Cookie=body:Language:english:id=-1، حقول UserName/PassWord/Language/x.X_HW_Token، والجلسة بتتعرف بنفس الregex بتاعه (Cookie...sid=...)، وبدون قراءة صفحات في المسار العادي — الدخول وبعدها على صفحات البيانات مباشرة · وعدّاد القفل من الراوتر نفسه لو صفحته فيها LockLeftTime · ومعاها إصلاحات 1.11.19 و1.11.20"
 }
