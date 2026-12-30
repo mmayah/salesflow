@@ -1463,22 +1463,39 @@ function actViolations(u, b){
         /* 0.36.411: قرار محمد — كل صرف مخزون لازم سبب + شاهد بالاسم + معتمد بحساب تاني،
            والناقص مايتسجلش أصلًا (السطر يُزال من الحفظ) بدل ما يتسجل ويتعلّم.
            أمين المخزن يعتمد الصرف العادي، والمدير العام لازم يعتمد لو الصارف أمين المخزن أو الكمية كبيرة. */
-        if(rk === 'issue' || /^صرف/.test(why)){
+        /* 0.36.413: قرار محمد — كل حركة تُخرج بضاعة من المنشأة لازم سبب + شاهد بالاسم + معتمد بحساب آخر:
+           صرف · بيع · إتلاف · مستهلكات العملية · مرتجع (صيدلية/عملية) · إلغاء استلام مشتريات.
+           التحويل بين الأماكن: سبب + شاهد فقط (البضاعة لا تخرج). التسوية: شاهد. */
+        const _apwB = (b.apw && b.apw.u && b.apw.p) ? b.apw : null;
+        const _isRet = (String(r.type || '') === 'in' && /مرتجع/.test(why));
+        const _needsAppr = (rk === 'issue' || rk === 'dispense' || rk === 'sale' || rk === 'dispose'
+          || (rk === 'surgery' && String(r.type || '') === 'out') || _isRet
+          || (rk === 'poRecv' && +r.rev === 1) || /^صرف/.test(why));
+        const _needsWit = (_needsAppr || rk === 'transfer' || rk === 'count');
+        if(_needsWit){
           const _rs = String(r.why || '').replace(/^صرف\s*(مخزن|قسم)?\s*—?\s*/, '').trim();
           const _w = String(r.wit || '').trim(), _a = String(r.appr || '').trim();
           let _bad = '';
           if(!_rs) _bad = 'السبب مطلوب';
           else if(!_w) _bad = 'اسم الشاهد مطلوب';
-          else if(!_a) _bad = 'المعتمد مطلوب';
-          else if(_a === String(u.u || '')) _bad = 'يجب أن يكون المعتمد حسابًا آخر غير المستخدم الذي صرف';
-          if(!_bad){
+          else if(_needsAppr && !_a) _bad = 'المعتمد مطلوب';
+          else if(_needsAppr && _a === String(u.u || '')) _bad = 'يجب أن يكون المعتمد حسابًا آخر غير المستخدم الذي نفّذ الحركة';
+          if(!_bad && _needsAppr){
             let _ap = null;
             try{ const _r0 = st('SELECT json FROM users WHERE u=?').get(_a); _ap = _r0 ? JSON.parse(_r0.json || '{}') : null }catch(e){}
             const _big = ((+r.cost || 0) * (+r.qty || 0)) >= 1000;
-            const _needAdmin = String(u.role || '') === 'store' || _big;
+            const _needAdmin = (rk === 'issue' && String(u.role || '') === 'store') || _big;
+            /* 0.36.412: صرف الدواء والبيع يقدر يعتمدهما أمين المخزن أو أي حساب له صلاحية صرف */
+            let _acts = []; try { _acts = userActs(_ap) || []; } catch (e) { _acts = []; }
+            const _canApprove = ['admin','dev','store'].includes(String(_ap.role || '')) || _acts.includes('rxDispense') || _acts.includes('stockEdit');
+            /* 0.36.414: كلمة سر المعتمد يتحقق منها السيرفر — الجهاز لا يملك بصمات كلمات السر */
+            if(_ap && !_bad && String(_ap.salt || '') && String(_ap.hash || '')){
+              if(!_apwB || String(_apwB.u) !== String(_a) || pbk(String(_apwB.p || ''), _ap.salt) !== String(_ap.hash))
+                _bad = 'كلمة سر المعتمد غير صحيحة';
+            }
             if(!_ap) _bad = 'المعتمد ليس حسابًا معروفًا';
             else if(_needAdmin && !['admin','dev'].includes(String(_ap.role || ''))) _bad = 'هذا الصرف يتطلب اعتماد المدير العام (الصارف أمين المخزن أو الكمية كبيرة)';
-            else if(!['admin','dev','store'].includes(String(_ap.role || ''))) _bad = 'المعتمد لازم يكون أمين المخزن أو المدير العام';
+            else if(!_canApprove) _bad = 'المعتمد لازم يكون أمين المخزن أو المدير العام أو من له صلاحية الصرف';
           }
           if(_bad) b._skipRows.push({ coll: 'moves', id: r.id, why: 'issueAppr', msg: _bad });
         }
@@ -1509,6 +1526,10 @@ function actViolations(u, b){
       else {
         if(String(r.status || '') === 'closed' && String(old.status || '') !== 'closed' && !hasAct(u, 'erIntake')) push('erIntake', 'قفل حالة طوارئ #' + r.id);
         if((+r.patient || 0) !== (+old.patient || 0) && !hasAct(u, 'erIntake')) push('erIntake', 'ربط حالة طوارئ #' + r.id + ' بملف مريض');
+        /* 0.36.412: الملف الإداري يستكمله الاستقبال فقط — والطبيب مايلمسش حقول التسجيل والعكس */
+        if(String(r.adminFile || '') !== String(old.adminFile || '') && !hasAct(u, 'erAdminFile')) push('erAdminFile', 'استكمال الملف الإداري لحالة طوارئ #' + r.id);
+        const _regSig = x => JSON.stringify([String(x.name || ''), +x.age || 0, String(x.sex || ''), String(x.complaint || ''), String(x.triage || '')]);
+        if(_regSig(old) !== _regSig(r) && !hasAct(u, 'erIntake')) push('erIntake', 'تعديل بيانات تسجيل حالة طوارئ #' + r.id);
       }
     }
     /* 0.36.133: فصل مهام محاسبي — اعتماد مصروف · اعتماد فروق جرد · تعديل قيد مرحّل */
@@ -2040,7 +2061,7 @@ function serverSelfCheck() {
   secs.push({ n: '٥) رسالة فشل التحديث تفرّق بين الأسباب', ok: !b5.length,
     lines: ['القاعدة: انقطاع الاتصال · لا إصدار بالتاج المتوقع · إصدار غير معتمد · فشل التنزيل — لكل حالة رسالة مختلفة، وليست رسالة إنترنت عامة',
             'المخالفات: ' + b5.length].concat(b5) });
-  /* ٦) النسخ على السحابة: المشروع قابل للتغيير، والغلط بيرجّع رسالة مفهومة (0.36.381) */
+  /* ٦) النسخ على السحابة: المشروع قابل للتغيير، وغير الصحيحة بيرجّع رسالة مفهومة (0.36.381) */
   const b6 = [];
   try {
     const cs = cloud.status();
@@ -2078,10 +2099,10 @@ function serverSelfCheck() {
     } catch (e) { b6.push('تعذر فحص ملف الإعدادات: ' + e.message); }
   } catch (e) { b6.push('تعذر فحص السحابة: ' + e.message); }
   secs.push({ n: '٦) النسخ على السحابة', ok: !b6.length,
-    lines: ['القاعدة: المشروع قابل للتغيير (Project ID + Web API key) · الفاضي = الافتراضي فما تتكسرش نسخة قديمة · رفض القواعد والمفتاح الغلط لهم رسالة مفهومة · فيه رجوع للمشروع السابق',
+    lines: ['القاعدة: المشروع قابل للتغيير (Project ID + Web API key) · الفاضي = الافتراضي فما تتكسرش نسخة قديمة · رفض القواعد والمفتاح غير الصحيحة لهم رسالة مفهومة · فيه رجوع للمشروع السابق',
             'المخالفات: ' + b6.length].concat(b6) });
   const bad = secs.filter(x => !x.ok).length;
-  /* ٩) الطلبات الغلط ما تقتلش السيرفر (0.36.391) */
+  /* ٩) الطلبات غير الصحيحة ما تقتلش السيرفر (0.36.391) */
   const b9 = [];
   try {
     if (process.listenerCount('uncaughtException') < 1) b9.push('لا يوجد حارس uncaughtException');
@@ -2091,7 +2112,7 @@ function serverSelfCheck() {
     try { decodeURIComponent('/%'); } catch (_) { _bad = true; }
     if (!_bad) b9.push('decodeURIComponent("/%") لم يرمِ — الاختبار لا يمثل الحالة');
   } catch (e) { b9.push('تعذر فحص الحراس: ' + e.message); }
-  secs.push({ n: '٩) الطلبات الغلط لا تقتل السيرفر', ok: !b9.length,
+  secs.push({ n: '٩) الطلبات غير الصحيحة لا تقتل السيرفر', ok: !b9.length,
     lines: ['القاعدة: رابط غلط (// أو /% أو %zz) يرد 400 ويُسجَّل، والسيرفر يكمل — أي سكانر على الشبكة لا يوقف المستشفى',
       'المخالفات: ' + b9.length].concat(b9.slice(0, 5)) });
   return { ok: !bad, bad: bad, ver: APP_VER, at: nowISO(), secs: secs };
@@ -3440,7 +3461,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       return send(res, 409, { ok: false, error: _gv[0].msg, guard: _gv[0].kind, items: _gv });
     }
     /* 0.34.0: قبل أي حفظ بيمسح جزء كبير من البيانات، ننفّذ نسخة أمان على القرص الأول.
-       لو حصل مسح بالغلط (جهاز قديم/تبديل مستخدم/سيرفر رجع فاضي) البيانات ترجع بضغطة. */
+       لو حصل مسح بغير الصحيحة (جهاز قديم/تبديل مستخدم/سيرفر رجع فاضي) البيانات ترجع بضغطة. */
     let preSnap = '';
     try {
       const dels = {};
@@ -4025,7 +4046,7 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       if (!firstRun && a.u.role !== 'admin' && !isDev(a.u)) return send(res, 403, { ok: false, error: 'المستخدمين للمدير فقط' });
       /* 0.36.93: حساب المطور غير يُنفَّذ ولا يُزال من أي حد غير المطور */
       const _devCaller = isDev(a.u);
-      /* 0.36.100: ممنوع يمسح آخر حساب مطور بالغلط من شاشة المستخدمين */
+      /* 0.36.100: ممنوع يمسح آخر حساب مطور بغير الصحيحة من شاشة المستخدمين */
       if (_devCaller && devUsersCount() > 0 && !incoming.some(x => x && x.role === 'dev')) return send(res, 400, { ok: false, error: 'ليست لديك صلاحية تمسح حساب المطور من شاشة المستخدمين — الحساب هذا أساسي' });
       if (!_devCaller && incoming.some(x => x && x.role === 'dev')) return send(res, 403, { ok: false, error: 'ليست لديك صلاحية تعمل حساب مطور' });
       /* 0.36.105: حساب المطور لا يُعدَّل من أي دور تاني — لا كلمة سر ولا دور ولا تعطيل */
@@ -4384,7 +4405,7 @@ process.on('unhandledRejection', (e) => { try { log('unhandledRejection: ' + (e 
 /* ---------- السيرفر ---------- */
 const server = http.createServer((req, res) => {
   /* 0.36.391: req.url غلط (مثل //) كان يرمي TypeError: Invalid URL ويقتل السيرفر.
-     الطلب الغلط يرد 400 والسيرفر يكمل — أي سكانر على الشبكة ما يوقفش المستشفى. */
+     الطلب غير الصحيحة يرد 400 والسيرفر يكمل — أي سكانر على الشبكة ما يوقفش المستشفى. */
   let url;
   try { url = new URL(req.url, 'http://x'); }
   catch (e) {
@@ -4575,7 +4596,7 @@ function start(port, tries) {
     }).catch(() => _go());
   } catch (e) { _go(); }
 }
-/* 0.36.87: حماية من فتح قاعدة فاضية بالغلط (تحديث، فولدر جديد، تشغيل من مسار مختلف)
+/* 0.36.87: حماية من فتح قاعدة فاضية بغير الصحيحة (تحديث، فولدر جديد، تشغيل من مسار مختلف)
    لو القاعدة الحالية فاضية ويوجد فيه قاعدة تانية فيها بيانات جانبنا — بنحذّر بصوت عالي ونسجّل المكان. */
 function dbCountsOf(file) {
   try {
@@ -4718,7 +4739,7 @@ function bkPrune() {
   } catch (e) { log('prune failed', e.message); return null; }
 }
 
-/* 0.34.0: نسخة أمان عند كل إقلاع — لو حصل أي مسح بالغلط، آخر حالة معروفة موجودة على القرص */
+/* 0.34.0: نسخة أمان عند كل إقلاع — لو حصل أي مسح بغير الصحيحة، آخر حالة معروفة موجودة على القرص */
 /* 0.36.409: النسخة بتتنفّذ في الخلفية بعد ما السيرفر يبدأ يسمع — VACUUM على قاعدة كبيرة كان يوقف الإقلاع ثواني */
 function bootSnapshotJob(){ if (!process.argv.includes('--close-run')) try {
   /* 0.36.107: نسخة الإقلاع بقت مشفرة مثل كل النسخ — لا يوجد ملف قاعدة مفتوح في فولدر النسخ */

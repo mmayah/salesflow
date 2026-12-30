@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.419'}catch(e){return '0.36.419'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.420'}catch(e){return '0.36.420'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -56,6 +56,10 @@ const pad2=x=>String(x).padStart(2,'0');
 const demoNow=()=>{try{const v=window.__NH_DEMO_NOW;if(!v)return null;const d=new Date(v);return isNaN(d.getTime())?null:d}catch(e){return null}};
 const TODAY=()=>{const d=demoNow()||new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
 const NOWT=()=>{const d=demoNow()||new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes())};
+/* 0.36.420: صيغة وقت واحدة في كل البرنامج — ١٢ ساعة مع ص/م. كان سطر التسجيل يعرض ص/م
+   وسطر الملف الإداري يعرض الساعة ٢٤ بلا ص/م، فنفس الشاشة بصيغتين. */
+const hhmmAr=v=>{const t=String(v==null?'':v).trim();const m=/^(\d{1,2}):(\d{2})/.exec(t);
+ if(!m)return t;let h=+m[1];const ap=h>=12?'م':'ص';h=h%12;if(h===0)h=12;return num(h)+':'+m[2]+' '+ap};
 const localDayISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fdate=d=>d?arNum(String(d).slice(0,10).split('-').reverse().join('/')):'';
 /* 0.36.91: تاريخ ناقص/غلط ما يعملش شهر «undefined» في التقارير */
@@ -399,6 +403,8 @@ window.__nhWriteGate=function(kind){
  /* 0.36.325: وضع الفحص قراءة فقط — أي كتابة تترفض حتى لو الزرار بيغيّر من غير سؤال */
  if(window.__nhRO){ window.__nhWriteBlocked++; window.__nhSaveRefused=Date.now(); return {ok:false,why:'audit'} }
  try{ if(typeof reviewMode==='function'&&reviewMode()){ window.__nhWriteBlocked++; window.__nhSaveRefused=Date.now();
+   try{const _t=Date.now();if(!window.__pvSayAt||_t-window.__pvSayAt>4000){window.__pvSayAt=_t;
+    toast('أنت في وضع المعاينة: لم يُحفظ شيء. اخرج من المعاينة أولًا ثم احفظ.')}}catch(e){}
    return {ok:false,why:'review'} } }catch(e){}
  window.__nhWriteAttempts++;
  return {ok:true,why:''};
@@ -461,6 +467,9 @@ const save=s=>{
  try{if(_pvOn()){
   window.__pvState=(s&&typeof s==='object')?s:store();
   window.__pvDirty=true;
+  /* 0.36.420: ممنوع حفظ صامت — أي محاولة حفظ في المعاينة تقول صريح إنها في المعاينة وإن الحفظ يحتاج خروجًا */
+  try{const _t=Date.now();if(!window.__pvSayAt||_t-window.__pvSayAt>4000){window.__pvSayAt=_t;
+   toast('أنت في وضع المعاينة: التعديل في الذاكرة فقط ولا يُحفظ على البيانات الحقيقية. اخرج من المعاينة من الزر أعلى الصفحة أولًا لو تريد الحفظ.')}}catch(e){}
   try{render()}catch(e){}
   return true}}catch(e){}
  /* 0.36.248: وضع المراجعة — بيانات مقفولة للقراءة فقط، أي حفظ يترفض برسالة واضحة */
@@ -1334,6 +1343,14 @@ const isDevU=()=>{try{const u=curUser();return !!(u&&u.role==='dev')}catch(e){re
 const impState=()=>{try{const x=JSON.parse(localStorage.getItem('nh.impAs')||'null');return (x&&x.u)?x:null}catch(e){return null}};
 /* 0.36.218: معاينة دور — من غير حساب ولا باسورد. بتعتمد على ROLES نفسها */
 const impPrevRole=()=>{try{return localStorage.getItem('nh.impPrev')||''}catch(e){return ''}};
+/* 0.36.420: مصدر واحد لحالة المعاينة — الشريط أعلى الصفحة وكارت الإعدادات يقرآن من هنا فقط،
+   فلا يحدث أن يقول الشريط «المعاينة شغالة» والكارت يقول «غير مفعّلة» (٣ أنواع معاينة: دور · تبديل حساب · مراجعة). */
+const previewKind=()=>{try{
+ if(impPrevRole())return 'role';
+ if(impState())return 'imp';
+ if(typeof reviewMode==='function'&&reviewMode())return 'review';
+ return ''}catch(e){return ''}};
+const previewActive=()=>!!previewKind();
 window.impPreview=function(rk){
  const st0=impState();
  if(!isDevU()&&!st0&&!impPrevRole()&&!isDemoHost())return toast('معاينة الأدوار متاحة من صفحة GAMA بحساب المطور');
@@ -1579,7 +1596,46 @@ function renderSetup(msg){const nav=document.getElementById('nav');if(nav)nav.in
    perm:{pages:PAGE_DEF.map(x=>x[0]),acts:ACT_DEF.map(x=>x[0])},created:Date.now()});
   saveUsers(us);setSession(un);route='today';render();toast('تم حساب المدير')}}
 
+/* 0.36.420: النسخة التجريبية — صلاحيات حساباتها كانت محفوظة كنسخة قديمة من جدول الأدوار،
+   فحساب الاستقبال فضل محرومًا من «الأشعة» بعد ما اتضافت للدور. كل حساب ديمو تُبنى صلاحياته
+   من تعريف الدور الحالي عند الإقلاع، فلا يحدث تباعد تاني بين الدور والحساب. */
+function demoPermSync(){
+ try{
+  if(!isDemoHost())return 0;
+  const us=usersStore();if(!us||!Array.isArray(us.users))return 0;
+  let n=0;
+  us.users.forEach(u=>{
+   if(!u||u.role==='dev')return;
+   const r=ROLES[String(u.role||'')];if(!r)return;
+   const pg=(u.role==='admin')?PAGE_DEF.map(x=>x[0]):(r.pages||[]).slice();
+   const ac=(r.acts||[]).slice();
+   const cur=u.perm||{};
+   const same=Array.isArray(cur.pages)&&cur.pages.length===pg.length&&pg.every(x=>cur.pages.indexOf(x)>=0)
+    &&Array.isArray(cur.acts)&&cur.acts.length===ac.length&&ac.every(x=>(cur.acts||[]).indexOf(x)>=0);
+   if(!same){u.perm={pages:pg,acts:ac};n++}
+  });
+  if(n)saveUsers(us);
+  return n;
+ }catch(e){return 0}
+}
+/* 0.36.420: إعادة تحميل الصفحة تُخرج من المعاينة وترجع المستخدم لحسابه هو — حالة المعاينة لا تعيش بعد reload.
+   الاستثناء الوحيد: رابط المراجعة الصريح ?review=1 (يُعاد تفعيله من الرابط نفسه). */
+function previewResetOnBoot(){
+ try{
+  const _q=String(location.search||'');
+  if(/[?&]review=1(&|$)/.test(_q)){try{localStorage.setItem('nh.review','1')}catch(e){}return 0}
+  let n=0;
+  ['nh.review','nh.impPrev','nh.impAs','nh.impBaseU'].forEach(function(k){
+   try{if(localStorage.getItem(k)!==null){localStorage.removeItem(k);n++}}catch(e){}});
+  if(n){try{window.__pvState=null;window.__pvDirty=false}catch(e){}}
+  return n;
+ }catch(e){return 0}
+}
 function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup();
+ /* 0.36.420: إعادة التحميل تُخرج من المعاينة قبل أي فحص صلاحية */
+ try{previewResetOnBoot()}catch(e){}
+ /* 0.36.420: مزامنة صلاحيات حسابات الديمو مع تعريف الأدوار قبل أي فحص صلاحية */
+ try{demoPermSync()}catch(e){}
  /* 0.36.212: #gama2026 يفتح باب المطور */
  try{const _h=String(location.hash||'').replace(/^#/,'');if(_h==='gama2026'){nhDevTry('gama2026');history.replaceState(null,'',location.pathname);}}catch(e){}
  const u=curUser();if(!u){
@@ -2778,7 +2834,7 @@ function VER(){const s=store(),_op=x=>(x.status==='waiting'||x.status==='in'||x.
  h+=list.length?'<table class="ptbl cards"><tr class=hrow><th>رقم</th><th>الاسم</th><th>الشكوى</th><th>التصنيف</th><th>الوقت</th><th>الحالة</th><th></th></tr>'
   +list.slice(0,listLim('er')).map(c=>'<tr><td data-l="رقم">'+esc(c.no)+'</td><td data-l="الاسم"><b>'+esc(c.name)+'</b>'+(c.patient?' <small class=hint>ملف</small>':'')+'</td>'
    +'<td data-l="الشكوى" class=hide-mob><small>'+esc(c.complaint||'—')+'</small></td><td data-l="التصنيف" class="hide-mob '+triageCls(c.triage)+'">'+esc((TRIAGE[c.triage]||'').split(' ')[0])+'</td>'
-   +'<td data-l="الوقت">'+esc(c.arrived||'')+' '+ageBadge(c.date)+'</td><td data-l="الحالة">'+(c.status==='waiting'?'في الانتظار':(c.status==='to_clinic'?'محوّل إلى العيادة':(c.status==='admitted'?'تم الإقامة':'تم')))+'</td>'
+   +'<td data-l="الوقت">'+(c.via==='ambulance'?'🚑 ':'')+esc(c.arrived||'')+' '+ageBadge(c.date)+'</td><td data-l="الحالة">'+(c.status==='waiting'?'في الانتظار':(c.status==='to_clinic'?'محوّل إلى العيادة':(c.status==='admitted'?'تم الإقامة':'تم')))+'</td>'
    +'<td data-l=""><button class="add sm" onclick="go(\'er-'+c.id+'\')">عرض</button></td></tr>').join('')+'</table>'+moreBtn('er',list.length)
   :'<p class=hint>'+(fltQ('er')?'لا يوجد نتائج مطابقة للبحث «'+esc(fltGet('er').q)+'».':'لا توجد حالات طوارئ مسجلة.')+'</p>';
  h+='</div>';return h}
@@ -2819,8 +2875,9 @@ function VErCase(id){const s=store(),c=(s.er||[]).find(x=>x.id===id);
  +'<div class=invrow><span class=no>'+esc(c.arrived||'')+'</span><span class=m><b>'+esc(c.name)+'</b><br><small>'
  +esc([c.age?c.age+' سنة':'',c.sex,c.phone].filter(Boolean).join(' · '))+'</small></span><b class='+triageCls(c.triage)+'>'+esc((TRIAGE[c.triage]||'').split(' — ')[0])+'</b></div>'
  +'<p class=hint>الشكوى: '+esc(c.complaint||'—')+'</p>'
- +'<p class=hint>سُجّلت بواسطة: <b>'+esc(c.regBy||c.by||'—')+'</b>'+(c.regAt?' — الساعة '+esc(c.regAt):'')+'</p>'
- +'<p class=hint>الملف الإداري: <b style="color:'+(c.adminFile==='done'?'#067647':'#B45309')+'">'+(c.adminFile==='done'?('مكتمل'+(c.admBy?' — '+esc(c.admBy):'')+(c.admAt?' الساعة '+esc(c.admAt):'')):'ناقص — يستكمله الاستقبال')+'</b></p>'
+ +'<p class=hint>سُجّلت بواسطة: <b>'+esc(c.regBy||c.by||'—')+'</b>'+(c.regAt?' — الساعة '+esc(hhmmAr(c.regAt)):'')
+ +(c.via?' · <b>الوصول:</b> '+esc(c.via==='ambulance'?'إسعاف':'حضور مباشر'):'')+'</p>'
+ +'<p class=hint>الملف الإداري: <b style="color:'+(c.adminFile==='done'?'#067647':'#B45309')+'">'+(c.adminFile==='done'?('مكتمل'+(c.admBy?' — '+esc(c.admBy):'')+(c.admAt?' الساعة '+esc(hhmmAr(c.admAt)):'')):'ناقص — يستكمله الاستقبال')+'</b></p>'
  +'<p class=hint>الحالة: <b>'+(c.status==='waiting'?'في الانتظار':(c.status==='to_clinic'?'محوّل إلى العيادة':(c.status==='admitted'?'تم إقامةه في قسم':'تم')))+'</b>'
  +(c.outcome?' — '+esc(c.outcome):'')+(p?' · ملف المريض: <a href="#" onclick="go(\'patient-'+p.id+'\');return false">'+esc(p.no||('#'+p.id))+'</a>':'')+'</p>'
  +'<div class=fbtns>'
@@ -5341,19 +5398,26 @@ window.loadBkAdm=async()=>{
 function VTodayProtect(){const s=store();
  /* 0.36.330: بلوك «حماية البيانات» وحالة النسخة الاحتياطية للمدير وحده — كان يظهر لكل دور */
  if(!isAdmin())return '';
+ /* 0.36.420: إصلاح البلوك — كان بيعرض سطرين مختلفين لآخر نسخة (سطر محلي فاضي دايمًا في الويب
+    وسطر السيرفر الحقيقي)، وأزرار بتتنقر وما تعملش حاجة في النسخة المنشورة بلا سيرفر. */
  const at=bkLast();
+ const _srv=!!(window.NH&&NH.bkSched);
  const _au=(s.audit||[]).slice(-1)[0]||null;
  const _sens=(s.audit||[]).filter(a=>['del','edit','add'].includes(String(a.act||''))&&['فاتورة','مصروف','مريض','مرتب','إقفال'].some(k=>String(a.kind||'').indexOf(k)>=0)).slice(-1)[0]||null;
+ const _atTxt=at?(function(){const d=new Date(at);if(isNaN(d.getTime()))return '—';
+   return fdate(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))+' · '+pad2(d.getHours())+':'+pad2(d.getMinutes())})():'لم تُنزَّل نسخة من هذا المتصفح بعد';
  return '<div class=panel style="border-color:#2563eb;background:#f0f7ff">'
   +'<b>🛡 حماية البيانات</b>'
-  +'<div class=hint style="margin-top:6px">البيانات محفوظة على جهاز السيرفر، وتُنسخ تلقائيًا، وكل تعديل يُسجَّل باسم صاحبه.</div>'
-  +'<div class="row" style="margin-top:8px"><span>آخر نسخة احتياطية</span><b>'+(at?fdate(localDayISO(new Date(at))):'لا يوجد بعد')+'</b></div>'
+  +'<div class=hint style="margin-top:6px">'+(_srv
+     ?'البيانات محفوظة على جهاز السيرفر، وتُنسخ تلقائيًا، وكل تعديل يُسجَّل باسم صاحبه.'
+     :'هذه نسخة العرض المنشورة على الويب: لا يوجد سيرفر هنا، فما تُجرّبه يبقى في متصفحك وحدك. حفظ بيانات المستشفى والنسخ التلقائي يعملان في نسخة السيرفر.')+'</div>'
+  +'<div class="row" style="margin-top:8px"><span>آخر نسخة نزّلتها من هذا المتصفح</span><b>'+esc(_atTxt)+'</b></div>'
   +'<div class=row><span>آخر عملية حساسة</span><b>'+(_sens?esc((_sens.act||'')+' — '+(_sens.kind||'')+' · '+(_sens.by||'')):'لا يوجد بعد')+'</b></div>'
+  +'<div id=bkadm class=hint style="margin-top:8px">'+(_srv?'جارٍ قراءة حالة النسخ على السيرفر…':'النسخ التلقائي المجدول يعمل في نسخة السيرفر فقط — وهنا يمكنك تنزيل نسخة مشفّرة بيدك.')+'</div>'
   +'<div class=fbtns style="margin-top:8px">'
-  +((isAdmin())?'<button class="add sm" onclick="backupNow()">⬇ إنشاء نسخة احتياطية الآن</button>':'')
-  +((isAdmin())?'<div id=bkadm class=hint style="margin-top:8px;flex:1 1 100%">'+((window.NH&&NH.bkSched)?'جارٍ قراءة حالة النسخ على السيرفر…':'النسخ المجدول يعمل في نسخة السيرفر — النسخة اليدوية متاحة بزر «إنشاء نسخة احتياطية الآن».')+'</div>':'')
-  +(isAdmin()?'<button class="add sm grey" onclick="go(\'settings\')">إعدادات النسخ</button>':'')
-  +(isAdmin()?'<button class="add sm grey" onclick="bkRunNow(\'hourly\')">🗄 تشغيل نسخة الآن</button>':'')
+  +'<button class="add sm" onclick="backupNow()">⬇ تنزيل نسخة مشفّرة الآن</button>'
+  +'<button class="add sm grey" onclick="bkRunNow(\'hourly\')">🗄 تشغيل نسخة الآن</button>'
+  +(_srv?'<button class="add sm grey" onclick="go(\'settings\')">إعدادات النسخ</button>':'')
   +(canPage('activity')?'<button class="add sm grey" onclick="go(\'activity\')">سجل التعديلات</button>':'')
   +'</div></div>'}
 
@@ -11898,6 +11962,26 @@ window._scFullReportInner=async function(_roPrev2){
   R.secs.push({n:'١٦) تزامن شريط المعاينة',ok:!syncBad.length,
    lines:['القاعدة: في كل رندر يظهر الشريط إذا كانت المعاينة مفعّلة ويُمسح إذا كانت مقفولة — من أي تبويب أو مسار',
           'المخالفات: '+syncBad.length].concat(syncBad.slice(0,4))});}
+ /* ١٦-ب) شريط المعاينة وكارت الإعدادات من مصدر واحد — لا «شغالة» و«غير مفعّلة» في نفس اللحظة (0.36.420) */
+ {const agree=[];
+  try{
+   const _b={r:localStorage.getItem('nh.review'),p:localStorage.getItem('nh.impPrev'),a:localStorage.getItem('nh.impAs')};
+   try{localStorage.removeItem('nh.review');localStorage.removeItem('nh.impAs');localStorage.removeItem('nh.impPrev')}catch(e){}
+   if(previewActive())agree.push('الحالة «مقفولة» والفحص يقول مفعّلة');
+   if(String(reviewCard()).indexOf('المعاينة غير مفعّلة')<0)agree.push('الكارت لا يقول «غير مفعّلة» والمعاينة مقفولة');
+   try{localStorage.setItem('nh.impPrev','reception')}catch(e){}
+   if(previewKind()!=='role')agree.push('معاينة الدور لا تُقرأ من المصدر الواحد');
+   if(String(reviewCard()).indexOf('غير مفعّلة')>=0)agree.push('الكارت يقول «غير مفعّلة» وشريط المعاينة ظاهر');
+   try{localStorage.setItem('nh.review','1')}catch(e){}
+   if(!previewActive())agree.push('وضع المراجعة لا يُقرأ من المصدر الواحد');
+   if(_b.r===null){try{localStorage.removeItem('nh.review')}catch(e){}}else{try{localStorage.setItem('nh.review',_b.r)}catch(e){}}
+   if(_b.p===null){try{localStorage.removeItem('nh.impPrev')}catch(e){}}else{try{localStorage.setItem('nh.impPrev',_b.p)}catch(e){}}
+   if(_b.a===null){try{localStorage.removeItem('nh.impAs')}catch(e){}}else{try{localStorage.setItem('nh.impAs',_b.a)}catch(e){}}
+   try{render()}catch(e){}
+  }catch(e){agree.push('تعذر فحص تزامن الكارت: '+(e.message||''))}
+  R.secs.push({n:'١٦-ب) تزامن الشريط وكارت الإعدادات',ok:!agree.length,
+   lines:['القاعدة: حالة المعاينة واحدة (مراجعة · معاينة دور · تبديل حساب) والشريط والكارت يقرآنها من نفس الدالة',
+          'المخالفات: '+agree.length].concat(agree.slice(0,4))});}
  /* ١٧) لا يوجد عنصر تفاعلي مغطّى — القياس بنفس ما يشعر به المستخدم: elementFromPoint على مركز العنصر (0.36.389) */
  {const covBad=[];
   try{
@@ -13319,9 +13403,8 @@ function VPatient(id,edit){const s=store();const isNew=!id;
     const _c=(s.er||[]).filter(x=>+x.patient===+p.id).sort((a,b)=>+b.id-+a.id)[0]||null;
     const _adm=_c?(_c.adminFile==='done'?'مكتمل — '+(_c.admBy||''):'ناقص'):'لا توجد حالة طوارئ';
     const _d0=String(p.regDate||p.created||'');
-    const _t0=(function(){try{const m=/^(\d{1,2}):(\d{2})/.exec(String(p.regAt||''));if(!m)return String(p.regAt||'');
-      let h=+m[1];const ap=h>=12?'م':'ص';h=h%12;if(h===0)h=12;return num(h)+':'+m[2]+' '+ap}catch(e){return String(p.regAt||'')}})();
-    const _admP=(p.adminFile==='done')?('مكتمل'+(p.admBy?' — '+p.admBy:'')+(p.admAt?' الساعة '+p.admAt:'')):(p.adminFile==='missing'?'ناقص — يستكمله الاستقبال':'غير محدد');
+    const _t0=hhmmAr(p.regAt||'');
+    const _admP=(p.adminFile==='done')?('مكتمل'+(p.admBy?' — '+p.admBy:'')+(p.admAt?' الساعة '+hhmmAr(p.admAt):'')):(p.adminFile==='missing'?'ناقص — يستكمله الاستقبال':'غير محدد');
     const _nw='white-space:nowrap';
     return '<div class=panel style="padding:8px 12px;margin-bottom:10px;display:block;line-height:1.9">'
      +'<div><b>التسجيل:</b> سُجّل بواسطة <b>'+esc(p.regBy||'غير مسجل')+'</b>'
@@ -15610,6 +15693,12 @@ function VRx(id){const s=store(),rx=rxObj(s,id);
     +'<td><input name=qty'+i+' type=number min=1 step=1 value="'+l.qty+'" style="max-width:80px"'+(l.item?'':' disabled')+'></td>'
     +'<td><input name=pr'+i+' type=number min=0 step=0.01 value="'+(it?(+it.sell||0):0)+'" style="max-width:90px"'+(l.item?'':' disabled')+'></td></tr>'}).join('')+'</table>'
    +'<label class=fl>مدفوع حالاً<input name=paid type=number min=0 step=0.01 value=0></label>'
+   /* 0.36.419: مسار الوصفة كان يصرف بلا بوابة — نفس بوابة شاشة الصيدلية: سبب + شاهد + معتمد + كلمة سرّه */
+   +'<div class=sec><h3>🔐 اعتماد الصرف (إلزامي)</h3>'
+   +'<label class=fl>سبب الصرف<input name=why placeholder="مثال: وصفة د. أحمد — علاج التهاب حاد"></label>'
+   +'<label class=fl>الشاهد — اسم من المنشأة<input name=wit list=rx-wits placeholder="اكتب اسم الشاهد">'+stkWitList('rx-wits')+'</label>'
+   +'<label class=fl>المعتمد (حساب آخر)<select name=appr><option value="">— اختر المعتمد —</option>'+stkApprOpts('')+'</select></label>'
+   +'<label class=fl>كلمة سر المعتمد<input name=apprpw type=password autocomplete=off></label></div>'
    +'<div class=fbtns><button class=add>💾 صرف + فاتورة</button></div></form>';
  }else{
   h+='<div class=sec><h3>💊 الأدوية</h3><table class=ptbl><tr><th>الدواء</th><th>الجرعة</th><th>التكرار</th><th>أيام</th><th>العدد</th></tr>'
@@ -15664,6 +15753,22 @@ window.rxDispenseSave=async(ev,id)=>{ev.preventDefault();if(!canAct('rxDispense'
   const msg='<div style="text-align:right">'+_ddi.map(w=>'• '+esc(w.txt)).join('<br>')+'</div>';
   if(!(await ask(msg+'<br><br>هل تريد الصرف رغم التحذير؟ سيُسجَّل باسمك في سجل النشاط.','تحذير تداخل دوائي','صرف رغم التحذير')))return;
   AUD('dispAllergy','وصفة طبية',rx.id,'صرف رغم تحذير: '+_ddi.map(w=>w.txt).join(' | ').slice(0,240));}
+ /* 0.36.419: بوابة اعتماد صرف الوصفة — لا فاتورة ولا حركة مخزون بدون سبب وشاهد ومعتمد وكلمة سرّه */
+ const _why=String(f.get('why')||'').trim(),_wit=String(f.get('wit')||'').trim();
+ const _ap=String(f.get('appr')||'').trim(),_apw=String(f.get('apprpw')||'');
+ const _meU=String((curUser()||{}).u||'');
+ if(!_why)return warn('اكتب سبب الصرف','سبب الصرف مطلوب');
+ if(!_wit)return warn('اكتب اسم الشاهد','الشاهد مطلوب');
+ if(!_ap)return warn('اختر المعتمد','المعتمد مطلوب');
+ if(_ap===_meU)return warn('المعتمد لازم يكون حسابًا آخر غير المستخدم الذي يصرف','المعتمد');
+ const _au=(usersStore().users||[]).find(x=>String(x.u)===_ap&&!x.disabled);
+ if(!_au)return warn('حساب المعتمد ليس معروفًا','المعتمد');
+ {const _acts=(_au.perm&&_au.perm.acts)||[];
+  if(!(_au.role==='admin'||_au.role==='dev'||_au.role==='store'||_acts.indexOf('rxDispense')>=0||_acts.indexOf('stockEdit')>=0))
+   return warn('حساب المعتمد ليس له صلاحية الصرف','المعتمد')}
+ if(_au.salt&&_au.hash){if(!(await verifyPass(_apw,_au)))return warn('كلمة سر المعتمد غير صحيحة','المعتمد')}
+ else if(!String(_apw||'').trim())return warn('اكتب كلمة سر المعتمد','المعتمد');
+ try{window.__nhApw={u:_ap,p:_apw}}catch(e){}
  const short=pick.filter(x=>stockAvail(s,x.item)<x.qty);
  if(short.length){const names=short.map(x=>x.drug+' (المتاح غير المنتهي '+num(stockAvail(s,x.item))+')').join('، ');
   /* 0.36.267: ممنوع الصرف بأكتر من الرصيد — كان جارٍ سؤال ويسمح فيطلع رصيد سالب */
@@ -15682,14 +15787,20 @@ window.rxDispenseSave=async(ev,id)=>{ev.preventDefault();if(!canAct('rxDispense'
   /* 0.36.264: تكلفة الصرف = تكلفة المخزون وقت الصرف (نفس أساس الدفتر) مش سعر الشراء الحالي */
   const cost=stockUnitCost(s,x.item);
   if(!fp.length)mvAdd(s,{item:x.item,type:'out',qty:x.qty,date:TODAY(),cost,
+   why:'صرف وصفة طبية '+(rx.no||rx.id)+' — '+((pat(s,rx.patient)||{}).name||'')+' — '+_why,
+   wit:_wit,appr:_ap,apprName:String(_au.name||_ap),apprRole:String(_au.role||''),apprAt:Date.now(),
+   refKind:'dispense',refId:+v.id,
    note:'صرف وصفة طبية '+(rx.no||rx.id)+' — '+((pat(s,rx.patient)||{}).name||''),patient:+rx.patient,invoice:v.id,rx:rx.id});
   else fp.forEach(pt=>mvAdd(s,{item:x.item,type:'out',qty:pt.qty,date:TODAY(),cost,
    batch:pt.batch||'',exp:pt.exp||'',
+   why:'صرف وصفة طبية '+(rx.no||rx.id)+' — '+((pat(s,rx.patient)||{}).name||'')+' — '+_why,
+   wit:_wit,appr:_ap,apprName:String(_au.name||_ap),apprRole:String(_au.role||''),apprAt:Date.now(),
+   refKind:'dispense',refId:+v.id,
    note:'صرف وصفة طبية '+(rx.no||rx.id)+' — '+((pat(s,rx.patient)||{}).name||''),patient:+rx.patient,invoice:v.id,rx:rx.id,
    by:(curUser()||{}).name||''}))}
  const all=(rx.lines||[]).filter(l=>l.item).length===pick.length;
  rx.status=all?'dispensed':'partial';rx.invoice=v.id;rx.dispAt=new Date().toISOString();rx.dispBy=(curUser()||{}).name||'';
- AUD('rxDispense','وصفة طبية',rx.id,'صرف وصفة طبية '+rx.no+' — '+num(tot)+' ج');
+ AUD('rxDispense','وصفة طبية',rx.id,'صرف وصفة طبية '+rx.no+' — '+num(tot)+' ج — سبب: '+_why+' — شاهد: '+_wit+' — معتمد: '+_ap);
  save(s);toast('صُرفت — فاتورة '+v.no);go('inv-'+v.id)};
 
 /* ---------- المرتجع ---------- */
@@ -22773,6 +22884,9 @@ window.bkSchedSave=async()=>{
  toast('تم حفظ الجدول ✅');loadBkSched();
 };
 window.bkRunNow=async(what)=>{
+ /* 0.36.420: الزر يبقى ظاهرًا للمدير في كل نسخة، ولو مفيش سيرفر يقول السبب ويدل على البديل
+    بدل ما يتنقر وما يحصلش حاجة */
+ if(!(window.NH&&NH.bkRun))return warn('النسخ التلقائي على السيرفر غير متاح في هذه النسخة (نسخة الويب بلا سيرفر). استخدم «تنزيل نسخة مشفّرة الآن» لتحفظ نسخة على جهازك.','النسخة');
  const r=await NH.bkRun(what);
  if(!r||!r.ok)return warn((r&&r.error)||'تعذّر إنشاء النسخة','النسخة');
  toast('تمت النسخة ✅');loadBkSched();
@@ -22917,11 +23031,13 @@ window.reviewBaseline=function(){
  ];
 };
 window.reviewCard=function(){
- const on=(typeof reviewMode==='function')?reviewMode():false;
+ /* 0.36.420: الحالة من previewKind() — نفس مصدر الشريط أعلى الصفحة، فمستحيل يتناقضوا */
+ const _pk=previewKind(),on=!!_pk;
+ const _pkLbl={role:'معاينة دور',imp:'الدخول بصلاحية مستخدم آخر',review:'مراجعة'}[_pk]||'';
  return '<div class=panel style="border:2px solid '+(on?'#b91c1c':'#1e3a8a')+';margin-bottom:12px">'
   +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
-  +'<b>'+(on?'👁 المعاينة مفعّلة: تعديل على نسخة مؤقتة':'المعاينة غير مفعّلة')+'</b>'
-  +(on?'<button class="add sm" onclick="reviewOff()">↩ خروج وإلغاء كل التعديلات</button>'
+  +'<b>'+(on?'👁 المعاينة مفعّلة ('+esc(_pkLbl)+'): تعديل على نسخة مؤقتة':'المعاينة غير مفعّلة')+'</b>'
+  +(on?'<button class="add sm" onclick="previewOffAll()">↩ خروج وإلغاء كل التعديلات</button>'
       :'<button class="add sm grey" onclick="reviewOn()">افتح المعاينة (تعديل مؤقت بدون حفظ)</button>')
   +'<button class="add sm" style="background:#b91c1c" onclick="reviewRestoreSeed()">↩ إرجاع البيانات التجريبية</button></div>'
   +'<p class=hint style="margin:8px 0 6px">في وضع المراجعة أي تعديل يبقى في الذاكرة فقط ولا يُكتب على البيانات الحقيقية، ويظهر الشريط الأزرق أعلى الصفحة. '
@@ -22955,7 +23071,7 @@ window.setFilter=function(v){
 function setTabsBar(active){
  const tabs=SET_CATS.filter(c=>isDevU()||(c.k!=='backup'&&c.k!=='dev'));
  /* 0.36.222: هيدر الصفحة + شريط تبويبات مقسوم بالتساوي + بحث 320 على نفس السطر + لينك «كل الإعدادات» على الشمال */
- return '<div class=sethead><h1 class=settitle>⚙ الإعدادات</h1><p class=setsub>كل إعدادات البرنامج — التعديلات تُحفظ بالزر أدناه <span class=cfgchip>عام — لكل الأجهزة</span></p></div>'
+ return '<div class=sethead><h1 class=settitle>⚙ الإعدادات</h1><p class=setsub>كل إعدادات البرنامج — التعديلات تُحفظ بالزر أدناه <span class=cfgchip style="margin-inline-start:6px">عام — لكل الأجهزة</span></p></div>'
   +'<div class=setbar>'
    +'<div class=settabs>'+tabs.map(c=>'<button class="settab'+(c.k===active?' on':'')+'" onclick="go(\'settings-'+c.k+'\')">'+esc(c.t)+'</button>').join('')+'</div>'
    +'<div class=setsearch><input id=setq placeholder="🔍 ابحث في الإعدادات…" oninput="setFilter(this.value)" autocomplete=off></div>'
@@ -25542,6 +25658,18 @@ window.nhExitPreview=function(){
  try{const u=new URL(location.href);if(u.searchParams.get('review')!==null){u.searchParams.delete('review');history.replaceState(null,'',u.pathname+(u.search||'')+(u.hash||''))}}catch(e){}
  try{reviewBar()}catch(e){}
  try{render()}catch(e){}
+};
+/* 0.36.420: خروج واحد يمسح كل أنواع المعاينة (مراجعة · دور · تبديل حساب) — الكارت والشريط يرجعوا «غير مفعّلة» معًا */
+window.previewOffAll=function(){
+ try{localStorage.removeItem('nh.review')}catch(e){}
+ try{localStorage.removeItem('nh.impPrev')}catch(e){}
+ try{localStorage.removeItem('nh.impAs')}catch(e){}
+ try{localStorage.removeItem('nh.impBaseU')}catch(e){}
+ window.__pvState=null;window.__pvDirty=false;
+ try{nhExitPreview()}catch(e){}
+ try{['nh-review','nh-imp-prev'].forEach(function(id){const el=document.getElementById(id);if(el&&el.parentNode)el.parentNode.removeChild(el)})}catch(e){}
+ try{render()}catch(e){}
+ try{toast('خرجت من المعاينة — أُلغيت كل التعديلات والبيانات الحقيقية كما هي')}catch(e){}
 };
 window.reviewOff=function(){nhExitPreview();try{toast('خرجت من المعاينة — أُلغيت كل التعديلات والبيانات الحقيقية كما هي')}catch(e){}};
 window.reviewRestoreSeed=async function(){

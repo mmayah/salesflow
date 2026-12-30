@@ -35,14 +35,13 @@
   /* 0.36.372: «البيانات قديمة» أصبح لها دليلان: بصمة محتوى البيانات، أو تاريخ تحميل أقدم من ٧ أيام.
      قبل كذلك كانت بتقارن رقم النسخة، وكل نشر بيرفع الرقم فالبانر كان ظاهر دايمًا والبيانات ما اتغيرتش. */
   var GEN = String(window.__NH_DATA_GEN || '');
-  var AGE_DAYS = 7;
+  /* 0.36.420: البيانات التجريبية ثابتة، فقدم التاريخ نفسه ليس عيبًا — البصمة وحدها تكشف حزمة مختلفة */
   var genStored = '', atStored = 0;
   try { genStored = String(localStorage.getItem('nh.demo.gen') || ''); } catch (e) {}
   try { atStored = +localStorage.getItem('nh.demo.at') || 0; } catch (e) {}
   var _dataStale = function () {
     if (!hasData || !wasDemo) return false;
     if (GEN && genStored && genStored !== GEN) return true;
-    if (atStored > 0 && (Date.now() - atStored) > AGE_DAYS * 86400000) return true;
     return false;
   };
   /* 0.36.291: المقارنة على رقم النسخة فقط (بدون -demo). ولو لا يوجد نسخة محفوظة مش بنقول «قديمة». */
@@ -55,11 +54,9 @@
   }
   /* 0.36.305: حزمة البيانات الجديدة بتحل محل القديمة لوحدها — رقم البيانات يبقى رقم البرنامج
      والبشر مايشوفوش «البيانات قديمة» مع كل نشر. النسخة السابقة تُحفظ في nh.demo.prev. */
-  /* 0.36.417: البيانات التجريبية تُعاد إلى تاريخ اليوم عند كل يوم جديد — «مواعيد اليوم» ما تفضاش بعد منتصف الليل */
-  var _atDay = atStored ? new Date(atStored).toDateString() : '';
-  var _todayDay = new Date().toDateString();
-  var _dayRolled = !!(_atDay && _atDay !== _todayDay);
-  var autoUpd = staleDemo || _dayRolled;
+  /* 0.36.420: خط أساس ثابت — البيانات التجريبية متجمّدة، ولا تُعاد إلى تاريخ اليوم عند تغيّر اليوم،
+     ولا تُزح ولا تُولَّد من جديد مع أي إصدار. «اليوم» في التجريبي ساعة تجريبية ثابتة (تحت). */
+  var autoUpd = staleDemo;
   if (autoUpd) { try { localStorage.setItem('nh.demo.prev', localStorage.getItem(K) || ''); } catch (e) {} }
   /* 0.201: وقت العرض الثابت — من تاريخ المواعيد في البيانات نفسها، والساعة 1:30 م */
   var refDate = (function () {
@@ -72,17 +69,15 @@
     });
     return best;
   })();
-  /* 0.36.338: «اليوم» في التجريبي = تاريخ الجهاز الحقيقي، وبيانات التجريبي تتزح بمقدار الفرق
-     — قبل كذلك كان الوقت متجمّد على تاريخ المواعيد (23/12) فكل التواريخ الافتراضية كانت 23/12. */
-  var _realToday = (function () {
-    var d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  })();
-  var _deltaDays = 0;
-  if (refDate && /^\d{4}-\d{2}-\d{2}$/.test(refDate)) {
-    _deltaDays = Math.round((new Date(_realToday + 'T00:00:00') - new Date(refDate + 'T00:00:00')) / 86400000);
-  }
-  if (refDate) { try { window.__NH_DEMO_NOW = _realToday + 'T' + (new Date().toTimeString().slice(0, 5)) + ':00'; } catch (e) {} }
+  /* 0.36.420: خط الأساس الثابت للنسخة التجريبية.
+     - تاريخ الأساس = أكثر تاريخ مواعيد في حزمة البيانات نفسها (ثابت في المستودع، لا يعتمد على ساعة الجهاز).
+     - الساعة التجريبية = تاريخ الأساس + 01:30 م، فشاشات «اليوم» معمورة دائمًا ولا تظهر أصفارًا بعد منتصف الليل.
+     - لا زحزحة تواريخ ولا إعادة توليد: الأرقام هي نفسها في كل إصدار وكل متصفح. */
+  var DEMO_BASE_DATE = (/^\d{4}-\d{2}-\d{2}$/.test(String(refDate || '')) ? refDate : '2026-12-23');
+  var DEMO_CLOCK_TIME = '13:30';
+  var _deltaDays = 0; /* ثابت: لا زحزحة */
+  try { window.__NH_DEMO_NOW = DEMO_BASE_DATE + 'T' + DEMO_CLOCK_TIME + ':00';
+        window.__NH_DEMO_BASE = DEMO_BASE_DATE; } catch (e) {}
   /* 0.36.372: أي إعادة تأريخ تتسجّل باسمها وعدد السجلات — لأن شاشة التقارير تسمّي سبب تغيّر الأرقام */
   var _reDateCount = 0;
   function _shiftDates(o, seen) {
@@ -107,8 +102,8 @@
     x.setDate(x.getDate() + n);
     return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
   }
-  /* 0.36.344: الزحزحة تحدث مرة واحدة وقت تحميل البيانات التجريبية (تحت)، مش على أي بيانات محفوظة */
-  refDate = _realToday; /* التواريخ المولّدة بعد كذلك (تسجيل المرضى/الانضمام) تكون اليوم */
+  /* 0.36.420: مرجع التواريخ المولّدة = تاريخ الأساس الثابت (مش تاريخ الجهاز) */
+  refDate = DEMO_BASE_DATE;
   /* 0.201: ٣ مرضى من تسجيل اليوم لأن عدّاد «مرضى جدد» يقرا رقم حقيقي */
   /* 0.201: بيانات التجريبي — درع النحاس بدل العضويات القديمة (٣ مستفيدين من المستويات التلاتة) */
   function _shield(st) {
@@ -192,24 +187,7 @@
       }
       /* 0.36.344: نسخة مزحوزة مرة واحدة — البيانات المحفوظة بعد كذلك ما تتزحزش تاني */
       var _st0 = (refDate ? _shield(_freshPats(D.state)) : D.state);
-      try {
-        if (_deltaDays) {
-          _st0 = JSON.parse(JSON.stringify(_st0));
-          _reDateCount = 0;
-          _shiftDates(_st0);
-          /* 0.36.372: التنبيه للمتصفح التي كان عنده جلسة سابقة والأرقام اتغيّرت فعلًا —
-             أول زيارة لجهاز جديد لا يوجد تنبيه، ولو الإزاحة صفر لا يوجد تنبيه خالص */
-          if (storedVer && _reDateCount > 0) {
-            try {
-              localStorage.setItem('nh.demo.redate', JSON.stringify({
-                at: Date.now(), days: _deltaDays, records: _reDateCount,
-                from: refDate || '', to: _realToday || ''
-              }));
-              localStorage.removeItem('nh.demo.redate.seen');
-            } catch (e) {}
-          }
-        }
-      } catch (e) {}
+      /* 0.36.420: لا إعادة تأريخ ولا تنبيه «الأرقام اتغيّرت» — البيانات تُحمَّل كما هي في المستودع */
       localStorage.setItem(K, JSON.stringify(_sanitizeDemo(_st0)));
       localStorage.setItem(UK, JSON.stringify({ ver: 1, users: D.users }));
       /* 0.199: الدخول الافتراضي في التجريبي دور محدود (استقبال) — المدير يأتي بلينك */

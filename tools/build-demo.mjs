@@ -17,6 +17,9 @@ const OUT = path.join(SRC, 'demo');
 const DATA = path.join(SRC, 'demo-src', 'demo-data.js');
 const SKIP = new Set(['demo', 'demo-src']);
 
+/* 0.36.420: تاريخ الأساس الثابت للنسخة التجريبية (ساعة الديمو) — جزء من بصمة البيانات */
+const DEMO_BASE_SALT = 'nh-base:2026-12-23|';
+
 const KEYMAP = [
   ['nahhas.v1', 'nahhas.v1.demo'],
   ['nahhas.users', 'nahhas.users.demo'],
@@ -93,7 +96,9 @@ const main = () => {
     const _gen = (txt) => { let h = 5381; for (let i = 0; i < txt.length; i++) h = ((h * 33) ^ txt.charCodeAt(i)) >>> 0; return h.toString(16).padStart(8, '0'); };
     for (const df of [path.join(OUT, 'demo-data.js'), path.join(SRC, 'demo-data.js')]) {
       let ds = fs.readFileSync(df, 'utf8');
-      const base = ds
+      /* 0.36.420: خط الأساس الثابت يدخل في البصمة مرة واحدة — فالمتصفحات التي عندها بيانات
+       مزحوزة من نسخة أقدم تستبدلها بخط الأساس الثابت، وبعدها البصمة ثابتة لا تتغير مع أي إصدار. */
+    const base = DEMO_BASE_SALT + ds
         .replace(/window\.__NH_DEMO_VER\s*=\s*"[^"]*";?/g, '')
         .replace(/window\.__NH_DATA_GEN\s*=\s*"[^"]*";?/g, '')
         .replace(/0\.\d+\.\d+/g, 'V');

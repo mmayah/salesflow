@@ -332,6 +332,16 @@
     if (wantNos.length) out.wantNos = wantNos;
     if (Object.keys(bases).length) out.bases = bases;
     if (Object.keys(patches).length) out.patches = patches;
+    /* 0.36.414: كلمة سر المعتمد لا تُخزَّن في الحركة — تُبعت مع طلب الحفظ نفسه.
+       السبب: السيرفر لا يرسل بصمات كلمات السر إلى الأجهزة، فالجهاز لا يقدر يتحقق من كلمة سر حساب آخر. */
+    try {
+      var _apw = window.__nhApw;
+      if (_apw && _apw.u && _apw.p) {
+        var _needApw = false, _mv = ops.moves || [];
+        for (var _mi = 0; _mi < _mv.length; _mi++) if (String(_mv[_mi].appr || '') === String(_apw.u)) { _needApw = true; break; }
+        if (_needApw) out.apw = { u: String(_apw.u), p: String(_apw.p) };
+      }
+    } catch (e) { }
     return out;
   }
 
@@ -455,6 +465,7 @@
     try {
       var r = await req('/api/save', { method: 'POST', body: JSON.stringify(p) });
       frozen = null; sending = false; failN = 0; NEEDSAVE = false;
+      try { if (window.__nhApw && r && r.rejected && r.rejected.length) { } else { window.__nhApw = null; } } catch (e) { }
       applyAcked(p);
       try { fillPool(); } catch (e) { }
       VER = +r.version || VER;
