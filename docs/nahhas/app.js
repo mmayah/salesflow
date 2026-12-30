@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.415'}catch(e){return '0.36.415'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.416'}catch(e){return '0.36.416'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -13326,7 +13326,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
     }catch(e){return ''}})()
    +(()=>{try{const _sb=shieldBenOf(s,p.id);if(!_sb)return '';
     const _ss=shieldState(s,_sb),_lf=shieldLeft(s,_sb);
-    return canSeeMoney()?'<span class="'+(_ss.cls==='ok'?'ok':'over')+'">🛡 درع النحاس · '+esc(_ss.t)+' · متبقي '+num(_lf)+' ج</span>':''}catch(e){return ''}})()+(canSeeMoney()?(bal>0?'<span class=over>عليه <b>'+num(bal)+'</b> ج</span>':(bal<0?'<span class=ok>له رصيد <b>'+num(-bal)+'</b> ج</span>':'')):'')+'</div></div></div>';
+    return canSeeMoney()?'<span class="'+(_ss.cls==='ok'?'ok':'over')+'">🛡 درع النحاس · '+esc(_ss.t)+' · متبقي '+num(_lf)+' ج</span>':''}catch(e){return ''}})()+(canSeeMoney()?(bal>0?'<span class=over>المستحق عليه <b>'+num(bal)+'</b> ج</span>':(bal<0?'<span class=ok>له رصيد <b>'+num(-bal)+'</b> ج</span>':'')):'')+'</div></div></div>';
   try{if(window.__lockBy&&+window.__lockBy.id===+p.id)h+='<div class=panel style="border-color:#B7791F;background:rgba(183,121,31,.08)"><b>⚠ هذا الملف مفتوح عند '+esc(window.__lockBy.by||'')+'</b><p class=hint>لا يمكن حفظ تعديلات عليه في الوقت نفسه — يمكنك الاطلاع فقط.</p></div>'}catch(e){}
   /* 0.36.151: كارت المريض السريع — اتصال · واتساب · حجز · الملف */
   {const _ph=String(p.phone||'').replace(/[^0-9+]/g,'');
@@ -13422,14 +13422,15 @@ function VPatient(id,edit){const s=store();const isNew=!id;
  if(editMode)h+='<form class=fcard onsubmit="patSave(event,'+(isNew?0:p.id)+')"><h3>'+(isNew?''+ICO.users+' مريض جديد':'تعديل بيانات '+esc(p.name))+'</h3>'
   /* 0.36.413: قرار محمد — الاستقبال هو مدخل كل مريض. الغرض المسجّل هنا هو الذي يحدد المسار بعد الحفظ. */
   +(isNew?'<div class=fg-h>الغرض من الزيارة — هو الذي يحدد المسار بعد التسجيل</div><div class=fgrid>'
-   +'<label>الغرض<select name=purpose required><option value="" selected disabled>اختر الغرض…</option>'
+   +'<label>الغرض<select name=purpose required onchange="purposePick(this)"><option value="" selected disabled>اختر الغرض…</option>'
    +'<option value=clinic>عيادة — حجز كشف</option>'
    +'<option value=lab>تحاليل — طلب تحاليل</option>'
    +'<option value=rad>أشعة — طلب أشعة</option>'
    +'<option value=admit>إقامة — تسكين سرير</option>'
    +'<option value=or>عملية — حجز عملية</option>'
    +'<option value=er>طوارئ — حالة طارئة الآن</option></select>'
-   +'<small class=hint>الغرض يفتح شاشته مباشرة بعد الحفظ.</small></label>'
+   +'<small class=hint>اختيار الغرض يفتح شاشته فورًا — بلا زر حفظ.</small>'
+   +'<div id=purpose-miss class=hint style="color:#B45309;display:none"></div></label>'
    +'<label>ملاحظة الاستقبال<input name=purposeNote placeholder="اختياري — مثال: وصل بسيارة إسعاف"></label></div>':'')
   +'<div class=fg-h>البيانات الأساسية</div><div class=fgrid>'
   +'<label>الاسم بالكامل<input name=name value="'+esc(d.name||'')+'" required autofocus></label>'
@@ -13679,6 +13680,24 @@ window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))retu
  if(!id&&_purpose)return routeFromReception(p,_purpose);
  go('patient-'+p.id)};
 /* 0.36.413: المسار من الاستقبال — الغرض المختار يحدد الشاشة التالية ومَن يملك الحالة بعدها */
+/* 0.36.416: قرار محمد — الغرض يوجّه فور اختياره، بلا زر حفظ.
+   لو بيانات المريض الإجبارية مكتملة يُسجَّل الملف ويُفتح مساره؛ الناقص يظهر سببه تحت الحقل. */
+window.purposePick=function(sel){
+ try{
+  const v=String((sel&&sel.value)||'').trim(); if(!v)return;
+  const f=sel.form; if(!f)return;
+  const box=document.getElementById('purpose-miss');
+  const miss=[];
+  if(!String((f.querySelector('[name=name]')||{}).value||'').trim())miss.push('الاسم');
+  if(!String((f.querySelector('[name=phone]')||{}).value||'').trim())miss.push('الموبايل');
+  if(!String((f.querySelector('[name=sex]')||{}).value||'').trim())miss.push('النوع');
+  if(!String((f.querySelector('[name=gov]')||{}).value||'').trim())miss.push('المحافظة');
+  if(!String((f.querySelector('[name=markaz]')||{}).value||'').trim())miss.push('المركز');
+  if(miss.length){ if(box){box.textContent='أكمل بيانات المريض أولًا: '+miss.join(' · ');box.style.display=''} return }
+  if(box)box.style.display='none';
+  f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+ }catch(e){}
+};
 window.routeFromReception=function(p,purpose){
  const s=store(),me=(curUser()||{}).name||(curUser()||{}).u||'';
  if(purpose==='er'){
@@ -16529,17 +16548,16 @@ window.showMonthWhy=function(){
 };
 
 function dataChangeBar(){
+ /* 0.36.416: قرار محمد — تنبيه إعادة التأريخ يُكتب في سجل النشاط مرة واحدة، لا شريطًا ثابتًا فوق كل الشاشة */
  try{
-  const id='nh-datachange',txt=dataChangeNote();
-  const el=document.getElementById(id);
-  if(!txt||!canSeeAgg()){if(el&&el.parentNode)el.parentNode.removeChild(el);return}
-  if(el){const t=el.querySelector('.dc-txt');if(t)t.textContent=txt;return}
-  const b=document.createElement('div');b.id=id;b.className='noprint';
-  b.style.cssText='position:sticky;top:0;z-index:9998;background:#B45309;color:#fff;padding:8px 12px;text-align:center;font:600 12px/1.5 Cairo,system-ui,Tahoma,sans-serif';
-  b.innerHTML='<b>⚠ تغيير مسمّى في الأرقام</b> <span class="dc-txt"></span> '
-   +'<button class="add sm" style="margin-inline-start:8px" onclick="dataChangeSeen()">تم الاطلاع</button>';
-  b.querySelector('.dc-txt').textContent=txt;
-  document.body.insertBefore(b,document.body.firstChild);
+  const txt=dataChangeNote();
+  const el=document.getElementById('nh-datachange');
+  if(el&&el.parentNode)el.parentNode.removeChild(el);
+  if(!txt)return;
+  if(window.__dcLogged)return;
+  window.__dcLogged=1;
+  try{AUD('edit','إعادة تأريخ بيانات العرض',0,txt)}catch(e){}
+  try{localStorage.setItem('nh.demo.redate.seen','1')}catch(e){}
  }catch(e){}}
 /* 0.36.389: أي إعادة تأريخ للبيانات (تجريبي) تتسمّى في شاشة التقارير — ممنوع رقم يتغير في صمت */
 function dataChangeNote(){
@@ -16550,7 +16568,7 @@ function dataChangeNote(){
   if(Date.now()-(+j.at||0)>7*86400000)return '';
   const _d=+j.days||0,_r=+j.records||0;
   const _when=fdate(String(new Date(+j.at).toISOString()).slice(0,10));
-  return 'أرقام الشهور اتغيّرت بسبب إعادة تأريخ بيانات العرض: '+num(_r)+' سجل اتزحوا '+(_d===1?'يوم واحد':num(_d)+' أيام')+' بتاريخ '+_when+'. الأرقام قبلها وبعدها صحيحة، والفرق سببه تغيّر التواريخ لا خطأ حساب.';
+  return 'تغيّرت أرقام الشهور بسبب إعادة تأريخ بيانات العرض: أُزيح '+num(_r)+' سجلًا بمقدار '+(_d===1?'يوم واحد':num(_d)+' أيام')+' بتاريخ '+_when+'. الأرقام قبلها وبعدها صحيحة، والفرق سببه تغيّر التواريخ لا خطأ في الحساب.';
  }catch(e){return ''}}
 window.dataChangeSeen=()=>{try{localStorage.setItem('nh.demo.redate.seen','1')}catch(e){};render()};
 function VReports(){
@@ -18062,7 +18080,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
     +FEE_MODES.map(([k,t])=>'<option value="'+k+'"'+((((d.feeMode==='direct')?'direct':'hospital')===k)?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'
   +'<button class="x" onclick="docDel('+d.id+')">✕</button></div>'
   +(()=>{const sc=docSched(d);
-    return '<div class=docsch><div class=dsrow><b>وردية د. '+esc(d.name)+'</b>'
+    return '<div class=docsch><div class=dsrow><b>وردية '+esc(/^د\.?\s/.test(String(d.name||''))?d.name:('د. '+d.name))+'</b>'
      +'<span class=hint>أيام: '+sc.days.map(x=>DAY_AR[x]).join(' · ')+'</span></div>'
      +'<div class=dsgrid>'
      +'<label class=fl>من<input type=time lang=en-GB value="'+sc.from+'" onchange="docSchedSet('+d.id+',\'from\',this.value)"></label>'
@@ -18294,7 +18312,7 @@ window.docSchedSet=(id,k,v)=>{
  if(k==='slot')d.slot=Math.max(5,Math.min(120,+v||20));
  else if(k==='maxDay')d.maxDay=Math.max(0,+v||0);
  else d[k]=String(v||'');
- AUD('edit','وردية طبيب',d.id,k+' = '+d[k]);save(s);render();toast('حُفظ وردية د. '+d.name)};
+ AUD('edit','وردية طبيب',d.id,k+' = '+d[k]);save(s);render();toast('حُفظت وردية '+String(d.name||''))};
 window.docDay=(id,day,on)=>{
  if(!canPage('settings'))return noPerm('patientEdit');
  const s=store(),d=(s.doctors||[]).find(x=>+x.id===+id);if(!d)return;
