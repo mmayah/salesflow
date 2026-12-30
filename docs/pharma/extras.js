@@ -332,7 +332,7 @@ function repStmtHtml(s,m){const c=s.cfg,D=stmtData(s,m);
  +'<tr><td colspan=2><b>إجمالي التحصيل</b></td><td class=n><b>'+num(D.tin)+'</b></td><td class=n>—</td><td class=n>—</td></tr>'
  +'<tr><td colspan=2><b>إجمالي التوريد</b></td><td class=n>—</td><td class="n over"><b>'+num(D.tout)+'</b></td><td class=n>—</td></tr>'
  +'<tr><td colspan=4><b>المتبقي معاك آخر الشهر</b></td><td class=n><b>'+num(D.close)+'</b></td></tr>'
- +'</table><p class=hint>تاريخ الطباعة: '+fdate(TODAY())+'</p><p class=hint style="text-align:center;margin-top:16px;font-size:calc(11px * var(--fs,1))">GAMA SOLUTIONS · 01023909945</p></div>'}
+ +'</table><p class=hint>تاريخ الطباعة: '+fdate(TODAY())+'</p></div>'}
 
 /* ===== المظهر (دارك / لايت + لون التطبيق) ===== */
 const ACCENTS=[['أخضر','#0f5c4d','#17806b','#0b3b31'],['أزرق','#1d4ed8','#3b82f6','#172554'],['بنفسجي','#6d28d9','#8b5cf6','#2e1065'],['تركواز','#0d9488','#14b8a6','#134e4a'],['نبيتي','#b91c1c','#ef4444','#450a0a'],['برتقالي','#b45309','#f59e0b','#451a03']];
