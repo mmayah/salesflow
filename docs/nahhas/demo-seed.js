@@ -157,6 +157,16 @@
     }
   } catch (e) {}
   if (refDate && D.state) _freshPats(D.state);
+  /* 0.36.412: أسماء الحسابات المحفوظة من نسخ قديمة كانت فيها «(ديمو)» — تُصحَّح عند التحميل
+     حتى لا يراها الزائر في قائمة المستخدمين (التصحيح في المصدر أيضًا، وده للمتصفحات القديمة) */
+  try {
+    var _u0 = null; try { _u0 = JSON.parse(localStorage.getItem(UK) || 'null'); } catch (e) { _u0 = null; }
+    if (_u0 && Array.isArray(_u0.users)) {
+      var _ch = 0;
+      _u0.users.forEach(function (x) { if (x && typeof x.name === 'string' && x.name.indexOf('ديمو') >= 0) { x.name = x.name.replace(/\(\s*ديمو\s*\)/g, '(تجريبي)'); _ch++; } });/*sc-ok: مطابقة بيانات قديمة لا نص واجهة */
+      if (_ch) { try { localStorage.setItem(UK, JSON.stringify(_u0)); } catch (e) { } }
+    }
+  } catch (e) { }
   window.__nhDemoLoad = function (force) {
     try {
       /* حماية: لو فيه بيانات مستخدم موجودة، ممنوع الاستبدال من غير تأكيد + نسخة قبلها */
@@ -206,6 +216,8 @@
       localStorage.setItem('nh.demo', '1');
       localStorage.setItem('nh.demo.ver', DV || '0');
       try { localStorage.setItem('nh.demo.gen', String(window.__NH_DATA_GEN || '')); localStorage.setItem('nh.demo.at', String(Date.now())); } catch (e) {}
+      /* 0.36.414: بعد التحميل الجديد لا يبقى «البيانات قديمة» معلّقًا */
+      window.__nhDemoStale = false; window.__nhDemoStaleAsk = 0;
       try { localStorage.removeItem(OFF); } catch (e) {}
       return true;
     } catch (e) { return false; }

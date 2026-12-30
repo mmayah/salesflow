@@ -1463,22 +1463,39 @@ function actViolations(u, b){
         /* 0.36.411: قرار محمد — كل صرف مخزون لازم سبب + شاهد بالاسم + معتمد بحساب تاني،
            والناقص مايتسجلش أصلًا (السطر يُزال من الحفظ) بدل ما يتسجل ويتعلّم.
            أمين المخزن يعتمد الصرف العادي، والمدير العام لازم يعتمد لو الصارف أمين المخزن أو الكمية كبيرة. */
-        if(rk === 'issue' || /^صرف/.test(why)){
+        /* 0.36.413: قرار محمد — كل حركة تُخرج بضاعة من المنشأة لازم سبب + شاهد بالاسم + معتمد بحساب آخر:
+           صرف · بيع · إتلاف · مستهلكات العملية · مرتجع (صيدلية/عملية) · إلغاء استلام مشتريات.
+           التحويل بين الأماكن: سبب + شاهد فقط (البضاعة لا تخرج). التسوية: شاهد. */
+        const _apwB = (b.apw && b.apw.u && b.apw.p) ? b.apw : null;
+        const _isRet = (String(r.type || '') === 'in' && /مرتجع/.test(why));
+        const _needsAppr = (rk === 'issue' || rk === 'dispense' || rk === 'sale' || rk === 'dispose'
+          || (rk === 'surgery' && String(r.type || '') === 'out') || _isRet
+          || (rk === 'poRecv' && +r.rev === 1) || /^صرف/.test(why));
+        const _needsWit = (_needsAppr || rk === 'transfer' || rk === 'count');
+        if(_needsWit){
           const _rs = String(r.why || '').replace(/^صرف\s*(مخزن|قسم)?\s*—?\s*/, '').trim();
           const _w = String(r.wit || '').trim(), _a = String(r.appr || '').trim();
           let _bad = '';
           if(!_rs) _bad = 'السبب مطلوب';
           else if(!_w) _bad = 'اسم الشاهد مطلوب';
-          else if(!_a) _bad = 'المعتمد مطلوب';
-          else if(_a === String(u.u || '')) _bad = 'يجب أن يكون المعتمد حسابًا آخر غير المستخدم الذي صرف';
-          if(!_bad){
+          else if(_needsAppr && !_a) _bad = 'المعتمد مطلوب';
+          else if(_needsAppr && _a === String(u.u || '')) _bad = 'يجب أن يكون المعتمد حسابًا آخر غير المستخدم الذي نفّذ الحركة';
+          if(!_bad && _needsAppr){
             let _ap = null;
             try{ const _r0 = st('SELECT json FROM users WHERE u=?').get(_a); _ap = _r0 ? JSON.parse(_r0.json || '{}') : null }catch(e){}
             const _big = ((+r.cost || 0) * (+r.qty || 0)) >= 1000;
-            const _needAdmin = String(u.role || '') === 'store' || _big;
+            const _needAdmin = (rk === 'issue' && String(u.role || '') === 'store') || _big;
+            /* 0.36.412: صرف الدواء والبيع يقدر يعتمدهما أمين المخزن أو أي حساب له صلاحية صرف */
+            let _acts = []; try { _acts = userActs(_ap) || []; } catch (e) { _acts = []; }
+            const _canApprove = ['admin','dev','store'].includes(String(_ap.role || '')) || _acts.includes('rxDispense') || _acts.includes('stockEdit');
+            /* 0.36.414: كلمة سر المعتمد يتحقق منها السيرفر — الجهاز لا يملك بصمات كلمات السر */
+            if(_ap && !_bad && String(_ap.salt || '') && String(_ap.hash || '')){
+              if(!_apwB || String(_apwB.u) !== String(_a) || pbk(String(_apwB.p || ''), _ap.salt) !== String(_ap.hash))
+                _bad = 'كلمة سر المعتمد غير صحيحة';
+            }
             if(!_ap) _bad = 'المعتمد ليس حسابًا معروفًا';
             else if(_needAdmin && !['admin','dev'].includes(String(_ap.role || ''))) _bad = 'هذا الصرف يتطلب اعتماد المدير العام (الصارف أمين المخزن أو الكمية كبيرة)';
-            else if(!['admin','dev','store'].includes(String(_ap.role || ''))) _bad = 'المعتمد لازم يكون أمين المخزن أو المدير العام';
+            else if(!_canApprove) _bad = 'المعتمد لازم يكون أمين المخزن أو المدير العام أو من له صلاحية الصرف';
           }
           if(_bad) b._skipRows.push({ coll: 'moves', id: r.id, why: 'issueAppr', msg: _bad });
         }
@@ -1509,6 +1526,10 @@ function actViolations(u, b){
       else {
         if(String(r.status || '') === 'closed' && String(old.status || '') !== 'closed' && !hasAct(u, 'erIntake')) push('erIntake', 'قفل حالة طوارئ #' + r.id);
         if((+r.patient || 0) !== (+old.patient || 0) && !hasAct(u, 'erIntake')) push('erIntake', 'ربط حالة طوارئ #' + r.id + ' بملف مريض');
+        /* 0.36.412: الملف الإداري يستكمله الاستقبال فقط — والطبيب مايلمسش حقول التسجيل والعكس */
+        if(String(r.adminFile || '') !== String(old.adminFile || '') && !hasAct(u, 'erAdminFile')) push('erAdminFile', 'استكمال الملف الإداري لحالة طوارئ #' + r.id);
+        const _regSig = x => JSON.stringify([String(x.name || ''), +x.age || 0, String(x.sex || ''), String(x.complaint || ''), String(x.triage || '')]);
+        if(_regSig(old) !== _regSig(r) && !hasAct(u, 'erIntake')) push('erIntake', 'تعديل بيانات تسجيل حالة طوارئ #' + r.id);
       }
     }
     /* 0.36.133: فصل مهام محاسبي — اعتماد مصروف · اعتماد فروق جرد · تعديل قيد مرحّل */
