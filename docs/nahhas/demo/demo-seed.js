@@ -55,7 +55,11 @@
   }
   /* 0.36.305: حزمة البيانات الجديدة بتحل محل القديمة لوحدها — رقم البيانات يبقى رقم البرنامج
      والبشر مايشوفوش «البيانات قديمة» مع كل نشر. النسخة السابقة تُحفظ في nh.demo.prev. */
-  var autoUpd = staleDemo;
+  /* 0.36.417: البيانات التجريبية تُعاد إلى تاريخ اليوم عند كل يوم جديد — «مواعيد اليوم» ما تفضاش بعد منتصف الليل */
+  var _atDay = atStored ? new Date(atStored).toDateString() : '';
+  var _todayDay = new Date().toDateString();
+  var _dayRolled = !!(_atDay && _atDay !== _todayDay);
+  var autoUpd = staleDemo || _dayRolled;
   if (autoUpd) { try { localStorage.setItem('nh.demo.prev', localStorage.getItem(K) || ''); } catch (e) {} }
   /* 0.201: وقت العرض الثابت — من تاريخ المواعيد في البيانات نفسها، والساعة 1:30 م */
   var refDate = (function () {
@@ -245,6 +249,7 @@
   function bar() {
     if (!isPages) return;
     if (document.getElementById('nh-demo-bar')) return;
+
     var b = document.createElement('div');
     b.id = 'nh-demo-bar';
     b.setAttribute('dir', 'rtl');
@@ -374,6 +379,15 @@
       'حصل خطأ أثناء تحميل البيانات التجريبية', 'دخول المدير', 'حساب المدير غير موجود في البيانات التجريبية.', 'تعذر تبديل الحساب.',
       'توجد بيانات محفوظة بالفعل. تحميل البيانات التجريبية سيستبدلها. هل تريد المتابعة؟', 'اختيار الدور التجريبي', 'دور: استقبال']; } catch (e) {}
     b.appendChild(sp); b.appendChild(bt); /* 0.36.283: زر تحميل البيانات انتقل للإعدادات */
+    /* 0.36.418: قرار محمد — الشريط يبقى لكن سطر رفيع واحد: نص النسخة + «دخول المدير» فقط */
+    try {
+      Array.prototype.slice.call(b.children).forEach(function (el) {
+        if (el !== sp && el !== bt) { try { b.removeChild(el); } catch (e) { } }
+      });
+      b.style.font = '600 10px/1.25 Cairo,system-ui,Tahoma,sans-serif';
+      b.style.padding = '2px 6px';
+      b.style.gap = '4px';
+    } catch (e) { }
     document.body.insertBefore(b, document.body.firstChild);
     /* الدرج لازم يبقى فوق شريط التجريبي لأن عنوانه وزرار إغلاقه يبانوا */
     var st0 = document.createElement('style');

@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.416'}catch(e){return '0.36.416'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.418'}catch(e){return '0.36.418'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -740,7 +740,7 @@ function settlePrepay(s,pid,ref){let cr=patPrepay(s,pid);if(!(cr>0.001))return 0
 /* 0.36.207: الفاتورة الملغية/المحذوفة مش على المريض — والدفتر بيشيلها، فلازم الاتنين يتفقوا */
 const patBalance=(s,pid)=>{const invs=_invOfPat(s,pid).filter(v=>v&&!v.canceled&&!v.deleted);
  return r2(invs.reduce((t,v)=>t+invDue(s,v),0)-patRetCredit(s,pid)-patPrepay(s,pid))};
-/* 0.36.146: المستحق الكلي = مستحق الفواتير + مستحق العضوية (غير مفعّلة/سارية عليها متبقي/منتهية عليها متبقي) */
+/* 0.36.146: المستحق الكلي = مستحق الفواتير + مستحق العضوية (غير مفعّلة/سارية متبقٍ عليها/منتهية متبقٍ عليها) */
 /* 0.36.207: رقم واحد للمستحق في كل الشاشات والطباعة — نفس معادلة patBalance بالحرف
    (كانت تحسب فواتير ملغية + مستحق عضويات قديمة فيطلع رقم مختلف في الطباعة) */
 function patTotalDue(s,pid){ return r2(Math.max(0,patBalance(s,pid))) }
@@ -1190,7 +1190,7 @@ function curDocId(){
   return 0;
  }catch(e){return 0}
 }
-/* 0.36.334: طبيب بلا سجل طبيب مربوط — الفلترة ترجّع صفر، فالهيدر لازم يقول صفر مش عدد كل المرضى */
+/* 0.36.334: طبيب بلا سجل طبيب مربوط — التصفية ترجّع صفر، فالهيدر لازم يقول صفر مش عدد كل المرضى */
 function _docUnlinked(){try{const u=curUser();return !!(u&&u.role==='doctor'&&!curDocId())}catch(e){return false}}
 /* هل المريض هذا من مرضى الطبيب الحالي؟ (له موعد أو تنويم أو عملية معه) */
 function patOfDoc(s,pid){
@@ -8200,15 +8200,15 @@ function ctDue(s,m){const t=ctType(s,m.type)||{};
  const price=r2(+t.price||0);
  const paid=r2((s.pays||[]).filter(p=>p.kind==='contract'&&+p.ct===+m.id&&!p.transfer).reduce((x,p)=>x+(+p.amt||0),0));
  return {price:price,paid:paid,due:r2(Math.max(0,price-paid)),ok:paid>=price-0.01}}
-/* 0.36.141: حالتين واضحتين فقط — «غير مفعّلة بانتظار السداد» و«سارية عليها متبقي»
-   + تلميح صغير يشرح الفرق، وحالة مستقلة للمنتهية المستحق عليها متبقي. */
+/* 0.36.141: حالتين واضحتين فقط — «غير مفعّلة بانتظار السداد» و«سارية متبقٍ عليها»
+   + تلميح صغير يشرح الفرق، وحالة مستقلة للمنتهية المستحق متبقٍ عليها. */
 function ctStateTxt(s,m){const st=ctStatus(m),d=ctDue(s,m);
  if(st==='pending')return {k:'pending',t:'غير مفعّلة — بانتظار سداد الاشتراك',cls:'over',
   hint:'العضوية لم تُفعَّل: لا يوجد خصم ولا بطاقة عضوية سارية قبل سداد الاشتراك بالكامل.'};
  if(st==='upgraded')return {k:'upgraded',t:'اترقّى لنوع أعلى',cls:'ok',hint:'حُوِّلت العضوية إلى نوع أعلى.'};
  if(st==='canceled')return {k:'canceled',t:'ملغية',cls:'over',hint:'العضوية ملغية بأمر الإدارة.'};
  if(st==='expired')return {k:'expired',t:'منتهية',cls:'over',hint:'انتهت المدة — التجديد يفتح عضوية جديدة.'};
- if(!d.ok)return {k:'due',t:'سارية — عليها متبقي',cls:'over',
+ if(!d.ok)return {k:'due',t:'سارية — متبقٍ عليها',cls:'over',
   hint:'العضوية سارية والخصم مطبَّق، ويتبقى مبلغ من الاشتراك لم يُسدَّد.'};
  return {k:'active',t:'سارية',cls:'ok',hint:'العضوية سارية والاشتراك مسدد بالكامل.'}}
 function ctLineKind(s,name,pharm){const sv=(s.services||[]).find(x=>x.name===name)||{},cat=String(sv.cat||''),n=String(name||'');
@@ -10688,6 +10688,7 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  if(ACT_TMR&&route!=='activity'){try{clearInterval(ACT_TMR)}catch(e){}ACT_TMR=null}
  audLogView();
  try{dataChangeBar()}catch(e){}
+ try{demoNoticeLog()}catch(e){}
  /* 0.36.318: بانر كلمة السر الافتراضية — ظاهر لحد ما تتغير */
  try{let pb=document.getElementById('nh-passbar');
   if(!pb){pb=document.createElement('div');pb.id='nh-passbar';document.body.appendChild(pb)}
@@ -11066,14 +11067,14 @@ function VFollow(){const s=store(),t=TODAY();
   +'<div class=card><small>مواعيد خلال ٧ أيام</small><b>'+soon.length+'</b></div>'
   +'<div class=card><small>إجمالي المستحق</small><b class=over>'+num(r2([...dues.values()].reduce((a,b)=>a+b,0)))+'</b></div>'
   +'<div class=card><small>عدد المتابعات</small><b>'+rows.length+'</b></div></div>';
- /* 0.36.141: تنبيه عضويات منتهية عليها متبقي + عضويات لم اشتغلتش */
+ /* 0.36.141: تنبيه عضويات منتهية متبقٍ عليها + عضويات لم اشتغلتش */
  const _mem=(s.subs||[]).filter(x=>!x.deleted).map(m=>({m:m,st:ctStatus(m),d:ctDue(s,m)}));
  const _expDue=_mem.filter(x=>x.st==='expired'&&x.d.due>0.01);
  const _pend=_mem.filter(x=>x.st==='pending');
  const _memSum=r2(_expDue.reduce((t,x)=>t+x.d.due,0));
  if(_expDue.length||_pend.length){
   h+='<div class=panel style="border-color:#b42318"><b style="color:#b42318">⚠ متابعة العضويات</b>';
-  if(_expDue.length)h+='<p class=hint><b>'+_expDue.length+' عضوية منتهية وعليها متبقي '+num(_memSum)+' ج</b> — لا يحصل العضو على خصم الآن والمبلغ مستحق على حسابه. تواصل معه للتجديد أو التحصيل.</p>'
+  if(_expDue.length)h+='<p class=hint><b>'+_expDue.length+' عضوية منتهية ومتبقٍ عليها '+num(_memSum)+' ج</b> — لا يحصل العضو على خصم الآن والمبلغ مستحق على حسابه. تواصل معه للتجديد أو التحصيل.</p>'
    +'<table class=ptbl><tr><th>العضو</th><th>رقم العضوية</th><th>انتهت في</th><th>المتبقي</th><th>إجراء</th></tr>'
    +_expDue.slice(0,20).map(x=>'<tr><td><b>'+esc(x.m.name)+'</b></td><td dir=ltr>'+esc(x.m.cardNo||'—')+'</td>'
     +'<td dir=ltr>'+esc(fdate(x.m.end)||'—')+'</td><td><b class=over>'+num(x.d.due)+'</b></td>'
@@ -12691,7 +12692,7 @@ function VPatMemberships(s){
   /* 0.36.247: كل عدّاد معلن مفاتيحه من ctStatus/ctDue — نفس التي بيرسم عمود الحالة تحت */
   +'<div class=ctsum><span class="cs ok" data-k="active|due"><b>'+actN+'</b> سارية</span>'
   +'<span class="cs warn" data-k="pending"><b>'+pendN+'</b> غير مفعّلة (بانتظار السداد)</span>'
-  +'<span class="cs due" data-k="due"><b>'+dueN+'</b> عليها متبقي · '+num(r2(all.filter(m=>st(m)==='active').reduce((a,m)=>a+ctDue(s,m).due,0)))+' ج</span>'
+  +'<span class="cs due" data-k="due"><b>'+dueN+'</b> متبقٍ عليها · '+num(r2(all.filter(m=>st(m)==='active').reduce((a,m)=>a+ctDue(s,m).due,0)))+' ج</span>'
   +'<span class="cs over" data-k="expired|canceled"><b>'+expN+'</b> منتهية</span></div>';
  h+='<div class=fbtns style="margin-bottom:8px">'
   +(canAct('expense')?'<button class=add onclick="ctNewPick()">➕ عضوية جديدة</button>':'')
@@ -12700,8 +12701,8 @@ function VPatMemberships(s){
   +(isAdmin()?'<button class="add grey" onclick="go(\'shield\')">🛡 درع النحاس (دعم مجتمعي)</button>':'')+'</div>';
  h+='<div class=filters>'
   +[['all','الكل ('+all.length+')'],['active','سارية ('+actN+')'],['pending','بانتظار السداد ('+pendN+')'],
-    ['due','عليها متبقي ('+dueN+')'],['soon','تنتهي خلال ٣٠ يوم'],['expired','منتهية/ملغاة ('+expN+')'],
-    ['expdue','⚠ منتهية وعليها متبقي ('+expDueN+')']]
+    ['due','متبقٍ عليها ('+dueN+')'],['soon','تنتهي خلال ٣٠ يوم'],['expired','منتهية/ملغاة ('+expN+')'],
+    ['expdue','⚠ منتهية ومتبقٍ عليها ('+expDueN+')']]
    .map(([k,t])=>'<button class="'+(patCtFilter===k?'on':'')+'" onclick="patCtF(\''+k+'\')">'+t+'</button>').join('')+'</div>';
  if(!list.length)return h+'<div class=panel><p class=hint>لا توجد عضويات مطابقة للفلتر.</p></div>';
  h+='<table class=ptbl><tr><th>الاسم</th><th>الجمعية الخيرية</th><th>رقم العضوية</th><th>النوع</th><th>الحالة</th><th>ينتهي</th><th>المتبقي</th><th>إجراءات</th></tr>'
@@ -12840,7 +12841,7 @@ function VPatients(){const s=store();
   +((canSeeMoney()&&(_ctA+_ctP+_ctD+_ctE))?'<div class=ctsum>'
     +(_ctA?'<span class="cs ok"><b>'+_ctA+'</b> سارية</span>':'')
     +(_ctP?'<span class="cs warn"><b>'+_ctP+'</b> بانتظار السداد</span>':'')
-    +(_ctD?'<span class="cs due"><b>'+_ctD+'</b> عليها متبقي</span>':'')
+    +(_ctD?'<span class="cs due"><b>'+_ctD+'</b> متبقٍ عليها</span>':'')
     +(_ctE?'<span class="cs over"><b>'+_ctE+'</b> منتهية</span>':'')+'</div>':'')
   +'<div class=mtop>'+((canAct('patientEdit')&&(isAdmin()||canPage('reception')||String((curUser()||{}).role)==='reception'))?'<button class=add onclick="go(\'patient-new\')">➕ مريض جديد</button>':'')+'</div>';
  h+=patIncompletePanel();
@@ -12849,7 +12850,7 @@ function VPatients(){const s=store();
   +(patSubsOnly?'المشتركين فقط ✓':'المشتركين فقط')+'</button>':'')
   +'<select onchange="patSetGov(this.value)"><option value="">كل المحافظات</option>'+_govOpts.map(g=>'<option value="'+esc(g)+'" '+(patGov===g?'selected':'')+'>'+esc(g)+'</option>').join('')+'</select>'
   +(patGov?'<select onchange="patSetMarkaz(this.value)"><option value="">كل المراكز</option>'+centers.map(c=>'<option value="'+esc(c)+'" '+(patMarkaz===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select>':'')+'</div>';
- if(!list.length&&_docUnlinked())h+=emptyBox('🔗','حسابك غير مرتبط مع ملف الطبيب','الفلترة على مرضى الطبيب تحتاج ربط الحساب مع ملف الطبيب في الإعدادات — راجع مدير النظام.');
+ if(!list.length&&_docUnlinked())h+=emptyBox('🔗','حسابك غير مرتبط مع ملف الطبيب','التصفية على مرضى الطبيب تحتاج ربط الحساب مع ملف الطبيب في الإعدادات — راجع مدير النظام.');
  else if(!list.length)h+=s.patients.length?(emptyBox('🔍','لا يوجد نتائج للبحث هذا','جرّب اسم أو رقم تليفون مرة أخرى، أو اضغط «عرض كل المرضى».')
    +'<div class=quick style="justify-content:center"><button class="add" onclick="patClearSearch()">عرض كل المرضى</button></div>'):emptyBox('👥','لا يوجد مرضى مسجلين','اضغط «مريض جديد» لإضافة أول مريض.');
  else h+='<table class=ptbl><tr><th>رقم الملف</th><th>الاسم</th><th>التليفون</th><th>السن</th><th>المنطقة</th>'+(canSeeMoney()?'<th>عليه</th>':'')+'<th class=noprint>إجراءات</th></tr>'
@@ -13184,14 +13185,14 @@ window.patLedgerPrint=pid=>{
    {k:'خدمات على الحساب (غير مفوترة — غير محتسبة في الرصيد)',v:unbilledOf(s,pid)}],
   signs:['الحسابات','المريض']}),'دفتر حساب '+p.name);
 };
-/* 0.36.150: درج التحصيل داخل ملف المريض — فواتير عليها باقي + تحصيل + خصم دفعة مقدمة */
+/* 0.36.150: درج التحصيل داخل ملف المريض — فواتير متبقٍ عليها + تحصيل + خصم دفعة مقدمة */
 function patCollectHTML(s,p){
  const invs=patInvs(s,p.id).filter(v=>!v.canceled&&!v.deleted&&invDue(s,v)>0.001).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
  const pp=patPrepay(s,p.id),g=patGrossDue(s,p.id);
  let h='<div class=panel><div class=hint>المستحق على المريض: <b class="'+(g>0?'over':'')+'">'+num(g)+' ج</b>'
   +(pp>0?' · دفعة مقدمة متاحة: <b>'+num(pp)+' ج</b> <button class="add sm grey" onclick="patUsePrepay('+p.id+')">خصمها من أقدم الفواتير</button>':'')
   +'</div>';
- if(!invs.length)return h+'<p class=hint>لا يوجد فواتير عليها باقي — الحساب مسدد بالكامل.</p></div>';
+ if(!invs.length)return h+'<p class=hint>لا يوجد فواتير متبقٍ عليها — الحساب مسدد بالكامل.</p></div>';
  h+='<table class=ptbl><tr><th>الفاتورة</th><th>التاريخ</th><th>الإجمالي</th><th>الباقي</th><th>المبلغ المحصّل</th><th></th></tr>'
   +invs.map(v=>{const d=invDue(s,v);
    return '<tr><td><b>'+esc(v.no||'')+'</b></td><td dir=ltr>'+esc(fdate(v.date))+'</td><td>'+num(invTotal(v))+'</td><td><b class=over>'+num(d)+'</b></td>'
@@ -13313,6 +13314,20 @@ function VPatient(id,edit){const s=store();const isNew=!id;
   const bal=patBalance(s,p.id),invs=patInvs(s,p.id),appts=patAppts(s,p.id),moves=(s.moves||[]).filter(m=>m.patient===p.id);
   const _ovAdm=(s.admissions||[]).filter(x=>+x.patient===+p.id&&x.dischargeOverride)
    .sort((a,b)=>String(b.dateOut||'').localeCompare(String(a.dateOut||''))||(+b.id-+a.id))[0];
+  /* 0.36.417: صف صريح للتسجيل والملف الإداري داخل ملف المريض — لا يعتمد على شرائح الترويسة وحدها */
+  h+=(function(){try{
+    const _c=(s.er||[]).filter(x=>+x.patient===+p.id).sort((a,b)=>+b.id-+a.id)[0]||null;
+    const _adm=_c?(_c.adminFile==='done'?'مكتمل — '+(_c.admBy||''):'ناقص'):'لا توجد حالة طوارئ';
+    const _d0=String(p.regDate||p.created||'');
+    const _t0=(function(){try{const m=/^(\d{1,2}):(\d{2})/.exec(String(p.regAt||''));if(!m)return String(p.regAt||'');
+      let h=+m[1];const ap=h>=12?'م':'ص';h=h%12;if(h===0)h=12;return num(h)+':'+m[2]+' '+ap}catch(e){return String(p.regAt||'')}})();
+    const _admP=(p.adminFile==='done')?('مكتمل'+(p.admBy?' — '+p.admBy:'')+(p.admAt?' الساعة '+p.admAt:'')):(p.adminFile==='missing'?'ناقص — يستكمله الاستقبال':'غير محدد');
+    return '<div class=panel style="padding:8px 12px;margin-bottom:10px;display:block">'
+     +'<b>التسجيل:</b> سُجّل بواسطة <b>'+esc(p.regBy||'غير مسجل')+'</b>'+(_d0?' بتاريخ '+esc(fdate(_d0)):'')+(_t0?' الساعة '+esc(_t0):'')
+     +' · <b>الملف الإداري:</b> '+esc(_admP)
+     +(p.adminFile!=='done'&&canAct('erAdminFile')?' <button class="add sm" onclick="patAdminDone('+p.id+')">📋 استكمال الملف الإداري</button>':'')
+     +(_c?' · <b>حالة الطوارئ:</b> '+esc(_c.adminFile==='done'?'الملف مكتمل':'ملف ناقص'):'')
+     +'</div>'}catch(e){return ''}})();
   h+='<div class="phead patphead"><div class=pav>'+esc(String(p.name||'?').trim().charAt(0))+'</div><div class=pinfo>'
    +'<h2>'+esc(p.name)+'</h2>'
    +'<div class=pmata><span>📁 ملف <b>'+esc(p.no)+'</b></span>'+(p.phone?'<span dir=ltr>📞 '+esc(demoPhone(p))+'</span>':'')
@@ -13429,7 +13444,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
    +'<option value=admit>إقامة — تسكين سرير</option>'
    +'<option value=or>عملية — حجز عملية</option>'
    +'<option value=er>طوارئ — حالة طارئة الآن</option></select>'
-   +'<small class=hint>اختيار الغرض يفتح شاشته فورًا — بلا زر حفظ.</small>'
+   +'<small class=hint>اختيار الغرض يفتح الشاشة المطلوبة مباشرة دون زر حفظ.</small>'
    +'<div id=purpose-miss class=hint style="color:#B45309;display:none"></div></label>'
    +'<label>ملاحظة الاستقبال<input name=purposeNote placeholder="اختياري — مثال: وصل بسيارة إسعاف"></label></div>':'')
   +'<div class=fg-h>البيانات الأساسية</div><div class=fgrid>'
@@ -13671,6 +13686,9 @@ window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))retu
  if(!id){
   if(!_purpose)return warn('اختر الغرض من الزيارة — هو الذي يحدد المسار بعد التسجيل','الغرض مطلوب');
   p.regBy=(curUser()||{}).name||(curUser()||{}).u||'';p.regByU=(curUser()||{}).u||'';p.regAt=NOWT();
+  p.regDate=TODAY();
+  p.adminFile=(String(f.name||'').trim()&&String(f.phone||'').trim()&&String(f.sex||'').trim()&&String(f.gov||'').trim()&&String(markaz||'').trim())?'done':'missing';
+  if(p.adminFile==='done'){p.admBy=p.regBy;p.admAt=NOWT()}
   p.purpose=_purpose;p.purposeNote=String(f.purposeNote||'').trim();
  }
  AUDD(id?'edit':'add','مريض',p.id,_before,p,(id?'تعديل ':'تسجيل ')+name+' — ملف '+p.no+(p.phone?' — '+p.phone:''),
@@ -13682,20 +13700,33 @@ window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))retu
 /* 0.36.413: المسار من الاستقبال — الغرض المختار يحدد الشاشة التالية ومَن يملك الحالة بعدها */
 /* 0.36.416: قرار محمد — الغرض يوجّه فور اختياره، بلا زر حفظ.
    لو بيانات المريض الإجبارية مكتملة يُسجَّل الملف ويُفتح مساره؛ الناقص يظهر سببه تحت الحقل. */
+/* 0.36.417: استكمال الملف الإداري للمريض من ملفه (نفس صلاحية الاستقبال) */
+window.patAdminDone=function(id){const s=store();const p=pat(s,id);if(!p)return;
+ if(!canAct('erAdminFile'))return noPerm('erAdminFile');
+ p.adminFile='done';p.admBy=(curUser()||{}).name||(curUser()||{}).u||'';p.admAt=NOWT();
+ AUD('edit','الملف الإداري',p.id,'استكمال الملف الإداري — ملف '+p.no);
+ save(s);render();toast('تم استكمال الملف الإداري للملف '+p.no)};
 window.purposePick=function(sel){
+ /* 0.36.417: قرار محمد — الشاشة المطلوبة تُفتح فور اختيار الغرض حتى لو بيانات المريض ناقصة،
+    والبيانات تُكمل بعد ذلك داخل ملف المريض. لا نطلب إكمال البيانات أولًا. */
  try{
   const v=String((sel&&sel.value)||'').trim(); if(!v)return;
   const f=sel.form; if(!f)return;
   const box=document.getElementById('purpose-miss');
-  const miss=[];
-  if(!String((f.querySelector('[name=name]')||{}).value||'').trim())miss.push('الاسم');
-  if(!String((f.querySelector('[name=phone]')||{}).value||'').trim())miss.push('الموبايل');
-  if(!String((f.querySelector('[name=sex]')||{}).value||'').trim())miss.push('النوع');
-  if(!String((f.querySelector('[name=gov]')||{}).value||'').trim())miss.push('المحافظة');
-  if(!String((f.querySelector('[name=markaz]')||{}).value||'').trim())miss.push('المركز');
-  if(miss.length){ if(box){box.textContent='أكمل بيانات المريض أولًا: '+miss.join(' · ');box.style.display=''} return }
   if(box)box.style.display='none';
-  f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+  const g=k=>String(((f.querySelector('[name='+k+']')||{}).value)||'').trim();
+  const s=store();
+  const id=nid(s,'patients');
+  let nm=g('name');
+  if(nm.split(/\s+/).filter(Boolean).length<3)nm=(nm?nm+' ':'')+'مريض جديد '+id;
+  const gv=g('gov')||((s.govs||[])[0]||{}).name||'';
+  const mk=g('markaz')||(((s.govs||[]).find(x=>x.name===gv)||{}).centers||[])[0]||'';
+  const p={id:id,no:'',created:TODAY(),createdAt:Date.now(),by:(curUser()||{}).u||'',
+   name:nm,phone:g('phone'),nid:'',sex:g('sex')||'ذكر',birth:'',gov:gv,markaz:mk,addr:'',notes:'',
+   nation:'مصري',regBy:(curUser()||{}).name||(curUser()||{}).u||'',regByU:(curUser()||{}).u||'',regAt:NOWT(),
+   purpose:v,purposeNote:g('purposeNote'),incomplete:(g('name')&&g('phone')&&g('sex')&&g('gov')&&g('markaz'))?0:1};
+  s.patients.push(p);save(s);
+  routeFromReception(p,v);
  }catch(e){}
 };
 window.routeFromReception=function(p,purpose){
@@ -14407,10 +14438,10 @@ function VInvoices(){const s=store();
  h+='<div class=filters><input placeholder="🔍 رقم الفاتورة أو اسم المريض" value="'+esc(invQ)+'" oninput="invSearch(this.value)">'
   +(invQ.trim()?'<span class=hint style="align-self:center">النطاق: '+(_qNum?'كل الشهور (بحث برقم)':'شهر '+mname(invMonth))+'</span>':'')
   +'<select onchange="invSetMonth(this.value)">'+monthOpts(s,invMonth)+'</select>'
-  +'<select onchange="invSetSt(this.value)"><option value="">الكل</option><option value="due" '+(invSt==='due'?'selected':'')+'>عليها باقي</option><option value="paid" '+(invSt==='paid'?'selected':'')+'>مدفوعة</option></select></div>';
+  +'<select onchange="invSetSt(this.value)"><option value="">الكل</option><option value="due" '+(invSt==='due'?'selected':'')+'>متبقٍ عليها</option><option value="paid" '+(invSt==='paid'?'selected':'')+'>مدفوعة</option></select></div>';
  h+='<div class=cards><div class=card data-expr="invMonthCount"><small>عدد الفواتير</small><b>'+list.length+'</b></div>'
   +'<div class=card><small>الإجمالي</small><b>'+num(tot)+'</b></div>'
-  +'<div class=card><small>باقي على المرضى (نصيب المريض)</small><b class="'+(due?'over':'')+'">'+num(due)+'</b>'
+  +'<div class=card><small>المتبقي على المرضى (نصيب المريض)</small><b class="'+(due?'over':'')+'">'+num(due)+'</b>'
   +'<small class=hint>نصيب المريض فقط — بعد خصم حصة التأمين/الجهات</small></div></div>';
  if(!list.length)h+=emptyBox('🧾','لا يوجد فواتير في الفترة هذه','جرّب توسّع الفترة، أو أنشئ فاتورة جديدة من شاشة الفواتير.');
  else {const _anyIns=list.some(v=>+v.compShare>0);
@@ -14474,7 +14505,7 @@ function VInvNew(){const s=store(),c=s.cfg;
   h+='<div class=sec><h3>'+ICO.users+' المريض</h3>'
    +'<div class=filters><input placeholder="🔍 اكتب جزء من الاسم أو التليفون لفلترة القائمة (اختياري)" value="'+esc(d.q||'')+'" oninput="invPatSearch(this.value)">'
    +'<button class="add sm" type=button onclick="qpStart(\'inv\')">➕ مريض جديد</button></div>'
-   +'<p class=hint>'+(q?('نتائج البحث: '+hits.length+(hits.length?' — اضغط على المريض':' — لا يوجد مريض بهذا الاسم، اضغط «مريض جديد»')):'اختر المريض من القائمة (آخر ١٢) أو اكتب جزء من اسمه للفلترة.')+'</p>';
+   +'<p class=hint>'+(q?('نتائج البحث: '+hits.length+(hits.length?' — اضغط على المريض':' — لا يوجد مريض بهذا الاسم، اضغط «مريض جديد»')):'اختر المريض من القائمة (أحدث ١٢) أو اكتب جزء من اسمه للفلترة.')+'</p>';
   h+=hits.length?hits.map(x=>'<div class=invrow onclick="invPick('+x.id+')" style="cursor:pointer"><span class=no>'+esc(x.no)+'</span><span class=m><b>'+esc(x.name)+'</b><br><small dir=ltr>'+esc(demoPhone(x)||'')+'</small></span><button class="add sm grey" type=button>اختيار</button></div>').join('')
    :'<p class=hint>لا يوجد مرضى مسجلين لم. اضغط «مريض جديد».</p>';
   h+='</div>';
@@ -16547,6 +16578,12 @@ window.showMonthWhy=function(){
  }catch(e){}
 };
 
+/* 0.36.417: تنبيه «نسخة تجريبية» يُكتب مرة واحدة في سجل النشاط بدل شريط فوق كل الشاشات */
+function demoNoticeLog(){try{
+ if(!window.__nhDemoNotice||window.__nhDemoLogged)return;
+ window.__nhDemoLogged=1;
+ AUD('edit','نسخة تجريبية',0,'هذه نسخة عرض ببيانات تجريبية — التعديلات لا تُكتب على بيانات حقيقية.');
+}catch(e){}}
 function dataChangeBar(){
  /* 0.36.416: قرار محمد — تنبيه إعادة التأريخ يُكتب في سجل النشاط مرة واحدة، لا شريطًا ثابتًا فوق كل الشاشة */
  try{
@@ -24494,7 +24531,7 @@ function recDashHTML(s,t){
   +'<div class="card" data-k="done" style="flex:1 1 96px;min-width:0"><small>تم الكشف</small><b>'+done+'</b></div>'
   +'<div class="card" style="flex:1 1 96px;min-width:0"><small>مرضى جدد اليوم</small><b>'+newP+'</b></div>'
   +'<div class="card" style="flex:1 1 96px;min-width:0"><small>ملفات ناقصة</small><b class="'+(missP?'over':'')+'">'+missP+'</b><small class=hint>تليفون ناقص</small></div>'
-  +'<div class="card" data-expr="receptionInvTotal" style="flex:1 1 96px;min-width:0"><small>إجمالي فواتير اليوم</small><b>'+num(totalT)+'</b><small class=hint>'+invT.length+' فاتورة · منها <b>'+dueCnt+'</b> عليها باقي <b class="'+(dueT>0.001?'over':'')+'">'+num(dueT)+'</b></small></div>'
+  +'<div class="card" data-expr="receptionInvTotal" style="flex:1 1 96px;min-width:0"><small>إجمالي فواتير اليوم</small><b>'+num(totalT)+'</b><small class=hint>'+invT.length+' فاتورة · منها <b>'+dueCnt+'</b> متبقٍ عليها <b class="'+(dueT>0.001?'over':'')+'">'+num(dueT)+'</b></small></div>'
   +'<div class="card" data-expr="receptionInvPaid" style="flex:1 1 96px;min-width:0"><small>المحصّل من فواتير اليوم</small><b>'+num(paidT)+'</b><small class=hint>مدفوع من الفواتير</small></div>'
   +'</div>';
  /* 0.36.269: كارت العيادة في رئيسية الاستقبال — اسم واحد + رقم واحد + «+N آخرين» */
@@ -24508,7 +24545,7 @@ function recDashHTML(s,t){
      +(_w.length?'<div class=qwait><span class=qpill>'+num(_w.length)+' في الانتظار</span></div>':'')
      +'</div>'}).join('')+'</div>'}
  h+='<h3 style="margin-top:12px">🎫 قائمة الانتظار بالترتيب</h3>';
- if(!q.length)h+='<p class=hint>لا يوجد حد في الانتظار الآن.</p>';
+ if(!q.length)h+='<p class=hint>لا يوجد أحد في الانتظار.</p>';
  else{
   /* 0.36.266: عمود «الحالة» كان ناقص — فالكروت (في الانتظار/دخل العيادة) مكنش لها صفوف تطابقها */
   h+='<table class=ptbl><tr class=hrow><th>رقم الدور</th><th>المريض</th><th>العيادة</th><th>وقت الموعد</th><th>الحالة</th><th>في الانتظار</th><th></th></tr>'
