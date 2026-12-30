@@ -30,7 +30,7 @@ const read = p => fs.readFileSync(p, 'utf8');
 
 function once(src, from, to, label) {
   const i = src.indexOf(from);
-  /* 0.36.205: لو الباتش متطبق خلاص في المصدر، نكمّل من غير ما نقف */
+  /* 0.36.205: لو الباتش متطبق انتهى في المصدر، نكمّل من غير ما نقف */
   if (i < 0 && src.indexOf(to) >= 0) return src;
   if (i < 0) die('الباتش غير لاقي مكانه: ' + label);
   if (src.indexOf(from, i + 1) >= 0) die('الباتش مكرر في البرنامج: ' + label);
@@ -103,7 +103,7 @@ app = between(app,
   "  const r=await NH.login(un,pw);\n  if(!r.ok)return renderLogin(r.msg);\n  setSession(r.u);route='today';render()}}",
   'login');
 
-/* أول مرة: بعد إنشاء المدير، بندخل بيه على السيرفر */
+/* أول مرة: بعد إنشاء المدير، ندخل به على السيرفر */
 app = once(app,
   "  saveUsers(us);setSession(un);route='today';render();toast('تم حساب المدير')}}",
   "  saveUsers(us);const lr=await NH.login(un,p1);if(lr.ok)setSession(lr.u);route='today';render();toast('تم حساب المدير')}}",
@@ -116,7 +116,7 @@ app = once(app,
   "function bootAuth(){if(NH.needSetup())return renderSetup();",
   'bootAuth');
 
-/* أرقام السجلات: كل جهاز ليه مدى أرقام مستقل، فمفيش تصادم بين الأجهزة */
+/* أرقام السجلات: كل جهاز لماذا مدى أرقام مستقل، فمفيش تصادم بين الأجهزة */
 app = between(app,
   "function nid(s,k){",
   " v++;if(!s._id)s._id={};s._id[k]=v;return v}",
@@ -149,19 +149,19 @@ fs.writeFileSync(path.join(OUT, 'app.js'), app, 'utf8');
 /* ---------- index.html ---------- */
 let html = read(path.join(SRC, 'index.html'));
 const before = html;
-/* 0.36.205: نسخة الويب بقت تحمّل nh-local.js (بديل net.js) وcloud.js اتشال — السيرفر بيشيل nh-local ويحط net.js */
+/* 0.36.205: نسخة الويب بقت تحمّل nh-local.js (بديل net.js) وcloud.js أُزيل — السيرفر يُزيل nh-local ويحط net.js */
 html = html.replace(/<script src="nh-local\.js(?:\?v=[^"]*)?"><\/script>/g, '');
 html = html.replace(/<script src="app(?:\.[0-9.]+)?\.js(?:\?v=[^"]*)?"><\/script>(?:<script type="module" src="cloud\.js(?:\?v=[^"]*)?"><\/script>)?/,
   '<script src="net.js?v=' + VER + '"></script><script src="app.js?v=' + VER + '"></script>');
 html = html.replace(/style(?:\.[0-9.]+)?\.css(?:\?v=[0-9.]+)?/g, 'style.css?v=' + VER);
 if (html === before) die('غير لاقي سكربتات index.html');
 html = html.replace(/\?v=[0-9.]+/g, '?v=' + VER);
-/* 0.36.172: نسخة المستشفى من غير أي بيانات تجريبية — الملفات بتتشال من الحزمة خالص (حمل أقل ١ ميجا) */
+/* 0.36.172: نسخة المستشفى من غير أي بيانات تجريبية — الملفات تُزال من الحزمة خالص (حمل أقل ١ ميجا) */
 html = html.replace(/<script src="demo-data\.js[^"]*"><\/script>/g, '');
 html = html.replace(/<script src="demo-seed\.js[^"]*"><\/script>/g, '');
 fs.writeFileSync(path.join(OUT, 'index.html'), html, 'utf8');
 for (const f of ['demo-data.js', 'demo-seed.js']) { try { fs.rmSync(path.join(OUT, f), { force: true }); } catch (e) {} }
-/* 0.36.153: نفس أرقام الكاش بستربنج تتكتب في نسخة الويب المنشورة (docs/nahhas) — نسخة المصدر مثل ما هي */
+/* 0.36.153: نفس أرقام الكاش بستربنج تُكتب في نسخة الويب المنشورة (docs/nahhas) — نسخة المصدر مثل ما هي */
 try {
   let srcHtml = read(path.join(SRC, 'index.html'));
   srcHtml = srcHtml.replace(/\?v=[0-9.]+/g, '?v=' + VER);
@@ -237,7 +237,7 @@ if (process.argv.includes('--zip')) {
   fs.cpSync(OUT, path.join(stage, 'public'), { recursive: true });
   /* 0.36.188q: دليلين المستشفى (PDF) جنب البرنامج مثل المثبّت */
   if (fs.existsSync(path.join(HERE, 'docs'))) fs.cpSync(path.join(HERE, 'docs'), path.join(stage, 'docs'), { recursive: true });
-  // الكود المصدري: لأجل أي تعديل جاي يتبني من جديد
+  // الكود المصدري: لأجل أي تعديل قادم يتبني من جديد
   fs.mkdirSync(path.join(stage, 'source'), { recursive: true });
   fs.copyFileSync(path.join(HERE, 'build.mjs'), path.join(stage, 'source', 'build.mjs'));
   fs.copyFileSync(path.join(HERE, 'server.js'), path.join(stage, 'source', 'server.js'));
@@ -368,8 +368,8 @@ try{
   console.log('✔ فحص الموت: ' + screens.length + ' شاشة كلها مربوطة، لا يوجد شاشة يتيمة');
 } catch (e) { console.log('ℹ تعذر فحص الكود: ' + (e && e.message || e)); }
 console.log('✔ اتبنت نسخة السيرفر ' + VER + ' في ' + OUT);
-/* 0.199: الديمو بيتولّد من نسخة المنتج أوتوماتيك — غير نسخ يدوي */
+/* 0.199: التجريبي بيتولّد من نسخة المنتج أوتوماتيك — غير نسخ يدوي */
 try {
   const demo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'tools', 'build-demo.mjs');
   if (fs.existsSync(demo)) execFileSync(process.execPath, [demo], { stdio: 'inherit' });
-} catch (e) { console.log('ℹ تعذر توليد الديمو: ' + (e && e.message || e)); }
+} catch (e) { console.log('ℹ تعذر توليد التجريبي: ' + (e && e.message || e)); }

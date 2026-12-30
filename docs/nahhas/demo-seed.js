@@ -5,10 +5,10 @@
 (function () {
   var K = 'nahhas.v1', UK = 'nahhas.users', SK = 'nahhas.session', OFF = 'nh.demo.off';
   var isPages = /\.github\.io$/i.test(location.hostname);
-  if (!isPages) return;                       /* الويب المنشور بس */
+  if (!isPages) return;                       /* الويب المنشور فقط */
   /* 0.36.308: علامة «ابدأ شاغر» القديمة كانت بتسيب الزائر على شاشة «إنشاء المدير» للأبد
-     (مفيش بيانات ولا مستخدمين، والعلامة بتمنع تحميل الحزمة). بقى بنشيلها لوحدنا في الحالتين:
-     (١) مفيش بيانات ولا مستخدمين أصلًا، (٢) الحزمة أحدث من النسخة اللي اتعمل عليها المسح. */
+     (لا يوجد بيانات ولا مستخدمين، والعلامة بتمنع تحميل الحزمة). أصبح بنشيلها لوحدنا في الحالتين:
+     (١) لا يوجد بيانات ولا مستخدمين أصلًا، (٢) الحزمة أحدث من النسخة التي أُنشئ عليها المسح. */
   var _off = false; try { _off = localStorage.getItem(OFF) === '1'; } catch (e) { return; }
   if (_off) {
     var _nrm = function (v) { return String(v || '').replace(/-demo$/i, '').trim(); };
@@ -25,15 +25,15 @@
   if (_off) return;
   var D = window.__NH_DEMO_DATA;
   if (!D || !D.state) return;
-  /* 0.36.179: نسخة الديمو بتتغير مع نسخة البرنامج — الترقية بتحصل قبل إقلاع البرنامج فمفيش reload */
+  /* 0.36.179: نسخة التجريبي بتتغير مع نسخة البرنامج — الترقية تحدث قبل إقلاع البرنامج فمفيش reload */
   var DV = String(window.__NH_DEMO_VER || D.ver || '');
   var cur = null;
   try { cur = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { cur = null; }
   var hasData = !!(cur && Array.isArray(cur.patients) && cur.patients.length > 0);
   var storedVer = '', wasDemo = false;
   try { storedVer = localStorage.getItem('nh.demo.ver') || ''; wasDemo = localStorage.getItem('nh.demo') === '1'; } catch (e) {}
-  /* 0.36.372: «البيانات قديمة» بقى ليها دليلان: بصمة محتوى البيانات، أو تاريخ تحميل أقدم من ٧ أيام.
-     قبل كده كانت بتقارن رقم النسخة، وكل نشر بيرفع الرقم فالبانر كان ظاهر دايمًا والبيانات ما اتغيرتش. */
+  /* 0.36.372: «البيانات قديمة» أصبح لها دليلان: بصمة محتوى البيانات، أو تاريخ تحميل أقدم من ٧ أيام.
+     قبل كذلك كانت بتقارن رقم النسخة، وكل نشر بيرفع الرقم فالبانر كان ظاهر دايمًا والبيانات ما اتغيرتش. */
   var GEN = String(window.__NH_DATA_GEN || '');
   var AGE_DAYS = 7;
   var genStored = '', atStored = 0;
@@ -45,7 +45,7 @@
     if (atStored > 0 && (Date.now() - atStored) > AGE_DAYS * 86400000) return true;
     return false;
   };
-  /* 0.36.291: المقارنة على رقم النسخة فقط (بدون -demo). ولو مفيش نسخة محفوظة مش بنقول «قديمة». */
+  /* 0.36.291: المقارنة على رقم النسخة فقط (بدون -demo). ولو لا يوجد نسخة محفوظة مش بنقول «قديمة». */
   var _num = function (v) { return String(v || '').replace(/-demo$/i, '').trim(); };
   var staleDemo = _dataStale();
   /* بصمة/تاريخ مش موجودين (متصفح من نسخة أقدم) — بنسجّل الحاليين بدل ما نخمّن إن البيانات قديمة */
@@ -54,7 +54,7 @@
     staleDemo = false;
   }
   /* 0.36.305: حزمة البيانات الجديدة بتحل محل القديمة لوحدها — رقم البيانات يبقى رقم البرنامج
-     والبشر مايشوفوش «البيانات قديمة» مع كل نشر. النسخة السابقة بتتحفظ في nh.demo.prev. */
+     والبشر مايشوفوش «البيانات قديمة» مع كل نشر. النسخة السابقة تُحفظ في nh.demo.prev. */
   var autoUpd = staleDemo;
   if (autoUpd) { try { localStorage.setItem('nh.demo.prev', localStorage.getItem(K) || ''); } catch (e) {} }
   /* 0.201: وقت العرض الثابت — من تاريخ المواعيد في البيانات نفسها، والساعة 1:30 م */
@@ -68,8 +68,8 @@
     });
     return best;
   })();
-  /* 0.36.338: «النهاردة» في الديمو = تاريخ الجهاز الحقيقي، وبيانات الديمو تتزح بمقدار الفرق
-     — قبل كده كان الوقت متجمّد على تاريخ المواعيد (23/12) فكل التواريخ الافتراضية كانت 23/12. */
+  /* 0.36.338: «اليوم» في التجريبي = تاريخ الجهاز الحقيقي، وبيانات التجريبي تتزح بمقدار الفرق
+     — قبل كذلك كان الوقت متجمّد على تاريخ المواعيد (23/12) فكل التواريخ الافتراضية كانت 23/12. */
   var _realToday = (function () {
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -79,7 +79,7 @@
     _deltaDays = Math.round((new Date(_realToday + 'T00:00:00') - new Date(refDate + 'T00:00:00')) / 86400000);
   }
   if (refDate) { try { window.__NH_DEMO_NOW = _realToday + 'T' + (new Date().toTimeString().slice(0, 5)) + ':00'; } catch (e) {} }
-  /* 0.36.372: أي إعادة تأريخ تتسجّل باسمها وعدد السجلات — عشان شاشة التقارير تسمّي سبب تغيّر الأرقام */
+  /* 0.36.372: أي إعادة تأريخ تتسجّل باسمها وعدد السجلات — لأن شاشة التقارير تسمّي سبب تغيّر الأرقام */
   var _reDateCount = 0;
   function _shiftDates(o, seen) {
     if (!o || typeof o !== 'object') return o;
@@ -103,10 +103,10 @@
     x.setDate(x.getDate() + n);
     return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
   }
-  /* 0.36.344: الزحزحة بتحصل مرة واحدة وقت تحميل البيانات التجريبية (تحت)، مش على أي بيانات محفوظة */
-  refDate = _realToday; /* التواريخ المولّدة بعد كده (تسجيل المرضى/الانضمام) تكون النهاردة */
-  /* 0.201: ٣ مرضى من تسجيل النهاردة عشان عدّاد «مرضى جدد» يقرا رقم حقيقي */
-  /* 0.201: بيانات الديمو — درع النحاس بدل العضويات القديمة (٣ مستفيدين من المستويات التلاتة) */
+  /* 0.36.344: الزحزحة تحدث مرة واحدة وقت تحميل البيانات التجريبية (تحت)، مش على أي بيانات محفوظة */
+  refDate = _realToday; /* التواريخ المولّدة بعد كذلك (تسجيل المرضى/الانضمام) تكون اليوم */
+  /* 0.201: ٣ مرضى من تسجيل اليوم لأن عدّاد «مرضى جدد» يقرا رقم حقيقي */
+  /* 0.201: بيانات التجريبي — درع النحاس بدل العضويات القديمة (٣ مستفيدين من المستويات التلاتة) */
   function _shield(st) {
     try {
       if (st.shieldBen && st.shieldBen.length) return st;
@@ -126,7 +126,7 @@
       st.shieldUse = st.shieldUse || [];
       st.shieldDeal = st.shieldDeal || [];
       st.shieldPays = st.shieldPays || [];
-      /* العضويات القديمة متسابة في الجداول بس مش مستخدمة */
+      /* العضويات القديمة متسابة في الجداول فقط مش مستخدمة */
       st.subs = [];
     } catch (e) {}
     return st;
@@ -138,7 +138,7 @@
     } catch (e) {}
     return st;
   }
-  /* 0.36.207: تنضيف بيانات الديمو — حركات مخزون عليها rev:1 (علم إلغاء استلام) والدفتر بيتخطاها،
+  /* 0.36.207: تنضيف بيانات التجريبي — حركات مخزون عليها rev:1 (علم إلغاء استلام) والدفتر بيتخطاها،
      وردود نقدية بدون مرتجع مقابل. الاتنين بيخلوا «فحص الدفاتر» يطلع فروق مش حقيقية. */
   function _sanitizeDemo(st) {
     try {
@@ -164,11 +164,11 @@
       var _has = !!(_cur0 && Array.isArray(_cur0.patients) && _cur0.patients.length);
       if (_has && !force) {
         if (window.Swal && window.Swal.fire) {
-          window.Swal.fire({ icon: 'warning', title: 'استبدال البيانات بالديمو؟',
+          window.Swal.fire({ icon: 'warning', title: 'استبدال البيانات بالنسخة التجريبية؟',
             html: '<div dir=rtl>البيانات الموجودة هتتستبدل بالكامل ببيانات تجريبية.<br><b>هيتم أخذ نسخة احتياطية في المتصفح قبل الاستبدال.</b></div>',
             showCancelButton: true, confirmButtonText: 'استبدل بعد النسخة', cancelButtonText: 'إلغاء'
           }).then(function (r) { if (r && r.isConfirmed) window.__nhDemoLoad(true); });
-        } else if (window.confirm('استبدال البيانات بالديمو؟ هيتم أخذ نسخة احتياطية أولًا.')) {
+        } else if (window.confirm('استبدال البيانات بالنسخة التجريبية؟ سيتم أخذ نسخة احتياطية أولًا.')) {
           window.__nhDemoLoad(true);
         }
         return false;
@@ -176,15 +176,15 @@
       if (_has) {
         try { localStorage.setItem('nh.demo.bak', JSON.stringify({ at: Date.now(), key: K, data: _cur0 })); } catch (e) {}
       }
-      /* 0.36.344: نسخة مزحوزة مرة واحدة — البيانات المحفوظة بعد كده ما تتزحزش تاني */
+      /* 0.36.344: نسخة مزحوزة مرة واحدة — البيانات المحفوظة بعد كذلك ما تتزحزش تاني */
       var _st0 = (refDate ? _shield(_freshPats(D.state)) : D.state);
       try {
         if (_deltaDays) {
           _st0 = JSON.parse(JSON.stringify(_st0));
           _reDateCount = 0;
           _shiftDates(_st0);
-          /* 0.36.372: التنبيه للمتصفح اللي كان عنده جلسة سابقة والأرقام اتغيّرت فعلًا —
-             أول زيارة لجهاز جديد مفيش تنبيه، ولو الإزاحة صفر مفيش تنبيه خالص */
+          /* 0.36.372: التنبيه للمتصفح التي كان عنده جلسة سابقة والأرقام اتغيّرت فعلًا —
+             أول زيارة لجهاز جديد لا يوجد تنبيه، ولو الإزاحة صفر لا يوجد تنبيه خالص */
           if (storedVer && _reDateCount > 0) {
             try {
               localStorage.setItem('nh.demo.redate', JSON.stringify({
@@ -198,7 +198,7 @@
       } catch (e) {}
       localStorage.setItem(K, JSON.stringify(_sanitizeDemo(_st0)));
       localStorage.setItem(UK, JSON.stringify({ ver: 1, users: D.users }));
-      /* 0.199: الدخول الافتراضي في الديمو دور محدود (استقبال) — المدير بيجي بلينك */
+      /* 0.199: الدخول الافتراضي في التجريبي دور محدود (استقبال) — المدير يأتي بلينك */
       var _lim = (D.users || []).filter(function (x) { return x.role === 'reception' && !x.disabled })[0]
         || (D.users || []).filter(function (x) { return x.role !== 'admin' && x.role !== 'dev' && !x.disabled })[0]
         || { u: D.session };
@@ -211,13 +211,13 @@
     } catch (e) { return false; }
   };
   /* 0.36.289: البيانات القديمة ما تتستبدلش لوحدها — الشريط يفضل يقول «البيانات قديمة» وزر التجديد
-     موجود، لغاية ما الزائر يضغطه. قبل كده كان الشريط يقولها مرة واحدة ويختفي بعد أول إعادة تحميل. */
-  /* 0.36.358: تحميل الديمو ما يستبدلش بيانات موجودة أبدًا. تلقائي بس لما المتصفح فاضي تمامًا
+     موجود، لغاية ما الزائر يضغطه. قبل كذلك كان الشريط يقولها مرة واحدة ويختفي بعد أول إعادة تحميل. */
+  /* 0.36.358: تحميل التجريبي ما يستبدلش بيانات موجودة أبدًا. تلقائي فقط لما المتصفح فاضي تمامًا
      (أول زيارة)، وأي تحميل فوق بيانات موجودة لازم تأكيد صريح + نسخة احتياطية قبلها. */
   if (!hasData) window.__nhDemoLoad();
   else if (autoUpd) { window.__nhDemoStaleAsk = 1; }
   window.__nhDemoStale = staleDemo && !window.__nhDemoAuto;
-  /* 0.36.199: الدخول التلقائي في الديمو بدور محدود (استقبال) مش مدير — وصاحب المستشفى يقدر يدخل كمدير بلينك */
+  /* 0.36.199: الدخول التلقائي في التجريبي بدور محدود (استقبال) مش مدير — وصاحب المستشفى يقدر يدخل كمدير بلينك */
   try {
     var sess = null; try { sess = JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) {}
     var us = null; try { us = JSON.parse(localStorage.getItem(UK) || 'null'); } catch (e) {}
@@ -234,7 +234,7 @@
     var b = document.createElement('div');
     b.id = 'nh-demo-bar';
     b.setAttribute('dir', 'rtl');
-    /* 0.36.336: الشريط بقى سطر واحد صغير وفي التدفق (مش fixed) — مش بيغطي الهيدر ولا الجرس ولا الإشعارات */
+    /* 0.36.336: الشريط أصبح سطر واحد صغير وفي التدفق (مش fixed) — مش بيغطي الهيدر ولا الجرس ولا الإشعارات */
     b.style.cssText = 'position:relative;z-index:1;background:#FEF3C7;color:#7A4B00;' +
       'border-bottom:1px solid #E9C46A;font:600 11px/1.35 Cairo,system-ui,Tahoma,sans-serif;display:flex;' +
       'gap:6px;align-items:center;justify-content:center;padding:3px 8px;flex-wrap:wrap;white-space:nowrap;overflow:hidden;text-align:center;max-width:100vw;box-sizing:border-box';
@@ -248,12 +248,12 @@
   /* 0.36.303: المقارنة من غير لاحقة -demo — كانت «0.36.302» مقابل «0.36.302-demo» فتطلع «قديمة» دائمًا */
   var _stale = !!window.__nhDemoStale;
   sp.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%';
-  /* 0.36.347: رقم النسخة في الشريط — من APP_VER (window.__NH_APP_VER) مش مكتوب بالإيد */
+  /* 0.36.347: رقم النسخة في الشريط — من APP_VER (window.__NH_APP_VER) مش مكتوب يدويًا */
   var _vbar = String(window.__NH_APP_VER || (function(){try{return localStorage.getItem('nh.ver')||''}catch(e){return ''}})() || _appVer || '');
-  var _lbl = 'نسخة تجريبية · ' + (narrow ? 'بيانات وهمية' : 'بيانات وهمية للعرض') + (_vbar ? ' · v' + _vbar : '');
+  var _lbl = 'نسخة تجريبية · ' + (narrow ? 'بيانات تجريبية' : 'بيانات تجريبية للعرض') + (_vbar ? ' · v' + _vbar : '');
   sp.textContent = _lbl + (_stale ? ' · البيانات قديمة' : '');
   try { localStorage.setItem('nh.demo.bar', '1'); } catch (e) {}
-    /* 0.36.199: «ابدأ فاضي» اتشال من الشريط — بقى في الإعدادات. والشريط فيه لينك دخول المدير */
+    /* 0.36.199: «ابدأ فاضي» أُزيل من الشريط — أصبح في الإعدادات. والشريط فيه لينك دخول المدير */
     var bt = document.createElement('a');
     bt.href = '#';
     bt.textContent = 'دخول المدير';
@@ -287,7 +287,7 @@
       var cur2 = null; try { cur2 = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
       var has = !!(cur2 && Array.isArray(cur2.patients) && cur2.patients.length > 0);
       if (has && !window.confirm('توجد بيانات محفوظة بالفعل. تحميل البيانات التجريبية سيستبدلها. هل تريد المتابعة؟')) return;
-      /* 0.36.216: تغذية راجعة — الزر بيُغلق ويقول بيحمّل، وبعدها رسالة نجاح أو سبب الفشل */
+      /* 0.36.216: تغذية راجعة — الزر بيُغلق ويقول يحمل، وبعدها رسالة نجاح أو سبب الفشل */
       bl.disabled = true; bl.style.opacity = '0.7'; bl.textContent = 'جارٍ تحميل البيانات التجريبية…';
       setTimeout(function () {
         try {
@@ -304,9 +304,9 @@
       }, 60);
     };
     /* 0.36.199: مسح البيانات التجريبية من الإعدادات */
-    /* 0.36.307: «ابدأ شاغر» كان بيمسح من غير تأكيد وبيحط علامة OFF فمفيش حزمة بترجع بعدها.
-       بقى: (١) وضع المراجعة بيرفض، (٢) تأكيد بيقول هيمسح كام سجل، (٣) كتابة كلمة للتأكيد،
-       (٤) مفيش OFF — البيانات التجريبية بترجع فورًا من الحزمة. */
+    /* 0.36.307: «ابدأ شاغر» كان بيمسح من غير تأكيد وبيحط علامة OFF فمفيش حزمة ترجع بعدها.
+       أصبح: (١) وضع المراجعة بيرفض، (٢) تأكيد بيقول هيمسح كم سجل، (٣) كتابة كلمة للتأكيد،
+       (٤) لا يوجد OFF — البيانات التجريبية ترجع فورًا من الحزمة. */
     window.__nhDemoReset = function (opts) {
       var o = opts || {};
       try { if (window.reviewMode && window.reviewMode()) { try { alert('وضع المراجعة — البيانات للقراءة فقط، والمسح مرفوض. أغلق وضع المراجعة أولًا.') } catch (e) {} return false; } } catch (e) {}
@@ -324,12 +324,12 @@
         localStorage.removeItem(K); localStorage.removeItem(UK); localStorage.removeItem(SK);
         localStorage.removeItem('nh.demo'); localStorage.removeItem(OFF);
       } catch (e) {}
-      /* مفيش OFF: الحزمة ترجع حالًا */
+      /* لا يوجد OFF: الحزمة ترجع حالًا */
       try { if (window.__nhDemoLoad) window.__nhDemoLoad(true); } catch (e) {}
       location.replace(location.pathname);
       return true;
     };
-    /* 0.201: اختيار دور تجريبي — كل دور بيشوف اللي يخصه */
+    /* 0.201: اختيار دور تجريبي — كل دور بيشوف التي يخصه */
     var rl = document.createElement('select');
     rl.setAttribute('aria-label', 'اختيار الدور التجريبي');
     rl.style.cssText = 'font:inherit;background:#fff;color:#7A4B00;border:1px solid #E9C46A;border-radius:8px;padding:6px 8px;min-height:40px';
@@ -353,7 +353,7 @@
       try { localStorage.setItem(SK, JSON.stringify({ u: u2.u, t: Date.now() })); } catch (e) {}
       location.reload();
     };
-    /* 0.36.295: نصوص الشريط المشترك والرسائل الجاهزة تتصدّر للفحص الذاتي عشان تتحسب مع باقي النص */
+    /* 0.36.295: نصوص الشريط المشترك والرسائل الجاهزة تتصدّر للفحص الذاتي لأن تُحسب مع باقي النص */
     try { window.__NH_DEMO_TEXTS = ['نسخة تجريبية · البيانات من نسخة', 'البيانات قديمة — اضغط هنا لتحديثها', 'جارٍ التجديد…',
       'تعذر التجديد — امسح بيانات المتصفح', 'حمّل البيانات التجريبية', 'جارٍ تحميل البيانات التجريبية…',
       'تم التحميل — جارٍ فتح البرنامج…', 'تعذر حفظ البيانات التجريبية. السبب الأرجح: مساحة المتصفح ممتلئة. امسح بيانات الموقع من إعدادات المتصفح ثم اضغط الزر مرة أخرى.',
@@ -361,17 +361,17 @@
       'توجد بيانات محفوظة بالفعل. تحميل البيانات التجريبية سيستبدلها. هل تريد المتابعة؟', 'اختيار الدور التجريبي', 'دور: استقبال']; } catch (e) {}
     b.appendChild(sp); b.appendChild(bt); /* 0.36.283: زر تحميل البيانات انتقل للإعدادات */
     document.body.insertBefore(b, document.body.firstChild);
-    /* الدرج لازم يبقى فوق شريط الديمو عشان عنوانه وزرار إغلاقه يبانوا */
+    /* الدرج لازم يبقى فوق شريط التجريبي لأن عنوانه وزرار إغلاقه يبانوا */
     var st0 = document.createElement('style');
     st0.textContent = '.pdr{z-index:100000!important}';
     document.head.appendChild(st0);
     function fit() {
       try {
         var h = b.offsetHeight || 30;
-        /* ارتفاع الشريط كمتغير CSS — عشان قاعدة الطباعة تقدر تلغيه */
+        /* ارتفاع الشريط كمتغير CSS — لأن قاعدة الطباعة تقدر تلغيه */
         document.documentElement.style.setProperty('--nh-demo-h', h + 'px');
         document.body.classList.add('nh-demo-on');
-        /* الشريط في التدفق — الهيدر اللاصق يلزق في أعلى الشاشة زي ما هو */
+        /* الشريط في التدفق — الهيدر اللاصق يلزق في أعلى الشاشة مثل ما هو */
         var hd = document.querySelector('header');
         if (hd) hd.style.setProperty('top', '0px', 'important');
         var sub = document.getElementById('subtabs');

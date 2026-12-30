@@ -1,8 +1,8 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مستشفى النحاس التخصصي — إدارة</title><meta name="theme-color" content="#2C58B7"><link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="manifest" href="manifest.json"><script>/* 0.36.410: كسر الكاش — GitHub Pages بيرسل max-age=600 فالمتصفح يفضل على نسخة قديمة ١٠ دقايق.
+<title>مستشفى النحاس التخصصي — إدارة</title><meta name="theme-color" content="#2C58B7"><link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="manifest" href="manifest.json"><script>/* 0.36.411: كسر الكاش — GitHub Pages بيرسل max-age=600 فالمتصفح يفضل على نسخة قديمة ١٠ دقايق.
   لو version.json على السيرفر أحدث من النسخة المبنية هنا، نعيد التحميل برابط جديد فيجيب الصفحة الحديثة. */
-(function(){var V='0.36.410';window.__NH_VER=V;try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){var nv=j&&(j.version||j.ver);if(nv&&String(nv)!==V){location.replace(location.pathname+'?v='+encodeURIComponent(nv)+'&t='+Date.now()+(location.hash||''))}}).catch(function(){})}catch(e){}})();
-</script><link rel="stylesheet" href="fonts.css?v=0.36.410"><link rel="stylesheet" href="style.css?v=0.36.410"></head><body>
+(function(){var V='0.36.411';window.__NH_VER=V;try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){var nv=j&&(j.version||j.ver);if(nv&&String(nv)!==V){location.replace(location.pathname+'?v='+encodeURIComponent(nv)+'&t='+Date.now()+(location.hash||''))}}).catch(function(){})}catch(e){}})();
+</script><link rel="stylesheet" href="fonts.css?v=0.36.411"><link rel="stylesheet" href="style.css?v=0.36.411"></head><body>
 <header><div class="brandwrap"><img src="img/icon-192.png" alt="" class="blogo"><span class="btxt"><h1 id="brand">مستشفى النحاس التخصصي</h1><small>EL NAHAS SPECIALIZED HOSPITAL</small></span></div><span class="hbtns"><button class="bell" onclick="quickBackup()" title="نسخة احتياطية على جهازك">💾</button><button class="bell" onclick="logout()" title="خروج / تبديل مستخدم">🔒</button></span><nav id="nav"></nav><button class="mnu bell" onclick="drOpen()" aria-label="القائمة"></button></header><div id="tick" class="noprint" aria-live="off"><span class="tick-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16H6l1.6-2.4V10a4.4 4.4 0 0 1 8.8 0v3.6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span><div class="tick-track" id="tick-track"></div></div><div id="dback" onclick="drClose()"></div><aside id="drawer" aria-hidden="true"></aside><nav id="bnav"></nav><main id="app"><div class="gate"><h2>🏥 مستشفى النحاس التخصصي</h2><p class="hint">جاري التحميل...</p></div></main>
 <script>
 /* 0.36.115: حارس لوب إعادة التحميل — لو الصفحة عملت reload أكثر من مرتين في 10 ثواني بنوقف ونقول للمستخدم */
@@ -11,7 +11,7 @@
   var K='nh.reloads', now=Date.now(), a=[];
   /* 0.36.304: الحالة بقت مربوطة بنسخة البرنامج — إعادة تحميل بسبب تحديث مش «لفة».
      كانت >=2 في 10 ثواني، فأي تحديث من الشبكة (تحميل + إعادة تحميل) كان بيطلّع البانر
-     الأحمر «نسخة قديمة» على نسخة مطابقة وسليمة. بقى >=3 في 15 ثانية على نفس رقم النسخة. */
+     الأحمر «نسخة قديمة» على نسخة مطابقة وسليمة. أصبح >=3 في 15 ثانية على نفس رقم النسخة. */
   var ver=''; try{ver=String(localStorage.getItem('nh.ver')||'')}catch(e){ver=''}
   try{a=JSON.parse(sessionStorage.getItem(K)||'[]')||[]}catch(e){a=[]}
   a=a.filter(function(x){return x&&(now-(+x.t||0))<15000&&String(x.v||'')===ver});
@@ -108,7 +108,7 @@
   try{if(window.caches&&caches.keys)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}catch(e){}
   location.replace(location.pathname+'?fresh='+Date.now());};
  /* الشاشة هذه للتحميل فقط — مش لأي فورم. أول ما البرنامج يرسم شاشة الدخول/التسجيل
-    أو أي شاشة تانية، بنسيبها في حالها ومش بنلمسها. */
+    أو أي شاشة تانية، بنسيبها في حالها وغير بنلمسها. */
  function loading(){var a=box();if(!a)return false;var g=a.querySelector('.gate');if(!g)return false;
   return g.textContent.indexOf('جاري التحميل')>=0;}
  window.addEventListener('error',function(e){
@@ -119,7 +119,7 @@
 </script>
 <script>
 /* 0.202: شاشة خطأ مستقلة تمامًا — لا يوجد أي اعتماد على متغيرات التطبيق،
-   بتشتغل حتى لو app.js وقع في أول سطر. */
+   تعمل حتى لو app.js وقع في أول سطر. */
 (function(){
   var shown=false;
   function panel(msg){
@@ -146,7 +146,7 @@
       };
     }catch(e){}
   }
-  /* 0.36.389: كل خطأ بيتسجل بمشهده وبستاكه — الرسالة العامة ما بتبلعش السبب */
+  /* 0.36.389: كل خطأ يُسجَّل بمشهده وبستاكه — الرسالة العامة ما بتبلعش السبب */
   window.nhLogError=function(msg,stack){
     try{console.error('[nh-error]',msg,stack||'');}catch(e){}
     try{localStorage.setItem('nh.lastError',JSON.stringify({at:Date.now(),msg:String(msg||'').slice(0,400),stack:String(stack||'').slice(0,1200)}));}catch(e){}
@@ -166,4 +166,4 @@
   });
 })();
 </script>
-<script src="vendor/sweetalert2.all.min.js"></script><script src="qrcode.js?v=0.36.410"></script><script src="vendor/jsbarcode.min.js?v=0.36.410"></script><script src="net.js?v=0.36.410"></script><script src="app.js?v=0.36.410"></script></body></html>
+<script src="vendor/sweetalert2.all.min.js"></script><script src="qrcode.js?v=0.36.411"></script><script src="vendor/jsbarcode.min.js?v=0.36.411"></script><script src="net.js?v=0.36.411"></script><script src="app.js?v=0.36.411"></script></body></html>
