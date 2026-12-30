@@ -1,7 +1,7 @@
 {
-  "version": "1.11.23",
-  "versionCode": 42,
-  "url": "https://mmayah.github.io/salesflow/dl/router-v1.11.23.apk",
+  "version": "1.11.24",
+  "versionCode": 43,
+  "url": "https://mmayah.github.io/salesflow/dl/router-v1.11.24.apk",
   "size": 160555,
-  "notes": "رجوع كامل لنقل ودخول أول نسخة اللي اشتغلت على راوته: HttpURLConnection بمسار base+path، هيدرات بس اللي بيبعتها المستدعي، جسم POST بـsetFixedLengthStreamingMode، والرد بيتقري لآخره · الكوكي من getHeaderField(Set-Cookie) ولو فيها sid بناخد النص قبل أول ; · الدخول: طلبين (asp/GetRandCount.asp ثم login.cgi) بحقول UserName/PassWord/Language/x.X_HW_Token وكوكي body:english:id=-1، BOM+trim، Base64 ثم URLEncoder، ومحاولة http واحدة لو https مش بيتصل · ومفيش أي عدّاد من عندنا: الزرار ما بيتقفلش غير لما الراوتر نفسه يقول LockLeftTime · والباقي زي ما هو: تبويب لكل جهاز وفلتر المواقع وحفظ الباقة والتحذيرات"
+  "notes": "الباسورد المحفوظ: بيتشال منه أي مسافة زيادة عند التحميل وقبل الإرسال، والتطبيق بيقول لو ده حصل · الإعدادات بقت تعرض «الباسورد المحفوظ: N حرف» وزرار «امسح الباسورد المحفوظ واكتبه من جديد» · ولو الراوتر رفض الدخول: التطبيق بيفحص الأول لو فيه جلسة مفتوحة في تطبيق تاني ويقولها بالنص، وما بيقولش إن الباسورد غلط غير بعد ما يستبعد الجلسة · ولو صفحة الراوتر فيها LockLeftTime أو LoginTimes بيعرضهم (عدّاد القفل و«محاولة X من 3») · والنقل والدخول زي v1.0 بالحرف"
 }
