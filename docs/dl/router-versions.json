@@ -1,7 +1,7 @@
 {
-  "version": "1.11.21",
-  "versionCode": 40,
-  "url": "https://mmayah.github.io/salesflow/dl/router-v1.11.21.apk",
+  "version": "1.11.22",
+  "versionCode": 41,
+  "url": "https://mmayah.github.io/salesflow/dl/router-v1.11.22.apk",
   "size": 160555,
-  "notes": "نسخة مطابقة لطريقة التطبيق اللي دخل فعلاً على الراوتر: التوكن من /html/ssmp/common/GetRandToken.asp بـPOST (/asp/GetRandCount.asp بديل بس)، UA بسيط Mozilla/5.0، كوكي اللغة Cookie=body:Language:english:id=-1، حقول UserName/PassWord/Language/x.X_HW_Token، والجلسة بتتعرف بنفس الregex بتاعه (Cookie...sid=...)، وبدون قراءة صفحات في المسار العادي — الدخول وبعدها على صفحات البيانات مباشرة · وعدّاد القفل من الراوتر نفسه لو صفحته فيها LockLeftTime · ومعاها إصلاحات 1.11.19 و1.11.20"
+  "notes": "الدخول رجع بالحرف لطريقة أول نسخة اللي دخلت على راوته: طلبين بس — POST على asp/GetRandCount.asp ثم POST على login.cgi، بحقول UserName وPassWord وLanguage وx.X_HW_Token، وكوكي Cookie=body:english:id=-1، والباسورد Base64 وكل قيمة URL-encoded، والنجاح = Set-Cookie فيها sid · من غير قراءة صفحة ولا تخمين مسار ولا Referer · ولو https مش بيتصل بيجرّب http مرة واحدة · والنقل بقى Socket خام HTTP/1.1 زي التطبيق الشغال · والباقي زي ما هو: تبويب لكل جهاز وفلتر المواقع وحفظ الباقة والتحذيرات وعدّاد قفل الراوتر"
 }
