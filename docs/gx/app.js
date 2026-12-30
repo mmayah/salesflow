@@ -12,7 +12,7 @@
   const defaults = {
     lang: 'ar', theme: 'dark', ip: '', port: 20000,
     pinHash: '', lockedChannels: [], lockedGroups: [], favorites: [],
-    lists: []
+    lists: [], recallStats: { rx: 0, app: 0, fail: 0 }
   };
   /* localStorage is unavailable on file:// in some webviews, so fall back to memory. */
   const LS = (function () {
@@ -33,6 +33,8 @@
     login: null,
     channels: [],
     current: null,
+    prevChannel: null,
+    recallBusy: false,
     muted: false,
     chFilter: 'all',
     chQuery: '',
@@ -139,7 +141,7 @@
   }
 
   /* ---------------- connection ---------------- */
-  const APP_VER = '1.0.2';
+  const APP_VER = '1.0.3';
   const UPDATE_URL = window.GX_UPDATE_URL || 'https://mmayah.github.io/salesflow/gx/version.json';
 
   /* The Android shell exposes window.GXBridge (a Java object). Wrap it in the
@@ -261,7 +263,12 @@
   async function refreshCurrent() {
     if (!state.client) return;
     try {
-      state.current = await state.client.current();
+      const next = await state.client.current();
+      const prev = state.current;
+      state.current = next;
+      if (!state.recallBusy && prev && next && prev.id && next.id && prev.id !== next.id) {
+        state.prevChannel = prev;
+      }
       renderRemoteStatus();
       renderSignal();
     } catch (e) { if (e && e.isIo) markDead(); }
@@ -332,6 +339,7 @@
   }
 
   async function pressKey(name) {
+    if (name === 'recall') return pressRecall();
     if (!state.client) { toast(t('conn.offline')); return; }
     /* After a pause the socket may be half-open: probe first, and treat a silent
        probe as a dead connection so the reconnect happens before the key. */
@@ -349,6 +357,64 @@
     } catch (e) {
       toast(e && e.isMenuOpen ? msg.menuOpen() : msg.failed());
     }
+  }
+
+  /* «آخر قناة»: ask the receiver first (code 29, the documented Recall). If the
+     channel has not moved after 1.5s, fall back to tuning the channel this app
+     saw last, so the button works even on a box that ignores 29. Which path ran
+     is counted and shown in Settings, so we learn what his box actually does. */
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function bumpRecall(kind) {
+    store.recallStats = store.recallStats || { rx: 0, app: 0, fail: 0 };
+    store.recallStats[kind] = (store.recallStats[kind] || 0) + 1;
+    save();
+    renderRecallStat();
+  }
+  function renderRecallStat() {
+    const el = $('#recallStat');
+    if (!el) return;
+    const s = store.recallStats || { rx: 0, app: 0, fail: 0 };
+    el.textContent = LANG === 'ar'
+      ? 'الرسيفر ' + (s.rx || 0) + ' · التطبيق ' + (s.app || 0) + ' · فشل ' + (s.fail || 0)
+      : 'receiver ' + (s.rx || 0) + ' · app ' + (s.app || 0) + ' · failed ' + (s.fail || 0);
+  }
+  async function pressRecall() {
+    if (!state.client) { toast(t('conn.offline')); return; }
+    const before = state.current;
+    const sent = await withReceiver((c) => c.key('recall'));
+    if (!sent.ok) { toast(msg.failed()); return; }
+    state.recallBusy = true;
+    await sleep(1500);
+    let after = null;
+    try { after = await state.client.current(); } catch (e) { after = null; }
+    state.recallBusy = false;
+    if (before && after && before.id && after.id && before.id !== after.id) {
+      state.prevChannel = before;
+      state.current = after;
+      renderRemoteStatus();
+      renderSignal();
+      bumpRecall('rx');
+      return;                                    // the receiver did it
+    }
+    const prev = state.prevChannel;
+    if (prev && prev.id && (!after || prev.id !== after.id)) {
+      try {
+        await withReceiver((c) => c.tune(prev));
+        state.current = prev;
+        renderRemoteStatus();
+        renderSignal();
+        bumpRecall('app');
+        toast(t('recall.inApp'), 2600);
+        setTimeout(refreshCurrent, 400);
+        return;
+      } catch (e) {
+        bumpRecall('fail');
+        toast(msg.failed());
+        return;
+      }
+    }
+    bumpRecall('fail');
+    toast(t('recall.none'), 2400);
   }
 
   /* ---------------- channels ---------------- */
@@ -782,6 +848,7 @@
 
   /* ---------------- settings ---------------- */
   function renderSettings() {
+    renderRecallStat();
     const box = $('#listsBox');
     if (!box) return;
     $('#inpIp').value = store.ip || '';
