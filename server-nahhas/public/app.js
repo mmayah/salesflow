@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.438'}catch(e){return '0.36.438'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.439'}catch(e){return '0.36.439'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -155,7 +155,7 @@ function emptyState(){return{
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
  patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],bedOcc:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],poRecvs:[],rfqs:[],rfqQuotes:[],preqs:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],prepays:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','orCats','orOps','docRates','docPays','docSettles','services','govs','departments','ors','beds','admissions','bedOcc','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','assetCounts','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap','shareholders','shAcc','shDiv','shareTx','bmMembers','bmMeetings','bmActs','jobDesc','nursingCalls','shifts','eiDocs','maintenance','calibration','incubators','morgue','ambulance','infection','shieldBen','shieldUse','shieldDeal','shieldPays'];
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','orCats','orOps','docRates','docPays','docSettles','services','govs','departments','ors','beds','admissions','bedOcc','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','assetCounts','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap','shareholders','shAcc','shDiv','shareTx','bmMembers','bmMeetings','bmActs','jobDesc','nursingCalls','shifts','eiDocs','maintenance','calibration','incubators','morgue','ambulance','infection','shieldBen','shieldUse','shieldDeal','shieldPays','smartDec'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة تُزال من الذاكرة وتُحفظ في s._del
    لأجل تتزامن مع الخادم وترجع بالاستعادة، بدون ما تظهر في أي شاشة. */
 const SNAP={};
@@ -6055,7 +6055,7 @@ function VMovesNoReason(){
   +'<p class=hint>أي حركة مخزون بلا بيان مكتوب — للمراجعة. الحركات القديمة تظهر هنا إلى أن يُسجَّل لها بيان أو تُصحَّح بحركة جديدة ببيان.</p>';
  if(!rows.length)return h+'<p class=hint>لا توجد حركات بلا مستند ✅</p>';
  const _can=canAct('stockSettle');
- h+='<table class=ptbl><tr><th>السطر</th><th>التاريخ</th><th>الوقت</th><th>المخزن</th><th>الصنف</th><th>النوع</th><th>الكمية</th><th>السبب المسجَّل</th><th>البيان</th><th>بواسطة</th>'+(_can?'<th></th>':'')+'</tr>'
+ h+='<table class=ptbl><tr><th>السطر</th><th>التاريخ</th><th>الوقت</th><th>المخزن</th><th>الصنف</th><th>النوع</th><th>الكمية</th><th>السبب المسجَّل</th><th>البيان</th><th>بواسطة</th><th>الشاهد</th>'+(_can?'<th></th>':'')+'</tr>'
   +rows.slice(0,300).map(m=>{const it=(s.items||[]).find(x=>+x.id===+m.item)||{};
     const loc=(s.locations||[]).find?((s.locations||[]).find(x=>+x.id===+(m.loc||0))||{}).name:'';
     const store=loc||it.store||'—';
@@ -6064,7 +6064,9 @@ function VMovesNoReason(){
      +'<td'+(m.type==='out'?' class=over':'')+'>'+(m.type==='out'?'-':'+')+num(m.qty)+'</td>'
      +'<td><small>'+esc(m.why||'—')+'</small></td><td><small class=over>فاضي</small></td>'
      +'<td><small>'+esc(m.by||'—')+'</small></td>'
-     +(_can?'<td><button class="add sm grey" onclick="mvNoteAdd('+m.id+')">✍ تسجيل بيان</button></td>':'')+'</tr>'}).join('')+'</table>';
+     +'<td><small'+(String(m.wit||'').trim()?'':' class=over')+'>'+esc(String(m.wit||'').trim()||'بلا شاهد')+'</small></td>'
+     +(_can?'<td><button class="add sm grey" onclick="mvNoteAdd('+m.id+')">✍ تسجيل بيان</button>'
+       +(String(m.wit||'').trim()?'':' <button class="add sm grey" onclick="mvWitAdd('+m.id+')">👤 تسجيل شاهد</button>')+'</td>':'')+'</tr>'}).join('')+'</table>';
  return h;
 }
 window.VMovesNoReason=VMovesNoReason;
@@ -12321,8 +12323,11 @@ window._scFullReportInner=async function(_roPrev2){
  {const covBad=[];
   try{
    const _cur=route,_sy=scrollY;
+   /* 0.36.439: أي نافذة تأكيد متبقية من فحص سابق تُغلق قبل القياس — كانت تُسجَّل «عنصر مغطّى» خطأً */
+   try{if(window.Swal&&Swal.close)Swal.close();document.querySelectorAll('.swal2-container').forEach(function(x){try{x.remove()}catch(e){}})}catch(e){}
    ['home','accounts','reports','assets','settings','settings-org','invoices','patients'].forEach(function(rt){
     try{go(rt)}catch(e){return}
+    try{if(window.Swal&&Swal.close)Swal.close();document.querySelectorAll('.swal2-container').forEach(function(x){try{x.remove()}catch(e){}})}catch(e){}
     const els=[].slice.call(document.querySelectorAll('#app a, #app button, #app [onclick]'));
     els.forEach(function(e){
      const r0=e.getBoundingClientRect();
@@ -13663,6 +13668,13 @@ window.patCollectSave=async function(vid){
  const el=document.getElementById('pcin'+vid);
  const chk=moneyNum(el?el.value:'','المبلغ المحصّل');
  if(!chk.ok)return warn(chk.msg,'التحصيل');
+ /* 0.36.439: الدفع الزائد — تحذير صريح بالمبلغ، والزيادة تبقى رصيدًا دائنًا للمريض بموافقة */
+ if(r2(chk.val)>r2(due)+0.009){
+  const _over=r2(r2(chk.val)-r2(due));
+  const _okOver=await ask('المبلغ المدفوع '+num(r2(chk.val))+' ج أكبر من المستحق '+num(r2(due))+' ج على فاتورة '+String(v.no||v.id)+'.\n\nالزيادة '+num(_over)+' ج ستبقى رصيدًا دائنًا للمريض على حسابه وتُستخدم في فواتير لاحقة.\n\nهل توافق؟','دفع أكبر من المستحق','أوافق — الزيادة رصيد دائن');
+  if(!_okOver){smartDecide('overpay',v.id,'رفض','رفض دفعًا زائدًا بمقدار '+_over+' ج على فاتورة '+String(v.no||v.id),{paid:r2(chk.val),due:r2(due),over:_over});return}
+  smartDecide('overpay',v.id,'موافقة','دفع زائد '+_over+' ج أصبح رصيدًا دائنًا — فاتورة '+String(v.no||v.id),{paid:r2(chk.val),due:r2(due),over:_over});
+ }
  const _r=payAdd(s,{invoice:+vid,amt:chk.val,date:dg.date}); /* 0.36.348: نفس دالة التحصيل الواحدة */
  if(_r.err)return warn(_r.err,'التحصيل');
  const amt=_r.pay.amt;
@@ -13869,6 +13881,44 @@ function patMemberBlock(s,p){
  }catch(e){return ''}
 }
 /* 0.36.438: تنبيهات محسوبة من الحركة الفعلية — لا أرقام مخزّنة يدويًا */
+/* 0.36.439: مركز القواعد والقرارات — كل تنبيه يخرج من مكان واحد، وكل قرار يُسجَّل في سجل التدقيق */
+function smartDecide(kind,ref,decision,note,nums){
+ try{
+  const s=store();
+  if(!Array.isArray(s.smartDec))s.smartDec=[];
+  const row={id:nid(s,'smartDec'),kind:String(kind||''),ref:(ref==null?'':String(ref)),decision:String(decision||''),
+   note:String(note||'').slice(0,400),nums:nums||null,by:String((curUser()||{}).u||''),at:new Date().toISOString()};
+  s.smartDec.push(row);
+  save(s);
+  try{AUD('smart:'+row.kind,'قرار ذكي',ref||0,row.decision+' — '+row.note.slice(0,180))}catch(e){}
+  return row;
+ }catch(e){return null}
+}
+/* القواعد: كل بند يشرح ما حدث، ولماذا ظهر، والأرقام التي بُني عليها، وما سيحدث لو وافق */
+function smartRules(s){
+ const out=[];
+ try{
+  const today=TODAY();
+  (s.appts||[]).filter(a=>a.status==='waiting'&&String(a.date)===today).forEach(a=>{
+   const dup=(s.appts||[]).filter(b=>+b.id!==+a.id&&b.status==='waiting'&&String(b.date)===today&&+b.patient===+a.patient&&+b.clinic===+a.clinic);
+   if(!dup.length)return;
+   const p=pat(s,a.patient)||{},cl=(s.clinics||[]).find(c=>+c.id===+a.clinic)||{};
+   out.push({k:'dupBooking',ref:a.id,txt:'حجز مكرر — '+String(p.name||'')+' في '+(cl.name||'عيادة'),
+    why:'لدى المريض '+dup.length+' حجز منتظر في نفس العيادة اليوم ('+String(dup.map(x=>x.no||x.id).join(' · '))+')',
+    num:'رسم الكشف المسجّل: '+num(+a.fee||0)+' ج',go:'patient-'+a.patient});
+  });
+  const noWit=(s.moves||[]).filter(m=>!String(m.wit||'').trim());
+  if(noWit.length)out.push({k:'noWitness',ref:'',txt:'حركات مخزون بلا شاهد ('+noWit.length+')',
+   why:'حركات صرف مسجّلة بلا اسم شاهد حقيقي',num:'آخر حركة: #'+noWit[noWit.length-1].id,go:'moves-noreason'});
+  (s.invoices||[]).filter(v=>!v.canceled&&!v.deleted).forEach(v=>{
+   const paid=r2((s.pays||[]).filter(p=>+p.invoice===+v.id).reduce((t,p)=>t+(+p.amt||0),0));
+   const tot=r2(invTotal(v));
+   if(paid>tot+0.009)out.push({k:'overpay',ref:v.id,txt:'دفع زائد على فاتورة '+String(v.no||v.id),
+    why:'المحصّل '+num(paid)+' ج أكبر من إجمالي الفاتورة '+num(tot)+' ج',num:'الزيادة '+num(r2(paid-tot))+' ج رصيد دائن',go:'inv-'+v.id});
+  });
+ }catch(e){}
+ return out;
+}
 function smartAlerts(s){
  const out=[];
  try{
@@ -13902,6 +13952,7 @@ function smartAlerts(s){
 }
 function smartAlertsPanel(s){
  let L=[];try{L=smartAlerts(s)}catch(e){}
+ try{(smartRules(s)||[]).forEach(r=>L.push({t:r.k,txt:r.txt+' — '+r.why,go:r.go||'today'}))}catch(e){}
  if(!L.length)return '';
  return '<div class=panel style="border-color:#B45309"><b style="color:#B45309">🔔 تنبيهات تحتاج انتباهك ('+L.length+')</b>'
   +'<ul style="margin:8px 0 0;padding-inline-start:18px;line-height:1.9">'
@@ -14933,7 +14984,10 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return warn('اختر
  {const _w=(s.appts||[]).filter(x=>+x.patient===+bookPid&&+x.clinic===+cl&&String(x.date)===date&&x.status==='waiting');
   if(_w.length){
    const _wt=String(_w[0].time||'').slice(0,5)||'—';
-   if(!(await ask('المريض عنده حجز منتظر في نفس العيادة اليوم الساعة '+_wt+' ولم يدخل بعد. لو أكملت سيُحسب كشف جديد ب'+num(+_fx.price||0)+' ج.','كشف ثانٍ لنفس المريض؟','أكمل كشفًا جديدًا')))return;
+   const _prevFee=r2((_w||[]).reduce((t,x)=>t+(+x.fee||0),0));
+   const _okDup=await ask('لدى المريض حجز قائم منتظر في نفس العيادة اليوم الساعة '+_wt+' ولم يدخل بعد، ورسم كشف مسجّل بمبلغ '+num(_prevFee)+' ج.\n\nلو أكملت سيُحسب كشف جديد ب'+num(+_fx.price||0)+' ج.\n\nهل تُكمل الحجز أم تُلغي؟','حجز مكرر — كشف جديد؟','أكمل الحجز');
+   if(!_okDup){smartDecide('dupBooking',_w[0].id,'رفض','ألغى المستخدم حجزًا مكررًا — الحجز القائم '+String(_w[0].no||_w[0].id),{prevFee:_prevFee,newFee:+_fx.price||0});return}
+   smartDecide('dupBooking',_w[0].id,'موافقة','أكمل حجزًا مكررًا رغم حجز قائم — كشف جديد ب'+(+_fx.price||0)+' ج',{prevFee:_prevFee,newFee:+_fx.price||0});
    try{AUD('bookDupWaiting','حجز',0,'كشف ثانٍ لنفس المريض في نفس العيادة — '+date+' — الحجز السابق '+( _w[0].no||_w[0].id))}catch(e){}
   }}
  const a={id:nid(s,'appts'),no:String(no),patient:+bookPid,clinic:cl,doctor:_doc,date,time:_time||NOWT(),
@@ -15613,6 +15667,15 @@ function movesNoReason(s){
 }
 window.movesNoReasonRows=movesNoReasonRows;
 /* 0.36.352: تسجيل بيان لحركة قديمة — بيحوّلها من «بلا مستند» لمستندة، وبيسجّل في الأوديت */
+window.mvWitAdd=async(id)=>{if(!canAct('stockSettle'))return noPerm('stockSettle');
+ const s=store(),m=(s.moves||[]).find(x=>+x.id===+id);if(!m)return;
+ const v=await prompt2('اكتب اسم الشاهد الحقيقي للحركة #'+id+' (اسم شخص، لا شرطة ولا كلمة عامة)','تسجيل شاهد','');
+ if(v===null||v===undefined)return;const t=String(v).trim();
+ if(t.length<3||/^[-—\s]+$/.test(t))return warn('اسم الشاهد يجب أن يكون ٣ أحرف على الأقل واسم شخص حقيقي','شاهد غير صالح');
+ m.wit=t;m.witAt=NOWT();m.witBy=(curUser()||{}).name||(curUser()||{}).u||'';
+ try{AUD('edit','حركة مخزون',m.id,'تسجيل شاهد للحركة #'+m.id+' — '+t)}catch(e){}
+ try{smartDecide('noWitness',m.id,'تصحيح','سُجّل شاهد حقيقي للحركة #'+m.id+' — '+t,{wit:t})}catch(e){}
+ save(s);render();toast('تم تسجيل الشاهد ✅')};
 window.mvNoteAdd=async(id)=>{if(!canAct('stockSettle'))return noPerm('stockSettle');
  const s=store(),m=(s.moves||[]).find(x=>+x.id===+id);if(!m)return;
  const v=await prompt2('اكتب بيان الحركة (المستند: مورد/فاتورة/قسم/سبب التلف)','بيان حركة #'+id,'');
