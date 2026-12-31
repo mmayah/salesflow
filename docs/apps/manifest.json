@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-31T06:38:01Z",
+  "generated_at": "2026-12-31T19:56:29Z",
   "source": "https://github.com/mmayah/salesflow/releases + catalog/notes.json",
   "sections": [
     {
@@ -45,7 +45,7 @@
         {
           "label": "نسخة ويندوز (Electron)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-electron-v2.1.77/GAMA-SOLUTIONS-Setup-2.1.77.exe",
-          "size": 82403663,
+          "size": 82403659,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-electron-v2.1.77"
@@ -53,7 +53,7 @@
         {
           "label": "نسخة ويندوز (WebView2)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-v2.1.77/Shop-Setup-Online-2.1.77.exe",
-          "size": 2619772,
+          "size": 2619851,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-v2.1.77"
@@ -69,7 +69,7 @@
       ],
       "version": "2.1.77",
       "date": "2026-12-25",
-      "size": 82403663,
+      "size": 82403659,
       "release_count": 24,
       "history": [
         {
@@ -202,23 +202,23 @@
       "downloads": [
         {
           "label": "نسخة ويندوز",
-          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v490/Cafe-Cashier-Setup-1.1.0.exe",
+          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v510/Cafe-Cashier-Setup-1.1.0.exe",
           "size": 82319783,
           "version": "1.1.0",
-          "date": "2026-12-30",
-          "tag": "cafe-v490"
+          "date": "2026-12-31",
+          "tag": "cafe-v510"
         }
       ],
       "version": "1.1.0",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "size": 82319783,
-      "release_count": 309,
+      "release_count": 329,
       "history": [
         {
           "version": "1.1.0",
-          "date": "2026-12-30",
+          "date": "2026-12-31",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v490"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v510"
         }
       ],
       "open": [
@@ -399,7 +399,7 @@
         {
           "label": "تطبيق أندرويد",
           "url": "https://github.com/mmayah/salesflow/releases/download/cure-android-1.0.3/Pharma-Cure-1.0.3.apk",
-          "size": 755455,
+          "size": 755459,
           "version": "1.0.3",
           "date": "2026-12-27",
           "tag": "cure-android-1.0.3"
@@ -407,7 +407,7 @@
       ],
       "version": "1.0.3",
       "date": "2026-12-27",
-      "size": 755455,
+      "size": 755459,
       "release_count": 4,
       "history": [
         {
@@ -471,13 +471,25 @@
       "version": "0.36.384",
       "date": "2026-12-28",
       "size": 83042489,
-      "release_count": 138,
+      "release_count": 131,
       "history": [
         {
-          "version": "0.36.422",
-          "date": "2026-12-30",
+          "version": "0.36.427",
+          "date": "2026-12-31",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.422"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.427"
+        },
+        {
+          "version": "0.36.426",
+          "date": "2026-12-31",
+          "changes": null,
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.426"
+        },
+        {
+          "version": "0.36.425",
+          "date": "2026-12-31",
+          "changes": null,
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.425"
         },
         {
           "version": "0.36.421",
@@ -528,7 +540,7 @@
       "version": "0.36.377",
       "date": "2026-12-28",
       "size": 11945333,
-      "release_count": 171,
+      "release_count": 143,
       "history": [
         {
           "version": "0.36.377",
