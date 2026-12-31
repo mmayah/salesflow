@@ -39,10 +39,11 @@ try{window.__NH_APP_VER=APP_VER}catch(e){}
 try{if(!/\.github\.io$/i.test(location.hostname)){['nh.demo','nh.demo.ver','nh.demo.bar','nh.demo.off'].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}})}}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* 0.36.389: كل رقم يظهر للمستخدم عربي — واللاتيني متاح لمسارات البيانات بـnumEn */
-const arNum=x=>String(x==null?'':x).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d]);
+/* 0.36.439: قرار محمد — كل الأرقام الظاهرة لاتينية (0-9). arNum تحويل هوية. */
+const arNum=x=>String(x==null?'':x);
 const numEn=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
 /* 0.36.434: قرار محمد — فاصل الآلاف ٬ (U+066C) والفاصلة العشرية نقطة «.» في كل مبلغ معروض أو مطبوع */
-const num=x=>arNum(numEn(x)).replace(/,/g,'٬');
+const num=x=>numEn(x);
 /* 0.36.191: يوم موحّد — التاريخ ممكن يتخزن ISO أو dd/mm/yyyy، والمقارنة يجب أن تبقى على اليوم */
 const dayOf=v=>{const x=String(v||'');let m=x.match(/^(\d{4})-(\d{2})-(\d{2})/);
  if(m)return m[1]+'-'+m[2]+'-'+m[3];
@@ -69,7 +70,7 @@ const hhmmAr=v=>{const t=String(v==null?'':v).trim();const m=/^(\d{1,2}):(\d{2})
 const localDayISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 /* 0.36.434: التاريخ يُقرأ من اليمين لليسار (يوم ثم شهر ثم سنة) — الأرقام وحدها ضعيفة الاتجاه في سياق عربي
    فكان اليوم يظهر على اليسار. الفاصل يُسبق بعلامة RLM داخل السلسلة نفسها، فلا يتغير الترتيب في أي مكان. */
-const fdate=d=>d?arNum(String(d).slice(0,10).split('-').reverse().join(RLM+'/')):'';
+const fdate=d=>d?String(d).slice(0,10).split('-').reverse().join(RLM+'/'):'';
 /* 0.36.91: تاريخ ناقص/غلط ما يعملش شهر «undefined» في التقارير */
 const mkey=d=>{const v=String(d==null?'':d);return /^\d{4}-\d{2}/.test(v)?v.slice(0,7):''};
 const MONARR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -1006,16 +1007,16 @@ const PRINT={
   const u=(curUser()||{});
   /* 0.36.425: وضع لاتيني للمستندات اللي قرار محمد يشملها (الفاتورة وطباعتها) */
   const _LAT=!!o.latin;
-  const _N=x=>_LAT?numEn(x).replace(/,/g,'٬'):num(x);
+  const _N=x=>num(x);
   const _toLat=t=>String(t).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
   /* 0.36.425: في الوضع اللاتيني نبني التاريخ بصيغة واضحة (يوم/شهر/سنة، ساعة:دقيقة ص/م) — الترجمة الحرفية كانت تخلط الترتيب */
   const when=(function(){
-   if(!_LAT)return new Date().toLocaleString('ar-EG');
+   if(!_LAT)return new Date().toLocaleString('ar-EG-u-nu-latn');
    try{
     const d=new Date(),p2=x=>String(x).padStart(2,'0');
     let h=d.getHours();const ap=h>=12?'م':'ص';h=h%12;if(h===0)h=12;
     return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+'، '+h+':'+p2(d.getMinutes())+' '+ap;
-   }catch(e){return _toLat(new Date().toLocaleString('ar-EG'))}
+   }catch(e){return _toLat(new Date().toLocaleString('ar-EG-u-nu-latn'))}
   })();
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
@@ -1076,6 +1077,16 @@ function audDev(){try{
  return (os||'جهاز')+(br?' · '+br.split('/')[0]:'')+(location.hostname?' · '+location.hostname:'');
 }catch(e){return ''}}
 function audRoute(){try{let h=String(location.hash||'').replace(/^#/,'');try{h=decodeURIComponent(h)}catch(e2){}h=String(h).replace(/-\d+$/,'');return h||'today'}catch(e){return ''}}
+/* 0.36.439: تحويل أي رقم عربي هندي إلى لاتيني في نص ظاهر (بيانات قديمة/طباعة/تصدير) */
+function latDigits(t){return String(t==null?'':t).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\u066C/g,',').replace(/\u066B/g,'.')}
+function latDigitsDom(root){
+ try{
+  if(!root)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);
+  let n;while(n=w.nextNode()){const v=n.nodeValue;if(v&&/[٠-٩۰-۹]/.test(v))n.nodeValue=latDigits(v)}
+  if(root.querySelectorAll)root.querySelectorAll('input,textarea').forEach(function(e){if(e.value&&/[٠-٩۰-۹]/.test(e.value))e.value=latDigits(e.value)});
+ }catch(e){}
+}
 function AUD(action,entity,ref,detail){
  try{
   const u=curUser()||{},d=new Date();
@@ -5366,7 +5377,7 @@ window.bkRestorePre=async()=>{ if(!isDevOnly()){toast('الاستعادة من �
  if(!p||!p.v1)return warn('نسخة الأمان غير مقروءة — بياناتك مثل ما هي.','نسخة الأمان');
  let d=null;try{d=JSON.parse(p.v1)}catch(e){}
  if(!d||typeof d!=='object')return warn('نسخة الأمان تالفة — بياناتك كما هي.','نسخة الأمان');
- const at=+p.at||0,when=at?new Date(at).toLocaleString('ar-EG'):'—';
+ const at=+p.at||0,when=at?new Date(at).toLocaleString('ar-EG-u-nu-latn'):'—';
  const cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';
  if(_pvOn())return warn('أنت في وضع المعاينة — لا يُكتب على البيانات الحقيقية. اخرج من المعاينة أولًا ثم أعد المحاولة.','وضع المعاينة');
  const ok=await ask('ستُستعاد نسخة الأمان التي أُخذت قبل آخر استرجاع ('+when+').\nالمحتوى: '+cnt+'\n\nستُستبدل كل البيانات الحالية بهذه النسخة. هل أنت متأكد؟','رجوع من نسخة الأمان','نعم، استعادة النسخة');
@@ -5448,7 +5459,7 @@ function VBkup(){const at=bkLast();
  +'<p class=hint>كل نسخة تُصدر من البرنامج مشفّرة AES-GCM بمفتاح الجهاز، من غير ما تكتب أي شيء. النسخة تضم كل شيء: المرضى والفواتير والمخزون والمشتريات والموظفين والمرتبات والمستخدمين.</p>'
  +'<p class=hint>حالة الإعداد: <b>'+(up?'مظبوط ✅ — كلمة سر البرنامج وكود الاسترجاع متسجلين':'لم يتم بعد ⚠ — أنشئ الإعداد مرة واحدة الأول')+'</b></p>'
  +'<p class=hint>آخر نسخة: <b>'+when+'</b></p>'
- +((isDevOnly()&&bkPreLast())?('<p class=hint>آخر نسخة أمان قبل استرجاع: <b>'+new Date(bkPreLast()).toLocaleString('ar-EG')+'</b></p>'
+ +((isDevOnly()&&bkPreLast())?('<p class=hint>آخر نسخة أمان قبل استرجاع: <b>'+new Date(bkPreLast()).toLocaleString('ar-EG-u-nu-latn')+'</b></p>'
    +'<div class=fbtns style="margin-top:6px"><button class="add grey" onclick="bkRestorePre()">↩ استعادة من نسخة الأمان ('+new Date(bkPreLast()).toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit'})+' '+new Date(bkPreLast()).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+')</button></div>'):'')
  +'<div class=fbtns">'+(up?'<button class="add grey" onclick="bkSetup()">إعادة الإعداد</button>':'<button class="add" onclick="bkSetup()">⚙ إعداد النسخة المشفّرة</button>')
  +'<button class="add" onclick="backupNow()">⬇ نزّل نسخة</button>'
@@ -9813,7 +9824,7 @@ function attDayParse(s,text){
  return {rows:rows,errs:[],stats:stats,delim:delim};
 }
 window.attCsvTemplate=()=>{const csv='\uFEFFالتاريخ,كود الموظف,وقت الحضور,وقت الانصراف\n14/12/2026,101,08:05,16:10\n15/12/2026,102,08:30,16:00\n';
- const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+ const blob=new Blob([latDigits(csv)],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='attendance-template.csv';
  document.body.appendChild(a);a.click();
  setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},2500);
@@ -10253,7 +10264,7 @@ window.actExport=()=>{const s=store(),rows=actFiltered(s).slice(0,5000);
  const csv=[head.join(',')].concat(rows.map(r=>[(r.d?fdate(r.d):''),(r.sec||r.t||''),(r.name||r.u||''),(r.section||''),
   audAct(r.action),actP(maskName(r.entity||'')),(r.ref||''),actP(maskName(r.detail||'')),(r.dev||'')]
   .map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(','))).join('\n');
- try{const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+ try{const blob=new Blob(['\ufeff'+latDigits(csv)],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='activity-'+TODAY()+'.csv';document.body.appendChild(a);a.click();a.remove();
   AUD('print','مركز النشاط',0,'تصدير '+rows.length+' سطر');save(store());toast('اتصدّر '+rows.length+' سطر')}
@@ -10965,7 +10976,8 @@ function nhArDigits(root){
    if(/\d{4}-\d{2}-\d{2}/.test(v))continue;
    jobs.push(n);
   }
-  for(const n of jobs)n.nodeValue=n.nodeValue.replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d]);
+  /* 0.36.439: قرار محمد — لا تحويل للأرقام إلى عربية هندية بعد الرسم. هذا كان المصدر الوحيد لها. */
+  jobs.length=0;
  }catch(e){}
 }
 /* 0.36.435: حُذف شريط #nhUnsavedBar وفاصله الزمني — شريط واحد فقط (#nh-bar في net.js)
@@ -11353,7 +11365,11 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  }
  /* 0.36.425: شاشات الفاتورة كلها لاتينية (قرار محمد) — نوقف تحويل الأرقام لعربي في هذه الشاشات وحدها */
  try{window.__nhLatin=(route==='inv-new'||/^inv-\d+$/.test(String(route)))}catch(e){}
- const app=document.getElementById('app');app.innerHTML=impBar()+h;wrapTables(app);
+ const app=document.getElementById('app');
+ /* 0.36.439: شريط «تغيير مسمّى في الأرقام» يظهر في كل الشاشات (كل الأدوار) حتى يُطّلع عليه */
+ let _dcB='';try{_dcB=dataChangeBarHTML()}catch(e){}
+ app.innerHTML=impBar()+_dcB+h;wrapTables(app);
+ try{latDigitsDom(app)}catch(e){}
  try{if(route==='today'&&window.kpiWarm)window.kpiWarm()}catch(e){}
  try{if(route==='today'&&window.fillHomeKpis)setTimeout(window.fillHomeKpis,0)}catch(e){}
  if(route!==lastRoute){app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');lastRoute=route}
@@ -12601,21 +12617,21 @@ window._scFullReportInner=async function(_roPrev2){
   R.secs.push({n:'٢٤) باقي السند = باقي الشاشة',ok:!dBad2.length,
    lines:['القاعدة: «الباقي» في سند التحصيل يُحسب بـinvDue نفسها — لا نسخة تانية من الحساب في الطباعة',
           'المخالفات: '+dBad2.length].concat(dBad2.slice(0,6))});}
- /* ٢٣) لا أرقام لاتينية في نص يظهر للمستخدم (0.36.389) */
- {const dBad=[];const RE=/[0-9]/;
+ /* ٢٣) صفر أرقام عربية هندية في النص الظاهر (0.36.439: قرار محمد — كل الأرقام لاتينية) */
+ {const dBad=[];const RE=/[٠-٩۰-۹]/;
   try{
    const _cur4=route;
-   ['home','accounts','reports','settings','invoices','patients','appts','inventory'].forEach(function(rt){
+   ['today','reception','queue','invoices','patients','stock','accounts','reports','settings','shiftclose','lab','pharmacy','ct','assocs','set-move'].forEach(function(rt){
+    try{if(!scCan(rt))return}catch(e){return}
     try{go(rt)}catch(e){return}
-    let t=String(document.body.innerText||'');
-    t=t.replace(/(?:^|[\s(])(?:P|INV|RCP|ADM|PO|CLM|SUP|EMP)-?\d+/gi,' ').replace(/01\d{9}/g,' ').replace(/v?\d+\.\d+\.\d+/g,' ').replace(/\d{4}-\d{2}-\d{2}/g,' ');
+    const t=String(document.body.innerText||'');
     const m=RE.exec(t);
     if(m){const i=Math.max(0,m.index-30);dBad.push(rt+' — «'+t.slice(i,m.index+30).replace(/\s+/g,' ')+'»')}
    });
    try{go(_cur4)}catch(e){}
   }catch(e){dBad.push('تعذر فحص الأرقام: '+(e.message||''))}
-  R.secs.push({n:'٢٣) لا أرقام لاتينية في النص',ok:!dBad.length,
-   lines:['القاعدة: كل رقم يظهر للمستخدم عربي (٠-٩) — لا 0-9 في شاشة ولا تنبيه ولا مطبوع',
+  R.secs.push({n:'٢٣) صفر أرقام عربية هندية في النص',ok:!dBad.length,
+   lines:['القاعدة: كل رقم يراه المستخدم لاتيني (0-9) بفاصل آلاف وكسور لاتينية — أي رقم عربي هندي (٠-٩) في أي شاشة مخالفة',
           'المخالفات: '+dBad.length].concat(dBad.slice(0,8))});}
  /* ٢١) لا وسوم HTML ظاهرة كنص (0.36.389) */
  {const tagBad=[];const RE=/<\/?(b|br|i|em|strong|div|span|p|table|tr|td|h[1-6])\b[^>]*>|&lt;|&gt;/;
@@ -13037,7 +13053,6 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
   .map(m=>({item:_itm.get(+m.item)||{},exp:String(m.exp),qty:+m.qty||0,batch:String(m.batch||'')}))
   .filter(x=>x.item.id));
  let h='<div class=wlcm>🏥 أهلاً '+esc(u.name||u.u)+' <small>· '+fdate(t)+'</small></div>';
- if(_dcBar)h+=_dcBar;
  if(_alertPanel)h+=_alertPanel;
  h+=homeSections(u);
  h+=VTodayProtect();
@@ -15081,7 +15096,7 @@ window.apptTicket=id=>{
   +'<table class="inv-tbl"><tr><th style="width:35%">العيادة</th><td>'+esc(clinicName(s,a.clinic))+'</td></tr>'
   +'<tr><th>الطبيب</th><td>'+esc(a.doctor?docName(s,a.doctor):'—')+'</td></tr>'
   +'<tr><th>الموعد</th><td dir=ltr>'+esc(when)+'</td></tr>'
-  +'<tr><th>وقت الطبع</th><td dir=ltr>'+esc(new Date().toLocaleString('ar-EG'))+'</td></tr></table>'
+  +'<tr><th>وقت الطبع</th><td dir=ltr>'+esc(new Date().toLocaleString('ar-EG-u-nu-latn'))+'</td></tr></table>'
   +'<div style="margin-top:8mm;padding:5mm;border:1px dashed #9fb4d6;border-radius:3mm;font-size:13pt;line-height:1.9">'
   +'<b>مهم:</b> احتفظ بهذه التذكرة وانتظر حتى يُنادى اسمك أو رقم تذكرتك. لا تترك الاستقبال قبل ما تتأكد إن اسمك مسجل.</div>'
   +'<div style="margin-top:6mm;font-size:11pt;color:#5a6b86">إعادة طبع التذكرة بنفس الرقم من شاشة العيادات ← زر «🎫 تذكرة».</div>';
@@ -15502,7 +15517,7 @@ window.invR80Html=id=>{
  h+='</div><hr>';
  h+='<div class=f>'+esc(c.footer||'شكراً لزيارتكم — نتمنى لكم الشفاء العاجل')+'</div>';
  h+='<div class=f>'+esc('طُبع بواسطة '+(((curUser()||{}).name)||((curUser()||{}).u)||'—'))+'</div>';
- h+='<div class=f dir=ltr>'+esc(new Date().toLocaleString('ar-EG'))+'</div>';
+ h+='<div class=f dir=ltr>'+esc(new Date().toLocaleString('ar-EG-u-nu-latn'))+'</div>';
  return h;
 };
 window.invR80=id=>{const h=invR80Html(id);if(!h)return toast('الفاتورة غير موجودة');print80(h,'إيصال 80مم')};
@@ -23109,7 +23124,7 @@ function VLabCrit(){const s=store();
      :(canAct('labResult')?'<button class="add sm" onclick="labCritAck('+o.id+')">✅ إقرار</button>':''))+'</td>'
    +'<td><button class="add sm grey" onclick="go(\'lab-'+o.id+'\')">الطلب</button></td></tr>'};
  const head='<tr><th>التاريخ</th><th>الطلب</th><th>المريض</th><th>النتيجة</th><th>سجّلها</th><th>الإقرار</th><th></th></tr>';
- return '<div class=crumb><a href="#" onclick="go(\'lab\');return false">← المعمل والأشعة</a></div>'
+ return '<div class=crumb><a href="#" onclick="go(\''+((function(){try{return canPage('lab')?'lab':'rad'}catch(e){return 'rad'}})())+'\');return false">← '+((function(){try{return canPage('lab')?'المعمل والأشعة':'الأشعة'}catch(e){return 'الأشعة'}})())+'</a></div>'
  +PRINT.doc({title:'سجل النتائج الحرجة',sub:(s.cfg||{}).name||'',
    meta:['التاريخ : '+fdate(TODAY()),'معلّقة إقرار : '+open.length],
    body:'<div class=doc-sub>معلّقة إقرار ('+open.length+')</div>'
@@ -23118,7 +23133,7 @@ function VLabCrit(){const s=store();
    +(done.length?'<table class=ptbl>'+head+done.map(o=>row(o,true)).join('')+'</table>':'<p class=hint>لا توجد.</p>'),
    signs:['مسؤول المعمل','الطبيب المعالج']})
  +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
- +'<button class="add sm grey" onclick="go(\'lab\')">رجوع</button></div>'}
+ +'<button class="add sm grey" onclick="go(\''+((function(){try{return canPage('lab')?'lab':'rad'}catch(e){return 'rad'}})())+'\')">رجوع</button></div>'}
 window.labCritAck=id=>{const s=store(),o=(s.orders||[]).find(x=>x.id===+id);if(!o)return;
  if(!canAct('labResult'))return noPerm('labResult');
  ask('هل تم إبلاغ الطبيب بالنتيجة الحرجة؟','إقرار النتيجة','نعم، تم').then(ok=>{if(!ok)return;
@@ -23973,7 +23988,7 @@ window.bkKeyPresent=(key,title)=>{
 };
 window.bkKeyTxt=()=>{
  const k=window._bkKey||'';
- const txt='مستشفى النحاس التخصصي — مفتاح استرجاع النسخ الاحتياطية\n\n'+k+'\n\nتاريخ الطباعة: '+new Date().toLocaleString('ar-EG')+'\n\nبه تُفتح أي نسخة احتياطية مشفّرة على أي جهاز. احفظه في مكان آمن.\n';
+ const txt='مستشفى النحاس التخصصي — مفتاح استرجاع النسخ الاحتياطية\n\n'+k+'\n\nتاريخ الطباعة: '+new Date().toLocaleString('ar-EG-u-nu-latn')+'\n\nبه تُفتح أي نسخة احتياطية مشفّرة على أي جهاز. احفظه في مكان آمن.\n';
  bkSave(new Blob([txt],{type:'text/plain;charset=utf-8'}),'nahhas-recovery-key.txt');
 };
 window.bkKeyPrint=()=>{
