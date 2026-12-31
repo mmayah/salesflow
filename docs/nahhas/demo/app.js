@@ -26148,21 +26148,136 @@ function VShieldTerms(){const s=store(),T=shieldTermsCur(s),rows=shieldTermsRows
 function VShieldNew(){
   const s=store();
   const pats=(s.patients||[]).filter(p=>!p.deleted).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));
-  let h='<div class=crumb><a href="#" onclick="go(\'ct\');return false">← درع النحاس</a></div>';
-  h+='<form class=fcard onsubmit="shieldSave(event)"><h3>مستفيد درع النحاس</h3>'
-   +'<div class=fg-h>بيانات المستفيد</div><div class=fgrid>'
-   +'<label>المريض<select name=patient required><option value="" selected disabled>اختر المريض…</option>'
-   +pats.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — ملف '+esc(p.no||'')+'</option>').join('')+'</select></label>'
-   +'<label>الجمعية الخيرية<input name=org list=dlassoc placeholder="اختر من القائمة أو اكتب" required><datalist id=dlassoc>'+assocList(s).map(a=>'<option value="'+esc(a.name)+'"></option>').join('')+'</datalist></label>'
-   +'<label>تاريخ التسجيل<input name=joined type=date value="'+TODAY()+'"></label>'
-   +'<label>مرض مزمن؟<select name=chronic onchange="shieldChron(this.value)"><option value="">لا</option><option value="1">نعم — بتقرير طبي معتمد</option></select></label>'
-   +'<label id=shdocw style="display:none">اسم/رقم التقرير الطبي<input name=doc placeholder="رقم التقرير أو اسم الملف"></label>'
+  const al=assocList(s);
+  const c=shieldCfg(s);
+  let h='<div class=crumb><a href="#" onclick="go(\'ct\');return false">← العضويات</a></div>';
+  h+='<div class=mtop><h3>➕ عضوية جديدة</h3></div>';
+  h+='<form class="fcard cfgform" onsubmit="return shieldNewSave(event)">';
+  /* ١) الجمعية */
+  h+='<div class=panel><b>١) الجمعية</b>'
+   +'<label class=cfgfield><span>الجمعية التابع لها العضو</span><select name=org><option value="">بدون جمعية</option>'
+   +al.map(a=>'<option value="'+esc(a.name)+'">'+esc(a.name)+'</option>').join('')+'</select></label></div>';
+  /* ٢) المريض */
+  h+='<div class=panel><b>٢) العضو</b>'
+   +'<label class=cfgfield><span>ابحث بالاسم أو رقم الملف</span><input id=shq placeholder="اكتب حرفين على الأقل…" oninput="shieldFilter(this.value)"></label>'
+   +'<div id=shlist style="max-height:230px;overflow:auto;border:1px solid #e5eaf2;border-radius:10px;padding:6px">'
+   +pats.slice(0,60).map(p=>'<label class=chk style="display:block;padding:4px 2px"><input type=radio name=patient value="'+p.id+'"> '+esc(p.name)+' — ملف '+esc(p.no||p.id)+(p.birth?'':' <small style="color:#B45309">(بلا تاريخ ميلاد)</small>')+'</label>').join('')
    +'</div>'
-   +'<div class=hint style="margin-top:8px">المستوى يُحدَّد تلقائي من السن وقت التسجيل والمرض المزمن: أقل من ٥٥ = ٥٠٠ ج · أقل من ٥٥ ومزمن = ٧٥٠ ج · ٥٥ أو أكثر = ١٠٠٠ ج. العمر المعتمد لا يتغيّر بعد التسجيل.</div>'
-   +'<div class=fbtns><button class=add type=submit>تسجيل — في انتظار السداد</button>'
-   +'<button class="add grey" type=button onclick="go(\'ct\')">رجوع</button></div></form>';
+   +'<p class=hint style="margin-top:8px"><label class=chk><input type=checkbox id=shnewp onchange="shieldNewPatToggle(this.checked)"> عضو جديد غير مسجل — أضفه من هنا</label></p>'
+   +'<div id=shnewpw style="display:none"><div class=cfggrid>'
+   +'<label class=cfgfield><span>اسم العضو *</span><input name=newp_name placeholder="الاسم بالكامل"></label>'
+   +'<label class=cfgfield><span>التليفون *</span><input name=newp_phone dir=ltr placeholder="01xxxxxxxxx"></label>'
+   +'</div></div>'
+   +'<label class=cfgfield style="margin-top:8px"><span>تاريخ الميلاد (ضروري لحساب المستوى)</span><input name=birth type=date></label>'
+   +'</div>';
+  /* ٣) المستوى */
+  h+='<div class=panel><b>٣) المستوى — يُحدَّد تلقائيًا</b>'
+   +'<p class=hint><label class=chk><input type=checkbox name=chronic onchange="shieldCalc()"> مرض مزمن بتقرير طبي معتمد</label></p>'
+   +'<label class=cfgfield><span>رقم/اسم التقرير الطبي (لو مزمن)</span><input name=doc placeholder="رقم التقرير أو اسم الملف"></label>'
+   +'<div id=shlvl class=hint style="margin-top:8px">اختر العضو أولًا ليظهر المستوى وسببه.</div></div>';
+  /* ٤) الاشتراك والسداد */
+  h+='<div class=panel><b>٤) الاشتراك والسداد — كامل فقط</b>'
+   +'<p class=hint>قيمة الاشتراك حسب المستوى: <b id=shprice>—</b> · لا يُقبل دفع جزء من الاشتراك.</p>'
+   +'<label class=cfgfield><span>المبلغ المدفوع الآن</span><input name=amount type=number step=0.01 min=0 placeholder="اكتب قيمة الاشتراك كاملة"></label>'
+   +'<div id=shpaymsg class=hint></div></div>';
+  /* ٥) المراجعة */
+  h+='<div class=panel><b>٥) المراجعة قبل الحفظ</b><div id=shreview class=hint>لم يكتمل شيء بعد.</div></div>';
+  h+='<div class=fbtns><button class=add type=submit>حفظ العضوية</button>'
+   +'<button class="add grey" type=button onclick="go(\'ct\')">إلغاء</button></div>';
+  h+='</form>';
   return h;
 }
+window.shieldNewPatToggle=v=>{const w=document.getElementById('shnewpw');if(w)w.style.display=v?'':'none';shieldCalc()};
+window.shieldFilter=function(q){
+  const s=store(),v=String(q||'').trim().toLowerCase();
+  const box=document.getElementById('shlist');if(!box)return;
+  const pats=(s.patients||[]).filter(p=>!p.deleted);
+  const hit=pats.filter(p=>!v||String(p.name||'').toLowerCase().indexOf(v)>=0||String(p.no||'').indexOf(v)>=0).slice(0,60);
+  box.innerHTML=hit.length?hit.map(p=>'<label class=chk style="display:block;padding:4px 2px"><input type=radio name=patient value="'+p.id+'"> '+esc(p.name)+' — ملف '+esc(p.no||p.id)+(p.birth?'':' <small style="color:#B45309">(بلا تاريخ ميلاد)</small>')+'</label>').join('')
+    :'<p class=hint>لا يوجد مريض بهذا الاسم.</p>';
+};
+window.shieldCalc=function(){
+  const s=store(),f=document.querySelector('#app form');if(!f)return;
+  const g=n=>{const el=f.querySelector('[name='+n+']');return el?el:null};
+  const rd=f.querySelector('[name=patient]:checked');
+  const pid=rd?+rd.value:0;
+  const newp=document.getElementById('shnewp');
+  const p=pid?pat(s,pid):null;
+  let birth=(g('birth')&&g('birth').value)||(p&&p.birth)||'';
+  const chronic=!!(g('chronic')&&g('chronic').checked);
+  const lvlBox=document.getElementById('shlvl');
+  const priceBox=document.getElementById('shprice');
+  const rev=document.getElementById('shreview');
+  if(!p&&!(newp&&newp.checked)){
+    if(lvlBox)lvlBox.textContent='اختر العضو أولًا ليظهر المستوى وسببه.';
+    if(priceBox)priceBox.textContent='—';
+    if(rev)rev.textContent='لم يكتمل شيء بعد.';
+    return;
+  }
+  if(!birth){
+    if(lvlBox)lvlBox.innerHTML='<b style="color:#B45309">تاريخ الميلاد مطلوب</b> — اكتبه في الخانة فوق لأن المستوى يُحسب من السن.';
+    if(priceBox)priceBox.textContent='—';
+    return;
+  }
+  const age=shieldAgeAt(birth,TODAY());
+  const lvl=shieldLevelOf(age,chronic);
+  const price=shieldPriceOf(s,lvl);
+  const why=(age==null?'':'السن '+age+' سنة')+(chronic?' + مرض مزمن بتقرير':'')+' → ';
+  if(lvlBox)lvlBox.innerHTML='<b>'+esc(shieldLevelTxt(lvl))+'</b> — <span class=hint>'+esc(why)+'قيمة الاشتراك '+num(price)+' ج</span>';
+  if(priceBox)priceBox.textContent=num(price)+' ج';
+  const amt=g('amount')?r2(g('amount').value||0):0;
+  const msg=document.getElementById('shpaymsg');
+  if(msg)msg.innerHTML=(amt>0&&amt<price-0.01)?'<b style="color:#B42318">الدفع كامل فقط — المطلوب '+num(price)+' ج، المكتوب '+num(amt)+' ج.</b>':(amt>=price-0.01&&amt>0?'<b style="color:#1F7A3F">سداد كامل ✅</b>':'');
+  if(rev){
+    const nm=p?p.name:(g('newp_name')?g('newp_name').value:'');
+    const org=g('org')?g('org').value:'';
+    rev.innerHTML='<table class=ptbl><tr><th>العضو</th><td>'+esc(nm||'—')+'</td></tr>'
+      +'<tr><th>الجمعية</th><td>'+esc(org||'بدون جمعية')+'</td></tr>'
+      +'<tr><th>المستوى</th><td>'+esc(shieldLevelTxt(lvl))+'</td></tr>'
+      +'<tr><th>الاشتراك</th><td>'+num(price)+' ج</td></tr>'
+      +'<tr><th>المدفوع</th><td>'+num(amt)+' ج</td></tr></table>';
+  }
+};
+window.shieldNewSave=function(ev){
+  ev.preventDefault();
+  if(!canAct('expense')&&!isAdmin())return noPerm('expense');
+  const s=store(),f=Object.fromEntries(new FormData(ev.target));
+  const form=ev.target;
+  const newp=document.getElementById('shnewp');
+  let pid=+f.patient||0;
+  if(!pid&&newp&&newp.checked){
+    const nm=String(f.newp_name||'').trim(),ph=String(f.newp_phone||'').trim();
+    if(!nm)return warn('اسم العضو الجديد مطلوب','اسم العضو');
+    if(!/^01\d{9}$/.test(ph.replace(/\D/g,'')))return warn('تليفون العضو يجب أن يكون 11 رقمًا يبدأ بـ 01','تليفون العضو');
+    const np={id:nid(s,'patients'),no:'',name:nm,phone:ph,nid:'',sex:'',gov:'',markaz:'',addr:'',
+      birth:String(f.birth||''),notes:'عضوية — أُضيف من صفحة العضوية',created:TODAY(),docs:[]};
+    s.patients=s.patients||[];s.patients.push(np);pid=+np.id;
+  }
+  if(!pid)return warn('اختر العضو أولًا','العضو');
+  const p=pat(s,pid)||{};
+  if(f.birth&&String(f.birth)!==String(p.birth||'')){p.birth=String(f.birth);}
+  const birth=String(p.birth||'');
+  if(!birth)return warn('تاريخ الميلاد مطلوب لحساب المستوى','تاريخ الميلاد');
+  const chronic=String(f.chronic||'')==='on'||f.chronic===true||!!(form.querySelector('[name=chronic]')||{}).checked;
+  if(chronic&&!String(f.doc||'').trim())return warn('المرض المزمن يحتاج تقريرًا طبيًا — اكتب رقمه أو اسم الملف','تقرير مطلوب');
+  const age=shieldAgeAt(birth,TODAY());
+  const lvl=shieldLevelOf(age,chronic);
+  const price=shieldPriceOf(s,lvl);
+  const amt=r2(f.amount||0);
+  if(!(amt>0))return warn('سجّل سداد الاشتراك كاملًا — لا تُفعَّل عضوية بدون سداد كامل','السداد');
+  if(amt<price-0.01)return warn('الدفع كامل فقط: المطلوب '+num(price)+' ج والمكتوب '+num(amt)+' ج.','دفع جزئي غير مسموح');
+  const b=shieldRegister(s,{patient:pid,org:String(f.org||'').trim(),chronic:chronic,doc:String(f.doc||''),
+    birth:birth,joined:TODAY(),name:p.name});
+  s.shieldPays=s.shieldPays||[];
+  s.shieldPays.push({id:nid(s,'shieldPays'),ben:+b.id,amt:amt,date:TODAY(),at:NOWT(),
+    by:(curUser()||{}).name||(curUser()||{}).u||'',note:'سداد اشتراك العضوية كامل'});
+  let actMsg='سُجّلت — في انتظار اعتماد المدير';
+  if(isAdmin()){const r=shieldActivate(s,b.id,{approveBy:(curUser()||{}).name||(curUser()||{}).u||'',date:TODAY()});
+    actMsg=r.ok?'العضوية سارية من '+fdate(TODAY()):r.msg}
+  AUD('add','عضوية',b.id,'تسجيل '+p.name+' — '+shieldLevelTxt(lvl)+' — '+num(amt)+' ج — '+actMsg);
+  save(s);render();toast(actMsg);go('shield-'+b.id);
+  return false;
+};
 window.shieldChron=v=>{const w=document.getElementById('shdocw');if(w)w.style.display=v==='1'?'':'none'};
 window.shieldSave=ev=>{ev.preventDefault();
   const f=Object.fromEntries(new FormData(ev.target)),s=store();

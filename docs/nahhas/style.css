@@ -2149,3 +2149,10 @@ body.nh-locked #app{visibility:hidden!important}
  .ptbl tbody tr>td,.ptbl>tr>td,.ptbl tbody tr:hover>td,.ptbl>tr:hover>td{background:#fff!important;box-shadow:none!important;transition:none!important}
  .ptbl tr{page-break-inside:avoid}
 }
+
+/* 0.36.438: قوائم الاختيار والصناديق داخل النماذج — حجم طبيعي بدل ما الـinput العام يمدّها */
+#shlist{display:flex;flex-direction:column;gap:2px}
+#shlist .chk{display:flex;align-items:center;gap:8px;padding:7px 6px;border-bottom:1px solid #f0f3f8;font-size:14px;line-height:1.5}
+#shlist .chk input[type=radio]{width:18px;height:18px;min-width:18px;min-height:0;margin:0;padding:0;accent-color:#2563eb;flex:0 0 auto}
+.cfgform .chk{display:flex;align-items:center;gap:8px}
+.cfgform .chk input[type=checkbox]{width:18px;height:18px;min-width:18px;min-height:0;margin:0;padding:0;accent-color:#2563eb;flex:0 0 auto}
