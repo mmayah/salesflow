@@ -21195,7 +21195,7 @@ function VLab(sec){const s=store();
 
 /* ---------- شاشة الطلب الكاملة ---------- */
 function VLabOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
- if(!o)return '<p class=hint>الطلب غير موجود. <a href="#" onclick="go(\'lab\');return false">رجوع</a></p>';
+ if(!o)return '<p class=hint>الطلب غير موجود. <a href="#" onclick="go(\''+((function(){try{return canPage('lab')?'lab':(canPage('rad')?'rad':'today')}catch(e){return 'today'}})())+'\');return false">رجوع</a></p>';
  /* 0.36.236: ممنوع فتح طلب نوعه مش من القسم — من أي مسار */
  const _r0=((curUser()||{}).role||''),_k0=String(o.kind||'lab');
  if((_r0==='lab'&&_k0!=='lab')||(_r0==='radiology'&&_k0!=='rad'))return noPermScreen(_k0==='rad'?'rad':'lab');
@@ -21205,7 +21205,10 @@ function VLabOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
  const p=pat(s,o.patient),isRad=(o.kind||'lab')==='rad';
  const items=o.items||[];
  const _sec=ordSecOf(o);
- let h='<div class=crumb><a href="#" onclick="go(\''+_sec+'\');return false">← '+ordSecTxt(_sec)+'</a></div>';
+ /* 0.36.439: وصلة التتبّع لا تفتح صفحة ممنوعة للدور — تروح للقسم المسموح أو للرئيسية */
+ const _secGo=(function(){try{if(canPage(_sec))return _sec;if(canPage('rad'))return 'rad';if(canPage('lab'))return 'lab'}catch(e){}return 'today'})();
+ const _secLbl=(function(){try{if(_secGo===_sec)return ordSecTxt(_sec);return _secGo==='rad'?'الأشعة':_secGo==='lab'?'المعمل':'رجوع'}catch(e){return 'رجوع'}})();
+ let h='<div class=crumb><a href="#" onclick="go(\''+_secGo+'\');return false">← '+_secLbl+'</a></div>';
  h+='<div class=panel><h3>'+(isRad?'🩻':'🧪')+' طلب '+esc(o.no||o.id)+' — '+esc(ordKindTxt2(o.kind))
   +(o.prio==='urgent'?' '+prioPillHTML(o):'')+'</h3>'
   +'<div class=invrow><span class=no>'+fdate(o.date)+'</span><span class=m><b>'+esc(p?p.name:'—')+'</b><br><small>'
@@ -21231,7 +21234,7 @@ function VLabOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
  if(ordHasResult(o))h+='<button class="add sm grey" onclick="'+(isRad?'printRadReport':'printLabResult')+'('+o.id+')">'+ICO.printer+' طباعة التقرير</button> ';
  /* 0.36.300: طباعة الطلب نفسه (بأولويته) — قبل كذلك لا يوجد زر طباعة غير لتقرير النتيجة */
  h+='<button class="add sm grey" onclick="printLabOrder('+o.id+')">'+ICO.printer+' طباعة الطلب</button> ';
- h+='<button class="add sm grey" onclick="go(\''+_sec+'\')">رجوع</button></div>';
+ h+='<button class="add sm grey" onclick="go(\''+_secGo+'\')">رجوع</button></div>';
  h+='</div>';
  return h}
 
