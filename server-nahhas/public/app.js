@@ -11618,7 +11618,8 @@ function scDialect(txt){
  return out;
 }
 const SC_FIN_ROLES=['admin','fin','cashier'];
-const scNum=t=>{const m=String(t||'').replace(/,/g,'').match(/-?\d+(\.\d+)?/);return m?+m[0]:null};
+/* 0.36.439: القياس كان لا يقرأ الأرقام العربية الهندية (١٤) فيقول «لا توجد كروت رقمية» — القاعدة: كل رقم ظاهر يُقرأ كما يراه المستخدم */
+const scNum=t=>{const n=String(t==null?'':t).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[,\u066C\u060C]/g,'').replace(/\u066B/g,'.');const m=n.match(/-?\d+(\.\d+)?/);return m?+m[0]:null};
 function scCan(r){try{if(!r)return false;if(r==='selfcheck')return true;return canPage(r)}catch(e){return false}}
 function scChecks(rk){
  const out=[];
@@ -13015,11 +13016,13 @@ function VSelfCheck(){
 }
 
 function VToday(){const s=store(),t=TODAY(),u=curUser();
+ try{legacyRedateAudit()}catch(e){}
  if((curUser()||{}).role==='reception')return VReception();
  /* 0.36.219: كل دور لماذا لوحته — أرقامه وأزراره بدل الصفحة الرئيسية العامة */
  {const _r=(curUser()||{}).role;
   if(['nurse','pharmacist','cashier','fin','doctor','lab','radiology'].indexOf(_r)>=0)return VRoleDash(_r);}
  /* 0.36.438: تنبيهات محسوبة تظهر في الرئيسية لمن يملك القرار المالي */
+ const _dcBar=(function(){try{return dataChangeBarHTML()}catch(e){return ''}})();
  const _alertPanel=(function(){try{if(!(isAdmin()||canAct('expense')))return '';return smartAlertsPanel(s)}catch(e){return ''}})();
  const todays=s.appts.filter(a=>a.date===t);
  const waiting=s.appts.filter(a=>a.date===t&&a.status==='waiting');
@@ -13034,6 +13037,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
   .map(m=>({item:_itm.get(+m.item)||{},exp:String(m.exp),qty:+m.qty||0,batch:String(m.batch||'')}))
   .filter(x=>x.item.id));
  let h='<div class=wlcm>🏥 أهلاً '+esc(u.name||u.u)+' <small>· '+fdate(t)+'</small></div>';
+ if(_dcBar)h+=_dcBar;
  if(_alertPanel)h+=_alertPanel;
  h+=homeSections(u);
  h+=VTodayProtect();
@@ -17387,7 +17391,8 @@ const monthOf=d=>String(d).slice(0,7);
 /* 0.36.389: شريط مسمّى لكل شاشة تعرض أرقام شهور — بنفس «تم الاطلاع» وبنفس شرط الصلاحية */
 /* 0.36.389: تفسير «لماذا أرقام الشهر مختلفة» متاح دايمًا — مش مربوط بحدث ولا بيتقفل */
 function monthWhyLine(){
- try{return '<p class=hint style="margin:8px 0 0;pointer-events:auto;line-height:2">لماذا تختلف أرقام نوفمبر؟ <a href="#" style="pointer-events:auto;text-decoration:none;white-space:nowrap;border:1px solid currentColor;border-radius:8px;padding:1px 8px" onclick="showMonthWhy();return false">التفسير</a></p>'}catch(e){return ''}
+ const _redateTxt=(function(){try{return localStorage.getItem('nh.demo.redate')?' تغيير مسمّى في الأرقام: إعادة تأريخ بيانات العرض مسجّلة في سجل الأوديت — افتح «التفسير».':''}catch(e){return ''}})();
+ try{return '<p class=hint" style="margin:8px 0 0;pointer-events:auto;line-height:2'+(_redateTxt?';color:#B45309':'')+'">لماذا تختلف أرقام نوفمبر؟ <a href="#" style="pointer-events:auto;text-decoration:none;white-space:nowrap;border:1px solid currentColor;border-radius:8px;padding:1px 8px" onclick="showMonthWhy();return false">التفسير</a>'+_redateTxt+'</p>'}catch(e){return ''}
 }
 window.showMonthWhy=function(){
  let extra='';
@@ -17438,7 +17443,28 @@ function dataChangeNote(){
   const _when=fdate(String(new Date(+j.at).toISOString()).slice(0,10));
   return 'تغيّرت أرقام الشهور بسبب إعادة تأريخ بيانات العرض: أُزيح '+num(_r)+' سجلًا بمقدار '+(_d===1?'يوم واحد':num(_d)+' أيام')+' بتاريخ '+_when+'. الأرقام قبلها وبعدها صحيحة، والفرق سببه تغيّر التواريخ لا خطأ في الحساب.';
  }catch(e){return ''}}
-window.dataChangeSeen=()=>{try{localStorage.setItem('nh.demo.redate.seen','1')}catch(e){};render()};
+window.dataChangeSeen=()=>{try{localStorage.setItem('nh.demo.redate.seen','1');localStorage.removeItem('nh.demo.redate')}catch(e){};render()};
+/* 0.36.439: إعادة التأريخ القديمة المحفوظة عند المستخدم — تُسمّى في الأوديت مرة واحدة وتظهر في شريط على الرئيسية */
+function legacyRedateAudit(){
+ try{
+  const raw=localStorage.getItem('nh.demo.redate');if(!raw)return;
+  if(localStorage.getItem('nh.demo.redate.audited')==='1')return;
+  let j={};try{j=JSON.parse(raw)||{}}catch(e){}
+  const r=+j.records||0,d=+j.days||0;
+  const when=j.at?fdate(String(new Date(+j.at).toISOString()).slice(0,10)):'تاريخ غير مسجل';
+  try{AUD('edit','إعادة تأريخ بيانات العرض',0,'تغيير مسمّى في الأرقام — أُزيح '+num(r)+' سجلًا بمقدار '+num(d)+' يوم في '+when+' (أثر محفوظ من نسخة سابقة). أرقام الشهور تتحرك بمقدار هذه الإزاحة، والمجموع الكلي لا يتغيّر.')}catch(e){}
+  try{localStorage.setItem('nh.demo.redate.audited','1')}catch(e){}
+ }catch(e){}
+}
+function dataChangeBarHTML(){
+ const txt=(function(){try{return dataChangeNote()}catch(e){return ''}})();
+ if(!txt)return '';
+ return '<div class="panel noprint" style="border-color:#B45309;background:#FFFBEB;margin-bottom:10px">'
+  +'<b style="color:#B45309">⚠️ تغيير مسمّى في الأرقام</b>'
+  +'<p class=hint style="margin:6px 0 0">'+esc(txt)+'</p>'
+  +'<div class=fbtns style="margin-top:8px"><button class="add sm grey" onclick="showMonthWhy()">التفسير</button>'
+  +'<button class="add sm grey" onclick="dataChangeSeen()">تم الاطلاع</button></div></div>';
+}
 function VReports(){
  /* 0.36.256: التقارير المالية المجمّعة للمدير/المطور/المالي/المحاسب فقط */
  if(!canSeeAgg())return noPermScreen('reports');
@@ -21073,9 +21099,11 @@ function VLab(sec){const s=store();
   +'<div class=card data-k="delivered"><small>مُسلَّمة</small><b>'+cnt('delivered')+'</b></div></div>';
  const critOpen=(s.orders||[]).filter(o=>o.crit&&!o.critAck).length;
  const _rad=(fixed==='rad');
- if(critOpen)h+='<div class="warnbox noprint" style="margin:8px 0"><b>⚠️ يوجد '+critOpen+(_rad?' تقرير حرج بانتظار إقرار.':' نتيجة حرجة بانتظار إقرار.')+'</b> '
+ /* 0.36.439: زر «التقارير الحرجة» لا يظهر إلا لمن يملك صفحة labcrit — كان يظهر لدور لا يملكها فيفتح صفحة ممنوعة */
+ const _canCrit=(function(){try{return canPage('labcrit')}catch(e){return false}})();
+ if(critOpen&&_canCrit)h+='<div class="warnbox noprint" style="margin:8px 0"><b>⚠️ يوجد '+critOpen+(_rad?' تقرير حرج بانتظار إقرار.':' نتيجة حرجة بانتظار إقرار.')+'</b> '
   +'<button class="add sm" onclick="go(\'labcrit\')">عرض '+(_rad?'التقارير الحرجة':'النتائج الحرجة')+'</button></div>';
- else h+='<div class="panel noprint" style="margin:8px 0"><button class="add sm grey" onclick="go(\'labcrit\')">⚠️ '+(_rad?'التقارير الحرجة':'النتائج الحرجة')+'</button></div>';
+ else if(_canCrit)h+='<div class="panel noprint" style="margin:8px 0"><button class="add sm grey" onclick="go(\'labcrit\')">⚠️ '+(_rad?'التقارير الحرجة':'النتائج الحرجة')+'</button></div>';
  if(!fixed)h+='<div class=quick noprint>'
   +'<button class="add qbtn2 '+(kind===''?'':'grey')+'" onclick="labKind=\'\';render()">الكل</button>'
   +'<button class="add qbtn2 '+(kind==='lab'?'':'grey')+'" onclick="labKind=\'lab\';render()">تحاليل</button>'
