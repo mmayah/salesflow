@@ -1218,7 +1218,54 @@ function curUser(){const s=session();if(!s)return null;
   return {u:s.u,name:'معاينة · '+ROLE_LABEL(_pr),role:_pr,preview:true,
    perm:{pages:_pg,acts:_acts}}}
  const us=usersStore();
- const u=us.users.find(x=>x.u===s.u);if(!u||u.disabled)return null;return u}
+ const u=us.users.find(x=>x.u===s.u);if(!u||u.disabled)return null;
+ /* 0.36.438: وضع المطور — نفس الحساب، صلاحيات الدور المختار، والحفظ في البيانات الحقيقية */
+ if(devModeOn()&&u.role==='dev'){
+  const _dr=devRoleGet();
+  if(_dr&&ROLES[_dr]){
+   const r=ROLES[_dr];
+   const _pg=(_dr==='admin')?PAGE_DEF.map(x=>x[0]):(r.pages||[]).slice();
+   const _acts=(_dr==='admin')?Array.from(new Set(Object.keys(ROLES).filter(k=>k!=='dev').reduce((a,k)=>a.concat(ROLES[k].acts||[]),[]))):(r.acts||[]).slice();
+   return {u:u.u,name:(u.name||u.u)+' · وضع المطور · '+ROLE_LABEL(_dr),role:_dr,devMode:true,perm:{pages:_pg,acts:_acts}};
+  }
+ }
+ return u}
+/* 0.36.438: وضع المطور — تبديل الدور أثناء العمل على البيانات الحقيقية (غير وضع المعاينة) */
+const devModeOn=()=>{try{return localStorage.getItem('nh.devMode')==='1'}catch(e){return false}};
+const devRoleGet=()=>{try{return String(localStorage.getItem('nh.devRole')||'')}catch(e){return ''}};
+function devRealUser(){try{const st=session();if(!st)return null;const us=usersStore();return us.users.find(x=>x.u===st.u)||null}catch(e){return null}}
+function devRoleSet(rk){
+ const real=devRealUser();
+ if(!real||real.role!=='dev')return toast('وضع المطور لحساب المطور فقط');
+ if(!ROLES[rk])return;
+ try{localStorage.setItem('nh.devMode','1');localStorage.setItem('nh.devRole',rk)}catch(e){}
+ try{AUD('view','وضع المطور',0,'تبديل الدور إلى '+ROLE_LABEL(rk)+' — البيانات تُحفظ فعليًا')}catch(e){}
+ try{if(!canPage(pageOf(route)))route=homePage()}catch(e){}
+ render();
+}
+function devModeOff(){
+ try{localStorage.removeItem('nh.devMode');localStorage.removeItem('nh.devRole')}catch(e){}
+ try{AUD('view','وضع المطور',0,'إيقاف وضع المطور والعودة لدور المطور')}catch(e){}
+ try{const b=document.getElementById('nh-devbar');if(b&&b.parentNode)b.parentNode.removeChild(b)}catch(e){}
+ render();
+}
+window.devRoleSet=devRoleSet;window.devModeOff=devModeOff;
+window.devModeToggle=function(on){
+ const real=devRealUser();
+ if(!real||real.role!=='dev')return toast('وضع المطور لحساب المطور فقط');
+ if(on){devRoleSet(devRoleGet()||'doctor')}else{devModeOff()}
+};
+function devBarHTML(){
+ if(!devModeOn())return '';
+ const real=devRealUser();if(!real||real.role!=='dev')return '';
+ const cur=devRoleGet()||'doctor';
+ const opts=Object.keys(ROLES).filter(k=>k!=='dev').map(k=>'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+esc(ROLE_LABEL(k))+'</option>').join('');
+ return '<div id="nh-devbar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#7c2d12;color:#fff;padding:7px 12px;font:700 13px Cairo,system-ui,Tahoma,sans-serif;border-radius:0 0 10px 10px;margin:0 0 10px">'
+  +'<span>🧪 وضع المطور · الدور الحالي: <b>'+esc(ROLE_LABEL(cur))+'</b></span>'
+  +'<select onchange="devRoleSet(this.value)" style="padding:4px 8px;border-radius:8px;border:0;font:700 13px Cairo,system-ui,Tahoma,sans-serif">'+opts+'</select>'
+  +'<button type="button" onclick="devModeOff()" style="border:0;border-radius:8px;padding:5px 12px;font:700 13px Cairo,system-ui,Tahoma,sans-serif;background:#fff;color:#7c2d12;cursor:pointer">إيقاف وضع المطور</button>'
+  +'<span style="opacity:.85;font-weight:600">التعديلات تُحفظ في البيانات الحقيقية</span></div>';
+}
 const isAdmin=()=>{const u=curUser();return !!(u&&(u.role==='admin'||u.role==='dev'))};
 /* 0.36.390: الاستعادة من نسخة احتياطية للمطور حصريًا — لا تظهر أبدًا في واجهة المدير */
 const isDevOnly=()=>{const u=curUser();return !!(u&&u.role==='dev')};
@@ -1444,6 +1491,8 @@ window.impBack=async function(){
  try{location.reload()}catch(e){route=homePage();render()}
 };
 const impBar=()=>{const pr=impPrevRole();
+ /* 0.36.438: وضع المطور أولًا — شريط تبديل فوري للأدوار على البيانات الحقيقية */
+ try{if(devModeOn()){const _db=devBarHTML();if(_db)return _db}}catch(e){}
  if(pr)return '<div class="impbar" id="nh-imp-prev" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:color-mix(in srgb,var(--brand) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);border-radius:9px;padding:6px 12px;margin:0 0 10px;font-size:13px;line-height:1.5">'
   +'<b>👁 معاينة قابلة للتعديل: '+esc(ROLE_LABEL(pr))+'</b>'
   +'<span class=imp-role>التغييرات في الذاكرة فقط وتُحذف عند الخروج — البيانات الحقيقية لا تُكتب</span>'
@@ -23710,6 +23759,11 @@ function VDevSet(){
  h+=bkKeyPanel();
  setTimeout(()=>{try{loadBkKey()}catch(e){}},40);
  h+=devPassPanel();
+ h+='<div class=panel style="border-color:#7c2d12"><b>🧪 وضع المطور — تبديل الدور أثناء العمل</b>'
+  +'<p class=hint>يفتح شريطًا ثابتًا فوق كل الشاشات لتبديل الدور فورًا. الصلاحيات والقوائم والأزرار تتغير كالدور الحقيقي، <b>والتعديلات تُحفظ في البيانات الحقيقية</b> — وليس نسخة معاينة. كل تبديل يُسجَّل في سجل التدقيق.</p>'
+  +'<div class=fbtns><button class="add" onclick="devModeToggle(1)">تشغيل وضع المطور</button>'
+  +'<button class="add grey" onclick="devModeToggle(0)">إيقاف</button></div>'
+  +'<p class=hint>الحالة الآن: <b>'+(devModeOn()?('مفعّل — الدور: '+esc(ROLE_LABEL(devRoleGet()||'doctor'))):'متوقف')+'</b></p></div>';
  h+='<div class=setscope>'+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد أقسام حساسة معروضة الآن.</p></div>')+'</div>';
  return h}
 function VSettings(){

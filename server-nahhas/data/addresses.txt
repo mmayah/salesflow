@@ -1,6 +1,6 @@
 El Nahas Hospital - server addresses
 
 Open from any device on the same network:
-http://172.20.161.55:8176
+http://172.20.164.160:8183
 
-On this PC: http://localhost:8176
+On this PC: http://localhost:8183
