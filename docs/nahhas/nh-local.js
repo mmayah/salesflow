@@ -1,15 +1,15 @@
 /* ============================================================
-   0.36.204: طبقة البيانات لنسخة المتصفح (الويب) — بديل net.js التي يعمل مع سيرفر.
+   0.36.204: طبقة البيانات لنسخة المتصفح (الويب) — بديل net.js التي يعمل مع خادم.
    نفس الواجهة التي app.js بينده عليها (window.NH)، فقط التخزين في المتصفح نفسه:
    nahhas.v1 (البيانات) · nahhas.users (المستخدمين) · nahhas.session (الجلسة).
-   كل شيء خاصة بالسيرفر (تحديث/نسخ/خدمة/أجهزة) ترجع رسالة واضحة بدل ما تقع.
+   كل شيء خاصة بالخادم (تحديث/نسخ/خدمة/أجهزة) ترجع رسالة واضحة بدل ما تقع.
    ============================================================ */
 (function () {
   var K = 'nahhas.v1', UK = 'nahhas.users', SK = 'nahhas.session';
   var S = null, USERS = null, _t = 0;
   function ls(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function lset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
-  function serverOnly() { return { ok: false, error: 'هذه الميزة في نسخة السيرفر فقط — نسخة المتصفح تحفظ على الجهاز نفسه' }; }
+  function serverOnly() { return { ok: false, error: 'هذه الميزة في نسخة الخادم فقط — نسخة المتصفح تحفظ على الجهاز نفسه' }; }
   function norm(u) { return String(u == null ? '' : u).trim().toLowerCase(); }
 
   var NH = window.NH = {
@@ -35,7 +35,7 @@
     slot: function () { return 1; },
     needSetup: function () { var u = NH.users(); return !(u && u.users && u.users.length); },
     devSetup: function () { return false; },
-    devInit: async function () { return { ok: false, msg: 'حساب المطور في نسخة السيرفر فقط' }; },
+    devInit: async function () { return { ok: false, msg: 'حساب المطور في نسخة الخادم فقط' }; },
     devPass: async function () { return serverOnly(); },
     version: function () { return 0; },
     pending: function () { return false; },
@@ -75,11 +75,11 @@
       return true;
     },
 
-    /* ---------- أشياء السيرفر: رسالة واضحة بدل الوقوع ---------- */
+    /* ---------- أشياء الخادم: رسالة واضحة بدل الوقوع ---------- */
     hello: async function () { return { ok: true, app: 'nahhas-web', ver: (typeof APP_VER !== 'undefined' ? APP_VER : ''), setup: NH.needSetup(), devSetup: false }; },
     srvAudit: async function () { return { ok: false, rows: [] }; },
     updateInfo: async function () { return { ok: false }; },
-    updateCheck: async function () { return { ok: false, error: 'التحديث متاح في نسخة السيرفر فقط' }; },
+    updateCheck: async function () { return { ok: false, error: 'التحديث متاح في نسخة الخادم فقط' }; },
     updateApply: async function () { return serverOnly(); },
     updateRollback: async function () { return serverOnly(); },
     updateFromFile: async function () { return serverOnly(); },
