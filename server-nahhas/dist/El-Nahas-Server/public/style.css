@@ -2080,12 +2080,16 @@ body.nh-locked #app{visibility:hidden!important}
 @media(max-width:600px){
   header{flex-wrap:nowrap!important}
   header .brandwrap{min-width:0;flex:1 1 auto;overflow:hidden}
-  header h1#brand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none;
-    font-size:min(.95rem,2.45vw)!important;line-height:1.15;letter-spacing:-.2px}
+  /* 0.36.431: اسم الشريط بحجم مقروء (أرضية ١٣px ويتكبر مع خط الجهاز) بدل ٩٫٥px مربوط بعرض الشاشة */
+  /* 0.36.432: على ٣٦٠ بخط ٢٢px الاسم كان يُقصّ أفقيًا — صار يلفّ لسطرين بدل القصّ */
+  header h1#brand{white-space:normal;overflow:visible;text-overflow:clip;max-width:none;
+    font-size:max(13px,.82rem)!important;line-height:1.35;letter-spacing:-.2px;padding-block:1px;word-break:normal}
   /* 0.36.426: على ٣٦٠ بخط أكبر ٢٠٪ الاسم العربي لازم يبان كامل — نخفي السطر الإنجليزي ونصغّر أزرار الشريط */
   header .btxt small{display:none!important}
   header .hbtns .bell{padding:3px 4px!important;font-size:.92rem!important}
   header .blogo{height:26px;width:26px}
+  /* 0.36.431: على الشاشات الضيقة تُترك الأيقونات الأساسية فقط (بحث + قائمة) ليتسع الاسم بحجم مقروء */
+  header .hbtns .bell.hb-hide-sm{display:none!important}
   header .brandwrap{gap:4px}
   header .btxt{min-width:0;overflow:hidden}
   header .btxt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-size:clamp(.5rem,2.2vw,.62rem)}
@@ -2096,3 +2100,16 @@ body.nh-locked #app{visibility:hidden!important}
   .subtabs{overflow-x:auto;flex-wrap:nowrap}
   .subtabs .st{flex:0 0 auto;white-space:nowrap}
 }
+/* 0.36.433: خانات العلامات الحيوية — عنوان ووحدة وسطر آخر قراءة تحت كل خانة */
+.vital-f{display:flex;flex-direction:column;gap:2px;min-width:104px}
+.vital-l{font-size:.78rem;font-weight:700;color:var(--muted)}
+.vital-f input{max-width:110px}
+.vital-f small{font-size:.72rem;line-height:1.25}
+/* 0.36.434: قائمة اختيار الدواء */
+.dp-list{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:8px}
+.dp-row{display:flex;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+.dp-row:last-child{border-bottom:0}
+.dp-row input{width:18px;height:18px;flex:0 0 auto}
+.dp-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dp-filters select{max-width:46%}
+#dp-hosp.on{background:#0f7b4f;color:#fff}

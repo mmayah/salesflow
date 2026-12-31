@@ -1,4 +1,4 @@
-/* build.mjs — يبني نسخة السيرفر: يأخذ البرنامج من docs/nahhas ويضيف طبقة السيرفر.
+/* build.mjs — يبني نسخة الخادم: يأخذ البرنامج من docs/nahhas ويضيف طبقة الخادم.
    التشغيل:  node build.mjs            (يبني public/)
              node build.mjs --zip      (يبني ويعمل ملف التوزيع في dist/)
    مصدر البرنامج واحد: docs/nahhas. الملفات المولّدة في public/ متولّدة، متعدلهاش بإيدك. */
@@ -48,10 +48,11 @@ function between(src, startMark, endMark, to, label) {
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 for (const f of ['style.css', 'fonts.css', 'manifest.json', 'sw.js']) fs.copyFileSync(path.join(SRC, f), path.join(OUT, f));
-/* صفحات ثابتة بتخص نسخة السيرفر (كود الدخول بالـQR) */
+/* صفحات ثابتة بتخص نسخة الخادم (كود الدخول بالـQR) */
 for (const f of ['join.html', 'qrcode.js', 'portal.html']) { const src = path.join(HERE, 'public-src', f); if (fs.existsSync(src)) fs.copyFileSync(src, path.join(OUT, f)); }
 fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify({ ver: VER, at: new Date().toISOString() }), 'utf8');
-for (const d of ['fonts', 'img', 'vendor', 'docs']) { const _p = path.join(SRC, d); if (fs.existsSync(_p)) fs.cpSync(_p, path.join(OUT, d), { recursive: true }); }
+/* 0.36.434: مجلد البيانات المرجعية (الأماكن) يُنشر مع الواجهة حتى يُقرأ من الخادم */
+for (const d of ['fonts', 'img', 'vendor', 'docs', 'data']) { const _p = path.join(SRC, d); if (fs.existsSync(_p)) fs.cpSync(_p, path.join(OUT, d), { recursive: true }); }
 fs.copyFileSync(path.join(HERE, 'client', 'net.js'), path.join(OUT, 'net.js'));
 
 /* ---------- 0.36.191: الموقع العام للمستشفى (نفس مصدر docs/nahhas-site) ---------- */
@@ -96,20 +97,20 @@ app = once(app,
   "async function verifyPass(pass,acc){return await NH.verify(pass,acc)}",
   'verifyPass');
 
-/* الدخول: التحقق على السيرفر */
+/* الدخول: التحقق على الخادم */
 app = between(app,
   "  const us=usersStore(),acc=us.users.find(x=>x.u.toLowerCase()===un.toLowerCase());",
   "setSession(acc.u);route='today';render()}}",
   "  const r=await NH.login(un,pw);\n  if(!r.ok)return renderLogin(r.msg);\n  setSession(r.u);route='today';render()}}",
   'login');
 
-/* أول مرة: بعد إنشاء المدير، ندخل به على السيرفر */
+/* أول مرة: بعد إنشاء المدير، ندخل به على الخادم */
 app = once(app,
   "  saveUsers(us);setSession(un);route='today';render();toast('تم حساب المدير')}}",
   "  saveUsers(us);const lr=await NH.login(un,p1);if(lr.ok)setSession(lr.u);route='today';render();toast('تم حساب المدير')}}",
   'setup-submit');
 
-app = once(app, "بياناتك تُحفظ على الجهاز.", "بياناتك تُحفظ على السيرفر — لا توجد نسخة على الأجهزة.", 'setup-hint');
+app = once(app, "بياناتك تُحفظ على الجهاز.", "بياناتك تُحفظ على الخادم — لا توجد نسخة على الأجهزة.", 'setup-hint');
 
 app = once(app,
   "function bootAuth(){const us=usersStore();if(!us.users.length)return renderSetup();",
@@ -123,20 +124,20 @@ app = between(app,
   "function nid(s,k){if(!s._id)s._id={};\n const slot=NH.slot()||1,lo=slot*1000000,key='d'+slot+'_'+k;\n let v=+(s._id[key])||0;if(!v)v=lo;\n for(const it of (s[k]||[])){const x=+it.id;if(x>v&&x<lo+1000000)v=x}\n v++;s._id[key]=v;return v}",
   'nid');
 
-/* النسخة الاحتياطية: من وإلى السيرفر — التشفير على المتصفح بمفتاح الجهاز */
+/* النسخة الاحتياطية: من وإلى الخادم — التشفير على المتصفح بمفتاح الجهاز */
 app = between(app,
   "window.backupNow=async()=>{",
   "toast('اتنزلت نسخة مشفّرة: '+name);render()};",
-  "window.backupNow=async()=>{\n /* 0.36.107: النسخة بتتشفّر على السيرفر بمفتاحه — لا يوجد باسورد على المستخدم ولا يوجد ملف مفتوح */\n if(!(window.NH&&NH.backupFile))return warn('النسخة الاحتياطية بتيجي من السيرفر في النسخة هذه','النسخة');\n try{\n  const r=await NH.backupFile();\n  bkSave(r.blob,r.name);\n  localStorage.setItem(BKAT,String(Date.now()));\n  toast('اتنزلت نسخة مشفّرة: '+r.name);render();\n }catch(e){warn((e&&e.message)||'لا أستطيع تنزيل النسخة','النسخة الاحتياطية')}};",
+  "window.backupNow=async()=>{\n /* 0.36.107: النسخة بتتشفّر على الخادم بمفتاحه — لا يوجد باسورد على المستخدم ولا يوجد ملف مفتوح */\n if(!(window.NH&&NH.backupFile))return warn('النسخة الاحتياطية بتيجي من الخادم في النسخة هذه','النسخة');\n try{\n  const r=await NH.backupFile();\n  bkSave(r.blob,r.name);\n  localStorage.setItem(BKAT,String(Date.now()));\n  toast('اتنزلت نسخة مشفّرة: '+r.name);render();\n }catch(e){warn((e&&e.message)||'لا أستطيع تنزيل النسخة','النسخة الاحتياطية')}};",
   'backupNow');
 
 app = between(app,
   "window.backupRestore=async ev=>{",
   "try{setTimeout(()=>{try{location.reload()}catch(e){}},1500)}catch(e){}};",
-  "window.backupRestore=async ev=>{\n const f=ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;\n const clear=()=>{try{ev.target.value=''}catch(e){}};\n /* 0.36.107: ملف النسخة بيوصل مشفر للسيرفر، والسيرفر بيفكه بمفتاحه — من غير باسورد */\n if(window.NH&&NH.restoreUpload){\n  let buf=null;try{buf=await f.arrayBuffer()}catch(e){}\n  if(!buf){clear();return warn('لا أستطيع قراءة الملف','النسخة')}\n  const go2=async key=>{try{const r=await NH.restoreUpload(buf,key);clear();toast('تم الاسترجاع — نسخة البيانات '+(r.version||''));setTimeout(()=>{try{location.reload()}catch(e){}},1200);return true}catch(e){if(e.needKey&&!key){const ok=await ask('هذه النسخة مشفّرة ومفتاح السيرفر لا يفتحها (أي أنها من جهاز أو تنصيب آخر).\\n\\nهل لديك مفتاح استرجاع؟','فتح النسخة','عندي مفتاح');if(!ok){clear();return true}const k=await prompt2('الصق مفتاح الاسترجاع (التي حُفظ في صفحة GAMA)','');if(k===null){clear();return true}return await go2(String(k).trim())}clear();warn((e&&e.message)||'لم يتم الاسترجاع','النسخة');return true}};\n  return await go2('');\n }\n let p=null;try{p=JSON.parse(await f.text())}catch(e){}\n if(!p||typeof p!=='object'){clear();return warn('هذا الملف ليس نسخة من البرنامج','النسخة')}\n if(p.enc==='AES-GCM'){const u=await bkUnseal(p);if(!u){clear();return}p=u}\n else{const okp=await ask('هذه النسخة غير مشفّرة — أي شخص يجد الملف يستطيع قراءة بيانات المرضى. ستُستعاد كما هي، وبعدها أنشئ نسخة مشفّرة.','نسخة غير محمية','متابعة');if(!okp){clear();return}}\n if(!p.data||!Array.isArray(p.data.patients)){clear();return warn('هذا الملف ليس نسخة من البرنامج','النسخة')}\n const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';\n const sz=(f.size>=1048576?Math.round(f.size/1048576*10)/10+' م.ب':Math.round(f.size/1024)+' ك.ب');\n const when=(p.at?new Date(p.at).toLocaleString('ar-EG'):'—');\n const ok=await ask('النسخة: '+String(p.ver||'؟')+'\\nتاريخ النسخة: '+when+'\\nحجم الملف: '+sz+'\\nالمحتوى: '+cnt+'\\n\\nكل البيانات التي على السيرفر الآن ستُستبدل بهذه النسخة. تأكد من ذلك.','استرجاع نسخة؟','نعم، استعادة');\n clear();\n if(!ok)return;\n const _pre=bkPreSnapshot();\n if(!_pre.ok)return warn('لا أستطيع إنشاء نسخة أمان قبل الاسترجاع — بياناتك الحالية كما هي. جرّب تفريغ مساحة على الجهاز.','النسخة الأمان');\n const rr=await NH.restore(p);\n if(!rr.ok)return warn(rr.msg||'لا أستطيع استرجاع النسخة','النسخة');\n warn('تم الاسترجاع بنجاح ✅<br><br><b>سجّل الدخول مرة أخرى بكلمة السر</b> — الجلسة تُغلق بعد الاسترجاع لحماية البيانات.','تم الاسترجاع');\n try{setTimeout(()=>{try{location.reload()}catch(e){}},1500)}catch(e){}};",
+  "window.backupRestore=async ev=>{\n const f=ev.target&&ev.target.files&&ev.target.files[0];if(!f)return;\n const clear=()=>{try{ev.target.value=''}catch(e){}};\n /* 0.36.107: ملف النسخة بيوصل مشفر للخادم، والخادم بيفكه بمفتاحه — من غير باسورد */\n if(window.NH&&NH.restoreUpload){\n  let buf=null;try{buf=await f.arrayBuffer()}catch(e){}\n  if(!buf){clear();return warn('لا أستطيع قراءة الملف','النسخة')}\n  const go2=async key=>{try{const r=await NH.restoreUpload(buf,key);clear();toast('تم الاسترجاع — نسخة البيانات '+(r.version||''));setTimeout(()=>{try{location.reload()}catch(e){}},1200);return true}catch(e){if(e.needKey&&!key){const ok=await ask('هذه النسخة مشفّرة ومفتاح الخادم لا يفتحها (أي أنها من جهاز أو تنصيب آخر).\\n\\nهل لديك مفتاح استرجاع؟','فتح النسخة','عندي مفتاح');if(!ok){clear();return true}const k=await prompt2('الصق مفتاح الاسترجاع (التي حُفظ في صفحة GAMA)','');if(k===null){clear();return true}return await go2(String(k).trim())}clear();warn((e&&e.message)||'لم يتم الاسترجاع','النسخة');return true}};\n  return await go2('');\n }\n let p=null;try{p=JSON.parse(await f.text())}catch(e){}\n if(!p||typeof p!=='object'){clear();return warn('هذا الملف ليس نسخة من البرنامج','النسخة')}\n if(p.enc==='AES-GCM'){const u=await bkUnseal(p);if(!u){clear();return}p=u}\n else{const okp=await ask('هذه النسخة غير مشفّرة — أي شخص يجد الملف يستطيع قراءة بيانات المرضى. ستُستعاد كما هي، وبعدها أنشئ نسخة مشفّرة.','نسخة غير محمية','متابعة');if(!okp){clear();return}}\n if(!p.data||!Array.isArray(p.data.patients)){clear();return warn('هذا الملف ليس نسخة من البرنامج','النسخة')}\n const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';\n const sz=(f.size>=1048576?Math.round(f.size/1048576*10)/10+' م.ب':Math.round(f.size/1024)+' ك.ب');\n const when=(p.at?new Date(p.at).toLocaleString('ar-EG'):'—');\n const ok=await ask('النسخة: '+String(p.ver||'؟')+'\\nتاريخ النسخة: '+when+'\\nحجم الملف: '+sz+'\\nالمحتوى: '+cnt+'\\n\\nكل البيانات التي على الخادم الآن ستُستبدل بهذه النسخة. تأكد من ذلك.','استرجاع نسخة؟','نعم، استعادة');\n clear();\n if(!ok)return;\n const _pre=bkPreSnapshot();\n if(!_pre.ok)return warn('لا أستطيع إنشاء نسخة أمان قبل الاسترجاع — بياناتك الحالية كما هي. جرّب تفريغ مساحة على الجهاز.','النسخة الأمان');\n const rr=await NH.restore(p);\n if(!rr.ok)return warn(rr.msg||'لا أستطيع استرجاع النسخة','النسخة');\n warn('تم الاسترجاع بنجاح ✅<br><br><b>سجّل الدخول مرة أخرى بكلمة السر</b> — الجلسة تُغلق بعد الاسترجاع لحماية البيانات.','تم الاسترجاع');\n try{setTimeout(()=>{try{location.reload()}catch(e){}},1500)}catch(e){}};",
   'backupRestore');
 
-/* التشغيل: بانتظار السيرفر قبل أي شيء */
+/* التشغيل: بانتظار الخادم قبل أي شيء */
 app = once(app, "applyUI();bootAuth();", "NH.boot();", 'boot');
 
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — الصفحة تحقنه، والبناء يضمن أن الاحتياطي = الإصدار */
@@ -149,7 +150,7 @@ fs.writeFileSync(path.join(OUT, 'app.js'), app, 'utf8');
 /* ---------- index.html ---------- */
 let html = read(path.join(SRC, 'index.html'));
 const before = html;
-/* 0.36.205: نسخة الويب بقت تحمّل nh-local.js (بديل net.js) وcloud.js أُزيل — السيرفر يُزيل nh-local ويحط net.js */
+/* 0.36.205: نسخة الويب بقت تحمّل nh-local.js (بديل net.js) وcloud.js أُزيل — الخادم يُزيل nh-local ويحط net.js */
 html = html.replace(/<script src="nh-local\.js(?:\?v=[^"]*)?"><\/script>/g, '');
 html = html.replace(/<script src="app(?:\.[0-9.]+)?\.js(?:\?v=[^"]*)?"><\/script>(?:<script type="module" src="cloud\.js(?:\?v=[^"]*)?"><\/script>)?/,
   '<script src="net.js?v=' + VER + '"></script><script src="app.js?v=' + VER + '"></script>');
@@ -168,13 +169,13 @@ try {
   fs.writeFileSync(path.join(SRC, 'index.html'), srcHtml, 'utf8');
 } catch (e) {}
 
-/* ---------- 0.36.83: شاشة الأجهزة (سيرفر) ---------- */
+/* ---------- 0.36.83: شاشة الأجهزة (خادم) ---------- */
 app = once(app, "else if(route==='books-check')h=VBooksCheck();",
   "else if(route==='books-check')h=VBooksCheck();\n else if(route==='devices')h=VDevices();", 'route-devices');
 
 app = once(app, "function VBooksCheck(){",
 `function VDevices(){
- if(typeof NH==='undefined'||!NH.devices)return '<p class=hint>شاشة الأجهزة متاحة في نسخة السيرفر فقط.</p>';
+ if(typeof NH==='undefined'||!NH.devices)return '<p class=hint>شاشة الأجهزة متاحة في نسخة الخادم فقط.</p>';
  if(!window.__devData){NH.devices().then(function(d){window.__devData=d||{ok:false};render()});
   return '<div class=panel><h3>🖥️ الأجهزة</h3><p class=hint>بيتحميل…</p></div>'}
  const d=window.__devData;
@@ -253,7 +254,7 @@ if (process.argv.includes('--zip')) {
   }
   const zipName = 'El-Nahas-Server-' + VER + (full ? '-full' : '') + '.zip';
   /* 0.36.217: علامة الاعتماد — الـupdater مبيعرضش أي إصدار من غير ملف stable.txt في الريلز،
-     ومحتواه لازم يكون نفس رقم الإصدار. الباني بيكتبه مع كل بناء لأن ما يتنسيش. */
+     ومحتواه يجب أن يكون نفس رقم الإصدار. الباني بيكتبه مع كل بناء لأن ما يتنسيش. */
   try {
     fs.writeFileSync(path.join(dist, 'stable.txt'), VER + '\n');
     console.log('✔ ' + path.join(dist, 'stable.txt') + '  (علامة الاعتماد: ' + VER + ')');
@@ -322,7 +323,7 @@ if (process.argv.includes('--zip')) {
         }
         fs.writeFileSync(manF, JSON.stringify({ ver: VER, at: new Date().toISOString(), files: cur }, null, 0), 'utf8');
       } catch (e) { console.log('ℹ تحديث الفروق غير أُنشئ: ' + e.message); }
-      /* 0.36.109: فحص إجباري — أي ملف كود في النسخة الكاملة لازم يكون في ملف التحديث الصغير، وإلا البناء يفشل */
+      /* 0.36.109: فحص إجباري — أي ملف كود في النسخة الكاملة يجب أن يكون في ملف التحديث الصغير، وإلا البناء يفشل */
       {
         const chk = path.join(dist, '.chk-app');
         fs.rmSync(chk, { recursive: true, force: true });
@@ -367,7 +368,7 @@ try{
   if (deadFns.length) console.log('ℹ دوال غير مستخدمة (تنبيه غير خطأ): ' + deadFns.join(' · '));
   console.log('✔ فحص الموت: ' + screens.length + ' شاشة كلها مربوطة، لا يوجد شاشة يتيمة');
 } catch (e) { console.log('ℹ تعذر فحص الكود: ' + (e && e.message || e)); }
-console.log('✔ اتبنت نسخة السيرفر ' + VER + ' في ' + OUT);
+console.log('✔ اتبنت نسخة الخادم ' + VER + ' في ' + OUT);
 /* 0.199: التجريبي بيتولّد من نسخة المنتج أوتوماتيك — غير نسخ يدوي */
 try {
   const demo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'tools', 'build-demo.mjs');

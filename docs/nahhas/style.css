@@ -2105,3 +2105,11 @@ body.nh-locked #app{visibility:hidden!important}
 .vital-l{font-size:.78rem;font-weight:700;color:var(--muted)}
 .vital-f input{max-width:110px}
 .vital-f small{font-size:.72rem;line-height:1.25}
+/* 0.36.434: قائمة اختيار الدواء */
+.dp-list{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:8px}
+.dp-row{display:flex;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+.dp-row:last-child{border-bottom:0}
+.dp-row input{width:18px;height:18px;flex:0 0 auto}
+.dp-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dp-filters select{max-width:46%}
+#dp-hosp.on{background:#0f7b4f;color:#fff}
