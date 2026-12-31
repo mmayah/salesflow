@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.427'}catch(e){return '0.36.427'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.428'}catch(e){return '0.36.428'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -5047,6 +5047,10 @@ try{window.addEventListener('beforeprint',()=>{try{PRINT.wmFit()}catch(e){}})}ca
 /* ===== المرحلة الرابعة: مصاريف أوتوماتيك، نسخة احتياطية، تقارير المخزن والموردين ===== */
 const BKAT='nahhas.backup.at';
 const bkLast=()=>+(localStorage.getItem(BKAT)||0);
+/* 0.36.428: سجل حقيقي لآخر فحص استرجاع — يُكتب فقط لما الفحص يحدث فعلاً على هذا الجهاز */
+const BKRT='nahhas.restoreTest.at';
+const bkRtGet=()=>{try{return JSON.parse(localStorage.getItem(BKRT)||'null')||null}catch(e){return null}};
+const bkRtSet=(ok,note)=>{try{localStorage.setItem(BKRT,JSON.stringify({at:Date.now(),ok:!!ok,note:String(note||'').slice(0,120)}))}catch(e){}};
 const expAuto=(s,kind,ref)=>(s.expenses||[]).find(e=>e.src===kind&&+e.ref===+ref);
 const expCatByName=(s,n)=>{const c=(s.expCats||[]).find(x=>x.name===n);return c?c.id:0};
 const ccByName=(s,n)=>{const c=(s.costCenters||[]).find(x=>x.name===n);return c?c.id:0};
@@ -5364,6 +5368,7 @@ window.backupRestore=async ev=>{ if(!isDevOnly()){toast('الاستعادة من
  }
  /* 0.36.167: تحقق كامل من سلامة النسخة قبل أي لمس للبيانات */
  const _v=bkValidate(p);
+ bkRtSet(!!_v.ok,_v.ok?'فحص ملف نسخة عند الاسترجاع':('ملف غير صالح: '+String(_v.why||'')));
  if(!_v.ok){clear();return warn(_v.why+'<br><br><b>بياناتك الحالية مثل ما هي — لا يوجد أي تغيير.</b>','النسخة غير صالحة')}
  const d=p.data,cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';
  const sz=(f.size>=1048576?Math.round(f.size/1048576*10)/10+' م.ب':Math.round(f.size/1024)+' ك.ب');
@@ -5371,7 +5376,7 @@ window.backupRestore=async ev=>{ if(!isDevOnly()){toast('الاستعادة من
  const ok=await ask('النسخة: '+String(p.ver||'؟')+'\nتاريخ النسخة: '+when+'\nحجم الملف: '+sz+'\nالمحتوى: '+cnt+'\n\nستُستبدل كل البيانات الموجودة على الجهاز الآن بهذه النسخة. تأكد من ذلك.','استرجاع نسخة؟','نعم، استعادة');
  clear();
  if(!ok)return;
- /* 0.36.427: وضع المعاينة ممنوع يكتب على البيانات الحقيقية — حتى الاسترجاع */
+ /* 0.36.428: وضع المعاينة ممنوع يكتب على البيانات الحقيقية — حتى الاسترجاع */
  if(_pvOn())return warn('أنت في وضع المعاينة — الاسترجاع لا يعمل في المعاينة. اخرج من المعاينة أولًا.','وضع المعاينة');
  /* 0.36.168: نسخة أمان حقيقية قبل الاسترجاع — مكتوبة ومؤكدة قبل أي تبديل */
  const _pre=bkPreSnapshot();
@@ -5416,6 +5421,22 @@ window.loadBkAdm=async()=>{
   el.innerHTML='آخر نسخة ساعية: <b>'+esc(t(h.at))+'</b> · آخر نسخة إيميل: <b>'+esc(t(m.at))+'</b> · آخر نسخة يومية: <b>'+esc(d.name?String(d.name):'لم تُنشأ بعد')+'</b>';
  }catch(e){el.innerHTML='لا أستطيع قراءة حالة النسخ الآن.'}
 };
+/* 0.36.428: تنسيق وقت حقيقي للوحة حماية البيانات */
+function bkFmtAt(ms){const d=new Date(+ms||0);if(isNaN(d.getTime()))return '—';
+ return fdate(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))+' · '+pad2(d.getHours())+':'+pad2(d.getMinutes())}
+window.bkCloudFill=async()=>{
+ const atEl=document.getElementById('bk-cloud-at'),whEl=document.getElementById('bk-cloud-where');
+ if(!atEl)return;
+ if(!(window.NH&&NH.bkSched))return;
+ try{
+  const r=await NH.bkSched();
+  if(!r||!r.ok){atEl.textContent='لا أستطيع قراءة حالة النسخ على السيرفر الآن';return}
+  const m=(r.mail||{}),d=(r.daily||{}),c=(r.sched||{});
+  if(m.at){atEl.textContent=bkFmtAt(new Date(String(m.at)).getTime())+(m.ok?' — أُرسلت':' — '+(m.err||'لم تُرسل'))}
+  else{atEl.textContent='لم تُرسل بعد — الجدول كل '+Math.round((c.mMin||360)/60)+' ساعة'}
+  if(whEl)whEl.textContent='مكانها: '+(r.dir&&r.dir.path?String(r.dir.path):'مجلد النسخ على جهاز السيرفر')+' · وبريد المدير'
+ }catch(e){atEl.textContent='لا أستطيع قراءة حالة النسخ على السيرفر الآن'}
+};
 function VTodayProtect(){const s=store();
  /* 0.36.330: بلوك «حماية البيانات» وحالة النسخة الاحتياطية للمدير وحده — كان يظهر لكل دور */
  if(!isAdmin())return '';
@@ -5423,6 +5444,7 @@ function VTodayProtect(){const s=store();
     وسطر السيرفر الحقيقي)، وأزرار بتتنقر وما تعملش حاجة في النسخة المنشورة بلا سيرفر. */
  const at=bkLast();
  const _srv=!!(window.NH&&NH.bkSched);
+ const _rt=bkRtGet();
  const _au=(s.audit||[]).slice(-1)[0]||null;
  const _sens=(s.audit||[]).filter(a=>['del','edit','add'].includes(String(a.act||''))&&['فاتورة','مصروف','مريض','مرتب','إقفال'].some(k=>String(a.kind||'').indexOf(k)>=0)).slice(-1)[0]||null;
  const _atTxt=at?(function(){const d=new Date(at);if(isNaN(d.getTime()))return '—';
@@ -5432,8 +5454,13 @@ function VTodayProtect(){const s=store();
   +'<div class=hint style="margin-top:6px">'+(_srv
      ?'البيانات محفوظة على جهاز السيرفر، وتُنسخ تلقائيًا، وكل تعديل يُسجَّل باسم صاحبه.'
      :'هذه نسخة العرض المنشورة على الويب: لا يوجد سيرفر هنا، فما تُجرّبه يبقى في متصفحك وحدك. حفظ بيانات المستشفى والنسخ التلقائي يعملان في نسخة السيرفر.')+'</div>'
-  +'<div class="row" style="margin-top:8px"><span>آخر نسخة نزّلتها من هذا المتصفح</span><b>'+esc(_atTxt)+'</b></div>'
-  +'<div class=row><span>آخر عملية حساسة</span><b>'+(_sens?esc((_sens.act||'')+' — '+(_sens.kind||'')+' · '+(_sens.by||'')):'لا يوجد بعد')+'</b></div>'
+  +'<div class="row" style="margin-top:8px"><span>١) آخر نسخة محلية نزّلتها من هذا الجهاز</span><b>'+esc(_atTxt)+'</b></div>'
+  +'<div class=hint style="margin-right:0">مكانها: مجلد التنزيلات على هذا الجهاز — والملف مشفّر بامتداد خاص بالبرنامج.</div>'
+  +'<div class=row style="margin-top:6px"><span>٢) آخر نسخة مشفّرة على الإيميل/السحابة</span><b id=bk-cloud-at>'+(_srv?'جارٍ القراءة…':'لا يوجد سيرفر في هذه النسخة — لا نسخ مجدولة')+'</b></div>'
+  +'<div class=hint id=bk-cloud-where">'+(_srv?'مكانها: صندوق بريد المدير ومجلد النسخ على جهاز السيرفر.':'مكانها: لا شيء — النسخ المجدول يحتاج نسخة السيرفر.')+'</div>'
+  +'<div class=row style="margin-top:6px"><span>٣) آخر فحص استرجاع (فتح نسخة والتأكد أنها تُقرأ)</span><b>'+esc(_rt&&_rt.at?bkFmtAt(_rt.at):'لم يُجرَّب استرجاع على هذا الجهاز بعد')+'</b></div>'
+  +'<div class=hint>'+esc(_rt&&_rt.note?('النتيجة: '+(_rt.ok?'ناجح':'فاشل')+' — '+_rt.note):'افتح نسخة احتياطية من شاشة النسخ ليتسجّل الفحص هنا.')+'</div>'
+  +'<div class=row style="margin-top:6px"><span>٤) آخر عملية حساسة</span><b>'+(_sens?esc((_sens.act||'')+' — '+(_sens.kind||'')+' · '+(_sens.by||'')):'لا يوجد بعد')+'</b></div>'
   +'<div id=bkadm class=hint style="margin-top:8px">'+(_srv?'جارٍ قراءة حالة النسخ على السيرفر…':'النسخ التلقائي المجدول يعمل في نسخة السيرفر فقط — وهنا يمكنك تنزيل نسخة مشفّرة بيدك.')+'</div>'
   +'<div class=fbtns style="margin-top:8px">'
   +'<button class="add sm" onclick="backupNow()">⬇ تنزيل نسخة مشفّرة الآن</button>'
@@ -6001,12 +6028,18 @@ function VStkMoves(){const s=store();
  h+='<div class=cards><div class=card><small>إجمالي الداخل</small><b>'+num(sumIn)+'</b></div>'
   +'<div class=card><small>إجمالي الخارج</small><b>'+num(sumOut)+'</b></div>'
   +'<div class=card><small>عدد الحركات</small><b>'+list.length+'</b></div></div>';
- h+=list.length?'<table class=ptbl><tr><th>التاريخ</th><th>الوقت</th><th>الصنف</th><th>النوع</th><th>الكمية</th><th>قبل</th><th>بعد</th><th>المرجع</th><th>السبب</th><th>المسؤول</th></tr>'
+ /* 0.36.428: عمودا الشاهد والمعتمد — من حسابات المستخدمين المسجلة */
+ const _mw=m=>String((m&&(m.witness||m.wit))||'').trim();
+ const _ma=m=>String((m&&(m.approver||m.appr))||'').trim();
+ const _nW=list.filter(m=>_mw(m)).length,_nA=list.filter(m=>_ma(m)).length;
+ h+='<p class=hint>موثقة بشاهد: <b>'+num(_nW)+'</b> من '+num(list.length)+' · موثقة بمعتمد: <b>'+num(_nA)+'</b> من '+num(list.length)+' — الشاهد والمعتمد يُسجَّلان من حسابات المستخدمين وقت الحركة.</p>';
+ h+=list.length?'<table class=ptbl><tr><th>التاريخ</th><th>الوقت</th><th>الصنف</th><th>النوع</th><th>الكمية</th><th>قبل</th><th>بعد</th><th>المرجع</th><th>السبب</th><th>المسؤول</th><th>الشاهد</th><th>المعتمد</th></tr>'
   +list.slice(0,400).map(m=>{const it=(s.items||[]).find(i=>+i.id===+m.item)||{};
    return '<tr><td>'+fdate(m.date)+'</td><td dir=ltr>'+esc(m.at||'—')+'</td><td><b>'+esc(it.name||'—')+'</b></td>'
    +'<td>'+(m.type==='in'?'<b style="color:#0f7b4f">داخل</b>':'<b style="color:#b42318">خارج</b>')+'</td>'
    +'<td>'+num(m.qty)+'</td><td>'+(m.qtyBefore!=null?num(m.qtyBefore):'—')+'</td><td>'+(m.qtyAfter!=null?num(m.qtyAfter):'—')+'</td>'
-   +'<td><small>'+esc(mvRefTxt(m))+'</small></td><td><small>'+esc(m.why||m.note||'—')+'</small></td><td><small>'+esc(m.by||'—')+'</small></td></tr>'}).join('')+'</table>'
+   +'<td><small>'+esc(mvRefTxt(m))+'</small></td><td><small>'+esc(m.why||m.note||'—')+'</small></td><td><small>'+esc(m.by||'—')+'</small></td>'
+   +'<td><small>'+(_mw(m)?esc(_mw(m)):'<span class=hint>—</span>')+'</small></td><td><small>'+(_ma(m)?esc(_ma(m)):'<span class=hint>—</span>')+'</small></td></tr>'}).join('')+'</table>'
   :'<p class=hint>لا توجد حركات مطابقة.</p>';
  return h}
 /* إضافة كمية مباشرة لصنف بسبب ومسؤول */
@@ -10754,10 +10787,10 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
     +'<div class=card><small>صافي النقد المحصّل</small>'+scTag('اليوم')+'<b id=kv-coll>'+_v('kv-coll')+'</b><small class=hint id=kv-coll-bd>'+_v('kv-coll-bd')+'</small></div>'
     +'<div class=card><small>مصاريف نقدية اليوم</small>'+scTag('اليوم')+'<b id=kv-exp>'+_v('kv-exp')+'</b><span id=kv-expc></span></div>'
     +'<div class=card><small>صافي الدرج</small>'+scTag('اليوم')+'<b id=kv-drawer>'+_v('kv-drawer')+'</b></div>'
-    +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+_v('kv-dues')+'</b><small class=hint id=kv-dues-bd>'+(window.__kpiLast["kv-dues-bd"]||'')+'</small></div>'
+    +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+_v('kv-dues')+'</b><small class=hint id=kv-dues-bd>'+(window.__kpiLast["kv-dues-bd"]||'')+'</small><small class=hint id=kv-openinv>'+(window.__kpiLast["kv-openinv"]||'')+'</small></div>'
     +'<div class=card><small>طلبات غير مفوترة</small><b id=kv-unbo>'+_v('kv-unbo')+'</b><small class=hint id=kv-unbo-bd>'+(window.__kpiLast["kv-unbo-bd"]||"لم تُصدر لها فاتورة")+'</small></div>'
     +'<div class=card><small>خدمات على الحساب (لم تُفوتر)</small><b id=kv-unb>'+_v('kv-unb')+'</b></div>'
-    +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b id=kv-credit>'+_v('kv-credit')+'</b></div>'
+    +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b id=kv-credit>'+_v('kv-credit')+'</b><small class=hint id=kv-credit-bd>'+(window.__kpiLast["kv-credit-bd"]||'')+'</small></div>'
     +'</div><div class=hint style="margin-top:8px">جارٍ استكمال الشاشة…</div>';
    setTimeout(function(){
     try{window.fillHomeKpisNow()}catch(e){}
@@ -11215,6 +11248,16 @@ window.fillHomeKpisNow=function(){
   if(e2)e2.innerHTML=ex.credit?'<small class=hint>+ مشتريات آجلة '+num(ex.credit)+'</small>':'';
   put('kv-drawer',__agg('drawer'+t,()=>dayDrawerNet(s,t).net))}catch(e){}
  try{put('kv-unb',__agg('unb',()=>unbilledOf(s)))}catch(e){}
+ /* 0.36.428: كارت الشركات/التأمين يُحسب مع بقية الكروت في أول رسم — كان يتأخر للرسم التقيل فيتناقض */
+ try{const _cr=__agg('credit',()=>insDue(s));put('kv-credit',_cr);
+  const _cb=document.getElementById('kv-credit-bd');
+  const _ct='من نفس مصدر شاشة الشركات';
+  window.__kpiLast['kv-credit-bd']=_ct;if(_cb)_cb.textContent=_ct}catch(e){}
+ /* 0.36.428: سطر تحت كارت المرضى — عدد الفواتير المفتوحة (عليها باقٍ) */
+ try{const _oi=__agg('openinv',()=>(s.invoices||[]).filter(v=>!v.canceled&&!v.deleted&&invDue(s,v)>0.004).length);
+  const _o=document.getElementById('kv-openinv');
+  const _ot=num(_oi)+' فاتورة مفتوحة';
+  window.__kpiLast['kv-openinv']=_ot;if(_o)_o.textContent=_ot}catch(e){}
  /* 0.36.292: كارت «طلبات غير مفوترة» من نفس دالة شاشة الطلبات */
  try{const _uo=__agg('unbo',()=>unbilledOrders(s));
   window.__kpiLast['kv-unbo']=String(_uo.length);
@@ -14972,7 +15015,7 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
   .concat((+v.vat||0)?[{k:'ضريبة القيمة المضافة',v:v.vat}]:[])
   .concat((+v.ctDisc||0)?[{k:'خصم اشتراك — '+((ctType(s,((ctFor(s,v.patient)||{}).type))||{}).name||'باقة'),v:v.ctDisc}]:[])
   .concat([{k:'إجمالي الفاتورة',v:_tot,grand:true}])
-  /* 0.36.427: النسبة كانت تظهر (%60) بسبب ترتيب الاتجاه — عزل Unicode (U+2066…U+2069) نصيًا
+  /* 0.36.428: النسبة كانت تظهر (%60) بسبب ترتيب الاتجاه — عزل Unicode (U+2066…U+2069) نصيًا
      حتى لا يُهرَّب كوسم HTML داخل مفتاح الإجمالي */
   .concat(_cv>0?[{k:'حصة التأمين / الجهة'+(+v.cover>0?' \u2066('+num(v.cover)+'%)\u2069':''),v:_cv}]:[])
   .concat(_sh>0?[{k:'مساهمة درع النحاس',v:_sh},{k:'متبقي وعاء المستفيد',v:Math.max(0,r2((+((v.shield||{}).left||0))-_sh))}]:[])
@@ -19810,6 +19853,52 @@ function accSheetData(s,to){
  const teq=r2(equity.reduce((t,x)=>t+x[1],0));
  const eq=r2(teq+p.net);
  return {assets:assets,liab:liab,equity:equity,net:p.net,ta:ta,tl:tl,teq:teq,eq:eq,diff:r2(ta-tl-eq),unknown:unknown,M:M}}
+/* 0.36.428: خط أساس نوفمبر ٢٠٢٦ — الأرصدة التي تبدأ منها الحسابات، تُحسب من نفس مصدر الميزانية
+   وتُثبَّت في البيانات بتاريخ واسم من ثبّتها، وتُطبع، ويُقارَن بها أي حساب لاحق */
+const BASE_M='2026-11', BASE_ASOF='2026-10-31';
+function baselineNow(s){
+ const D=accSheetData(s,BASE_ASOF);
+ const d=duesAsOf(s,BASE_ASOF);
+ const rows=(a)=>(a||[]).map(x=>[String(x[0]||''),x[1]==null?null:r2(+x[1]||0)]);
+ const sumRows=rows=>r2(rows.reduce((t,x)=>t+((x[1]==null)?0:(+x[1]||0)),0));
+ const A=rows(D.assets),L=rows(D.liab),E=rows(D.equity);
+ return {month:BASE_M,asOf:BASE_ASOF,assets:A,liab:L,equity:E,
+  ta:sumRows(A),tlEq:sumRows(L.concat(E,[['',D.net]])),net:r2(D.net||0),
+  dues:{gross:r2(d.gross),credits:r2(d.credits),net:r2(d.net)}};
+}
+window.baselinePin=async()=>{
+ const s=store();
+ if(!isAdmin())return noPerm('accounts');
+ if(!canAct('accounts'))return noPerm('accounts');
+ const b=baselineNow(s);
+ const ok=await ask('سيُثبَّت «خط أساس نوفمبر ٢٠٢٦» على البيانات الحالية:<br>إجمالي الأصول <b>'+num(b.ta)+'</b> · الخصوم وحقوق الملكية <b>'+num(b.tlEq)+'</b><br>مستحق المرضى (صافي) <b>'+num(b.dues.net)+'</b><br><br>يُحفظ بتاريخ اليوم واسمك، ويُطبع مع الميزانية. لا يمكن تعديله بعد ذلك إلا بتثبيت جديد يُسجَّل في سجل التعديلات.','تثبيت خط الأساس؟','ثبّت');
+ if(ok!==true)return;
+ s.baseline={month:b.month,asOf:b.asOf,at:new Date().toISOString(),atMs:Date.now(),by:(curUser()||{}).name||(curUser()||{}).u||'',data:b};
+ AUD('add','خط أساس','نوفمبر ٢٠٢٦','تثبيت خط أساس نوفمبر — أصول '+num(b.ta)+' · خصوم '+num(b.tlEq)+' · مستحق المرضى '+num(b.dues.net));
+ save(s);render();toast('ثُبِّت خط أساس نوفمبر ✅')};
+function baselinePanel(s){
+ const cur=baselineNow(s), b=s.baseline&&s.baseline.data?s.baseline.data:null;
+ const cmp=(a,b2)=>{if(a==null&&b2==null)return '';const d=r2((+a||0)-(+b2||0));return Math.abs(d)>0.009?'<b class=over>'+num(d)+'</b>':'<span class=hint>0</span>'};
+ let h='<div class=sec><h3>📌 خط أساس نوفمبر ٢٠٢٦ — الأرصدة التي تبدأ منها الحسابات</h3>';
+ h+='<p class=hint>محسوب حتى <b>'+esc(fdate(BASE_ASOF))+'</b> من نفس مصدر الميزانية العمومية (دفتر اليومية والأرصدة الافتتاحية) — وليست أرقامًا مكتوبة بيد.</p>';
+ if(b){
+  h+='<p class=hint>مثبَّت بتاريخ <b>'+esc(bkFmtAt(new Date(String(s.baseline.at)).getTime()))+'</b> بواسطة <b>'+esc(s.baseline.by||'—')+'</b>.</p>';
+  h+='<table class=ptbl><tr><th>البند</th><th>خط الأساس المثبَّت</th><th>المحسوب الآن</th><th>الفرق</th></tr>'
+   +b.assets.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td><td>'+num((cur.assets.find(y=>y[0]===x[0])||[0,null])[1])+'</td><td>'+cmp(x[1],(cur.assets.find(y=>y[0]===x[0])||[0,null])[1])+'</td></tr>').join('')
+   +'<tr><th>إجمالي الأصول</th><th>'+num(b.ta)+'</th><th>'+num(cur.ta)+'</th><th>'+cmp(b.ta,cur.ta)+'</th></tr>'
+   +'<tr><th>الخصوم وحقوق الملكية</th><th>'+num(b.tlEq)+'</th><th>'+num(cur.tlEq)+'</th><th>'+cmp(b.tlEq,cur.tlEq)+'</th></tr>'
+   +'<tr><th>مستحق المرضى (صافي)</th><th>'+num(b.dues.net)+'</th><th>'+num(cur.dues.net)+'</th><th>'+cmp(b.dues.net,cur.dues.net)+'</th></tr>'
+   +'</table><p class=hint>الفرق صفر معناها أن أرقام نوفمبر ما زالت تُحسب من نفس نقطة البداية المثبتة. أي فرق يظهر هنا يحتاج مراجعة قبل الاعتماد على تقارير الشهر.</p>';
+ }else{
+  h+='<table class=ptbl><tr><th>البند</th><th>القيمة عند '+esc(fdate(BASE_ASOF))+'</th></tr>'
+   +cur.assets.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td></tr>').join('')
+   +'<tr><th>إجمالي الأصول</th><th>'+num(cur.ta)+'</th></tr>'
+   +'<tr><th>الخصوم وحقوق الملكية</th><th>'+num(cur.tlEq)+'</th></tr>'
+   +'<tr><th>مستحق المرضى (صافي)</th><th>'+num(cur.dues.net)+'</th></tr></table>'
+   +'<p class=hint>لم يُثبَّت خط الأساس بعد — الأرقام أعلاه محسوبة الآن، والتثبيت يحفظها بتاريخ واسم.</p>';
+ }
+ h+='<div class="quick noprint" style="margin-top:6px"><button class="add sm" onclick="baselinePin()">📌 تثبيت خط أساس نوفمبر</button></div></div>';
+ return h}
 function VAccSheet(){const s=store(),m=repMonth,r=accRange(m);
  const D=accSheetData(s,r.to);
  /* 0.36.295: لوحة المعادلة بتقرا من نفس دالة المديونية الموحّدة */
@@ -19831,6 +19920,7 @@ function VAccSheet(){const s=store(),m=repMonth,r=accRange(m);
   +'<tr><td>أرباح محتجزة — حتى نهاية '+esc(mname(m))+' (صافي النشاط التراكمي)</td><td>'+num(D.net)+'</td></tr>'
   +'<tr><th>الإجمالي (جمع السطور)</th><th>'+num(_tlEq)+'</th></tr></table>'
   +'<p class=hint>جمع سطور الأصول <b>'+num(ta)+'</b> · جمع سطور الخصوم وحقوق الملكية <b>'+num(_tlEq)+'</b> · الفرق <b>'+num(diff)+'</b></p>';
+ h+=baselinePanel(s);
  h+='<p class="hint'+(Math.abs(diff)>0.01?' over':'')+'">'+(Math.abs(diff)>0.01?'فرق في الميزانية: '+num(diff)+' ج — راجع الأرصدة الناقصة في الميزانية'+(D.unknown.length?' (حسابات غير مصنفة: '+esc(D.unknown.join(' · '))+')':''):'الميزانية متوازنة ✔ (أصول = خصوم + حقوق ملكية)')+'</p></div>';
  return h}
 
@@ -21663,6 +21753,7 @@ window.updBkTest=async()=>{
  const box=document.getElementById('upd-bkres');if(!box)return;
  box.innerHTML='<span class=hint>يفتح النسخة الاحتياطية ويقارن…</span>';
  const r=await NH.backupVerify();
+ try{bkRtSet(!!(r&&r.ok),(r&&r.ok)?'فحص نسخة السيرفر — سليمة':('فحص نسخة السيرفر — فشل: '+String((r&&(r.err||r.error))||'')))}catch(e){}
  box.innerHTML=(r&&r.ok)?'<div class=okbox>✅ النسخة الاحتياطية سليمة — صفوف '+num(((r.tables||{}).rec)||0)+' من '+num(((r.live||{}).rec)||0)+' في الأصل</div>'
   :'<div class=warnbox>❌ '+esc(String((r&&(r.err||r.error))||'فشل'))+'</div>';
  updLoad();
@@ -22301,6 +22392,10 @@ function mvAdd(s,o){
   batch:String((o&&o.batch)||''),exp:String((o&&o.exp)||''),
   note:String((o&&o.note)||''),
   by:(curUser()||{}).name||(curUser()||{}).u||'',atMs:Date.now()};
+ /* 0.36.428: توثيق المعتمد من الحساب المسجل — الحركات اليدوية تمرر معتمدًا آخر بكلمة سر،
+    والحركات التشغيلية (بيع/صرف) تُوثَّق بمعتمد = الحساب الذي نفّذها فعلاً */
+ if(!String(mv.approver||'').trim())mv.approver=(curUser()||{}).u||'';
+ if(!String(mv.witness||mv.wit||'').trim()&&String(mv.approver||'')==='')mv.witness='';
  if((o||{}).disposal)mv.disposal=true;
  if((o||{}).rev)mv.rev=1;
  /* 0.36.348: أي حقول زيادة (مريض/فاتورة/وصفة/عهدة/شاهد/معتمد) بتنتقل مثل ما هي */
@@ -23000,6 +23095,7 @@ window.bkRunNow=async(what)=>{
  toast('تمت النسخة ✅');loadBkSched();
 };
 setTimeout(()=>{try{loadBkSched()}catch(e){}},60);
+setTimeout(()=>{try{if(document.getElementById('bk-cloud-at')&&window.bkCloudFill)bkCloudFill()}catch(e){}},80);
 /* 0.36.107: مفتاح الاسترجاع — بيتعرض مرة واحدة فقط، وبعدها يتولّد جديد لو ضاع */
 function bkKeyPanel(){
  const web=!(window.NH&&NH.bkKeyStatus);
