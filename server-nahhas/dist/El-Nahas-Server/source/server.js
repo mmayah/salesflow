@@ -673,9 +673,11 @@ function bkRestoreBuf(buf, pass, who) {
 function bkSchedCfg() {
   const c = metaGet('bkSched') || {};
   return {
-    hOn: c.hOn !== 0, hMin: Math.max(5, +c.hMin || 60), hKeep: Math.max(2, +c.hKeep || 24),
-    mOn: c.mOn !== 0, mMin: Math.max(30, +c.mMin || 360),
-    dOn: c.dOn !== 0, dKeep: Math.max(2, +c.dKeep || 30)
+    /* 0.36.438: العلم المتوقف بيُحفظ false (بوليان) لا 0 — والمقارنة الصارمة كانت بتعتبره شغّال،
+       فطبقة الإيميل تظهر «تعمل» رغم إن الإرسال اليومي متوقف. القاعدة: شغّال إلا لو 0 أو false صريحًا */
+    hOn: !(c.hOn === 0 || c.hOn === false), hMin: Math.max(5, +c.hMin || 60), hKeep: Math.max(2, +c.hKeep || 24),
+    mOn: !(c.mOn === 0 || c.mOn === false), mMin: Math.max(30, +c.mMin || 360),
+    dOn: !(c.dOn === 0 || c.dOn === false), dKeep: Math.max(2, +c.dKeep || 30)
   };
 }
 function bkDirStatus() {
@@ -807,6 +809,84 @@ function mailCfg() {
 function mailState() {
   const c = mailCfg();
   return { ok: true, on: c.on, host: c.host, port: c.port, secure: c.secure, user: c.user, to: c.to, hour: c.hour, min: c.min, keep: c.keep, hasPass: c.hasPass, last: metaGet('mailLast') || null, test: metaGet('mailTest') || null, log: (metaGet('bkMailLog') || []).slice(-10) };
+}
+/* ===== 0.36.438: إعدادات الخادم — تصدير مشفّر / استيراد / عرض للطباعة ===== */
+const crypto2 = require('crypto');
+const SET_KEYS = ['mail', 'cloud', 'bkEnc', 'bkSched', 'bkMail', 'bkHourly', 'alertCfg', 'alertMailAt', 'autoAccounts'];
+const SET_PRICE_COLLS = ['services', 'items', 'labTests', 'docRates'];
+function setCloudRead() { try { return JSON.parse(fs.readFileSync(path.join(DATA, 'cloud.json'), 'utf8')) || {}; } catch (e) { return {}; } }
+function setSnap() {
+  const meta = {};
+  SET_KEYS.forEach(k => { const v = metaGet(k); if (v != null) meta[k] = v; });
+  const prices = {};
+  SET_PRICE_COLLS.forEach(c => { try { prices[c] = st('SELECT id,json FROM rec WHERE coll=?').all(c).map(r => { try { return JSON.parse(r.json) } catch (e) { return null } }).filter(Boolean); } catch (e) { prices[c] = []; } });
+  return { app: 'nahhas-settings', v: 1, at: nowISO(), ver: APP_VER, meta: meta, cfg: cfgMirrorRead(), cloud: setCloudRead(), prices: prices };
+}
+function setCounts(snap) {
+  const c = {};
+  SET_PRICE_COLLS.forEach(k => c[k] = ((snap.prices && snap.prices[k]) || []).length);
+  c.meta = Object.keys(snap.meta || {}).length;
+  return c;
+}
+function setEncrypt(obj, pass) {
+  const salt = crypto2.randomBytes(16), iv = crypto2.randomBytes(12);
+  const key = crypto2.scryptSync(String(pass), salt, 32, { N: 16384, r: 8, p: 1 });
+  const ci = crypto2.createCipheriv('aes-256-gcm', key, iv);
+  const data = Buffer.concat([ci.update(Buffer.from(JSON.stringify(obj), 'utf8')), ci.final()]);
+  return { app: 'nahhas-settings', enc: 'aes-256-gcm', kdf: 'scrypt', v: 1, at: nowISO(),
+    salt: salt.toString('base64'), iv: iv.toString('base64'), tag: ci.getAuthTag().toString('base64'), data: data.toString('base64') };
+}
+function setDecrypt(f, pass) {
+  if (!f || f.enc !== 'aes-256-gcm' || !f.data) throw new Error('ليس ملف إعدادات');
+  const key = crypto2.scryptSync(String(pass), Buffer.from(String(f.salt || ''), 'base64'), 32, { N: 16384, r: 8, p: 1 });
+  const di = crypto2.createDecipheriv('aes-256-gcm', key, Buffer.from(String(f.iv || ''), 'base64'));
+  di.setAuthTag(Buffer.from(String(f.tag || ''), 'base64'));
+  const out = Buffer.concat([di.update(Buffer.from(String(f.data), 'base64')), di.final()]).toString('utf8');
+  return JSON.parse(out);
+}
+function setApply(snap) {
+  const out = { meta: [], cfg: 0, cloud: 0, prices: {} };
+  const m = snap.meta || {};
+  Object.keys(m).forEach(k => { if (SET_KEYS.indexOf(k) >= 0) { metaSet(k, m[k]); out.meta.push(k); } });
+  if (snap.cfg && typeof snap.cfg === 'object') CFG_BK.forEach(k => { if (snap.cfg[k] !== undefined) { metaSet(k, snap.cfg[k]); out.cfg++; } });
+  if (snap.cloud && typeof snap.cloud === 'object') {
+    try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(path.join(DATA, 'cloud.json'), JSON.stringify(snap.cloud, null, 1), 'utf8'); out.cloud = 1; } catch (e) { out.cloud = 0; }
+  }
+  const up = st('INSERT INTO rec(coll,id,json) VALUES(?,?,?) ON CONFLICT(coll,id) DO UPDATE SET json=excluded.json');
+  SET_PRICE_COLLS.forEach(c => {
+    const rows = (snap.prices && snap.prices[c]) || []; let n = 0;
+    rows.forEach(r => { if (r && r.id != null) { try { up.run(c, +r.id, JSON.stringify(r)); n++; } catch (e) { } } });
+    out.prices[c] = n;
+  });
+  try { bumpVer(); } catch (e) { }
+  return out;
+}
+function setMaskObj(o, depth) {
+  depth = depth || 0;
+  if (o == null || typeof o !== 'object') return o;
+  if (depth > 3) return '…';
+  if (Array.isArray(o)) return o.slice(0, 20).map(x => (x && typeof x === 'object') ? setMaskObj(x, depth + 1) : x);
+  const out = {};
+  Object.keys(o).forEach(k => {
+    const v = o[k];
+    if (/pass|secret|token|apikey|phrase|key$/i.test(k)) out[k] = (v ? 'مضبوط ✔' : '—');
+    else if (v && typeof v === 'object') out[k] = setMaskObj(v, depth + 1);
+    else out[k] = v;
+  });
+  return out;
+}
+function setView() {
+  const m = mailCfg();
+  const counts = {};
+  SET_PRICE_COLLS.forEach(c => { try { counts[c] = st('SELECT count(*) n FROM rec WHERE coll=?').get(c).n; } catch (e) { counts[c] = 0; } });
+  return {
+    ok: true, ver: APP_VER, at: nowISO(),
+    smtp: { on: !!m.on, host: m.host, port: m.port, secure: !!m.secure, user: m.user, to: m.to, hour: m.hour, min: m.min, hasPass: !!m.hasPass },
+    cloud: setMaskObj(setCloudRead()),
+    backup: setMaskObj({ sched: metaGet('bkSched') || {}, enc: metaGet('bkEnc') || {}, hourly: metaGet('bkHourly') || {} }),
+    alerts: setMaskObj(metaGet('alertCfg') || {}),
+    prices: counts
+  };
 }
 function mailParts(buf, name) {
   if (buf.length <= MAIL_MAX) return [{ filename: name, data: buf }];
@@ -4026,6 +4106,105 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
   }
 
   /* 0.36.437: قائمة النسخ المتاحة لكل طبقة + معاينة قبل الاستعادة (للمطور فقط) */
+  /* 0.36.438: مسح بيانات المرضى والحركة — للمطور فقط، بنسخة أمان إجبارية قبل أي حذف.
+     يفضل: العيادات والأطباء والخدمات والأدوية والمستلزمات والأقسام والأسرّة (تعريف) والموردون
+     وجهات التحصيل والموظفون والإعدادات والمستخدمون. */
+  if (p === '/api/data/clear' && m === 'POST') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'المسح للمطور فقط' });
+    const b = await readBody(req);
+    if (String(b.confirm || '').trim() !== 'امسح') return send(res, 400, { ok: false, error: 'يجب أن تكتب كلمة: امسح' });
+    const DEL = ['patients', 'appts', 'invoices', 'pays', 'refunds', 'returns', 'prepays', 'charges', 'insPays',
+      'compPays', 'claims', 'expenses', 'moves', 'closings', 'admissions', 'bedOcc', 'er', 'surgeries', 'orders',
+      'purchases', 'purInv', 'payrolls', 'att', 'attPunch', 'leaves', 'ot', 'pen', 'custody', 'petty', 'pettyTx',
+      'auths', 'nursingCalls', 'shiftAssign', 'shiftSwap', 'morgue', 'ambulance', 'infection', 'shieldBen',
+      'shieldUse', 'shieldDeal', 'shieldPays', 'disposals', 'stocktake', 'writeoff', 'quality', 'incidents', 'meals'];
+    if (b.alsoStock) DEL.push('items');
+    /* ١) نسخة أمان إجبارية — لو فشلت، المسح لا يحدث */
+    let safety = null;
+    try { const sn = lbSnapshot(); safety = { name: sn.name, day: sn.day, size: sn.size, path: path.join(BKD, sn.name) }; }
+    catch (e) { return send(res, 500, { ok: false, error: 'لم تُنشأ نسخة الأمان — لم يُمسح أي شيء: ' + e.message }); }
+    if (!safety || !safety.name) return send(res, 500, { ok: false, error: 'لم تُنشأ نسخة الأمان — لم يُمسح أي شيء' });
+    /* ٢) عدّ قبل، ثم حذف من الجداول المحددة فقط */
+    const before = {}, after = {}, removed = {};
+    const cnt = (c) => { try { return st('SELECT COUNT(*) n FROM rec WHERE coll=?').get(c).n; } catch (e) { return 0; } };
+    const KEEP_SHOW = ['items', 'clinics', 'doctors', 'services', 'departments', 'beds', 'suppliers', 'payers', 'employees'];
+    KEEP_SHOW.concat(DEL).forEach(c => { before[c] = cnt(c); });
+    try {
+      const del = st('DELETE FROM rec WHERE coll IN (' + DEL.map(() => '?').join(',') + ')');
+      DEL.forEach(c => { del.run(c); });
+    } catch (e) { return send(res, 500, { ok: false, error: 'فشل الحذف بعد النسخة: ' + e.message, safety: safety }); }
+    KEEP_SHOW.concat(DEL).forEach(c => { after[c] = cnt(c); });
+    DEL.forEach(c => { removed[c] = before[c] || 0; });
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'dataClear', 'مسح بيانات المرضى والحركة — نسخة ' + safety.name + ' — صفوف ' + Object.keys(removed).reduce((t, k) => t + removed[k], 0)); } catch (_) { }
+    log('data clear by', a.u.u, '— removed rows', Object.keys(removed).reduce((t, k) => t + removed[k], 0), '— safety', safety.name);
+    return send(res, 200, { ok: true, safety: safety, before: before, after: after, removed: removed, alsoStock: !!b.alsoStock });
+  }
+
+  /* 0.36.438: تقرير الأثر — قراءة فقط، للمطور. يكشف أي فاتورة فيها رقم مخزّن متعارض مع الحركة */
+  if (p === '/api/audit/money' && m === 'GET') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'تقرير الأثر للمطور فقط' });
+    const num = (x) => { const v = +x || 0; return Math.round(v * 100) / 100; };
+    const rows = st('SELECT coll,id,json FROM rec').all();
+    const invs = [], pays = [];
+    for (const r of rows) {
+      let o; try { o = JSON.parse(r.json); } catch (_) { continue; }
+      if (r.coll === 'invoices') invs.push(o);
+      else if (r.coll === 'pays') pays.push(o);
+    }
+    const paysBy = new Map();
+    for (const p2 of pays) { if (p2 && p2.invoice) { const k = +p2.invoice; paysBy.set(k, num((paysBy.get(k) || 0) + (+p2.amt || 0))); } }
+    const A = [], B = [], C = [];
+    let live = 0;
+    for (const v of invs) {
+      if (!v || v.deleted) continue;
+      live++;
+      const sub = (v.items || []).reduce((t, i) => t + (+i.price || 0) * (+i.qty || 0), 0);
+      const total = Math.max(0, num(sub - (+v.disc || 0) - (v.ctOff ? 0 : (+v.ctDisc || 0)) + (+v.vat || 0)));
+      const stored = num(v.paid), fromPays = num(paysBy.get(+v.id) || 0);
+      if (stored > 0 && fromPays > 0) A.push({ no: v.no || ('#' + v.id), stored: stored, fromPays: fromPays, total: total, extra: stored });
+      const cv = num(v.compShare), sh = num(v.shieldShare);
+      if (cv > total + 0.01) B.push({ no: v.no || ('#' + v.id), total: total, comp: cv, diff: num(cv - total) });
+      const ps = num(total - cv - sh);
+      if (ps < -0.01) C.push({ no: v.no || ('#' + v.id), total: total, comp: cv, shield: sh, patient: ps });
+    }
+    const sumOf = (arr, k) => num(arr.reduce((t, x) => t + (+x[k] || 0), 0));
+    const rep = {
+      ok: true, at: nowISO(), invoices: live,
+      A: { label: 'مدفوع مخزّن + دفعات (يُحسب مرتين)', n: A.length, egp: sumOf(A, 'extra'), ex: A.slice(0, 5) },
+      B: { label: 'حصة جهة أكبر من الإجمالي', n: B.length, egp: sumOf(B, 'diff'), ex: B.slice(0, 5) },
+      C: { label: 'نصيب مريض بالسالب', n: C.length, egp: 0, ex: C.slice(0, 5) }
+    };
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'auditMoney', 'A=' + A.length + ' B=' + B.length + ' C=' + C.length); } catch (_) { }
+    return send(res, 200, rep);
+  }
+
+  /* ===== 0.36.438: تصدير/استيراد/طباعة الإعدادات — ملف واحد مشفّر بكلمة سر يختارها المستخدم ===== */
+  if (p === '/api/set/view' && m === 'GET') {
+    if (!(isDev(a.u) || isAdmin(a.u))) return send(res, 403, { ok: false, error: 'إعدادات الخادم للمدير أو المطور فقط' });
+    return send(res, 200, setView());
+  }
+  if (p === '/api/set/export' && m === 'POST') {
+    if (!(isDev(a.u) || isAdmin(a.u))) return send(res, 403, { ok: false, error: 'إعدادات الخادم للمدير أو المطور فقط' });
+    const b = await readBody(req);
+    const pass = String(b.pass || '');
+    if (pass.length < 8) return send(res, 400, { ok: false, error: 'كلمة السر يجب أن تكون ٨ حروف على الأقل' });
+    const snap = setSnap();
+    const blob = setEncrypt(snap, pass);
+    const name = 'nahhas-settings-' + String(nowISO()).slice(0, 10) + '.nhset';
+    return send(res, 200, { ok: true, name: name, blob: blob, counts: setCounts(snap) });
+  }
+  if (p === '/api/set/import' && m === 'POST') {
+    if (!(isDev(a.u) || isAdmin(a.u))) return send(res, 403, { ok: false, error: 'إعدادات الخادم للمدير أو المطور فقط' });
+    const b = await readBody(req);
+    const pass = String(b.pass || '');
+    let snap = null;
+    try { snap = setDecrypt(b.blob, pass); }
+    catch (e) { return send(res, 400, { ok: false, error: 'كلمة السر غير صحيحة أو الملف تالف' }); }
+    if (!snap || snap.app !== 'nahhas-settings') return send(res, 400, { ok: false, error: 'هذا الملف ليس ملف إعدادات للمستشفى' });
+    const applied = setApply(snap);
+    return send(res, 200, { ok: true, applied: applied, ver: APP_VER });
+  }
+
   if (p === '/api/bk/list' && m === 'GET') {
     if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'قائمة النسخ للمطور فقط' });
     const out = { ok: true, layers: [] };

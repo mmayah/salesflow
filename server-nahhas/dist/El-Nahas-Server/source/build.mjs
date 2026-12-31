@@ -54,6 +54,12 @@ fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify({ ver: VER, at: 
 /* 0.36.434: مجلد البيانات المرجعية (الأماكن) يُنشر مع الواجهة حتى يُقرأ من الخادم */
 for (const d of ['fonts', 'img', 'vendor', 'docs', 'refdata']) { const _p = path.join(SRC, d); if (fs.existsSync(_p)) fs.cpSync(_p, path.join(OUT, d), { recursive: true }); }
 fs.copyFileSync(path.join(HERE, 'client', 'net.js'), path.join(OUT, 'net.js'));
+/* 0.36.438: لا يُبنى حزمة فيها خطأ صياغة — فحص صياغة إجباري على app.js وnet.js وserver.js */
+for (const f of [path.join(SRC, 'app.js'), path.join(SRC, 'whatsnew.js'), path.join(HERE, 'client', 'net.js'), path.join(HERE, 'server.js')]) {
+  try { execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' }); }
+  catch (e) { die('خطأ صياغة في ' + path.relative(path.join(HERE, '..'), f) + '\n' + String(e.stderr || e.message).split('\n').slice(0, 6).join('\n')); }
+}
+console.log('✔ فحص الصياغة: app.js · whatsnew.js · net.js · server.js سليمة');
 
 /* ---------- 0.36.191: الموقع العام للمستشفى (نفس مصدر docs/nahhas-site) ---------- */
 const SITEWEB = path.join(HERE, '..', 'docs', 'nahhas-site');
