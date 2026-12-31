@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.423'}catch(e){return '0.36.423'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.424'}catch(e){return '0.36.424'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -10604,7 +10604,8 @@ window.addEventListener('resize',()=>{try{document.querySelectorAll('#app .cards
 function nhArDigits(root){
  try{
   const ARD=/[0-9]/;
-  const SKIP='[dir=ltr],.no,.ltr,input,textarea,select,code,pre,.barcode,.inv-no,.phone';
+  /* 0.36.424: شاشات الفاتورة تُستثنى — قرار محمد: أرقام لاتينية موحّدة في الفاتورة وإجمالياتها وطباعتها */
+  const SKIP='[dir=ltr],.no,.ltr,input,textarea,select,code,pre,.barcode,.inv-no,.phone,.latinnum';
   const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,null);
   const jobs=[];
   while(w.nextNode()){
@@ -14558,9 +14559,11 @@ window.invSetSt=v=>{invSt=v;render()};
 
 /* فاتورة جديدة */
 function newLine(sv){return {name:'',price:0,qty:1}}
-function VInvNew(){const s=store(),c=s.cfg;
- /* 0.36.423: قرار محمد (أ) — كل أرقام الفاتورة وخاناتها وإجمالياتها وطباعتها لاتينية موحّدة */
- const num=numEn;
+function VInvNew(){const _h=VInvNew0();return '<div class=latinnum>'+_h+'</div>'}
+function VInvNew0(){const s=store(),c=s.cfg;
+ /* 0.36.423: قرار محمد (أ) — كل أرقام الفاتورة وخاناتها وإجمالياتها وطباعتها لاتينية موحّدة
+    0.36.424: وبنفس فاصل الآلاف المستخدم في باقي البرنامج (٬) — فاصل واحد في كل الشاشات */
+ const num=x=>numEn(x).replace(/,/g,'٬');
  if(!invDraft)invDraft={patient:invPid?+invPid:'',date:TODAY(),clinic:'',payer:'cash',payerName:'',items:[newLine(s)],disc:0,paid:'',notes:''};
  const d=invDraft;
  if(invPid&&!d.patient)d.patient=+invPid;
@@ -14644,6 +14647,8 @@ function VInvNew(){const s=store(),c=s.cfg;
  }
  return h}
 function lineHtml(l,i){const s=store();
+ /* 0.36.424: إجمالي البند لاتيني مثل باقي الفاتورة */
+ const num=x=>numEn(x).replace(/,/g,'٬');
  return '<div class=line><input class=ln placeholder="الخدمة" value="'+esc(l.name)+'" oninput="invLine('+i+',\'name\',this.value)" list=srvlist>'
   +'<input class=lq type=number min=0 step=1 value="'+esc(l.qty)+'" oninput="invLine('+i+',\'qty\',this.value,1)" title="العدد">'
   +'<input class=lp type=number min=0 step=0.01 value="'+esc(l.price)+'" oninput="invLine('+i+',\'price\',this.value,1)" title="السعر">'
@@ -14743,7 +14748,8 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
  let _credit=r2(Math.max(0,(+d.paid||0)-invTotal(Object.assign({},v,{vat:v.vat}))));
  if(_credit>0.004){
   const _need=invTotal(Object.assign({},v,{vat:v.vat}));
-  const _ok=await ask('المدفوع ('+numEn(+d.paid)+' ج) أكبر من المطلوب ('+numEn(_need)+' ج).<br><b>الزيادة '+numEn(_credit)+' ج ستُضاف إلى رصيد المريض «تحت الحساب»</b> وتُخصم من الفاتورة التالية.<br><br>متابعة؟','زيادة مدفوعة — تُضاف للرصيد','إضافة الزيادة إلى الرصيد');
+  const _n=x=>numEn(x).replace(/,/g,'٬');
+  const _ok=await ask('المدفوع ('+_n(+d.paid)+' ج) أكبر من المطلوب ('+_n(_need)+' ج). الزيادة '+_n(_credit)+' ج ستُضاف إلى رصيد المريض «تحت الحساب» وتُخصم من الفاتورة التالية. متابعة؟','زيادة مدفوعة — تُضاف إلى رصيد المريض','إضافة الزيادة إلى الرصيد');
   if(!_ok)return;
   v.paid=_need;v.creditTo=_credit;
  }
@@ -14805,8 +14811,8 @@ function print80(inner,title){
 }
 window.__r80doc=r80doc;
 window.invR80Html=id=>{
- /* 0.36.423: إيصال 80مم بنفس صيغة الأرقام اللاتينية */
- const num=numEn;
+ /* 0.36.423: إيصال 80مم بنفس صيغة الأرقام اللاتينية — وبفاصل الآلاف نفسه (0.36.424) */
+ const num=x=>numEn(x).replace(/,/g,'٬');
  const s=store(),c=s.cfg,v=(s.invoices||[]).find(x=>x.id===id);if(!v)return '';
  const p=pat(s,v.patient),due=invDue(s,v),paid=invPaid(s,v),sub=invSub(v);
  const line=(k,val)=>'<div class="r"><span>'+esc(k)+'</span><span dir=ltr>'+num(val)+'</span></div>';
@@ -14857,11 +14863,12 @@ window.invApplyVat=async id=>{
 /* عرض/طباعة الفاتورة */
 function VInv(id){const h=VInvCore(id);
  /* 0.36.90: VInvCore بيرجّع مستند كامل بترويسته — ممنوع نلفّه مرة أخرى (كانت الترويسة تطلع مرتين) */
- if(h.indexOf('doc-wrap')>=0)return h;
- return (h.indexOf('class=inv')>=0)?PRINT.wrapDoc(h,'فاتورة'):h}
+ const _o=(h.indexOf('doc-wrap')>=0)?h:((h.indexOf('class=inv')>=0)?PRINT.wrapDoc(h,'فاتورة'):h);
+ /* 0.36.424: أرقام الفاتورة لاتينية — نستثنيها من تحويل الأرقام لعربي بعد الرسم */
+ return '<div class=latinnum>'+_o+'</div>'}
 function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
- /* 0.36.423: عرض الفاتورة وطباعتها بنفس صيغة الأرقام اللاتينية */
- const num=numEn;
+ /* 0.36.423: عرض الفاتورة وطباعتها بنفس صيغة الأرقام اللاتينية — وبفاصل الآلاف نفسه (0.36.424) */
+ const num=x=>numEn(x).replace(/,/g,'٬');
  lockInvoiceFile(id);
  if(!v)return '<p class=hint>الفاتورة غير موجودة. <a href="#" onclick="go(\'invoices\');return false">رجوع</a></p>';
  const p=pat(s,v.patient),due=invDue(s,v),paid=invPaid(s,v),sub=invSub(v);
