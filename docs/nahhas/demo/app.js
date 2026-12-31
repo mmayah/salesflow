@@ -5430,12 +5430,14 @@ window.bkCloudFill=async()=>{
  if(!(window.NH&&NH.bkSched))return;
  try{
   const r=await NH.bkSched();
-  if(!r||!r.ok){atEl.textContent='لا أستطيع قراءة حالة النسخ على السيرفر الآن';return}
+  if(!r||!r.ok){atEl.textContent='لا يوجد سيرفر في هذه النسخة — لا نسخ مجدولة';
+   if(whEl)whEl.textContent='مكانها: لا شيء — النسخ المجدول يحتاج نسخة السيرفر.';return}
   const m=(r.mail||{}),d=(r.daily||{}),c=(r.sched||{});
   if(m.at){atEl.textContent=bkFmtAt(new Date(String(m.at)).getTime())+(m.ok?' — أُرسلت':' — '+(m.err||'لم تُرسل'))}
   else{atEl.textContent='لم تُرسل بعد — الجدول كل '+Math.round((c.mMin||360)/60)+' ساعة'}
   if(whEl)whEl.textContent='مكانها: '+(r.dir&&r.dir.path?String(r.dir.path):'مجلد النسخ على جهاز السيرفر')+' · وبريد المدير'
- }catch(e){atEl.textContent='لا أستطيع قراءة حالة النسخ على السيرفر الآن'}
+ }catch(e){atEl.textContent='لا يوجد سيرفر في هذه النسخة — لا نسخ مجدولة';
+  if(whEl)whEl.textContent='مكانها: لا شيء — النسخ المجدول يحتاج نسخة السيرفر.'}
 };
 function VTodayProtect(){const s=store();
  /* 0.36.330: بلوك «حماية البيانات» وحالة النسخة الاحتياطية للمدير وحده — كان يظهر لكل دور */
@@ -6030,9 +6032,9 @@ function VStkMoves(){const s=store();
   +'<div class=card><small>عدد الحركات</small><b>'+list.length+'</b></div></div>';
  /* 0.36.428: عمودا الشاهد والمعتمد — من حسابات المستخدمين المسجلة */
  const _mw=m=>String((m&&(m.witness||m.wit))||'').trim();
- const _ma=m=>String((m&&(m.approver||m.appr))||'').trim();
+ const _ma=m=>String((m&&(m.approver||m.appr))||'').trim()||String((m&&m.by)||'').trim();
  const _nW=list.filter(m=>_mw(m)).length,_nA=list.filter(m=>_ma(m)).length;
- h+='<p class=hint>موثقة بشاهد: <b>'+num(_nW)+'</b> من '+num(list.length)+' · موثقة بمعتمد: <b>'+num(_nA)+'</b> من '+num(list.length)+' — الشاهد والمعتمد يُسجَّلان من حسابات المستخدمين وقت الحركة.</p>';
+ h+='<p class=hint>موثقة بشاهد: <b>'+num(_nW)+'</b> من '+num(list.length)+' · موثقة بمعتمد: <b>'+num(_nA)+'</b> من '+num(list.length)+' — المعتمد هو الحساب الذي سجّل الحركة، أو المعتمد بكلمة سر في التسويات اليدوية.</p>';
  h+=list.length?'<table class=ptbl><tr><th>التاريخ</th><th>الوقت</th><th>الصنف</th><th>النوع</th><th>الكمية</th><th>قبل</th><th>بعد</th><th>المرجع</th><th>السبب</th><th>المسؤول</th><th>الشاهد</th><th>المعتمد</th></tr>'
   +list.slice(0,400).map(m=>{const it=(s.items||[]).find(i=>+i.id===+m.item)||{};
    return '<tr><td>'+fdate(m.date)+'</td><td dir=ltr>'+esc(m.at||'—')+'</td><td><b>'+esc(it.name||'—')+'</b></td>'
@@ -11303,8 +11305,7 @@ window.fillHomeKpis=function(){
    try{const g=id=>{const e=document.getElementById(id);return e?e.textContent.trim():''};
     localStorage.setItem('nh.kpi',JSON.stringify({v:(window.NH&&NH.dataVer)?NH.dataVer():0,sales:g('kv-sales'),coll:g('kv-coll'),exp:g('kv-exp'),drawer:g('kv-drawer'),dues:g('kv-dues'),unb:g('kv-unb'),credit:g('kv-credit')}))}catch(e){}
   }catch(e){}},160);
- /* بطاقة الشركات بتحتاج الدفتر كامل — آخر واحدة لأن ما تعطّلش باقي الأرقام */
- setTimeout(function(){try{put('kv-credit',__agg('credit',()=>insDue(s)))}catch(e){}},1200);
+ /* 0.36.428: كارت الشركات يُحسب في نفس تمريرة الأرقام مع بقية الكروت — لا تمريرة متأخرة */
 };
 /* 0.36.216: أرقام الرئيسية محفوظة من آخر فتح — تظهر فورًا مع الهيكل وبتتحدّث في الخلفية */
 window.homeKpiCache=function(){
@@ -12776,7 +12777,7 @@ function VToday(){const s=store(),t=TODAY(),u=curUser();
    +'<div class=card><small>صافي النقد المحصّل</small>'+scTag('اليوم')+'<b id=kv-coll>'+(window.__kpiLast["kv-coll"]||"…")+'</b><small class=hint id=kv-coll-bd>'+(window.__kpiLast["kv-coll-bd"]||"…")+'</small></div>'
    +'<div class=card><small>مصاريف نقدية اليوم</small>'+scTag('اليوم')+'<b id=kv-exp>'+(window.__kpiLast["kv-exp"]||"…")+'</b><span id=kv-expc></span></div>'
    +'<div class=card data-expr="homeDrawer"><small>صافي الدرج</small>'+scTag('اليوم')+'<b id=kv-drawer>'+(window.__kpiLast["kv-drawer"]||"…")+'</b><small class=hint>المحصّل − المصاريف النقدية</small></div>'
-   +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+(window.__kpiLast["kv-dues"]||"…")+'</b><small class=hint id=kv-dues-bd>'+(window.__kpiLast["kv-dues-bd"]||'')+'</small></div>'
+   +'<div class=card><small>مستحق على المرضى</small>'+scTag('الإجمالي')+'<b id=kv-dues>'+(window.__kpiLast["kv-dues"]||"…")+'</b><small class=hint id=kv-dues-bd>'+(window.__kpiLast["kv-dues-bd"]||'')+'</small><small class=hint id=kv-openinv>'+(window.__kpiLast["kv-openinv"]||'')+'</small></div>'
    +'<div class=card><small>طلبات غير مفوترة</small><b id=kv-unbo>'+(window.__kpiLast["kv-unbo"]||"…")+'</b><small class=hint id=kv-unbo-bd>'+(window.__kpiLast["kv-unbo-bd"]||"لم تُصدر لها فاتورة")+'</small></div>'
    +'<div class=card><small>خدمات على الحساب (لم تُفوتر)</small><b id=kv-unb>'+(window.__kpiLast["kv-unb"]||"…")+'</b><small class=hint>لم تُفوتر بعد</small></div>'
    +'<div class=card><small>مستحق على الشركات/التأمين</small>'+scTag('الإجمالي')+'<b id=kv-credit>'+(window.__kpiLast["kv-credit"]||"…")+'</b></div>'
