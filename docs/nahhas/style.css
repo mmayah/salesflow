@@ -2133,3 +2133,19 @@ body.nh-locked #app{visibility:hidden!important}
  .setall-link{white-space:normal;text-align:start;padding:2px 2px;font-size:12px}
  .setscope .panel{padding:14px;border-radius:12px}
 }
+
+/* 0.36.438: صفوف الجداول بالتبادل + تغميق عند الوقوف/اللمس، والشاشة بس — الطباعة نضيفة */
+.ptbl tbody tr:nth-child(even)>td,.ptbl>tr:nth-child(even)>td{background:#f7f9fc}
+.ptbl tbody tr,.ptbl>tr{transition:background-color .16s ease,box-shadow .16s ease}
+.ptbl tbody tr:hover>td,.ptbl>tr:hover>td{background:#eaf0fa}
+.ptbl tbody tr:active>td,.ptbl>tr:active>td{background:#dde7f7}
+.ptbl tr.hrow>td,.ptbl tr.hrow>th,.ptbl thead tr>th{transition:none}
+.ptbl tr.hrow:hover>td,.ptbl tr.hrow:hover>th,.ptbl thead tr:hover>th{background:inherit}
+@media (hover:none){
+ .ptbl tbody tr:hover>td,.ptbl>tr:hover>td{background:inherit}
+ .ptbl tbody tr:nth-child(even)>td,.ptbl>tr:nth-child(even)>td{background:#f7f9fc}
+}
+@media print{
+ .ptbl tbody tr>td,.ptbl>tr>td,.ptbl tbody tr:hover>td,.ptbl>tr:hover>td{background:#fff!important;box-shadow:none!important;transition:none!important}
+ .ptbl tr{page-break-inside:avoid}
+}
