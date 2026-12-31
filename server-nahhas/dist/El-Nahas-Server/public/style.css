@@ -2081,7 +2081,12 @@ body.nh-locked #app{visibility:hidden!important}
   header{flex-wrap:nowrap!important}
   header .brandwrap{min-width:0;flex:1 1 auto;overflow:hidden}
   header h1#brand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none;
-    font-size:clamp(.72rem,3.4vw,.95rem)!important;line-height:1.15}
+    font-size:min(.95rem,2.7vw)!important;line-height:1.15;letter-spacing:-.2px}
+  /* 0.36.426: على ٣٦٠ بخط أكبر ٢٠٪ الاسم العربي لازم يبان كامل — نخفي السطر الإنجليزي ونصغّر أزرار الشريط */
+  header .btxt small{display:none!important}
+  header .hbtns .bell{padding:3px 4px!important;font-size:.92rem!important}
+  header .blogo{height:26px;width:26px}
+  header .brandwrap{gap:4px}
   header .btxt{min-width:0;overflow:hidden}
   header .btxt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-size:clamp(.5rem,2.2vw,.62rem)}
   header .hbtns{flex:0 0 auto}
