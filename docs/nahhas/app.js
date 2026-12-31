@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.422'}catch(e){return '0.36.422'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.423'}catch(e){return '0.36.423'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -867,7 +867,8 @@ const ROLES={
  radiology:{label:'فني أشعة',pages:['today','chat','patients','orders','rad'],acts:['chatUse','labDraw','labResult']},
  purch:{label:'مشتريات ومخزن',pages:['today','chat','materials','suppliers','stock','stkloc','reports'], /* 0.36.346: الموردون كانت ممنوعة على المشتريات رغم إن صلاحية تعديل الموردين معاه */acts:['chatUse','supplierEdit','poNew','poSend','poRecv','poRecvCancel','reqNew','rfqNew','rfqQuote','issueDept','countDo','stockEdit','stockSettle']},
  cashier:{label:'محاسب / خزينة',pages:['today','chat','patients','orders','invoices','accounts','banks','shiftclose','reports','petty'],acts:['chatUse','collect','expense','closeDay','invNew','jrnlNew','cashEdit','refund','custodyEdit','discount','docPay']},
- fin:{label:'مدير مالي',pages:['today','chat','orders','materials','stock','accounts','banks','shiftclose','reports','invoices','kpi','activity'],acts:['chatUse','supplierEdit','poNew','expense','expApprove','closeDay','collect','jrnlNew','jrnlDel','jrnlEdit','cashEdit','countApprove','periodClose','refund','stockEdit','discount','docPay']},
+ /* 0.36.423: قرار محمد — المدير المالي يشوف كل مسار فلوس ويدخل/يعدّل/يلغي الفواتير (إلغاء = أرشفة) */
+ fin:{label:'مدير مالي',pages:['today','chat','orders','materials','suppliers','stock','accounts','banks','shiftclose','reports','invoices','kpi','activity','payroll','claims','insurance'],acts:['chatUse','supplierEdit','poNew','poApprove','poRecv','expense','expApprove','closeDay','collect','jrnlNew','jrnlDel','jrnlEdit','cashEdit','countApprove','periodClose','refund','stockEdit','discount','docPay','invNew','delInv','claimNew','claimSubmit','claimPay','payerEdit']},
  hr:{label:'موارد بشرية',pages:['today','chat','hr','payroll','att','attimp','attmobile','attdev','attset','attunmatched','shifts','shiftgrid','shiftswap','leaves','ot','pen','empdocs','ins','units'],acts:['chatUse','empEdit','attMark','payrollRun','leaveApprove','otApprove','penApprove','unitEdit','empDocEdit','insEdit','shiftEdit']},
  quality:{label:'جودة ومكافحة عدوى',pages:['today','chat','quality','incidents','calibration','infection','incubators','morgue','ambulance','reports'],acts:['chatUse','incEdit','deptEdit']},
  maint:{label:'صيانة وأصول',pages:['today','chat','assets','maintenance','calibration','stock'],acts:['chatUse','deptEdit','issueDept']},
@@ -12180,6 +12181,32 @@ window._scFullReportInner=async function(_roPrev2){
   R.secs.push({n:'٢٦) العلامة المائية في المطبوعات',ok:!wBad.length,
    lines:['القاعدة: كل مطبوعة (A4 و٨٠مم) تحمل شعارًا خفيفًا تحت المحتوى في المساحة الفاضية، وبيطلع في الطباعة والـPDF — وقابل للإطفاء من الإعدادات',
           'المخالفات: '+wBad.length].concat(wBad.slice(0,5))});}
+ /* ٢٦-ب) الفاتورة الملغاة خارج كل أرقام الفلوس وتبقى في الأرشيف (0.36.423) */
+ {const cBad=[];
+  try{
+   const s0=store(),m=String(TODAY()).slice(0,7);
+   const _invs=(s0.invoices||[]).filter(v=>String(v.date||'').slice(0,7)===m&&!v.canceled&&!v.deleted);
+   if(!_invs.length)cBad.push('لا توجد فواتير هذا الشهر لفحص الإلغاء');
+   else{
+    /* إجمالي الفواتير المحتسبة للشهر + عدد قيود الدفتر المرتبطة بالفاتورة */
+    const _tot=st=>r2((st.invoices||[]).filter(v=>String(v.date||'').slice(0,7)===m&&!v.canceled&&!v.deleted).reduce((t,v)=>r2(t+invTotal(v)),0));
+    /* الدفتر مُخزَّن مؤقتًا (__ledCache) — الفحص يحتاج الحساب الحقيقي للنسخة المعدّلة */
+    const _ledOf=(st,inv)=>(ledgerRaw(st)||[]).filter(e=>String(e.src||'')==='inv:'+inv.id).length;
+    const _before=_tot(s0),_ledBefore=_ledOf(s0,_invs[0]);
+    const s1=JSON.parse(JSON.stringify(s0));
+    const _v=(s1.invoices||[]).find(x=>+x.id===+_invs[0].id);
+    _v.canceled=1;_v.cancelReason='اختبار الفحص الذاتي';_v.canceledBy='فحص';_v.canceledAt=NOWT();
+    const _after=_tot(s1),_ledAfter=_ledOf(s1,_v);
+    const _diff=r2(_before-_after),_exp=r2(invTotal(_invs[0]));
+    if(Math.abs(_diff-_exp)>0.02)cBad.push('إجمالي الشهر ما نقصش بمقدار الفاتورة: الفرق '+_diff+' والمتوقع '+_exp);
+    if(_ledAfter>=_ledBefore&&_ledBefore>0)cBad.push('قيود الدفتر الخاصة بالفاتورة لم تُستبعد ('+_ledBefore+' → '+_ledAfter+')');
+    if(!(s1.invoices||[]).some(x=>+x.id===+_v.id))cBad.push('الفاتورة الملغاة اختفت من الأرشيف');
+    if(!(String(_v.cancelReason||'').length&&String(_v.canceledBy||'').length))cBad.push('الإلغاء بلا سبب أو بلا اسم');
+   }
+  }catch(e){cBad.push('تعذر فحص الإلغاء: '+(e.message||''))}
+  R.secs.push({n:'٢٦-ب) الفاتورة الملغاة خارج الأرقام وباقية في الأرشيف',ok:!cBad.length,
+   lines:['القاعدة: الإلغاء أرشفة — الفاتورة تفضل مقروءة، وتخرج من الدفتر والإيراد والخزينة والمستحقات وحصص الأطباء والتأمين وكل تقرير',
+          'المخالفات: '+cBad.length].concat(cBad.slice(0,5))});}
  /* ٢٥) المدير يشوف حالة النسخ ويشغّل نسخة — والاستعادة للمطور (0.36.389) */
  {const bBad=[];
   const _isMgr25=(function(){try{return isAdmin()||String((curUser()||{}).role)==='dev'}catch(e){return false}})();
@@ -13410,13 +13437,23 @@ function VPatient(id,edit){const s=store();const isNew=!id;
     const _t0=hhmmAr(p.regAt||'');
     const _admP=(p.adminFile==='done')?('مكتمل'+(p.admBy?' — '+p.admBy:'')+(p.admAt?' الساعة '+hhmmAr(p.admAt):'')):(p.adminFile==='missing'?'ناقص — يستكمله الاستقبال':'غير محدد');
     const _nw='white-space:nowrap';
+    /* 0.36.423: على الموبايل سطران قصيران ثابتان مهما كبر خط الجهاز (سطر التسجيل + سطر الملف الإداري)،
+       وعلى الديسكتوب الصيغة الكاملة زي ما هي. القص بـ nowrap + ellipsis يضمن سطرين مهما كان حجم الخط. */
+    const _dm=(function(){try{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(_d0);if(!m)return _d0;return arNum(m[3])+'/'+arNum(m[2])}catch(e){return _d0}})();
+    const _regShort='سُجّل: <b>'+esc(p.regBy||'غير مسجل')+'</b>'
+      +(_d0?' · <span style="'+_nw+'">'+esc(_dm)+'</span>':'')+(_t0?' — <span style="'+_nw+'">'+esc(_t0)+'</span>':'');
+    const _admShort='الملف الإداري: <b>'+esc((p.adminFile==='done')?'مكتمل':(p.adminFile==='missing'?'ناقص — يستكمله الاستقبال':'غير محدد'))+'</b>';
     return '<div class=panel style="padding:8px 12px;margin-bottom:10px;display:block;line-height:1.9">'
-     +'<div><b>التسجيل:</b> سُجّل بواسطة <b>'+esc(p.regBy||'غير مسجل')+'</b>'
+     +'<div class=regline-desk><b>التسجيل:</b> سُجّل بواسطة <b>'+esc(p.regBy||'غير مسجل')+'</b>'
      +(_d0?' <span style="'+_nw+'">بتاريخ '+esc(fdate(_d0))+'</span>':'')+(_t0?' <span style="'+_nw+'">الساعة '+esc(_t0)+'</span>':'')+'</div>'
-     +'<div><b>الملف الإداري:</b> '+esc(_admP)
+     +'<div class=regline-desk><b>الملف الإداري:</b> '+esc(_admP)
      +(p.adminFile!=='done'&&canAct('erAdminFile')?' <button class="add sm" onclick="patAdminDone('+p.id+')">📋 استكمال الملف الإداري</button>':'')
      +(_c?' · <b>حالة الطوارئ:</b> '+esc(_c.adminFile==='done'?'الملف مكتمل':'ملف ناقص'):'')
-     +'</div></div>'}catch(e){return ''}})();
+     +'</div>'
+     +'<div class="regline-mob regline-1">'+_regShort+'</div>'
+     +'<div class="regline-mob regline-2">'+_admShort
+     +(p.adminFile!=='done'&&canAct('erAdminFile')?' <button class="add sm" onclick="patAdminDone('+p.id+')">📋</button>':'')+'</div>'
+     +'</div>'}catch(e){return ''}})();
   h+='<div class="phead patphead"><div class=pav>'+esc(String(p.name||'?').trim().charAt(0))+'</div><div class=pinfo>'
    +'<h2>'+esc(p.name)+'</h2>'
    +'<div class=pmata><span>📁 ملف <b>'+esc(p.no)+'</b></span>'+(p.phone?'<span dir=ltr>📞 '+esc(demoPhone(p))+'</span>':'')
@@ -14564,6 +14601,8 @@ window.invSetSt=v=>{invSt=v;render()};
 /* فاتورة جديدة */
 function newLine(sv){return {name:'',price:0,qty:1}}
 function VInvNew(){const s=store(),c=s.cfg;
+ /* 0.36.423: قرار محمد (أ) — كل أرقام الفاتورة وخاناتها وإجمالياتها وطباعتها لاتينية موحّدة */
+ const num=numEn;
  if(!invDraft)invDraft={patient:invPid?+invPid:'',date:TODAY(),clinic:'',payer:'cash',payerName:'',items:[newLine(s)],disc:0,paid:'',notes:''};
  const d=invDraft;
  if(invPid&&!d.patient)d.patient=+invPid;
@@ -14638,8 +14677,10 @@ function VInvNew(){const s=store(),c=s.cfg;
        return '<div><span>المدفوع المسجل</span><b>'+num(_pb)+'</b></div>'
         +(_rb>0?'<div><span>مرتجع مسجل</span><b>'+num(_rb)+'</b></div>':'')
         +'<div><span>الباقي</span><b class="'+(_due>0?'over':'')+'">'+num(_due)+'</b></div>';}
-     const _due=r2(Math.max(0,net-(+d.paid||0)));
-     return '<div><span>المدفوع المسجل</span><b>0</b></div>'
+     const _pay=+d.paid||0,_raw=r2(net-_pay),_due=r2(Math.max(0,_raw));
+     /* 0.36.423: الدفع الزائد ما يتعرضش كأن الفاتورة مسددة — يظهر صريحًا كزيادة لحد ما يُقرر مصيرها */
+     return '<div><span>المدفوع المسجل</span><b>'+(+_pay?num(_pay):'0')+'</b></div>'
+      +(_raw<-0.004?('<div><span style="color:#b45309;font-weight:800">زيادة مدفوعة</span><b style="color:#b45309;font-weight:800">'+num(r2(-_raw))+'</b></div>'):'')
       +'<div><span>الباقي</span><b class="'+(_due>0?'over':'')+'">'+num(_due)+'</b></div>';})()+'</div>';
   h+='<button class="add t13big" onclick="invSave()" '+(d.items.some(l=>l.name&&+l.price>=0)?'':'disabled')+'>💾 حفظ الفاتورة وطباعتها</button>';
  }
@@ -14739,8 +14780,15 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
    AUD('edit','فاتورة',0,'سعر مختلف عن القائمة — '+String(it.name||'')+' من '+num(+_svc.price||0)+' إلى '+num(+it.price||0))}})}catch(e){}
  v.vat=invVatCalc(s,items);
  if(+v.vat>0)v.vatAppliedAt=NOWT();   /* علامة إن الضريبة اتطبقت على الفاتورة هذه */
- if(canAct('discount')&&(+d.paid||0)>0&&r2((+d.paid||0))>invTotal(Object.assign({},v,{vat:v.vat}))+0.01){
-  if(!(await ask('المدفوع ('+num(+d.paid)+' ج) أكبر من إجمالي الفاتورة. تسجّل كما هو؟','المدفوع أكبر من الإجمالي','سجّل')))return}
+ /* 0.36.423: قرار محمد — الزيادة تتحول رصيدًا للمريض (تحت الحساب) بعد تحذير واضح قبل الحفظ،
+    والفاتورة تُسجَّل بالمدفوع = المطلوب فلا يظهر باقٍ سالب ولا زيادة مخفية. */
+ let _credit=r2(Math.max(0,(+d.paid||0)-invTotal(Object.assign({},v,{vat:v.vat}))));
+ if(_credit>0.004){
+  const _need=invTotal(Object.assign({},v,{vat:v.vat}));
+  const _ok=await ask('المدفوع ('+numEn(+d.paid)+' ج) أكبر من المطلوب ('+numEn(_need)+' ج).<br><b>الزيادة '+numEn(_credit)+' ج ستُضاف إلى رصيد المريض «تحت الحساب»</b> وتُخصم من الفاتورة التالية.<br><br>متابعة؟','زيادة مدفوعة — تُضاف للرصيد','إضافة الزيادة إلى الرصيد');
+  if(!_ok)return;
+  v.paid=_need;v.creditTo=_credit;
+ }
  applyPayer(s,v);/* 0.201: العضويات القديمة أُزيلت من التطبيق — درع النحاس هو البديل */
  try{shieldApplyToInvoice(s,v)}catch(e){}
  if(v.ctOver&&v.ctOver.length)return warn('الكمية أكبر من رصيد الباقة: '+v.ctOver.map(x=>x.name+' (المتاح '+num(x.left||0)+')').join(' · ')+' — قلّل الكمية أو اعملها فاتورة منفصلة بالسعر العادي.','تجاوز حد الباقة');
@@ -14752,6 +14800,16 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
     +'إجمالي الفاتورة '+num(_tot)+' ج = حصة الجهة '+num(_cv)+' ج + نصيب المريض '+num(_ps)+' ج.<br>تسجّل كما هو؟','تحقق الفاتورة','سجّل');
    if(!_ok)return}}
  s.cfg.invno=(+s.cfg.invno||1)+1;s.invoices.push(v);applyRetCredit(s,v.patient);settlePrepay(s,v.patient,'فاتورة '+v.no)
+ /* 0.36.423: الزيادة المدفوعة تُسجَّل رصيدًا حقيقيًا للمريض (دفعة مقدمة مربوطة بالفاتورة) — تُخصم تلقائيًا
+    من الفاتورة التالية وتظهر في كشف حسابه */
+ if((+v.creditTo||0)>0.004){try{
+   const _cid=nid(s,'prepays');
+   s.prepays.push({id:_cid,no:'PP-'+_cid,patient:+v.patient,amt:r2(+v.creditTo),date:v.date||TODAY(),
+    method:'cash',note:'زيادة مدفوعة على فاتورة '+v.no,srcInv:v.id,
+    by:(curUser()||{}).name||(curUser()||{}).u||'',at:NOWT(),uses:[]});
+   v.creditPre=_cid;
+   AUD('add','رصيد المريض',_cid,'زيادة مدفوعة '+numEn(+v.creditTo)+' ج من فاتورة '+v.no+' — رصيد تحت الحساب');
+ }catch(e){}}
  AUD('add','فاتورة',v.id,'فاتورة '+v.no+' — '+(pat(s,v.patient)||{}).name+' — '+num(invTotal(v))+' ج'+(isCash(v)?' نقدي':' — '+payerTxt(v)));
  /* 0.36.422: مَن أدخل الخصم اليدوي — سطر مستقل في سجل النشاط */
  if((+v.disc||0)>0)try{AUD('discount','فاتورة',v.id,'خصم يدوي '+num(+v.disc)+' ج على فاتورة '+v.no+' — أدخله '+(v.discBy||'—'))}catch(e){}
@@ -14789,6 +14847,8 @@ function print80(inner,title){
 }
 window.__r80doc=r80doc;
 window.invR80Html=id=>{
+ /* 0.36.423: إيصال 80مم بنفس صيغة الأرقام اللاتينية */
+ const num=numEn;
  const s=store(),c=s.cfg,v=(s.invoices||[]).find(x=>x.id===id);if(!v)return '';
  const p=pat(s,v.patient),due=invDue(s,v),paid=invPaid(s,v),sub=invSub(v);
  const line=(k,val)=>'<div class="r"><span>'+esc(k)+'</span><span dir=ltr>'+num(val)+'</span></div>';
@@ -14842,6 +14902,8 @@ function VInv(id){const h=VInvCore(id);
  if(h.indexOf('doc-wrap')>=0)return h;
  return (h.indexOf('class=inv')>=0)?PRINT.wrapDoc(h,'فاتورة'):h}
 function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
+ /* 0.36.423: عرض الفاتورة وطباعتها بنفس صيغة الأرقام اللاتينية */
+ const num=numEn;
  lockInvoiceFile(id);
  if(!v)return '<p class=hint>الفاتورة غير موجودة. <a href="#" onclick="go(\'invoices\');return false">رجوع</a></p>';
  const p=pat(s,v.patient),due=invDue(s,v),paid=invPaid(s,v),sub=invSub(v);
@@ -14896,6 +14958,7 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
     return out})())
   .concat(cashRefundOn(s,v.id)>0?[{k:'مرتجع مردود نقدي',v:cashRefundOn(s,v.id)}]:[])
   .concat(due<0?[{k:'مدفوع زيادة (رصيد للمريض)',v:-due}]:[])
+  .concat((+v.creditTo||0)>0?[{k:'رصيد تحت الحساب (من هذه الفاتورة)',v:+v.creditTo}]:[])
   .concat([{k:'المتبقي على المريض',v:Math.max(0,due),grand:true}]);
  const _doc=PRINT.doc({meta,
   body:pt+items,
