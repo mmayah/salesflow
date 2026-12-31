@@ -9151,6 +9151,8 @@ function VAssocOne(id){
 }
 
 /* 0.36.438: «الجديد في النسخة» — من ملف whatsnew.js جوه الحزمة، مش مكتوب في الكود */
+/* 0.36.438: تاريخ الإصدار يُعرض عربيًا (كان يظهر 2026-12-31 خامًا) */
+function wnDate(d){try{const x=String(d||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(x))return x;return fdate(x)}catch(e){return String(d||'')}}
 function VWhatsNew(){
  try{localStorage.setItem('nh.wnSeen',APP_VER)}catch(e){}
  const L=(window.NH_WHATSNEW||[]).slice();
@@ -9158,14 +9160,14 @@ function VWhatsNew(){
  let h='<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>'
   +'<div class=mtop><h3>🆕 الجديد في النسخة '+esc(String(cur.v||APP_VER))+'</h3></div>';
  h+='<div class=panel><b>نسختك الحالية: <span dir=ltr>'+esc(String(cur.v||APP_VER))+'</span></b>'
-  +(cur.d?'<span class=hint> · '+esc(cur.d)+'</span>':'')
+  +(cur.d?'<span class=hint> · '+esc(wnDate(cur.d))+'</span>':'')
   +'<ul style="margin:10px 0 0;padding-inline-start:18px;line-height:1.9">'
   +(cur.items||[]).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>';
  const prev=L.slice(1);
  if(prev.length){
   h+='<div class=panel><b>نسخ سابقة</b>';
   prev.forEach(x=>{
-   h+='<div style="margin-top:12px"><b dir=ltr>'+esc(String(x.v||''))+'</b>'+(x.d?'<span class=hint> · '+esc(x.d)+'</span>':'')
+   h+='<div style="margin-top:12px"><b dir=ltr>'+esc(String(x.v||''))+'</b>'+(x.d?'<span class=hint> · '+esc(wnDate(x.d))+'</span>':'')
     +'<ul style="margin:6px 0 0;padding-inline-start:18px;line-height:1.8">'
     +(x.items||[]).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>';
   });
