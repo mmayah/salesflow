@@ -2081,8 +2081,9 @@ body.nh-locked #app{visibility:hidden!important}
   header{flex-wrap:nowrap!important}
   header .brandwrap{min-width:0;flex:1 1 auto;overflow:hidden}
   /* 0.36.431: اسم الشريط بحجم مقروء (أرضية ١٣px ويتكبر مع خط الجهاز) بدل ٩٫٥px مربوط بعرض الشاشة */
-  header h1#brand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none;
-    font-size:max(13px,.82rem)!important;line-height:1.5;letter-spacing:-.2px;padding-block:1px}
+  /* 0.36.432: على ٣٦٠ بخط ٢٢px الاسم كان يُقصّ أفقيًا — صار يلفّ لسطرين بدل القصّ */
+  header h1#brand{white-space:normal;overflow:visible;text-overflow:clip;max-width:none;
+    font-size:max(13px,.82rem)!important;line-height:1.35;letter-spacing:-.2px;padding-block:1px;word-break:normal}
   /* 0.36.426: على ٣٦٠ بخط أكبر ٢٠٪ الاسم العربي لازم يبان كامل — نخفي السطر الإنجليزي ونصغّر أزرار الشريط */
   header .btxt small{display:none!important}
   header .hbtns .bell{padding:3px 4px!important;font-size:.92rem!important}
