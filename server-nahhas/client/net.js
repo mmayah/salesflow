@@ -1429,6 +1429,15 @@
     h += '<h3>🩺 تقرير الأثر</h3><div class="panel"><p class=hint>يفحص الفواتير القديمة التي فيها رقم مخزّن متعارض مع الحركة (مدفوع مخزّن + دفعات · حصة جهة أكبر من الإجمالي · نصيب مريض بالسالب). <b>قراءة فقط — لا يمسح ولا يعدّل أي شيء.</b></p>'
       + '<div class=fbtns><button class="add grey" onclick="auditBackup(this)">🛡 نسخة أمان أولًا</button>'
       + '<button class=add onclick="auditMoney(this)">🔎 افحص البيانات</button></div><div id=nh-audit-res class=hint style="margin-top:8px"></div></div>';
+    /* 0.36.438: مسح بيانات المرضى والحركة — نسخة أمان إجبارية، وقائمة واضحة قبل التأكيد */
+    h += '<h3>🗑 مسح بيانات المرضى والحركة</h3><div class="panel">'
+      + '<p class=hint><b>يُمسح:</b> المرضى · المواعيد · الفواتير · الدفعات · المردودات · المرتجعات · المقدمات · الخدمات على الحساب · تحصيلات الجهات · المطالبات · المصروفات · حركة المخزون · الإقفالات · الإقامات · إشغال الأسرّة · الطوارئ · العمليات · الطلبات · المشتريات · المرتبات · الحضور · الإجازات · الوقت الإضافي · الجزاءات · العهد · النثرية · الموافقات · نداءات التمريض · الورديات · المشرحة · الإسعاف · ترصد العدوى · حركة الدعم · الإتلاف · الجرد · الشطب · الجودة · الحوادث · الوجبات.</p>'
+      + '<p class=hint><b>يبقى كما هو:</b> العيادات · الأطباء · الخدمات والأسعار · الأدوية والمستلزمات · الأقسام · تعريف الأسرّة وغرف العمليات · الموردون · جهات التحصيل · الموظفون · المستخدمون والأدوار · اسم المستشفى والشعار · إعدادات النسخ والسحابة.</p>'
+      + '<p class=hint><label class=chk><input type=checkbox id=clr-stock> امسح الأدوية والمستلزمات كذلك (غير محدد افتراضيًا)</label></p>'
+      + '<div class=fbtns><button class="add grey" onclick="auditBackup(this)">🛡 نسخة أمان أولًا</button>'
+      + '<input id=clr-word placeholder="اكتب: امسح" style="max-width:160px" oninput="clrCheck()">'
+      + '<button class="add" id=clr-go disabled onclick="clrRun(this)">🗑 نفّذ المسح</button></div>'
+      + '<div id=nh-clr-res class=hint style="margin-top:8px"></div></div>';
     /* 0.36.438: قسم الاسترجاع جوه صفحة «النسخ الاحتياطي» نفسها — قائمة النسخ والمعاينة والاستعادة */
     h += '<h3>♻️ الرجوع من نسخة</h3><div class="panel">' + restBody() + '</div>';
     setTimeout(function () {
@@ -1807,6 +1816,7 @@
         + (sn.size ? ' · الحجم: <b>' + clKb(sn.size) + '</b>' : '')
         + (sn.day ? ' · اليوم: <span dir=ltr>' + clEsc(sn.day) + '</span>' : '')
         + (r.error ? '<br>' + clEsc(r.error) : '');
+      if (r.ok && sn.name) { CLR_OK = true; window.__clrSnap = sn.name; try { clrCheck(); } catch (e2) { } }
     } catch (e) { if (box) box.innerHTML = '<b style="color:#B42318">فشلت النسخة: ' + clEsc(e.message) + '</b>'; }
     if (btn) { btn.disabled = false; btn.textContent = '🛡 نسخة أمان أولًا'; }
   };
@@ -1828,6 +1838,37 @@
       if (box) box.innerHTML = h;
     } catch (e) { if (box) box.innerHTML = '<b style="color:#B42318">' + clEsc(e.message) + '</b>'; }
     if (btn) { btn.disabled = false; btn.textContent = '🔎 افحص البيانات'; }
+  };
+  /* 0.36.438: المسح — النسخة شرط: الزر ما يفعّلش غير بعد نسخة أمان ناجحة + كلمة التأكيد */
+  var CLR_OK = false;
+  window.clrCheck = function () {
+    var w = document.getElementById('clr-word'), b = document.getElementById('clr-go');
+    if (b) b.disabled = !(CLR_OK && w && String(w.value || '').trim() === 'امسح');
+  };
+  window.clrRun = async function (btn) {
+    var box = document.getElementById('nh-clr-res');
+    var st = document.getElementById('clr-stock');
+    if (!CLR_OK) { if (box) box.innerHTML = '<b style="color:#B42318">أنشئ نسخة أمان أولًا.</b>'; return; }
+    if (!confirm('سيتم مسح بيانات المرضى والحركة نهائيًا من قاعدة البيانات.\nالحسابات والإعدادات والأدوية والأساسيات تبقى.\nنسخة الأمان موجودة: ' + (window.__clrSnap || '') + '\n\nهل نكمل؟')) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'بيمسح…'; }
+    if (box) box.innerHTML = 'جارٍ المسح…';
+    try {
+      var r = await req('/api/data/clear', { method: 'POST', body: JSON.stringify({ confirm: 'امسح', alsoStock: !!(st && st.checked) }), timeout: 180000 });
+      if (!r.ok) { if (box) box.innerHTML = '<b style="color:#B42318">' + clEsc(r.error || 'فشل') + '</b>'; }
+      else {
+        var keep = ['items', 'clinics', 'doctors', 'services', 'departments', 'beds', 'suppliers', 'payers', 'employees'];
+        var h = '<b style="color:#1F7A3F">تم المسح ✅</b> · نسخة الأمان: <span dir=ltr>' + clEsc((r.safety || {}).name || '') + '</span> · ' + clKb((r.safety || {}).size || 0);
+        h += '<table class=grid style="margin-top:8px"><tr><th>المجموعة</th><th>قبل</th><th>بعد</th></tr>';
+        keep.forEach(function (k) { h += '<tr><td>' + k + '</td><td>' + (+((r.before || {})[k]) || 0) + '</td><td>' + (+((r.after || {})[k]) || 0) + '</td></tr>'; });
+        h += '</table>';
+        if (box) box.innerHTML = h;
+        CLR_OK = false; window.__clrSnap = '';
+        var w = document.getElementById('clr-word'); if (w) w.value = '';
+        clrCheck();
+        try { bkLoad(); } catch (e) { }
+      }
+    } catch (e) { if (box) box.innerHTML = '<b style="color:#B42318">' + clEsc(e.message) + '</b>'; }
+    if (btn) { btn.disabled = false; btn.textContent = '🗑 نفّذ المسح'; }
   };
   window.bkAvail = function () {
     var box = document.getElementById('nh-bk-avail');

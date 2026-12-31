@@ -4028,6 +4028,40 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
   }
 
   /* 0.36.437: قائمة النسخ المتاحة لكل طبقة + معاينة قبل الاستعادة (للمطور فقط) */
+  /* 0.36.438: مسح بيانات المرضى والحركة — للمطور فقط، بنسخة أمان إجبارية قبل أي حذف.
+     يفضل: العيادات والأطباء والخدمات والأدوية والمستلزمات والأقسام والأسرّة (تعريف) والموردون
+     وجهات التحصيل والموظفون والإعدادات والمستخدمون. */
+  if (p === '/api/data/clear' && m === 'POST') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'المسح للمطور فقط' });
+    const b = await readBody(req);
+    if (String(b.confirm || '').trim() !== 'امسح') return send(res, 400, { ok: false, error: 'يجب أن تكتب كلمة: امسح' });
+    const DEL = ['patients', 'appts', 'invoices', 'pays', 'refunds', 'returns', 'prepays', 'charges', 'insPays',
+      'compPays', 'claims', 'expenses', 'moves', 'closings', 'admissions', 'bedOcc', 'er', 'surgeries', 'orders',
+      'purchases', 'purInv', 'payrolls', 'att', 'attPunch', 'leaves', 'ot', 'pen', 'custody', 'petty', 'pettyTx',
+      'auths', 'nursingCalls', 'shiftAssign', 'shiftSwap', 'morgue', 'ambulance', 'infection', 'shieldBen',
+      'shieldUse', 'shieldDeal', 'shieldPays', 'disposals', 'stocktake', 'writeoff', 'quality', 'incidents', 'meals'];
+    if (b.alsoStock) DEL.push('items');
+    /* ١) نسخة أمان إجبارية — لو فشلت، المسح لا يحدث */
+    let safety = null;
+    try { const sn = lbSnapshot(); safety = { name: sn.name, day: sn.day, size: sn.size, path: path.join(BKD, sn.name) }; }
+    catch (e) { return send(res, 500, { ok: false, error: 'لم تُنشأ نسخة الأمان — لم يُمسح أي شيء: ' + e.message }); }
+    if (!safety || !safety.name) return send(res, 500, { ok: false, error: 'لم تُنشأ نسخة الأمان — لم يُمسح أي شيء' });
+    /* ٢) عدّ قبل، ثم حذف من الجداول المحددة فقط */
+    const before = {}, after = {}, removed = {};
+    const cnt = (c) => { try { return st('SELECT COUNT(*) n FROM rec WHERE coll=?').get(c).n; } catch (e) { return 0; } };
+    const KEEP_SHOW = ['items', 'clinics', 'doctors', 'services', 'departments', 'beds', 'suppliers', 'payers', 'employees'];
+    KEEP_SHOW.concat(DEL).forEach(c => { before[c] = cnt(c); });
+    try {
+      const del = st('DELETE FROM rec WHERE coll IN (' + DEL.map(() => '?').join(',') + ')');
+      DEL.forEach(c => { del.run(c); });
+    } catch (e) { return send(res, 500, { ok: false, error: 'فشل الحذف بعد النسخة: ' + e.message, safety: safety }); }
+    KEEP_SHOW.concat(DEL).forEach(c => { after[c] = cnt(c); });
+    DEL.forEach(c => { removed[c] = before[c] || 0; });
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'dataClear', 'مسح بيانات المرضى والحركة — نسخة ' + safety.name + ' — صفوف ' + Object.keys(removed).reduce((t, k) => t + removed[k], 0)); } catch (_) { }
+    log('data clear by', a.u.u, '— removed rows', Object.keys(removed).reduce((t, k) => t + removed[k], 0), '— safety', safety.name);
+    return send(res, 200, { ok: true, safety: safety, before: before, after: after, removed: removed, alsoStock: !!b.alsoStock });
+  }
+
   /* 0.36.438: تقرير الأثر — قراءة فقط، للمطور. يكشف أي فاتورة فيها رقم مخزّن متعارض مع الحركة */
   if (p === '/api/audit/money' && m === 'GET') {
     if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'تقرير الأثر للمطور فقط' });

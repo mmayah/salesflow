@@ -309,6 +309,27 @@ function _cw(coll){
  }catch(e){return true}
 }
 let _seedPending=false;
+/* 0.36.438: ترحيل دفعة قديمة مخزّنة على الفاتورة إلى صف دفعة حقيقي — مرة واحدة، وبفرق المبلغ فقط.
+   الهدف: الرصيد النهائي لا يتغير، والمصدر يصبح الدفعات وحدها فلا يتضاعف أي مبلغ. */
+function _migLegacyPaid(s){
+ if(!s||!Array.isArray(s.invoices)||!Array.isArray(s.pays))return false;
+ const sum={};
+ s.pays.forEach(p=>{if(p&&p.invoice)sum[+p.invoice]=(sum[+p.invoice]||0)+(+p.amt||0)});
+ let ch=false;
+ s.invoices.forEach(v=>{
+  if(!v||v.deleted||v.paidMigrated)return;
+  const sp=r2(+v.paid||0);if(!(sp>0))return;
+  const have=r2(sum[+v.id]||0),extra=r2(sp-have);
+  if(extra>0.009){
+   s.pays.push({id:nid(s,'pays'),no:'',_wn:'RCP',invoice:+v.id,amt:extra,date:v.date||TODAY(),at:NOWT(),
+    method:'cash',by:'ترحيل',atMs:Date.now(),note:'ترحيل دفعة قديمة مخزّنة على الفاتورة'});
+   sum[+v.id]=r2(have+extra);
+  }
+  v.paid=0;v.paidMigrated=1;ch=true;
+ });
+ if(ch){try{window.__idxReset&&window.__idxReset()}catch(e){}}
+ return ch;
+}
 function storeBase(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(!s||typeof s!=='object'){s=emptyState();if(!_pvOn())localStorage.setItem(KEY,JSON.stringify(s))}
  const d=emptyState();
@@ -317,6 +338,8 @@ function storeBase(){let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){
  if(!s.cfg||typeof s.cfg!=='object')s.cfg=d.cfg;
  for(const k of['name','address','phone','landline','cr','tax','footer'])if(s.cfg[k]==null)s.cfg[k]=d.cfg[k];
  if(!s.cfg.ui)s.cfg.ui=Object.assign({},d.cfg.ui);
+ /* 0.36.438: ترحيل المدفوع القديم مرة واحدة */
+ try{if(!s.cfg.paidMig2){if(_migLegacyPaid(s))_seedPending=true;s.cfg.paidMig2=1}}catch(e){}
  if(_cw('govs')&&!(s.govs||[]).length){s.govs=govsInit();_seedPending=true}
  if(_cw('clinics')&&!(s.clinics||[]).length){s.clinics=d.clinics;_seedPending=true}
  if(_cw('departments')&&!(s.departments||[]).length){s.departments=d.departments;_seedPending=true}
@@ -614,7 +637,10 @@ function _idxs(s){let m=_IDXC.get(s);if(!m){m={};_IDXC.set(s,m)}return m}
 function _grpRaw(s,name,arr,key){const m=_idxs(s);if(!m[name]){const g=new Map();for(const x of (arr||[])){const k=x&&x[key];let a=g.get(k);if(!a){a=[];g.set(k,a)}a.push(x)}m[name]=g}return m[name]}
 function _grpNum(s,name,arr,key){const m=_idxs(s);if(!m[name]){const g=new Map();for(const x of (arr||[])){const k=String(+(x&&x[key]));let a=g.get(k);if(!a){a=[];g.set(k,a)}a.push(x)}m[name]=g}return m[name]}
 const _invOfPat=(s,pid)=>_grpRaw(s,'inv',s.invoices,'patient').get(+pid)||[];
-const invPaid=(s,o)=>{const base=+o.paid||0;const arr=_grpRaw(s,'pays',s.pays,'invoice').get(o.id)||[];const p=arr.reduce((t,x)=>t+(+x.amt||0),0);return r2(base+p)};
+/* 0.36.438: المدفوع من الدفعات وحدها — قراءة الحقل المخزّن مع الدفعات كانت تضاعف المبلغ.
+   الحقل المخزّن يُقرأ فقط لفاتورة قديمة ليس عليها أي دفعة مسجّلة (حتى يلتقطها الترحيل). */
+const invPaid=(s,o)=>{const arr=_grpRaw(s,'pays',s.pays,'invoice').get(o.id)||[];const p=arr.reduce((t,x)=>t+(+x.amt||0),0);
+ if(arr.length)return r2(p);return r2(+o.paid||0)};
 const retSumOf=(s,invId)=>r2((s.returns||[]).filter(r=>+r.inv===+invId).reduce((t,r)=>t+(+r.amt||0),0));
 const retUseOf=v=>r2(+((v&&v.retUse)||0));
 /* 0.36.157: خدمات اتحملت على الحساب ولم يزل مش متفترة — رقم منفصل وواضح */
