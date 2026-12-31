@@ -4028,6 +4028,44 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
   }
 
   /* 0.36.437: قائمة النسخ المتاحة لكل طبقة + معاينة قبل الاستعادة (للمطور فقط) */
+  /* 0.36.438: تقرير الأثر — قراءة فقط، للمطور. يكشف أي فاتورة فيها رقم مخزّن متعارض مع الحركة */
+  if (p === '/api/audit/money' && m === 'GET') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'تقرير الأثر للمطور فقط' });
+    const num = (x) => { const v = +x || 0; return Math.round(v * 100) / 100; };
+    const rows = st('SELECT coll,id,json FROM rec').all();
+    const invs = [], pays = [];
+    for (const r of rows) {
+      let o; try { o = JSON.parse(r.json); } catch (_) { continue; }
+      if (r.coll === 'invoices') invs.push(o);
+      else if (r.coll === 'pays') pays.push(o);
+    }
+    const paysBy = new Map();
+    for (const p2 of pays) { if (p2 && p2.invoice) { const k = +p2.invoice; paysBy.set(k, num((paysBy.get(k) || 0) + (+p2.amt || 0))); } }
+    const A = [], B = [], C = [];
+    let live = 0;
+    for (const v of invs) {
+      if (!v || v.deleted) continue;
+      live++;
+      const sub = (v.items || []).reduce((t, i) => t + (+i.price || 0) * (+i.qty || 0), 0);
+      const total = Math.max(0, num(sub - (+v.disc || 0) - (v.ctOff ? 0 : (+v.ctDisc || 0)) + (+v.vat || 0)));
+      const stored = num(v.paid), fromPays = num(paysBy.get(+v.id) || 0);
+      if (stored > 0 && fromPays > 0) A.push({ no: v.no || ('#' + v.id), stored: stored, fromPays: fromPays, total: total, extra: stored });
+      const cv = num(v.compShare), sh = num(v.shieldShare);
+      if (cv > total + 0.01) B.push({ no: v.no || ('#' + v.id), total: total, comp: cv, diff: num(cv - total) });
+      const ps = num(total - cv - sh);
+      if (ps < -0.01) C.push({ no: v.no || ('#' + v.id), total: total, comp: cv, shield: sh, patient: ps });
+    }
+    const sumOf = (arr, k) => num(arr.reduce((t, x) => t + (+x[k] || 0), 0));
+    const rep = {
+      ok: true, at: nowISO(), invoices: live,
+      A: { label: 'مدفوع مخزّن + دفعات (يُحسب مرتين)', n: A.length, egp: sumOf(A, 'extra'), ex: A.slice(0, 5) },
+      B: { label: 'حصة جهة أكبر من الإجمالي', n: B.length, egp: sumOf(B, 'diff'), ex: B.slice(0, 5) },
+      C: { label: 'نصيب مريض بالسالب', n: C.length, egp: 0, ex: C.slice(0, 5) }
+    };
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'auditMoney', 'A=' + A.length + ' B=' + B.length + ' C=' + C.length); } catch (_) { }
+    return send(res, 200, rep);
+  }
+
   if (p === '/api/bk/list' && m === 'GET') {
     if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'قائمة النسخ للمطور فقط' });
     const out = { ok: true, layers: [] };

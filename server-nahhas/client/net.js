@@ -1425,6 +1425,10 @@
     h += '<div class=fbtns><button class=add type=submit>حفظ الإعدادات</button>'
       + '<button class="add grey" type=button onclick="cloudTestAll(this)">اختبر الكل الآن</button></div>'
       + '<div id=cp-res class=hint></div></form>';
+    /* 0.36.438: تقرير الأثر — قراءة فقط: نسخة أمان أولًا ثم فحص الأرقام المخزّنة المتعارضة مع الحركة */
+    h += '<h3>🩺 تقرير الأثر</h3><div class="panel"><p class=hint>يفحص الفواتير القديمة التي فيها رقم مخزّن متعارض مع الحركة (مدفوع مخزّن + دفعات · حصة جهة أكبر من الإجمالي · نصيب مريض بالسالب). <b>قراءة فقط — لا يمسح ولا يعدّل أي شيء.</b></p>'
+      + '<div class=fbtns><button class="add grey" onclick="auditBackup(this)">🛡 نسخة أمان أولًا</button>'
+      + '<button class=add onclick="auditMoney(this)">🔎 افحص البيانات</button></div><div id=nh-audit-res class=hint style="margin-top:8px"></div></div>';
     /* 0.36.438: قسم الاسترجاع جوه صفحة «النسخ الاحتياطي» نفسها — قائمة النسخ والمعاينة والاستعادة */
     h += '<h3>♻️ الرجوع من نسخة</h3><div class="panel">' + restBody() + '</div>';
     setTimeout(function () {
@@ -1791,6 +1795,40 @@
     return h;
   }
   /* 0.36.437: قائمة النسخ المتاحة + معاينة قبل الاستعادة */
+  window.auditBackup = async function (btn) {
+    var box = document.getElementById('nh-audit-res');
+    if (btn) { btn.disabled = true; btn.textContent = 'جارٍ إنشاء نسخة…'; }
+    if (box) box.innerHTML = 'جارٍ إنشاء نسخة أمان… (قد تستغرق دقيقة)';
+    try {
+      var r = await req('/api/bk/run', { method: 'POST', body: JSON.stringify({ what: 'daily' }), timeout: 180000 });
+      var sn = (r && r.r) || {};
+      if (box) box.innerHTML = (r.ok ? '<b style="color:#1F7A3F">تمت نسخة الأمان ✅</b>' : '<b style="color:#B42318">فشلت النسخة</b>')
+        + (sn.name ? '<br>الملف: <span dir=ltr>' + clEsc(sn.name) + '</span>' : '')
+        + (sn.size ? ' · الحجم: <b>' + clKb(sn.size) + '</b>' : '')
+        + (sn.day ? ' · اليوم: <span dir=ltr>' + clEsc(sn.day) + '</span>' : '')
+        + (r.error ? '<br>' + clEsc(r.error) : '');
+    } catch (e) { if (box) box.innerHTML = '<b style="color:#B42318">فشلت النسخة: ' + clEsc(e.message) + '</b>'; }
+    if (btn) { btn.disabled = false; btn.textContent = '🛡 نسخة أمان أولًا'; }
+  };
+  window.auditMoney = async function (btn) {
+    var box = document.getElementById('nh-audit-res');
+    if (btn) { btn.disabled = true; btn.textContent = 'بيفحص…'; }
+    try {
+      var r = await req('/api/audit/money', { timeout: 60000 });
+      var rows = [['A', r.A], ['B', r.B], ['C', r.C]];
+      var h = '<p>عدد الفواتير: <b>' + (+r.invoices || 0) + '</b> · وقت الفحص: ' + clDate(r.at) + '</p>';
+      h += '<table class=grid><tr><th>نوع العيب</th><th>عدد الفواتير</th><th>إجمالي الفرق (ج)</th></tr>'
+        + rows.map(function (x) { return '<tr><td>' + clEsc(x[1].label) + '</td><td><b>' + (+x[1].n || 0) + '</b></td><td>' + (+x[1].egp || 0) + '</td></tr>'; }).join('')
+        + '</table>';
+      var ex = [];
+      rows.forEach(function (x) { (x[1].ex || []).forEach(function (e2) { ex.push('<tr><td>' + clEsc(e2.no) + '</td><td>' + clEsc(x[1].label) + '</td><td dir=ltr>' + JSON.stringify(e2) + '</td></tr>'); }); });
+      if (ex.length) h += '<p class=hint>أمثلة:</p><table class=grid><tr><th>الفاتورة</th><th>النوع</th><th>الأرقام</th></tr>' + ex.join('') + '</table>';
+      else h += '<p class=hint>لا توجد أمثلة — لا توجد فواتير متعارضة.</p>';
+      h += '<p class=hint>الفحص قراءة فقط؛ لم يُمسح ولم يُعدَّل أي سجل.</p>';
+      if (box) box.innerHTML = h;
+    } catch (e) { if (box) box.innerHTML = '<b style="color:#B42318">' + clEsc(e.message) + '</b>'; }
+    if (btn) { btn.disabled = false; btn.textContent = '🔎 افحص البيانات'; }
+  };
   window.bkAvail = function () {
     var box = document.getElementById('nh-bk-avail');
     if (!box) return;
