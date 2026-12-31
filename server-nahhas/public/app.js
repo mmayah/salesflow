@@ -8922,13 +8922,22 @@ function ctPatLink(s,m){try{const pid=+((m||{}).patient||0);if(!pid)return '';
  if(onServer&&pt.no)return location.origin+'/portal.html?no='+encodeURIComponent(String(pt.no));
  return location.origin+location.pathname+'#patient-'+pid}catch(e){return ''}}
 /* ===== 0.36.242: الجمعيات الخيرية على العضوية — قائمة في الإعدادات + كتابة يدوية ===== */
-const ASSOC_SEED=['جمعية الشهداء الخيرية'];
+/* 0.36.438: لا توجد جمعية افتراضية. «درع النحاس» اسم المنظومة لا جمعية خيرية،
+   وأي بيانات قديمة مربوطه بالاسم هذا تتفك من غير ما تتمسح العضويات نفسها. */
+const ASSOC_BAD=/درع\s*النحاس/;
 function assocList(s){
  s=s||store();
- if(!Array.isArray(s.assocs)||!s.assocs.length){
-  s.assocs=ASSOC_SEED.map((n,i)=>({id:i+1,name:n}));
-  try{save(s)}catch(e){}
+ if(!Array.isArray(s.assocs))s.assocs=[];
+ let _ch=false;
+ if(s.assocs.some(a=>a&&ASSOC_BAD.test(String(a.name||'')))){
+  s.assocs=s.assocs.filter(a=>!(a&&ASSOC_BAD.test(String(a.name||''))));_ch=true;
  }
+ (s.subs||[]).forEach(m=>{if(m&&ASSOC_BAD.test(String(m.assoc||''))){m.assoc='';_ch=true}});
+ (s.shieldBen||[]).forEach(b=>{if(b&&ASSOC_BAD.test(String(b.org||''))){b.org='';_ch=true}});
+ /* الفواتير القديمة كانت بتسجّل الاسم الافتراضي في سطر المساهمة — يُفك الربط والمبلغ كما هو */
+ (s.invoices||[]).forEach(v=>{if(v&&v.shield&&ASSOC_BAD.test(String(v.shield.org||''))){v.shield.org='';_ch=true}});
+ (s.subs||[]).forEach(m=>{(m.lines||[]).forEach(l=>{if(l&&ASSOC_BAD.test(String(l.org||''))){l.org='';_ch=true}})});
+ if(_ch){try{save(s)}catch(e){}}
  return s.assocs;
 }
 function assocName(s,id){
@@ -8979,12 +8988,13 @@ window.assocDel=async id=>{
  const i=L.indexOf(a);L.splice(i,1);save(s);render();toast('حُذفت من القائمة');
 };
 function ctContractBody(s,m){
+ try{assocList(s)}catch(e){}
  const sn=ctSnapOf(s,m),t=ctType(s,m.type)||{};
  const p=m.patient?pat(s,m.patient):null;
  const rows=[['اسم العضو',esc(m.name)],['الرقم القومي',esc((p&&p.nid)||m.nid||'—')],
   ['التليفون',esc(m.phone||(p&&p.phone)||'—')],['العنوان',esc(p?patAddrLine(p):(m.addr||'—'))],
   ['رقم العضوية','<b dir=ltr>'+esc(m.cardNo||ctCardNoFor(s,m))+'</b>'],
-  ['نوع العضوية',esc(sn.typeName||'—')],['الجمعية الخيرية',esc(m.assoc||'—')],['تاريخ البداية',esc(m.start?fdate(m.start):'—')],['تاريخ النهاية',esc(m.end?fdate(m.end):'—')],
+  ['نوع العضوية',esc(sn.typeName||'—')],['الجمعية الخيرية',esc(String(m.assoc||'').trim()||'بدون جمعية')],['تاريخ البداية',esc(m.start?fdate(m.start):'—')],['تاريخ النهاية',esc(m.end?fdate(m.end):'—')],
   ['قيمة الاشتراك',num(sn.price||+t.price||0)+' ج'],['طريقة الدفع',esc(m.payWay||'نقدي')],
   ['عدد المشمولين',num(m.count||1)],['سجّله',esc(m.by||'—')],
   ['تاريخ التوقيع',m.signedAt?esc(fdate(m.signedAt)):'—']];
@@ -9134,7 +9144,7 @@ window.printCards=()=>{const s=store();if(!canAct('expense'))return noPerm('expe
 
 window.printContracts=()=>{const s=store(),subs=(s.subs||[]).filter(x=>!x.deleted);
  const body='<table class="inv-tbl"><thead><tr><th>الرقم</th><th>الاسم</th><th>الجمعية الخيرية</th><th>النوع</th><th>من</th><th>إلى</th><th>الحالة</th><th>الهاتف</th></tr></thead><tbody>'
-  +subs.map(m=>{const st=ctStatus(m);return '<tr><td>'+esc(m.no||'')+'</td><td>'+esc(m.name)+'</td><td>'+esc(m.assoc||'—')+'</td><td>'+esc(ctTypeName(s,m.type))+'</td><td>'+esc(m.start||'')+'</td><td>'+esc(m.end||'')+'</td><td>'+(st==='active'?'سارية':(st==='expired'?'منتهية':'ملغاة'))+'</td><td>'+esc(m.phone||'')+'</td></tr>'}).join('')+'</tbody></table>';
+  +subs.map(m=>{const st=ctStatus(m);return '<tr><td>'+esc(m.no||'')+'</td><td>'+esc(m.name)+'</td><td>'+esc(String(m.assoc||'').trim()||'بدون جمعية')+'</td><td>'+esc(ctTypeName(s,m.type))+'</td><td>'+esc(m.start||'')+'</td><td>'+esc(m.end||'')+'</td><td>'+(st==='active'?'سارية':(st==='expired'?'منتهية':'ملغاة'))+'</td><td>'+esc(m.phone||'')+'</td></tr>'}).join('')+'</tbody></table>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
  w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كشف المشتركين</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
   +PRINT.doc({title:'كشف المشتركين والعقود',sub:'العدد: '+subs.length,body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
@@ -12849,6 +12859,7 @@ let patCtFilter='all';
 window.patTabGo=v=>{window.__patTab=v;render()};
 window.patCtF=v=>{patCtFilter=v;render()};
 function VPatMemberships(s){
+ try{assocList(s)}catch(e){} /* 0.36.438: تنظيف اسم المنظومة من خانة الجمعية قبل العرض */
  const all=(s.subs||[]).filter(x=>!x.deleted);
  const st=m=>ctStatus(m);
  const actN=all.filter(m=>st(m)==='active').length, pendN=all.filter(m=>st(m)==='pending').length;
@@ -12884,7 +12895,7 @@ function VPatMemberships(s){
  h+='<table class=ptbl><tr><th>الاسم</th><th>الجمعية الخيرية</th><th>رقم العضوية</th><th>النوع</th><th>الحالة</th><th>ينتهي</th><th>المتبقي</th><th>إجراءات</th></tr>'
   +list.slice(0,300).map(m=>{const p=m.patient?pat(s,m.patient):null;const d=ctDue(s,m),stx=ctStateTxt(s,m);
    return '<tr data-rk="'+stx.k+'"><td><b>'+esc(m.name)+'</b>'+(p?'<br><small class=hint>ملف '+esc(p.no||'')+'</small>':'')+'</td>'
-    +'<td>'+esc(m.assoc||'—')+'</td><td dir=ltr>'+esc(m.cardNo||'—')+'</td><td>'+esc(ctTypeName(s,m.type)||'—')+'</td>'
+    +'<td>'+esc(String(m.assoc||'').trim()||'بدون جمعية')+'</td><td dir=ltr>'+esc(m.cardNo||'—')+'</td><td>'+esc(ctTypeName(s,m.type)||'—')+'</td>'
     +'<td class="'+stx.cls+'">'+esc(stx.t)+(stx.hint?' <span class=hint title="'+esc(stx.hint)+'" style="cursor:help">ⓘ</span>':'')+'</td><td dir=ltr>'+esc(fdate(m.end)||'—')+'</td>'
     +'<td>'+(d.due>0.01?'<b class=over>'+num(d.due)+'</b>':'—')+'</td>'
     +'<td>'+(p?'<button class="add sm" onclick="go(\'patient-'+p.id+'\')">ملف العضو</button> ':'')
@@ -25686,7 +25697,7 @@ function VShield(){
        const pc=pool?Math.round((pool-left)/pool*100):0;
        return '<tr><td data-l="المستفيد"><b>'+esc(p.name||'—')+'</b><br><small>ملف '+esc(p.no||'')+'</small></td>'
         +'<td data-l="المستوى">'+esc(shieldLevelTxt(b.level))+'<br><small>'+num(b.price||0)+' ج</small></td>'
-        +'<td data-l="الجمعية"><small>'+esc(b.org||'—')+'</small></td>'
+        +'<td data-l="الجمعية"><small>'+esc(String(b.org||'').trim()||'بدون جمعية')+'</small></td>'
         +'<td data-l="سقف المساهمة"><div class=poolbar><i style="width:'+pc+'%"></i></div><small>'+num(pool-left)+' من '+num(pool)+'</small></td>'
         +'<td data-l="المتبقي"><b>'+num(left)+' ج</b></td>'
         +'<td data-l="الحالة"><span class="tag '+(st.cls==='ok'?'':'off')+'">'+esc(st.t)+'</span></td>'
@@ -25708,7 +25719,7 @@ function VShieldCard(id){
    +'<span class="tag '+(st.cls==='ok'?'':'off')+'">'+esc(st.t)+'</span></div>'
    +'<div class=hint style="grid-column:1/-1">'+esc(st.hint)+'</div>'
    +'<div class=row><span>المستوى</span><b>'+esc(shieldLevelTxt(b.level))+' — '+num(b.price||0)+' ج</b></div>'
-   +'<div class=row><span>الجمعية</span><b>'+esc(b.org||'—')+'</b></div>'
+   +'<div class=row><span>الجمعية</span><b>'+esc(String(b.org||'').trim()||'بدون جمعية')+'</b></div>'
    +'<div class=row><span>السن وقت التسجيل</span><b>'+(b.ageAtJoin!=null?num(b.ageAtJoin)+' سنة':'—')+(b.chronic?' · مرض مزمن':'')+'</b></div>'
    +'<div class=row><span>تاريخ التسجيل</span><b>'+fdate(b.joined)+'</b></div>'
    +(b.activatedAt?'<div class=row><span>التفعيل</span><b>'+fdate(b.activatedAt)+' — ينتهي '+fdate(shieldYearEnd(b))+'</b></div>':'')
@@ -25846,7 +25857,7 @@ function shieldContractBody(s,b){
   ['الرقم القومي',esc(p.nid||'—')],['التليفون',esc(p.phone||'—')],['العنوان',esc(patAddrLine(p))],
   ['رقم العضوية','<b dir=ltr>'+esc(shieldNo(b))+'</b>'],
   ['الفئة',esc(shieldLevelTxt(b.level)+' — '+L.txt)],['السن وقت التسجيل',(b.ageAtJoin!=null?num(b.ageAtJoin)+' سنة':'—')+(b.chronic?' · مرض مزمن':'')],
-  ['الجمعية الخيرية',esc(b.org||'—')],['قيمة الاشتراك',num(+b.price||0)+' ج'],
+  ['الجمعية الخيرية',esc(String(b.org||'').trim()||'بدون جمعية')],['قيمة الاشتراك',num(+b.price||0)+' ج'],
   ['تاريخ التفعيل','<span dir=ltr>'+esc(b.activatedAt||'—')+'</span>'],['نهاية العضوية','<span dir=ltr>'+esc(t||'—')+'</span>'],
   ['سقف المساهمة السنوي (غير قابل للترحيل)',num(+b.pool||cfg.pool)+' ج'],['فترة الانتظار للداخلي',num(cfg.waitDays)+' يوم (الطوارئ مستثناة)']];
  let h='<div class=ct-sec><h4>أولًا: بيانات المستفيد (المريض)</h4>'+PRINT.tbl([{t:'البيان',w:'32%'},{t:'التفصيل'}],
@@ -25861,7 +25872,7 @@ function shieldContractBody(s,b){
   +T.clauses.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'
   +'<p class=ct-ver>نسخة الشروط: '+(+T.no||1)+' — تاريخ السريان: <span dir=ltr>'+esc(fdate(T.date||TODAY()))+'</span></p></div>';
  h+='<div class=ct-signs><div class=ct-sg><span>توقيع المستفيد (المريض)</span><i></i><small>'+esc(p.name||b.name||'')+'</small></div>'
-  +'<div class=ct-sg><span>عن الجمعية</span><i></i><small>'+esc(b.org||'')+'</small></div>'
+  +'<div class=ct-sg><span>عن الجمعية</span><i></i><small>'+esc(String(b.org||'').trim()||'بدون جمعية')+'</small></div>'
   +'<div class=ct-sg><span>عن المستشفى</span><i></i><small>الاسم / التوقيع</small></div>'
   +'<div class=ct-sg><span>ختم المستشفى</span><i class=stamp></i><small>&nbsp;</small></div></div>';
  return h}
