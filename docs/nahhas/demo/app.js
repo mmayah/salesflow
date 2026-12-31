@@ -1395,7 +1395,7 @@ const ACT_WHO={patientEdit:'تسجيل وتعديل بيانات المرضى',c
 /* 0.36.391: قائمة المسارات المعروفة — تُولَّد من الكود نفسه (tools/gen-routes.mjs) ولا تُكتب باليد.
    كانت قائمة سماح صغيرة، فأي رابط مباشر لشاشة موجودة (مثل #bk أو #inv-new) كان يقول «الصفحة غير موجودة». */
 /*ROUTES:BEGIN*/
-const KNOWN_ROUTES={"acc-aging":1,"acc-entry":1,"acc-income":1,"acc-journal":1,"acc-sheet":1,"base-nov":1,"acc-trial":1,"accounts":1,"activity":1,"adm-":1,"adm-new":1,"admtra-":1,"apprq":1,"assets-count":1,"assocs":1,"assoc-":1,"assoc-new":1,"whatsnew":1,"att":1,"attdev":1,"attdirect":1,"attimp":1,"attmobile":1,"attset":1,"attunmatched":1,"audit":1,"auths":1,"bank-log":1,"banks":1,"bedocc":1,"bm-":1,"bm-acts":1,"bm-mem":1,"bm-new":1,"bm-set":1,"board":1,"boardmtg":1,"books-check":1,"capital":1,"care-":1,"chat":1,"chat-me":1,"chat-new":1,"chatg-new":1,"claim-":1,"claim-new":1,"claims":1,"close-":1,"count-":1,"count-new":1,"ct":1,"ct-contracts":1,"ct-terms":1,"custody":1,"custody-":1,"custody-new":1,"datagaps":1,"devset":1,"dispense":1,"docs":1,"ei-set":1,"einvoice":1,"emp-edit-":1,"emp-new":1,"empdocs":1,"er-":1,"er-new":1,"exp-new":1,"expiring":1,"honor":1,"incident-":1,"incidents":1,"ins":1,"inspay":1,"instr-":1,"instr-new":1,"instrs":1,"insurance":1,"cloud-setup":1,"inv-":1,"inv-new":1,"invoices":1,"issue-new":1,"item-":1,"item-new":1,"itemsimport":1,"jd-form":1,"jobdesc":1,"kpi":1,"lab":1,"lab-":1,"lab-new":1,"lab-prices":1,"lab-rep":1,"lab-tests":1,"labcrit":1,"leaves":1,"maint":1,"maint-":1,"maint-new":1,"materials":1,"meals":1,"mkt":1,"mods":1,"moves-noreason":1,"nursing":1,"or-":1,"or-new":1,"or-prod":1,"order-":1,"order-new":1,"orders":1,"ot":1,"patacc-":1,"patient-":1,"patient-new":1,"pay-accrual":1,"pen":1,"perms":1,"perms-print":1,"petty":1,"pharmacy":1,"pharmret":1,"po-":1,"po-new":1,"prepay-":1,"preq-":1,"preq-new":1,"preqs":1,"price-edits":1,"purinv-":1,"purinv-new":1,"pv-":1,"q-":1,"quality":1,"queue":1,"rad":1,"rad-new":1,"rad-prices":1,"rad-rep":1,"reception":1,"rep-claims":1,"rep-exp":1,"rep-lab":1,"rep-month":1,"rep-pay":1,"rep-pharm":1,"rep-ward":1,"reports":1,"rfq-":1,"rfq-new":1,"rx":1,"rx-":1,"rx-0":1,"rxnew":1,"rxnew-":1,"selfcheck":1,"settings":1,"settings-price":1,"sh-":1,"sh-acc":1,"sh-add":1,"sh-close":1,"sh-con":1,"sh-set":1,"shareholders":1,"shield":1,"shield-":1,"shield-cfg":1,"shield-new":1,"shield-terms":1,"shiftclose":1,"shiftgrid":1,"shifts":1,"shiftswap":1,"soap-":1,"stkloc":1,"stkmoves":1,"stock":1,"stocktake":1,"sup-":1,"sup-new":1,"sup-pay-":1,"sup-pays":1,"suppliers":1,"svc-dups":1,"svc-print":1,"today":1,"units":1,"user-new":1,"writeoff":1};
+const KNOWN_ROUTES={"acc-aging":1,"acc-entry":1,"acc-income":1,"acc-journal":1,"acc-sheet":1,"base-nov":1,"acc-trial":1,"accounts":1,"activity":1,"adm-":1,"adm-new":1,"admtra-":1,"apprq":1,"assets-count":1,"assocs":1,"assoc-":1,"assoc-new":1,"whatsnew":1,"att":1,"attdev":1,"attdirect":1,"attimp":1,"attmobile":1,"attset":1,"attunmatched":1,"audit":1,"auths":1,"bank-log":1,"banks":1,"bedocc":1,"bm-":1,"bm-acts":1,"bm-mem":1,"bm-new":1,"bm-set":1,"board":1,"boardmtg":1,"books-check":1,"capital":1,"care-":1,"chat":1,"chat-me":1,"chat-new":1,"chatg-new":1,"claim-":1,"claim-new":1,"claims":1,"close-":1,"count-":1,"count-new":1,"ct":1,"ct-contracts":1,"set-move":1,"ct-terms":1,"custody":1,"custody-":1,"custody-new":1,"datagaps":1,"devset":1,"dispense":1,"docs":1,"ei-set":1,"einvoice":1,"emp-edit-":1,"emp-new":1,"empdocs":1,"er-":1,"er-new":1,"exp-new":1,"expiring":1,"honor":1,"incident-":1,"incidents":1,"ins":1,"inspay":1,"instr-":1,"instr-new":1,"instrs":1,"insurance":1,"cloud-setup":1,"inv-":1,"inv-new":1,"invoices":1,"issue-new":1,"item-":1,"item-new":1,"itemsimport":1,"jd-form":1,"jobdesc":1,"kpi":1,"lab":1,"lab-":1,"lab-new":1,"lab-prices":1,"lab-rep":1,"lab-tests":1,"labcrit":1,"leaves":1,"maint":1,"maint-":1,"maint-new":1,"materials":1,"meals":1,"mkt":1,"mods":1,"moves-noreason":1,"nursing":1,"or-":1,"or-new":1,"or-prod":1,"order-":1,"order-new":1,"orders":1,"ot":1,"patacc-":1,"patient-":1,"patient-new":1,"pay-accrual":1,"pen":1,"perms":1,"perms-print":1,"petty":1,"pharmacy":1,"pharmret":1,"po-":1,"po-new":1,"prepay-":1,"preq-":1,"preq-new":1,"preqs":1,"price-edits":1,"purinv-":1,"purinv-new":1,"pv-":1,"q-":1,"quality":1,"queue":1,"rad":1,"rad-new":1,"rad-prices":1,"rad-rep":1,"reception":1,"rep-claims":1,"rep-exp":1,"rep-lab":1,"rep-month":1,"rep-pay":1,"rep-pharm":1,"rep-ward":1,"reports":1,"rfq-":1,"rfq-new":1,"rx":1,"rx-":1,"rx-0":1,"rxnew":1,"rxnew-":1,"selfcheck":1,"settings":1,"settings-price":1,"sh-":1,"sh-acc":1,"sh-add":1,"sh-close":1,"sh-con":1,"sh-set":1,"shareholders":1,"shield":1,"shield-":1,"shield-cfg":1,"shield-new":1,"shield-terms":1,"shiftclose":1,"shiftgrid":1,"shifts":1,"shiftswap":1,"soap-":1,"stkloc":1,"stkmoves":1,"stock":1,"stocktake":1,"sup-":1,"sup-new":1,"sup-pay-":1,"sup-pays":1,"suppliers":1,"svc-dups":1,"svc-print":1,"today":1,"units":1,"user-new":1,"writeoff":1};
 /*ROUTES:END*/
 function routeKnown(r){
  const x=String(r||'');
@@ -11237,6 +11237,7 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  else if(route==='ct')h=VPatMemberships(store());
  else if(route==='whatsnew')h=VWhatsNew();
  else if(route==='ct-contracts')h=VCtContracts();
+ else if(route==='set-move')h=VSetMove();
  else if(route==='assocs')h=VAssocs();
  else if(route==='assoc-new')h=VAssocForm(0);
  else if(route.startsWith('assoc-'))h=VAssocOne(route.slice(6));
@@ -23965,6 +23966,96 @@ function VDevSet(){
   +'<p class=hint>الحالة الآن: <b>'+(devModeOn()?('مفعّل — الدور: '+esc(ROLE_LABEL(devRoleGet()||'doctor'))):'متوقف')+'</b></p></div>';
  h+='<div class=setscope>'+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد أقسام حساسة معروضة الآن.</p></div>')+'</div>';
  return h}
+/* 0.36.438: نقل الإعدادات — تصدير مشفّر بكلمة سر يختارها المستخدم، واستيراد، وطباعة */
+function setMoveCard(){
+ const srv=!!(window.NH&&NH.setExport);
+ return '<div class=panel style="margin-top:12px"><div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">'
+  +'<div><b>📦 نقل الإعدادات</b><p class=hint style="margin:4px 0 0">ملف واحد مشفّر (إيميل · سحابة · عبارة التشفير · النسخ الاحتياطي · الأسعار) — يُفتح بكلمة سر تختارها أنت.</p></div>'
+  +'<button class="add sm" onclick="go(\'set-move\')">فتح الشاشة</button></div>'
+  +(srv?'':'<p class=hint style="margin:8px 0 0">التصدير والاستيراد متاحان على نسخة الخادم.</p>')+'</div>';
+}
+function VSetMove(){
+ const srv=!!(window.NH&&NH.setExport);
+ let h='<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>'
+  +'<div class=pagehead><div><h2>نقل الإعدادات</h2>'
+  +'<p class=hint>ملف واحد مشفّر يحتوي إعدادات الإيميل والسحابة وعبارة التشفير وإعدادات النسخ الاحتياطي والأسعار. '
+  +'كلمة السر تختارها أنت ولا تُحفظ في أي مكان — بدونها لا يُفتح الملف.</p></div></div>';
+ if(!srv)return h+'<div class=panel><p class=hint>هذه الشاشة تعمل على نسخة الخادم فقط. في نسخة الويب لا يوجد إعداد خادم لنقله.</p></div>';
+ h+='<div class=panel><h3>⬇ تصدير الإعدادات</h3>'
+  +'<p class=hint>يُنزَّل ملف بامتداد <span dir=ltr>.nhset</span> مشفّرًا بمفتاح مشتق من كلمة السر (AES-256-GCM). احفظ كلمة السر في مكان آمن.</p>'
+  +'<div class=row2><label>كلمة السر (٨ حروف على الأقل)<input type=password id=setpw autocomplete=new-password></label>'
+  +'<label>تأكيد كلمة السر<input type=password id=setpw2 autocomplete=new-password></label></div>'
+  +'<div class=fbtns><button class=add onclick="setMoveExport()">⬇ تنزيل ملف الإعدادات</button></div></div>';
+ h+='<div class=panel><h3>⬆ استيراد الإعدادات</h3>'
+  +'<p class=hint>اختر ملف <span dir=ltr>.nhset</span> واكتب كلمة السر التي صدّرته بها. الاستيراد يستبدل إعدادات الإيميل والسحابة والنسخ الاحتياطي وأسعار الخدمات والأصناف والتحاليل بقيم الملف.</p>'
+  +'<div class=row2><label>ملف الإعدادات<input type=file id=setfile accept=".nhset,.json"></label>'
+  +'<label>كلمة السر<input type=password id=setpwi autocomplete=current-password></label></div>'
+  +'<div class=fbtns><button class="add grey" onclick="setMoveImport()">⬆ استيراد الإعدادات</button></div>'
+  +'<p class=hint id=setimpmsg></p></div>';
+ h+='<div class=panel><h3>🖨 طباعة الإعدادات</h3>'
+  +'<p class=hint>ورقة A4 بكل الإعدادات — كلمات السر والمفاتيح تُطبع كـ«مضبوط» ولا تُطبع قيمتها أبدًا.</p>'
+  +'<div class=fbtns><button class="add grey" onclick="setMovePrint()">🖨 طباعة الإعدادات</button></div></div>';
+ return h;
+}
+window.setMoveExport=async function(){
+ const p1=(document.getElementById('setpw')||{}).value||'',p2=(document.getElementById('setpw2')||{}).value||'';
+ if(p1.length<8)return warn('كلمة السر يجب أن تكون ٨ حروف على الأقل','نقل الإعدادات');
+ if(p1!==p2)return warn('كلمتا السر غير متطابقتين','نقل الإعدادات');
+ try{
+  const r=await NH.setExport(p1);
+  if(!r||!r.ok)throw new Error((r&&r.error)||'فشل التصدير');
+  const blob=new Blob([JSON.stringify(r.blob)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=r.name||'nahhas-settings.nhset';
+  document.body.appendChild(a);a.click();setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},1500);
+  const c=r.counts||{};
+  toast('تم تنزيل ملف الإعدادات المشفّر: '+(r.name||'')+' — '+(c.services||0)+' خدمة · '+(c.items||0)+' صنف · '+(c.labTests||0)+' تحليل');
+ }catch(e){warn((e&&e.message)||'لم يتم التصدير','نقل الإعدادات')}
+};
+window.setMoveImport=async function(){
+ const f=(document.getElementById('setfile')||{}).files&&document.getElementById('setfile').files[0];
+ const pass=(document.getElementById('setpwi')||{}).value||'';
+ const box=document.getElementById('setimpmsg');
+ if(!f)return warn('اختر ملف الإعدادات أولًا','الاستيراد');
+ if(pass.length<8)return warn('اكتب كلمة السر التي صدّرت بها الملف','الاستيراد');
+ let blob=null;try{blob=JSON.parse(await f.text())}catch(e){}
+ if(!blob||typeof blob!=='object')return warn('هذا الملف ليس ملف إعدادات صالحًا','الاستيراد');
+ const ok=await ask('سيتم استبدال إعدادات الإيميل والسحابة والنسخ الاحتياطي وأسعار الخدمات والأصناف والتحاليل بقيم الملف: '+esc(f.name)+'\n\nالمرضى والفواتير والحركات لا تتأثر.\n\nنكمل؟','استيراد الإعدادات','نعم، استورد');
+ if(!ok)return;
+ try{
+  const r=await NH.setImport(pass,blob);
+  if(!r||!r.ok)throw new Error((r&&r.error)||'فشل الاستيراد');
+  const a=r.applied||{},pr=a.prices||{};
+  const msg='تم الاستيراد ✔ — '+(a.meta||[]).length+' إعداد · سحابة: '+(a.cloud?'نعم':'لا')+' · '
+   +'خدمات: '+(pr.services||0)+' · أصناف: '+(pr.items||0)+' · تحاليل: '+(pr.labTests||0)+' · أسعار أطباء: '+(pr.docRates||0);
+  if(box)box.textContent=msg;
+  warn(msg+'<br><br>أعد تحميل الصفحة لتظهر الإعدادات الجديدة.','نقل الإعدادات');
+ }catch(e){warn((e&&e.message)||'كلمة السر غير صحيحة أو الملف تالف','الاستيراد')}
+};
+window.setMovePrint=async function(){
+ const ok=await ask('ستُطبع ورقة بكل إعدادات الخادم. كلمات السر والمفاتيح تُطبع كلمة «مضبوط» فقط بدون قيمتها.\n\nنكمل؟','طباعة الإعدادات','نعم، اطبع');
+ if(!ok)return;
+ let v=null;try{v=await NH.setView()}catch(e){return warn((e&&e.message)||'تعذّر قراءة الإعدادات','الطباعة')}
+ if(!v||!v.ok)return warn((v&&v.error)||'تعذّر قراءة الإعدادات','الطباعة');
+ const rows=[];
+ const kv=(t,a)=>{rows.push(['<b>'+t+'</b>','']);(a||[]).forEach(([k,val])=>rows.push([k,String(val==null||val===''?'—':val)]))};
+ const m=v.smtp||{},c=v.cloud||{},b=v.backup||{};
+ kv('الإيميل (SMTP)',[['مُفعّل',m.on?'نعم':'لا'],['الخادم',m.host],['المنفذ',m.port],['آمن',m.secure?'نعم':'لا'],['المستخدم',m.user],['يُرسل إلى',m.to],['موعد الإرسال',String(m.hour||0)+':'+String(m.min||0).padStart(2,'0')],['كلمة سر التطبيق',m.hasPass?'مضبوط ✔':'—']]);
+ const crows=[];Object.keys(c||{}).forEach(k=>{const x=c[k];crows.push([k,(x&&typeof x==='object')?'…':x])});
+ kv('السحابة',crows);
+ const brows=[];['sched','enc','hourly'].forEach(k=>{const o=(b||{})[k]||{};Object.keys(o).forEach(x=>brows.push([k+' · '+x,(o[x]&&typeof o[x]==='object')?'…':o[x]]))});
+ kv('النسخ الاحتياطي',brows);
+ const ar=[];Object.keys(v.alerts||{}).forEach(k=>ar.push([k,(v.alerts[k]&&typeof v.alerts[k]==='object')?'…':v.alerts[k]]));
+ kv('التنبيهات',ar);
+ const pr=v.prices||{};
+ kv('الأسعار',[['خدمات',pr.services||0],['أصناف ومستلزمات',pr.items||0],['تحاليل',pr.labTests||0],['أسعار الأطباء',pr.docRates||0]]);
+ let body='<table class="inv-tbl ct-2col"><tbody>'+rows.map(([k,val])=>val===''?'<tr><td colspan=2 style="background:#F1F5F4;font-weight:700">'+k+'</td></tr>':'<tr><td class=ct-k>'+esc(k)+'</td><td>'+esc(val)+'</td></tr>').join('')+'</tbody></table>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>إعدادات المستشفى</title><link rel=stylesheet href="style.css"><style>@page{size:A4;margin:12mm}body{background:#fff}</style></head><body>'
+  +PRINT.doc({title:'إعدادات المستشفى',sub:'النسخة: '+esc(v.ver||APP_VER)+' · تاريخ الطباعة: <span dir=ltr>'+esc(fdate(TODAY()))+'</span> · كلمات السر والمفاتيح لا تُطبع',body:body})
+  +'<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close();
+};
+
 function VSettings(){
   const _parts=setChunks();
   const counts={};SET_CATS.forEach(c=>counts[c.k]=(_parts[c.k]||[]).length);
@@ -23982,7 +24073,7 @@ function VSettings(){
   const tabbar='<div class=settabs noprint>'+_tabs.map(([k,t])=>'<button class=settab onclick="go(\'settings-'+k+'\')">'+esc(t)+'</button>').join('')+'</div>';
   /* 0.36.217: التبويبات هي التنقّل الوحيد، وأول تبويب يفتح تلقائي (لا يوجد شاشة بيضا) */
   const _first=_tabs.length?_tabs[0][0]:'org';
-  return reviewCard()+VSettingsSection(_first);
+  return reviewCard()+VSettingsSection(_first)+setMoveCard();
 }
 /* 0.36.252: وضع المراجعة أصبح ظاهر في الإعدادات — مفتاح + أرقام الأساس الموثّقة في نفس الشاشة */
 /* 0.36.260: أرقام الأساس بتتحسب من البيانات نفسها (مش أرقام مكتوبة بتقدم مع النسخ) */

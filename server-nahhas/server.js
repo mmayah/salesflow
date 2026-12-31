@@ -810,6 +810,84 @@ function mailState() {
   const c = mailCfg();
   return { ok: true, on: c.on, host: c.host, port: c.port, secure: c.secure, user: c.user, to: c.to, hour: c.hour, min: c.min, keep: c.keep, hasPass: c.hasPass, last: metaGet('mailLast') || null, test: metaGet('mailTest') || null, log: (metaGet('bkMailLog') || []).slice(-10) };
 }
+/* ===== 0.36.438: إعدادات الخادم — تصدير مشفّر / استيراد / عرض للطباعة ===== */
+const crypto2 = require('crypto');
+const SET_KEYS = ['mail', 'cloud', 'bkEnc', 'bkSched', 'bkMail', 'bkHourly', 'alertCfg', 'alertMailAt', 'autoAccounts'];
+const SET_PRICE_COLLS = ['services', 'items', 'labTests', 'docRates'];
+function setCloudRead() { try { return JSON.parse(fs.readFileSync(path.join(DATA, 'cloud.json'), 'utf8')) || {}; } catch (e) { return {}; } }
+function setSnap() {
+  const meta = {};
+  SET_KEYS.forEach(k => { const v = metaGet(k); if (v != null) meta[k] = v; });
+  const prices = {};
+  SET_PRICE_COLLS.forEach(c => { try { prices[c] = st('SELECT id,json FROM rec WHERE coll=?').all(c).map(r => { try { return JSON.parse(r.json) } catch (e) { return null } }).filter(Boolean); } catch (e) { prices[c] = []; } });
+  return { app: 'nahhas-settings', v: 1, at: nowISO(), ver: APP_VER, meta: meta, cfg: cfgMirrorRead(), cloud: setCloudRead(), prices: prices };
+}
+function setCounts(snap) {
+  const c = {};
+  SET_PRICE_COLLS.forEach(k => c[k] = ((snap.prices && snap.prices[k]) || []).length);
+  c.meta = Object.keys(snap.meta || {}).length;
+  return c;
+}
+function setEncrypt(obj, pass) {
+  const salt = crypto2.randomBytes(16), iv = crypto2.randomBytes(12);
+  const key = crypto2.scryptSync(String(pass), salt, 32, { N: 16384, r: 8, p: 1 });
+  const ci = crypto2.createCipheriv('aes-256-gcm', key, iv);
+  const data = Buffer.concat([ci.update(Buffer.from(JSON.stringify(obj), 'utf8')), ci.final()]);
+  return { app: 'nahhas-settings', enc: 'aes-256-gcm', kdf: 'scrypt', v: 1, at: nowISO(),
+    salt: salt.toString('base64'), iv: iv.toString('base64'), tag: ci.getAuthTag().toString('base64'), data: data.toString('base64') };
+}
+function setDecrypt(f, pass) {
+  if (!f || f.enc !== 'aes-256-gcm' || !f.data) throw new Error('ليس ملف إعدادات');
+  const key = crypto2.scryptSync(String(pass), Buffer.from(String(f.salt || ''), 'base64'), 32, { N: 16384, r: 8, p: 1 });
+  const di = crypto2.createDecipheriv('aes-256-gcm', key, Buffer.from(String(f.iv || ''), 'base64'));
+  di.setAuthTag(Buffer.from(String(f.tag || ''), 'base64'));
+  const out = Buffer.concat([di.update(Buffer.from(String(f.data), 'base64')), di.final()]).toString('utf8');
+  return JSON.parse(out);
+}
+function setApply(snap) {
+  const out = { meta: [], cfg: 0, cloud: 0, prices: {} };
+  const m = snap.meta || {};
+  Object.keys(m).forEach(k => { if (SET_KEYS.indexOf(k) >= 0) { metaSet(k, m[k]); out.meta.push(k); } });
+  if (snap.cfg && typeof snap.cfg === 'object') CFG_BK.forEach(k => { if (snap.cfg[k] !== undefined) { metaSet(k, snap.cfg[k]); out.cfg++; } });
+  if (snap.cloud && typeof snap.cloud === 'object') {
+    try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(path.join(DATA, 'cloud.json'), JSON.stringify(snap.cloud, null, 1), 'utf8'); out.cloud = 1; } catch (e) { out.cloud = 0; }
+  }
+  const up = st('INSERT INTO rec(coll,id,json) VALUES(?,?,?) ON CONFLICT(coll,id) DO UPDATE SET json=excluded.json');
+  SET_PRICE_COLLS.forEach(c => {
+    const rows = (snap.prices && snap.prices[c]) || []; let n = 0;
+    rows.forEach(r => { if (r && r.id != null) { try { up.run(c, +r.id, JSON.stringify(r)); n++; } catch (e) { } } });
+    out.prices[c] = n;
+  });
+  try { bumpVer(); } catch (e) { }
+  return out;
+}
+function setMaskObj(o, depth) {
+  depth = depth || 0;
+  if (o == null || typeof o !== 'object') return o;
+  if (depth > 3) return '…';
+  if (Array.isArray(o)) return o.slice(0, 20).map(x => (x && typeof x === 'object') ? setMaskObj(x, depth + 1) : x);
+  const out = {};
+  Object.keys(o).forEach(k => {
+    const v = o[k];
+    if (/pass|secret|token|apikey|phrase|key$/i.test(k)) out[k] = (v ? 'مضبوط ✔' : '—');
+    else if (v && typeof v === 'object') out[k] = setMaskObj(v, depth + 1);
+    else out[k] = v;
+  });
+  return out;
+}
+function setView() {
+  const m = mailCfg();
+  const counts = {};
+  SET_PRICE_COLLS.forEach(c => { try { counts[c] = st('SELECT count(*) n FROM rec WHERE coll=?').get(c).n; } catch (e) { counts[c] = 0; } });
+  return {
+    ok: true, ver: APP_VER, at: nowISO(),
+    smtp: { on: !!m.on, host: m.host, port: m.port, secure: !!m.secure, user: m.user, to: m.to, hour: m.hour, min: m.min, hasPass: !!m.hasPass },
+    cloud: setMaskObj(setCloudRead()),
+    backup: setMaskObj({ sched: metaGet('bkSched') || {}, enc: metaGet('bkEnc') || {}, hourly: metaGet('bkHourly') || {} }),
+    alerts: setMaskObj(metaGet('alertCfg') || {}),
+    prices: counts
+  };
+}
 function mailParts(buf, name) {
   if (buf.length <= MAIL_MAX) return [{ filename: name, data: buf }];
   const gz = zlib.gzipSync(buf, { level: 9 });
@@ -4098,6 +4176,33 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     };
     try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'auditMoney', 'A=' + A.length + ' B=' + B.length + ' C=' + C.length); } catch (_) { }
     return send(res, 200, rep);
+  }
+
+  /* ===== 0.36.438: تصدير/استيراد/طباعة الإعدادات — ملف واحد مشفّر بكلمة سر يختارها المستخدم ===== */
+  if (p === '/api/set/view' && m === 'GET') {
+    if (!(isDev(a.u) || isAdmin(a.u))) return send(res, 403, { ok: false, error: 'إعدادات الخادم للمدير أو المطور فقط' });
+    return send(res, 200, setView());
+  }
+  if (p === '/api/set/export' && m === 'POST') {
+    if (!(isDev(a.u) || isAdmin(a.u))) return send(res, 403, { ok: false, error: 'إعدادات الخادم للمدير أو المطور فقط' });
+    const b = await readBody(req);
+    const pass = String(b.pass || '');
+    if (pass.length < 8) return send(res, 400, { ok: false, error: 'كلمة السر يجب أن تكون ٨ حروف على الأقل' });
+    const snap = setSnap();
+    const blob = setEncrypt(snap, pass);
+    const name = 'nahhas-settings-' + String(nowISO()).slice(0, 10) + '.nhset';
+    return send(res, 200, { ok: true, name: name, blob: blob, counts: setCounts(snap) });
+  }
+  if (p === '/api/set/import' && m === 'POST') {
+    if (!(isDev(a.u) || isAdmin(a.u))) return send(res, 403, { ok: false, error: 'إعدادات الخادم للمدير أو المطور فقط' });
+    const b = await readBody(req);
+    const pass = String(b.pass || '');
+    let snap = null;
+    try { snap = setDecrypt(b.blob, pass); }
+    catch (e) { return send(res, 400, { ok: false, error: 'كلمة السر غير صحيحة أو الملف تالف' }); }
+    if (!snap || snap.app !== 'nahhas-settings') return send(res, 400, { ok: false, error: 'هذا الملف ليس ملف إعدادات للمستشفى' });
+    const applied = setApply(snap);
+    return send(res, 200, { ok: true, applied: applied, ver: APP_VER });
   }
 
   if (p === '/api/bk/list' && m === 'GET') {

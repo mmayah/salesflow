@@ -1053,6 +1053,16 @@
       var m = /filename="([^"]+)"/.exec(cd);
       return { blob: b, name: (m && m[1]) || ('nahhas-backup-' + Date.now() + '.nhbak'), size: b.size };
     },
+    /* 0.36.438: إعدادات الخادم — تصدير مشفّر بكلمة سر، واستيراد، وعرض للطباعة */
+    setExport: async function (pass) {
+      return await req('/api/set/export', { method: 'POST', body: JSON.stringify({ pass: String(pass || '') }), timeout: 120000 });
+    },
+    setImport: async function (pass, blob) {
+      return await req('/api/set/import', { method: 'POST', body: JSON.stringify({ pass: String(pass || ''), blob: blob }), timeout: 120000 });
+    },
+    setView: async function () {
+      return await req('/api/set/view', { timeout: 20000 });
+    },
     /* 0.36.107: استرجاع ملف نسخة مشفرة — بمفاتيح الخادم، أو بمفتاح الاسترجاع لو المستخدم لصقه */
     restoreUpload: async function (buf, reckey) {
       var h = { 'Content-Type': 'application/octet-stream' };

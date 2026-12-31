@@ -7,5 +7,17 @@
   "mMin": 360,
   "dOn": true,
   "dKeep": 30
+ },
+ "bkHourly": {
+  "at": "2026-12-31T18:07:43.868Z",
+  "ok": true,
+  "file": "hour-2026-12-31-200743.db.nhbak",
+  "size": 11127,
+  "copy": null,
+  "dir": {
+   "path": "",
+   "ok": null,
+   "err": ""
+  }
  }
 }
