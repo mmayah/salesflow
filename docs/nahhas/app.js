@@ -1087,6 +1087,24 @@ function latDigitsDom(root){
   if(root.querySelectorAll)root.querySelectorAll('input,textarea').forEach(function(e){if(e.value&&/[٠-٩۰-۹]/.test(e.value))e.value=latDigits(e.value)});
  }catch(e){}
 }
+/* 0.36.439: أي سطر ينتظر رد الخادم لا يبقى عالقًا — بعد ١٢ ثانية يعلن عدم الاستجابة مع زر إعادة المحاولة */
+function nhWait(el,html,retry,ms){
+ try{
+  if(!el)return function(){};
+  el.innerHTML=html;
+  const t0=Date.now(),lim=ms||12000;
+  const iv=setInterval(function(){
+   try{
+    if(!document.body.contains(el)){clearInterval(iv);return}
+    if(Date.now()-t0<lim)return;
+    clearInterval(iv);
+    el.innerHTML='<b style="color:#B42318">الخادم لم يستجب</b> — تحقّق من تشغيل الخادم أو من الشبكة. '
+     +'<button class="add sm grey" onclick="'+(retry||'location.reload()')+'">إعادة المحاولة</button>';
+   }catch(e){clearInterval(iv)}
+  },1000);
+  return function(){clearInterval(iv)};
+ }catch(e){return function(){}}
+}
 function AUD(action,entity,ref,detail){
  try{
   const u=curUser()||{},d=new Date();
@@ -5390,7 +5408,7 @@ window.bkRestorePre=async()=>{ if(!isDevOnly()){toast('الاستعادة من �
   localStorage.setItem('nahhas.v1',JSON.stringify(d));
   const chk=JSON.parse(localStorage.getItem('nahhas.v1')||'{}');
   if((chk.patients||[]).length!==(d.patients||[]).length)throw new Error('count mismatch');
- }catch(e){try{localStorage.setItem('nahhas.v1',_prev)}catch(_){};return warn('الرجوع لم يحدث — بياناتك القديمة مثل ما هي. جرّب مرة أخرى.','الرجوع أُلغي')}
+ }catch(e){try{localStorage.setItem('nahhas.v1',_prev)}catch(_){};return warn('الرجوع لم يحدث — بياناتك القديمة مثل ما هي. أعد المحاولة.','الرجوع أُلغي')}
  if(p.users)try{localStorage.setItem('nahhas.users',p.users)}catch(e){}
  try{localStorage.setItem('nahhas.preRestore',JSON.stringify(cur));localStorage.setItem('nahhas.preRestoreAt',String(cur.at))}catch(e){}
  localStorage.setItem(BKAT,String(Date.now()));
@@ -5445,7 +5463,7 @@ window.backupRestore=async ev=>{ if(!isDevOnly()){toast('الاستعادة من
   let buf=null;try{buf=await f.arrayBuffer()}catch(e){}
   if(!buf){clear();return warn('لا أستطيع قراءة الملف','النسخة')}
   const _pre=bkPreSnapshot();
-  if(!_pre.ok)return warn('لا أستطيع إنشاء نسخة أمان قبل الاسترجاع — تأكد إن يوجد مساحة على الجهاز وجرّب مرة أخرى.<br>بياناتك الحالية مثل ما هي.','النسخة الأمان');
+  if(!_pre.ok)return warn('لا أستطيع إنشاء نسخة أمان قبل الاسترجاع — تأكد إن يوجد مساحة على الجهاز وأعد المحاولة.<br>بياناتك الحالية مثل ما هي.','النسخة الأمان');
   const go2=async key=>{
    try{const r=await NH.restoreUpload(buf,key);clear();toast('تم الاسترجاع — نسخة البيانات '+(r.version||''));
      setTimeout(()=>{try{location.reload()}catch(e){}},1200);return true}
@@ -12939,7 +12957,10 @@ window.scFullRun=async function(){
    غير في لحظتهم، فبنقرا ملف البرنامج نفسه ونفحص كل سطر فيه نص عربي. */
 let _scSrc=null;
 function scSrcText(){ if(_scSrc!=null)return Promise.resolve(_scSrc);
- return fetch('app.js?v='+(window.APP_VER||''),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){_scSrc=t;return t}).catch(function(){_scSrc='';return ''}); }
+ const _one=function(f){return fetch(f+'?v='+(window.APP_VER||''),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).catch(function(){return ''})};
+ /* 0.36.439: تُقرأ أيضًا net.js (شاشات الخادم مثل النسخ الاحتياطي) وwhatsnew.js — كانت البوابة لا تراها */
+ return Promise.all([_one('app.js'),_one('net.js'),_one('whatsnew.js')]).then(function(a){
+  _scSrc=String(a[0]||'')+'\n'+String(a[1]||'')+'\n'+String(a[2]||'');return _scSrc}).catch(function(){_scSrc='';return ''}); }
 function scSrcLines(txt){
  const out=[];let inBlock=false;const ls=String(txt||'').split('\n');
  for(let i=0;i<ls.length;i++){
@@ -12978,6 +12999,8 @@ function scSrcCheck(){
   SC_AMMIYA.forEach(function(w){const re=new RegExp(B+w+E);if(re.test(x.t))bad.push('سطر '+x.n+' — لفظ: '+w+' — «'+x.t.slice(0,80)+'»')});
   SC_PAT.forEach(function(p2){const m2=x.t.match(p2.re);if(m2&&m2[0])bad.push('سطر '+x.n+' — صيغة: '+String(m2[0]).trim()+' — «'+x.t.slice(0,80)+'»')});
   scDialect(x.t).forEach(function(w){rev.push('سطر '+x.n+' — '+w+' — «'+x.t.slice(0,70)+'»')});
+  /* 0.36.439: كلمات ملزوقة — كلمة عربية واحدة ١٥ حرفًا أو أكثر داخل نص ظاهر (بلا مسافة) */
+  (String(x.t).match(/[\u0621-\u064A]{15,}/g)||[]).forEach(function(w){bad.push('سطر '+x.n+' — كلمة ملزوقة: '+w.slice(0,30)+' — «'+x.t.slice(0,70)+'»')});
  });
  return [{id:'srcamm',name:'نص البرنامج كله (رسائل · منبثقات · عناوين طباعة)',ok:!bad.length,count:L.length,bad:bad.slice(0,200),screen:'app.js'},
   {id:'srcrev',name:'صيغ للمراجعة (قاعدة نحوية — ليست مخالفة مؤكدة)',ok:true,count:L.length,rev:rev.length,bad:rev.slice(0,200),screen:'app.js'}];
@@ -19357,8 +19380,8 @@ window.cfgAuto=function(f){
  if(b){b.textContent='… يُحفظ';b.style.color=''}
  clearTimeout(__cfgT);
  __cfgT=setTimeout(()=>{try{cfgSaveNow(f)}catch(e){
-   if(b){b.textContent='لا يُحفظ — جرّب مرة أخرى ('+((e&&e.message)||'خطأ')+')';b.style.color='#c0392b'}
-   try{warn('لا يُحفظ — جرّب مرة أخرى. '+((e&&e.message)||''),'الحفظ')}catch(_){}}},700);
+   if(b){b.textContent='لا يُحفظ — أعد المحاولة ('+((e&&e.message)||'خطأ')+')';b.style.color='#c0392b'}
+   try{warn('لا يُحفظ — أعد المحاولة. '+((e&&e.message)||''),'الحفظ')}catch(_){}}},700);
 };
 window.cfgSaveNow=function(f){
  const s=store();const g=n=>{const el=f.querySelector('[name='+n+']');return el?el.value:undefined};
@@ -19419,8 +19442,8 @@ window.cfgSave=async e=>{if(e&&e.preventDefault)e.preventDefault();
   render();
   setTimeout(()=>{try{const x=document.getElementById('cfgSaved');if(x){x.textContent='تم حفظ الإعدادات ✓';x.style.color='#1f8a70'}}catch(_){}},30);
  }catch(err){
-  const b=document.getElementById('cfgSaved');if(b){b.textContent='لم يُحفظ — '+((err&&err.message)||'جرّب مرة أخرى');b.style.color='#c0392b'}
-  try{warn('لم يُحفظ — '+((err&&err.message)||'جرّب مرة أخرى')+'\nالقيم التي كتبتها لم تعد في الشاشة، ولم تُفقد.','الحفظ فشل')}catch(_){}
+  const b=document.getElementById('cfgSaved');if(b){b.textContent='لم يُحفظ — '+((err&&err.message)||'أعد المحاولة');b.style.color='#c0392b'}
+  try{warn('لم يُحفظ — '+((err&&err.message)||'أعد المحاولة')+'\nالقيم التي كتبتها لم تعد في الشاشة، ولم تُفقد.','الحفظ فشل')}catch(_){}
  }
 };
 /* الشعار: صورة صغيرة تتخزن مع الإعدادات (حد ٣٠٠ كيلو) */
@@ -22342,13 +22365,13 @@ window.updCheck=async()=>{
   /* 0.36.389: الرسالة تفرّق بين الأسباب — «اتأكد من الإنترنت» كانت بتودّي في اتجاه غلط والنت يعمل */
   const _code=String((r&&r.code)||'');
   let _msg;
-  if(_code==='net')_msg='لا يوجد اتصال بالإنترنت أو الريبو غير متاح — اتأكد من الشبكة وجرّب مرة أخرى.';
+  if(_code==='net')_msg='لا يوجد اتصال بالإنترنت أو الريبو غير متاح — اتأكد من الشبكة وأعد المحاولة.';
   else if(_code==='noRelease')_msg='الريبو متاح، لكن لا يوجد إصدار بالتاج المتوقع'+((r&&r.tags&&r.tags.length)?(' ('+r.tags.join(' / ')+'X.Y.Z)'):'')+' — النسخة التي عندك قديمة: نزّل الحزمة الجديدة يدوياً مرة واحدة.';
-  else if(_code==='download')_msg='الإصدار موجود، لكن التنزيل فشل — جرّب مرة أخرى.';
-  else if(_busy)_msg='خدمة التحديث مشغولة الآن — انتظر دقيقة وجرّب مرة أخرى.';
-  else _msg='تعذّر التحقق من التحديث الآن — جرّب مرة أخرى، ولو الرسالة اتكررت أرسل التفاصيل التالية للمطور.';
+  else if(_code==='download')_msg='الإصدار موجود، لكن التنزيل فشل — أعد المحاولة.';
+  else if(_busy)_msg='خدمة التحديث مشغولة الآن — انتظر دقيقة وأعد المحاولة.';
+  else _msg='تعذّر التحقق من التحديث الآن — أعد المحاولة، ولو الرسالة اتكررت أرسل التفاصيل التالية للمطور.';
   box.innerHTML='<div class=warnbox>'+esc(_msg)+(_raw?'<div class=hint style="margin-top:4px">التفاصيل: <span dir=ltr>'+esc(_raw)+'</span></div>':'')+'</div>'
-  +'<button class="add sm grey" onclick="updCheck()">جرّب مرة أخرى</button>';return}
+  +'<button class="add sm grey" onclick="updCheck()">أعد المحاولة</button>';return}
  _updInfo=r;
  if(r.stable===false){
   box.innerHTML='<div class=updbox>لا توجد نسخة معتمدة (مستقرة) للتنزيل الآن — النسخ الجديدة لا تظهر هنا إلا بعد أن يعلّم المدير عليها «مستقرة».</div>'
@@ -22419,7 +22442,7 @@ window.updApply=async()=>{
  if(box)box.innerHTML='<div class=updbox>⏳ جاري التحديث… لا تُغلق البرنامج</div>';
  let r=null;
  try{r=await NH.updateApply()}catch(e){r={ok:false,error:(e&&e.message)||''}}
- if(!r||r.ok===false){if(box)box.innerHTML='<div class=warnbox>التحديث لم يحدث: '+esc(String((r&&r.error)||'خطأ'))+'</div><button class="add sm grey" onclick="updCheck()">جرّب مرة أخرى</button>';return}
+ if(!r||r.ok===false){if(box)box.innerHTML='<div class=warnbox>التحديث لم يحدث: '+esc(String((r&&r.error)||'خطأ'))+'</div><button class="add sm grey" onclick="updCheck()">أعد المحاولة</button>';return}
  const _dl=(()=>{try{const st=(r.steps||[]).find(x=>/^download:/.test(String(x)));if(st)return +String(st).split(':')[1];const f=(r.steps||[]).find(x=>/^file:/.test(String(x)));return f?+String(f).split(':')[1]:0}catch(e){return 0}})();
  if(box)box.innerHTML='<div class=okbox>✅ اتحدّث لـ v'+esc(r.to||'')+'. البرنامج يعيد تشغيل نفسه…</div>'
   +(_dl?'<div class=hint>الذي اتنزّل فعلًا: <b>'+esc(fmtSize(_dl))+'</b>'+(r.size&&+r.size!==_dl?' (المتوقع '+esc(fmtSize(r.size))+')':'')+'</div>':'')
@@ -22580,7 +22603,7 @@ window.updLoad=async(tries)=>{
  const box=document.getElementById('upd-info');if(!box)return;
  if(!updIsServer()){box.innerHTML='<div class=hint>نسخة الويب بتحدّث نفسها من الموقع — لا توجد ملفات تتنزّل على الجهاز.</div>';return}
  if(tries==null)tries=2;
- box.innerHTML='<span class=hint>جارٍ سؤال الخادم عن حالة التحديث…</span>';
+ nhWait(box,'<span class=hint>جارٍ سؤال الخادم عن حالة التحديث…</span>','updLoad(2)');
  let i=null,_err='';
  try{i=await NH.updateInfo()}catch(e){_err=(e&&e.message)||''}
  if(!i||i.ok===false){

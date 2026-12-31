@@ -91,7 +91,7 @@
     d.innerHTML = '<span class="nh-dot"></span>' +
       '<span class="nh-dev" style="display:none" onclick="location.hash=\'#settings\'" title="الأجهزة المتصلة الآن من اإلى الأقصى"></span>' +
       '<span class="nh-txt">بيدور على الخادم…</span>' +
-      '<button class="nh-btn" onclick="nhRetry()">حاول تاني</button>' +
+      '<button class="nh-btn" onclick="nhRetry()">أعد المحاولة</button>' +
       '<span class="nh-addr">' + (location.host || '') + '</span>';
     document.body.appendChild(d);
     return d;
@@ -105,7 +105,7 @@
     var b = d.querySelector('.nh-btn');
     if (b) {
       if (act === 'login') { b.textContent = 'تسجيل الدخول'; b.onclick = function () { try { localStorage.removeItem('nahhas.session'); } catch (e) { } location.reload(); }; }
-      else { b.textContent = 'حاول تاني'; b.onclick = function () { try { window.nhRetry && nhRetry(); } catch (e) { } }; }
+      else { b.textContent = 'أعد المحاولة'; b.onclick = function () { try { window.nhRetry && nhRetry(); } catch (e) { } }; }
     }
     var t = d.querySelector('.nh-txt');
     /* 0.36.220: رقم النسخة أول الشريط في كل الشاشات — لأن يبان هو على أي إصدار */
@@ -377,7 +377,7 @@
       ? '⚠ بعد التحديث البرنامج فتح قاعدة بيانات فاضية — كان متوقع ' + ((w.expected && w.expected.rows) || 0) + ' سجل.'
       : '⚠ البرنامج يعمل على قاعدة بيانات فاضية.';
     el.innerHTML = '<span dir=rtl>' + head
-      + (others ? '<br><small>فيه قاعدة بيانات تانية فيها بيانات: ' + others + '</small>' : '')
+      + (others ? '<br><small>توجد قاعدة بيانات أخرى تحتوي بيانات: ' + others + '</small>' : '')
       + '<br><small>متسجلش أي بيانات جديدة قبل ما تراجع. الانسحاب: زر «رجوع للنسخة السابقة» في الإعدادات، أو استعادة ملف nahhas.db من نسخة احتياطية.</small></span>';
   }
   function safeRender() {
@@ -518,7 +518,7 @@
           var inv = (S.invoices || []).filter(function (v) { return +v.id === +f.id; })[0];
           if (inv) inv.no = f.no;
         });
-        if (typeof toast === 'function') toast('رقم فاتورة كان مستخدم على جهاز تاني — سُجّل برقم ' + r.fixed[0].no);
+        if (typeof toast === 'function') toast('رقم فاتورة كان مستخدمًا على جهاز آخر — سُجّل برقم ' + r.fixed[0].no);
       }
       /* 0.36.195: الخادم دمج حقول تانية — بناخد نسخته للسجلات المدمجة */
       /* 0.36.196: الخادم بيرجّع كل سطر كُتب (merged) لأن نتبنى نسخته — التوست فقط لما دمج حصل فعلًا */
@@ -531,7 +531,7 @@
           var sbb = SBASE.get(m.coll); if (!sbb) { sbb = new Map(); SBASE.set(m.coll, sbb); } sbb.set(+m.id, JSON.stringify(m.row));
           if (m.merged) _didMerge = true;
         });
-        if (_didMerge && typeof toast === 'function') toast('حد تاني كان بيعدل نفس السجل — اتدمجت تعديلاتكم');
+        if (_didMerge && typeof toast === 'function') toast('مستخدم آخر عدّل السجل نفسه — دُمجت تعديلاتكم');
         safeRender();
       }
       var again = buildPayload();
@@ -553,7 +553,7 @@
         /* 0.36.390: رفض الحارس ما يسكتش — الشغل يفضل معلّم «مش محفوظ» والشريط الأحمر ما يتمسحش
            غير بعد حفظ ناجح فعلي، وإلا الموظف بيكمّل وهو فاكر إنه بيحفظ. */
         frozen = null; NEEDSAVE = true;
-        var _gm = e.body.error || 'العملية اترفضت — حد تاني سبقك';
+        var _gm = e.body.error || 'رُفضت العملية — مستخدم آخر سبقك';
         /* 0.36.196: إقفال مكرر — بنشيل الإقفالة المحلية المكررة لأن ما نفضلش نحاول نحفظها */
         if (e.body.guard === 'closing' && e.body.closing && S && S.closings) {
           try {
@@ -578,7 +578,7 @@
           if (_pa) { _pa._auto = 1; (_b.conflicts || []).forEach(function (c) { if (_pa.bases) { try { delete _pa.bases[c.coll + '|' + c.id]; } catch (e3) { } } }); }
           frozen = _pa; sending = false; doFlush(); return;
         }
-        /* 0.36.216: قبل أي رسالة — لو هذا أول رفض، اسحب أحدث نسخة وحاول تاني مرة واحدة بصمت */
+        /* 0.36.216: قبل أي رسالة — لو هذا أول رفض، اسحب أحدث نسخة وأعد المحاولة مرة واحدة بصمت */
         if (!_b.hard && !(e.body && e.body.boot && BOOT && e.body.boot !== BOOT)) {
           var _p0 = frozen;
           if (_p0 && !_p0._auto) {
@@ -606,10 +606,10 @@
             setBar('bad', 'حركة مالية متعارضة — اترفضت بالكامل.\n' + _txt);
             if (window.Swal) Swal.fire({
               title: 'هذا السجل عُدّل من جهاز آخر',
-              html: '<div dir=rtl>البيانات اتحدّثت من الخادم.<br><b>حمّل أحدث نسخة وابدأ الحركة تاني</b> — دون إغلاق البرنامج.</div>'
+              html: '<div dir=rtl>حُدّثت البيانات من الخادم.<br><b>نزّل أحدث نسخة وابدأ الحركة من جديد</b> — دون إغلاق البرنامج.</div>'
                 + '<details style="margin-top:8px;text-align:right"><summary>التفاصيل</summary>' + _det + '<small dir=rtl style="white-space:pre-wrap">' + _txt + '</small></details>',
               icon: 'info', confirmButtonText: 'حمّل أحدث نسخة وأكمل'
-            }).then(function () { pull(true).then(function () { safeRender(); if (typeof toast === 'function') toast('البيانات محدّثة — ابدأ الحركة تاني');
+            }).then(function () { pull(true).then(function () { safeRender(); if (typeof toast === 'function') toast('البيانات محدّثة — ابدأ الحركة من جديد');
               setTimeout(function () { try { if (buildPayload()) flush(600); } catch (e) { } }, 700); }); });
           });
           return;
@@ -632,7 +632,7 @@
               req2.push(coll + ':' + id);
             }
           });
-          if (!req2.length) { setBar('bad', 'لا أستطيع أفرض نسختك — حدّث الصفحة وجرب تاني'); return; }
+          if (!req2.length) { setBar('bad', 'لا أستطيع أفرض نسختك — حدّث الصفحة وأعد المحاولة'); return; }
           frozen = _p; sending = false; doFlush();
         };
         var _det2 = _cf.filter(function (c) { return c.coll !== 'audit'; }).slice(0, 6).map(diffTable).join('');
@@ -657,7 +657,7 @@
         var _theirs = function () { _cf.forEach(takeTheirs); pull(false).then(function () { safeRender(); setBar('ok', 'اتاخدت نسخة الخادم — راجع الشاشة قبل أي تعديل جديد'); }); };
         if (window.Swal) {
           Swal.fire({ title: 'تعارض: السجل عُدّل من جهاز آخر',
-            html: '<div dir=rtl>حد تاني عدّل نفس الملف بعد ما فتحته. الحقول التي تغيّرت في الاتنين:</div>' + (_fld || _det2)
+            html: '<div dir=rtl>مستخدم آخر عدّل الملف نفسه بعد ما فتحته. الحقول التي تغيّرت في الاتنين:</div>' + (_fld || _det2)
               + (_fld ? '' : '<small dir=rtl style="white-space:pre-wrap">' + _lines + '</small>'),
             width: 720,
             icon: 'warning', showCancelButton: true, confirmButtonText: 'استخدم نسختي', cancelButtonText: 'استخدم نسختهم' })
@@ -667,7 +667,7 @@
       }
       if (e.status === 401) {
         frozen = null;
-        setBar('bad', 'الجلسة انتهت — سجّل دخول تاني');
+        setBar('bad', 'الجلسة انتهت — سجّل الدخول مرة أخرى');
         return;
       }
       if (e.status === 403) {
@@ -829,14 +829,14 @@
       try { window.__snapReset && window.__snapReset(); } catch (e) { }
       if (changed && full !== false) safeRender();
       if (changed && full === 'poll') {
-        setBar('work', 'فيه تحديث جديد من جهاز تاني — اتحدّث على الشاشة');
-        if (typeof toast === 'function') toast('فيه تحديث جديد من جهاز تاني');
+        setBar('work', 'يوجد تحديث جديد من جهاز آخر — حُدّث على الشاشة');
+        if (typeof toast === 'function') toast('يوجد تحديث جديد من جهاز آخر');
       }
       noteOk();
       if (mode === 'bad') okBar();
       return true;
     } catch (e) {
-      if (e.status === 401) { setBar('bad', 'الجلسة انتهت — سجّل دخول تاني'); return false; }
+      if (e.status === 401) { setBar('bad', 'الجلسة انتهت — سجّل الدخول مرة أخرى'); return false; }
       noteFail(e);
       return false;
     }
@@ -908,7 +908,7 @@
       '<p>اتأكد إن جهاز الخادم يعمل، وإن هذا الجهاز على نفس شبكة المستشفى.<br>العنوان: <code>' + (location.origin || '') + '</code></p>' +
       '<p style="font-size:13px;opacity:.85">لو الخادم على جهاز المستشفى ولا يعمل: افتح البرنامج من <code>start.cmd</code>، أو فعّل «التشغيل التلقائي مع ويندوز» من الإعدادات مرة واحدة لأن يقوم لوحده كل مرة.</p>' +
       '<p style="opacity:.7;font-weight:600">' + (msg || '') + '</p>' +
-      '<button onclick="location.reload()">حاول تاني</button></div>';
+      '<button onclick="location.reload()">أعد المحاولة</button></div>';
   }
 
   /* ---------- الواجهة التي البرنامج بيستخدمها ---------- */
@@ -1220,7 +1220,7 @@
     if (!c.email || !c.hasPass || !c.hasPhrase) return 'غير مضبوطة — بحاجة إعداد مرة واحدة (الخطوات في CLOUD-SETUP-AR.txt).';
     if (!c.on) return 'الرفع الليلي متوقف.';
     if (c.todayDone) return 'تمام — نسخة اليوم مرفوعة (' + clKb(c.lastSize) + ').';
-    if (c.lastErr) return 'آخر محاولة فشلت: ' + c.lastErr + ' — هيحاول تاني لوحده.';
+    if (c.lastErr) return 'آخر محاولة فشلت: ' + c.lastErr + ' — هيأعد المحاولة لوحده.';
     return 'مظبوطة — آخر نسخة مرفوعة: ' + (c.lastDate || 'لا يوجد بعد') + '.';
   }
   /* 0.36.436: سبب توقف الرفع الليلي بكلمات مفهومة، وما يمنعه بالضبط */
@@ -1361,7 +1361,7 @@
       });
       h += '</table><p class=hint>أرسل هذه الصفوف للمطور إذا فشلت أي خطوة — الكود في العمود الأخير هو الذي يحدد السبب.</p></div>';
       if (box) box.innerHTML = h;
-      clMsg(r.ok ? 'التشخيص: الثلاث خطوات سليمة' : 'التشخيص: فيه خطوة فاشلة — شوف الجدول');
+      clMsg(r.ok ? 'التشخيص: الثلاث خطوات سليمة' : 'التشخيص: توجد خطوة فاشلة — راجع الجدول');
     } catch (e) { if (box) box.innerHTML = '<p class=hint>' + String(e.message || e) + '</p>'; }
   };
   window.cloudNow = async function () {
@@ -1436,7 +1436,7 @@
       + '<button class="add grey" type=button onclick="cloudTestAll(this)">اختبر الكل الآن</button></div>'
       + '<div id=cp-res class=hint></div></form>';
     /* 0.36.438: تقرير الأثر — قراءة فقط: نسخة أمان أولًا ثم فحص الأرقام المخزّنة المتعارضة مع الحركة */
-    h += '<h3>🩺 تقرير الأثر</h3><div class="panel"><p class=hint>يفحص الفواتير القديمة التي فيها رقم مخزّن متعارض مع الحركة (مدفوع مخزّن + دفعات · حصة جهة أكبر من الإجمالي · نصيب مريض بالسالب). <b>قراءة فقط — لا يمسح ولا يعدّل أي شيء.</b></p>'
+    h += '<h3>🩺 تقرير الأثر</h3><div class="panel"><p class=hint>يفحص الفواتير القديمة التي تحمل رقمًا مخزّنًا متعارضًا مع الحركة (مدفوع مخزّن + دفعات · حصة جهة أكبر من الإجمالي · نصيب مريض بالسالب). <b>قراءة فقط — لا يمسح ولا يعدّل أي شيء.</b></p>'
       + '<div class=fbtns><button class="add grey" onclick="auditBackup(this)">🛡 نسخة أمان أولًا</button>'
       + '<button class=add onclick="auditMoney(this)">🔎 افحص البيانات</button></div><div id=nh-audit-res class=hint style="margin-top:8px"></div></div>';
     /* 0.36.438: مسح بيانات المرضى والحركة — نسخة أمان إجبارية، وقائمة واضحة قبل التأكيد */
@@ -1716,7 +1716,7 @@
       : 'لا يوجد بعد') + '</td></tr>';
     var errs = [];
     if (L.lastErr && L.lastErr.err) errs.push('نسخة محلية: ' + clEsc(L.lastErr.err));
-    if (L.copy && L.copy.day && !L.copy.ok) errs.push('نقل للمكان التاني: ' + clEsc(L.copy.err || ''));
+    if (L.copy && L.copy.day && !L.copy.ok) errs.push('نقل إلى المكان الآخر: ' + clEsc(L.copy.err || ''));
     if (M.last && (M.last.state || (M.last.ok ? 'ok' : 'failed')) === 'failed') errs.push('إيميل: ' + clEsc(M.last.err || ''));
     rows += '<tr><td>آخر خطأ</td><td>' + (errs.length ? errs.join('<br>') : 'لا يوجد أخطاء') + '</td></tr>';
     rows += '<tr><td>التشفير</td><td>' + (E.on && E.hasPass ? 'مشغّل 🔒' : 'مقفول') + '</td></tr>';
@@ -2040,7 +2040,7 @@
       ['مكان النسخة', L.dir || '—'],
       ['ميعاد النسخة اليومي', hhmmOf(L.time)],
       ['عدد النسخ المحفوظة', String(+L.keep || 0)],
-      ['آخر نقل للمكان التاني', (L.copy && L.copy.day) ? (L.copy.ok ? 'تمام — ' + clDate(L.copy.at) : 'فشل — ' + (L.copy.err || '')) : 'لا يوجد بعد'],
+      ['آخر نقل إلى المكان الآخر', (L.copy && L.copy.day) ? (L.copy.ok ? 'تمام — ' + clDate(L.copy.at) : 'فشل — ' + (L.copy.err || '')) : 'لا يوجد بعد'],
       ['آخر رفع على الإيميل', M.last ? (((M.last.state || (M.last.ok ? 'ok' : 'failed')) === 'ok' ? 'تمام' : ((M.last.state === 'uncertain') ? 'غير مؤكد — راجع بريدك' : 'فشل')) + ' — ' + clDate(M.last.at) + ' — ' + (+M.last.parts || 1) + ' رسالة') : 'لا يوجد بعد'],
       ['إيميل المستلم', M.to || '—'],
       ['التشفير', (E.on && E.hasPass) ? 'مشغّل' : 'مقفول']
@@ -2149,7 +2149,7 @@
       '<h3>🔒 تشفير النسخ</h3><div class="panel"><div id="nh-enc-body">' + encBody() + '</div></div>' +
       '<h3>♻️ الرجوع من نسخة</h3><div class="panel">' + restBody() + '</div>' +
       '<h3>☁ النسخة اليومية على السحابة</h3><div class="panel">' +
-      '<p class=hint>الأساس دائمًا: النسخة التي بتنزل على ذاكرة USB أو جهاز تاني (زر «نزّل نسخة» تحت). التي هنا نسخة زيادة برّه المكان — مشفّرة، وبتطلع لوحدها كل يوم بالليل على مشروع Firebase الخاص بك.</p>' +
+      '<p class=hint>الأساس دائمًا: النسخة التي بتنزل على ذاكرة USB أو جهاز آخر (زر «نزّل نسخة» تحت). التي هنا نسخة زيادة برّه المكان — مشفّرة، وبتطلع لوحدها كل يوم بالليل على مشروع Firebase الخاص بك.</p>' +
       '<div id="nh-cloud-body">' + clBody() + '</div></div>';
     clLoadSoon();
     lanLoad();
@@ -2185,7 +2185,7 @@
   }
 
   window.addEventListener('beforeunload', function (e) {
-    if (hasPending()) { e.preventDefault(); e.returnValue = 'بعد فيه شغل غير محفوظ على الخادم'; return e.returnValue; }
+    if (hasPending()) { e.preventDefault(); e.returnValue = 'توجد أعمال غير محفوظة على الخادم'; return e.returnValue; }
   });
   window.addEventListener('online', function () { if (hasPending()) { failN = 0; doFlush(); } });
   window.addEventListener('offline', function () { if (hasPending()) setBar('bad', 'لا يوجد اتصال بالخادم — ما كتبته لم يُحفظ بعد'); });
