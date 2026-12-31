@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-30T19:39:20Z",
+  "generated_at": "2026-12-31T06:38:01Z",
   "source": "https://github.com/mmayah/salesflow/releases + catalog/notes.json",
   "sections": [
     {
@@ -53,7 +53,7 @@
         {
           "label": "نسخة ويندوز (WebView2)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-v2.1.77/Shop-Setup-Online-2.1.77.exe",
-          "size": 2619304,
+          "size": 2619772,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-v2.1.77"
@@ -61,7 +61,7 @@
         {
           "label": "نسخة محمولة (ZIP)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-v2.1.77/Shop-Portable-2.1.77.zip",
-          "size": 805253,
+          "size": 805257,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-v2.1.77"
@@ -202,23 +202,23 @@
       "downloads": [
         {
           "label": "نسخة ويندوز",
-          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v476/Cafe-Cashier-Setup-1.1.0.exe",
-          "size": 82319788,
+          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v490/Cafe-Cashier-Setup-1.1.0.exe",
+          "size": 82319783,
           "version": "1.1.0",
           "date": "2026-12-30",
-          "tag": "cafe-v476"
+          "tag": "cafe-v490"
         }
       ],
       "version": "1.1.0",
       "date": "2026-12-30",
-      "size": 82319788,
-      "release_count": 295,
+      "size": 82319783,
+      "release_count": 309,
       "history": [
         {
           "version": "1.1.0",
           "date": "2026-12-30",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v476"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v490"
         }
       ],
       "open": [
@@ -399,7 +399,7 @@
         {
           "label": "تطبيق أندرويد",
           "url": "https://github.com/mmayah/salesflow/releases/download/cure-android-1.0.3/Pharma-Cure-1.0.3.apk",
-          "size": 755449,
+          "size": 755455,
           "version": "1.0.3",
           "date": "2026-12-27",
           "tag": "cure-android-1.0.3"
@@ -407,7 +407,7 @@
       ],
       "version": "1.0.3",
       "date": "2026-12-27",
-      "size": 755449,
+      "size": 755455,
       "release_count": 4,
       "history": [
         {
@@ -471,25 +471,29 @@
       "version": "0.36.384",
       "date": "2026-12-28",
       "size": 83042489,
-      "release_count": 159,
+      "release_count": 138,
       "history": [
         {
-          "version": "0.36.414",
+          "version": "0.36.422",
           "date": "2026-12-30",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.414"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.422"
         },
         {
-          "version": "0.36.411",
+          "version": "0.36.421",
           "date": "2026-12-30",
-          "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.411"
+          "changes": [
+            "نسخة الويب المنشورة: https://mmayah.github.io/salesflow/nahhas/"
+          ],
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.421"
         },
         {
-          "version": "0.36.410",
-          "date": "2026-12-29",
-          "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.410"
+          "version": "0.36.420",
+          "date": "2026-12-30",
+          "changes": [
+            "نسخة الويب المنشورة: https://mmayah.github.io/salesflow/nahhas/"
+          ],
+          "url": "https://github.com/mmayah/salesflow/releases/tag/nahhas-0.36.420"
         }
       ],
       "open": [
@@ -500,7 +504,7 @@
       "next": [
         "استكمال بنود القبول الـ١٩ على أجهزة متعددة بتعارض متعمد وقطع اتصال"
       ],
-      "documented": 0
+      "documented": 2
     },
     {
       "id": "nahhas-android",
