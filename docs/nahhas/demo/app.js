@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.424'}catch(e){return '0.36.424'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.425'}catch(e){return '0.36.425'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -978,7 +978,19 @@ const PRINT={
  doc(o){
   o=o||{};
   const u=(curUser()||{});
-  const when=new Date().toLocaleString('ar-EG');
+  /* 0.36.425: وضع لاتيني للمستندات اللي قرار محمد يشملها (الفاتورة وطباعتها) */
+  const _LAT=!!o.latin;
+  const _N=x=>_LAT?numEn(x).replace(/,/g,'٬'):num(x);
+  const _toLat=t=>String(t).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+  /* 0.36.425: في الوضع اللاتيني نبني التاريخ بصيغة واضحة (يوم/شهر/سنة، ساعة:دقيقة ص/م) — الترجمة الحرفية كانت تخلط الترتيب */
+  const when=(function(){
+   if(!_LAT)return new Date().toLocaleString('ar-EG');
+   try{
+    const d=new Date(),p2=x=>String(x).padStart(2,'0');
+    let h=d.getHours();const ap=h>=12?'م':'ص';h=h%12;if(h===0)h=12;
+    return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+'، '+h+':'+p2(d.getMinutes())+' '+ap;
+   }catch(e){return _toLat(new Date().toLocaleString('ar-EG'))}
+  })();
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
 
@@ -990,11 +1002,12 @@ const PRINT={
    h+='<div class=doc-sub>'+esc(_sub)+'</div>'}
   if(o.meta&&o.meta.length)h+='<div class=inv-line>'+o.meta.map(m=>'<div>'+m+'</div>').join('')+'</div>';
   h+=o.body||'';
-  if(o.totals&&o.totals.length)h+='<div class=inv-tot>'+o.totals.map(t=>'<div class="'+(t.grand?'grand':'')+'"><span>'+esc(t.k)+'</span><b>'+num(t.v)+'</b></div>').join('')+'</div>';
+  if(o.totals&&o.totals.length)h+='<div class=inv-tot>'+o.totals.map(t=>'<div class="'+(t.grand?'grand':'')+'"><span>'+esc(t.k)+'</span><b>'+_N(t.v)+'</b></div>').join('')+'</div>';
   if(o.after)h+=o.after;
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
-  h+='<div class=doc-foot><span>'+esc(o.foot||('طُبع بواسطة '+(u.name||u.u||'')+' — '+when))+'</span></div>';
+  h+='<div class=doc-foot><span>'+esc(o.foot?o.foot:('طُبع بواسطة '+(u.name||u.u||'')))+'</span>'
+   +'<span class=doc-foot-when style="white-space:nowrap;margin-inline-start:6px">'+esc(when)+'</span></div>';
   /* 0.36.395: العلامة المائية تحت المحتوى في المساحة الفاضية — مش ورا النص */
   if(!o.nowm)h+=PRINT.wm();
   /* 0.36.83: الرأس واللوجو يتكرروا في أول كل صفحة (thead يتكرر في الطباعة) */
@@ -10645,6 +10658,7 @@ window.addEventListener('resize',()=>{try{document.querySelectorAll('#app .cards
    بيستثني المعرّفات (هاتف · رقم ملف · رقم فاتورة/سند · النسخة · تواريخ ISO) لأنها للنسخ والبحث. */
 function nhArDigits(root){
  try{
+  if(window.__nhLatin)return;   /* 0.36.425: الفاتورة ومطبوعاتها لاتينية بالكامل */
   const ARD=/[0-9]/;
   /* 0.36.424: شاشات الفاتورة تُستثنى — قرار محمد: أرقام لاتينية موحّدة في الفاتورة وإجمالياتها وطباعتها */
   const SKIP='[dir=ltr],.no,.ltr,input,textarea,select,code,pre,.barcode,.inv-no,.phone,.latinnum';
@@ -11053,6 +11067,8 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
    +'<div class=hint style="margin-top:6px">جارٍ تحميل الشاشة…</div></div>';
   setTimeout(function(){window.__firstDone=1;try{render()}catch(e){}},20);
  }
+ /* 0.36.425: شاشات الفاتورة كلها لاتينية (قرار محمد) — نوقف تحويل الأرقام لعربي في هذه الشاشات وحدها */
+ try{window.__nhLatin=(route==='inv-new'||/^inv-\d+$/.test(String(route)))}catch(e){}
  const app=document.getElementById('app');app.innerHTML=impBar()+h;wrapTables(app);
  try{if(route==='today'&&window.fillHomeKpis)setTimeout(window.fillHomeKpis,0)}catch(e){}
  if(route!==lastRoute){app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');lastRoute=route}
@@ -14906,8 +14922,9 @@ window.invApplyVat=async id=>{
 function VInv(id){const h=VInvCore(id);
  /* 0.36.90: VInvCore بيرجّع مستند كامل بترويسته — ممنوع نلفّه مرة أخرى (كانت الترويسة تطلع مرتين) */
  const _o=(h.indexOf('doc-wrap')>=0)?h:((h.indexOf('class=inv')>=0)?PRINT.wrapDoc(h,'فاتورة'):h);
- /* 0.36.424: أرقام الفاتورة لاتينية — نستثنيها من تحويل الأرقام لعربي بعد الرسم */
- return '<div class=latinnum>'+_o+'</div>'}
+ /* 0.36.424: أرقام الفاتورة لاتينية — نستثنيها من تحويل الأرقام لعربي بعد الرسم
+    0.36.425: وتحويل شامل لأي رقم هندي باقٍ (تواريخ التحصيلات والإقامة وأزرار الشاشة) داخل مستند الفاتورة وحده */
+ return '<div class=latinnum>'+String(_o).replace(/[٠-٩]/g,ch=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)))+'</div>'}
 function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
  /* 0.36.423: عرض الفاتورة وطباعتها بنفس صيغة الأرقام اللاتينية — وبفاصل الآلاف نفسه (0.36.424) */
  const num=x=>numEn(x).replace(/,/g,'٬');
@@ -14967,13 +14984,15 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
   .concat(due<0?[{k:'مدفوع زيادة (رصيد للمريض)',v:-due}]:[])
   .concat((+v.creditTo||0)>0?[{k:'رصيد تحت الحساب (من هذه الفاتورة)',v:+v.creditTo}]:[])
   .concat([{k:'المتبقي على المريض',v:Math.max(0,due),grand:true}]);
- const _doc=PRINT.doc({meta,
+ const _doc0=PRINT.doc({latin:true,meta,
   body:pt+items,
   totals,
   after:'<div class=inv-words><b>المبلغ المستحق بالحروف :</b> '+esc(tafqeet(Math.max(0,due)))+'</div>',
   note:[v.notes,c.footer].filter(Boolean).join(' — '),
   signs:['الخزنة','المريض']});
  /* 0.36.191: الطباعة من صفحة طباعة نضيفة — مش window.print على الشاشة */
+ /* 0.36.425: الفاتورة مستند المريض — لاتيني بالكامل (تواريخ التحصيلات والإقامة كذلك) */
+ const _doc=String(_doc0).replace(/[٠-٩]/g,ch=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)));
  try{window.__invDocs=window.__invDocs||{};window.__invDocs[v.id]=_doc}catch(e){}
  return _doc
  +'<div class="panel noprint"><button class="add sm" onclick="printInvA4('+v.id+')">'+ICO.printer+' طباعة A4</button> '

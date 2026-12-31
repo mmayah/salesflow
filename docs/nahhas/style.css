@@ -599,6 +599,10 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
 .doc-ttl{font-size:1.3rem;font-weight:800;color:#14213d;text-align:center;margin:6px 0 2px}
 .doc-sub{text-align:center;font-size:.86rem;color:#333;margin:0 0 10px}
 .doc-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #8a8a8a;margin-top:16px;padding-top:6px;font-size:.72rem;color:#444}
+/* 0.36.425: ذيل المطبوع ما ينكسرش عند «ص» — الوقت والتاريخ وحدة واحدة، والاسم يلتف قبلهما */
+.doc-foot{flex-wrap:wrap;gap:2px 8px}
+.doc-foot>span{white-space:nowrap}
+.doc-foot>span:first-child{min-width:0;overflow-wrap:anywhere}
 .doc-pg::after{content:"صفحة " counter(page) " من " counter(pages)}
 @media print{.doc{page-break-inside:auto}.doc tr{page-break-inside:avoid}.doc-foot{position:fixed;bottom:0;left:0;right:0;background:#fff}}
 
@@ -2070,4 +2074,20 @@ body.nh-locked #app{visibility:hidden!important}
   .regline-mob{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.84em;line-height:1.6;letter-spacing:-.1px}
   .regline-mob b{font-weight:800}
   .regline-2{margin-top:1px}
+}
+
+/* 0.36.425: شريط علوي بلا كسر عند ٣٦٠ مع خط أكبر ٢٠٪ — العنوان سطر واحد مقصوص بنقط، والشرائح تتزحل أفقيًا */
+@media(max-width:600px){
+  header{flex-wrap:nowrap!important}
+  header .brandwrap{min-width:0;flex:1 1 auto;overflow:hidden}
+  header h1#brand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none;
+    font-size:clamp(.72rem,3.4vw,.95rem)!important;line-height:1.15}
+  header .btxt{min-width:0;overflow:hidden}
+  header .btxt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-size:clamp(.5rem,2.2vw,.62rem)}
+  header .hbtns{flex:0 0 auto}
+  #bnav{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  #bnav::-webkit-scrollbar{display:none}
+  #bnav button{flex:0 0 auto;min-width:64px;padding-inline:6px}
+  .subtabs{overflow-x:auto;flex-wrap:nowrap}
+  .subtabs .st{flex:0 0 auto;white-space:nowrap}
 }
