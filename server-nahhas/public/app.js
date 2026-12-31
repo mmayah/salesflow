@@ -9071,7 +9071,8 @@ function cardHTML(s,o,side){
  const HI=hospInfo(s);
  const L=o.tier||{c:'std',band:'#334155',bd:'bd-gold'};
  const assoc=String(o.assoc||'').trim();
- const title=assoc||HI.name;
+ /* 0.36.438: وش الكارنيه — اسم الجمعية التابع لها العضو، ولو مفيش جمعية يبقى اسمه هو فقط (لا اسم المنظومة ولا اسم المستشفى بديلًا) */
+ const title=assoc||String(o.name||'').trim();
  const qr=side==='front'?qrSVG(String(o.cardNo||''),15):'';
  if(side==='back')return '<div class="mcard back"><div class=cb-top><img src="'+esc(logoOf(store()))+'" class=cb-logo>'
   +'<div class=cb-co><b>'+esc(HI.name)+'</b><small>'+esc(HI.en)+'</small></div></div>'
@@ -9085,7 +9086,7 @@ function cardHTML(s,o,side){
  return '<div class="mcard front '+L.c+'"><div class=cf-top><img src="'+esc(logoOf(store()))+'" class=cf-logo>'
   +'<div class="cf-main'+(assoc?'':' fb')+'">'+esc(title)+'</div></div>'
   +'<div class=cf-band style="background:'+L.band+'"><span class="cf-bd '+L.bd+'"></span>'+esc(o.band||'')+'</div>'
-  +'<div class=cf-body><div class=cf-txt><div class=cf-nm>'+esc(o.name||'')+'</div>'
+  +'<div class=cf-body><div class=cf-txt>'+(String(o.name||'').trim()&&String(o.name||'').trim()!==title?('<div class=cf-nm>'+esc(o.name||'')+'</div>'):'')
   +'<div class="cf-no" dir=ltr>'+esc(o.cardNo||'')+'</div>'
   +'<div class=cf-v>'+(o.sub?esc(o.sub)+' · ':'')+'ساري حتى <b dir=ltr>'+esc(o.end||'—')+'</b></div>'
   +'</div>'+qr+'</div></div>'}
@@ -25899,7 +25900,7 @@ function shieldCardHTML(s,b,side){
  const p=pat(s,b.patient)||{},L=shieldLookOf(b.level);
  const _end=shieldYearEnd(b)||(b&&b.joined?ctAddMonths(String(b.joined).slice(0,10),12):'')||'';
  return cardHTML(s,{name:p.name||b.name||'',cardNo:String(b.cardNo||shieldCardNo(s,b)),end:_end,
-  assoc:b.org||'',band:'درع النحاس — '+L.txt,tier:L,sign:'توقيع العضو'},side)}
+  assoc:b.org||'',band:L.txt,tier:L,sign:'توقيع العضو'},side)}
 /* 0.36.245: رقم كارنيه درع النحاس بنفس صيغة MB-YYYY-NNNN وبنفس مساحة الترقيم */
 /* 0.36.248: رقم الكارنيه بيُحسب للعرض من غير ما يكتب في البيانات — الكتابة في الترحيل فقط.
    قبل كذلك كل رسم لكارنيه كان بيعدّل السجل ويكتب سطر تدقيق ويحفظ، فمجرد فتح شاشة كان بيغيّر الحالة. */
