@@ -2100,3 +2100,8 @@ body.nh-locked #app{visibility:hidden!important}
   .subtabs{overflow-x:auto;flex-wrap:nowrap}
   .subtabs .st{flex:0 0 auto;white-space:nowrap}
 }
+/* 0.36.433: خانات العلامات الحيوية — عنوان ووحدة وسطر آخر قراءة تحت كل خانة */
+.vital-f{display:flex;flex-direction:column;gap:2px;min-width:104px}
+.vital-l{font-size:.78rem;font-weight:700;color:var(--muted)}
+.vital-f input{max-width:110px}
+.vital-f small{font-size:.72rem;line-height:1.25}
