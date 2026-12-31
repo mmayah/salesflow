@@ -1348,7 +1348,7 @@ const ACT_WHO={patientEdit:'تسجيل وتعديل بيانات المرضى',c
 /* 0.36.391: قائمة المسارات المعروفة — تُولَّد من الكود نفسه (tools/gen-routes.mjs) ولا تُكتب باليد.
    كانت قائمة سماح صغيرة، فأي رابط مباشر لشاشة موجودة (مثل #bk أو #inv-new) كان يقول «الصفحة غير موجودة». */
 /*ROUTES:BEGIN*/
-const KNOWN_ROUTES={"acc-aging":1,"acc-entry":1,"acc-income":1,"acc-journal":1,"acc-sheet":1,"base-nov":1,"acc-trial":1,"accounts":1,"activity":1,"adm-":1,"adm-new":1,"admtra-":1,"apprq":1,"assets-count":1,"assocs":1,"att":1,"attdev":1,"attdirect":1,"attimp":1,"attmobile":1,"attset":1,"attunmatched":1,"audit":1,"auths":1,"bank-log":1,"banks":1,"bedocc":1,"bm-":1,"bm-acts":1,"bm-mem":1,"bm-new":1,"bm-set":1,"board":1,"boardmtg":1,"books-check":1,"capital":1,"care-":1,"chat":1,"chat-me":1,"chat-new":1,"chatg-new":1,"claim-":1,"claim-new":1,"claims":1,"close-":1,"count-":1,"count-new":1,"ct":1,"ct-terms":1,"custody":1,"custody-":1,"custody-new":1,"datagaps":1,"devset":1,"dispense":1,"docs":1,"ei-set":1,"einvoice":1,"emp-edit-":1,"emp-new":1,"empdocs":1,"er-":1,"er-new":1,"exp-new":1,"expiring":1,"honor":1,"incident-":1,"incidents":1,"ins":1,"inspay":1,"instr-":1,"instr-new":1,"instrs":1,"insurance":1,"cloud-setup":1,"inv-":1,"inv-new":1,"invoices":1,"issue-new":1,"item-":1,"item-new":1,"itemsimport":1,"jd-form":1,"jobdesc":1,"kpi":1,"lab":1,"lab-":1,"lab-new":1,"lab-prices":1,"lab-rep":1,"lab-tests":1,"labcrit":1,"leaves":1,"maint":1,"maint-":1,"maint-new":1,"materials":1,"meals":1,"mkt":1,"mods":1,"moves-noreason":1,"nursing":1,"or-":1,"or-new":1,"or-prod":1,"order-":1,"order-new":1,"orders":1,"ot":1,"patacc-":1,"patient-":1,"patient-new":1,"pay-accrual":1,"pen":1,"perms":1,"perms-print":1,"petty":1,"pharmacy":1,"pharmret":1,"po-":1,"po-new":1,"prepay-":1,"preq-":1,"preq-new":1,"preqs":1,"price-edits":1,"purinv-":1,"purinv-new":1,"pv-":1,"q-":1,"quality":1,"queue":1,"rad":1,"rad-new":1,"rad-prices":1,"rad-rep":1,"reception":1,"rep-claims":1,"rep-exp":1,"rep-lab":1,"rep-month":1,"rep-pay":1,"rep-pharm":1,"rep-ward":1,"reports":1,"rfq-":1,"rfq-new":1,"rx":1,"rx-":1,"rx-0":1,"rxnew":1,"rxnew-":1,"selfcheck":1,"settings":1,"settings-price":1,"sh-":1,"sh-acc":1,"sh-add":1,"sh-close":1,"sh-con":1,"sh-set":1,"shareholders":1,"shield":1,"shield-":1,"shield-cfg":1,"shield-new":1,"shield-terms":1,"shiftclose":1,"shiftgrid":1,"shifts":1,"shiftswap":1,"soap-":1,"stkloc":1,"stkmoves":1,"stock":1,"stocktake":1,"sup-":1,"sup-new":1,"sup-pay-":1,"sup-pays":1,"suppliers":1,"svc-dups":1,"svc-print":1,"today":1,"units":1,"user-new":1,"writeoff":1};
+const KNOWN_ROUTES={"acc-aging":1,"acc-entry":1,"acc-income":1,"acc-journal":1,"acc-sheet":1,"base-nov":1,"acc-trial":1,"accounts":1,"activity":1,"adm-":1,"adm-new":1,"admtra-":1,"apprq":1,"assets-count":1,"assocs":1,"assoc-":1,"assoc-new":1,"whatsnew":1,"att":1,"attdev":1,"attdirect":1,"attimp":1,"attmobile":1,"attset":1,"attunmatched":1,"audit":1,"auths":1,"bank-log":1,"banks":1,"bedocc":1,"bm-":1,"bm-acts":1,"bm-mem":1,"bm-new":1,"bm-set":1,"board":1,"boardmtg":1,"books-check":1,"capital":1,"care-":1,"chat":1,"chat-me":1,"chat-new":1,"chatg-new":1,"claim-":1,"claim-new":1,"claims":1,"close-":1,"count-":1,"count-new":1,"ct":1,"ct-terms":1,"custody":1,"custody-":1,"custody-new":1,"datagaps":1,"devset":1,"dispense":1,"docs":1,"ei-set":1,"einvoice":1,"emp-edit-":1,"emp-new":1,"empdocs":1,"er-":1,"er-new":1,"exp-new":1,"expiring":1,"honor":1,"incident-":1,"incidents":1,"ins":1,"inspay":1,"instr-":1,"instr-new":1,"instrs":1,"insurance":1,"cloud-setup":1,"inv-":1,"inv-new":1,"invoices":1,"issue-new":1,"item-":1,"item-new":1,"itemsimport":1,"jd-form":1,"jobdesc":1,"kpi":1,"lab":1,"lab-":1,"lab-new":1,"lab-prices":1,"lab-rep":1,"lab-tests":1,"labcrit":1,"leaves":1,"maint":1,"maint-":1,"maint-new":1,"materials":1,"meals":1,"mkt":1,"mods":1,"moves-noreason":1,"nursing":1,"or-":1,"or-new":1,"or-prod":1,"order-":1,"order-new":1,"orders":1,"ot":1,"patacc-":1,"patient-":1,"patient-new":1,"pay-accrual":1,"pen":1,"perms":1,"perms-print":1,"petty":1,"pharmacy":1,"pharmret":1,"po-":1,"po-new":1,"prepay-":1,"preq-":1,"preq-new":1,"preqs":1,"price-edits":1,"purinv-":1,"purinv-new":1,"pv-":1,"q-":1,"quality":1,"queue":1,"rad":1,"rad-new":1,"rad-prices":1,"rad-rep":1,"reception":1,"rep-claims":1,"rep-exp":1,"rep-lab":1,"rep-month":1,"rep-pay":1,"rep-pharm":1,"rep-ward":1,"reports":1,"rfq-":1,"rfq-new":1,"rx":1,"rx-":1,"rx-0":1,"rxnew":1,"rxnew-":1,"selfcheck":1,"settings":1,"settings-price":1,"sh-":1,"sh-acc":1,"sh-add":1,"sh-close":1,"sh-con":1,"sh-set":1,"shareholders":1,"shield":1,"shield-":1,"shield-cfg":1,"shield-new":1,"shield-terms":1,"shiftclose":1,"shiftgrid":1,"shifts":1,"shiftswap":1,"soap-":1,"stkloc":1,"stkmoves":1,"stock":1,"stocktake":1,"sup-":1,"sup-new":1,"sup-pay-":1,"sup-pays":1,"suppliers":1,"svc-dups":1,"svc-print":1,"today":1,"units":1,"user-new":1,"writeoff":1};
 /*ROUTES:END*/
 function routeKnown(r){
  const x=String(r||'');
@@ -9015,6 +9015,116 @@ function assocName(s,id){
  const l=assocList(s),x=(l||[]).find(a=>+a.id===+id);
  return x?String(x.name||''):String(id||'');
 }
+/* 0.36.438: صفحة الجمعية الكاملة — إضافة/تعديل بستة حقول، وصفحة الجمعية بأعضائها واشتراكاتهم */
+function assocGet(id){const s=store();return (assocList(s)||[]).find(a=>+a.id===+id)||null}
+function assocSubs(s,a){const nm=String((a&&a.name)||'');return (s.subs||[]).filter(m=>!m.deleted&&String(m.assoc||'')===nm)}
+function VAssocForm(id){
+ const a=id?assocGet(id):null;
+ const isNew=!a;
+ if(id&&!a)return '<div class=panel><p class=hint>الجمعية غير موجودة.</p></div>';
+ const v=k=>a?esc(a[k]==null?'':a[k]):'';
+ let h='<div class=crumb><a href="#" onclick="go(\'assocs\');return false">← الجمعيات الخيرية</a></div>'
+  +'<div class=mtop><h3>'+(isNew?'🏛 جمعية جديدة':'🏛 '+esc(a.name))+'</h3></div>'
+  +'<form class="fcard cfgform" onsubmit="return assocSaveFull(event,'+(isNew?0:a.id)+')">'
+  +'<div class=panel><b>بيانات الجمعية</b>'
+  +'<div class=cfggrid>'
+  +'<label class=cfgfield><span>اسم الجمعية *</span><input name=name required value="'+v('name')+'" placeholder="مثال: جمعية الرحمة الخيرية"></label>'
+  +'<label class=cfgfield><span>المسؤول</span><input name=manager value="'+v('manager')+'" placeholder="اسم مسؤول الجمعية"></label>'
+  +'<label class=cfgfield><span>التليفون</span><input name=phone dir=ltr value="'+v('phone')+'" placeholder="01xxxxxxxxx"></label>'
+  +'<label class=cfgfield><span>نسبة المساهمة من الاشتراك (٪)</span><input name=sharePct type=number min=0 max=100 step=1 value="'+(a&&a.sharePct!=null?esc(a.sharePct):'')+'" placeholder="مثال: 50"></label>'
+  +'<label class=cfgfield><span>السقف السنوي للمساهمة (ج)</span><input name=capYear type=number min=0 step=1 value="'+(a&&a.capYear!=null?esc(a.capYear):'')+'" placeholder="مثال: 50000"></label>'
+  +'<label class="cfgfield full"><span>ملاحظات</span><input name=notes value="'+v('notes')+'" placeholder="رقم المحضر أو قرار الجمعية"></label>'
+  +'</div></div>'
+  +'<div class=fbtns><button class=add type=submit>حفظ</button>'
+  +'<button class="add grey" type=button onclick="go(\'assocs\')">إلغاء</button></div>'
+  +'<div id=nh-assoc-res class=hint></div></form>';
+ return h;
+}
+window.assocSaveFull=async function(ev,id){
+ ev.preventDefault();
+ if(!canAct('expense')&&!isAdmin())return noPerm('expense');
+ const s=store(),f=Object.fromEntries(new FormData(ev.target));
+ const nm=String(f.name||'').trim();
+ if(!nm)return warn('اسم الجمعية مطلوب','اسم الجمعية');
+ const ph=String(f.phone||'').trim();
+ if(ph&&!/^0\d{9,10}$/.test(ph.replace(/\D/g,'')))return warn('تليفون الجمعية غير صحيح — أرقام فقط، ويبدأ بـ 0','التليفون');
+ const sp=f.sharePct===''?null:+f.sharePct;
+ if(sp!=null&&(isNaN(sp)||sp<0||sp>100))return warn('نسبة المساهمة من 0 إلى 100','نسبة المساهمة');
+ const cap=f.capYear===''?null:+f.capYear;
+ if(cap!=null&&(isNaN(cap)||cap<0))return warn('السقف السنوي رقم موجب','السقف السنوي');
+ const L=assocList(s);
+ const dup=L.find(a=>+a.id!==+id&&String(a.name||'').trim()===nm);
+ if(dup)return warn('يوجد جمعية بنفس الاسم','اسم الجمعية');
+ let a=id?L.find(x=>+x.id===+id):null;
+ const oldName=a?String(a.name||''):'';
+ if(!a){a={id:nid(s,'assocs'),name:nm};L.push(a)}
+ a.name=nm;a.manager=String(f.manager||'').trim();a.phone=ph;
+ a.sharePct=sp;a.capYear=cap;a.notes=String(f.notes||'').trim();
+ a.updatedAt=NOWT();a.updatedBy=(curUser()||{}).name||'';
+ if(oldName&&oldName!==nm)(s.subs||[]).forEach(m=>{if(!m.deleted&&String(m.assoc||'')===oldName)m.assoc=nm});
+ save(s);render();toast('تم حفظ الجمعية');
+ go('assoc-'+a.id);
+ return false;
+};
+function VAssocOne(id){
+ const s=store(),a=assocGet(id);
+ if(!a)return '<div class=panel><p class=hint>الجمعية غير موجودة.</p></div>';
+ const mem=assocSubs(s,a);
+ const st=m=>{try{return ctStatus(m)}catch(e){return ''}};
+ const act=mem.filter(m=>st(m)==='active'||st(m)==='activeDue');
+ const exp=mem.filter(m=>st(m)==='expired');
+ const due=mem.filter(m=>{try{return ctDue(s,m).due>0.01}catch(e){return false}});
+ const dueSum=due.reduce((t,m)=>{try{return t+(ctDue(s,m).due||0)}catch(e){return t}},0);
+ let h='<div class=crumb><a href="#" onclick="go(\'assocs\');return false">← الجمعيات الخيرية</a></div>'
+  +'<div class=mtop><h3>🏛 '+esc(a.name)+'</h3><button class="add sm grey" onclick="go(\'assoc-new\')">＋ جمعية جديدة</button></div>';
+ h+='<div class=panel><div class=cards style="display:flex;gap:10px;flex-wrap:wrap">'
+  +'<div class=card><small>عدد الأعضاء</small><b>'+mem.length+'</b></div>'
+  +'<div class=card><small>سارية</small><b>'+act.length+'</b></div>'
+  +'<div class=card><small>منتهية</small><b>'+exp.length+'</b></div>'
+  +'<div class=card><small>متبقٍ عليهم</small><b>'+num(dueSum)+'</b></div></div></div>';
+ h+='<div class=panel><b>بيانات الجمعية</b><table class=ptbl>'
+  +'<tr><th>المسؤول</th><td>'+esc(a.manager||'—')+'</td></tr>'
+  +'<tr><th>التليفون</th><td dir=ltr>'+esc(a.phone||'—')+'</td></tr>'
+  +'<tr><th>نسبة المساهمة</th><td>'+(a.sharePct!=null?esc(a.sharePct)+'٪':'—')+'</td></tr>'
+  +'<tr><th>السقف السنوي</th><td>'+(a.capYear!=null?num(a.capYear)+' ج':'—')+'</td></tr>'
+  +'<tr><th>ملاحظات</th><td>'+esc(a.notes||'—')+'</td></tr></table>'
+  +'<div class=fbtns style="margin-top:8px"><button class="add grey" onclick="go(\'assoc-'+a.id+'\')">تعديل البيانات</button></div></div>';
+ h+='<div class=panel><b>الأعضاء والاشتراكات</b>';
+ h+=mem.length?('<table class=ptbl><tr><th>العضو</th><th>النوع</th><th>من</th><th>إلى</th><th>الحالة</th><th>المتبقي</th></tr>'
+  +mem.map(m=>{let d=0;try{d=ctDue(s,m).due||0}catch(e){}
+   const k=st(m);const lbl=k==='active'?'سارية':(k==='expired'?'منتهية':(k==='pending'?'بانتظار السداد':(k==='activeDue'?'سارية ومتبقٍ عليها':'—')));
+   return '<tr><td><b>'+esc(m.name||'')+'</b></td><td>'+esc(ctTypeName(s,m.type)||'—')+'</td>'
+    +'<td>'+esc(m.start?fdate(m.start):'—')+'</td><td>'+esc(m.end?fdate(m.end):'—')+'</td>'
+    +'<td>'+(d>0.01?'<span class=over>'+lbl+'</span>':lbl)+'</td><td>'+num(d)+'</td></tr>'}).join('')+'</table>')
+  :'<p class=hint>لا يوجد أعضاء على هذه الجمعية بعد.</p>';
+ h+='</div>';
+ return h;
+}
+
+/* 0.36.438: «الجديد في النسخة» — من ملف whatsnew.js جوه الحزمة، مش مكتوب في الكود */
+function VWhatsNew(){
+ try{localStorage.setItem('nh.wnSeen',APP_VER)}catch(e){}
+ const L=(window.NH_WHATSNEW||[]).slice();
+ const cur=L[0]||{v:APP_VER,d:'',items:[]};
+ let h='<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>'
+  +'<div class=mtop><h3>🆕 الجديد في النسخة '+esc(String(cur.v||APP_VER))+'</h3></div>';
+ h+='<div class=panel><b>نسختك الحالية: <span dir=ltr>'+esc(String(cur.v||APP_VER))+'</span></b>'
+  +(cur.d?'<span class=hint> · '+esc(cur.d)+'</span>':'')
+  +'<ul style="margin:10px 0 0;padding-inline-start:18px;line-height:1.9">'
+  +(cur.items||[]).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>';
+ const prev=L.slice(1);
+ if(prev.length){
+  h+='<div class=panel><b>نسخ سابقة</b>';
+  prev.forEach(x=>{
+   h+='<div style="margin-top:12px"><b dir=ltr>'+esc(String(x.v||''))+'</b>'+(x.d?'<span class=hint> · '+esc(x.d)+'</span>':'')
+    +'<ul style="margin:6px 0 0;padding-inline-start:18px;line-height:1.8">'
+    +(x.items||[]).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>';
+  });
+  h+='</div>';
+ }
+ return h;
+}
+
 function VAssocs(){
  const s=store(),L=assocList(s);
  let h='<div class=crumb><a href="#" onclick="go(\'ct\');return false">← العضويات</a></div>'
@@ -11010,7 +11120,10 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  else if(route.startsWith('doc-')&&!route.startsWith('doc-acc-'))h=VDoc(route.slice(4));
  else if(route==='ct-terms')h=VCtTerms();
  else if(route==='ct')h=VPatMemberships(store());
+ else if(route==='whatsnew')h=VWhatsNew();
  else if(route==='assocs')h=VAssocs();
+ else if(route==='assoc-new')h=VAssocForm(0);
+ else if(route.startsWith('assoc-'))h=VAssocOne(route.slice(6));
  else if(route==='shield')h=VShield();
  else if(route==='shield-new')h=VShieldNew();
  else if(route==='shield-cfg')h=VShieldCfg();
@@ -23740,6 +23853,8 @@ function settingsSaveBar(){
   +'<button class="add" onclick="cfgSave()">💾 حفظ الإعدادات</button></div>';
 }
 function VSettingsSection(key){
+ /* 0.36.438: مدخل دائم لصفحة «الجديد في النسخة» */
+ const _wnBtn='<div class="panel"><b>🆕 الجديد في النسخة</b><p class=hint>كل ما تغيّر في التحديث الحالي والتحديثات السابقة.</p><button class="add grey" onclick="go(\'whatsnew\')">اعرض الجديد في النسخة</button></div>';
   setTimeout(()=>{try{secBootLoads()}catch(e){}},0);
   const cat=SET_CATS.find(c=>c.k===key);
   const _extra=key==='backup'?(()=>{try{return quickBkPanel()}catch(e){return ''}})():'';
@@ -23754,7 +23869,7 @@ function VSettingsSection(key){
    return bar+'<div class=setall>'+_all+'</div>'}
   const parts=(setChunks()[key]||[]);
   /* 0.36.438: غلاف للقسم حتى تُنسَّق الكروت والأزرار في نطاق صفحة الإعدادات وحدها */
-  return bar+_extra+'<div class=setscope>'+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد إعدادات في القسم هذا.</p></div>')+'</div>'+_devLast+settingsSaveBar();
+  return bar+_extra+_wnBtn+'<div class=setscope>'+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد إعدادات في القسم هذا.</p></div>')+'</div>'+_devLast+settingsSaveBar();
 }
 
 /* ============================================================
@@ -26715,3 +26830,16 @@ window.__nhPruneReadonly = function (S) {
     return changed;
   } catch (e) { return false; }
 };
+/* 0.36.438: «الجديد في النسخة» تفتح مرة واحدة بعد كل تحديث — بعد الدخول وبعد استقرار الشاشة */
+try{
+ setTimeout(function(){
+  try{
+   if(!curUser())return;
+   var seen=localStorage.getItem('nh.wnSeen')||'';
+   if(seen===APP_VER)return;
+   var h=decodeURIComponent(String(location.hash||'').replace(/^#/,''));
+   if(h&&h!=='today')return;
+   go('whatsnew');
+  }catch(e){}
+ },2600);
+}catch(e){}
