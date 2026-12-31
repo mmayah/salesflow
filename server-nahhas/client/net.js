@@ -1425,6 +1425,8 @@
     h += '<div class=fbtns><button class=add type=submit>حفظ الإعدادات</button>'
       + '<button class="add grey" type=button onclick="cloudTestAll(this)">اختبر الكل الآن</button></div>'
       + '<div id=cp-res class=hint></div></form>';
+    /* 0.36.438: قسم الاسترجاع جوه صفحة «النسخ الاحتياطي» نفسها — قائمة النسخ والمعاينة والاستعادة */
+    h += '<h3>♻️ الرجوع من نسخة</h3><div class="panel">' + restBody() + '</div>';
     setTimeout(function () {
       var go2 = function () { try { cloudLayers(); } catch (e) { } };
       try {
@@ -1516,7 +1518,7 @@
           + (x.next ? (' · القادمة: <b>' + clDate(x.next) + '</b>') : '')
           + (x.size ? (' · الحجم: <b>' + clKb(x.size) + '</b>') : '') + '</div>'
           + (x.where ? ('<div class=hint dir=ltr style="word-break:break-all">' + x.where + '</div>') : '')
-          + (x.err ? ('<div class=hint style="color:#B42318">السبب المرجح: <b>' + dg.why + '</b> — ' + dg.fix + '</div>') : '')
+          + ((!x.on || x.err) ? ('<div class=hint style="color:' + (x.on ? '#B42318' : '#B45309') + '">السبب: <b>' + dg.why + '</b> — ' + dg.fix + '</div>') : '')
           + '<div class=fbtns style="margin-top:6px">'
           + '<button class="add sm grey" onclick="cloudLayerTest(\'' + x.k + '\',this)">اختبرها الآن</button>'
           + (dg.act ? ('<button class="add sm" onclick="cloudLayerTest(\'' + dg.act + '\',this)">صلّح</button>') : '')

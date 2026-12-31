@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.437'}catch(e){return '0.36.437'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.438'}catch(e){return '0.36.438'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -23604,7 +23604,7 @@ function VDevSet(){
  h+=bkKeyPanel();
  setTimeout(()=>{try{loadBkKey()}catch(e){}},40);
  h+=devPassPanel();
- h+=parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد أقسام حساسة معروضة الآن.</p></div>';
+ h+='<div class=setscope>'+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد أقسام حساسة معروضة الآن.</p></div>')+'</div>';
  return h}
 function VSettings(){
   const _parts=setChunks();
@@ -23715,7 +23715,8 @@ function VSettingsSection(key){
    if(!isDevU()){_all=String(_all).split(/(?=<h3>)/).filter(ch=>{const t=setTitleOf(ch);return !(ch.trim()&&isSensitiveTitle(t))}).join('')}
    return bar+'<div class=setall>'+_all+'</div>'}
   const parts=(setChunks()[key]||[]);
-  return bar+_extra+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد إعدادات في القسم هذا.</p></div>')+_devLast+settingsSaveBar();
+  /* 0.36.438: غلاف للقسم حتى تُنسَّق الكروت والأزرار في نطاق صفحة الإعدادات وحدها */
+  return bar+_extra+'<div class=setscope>'+(parts.length?parts.join(''):'<div class=panel><p class=hint>لا توجد إعدادات في القسم هذا.</p></div>')+'</div>'+_devLast+settingsSaveBar();
 }
 
 /* ============================================================

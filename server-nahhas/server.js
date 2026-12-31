@@ -673,9 +673,11 @@ function bkRestoreBuf(buf, pass, who) {
 function bkSchedCfg() {
   const c = metaGet('bkSched') || {};
   return {
-    hOn: c.hOn !== 0, hMin: Math.max(5, +c.hMin || 60), hKeep: Math.max(2, +c.hKeep || 24),
-    mOn: c.mOn !== 0, mMin: Math.max(30, +c.mMin || 360),
-    dOn: c.dOn !== 0, dKeep: Math.max(2, +c.dKeep || 30)
+    /* 0.36.438: العلم المتوقف بيُحفظ false (بوليان) لا 0 — والمقارنة الصارمة كانت بتعتبره شغّال،
+       فطبقة الإيميل تظهر «تعمل» رغم إن الإرسال اليومي متوقف. القاعدة: شغّال إلا لو 0 أو false صريحًا */
+    hOn: !(c.hOn === 0 || c.hOn === false), hMin: Math.max(5, +c.hMin || 60), hKeep: Math.max(2, +c.hKeep || 24),
+    mOn: !(c.mOn === 0 || c.mOn === false), mMin: Math.max(30, +c.mMin || 360),
+    dOn: !(c.dOn === 0 || c.dOn === false), dKeep: Math.max(2, +c.dKeep || 30)
   };
 }
 function bkDirStatus() {

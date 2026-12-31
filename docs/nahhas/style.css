@@ -2113,3 +2113,23 @@ body.nh-locked #app{visibility:hidden!important}
 .dp-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .dp-filters select{max-width:46%}
 #dp-hosp.on{background:#0f7b4f;color:#fff}
+
+/* 0.36.438: صفحة الإعدادات — كروت موحّدة، عنوان واضح لكل قسم، وأزرار بشكلين فقط (أساسي غامق / ثانوي فاتح) */
+.setscope .panel{border:1px solid #e5eaf2;border-radius:14px;background:#fff;box-shadow:0 1px 3px rgba(16,24,40,.05);padding:16px;margin:0 0 14px}
+.setscope h3{font-size:15px;font-weight:800;color:#16233a;margin:18px 2px 8px;display:flex;align-items:center;gap:6px;line-height:1.4}
+.setscope .panel>h3:first-child{margin-top:0}
+.setscope .add,.setscope button.add{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;min-height:40px;padding:0 16px;border-radius:10px;font-weight:700;font-size:14px;border:1px solid transparent}
+.setscope .add.grey,.setscope button.add.grey{background:#f4f6fa;color:#1f2a44;border:1px solid #dbe2ee}
+.setscope .add.grey:hover{background:#e9eef7}
+.setscope .fbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (max-width:900px){
+ .setbar{gap:8px;margin:0 0 12px;align-items:stretch}
+ .settabs{background:transparent;border:0;border-radius:0;overflow-x:auto;gap:8px;padding:2px 2px 6px;flex:1 1 100%}
+ .settabs .settab{flex:0 0 auto;min-width:auto;border:1px solid var(--line);border-radius:999px;background:#fff;padding:8px 14px;font-size:13px}
+ .settabs .settab+.settab{border-inline-start:1px solid var(--line)}
+ .settabs .settab.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+ .setsearch{flex:1 1 100%;max-width:none;margin:0}
+ .setsearch input{width:100%;height:42px}
+ .setall-link{white-space:normal;text-align:start;padding:2px 2px;font-size:12px}
+ .setscope .panel{padding:14px;border-radius:12px}
+}

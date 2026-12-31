@@ -3,7 +3,7 @@
   "hOn": true,
   "hMin": 60,
   "hKeep": 24,
-  "mOn": true,
+  "mOn": false,
   "mMin": 360,
   "dOn": true,
   "dKeep": 30
