@@ -2813,8 +2813,9 @@ async function handleApi(req, res, url) {
     if (!a.u) return send(res, 401, { ok: false, error: 'سجّل الدخول أولًا' });
     try {
       if (!global.__drugRows) {
-        const gz = require('zlib').gunzipSync(fs.readFileSync(path.join(DATA, 'drugs-full.json.gz')));
-        global.__drugRows = JSON.parse(gz.toString('utf8'));
+        /* 0.36.436: قائمة واحدة فقط — المنسّقة التي تستخدمها الواجهة نفسها. لا ملف كامل ولا مسار ميت. */
+        const _cur = path.join(ROOT, 'public', 'refdata', 'drugs-web.json');
+        global.__drugRows = JSON.parse(fs.readFileSync(_cur, 'utf8'));
       }
       return send(res, 200, { ok: true, rows: global.__drugRows });
     } catch (e) { return send(res, 200, { ok: false, error: 'قاعدة الأدوية غير متوفرة على هذا الخادم' }); }

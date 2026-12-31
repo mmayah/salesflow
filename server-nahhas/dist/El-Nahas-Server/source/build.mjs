@@ -52,7 +52,7 @@ for (const f of ['style.css', 'fonts.css', 'manifest.json', 'sw.js']) fs.copyFil
 for (const f of ['join.html', 'qrcode.js', 'portal.html']) { const src = path.join(HERE, 'public-src', f); if (fs.existsSync(src)) fs.copyFileSync(src, path.join(OUT, f)); }
 fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify({ ver: VER, at: new Date().toISOString() }), 'utf8');
 /* 0.36.434: مجلد البيانات المرجعية (الأماكن) يُنشر مع الواجهة حتى يُقرأ من الخادم */
-for (const d of ['fonts', 'img', 'vendor', 'docs', 'data']) { const _p = path.join(SRC, d); if (fs.existsSync(_p)) fs.cpSync(_p, path.join(OUT, d), { recursive: true }); }
+for (const d of ['fonts', 'img', 'vendor', 'docs', 'refdata']) { const _p = path.join(SRC, d); if (fs.existsSync(_p)) fs.cpSync(_p, path.join(OUT, d), { recursive: true }); }
 fs.copyFileSync(path.join(HERE, 'client', 'net.js'), path.join(OUT, 'net.js'));
 
 /* ---------- 0.36.191: الموقع العام للمستشفى (نفس مصدر docs/nahhas-site) ---------- */

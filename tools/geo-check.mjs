@@ -1,7 +1,7 @@
 /* 0.36.434: فحص مرجعي لبيانات المحافظات/المراكز/القرى — يمنع تكرار مركز تحت محافظتين
    أو محافظة بلا مراكز أو مركز بلا قرى (باستثناء «خارج الزمام» وإدارات الشرطة). */
 import fs from 'node:fs';
-const dir = 'docs/nahhas/data/geo';
+const dir = 'docs/nahhas/refdata/geo';
 const idx = JSON.parse(fs.readFileSync(dir + '/index.json', 'utf8'));
 const bad = [];
 const emptyList = [];

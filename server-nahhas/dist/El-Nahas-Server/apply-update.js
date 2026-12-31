@@ -27,13 +27,16 @@ function log(msg) { try { fs.appendFileSync(LOGF, '[' + new Date().toISOString()
 
 function alive(pid) { if (!pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
 
-function copyTree(src, dst, tries) {
+function copyTree(src, dst, tries, atRoot) {
   tries = tries === undefined ? 20 : tries;
+  /* 0.36.436: الاستثناء على جذر الحزمة فقط — كان يُطبَّق في كل عمق فيتخطى public/data،
+     بينما listTree لا يتخطاه، فالتحقق يقول «ملفات ناقصة» ويتراجع التحديث. */
+  atRoot = atRoot === undefined ? true : atRoot;
   fs.mkdirSync(dst, { recursive: true });
   for (const e of fs.readdirSync(src, { withFileTypes: true })) {
-    if (SKIP.includes(e.name)) continue;
+    if (atRoot && SKIP.includes(e.name)) continue;
     const s = path.join(src, e.name), d = path.join(dst, e.name);
-    if (e.isDirectory()) copyTree(s, d, tries);
+    if (e.isDirectory()) copyTree(s, d, tries, false);
     else if (e.isFile()) {
       /* 0.36.188b: ممنوع استبدال أي ملف تنفيذي. البرنامج اللي شغّال ممكن يكون باسم غير
          ElNahas-Server.exe (زي Server2.exe)، والكتابة فوق exe أثناء العمل بتكسره —
