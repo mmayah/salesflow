@@ -1,0 +1,11 @@
+{
+ "bkSched": {
+  "hOn": true,
+  "hMin": 60,
+  "hKeep": 24,
+  "mOn": true,
+  "mMin": 360,
+  "dOn": true,
+  "dKeep": 30
+ }
+}

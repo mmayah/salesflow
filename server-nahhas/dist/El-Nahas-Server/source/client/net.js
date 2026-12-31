@@ -1213,21 +1213,36 @@
     if (c.lastErr) return 'آخر محاولة فشلت: ' + c.lastErr + ' — هيحاول تاني لوحده.';
     return 'مظبوطة — آخر نسخة مرفوعة: ' + (c.lastDate || 'لا يوجد بعد') + '.';
   }
+  /* 0.36.436: سبب توقف الرفع الليلي بكلمات مفهومة، وما يمنعه بالضبط */
+  function clWhy(c) {
+    var b = (c.blocks || []).slice();
+    var t = [];
+    if (b.indexOf('email') >= 0) t.push('إيميل حساب النسخ غير محفوظ');
+    if (b.indexOf('pass') >= 0) t.push('كلمة سر الحساب غير محفوظة');
+    if (b.indexOf('phrase') >= 0) t.push('كلمة سر التشفير غير محفوظة');
+    if (c.emailBad) t.push('الإيميل المحفوظ ليس بريدًا حقيقيًا — لن يسجّل الدخول');
+    if (b.indexOf('off') >= 0) t.push('مفتاح الرفع الليلي مقفول');
+    if (!t.length) return 'السبب غير معروف — اضغط «اختبر الاتصال»';
+    return t.join(' · ') + ' — كل المطلوب من نفس الشاشة تحتها';
+  }
   function clBody() {
     var c = CL;
     if (!c) return '<p class=hint>بحمّل الحالة…</p>';
     /* 0.36.383: ملخص ثابت من data/cloud.json — كل قيمة بحالتها، وممنوع خانة تبان فاضية وفيها محفوظ */
     var mask = function (n) { return '••••••••'; };
     var row = function (k, v) { return '<tr><td>' + k + '</td><td>' + v + '</td></tr>'; };
-    var h = '<div class=panel style="border-color:#1e3a8a"><b>ملخص الإعداد المحفوظ</b>'
+    var h = '<div class=fbtns style="margin-bottom:8px"><button class="add" onclick="go(\'cloud-setup\')">⚙ صفحة إعداد السحابة</button></div>'
+      + '<div class=panel style="border-color:#1e3a8a"><b>ملخص الإعداد المحفوظ</b>'
       + '<table class=ptbl>'
-      + row('الإيميل', c.email ? '<b dir=ltr>' + c.email + '</b>' : '<span style="color:#b91c1c">غير مضبوط</span>')
+      + row('الإيميل', !c.emailSet ? '<span style="color:#b91c1c">غير مضبوط</span>'
+          : ('<b dir=ltr>' + c.email + '</b>' + (c.emailOk === false ? ' <span style="color:#b91c1c">— ليس بريدًا حقيقيًا، لا يصلح حساب نسخ (لن يسجّل الدخول)</span>' : '')))
       + row('مشروع Firebase', '<b dir=ltr>' + c.pid + '</b> ' + (c.custom ? '(مخصص)' : '(افتراضي)'))
       + row('Web API key', c.keySet ? ('<b>مضبوط</b> — ينتهي بـ <span dir=ltr>' + c.keyTail + '</span>') : '<b>الافتراضي</b> (مفتاح المشروع المدمج)')
       + row('كلمة سر الحساب', c.passSet ? '<b>محفوظة</b> ' + mask() : '<span style="color:#b91c1c">غير مضبوطة</span>')
       + row('كلمة سر التشفير', c.phraseSet ? '<b>محفوظة</b> ' + mask() : '<span style="color:#b91c1c">غير مضبوطة</span>')
-      + row('عدد الأيام على السحابة', '<b>' + c.keep + '</b>')
-      + row('الرفع الليلي', c.on ? '<b>يعمل</b>' : '<b>متوقف</b>')
+      + row('عدد الأيام على السحابة', '<b>' + c.keep + ' يومًا</b>' + (c.keepSet ? '' : ' <span class=hint>(الافتراضي — لم تُحدَّد قيمة محفوظة)</span>'))
+      + row('الرفع الليلي', c.on ? '<b>يعمل</b>' : ('<b>متوقف</b> — ' + clWhy(c)))
+      + row('مفتاح المشروع', c.custom ? '<b dir=ltr>' + c.pid + '</b> (مخصص)' : '<b dir=ltr>' + c.pid + '</b> <span class=hint>(الافتراضي المدمج — لم يُحفظ مشروع خاص)</span>')
       + row('الحالة', '<b>' + clLine(c) + '</b>')
       + '</table>'
       + '<p class=hint>هذه القيم مقروءة من الملف <span dir=ltr>data/cloud.json</span> على الخادم، وليست من حالة الشاشة. '
@@ -1328,7 +1343,9 @@
     if (box) box.innerHTML = '<p class=hint>جارٍ التشخيص… (٣ خطوات)</p>';
     try {
       var r = await req('/api/cloud/diag', { method: 'POST', body: '{}', timeout: 60000 });
-      var h = '<div class=panel><b>تشخيص السحابة — ' + (r.pid || '') + '</b><table class=ptbl><tr><th>الخطوة</th><th>النتيجة</th><th>الكود</th></tr>';
+      var h = '<div class=panel><b>تشخيص السحابة — ' + (r.pid || '') + '</b>'
+        + (r.verdict ? ('<p style="font-weight:700;color:' + (r.ok ? '#067647' : '#B42318') + '">' + r.verdict + '</p>') : '')
+        + '<table class=ptbl><tr><th>الخطوة</th><th>النتيجة</th><th>الكود</th></tr>';
       (r.steps || []).forEach(function (x) {
         h += '<tr><td>' + x.name + '</td><td>' + (x.ok ? '✅ تمام' : '✖ ' + String(x.msg || '')) + '</td><td dir=ltr>' + (x.code || '—') + '</td></tr>';
       });
@@ -1342,6 +1359,243 @@
     try { var r = await req('/api/cloud/now', { method: 'POST', body: '{}', timeout: 180000 }); CL = r.status; clPaint(); clMsg('اترفعت: ' + r.result.date + ' · ' + r.result.parts + ' قطعة'); }
     catch (e) { clMsg('فشل: ' + e.message); clLoad(); }
   };
+  /* ===== 0.36.436: صفحة مستقلة لإعداد السحابة (Firebase) — إدخال منظّم وتحقّق واختبار اتصال ===== */
+  function cpClean(v) { return String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').trim().replace(/^[\s'"`{\[\(]+|[\s'"`}\]\),]+$/g, '').trim(); }
+  window.cloudParsePaste = function (txt) {
+    var t = String(txt || '').replace(/[\r\n\t]+/g, ' ');
+    var out = {};
+    var keys = [['apiKey', 'apiKey'], ['authDomain', 'authDomain'], ['projectId', 'projectId'], ['storageBucket', 'storageBucket'], ['messagingSenderId', 'messagingSenderId'], ['appId', 'appId']];
+    keys.forEach(function (k) {
+      var m = t.match(new RegExp(k[0] + '\\s*[:=]\\s*["\']?([^"\',}]+)', 'i'));
+      if (m) out[k[1]] = cpClean(m[1]);
+    });
+    return out;
+  };
+  window.cloudPagePaste = function (ta) {
+    var o = window.cloudParsePaste(ta.value);
+    var n = 0;
+    Object.keys(o).forEach(function (k) {
+      var el = document.getElementById('cp-' + k);
+      if (el && o[k]) { el.value = o[k]; n++; }
+    });
+    var box = document.getElementById('cp-msg');
+    if (box) box.innerHTML = n ? ('<span style="color:#067647">قرأت ' + n + ' خانة من النص الملصوق — راجعها فوق ثم احفظ.</span>')
+      : '<span style="color:#B42318">لا توجد حقول معروفة في النص — تأكد أنك لصقت إعداد الـWeb app من Firebase.</span>';
+  };
+  window.cloudPage = function () {
+    var c = CL || {};
+    var fb = c.fb || {};
+    var d = c.fbDefaults || { apiKey: '', authDomain: '', projectId: '', storageBucket: '', messagingSenderId: '', appId: '' };
+    var v = function (k) { return String((fb[k] != null && fb[k] !== '') ? fb[k] : (d[k] || '')); };
+    var h = '<div class=crumb><a href="#" onclick="go(\'settings\');return false">← الإعدادات</a></div>';
+    h += '<div class=panel style="border-color:#1e3a8a"><b style="font-size:16px">النسخ الاحتياطي</b>'
+      + '<p class=hint>التقرير من سجل المحاولات الفعلي على الخادم. الإعدادات تحته في نفس الصفحة.</p></div>';
+    h += '<div id=cp-layers><p class=hint>بحمّل حالة الطبقات…</p></div>';
+    h += '<form onsubmit="return cloudPageSave(event)">';
+    /* الإعدادات: محلي ومواعيد */
+    h += '<div class=panel><b>النسخة المحلية والمواعيد</b>'
+      + '<label>مسار النسخة الخارجية (فلاشة أو مجلد)<input name=dir dir=ltr value="' + ((c.local && c.local.dir) || '') + '" placeholder="مثال: E:\\النسخ أو D:\\backup"></label>'
+      + '<label>النسخة المحلية كل كم دقيقة<input name=hMin type=number min=15 max=1440 value="' + ((c.sched && c.sched.hMin) || 60) + '"></label>'
+      + '<label>نسخة الإيميل كل كم دقيقة<input name=mMin type=number min=30 max=2880 value="' + ((c.sched && c.sched.mMin) || 360) + '"></label>'
+      + '<label>عدد النسخ المحفوظة محليًا<input name=hKeep type=number min=1 max=200 value="' + ((c.sched && c.sched.hKeep) || 24) + '"></label>'
+      + '</div>';
+    /* الإيميل */
+    h += '<div class=panel><b>الإيميل</b>'
+      + '<label>إيميل حساب الرفع<input name=mailUser dir=ltr value="' + ((c.mail && c.mail.user) || '') + '" placeholder="name@gmail.com"></label>'
+      + '<label>كلمة سر التطبيق<input name=mailPass type=password dir=ltr placeholder="' + ((c.mail && c.mail.hasPass) ? 'محفوظة — اكتب جديدة للتغيير' : 'كلمة سر التطبيق (App password)') + '"></label>'
+      + '<label>المستلم<input name=mailTo dir=ltr value="' + ((c.mail && c.mail.to) || '') + '" placeholder="بريد استقبال النسخ"></label>'
+      + '</div>';
+    /* فايربيز */
+    h += '<div class=panel><b>السحابة (Firebase)</b>'
+      + '<label>الصق الإعداد كامل<textarea id=cp-paste rows=2 dir=ltr placeholder="apiKey: ... , projectId: ..." oninput="cloudPagePaste(this)"></textarea></label>'
+      + '<div id=cp-msg class=hint></div>'
+      + '<label>apiKey *<input id=cp-apiKey name=apiKey dir=ltr value="' + v('apiKey') + '"></label>'
+      + '<label>authDomain<input id=cp-authDomain name=authDomain dir=ltr value="' + v('authDomain') + '"></label>'
+      + '<label>projectId *<input id=cp-projectId name=projectId dir=ltr value="' + v('projectId') + '"></label>'
+      + '<label>storageBucket<input id=cp-storageBucket name=storageBucket dir=ltr value="' + v('storageBucket') + '"></label>'
+      + '<label>messagingSenderId<input id=cp-messagingSenderId name=messagingSenderId dir=ltr value="' + v('messagingSenderId') + '"></label>'
+      + '<label>appId<input id=cp-appId name=appId dir=ltr value="' + v('appId') + '"></label>'
+      + '<label>إيميل حساب السحابة<input name=email type=email dir=ltr value="' + (c.emailSet ? (c.email || '') : '') + '"></label>'
+      + '<label>كلمة سر الحساب<input name=pass type=password dir=ltr placeholder="' + (c.passSet ? 'محفوظة — اكتب جديدة للتغيير' : 'كلمة السر') + '"></label>'
+      + '<label>عبارة التشفير<input name=phrase type=password dir=ltr placeholder="' + (c.phraseSet ? 'محفوظة — اكتب جديدة للتغيير' : 'عبارة التشفير') + '"></label>'
+      + '<label>ميعاد الرفع الليلي (ساعة)<input name=hour type=number min=0 max=23 value="' + (c.hour != null ? c.hour : 2) + '"></label>'
+      + '<label>عدد الأيام على السحابة<input name=keep type=number min=1 max=60 value="' + (c.keep || 14) + '"></label>'
+      + '<label>تشغيل الرفع الليلي<select name=on><option value=1 ' + (c.on ? 'selected' : '') + '>يعمل</option><option value=0 ' + (c.on ? '' : 'selected') + '>متوقف</option></select></label>'
+      + '</div>';
+    h += '<div class=fbtns><button class=add type=submit>حفظ الإعدادات</button>'
+      + '<button class="add grey" type=button onclick="cloudTestAll(this)">اختبر الكل الآن</button></div>'
+      + '<div id=cp-res class=hint></div></form>';
+    setTimeout(function () {
+      var go2 = function () { try { cloudLayers(); } catch (e) { } };
+      try {
+        var p = clLoad();
+        var fill = function () {
+          go2();
+          try {
+            var fb2 = (CL && CL.fb) || {};
+            var f3 = document.querySelector('form');
+            ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'].forEach(function (k) {
+              var el = f3 && f3.querySelector('[name=' + k + ']');
+              if (el && !el.value && fb2[k]) el.value = fb2[k];
+            });
+          } catch (e) { }
+          req('/api/bk/sched', { timeout: 15000 }).then(function (r) {
+            var f2 = document.querySelector('form');
+            var set = function (n, v2) { var el = f2 && f2.querySelector('[name=' + n + ']'); if (el && v2 != null && v2 !== '') el.value = v2; };
+            if (r && r.sched) { set('hMin', r.sched.hMin); set('mMin', r.sched.mMin); set('hKeep', r.sched.hKeep); }
+            if (r && r.dir && r.dir.dir) set('dir', r.dir.dir);
+          }).catch(function () { });
+          req('/api/mail', { timeout: 15000 }).then(function (m) {
+            var f2 = document.querySelector('form');
+            var set = function (n, v2) { var el = f2 && f2.querySelector('[name=' + n + ']'); if (el && v2) el.value = v2; };
+            if (m && m.cfg) { set('mailUser', m.cfg.user); set('mailTo', m.cfg.to); }
+          }).catch(function () { });
+        };
+        if (p && p.then) p.then(fill).catch(fill); else fill();
+      } catch (e) { }
+    }, 0);
+    return h;
+  };
+  window.cloudTestAll = function (btn) {
+    var box = document.getElementById('cp-res');
+    if (btn) { btn.disabled = true; btn.textContent = 'بيجرّب…'; }
+    var seq = ['local', 'mail', 'cloud'];
+    var i = 0, out = [];
+    var step = function () {
+      if (i >= seq.length) {
+        if (box) box.innerHTML = out.join('<br>');
+        if (btn) { btn.disabled = false; btn.textContent = 'اختبر الكل الآن'; }
+        try { cloudLayers(); } catch (e) { }
+        return;
+      }
+      var k = seq[i++];
+      var url = k === 'mail' ? '/api/mail/now' : (k === 'cloud' ? '/api/cloud/test' : '/api/bk/run');
+      var body = k === 'local' ? JSON.stringify({ what: 'hourly' }) : '{}';
+      req(url, { method: 'POST', body: body, timeout: 90000 }).then(function (r) {
+        out.push((r.ok ? '✔ ' : '✖ ') + ({ local: 'النسخة المحلية', mail: 'الإيميل', cloud: 'السحابة' }[k]) + (r.error ? (' — ' + r.error) : ' — نجحت'));
+        step();
+      }).catch(function (e) {
+        out.push('✖ ' + ({ local: 'النسخة المحلية', mail: 'الإيميل', cloud: 'السحابة' }[k]) + ' — ' + e.message);
+        step();
+      });
+    };
+    step();
+  };
+  /* 0.36.436: لوحة النسخ — درجة أمان + كارت لكل طبقة بمكان آخر نسخة وتشخيص وإجراء واحد */
+  function cpDiag(x) {
+    var e = String(x.err || '');
+    if (!x.on) return { why: 'مقفولة من الإعدادات', fix: 'شغّلها من الإعدادات تحت', act: '' };
+    if (/ENOENT|not found|غير موجود|path/i.test(e)) return { why: 'المسار غير موجود أو غير متصل', fix: 'تأكد أن الفلاشة موصولة أو صحّح المسار', act: '' };
+    if (/ENOSPC|space|مساحة/i.test(e)) return { why: 'المساحة خلصت', fix: 'فرّغ مساحة ثم أعد المحاولة', act: 'local' };
+    if (/API key|API_KEY|مفتاح/i.test(e)) return { why: 'مفتاح Firebase غير صحيح', fix: 'الصق Web API key من صفحة المشروع', act: 'cloud' };
+    if (/INVALID_LOGIN|EMAIL_NOT_FOUND|password|كلمة السر/i.test(e)) return { why: 'بيانات حساب الرفع غير صحيحة', fix: 'صحّح الإيميل أو كلمة السر تحت', act: 'cloud' };
+    if (/PERMISSION|rules|قواعد/i.test(e)) return { why: 'قواعد Firestore رافضة الكتابة', fix: 'انشر القواعد من كونسول Firebase', act: 'cloud' };
+    if (/EAUTH|auth|535|534/i.test(e)) return { why: 'إيميل رفض تسجيل الدخول', fix: 'استخدم App password من جوجل لا كلمة سر الحساب', act: 'mail' };
+    if (/ETIMEDOUT|ENOTFOUND|network|اتصال/i.test(e)) return { why: 'الشبكة واقفة أو الخادم غير واصل', fix: 'راجع الإنترنت ثم أعد الاختبار', act: '' };
+    return { why: 'فشل غير معروف', fix: 'اختبرها الآن وأرسل آخر خطأ للمطور', act: '' };
+  }
+  window.cloudLayers = function () {
+    var box = document.getElementById('cp-layers');
+    if (!box) return;
+    req('/api/bk/layers', { timeout: 20000 }).then(function (r) {
+      var sf = r.safety || {};
+      var gapTxt = (sf.maxGapMin == null) ? 'لا توجد نسخة ناجحة بعد' : (sf.maxGapMin < 60 ? (sf.maxGapMin + ' دقيقة') : (Math.round(sf.maxGapMin / 6) / 10 + ' ساعة'));
+      var color = (sf.on >= 2 && sf.maxGapMin != null && sf.maxGapMin <= 120) ? '#067647' : ((sf.on >= 1) ? '#B45309' : '#B42318');
+      var h = '<div class=panel style="border-color:' + color + '"><b style="color:' + color + ';font-size:15px">درجة الأمان: '
+        + sf.on + ' من ' + sf.total + ' طبقات تعمل · أقصى مدة تعرض للفقد = ' + gapTxt + '</b>'
+        + '<p class=hint>محسوبة من آخر نسخة ناجحة فعلًا لكل طبقة، لا من إعدادات التشغيل.</p></div>';
+      var vf = r.verify;
+      h += '<div class=panel><b>اختبار الاسترجاع</b><p class=hint>'
+        + (vf && vf.at ? ('آخر نسخة متأكد أنها تسترجع: <b>' + clDate(vf.at) + '</b> — ' + (vf.ok ? '<span style="color:#067647">سليمة</span>' : '<span style="color:#B42318">فشلت: ' + (vf.err || '') + '</span>')) : 'لم يُجرَّ اختبار استرجاع بعد.')
+        + '</p><button class="add sm grey" onclick="cloudVerifyNow(this)">اختبر آخر نسخة الآن</button></div>';
+      (r.layers || []).forEach(function (x) {
+        var st = x.on ? (x.ok ? '<b style="color:#067647">تعمل</b>' : '<b style="color:#B42318">فشلت</b>') : '<b style="color:#B45309">مقفولة</b>';
+        var dg = cpDiag(x);
+        h += '<div class=panel><b>' + x.name + '</b> — ' + st
+          + '<div class=hint>آخر نسخة: <b>' + (x.at ? clDate(x.at) : 'لا يوجد') + '</b>'
+          + (x.next ? (' · القادمة: <b>' + clDate(x.next) + '</b>') : '')
+          + (x.size ? (' · الحجم: <b>' + clKb(x.size) + '</b>') : '') + '</div>'
+          + (x.where ? ('<div class=hint dir=ltr style="word-break:break-all">' + x.where + '</div>') : '')
+          + (x.err ? ('<div class=hint style="color:#B42318">السبب المرجح: <b>' + dg.why + '</b> — ' + dg.fix + '</div>') : '')
+          + '<div class=fbtns style="margin-top:6px">'
+          + '<button class="add sm grey" onclick="cloudLayerTest(\'' + x.k + '\',this)">اختبرها الآن</button>'
+          + (dg.act ? ('<button class="add sm" onclick="cloudLayerTest(\'' + dg.act + '\',this)">صلّح</button>') : '')
+          + '</div></div>';
+      });
+      h += '<div class=panel><b>حجم اليوم</b><p class=hint>الذي رُفع اليوم: <b>' + clKb(r.todayUpload || 0) + '</b> · حجم قاعدة البيانات كامل: <b>' + clKb(r.dbBytes || 0) + '</b></p></div>';
+      box.innerHTML = h;
+    }).catch(function (e) { box.innerHTML = '<div class=panel><b>حالة الطبقات</b><p class=hint style="color:#B42318">' + e.message + '</p></div>'; });
+  };
+  window.cloudVerifyNow = function (btn) {
+    if (btn) { btn.disabled = true; btn.textContent = 'بيجرّب…'; }
+    req('/api/bk/run', { method: 'POST', body: JSON.stringify({ what: 'daily' }), timeout: 120000 })
+      .then(function () { clMsg('تم إنشاء نسخة واختبارها'); cloudLayers(); })
+      .catch(function (e) { clMsg('فشل: ' + e.message); cloudLayers(); });
+  };
+  window.cloudLayerTest = function (k, btn) {
+    if (btn) { btn.disabled = true; btn.textContent = 'بيجرّب…'; }
+    var url = k === 'mail' ? '/api/mail/now' : (k === 'cloud' ? '/api/cloud/test' : '/api/bk/run');
+    var body = k === 'mail' ? '{}' : (k === 'cloud' ? '{}' : JSON.stringify({ what: k === 'usb' ? 'daily' : 'hourly' }));
+    req(url, { method: 'POST', body: body, timeout: 90000 })
+      .then(function (r) { clMsg('نتيجة ' + k + ': ' + (r.ok ? 'نجحت' : 'فشلت') + (r.error ? (' — ' + r.error) : '')); cloudLayers(); })
+      .catch(function (e) { clMsg('نتيجة ' + k + ': فشلت — ' + e.message); cloudLayers(); });
+  };
+  window.cloudPageSave = function (ev) {
+    ev.preventDefault();
+    var f = ev.target;
+    var g = function (n) { var el = f.querySelector('[name=' + n + ']'); return el ? cpClean(el.value) : ''; };
+    var errs = [];
+    var k = g('apiKey');
+    if (!/^AIza[0-9A-Za-z_-]{35}$/.test(k)) errs.push('خانة apiKey: يجب أن تبدأ بـ AIza وطولها 39 حرفًا تمامًا — المكتوب ' + k.length + ' حرفًا.');
+    var pid = g('projectId');
+    if (!/^[a-z0-9][a-z0-9-]{4,28}[a-z0-9]$/.test(pid)) errs.push('خانة projectId: حروف إنجليزية صغيرة وأرقام وشرطات فقط، من 6 إلى 30 حرفًا.');
+    var ad = g('authDomain');
+    if (ad && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(ad)) errs.push('خانة authDomain: يجب أن تكون على شكل example.firebaseapp.com.');
+    var sid = g('messagingSenderId');
+    if (sid && !/^\d{6,20}$/.test(sid)) errs.push('خانة messagingSenderId: أرقام فقط.');
+    var box = document.getElementById('cp-res');
+    if (errs.length) { if (box) box.innerHTML = '<span style="color:#B42318">' + errs.join('<br>') + '</span>'; return false; }
+    var body = { apiKey: k, authDomain: ad, projectId: pid, storageBucket: g('storageBucket'), messagingSenderId: sid, appId: g('appId'), keep: +g('keep') || 14, on: g('on') === '1' };
+    var em = g('email'); if (em) body.email = em;
+    var pw = f.querySelector('[name=pass]').value; if (pw) body.pass = pw;
+    var ph = f.querySelector('[name=phrase]').value; if (ph) body.phrase = ph;
+    var sched = { hMin: +g('hMin') || 60, mMin: +g('mMin') || 360, hKeep: +g('hKeep') || 24, hOn: true, mOn: true };
+    var mailB = { user: g('mailUser'), to: g('mailTo') };
+    var mp = f.querySelector('[name=mailPass]'); if (mp && mp.value) mailB.pass = mp.value;
+    /* 0.36.436: تحقق إيميل المرسل وكلمة سر التطبيق قبل الحفظ — جوجل يرفض دومين وهمي وكلمة سر أقصر من 16 */
+    var mErr = [];
+    var mu = String(mailB.user || '').trim();
+    if (mu && (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(mu) || /\.(local|lan|test|invalid)$/i.test(mu)))
+      mErr.push('إيميل المرسل «' + mu + '» ليس بريدًا حقيقيًا — يجب أن يكون نفس حساب الجيميل الذي أنشأت له App Password.');
+    if (mp && mp.value) { var pw2 = String(mp.value).replace(/\s+/g, ''); if (pw2.length !== 16) mErr.push('App Password من جوجل طوله 16 حرفًا — المكتوب ' + pw2.length + ' — انسخه من myaccount.google.com/apppasswords.'); }
+    if (mailB.to && !/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(String(mailB.to))) mErr.push('بريد المستلم غير صحيح.');
+    if (mErr.length) { if (box) box.innerHTML = '<span style="color:#B42318">' + mErr.join('<br>') + '</span>'; return false; }
+    if (box) box.innerHTML = 'بحفظ…';
+    var done = [];
+    var fail = function (e) { done.push('✖ ' + e.message); };
+    req('/api/cloud/config', { method: 'POST', body: JSON.stringify(body), timeout: 30000 })
+      .then(function (r) { CL = r.status; done.push('✔ إعدادات السحابة'); })
+      .catch(fail)
+      .then(function () { return req('/api/bk/sched', { method: 'POST', body: JSON.stringify(sched), timeout: 20000 }).then(function () { done.push('✔ المواعيد والمسار'); }).catch(fail); })
+      .then(function () { return req('/api/mail', { method: 'POST', body: JSON.stringify(mailB), timeout: 20000 }).then(function () { done.push('✔ الإيميل'); }).catch(fail); })
+      .then(function () {
+        if (box) box.innerHTML = done.join('<br>') + '<br><span class=hint>اضغط «اختبر الكل الآن» لنتأكد أن كل طبقة تعمل فعليًا.</span>';
+        try { cloudLayers(); } catch (e) { }
+      });
+    return false;
+  };
+  window.cloudPageTest = function () {
+    var box = document.getElementById('cp-res');
+    if (box) box.innerHTML = 'بجرّب فايربيز…';
+    req('/api/cloud/diag', { method: 'POST', body: '{}', timeout: 60000 }).then(function (r) {
+      var h = '<div style="font-weight:700;color:' + (r.ok ? '#067647' : '#B42318') + '">' + (r.verdict || '') + '</div>';
+      h += '<table class=ptbl><tr><th>الخطوة</th><th>النتيجة</th></tr>' + (r.steps || []).map(function (s) {
+        return '<tr><td>' + s.name + '</td><td>' + (s.ok ? '✔' : '✖') + ' ' + (s.msg || s.code || '') + '</td></tr>';
+      }).join('') + '</table>';
+      if (box) box.innerHTML = h;
+    }).catch(function (e) { if (box) box.innerHTML = '<span style="color:#B42318">' + e.message + '</span>'; });
+  };
+
   window.cloudList = async function () {
     var box = document.getElementById('nh-cloud-list');
     if (box) box.innerHTML = '<p class=hint>بحمّل…</p>';
@@ -1351,9 +1605,13 @@
         return '<tr><td dir=ltr>' + x.date + '</td><td>' + clKb(x.size) + '</td><td>' + x.parts + '</td>' +
           '<td><button class="add sm" onclick="cloudRestore(\'' + x.date + '\')">استعادة النسخة هذه</button></td></tr>';
       }).join('');
-      if (box) box.innerHTML = rows
-        ? '<table class=grid><tr><th>التاريخ</th><th>الحجم</th><th>قطع</th><th></th></tr>' + rows + '</table>'
-        : '<p class=hint>لا توجد نسخ على السحابة بعد.</p>';
+      /* 0.36.436: «تعذّر الوصول» مش «لا توجد نسخ» — الحالتان مختلفتان */
+      if (box) box.innerHTML = (r.ok === false || r.reached === false)
+        ? ('<p class=hint style="color:#B42318"><b>تعذّر الوصول إلى السحابة</b> — ' + (r.error || 'السبب غير معروف')
+           + '<br>النسخ الموجودة على السحابة لم تُقرأ، فهذا ليس معناه أنها غير موجودة. صلّح الإعداد فوق ثم أعد المحاولة.</p>')
+        : (rows
+          ? '<table class=grid><tr><th>التاريخ</th><th>الحجم</th><th>قطع</th><th></th></tr>' + rows + '</table>'
+          : '<p class=hint>لا توجد نسخ على السحابة بعد — الاتصال بالسحابة يعمل والقائمة رجعت فاضية.</p>');
     } catch (e) { if (box) box.innerHTML = '<p class=hint>فشل: ' + e.message + '</p>'; }
   };
   window.cloudRestore = async function (date) {
@@ -1517,16 +1775,67 @@
 
   /* الرجوع من نسخة */
   function restBody() {
-    var h = '<p class=hint>بترجّع كل البيانات من ملف نسخة (من الذاكرة USB أو من الإيميل). البرنامج يأخذ نسخة أمان من الوضع الحالي الأول، ثم يبدّل البيانات — الإعدادات (المكان، الإيميل، التشفير) بتفضل مثل ما هي.</p>';
+    var h = '<p class=hint>الاستعادة <b>لحساب المطور فقط</b> (mm). الخطوات: (١) اختر نسخة من القائمة أدناه، (٢) اضغط «معاينة» لمراجعة تاريخها وعدد السجلات، (٣) اضغط «استعادة» — البرنامج يأخذ <b>نسخة أمان من الوضع الحالي</b> أولًا ويسجّلها، (٤) بعدها تعيد الصفحة التحميل والبيانات ترجع لتاريخ النسخة.</p>';
+    h += '<p class=hint style="color:#1F7A3F"><b>الحسابات وكلمات السر لن تتغير:</b> استعادة بيانات المرضى لا ترجّع جدول المستخدمين — من سجّل الدخول يبقى كما هو.</p>';
+    h += '<div id=nh-bk-avail><p class=hint>جارٍ تحميل النسخ المتاحة…</p></div>';
     h += '<form onsubmit="return restPath(event)">';
-    h += '<p class=hint>ملف على الجهاز: <input name=path dir=ltr style="width:320px" placeholder="F:\\nahhas-backup\\nahhas-2026-12-10.db"> <button class=add>استعادة من الملف هذا</button></p>';
-    h += '<p class=hint>كلمة سر النسخة (لو مشفّرة): <input name=pass type=password dir=ltr style="width:200px" placeholder="لو غير مشفّرة اتركه فاضي"></p>';
+    h += '<p class=hint>أو ملف على الجهاز: <input name=path dir=ltr style="width:300px" placeholder="F:\\nahhas-backup\\nahhas-2026-12-10.db.nhbak"> <button class=add>استعادة من الملف هذا</button></p>';
+    h += '<p class=hint>كلمة سر النسخة (لو مشفّرة): <input name=pass type=password dir=ltr style="width:200px" placeholder="إذا لم تكن مشفّرة اتركه فارغًا"></p>';
     h += '</form>';
-    h += '<p class=hint>أو اختار ملف من الجهاز (نفس الملف التي نزّلته من الإيميل):</p>';
+    h += '<p class=hint>أو اختر ملفًا من الجهاز (نفس الملف التي نزّلته من الإيميل):</p>';
     h += '<p><label class=filebtn for=bk-file>📁 اختيار ملف النسخة</label><input type=file id=bk-file onchange="restUpload(this)" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);inset-inline-start:0;top:0"> <span id=bk-fname class=hint>لا يوجد ملف مختار</span></p>';
     h += '<div id=nh-bk-rres class=hint></div>';
+    setTimeout(function () { try { bkAvail(); } catch (e) { } }, 120);
     return h;
   }
+  /* 0.36.437: قائمة النسخ المتاحة + معاينة قبل الاستعادة */
+  window.bkAvail = function () {
+    var box = document.getElementById('nh-bk-avail');
+    if (!box) return;
+    req('/api/bk/list', { timeout: 20000 }).then(function (r) {
+      var h = '';
+      (r.layers || []).forEach(function (L) {
+        h += '<div class=panel><b>' + clEsc(L.name) + '</b> <span class=hint dir=ltr>' + clEsc(L.dir || '') + '</span>';
+        if (!(L.items || []).length) { h += '<p class=hint>لا توجد نسخ مسجّلة في هذه الطبقة.</p></div>'; return; }
+        h += '<table class=grid><tr><th>النسخة</th><th>التاريخ</th><th>الحجم</th><th>—</th></tr>';
+        L.items.forEach(function (it) {
+          var d = it.at ? clDate(it.at) : '';
+          if (!d && it.name) { var m = /(\d{4})-(\d{2})-(\d{2})/.exec(it.name); if (m) d = m[3] + '/' + m[2] + '/' + m[1]; }
+          h += '<tr><td dir=ltr>' + clEsc(it.name) + '</td><td>' + clEsc(d || '—') + '</td><td>' + clKb(it.size) + '</td><td>'
+            + (it.path ? ('<button class="add sm grey" onclick="bkPrev(\'' + encodeURIComponent(it.path) + '\',this)">معاينة</button> '
+              + '<button class="add sm" onclick="bkRestoreFrom(\'' + encodeURIComponent(it.path) + '\')">استعادة</button>')
+              : '<span class=hint>تنزيلها من ' + (it.where === 'mail' ? 'الإيميل' : 'السحابة') + ' ثم اختار الملف تحت</span>')
+            + '</td></tr>';
+        });
+        h += '</table></div>';
+      });
+      box.innerHTML = h;
+    }).catch(function (e) { box.innerHTML = '<p class=hint style="color:#B42318">لا أستطيع جلب قائمة النسخ: ' + clEsc(e.message) + '</p>'; });
+  };
+  window.bkPrev = async function (encPath, btn) {
+    var fp = decodeURIComponent(encPath);
+    if (btn) { btn.disabled = true; btn.textContent = 'جارٍ المعاينة…'; }
+    try {
+      var r = await req('/api/bk/preview', { method: 'POST', body: JSON.stringify({ path: fp }), timeout: 60000 });
+      if (!r.ok) { bkMsg('nh-bk-rres', '<span style="color:#B42318">' + clEsc(r.error || 'فشلت المعاينة') + '</span>'); }
+      else {
+        bkMsg('nh-bk-rres', 'معاينة <b dir=ltr>' + clEsc(r.name) + '</b>: ' + (+r.rows || 0) + ' سجل · ' + (+r.users || 0) + ' حساب مرجعي (لن يُرجع) · نسخة البرنامج ' + clEsc(String(r.version || '')) + ' · ' + clKb(r.size) + (r.enc ? ' · مشفّرة 🔒' : ''));
+      }
+    } catch (e) { bkMsg('nh-bk-rres', '<span style="color:#B42318">' + clEsc(e.message) + '</span>'); }
+    if (btn) { btn.disabled = false; btn.textContent = 'معاينة'; }
+  };
+  window.bkRestoreFrom = async function (encPath) {
+    var fp = decodeURIComponent(encPath);
+    if (!confirm('سيتم استرجاع كل البيانات من النسخة:\n' + fp + '\n\nالبرنامج سيأخذ نسخة أمان من الوضع الحالي أولًا.\nالحسابات وكلمات السر لن تتغير.\nالبيانات التي كُتبت بعد تاريخ النسخة ستُحذف.\n\nهل نكمل؟')) return;
+    var pw = prompt('لو النسخة مشفّرة اكتب كلمة السر (إذا لم تكن مشفّرة اتركه فارغًا):') || '';
+    bkMsg('nh-bk-rres', 'جارٍ الاسترجاع… (قد يستغرق دقيقة)');
+    try {
+      var r = await req('/api/bk/restore', { method: 'POST', body: JSON.stringify({ path: fp, pass: pw }), timeout: 300000 });
+      if (!r.ok) { bkMsg('nh-bk-rres', 'فشل: ' + clEsc(r.error || '')); return; }
+      bkMsg('nh-bk-rres', 'رجعت ✅ (' + (r.kind === 'db' ? (+r.rows || 0) + ' سجل' : 'نسخة JSON') + ') — نسخة الأمان: <span dir=ltr>' + clEsc(r.safety || '') + '</span> — بعيد التحميل…');
+      setTimeout(function () { location.reload(); }, 1500);
+    } catch (e) { bkMsg('nh-bk-rres', 'فشل: ' + clEsc(e.message)); }
+  };
 
   var CL = null;
   async function bkLoad() {
@@ -1677,7 +1986,7 @@
   };
   window.mlTest = async function () {
     clMsg('ببعت تجربة…');
-    try { var r = await req('/api/mail/test', { method: 'POST', body: '{}', timeout: 120000 }); clMsg(r.ok ? 'التجربة اترسلت — بص على الإيميل' : 'فشلت: ' + (r.error || '')); await bkLoad(); }
+    try { var r = await req('/api/mail/test', { method: 'POST', body: '{}', timeout: 120000 }); clMsg(r.ok ? 'التجربة أُرسلت — راجع البريد' : 'فشلت: ' + (r.error || 'سبب غير معروف')); await bkLoad(); }
     catch (e) { clMsg('فشلت: ' + e.message); bkLoad(); }
   };
   window.encSave = async function (ev) {
@@ -1701,7 +2010,7 @@
     var f = new FormData(ev.target);
     var p = String(f.get('path') || '').trim();
     if (!p) { clMsg('اكتب مسار الملف'); return false; }
-    if (!confirm('هترجع كل البيانات من الملف:\n' + p + '\n\nالبرنامج هياخد نسخة أمان من الوضع الحالي الأول.\nالبيانات التي اتكتبت بعد تاريخ النسخة هتتشال.\n\nنكمل؟')) return false;
+    if (!confirm('هترجع كل البيانات من الملف:\n' + p + '\n\nالبرنامج سيأخذ نسخة أمان من الوضع الحالي أولًا.\nالبيانات التي كُتبت بعد تاريخ النسخة ستُحذف.\n\nهل نكمل؟')) return false;
     bkMsg('nh-bk-rres', 'برجع…');
     try {
       var r = await req('/api/bk/restore', { method: 'POST', body: JSON.stringify({ path: p, pass: String(f.get('pass') || '') }), timeout: 300000 });
@@ -1715,7 +2024,7 @@
     var f = inp.files && inp.files[0];
     if (!f) return;
     var nm = document.getElementById('bk-fname'); if (nm) nm.textContent = f.name + ' · ' + clKb(f.size);
-    if (!confirm('هترجع كل البيانات من الملف:\n' + f.name + '\n\nالبرنامج هياخد نسخة أمان من الوضع الحالي الأول.\nنكمل؟')) { inp.value = ''; return; }
+    if (!confirm('هترجع كل البيانات من الملف:\n' + f.name + '\n\nالبرنامج سيأخذ نسخة أمان من الوضع الحالي أولًا.\nنكمل؟')) { inp.value = ''; return; }
     var pw = '';
     try { var e = document.getElementById('bk-file-pass'); if (e) pw = String(e.value || ''); } catch (_) {}
     if (!pw) { pw = prompt('لو الملف مشفّر اكتب كلمة السر (لو غير مشفّر اتركه فاضي):') || ''; }

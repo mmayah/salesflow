@@ -12,8 +12,20 @@ const CHUNK = 600000;        // حروف base64 في المستند الواحد
 const PBKDF = 200000;
 const KEEP_DEFAULT = 14;     // عدد الأيام اللي بتفضل على السحابة
 
+/* 0.36.436: القيم المبدئية لمشروع محمد — تُعرض في الصفحة ويمكن تعديلها، وليست مخبوزة بلا خانة */
+const FB_DEFAULTS = {"apiKey": "AIzaSyAdsJaxjpH_5LRg5OLdFSc8WzN8xDavldA", "authDomain": "nahas-server.firebaseapp.com", "projectId": "nahas-server", "storageBucket": "nahas-server.firebasestorage.app", "messagingSenderId": "525150423090", "appId": "1:525150423090:web:e40b56e13df6ebb85f542b"};
 function makeCloud(d) {
-  const CF = path.join(d.DATA, 'cloud.json');
+  /* 0.36.436: إعدادات النسخ خارج مجلد البيانات — ما تُمسحش مع مسح بيانات المرضى ولا تُستبدل باسترجاع نسخة قديمة.
+     الملف القديم data/cloud.json يُقرأ مرة واحدة ويُنقل للجديد حتى لا يفقد إعداده. */
+  const CF_DIR = path.join(path.dirname(d.DATA), 'config');
+  const CF = path.join(CF_DIR, 'cloud.json');
+  const CF_OLD = path.join(d.DATA, 'cloud.json');
+  try {
+    if (!fs.existsSync(CF) && fs.existsSync(CF_OLD)) {
+      fs.mkdirSync(CF_DIR, { recursive: true });
+      fs.copyFileSync(CF_OLD, CF);
+    }
+  } catch (e) { }
   let TOK = null;
 
   /* ---------- الإعدادات ---------- */
@@ -28,6 +40,7 @@ function makeCloud(d) {
       const o = Object.assign({}, c);
       if (o.pass) { const e = sec.protect(o.pass); if (e) { o.passEnc = e; delete o.pass; } }
       if (o.phrase) { const e = sec.protect(o.phrase); if (e) { o.phraseEnc = e; delete o.phrase; } }
+      try { fs.mkdirSync(CF_DIR, { recursive: true }); } catch (e) { }
       fs.writeFileSync(CF, JSON.stringify(o, null, 1), 'utf8');
       try { fs.chmodSync(CF, 0o600); } catch (_) {}
     } catch (e) { d.log('cloud config save error:', e.message); }
@@ -328,9 +341,27 @@ function makeCloud(d) {
     const t = today();
     return {
       ok: true, on: !!c.on, email: c.email || 'backup@nahas.app', pid: base(c).pid, keep: +c.keep > 0 ? +c.keep : KEEP_DEFAULT,
+      /* 0.36.436: هل القيمة مكتوبة فعلًا أم افتراضية — الشاشة تقول ذلك بدل ما تعرض رقمًا يوهم بأنه محفوظ */
+      keepSet: +c.keep > 0,
+      /* 0.36.436: ما الذي يمنع الرفع الليلي — قائمة صريحة بدل «متوقف» وحدها */
+      /* 0.36.436: بريد لا يصلح حسابًا حقيقيًا (server.local مثلًا) — الشاشة تقول ذلك بدل ما تعرضه كأنه سليم */
+      emailOk: !!c.email && /^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(String(c.email)) && !/\.local$/i.test(String(c.email)),
+      blocks: (!c.email ? ['email'] : []).concat(!c.pass ? ['pass'] : []).concat(!c.phrase ? ['phrase'] : []).concat(!c.on ? ['off'] : []),
+      /* 0.36.436: البريد المحفوظ الذي لا يصلح حسابًا — يُذكر صريحًا */
+      emailBad: !!c.email && !(/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(String(c.email)) && !/\.local$/i.test(String(c.email))),
       keySet: !!c.key, custom: !!(c.pid || c.key),
       /* 0.36.383: الشاشة بتعرض حالة كل قيمة محفوظة — ممنوع خانة تبان فاضية وفيها قيمة */
-      keyTail: c.key ? String(c.key).slice(-4) : '', pidTail: (c.pid || 'nahas-hospital-9ca60').slice(-4),
+      keyTail: c.key ? String(c.key).slice(-4) : '', pidTail: (c.pid || FB_DEFAULTS.projectId).slice(-4),
+      fb: {
+        apiKey: c.key || FB_DEFAULTS.apiKey,
+        authDomain: c.authDomain || FB_DEFAULTS.authDomain,
+        projectId: c.pid || FB_DEFAULTS.projectId,
+        storageBucket: c.storageBucket || FB_DEFAULTS.storageBucket,
+        messagingSenderId: c.senderId || FB_DEFAULTS.messagingSenderId,
+        appId: c.appId || FB_DEFAULTS.appId
+      },
+      fbDefaults: FB_DEFAULTS,
+      fbCustom: { apiKey: !!c.key, projectId: !!c.pid, authDomain: !!c.authDomain, storageBucket: !!c.storageBucket, messagingSenderId: !!c.senderId, appId: !!c.appId },
       phraseSet: !!c.phrase, passSet: !!c.pass, emailSet: !!c.email,
       file: CF, updatedAt: (function () { try { return fs.statSync(CF).mtime.toISOString(); } catch (e) { return null; } })(),
       prev: (c.prev && c.prev.pid) ? { pid: c.prev.pid, email: c.prev.email || '', at: c.prev.at || null } : null,
@@ -353,11 +384,40 @@ function makeCloud(d) {
       const b = await readBody(req);
       const cur = cfg();
       const next = Object.assign({}, cur);
-      if (b.email != null) next.email = String(b.email).trim();
+      if (b.email != null) {
+        const _em = String(b.email).trim();
+        /* 0.36.436: بريد لا يصلح تسجيل دخول لا يُحفظ بصمت — يُرفض برسالة تشرح */
+        if (_em && (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(_em) || /\.local$/i.test(_em))) {
+          return send(res, 400, { ok: false, error: 'البريد «' + _em + '» لا يصلح حساب نسخ — لازم بريد حقيقي تقدر تسجّل الدخول به (مثال: name@gmail.com). لم يُحفظ شيء.', status: status() }), true;
+        }
+        next.email = _em;
+      }
       if (b.pass) next.pass = String(b.pass);
       if (b.phrase) next.phrase = String(b.phrase);
       if (b.keep != null) next.keep = Math.max(1, Math.min(60, +b.keep || KEEP_DEFAULT));
       if (b.on != null) next.on = !!b.on;
+      /* 0.36.436: حقول المشروع الستة — تنظيف وتحقّق قبل الحفظ */
+      const _clean = v => String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').trim().replace(/^[\s'"`{\[(]+|[\s'"`}\]),]+$/g, '').trim();
+      const _setFb = { apiKey: 'key', authDomain: 'authDomain', projectId: 'pid', storageBucket: 'storageBucket', messagingSenderId: 'senderId', appId: 'appId' };
+      const _errs = [];
+      Object.keys(_setFb).forEach(k => {
+        if (b[k] == null) return;
+        const v = _clean(b[k]);
+        if (k === 'apiKey') {
+          if (v && !/^AIza[0-9A-Za-z_-]{35}$/.test(v)) _errs.push('مفتاح الـAPI غير صحيح: لازم يبدأ بـ AIza وطوله 39 حرفًا بالظبط — المكتوب ' + v.length + ' حرفًا');
+          next[_setFb[k]] = v;
+        } else if (k === 'projectId') {
+          if (v && !/^[a-z0-9][a-z0-9-]{4,28}[a-z0-9]$/.test(v)) _errs.push('معرّف المشروع غير صحيح: حروف إنجليزية صغيرة وأرقام وشرطات فقط، من 6 إلى 30 حرفًا');
+          next[_setFb[k]] = v;
+        } else if (k === 'messagingSenderId') {
+          if (v && !/^\d{6,20}$/.test(v)) _errs.push('رقم المشروع (messagingSenderId) لازم أرقام فقط');
+          next[_setFb[k]] = v;
+        } else if (k === 'authDomain') {
+          if (v && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(v)) _errs.push('authDomain غير صحيح: لازم يكون شكل example.firebaseapp.com');
+          next[_setFb[k]] = v;
+        } else { next[_setFb[k]] = v; }
+      });
+      if (_errs.length) return send(res, 400, { ok: false, error: _errs.join(' · '), status: status() }), true;
       if (b.pid) {
         const np = String(b.pid).trim();
         /* 0.36.381: لو المشروع اتغيّر، نحفظ القديم — عشان النسخ القديمة ما تضيعش وتفضل قابلة للعرض */
@@ -409,8 +469,10 @@ function makeCloud(d) {
 
     if (p === '/api/cloud/list' && m === 'GET') {
       if (!(d.isCloudUser && d.isCloudUser(a.u))) return send(res, 403, { ok: false, error: 'السحابة للمدير أو المطور فقط' }), true;
-      try { return send(res, 200, { ok: true, list: await list() }), true; }
-      catch (e) { return send(res, 400, { ok: false, error: String(e.message || e) }), true; }
+      try { const L = await list(); return send(res, 200, { ok: true, list: L, reached: true }), true; }
+      catch (e) {
+        /* 0.36.436: فشل الوصول مش «لا توجد نسخ» — الحالتان مختلفتان والمستخدم يتصرف فيهما بشكل مختلف */
+        return send(res, 200, { ok: false, reached: false, list: [], error: String(e.message || e) }), true; }
     }
 
     if (p === '/api/cloud/restore' && m === 'POST') {
@@ -432,6 +494,24 @@ function makeCloud(d) {
       const c = cfg(), b = base(c);
       const steps = [];
       const push = (name, ok, code, msg) => steps.push({ name: name, ok: !!ok, code: code || '', msg: msg || '' });
+      /* 0) المشروع والمفتاح معًا: مفتاح فايربيز لا يحمل اسم مشروعه، فالفحص الصادق هو رد Identity Toolkit:
+         مفتاح غير صالح = لا مشروع معروف · EMAIL_NOT_FOUND = مشروع موجود والدخول بالبريد مفعّل ·
+         OPERATION_NOT_ALLOWED = المشروع موجود والدخول بالبريد مقفول · CONFIGURATION_NOT_FOUND = المشروع غير مهيأ.
+         لا نقرأ دومين الاستضافة لأنه يغيب لو الاستضافة غير منشورة، وكان سيقول «المشروع غير موجود» ظلمًا. */
+      let projOk = false, projKey = '', projMsg = '', projCode = '';
+      try {
+        const r = await fetch(b.auth + '/v1/accounts:signInWithPassword?key=' + encodeURIComponent(b.key), {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'project-check@invalid.local', password: 'x' + Date.now(), returnSecureToken: true })
+        });
+        const j = await r.json().catch(() => ({}));
+        const m = ((j.error || {}).message) || '';
+        if (/API key|API_KEY/i.test(m)) { projOk = false; projCode = 'KEY_INVALID'; projMsg = 'المفتاح غير صالح — فايربيز لا يعرف مشروعًا بهذا المفتاح. انسخ Web API key من صفحة المشروع.'; }
+        else if (/OPERATION_NOT_ALLOWED|CONFIGURATION_NOT_FOUND/i.test(m)) { projOk = true; projCode = 'AUTH_OFF'; projMsg = 'المشروع موجود، لكن تسجيل الدخول بالبريد/كلمة السر غير مفعّل — Authentication ← Sign-in method ← Email/Password ← Enable.'; }
+        else { projOk = true; projCode = 'OK'; projMsg = 'المشروع موجود وتسجيل الدخول بالبريد/كلمة السر مفعّل (رد فايربيز على بريد تجريبي: ' + (rawCode(m) || 'EMAIL_NOT_FOUND') + ').'; }
+      } catch (e) { projCode = 'NETWORK'; projMsg = 'تعذّر الوصول لفايربيز: ' + e.message; }
+      const keyMismatch = false; /* المفتاح وحده لا يقول اسم مشروعه — لا ندّعي تطابقًا ولا اختلافًا */
+      push('٠) المشروع والمفتاح', projOk, projCode, projMsg + ' · المشروع المضبوط في البرنامج: ' + b.pid + ' · المفتاح ينتهي بـ ' + (b.key ? String(b.key).slice(-4) : '—') + ' — راجع أنهما من نفس صفحة المشروع في الكونسول.');
       /* 1) المفتاح: بنجرب دخول بإيميل غير موجود — لو المفتاح غلط فايربيز بيرد API key not valid */
       let keyOk = false, keyCode = '', keyMsg = '';
       try {
@@ -474,8 +554,17 @@ function makeCloud(d) {
         }
       }
       push('٣) قواعد Firestore (كتابة في hospital_backups)', rulesOk, rulesCode, rulesMsg);
-      const allOk = keyOk && credOk && rulesOk;
-      return send(res, 200, { ok: allOk, ver: d.APP_VER, pid: b.pid, email: c.email || '', steps: steps }), true;
+      const allOk = projOk && keyOk && credOk && rulesOk;
+      /* 0.36.436: جملة واحدة تقول أي واحد من الثلاثة فاشل */
+      let verdict;
+      if (allOk) verdict = 'تمام — المشروع وتسجيل الدخول وقاعدة Firestore كلهم شغالين، والرفع الليلي يقدر يشتغل.';
+      else if (!projOk) verdict = 'الفاشل: المفتاح/المشروع — فايربيز لا يعرف مشروعًا بالمفتاح المضبوط. انسخ Web API key من صفحة المشروع «' + b.pid + '» في الكونسول (المفتاح وحده لا يحمل اسم مشروعه، فنحن نصدّق رد فايربيز لا اسمًا مكتوبًا).';
+      else if (keyMismatch) verdict = 'الفاشل: المفتاح — مفتاح المشروع المنشور مختلف عن المفتاح المضبوط عندك. انسخ Web API key من نفس المشروع.';
+      else if (!keyOk) verdict = 'الفاشل: المفتاح — فايربيز رفض المفتاح.';
+      else if (!credOk) verdict = 'الفاشل: تسجيل الدخول — المشروع والمفتاح سليمين، والمشكلة في حساب النسخ (الإيميل/كلمة السر أو تفعيل Email/Password).';
+      else verdict = 'الفاشل: قاعدة Firestore — المشروع والدخول سليمين، والكتابة مرفوضة (قاعدة Firestore غير منشأة أو القواعد رافضة).';
+      return send(res, 200, { ok: allOk, ver: d.APP_VER, pid: b.pid, email: c.email || '', steps: steps,
+        project: { ok: projOk, keyMismatch: keyMismatch }, verdict: verdict }), true;
     }
 
     if (p === '/api/cloud/test' && m === 'POST') {

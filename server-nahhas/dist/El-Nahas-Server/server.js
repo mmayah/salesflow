@@ -430,7 +430,23 @@ const log = (...a) => {
 
 /* ---------- الحالة ---------- */
 const metaGet = k => { const r = st('SELECT v FROM meta WHERE k=?').get(k); return r ? JSON.parse(r.v) : null; };
-const metaSet = (k, v) => st('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
+/* 0.36.436: إعدادات النسخ (الجدول والمشفّر والبريد) تُنسخ إلى config/backup.json خارج قاعدة البيانات،
+   فتبقى معه لو مسح بيانات المرضى أو استرجع نسخة قديمة. القراءة تفضل من القاعدة؛ الملف مرآة وبديل عند الفقد. */
+const CFG_BK = ['bkSched', 'bkEnc', 'bkMail', 'bkHourly'];
+const CFG_DIR = path.join(path.dirname(DATA), 'config');
+const CFG_FILE = path.join(CFG_DIR, 'backup.json');
+const cfgMirrorRead = () => { try { return JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')) || {}; } catch (e) { return {}; } };
+const cfgMirrorWrite = (k, v) => {
+  try { fs.mkdirSync(CFG_DIR, { recursive: true }); const o = cfgMirrorRead(); o[k] = v;
+    fs.writeFileSync(CFG_FILE, JSON.stringify(o, null, 1), 'utf8'); try { fs.chmodSync(CFG_FILE, 0o600); } catch (e) { } } catch (e) { }
+};
+const metaSet = (k, v) => { if (CFG_BK.indexOf(k) >= 0) cfgMirrorWrite(k, v);
+  return st('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)); };
+/* 0.36.436: لو قاعدة البيانات اتغيرت/اتمسحت، إعدادات النسخ ترجع من ملف الإعدادات */
+const cfgMirrorRestore = () => { try { const o = cfgMirrorRead(); let n = 0;
+  CFG_BK.forEach(k => { if (o[k] !== undefined && metaGet(k) == null) { st('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(o[k])); n++; } });
+  if (n) log('config: restored ' + n + ' backup setting(s) from config/backup.json'); } catch (e) { } };
+cfgMirrorRestore();
 const getVer = () => +metaGet('version') || 0;
 const bumpVer = () => { const v = getVer() + 1; metaSet('version', v); return v; };
 /* 0.36.191: الموقع العام والحجز الأونلاين — وحدة مستقلة (site-public.js) */
@@ -594,11 +610,11 @@ function dbRestoreFrom(file, who) {
     try { metas = bdb.prepare('SELECT k,v FROM meta').all().filter(r => !BK_KEEP_META.includes(r.k)); } catch (e) {}
     tx(() => {
       st('DELETE FROM rec').run();
-      st('DELETE FROM users').run();
+      /* 0.36.436: استرجاع بيانات المرضى **لا يمسّ الحسابات**. قبل كده كان يمسح جدول users ويعيد
+         كتابته من النسخة، فرجوع نسخة قديمة يعيد حسابًا قديمًا بكلمة سر قديمة ويمسح كلمة سر المدير الحالية.
+         حسابات النسخة تبقى بيانات مرجعية، واستعادتها فعل منفصل صريح. */
       const up = st('INSERT INTO rec(coll,id,json) VALUES(?,?,?) ON CONFLICT(coll,id) DO UPDATE SET json=excluded.json');
       for (const r of rows) up.run(r.coll, r.id, r.json);
-      const uu = st('INSERT INTO users(u,json) VALUES(?,?) ON CONFLICT(u) DO UPDATE SET json=excluded.json');
-      for (const u of usrs) uu.run(u.u, u.json);
       const mm = st('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v');
       for (const r of metas) mm.run(r.k, r.v);
       bumpVer();
@@ -607,9 +623,9 @@ function dbRestoreFrom(file, who) {
        بدل ما يفضل على نسخته القديمة ويرسل تعارضات. */
     try { metaSet('restoreRev', +st('SELECT v FROM chgseq WHERE id=1').get().v || 0); } catch (_) { }
     try { fixInvoiceNumbers(); } catch (_) {}
-    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), who || 'system', 'restore', 'db rows=' + recN + ' users=' + usrN + ' safety=' + safety.name); } catch (_) {}
-    log('restore from db:', recN, 'rows', usrN, 'users');
-    return { ok: true, rows: recN, users: usrN, safety: safety.name, version: getVer() };
+    try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), who || 'system', 'restore', 'db rows=' + recN + ' — الحسابات لم تُمس (النسخة فيها ' + usrN + ' حسابًا مرجعيًا) safety=' + safety.name); } catch (_) {}
+    log('restore from db:', recN, 'rows — accounts untouched (backup holds', usrN, 'reference accounts)');
+    return { ok: true, rows: recN, users: 0, usersRef: usrN, accountsUntouched: true, safety: safety.name, version: getVer() };
   } finally { try { bdb.close(); } catch (_) {} }
 }
 function bkRestoreBuf(buf, pass, who) {
@@ -2920,6 +2936,11 @@ async function handleApi(req, res, url) {
       passEnc: cur.passEnc || null,
       passPlain: cur.passPlain || null
     };
+    /* 0.36.436: تحقق قبل الحفظ — دومين وهمي أو App Password أقصر من 16 يُرفض برسالة مفهومة */
+    if (next.user && (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(next.user) || /\.(local|lan|test|invalid)$/i.test(next.user)))
+      return send(res, 400, { ok: false, error: 'إيميل المرسل «' + next.user + '» ليس بريدًا حقيقيًا — استخدم نفس حساب الجيميل الذي أنشأت له App Password.' }), true;
+    if (b.pass && String(b.pass).replace(/\s+/g, '').length !== 16)
+      return send(res, 400, { ok: false, error: 'App Password من جوجل 16 حرفًا — المكتوب ' + String(b.pass).replace(/\s+/g, '').length + '. انسخه من myaccount.google.com/apppasswords (المسافات تُحذف تلقائيًا).' }), true;
     if (b.clearPass) { next.passEnc = null; next.passPlain = null; }
     if (b.pass) {
       const enc = dpapi.protect(String(b.pass));
@@ -3961,6 +3982,104 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     return send(res, 200, { ok: true, sched: bkSchedCfg(), hourly: metaGet('bkHourly') || null, daily: metaGet('lbLast') || null,
       mail: metaGet('mailLast') || null, dir: bkDirStatus(), at: nowISO() });
   }
+  /* 0.36.436: حالة طبقات النسخ من سجل فعلي — آخر محاولة ونتيجتها المسجّلة، لا من checkbox */
+  if (p === '/api/bk/layers' && m === 'GET') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
+    const c = bkSchedCfg();
+    const h = metaGet('bkHourly') || {}, m2 = metaGet('mailLast') || {}, d = metaGet('lbLast') || {};
+    const cp = metaGet('lbCopy') || {}, le = metaGet('lbLastErr') || {}, ml = metaGet('mailTest') || {};
+    const cs = (typeof cloud !== 'undefined' && cloud && cloud.status) ? cloud.status() : {};
+    const L = [];
+    /* الموعد القادم يُحسب من نفس الإعدادات، لا رقم ثابت في الواجهة */
+    const nextOf = (at, everyMin) => { if (!everyMin) return ''; const t = at ? Date.parse(at) : 0;
+      return new Date((t || Date.now()) + everyMin * 60000).toISOString(); };
+    L.push({ k: 'local', name: 'النسخة المحلية', on: !!c.hOn, every: (+c.hMin || 60), at: h.at || d.at || '',
+      next: nextOf(h.at || d.at, +c.hMin || 60),
+      ok: !le.at || Date.parse(le.at) < Date.parse(h.at || d.at || 0), err: le.err || '',
+      detail: (d.name || ''), size: +(h.size || d.size || 0) });
+    L.push({ k: 'usb', name: 'الفلاشة / المسار الخارجي', on: !!(lbCfg().dir), every: 1440, at: cp.at || '',
+      next: nextOf(cp.at, 1440), ok: cp.ok !== false, err: cp.err || '', detail: cp.dir || '', size: 0 });
+    L.push({ k: 'mail', name: 'الإيميل', on: !!c.mOn, every: (+c.mMin || 360), at: m2.at || ml.at || '',
+      next: nextOf(m2.at || ml.at, +c.mMin || 360),
+      ok: !(ml && ml.ok === false), err: (ml && ml.err) || '', detail: (metaGet('mail') || {}).to || '', size: +(m2.size || 0) });
+    L.push({ k: 'cloud', name: 'السحابة', on: !!cs.on, every: 1440, at: cs.lastAt || '', next: nextOf(cs.lastAt, 1440),
+      ok: cs.lastOk !== false, err: cs.lastErr || '',
+      detail: (cs.pid || '') + (cs.emailSet ? ' · ' + (cs.email || '') : ' · بلا حساب'), size: +(cs.lastSize || 0) });
+    /* مكان آخر نسخة صريح + درجة الأمان + نتيجة آخر اختبار استرجاع + حجم قاعدة البيانات */
+    const lc = lbCfg(); const lastD = metaGet('lbLast') || {};
+    L.forEach(x => {
+      if (x.k === 'local') x.where = lastD.name ? path.join(BKD, lastD.name) : '';
+      if (x.k === 'usb') x.where = lc.dir ? path.join(lc.dir, lastD.name || '') : '';
+      if (x.k === 'mail') x.where = (metaGet('mail') || {}).to || '';
+      if (x.k === 'cloud') x.where = 'Firebase: hospital_backups/' + (cs.lastDate || '—');
+    });
+    const nowMs = Date.now();
+    const gaps = L.filter(x => x.on && x.at).map(x => Math.round((nowMs - Date.parse(x.at)) / 60000));
+    const onN = L.filter(x => x.on).length;
+    const maxGap = gaps.length ? Math.max.apply(null, gaps) : null;
+    let dbBytes = 0; try { dbBytes = fs.statSync(path.join(DATA, 'nahhas.db')).size; } catch (e) { }
+    return send(res, 200, { ok: true, layers: L, at: nowISO(),
+      safety: { on: onN, total: L.length, maxGapMin: maxGap },
+      verify: metaGet('lbVerify') || null,
+      dbBytes: dbBytes,
+      todayUpload: +(metaGet('cloudToday') || 0) });
+  }
+
+  /* 0.36.437: قائمة النسخ المتاحة لكل طبقة + معاينة قبل الاستعادة (للمطور فقط) */
+  if (p === '/api/bk/list' && m === 'GET') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'قائمة النسخ للمطور فقط' });
+    const out = { ok: true, layers: [] };
+    const take = (dir, where) => {
+      const r = [];
+      try {
+        for (const f of fs.readdirSync(dir)) {
+          if (!BKREX.test(f)) continue;
+          let sz = 0; try { sz = fs.statSync(path.join(dir, f)).size; } catch (_) { }
+          r.push({ name: f, size: sz, path: path.join(dir, f), where: where });
+        }
+      } catch (e) { }
+      return r.sort((x, y) => (x.name < y.name ? 1 : -1)).slice(0, 20);
+    };
+    out.layers.push({ k: 'local', name: 'النسخة المحلية', dir: BKD, items: take(BKD, 'local') });
+    const lc = lbCfg();
+    out.layers.push({ k: 'usb', name: 'الفلاشة / المسار الخارجي', dir: lc.dir || '', items: lc.dir ? take(lc.dir, 'usb') : [] });
+    const ml = metaGet('mailLast') || {};
+    out.layers.push({ k: 'mail', name: 'الإيميل', dir: (metaGet('mail') || {}).to || '', items: ml.at ? [{ name: 'آخر رسالة مرفوعة' + (ml.parts ? ' (' + ml.parts + ' جزء)' : ''), size: +(ml.size || 0), at: ml.at, where: 'mail', path: '' }] : [] });
+    const cs = (typeof cloud !== 'undefined' && cloud && cloud.status) ? cloud.status() : {};
+    out.layers.push({ k: 'cloud', name: 'السحابة', dir: cs.pid || '', items: cs.lastAt ? [{ name: 'Firebase: ' + (cs.lastDate || ''), size: +(cs.lastSize || 0), at: cs.lastAt, where: 'cloud', path: '' }] : [] });
+    return send(res, 200, out);
+  }
+  if (p === '/api/bk/preview' && m === 'POST') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'المعاينة قبل الاستعادة للمطور فقط' });
+    const b = await readBody(req);
+    const fp = String(b.path || '').trim();
+    if (!fp || !BKREX.test(path.basename(fp))) return send(res, 400, { ok: false, error: 'اسم الملف ليس اسم نسخة صحيحة' });
+    const inB = path.dirname(path.resolve(fp)) === path.resolve(BKD);
+    const ud = String(lbCfg().dir || '').trim();
+    const inU = ud && path.dirname(path.resolve(fp)) === path.resolve(ud);
+    if (!inB && !inU) return send(res, 400, { ok: false, error: 'يجب أن يكون الملف في مكان النسخ المحدد أو على الفلاشة' });
+    if (!fs.existsSync(fp)) return send(res, 404, { ok: false, error: 'الملف غير موجود' });
+    const res0 = { ok: true, path: fp, name: path.basename(fp), size: 0, enc: false, rows: 0, users: 0, version: 0, tables: {} };
+    try {
+      const raw = fs.readFileSync(fp); res0.size = raw.length;
+      let read = fp, tmp = '';
+      if (bkkey.isEnc(raw)) {
+        const p2 = bkkey.open(raw);
+        if (!p2) return send(res, 400, { ok: false, error: 'النسخة مشفرة ولا أستطيع فتحها — اكتب كلمة السر' });
+        tmp = path.join(BKD, '.preview-' + Date.now() + '.db'); fs.writeFileSync(tmp, p2); read = tmp; res0.enc = true;
+      }
+      const bdb = new DatabaseSync(read, { readOnly: true });
+      const cnt = (t) => { try { return bdb.prepare('SELECT COUNT(*) n FROM ' + t).get().n; } catch (e) { return -1; } };
+      res0.tables = { rec: cnt('rec'), users: cnt('users'), meta: cnt('meta') };
+      res0.rows = res0.tables.rec; res0.users = res0.tables.users;
+      try { res0.version = JSON.parse((bdb.prepare("SELECT v FROM meta WHERE k='version'").get() || {}).v || '0'); } catch (_) { res0.version = 0; }
+      bdb.close();
+      if (tmp) try { fs.unlinkSync(tmp); } catch (_) { }
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'bkPreview', path.basename(fp) + ' rows=' + res0.rows); } catch (_) { }
+      return send(res, 200, res0);
+    } catch (e) { return send(res, 200, { ok: false, error: 'لا أستطيع أقرا الملف: ' + e.message }); }
+  }
+
   if (p === '/api/bk/run' && m === 'POST') {
     if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
     const b = await readBody(req);
@@ -4213,15 +4332,9 @@ function doRestore(p2, who, note) {
         if ((!rec.hash || !rec.salt) && old && old.hash) { rec.hash = old.hash; rec.salt = old.salt; }
         merged.push(rec);
       }
-      const _loginable = merged.filter(u => u.hash && u.salt).length;
-      if (_loginable > 0) {
-        st('DELETE FROM users').run();
-        const put = st('INSERT INTO users(u,json) VALUES(?,?)');
-        for (const u of merged) put.run(String(u.u), JSON.stringify(u));
-        for (const d of _keepDev) if (!merged.some(x => String(x.u || '').toLowerCase() === String(d.u).toLowerCase())) put.run(String(d.u), JSON.stringify(d));
-      } else {
-        log('restore: نسخة بدون كلمات سر — الحسابات الحالية محفوظة كما هي');
-      }
+      /* 0.36.436: نفس القاعدة في مسار الاسترجاع من JSON — بيانات المرضى فقط، والحسابات لا تُمس.
+         حسابات النسخة مرجعية، واستعادتها فعل منفصل صريح من صفحة المطور. */
+      log('restore(json): accounts untouched — backup holds ' + merged.filter(u => u.hash && u.salt).length + ' reference account(s)');
     }
     metaSet('backupAt', Date.now());
     bumpVer();

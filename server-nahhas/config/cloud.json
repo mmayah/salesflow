@@ -1,0 +1,16 @@
+{
+ "on": false,
+ "prev": {
+  "pid": "nahas-hospital-9ca60",
+  "key": "AIzaSyDUMMYKEYFOR_TEST_000000000000000",
+  "email": "",
+  "at": "2026-12-31T14:08:36.202Z"
+ },
+ "pid": "nahas-server",
+ "key": "AIzaSyAdsJaxjpH_5LRg5OLdFSc8WzN8xDavldA",
+ "keep": 14,
+ "authDomain": "nahas-server.firebaseapp.com",
+ "storageBucket": "nahas-server.firebasestorage.app",
+ "senderId": "525150423090",
+ "appId": "1:525150423090:web:e40b56e13df6ebb85f542b"
+}

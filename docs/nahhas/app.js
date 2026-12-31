@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.436'}catch(e){return '0.36.436'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.437'}catch(e){return '0.36.437'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -154,8 +154,8 @@ function emptyState(){return{
  ors:[{id:1,name:'غرفة عمليات 1'}],
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
- patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],poRecvs:[],rfqs:[],rfqQuotes:[],preqs:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],prepays:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','orCats','orOps','docRates','docPays','docSettles','services','govs','departments','ors','beds','admissions','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','assetCounts','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap','shareholders','shAcc','shDiv','shareTx','bmMembers','bmMeetings','bmActs','jobDesc','nursingCalls','shifts','eiDocs','maintenance','calibration','incubators','morgue','ambulance','infection','shieldBen','shieldUse','shieldDeal','shieldPays'];
+ patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],bedOcc:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],poRecvs:[],rfqs:[],rfqQuotes:[],preqs:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],prepays:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','orCats','orOps','docRates','docPays','docSettles','services','govs','departments','ors','beds','admissions','bedOcc','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','assetCounts','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap','shareholders','shAcc','shDiv','shareTx','bmMembers','bmMeetings','bmActs','jobDesc','nursingCalls','shifts','eiDocs','maintenance','calibration','incubators','morgue','ambulance','infection','shieldBen','shieldUse','shieldDeal','shieldPays'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة تُزال من الذاكرة وتُحفظ في s._del
    لأجل تتزامن مع الخادم وترجع بالاستعادة، بدون ما تظهر في أي شاشة. */
 const SNAP={};
@@ -1322,7 +1322,7 @@ const ACT_WHO={patientEdit:'تسجيل وتعديل بيانات المرضى',c
 /* 0.36.391: قائمة المسارات المعروفة — تُولَّد من الكود نفسه (tools/gen-routes.mjs) ولا تُكتب باليد.
    كانت قائمة سماح صغيرة، فأي رابط مباشر لشاشة موجودة (مثل #bk أو #inv-new) كان يقول «الصفحة غير موجودة». */
 /*ROUTES:BEGIN*/
-const KNOWN_ROUTES={"acc-aging":1,"acc-entry":1,"acc-income":1,"acc-journal":1,"acc-sheet":1,"base-nov":1,"acc-trial":1,"accounts":1,"activity":1,"adm-":1,"adm-new":1,"admtra-":1,"apprq":1,"assets-count":1,"assocs":1,"att":1,"attdev":1,"attdirect":1,"attimp":1,"attmobile":1,"attset":1,"attunmatched":1,"audit":1,"auths":1,"bank-log":1,"banks":1,"bedocc":1,"bm-":1,"bm-acts":1,"bm-mem":1,"bm-new":1,"bm-set":1,"board":1,"boardmtg":1,"books-check":1,"capital":1,"care-":1,"chat":1,"chat-me":1,"chat-new":1,"chatg-new":1,"claim-":1,"claim-new":1,"claims":1,"close-":1,"count-":1,"count-new":1,"ct":1,"ct-terms":1,"custody":1,"custody-":1,"custody-new":1,"datagaps":1,"devset":1,"dispense":1,"docs":1,"ei-set":1,"einvoice":1,"emp-edit-":1,"emp-new":1,"empdocs":1,"er-":1,"er-new":1,"exp-new":1,"expiring":1,"honor":1,"incident-":1,"incidents":1,"ins":1,"inspay":1,"instr-":1,"instr-new":1,"instrs":1,"insurance":1,"inv-":1,"inv-new":1,"invoices":1,"issue-new":1,"item-":1,"item-new":1,"itemsimport":1,"jd-form":1,"jobdesc":1,"kpi":1,"lab":1,"lab-":1,"lab-new":1,"lab-prices":1,"lab-rep":1,"lab-tests":1,"labcrit":1,"leaves":1,"maint":1,"maint-":1,"maint-new":1,"materials":1,"meals":1,"mkt":1,"mods":1,"moves-noreason":1,"nursing":1,"or-":1,"or-new":1,"or-prod":1,"order-":1,"order-new":1,"orders":1,"ot":1,"patacc-":1,"patient-":1,"patient-new":1,"pay-accrual":1,"pen":1,"perms":1,"perms-print":1,"petty":1,"pharmacy":1,"pharmret":1,"po-":1,"po-new":1,"prepay-":1,"preq-":1,"preq-new":1,"preqs":1,"price-edits":1,"purinv-":1,"purinv-new":1,"pv-":1,"q-":1,"quality":1,"queue":1,"rad":1,"rad-new":1,"rad-prices":1,"rad-rep":1,"reception":1,"rep-claims":1,"rep-exp":1,"rep-lab":1,"rep-month":1,"rep-pay":1,"rep-pharm":1,"rep-ward":1,"reports":1,"rfq-":1,"rfq-new":1,"rx":1,"rx-":1,"rx-0":1,"rxnew":1,"rxnew-":1,"selfcheck":1,"settings":1,"settings-price":1,"sh-":1,"sh-acc":1,"sh-add":1,"sh-close":1,"sh-con":1,"sh-set":1,"shareholders":1,"shield":1,"shield-":1,"shield-cfg":1,"shield-new":1,"shield-terms":1,"shiftclose":1,"shiftgrid":1,"shifts":1,"shiftswap":1,"soap-":1,"stkloc":1,"stkmoves":1,"stock":1,"stocktake":1,"sup-":1,"sup-new":1,"sup-pay-":1,"sup-pays":1,"suppliers":1,"svc-dups":1,"svc-print":1,"today":1,"units":1,"user-new":1,"writeoff":1};
+const KNOWN_ROUTES={"acc-aging":1,"acc-entry":1,"acc-income":1,"acc-journal":1,"acc-sheet":1,"base-nov":1,"acc-trial":1,"accounts":1,"activity":1,"adm-":1,"adm-new":1,"admtra-":1,"apprq":1,"assets-count":1,"assocs":1,"att":1,"attdev":1,"attdirect":1,"attimp":1,"attmobile":1,"attset":1,"attunmatched":1,"audit":1,"auths":1,"bank-log":1,"banks":1,"bedocc":1,"bm-":1,"bm-acts":1,"bm-mem":1,"bm-new":1,"bm-set":1,"board":1,"boardmtg":1,"books-check":1,"capital":1,"care-":1,"chat":1,"chat-me":1,"chat-new":1,"chatg-new":1,"claim-":1,"claim-new":1,"claims":1,"close-":1,"count-":1,"count-new":1,"ct":1,"ct-terms":1,"custody":1,"custody-":1,"custody-new":1,"datagaps":1,"devset":1,"dispense":1,"docs":1,"ei-set":1,"einvoice":1,"emp-edit-":1,"emp-new":1,"empdocs":1,"er-":1,"er-new":1,"exp-new":1,"expiring":1,"honor":1,"incident-":1,"incidents":1,"ins":1,"inspay":1,"instr-":1,"instr-new":1,"instrs":1,"insurance":1,"cloud-setup":1,"inv-":1,"inv-new":1,"invoices":1,"issue-new":1,"item-":1,"item-new":1,"itemsimport":1,"jd-form":1,"jobdesc":1,"kpi":1,"lab":1,"lab-":1,"lab-new":1,"lab-prices":1,"lab-rep":1,"lab-tests":1,"labcrit":1,"leaves":1,"maint":1,"maint-":1,"maint-new":1,"materials":1,"meals":1,"mkt":1,"mods":1,"moves-noreason":1,"nursing":1,"or-":1,"or-new":1,"or-prod":1,"order-":1,"order-new":1,"orders":1,"ot":1,"patacc-":1,"patient-":1,"patient-new":1,"pay-accrual":1,"pen":1,"perms":1,"perms-print":1,"petty":1,"pharmacy":1,"pharmret":1,"po-":1,"po-new":1,"prepay-":1,"preq-":1,"preq-new":1,"preqs":1,"price-edits":1,"purinv-":1,"purinv-new":1,"pv-":1,"q-":1,"quality":1,"queue":1,"rad":1,"rad-new":1,"rad-prices":1,"rad-rep":1,"reception":1,"rep-claims":1,"rep-exp":1,"rep-lab":1,"rep-month":1,"rep-pay":1,"rep-pharm":1,"rep-ward":1,"reports":1,"rfq-":1,"rfq-new":1,"rx":1,"rx-":1,"rx-0":1,"rxnew":1,"rxnew-":1,"selfcheck":1,"settings":1,"settings-price":1,"sh-":1,"sh-acc":1,"sh-add":1,"sh-close":1,"sh-con":1,"sh-set":1,"shareholders":1,"shield":1,"shield-":1,"shield-cfg":1,"shield-new":1,"shield-terms":1,"shiftclose":1,"shiftgrid":1,"shifts":1,"shiftswap":1,"soap-":1,"stkloc":1,"stkmoves":1,"stock":1,"stocktake":1,"sup-":1,"sup-new":1,"sup-pay-":1,"sup-pays":1,"suppliers":1,"svc-dups":1,"svc-print":1,"today":1,"units":1,"user-new":1,"writeoff":1};
 /*ROUTES:END*/
 function routeKnown(r){
  const x=String(r||'');
@@ -1333,7 +1333,7 @@ function routeKnown(r){
  if(typeof TABS!=='undefined'&&TABS[x])return true;
  if(typeof REGS!=='undefined'&&REGS[x])return true;
  if(pageOf(x)!=='settings')return true;
- return /^(settings|user-|perms|svc-print|svc-dups|price-edits|mods|dev|sec|audit|bk|cfg|branch|lab-prices|rad-prices)/.test(x);
+ return /^(settings|cloud-|user-|perms|svc-print|svc-dups|price-edits|mods|dev|sec|audit|bk|cfg|branch|lab-prices|rad-prices)/.test(x);
 }
 function notFoundScreen(r){
  return '<div class="panel" style="max-width:560px;margin:40px auto;text-align:center">'
@@ -2262,7 +2262,7 @@ function VAdmForm(){const s=store();
   +'<div class=fbtns><button class=add>تسجيل إقامة المريض</button><button class="add grey" type=button onclick="go(\'inpatient\')">رجوع</button></div></form>';
  return h}
 window.admSetDept=v=>{admDept=+v;render()};
-window.admSave=e=>{e.preventDefault();if(!canAct('admit'))return noPerm('admit');
+window.admSave=async e=>{e.preventDefault();if(!canAct('admit'))return noPerm('admit');
  if(dayLocked(store(),TODAY()))return warn(lockedMsg(TODAY()),'اليوم مقفول');
  const s=store(),f=Object.fromEntries(new FormData(e.target));
  if(!PK.adm.pid)return warn('اختر المريض','المريض');
@@ -2271,7 +2271,11 @@ window.admSave=e=>{e.preventDefault();if(!canAct('admit'))return noPerm('admit')
  if(!String(f.doctor||'').trim())return warn('اكتب اسم الطبيب المسؤول عن الإقامة','الطبيب');
  if(!String(f.dx||'').trim())return warn('اكتب التشخيص المبدئي — مطلوب قبل الإقامة','التشخيص المبدئي');
  if(admAtBed(s,bed))return warn('السرير هذا مشغول','السرير');
- if((s.admissions||[]).some(x=>+x.patient===+PK.adm.pid&&x.status==='active'))return warn('المريض عنده إقامة مفتوح بالفعل — لا يمكن تسجيل إقامة آخر مرتين.','إقامة مكرر');
+ {const _open=(s.admissions||[]).find(x=>+x.patient===+PK.adm.pid&&x.status==='active');
+  if(_open){const _bn=bedName(s,_open.bed)||'سرير غير محدد';
+   const _tr=await ask('المريض موجود بالفعل في: '+_bn+' — ممنوع إدخاله سريرين. لو المطلوب تغيير الغرفة، استخدم «نقل سرير» وهو نفس الإقامة بنفس الحساب.','المريض في غرفة بالفعل','نقل إلى غرفة أخرى');
+   if(_tr)go('admtra-'+_open.id);
+   return}}
  const kind=(String(f.stayKind||'')==='day')?'day':'night';
  const _rt=bedRate(s,bed);
  _rt.price=priceFor(s,PK.adm.pid,'إقامة — '+(_rt.type||'غرفة'),_rt.price);
@@ -2690,6 +2694,14 @@ function VAdm(id){const s=store(),a=(s.admissions||[]).find(x=>x.id===id);
   +'<div>القسم : <b>'+esc(deptName(s,a.dept))+'</b></div><div>السرير : <b>'+esc(bedName(s,a.bed))+'</b></div>'
   +(a.doctor?'<div>الطبيب : <b>'+esc(docLabel(s,a.doctor))+'</b></div>':'')+'</div>';
  const body=pt+PRINT.tbl(['التشخيص','ملاحظات'],[[esc(a.dx||'—'),esc(a.notes||'—')]])
+  +(function(){try{const _ps=stayPeriods(s,a,a.atOutISO||new Date().toISOString());
+    if(_ps.length<2)return '';
+    return '<div class=sec><h4>سجل الغرف وأسعارها (كل ليلة بسعر غرفتها)</h4>'
+     +PRINT.tbl(['من','إلى','الغرفة','سعر الليلة','الليالي','القيمة'],
+       _ps.map(x=>[fdate(String(x.from).slice(0,10)),fdate(String(x.to).slice(0,10)),esc(x.type||bedName(s,x.bed)),
+        num(x.price)+' ج',num(x.nights),num(x.amt)+' ج']))
+     +'<p class=hint>إجمالي الإقامة: <b>'+num(r2(_ps.reduce((t,x)=>t+x.amt,0)))+' ج</b> — المجموع من فترات الغرف نفسها التي تُفوتر منها الفاتورة.</p></div>'
+   }catch(e){return ''}})()
   +((a.moves||[]).length?'<div class=sec><h4>سجل النقل بين الأقسام</h4>'
    +PRINT.tbl(['التاريخ','الوقت','من','إلى','بواسطة'],a.moves.map(mv=>[fdate(mv.date),esc(mv.at||''),
      esc(deptName(s,mv.fromDept))+' / '+esc(bedName(s,mv.fromBed)),esc(deptName(s,mv.toDept))+' / '+esc(bedName(s,mv.toBed)),esc(mv.by||'—')]))+'</div>':'');
@@ -11070,6 +11082,7 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  else if(route.startsWith('rcp-')||route.startsWith('rcpt-'))h=VRcp(+String(route).replace(/^rcpt?-/,''));
  else if(route.startsWith('res-'))h=VOrderResult(+route.slice(4));
  else if(route.startsWith('tl-'))h=VTimeline(+route.slice(3));
+ else if(route==='cloud-setup')h=(typeof window.cloudPage==='function')?window.cloudPage():'<div class=panel><b>صفحة إعداد السحابة تحتاج الاتصال بالخادم</b><p class=hint>افتح البرنامج من عنوان الخادم ثم أعد المحاولة.</p></div>';
  else if(route==='insurance')h=VInsurance();
  else if(route==='auths')h=VAuths();
  else if(route==='claims')h=VClaims();
@@ -13757,7 +13770,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
  if(editMode)h+='<form class=fcard onsubmit="patSave(event,'+(isNew?0:p.id)+')"><h3>'+(isNew?''+ICO.users+' مريض جديد':'تعديل بيانات '+esc(p.name))+'</h3>'
   /* 0.36.413: قرار محمد — الاستقبال هو مدخل كل مريض. الغرض المسجّل هنا هو الذي يحدد المسار بعد الحفظ. */
   +(isNew?'<div class=fg-h>الغرض من الزيارة — هو الذي يحدد المسار بعد التسجيل</div><div class=fgrid>'
-   +'<label>الغرض<select name=purpose onchange="purposePick(this)"><option value="" selected disabled>اختر الغرض…</option>'
+   +'<label>الغرض<select name=purpose required onchange="purposePick(this)"><option value="" selected disabled>اختر الغرض…</option>'
    +'<option value=clinic>عيادة — حجز كشف</option>'
    +'<option value=lab>تحاليل — طلب تحاليل</option>'
    +'<option value=rad>أشعة — طلب أشعة</option>'
@@ -13974,6 +13987,8 @@ function vPatient(f,opts){
 window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))return noPerm('patientEdit');
  const f=Object.fromEntries(new FormData(ev.target)),s=store();
  const _vf=ev.target;valClear(_vf);
+ /* 0.36.437: الغرض إجباري في التسجيل الجديد — بدونه لا يُسجَّل ملف، والرسالة تشرح السبب */
+ if(!id&&!String(f.purpose||'').trim())return warn('الغرض من الزيارة مطلوب — اختر الغرض أولًا، فهو الذي يحدد المسار بعد التسجيل.','الغرض من الزيارة');
  /* 0.36.363: الاسم ٣ مقاطع على الأقل، حروف فقط */
  const _vn=vName(f.name);if(!_vn.ok)return valBad(_vf,'name',_vn.msg);
  /* 0.36.389: لو المريض بيعدّل بياناته هو، رقمه ما يعتبرش تكرار */
@@ -18202,6 +18217,7 @@ function VAdmTransfer(id){const s=store(),a=admById(s,id);if(!a)return '<p class
   +'<label>القسم<select name=dept data-cur=1 onchange="admTrDept(this.value,'+a.id+')">'+((s.departments||[]).map(d=>'<option value="'+d.id+'" '+(+a.dept===d.id?'selected':'')+'>'+esc(d.name)+'</option>').join(''))+'</select></label>'
   +'<label>السرير الجديد<select name=bed id=trBed>'+admTrBedOpts(s,a,a.dept)+'</select></label>'
   +'<p class=hint>السراير المشغولة ظاهرة بعلامة «مشغول» وغير قابلة للاختيار.</p>'
+  +'<label>سبب النقل (اختياري)<input name=why placeholder="مثال: طلب المريض غرفة فندقية"></label>'
   +'<div class=fbtns><button class=add>نقل</button> <button type=button class="add sm grey" onclick="go(\'care-'+a.id+'\')">رجوع</button></div></form>';
  return h}
 window.admTransferSave=async function(ev,id){ev.preventDefault();const s=store(),a=admById(s,id);
@@ -18213,20 +18229,25 @@ window.admTransferSave=async function(ev,id){ev.preventDefault();const s=store()
  if(+bd.dept!==+(+f.dept||0))return toast('السرير ليس تابعًا للقسم المختار');
  if(admAtBed(s,bed)&&bed!==a.bed)return toast('السرير مشغول');
  const old=bedName(s,a.bed);
+ const iso=new Date().toISOString(); /* 0.36.436: خارج الـtry — كان محبوسًا داخله فيفشل تسجيل الإشغال بصمت */
  /* 0.36.34: نقل الغرفة يقفل فترة السعر القديمة ويفتح فترة بسعر الغرفة الجديدة */
  try{const _nr=bedRate(s,bed);
   if(!(_nr.price>0))return warn('نوع غرفة '+(_nr.type||'الجديدة')+' ليس له سعر — حدده في الإعدادات الأول.','سعر الغرفة غير محدد');
-  const iso=new Date().toISOString();
   if(!Array.isArray(a.periods)||!a.periods.length)
    a.periods=[{bed:a.bed,rtype:a.roomType,rtypeName:a.roomTypeName,price:a.nightRate,from:a.atInISO||a.dateIn,to:iso}];
   else{const lp=a.periods[a.periods.length-1];if(lp&&!lp.to)lp.to=iso}
   a.periods.push({bed:bed,rtype:_nr.typeId,rtypeName:_nr.type,price:_nr.price,from:iso,to:null});
  }catch(e){}
  a.bed=bed;a.dept=+f.dept||a.dept;
+ const _why=String(f.why||'').trim();
+ /* 0.36.436: السرير القديم يُفرَّغ والجديد يُحجز في نفس الحركة — قبل كده الإشغال كان يفضل على القديم
+    فتظهر الغرفة مشغولة والبرنامج يمنع دخول غرفة أخرى. */
+ try{const _oc=occOpenOf(s,a.id);if(_oc){occCloseRec(s,_oc,'نقل سرير إلى '+bedName(s,bed),curName())}
+  occOpenNew(s,{bed:bed,dept:+f.dept||a.dept,adm:a.id,patient:a.patient,kind:admKindOf(a),fromISO:iso,by:curName()})}catch(e){}
  if(!Array.isArray(a.moves))a.moves=[];
- a.moves.push({date:TODAY(),at:NOWT(),from:old,to:bedName(s,bed),by:(curUser()||{}).name||''});
- AUD('admTransfer','نقل سرير',a.id,'من '+old+' إلى '+bedName(s,bed));
- save(s);go('care-'+a.id);toast('تم النقل')};
+ a.moves.push({date:TODAY(),at:NOWT(),from:old,to:bedName(s,bed),by:(curUser()||{}).name||'',why:_why});
+ AUD('admTransfer','نقل سرير',a.id,'من '+old+' إلى '+bedName(s,bed)+(_why?' — السبب: '+_why:''));
+ save(s);go('care-'+a.id);toast('تم النقل — السرير القديم '+old+' أصبح شاغرًا')};
 
 function VAdmOut(id){const s=store(),a=admById(s,id);if(!a)return '<p class=hint>غير موجود.</p>';
  const p=pat(s,a.patient)||{};
