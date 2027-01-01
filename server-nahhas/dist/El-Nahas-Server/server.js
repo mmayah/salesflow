@@ -2676,7 +2676,7 @@ async function handleApi(req, res, url) {
   /* 0.36.217: العمليات الخطيرة هذه بقت متاحة لأي حساب فتح صفحة المطور بالكود — فقط بعد باسورد حساب المطور mm،
      والتحقق نفسه داخل كل مسار (mmPassOk). باقي /api/update/* و/api/bk/* بعد للمطور فقط. */
   const MM_GATE = ['/api/bk/key/show', '/api/bk/key/regen', '/api/update/rollback', '/api/bk/restore', '/api/bk/restore-upload'];
-  if (/^\/api\/(mail|update|service|diag|devices|restore|local|bk\/(?!size$)[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u)) && MM_GATE.indexOf(p) < 0) {
+  if (/^\/api\/(mail|update|service|diag|devices|restore|local|bk\/(?!(size|sched)$)[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u)) && MM_GATE.indexOf(p) < 0) {
     return send(res, 403, { ok: false, error: 'الإعدادات هذه للمطور فقط' });
   }
   if (p === '/api/db/use' && m === 'POST') {
