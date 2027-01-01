@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.1'}catch(e){return '0.440.1'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.2'}catch(e){return '0.440.2'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -19158,7 +19158,7 @@ function quickBkPanel(){
  /* 0.36.216: زر النسخة الاحتياطية للمدير/المطور فقط — الموظف العادي مايشوفهوش */
  if(!adm)return '<div class=panel><b>💾 نسخة احتياطية</b><p class=hint>النسخة الاحتياطية للمدير فقط — كلم مدير المستشفى لو يحتاج نسخة من بياناتك.</p></div>';
  return '<div class=panel><b>💾 نسخة احتياطية</b><p class=hint>اضغط الزر لتنزيل ملف نسخة كاملة على الجهاز الذي تعمل عليه (وليس على الخادم) — احفظه على ذاكرة USB أو مكان آمن.</p><button class="add sm" onclick="quickBackup()">💾 أنشئ نسخة احتياطية الآن</button>'
-  +(adm&&window.NH&&NH.bkSize?'<div id=bk-sizebox2 style="margin-top:10px;padding-top:8px;border-top:1px solid #E4E7EC;font-size:13px"><span class=hint data-wait="1">جارٍ سؤال الخادم عن مساحة النسخ…</span></div>':'')
+  +(adm&&window.NH&&NH.bkSize&&updIsServer()?'<div id=bk-sizebox2 style="margin-top:10px;padding-top:8px;border-top:1px solid #E4E7EC;font-size:13px"><span class=hint data-wait="1">جارٍ سؤال الخادم عن مساحة النسخ…</span></div>':'')
   +'</div>';}
 let _bkSizeAt=0;
 window.bkSizeTick=async()=>{
@@ -19273,13 +19273,13 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
    +'<button class="add sm grey" onclick="if(window.__nhDemoReset)window.__nhDemoReset();else alert(\'افتح النسخة التجريبية من الموقع\')">🗑 ابدأ شاغر — امسح البيانات التجريبية</button></div>':'')
  +'<h3>🔐 خزنة الملف الطبي</h3><div class=panel>'+vaultPanel(s)+'</div>'
  +(updIsServer()?'<h3>📱 دخول الأجهزة</h3><div class=panel><button class="add sm" onclick="joinQR()">📷 كود دخول الأجهزة (QR)</button><div class=hint>افتح الصفحة على جهاز الخادم وامسح الكود من الموبايل أو التابلت — البرنامج يفتح فورًا على عنوان الخادم.</div></div>':'')
- +'<h3>🖥 الأجهزة المتصلة والحد الأقصى</h3><div class=panel id=dev-box><div class=hint>جارٍ سؤال الخادم عن الأجهزة…</div></div>'
+ +'<h3>🖥 الأجهزة المتصلة والحد الأقصى</h3><div class=panel id=dev-box><div class=hint>'+(window.NH&&typeof NH.devices==='function'?'جارٍ سؤال الخادم عن الأجهزة…':'غير متاح على نسخة العرض — إدارة الأجهزة تعمل على نسخة الخادم فقط.')+'</div></div>'
  +'<h3>📲 تثبيت البرنامج</h3><div class=panel>'+pwaPanel()+'</div>'
  +'<div class="quick noprint"><button class="add qbtn2 grey" onclick="go(\'audit\')">🕵 سجل التدقيق</button> <button class="add qbtn2 grey" onclick="go(\'lab-tests\')">📋 كتالوج الفحوصات</button></div>'
  +vatPanel(s)
  +depPanel(s)
- +'<h3>🩺 صحة النظام</h3><div class=panel id=health-box><div class=hint>جارٍ قراءة حالة الخادم…</div></div>'
- +'<h3>🔔 التنبيهات</h3><div class=panel id=alert-box><div class=hint>جارٍ قراءة التنبيهات…</div></div>'
+ +'<h3>🩺 صحة النظام</h3><div class=panel id=health-box><div class=hint>'+(updIsServer()?'جارٍ قراءة حالة الخادم…':'غير متاح على نسخة العرض — صحة النظام تُقرأ من الخادم.')+'</div></div>'
+ +'<h3>🔔 التنبيهات</h3><div class=panel id=alert-box><div class=hint>'+(updIsServer()?'جارٍ قراءة التنبيهات…':'غير متاح على نسخة العرض — التنبيهات تُقرأ من الخادم.')+'</div></div>'
  +'<h3>🔒 قفل الشاشة</h3><div class=panel>'+lockPanel(s)+'</div>'
  +'<h3>🏥 بيانات المستشفى (تظهر في الفواتير والتقارير)</h3>'
  +'<form class="fcard cfgform" onsubmit="cfgSave(event)" oninput="window.__dirtyForm=true" onchange="window.__dirtyForm=true">'
