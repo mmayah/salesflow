@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.11'}catch(e){return '0.440.11'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.441.0'}catch(e){return '0.441.0'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -886,7 +886,7 @@ const UKEY='nahhas.users.demo', SKEY='nahhas.session.demo', HITER=150000;
 const discMayEnter=()=>{try{const u=curUser()||{};const r=String(u.role||'');
  if(r==='admin'||r==='dev'||r==='fin')return true;
  return canAct('discount')}catch(e){return false}};
-const PAGE_DEF=[['today','الرئيسية'],['devset','GAMA SOLUTIONS'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل'],['rad','الأشعة'],['materials','المشتريات'],['suppliers','الموردون'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفون'],['board','لوحة الغرف'],['empdocs','مستندات الموظفين'],['ins','التأمينات الاجتماعية'],['leaves','الإجازات'],['ot','الوقت الإضافي'],['pen','الجزاءات والمكافآت'],['custody','العهد'],['units','الهيكل التنظيمي'],['jobdesc','الوصف الوظيفي'],['attdirect','البصمة المباشرة'],['attdev','جهاز البصمة'],['attset','إعداد الحضور'],['shiftgrid','توزيع الورديات'],['shiftswap','تبديل الورديات'],['honor','لوحة الشرف'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['itemsimport','استيراد أصناف'],['reception','الاستقبال'],['stkloc','أماكن التخزين'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['kpi','مؤشرات التشغيل'],['activity','مركز النشاط'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['capital','رأس المال'],['shareholders','المساهمون والأسهم'],['boardmtg','اجتماعات المجلس'],['einvoice','الفاتورة الإلكترونية'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['calibration','معايرة الأجهزة'],['infection','ترصد العدوى'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['shiftclose','إقفال الورديات'],['petty','العهد النثرية'],['att','الحضور والانصراف'],['shifts','الورديات'],['attimp','استيراد بصمات'],['attmobile','بصمة موبايل'],['attunmatched','بصمات غير مطابقة'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','المحادثات'],['settings','الإعدادات']];
+const PAGE_DEF=[['today','الرئيسية'],['devset','GAMA SOLUTIONS'],['patients','المرضى'],['queue','العيادات'],['inpatient','الداخلي'],['nursing','التمريض'],['er','الطوارئ'],['or','العمليات'],['orders','الطلبات'],['lab','المعمل'],['rad','الأشعة'],['materials','المشتريات'],['suppliers','الموردون'],['insurance','الشركات'],['claims','المطالبات'],['hr','الموظفون'],['board','لوحة الغرف'],['empdocs','مستندات الموظفين'],['ins','التأمينات الاجتماعية'],['leaves','الإجازات'],['ot','الوقت الإضافي'],['pen','الجزاءات والمكافآت'],['custody','العهد'],['units','الهيكل التنظيمي'],['jobdesc','الوصف الوظيفي'],['attdirect','البصمة المباشرة'],['attdev','جهاز البصمة'],['attset','إعداد الحضور'],['shiftgrid','توزيع الورديات'],['shiftswap','تبديل الورديات'],['honor','لوحة الشرف'],['payroll','المرتبات'],['invoices','الفواتير'],['stock','المخزون'],['itemsimport','استيراد أصناف'],['reception','الاستقبال'],['stkloc','أماكن التخزين'],['pharmacy','الصيدلية'],['accounts','الحسابات'],['reports','التقارير'],['kpi','مؤشرات التشغيل'],['activity','مركز النشاط'],['incidents','الحوادث'],['assets','الأصول والإهلاك'],['capital','رأس المال'],['shareholders','المساهمون والأسهم'],['boardmtg','اجتماعات المجلس'],['einvoice','الفاتورة الإلكترونية'],['maintenance','الصيانة والأجهزة'],['quality','الجودة'],['rules','قواعد القرار'],['calibration','معايرة الأجهزة'],['infection','ترصد العدوى'],['incubators','الحضانات'],['morgue','المشرحة'],['ambulance','الإسعاف'],['banks','الخزينة والبنوك'],['shiftclose','إقفال الورديات'],['petty','العهد النثرية'],['att','الحضور والانصراف'],['shifts','الورديات'],['attimp','استيراد بصمات'],['attmobile','بصمة موبايل'],['attunmatched','بصمات غير مطابقة'],['ct','العضويات والعقود'],['mkt','التسويق والافتتاح'],['meals','المطبخ والوجبات'],['chat','المحادثات'],['settings','الإعدادات']];
 const ACT_DEF=[['stockSettle','تسوية مخزون (باعتماد شخصين)'],['stockDestroy','إتلاف أصناف (باعتماد شخصين)'],['expApprove','اعتماد مصروف'],['periodClose','فتح/قفل فترة مالية'],['jrnlEdit','تعديل قيد مرحّل'],['shiftEdit','تعديل الورديات'],['patientEdit','إضافة / تعديل مريض'],['chargeAdd','تحميل خدمة على حساب المريض'],['medEdit','الملف الطبي (تشخيص/حساسية/خطة/موافقة)'],['incEdit','سجل الحوادث والأمراض المعدية'],['invNew','إنشاء فاتورة'],['discount','عمل خصم'],['delInv','حذف فاتورة'],['collect','تحصيل مبلغ'],['stockEdit','تعديل المخزون'],['expense','تسجيل مصروف'],['closeDay','إقفال اليوم'],['admit','إقامة / إخلاء مريض'],['erIntake','استقبال طوارئ'],['orBook','حجز عملية'],['orderAdd','طلبات معمل وأشعة'],['supplierEdit','الموردون'],['poNew','أمر شراء'],['poApprove','اعتماد أمر شراء'],['poSend','تسجيل إرسال أمر للمورد'],['poRecv','استلام مشتريات'],['poRecvCancel','إلغاء استلام'],['poCancelOrder','إلغاء أمر شراء'],['reqNew','طلب شراء داخلي'],['reqApprove','اعتماد طلب شراء داخلي'],['rfqNew','طلب عرض سعر'],['rfqQuote','تسجيل عرض مورد'],['rfqPick','اختيار عرض'],['issueDept','صرف للمخزن بالأقسام'],['empEdit','ملفات الموظفين'],['attMark','تسجيل حضور'],['payrollRun','كشف الرواتب'],['payerEdit','الشركات والتأمين'],['jrnlNew','تسوية يدوية'],['jrnlDel','حذف تسوية يدوية'],['labDraw','سحب عينة'],['labResult','إدخال نتيجة'],['labVerify','اعتماد نتيجة'],['labTest','كتالوج الفحوصات'],['claimNew','إنشاء مطالبة'],['claimSubmit','تقديم مطالبة'],['claimApprove','اعتماد مطالبة'],['claimPay','تحصيل مطالبة'],['vitalAdd','تسجيل علامات حيوية'],['medGive','إعطاء دواء'],['noteAdd','ملاحظة تمريض'],['handover','تسليم وردية'],['orManage','إدارة العمليات'],['rxNew','كتابة وصفة طبية'],['rxDispense','صرف وصفة طبية'],['pharmReturn','مرتجع صيدلية'],['leaveApprove','اعتماد إجازة'],['otApprove','اعتماد إضافي'],['penApprove','اعتماد جزاء/مكافأة'],['unitEdit','الهيكل التنظيمي'],['empDocEdit','مستندات الموظفين'],['insEdit','التأمينات الاجتماعية'],['erAdminFile','استكمال الملف الإداري لحالة طوارئ'],['erManage','إدارة حالة طوارئ (تحويل/إنهاء)'],['countDo','جرد المخزون (عدّ)'],['countApprove','اعتماد فروق الجرد'],['custodyEdit','تسجيل وإرجاع العهد'],['chatUse','المحادثات'],['instrSend','إرسال تعليمات'],['chatAdmin','إدارة مجموعات المحادثات'],['deptEdit','سجلات الأقسام (أصول/صيانة/جودة/حضانات/مشرحة/إسعاف)'],['cashEdit','الخزينة والبنوك'],['roomRate','إدارة أسعار الغرف'],['updateSys','تحديث البرنامج'],['refund','رد نقدي لمرتجع'],['docPay','صرف مستحقات الأطباء']];
 const ROLES={
  reception:{label:'استقبال',pages:['reception','today','chat','patients','queue','follow','board','er','orders','rad','invoices'],acts:['chatUse','patientEdit','invNew','collect','erIntake','erAdminFile','orderAdd','chargeAdd','admit']},
@@ -5620,6 +5620,7 @@ function VTodayProtect(){const s=store();
   +'<div class=hint id=bk-cloud-where">'+(_srv?'مكانها: صندوق بريد المدير ومجلد النسخ على جهاز الخادم.':'مكانها: لا شيء — النسخ المجدول يحتاج نسخة الخادم.')+'</div>'
   +'<div class=row style="margin-top:6px"><span>٣) آخر فحص استرجاع (فتح نسخة والتأكد أنها تُقرأ)</span><b>'+esc(_rt&&_rt.at?bkFmtAt(_rt.at):'لم يُجرَّب استرجاع على هذا الجهاز بعد')+'</b></div>'
   +'<div class=hint>'+esc(_rt&&_rt.note?('النتيجة: '+(_rt.ok?'ناجح':'فاشل')+' — '+_rt.note):'افتح نسخة احتياطية من شاشة النسخ ليتسجّل الفحص هنا.')+'</div>'
+  +'<div class=row style="margin-top:6px"><span>مكان آخر نسخة</span><b>'+esc(_srv?'مجلد النسخ على جهاز الخادم وصندوق بريد المدير':'مجلد التنزيلات على هذا الجهاز')+'</b></div>'
   +'<div class=row style="margin-top:6px"><span>٤) آخر عملية حساسة</span><b>'+(_sens?esc((_sens.act||'')+' — '+(_sens.kind||'')+' · '+(_sens.by||'')):'لا يوجد بعد')+'</b></div>'
   +'<div id=bkadm class=hint style="margin-top:8px">'+(_srv?'جارٍ قراءة حالة النسخ على الخادم…':'النسخ التلقائي المجدول يعمل في نسخة الخادم فقط — وهنا يمكنك تنزيل نسخة مشفّرة بيدك.')+'</div>'
   +'<div class=fbtns style="margin-top:8px">'
@@ -7235,16 +7236,27 @@ function VTimeline(id){const s=store(),p=pat(s,id);
  return h}
 
 /* 5) بحث سريع عن مريض من الترويسة */
+/* 0.441: بحث موحّد — المرضى + الشاشات الداخلية + النسخ الاحتياطي + الشكاوى + الجديد في النسخة + قواعد القرار.
+   والنص المكتوب يبقى محفوظًا عند إعادة الفتح. */
+const HQ_INDEX=[['settings-backup','النسخ الاحتياطي والخادم','نسخة · استرجاع · تشفير'],['quality','الشكاوى والجودة','شكوى · ملاحظة · مؤشر'],['whatsnew','الجديد في النسخة','ما تغيّر في التحديث'],['rules','قواعد القرار','الحواجز والقواعد التي تمنع الخطأ'],['activity','سجل النشاط','من عمل ماذا ومتى'],['audit','سجل التدقيق','تعديلات وحذوفات']];
 window.hqSet=v=>{const box=document.getElementById('hqr');if(!box)return;
  const q=String(v||'').trim().toLowerCase();
+ try{window.__hqQ=String(v||'');localStorage.setItem('nh.hq.q',String(v||''))}catch(e){}
  if(q.length<2){box.innerHTML='';box.classList.remove('on');return}
  const s=store();
  const hits=(s.patients||[]).filter(x=>[x.name,x.phone,x.no].some(y=>String(y||'').toLowerCase().includes(q))).slice(0,7);
- box.innerHTML=hits.length?hits.map(x=>'<div class=hqrow onclick="hqPick('+x.id+')"><b>'+esc(x.name)+'</b> <small dir=ltr>'+esc(demoPhone(x)||'')+'</small> <small class=hint>ملف '+esc(x.no)+'</small></div>').join('')
-  :'<div class=hqrow><small>لا توجد مريض بالاسم أو الرقم هذا</small></div>';
+ const rows=hits.map(x=>'<div class=hqrow onclick="hqPick('+x.id+')"><b>'+esc(x.name)+'</b> <small dir=ltr>'+esc(demoPhone(x)||'')+'</small> <small class=hint>ملف '+esc(x.no)+'</small></div>');
+ const scr=[];
+ Object.keys(SCREEN_DESC||{}).forEach(function(k){try{if(!canPage(k))return;const t=String(SCREEN_DESC[k]||'');if(t.toLowerCase().includes(q)||String(k).toLowerCase().includes(q))scr.push([k,t])}catch(e){}});
+ HQ_INDEX.forEach(function(x){if((x[1]+' '+x[2]).toLowerCase().includes(q))scr.push([x[0],x[1]+' — '+x[2]])});
+ const scrRows=scr.slice(0,8).map(function(x){return '<div class=hqrow onclick="hqGo(\''+x[0]+'\')"><b>'+esc(x[1])+'</b> <small class=hint>شاشة</small></div>'});
+ const ruleRows=((window.NH_RULES||[]).filter(function(r){return (r.t+' '+r.prev+' '+r.when).toLowerCase().includes(q)}).slice(0,5))
+  .map(function(r){return '<div class=hqrow onclick="hqGo(\'rules\')"><b>'+esc(r.t)+'</b> <small class=hint>قاعدة</small></div>'});
+ const all=rows.concat(scrRows,ruleRows);
+ box.innerHTML=all.length?all.join(''):'<div class=hqrow><small>لا نتائج بالاسم أو الرقم هذا</small></div>';
  box.classList.add('on')};
-window.hqPick=id=>{const i=document.getElementById('hq');if(i)i.value='';
- const b=document.getElementById('hqr');if(b){b.innerHTML='';b.classList.remove('on')}
+window.hqGo=k=>{const b=document.getElementById('hqr');if(b){b.innerHTML='';b.classList.remove('on')}try{go(k)}catch(e){}};
+window.hqPick=id=>{const b=document.getElementById('hqr');if(b){b.innerHTML='';b.classList.remove('on')}
  go('patient-'+id)};
 
 /* ===== المرحلة الخامسة (ب): الشركات والتأمين ===== */
@@ -11176,7 +11188,7 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  try{let gb=document.getElementById('gdbtn');if(!gb){gb=document.createElement('div');gb.id='gdbtn';document.body.appendChild(gb)}
   gb.innerHTML=guideBtn()}catch(e){}
  const nav=document.getElementById('nav'),hb=document.querySelector('.hbtns');
- if(hb)hb.innerHTML='<span class=hsearch style="display:none"><input id=hq placeholder="🔍 بحث مريض" autocomplete=off oninput="hqSet(this.value)"><div id=hqr class=hqres></div></span>'
+ if(hb)hb.innerHTML='<span class=hsearch style="display:none"><input id=hq placeholder="🔍 بحث مريض أو شاشة أو نسخة احتياطية" autocomplete=off value="'+esc((function(){try{return localStorage.getItem('nh.hq.q')||''}catch(e){return ''}})())+'" oninput="hqSet(this.value)"><div id=hqr class=hqres></div></span>'
   +'<span class=who title="'+esc(u.name||u.u)+'">'
   +'<span class=whoic>'+ICO.users+'</span>'
   +'<span class=whon>'+esc(u.name||u.u)+'</span>'
@@ -11230,6 +11242,7 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  else if(curUser()&&!routeAllowed(route))h=noPermScreen(denyPage(route));
  else if(REGS[route]&&route!=='quality')h=VReg(route);
  else if(route==='quality')h=VQuality();
+ else if(route==='rules')h=VRules();
  else if(route==='kpi')h=VKpi();
  else if(route==='petty')h=VPetty();
  else if(route.startsWith('pty-'))h=VPettyOne(+route.slice(4));
@@ -13278,6 +13291,30 @@ window.scRun=async function(all){
  try{window.__scSweep()}catch(e){}
  route=prev;window.__sc.running=false;window.__nhRO=_roPrev;render();
 };
+/* 0.441: قواعد القرار — كل حاجز يمنع الغلط في مكان واحد، وكل بند يظهر في البحث */
+window.NH_RULES=[
+ {t:'حجز مكرر',prev:'كشف جديد في صمت لنفس المريض في نفس العيادة',when:'عند حجز مريض له حجز منتظر اليوم في نفس العيادة',agree:'يُسجَّل كشف جديد بفاتورة مستقلة مربوطة برقم الحجز، ويُكتب في سجل النشاط',route:'queue'},
+ {t:'صرف بلا شاهد',prev:'صرف مخزون بلا اسم شاهد أو معتمد',when:'عند حفظ أي صرف للمخزون',agree:'لا مسار للموافقة — الشاهد والمعتمد شرط للحفظ، والخادم يرفض الناقص',route:'materials'},
+ {t:'دفع زيادة',prev:'ضياع المبلغ الزائد أو احتسابه إيرادًا',when:'عند تحصيل مبلغ أكبر من المستحق على الفاتورة',agree:'الزيادة تبقى رصيدًا دائنًا للمريض على حسابه وتُستخدم في فواتير لاحقة',route:'invoices'},
+ {t:'خصم بصلاحية',prev:'خصم من دور لا يملك صلاحية «عمل خصم»',when:'عند إدخال خصم على فاتورة جديدة أو تعديل خصم قائم',agree:'لا مسار للموافقة — الخادم يرفض الطلب نفسه',route:'invoices'},
+ {t:'تغيير أرقام مقفولة',prev:'الكتابة على شهر مالي مقفول',when:'عند أي حركة مالية على شهر مقفول',agree:'تحتاج إعادة فتح الفترة بسبب مسجَّل، ثم الإقفال مرة أخرى',route:'reports'},
+ {t:'حذف فاتورة',prev:'حذف فاتورة بلا صلاحية',when:'عند محاولة حذف فاتورة',agree:'يحتاج صلاحية «حذف فاتورة» — الحذف أرشفة لا مسح',route:'invoices'},
+ {t:'تعديل سعر',prev:'تغيير سعر صنف أو خدمة من دور غير مالي',when:'عند تعديل سعر أو إنشاء صنف بسعر',agree:'يحتاج صلاحية «تعديل الأسعار»',route:'settings-price'},
+ {t:'إقفال اليوم',prev:'إقفال يوم بلا صلاحية أو إقفال مزدوج',when:'عند إقفال اليوم أو الوردية',agree:'يحتاج صلاحية «تقفيل اليوم»، والإقفال الثاني يُرفض برقم الإقفال الأول',route:'shiftclose'},
+ {t:'موعد طبيب في إجازة',prev:'حجز عند طبيب غير متاح',when:'عند الحجز في يوم إجازة الطبيب',agree:'لا مسار للموافقة — الحجز مرفوض دائمًا',route:'queue'},
+ {t:'تعارض مواعيد المريض',prev:'حجزان لنفس المريض في نفس الوقت',when:'عند حجز مريض له حجز في نفس الوقت بعيادة أخرى',agree:'يحتاج سببًا مكتوبًا يُسجَّل في سجل التدقيق',route:'queue'},
+ {t:'أكثر من الرصيد',prev:'صرف مخزون بأكثر من الرصيد المتاح',when:'عند صرف كمية أكبر من الرصيد',agree:'للمدير فقط، بسبب مكتوب يُسجَّل في سجل النشاط',route:'materials'},
+ {t:'دفع أكبر من الاعتماد',prev:'صرف كبير بلا اعتماد المدير العام',when:'صرف قيمته ١٠٠٠ ج وأكثر أو من أمين المخزن',agree:'يحتاج اعتماد المدير العام',route:'materials'}
+];
+function VRules(){
+ let h='<div class=mtop><h3>📜 قواعد القرار</h3></div>';
+ h+='<div class=panel style="background:#f0f7ff;border-color:#2563eb"><b>ببساطة:</b> كل قاعدة هنا تمنع غلطة قبل أن تُحفظ. أمام كل قاعدة: ما تمنعه، ومتى تظهر، وما يحدث لو وافقت.</div>';
+ h+='<table class=ptbl><tr><th>القاعدة</th><th>ما تمنعه</th><th>متى تظهر</th><th>لو وافقت</th></tr>'
+  +window.NH_RULES.map(function(r){return '<tr><td><b>'+esc(r.t)+'</b></td><td>'+esc(r.prev)+'</td><td>'+esc(r.when)+'</td><td>'+esc(r.agree)+'</td></tr>'}).join('')
+  +'</table>';
+ return h;
+}
+window.VRules=VRules;
 function VSelfCheck(){
  const st=window.__sc||{rows:[],running:false,done:0,total:0,scope:''};
  const ids=[['cards','الكروت = الصفوف'],['totals','الإجمالي = جمع السطور'],['iso','لا تواريخ ISO'],['ammiya','لا ألفاظ عامية'],['srcamm','نص البرنامج كله (رسائل · منبثقات · عناوين طباعة)'],['srcrev','صيغ للمراجعة (قاعدة نحوية — ليست مخالفة مؤكدة)'],['bar','الشريط المشترك والرسائل الجاهزة'],['urgent','كارت عاجل = صفوف معلّمة عاجل'],['printprio','شارة «عاجل» حمراء وواضحة في الطباعة'],['appt','حالات المواعيد = الإجمالي'],['contracts','تواريخ العقود منطقية'],['money','لا مبالغ مالية لدور غير مالي']];
@@ -15517,9 +15554,9 @@ function VInvoices(){const s=store();
    +'<td><button class="add sm" onclick="go(\'inv-'+v.id+'\')">عرض</button></td></tr>'}).join('')+'</table>'
   +pgBar(list.length,INV_PG,invPage,'invPageSet')}
  return h}
-function monthOpts(s,cur){const set=new Set();
- /* 0.440.8: كل شهر فيه بيانات لازم يظهر — المسح على كل المجموعات وكل حقول التاريخ،
-    لا على قائمة مجموعات محددة (كانت ديسمبر ٢٠٢٦ فيها ٥٠٣ سجل ولا تظهر في الفلتر). */
+function monthOpts(s,cur){const cnt={};
+ /* 0.441: كل شهر فيه بيانات لازم يظهر — المسح على كل المجموعات وكل حقول التاريخ،
+    ثم مدى زمني متصل من أول شهر فيه بيانات لآخر شهر، والفاضي يظهر ومكتوب جنبه «فاضي». */
  try{
   Object.keys(s||{}).forEach(function(k){
    const arr=s[k];if(!Array.isArray(arr))return;
@@ -15527,14 +15564,24 @@ function monthOpts(s,cur){const set=new Set();
     if(!x||typeof x!=='object')return;
     ['date','at','month','day','created','paidAt','d','from','to','last_at'].forEach(function(f){
      const v=x[f];if(typeof v!=='string')return;
-     const m=v.slice(0,7);if(/^\d{4}-\d{2}$/.test(m))set.add(m);
+     const m=v.slice(0,7);if(/^\d{4}-\d{2}$/.test(m))cnt[m]=(cnt[m]||0)+1;
     });
    });
   });
  }catch(e){}
- set.add(TODAY().slice(0,7));
- if(cur)set.add(String(cur)); /* الشهر المختار يجب أن يظهر في القائمة حتى لو لا يوجد عليه بيانات */
- return [...set].sort().reverse().map(m=>'<option value="'+m+'" '+(m===cur?'selected':'')+'>'+mname(m)+'</option>').join('')+'<option value="" '+(cur===''?'selected':'')+'>كل الشهور</option>'}
+ cnt[TODAY().slice(0,7)]=cnt[TODAY().slice(0,7)]||1;
+ if(cur)cnt[String(cur)]=cnt[String(cur)]||1;
+ const keys=Object.keys(cnt).sort();
+ const out=[];
+ if(keys.length){
+  const _mi=(function(m){const a=m.split('-');return (+a[0])*12+(+a[1]-1)})(keys[0]);
+  const _ma=(function(m){const a=m.split('-');return (+a[0])*12+(+a[1]-1)})(keys[keys.length-1]);
+  for(let i=_ma;i>=_mi;i--){const y=Math.floor(i/12),mo=(i%12)+1;out.push(String(y)+'-'+String(mo).padStart(2,'0'))}
+ }
+ return out.map(function(m){
+  const n=cnt[m]||0;
+  return '<option value="'+m+'" '+(m===cur?'selected':'')+'>'+mname(m)+(n?'':' — فاضي')+'</option>';
+ }).join('')+'<option value="" '+(cur===''?'selected':'')+'>كل الشهور</option>'}
 window.invSearch=v=>{invQ=v;render();const i=document.querySelector('.filters input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
 window.invSetMonth=v=>{invMonth=v;render()};
 window.invSetSt=v=>{invSt=v;render()};
@@ -17763,7 +17810,10 @@ function dataChangeNote(){
   const _when=fdate(String(new Date(+j.at).toISOString()).slice(0,10));
   return 'تغيّرت أرقام الشهور بسبب إعادة تأريخ بيانات العرض: أُزيح '+num(_r)+' سجلًا بمقدار '+(_d===1?'يوم واحد':num(_d)+' أيام')+' بتاريخ '+_when+'. الأرقام قبلها وبعدها صحيحة، والفرق سببه تغيّر التواريخ لا خطأ في الحساب.';
  }catch(e){return ''}}
-window.dataChangeSeen=()=>{try{localStorage.setItem('nh.demo.redate.seen','1');localStorage.removeItem('nh.demo.redate')}catch(e){};render()};
+window.dataChangeSeen=()=>{try{
+ const _note=dataChangeNote();
+ try{AUD('view','إعادة تأريخ بيانات العرض',0,'تم الاطلاع على تنبيه إعادة التأريخ — '+(_note||'بلا نص'))}catch(e){}
+ localStorage.setItem('nh.demo.redate.seen','1');localStorage.removeItem('nh.demo.redate')}catch(e){};render()};
 /* 0.36.439: إعادة التأريخ القديمة المحفوظة عند المستخدم — تُسمّى في الأوديت مرة واحدة وتظهر في شريط على الرئيسية */
 function legacyRedateAudit(){
  try{
@@ -21004,6 +21054,9 @@ window.baselinePin=async()=>{
  const b=baselineNow(s);
  const ok=await ask('سيُثبَّت «خط أساس نوفمبر ٢٠٢٦» على البيانات الحالية:\nإجمالي الأصول '+num(b.ta)+' · الخصوم وحقوق الملكية '+num(b.tlEq)+'\nمستحق المرضى (صافي) '+num(b.dues.net)+'\n\nيُحفظ بتاريخ اليوم واسمك، ويُطبع مع الميزانية. لا يمكن تعديله بعد ذلك إلا بتثبيت جديد يُسجَّل في سجل التعديلات.','تثبيت خط الأساس؟','ثبّت');
  if(ok!==true)return;
+ /* 0.441: سجل تغييرات خط الأساس — كل تثبيت جديد يحفظ القديم قبله */
+ s.baselineLog=(s.baselineLog||[]).slice(-19);
+ if(s.baseline&&s.baseline.data)s.baselineLog.push({at:s.baseline.at,by:s.baseline.by,ta:s.baseline.data.ta,tlEq:s.baseline.data.tlEq,duesNet:s.baseline.data.dues&&s.baseline.data.dues.net});
  s.baseline={month:b.month,asOf:b.asOf,at:new Date().toISOString(),atMs:Date.now(),by:(curUser()||{}).name||(curUser()||{}).u||'',data:b};
  AUD('add','خط أساس','نوفمبر ٢٠٢٦','تثبيت خط أساس نوفمبر — أصول '+num(b.ta)+' · خصوم '+num(b.tlEq)+' · مستحق المرضى '+num(b.dues.net));
  save(s);render();toast('ثُبِّت خط أساس نوفمبر ✅')};
@@ -21020,6 +21073,11 @@ function baselinePanel(s){
    +'<tr><th>الخصوم وحقوق الملكية</th><th>'+num(b.tlEq)+'</th><th>'+num(cur.tlEq)+'</th><th>'+cmp(b.tlEq,cur.tlEq)+'</th></tr>'
    +'<tr><th>مستحق المرضى (صافي)</th><th>'+num(b.dues.net)+'</th><th>'+num(cur.dues.net)+'</th><th>'+cmp(b.dues.net,cur.dues.net)+'</th></tr>'
    +'</table><p class=hint>الفرق صفر معناها أن أرقام نوفمبر ما زالت تُحسب من نفس نقطة البداية المثبتة. أي فرق يظهر هنا يحتاج مراجعة قبل الاعتماد على تقارير الشهر.</p>';
+  if((s.baselineLog||[]).length){
+   h+='<div class=panel><b>سجل تغييرات خط الأساس ('+s.baselineLog.length+')</b><table class=ptbl><tr><th>التاريخ</th><th>بواسطة</th><th>إجمالي الأصول</th><th>الخصوم وحقوق الملكية</th><th>مستحق المرضى</th></tr>'
+    +s.baselineLog.slice().reverse().map(x=>'<tr><td>'+esc(bkFmtAt(new Date(String(x.at)).getTime()))+'</td><td>'+esc(x.by||'—')+'</td><td>'+num(x.ta)+'</td><td>'+num(x.tlEq)+'</td><td>'+num(x.duesNet)+'</td></tr>').join('')
+    +'</table><p class=hint>كل تثبيت جديد يُضاف هنا ولا يمحو ما قبله.</p></div>';
+  }
  }else{
   h+='<table class=ptbl><tr><th>البند</th><th>القيمة عند '+esc(fdate(BASE_ASOF))+'</th></tr>'
    +cur.assets.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td></tr>').join('')
