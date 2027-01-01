@@ -25,6 +25,7 @@ try{window.__nhNoServer=1}catch(e){}
       return true;
     },
     flush: function () { try { lset(K, S); } catch (e) { } },
+    devices: async function () { return { ok: false, rows: [] }; },
     refresh: async function () { return S; },
     loadState: async function () { S = ls(K); return S; },
 
