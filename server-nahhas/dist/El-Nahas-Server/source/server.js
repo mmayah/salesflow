@@ -4059,7 +4059,9 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     return send(res, 200, { ok: true, files: files, bytes: bytes, dir: BKD, disk: disk });
   }
   if (p === '/api/bk/sched' && (m === 'GET' || m === 'POST')) {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
+    /* 0.442.0: المدير يقرأ حالة النسخ المجدول (بطاقة حماية البيانات) — التعديل للمطور فقط */
+    if (m === 'POST' && !isDev(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
+    if (m === 'GET' && !isAdmin(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
     if (m === 'POST') {
       const b = await readBody(req);
       const c = bkSchedCfg();

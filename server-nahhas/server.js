@@ -2676,7 +2676,7 @@ async function handleApi(req, res, url) {
   /* 0.36.217: العمليات الخطيرة هذه بقت متاحة لأي حساب فتح صفحة المطور بالكود — فقط بعد باسورد حساب المطور mm،
      والتحقق نفسه داخل كل مسار (mmPassOk). باقي /api/update/* و/api/bk/* بعد للمطور فقط. */
   const MM_GATE = ['/api/bk/key/show', '/api/bk/key/regen', '/api/update/rollback', '/api/bk/restore', '/api/bk/restore-upload'];
-  if (/^\/api\/(mail|update|service|diag|devices|restore|local|bk\/(?!size$)[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u)) && MM_GATE.indexOf(p) < 0) {
+  if (/^\/api\/(mail|update|service|diag|devices|restore|local|bk\/(?!(size|sched)$)[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u)) && MM_GATE.indexOf(p) < 0) {
     return send(res, 403, { ok: false, error: 'الإعدادات هذه للمطور فقط' });
   }
   if (p === '/api/db/use' && m === 'POST') {
@@ -4059,7 +4059,9 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     return send(res, 200, { ok: true, files: files, bytes: bytes, dir: BKD, disk: disk });
   }
   if (p === '/api/bk/sched' && (m === 'GET' || m === 'POST')) {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
+    /* 0.442.0: المدير يقرأ حالة النسخ المجدول (بطاقة حماية البيانات) — التعديل للمطور فقط */
+    if (m === 'POST' && !isDev(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
+    if (m === 'GET' && !isAdmin(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
     if (m === 'POST') {
       const b = await readBody(req);
       const c = bkSchedCfg();

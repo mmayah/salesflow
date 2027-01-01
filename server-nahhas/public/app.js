@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.441.8'}catch(e){return '0.441.8'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.0'}catch(e){return '0.442.0'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -1448,7 +1448,7 @@ const ACT_WHO={patientEdit:'تسجيل وتعديل بيانات المرضى',c
 /* 0.36.391: قائمة المسارات المعروفة — تُولَّد من الكود نفسه (tools/gen-routes.mjs) ولا تُكتب باليد.
    كانت قائمة سماح صغيرة، فأي رابط مباشر لشاشة موجودة (مثل #bk أو #inv-new) كان يقول «الصفحة غير موجودة». */
 /*ROUTES:BEGIN*/
-const KNOWN_ROUTES={"acc-aging":1,"acc-entry":1,"acc-income":1,"acc-journal":1,"acc-sheet":1,"base-nov":1,"acc-trial":1,"accounts":1,"activity":1,"adm-":1,"adm-new":1,"admtra-":1,"apprq":1,"assets-count":1,"assocs":1,"assoc-":1,"assoc-new":1,"whatsnew":1,"att":1,"attdev":1,"attdirect":1,"attimp":1,"attmobile":1,"attset":1,"attunmatched":1,"audit":1,"auths":1,"bank-log":1,"banks":1,"bedocc":1,"bm-":1,"bm-acts":1,"bm-mem":1,"bm-new":1,"bm-set":1,"board":1,"boardmtg":1,"books-check":1,"capital":1,"care-":1,"chat":1,"chat-me":1,"chat-new":1,"chatg-new":1,"claim-":1,"claim-new":1,"claims":1,"close-":1,"count-":1,"count-new":1,"ct":1,"ct-contracts":1,"set-move":1,"ct-terms":1,"custody":1,"custody-":1,"custody-new":1,"datagaps":1,"devset":1,"dispense":1,"docs":1,"ei-set":1,"einvoice":1,"emp-edit-":1,"emp-new":1,"empdocs":1,"er-":1,"er-new":1,"exp-new":1,"expiring":1,"honor":1,"incident-":1,"incidents":1,"ins":1,"inspay":1,"instr-":1,"instr-new":1,"instrs":1,"insurance":1,"cloud-setup":1,"inv-":1,"inv-new":1,"invoices":1,"issue-new":1,"item-":1,"item-new":1,"itemsimport":1,"jd-form":1,"jobdesc":1,"kpi":1,"lab":1,"lab-":1,"lab-new":1,"lab-prices":1,"lab-rep":1,"lab-tests":1,"labcrit":1,"leaves":1,"maint":1,"maint-":1,"maint-new":1,"materials":1,"meals":1,"mkt":1,"mods":1,"moves-noreason":1,"nursing":1,"or-":1,"or-new":1,"or-prod":1,"order-":1,"order-new":1,"orders":1,"ot":1,"patacc-":1,"patient-":1,"patient-new":1,"pay-accrual":1,"pen":1,"perms":1,"perms-print":1,"petty":1,"pharmacy":1,"pharmret":1,"po-":1,"po-new":1,"prepay-":1,"preq-":1,"preq-new":1,"preqs":1,"price-edits":1,"purinv-":1,"purinv-new":1,"pv-":1,"q-":1,"quality":1,"queue":1,"rad":1,"rad-new":1,"rad-prices":1,"rad-rep":1,"reception":1,"rep-claims":1,"rep-exp":1,"rep-lab":1,"rep-month":1,"rep-pay":1,"rep-pharm":1,"rep-ward":1,"reports":1,"rules":1,"rfq-":1,"rfq-new":1,"rx":1,"rx-":1,"rx-0":1,"rxnew":1,"rxnew-":1,"selfcheck":1,"settings":1,"settings-price":1,"sh-":1,"sh-acc":1,"sh-add":1,"sh-close":1,"sh-con":1,"sh-set":1,"shareholders":1,"shield":1,"shield-":1,"shield-cfg":1,"shield-new":1,"shield-terms":1,"shiftclose":1,"shiftgrid":1,"shifts":1,"shiftswap":1,"soap-":1,"stkloc":1,"stkmoves":1,"stock":1,"stocktake":1,"sup-":1,"sup-new":1,"sup-pay-":1,"sup-pays":1,"suppliers":1,"svc-dups":1,"svc-print":1,"today":1,"units":1,"user-new":1,"writeoff":1};
+const KNOWN_ROUTES={"acc-aging":1,"acc-entry":1,"acc-income":1,"acc-journal":1,"acc-sheet":1,"base-nov":1,"acc-trial":1,"accounts":1,"activity":1,"adm-":1,"adm-new":1,"admtra-":1,"apprq":1,"assets-count":1,"assocs":1,"assoc-":1,"assoc-new":1,"whatsnew":1,"att":1,"attdev":1,"attdirect":1,"attimp":1,"attmobile":1,"attset":1,"attunmatched":1,"audit":1,"auths":1,"bank-log":1,"banks":1,"bedocc":1,"bm-":1,"bm-acts":1,"bm-mem":1,"bm-new":1,"bm-set":1,"board":1,"boardmtg":1,"books-check":1,"capital":1,"care-":1,"complaints":1,"complaints-":1,"complaints-how":1,"complaint-":1,"chat":1,"chat-me":1,"chat-new":1,"chatg-new":1,"claim-":1,"claim-new":1,"claims":1,"close-":1,"count-":1,"count-new":1,"ct":1,"ct-contracts":1,"set-move":1,"ct-terms":1,"custody":1,"custody-":1,"custody-new":1,"datagaps":1,"devset":1,"dispense":1,"docs":1,"ei-set":1,"einvoice":1,"emp-edit-":1,"emp-new":1,"empdocs":1,"er-":1,"er-new":1,"exp-new":1,"expiring":1,"honor":1,"incident-":1,"incidents":1,"ins":1,"inspay":1,"instr-":1,"instr-new":1,"instrs":1,"insurance":1,"cloud-setup":1,"inv-":1,"inv-new":1,"invoices":1,"issue-new":1,"item-":1,"item-new":1,"itemsimport":1,"jd-form":1,"jobdesc":1,"kpi":1,"lab":1,"lab-":1,"lab-new":1,"lab-prices":1,"lab-rep":1,"lab-tests":1,"labcrit":1,"leaves":1,"maint":1,"maint-":1,"maint-new":1,"materials":1,"meals":1,"mkt":1,"mods":1,"moves-noreason":1,"nursing":1,"or-":1,"or-new":1,"or-prod":1,"order-":1,"order-new":1,"orders":1,"ot":1,"patacc-":1,"patient-":1,"patient-new":1,"pay-accrual":1,"pen":1,"perms":1,"perms-print":1,"petty":1,"pharmacy":1,"pharmret":1,"po-":1,"po-new":1,"prepay-":1,"preq-":1,"preq-new":1,"preqs":1,"price-edits":1,"purinv-":1,"purinv-new":1,"pv-":1,"q-":1,"quality":1,"queue":1,"rad":1,"rad-new":1,"rad-prices":1,"rad-rep":1,"reception":1,"rep-claims":1,"rep-exp":1,"rep-lab":1,"rep-month":1,"rep-pay":1,"rep-pharm":1,"rep-ward":1,"reports":1,"rules":1,"rfq-":1,"rfq-new":1,"rx":1,"rx-":1,"rx-0":1,"rxnew":1,"rxnew-":1,"selfcheck":1,"settings":1,"settings-price":1,"sh-":1,"sh-acc":1,"sh-add":1,"sh-close":1,"sh-con":1,"sh-set":1,"shareholders":1,"shield":1,"shield-":1,"shield-cfg":1,"shield-new":1,"shield-terms":1,"shiftclose":1,"shiftgrid":1,"shifts":1,"shiftswap":1,"soap-":1,"stkloc":1,"stkmoves":1,"stock":1,"stocktake":1,"sup-":1,"sup-new":1,"sup-pay-":1,"sup-pays":1,"suppliers":1,"svc-dups":1,"svc-print":1,"today":1,"units":1,"user-new":1,"writeoff":1};
 /*ROUTES:END*/
 function routeKnown(r){
  const x=String(r||'');
@@ -7193,7 +7193,7 @@ function VTimeline(id){const s=store(),p=pat(s,id);
 /* 5) بحث سريع عن مريض من الترويسة */
 /* 0.441: بحث موحّد — المرضى + الشاشات الداخلية + النسخ الاحتياطي + الشكاوى + الجديد في النسخة + قواعد القرار.
    والنص المكتوب يبقى محفوظًا عند إعادة الفتح. */
-const HQ_INDEX=[['settings-backup','النسخ الاحتياطي والخادم','نسخ احتياطي · باك اب · نسخة · استرجاع · تشفير'],['quality','الشكاوى والجودة','شكاوى · شكوى · ملاحظة · مؤشر'],['whatsnew','الجديد في النسخة','الجديد · تحديث · ما تغيّر'],['rules','قواعد القرار','قواعد · حواجز · الحواجز والقواعد التي تمنع الخطأ'],['activity','سجل النشاط','من عمل ماذا ومتى'],['audit','سجل التدقيق','تعديلات وحذوفات']];
+const HQ_INDEX=[['complaints','شكاوى المرضى والزوار','شكاوى · شكوى · اقتراح · اقتراحات · مرضى · زوار · صندوق'],['complaints-how','كيف تقدم شكوى أو اقتراح','كيف تقدم شكوى · قنوات الشكاوى'],['settings-backup','النسخ الاحتياطي والخادم','نسخ احتياطي · باك اب · نسخة · استرجاع · تشفير'],['quality','الشكاوى والجودة','شكاوى · شكوى · ملاحظة · مؤشر'],['whatsnew','الجديد في النسخة','الجديد · تحديث · ما تغيّر'],['rules','قواعد القرار','قواعد · حواجز · الحواجز والقواعد التي تمنع الخطأ'],['activity','سجل النشاط','من عمل ماذا ومتى'],['audit','سجل التدقيق','تعديلات وحذوفات']];
 window.hqSet=v=>{const box=document.getElementById('hqr');if(!box)return;
  const q=String(v||'').trim().toLowerCase();
  try{window.__hqQ=String(v||'');localStorage.setItem('nh.hq.q',String(v||''))}catch(e){}
@@ -7480,7 +7480,7 @@ window.patCoverSet=(pid,v)=>{const s=store(),p=pat(s,pid);if(!p)return;
  p.cover=Math.max(0,Math.min(100,+v||0));save(s);render()};
 
 /* ===== التوجيه ===== */
-const TABS={docs:'مكتبة المستندات',devset:'GAMA SOLUTIONS',today:'الرئيسية',patients:'المرضى',queue:'العيادات',follow:'المتابعة',inpatient:'الداخلي',board:'لوحة الغرف',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',suppliers:'الموردون',insurance:'الشركات',claims:'المطالبات',hr:'الموظفون',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف',reception:'الاستقبال',pharmacy:'الصيدلية',accounts:'الحسابات','base-nov':'خط أساس نوفمبر ٢٠٢٦',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',quality:'الجودة',rules:'قواعد القرار',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attdirect:'البصمة المباشرة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',jobdesc:'الوصف الوظيفي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'المحادثات',settings:'الإعدادات',mods:'الوحدات الاختيارية',shareholders:'المساهمين والأسهم',boardmtg:'اجتماعات المجلس',einvoice:'الفاتورة الإلكترونية',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
+const TABS={complaints:'شكاوى المرضى والزوار',docs:'مكتبة المستندات',devset:'GAMA SOLUTIONS',today:'الرئيسية',patients:'المرضى',queue:'العيادات',follow:'المتابعة',inpatient:'الداخلي',board:'لوحة الغرف',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',suppliers:'الموردون',insurance:'الشركات',claims:'المطالبات',hr:'الموظفون',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف',reception:'الاستقبال',pharmacy:'الصيدلية',accounts:'الحسابات','base-nov':'خط أساس نوفمبر ٢٠٢٦',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',quality:'الجودة',rules:'قواعد القرار',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attdirect:'البصمة المباشرة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',jobdesc:'الوصف الوظيفي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'المحادثات',settings:'الإعدادات',mods:'الوحدات الاختيارية',shareholders:'المساهمين والأسهم',boardmtg:'اجتماعات المجلس',einvoice:'الفاتورة الإلكترونية',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
 
 /* 0.36.146: مكتبة مستندات المستشفى — ملفات محلية تفتح أوفلاين من الخادم */
 const DOCS=[
@@ -7536,7 +7536,7 @@ const GROUPS=[
  {k:'money',   t:'الحسابات والمالية', ic:'cash',  d:'الفواتير · الشركات · المطالبات · الخزينة والبنوك · العهد · الحسابات', anchors:['invoices','accounts'], items:['invoices','einvoice','insurance','claims','banks','petty','custody','accounts','ct','mkt']},
  {k:'store',   t:'المخازن والمشتريات', ic:'box',  d:'المخزون · الصيدلية · المشتريات · الموردون', anchors:['stock','materials'], items:['stock','itemsimport','materials','suppliers','stkloc','pharmacy']},
  {k:'assets',  t:'الأصول والصيانة',  ic:'gear',  d:'الأصول والإهلاك · رأس المال · الصيانة والأجهزة · الإسعاف', anchors:['assets','capital'], items:['assets','capital','shareholders','maintenance','calibration','ambulance']},
- {k:'quality', t:'الجودة',           ic:'shield',d:'مؤشرات · جولات تفتيش · شكاوى', anchors:['quality'], items:['quality','infection','rules']},
+ {k:'quality', t:'الجودة',           ic:'shield',d:'مؤشرات · جولات تفتيش · شكاوى المرضى', anchors:['quality','complaints'], items:['quality','complaints','infection','rules']},
  {k:'more',    t:'التقارير والسجلات', ic:'rep',   d:'التقارير · الحوادث · المحادثات', anchors:['reports'], items:['reports','docs','kpi','activity','incidents','chat','boardmtg']}
 ];
 function groupOf(pg){for(const g of GROUPS){if(g.items.indexOf(pg)>=0)return g}return null}
@@ -10070,6 +10070,190 @@ window.qPrintReport=()=>{const s=store(),list=qList(s);
  w.document.close()};
 
 
+/* ===== 0.442.0: شكاوى المرضى والزوار ===== */
+const C_TYPES=['طبية','مالية','سلوك','انتظار','نظافة','اقتراح'];
+const C_CHANNELS=['صندوق','هاتف','استمارة','الموقع','مباشر'];
+const C_SEV=['منخفضة','متوسطة','عالية'];
+const C_STATES={new:{t:'جديدة',cls:'over'},progress:{t:'قيد المعالجة',cls:''},replied:{t:'تم الرد',cls:'ok'},closed:{t:'مغلقة',cls:'ok'}};
+const C_CLOSE=['حُلت','غير مثبتة','إجراء تصحيحي','أخرى'];
+const cState=k=>C_STATES[k]||C_STATES.new;
+function cList(s){return (s.complaints||[]).filter(x=>!x.deleted)}
+function cWorkAdd(dateStr,n){const d=new Date(String(dateStr||TODAY())+'T00:00:00');let k=0;
+ while(k<n){d.setDate(d.getDate()+1);const w=d.getDay();if(w!==5&&w!==6)k++}
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function cIsLate(x){return x.status!=='closed'&&!x.replyAt&&!!x.due&&String(x.due)<TODAY()}
+function cHours(x){if(!x.replyAt||!x.createdAt)return null;const a=new Date(x.createdAt).getTime(),b=new Date(x.replyAt).getTime();if(isNaN(a)||isNaN(b)||b<a)return null;return Math.round((b-a)/36000)/100}
+function cOnTime(x){if(!x.replyAt||!x.due)return null;return String(x.replyAt).slice(0,10)<=String(x.due).slice(0,10)}
+function cStats(s){const list=cList(s);
+ const open=list.filter(x=>x.status!=='closed').length;
+ const late=list.filter(cIsLate).length;
+ const hh=list.map(cHours).filter(v=>v!==null);
+ const avg=hh.length?Math.round(hh.reduce((t,v)=>t+v,0)/hh.length*10)/10:0;
+ const ot=list.map(cOnTime).filter(v=>v!==null);
+ const pct=ot.length?Math.round(ot.filter(Boolean).length/ot.length*100):0;
+ return {n:list.length,open:open,late:late,avg:avg,pct:pct,replied:ot.length}}
+function cAdd(s,o){if(!Array.isArray(s.complaints))s.complaints=[];
+ const r=Object.assign({id:nid(s,'complaints'),date:TODAY(),at:NOWT(),status:'new',seen:[],log:[],
+  createdBy:(curUser()||{}).name||'',createdAt:new Date().toISOString()},o);
+ r.log.push({at:r.createdAt,who:r.createdBy,what:'تسجيل الشكوى'});
+ s.complaints.push(r);return r}
+function cWho(x){return x.anonymous?'بدون اسم':(x.name||'—')}
+function VComplaints(){const s=store(),list=cList(s),st=cStats(s);
+ let h='<div class=mtop><h3>'+ICO.shield+' شكاوى المرضى والزوار</h3>'
+  +(canAct('deptEdit')?'<button class=add onclick="cNew()">➕ شكوى / اقتراح جديد</button>':'')
+  +'<button class="add sm grey" onclick="go(\'complaints-how\')">📣 كيف تقدم شكوى أو اقتراح</button></div>';
+ h+='<div class=cards><div class=card><small>عدد الشكاوى</small><b>'+num(st.n)+'</b></div>'
+  +'<div class=card><small>مفتوحة</small><b class=over>'+num(st.open)+'</b></div>'
+  +'<div class=card><small>متأخرة عن ميعاد الرد</small><b class=over>'+num(st.late)+'</b></div>'
+  +'<div class=card><small>متوسط وقت الرد بالساعات</small><b>'+num(st.avg)+'</b></div>'
+  +'<div class=card><small>نسبة الرد في الميعاد</small><b>'+num(st.pct)+'%</b></div></div>';
+ const rows=list.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
+ h+='<div class=sec><h3>الشكاوى والاقتراحات ('+rows.length+')</h3>';
+ h+=rows.length?'<table class=ptbl><tr><th>التاريخ</th><th>مقدم الشكوى</th><th>النوع</th><th>القسم/المكان</th><th>الخطورة</th><th>ميعاد الرد</th><th>الحالة</th><th></th></tr>'
+  +rows.slice(0,300).map(x=>{const s0=cState(x.status);const late=cIsLate(x);
+   return '<tr><td>'+fdate(x.date)+'</td><td>'+esc(cWho(x))+'</td><td><small>'+esc(x.type||'')+'</small></td><td>'+esc(x.place||'—')+'</td>'
+   +'<td>'+esc(x.sev||'—')+'</td><td'+(late?' class=over':'')+'>'+fdate(x.due||'')+(late?' <small>(متأخرة)</small>':'')+'</td>'
+   +'<td class="'+s0.cls+'"><b>'+esc(s0.t)+'</b></td>'
+   +'<td><button class="add sm" onclick="go(\'complaint-'+x.id+'\')">فتح</button></td></tr>'}).join('')+'</table>'
+  :emptyBox('🗣','لا توجد شكاوى أو اقتراحات مسجلة','عند تسجيل أول شكوى ستظهر هنا مع حالتها وميعاد الرد.');
+ h+='</div>';
+ h+='<div class=sec><div class="panel noprint"><button class="add sm" onclick="cPrintReport()">'+ICO.printer+' طباعة تقرير الشكاوى A4</button></div></div>';
+ return h}
+window.cNew=async()=>{const s=store();if(!canAct('deptEdit'))return noPerm('deptEdit');
+ const anon=await promptSel('مقدم الشكوى',['باسمه','بدون اسم (مجهول)'],'باسمه');if(anon===null)return;
+ let name='',phone='';
+ if(anon==='باسمه'){name=await prompt2('اسم مقدم الشكوى','');if(name===null)return;
+  phone=await prompt2('تليفون مقدم الشكوى (اختياري)','');if(phone===null)return;}
+ const type=await promptSel('نوع الشكوى',C_TYPES,C_TYPES[0]);if(type===null)return;
+ const pats=(s.patients||[]).filter(p=>!p.deleted).slice(-200).reverse().map(p=>p.name+' — ملف '+p.no);
+ const patPick=await promptSel('مرتبطة بمريض؟ (اختياري)',['بدون مريض'].concat(pats),'بدون مريض');if(patPick===null)return;
+ let patient=0;if(patPick!=='بدون مريض'){const pt=(s.patients||[]).find(p=>patPick===p.name+' — ملف '+p.no);if(pt)patient=+pt.id}
+ const deps=(s.departments||[]).map(d=>d.name);
+ const place=await promptSel('القسم / المكان',deps.length?deps:['المستشفى'],(deps[0]||'المستشفى'));if(place===null)return;
+ const txt=await prompt2('نص الشكوى / الاقتراح — ماذا حدث بالضبط؟','');if(txt===null||!String(txt).trim())return;
+ const ch=await promptSel('قناة التقديم',C_CHANNELS,C_CHANNELS[0]);if(ch===null)return;
+ const date=await prompt2('تاريخ الشكوى (سنة-شهر-يوم)',TODAY());if(date===null)return;
+ const sev=await promptSel('درجة الخطورة',C_SEV,C_SEV[1]);if(sev===null)return;
+ const emps=(s.employees||[]).filter(e=>!e.left);
+ const owner=emps.length?await promptSel('المسؤول عن الرد',emps.map(e=>e.name),emps[0].name):'';if(owner===null)return;
+ const dueDef=cWorkAdd(String(date||TODAY()).slice(0,10),3);
+ const due=await prompt2('الميعاد المطلوب للرد (سنة-شهر-يوم) — افتراضي ٣ أيام عمل',dueDef);if(due===null)return;
+ const r=cAdd(s,{anonymous:anon!=='باسمه',name:String(name||'').trim(),phone:String(phone||'').trim(),type:type,patient:patient,place:place,
+  text:String(txt).trim(),channel:ch,date:String(date||TODAY()).slice(0,10),sev:sev,owner:emps.find(e=>e.name===owner)?+emps.find(e=>e.name===owner).id:0,
+  ownerName:String(owner||''),due:String(due||dueDef).slice(0,10),reply:'',replyAt:'',replyBy:'',contacted:false,contactedAt:'',closeReason:'',action:''});
+ AUD('add','شكوى',r.id,type+' — '+place+' — '+String(txt).slice(0,60));
+ save(s);go('complaint-'+r.id);toast('سُجّلت الشكوى')};
+function VComplaintRec(id){const s=store(),r=cList(s).find(x=>+x.id===+id);
+ if(!r)return '<p class=hint>السجل غير موجود.</p>';
+ const st=cState(r.status);const late=cIsLate(r);
+ let h='<div class=crumb><a href="#" onclick="go(\'complaints\');return false">← شكاوى المرضى والزوار</a></div>';
+ h+='<div class=phead><div class=pav>'+ICO.shield+'</div><div class=pinfo><h2>'+esc(r.type||'شكوى')+'</h2>'
+  +'<div class=pmata><span>'+fdate(r.date)+' '+esc(r.at||'')+'</span><span>'+esc(r.place||'')+'</span>'
+  +'<span class="'+st.cls+'">'+esc(st.t)+'</span>'+(late?'<span class=over>متأخرة عن ميعاد الرد</span>':'')+'</div></div></div>';
+ h+='<div class=sec><h3>البيانات</h3><table class=ptbl>'
+  +'<tr><th>مقدم الشكوى</th><td>'+esc(r.anonymous?'بدون اسم (مجهول)':(r.name||'—'))+(r.phone?' · <span dir=ltr>'+esc(r.phone)+'</span>':'')+'</td></tr>'
+  +(r.patient?'<tr><th>المريض</th><td>'+esc((s.patients||[]).filter(p=>+p.id===+r.patient).map(p=>p.name+' — ملف '+p.no)[0]||'—')+'</td></tr>':'')
+  +'<tr><th>النوع</th><td>'+esc(r.type||'—')+'</td></tr>'
+  +'<tr><th>القسم / المكان</th><td>'+esc(r.place||'—')+'</td></tr>'
+  +'<tr><th>نص الشكوى / الاقتراح</th><td>'+esc(r.text||'')+'</td></tr>'
+  +'<tr><th>قناة التقديم</th><td>'+esc(r.channel||'—')+'</td></tr>'
+  +'<tr><th>درجة الخطورة</th><td>'+esc(r.sev||'—')+'</td></tr>'
+  +'<tr><th>المسؤول عن الرد</th><td>'+esc(r.ownerName||'—')+'</td></tr>'
+  +'<tr><th>الميعاد المطلوب للرد</th><td'+((late)?' class=over':'')+'>'+fdate(r.due||'')+(late?' — متأخرة':'')+'</td></tr>'
+  +'<tr><th>الرد</th><td>'+esc(r.reply||'—')+'</td></tr>'
+  +'<tr><th>تاريخ الرد</th><td>'+esc(r.replyAt?(fdate(String(r.replyAt).slice(0,10))+' · '+esc(r.replyBy||'')):'—')+'</td></tr>'
+  +'<tr><th>هل تم التواصل مع مقدم الشكوى؟</th><td>'+(r.contacted?'نعم — '+esc(fdate(r.contactedAt||'')):'لا')+'</td></tr>'
+  +'<tr><th>سبب الإغلاق</th><td>'+esc(r.closeReason||'—')+'</td></tr>'
+  +'<tr><th>الإجراء التصحيحي</th><td>'+esc(r.action||'—')+'</td></tr>'
+  +'<tr><th>سجّلها</th><td>'+esc(r.createdBy||'—')+' — '+esc((r.createdAt||'').slice(0,16).replace('T',' '))+'</td></tr>'
+  +'</table></div>';
+ h+='<div class=sec><h3>السجل الزمني</h3>'+(r.log||[]).slice().reverse().map(x=>'<div class=invrow><span class=no>'+esc((x.at||'').slice(0,16).replace('T',' '))+'</span><span class=m>'+esc(x.what)+' — <b>'+esc(x.who||'')+'</b></span></div>').join('')+'</div>';
+ h+='<div class=panel noprint>';
+ if(canAct('deptEdit')&&r.status!=='closed'){
+  if(r.status==='new')h+='<button class="add sm grey" onclick="cProgress('+r.id+')">⚙ قيد المعالجة</button> ';
+  h+='<button class="add sm" onclick="cReply('+r.id+')">📝 تسجيل الرد</button> '
+   +'<button class="add sm grey" onclick="cContact('+r.id+')">📞 تم التواصل مع مقدم الشكوى</button> '
+   +'<button class="add sm" onclick="cClose('+r.id+')">✅ إغلاق الشكوى</button> '}
+ h+='<button class="add sm grey" onclick="cPrintRec('+r.id+')">'+ICO.printer+' طباعة A4</button></div>';
+ return h}
+window.cProgress=async id=>{const s=store(),r=cList(s).find(x=>+x.id===+id);if(!r||!canAct('deptEdit'))return;
+ r.status='progress';r.log.push({at:new Date().toISOString(),who:(curUser()||{}).name||'',what:'قيد المعالجة'});
+ AUD('edit','شكوى',r.id,'قيد المعالجة');save(s);render();toast('قيد المعالجة')};
+window.cReply=async id=>{const s=store(),r=cList(s).find(x=>+x.id===+id);if(!r||!canAct('deptEdit'))return;
+ const rep=await prompt2('نص الرد الذي أُرسل لمقدم الشكوى','');if(rep===null||!String(rep).trim())return;
+ r.reply=String(rep).trim();r.replyAt=new Date().toISOString();r.replyBy=(curUser()||{}).name||'';r.status='replied';
+ r.log.push({at:r.replyAt,who:r.replyBy,what:'تسجيل الرد — '+r.reply.slice(0,80)});
+ AUD('edit','شكوى',r.id,'تسجيل الرد — '+r.reply.slice(0,80));save(s);render();toast('سُجّل الرد')};
+window.cContact=async id=>{const s=store(),r=cList(s).find(x=>+x.id===+id);if(!r||!canAct('deptEdit'))return;
+ const d=await prompt2('تاريخ التواصل مع مقدم الشكوى (سنة-شهر-يوم)',TODAY());if(d===null)return;
+ r.contacted=true;r.contactedAt=String(d||TODAY()).slice(0,10);
+ r.log.push({at:new Date().toISOString(),who:(curUser()||{}).name||'',what:'تم التواصل مع مقدم الشكوى — '+r.contactedAt});
+ AUD('edit','شكوى',r.id,'تم التواصل مع مقدم الشكوى — '+r.contactedAt);save(s);render();toast('سُجّل التواصل')};
+window.cClose=async id=>{const s=store(),r=cList(s).find(x=>+x.id===+id);if(!r||!canAct('deptEdit'))return;
+ const why=await promptSel('سبب الإغلاق',C_CLOSE,C_CLOSE[0]);if(why===null)return;
+ const act=await prompt2('الإجراء التصحيحي (اختياري)','');if(act===null)return;
+ r.status='closed';r.closeReason=why;r.action=String(act||'').trim();r.closedAt=new Date().toISOString();r.closedBy=(curUser()||{}).name||'';
+ r.log.push({at:r.closedAt,who:r.closedBy,what:'إغلاق — '+why+(r.action?' / '+r.action:'')});
+ AUD('edit','شكوى',r.id,'إغلاق — '+why);save(s);render();toast('أُغلقت الشكوى')};
+window.cPrintRec=id=>{const s=store(),r=cList(s).find(x=>+x.id===+id);if(!r)return;
+ const st=cState(r.status);
+ const body='<table class="inv-tbl"><tbody>'
+  +'<tr><th style="width:32%">مقدم الشكوى</th><td>'+esc(r.anonymous?'بدون اسم (مجهول)':(r.name||''))+(r.phone?' · '+esc(r.phone):'')+'</td></tr>'
+  +'<tr><th>النوع</th><td>'+esc(r.type||'')+'</td></tr>'
+  +'<tr><th>القسم / المكان</th><td>'+esc(r.place||'')+'</td></tr>'
+  +'<tr><th>نص الشكوى / الاقتراح</th><td>'+esc(r.text||'')+'</td></tr>'
+  +'<tr><th>قناة التقديم</th><td>'+esc(r.channel||'')+'</td></tr>'
+  +'<tr><th>درجة الخطورة</th><td>'+esc(r.sev||'')+'</td></tr>'
+  +'<tr><th>المسؤول عن الرد</th><td>'+esc(r.ownerName||'')+'</td></tr>'
+  +'<tr><th>تاريخ الشكوى</th><td>'+fdate(r.date||'')+'</td></tr>'
+  +'<tr><th>الميعاد المطلوب للرد</th><td>'+fdate(r.due||'')+'</td></tr>'
+  +'<tr><th>الرد</th><td>'+esc(r.reply||'—')+'</td></tr>'
+  +'<tr><th>تاريخ الرد</th><td>'+esc(r.replyAt?(fdate(String(r.replyAt).slice(0,10))+' · '+(r.replyBy||'')):'—')+'</td></tr>'
+  +'<tr><th>هل تم التواصل؟</th><td>'+(r.contacted?'نعم — '+esc(fdate(r.contactedAt||'')):'لا')+'</td></tr>'
+  +'<tr><th>سبب الإغلاق</th><td>'+esc(r.closeReason||'—')+'</td></tr>'
+  +'<tr><th>الإجراء التصحيحي</th><td>'+esc(r.action||'—')+'</td></tr>'
+  +'<tr><th>الحالة</th><td>'+esc(st.t)+'</td></tr></tbody></table>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>شكوى</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
+  +PRINT.doc({title:'شكوى/اقتراح — '+esc(r.type||''),sub:'رقم '+r.id+' · '+fdate(r.date),body:body,signs:['مسؤول الجودة','مدير المستشفى']})
+  +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+window.cPrintReport=()=>{const s=store(),list=cList(s),st=cStats(s);
+ const body='<table class="inv-tbl"><thead><tr><th>عدد الشكاوى</th><th>مفتوحة</th><th>متأخرة عن ميعاد الرد</th><th>متوسط وقت الرد (ساعة)</th><th>نسبة الرد في الميعاد</th></tr></thead><tbody><tr>'
+  +'<td>'+st.n+'</td><td>'+st.open+'</td><td>'+st.late+'</td><td>'+st.avg+'</td><td>'+st.pct+'%</td></tr></tbody></table>'
+  +'<table class="inv-tbl" style="margin-top:10px"><thead><tr><th>التاريخ</th><th>مقدم الشكوى</th><th>النوع</th><th>القسم</th><th>الخطورة</th><th>ميعاد الرد</th><th>الحالة</th></tr></thead><tbody>'
+  +list.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+esc(cWho(x))+'</td><td>'+esc(x.type||'')+'</td><td>'+esc(x.place||'')+'</td><td>'+esc(x.sev||'')+'</td><td>'+fdate(x.due||'')+'</td><td>'+esc(cState(x.status).t)+'</td></tr>').join('')
+  +'</tbody></table>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>تقرير الشكاوى</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
+  +PRINT.doc({title:'تقرير شكاوى المرضى والزوار',sub:'عدد السجلات: '+list.length,body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+function VComplaintsHow(){const s=store();
+ const cfg=(s.cfg&&s.cfg.complaints)||{};
+ const chs=cfg.channels||'صندوق الشكاوى في الاستقبال · الهاتف: رقم الاستقبال · الاستمارة الورقية في الاستقبال · الموقع الإلكتروني · التحدث المباشر مع مسؤول الجودة';
+ const body='<div class=panel><b>كيف تقدم شكوى أو اقتراح</b>'
+  +'<p>نحن نرحب بشكواك واقتراحاتك. يمكنك تقديمها بأي من الطرق التالية:</p>'
+  +'<ul style="padding-inline-start:18px;line-height:1.9">'+String(chs).split('·').map(x=>'<li>'+esc(x.trim())+'</li>').join('')+'</ul>'
+  +'<p>الشكوى تُسجَّل باسمك أو بدون اسم (مجهول)، ويُرد عليك خلال ٣ أيام عمل. كل شكوى لها مسؤول رد وميعاد محدد.</p></div>';
+ const h='<div class=crumb><a href="#" onclick="go(\'complaints\');return false">← شكاوى المرضى والزوار</a></div>'
+  +'<div class=mtop><h3>📣 كيف تقدم شكوى أو اقتراح</h3>'+(canAct('deptEdit')?'<button class="add sm grey" onclick="cEditHow()">✎ تعديل القنوات</button>':'')+'<button class="add sm" onclick="cPrintHow()">'+ICO.printer+' طباعة A4</button></div>'+body;
+ return h}
+window.cEditHow=async()=>{const s=store();if(!canAct('deptEdit'))return noPerm('deptEdit');
+ const cur=((s.cfg&&s.cfg.complaints)||{}).channels||'';
+ const v=await prompt2('قنوات تقديم الشكاوى (افصل بينها بعلامة ·)',cur||'صندوق الشكاوى في الاستقبال · الهاتف: رقم الاستقبال · الاستمارة الورقية في الاستقبال · الموقع الإلكتروني · التحدث المباشر مع مسؤول الجودة');if(v===null)return;
+ s.cfg=s.cfg||{};s.cfg.complaints=s.cfg.complaints||{};s.cfg.complaints.channels=String(v||'').trim();
+ AUD('edit','شكوى',0,'تعديل قنوات تقديم الشكاوى');save(s);render();toast('تم التحديث')};
+window.cPrintHow=()=>{const s=store();const cfg=(s.cfg&&s.cfg.complaints)||{};
+ const chs=cfg.channels||'صندوق الشكاوى في الاستقبال · الهاتف: رقم الاستقبال · الاستمارة الورقية في الاستقبال · الموقع الإلكتروني · التحدث المباشر مع مسؤول الجودة';
+ const body='<div style="font-size:15px;line-height:2"><p>نحن نرحب بشكواك واقتراحاتك. يمكنك تقديمها بأي من الطرق التالية:</p>'
+  +'<ul style="padding-inline-start:20px">'+String(chs).split('·').map(x=>'<li>'+esc(x.trim())+'</li>').join('')+'</ul>'
+  +'<p>الشكوى تُسجَّل باسمك أو بدون اسم (مجهول)، ويُرد عليك خلال ٣ أيام عمل. كل شكوى لها مسؤول رد وميعاد محدد.</p></div>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>كيف تقدم شكوى أو اقتراح</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
+  +PRINT.doc({title:'كيف تقدم شكوى أو اقتراح',body:body})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+
+
 /* ===== 0.36.15: مؤشرات التشغيل ===== */
 function VKpi(){const s=store(),m=MONTH();
  const occ=admOcc(s);
@@ -10763,7 +10947,7 @@ window.printAtt=()=>{const s=store(),t=TODAY(),today=(s.att||[]).filter(a=>a.dat
  w.document.close()};
 
 /* 0.36.103: وصف قصير لكل شاشة يظهر في كروت القسم */
-const SCREEN_DESC={patients:'ملفات المرضى والبحث والتحميل',queue:'قائمة الانتظار العيادات والمواعيد',inpatient:'الإقامة والأسرّة والإخلاء',board:'خريطة الغرف وحالتها',nursing:'التمريض والعلامات الحيوية',er:'استقبال الطوارئ',or:'جدول العمليات',orders:'طلبات المعمل والأشعة',lab:'الفحوصات والنتائج',incubators:'الحضانات',morgue:'المشرحة',meals:'المطبخ والوجبات',units:'الهيكل التنظيمي',jobdesc:'أوصاف الوظائف والمهام',hr:'ملفات الموظفين',honor:'لوحة الشرف',att:'الحضور والانصراف',shifts:'الورديات',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',payroll:'كشف المرتبات',invoices:'الفواتير والتحصيل',insurance:'الشركات والتأمين',claims:'المطالبات',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',custody:'عهد الموظفين',accounts:'شجرة الحسابات والدفتر','base-nov':'الأرصدة الافتتاحية التي تبدأ منها حسابات نوفمبر ٢٠٢٦ — خط الأساس المثبَّت والمقارنة به',ct:'العضويات والعقود',mkt:'التسويق والافتتاح',stock:'المخزون والأصناف',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف من Excel',reception:'شاشة الاستقبال والمواعيد',pharmacy:'الصيدلية والوصفات',materials:'المشتريات وأوامر الشراء',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',calibration:'معايرة الأجهزة',ambulance:'الإسعاف',quality:'مؤشرات الجودة والملاحظات',infection:'ترصد العدوى',reports:'التقارير',kpi:'مؤشرات التشغيل',settings:'إعدادات البرنامج',devset:'GAMA SOLUTIONS',mods:'فتح وقفل الوحدات الاختيارية',shareholders:'سجل المساهمين والأسهم وتوزيع الأرباح',boardmtg:'اجتماعات مجلس الإدارة ومتابعة القرارات',einvoice:'الفواتير الضريبية الإلكترونية والـQR',follow:'متابعة المرضى',activity:'مركز النشاط',incidents:'سجل الحوادث',chat:'المحادثات الداخلي',docs:'مكتبة المستندات',suppliers:'الموردين وكشوفهم',stkloc:'أماكن التخزين',mkt:'التسويق والافتتاح',today:'الرئيسية والملخص اليومي'};
+const SCREEN_DESC={patients:'ملفات المرضى والبحث والتحميل',queue:'قائمة الانتظار العيادات والمواعيد',inpatient:'الإقامة والأسرّة والإخلاء',board:'خريطة الغرف وحالتها',nursing:'التمريض والعلامات الحيوية',er:'استقبال الطوارئ',or:'جدول العمليات',orders:'طلبات المعمل والأشعة',lab:'الفحوصات والنتائج',incubators:'الحضانات',morgue:'المشرحة',meals:'المطبخ والوجبات',units:'الهيكل التنظيمي',jobdesc:'أوصاف الوظائف والمهام',hr:'ملفات الموظفين',honor:'لوحة الشرف',att:'الحضور والانصراف',shifts:'الورديات',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',payroll:'كشف المرتبات',invoices:'الفواتير والتحصيل',insurance:'الشركات والتأمين',claims:'المطالبات',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',custody:'عهد الموظفين',accounts:'شجرة الحسابات والدفتر','base-nov':'الأرصدة الافتتاحية التي تبدأ منها حسابات نوفمبر ٢٠٢٦ — خط الأساس المثبَّت والمقارنة به',ct:'العضويات والعقود',mkt:'التسويق والافتتاح',stock:'المخزون والأصناف',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف من Excel',reception:'شاشة الاستقبال والمواعيد',pharmacy:'الصيدلية والوصفات',materials:'المشتريات وأوامر الشراء',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',calibration:'معايرة الأجهزة',ambulance:'الإسعاف',quality:'مؤشرات الجودة والملاحظات',complaints:'شكاوى المرضى والزوار ومؤشراتها',infection:'ترصد العدوى',reports:'التقارير',kpi:'مؤشرات التشغيل',settings:'إعدادات البرنامج',devset:'GAMA SOLUTIONS',mods:'فتح وقفل الوحدات الاختيارية',shareholders:'سجل المساهمين والأسهم وتوزيع الأرباح',boardmtg:'اجتماعات مجلس الإدارة ومتابعة القرارات',einvoice:'الفواتير الضريبية الإلكترونية والـQR',follow:'متابعة المرضى',activity:'مركز النشاط',incidents:'سجل الحوادث',chat:'المحادثات الداخلي',docs:'مكتبة المستندات',suppliers:'الموردين وكشوفهم',stkloc:'أماكن التخزين',mkt:'التسويق والافتتاح',today:'الرئيسية والملخص اليومي'};
 function emptyBox(icon,title,hint){return '<div class=empty><div class=eic>'+icon+'</div><b>'+esc(title)+'</b>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</div>'}
 function VGroup(k){
  const g=GROUPS.find(x=>x.k===k); if(!g)return '<div class=panel><p class=hint>القسم غير موجود.</p></div>';
@@ -10811,8 +10995,9 @@ window.qkRun=q=>{
  const rows=[],scRows=[];
  /* 0.36.184: الفهرس يعرض كل الشاشات، والبحث بيلاقي أي جزء من اسم الشاشة أو وصفها أو مفتاحها */
  /* 0.441.3: مداخل ثابتة يبحث عنها المستخدم بالاسم — النسخ الاحتياطي والشكاوى والجديد وقواعد القرار */
- const QK_FIX=[['settings-backup','النسخ الاحتياطي والخادم','نسخ احتياطي · باك اب · استرجاع · تشفير · مكان النسخة'],
-  ['quality','الشكاوى والجودة','شكاوى · شكوى · ملاحظات · جولات تفتيش'],
+ const QK_FIX=[['complaints','شكاوى المرضى والزوار','شكاوى · شكوى · اقتراح · اقتراحات · زوار · صندوق'],['complaints-how','كيف تقدم شكوى أو اقتراح','كيف تقدم شكوى · قنوات الشكاوى'],
+  ['settings-backup','النسخ الاحتياطي والخادم','نسخ احتياطي · باك اب · استرجاع · تشفير · مكان النسخة'],
+  ['quality','الجودة','ملاحظات · جولات تفتيش · مؤشرات'],
   ['whatsnew','الجديد في النسخة','الجديد · تحديث · ما تغيّر'],
   ['rules','قواعد القرار','قواعد · حواجز · قواعد القرار']];
  if(t){QK_FIX.forEach(function(x){if((x[1]+' '+x[2]+' '+x[0]).toLowerCase().indexOf(t)>=0)scRows.push({t:x[1],s:x[2],go:x[0],ic:'▦'})});
@@ -10901,6 +11086,7 @@ function pageOf(r){if(!r)return 'today';
  if(r==='docs'||r.startsWith('doc-'))return 'reports';
  if(r==='apprq')return 'banks';
  if(r.startsWith('q-'))return 'quality';
+ if(r==='complaints'||r==='complaints-how'||r.startsWith('complaint-'))return 'quality';
  if(typeof TABS!=='undefined'&&TABS[r])return r;
  if(typeof REGS!=='undefined'&&REGS[r])return r;
  /* 0.36.246: مسارات كانت في سلسلة الرسم وناقصة هنا → كانت تُصدر 404 بالرابط المباشر */
@@ -11210,6 +11396,9 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  else if(route==='petty')h=VPetty();
  else if(route.startsWith('pty-'))h=VPettyOne(+route.slice(4));
 
+ else if(route==='complaints')h=VComplaints();
+ else if(route==='complaints-how')h=VComplaintsHow();
+ else if(route.startsWith('complaint-'))h=VComplaintRec(+route.slice(10));
  else if(route.startsWith('q-'))h=VQualityRec(+route.slice(2));
  else if(route==='board')h=VBoard();
  else if(route==='datagaps')h=VDataGaps();
@@ -14302,6 +14491,10 @@ function VPatient(id,edit){const s=store();const isNew=!id;
        +'<td><button class="add sm grey" onclick="go(\'order-'+o.id+'\')">الطلب</button> '
        +(hasRes?'<button class="add sm" onclick="go(\'res-'+o.id+'\')">🧾 النتيجة</button>':'')+'</td></tr>'}).join('')
      +'</table></div>'}catch(e){return ''}})();
+  try{const _cm=(s.complaints||[]).filter(x=>!x.deleted&&+x.patient===+p.id).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+    if(_cm.length)h+='<div class=sec><h3>🗣 شكاوى واقتراحات ('+num(_cm.length)+')</h3><table class=ptbl><tr><th>التاريخ</th><th>النوع</th><th>النص</th><th>الحالة</th><th></th></tr>'
+     +_cm.slice(0,10).map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+esc(x.type||'')+'</td><td><small>'+esc(String(x.text||'').slice(0,60))+'</small></td>'
+     +'<td>'+esc(cState(x.status).t)+'</td><td><button class="add sm grey" onclick="go(\'complaint-'+x.id+'\')">فتح</button></td></tr>').join('')+'</table></div>'}catch(e){}
   try{h+=patMemberBlock(s,p)}catch(e){}
   lockPatientFile(p.id);
   const bal=patBalance(s,p.id),invs=patInvs(s,p.id),appts=patAppts(s,p.id),moves=(s.moves||[]).filter(m=>m.patient===p.id);
