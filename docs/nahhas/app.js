@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.8'}catch(e){return '0.440.8'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.9'}catch(e){return '0.440.9'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -866,14 +866,23 @@ function toast(msg){if(!hasSwal())return alert(msg);
  try{if(window.__nhSaveRefused&&Date.now()-window.__nhSaveRefused<2000){msg='وضع المراجعة — لم يُحفظ شيء. '+String(msg||'')}}catch(e){}
  SA().fire({toast:true,position:'top',timer:2000,timerProgressBar:true,showConfirmButton:false,text:msg})}
 function warn(msg,title){if(!hasSwal())return alert(msg);
- return SA().fire({icon:'warning',title:title||'لاحظ',text:msg})}
+ const _p=SA().fire({icon:'warning',title:title||'لاحظ',text:msg});
+ /* 0.440.9: وضع الفحص لا يترك نافذة تنبيه عالقة — تُغلق وحدها */
+ if(window.__nhRO){setTimeout(function(){try{SA().close()}catch(e){}},900)}
+ return _p}
 /* 0.36.389: نافذة شرح بنص منسّق — warn() بتمرّر النص كـ text فبتظهر الوسوم للمستخدم */
 function warnHtml(msg,title){if(!hasSwal())return alert(String(msg).replace(/<[^>]+>/g,' '));
  return SA().fire({icon:'info',title:title||'لاحظ',html:msg})}
 async function ask(text,title,okText){if(!hasSwal())return confirm(text);
- const r=await SA().fire({icon:'question',title:title||'تأكيد',text,showCancelButton:true,
+ const _p=SA().fire({icon:'question',title:title||'تأكيد',text,showCancelButton:true,
   confirmButtonText:okText||'نعم',cancelButtonText:'إلغاء'});
- return !!r.isConfirmed}
+ /* 0.440.9: نافذة التأكيد في وضع الفحص تُغلق وحدها وتُرجِع إلغاء — كانت تحجز التقرير الكامل على المنشور */
+ if(window.__nhRO){
+  const _t=new Promise(function(res){setTimeout(function(){try{SA().close()}catch(e){}res({isConfirmed:false})},1200)});
+  const r=await Promise.race([_p,_t]);
+  return !!r.isConfirmed;
+ }
+ const r=await _p;return !!r.isConfirmed}
 
 /* ===== المستخدمين والصلاحيات (محلي، بكلمة سر مشفّرة) ===== */
 const UKEY='nahhas.users', SKEY='nahhas.session', HITER=150000;
