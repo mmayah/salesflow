@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.441.0'}catch(e){return '0.441.0'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.441.1'}catch(e){return '0.441.1'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -11674,7 +11674,7 @@ window.homeKpiCache=function(){
    الفحوصات: (أ) الكروت مقابل الصفوف (ب) كل سطر إجمالي = جمع سطوره (ج) أي تاريخ ISO ظاهر
    (د) أي لفظ عامي من القائمة (هـ) حالات المواعيد = الإجمالي (و) مبلغ مالي ظاهر لدور غير مالي */
 const SC_ROUTES=(function(){const base=PAGE_DEF.map(x=>x[0]);
- const extra=['acc-sheet','acc-trial','acc-income','acc-journal','acc-aging','books-check','activity','audit','ct','ct-terms','shield','shield-terms','reports','accounts','claims','insurance','stock','pharmacy','lab','rad','orders','queue','reception','inpatient','board','nursing','er','or','hr','payroll','att','leaves','ot','pen','custody','units','jobdesc','empdocs','ins','shifts','shiftgrid','shiftswap','honor','invoices','materials','suppliers','itemsimport','stkloc','banks','shiftclose','petty','meals','mkt','maintenance','quality','assets','capital','settings-org','settings-users','settings-dept','settings-price','settings-backup','settings-dev','settings-more'];
+ const extra=['acc-sheet','acc-trial','acc-income','acc-journal','acc-aging','books-check','activity','audit','ct','ct-terms','shield','shield-terms','reports','accounts','claims','insurance','stock','pharmacy','lab','rad','orders','queue','reception','inpatient','board','nursing','er','or','hr','payroll','att','leaves','ot','pen','custody','units','jobdesc','empdocs','ins','shifts','shiftgrid','shiftswap','honor','invoices','materials','suppliers','itemsimport','stkloc','banks','shiftclose','petty','meals','mkt','maintenance','quality','assets','capital','settings-org','settings-users','settings-dept','settings-price','settings-backup','settings-dev','settings-more','rules'];
  const seen={},out=[];base.concat(extra).forEach(r=>{if(!seen[r]){seen[r]=1;out.push(r)}});return out})();
 /* 0.36.299: أنماط العامية في صيغ الأفعال — مش كلمات مفردة فقط */
 const SC_PAT=[/*sc-ok*/
