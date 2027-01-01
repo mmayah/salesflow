@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.5'}catch(e){return '0.442.5'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.6'}catch(e){return '0.442.6'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -3011,6 +3011,7 @@ function VErForm(){const s=store();
  +'<label>النوع<select name=sex><option>ذكر</option><option>أنثى</option></select></label>'
  +'<label>التليفون<input name=phone dir=ltr inputmode=tel placeholder="اختياري"></label>'
  +'<label>الشكوى<input name=complaint placeholder="مثال: ألم في الصدر"></label>'
+ +'<label>كود ICD-10 <small class=hint>(اختياري)</small><span class=inl><input name=icd id=icdEr placeholder="مثال: I20"><button class="add sm grey" type=button onclick="icdPick(\'icdEr\')">🔎 بحث</button></span></label>'
  +'<label>تصنيف الحالة<select name=triage>'+Object.entries(TRIAGE).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'
  +'<div class=fbtns><button class=add>تسجيل الحالة</button><button class="add grey" type=button onclick="go(\'er\')">رجوع</button></div></form>';
  return h}
@@ -3024,7 +3025,7 @@ window.erSave=e=>{e.preventDefault();if(!erCanNew())return warn('تسجيل حا
  const s=store(),f=Object.fromEntries(new FormData(e.target));
  const name=String(f.name||'').trim();if(!name)return warn('أدخل اسم الحالة','الاسم');
  const c={id:nid(s,'er'),no:'',name,age:+f.age||0,sex:String(f.sex||'ذكر'),phone:String(f.phone||'').trim(),
-  complaint:String(f.complaint||'').trim(),triage:String(f.triage||'yellow'),date:TODAY(),arrived:NOWT(),
+  complaint:String(f.complaint||'').trim(),icd:String(f.icd||'').trim(),triage:String(f.triage||'yellow'),date:TODAY(),arrived:NOWT(),
   status:'waiting',patient:0,outcome:'',by:(curUser()||{}).name||(curUser()||{}).u||'',
   /* 0.36.412: توقيع التسجيل (مين/إمتى) وحالة الملف الإداري — التسجيل عند التمريض والاستقبال يكمل لاحقًا */
   regBy:(curUser()||{}).name||(curUser()||{}).u||'',regByU:(curUser()||{}).u||'',regAt:NOWT(),
@@ -7619,9 +7620,9 @@ const REGS={
   cols:['رقم الحضانة','المريض','الطبيب','تاريخ الدخول','الحالة'],
   row:x=>[esc(x.no||''),esc(x.patient||'—'),esc(x.doctor||'—'),fdate(x.date),esc(x.status||'')]},
  morgue:{t:'المشرحة',ico:'shield',d:'سجل المشرحة: الاستلام والحفظ والتسليم',
-  f:[['no','رقم المشرحة','t'],['name','الاسم','t'],['date','التاريخ','d'],['cause','سبب الوفاة','t'],['status','الحالة (محفوظ/مُستلَم)','t'],['note','ملاحظات','t']],
-  cols:['رقم','الاسم','التاريخ','السبب','الحالة','ملاحظات'],
-  row:x=>[esc(x.no||''),esc(x.name||''),fdate(x.date),esc(x.cause||'—'),esc(x.status||''),esc(x.note||'—')]},
+  f:[['no','رقم المشرحة','t'],['name','الاسم','t'],['date','التاريخ','d'],['cause','سبب الوفاة','t'],['icd','كود ICD-10','t'],['status','الحالة (محفوظ/مُستلَم)','t'],['note','ملاحظات','t']],
+  cols:['رقم','الاسم','التاريخ','السبب','ICD-10','الحالة','ملاحظات'],
+  row:x=>[esc(x.no||''),esc(x.name||''),fdate(x.date),esc(x.cause||'—'),esc(x.icd||'—'),esc(x.status||''),esc(x.note||'—')]},
  calibration:{t:'معايرة الأجهزة',ico:'gear',d:'معايرة الأجهزة الطبية وشهادات المعايرة وتواريخها',
   f:[['device','الجهاز','t'],['code','الكود/الرقم التسلسلي','t'],['date','تاريخ المعايرة','d'],['next','المعايرة القادمة','d'],['result','النتيجة (مطابق/غير مطابق)','t'],['tech','جهة المعايرة','t'],['note','ملاحظات','t']],
   cols:['الجهاز','الكود','تاريخ المعايرة','المعايرة القادمة','النتيجة','الجهة'],
@@ -8385,6 +8386,7 @@ function VSoap(pid){const s=store(),p=pid?pat(s,+pid):null;
    +'<label>الشكوى والتاريخ المرضي (S)<textarea name=sub rows=3 placeholder="ما يشكو منه المريض وتاريخ الأعراض">'+esc(d.sub||'')+'</textarea></label>'
    +'<label>الفحص الإكليني (O)<textarea name=obj rows=3 placeholder="العلامات الحيوية والفحص">'+esc(d.obj||'')+'</textarea></label>'
    +'<label>التشخيص (A)<textarea name=ass rows=2 placeholder="التشخيص أو التشخيصات المحتملة">'+esc(d.ass||'')+'</textarea></label>'
+   +'<label>كود ICD-10 <small class=hint>(اختياري)</small><span class=inl><input name=icd id=icdSoap placeholder="مثال: J18.9"><button class="add sm grey" type=button onclick="icdPick(\'icdSoap\')">🔎 بحث</button></span></label>'
    +'<label>الخطة (P)<textarea name=plan rows=3 placeholder="العلاج والطلبات والمتابعة">'+esc(d.plan||'')+'</textarea></label>'
    +'<label>مرفقات (تحاليل/أشعة PDF أو صورة)<input type=file id=soapfile multiple accept="image/*,application/pdf"></label>'
    +((d.files||[]).length?'<p class=hint>مرفقات: '+d.files.map(f=>esc(f.name)).join(' · ')+'</p>':'')
@@ -8421,10 +8423,10 @@ function soapFiles(){return new Promise(res=>{
 window.soapNew=pid=>{window.__soapDraft={patient:+pid,sub:'',obj:'',ass:'',plan:''};render()};
 window.soapSave=async e=>{e.preventDefault();const s=store(),f=Object.fromEntries(new FormData(e.target));
  const d=window.__soapDraft;if(!d)return;
- const sub=String(f.sub||'').trim(),obj=String(f.obj||'').trim(),ass=String(f.ass||'').trim(),plan=String(f.plan||'').trim();
+ const sub=String(f.sub||'').trim(),obj=String(f.obj||'').trim(),ass=String(f.ass||'').trim(),plan=String(f.plan||'').trim();const icd=String(f.icd||'').trim();
  if(!sub&&!obj&&!ass&&!plan)return warn('الملاحظة شاغرة','الملاحظة');
  const files=await soapFiles();
- s.soap=s.soap||[];const n={id:nid(s,'soap'),patient:+d.patient,date:TODAY(),at:NOWT(),sub,obj,ass,plan,
+ s.soap=s.soap||[];const n={id:nid(s,'soap'),patient:+d.patient,date:TODAY(),at:NOWT(),sub,obj,ass,plan,icd,
   signed:0,by:(curUser()||{}).name||'',files};
  s.soap.push(n);AUD('add','ملاحظة طبية',n.id,'ملاحظة للمريض '+((pat(s,n.patient)||{}).name||''));
  window.__soapDraft=null;save(s);render();toast('تم حفظ الملاحظة كمسودة')};
@@ -10118,7 +10120,7 @@ window.qPrintReport=()=>{const s=store(),list=qList(s);
  w.document.close()};
 
 
-/* ===== 0.442.5: شكاوى المرضى والزوار ===== */
+/* ===== 0.442.6: شكاوى المرضى والزوار ===== */
 const C_TYPES=['طبية','مالية','سلوك','انتظار','نظافة','اقتراح'];
 const C_CHANNELS=['صندوق','هاتف','استمارة','الموقع','مباشر'];
 const C_SEV=['منخفضة','متوسطة','عالية'];
@@ -16929,6 +16931,7 @@ function VRxForm(pid){const s=store();
   +'<p class=selp>'+ICO.users+' <b>'+esc(p.name)+'</b> <small>ملف '+esc(p.no||'')+'</small></p>'
   +'<form class=fcard onsubmit="rxSave(event)"><h3>بيانات الوصفة الطبية</h3>'
   +'<label>التشخيص<input name=dx value="'+esc(rxDx)+'" placeholder="التشخيص (اختياري)"></label>'
+  +'<label>كود ICD-10 <small class=hint>(اختياري)</small><span class=inl><input name=icd id=icdRx value="'+esc((rxEditId?((rxObj(s,rxEditId)||{}).icd||''):''))+'" placeholder="مثال: J18.9"><button class="add sm grey" type=button onclick="icdPick(\'icdRx\')">🔎 بحث</button></span></label>'
   +'<label>الطبيب<select name=doctor><option value="">—</option>'+docs.map(d=>'<option value="'+esc(d.name)+'">'+esc(d.name)+'</option>').join('')+'</select></label>'
   +'<div class=fbtns><button class=add>حفظ الوصفة الطبية</button><button class="add grey" type=button onclick="go(\'pharmacy\')">رجوع</button></div></form>';
  h+='<div class=sec><h3>➕ أضف دواء</h3><form class=inl onsubmit="rxAdd(event)">'
@@ -16959,7 +16962,7 @@ window.rxSave=ev=>{ev.preventDefault();if(!canAct('rxNew'))return noPerm('rxNew'
  rxDx=String(f.dx||'').trim();
  let rx=rxEditId?rxObj(s,rxEditId):null;
  if(!rx){rx={id:nid(s,'rxs'),no:rxNoNext(s),patient:+rxPid,date:TODAY(),status:'new',lines:[],by:(curUser()||{}).name||'',created:Date.now()};s.rxs.push(rx)}
- rx.dx=rxDx;rx.doctor=String(f.doctor||'').trim();rx.lines=rxLines.map(l=>Object.assign({},l));
+ rx.dx=rxDx;rx.icd=String(f.icd||'').trim();rx.doctor=String(f.doctor||'').trim();rx.lines=rxLines.map(l=>Object.assign({},l));
  AUD(rxEditId?'edit':'rxNew','وصفة طبية',rx.id,'وصفة طبية رقم '+rx.no+' — '+((pat(s,rx.patient)||{}).name||''));
  save(s);toast('تم حفظ الوصفة الطبية ✅');const _rpid=+rx.patient||0;rxLines=[];rxDx='';rxEditId=0;rxPid=0;
  if(PD){PD=null;route='patient-'+_rpid;render();window.scrollTo(0,0);return}
@@ -18906,7 +18909,7 @@ function VNursing(){const s=store(),act=activeAdm(s);
   +'</table></div>';
  return h}
 
-/* ===== 0.442.5: تقييم مخاطر المريض — سقوط (Morse) · قرح (Braden) · جلطات (VTE) ===== */
+/* ===== 0.442.6: تقييم مخاطر المريض — سقوط (Morse) · قرح (Braden) · جلطات (VTE) ===== */
 const R_MORSE={t:'سقوط (Morse)',q:[
  ['سقوط سابق (خلال ٣ شهور)',[['لا',0],['نعم',25]]],
  ['تشخيص ثانوي',[['لا',0],['نعم',15]]],
@@ -18978,7 +18981,7 @@ function riskBlock(a){let h='<h4>⚠ تقييم المخاطر</h4>';
    :'<tr><td colspan=7><small class=hint>لا توجد تقييمات مسجلة.</small></td></tr>')+'</table>';
  return h}
 
-/* ===== 0.442.5: الإنذار المبكر · الأوامر الشفهية · الدم ===== */
+/* ===== 0.442.6: الإنذار المبكر · الأوامر الشفهية · الدم ===== */
 function newsScore(v){if(!v)return null;let sc=0;
  const n=k=>{const x=parseFloat(String(v[k]==null?'':v[k]).replace(/[^\d.]/g,''));return isNaN(x)?null:x};
  const resp=n('resp'),sp=n('spo2'),tp=n('temp'),pu=n('pulse');
@@ -19081,7 +19084,7 @@ window.bankNew=async()=>{const s=store();if(!canAct('deptEdit'))return;
  s.bloodBank.push({id:nid(s,'bloodBank'),no:String(no).trim(),group:grp,comp:comp,expiry:String(exp||'').slice(0,10),at:new Date().toISOString(),by:(curUser()||{}).name||''});
  AUD('add','بنك دم',0,grp+' — '+comp+' — وحدة '+no);save(s);render();toast('أُضيفت الوحدة')};
 
-/* ===== 0.442.5: ملف الموظف — الترخيص والتدريب والكفاءة والامتيازات والملف الصحي ===== */
+/* ===== 0.442.6: ملف الموظف — الترخيص والتدريب والكفاءة والامتيازات والملف الصحي ===== */
 function empLicState(e){if(!e||!e.licenseTo)return null;const d=String(e.licenseTo).slice(0,10);const t=TODAY();
  if(d<t)return {t:'منتهي',cls:'over',d:d};const diff=Math.round((new Date(d+'T00:00:00')-new Date(t+'T00:00:00'))/86400000);
  if(diff<=30)return {t:'قرب ينتهي ('+diff+' يوم)',cls:'over',d:d};return {t:'ساري',cls:'ok',d:d}}
@@ -19135,7 +19138,7 @@ window.empHealth=async id=>{const s=store(),e=empOf(s,id);if(!e)return;
  e.health=e.health||[];e.health.push({title:String(title).trim(),note:String(note||'').trim(),date:String(date||TODAY()).slice(0,10),by:(curUser()||{}).name||''});
  AUD('add','ملف صحي',id,String(title).slice(0,50));save(s);render();toast('سُجّل القيد')};
 
-/* ===== 0.442.5: نظافة اليدين · ضبط الوثائق · سجل المخاطر · مؤشرات الجودة ===== */
+/* ===== 0.442.6: نظافة اليدين · ضبط الوثائق · سجل المخاطر · مؤشرات الجودة ===== */
 const HH_MOMENTS=['قبل لمس المريض','قبل إجراء نظيف','بعد التعرض لسوائل الجسم','بعد لمس المريض','بعد لمس محيط المريض'];
 REGS.handhyg={t:'نظافة اليدين',ico:'shield',d:'ملاحظات نظافة اليدين ونسبة الالتزام باللحظات الخمس',
  f:[['date','التاريخ','d'],['dept','القسم','t'],['role','الفئة (طبيب/تمريض/خدمات)','t'],['moment','اللحظة','t'],['done','تمت النظافة؟ (نعم/لا)','t'],['technique','الأسلوب (صحيح/غير صحيح)','t'],['observer','المراقب','t']],
@@ -19149,7 +19152,7 @@ REGS.retention={t:'سجل حفظ السجلات الطبية',ico:'doc',d:'مد�
  f:[['kind','نوع السجل','t'],['years','مدة الحفظ (سنوات)','n'],['from','من تاريخ','d'],['destroy','تاريخ الإتلاف المسموح','d'],['place','مكان الحفظ','t'],['note','ملاحظات','t']],
  cols:['نوع السجل','مدة الحفظ (سنة)','من','الإتلاف المسموح','مكان الحفظ','ملاحظات'],
  row:x=>[esc(x.kind||''),esc(x.years||''),fdate(x.from||''),fdate(x.destroy||''),esc(x.place||'—'),esc(x.note||'—')]};
-/* ===== 0.442.5: المجموعة الرابعة — الموافقة المستنيرة · التعقيم المركزي · الطوارئ · مراجعة السجلات ===== */
+/* ===== 0.442.6: المجموعة الرابعة — الموافقة المستنيرة · التعقيم المركزي · الطوارئ · مراجعة السجلات ===== */
 REGS.consent={t:'الموافقات المستنيرة',ico:'doc',d:'سجل موافقات المريض على الإجراءات والعمليات',
  f:[['date','التاريخ','d'],['patient','المريض','t'],['fileNo','رقم الملف','t'],['proc','الإجراء / العملية','t'],['by','من شرح للمريض','t'],['who','الموقّع (المريض/ولي الأمر)','t'],['witness','الشاهد','t'],['status','الحالة (موقّعة/مرفوضة/منتهية)','t']],
  cols:['التاريخ','المريض','رقم الملف','الإجراء','من شرح','الموقّع','الشاهد','الحالة'],
@@ -19262,7 +19265,7 @@ window.indPrint=()=>{const s=store();const cs=cStats(s),hh=hhStats(s),tat=labTat
   +PRINT.doc({title:'تقرير مؤشرات الجودة',sub:fdate(TODAY()),body:body,signs:['مسؤول الجودة','مدير المستشفى']})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
-/* ===== 0.442.5: شاشات سلامة المريض المستقلة (قائمة + بحث) ===== */
+/* ===== 0.442.6: شاشات سلامة المريض المستقلة (قائمة + بحث) ===== */
 function vAdmPicker(){const s=store();const L=(s.admissions||[]).filter(a=>a.status==='active');
  return '<div class=sec><table class=ptbl><tr><th>المريض</th><th>القسم / السرير</th><th>الطبيب</th><th></th></tr>'
   +(L.length?L.map(a=>{const p=pat(s,a.patient)||{};return '<tr><td><b>'+esc(p.name||'—')+'</b> <small>ملف '+esc(p.no||'')+'</small></td><td>'+esc(deptName(s,a.dept))+' / '+esc(bedName(s,a.bed))+'</td><td>'+esc(docLabel(s,a.doctor)||'—')+'</td><td><button class="add sm" onclick="go(\'care-'+a.id+'\')">فتح ملف الرعاية</button></td></tr>'}).join('')
@@ -19349,7 +19352,7 @@ window.bankPrint=()=>{const s=store();const U=(s.bloodBank||[]).slice().sort((a,
   +PRINT.doc({title:'سجل بنك الدم',sub:fdate(TODAY()),body:body,signs:['مسؤول بنك الدم','مدير المعمل']})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
  w.document.close()};
 
-/* ===== 0.442.5: ترميز ICD-10 للتشخيص ===== */
+/* ===== 0.442.6: ترميز ICD-10 للتشخيص ===== */
 const ICD10=[['A09','إسهال ونزلة معوية'],['A15','سل رئوي'],['A41','إنتان دم'],['A46','حمى قرمزية'],['B01','جديري مائي'],['B16','التهاب كبدي ب حاد'],['D50','أنيميا نقص حديد'],['D64','أنيميا أخرى'],['E03','قصور غدة درقية'],['E05','فرط نشاط الغدة الدرقية'],['E11','سكري من النوع الثاني'],['E14','سكري غير محدد'],['E78','اضطراب دهون الدم'],['E86','جفاف'],['F32','اكتئاب'],['F41','قلق'],['G40','صرع'],['G43','صداع نصفي'],['H10','التهاب ملتحمة'],['H66','التهاب أذن وسطى'],['I10','ارتفاع ضغط دم أساسي'],['I11','مرض قلب ضغطي'],['I20','ذبحة صدرية'],['I21','احتشاء عضلة القلب الحاد'],['I48','رجفان أذيني'],['I50','قصور قلب'],['I63','جلطة دماغية'],['J00','نزلة برد'],['J02','التهاب بلعوم'],['J03','التهاب لوزتين'],['J06','التهاب مسالك تنفسية علوية'],['J18','التهاب رئوي'],['J45','ربو'],['J44','انسداد رئوي مزمن'],['K21','ارتجاع معدي مريئي'],['K29','التهاب معدة'],['K35','التهاب زائدة'],['K40','فتق إربي'],['K59','إمساك'],['K80','حصوة مرارة'],['K81','التهاب مرارة'],['L03','التهاب نسيج خلوي'],['L20','إكزيما'],['L50','أرتيكاريا'],['M10','نقرس'],['M54','آلام ظهر'],['N10','التهاب كلية حاد'],['N18','فشل كلوي مزمن'],['N39','عدوى مسالك بولية'],['O80','ولادة تلقائية'],['O82','ولادة قيصرية'],['P07','خداج'],['R05','سعال'],['R07','ألم بالصدر'],['R10','ألم بطن'],['R11','غثيان وقيء'],['R50','حمى'],['R51','صداع'],['R55','إغماء'],['S06','إصابة داخل الجمجمة'],['S42','كسر عظم'],['S72','كسر عنق الفخذ'],['T14','إصابة غير محددة'],['Z00','فحص عام'],['Z34','متابعة حمل طبيعي'],['Z51','رعاية تلوية']];
 window.icdPick=async inputId=>{const el=document.getElementById(inputId);if(!el)return;
  const q=await prompt2('بحث ICD-10 بالكود أو الاسم','');if(q===null)return;
@@ -19359,7 +19362,7 @@ window.icdPick=async inputId=>{const el=document.getElementById(inputId);if(!el)
  const pick=await promptSel('اختر التشخيص',hits.map(x=>x[0]+' — '+x[1]),hits[0][0]+' — '+hits[0][1]);if(pick===null)return;
  el.value=pick;try{el.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){};toast('تم الاختيار: '+pick)};
 
-/* ===== 0.442.5: التخدير والإفاقة · سلامة الجراحة · الدواء · ملف الموظف ===== */
+/* ===== 0.442.6: التخدير والإفاقة · سلامة الجراحة · الدواء · ملف الموظف ===== */
 const ASA_L=['ASA 1 — سليم','ASA 2 — مرض بسيط','ASA 3 — مرض شديد','ASA 4 — خطر داهم','ASA 5 — يحتضر'];
 const ALD_ITEMS=[['الوعي',[['مستيقظ',2],['يثير بالكلام',1],['لا يستجيب',0]]],['التنفس',[['يقدر يتنفس بعمق',2],['ضعيف',1],['يحتاج دعم',0]]],
  ['الدورة الدموية',[['ضغط ثابت',2],['متغير',1],['غير مستقر',0]]],['النشاط',[['يقدر يحرك الأطراف',2],['حركة محدودة',1],['لا حركة',0]]],
@@ -19737,7 +19740,7 @@ window.medAdd=async function(ev,id){ev.preventDefault();const s=store(),a=admByI
 window.medGive=async function(id,mid){const s=store(),a=admById(s,id);
  if(!a||!canAct('medGive'))return toast('ليست لديك صلاحية');
  const m=(a.meds||[]).find(x=>x.id===+mid);if(!m)return;
- /* 0.442.5: تحقق إجباري قبل الإعطاء — الاسم والجرعة والطريق والوقت */
+ /* 0.442.6: تحقق إجباري قبل الإعطاء — الاسم والجرعة والطريق والوقت */
  const chk=await promptSel('تحقق الإعطاء — '+m.drug+' ('+(m.dose||'')+' '+(m.route||'')+')',['تحققت: الاسم والجرعة والطريق والوقت','إلغاء'],'تحققت: الاسم والجرعة والطريق والوقت');
  if(chk===null||chk!=='تحققت: الاسم والجرعة والطريق والوقت')return;
  if(!Array.isArray(m.given))m.given=[];
@@ -19985,6 +19988,7 @@ function VOrFull(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===+id);
   +'<label>ما وجد بالعملية<textarea name=findings rows=2>'+esc(rp.findings||'')+'</textarea></label>'
   +'<label>المضاعفات<textarea name=complications rows=1>'+esc(rp.complications||'')+'</textarea></label>'
   +'<label>عينة / تحاليل بعد العملية<input name=specimen value="'+esc(rp.specimen||'')+'"></label>'
+  +'<label>كود ICD-10 <small class=hint>(اختياري)</small><span class=inl><input name=icd id=icdOr value="'+esc(rp.icd||'')+'"><button class="add sm grey" type=button onclick="icdPick(\'icdOr\')">🔎 بحث</button></span></label>'
   +'<div class=fbtns><button class=add>حفظ التقرير</button></div></form>';
  else h+='<p class=hint>'+esc(rp.proc||'لا توجد تقرير بعد')+'</p>';
  // مستهلكات
@@ -20026,7 +20030,7 @@ window.orReportSave=async function(ev,id){ev.preventDefault();const s=store(),x=
  if(!x||!canAct('orManage'))return toast('ليست لديك صلاحية');
  const f=Object.fromEntries(new FormData(ev.target));
  x.report={proc:String(f.proc||'').trim(),findings:String(f.findings||'').trim(),
-  complications:String(f.complications||'').trim(),specimen:String(f.specimen||'').trim(),
+  complications:String(f.complications||'').trim(),specimen:String(f.specimen||'').trim(),icd:String(f.icd||'').trim(),
   by:(curUser()||{}).name||'',at:NOWT(),date:TODAY()};
  AUD('orReport','تقرير عملية',x.id,esc(x.procedure||''));
  save(s);render();toast('تم حفظ التقرير')};
@@ -24099,6 +24103,7 @@ function VMedFile(pid){const s=store(),p=pat(s,pid);
    +(can?' <button class="add sm grey" onclick="medDel(\'dxs\','+r.id+','+pid+')">حذف</button>':''))),'لا توجد تشخيص مسجل.');
  if(can)h+='<form class=fcard onsubmit="medSave(event,'+pid+',\'dxs\')"><h3>➕ تشخيص</h3>'
   +'<label>التشخيص<input name=dx required placeholder="مثال: التهاب رئوي حاد"></label>'
+  +'<label>كود ICD-10 <small class=hint>(اختياري)</small><span class=inl><input name=icd id=icdDx placeholder="مثال: J18.9"><button class="add sm grey" type=button onclick="icdPick(\'icdDx\')">🔎 بحث</button></span></label>'
   +'<label>الطبيب<input name=doctor list=mddocs1 placeholder="أدخل أو اختر"><datalist id=mddocs1>'+dlOpts((s.doctors||[]).map(d=>d.name))+'</datalist></label>'
   +'<label>الحالة<select name=status><option>نشط</option><option>اتعالج</option></select></label>'
   +'<label>ملاحظات<input name=notes></label>'
