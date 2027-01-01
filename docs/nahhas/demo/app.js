@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.3'}catch(e){return '0.440.3'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.4'}catch(e){return '0.440.4'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -12742,7 +12742,10 @@ window._scFullReportInner=async function(_roPrev2){
    try{window.showMonthWhy()}catch(e){tagBad.push('تعذر فتح نافذة التفسير: '+(e.message||''))}
    const _dl=document.querySelector('.swal2-container');
    if(_dl){const m2=RE.exec(_dl.innerText||'');if(m2)tagBad.push('نافذة التفسير — وسم ظاهر: '+m2[0])}
+   /* 0.440.4: النافذة تُغلق فعليًا بعد قراءتها — كانت تفضل مفتوحة فوق التقرير */
    try{SA().close()}catch(e){}
+   try{if(window.Swal&&Swal.close)Swal.close()}catch(e){}
+   try{document.querySelectorAll('.swal2-container').forEach(function(x){try{x.remove()}catch(e){}})}catch(e){}
    try{go(_cur3)}catch(e){}
   }catch(e){tagBad.push('تعذر فحص الوسوم: '+(e.message||''))}
   R.secs.push({n:'٢١) لا وسوم HTML ظاهرة كنص',ok:!tagBad.length,
@@ -12969,21 +12972,22 @@ window._scFullReportInner=async function(_roPrev2){
  const _clock=(function(){try{const d=new Date(),p2=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes())}catch(e){return '—'}})();
  /* 0.440.2: نفس السطر يظهر في تقرير الواجهة (مش الملف النصي بس) — ومنطقته الزمنية مذكورة */
  const _tz=(function(){try{return String(Intl.DateTimeFormat().resolvedOptions().timeZone||'')||'توقيت الجهاز'}catch(e){return 'توقيت الجهاز'}})();
- R.meta='الدور: '+_who+' · الساعة: '+_clock+' ('+_tz+') · المتصفح: نضيف';
+ /* 0.440.4: توقيت واحد واضح — ساعة محلية واحدة ومنطقتها، لا سطر UTC جنبها */
+ R.meta='التاريخ: '+_clock+' ('+_tz+') · الدور: '+_who+' · المتصفح: نضيف';
  const txt=['تقرير فحص برنامج النحاس','الإصدار: '+R.ver+'   ·   التاريخ: '+_clock+' ('+_tz+')',
-  'الدور: '+_who+' · الساعة: '+_clock+' ('+_tz+') · المتصفح: نضيف','='.repeat(52)]
+  'الدور: '+_who+' · المتصفح: نضيف','='.repeat(52)]
   .concat(...R.secs.map(s=>['','■ '+s.n+' — '+_stOf(s)].concat(s.lines.map(l=>'   '+l))))
   .concat(['','='.repeat(52),
    'الخلاصة: '+(R.bad?('فشل ❌ — '+R.bad+' قسم به مخالفة'+(R.skip?(' · '+R.skip+' بند لم يُنفَّذ'):''))
      :(R.skip?('مكتمل جزئيًا ⚠️ — '+R.skip+' بند لم يُنفَّذ (يحتاج دور المدير)'):('نجح ✅ — كل الأقسام القابلة للفحص سليمة'+(R.na?(' ('+R.na+' بند لا ينطبق على هذه النسخة)'):'')))),
    '='.repeat(52)]).join('\n');
- R.txt=txt;R.blocks=window.__nhROWrites||0;window.__scRep=R;
+ R.txt=txt;R.blocks=window.__nhROWrites||0;try{window.__scSweep()}catch(e){}   /* 0.440.4: لا نافذة تبقى فوق التقرير */
+ window.__scRep=R;
  try{const el=document.getElementById('nh-rep');if(el)el.innerHTML=repHtml(R)}catch(e){}
  return R;
 };
 function repHtml(R){
  return '<div class=panel id=nh-rep-panel><div class="mtop"><h3>🧪 تقرير فحص البرنامج — '+esc(R.ver)+'</h3><div class=mtopb><button class="add" onclick="repDownload()">⬇ نزّل التقرير (TXT)</button></div></div>'
-  +'<p class=hint>التاريخ: '+esc(R.at)+'</p>'
   +'<p class=hint>'+esc(R.meta||'')+'</p>'
   +R.secs.map(function(s){return '<div class=sec><h3>'+(s.skip?'⏸':(s.na?'➖':(s.ok?'✅':'❌')))+' '+esc(s.n)+(s.skip?' — لم يُنفَّذ':(s.na?' — لا ينطبق':''))+'</h3><pre style="white-space:pre-wrap;margin:0;font-size:12px">'+esc(s.lines.join('\n'))+'</pre></div>'}).join('')
   +'<div class=panel style="border-color:'+(R.ok?'#067647':'#B42318')+';background:'+(R.ok?'#f0fdf4':'#fff5f5')+'"><b style="font-size:16px;color:'+(R.ok?'#067647':'#B42318')+'">الخلاصة: '+(R.ok?'نجح ✅':'فشل ❌ — '+R.bad+' قسم')+'</b></div></div>';
@@ -13084,6 +13088,9 @@ function scSrcCheck(){
  return [{id:'srcamm',name:'نص البرنامج كله (رسائل · منبثقات · عناوين طباعة)',ok:!bad.length,count:L.length,bad:bad.slice(0,200),screen:'app.js'},
   {id:'srcrev',name:'صيغ للمراجعة (قاعدة نحوية — ليست مخالفة مؤكدة)',ok:true,count:L.length,rev:rev.length,bad:rev.slice(0,200),screen:'app.js'}];
 }
+/* 0.440.4: مسح أي نافذة متبقية — التقرير لا يبقى تحته نافذة، والمساران (الزر والنداء المباشر) سواء */
+window.__scSweep=function(){try{if(window.Swal&&Swal.close)Swal.close()}catch(e){}
+ try{document.querySelectorAll('.swal2-container').forEach(function(x){try{x.remove()}catch(e){}})}catch(e){}};
 window.scRun=async function(all){
  /* 0.36.325: الفحص قراءة فقط — ممنوع أي كتابة أثناء الفحص */
  const _roPrev=window.__nhRO;window.__nhRO=1;
@@ -13133,6 +13140,7 @@ window.scRun=async function(all){
  try{const pc=await window.scPathCheck();
   window.__sc.rows=window.__sc.rows.concat([{id:'paths',name:'طريقين لنفس الشاشة = نفس الصلاحية',ok:!!pc.ok,count:pc.count,bad:(pc.bad||[]).slice(0,10),screen:'المسارات المباشرة'}]);
  }catch(e){window.__sc.rows=window.__sc.rows.concat([{id:'paths',name:'طريقين لنفس الشاشة = نفس الصلاحية',ok:false,count:0,bad:['تعذر الفحص: '+e.message],screen:'المسارات المباشرة'}])}
+ try{window.__scSweep()}catch(e){}
  route=prev;window.__sc.running=false;window.__nhRO=_roPrev;render();
 };
 function VSelfCheck(){
@@ -19280,7 +19288,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
    +'<button class="add sm grey" onclick="if(window.__nhDemoReset)window.__nhDemoReset();else alert(\'افتح النسخة التجريبية من الموقع\')">🗑 ابدأ شاغر — امسح البيانات التجريبية</button></div>':'')
  +'<h3>🔐 خزنة الملف الطبي</h3><div class=panel>'+vaultPanel(s)+'</div>'
  +(updIsServer()?'<h3>📱 دخول الأجهزة</h3><div class=panel><button class="add sm" onclick="joinQR()">📷 كود دخول الأجهزة (QR)</button><div class=hint>افتح الصفحة على جهاز الخادم وامسح الكود من الموبايل أو التابلت — البرنامج يفتح فورًا على عنوان الخادم.</div></div>':'')
- +'<h3>🖥 الأجهزة المتصلة والحد الأقصى</h3><div class=panel id=dev-box><div class=hint>'+(window.NH&&typeof NH.devices==='function'?'جارٍ سؤال الخادم عن الأجهزة…':'غير متاح على نسخة العرض — إدارة الأجهزة تعمل على نسخة الخادم فقط.')+'</div></div>'
+ +'<h3>🖥 الأجهزة المتصلة والحد الأقصى</h3><div class=panel id=dev-box><div class=hint>'+(updIsServer()?'جارٍ سؤال الخادم عن الأجهزة…':'غير متاح على نسخة العرض — إدارة الأجهزة تعمل على نسخة الخادم فقط.')+'</div></div>'
  +'<h3>📲 تثبيت البرنامج</h3><div class=panel>'+pwaPanel()+'</div>'
  +'<div class="quick noprint"><button class="add qbtn2 grey" onclick="go(\'audit\')">🕵 سجل التدقيق</button> <button class="add qbtn2 grey" onclick="go(\'lab-tests\')">📋 كتالوج الفحوصات</button></div>'
  +vatPanel(s)
@@ -19506,6 +19514,7 @@ window.cfgSaveNow=function(f){
   }
  }catch(e){}
  save(s);try{applyBrand()}catch(e){}
+ try{_SC_CACHE={at:0,parts:null}}catch(e){}   /* 0.440.4: أي حفظ إعدادات يبطل كاش الأقسام حتى يتغيّر اللابل مع الحالة */
  const b=document.getElementById('cfgSaved');
  if(b){b.textContent='✓ حُفظ';b.style.color='#1f8a70';
   setTimeout(()=>{const x=document.getElementById('cfgSaved');if(x){x.textContent='الحفظ تلقائي — أي تغيير هنا يُسجَّل لوحده';x.style.color=''}},2200)}
@@ -19657,11 +19666,13 @@ window.depSave=e=>{e.preventDefault();if(!isAdmin())return toast('ليست لد�
  s.cfg.dep={on:!!f.on};
  AUD('edit','إعداد الإهلاك الشهري',0,s.cfg.dep.on?'مفعّل':'مقفول');
  save(s);render();toast(s.cfg.dep.on?'قيد الإهلاك الشهري اتفعّل':'قيد الإهلاك الشهري مقفول')};
+ try{_SC_CACHE={at:0,parts:null}}catch(e){}   /* 0.440.4: إبطال كاش أقسام الإعدادات حتى يتغيّر اللابل مع الحالة */
 window.vatSave=e=>{e.preventDefault();if(!isAdmin())return toast('ليست لديك صلاحية');
  const f=Object.fromEntries(new FormData(e.target)),s=store();
  s.cfg.vat={on:!!f.on,rate:Math.max(0,Math.min(100,+f.rate||0))};
  AUD('edit','إعداد الضريبة',0,(s.cfg.vat.on?'مفعّلة ':'مقفولة ')+s.cfg.vat.rate+'%');
- save(s);render();toast(s.cfg.vat.on?'الضريبة اتفعلت':'الضريبة مقفولة')};
+ save(s);render();toast(s.cfg.vat.on?'الضريبة اتفعلت':'الضريبة مقفولة');
+ try{_SC_CACHE={at:0,parts:null}}catch(e){}   /* 0.440.4: إبطال كاش أقسام الإعدادات */};
 window.srvEdit=(id,k,v)=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!sv)return;
  sv[k]=(k==='cc'||k==='vat'||k==='clinic'||k==='doc')?(String(v)===''?null:(+v||0)):String(v||'').trim();AUD('edit','خدمة',sv.id,sv.name+' — '+k+' = '+String(sv[k]));save(s);toast('تم الحفظ')};
 window.srvDel=async id=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!sv)return;
@@ -22600,9 +22611,9 @@ window.svcLoad=async(tries)=>{
 /* 0.36.188t: قسم الأجهزة — كل جهاز متصل، وحدة/طرد/حجب، والحد الأقصى أصبح إعداد.
    المستشفى بيقعد على ١٤ جهاز؛ لو زوّدوا جهاز يجب أن يعرفوا من هنا لا من رسالة خطأ عند الدخول. */
 window.devLoad=async(tries)=>{
- /* 0.440.3: نفس لغة باقي البطاقات — «غير متاح على نسخة العرض» بدل رسالة خطأ */
+ /* 0.440.4: الشرط على نسخة الخادم نفسها — على نسخة العرض NH.devices موجودة كدالة وترجع خطأ، فلا تكفي */
  {const _b=document.getElementById('dev-box');
-  if(_b&&!(window.NH&&typeof NH.devices==='function')){_b.innerHTML='<div class=hint>غير متاح على نسخة العرض — إدارة الأجهزة تعمل على نسخة الخادم فقط.</div>';return}}
+  if(_b&&!updIsServer()){_b.innerHTML='<div class=hint>غير متاح على نسخة العرض — إدارة الأجهزة تعمل على نسخة الخادم فقط.</div>';return}}
  const box=document.getElementById('dev-box');if(!box||!updIsServer())return;
  if(tries==null)tries=1;
  const d=await NH.devices();
