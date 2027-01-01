@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.9'}catch(e){return '0.440.9'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.10'}catch(e){return '0.440.10'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -868,7 +868,7 @@ function toast(msg){if(!hasSwal())return alert(msg);
 function warn(msg,title){if(!hasSwal())return alert(msg);
  const _p=SA().fire({icon:'warning',title:title||'لاحظ',text:msg});
  /* 0.440.9: وضع الفحص لا يترك نافذة تنبيه عالقة — تُغلق وحدها */
- if(window.__nhRO){setTimeout(function(){try{SA().close()}catch(e){}},900)}
+ if(window.__nhRO){setTimeout(function(){try{SA().close()}catch(e){}},250)}
  return _p}
 /* 0.36.389: نافذة شرح بنص منسّق — warn() بتمرّر النص كـ text فبتظهر الوسوم للمستخدم */
 function warnHtml(msg,title){if(!hasSwal())return alert(String(msg).replace(/<[^>]+>/g,' '));
@@ -878,7 +878,7 @@ async function ask(text,title,okText){if(!hasSwal())return confirm(text);
   confirmButtonText:okText||'نعم',cancelButtonText:'إلغاء'});
  /* 0.440.9: نافذة التأكيد في وضع الفحص تُغلق وحدها وتُرجِع إلغاء — كانت تحجز التقرير الكامل على المنشور */
  if(window.__nhRO){
-  const _t=new Promise(function(res){setTimeout(function(){try{SA().close()}catch(e){}res({isConfirmed:false})},1200)});
+  const _t=new Promise(function(res){setTimeout(function(){try{SA().close()}catch(e){}res({isConfirmed:false})},250)});
   const r=await Promise.race([_p,_t]);
   return !!r.isConfirmed;
  }
@@ -12442,6 +12442,8 @@ window._scFullReportInner=async function(_roPrev2){
  {const covBad=[];
   try{
    const _cur=route,_sy=scrollY;
+   /* 0.440.10: شريط تقدّم الفحص يختفي أثناء قياس التغطية — هو أداة الفحص نفسها لا شاشة */
+   try{window.scBar(false)}catch(e){}
    /* 0.36.439: أي نافذة تأكيد متبقية من فحص سابق تُغلق قبل القياس — كانت تُسجَّل «عنصر مغطّى» خطأً */
    try{if(window.Swal&&Swal.close)Swal.close();document.querySelectorAll('.swal2-container').forEach(function(x){try{x.remove()}catch(e){}})}catch(e){}
    ['home','accounts','reports','assets','settings','settings-org','invoices','patients'].forEach(function(rt){
@@ -13099,12 +13101,45 @@ window.repDownload=function(){
   a.href=URL.createObjectURL(b);a.download='nahhas-check-'+String(R.ver||APP_VER)+'.txt';document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);toast('تم تنزيل التقرير')}catch(e){warn('تعذّر تنزيل التقرير: '+e.message,'التقرير')}
 };
+/* 0.440.10: مؤشر تقدّم ظاهر وزر إلغاء — الفحص الطويل ما يبانش كأنه واقف */
+window.scBar=function(txt){
+ try{
+  let b=document.getElementById('sc-runbar');
+  if(!b){b=document.createElement('div');b.id='sc-runbar';
+   b.style.cssText='position:fixed;inset-inline-start:14px;bottom:14px;z-index:9999;background:#0B4DA2;color:#fff;padding:10px 14px;border-radius:12px;font:600 14px system-ui;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center';
+   document.body.appendChild(b)}
+  if(txt===false){b.remove();return}
+  b.innerHTML='<span id=sc-runbar-txt>'+esc(txt)+'</span><button id=sc-runbar-cancel style="background:#fff;color:#0B4DA2;border:0;border-radius:8px;padding:4px 10px;font:700 13px system-ui;cursor:pointer">إلغاء</button>';
+  const c=document.getElementById('sc-runbar-cancel');
+  if(c)c.onclick=function(){window.__scCancel=1;const t=document.getElementById('sc-runbar-txt');if(t)t.textContent='جارٍ الإيقاف…'};
+ }catch(e){}
+};
 window.scFullRun=async function(){
  let el=document.getElementById('nh-rep');if(!el){el=document.createElement('div');el.id='nh-rep';document.body.appendChild(el)}
- el.innerHTML='<div class=panel><b>⏳ جارٍ فحص البرنامج كله…</b><div class=hint>الشاشات · التنقل · النوافذ · الأزرار المدمّرة · الطباعة</div></div>';
+ el.innerHTML='<div class=panel><b>⏳ جارٍ فحص البرنامج كله…</b><div class=hint>الشاشات · التنقل · النوافذ · الأزرار المدمّرة · الطباعة · التقرير يظهر هنا بعد الانتهاء</div></div>';
  window.scrollTo(0,0);
+ window.__scCancel=0;
+ try{window.scBar('جارٍ الفحص… ٠ / '+(window.__scSrcRoutes?window.__scSrcRoutes.length:SC_ROUTES.length))}catch(e){}
  await window.scFullReport();
+ try{window.scBar(false)}catch(e){}
  try{const p=document.getElementById('nh-rep-panel');if(p)p.scrollIntoView({behavior:'smooth'})}catch(e){}
+};
+/* 0.440.10: الفحص السريع هو الافتراضي — الشاشة الحالية + نص البرنامج، بلا تقرير طويل */
+window.scQuickRun=function(){
+ try{
+  window.__sc={running:true,scope:'quick',rows:[],done:0,total:2,route:route};
+  render();
+  setTimeout(function(){
+   try{
+    const src=scSrcCheck();
+    const rows=src.concat(scChecks(route).map(function(r){return Object.assign(r,{screen:route})}));
+    window.__sc={running:false,scope:'quick',rows:rows,done:2,total:2,route:route};
+    render();
+    const bad=rows.filter(function(r){return !r.ok}).length;
+    toast(bad?('فحص سريع: '+bad+' مخالفة — النتيجة تحت'):'فحص سريع: سليم ✅');
+   }catch(e){toast('تعذر الفحص السريع: '+e.message);window.__sc.running=false;render()}
+  },60);
+ }catch(e){}
 };
 /* ===== 0.36.304: فحص نص البرنامج نفسه (رسائل · منبثقات · عناوين طباعة) وكل المسارات =====
    الشاشة بتوريك التي ظاهر الآن فقط. رسائل التأكيد والخطأ والنجاح وعنوان الطباعة ما بيظهروش
@@ -13218,6 +13253,8 @@ window.scRun=async function(all){
   else window.__sc.skipped=(window.__sc.skipped||0)+1;
   window.__sc.done=i+1;
   const el=document.getElementById('sc-prog');if(el)el.textContent='جارٍ الفحص… '+window.__sc.done+' / '+window.__sc.total;
+  try{window.scBar('جارٍ الفحص… '+(i+1)+' / '+list.length)}catch(e){}
+  if(window.__scCancel){window.__sc.cancelled=1;break}
  }
  window.__sc.rows=srcRows.concat(window.__sc.rows);
  /* 0.36.331: فحص تسريب الصلاحيات يدخل بكل دور ويفتح شاشات الأموال — أي مبالغ لدور ممنوع = فشل */
@@ -13257,9 +13294,10 @@ function VSelfCheck(){
   +'<div class=hint>'+esc(_skipped.map(k=>((ids.find(x=>x[0]===k)||[])[1]||k)).join(' · '))+'</div>'
   +'<div class=hint>التشغيلة الكاملة بتحتاج «افحص البرنامج كله» من حساب المطور.</div></div>';
  h+='<div class="panel noprint"><b>الدور الحالي: '+esc(ROLE_LABEL(role)||role||'—')+'</b>'
-  +'<div class=fbtns style="margin-top:8px"><button class="add" onclick="scRun(false)">افحص الشاشة الحالية</button>'
+  +'<div class=fbtns style="margin-top:8px"><button class="add" onclick="scQuickRun()">⚡ فحص سريع (ثوانٍ)</button>'
+  +'<button class="add grey" onclick="scRun(false)">افحص الشاشة الحالية</button>'
   +'<button class="add grey" onclick="scRun(true)">افحص كل الشاشات ('+(window.__scSrcRoutes||SC_ROUTES).filter(scCanAll).length+')</button>'
-  +'<button class="add" style="background:#0B4DA2" onclick="scFullRun()">🧪 افحص البرنامج كله — تقرير</button>'
+  +'<button class="add grey" style="background:#0B4DA2" onclick="scFullRun()">🧪 التقرير الكامل (حتى دقيقتين) — شريط تقدّم وإلغاء</button>'
   +(st.running?'<span class=hint id=sc-prog>جارٍ الفحص… '+st.done+' / '+st.total+'</span>':'')+'</div></div>';
  if(!st.rows||!st.rows.length)return h+'<p class=hint>اضغط أحد الزرين لبدء الفحص.</p>';
  h+='<div class=sec><h3>النتيجة — '+(st.scope==='all'?'كل الشاشات':'الشاشة الحالية')+' ('+st.rows.length+' فحص)</h3>'
