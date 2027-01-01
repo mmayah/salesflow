@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.441.2'}catch(e){return '0.441.2'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.441.3'}catch(e){return '0.441.3'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -7525,7 +7525,7 @@ window.patCoverSet=(pid,v)=>{const s=store(),p=pat(s,pid);if(!p)return;
  p.cover=Math.max(0,Math.min(100,+v||0));save(s);render()};
 
 /* ===== التوجيه ===== */
-const TABS={docs:'مكتبة المستندات',devset:'GAMA SOLUTIONS',today:'الرئيسية',patients:'المرضى',queue:'العيادات',follow:'المتابعة',inpatient:'الداخلي',board:'لوحة الغرف',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',suppliers:'الموردون',insurance:'الشركات',claims:'المطالبات',hr:'الموظفون',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف',reception:'الاستقبال',pharmacy:'الصيدلية',accounts:'الحسابات','base-nov':'خط أساس نوفمبر ٢٠٢٦',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',quality:'الجودة',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attdirect:'البصمة المباشرة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',jobdesc:'الوصف الوظيفي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'المحادثات',settings:'الإعدادات',mods:'الوحدات الاختيارية',shareholders:'المساهمين والأسهم',boardmtg:'اجتماعات المجلس',einvoice:'الفاتورة الإلكترونية',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
+const TABS={docs:'مكتبة المستندات',devset:'GAMA SOLUTIONS',today:'الرئيسية',patients:'المرضى',queue:'العيادات',follow:'المتابعة',inpatient:'الداخلي',board:'لوحة الغرف',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',suppliers:'الموردون',insurance:'الشركات',claims:'المطالبات',hr:'الموظفون',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف',reception:'الاستقبال',pharmacy:'الصيدلية',accounts:'الحسابات','base-nov':'خط أساس نوفمبر ٢٠٢٦',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',quality:'الجودة',rules:'قواعد القرار',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attdirect:'البصمة المباشرة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',jobdesc:'الوصف الوظيفي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'المحادثات',settings:'الإعدادات',mods:'الوحدات الاختيارية',shareholders:'المساهمين والأسهم',boardmtg:'اجتماعات المجلس',einvoice:'الفاتورة الإلكترونية',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
 
 /* 0.36.146: مكتبة مستندات المستشفى — ملفات محلية تفتح أوفلاين من الخادم */
 const DOCS=[
@@ -7581,7 +7581,7 @@ const GROUPS=[
  {k:'money',   t:'الحسابات والمالية', ic:'cash',  d:'الفواتير · الشركات · المطالبات · الخزينة والبنوك · العهد · الحسابات', anchors:['invoices','accounts'], items:['invoices','einvoice','insurance','claims','banks','petty','custody','accounts','ct','mkt']},
  {k:'store',   t:'المخازن والمشتريات', ic:'box',  d:'المخزون · الصيدلية · المشتريات · الموردون', anchors:['stock','materials'], items:['stock','itemsimport','materials','suppliers','stkloc','pharmacy']},
  {k:'assets',  t:'الأصول والصيانة',  ic:'gear',  d:'الأصول والإهلاك · رأس المال · الصيانة والأجهزة · الإسعاف', anchors:['assets','capital'], items:['assets','capital','shareholders','maintenance','calibration','ambulance']},
- {k:'quality', t:'الجودة',           ic:'shield',d:'مؤشرات · جولات تفتيش · شكاوى', anchors:['quality'], items:['quality','infection']},
+ {k:'quality', t:'الجودة',           ic:'shield',d:'مؤشرات · جولات تفتيش · شكاوى', anchors:['quality'], items:['quality','infection','rules']},
  {k:'more',    t:'التقارير والسجلات', ic:'rep',   d:'التقارير · الحوادث · المحادثات', anchors:['reports'], items:['reports','docs','kpi','activity','incidents','chat','boardmtg']}
 ];
 function groupOf(pg){for(const g of GROUPS){if(g.items.indexOf(pg)>=0)return g}return null}
@@ -10838,22 +10838,30 @@ window.qkOpen=()=>{
  let el=document.getElementById('qk');
  if(!el){el=document.createElement('div');el.id='qk';document.body.appendChild(el)}
  el.className='qk-on';
- el.innerHTML='<div class=qk-box><input id=qk-i placeholder="اكتب اسم شاشة أو مريض (اسم / رقم ملف / تليفون)…" autocomplete=off>'
+ el.innerHTML='<div class=qk-box><input id=qk-i placeholder="اكتب اسم شاشة أو مريض (اسم / رقم ملف / تليفون)…" autocomplete=off value="'+esc((function(){try{return localStorage.getItem('nh.qk.q')||''}catch(e){return ''}})())+'">'
   +'<div id=qk-r class=qk-res></div><div class=qk-hint>Esc للإغلاق · Enter لفتح أول نتيجة</div></div>';
  setTimeout(()=>{const i=document.getElementById('qk-i');if(i){i.focus();i.oninput=()=>qkRun(i.value);i.onkeydown=ev=>{
   if(ev.key==='Enter'){const b=document.querySelector('#qk-r .qk-row');if(b)b.click()}
   if(ev.key==='Escape')qkClose()}}},20);
- qkRun('')};
+ qkRun((function(){try{return localStorage.getItem('nh.qk.q')||''}catch(e){return ''}})())};
 window.qkClose=()=>{const el=document.getElementById('qk');if(el){el.className='';el.innerHTML=''}};
 window.qkRun=q=>{
  const out=document.getElementById('qk-r');if(!out)return;
  /* 0.36.434: الحقل يحتفظ بما كتبه المستخدم — كان يتفضّى بعد ظهور النتائج */
  try{const _i=document.getElementById('qk-i');if(_i&&_i.value!==String(q||''))_i.value=String(q||'')}catch(e){}
+ try{localStorage.setItem('nh.qk.q',String(q||''))}catch(e){}   /* 0.441.3: النص يبقى محفوظًا بعد إعادة التحميل */
  const _raw=String(q||'').trim();
  if(_raw.length>=4){try{nhDevTry(_raw)}catch(e){}}   /* 0.36.212: الكود السري في البحث */
  const t=_raw.toLowerCase();
  const rows=[],scRows=[];
  /* 0.36.184: الفهرس يعرض كل الشاشات، والبحث بيلاقي أي جزء من اسم الشاشة أو وصفها أو مفتاحها */
+ /* 0.441.3: مداخل ثابتة يبحث عنها المستخدم بالاسم — النسخ الاحتياطي والشكاوى والجديد وقواعد القرار */
+ const QK_FIX=[['settings-backup','النسخ الاحتياطي والخادم','نسخ احتياطي · باك اب · استرجاع · تشفير · مكان النسخة'],
+  ['quality','الشكاوى والجودة','شكاوى · شكوى · ملاحظات · جولات تفتيش'],
+  ['whatsnew','الجديد في النسخة','الجديد · تحديث · ما تغيّر'],
+  ['rules','قواعد القرار','قواعد · حواجز · قواعد القرار']];
+ if(t){QK_FIX.forEach(function(x){if((x[1]+' '+x[2]+' '+x[0]).toLowerCase().indexOf(t)>=0)scRows.push({t:x[1],s:x[2],go:x[0],ic:'▦'})});
+  (window.NH_RULES||[]).forEach(function(r){if((r.t+' '+r.prev+' '+r.when).toLowerCase().indexOf(t)>=0)scRows.push({t:r.t,s:'قاعدة — '+r.prev,go:'rules',ic:'📜'})})}
  const allScr=!t||'شاشات'.indexOf(t)>=0||'فهرس'.indexOf(t)>=0||'الشاشات'.indexOf(t)>=0;
  Object.keys(TABS).forEach(k=>{if(!canPage(k))return;
   const nm=String(TABS[k]||k),ds=String((typeof SCREEN_DESC!=='undefined'&&SCREEN_DESC[k])||'');
