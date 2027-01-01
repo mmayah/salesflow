@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.441.3'}catch(e){return '0.441.3'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.441.4'}catch(e){return '0.441.4'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -774,7 +774,7 @@ const patCreditOpen=s=>{let c=0;(s.patients||[]).forEach(p=>{
  const b=patBalance(s,p.id);if(b>=0&&due>b+0.001)c=r2(c+r2(due-b))});return r2(c)};
 /* 0.36.208: رقم الفاتورة الجديد من السلسلة الحقيقية (آخر INV + 1) — مش عدّاد مش متهيّأ */
 /* 0.36.253: رقم الفاتورة = أقصى رقم موجود فعلًا + 1 (مش عدّاد محفوظ ممكن يكون سابق الأرقام
-   أو متأخر عنها فيولّد رقم مكرر أو يقفز رقم). لو لا يوجد فواتير خالص نبدأ من عدّاد الإعداد. */
+   أو متأخر عنها فيولّد رقم مكرر أو يقفز رقم). لو لا توجد فواتير خالص نبدأ من عدّاد الإعداد. */
 /* 0.36.264: أي معرّف طبيب يظهر للمستخدم يتحول لاسم — ممنوع رقم في شاشة أو مطبوع */
 const docLabel=(s,v)=>{const t=String(v==null?'':v).trim();if(!t)return '';
  if(/^\d+$/.test(t)){const d=(s.doctors||[]).find(x=>+x.id===+t);return d?String(d.name||t):t}
@@ -4421,7 +4421,7 @@ function VMaterials(){const s=store();
   +'<button class="add qbtn2 grey" onclick="go(\'stock\')">💊 المخزون</button></div>';
  /* 0.36.131: تابات صفحة المشتريات — كل تاب يعرض الجزء بتاعه فقط */
  const MT=window.__matTab||'items';
- /* 0.36.337: المشتريات لأمين المخزن = استلام بكميات فقط — لا يوجد فواتير ولا مبالغ */
+ /* 0.36.337: المشتريات لأمين المخزن = استلام بكميات فقط — لا توجد فواتير ولا مبالغ */
  const _tabs=(_cmM?[['items','الأصناف والمخزون'],['orders','أوامر الشراء'],['inv','فواتير الشراء'],['moves','حركة المخزون'],['counts','الجرد والتسويات']]:[['items','الأصناف والمخزون'],['orders','أوامر الشراء'],['moves','حركة المخزون'],['counts','الجرد']]);
  h+='<div class=fbtns style="margin:8px 0">'+_tabs.map(t=>'<button class="add sm '+(MT===t[0]?'':'grey')+'" onclick="matTab(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div>';
  if(MT==='moves'){ h+=VStkMoves(); return h; }
@@ -5891,7 +5891,7 @@ window.itemPriceHist=id=>{const s=store(),it=(s.items||[]).find(x=>+x.id===+id);
  const html=PRINT.doc({title:'تاريخ أسعار الصنف',sub:it.name,
   meta:['الوحدة : '+(it.unit||'—'),'الرصيد الحالي : '+num(stockQty(s,id)),'آخر سعر شراء : '+num(it.lastBuy||it.buy||0),'سعر البيع الحالي : '+num(it.sell||0)],
   body:'<div class=doc-sub style="margin:8px 0 6px">أسعار من فواتير الشراء</div>'
-   +(rows.length?PRINT.tbl([{t:'التاريخ',w:'22%'},{t:'المورد',w:'38%'},{t:'سعر الشراء',w:'20%'},{t:'سعر البيع',w:'20%'}],rows):'<p class=hint>لا يوجد فواتير شراء مسجلة للصنف هذا.</p>')
+   +(rows.length?PRINT.tbl([{t:'التاريخ',w:'22%'},{t:'المورد',w:'38%'},{t:'سعر الشراء',w:'20%'},{t:'سعر البيع',w:'20%'}],rows):'<p class=hint>لا توجد فواتير شراء مسجلة للصنف هذا.</p>')
    +'<div class=doc-sub style="margin:12px 0 6px">آخر حركات الوارد بأسعارها</div>'
    +(moves.length?PRINT.tbl([{t:'التاريخ',w:'22%'},{t:'المرجع',w:'44%'},{t:'الكمية',w:'16%'},{t:'سعر الوحدة',w:'18%'}],moves):'<p class=hint>لا يوجد حركات وارد بأسعار.</p>'),
   signs:['أمين المخزن','المدير المالي']});
@@ -11196,7 +11196,7 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  try{let gb=document.getElementById('gdbtn');if(!gb){gb=document.createElement('div');gb.id='gdbtn';document.body.appendChild(gb)}
   gb.innerHTML=guideBtn()}catch(e){}
  const nav=document.getElementById('nav'),hb=document.querySelector('.hbtns');
- if(hb)hb.innerHTML='<span class=hsearch style="display:none"><input id=hq placeholder="🔍 بحث مريض أو شاشة أو نسخة احتياطية" autocomplete=off value="'+esc((function(){try{return localStorage.getItem('nh.hq.q')||''}catch(e){return ''}})())+'" oninput="hqSet(this.value)"><div id=hqr class=hqres></div></span>'
+ if(hb)hb.innerHTML='<span class=hsearch><input id=hq placeholder="🔍 بحث مريض أو شاشة أو نسخة احتياطية" autocomplete=off value="'+esc((function(){try{return localStorage.getItem('nh.hq.q')||''}catch(e){return ''}})())+'" oninput="hqSet(this.value)"><div id=hqr class=hqres></div></span>'
   +'<span class=who title="'+esc(u.name||u.u)+'">'
   +'<span class=whoic>'+ICO.users+'</span>'
   +'<span class=whon>'+esc(u.name||u.u)+'</span>'
@@ -12059,7 +12059,7 @@ window.scMonthStable=function(){
      /* 0.36.363: لو المعرّف مش مكتوب في الأوديت، بندوّر على المبلغ نفسه (ده اللي بيمسك تعديلات التاريخ) */
      return !!(amtTxt&&amtTxt.length>2&&blob.indexOf(amtTxt)>=0);
     });
-    return hit?(' — أوديت: '+String(hit.action||'')+' · '+String(hit.by||hit.u||'')+' · '+String(hit.at||hit.d||'')):' — لا يوجد أثر في سجل الأوديت';
+    return hit?(' — أوديت: '+String(hit.action||'')+' · '+String(hit.by||hit.u||'')+' · '+String(hit.at||hit.d||'')):' — لا يوجد أثر في سجل التدقيق';
    };
    const _justified=(id)=>!!_why(id);
    const _pv=x=>(x&&typeof x==='object')?{a:r2(+x.a||0),m:String(x.m||'')}:{a:r2(+x||0),m:''};
@@ -13947,7 +13947,7 @@ window.patBookClinic=v=>{qClinic=+v;bookDoc=0;bookTime='';if(PD)bookPid=+PD.pid;
 window.patPrintLast=pid=>{
  const s=store(),v=(s.invoices||[]).filter(x=>+x.patient===+pid&&!x.canceled&&!x.deleted)
   .sort((a,b)=>String(b.date).localeCompare(String(a.date))||(+b.id-+a.id))[0];
- if(!v)return toast('لا يوجد فواتير للمريض هذا لم');
+ if(!v)return toast('لا توجد فواتير للمريض هذا لم');
  const w=window.open(location.pathname+'#inv-'+v.id,'_blank');
  if(!w)return warn('المتصفح منع فتح التاب — اسمح بالنوافذ المنبثقة','طباعة الفاتورة');
  toast('فتحت فاتورة '+v.no+' في تبويب جديد — اطبعها من هناك')};
@@ -14009,7 +14009,7 @@ function patCollectHTML(s,p){
  let h='<div class=panel><div class=hint>المستحق على المريض: <b class="'+(g>0?'over':'')+'">'+num(g)+' ج</b>'
   +(pp>0?' · دفعة مقدمة متاحة: <b>'+num(pp)+' ج</b> <button class="add sm grey" onclick="patUsePrepay('+p.id+')">خصمها من أقدم الفواتير</button>':'')
   +'</div>';
- if(!invs.length)return h+'<p class=hint>لا يوجد فواتير متبقٍ عليها — الحساب مسدد بالكامل.</p></div>';
+ if(!invs.length)return h+'<p class=hint>لا توجد فواتير متبقٍ عليها — الحساب مسدد بالكامل.</p></div>';
  h+='<table class=ptbl><tr><th>الفاتورة</th><th>التاريخ</th><th>الإجمالي</th><th>الباقي</th><th>المبلغ المحصّل</th><th></th></tr>'
   +invs.map(v=>{const d=invDue(s,v);
    return '<tr><td><b>'+esc(v.no||'')+'</b></td><td dir=ltr>'+esc(fdate(v.date))+'</td><td>'+num(invTotal(v))+'</td><td><b class=over>'+num(d)+'</b></td>'
@@ -15548,7 +15548,7 @@ function VInvoices(){const s=store();
   +'<div class=card><small>الإجمالي</small><b>'+num(tot)+'</b></div>'
   +'<div class=card><small>المتبقي على المرضى (نصيب المريض)</small><b class="'+(due?'over':'')+'">'+num(due)+'</b>'
   +'<small class=hint>نصيب المريض فقط — بعد خصم حصة التأمين/الجهات</small></div></div>';
- if(!list.length)h+=emptyBox('🧾','لا يوجد فواتير في الفترة هذه','جرّب توسّع الفترة، أو أنشئ فاتورة جديدة من شاشة الفواتير.');
+ if(!list.length)h+=emptyBox('🧾','لا توجد فواتير في هذه الفترة','جرّب توسّع الفترة، أو أنشئ فاتورة جديدة من شاشة الفواتير.');
  else {const _anyIns=list.some(v=>+v.compShare>0);
   const _anySh=list.some(v=>+v.shieldShare>0);
   h+='<table class=ptbl><tr><th>رقم</th><th>التاريخ</th><th>المريض</th><th>الإجمالي</th>'+(_anyIns?'<th>حصة التأمين</th>':'')+(_anySh?'<th>درع النحاس</th>':'')+'<th>نصيب المريض</th><th>مرتجع</th><th>المدفوع</th><th>المتبقي</th><th></th></tr>'
@@ -17766,7 +17766,7 @@ const monthOf=d=>String(d).slice(0,7);
 /* 0.36.389: شريط مسمّى لكل شاشة تعرض أرقام شهور — بنفس «تم الاطلاع» وبنفس شرط الصلاحية */
 /* 0.36.389: تفسير «لماذا أرقام الشهر مختلفة» متاح دايمًا — مش مربوط بحدث ولا بيتقفل */
 function monthWhyLine(){
- const _redateTxt=(function(){try{return localStorage.getItem('nh.demo.redate')?' تغيير مسمّى في الأرقام: إعادة تأريخ بيانات العرض مسجّلة في سجل الأوديت — افتح «التفسير».':''}catch(e){return ''}})();
+ const _redateTxt=(function(){try{return localStorage.getItem('nh.demo.redate')?' تغيير مسمّى في الأرقام: إعادة تأريخ بيانات العرض مسجّلة في سجل التدقيق — افتح «التفسير».':''}catch(e){return ''}})();
  try{return '<p class=hint" style="margin:8px 0 0;pointer-events:auto;line-height:2'+(_redateTxt?';color:#B45309':'')+'">لماذا تختلف أرقام نوفمبر؟ <a href="#" style="pointer-events:auto;text-decoration:none;white-space:nowrap;border:1px solid currentColor;border-radius:8px;padding:1px 8px" onclick="showMonthWhy();return false">التفسير</a>'+_redateTxt+'</p>'}catch(e){return ''}
 }
 window.showMonthWhy=function(){
@@ -17776,14 +17776,14 @@ window.showMonthWhy=function(){
   if(raw){
    const j=JSON.parse(raw)||{};
    if(j.at&&Date.now()-(+j.at||0)<7*86400000){
-    extra='<br><br><b>آخر تغيير مسجَّل:</b> '+num(+j.records||0)+' سجل تغيّر تاريخه بـ'+(+j.days===1?'يوم واحد':num(+j.days||0)+' أيام')+' — والحركة مسمّاة في سجل الأوديت.';
+    extra='<br><br><b>آخر تغيير مسجَّل:</b> '+num(+j.records||0)+' سجل تغيّر تاريخه بـ'+(+j.days===1?'يوم واحد':num(+j.days||0)+' أيام')+' — والحركة مسمّاة في سجل التدقيق.';
    }
   }
  }catch(e){}
  try{
   warnHtml('<b>أرقام كل شهر محسوبة من تواريخ السجلات نفسها</b> — تاريخ الفاتورة والتحصيل والمصروف، لا من تاريخ إدخالها.'
    +'<br><br>وأي تصحيح في تاريخ سجل (أو إعادة تأريخ بيانات العرض) يحرّك أرقام الشهرين: الشهر الذي خرج منه السجل والشهر الذي دخل إليه. المجموع الكلي لا يتغيّر.'
-   +'<br><br>القاعدة: أي تغيير في الأرقام له سبب مسمّى في سجل الأوديت باسم من عمله ووقته — لا رقم يتغيّر في صمت.'
+   +'<br><br>القاعدة: أي تغيير في الأرقام له سبب مسمّى في سجل التدقيق باسم من عمله ووقته — لا رقم يتغيّر في صمت.'
    +extra
    +'<br><br>لو الرقم لا يطابق مستندًا بيدك: افتح «فحص الدفاتر» ثم «حركات بلا مستند» — الفحص يسمّي السجل والسبب.','لماذا تختلف أرقام نوفمبر؟');
  }catch(e){}
@@ -25791,7 +25791,7 @@ function VEInvoice(){
    +'<td data-l="الإجمالي">'+num(eiTot(v))+'</td><td data-l="الضريبة">'+num(+v.vat||0)+'</td>'
    +'<td data-l="الحالة">'+esc(st)+'</td>'
    +'<td><button class="add sm grey" onclick="go(\'ei-'+v.id+'\')">افتح</button></td></tr>'}).join('')+'</table></div>'
-  :'<p class=hint>لا يوجد فواتير لم.</p>';
+  :'<p class=hint>لا توجد فواتير لم.</p>';
  return h;
 }
 function VEIDoc(id){
@@ -26107,7 +26107,7 @@ function VSettle(pid){
    +'<td data-l="المدفوع">'+num(pd)+'</td><td data-l="المتبقي">'+num(r2(t-pd))+'</td>'
    +'<td><button class="add sm grey" onclick="go(\'inv-'+v.id+'\')">افتح</button></td></tr>'}).join('')
   +'<tr><td data-l=""><b>الإجمالي</b></td><td></td><td><b>'+num(inv)+'</b></td><td><b>'+num(paid)+'</b></td><td><b>'+num(r2(inv-paid))+'</b></td><td></td></tr></table>'
-  :'<p class=hint>لا يوجد فواتير.</p>')+'</div>';
+  :'<p class=hint>لا توجد فواتير.</p>')+'</div>';
  h+='<div class="panel noprint"><button class="add sm" onclick="go(\'inv-new\')">➕ فاتورة</button> '
   +'<button class="add sm grey" onclick="go(\'patient-'+pid+'\')">ملف المريض</button> '
   +'<button class="add sm grey" onclick="printSettle('+pid+')">🖨 طباعة التسوية</button></div>';
