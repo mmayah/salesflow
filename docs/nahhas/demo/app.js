@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.439'}catch(e){return '0.36.439'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.0'}catch(e){return '0.440.0'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -5529,7 +5529,7 @@ function VBkup(){const at=bkLast();
  +(isDevOnly()?'<label class="add grey" style="cursor:pointer;display:inline-block">⬆ استعادة من نسخة<input type=file accept=".nhbak,.json,application/json,application/octet-stream" onchange="backupRestore(event)" style="display:none"></label>':'')+'</div>'
  +'<div class="fbtns" style="margin-top:6px">'+(up?'<button class="add sm grey" onclick="bkShowCode()">اعرض كود الاسترجاع</button><button class="add sm grey" onclick="bkChangePass()">غيّر كلمة السر</button>':'')+'</div>'
  +(isDevOnly()?'<p class=hint>«استعادة من نسخة» تستبدل كل البيانات الحالية — خُذ نسخة أولًا إن لم تكن متأكدًا. ولو ضاع الكود أو الكلمة، فلن تُفتح النسخة المشفّرة، وهذا مقصود.</p>':'<p class=hint>الاستعادة من نسخة تتم على يد المطور فقط — المدير ياخد نسخة ويشغّلها، ولا يستعيد بنفسه.</p>')
- +'<p class=hint>التشفير يحمي الملف نفسه (الذاكرة USB أو الإيميل) — ولا يحمي الجهاز من صاحبه.</p>'
+ +'<p class=hint>التشفير يحمي الملف نفسه (الذاكرة USB أو الإيميل) — ولا يحمي الجهاز من مستخدمه.</p>'
  +((typeof isAdmin==='function'&&isAdmin())?'<p class=hint><b>للدقة:</b> «قاعدة البيانات» التي تعمل على جهاز الخادم (ملف على جهاز الخادم) غير مشفّرة — حمايتها أن يكون الجهاز نفسه مقفولًا ولا يجلس عليه أحد. الذي يُشفَّر هو «ملف النسخة الاحتياطية» الذي تُصدره على ذاكرة USB أو إيميل.</p>':'<p class=hint><b>للدقة:</b> قاعدة البيانات الذي تعمل على جهاز الخادم غير مشفّرة — حمايتها إن الجهاز نفسه مقفول. الذي يُشفَّر هو «ملف النسخة الاحتياطية».</p>')}
 /* 0.201: بدل رسالة «النسخة على ذاكرة USB» — قصة الحماية الحقيقية: نسخ تلقائي على الخادم + سجل تعديلات + صلاحيات */
 /* 0.36.389: المدير يشوف حالة النسخ على الخادم ويشغّل نسخة يدوية — الاستعادة تفضل للمطور */
@@ -12443,6 +12443,7 @@ window._scFullReportInner=async function(_roPrev2){
    }
   }catch(e){svSkip='تعذر الوصول للخادم: '+(e.message||'')}
   R.secs.push({n:'١٨) فحص الخادم (بصمة · ترقيم · استعادة · مسارات)',ok:!svBad.length,
+   skip:!!svSkip,
    lines:[svSkip?('لم يُنفَّذ: '+svSkip):'نُفِّذ على الخادم: أربعة بنود (بصمة التحديث إجبارية · رقم الفاتورة من الخادم · صلاحية الاستعادة · لا تسريب للمسارات)',
           'المخالفات: '+svBad.length].concat(svBad.slice(0,6))});}
  /* ١٩) تسجيل الأخطاء: الرسالة العامة ما بتبلعش السبب — الخطأ يُسجَّل بمشهده وبستاكه (0.36.389) */
@@ -12775,7 +12776,7 @@ window._scFullReportInner=async function(_roPrev2){
    lines:['القاعدة: تشغيلتان متتاليتان في نفس الجلسة ⇒ نفس الأرقام بالقرش — وأي تغيير يجب أن يكون له سبب مسمّى على الشاشة','المخالفات: '+repBad.length].concat(repBad.slice(0,4))});
  }
  /* ١٣) شريط النشاط — كل فاتورة معروضة موجودة بنفس رقمها وفي شهرها (0.36.389) */
- {const tickBad=[];
+ {const tickBad=[];let tickSkip='';
   try{
    const st=JSON.parse(JSON.stringify(store()));
    const pid=((st.patients||[])[0]||{}).id;
@@ -12788,6 +12789,7 @@ window._scFullReportInner=async function(_roPrev2){
    const lines=tickLines(st).filter(l=>l.k==='invoice').map(l=>(String(l.t).match(/TST-[A-Z]+/)||[])[0]).filter(Boolean);
    /* 0.36.401: الشريط مفلتر بصلاحيات الدور — الفحص الاصطناعي للدور الذي يرى الفواتير فقط */
    const _seeInv=(function(){try{return isAdmin()}catch(e){return true}})();
+   if(!_seeInv)tickSkip='يحتاج دور المدير (الشريط مفلتر بصلاحيات الدور)';
    if(_seeInv&&lines.indexOf('TST-NEW')<0)tickBad.push('فاتورة اليوم غير ظاهرة في الشريط');
    if(lines.indexOf('TST-OLD')>=0)tickBad.push('فاتورة عمرها ثلاثة أشهر ظاهرة في الشريط');
    if(lines.indexOf('TST-CAN')>=0)tickBad.push('فاتورة ملغية ظاهرة في الشريط');
@@ -12805,8 +12807,8 @@ window._scFullReportInner=async function(_roPrev2){
    const _ghost=_all.filter(l=>l.k==='invoice').filter(l=>{const no=(String(l.t).match(/INV-\d+/)||[])[0];return no&&!((store().invoices||[]).some(x=>x.no===no))});
    if(_ghost.length)tickBad.push('سطور في الشريط بلا سجل في القاعدة: '+_ghost.length);
   }catch(e){tickBad.push('تعذر فحص الشريط: '+(e.message||''))}
-  R.secs.push({n:'١٣) شريط النشاط',ok:!tickBad.length,
-   lines:['القاعدة: كل فاتورة في الشريط لها سجل في القاعدة بنفس الرقم — والملغية والمحذوفة والأقدم من 24 ساعة لا تظهر، وقاعدة فاضية = شريط فاضي',
+  R.secs.push({n:'١٣) شريط النشاط',ok:!tickBad.length,skip:!!tickSkip,
+   lines:[tickSkip?('لم يُنفَّذ: '+tickSkip):'القاعدة: كل فاتورة في الشريط لها سجل في القاعدة بنفس الرقم — والملغية والمحذوفة والأقدم من 24 ساعة لا تظهر، وقاعدة فاضية = شريط فاضي',
           'المخالفات: '+tickBad.length].concat(tickBad.slice(0,4))});
  }
  /* ١٢) الإشغال والإقامة النهارية (0.36.389) */
@@ -12928,11 +12930,20 @@ window._scFullReportInner=async function(_roPrev2){
  }catch(e){lvBad.push('الفحص نفسه وقع: '+e.message)}
  R.secs.push({n:'٦) قاعدة الإجازة (لا استثناء)',ok:!lvBad.length,
   lines:['أطباء في إجازة اليوم: '+lvN,'بوابة المنع في الكود: '+(L.filter(x=>/غير متاح يوم/.test(x.t)).length)+' سطر','مسارات استثناء: '+lvBad.filter(x=>/استثناء/.test(x)).length,'المخالفات: '+lvBad.length].concat(lvBad.slice(0,8).map(x=>'  ⚠ '+x))});
- R.bad=R.secs.reduce((a,s)=>a+(s.ok?0:1),0);
- R.ok=R.bad===0;
- const txt=['تقرير فحص برنامج النحاس','الإصدار: '+R.ver+'   ·   التاريخ: '+R.at,'='.repeat(52)]
-  .concat(...R.secs.map(s=>['','■ '+s.n+' — '+(s.ok?'نجح':'فشل')].concat(s.lines.map(l=>'   '+l))))
-  .concat(['','='.repeat(52),'الخلاصة: '+(R.ok?'نجح ✅ — كل الأقسام سليمة':'فشل ❌ — '+R.bad+' قسم به مخالفة'),'='.repeat(52)]).join('\n');
+ /* 0.37.0: أي بند لم يُنفَّذ (دور أقل · بلا خادم) لا يُعدّ ناجحًا — الطمأنينة الكاذبة أسوأ من فشل معلن */
+ R.skip=R.secs.filter(s=>s.skip).length;
+ R.bad=R.secs.reduce((a,s)=>a+((s.ok||s.skip)?0:1),0);
+ R.ok=(R.bad===0&&R.skip===0);
+ const _stOf=s=>s.skip?'لم يُنفَّذ':(s.ok?'نجح':'فشل');
+ const _who=(function(){try{const u=curUser()||{};return String(u.name||u.u||'—')+' ('+String(u.role||'—')+')'}catch(e){return '—'}})();
+ const _clock=(function(){try{const d=new Date(),p2=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes())}catch(e){return '—'}})();
+ const txt=['تقرير فحص برنامج النحاس','الإصدار: '+R.ver+'   ·   التاريخ: '+R.at,
+  'الدور: '+_who+' · الساعة: '+_clock+' · المتصفح: نضيف','='.repeat(52)]
+  .concat(...R.secs.map(s=>['','■ '+s.n+' — '+_stOf(s)].concat(s.lines.map(l=>'   '+l))))
+  .concat(['','='.repeat(52),
+   'الخلاصة: '+(R.bad?('فشل ❌ — '+R.bad+' قسم به مخالفة'+(R.skip?(' · '+R.skip+' بند لم يُنفَّذ'):''))
+     :(R.skip?('مكتمل جزئيًا ⚠️ — '+R.skip+' بند لم يُنفَّذ (يحتاج دور المدير أو خادمًا)'):'نجح ✅ — كل الأقسام سليمة')),
+   '='.repeat(52)]).join('\n');
  R.txt=txt;R.blocks=window.__nhROWrites||0;window.__scRep=R;
  try{const el=document.getElementById('nh-rep');if(el)el.innerHTML=repHtml(R)}catch(e){}
  return R;
@@ -15778,7 +15789,8 @@ window.orphanFix=async function(){
 /* 0.36.350: حركة مخزون بلا سبب — القديمة للتقارير، والجديدة ممنوعة من الحفظ */
 /* 0.36.352: المعيار = حقل «البيان» التي يظهر في شاشة المخزون — لو فاضي يبقى الحركة بلا مستند */
 function movesNoReasonRows(s){
- return ((s&&s.moves)||[]).filter(m=>m&&!m.deleted&&!String(m.note||'').trim())
+ /* 0.37.0: نفس تعريف تنبيه الرئيسية — الحركة الناقصة هي التي بلا بيان أو بلا شاهد (كان الشاشتين يعطيان رقمين مختلفين) */
+ return ((s&&s.moves)||[]).filter(m=>m&&!m.deleted&&(!String(m.note||'').trim()||!String(m.wit||'').trim()))
   .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(+b.id-+a.id));
 }
 function movesNoReason(s){
@@ -19116,7 +19128,7 @@ function quickBkPanel(){
  /* 0.36.216: زر النسخة الاحتياطية للمدير/المطور فقط — الموظف العادي مايشوفهوش */
  if(!adm)return '<div class=panel><b>💾 نسخة احتياطية</b><p class=hint>النسخة الاحتياطية للمدير فقط — كلم مدير المستشفى لو يحتاج نسخة من بياناتك.</p></div>';
  return '<div class=panel><b>💾 نسخة احتياطية</b><p class=hint>اضغط الزر لتنزيل ملف نسخة كاملة على الجهاز الذي تعمل عليه (وليس على الخادم) — احفظه على ذاكرة USB أو مكان آمن.</p><button class="add sm" onclick="quickBackup()">💾 أنشئ نسخة احتياطية الآن</button>'
-  +(adm&&window.NH&&NH.bkSize?'<div id=bk-sizebox2 style="margin-top:10px;padding-top:8px;border-top:1px solid #E4E7EC;font-size:13px"><span class=hint>جارٍ سؤال الخادم عن مساحة النسخ…</span></div>':'')
+  +(adm&&window.NH&&NH.bkSize?'<div id=bk-sizebox2 style="margin-top:10px;padding-top:8px;border-top:1px solid #E4E7EC;font-size:13px"><span class=hint data-wait="1">جارٍ سؤال الخادم عن مساحة النسخ…</span></div>':'')
   +'</div>';}
 let _bkSizeAt=0;
 window.bkSizeTick=async()=>{
@@ -19124,8 +19136,12 @@ window.bkSizeTick=async()=>{
  if(!b2&&!b1)return;
  if(Date.now()-_bkSizeAt<8000)return; _bkSizeAt=Date.now();
  if(!(window.NH&&NH.bkSize))return;
- let r=null;try{r=await NH.bkSize()}catch(e){return}
- if(!r||!r.ok)return;
+ /* 0.37.0: السطر لا يبقى عالقًا — مهلة ١٢ ثانية أو خطأ ⇒ رسالة + زر إعادة المحاولة */
+ const _fail=function(msg){const h='<span style="color:#B42318">تعذّر قراءة مساحة النسخ'+(msg?(' — '+esc(String(msg))):'')+'</span> <button class="add sm grey" onclick="_bkSizeAt=0;bkSizeTick()">إعادة المحاولة</button>';if(b2)b2.innerHTML=h;if(b1)b1.innerHTML=h};
+ let r=null;
+ try{r=await Promise.race([NH.bkSize(),new Promise(function(_,rej){setTimeout(function(){rej(new Error('الخادم لم يستجب خلال ١٢ ثانية'))},12000)})])}
+ catch(e){_fail(e&&e.message);return}
+ if(!r||!r.ok){_fail(r&&r.error);return}
  const gb=n=>Math.round((+n||0)/1073741824*10)/10, mb=n=>Math.round((+n||0)/1048576);
  const tot=r.bytes>1073741824?(gb(r.bytes)+' جيجا'):(mb(r.bytes)+' ميجا');
  let line='📁 فولدر النسخ على الخادم: <b>'+r.files+'</b> ملف · <b>'+tot+'</b>';
@@ -19227,7 +19243,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
    +'<button class="add sm grey" onclick="if(window.__nhDemoReset)window.__nhDemoReset();else alert(\'افتح النسخة التجريبية من الموقع\')">🗑 ابدأ شاغر — امسح البيانات التجريبية</button></div>':'')
  +'<h3>🔐 خزنة الملف الطبي</h3><div class=panel>'+vaultPanel(s)+'</div>'
  +(updIsServer()?'<h3>📱 دخول الأجهزة</h3><div class=panel><button class="add sm" onclick="joinQR()">📷 كود دخول الأجهزة (QR)</button><div class=hint>افتح الصفحة على جهاز الخادم وامسح الكود من الموبايل أو التابلت — البرنامج يفتح فورًا على عنوان الخادم.</div></div>':'')
- +'<h3>🖥 الأجهزة المتصلة واإلى الأقصى</h3><div class=panel id=dev-box><div class=hint>جارٍ سؤال الخادم عن الأجهزة…</div></div>'
+ +'<h3>🖥 الأجهزة المتصلة والحد الأقصى</h3><div class=panel id=dev-box><div class=hint>جارٍ سؤال الخادم عن الأجهزة…</div></div>'
  +'<h3>📲 تثبيت البرنامج</h3><div class=panel>'+pwaPanel()+'</div>'
  +'<div class="quick noprint"><button class="add qbtn2 grey" onclick="go(\'audit\')">🕵 سجل التدقيق</button> <button class="add qbtn2 grey" onclick="go(\'lab-tests\')">📋 كتالوج الفحوصات</button></div>'
  +vatPanel(s)
@@ -19365,7 +19381,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
       return '<tr><td><b>'+esc(x.name)+'</b></td><td>'+tf.length+'</td><td>'+(lower?('<b style="color:#c2410c">'+lower+'</b>'):'—')+'</td>'
        +'<td><button class="add sm grey" onclick="go(\'insurance\')">تعديل التعريفة</button></td></tr>'}).join('')+'</table>'})()
  +'</div>'
- h+='<h3>🛏 أنواع الغرف وأسعارها</h3><div class=panel><p class=hint>التعريف والسعر هنا مرة واحدة: تحدد نوع السرير من شاشة الأسرّة، والفاتورة تُسحب سعر الليلة من نفس السعر هذا. تعديل السعر يسري على الليالي الجديدة، والليالي المسجلة قبل كذلك تفضل بسعرها.</p>'
+ h+='<h3>🛏 أنواع الغرف وأسعارها</h3><div class=panel><p class=hint>التعريف والسعر هنا مرة واحدة: تحدد نوع السرير من شاشة الأسرّة، والفاتورة تُسحب سعر الليلة من نفس السعر هذا. تعديل السعر يسري على الليالي الجديدة، والليالي المسجلة سابقًا تبقى بسعرها.</p>'
  +'<table class=ptbl><tr><th>نوع الغرفة</th><th>سعر الليلة (ج)</th><th>سعر الإقامة النهارية (اختياري)</th><th>القسم</th><th>أسرّة بالنوع هذا</th><th></th></tr>'
  +roomTypes(s).map(t=>'<tr><td><b>'+esc(t.name)+'</b></td>'
    +'<td><input type=number min=0 step=0.01 value="'+(+t.price||0)+'" onchange="rtPrice('+t.id+',this.value)" style="max-width:110px"></td>'
@@ -19594,11 +19610,11 @@ function vatPanel(s){const vc=vatCfg(s);
  +'<button class=add>حفظ إعداد الضريبة</button></form></div>'}
 function depPanel(s){const dc=depCfg(s),yr=r2((s.assets||[]).reduce((t,x)=>t+depAnnual(x),0));
  return '<h3>🏗 قيد الإهلاك الشهري</h3><div class=panel>'
- +'<p class=hint>مقفول افتراضيًا — ولا تتأثر اليومية والتقارير المالية بأي قيد إهلاك وهو مقفول. صفحة الأصول وصفحة رأس المال يحسبون القيمة الدفترية من جدول الإهلاك في الحالتين، يعني الأرقام في الشاشات ما لا تتغير. لو المحاسب أريد الإهلاك يظهر في اليومية (مصروف إهلاك / مجمع إهلاك) يفتحه من هنا.</p>'
+ +'<p class=hint>مقفول افتراضيًا — ولا تتأثر اليومية والتقارير المالية بأي قيد إهلاك وهو مقفول. صفحة الأصول وصفحة رأس المال يحسبون القيمة الدفترية من جدول الإهلاك في الحالتين، يعني الأرقام في الشاشات ما لا تتغير. إذا أراد المحاسب الإهلاك ظهر في اليومية (مصروف إهلاك / مجمع إهلاك) يفتحه من هنا.</p>'
  +'<form class=inl onsubmit="depSave(event)">'
  +'<label class=fl><input type=checkbox name=on '+(dc.on?'checked':'')+'> قيد الإهلاك الشهري مفعّل</label>'
  +'<button class=add>حفظ الإعداد</button></form>'
- +'<div class=hint>إهلاك السنة لكل الأصول: <b>'+num(yr)+' ج</b> — يعني شهريًا حوالي <b>'+num(r2(yr/12))+' ج</b>. القيد يُحسب على الكمية × قيمة الوحدة، وبيتوقف عند نهاية العمر الافتراضي.</div></div>'}
+ +'<div class=hint>إهلاك السنة لكل الأصول: <b>'+num(yr)+' ج</b> — يعني شهريًا حوالي <b>'+num(r2(yr/12))+' ج</b>. القيد يُحسب على الكمية × قيمة الوحدة، ويتوقف عند نهاية العمر الافتراضي.</div></div>'}
 window.depSave=e=>{e.preventDefault();if(!isAdmin())return toast('ليست لديك صلاحية');
  const f=Object.fromEntries(new FormData(e.target)),s=store();
  s.cfg.dep={on:!!f.on};
@@ -22544,7 +22560,7 @@ window.svcLoad=async(tries)=>{
   +'<button class="add sm" onclick="svcOn()">فعّل الآن</button>'
   +'<div class=hint>سيظهر سؤال من ويندوز يطلب صلاحية مسؤول — اضغط «نعم» وسيضبط نفسه.</div>';
 };
-/* 0.36.188t: قسم الأجهزة — كل جهاز متصل، وحدة/طرد/حجب، واإلى الأقصى أصبح إعداد.
+/* 0.36.188t: قسم الأجهزة — كل جهاز متصل، وحدة/طرد/حجب، والحد الأقصى أصبح إعداد.
    المستشفى بيقعد على ١٤ جهاز؛ لو زوّدوا جهاز يجب أن يعرفوا من هنا لا من رسالة خطأ عند الدخول. */
 window.devLoad=async(tries)=>{
  const box=document.getElementById('dev-box');if(!box||!updIsServer())return;

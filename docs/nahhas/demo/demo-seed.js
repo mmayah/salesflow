@@ -75,9 +75,21 @@
      - لا زحزحة تواريخ ولا إعادة توليد: الأرقام هي نفسها في كل إصدار وكل متصفح. */
   var DEMO_BASE_DATE = (/^\d{4}-\d{2}-\d{2}$/.test(String(refDate || '')) ? refDate : '2026-12-23');
   var DEMO_CLOCK_TIME = '13:30';
-  var _deltaDays = 0; /* ثابت: لا زحزحة */
-  try { window.__NH_DEMO_NOW = DEMO_BASE_DATE + 'T' + DEMO_CLOCK_TIME + ':00';
-        window.__NH_DEMO_BASE = DEMO_BASE_DATE; } catch (e) {}
+  /* 0.37.0: بيانات العرض تُزاح لتواريخ نسبةً لتاريخ التشغيل — آخر يوم في الحزمة = اليوم الحقيقي.
+     كان الأساس ثابتًا (23/12/2026)، فمع تغيّر الساعة تصبح كل الفواتير أقدم من ٢٤ ساعة ويظهر شريط النشاط فاضيًا. */
+  var _realToday = (function () {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  })();
+  var _deltaDays = (function () {
+    try {
+      var a0 = new Date(DEMO_BASE_DATE + 'T00:00:00'), b0 = new Date(_realToday + 'T00:00:00');
+      var n = Math.round((b0.getTime() - a0.getTime()) / 86400000);
+      return (isFinite(n) && Math.abs(n) < 3000) ? n : 0;
+    } catch (e) { return 0; }
+  })();
+  try { window.__NH_DEMO_NOW = _realToday + 'T' + DEMO_CLOCK_TIME + ':00';
+        window.__NH_DEMO_BASE = _realToday; } catch (e) {}
   /* 0.36.372: أي إعادة تأريخ تتسجّل باسمها وعدد السجلات — لأن شاشة التقارير تسمّي سبب تغيّر الأرقام */
   var _reDateCount = 0;
   function _shiftDates(o, seen) {
@@ -186,7 +198,17 @@
         try { localStorage.setItem('nh.demo.bak', JSON.stringify({ at: Date.now(), key: K, data: _cur0 })); } catch (e) {}
       }
       /* 0.36.344: نسخة مزحوزة مرة واحدة — البيانات المحفوظة بعد كذلك ما تتزحزش تاني */
-      var _st0 = (refDate ? _shield(_freshPats(D.state)) : D.state);
+      var _srcState = D.state;
+      if (_deltaDays) {
+        try {
+          _srcState = JSON.parse(JSON.stringify(D.state));
+          _shiftDates(_srcState);
+          /* يُسجَّل سبب تغيّر الأرقام مرة واحدة — الشاشة تسمّيه وسجل الأوديت يذكره */
+          try { localStorage.setItem('nh.demo.redate', JSON.stringify({ at: Date.now(), records: _reDateCount, days: _deltaDays })); } catch (e) {}
+          try { localStorage.removeItem('nh.demo.redate.seen'); localStorage.removeItem('nh.demo.redate.audited'); } catch (e) {}
+        } catch (e) { _srcState = D.state; }
+      }
+      var _st0 = (refDate ? _shield(_freshPats(_srcState)) : _srcState);
       /* 0.36.420: لا إعادة تأريخ ولا تنبيه «الأرقام اتغيّرت» — البيانات تُحمَّل كما هي في المستودع */
       localStorage.setItem(K, JSON.stringify(_sanitizeDemo(_st0)));
       localStorage.setItem(UK, JSON.stringify({ ver: 1, users: D.users }));
@@ -210,7 +232,15 @@
      (أول زيارة)، وأي تحميل فوق بيانات موجودة لازم تأكيد صريح + نسخة احتياطية قبلها. */
   /* 0.36.415: النسخة التجريبية المنشورة تحمل دائمًا البيانات الكبيرة الثابتة (14 تخصصًا · 42 طبيبًا · 27 مستخدمًا).
      عند اختلاف البصمة/النسخة تُستبدل تلقائيًا وتُحفظ السابقة في nh.demo.prev، ويختفي شريط «البيانات قديمة» فورًا. */
-  if (!hasData) window.__nhDemoLoad();
+  /* 0.37.0: بيانات العرض تُجدَّد كل يوم تشغيل — لأن التواريخ تُزاح لتكون «اليوم» هو اليوم الحقيقي.
+     من غير كده، زائر عنده بيانات من يوم سابق يشوف شريط نشاط فاضي و«اليوم» بلا فواتير. */
+  var _dayMark = '';
+  try { _dayMark = String(localStorage.getItem('nh.demo.day') || ''); } catch (e) {}
+  if (_dayMark !== _realToday) {
+    try { localStorage.setItem('nh.demo.day', _realToday); } catch (e) {}
+    if (!hasData) window.__nhDemoLoad();
+    else { try { window.__nhDemoAuto = 1; } catch (e) {} window.__nhDemoLoad(true); }
+  } else if (!hasData) window.__nhDemoLoad();
   else if (autoUpd) { try { window.__nhDemoAuto = 1; } catch (e) {} window.__nhDemoLoad(true); }
   window.__nhDemoStale = staleDemo && !window.__nhDemoAuto;
   /* 0.36.199: الدخول التلقائي في التجريبي بدور محدود (استقبال) مش مدير — وصاحب المستشفى يقدر يدخل كمدير بلينك */
