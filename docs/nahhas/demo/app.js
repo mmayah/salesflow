@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.7'}catch(e){return '0.440.7'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.8'}catch(e){return '0.440.8'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -979,7 +979,7 @@ const PRINT={
   try{
    const d=document.querySelector('.inv.doc');if(!d)return;
    const w=document.querySelector('.wm');if(!w)return;
-   const mm=96/25.4,pageH=(297-24)*mm; /* A4 ناقص هوامش 12مم */
+   const mm=96/25.4,pageH=(297-24)*mm; /* A4 ناقص هوامش 12 مم */
    const h=(d.getBoundingClientRect()||{}).height||0;
    const long=h>pageH*1.02;
    document.body.classList.toggle('wm-long',long);
@@ -12275,7 +12275,7 @@ window._scFullReportInner=async function(_roPrev2){
    if(_a5.err)docBad.push('معاينة الطباعة لم تُفتح داخل الصفحة');
    else{
     /* 0.36.389: المقاس يُقاس قبل التحويل (data-pw) — عرض الشاشة لا يدخل في التأكيد */
-    if(Math.abs(_a5.pw-559)>2)docBad.push('عرض ورقة A5 قبل التحويل ليس 148مم (طلع '+_a5.pw+'px)');
+    if(Math.abs(_a5.pw-559)>2)docBad.push('عرض ورقة A5 قبل التحويل ليس 148 مم (طلع '+_a5.pw+'px)');
     if(Math.abs(_a5.k*_a5.pw-_a5.shownW)>2)docBad.push('النسبة لا تطابق عرض الورقة: '+_a5.k+'×'+_a5.pw+' ≠ '+_a5.shownW);
     if(!_a5.hasPrint)docBad.push('زر الطباعة ليس داخل المعاينة');
     if(!_a5.hasIframe)docBad.push('محتوى المعاينة ليس في حاوية مستقلة');
@@ -12286,7 +12286,7 @@ window._scFullReportInner=async function(_roPrev2){
     if(_a5.vcut>2)docBad.push('محتوى الورقة أطول من الورقة بـ '+_a5.vcut+'px (قص رأسي)');
    }
    if(!_a4.err){
-    if(Math.abs(_a4.pw-794)>3)docBad.push('عرض ورقة A4 قبل التحويل ليس 210مم (طلع '+_a4.pw+'px)');
+    if(Math.abs(_a4.pw-794)>3)docBad.push('عرض ورقة A4 قبل التحويل ليس 210 مم (طلع '+_a4.pw+'px)');
     if(Math.abs(_a4.k*_a4.pw-_a4.shownW)>2)docBad.push('نسبة A4 لا تطابق عرض الورقة: '+_a4.k+'×'+_a4.pw+' ≠ '+_a4.shownW);
     if(Math.abs(_a4.shownW-_a4.fitW)>2)docBad.push('محتوى A4 مقصوص: المعروض '+_a4.shownW+' والحاوية '+_a4.fitW);
     if(_a4.overflow>2)docBad.push('محتوى A4 أوسع من الشاشة بـ '+_a4.overflow+'px (قص)');
@@ -12626,7 +12626,7 @@ window._scFullReportInner=async function(_roPrev2){
    if(!/\.wm\b/.test(_cssAll))wBad.push('صنف wm غير معرّف في الأنماط');
   }catch(e){wBad.push('تعذر فحص العلامة المائية: '+(e.message||''))}
   R.secs.push({n:'٢٦) العلامة المائية في المطبوعات',ok:!wBad.length,
-   lines:['القاعدة: كل مطبوعة (A4 و٨٠مم) تحمل شعارًا خفيفًا تحت المحتوى في المساحة الفاضية، وبيطلع في الطباعة والـPDF — وقابل للإطفاء من الإعدادات',
+   lines:['القاعدة: كل مطبوعة (A4 و٨٠ مم) تحمل شعارًا خفيفًا تحت المحتوى في المساحة الفاضية، وبيطلع في الطباعة والـPDF — وقابل للإطفاء من الإعدادات',
           'المخالفات: '+wBad.length].concat(wBad.slice(0,5))});}
  /* ٢٦-ب) الفاتورة الملغاة خارج كل أرقام الفلوس وتبقى في الأرشيف (0.36.423) */
  {const cBad=[];
@@ -14162,7 +14162,7 @@ function smartDecide(kind,ref,decision,note,nums){
    note:String(note||'').slice(0,400),nums:nums||null,by:String((curUser()||{}).u||''),at:new Date().toISOString()};
   s.smartDec.push(row);
   save(s);
-  try{AUD('smart:'+row.kind,'قرار ذكي',ref||0,row.decision+' — '+row.note.slice(0,180))}catch(e){}
+  try{AUD('smart:'+row.kind,'قواعد قرار',ref||0,row.decision+' — '+row.note.slice(0,180))}catch(e){}
   return row;
  }catch(e){return null}
 }
@@ -15474,15 +15474,22 @@ function VInvoices(){const s=store();
   +pgBar(list.length,INV_PG,invPage,'invPageSet')}
  return h}
 function monthOpts(s,cur){const set=new Set();
- /* 0.36.263: الشهور من كل البيانات (فواتير · دفعات · مصروفات · مواعيد · إقفالات) — كانت من الفواتير فقط */
- ['invoices','pays','expenses','appts','closings','refunds','compPays','prepays','moves','insPays','supPays','advances','leaves'].forEach(k=>{
-  (s[k]||[]).forEach(x=>{const m=mkey(x.date);if(m)set.add(m)})});
- /* 0.36.363: الشهور التي لها كشوف مرتبات أو قيود محفوظة يجب أن تبقى في القائمة —
-    كان شهر مايو (كشف معتمد بلا فواتير) غير موجود، فسطر الفرق بتاعه مش قابل للاختيار */
- (s.payrolls||[]).forEach(p=>{const m=mkey(p.month)||mkey(String(p.month||'')+'-01');if(m)set.add(m)});
- (s.jrnl||[]).forEach(j=>{const m=mkey(j.date);if(m)set.add(m)});
+ /* 0.440.8: كل شهر فيه بيانات لازم يظهر — المسح على كل المجموعات وكل حقول التاريخ،
+    لا على قائمة مجموعات محددة (كانت ديسمبر ٢٠٢٦ فيها ٥٠٣ سجل ولا تظهر في الفلتر). */
+ try{
+  Object.keys(s||{}).forEach(function(k){
+   const arr=s[k];if(!Array.isArray(arr))return;
+   arr.forEach(function(x){
+    if(!x||typeof x!=='object')return;
+    ['date','at','month','day','created','paidAt','d','from','to','last_at'].forEach(function(f){
+     const v=x[f];if(typeof v!=='string')return;
+     const m=v.slice(0,7);if(/^\d{4}-\d{2}$/.test(m))set.add(m);
+    });
+   });
+  });
+ }catch(e){}
  set.add(TODAY().slice(0,7));
- if(cur)set.add(String(cur)); /* 0.36.353: الشهر المختار يجب أن يظهر في القائمة حتى لو لا يوجد عليه بيانات */
+ if(cur)set.add(String(cur)); /* الشهر المختار يجب أن يظهر في القائمة حتى لو لا يوجد عليه بيانات */
  return [...set].sort().reverse().map(m=>'<option value="'+m+'" '+(m===cur?'selected':'')+'>'+mname(m)+'</option>').join('')+'<option value="" '+(cur===''?'selected':'')+'>كل الشهور</option>'}
 window.invSearch=v=>{invQ=v;render();const i=document.querySelector('.filters input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
 window.invSetMonth=v=>{invMonth=v;render()};
@@ -15718,7 +15725,7 @@ window.invSave=async()=>{const s=store(),d=invDraft;if(!d||!d.patient)return war
  if(_back){go('patient-'+_back);toast('تم حفظ الفاتورة رقم '+v.no)}
  else{go('inv-'+v.id);toast('تم حفظ الفاتورة رقم '+v.no);setTimeout(()=>{try{window.print()}catch(e){}},500)}};
 
-/* 0.36.188t: إيصال ٨٠مم كاختيار جانب A4 — نفس بيانات الفاتورة، عرض ضيق للطابعة الحرارية.
+/* 0.36.188t: إيصال ٨٠ مم كاختيار جانب A4 — نفس بيانات الفاتورة، عرض ضيق للطابعة الحرارية.
    الافتراضي فضل A4 وكل أزرار الطباعة القديمة مثل ما هي؛ هذا زر إضافي فقط. */
 /* 0.36.363: نفس مستند الحراري متاح كـHTML كامل — الاختبار بيطبع نسخة المطبعة الحقيقية مش نسخة مشابهة */
 function r80doc(inner,title){
@@ -15742,7 +15749,7 @@ function print80(inner,title){
 }
 window.__r80doc=r80doc;
 window.invR80Html=id=>{
- /* 0.36.423: إيصال 80مم بنفس صيغة الأرقام اللاتينية — وبفاصل الآلاف نفسه (0.36.424) */
+ /* 0.36.423: إيصال 80 مم بنفس صيغة الأرقام اللاتينية — وبفاصل الآلاف نفسه (0.36.424) */
  const num=x=>numEn(x).replace(/,/g,'٬');
  const s=store(),c=s.cfg,v=(s.invoices||[]).find(x=>x.id===id);if(!v)return '';
  const p=pat(s,v.patient),due=invDue(s,v),paid=invPaid(s,v),sub=invSub(v);
@@ -15773,7 +15780,7 @@ window.invR80Html=id=>{
  h+='<div class=f dir=ltr>'+esc(new Date().toLocaleString('ar-EG-u-nu-latn'))+'</div>';
  return h;
 };
-window.invR80=id=>{const h=invR80Html(id);if(!h)return toast('الفاتورة غير موجودة');print80(h,'إيصال 80مم')};
+window.invR80=id=>{const h=invR80Html(id);if(!h)return toast('الفاتورة غير موجودة');print80(h,'إيصال 80 مم')};
 /* 0.36.191: طباعة A4 للفاتورة من نفس مستند الطباعة — بدون أزرار الشاشة */
 window.printInvA4=id=>{
  const h=(window.__invDocs||{})[id];
@@ -15875,7 +15882,7 @@ function VInvCore(id){const s=store(),c=s.cfg,v=s.invoices.find(x=>x.id===id);
  return _doc
  +'<div class="panel noprint"><button class="add sm" onclick="printInvA4('+v.id+')">'+ICO.printer+' طباعة A4</button> '
  +(due>0&&canAct('collect')?'<button class="add sm" onclick="collect('+v.id+')">💵 تحصيل '+num(due)+'</button> ':'')
- +'<button class="add sm grey" onclick="invR80('+v.id+')">🧾 إيصال 80مم</button> '
+ +'<button class="add sm grey" onclick="invR80('+v.id+')">🧾 إيصال 80 مم</button> '
  +(vatCfg(s).on&&!(+v.vat>0)&&!v.vatAppliedAt&&canAct('invNew')?'<button class="add sm grey" onclick="invApplyVat('+v.id+')">➕ طبّق الضريبة على الفاتورة هذه</button> ':'')
  +(v.vatAppliedAt?'<span class=hint>ضريبة مطبقة</span> ':'')
  +(canAct('invNew')?'<button class="add sm grey" onclick="invEdit('+v.id+')">✏ تعديل</button> ':'')
@@ -16061,7 +16068,7 @@ window.payReceipt=id=>{const s=store(),x=(s.pays||[]).find(y=>+y.id===+id);if(!x
   +'<div class=inv-line><div>إجمالي الفاتورة: '+num(invTotal(v))+' ج</div>'
   +'<div>المحصّل كله: '+num(paidAll)+' ج</div><div>الباقي: <b>'+num(due)+' ج</b></div></div>';
  const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
- /* 0.36.389: السند الحراري ٨٠مم افتراضيًا مثل فاتورة البيع — A4 لو المستخدم اختاره في الإعدادات */
+ /* 0.36.389: السند الحراري ٨٠ مم افتراضيًا مثل فاتورة البيع — A4 لو المستخدم اختاره في الإعدادات */
  const _pA4=String((s.cfg||{}).printSize||'').toUpperCase()==='A4';
  const _pg=_pA4?'@page{size:A4;margin:12mm}':'@page{size:80mm auto;margin:3mm}';
  w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سند تحصيل '+(x.no||'')+'</title>'
@@ -19426,7 +19433,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
    +'<label class="filebtn" for=wmFile>📁 شعار العلامة</label>'
    +'<input type=file id=wmFile accept="image/png,image/jpeg" onchange="wmLogoPick(event)" style="position:absolute;width:1px;height:1px;opacity:0">'
    +'<button class="add sm grey" type=button onclick="wmLogoClear()">مسح شعار العلامة</button>'
-   +'<span class=hint style="flex:1 1 180px">تظهر في نص الورقة خلف المحتوى في كل المطبوعات — A4 (فاتورة · سند · كشف حساب · تقارير) وإيصال 80مم — وفي كل صفحة، وتُطبع في الـPDF.</span></div></div>'})()
+   +'<span class=hint style="flex:1 1 180px">تظهر في نص الورقة خلف المحتوى في كل المطبوعات — A4 (فاتورة · سند · كشف حساب · تقارير) وإيصال 80 مم — وفي كل صفحة، وتُطبع في الـPDF.</span></div></div>'})()
  +'<div class=cfgcard><div class=cfghead><span class=cfgico>🧾</span><span class=cfgt>الفاتورة وأرقام المستندات</span></div><div class=cfggrid>'
  +'<label class="cfgfield full"><span>جملة آخر الفاتورة</span><input name=footer value="'+esc(c.footer||'')+'" placeholder="شكرًا لتعاملكم معنا"></label>'
  +'<label class="cfgfield ro"><span>رقم الفاتورة التالي</span><input value="'+(+c.invno||1)+'" readonly dir=ltr></label>'
