@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.441.6'}catch(e){return '0.441.6'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.441.7'}catch(e){return '0.441.7'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -21081,11 +21081,6 @@ function baselinePanel(s){
    +'<tr><th>الخصوم وحقوق الملكية</th><th>'+num(b.tlEq)+'</th><th>'+num(cur.tlEq)+'</th><th>'+cmp(b.tlEq,cur.tlEq)+'</th></tr>'
    +'<tr><th>مستحق المرضى (صافي)</th><th>'+num(b.dues.net)+'</th><th>'+num(cur.dues.net)+'</th><th>'+cmp(b.dues.net,cur.dues.net)+'</th></tr>'
    +'</table><p class=hint>الفرق صفر معناها أن أرقام نوفمبر ما زالت تُحسب من نفس نقطة البداية المثبتة. أي فرق يظهر هنا يحتاج مراجعة قبل الاعتماد على تقارير الشهر.</p>';
-  /* 0.441.6: السجل ظاهر دائمًا — قبل التثبيت وبعده */
-  h+='<div class=panel><b>سجل تغييرات خط الأساس ('+(s.baselineLog||[]).length+')</b><table class=ptbl><tr><th>التاريخ</th><th>بواسطة</th><th>إجمالي الأصول</th><th>الخصوم وحقوق الملكية</th><th>مستحق المرضى</th></tr>'
-   +((s.baselineLog||[]).length?s.baselineLog.slice().reverse().map(x=>'<tr><td>'+esc(bkFmtAt(new Date(String(x.at)).getTime()))+'</td><td>'+esc(x.by||'—')+'</td><td>'+num(x.ta)+'</td><td>'+num(x.tlEq)+'</td><td>'+num(x.duesNet)+'</td></tr>').join('')
-     :'<tr><td colspan=5 class=hint>لم يُثبَّت خط الأساس بعد — أول تثبيت سيظهر هنا بتاريخه واسم من ثبّته.</td></tr>')
-   +'</table><p class=hint>كل تثبيت جديد يُضاف هنا ولا يمحو ما قبله.</p></div>';
  }else{
   h+='<table class=ptbl><tr><th>البند</th><th>القيمة عند '+esc(fdate(BASE_ASOF))+'</th></tr>'
    +cur.assets.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td></tr>').join('')
@@ -21094,6 +21089,11 @@ function baselinePanel(s){
    +'<tr><th>مستحق المرضى (صافي)</th><th>'+num(cur.dues.net)+'</th></tr></table>'
    +'<p class=hint>لم يُثبَّت خط الأساس بعد — الأرقام أعلاه محسوبة الآن، والتثبيت يحفظها بتاريخ واسم.</p>';
  }
+  /* 0.441.6: السجل ظاهر دائمًا — قبل التثبيت وبعده */
+  h+='<div class=panel><b>سجل تغييرات خط الأساس ('+(s.baselineLog||[]).length+')</b><table class=ptbl><tr><th>التاريخ</th><th>بواسطة</th><th>إجمالي الأصول</th><th>الخصوم وحقوق الملكية</th><th>مستحق المرضى</th></tr>'
+   +((s.baselineLog||[]).length?s.baselineLog.slice().reverse().map(x=>'<tr><td>'+esc(bkFmtAt(new Date(String(x.at)).getTime()))+'</td><td>'+esc(x.by||'—')+'</td><td>'+num(x.ta)+'</td><td>'+num(x.tlEq)+'</td><td>'+num(x.duesNet)+'</td></tr>').join('')
+     :'<tr><td colspan=5 class=hint>لم يُثبَّت خط الأساس بعد — أول تثبيت سيظهر هنا بتاريخه واسم من ثبّته.</td></tr>')
+   +'</table><p class=hint>كل تثبيت جديد يُضاف هنا ولا يمحو ما قبله.</p></div>';
  h+='<div class="quick noprint" style="margin-top:6px"><button class="add sm" onclick="baselinePin()">📌 تثبيت خط أساس نوفمبر</button></div></div>';
  return h}
 /* 0.36.434: شاشة مستقلة لخط الأساس — كانت مدفونة داخل الميزانية ولا تُوجد بالاسم */

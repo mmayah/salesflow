@@ -1,6 +1,6 @@
 El Nahas Hospital - server addresses
 
 Open from any device on the same network:
-http://172.20.217.224:4799
+http://172.20.237.235:4794
 
-On this PC: http://localhost:4799
+On this PC: http://localhost:4794
