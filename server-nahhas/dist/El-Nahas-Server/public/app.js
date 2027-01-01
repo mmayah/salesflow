@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.2'}catch(e){return '0.442.2'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.3'}catch(e){return '0.442.3'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -1448,7 +1448,7 @@ const ACT_WHO={patientEdit:'تسجيل وتعديل بيانات المرضى',c
 /* 0.36.391: قائمة المسارات المعروفة — تُولَّد من الكود نفسه (tools/gen-routes.mjs) ولا تُكتب باليد.
    كانت قائمة سماح صغيرة، فأي رابط مباشر لشاشة موجودة (مثل #bk أو #inv-new) كان يقول «الصفحة غير موجودة». */
 /*ROUTES:BEGIN*/
-const KNOWN_ROUTES={"acc-aging":1,"acc-entry":1,"acc-income":1,"acc-journal":1,"acc-sheet":1,"base-nov":1,"acc-trial":1,"accounts":1,"activity":1,"adm-":1,"adm-new":1,"admtra-":1,"apprq":1,"assets-count":1,"assocs":1,"assoc-":1,"assoc-new":1,"whatsnew":1,"att":1,"attdev":1,"attdirect":1,"attimp":1,"attmobile":1,"attset":1,"attunmatched":1,"audit":1,"auths":1,"bank-log":1,"banks":1,"bedocc":1,"bm-":1,"bm-acts":1,"bm-mem":1,"bm-new":1,"bm-set":1,"board":1,"boardmtg":1,"books-check":1,"capital":1,"care-":1,"complaints":1,"complaints-":1,"complaints-how":1,"complaint-":1,"chat":1,"chat-me":1,"chat-new":1,"chatg-new":1,"claim-":1,"claim-new":1,"claims":1,"close-":1,"count-":1,"count-new":1,"ct":1,"ct-contracts":1,"set-move":1,"ct-terms":1,"custody":1,"custody-":1,"custody-new":1,"datagaps":1,"devset":1,"dispense":1,"docs":1,"ei-set":1,"einvoice":1,"emp-edit-":1,"emp-new":1,"empdocs":1,"er-":1,"er-new":1,"exp-new":1,"expiring":1,"honor":1,"incident-":1,"incidents":1,"ins":1,"inspay":1,"instr-":1,"instr-new":1,"instrs":1,"insurance":1,"cloud-setup":1,"inv-":1,"inv-new":1,"invoices":1,"issue-new":1,"item-":1,"item-new":1,"itemsimport":1,"jd-form":1,"jobdesc":1,"kpi":1,"lab":1,"lab-":1,"lab-new":1,"lab-prices":1,"lab-rep":1,"lab-tests":1,"labcrit":1,"leaves":1,"maint":1,"maint-":1,"maint-new":1,"materials":1,"meals":1,"mkt":1,"mods":1,"moves-noreason":1,"nursing":1,"or-":1,"or-new":1,"or-prod":1,"order-":1,"order-new":1,"orders":1,"ot":1,"patacc-":1,"patient-":1,"patient-new":1,"pay-accrual":1,"pen":1,"perms":1,"perms-print":1,"petty":1,"pharmacy":1,"pharmret":1,"po-":1,"po-new":1,"prepay-":1,"preq-":1,"preq-new":1,"preqs":1,"price-edits":1,"purinv-":1,"purinv-new":1,"pv-":1,"q-":1,"quality":1,"queue":1,"rad":1,"rad-new":1,"rad-prices":1,"rad-rep":1,"reception":1,"rep-claims":1,"rep-exp":1,"rep-lab":1,"rep-month":1,"rep-pay":1,"rep-pharm":1,"rep-ward":1,"reports":1,"rules":1,"rfq-":1,"rfq-new":1,"rx":1,"rx-":1,"rx-0":1,"rxnew":1,"rxnew-":1,"selfcheck":1,"settings":1,"settings-price":1,"sh-":1,"sh-acc":1,"sh-add":1,"sh-close":1,"sh-con":1,"sh-set":1,"shareholders":1,"shield":1,"shield-":1,"shield-cfg":1,"shield-new":1,"shield-terms":1,"shiftclose":1,"shiftgrid":1,"shifts":1,"shiftswap":1,"soap-":1,"stkloc":1,"stkmoves":1,"stock":1,"stocktake":1,"sup-":1,"sup-new":1,"sup-pay-":1,"sup-pays":1,"suppliers":1,"svc-dups":1,"svc-print":1,"today":1,"units":1,"user-new":1,"writeoff":1};
+const KNOWN_ROUTES={"acc-aging":1,"acc-entry":1,"acc-income":1,"acc-journal":1,"acc-sheet":1,"base-nov":1,"acc-trial":1,"accounts":1,"activity":1,"adm-":1,"adm-new":1,"admtra-":1,"apprq":1,"assets-count":1,"assocs":1,"assoc-":1,"assoc-new":1,"whatsnew":1,"att":1,"attdev":1,"attdirect":1,"attimp":1,"attmobile":1,"attset":1,"attunmatched":1,"audit":1,"auths":1,"bank-log":1,"banks":1,"bedocc":1,"bm-":1,"bm-acts":1,"bm-mem":1,"bm-new":1,"bm-set":1,"board":1,"boardmtg":1,"books-check":1,"capital":1,"care-":1,"safety":1,"safety-":1,"blood":1,"bloodbank":1,"handhyg":1,"exposure":1,"retention":1,"docctl":1,"risks":1,"labqc":1,"indicators":1,"complaints":1,"complaints-":1,"complaints-how":1,"complaint-":1,"chat":1,"chat-me":1,"chat-new":1,"chatg-new":1,"claim-":1,"claim-new":1,"claims":1,"close-":1,"count-":1,"count-new":1,"ct":1,"ct-contracts":1,"set-move":1,"ct-terms":1,"custody":1,"custody-":1,"custody-new":1,"datagaps":1,"devset":1,"dispense":1,"docs":1,"ei-set":1,"einvoice":1,"emp-edit-":1,"emp-new":1,"empdocs":1,"er-":1,"er-new":1,"exp-new":1,"expiring":1,"honor":1,"incident-":1,"incidents":1,"ins":1,"inspay":1,"instr-":1,"instr-new":1,"instrs":1,"insurance":1,"cloud-setup":1,"inv-":1,"inv-new":1,"invoices":1,"issue-new":1,"item-":1,"item-new":1,"itemsimport":1,"jd-form":1,"jobdesc":1,"kpi":1,"lab":1,"lab-":1,"lab-new":1,"lab-prices":1,"lab-rep":1,"lab-tests":1,"labcrit":1,"leaves":1,"maint":1,"maint-":1,"maint-new":1,"materials":1,"meals":1,"mkt":1,"mods":1,"moves-noreason":1,"nursing":1,"or-":1,"or-new":1,"or-prod":1,"order-":1,"order-new":1,"orders":1,"ot":1,"patacc-":1,"patient-":1,"patient-new":1,"pay-accrual":1,"pen":1,"perms":1,"perms-print":1,"petty":1,"pharmacy":1,"pharmret":1,"po-":1,"po-new":1,"prepay-":1,"preq-":1,"preq-new":1,"preqs":1,"price-edits":1,"purinv-":1,"purinv-new":1,"pv-":1,"q-":1,"quality":1,"queue":1,"rad":1,"rad-new":1,"rad-prices":1,"rad-rep":1,"reception":1,"rep-claims":1,"rep-exp":1,"rep-lab":1,"rep-month":1,"rep-pay":1,"rep-pharm":1,"rep-ward":1,"reports":1,"rules":1,"rfq-":1,"rfq-new":1,"rx":1,"rx-":1,"rx-0":1,"rxnew":1,"rxnew-":1,"selfcheck":1,"settings":1,"settings-price":1,"sh-":1,"sh-acc":1,"sh-add":1,"sh-close":1,"sh-con":1,"sh-set":1,"shareholders":1,"shield":1,"shield-":1,"shield-cfg":1,"shield-new":1,"shield-terms":1,"shiftclose":1,"shiftgrid":1,"shifts":1,"shiftswap":1,"soap-":1,"stkloc":1,"stkmoves":1,"stock":1,"stocktake":1,"sup-":1,"sup-new":1,"sup-pay-":1,"sup-pays":1,"suppliers":1,"svc-dups":1,"svc-print":1,"today":1,"units":1,"user-new":1,"writeoff":1};
 /*ROUTES:END*/
 function routeKnown(r){
  const x=String(r||'');
@@ -2400,6 +2400,7 @@ window.admSave=async e=>{e.preventDefault();if(!canAct('admit'))return noPerm('a
  /* 0.36.128: التنويم يحتاج طبيب وتشخيص مبدئي */
  if(!String(f.doctor||'').trim())return warn('اكتب اسم الطبيب المسؤول عن الإقامة','الطبيب');
  if(!String(f.dx||'').trim())return warn('اكتب التشخيص المبدئي — مطلوب قبل الإقامة','التشخيص المبدئي');
+ if(!String(f.icd||'').trim())return warn('كود ICD-10 مطلوب قبل الإقامة','كود ICD-10');
  if(admAtBed(s,bed))return warn('السرير هذا مشغول','السرير');
  {const _open=(s.admissions||[]).find(x=>+x.patient===+PK.adm.pid&&x.status==='active');
   if(_open){const _bn=bedName(s,_open.bed)||'سرير غير محدد';
@@ -7194,7 +7195,7 @@ function VTimeline(id){const s=store(),p=pat(s,id);
 /* 5) بحث سريع عن مريض من الترويسة */
 /* 0.441: بحث موحّد — المرضى + الشاشات الداخلية + النسخ الاحتياطي + الشكاوى + الجديد في النسخة + قواعد القرار.
    والنص المكتوب يبقى محفوظًا عند إعادة الفتح. */
-const HQ_INDEX=[['complaints','شكاوى المرضى والزوار','شكاوى · شكوى · اقتراح · اقتراحات · مرضى · زوار · صندوق'],['complaints-how','كيف تقدم شكوى أو اقتراح','كيف تقدم شكوى · قنوات الشكاوى'],['settings-backup','النسخ الاحتياطي والخادم','نسخ احتياطي · باك اب · نسخة · استرجاع · تشفير'],['quality','الشكاوى والجودة','شكاوى · شكوى · ملاحظة · مؤشر'],['whatsnew','الجديد في النسخة','الجديد · تحديث · ما تغيّر'],['rules','قواعد القرار','قواعد · حواجز · الحواجز والقواعد التي تمنع الخطأ'],['activity','سجل النشاط','من عمل ماذا ومتى'],['audit','سجل التدقيق','تعديلات وحذوفات']];
+const HQ_INDEX=[['safety','سلامة المريض','سلامة المريض · مخاطر · إنذار مبكر · أوامر شفهية'],['bloodbank','بنك الدم','بنك الدم · أكياس · فصيلة'],['blood','نقل الدم','نقل الدم · نقل'],['exposure','التعرض المهني','وخز إبرة · تعرض'],['retention','سجل حفظ السجلات','حفظ السجلات · إتلاف'],['indicators','مؤشرات الجودة','مؤشرات · مؤشر · جودة'],['handhyg','نظافة اليدين','نظافة اليدين · غسل اليدين'],['docctl','ضبط الوثائق والسجلات','وثائق · سياسات · إصدارات'],['risks','سجل المخاطر','مخاطر · خطر'],['labqc','ضبط جودة المعمل','ضبط جودة · QC · زمن الاستجابة'],['complaints','شكاوى المرضى والزوار','شكاوى · شكوى · اقتراح · اقتراحات · مرضى · زوار · صندوق'],['complaints-how','كيف تقدم شكوى أو اقتراح','كيف تقدم شكوى · قنوات الشكاوى'],['settings-backup','النسخ الاحتياطي والخادم','نسخ احتياطي · باك اب · نسخة · استرجاع · تشفير'],['quality','الشكاوى والجودة','شكاوى · شكوى · ملاحظة · مؤشر'],['whatsnew','الجديد في النسخة','الجديد · تحديث · ما تغيّر'],['rules','قواعد القرار','قواعد · حواجز · الحواجز والقواعد التي تمنع الخطأ'],['activity','سجل النشاط','من عمل ماذا ومتى'],['audit','سجل التدقيق','تعديلات وحذوفات']];
 window.hqSet=v=>{const box=document.getElementById('hqr');if(!box)return;
  const q=String(v||'').trim().toLowerCase();
  try{window.__hqQ=String(v||'');localStorage.setItem('nh.hq.q',String(v||''))}catch(e){}
@@ -7481,7 +7482,7 @@ window.patCoverSet=(pid,v)=>{const s=store(),p=pat(s,pid);if(!p)return;
  p.cover=Math.max(0,Math.min(100,+v||0));save(s);render()};
 
 /* ===== التوجيه ===== */
-const TABS={complaints:'شكاوى المرضى والزوار',docs:'مكتبة المستندات',devset:'GAMA SOLUTIONS',today:'الرئيسية',patients:'المرضى',queue:'العيادات',follow:'المتابعة',inpatient:'الداخلي',board:'لوحة الغرف',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',suppliers:'الموردون',insurance:'الشركات',claims:'المطالبات',hr:'الموظفون',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف',reception:'الاستقبال',pharmacy:'الصيدلية',accounts:'الحسابات','base-nov':'خط أساس نوفمبر ٢٠٢٦',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',quality:'الجودة',rules:'قواعد القرار',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attdirect:'البصمة المباشرة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',jobdesc:'الوصف الوظيفي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'المحادثات',settings:'الإعدادات',mods:'الوحدات الاختيارية',shareholders:'المساهمين والأسهم',boardmtg:'اجتماعات المجلس',einvoice:'الفاتورة الإلكترونية',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
+const TABS={safety:'سلامة المريض',bloodbank:'بنك الدم',blood:'نقل الدم',handhyg:'نظافة اليدين',exposure:'التعرض المهني',retention:'سجل حفظ السجلات',docctl:'ضبط الوثائق والسجلات',risks:'سجل المخاطر',labqc:'ضبط جودة المعمل',indicators:'مؤشرات الجودة',complaints:'شكاوى المرضى والزوار',docs:'مكتبة المستندات',devset:'GAMA SOLUTIONS',today:'الرئيسية',patients:'المرضى',queue:'العيادات',follow:'المتابعة',inpatient:'الداخلي',board:'لوحة الغرف',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',suppliers:'الموردون',insurance:'الشركات',claims:'المطالبات',hr:'الموظفون',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف',reception:'الاستقبال',pharmacy:'الصيدلية',accounts:'الحسابات','base-nov':'خط أساس نوفمبر ٢٠٢٦',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',quality:'الجودة',rules:'قواعد القرار',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attdirect:'البصمة المباشرة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',jobdesc:'الوصف الوظيفي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'المحادثات',settings:'الإعدادات',mods:'الوحدات الاختيارية',shareholders:'المساهمين والأسهم',boardmtg:'اجتماعات المجلس',einvoice:'الفاتورة الإلكترونية',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
 
 /* 0.36.146: مكتبة مستندات المستشفى — ملفات محلية تفتح أوفلاين من الخادم */
 const DOCS=[
@@ -7537,7 +7538,7 @@ const GROUPS=[
  {k:'money',   t:'الحسابات والمالية', ic:'cash',  d:'الفواتير · الشركات · المطالبات · الخزينة والبنوك · العهد · الحسابات', anchors:['invoices','accounts'], items:['invoices','einvoice','insurance','claims','banks','petty','custody','accounts','ct','mkt']},
  {k:'store',   t:'المخازن والمشتريات', ic:'box',  d:'المخزون · الصيدلية · المشتريات · الموردون', anchors:['stock','materials'], items:['stock','itemsimport','materials','suppliers','stkloc','pharmacy']},
  {k:'assets',  t:'الأصول والصيانة',  ic:'gear',  d:'الأصول والإهلاك · رأس المال · الصيانة والأجهزة · الإسعاف', anchors:['assets','capital'], items:['assets','capital','shareholders','maintenance','calibration','ambulance']},
- {k:'quality', t:'الجودة',           ic:'shield',d:'مؤشرات · جولات تفتيش · شكاوى المرضى', anchors:['quality','complaints'], items:['quality','complaints','infection','rules']},
+ {k:'quality', t:'الجودة',           ic:'shield',d:'مؤشرات · جولات تفتيش · شكاوى المرضى', anchors:['quality','complaints'], items:['quality','complaints','safety','bloodbank','indicators','handhyg','infection','exposure','docctl','retention','risks','labqc','rules']},
  {k:'more',    t:'التقارير والسجلات', ic:'rep',   d:'التقارير · الحوادث · المحادثات', anchors:['reports'], items:['reports','docs','kpi','activity','incidents','chat','boardmtg']}
 ];
 function groupOf(pg){for(const g of GROUPS){if(g.items.indexOf(pg)>=0)return g}return null}
@@ -7581,8 +7582,8 @@ const REGS={
   row:x=>[esc(x.device||''),esc(x.code||'—'),fdate(x.date),fdate(x.next||''),esc(x.result||'—'),esc(x.tech||'—')]},
  infection:{t:'ترصد العدوى والتبليغ',ico:'shield',d:'العدوى المكتسبة والتبليغ الإجباري عن الأحداث',
   f:[['kind','النوع (عدوى مكتسبة/تبليغ إجباري/وبائي)','t'],['date','التاريخ','d'],['dept','القسم','t'],['patient','المريض','t'],['organism','الميكروب/التشخيص','t'],['action','الإجراء المتخذ','t'],['status','الحالة','t']],
-  cols:['النوع','التاريخ','القسم','المريض','الميكروب','الإجراء','الحالة'],
-  row:x=>[esc(x.kind||''),fdate(x.date),esc(x.dept||'—'),esc(x.patient||'—'),esc(x.organism||'—'),esc(x.action||'—'),esc(x.status||'')]},
+  cols:['النوع','التاريخ','القسم','المريض','الميكروب','الجهاز','الإجراء','الحالة'],
+  row:x=>[esc(x.kind||''),fdate(x.date),esc(x.dept||'—'),esc(x.patient||'—'),esc(x.organism||'—'),esc(x.device||'—'),esc(x.action||'—'),esc(x.status||'')]},
  ambulance:{t:'الإسعاف',ico:'er',d:'سيارات الإسعاف والرحلات والسواقين',
   f:[['car','السيارة','t'],['plate','اللوحة','t'],['date','التاريخ','d'],['from','من','t'],['to','إلى','t'],['patient','المريض','t'],['driver','السواق','t'],['status','الحالة','t']],
   cols:['السيارة','اللوحة','التاريخ','من','إلى','المريض','السواق','الحالة'],
@@ -10071,7 +10072,7 @@ window.qPrintReport=()=>{const s=store(),list=qList(s);
  w.document.close()};
 
 
-/* ===== 0.442.2: شكاوى المرضى والزوار ===== */
+/* ===== 0.442.3: شكاوى المرضى والزوار ===== */
 const C_TYPES=['طبية','مالية','سلوك','انتظار','نظافة','اقتراح'];
 const C_CHANNELS=['صندوق','هاتف','استمارة','الموقع','مباشر'];
 const C_SEV=['منخفضة','متوسطة','عالية'];
@@ -10949,7 +10950,7 @@ window.printAtt=()=>{const s=store(),t=TODAY(),today=(s.att||[]).filter(a=>a.dat
  w.document.close()};
 
 /* 0.36.103: وصف قصير لكل شاشة يظهر في كروت القسم */
-const SCREEN_DESC={patients:'ملفات المرضى والبحث والتحميل',queue:'قائمة الانتظار العيادات والمواعيد',inpatient:'الإقامة والأسرّة والإخلاء',board:'خريطة الغرف وحالتها',nursing:'التمريض والعلامات الحيوية',er:'استقبال الطوارئ',or:'جدول العمليات',orders:'طلبات المعمل والأشعة',lab:'الفحوصات والنتائج',incubators:'الحضانات',morgue:'المشرحة',meals:'المطبخ والوجبات',units:'الهيكل التنظيمي',jobdesc:'أوصاف الوظائف والمهام',hr:'ملفات الموظفين',honor:'لوحة الشرف',att:'الحضور والانصراف',shifts:'الورديات',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',payroll:'كشف المرتبات',invoices:'الفواتير والتحصيل',insurance:'الشركات والتأمين',claims:'المطالبات',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',custody:'عهد الموظفين',accounts:'شجرة الحسابات والدفتر','base-nov':'الأرصدة الافتتاحية التي تبدأ منها حسابات نوفمبر ٢٠٢٦ — خط الأساس المثبَّت والمقارنة به',ct:'العضويات والعقود',mkt:'التسويق والافتتاح',stock:'المخزون والأصناف',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف من Excel',reception:'شاشة الاستقبال والمواعيد',pharmacy:'الصيدلية والوصفات',materials:'المشتريات وأوامر الشراء',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',calibration:'معايرة الأجهزة',ambulance:'الإسعاف',quality:'مؤشرات الجودة والملاحظات',complaints:'شكاوى المرضى والزوار ومؤشراتها',infection:'ترصد العدوى',reports:'التقارير',kpi:'مؤشرات التشغيل',settings:'إعدادات البرنامج',devset:'GAMA SOLUTIONS',mods:'فتح وقفل الوحدات الاختيارية',shareholders:'سجل المساهمين والأسهم وتوزيع الأرباح',boardmtg:'اجتماعات مجلس الإدارة ومتابعة القرارات',einvoice:'الفواتير الضريبية الإلكترونية والـQR',follow:'متابعة المرضى',activity:'مركز النشاط',incidents:'سجل الحوادث',chat:'المحادثات الداخلي',docs:'مكتبة المستندات',suppliers:'الموردين وكشوفهم',stkloc:'أماكن التخزين',mkt:'التسويق والافتتاح',today:'الرئيسية والملخص اليومي'};
+const SCREEN_DESC={patients:'ملفات المرضى والبحث والتحميل',queue:'قائمة الانتظار العيادات والمواعيد',inpatient:'الإقامة والأسرّة والإخلاء',board:'خريطة الغرف وحالتها',nursing:'التمريض والعلامات الحيوية',er:'استقبال الطوارئ',or:'جدول العمليات',orders:'طلبات المعمل والأشعة',lab:'الفحوصات والنتائج',incubators:'الحضانات',morgue:'المشرحة',meals:'المطبخ والوجبات',units:'الهيكل التنظيمي',jobdesc:'أوصاف الوظائف والمهام',hr:'ملفات الموظفين',honor:'لوحة الشرف',att:'الحضور والانصراف',shifts:'الورديات',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',payroll:'كشف المرتبات',invoices:'الفواتير والتحصيل',insurance:'الشركات والتأمين',claims:'المطالبات',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',custody:'عهد الموظفين',accounts:'شجرة الحسابات والدفتر','base-nov':'الأرصدة الافتتاحية التي تبدأ منها حسابات نوفمبر ٢٠٢٦ — خط الأساس المثبَّت والمقارنة به',ct:'العضويات والعقود',mkt:'التسويق والافتتاح',stock:'المخزون والأصناف',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف من Excel',reception:'شاشة الاستقبال والمواعيد',pharmacy:'الصيدلية والوصفات',materials:'المشتريات وأوامر الشراء',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',calibration:'معايرة الأجهزة',ambulance:'الإسعاف',quality:'مؤشرات الجودة والملاحظات',handhyg:'نظافة اليدين والالتزام',safety:'سلامة المريض',bloodbank:'بنك الدم',blood:'نقل الدم',exposure:'التعرض المهني',retention:'سجل حفظ السجلات الطبية',docctl:'ضبط الوثائق والسجلات',risks:'سجل المخاطر',labqc:'ضبط جودة المعمل وزمن الاستجابة',indicators:'مؤشرات الجودة',complaints:'شكاوى المرضى والزوار ومؤشراتها',infection:'ترصد العدوى',reports:'التقارير',kpi:'مؤشرات التشغيل',settings:'إعدادات البرنامج',devset:'GAMA SOLUTIONS',mods:'فتح وقفل الوحدات الاختيارية',shareholders:'سجل المساهمين والأسهم وتوزيع الأرباح',boardmtg:'اجتماعات مجلس الإدارة ومتابعة القرارات',einvoice:'الفواتير الضريبية الإلكترونية والـQR',follow:'متابعة المرضى',activity:'مركز النشاط',incidents:'سجل الحوادث',chat:'المحادثات الداخلي',docs:'مكتبة المستندات',suppliers:'الموردين وكشوفهم',stkloc:'أماكن التخزين',mkt:'التسويق والافتتاح',today:'الرئيسية والملخص اليومي'};
 function emptyBox(icon,title,hint){return '<div class=empty><div class=eic>'+icon+'</div><b>'+esc(title)+'</b>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</div>'}
 function VGroup(k){
  const g=GROUPS.find(x=>x.k===k); if(!g)return '<div class=panel><p class=hint>القسم غير موجود.</p></div>';
@@ -10997,7 +10998,7 @@ window.qkRun=q=>{
  const rows=[],scRows=[];
  /* 0.36.184: الفهرس يعرض كل الشاشات، والبحث بيلاقي أي جزء من اسم الشاشة أو وصفها أو مفتاحها */
  /* 0.441.3: مداخل ثابتة يبحث عنها المستخدم بالاسم — النسخ الاحتياطي والشكاوى والجديد وقواعد القرار */
- const QK_FIX=[['complaints','شكاوى المرضى والزوار','شكاوى · شكوى · اقتراح · اقتراحات · زوار · صندوق'],['complaints-how','كيف تقدم شكوى أو اقتراح','كيف تقدم شكوى · قنوات الشكاوى'],
+ const QK_FIX=[['safety','سلامة المريض','سلامة المريض · مخاطر'],['bloodbank','بنك الدم','بنك الدم'],['blood','نقل الدم','نقل الدم'],['exposure','التعرض المهني','وخز إبرة'],['retention','سجل حفظ السجلات','حفظ السجلات · إتلاف'],['indicators','مؤشرات الجودة','مؤشرات · جودة'],['handhyg','نظافة اليدين','نظافة اليدين'],['docctl','ضبط الوثائق والسجلات','وثائق · سياسات'],['risks','سجل المخاطر','مخاطر'],['labqc','ضبط جودة المعمل','ضبط جودة · زمن الاستجابة'],['complaints','شكاوى المرضى والزوار','شكاوى · شكوى · اقتراح · اقتراحات · زوار · صندوق'],['complaints-how','كيف تقدم شكوى أو اقتراح','كيف تقدم شكوى · قنوات الشكاوى'],
   ['settings-backup','النسخ الاحتياطي والخادم','نسخ احتياطي · باك اب · استرجاع · تشفير · مكان النسخة'],
   ['quality','الجودة','ملاحظات · جولات تفتيش · مؤشرات'],
   ['whatsnew','الجديد في النسخة','الجديد · تحديث · ما تغيّر'],
@@ -11089,6 +11090,8 @@ function pageOf(r){if(!r)return 'today';
  if(r==='apprq')return 'banks';
  if(r.startsWith('q-'))return 'quality';
  if(r==='complaints'||r==='complaints-how'||r.startsWith('complaint-'))return 'quality';
+ if(r==='handhyg'||r==='docctl'||r==='risks'||r==='labqc'||r==='indicators'||r==='exposure'||r==='retention'||r==='safety'||r.startsWith('safety-')||r==='blood'||r==='bloodbank')return 'quality';
+ if(r==='labqc')return 'lab';
  if(typeof TABS!=='undefined'&&TABS[r])return r;
  if(typeof REGS!=='undefined'&&REGS[r])return r;
  /* 0.36.246: مسارات كانت في سلسلة الرسم وناقصة هنا → كانت تُصدر 404 بالرابط المباشر */
@@ -11398,6 +11401,13 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  else if(route==='petty')h=VPetty();
  else if(route.startsWith('pty-'))h=VPettyOne(+route.slice(4));
 
+ else if(route==='safety')h=VSafetyHub();
+ else if(route==='safety-risks'||route==='safety-news'||route==='safety-vo'||route==='safety-medrec')h=VSafetyList(route.slice(7));
+ else if(route==='safety-surgery'||route==='safety-anes')h=VSurgeryList();
+ else if(route==='bloodbank')h=VBloodBank();
+ else if(route==='blood')h=VSafetyList('blood');
+ else if(route==='labqc')h=VLabQC();
+ else if(route==='indicators')h=VIndicators();
  else if(route==='complaints')h=VComplaints();
  else if(route==='complaints-how')h=VComplaintsHow();
  else if(route.startsWith('complaint-'))h=VComplaintRec(+route.slice(10));
@@ -14341,6 +14351,7 @@ function VPatientEdit(id){
  /* ٥ الملاحظات */
  h+='<details '+(oNote?'open':'')+'><summary style="font-weight:700;cursor:pointer;padding:6px 0">الملاحظات</summary><div class=fgrid>'
   +'<label>ملاحظات (حساسية، أمراض مزمنة…)<textarea name=notes rows=2>'+esc(d.notes||'')+'</textarea></label>'
+  +'<label>كود ICD-10 <small class=hint>(بحث بالكود أو الاسم)</small><span class=inl><input name=icd10 id=icdPat value="'+esc(d.icd10||'')+'" placeholder="مثال: J18.9"><button class="add sm grey" type=button onclick="icdPick(\'icdPat\')">🔎 بحث</button></span></label>'
   +'<label>الحالة الاجتماعية<select name=marital>'+['','أعزب','متزوج','مطلق','أرمل'].map(v=>'<option value="'+v+'"'+((d.marital||'')===v?' selected':'')+'>'+(v||'—')+'</option>').join('')+'</select></label>'
   +'<label>فصيلة الدم<select name=blood>'+['','A+','A-','B+','B-','AB+','AB-','O+','O-'].map(v=>'<option value="'+v+'"'+((d.blood||'')===v?' selected':'')+'>'+(v||'—')+'</option>').join('')+'</select></label>'
   +'</div></details>';
@@ -14929,7 +14940,7 @@ window.patSave=async(ev,id)=>{ev.preventDefault();if(!canAct('patientEdit'))retu
  if(f.payerId!=null&&String(f.payerId)!==''){const _np=+f.payerId||0;
   if(_np!==(+p.payerId||0)){p.payerId=_np;p.cover=_np?((payerObj(s,_np)||{}).cover||0):''}}
  p.gov=f.gov||'';p.markaz=markaz;p.village=String(f.village||'').trim()||String(p.village||'');p.addr=String(f.addr||'').trim();p.notes=String(f.notes||'').trim();
- p.marital=String(f.marital||'').trim();p.blood=String(f.blood||'').trim();p.nation=String(f.nation||'').trim()||'مصري';p.updated_at=Date.now();
+ p.marital=String(f.marital||'').trim();p.blood=String(f.blood||'').trim();p.icd10=String(f.icd10||'').trim();p.nation=String(f.nation||'').trim()||'مصري';p.updated_at=Date.now();
  /* 0.36.413: الغرض من الزيارة إجباري في التسجيل الجديد، وتوقيع التسجيل (مين/إمتى) يُحفظ مع الملف */
  const _purpose=id?'':String(f.purpose||'').trim();
  if(!id){
@@ -18846,7 +18857,7 @@ function VNursing(){const s=store(),act=activeAdm(s);
   +'</table></div>';
  return h}
 
-/* ===== 0.442.2: تقييم مخاطر المريض — سقوط (Morse) · قرح (Braden) · جلطات (VTE) ===== */
+/* ===== 0.442.3: تقييم مخاطر المريض — سقوط (Morse) · قرح (Braden) · جلطات (VTE) ===== */
 const R_MORSE={t:'سقوط (Morse)',q:[
  ['سقوط سابق (خلال ٣ شهور)',[['لا',0],['نعم',25]]],
  ['تشخيص ثانوي',[['لا',0],['نعم',15]]],
@@ -18918,7 +18929,7 @@ function riskBlock(a){let h='<h4>⚠ تقييم المخاطر</h4>';
    :'<tr><td colspan=7><small class=hint>لا توجد تقييمات مسجلة.</small></td></tr>')+'</table>';
  return h}
 
-/* ===== 0.442.2: الإنذار المبكر · الأوامر الشفهية · الدم ===== */
+/* ===== 0.442.3: الإنذار المبكر · الأوامر الشفهية · الدم ===== */
 function newsScore(v){if(!v)return null;let sc=0;
  const n=k=>{const x=parseFloat(String(v[k]==null?'':v[k]).replace(/[^\d.]/g,''));return isNaN(x)?null:x};
  const resp=n('resp'),sp=n('spo2'),tp=n('temp'),pu=n('pulse');
@@ -18990,10 +19001,23 @@ window.bloodNew=async admId=>{const s=store(),a=admById(s,admId);if(!a)return;
   const res=await promptSel('نتيجة المطابقة',['متوافقة','غير متوافقة'],'متوافقة');if(res===null)return;
   const by2=await prompt2('من عمل المطابقة','');if(by2===null)return;
   detail='وحدة '+String(unit||'')+' · '+res+' · '+String(by2||'');}
- else if(step==='نقل دم'){const unit=await prompt2('رقم الوحدة','');if(unit===null)return;
-  const w=await prompt2('الشاهد الثاني','');if(w===null)return;const st=await prompt2('وقت البدء','');if(st===null)return;
-  const en=await prompt2('وقت الانتهاء','');if(en===null)return;
-  detail='وحدة '+String(unit||'')+' · شاهد: '+String(w||'')+' · '+String(st||'')+' — '+String(en||'');}
+ else if(step==='نقل دم'){const unit=await prompt2('رقم الكيس','');if(unit===null||!String(unit).trim())return;
+  const bag=(s.bloodBank||[]).find(u=>String(u.no||'')===String(unit).trim());
+  if(!bag)return warn('رقم الكيس غير موجود في بنك الدم — سجّله أولًا.','نقل الدم');
+  if(bbState(bag)==='منتهي'||(bag.expiry&&String(bag.expiry)<TODAY()))return warn('الكيس منتهي الصلاحية — ممنوع النقل.','نقل الدم');
+  const patG=(pat(s,a.patient)||{}).blood||(pat(s,a.patient)||{}).bloodGroup||'';
+  const chk1=await promptSel('تحقق مزدوج — فصيلة الكيس ('+bag.group+') مقابل فصيلة المريض'+(patG?' ('+patG+')':''),['متطابقة — تحققت','غير متطابقة — إلغاء'],'متطابقة — تحققت');if(chk1===null||chk1!=='متطابقة — تحققت')return warn('الفصيلة غير متطابقة — لا يجوز النقل','نقل الدم');
+  const chk2=await prompt2('تأكيد رقم الكيس مرة ثانية','');if(chk2===null||String(chk2).trim()!==String(unit).trim())return warn('رقم الكيس غير مطابق','نقل الدم');
+  const emps=(s.employees||[]).filter(e=>!e.left).map(e=>e.name);
+  if(!emps.length)return warn('لا يوجد موظفون مسجلون لاختيار الشاهد','نقل الدم');
+  const w=await promptSel('الشاهد (موظف مسجّل)',emps,emps[0]);if(w===null)return;
+  const we=emps.indexOf(w);if(we<0)return warn('اختر الشاهد من قائمة الموظفين','نقل الدم');
+  const emp=(s.employees||[]).filter(e=>!e.left).find(e=>e.name===w)||{};
+  const st=await prompt2('وقت البدء','');if(st===null)return;const en=await prompt2('وقت الانتهاء','');if(en===null)return;
+  detail='كيس '+String(unit||'')+' · '+bag.group+' · شاهد: '+String(w||'')+' · '+String(st||'')+' — '+String(en||'');
+  if(!Array.isArray(a.blood))a.blood=[];
+  a.blood.push({id:nid(a,'blood'),date:TODAY(),at:NOWT(),step:step,detail:detail,by:(curUser()||{}).name||'',witnessId:+emp.id||0,witnessName:w,verifiedBy:(curUser()||{}).name||'',bagNo:String(unit).trim(),bagGroup:bag.group,start:st,end:en});
+  AUD('add','دم',a.id,'نقل دم — '+detail.slice(0,70));save(s);render();toast('سُجّل النقل');return;}
  else{const r=await promptSel('نوع التفاعل',['خفيف','متوسط','شديد'],'خفيف');if(r===null)return;
   const d=await prompt2('وصف التفاعل والإجراء','');if(d===null)return;detail=r+' · '+String(d||'');}
  if(!Array.isArray(a.blood))a.blood=[];
@@ -19008,7 +19032,7 @@ window.bankNew=async()=>{const s=store();if(!canAct('deptEdit'))return;
  s.bloodBank.push({id:nid(s,'bloodBank'),no:String(no).trim(),group:grp,comp:comp,expiry:String(exp||'').slice(0,10),at:new Date().toISOString(),by:(curUser()||{}).name||''});
  AUD('add','بنك دم',0,grp+' — '+comp+' — وحدة '+no);save(s);render();toast('أُضيفت الوحدة')};
 
-/* ===== 0.442.2: ملف الموظف — الترخيص والتدريب والكفاءة والامتيازات والملف الصحي ===== */
+/* ===== 0.442.3: ملف الموظف — الترخيص والتدريب والكفاءة والامتيازات والملف الصحي ===== */
 function empLicState(e){if(!e||!e.licenseTo)return null;const d=String(e.licenseTo).slice(0,10);const t=TODAY();
  if(d<t)return {t:'منتهي',cls:'over',d:d};const diff=Math.round((new Date(d+'T00:00:00')-new Date(t+'T00:00:00'))/86400000);
  if(diff<=30)return {t:'قرب ينتهي ('+diff+' يوم)',cls:'over',d:d};return {t:'ساري',cls:'ok',d:d}}
@@ -19062,7 +19086,204 @@ window.empHealth=async id=>{const s=store(),e=empOf(s,id);if(!e)return;
  e.health=e.health||[];e.health.push({title:String(title).trim(),note:String(note||'').trim(),date:String(date||TODAY()).slice(0,10),by:(curUser()||{}).name||''});
  AUD('add','ملف صحي',id,String(title).slice(0,50));save(s);render();toast('سُجّل القيد')};
 
-/* ===== 0.442.2: ترميز ICD-10 للتشخيص ===== */
+/* ===== 0.442.3: نظافة اليدين · ضبط الوثائق · سجل المخاطر · مؤشرات الجودة ===== */
+const HH_MOMENTS=['قبل لمس المريض','قبل إجراء نظيف','بعد التعرض لسوائل الجسم','بعد لمس المريض','بعد لمس محيط المريض'];
+REGS.handhyg={t:'نظافة اليدين',ico:'shield',d:'ملاحظات نظافة اليدين ونسبة الالتزام باللحظات الخمس',
+ f:[['date','التاريخ','d'],['dept','القسم','t'],['role','الفئة (طبيب/تمريض/خدمات)','t'],['moment','اللحظة','t'],['done','تمت النظافة؟ (نعم/لا)','t'],['technique','الأسلوب (صحيح/غير صحيح)','t'],['observer','المراقب','t']],
+ cols:['التاريخ','القسم','الفئة','اللحظة','تمت؟','الأسلوب','المراقب'],
+ row:x=>[fdate(x.date),esc(x.dept||'—'),esc(x.role||'—'),esc(x.moment||'—'),esc(x.done||'—'),esc(x.technique||'—'),esc(x.observer||'—')]};
+REGS.exposure={t:'التعرض المهني (وخز إبرة)',ico:'shield',d:'سجل التعرض المهني للعاملين والإجراء الفوري والمتابعة',
+ f:[['date','التاريخ','d'],['staff','الموظف','t'],['time','الوقت','t'],['what','الواقعة (وخز إبرة/تعرض لسوائل)','t'],['immediate','الإجراء الفوري','t'],['followup','المتابعة','t'],['status','الحالة','t']],
+ cols:['التاريخ','الموظف','الوقت','الواقعة','الإجراء الفوري','المتابعة','الحالة'],
+ row:x=>[fdate(x.date),esc(x.staff||''),esc(x.time||''),esc(x.what||''),esc(x.immediate||'—'),esc(x.followup||'—'),esc(x.status||'')]};
+REGS.retention={t:'سجل حفظ السجلات الطبية',ico:'doc',d:'مدة الحفظ لكل نوع سجل وتاريخ الإتلاف المسموح',
+ f:[['kind','نوع السجل','t'],['years','مدة الحفظ (سنوات)','n'],['from','من تاريخ','d'],['destroy','تاريخ الإتلاف المسموح','d'],['place','مكان الحفظ','t'],['note','ملاحظات','t']],
+ cols:['نوع السجل','مدة الحفظ (سنة)','من','الإتلاف المسموح','مكان الحفظ','ملاحظات'],
+ row:x=>[esc(x.kind||''),esc(x.years||''),fdate(x.from||''),fdate(x.destroy||''),esc(x.place||'—'),esc(x.note||'—')]};
+REGS.docctl={t:'ضبط الوثائق والسجلات',ico:'doc',d:'إصدارات السياسات والإجراءات ومراجعتها واعتمادها',
+ f:[['code','كود الوثيقة','t'],['title','عنوان الوثيقة','t'],['ver','الإصدار','t'],['owner','المسؤول','t'],['date','تاريخ الإصدار','d'],['review','تاريخ المراجعة القادمة','d'],['approved','المعتمِد','t'],['status','الحالة (سارية/تحت المراجعة/ملغاة)','t']],
+ cols:['الكود','العنوان','الإصدار','المسؤول','الإصدار بتاريخ','المراجعة القادمة','المعتمِد','الحالة'],
+ row:x=>[esc(x.code||''),esc(x.title||''),esc(x.ver||''),esc(x.owner||'—'),fdate(x.date||''),fdate(x.review||''),esc(x.approved||'—'),esc(x.status||'')]};
+REGS.risks={t:'سجل المخاطر',ico:'shield',d:'مخاطر المؤسسة: الاحتمال والأثر والدرجة والمسؤول والإجراء',
+ f:[['risk','الخطر','t'],['cat','التصنيف (سريري/تشغيلي/مالي/بيئي)','t'],['likelihood','الاحتمال (1-5)','n'],['impact','الأثر (1-5)','n'],['owner','المسؤول','t'],['action','الإجراء الوقائي','t'],['due','تاريخ الاستهداف','d'],['status','الحالة (مفتوح/قيد المعالجة/مغلق)','t']],
+ cols:['الخطر','التصنيف','الاحتمال','الأثر','الدرجة','المسؤول','الإجراء','الاستهداف','الحالة'],
+ row:x=>[esc(x.risk||''),esc(x.cat||'—'),esc(x.likelihood||''),esc(x.impact||''),esc(String((+x.likelihood||0)*(+x.impact||0))),esc(x.owner||'—'),esc(x.action||'—'),fdate(x.due||''),esc(x.status||'')]};
+function hhStats(s){const L=(s.handhyg||[]).filter(x=>!x.canceled);const done=L.filter(x=>String(x.done||'')==='نعم').length;
+ return {n:L.length,done:done,pct:L.length?Math.round(done/L.length*100):0}}
+function labTat(s){const xs=(s.orders||[]).filter(o=>(o.kind||'lab')==='lab'&&o.collectedAt&&o.resultedAt);
+ let mins=[];xs.forEach(o=>{try{const a=new Date(String(o.date)+'T'+(o.collectedAt.length<=5?o.collectedAt:o.collectedAt));const b=new Date(String(o.date)+'T'+o.resultedAt);let m=(b-a)/60000;if(m<0)m+=1440;if(m>=0)mins.push(m)}catch(e){}});
+ const avg=mins.length?Math.round(mins.reduce((t,v)=>t+v,0)/mins.length):0;
+ const open=(s.orders||[]).filter(o=>(o.kind||'lab')==='lab'&&['requested','partial','collected'].includes(ordStage(o))).length;
+ return {n:xs.length,avgMin:avg,open:open}}
+function VLabQC(){const s=store();const qc=(s.labQC||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ const tat=labTat(s);const bad=qc.filter(x=>x.status==='مرفوض').length;
+ let h='<div class=crumb><a href="#" onclick="go(\'lab\');return false">← المعمل والأشعة</a></div>';
+ h+='<div class=mtop><h3>🧪 ضبط جودة المعمل وزمن الاستجابة</h3>'+(canAct('orderAdd')?'<button class=add onclick="labQcNew()">➕ سجل ضبط جودة</button>':'')+'</div>';
+ h+='<div class=cards><div class=card><small>سجلات ضبط الجودة</small><b>'+num(qc.length)+'</b></div>'
+  +'<div class=card><small>سجلات مرفوضة</small><b class=over>'+num(bad)+'</b></div>'
+  +'<div class=card><small>متوسط زمن الاستجابة (دقيقة)</small><b>'+num(tat.avgMin)+'</b></div>'
+  +'<div class=card><small>طلبات معمل مفتوحة</small><b>'+num(tat.open)+'</b></div></div>';
+ h+='<div class=sec><h3>سجلات ضبط الجودة ('+qc.length+')</h3>'
+  +(qc.length?'<table class=ptbl><tr><th>التاريخ</th><th>الفحص</th><th>المستوى</th><th>المستهدف</th><th>المقاسة</th><th>الحالة</th><th>الإجراء عند الرفض</th><th>بواسطة</th></tr>'
+   +qc.slice(0,100).map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+esc(x.test||'')+'</td><td>'+esc(x.level||'')+'</td><td>'+esc(x.target||'—')+'</td><td>'+esc(x.result||'')+'</td><td class="'+(x.status==='مرفوض'?'over':'ok')+'"><b>'+esc(x.status||'')+'</b></td><td><small>'+esc(x.action||'—')+'</small></td><td><small>'+esc(x.by||'')+'</small></td></tr>').join('')+'</table>'
+   :emptyBox('🧪','لا توجد سجلات ضبط جودة','سجّل نتائج العينات الضابطة لكل فحص.'));
+ h+='</div>';
+ h+='<div class=sec><h3>زمن استجابة العينة — آخر الطلبات</h3><table class=ptbl><tr><th>الطلب</th><th>التاريخ</th><th>السحب</th><th>النتيجة</th><th>الفرق (دقيقة)</th><th>الطبيب الطالب</th></tr>'
+  +((s.orders||[]).filter(o=>(o.kind||'lab')==='lab'&&o.collectedAt&&o.resultedAt).slice(-20).reverse().map(o=>{let m='';try{const a=new Date(String(o.date)+'T'+o.collectedAt),b=new Date(String(o.date)+'T'+o.resultedAt);let d=(b-a)/60000;if(d<0)d+=1440;m=Math.round(d)}catch(e){}
+   return '<tr><td>'+esc(o.no||'')+'</td><td>'+fdate(o.date)+'</td><td>'+esc(o.collectedAt||'')+'</td><td>'+esc(o.resultedAt||'')+'</td><td>'+esc(String(m))+'</td><td>'+esc(o.doctor||'—')+'</td></tr>'}).join('')||'<tr><td colspan=6><small class=hint>لا توجد طلبات مكتملة.</small></td></tr>')+'</table></div>';
+ h+='<div class=sec><div class="panel noprint"><button class="add sm" onclick="labQcPrint()">'+ICO.printer+' طباعة تقرير ضبط الجودة A4</button></div></div>';
+ return h}
+window.labQcNew=async()=>{const s=store();
+ const test=await prompt2('اسم الفحص','');if(test===null||!String(test).trim())return;
+ const level=await promptSel('المستوى',['عادي','مرتفع','منخفض'],'عادي');if(level===null)return;
+ const target=await prompt2('القيمة المستهدفة','');if(target===null)return;
+ const result=await prompt2('القيمة المقاسة','');if(result===null)return;
+ const status=await promptSel('الحالة',['مقبول','مرفوض'],'مقبول');if(status===null)return;
+ let action='';if(status==='مرفوض'){action=await prompt2('الإجراء عند الرفض','');if(action===null)return}
+ if(!Array.isArray(s.labQC))s.labQC=[];
+ s.labQC.push({id:nid(s,'labQC'),date:TODAY(),test:String(test).trim(),level:level,target:String(target||'').trim(),result:String(result||'').trim(),status:status,action:String(action||'').trim(),by:(curUser()||{}).name||''});
+ AUD('add','ضبط جودة معمل',0,test+' — '+status);save(s);render();toast('سُجّل ضبط الجودة')};
+window.labQcPrint=()=>{const s=store();const qc=(s.labQC||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));const tat=labTat(s);
+ const body='<table class="inv-tbl"><tbody><tr><th>سجلات ضبط الجودة</th><td>'+qc.length+'</td></tr><tr><th>سجلات مرفوضة</th><td>'+qc.filter(x=>x.status==='مرفوض').length+'</td></tr>'
+  +'<tr><th>متوسط زمن الاستجابة (دقيقة)</th><td>'+tat.avgMin+'</td></tr><tr><th>طلبات معمل مفتوحة</th><td>'+tat.open+'</td></tr></tbody></table>'
+  +'<table class="inv-tbl" style="margin-top:10px"><thead><tr><th>التاريخ</th><th>الفحص</th><th>المستوى</th><th>النتيجة</th><th>الحالة</th></tr></thead><tbody>'
+  +qc.map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+esc(x.test||'')+'</td><td>'+esc(x.level||'')+'</td><td>'+esc(x.result||'')+'</td><td>'+esc(x.status||'')+'</td></tr>').join('')+'</tbody></table>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>ضبط جودة المعمل</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
+  +PRINT.doc({title:'تقرير ضبط جودة المعمل وزمن الاستجابة',body:body,signs:['مسؤول الجودة','مدير المعمل']})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+function VIndicators(){const s=store();const cs=cStats(s);const hh=hhStats(s);const tat=labTat(s);
+ const inc=(s.incidents||[]).filter(x=>!x.deleted).length;const rk=(s.risks||[]).filter(x=>!x.canceled);
+ const hi=rk.filter(x=>(+x.likelihood||0)*(+x.impact||0)>=15).length;
+ let h='<div class=mtop><h3>📊 مؤشرات الجودة</h3><button class="add sm" onclick="indPrint()">'+ICO.printer+' طباعة A4</button></div>';
+ h+='<div class=cards>'
+  +'<div class=card><small>شكاوى — العدد</small><b>'+num(cs.n)+'</b></div>'
+  +'<div class=card><small>شكاوى — متأخرة</small><b class=over>'+num(cs.late)+'</b></div>'
+  +'<div class=card><small>نسبة الرد في الميعاد</small><b>'+num(cs.pct)+'%</b></div>'
+  +'<div class=card><small>نظافة اليدين — الالتزام</small><b>'+num(hh.pct)+'%</b></div>'
+  +'<div class=card><small>المعمل — متوسط زمن الاستجابة (دقيقة)</small><b>'+num(tat.avgMin)+'</b></div>'
+  +'<div class=card><small>الحوادث المسجلة</small><b>'+num(inc)+'</b></div>'
+  +'<div class=card><small>مخاطر عالية (الدرجة ≥ 15)</small><b class=over>'+num(hi)+'</b></div>'
+  +'<div class=card><small>سجل المخاطر — العدد</small><b>'+num(rk.length)+'</b></div></div>';
+ const hhL=(s.handhyg||[]).filter(x=>!x.canceled);const byDept={};hhL.forEach(x=>{const k=x.dept||'غير محدد';byDept[k]=byDept[k]||{n:0,d:0};byDept[k].n++;if(String(x.done||'')==='نعم')byDept[k].d++});
+ const _dd=(s.docctl||[]).filter(x=>!x.canceled&&x.review&&String(x.review)<TODAY());
+ if(_dd.length)h+='<div class="warnbox" style="margin:8px 0"><b>⚠ وثائق مراجعتها متأخرة ('+_dd.length+'):</b> '+_dd.slice(0,6).map(x=>esc(x.title||x.code||'')).join(' · ')+'</div>';
+ h+='<div class=sec><h3>نظافة اليدين — لكل قسم</h3>'
+  +(Object.keys(byDept).length?'<table class=ptbl><tr><th>القسم</th><th>ملاحظات</th><th>تمت</th><th>نسبة الالتزام</th></tr>'
+   +Object.keys(byDept).map(k=>{const v=byDept[k];const p=Math.round(v.d/v.n*100);return '<tr><td>'+esc(k)+'</td><td>'+v.n+'</td><td>'+v.d+'</td><td'+(p<80?' class=over':'')+'><b>'+p+'%</b></td></tr>'}).join('')+'</table>'
+   :'<p class=hint>لا توجد ملاحظات نظافة يدين مسجلة.</p>')+'</div>';
+ const months={};const addM=(d,ok)=>{const m=String(d||'').slice(0,7);if(!m)return;months[m]=months[m]||{c:0,r:0};months[m].c++;if(ok)months[m].r++};
+ (s.complaints||[]).filter(x=>!x.deleted).forEach(x=>addM(x.date,!!x.replyAt));
+ const ms=Object.keys(months).sort().slice(-6);
+ h+='<div class=sec><h3>الاتجاه الشهري — الشكاوى</h3>'
+  +(ms.length?'<table class=ptbl><tr><th>الشهر</th><th>شكاوى</th><th>مردود عليها</th></tr>'+ms.map(m=>'<tr><td>'+esc(m)+'</td><td>'+months[m].c+'</td><td>'+months[m].r+'</td></tr>').join('')+'</table>':'<p class=hint>لا توجد بيانات.</p>')+'</div>';
+ h+='<div class=sec><h3>سجل المخاطر ('+rk.length+')</h3>'
+  +(rk.length?'<table class=ptbl><tr><th>الخطر</th><th>التصنيف</th><th>الدرجة</th><th>المسؤول</th><th>الحالة</th><th></th></tr>'
+   +rk.slice(0,50).map(x=>{const sc=(+x.likelihood||0)*(+x.impact||0);return '<tr><td>'+esc(x.risk||'')+'</td><td>'+esc(x.cat||'')+'</td><td'+(sc>=15?' class=over':'')+'><b>'+sc+'</b></td><td>'+esc(x.owner||'')+'</td><td>'+esc(x.status||'')+'</td><td><button class="add sm grey" onclick="go(\'risks\')">فتح</button></td></tr>'}).join('')+'</table>'
+   :emptyBox('⚠','لا توجد مخاطر مسجلة','سجّل مخاطر المؤسسة في شاشة «سجل المخاطر».'));
+ h+='</div>';
+ return h}
+window.indPrint=()=>{const s=store();const cs=cStats(s),hh=hhStats(s),tat=labTat(s);
+ const inc=(s.incidents||[]).filter(x=>!x.deleted).length;const rk=(s.risks||[]).filter(x=>!x.canceled);
+ const body='<table class="inv-tbl"><thead><tr><th>المؤشر</th><th>القيمة</th></tr></thead><tbody>'
+  +'<tr><td>شكاوى — العدد</td><td>'+cs.n+'</td></tr><tr><td>شكاوى — متأخرة</td><td>'+cs.late+'</td></tr>'
+  +'<tr><td>نسبة الرد في الميعاد</td><td>'+cs.pct+'%</td></tr><tr><td>نظافة اليدين — الالتزام</td><td>'+hh.pct+'%</td></tr>'
+  +'<tr><td>المعمل — متوسط زمن الاستجابة (دقيقة)</td><td>'+tat.avgMin+'</td></tr><tr><td>الحوادث المسجلة</td><td>'+inc+'</td></tr>'
+  +'<tr><td>مخاطر عالية (≥ 15)</td><td>'+rk.filter(x=>(+x.likelihood||0)*(+x.impact||0)>=15).length+'</td></tr>'
+  +'<tr><td>سجل المخاطر — العدد</td><td>'+rk.length+'</td></tr></tbody></table>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>مؤشرات الجودة</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
+  +PRINT.doc({title:'تقرير مؤشرات الجودة',sub:fdate(TODAY()),body:body,signs:['مسؤول الجودة','مدير المستشفى']})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+
+/* ===== 0.442.3: شاشات سلامة المريض المستقلة (قائمة + بحث) ===== */
+function vAdmPicker(){const s=store();const L=(s.admissions||[]).filter(a=>a.status==='active');
+ return '<div class=sec><table class=ptbl><tr><th>المريض</th><th>القسم / السرير</th><th>الطبيب</th><th></th></tr>'
+  +(L.length?L.map(a=>{const p=pat(s,a.patient)||{};return '<tr><td><b>'+esc(p.name||'—')+'</b> <small>ملف '+esc(p.no||'')+'</small></td><td>'+esc(deptName(s,a.dept))+' / '+esc(bedName(s,a.bed))+'</td><td>'+esc(docLabel(s,a.doctor)||'—')+'</td><td><button class="add sm" onclick="go(\'care-'+a.id+'\')">فتح ملف الرعاية</button></td></tr>'}).join('')
+   :'<tr><td colspan=4><small class=hint>لا يوجد مقيمين حاليًا.</small></td></tr>')+'</table></div>'}
+function VSafetyHub(){let h='<div class=mtop><h3>🛡 سلامة المريض</h3></div>';
+ h+='<div class=cards>'
+  +'<div class=card><small>تقييم المخاطر</small><b>'+num((store().admissions||[]).reduce((t,a)=>t+((a.risks||[]).length),0))+'</b><button class="add sm" onclick="go(\'safety-risks\')">فتح</button></div>'
+  +'<div class=card><small>الإنذار المبكر</small><b>'+num((store().admissions||[]).reduce((t,a)=>t+((a.codes||[]).length),0))+'</b><button class="add sm" onclick="go(\'safety-news\')">فتح</button></div>'
+  +'<div class=card><small>الأوامر الشفهية</small><b>'+num((store().admissions||[]).reduce((t,a)=>t+((a.verbal||[]).length),0))+'</b><button class="add sm" onclick="go(\'safety-vo\')">فتح</button></div>'
+  +'<div class=card><small>نقل الدم</small><b>'+num((store().admissions||[]).reduce((t,a)=>t+((a.blood||[]).length),0))+'</b><button class="add sm" onclick="go(\'blood\')">فتح</button></div>'
+  +'<div class=card><small>بنك الدم</small><b>'+num((store().bloodBank||[]).length)+'</b><button class="add sm" onclick="go(\'bloodbank\')">فتح</button></div>'
+  +'<div class=card><small>سلامة الجراحة</small><b>'+num((store().surgeries||[]).length)+'</b><button class="add sm" onclick="go(\'safety-surgery\')">فتح</button></div>'
+  +'<div class=card><small>التخدير والإنعاش</small><b>'+num((store().surgeries||[]).filter(x=>(x.anesthRec||{}).pre||(x.anesthRec||{}).rec).length)+'</b><button class="add sm" onclick="go(\'safety-anes\')">فتح</button></div>'
+  +'<div class=card><small>مصالحة الأدوية</small><b>'+num((store().admissions||[]).reduce((t,a)=>t+((a.medRec||[]).length),0))+'</b><button class="add sm" onclick="go(\'safety-medrec\')">فتح</button></div>'
+  +'</div>';return h}
+function VSafetyList(kind){const s=store();const T={risks:'تقييم المخاطر',news:'الإنذار المبكر',vo:'الأوامر الشفهية والهاتفية',medrec:'مصالحة الأدوية'}[kind]||'سلامة المريض';
+ let h='<div class=crumb><a href="#" onclick="go(\'safety\');return false">← سلامة المريض</a></div><div class=mtop><h3>'+esc(T)+'</h3></div>';
+ const L=(s.admissions||[]).filter(a=>a.status==='active');
+ h+='<div class=sec><table class=ptbl><tr><th>المريض</th><th>القسم / السرير</th><th>آخر سجل</th><th></th></tr>'
+  +(L.length?L.map(a=>{const p=pat(s,a.patient)||{};let last='—';
+   if(kind==='risks'){const r=rLast(a);if(r)last=R_LBL[r.kind]+' — '+r.score+' ('+r.level+')'}
+   else if(kind==='news'){const v=lastVital(a),sc=newsScore(v);if(sc!==null)last='NEWS '+sc+' ('+newsLv(sc)+')'}
+   else if(kind==='vo'){const o=(a.verbal||[]).slice(-1)[0];if(o)last=o.text.slice(0,50)+(o.signed?' — موقّع':' — بانتظار التوقيع')}
+   else if(kind==='medrec'){const m=(a.medRec||[]).slice(-1)[0];if(m)last=m.type+' — '+String(m.items||'').slice(0,40)}
+   return '<tr><td><b>'+esc(p.name||'—')+'</b> <small>ملف '+esc(p.no||'')+'</small></td><td>'+esc(deptName(s,a.dept))+' / '+esc(bedName(s,a.bed))+'</td><td>'+esc(last)+'</td>'
+   +'<td><button class="add sm" onclick="go(\'care-'+a.id+'\')">فتح</button></td></tr>'}).join('')
+   :'<tr><td colspan=4><small class=hint>لا يوجد مقيمين حاليًا.</small></td></tr>')+'</table></div>';return h}
+function VSurgeryList(){const s=store();const L=(s.surgeries||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,50);
+ let h='<div class=crumb><a href="#" onclick="go(\'safety\');return false">← سلامة المريض</a></div><div class=mtop><h3>🛡 سلامة الجراحة والتخدير</h3></div>';
+ h+='<div class=sec><table class=ptbl><tr><th>التاريخ</th><th>العملية</th><th>المريض</th><th>سلامة الجراحة</th><th>التخدير</th><th></th></tr>'
+  +(L.length?L.map(x=>{const p=pat(s,x.patient)||{};const ss=!!(x.siteMark||(x.counts||[]).length||(x.specimens||[]).length||(x.implants||[]).length);const an=!!((x.anesthRec||{}).pre||(x.anesthRec||{}).rec);
+   return '<tr><td>'+fdate(x.date)+'</td><td>'+esc(x.procedure||'')+'</td><td>'+esc(p.name||'')+'</td><td>'+(ss?'<span class=ok>مسجلة</span>':'<span class=hint>—</span>')+'</td><td>'+(an?'<span class=ok>مسجلة</span>':'<span class=hint>—</span>')+'</td><td><button class="add sm" onclick="go(\'or-'+x.id+'\')">فتح</button></td></tr>'}).join('')
+   :'<tr><td colspan=6><small class=hint>لا توجد عمليات.</small></td></tr>')+'</table></div>';return h}
+const BB_STATES=['متاح','محجوز','مستهلك','تالف','مرتجع'];
+function bbState(u){if(u.status==='مستهلك'||u.status==='تالف'||u.status==='مرتجع'||u.status==='محجوز')return u.status;
+ if(u.expiry&&String(u.expiry)<TODAY())return 'منتهي';return 'متاح'}
+function VBloodBank(){const s=store();const U=(s.bloodBank||[]).slice().sort((a,b)=>String(a.expiry||'').localeCompare(String(b.expiry||'')));
+ const avail=U.filter(u=>bbState(u)==='متاح').length;const bad=U.filter(u=>bbState(u)==='تالف').length;
+ const soon=U.filter(u=>{const d=String(u.expiry||'');if(!d)return false;const dd=Math.round((new Date(d+'T00:00:00')-new Date(TODAY()+'T00:00:00'))/86400000);return dd>=0&&dd<=7});
+ let h='<div class=crumb><a href="#" onclick="go(\'safety\');return false">← سلامة المريض</a></div>';
+ h+='<div class=mtop><h3>🩸 بنك الدم</h3>'+(canAct('deptEdit')?'<button class=add onclick="bankNew()">➕ إضافة كيس</button>':'')+'<button class="add sm grey" onclick="bankPrint()">'+ICO.printer+' طباعة A4</button></div>';
+ h+='<div class=cards><div class=card><small>أكياس متاحة</small><b>'+num(avail)+'</b></div>'
+  +'<div class=card><small>قرب الانتهاء (٧ أيام)</small><b class=over>'+num(soon.length)+'</b></div>'
+  +'<div class=card><small>تالف</small><b class=over>'+num(bad)+'</b></div>'
+  +'<div class=card><small>نسبة التالف</small><b>'+(U.length?Math.round(bad/U.length*100):0)+'%</b></div></div>';
+ const byG={};['O+','O-','A+','A-','B+','B-','AB+','AB-'].forEach(g=>byG[g]=0);U.filter(u=>bbState(u)==='متاح').forEach(u=>{if(byG[u.group]!=null)byG[u.group]++});
+ h+='<div class=sec><h3>أكياس متاحة لكل فصيلة</h3><div class=cards>'+Object.keys(byG).map(g=>'<div class=card><small>'+g+'</small><b>'+byG[g]+'</b></div>').join('')+'</div></div>';
+ h+='<div class=sec><h3>الأكياس ('+U.length+')</h3>'
+  +(U.length?'<table class=ptbl><tr><th>رقم الكيس</th><th>الفصيلة</th><th>المكون</th><th>السحب</th><th>الانتهاء</th><th>المصدر</th><th>الحالة</th><th></th></tr>'
+   +U.map(u=>{const st=bbState(u);return '<tr><td>'+esc(u.no||'')+'</td><td><b>'+esc(u.group||'')+'</b></td><td>'+esc(u.comp||'')+'</td><td>'+fdate(u.drawn||'')+'</td><td'+(st==='منتهي'?' class=over':'')+'>'+fdate(u.expiry||'')+'</td><td>'+esc(u.source||'—')+'</td><td><b>'+esc(st)+'</b></td>'
+   +'<td>'+(canAct('deptEdit')&&st==='متاح'?'<button class="add sm" onclick="bankDispense('+u.id+')">صرف</button> ':'')+(canAct('deptEdit')&&(st==='متاح'||st==='محجوز')?'<button class="x" onclick="bankMark('+u.id+',\'تالف\')">تالف</button>':'')+'</td></tr>'}).join('')+'</table>'
+   :emptyBox('🩸','لا توجد أكياس في بنك الدم','أضف الأكياس برقمها وفصيلتها وتاريخ انتهائها.'));
+ h+='</div>';return h}
+window.bankNew=async()=>{const s=store();if(!canAct('deptEdit'))return noPerm('deptEdit');
+ const no=await prompt2('رقم الكيس','');if(no===null||!String(no).trim())return;
+ const grp=await promptSel('الفصيلة',['O+','O-','A+','A-','B+','B-','AB+','AB-'],'O+');if(grp===null)return;
+ const comp=await promptSel('المكون',['دم كامل','كريات حمراء','بلازما','صفائح'],'كريات حمراء');if(comp===null)return;
+ const drawn=await prompt2('تاريخ السحب (سنة-شهر-يوم)',TODAY());if(drawn===null)return;
+ const exp=await prompt2('تاريخ الانتهاء (سنة-شهر-يوم)','');if(exp===null)return;
+ const src=await prompt2('المصدر (بنك الدم / متبرع)','');if(src===null)return;
+ if(!Array.isArray(s.bloodBank))s.bloodBank=[];
+ s.bloodBank.push({id:nid(s,'bloodBank'),no:String(no).trim(),group:grp,comp:comp,drawn:String(drawn||'').slice(0,10),expiry:String(exp||'').slice(0,10),source:String(src||'').trim(),status:'متاح',at:new Date().toISOString(),by:(curUser()||{}).name||''});
+ AUD('add','بنك دم',0,grp+' — '+comp+' — كيس '+no);save(s);render();toast('أُضيف الكيس')};
+window.bankMark=async(id,st)=>{const s=store();if(!canAct('deptEdit'))return noPerm('deptEdit');
+ const u=(s.bloodBank||[]).find(x=>+x.id===+id);if(!u)return;
+ u.status=st;u.markedAt=new Date().toISOString();u.markedBy=(curUser()||{}).name||'';
+ AUD('edit','بنك دم',id,'كيس '+u.no+' — '+st);save(s);render();toast('تم')};
+window.bankDispense=async id=>{const s=store();if(!canAct('deptEdit'))return noPerm('deptEdit');
+ const u=(s.bloodBank||[]).find(x=>+x.id===+id);if(!u)return;
+ if(bbState(u)!=='متاح')return warn('الكيس '+u.no+' غير متاح للصرف ('+bbState(u)+').','بنك الدم');
+ if(u.expiry&&String(u.expiry)<TODAY())return warn('الكيس '+u.no+' منتهي الصلاحية — ممنوع الصرف.','بنك الدم');
+ const adm=(s.admissions||[]).filter(a=>a.status==='active').map(a=>{const p=pat(s,a.patient)||{};return p.name+' — '+a.id});
+ const pick=await promptSel('لمين؟ (المريض)',adm,adm[0]||'');if(pick===null)return;
+ const aid=+String(pick.split(' — ').pop());
+ const doc=await prompt2('بأمر من الطبيب','');if(doc===null||!String(doc).trim())return;
+ u.status='مستهلك';u.givenTo=aid;u.givenBy=String(doc).trim();u.givenAt=new Date().toISOString();u.givenName=(curUser()||{}).name||'';
+ const a=admById(s,aid);if(a){a.blood=a.blood||[];a.blood.push({id:nid(a,'blood'),date:TODAY(),at:NOWT(),step:'نقل دم',detail:'كيس '+u.no+' · '+u.group+' · أمر '+u.givenBy,by:(curUser()||{}).name||''})}
+ AUD('edit','بنك دم',id,'صرف كيس '+u.no+' — '+pick+' — أمر '+u.givenBy);save(s);render();toast('صُرف الكيس')};
+window.bankPrint=()=>{const s=store();const U=(s.bloodBank||[]).slice().sort((a,b)=>String(a.expiry||'').localeCompare(String(b.expiry||'')));
+ const body='<table class="inv-tbl"><thead><tr><th>رقم الكيس</th><th>الفصيلة</th><th>المكون</th><th>السحب</th><th>الانتهاء</th><th>المصدر</th><th>الحالة</th></tr></thead><tbody>'
+  +U.map(u=>'<tr><td>'+esc(u.no||'')+'</td><td>'+esc(u.group||'')+'</td><td>'+esc(u.comp||'')+'</td><td>'+fdate(u.drawn||'')+'</td><td>'+fdate(u.expiry||'')+'</td><td>'+esc(u.source||'')+'</td><td>'+esc(bbState(u))+'</td></tr>').join('')+'</tbody></table>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>بنك الدم</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
+  +PRINT.doc({title:'سجل بنك الدم',sub:fdate(TODAY()),body:body,signs:['مسؤول بنك الدم','مدير المعمل']})+'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+
+/* ===== 0.442.3: ترميز ICD-10 للتشخيص ===== */
 const ICD10=[['A09','إسهال ونزلة معوية'],['A15','سل رئوي'],['A41','إنتان دم'],['A46','حمى قرمزية'],['B01','جديري مائي'],['B16','التهاب كبدي ب حاد'],['D50','أنيميا نقص حديد'],['D64','أنيميا أخرى'],['E03','قصور غدة درقية'],['E05','فرط نشاط الغدة الدرقية'],['E11','سكري من النوع الثاني'],['E14','سكري غير محدد'],['E78','اضطراب دهون الدم'],['E86','جفاف'],['F32','اكتئاب'],['F41','قلق'],['G40','صرع'],['G43','صداع نصفي'],['H10','التهاب ملتحمة'],['H66','التهاب أذن وسطى'],['I10','ارتفاع ضغط دم أساسي'],['I11','مرض قلب ضغطي'],['I20','ذبحة صدرية'],['I21','احتشاء عضلة القلب الحاد'],['I48','رجفان أذيني'],['I50','قصور قلب'],['I63','جلطة دماغية'],['J00','نزلة برد'],['J02','التهاب بلعوم'],['J03','التهاب لوزتين'],['J06','التهاب مسالك تنفسية علوية'],['J18','التهاب رئوي'],['J45','ربو'],['J44','انسداد رئوي مزمن'],['K21','ارتجاع معدي مريئي'],['K29','التهاب معدة'],['K35','التهاب زائدة'],['K40','فتق إربي'],['K59','إمساك'],['K80','حصوة مرارة'],['K81','التهاب مرارة'],['L03','التهاب نسيج خلوي'],['L20','إكزيما'],['L50','أرتيكاريا'],['M10','نقرس'],['M54','آلام ظهر'],['N10','التهاب كلية حاد'],['N18','فشل كلوي مزمن'],['N39','عدوى مسالك بولية'],['O80','ولادة تلقائية'],['O82','ولادة قيصرية'],['P07','خداج'],['R05','سعال'],['R07','ألم بالصدر'],['R10','ألم بطن'],['R11','غثيان وقيء'],['R50','حمى'],['R51','صداع'],['R55','إغماء'],['S06','إصابة داخل الجمجمة'],['S42','كسر عظم'],['S72','كسر عنق الفخذ'],['T14','إصابة غير محددة'],['Z00','فحص عام'],['Z34','متابعة حمل طبيعي'],['Z51','رعاية تلوية']];
 window.icdPick=async inputId=>{const el=document.getElementById(inputId);if(!el)return;
  const q=await prompt2('بحث ICD-10 بالكود أو الاسم','');if(q===null)return;
@@ -19072,7 +19293,7 @@ window.icdPick=async inputId=>{const el=document.getElementById(inputId);if(!el)
  const pick=await promptSel('اختر التشخيص',hits.map(x=>x[0]+' — '+x[1]),hits[0][0]+' — '+hits[0][1]);if(pick===null)return;
  el.value=pick;try{el.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){};toast('تم الاختيار: '+pick)};
 
-/* ===== 0.442.2: التخدير والإفاقة · سلامة الجراحة · الدواء · ملف الموظف ===== */
+/* ===== 0.442.3: التخدير والإفاقة · سلامة الجراحة · الدواء · ملف الموظف ===== */
 const ASA_L=['ASA 1 — سليم','ASA 2 — مرض بسيط','ASA 3 — مرض شديد','ASA 4 — خطر داهم','ASA 5 — يحتضر'];
 const ALD_ITEMS=[['الوعي',[['مستيقظ',2],['يثير بالكلام',1],['لا يستجيب',0]]],['التنفس',[['يقدر يتنفس بعمق',2],['ضعيف',1],['يحتاج دعم',0]]],
  ['الدورة الدموية',[['ضغط ثابت',2],['متغير',1],['غير مستقر',0]]],['النشاط',[['يقدر يحرك الأطراف',2],['حركة محدودة',1],['لا حركة',0]]],
@@ -19450,7 +19671,7 @@ window.medAdd=async function(ev,id){ev.preventDefault();const s=store(),a=admByI
 window.medGive=async function(id,mid){const s=store(),a=admById(s,id);
  if(!a||!canAct('medGive'))return toast('ليست لديك صلاحية');
  const m=(a.meds||[]).find(x=>x.id===+mid);if(!m)return;
- /* 0.442.2: تحقق إجباري قبل الإعطاء — الاسم والجرعة والطريق والوقت */
+ /* 0.442.3: تحقق إجباري قبل الإعطاء — الاسم والجرعة والطريق والوقت */
  const chk=await promptSel('تحقق الإعطاء — '+m.drug+' ('+(m.dose||'')+' '+(m.route||'')+')',['تحققت: الاسم والجرعة والطريق والوقت','إلغاء'],'تحققت: الاسم والجرعة والطريق والوقت');
  if(chk===null||chk!=='تحققت: الاسم والجرعة والطريق والوقت')return;
  if(!Array.isArray(m.given))m.given=[];
@@ -19528,6 +19749,7 @@ function VAdmOut(id){const s=store(),a=admById(s,id);if(!a)return '<p class=hint
  h+='<form class=fcard onsubmit="admOutSave(event,'+a.id+')"><h3>🏠 خروج المريض</h3>'
   +'<p class=hint>'+esc(p.name||'')+' — إقامة '+nightsTxt(admNightsNow(a))+'</p>'
   +'<label>التشخيص النهائي<input name=dxOut value="'+esc(a.dx||'')+'" required></label>'
+  +'<label>كود ICD-10 <small class=hint>(إجباري — بحث بالكود أو الاسم)</small><span class=inl><input name=icdOut id=icdOutF value="'+esc(a.icdOut||a.icd||'')+'" required placeholder="مثال: J18.9"><button class="add sm grey" type=button onclick="icdPick(\'icdOutF\')">🔎 بحث</button></span></label>'
   +'<label>ملاحظات وتوصيات بعد الخروج<textarea name=outNote rows=3 placeholder="الأدوية، المتابعة، تعليمات"></textarea></label>'
   +'<label>الطبيب المعالج<input name=outDoctor value="'+esc(a.doctor||'')+'"></label>'
   +'<div class=fbtns><button class=add>تأكيد الخروج</button> <button type=button class="add sm grey" onclick="go(\'care-'+a.id+'\')">رجوع</button></div></form>';
@@ -19536,7 +19758,8 @@ window.admOutSave=async function(ev,id){ev.preventDefault();const s=store(),a=ad
  if(!a||!canAct('admit'))return toast('ليست لديك صلاحية');
  if(a.status==='discharged')return warn('المريض خرج بالفعل يوم '+fdate(a.dateOut)+' — ممنوع تسجيل خروج مرة أخرى.','خرج بالفعل');
  const f=Object.fromEntries(new FormData(ev.target));
- a.dxOut=String(f.dxOut||'').trim();a.outNote=String(f.outNote||'').trim();
+ a.dxOut=String(f.dxOut||'').trim();a.outNote=String(f.outNote||'').trim();a.icdOut=String(f.icdOut||'').trim();
+ if(!a.icdOut)return warn('كود ICD-10 مطلوب في شهادة الخروج','كود ICD-10');
  a.outDoctor=String(f.outDoctor||'').trim();
  /* 0.36.83: نفس حساب admDischarge — ليالي + خدمة إقامة + atOut */
  const st=await admApplyDischarge(s,a,new Date().toISOString());

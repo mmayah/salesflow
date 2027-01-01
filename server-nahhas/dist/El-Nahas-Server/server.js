@@ -3486,6 +3486,18 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
     res._pA = Date.now() - _t0;
     const saveId = String(b.saveId || '');
     if (!saveId) return send(res, 400, { ok: false, error: 'saveId مطلوب' });
+    /* 0.442.3: نقل الدم بلا شاهد موظف مسجّل مرفوض على الخادم */
+    try {
+      const admRows = (b.ops && b.ops.admissions) || [];
+      for (const ar of admRows) {
+        const bl = (ar && ar.blood) || [];
+        for (const e of bl) {
+          if (e && String(e.step || '') === 'نقل دم' && !(+e.witnessId > 0)) {
+            return send(res, 403, { ok: false, error: 'نقل الدم بلا شاهد موظف مسجّل مرفوض — اختر الشاهد من الموظفين' });
+          }
+        }
+      }
+    } catch (e) { }
     const dup = st('SELECT 1 x FROM saves WHERE save_id=?').get(saveId);
     if (dup) return send(res, 200, { ok: true, version: getVer(), dup: true });
     // منع تصادم الأرقام بين الأجهزة
