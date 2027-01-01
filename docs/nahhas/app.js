@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.1'}catch(e){return '0.442.1'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.2'}catch(e){return '0.442.2'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -10116,7 +10116,7 @@ window.qPrintReport=()=>{const s=store(),list=qList(s);
  w.document.close()};
 
 
-/* ===== 0.442.1: شكاوى المرضى والزوار ===== */
+/* ===== 0.442.2: شكاوى المرضى والزوار ===== */
 const C_TYPES=['طبية','مالية','سلوك','انتظار','نظافة','اقتراح'];
 const C_CHANNELS=['صندوق','هاتف','استمارة','الموقع','مباشر'];
 const C_SEV=['منخفضة','متوسطة','عالية'];
@@ -10695,6 +10695,7 @@ function VEmpFile(id){const s=store(),e=empOf(s,id);if(!e)return '<p class=hint>
    +'<td class="'+cls+'"><b>'+txt+'</b></td><td><small>'+esc(x.doc?(x.doc.no||'—'):'—')+'</small></td>'
    +'<td>'+(x.doc&&x.doc.to?fdate(x.doc.to):'—')+'</td>'
    +'<td>'+(canAct('empDocEdit')?'<button class="add sm grey" onclick="empDocUp(\''+x.req.k+'\','+e.id+')">'+(x.doc?'تحديث':'رفع')+'</button>':'')+'</td></tr>'}).join('')+'</table></div>';
+ h+=empExtraBlock(e);
  return h}
 window.empDocUp=async(reqKey,emp)=>{const s=store();if(!canAct('empDocEdit'))return noPerm('empDocEdit');
  const r=reqDocs(s).find(x=>x.k===reqKey);if(!r)return;
@@ -18890,7 +18891,7 @@ function VNursing(){const s=store(),act=activeAdm(s);
   +'</table></div>';
  return h}
 
-/* ===== 0.442.1: تقييم مخاطر المريض — سقوط (Morse) · قرح (Braden) · جلطات (VTE) ===== */
+/* ===== 0.442.2: تقييم مخاطر المريض — سقوط (Morse) · قرح (Braden) · جلطات (VTE) ===== */
 const R_MORSE={t:'سقوط (Morse)',q:[
  ['سقوط سابق (خلال ٣ شهور)',[['لا',0],['نعم',25]]],
  ['تشخيص ثانوي',[['لا',0],['نعم',15]]],
@@ -18962,7 +18963,7 @@ function riskBlock(a){let h='<h4>⚠ تقييم المخاطر</h4>';
    :'<tr><td colspan=7><small class=hint>لا توجد تقييمات مسجلة.</small></td></tr>')+'</table>';
  return h}
 
-/* ===== 0.442.1: الإنذار المبكر · الأوامر الشفهية · الدم ===== */
+/* ===== 0.442.2: الإنذار المبكر · الأوامر الشفهية · الدم ===== */
 function newsScore(v){if(!v)return null;let sc=0;
  const n=k=>{const x=parseFloat(String(v[k]==null?'':v[k]).replace(/[^\d.]/g,''));return isNaN(x)?null:x};
  const resp=n('resp'),sp=n('spo2'),tp=n('temp'),pu=n('pulse');
@@ -19052,7 +19053,61 @@ window.bankNew=async()=>{const s=store();if(!canAct('deptEdit'))return;
  s.bloodBank.push({id:nid(s,'bloodBank'),no:String(no).trim(),group:grp,comp:comp,expiry:String(exp||'').slice(0,10),at:new Date().toISOString(),by:(curUser()||{}).name||''});
  AUD('add','بنك دم',0,grp+' — '+comp+' — وحدة '+no);save(s);render();toast('أُضيفت الوحدة')};
 
-/* ===== 0.442.1: ترميز ICD-10 للتشخيص ===== */
+/* ===== 0.442.2: ملف الموظف — الترخيص والتدريب والكفاءة والامتيازات والملف الصحي ===== */
+function empLicState(e){if(!e||!e.licenseTo)return null;const d=String(e.licenseTo).slice(0,10);const t=TODAY();
+ if(d<t)return {t:'منتهي',cls:'over',d:d};const diff=Math.round((new Date(d+'T00:00:00')-new Date(t+'T00:00:00'))/86400000);
+ if(diff<=30)return {t:'قرب ينتهي ('+diff+' يوم)',cls:'over',d:d};return {t:'ساري',cls:'ok',d:d}}
+function empExtraBlock(e){const s=store();let h='';
+ const ls=empLicState(e);
+ if(ls)h+='<div class="warnbox" style="margin-bottom:8px"><div>رخصة مزاولة المهنة: <b class="'+ls.cls+'">'+esc(ls.t)+'</b> — تنتهي '+fdate(ls.d)+'</div></div>';
+ h+='<div class=sec><h3>🎓 سجل التدريب</h3>';
+ if(canAct('empEdit'))h+='<div class="quick" style="margin:6px 0"><button class=add onclick="empTrn('+e.id+')">＋ دورة / تدريب</button></div>';
+ h+='<table class=ptbl><tr><th>التاريخ</th><th>التدريب</th><th>الجهة</th><th>الساعات</th></tr>'
+  +((e.trainings||[]).length?e.trainings.slice().reverse().map(t=>'<tr><td>'+fdate(t.date||'')+'</td><td>'+esc(t.name||'')+'</td><td>'+esc(t.org||'')+'</td><td>'+esc(t.hours||'')+'</td></tr>').join('')
+   :'<tr><td colspan=4><small class=hint>لا يوجد سجل تدريب.</small></td></tr>')+'</table></div>';
+ h+='<div class=sec><h3>📋 تقييم الكفاءة</h3>';
+ if(canAct('empEdit'))h+='<div class="quick" style="margin:6px 0"><button class=add onclick="empComp('+e.id+')">＋ تقييم كفاءة</button></div>';
+ h+='<table class=ptbl><tr><th>التاريخ</th><th>التقييم</th><th>النتيجة</th><th>بواسطة</th></tr>'
+  +((e.comps||[]).length?e.comps.slice().reverse().map(c=>'<tr><td>'+fdate(c.date||'')+'</td><td>'+esc(c.title||'')+'</td><td>'+esc(c.result||'')+'</td><td><small>'+esc(c.by||'')+'</small></td></tr>').join('')
+   :'<tr><td colspan=4><small class=hint>لا يوجد تقييم كفاءة.</small></td></tr>')+'</table></div>';
+ h+='<div class=sec><h3>🩺 الامتيازات السريرية</h3>';
+ if(canAct('empEdit'))h+='<div class="quick" style="margin:6px 0"><button class=add onclick="empPriv('+e.id+')">＋ امتياز سريري</button></div>';
+ h+='<table class=ptbl><tr><th>الامتياز</th><th>من</th><th>إلى</th><th>حالة</th></tr>'
+  +((e.privs||[]).length?e.privs.slice().reverse().map(p=>{const ex=p.to&&String(p.to)<TODAY();return '<tr><td>'+esc(p.name||'')+'</td><td>'+fdate(p.from||'')+'</td><td>'+fdate(p.to||'')+'</td><td class="'+(ex?'over':'ok')+'">'+(ex?'منتهي':'ساري')+'</td></tr>'}).join('')
+   :'<tr><td colspan=4><small class=hint>لا توجد امتيازات مسجلة.</small></td></tr>')+'</table></div>';
+ h+='<div class=sec><h3>🏥 الملف الصحي</h3>';
+ if(canAct('empEdit'))h+='<div class="quick" style="margin:6px 0"><button class=add onclick="empHealth('+e.id+')">＋ قيد صحي</button></div>';
+ h+='<table class=ptbl><tr><th>التاريخ</th><th>القيد</th><th>النتيجة</th></tr>'
+  +((e.health||[]).length?e.health.slice().reverse().map(x=>'<tr><td>'+fdate(x.date||'')+'</td><td>'+esc(x.title||'')+'</td><td>'+esc(x.note||'')+'</td></tr>').join('')
+   :'<tr><td colspan=3><small class=hint>لا توجد قيود صحية.</small></td></tr>')+'</table></div>';
+ return h}
+window.empTrn=async id=>{const s=store(),e=empOf(s,id);if(!e)return;
+ const name=await prompt2('اسم الدورة / التدريب','');if(name===null||!String(name).trim())return;
+ const org=await prompt2('الجهة المنظمة','');if(org===null)return;
+ const hours=await prompt2('عدد الساعات','');if(hours===null)return;
+ const date=await prompt2('التاريخ (سنة-شهر-يوم)',TODAY());if(date===null)return;
+ e.trainings=e.trainings||[];e.trainings.push({name:String(name).trim(),org:String(org||'').trim(),hours:String(hours||''),date:String(date||TODAY()).slice(0,10),by:(curUser()||{}).name||''});
+ AUD('add','تدريب',id,String(name).slice(0,50));save(s);render();toast('سُجّل التدريب')};
+window.empComp=async id=>{const s=store(),e=empOf(s,id);if(!e)return;
+ const title=await prompt2('عنوان التقييم','');if(title===null||!String(title).trim())return;
+ const result=await promptSel('النتيجة',['ممتاز','جيد','يحتاج تحسين'],'جيد');if(result===null)return;
+ const date=await prompt2('التاريخ (سنة-شهر-يوم)',TODAY());if(date===null)return;
+ e.comps=e.comps||[];e.comps.push({title:String(title).trim(),result:result,date:String(date||TODAY()).slice(0,10),by:(curUser()||{}).name||''});
+ AUD('add','كفاءة',id,String(title).slice(0,50));save(s);render();toast('سُجّل التقييم')};
+window.empPriv=async id=>{const s=store(),e=empOf(s,id);if(!e)return;
+ const name=await prompt2('الامتياز السريري','');if(name===null||!String(name).trim())return;
+ const from=await prompt2('من تاريخ',TODAY());if(from===null)return;
+ const to=await prompt2('إلى تاريخ','');if(to===null)return;
+ e.privs=e.privs||[];e.privs.push({name:String(name).trim(),from:String(from||TODAY()).slice(0,10),to:String(to||'').slice(0,10),by:(curUser()||{}).name||''});
+ AUD('add','امتياز',id,String(name).slice(0,50));save(s);render();toast('سُجّل الامتياز')};
+window.empHealth=async id=>{const s=store(),e=empOf(s,id);if(!e)return;
+ const title=await prompt2('القيد الصحي','');if(title===null||!String(title).trim())return;
+ const note=await prompt2('النتيجة / الملاحظة','');if(note===null)return;
+ const date=await prompt2('التاريخ (سنة-شهر-يوم)',TODAY());if(date===null)return;
+ e.health=e.health||[];e.health.push({title:String(title).trim(),note:String(note||'').trim(),date:String(date||TODAY()).slice(0,10),by:(curUser()||{}).name||''});
+ AUD('add','ملف صحي',id,String(title).slice(0,50));save(s);render();toast('سُجّل القيد')};
+
+/* ===== 0.442.2: ترميز ICD-10 للتشخيص ===== */
 const ICD10=[['A09','إسهال ونزلة معوية'],['A15','سل رئوي'],['A41','إنتان دم'],['A46','حمى قرمزية'],['B01','جديري مائي'],['B16','التهاب كبدي ب حاد'],['D50','أنيميا نقص حديد'],['D64','أنيميا أخرى'],['E03','قصور غدة درقية'],['E05','فرط نشاط الغدة الدرقية'],['E11','سكري من النوع الثاني'],['E14','سكري غير محدد'],['E78','اضطراب دهون الدم'],['E86','جفاف'],['F32','اكتئاب'],['F41','قلق'],['G40','صرع'],['G43','صداع نصفي'],['H10','التهاب ملتحمة'],['H66','التهاب أذن وسطى'],['I10','ارتفاع ضغط دم أساسي'],['I11','مرض قلب ضغطي'],['I20','ذبحة صدرية'],['I21','احتشاء عضلة القلب الحاد'],['I48','رجفان أذيني'],['I50','قصور قلب'],['I63','جلطة دماغية'],['J00','نزلة برد'],['J02','التهاب بلعوم'],['J03','التهاب لوزتين'],['J06','التهاب مسالك تنفسية علوية'],['J18','التهاب رئوي'],['J45','ربو'],['J44','انسداد رئوي مزمن'],['K21','ارتجاع معدي مريئي'],['K29','التهاب معدة'],['K35','التهاب زائدة'],['K40','فتق إربي'],['K59','إمساك'],['K80','حصوة مرارة'],['K81','التهاب مرارة'],['L03','التهاب نسيج خلوي'],['L20','إكزيما'],['L50','أرتيكاريا'],['M10','نقرس'],['M54','آلام ظهر'],['N10','التهاب كلية حاد'],['N18','فشل كلوي مزمن'],['N39','عدوى مسالك بولية'],['O80','ولادة تلقائية'],['O82','ولادة قيصرية'],['P07','خداج'],['R05','سعال'],['R07','ألم بالصدر'],['R10','ألم بطن'],['R11','غثيان وقيء'],['R50','حمى'],['R51','صداع'],['R55','إغماء'],['S06','إصابة داخل الجمجمة'],['S42','كسر عظم'],['S72','كسر عنق الفخذ'],['T14','إصابة غير محددة'],['Z00','فحص عام'],['Z34','متابعة حمل طبيعي'],['Z51','رعاية تلوية']];
 window.icdPick=async inputId=>{const el=document.getElementById(inputId);if(!el)return;
  const q=await prompt2('بحث ICD-10 بالكود أو الاسم','');if(q===null)return;
@@ -19061,6 +19116,114 @@ window.icdPick=async inputId=>{const el=document.getElementById(inputId);if(!el)
  if(!hits.length)return warn('لا يوجد كود مطابق','ICD-10');
  const pick=await promptSel('اختر التشخيص',hits.map(x=>x[0]+' — '+x[1]),hits[0][0]+' — '+hits[0][1]);if(pick===null)return;
  el.value=pick;try{el.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){};toast('تم الاختيار: '+pick)};
+
+/* ===== 0.442.2: التخدير والإفاقة · سلامة الجراحة · الدواء · ملف الموظف ===== */
+const ASA_L=['ASA 1 — سليم','ASA 2 — مرض بسيط','ASA 3 — مرض شديد','ASA 4 — خطر داهم','ASA 5 — يحتضر'];
+const ALD_ITEMS=[['الوعي',[['مستيقظ',2],['يثير بالكلام',1],['لا يستجيب',0]]],['التنفس',[['يقدر يتنفس بعمق',2],['ضعيف',1],['يحتاج دعم',0]]],
+ ['الدورة الدموية',[['ضغط ثابت',2],['متغير',1],['غير مستقر',0]]],['النشاط',[['يقدر يحرك الأطراف',2],['حركة محدودة',1],['لا حركة',0]]],
+ ['الأكسجين',[['تشبع > 92%',2],['يحتاج أكسجين',1],['< 90%',0]]]];
+function anBlock(x){let h='<h4>💉 التخدير والإفاقة</h4>';
+ const ar=x.anesthRec||{};
+ if(canAct('orManage'))h+='<div class="quick" style="margin:6px 0"><button class=add onclick="anPre('+x.id+')">＋ تقييم ما قبل التخدير (ASA)</button>'
+  +'<button class="add sm grey" onclick="anMon('+x.id+')">＋ مراقبة أثناء العملية</button>'
+  +'<button class="add sm grey" onclick="anRec('+x.id+')">＋ سجل إفاقة</button></div>';
+ if(ar.pre)h+='<p class=hint><b>ما قبل التخدير:</b> '+esc(ar.pre.asa)+' — '+esc(ar.pre.plan||'')+' ('+esc(ar.pre.by||'')+' '+esc(String(ar.pre.at||'').slice(0,16).replace('T',' '))+')</p>';
+ h+='<table class=ptbl><tr><th>الوقت</th><th>المراقبة</th><th>بواسطة</th></tr>'
+  +((ar.mon||[]).length?ar.mon.map(m=>'<tr><td>'+esc(m.at)+'</td><td>'+esc(m.note)+'</td><td><small>'+esc(m.by||'')+'</small></td></tr>').join('')
+   :'<tr><td colspan=3><small class=hint>لا توجد مراقبة مسجلة.</small></td></tr>')+'</table>';
+ const recs=(ar.rec||[]);
+ h+='<table class=ptbl><tr><th>وقت الإفاقة</th><th>درجة ألدريت</th><th>معايير الخروج</th><th>ملاحظة</th><th>بواسطة</th></tr>'
+  +(recs.length?recs.map(r=>'<tr><td>'+esc(r.at)+'</td><td><b>'+r.score+' / 10</b></td><td>'+(r.score>=9?'<span class=ok>مستوفاة</span>':'<span class=over>غير مستوفاة</span>')+'</td><td>'+esc(r.note||'')+'</td><td><small>'+esc(r.by||'')+'</small></td></tr>').join('')
+   :'<tr><td colspan=5><small class=hint>لا يوجد سجل إفاقة.</small></td></tr>')+'</table>';
+ if(canAct('orManage'))h+='<div class=fbtns><button class="add sm grey" onclick="anPrint('+x.id+')">'+ICO.printer+' طباعة سجل التخدير A4</button></div>';
+ return h}
+window.anPre=async id=>{const s=store(),x=(s.surgeries||[]).find(y=>+y.id===+id);if(!x)return;
+ const asa=await promptSel('تقييم ASA',ASA_L,ASA_L[1]);if(asa===null)return;
+ const plan=await prompt2('خطة التخدير','');if(plan===null)return;
+ x.anesthRec=x.anesthRec||{};x.anesthRec.pre={asa:asa,plan:String(plan||'').trim(),by:(curUser()||{}).name||'',at:new Date().toISOString()};
+ AUD('edit','تخدير',x.id,'تقييم ASA — '+asa);save(s);render();toast('سُجّل التقييم')};
+window.anMon=async id=>{const s=store(),x=(s.surgeries||[]).find(y=>+y.id===+id);if(!x)return;
+ const note=await prompt2('ملاحظة المراقبة (ضغط · نبض · أكسجين)','');if(note===null||!String(note).trim())return;
+ x.anesthRec=x.anesthRec||{};x.anesthRec.mon=x.anesthRec.mon||[];
+ x.anesthRec.mon.push({at:NOWT(),note:String(note).trim(),by:(curUser()||{}).name||''});
+ AUD('edit','تخدير',x.id,'مراقبة — '+String(note).slice(0,50));save(s);render();toast('سُجّلت المراقبة')};
+window.anRec=async id=>{const s=store(),x=(s.surgeries||[]).find(y=>+y.id===+id);if(!x)return;
+ let sc=0;for(const it of ALD_ITEMS){const pick=await promptSel('ألدريت — '+it[0],it[1].map(o=>o[0]),it[1][0][0]);if(pick===null)return;
+  const o=it[1].find(z=>z[0]===pick)||it[1][0];sc+=o[1]}
+ const note=await prompt2('ملاحظة الإفاقة','');if(note===null)return;
+ x.anesthRec=x.anesthRec||{};x.anesthRec.rec=x.anesthRec.rec||[];
+ x.anesthRec.rec.push({at:NOWT(),score:sc,note:String(note||'').trim(),by:(curUser()||{}).name||''});
+ AUD('edit','إفاقة',x.id,'درجة ألدريت '+sc);save(s);render();toast('درجة ألدريت: '+sc+' / 10')};
+window.anPrint=id=>{const s=store(),x=(s.surgeries||[]).find(y=>+y.id===+id);if(!x)return;const p=pat(s,x.patient)||{};const ar=x.anesthRec||{};
+ const body='<table class="inv-tbl"><tbody><tr><th style="width:30%">المريض</th><td>'+esc(p.name||'')+' — ملف '+esc(p.no||'')+'</td></tr>'
+  +'<tr><th>العملية</th><td>'+esc(x.procedure||'')+' — '+fdate(x.date)+'</td></tr>'
+  +'<tr><th>تقييم ASA</th><td>'+esc(ar.pre?ar.pre.asa:'—')+'</td></tr>'
+  +'<tr><th>خطة التخدير</th><td>'+esc(ar.pre?ar.pre.plan:'—')+'</td></tr></tbody></table>'
+  +'<table class="inv-tbl" style="margin-top:8px"><thead><tr><th>الوقت</th><th>المراقبة</th><th>بواسطة</th></tr></thead><tbody>'
+  +((ar.mon||[]).map(m=>'<tr><td>'+esc(m.at)+'</td><td>'+esc(m.note)+'</td><td>'+esc(m.by||'')+'</td></tr>').join('')||'<tr><td colspan=3>—</td></tr>')+'</tbody></table>'
+  +'<table class="inv-tbl" style="margin-top:8px"><thead><tr><th>وقت الإفاقة</th><th>درجة ألدريت</th><th>معايير الخروج</th><th>ملاحظة</th></tr></thead><tbody>'
+  +((ar.rec||[]).map(r=>'<tr><td>'+esc(r.at)+'</td><td>'+r.score+' / 10</td><td>'+(r.score>=9?'مستوفاة':'غير مستوفاة')+'</td><td>'+esc(r.note||'')+'</td></tr>').join('')||'<tr><td colspan=4>—</td></tr>')+'</tbody></table>';
+ const w=window.open('','_blank');if(!w)return warn('المتصفح منع فتح نافذة الطباعة','الطباعة');
+ w.document.write('<html dir=rtl><head><meta charset=utf-8><title>سجل التخدير</title><link rel=stylesheet href="style.css?v='+APP_VER+'"></head><body>'
+  +PRINT.doc({title:'سجل التخدير والإفاقة',sub:fdate(x.date)+' · '+esc(p.name||''),body:body,signs:['طبيب التخدير','طبيب العملية']})
+  +'\n<scr'+'ipt>window.onload=function(){window.print()}</scr'+'ipt></body></html>');
+ w.document.close()};
+
+function ssBlock(x){let h='<h4>🛡 سلامة الجراحة — تعليم الموضع · العد · العينات · الغرسات</h4>';
+ if(canAct('orManage'))h+='<div class="quick" style="margin:6px 0"><button class=add onclick="ssMark('+x.id+')">＋ تعليم الموضع</button>'
+  +'<button class="add sm grey" onclick="ssCount('+x.id+')">＋ عد الشاش والأدوات</button>'
+  +'<button class="add sm grey" onclick="ssSpec('+x.id+')">＋ عينة للباثولوجي</button>'
+  +'<button class="add sm grey" onclick="ssImp('+x.id+')">＋ غرسة</button></div>';
+ h+='<table class=ptbl><tr><th>البند</th><th>التفاصيل</th><th>بواسطة</th></tr>'
+  +((x.siteMark)?'<tr><td>تعليم الموضع</td><td>'+esc(x.siteMark.side||'')+' — '+esc(x.siteMark.note||'')+'</td><td><small>'+esc(x.siteMark.by||'')+' '+esc(String(x.siteMark.at||'').slice(11,16))+'</small></td></tr>':'')
+  +((x.counts||[]).map(c=>'<tr><td>عد — '+esc(c.stage)+'</td><td>شاش: '+esc(c.swabs)+' · أدوات: '+esc(c.instruments)+' · '+(c.match?'<span class=ok>مطابق</span>':'<span class=over>غير مطابق</span>')+' · شخصان: '+esc(c.p1)+' / '+esc(c.p2)+'</td><td><small>'+esc(c.by||'')+'</small></td></tr>').join(''))
+  +((x.specimens||[]).map(sp=>'<tr><td>عينة باثولوجي</td><td>'+esc(sp.label)+' — '+(sp.sent?'<span class=ok>أُرسلت</span>':'<span class=over>لم تُرسل</span>')+'</td><td><small>'+esc(sp.by||'')+'</small></td></tr>').join(''))
+  +((x.implants||[]).map(im=>'<tr><td>غرسة</td><td>'+esc(im.name)+' · لوت '+esc(im.lot||'—')+' · سيريال '+esc(im.serial||'—')+'</td><td><small>'+esc(im.by||'')+'</small></td></tr>').join(''))
+  +(!(x.siteMark||(x.counts||[]).length||(x.specimens||[]).length||(x.implants||[]).length)?'<tr><td colspan=3><small class=hint>لا توجد بنود سلامة جراحة مسجلة.</small></td></tr>':'')
+  +'</table>';
+ return h}
+window.ssMark=async id=>{const s=store(),x=(s.surgeries||[]).find(y=>+y.id===+id);if(!x)return;
+ const side=await promptSel('الموضع',['يمين','شمال','أوسط','غير محدد'],'غير محدد');if(side===null)return;
+ const note=await prompt2('علامة الموضع (وصف)','');if(note===null)return;
+ x.siteMark={side:side,note:String(note||'').trim(),by:(curUser()||{}).name||'',at:new Date().toISOString()};
+ AUD('edit','سلامة جراحة',x.id,'تعليم الموضع — '+side);save(s);render();toast('سُجّل تعليم الموضع')};
+window.ssCount=async id=>{const s=store(),x=(s.surgeries||[]).find(y=>+y.id===+id);if(!x)return;
+ const stage=await promptSel('وقت العد',['قبل الشق','بعد الإغلاق'],'بعد الإغلاق');if(stage===null)return;
+ const swabs=await prompt2('عدد الشاش','0');if(swabs===null)return;
+ const inst=await prompt2('عدد الأدوات','0');if(inst===null)return;
+ const match=await promptSel('النتيجة',['مطابق','غير مطابق'],'مطابق');if(match===null)return;
+ const p1=await prompt2('الشخص الأول','');if(p1===null)return;
+ const p2=await prompt2('الشخص الثاني','');if(p2===null)return;
+ x.counts=x.counts||[];
+ x.counts.push({stage:stage,swabs:String(swabs||''),instruments:String(inst||''),match:match==='مطابق',p1:String(p1||'').trim(),p2:String(p2||'').trim(),by:(curUser()||{}).name||''});
+ AUD('edit','سلامة جراحة',x.id,'عد '+stage+' — '+match);save(s);render();toast('سُجّل العد')};
+window.ssSpec=async id=>{const s=store(),x=(s.surgeries||[]).find(y=>+y.id===+id);if(!x)return;
+ const label=await prompt2('وصف العينة','');if(label===null||!String(label).trim())return;
+ const sent=await promptSel('أُرسلت للباثولوجي؟',['أُرسلت','لم تُرسل'],'أُرسلت');if(sent===null)return;
+ x.specimens=x.specimens||[];x.specimens.push({label:String(label).trim(),sent:sent==='أُرسلت',by:(curUser()||{}).name||''});
+ AUD('edit','سلامة جراحة',x.id,'عينة — '+String(label).slice(0,50));save(s);render();toast('سُجّلت العينة')};
+window.ssImp=async id=>{const s=store(),x=(s.surgeries||[]).find(y=>+y.id===+id);if(!x)return;
+ const name=await prompt2('اسم الغرسة','');if(name===null||!String(name).trim())return;
+ const lot=await prompt2('رقم التشغيلة (Lot)','');if(lot===null)return;
+ const ser=await prompt2('السيريال','');if(ser===null)return;
+ x.implants=x.implants||[];x.implants.push({name:String(name).trim(),lot:String(lot||'').trim(),serial:String(ser||'').trim(),by:(curUser()||{}).name||''});
+ AUD('edit','سلامة جراحة',x.id,'غرسة — '+String(name).slice(0,50));save(s);render();toast('سُجّلت الغرسة')};
+
+const HIGH_ALERT=['هيبارين','هيبارين صوديوم','إنسولين','إنسولين بشري','كلوريد البوتاسيوم','بوتاسيوم','مورفين','فنتانيل','أتراكوريوم','ديجوكسين','وارفارين','أميودارون','سلفات المغنيسيوم','ترامادول','ليدوكائين'];
+const LASA_PAIRS=[['أدرينالين','نورأدرينالين'],['هيبارين','هيبارين منخفض الوزن الجزيئي'],['إنسولين عادي','إنسولين طويل المفعول'],['كلوريد البوتاسيوم','كلوريد الصوديوم'],['مورفين','ماغنيسيوم']];
+function medBlock(a){let h='<h4>💊 مصالحة دوائية وتحقق الإعطاء</h4>';
+ if(canAct('medGive'))h+='<div class="quick" style="margin:6px 0"><button class=add onclick="mrNew('+a.id+',\'دخول\')">＋ مصالحة دوائية — دخول</button>'
+  +'<button class="add sm grey" onclick="mrNew('+a.id+',\'خروج\')">＋ مصالحة دوائية — خروج</button></div>';
+ const rows=(a.medRec||[]).slice().sort((x,y)=>String(y.at||'').localeCompare(String(x.at||'')));
+ h+='<table class=ptbl><tr><th>النوع</th><th>التاريخ</th><th>الأدوية</th><th>بواسطة</th></tr>'
+  +(rows.length?rows.slice(0,8).map(r=>'<tr><td><b>'+esc(r.type)+'</b></td><td>'+esc(String(r.at||'').slice(0,16).replace('T',' '))+'</td><td>'+esc(r.items||'')+'</td><td><small>'+esc(r.by||'')+'</small></td></tr>').join('')
+   :'<tr><td colspan=4><small class=hint>لا توجد مصالحة دوائية مسجلة.</small></td></tr>')+'</table>';
+ h+='<p class=hint><b>أدوية عالية الخطورة:</b> '+esc(HIGH_ALERT.slice(0,8).join(' · '))+' … <b>· أزواج متشابهة (LASA):</b> '+esc(LASA_PAIRS.map(p=>p[0]+' / '+p[1]).join(' · '))+'</p>';
+ return h}
+window.mrNew=async (admId,type)=>{const s=store(),a=admById(s,admId);if(!a)return;
+ const items=await prompt2('أدوية المريض قبل الدخول / عند الخروج (اكتبها كما هي)','');if(items===null||!String(items).trim())return;
+ a.medRec=a.medRec||[];a.medRec.push({type:type,items:String(items).trim(),by:(curUser()||{}).name||'',at:new Date().toISOString()});
+ AUD('add','مصالحة دوائية',a.id,type+' — '+String(items).slice(0,60));save(s);render();toast('سُجّلت المصالحة')};
 
 /* ---------- ملف الرعاية (علامات/أدوية/ملاحظات/تسليم) ---------- */
 function VAdmCare(id){const s=store(),a=admById(s,id);
@@ -19097,6 +19260,7 @@ function VAdmCare(id){const s=store(),a=admById(s,id);
  h+=newsBlock(a);
  h+=voBlock(a);
  h+=bloodBlock(a);
+ h+=medBlock(a);
  // أدوية
  h+='<h4>💊 الأدوية</h4>';
  if(canAct('medGive')){
@@ -19331,8 +19495,11 @@ window.medAdd=async function(ev,id){ev.preventDefault();const s=store(),a=admByI
 window.medGive=async function(id,mid){const s=store(),a=admById(s,id);
  if(!a||!canAct('medGive'))return toast('ليست لديك صلاحية');
  const m=(a.meds||[]).find(x=>x.id===+mid);if(!m)return;
+ /* 0.442.2: تحقق إجباري قبل الإعطاء — الاسم والجرعة والطريق والوقت */
+ const chk=await promptSel('تحقق الإعطاء — '+m.drug+' ('+(m.dose||'')+' '+(m.route||'')+')',['تحققت: الاسم والجرعة والطريق والوقت','إلغاء'],'تحققت: الاسم والجرعة والطريق والوقت');
+ if(chk===null||chk!=='تحققت: الاسم والجرعة والطريق والوقت')return;
  if(!Array.isArray(m.given))m.given=[];
- m.given.push({date:TODAY(),at:NOWT(),by:(curUser()||{}).name||''});
+ m.given.push({date:TODAY(),at:NOWT(),by:(curUser()||{}).name||'',verified:true});
  AUD('medGive','إعطاء دواء',a.id,esc(m.drug));
  save(s);render();toast('تم التسجيل الإعطاء')};
 window.medStop=async function(id,mid){const s=store(),a=admById(s,id);
@@ -19564,6 +19731,8 @@ function VOrFull(id){const s=store(),x=(s.surgeries||[]).find(y=>y.id===+id);
   +'<div class=fbtns><button class=add>حفظ القائمة</button></div></form>';
  else h+='<p class=hint>'+WHO_PH.map(ph=>ph.t+': '+ph.items.map(([k,lab])=>((wh[ph.k]||{})[k]?'✅ ':'⬜ ')+lab).join(' · ')).join('<br>')+'</p>';
  if(x.whoAt)h+='<p class=hint>آخر تحديث للقائمة: '+esc(x.whoBy||'')+' — '+esc(String(x.whoAt).slice(0,16).replace('T',' '))+'</p>';
+ h+=anBlock(x);
+ h+=ssBlock(x);
  // تقرير العملية
  const rp=x.report||{};
  h+='<h4>📋 تقرير العملية</h4>';
