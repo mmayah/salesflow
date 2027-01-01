@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.6'}catch(e){return '0.440.6'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.7'}catch(e){return '0.440.7'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -12920,6 +12920,95 @@ window._scFullReportInner=async function(_roPrev2){
  R.secs.push({n:'٦) قاعدة الإجازة (لا استثناء)',ok:!lvBad.length,
   lines:['أطباء في إجازة اليوم: '+lvN,'بوابة المنع في الكود: '+(L.filter(x=>/غير متاح يوم/.test(x.t)).length)+' سطر','مسارات استثناء: '+lvBad.filter(x=>/استثناء/.test(x)).length,'المخالفات: '+lvBad.length].concat(lvBad.slice(0,8).map(x=>'  ⚠ '+x))});
  /* 0.37.0: أي بند لم يُنفَّذ (دور أقل · بلا خادم) لا يُعدّ ناجحًا — الطمأنينة الكاذبة أسوأ من فشل معلن */
+ /* ===== 0.440.7: حواجز قبل الحفظ — الاختبارات ١–٤ ===== */
+ /* ٢٢) حجز مكرر لا يضيف رسمًا ثانيًا في صمت */
+ {const dBad=[];let dInfo='';
+  try{
+   const s0=store(),p0=(s0.patients||[]).find(p=>!p.deleted),c0=(s0.clinics||[]).find(c=>!c.deleted)||{id:0,name:'—'};
+   if(!p0)dBad.push('لا يوجد مريض لاختبار الحجز المكرر');
+   else{
+    const s1=JSON.parse(JSON.stringify(s0));
+    const fee=Math.max(1,+((examFeeFor(s1,+c0.id,0)||{}).price)||150);
+    const a1={id:nid(s1,'appts'),no:'فحص-١',patient:+p0.id,clinic:+c0.id,date:TODAY(),time:NOWT(),status:'waiting',fee:fee,feeName:'كشف'};
+    const a2={id:nid(s1,'appts'),no:'فحص-٢',patient:+p0.id,clinic:+c0.id,date:TODAY(),time:NOWT(),status:'waiting',fee:fee,feeName:'كشف'};
+    s1.appts.push(a1,a2);
+    const v1=chargeExam(a1.id,s1),v2=chargeExam(a2.id,s1);
+    if(!v1||!v2)dBad.push('الكشف المكرر لم يُسجَّل كسطر مستقل');
+    else if(+v1.id===+v2.id)dBad.push('الكشف الثاني دُمج في فاتورة الأول — رسم واحد لزيارتين');
+    else{
+     const l1=(v1.items||[]).filter(i=>+i.appt===+a1.id).length,l2=(v2.items||[]).filter(i=>+i.appt===+a2.id).length;
+     if(!l1||!l2)dBad.push('سطر الفاتورة غير مربوط برقم الحجز');
+     else dInfo='فاتورتان مستقلتان: '+String(v1.no||v1.id)+' و'+String(v2.no||v2.id)+' — كل سطر مربوط برقم حجزه';
+    }
+   }
+   const src=String(window.bookSave||'');
+   if(src.indexOf('حجز مكرر')<0)dBad.push('لا تحذير صريح قبل تسجيل كشف ثانٍ');
+   if(src.indexOf("AUD('bookDupWaiting'")<0)dBad.push('لا تسجيل للحجز المكرر في سجل النشاط');
+  }catch(e){dBad.push('تعذر الفحص: '+e.message)}
+  R.secs.push({n:'٢٢) حجز مكرر لا يضيف رسمًا ثانيًا في صمت',ok:!dBad.length,
+   lines:['القاعدة: الحجز الثاني لنفس المريض في نفس العيادة يُعلن صراحةً، ويُسجَّل رسم منفصل مربوط برقم حجزه، ويُكتب في سجل النشاط',
+          dInfo||'لم يُنفَّذ الاختبار','المخالفات: '+dBad.length].concat(dBad.slice(0,4))});}
+ /* ٢٣) صرف بلا شاهد يقف */
+ {const wBad=[];let wInfo='';
+  try{
+   const s0=store(),it=(s0.items||[]).find(i=>!i.deleted);
+   if(!it)wBad.push('لا يوجد صنف لاختبار الصرف');
+   else{
+    const f=document.createElement('form');f.style.display='none';
+    f.innerHTML='<input name=why value="اختبار الفحص الذاتي"><input name=wit value=""><input name=appr value="admin"><input name=q_'+it.id+' value="1">';
+    document.body.appendChild(f);
+    const _ow=window.warn;let _said='';
+    window.warn=function(m){_said=String(m||'');return null};
+    const _mv0=(store().moves||[]).length;
+    try{await issueSave({preventDefault:function(){},target:f})}catch(e){}
+    window.warn=_ow;try{f.remove()}catch(e){}
+    const _mv1=(store().moves||[]).length;
+    if(_said.indexOf('الشاهد')<0)wBad.push('الصرف بلا شاهد لم يُرفض برسالة صريحة');
+    if(_mv1!==_mv0)wBad.push('حركة مخزون سُجّلت رغم غياب الشاهد ('+_mv0+' ← '+_mv1+')');
+    wInfo='الرفض: '+(_said||'—')+' · حركات المخزون قبل '+_mv0+' وبعد '+_mv1;
+   }
+  }catch(e){wBad.push('تعذر الفحص: '+e.message)}
+  R.secs.push({n:'٢٣) صرف بلا شاهد يقف',ok:!wBad.length,
+   lines:['القاعدة: الصرف يلزمه سبب واسم شاهد ومعتمد بحساب آخر، والناقص لا يُسجَّل',wInfo||'لم يُنفَّذ الاختبار','المخالفات: '+wBad.length].concat(wBad.slice(0,4))});}
+ /* ٢٤) دفع زيادة يتحول رصيدًا دائنًا بتحذير */
+ {const oBad=[];let oInfo='';
+  try{
+   const c=overpayCredit(150,100);
+   if(Math.abs(c-50)>0.009)oBad.push('الزيادة ٥٠ ج لم تُحسب رصيدًا دائنًا (النتيجة '+num(c)+')');
+   if(overpayCredit(100,100)!==0)oBad.push('دفع مطابق للمستحق أنتج رصيدًا دائنًا');
+   if(overpayCredit(80,100)!==0)oBad.push('دفع أقل من المستحق أنتج رصيدًا دائنًا');
+   const src=String(window.patCollectSave||'');
+   if(src.indexOf('رصيدًا دائنًا')<0)oBad.push('لا تحذير صريح قبل تحويل الزيادة إلى رصيد');
+   if(src.indexOf('overpayCredit')<0)oBad.push('التحصيل لا يستخدم دالة الرصيد الدائن نفسها');
+   oInfo='اختبار: ١٥٠ على مستحق ١٠٠ ← رصيد دائن '+num(c)+' ج · مطابق ← صفر · أقل ← صفر';
+  }catch(e){oBad.push('تعذر الفحص: '+e.message)}
+  R.secs.push({n:'٢٤) دفع زيادة يتحول رصيدًا دائنًا بتحذير',ok:!oBad.length,
+   lines:['القاعدة: أي مبلغ فوق المستحق يُعلن صراحةً ويبقى رصيدًا دائنًا للمريض، لا يُهمل ولا يُحسب إيرادًا',oInfo||'لم يُنفَّذ الاختبار','المخالفات: '+oBad.length].concat(oBad.slice(0,4))});}
+ /* ٢٥) خصم الاستقبال مرفوض من الخادم نفسه */
+ {const cBad=[];let cInfo='',cSkip='';
+  try{
+   const acts=((ROLES||{}).reception||{}).acts||[];
+   if(acts.indexOf('discount')>=0)cBad.push('دور الاستقبال يملك صلاحية «عمل خصم» في تعريف الأدوار');
+   const u=(usersStore().users||[]).find(x=>String(x.role)==='reception'&&!x.disabled);
+   if(!u)cBad.push('لا يوجد حساب استقبال للاختبار');
+   let _dmSrc='';try{_dmSrc=String(discMayEnter)}catch(e){_dmSrc=''}
+   if(_dmSrc.indexOf("canAct('discount')")<0)cBad.push('بوابة الخصم في الشاشة لا تعتمد على صلاحية «عمل خصم»');
+   let _dUses=0;try{_dUses=(String(window.invSave||'')+String(window.invEditSave||'')).split('discMayEnter').length-1}catch(e){}
+   if(_dUses<1)cBad.push('حفظ الفاتورة لا يمر على بوابة الخصم');
+   const _tk=(function(){try{return localStorage.getItem('nh.tk')||''}catch(e){return ''}})();
+   if(!_tk)cSkip='لا ينطبق: نسخة بلا خادم — رفض الخادم يُفحص بطلب API مباشر بحساب استقبال على نسخة الخادم';
+   else{
+    const _r=await fetch('/api/selfcheck',{headers:{Authorization:'Bearer '+_tk}});
+    const _j=await _r.json().catch(function(){return null});
+    const _sec=(_j&&(_j.secs||[]).find(function(x){return String(x.n||'').indexOf('خصم')>=0}));
+    if(!_sec)cBad.push('فحص الخادم لا يتضمن بندًا لرفض الخصم');
+    else if(!_sec.ok)cBad.push('فحص الخادم رفض البند: '+(((_sec.lines||[]).slice(1).join(' · '))||'مخالفة'));
+   }
+   cInfo='صلاحيات الاستقبال: '+((acts||[]).join(' · ')||'—')+' — «عمل خصم» غير موجودة';
+  }catch(e){cBad.push('تعذر الفحص: '+e.message)}
+  R.secs.push({n:'٢٥) خصم الاستقبال مرفوض من الخادم نفسه',ok:!cBad.length,na:!!cSkip,skip:!!cSkip&&!/بلا خادم/.test(String(cSkip)),
+   lines:[cSkip?(/بلا خادم/.test(String(cSkip))?'لا ينطبق: '+cSkip:'لم يُنفَّذ: '+cSkip):'نُفِّذ: تعريف الأدوار في الشاشة + بند الخادم',
+          cInfo||'لم يُنفَّذ الاختبار','المخالفات: '+cBad.length].concat(cBad.slice(0,4))});}
  R.skip=R.secs.filter(s=>s.skip).length;
  R.na=R.secs.filter(s=>s.na).length;
  R.bad=R.secs.reduce((a,s)=>a+((s.ok||s.skip)?0:1),0);
@@ -13795,6 +13884,9 @@ function patCollectHTML(s,p){
   +'</table></div>';
  return h;
 }
+/* 0.440.7: حاجز الدفع الزائد — دالة واحدة يحسب بها التحصيل ويقيسها الفحص الذاتي */
+function overpayCredit(paid,due){const o=r2(r2(+paid||0)-r2(+due||0));return o>0.009?o:0}
+window.overpayCredit=overpayCredit;
 window.patCollectSave=async function(vid){
  if(!canAct('collect'))return noPerm('collect');
  const s=store(),v=(s.invoices||[]).find(x=>+x.id===+vid);if(!v)return;
@@ -13804,8 +13896,8 @@ window.patCollectSave=async function(vid){
  const chk=moneyNum(el?el.value:'','المبلغ المحصّل');
  if(!chk.ok)return warn(chk.msg,'التحصيل');
  /* 0.36.439: الدفع الزائد — تحذير صريح بالمبلغ، والزيادة تبقى رصيدًا دائنًا للمريض بموافقة */
- if(r2(chk.val)>r2(due)+0.009){
-  const _over=r2(r2(chk.val)-r2(due));
+ if(overpayCredit(chk.val,due)>0){
+  const _over=overpayCredit(chk.val,due);
   const _okOver=await ask('المبلغ المدفوع '+num(r2(chk.val))+' ج أكبر من المستحق '+num(r2(due))+' ج على فاتورة '+String(v.no||v.id)+'.\n\nالزيادة '+num(_over)+' ج ستبقى رصيدًا دائنًا للمريض على حسابه وتُستخدم في فواتير لاحقة.\n\nهل توافق؟','دفع أكبر من المستحق','أوافق — الزيادة رصيد دائن');
   if(!_okOver){smartDecide('overpay',v.id,'رفض','رفض دفعًا زائدًا بمقدار '+_over+' ج على فاتورة '+String(v.no||v.id),{paid:r2(chk.val),due:r2(due),over:_over});return}
   smartDecide('overpay',v.id,'موافقة','دفع زائد '+_over+' ج أصبح رصيدًا دائنًا — فاتورة '+String(v.no||v.id),{paid:r2(chk.val),due:r2(due),over:_over});

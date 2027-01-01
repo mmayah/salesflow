@@ -1456,6 +1456,13 @@ function _priceChanged(o, n){
   for(const f of PRICE_FIELDS) if((f in o) || (f in n)) { if((+o[f] || 0) !== (+n[f] || 0)) return true; }
   return false;
 }
+/* 0.440.7: هل على السجل خصم بأي شكل — للفحص على الإنشاء وليس التعديل فقط */
+function _hasDisc(r){
+  try{
+    if((+r.disc||0)>0||(+r.discPct||0)>0||(+r.ctDisc||0)>0||(+r.insDisc||0)>0||r.ctOff)return true;
+    return (r.items||[]).some(i=>(+i.disc||0)>0||(+i.discPct||0)>0);
+  }catch(e){return false}
+}
 function _discSig(r){
   if(!r) return '';
   return JSON.stringify([+r.disc || 0, +r.discPct || 0, +r.ctDisc || 0, r.ctOff ? 1 : 0, +r.insDisc || 0,
@@ -1537,6 +1544,9 @@ function actViolations(u, b){
       push('periodClose', 'حركة على شهر مقفول (' + String(r.date).slice(0, 7) + ') في ' + coll);
     if((coll === 'invoices' || coll === 'charges' || coll === 'prepays') && old && _discSig(old) !== _discSig(r) && !hasAct(u, 'discount'))
       push('discount', 'تعديل خصم على ' + coll + ' #' + r.id);
+    /* 0.440.7: خصم على سجل جديد من دور بلا صلاحية «عمل خصم» — رفض من الخادم نفسه (كان يُفحص على التعديل فقط) */
+    if((coll === 'invoices' || coll === 'charges' || coll === 'prepays') && !old && _hasDisc(r) && !hasAct(u, 'discount'))
+      push('discount', 'خصم على ' + coll + ' جديد من دور بلا صلاحية «عمل خصم»');
     if((coll === 'services' || coll === 'items' || coll === 'labTests') && old && _priceChanged(old, r) && !hasAct(u, 'priceEdit'))
       push('priceEdit', 'تعديل سعر في ' + coll + ' #' + r.id);
     /* 0.36.240: سجل جديد بسعر من دور غير مالي = رفض صريح (كان بيمرّ بصلاحية المخزون).
