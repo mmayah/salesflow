@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.5'}catch(e){return '0.440.5'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.6'}catch(e){return '0.440.6'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -1993,7 +1993,9 @@ function prompt2(title,val){return new Promise(res=>{const d=document.createElem
   const inp=d.querySelector('#p2in');inp.focus();
   d.querySelector('#p2ok').onclick=()=>p2close(inp.value);
   d.querySelector('#p2no').onclick=()=>p2close(null);
-  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();p2close(inp.value)}}})}
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();p2close(inp.value)}};
+  /* 0.440.6: في وضع الفحص لا تبقى نافذة سبب مفتوحة — تُغلق وحدها وتُرجِع إلغاء */
+  if(window.__nhRO){setTimeout(()=>{try{p2close(null)}catch(e){}},1200)}})}
 
 /* 0.36.5: اختيار من قائمة منسدلة (بدل الكتابة اليدوية) */
 function promptSel(title,opts,def){return new Promise(res=>{
@@ -12981,7 +12983,8 @@ window._scFullReportInner=async function(_roPrev2){
    'الخلاصة: '+(R.bad?('فشل ❌ — '+R.bad+' قسم به مخالفة'+(R.skip?(' · '+R.skip+' بند لم يُنفَّذ'):''))
      :(R.skip?('مكتمل جزئيًا ⚠️ — '+R.skip+' بند لم يُنفَّذ (يحتاج دور المدير)'):('نجح ✅ — كل الأقسام القابلة للفحص سليمة'+(R.na?(' ('+R.na+' بند لا ينطبق على هذه النسخة)'):'')))),
    '='.repeat(52)]).join('\n');
- R.txt=txt;R.blocks=window.__nhROWrites||0;try{window.__scSweep()}catch(e){}   /* 0.440.4: لا نافذة تبقى فوق التقرير */
+ R.txt=txt;R.blocks=window.__nhROWrites||0;
+ try{window.__scSweep();setTimeout(window.__scSweep,800);setTimeout(window.__scSweep,2000);setTimeout(window.__scSweep,4000)}catch(e){}   /* 0.440.6: لا نافذة تبقى فوق التقرير حتى لو فتحتها خطوة مؤجلة */
  window.__scRep=R;
  try{const el=document.getElementById('nh-rep');if(el)el.innerHTML=repHtml(R)}catch(e){}
  return R;
@@ -19288,7 +19291,7 @@ function VSettingsAll(){const s=store(),c=s.cfg,a=accCfg(s);
    +'<button class="add sm grey" onclick="if(window.__nhDemoReset)window.__nhDemoReset();else alert(\'افتح النسخة التجريبية من الموقع\')">🗑 ابدأ شاغر — امسح البيانات التجريبية</button></div>':'')
  +'<h3>🔐 خزنة الملف الطبي</h3><div class=panel>'+vaultPanel(s)+'</div>'
  +(updIsServer()?'<h3>📱 دخول الأجهزة</h3><div class=panel><button class="add sm" onclick="joinQR()">📷 كود دخول الأجهزة (QR)</button><div class=hint>افتح الصفحة على جهاز الخادم وامسح الكود من الموبايل أو التابلت — البرنامج يفتح فورًا على عنوان الخادم.</div></div>':'')
- +'<h3>🖥 الأجهزة المتصلة والحد الأقصى</h3><div class=panel id=dev-box><div class=hint>'+(updIsServer()?'جارٍ سؤال الخادم عن الأجهزة…':'غير متاح على نسخة العرض — إدارة الأجهزة تعمل على نسخة الخادم فقط.')+'</div></div>'
+ +'<h3>🖥 الأجهزة المتصلة والحد الأقصى</h3><div class=panel id=dev-box><div class=hint>'+(window.__nhNoServer?'غير متاح على نسخة العرض — إدارة الأجهزة تعمل على نسخة الخادم فقط.':'جارٍ سؤال الخادم عن الأجهزة…')+'</div></div>'
  +'<h3>📲 تثبيت البرنامج</h3><div class=panel>'+pwaPanel()+'</div>'
  +'<div class="quick noprint"><button class="add qbtn2 grey" onclick="go(\'audit\')">🕵 سجل التدقيق</button> <button class="add qbtn2 grey" onclick="go(\'lab-tests\')">📋 كتالوج الفحوصات</button></div>'
  +vatPanel(s)
@@ -22611,9 +22614,9 @@ window.svcLoad=async(tries)=>{
 /* 0.36.188t: قسم الأجهزة — كل جهاز متصل، وحدة/طرد/حجب، والحد الأقصى أصبح إعداد.
    المستشفى بيقعد على ١٤ جهاز؛ لو زوّدوا جهاز يجب أن يعرفوا من هنا لا من رسالة خطأ عند الدخول. */
 window.devLoad=async(tries)=>{
- /* 0.440.4: الشرط على نسخة الخادم نفسها — على نسخة العرض NH.devices موجودة كدالة وترجع خطأ، فلا تكفي */
+ /* 0.440.6: نسخة العرض تعرّف NH.devices و NH.updateCheck كدوال ترجع خطأ، فالمعيار علامة النسخة نفسها */
  {const _b=document.getElementById('dev-box');
-  if(_b&&!updIsServer()){_b.innerHTML='<div class=hint>غير متاح على نسخة العرض — إدارة الأجهزة تعمل على نسخة الخادم فقط.</div>';return}}
+  if(_b&&window.__nhNoServer){_b.innerHTML='<div class=hint>غير متاح على نسخة العرض — إدارة الأجهزة تعمل على نسخة الخادم فقط.</div>';return}}
  const box=document.getElementById('dev-box');if(!box||!updIsServer())return;
  if(tries==null)tries=1;
  const d=await NH.devices();
