@@ -12967,6 +12967,9 @@ window._scFullReportInner=async function(_roPrev2){
  const _stOf=s=>s.skip?'لم يُنفَّذ':(s.na?'لا ينطبق':(s.ok?'نجح':'فشل'));
  const _who=(function(){try{const u=curUser()||{};return String(u.name||u.u||'—')+' ('+String(u.role||'—')+')'}catch(e){return '—'}})();
  const _clock=(function(){try{const d=new Date(),p2=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes())}catch(e){return '—'}})();
+ /* 0.440.2: نفس السطر يظهر في تقرير الواجهة (مش الملف النصي بس) — ومنطقته الزمنية مذكورة */
+ const _tz=(function(){try{return String(Intl.DateTimeFormat().resolvedOptions().timeZone||'')||'توقيت الجهاز'}catch(e){return 'توقيت الجهاز'}})();
+ R.meta='الدور: '+_who+' · الساعة: '+_clock+' ('+_tz+') · المتصفح: نضيف';
  const txt=['تقرير فحص برنامج النحاس','الإصدار: '+R.ver+'   ·   التاريخ: '+R.at,
   'الدور: '+_who+' · الساعة: '+_clock+' · المتصفح: نضيف','='.repeat(52)]
   .concat(...R.secs.map(s=>['','■ '+s.n+' — '+_stOf(s)].concat(s.lines.map(l=>'   '+l))))
@@ -12981,7 +12984,8 @@ window._scFullReportInner=async function(_roPrev2){
 function repHtml(R){
  return '<div class=panel id=nh-rep-panel><div class="mtop"><h3>🧪 تقرير فحص البرنامج — '+esc(R.ver)+'</h3><div class=mtopb><button class="add" onclick="repDownload()">⬇ نزّل التقرير (TXT)</button></div></div>'
   +'<p class=hint>التاريخ: '+esc(R.at)+'</p>'
-  +R.secs.map(function(s){return '<div class=sec><h3>'+(s.ok?'✅':'❌')+' '+esc(s.n)+'</h3><pre style="white-space:pre-wrap;margin:0;font-size:12px">'+esc(s.lines.join('\n'))+'</pre></div>'}).join('')
+  +'<p class=hint>'+esc(R.meta||'')+'</p>'
+  +R.secs.map(function(s){return '<div class=sec><h3>'+(s.skip?'⏸':(s.na?'➖':(s.ok?'✅':'❌')))+' '+esc(s.n)+(s.skip?' — لم يُنفَّذ':(s.na?' — لا ينطبق':''))+'</h3><pre style="white-space:pre-wrap;margin:0;font-size:12px">'+esc(s.lines.join('\n'))+'</pre></div>'}).join('')
   +'<div class=panel style="border-color:'+(R.ok?'#067647':'#B42318')+';background:'+(R.ok?'#f0fdf4':'#fff5f5')+'"><b style="font-size:16px;color:'+(R.ok?'#067647':'#B42318')+'">الخلاصة: '+(R.ok?'نجح ✅':'فشل ❌ — '+R.bad+' قسم')+'</b></div></div>';
 }
 window.repDownload=function(){
@@ -17618,7 +17622,7 @@ function legacyRedateAudit(){
 function dataChangeBarHTML(){
  const txt=(function(){try{return dataChangeNote()}catch(e){return ''}})();
  if(!txt)return '';
- return '<div class="panel noprint" style="border-color:#B45309;background:#FFFBEB;margin-bottom:10px">'
+ return '<div id="nh-datachange" class="panel noprint" style="border-color:#B45309;background:#FFFBEB;margin-bottom:10px">'
   +'<b style="color:#B45309">⚠️ تغيير مسمّى في الأرقام</b>'
   +'<p class=hint style="margin:6px 0 0">'+esc(txt)+'</p>'
   +'<div class=fbtns style="margin-top:8px"><button class="add sm grey" onclick="showMonthWhy()">التفسير</button>'
@@ -19640,7 +19644,7 @@ function vatPanel(s){const vc=vatCfg(s);
  +'<button class=add>حفظ إعداد الضريبة</button></form></div>'}
 function depPanel(s){const dc=depCfg(s),yr=r2((s.assets||[]).reduce((t,x)=>t+depAnnual(x),0));
  return '<h3>🏗 قيد الإهلاك الشهري</h3><div class=panel>'
- +'<p class=hint>مقفول افتراضيًا — ولا تتأثر اليومية والتقارير المالية بأي قيد إهلاك وهو مقفول. صفحة الأصول وصفحة رأس المال يحسبون القيمة الدفترية من جدول الإهلاك في الحالتين، يعني الأرقام في الشاشات ما لا تتغير. إذا أراد المحاسب الإهلاك ظهر في اليومية (مصروف إهلاك / مجمع إهلاك) يفتحه من هنا.</p>'
+ +'<p class=hint>مقفول افتراضيًا — ولا تتأثر اليومية والتقارير المالية بأي قيد إهلاك وهو مقفول. صفحة الأصول وصفحة رأس المال يحسبون القيمة الدفترية من جدول الإهلاك في الحالتين، أي أن الأرقام في الشاشات لا تتغير. إذا أراد المحاسب الإهلاك ظهر في اليومية (مصروف إهلاك / مجمع إهلاك) يفتحه من هنا.</p>'
  +'<form class=inl onsubmit="depSave(event)">'
  +'<label class=fl><input type=checkbox name=on '+(dc.on?'checked':'')+'> قيد الإهلاك الشهري مفعّل</label>'
  +'<button class=add>حفظ الإعداد</button></form>'
@@ -27267,7 +27271,10 @@ window.lockRelease = function () {
 window.healthLoad = async function () {
   const box = document.getElementById('health-box'); if (!box) return;
   if (!updIsServer()) { box.innerHTML = '<div class=hint>شاشة الصحة تقرأ من خادم المستشفى. نسخة المتصفح لا تحتوي على خادم، لذلك لا تظهر هذه الشاشة.</div>'; return }
-  let h = null; try { h = await NH.health() } catch (e) { h = { ok: false, error: e.message } }
+  /* 0.440.2: لا نعرض اسم دالة خام للمستخدم — رسالة مفهومة فقط */
+  let h = null;
+  if (!(window.NH && typeof NH.health === 'function')) { box.innerHTML = '<div class=hint>غير متاح على نسخة العرض — هذا القسم يُقرأ من خادم المستشفى.</div>'; return }
+  try { h = await NH.health() } catch (e) { h = { ok: false, error: 'تعذّر الاتصال بالخادم' } }
   if (!h || !h.ok) {
     box.innerHTML = '<div class=warnbox>تعذّر قراءة حالة الخادم' + (h && h.error ? ' — ' + esc(h.error) : '') + '</div>'
       + '<button class="add sm grey" onclick="healthLoad()">🔄 حاول مرة أخرى</button>';
@@ -27302,7 +27309,10 @@ window.healthLoad = async function () {
 window.alertLoad = async function () {
   const box = document.getElementById('alert-box'); if (!box) return;
   if (!updIsServer()) { box.innerHTML = '<div class=hint>التنبيهات تقرأ من خادم المستشفى. نسخة المتصفح لا تحتوي على خادم، لذلك لا تظهر هذه الشاشة.</div>'; return }
-  let h = null; try { h = await NH.health() } catch (e) { h = { ok: false, error: e.message } }
+  /* 0.440.2: لا نعرض اسم دالة خام للمستخدم — رسالة مفهومة فقط */
+  let h = null;
+  if (!(window.NH && typeof NH.health === 'function')) { box.innerHTML = '<div class=hint>غير متاح على نسخة العرض — هذا القسم يُقرأ من خادم المستشفى.</div>'; return }
+  try { h = await NH.health() } catch (e) { h = { ok: false, error: 'تعذّر الاتصال بالخادم' } }
   if (!h || !h.ok) {
     box.innerHTML = '<div class=warnbox>تعذّر قراءة التنبيهات' + (h && h.error ? ' — ' + esc(h.error) : '') + '</div>'
       + '<button class="add sm grey" onclick="alertLoad()">🔄 حاول مرة أخرى</button>';
