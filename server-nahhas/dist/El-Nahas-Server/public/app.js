@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.0'}catch(e){return '0.440.0'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.1'}catch(e){return '0.440.1'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -1088,6 +1088,25 @@ function latDigitsDom(root){
  }catch(e){}
 }
 /* 0.36.439: أي سطر ينتظر رد الخادم لا يبقى عالقًا — بعد ١٢ ثانية يعلن عدم الاستجابة مع زر إعادة المحاولة */
+/* 0.440.1: حارس عام — أي عنصر معلَّم data-wait يفضل نصه بعد ١٢ ثانية يتحول لرسالة «الخادم لم يستجب» + إعادة محاولة */
+function latWaitWatch(){
+ try{
+  const els=[].slice.call(document.querySelectorAll('[data-wait]'));
+  els.forEach(function(el){
+   if(el.__wT)return; el.__wT=1;
+   const t0=Date.now();
+   const iv=setInterval(function(){
+    try{
+     if(!document.body.contains(el)||!/جارٍ/.test(el.innerText||'')){clearInterval(iv);return}
+     if(Date.now()-t0<12000)return;
+     clearInterval(iv);
+     el.innerHTML='<b style="color:#B42318">الخادم لم يستجب</b> — تحقّق من تشغيل الخادم أو الشبكة. <button class="add sm grey" onclick="location.reload()">إعادة المحاولة</button>';
+    }catch(e){clearInterval(iv)}
+   },1000);
+  });
+ }catch(e){}
+}
+window.latWaitWatch=latWaitWatch;
 function nhWait(el,html,retry,ms){
  try{
   if(!el)return function(){};
@@ -6082,7 +6101,13 @@ function VMovesNoReason(){
   +'<div class=mtop><h3>📋 حركات بلا مستند ('+rows.length+')</h3>'
   +'<div class=fbtns style="margin:0"><button class="add grey" onclick="go(\'stkmoves\')">كل حركات المخزون</button></div></div>'
   +'<p class=hint>أي حركة مخزون بلا بيان مكتوب — للمراجعة. الحركات القديمة تظهر هنا إلى أن يُسجَّل لها بيان أو تُصحَّح بحركة جديدة ببيان.</p>';
- if(!rows.length)return h+'<p class=hint>لا توجد حركات بلا مستند ✅</p>';
+ const _can0=canAct('stockSettle');
+ if(!rows.length){
+  /* 0.440.1: الجدول بأعمدته ظاهر حتى لو العدد صفر — الشاشة لازم تبيّن مسار التصحيح (عمود الشاهد وزر تسجيل شاهد) */
+  return h+'<p class=hint>لا توجد حركات ناقصة الآن ✅</p>'
+   +'<table class=ptbl><tr><th>السطر</th><th>التاريخ</th><th>الصنف</th><th>النوع</th><th>الكمية</th><th>البيان</th><th>الشاهد</th><th>بواسطة</th>'+(_can0?'<th></th>':'')+'</tr>'
+   +'<tr><td colspan="'+(_can0?9:8)+'" class=hint>كل حركات المخزون لها بيان وشاهد مسجّل — وأي حركة جديدة بلا شاهد يُرفض حفظها من الخادم.</td></tr></table>';
+ }
  const _can=canAct('stockSettle');
  h+='<table class=ptbl><tr><th>السطر</th><th>التاريخ</th><th>الوقت</th><th>المخزن</th><th>الصنف</th><th>النوع</th><th>الكمية</th><th>السبب المسجَّل</th><th>البيان</th><th>بواسطة</th><th>الشاهد</th>'+(_can?'<th></th>':'')+'</tr>'
   +rows.slice(0,300).map(m=>{const it=(s.items||[]).find(x=>+x.id===+m.item)||{};
@@ -8925,7 +8950,7 @@ function VCtTerms(){
  if(!window.__ctDraft)window.__ctDraft=ctDraftFrom(s);
  const d=window.__ctDraft;d.no=ctTermsNextNo(s);
  let h='<div class=pagehead><div><h2>شروط وأحكام عقد العضوية</h2>'
-  +'<p class=hint>كل حفظ = إصدار جديد مرقّم. الإصدارات القديمة محفوظة وما لا تتغير، والعقد الجديد يأخذ آخر إصدار ساري.</p></div>'
+  +'<p class=hint>كل حفظ = إصدار جديد مرقّم. الإصدارات القديمة محفوظة ولا تتغير، والعقد الجديد يأخذ آخر إصدار ساري.</p></div>'
   +'<div class=ph-act><button class="add sm grey" onclick="go(\'ct\')">رجوع للعضويات</button></div></div>';
  h+='<div class=panel><div class=tm-grid><div class=tm-edit>'
   +'<div class=row2><label>عنوان القسم<input value="'+esc(d.title||'')+'" oninput="ctDField(\'title\',this.value)"></label>'
@@ -11388,6 +11413,9 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  let _dcB='';try{_dcB=dataChangeBarHTML()}catch(e){}
  app.innerHTML=impBar()+_dcB+h;wrapTables(app);
  try{latDigitsDom(app)}catch(e){}
+ /* 0.440.1: أي سطر انتظار يُشغَّل تلقائيًا بعد الرسم (مساحة النسخ كانت تفضل «جارٍ…» لحد الرجوع للشاشة) */
+ try{if(document.getElementById('bk-sizebox2')||document.getElementById('bk-sizebox')){_bkSizeAt=0;bkSizeTick()}}catch(e){}
+ try{latWaitWatch()}catch(e){}
  try{if(route==='today'&&window.kpiWarm)window.kpiWarm()}catch(e){}
  try{if(route==='today'&&window.fillHomeKpis)setTimeout(window.fillHomeKpis,0)}catch(e){}
  if(route!==lastRoute){app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');lastRoute=route}
@@ -17516,7 +17544,7 @@ function dataChangeBar(){
   if(window.__dcLogged)return;
   window.__dcLogged=1;
   try{AUD('edit','إعادة تأريخ بيانات العرض',0,txt)}catch(e){}
-  try{localStorage.setItem('nh.demo.redate.seen','1')}catch(e){}
+  /* 0.440.1: لا يُعلَّم «شافه» بمجرد الرسم — الشريط يفضل لحد ما المستخدم يدوس «تم الاطلاع» */
  }catch(e){}}
 /* 0.36.389: أي إعادة تأريخ للبيانات (تجريبي) تتسمّى في شاشة التقارير — ممنوع رقم يتغير في صمت */
 function dataChangeNote(){
@@ -19571,7 +19599,7 @@ function depPanel(s){const dc=depCfg(s),yr=r2((s.assets||[]).reduce((t,x)=>t+dep
  +'<form class=inl onsubmit="depSave(event)">'
  +'<label class=fl><input type=checkbox name=on '+(dc.on?'checked':'')+'> قيد الإهلاك الشهري مفعّل</label>'
  +'<button class=add>حفظ الإعداد</button></form>'
- +'<div class=hint>إهلاك السنة لكل الأصول: <b>'+num(yr)+' ج</b> — يعني شهريًا حوالي <b>'+num(r2(yr/12))+' ج</b>. القيد يُحسب على الكمية × قيمة الوحدة، ويتوقف عند نهاية العمر الافتراضي.</div></div>'}
+ +'<div class=hint>إهلاك السنة لكل الأصول: <b>'+num(yr)+' ج</b> — أي ما يقارب شهريًا <b>'+num(r2(yr/12))+' ج</b>. القيد يُحسب على الكمية × قيمة الوحدة، ويتوقف عند نهاية العمر الافتراضي.</div></div>'}
 window.depSave=e=>{e.preventDefault();if(!isAdmin())return toast('ليست لديك صلاحية');
  const f=Object.fromEntries(new FormData(e.target)),s=store();
  s.cfg.dep={on:!!f.on};
