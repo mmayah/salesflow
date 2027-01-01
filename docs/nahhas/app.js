@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.10'}catch(e){return '0.440.10'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.11'}catch(e){return '0.440.11'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -866,23 +866,19 @@ function toast(msg){if(!hasSwal())return alert(msg);
  try{if(window.__nhSaveRefused&&Date.now()-window.__nhSaveRefused<2000){msg='وضع المراجعة — لم يُحفظ شيء. '+String(msg||'')}}catch(e){}
  SA().fire({toast:true,position:'top',timer:2000,timerProgressBar:true,showConfirmButton:false,text:msg})}
 function warn(msg,title){if(!hasSwal())return alert(msg);
- const _p=SA().fire({icon:'warning',title:title||'لاحظ',text:msg});
- /* 0.440.9: وضع الفحص لا يترك نافذة تنبيه عالقة — تُغلق وحدها */
- if(window.__nhRO){setTimeout(function(){try{SA().close()}catch(e){}},250)}
- return _p}
+ /* 0.440.11: وضع الفحص لا يفتح نافذة تنبيه — الرسالة تُسجَّل في وحدة التحكم فقط */
+ if(window.__nhRO){try{console.info('[فحص] '+(title||'')+' — '+String(msg||'').slice(0,160))}catch(e){}return Promise.resolve()}
+ return SA().fire({icon:'warning',title:title||'لاحظ',text:msg})}
 /* 0.36.389: نافذة شرح بنص منسّق — warn() بتمرّر النص كـ text فبتظهر الوسوم للمستخدم */
 function warnHtml(msg,title){if(!hasSwal())return alert(String(msg).replace(/<[^>]+>/g,' '));
  return SA().fire({icon:'info',title:title||'لاحظ',html:msg})}
 async function ask(text,title,okText){if(!hasSwal())return confirm(text);
- const _p=SA().fire({icon:'question',title:title||'تأكيد',text,showCancelButton:true,
+ /* 0.440.11: وضع الفحص لا يفتح نافذة تأكيد أصلًا — يُرجِع إلغاء فورًا.
+    كل ضغط زر مدمّر في الفحص كان يفتح نافذة وينتظرها، فالتقرير الكامل كان ياخد دقايق متغيّرة. */
+ if(window.__nhRO)return false;
+ const r=await SA().fire({icon:'question',title:title||'تأكيد',text,showCancelButton:true,
   confirmButtonText:okText||'نعم',cancelButtonText:'إلغاء'});
- /* 0.440.9: نافذة التأكيد في وضع الفحص تُغلق وحدها وتُرجِع إلغاء — كانت تحجز التقرير الكامل على المنشور */
- if(window.__nhRO){
-  const _t=new Promise(function(res){setTimeout(function(){try{SA().close()}catch(e){}res({isConfirmed:false})},250)});
-  const r=await Promise.race([_p,_t]);
-  return !!r.isConfirmed;
- }
- const r=await _p;return !!r.isConfirmed}
+ return !!r.isConfirmed}
 
 /* ===== المستخدمين والصلاحيات (محلي، بكلمة سر مشفّرة) ===== */
 const UKEY='nahhas.users', SKEY='nahhas.session', HITER=150000;
@@ -2004,7 +2000,8 @@ function prompt2(title,val){return new Promise(res=>{const d=document.createElem
   d.querySelector('#p2no').onclick=()=>p2close(null);
   inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();p2close(inp.value)}};
   /* 0.440.6: في وضع الفحص لا تبقى نافذة سبب مفتوحة — تُغلق وحدها وتُرجِع إلغاء */
-  if(window.__nhRO){setTimeout(()=>{try{p2close(null)}catch(e){}},1200)}})}
+  /* 0.440.11: وضع الفحص لا يفتح نافذة إدخال أصلًا */
+  if(window.__nhRO){try{p2close(null)}catch(e){}}})}
 
 /* 0.36.5: اختيار من قائمة منسدلة (بدل الكتابة اليدوية) */
 function promptSel(title,opts,def){return new Promise(res=>{
