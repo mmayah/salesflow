@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.4'}catch(e){return '0.440.4'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.5'}catch(e){return '0.440.5'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -19513,8 +19513,8 @@ window.cfgSaveNow=function(f){
    if(window.__wmLogoDraft!=null){s.cfg.wm=s.cfg.wm||{};s.cfg.wm.logo=window.__wmLogoDraft||'';window.__wmLogoDraft=null}
   }
  }catch(e){}
+ try{_SC_CACHE={at:0,parts:null}}catch(e){}   /* 0.440.5: أي حفظ إعدادات يبطل الكاش قبل أي رسم */
  save(s);try{applyBrand()}catch(e){}
- try{_SC_CACHE={at:0,parts:null}}catch(e){}   /* 0.440.4: أي حفظ إعدادات يبطل كاش الأقسام حتى يتغيّر اللابل مع الحالة */
  const b=document.getElementById('cfgSaved');
  if(b){b.textContent='✓ حُفظ';b.style.color='#1f8a70';
   setTimeout(()=>{const x=document.getElementById('cfgSaved');if(x){x.textContent='الحفظ تلقائي — أي تغيير هنا يُسجَّل لوحده';x.style.color=''}},2200)}
@@ -19665,14 +19665,14 @@ window.depSave=e=>{e.preventDefault();if(!isAdmin())return toast('ليست لد�
  const f=Object.fromEntries(new FormData(e.target)),s=store();
  s.cfg.dep={on:!!f.on};
  AUD('edit','إعداد الإهلاك الشهري',0,s.cfg.dep.on?'مفعّل':'مقفول');
+ try{_SC_CACHE={at:0,parts:null}}catch(e){}   /* 0.440.5: الكاش يُبطَل قبل الرسم حتى يتغيّر اللابل مع الحالة */
  save(s);render();toast(s.cfg.dep.on?'قيد الإهلاك الشهري اتفعّل':'قيد الإهلاك الشهري مقفول')};
- try{_SC_CACHE={at:0,parts:null}}catch(e){}   /* 0.440.4: إبطال كاش أقسام الإعدادات حتى يتغيّر اللابل مع الحالة */
 window.vatSave=e=>{e.preventDefault();if(!isAdmin())return toast('ليست لديك صلاحية');
  const f=Object.fromEntries(new FormData(e.target)),s=store();
  s.cfg.vat={on:!!f.on,rate:Math.max(0,Math.min(100,+f.rate||0))};
  AUD('edit','إعداد الضريبة',0,(s.cfg.vat.on?'مفعّلة ':'مقفولة ')+s.cfg.vat.rate+'%');
- save(s);render();toast(s.cfg.vat.on?'الضريبة اتفعلت':'الضريبة مقفولة');
- try{_SC_CACHE={at:0,parts:null}}catch(e){}   /* 0.440.4: إبطال كاش أقسام الإعدادات */};
+ try{_SC_CACHE={at:0,parts:null}}catch(e){}   /* 0.440.5: الكاش يُبطَل قبل الرسم */
+ save(s);render();toast(s.cfg.vat.on?'الضريبة اتفعلت':'الضريبة مقفولة')};
 window.srvEdit=(id,k,v)=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!sv)return;
  sv[k]=(k==='cc'||k==='vat'||k==='clinic'||k==='doc')?(String(v)===''?null:(+v||0)):String(v||'').trim();AUD('edit','خدمة',sv.id,sv.name+' — '+k+' = '+String(sv[k]));save(s);toast('تم الحفظ')};
 window.srvDel=async id=>{const s=store(),sv=s.services.find(x=>x.id===id);if(!sv)return;
