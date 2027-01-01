@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.2'}catch(e){return '0.440.2'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.440.3'}catch(e){return '0.440.3'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -12970,8 +12970,8 @@ window._scFullReportInner=async function(_roPrev2){
  /* 0.440.2: نفس السطر يظهر في تقرير الواجهة (مش الملف النصي بس) — ومنطقته الزمنية مذكورة */
  const _tz=(function(){try{return String(Intl.DateTimeFormat().resolvedOptions().timeZone||'')||'توقيت الجهاز'}catch(e){return 'توقيت الجهاز'}})();
  R.meta='الدور: '+_who+' · الساعة: '+_clock+' ('+_tz+') · المتصفح: نضيف';
- const txt=['تقرير فحص برنامج النحاس','الإصدار: '+R.ver+'   ·   التاريخ: '+R.at,
-  'الدور: '+_who+' · الساعة: '+_clock+' · المتصفح: نضيف','='.repeat(52)]
+ const txt=['تقرير فحص برنامج النحاس','الإصدار: '+R.ver+'   ·   التاريخ: '+_clock+' ('+_tz+')',
+  'الدور: '+_who+' · الساعة: '+_clock+' ('+_tz+') · المتصفح: نضيف','='.repeat(52)]
   .concat(...R.secs.map(s=>['','■ '+s.n+' — '+_stOf(s)].concat(s.lines.map(l=>'   '+l))))
   .concat(['','='.repeat(52),
    'الخلاصة: '+(R.bad?('فشل ❌ — '+R.bad+' قسم به مخالفة'+(R.skip?(' · '+R.skip+' بند لم يُنفَّذ'):''))
@@ -13098,8 +13098,11 @@ window.scRun=async function(all){
  for(let i=0;i<list.length;i++){
   let rows=[];
   try{
+   /* 0.440.3: وضع الفحص لا يترك نافذة «سبب الإلغاء» مفتوحة فوق التقرير */
+   try{if(window.Swal&&Swal.close)Swal.close();document.querySelectorAll('.swal2-container').forEach(function(x){try{x.remove()}catch(e){}})}catch(e){}
    route=list[i];render();
    await new Promise(res=>setTimeout(res,70));
+   try{if(window.Swal&&Swal.close)Swal.close();document.querySelectorAll('.swal2-container').forEach(function(x){try{x.remove()}catch(e){}})}catch(e){}
    const tx=String(((document.getElementById('app')||{}).innerText)||'');
    if(tx.indexOf('الصفحة غير موجودة')<0) rows=scChecks(list[i]).map(r=>Object.assign(r,{screen:list[i]}));
   }catch(e){rows=[]}
@@ -19646,7 +19649,7 @@ function depPanel(s){const dc=depCfg(s),yr=r2((s.assets||[]).reduce((t,x)=>t+dep
  return '<h3>🏗 قيد الإهلاك الشهري</h3><div class=panel>'
  +'<p class=hint>مقفول افتراضيًا — ولا تتأثر اليومية والتقارير المالية بأي قيد إهلاك وهو مقفول. صفحة الأصول وصفحة رأس المال يحسبون القيمة الدفترية من جدول الإهلاك في الحالتين، أي أن الأرقام في الشاشات لا تتغير. إذا أراد المحاسب الإهلاك ظهر في اليومية (مصروف إهلاك / مجمع إهلاك) يفتحه من هنا.</p>'
  +'<form class=inl onsubmit="depSave(event)">'
- +'<label class=fl><input type=checkbox name=on '+(dc.on?'checked':'')+'> قيد الإهلاك الشهري مفعّل</label>'
+ +'<label class=fl><input type=checkbox name=on '+(dc.on?'checked':'')+'> '+(dc.on?'قيد الإهلاك الشهري مفعّل':'قيد الإهلاك الشهري موقوف — فعّله لتسجيل القيد')+'</label>'
  +'<button class=add>حفظ الإعداد</button></form>'
  +'<div class=hint>إهلاك السنة لكل الأصول: <b>'+num(yr)+' ج</b> — أي ما يقارب شهريًا <b>'+num(r2(yr/12))+' ج</b>. القيد يُحسب على الكمية × قيمة الوحدة، ويتوقف عند نهاية العمر الافتراضي.</div></div>'}
 window.depSave=e=>{e.preventDefault();if(!isAdmin())return toast('ليست لديك صلاحية');
@@ -22597,6 +22600,9 @@ window.svcLoad=async(tries)=>{
 /* 0.36.188t: قسم الأجهزة — كل جهاز متصل، وحدة/طرد/حجب، والحد الأقصى أصبح إعداد.
    المستشفى بيقعد على ١٤ جهاز؛ لو زوّدوا جهاز يجب أن يعرفوا من هنا لا من رسالة خطأ عند الدخول. */
 window.devLoad=async(tries)=>{
+ /* 0.440.3: نفس لغة باقي البطاقات — «غير متاح على نسخة العرض» بدل رسالة خطأ */
+ {const _b=document.getElementById('dev-box');
+  if(_b&&!(window.NH&&typeof NH.devices==='function')){_b.innerHTML='<div class=hint>غير متاح على نسخة العرض — إدارة الأجهزة تعمل على نسخة الخادم فقط.</div>';return}}
  const box=document.getElementById('dev-box');if(!box||!updIsServer())return;
  if(tries==null)tries=1;
  const d=await NH.devices();
