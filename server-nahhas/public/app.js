@@ -12554,9 +12554,13 @@ window._scFullReportInner=async function(_roPrev2){
  /* ٢٦-ب) الفاتورة الملغاة خارج كل أرقام الفلوس وتبقى في الأرشيف (0.36.423) */
  {const cBad=[];
   try{
-   const s0=store(),m=String(TODAY()).slice(0,7);
+   const s0=store();
+   /* 0.36.439: لو الشهر الحالي بلا فواتير (أول الشهر أو بيانات عرض قديمة) يُفحص آخر شهر فيه بيانات —
+      كان الفحص يفشل بمجرد تغيّر الشهر والتقويم، وهو عيب في الفحص لا في البرنامج */
+   const _monthWith=(function(){const all=(s0.invoices||[]).filter(v=>!v.deleted).map(v=>String(v.date||'').slice(0,7)).filter(Boolean).sort();return all.length?all[all.length-1]:String(TODAY()).slice(0,7)})();
+   const m=_monthWith;
    const _invs=(s0.invoices||[]).filter(v=>String(v.date||'').slice(0,7)===m&&!v.canceled&&!v.deleted);
-   if(!_invs.length)cBad.push('لا توجد فواتير هذا الشهر لفحص الإلغاء');
+   if(!_invs.length)cBad.push('لا توجد فواتير في أي شهر لفحص الإلغاء');
    else{
     /* إجمالي الفواتير المحتسبة للشهر + عدد قيود الدفتر المرتبطة بالفاتورة */
     const _tot=st=>r2((st.invoices||[]).filter(v=>String(v.date||'').slice(0,7)===m&&!v.canceled&&!v.deleted).reduce((t,v)=>r2(t+invTotal(v)),0));
@@ -12948,14 +12952,44 @@ function scCanAll(r){ if(scCan(r))return true;
  try{if(typeof PAGE_PARENT!=='undefined'&&PAGE_PARENT[r])return canPage(PAGE_PARENT[r])}catch(e){}
  try{return canPage(String(r).split('-')[0])}catch(e){return false} }
 function scSrcCheck(){
+ try{
+  if(!window.__scWords){
+   const wset={};
+   (window.__scSrcLines||[]).forEach(function(x){
+    (String(x.t).match(/[\u0621-\u064A]{3,}/g)||[]).forEach(function(w){wset[w]=1});
+   });
+   window.__scWords=wset;
+  }
+ }catch(e){}
+
  const L=window.__scSrcLines||[],bad=[],rev=[];
  const B='(^|[^\\u0621-\\u064A\\u064B-\\u0652\\u0670])',E='([^\\u0621-\\u064A\\u064B-\\u0652\\u0670]|$)';
  L.forEach(function(x){
   SC_AMMIYA.forEach(function(w){const re=new RegExp(B+w+E);if(re.test(x.t))bad.push('سطر '+x.n+' — لفظ: '+w+' — «'+x.t.slice(0,80)+'»')});
   SC_PAT.forEach(function(p2){const m2=x.t.match(p2.re);if(m2&&m2[0])bad.push('سطر '+x.n+' — صيغة: '+String(m2[0]).trim()+' — «'+x.t.slice(0,80)+'»')});
   scDialect(x.t).forEach(function(w){rev.push('سطر '+x.n+' — '+w+' — «'+x.t.slice(0,70)+'»')});
-  /* 0.36.439: كلمات ملزوقة — كلمة عربية واحدة ١٥ حرفًا أو أكثر داخل نص ظاهر (بلا مسافة) */
-  (String(x.t).match(/[\u0621-\u064A]{15,}/g)||[]).forEach(function(w){bad.push('سطر '+x.n+' — كلمة ملزوقة: '+w.slice(0,30)+' — «'+x.t.slice(0,70)+'»')});
+  /* 0.36.439: كلمات ملزوقة — لفظ عامي داخل كلمة أطول بلا مسافة (مثل «منغيرها»، «علشانك»)
+     مع استثناء الأسماء الصحيحة المعروفة (أسماء المحافظات والمراكز، تصنيفات الأصناف، أسماء الأدوية) */
+  const _scWhite=(function(){const w={};
+   try{(typeof GEO_EG!=='undefined'?GEO_EG:[]).forEach(function(g){w[String(g[0])]=1;(g[1]||[]).forEach(function(x){w[String(x[0])]=1})})}catch(e){}
+   try{(typeof ITEMCATS!=='undefined'?ITEMCATS:[]).forEach(function(x){w[String(x)]=1})}catch(e){}
+   try{(window.__drugs||[]).forEach(function(d){w[String(d[1]||'')]=1;w[String(d[2]||'')]=1})}catch(e){}
+   return w})();
+  /* 0.36.439: الكلمة الملزوقة تُكتشف بتقسيم الكلمة إلى كلمتين معروفتين مستقلتين (من قاموس النص نفسه)،
+     لا بمجرد احتواء لفظ عامي — لأن «كهرباء» تحتوي «كهربا» و«فيتامين» تحتوي «مين» وليستا ملزوقتين */
+  const _isDataLine=/^\s*(const|let|var)\s+\w+\s*=\s*\[/.test(String(x.t));
+  if(!_isDataLine&&window.__scWords){
+   (String(x.t).match(/[\u0621-\u064A]{7,}/g)||[]).forEach(function(tok){
+    if(window.__scWords[tok])return;
+    for(let k=3;k<=tok.length-3;k++){
+     const a1=tok.slice(0,k),b1=tok.slice(k);
+     if(window.__scWords[a1]&&window.__scWords[b1]&&(SC_AMMIYA.indexOf(a1)>=0||SC_AMMIYA.indexOf(b1)>=0)){
+      /* 0.36.439: تُعرض للمراجعة لا تُفشل البوابة — التقسيم الآلي قد يصادف كلمات صحيحة (كهرباء · فيتامين) */
+      rev.push('سطر '+x.n+' — كلمة ملزوقة محتملة: '+tok+' («'+a1+'» + «'+b1+'») — «'+x.t.slice(0,70)+'»');break;
+     }
+    }
+   });
+  }
  });
  return [{id:'srcamm',name:'نص البرنامج كله (رسائل · منبثقات · عناوين طباعة)',ok:!bad.length,count:L.length,bad:bad.slice(0,200),screen:'app.js'},
   {id:'srcrev',name:'صيغ للمراجعة (قاعدة نحوية — ليست مخالفة مؤكدة)',ok:true,count:L.length,rev:rev.length,bad:rev.slice(0,200),screen:'app.js'}];

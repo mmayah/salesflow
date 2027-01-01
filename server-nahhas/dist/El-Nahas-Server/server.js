@@ -1549,6 +1549,9 @@ function actViolations(u, b){
       if(_hp) { b._skipRows.push({ coll: coll, id: r.id, why: 'priceEdit' }); }
     }
     if(coll === 'moves'){
+      /* 0.36.439: حركة صرف أو صرف دواء بلا شاهد = رفض من الخادم نفسه (اختبار القبول ٢) */
+      if(!old && ['issue','dispense'].indexOf(String(r.refKind||''))>=0 && !String(r.wit||'').trim())
+        push('noWitness', 'حركة مخزون بلا شاهد (' + String(r.refKind||'') + ') — اسم الشاهد مطلوب قبل الحفظ');
       if(!old){
         /* الحركة مسموحة لو صاحبها عنده الفعل التي بيولّدها: صرف قسم · عملية · صرف وصفة طبية · مرتجع صيدلية · تحويل · أو تعديل مخزون عام */
         const rk = String(r.refKind || ''), why = String(r.why || '');

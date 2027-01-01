@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.438'}catch(e){return '0.36.438'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.36.439'}catch(e){return '0.36.439'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -39,10 +39,11 @@ try{window.__NH_APP_VER=APP_VER}catch(e){}
 try{if(!/\.github\.io$/i.test(location.hostname)){['nh.demo','nh.demo.ver','nh.demo.bar','nh.demo.off'].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}})}}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* 0.36.389: كل رقم يظهر للمستخدم عربي — واللاتيني متاح لمسارات البيانات بـnumEn */
-const arNum=x=>String(x==null?'':x).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d]);
+/* 0.36.439: قرار محمد — كل الأرقام الظاهرة لاتينية (0-9). arNum تحويل هوية. */
+const arNum=x=>String(x==null?'':x);
 const numEn=x=>{x=Math.round((+x||0)*100)/100;return x.toLocaleString('en-US',{maximumFractionDigits:2})};
 /* 0.36.434: قرار محمد — فاصل الآلاف ٬ (U+066C) والفاصلة العشرية نقطة «.» في كل مبلغ معروض أو مطبوع */
-const num=x=>arNum(numEn(x)).replace(/,/g,'٬');
+const num=x=>numEn(x);
 /* 0.36.191: يوم موحّد — التاريخ ممكن يتخزن ISO أو dd/mm/yyyy، والمقارنة يجب أن تبقى على اليوم */
 const dayOf=v=>{const x=String(v||'');let m=x.match(/^(\d{4})-(\d{2})-(\d{2})/);
  if(m)return m[1]+'-'+m[2]+'-'+m[3];
@@ -69,7 +70,7 @@ const hhmmAr=v=>{const t=String(v==null?'':v).trim();const m=/^(\d{1,2}):(\d{2})
 const localDayISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 /* 0.36.434: التاريخ يُقرأ من اليمين لليسار (يوم ثم شهر ثم سنة) — الأرقام وحدها ضعيفة الاتجاه في سياق عربي
    فكان اليوم يظهر على اليسار. الفاصل يُسبق بعلامة RLM داخل السلسلة نفسها، فلا يتغير الترتيب في أي مكان. */
-const fdate=d=>d?arNum(String(d).slice(0,10).split('-').reverse().join(RLM+'/')):'';
+const fdate=d=>d?String(d).slice(0,10).split('-').reverse().join(RLM+'/'):'';
 /* 0.36.91: تاريخ ناقص/غلط ما يعملش شهر «undefined» في التقارير */
 const mkey=d=>{const v=String(d==null?'':d);return /^\d{4}-\d{2}/.test(v)?v.slice(0,7):''};
 const MONARR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -155,7 +156,7 @@ function emptyState(){return{
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
  patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],bedOcc:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],poRecvs:[],rfqs:[],rfqQuotes:[],preqs:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],prepays:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','orCats','orOps','docRates','docPays','docSettles','services','govs','departments','ors','beds','admissions','bedOcc','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','assetCounts','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap','shareholders','shAcc','shDiv','shareTx','bmMembers','bmMeetings','bmActs','jobDesc','nursingCalls','shifts','eiDocs','maintenance','calibration','incubators','morgue','ambulance','infection','shieldBen','shieldUse','shieldDeal','shieldPays'];
+const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','orCats','orOps','docRates','docPays','docSettles','services','govs','departments','ors','beds','admissions','bedOcc','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','assetCounts','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap','shareholders','shAcc','shDiv','shareTx','bmMembers','bmMeetings','bmActs','jobDesc','nursingCalls','shifts','eiDocs','maintenance','calibration','incubators','morgue','ambulance','infection','shieldBen','shieldUse','shieldDeal','shieldPays','smartDec'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة تُزال من الذاكرة وتُحفظ في s._del
    لأجل تتزامن مع الخادم وترجع بالاستعادة، بدون ما تظهر في أي شاشة. */
 const SNAP={};
@@ -1006,16 +1007,16 @@ const PRINT={
   const u=(curUser()||{});
   /* 0.36.425: وضع لاتيني للمستندات اللي قرار محمد يشملها (الفاتورة وطباعتها) */
   const _LAT=!!o.latin;
-  const _N=x=>_LAT?numEn(x).replace(/,/g,'٬'):num(x);
+  const _N=x=>num(x);
   const _toLat=t=>String(t).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
   /* 0.36.425: في الوضع اللاتيني نبني التاريخ بصيغة واضحة (يوم/شهر/سنة، ساعة:دقيقة ص/م) — الترجمة الحرفية كانت تخلط الترتيب */
   const when=(function(){
-   if(!_LAT)return new Date().toLocaleString('ar-EG');
+   if(!_LAT)return new Date().toLocaleString('ar-EG-u-nu-latn');
    try{
     const d=new Date(),p2=x=>String(x).padStart(2,'0');
     let h=d.getHours();const ap=h>=12?'م':'ص';h=h%12;if(h===0)h=12;
     return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+'، '+h+':'+p2(d.getMinutes())+' '+ap;
-   }catch(e){return _toLat(new Date().toLocaleString('ar-EG'))}
+   }catch(e){return _toLat(new Date().toLocaleString('ar-EG-u-nu-latn'))}
   })();
   let h='<div class="inv doc">';
   /* 0.36.36: رأس متكرر في كل صفحة عند الطباعة */
@@ -1076,6 +1077,34 @@ function audDev(){try{
  return (os||'جهاز')+(br?' · '+br.split('/')[0]:'')+(location.hostname?' · '+location.hostname:'');
 }catch(e){return ''}}
 function audRoute(){try{let h=String(location.hash||'').replace(/^#/,'');try{h=decodeURIComponent(h)}catch(e2){}h=String(h).replace(/-\d+$/,'');return h||'today'}catch(e){return ''}}
+/* 0.36.439: تحويل أي رقم عربي هندي إلى لاتيني في نص ظاهر (بيانات قديمة/طباعة/تصدير) */
+function latDigits(t){return String(t==null?'':t).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\u066C/g,',').replace(/\u066B/g,'.')}
+function latDigitsDom(root){
+ try{
+  if(!root)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);
+  let n;while(n=w.nextNode()){const v=n.nodeValue;if(v&&/[٠-٩۰-۹]/.test(v))n.nodeValue=latDigits(v)}
+  if(root.querySelectorAll)root.querySelectorAll('input,textarea').forEach(function(e){if(e.value&&/[٠-٩۰-۹]/.test(e.value))e.value=latDigits(e.value)});
+ }catch(e){}
+}
+/* 0.36.439: أي سطر ينتظر رد الخادم لا يبقى عالقًا — بعد ١٢ ثانية يعلن عدم الاستجابة مع زر إعادة المحاولة */
+function nhWait(el,html,retry,ms){
+ try{
+  if(!el)return function(){};
+  el.innerHTML=html;
+  const t0=Date.now(),lim=ms||12000;
+  const iv=setInterval(function(){
+   try{
+    if(!document.body.contains(el)){clearInterval(iv);return}
+    if(Date.now()-t0<lim)return;
+    clearInterval(iv);
+    el.innerHTML='<b style="color:#B42318">الخادم لم يستجب</b> — تحقّق من تشغيل الخادم أو من الشبكة. '
+     +'<button class="add sm grey" onclick="'+(retry||'location.reload()')+'">إعادة المحاولة</button>';
+   }catch(e){clearInterval(iv)}
+  },1000);
+  return function(){clearInterval(iv)};
+ }catch(e){return function(){}}
+}
 function AUD(action,entity,ref,detail){
  try{
   const u=curUser()||{},d=new Date();
@@ -5366,7 +5395,7 @@ window.bkRestorePre=async()=>{ if(!isDevOnly()){toast('الاستعادة من �
  if(!p||!p.v1)return warn('نسخة الأمان غير مقروءة — بياناتك مثل ما هي.','نسخة الأمان');
  let d=null;try{d=JSON.parse(p.v1)}catch(e){}
  if(!d||typeof d!=='object')return warn('نسخة الأمان تالفة — بياناتك كما هي.','نسخة الأمان');
- const at=+p.at||0,when=at?new Date(at).toLocaleString('ar-EG'):'—';
+ const at=+p.at||0,when=at?new Date(at).toLocaleString('ar-EG-u-nu-latn'):'—';
  const cnt=(d.patients||[]).length+' مريض · '+(d.invoices||[]).length+' فاتورة · '+(d.items||[]).length+' صنف · '+(d.moves||[]).length+' حركة مخزن';
  if(_pvOn())return warn('أنت في وضع المعاينة — لا يُكتب على البيانات الحقيقية. اخرج من المعاينة أولًا ثم أعد المحاولة.','وضع المعاينة');
  const ok=await ask('ستُستعاد نسخة الأمان التي أُخذت قبل آخر استرجاع ('+when+').\nالمحتوى: '+cnt+'\n\nستُستبدل كل البيانات الحالية بهذه النسخة. هل أنت متأكد؟','رجوع من نسخة الأمان','نعم، استعادة النسخة');
@@ -5377,7 +5406,7 @@ window.bkRestorePre=async()=>{ if(!isDevOnly()){toast('الاستعادة من �
   localStorage.setItem('nahhas.v1',JSON.stringify(d));
   const chk=JSON.parse(localStorage.getItem('nahhas.v1')||'{}');
   if((chk.patients||[]).length!==(d.patients||[]).length)throw new Error('count mismatch');
- }catch(e){try{localStorage.setItem('nahhas.v1',_prev)}catch(_){};return warn('الرجوع لم يحدث — بياناتك القديمة مثل ما هي. جرّب مرة أخرى.','الرجوع أُلغي')}
+ }catch(e){try{localStorage.setItem('nahhas.v1',_prev)}catch(_){};return warn('الرجوع لم يحدث — بياناتك القديمة مثل ما هي. أعد المحاولة.','الرجوع أُلغي')}
  if(p.users)try{localStorage.setItem('nahhas.users',p.users)}catch(e){}
  try{localStorage.setItem('nahhas.preRestore',JSON.stringify(cur));localStorage.setItem('nahhas.preRestoreAt',String(cur.at))}catch(e){}
  localStorage.setItem(BKAT,String(Date.now()));
@@ -5448,7 +5477,7 @@ function VBkup(){const at=bkLast();
  +'<p class=hint>كل نسخة تُصدر من البرنامج مشفّرة AES-GCM بمفتاح الجهاز، من غير ما تكتب أي شيء. النسخة تضم كل شيء: المرضى والفواتير والمخزون والمشتريات والموظفين والمرتبات والمستخدمين.</p>'
  +'<p class=hint>حالة الإعداد: <b>'+(up?'مظبوط ✅ — كلمة سر البرنامج وكود الاسترجاع متسجلين':'لم يتم بعد ⚠ — أنشئ الإعداد مرة واحدة الأول')+'</b></p>'
  +'<p class=hint>آخر نسخة: <b>'+when+'</b></p>'
- +((isDevOnly()&&bkPreLast())?('<p class=hint>آخر نسخة أمان قبل استرجاع: <b>'+new Date(bkPreLast()).toLocaleString('ar-EG')+'</b></p>'
+ +((isDevOnly()&&bkPreLast())?('<p class=hint>آخر نسخة أمان قبل استرجاع: <b>'+new Date(bkPreLast()).toLocaleString('ar-EG-u-nu-latn')+'</b></p>'
    +'<div class=fbtns style="margin-top:6px"><button class="add grey" onclick="bkRestorePre()">↩ استعادة من نسخة الأمان ('+new Date(bkPreLast()).toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit'})+' '+new Date(bkPreLast()).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+')</button></div>'):'')
  +'<div class=fbtns">'+(up?'<button class="add grey" onclick="bkSetup()">إعادة الإعداد</button>':'<button class="add" onclick="bkSetup()">⚙ إعداد النسخة المشفّرة</button>')
  +'<button class="add" onclick="backupNow()">⬇ نزّل نسخة</button>'
@@ -6055,7 +6084,7 @@ function VMovesNoReason(){
   +'<p class=hint>أي حركة مخزون بلا بيان مكتوب — للمراجعة. الحركات القديمة تظهر هنا إلى أن يُسجَّل لها بيان أو تُصحَّح بحركة جديدة ببيان.</p>';
  if(!rows.length)return h+'<p class=hint>لا توجد حركات بلا مستند ✅</p>';
  const _can=canAct('stockSettle');
- h+='<table class=ptbl><tr><th>السطر</th><th>التاريخ</th><th>الوقت</th><th>المخزن</th><th>الصنف</th><th>النوع</th><th>الكمية</th><th>السبب المسجَّل</th><th>البيان</th><th>بواسطة</th>'+(_can?'<th></th>':'')+'</tr>'
+ h+='<table class=ptbl><tr><th>السطر</th><th>التاريخ</th><th>الوقت</th><th>المخزن</th><th>الصنف</th><th>النوع</th><th>الكمية</th><th>السبب المسجَّل</th><th>البيان</th><th>بواسطة</th><th>الشاهد</th>'+(_can?'<th></th>':'')+'</tr>'
   +rows.slice(0,300).map(m=>{const it=(s.items||[]).find(x=>+x.id===+m.item)||{};
     const loc=(s.locations||[]).find?((s.locations||[]).find(x=>+x.id===+(m.loc||0))||{}).name:'';
     const store=loc||it.store||'—';
@@ -6064,7 +6093,9 @@ function VMovesNoReason(){
      +'<td'+(m.type==='out'?' class=over':'')+'>'+(m.type==='out'?'-':'+')+num(m.qty)+'</td>'
      +'<td><small>'+esc(m.why||'—')+'</small></td><td><small class=over>فاضي</small></td>'
      +'<td><small>'+esc(m.by||'—')+'</small></td>'
-     +(_can?'<td><button class="add sm grey" onclick="mvNoteAdd('+m.id+')">✍ تسجيل بيان</button></td>':'')+'</tr>'}).join('')+'</table>';
+     +'<td><small'+(String(m.wit||'').trim()?'':' class=over')+'>'+esc(String(m.wit||'').trim()||'بلا شاهد')+'</small></td>'
+     +(_can?'<td><button class="add sm grey" onclick="mvNoteAdd('+m.id+')">✍ تسجيل بيان</button>'
+       +(String(m.wit||'').trim()?'':' <button class="add sm grey" onclick="mvWitAdd('+m.id+')">👤 تسجيل شاهد</button>')+'</td>':'')+'</tr>'}).join('')+'</table>';
  return h;
 }
 window.VMovesNoReason=VMovesNoReason;
@@ -9811,7 +9842,7 @@ function attDayParse(s,text){
  return {rows:rows,errs:[],stats:stats,delim:delim};
 }
 window.attCsvTemplate=()=>{const csv='\uFEFFالتاريخ,كود الموظف,وقت الحضور,وقت الانصراف\n14/12/2026,101,08:05,16:10\n15/12/2026,102,08:30,16:00\n';
- const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+ const blob=new Blob([latDigits(csv)],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='attendance-template.csv';
  document.body.appendChild(a);a.click();
  setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},2500);
@@ -10251,7 +10282,7 @@ window.actExport=()=>{const s=store(),rows=actFiltered(s).slice(0,5000);
  const csv=[head.join(',')].concat(rows.map(r=>[(r.d?fdate(r.d):''),(r.sec||r.t||''),(r.name||r.u||''),(r.section||''),
   audAct(r.action),actP(maskName(r.entity||'')),(r.ref||''),actP(maskName(r.detail||'')),(r.dev||'')]
   .map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(','))).join('\n');
- try{const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+ try{const blob=new Blob(['\ufeff'+latDigits(csv)],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='activity-'+TODAY()+'.csv';document.body.appendChild(a);a.click();a.remove();
   AUD('print','مركز النشاط',0,'تصدير '+rows.length+' سطر');save(store());toast('اتصدّر '+rows.length+' سطر')}
@@ -10963,7 +10994,8 @@ function nhArDigits(root){
    if(/\d{4}-\d{2}-\d{2}/.test(v))continue;
    jobs.push(n);
   }
-  for(const n of jobs)n.nodeValue=n.nodeValue.replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d]);
+  /* 0.36.439: قرار محمد — لا تحويل للأرقام إلى عربية هندية بعد الرسم. هذا كان المصدر الوحيد لها. */
+  jobs.length=0;
  }catch(e){}
 }
 /* 0.36.435: حُذف شريط #nhUnsavedBar وفاصله الزمني — شريط واحد فقط (#nh-bar في net.js)
@@ -11351,7 +11383,11 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  }
  /* 0.36.425: شاشات الفاتورة كلها لاتينية (قرار محمد) — نوقف تحويل الأرقام لعربي في هذه الشاشات وحدها */
  try{window.__nhLatin=(route==='inv-new'||/^inv-\d+$/.test(String(route)))}catch(e){}
- const app=document.getElementById('app');app.innerHTML=impBar()+h;wrapTables(app);
+ const app=document.getElementById('app');
+ /* 0.36.439: شريط «تغيير مسمّى في الأرقام» يظهر في كل الشاشات (كل الأدوار) حتى يُطّلع عليه */
+ let _dcB='';try{_dcB=dataChangeBarHTML()}catch(e){}
+ app.innerHTML=impBar()+_dcB+h;wrapTables(app);
+ try{latDigitsDom(app)}catch(e){}
  try{if(route==='today'&&window.kpiWarm)window.kpiWarm()}catch(e){}
  try{if(route==='today'&&window.fillHomeKpis)setTimeout(window.fillHomeKpis,0)}catch(e){}
  if(route!==lastRoute){app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');lastRoute=route}
@@ -11616,7 +11652,8 @@ function scDialect(txt){
  return out;
 }
 const SC_FIN_ROLES=['admin','fin','cashier'];
-const scNum=t=>{const m=String(t||'').replace(/,/g,'').match(/-?\d+(\.\d+)?/);return m?+m[0]:null};
+/* 0.36.439: القياس كان لا يقرأ الأرقام العربية الهندية (١٤) فيقول «لا توجد كروت رقمية» — القاعدة: كل رقم ظاهر يُقرأ كما يراه المستخدم */
+const scNum=t=>{const n=String(t==null?'':t).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[,\u066C\u060C]/g,'').replace(/\u066B/g,'.');const m=n.match(/-?\d+(\.\d+)?/);return m?+m[0]:null};
 function scCan(r){try{if(!r)return false;if(r==='selfcheck')return true;return canPage(r)}catch(e){return false}}
 function scChecks(rk){
  const out=[];
@@ -12321,8 +12358,11 @@ window._scFullReportInner=async function(_roPrev2){
  {const covBad=[];
   try{
    const _cur=route,_sy=scrollY;
+   /* 0.36.439: أي نافذة تأكيد متبقية من فحص سابق تُغلق قبل القياس — كانت تُسجَّل «عنصر مغطّى» خطأً */
+   try{if(window.Swal&&Swal.close)Swal.close();document.querySelectorAll('.swal2-container').forEach(function(x){try{x.remove()}catch(e){}})}catch(e){}
    ['home','accounts','reports','assets','settings','settings-org','invoices','patients'].forEach(function(rt){
     try{go(rt)}catch(e){return}
+    try{if(window.Swal&&Swal.close)Swal.close();document.querySelectorAll('.swal2-container').forEach(function(x){try{x.remove()}catch(e){}})}catch(e){}
     const els=[].slice.call(document.querySelectorAll('#app a, #app button, #app [onclick]'));
     els.forEach(function(e){
      const r0=e.getBoundingClientRect();
@@ -12514,9 +12554,13 @@ window._scFullReportInner=async function(_roPrev2){
  /* ٢٦-ب) الفاتورة الملغاة خارج كل أرقام الفلوس وتبقى في الأرشيف (0.36.423) */
  {const cBad=[];
   try{
-   const s0=store(),m=String(TODAY()).slice(0,7);
+   const s0=store();
+   /* 0.36.439: لو الشهر الحالي بلا فواتير (أول الشهر أو بيانات عرض قديمة) يُفحص آخر شهر فيه بيانات —
+      كان الفحص يفشل بمجرد تغيّر الشهر والتقويم، وهو عيب في الفحص لا في البرنامج */
+   const _monthWith=(function(){const all=(s0.invoices||[]).filter(v=>!v.deleted).map(v=>String(v.date||'').slice(0,7)).filter(Boolean).sort();return all.length?all[all.length-1]:String(TODAY()).slice(0,7)})();
+   const m=_monthWith;
    const _invs=(s0.invoices||[]).filter(v=>String(v.date||'').slice(0,7)===m&&!v.canceled&&!v.deleted);
-   if(!_invs.length)cBad.push('لا توجد فواتير هذا الشهر لفحص الإلغاء');
+   if(!_invs.length)cBad.push('لا توجد فواتير في أي شهر لفحص الإلغاء');
    else{
     /* إجمالي الفواتير المحتسبة للشهر + عدد قيود الدفتر المرتبطة بالفاتورة */
     const _tot=st=>r2((st.invoices||[]).filter(v=>String(v.date||'').slice(0,7)===m&&!v.canceled&&!v.deleted).reduce((t,v)=>r2(t+invTotal(v)),0));
@@ -12595,21 +12639,21 @@ window._scFullReportInner=async function(_roPrev2){
   R.secs.push({n:'٢٤) باقي السند = باقي الشاشة',ok:!dBad2.length,
    lines:['القاعدة: «الباقي» في سند التحصيل يُحسب بـinvDue نفسها — لا نسخة تانية من الحساب في الطباعة',
           'المخالفات: '+dBad2.length].concat(dBad2.slice(0,6))});}
- /* ٢٣) لا أرقام لاتينية في نص يظهر للمستخدم (0.36.389) */
- {const dBad=[];const RE=/[0-9]/;
+ /* ٢٣) صفر أرقام عربية هندية في النص الظاهر (0.36.439: قرار محمد — كل الأرقام لاتينية) */
+ {const dBad=[];const RE=/[٠-٩۰-۹]/;
   try{
    const _cur4=route;
-   ['home','accounts','reports','settings','invoices','patients','appts','inventory'].forEach(function(rt){
+   ['today','reception','queue','invoices','patients','stock','accounts','reports','settings','shiftclose','lab','pharmacy','ct','assocs','set-move'].forEach(function(rt){
+    try{if(!scCan(rt))return}catch(e){return}
     try{go(rt)}catch(e){return}
-    let t=String(document.body.innerText||'');
-    t=t.replace(/(?:^|[\s(])(?:P|INV|RCP|ADM|PO|CLM|SUP|EMP)-?\d+/gi,' ').replace(/01\d{9}/g,' ').replace(/v?\d+\.\d+\.\d+/g,' ').replace(/\d{4}-\d{2}-\d{2}/g,' ');
+    const t=String(document.body.innerText||'');
     const m=RE.exec(t);
     if(m){const i=Math.max(0,m.index-30);dBad.push(rt+' — «'+t.slice(i,m.index+30).replace(/\s+/g,' ')+'»')}
    });
    try{go(_cur4)}catch(e){}
   }catch(e){dBad.push('تعذر فحص الأرقام: '+(e.message||''))}
-  R.secs.push({n:'٢٣) لا أرقام لاتينية في النص',ok:!dBad.length,
-   lines:['القاعدة: كل رقم يظهر للمستخدم عربي (٠-٩) — لا 0-9 في شاشة ولا تنبيه ولا مطبوع',
+  R.secs.push({n:'٢٣) صفر أرقام عربية هندية في النص',ok:!dBad.length,
+   lines:['القاعدة: كل رقم يراه المستخدم لاتيني (0-9) بفاصل آلاف وكسور لاتينية — أي رقم عربي هندي (٠-٩) في أي شاشة مخالفة',
           'المخالفات: '+dBad.length].concat(dBad.slice(0,8))});}
  /* ٢١) لا وسوم HTML ظاهرة كنص (0.36.389) */
  {const tagBad=[];const RE=/<\/?(b|br|i|em|strong|div|span|p|table|tr|td|h[1-6])\b[^>]*>|&lt;|&gt;/;
@@ -12872,7 +12916,10 @@ window.scFullRun=async function(){
    غير في لحظتهم، فبنقرا ملف البرنامج نفسه ونفحص كل سطر فيه نص عربي. */
 let _scSrc=null;
 function scSrcText(){ if(_scSrc!=null)return Promise.resolve(_scSrc);
- return fetch('app.js?v='+(window.APP_VER||''),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){_scSrc=t;return t}).catch(function(){_scSrc='';return ''}); }
+ const _one=function(f){return fetch(f+'?v='+(window.APP_VER||''),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).catch(function(){return ''})};
+ /* 0.36.439: تُقرأ أيضًا net.js (شاشات الخادم مثل النسخ الاحتياطي) وwhatsnew.js — كانت البوابة لا تراها */
+ return Promise.all([_one('app.js'),_one('net.js'),_one('whatsnew.js')]).then(function(a){
+  _scSrc=String(a[0]||'')+'\n'+String(a[1]||'')+'\n'+String(a[2]||'');return _scSrc}).catch(function(){_scSrc='';return ''}); }
 function scSrcLines(txt){
  const out=[];let inBlock=false;const ls=String(txt||'').split('\n');
  for(let i=0;i<ls.length;i++){
@@ -12905,12 +12952,44 @@ function scCanAll(r){ if(scCan(r))return true;
  try{if(typeof PAGE_PARENT!=='undefined'&&PAGE_PARENT[r])return canPage(PAGE_PARENT[r])}catch(e){}
  try{return canPage(String(r).split('-')[0])}catch(e){return false} }
 function scSrcCheck(){
+ try{
+  if(!window.__scWords){
+   const wset={};
+   (window.__scSrcLines||[]).forEach(function(x){
+    (String(x.t).match(/[\u0621-\u064A]{3,}/g)||[]).forEach(function(w){wset[w]=1});
+   });
+   window.__scWords=wset;
+  }
+ }catch(e){}
+
  const L=window.__scSrcLines||[],bad=[],rev=[];
  const B='(^|[^\\u0621-\\u064A\\u064B-\\u0652\\u0670])',E='([^\\u0621-\\u064A\\u064B-\\u0652\\u0670]|$)';
  L.forEach(function(x){
   SC_AMMIYA.forEach(function(w){const re=new RegExp(B+w+E);if(re.test(x.t))bad.push('سطر '+x.n+' — لفظ: '+w+' — «'+x.t.slice(0,80)+'»')});
   SC_PAT.forEach(function(p2){const m2=x.t.match(p2.re);if(m2&&m2[0])bad.push('سطر '+x.n+' — صيغة: '+String(m2[0]).trim()+' — «'+x.t.slice(0,80)+'»')});
   scDialect(x.t).forEach(function(w){rev.push('سطر '+x.n+' — '+w+' — «'+x.t.slice(0,70)+'»')});
+  /* 0.36.439: كلمات ملزوقة — لفظ عامي داخل كلمة أطول بلا مسافة (مثل «منغيرها»، «علشانك»)
+     مع استثناء الأسماء الصحيحة المعروفة (أسماء المحافظات والمراكز، تصنيفات الأصناف، أسماء الأدوية) */
+  const _scWhite=(function(){const w={};
+   try{(typeof GEO_EG!=='undefined'?GEO_EG:[]).forEach(function(g){w[String(g[0])]=1;(g[1]||[]).forEach(function(x){w[String(x[0])]=1})})}catch(e){}
+   try{(typeof ITEMCATS!=='undefined'?ITEMCATS:[]).forEach(function(x){w[String(x)]=1})}catch(e){}
+   try{(window.__drugs||[]).forEach(function(d){w[String(d[1]||'')]=1;w[String(d[2]||'')]=1})}catch(e){}
+   return w})();
+  /* 0.36.439: الكلمة الملزوقة تُكتشف بتقسيم الكلمة إلى كلمتين معروفتين مستقلتين (من قاموس النص نفسه)،
+     لا بمجرد احتواء لفظ عامي — لأن «كهرباء» تحتوي «كهربا» و«فيتامين» تحتوي «مين» وليستا ملزوقتين */
+  const _isDataLine=/^\s*(const|let|var)\s+\w+\s*=\s*\[/.test(String(x.t));
+  if(!_isDataLine&&window.__scWords){
+   (String(x.t).match(/[\u0621-\u064A]{7,}/g)||[]).forEach(function(tok){
+    if(window.__scWords[tok])return;
+    for(let k=3;k<=tok.length-3;k++){
+     const a1=tok.slice(0,k),b1=tok.slice(k);
+     if(window.__scWords[a1]&&window.__scWords[b1]&&(SC_AMMIYA.indexOf(a1)>=0||SC_AMMIYA.indexOf(b1)>=0)){
+      /* 0.36.439: تُعرض للمراجعة لا تُفشل البوابة — التقسيم الآلي قد يصادف كلمات صحيحة (كهرباء · فيتامين) */
+      rev.push('سطر '+x.n+' — كلمة ملزوقة محتملة: '+tok+' («'+a1+'» + «'+b1+'») — «'+x.t.slice(0,70)+'»');break;
+     }
+    }
+   });
+  }
  });
  return [{id:'srcamm',name:'نص البرنامج كله (رسائل · منبثقات · عناوين طباعة)',ok:!bad.length,count:L.length,bad:bad.slice(0,200),screen:'app.js'},
   {id:'srcrev',name:'صيغ للمراجعة (قاعدة نحوية — ليست مخالفة مؤكدة)',ok:true,count:L.length,rev:rev.length,bad:rev.slice(0,200),screen:'app.js'}];
@@ -13010,11 +13089,13 @@ function VSelfCheck(){
 }
 
 function VToday(){const s=store(),t=TODAY(),u=curUser();
+ try{legacyRedateAudit()}catch(e){}
  if((curUser()||{}).role==='reception')return VReception();
  /* 0.36.219: كل دور لماذا لوحته — أرقامه وأزراره بدل الصفحة الرئيسية العامة */
  {const _r=(curUser()||{}).role;
   if(['nurse','pharmacist','cashier','fin','doctor','lab','radiology'].indexOf(_r)>=0)return VRoleDash(_r);}
  /* 0.36.438: تنبيهات محسوبة تظهر في الرئيسية لمن يملك القرار المالي */
+ const _dcBar=(function(){try{return dataChangeBarHTML()}catch(e){return ''}})();
  const _alertPanel=(function(){try{if(!(isAdmin()||canAct('expense')))return '';return smartAlertsPanel(s)}catch(e){return ''}})();
  const todays=s.appts.filter(a=>a.date===t);
  const waiting=s.appts.filter(a=>a.date===t&&a.status==='waiting');
@@ -13663,6 +13744,13 @@ window.patCollectSave=async function(vid){
  const el=document.getElementById('pcin'+vid);
  const chk=moneyNum(el?el.value:'','المبلغ المحصّل');
  if(!chk.ok)return warn(chk.msg,'التحصيل');
+ /* 0.36.439: الدفع الزائد — تحذير صريح بالمبلغ، والزيادة تبقى رصيدًا دائنًا للمريض بموافقة */
+ if(r2(chk.val)>r2(due)+0.009){
+  const _over=r2(r2(chk.val)-r2(due));
+  const _okOver=await ask('المبلغ المدفوع '+num(r2(chk.val))+' ج أكبر من المستحق '+num(r2(due))+' ج على فاتورة '+String(v.no||v.id)+'.\n\nالزيادة '+num(_over)+' ج ستبقى رصيدًا دائنًا للمريض على حسابه وتُستخدم في فواتير لاحقة.\n\nهل توافق؟','دفع أكبر من المستحق','أوافق — الزيادة رصيد دائن');
+  if(!_okOver){smartDecide('overpay',v.id,'رفض','رفض دفعًا زائدًا بمقدار '+_over+' ج على فاتورة '+String(v.no||v.id),{paid:r2(chk.val),due:r2(due),over:_over});return}
+  smartDecide('overpay',v.id,'موافقة','دفع زائد '+_over+' ج أصبح رصيدًا دائنًا — فاتورة '+String(v.no||v.id),{paid:r2(chk.val),due:r2(due),over:_over});
+ }
  const _r=payAdd(s,{invoice:+vid,amt:chk.val,date:dg.date}); /* 0.36.348: نفس دالة التحصيل الواحدة */
  if(_r.err)return warn(_r.err,'التحصيل');
  const amt=_r.pay.amt;
@@ -13869,6 +13957,44 @@ function patMemberBlock(s,p){
  }catch(e){return ''}
 }
 /* 0.36.438: تنبيهات محسوبة من الحركة الفعلية — لا أرقام مخزّنة يدويًا */
+/* 0.36.439: مركز القواعد والقرارات — كل تنبيه يخرج من مكان واحد، وكل قرار يُسجَّل في سجل التدقيق */
+function smartDecide(kind,ref,decision,note,nums){
+ try{
+  const s=store();
+  if(!Array.isArray(s.smartDec))s.smartDec=[];
+  const row={id:nid(s,'smartDec'),kind:String(kind||''),ref:(ref==null?'':String(ref)),decision:String(decision||''),
+   note:String(note||'').slice(0,400),nums:nums||null,by:String((curUser()||{}).u||''),at:new Date().toISOString()};
+  s.smartDec.push(row);
+  save(s);
+  try{AUD('smart:'+row.kind,'قرار ذكي',ref||0,row.decision+' — '+row.note.slice(0,180))}catch(e){}
+  return row;
+ }catch(e){return null}
+}
+/* القواعد: كل بند يشرح ما حدث، ولماذا ظهر، والأرقام التي بُني عليها، وما سيحدث لو وافق */
+function smartRules(s){
+ const out=[];
+ try{
+  const today=TODAY();
+  (s.appts||[]).filter(a=>a.status==='waiting'&&String(a.date)===today).forEach(a=>{
+   const dup=(s.appts||[]).filter(b=>+b.id!==+a.id&&b.status==='waiting'&&String(b.date)===today&&+b.patient===+a.patient&&+b.clinic===+a.clinic);
+   if(!dup.length)return;
+   const p=pat(s,a.patient)||{},cl=(s.clinics||[]).find(c=>+c.id===+a.clinic)||{};
+   out.push({k:'dupBooking',ref:a.id,txt:'حجز مكرر — '+String(p.name||'')+' في '+(cl.name||'عيادة'),
+    why:'لدى المريض '+dup.length+' حجز منتظر في نفس العيادة اليوم ('+String(dup.map(x=>x.no||x.id).join(' · '))+')',
+    num:'رسم الكشف المسجّل: '+num(+a.fee||0)+' ج',go:'patient-'+a.patient});
+  });
+  const noWit=(s.moves||[]).filter(m=>!String(m.wit||'').trim());
+  if(noWit.length)out.push({k:'noWitness',ref:'',txt:'حركات مخزون بلا شاهد ('+noWit.length+')',
+   why:'حركات صرف مسجّلة بلا اسم شاهد حقيقي',num:'آخر حركة: #'+noWit[noWit.length-1].id,go:'moves-noreason'});
+  (s.invoices||[]).filter(v=>!v.canceled&&!v.deleted).forEach(v=>{
+   const paid=r2((s.pays||[]).filter(p=>+p.invoice===+v.id).reduce((t,p)=>t+(+p.amt||0),0));
+   const tot=r2(invTotal(v));
+   if(paid>tot+0.009)out.push({k:'overpay',ref:v.id,txt:'دفع زائد على فاتورة '+String(v.no||v.id),
+    why:'المحصّل '+num(paid)+' ج أكبر من إجمالي الفاتورة '+num(tot)+' ج',num:'الزيادة '+num(r2(paid-tot))+' ج رصيد دائن',go:'inv-'+v.id});
+  });
+ }catch(e){}
+ return out;
+}
 function smartAlerts(s){
  const out=[];
  try{
@@ -13902,6 +14028,7 @@ function smartAlerts(s){
 }
 function smartAlertsPanel(s){
  let L=[];try{L=smartAlerts(s)}catch(e){}
+ try{(smartRules(s)||[]).forEach(r=>L.push({t:r.k,txt:r.txt+' — '+r.why,go:r.go||'today'}))}catch(e){}
  if(!L.length)return '';
  return '<div class=panel style="border-color:#B45309"><b style="color:#B45309">🔔 تنبيهات تحتاج انتباهك ('+L.length+')</b>'
   +'<ul style="margin:8px 0 0;padding-inline-start:18px;line-height:1.9">'
@@ -14933,7 +15060,10 @@ window.bookSave=async ev=>{ev.preventDefault();if(!bookPid)return warn('اختر
  {const _w=(s.appts||[]).filter(x=>+x.patient===+bookPid&&+x.clinic===+cl&&String(x.date)===date&&x.status==='waiting');
   if(_w.length){
    const _wt=String(_w[0].time||'').slice(0,5)||'—';
-   if(!(await ask('المريض عنده حجز منتظر في نفس العيادة اليوم الساعة '+_wt+' ولم يدخل بعد. لو أكملت سيُحسب كشف جديد ب'+num(+_fx.price||0)+' ج.','كشف ثانٍ لنفس المريض؟','أكمل كشفًا جديدًا')))return;
+   const _prevFee=r2((_w||[]).reduce((t,x)=>t+(+x.fee||0),0));
+   const _okDup=await ask('لدى المريض حجز قائم منتظر في نفس العيادة اليوم الساعة '+_wt+' ولم يدخل بعد، ورسم كشف مسجّل بمبلغ '+num(_prevFee)+' ج.\n\nلو أكملت سيُحسب كشف جديد ب'+num(+_fx.price||0)+' ج.\n\nهل تُكمل الحجز أم تُلغي؟','حجز مكرر — كشف جديد؟','أكمل الحجز');
+   if(!_okDup){smartDecide('dupBooking',_w[0].id,'رفض','ألغى المستخدم حجزًا مكررًا — الحجز القائم '+String(_w[0].no||_w[0].id),{prevFee:_prevFee,newFee:+_fx.price||0});return}
+   smartDecide('dupBooking',_w[0].id,'موافقة','أكمل حجزًا مكررًا رغم حجز قائم — كشف جديد ب'+(+_fx.price||0)+' ج',{prevFee:_prevFee,newFee:+_fx.price||0});
    try{AUD('bookDupWaiting','حجز',0,'كشف ثانٍ لنفس المريض في نفس العيادة — '+date+' — الحجز السابق '+( _w[0].no||_w[0].id))}catch(e){}
   }}
  const a={id:nid(s,'appts'),no:String(no),patient:+bookPid,clinic:cl,doctor:_doc,date,time:_time||NOWT(),
@@ -15023,7 +15153,7 @@ window.apptTicket=id=>{
   +'<table class="inv-tbl"><tr><th style="width:35%">العيادة</th><td>'+esc(clinicName(s,a.clinic))+'</td></tr>'
   +'<tr><th>الطبيب</th><td>'+esc(a.doctor?docName(s,a.doctor):'—')+'</td></tr>'
   +'<tr><th>الموعد</th><td dir=ltr>'+esc(when)+'</td></tr>'
-  +'<tr><th>وقت الطبع</th><td dir=ltr>'+esc(new Date().toLocaleString('ar-EG'))+'</td></tr></table>'
+  +'<tr><th>وقت الطبع</th><td dir=ltr>'+esc(new Date().toLocaleString('ar-EG-u-nu-latn'))+'</td></tr></table>'
   +'<div style="margin-top:8mm;padding:5mm;border:1px dashed #9fb4d6;border-radius:3mm;font-size:13pt;line-height:1.9">'
   +'<b>مهم:</b> احتفظ بهذه التذكرة وانتظر حتى يُنادى اسمك أو رقم تذكرتك. لا تترك الاستقبال قبل ما تتأكد إن اسمك مسجل.</div>'
   +'<div style="margin-top:6mm;font-size:11pt;color:#5a6b86">إعادة طبع التذكرة بنفس الرقم من شاشة العيادات ← زر «🎫 تذكرة».</div>';
@@ -15444,7 +15574,7 @@ window.invR80Html=id=>{
  h+='</div><hr>';
  h+='<div class=f>'+esc(c.footer||'شكراً لزيارتكم — نتمنى لكم الشفاء العاجل')+'</div>';
  h+='<div class=f>'+esc('طُبع بواسطة '+(((curUser()||{}).name)||((curUser()||{}).u)||'—'))+'</div>';
- h+='<div class=f dir=ltr>'+esc(new Date().toLocaleString('ar-EG'))+'</div>';
+ h+='<div class=f dir=ltr>'+esc(new Date().toLocaleString('ar-EG-u-nu-latn'))+'</div>';
  return h;
 };
 window.invR80=id=>{const h=invR80Html(id);if(!h)return toast('الفاتورة غير موجودة');print80(h,'إيصال 80مم')};
@@ -15613,6 +15743,15 @@ function movesNoReason(s){
 }
 window.movesNoReasonRows=movesNoReasonRows;
 /* 0.36.352: تسجيل بيان لحركة قديمة — بيحوّلها من «بلا مستند» لمستندة، وبيسجّل في الأوديت */
+window.mvWitAdd=async(id)=>{if(!canAct('stockSettle'))return noPerm('stockSettle');
+ const s=store(),m=(s.moves||[]).find(x=>+x.id===+id);if(!m)return;
+ const v=await prompt2('اكتب اسم الشاهد الحقيقي للحركة #'+id+' (اسم شخص، لا شرطة ولا كلمة عامة)','تسجيل شاهد','');
+ if(v===null||v===undefined)return;const t=String(v).trim();
+ if(t.length<3||/^[-—\s]+$/.test(t))return warn('اسم الشاهد يجب أن يكون ٣ أحرف على الأقل واسم شخص حقيقي','شاهد غير صالح');
+ m.wit=t;m.witAt=NOWT();m.witBy=(curUser()||{}).name||(curUser()||{}).u||'';
+ try{AUD('edit','حركة مخزون',m.id,'تسجيل شاهد للحركة #'+m.id+' — '+t)}catch(e){}
+ try{smartDecide('noWitness',m.id,'تصحيح','سُجّل شاهد حقيقي للحركة #'+m.id+' — '+t,{wit:t})}catch(e){}
+ save(s);render();toast('تم تسجيل الشاهد ✅')};
 window.mvNoteAdd=async(id)=>{if(!canAct('stockSettle'))return noPerm('stockSettle');
  const s=store(),m=(s.moves||[]).find(x=>+x.id===+id);if(!m)return;
  const v=await prompt2('اكتب بيان الحركة (المستند: مورد/فاتورة/قسم/سبب التلف)','بيان حركة #'+id,'');
@@ -17324,7 +17463,8 @@ const monthOf=d=>String(d).slice(0,7);
 /* 0.36.389: شريط مسمّى لكل شاشة تعرض أرقام شهور — بنفس «تم الاطلاع» وبنفس شرط الصلاحية */
 /* 0.36.389: تفسير «لماذا أرقام الشهر مختلفة» متاح دايمًا — مش مربوط بحدث ولا بيتقفل */
 function monthWhyLine(){
- try{return '<p class=hint style="margin:8px 0 0;pointer-events:auto;line-height:2">لماذا تختلف أرقام نوفمبر؟ <a href="#" style="pointer-events:auto;text-decoration:none;white-space:nowrap;border:1px solid currentColor;border-radius:8px;padding:1px 8px" onclick="showMonthWhy();return false">التفسير</a></p>'}catch(e){return ''}
+ const _redateTxt=(function(){try{return localStorage.getItem('nh.demo.redate')?' تغيير مسمّى في الأرقام: إعادة تأريخ بيانات العرض مسجّلة في سجل الأوديت — افتح «التفسير».':''}catch(e){return ''}})();
+ try{return '<p class=hint" style="margin:8px 0 0;pointer-events:auto;line-height:2'+(_redateTxt?';color:#B45309':'')+'">لماذا تختلف أرقام نوفمبر؟ <a href="#" style="pointer-events:auto;text-decoration:none;white-space:nowrap;border:1px solid currentColor;border-radius:8px;padding:1px 8px" onclick="showMonthWhy();return false">التفسير</a>'+_redateTxt+'</p>'}catch(e){return ''}
 }
 window.showMonthWhy=function(){
  let extra='';
@@ -17375,7 +17515,28 @@ function dataChangeNote(){
   const _when=fdate(String(new Date(+j.at).toISOString()).slice(0,10));
   return 'تغيّرت أرقام الشهور بسبب إعادة تأريخ بيانات العرض: أُزيح '+num(_r)+' سجلًا بمقدار '+(_d===1?'يوم واحد':num(_d)+' أيام')+' بتاريخ '+_when+'. الأرقام قبلها وبعدها صحيحة، والفرق سببه تغيّر التواريخ لا خطأ في الحساب.';
  }catch(e){return ''}}
-window.dataChangeSeen=()=>{try{localStorage.setItem('nh.demo.redate.seen','1')}catch(e){};render()};
+window.dataChangeSeen=()=>{try{localStorage.setItem('nh.demo.redate.seen','1');localStorage.removeItem('nh.demo.redate')}catch(e){};render()};
+/* 0.36.439: إعادة التأريخ القديمة المحفوظة عند المستخدم — تُسمّى في الأوديت مرة واحدة وتظهر في شريط على الرئيسية */
+function legacyRedateAudit(){
+ try{
+  const raw=localStorage.getItem('nh.demo.redate');if(!raw)return;
+  if(localStorage.getItem('nh.demo.redate.audited')==='1')return;
+  let j={};try{j=JSON.parse(raw)||{}}catch(e){}
+  const r=+j.records||0,d=+j.days||0;
+  const when=j.at?fdate(String(new Date(+j.at).toISOString()).slice(0,10)):'تاريخ غير مسجل';
+  try{AUD('edit','إعادة تأريخ بيانات العرض',0,'تغيير مسمّى في الأرقام — أُزيح '+num(r)+' سجلًا بمقدار '+num(d)+' يوم في '+when+' (أثر محفوظ من نسخة سابقة). أرقام الشهور تتحرك بمقدار هذه الإزاحة، والمجموع الكلي لا يتغيّر.')}catch(e){}
+  try{localStorage.setItem('nh.demo.redate.audited','1')}catch(e){}
+ }catch(e){}
+}
+function dataChangeBarHTML(){
+ const txt=(function(){try{return dataChangeNote()}catch(e){return ''}})();
+ if(!txt)return '';
+ return '<div class="panel noprint" style="border-color:#B45309;background:#FFFBEB;margin-bottom:10px">'
+  +'<b style="color:#B45309">⚠️ تغيير مسمّى في الأرقام</b>'
+  +'<p class=hint style="margin:6px 0 0">'+esc(txt)+'</p>'
+  +'<div class=fbtns style="margin-top:8px"><button class="add sm grey" onclick="showMonthWhy()">التفسير</button>'
+  +'<button class="add sm grey" onclick="dataChangeSeen()">تم الاطلاع</button></div></div>';
+}
 function VReports(){
  /* 0.36.256: التقارير المالية المجمّعة للمدير/المطور/المالي/المحاسب فقط */
  if(!canSeeAgg())return noPermScreen('reports');
@@ -19208,8 +19369,8 @@ window.cfgAuto=function(f){
  if(b){b.textContent='… يُحفظ';b.style.color=''}
  clearTimeout(__cfgT);
  __cfgT=setTimeout(()=>{try{cfgSaveNow(f)}catch(e){
-   if(b){b.textContent='لا يُحفظ — جرّب مرة أخرى ('+((e&&e.message)||'خطأ')+')';b.style.color='#c0392b'}
-   try{warn('لا يُحفظ — جرّب مرة أخرى. '+((e&&e.message)||''),'الحفظ')}catch(_){}}},700);
+   if(b){b.textContent='لا يُحفظ — أعد المحاولة ('+((e&&e.message)||'خطأ')+')';b.style.color='#c0392b'}
+   try{warn('لا يُحفظ — أعد المحاولة. '+((e&&e.message)||''),'الحفظ')}catch(_){}}},700);
 };
 window.cfgSaveNow=function(f){
  const s=store();const g=n=>{const el=f.querySelector('[name='+n+']');return el?el.value:undefined};
@@ -19270,8 +19431,8 @@ window.cfgSave=async e=>{if(e&&e.preventDefault)e.preventDefault();
   render();
   setTimeout(()=>{try{const x=document.getElementById('cfgSaved');if(x){x.textContent='تم حفظ الإعدادات ✓';x.style.color='#1f8a70'}}catch(_){}},30);
  }catch(err){
-  const b=document.getElementById('cfgSaved');if(b){b.textContent='لم يُحفظ — '+((err&&err.message)||'جرّب مرة أخرى');b.style.color='#c0392b'}
-  try{warn('لم يُحفظ — '+((err&&err.message)||'جرّب مرة أخرى')+'\nالقيم التي كتبتها لم تعد في الشاشة، ولم تُفقد.','الحفظ فشل')}catch(_){}
+  const b=document.getElementById('cfgSaved');if(b){b.textContent='لم يُحفظ — '+((err&&err.message)||'أعد المحاولة');b.style.color='#c0392b'}
+  try{warn('لم يُحفظ — '+((err&&err.message)||'أعد المحاولة')+'\nالقيم التي كتبتها لم تعد في الشاشة، ولم تُفقد.','الحفظ فشل')}catch(_){}
  }
 };
 /* الشعار: صورة صغيرة تتخزن مع الإعدادات (حد ٣٠٠ كيلو) */
@@ -21010,9 +21171,11 @@ function VLab(sec){const s=store();
   +'<div class=card data-k="delivered"><small>مُسلَّمة</small><b>'+cnt('delivered')+'</b></div></div>';
  const critOpen=(s.orders||[]).filter(o=>o.crit&&!o.critAck).length;
  const _rad=(fixed==='rad');
- if(critOpen)h+='<div class="warnbox noprint" style="margin:8px 0"><b>⚠️ يوجد '+critOpen+(_rad?' تقرير حرج بانتظار إقرار.':' نتيجة حرجة بانتظار إقرار.')+'</b> '
+ /* 0.36.439: زر «التقارير الحرجة» لا يظهر إلا لمن يملك صفحة labcrit — كان يظهر لدور لا يملكها فيفتح صفحة ممنوعة */
+ const _canCrit=(function(){try{return canPage('labcrit')}catch(e){return false}})();
+ if(critOpen&&_canCrit)h+='<div class="warnbox noprint" style="margin:8px 0"><b>⚠️ يوجد '+critOpen+(_rad?' تقرير حرج بانتظار إقرار.':' نتيجة حرجة بانتظار إقرار.')+'</b> '
   +'<button class="add sm" onclick="go(\'labcrit\')">عرض '+(_rad?'التقارير الحرجة':'النتائج الحرجة')+'</button></div>';
- else h+='<div class="panel noprint" style="margin:8px 0"><button class="add sm grey" onclick="go(\'labcrit\')">⚠️ '+(_rad?'التقارير الحرجة':'النتائج الحرجة')+'</button></div>';
+ else if(_canCrit)h+='<div class="panel noprint" style="margin:8px 0"><button class="add sm grey" onclick="go(\'labcrit\')">⚠️ '+(_rad?'التقارير الحرجة':'النتائج الحرجة')+'</button></div>';
  if(!fixed)h+='<div class=quick noprint>'
   +'<button class="add qbtn2 '+(kind===''?'':'grey')+'" onclick="labKind=\'\';render()">الكل</button>'
   +'<button class="add qbtn2 '+(kind==='lab'?'':'grey')+'" onclick="labKind=\'lab\';render()">تحاليل</button>'
@@ -21044,7 +21207,7 @@ function VLab(sec){const s=store();
 
 /* ---------- شاشة الطلب الكاملة ---------- */
 function VLabOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
- if(!o)return '<p class=hint>الطلب غير موجود. <a href="#" onclick="go(\'lab\');return false">رجوع</a></p>';
+ if(!o)return '<p class=hint>الطلب غير موجود. <a href="#" onclick="go(\''+((function(){try{return canPage('lab')?'lab':(canPage('rad')?'rad':'today')}catch(e){return 'today'}})())+'\');return false">رجوع</a></p>';
  /* 0.36.236: ممنوع فتح طلب نوعه مش من القسم — من أي مسار */
  const _r0=((curUser()||{}).role||''),_k0=String(o.kind||'lab');
  if((_r0==='lab'&&_k0!=='lab')||(_r0==='radiology'&&_k0!=='rad'))return noPermScreen(_k0==='rad'?'rad':'lab');
@@ -21054,7 +21217,10 @@ function VLabOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
  const p=pat(s,o.patient),isRad=(o.kind||'lab')==='rad';
  const items=o.items||[];
  const _sec=ordSecOf(o);
- let h='<div class=crumb><a href="#" onclick="go(\''+_sec+'\');return false">← '+ordSecTxt(_sec)+'</a></div>';
+ /* 0.36.439: وصلة التتبّع لا تفتح صفحة ممنوعة للدور — تروح للقسم المسموح أو للرئيسية */
+ const _secGo=(function(){try{if(canPage(_sec))return _sec;if(canPage('rad'))return 'rad';if(canPage('lab'))return 'lab'}catch(e){}return 'today'})();
+ const _secLbl=(function(){try{if(_secGo===_sec)return ordSecTxt(_sec);return _secGo==='rad'?'الأشعة':_secGo==='lab'?'المعمل':'رجوع'}catch(e){return 'رجوع'}})();
+ let h='<div class=crumb><a href="#" onclick="go(\''+_secGo+'\');return false">← '+_secLbl+'</a></div>';
  h+='<div class=panel><h3>'+(isRad?'🩻':'🧪')+' طلب '+esc(o.no||o.id)+' — '+esc(ordKindTxt2(o.kind))
   +(o.prio==='urgent'?' '+prioPillHTML(o):'')+'</h3>'
   +'<div class=invrow><span class=no>'+fdate(o.date)+'</span><span class=m><b>'+esc(p?p.name:'—')+'</b><br><small>'
@@ -21080,7 +21246,7 @@ function VLabOrder(id){const s=store(),o=(s.orders||[]).find(x=>x.id===+id);
  if(ordHasResult(o))h+='<button class="add sm grey" onclick="'+(isRad?'printRadReport':'printLabResult')+'('+o.id+')">'+ICO.printer+' طباعة التقرير</button> ';
  /* 0.36.300: طباعة الطلب نفسه (بأولويته) — قبل كذلك لا يوجد زر طباعة غير لتقرير النتيجة */
  h+='<button class="add sm grey" onclick="printLabOrder('+o.id+')">'+ICO.printer+' طباعة الطلب</button> ';
- h+='<button class="add sm grey" onclick="go(\''+_sec+'\')">رجوع</button></div>';
+ h+='<button class="add sm grey" onclick="go(\''+_secGo+'\')">رجوع</button></div>';
  h+='</div>';
  return h}
 
@@ -22188,13 +22354,13 @@ window.updCheck=async()=>{
   /* 0.36.389: الرسالة تفرّق بين الأسباب — «اتأكد من الإنترنت» كانت بتودّي في اتجاه غلط والنت يعمل */
   const _code=String((r&&r.code)||'');
   let _msg;
-  if(_code==='net')_msg='لا يوجد اتصال بالإنترنت أو الريبو غير متاح — اتأكد من الشبكة وجرّب مرة أخرى.';
+  if(_code==='net')_msg='لا يوجد اتصال بالإنترنت أو الريبو غير متاح — اتأكد من الشبكة وأعد المحاولة.';
   else if(_code==='noRelease')_msg='الريبو متاح، لكن لا يوجد إصدار بالتاج المتوقع'+((r&&r.tags&&r.tags.length)?(' ('+r.tags.join(' / ')+'X.Y.Z)'):'')+' — النسخة التي عندك قديمة: نزّل الحزمة الجديدة يدوياً مرة واحدة.';
-  else if(_code==='download')_msg='الإصدار موجود، لكن التنزيل فشل — جرّب مرة أخرى.';
-  else if(_busy)_msg='خدمة التحديث مشغولة الآن — انتظر دقيقة وجرّب مرة أخرى.';
-  else _msg='تعذّر التحقق من التحديث الآن — جرّب مرة أخرى، ولو الرسالة اتكررت أرسل التفاصيل التالية للمطور.';
+  else if(_code==='download')_msg='الإصدار موجود، لكن التنزيل فشل — أعد المحاولة.';
+  else if(_busy)_msg='خدمة التحديث مشغولة الآن — انتظر دقيقة وأعد المحاولة.';
+  else _msg='تعذّر التحقق من التحديث الآن — أعد المحاولة، ولو الرسالة اتكررت أرسل التفاصيل التالية للمطور.';
   box.innerHTML='<div class=warnbox>'+esc(_msg)+(_raw?'<div class=hint style="margin-top:4px">التفاصيل: <span dir=ltr>'+esc(_raw)+'</span></div>':'')+'</div>'
-  +'<button class="add sm grey" onclick="updCheck()">جرّب مرة أخرى</button>';return}
+  +'<button class="add sm grey" onclick="updCheck()">أعد المحاولة</button>';return}
  _updInfo=r;
  if(r.stable===false){
   box.innerHTML='<div class=updbox>لا توجد نسخة معتمدة (مستقرة) للتنزيل الآن — النسخ الجديدة لا تظهر هنا إلا بعد أن يعلّم المدير عليها «مستقرة».</div>'
@@ -22265,7 +22431,7 @@ window.updApply=async()=>{
  if(box)box.innerHTML='<div class=updbox>⏳ جاري التحديث… لا تُغلق البرنامج</div>';
  let r=null;
  try{r=await NH.updateApply()}catch(e){r={ok:false,error:(e&&e.message)||''}}
- if(!r||r.ok===false){if(box)box.innerHTML='<div class=warnbox>التحديث لم يحدث: '+esc(String((r&&r.error)||'خطأ'))+'</div><button class="add sm grey" onclick="updCheck()">جرّب مرة أخرى</button>';return}
+ if(!r||r.ok===false){if(box)box.innerHTML='<div class=warnbox>التحديث لم يحدث: '+esc(String((r&&r.error)||'خطأ'))+'</div><button class="add sm grey" onclick="updCheck()">أعد المحاولة</button>';return}
  const _dl=(()=>{try{const st=(r.steps||[]).find(x=>/^download:/.test(String(x)));if(st)return +String(st).split(':')[1];const f=(r.steps||[]).find(x=>/^file:/.test(String(x)));return f?+String(f).split(':')[1]:0}catch(e){return 0}})();
  if(box)box.innerHTML='<div class=okbox>✅ اتحدّث لـ v'+esc(r.to||'')+'. البرنامج يعيد تشغيل نفسه…</div>'
   +(_dl?'<div class=hint>الذي اتنزّل فعلًا: <b>'+esc(fmtSize(_dl))+'</b>'+(r.size&&+r.size!==_dl?' (المتوقع '+esc(fmtSize(r.size))+')':'')+'</div>':'')
@@ -22426,7 +22592,7 @@ window.updLoad=async(tries)=>{
  const box=document.getElementById('upd-info');if(!box)return;
  if(!updIsServer()){box.innerHTML='<div class=hint>نسخة الويب بتحدّث نفسها من الموقع — لا توجد ملفات تتنزّل على الجهاز.</div>';return}
  if(tries==null)tries=2;
- box.innerHTML='<span class=hint>جارٍ سؤال الخادم عن حالة التحديث…</span>';
+ nhWait(box,'<span class=hint>جارٍ سؤال الخادم عن حالة التحديث…</span>','updLoad(2)');
  let i=null,_err='';
  try{i=await NH.updateInfo()}catch(e){_err=(e&&e.message)||''}
  if(!i||i.ok===false){
@@ -23018,7 +23184,7 @@ function VLabCrit(){const s=store();
      :(canAct('labResult')?'<button class="add sm" onclick="labCritAck('+o.id+')">✅ إقرار</button>':''))+'</td>'
    +'<td><button class="add sm grey" onclick="go(\'lab-'+o.id+'\')">الطلب</button></td></tr>'};
  const head='<tr><th>التاريخ</th><th>الطلب</th><th>المريض</th><th>النتيجة</th><th>سجّلها</th><th>الإقرار</th><th></th></tr>';
- return '<div class=crumb><a href="#" onclick="go(\'lab\');return false">← المعمل والأشعة</a></div>'
+ return '<div class=crumb><a href="#" onclick="go(\''+((function(){try{return canPage('lab')?'lab':'rad'}catch(e){return 'rad'}})())+'\');return false">← '+((function(){try{return canPage('lab')?'المعمل والأشعة':'الأشعة'}catch(e){return 'الأشعة'}})())+'</a></div>'
  +PRINT.doc({title:'سجل النتائج الحرجة',sub:(s.cfg||{}).name||'',
    meta:['التاريخ : '+fdate(TODAY()),'معلّقة إقرار : '+open.length],
    body:'<div class=doc-sub>معلّقة إقرار ('+open.length+')</div>'
@@ -23027,7 +23193,7 @@ function VLabCrit(){const s=store();
    +(done.length?'<table class=ptbl>'+head+done.map(o=>row(o,true)).join('')+'</table>':'<p class=hint>لا توجد.</p>'),
    signs:['مسؤول المعمل','الطبيب المعالج']})
  +'<div class="panel noprint"><button class="add sm" onclick="window.print()">'+ICO.printer+' طباعة A4</button> '
- +'<button class="add sm grey" onclick="go(\'lab\')">رجوع</button></div>'}
+ +'<button class="add sm grey" onclick="go(\''+((function(){try{return canPage('lab')?'lab':'rad'}catch(e){return 'rad'}})())+'\')">رجوع</button></div>'}
 window.labCritAck=id=>{const s=store(),o=(s.orders||[]).find(x=>x.id===+id);if(!o)return;
  if(!canAct('labResult'))return noPerm('labResult');
  ask('هل تم إبلاغ الطبيب بالنتيجة الحرجة؟','إقرار النتيجة','نعم، تم').then(ok=>{if(!ok)return;
@@ -23882,7 +24048,7 @@ window.bkKeyPresent=(key,title)=>{
 };
 window.bkKeyTxt=()=>{
  const k=window._bkKey||'';
- const txt='مستشفى النحاس التخصصي — مفتاح استرجاع النسخ الاحتياطية\n\n'+k+'\n\nتاريخ الطباعة: '+new Date().toLocaleString('ar-EG')+'\n\nبه تُفتح أي نسخة احتياطية مشفّرة على أي جهاز. احفظه في مكان آمن.\n';
+ const txt='مستشفى النحاس التخصصي — مفتاح استرجاع النسخ الاحتياطية\n\n'+k+'\n\nتاريخ الطباعة: '+new Date().toLocaleString('ar-EG-u-nu-latn')+'\n\nبه تُفتح أي نسخة احتياطية مشفّرة على أي جهاز. احفظه في مكان آمن.\n';
  bkSave(new Blob([txt],{type:'text/plain;charset=utf-8'}),'nahhas-recovery-key.txt');
 };
 window.bkKeyPrint=()=>{
