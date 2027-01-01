@@ -12443,8 +12443,9 @@ window._scFullReportInner=async function(_roPrev2){
    }
   }catch(e){svSkip='تعذر الوصول للخادم: '+(e.message||'')}
   R.secs.push({n:'١٨) فحص الخادم (بصمة · ترقيم · استعادة · مسارات)',ok:!svBad.length,
-   skip:!!svSkip,
-   lines:[svSkip?('لم يُنفَّذ: '+svSkip):'نُفِّذ على الخادم: أربعة بنود (بصمة التحديث إجبارية · رقم الفاتورة من الخادم · صلاحية الاستعادة · لا تسريب للمسارات)',
+   na:!!svSkip&&/بلا خادم/.test(String(svSkip)),
+   skip:!!svSkip&&!/بلا خادم/.test(String(svSkip)),
+   lines:[svSkip?((/بلا خادم/.test(String(svSkip))?'لا ينطبق: ':'لم يُنفَّذ: ')+svSkip):'نُفِّذ على الخادم: أربعة بنود (بصمة التحديث إجبارية · رقم الفاتورة من الخادم · صلاحية الاستعادة · لا تسريب للمسارات)',
           'المخالفات: '+svBad.length].concat(svBad.slice(0,6))});}
  /* ١٩) تسجيل الأخطاء: الرسالة العامة ما بتبلعش السبب — الخطأ يُسجَّل بمشهده وبستاكه (0.36.389) */
  {const errBad=[];
@@ -12932,9 +12933,10 @@ window._scFullReportInner=async function(_roPrev2){
   lines:['أطباء في إجازة اليوم: '+lvN,'بوابة المنع في الكود: '+(L.filter(x=>/غير متاح يوم/.test(x.t)).length)+' سطر','مسارات استثناء: '+lvBad.filter(x=>/استثناء/.test(x)).length,'المخالفات: '+lvBad.length].concat(lvBad.slice(0,8).map(x=>'  ⚠ '+x))});
  /* 0.37.0: أي بند لم يُنفَّذ (دور أقل · بلا خادم) لا يُعدّ ناجحًا — الطمأنينة الكاذبة أسوأ من فشل معلن */
  R.skip=R.secs.filter(s=>s.skip).length;
+ R.na=R.secs.filter(s=>s.na).length;
  R.bad=R.secs.reduce((a,s)=>a+((s.ok||s.skip)?0:1),0);
  R.ok=(R.bad===0&&R.skip===0);
- const _stOf=s=>s.skip?'لم يُنفَّذ':(s.ok?'نجح':'فشل');
+ const _stOf=s=>s.skip?'لم يُنفَّذ':(s.na?'لا ينطبق':(s.ok?'نجح':'فشل'));
  const _who=(function(){try{const u=curUser()||{};return String(u.name||u.u||'—')+' ('+String(u.role||'—')+')'}catch(e){return '—'}})();
  const _clock=(function(){try{const d=new Date(),p2=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes())}catch(e){return '—'}})();
  const txt=['تقرير فحص برنامج النحاس','الإصدار: '+R.ver+'   ·   التاريخ: '+R.at,
@@ -12942,7 +12944,7 @@ window._scFullReportInner=async function(_roPrev2){
   .concat(...R.secs.map(s=>['','■ '+s.n+' — '+_stOf(s)].concat(s.lines.map(l=>'   '+l))))
   .concat(['','='.repeat(52),
    'الخلاصة: '+(R.bad?('فشل ❌ — '+R.bad+' قسم به مخالفة'+(R.skip?(' · '+R.skip+' بند لم يُنفَّذ'):''))
-     :(R.skip?('مكتمل جزئيًا ⚠️ — '+R.skip+' بند لم يُنفَّذ (يحتاج دور المدير أو خادمًا)'):'نجح ✅ — كل الأقسام سليمة')),
+     :(R.skip?('مكتمل جزئيًا ⚠️ — '+R.skip+' بند لم يُنفَّذ (يحتاج دور المدير)'):('نجح ✅ — كل الأقسام القابلة للفحص سليمة'+(R.na?(' ('+R.na+' بند لا ينطبق على هذه النسخة)'):'')))),
    '='.repeat(52)]).join('\n');
  R.txt=txt;R.blocks=window.__nhROWrites||0;window.__scRep=R;
  try{const el=document.getElementById('nh-rep');if(el)el.innerHTML=repHtml(R)}catch(e){}
