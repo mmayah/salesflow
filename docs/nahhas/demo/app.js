@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.441.5'}catch(e){return '0.441.5'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.441.6'}catch(e){return '0.441.6'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -6448,7 +6448,7 @@ function VAssetCount(){
     +'<td data-l="النوع">'+esc(a.type||'—')+'</td><td data-l="المسجل">'+num(assetQty(a))+'</td>'
     +'<td data-l="الموجود"><input type=number min=0 step=1 name="f'+a.id+'" value="'+assetQty(a)+'" style="max-width:90px"></td></tr>').join('')
    +'</table><div class=fbtns><button class=add>💾 حفظ الحصر</button></div></form>';
- }else h+='<p class=hint>لا يوجد أصول مسجلة — ضيفها من شاشة الأصول.</p>';
+ }else h+='<p class=hint>لا توجد أصول مسجلة — ضيفها من شاشة الأصول.</p>';
  h+='<div class=sec><h3>الحصر السابق ('+list.length+')</h3>'
   +(list.length?'<table class="ptbl cards"><tr class=hrow><th>التاريخ</th><th>أصول</th><th>زيادة</th><th>نقص</th><th>بواسطة</th><th></th></tr>'
    +list.slice(0,20).map(c=>{const up=(c.rows||[]).filter(r=>r.diff>0).length,dn=(c.rows||[]).filter(r=>r.diff<0).length;
@@ -9045,7 +9045,7 @@ function VCtTerms(){
      +'<td>'+(isEff?'<b style="color:#15803d">ساري</b>':'<span class=hint>قديم</span>')+'</td>'
      +'<td><button class="add sm grey" onclick="ctVerView('+r.id+')">عرض/طباعة</button> '
      +'<button class="add sm grey" onclick="ctVerLoad('+r.id+')">تحميل النص في المحرر</button></td></tr>'}).join('')+'</table>';
- }else h+='<p class=hint>لا يوجد حتى الآن إصدارات محفوظة — الذي يعمل الآن هو النص الافتراضي (إصدار ١).</p>';
+ }else h+='<p class=hint>لا توجد حتى الآن إصدارات محفوظة — الذي يعمل الآن هو النص الافتراضي (إصدار ١).</p>';
  h+='</div>';
  return h}
 window.ctDField=(k,v)=>{if(!window.__ctDraft)return;window.__ctDraft[k]=v;ctDPrev();
@@ -21081,11 +21081,11 @@ function baselinePanel(s){
    +'<tr><th>الخصوم وحقوق الملكية</th><th>'+num(b.tlEq)+'</th><th>'+num(cur.tlEq)+'</th><th>'+cmp(b.tlEq,cur.tlEq)+'</th></tr>'
    +'<tr><th>مستحق المرضى (صافي)</th><th>'+num(b.dues.net)+'</th><th>'+num(cur.dues.net)+'</th><th>'+cmp(b.dues.net,cur.dues.net)+'</th></tr>'
    +'</table><p class=hint>الفرق صفر معناها أن أرقام نوفمبر ما زالت تُحسب من نفس نقطة البداية المثبتة. أي فرق يظهر هنا يحتاج مراجعة قبل الاعتماد على تقارير الشهر.</p>';
-  if((s.baselineLog||[]).length){
-   h+='<div class=panel><b>سجل تغييرات خط الأساس ('+s.baselineLog.length+')</b><table class=ptbl><tr><th>التاريخ</th><th>بواسطة</th><th>إجمالي الأصول</th><th>الخصوم وحقوق الملكية</th><th>مستحق المرضى</th></tr>'
-    +s.baselineLog.slice().reverse().map(x=>'<tr><td>'+esc(bkFmtAt(new Date(String(x.at)).getTime()))+'</td><td>'+esc(x.by||'—')+'</td><td>'+num(x.ta)+'</td><td>'+num(x.tlEq)+'</td><td>'+num(x.duesNet)+'</td></tr>').join('')
-    +'</table><p class=hint>كل تثبيت جديد يُضاف هنا ولا يمحو ما قبله.</p></div>';
-  }
+  /* 0.441.6: السجل ظاهر دائمًا — قبل التثبيت وبعده */
+  h+='<div class=panel><b>سجل تغييرات خط الأساس ('+(s.baselineLog||[]).length+')</b><table class=ptbl><tr><th>التاريخ</th><th>بواسطة</th><th>إجمالي الأصول</th><th>الخصوم وحقوق الملكية</th><th>مستحق المرضى</th></tr>'
+   +((s.baselineLog||[]).length?s.baselineLog.slice().reverse().map(x=>'<tr><td>'+esc(bkFmtAt(new Date(String(x.at)).getTime()))+'</td><td>'+esc(x.by||'—')+'</td><td>'+num(x.ta)+'</td><td>'+num(x.tlEq)+'</td><td>'+num(x.duesNet)+'</td></tr>').join('')
+     :'<tr><td colspan=5 class=hint>لم يُثبَّت خط الأساس بعد — أول تثبيت سيظهر هنا بتاريخه واسم من ثبّته.</td></tr>')
+   +'</table><p class=hint>كل تثبيت جديد يُضاف هنا ولا يمحو ما قبله.</p></div>';
  }else{
   h+='<table class=ptbl><tr><th>البند</th><th>القيمة عند '+esc(fdate(BASE_ASOF))+'</th></tr>'
    +cur.assets.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+num(x[1])+'</td></tr>').join('')
@@ -23092,7 +23092,7 @@ function VApprQ(){const s=store();
   +'<button class="add grey" onclick="printApprQ()">'+ICO.printer+' طباعة A4</button></div>';
  h+='<div class=sec><h3>معلقة</h3>'+(pend.length
   ?'<table class=ptbl><tr><th>التاريخ</th><th>المريض</th><th>النوع</th><th>المبلغ (ج)</th><th>السبب</th><th>مقدم الطلب</th><th></th></tr>'+rows+'</table>'
-  :'<p class=hint>لا يوجد طلبات معلقة.</p>')+'</div>';
+  :'<p class=hint>لا توجد طلبات معلقة.</p>')+'</div>';
  h+='<div class=sec><h3>آخر القرارات</h3>'+(done.length
   ?'<table class=ptbl><tr><th>التاريخ</th><th>المريض</th><th>المبلغ</th><th>الحالة</th><th>بواسطة</th></tr>'+done+'</table>'
   :'<p class=hint>لا يوجد.</p>')+'</div>';
