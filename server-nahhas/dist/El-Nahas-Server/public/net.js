@@ -71,7 +71,7 @@
       '#nh-bar.nh-work{background:#2C58B7;color:#fff}',
       '#nh-bar.nh-boot{background:#5a6478;color:#fff}',
       '#nh-bar.nh-idle{background:#5a6478;color:#fff}',
-      /* 0.36.302 (بند ٤): شارة الأجهزة المتصلة في شريط الحالة */
+      /* 0.36.302 (بند 4): شارة الأجهزة المتصلة في شريط الحالة */
       '#nh-bar .nh-dev{background:rgba(255,255,255,.20);border-radius:6px;padding:2px 9px;margin:0 10px;font-size:12px;cursor:pointer;white-space:nowrap}',
       'body{padding-bottom:34px!important}',
       '@media print{#nh-bar{display:none!important}body{padding-bottom:0!important}}',
@@ -111,7 +111,7 @@
     /* 0.36.220: رقم النسخة أول الشريط في كل الشاشات — لأن يبان هو على أي إصدار */
     if (t) t.textContent = (kind === 'bad' ? '' : ((typeof APP_VER !== 'undefined' && APP_VER) ? ('v' + APP_VER + ' · ') : '')) + txt;
   }
-  /* 0.36.302 (بند ٤): عدد الأجهزة المتصلة الآن — شارة ظاهرة في كل شاشة للمدير/المطور.
+  /* 0.36.302 (بند 4): عدد الأجهزة المتصلة الآن — شارة ظاهرة في كل شاشة للمدير/المطور.
      لو الخادم رفض (دور غير من حقه) الشارة بتختفي — لا يوجد إظهار لمعلومة غير مسموحة. */
   var DEVSTAT = null, DEV_TICK = 0;
   function devChip() {
@@ -136,7 +136,7 @@
   }
   /* 0.36.97: قبل تسجيل الدخول لا يوجد «انقطاع» — الشريط بيتخفي بدل ما يخض الموظف */
   function hideBar() { try { mode = 'idle'; var d = bar(); d.className = 'nh-idle'; d.style.display = 'none'; } catch (e) {} }
-  /* 0.36.302 (بند ٨): نص الشريط بيقول إن الحفظ تلقائي + وقت آخر حفظ تلقائي */
+  /* 0.36.302 (بند 8): نص الشريط بيقول إن الحفظ تلقائي + وقت آخر حفظ تلقائي */
   function barTxt() {
     var t = 'متصل بالخادم · حفظ تلقائي · محفوظ ' + hhmmOfStr(lastOkAt);
     if (DEVSTAT) t += ' · الأجهزة المتصلة ' + DEVSTAT.n + ' من ' + (DEVSTAT.lim || 14);
@@ -146,7 +146,7 @@
     try { var d = new Date(ms || Date.now()); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
     catch (e) { return hhmm(); }
   }
-  /* 0.36.302 (بند ٤): عدد الأجهزة المتصلة في نص الشريط — لا يوجد عنصر إضافي يتصادم مع العنوان */
+  /* 0.36.302 (بند 4): عدد الأجهزة المتصلة في نص الشريط — لا يوجد عنصر إضافي يتصادم مع العنوان */
   function okBar() { lastOkAt = Date.now(); setBar('ok', barTxt()); try { devStart(); devChip(); } catch (e) { } }
   function barRefresh() { if (mode === 'ok') setBar('ok', barTxt()); }
 
@@ -843,7 +843,7 @@
   }
   var BOOT = '';   /* 0.36.216: هوية تشغيل الخادم الحالية */
   /* 0.36.434: الشريط الأحمر كان يظهر من أول محاولة فاشلة — نصف ثانية تعطّل أو تبويب نائم يكفي.
-     الأحمر لا يظهر إلا بعد ٣ إخفاقات متتالية، وما بينها حالة هادئة، وأي نجاح يرجّعه فورًا. */
+     الأحمر لا يظهر إلا بعد 3 إخفاقات متتالية، وما بينها حالة هادئة، وأي نجاح يرجّعه فورًا. */
   var FAILS = 0, FAIL_T = 0;
   function noteOk() {
     FAILS = 0;
@@ -956,7 +956,7 @@
     updateInfo: async function () { try { return await req('/api/update/info', { timeout: 20000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
     updateFromFile: async function (file) {
       try {
-        /* 0.36.302 (بند ١٩): بصمة الملف بتتحسب هنا وبتترسل — الخادم بيرفض أي ملف بلا بصمة */
+        /* 0.36.302 (بند 19): بصمة الملف بتتحسب هنا وبتترسل — الخادم بيرفض أي ملف بلا بصمة */
         var sha = '';
         try {
           var buf = await file.arrayBuffer();
@@ -1350,7 +1350,7 @@
   };
   window.cloudDiag = async function () {
     var box = document.getElementById('nh-cloud-list');
-    if (box) box.innerHTML = '<p class=hint>جارٍ التشخيص… (٣ خطوات)</p>';
+    if (box) box.innerHTML = '<p class=hint>جارٍ التشخيص… (3 خطوات)</p>';
     try {
       var r = await req('/api/cloud/diag', { method: 'POST', body: '{}', timeout: 60000 });
       var h = '<div class=panel><b>تشخيص السحابة — ' + (r.pid || '') + '</b>'
@@ -1660,7 +1660,7 @@
   function hhmmOf(t) { var m = /^([0-2]?\d):([0-5]\d)$/.exec(String(t || '')); return m ? (m[1].length < 2 ? '0' + m[1] : m[1]) + ':' + m[2] : '23:00'; }
 
   /* لوحة الحالة: آخر نسخة محلية / آخر رفع خارجي / آخر خطأ */
-  /* 0.36.302 (بند ١٨): تقرير حالة اليوم */
+  /* 0.36.302 (بند 18): تقرير حالة اليوم */
   function dailyBody() {
     setTimeout(function () {
       req('/api/report/daily', { timeout: 12000 }).then(function (r) {
@@ -1680,7 +1680,7 @@
     }, 80);
     return '<p class=hint>الخادم اشتغل امتى، وقع ولا لأ، آخر نسخة احتياطية، وعدد الأجهزة التي اتصلت اليوم.</p><div id=nh-daily-in><p class=hint>بحمّل…</p></div>';
   }
-  /* 0.36.302 (بند ١٧): سجل الأخطاء من الشاشة — للمطور */
+  /* 0.36.302 (بند 17): سجل الأخطاء من الشاشة — للمطور */
   function logsBody() {
     return '<p class=hint>آخر سطور السجل (data\\log.txt) والمشاكل المسجّلة فيه — دون الحاجة إلى الوصول إلى الجهاز.</p>'
       + '<div class=fbtns><button class="add" onclick="nhLogs()">اعرض آخر الأخطاء</button></div><div id=nh-logs-in></div>';
@@ -1813,7 +1813,7 @@
       setTimeout(function () { try { emgCheck(); } catch (e) { } }, 150);
       return h;
     }
-    var h = '<p class=hint>الاستعادة <b>لحساب المطور فقط</b> (mm). الخطوات: (١) اختر نسخة من القائمة أدناه، (٢) اضغط «معاينة» لمراجعة تاريخها وعدد السجلات، (٣) اضغط «استعادة» — البرنامج يأخذ <b>نسخة أمان من الوضع الحالي</b> أولًا ويسجّلها، (٤) بعدها تعيد الصفحة التحميل والبيانات ترجع لتاريخ النسخة.</p>';
+    var h = '<p class=hint>الاستعادة <b>لحساب المطور فقط</b> (mm). الخطوات: (1) اختر نسخة من القائمة أدناه، (2) اضغط «معاينة» لمراجعة تاريخها وعدد السجلات، (3) اضغط «استعادة» — البرنامج يأخذ <b>نسخة أمان من الوضع الحالي</b> أولًا ويسجّلها، (4) بعدها تعيد الصفحة التحميل والبيانات ترجع لتاريخ النسخة.</p>';
     h += '<p class=hint style="color:#1F7A3F"><b>الحسابات وكلمات السر لن تتغير:</b> استعادة بيانات المرضى لا ترجّع جدول المستخدمين — من سجّل الدخول يبقى كما هو.</p>';
     h += '<div id=nh-bk-avail><p class=hint>جارٍ تحميل النسخ المتاحة…</p></div>';
     h += '<form onsubmit="return restPath(event)">';
@@ -1846,7 +1846,7 @@
     var file = f ? String(f.value || '').trim() : '', reason = rs ? String(rs.value || '').trim() : '';
     var box = document.getElementById('nh-emg-res');
     if (!file) { if (box) box.innerHTML = 'اكتب مسار ملف النسخة'; return; }
-    if (reason.length < 5) { if (box) box.innerHTML = 'اكتب سبب الاسترجاع (٥ أحرف على الأقل)'; return; }
+    if (reason.length < 5) { if (box) box.innerHTML = 'اكتب سبب الاسترجاع (5 أحرف على الأقل)'; return; }
     if (!confirm('سيتم حفظ نسخة إنقاذ من الحالة الحالية ثم الاسترجاع من:\n' + file + '\n\nالسبب: ' + reason + '\n\nمتابعة؟')) return;
     if (btn) { btn.disabled = true; btn.textContent = 'جارٍ الاسترجاع…'; }
     try {

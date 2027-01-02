@@ -378,6 +378,20 @@ html.dense main{padding-top:14px}
   .doc-foot{margin-top:4mm}
 }
 
+
+/* 0.442.29: كل نص في المطبوعات يلف داخل إطار الورقة — ممنوع أي كلام يخرج على الهامش */
+@media print{
+  .doc-wrap,.inv,.inv *{box-sizing:border-box;max-width:100%!important}
+  .inv,.doc-wrap{width:100%!important;overflow:hidden}
+  .inv-line,.inv-note,.inv-pt>div,.inv-sign span,.doc-ttl,.doc-sub,p,li,td,th,div{white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+  .inv-tbl{display:table!important;table-layout:fixed!important;width:100%!important}
+  .inv-tbl td,.inv-tbl th{overflow-wrap:anywhere!important;word-break:break-word!important;white-space:normal!important}
+  .inv-sign{display:flex;flex-wrap:wrap;gap:8px}
+  .inv-sign span{flex:1 1 40%;min-width:0}
+}
+@media screen{
+  .inv-line,.inv-note,.inv-pt>div{overflow-wrap:anywhere;word-break:break-word}
+}
 /* ===== المستخدمين والصلاحيات ===== */
 .who{color:#fff;font-size:.82rem;align-self:center;background:rgba(255,255,255,.12);border-radius:999px;padding:4px 12px;white-space:nowrap}
 .who small{opacity:.75;font-size:.72rem;margin-inline-start:4px}
@@ -450,7 +464,7 @@ h4{margin:14px 0 6px;font-size:.95rem;color:var(--brand-fg)}
 .invsum{background:var(--surface);border-radius:var(--r);padding:12px 14px;margin:12px 0;box-shadow:var(--shadow)}
 .invsum div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:.92rem}
 .invsum .grand{border-top:2px solid var(--brand);margin-top:6px;padding-top:8px;font-size:1.28rem;font-weight:800}
-/* 0.36.423: أرقام الإجماليات كانت صغيرة لدرجة إن ٥ تتقري كنقطة — تكبير ووزن أوضح */
+/* 0.36.423: أرقام الإجماليات كانت صغيرة لدرجة إن 5 تتقري كنقطة — تكبير ووزن أوضح */
 .invsum b{font-size:1.06rem;font-weight:800;letter-spacing:.3px;font-variant-numeric:tabular-nums}
 .invsum .grand b{font-size:1.42rem;font-weight:900}
 @media(max-width:480px){.invsum b{font-size:1.12rem}.invsum .grand b{font-size:1.5rem}}
@@ -1524,7 +1538,7 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
 @media(min-width:769px){.mbal-lbl{display:none}}
 @media(max-width:768px){.mbal-lbl{font-size:13px;color:#64748b;font-weight:700}}
 
-/* 0.36.151: كارت المريض السريع — ٤ أزرار كبيرة */
+/* 0.36.151: كارت المريض السريع — 4 أزرار كبيرة */
 .patquick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 10px}
 .patquick .pq{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:14px;
  background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:700;font-size:13px;min-height:64px;justify-content:center}
@@ -1540,7 +1554,7 @@ body.swal2-toast-shown{overflow:visible!important;padding-right:0!important}
   #nh-demo-bar button{padding:8px 12px!important}
 }
 
-/* 0.36.151: مجموعات أزرار ملف المريض على الموبايل — شبكة ٢×٢ بدل سكرول أفقي */
+/* 0.36.151: مجموعات أزرار ملف المريض على الموبايل — شبكة 2×2 بدل سكرول أفقي */
 @media(max-width:768px){
   .quick.patab{display:block!important;overflow:visible!important}
   .quick.patab .abg{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible!important;width:100%;margin-bottom:8px}
@@ -1621,7 +1635,7 @@ body.nh-demo-on{padding-top:0!important}
    وأزرار ثابتة بتسيب مساحة تحت المحتوى.
    ============================================================ */
 @media(max-width:700px){
-  /* ١) أهداف اللمس */
+  /* 1) أهداف اللمس */
   button,.add,.add.sm,.add.grey,.add.sm.grey,.chip,.cbtn,.qbtn2,.setcard,.tab,
   .subtabs .st,.fbtns button,.mtop button,.invbtns button,a.add,
   input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea{
@@ -1634,34 +1648,34 @@ body.nh-demo-on{padding-top:0!important}
   .crumb a{min-height:44px!important;display:inline-flex;align-items:center;padding:8px 10px!important}
   td button,.ptbl button,.invrow button{min-height:44px!important;min-width:44px!important}
   .x{min-width:44px!important;min-height:44px!important}
-  /* ٢) شريط التابات الفرعي: مقصوص من الطرفين + مؤشر سحب */
+  /* 2) شريط التابات الفرعي: مقصوص من الطرفين + مؤشر سحب */
   #subtabs{position:relative}
   .subtabs{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding-inline:12px!important}
   .subtabs::after{content:'';position:sticky;inset-inline-end:0;flex:0 0 22px;
     background:linear-gradient(to left,rgba(255,255,255,.95),rgba(255,255,255,0));pointer-events:none}
   .subtabs .st{scroll-snap-align:start}
-  /* ٣) الأزرار الثابتة أسفل الفورم ما تغطيش الحقول */
+  /* 3) الأزرار الثابتة أسفل الفورم ما تغطيش الحقول */
   .fbtns,.retbar{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   .fcard{padding-bottom:8px}
   body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
-  /* ٤) زرار المساعدة العائم أصغر وبيخف مع التمرير */
+  /* 4) زرار المساعدة العائم أصغر وبيخف مع التمرير */
   #gdbtn{display:none!important}
   .gd-hbtn{display:inline-flex!important;align-items:center;justify-content:center;width:44px;height:44px;font-weight:800}
   #gdbtn,.gbtn{width:44px!important;min-width:44px!important;height:44px!important;bottom:calc(84px + env(safe-area-inset-bottom))!important;
     font-size:1rem!important;opacity:.9;transition:opacity .2s,transform .2s}
   #gdbtn.gd-hide,.gbtn.gd-hide{opacity:0;transform:scale(.6);pointer-events:none}
   .dr-x{min-width:44px!important;min-height:44px!important}
-  /* ٥) شريط الإشعارات العلوي: ما يتقصش */
+  /* 5) شريط الإشعارات العلوي: ما يتقصش */
   #notifbar,.notifbar,.nbar{white-space:normal!important;overflow:visible!important;
     height:auto!important;padding:6px 10px!important;line-height:1.5!important}
-  /* ٦) خانة الكمية في مرتجع الصيدلية */
+  /* 6) خانة الكمية في مرتجع الصيدلية */
   .retq{display:flex;align-items:center;gap:8px;width:100%}
   .retq input{flex:1 1 auto;min-width:90px!important;font-size:1.05rem!important;text-align:center}
   .orline{display:flex;align-items:center;gap:6px}
   .orline input{flex:1 1 auto}
   .orline .add.sm{flex:0 0 auto;white-space:nowrap}
 }
-/* ٧) التاريخ بصيغة يوم/شهر/سنة — التلميح تحت أي حقل تاريخ */
+/* 7) التاريخ بصيغة يوم/شهر/سنة — التلميح تحت أي حقل تاريخ */
 .dformats{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
 #nh-demo-bar button{min-height:44px!important;padding:8px 12px!important;font-size:12.5px!important}
 
@@ -1887,7 +1901,7 @@ html[data-dark="1"]{--muted:#a8b4c8}
 /* 0.36.216: شريط «نسخة أحدث» */
 .stalebar{position:fixed;left:12px;bottom:12px;z-index:9999;background:#7A4B00;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:min(420px,90vw)}
 .impbar .imp-sep{opacity:.6}
-/* 0.36.216: كروت الرئيسية كانت بتتزاحم وتطلع برة الشاشة لما الرقم يطول (٤,٦٨٦,٨١٤.٤٩) —
+/* 0.36.216: كروت الرئيسية كانت بتتزاحم وتطلع برة الشاشة لما الرقم يطول (4,686,814.49) —
    العمود بقى يقدر يصغّر والرقم بيلفّ بدل ما يغطي الكارت اللي جنبه */
 .cards>.card{min-width:0}
 .cards>.card b{white-space:normal;overflow-wrap:anywhere;word-break:break-word}
@@ -1991,11 +2005,11 @@ html[data-dark="1"]{--muted:#a8b4c8}
 /* 0.36.230: السطر التوضيحي تحت الرقم يلتف بدل ما يتقص */
 .cards .card small{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
 
-/* ===== 0.36.348: أزرار رأس الشاشة في سطر واحد مضغوط — كانت بتتراكم وتعمل فراغ ~٢٠٠px ===== */
+/* ===== 0.36.348: أزرار رأس الشاشة في سطر واحد مضغوط — كانت بتتراكم وتعمل فراغ ~200px ===== */
 .mtop .fbtns{flex-wrap:nowrap!important;margin-top:0!important;gap:6px!important;width:auto!important;max-width:100%}
 .mtop .fbtns .add,.mtop .fbtns button{flex:0 0 auto!important;min-height:38px!important;padding:6px 12px!important;font-size:.9rem!important;white-space:nowrap;line-height:1.2!important}
 @media(max-width:430px){
-  /* شريط التابات: ٤ تابات يدخلوا الشاشة بدل ما واحدة تتقطع */
+  /* شريط التابات: 4 تابات يدخلوا الشاشة بدل ما واحدة تتقطع */
   .subtabs{padding-inline:6px!important;gap:6px!important}
   .subtabs .st{padding:8px 10px!important;font-size:12.5px!important;min-height:40px!important}
 }
@@ -2031,7 +2045,7 @@ html[data-dark="1"]{--muted:#a8b4c8}
  .wm span{font:700 12px/1.35 Cairo,system-ui,Tahoma,sans-serif;letter-spacing:.2px;color:#1f2937;text-align:center;
   white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
  /* الحراري 80مم: من غير علامة مائية خالص */
- /* 0.36.395: العلامة تظهر على إيصال ٨٠مم كمان (كانت متخفية) — بمقاس أصغر */
+ /* 0.36.395: العلامة تظهر على إيصال 80مم كمان (كانت متخفية) — بمقاس أصغر */
 @media print{
  body.thermal .wm,body.rcpt .wm,.thermal .wm,.rcpt .wm{display:flex!important}
  body.thermal .wm img,.thermal .wm img,.rcpt .wm img,body.rcpt .wm img{width:18mm;max-height:18mm}
@@ -2081,15 +2095,15 @@ body.nh-locked #app{visibility:hidden!important}
   .regline-2{margin-top:1px}
 }
 
-/* 0.36.425: شريط علوي بلا كسر عند ٣٦٠ مع خط أكبر ٢٠٪ — العنوان سطر واحد مقصوص بنقط، والشرائح تتزحل أفقيًا */
+/* 0.36.425: شريط علوي بلا كسر عند 360 مع خط أكبر 20٪ — العنوان سطر واحد مقصوص بنقط، والشرائح تتزحل أفقيًا */
 @media(max-width:600px){
   header{flex-wrap:nowrap!important}
   header .brandwrap{min-width:0;flex:1 1 auto;overflow:hidden}
-  /* 0.36.431: اسم الشريط بحجم مقروء (أرضية ١٣px ويتكبر مع خط الجهاز) بدل ٩٫٥px مربوط بعرض الشاشة */
-  /* 0.36.432: على ٣٦٠ بخط ٢٢px الاسم كان يُقصّ أفقيًا — صار يلفّ لسطرين بدل القصّ */
+  /* 0.36.431: اسم الشريط بحجم مقروء (أرضية 13px ويتكبر مع خط الجهاز) بدل 9٫5px مربوط بعرض الشاشة */
+  /* 0.36.432: على 360 بخط 22px الاسم كان يُقصّ أفقيًا — صار يلفّ لسطرين بدل القصّ */
   header h1#brand{white-space:normal;overflow:visible;text-overflow:clip;max-width:none;
     font-size:max(13px,.82rem)!important;line-height:1.35;letter-spacing:-.2px;padding-block:1px;word-break:normal}
-  /* 0.36.426: على ٣٦٠ بخط أكبر ٢٠٪ الاسم العربي لازم يبان كامل — نخفي السطر الإنجليزي ونصغّر أزرار الشريط */
+  /* 0.36.426: على 360 بخط أكبر 20٪ الاسم العربي لازم يبان كامل — نخفي السطر الإنجليزي ونصغّر أزرار الشريط */
   header .btxt small{display:none!important}
   header .hbtns .bell{padding:3px 4px!important;font-size:.92rem!important}
   header .blogo{height:26px;width:26px}
