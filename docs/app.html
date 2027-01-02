@@ -1100,7 +1100,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.79';
+var VERSION = '2.1.80';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -7002,8 +7002,66 @@ SCREENS.more = function(){
 };
 
 /* ---------------- الإعدادات ---------------- */
+/* 2.1.80: الإعدادات مقسومة تبويبات — نفس الكروت والأفعال بالحرف، بس مش صفحة طويلة */
+function __splitTopCards(html){
+  var out = { head: '', cards: [] };
+  var marker = '<div class="card">';
+  var i = html.indexOf(marker);
+  if (i < 0) { out.head = html; return out; }
+  out.head = html.slice(0, i);
+  var pos = i;
+  while (pos < html.length){
+    var start = html.indexOf(marker, pos);
+    if (start < 0) break;
+    var depth = 0, j = start, done = false;
+    while (j < html.length){
+      var o = html.indexOf('<div', j), c = html.indexOf('</div>', j);
+      if (c < 0) { j = html.length; break; }
+      if (o >= 0 && o < c) { depth++; j = o + 4; }
+      else { depth--; j = c + 6; if (depth === 0) { done = true; break; } }
+    }
+    var card = html.slice(start, j);
+    var m = card.match(/<h2>([\s\S]*?)<\/h2>/);
+    out.cards.push({ title: m ? String(m[1]).replace(/<[^>]*>/g, '').trim() : '', html: card });
+    if (!done) break;
+    pos = j;
+  }
+  return out;
+}
+var SETTINGS_TABS = [
+  { id: 'shop',   t: 'المحل' },
+  { id: 'sell',   t: 'البيع والطباعة' },
+  { id: 'backup', t: 'النسخ' },
+  { id: 'users',  t: 'المستخدمون' },
+  { id: 'db',     t: 'قواعد البيانات' }
+];
+var SETTINGS_MAP = {
+  'بيانات المحل': 'shop', 'كلمة المرور': 'shop',
+  'الطباعة والبيع': 'sell', 'إعدادات الملصق': 'sell',
+  'النسخ الاحتياطي': 'backup', 'ملف البيانات على الجهاز': 'backup',
+  'المستخدمون والصلاحيات': 'users',
+  'قواعد البيانات': 'db'
+};
 SCREENS.settings = function(){
-  try { return settingsBody(); }
+  try {
+    var raw = settingsBody();
+    var parts = __splitTopCards(raw);
+    if (!parts.cards.length) return raw;
+    if (!S.ui.setTab || !SETTINGS_TABS.filter(function(x){ return x.id === S.ui.setTab; }).length) S.ui.setTab = 'shop';
+    var tb = S.ui.setTab;
+    var h = parts.head + '<div class="awgtabs" style="margin-bottom:10px">';
+    SETTINGS_TABS.forEach(function(x){
+      h += '<a class="awgt' + (tb === x.id ? ' on' : '') + '" href="#/settings" data-act="setTab" data-tab="' + x.id + '">' + x.t + '</a>';
+    });
+    h += '</div>';
+    var shown = 0;
+    parts.cards.forEach(function(c){
+      var tab = SETTINGS_MAP[c.title] || 'shop';
+      if (tab === tb) { h += c.html; shown++; }
+    });
+    if (!shown) h += '<div class="card"><div class="note">مفيش إعدادات في القسم ده على النسخة دي.</div></div>';
+    return h;
+  }
   catch(e){
     console.error(e);
     return '<div class="card"><div class="card-h"><h2>الإعدادات</h2></div>' +
@@ -7451,6 +7509,7 @@ ACT.loginToggleChange = function(d, el){
   save(); render(); toast(S.loginRequired ? 'تسجيل الدخول مطلوب' : 'البرنامج يفتح مباشرة', 'ok');
 };
 /* شاشة المستخدمين بقت في admin.js — دي مجرد اختصار لنفس المسار (مفيش نسخة تانية من userSave) */
+ACT.setTab = function(d){ S.ui.setTab = String((d && d.tab) || 'shop'); save(); render(); };
 ACT.userNew = function(){ return ACT.userAdd(); };
 ACT.userPass = function(d){
   var u = T('signup').filter(function(x){ return String(x.id) === String(d.id); })[0];
@@ -12333,10 +12392,33 @@ SCREENS.auditlog = function(){
   var h = pageHead('سجل التدقيق', fmt(rows.length) + ' قيد — مَن فعل ماذا ومتى ولأي سبب',
     '<button class="btn sm" data-act="auditVerifyNow">تحقق من السلسلة</button>' +
     '<button class="btn sm" data-act="auditExport">تصدير CSV</button>');
+  /* 2.1.80: السجل مقسوم تبويبين — ملخص وقيود */
+  if (!S.ui.auditTab) S.ui.auditTab = 'sum';
+  var atb = S.ui.auditTab;
+  h += '<div class="awgtabs" style="margin-bottom:10px">' +
+    '<a class="awgt' + (atb === 'sum' ? ' on' : '') + '" href="#/auditlog" data-act="auditTab" data-tab="sum">الملخص</a>' +
+    '<a class="awgt' + (atb === 'rows' ? ' on' : '') + '" href="#/auditlog" data-act="auditTab" data-tab="rows">القيود (' + fmt(rows.length) + ')</a>' +
+  '</div>';
+  if (atb === 'rows'){
+    var trs0 = rows.slice(0, 400).map(function(r){
+      return { cells: [
+        esc(String(r.ts || '').replace('T', ' ')),
+        '<b>' + esc(r.action) + '</b>',
+        esc(r.entity) + (r.ref ? ' · ' + esc(r.ref) : ''),
+        esc(r.before || '—'),
+        esc(r.after || '—'),
+        esc(r.reason || '—'),
+        esc(r.user || '')
+      ] };
+    });
+    h += '<div class="card">' + tableHTML([{label:'الوقت'},{label:'العملية'},{label:'المرجع'},{label:'قبل'},{label:'بعد'},{label:'السبب'},{label:'المستخدم'}], trs0, {icon:'lock', empty:'لا توجد قيود بعد'}) + '</div>';
+    if (rows.length > 400) h += '<div class="tsub" style="margin-top:6px">يُعرض آخر ٤٠٠ قيد من ' + fmt(rows.length) + '.</div>';
+    return h;
+  }
   h += '<div class="kpis" style="grid-template-columns:repeat(2,1fr)">' +
     kpi('حالة السلسلة', v.ok ? 'سليمة' : 'يوجد ' + v.broken.length + ' قيد مكسور', v.ok ? 'كل قيد مرتبط بالسابق له' : 'أول قيد مكسور: ' + (v.broken[0] || {}).ts, v.ok ? 'ok' : 'bad') +
     kpi('عدد القيود', fmt(rows.length), 'لا تُحذف من الواجهة') + '</div>';
-  var trs = rows.slice(0, 400).map(function(r){
+  var trs = rows.slice(0, 8).map(function(r){
     return { cells: [
       esc(String(r.ts || '').replace('T', ' ')),
       '<b>' + esc(r.action) + '</b>',
@@ -12348,9 +12430,10 @@ SCREENS.auditlog = function(){
     ] };
   });
   h += '<div class="card">' + tableHTML([{label:'الوقت'},{label:'العملية'},{label:'المرجع'},{label:'قبل'},{label:'بعد'},{label:'السبب'},{label:'المستخدم'}], trs, {icon:'lock', empty:'لا توجد قيود بعد'}) + '</div>';
-  if (rows.length > 400) h += '<div class="tsub" style="margin-top:6px">يُعرض آخر ٤٠٠ قيد من ' + fmt(rows.length) + '.</div>';
+  if (rows.length > 8) h += '<div class="tsub" style="margin-top:6px">دي آخر ٨ قيود — الباقي في تبويب «القيود».</div>';
   return h;
 };
+ACT.auditTab = function(d){ S.ui.auditTab = String((d && d.tab) || 'sum'); save(); render(); };
 ACT.auditVerifyNow = function(){
   var v = auditVerify();
   toast(v.ok ? 'السلسلة سليمة — ' + fmt(v.total) + ' قيد' : 'في ' + fmt(v.broken.length) + ' قيد مكسور', v.ok ? 'ok' : 'bad');
@@ -13793,6 +13876,11 @@ function quoteBarHTML(){
    زرار جنب كل زرار تحديث، وشاشة «الجديد في النسخة X» أول فتح بعد التحديث مرة واحدة.
    الصياغة بلغة المستخدم: إيه اللي بقى أحسن في شغله، مش مصطلحات تقنية. */
 var CHANGELOG = [
+  { v: '2.1.80', items: [
+    'الإعدادات بقت تبويبات: المحل · البيع والطباعة · النسخ · المستخدمون · قواعد البيانات.',
+    'سجل التدقيق بقي تبويبين: الملخص (حالة السلسلة والأرقام) والقيود (الجدول كامل).',
+    'التبويب اللي تختاره بيتحفظ — البرنامج بيفتح عليه تاني.'
+  ] },
   { v: '2.1.79', items: [
     'صفحة المطور بقت تبويبات: الترخيص · التحديث · النسخ · الخادم · السجلات — كل حاجة في مكانها بدل صفحة طويلة.',
     'زرار «الجديد إيه؟» جنب التحديث، وشاشة «الجديد في النسخة» أول فتح بعد التحديث.'
