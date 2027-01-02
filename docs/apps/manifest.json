@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2027-01-01T19:57:25Z",
+  "generated_at": "2027-01-02T06:37:12Z",
   "source": "https://github.com/mmayah/salesflow/releases + catalog/notes.json",
   "sections": [
     {
@@ -53,7 +53,7 @@
         {
           "label": "نسخة ويندوز (WebView2)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-v2.1.77/Shop-Setup-Online-2.1.77.exe",
-          "size": 2619687,
+          "size": 2619733,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-v2.1.77"
@@ -61,7 +61,7 @@
         {
           "label": "نسخة محمولة (ZIP)",
           "url": "https://github.com/mmayah/salesflow/releases/download/shop-v2.1.77/Shop-Portable-2.1.77.zip",
-          "size": 805257,
+          "size": 805248,
           "version": "2.1.77",
           "date": "2026-12-25",
           "tag": "shop-v2.1.77"
@@ -202,23 +202,23 @@
       "downloads": [
         {
           "label": "نسخة ويندوز",
-          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v532/Cafe-Cashier-Setup-1.1.0.exe",
+          "url": "https://github.com/mmayah/salesflow/releases/download/cafe-v549/Cafe-Cashier-Setup-1.1.0.exe",
           "size": 82319787,
           "version": "1.1.0",
-          "date": "2027-01-01",
-          "tag": "cafe-v532"
+          "date": "2027-01-02",
+          "tag": "cafe-v549"
         }
       ],
       "version": "1.1.0",
-      "date": "2027-01-01",
+      "date": "2027-01-02",
       "size": 82319787,
-      "release_count": 351,
+      "release_count": 334,
       "history": [
         {
           "version": "1.1.0",
-          "date": "2027-01-01",
+          "date": "2027-01-02",
           "changes": null,
-          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v532"
+          "url": "https://github.com/mmayah/salesflow/releases/tag/cafe-v549"
         }
       ],
       "open": [
@@ -399,7 +399,7 @@
         {
           "label": "تطبيق أندرويد",
           "url": "https://github.com/mmayah/salesflow/releases/download/cure-android-1.0.3/Pharma-Cure-1.0.3.apk",
-          "size": 755447,
+          "size": 755446,
           "version": "1.0.3",
           "date": "2026-12-27",
           "tag": "cure-android-1.0.3"
@@ -407,7 +407,7 @@
       ],
       "version": "1.0.3",
       "date": "2026-12-27",
-      "size": 755447,
+      "size": 755446,
       "release_count": 4,
       "history": [
         {
