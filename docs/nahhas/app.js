@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.20'}catch(e){return '0.442.20'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.21'}catch(e){return '0.442.21'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -156,7 +156,7 @@ function emptyState(){return{
  beds:[{id:1,dept:1,name:'101-أ'},{id:2,dept:1,name:'101-ب'},{id:3,dept:1,name:'102-أ'},{id:4,dept:1,name:'102-ب'},
   {id:5,dept:2,name:'ICU-1'},{id:6,dept:2,name:'ICU-2'}],
  patients:[],appts:[],invoices:[],pays:[],items:[],moves:[],expenses:[],closings:[],admissions:[],bedOcc:[],er:[],surgeries:[],orders:[],suppliers:[],purchases:[],poRecvs:[],rfqs:[],rfqQuotes:[],preqs:[],supPays:[],employees:[],att:[],payrolls:[],payers:[],compPays:[],advances:[],accounts:ACC_SEED(),banks:[{id:1,name:'الخزينة الرئيسية',kind:'cash',opening:0,active:1}],jrnl:[],labTests:[],claims:[],counts:[],custody:[],refunds:[],prepays:[],charges:[],allergies:[],medHist:[],dxs:[],plans:[],consents:[],incidents:[],_del:{}}}
-const ARR=['patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','orCats','orOps','docRates','docPays','docSettles','services','govs','departments','ors','beds','admissions','bedOcc','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','assetCounts','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap','shareholders','shAcc','shDiv','shareTx','bmMembers','bmMeetings','bmActs','jobDesc','nursingCalls','shifts','eiDocs','maintenance','calibration','incubators','morgue','ambulance','infection','shieldBen','shieldUse','shieldDeal','shieldPays','smartDec'];
+const ARR=['images','patients','appts','invoices','pays','items','moves','expenses','closings','clinics','doctors','orCats','orOps','docRates','docPays','docSettles','services','govs','departments','ors','beds','admissions','bedOcc','er','surgeries','orders','suppliers','purchases','purInv','poRecvs','maintOrders','rfqs','rfqQuotes','preqs','supPays','employees','att','payrolls','payers','compPays','advances','accounts','banks','jrnl','labTests','claims','rxs','returns','leaves','ot','pen','units','empDocs','audit','costCenters','expCats','counts','custody','periods','refunds','insPays','apprReq','prepays','assets','assetCounts','disposals','locations','honor','petty','pettyTx','quality','shiftAssign','shiftSwap','attPunch','auths','charges','allergies','medHist','dxs','plans','consents','incidents','chatGroups','msgs','instrs','mktItems','mktTasks','ctTerms','ctTypes','subs','mealTpl','meals','soap','shareholders','shAcc','shDiv','shareTx','bmMembers','bmMeetings','bmActs','jobDesc','nursingCalls','shifts','eiDocs','maintenance','calibration','incubators','morgue','ambulance','infection','shieldBen','shieldUse','shieldDeal','shieldPays','smartDec'];
 /* 0.7.5: updated_at + حذف منطقي. الصفوف المحذوفة تُزال من الذاكرة وتُحفظ في s._del
    لأجل تتزامن مع الخادم وترجع بالاستعادة، بدون ما تظهر في أي شاشة. */
 const SNAP={};
@@ -5552,6 +5552,8 @@ function VBkup(){const at=bkLast();
  return '<h3>💾 نسخة احتياطية مشفّرة</h3><div class=panel>'
  +(updIsServer()?'':'<p class=hint><b>النسخة محفوظة في هذا المتصفح فقط. على السيرفر تُحفظ على جهاز الخادم وتظهر لكل الأجهزة.</b></p>') /* sc-ok: نص مطلوب من المراجعة */
  +'<p class=hint>كل نسخة تُصدر من البرنامج مشفّرة AES-GCM بمفتاح الجهاز، بدون ما تكتب أي شيء. النسخة تضم كل شيء: المرضى والفواتير والمخزون والمشتريات والموظفين والمرتبات والمستخدمين.</p>'
+ +'<p class=hint><b>قاعدة البيانات:</b> تُنسخ احتياطيًا كل ساعة وتُرسل إلى البريد والسحابة. <b>مجلد الصور (images):</b> يُنسخ على قرص صلب خارجي ولا يُرفع إلى السحابة — لأن حجم الصور كبير ولا يصلح نسخه عبر البريد أو السحابة.</p>'
+ +'<p class=hint id=bk-imgstats>حجم مجلد الصور: جارٍ الحساب…</p>'
  +'<p class=hint>حالة الإعداد: <b>'+(up?'مظبوط ✅ — كلمة سر البرنامج وكود الاسترجاع متسجلين':'لم يتم بعد ⚠ — أنشئ الإعداد مرة واحدة الأول')+'</b></p>'
  +'<p class=hint>آخر نسخة: <b>'+when+'</b></p>'
  +((isDevOnly()&&bkPreLast())?('<p class=hint>آخر نسخة أمان قبل استرجاع: <b>'+new Date(bkPreLast()).toLocaleString('ar-EG-u-nu-latn')+'</b></p>'
@@ -7555,7 +7557,7 @@ window.patCoverSet=(pid,v)=>{const s=store(),p=pat(s,pid);if(!p)return;
  p.cover=Math.max(0,Math.min(100,+v||0));save(s);render()};
 
 /* ===== التوجيه ===== */
-const TABS={rights:'حقوق المرضى والزوار',access:'سياسة الوصول والحجز',infosec:'سياسة أمن المعلومات',governance:'هيكل الهيئة الحاكمة',mission:'رسالة المستشفى',education:'سجل تثقيف المريض',radqc:'ضمان جودة التصوير',edrugs:'قائمة أدوية الطوارئ',bundles:'حزم الرعاية',icuaccess:'إتاحة الرعاية الحرجة',icu:'تقييم الرعاية المركزة',icuplan:'خطة الرعاية المركزة اليومية',restraint:'سجل التقييد',isolation:'سجل العزل',donation:'تجميع الدم',safeinject:'سجل الحقن الآمن',induction:'تعريف الموظف الجديد',foodsafety:'مراجعة سلامة الغذاء',consent:'الموافقات المستنيرة',cssd:'التعقيم المركزي',emergency:'الاستعداد للطوارئ',medaudit:'مراجعة السجلات الطبية',consent:'الموافقات المستنيرة',cssd:'التعقيم المركزي',emergency:'الاستعداد للطوارئ والكوارث',medaudit:'مراجعة السجلات الطبية',icuaccess:'إتاحة الرعاية الحرجة',rights:'حقوق المرضى والزوار',access:'سياسة الوصول والحجز',infosec:'سياسة أمن المعلومات وخطة التعافي',governance:'هيكل الهيئة الحاكمة',mission:'رسالة المستشفى',education:'سجل تثقيف المريض',radqc:'ضمان جودة التصوير (الأشعة)',edrugs:'قائمة أدوية الطوارئ',bundles:'حزم الرعاية',icu:'تقييم الرعاية المركزة (SOFA)',icuplan:'خطة الرعاية المركزة اليومية',restraint:'سجل التقييد',isolation:'سجل العزل',donation:'تجميع الدم',safeinject:'سجل الحقن الآمن',induction:'تعريف الموظف الجديد',foodsafety:'مراجعة سلامة الغذاء',safety:'سلامة المريض',bloodbank:'بنك الدم',blood:'نقل الدم',handhyg:'نظافة اليدين',exposure:'التعرض المهني',retention:'سجل حفظ السجلات',docctl:'ضبط الوثائق والسجلات',risks:'سجل المخاطر',labqc:'ضبط جودة المعمل',indicators:'مؤشرات الجودة',complaints:'شكاوى المرضى والزوار',docs:'مكتبة المستندات',devset:'GAMA SOLUTIONS',today:'الرئيسية',patients:'المرضى',queue:'العيادات',follow:'المتابعة',inpatient:'الداخلي',board:'لوحة الغرف',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',suppliers:'الموردون',insurance:'الشركات',claims:'المطالبات',hr:'الموظفون',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف',reception:'الاستقبال',pharmacy:'الصيدلية',accounts:'الحسابات','base-nov':'خط أساس نوفمبر ٢٠٢٦',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',quality:'الجودة',rules:'قواعد القرار',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attdirect:'البصمة المباشرة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',jobdesc:'الوصف الوظيفي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'المحادثات',settings:'الإعدادات',mods:'الوحدات الاختيارية',shareholders:'المساهمين والأسهم',boardmtg:'اجتماعات المجلس',einvoice:'الفاتورة الإلكترونية',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
+const TABS={rights:'حقوق المرضى والزوار',access:'سياسة الوصول والحجز',infosec:'سياسة أمن المعلومات',governance:'هيكل الهيئة الحاكمة',mission:'رسالة المستشفى',education:'سجل تثقيف المريض',radqc:'ضمان جودة التصوير',edrugs:'قائمة أدوية الطوارئ',bundles:'حزم الرعاية',icuaccess:'إتاحة الرعاية الحرجة',icu:'تقييم الرعاية المركزة',icuplan:'خطة الرعاية المركزة اليومية',restraint:'سجل التقييد',isolation:'سجل العزل',donation:'تجميع الدم',safeinject:'سجل الحقن الآمن',induction:'تعريف الموظف الجديد',foodsafety:'مراجعة سلامة الغذاء',consent:'الموافقات المستنيرة',cssd:'التعقيم المركزي',emergency:'الاستعداد للطوارئ',medaudit:'مراجعة السجلات الطبية',consent:'الموافقات المستنيرة',cssd:'التعقيم المركزي',emergency:'الاستعداد للطوارئ والكوارث',medaudit:'مراجعة السجلات الطبية',icuaccess:'إتاحة الرعاية الحرجة',rights:'حقوق المرضى والزوار',access:'سياسة الوصول والحجز',infosec:'سياسة أمن المعلومات وخطة التعافي',governance:'هيكل الهيئة الحاكمة',mission:'رسالة المستشفى',education:'سجل تثقيف المريض',radqc:'ضمان جودة التصوير (الأشعة)',edrugs:'قائمة أدوية الطوارئ',bundles:'حزم الرعاية',icu:'تقييم الرعاية المركزة (SOFA)',icuplan:'خطة الرعاية المركزة اليومية',restraint:'سجل التقييد',isolation:'سجل العزل',donation:'تجميع الدم',safeinject:'سجل الحقن الآمن',induction:'تعريف الموظف الجديد',foodsafety:'مراجعة سلامة الغذاء',safety:'سلامة المريض',bloodbank:'بنك الدم',blood:'نقل الدم',handhyg:'نظافة اليدين',exposure:'التعرض المهني',retention:'سجل حفظ السجلات',docctl:'ضبط الوثائق والسجلات',risks:'سجل المخاطر',labqc:'ضبط جودة المعمل',indicators:'مؤشرات الجودة',complaints:'شكاوى المرضى والزوار',docs:'مكتبة المستندات',devset:'GAMA SOLUTIONS',today:'الرئيسية',patients:'المرضى',queue:'العيادات',follow:'المتابعة',inpatient:'الداخلي',board:'لوحة الغرف',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',lab:'المعمل والأشعة',materials:'المشتريات',suppliers:'الموردون',insurance:'الشركات',claims:'المطالبات',hr:'الموظفون',honor:'لوحة الشرف',payroll:'المرتبات',invoices:'الفواتير',stock:'المخزون',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف',reception:'الاستقبال',pharmacy:'الصيدلية',accounts:'الحسابات','base-nov':'خط أساس نوفمبر 2026',reports:'التقارير',kpi:'مؤشرات التشغيل',activity:'مركز النشاط',incidents:'الحوادث',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',quality:'الجودة',rules:'قواعد القرار',calibration:'معايرة الأجهزة',infection:'ترصد العدوى',incubators:'الحضانات',morgue:'المشرحة',ambulance:'الإسعاف',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',att:'الحضور والانصراف',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attdirect:'البصمة المباشرة',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',units:'الهيكل التنظيمي',jobdesc:'الوصف الوظيفي',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',custody:'عهد الموظفين',chat:'المحادثات',settings:'الإعدادات',mods:'الوحدات الاختيارية',shareholders:'المساهمين والأسهم',boardmtg:'اجتماعات المجلس',einvoice:'الفاتورة الإلكترونية',mkt:'التسويق والافتتاح',ct:'العضويات والعقود',meals:'المطبخ والوجبات'};
 
 /* 0.36.146: مكتبة مستندات المستشفى — ملفات محلية تفتح أوفلاين من الخادم */
 const DOCS=[
@@ -7612,7 +7614,7 @@ const GROUPS=[
  {k:'store',   t:'المخازن والمشتريات', ic:'box',  d:'المخزون · الصيدلية · المشتريات · الموردون', anchors:['stock','materials'], items:['stock','itemsimport','materials','suppliers','stkloc','pharmacy']},
  {k:'assets',  t:'الأصول والصيانة',  ic:'gear',  d:'الأصول والإهلاك · رأس المال · الصيانة والأجهزة · الإسعاف', anchors:['assets','capital'], items:['assets','capital','shareholders','maintenance','calibration','ambulance']},
  {k:'quality', t:'الجودة',           ic:'shield',d:'مؤشرات · جولات تفتيش · شكاوى المرضى', anchors:['quality','complaints'], items:['quality','complaints','safety','bloodbank','icuaccess','rights','education','access','infosec','governance','mission','edrugs','radqc','bundles','icu','icuplan','restraint','isolation','donation','safeinject','induction','foodsafety','indicators','handhyg','infection','exposure','consent','cssd','emergency','medaudit','docctl','retention','risks','labqc','rules']},
- {k:'more',    t:'التقارير والسجلات', ic:'rep',   d:'التقارير · الحوادث · المحادثات', anchors:['reports'], items:['reports','docs','kpi','activity','incidents','chat','boardmtg']}
+ {k:'more',    t:'التقارير والسجلات', ic:'rep',   d:'التقارير · الحوادث · المحادثات', anchors:['reports'], items:['reports','base-nov','docs','kpi','activity','incidents','chat','boardmtg']}
 ];
 function groupOf(pg){for(const g of GROUPS){if(g.items.indexOf(pg)>=0)return g}return null}
 /* 0.36.190: كاش للقوائم — كانت بتتحسب في كل رسم (٤٠٠ مللي مع ٥٠٠٠ مريض) */
@@ -10526,7 +10528,7 @@ window.ptyPrintAll=()=>{const s=store(),pots=ptyPots(s),m=MONTH();
 
 
 /* ===== 0.36.18: مركز النشاط والسجل ===== */
-const AUD_SEC={'acc-sheet':'الميزانية العمومية','base-nov':'خط أساس نوفمبر ٢٠٢٦','acc-journal':'دفتر اليومية','acc-entry':'التسويات المحاسبية','acc-trial':'ميزان الأرصدة','acc-income':'قائمة الدخل','acc-aging':'أعمار الديون','bank-log':'سجل حركة الخزينة','audit':'سجل التدقيق','perms':'الصلاحيات','empfile':'ملف الموظف','adm-new':'إقامة جديدة','admout':'خروج مريض','admtra':'حركة مريض','labres':'نتيجة معمل','lab-tests':'قائمة التحاليل','stkloc':'أماكن التخزين','count-new':'جرد','custody':'العهد','custody-new':'عهد جديدة','item-new':'صنف جديد','issue-new':'صرف مخزون','empdocs':'مستندات الموظفين',patient:'المرضى',emp:'الموظفون',empfile:'ملف الموظف',inv:'الفواتير',incident:'الحوادث',adm:'الداخلي',care:'ملف الرعاية',rx:'الصيدلية',lab:'المعمل والأشعة',ord:'الطلبات',po:'المشتريات',q:'الجودة',ct:'العضويات',pay:'كشف الرواتب',slip:'قسيمة راتب',med:'الملف الطبي',band:'السوار',tl:'حركة المريض',patacc:'حساب المريض',settings:'الإعدادات',hr:'الموظفون',stock:'المخزون',stkloc:'أماكن التخزين',accounts:'الحسابات','base-nov':'خط أساس نوفمبر ٢٠٢٦',reports:'التقارير',today:'الرئيسية',activity:'مركز النشاط',petty:'العهد النثرية',kpi:'مؤشرات التشغيل',honor:'لوحة الشرف',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',att:'الحضور',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attdirect:'بصمات جهاز البصمة المباشر',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',quality:'الجودة',infection:'ترصد العدوى',calibration:'المعايرة',assets:'الأصول',maintenance:'الصيانة',empdocs:'مستندات الموظفين',units:'الهيكل',leaves:'الإجازات',ot:'الإضافي',pen:'الجزاءات',custody:'العهد',banks:'الخزينة',meals:'المطبخ',mkt:'التسويق',chat:'المحادثات',queue:'العيادات',inpatient:'الداخلي',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',materials:'المشتريات',suppliers:'الموردون',insurance:'الشركات',claims:'المطالبات',invoices:'الفواتير',pharmacy:'الصيدلية',incidents:'الحوادث',ambulance:'الإسعاف',morgue:'المشرحة',incubators:'الحضانات'};
+const AUD_SEC={'acc-sheet':'الميزانية العمومية','base-nov':'خط أساس نوفمبر 2026','acc-journal':'دفتر اليومية','acc-entry':'التسويات المحاسبية','acc-trial':'ميزان الأرصدة','acc-income':'قائمة الدخل','acc-aging':'أعمار الديون','bank-log':'سجل حركة الخزينة','audit':'سجل التدقيق','perms':'الصلاحيات','empfile':'ملف الموظف','adm-new':'إقامة جديدة','admout':'خروج مريض','admtra':'حركة مريض','labres':'نتيجة معمل','lab-tests':'قائمة التحاليل','stkloc':'أماكن التخزين','count-new':'جرد','custody':'العهد','custody-new':'عهد جديدة','item-new':'صنف جديد','issue-new':'صرف مخزون','empdocs':'مستندات الموظفين',patient:'المرضى',emp:'الموظفون',empfile:'ملف الموظف',inv:'الفواتير',incident:'الحوادث',adm:'الداخلي',care:'ملف الرعاية',rx:'الصيدلية',lab:'المعمل والأشعة',ord:'الطلبات',po:'المشتريات',q:'الجودة',ct:'العضويات',pay:'كشف الرواتب',slip:'قسيمة راتب',med:'الملف الطبي',band:'السوار',tl:'حركة المريض',patacc:'حساب المريض',settings:'الإعدادات',hr:'الموظفون',stock:'المخزون',stkloc:'أماكن التخزين',accounts:'الحسابات','base-nov':'خط أساس نوفمبر 2026',reports:'التقارير',today:'الرئيسية',activity:'مركز النشاط',petty:'العهد النثرية',kpi:'مؤشرات التشغيل',honor:'لوحة الشرف',shifts:'الورديات',shiftgrid:'توزيع الورديات',shiftswap:'تبديل الورديات',att:'الحضور',attimp:'استيراد بصمات',attmobile:'بصمة موبايل',attdev:'جهاز البصمة',attdirect:'بصمات جهاز البصمة المباشر',attset:'إعداد الحضور',attunmatched:'بصمات غير مطابقة',quality:'الجودة',infection:'ترصد العدوى',calibration:'المعايرة',assets:'الأصول',maintenance:'الصيانة',empdocs:'مستندات الموظفين',units:'الهيكل',leaves:'الإجازات',ot:'الإضافي',pen:'الجزاءات',custody:'العهد',banks:'الخزينة',meals:'المطبخ',mkt:'التسويق',chat:'المحادثات',queue:'العيادات',inpatient:'الداخلي',nursing:'التمريض',er:'الطوارئ',or:'العمليات',orders:'الطلبات',materials:'المشتريات',suppliers:'الموردون',insurance:'الشركات',claims:'المطالبات',invoices:'الفواتير',pharmacy:'الصيدلية',incidents:'الحوادث',ambulance:'الإسعاف',morgue:'المشرحة',incubators:'الحضانات'};
 const NH_UNKSEC={};
 const audSec=k=>{const key=String(k||'');
  if(!key)return '—';
@@ -11025,7 +11027,7 @@ window.printAtt=()=>{const s=store(),t=TODAY(),today=(s.att||[]).filter(a=>a.dat
  w.document.close()};
 
 /* 0.36.103: وصف قصير لكل شاشة يظهر في كروت القسم */
-const SCREEN_DESC={patients:'ملفات المرضى والبحث والتحميل',queue:'قائمة الانتظار العيادات والمواعيد',inpatient:'الإقامة والأسرّة والإخلاء',board:'خريطة الغرف وحالتها',nursing:'التمريض والعلامات الحيوية',er:'استقبال الطوارئ',or:'جدول العمليات',orders:'طلبات المعمل والأشعة',lab:'الفحوصات والنتائج',incubators:'الحضانات',morgue:'المشرحة',meals:'المطبخ والوجبات',units:'الهيكل التنظيمي',jobdesc:'أوصاف الوظائف والمهام',hr:'ملفات الموظفين',honor:'لوحة الشرف',att:'الحضور والانصراف',shifts:'الورديات',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',payroll:'كشف المرتبات',invoices:'الفواتير والتحصيل',insurance:'الشركات والتأمين',claims:'المطالبات',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',custody:'عهد الموظفين',accounts:'شجرة الحسابات والدفتر','base-nov':'الأرصدة الافتتاحية التي تبدأ منها حسابات نوفمبر ٢٠٢٦ — خط الأساس المثبَّت والمقارنة به',ct:'العضويات والعقود',mkt:'التسويق والافتتاح',stock:'المخزون والأصناف',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف من Excel',reception:'شاشة الاستقبال والمواعيد',pharmacy:'الصيدلية والوصفات',materials:'المشتريات وأوامر الشراء',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',calibration:'معايرة الأجهزة',ambulance:'الإسعاف',quality:'مؤشرات الجودة والملاحظات',handhyg:'نظافة اليدين والالتزام',consent:'الموافقات المستنيرة',cssd:'التعقيم المركزي',emergency:'الاستعداد للطوارئ والكوارث',medaudit:'مراجعة السجلات الطبية',icuaccess:'إتاحة الرعاية الحرجة',rights:'حقوق المرضى والزوار',access:'سياسة الوصول والحجز',infosec:'سياسة أمن المعلومات وخطة التعافي',governance:'هيكل الهيئة الحاكمة',mission:'رسالة المستشفى',education:'سجل تثقيف المريض',radqc:'ضمان جودة التصوير (الأشعة)',edrugs:'قائمة أدوية الطوارئ',bundles:'حزم الرعاية',icu:'تقييم الرعاية المركزة (SOFA)',icuplan:'خطة الرعاية المركزة اليومية',restraint:'سجل التقييد',isolation:'سجل العزل',donation:'تجميع الدم',safeinject:'سجل الحقن الآمن',induction:'تعريف الموظف الجديد',foodsafety:'مراجعة سلامة الغذاء',safety:'سلامة المريض',bloodbank:'بنك الدم',blood:'نقل الدم',exposure:'التعرض المهني',retention:'سجل حفظ السجلات الطبية',docctl:'ضبط الوثائق والسجلات',risks:'سجل المخاطر',labqc:'ضبط جودة المعمل وزمن الاستجابة',indicators:'مؤشرات الجودة',complaints:'شكاوى المرضى والزوار ومؤشراتها',infection:'ترصد العدوى',reports:'التقارير',kpi:'مؤشرات التشغيل',settings:'إعدادات البرنامج',devset:'GAMA SOLUTIONS',mods:'فتح وقفل الوحدات الاختيارية',shareholders:'سجل المساهمين والأسهم وتوزيع الأرباح',boardmtg:'اجتماعات مجلس الإدارة ومتابعة القرارات',einvoice:'الفواتير الضريبية الإلكترونية ورمز QR',follow:'متابعة المرضى',activity:'مركز النشاط',incidents:'سجل الحوادث',chat:'المحادثات الداخلي',docs:'مكتبة المستندات',suppliers:'الموردين وكشوفهم',stkloc:'أماكن التخزين',mkt:'التسويق والافتتاح',today:'الرئيسية والملخص اليومي'};
+const SCREEN_DESC={patients:'ملفات المرضى والبحث والتحميل',queue:'قائمة الانتظار العيادات والمواعيد',inpatient:'الإقامة والأسرّة والإخلاء',board:'خريطة الغرف وحالتها',nursing:'التمريض والعلامات الحيوية',er:'استقبال الطوارئ',or:'جدول العمليات',orders:'طلبات المعمل والأشعة',lab:'الفحوصات والنتائج',incubators:'الحضانات',morgue:'المشرحة',meals:'المطبخ والوجبات',units:'الهيكل التنظيمي',jobdesc:'أوصاف الوظائف والمهام',hr:'ملفات الموظفين',honor:'لوحة الشرف',att:'الحضور والانصراف',shifts:'الورديات',empdocs:'مستندات الموظفين',ins:'التأمينات الاجتماعية',leaves:'الإجازات',ot:'الوقت الإضافي',pen:'الجزاءات والمكافآت',payroll:'كشف المرتبات',invoices:'الفواتير والتحصيل',insurance:'الشركات والتأمين',claims:'المطالبات',banks:'الخزينة والبنوك',shiftclose:'إقفال الورديات',petty:'العهد النثرية',custody:'عهد الموظفين',accounts:'شجرة الحسابات والدفتر','base-nov':'الأرصدة الافتتاحية التي تبدأ منها حسابات نوفمبر 2026 — خط الأساس المثبَّت والمقارنة به',ct:'العضويات والعقود',mkt:'التسويق والافتتاح',stock:'المخزون والأصناف',stkloc:'أماكن التخزين',itemsimport:'استيراد أصناف من Excel',reception:'شاشة الاستقبال والمواعيد',pharmacy:'الصيدلية والوصفات',materials:'المشتريات وأوامر الشراء',assets:'الأصول والإهلاك',capital:'رأس المال',maintenance:'الصيانة والأجهزة',calibration:'معايرة الأجهزة',ambulance:'الإسعاف',quality:'مؤشرات الجودة والملاحظات',handhyg:'نظافة اليدين والالتزام',consent:'الموافقات المستنيرة',cssd:'التعقيم المركزي',emergency:'الاستعداد للطوارئ والكوارث',medaudit:'مراجعة السجلات الطبية',icuaccess:'إتاحة الرعاية الحرجة',rights:'حقوق المرضى والزوار',access:'سياسة الوصول والحجز',infosec:'سياسة أمن المعلومات وخطة التعافي',governance:'هيكل الهيئة الحاكمة',mission:'رسالة المستشفى',education:'سجل تثقيف المريض',radqc:'ضمان جودة التصوير (الأشعة)',edrugs:'قائمة أدوية الطوارئ',bundles:'حزم الرعاية',icu:'تقييم الرعاية المركزة (SOFA)',icuplan:'خطة الرعاية المركزة اليومية',restraint:'سجل التقييد',isolation:'سجل العزل',donation:'تجميع الدم',safeinject:'سجل الحقن الآمن',induction:'تعريف الموظف الجديد',foodsafety:'مراجعة سلامة الغذاء',safety:'سلامة المريض',bloodbank:'بنك الدم',blood:'نقل الدم',exposure:'التعرض المهني',retention:'سجل حفظ السجلات الطبية',docctl:'ضبط الوثائق والسجلات',risks:'سجل المخاطر',labqc:'ضبط جودة المعمل وزمن الاستجابة',indicators:'مؤشرات الجودة',complaints:'شكاوى المرضى والزوار ومؤشراتها',infection:'ترصد العدوى',reports:'التقارير',kpi:'مؤشرات التشغيل',settings:'إعدادات البرنامج',devset:'GAMA SOLUTIONS',mods:'فتح وقفل الوحدات الاختيارية',shareholders:'سجل المساهمين والأسهم وتوزيع الأرباح',boardmtg:'اجتماعات مجلس الإدارة ومتابعة القرارات',einvoice:'الفواتير الضريبية الإلكترونية ورمز QR',follow:'متابعة المرضى',activity:'مركز النشاط',incidents:'سجل الحوادث',chat:'المحادثات الداخلي',docs:'مكتبة المستندات',suppliers:'الموردين وكشوفهم',stkloc:'أماكن التخزين',mkt:'التسويق والافتتاح',today:'الرئيسية والملخص اليومي'};
 function emptyBox(icon,title,hint){return '<div class=empty><div class=eic>'+icon+'</div><b>'+esc(title)+'</b>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</div>'}
 function VGroup(k){
  const g=GROUPS.find(x=>x.k===k); if(!g)return '<div class=panel><p class=hint>القسم غير موجود.</p></div>';
@@ -11359,7 +11361,7 @@ function render(){
  try{const _s0=store();if(canAct('priceEdit')){const _c1=orSeed(_s0);const _c2=ordMigrate(_s0)>0;const _c3=radSeed(_s0)>0;if(_c1||_c2||_c3)save(_s0)}}catch(e){}
  try{const _sM=store();if(ctCardNoMigrate(_sM)>0||shieldCardNoMigrate(_sM)>0)save(_sM)}catch(e){}try{const _sP=store();if(payrollDescMigrate(_sP)>0)save(_sP)}catch(e){}
 try{const _sA=store();if(payAccrualBackfill(_sA)>0)save(_sA)}catch(e){}
-try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout(helpFabScroll,0)}catch(e){}
+try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout(helpFabScroll,0)}catch(e){}try{setTimeout(imgFillThumbs,0)}catch(e){}try{setTimeout(imgFillStats,0)}catch(e){}
  try{sessionStorage.removeItem('nh.rl')}catch(e){}
  try{const hh='#'+encodeURIComponent(route);if(!nhPop&&location.hash!==hh)history.replaceState({nh:route},'',hh)}catch(e){}
  const u=curUser();if(!u)return;
@@ -11725,6 +11727,7 @@ try{const _sK=store();if(svcKbdMigrate(_sK)>0)save(_sK)}catch(e){}try{setTimeout
  const app=document.getElementById('app');
  /* 0.36.439: شريط «تغيير مسمّى في الأرقام» يظهر في كل الشاشات (كل الأدوار) حتى يُطّلع عليه */
  let _dcB='';try{_dcB=dataChangeBarHTML()}catch(e){}
+ try{if(window.__nhDemoUpdated&&!window.__nhDemoUpdShown){window.__nhDemoUpdShown=1;setTimeout(function(){try{toast('تم تحديث بيانات العرض التجريبي')}catch(e){}},900)}}catch(e){}
  app.innerHTML=impBar()+_dcB+h;wrapTables(app);
  try{latDigitsDom(app)}catch(e){}
  /* 0.440.1: أي سطر انتظار يُشغَّل تلقائيًا بعد الرسم (مساحة النسخ كانت تفضل «جارٍ…» لحد الرجوع للشاشة) */
@@ -14593,6 +14596,7 @@ function VPatient(id,edit){const s=store();const isNew=!id;
      +_cm.slice(0,10).map(x=>'<tr><td>'+fdate(x.date)+'</td><td>'+esc(x.type||'')+'</td><td><small>'+esc(String(x.text||'').slice(0,60))+'</small></td>'
      +'<td>'+esc(cState(x.status).t)+'</td><td><button class="add sm grey" onclick="go(\'complaint-'+x.id+'\')">فتح</button></td></tr>').join('')+'</table></div>'}catch(e){}
   try{h+=patMemberBlock(s,p)}catch(e){}
+  try{h+=patImagesBlock(s,p)}catch(e){}
   lockPatientFile(p.id);
   const bal=patBalance(s,p.id),invs=patInvs(s,p.id),appts=patAppts(s,p.id),moves=(s.moves||[]).filter(m=>m.patient===p.id);
   const _ovAdm=(s.admissions||[]).filter(x=>+x.patient===+p.id&&x.dischargeOverride)
@@ -18070,6 +18074,7 @@ function dataChangeNote(){
   const _when=fdate(String(new Date(+j.at).toISOString()).slice(0,10));
   return 'تغيّرت أرقام الشهور بسبب إعادة تأريخ بيانات العرض: أُزيح '+num(_r)+' سجلًا بمقدار '+(_d===1?'يوم واحد':num(_d)+' أيام')+' بتاريخ '+_when+'. الأرقام قبلها وبعدها صحيحة، والفرق سببه تغيّر التواريخ لا خطأ في الحساب.';
  }catch(e){return ''}}
+window.demoResetNow=async()=>{try{if(typeof window.__nhDemoLoad==='function'){const ok=await ask('سيتم استبدال بيانات العرض الحالية ببيانات العرض الأصلية من جديد. هل تريد المتابعة؟','إعادة ضبط بيانات العرض؟','إعادة الضبط');if(ok===true){window.__nhDemoLoad(true);toast('تم تحديث بيانات العرض التجريبي');setTimeout(()=>{try{location.reload()}catch(e){}},900)}}}catch(e){}};
 window.dataChangeSeen=()=>{try{
  const _note=dataChangeNote();
  try{AUD('view','إعادة تأريخ بيانات العرض',0,'تم الاطلاع على تنبيه إعادة التأريخ — '+(_note||'بلا نص'))}catch(e){}
@@ -18093,7 +18098,8 @@ function dataChangeBarHTML(){
   +'<b style="color:#B45309">⚠️ تغيير مسمّى في الأرقام</b>'
   +'<p class=hint style="margin:6px 0 0">'+esc(txt)+'</p>'
   +'<div class=fbtns style="margin-top:8px"><button class="add sm grey" onclick="showMonthWhy()">التفسير</button>'
-  +'<button class="add sm grey" onclick="dataChangeSeen()">تم الاطلاع</button></div></div>';
+  +'<button class="add sm grey" onclick="dataChangeSeen()">تم الاطلاع</button>'
+  +'<button class="add sm grey" onclick="demoResetNow()">إعادة ضبط بيانات العرض</button></div></div>';
 }
 function VReports(){
  /* 0.36.256: التقارير المالية المجمّعة للمدير/المطور/المالي/المحاسب فقط */
@@ -18213,7 +18219,7 @@ function VReports(){
   +'<div class=card><small>مستحق على الشركات/التأمين</small><b>'+num(creditT)+'</b></div></div>';
  /* 0.36.207: التقارير للقراءة فقط — تسجيل المصروف أصبح في شاشة المصروفات لن نا */
  /* 0.36.216: صفحة التقارير للقراءة فقط — لا يوجد أي زر كتابة أو تسجيل فيها */
- h+='<div class="quick noprint" style="margin:8px 0"><button class="add qbtn2" onclick="go(\'base-nov\')">📌 خط أساس نوفمبر ٢٠٢٦</button><button class="add qbtn2 grey" onclick="go(\'exp-new\')">تسجيل مصروف (من شاشة المصروفات)</button><span class=hint style="align-self:center">صفحة التقارير للقراءة فقط — أي تسجيل أو تعديل يتم من شاشته</span></div>';
+ h+='<div class="quick noprint" style="margin:8px 0"><button class="add qbtn2" onclick="go(\'base-nov\')">📌 خط أساس نوفمبر 2026</button><button class="add qbtn2 grey" onclick="go(\'exp-new\')">تسجيل مصروف (من شاشة المصروفات)</button><span class=hint style="align-self:center">صفحة التقارير للقراءة فقط — أي تسجيل أو تعديل يتم من شاشته</span></div>';
  +'<select name=cat><option value=0>البند</option>'+(s.expCats||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
  +'<select name=cc><option value=0>القسم</option>'+(s.costCenters||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')+'</select>'
  +'<button class=add>تسجيل مصروف</button></form>';
@@ -19209,6 +19215,98 @@ REGS.retention={t:'سجل حفظ السجلات الطبية',ico:'doc',d:'مد�
  cols:['نوع السجل','مدة الحفظ (سنة)','من','الإتلاف المسموح','مكان الحفظ','ملاحظات'],
  row:x=>[esc(x.kind||''),esc(x.years||''),fdate(x.from||''),fdate(x.destroy||''),esc(x.place||'—'),esc(x.note||'—')]};
 /* ===== 0.442.20: التأمين الطبي الشامل — البوليصة والتغطية لكل نوع خدمة وسقف السنة وتحمّل المريض وصلاحية الموافقة ===== */
+/* ===== 0.442.21: صور الأشعة والمرفقات — الملفات على القرص في نسخة الخادم ومحليًا في نسخة العرض ===== */
+function imgIsSrv(){try{return !!(window.NH&&NH.bkSched&&updIsServer())}catch(e){return false}}
+function imgToken(){try{return localStorage.getItem('nh.tk')||''}catch(e){return ''}}
+function fmtBytes(b){b=+b||0;if(b>=1048576)return (b/1048576).toFixed(1)+' ميجا';if(b>=1024)return Math.round(b/1024)+' كيلو';return b+' بايت'}
+function imgKindOf(x){return x.ft||((x.thumb&&/^data:/.test(x.thumb))?'img':'file')}
+function patImagesBlock(s,p){const L=(s.images||[]).filter(x=>+x.patient===+p.id&&!x.deleted).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(+b.id)-(+a.id));
+ let h='<div class=sec><h3>🖼 صور الأشعة والمرفقات ('+L.length+')</h3>'
+  +'<div class="quick noprint"><button class=add onclick="imgUploadOpen('+p.id+')">＋ رفع صورة أو ملف</button>'
+  +'<button class="add sm grey" onclick="imgIntegrity()">فحص سلامة الملفات</button></div>'
+  +'<p class=hint>الصور العادية تُضغط تلقائيًا (أقصى عرض 2000 بكسل · جودة 80) مع مصغّر. PDF و DICOM وأي صيغة أخرى تُحفظ كما هي بدون ضغط حتى ٢٠٠ ميجا للملف. كل الملفات على القرص في مجلد المريض وقاعدة البيانات تسجل المسار فقط.'+(imgIsSrv()?'':' <b>في نسخة العرض تُحفظ الصور في هذا المتصفح فقط.</b>')+'</p>';
+ if(!L.length)h+='<p class=hint>لا توجد صور أو مرفقات بعد.</p>';
+ else h+='<div class=cards>'+L.map(x=>{const k=imgKindOf(x);const th=(k==='img')?((x.thumb&&/^data:/.test(x.thumb))?'<img src="'+x.thumb+'" alt="" style="max-width:120px;max-height:90px">':'<img data-thumb="'+esc(x.thumb||'')+'" alt="" style="max-width:120px;max-height:90px;min-width:60px;min-height:40px;background:#eef">'):'<div style="font-size:26px">'+(k==='pdf'?'📄':'🗂')+'</div>';
+  return '<div class=card style="cursor:pointer" onclick="imgShow('+x.id+')"><small>'+esc(x.kind||'')+' · '+fdate(x.date)+'</small><b style="font-size:13px">'+esc(x.exam||x.name||x.note||'ملف')+'</b><div style="margin-top:6px">'+th+'</div><small>'+esc(x.name||'')+' · '+fmtBytes(x.size)+'</small></div>'}).join('')+'</div>';
+ h+='</div>';return h}
+window.imgFillStats=async()=>{try{const el=document.getElementById('bk-imgstats');if(!el)return;const s=store();const L=(s.images||[]).filter(x=>!x.deleted);let tot=0;L.forEach(x=>tot+=(+x.size||0));
+ if(imgIsSrv()){const r=await fetch('/api/img/stats',{headers:{'Authorization':'Bearer '+imgToken()}});const j=await r.json();if(j.ok){el.innerHTML='حجم مجلد الصور على الخادم: <b>'+fmtBytes(j.bytes)+'</b> ('+j.count+' ملف) — المسجّل في البرنامج: '+L.length+' ملف';return}}
+ el.innerHTML='حجم الصور المحفوظة في هذا المتصفح: <b>'+fmtBytes(tot)+'</b> ('+L.length+' ملف)';}catch(e){}};
+window.imgFillThumbs=async()=>{try{const imgs=[...document.querySelectorAll('img[data-thumb]')];for(const im of imgs){const rel=im.getAttribute('data-thumb');if(!rel||im.getAttribute('data-done'))continue;im.setAttribute('data-done','1');const r=await fetch('/api/img/file/'+encodeURIComponent(rel),{headers:{'Authorization':'Bearer '+imgToken()}});if(r.ok){im.src=URL.createObjectURL(await r.blob())}}}catch(e){}};
+window.imgUploadOpen=pid=>{const s=store();const p=pat(s,pid)||{};
+ let d=document.getElementById('img-up');if(d)d.remove();
+ d=document.createElement('div');d.id='img-up';d.className='p2wrap';
+ d.innerHTML='<div class=p2box style="max-width:520px;text-align:right"><h4>رفع صورة أو ملف — '+esc(p.name||'')+'</h4>'
+  +'<label>النوع<select id=iu-kind><option>أشعة</option><option>تحليل</option><option>مستند</option></select></label>'
+  +'<label>الفحص / الطلب<input id=iu-exam placeholder="مثال: أشعة صدر"></label>'
+  +'<label>التاريخ<input id=iu-date type=date value="'+TODAY()+'"></label>'
+  +'<label>ملاحظة<input id=iu-note placeholder="ملاحظة مختصرة"></label>'
+  +'<label>الملف (أي صيغة: صورة · PDF · DICOM)<input id=iu-file type=file></label>'
+  +'<p class=hint id=iu-msg>الصور العادية تُضغط تلقائيًا · PDF و DICOM وأي صيغة تُحفظ كما هي · الحد الأقصى ٢٠٠ ميجا للملف.</p>'
+  +'<div class=fbtns><button class=add id=iu-ok>حفظ</button><button class="add sm grey" id=iu-no>إلغاء</button></div></div>';
+ document.body.appendChild(d);
+ d.querySelector('#iu-no').onclick=()=>d.remove();
+ d.querySelector('#iu-ok').onclick=()=>imgUploadSave(pid,d);
+};
+function imgCompress(file){return new Promise((res,rej)=>{const fr=new FileReader();
+ fr.onload=()=>{const im=new Image();im.onload=()=>{const maxW=2000;let w=im.width,h=im.height;if(w>maxW){h=Math.round(h*maxW/w);w=maxW}
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+  const dataUrl=c.toDataURL('image/jpeg',0.8);
+  const tw=160,th=Math.round(h*tw/w);const c2=document.createElement('canvas');c2.width=tw;c2.height=th;c2.getContext('2d').drawImage(im,0,0,tw,th);const thumb=c2.toDataURL('image/jpeg',0.6);
+  res({dataUrl:dataUrl,thumb:thumb,w:w,h:h,bytes:Math.round(dataUrl.length*3/4)});};im.onerror=()=>rej(new Error('الملف ليس صورة صالحة'));im.src=fr.result};
+ fr.onerror=()=>rej(new Error('تعذّر قراءة الملف'));fr.readAsDataURL(file)})}
+window.imgUploadSave=async(pid,d)=>{const s=store();const msg=d.querySelector('#iu-msg');const f=d.querySelector('#iu-file').files[0];
+ if(!f){msg.textContent='اختر ملفًا أولًا';return}
+ const CAP=200*1024*1024;
+ if(f.size>CAP){msg.textContent='حجم الملف '+fmtBytes(f.size)+' — الحد الأقصى ٢٠٠ ميجا للملف الواحد';return}
+ const isImg=/^image\/(png|jpeg|jpg|webp|gif)$/i.test(String(f.type||''));
+ const base={id:nid(s,'images'),patient:+pid,kind:d.querySelector('#iu-kind').value,exam:String(d.querySelector('#iu-exam').value||'').trim(),date:String(d.querySelector('#iu-date').value||TODAY()),note:String(d.querySelector('#iu-note').value||'').trim(),name:String(f.name||''),size:f.size,by:(curUser()||{}).name||'',at:NOWT()};
+ msg.textContent='جارٍ الحفظ…';
+ try{
+  if(isImg){
+   const c=await imgCompress(f);
+   const rec=Object.assign({},base,{ft:'img',w:c.w,h:c.h,size:c.bytes});
+   if(imgIsSrv()){
+    const r=await fetch('/api/img/save',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+imgToken()},body:JSON.stringify({patientId:pid,name:f.name,mime:'image/jpeg',dataUrl:c.dataUrl,thumb:c.thumb})});
+    const j=await r.json();if(!j.ok){msg.textContent=j.error||'تعذّر الحفظ على الخادم';return}
+    rec.file=j.file;rec.thumb=j.thumb;
+   }else{rec.file='browser-local';rec.thumb=c.thumb;rec.dataUrl=c.dataUrl}
+   s.images=s.images||[];s.images.push(rec);save(s);d.remove();render();toast('حُفظت الصورة'+(imgIsSrv()?' على القرص':' في هذا المتصفح فقط'));
+  }else{
+   const isPdf=/\.pdf$/i.test(f.name||'')||/application\/pdf/i.test(f.type||'');
+   const rec=Object.assign({},base,{ft:isPdf?'pdf':'file'});
+   if(imgIsSrv()){
+    const r=await fetch('/api/img/put',{method:'POST',headers:{'Authorization':'Bearer '+imgToken(),'x-pid':String(pid),'x-name':encodeURIComponent(f.name||'file')},body:f});
+    const j=await r.json();if(!j.ok){msg.textContent=j.error||'تعذّر الحفظ على الخادم';return}
+    rec.file=j.file;rec.size=j.size;
+   }else{
+    if(f.size>5*1024*1024){msg.textContent='في نسخة العرض الحد الأقصى للملف ٥ ميجا (على الخادم ٢٠٠ ميجا)';return}
+    rec.file='browser-local';rec.dataUrl=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result||''));fr.onerror=()=>no(new Error('تعذّر قراءة الملف'));fr.readAsDataURL(f)});
+   }
+   s.images=s.images||[];s.images.push(rec);save(s);d.remove();render();toast('حُفظ الملف'+(imgIsSrv()?' على القرص':' في هذا المتصفح فقط'));
+  }
+ }catch(e){msg.textContent='تعذّر رفع الملف: '+(e&&e.message||e)}};
+window.imgBlobUrl=async(x,dl)=>{if(x.dataUrl)return x.dataUrl;const r=await fetch('/api/img/file/'+encodeURIComponent(x.file||'')+(dl?'?dl=1':''),{headers:{'Authorization':'Bearer '+imgToken()}});if(!r.ok)return '';return URL.createObjectURL(await r.blob())};
+window.imgShow=async id=>{const s=store();const x=(s.images||[]).find(y=>+y.id===+id);if(!x)return;
+ const k=imgKindOf(x);
+ let d=document.getElementById('img-view');if(d)d.remove();
+ d=document.createElement('div');d.id='img-view';d.className='p2wrap';
+ d.innerHTML='<div class=p2box style="max-width:900px"><h4>'+esc(x.kind||'')+' · '+esc(x.exam||x.name||'')+' · '+fdate(x.date)+'</h4><div id=iv-body style="min-height:120px;text-align:center">جارٍ تحميل الملف…</div><p class=hint>'+esc(x.note||'')+'</p><div class=fbtns><button class=add id=iv-open>فتح</button><button class="add sm grey" id=iv-dl>تنزيل</button><button class="add sm grey" id=iv-no>إغلاق</button></div></div>';
+ document.body.appendChild(d);d.querySelector('#iv-no').onclick=()=>d.remove();
+ const openFile=async(dl)=>{try{const u=await imgBlobUrl(x,dl);if(!u){toast('الملف غير موجود على القرص');return}const a=document.createElement('a');a.href=u;if(dl)a.download=x.name||'file';else a.target='_blank';document.body.appendChild(a);a.click();a.remove()}catch(e){toast('تعذّر فتح الملف')}};
+ d.querySelector('#iv-open').onclick=()=>openFile(false);d.querySelector('#iv-dl').onclick=()=>openFile(true);
+ try{const b=d.querySelector('#iv-body');
+  if(k==='img'){const u=await imgBlobUrl(x,false);b.innerHTML=u?'<img src="'+u+'" alt="" style="max-width:100%;max-height:70vh">':'الصورة غير موجودة على القرص';}
+  else if(k==='pdf'){b.innerHTML='<div style="font-size:40px">📄</div><b>'+esc(x.name||'PDF')+'</b><br><small>'+fmtBytes(x.size)+' · يُفتح في نافذة جديدة</small>';}
+  else{b.innerHTML='<div style="font-size:40px">🗂</div><b>'+esc(x.name||'ملف')+'</b><br><small>'+fmtBytes(x.size)+'</small><p class=hint><b>يُفتح ببرنامج الأشعة.</b></p>';}
+ }catch(e){d.querySelector('#iv-body').textContent='تعذّر تحميل الملف'}};
+window.imgIntegrity=async()=>{const s=store();const L=(s.images||[]).filter(x=>!x.deleted);const srv=L.filter(x=>x.file&&x.file.indexOf('images/')===0);
+ if(!srv.length){warn('لا توجد ملفات محفوظة على القرص لفحصها'+(L.length?' — كل الملفات في هذا المتصفح فقط':''),'فحص سلامة الملفات');return}
+ try{const r=await fetch('/api/img/check',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+imgToken()},body:JSON.stringify({files:srv.map(x=>x.file)})});const j=await r.json();
+  if(!j.ok)return warn(j.error||'تعذّر الفحص','فحص سلامة الملفات');
+  if(j.missing&&j.missing.length)warn('ملفات مسجلة وغير موجودة على القرص: '+j.missing.length+'<br><small>'+j.missing.slice(0,8).map(esc).join('<br>')+'</small>','فحص سلامة الملفات');
+  else toast('فحص سلامة الملفات: كل الملفات ('+srv.length+') موجودة على القرص');}catch(e){warn('تعذّر الفحص','فحص سلامة الملفات')}};
+
 const INS_CATS=['عيادات','تحاليل','أشعة','عمليات','إقامة','طوارئ','أدوية','أخرى'];
 const insPol=py=>(py&&py.pol)||{};
 function insCatOf(s,it){const nm=typeof it==='string'?it:((it&&it.name)||'');const sv=(it&&typeof it==='object'&&it.sid)?(s.services||[]).find(x=>+x.id===+it.sid):(s.services||[]).find(x=>x&&x.name===nm);
@@ -22069,7 +22167,7 @@ function accSheetData(s,to){
  const teq=r2(equity.reduce((t,x)=>t+x[1],0));
  const eq=r2(teq+p.net);
  return {assets:assets,liab:liab,equity:equity,net:p.net,ta:ta,tl:tl,teq:teq,eq:eq,diff:r2(ta-tl-eq),unknown:unknown,M:M}}
-/* 0.36.434: خط أساس نوفمبر ٢٠٢٦ — الأرصدة التي تبدأ منها الحسابات، تُحسب من نفس مصدر الميزانية
+/* 0.36.434: خط أساس نوفمبر 2026 — الأرصدة التي تبدأ منها الحسابات، تُحسب من نفس مصدر الميزانية
    وتُثبَّت في البيانات بتاريخ واسم من ثبّتها، وتُطبع، ويُقارَن بها أي حساب لاحق */
 const BASE_M='2026-11', BASE_ASOF='2026-10-31';
 function baselineNow(s){
@@ -22087,7 +22185,7 @@ window.baselinePin=async()=>{
  if(!isAdmin())return noPerm('accounts');
  if(!canAct('accounts'))return noPerm('accounts');
  const b=baselineNow(s);
- const ok=await ask('سيُثبَّت «خط أساس نوفمبر ٢٠٢٦» على البيانات الحالية:\nإجمالي الأصول '+num(b.ta)+' · الخصوم وحقوق الملكية '+num(b.tlEq)+'\nمستحق المرضى (صافي) '+num(b.dues.net)+'\n\nيُحفظ بتاريخ اليوم واسمك، ويُطبع مع الميزانية. لا يمكن تعديله بعد ذلك إلا بتثبيت جديد يُسجَّل في سجل التعديلات.','تثبيت خط الأساس؟','ثبّت');
+ const ok=await ask('سيُثبَّت «خط أساس نوفمبر 2026» على البيانات الحالية:\nإجمالي الأصول '+num(b.ta)+' · الخصوم وحقوق الملكية '+num(b.tlEq)+'\nمستحق المرضى (صافي) '+num(b.dues.net)+'\n\nيُحفظ بتاريخ اليوم واسمك، ويُطبع مع الميزانية. لا يمكن تعديله بعد ذلك إلا بتثبيت جديد يُسجَّل في سجل التعديلات.','تثبيت خط الأساس؟','ثبّت');
  if(ok!==true)return;
  /* 0.441: سجل تغييرات خط الأساس — كل تثبيت جديد يحفظ القديم قبله */
  s.baselineLog=(s.baselineLog||[]).slice(-19);
@@ -22096,7 +22194,7 @@ window.baselinePin=async()=>{
  /* 0.442.20: خط الأساس محفوظ في cfg كمان — cfg يتزامن على الخادم فيظهر لكل الأجهزة */
  s.cfg=s.cfg||{};s.cfg.baseline=s.baseline;s.cfg.baselineLog=s.baselineLog;
  s.periods=s.periods||[];if(!s.periods.some(p=>p&&p.closed&&String(p.month)==='2026-11'))s.periods.push({id:nid(s,'periods'),month:'2026-11',closed:true,closedAt:s.baseline.at,closedBy:s.baseline.by});
- AUD('add','خط أساس','نوفمبر ٢٠٢٦','تثبيت خط أساس نوفمبر — أصول '+num(b.ta)+' · خصوم '+num(b.tlEq)+' · مستحق المرضى '+num(b.dues.net));
+ AUD('add','خط أساس','نوفمبر 2026','تثبيت خط أساس نوفمبر — أصول '+num(b.ta)+' · خصوم '+num(b.tlEq)+' · مستحق المرضى '+num(b.dues.net));
  save(s);render();toast('ثُبِّت خط أساس نوفمبر ✅')};
 function baselinePanel(s){
  const cur=baselineNow(s);
@@ -22111,12 +22209,12 @@ function baselinePanel(s){
   st.cfg=st.cfg||{};st.cfg.baseline=st.baseline;st.cfg.baselineLog=st.baselineLog;
   save(st);render()}catch(e){}},40)}
  const cmp=(a,b2)=>{if(a==null&&b2==null)return '';const d=r2((+a||0)-(+b2||0));return Math.abs(d)>0.009?'<b class=over>'+num(d)+'</b>':'<span class=hint>0</span>'};
- let h='<div class=sec><h3>📌 خط أساس نوفمبر ٢٠٢٦ — الأرصدة التي تبدأ منها الحسابات</h3>';
+ let h='<div class=sec><h3>📌 خط أساس نوفمبر 2026 — الأرصدة التي تبدأ منها الحسابات</h3>';
  h+='<p class=hint>محسوب حتى <b>'+esc(fdate(BASE_ASOF))+'</b> من نفس مصدر الميزانية العمومية (دفتر اليومية والأرصدة الافتتاحية) — وليست أرقامًا مكتوبة بيد.</p>';
  const _pc=periodClosed(s,'2026-11');
  const _baseStateTxt=b?('<span class=ok>مثبَّت بتاريخ '+esc(bkFmtAt(new Date(String(_bl.at)).getTime()))+'</span>'):'<span class=over>غير مثبت</span>';
  const _periodStateTxt=_pc?'<span class=over>مغلقة</span> — لا يُسمح بأي قيد جديد على نوفمبر؛ السبب: الفترة أُقفلت بعد تثبيت خط الأساس':'<span class=ok>مفتوحة</span>';
- h+='<div class=panel style="margin:6px 0"><b>حالة خط الأساس:</b> '+_baseStateTxt+' · <b>حالة الفترة (نوفمبر ٢٠٢٦):</b> '+_periodStateTxt+'</div>';
+ h+='<div class=panel style="margin:6px 0"><b>حالة خط الأساس:</b> '+_baseStateTxt+' · <b>حالة الفترة (نوفمبر 2026):</b> '+_periodStateTxt+'</div>';
  if(b){
   h+='<p class=hint>مثبَّت بتاريخ <b>'+esc(bkFmtAt(new Date(String(_bl.at)).getTime()))+'</b> بواسطة <b>'+esc(_bl.by||'—')+'</b>.</p>';
   h+='<table class=ptbl><tr><th>البند</th><th>خط الأساس المثبَّت</th><th>المحسوب الآن</th><th>الفرق</th></tr>'
@@ -22142,9 +22240,9 @@ function baselinePanel(s){
  return h}
 /* 0.36.434: شاشة مستقلة لخط الأساس — كانت مدفونة داخل الميزانية ولا تُوجد بالاسم */
 function VBaseNov(){const s=store();
- let h='<div class=mtop><h3>📌 خط أساس نوفمبر ٢٠٢٦</h3>'
+ let h='<div class=mtop><h3>📌 خط أساس نوفمبر 2026</h3>'
   +'<button class="add sm grey" onclick="window.print()">'+ICO.printer+' طباعة A4</button></div>';
- h+='<p class=hint>هذه هي الأرصدة التي تبدأ منها الحسابات في نوفمبر ٢٠٢٦ — محسوبة حتى '+esc(fdate(BASE_ASOF))+' من دفتر اليومية والأرصدة الافتتاحية، وتُثبَّت بتاريخ واسم، ويُقارَن بها أي حساب لاحق.</p>';
+ h+='<p class=hint>هذه هي الأرصدة التي تبدأ منها الحسابات في نوفمبر 2026 — محسوبة حتى '+esc(fdate(BASE_ASOF))+' من دفتر اليومية والأرصدة الافتتاحية، وتُثبَّت بتاريخ واسم، ويُقارَن بها أي حساب لاحق.</p>';
  h+=baselinePanel(s);
  h+='<div class="quick noprint"><button class="add grey" onclick="go(\'acc-sheet\')">الميزانية العمومية</button><button class="add grey" onclick="go(\'reports\')">التقارير</button></div>';
  return h}

@@ -4,6 +4,8 @@
    - زر واحد في الشريط يمسح التجريبي ويفتح فاضي. */
 (function () {
   var K = 'nahhas.v1.demo', UK = 'nahhas.users.demo', SK = 'nahhas.session.demo', OFF = 'nh.demo.off';
+  /* 0.442.21: رقم إصدار الـseed — بيانات المتصفح من إصدار أقدم تُمسح وتُبنى من الـseed الحالي */
+  var SEED_VER = '2027-01-02.2';
   var isPages = /\.github\.io$/i.test(location.hostname);
   if (!isPages) return;                       /* الويب المنشور فقط */
   /* 0.36.308: علامة «ابدأ شاغر» القديمة كانت بتسيب الزائر على شاشة «إنشاء المدير» للأبد
@@ -56,6 +58,9 @@
      والبشر مايشوفوش «البيانات قديمة» مع كل نشر. النسخة السابقة تُحفظ في nh.demo.prev. */
   /* 0.36.420: خط أساس ثابت — البيانات التجريبية متجمّدة، ولا تُعاد إلى تاريخ اليوم عند تغيّر اليوم،
      ولا تُزح ولا تُولَّد من جديد مع أي إصدار. «اليوم» في التجريبي ساعة تجريبية ثابتة (تحت). */
+  /* 0.442.21: seedVer — لو بيانات المتصفح من seed أقدم نعيد البناء من الـseed الحالي */
+  var _seedStored = ''; try { _seedStored = String(localStorage.getItem('nh.demo.seedver') || ''); } catch (e) {}
+  if (hasData && wasDemo && _seedStored && _seedStored !== SEED_VER) { window.__nhDemoSeedStale = true; }
   var autoUpd = staleDemo;
   if (autoUpd) { try { localStorage.setItem('nh.demo.prev', localStorage.getItem(K) || ''); } catch (e) {} }
   /* 0.201: وقت العرض الثابت — من تاريخ المواعيد في البيانات نفسها، والساعة 1:30 م */
@@ -220,6 +225,7 @@
       /* 0.442.11: النسخة التجريبية مهيّأة للنسخ الاحتياطي المشفّر وآخر نسخة بتاريخ ووقت */
       try { if (!localStorage.getItem('nahhas.bkkey')) { var _kb = new Uint8Array(32); crypto.getRandomValues(_kb); var _b64 = ''; for (var _i = 0; _i < _kb.length; _i++) _b64 += String.fromCharCode(_kb[_i]); localStorage.setItem('nahhas.bkkey', btoa(_b64)); }
         if (!localStorage.getItem('nahhas.backup.at')) localStorage.setItem('nahhas.backup.at', String(Date.now() - 3600000)); } catch (e) {}
+      try { localStorage.setItem('nh.demo.seedver', SEED_VER); } catch (e) {}
       localStorage.setItem('nh.demo', '1');
       localStorage.setItem('nh.demo.ver', DV || '0');
       try { localStorage.setItem('nh.demo.gen', String(window.__NH_DATA_GEN || '')); localStorage.setItem('nh.demo.at', String(Date.now())); } catch (e) {}
@@ -244,6 +250,7 @@
     if (!hasData) window.__nhDemoLoad();
     else { try { window.__nhDemoAuto = 1; } catch (e) {} window.__nhDemoLoad(true); }
   } else if (!hasData) window.__nhDemoLoad();
+  else if (window.__nhDemoSeedStale) { try { window.__nhDemoAuto = 1; window.__nhDemoUpdated = 1; } catch (e) {} window.__nhDemoLoad(true); }
   else if (autoUpd) { try { window.__nhDemoAuto = 1; } catch (e) {} window.__nhDemoLoad(true); }
   window.__nhDemoStale = staleDemo && !window.__nhDemoAuto;
   /* 0.36.199: الدخول التلقائي في التجريبي بدور محدود (استقبال) مش مدير — وصاحب المستشفى يقدر يدخل كمدير بلينك */

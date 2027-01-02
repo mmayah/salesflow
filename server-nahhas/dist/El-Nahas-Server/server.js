@@ -1400,6 +1400,7 @@ const COLL_PAGES = {
   counts: ['stock'],
   custody: ['stock'],
   periods: ['accounts', 'settings'],
+  images: ['patients', 'lab', 'settings'],
   chatGroups: ['chat'],
   msgs: ['chat'],
   instrs: ['chat'],
@@ -1883,6 +1884,8 @@ function readRaw(req, limit) {
     req.on('error', reject);
   });
 }
+/* 0.442.21: مجلد الصور برّه مجلد البرنامج عشان تحديث البرنامج لا يمسحه */
+const IMG_ROOT = process.env.NH_IMG_DIR || path.join(__dirname, '..', 'nahhas-images');
 function readBody(req, limit) {
   limit = limit || 24 * 1024 * 1024;
   return new Promise((res, rej) => {
@@ -3479,6 +3482,68 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
       db.exec('COMMIT');
     } catch (e) { try { db.exec('ROLLBACK'); } catch (_) { } log('nextid fail', e.message); return send(res, 500, { ok: false, error: 'تعذر توليد أرقام الآن' }); }
     return send(res, 200, { ok: true, ids: out, version: getVer() });
+  }
+  /* 0.442.21: صور المرضى — الملفات على القرص images/<patientId>/ وقاعدة البيانات تسجل المسار والوصف فقط */
+  if (p === '/api/img/save' && m === 'POST') {
+    const _a = auth(req); if (!_a) return send(res, 401, { ok: false, error: 'يلزم تسجيل الدخول' });
+    let _b; try { _b = await readBody(req, 8 * 1024 * 1024); } catch (e) { return send(res, 413, { ok: false, error: 'الملف كبير' }); }
+    const _pid = String(_b.patientId || '').replace(/[^0-9]/g, ''); if (!_pid) return send(res, 400, { ok: false, error: 'رقم المريض مطلوب' });
+    const _mime = String(_b.mime || ''); if (!/^image\/(png|jpeg|jpg|webp)$/.test(_mime)) return send(res, 400, { ok: false, error: 'الملف ليس صورة مدعومة (PNG/JPG/WEBP)' });
+    const _buf = Buffer.from(String(_b.dataUrl || '').replace(/^data:[^,]+,/, ''), 'base64');
+    if (!_buf.length || _buf.length > 2 * 1024 * 1024) return send(res, 400, { ok: false, error: 'حجم الصورة أكبر من ٢ ميجا' });
+    const _ext = _mime.indexOf('png') >= 0 ? '.png' : (_mime.indexOf('webp') >= 0 ? '.webp' : '.jpg');
+    const _nm = String(_b.name || '').replace(/[^\w.\-]/g, '_').slice(0, 60).replace(/\.[a-z0-9]+$/i, '') || 'img';
+    const _fn = Date.now().toString(36) + '-' + _nm + _ext;
+    const _dir = path.join(IMG_ROOT, _pid);
+    fs.mkdirSync(_dir, { recursive: true });
+    fs.writeFileSync(path.join(_dir, _fn), _buf);
+    let _th = '';
+    if (_b.thumb) { const _tb = Buffer.from(String(_b.thumb).replace(/^data:[^,]+,/, ''), 'base64'); if (_tb.length && _tb.length < 512 * 1024) { fs.writeFileSync(path.join(_dir, 't-' + _fn), _tb); _th = 'images/' + _pid + '/t-' + _fn; } }
+    return send(res, 200, { ok: true, file: 'images/' + _pid + '/' + _fn, thumb: _th, size: _buf.length });
+  }
+  /* 0.442.21: رفع ملف خام (PDF / DICOM / أي صيغة) بدون ضغط — سقف 200 ميجا للملف */
+  if (p === '/api/img/put' && m === 'POST') {
+    const _a = auth(req); if (!_a) return send(res, 401, { ok: false, error: 'يلزم تسجيل الدخول' });
+    const _pid = String(req.headers['x-pid'] || '').replace(/[^0-9]/g, ''); if (!_pid) return send(res, 400, { ok: false, error: 'رقم المريض مطلوب' });
+    const CAP = 200 * 1024 * 1024;
+    const _buf = await new Promise((resolve, reject) => { let n = 0; const ch = []; req.on('data', c => { n += c.length; if (n > CAP) { reject(Object.assign(new Error('big'), { code: 413 })); try { req.destroy(); } catch (_) { } } else ch.push(c); }); req.on('end', () => resolve(Buffer.concat(ch))); req.on('error', reject); }).catch(() => null);
+    if (!_buf) return send(res, 413, { ok: false, error: 'الملف أكبر من ٢٠٠ ميجا — لم يُحفظ' });
+    if (!_buf.length) return send(res, 400, { ok: false, error: 'الملف فارغ' });
+    const _orig = decodeURIComponent(String(req.headers['x-name'] || 'file')).replace(/[^\w.\-]+/g, '_').slice(-80);
+    const _ext = ((_orig.match(/\.[A-Za-z0-9]{1,8}$/) || [''])[0] || '').toLowerCase();
+    const _base = (_orig.replace(/\.[A-Za-z0-9]{1,8}$/, '') || 'file').slice(0, 40) || 'file';
+    const _fn = Date.now().toString(36) + '-' + _base + _ext;
+    const _dir = path.join(IMG_ROOT, _pid);
+    fs.mkdirSync(_dir, { recursive: true });
+    fs.writeFileSync(path.join(_dir, _fn), _buf);
+    return send(res, 200, { ok: true, file: 'images/' + _pid + '/' + _fn, size: _buf.length });
+  }
+  /* 0.442.21: إجمالي حجم مجلد الصور وعدد الملفات */
+  if (p === '/api/img/stats' && m === 'GET') {
+    const _a = auth(req); if (!_a) return send(res, 401, { ok: false, error: 'يلزم تسجيل الدخول' });
+    let cnt = 0, bytes = 0; const per = {};
+    try { const root = IMG_ROOT; if (fs.existsSync(root)) { for (const d of fs.readdirSync(root)) { const dp = path.join(root, d); if (!fs.statSync(dp).isDirectory()) continue; let pb = 0; for (const fn of fs.readdirSync(dp)) { if (fn.startsWith('t-')) continue; try { const st = fs.statSync(path.join(dp, fn)); if (st.isFile()) { cnt++; bytes += st.size; pb += st.size; } } catch (_) { } } per[d] = pb; } } } catch (_) { }
+    return send(res, 200, { ok: true, count: cnt, bytes: bytes, perPatient: per });
+  }
+  if (p.startsWith('/api/img/file/') && m === 'GET') {
+    const _a = auth(req); if (!_a) return send(res, 401, { ok: false, error: 'يلزم تسجيل الدخول' });
+    const rel = decodeURIComponent(p.slice('/api/img/file/'.length));
+    if (!/^images\/\d+\/[A-Za-z0-9._-]+$/.test(rel)) return send(res, 400, { ok: false, error: 'مسار غير صالح' });
+    const fp = path.join(IMG_ROOT, rel.replace(/^images\//, ''));
+    if (!fs.existsSync(fp)) return send(res, 404, { ok: false, error: 'الصورة غير موجودة على القرص' });
+    const _ct = /\.png$/i.test(fp) ? 'image/png' : (/\.webp$/i.test(fp) ? 'image/webp' : (/\.jpe?g$/i.test(fp) ? 'image/jpeg' : (/\.pdf$/i.test(fp) ? 'application/pdf' : (/\.dcm$/i.test(fp) ? 'application/dicom' : 'application/octet-stream'))));
+    const _dl = /[?&]dl=1/.test(req.url || '');
+    const _hd = { 'Content-Type': _ct, 'Cache-Control': 'private, max-age=3600' };
+    if (_dl) _hd['Content-Disposition'] = 'attachment; filename="' + path.basename(fp).replace(/[^A-Za-z0-9._-]/g, '_') + '"';
+    res.writeHead(200, _hd);
+    return res.end(fs.readFileSync(fp));
+  }
+  if (p === '/api/img/check' && m === 'POST') {
+    const _a = auth(req); if (!_a) return send(res, 401, { ok: false, error: 'يلزم تسجيل الدخول' });
+    let _b; try { _b = await readBody(req); } catch (e) { return send(res, 400, { ok: false, error: 'طلب غير صالح' }); }
+    const _files = Array.isArray(_b.files) ? _b.files : [];
+    const missing = _files.filter(f => /^images\/\d+\/[A-Za-z0-9._-]+$/.test(String(f)) && !fs.existsSync(path.join(IMG_ROOT, String(f).replace(/^images\//, ''))));
+    return send(res, 200, { ok: true, missing: missing, total: _files.length });
   }
   if (p === '/api/save' && m === 'POST') {
     const _t0 = Date.now();
